@@ -76,14 +76,33 @@ export function commonInterimErrors(view,asOf){
  const bySeries=series.map(s=>{
   const t=interimByRecording(s,asOf);
   const valid=new Set((t.simulationOnly?t.simulation:t.prior).dates);
-  return new Map(s.visiblePoints.filter(p=>valid.has(p.date)).map(p=>[p.date,p.errorReturnPctPoints]));
+  return new Map(s.visiblePoints.filter(p=>valid.has(p.date)).map(p=>[p.date,p]));
  });
  const dates=[...bySeries[0].keys()].filter(d=>bySeries.every(m=>m.has(d)));
  const rows=bySeries.map(m=>{
-  const errors=dates.map(d=>m.get(d));
+  const errors=dates.map(d=>m.get(d).errorReturnPctPoints);
   return {eligible:m.size,mae:errors.length?errors.reduce((s,e)=>s+Math.abs(e),0)/errors.length:null,
    bias:errors.length?errors.reduce((s,e)=>s+e,0)/errors.length:null};
  });
- return {dates,rows,simulation:first.mode==='historical-simulation'};
+ const flat=bySeries.map((m,index)=>{
+  if(!dates.length)return null;
+  const base=series[index].confirmedBase;
+  let better=0,worse=0,tied=0,matched=0,total=0;
+  for(const date of dates){
+   const p=m.get(date);
+   const observedMove=p.observed-base;
+   const gap=Math.abs(observedMove)-Math.abs(p.predicted-p.observed);
+   // Treat numerical subtraction noise at the index scale as a tie.
+   const tolerance=Number.EPSILON*4*Math.max(base,p.predicted,p.observed);
+   if(Math.abs(gap)<=tolerance)tied++;
+   else if(gap>0)better++;
+   else worse++;
+   if(Math.sign(p.predicted-base)===Math.sign(observedMove))matched++;
+   total+=100*Math.abs(observedMove)/base;
+  }
+  const mae=total/dates.length;
+  return {mae,gain:mae-rows[index].mae,better,worse,tied,matched};
+ });
+ return {dates,rows,flat,simulation:first.mode==='historical-simulation'};
 }
 

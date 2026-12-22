@@ -84,3 +84,30 @@ test('common dates exclude an equal-time record, missing path or unconfirmed bas
   assert.deepEqual(result.rows.map(x=>x.mae),[null,null]);
  }
 });
+test('flat benchmark separates direction from magnitude and counts equality once',()=>{
+ const p=pairedInput();
+ const result=commonInterimErrors(forecastView(p,pairedOptions),opt.asOf);
+ assert.deepEqual(result.flat,[
+  {mae:1,gain:-1,better:0,worse:1,tied:0,matched:0},
+  {mae:1,gain:0,better:0,worse:0,tied:1,matched:1}
+ ]);
+ p.forecasts[1].points[0].value=97;
+ const overshoot=commonInterimErrors(forecastView(p,pairedOptions),opt.asOf).flat[1];
+ assert.deepEqual([overshoot.matched,overshoot.worse,overshoot.gain],[1,1,-1]);
+ p.observations[1].close=100;
+ p.forecasts[0].points[0].value=100;
+ const flat=commonInterimErrors(forecastView(p,pairedOptions),opt.asOf).flat;
+ assert.equal(flat[0].matched,1);
+ assert.equal(flat[0].tied,1);
+ assert.equal(flat[1].matched,0);
+ assert.equal(flat[1].gain,-3);
+});
+test('common benchmark averages use only the intersection even after cropping',()=>{
+ const p=pairedInput(),date='2024-01-08';
+ p.observations.push({...p.observations[1],date,close:104,availableAt:date+'T21:00:00Z'});
+ for(const s of p.forecasts)s.points.splice(1,0,{date,value:103});
+ const get=from=>commonInterimErrors(forecastView(p,{...pairedOptions,from}),opt.asOf).flat[0];
+ assert.deepEqual(get(r.baseDate),{mae:2.5,gain:1,better:1,worse:1,tied:0,matched:1});
+ assert.equal(get(date).gain,3);
+ assert.equal(get(r.targetDate),null);
+});
