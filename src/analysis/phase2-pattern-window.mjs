@@ -147,6 +147,31 @@ function compareContext(a,b){
 }
 
  // Link only dated contextual evidence to an observed episode; do not infer a cause.
+// Compare only distinct checkpoints. Later evidence never feeds the opening snapshot.
+function episodeEvidence(snapshots){
+ const [baseline,start,...rest]=snapshots;
+ const dates=new Map();
+ for(const s of rest){
+  if(s.date===start.date)continue;
+  if(!dates.has(s.date))dates.set(s.date,{snapshot:s,roles:[]});
+  dates.get(s.date).roles.push(s.role);
+ }
+ const describe=(a,b,roles)=>{
+  const comparison=compareContext(a,b);
+  const domains=b.domains.map(d=>{
+   const items=comparison.indicators.filter(i=>i.domainId===d.id);
+   const count=basis=>items.filter(i=>i.basis===basis).length;
+   return {id:d.id,label:d.label,available:d.availableForReview,total:d.expected,
+    newObservations:count('new-observation'),revisions:count('revision'),reused:count('reused'),
+    newlyAvailable:items.filter(i=>i.from===null&&i.to!==null).length,
+    missing:items.filter(i=>i.to===null).length,
+    blocked:items.filter(i=>['incompatible','conflict','older-observation'].includes(i.basis)).length};
+  });
+  return {from:a.date,to:b.date,roles,domains,comparison,releases:b.statementCount-a.statementCount};
+ };
+ return {opening:describe(baseline,start,[start.role]),
+  later:[...dates.values()].map(({snapshot,roles})=>describe(start,snapshot,roles))};
+}
 export function reviewPatternEpisodeContext(packet,baseline,prices,{ticker,priceBasis,source,asOf,episodeIndex=0,consent=false}={}){
  req(consent===true&&['NDX','SPX'].includes(ticker)&&exactContext(packet,['format','ticker','institution','availability','risk'])&&packet.format===PATTERN_CONTEXT_FORMAT&&packet.ticker===ticker,'패턴 연구자료 및 이용조건 확인');
  const review=frozenPathEpisodes(baseline,prices,{ticker,priceBasis,source,asOf});
@@ -155,7 +180,7 @@ export function reviewPatternEpisodeContext(packet,baseline,prices,{ticker,price
  if(e.nextObservedDate)roles.push(['next-observation',e.nextObservedDate]);
  req(roles.every(([,date])=>calendarDay(date)&&date<=asOf),'관측 기준일 초과');
  const snapshots=patternContextSnapshots(packet,ticker,roles),first=snapshots[0];
- return {ticker,asOf,episodeIndex,episode:e,snapshots,comparisons:snapshots.slice(1).map(s=>compareContext(first,s)),sourceVerified:false,calendarVerified:false,causality:null,actualDeviationVerified:false,modelEligible:false,alertEnabled:false};
+ return {ticker,asOf,episodeIndex,episode:e,snapshots,evidence:episodeEvidence(snapshots),comparisons:snapshots.slice(1).map(s=>compareContext(first,s)),sourceVerified:false,calendarVerified:false,causality:null,actualDeviationVerified:false,modelEligible:false,alertEnabled:false};
 }
 
 // Closing-to-closing periods require the preceding close and a subsequent
