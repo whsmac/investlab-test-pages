@@ -999,6 +999,21 @@ function renderInstitutionTiming(root,r,states){
    line(group,'p','같은 예측을 두 표본에서 집계한 결과입니다. 표본 변경에 따른 차이로 모델 개선이나 선행성을 판정하지 않습니다.');
   }
  }
+ const cut=t.cutoff;
+ if(cut.events.length){
+  const box=line(block,'section','');box.id='fcCutoffChanges';
+  line(box,'h4','입력 마감부터 발행까지의 기관 전망 변화');
+  line(box,'p','마감 후 발표 '+cut.events.length+'구간 중 대조 가능 '+cut.compared+'구간 · 기관 절대오차 개선 '+cut.improved+' · 악화 '+cut.worsened+' · 동일 '+cut.tied);
+  line(box,'p','같은 목표일의 기관 발표를 모델 수와 관계없이 한 번만 셉니다. 이전 발표를 찾더라도 시각 조건 충족 표본에 넣지 않습니다.');
+  const reasons={missing:'마감 당시 발표 없음',ambiguous:'동시 발표 충돌',stale:'이전 발표 허용기간 초과',scope:'단위 또는 조건 변경',baseline:'수익률 기준 불일치',invalid:'계산 범위 초과'};
+  for(const [key,count] of Object.entries(cut.reasons))line(box,'p',reasons[key]+' · '+count+'구간');
+  for(const e of cut.events.slice(0,100)){
+   const p=line(box,'p',e.baseDate+' → '+e.targetDate+' · '+(e.status==='compared'?
+    e.publishedAt+' 발표 '+fmt(e.before)+' → '+e.selectedAt+' 발표 '+fmt(e.after)+' · 마감 후 발표 '+e.afterCutoffCount+'건 · 절대오차 감소 '+fmt(e.gain)+'%p · 자체와 우열 역전 '+(e.reversals.map(k=>model(k)).join(', ')||'없음'):reasons[e.status]));
+   if(e.delayed.length)p.append(' · 자체 기록 지연 '+e.delayed.map(k=>model(k)).join(', '));
+  }
+  if(cut.events.length>100)line(box,'p','상세 내역은 앞 100구간만 표시합니다.');
+ }
  const audit=line(block,'details','');line(audit,'summary','기간별 발표·마감·발행 시각');
  for(const w of t.windows.slice(0,100)){
   line(audit,'p',w.baseDate+' → '+w.targetDate+' · 기관 발표 '+w.publishedAt+' · 입력 마감 '+w.inputThrough+' · 모델 발행 '+w.issuedAt+

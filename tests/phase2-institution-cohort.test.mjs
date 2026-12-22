@@ -191,3 +191,22 @@ test('cohort exclusions are per window, empty and mixed samples suppress sensiti
  const t=run(mixed).timing;
  assert.equal(t.sensitivity[0].change,null);assert.ok(t.sensitivity[1].change);
 });
+test('cutoff changes count targets once, not once per model, and do not restore excluded targets',()=>{
+ const p=fixture(),first=p[1].records[0];
+ p[1].records.push({...first,id:'prior',publishedAt:p[0].forecasts[0].inputAvailableThrough,value:90});
+ const t=run(p).timing,x=t.cutoff;
+ assert.equal(x.events.length,2);assert.equal(x.compared,1);assert.equal(x.improved,1);
+ assert.deepEqual(x.reasons,{missing:1});
+ assert.deepEqual(x.events[0].reversals,['A']);
+ assert.equal(x.events[0].gain,13);assert.equal(t.counts.included,0);
+ assert.equal(run(p,{...opts,models:['B','A']}).timing.cutoff.compared,1);
+});
+test('conflicting previous releases and delayed records cannot be silently substituted',()=>{
+ const p=fixture(),first=p[1].records[0];
+ for(const id of ['one','two'])p[1].records.push({...first,id,publishedAt:p[0].forecasts[0].inputAvailableThrough});
+ p[0].forecasts[0].recordedAt=first.publishedAt.slice(0,11)+'22:01:00Z';
+ const x=run(p).timing.cutoff;
+ assert.deepEqual(x.reasons,{ambiguous:1,missing:1});
+ assert.equal(x.compared,0);assert.deepEqual(x.events[0].delayed,['A']);
+ assert.equal(x.events[0].gain,undefined);
+});
