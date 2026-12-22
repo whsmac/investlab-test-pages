@@ -1,0 +1,54 @@
+// Retrospective only. Choose by first hit date and freeze the pre-turn
+// extreme. Subsequent window overlaps never change the chosen anchor.
+import {splitEventRows,initialIndexWindowThreshold} from './phase2-event-discovery.mjs';
+export function reviewMoveReversals(rows,move,{ticker,asOf}){
+ const threshold=initialIndexWindowThreshold(ticker,1),horizon=20;
+ const groups=splitEventRows(rows.filter(r=>r.date<=asOf));
+ const sides=['down','up'].map(direction=>{
+  const byDate=new Map();
+  let hits=0,overlap=0;
+  for(const h of move.hits){
+   if(h.ticker!==ticker||h.direction!==direction||h.date>asOf)continue;
+   hits++;
+   const prior=byDate.get(h.date);
+   if(!prior||h.window<prior.window)byDate.set(h.date,h);
+  }
+  const cases=[],sign=direction==='down'?1:-1;
+  for(const g of groups){
+   let through=-1;
+   for(let i=0;i<g.length;i++){
+    const h=byDate.get(g[i].date);
+    if(!h)continue;
+    if(i<=through){overlap++;continue;}
+    const base=g[i-h.window];
+    if(base?.date!==h.baseDate)throw Error('변동 기준일 연결 오류');
+    through=i+horizon;
+    let extreme=g[i],turn=null;
+    const last=Math.min(through,g.length-1);
+    const c={date:h.date,window:h.window,baseDate:h.baseDate,returnPct:h.returnPct,
+     turn:null,end:g[last].date,outcome:last<through?'short':'noTurn'};
+    for(let j=i+1;j<=last;j++){
+     const r=g[j],change=100*(r.close/g[j-1].close-1);
+     if(!turn&&sign*change+1e-9>=threshold){
+      turn={date:r.date,change,extremeDate:extreme.date,extremeClose:extreme.close};
+      c.turn=turn;
+      if(last===through)c.outcome='pending';
+     }
+     if(sign*(r.close-base.close)>=0){
+      c.outcome=turn?'restored':'gradual';c.end=r.date;break;
+     }
+     if(sign*(r.close-extreme.close)<0){
+      if(turn){c.outcome='temporary';c.end=r.date;break;}
+      extreme=r;
+     }
+    }
+    cases.push(c);
+   }
+  }
+  const counts={temporary:0,restored:0,gradual:0,noTurn:0,pending:0,short:0};
+  for(const c of cases)counts[c.outcome]++;
+  if(cases.length+overlap!==byDate.size)throw Error('변동 관측일 연결 오류');
+  return {direction,hits,dates:byDate.size,overlap,cases,counts};
+ });
+ return {threshold,horizon,sides,causality:null,modelEligible:false};
+}

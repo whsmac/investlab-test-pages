@@ -1,0 +1,31 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {reviewMoveReversals} from '../src/analysis/phase2-move-reversals.mjs';
+import {discoverMoves} from '../src/analysis/phase2-event-discovery.mjs';
+function run(prices,dir='down',cut=prices.length-1){
+ const rows=prices.map((close,i)=>({date:new Date(Date.UTC(2024,0,i+1)).toISOString().slice(0,10),close}));
+ const ticker='NDX',asOf=rows[cut].date;
+ const m=discoverMoves(rows,{ticker,from:rows[0].date,to:rows.at(-1).date,windows:[1,3],thresholds:[3,5]});
+ return reviewMoveReversals(rows,m,{ticker,asOf}).sides.find(s=>s.direction===dir);
+}
+test('freeze pre-bounce low, equality is not a break, no later recovery overrides',()=>{
+ const a=[100,90,88,92,88,87,101],s=run(a);
+ assert.equal(s.cases[0].outcome,'temporary');assert.equal(s.cases[0].end,'2024-01-06');
+ assert.equal(s.cases[0].turn.extremeClose,88);
+ assert.equal(run(a,'down',4).cases[0].outcome,'short');
+ assert.deepEqual(run(a,'down',3).cases[0].turn,s.cases[0].turn);
+ assert.equal(run([100,90,100,85]).counts.restored,1);
+});
+test('mirror rally, gradual recovery, gap and incomplete follow-up',()=>{
+ assert.equal(run([100,110,113,108,114],'up').counts.temporary,1);
+ assert.equal(run([100,110,100],'up').counts.restored,1);
+ assert.equal(run([100,96,98,100]).counts.gradual,1);
+ assert.equal(run([100,90,96,null,85]).counts.short,1);
+ assert.equal(run([100,90,...Array(20).fill(90)]).counts.noTurn,1);
+ assert.equal(run([100,90,...Array(20).fill(95)]).counts.pending,1);
+});
+test('deduplicate hit day, reserve 20 observations inclusive, then allow a new anchor',()=>{
+ const s=run([100,90,...Array(19).fill(90),80,75]);
+ assert.ok(s.hits>s.dates);assert.equal(s.cases.length,2);assert.equal(s.overlap,2);assert.equal(s.cases[1].date,"2024-01-23");
+ assert.equal(s.cases[1].window,1);assert.equal(s.dates,s.overlap+s.cases.length);
+});

@@ -451,7 +451,7 @@ function render(){
   const previewFrom=[start,from(to,1)].sort().at(-1);bounds.push({ticker,from:previewFrom,to});preview.push(...items.filter(e=>(e.lastDate??e.date)>=previewFrom&&(e.lastDate??e.date)<=to));
   statuses.push(indexLabel(ticker)+' 입력 관측 '+s.first+' ~ '+s.last+(data.manual?' · 선언 출처 '+s.source:'')+' · 탐색 '+start+' ~ '+to+(range.clipped?' (확보 범위로 제한)':'')+' (관측 기준일 '+asOf+' · 실제/가상 및 원자료 독립 검증 전)');
   if(compound)summaries.push(indexLabel(ticker)+' · 복합 후보 '+items.length+'건 / 전체 시간 묶음 '+compound.clusters.length+'건 · '+compound.coverage.uniqueMembers+'개 조건 관측 (중복 조건과 사건 수 구분) · 월봉 확인 대기 '+compound.coverage.pending+'건'+(compound.coverage.excluded?' · 기간 전 제외 '+compound.coverage.excluded+'건':'')+(compound.coverage.duplicateInputs?' · 중복 입력 제외 '+compound.coverage.duplicateInputs+'건':''));else summaries.push(indexLabel(ticker)+' 변동 기준 충족 '+(move?.hits.length??'미선택')+'건 / 시간구간 묶음 '+(move?.events.length??'미선택')+'건 · 일봉 교차 '+(ma?ma.events.filter(e=>e.date>=start&&(dir==='both'||e.direction===dir)).length:'미선택')+'건 · 월봉 교차 '+(monthly?monthly.events.filter(e=>dir==='both'||e.direction===dir).length:'미선택')+'건'+(structure?' · 이평 구조 후보 '+items.length+'건 (복수 조건 중복 포함) · 관측 조합 '+Object.values(structure.coverage).reduce((a,b)=>a+b,0)+'건':'')+(peak?' · 고점·반등 관측 후보 '+items.length+'건 · 관측 가능 '+peak.coverage.eligible+'일 · 에피소드 '+peak.episodes.length+'개 (중복/의존성 및 실증 검증 전)':''));
-  const area=document.createElement('section');const chartTitle=append(area,'h3',indexLabel(ticker)+' · '+(chartMonths==='all'?'전체 확보기간 조회':'초기 '+chartMonths+'개월 조회'));if(peakSelected)renderRecoveryCases(area,peak,rows);if(move){const profile=append(area,'p',indexLabel(ticker)+' 탐색 기준 '+(thresholdProfile?windows.map(n=>n+' 관측일 ±'+initialIndexWindowThreshold(ticker,n)+'%').join(' / ')+' · 초기 제안값':thresholds.map(n=>'±'+n+'%').join(' / '))+' · 충족 '+move.hits.length+'건 · 연구용 선택 기준, 최적화·예측 검증 전');profile.dataset.eventThresholdProfile=ticker;profile.dataset.thresholdMode=thresholdProfile??$('edThreshold').value;profile.dataset.hitCount=String(move.hits.length);if(thresholdProfile)renderThresholdStudy(area,rows,{ticker,from:start,to,windows});const counts=describeMoveCounts(move),context=append(area,'p','선택 조건 집계: 충족 '+counts.conditionHits+'건 · 고유 변동구간 '+counts.uniqueIntervals+'개 · 고유 관측일 '+counts.uniqueDates+'일 · 시간 통합 후보 '+counts.temporalClusters+'건 (상승 '+counts.upClusters+' / 하락 '+counts.downClusters+') · 실제 독립 사건 수 미확인');context.dataset.moveCountContext=ticker;for(const k of ['conditionHits','uniqueIntervals','uniqueDates','temporalClusters','upClusters','downClusters'])context.dataset[k]=String(counts[k]);context.dataset.independentEvents='unknown';
+  const area=document.createElement('section');const chartTitle=append(area,'h3',indexLabel(ticker)+' · '+(chartMonths==='all'?'전체 확보기간 조회':'초기 '+chartMonths+'개월 조회'));if(peakSelected)renderRecoveryCases(area,peak,rows);if(move){if(!compoundSelected)renderReversals(area,reviewMoveReversals(rows,move,{ticker,asOf}),ticker,dir);const profile=append(area,'p',indexLabel(ticker)+' 탐색 기준 '+(thresholdProfile?windows.map(n=>n+' 관측일 ±'+initialIndexWindowThreshold(ticker,n)+'%').join(' / ')+' · 초기 제안값':thresholds.map(n=>'±'+n+'%').join(' / '))+' · 충족 '+move.hits.length+'건 · 연구용 선택 기준, 최적화·예측 검증 전');profile.dataset.eventThresholdProfile=ticker;profile.dataset.thresholdMode=thresholdProfile??$('edThreshold').value;profile.dataset.hitCount=String(move.hits.length);if(thresholdProfile)renderThresholdStudy(area,rows,{ticker,from:start,to,windows});const counts=describeMoveCounts(move),context=append(area,'p','선택 조건 집계: 충족 '+counts.conditionHits+'건 · 고유 변동구간 '+counts.uniqueIntervals+'개 · 고유 관측일 '+counts.uniqueDates+'일 · 시간 통합 후보 '+counts.temporalClusters+'건 (상승 '+counts.upClusters+' / 하락 '+counts.downClusters+') · 실제 독립 사건 수 미확인');context.dataset.moveCountContext=ticker;for(const k of ['conditionHits','uniqueIntervals','uniqueDates','temporalClusters','upClusters','downClusters'])context.dataset[k]=String(counts[k]);context.dataset.independentEvents='unknown';
    if(scope===36){const dates=rows.filter(r=>Number.isFinite(r.close)&&r.date<=asOf).map(r=>r.date),previousThrough=dates.at(-2);const btn=append(area,'button','직전 관측일 대비 신규 후보 확인');btn.type='button';btn.disabled=!previousThrough||dates.at(-1)!==asOf;btn.dataset.rollingReplayButton=ticker;const result=append(area,'p','동일 입력자료의 두 기준일을 비교합니다. 실제 이전 저장본이나 자동 등록은 아닙니다.');result.dataset.rollingReplay=ticker;result.setAttribute('role','status');btn.onclick=()=>{
      try{
       const v=replayRollingMoveUpdate(rows,{ticker,previousThrough,through:asOf,windows,thresholds,thresholdProfile,direction:dir}),ids=new Set(v.newOnlyCandidates);
@@ -602,4 +602,25 @@ function renderReentry(parent,rows,options){
  }
  select.addEventListener('change',draw);
  draw();
+}
+
+import {reviewMoveReversals} from '../analysis/phase2-move-reversals.mjs';
+function renderReversals(area,review,ticker,dir){
+ const box=append(area,'details','');
+ box.dataset.moveReversals=ticker;
+ append(box,'summary','일시 반등·되돌림과 반대 사례 · 20관측일 추적');
+ append(box,'p','방향별 첫 충족일을 선택하고 이후 20관측일 안의 같은 방향 후보는 건너뜁니다. 같은 날은 가장 짧은 충족 기간을 씁니다. 상승·하락 표본은 서로 겹칠 수 있습니다.');
+ append(box,'p','하락 뒤 하루 +'+review.threshold+'% 이상 반등하면 직전까지의 저점을 고정합니다. 변동 전 종가를 회복하기 전에 이 저점을 깨면 일시 반등입니다. 상승 뒤에는 같은 폭의 하락과 고점 재돌파를 비교합니다. 실제 원인과 예측력은 미확정입니다.');
+ for(const s of review.sides){
+  if(dir!=='both'&&dir!==s.direction)continue;
+  const down=s.direction==='down',name=down?'하락':'상승',c=s.counts;
+  const labels={temporary:down?'일시 반등 후 저점 이탈':'일시 하락 후 고점 돌파',restored:'반전 후 기준 복귀',gradual:'기준폭 반전 없이 복귀',noTurn:'반전·복귀 없음',pending:'반전 후 미결',short:'관측 부족'};
+  append(box,'h4',name+' · 충족 '+s.hits+'건 → '+s.dates+'일 · 중복 제외 '+s.overlap+'일 · 추적 '+s.cases.length+'건');
+  append(box,'p',Object.entries(labels).map(([k,v])=>v+' '+c[k]+'건').join(' · '));
+  const wrap=append(box,'div','');wrap.style.overflowX='auto';
+  const table=append(wrap,'table',''),head=append(append(table,'thead',''),'tr',''),body=append(table,'tbody','');
+  table.dataset.moveSide=s.direction;
+  for(const t of ['변동 전','충족일','변동률 %',down?'고정 저점일':'고정 고점일','첫 반전일','반전율 %','첫 결과 또는 기한 상태','확인·마지막 관측'])append(head,'th',t);
+  for(const x of [...s.cases].reverse())tr(body,[x.baseDate,x.date,fmt(x.returnPct),x.turn?.extremeDate??'—',x.turn?.date??'—',x.turn?fmt(x.turn.change):'—',labels[x.outcome],x.end]);
+ }
 }
