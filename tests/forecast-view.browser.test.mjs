@@ -34,7 +34,8 @@ test('D7 chart local import, filters, revision, date detail and privacy across f
    assert.match(await p.locator('#fvDetail').textContent(),/오차 5 포인트/);
    assert.match(await p.locator('[data-fv-interim="a|1"]').textContent(),/중간 입력점 비교 0\/0건.*평균 절대오차 미확보/);
    assert.match(await p.locator('[data-fv-interim="b|1"]').textContent(),/중간 입력점 비교 1\/1건.*평균 절대오차 1 %p.*목표일 최종성과와 별도/);
-   await p.locator('#fvTo').fill('2024-01-05');assert.match(await p.locator('#fvRows').textContent(),/목표일이 조회범위 밖이므로 최종 성과 표시 보류/);assert.match(await p.locator('[data-fv-interim="b|1"]').textContent(),/중간 입력점 비교 1\/1건/);await p.locator('#fvTo').fill('2024-01-12');
+   assert.match(await p.locator('[data-fv-comparison="a|1"]').textContent(),/보합 대비 절대오차 동일/);
+   await p.locator('#fvTo').fill('2024-01-05');assert.doesNotMatch(await p.locator('[data-fv-comparison="a|1"]').textContent(),/보합 대비/);assert.match(await p.locator('#fvRows').textContent(),/목표일이 조회범위 밖이므로 최종 성과 표시 보류/);assert.match(await p.locator('[data-fv-interim="b|1"]').textContent(),/중간 입력점 비교 1\/1건/);await p.locator('#fvTo').fill('2024-01-12');
    // 24-9: select an existing observed date directly from the plot, and back via the keyboard-accessible select.
    const observedDate=p.locator('#fvChart [data-fv-observation-date="2024-01-05"]');if(width<=390)await observedDate.tap();else await observedDate.click();
    assert.equal(await p.locator('#fvDate').inputValue(),'2024-01-05');
@@ -168,7 +169,8 @@ test('D7 chart local import, filters, revision, date detail and privacy across f
 
    await p.locator('#fvDate').selectOption('2024-01-05');
    assert.match(await p.locator('#fvDetail').textContent(),/예측 미확보/);
-   await p.locator('#fvVersion').selectOption('latest');await p.locator('#fvDate').selectOption('2024-01-12');
+   await p.locator('#fvVersion').selectOption('latest');
+   assert.match(await p.locator('[data-fv-comparison="a|2"]').textContent(),/최초 전망 대비 절대오차 4 포인트 감소/);await p.locator('#fvDate').selectOption('2024-01-12');
    assert.match(await p.locator('#fvDetail').textContent(),/v2 · 예측 106 · 오차 1 포인트/);
    assert.match(await p.locator('#fpStatus').textContent(),/동일 표본 0\/1건/);
    await p.locator('#fvVersion').selectOption('all');

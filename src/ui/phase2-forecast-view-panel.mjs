@@ -444,6 +444,19 @@ function render(){
   for(const s of v.series){const a=line($('fvRows'),'details','');a.dataset.fvRecordKey=s.seriesId+'|'+s.version;line(a,'summary',model(s.modelId)+' · v'+s.version+' · '+statuses[s.status]);
    line(a,'p','예측 기준 '+s.baseDate+' · 목표 '+s.targetDate+' · 발행 입력 '+s.issuedAt+' · 기록 입력 '+s.recordedAt);if(s.recordingDelayed)line(a,'p',s.mode==='declared-issued'?'발행일 이후 입력 기록 (UTC) · 공통 발행 성과 비교 제외 · 사후 입력 비교용':'과거 모의예측 사후 기록 (UTC) · 실제 발행 성과 아님');
    line(a,'p',s.targetInView?'목표 오차 '+fmt(s.finalErrorPoints)+' 포인트 / '+fmt(s.finalErrorReturnPctPoints)+' %p · 방향 '+(s.directionMatch===null?'미확인':s.directionMatch?'일치':'불일치')+' · 단순 보합 오차 '+fmt(s.flatBaselineErrorPoints)+' 포인트':'목표일이 조회범위 밖이므로 최종 성과 표시 보류');
+   const cmp=s.comparison;
+   const label={simulation:'과거 모의 · 실제 발행 아님','at-issue':'발행·기록 시각 일치 (입력값)','same-day':'발행 당일 지연 기록',later:'발행일 이후 기록','after-outcome':'목표 종가 가용 이후 입력 · 사후 대조만 가능'};
+   const comparison=line(a,'div','');comparison.dataset.fvComparison=s.seriesId+'|'+s.version;
+   line(comparison,'p',(s.version===1?'최초 기록':'수정 기록')+' · '+label[cmp.timing]);
+   if(s.targetInView&&cmp.flatGain!==null){
+    const describeGain=v=>v===0?'동일':fmt(Math.abs(v))+' 포인트 '+(v>0?'감소':'증가');
+    line(comparison,'p','기준 종가 보합 대비 절대오차 '+describeGain(cmp.flatGain));
+    if(s.version>1){
+     line(comparison,'p','최초 모델 '+cmp.firstVersion+' · '+label[cmp.initialTiming]);
+     line(comparison,'p',cmp.initialStatus==='compared'?'최초 전망 대비 절대오차 '+describeGain(cmp.initialGain)+' · 수정 시점과 남은 기간이 달라 우열 판정 보류':
+      cmp.initialStatus==='unconfirmed-order'?'최초 전망이 수정 발행 뒤에 기록되어 비교 보류':'최초 기준 종가의 당시 가용 여부 미확인 · 비교 보류');
+    }
+   }
    const interim=forecastInterimSummary(s,asOf);const middle=line(a,'p','중간 입력점 비교 '+interim.comparedPoints+'/'+interim.plannedVisiblePoints+'건 · 미확보 '+interim.missingPoints+'건 · 평균 절대오차 '+fmt(interim.maePctPoints)+' %p'+(interim.firstDate?' · '+interim.firstDate+' ~ '+interim.lastDate:'')+' · 목표일 최종성과와 별도');middle.dataset.fvInterim=s.seriesId+'|'+s.version;
    line(a,'p','모델 버전 '+s.modelVersion+' · 입력 해시 '+s.inputHash+' · 설정 해시 '+s.parametersHash);
    const localConfig=line(a,'div','');localConfig.dataset.fvParameterRecord=s.seriesId+'|'+s.version;
