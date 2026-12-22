@@ -1,3 +1,4 @@
+import {regimeAgeReview} from '../analysis/phase2-regime-checkpoints.mjs';
 import {REGIME_LABELS,REGIME_STRATEGY_TOPICS,reviewRegimeHistory} from '../analysis/phase2-regime-review.mjs';
 import {parseResearchInstant as time} from '../analysis/phase2-common-contracts.mjs';
 import {CONDITION_IDS,regimeResearchQuestions} from '../analysis/phase2-quarterly-plan.mjs';
@@ -72,6 +73,7 @@ export function mountPlanCycle(root,v,labels,allowed){
     add(out,'p',labels[g.id]+' 조건 · '+v.plan.conditions[g.id]);
     add(out,'p',describe(g.input));
    }
+   if(a&&time(a.date)>=Date.UTC(2000,0,1))mountPlanGroundReview(out,v,select.value,labels,allowed,add);
    add(out,'h5',result.lens.label+' · '+result.lens.topic);
    add(out,'p',result.question);
    for(const line of result.context)add(out,'p',line);
@@ -282,4 +284,54 @@ function renderDebrief(out,v,result,labels,add){
   if(!x.targets.length)add(group,'p','계획된 추가 매수 없음');
   for(const t of x.targets)add(group,'p',t.instrument+' · 추가 목표 '+t.plannedQuantity+' · 선언 수량 '+(t.totalQuantity??'미확인')+' · 미입력 '+t.unknownCount+'단계');
  }
+}
+
+// Measure freshness at plan creation, never at today's date or a later review.
+// Only the plan's three recorded conditions participate in this sensitivity check.
+export function planGroundReview(v,id,review,consent,limit){
+ const result=planCycleReview(v,id,review,consent);
+ if(!result.assessment||time(result.assessment.date)<Date.UTC(2000,0,1))return null;
+ const at=v.plan.recordedAt;
+ const evidence=result.grounds.flatMap(g=>g.input?[g.input]:[]);
+ const check=regimeAgeReview({latest:{asOf:at,evidence}},limit);
+ const selected=result.grounds.map(g=>{
+  const field=check.items.find(x=>x.ground===g.id);
+  return {id:g.id,state:!field?'missing':field.excluded?'expired':'retained',
+   age:field?.age??null,direction:field&&!field.excluded?g.input.direction:null};
+ });
+ return {assessmentAt:result.assessment.date,planAt:at,
+  gapDays:(time(at)-time(result.assessment.date))/86400000,selected,
+  publications:check.publications,sources:check.sources,remaining:check.remaining,
+  conflicting:check.conflicting,bySource:check.bySource,confidenceScore:null};
+}
+
+function mountPlanGroundReview(root,v,id,labels,allowed,add){
+ const box=add(root,'details');box.id='qpPlanGroundReview';
+ add(box,'summary','계획 작성 당시 변경조건 근거의 경과일과 상충');
+ add(box,'p','기업실적·유동성·신용에 한해 계획 작성 시각부터 거슬러 발표 후 경과일을 확인합니다. 계획 조건의 충족 여부를 자동 판정하지 않습니다.');
+ const limit=add(add(box,'label','허용할 발표 경과일 '),'input');
+ limit.type='number';limit.min='0';limit.step='1';limit.id='qpPlanAgeDays';
+ const output=add(box,'div');output.setAttribute('role','status');
+ const days=n=>n.toLocaleString('ko-KR',{maximumFractionDigits:3})+'일';
+ limit.oninput=()=>{
+  output.replaceChildren();
+  if(!limit.validity.valid||!Number.isSafeInteger(limit.valueAsNumber)){
+   add(output,'p','0 이상의 정수를 입력하세요.');return;
+  }
+  try{
+   const x=planGroundReview(v,id,source,allowed(),limit.valueAsNumber);
+   if(!x)return;
+   add(output,'p','판단 후 계획 작성까지 '+days(x.gapDays)+' · 계획 작성 '+x.planAt);
+   const status=x.conflicting===null?'판단 근거 없음':x.conflicting?'상충으로 불확실':'상충 미관측';
+   add(output,'p','기간 이내 근거 '+x.remaining+'/3 · 발표 '+x.publications+'개 · 출처 '+x.sources+'곳 · '+status);
+   for(const g of x.selected){
+    const text=g.state==='missing'?'입력 없음':days(g.age)+' 경과 · '+(g.state==='expired'?'기간 초과':directions[g.direction]);
+    add(output,'p',labels[g.id]+' · '+text);
+   }
+   for(const s of x.bySource){
+    const state=s.conflicting===null?'판단 근거 없음':s.conflicting?'상충 지속':'상충 미관측';
+    add(output,'p',s.source+' 제외 시 · '+state+' · 남은 발표 '+s.remainingPublications+'개');
+   }
+  }catch(e){output.textContent=e.message;}
+ };
 }
