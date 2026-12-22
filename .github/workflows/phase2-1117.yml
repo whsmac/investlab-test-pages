@@ -1,0 +1,21 @@
+name: Phase 2 forecast workflow-review
+on:
+  push:
+    branches: ['verify/phase2-1117-workflow-review-20261222']
+permissions:
+  contents: read
+jobs:
+  episode:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test tests/phase2-acceptance-dependencies.test.mjs tests/phase2-event-notebook.test.mjs tests/phase2-event-process.test.mjs tests/phase2-event-rereview-queue.test.mjs tests/phase2-external-outlook-history.test.mjs tests/phase2-external-report-reference.test.mjs tests/phase2-private-case-history.test.mjs tests/phase2-remaining-evidence-actions.test.mjs tests/phase2-requirement-evidence-refresh.test.mjs tests/phase2-structural-workflow-review.test.mjs
+      - run: npm install --no-save --package-lock=false playwright
+      - run: npx playwright install chromium --only-shell
+      - run: node --test tests/phase2-local-workflow-review.browser.test.mjs tests/phase2-structural-risk.browser.test.mjs tests/phase2-external-report.browser.test.mjs tests/phase2-private-case-review.browser.test.mjs
