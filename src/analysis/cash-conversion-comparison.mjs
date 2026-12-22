@@ -16,5 +16,9 @@ export function compareCashConversion(allocation,{target,conversionPct,declinePc
   req([hold,convert,difference].every(finite)&&hold>=-1e-7&&convert>=-1e-7,'계산 범위 오류');
   return {assumedPct:rate,holdValue:Math.max(0,hold),convertedValue:Math.max(0,convert),holdChangePct:100*selectedValue*rate/100/total,convertedChangePct:100*remaining*rate/100/total,difference,lossAvoided:rate<=0?difference:null,upsideForgone:rate>=0?-difference:null};
  };
- return {mode:allocation.mode,total,selectedValue,initialCash,conversionPct,converted,afterCash,remaining,initialCashPct:100*initialCash/total,afterCashPct:100*afterCash/total,decline:calculate(declinePct),rebound:calculate(reboundPct),canPost:false,modelEligible:false,executionEnabled:false};
+ // Apply the rebound to the reduced security balance only. Cash stays idle.
+ const net=declinePct+reboundPct*((100+declinePct)/100);
+ const sequential={...calculate(net),difference:net===0||converted===0?0:-converted*net/100,recoveryPct:declinePct===-100?null:Math.abs(100*declinePct)/(100+declinePct),
+  missedRebound:converted*((100+declinePct)/100)*(reboundPct/100)};
+ return {sequential,mode:allocation.mode,total,selectedValue,initialCash,conversionPct,converted,afterCash,remaining,initialCashPct:100*initialCash/total,afterCashPct:100*afterCash/total,decline:calculate(declinePct),rebound:calculate(reboundPct),canPost:false,modelEligible:false,executionEnabled:false};
 }
