@@ -1,0 +1,19 @@
+name: Phase 2 curve equity
+on:
+  push:
+    branches: ['verify/phase2-2015-curve-equity-20261223-a']
+permissions:
+  contents: read
+jobs:
+  episode:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test tests/phase2-replay-curve-equity.test.mjs
+      - run: node --check scripts/phase2-replay-curve-equity.mjs
