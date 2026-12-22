@@ -2,12 +2,17 @@ import {CONDITION_IDS,validateQuarterPlan,reviewQuarterPlan} from './phase2-quar
 import {parseResearchInstant as instant} from './phase2-common-contracts.mjs';
 
 function change(before,after){return {before,after,changed:before!==after};}
+// Period boundaries use the same UTC convention as reviewQuarterPlan.
+function declaration(plan){
+ const t=instant(plan.recordedAt),start=Date.parse(plan.start+'T00:00:00Z');
+ return t<start?'before':t===start?'at-start':'during';
+}
 function compare(a,b,review=null){
  const left=a.plan,right=b.plan;
  const field=k=>change(left[k],right[k]);
  const fields=Object.fromEntries(['regime','researchRef','environment','vulnerability','goalPct','lossLimitPct','budgetKrw'].map(k=>[k,field(k)]));
  const conditions=CONDITION_IDS.map(key=>({key,...change(left.conditions[key],right.conditions[key]),
-  status:review?.review.conditions[key].status??null}));
+  status:review?.review.conditions[key].status??null,evidence:review?.review.conditions[key].evidence??null}));
  const added=right.alternatives.filter(x=>!left.alternatives.includes(x));
  const removed=left.alternatives.filter(x=>!right.alternatives.includes(x));
  const instruments=new Set([...a.targets,...b.targets].map(x=>x.instrument));
@@ -30,7 +35,7 @@ function compare(a,b,review=null){
  // assume an execution in one file belongs to the same ordinal in another.
  const stepKeys=['date','instrument','quantity','budgetKrw','condition'];
  const stepsChanged=left.steps.length!==right.steps.length||left.steps.some((s,i)=>stepKeys.some(k=>s[k]!==right.steps[i][k]));
- return {fields,conditions,added,removed,targets,stepsChanged,allocated:change(a.plannedBudgetKrw,b.plannedBudgetKrw),
+ return {timing:{left:declaration(left),right:declaration(right)},fields,conditions,added,removed,targets,stepsChanged,allocated:change(a.plannedBudgetKrw,b.plannedBudgetKrw),
   unallocated:change(a.unallocatedBudgetKrw,b.unallocatedBudgetKrw),privateOnly:true,actualOrders:false,recordedTimeVerified:false};
 }
 
@@ -66,8 +71,11 @@ export function compareNextPlan(current,review,next,options){
  if(current.id===next.id&&next.version<=current.version)
   throw Error('같은 ID를 다시 쓸 때는 버전을 올려 주세요.');
  if(instant(next.recordedAt)<=instant(current.recordedAt))throw Error('다음 계획 선언 순서를 확인하세요.');
- const reviewedEarlier=instant(review.reviewedAt)<instant(next.recordedAt);
+ const distance=instant(next.recordedAt)-instant(review.reviewedAt);
+ const reviewedEarlier=distance>0;
  return {...compare(a,b,reviewedEarlier?a:null),reviewedEarlier,next:b.plan,
+  reviewOrder:reviewedEarlier?'before':distance===0?'simultaneous':'after',
+  reviewedAt:reviewedEarlier?review.reviewedAt:null,
   priorFit:reviewedEarlier?priorFit(a.review,a.plan,b.plan):null,
   previousSpent:reviewedEarlier?a.executionSummary.totalSpentKrw:null,
   previousBudgetRemaining:reviewedEarlier?a.executionSummary.remainingPeriodBudgetKrw:null};

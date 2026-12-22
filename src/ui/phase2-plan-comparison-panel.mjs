@@ -9,10 +9,16 @@ const number=n=>n===null?'미확인':n.toLocaleString('ko-KR',{maximumSignifican
 function render(root,result,left,right,labels){
  const strategy=k=>k==='mixed'?'성장·방어 혼합':labels[k];
  const pair=(a,b)=>a+' → '+b;
- const identify=p=>p.id+' v'+p.version+' · '+p.start+' · '+p.recordedAt;
+ const identify=p=>p.id+' v'+p.version+' · 기간 시작 '+p.start+' · 작성 '+p.recordedAt;
+ const timing={before:'시작 전 작성','at-start':'시작 시각에 작성',during:'기간 중 작성'};
  add(root,'p',pair(identify(left),identify(right)));
+ add(root,'p','기간 시작 기준(UTC 0시) · '+pair(timing[result.timing.left],timing[result.timing.right]));
+ if(result.timing.left==='during'||result.timing.right==='during')
+  add(root,'p','기간 중 작성한 계획은 시작 당시의 판단으로 볼 수 없습니다.');
  if(result.skippedVersions)add(root,'p','비교 사이에 '+result.skippedVersions+'개 버전 번호가 빠져 있습니다.');
  if(result.next){
+  add(root,'p',result.reviewedEarlier?'이전 기간 검토 시각 '+result.reviewedAt:
+   result.reviewOrder==='simultaneous'?'검토와 다음 계획 작성 시각이 같습니다.':'다음 계획을 작성한 뒤에 검토했습니다.');
   add(root,'p',result.reviewedEarlier?'다음 계획 선언 전의 검토입니다. 실제 반영 여부는 미확인입니다.':'검토가 다음 계획 선언보다 앞서지 않아 실적과 충족 여부는 비교에서 제외했습니다.');
  }
  add(root,'h4','전략 변경조건');
@@ -32,6 +38,8 @@ function render(root,result,left,right,labels){
  }
  for(const c of result.conditions){
   add(root,'p',labels[c.key]+' · '+(c.changed?pair(c.before,c.after):'유지 · '+c.before)+(c.status?' · 이전 검토 '+labels[c.status]:''));
+  if(c.evidence)add(root,'p','이전 조건의 검토 근거 · '+c.evidence);
+  if(c.changed&&c.status)add(root,'p','이전 검토 결과는 변경된 조건에 적용하지 않습니다.');
  }
  add(root,'p','추가한 대안 · '+(result.added.map(strategy).join(', ')||'없음'));
  add(root,'p','제외한 대안 · '+(result.removed.map(strategy).join(', ')||'없음'));
@@ -67,7 +75,7 @@ export function mountPlanComparison(parent,current,labels,allowed,review=null){
  const label=add(box,'label',review?'같은 지수·주기의 다음 계획 JSON':'같은 ID·지수·기간의 이전 계획 JSON');
  const file=add(label,'input');file.type='file';file.accept='.json,application/json';file.id=key+'File';
  const clear=add(box,'button','비교 지우기');clear.type='button';clear.id=key+'Clear';
- const out=add(box,'section');out.id=key+'Result';out.setAttribute('aria-live','polite');
+ const out=add(box,'section');out.style.overflowWrap='anywhere';out.id=key+'Result';out.setAttribute('aria-live','polite');
  let epoch=0;
  clear.onclick=()=>{epoch++;file.value='';out.replaceChildren();};
  file.onchange=async()=>{
