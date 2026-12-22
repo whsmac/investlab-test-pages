@@ -101,8 +101,19 @@ function worstInterval(opening,rows){
  const stop=recovered??later.at(-1);
  // Zero opening wealth has no percentage point denominator.
  const rebound=stop&&trough.valueKrw>0?impact(trough,stop):null;
+ // Compare against the portfolio peak, not each security's own maximum.
+ // Recompute price/FX on this single interval instead of adding two different FX bases.
+ const versusPeak=stop?impact(peak,stop):null;
+ if(versusPeak){
+  const tolerance=1e-12*Math.max(1,peak.valueKrw,stop.valueKrw);
+  const positions=versusPeak.items.filter(x=>x.id!==null);
+  versusPeak.behind=positions.filter(x=>x.change< -tolerance).map(x=>x.id);
+  versusPeak.ahead=positions.filter(x=>x.change>tolerance).map(x=>x.id);
+  versusPeak.offset=Math.min(versusPeak.gains,versusPeak.losses);
+  if(rebound)req(Math.abs((trough.valueKrw-peak.valueKrw)+rebound.change-versusPeak.change)<=tolerance,'고점 대비 원화 차액 불일치');
+ }
  const firstRelapse=recovered?later.find(x=>x.date>recovered.date&&x.valueKrw<peak.valueKrw):null;
- return {impact:impact(peak,trough),rebound,subsequentCount:later.length,
+ return {impact:impact(peak,trough),rebound,versusPeak,subsequentCount:later.length,
   gapToPeak:peak.valueKrw-(stop??trough).valueKrw,
   firstBelowAgain:firstRelapse?.date??null,recoveredAt:recovered?.date??null,
   requiredPct:trough.valueKrw>0?pct(peak.valueKrw,trough.valueKrw):null};

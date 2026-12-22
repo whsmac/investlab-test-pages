@@ -100,3 +100,25 @@ test('rebound applies trough FX to price and counts dollar cash once',()=>{
  approx(a.price,400000);approx(a.fx,300000);approx(cash.fx,30000);
  approx(d.rebound.change,730000);approx(d.impact.change+d.rebound.change,-d.gapToPeak);
 });
+test('portfolio recovery may hide an unrecovered instrument, measured on the same dates',()=>{
+ const rows=[[-50,-50],[50,150],[500,0]].map(([A,B],i)=>({date:'2024-02-0'+(i+1),fxKrwPerUsd:1000,returnsPct:{A,B}}));
+ const instruments=['A','B'].map(id=>({id,price:100,currency:'KRW',quantity:1,mode:'direct',leverage:null}));
+ const d=reviewSecurityPaths({...packet,instruments,cashKrw:0,cashUsd:0,scenarios:{optimistic:rows,base:rows,pessimistic:rows}},opt).scenarios[0].drawdown;
+ const v=d.versusPeak;
+ assert.equal(v.to,'2024-02-02');assert.deepEqual(v.behind,['A']);assert.deepEqual(v.ahead,['B']);
+ approx(v.offset,25);approx(v.change,0);
+ assert.equal(oneSeries([-20]).drawdown.versusPeak,null);
+});
+test('cash FX offsets a security loss without becoming a counted security',()=>{
+ const rows=[[-60,800],[0,2000]].map(([A,fxKrwPerUsd],i)=>({date:'2024-02-0'+(i+1),fxKrwPerUsd,returnsPct:{A}}));
+ const s=reviewSecurityPaths({...packet,instruments:[packet.instruments[0]],cashUsd:200,scenarios:{optimistic:rows,base:rows,pessimistic:rows}},opt).scenarios[0];
+ const v=s.drawdown.versusPeak;
+ assert.deepEqual(v.behind,['A']);assert.deepEqual(v.ahead,[]);
+ approx(v.items[0].price,-600000);approx(v.items[0].fx,400000);
+ approx(v.items[1].fx,200000);approx(v.offset,200000);approx(v.change,0);
+});
+test('unrecovered partial bounce uses last observation and peak opening basis',()=>{
+ const d=oneSeries([-50,20]).drawdown;
+ assert.equal(d.versusPeak.to,d.rebound.to);approx(d.versusPeak.change,-400000);
+ approx(d.versusPeak.items[0].points,-40);approx(d.rebound.items[0].points,20);
+});
