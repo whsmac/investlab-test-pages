@@ -164,8 +164,29 @@ function claimChronology(e,v,event){
  const record=phase(instant(v.recordedAt));
  return {source,record,prior:source==='prior'&&record==='prior',causalityVerified:false};
 }
+// Compare only explicit hypotheses in the same notebook. Never infer semantic equivalence.
+function hypothesisReview(record,event){
+ const key=e=>JSON.stringify([e.domainId,e.claim]),groups=new Map();
+ for(const e of record.evidence)if(e.claimType==='hypothesis'&&!groups.has(key(e))){
+  groups.set(key(e),{domainId:e.domainId,claim:e.claim,entries:[],sourceUrls:new Set(),firstVersion:null});
+ }
+ for(const v of record.versions)for(const e of v.evidence){
+  const g=groups.get(key(e));
+  if(!g)continue;
+  const sourceTiming=claimChronology(e,v,event).source;
+  if(e.claimType==='hypothesis'&&g.firstVersion===null)g.firstVersion=v.version;
+  g.sourceUrls.add(e.sourceUrl);
+  g.entries.push({id:e.id,version:v.version,sourceVersion:e.sourceVersion,stance:e.stance,sourceTiming});
+ }
+ return Array.from(groups.values(),({sourceUrls,...g})=>{
+  const count=(stance,initial)=>g.entries.filter(x=>x.stance===stance&&(!initial||x.version<=g.firstVersion)).length;
+  return {...g,urlCount:sourceUrls.size,support:count('supports'),counter:count('contradicts'),
+   initialSupport:count('supports',true),
+   initialCounter:count('contradicts',true),causalityVerified:false};
+ });
+}
 export function notebookEventReviewItems(records,event,{consent=false}={}){
- const empty={status:'unconnected',items:[],counts:{hypotheses:0,counterEvidence:0,both:0,unique:0},sourceVerified:false,modelEligible:false};
+ const empty={status:'unconnected',items:[],hypotheses:[],counts:{hypotheses:0,counterEvidence:0,both:0,unique:0},sourceVerified:false,modelEligible:false};
  if(consent!==true)return empty;
  if(!event)return {...empty,status:'event-not-selected'};
  const r=exactNotebookEventRecord(records,event);
@@ -181,7 +202,7 @@ export function notebookEventReviewItems(records,event,{consent=false}={}){
    chronology:claimChronology(e,v,event),timing:av===null?'unknown':av<cutoff?'declared-before-event':'declared-event-or-later',hypothesis,counterEvidence});
  }
  const counts={hypotheses:items.filter(e=>e.hypothesis).length,counterEvidence:items.filter(e=>e.counterEvidence).length,both:items.filter(e=>e.hypothesis&&e.counterEvidence).length,unique:items.length};
- return {...empty,status:items.length?'matched':'no-review-items',items,counts,researchId:r.id,recordStatus:r.status};
+ return {...empty,status:items.length?'matched':'no-review-items',items,counts,hypotheses:hypothesisReview(r,event),researchId:r.id,recordStatus:r.status};
 }
 // Retrospective exact-text comparison between independently identified local event records.
 // It identifies declared opposed stances, not semantic equivalence, evidence independence or causality.
