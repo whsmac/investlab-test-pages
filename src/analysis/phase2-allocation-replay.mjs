@@ -70,7 +70,11 @@ export function replayAllocation(history,input,config,feePct){
    meetsBoth:s.goalMet&&first<0};
  });
  const hold=strategies[0];
- return {baseDate,target,end:dates.at(-1),observations:dates.length,states,checkpoints:cuts.map(i=>dates[i]),
+ // Classify only after replay, using the unchanged portfolio as the common benchmark.
+ const firstDecline=hold.daily.find((x,i,a)=>i>0&&x.value<a[i-1].value-run.total*1e-11)?.date??null;
+ const trend=hold.finalReturnPct<=1e-9?'not-up':firstDecline?'rebounded':'unbroken';
+ const benchmark={trend,firstDecline,returnPct:hold.finalReturnPct};
+ return {benchmark,baseDate,target,end:dates.at(-1),observations:dates.length,states,checkpoints:cuts.map(i=>dates[i]),
   strategies:strategies.map(s=>({...s,drawdownRelief:s.dailyDrawdownPct-hold.dailyDrawdownPct,
    ...allocationTradeoff(run.total,hold.finalValue,s.finalValue)})),
   actualOrders:false,modelEligible:false};
@@ -150,13 +154,14 @@ export function replayAllocationBlocks(history,input,config,feePct){
     const terminal={before:last.preTradeValue,after:last.value,fee:last.fee,beforeDelta,
      changed:sign(beforeDelta)!==sign(s.differenceVsHold)};
     return {strategy:s.strategy,returnPct:s.finalReturnPct,
+    forgoneGain:s.forgoneGain,initialExtraCash:s.initialCash-r.strategies[0].initialCash,
     totalFee:s.totalFee,freeDelta:ref.differenceVsHold,freeReturn:ref.finalReturnPct,
     feeImpact:ref.finalValue-s.finalValue,terminal,relativeChanged:sign(s.differenceVsHold)!==sign(ref.differenceVsHold),
     lostBoth:ref.meetsBoth&&!s.meetsBoth,gainedBoth:!ref.meetsBoth&&s.meetsBoth,
     breachChanged:ref.breached!==s.breached,
     drawdownPct:s.dailyDrawdownPct,firstBreach:s.breach?.date??null,
     meetsBoth:s.meetsBoth,delta:s.differenceVsHold}});
-   blocks.push({base,target,end:r.end,rows});
+   blocks.push({base,target,end:r.end,benchmark:r.benchmark,rows});
   }catch(e){
    if(!(e instanceof Error)||e instanceof TypeError||e instanceof ReferenceError)throw e;
    blocks.push({base,target,rows:[],reason:e.message});
@@ -180,5 +185,14 @@ export function replayAllocationBlocks(history,input,config,feePct){
    breaches:rows.filter(x=>x.firstBreach).length,worstDrawdown:worst.drawdownPct,
    worstStart:included[rows.indexOf(worst)].base,meanReturn:rows.reduce((t,x)=>t+x.returnPct,0)/rows.length};
  });
- return {blocks,included:included.length,summary,stopped,feePct};
+ const rising=['unbroken','rebounded'].map(trend=>{
+  const selected=included.filter(b=>b.benchmark.trend===trend);
+  const fixed=selected.map(b=>b.rows.find(s=>s.strategy==='fixed-cash'));
+  // Do not count a reduction in starting cash as a reserve build.
+  const reserves=fixed.filter(x=>x.initialExtraCash>1e-11*(input.cash+Object.values(input.assets).reduce((a,b)=>a+b,0)));
+  const mean=key=>reserves.length<2?null:reserves.reduce((t,x)=>t+x[key],0)/reserves.length;
+  return {trend,count:selected.length,reserves:reserves.length,meanForgone:mean('forgoneGain'),
+   meanDelta:mean('delta'),meanFreeDelta:mean('freeDelta')};
+ });
+ return {blocks,included:included.length,summary,stopped,feePct,rising};
 }
