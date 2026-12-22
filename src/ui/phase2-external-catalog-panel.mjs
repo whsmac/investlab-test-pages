@@ -26,7 +26,7 @@ function render(raw,asOf){
  }else if(raw.format==='INVESTLAB_EXTERNAL_ACQUISITION_LOCAL_V1'){
   const r=reviewExternalAcquisition(raw,opts);status.textContent=classification[r.classification]+' · 실제 확보 0건 · 실제 알림 미가동';
   add(root,'p','연결 요청 '+r.rows.length+'건 · 미연결 문서 '+r.unlinkedDocuments.length+'건');
-  for(const x of r.rows){const a=add(root,'article','');add(a,'h3',x.sourceName+' · '+x.requestId);add(a,'p',states[x.status]+' · '+(x.manualReviewCandidate?'수동 검토 후보':'수동 검토 후보 아님'));add(a,'p','발표일 '+x.publicationDate+' · 최근 기록 '+(x.lastAttemptAt??'없음'));add(a,'p','필요 자료: '+x.needed+' · 활용 목적: '+x.purpose);add(a,'p','실제 자료 및 이용권한 미검증 · '+(x.researchMetadataUnresolved?'연구자료 미해결':'입력 검토 상태'));if(x.lastFailureReason)add(a,'p','입력 실패 사유: '+x.lastFailureReason);const link=add(a,'a','원문 링크 (외부 사이트)');link.href=x.sourceUrl;link.target='_blank';link.rel='noopener noreferrer';}
+  for(const x of r.rows){const a=add(root,'article','');add(a,'h3',x.sourceName+' · '+x.requestId);add(a,'p',states[x.status]+' · '+(x.manualReviewCandidate?'수동 검토 후보':'수동 검토 후보 아님'));add(a,'p','발표일 '+x.publicationDate+' · 최근 기록 '+(x.lastAttemptAt??'없음'));add(a,'p','필요 자료: '+x.needed+' · 활용 목적: '+x.purpose);add(a,'p','실제 자료 및 이용권한 미검증 · '+(x.researchMetadataUnresolved?'연구자료 미해결':'입력 검토 상태'));showSubmissionHistory(a,x.submissionHistory);if(x.lastFailureReason)add(a,'p','입력 실패 사유: '+x.lastFailureReason);const link=add(a,'a','원문 링크 (외부 사이트)');link.href=x.sourceUrl;link.target='_blank';link.rel='noopener noreferrer';}
  }else if(raw.format==='INVESTLAB_EXTERNAL_OUTLOOK_LOCAL_V1'){
   const r=reviewExternalOutlookHistory(raw,opts);status.textContent=classification[r.classification]+' · 독립 검증 0건 · 실제 모델 미반영';
   add(root,'p','전망 이력 '+r.histories.length+'개 · 비교창 '+r.comparisons.length+'개 · 실제 평가 0건');
@@ -109,4 +109,19 @@ function showPremiseComparison(parent,r,fmt,unit){
  add(box,'p','절대오차 변화 · 최초 실측 '+gain(r.firstGain)+' · 수정 실측 '+gain(r.revisedGain));
  if(r.reversed)add(box,'p','실측판에 따라 절대오차 개선·악화 방향이 바뀝니다.');
  add(box,'p','전제 코드의 변화만으로 전망 수정 원인을 확정할 수 없습니다.');
+}
+
+function showSubmissionHistory(parent,history){
+ if(!history.timeline.length)return;
+ const box=add(parent,'details','');box.dataset.submissionHistory='local';
+ const relation={initial:'최초 등록',repeat:'동일 참조 재제출','same-version-new-reference':'같은 버전의 다른 참조 또는 유형','different-version':'다른 버전 선언'};
+ add(box,'summary','등록 '+history.timeline.length+'건 · 고유 버전 '+history.distinctVersions+'개 · 동일 참조 재제출 '+history.repeated+'건');
+ add(box,'p','같은 문서의 버전·자료 참조·유형으로 구분합니다. 버전이 달라도 실제 원문 개정 여부는 미확인입니다.');
+ const ol=add(box,'ol','');
+ for(const x of history.timeline){
+  const state=x.review==='pending'?'검토 대기':x.review==='rejected'?'반려':'검토 완료';
+  const li=add(ol,'li',x.at+' · '+(x.origin==='auto-acquired'?'자동':'수동')+' · '+relation[x.relation]);
+  li.style.overflowWrap='anywhere';
+  add(li,'p',x.versionRef+' · '+(x.kind==='link-only'?'링크':'메타데이터')+' · '+state+(x.reviewedAt?' '+x.reviewedAt:''));
+ }
 }
