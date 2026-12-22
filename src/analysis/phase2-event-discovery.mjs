@@ -292,3 +292,32 @@ export function manualEventLevels(rows,event){
   })
  }));
 }
+
+// Fixed descriptive control study. A block consumes 6 prior closes and 6 evaluation
+// closes. The 12 starting offsets are alternative samples and must never be pooled.
+export function reviewPriorDeclines(rows,{ticker,from,to}){
+ req(day(from)&&day(to)&&from>=RESEARCH_START&&from<=to,'비교 기간 오류');
+ const threshold=initialIndexWindowThreshold(ticker,5);
+ const blocks=Array.from({length:12},(_,offset)=>({offset,cases:[],pending:0}));
+ for(const group of splitEventRows(rows)){
+  const g=group.filter(x=>x.date>=from&&x.date<=to);
+  for(let i=6;i<g.length;i++){
+   const sample=blocks[(i-6)%12];
+   if(i+5>=g.length){sample.pending++;continue;}
+   const prior=pct(g[i-1].close,g[i-6].close);
+   const after=g.slice(i+1,i+6).map(x=>pct(x.close,g[i].close));
+   if(![prior,...after].every(Number.isFinite)){sample.pending++;continue;}
+   const signal=prior<=-threshold+1e-9,first=after.findIndex(v=>v<=-threshold+1e-9);
+   sample.cases.push({start:g[i-6].date,cutoff:g[i-1].date,date:g[i].date,end:g[i+5].date,
+    prior,min:Math.min(...after),breach:first<0?null:g[i+first+1].date,
+    bucket:signal?(first<0?'fp':'tp'):(first<0?'tn':'fn')});
+  }
+ }
+ const ratio=(x,n)=>n?x/n:null;
+ for(const s of blocks){
+  for(const k of ['tp','fp','fn','tn'])s[k]=s.cases.filter(x=>x.bucket===k).length;
+  s.controlFalseRate=ratio(s.fp,s.fp+s.tn);s.alertFalseRate=ratio(s.fp,s.fp+s.tp);
+  s.missRate=ratio(s.fn,s.fn+s.tp);
+ }
+ return {ticker,threshold,blocks,modelEligible:false};
+}

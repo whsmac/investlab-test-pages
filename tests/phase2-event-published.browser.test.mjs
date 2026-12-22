@@ -47,6 +47,12 @@ for(const w of [320,390,1280])test(w+' auto focus follows both last closes, not 
  await coverage.locator('summary').click();
  assert.match(await coverage.innerText(),/계산 가능.*첫 계산일.*조건 충족.*초기 이력 부족.*공백 후 이력 부족/s);
  await coverage.locator('summary').click();
+ const study=p.locator('[data-prior-declines="NDX"]');
+ await study.locator('summary').first().click();
+ await study.locator('select').selectOption('11');
+ assert.equal(await study.locator('option').count(),12);
+ assert.match(await study.innerText(),/대조군 중 오경보.*선행 하락 중 오경보.*급락 중 미탐/);
+ await study.locator('summary').first().click();
  const panel=p.locator('[data-move-reversals="NDX"]');
  await panel.locator('summary').click();
  assert.match(await panel.innerText(),/일시 반등 후 저점 이탈/);

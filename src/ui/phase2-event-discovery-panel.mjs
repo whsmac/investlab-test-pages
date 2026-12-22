@@ -17,7 +17,7 @@ import {setNotebookEvent,notebookEventSummaries,notebookEventResearchState,onNot
 import {classifyEventFollowup} from '../analysis/phase2-event-notebook.mjs';
 import {setProcessEvent} from './phase2-event-process-panel.mjs';
 import {setRiskStudyEvent} from './phase2-event-risk-study-panel.mjs';
-import {manualEventLevels,FOLLOW_WINDOWS,reviewIndexThresholds,discoverMoves,eventCountMatrix,movingAverageEvents,displayEventMovingAverages,monthlyFiveMA,eventPeriodStart,recentEventListRange,describeEventResearchCoverage,splitEventRows,resolveEventResearchRange,resolveEventThresholds,initialIndexWindowThreshold,describeMoveCounts,replayRollingMoveUpdate,createManualEventCandidate,EVENT_MAS,MA_CONFIRMATION_WINDOWS,summarizeMAConfirmation} from '../analysis/phase2-event-discovery.mjs';
+import {reviewPriorDeclines,manualEventLevels,FOLLOW_WINDOWS,reviewIndexThresholds,discoverMoves,eventCountMatrix,movingAverageEvents,displayEventMovingAverages,monthlyFiveMA,eventPeriodStart,recentEventListRange,describeEventResearchCoverage,splitEventRows,resolveEventResearchRange,resolveEventThresholds,initialIndexWindowThreshold,describeMoveCounts,replayRollingMoveUpdate,createManualEventCandidate,EVENT_MAS,MA_CONFIRMATION_WINDOWS,summarizeMAConfirmation} from '../analysis/phase2-event-discovery.mjs';
 import {reviewMAOutcomes,discoverMAStructure,MA_STRUCTURE_KINDS,resolveMAStructureSelection} from '../analysis/phase2-ma-structure-events.mjs';
 import {reviewRetestDelay,reviewPeakRetests,reviewFailureDelay,reviewApproachOutcomes,reviewFirstLargeGain,recoveryCaseReview,discoverPeakRebound,PEAK_REBOUND_DEFAULTS,readPeakBreadth,reviewPeakBreadth} from '../analysis/phase2-peak-rebound.mjs';
 import {describeManualVolume} from '../analysis/phase2-manual-event-csv.mjs';
@@ -482,6 +482,7 @@ function render(){
   const windows=$('edWindow').value==='all'?[1,3,5,10,20]:[Number($('edWindow').value)],thresholdProfile=$('edThreshold').value==='initial-index-window'?'initial-index-window':null,thresholds=thresholdProfile?[3,5]:resolveEventThresholds(ticker,$('edThreshold').value,{NDX:$('edThresholdNDX').value,SPX:$('edThresholdSPX').value}),periods=selection?selection.periods:compoundSelected?[20,50,120,200]:peakSelected?[5,20,60,120]:$('edMA').value==='core'?[20,60,120,240]:$('edMA').value==='all'?[...EVENT_MAS]:[Number($('edMA').value)];
   const move=kind==='all'||kind==='move'||compoundSelected&&chosen.has('move')?discoverMoves(rows,{ticker,from:start,to,asOf,windows,thresholds,thresholdProfile,direction:dir}):null;
   if(move)renderWindowCoverage($('edFocusCoverage'),ticker,move);
+  if(move)renderPriorDeclines($("edFocusCoverage"),rows,{ticker,from:start,to});
   const ma=kind==='all'||kind==='daily-ma'||compoundSelected&&chosen.has('daily-ma')?movingAverageEvents(rows,{ticker,from:start,to,asOf,periods,confirmationWindows:compoundSelected?[1,3,5]:MA_CONFIRMATION_WINDOWS}):null;
   const monthly=kind==='all'||kind==='monthly-ma'||compoundSelected&&chosen.has('monthly-ma')?monthlyFiveMA(rows,{ticker,from:start,to,asOf}):null;
   const structure=structureSelected||compoundSelected&&chosenStructure.length?discoverMAStructure(rows,{ticker,from:start,to,periods,pairs:selection.pairs,sequenceSessions,failureSessions,kinds:compoundSelected?chosenStructure:kind==='structure'?MA_STRUCTURE_KINDS:[kind]}):null;
@@ -815,4 +816,34 @@ function renderManualLevels(group,event,series,volumeStatus){
   }
   if(missing.length)append(part,'p','계산 보류 · '+missing.join('·')+'일선');
  }
+}
+
+function renderPriorDeclines(root,rows,options){
+ const box=append(root,'details','');box.dataset.priorDeclines=options.ticker;box.style.overflowWrap='anywhere';
+ append(box,'summary',indexLabel(options.ticker)+' · 선행 하락과 후속 급락 대조');
+ let loaded=false;
+ box.ontoggle=()=>{
+  if(loaded||!box.open)return;
+  const {threshold,blocks}=reviewPriorDeclines(rows,options);loaded=true;
+  append(box,'p','탐색 필터와 별개인 고정 연구입니다. 기준일 직전까지 5관측 간격에 '+threshold+'% 이상 하락했는지, 기준 종가에서 다음 5개 종가 중 '+threshold+'% 이상 하락했는지 비교합니다.');
+  append(box,'p','연속 구간마다 12개 종가씩 겹치지 않게 나눕니다. 시작 위치가 다른 표본끼리 합산하지 않습니다. 실제 경보나 예측 성과가 아닙니다.');
+  const label=append(box,'label','구간 시작 위치 '),pick=append(label,'select','');
+  for(const b of blocks)append(pick,'option',b.offset+'개 건너뛰기').value=b.offset;
+  const out=append(box,'div',''),rate=(n,d)=>d?n+'/'+d+' ('+(100*n/d).toFixed(1)+'%)':'분모 없음';
+  function draw(){
+   out.replaceChildren();
+   const {tp,fp,fn,tn,cases,pending}=blocks[pick.selectedIndex];
+   append(out,'p','완결 '+cases.length+'건 · 후속 부족 또는 계산 보류 '+pending+'건 · 적중 '+tp+' · 오경보 '+fp+' · 미탐 '+fn+' · 정상 대조 '+tn);
+   append(out,'p','대조군 중 오경보 '+rate(fp,fp+tn)+' · 선행 하락 중 오경보 '+rate(fp,tp+fp)+' · 급락 중 미탐 '+rate(fn,fn+tp));
+   for(const [k,title] of [['fp','선행 하락 후 비급락'],['fn','선행 조건 없이 급락'],['tp','선행 하락 후 급락'],['tn','두 조건 모두 미충족']]){
+    const matches=cases.filter(x=>x.bucket===k);if(!matches.length)continue;
+    const list=append(out,'details','');append(list,'summary',title+' '+matches.length+'건');
+    list.ontoggle=()=>{
+     if(!list.open||list.childElementCount>1)return;
+     for(const x of matches)append(list,'p',x.start+' ~ '+x.cutoff+' 변동 '+fmt(x.prior)+'% · 기준 '+x.date+' ~ '+x.end+' 후속 최저 '+fmt(x.min)+'%'+(x.breach?' · 첫 도달 '+x.breach:''));
+    };
+   }
+  }
+  pick.onchange=draw;draw();
+ };
 }
