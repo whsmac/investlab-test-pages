@@ -277,5 +277,20 @@ function mountGapSensitivity(root,r,rateText){
   add(out,'p','마지막 관측 이후 '+days(x.latestAgeDays)+(x.stale?' · 기준시각까지 간격 초과 · 최근 관측 당시만 표시':''));
   add(out,'p','마지막 구간 판단 '+x.trailingCount+'회 · 동일 후보 '+days(x.candidateDays)+' · 동일 방향 '+days(x.directionDays));
   add(out,'p','최근 속도 '+rateText(x.rate)+' · 속도 차이 '+rateText(x.rateChange)+' · 직전 후보 대비 '+(x.transition===null?'미확인':x.transition?'변경':'유지'));
+  const check=add(out,'button','같은 간격으로 새 발표 전후 비교');check.type='button';check.id='rgGapApply';
+  const summary=add(out,'div','');summary.id='rgGapUpdates';
+  check.onclick=()=>{
+   summary.replaceChildren();
+   const groups=compareRegimeUpdates(r,x.maxDays).filter(g=>g.eligible);
+   if(!groups.length){add(summary,'p','비교할 새 발표가 없습니다.');return;}
+   add(summary,'p','새 발표를 기록한 판단과 직전·직후 판단 사이를 확인합니다. 양쪽 모두 길면 직전 공백으로 한 번만 제외합니다. 후속 판단을 건너뛰지 않습니다.');
+   for(const g of groups){
+    add(summary,'h4',g.label+' · 새 발표 '+g.eligible+'건');
+    for(const b of g.directions){
+     add(summary,'p',labels[b.direction]+' · 후보 변경 '+b.changed+'건 / 비교 가능 '+b.comparable+'건 · 후보 누락 '+b.unknown+'건 · 후속 대기 '+b.pending+'건');
+     add(summary,'p','직전 공백 '+b.beforeGap+'건 · 직후 공백 '+b.afterGap+'건 · 공백으로 제외된 후보 변경 '+b.skippedChanges+'건');
+    }
+   }
+  };
  };
 }
