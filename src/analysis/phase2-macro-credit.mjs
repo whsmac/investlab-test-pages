@@ -38,10 +38,39 @@ export function reviewMacroCredit(p,{consent=false,asOf}={}){
   return {core,extra,spreadBp:a&&b&&a.observationDate===b.observationDate?(b.value-a.value)*100:null,spreadDate:a&&b&&a.observationDate===b.observationDate?a.observationDate:null};
  });
  const [a,b]=snapshots;
- const changes=[...coreIds,...EXTRA_SERIES].map(id=>{const before=a.core[id]??a.extra[id]??null,after=b.core[id]??b.extra[id]??null;const delta=before&&after&&before.observationDate<after.observationDate?after.value-before.value:null;return {id,before,after,delta,direction:direction(delta)};});
+ const changes=[...coreIds,...EXTRA_SERIES].map(id=>{
+  const before=a.core[id]??a.extra[id]??null,after=b.core[id]??b.extra[id]??null;
+  const basis=!before||!after?'missing':before.observationDate<after.observationDate?'new':
+   before.observationDate>after.observationDate?'older':before.versionId===after.versionId?'reused':'revision';
+  const delta=basis==='new'?after.value-before.value:null;
+  return {id,before,after,basis,delta,direction:direction(delta)};
+ });
  const get=id=>changes.find(x=>x.id===id).direction,dir=(id,d)=>get(id)==='unknown'?null:get(id)===d;
- const combined={spread:b.spreadBp===null?null:b.spreadBp<=p.thresholds.spreadBp+1e-9,index:b.extra['index-close']===null?null:b.extra['index-close'].value<p.thresholds.indexBelow,credit:b.extra['cdx-ig']===null?null:b.extra['cdx-ig'].value>p.thresholds.cdxAboveBp};
+ const evaluate=s=>({
+  spread:s.spreadBp===null?null:s.spreadBp<=p.thresholds.spreadBp+1e-9,
+  index:s.extra['index-close']===null?null:s.extra['index-close'].value<p.thresholds.indexBelow,
+  credit:s.extra['cdx-ig']===null?null:s.extra['cdx-ig'].value>p.thresholds.cdxAboveBp
+ });
  const and=xs=>xs.includes(null)?null:xs.every(Boolean);
+ const previous=evaluate(a),combined=evaluate(b);
+ const previousAll=and(Object.values(previous)),all=and(Object.values(combined));
+ const components={spread:['I07','I08'],index:['index-close'],credit:['cdx-ig']};
+ const transitions=Object.entries(components).map(([key,ids])=>{
+  const bases=ids.map(id=>changes.find(x=>x.id===id).basis);
+  const basis=previous[key]===null||combined[key]===null?'missing':
+   bases.find(x=>x==='older'||x==='revision')??bases[0];
+  const state=basis!=='new'?basis:previous[key]===combined[key]?'unchanged':combined[key]?'entered':'exited';
+  return {key,basis,state};
+ });
+ const transition=previousAll===null||all===null?'unknown':
+  transitions.some(t=>['revision','older'].includes(t.basis))?'uncomparable':
+  transitions.every(t=>t.basis==='reused')?'reused':
+  all===previousAll?'unchanged':all?'entered':'exited';
+ const sameDay=s=>s.spreadDate&&s.extra['index-close']&&s.extra['cdx-ig']?
+  [s.extra['index-close'],s.extra['cdx-ig']].every(v=>v.observationDate===s.spreadDate):null;
+ const alignment=snapshots.map(sameDay);
+ const curve=a.spreadDate&&b.spreadDate&&a.spreadDate<b.spreadDate?
+  describeCurveChange(a.core.I07.value,a.core.I08.value,b.core.I07.value,b.core.I08.value):null;
  const hypothesis=(id,conditions)=>({id,conditions,state:and(conditions.map(c=>c.match))});
  const condition=(id,d)=>({id,expected:d,match:dir(id,d)});
  const templates=[
@@ -51,5 +80,15 @@ export function reviewMacroCredit(p,{consent=false,asOf}={}){
  hypothesis('policy-cut-stress',[condition('I06','down'),condition('I13','up'),condition('I20','down'),condition('I18','up')])
  ];
  const idx=changes.find(x=>x.id==='index-close');
- return {ticker:p.ticker,from:p.from,to:p.to,thresholds:{...p.thresholds},snapshots,changes,spreadChangeBp:a.spreadBp!==null&&b.spreadBp!==null&&a.spreadDate<b.spreadDate?b.spreadBp-a.spreadBp:null,combined,all:and(Object.values(combined)),templates,indexReturnPct:idx.delta===null?null:100*idx.delta/idx.before.value,sourceVerified:false,causalityVerified:false,actualRegime:null,modelEligible:false,probability:null};
+ return {ticker:p.ticker,from:p.from,to:p.to,thresholds:{...p.thresholds},snapshots,changes,spreadChangeBp:a.spreadBp!==null&&b.spreadBp!==null&&a.spreadDate<b.spreadDate?b.spreadBp-a.spreadBp:null,previous,previousAll,combined,all,transitions,transition,alignment,curve,templates,indexReturnPct:idx.delta===null?null:100*idx.delta/idx.before.value,sourceVerified:false,causalityVerified:false,actualRegime:null,modelEligible:false,probability:null};
+}
+
+// Inputs are percent yields at two ordered, internally date-matched observations.
+export function describeCurveChange(shortBefore,longBefore,shortAfter,longAfter){
+ req([shortBefore,longBefore,shortAfter,longAfter].every(Number.isFinite),'금리 입력 확인');
+ const shortBp=100*(shortAfter-shortBefore),longBp=100*(longAfter-longBefore);
+ const spreadBp=longBp-shortBp;
+ req([shortBp,longBp,spreadBp].every(Number.isFinite),'금리 변화 범위 초과');
+ return {shortBp,longBp,spreadBp,shortDirection:direction(shortBp),longDirection:direction(longBp),
+  spreadDirection:direction(spreadBp),shortContributionBp:-shortBp,longContributionBp:longBp};
 }
