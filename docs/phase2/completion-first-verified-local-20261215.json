@@ -19851,6 +19851,245 @@
       "remaining": [
         "실자료 검증 및 운영수용 별도. docs/phase2/research/residual-2163-first-use-holdout-20261223.md"
       ]
+    },
+    {
+      "ids": [
+        "23-219"
+      ],
+      "stage": "D4",
+      "scope": "# 2165차 · 23-219 인상 발표 시기별 추가 하락과 대조 사례 · 기준 fa48d35. 입력한 사건을 뉴욕 발표일 기준 2018년 4분기·2022년·그 밖의 기간으로 구분한다. 발표 전 사건을 기간별 집계에서 제외하고, 선택한 관측기간과 종가 하락폭에 따라 하락·대조·기준일 누락·관측 미완료를 분리한다. 중첩은 관측 완료 사례의 부분집합으로 표시한다.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-rate-hike-study.mjs",
+          "blob": "b9c70f2fa7bf0b2b85f11c5635de181750e83815"
+        },
+        {
+          "path": "src/ui/phase2-rate-hike-study-panel.mjs",
+          "blob": "0ad9a5f54d5c618874cdcc507ae172161a69bb22"
+        },
+        {
+          "path": "tests/phase2-hike-recovery.browser.test.mjs",
+          "blob": "f68b2a44115d22a389d7b331e41c12e54c96554e"
+        },
+        {
+          "path": "tests/phase2-rate-hike-study.test.mjs",
+          "blob": "dd8a7988d3109d13d19e8e11d35d1b873c3e5604"
+        }
+      ],
+      "ci": {
+        "runId": 51160927849,
+        "jobId": 158005695359,
+        "test": "Exact candidate 206c9b4adb2da46fc13f3e9d80ec343f3a8514e0 · 단위 16건과 Chromium 1건(1280·390·320px) 통과.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "실자료 검증 및 운영수용 별도. docs/phase2/research/residual-2165-hike-announcement-periods-20261223.md"
+      ]
+    },
+    {
+      "ids": [
+        "23-221"
+      ],
+      "stage": "D4",
+      "scope": "# 2166차 · 23-221 금리 인상 전 복합 조건 변화 · 기준 752b3db. 발표 90·60·30·14·7·1일 전 인접 시점의 2~5개 조건을 같은 사례 안에서 비교한다. 하락·대조군별 중첩을 먼저 제외하고 두 시점 모두 확인된 사례만 전환·해제·양쪽 일치·양쪽 불일치로 나눈다. 지표별 일당 변화와 지속기간, 새 관측·동일 자료·비교 자료 변경을 구별하며 직전값 수정도 반영한다.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-hike-evidence-comparison.mjs",
+          "blob": "244d0b24bc9fd5b9294bd3f2fe7641839454eb73"
+        },
+        {
+          "path": "src/ui/phase2-hike-comparison-panel.mjs",
+          "blob": "49473b0fdd9d5806d5488b41f94f2bb2c41bf493"
+        },
+        {
+          "path": "tests/phase2-hike-evidence-comparison.test.mjs",
+          "blob": "9b76937e8b3cde60f874fe4c76a0ab5cedd9b97d"
+        },
+        {
+          "path": "tests/phase2-hike-recovery.browser.test.mjs",
+          "blob": "8ee387d8af69676d290b4071008d9b0de7917e2e"
+        }
+      ],
+      "ci": {
+        "runId": 51161654518,
+        "jobId": 158008228791,
+        "test": "Exact candidate b53cc6ee219cdf0edbcd563327155e8ca77dfaf1 · 단위 6건과 Chromium 1건(1280·390·320px) 통과.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "실자료 검증 및 운영수용 별도. docs/phase2/research/residual-2166-compound-hike-transitions-20261223.md"
+      ]
+    },
+    {
+      "ids": [
+        "23-222",
+        "23-223"
+      ],
+      "stage": "D4",
+      "scope": "# 2167차 · 23-222·223 정책 결정 전후 출처별 근거와 반등 이후 경로 · 기준 a5efab1. 같은 분야·출처의 실제 결정 직전과 최초 공개 직전 마지막 가용 근거를 비교한다. 결정 시각과 같은 자료는 결정 전에서 제외하며 신규 출처·추가 자료 없음·중립 및 상충을 구분한다. 정책 유형별 5→10·10→20·20→60회 비교는 긴 기간의 비중첩 공통 사례에 한정한다. 초기 확인 전후와 늦은 확인, 기준가 재이탈, 이전 20회 저점 신규 이탈의 분모를 분리했다.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-policy-transition-evidence.mjs",
+          "blob": "a900229b08435c837ecc10752818617ae3cb2325"
+        },
+        {
+          "path": "src/analysis/phase2-policy-transition.mjs",
+          "blob": "88730ff5a6d447a079c11edb03be643dc1fe1d94"
+        },
+        {
+          "path": "src/ui/phase2-policy-transition-evidence-panel.mjs",
+          "blob": "251b63b6ba9658eb305506577398286ef1bd091f"
+        },
+        {
+          "path": "src/ui/phase2-policy-transition-panel.mjs",
+          "blob": "49c77f6b371c42dc43e184a43c28326fd2997740"
+        },
+        {
+          "path": "tests/phase2-policy-transition-evidence.test.mjs",
+          "blob": "6aa10542f37ebe1c06a7675842e15c55b7875a25"
+        },
+        {
+          "path": "tests/phase2-policy-transition.test.mjs",
+          "blob": "2b20bfdf15bd1c581a5d1275509ee9a8ad07e938"
+        },
+        {
+          "path": "tests/phase2-transition-before.browser.test.mjs",
+          "blob": "2d4d509a4ce2a7c231d682239ad6b3c2227e5322"
+        }
+      ],
+      "ci": {
+        "runId": 51162057022,
+        "jobId": 158009651715,
+        "test": "Exact candidate a487f9209cf5ddf7164375f4b913888d1d5af7aa · 단위 26건과 Chromium 1건 통과.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "실자료 검증 및 운영수용 별도. docs/phase2/research/residual-2167-policy-decision-rebound-20261223.md"
+      ]
+    },
+    {
+      "ids": [
+        "23-224"
+      ],
+      "stage": "D5",
+      "scope": "# 2168차 · 23-224 정책 사건 연도별 회복 시차와 낙폭 · 기준 2ef5c4b. 뉴욕 공개 연도별 2018·2022·기타 사례를 5·10·20·60회로 대조한다. 기준일 전 완결과 기준 종가 중첩 여부를 연도 구분 전에 판정한다. 반등 확인 사례만 시차 중앙값에 포함하고 미확인 사례도 수익률·최대 낙폭 비교에 보존한다.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-policy-contrast.mjs",
+          "blob": "1893f1d8f57a37c555ad6b79970eed66f80cd0de"
+        },
+        {
+          "path": "src/ui/phase2-policy-contrast-panel.mjs",
+          "blob": "7f411dce10207c469414f87460dc63e5beff2c7b"
+        },
+        {
+          "path": "tests/phase2-policy-contrast.test.mjs",
+          "blob": "2e6f1815e4d5e3539d01222640cfac5a14b9f2b6"
+        },
+        {
+          "path": "tests/phase2-transition-before.browser.test.mjs",
+          "blob": "a20a92e0172811d5f890642288d7454e646cfefa"
+        }
+      ],
+      "ci": {
+        "runId": 51162371067,
+        "jobId": 158010717082,
+        "test": "Exact candidate 10fb32ed230fc6f64bbd37a551b01eedfffdd71c · 단위 15건과 Chromium 1건 통과.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "실자료 검증 및 운영수용 별도. docs/phase2/research/residual-2168-policy-cohorts-20261223.md"
+      ]
+    },
+    {
+      "ids": [
+        "23-225"
+      ],
+      "stage": "D5",
+      "scope": "# 2169차 · 23-225 보존 전망과 정책 연구 참조 대조 · 기준 30a4e55. 기존 보존 전망 검토 결과를 재사용한다. 지수·기준일·전망기간과 연구 ID·사건 ID가 일치하고 정책 자료 마감이 전망보다 늦을 때 당시 사용 여부와 방향, 지지·반대·가용 미확인을 분리 표시한다. 연구 버전과 자료 버전은 별도이며 사후 근거를 전망에 소급하지 않는다. 동의 철회와 기간 변경 시 연결을 해제한다.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-policy-contrast.mjs",
+          "blob": "2ec9c3ef5869cbaa4114d2d1c5fd023ae8f6d69d"
+        },
+        {
+          "path": "src/ui/phase2-forecast-references-panel.mjs",
+          "blob": "ec7088c67ca485cfa469e7bba27acf0b5256a7bf"
+        },
+        {
+          "path": "src/ui/phase2-policy-scenario-link.mjs",
+          "blob": "e312ca2888122eb11630ba992cbc520370538fdb"
+        },
+        {
+          "path": "tests/phase2-cash-deployment.browser.test.mjs",
+          "blob": "6be5086378d37f9f76ffaae4f655f2266451f6ba"
+        },
+        {
+          "path": "tests/phase2-policy-contrast.test.mjs",
+          "blob": "cab2edf76aee231c1245a0e0c72112da2e46c67b"
+        }
+      ],
+      "ci": {
+        "runId": 51162780598,
+        "jobId": 158012127536,
+        "test": "Exact candidate 02f8ca2ae229eae22234e833797bd4248e7e2592 · 단위 30건과 Chromium 1건 통과.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "실자료 검증 및 운영수용 별도. docs/phase2/research/residual-2169-policy-forecast-context-20261223.md"
+      ]
+    },
+    {
+      "ids": [
+        "23-226"
+      ],
+      "stage": "D7",
+      "scope": "# 2170차 · 23-226 인상별 신호 기여도와 편중 점검 · 기준 ebf2280. 공통 평가 구간에서 기준 신호에 조건을 추가해 제외된 오경보와 새 미탐을 인상별로 나눴다. 놓친 신호의 평균 선행 관측점, 제외 신호의 평균 수익률과 낙폭, 구간별·인상별 동일 비중 정확도 차이와 인상을 한 건씩 제외한 범위를 개발·후행 검증으로 분리했다.",
+      "developmentCompletion": "partial-evidence-only",
+      "operationalAcceptance": "pending",
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-sequential-validation.mjs",
+          "blob": "246b8a46c6e4d728793c0d5dde068896941a7f48"
+        },
+        {
+          "path": "src/ui/phase2-sequential-validation-panel.mjs",
+          "blob": "1f7336d255de5b22e90e7654ad56d2c1c51e60ba"
+        },
+        {
+          "path": "tests/phase2-sequential-hike.browser.test.mjs",
+          "blob": "1e0b98b6fb8af40ebace854b7d6362e28185c92a"
+        },
+        {
+          "path": "tests/phase2-sequential-validation.test.mjs",
+          "blob": "3a4e5b8a563976cbc338ba8996e2ce6b64b82bd4"
+        }
+      ],
+      "ci": {
+        "runId": 51163172129,
+        "jobId": 158013468750,
+        "test": "Exact candidate 53045f2d8e4660cdbeec73c8bfbf36c4cebbb193 · 단위 8건과 Chromium 1건 통과.",
+        "result": "success",
+        "allJobsSuccess": true
+      },
+      "remaining": [
+        "실자료 검증 및 운영수용 별도. docs/phase2/research/residual-2170-hike-sensitivity-20261223.md"
+      ]
     }
   ],
   "routingReconciliation": {
