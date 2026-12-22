@@ -16,12 +16,38 @@ export function readTransitionEvidence(raw,{consent=false}={}){
 export function reviewTransitionEvidence(raw,event,{consent=false,asOf}={}){
  const cutoff=instant(event?.publishedAt),now=instant(asOf);
  req(str(event?.id)&&cutoff!==null&&now!==null&&cutoff<=now,'선택 사건 기준시각 미확보');
+ const declared=instant(event.decisionAt);
+ const decision=declared!==null&&declared<=now?declared:null;
  const rows=readTransitionEvidence(raw,{consent}).filter(r=>r.eventId===event.id&&instant(r.publishedAt)<cutoff);
  const categories=POLICY_EVIDENCE_KINDS.map(category=>{
   const candidates=rows.filter(r=>r.category===category),eligible=candidates.filter(r=>r.firstAvailableVerified&&r.availableAt!==null&&instant(r.availableAt)<cutoff);
   const included=eligible.map(r=>({...r,leadHours:(cutoff-instant(r.availableAt))/3600000})).sort((a,b)=>instant(a.availableAt)-instant(b.availableAt)||a.id.localeCompare(b.id));
   const supports=included.filter(r=>r.assessment==='supports').length,counter=included.filter(r=>r.assessment==='counter').length;
-  return {category,eligible:included,excluded:candidates.length-included.length,supports,counter,neutral:included.length-supports-counter,status:supports&&counter?'conflicting':supports?'declared-support':counter?'declared-counter':included.length?'neutral':candidates.length?'unavailable':'missing'};
+  const sequence=evidenceSequence(included,decision);
+  const beforeDecision=decision===null?null:evidenceSequence(included.filter(r=>instant(r.availableAt)<decision),decision);
+  return {category,sequence,beforeDecision,eligible:included,excluded:candidates.length-included.length,supports,counter,neutral:included.length-supports-counter,status:supports&&counter?'conflicting':supports?'declared-support':counter?'declared-counter':included.length?'neutral':candidates.length?'unavailable':'missing'};
  });
  return {eventId:event.id,cutoff:event.publishedAt,categories,sourceVerified:false,firstAvailabilityIndependentlyVerified:false,causalEffectVerified:false,modelEligible:false,operationalAlert:false};
+}
+
+// Each instant is one set of declarations. Input order within a set is immaterial.
+// Neutral and conflicting sets interrupt the sequence rather than implying a reversal.
+function evidenceSequence(included,decision){
+ const groups=[];
+ for(const r of included){
+  const time=instant(r.availableAt);
+  if(groups.at(-1)?.time!==time)groups.push({time,counts:{supports:0,counter:0,neutral:0}});
+  groups.at(-1).counts[r.assessment]++;
+ }
+ let reversals=0,simultaneous=0,previous=null;
+ const points=groups.map(({time,counts})=>{
+  const state=counts.supports&&counts.counter?'conflicting':counts.supports?'supports':counts.counter?'counter':'neutral';
+  const reversal=(previous==='supports'&&state==='counter')||(previous==='counter'&&state==='supports');
+  if(reversal)reversals++;
+  if(state==='conflicting')simultaneous++;
+  previous=state;
+  return {at:new Date(time).toISOString(),counts,state,reversal,
+   decisionPhase:decision===null?'unknown':time<decision?'before':'at-or-after'};
+ });
+ return {points,reversals,simultaneous};
 }
