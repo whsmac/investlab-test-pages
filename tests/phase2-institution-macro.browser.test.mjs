@@ -19,6 +19,18 @@ test('private macro crosscheck on actual institution page, explicit time, classi
  assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);
  assert.equal(await p.locator('#imBlsMetadata').count(),0);
  const edited=structuredClone(fixture);edited.forecasts.push({...f,id:"old",publishedAt:t("2024-01-20"),availableAt:t("2024-01-20"),value:3.3});await load(edited);await p.getByText(/전망 재발표 1개 창/).waitFor();assert.match(await p.locator("#imResult").innerText(),/첫 공표 -0.1 → 개정본 0.3/);
+ const third=structuredClone(edited);
+ third.releases.push({...r,id:'r3',edition:3,sourceVersion:'3',publishedAt:t('2024-03-20'),availableAt:t('2024-03-20')});
+ await load(third);
+ await p.locator('[data-edition-trail] > summary').filter({hasText:'통계 3개 판'}).waitFor({state:'attached'});
+ await p.locator('#imResult > details > summary').filter({hasText:'개별 비교'}).click();
+ const trail=p.locator('[data-edition-trail]');
+ await trail.locator('summary').click();await trail.getByText(/3판 · r3/).waitFor({timeout:6000});
+ assert.match(await trail.innerText(),/인접 판 개선 방향 반전 2회.*악화.*개선 · 직전 판과 반전.*악화 · 직전 판과 반전/s);
+ assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);
+ third.releases[1].value=null;await load(third);
+ await p.getByText(/중간 발표값 누락/).waitFor({state:'attached'});
+ assert.equal(await trail.count(),0);
  const shared=structuredClone(fixture);shared.windows.push({...w,id:'own-window',institution:'Own supplied',cutoffAt:'2024-02-12T21:00:00+09:00'});shared.forecasts.push({...f,id:'own-f',institution:'Own supplied',value:3.3});
  await load(shared);await p.locator('#imCommonA').waitFor();await p.locator('#imCommonA').selectOption('Fixture A');await p.locator('#imCommonB').selectOption('Own supplied');
  const common=p.locator('#imCommonOutput');assert.match(await common.innerText(),/계획 합집합 2건 · 공통 최초 1건 · 공통 최초·최신 1건/);assert.match(await common.innerText(),/Fixture A · 공통 최초 평균절대오차 0.2/);assert.match(await common.innerText(),/Own supplied · 공통 최초 평균절대오차 0.1/);assert.equal(await common.locator('[data-period-weighted]').count(),2);

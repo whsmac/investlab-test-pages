@@ -34,7 +34,7 @@ export function reviewInstitutionMacro(raw,{consent=false,asOf}={}){
   }
   editions.set(id,{rows,issue});
  }
- const audit=[],paired=[];
+ const audit=[],paired=[],trails=new Map();
  for(const w of windows.values()){
    const cut=instant(w.cutoffAt),a={...w,status:null,forecastId:null,first:null,latest:null,latestStatus:null};
    const finish=status=>{a.status=status;audit.push(a);};
@@ -74,6 +74,11 @@ export function reviewInstitutionMacro(raw,{consent=false,asOf}={}){
      a.change={id:old.id,value:old.value,publishedAt:old.publishedAt,availableAt:old.availableAt,
        sourceVersion:old.sourceVersion,sourceUrl:old.sourceUrl,delta:f.value-old.value,
        firstGain:gain(a.first),revisedGain:a.latestStatus==='revised'?gain(a.latest):null};
+   }
+   if(a.change){
+    // A selected issue fixes its baseline and release sequence at this asOf.
+    if(!trails.has(f.id))trails.set(f.id,reviewEditionTrail(rs,a));
+    a.editionTrail=trails.get(f.id);
    }
    finish('paired-first');paired.push(a);
  }
@@ -157,4 +162,25 @@ export function compareMacroCommonWindows(result,participants){
     firstMae:mean(first.map(x=>Math.abs(x.participants[i].firstError))),matchedFirstMae:mean(both.map(x=>Math.abs(x.participants[i].firstError))),matchedLatestMae:mean(both.map(x=>Math.abs(x.participants[i].latestError)))})),rows};
  });
  return {participants:[...participants],summaries,independentlyVerified:false,actualEvaluatedPairs:0,rankingAllowed:false,modelEligible:false,operationalAlert:false};
+}
+
+
+// No interpolation over unpublished, unavailable, missing or conflicting observations.
+function reviewEditionTrail(rows,a){
+ if(a.latestStatus!=='revised')return {status:a.latestStatus};
+ if(rows.some(r=>r.value===null))return {status:'missing-intermediate'};
+ const old=a.change.value,selected=a.forecastValue;
+ let reversals=0,ties=0,previous=0;
+ const steps=rows.map(x=>{
+  const before=Math.abs(old-x.value),after=Math.abs(selected-x.value);
+  const scale=Math.max(Math.abs(old),Math.abs(selected),Math.abs(x.value));
+  const gain=Math.abs(before-after)<=4*Number.EPSILON*scale?0:before-after;
+  const sign=Math.sign(gain),reversal=previous*sign<0;
+  if(reversal)reversals++;
+  if(!sign)ties++;
+  previous=sign;
+  return {edition:x.edition,releaseId:x.id,sourceVersion:x.sourceVersion,availableAt:x.availableAt,
+   actual:x.value,initialError:before,selectedError:after,gain,reversal};
+ });
+ return {status:'compared',steps,reversals,ties};
 }
