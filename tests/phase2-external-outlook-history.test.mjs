@@ -71,3 +71,32 @@ test('held and unplanned series preserve coverage without inventing source links
  assert.deepEqual(held.paired,[]);assert.deepEqual(held.sourceIds,[]);
  assert.equal(empty.planned,0);assert.equal(empty.matched,0);
 });
+
+test('selected and initial assumptions share each actual edition, rounding ties do not reverse',()=>{
+ const p=fixture(),read=()=>review(p,opts).comparisons[1].revision;
+ assert.equal(read().firstGain,0);assert.equal(read().reversed,false);
+ p.macro.releases[0].value=3.35;
+ const x=read();
+ assert.equal(x.status,'paired');assert.deepEqual(x.added,['cost']);assert.deepEqual(x.removed,['base']);
+ assert.ok(x.firstGain>0&&x.revisedGain<0&&x.reversed);
+ p.macro.releases[1].availableAt=null;
+ assert.equal(read().revisedGain,null);assert.equal(read().reversed,null);
+ assert.equal(read().firstGain,x.firstGain);
+});
+test('empty, removed and reordered assumptions are distinct, incomparable rights reveal no changes',()=>{
+ const p=fixture(),read=()=>review(p,opts).comparisons[1].revision;
+ p.metadata[1].assumptionCodes=[];assert.deepEqual(read().removed,['base']);
+ p.metadata[0].assumptionCodes=[];assert.equal(read().state,'unspecified');
+ p.metadata[0].assumptionCodes=['a','b'];p.metadata[1].assumptionCodes=['b','a'];
+ assert.equal(read().state,'unchanged');p.sources[0].rights='restricted';assert.equal(read(),undefined);
+});
+test('out-of-order availability and future forecasts cannot be mistaken for new assumptions',()=>{
+ const p=fixture(),read=()=>review(p,opts).comparisons[1].revision;
+ p.macro.forecasts[0].availableAt=at('2024-02-07');
+ assert.deepEqual(read(),{status:'order-review'});
+ p.macro.forecasts[0].availableAt=at('2024-02-01');
+ const expected=read();
+ p.macro.forecasts.push({...p.macro.forecasts[1],id:'future',sourceVersion:'3',publishedAt:at('2024-02-15'),availableAt:at('2024-02-15')});
+ p.metadata.push({forecastId:'future',sourceId:'fixture',assumptionCodes:['future']});
+ assert.deepEqual(read(),expected);
+});

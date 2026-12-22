@@ -84,7 +84,8 @@ export function reviewExternalOutlookHistory(p,{consent=false,asOf}={}){
   // Neither matching names nor matching group IDs independently prove the declarations belong to one forecast lineage.
   if(candidateSourceIds.length>1)return {...withheld('forecast-source-identity-review'),candidateSourceCount:candidateSourceIds.length};
   if(f?.status!=='local-declaration')return withheld('forecast-rights-or-availability-review');
-  return {...context,status:'local-comparison-only',forecast:{id:a.forecastId,sourceId:f.sourceId,value:a.forecastValue,publishedAt:a.forecastPublishedAt,availableAt:a.forecastAvailableAt,sourceVersion:a.forecastSourceVersion,sourceUrl:a.forecastSourceUrl},first:a.first,latest:a.latest,latestStatus:a.latestStatus,releaseVersionIssue:a.releaseVersionIssue??null};
+  const revision=comparePremises(a,f,visible);
+  return {...context,status:'local-comparison-only',revision,forecast:{id:a.forecastId,sourceId:f.sourceId,value:a.forecastValue,publishedAt:a.forecastPublishedAt,availableAt:a.forecastAvailableAt,sourceVersion:a.forecastSourceVersion,sourceUrl:a.forecastSourceUrl},first:a.first,latest:a.latest,latestStatus:a.latestStatus,releaseVersionIssue:a.releaseVersionIssue??null};
  });
  const reportReferences=histories.flatMap(h=>h.entries.map(e=>({forecastId:e.forecastId,sourceId:e.sourceId,sourceUrl:e.sourceUrl,publishedAt:e.publishedAt,status:e.status,kind:'external-outlook-reference',confirmedSignal:false,publicationAllowed:false})));
  return {format:'INVESTLAB_EXTERNAL_OUTLOOK_REVIEW_V1',classification:macro.classification,visibility:'private-local-only',asOf,histories,comparisons,seriesCoverage:coverageBySeries(p.macro.series,comparisons),reportReferences,firstAvailabilityVerified:false,calendarVerified:false,rightsVerified:false,sourceVerified:false,actualEvaluatedPairs:0,marketCausalityVerified:false,automaticCollectionEnabled:false,actualAlertsEnabled:false,sendEmail:false,modelEligible:false,alertEligible:false,sharedPublicationAllowed:false,requests:0,databaseWrites:0};
@@ -115,4 +116,25 @@ function coverageBySeries(series,comparisons){
    revised:paired.filter(p=>p.latestStatus==='revised').length,
    unavailable:paired.filter(p=>p.latestStatus==='latest-unavailable').length};
  });
+}
+
+// Compare the supplied first and selected editions, never substitute an intervening issue.
+function comparePremises(a,current,visible){
+ if(!a.change)return {status:a.changeStatus};
+ const old=visible.get(a.change.id);
+ if(old?.status!=='local-declaration'||old.sourceId!==current.sourceId||
+    instant(old.availableAt)>instant(current.availableAt))return {status:'order-review'};
+ const before=new Set(old.assumptionCodes),after=new Set(current.assumptionCodes);
+ const added=[...after].filter(x=>!before.has(x)),removed=[...before].filter(x=>!after.has(x));
+ const state=!before.size&&!after.size?'unspecified':added.length||removed.length?'changed':'unchanged';
+ // Floating-point differences around a tie must not be displayed as reversals.
+ function delta(gain,y){
+  if(gain===null)return null;
+  const scale=Math.max(Math.abs(old.value),Math.abs(current.value),Math.abs(y.value));
+  return Math.abs(gain)<=4*Number.EPSILON*scale?0:gain;
+ }
+ const first=delta(a.change.firstGain,a.first),revised=delta(a.change.revisedGain,a.latest);
+ return {status:'paired',initialId:old.forecastId,initialVersion:a.change.sourceVersion,
+  selectedId:current.forecastId,added,removed,state,valueChange:a.change.delta,
+  firstGain:first,revisedGain:revised,reversed:revised===null?null:first*revised<0};
 }

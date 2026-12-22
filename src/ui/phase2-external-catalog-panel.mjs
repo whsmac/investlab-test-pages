@@ -35,7 +35,7 @@ function render(raw,asOf){
   const cl={'local-comparison-only':'로컬 비교','forecast-rights-or-availability-review':'전망 권리·가용시각 검토','forecast-source-identity-review':'복수 출처 동일성 검토 필요','no-release':'발표본 없음','first-edition-missing':'최초 발표본 누락','ambiguous-or-incomplete-editions':'발표본 계보 불완전','cutoff-not-before-first-release':'비교 기준시각 오류','first-release-unavailable':'최초 발표본 이용 불가','forecast-availability-unknown':'전망 가용시각 미확인','no-prior-forecast':'선행 전망 없음','ambiguous-forecast':'전망 상충'};
   showSeriesCoverage(root,r.seriesCoverage,cl);
   for(const g of r.histories){const a=add(root,'article','');add(a,'h3',g.institution+' · '+g.seriesId+' · '+g.period+' · '+g.scenario);add(a,'p','원자료 단위: '+g.unit);
-   for(const e of g.entries){const d=add(a,'details','');add(d,'summary',(e.role==='first-supplied'?'입력 최초':'입력 수정')+' · '+e.forecastId+' · '+sl[e.status]);add(d,'p','발표 '+e.publishedAt+' · 가용 '+(e.availableAt??'미확인'));add(d,'p','전망 '+fmt(e.value)+' · 변경 '+fmt(e.change));if(e.assumptionCodes.length)add(d,'p','전제 '+e.assumptionCodes.join(', ')+' · 추가 '+(e.addedAssumptions.join(', ')||'없음')+' · 제외 '+(e.removedAssumptions.join(', ')||'없음'));for(const m of e.marketReaction){const labels={'before-observation-missing':'이전 종가 누락','after-observation-missing':'이후 종가 누락','anchor-close-time-tie':'전망 가용·종가 시각 동일','close-value-missing':'종가 결측','close-availability-unknown':'종가 가용시각 미확인','before-close-not-available-at-anchor':'기준시각 이전 종가 이용 불가','after-close-not-available-at-review':'검토시각 이후 종가 이용 불가','source-mismatch':'종가 출처 불일치','observation-gap-exceeds-seven-days':'관측 간격 7일 초과','non-finite-return':'계산 범위 오류'};add(d,'p',(m.ticker==='NDX'?'나스닥100':'S&P500')+' · '+(m.beforeDate??'미확인')+' ~ '+(m.afterDate??'미확인')+' · '+(m.returnPct===null?'비교 불가':fmt(m.returnPct)+'% (입력 종가 반응)')+' · 인과 미검증');add(d,'p','전망 입력 가용 기준 '+m.anchorAt+' · 이전/이후 간격 '+fmt(m.beforeGapHours)+' / '+fmt(m.afterGapHours)+'시간 · 거래일 연속성·종가 권리 미검증');if(m.reviewReasons.length)add(d,'p','비교 제외: '+m.reviewReasons.map(k=>labels[k]??'검토 필요').join(' / '));}}
+   for(const e of g.entries){const d=add(a,'details','');add(d,'summary',(e.role==='first-supplied'?'입력 최초':'입력 수정')+' · '+e.forecastId+' · '+sl[e.status]);add(d,'p','발표 '+e.publishedAt+' · 가용 '+(e.availableAt??'미확인'));add(d,'p','전망 '+fmt(e.value)+' · 변경 '+fmt(e.change));if(e.assumptionCodes.length||e.removedAssumptions.length)add(d,'p','전제 '+(e.assumptionCodes.join(', ')||'없음')+' · 추가 '+(e.addedAssumptions.join(', ')||'없음')+' · 제외 '+(e.removedAssumptions.join(', ')||'없음'));for(const m of e.marketReaction){const labels={'before-observation-missing':'이전 종가 누락','after-observation-missing':'이후 종가 누락','anchor-close-time-tie':'전망 가용·종가 시각 동일','close-value-missing':'종가 결측','close-availability-unknown':'종가 가용시각 미확인','before-close-not-available-at-anchor':'기준시각 이전 종가 이용 불가','after-close-not-available-at-review':'검토시각 이후 종가 이용 불가','source-mismatch':'종가 출처 불일치','observation-gap-exceeds-seven-days':'관측 간격 7일 초과','non-finite-return':'계산 범위 오류'};add(d,'p',(m.ticker==='NDX'?'나스닥100':'S&P500')+' · '+(m.beforeDate??'미확인')+' ~ '+(m.afterDate??'미확인')+' · '+(m.returnPct===null?'비교 불가':fmt(m.returnPct)+'% (입력 종가 반응)')+' · 인과 미검증');add(d,'p','전망 입력 가용 기준 '+m.anchorAt+' · 이전/이후 간격 '+fmt(m.beforeGapHours)+' / '+fmt(m.afterGapHours)+'시간 · 거래일 연속성·종가 권리 미검증');if(m.reviewReasons.length)add(d,'p','비교 제외: '+m.reviewReasons.map(k=>labels[k]??'검토 필요').join(' / '));}}
   }
   const c=add(root,'details','');add(c,'summary','최초·수정 발표 비교 및 제외 사유');c.dataset.outlookComparisons='local';
   const units={'percent':'%','index-points':'포인트','count':'건','currency':'통화 단위','annualized-percent':'연율 %'};
@@ -52,6 +52,7 @@ function render(raw,asOf){
    release('최초 발표',x.first);
    if(x.latestStatus==='revised'&&x.latest)release('최신 수정 발표',x.latest);
    else add(a,'p',x.latestStatus==='first-only'?'수정 발표본 미입력 · 최초 발표만 비교':'최신 발표 비교 불가 · 이전 값으로 대체하지 않음');
+   showPremiseComparison(a,x.revision,fmt,errorUnit);
    add(a,'p','로컬 입력 비교 · 발표본 이용권한 및 원문 독립 검증 전 · 실제 성과 아님');
   }
  }else if(raw.format==='INVESTLAB_EXTERNAL_RISK_LINK_LOCAL_V1'){
@@ -90,4 +91,22 @@ function showSeriesCoverage(parent,groups,labels){
   for(const [status,n] of Object.entries(g.held))add(section,'p',(labels[status]??'검토 필요')+' '+n+'건');
   for(const pair of g.paired.filter(x=>x.windows.length>1))add(section,'p',pair.forecastId+' / '+pair.firstReleaseId+' · 반복 기준 '+pair.windows.join(', '));
  }
+}
+
+function showPremiseComparison(parent,r,fmt,unit){
+ const labels={'ambiguous-initial':'최초 전망 동시 발표','initial-unavailable':'최초 전망 가용 지연','order-review':'최초·수정 전망의 가용 순서 확인 필요'};
+ if(r.status!=='paired'){
+  if(labels[r.status])add(parent,'p','전제 비교 보류 · '+labels[r.status]);
+  return;
+ }
+ const box=add(parent,'section','');box.dataset.premiseComparison=r.state;
+ box.style.overflowWrap='anywhere';
+ add(box,'h4','입력 최초 전망과 선택 전망 비교');
+ add(box,'p',r.initialId+' (버전 '+r.initialVersion+') → '+r.selectedId+' · 전망 변화 '+fmt(r.valueChange)+' '+unit);
+ add(box,'p',r.state==='unspecified'?'양쪽 모두 전제 코드 미입력':r.state==='unchanged'?'입력 전제 동일':
+  '추가 전제 '+(r.added.join(', ')||'없음')+' · 제외 전제 '+(r.removed.join(', ')||'없음'));
+ const gain=n=>n===null?'비교 보류':n===0?'동일':fmt(Math.abs(n))+' '+unit+(n>0?' 감소':' 증가');
+ add(box,'p','절대오차 변화 · 최초 실측 '+gain(r.firstGain)+' · 수정 실측 '+gain(r.revisedGain));
+ if(r.reversed)add(box,'p','실측판에 따라 절대오차 개선·악화 방향이 바뀝니다.');
+ add(box,'p','전제 코드의 변화만으로 전망 수정 원인을 확정할 수 없습니다.');
 }
