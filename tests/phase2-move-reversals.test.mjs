@@ -47,3 +47,28 @@ test('gap is visible only after its boundary, no price beyond it repairs an inco
 test('confirmation on the exact fifth observation is retained even when later prices are missing',()=>{
  for(const p of run([100,110,110,110,110,110,100,null],'up').periods)assert.equal(p.counts.restored,1);
 });
+
+test('same-day recoveries count zero, no-turn cases never contribute a lag',()=>{
+ const x=run([100,90,100]).timing;
+ assert.equal(x.groups[0].median,0);assert.equal(x.groups[1].median,null);
+ assert.equal(x.follow[0].counts.restored,1);
+ assert.equal(run([100,96,98,100]).timing.n,0);
+});
+test('a later breach does not change an earlier neither result, and the first resolution stays fixed',()=>{
+ const x=run([100,90,95,94,93,92,89,101]).timing;
+ assert.equal(x.groups[1].median,4);
+ assert.equal(x.follow[0].counts.neither,1);
+ assert.equal(x.follow[1].counts.temporary,1);
+ const y=run([100,110,105,106,107,111],'up').timing;
+ assert.equal(y.groups[1].median,3);
+ assert.equal(y.follow[0].counts.temporary,1);
+});
+test('late turn at horizon differs from missing input and trailing data shortage',()=>{
+ for(const [prices,key] of [[[100,90,...Array(19).fill(90),95],'limit'],[[100,90,95,null,88],'gap'],[[100,90,95],'short']]){
+  const x=run(prices).timing;
+  for(const f of x.follow){
+   assert.equal(f.counts[key],1);
+   assert.equal(Object.values(f.counts).reduce((a,b)=>a+b),x.n);
+  }
+ }
+});

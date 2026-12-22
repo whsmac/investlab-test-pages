@@ -47,6 +47,8 @@ for(const w of [320,390,1280])test(w+' auto focus follows both last closes, not 
  await panel.locator('summary').click();
  assert.match(await panel.innerText(),/일시 반등 후 저점 이탈/);
  for(const side of ["down","up"]){
+  const timing=panel.locator("[data-turn-timing="+side+"]");
+  assert.match(await timing.innerText(),/첫 반전 후 경과.*반전 후 3관측일.*반전 후 10관측일.*추적 기한 종료/s);
   const periods=panel.locator("[data-move-periods="+side+"] p");
   assert.equal(await periods.count(),3);
   assert.match(await periods.last().innerText(),/20관측일.*기준일 현재 자료 부족.*자료 공백/);
