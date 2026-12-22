@@ -1,3 +1,4 @@
+import {eventObservedPath} from '../analysis/phase2-event-observed-path.mjs';
 import {eventErrorPaths} from '../analysis/phase2-event-error-paths.mjs';
 import {reviewNotebook,reviewNotebookHistoricalArchive,NOTEBOOK_HISTORICAL_ARCHIVE_FORMAT,notebookReferenceRecall,notebookDeclaredDomainIndex,filterNotebookEventDomains} from '../analysis/phase2-event-notebook.mjs';
 import {RISK_DOMAINS} from '../analysis/phase2-core-indicators.mjs';
@@ -233,11 +234,32 @@ function eventDetail(){
  line(root,'p',e.number+'. '+eventNames[e.kind]+' · '+e.id);
  line(root,'p','일일 변동 중요도 · '+e.importance+(e.importance==='미확인'?' · 직전 달력일과 당일 관측값이 모두 필요합니다.':' · 종가 변동폭 기준'));
  line(root,'p','관측일 '+e.date+' · 확인일 '+e.confirmationDate+' · 해당일 입력 지수 '+fmt(e.observed));
- if(e.priorObservedDate)line(root,'p','직전 표시 관측일 '+e.priorObservedDate+' · 지수 '+fmt(e.priorObservedValue)+' · 해당일 변화율 '+fmt(e.observedChangePct)+'% (거래일 독립 검증 전)');
+ if(e.priorObservedDate&&Date.parse(e.date)-Date.parse(e.priorObservedDate)>7*86400000)line(root,'p','직전 관측과 7일 초과 공백 · 변화율 산출 보류');
+ else if(e.priorObservedDate)line(root,'p','직전 표시 관측일 '+e.priorObservedDate+' · 지수 '+fmt(e.priorObservedValue)+' · 해당일 변화율 '+fmt(e.observedChangePct)+'% (거래일 독립 검증 전)');
  else line(root,'p','직전 표시 관측값 미확보 · 변화율 산출 보류');
  line(root,'p','출처 '+e.source+' · '+e.calendar+' · 최초 가용성/원인 미확인');
  line(root,'p','사건 참조 '+e.key+' · 사건 원본 식별자 '+e.id+' · 자료 기준일 '+e.sourceAsOf+' · 원본 관측 범위 '+e.sourceFirstDate+' ~ '+e.sourceLastDate);
  line(root,'p','시장 영향 추정 및 실제 사건 원인 미확인 · 위 변화율은 입력 관측값 비교이며 인과효과가 아닙니다.');
+ const path=eventObservedPath(e,view.observed,data.observations,eventView.through);
+ const audit=line(root,'section','');
+ audit.dataset.eventObserved=e.key;
+ audit.style.overflowWrap='anywhere';
+ line(audit,'h5','실제 지수 관측과 출처');
+ if(!path.anchor)line(audit,'p','사건일 지수 미확보 · 가까운 날짜로 대체하지 않습니다.');
+ else{
+  const show=(label,x)=>{
+   const p=line(audit,'p',label+' · '+x.date+' · '+fmt(x.close)+(x.changePct===null?'':' · '+fmt(x.changePct)+'%')+(x.afterSnapshot?' · 사건 자료 기준일 이후':''));
+   line(p,'br','');
+   line(p,'small',x.sourceRef?'입력 출처 '+x.sourceRef+' · 가용 시각 '+x.availableAt:'날짜별 출처 미확인');
+  };
+  if(path.prior)show('직전 관측',path.prior);
+  show(path.prior?'사건일 (직전 대비 '+(-path.prior.calendarDays)+'달력일 변화)':'사건일',path.anchor);
+  line(audit,'p','이후 수치는 사건일 종가 대비 변화입니다. 입력 관측점 수와 달력일을 구분하며 7일 초과 공백을 건너지 않습니다.');
+  for(const {step,point} of path.follow)if(point)show('이후 '+step+'관측점 ('+point.calendarDays+'달력일)',point);
+  const missing=path.follow.filter(x=>!x.point).map(x=>x.step);
+  if(missing.length)line(audit,'p','범위 내 후속 관측 부족 · '+missing.join('·')+'관측점');
+  line(audit,'p','가용 시각은 입력자 선언입니다. 이후 변동을 사건 당시 정보나 원인으로 해석하지 않습니다.');
+ }
  const {paths,total}=eventErrorPaths(e,eventView.errors);
  const d=line(root,'details','');line(d,'summary','관련 오차 증가 기록 '+total+'건 (시점 후보)');
  if(!total)line(d,'p','현재 선택 자료에서 연결 후보 없음 · 사건 영향 부재를 뜻하지 않음');
