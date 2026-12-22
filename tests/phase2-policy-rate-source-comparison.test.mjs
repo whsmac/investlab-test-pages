@@ -45,3 +45,24 @@ test('opposite simultaneous bank changes exclude SEP, market and ambiguous forec
  p.records.push({...p.records.at(-1),id:'o3'});
  assert.deepEqual(latest().simultaneous,[]);assert.equal(latest().rows[1].status,'gap');
 });
+
+test('market spread uses displayed precision, distinguishes opposite sides and reused records',()=>{
+ const p=packet();p.design.maxAgeDays=30;
+ const change=()=>run(p).audit[1].marketGapChanges[0];
+ assert.deepEqual(change(),{sourceId:'market',fromAnchor:stamp(10),status:'compared',marketUpdated:true,sepUpdated:false,before:-20,after:-60,absoluteChangeBp:40,crossed:false});
+ p.records[3].valueBp=530;
+ assert.equal(change().absoluteChangeBp,0);
+ assert.equal(change().crossed,true);
+ p.records[3].availableAt=stamp(21);
+ assert.equal(change().status,'reused');
+ p.records.push(rec('s2','sep','appropriate-policy-median',480,10,16));
+ assert.equal(change().sepUpdated,true);
+ assert.equal(change().marketUpdated,false);
+});
+test('no market gap inference across missing data, changed precision or pending dates',()=>{
+ const p=packet();
+ assert.equal(run(p).audit[1].marketGapChanges[0].status,'gap');
+ p.design.maxAgeDays=30;p.records[3].precisionBp=5;
+ assert.equal(run(p).audit[1].marketGapChanges[0].status,'precision-changed');
+ assert.equal(run(p,stamp(19)).audit[1].marketGapChanges,undefined);
+});

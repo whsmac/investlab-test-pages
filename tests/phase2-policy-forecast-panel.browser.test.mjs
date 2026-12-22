@@ -15,6 +15,7 @@ test('institution policy forecast views preserve chronology, comparable measures
  await load(changes);await p.waitForFunction(()=>document.querySelector('#pfOutput').textContent.includes('bank-update'));
  await p.locator('#pfOutput details summary').last().click();
  assert.match(await p.locator('[data-institution-changes]').innerText(),/하향.*-25.*-2.5/s);
+ assert.match(await p.locator("[data-market-gaps]").innerText(),/시장만 갱신 · -20 → -60bp · 40bp 확대/);
  await p.locator('#pfMode').selectOption('revision');assert.equal(await p.locator('#pfOutput').innerText(),'');assert.equal(await p.locator('#pfFile').isDisabled(),true);await p.locator('#pfConsent').check();await load(revision());await done();assert.match(await p.locator('#pfOutput').innerText(),/범위 확대 1건/);assert.match(await p.locator('#pfOutput').innerText(),/동일 표본 1건/);assert.match(await p.locator('#pfOutput').innerText(),/새 적중 1건 · 적중 상실 0건.*새 적중 중 범위 확대 1건.*가까워지지 않은 경우 0건/s);
  await p.getByText('수정 비교 및 제외 근거',{exact:true}).first().click();
  assert.match(await p.locator('#pfOutput').innerText(),/2 → 4.*3 → 0/s);
