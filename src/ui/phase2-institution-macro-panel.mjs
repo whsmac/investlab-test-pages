@@ -46,6 +46,8 @@ function render(result,series,digest){
   add(a,'p',s.id+' · '+s.provider+' · '+s.frequency+' · '+s.basis+' · '+s.seasonalAdjustment+' · '+units[g.unit]);
   add(a,'p','계획 '+g.planned+' · 최초 비교 '+g.pairedFirst+' · 동일 표본 '+g.pairedBoth+' · 고유 기간 '+g.uniquePeriods+' · 반복 기간 창 '+g.repeatedPeriodWindows);
   add(a,'p','최초본만 '+g.firstOnly+' · 수정 발표 비교 '+g.revised+' · 최신 비교 불가 '+g.latestUnavailable+' (입력된 발표본 기준)');
+  add(a,'p','전망 재발표 '+g.reissued+'개 창 · 첫 공표 기준 평균 절대오차 감소 '+fmt(g.firstGain)+' (입력 최초 전망 대비 마감 전망, 양수는 개선)');
+  if(g.reissued)add(a,'p','통계 개정본이 있는 동일 '+g.matchedReissued+'개 창 · 평균 절대오차 감소 비교 · 첫 공표 '+fmt(g.matchedFirstGain)+' → 개정본 '+fmt(g.matchedRevisedGain));
   add(a,'p','최초 평균절대오차 '+fmt(g.firstMae)+' · 동일 표본 최초 오차 '+fmt(g.matchedFirstMae)+' · 최신 오차 '+fmt(g.matchedLatestMae)+' · 평균 수정폭 '+fmt(g.matchedMeanRevision)+' (원자료 단위)');
  }
  renderCommon(result,defs);
@@ -57,7 +59,12 @@ function render(result,series,digest){
    add(a,'p','전망 출처 선언 '+x.forecastSourceVersion+' · '+x.forecastSourceUrl);
    for(const [name,y] of [['최초',x.first],['최신',x.latest]]){add(a,'p',y?name+' 발표 '+y.edition+'판 · '+y.releaseId+' · 값 '+fmt(y.value)+' · 오차 '+fmt(y.signedError)+' · 발표 '+y.publishedAt+' · 가용 '+y.availableAt:name+' 발표 비교 불가');if(y)add(a,'p',name+' 출처 선언 '+y.sourceVersion+' · '+y.sourceUrl);}
    add(a,'p',x.latestStatus==='first-only'?'입력 기준 최초본만 확인됨 (수정 이력 완전성 미검증)':x.latestStatus==='revised'?'입력 기준 수정 발표 비교':'최신 선언 발표본 이용 불가');
-   add(a,'p','수정폭 '+fmt(x.revisionDelta));}
+   add(a,'p','통계 수정폭 '+fmt(x.revisionDelta));
+   const c=x.change;
+   if(c){
+    add(a,'p','입력 최초 전망 '+c.id+' · '+fmt(c.value)+' · 발표 '+c.publishedAt+' · 가용 '+c.availableAt+' · 출처 '+c.sourceVersion+' · '+c.sourceUrl);
+    add(a,'p','전망 변동 '+fmt(c.delta)+' · 절대오차 감소 · 첫 공표 '+fmt(c.firstGain)+' · 개정본 '+fmt(c.revisedGain));
+   }else add(a,'p',{'single-issue':'마감까지 전망 한 건','ambiguous-initial':'최초 전망 동시 발표로 변경 비교 보류','initial-unavailable':'최초 전망이 마감 후 가용해 변경 비교 보류'}[x.changeStatus]);}
  }
 }
 function renderCommon(result,defs){

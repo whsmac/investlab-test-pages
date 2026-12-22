@@ -79,3 +79,36 @@ test('one vote per target period, preserve first-only windows and distinguish ze
  assert.equal(run().metrics[1].periodMatchedFirstMae,null);
  assert.equal(run().matchedPeriods,0);
 });
+function reissue(){
+ const p=fixture();
+ p.forecasts.unshift({...f,id:'old',publishedAt:stamp('2024-01-20'),availableAt:stamp('2024-01-20'),value:3.3});
+ return p;
+}
+test('fixed forecast pair, gain changes sign with the statistical vintage',()=>{
+ const p=reissue(),g=run(p).summaries[0];
+ assert.equal(g.matchedReissued,1);
+ assert.ok(Math.abs(g.matchedFirstGain+.1)<1e-9);
+ assert.ok(Math.abs(g.matchedRevisedGain-.3)<1e-9);
+ for(const missing of [null,stamp('2024-05-01')]){
+  p.releases[1].availableAt=missing;
+  const a=run(p).summaries[0];assert.equal(a.matchedFirstGain,null);assert.equal(a.firstGain,g.firstGain);
+ }
+ p.releases.pop();assert.equal(run(p).summaries[0].matchedReissued,0);
+});
+test('late or ambiguous initial issue cannot be replaced by a convenient baseline',()=>{
+ const p=reissue();p.forecasts[0].availableAt=stamp('2024-02-14');
+ assert.equal(run(p).audit[0].changeStatus,'initial-unavailable');
+ p.forecasts.push({...p.forecasts[0],id:'tie'});
+ assert.equal(run(p).audit[0].changeStatus,'ambiguous-initial');
+ assert.equal(run(p).summaries[0].firstGain,null);
+ assert.equal(run(p).pairedFirst,1);
+});
+test('unchanged reissue counts as zero, separate GDP quarter and annual rate periods',()=>{
+ for(const [id,frequency,period] of [['GDP','quarterly','2023-Q4'],['RATE','annual','2023']]){
+  const p=reissue();Object.assign(p.series[0],{id,frequency,metric:id});
+  for(const x of [...p.forecasts,...p.releases,...p.windows])Object.assign(x,{seriesId:id,period});
+  p.forecasts[0].value=f.value;
+  assert.equal(run(p).summaries[0].matchedRevisedGain,0);
+  p.forecasts[0].period='2024-01';assert.throws(()=>run(p));
+ }
+});
