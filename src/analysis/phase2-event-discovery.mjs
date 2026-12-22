@@ -321,3 +321,33 @@ export function reviewPriorDeclines(rows,{ticker,from,to}){
  }
  return {ticker,threshold,blocks,modelEligible:false};
 }
+
+import {boundedSessions,scheduledDay} from './phase2-bounded-sessions.mjs';
+
+// Keep the supplied-observation study intact. Only scheduled closes can form
+// a session return here. An absent scheduled row must break the window.
+export function discoverSessionMoves(rows,options){
+ const {from,to}=options;
+ req(day(from)&&day(to)&&from<=to&&from>=RESEARCH_START,'거래일 탐색 범위 오류');
+ const first=from>boundedSessions.from?from:boundedSessions.from;
+ const last=to<boundedSessions.to?to:boundedSessions.to;
+ if(first>last)return null;
+ const input=eventObservationRows(rows,to,options.asOf??to);
+ splitEventRows(input);
+ const prices=new Map(input.map(r=>[r.date,r.close]));
+ const sessions=[];
+ let missing=0,excluded=0;
+ for(let t=Date.parse(boundedSessions.from);t<=Date.parse(last);t+=86400000){
+  const date=new Date(t).toISOString().slice(0,10);
+  const close=prices.get(date)??null;
+  if(['weekend','closed'].includes(scheduledDay(date))){
+   if(date>=first&&close!==null)excluded++;
+   continue;
+  }
+  if(date>=first&&close===null)missing++;
+  sessions.push({date,close});
+ }
+ const result=discoverMoves(sessions,{...options,from:first,to:last,asOf:last});
+ return {first,last,missing,excluded,clipped:first!==from||last!==to,
+  hits:result.hits,coverage:result.coverage,calendarVerified:false,modelEligible:false};
+}

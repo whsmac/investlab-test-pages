@@ -41,6 +41,10 @@ for(const w of [320,390,1280])test(w+' auto focus follows both last closes, not 
   assert.equal(await el.getAttribute('data-focus-to'),s.last);
   assert.equal(await el.getAttribute('data-focus-from'),eventPeriodStart(s.last,36));
   assert.ok(Number(await el.getAttribute('data-focus-count'))>650);
+  const sessions=p.locator('[data-session-moves="'+k+'"]');
+  await sessions.locator(':scope > summary').click();
+  assert.match(await sessions.innerText(),/거래일 종가 누락/);
+  assert.deepEqual(await sessions.locator('[data-session-window]').evaluateAll(nodes=>nodes.map(n=>n.dataset.sessionWindow)),['1','3','5','10','20']);
  }
  assert.ok(await p.locator('#edRows button').count()>0);
  const cross=p.locator('#edIndexReversals');
