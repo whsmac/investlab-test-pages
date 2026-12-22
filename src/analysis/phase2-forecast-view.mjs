@@ -1,3 +1,4 @@
+import {parseResearchInstant as instant} from './phase2-common-contracts.mjs';
 // Chart and detail share the same selected local research records.
 import {readForecastReview,reviewForecasts} from './phase2-forecast-review.mjs';
 const req=(ok,msg)=>{if(!ok)throw Error(msg);};
@@ -9,7 +10,8 @@ export function forecastView(packet,opts){
  const data=readForecastReview(packet,opts),r=reviewForecasts(packet,opts);
  const rows=r.rows.filter(x=>x.targetDate===targetDate&&models.includes(x.modelId));
  const observed=data.observations.filter(o=>o.ticker===opts.ticker&&o.date>=from&&o.date<=to).sort((a,b)=>a.date.localeCompare(b.date)).map(o=>({date:o.date,value:o.close}));
- const series=rows.map(x=>({...x,visiblePoints:x.points.filter(p=>p.date>=from&&p.date<=to),targetInView:x.targetDate>=from&&x.targetDate<=to}));
+ const available=new Map(data.observations.filter(o=>o.ticker===opts.ticker).map(o=>[o.date,o.availableAt]));
+ const series=rows.map(x=>({...x,visiblePoints:x.points.filter(p=>p.date>=from&&p.date<=to).map(p=>({...p,availableAt:available.get(p.date)??null})),targetInView:x.targetDate>=from&&x.targetDate<=to}));
  const dates=[...new Set([...observed.map(p=>p.date),...series.flatMap(s=>s.visiblePoints.map(p=>p.date))])].sort();
  return {observed,series,dates,actualForecastCount:0,independentlyVerified:false,modelPromotionAllowed:false};
 }
@@ -22,4 +24,30 @@ export function forecastDateDetail(view,date){
 }
 
 // Interim descriptive point comparisons only. Do not mix target maturity, versions or invent missing points.
-export function forecastInterimSummary(series,asOf){const today=new Date(asOf).toISOString().slice(0,10);const p=series.visiblePoints.filter(x=>x.date<today&&x.date<series.targetDate);const valid=p.filter(x=>Number.isFinite(x.errorReturnPctPoints));return {plannedVisiblePoints:p.length,comparedPoints:valid.length,missingPoints:p.length-valid.length,firstDate:valid[0]?.date??null,lastDate:valid.at(-1)?.date??null,maePctPoints:valid.length?valid.reduce((n,x)=>n+Math.abs(x.errorReturnPctPoints),0)/valid.length:null,independentlyVerified:false};}
+export function forecastInterimSummary(series,asOf){
+ if(series.mode){
+  const groups=interimByRecording(series,asOf),valid=groups.simulationOnly?groups.simulation:groups.prior;
+  return {plannedVisiblePoints:valid.count+groups.missing+groups.retrospective.count,comparedPoints:valid.count,missingPoints:groups.missing,
+   retrospectivePoints:groups.retrospective.count,firstDate:valid.dates[0]??null,lastDate:valid.dates.at(-1)??null,maePctPoints:valid.mae,independentlyVerified:false};
+ }
+ const today=new Date(asOf).toISOString().slice(0,10);const p=series.visiblePoints.filter(x=>x.date<today&&x.date<series.targetDate);const valid=p.filter(x=>Number.isFinite(x.errorReturnPctPoints));return {plannedVisiblePoints:p.length,comparedPoints:valid.length,missingPoints:p.length-valid.length,firstDate:valid[0]?.date??null,lastDate:valid.at(-1)?.date??null,maePctPoints:valid.length?valid.reduce((n,x)=>n+Math.abs(x.errorReturnPctPoints),0)/valid.length:null,independentlyVerified:false};}
+
+
+// An issued declaration may have been recorded after some intermediate closes.
+export function interimByRecording(series,asOf){
+ const today=new Date(asOf).toISOString().slice(0,10);
+ const simulation=series.mode==='historical-simulation';
+ const recorded=instant(series.recordedAt);
+ const groups={prior:[],retrospective:[],simulation:[],missing:[]};
+ for(const p of series.visiblePoints){
+  if(p.date>=today||p.date>=series.targetDate)continue;
+  const available=instant(p.availableAt);
+  const key=!Number.isFinite(p.errorReturnPctPoints)||available===null||available>instant(asOf)||recorded===null||recorded>instant(asOf)?'missing':
+   simulation?'simulation':recorded<available?'prior':'retrospective';
+  groups[key].push(p);
+ }
+ const describe=points=>({count:points.length,dates:points.map(p=>p.date),
+  mae:points.length?points.reduce((sum,p)=>sum+Math.abs(p.errorReturnPctPoints),0)/points.length:null});
+ return {prior:describe(groups.prior),retrospective:describe(groups.retrospective),simulation:describe(groups.simulation),
+  missing:groups.missing.length,simulationOnly:simulation,actualForecastCount:0};
+}
