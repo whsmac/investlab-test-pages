@@ -208,3 +208,23 @@ export function regimeCaseContext(history,prices,packet){
  }));
  return {asOf,domains,cases,modelEligible:false};
 }
+
+// Source names are user declarations. Group every publication by the same
+// exact source for removal, without inferring a reliability score or identity.
+export function regimeSourceSensitivity(history){
+ const record=history.latest;
+ if(!record||time(record.asOf)<floor)return [];
+ const sources=new Set(record.evidence.map(e=>e.source));
+ return Array.from(sources,source=>{
+  const removed=record.evidence.filter(e=>e.source===source);
+  const retained=record.evidence.filter(e=>e.source!==source);
+  const remaining=evidenceAt({...record,evidence:retained},null);
+  const ages=removed.map(e=>(time(record.asOf)-time(e.publishedAt))/86400000);
+  const delays=removed.map(e=>(time(e.availableAt)-time(e.publishedAt))/86400000);
+  return {source,grounds:REGIME_GROUNDS.filter(g=>removed.some(e=>e.ground===g.id)).map(g=>g.label),
+   publications:new Set(removed.map(publication)).size,maxDelay:Math.max(...delays),
+   minAge:Math.min(...ages),maxAge:Math.max(...ages),remainingGrounds:retained.length,
+   remainingSources:sources.size-1,remainingPublications:remaining.publications,
+   counts:remaining.counts,conflicting:remaining.conflicting};
+ });
+}

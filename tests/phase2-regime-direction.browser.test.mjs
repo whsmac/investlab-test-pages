@@ -51,6 +51,15 @@ test('22-45 same score with opposite directions, missing not neutral, isolated l
  assert.match(await es.innerText(),/개선 1 · 악화 2 · 보합 0 · 상충 0 · 미확보 5 · 서로 상충하는 입력 근거 있음/);
  assert.match(await page.locator('[data-regime-evidence-identity]').innerText(),/입력 근거 3개 · 고유 선언 출처·발표시각 조합 2개 · 여러 근거에서 재사용 1그룹/);
  await page.locator('#rgCheckpoints > summary').click();
+ await page.locator('#rgSourceCheck > summary').click();
+ const audit=page.locator('#rgSourceCheck');
+ assert.equal(await audit.locator('[data-source-review]').count(),2);
+ assert.match(await audit.innerText(),/근거 1\/8 · 발표 1개 · 남은 입력에서 상충 미관측/);
+ assert.match(await audit.innerText(),/근거 2\/8 · 발표 1개 · 상충으로 불확실/);
+ await checkpoint.selectOption('0');
+ assert.equal(await audit.locator('[data-source-review]').count(),1);
+ assert.doesNotMatch(await audit.textContent(),/other synthetic fixture/);
+ await checkpoint.selectOption('1');
  await page.locator('#rgUpdateReview > summary').click();
  const updatesText=await page.locator('#rgUpdateReview').innerText();
  assert.match(updatesText,/기업신용·부채 · 새 발표 0건 · 제외 1건/);
