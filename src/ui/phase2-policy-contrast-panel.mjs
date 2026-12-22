@@ -11,8 +11,11 @@ function render(){invalidate();try{
  const reference={format:POLICY_REFERENCE_FORMAT,researchId:$('pcId').value,dataVersion:$('pcVersion').value,ticker:review.ticker,baseDate:$('pcDate').value,cutoff:$('pcCutoff').value,caseIds:[...$('pcChoose').querySelectorAll('input:checked')].map(x=>x.value)};
  const r=comparePolicyEnvironments(review,risk,reference,{consent:true,asOf:new Date().toISOString()});
  const root=$('pcOutput');add(root,'p',r.reference.researchId+' · '+r.reference.ticker+' · 기준일 '+r.reference.baseDate+' · 자료 버전 '+r.reference.dataVersion+' (사용자 선언, 기준점 미검증)');
+ add(root,'p','기준일 전 근거는 뉴욕 기준일 시작 직전 '+r.priorThrough+'까지입니다. 조회 마감 시점의 값은 사후 대조용입니다.').dataset.policyPriorThrough=r.priorThrough;
  add(root,'h3','동일 경과 관측 가격 비교');
  try{if(!priceRows)throw Error('가격 자료 미연결');const a=comparePolicyPricePaths(review,reference,priceRows,{consent:true,asOf:new Date().toISOString()});add(root,'p','기준 '+a.researchId+' / '+a.dataVersion+' · 현재 지정일 '+a.current.anchor+' → '+a.current.through+' · 동일 '+a.elapsed+' 제공 관측 간격 · 원문/거래일/정책 기준 미검증');
+ add(root,'p',a.elapsed?'동일 경과 비중첩 '+a.accepted.length+'건 · 중복 제외 '+a.overlaps.length+'건 · 시작 종가가 앞선 사례부터 채택합니다.':'경과 관측이 없어 가격 비교 표본을 구성하지 않습니다.').dataset.policyDisjoint='true';
+ for(const x of a.overlaps)add(root,'p',x.id+' · '+x.withId+'와 종가 구간 중복');
  const wrap=add(root,'div');wrap.className='wave-scroll';const t=add(wrap,'table');t.dataset.policyPrice='true';const head=add(add(t,'thead'),'tr');for(const x of ['구간','기준일','종료일','수익률 %','MDD %','상태'])add(head,'th',x);const body=add(t,'tbody');const tr=add(body,'tr');for(const v of ['현재 지정',a.current.anchor,a.current.through,fmt(a.current.returnPct),fmt(a.current.mddPct),'제공 관측'])add(tr,'td',v);
  for(const c of a.cases){const tr=add(body,'tr');for(const v of [c.id,c.from??'—',c.to??'—',fmt(c.returnPct),fmt(c.mddPct),({observed:'동일 경과',missing:'기준 연결 미확보',insufficient:'동일 기간 부족', 'not-prior':'현재 기준 이전 사례 아님'})[c.status]])add(tr,'td',v);}
  }catch(e){add(root,'p','동일 경과 가격 비교 보류: '+e.message);}
@@ -21,8 +24,10 @@ function render(){invalidate();try{
  boundary.dataset.policyBoundary=c.id;
  if(!c.prior)continue;
  add(root,'p','회복 후보 확인 시차 '+fmt(c.lag)+' 관측일 · '+(c.overlap===null?'중첩 미확인':c.overlap?'중첩 기간 있음':'선택된 완료 구간 내 중첩 없음')+' · '+c.windows.map(w=>w.observations+'일 '+fmt(w.returnPct)+'% / MDD '+fmt(w.maxDrawdownPct)+'%').join(' · '));
- const wrap=add(root,'div');wrap.className='wave-scroll';const t=add(wrap,'table'),h=add(add(t,'thead'),'tr');for(const x of ['지표','과거 D-1 값 / 방향','비교시점 값 / 방향','원수치 방향 비교'])add(h,'th',x);
- for(const e of c.evidence){const tr=add(t,'tr');for(const x of [e.historical.label,fmt(e.historical.value)+' '+(e.historical.unit??'')+' / '+(dir[e.historical.direction]??'미확인')+' · '+(e.historical.observationDate??'—'),fmt(e.current.value)+' '+(e.current.unit??'')+' / '+(dir[e.current.direction]??'미확인')+' · '+(e.current.observationDate??'—'),{same:'같음',different:'다름',unknown:'미확인'}[e.relation]])add(tr,'td',x);}}
+ const relation={same:'같음',different:'다름',unknown:'미확인'};
+ add(root,'p','과거와 방향 비교 가능 · 기준일 전 '+c.evidence.filter(e=>e.priorRelation!=='unknown').length+'개 · 조회 마감 '+c.evidence.filter(e=>e.relation!=='unknown').length+'개 · 양쪽 비교 중 일치 여부 변화 '+c.evidence.filter(e=>e.changedRelation).length+'개');
+ const wrap=add(root,'div');wrap.className='wave-scroll';const t=add(wrap,'table'),h=add(add(t,'thead'),'tr');for(const x of ['지표','과거 D-1 값 / 방향','기준일 전 값 / 방향','과거와 비교 · 기준일 전','조회 마감 값 / 방향','과거와 비교 · 사후'])add(h,'th',x);
+ for(const e of c.evidence){const tr=add(t,'tr');for(const x of [e.historical.label,fmt(e.historical.value)+' '+(e.historical.unit??'')+' / '+(dir[e.historical.direction]??'미확인')+' · '+(e.historical.observationDate??'—'),fmt(e.baseline.value)+' '+(e.baseline.unit??'')+' / '+(dir[e.baseline.direction]??'미확인')+' · '+(e.baseline.observationDate??'—'),relation[e.priorRelation],fmt(e.current.value)+' '+(e.current.unit??'')+' / '+(dir[e.current.direction]??'미확인')+' · '+(e.current.observationDate??'—'),{same:'같음',different:'다름',unknown:'미확인'}[e.relation]])add(tr,'td',x);}}
  for(const p of r.paths){add(root,'h3',p.label);add(root,'p','검토 조건: '+p.condition+' · 반대 근거: '+p.counter);}
  add(root,'p','미연결: '+r.missingDimensions.join(' · ')+' · 자동 분류·확률·목표지수 없음');
  if(r.nonPriorIds.length){

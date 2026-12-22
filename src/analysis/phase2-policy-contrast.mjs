@@ -34,16 +34,31 @@ export function matchPolicyReference(p,{asOf,consent=false,ticker,baseDate,month
   remainingDays:Math.max(0,(Date.parse(targetDate)-Date.parse(cutoffDate))/86400000)};
  return {reference:ref,matched,timing,priorEvidenceEligible:false,sourceVerified:false,priceAnchorVerified:false,forecast:null,probability:null,modelEligible:false};
 }
+// No intraday decision time is declared. Freeze the last instant before the NY reference day.
+function priorBoundary(date){
+ const utc=Date.parse(date+'T00:00:00Z');
+ const early=utc+4*3600000;
+ return (nyDate(early)===date?early:early+3600000)-1;
+}
+function compareDirections(a,b){
+ return a.direction!==null&&b.direction!==null&&a.unit===b.unit&&a.sourceId===b.sourceId?
+  (a.direction===b.direction?'same':'different'):'unknown';
+}
 export function comparePolicyEnvironments(review,packet,reference,{consent=false,asOf}={}){
  const ref=readPolicyReference(reference,{asOf,consent}),p=readEventRiskPacket(packet,{consent});
  req(review?.ticker===ref.ticker&&Array.isArray(review.cases)&&ref.caseIds.every(id=>review.cases.some(c=>c.id===id)),'선택 사례 또는 지수 불일치');
  const cutoff=instant(ref.cutoff),cutoffDate=nyDate(cutoff);
  const snap=t=>buildRiskTimeline(p.records,{bindings:p.bindings,checkpoints:[{label:'comparison',asOf:new Date(t).toISOString()}]}).snapshots[0].indicators.filter(x=>CONTRAST_INDICATORS.includes(x.id)).map(x=>({id:x.id,label:x.label,status:x.status,unit:x.unit,sourceId:x.sourceId,value:x.status==='available-for-review'?x.latest?.value??null:null,direction:x.status==='available-for-review'?x.rawDirection:null,observationDate:x.latest?.observationDate??null,availableAt:x.latest?.availableAt??null}));
- const current=snap(cutoff);
+ const current=snap(cutoff),boundary=priorBoundary(ref.baseDate),baseline=snap(boundary);
  const cases=ref.caseIds.map(id=>{
   const c=review.cases.find(x=>x.id===id),t=instant(c.publishedAt);req(t!==null&&t<cutoff,'비교 기준 이후 공개 사례');
   const date=nyDate(t),historical=snap(t-86400000);
-  const evidence=historical.map(h=>{const n=current.find(x=>x.id===h.id),comparable=h.direction!==null&&n.direction!==null&&h.unit===n.unit&&h.sourceId===n.sourceId;return {historical:h,current:n,relation:comparable?(h.direction===n.direction?'same':'different'):'unknown'};});
+  const evidence=historical.map(h=>{
+   const n=current.find(x=>x.id===h.id),b=baseline.find(x=>x.id===h.id);
+   const relation=compareDirections(h,n),priorRelation=compareDirections(h,b);
+   return {historical:h,current:n,baseline:b,relation,priorRelation,
+    changedRelation:relation!=='unknown'&&priorRelation!=='unknown'&&relation!==priorRelation};
+  });
   const prior=date<ref.baseDate;
   const completed=c.windows.filter(w=>w.status==='observed'&&w.endDate<cutoffDate);
   const windows=prior?completed.filter(w=>w.endDate<ref.baseDate):[];
@@ -56,7 +71,7 @@ export function comparePolicyEnvironments(review,packet,reference,{consent=false
  });
  // Only selected completed follow-up intervals can establish observed overlap.
  for(const a of cases)if(a.to)a.overlap=cases.some(b=>b!==a&&b.to&&a.from<=b.to&&b.from<=a.to);
- return {reference:ref,cases,nonPriorIds:cases.filter(c=>!c.prior).map(c=>c.id),current,paths:POLICY_PATHS,missingDimensions:['물가 직접 지표','정책 제약 정성 판독','거래일·현재 지수 기준점 검증'],sourceVerified:false,independentSample:false,currentAnchorVerified:false,classification:null,probability:null,modelEligible:false,operationalAlert:false};
+ return {reference:ref,priorThrough:new Date(boundary).toISOString(),baseline,cases,nonPriorIds:cases.filter(c=>!c.prior).map(c=>c.id),current,paths:POLICY_PATHS,missingDimensions:['물가 직접 지표','정책 제약 정성 판독','거래일·현재 지수 기준점 검증'],sourceVerified:false,independentSample:false,currentAnchorVerified:false,classification:null,probability:null,modelEligible:false,operationalAlert:false};
 }
 
 // Same elapsed descriptive comparison, independent of the risk timeline.
@@ -78,5 +93,15 @@ export function comparePolicyPricePaths(review,reference,rows,{consent=false,asO
   const points=w.map((r,k)=>({offset:k,date:r.date,returnPct:100*(r.close/w[0].close-1)}));
   return {...empty,status:'observed',to:w.at(-1).date,...summarize(points)};
  });
- return {researchId:ref.researchId,dataVersion:ref.dataVersion,ticker:ref.ticker,cutoff:ref.cutoff,elapsed:path.elapsed,current,cases,calendarVerified:false,sourceVerified:false,modelEligible:false};
+ // Keep every selected case visible. Count a shared closing observation only once.
+ const disjoint=[],overlaps=[];
+ if(path.elapsed>0){
+  for(const c of cases.filter(x=>x.status==='observed').sort((a,b)=>a.from.localeCompare(b.from)||a.id.localeCompare(b.id))){
+   const prev=disjoint.at(-1);
+   if(prev&&c.from<=prev.to){overlaps.push({id:c.id,withId:prev.id});continue;}
+   disjoint.push(c);
+  }
+ }
+ const accepted=disjoint.map(c=>c.id);
+ return {researchId:ref.researchId,dataVersion:ref.dataVersion,ticker:ref.ticker,cutoff:ref.cutoff,elapsed:path.elapsed,current,cases,accepted,overlaps,calendarVerified:false,sourceVerified:false,modelEligible:false};
 }
