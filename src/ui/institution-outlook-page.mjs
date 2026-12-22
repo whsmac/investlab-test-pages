@@ -11,7 +11,7 @@ import {renderInstitutionTimeline,clearInstitutionTimeline,configureInstitutionP
 import {PRIORITY_GROUPS} from '../analysis/phase2-institution-registry.mjs';
 import {summarizeInstitutionGroups} from '../analysis/phase2-institution-group-summary.mjs';
 import {boundedSessions} from '../analysis/phase2-bounded-sessions.mjs';
-import {buildInstitutionHistory,buildInstitutionPerformanceSummary,buildInstitutionEventResearch,readExternalAnalystPacket,compareExternalAnalystForecasts,appendExternalAnalystStatement,listExternalAnalystStatements,reviewForecastEvidenceReadiness} from '../analysis/phase2-institution-history.mjs';
+import {summarizeInstitutionCoverage,buildInstitutionHistory,buildInstitutionPerformanceSummary,buildInstitutionEventResearch,readExternalAnalystPacket,compareExternalAnalystForecasts,appendExternalAnalystStatement,listExternalAnalystStatements,reviewForecastEvidenceReadiness} from '../analysis/phase2-institution-history.mjs';
 import {parseManualEventCsv} from '../analysis/phase2-manual-event-csv.mjs';
 import {readInstitutionPacket,inspectInstitutionStatements,reviewInstitutionUnitConversion} from '../analysis/phase2-institution-outlook.mjs';
 // Initial navigation surface; real institution collection/comparison remains D6.
@@ -108,6 +108,19 @@ function renderHistory(opts,page=0){
  if(publicationEventEnabled){const today=new Date(opts.asOf).toISOString().slice(0,10),cutoff=new Date(Date.parse(today)-86400000).toISOString().slice(0,10);const rows=actualRows.filter(o=>o.date>=publicationDays[0]&&o.date<=publicationDays.at(-1)&&o.date<=cutoff).slice().sort((a,b)=>a.date.localeCompare(b.date));configureInstitutionPublicationEvents({ticker:opts.ticker,rows,cutoff,expandedRows:actualRows,onChange:(events,selectEvent)=>{publicationEvents=events;selectPublicationEvent=selectEvent;for(const refresh of revisionMarkerRefreshers.values())refresh();},onExpandedChange:project=>{publicationExpandedProject=project;for(const refresh of revisionMarkerRefreshers.values())refresh();}});}
  if(selectionEnabled&&!publicationEventEnabled)clearInstitutionTimeline({preserveSelection:true});
  line(root,'p','조회 대상 '+r.histories.length+'개 전망 이력 · 확보 금융그룹 '+r.suppliedGroupCount+'개 · 독립 검증 0개. 발표기간 이전 최초 기록도 보존합니다.');
+ if(!root.hidden&&opts.unit!=='qualitative'&&['comparison','performance'].includes(select.value)){
+  const coverage=summarizeInstitutionCoverage(selectedHistories);
+  const {total,precision,comparable,pending}=coverage;
+  const section=document.createElement('section');
+  section.id='institutionOutcomeCoverage';
+  line(section,'h3','기관 전망의 목표시점과 비교 가능 여부');
+  line(section,'p','조회 범위 전체 발표 '+total+'건 · 날짜 지정 '+precision.day+'건 · 월만 지정 '+precision.month+'건 · 연도만 지정 '+precision.year+'건');
+  line(section,'p','로컬 비교 가능 '+comparable+'건 · 보류 '+(total-comparable)+'건');
+  for(const [reason,n] of Object.entries(pending))line(section,'p',(outcomeLabels[reason]??'결과값 확인 필요')+' '+n+'건');
+  if(precision.month+precision.year)line(section,'p','월·연도만 지정된 전망에는 임의로 월말이나 연말 종가를 적용하지 않습니다.');
+  line(section,'p','수정 발표를 각각 세므로 목표일별 성과 표본 수와 다를 수 있습니다. 원문과 결과는 독립 검증 전입니다.');
+  root.append(section);
+ }
  if(select.value==='performance'&&opts.unit==='index_points'){
   const summary=buildInstitutionPerformanceSummary(r,actualRows,{asOf:opts.asOf});
   renderPerformanceSummary(root,summary);
