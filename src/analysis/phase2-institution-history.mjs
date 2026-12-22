@@ -156,6 +156,27 @@ export function reviewInstitutionDropTiming(history,observations,{asOf,threshold
   const prev=run[i-1],cur=run[i],returnPct=100*(cur.close/prev.close-1);
   if(Number.isFinite(returnPct)&&returnPct<=-threshold+1e-10)events.push({date:cur.date,baseDate:prev.date,returnPct});
  }
+ // The two sides are separate. A revision may follow one fall and precede another.
+ // Count only returns with both closes strictly inside the same side of publication.
+ const starts=[],ends=[];
+ for(const run of runs)for(let i=1;i<run.length;i++){
+  starts.push(run[i-1].date);ends.push(run[i].date);
+ }
+ function lower(xs,d){
+  let a=0,b=xs.length;
+  while(a<b){const mid=(a+b)>>1;if(xs[mid]<d)a=mid+1;else b=mid;}
+  return a;
+ }
+ function span(from,to){
+  return Math.max(0,lower(ends,shift(to,1))-lower(starts,from));
+ }
+ function shift(d,n){return new Date(Date.parse(d)+n*86400000).toISOString().slice(0,10);}
+ function observationWindow(pub,target){
+  const end=[target,shift(cutoffDay,-1),shift(pub,30)].sort()[0];
+  return {end:end>pub?end:null,elapsed:Math.max(0,days(end,pub)),
+   priorIntervals:span(shift(pub,-30),shift(pub,-1)),nextIntervals:end>pub?span(shift(pub,1),end):0,
+   targetLimited:target<shift(pub,30),pending:cutoffDay<=[target,shift(pub,30)].sort()[0]};
+ }
  const groups=new Map();
  for(const h of history.histories){
   if(h.unit!=='index_points'||h.precision!=='day')continue;
@@ -165,10 +186,10 @@ export function reviewInstitutionDropTiming(history,observations,{asOf,threshold
    if(!e.visible||instant(e.record.publishedAt)>cutoff||publication>=h.target||e.role==='first-supplied')continue;
    if(e.ambiguous||!Number.isFinite(e.change)){g.unresolvedChanges++;continue;}
    if(e.change>=0)continue;
-   const prior=events.filter(x=>days(publication,x.date)>0&&days(publication,x.date)<=30).at(-1)??null;
+   const prior=events.filter(x=>days(publication,x.date)>0&&days(publication,x.baseDate)<=30).at(-1)??null;
    const overlap=events.find(x=>x.date>=publication&&x.baseDate<=publication&&x.date<=h.target&&days(x.date,publication)<=30)??null;
    const next=events.find(x=>x.baseDate>publication&&x.date<=h.target&&days(x.date,publication)<=30)??null;
-   const row={target:h.target,recordId:e.record.id,publishedAt:e.record.publishedAt,changePoints:e.change,prior,overlap,next,status:prior?'after-observed-drop':overlap?'interval-order-unconfirmed':next?'before-observed-drop':'no-linked-drop-in-input',leadCalendarDays:!prior&&!overlap&&next?days(next.date,publication):null,lagCalendarDays:prior?days(publication,prior.date):null};
+   const row={window:observationWindow(publication,h.target),bothSides:Boolean(prior&&next),target:h.target,recordId:e.record.id,publishedAt:e.record.publishedAt,changePoints:e.change,prior,overlap,next,status:prior?'after-observed-drop':overlap?'interval-order-unconfirmed':next?'before-observed-drop':'no-linked-drop-in-input',leadCalendarDays:!prior&&!overlap&&next?days(next.date,publication):null,lagCalendarDays:prior?days(publication,prior.date):null};
    g.rows.push(row);
   }
   groups.set(k,g);

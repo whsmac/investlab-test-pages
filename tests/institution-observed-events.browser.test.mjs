@@ -22,5 +22,12 @@ test('763 institution target chart uses observed-only local event references wit
  await markers.first().press('Enter');const pop=p.locator('#linkedEventPopup');assert.equal(await pop.locator('[data-popup-event-key]').getAttribute('data-popup-event-key'),'SPX|DD-2024-04-02');await p.waitForFunction(()=>document.querySelector('#linkedEventPopup [data-popup-lineage-key]')?.dataset.lineageState==='available');assert.match(await pop.locator('[data-popup-lineage-key]').getAttribute('data-packet-hash'),/^[a-f0-9]{64}$/);await pop.getByRole('button',{name:'닫기',exact:true}).click();
  await dates.nth(0).fill('2024-04-10');await dates.nth(1).fill('2024-04-20');await chart.getByRole('button',{name:'기간 적용',exact:true}).click();assert.equal(await markers.count(),1);assert.equal(await markers.first().getAttribute('data-history-event-marker'),'DD-2024-04-19');assert.equal(await overlay.locator('[data-history-event]').count(),3);
  await overlay.locator('[data-event-show-markers]').uncheck();assert.equal(await markers.count(),0);await overlay.locator('[data-event-show-markers]').check();assert.equal(await markers.count(),1);await overlay.locator('[data-event-consent]').uncheck();assert.equal(await markers.count(),0);assert.equal(await overlay.locator('[data-history-event]').count(),0);assert.equal(await p.locator('#itDetail').getAttribute('data-it-detail-id'),'a');
+ const update={...records[0],id:'cut',publishedAt:'2024-04-12T09:00:00Z',value:95};
+ await p.locator('#institutionTab').selectOption('performance');
+ await p.locator('#institutionFile').setInputFiles(json('revisions.json',{format:'INVESTLAB_INSTITUTION_LOCAL_V1',records:[...records,update]}));
+ const span=p.locator('[data-drop-window="cut"]');
+ await span.first().waitFor({state:'attached',timeout:7000});
+ assert.equal(await span.count(),2);
+ assert.match(await span.first().textContent(),/이전 8개 . 이후 7개/);
  assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);assert.deepEqual(errors,[]);
  }finally{await c.close();}}}finally{await b.close();}});

@@ -223,7 +223,7 @@ function renderRevisionDirections(root,result){
 function renderDropTiming(root,results){
  const section=document.createElement('section');section.id='institutionDropTiming';
  line(section,'h3','하향 수정과 급락의 시간 관계 (로컬 연구)');
- line(section,'p','연속 입력 관측값 간 3%·5% 하락, 수정 전후 30달력일 이내 비교. 7일 초과 관측 간격·명시적 결측을 연결하지 않습니다. 과거 하락이 있으면 사후 후보 우선, 하락 구간과 발표일이 겹치면 순서 미확인. 하락 미관측은 오경보가 아니며 두 기준은 합산하지 않습니다. 공식 거래일·자료 완전성·원문 및 실제 경고 검증 0건.');
+ line(section,'p','연속 입력 관측값 간 3%·5% 하락, 두 종가 모두 수정 전후 30달력일 이내인 구간을 비교합니다. 발표 후에는 목표일과 검토 기준일 전날까지만 셉니다. 7일 초과 관측 간격·명시적 결측을 연결하지 않습니다. 과거 하락이 있으면 사후 후보 우선, 하락 구간과 발표일이 겹치면 순서 미확인. 하락 미관측은 오경보가 아니며 두 기준은 합산하지 않습니다. 공식 거래일·자료 완전성·원문 및 실제 경고 검증 0건.');
  const labels={'after-observed-drop':'관측 하락 이후 수정','interval-order-unconfirmed':'하락 구간과 발표일 중첩 · 순서 미확인','before-observed-drop':'관측 하락 구간 이전 수정','no-linked-drop-in-input':'입력자료 내 연계 하락 미관측'};
  const evt=e=>e?e.baseDate+'~'+e.date+' ('+fmt(e.returnPct)+'%)':'미관측';
  for(const result of results){
@@ -238,6 +238,11 @@ function renderDropTiming(root,results){
    for(const x of g.rows.slice(0,100)){
     const p=line(d,'p',x.publishedAt+' · 목표 '+x.target+' · '+fmt(x.changePoints)+' 포인트 · '+labels[x.status]+' · 이전 '+evt(x.prior)+' · 중첩 '+evt(x.overlap)+' · 이후 '+evt(x.next)+(x.leadCalendarDays!==null?' · 하락 관측일까지 '+x.leadCalendarDays+'일':x.lagCalendarDays!==null?' · 하락 관측 후 '+x.lagCalendarDays+'일':''));
     p.dataset.dropTimingRecord=x.recordId;
+    const w=x.window;
+    const detail=line(d,'p','발표일과 겹치지 않는 연속 종가 쌍 · 이전 '+w.priorIntervals+'개 / 이후 '+w.nextIntervals+'개 · 발표 후 '+w.elapsed+'일'+(w.end?' ('+w.end+'까지)':'')+
+     (w.pending?' · 관찰 중':'')+(w.targetLimited?' · 목표일 제한':'')+
+     (!w.nextIntervals?' · 이후 비교 자료 부족':'')+(x.bothSides?' · 수정 전후 모두 하락 관측':''));
+    detail.dataset.dropWindow=x.recordId;
    }
    if(g.rows.length>100)line(d,'p','최대 100건 표시 · 조회조건을 좁혀 확인');a.append(d);panel.append(a);
   }

@@ -251,3 +251,18 @@ test('895 same target across horizon bands uses common completed observations on
  assert.equal(w.rows.find(x=>x.target==='2024-06-27').rightStatus,'missing-band');assert.equal(w.rows.find(x=>x.target==='2024-07-10').leftErrorPct,null);
  const conflict=summarizeInstitutionHorizonErrors(view([short,medium,{...short,id:'ambiguous',value:109}])).groups[0].commonBandPairs[0];assert.equal(conflict.n,0);assert.equal(conflict.leftMaePct,null);assert.equal(conflict.rows[0].leftStatus,'ambiguous-publication');
 });
+test('drop window separates both sides, overlapping returns and known follow-up',()=>{
+ const rows=[{...a,value:120},{...b,value:110,publishedAt:'2024-06-10T08:00:00Z'}];
+ const obs=['06','07','10','11','12','13'].map((day,i)=>({date:'2024-06-'+day,close:[100,90,90,90,80,70][i]}));
+ const asOf='2024-06-13T20:00:00Z';
+ const x=reviewInstitutionDropTiming(view(rows,{observations:obs,asOf}),obs,{asOf}).groups[0].rows[0];
+ assert.equal(x.bothSides,true);assert.equal(x.status,'after-observed-drop');
+ assert.deepEqual(x.window,{end:'2024-06-12',elapsed:2,priorIntervals:1,nextIntervals:1,pending:true,targetLimited:true});
+});
+test('drop interval crossing start boundary, gap and post-target day are not comparable',()=>{
+ const rows=[{...a,value:120},{...b,value:110,publishedAt:'2024-06-27T08:00:00Z'}];
+ const obs=['2024-05-27','2024-05-28','2024-06-27','2024-06-28','2024-06-29'].map((date,i)=>({date,close:100-i*10}));
+ const x=reviewInstitutionDropTiming(view(rows,{observations:obs}),obs,{asOf:opts.asOf}).groups[0].rows[0];
+ assert.equal(x.prior,null);assert.equal(x.window.nextIntervals,0);assert.equal(x.window.priorIntervals,0);
+ assert.equal(x.window.end,'2024-06-28');assert.equal(x.window.pending,false);
+});
