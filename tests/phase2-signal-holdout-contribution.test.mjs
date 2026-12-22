@@ -46,3 +46,33 @@ test('lower false positive rate is an improvement and ties never count as revers
  assert.deepEqual([c.before,c.after,c.reversal],[1,-1,true]);
  assert.equal(run().comparisons.find(x=>x.key===c.key).reversal,false);
 });
+
+test('an overlapping planned holdout remains in the denominator but cannot enter any metric',()=>{
+ const p=packet(),anchor=day(16);
+ p.warning.plan.windows.splice(3,0,{anchor,issuedAt:anchor+'T22:00:00Z',inputAvailableThrough:anchor+'T21:00:00Z',sessions:[17,18,19,20,21].map(day)});
+ const x=run(p),s=x.summaries[1];
+ assert.equal(x.audit[3].status,'overlap');
+ assert.deepEqual([s.planned,s.n,s.excluded,s.declaredMinimumMet],[3,2,1,false]);
+ assert.deepEqual(s.sensitivity,run().summaries[1].sensitivity);
+});
+test('single influential period and a tie are distinct, without mixing locked and retrospective windows',()=>{
+ const p=packet();
+ p.forecast.forecasts[7].points[0].value=105;
+ p.warning.observations[2].availableAt=day(14)+'T00:00:00.001Z';
+ const x=run(p),[a,b]=x.summaries;
+ assert.equal(a.sensitivity.mae.ties.length,1);
+ assert.equal(x.atLock.sensitivity.mae.min,null);
+ const y=b.sensitivity;
+ assert.equal(y.mae.full,b.maeImprovement);
+ assert.equal(y.mae.reversals[0].anchor,day(15));assert.equal(y.mae.ties.length,0);
+ assert.equal(y.discordant[0].anchor,day(22));assert.equal(y.brier.reversals.length,0);
+ assert.ok(Math.abs(y.brier.full-b.brierImprovement)<1e-12);
+});
+test('equal and opposite gains have no reversal, excluded inputs cannot create a new direction',()=>{
+ const p=packet();p.forecast.forecasts[7].points[0].value=111;
+ const y=run(p).summaries[1].sensitivity.mae;
+ assert.equal(y.reversals.length,0);assert.equal(y.departures.length,2);
+ p.ablation.evidence.splice(2,2);
+ const empty=run(p).summaries[1].sensitivity;
+ assert.equal(empty.n,0);assert.equal(empty.mae.full,null);assert.equal(empty.brier.max,null);
+});
