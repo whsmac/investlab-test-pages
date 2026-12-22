@@ -102,3 +102,27 @@ test('late prior-month evidence cannot backfill the first record date or turn mi
  assert.equal(r.initialPct,null);assert.equal(r.asOfPct,0);assert.equal(r.revisionPp,null)
  assert.deepEqual(m2GrowthReview(read,'2000-01-01').terms,[])
 })
+import {renderM2Pace} from '../src/ui/phase2-m2-archive-panel.mjs'
+function paceSample(values,patch={}){
+ const data=values.map((value,i)=>({month:new Date(Date.UTC(2020,i,1)).toISOString().slice(0,7),firstDate:'2022-03-01',asOf:String(value)}))
+ return date=>({observed:data.filter(x=>x.asOf!=='null').map(x=>({...x,asOf:date>'2022-03-01'?String(patch[x.month]??x.asOf):x.asOf}))})
+}
+test('pace compares both annual rates in the end month vintage and freezes the earlier reading',()=>{
+ const read=paceSample([...Array(12).fill(100),100,101,103,106],{'2021-03':108})
+ const before=m2GrowthReview(read,'2022-03-01').pace[0]
+ const after=m2GrowthReview(read,'2022-03-02').pace[0]
+ assert.deepEqual(before.current,after.initial)
+ assert.deepEqual(after.initial,{months:3,direction:1,stop:'missing',changePp:3,accelerationPp:1})
+ assert.deepEqual(after.current,{months:1,direction:-1,stop:'different',changePp:-2,accelerationPp:-9})
+ const text=[]
+ renderM2Pace({},(_,tag,value)=>text.push(value),[after])
+ assert.match(text.join(' '),/분류 변경 1\/1건.*가속 3개월 이상.*둔화 1개월/)
+})
+test('no skip across missing month, no acceleration with a single difference, zero is observed',()=>{
+ const run=values=>m2GrowthReview(paceSample(values),'2022-03-01').pace[0].current
+ assert.equal(run([...Array(12).fill(100),101,null,102]),null)
+ const flat=run(Array(14).fill(100))
+ assert.deepEqual([flat.months,flat.direction,flat.accelerationPp],[1,0,null])
+ assert.equal(run(Array(60).fill(100)).stop,'limit')
+ assert.equal(run(Array(60).fill(100)).months,36)
+})
