@@ -8,6 +8,30 @@ const line=(r,tag,s)=>{const x=document.createElement(tag);x.textContent=s;r.app
 const pct=v=>v===null?'미확인':(100*v).toFixed(1)+'%';
 const num=v=>v===null?'미확인':v.toFixed(2);
 const status={'paired':'공통 평가 포함','overlap':'계획 기간 중복','baseline-unavailable':'기준자료 미확보','pending':'기간 미종료','missing-observation':'종가 누락','missing-issue':'예측 누락','reference-mismatch':'기준 종가 불일치'};
+function showRates(root,m){
+ const rate=(label,value,count,total,reason)=>line(root,'p',label+' '+pct(value)+' · '+(total?count+'/'+total+'건':reason));
+ rate('급락 포착률',m.recall,m.tp,m.tp+m.fn,'급락 표본 없음');
+ rate('미탐률',m.missRate,m.fn,m.tp+m.fn,'급락 표본 없음');
+ rate('경보 적중률',m.precision,m.tp,m.tp+m.fp,'경보 없음');
+ rate('비급락 구간 오경보율',m.falsePositiveRate,m.fp,m.fp+m.tn,'비급락 표본 없음');
+ rate('전체 경보 중 오경보 비율',m.falseDiscoveryRate,m.fp,m.tp+m.fp,'경보 없음');
+ line(root,'p',m.leadCount?'평균 선행 관측일 '+num(m.meanLeadSessions)+' (포착 '+m.leadCount+'건 · 최소 '+m.leadMin+'일 · 최대 '+m.leadMax+'일)':'포착 사례가 없어 선행기간 미확인');
+ if(m.availabilityCount)line(root,'p','포착 경보 기록부터 최초 충족 종가 가용까지 평균 '+num(m.meanHoursToAvailability)+'시간 · '+m.availabilityCount+'건');
+}
+const timingNames={'at-issue':'전 모델 발행시각 일치',delayed:'지연 기록 포함',simulation:'과거 모의'};
+function showTiming(root,r){
+ const section=line(root,'details','');section.id='wrTiming';
+ line(section,'summary','발행시각 일치 '+r.timing.atIssue+'건 · 지연 기록 포함 '+r.timing.delayed+'건 · 모의 '+r.timing.simulation+'건');
+ line(section,'p','관측일은 기준일 다음부터 최초 급락 종가까지 셉니다. 가용까지 걸린 시간에는 자료 제공 지연도 포함됩니다. 실제 발행과 최초 가용시각은 미검증입니다.');
+ const skipped=Object.entries(r.excluded).map(([k,n])=>status[k]+' '+n+'건');
+ line(section,'p','계획 중 제외 '+(r.plannedCount-r.pairedCount)+'건'+(skipped.length?' · '+skipped.join(' · '):''));
+ if(!r.timing.atIssue)line(section,'p','전 모델 발행시각 일치 표본 없음');
+ else if(r.timing.atIssue===r.pairedCount)line(section,'p','전 모델의 기록시각이 발행시각과 일치하여 아래 전체 결과와 같습니다.');
+ else for(const m of r.timing.metrics){
+  line(section,'h4',researchModelLabel(m.modelId)+' · 발행시각 일치 '+m.n+'건');
+  showRates(section,m);
+ }
+}
 function clear(){++epoch;warningPacket=null;warningAsOf=null;clearContribution();clearUtility(true);$('wrFile').value='';$('wrStatus').textContent='로컬 검토자료 미연결 · 실제 평가 0건';$('wrMetrics').replaceChildren();$('wrAudit').replaceChildren();$('rgStatus').textContent='급락 검토 JSON 미연결 · 실제 평가 0건';$('rgSegments').replaceChildren();$('rgAudit').replaceChildren();}
 $('wrConsent').onchange=()=>{clear();$('wrFile').disabled=!$('wrConsent').checked;};
 $('wrClear').onclick=()=>{$('wrConsent').checked=false;$('wrFile').disabled=true;clear();};
@@ -19,14 +43,24 @@ $('wrFile').onchange=async()=>{
   const asOf=new Date().toISOString(),regimes=reviewLocalWarningRegimes(p,{consent:true,asOf}),r=regimes.base;
   warningPacket=p;warningAsOf=asOf;$('scLocalFile').disabled=false;clearUtility(false);
   $('wrStatus').textContent=(r.ticker==='NDX'?'나스닥100':'S&P500')+' · '+(r.mode==='declared-issued'?'발행 입력자료 (검증 전)':'과거 모의예측')+' · '+researchObservationPeriod(r.horizon)+' 내 기준 종가 대비 -'+r.dropPct+'% · 후보 경보 기준 '+pct(r.decisionThreshold)+' · 공통 '+r.pairedCount+'/'+r.plannedCount+'건 (급락 '+r.eventCount+' / 미충족 '+r.nonEventCount+') · '+(r.minimumSampleMet?'로컬 기술통계':'표본 부족')+' · 실제 평가 0건';
+  showTiming($('wrMetrics'),r);
   for(const m of r.metrics){
    const a=line($('wrMetrics'),'article','');line(a,'h3',researchModelLabel(m.modelId)+' · '+m.version);
    line(a,'p','포착 '+m.tp+' / 미탐 '+m.fn+' / 오경보 '+m.fp+' / 기준 미충족·미경보 '+m.tn+'건');
-   line(a,'p','급락 포착률 '+pct(m.recall)+' · 미탐률 '+pct(m.missRate)+' · 경보 적중률 '+pct(m.precision));
-   line(a,'p','비급락 구간 오경보율 '+pct(m.falsePositiveRate)+' · 전체 경보 중 오경보 비율 '+pct(m.falseDiscoveryRate));
-   line(a,'p','평균 선행 관측일 '+num(m.meanLeadSessions)+' (포착 '+m.leadCount+'건) · Brier '+num(m.brier));
+   showRates(a,m);
+   line(a,'p','Brier '+num(m.brier));
   }
-  for(const a of r.audit.slice(0,100))line($('wrAudit'),'p',a.anchor+' → '+a.end+' · '+status[a.status]+(a.firstHitDate?' · 최초 기준 충족 '+a.firstHitDate+' (제'+a.firstHitSession+' 관측일)':''));
+  for(const a of r.audit.slice(0,100)){
+   const text=a.anchor+' → '+a.end+' · '+status[a.status]+(a.firstHitDate?' · 최초 기준 충족 '+a.firstHitDate+' (제'+a.firstHitSession+' 관측일)':'');
+   if(a.status!=='paired'){line($('wrAudit'),'p',text);continue;}
+   const entry=line($('wrAudit'),'details','');
+   line(entry,'summary',text+' · '+timingNames[a.timing]);
+   line(entry,'p','발행 선언 '+a.issuedAt+(a.hitAvailableAt?' · 최초 충족 종가 가용 '+a.hitAvailableAt:''));
+   for(const m of a.models){
+    const result=m.warning?(a.actual?'포착':'오경보'):(a.actual?'미탐':'기준 미충족·미경보');
+    line(entry,'p',researchModelLabel(m.modelId)+' · '+result+' · 기록 '+m.recordedAt+(m.warning&&m.hoursToAvailability!==null?' · 종가 가용까지 '+num(m.hoursToAvailability)+'시간':''));
+   }
+  }
   if(r.audit.length>100)line($('wrAudit'),'p','최초 100개 계획 표시');
 
   $('rgStatus').textContent=(r.ticker==='NDX'?'나스닥100':'S&P500')+' · '+(r.mode==='declared-issued'?'발행 입력자료 (검증 전)':'과거 모의예측')+' · 공통 '+r.pairedCount+'건 중 환경 분류 '+regimes.classifiedCount+'건 / 미확인 '+regimes.unknownCount+'건 · 실제 평가 0건';
