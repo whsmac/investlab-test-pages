@@ -21,7 +21,7 @@ import {compareInstitutionForecasts,compareInstitutionCohort} from '../analysis/
 import {readInstitutionPacket} from '../analysis/phase2-institution-outlook.mjs';
 import {readForecastReview} from '../analysis/phase2-forecast-review.mjs';
 import {forecastEventContext,errorEventTimeline,screenForecastEvents} from '../analysis/phase2-forecast-events.mjs';
-import {pairedForecastReview,pairedGainSensitivity} from '../analysis/phase2-forecast-paired.mjs';
+import {pairedForecastReview,pairedGainSensitivity,pairedConfigurationReview} from '../analysis/phase2-forecast-paired.mjs';
 import {mountForecastSnapshotAudit} from './phase2-forecast-snapshot-audit-panel.mjs';
 import {mountForecastSessionPanel} from './phase2-forecast-session-panel.mjs';
 import {mountForecastParametersPanel} from './phase2-forecast-parameters-panel.mjs';
@@ -424,6 +424,7 @@ function paired(){
   $('fpStatus').textContent='동일 표본 '+r.n+'/'+r.candidateCount+'건 · '+r.horizonDays+' 달력일 · '+(r.minimumSampleMet?'로컬 기술통계':'표본 부족 (임시 기준 50건)')+' · 독립 검증 0건';
   line(root,'p','제공된 후보 중 시간순 최초 기간을 먼저 고정합니다. 자료 누락 시 겹치는 후속 기간으로 대체하지 않습니다. 전체 후보 확보·사전 등록은 미검증입니다.');
   renderGainSensitivity(root,r);
+  renderConfigurationReview(root,r);
   const timingBox=line(root,'details','');timingBox.id='fpRecordingScope';
   line(timingBox,'summary','발행시각 일치 '+r.timing.atIssue+'건 · 당일 지연 포함 '+r.timing.sameDay+'건 · 모의 '+r.timing.simulation+'건');
   line(timingBox,'p','선택한 모든 모델의 기록시각이 각 발행시각과 일치한 기간만 따로 비교합니다. 입력 시각의 일치만으로 실제 발행을 인증하지 않습니다.');
@@ -764,6 +765,33 @@ function renderGainSensitivity(root,review){
    if(x.n===1){line(box,'p','한 기간만 있어 제외 비교를 보류합니다.');continue;}
    line(box,'p','한 기간 제외 범위 '+fmt(x.low)+' ~ '+fmt(x.high)+'%p'+(x.signReversal?' · 제외한 기간에 따라 우열이 바뀝니다.':''));
    line(box,'p','하한은 '+x.best.date+' 종료분 제외 · 상한은 '+x.worst.date+' 종료분 제외 · 동률이면 첫 종료일을 표시합니다.');
+  }
+ }
+}
+
+function renderConfigurationReview(root,review){
+ const panel=line(root,'details','');panel.id='fpConfigurations';
+ const groups=pairedConfigurationReview(review);
+ line(panel,'summary','설정별 단순 예측 비교 · '+groups.length+'개 조합');
+ line(panel,'p','모든 모델의 버전·설정과 기록 시점 구분이 같은 공통 기간만 묶었습니다. 설정 번호는 현재 화면에서만 유효합니다. 기간이 다른 조합 간 순위 비교는 보류합니다.');
+ line(panel,'p','오차 감소폭은 단순 예측의 절대오차에서 모델 절대오차를 뺀 값입니다. 개선분과 두 종류의 초과분은 각각 조합 전체 건수로 나눈 기여도입니다. 실제 원인을 확정하거나 모델을 변경하지 않습니다.');
+ if(!groups.length)line(panel,'p','공통 평가 기간 없음');
+ const timing={'at-issue':'발행시각 일치','same-day':'당일 지연 포함',simulation:'과거 모의'};
+ for(const g of groups){
+  const box=line(panel,'details','');box.dataset.fpTiming=g.timing;
+  line(box,'summary',timing[g.timing]+' · '+g.from+' ~ '+g.to+' · '+g.n+'건'+(g.n<50?' · 표본 부족':' · 기술통계'));
+  for(const m of g.metrics){
+   line(box,'h5',model(m.modelId)+' · '+m.modelVersion+' · 설정 '+m.setting);
+   if(m.status==='invalid'){line(box,'p','오차 확인 필요');continue;}
+   line(box,'p','평균 절대오차 '+fmt(m.mae)+'%p · 방향 일치 '+m.hits+'/'+g.n+'건');
+   for(const x of m.comparisons){
+    line(box,'strong',x.benchmark==='flat'?'보합 대비':'가상 연 '+fmt(review.growthBenchmark.annualGrowthPct)+'% 상승 대비');
+    if(x.status==='invalid'){line(box,'p','비교값 확인 필요');continue;}
+    line(box,'p','평균 감소폭 '+fmt(x.gain)+'%p · 개선 '+x.wins+' · 동률 '+x.ties+' · 악화 '+x.losses+'건');
+    line(box,'p','개선분 '+fmt(x.saved)+'%p · 방향 불일치 초과분 '+fmt(x.missCost)+'%p ('+x.misses+'건) · 방향 일치 초과분 '+fmt(x.magnitudeCost)+'%p ('+(x.losses-x.misses)+'건)');
+    const w=x.worst;
+    if(w)line(box,'p','최대 악화 '+w.baseDate+' ~ '+w.targetDate+' · 실제 '+(['하락','보합','상승'][w.observedSign+1])+' · '+(w.signedError>0?'과대':'과소')+' 예측 · 오차 차이 '+fmt(-w.gain)+'%p');
+   }
   }
  }
 }

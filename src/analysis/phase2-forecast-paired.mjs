@@ -140,3 +140,47 @@ export function pairedGainSensitivity(review,atIssueOnly=false){
    signReversal:n>1&&low< -1e-9&&high>1e-9};
  }));
 }
+
+// Split the reserved sample, never select replacement windows after a split.
+export function pairedConfigurationReview(review){
+ const groups=new Map(),ids=new Map();
+ for(const row of review.paired){
+  const settings=row.errors.map(e=>JSON.stringify([e.modelId,identity(e)]));
+  const labels=settings.map(key=>{
+   if(!ids.has(key))ids.set(key,ids.size+1);
+   return ids.get(key);
+  });
+  const key=JSON.stringify([row.timing,labels]);
+  if(!groups.has(key))groups.set(key,{timing:row.timing,labels,rows:[]});
+  groups.get(key).rows.push(row);
+ }
+ return Array.from(groups.values(),({timing,labels,rows})=>{
+  const n=rows.length;
+  const metrics=rows[0].errors.map(({modelId,modelVersion},i)=>{
+   const errors=rows.map(p=>p.errors[i]);
+   const base={modelId,modelVersion,setting:labels[i]};
+   if(errors.some(e=>!Number.isFinite(e.errorPctPoints)))return {...base,status:'invalid'};
+   const mae=mean(errors.map(e=>Math.abs(e.errorPctPoints)));
+   function compare(benchmark){
+    const gaps=rows.map((p,j)=>{
+     const e=errors[j],ref=benchmark==='flat'?e.flatErrorPctPoints:p.growthBenchmark.errorPctPoints;
+     return {baseDate:p.baseDate,targetDate:p.targetDate,gain:Math.abs(ref)-Math.abs(e.errorPctPoints),
+      directionMatch:e.directionMatch,signedError:e.errorPctPoints,observedSign:p.observedSign};
+    });
+    if(gaps.some(x=>!Number.isFinite(x.gain)))return {benchmark,status:'invalid'};
+    const losses=gaps.filter(x=>x.gain<0);
+    const worst=losses.reduce((a,b)=>!a||b.gain<a.gain?b:a,null);
+    const missed=losses.filter(x=>!x.directionMatch);
+    const excess=a=>a.reduce((s,x)=>s-x.gain,0)/n;
+    return {benchmark,status:'local',gain:mean(gaps.map(x=>x.gain)),worst,
+     wins:gaps.filter(x=>x.gain>0).length,ties:gaps.filter(x=>x.gain===0).length,
+     losses:losses.length,misses:missed.length,missCost:excess(missed),
+     magnitudeCost:excess(losses.filter(x=>x.directionMatch)),
+     saved:-excess(gaps.filter(x=>x.gain>0))};
+   }
+   return {...base,status:'local',mae,hits:errors.filter(e=>e.directionMatch).length,
+    comparisons:review.growthBenchmark?[compare('flat'),compare('growth')]:[compare('flat')]};
+  });
+  return {timing,n,from:rows[0].baseDate,to:rows.at(-1).targetDate,metrics};
+ });
+}

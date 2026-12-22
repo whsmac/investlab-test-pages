@@ -125,3 +125,37 @@ test('mixed, empty and invalid paired results have no apparent advantage',()=>{
  assert.equal(pairedGainSensitivity(r)[1].status,'invalid');
  assert.equal(pairedGainSensitivity({...r,paired:[]})[1].status,'empty');
 });
+
+import {pairedConfigurationReview as split} from '../src/analysis/phase2-forecast-paired.mjs';
+test('joint settings split both models and never unfreeze a mixed aggregate',()=>{
+ for(const change of [{parametersHash:'b'.repeat(64)},{modelVersion:'v2'}]){
+  const p=packet();Object.assign(p.forecasts[3],change);
+  const r=pairedForecastReview(p,opt),before=structuredClone(r),g=split(r);
+  assert.deepEqual(g.map(x=>x.n),[1,1]);assert.equal(g[0].metrics[0].setting,g[1].metrics[0].setting);
+  assert.notEqual(g[0].metrics[1].setting,g[1].metrics[1].setting);
+  assert.equal(g[1].metrics[0].mae,6);assert.equal(r.metrics[1].maePctPoints,null);
+  assert.deepEqual(r,before);assert.ok(!JSON.stringify(g).includes(h));
+ }
+});
+test('timing partitions, simulation, and empty samples',()=>{
+ const p=packet();p.forecasts[3].recordedAt='2024-01-15T22:00:01Z';
+ assert.deepEqual(split(pairedForecastReview(p,opt)).map(x=>x.timing),['at-issue','same-day']);
+ assert.deepEqual(split(pairedForecastReview(p,{...opt,horizonDays:8})),[]);
+ for(const f of p.forecasts)f.mode='historical-simulation';
+ const g=split(pairedForecastReview(p,{...opt,mode:'historical-simulation'}));
+ assert.equal(g.length,1);assert.equal(g[0].timing,'simulation');
+});
+test('excess direction and magnitude reconcile with mean gain including explicit zero',()=>{
+ const p=packet();p.forecasts[0].points[0].value=112;
+ const [g]=split(pairedForecastReview(p,{...opt,annualGrowthPct:0}));
+ const [a,b]=g.metrics,[x,y]=a.comparisons;
+ assert.deepEqual({...x,benchmark:'growth'},y);assert.equal(x.missCost,1);assert.equal(x.magnitudeCost,1);
+ assert.equal(x.worst.targetDate,'2024-01-12');assert.equal(x.worst.signedError,7);
+ assert.equal(b.comparisons[0].worst,null);assert.equal(b.comparisons[0].saved,3);
+ for(const m of g.metrics)for(const z of m.comparisons)assert.equal(z.gain,z.saved-z.missCost-z.magnitudeCost);
+ const [normal]=split(pairedForecastReview(packet(),opt));assert.equal(normal.metrics[0].comparisons.length,1);assert.equal(normal.metrics[0].comparisons[0].ties,1);
+});
+test('annual assumption uses the same dates for every comparison',()=>{
+ const r=pairedForecastReview(packet(),{...opt,annualGrowthPct:12});
+ split(r)[0].metrics.forEach((m,i)=>assert.ok(Math.abs(m.comparisons[1].gain-r.metrics[i].growthImprovementPctPoints)<1e-10));
+});
