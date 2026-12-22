@@ -46,7 +46,20 @@ export function historyStress(history,{baseDate,months,benchmark,amounts,cash=0,
   exposure.set(group,(exposure.get(group)||0)+amounts[k]);
  }
  const weight=x=>100*(x/total.start);
- return {dates,assets,total,benchmark,fxPct,cash,
+ return {dates,assets,total,benchmark,fxPct,cash,benchmarkPct:100*(prices[benchmark].at(-1)-1),
   leveragedPct:weight(sum(assets.filter(a=>a.symbol!=='TSLA').map(a=>a.start))),
   groups:[...exposure].map(([name,value])=>({name,pct:weight(value)})).sort((a,b)=>b.pct-a.pct)};
+}
+
+// Independent windows use the same initial weights, not the previous window's proceeds.
+export function compareStressWindows(history,input,alternatives=[]){
+ if(!Array.isArray(alternatives)||alternatives.length>2)throw Error('추가 비교는 두 구간까지 가능합니다.');
+ const windows=[{baseDate:input.baseDate,fxPct:input.fxPct??0},...alternatives];
+ if(new Set(windows.map(w=>w.baseDate)).size!==windows.length)throw Error('서로 다른 시작일을 지정하세요.');
+ return windows.map(({baseDate,fxPct=0})=>{
+  const run=historyStress(history,{...input,baseDate,fxPct});
+  const p=run.total;
+  return {...run,
+   returnPct:100*(p.end/p.start-1),pricePct:100*p.price/p.start};
+ });
 }

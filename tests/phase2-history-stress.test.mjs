@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {historyStress} from '../src/analysis/phase2-history-stress.mjs';
+import {historyStress,compareStressWindows} from '../src/analysis/phase2-history-stress.mjs';
 const rows=Array.from({length:100},(_,i)=>({date:new Date(Date.UTC(2024,0,i+1)).toISOString().slice(0,10),close:i===20?60:100}));
 const data={series:{NDX:{rows},TQQQ:{rows},SPX:{rows:rows.map(r=>({...r,close:10}))},TSLA:{rows:rows.map(r=>({...r,close:r.close===60?150:100}))}}};
 const run=(opts={},h=data)=>historyStress(h,{baseDate:'2024-01-01',months:3,amounts:{TQQQ:800},cash:200,benchmark:'NDX',...opts});
@@ -36,4 +36,16 @@ test('gaps, duplicates, bad amounts and unavailable windows fail closed',()=>{
  for(const patch of [{cash:-1},{fxPct:-100},{amounts:{TSLA:NaN}},{amounts:{}},{amounts:{XYZ:1}},{benchmark:'USD'}])assert.throws(()=>run(patch));
  for(const bad of [rows.slice(1),[...rows,rows[20]],rows.filter((_,i)=>i!==5)])assert.throws(()=>run({},{series:{...data.series,TQQQ:{rows:bad}}}));
  assert.throws(()=>run({},{...data,asOf:'2024-03-31'}));
+});
+const settings={baseDate:'2024-01-01',months:3,benchmark:'NDX',amounts:{TQQQ:800},cash:200,fxPct:-10};
+test('identical capital and horizon, separate FX, no leaked position overrides',()=>{
+ const [a,b,c]=compareStressWindows(data,settings,[{baseDate:'2024-01-02',fxPct:5,cash:999,months:36,amounts:{TSLA:1}},{baseDate:'2024-01-03'}]);
+ assert.deepEqual([a.total.end,b.total.end,c.total.end],[920,1040,1000]);
+ assert.equal(b.dates.at(-1),'2024-04-02');
+ assert.equal(b.benchmarkPct,0);
+ assert.equal(b.pricePct,0);
+ assert.ok(Math.abs(b.returnPct-4)<1e-8);
+});
+test('duplicate start or incomplete alternative cannot produce a partial comparison',()=>{
+ for(const d of ['2024-01-01','2024-02-01'])assert.throws(()=>compareStressWindows(data,settings,[{baseDate:d}]));
 });
