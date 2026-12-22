@@ -1,4 +1,4 @@
-import {valuationSigns,valuationWindow,valuationChartData,compareValuationPaths} from '../analysis/phase2-valuation-bridge.mjs';
+import {valuationSigns,valuationRange,historyPreset,valuationChartData,compareValuationPaths} from '../analysis/phase2-valuation-bridge.mjs';
 const styles={optimistic:['#4bd5a5','9 4'],base:['#ffcc67','4 3'],pessimistic:['#ff899f','2 4']};
 const fmt=n=>n.toLocaleString('ko-KR',{maximumFractionDigits:2});
 const axis=n=>new Intl.NumberFormat('ko-KR',{notation:'compact',maximumFractionDigits:1}).format(n);
@@ -18,8 +18,13 @@ export function mountValuationChart(parent,original,strategies,labels){
   for(const [k,v] of Object.entries(options))make(field,'option',v).value=k;
   return field;
  };
+ const past=choose('spChartPast','과거 조회 ',{1:'1년',2:'2년',all:'전체',manual:'직접 선택'});
  const from=choose('spChartFrom','비교 시작 평가일 ',Object.fromEntries(original.observations.slice(0,-1).map(x=>[x.date,x.date])));
  from.disabled=from.options.length===1;
+ const schedule=original.rows[0].path;
+ const until=choose('spChartUntil','전망 표시 ',Object.fromEntries(schedule.map(x=>[x.month,
+  (x.month%12===0?x.month/12+'년':x.month+'개월')+' · '+x.date])));
+ until.value=String(schedule.at(-1).month);
  const strategy=choose('spChartStrategy','전략 ',strategies);
  const mode=choose('spChartMode','표시 기준 ',{value:'평가액',change:'순입출금 제외 누적 변화액'});
  const scenario=choose('spChartMarket','시장 가정 ',{all:'세 가정 함께 보기',...labels});
@@ -29,7 +34,17 @@ export function mountValuationChart(parent,original,strategies,labels){
  function draw(){
   body.replaceChildren();
   let bridge;
-  try{bridge=valuationWindow(original,from.value);}catch(e){make(body,'p',e.message);return;}
+  try{
+   if(past.value==='all')from.value=original.observations[0].date;
+   else if(past.value!=='manual'){
+    const preset=historyPreset(original,Number(past.value));
+    from.value=preset.start;
+    if(!preset.available)make(body,'p','선택 기간 안에 두 평가점이 없어 가장 최근 구간을 표시합니다.');
+    else if(preset.start!==preset.boundary)make(body,'p',preset.boundary+'부터 조회 · 첫 평가일 '+preset.start);
+   }
+   bridge=valuationRange(original,from.value,Number(until.value));
+   make(body,'p','전망은 연결된 '+schedule.at(-1).month+'개월 경로에서 '+bridge.target+'까지 표시합니다. 조회기간 변경으로 전략을 다시 계산하지 않습니다.');
+  }catch(e){make(body,'p',e.message);return;}
   const split=make(body,'details');split.id='spChartFlows';
   make(split,'summary',bridge.start+' ~ '+bridge.end+' · 순입출금 '+fmt(bridge.net)+'원 · 투자 변화 '+fmt(bridge.past)+'원');
   make(split,'p','시작 평가액 '+fmt(bridge.opening)+'원 · 평가액 증감 '+fmt(bridge.closing-bridge.opening)+'원 · 기준일 평가액 '+fmt(bridge.closing)+'원');
@@ -63,7 +78,7 @@ export function mountValuationChart(parent,original,strategies,labels){
   make(parts,'summary','평가액 증감 구성 · 입출금과 투자 변화 분리');
   make(parts,'p','선택 시작일 이후 순입출금 '+fmt(bridge.net)+'원 · 과거 투자 변화 '+fmt(bridge.past)+'원 · 기준일 이후 외부 입출금 없음 가정');
   make(parts,'p','가상 비용 누계는 가상 손익에 이미 반영됩니다. 투자 변화 합계는 과거 투자 변화와 가상 손익을 더한 금액입니다.');
-  make(parts,'p','선택 시작일 대비 평가액 증감과 투자 변화의 부호를 기준일과 세 전망 시점에서 비교합니다. 구간 안의 전환일은 추정하지 않습니다.');
+  make(parts,'p','선택 시작일 대비 평가액 증감과 투자 변화의 부호를 기준일과 선택한 전망 시점에서 비교합니다. 구간 안의 전환일은 추정하지 않습니다.');
   const cases=paired?[[strategy.value,scenario.value],[reference.value,scenario.value]]:
    Object.keys(styles).map(k=>[strategy.value,k]);
   for(const [id,market] of cases){
@@ -150,6 +165,7 @@ export function mountValuationChart(parent,original,strategies,labels){
   }
   if(mode.value==='change')make(body,'p','첫 평가일을 0원으로 두고 평가액 변화에서 순외부입출금을 뺍니다. 기준일 이후에는 가상 손익만 더합니다. 실제 수익률은 산출하지 않습니다.');
  }
- from.onchange=strategy.onchange=mode.onchange=scenario.onchange=reference.onchange=draw;
+ from.onchange=()=>{past.value='manual';draw();};
+ past.onchange=until.onchange=strategy.onchange=mode.onchange=scenario.onchange=reference.onchange=draw;
  draw();
 }

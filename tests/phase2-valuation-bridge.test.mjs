@@ -247,3 +247,39 @@ test('no prior loss means no recovery claim even if the future goes negative',()
   assert.equal(compareValuationPaths(connectValuations(h,a,true),'hold','mixed','pessimistic','change').recovery,null);
  }
 });
+import {valuationRange,historyPreset} from '../src/analysis/phase2-valuation-bridge.mjs';
+test('one and two calendar years use real points and clamp leap day',()=>{
+ const b={end:'2024-02-29',observations:['2021-12-01','2022-03-02','2023-02-28','2024-02-29'].map(date=>({date}))};
+ assert.deepEqual(historyPreset(b,1),{boundary:'2023-02-28',start:'2023-02-28',available:true});
+ assert.deepEqual(historyPreset(b,2),{boundary:'2022-02-28',start:'2022-03-02',available:true});
+ b.observations.splice(2,1);
+ assert.equal(historyPreset(b,1).available,false);
+ assert.equal(historyPreset(b,1).start,'2022-03-02');
+ assert.throws(()=>historyPreset(b,3));
+});
+test('36 month prefix clips both strategies, costs, recovery and terminal state without updating original',()=>{
+ const b=connectValuations(r,a,true);
+ // Expand the synthetic evaluation dates, keeping the same three values.
+ b.target='2027-01-01';
+ for(const row of b.rows)row.path.forEach((p,i)=>{p.month=(i+1)*12;p.date=(2025+i)+'-01-01';});
+ const before=JSON.stringify(b);
+ for(const month of [12,24,36]){
+  const cut=valuationRange(b,b.start,month);
+  const x=compareValuationPaths(cut,'hold','mixed','base','value');
+  assert.equal(x.intervals.length,month/12);
+  assert.equal(x.deltas.at(-1).date,cut.target);
+  assert.equal(valuationSigns(cut,'hold','base').rows.length,month/12);
+ }
+ assert.equal(JSON.stringify(b),before);
+ assert.throws(()=>valuationRange(b,b.start,6));
+ b.rows.at(-1).path[1].date='2026-01-02';
+ assert.throws(()=>valuationRange(b,b.start,12));
+});
+test('later recovery cannot leak into the selected horizon',()=>{
+ const b=recoveryFixture([0,10,0]);
+ const pair=m=>compareValuationPaths(valuationRange(b,b.start,m),'hold','mixed','base','change').recovery[0];
+ assert.equal(pair(1).first,null);
+ assert.equal(pair(2).laterCount,0);
+ assert.equal(pair(2).relapsed,false);
+ assert.equal(pair(3).relapsed,true);
+});
