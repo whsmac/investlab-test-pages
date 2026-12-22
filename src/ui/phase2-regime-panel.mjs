@@ -1,4 +1,4 @@
-import {regimeAgeReview,compareJointReleases,regimeSourceSensitivity,regimeCaseContext,compareRegimeUpdates,regimeCheckpoints,inspectRegimeCheckpoint,regimeAfterPrices,regimeOutcomeComparison} from '../analysis/phase2-regime-checkpoints.mjs';
+import {regimeMonthlyContext,regimeAgeReview,compareJointReleases,regimeSourceSensitivity,regimeCaseContext,compareRegimeUpdates,regimeCheckpoints,inspectRegimeCheckpoint,regimeAfterPrices,regimeOutcomeComparison} from '../analysis/phase2-regime-checkpoints.mjs';
 import {selectOutlookSource} from './phase2-outlook-grounds.mjs';
 import {setCycleSource,focusCycleControl} from './phase2-plan-cycle.mjs';
 import {REGIME_LABELS,REGIME_GROUNDS,readRegimePacket,reviewRegimeHistory,buildRegimeConcept,REGIME_STRATEGY_TOPICS,compareRegimeMarketDirection} from '../analysis/phase2-regime-review.mjs';
@@ -87,6 +87,18 @@ function renderCheckpoints(root,review){
   const {history:h,basis:b}=inspectRegimeCheckpoint(review,p.id);
   prior.replaceChildren();after.replaceChildren();after.open=false;
   add(prior,'h4',p.asOf+' · '+(REGIME_LABELS[p.candidate]??'후보 미확인'));
+  const monthly=regimeMonthlyContext(review,p.id,readLongResearchPriceContext());
+  if(monthly){
+   const box=add(prior,'section','');
+   box.dataset.monthlyContext=monthly.status;
+   add(box,'h5','판단일 전 월봉 5개월선 · UTC 기준 당일 제외');
+   if(monthly.status==='observed'){
+    const side={above:'위',below:'아래',equal:'동일'}[monthly.side];
+    const move=monthly.direction==='down'?'하향 이탈':monthly.direction==='up'?'상향 돌파':monthly.comparable?'교차 없음':'직전 5개월선 미확인';
+    add(box,'p',monthly.date+' 종가 · 5개월선 '+side+' · '+move+' · 다음 달 첫 관측으로 확인 '+monthly.confirmed);
+   }else add(box,'p','연속 월봉 또는 다음 달 확인 자료 부족');
+   if(monthly.through)add(box,'p','마지막 관측 '+monthly.through+' · 거래일과 실제 공개시각 미검증 · 판단 점수에 미반영');
+  }
   add(prior,'p','위험점수 '+fmt(h.riskScore)+' · '+labels[p.direction]+' · 변화 속도 '+fmt(h.riskChangePerDay)+'점/일 · 가속도 '+fmt(h.observedAcceleration)+'점/일²');
   add(prior,'p','동일 후보 '+h.candidateCoverage.pointCount+'회 · 관측 구간 '+fmt(h.observedCandidateSpanDays)+'일 · 최대 관측 간격 '+fmt(h.candidateCoverage.maxGapDays)+'일 · 연속 지속 여부 미확인');
   add(prior,'p','근거 '+(8-b.missing)+'/8 · 출처와 발표시각 기준 '+b.publications+'개 묶음 · '+(b.conflicting?'상충으로 불확실':b.missing?'자료 부족':'입력 확인')+' · 독립성 및 신뢰도 미검증');

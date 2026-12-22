@@ -226,3 +226,35 @@ test('22-45 same score with opposite directions, missing not neutral, isolated l
  }finally{await c.close();}}
  }finally{await browser.close();}
 });
+
+test('23-191 prior monthly confirmation follows the selected assessment and local CSV',async()=>{
+ const browser=await chromium.launch();try{for(const width of [1280,390,320]){
+ const c=await browser.newContext({viewport:{width,height:850},serviceWorkers:'block'});try{
+ const external=[];await c.route('**/*',async r=>{const u=new URL(r.request().url());if(u.origin!==new URL(root).origin||r.request().method()!=='GET'){external.push(u.href);return r.abort();}const f=path.resolve(site,u.pathname.slice(1));if(!f.startsWith(site+path.sep))return r.abort();try{return r.fulfill({body:await readFile(f),contentType:f.endsWith('.json')?'application/json':f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8'});}catch{return r.fulfill({status:404,body:'not found'});}});
+ const page=await c.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto(root+'long-risk-research.html');
+ await page.locator('#regimeReview summary').first().click();assert.equal(await page.locator('#rgFile').isDisabled(),true);
+ await page.locator('#rgConsent').check();
+ const records=[row('a',1,25),row('b',11,65),row('c',1,95,'SPX'),row('d',11,65,'SPX'),row('e',1,null,'NDX','fixture-missing'),row('f',11,65,'NDX','fixture-missing')];
+ await page.locator('#rgFile').setInputFiles({name:'synthetic-regime.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({format:'INVESTLAB_REGIME_LOCAL_V1',records}))});
+ await page.waitForFunction(()=>Array.from(document.querySelector('#rgMethod').options).some(x=>x.value==='fixture-v1'));
+ await page.locator('#lsDate').fill('2024-01-31');await page.locator('#longHistory details').first().locator('summary').click();await page.locator('#lhConsent').check();await page.locator('#lhSource').fill('synthetic fixture');
+ const csv=['Date,Close',...Array.from({length:215},(_,i)=>{
+  const date=new Date(Date.UTC(2023,6,1+i)).toISOString().slice(0,10);
+  return date+','+(date<'2023-12-01'?100:80);
+ })].join('\n');
+ await page.locator('#lhFile').setInputFiles({name:'synthetic.csv',mimeType:'text/csv',buffer:Buffer.from(csv)});
+ await page.waitForFunction(()=>document.querySelector('#lhStatus').textContent.includes('synthetic fixture'));
+ await page.locator('#rgMethod').selectOption('fixture-v1');
+ await page.locator('#rgCheckpoints > summary').click();
+ const pick=page.locator('#rgCheckpointSelect'),signal=page.locator('#rgCheckpointBasis [data-monthly-context]');
+ await pick.selectOption('1');
+ assert.match(await signal.innerText(),/2023-12-31 종가 · 5개월선 아래 · 하향 이탈 · 다음 달 첫 관측으로 확인 2024-01-01/);
+ await pick.selectOption('0');
+ assert.match(await signal.innerText(),/2023-11-30 종가/);
+ assert.doesNotMatch(await signal.innerText(),/하향 이탈|2024-01-01/);
+ await page.locator('#lhConsent').uncheck();
+ assert.equal(await signal.count(),0);
+ assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
+ }finally{await c.close();}}
+ }finally{await browser.close();}
+});
