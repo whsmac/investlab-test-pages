@@ -28,17 +28,12 @@ export function allocationTradeoff(total,hold,changed){
 export function replayAllocation(history,input,config,feePct){
  const {baseDate,months,buyAsset,lossLimitPct}=input;
  const target=scenarioTargetDate(baseDate,months);
- if(history?.asOf&&history.asOf<target)throw Error('게시 기준일 이후는 비교할 수 없습니다.');
- const series=byAsset(k=>history?.series?.[keys[k]]?.rows);
- if(!PATH_ASSETS.every(k=>Array.isArray(series[k])))throw Error('기존 NDX·SPX·TQQQ 게시 이력이 필요합니다.');
- const data=byAsset(k=>new Map(series[k].filter(r=>r.date>=baseDate&&r.date<=target).map(r=>[r.date,r.close])));
- const dates=[...new Set(PATH_ASSETS.flatMap(k=>[...data[k].keys()]))].sort();
- if(dates[0]!==baseDate||elapsed(dates.at(-1),target)>6)throw Error('시작 관측일 또는 종료 구간이 부족합니다.');
- if(dates.some((d,i)=>i&&elapsed(dates[i-1],d)>7||PATH_ASSETS.some(k=>!Number.isFinite(data[k].get(d))||data[k].get(d)<=0)))throw Error('공통 관측이 끊겨 비교를 중단했습니다.');
+ const {dates,prices:scaled}=commonPriceWindow(history,Object.values(keys),baseDate,target);
+ const prices=dates.map((_,i)=>byAsset(k=>scaled[keys[k]][i]));
  const targets=portfolioPathMonths(months).map(m=>checkpoint(baseDate,m));
  const cuts=targets.map(t=>dates.findLastIndex(d=>d<=t));
  if(cuts.some((i,j)=>i<=(cuts[j-1]??0)||elapsed(dates[i],targets[j])>6))throw Error('비교 시점이 부족합니다.');
- const prices=dates.map(d=>byAsset(k=>data[k].get(d)/data[k].get(baseDate)));
+
  const path=cuts.map(i=>byAsset(k=>100*(prices[i][k]-1)));
  let peak=1;
  const drops=prices.map(p=>{peak=Math.max(peak,p[buyAsset]);return 100*(1-p[buyAsset]/peak);});
@@ -68,4 +63,30 @@ export function replayAllocation(history,input,config,feePct){
   strategies:strategies.map(s=>({...s,drawdownRelief:s.dailyDrawdownPct-hold.dailyDrawdownPct,
    ...allocationTradeoff(run.total,hold.finalValue,s.finalValue)})),
   actualOrders:false,modelEligible:false};
+}
+
+function validDate(d){
+ return typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().startsWith(d);
+}
+
+// Both panels consume the same Phase 1 closes. No interpolation across gaps.
+export function commonPriceWindow(history,tickers,baseDate,target){
+ if(history?.asOf!=null&&(!validDate(history.asOf)||history.asOf<target))throw Error('게시 기준일을 확인하세요.');
+ const data=new Map(),union=new Set();
+ for(const ticker of tickers){
+  const rows=history?.series?.[ticker]?.rows;
+  if(!Array.isArray(rows))throw Error(ticker+' 게시 이력이 필요합니다.');
+  const values=new Map();
+  for(const r of rows){
+   if(r?.date<baseDate||r?.date>target)continue;
+   if(!validDate(r?.date)||values.has(r.date)||!Number.isFinite(r.close)||r.close<=0)throw Error(ticker+' 관측일 또는 종가 오류');
+   values.set(r.date,r.close);
+   union.add(r.date);
+  }
+  data.set(ticker,values);
+ }
+ const dates=[...union].sort();
+ if(dates[0]!==baseDate||elapsed(dates.at(-1),target)>6)throw Error('시작 관측일 또는 종료 구간이 부족합니다.');
+ if(dates.some((d,i)=>i&&elapsed(dates[i-1],d)>7)||[...data.values()].some(m=>m.size!==dates.length))throw Error('공통 관측이 끊겨 비교를 중단했습니다.');
+ return {dates,prices:Object.fromEntries([...data].map(([k,m])=>[k,dates.map(d=>m.get(d)/m.get(baseDate))]))};
 }

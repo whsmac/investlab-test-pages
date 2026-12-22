@@ -28,6 +28,12 @@ for(const width of [1280,390,320])test('991 strategy replay '+width,async()=>{
  const data={series:{NDX:{rows},SPX:{rows},TQQQ:{rows}}};
  await page.locator('#arHistory').setInputFiles({name:'history.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))});
  for(const [id,x] of Object.entries({arDate:'2024-01-01',ppGrowth:600,ppDefensive:100,ppLeveraged:100,ppCash:200,ppFloor:50,ppGoal:10,ppLimit:30,asFixed:20,asLow:10,asNeutral:20,asHigh:40,asDip1:10,asDip2:20,asGrowth:40,asDefensive:30,asLeveraged:10,asCash:20,asFeePct:0}))await page.locator('#'+id).fill(String(x));
+ await page.locator("#hsTQQQ").fill("800");await page.locator("#hsCash").fill("200");
+ await page.locator("#hsFx").fill("-10");await page.locator("#hsRun").click();
+ await page.locator("#hsOutput table").first().waitFor();
+ const first=await page.locator("#hsOutput tbody tr").first().innerText();
+ assert.match(first,/920.*-32.*2024-01-21.*2024-01-22/);
+ await page.locator("#hsFx").fill("2");assert.equal(await page.locator("#hsOutput").textContent(),"");
  await page.locator('#arRun').click();
  await page.waitForFunction(()=>document.querySelector('#arOutput').textContent.length>0);
  assert.equal(await page.locator('#arOutput tbody tr').count(),6,await page.locator('#arOutput').innerText());
