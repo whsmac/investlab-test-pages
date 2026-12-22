@@ -37,6 +37,16 @@ test('external outlook and risk link UI: local classification, withheld evidence
  change.metadata.push({forecastId:'second',sourceId:'fixture',assumptionCodes:[]});
  await load(change);await p.locator('[data-outlook-comparisons] summary').click();
  assert.match(await compare.locator('[data-premise-comparison]').innerText(),/제외 전제 base.*최초 실측 1 %p 감소.*수정 실측 1 %p 증가.*방향이 바뀝니다/s);
+ const trail=structuredClone(change);
+ trail.macro.forecasts.push({...f,id:'middle',publishedAt:'2024-02-01T18:00:00Z',availableAt:'2024-02-01T18:00:00Z',sourceVersion:'mid',value:120});
+ trail.metadata.push({forecastId:'middle',sourceId:'fixture',assumptionCodes:['rates']});
+ trail.metadata.at(-2).assumptionCodes=['base'];
+ await load(trail);await p.locator('[data-outlook-comparisons] > summary').click();
+ const chain=compare.locator('[data-premise-trail]');
+ await chain.locator('summary').click();
+ await chain.getByText(/middle → second/).waitFor({timeout:6000});
+ assert.match(await chain.innerText(),/전제 코드 변경 2회.*최초 전제로 복귀.*f1 → middle.*코드 추가 rates.*middle → second/s);
+ assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);
  const duplicate=structuredClone(paired);
  duplicate.macro.releases[1].sourceVersion='v1';
  await load(duplicate);await p.locator('[data-outlook-comparisons] summary').click();

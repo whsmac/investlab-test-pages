@@ -100,3 +100,29 @@ test('out-of-order availability and future forecasts cannot be mistaken for new 
  p.metadata.push({forecastId:'future',sourceId:'fixture',assumptionCodes:['future']});
  assert.deepEqual(read(),expected);
 });
+
+function middleIssue(){
+ const p=fixture();
+ p.metadata[1].assumptionCodes=['base'];
+ p.macro.forecasts.push({...p.macro.forecasts[0],id:'middle',sourceVersion:'mid',publishedAt:at('2024-02-03'),availableAt:at('2024-02-03'),value:3.2});
+ p.metadata.push({forecastId:'middle',sourceId:'fixture',assumptionCodes:['rates']});
+ return p;
+}
+test('intermediate premise return and per-vintage absolute error changes reconcile',()=>{
+ const p=middleIssue(),r=review(p,opts).comparisons[1].revision,t=r.trail;
+ assert.equal(t.restored,true);assert.equal(t.changes,2);
+ assert.deepEqual(t.steps.map(x=>x.to),['middle','f2']);
+ for(const k of ['firstGain','revisedGain'])assert.ok(Math.abs(t.steps.reduce((v,x)=>v+x[k],0)-r[k])<1e-10);
+ assert.deepEqual(t.steps.map(x=>x.reversed),[true,false]);
+ p.macro.forecasts.reverse();assert.deepEqual(review(p,opts).comparisons[1].revision,r);
+ p.macro.releases.pop();assert.ok(review(p,opts).comparisons[1].revision.trail.steps.every(x=>x.revisedGain===null&&x.reversed===null));
+});
+test('do not bridge a delayed, out-of-order or simultaneous intermediate issue',()=>{
+ const p=middleIssue(),m=p.macro.forecasts[2],read=()=>review(p,opts).comparisons[1].revision.trail;
+ m.availableAt=at('2024-02-14');assert.deepEqual(read(),{status:'delayed'});
+ m.availableAt=at('2024-02-06');assert.deepEqual(read(),{status:'order-review'});
+ m.availableAt=m.publishedAt;
+ p.macro.forecasts.push({...m,id:'peer',sourceVersion:'peer'});
+ p.metadata.push({forecastId:'peer',sourceId:'fixture',assumptionCodes:['hidden']});
+ assert.deepEqual(read(),{status:'ambiguous'});
+});

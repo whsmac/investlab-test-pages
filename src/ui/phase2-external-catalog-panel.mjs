@@ -108,6 +108,23 @@ function showPremiseComparison(parent,r,fmt,unit){
  const gain=n=>n===null?'비교 보류':n===0?'동일':fmt(Math.abs(n))+' '+unit+(n>0?' 감소':' 증가');
  add(box,'p','절대오차 변화 · 최초 실측 '+gain(r.firstGain)+' · 수정 실측 '+gain(r.revisedGain));
  if(r.reversed)add(box,'p','실측판에 따라 절대오차 개선·악화 방향이 바뀝니다.');
+ const trail=r.trail;
+ if(trail.status!=='compared'){
+  const reason={delayed:'마감 당시 미확보',ambiguous:'동시 발표','order-review':'가용 순서 불일치',unavailable:'보류된 자료'};
+  add(box,'p','중간 전망 비교 보류 · '+reason[trail.status]);
+ }else if(trail.steps.length>1){
+  const d=add(box,'details','');d.dataset.premiseTrail='local';
+  add(d,'summary','연속 전망 '+trail.steps.length+'구간 · 전제 코드 변경 '+trail.changes+'회'+(trail.restored?' · 최초 전제로 복귀':''));
+  add(d,'p','각 구간은 같은 실측판을 사용합니다. 코드를 입력하지 않은 경우 실제 전제의 제거 여부는 알 수 없습니다.');
+  d.ontoggle=()=>{
+   if(!d.open||d.childElementCount>2)return;
+   for(const step of trail.steps){
+   add(d,'p',step.from+' → '+step.to+' · 전망 변화 '+fmt(step.delta)+' '+unit);
+   add(d,'p','코드 추가 '+(step.added.join(', ')||'없음')+' · 제외 '+(step.removed.join(', ')||'없음'));
+   add(d,'p','절대오차 · 최초 실측 '+gain(step.firstGain)+' · 수정 실측 '+gain(step.revisedGain)+(step.reversed?' · 개선 방향 반전':''));
+   }
+  };
+ }
  add(box,'p','전제 코드의 변화만으로 전망 수정 원인을 확정할 수 없습니다.');
 }
 

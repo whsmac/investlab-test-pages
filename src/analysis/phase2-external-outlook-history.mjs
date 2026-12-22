@@ -72,7 +72,7 @@ export function reviewExternalOutlookHistory(p,{consent=false,asOf}={}){
  const windowIdentity=new Map();
  for(const f of forecasts.values()){
   const k=JSON.stringify([f.institution,f.seriesId,f.period,f.scenario]),list=windowIdentity.get(k)??[];
-  list.push({published:instant(f.publishedAt),available:instant(f.availableAt),sourceId:meta.get(f.id).sourceId});windowIdentity.set(k,list);
+  list.push({id:f.id,published:instant(f.publishedAt),available:instant(f.availableAt),sourceId:meta.get(f.id).sourceId});windowIdentity.set(k,list);
  }
  const comparisons=macro.audit.map(a=>{
   const f=visible.get(a.forecastId);
@@ -85,6 +85,7 @@ export function reviewExternalOutlookHistory(p,{consent=false,asOf}={}){
   if(candidateSourceIds.length>1)return {...withheld('forecast-source-identity-review'),candidateSourceCount:candidateSourceIds.length};
   if(f?.status!=='local-declaration')return withheld('forecast-rights-or-availability-review');
   const revision=comparePremises(a,f,visible);
+  if(revision.status==='paired')revision.trail=revisionTrail(a,f,candidates,visible);
   return {...context,status:'local-comparison-only',revision,forecast:{id:a.forecastId,sourceId:f.sourceId,value:a.forecastValue,publishedAt:a.forecastPublishedAt,availableAt:a.forecastAvailableAt,sourceVersion:a.forecastSourceVersion,sourceUrl:a.forecastSourceUrl},first:a.first,latest:a.latest,latestStatus:a.latestStatus,releaseVersionIssue:a.releaseVersionIssue??null};
  });
  const reportReferences=histories.flatMap(h=>h.entries.map(e=>({forecastId:e.forecastId,sourceId:e.sourceId,sourceUrl:e.sourceUrl,publishedAt:e.publishedAt,status:e.status,kind:'external-outlook-reference',confirmedSignal:false,publicationAllowed:false})));
@@ -137,4 +138,35 @@ function comparePremises(a,current,visible){
  return {status:'paired',initialId:old.forecastId,initialVersion:a.change.sourceVersion,
   selectedId:current.forecastId,added,removed,state,valueChange:a.change.delta,
   firstGain:first,revisedGain:revised,reversed:revised===null?null:first*revised<0};
+}
+
+
+// Each step uses the same actual release as the endpoint comparison. Do not
+// bridge delayed or ambiguous intermediate editions, even after they arrive.
+function revisionTrail(a,current,candidates,visible){
+ const end=instant(current.publishedAt),cut=instant(a.cutoffAt);
+ const issues=candidates.filter(x=>x.sourceId===current.sourceId&&x.published<=end).sort((x,y)=>x.published-y.published);
+ for(const [i,x] of issues.entries()){
+  if(x.available===null||x.available>cut)return {status:'delayed'};
+  if(issues[i+1]?.published===x.published)return {status:'ambiguous'};
+  if(i&&issues[i-1].available>x.available)return {status:'order-review'};
+  if(visible.get(x.id)?.status!=='local-declaration')return {status:'unavailable'};
+ }
+ const steps=[];
+ const gain=(x,y,r)=>{
+  const d=Math.abs(x.value-r.value)-Math.abs(y.value-r.value);
+  return Math.abs(d)<=4*Number.EPSILON*Math.max(Math.abs(x.value),Math.abs(y.value),Math.abs(r.value))?0:d;
+ };
+ for(let i=1;i<issues.length;i++){
+  const x=visible.get(issues[i-1].id),y=visible.get(issues[i].id);
+  const added=y.assumptionCodes.filter(k=>!x.assumptionCodes.includes(k));
+  const removed=x.assumptionCodes.filter(k=>!y.assumptionCodes.includes(k));
+  const firstGain=gain(x,y,a.first),revisedGain=a.latestStatus==='revised'?gain(x,y,a.latest):null;
+  steps.push({from:x.forecastId,to:y.forecastId,added,removed,delta:y.value-x.value,
+   firstGain,revisedGain,reversed:revisedGain===null?null:firstGain*revisedGain<0});
+ }
+ const changes=steps.filter(s=>s.added.length||s.removed.length).length;
+ const initial=visible.get(a.change.id).assumptionCodes,final=current.assumptionCodes;
+ const restored=changes>0&&initial.length===final.length&&initial.length>0&&initial.every(k=>final.includes(k));
+ return {status:'compared',changes,restored,steps};
 }
