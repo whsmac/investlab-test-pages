@@ -57,6 +57,7 @@ export function exportArchive(packet,{consent=false}={}){
  const raw=JSON.stringify(packet,null,2);require(new TextEncoder().encode(raw).length<=MAX_ARCHIVE_BYTES,'검토기록 용량 초과');return raw;
 }
 export async function comparePrior(packet,records,report,annotations){
+ const created=new Map(records.map(r=>[key(r),Date.parse(r.createdAt)]));
  const batches=await validateArchive(packet,records),current=activeEntries(report),currentIds=new Set(current.map(r=>r.id)),result=[];
  for(const r of current){
   const a=annotations[key(r)];if(!a)continue;const valid=annotate(report,{},a)[key(r)],prior=new Map();
@@ -65,11 +66,31 @@ export async function comparePrior(packet,records,report,annotations){
    for(const {entry:e,annotation:v} of b.rows){
     if(currentIds.has(e.id)||e.topic!==r.topic||v.signal!==valid.signal)continue;
     if(r.tickers.length&&e.tickers.length&&!r.tickers.some(t=>e.tickers.includes(t)))continue;
-    const k=key(e);if(!prior.has(k))prior.set(k,{id:e.id,version:e.version,title:e.title,sourceUrl:e.sourceUrl,publishedDate:e.publishedDate,registeredDate:e.registeredDate,tickers:e.tickers,labels:new Map(),relationshipCandidates:new Set()});
-    const p=prior.get(k);p.labels.set(JSON.stringify([v.claim,v.direction,v.originUrl??'']),{claim:v.claim,direction:v.direction,...(v.originUrl?{originUrl:v.originUrl}:{})});for(const reason of relationship({entry:r,annotation:valid},{entry:e,annotation:v}))p.relationshipCandidates.add(reason);
+    const k=key(e);if(!prior.has(k))prior.set(k,{id:e.id,version:e.version,title:e.title,sourceUrl:e.sourceUrl,publishedDate:e.publishedDate,registeredDate:e.registeredDate,tickers:e.tickers,labels:new Map(),relationshipCandidates:new Set(),timing:new Map()});
+    const p=prior.get(k),at=b.batch.reviewedAt,day=kstDay(at);
+    const label={claim:v.claim,direction:v.direction,...(v.originUrl?{originUrl:v.originUrl}:{})};
+    const id=JSON.stringify([v.claim,v.direction,v.originUrl??'']);
+    const reasons=relationship({entry:r,annotation:valid},{entry:e,annotation:v});
+    p.labels.set(id,label);
+    for(const reason of reasons)p.relationshipCandidates.add(reason);
+    // A report about an older period can have been classified much later.
+    // Preserve retrospective labels but never backdate them to the report.
+    const phase=!(created.get(k)<=Date.parse(at))||e.publishedDate&&day<e.publishedDate
+     ?'inconsistent':day<report.start?'before':day<=report.end?'during':'after';
+    if(!p.timing.has(phase))p.timing.set(phase,new Map());
+    const bucket=p.timing.get(phase);
+    if(!bucket.has(id))bucket.set(id,{...label,firstReviewedAt:at,lastReviewedAt:at,occurrences:0,relationshipCandidates:reasons});
+    const row=bucket.get(id);row.occurrences++;
+    if(at<row.firstReviewedAt)row.firstReviewedAt=at;
+    if(at>row.lastReviewedAt)row.lastReviewedAt=at;
    }
   }
-  result.push({key:key(r),title:r.title,signal:valid.signal,direction:valid.direction,prior:[...prior.values()].map(p=>({...p,labels:[...p.labels.values()],relationshipCandidates:[...p.relationshipCandidates]})),sourceVerified:false,independentSourcesVerified:false,firstAvailableVerified:false,modelEligible:false});
+  result.push({key:key(r),title:r.title,signal:valid.signal,direction:valid.direction,prior:[...prior.values()].map(({timing,labels,relationshipCandidates,...p})=>({
+   ...p,labels:[...labels.values()],relationshipCandidates:[...relationshipCandidates],
+   reviewTiming:Object.fromEntries(['before','during','after','inconsistent'].map(phase=>[
+    phase,[...(timing.get(phase)?.values()??[])].sort((a,b)=>a.firstReviewedAt.localeCompare(b.firstReviewedAt)||canon(a).localeCompare(canon(b)))
+   ]))
+  })),sourceVerified:false,independentSourcesVerified:false,firstAvailableVerified:false,modelEligible:false});
  }
  return result;
 }
