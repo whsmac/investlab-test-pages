@@ -39,9 +39,35 @@ test('825 cross-category source metadata and revision/actual release pairing rem
   for(const w of base.macro.windows)p.macro.windows.push({...w,id:id+'-'+w.id,seriesId:id,period});
  }
  const r=review(p,opts);assert.equal(r.histories.length,7);assert.equal(r.comparisons.length,14);
+ assert.equal(r.seriesCoverage.length,7);
+ for(const g of r.seriesCoverage){
+  assert.deepEqual([g.planned,g.matched,g.paired.length,g.periods.length,g.revised],[2,2,2,1,2]);
+  assert.ok(g.paired.every(x=>x.firstReleaseId===g.definition.id+'-r1'));
+ }
  for(const [id] of definitions){
   const history=r.histories.find(x=>x.seriesId===id);assert.equal(history.entries.length,2);
   const x=r.comparisons.find(x=>x.forecast?.id===id+'-f2');assert.ok(x);assert.equal(x.forecast.sourceUrl,'https://example.org/'+id);assert.equal(x.first.releaseId,id+'-r1');assert.equal(x.latest.releaseId,id+'-r2');
  }
  assert.equal(r.actualEvaluatedPairs,0);assert.equal(r.modelEligible,false);assert.equal(r.automaticCollectionEnabled,false);
+});
+
+test('repeated cutoff and revised observations do not inflate the number of forecast pairs',()=>{
+ const p=fixture();
+ p.macro.windows.push({...p.macro.windows[1],id:'w3',cutoffAt:at('2024-02-11')});
+ const g=review(p,opts).seriesCoverage[0];
+ assert.deepEqual([g.planned,g.matched,g.paired.length,g.reused,g.periods.length,g.revised],[3,3,2,1,1,2]);
+ assert.deepEqual(g.paired[1].windows,['w2','w3']);
+ p.macro.releases[1].availableAt=at('2024-04-02');
+ const delayed=review(p,opts).seriesCoverage[0];
+ assert.equal(delayed.unavailable,2);assert.equal(delayed.revised,0);
+ const prior=review(p,{...opts,asOf:at('2024-03-01')}).seriesCoverage[0];
+ assert.equal(prior.unavailable,0);assert.equal(prior.revised,0);
+});
+test('held and unplanned series preserve coverage without inventing source links',()=>{
+ const p=fixture();p.sources[0].rights='restricted';
+ p.macro.series.push({...p.macro.series[0],id:'unused'});
+ const [held,empty]=review(p,opts).seriesCoverage;
+ assert.equal(held.held['forecast-rights-or-availability-review'],2);
+ assert.deepEqual(held.paired,[]);assert.deepEqual(held.sourceIds,[]);
+ assert.equal(empty.planned,0);assert.equal(empty.matched,0);
 });

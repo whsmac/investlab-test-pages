@@ -87,5 +87,32 @@ export function reviewExternalOutlookHistory(p,{consent=false,asOf}={}){
   return {...context,status:'local-comparison-only',forecast:{id:a.forecastId,sourceId:f.sourceId,value:a.forecastValue,publishedAt:a.forecastPublishedAt,availableAt:a.forecastAvailableAt,sourceVersion:a.forecastSourceVersion,sourceUrl:a.forecastSourceUrl},first:a.first,latest:a.latest,latestStatus:a.latestStatus};
  });
  const reportReferences=histories.flatMap(h=>h.entries.map(e=>({forecastId:e.forecastId,sourceId:e.sourceId,sourceUrl:e.sourceUrl,publishedAt:e.publishedAt,status:e.status,kind:'external-outlook-reference',confirmedSignal:false,publicationAllowed:false})));
- return {format:'INVESTLAB_EXTERNAL_OUTLOOK_REVIEW_V1',classification:macro.classification,visibility:'private-local-only',asOf,histories,comparisons,reportReferences,firstAvailabilityVerified:false,calendarVerified:false,rightsVerified:false,sourceVerified:false,actualEvaluatedPairs:0,marketCausalityVerified:false,automaticCollectionEnabled:false,actualAlertsEnabled:false,sendEmail:false,modelEligible:false,alertEligible:false,sharedPublicationAllowed:false,requests:0,databaseWrites:0};
+ return {format:'INVESTLAB_EXTERNAL_OUTLOOK_REVIEW_V1',classification:macro.classification,visibility:'private-local-only',asOf,histories,comparisons,seriesCoverage:coverageBySeries(p.macro.series,comparisons),reportReferences,firstAvailabilityVerified:false,calendarVerified:false,rightsVerified:false,sourceVerified:false,actualEvaluatedPairs:0,marketCausalityVerified:false,automaticCollectionEnabled:false,actualAlertsEnabled:false,sendEmail:false,modelEligible:false,alertEligible:false,sharedPublicationAllowed:false,requests:0,databaseWrites:0};
+}
+
+// A plan may reuse the same forecast and first release at multiple cutoffs.
+// Preserve every window, but count each selected pair and each target period once.
+function coverageBySeries(series,comparisons){
+ const groups=new Map(series.map(s=>[s.id,{definition:{...s},windows:[]}]));
+ for(const x of comparisons)groups.get(x.seriesId).windows.push(x);
+ return [...groups.values()].map(({definition,windows})=>{
+  const periods=new Set(),sources=new Set(),pairs=new Map(),held={};
+  for(const w of windows){
+   if(!w.forecast||!w.first){
+    held[w.status]=(held[w.status]??0)+1;
+    continue;
+   }
+   periods.add(w.period);sources.add(w.forecast.sourceId);
+   const id=JSON.stringify([w.forecast.sourceId,w.forecast.id,w.first.releaseId]);
+   if(!pairs.has(id))pairs.set(id,{forecastId:w.forecast.id,firstReleaseId:w.first.releaseId,
+    latestStatus:w.latestStatus,windows:[]});
+   pairs.get(id).windows.push(w.windowId);
+  }
+  const paired=[...pairs.values()];
+  const matched=paired.reduce((n,p)=>n+p.windows.length,0);
+  return {definition,planned:windows.length,matched,held,sourceIds:[...sources].sort(),
+   periods:[...periods].sort(),paired,reused:matched-paired.length,
+   revised:paired.filter(p=>p.latestStatus==='revised').length,
+   unavailable:paired.filter(p=>p.latestStatus==='latest-unavailable').length};
+ });
 }
