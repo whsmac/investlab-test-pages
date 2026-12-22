@@ -491,11 +491,16 @@ $('irvFile').onchange=async()=>{
   for(const [i,m] of r.metrics.entries()){const a=line($('irvMetrics'),'article','');line(a,'h4',model(m.modelId)+' · '+m.version);line(a,'p','방향 일치 '+m.correct+'/'+m.n+'건 · '+fmt(m.accuracy===null?null:m.accuracy*100)+'% · 수정 방향 일치 '+m.changedCorrect+'/'+m.changedCount+'건 · 평균 적중 선행 (수정방향 기록시각 기준) '+fmt(m.meanCorrectChangeLeadHours)+'시간 · 발행 선언 기준 '+fmt(m.meanCorrectChangeIssueLeadHours)+'시간');
    againstMaintain(a,'전체 공통 기간',m);
    againstMaintain(a,'발행시각 일치 기간',r.atIssue.metrics[i]);
-   renderRevisionErrors(a,m,r.atIssue.metrics[i],r.leads.map(x=>({hours:x.hours,metric:x.metrics[i]})));
+   renderRevisionErrors(a,m,r.atIssue.metrics[i],r.leads.map(x=>({hours:x.hours,metric:x.metrics[i]})),r.leadBands.map(x=>({lower:x.lower,upper:x.upper,metric:x.metrics[i]})));
   }
-  const names={up:'상향',down:'하향',unchanged:'유지'},states={'paired':'비교 포함','overlap':'기간 중복','reference-unconfirmed':'기준 발표 미확인','reference-not-unique-latest':'기준 최신 발표 불일치','pending':'기간 미종료','missing-prediction':'명시적 예측 누락','target-mismatch':'목표일 불일치','no-statement-observed':'후속 발표 미확보','next-statement-unconfirmed':'후속 발표 중복/단위 오류','recorded-after-statement':'발표 전 기록 미확인'};
+  const names={up:'상향',down:'하향',unchanged:'유지'},states={'paired':'비교 포함','overlap':'기간 중복','reference-unconfirmed':'기준 발표 미확인','reference-not-unique-latest':'기준 최신 발표 불일치','pending':'기간 미종료','missing-prediction':'명시적 예측 누락','target-mismatch':'목표일 불일치','no-statement-observed':'후속 발표 미확보','condition-changed':'시나리오 조건 변경으로 제외','next-statement-unconfirmed':'후속 발표 중복/단위 오류','recorded-after-statement':'발표 전 기록 미확인'};
   for(const a of r.audit.slice(0,100)){
    const d=line($('irvAudit'),'details','');line(d,'summary',a.windowId+' · '+states[a.status]);
+   if(a.status==='condition-changed'){
+    line(d,'p','기준 조건 · '+(a.beforeCondition??'미입력'));
+    line(d,'p','첫 후속 발표 '+a.nextPublishedAt+' · '+a.nextId+' · 조건 '+(a.afterCondition??'미입력'));
+    line(d,'p','비교할 전제가 달라 후속 발표로 대체하지 않습니다.');
+   }
    if(a.status==='paired')line(d,'p',(a.recordedAtIssue?'전 모델 발행시각 일치':'지연 기록으로 전체 비교에만 포함')+' · 마지막 모델 기록부터 후속 발표까지 '+fmt(a.commonLeadHours)+'시간');
    line(d,'p','발행 '+a.issuedAt+' · 평가 종료 '+a.deadline+' · 기준 '+a.referenceId);
    if(a.status==='paired'){line(d,'p','기관 '+fmt(a.referenceValue)+' → '+fmt(a.nextValue)+' · '+names[a.actual]+' · '+a.nextPublishedAt+' · '+a.nextId);for(const m of a.models)line(d,'p',model(m.modelId)+' · '+names[m.direction]+' · '+(m.correct?'일치':'불일치')+' · 기록 '+m.recordedAt+' · 기록시각 기준 선행 '+fmt(m.recordedLeadHours)+'시간');line(d,'p','원본 후보 '+a.sourceUrl);}
@@ -1061,7 +1066,7 @@ function renderInstitutionTiming(root,r,states){
  line(block,'p','발표와 기록은 입력된 시각입니다. 실제 수신 시각이나 모델 사용 여부를 입증하지 않으며 순위를 매기지 않습니다.');
 }
 
-function renderRevisionErrors(parent,all,timely,leads){
+function renderRevisionErrors(parent,all,timely,leads,bands){
  const d=line(parent,'details','');d.dataset.revisionReview=all.modelId;
  line(d,'summary','목표 수정 방향별 결과와 공통 선행시간');
  line(d,'p','기관의 다음 발표에서 목표가 바뀌었는지를 비교합니다. 후속 발표가 없으면 제외합니다. 마지막 모델 기록부터 발표까지의 경과시간을 사용하며 시간별 표본은 서로 겹칩니다.');
@@ -1078,6 +1083,13 @@ function renderRevisionErrors(parent,all,timely,leads){
   return row;
  }
  show('전체',all);show('발행시각 일치',timely);
+ line(d,'h5','중복 없는 선행시간 구간');
+ line(d,'p','모든 모델 중 마지막 기록을 기준으로 각 기간을 한 번만 셉니다. 평가 기한을 넘긴 발표는 제외합니다.');
+ for(const {lower,upper,metric} of bands){
+  const label=lower+'시간 이상'+(upper===null?'':' '+upper+'시간 미만');
+  show(label,metric).dataset.leadBand=lower;
+ }
+ line(d,'h5','최소 선행시간별 누적 비교');
  for(const {hours,metric} of leads)show('공통 '+hours+'시간 이상',metric).dataset.commonLead=hours;
 }
 
