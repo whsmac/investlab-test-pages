@@ -196,3 +196,23 @@ test('no fallback on mismatched latest cutoffs or a missing revision',()=>{
  assert.deepEqual(latestPair(p).revisionWindows.map(x=>x.targetDate),['2024-01-25']);
  p.forecasts.pop();assert.equal(latestPair(p).audit[0].status,'different-cutoff');
 });
+
+import {pairedBenchmarkOutcomes} from '../src/analysis/phase2-forecast-paired.mjs';
+const outcomes=(data=packet(),extra={})=>pairedBenchmarkOutcomes(pairedForecastReview(data,{...opt,annualGrowthPct:10,...extra}));
+test('joint references preserve ties and reconcile exact same dates',()=>{
+ const [a,b]=outcomes();
+ assert.deepEqual([a.betterBoth,a.worseBoth,b.betterBoth,b.worseBoth],[0,1,2,0]);
+ assert.deepEqual(a.groups.map(c=>[c.flat,c.growth]),[['equal','worse'],['worse','worse']]);
+ assert.equal(new Set(a.groups.flatMap(c=>c.windows.map(w=>w.targetDate))).size,a.n);
+});
+test('zero growth is explicit and absent growth offers no second comparison',()=>{
+ assert.deepEqual(outcomes(packet(),{annualGrowthPct:null}),[]);
+ for(const r of outcomes(packet(),{annualGrowthPct:0}))assert.ok(r.groups.every(c=>c.flat===c.growth));
+});
+test('joint reference separates recording delays and simulation, excludes mixed settings',()=>{
+ const p=packet();p.forecasts[0].recordedAt='2024-01-02T22:01:00Z';
+ assert.deepEqual(outcomes(p).filter(x=>x.modelId==='A').map(x=>[x.timing,x.n]),[['at-issue',1],['same-day',1]]);
+ for(const r of p.forecasts)r.mode='historical-simulation';
+ p.forecasts[0].modelVersion='other';
+ assert.deepEqual(outcomes(p,{mode:'historical-simulation'}).map(x=>[x.modelId,x.timing,x.n]),[['B','simulation',2]]);
+});

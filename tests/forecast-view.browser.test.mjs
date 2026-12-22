@@ -351,6 +351,14 @@ test('745 paired cumulative error chart preserves fixed evaluation and exact cum
  await crop('2024-01-13','2024-02-11');assert.equal(await points.count(),0);assert.match(await graph.innerText(),/표시기간 내 공통 표본 없음/);
  await crop('2024-02-12','2024-03-12');assert.equal(await sensitivity.textContent(),fixedSensitivity);assert.equal(await points.count(),4);near(await value('A','2024-02-12'),7.5);near(await value('A','2024-03-12'),20/3);
  await graph.getByRole('button',{name:'초기 기간'}).click();assert.equal(await points.count(),6);assert.equal(await p.locator('#fpFrom').inputValue(),'2024-01-12');assert.equal(await p.locator('#fpTo').inputValue(),'2024-03-12');assert.deepEqual(errors,[]);
+ await p.locator('#fpGrowth').fill('10');
+ const joint=p.locator('#fpJointBenchmarks');
+ await joint.locator(':scope > summary').click();
+ assert.match(await joint.locator('[data-joint-model="B"] > summary').innerText(),/3건 · 양쪽 개선 2건 · 양쪽 악화 1건/);
+ await joint.locator('[data-joint-model="A"] > summary').click();
+ assert.match(await joint.innerText(),/보합 대비 동일 · 상승 대비 악화 · 2건/);
+ await p.locator('#fpGrowth').fill('');
+ assert.equal(await joint.count(),0);
  }finally{await c.close();}}}finally{await b.close();}
 });
 
