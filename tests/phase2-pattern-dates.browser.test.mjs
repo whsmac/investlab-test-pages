@@ -40,6 +40,13 @@ for(const width of [320,390,1280])test(width+' date editing preserves the commit
   await field('applyWindow').click();
   assert.ok((await field('limits').textContent()).includes(start+' ~ '+end));
   const old=await field('limits').textContent();
+  const periods=field('patternPeriods').locator('button');
+  assert.equal(await periods.count(),6);
+  await field('windowStart').fill('2025-01-11');
+  assert.ok(await periods.first().isDisabled());
+  await field('applyWindow').click();
+  assert.match(await field('windowStatus').textContent(),/주말/);
+  assert.equal(await field('limits').textContent(),old);
   await field('windowEnd').fill(prices.at(-95).date);
   await field('applyWindow').click();
   assert.match(await field('windowStatus').textContent(),/변경하지 않았습니다/);
@@ -61,6 +68,13 @@ for(const width of [320,390,1280])test(width+' date editing preserves the commit
   assert.ok((await field('limits').textContent()).includes(prices.at(-37).date+' ~ '+prices.at(-1).date));
   assert.equal(await field('latestWindow').isDisabled(),true);
   assert.equal(await field('pastOutcomePanel').isHidden(),true);
+  for(const [i,n] of [5,10,20,60,120,240].entries()){
+   await periods.nth(i).click();
+   assert.equal(await periods.nth(i).getAttribute('aria-pressed'),'true');
+   assert.equal(await field('windowStart').inputValue(),prices.at(-n).date);
+   assert.equal(await field('windowEnd').inputValue(),prices.at(-1).date);
+   assert.ok((await field('limits').textContent()).includes(prices.at(-n).date+' ~ '+prices.at(-1).date));
+  }
  }
  assert.deepEqual(errors,[]);
  }finally{await b.close();}

@@ -158,3 +158,15 @@ test('manual dates report only adjacent available dates, never snap or reorder',
  assert.throws(()=>patternWindowByDates(days,'2024-02-27','2024-03-04'),/가까운 관측일 2024-02-28$/);
  assert.throws(()=>patternWindowByDates(days,'2024-02-28','2024-03-05'),/가까운 관측일 2024-03-04$/);
 });
+
+import {patternPeriod,patternDayLabel} from '../src/analysis/phase2-pattern-window.mjs';
+test('all six presets preserve the chosen end and never advance a short series',()=>{
+ for(const n of [5,10,20,60,120,240]){
+  assert.deepEqual(patternPeriod(rows,480,n),patternWindow(rows,{endIndex:480,length:n}));
+  assert.throws(()=>patternPeriod(rows,n-2,n),/부족/);
+ }
+ assert.throws(()=>patternPeriod(rows,480,17),/선택/);
+});
+test('bounded date hints distinguish missing observations from closures',()=>{
+ assert.deepEqual(['2025-01-09','2026-11-27','2026-11-28','2026-12-18',''].map(patternDayLabel),['휴장 예정일','조기 종료일','주말','예정표 범위 밖','']);
+});
