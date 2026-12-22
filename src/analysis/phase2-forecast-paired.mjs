@@ -236,7 +236,11 @@ export function pairedBenchmarkOutcomes(review){
     req(Number.isFinite(flatGain)&&Number.isFinite(growthGain),'단순 기준 오차 확인');
     const flat=sign(flatGain),growth=sign(growthGain),key=flat+'|'+growth;
     if(!cells.has(key))cells.set(key,{flat,growth,windows:[]});
-    cells.get(key).windows.push({baseDate:p.baseDate,targetDate:p.targetDate,flatGain,growthGain});
+    // Losing to flat with the right nonzero direction implies an overshoot.
+    const pattern=flat!=='worse'||growth!=='worse'?null:
+     p.observedSign===0?'flatActual':e.directionMatch?'overshoot':'opposite';
+    cells.get(key).windows.push({baseDate:p.baseDate,targetDate:p.targetDate,flatGain,growthGain,pattern,
+     actualReturnPct:-e.flatErrorPctPoints||0,predictedReturnPct:e.errorPctPoints-e.flatErrorPctPoints});
    }
    if(!cells.size)continue;
    const groups=[...cells.values()];

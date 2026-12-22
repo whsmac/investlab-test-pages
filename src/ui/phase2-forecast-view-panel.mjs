@@ -671,6 +671,16 @@ function paired(){
    for(const x of outcomes){
     const item=line(joint,'details','');item.dataset.jointModel=x.modelId;
     line(item,'summary',model(x.modelId)+' · '+timing[x.timing]+' · '+x.n+'건 · 양쪽 개선 '+x.betterBoth+'건 · 양쪽 악화 '+x.worseBoth+'건');
+    if(x.worseBoth){
+     const patterns={opposite:'방향 반대',overshoot:'같은 방향 변동폭 과대',flatActual:'실제 보합'};
+     const losses=x.groups.find(c=>c.flat==='worse'&&c.growth==='worse').windows;
+     const detail=line(item,'details','');detail.dataset.jointLoss=x.modelId;
+     line(detail,'summary','양쪽 악화 유형 · '+Object.entries(patterns).map(([k,v])=>v+' '+losses.filter(w=>w.pattern===k).length+'건').join(' · '));
+     line(detail,'p','오차 형태를 구분합니다. 발생 원인이나 모델 채택 여부는 판단하지 않습니다.');
+     for(const w of losses){
+      line(detail,'p',w.baseDate+' → '+w.targetDate+' · '+patterns[w.pattern]+' · 예측 '+fmt(w.predictedReturnPct)+'% · 실제 '+fmt(w.actualReturnPct)+'%');
+     }
+    }
     for(const c of x.groups){
      line(item,'p','보합 대비 '+labels[c.flat]+' · 상승 대비 '+labels[c.growth]+' · '+c.windows.length+'건');
      for(const w of c.windows)line(item,'p',w.baseDate+' → '+w.targetDate+' · 보합 '+fmt(w.flatGain)+' %p · 상승 '+fmt(w.growthGain)+' %p');
