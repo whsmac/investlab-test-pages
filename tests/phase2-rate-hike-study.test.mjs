@@ -24,3 +24,25 @@ test('current anchor must exist in latest uninterrupted observed segment and cap
  const a=currentHikeComparisonPath(rows,{anchor:d(10),asOf:opts.asOf});assert.equal(a.elapsed,60);assert.equal(a.actualElapsed,89);assert.equal(a.through,d(70));assert.equal(a.latest,d(99));
  assert.throws(()=>currentHikeComparisonPath(rows.map((x,i)=>i===99?{...x,close:null}:x),{anchor:d(90),asOf:opts.asOf}));
 });
+
+const recoveryCase=values=>reviewHikeCases(p([e('case',1)]),{...opts,horizon:5,rows:[100,...values].map((close,i)=>({date:d(i),close}))}).cases[0];
+test('threshold, first tied trough and exact base recovery are separate dates',()=>{
+ const c=recoveryCase([90,80,80,100,103]);
+ const x=c.windows[0].pathReview;
+ assert.equal(x.firstHit.session,1);assert.equal(x.lowest.session,2);assert.equal(x.recovery.session,4);
+ assert.equal(x.recoverySessions,2);assert.equal(c.windows[1].pathReview,undefined);
+});
+test('a rebound before the window low is not a recovery from that low',()=>{
+ const x=recoveryCase([89,110,85,90,75]).windows[0].pathReview;
+ assert.equal(x.lowest.session,5);assert.equal(x.recovery,null);assert.equal(x.remainingSessions,0);
+});
+test('a control is not a recovery, and missing observations are not a control',()=>{
+ const x=recoveryCase([110,115,100,101,102]).windows[0].pathReview;
+ assert.equal(x.firstHit,null);assert.equal(x.recovery,null);assert.equal(x.lowest.session,3);
+ assert.equal(recoveryCase([100,98,null,95,105]).windows[0].pathReview,undefined);
+});
+test('extension to a later horizon cannot rewrite the shorter recovery',()=>{
+ const [short,long]=recoveryCase([89,80,100,100,101,70,77,89,95,99]).windows;
+ assert.equal(short.pathReview.recovery.session,3);assert.equal(long.pathReview.recovery,null);
+ assert.equal(long.pathReview.remainingSessions,4);
+});

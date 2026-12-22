@@ -12,6 +12,22 @@ function detail(c){
  add(root,'p',c.overlap?'다른 사건과 기간 중첩 · 독립 표본 아님':'중첩 여부는 입력 사건 기준');
  const wrap=add(root,'div');wrap.className='wave-scroll';const t=add(wrap,'table'),head=add(add(t,'thead'),'tr');for(const x of ['관측일 수','인상 전 수익률 %','이전 고점 대비 %','후속 수익률 %','기준 대비 최저 %','MDD %','종료일'])add(head,'th',x);
  const body=add(t,'tbody');for(const w of c.windows){const tr=add(body,'tr');for(const x of [w.sessions,fmt(w.preReturnPct),fmt(w.prePeakDistancePct),fmt(w.returnPct),fmt(w.minFromAnchorPct),fmt(w.maxDrawdownPct),w.endDate??'—'])add(tr,'td',String(x));}
+ if(c.windows.length){
+  const section=add(root,'section');section.id='rhRecovery';
+  add(section,'h4','추가 하락과 인상 전 종가 회복');
+  add(section,'p','첫 영향 관측일부터 기간별 최저 종가를 찾고, 하락 기준을 충족한 경우 저점 이후 처음 기준 종가 이상인 날을 표시합니다. 같은 저점은 첫날을 사용합니다. 장중 움직임은 포함하지 않습니다.');
+  for(const w of c.windows){
+   const x=w.pathReview,box=add(section,'div');box.dataset.hikeSessions=w.sessions;
+   add(box,'strong',w.sessions+'회 관측');
+   if(!x){add(box,'p','후속기간 미확보 · 판정 보류');continue;}
+   const mark=v=>v.date+' (제'+v.session+'회, '+fmt(v.returnPct)+'%)';
+   add(box,'p','기간 최저 종가일 '+mark(x.lowest));
+   if(!x.firstHit){add(box,'p',fmt(x.thresholdPct)+'% 하락 기준 미충족 · 대조 사례');continue;}
+   add(box,'p',fmt(x.thresholdPct)+'% 하락 최초 충족 '+mark(x.firstHit));
+   add(box,'p',x.recovery?'기준 종가 회복 '+mark(x.recovery)+' · 저점 이후 '+x.recoverySessions+'회':
+    x.remainingSessions?'저점 이후 '+x.remainingSessions+'회 관측 내 회복 미확인':'마지막 관측이 저점 · 회복 관측 기회 없음');
+  }
+ }
  add(root,'p','기준일 이동평균선: '+c.averages.map(x=>x.sessions+'일 '+fmt(x.value)).join(' · '));
 }
 function render(){

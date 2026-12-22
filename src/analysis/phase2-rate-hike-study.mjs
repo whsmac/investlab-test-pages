@@ -34,7 +34,14 @@ export function reviewHikeCases(packet,{consent=false,ticker,rows,asOf,threshold
    const priorPeak=i>=n?Math.max(...g.slice(i-n,i+1).map(r=>r.close)):null;
    if(!g[i+n]||g[i+n].date>=today)return {sessions:n,preReturnPct,prePeakDistancePct:priorPeak===null?null:pct(base,priorPeak),returnPct:null,minFromAnchorPct:null,maxDrawdownPct:null,endDate:null,status:'not-observed'};
    let peak=base,min=0,mdd=0;for(let j=i+1;j<=i+n;j++){const c=g[j].close;peak=Math.max(peak,c);min=Math.min(min,pct(c,base));mdd=Math.min(mdd,pct(c,peak));}
-   return {sessions:n,preReturnPct,prePeakDistancePct:priorPeak===null?null:pct(base,priorPeak),returnPct:pct(g[i+n].close,base),minFromAnchorPct:min,maxDrawdownPct:mdd,endDate:g[i+n].date,status:'observed'};
+   const after=g.slice(i+1,i+n+1);
+   const hit=after.findIndex(r=>pct(r.close,base)<=-thresholdPct+1e-9);
+   const trough=after.reduce((a,r,k)=>r.close<after[a].close?k:a,0);
+   const recovery=hit<0?-1:after.findIndex((r,k)=>k>trough&&r.close>=base);
+   const point=k=>k<0?null:{date:after[k].date,session:k+1,returnPct:pct(after[k].close,base)};
+   const pathReview={thresholdPct,firstHit:point(hit),lowest:point(trough),recovery:point(recovery),
+    recoverySessions:recovery<0?null:recovery-trough,remainingSessions:n-trough-1};
+   return {sessions:n,pathReview,preReturnPct,prePeakDistancePct:priorPeak===null?null:pct(base,priorPeak),returnPct:pct(g[i+n].close,base),minFromAnchorPct:min,maxDrawdownPct:mdd,endDate:g[i+n].date,status:'observed'};
   });
   const averages=[20,60,120,200,240].map(n=>({sessions:n,value:pre.length>=n?pre.slice(-n).reduce((s,r)=>s+r.close/n,0):null}));
   const w=windows.find(x=>x.sessions===horizon),status=w.status!=='observed'?'incomplete':w.minFromAnchorPct<=-thresholdPct+1e-9?'threshold-met':'threshold-not-met';
