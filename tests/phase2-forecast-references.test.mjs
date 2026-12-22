@@ -71,3 +71,41 @@ test('matching selected history allows genuine zero counts',()=>{
  const x=reviewForecastReferences(captureForecastReferences(context,choices,nb,opts),nb,opts).rows[0];
  assert.deepEqual([x.comparisonAvailable,x.addedEvidence,x.newCounterEvidence],[true,0,0]);
 });
+
+test('an unselected revision at the cutoff is not newly registered evidence',()=>{
+ const at={...context,baseDate:'2024-04-02',cutoff:'2024-04-02T09:00:00+09:00'};
+ const p=captureForecastReferences(at,choices,latest,opts);
+ const read=n=>reviewForecastReferences(p,n,opts).rows[0];
+ const x=read(latest);
+ assert.deepEqual([x.status,x.savedVersion,x.unselectedAtCutoff.contradicts,x.atCapture.contradicts,x.addedEvidence,x.newCounterEvidence],['same',2,1,0,0,0]);
+ const n=appendNotebook(latest,{...newer,version:3,recordedAt:'2024-04-02T00:00:01Z',evidence:[ev('later')]},opts);
+ assert.deepEqual([read(n).addedEvidence,read(n).newCounterEvidence],[1,0]);
+ assert.equal(read(nb).firstMissingVersion,2);
+ const altered=read(appendNotebook(nb,{...newer,reason:'rewritten'},opts));
+ assert.equal(altered.firstMismatchVersion,2);assert.equal(altered.addedEvidence,null);
+});
+test('an unexpected backfill cannot be interpreted as a later version',()=>{
+ const p=captureForecastReferences(context,choices,nb,opts);
+ const n=appendNotebook(nb,{...newer,recordedAt:context.cutoff},opts);
+ const r=reviewForecastReferences(p,n,opts);
+ assert.deepEqual([r.rows[0].firstMismatchVersion,r.rows[0].addedEvidence,r.reviewNeeded],[2,null,true]);
+});
+test('new claims match used source, edition and text even when stance differs',()=>{
+ const p=captureForecastReferences(context,choices,nb,opts);
+ const copy={...first.evidence[0],id:'copy',stance:'contradicts'};
+ const n=appendNotebook(nb,{...newer,evidence:[copy,{...copy,id:'revision',sourceVersion:'v2'}]},opts);
+ const more=appendNotebook(n,{...first,researchId:'extra',event:{...first.event,id:'extra'},recordedAt:'2024-04-03T00:00:00Z',evidence:[{...copy,id:'extra'}]},opts);
+ const r=reviewForecastReferences(p,more,opts);
+ assert.deepEqual([r.rows[0].addedEvidence,r.rows[0].newCounterEvidence,r.rows[0].reusedEvidence,r.newResearch.candidates[0].reusedEvidence],[2,2,1,1]);
+ const unused=captureForecastReferences(context,[{...choices[0],disposition:'not-used',impact:'none'}],nb,opts);
+ assert.equal(reviewForecastReferences(unused,more,opts).rows[0].reusedEvidence,0);
+});
+test('changed selected history cannot supply a new explicit cross-domain link',()=>{
+ const p=captureForecastReferences(context,choices,nb,opts);
+ const altered=appendNotebook(emptyNotebook(),{...first,reason:'changed'},opts);
+ const other=appendNotebook(altered,{...first,researchId:'outside',event:{...first.event,id:'outside'},recordedAt:'2024-04-03T00:00:00Z',evidence:[ev('other',{domainId:'R03'})]},opts);
+ const n=appendNotebook(other,{...newer,recordedAt:'2024-04-04T00:00:00Z',evidence:[],relatedId:'outside'},opts);
+ const r=reviewForecastReferences(p,n,opts);
+ assert.equal(r.reviewNeeded,true);assert.equal(r.newResearch.unassessedCount,1);
+ assert.deepEqual(r.newResearch.candidates,[]);
+});
