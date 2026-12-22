@@ -126,3 +126,32 @@ test('do not bridge a delayed, out-of-order or simultaneous intermediate issue',
  p.metadata.push({forecastId:'peer',sourceId:'fixture',assumptionCodes:['hidden']});
  assert.deepEqual(read(),{status:'ambiguous'});
 });
+test('published forecast hides later availability until the exact instant',()=>{
+ const p=fixture(),future='2024-04-01T09:00:00+09:00';
+ p.macro.forecasts[1].availableAt=future;
+ const prior=review(p,{...opts,asOf:'2024-03-31T23:59:59.999Z'});
+ assert.equal(JSON.stringify(prior).includes(future),false);
+ const e=prior.histories[0].entries[1];
+ assert.equal(e.availableAt,null);assert.equal(e.value,null);assert.deepEqual(e.marketReaction,[]);
+ const now=review(p,opts);
+ assert.equal(now.histories[0].entries[1].availableAt,future);
+ assert.equal(now.comparisons[1].forecast.id,'f1');
+});
+test('late prices hide both availability timestamps and do not backfill the anchor',()=>{
+ const p=fixture(),future='2024-05-01T00:00:00Z';
+ p.market[0].availableAt=p.market[1].availableAt=future;
+ const get=asOf=>review(p,{...opts,asOf}).histories[0].entries[0].marketReaction[0];
+ const earlier=get(opts.asOf),later=get(future);
+ assert.equal(earlier.beforeAvailableAt,null);assert.equal(earlier.afterAvailableAt,null);
+ assert.equal(later.beforeAvailableAt,future);assert.equal(later.afterAvailableAt,future);
+ assert.equal(earlier.returnPct,null);assert.equal(later.returnPct,null);
+ assert.deepEqual(later.reviewReasons,['before-close-not-available-at-anchor']);
+});
+test('statistical reversals require paired rights-cleared forecasts and visible editions',()=>{
+ const p=fixture(),summary=()=>review(p,opts).comparisons[1].revision?.editionSummary;
+ p.macro.releases[0].value=3.5;
+ assert.deepEqual(summary(),{count:2,reversals:1,ties:0});
+ p.macro.releases[1].availableAt=null;assert.equal(summary(),undefined);
+ p.macro.releases[1].availableAt=at('2024-03-13');p.sources[0].rights='restricted';
+ assert.equal(summary(),undefined);
+});

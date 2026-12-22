@@ -27,10 +27,14 @@ export function reviewExternalOutlookHistory(p,{consent=false,asOf}={}){
   seen.add(m.ticker+'|'+m.date);market.get(m.ticker).push(m);
  }
  for(const a of market.values())a.sort((x,y)=>instant(x.closeAt)-instant(y.closeAt));
+ function visibleTime(row){
+  const t=instant(row?.availableAt);
+  return t!==null&&t<=now?row.availableAt:null;
+ }
  function reaction(t,ticker){
   const a=market.get(ticker).filter(x=>instant(x.closeAt)<=now);
   const before=a.filter(x=>instant(x.closeAt)<t).at(-1),after=a.find(x=>instant(x.closeAt)>t);
-  const result={ticker,status:'missing-or-unavailable-session',anchorAt:new Date(t).toISOString(),anchorKind:'declared-forecast-availability',beforeDate:before?.date??null,afterDate:after?.date??null,beforeCloseAt:before?.closeAt??null,afterCloseAt:after?.closeAt??null,beforeAvailableAt:before?.availableAt??null,afterAvailableAt:after?.availableAt??null,beforeGapHours:before?(t-instant(before.closeAt))/3600000:null,afterGapHours:after?(instant(after.closeAt)-t)/3600000:null,calendarVerified:false,consecutiveTradingSessionsVerified:false,priceRightsVerified:false,sourceVerified:false,returnPct:null,reviewReasons:[]};
+  const result={ticker,status:'missing-or-unavailable-session',anchorAt:new Date(t).toISOString(),anchorKind:'declared-forecast-availability',beforeDate:before?.date??null,afterDate:after?.date??null,beforeCloseAt:before?.closeAt??null,afterCloseAt:after?.closeAt??null,beforeAvailableAt:visibleTime(before),afterAvailableAt:visibleTime(after),beforeGapHours:before?(t-instant(before.closeAt))/3600000:null,afterGapHours:after?(instant(after.closeAt)-t)/3600000:null,calendarVerified:false,consecutiveTradingSessionsVerified:false,priceRightsVerified:false,sourceVerified:false,returnPct:null,reviewReasons:[]};
   const reasons=result.reviewReasons;
   if(!before)reasons.push('before-observation-missing');
   if(!after)reasons.push('after-observation-missing');
@@ -62,7 +66,7 @@ export function reviewExternalOutlookHistory(p,{consent=false,asOf}={}){
    const priorAmbiguous=prior&&a.some(y=>y!==prior&&instant(y.f.publishedAt)===instant(prior.f.publishedAt));
    const usable=rights&&available!==null&&available<=now&&!ambiguous;
    const comparable=usable&&prior&&prior.rights&&prior.available!==null&&prior.available<=available&&!priorAmbiguous&&instant(prior.f.publishedAt)<t;
-   const row={forecastId:f.id,sourceId:m.sourceId,publishedAt:f.publishedAt,availableAt:f.availableAt,role:i===0?'first-supplied':'revision-supplied',status:!rights?'rights-review':available===null||available>now?'availability-review':ambiguous?'ambiguous-publication':'local-declaration',reviewReasons:[...(!rights?['rights-review']:[]),...(available===null||available>now?['availability-review']:[]),...(ambiguous?['ambiguous-publication']:[])],value:usable?f.value:null,change:comparable?f.value-prior.f.value:null,assumptionCodes:usable?[...m.assumptionCodes]:[],addedAssumptions:comparable?m.assumptionCodes.filter(c=>!prior.m.assumptionCodes.includes(c)):[],removedAssumptions:comparable?prior.m.assumptionCodes.filter(c=>!m.assumptionCodes.includes(c)):[],sourceUrl:f.sourceUrl,automaticGate:automaticGate(s),marketReaction:usable?indices.map(ticker=>reaction(available,ticker)):[],sourceVerified:false,causalityVerified:false,kind:'external-outlook'};
+   const row={forecastId:f.id,sourceId:m.sourceId,publishedAt:f.publishedAt,availableAt:visibleTime(f),role:i===0?'first-supplied':'revision-supplied',status:!rights?'rights-review':available===null||available>now?'availability-review':ambiguous?'ambiguous-publication':'local-declaration',reviewReasons:[...(!rights?['rights-review']:[]),...(available===null||available>now?['availability-review']:[]),...(ambiguous?['ambiguous-publication']:[])],value:usable?f.value:null,change:comparable?f.value-prior.f.value:null,assumptionCodes:usable?[...m.assumptionCodes]:[],addedAssumptions:comparable?m.assumptionCodes.filter(c=>!prior.m.assumptionCodes.includes(c)):[],removedAssumptions:comparable?prior.m.assumptionCodes.filter(c=>!m.assumptionCodes.includes(c)):[],sourceUrl:f.sourceUrl,automaticGate:automaticGate(s),marketReaction:usable?indices.map(ticker=>reaction(available,ticker)):[],sourceVerified:false,causalityVerified:false,kind:'external-outlook'};
    visible.set(f.id,row);return row;
   });
   const f=a[0].f;histories.push({sourceId:a[0].m.sourceId,institution:f.institution,seriesId:f.seriesId,period:f.period,scenario:f.scenario,unit:p.macro.series.find(s=>s.id===f.seriesId).unit,entries});
@@ -85,7 +89,13 @@ export function reviewExternalOutlookHistory(p,{consent=false,asOf}={}){
   if(candidateSourceIds.length>1)return {...withheld('forecast-source-identity-review'),candidateSourceCount:candidateSourceIds.length};
   if(f?.status!=='local-declaration')return withheld('forecast-rights-or-availability-review');
   const revision=comparePremises(a,f,visible);
-  if(revision.status==='paired')revision.trail=revisionTrail(a,f,candidates,visible);
+  if(revision.status==='paired'){
+   revision.trail=revisionTrail(a,f,candidates,visible);
+   const editions=a.editionTrail;
+   if(editions?.status==='compared')revision.editionSummary={
+    count:editions.steps.length,reversals:editions.reversals,ties:editions.ties
+   };
+  }
   return {...context,status:'local-comparison-only',revision,forecast:{id:a.forecastId,sourceId:f.sourceId,value:a.forecastValue,publishedAt:a.forecastPublishedAt,availableAt:a.forecastAvailableAt,sourceVersion:a.forecastSourceVersion,sourceUrl:a.forecastSourceUrl},first:a.first,latest:a.latest,latestStatus:a.latestStatus,releaseVersionIssue:a.releaseVersionIssue??null};
  });
  const reportReferences=histories.flatMap(h=>h.entries.map(e=>({forecastId:e.forecastId,sourceId:e.sourceId,sourceUrl:e.sourceUrl,publishedAt:e.publishedAt,status:e.status,kind:'external-outlook-reference',confirmedSignal:false,publicationAllowed:false})));
