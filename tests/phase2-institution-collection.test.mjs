@@ -82,3 +82,25 @@ test('899 current job universe and past declared status entries reconcile withou
  assert.equal(s.groups.find(g=>g.groupId==='bloomberg').requestCount,0);assert.equal(s.groups.reduce((n,x)=>n+x.eventCount,0),s.eventCount);
  assert.equal(r.independentVerifiedCount,0);assert.equal(r.automaticTransportEnabled,false);
 });
+
+test('repeat of an old version at the weekly boundary is retained but not new',()=>{
+ const events=[e(25,'manual-submitted','v1'),e(26,'rejected','v1'),e(27,'auto-acquired','v1'),e(28,'verified','v1')];
+ const x=view(events.reverse()),s=x.collectionSummary;
+ assert.equal(x.results[0].firstSubmittedAt,e(25).at);assert.equal(x.results[0].resubmissions,1);
+ for(const g of [s,s.groups.find(a=>a.groupId==='fixture-group')]){
+  assert.equal(g.recentCount,0);assert.equal(g.priorVersionResubmitted,1);
+  assert.equal(g.recentSubmissions,1);assert.equal(g.automaticCount,1);
+  assert.equal(g.latest.acquiredAt,e(27).at);
+ }
+});
+test('new versions, same-week retries, and identical version labels on different jobs',()=>{
+ const events=[e(5,'auto-acquired','v1'),e(6,'rejected','v1'),e(26,'manual-submitted','v2'),e(27,'rejected','v2'),e(28,'manual-submitted','v2'),
+  {...e(29,'auto-acquired','v1'),jobId:'second',at:'2024-02-01T00:00:00Z'}];
+ const s=view(events,{jobs:[job,{...job,id:'second',documentKey:'other'}]}).collectionSummary;
+ assert.equal(s.recentCount,2);assert.equal(s.recentSubmissions,2);assert.equal(s.priorVersionResubmitted,0);
+});
+test('rejection clears retained counts and a future retry is not visible',()=>{
+ const r=view([e(26,'manual-submitted','v'),e(29,'rejected','v'),{...e(30,'manual-submitted','v'),at:'2024-02-01T00:00:01Z'}]);
+ assert.equal(r.results[0].firstSubmittedAt,null);assert.equal(r.collectionSummary.recentSubmissions,0);
+ assert.equal(r.collectionSummary.priorVersionResubmitted,0);
+});

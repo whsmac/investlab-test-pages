@@ -60,7 +60,10 @@ export function reviewCollectionPacket(packet,{consent=false,asOf}={}){
   const needsManual=j.priority==='high'&&['repeated-failure','rights-blocked','rejected'].includes(state);
   const last=events.at(-1);const nonpublicationEvidence=state==='explicit-nonpublication'?{...last.evidence,at:last.at}:null;
   const eventCounts=Object.fromEntries(kinds.map(k=>[k,events.filter(e=>e.kind===k).length]));
-  return {...j,sourceName:s.name,groupId:s.groupId,state,nonpublicationEvidence,eventCount:events.length,eventCounts,attempts:failures,lastAttemptAt:events.at(-1)?.at??null,lastFailureReason:lastFailure?.reason??null,versionRef:version,origin,acquiredAt,manualRequest:needsManual?{requestId:'REQ-'+j.id,sourceUrl:j.sourceUrl,reason:lastFailure?.reason??null}:null,gate,independentlyVerified:false};
+  const attemptsForVersion=version===null?[]:events.filter(e=>
+   (e.kind==='manual-submitted'||e.kind==='auto-acquired')&&e.versionRef===version);
+  const firstSubmittedAt=attemptsForVersion[0]?.at??null;
+  return {...j,firstSubmittedAt,resubmissions:Math.max(0,attemptsForVersion.length-1),sourceName:s.name,groupId:s.groupId,state,nonpublicationEvidence,eventCount:events.length,eventCounts,attempts:failures,lastAttemptAt:events.at(-1)?.at??null,lastFailureReason:lastFailure?.reason??null,versionRef:version,origin,acquiredAt,manualRequest:needsManual?{requestId:'REQ-'+j.id,sourceUrl:j.sourceUrl,reason:lastFailure?.reason??null}:null,gate,independentlyVerified:false};
  });
  // Residual 93: counts are current supplied records only, not independent acquisitions.
  const recentFrom=instant(asOf)-7*86400000;
@@ -68,7 +71,10 @@ export function reviewCollectionPacket(packet,{consent=false,asOf}={}){
   const retained=rs.filter(r=>r.acquiredAt!==null),latest=retained.slice().sort((a,b)=>instant(b.acquiredAt)-instant(a.acquiredAt)||a.id.localeCompare(b.id))[0];
   const stateCounts=Object.fromEntries(currentStates.map(k=>[k,rs.filter(r=>r.state===k).length]));
   const eventCounts=Object.fromEntries(kinds.map(k=>[k,rs.reduce((n,r)=>n+r.eventCounts[k],0)]));
-  return {requestCount:rs.length,checkedRequestCount:rs.filter(r=>r.eventCount>0).length,retainedRequestCount:retained.length,stateCounts,eventCount:rs.reduce((n,r)=>n+r.eventCount,0),eventCounts,automaticCount:retained.filter(r=>r.origin==='automatic').length,manualCount:retained.filter(r=>r.origin==='manual').length,recentCount:retained.filter(r=>instant(r.acquiredAt)>recentFrom).length,reviewPendingCount:retained.filter(r=>r.state==='review-pending').length,reviewCompleteCount:retained.filter(r=>r.state==='verified').length,manualRequestCount:rs.filter(r=>r.manualRequest).length,latest:latest?{id:latest.id,title:latest.title,acquiredAt:latest.acquiredAt,publishedAt:latest.publishedAt,state:latest.state}:null};
+  return {requestCount:rs.length,checkedRequestCount:rs.filter(r=>r.eventCount>0).length,retainedRequestCount:retained.length,stateCounts,eventCount:rs.reduce((n,r)=>n+r.eventCount,0),eventCounts,automaticCount:retained.filter(r=>r.origin==='automatic').length,manualCount:retained.filter(r=>r.origin==='manual').length,recentCount:retained.filter(r=>instant(r.firstSubmittedAt)>recentFrom).length,
+   priorVersionResubmitted:retained.filter(r=>instant(r.firstSubmittedAt)<=recentFrom&&instant(r.acquiredAt)>recentFrom).length,
+   recentSubmissions:retained.filter(r=>instant(r.acquiredAt)>recentFrom).length,
+   reviewPendingCount:retained.filter(r=>r.state==='review-pending').length,reviewCompleteCount:retained.filter(r=>r.state==='verified').length,manualRequestCount:rs.filter(r=>r.manualRequest).length,latest:latest?{id:latest.id,title:latest.title,acquiredAt:latest.acquiredAt,publishedAt:latest.publishedAt,state:latest.state}:null};
  };
  const groups=[...new Set(sources.map(s=>s.groupId))].map(groupId=>({groupId,sourceCount:sources.filter(s=>s.groupId===groupId).length,...counts(results.filter(r=>r.groupId===groupId))}));
  const collectionSummary={asOf,recentFrom:new Date(recentFrom).toISOString(),...counts(results),groups,independentlyVerified:false};
