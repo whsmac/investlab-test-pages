@@ -83,6 +83,28 @@ function periodWeighted(rows){
  return {count:groups.length,mae:(i,k)=>mean(groups.map(period=>mean(period.map(r=>Math.abs(r.participants[i][k])))))};
 }
 
+// Hold both forecasts and cutoffs fixed. A first-only release cannot show a revision effect.
+function revisionSensitivity(rows){
+ const byPeriod=new Map();
+ for(const row of rows){
+  if(row.latestStatus!=='paired-latest'||!(row.latestEdition>1))continue;
+  if(!byPeriod.has(row.period))byPeriod.set(row.period,[]);
+  byPeriod.get(row.period).push(row);
+ }
+ const periods=[];
+ for(const [period,windows] of byPeriod){
+  const gap=field=>{
+   const mae=i=>mean(windows.map(w=>Math.abs(w.participants[i][field])));
+   const a=mae(0),b=mae(1);
+   return Math.abs(a-b)<=Number.EPSILON*8*Math.max(1,a,b)?0:a-b;
+  };
+  const first=gap('firstError'),revised=gap('latestError');
+  const change=first===0||revised===0?'tie':Math.sign(first)===Math.sign(revised)?'stable':'reversed';
+  periods.push({period,windows:windows.length,first,revised,change});
+ }
+ return {periods,firstGap:mean(periods.map(p=>p.first)),revisedGap:mean(periods.map(p=>p.revised)),
+  reversed:periods.filter(p=>p.change==='reversed').length,tied:periods.filter(p=>p.change==='tie').length};
+}
 export function compareMacroCommonWindows(result,participants){
  req(Array.isArray(participants)&&participants.length===2&&participants.every(x=>text(x))&&new Set(participants).size===2&&result?.sourceVerified===false&&Array.isArray(result.audit),'공통 비교 참여자 오류');
  const known=new Set(result.audit.map(x=>x.institution));
@@ -101,14 +123,14 @@ export function compareMacroCommonWindows(result,participants){
    const latest=first&&sameRelease(a.latest,b.latest);
    const status=!a||!b?'missing-planned-window':a.status!=='paired-first'||b.status!=='paired-first'?'unpaired-first':!first?'release-mismatch':'paired-first';
    return {period:w.period,cutoffAt:w.cutoffAt,status,sideStatuses:w.sides.map(x=>x?.status??'missing-planned-window'),latestStatus:!first?'not-paired':latest?'paired-latest':'latest-unavailable-or-mismatch',
-    firstReleaseId:first?a.first.releaseId:null,latestReleaseId:latest?a.latest.releaseId:null,
+    latestEdition:latest?a.latest.edition:null,firstReleaseId:first?a.first.releaseId:null,latestReleaseId:latest?a.latest.releaseId:null,
     participants:w.sides.map((x,i)=>({name:participants[i],forecastId:first?x.forecastId:null,firstError:first?x.first.signedError:null,latestError:latest?x.latest.signedError:null}))};
   });
   const first=rows.filter(x=>x.status==='paired-first'),both=first.filter(x=>x.latestStatus==='paired-latest');
   const allPeriods=periodWeighted(first),matchedPeriods=periodWeighted(both);
   const unique=allPeriods.count;
   return {seriesId:g.seriesId,scenario:g.scenario,unit:g.unit,planned:rows.length,pairedFirst:first.length,pairedBoth:both.length,uniquePeriods:unique,repeatedPeriodWindows:first.length-unique,
-   matchedPeriods:matchedPeriods.count,
+   matchedPeriods:matchedPeriods.count,sensitivity:revisionSensitivity(both),
    metrics:participants.map((name,i)=>({name,periodFirstMae:allPeriods.mae(i,'firstError'),
     periodMatchedFirstMae:matchedPeriods.mae(i,'firstError'),periodMatchedLatestMae:matchedPeriods.mae(i,'latestError'),
     firstMae:mean(first.map(x=>Math.abs(x.participants[i].firstError))),matchedFirstMae:mean(both.map(x=>Math.abs(x.participants[i].firstError))),matchedLatestMae:mean(both.map(x=>Math.abs(x.participants[i].latestError)))})),rows};

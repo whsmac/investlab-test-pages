@@ -112,3 +112,33 @@ test('unchanged reissue counts as zero, separate GDP quarter and annual rate per
   p.forecasts[0].period='2024-01';assert.throws(()=>run(p));
  }
 });
+
+function sensitivitySample(){
+ const p=fixture();
+ p.windows.push({...w,id:'wb',institution:'Other'});
+ p.forecasts.push({...f,id:'fb',institution:'Other',value:3.3});
+ return p;
+}
+function sensitivity(p,names=['Fixture','Other']){
+ return compareMacroCommonWindows(run(p),names).summaries[0].sensitivity;
+}
+test('common revised editions isolate release-induced reversal on fixed forecasts',()=>{
+ const p=sensitivitySample(),x=sensitivity(p),y=sensitivity(p,['Other','Fixture']);
+ assert.equal(x.reversed,1);assert.equal(y.reversed,1);
+ assert.ok(Math.abs(x.firstGap-.1)<1e-12&&Math.abs(x.revisedGap+.3)<1e-12);
+ assert.equal(x.firstGap,-y.firstGap);assert.equal(x.revisedGap,-y.revisedGap);
+});
+test('first-only or unavailable revision cannot supply revision sensitivity',()=>{
+ const p=sensitivitySample();p.releases.pop();
+ assert.equal(sensitivity(p).firstGap,null);
+ const q=sensitivitySample();q.releases[1].value=null;
+ assert.equal(sensitivity(q).periods.length,0);
+});
+test('repeated common cutoffs count once and numerical ties do not reverse',()=>{
+ const p=sensitivitySample();
+ p.windows.push(...p.windows.map(x=>({...x,id:x.id+'later',cutoffAt:stamp('2024-02-11')})));
+ p.releases[1].value=3.15;
+ const x=sensitivity(p);
+ assert.equal(x.periods.length,1);assert.equal(x.periods[0].windows,2);
+ assert.equal(x.reversed,0);assert.equal(x.tied,1);assert.equal(x.revisedGap,0);
+});

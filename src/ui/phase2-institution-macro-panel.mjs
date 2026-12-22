@@ -87,7 +87,19 @@ function renderCommon(result,defs){
     const row=add(a,'p',m.name+' · 기간별 최초 평균절대오차 '+fmt(m.periodFirstMae)+' · 동일 표본 최초 '+fmt(m.periodMatchedFirstMae)+' → 최신 '+fmt(m.periodMatchedLatestMae)+' (원자료 단위)');
     row.dataset.periodWeighted='true';
    }
+   const v=g.sensitivity;
+   const recap=add(a,'p','공통 수정 발표 '+v.periods.length+'개 기간 · 오차 차이 부호 반전 '+v.reversed+'개 · 동률 포함 '+v.tied+'개');
+   recap.dataset.macroRevisionGap='true';
+   if(v.periods.length){
+    add(a,'p','평균절대오차 차이 (A − B) · 최초 '+fmt(v.firstGap)+' → 수정 '+fmt(v.revisedGap)+' · 음수면 A, 양수면 B의 오차가 작습니다.');
+    add(a,'p','같은 전망을 고정하고 실제 수정 발표가 있는 기간만 동일 가중합니다. 기관 순위로 사용하지 않습니다.');
+   }
    const detail=add(a,'details','');add(detail,'summary','공통 비교창 및 제외 근거');
+   for(const p of v.periods.slice(0,100)){
+    const label={reversed:'부호 반전',stable:'부호 유지',tie:'동률 포함'}[p.change];
+    add(detail,'p',p.period+' · '+p.windows+'개 창 · 오차 차이 '+fmt(p.first)+' → '+fmt(p.revised)+' · '+label);
+   }
+   if(v.periods.length>100)add(detail,'p','기간별 차이는 처음 100개 기간만 표시합니다.');
    for(const x of g.rows.slice(0,100)){add(detail,'p',x.period+' · '+x.cutoffAt+' · '+reasons[x.status]+' · '+(x.latestStatus==='paired-latest'?'최신 발표 비교 가능':'최신 비교 불가'));for(const [i,m] of x.participants.entries())add(detail,'p',m.name+' · '+(labels[x.sideStatuses[i]]??reasons[x.sideStatuses[i]])+' · 최초 오차 '+fmt(m.firstError)+' · 최신 오차 '+fmt(m.latestError));}
    if(g.rows.length>100)add(detail,'p','최초 100개 비교창 표시');
   }

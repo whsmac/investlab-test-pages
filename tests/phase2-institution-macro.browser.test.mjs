@@ -22,6 +22,8 @@ test('private macro crosscheck on actual institution page, explicit time, classi
  const shared=structuredClone(fixture);shared.windows.push({...w,id:'own-window',institution:'Own supplied',cutoffAt:'2024-02-12T21:00:00+09:00'});shared.forecasts.push({...f,id:'own-f',institution:'Own supplied',value:3.3});
  await load(shared);await p.locator('#imCommonA').waitFor();await p.locator('#imCommonA').selectOption('Fixture A');await p.locator('#imCommonB').selectOption('Own supplied');
  const common=p.locator('#imCommonOutput');assert.match(await common.innerText(),/계획 합집합 2건 · 공통 최초 1건 · 공통 최초·최신 1건/);assert.match(await common.innerText(),/Fixture A · 공통 최초 평균절대오차 0.2/);assert.match(await common.innerText(),/Own supplied · 공통 최초 평균절대오차 0.1/);assert.equal(await common.locator('[data-period-weighted]').count(),2);
+ assert.match(await common.locator('[data-macro-revision-gap]').innerText(),/공통 수정 발표 1개 기간 · 오차 차이 부호 반전 1개 · 동률 포함 0개/);
+ assert.match(await common.innerText(),/최초 0.1 → 수정 -0.3/);
  assert.match(await common.innerText(),/기간별 동일 가중 · 최초 1개 기간/);
  assert.match(await common.innerText(),/Fixture A · 기간별 최초 평균절대오차 0.2/);
  await common.locator('summary').click();assert.match(await common.innerText(),/계획 비교창 누락/);
