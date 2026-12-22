@@ -22,7 +22,7 @@ export function pairedForecastReview(packet,opts){
   if(!models.includes(r.modelId)||span(r.baseDate,r.targetDate)!==horizonDays||r.targetDate<from||r.targetDate>to)continue;
   const key=r.baseDate+'|'+r.targetDate,a=groups.get(key)??[];a.push(r);groups.set(key,a);
  }
- const audit=[],paired=[];let reservedEnd=null;
+ const audit=[],paired=[],revisionWindows=[];let reservedEnd=null;
  const configs=new Map(models.map(m=>[m,new Set()]));
  for(const [key,a] of [...groups].sort((x,y)=>x[0].localeCompare(y[0]))){
   const [baseDate,targetDate]=key.split('|');
@@ -41,6 +41,7 @@ export function pairedForecastReview(packet,opts){
    else if(selected.some(r=>r.status!=='local-target-comparison'))item.status='incomplete';
    else{
     item.status='paired';
+    if(version==="latest")revisionWindows.push(revisionWindow(selected,original,raw,growthReturnPct));
     const errors=selected.map((r,i)=>{
      configs.get(r.modelId).add(identity(original[i]));
      return {modelId:r.modelId,modelVersion:r.modelVersion,parametersHash:r.parametersHash,seriesId:r.seriesId,version:r.version,
@@ -108,7 +109,7 @@ export function pairedForecastReview(packet,opts){
  });
  const regimeReview={policy:LOCAL_REGIME_POLICY,segments:regimeSegments,unknownCount:regimeSegments.find(s=>s.bucket==='UNKNOWN').n,calendarVerified:false,regimePredictionAccuracy:null,actualEvaluatedPairs:0};
  // Provisional threshold for descriptive review only; not proof of statistical sufficiency.
- return {n,timing,directionSummaryByTime,regimeReview,...(growthBenchmark?{growthBenchmark}:{}),candidateCount:audit.length,audit,paired,metrics,mixedConfigurations:mixed,minimumSampleMet:n>=50,
+ return {n,...(version==="latest"?{revisionWindows}:{}),timing,directionSummaryByTime,regimeReview,...(growthBenchmark?{growthBenchmark}:{}),candidateCount:audit.length,audit,paired,metrics,mixedConfigurations:mixed,minimumSampleMet:n>=50,
   horizonDays,horizonBasis:'calendar-days',selectionRule:'earliest-supplied-window-reserved-before-completeness',candidateUniverse:'supplied-union-only',planPreregistrationVerified:false,version,mode:opts.mode,ticker:opts.ticker,
   independentlyVerified:false,calendarVerified:false,actualForecastCount:0,modelPromotionAllowed:false};
 }
@@ -183,4 +184,32 @@ export function pairedConfigurationReview(review){
   });
   return {timing,n,from:rows[0].baseDate,to:rows.at(-1).targetDate,metrics};
  });
+}
+
+// Intersect vintages only after reserving the latest common windows.
+function revisionWindow(selected,original,raw,growthReturnPct){
+ const {baseDate,targetDate,baseClose,mode}=original[0];
+ const first=original.map(r=>raw.get(r.seriesId+'|1'));
+ const hold=status=>({baseDate,targetDate,status});
+ if(original.some(r=>r.version===1))return hold('unrevised');
+ if(selected.some(r=>r.comparison.initialStatus!=='compared'))return hold('unavailable');
+ if(first.some(f=>Date.parse(f.issuedAt)!==Date.parse(first[0].issuedAt)||
+  Date.parse(f.inputAvailableThrough)!==Date.parse(first[0].inputAvailableThrough)))return hold('cutoff');
+ if(mode==='declared-issued'&&selected.some(r=>!['at-issue','same-day'].includes(r.comparison.initialTiming)))return hold('late');
+ const timing=mode==='historical-simulation'?'simulation':selected.every(r=>
+  r.comparison.initialTiming==='at-issue'&&r.comparison.timing==='at-issue')?'at-issue':'same-day';
+ const shift=Date.parse(original[0].inputAvailableThrough)-Date.parse(first[0].inputAvailableThrough);
+ const flatSigned=100*selected[0].flatBaselineErrorPoints/baseClose;
+ const benchmarks={flat:Math.abs(flatSigned)};
+ if(growthReturnPct!==null)benchmarks.growth=Math.abs(growthReturnPct+flatSigned);
+ const models=selected.map((r,i)=>{
+  const f=first[i],latest=original[i];
+  const initial=100*Math.abs(f.points.at(-1).value-r.points.at(-1).observed)/baseClose;
+  const final=Math.abs(r.finalErrorReturnPctPoints);
+  return {modelId:r.modelId,initial,final,gain:initial-final,
+   settingChanged:identity(f)!==identity(latest),inputChanged:f.inputHash!==latest.inputHash};
+ });
+ if(models.some(m=>![m.initial,m.final].every(Number.isFinite))||
+  !Object.values(benchmarks).every(Number.isFinite))return hold('invalid');
+ return {baseDate,targetDate,status:'compared',timing,shiftHours:shift/3600000,models,benchmarks};
 }

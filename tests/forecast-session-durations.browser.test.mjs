@@ -17,4 +17,15 @@ for(const width of [1280,390,320])test('independent duration and paired sample a
  await p.locator('#fvPaired > summary').click();const configs=p.locator("#fpConfigurations");await configs.locator(":scope > summary").click();await configs.locator("details > summary").click();assert.match(await configs.innerText(),/방향 불일치 초과분.*2건/);assert.match(await configs.innerText(),/최대 악화 2025-01-07/);await p.locator('#fpFrom').fill('2025-01-24');await p.waitForFunction(()=>document.querySelector('#fvSessionPairCounts')?.textContent.includes('기존 동일 달력일 표본 1건'));assert.match(await duration('evaluation').textContent(),/1 달력일.*1일/);assert.match(await counts.textContent(),/동일 선언 거래일 수 0건.*다른 거래일 수 1건/);
  await p.locator('#fvVersion').selectOption('all');assert.equal(await configs.count(),0);assert.equal(await counts.count(),0);await p.locator('#fvVersion').selectOption('first');assert.match(await counts.textContent(),/기존 동일 달력일 표본 1건/);
  await p.locator('#fvSessionsFile').setInputFiles(file('conflict.json',{...calendar,sessions:[...calendar.sessions,'2025-01-09'].sort()}));await p.waitForFunction(()=>document.querySelector('[data-session-duration=horizon]')?.textContent.includes('기간 분류 보류'));assert.match(await counts.textContent(),/보류 1건/);
- await p.locator('#fvSessionsConsent').uncheck();assert.equal(await duration('horizon').count(),0);assert.deepEqual(errors,[]);await ctx.close();}finally{await browser.close();}});
+ await p.locator('#fvSessionsConsent').uncheck();assert.equal(await duration('horizon').count(),0);await p.locator('#fvVersion').selectOption('latest');
+ const windows=p.locator('#fpRevisionWindows');
+ assert.match(await windows.textContent(),/미수정/);
+ const revisions=raw.forecasts.slice(0,2).map(f=>({...f,version:2,revisionOf:1,issuedAt:'2025-01-08T22:00:00Z',recordedAt:'2025-01-08T22:00:00Z',inputAvailableThrough:'2025-01-08T21:00:00Z',points:[{date:f.targetDate,value:100}]}));
+ await p.locator('#fvFile').setInputFiles(file('revised.json',{...raw,forecasts:[...raw.forecasts,...revisions]}));
+ await p.waitForFunction(()=>document.querySelector('#fvStatus').textContent.includes('개 버전 · 독립 검증'));
+ await p.locator('#fvBase').selectOption('2025-01-07');await p.locator('#fvVersion').selectOption('latest');
+ await p.locator('#fpFrom').fill('2025-01-15');
+ assert.match(await windows.textContent(),/열세 → 동률/);
+ assert.match(await windows.textContent(),/자료 기준시각 변화 24/);
+ await p.locator('#fvVersion').selectOption('first');assert.equal(await windows.count(),0);
+ assert.deepEqual(errors,[]);await ctx.close();}finally{await browser.close();}});
