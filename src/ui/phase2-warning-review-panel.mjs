@@ -186,6 +186,13 @@ function mountPeriods(root,base,asOf,token){
     const block=line(out,'section','');block.dataset.horizon=period.horizon;
     line(block,'h4',period.horizon+'관측일 · 개별 '+period.originalPairedCount+'건 중 공통 '+period.commonCount+'건');
     for(const t of period.thresholds)line(block,'p',t.threshold+'% 이상 · 기준일 대비 '+t.fromAnchor+'/'+t.n+'건 · 고점 대비 '+t.fromPeak+'/'+t.n+'건');
+    const repeat=line(block,'details','');repeat.dataset.lossReview=period.horizon;
+    line(repeat,'summary','하락 이후 반등과 재진입');
+    line(repeat,'p','기준일 대비 하락한 구간만 셉니다. 하락선 위로 반등해도 기준일 종가에 미달할 수 있습니다. 회복 후 재하락도 가능하므로 항목별 건수는 더하지 않습니다.');
+    for(const t of period.thresholds){
+     line(repeat,'p',t.threshold+'% 하락 · '+(t.fromAnchor?
+      '해당 '+t.fromAnchor+'건 · 하락선 위로 반등 '+t.exited+'건 · 재진입 '+t.reentered+'건 · 기준일 종가 회복 '+t.recovered+'건 · 기간 안에 회복 미관측 '+t.unresolved+'건 · 종료 시 하락선 이하 '+t.atEnd+'건':'해당 구간 없음'));
+    }
     for(const [i,m] of period.metrics.entries()){
      const d=line(block,'details','');
      line(d,'summary',researchModelLabel(m.modelId)+' · '+m.version+' · 포착 '+m.tp+'건 · 오경보 '+m.fp+'건');
@@ -199,7 +206,16 @@ function mountPeriods(root,base,asOf,token){
    const history=line(out,'details','');line(history,'summary','공통 기준일별 관측 결과');
    for(const row of result.rows.slice(0,100)){
     line(history,'h5',row.anchor);
-    for(const x of row.periods)line(history,'p',x.horizon+'관측일 · '+x.end+'까지 · 기준일 대비 '+num(x.anchorLossPct)+'% · 고점 대비 '+num(x.peakToTroughPct)+'%');
+    for(const x of row.periods){
+     const detail=line(history,'details','');
+     line(detail,'summary',x.horizon+'관측일 · '+x.end+'까지 · 기준일 대비 '+num(x.anchorLossPct)+'% · 고점 대비 '+num(x.peakToTroughPct)+'%');
+     const hits=x.paths.filter(p=>p.first!==null);
+     if(!hits.length)line(detail,'p','기준일 대비 5% 이상 하락 없음');
+     for(const p of hits){
+      line(detail,'p',p.threshold+'% 하락 · 최초 '+p.firstDate+' · 진입 '+p.entries+'회 · 하락선 이하 '+p.hitCount+'관측일 · 최장 연속 '+p.longest+'관측일');
+      line(detail,'p','하락선 위 첫 반등 '+(p.exitDate??'미관측')+' · 기준일 종가 첫 회복 '+(p.recoveryDate?p.recoveryDate+' (최초 하락 후 '+p.recoveryWait+'관측일)':'기간 내 미관측'));
+     }
+    }
    }
    if(result.rows.length>100)line(history,'p','앞 100건만 표시합니다. 집계에는 전체를 사용합니다.');
   }catch(e){
