@@ -23,3 +23,28 @@ test('domain pairing uses both intervals and ignores late or unchanged observati
  const same=run([rec('I01','2024-02-29',1),rec('I01','2024-08-31',2)],[binding('I01',300)]);
  assert.ok(structuralBreadth(same).every(x=>x.paired===0));
 });
+
+import {annualStructure} from '../src/analysis/phase2-structural-period-compare.mjs';
+const extendedRun=(records,months=36,maxAge=40)=>reviewLongScenarioRisk({...ctx,months},packet(records,[binding('I01',maxAge)]),{consent:true}).structuralPeriods;
+const vintage=[rec('I01','2021-08-31',10),rec('I01','2022-08-31',15),rec('I01','2023-08-31',13),rec('I01','2024-08-31',13)];
+test('long outlook only, three annual windows retain earlier vintages, negative and zero deltas',()=>{
+ for(const months of [24,36]){
+  const p=extendedRun([...vintage,rec('I01','2022-08-31',999,'2022-09-01','v2')],months);
+  assert.deepEqual(p.map(x=>x.months),[3,6,12,24,36]);
+  const rows=annualStructure(p),x=rows.find(x=>x.id==='I01');
+  assert.ok(x.complete);assert.deepEqual(x.spans.map(s=>s.delta),[5,-2,0]);
+  assert.ok(rows.every(x=>!['I10','I11','I12'].includes(x.id)));
+  assert.equal(get(p,24,'I01').older.value,15);
+ }
+ assert.deepEqual(annualStructure(extendedRun(vintage,12)),[]);
+});
+test('missing middle year is never bridged and revisions cannot become annual change',()=>{
+ const missing=annualStructure(extendedRun(vintage.filter((_,i)=>i!==1))).find(x=>x.id==='I01');
+ assert.deepEqual(missing.spans.map(s=>s.delta),[null,null,0]);
+ const periods=extendedRun([vintage[2],rec('I01','2023-08-31',18,'2024-01-01','v2')],24,400);
+ const same=annualStructure(periods).find(x=>x.id==='I01').spans.at(-1);
+ assert.equal(same.status,'same');assert.equal(same.delta,null);assert.equal(same.revision,5);
+ assert.equal(get(periods,12,'I01').revisionDelta,5);
+ assert.equal(priorStructureCutoff('2024-02-29T15:00:00Z',36),'2021-02-28T15:00:00.000Z');
+ assert.equal(priorStructureCutoff('2002-12-31T23:59:59Z',36),null);
+});

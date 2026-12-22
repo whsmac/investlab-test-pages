@@ -1,5 +1,5 @@
 import {setMarketResult} from './phase2-market-path-comparison.mjs';
-import {structuralPace,structuralBreadth} from '../analysis/phase2-structural-period-compare.mjs';
+import {annualStructure,structuralPace,structuralBreadth} from '../analysis/phase2-structural-period-compare.mjs';
 import {mountOutlookGrounds} from './phase2-outlook-grounds.mjs';
 import {mountBalanceComparison} from './phase2-horizon-balance-panel.mjs';
 import {setResearchComposeSelection} from './shared-compose-selection.mjs';
@@ -99,8 +99,25 @@ riskFile.onchange=async()=>{
   const covered=r.domains.filter(d=>d.availableForReview>0).length;
   const summary=riskAdd(riskOutput,'p','검토 가능 지표 '+totals.available+'/'+totals.expected+' · 오래된 자료 '+totals.stale+' · 미확보 '+totals.missing+' · 검토 가능 지표가 있는 분야 '+covered+'/'+r.domains.length);summary.dataset.longRiskCoverage='true';
   riskAdd(riskOutput,'p','자료 충족도이며 위험 수준이나 전망 신뢰도 점수가 아닙니다. 기존 10영역 요약과 별도로 확정 16개 위험분야·40개 핵심지표를 표시하며 두 집계를 합산하지 않습니다.');
-  const structural=riskAdd(riskOutput,'details','');structural.id='lsStructuralPeriods';riskAdd(structural,'summary','3·6·12개월 전 구조적 경제·기업 지표 비교');
+  const structural=riskAdd(riskOutput,'details','');structural.id='lsStructuralPeriods';riskAdd(structural,'summary',r.months>=24?'3·6·12·24·36개월 전 구조적 경제·기업 지표 비교':'3·6·12개월 전 구조적 경제·기업 지표 비교');
   riskAdd(structural,'p','기존 16개 분야 중 경제·통화/유동성·기업실적/신용·고평가·금융위험 관련 9개 분야만 비교합니다. 각 과거 기준시각 당시 이용 가능하다고 선언된 관측과 현재 관측을 비교하며 같은 관측일의 수정은 기간 변화로 계산하지 않습니다. 원시 변화는 위험의 개선/악화 또는 예측 신호가 아닙니다.');
+  const annual=annualStructure(r.structuralPeriods);
+  if(annual.length){
+   const block=riskAdd(structural,'details','');block.id='lsAnnualStructure';
+   riskAdd(block,'summary','최근 3년을 1년씩 나눠 비교 · 세 구간 모두 가용 '+annual.filter(x=>x.complete).length+'/'+annual.length+'개');
+   riskAdd(block,'p','각 시점 당시 가용한 값의 차이입니다. 중간 자료가 없으면 해당 구간은 비워 두며, 같은 관측일의 값 변경은 별도로 표시합니다. 모든 구간이 미확인인 지표는 생략합니다.');
+   for(const x of annual){
+    if(x.spans.every(s=>s.status==='missing'))continue;
+    const card=riskAdd(block,'article','');card.dataset.annualIndicator=x.id;
+    riskAdd(card,'h5',x.label);
+    x.spans.forEach((s,j)=>{
+     const name=['3년 전 → 2년 전','2년 전 → 1년 전','1년 전 → 기준일'][j];
+     const desc=s.status==='observed'?s.from+' ~ '+s.to+' · 차이 '+fmt(s.delta)+' '+s.unit:
+      s.status==='same'?s.date+' 동일 관측일 · '+(s.revision===0?'동일 값':'수정 차이 '+fmt(s.revision)):'비교 보류';
+     riskAdd(card,'p',name+' · '+desc);
+    });
+   }
+  }
   const paired=riskAdd(structural,'details','');paired.id='lsPairedDomains';
   riskAdd(paired,'summary','같은 지표로 본 분야별 변화 방향');
   riskAdd(paired,'p','직전 3개월과 최근 3개월을 모두 비교할 수 있는 지표만 셉니다. 증가와 감소는 수치의 방향이며 위험 등급이 아닙니다. 같은 관측일을 재사용한 구간은 제외합니다.');
@@ -137,6 +154,7 @@ riskFile.onchange=async()=>{
   function drawStructure(){out.replaceChildren();const x=r.structuralPeriods.find(v=>String(v.months)===sel.value);if(!x)return;
    riskAdd(out,'p','과거 기준 '+(x.priorAsOf??'연구범위 이전')+' → '+x.currentAsOf+' · 비교 가능 '+x.comparable+'/'+x.expected+' · 동일 관측일 '+x.sameObservation+' · 판정 보류 '+(x.expected-x.comparable-x.sameObservation));
    for(const d of x.domains){riskAdd(out,'h4',d.label);for(const i of d.rows){const item=riskAdd(out,'p',i.label+' · 과거: '+point(i.older)+' → 현재: '+point(i.now)+' · '+(states[i.status]??'미확인')+(i.delta!==null?' · 원시 차이 '+fmt(i.delta)+' '+i.now.unit:''));
+    if(i.revisionDelta!==null)item.append(i.revisionDelta===0?' · 동일 값':' · 수정 차이 '+fmt(i.revisionDelta)+' '+i.now.unit);
     item.dataset.structuralIndicator=i.id;}}
    riskAdd(out,'p','관측일과 가용시각은 다를 수 있습니다. 원자료·출처·가용시각의 독립 검증 없음. 위험점수/실제 전망/자동 모델 반영 없음.');
   }sel.onchange=drawStructure;drawStructure();
