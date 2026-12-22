@@ -109,3 +109,19 @@ test('bounded schedule honors exceptional closure, early close and the requested
  await assert.rejects(attachSessionCoverage([{...closure,target:'2025-01-13'}]),/예정 거래일/);
  await assert.rejects(attachSessionCoverage([{...early,dates:['2026-11-25','2026-11-26','2026-11-27']}]),/예정 거래일/);
 });
+test('common peak and trough separate gains, losses and industry offsets from terminal FX',()=>{
+ const r=run({amounts:{TQQQ:500,TSLA:300},groups:{TQQQ:'A',TSLA:' A '},fxPct:-30});
+ const d=r.decline;
+ assert.deepEqual([d.losses,d.gains,d.change,d.gap],[200,150,-50,0]);
+ assert.deepEqual(d.groups,[{name:'A',change:-50,gap:0}]);
+ assert.equal(d.items[1].points,15);assert.equal(d.items[0].fx,0);
+ assert.equal(d.comparisonDate,'2024-01-22');
+ assert.equal(run({amounts:{TSLA:100}}).decline.gap,-50);
+});
+test('FX interaction is valued at trough holdings, cash held in won',()=>{
+ const fxRows=publishedFx({format:'PILOT_PUBLIC_HISTORY_V1',rows:rows.map(({date},i)=>({ticker:'USDKRW',date,close:i===20?500:1000}))});
+ const d=run({fxRows}).decline;
+ assert.deepEqual([d.opening,d.bottom,d.items[0].price,d.items[0].fx,d.items[0].points],[1000,440,-320,-240,-56]);
+ const flat=rows.map(x=>({...x,close:100}));
+ assert.equal(run({}, {series:{NDX:{rows},TQQQ:{rows:flat}}}).decline,null);
+});

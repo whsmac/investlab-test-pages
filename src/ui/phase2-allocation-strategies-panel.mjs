@@ -270,6 +270,7 @@ function renderStress(result,r){
   const t=table(result,['구분','시작 원','가격 손익 원','환율 효과 원','종료 원','변동성 %','상관계수','최대낙폭 %','고점','저점','첫 회복']);
   const series=[r.total,...r.assets];
   for(const a of series)row(t,[a.symbol,fmt(a.start),fmt(a.price),fmt(a.fx),fmt(a.end),fmt(a.volatility),fmt(a.correlation,3),fmt(a.mdd),a.peak||'—',a.trough||'—',a.peak?a.recovered||'기간 내 미회복':'하락 없음']);
+  renderPortfolioDecline(result,r);
   const path=add(result,'details');
   add(path,'summary',r.rates?'일별 평가액과 적용 환율 확인 (원)':'일별 평가액 확인 (환율 고정 · 원)');
   const body=table(path,['관측일',...(r.rates?['환율 관측일','원/달러']:[]),...series.map(a=>a.symbol)]);
@@ -374,4 +375,18 @@ function renderBlocks(root,r,input){
    if(t.fee>0)add(d,'p',labels[x.strategy]+' 마지막 조정 전후 평가액 '+fmt(t.before,4)+'원 → '+fmt(t.after,4)+'원 · 마지막 비용 '+fmt(t.fee,4)+'원 · 장기보유 대비 '+fmt(t.beforeDelta,4)+'원 → '+fmt(x.delta,4)+'원'+(t.changed?' · 우열 변화':''));
   }
  }
+}
+
+function renderPortfolioDecline(root,r){
+ const d=r.decline;
+ if(!d){add(root,'p','전체 자산의 관측 낙폭 없음');return}
+ const box=add(root,'details');box.dataset.decline='true';
+ add(box,'summary','전체 최대 낙폭 구간 · '+r.total.peak+' ~ '+r.total.trough+' · 순변화 '+fmt(d.change)+'원');
+ add(box,'p','고점 '+fmt(d.opening)+'원 → 저점 '+fmt(d.bottom)+'원 · 손실 합계 '+fmt(d.losses)+'원 · 이익 합계 '+fmt(d.gains)+'원');
+ add(box,'p','기여도는 원화 현금을 포함한 전체 고점 평가액 기준입니다. '+(r.rates?'가격 효과는 고점 환율 기준이며 저점 평가액에 환율 변화를 반영합니다.':'환율 고정 기준입니다. 종료일 환율 가정은 낙폭에 넣지 않습니다.'));
+ add(box,'p','저점에서 회복에 필요한 상승률 '+fmt(d.requiredPct)+'% · '+(r.total.recovered?'첫 회복일 ':'미회복 · 마지막 관측일 ')+d.comparisonDate+'의 고점 대비 차액 '+fmt(d.gap)+'원');
+ const t=table(box,['종목','분류','가격 손익 원','환율 효과 원','합계 원','기여도 %p','비교일 고점 대비 원']);
+ for(const x of d.items)row(t,[x.symbol,x.name,fmt(x.price),fmt(x.fx),fmt(x.change),fmt(x.points,4),fmt(x.gap)]);
+ add(box,'p','마지막 열은 전체 자산의 첫 회복일 또는 마지막 관측일에 각 종목을 전체 고점일과 비교한 차액입니다.');
+ for(const g of d.groups)add(box,'p',g.name+' · 하락 구간 '+fmt(g.change)+'원 · 비교일 고점 대비 '+fmt(g.gap)+'원');
 }

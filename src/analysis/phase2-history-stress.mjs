@@ -90,7 +90,8 @@ export function historyStress(history,{baseDate,months,benchmark,amounts,cash=0,
  }
  const weight=x=>100*(x/total.start);
  const regime=marketWindow(prices[benchmark]);
- return {target,dates,rates,checkpoints,assets,total,benchmark,fxPct,cash,benchmarkPct:regime.change,regime,
+ const decline=portfolioDecline(total,assets,dates,rates,groups);
+ return {target,dates,rates,checkpoints,assets,total,decline,benchmark,fxPct,cash,benchmarkPct:regime.change,regime,
   leveragedPct:weight(sum(assets.filter(a=>a.symbol!=='TSLA').map(a=>a.start))),
   groups:[...exposure].map(([name,value])=>({name,pct:weight(value)})).sort((a,b)=>b.pct-a.pct)};
 }
@@ -135,4 +136,30 @@ export async function attachSessionCoverage(runs){
   if(expected.length!==r.dates.length||expected.some((d,i)=>d!==r.dates[i]))throw Error(from+' 구간에서 예정 거래일과 공통 종가일이 다릅니다.');
   return {...r,schedule:{status:'matched',count:expected.length,early:expected.filter(d=>early.includes(d)).length}};
  });
+}
+
+// Do not sum drawdowns observed on different dates. The KRW cash balance
+// is constant and stays in the denominator. Terminal-only FX is excluded.
+function portfolioDecline(total,assets,dates,rates,groups){
+ if(!total.peak)return null;
+ const i=dates.indexOf(total.peak),j=dates.indexOf(total.trough);
+ const k=total.recovered?dates.indexOf(total.recovered):dates.length-1;
+ const opening=total.values[i],bottom=total.values[j],last=total.values[k];
+ const byGroup=new Map();
+ const items=assets.map(a=>{
+  const name=groups[a.symbol]?.trim()||'미분류';
+  const change=a.values[j]-a.values[i];
+  const fx=rates?a.values[j]*(1-rates[i].close/rates[j].close):0;
+  const gap=a.values[k]-a.values[i];
+  const g=byGroup.get(name)??{name,change:0,gap:0};
+  g.change+=change;g.gap+=gap;byGroup.set(name,g);
+  return {symbol:a.symbol,name,change,price:change-fx,fx,points:100*change/opening,gap};
+ });
+ const losses=sum(items.map(x=>Math.max(0,-x.change)));
+ const gains=sum(items.map(x=>Math.max(0,x.change)));
+ if(Math.abs(gains-losses-(bottom-opening))>1e-10*opening||
+    Math.abs(sum(items.map(x=>x.gap))-(last-opening))>1e-10*Math.max(last,opening))
+  throw Error('동일 평가 구간의 손익 합계를 확인하세요.');
+ return {items,groups:[...byGroup.values()],opening,bottom,losses,gains,change:bottom-opening,
+  comparisonDate:dates[k],gap:last-opening,requiredPct:100*(opening/bottom-1)};
 }

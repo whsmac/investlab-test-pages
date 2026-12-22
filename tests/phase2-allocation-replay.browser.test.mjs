@@ -38,6 +38,7 @@ for(const width of [1280,390,320])test('991 strategy replay '+width,async()=>{
  const first=await page.locator("#hsOutput tbody tr").first().innerText();
  assert.match(await page.locator("#hsOutput").innerText(),/범위.*밖의 날짜/);
  assert.match(first,/920.*-32.*2024-01-21.*2024-01-22/);
+ await page.locator("#hsOutput [data-decline] summary").click();assert.match(await page.locator("#hsOutput [data-decline]").innerText(),/순변화 -320원.*첫 회복일 2024-01-22/s);
  await page.locator("#hsFx").fill("2");assert.equal(await page.locator("#hsOutput").textContent(),"");
  await page.locator('#hsDate1').fill('2024-01-02');
  await page.locator('#hsAlt1').fill('-5');
@@ -55,6 +56,7 @@ for(const width of [1280,390,320])test('991 strategy replay '+width,async()=>{
  await page.locator('#hsRun').click();
  await page.locator('#hsOutput table').first().waitFor();
  assert.match(await page.locator('#hsOutput tbody tr').first().innerText(),/-56/);
+ await page.locator("#hsOutput [data-decline] summary").click();assert.match(await page.locator("#hsOutput [data-decline] tbody").innerText(),/-320.*-240.*-560.*-56/s);
  await page.locator('#hsFxFile').setInputFiles([]);
  assert.equal(await page.locator('#hsOutput').textContent(),'');
  assert.ok(await page.locator('#hsFx').isEnabled());
