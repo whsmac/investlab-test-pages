@@ -109,3 +109,64 @@ test('constant levels have no correlation estimate',()=>{
  const [r]=reviewFedWeeklyChanges([weekly('RESPPMA',[1,1,1,1]),weekly('RESH4R',[1,3,5,6])],{ownerId})
  assert.equal(r.correlation,null)
 })
+
+import {reviewTffPositionRuns as runs} from '../src/analysis/phase2-private-source-snapshot.mjs';
+const windowTff={ownerId,from:'2026-11-01',to:'2026-12-31'};
+const paired=(date,es,nq,oi=100)=>[[date,'ES','13874A',oi,es,0,0],[date,'NQ','209742',oi,nq,0,0]];
+const tffDoc=(rows,key="fixture")=>["ES","NQ"].map(root=>doc({...cftc,contractRoot:root,seriesId:root==="ES"?"13874A":"209742",rows:rows.filter(r=>r[1]===root).map(r=>[r[0],...r.slice(3)])},key+root));
+const startTff=paired('2026-11-03',10,10),midTff=paired('2026-11-10',12,8),endTff=paired('2026-11-17',14,6);
+test('TFF sorts dates, counts repeated reports once and respects the inclusive window',()=>{
+ const docs=[...tffDoc([...endTff,...startTff,...midTff]),...tffDoc(midTff,'duplicate')];
+ const r=runs(docs,windowTff);
+ assert.equal(r.weekly.opposite,2);
+ assert.deepEqual(r.current.ES,{direction:1,changes:2,start:'2026-11-03',end:'2026-11-17',calendarDays:14});
+ assert.equal(r.current.NQ.direction,-1);
+ assert.equal(runs(docs,{...windowTff,to:'2026-11-10'}).current.ES.changes,1);
+ assert.equal(runs(docs,{...windowTff,from:'2026-11-17'}).current.NQ,null);
+ assert.equal(r.historicalPointInTimeEligible||r.modelEligible||r.actualOrders||JSON.stringify(r).includes(ownerId),false);
+});
+test('TFF normalizes by interest and excludes spread, flat breaks only that root',()=>{
+ const rows=[...startTff,...paired('2026-11-10',20,15,200)];
+ rows[2][6]=50;
+ const r=runs([...tffDoc(rows)],windowTff);
+ assert.equal(r.weekly.oneOrBothFlat,1);
+ assert.equal(r.current.ES,null);
+ assert.equal(r.current.NQ.direction,-1);
+});
+test('TFF conflicting reports cannot be resolved by arrival order',()=>{
+ const docs=[...tffDoc([...startTff,...midTff,...endTff]),...tffDoc(paired('2026-11-10',11,8),'conflict'),...tffDoc(midTff,'again')];
+ const r=runs(docs,windowTff);
+ assert.equal(r.conflicts,1);
+ assert.equal(r.current.NQ,null);
+ assert.deepEqual(r,runs(docs.reverse(),windowTff));
+});
+test('TFF no bridging incomplete, zero-interest or absent observations',()=>{
+ for(const [rows,key] of [[[midTff[0]],'missingSide'],[paired('2026-11-10',0,0,0),'zeroInterest'],[[],'irregularIntervals']]){
+  const r=runs([...tffDoc([...startTff,...rows,...endTff])],windowTff);
+  assert.equal(r[key],1);
+  assert.equal(r.current.ES,null);
+  assert.equal(r.weekly.opposite,0);
+ }
+});
+test('TFF change of cadence, Monday-Wednesday-Monday and missing Wednesday',()=>{
+ const rows=['08','14','16','21','28'].flatMap((d,i)=>paired('2026-12-'+d,i,i));
+ const r=runs([...tffDoc(rows)],{...windowTff,to:'2026-12-21'});
+ assert.equal(r.transitionBreaks,1);
+ assert.equal(r.semiweekly.bothUp,2);
+ assert.equal(r.current.NQ.calendarDays,7);
+ const after=runs([...tffDoc(rows)],windowTff);
+ assert.equal(after.current.NQ,null);
+ assert.equal(after.irregularIntervals,1);
+});
+test('TFF owner and date guards',()=>{
+ assert.throws(()=>runs([...tffDoc(startTff)],{...windowTff,ownerId:'another'}),/owner/);
+ for(const from of ['2026-11-31','1999-12-31','2027-01-01'])assert.throws(()=>runs([],{...windowTff,from}),/window/);
+});
+test('TFF historical and paired reports share one observation per root and date',()=>{
+ const docs=[...tffDoc([...startTff,...midTff]),doc({...report,rows:midTff},'same'),doc({...report,rows:paired('2026-11-17',11,7)},'next')];
+ const r=runs(docs,windowTff);
+ assert.equal(r.pairedDates,3);
+ assert.equal(r.weekly.bothDown,1);
+ assert.equal(r.current.ES.changes,1);
+ assert.equal(r.current.ES.direction,-1);
+});
