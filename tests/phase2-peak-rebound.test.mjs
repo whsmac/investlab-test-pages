@@ -220,3 +220,22 @@ test('unavailable opens, disabled sale and zero allocation remain distinct',()=>
  assert.equal(delayed(path,sale,0,100).openingComparison.cash.tied,1);
  assert.equal(delayed(path,{...sale,cashPct:0},0,96).openingComparison.cash.tied,1);
 });
+test('common delay cohort requires all three dates before resolution, by outcome',()=>{
+ for(const [terminal,key] of [[84,'broken'],[100,'recovered']]){
+  const d=rows([...Array(21).fill(100),90,85,93,97,93,92,91,90,89,88,terminal]);
+  const result=reviewFailureDelay(discoverPeakRebound(d,config(d)),d);
+  assert.equal(result.common[key].count,1);
+  for(const [i,price] of [92,90,88].entries())
+   assert.ok(Math.abs(result.common[key].means[i]-100*(terminal/price-1))<1e-9);
+  assert.deepEqual(result.common[key==='broken'?'recovered':'broken'].means,[null,null,null]);
+ }
+});
+test('early resolution remains in coverage but cannot distort longer delay comparisons',()=>{
+ const path=[...Array(21).fill(100),90,85,93,97,93];
+ const d=rows([...path,99,100,...path,92,91,90,89,88,100]);
+ const r=reviewFailureDelay(discoverPeakRebound(d,config(d)),d);
+ assert.equal(r.periods[0].recovered.length,2);
+ assert.equal(r.periods[2].lateRecovery,1);
+ assert.equal(r.common.recovered.count,1);
+ assert.ok(Math.abs(r.common.recovered.means[0]-100*(100/92-1))<1e-9);
+});

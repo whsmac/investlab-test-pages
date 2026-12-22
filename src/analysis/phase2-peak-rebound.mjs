@@ -270,7 +270,17 @@ export function reviewFailureDelay(discovery,rows){
   }
   return {delay,broken,recovered,lateBreak,lateRecovery,unresolved};
  });
- return {periods,withoutCandidate:review.withoutCandidate,excluded:review.excluded,
+ // A later delay is eligible only if all earlier delays are eligible too.
+ // Pair only within the same episode, and never combine opposite outcomes.
+ const common={};
+ for(const key of ['broken','recovered']){
+  const ids=new Set(periods.at(-1)[key].map(x=>x.candidate));
+  common[key]={count:ids.size,means:periods.map(p=>{
+   const group=p[key].filter(x=>ids.has(x.candidate));
+   return group.length?group.reduce((sum,x)=>sum+x.movePct,0)/group.length:null;
+  })};
+ }
+ return {periods,common,timing:review,withoutCandidate:review.withoutCandidate,excluded:review.excluded,
   lowerLows:review.lowerLows,modelEligible:false,actualAlerts:0};
 }
 
