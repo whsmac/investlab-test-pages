@@ -250,3 +250,33 @@ export function pairedBenchmarkOutcomes(review){
  }
  return out;
 }
+
+// Only classify a window when every selected model has an eligible result.
+export function jointLossOverlap(review,outcomes=pairedBenchmarkOutcomes(review)){
+ if(!outcomes.length||review.metrics.length<2||review.metrics.some(m=>!m.stableConfiguration))return [];
+ const groups=new Map();
+ for(const x of outcomes){
+  if(!groups.has(x.timing))groups.set(x.timing,new Map());
+  const windows=groups.get(x.timing);
+  for(const c of x.groups)for(const w of c.windows){
+   const key=w.baseDate+'|'+w.targetDate;
+   if(!windows.has(key))windows.set(key,{baseDate:w.baseDate,targetDate:w.targetDate,models:new Set(),losses:[]});
+   const row=windows.get(key);
+   row.models.add(x.modelId);
+   if(w.pattern)row.losses.push({modelId:x.modelId,pattern:w.pattern});
+  }
+ }
+ const result=[];
+ for(const [timing,windows] of groups){
+  const rows=[];
+  for(const {baseDate,targetDate,models,losses} of windows.values()){
+   if(models.size!==review.metrics.length)continue;
+   const kind=!losses.length?'none':losses.length===models.size?'all':losses.length===1?'one':'some';
+   rows.push({baseDate,targetDate,kind,losses:losses.sort((a,b)=>a.modelId.localeCompare(b.modelId))});
+  }
+  rows.sort((a,b)=>a.baseDate.localeCompare(b.baseDate));
+  if(rows.length)result.push({timing,rows,counts:Object.fromEntries(['all','some','one','none'].map(k=>[k,rows.filter(x=>x.kind===k).length]))});
+ }
+ return result;
+}
+

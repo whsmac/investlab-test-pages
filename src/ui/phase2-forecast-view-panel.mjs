@@ -23,7 +23,7 @@ import {institutionBenchmarkPairs,compareInstitutionForecasts,compareInstitution
 import {readInstitutionPacket} from '../analysis/phase2-institution-outlook.mjs';
 import {readForecastReview} from '../analysis/phase2-forecast-review.mjs';
 import {forecastEventContext,eventDateForecasts,eventFlankErrors,errorEventTimeline,screenForecastEvents,explainErrorIncrease} from '../analysis/phase2-forecast-events.mjs';
-import {pairedBenchmarkOutcomes,pairedForecastReview,pairedGainSensitivity,pairedConfigurationReview} from '../analysis/phase2-forecast-paired.mjs';
+import {jointLossOverlap,pairedBenchmarkOutcomes,pairedForecastReview,pairedGainSensitivity,pairedConfigurationReview} from '../analysis/phase2-forecast-paired.mjs';
 import {mountForecastSnapshotAudit} from './phase2-forecast-snapshot-audit-panel.mjs';
 import {mountForecastSessionPanel} from './phase2-forecast-session-panel.mjs';
 import {mountForecastParametersPanel} from './phase2-forecast-parameters-panel.mjs';
@@ -668,6 +668,16 @@ function paired(){
    const labels={better:'개선',equal:'동일',worse:'악화'};
    const outcomes=pairedBenchmarkOutcomes(r);
    if(!outcomes.length)line(joint,'p','비교 가능한 동일 설정 표본 없음');
+   const overlap=jointLossOverlap(r,outcomes);
+   if(outcomes.length&&!overlap.length)line(joint,'p','선택한 모든 모델의 동일 설정 자료가 필요해 모델 간 중복 비교를 보류합니다.');
+   for(const x of overlap){
+    const d=line(joint,'details','');d.dataset.lossOverlap=x.timing;
+    const c=x.counts;
+    line(d,'summary',timing[x.timing]+' · 두 기준 모두 미달한 모델 수 · 전체 모델 '+c.all+'건 · 일부(2개 이상, 전체 제외) '+c.some+'건 · 한 모델 '+c.one+'건 · 없음 '+c.none+'건');
+    line(d,'p','공통 '+x.rows.length+'개 기간 중 두 기준에 모두 미달한 모델이 있는 기간만 표시합니다. 미달이 없어도 동률이 포함될 수 있습니다.');
+    for(const w of x.rows)if(w.losses.length)
+     line(d,'p',w.baseDate+' → '+w.targetDate+' · '+w.losses.length+'/'+r.metrics.length+'개 · '+w.losses.map(m=>model(m.modelId)).join(', '));
+   }
    for(const x of outcomes){
     const item=line(joint,'details','');item.dataset.jointModel=x.modelId;
     line(item,'summary',model(x.modelId)+' · '+timing[x.timing]+' · '+x.n+'건 · 양쪽 개선 '+x.betterBoth+'건 · 양쪽 악화 '+x.worseBoth+'건');

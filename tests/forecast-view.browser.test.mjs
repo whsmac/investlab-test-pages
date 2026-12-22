@@ -389,6 +389,9 @@ test('745 paired cumulative error chart preserves fixed evaluation and exact cum
  assert.match(await joint.locator('[data-joint-model="B"] > summary').innerText(),/3건 · 양쪽 개선 2건 · 양쪽 악화 1건/);
  await joint.locator('[data-joint-model="A"] > summary').click();
  assert.match(await joint.innerText(),/보합 대비 동일 · 상승 대비 악화 · 2건/);
+ const overlap=joint.locator('[data-loss-overlap]');
+ await overlap.locator('summary').click();
+ assert.match(await overlap.innerText(),/전체 모델 1건.*한 모델 0건 · 없음 2건.*2024-03-12 · 2\/2개/s);
  const loss=joint.locator('[data-joint-loss="A"]');
  await loss.locator('summary').click();
  assert.match(await loss.innerText(),/실제 보합 1건.*2024-03-12 · 실제 보합 · 예측 -5(?:\.0+)?% · 실제 0(?:\.0+)?%/s);
