@@ -25,3 +25,13 @@ test('837 institution query retains exact UTC cutoff/month window, original targ
  assert.equal(institutionPublicationSince(x.cutoff,1),x.since);const link=researchComposeLink('14',x),h=link.slice(link.indexOf('#'));assert.ok(h.length<=320);assert.deepEqual(parseSharedCompose(h),{module:'14',ticker:'SPX',research:x});assert.match(researchComposeText('14',x),/2024-12.*선택 발표 목표.*2024-03-10/);assert.equal(researchComposeLink('14',{...x,sourceUrl:'https://example.org'}),null);assert.equal(researchComposeLink('14',{...x,since:'2024-03-01T23:10:00.000Z'}),null);assert.equal(researchComposeLink('14',{...x,published:'2024-02-01T00:00:00Z'}),null);assert.equal(researchComposeLink('14',{...x,mode:'history'}),null);assert.equal(researchComposeLink('14',{...x,selectedTarget:'2025'}),null);assert.equal(researchComposeLink('14',{...x,target:'2024-13'}),null);assert.equal(researchComposeLink('14',{...x,published:''}),null);
  const all={...x,months:0,since:'',target:'',selectedTarget:'',published:'',mode:'history',unit:'qualitative'};assert.deepEqual(parseSharedCompose(researchComposeLink('14',all).split('#').map((s,i)=>i?'#'+s:s)[1]).research,all);
 });
+
+test('1115 shared dates match forecast calendar on leap days without importing forecast execution',()=>{
+ const source=readFileSync(new URL('../src/analysis/shared-compose-context.mjs',import.meta.url),'utf8');
+ assert.match(source,/from '.\/phase2-scenario-calendar\.mjs'/);
+ assert.doesNotMatch(source,/phase2-long-scenarios|buildLongScenario/);
+ const x={ticker:'SPX',base:'2024-02-29',target:'2025-02-28',months:12};
+ assert.deepEqual(normalizeResearchCompose('10',x),x);
+ assert.equal(normalizeResearchCompose('10',{...x,target:'2025-03-01'}),null);
+ assert.equal(normalizeResearchCompose('10',{...x,months:9}),null);
+});

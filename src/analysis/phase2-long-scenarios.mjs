@@ -1,18 +1,12 @@
 import {compareStructuralPeriods} from './phase2-structural-period-compare.mjs';
 // D5 22-3~5,13~15,23,25,28: explicit user assumptions, not model forecasts.
 import {parseResearchInstant} from './phase2-common-contracts.mjs';
-export const LONG_HORIZONS=Object.freeze([3,6,12,24,36]);
+import {LONG_HORIZONS,scenarioTargetDate,isScenarioDate as day} from './phase2-scenario-calendar.mjs';
+export {LONG_HORIZONS,scenarioTargetDate};
 export const SCENARIOS=Object.freeze(['optimistic','base','pessimistic']);
 const req=(v,m)=>{if(!v)throw Error(m);};
-const day=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&parseResearchInstant(d+'T00:00:00Z')!==null;
 const amount=v=>Number.isFinite(v)&&v>=0&&v<=1e15;
 const returnOK=v=>v===null||Number.isFinite(v)&&v>=-100&&v<=10000;
-export function scenarioTargetDate(baseDate,months){
- req(day(baseDate)&&baseDate>='2000-01-01'&&LONG_HORIZONS.includes(months),'기준일 또는 전망기간 오류');
- const d=new Date(baseDate+'T00:00:00Z'),n=d.getUTCDate();d.setUTCDate(1);d.setUTCMonth(d.getUTCMonth()+months);
- d.setUTCDate(Math.min(n,new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate()));
- return d.toISOString().slice(0,10);
-}
 export function compareCashAllocation({total,cash,targetCashPct,assetReturnPct}){
  req(amount(total)&&total>0&&amount(cash)&&cash<=total&&Number.isFinite(targetCashPct)&&targetCashPct>=0&&targetCashPct<=100&&returnOK(assetReturnPct)&&assetReturnPct!==null,'가상 포트폴리오 조건 오류');
  const targetCash=total*(targetCashPct/100),originalRisk=total-cash,newRisk=total-targetCash;

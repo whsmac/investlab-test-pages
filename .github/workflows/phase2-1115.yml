@@ -1,0 +1,21 @@
+name: Phase 2 forecast calendar
+on:
+  push:
+    branches: ['verify/phase2-1115-calendar-20261222']
+permissions:
+  contents: read
+jobs:
+  episode:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test tests/account-scenario-presentation.test.mjs tests/pattern-reopen-context.test.mjs tests/phase2-chart-focus.test.mjs tests/phase2-common-contracts.test.mjs tests/phase2-horizon-research.test.mjs tests/phase2-long-scenarios.test.mjs tests/phase2-menu-integration.test.mjs tests/phase2-naming-scope-854.test.mjs tests/phase2-portfolio-paths.test.mjs tests/phase2-structural-period-compare.test.mjs tests/shared-compose-context.test.mjs
+      - run: npm install --no-save --package-lock=false playwright
+      - run: npx playwright install chromium --only-shell
+      - run: node --test tests/research-compose-selection.browser.test.mjs tests/phase2-horizon-balance.browser.test.mjs
