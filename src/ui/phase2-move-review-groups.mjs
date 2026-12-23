@@ -1,3 +1,4 @@
+import {researchIndexLabel,researchObservationPeriod} from './phase2-research-display.mjs';
 import {createMoveReview} from '../analysis/phase2-move-review-groups.mjs';
 function add(root,tag,text=''){
  const el=document.createElement(tag);
@@ -78,6 +79,38 @@ export function mountMoveReview(root,inputs,typeLabel){
   };
   function update(){download.disabled=!consent.checked||!groups.childElementCount;upload.disabled=!consent.checked;chosen.textContent='선택 '+selected.size+'개';save.disabled=!selected.size;}
   const side=x=>({up:'상승',down:'하락',flat:'보합'})[x.direction];
+  const comparison=add(box,'details');
+  add(comparison,'summary','두 조건의 중복과 고유 사건 비교');
+  add(comparison,'p','같은 관측 신호와 사용자가 같은 사건으로 분류한 경우를 따로 셉니다. 두 조건 외의 미분류 신호는 이 비교에 포함하지 않습니다.');
+  const choices=review.report().rows;
+  comparison.hidden=choices.length<2;
+  function choose(label,initial){
+   const select=add(add(comparison,'label',label+' '),'select');
+   select.style.cssText='display:block;max-width:100%;min-height:44px';
+   for(const [i,x] of choices.entries()){
+    const name=x.kind?typeLabel(x):researchObservationPeriod(x.window)+' · '+x.threshold+'% 이상';
+    select.add(new Option(researchIndexLabel(x.ticker)+' · '+side(x)+' · '+name,String(i)));
+   }
+   select.selectedIndex=initial;
+   select.onchange=compare;
+   return select;
+  }
+  const first=choose('첫 조건',0),second=choose('둘째 조건',1);
+  const result=add(comparison,'div');result.dataset.reviewComparison='';result.setAttribute('role','status');
+  function compare(){
+   result.replaceChildren();
+   if(comparison.hidden)return;
+   if(first.value===second.value){add(result,'p','서로 다른 두 조건을 선택하세요.');return;}
+   const x=review.compareConditions(Number(first.value),Number(second.value));
+   if(!x.coverage){add(result,'p','계산 가능한 관측 구간이 없는 조건이 있어 비교를 보류합니다.');return;}
+   add(result,'p','고유 신호 '+x.hits+'개 · 두 조건에 중복된 신호 '+x.sharedIntervals+'개');
+   if(!x.partition){add(result,'p','미분류 신호 '+x.pending+'개 · 사건 수 비교 보류');return;}
+   add(result,'p','사용자 분류 기준 고유 사건 '+x.declaredEvents+'건 · 실제 독립성 미확인');
+   for(const [key,title] of [['both','두 조건 공통'],['leftOnly','첫 조건만'],['rightOnly','둘째 조건만']]){
+    const ids=x.partition[key];
+    add(result,'p',title+' '+ids.length+'건'+(ids.length?' · 사건 번호 '+ids.join(', '):''));
+   }
+  }
   const label=x=>x.kind?x.ticker+' '+typeLabel(x)+' · '+side(x)+' · 관측 '+x.observationDate+' · 확인 '+x.date+' · '+x.signalId:x.ticker+' '+x.baseDate+' ~ '+x.date+' · '+x.window+'관측일 '+x.returnPct.toFixed(2)+'% · 기준 '+x.thresholds.join('/' )+'%';
   function renderList(){
    list.replaceChildren();
@@ -97,7 +130,7 @@ export function mountMoveReview(root,inputs,typeLabel){
    const r=review.report();
    totals.dataset.reviewPending=String(r.total.pending);
    totals.textContent='고유 구간 '+r.total.hits+'개 · 등록 '+r.groups.length+'건 · '+summary(r.total);
-   rows.replaceChildren();groups.replaceChildren();
+   compare();rows.replaceChildren();groups.replaceChildren();
    for(const x of r.rows)add(rows,'p',x.kind?x.ticker+' '+typeLabel(x)+' · '+side(x)+' · 신호 '+x.hits+'건 · '+summary(x):x.ticker+' '+x.window+'관측일 '+(x.direction==='up'?'상승':'하락')+' '+x.threshold+'% 이상 · '+(x.observed?'충족 '+x.hits+' / 계산 가능 '+x.observed+' · '+summary(x):'계산 가능 구간 없음'));
    for(const g of r.groups){
     const d=add(groups,'details');

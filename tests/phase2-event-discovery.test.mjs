@@ -394,3 +394,29 @@ test('late member conflict and forged counts never partly restore',()=>{
  assert.throws(()=>b.restore(saved));assert.equal(b.report().groups.length,1);
  assert.deepEqual(r.snapshot(),saved);
 });
+test('two conditions distinguish shared intervals from declared events across tickers',()=>{
+ const input=[reviewInput('NDX'),reviewInput('SPX')],r=createMoveReview(input);
+ const at=(ticker,threshold)=>r.report().rows.findIndex(x=>x.ticker===ticker&&x.threshold===threshold&&x.direction==='down');
+ const a=at('NDX',3),b=at('SPX',5),c=at('NDX',5);
+ const by=t=>r.items.filter(x=>x.ticker===t).map(x=>x.id);
+ const [n1,n2]=by('NDX'),[s1,s2]=by('SPX');
+ const shared=r.assign([n1,s1],'joint');
+ const first=r.assign([n2],'single');
+ assert.equal(r.compareConditions(a,b).partition,null);
+ assert.equal(r.compareConditions(a,c).sharedIntervals,2);
+ assert.equal(r.compareConditions(a,c).declaredEvents,2);
+ const last=r.assign([s2],'second');
+ const x=r.compareConditions(a,b);
+ assert.deepEqual(x.partition,{both:[shared],leftOnly:[first],rightOnly:[last]});
+ assert.deepEqual([x.hits,x.sharedIntervals,x.declaredEvents,x.independentEvents],[4,0,3,null]);
+ const copy=createMoveReview(input);copy.restore(JSON.parse(JSON.stringify(r.snapshot())));
+ assert.deepEqual(copy.compareConditions(a,b),x);
+ r.remove(shared);assert.equal(r.compareConditions(a,b).pending,2);
+ assert.throws(()=>r.compareConditions(a,a));assert.throws(()=>r.compareConditions(0,-1));
+});
+test('zero occurrences and unavailable windows are distinct in a condition pair',()=>{
+ const r=createMoveReview([reviewInput('SPX',[100,101],{windows:[1,3],direction:'up'})]);
+ assert.equal(r.compareConditions(0,1).declaredEvents,0);
+ assert.equal(r.compareConditions(0,2).coverage,false);
+ assert.equal(r.compareConditions(0,2).declaredEvents,null);
+});

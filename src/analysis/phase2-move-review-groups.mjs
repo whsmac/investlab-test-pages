@@ -65,6 +65,23 @@ export function createMoveReview(inputs){
   }
   return {hits:members.size,pending,reviewedGroups:distinct.size,declaredEvents:pending||!observed?null:distinct.size};
  }
+ function compareConditions(leftIndex,rightIndex){
+  const all=Array.from(conditions.values());
+  if(leftIndex===rightIndex||![leftIndex,rightIndex].every(i=>Number.isInteger(i)&&i>=0&&i<all.length))
+   throw Error('서로 다른 두 조건을 선택하세요.');
+  const left=all[leftIndex],right=all[rightIndex];
+  const unique=new Set([...left.members,...right.members]);
+  const coverage=[left,right].every(x=>x.kind||x.observed>0);
+  const totals=count(unique,coverage);
+  const sharedIntervals=[...left.members].filter(id=>right.members.has(id)).length;
+  const result={...totals,coverage,sharedIntervals,partition:null,independentEvents:null};
+  // A pending member may join an existing group on either side.
+  if(totals.declaredEvents===null)return result;
+  const numbers=row=>new Set([...row.members].map(id=>owners.get(id)));
+  const a=numbers(left),b=numbers(right);
+  result.partition={both:[...a].filter(n=>b.has(n)),leftOnly:[...a].filter(n=>!b.has(n)),rightOnly:[...b].filter(n=>!a.has(n))};
+  return result;
+ }
  function report(){
   const rows=Array.from(conditions.values(),({members,...r})=>({...r,...count(members,r.kind||r.observed)}));
   return {rows,total:count(new Set(intervals.keys()),rows.every(r=>r.kind||r.observed>0)&&rows.length>0),
@@ -102,5 +119,5 @@ export function createMoveReview(inputs){
   }
   return proposed.length;
  }
- return {assign,remove,report,snapshot,restore,owner:id=>owners.get(id),items:Array.from(intervals.values()).sort((a,b)=>b.date.localeCompare(a.date)||a.id.localeCompare(b.id))};
+ return {assign,remove,compareConditions,report,snapshot,restore,owner:id=>owners.get(id),items:Array.from(intervals.values()).sort((a,b)=>b.date.localeCompare(a.date)||a.id.localeCompare(b.id))};
 }

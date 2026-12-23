@@ -185,6 +185,13 @@ test('609 separate index thresholds change only the intended index hit count and
  await box.evaluate(el=>{for(let n=el;n;n=n.parentElement)if(n.tagName==='DETAILS')n.open=true;});
  const remaining=box.locator('[data-review-pending]');
  await remaining.waitFor({state:'attached'});
+ const cross=box.locator('[data-review-comparison]');
+ assert.match(await cross.textContent(),/고유 신호/);
+ const secondCondition=box.locator('select').nth(1);
+ await secondCondition.evaluate(el=>{el.selectedIndex=0;el.dispatchEvent(new Event('change'));});
+ assert.match(await cross.textContent(),/서로 다른 두 조건/);
+ await secondCondition.evaluate(el=>{el.selectedIndex=1;el.dispatchEvent(new Event('change'));});
+ assert.match(await cross.textContent(),/중복된 신호/);
  const before=Number(await remaining.getAttribute('data-review-pending'));
  assert.ok(before>=2);
  await box.locator('input').first().evaluate(el=>el.click());
