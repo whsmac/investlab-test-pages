@@ -1,3 +1,4 @@
+import {researchModelLabel} from './phase2-research-display.mjs';
 import {mountCommonPerformance,mountLinkedWarning,showSelectedPerformance} from './phase2-forecast-linked-performance.mjs';
 import {renderEventSourceReview} from './phase2-notebook-reference-review.mjs';
 import {eventObservedPath} from '../analysis/phase2-event-observed-path.mjs';
@@ -37,7 +38,7 @@ let packet=null,data=null,epoch=0,asOf=null,chosen=new Set(),view=null,anchors=[
 // Fixed colors for the existing six research model IDs; unknown profiles are not assigned an approved identity.
 const colors=Object.freeze({A:'#7cb8ff',B:'#f1b866',C:'#74d5b4',D:'#d6a0ff',E:'#ff8e98',F:'#a6d66e'});
 const modelColor=id=>Object.hasOwn(colors,id)?colors[id]:'#b2bfd5';
-const model=id=>{const d=researchModelDefinition(id);return d?d.label+' ('+d.id+')':id+' (명칭 확인 필요)';};
+const model=researchModelLabel;
 function profileText(d){return '초기 연구 설정: 기술적 분석 '+d.weights.technical+'% · 거시경제 '+d.weights.macro+'% · 파동 '+d.weights.wave+'% · 파생상품 수급 '+d.weights.derivatives+'%';}
 function showModelProfiles(){
  const root=$('fvProfileRows');root.replaceChildren();
@@ -1009,7 +1010,7 @@ $('pfrFile').onchange=async()=>{
   line(timing,'h4','최초 판단 기록시각 대조');
   line(timing,'p','가격 방향만 비교합니다. 종료 수익률 +5% 이상은 상승, −5% 이하는 하락, 그 사이는 횡보입니다. 경제 국면 판정이나 실제 발행 인증은 포함하지 않습니다.');
   line(timing,'p','전체 공통 표본 중 전 모델 발행시각 일치 '+r.timing.atIssue+'건 · 당일 지연 입력 '+r.timing.laterSameDay+'건 · 과거 모의 '+r.timing.simulated+'건');
-  if(r.timing.atIssue)for(const m of r.timing.models)line(timing,'p',m.modelId+' · 발행시각 일치 표본 적중 '+m.correct+'/'+m.n+' · '+pct(m.accuracy));
+  if(r.timing.atIssue)for(const m of r.timing.models)line(timing,'p',model(m.modelId)+' · 발행시각 일치 표본 적중 '+m.correct+'/'+m.n+' · '+pct(m.accuracy));
   else line(timing,'p','발행시각에 모두 기록된 표본이 없어 해당 적중률을 보류합니다.');
   const paths=line(root,'details','');paths.id='pfrPaths';
   line(paths,'summary','종료 방향별 중간 경로 · 중간 종가 확보 '+r.pathGroups.reduce((n,g)=>n+g.observed,0)+'/'+r.includedCount+'건');
@@ -1021,16 +1022,16 @@ $('pfrFile').onchange=async()=>{
   line(paths,'h4','명시 방향이 맞았던 기간의 중간 움직임');
   line(paths,'p','상승 적중은 중간 −5% 이하, 하락 적중은 +5% 이상, 횡보 적중은 어느 한쪽에 도달한 경우를 셉니다. 모델마다 적중한 기간은 다를 수 있습니다.');
   for(const model of r.hitPaths){
-   if(!model.groups.some(g=>g.hits))line(paths,'p',model.modelId+' · 적중 사례 없음');
+   if(!model.groups.some(g=>g.hits))line(paths,'p',researchModelLabel(model.modelId)+' · 적중 사례 없음');
    for(const g of model.groups)if(g.hits){
     const detail=g.observed?'중간 기준 도달 '+g.excursions+'/'+g.observed+'건 ('+pct(g.share)+')':'중간 경로 비교 보류';
-    line(paths,'p',model.modelId+' · '+labels[g.label]+' 적중 '+g.hits+'건 · '+detail+' · 중간 종가 미확보 '+g.missing+'건');
+    line(paths,'p',researchModelLabel(model.modelId)+' · '+labels[g.label]+' 적중 '+g.hits+'건 · '+detail+' · 중간 종가 미확보 '+g.missing+'건');
    }
   }
   line(paths,'p','관측 공백이나 장중 움직임은 확인할 수 없습니다. 종료 방향 적중률은 그대로 유지합니다.');
   line(root,'h4',r.mode==='historical-simulation'?'과거 모의 표본':'전체 공통 표본 · 당일 지연 입력 포함');
   for(const m of r.models){
-   const d=line(root,'details','');line(d,'summary',m.modelId+' · 적중 '+m.correct+'/'+m.n+' · 정확도 '+pct(m.accuracy));line(d,'p','균형 정확도 '+pct(m.balancedAccuracy)+' · 횡보 고정 기준 '+pct(m.sidewaysBenchmark));line(d,'p','단순 고정 방향 동일표본: '+m.fixedBenchmarks.map(b=>labels[b.label]+' '+pct(b.accuracy)).join(' · ')+' (최고값 사후 선택 아님)');line(d,'p','최초 수치 전망의 방향 환산 적중 '+m.endpointImpliedCorrect+'/'+m.n+' · '+pct(m.endpointImpliedAccuracy)+' · 명시 국면/수치 방향 일치 '+m.explicitImpliedAgreementCount+'/'+m.n+' · '+pct(m.explicitImpliedAgreementRate)+' (명시 예측을 대체하지 않음)');
+   const d=line(root,'details','');line(d,'summary',model(m.modelId)+' · 적중 '+m.correct+'/'+m.n+' · 정확도 '+pct(m.accuracy));line(d,'p','균형 정확도 '+pct(m.balancedAccuracy)+' · 횡보 고정 기준 '+pct(m.sidewaysBenchmark));line(d,'p','단순 고정 방향 동일표본: '+m.fixedBenchmarks.map(b=>labels[b.label]+' '+pct(b.accuracy)).join(' · ')+' (최고값 사후 선택 아님)');line(d,'p','최초 수치 전망의 방향 환산 적중 '+m.endpointImpliedCorrect+'/'+m.n+' · '+pct(m.endpointImpliedAccuracy)+' · 명시 국면/수치 방향 일치 '+m.explicitImpliedAgreementCount+'/'+m.n+' · '+pct(m.explicitImpliedAgreementRate)+' (명시 예측을 대체하지 않음)');
    for(const c of m.perClass)line(d,'p',labels[c.label]+' · 실제 '+c.actualCount+'건 · 예측 '+c.predictedCount+'건 · 포착률 '+pct(c.recall)+' · 정밀도 '+pct(c.precision));
    line(d,'p','혼동행렬: 실제 → 예측 (상승 / 횡보 / 하락)');m.matrix.forEach((a,i)=>line(d,'p',labels[PRICE_REGIMES[i]]+' → '+a.join(' / ')));
   }

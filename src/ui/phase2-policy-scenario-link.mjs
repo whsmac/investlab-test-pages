@@ -1,3 +1,4 @@
+import {researchIndexLabel,researchObservationPeriod} from './phase2-research-display.mjs';
 import {CORE_INDICATORS} from '../analysis/phase2-core-indicators.mjs';
 import {savedForecastReview} from './phase2-forecast-references-panel.mjs';
 import {compareSavedPolicyContext,matchPolicyReference,readPolicyStudy,POLICY_PATHS} from '../analysis/phase2-policy-contrast.mjs';
@@ -6,7 +7,7 @@ let ref=null,linked=null,epoch=0;
 function render(){const root=$('psOutput');root.replaceChildren();if(!ref){$('psStatus').textContent='정책 환경 연구 참조 미연결';return;}
  try{const m=matchPolicyReference(ref,{asOf:new Date().toISOString(),consent:true,ticker:$('lsTicker').value,baseDate:$('lsDate').value,months:Number($('lsHorizon').value)});if(!m.matched){$('psStatus').textContent='참조 불일치: 지수·기준일을 확인하세요. 자동 변경하지 않습니다.';return;}
  const x=m.reference;$('psStatus').textContent='선언 지수·기준일 일치 · 실제 자료와 기준점 미검증';
- add(root,'p',x.researchId+' · 버전 '+x.dataVersion+' · '+x.ticker+' · '+x.baseDate+' · 비교시점 '+x.cutoff+' · 사례 '+x.caseIds.join(', '));
+ add(root,'p',x.researchId+' · 버전 '+x.dataVersion+' · ' +researchIndexLabel(x.ticker)+' · '+x.baseDate+' · 비교시점 '+x.cutoff+' · 사례 '+x.caseIds.join(', '));
  const t=m.timing;
  const saved=savedForecastReview();
  let link=compareSavedPolicyContext(m,saved);
@@ -18,7 +19,7 @@ function render(){const root=$('psOutput');root.replaceChildren();if(!ref){$('ps
   add(section,'p','비교 구간 '+c.queryStart+' ~ '+c.queryEnd+' · 선택 순위 '+s.rank+' / '+c.matchCount+' · 거리 '+s.distancePct+'%');
   add(section,'p','수익률 기준일 '+s.end+' · 관측 종료 '+s.outcomeEnd);
   add(section,'p','정책 발표 직전 종가와 유사패턴 종료일 종가의 날짜가 다르면 등락 방향도 달라질 수 있습니다.');
-  add(section,'p','과거 사례 이후 '+c.horizon+'관측일 수익률 '+s.forwardReturnPct+'% · 최대 낙폭 '+s.maxDrawdownPct+'% · 향후 전망치로 사용하지 않습니다.');
+  add(section,'p','과거 사례 이후 '+researchObservationPeriod(c.horizon)+' 수익률 '+s.forwardReturnPct+'% · 최대 낙폭 '+s.maxDrawdownPct+'% · 향후 전망치로 사용하지 않습니다.');
   if(linked.basis){
    const names={hike:'금리 인상','hike-slowdown':'인상 속도 둔화','hike-stop':'인상 중단',hold:'동결',cut:'금리 인하','dovish-remarks':'완화 발언','qt-change':'양적긴축 변경',unknown:'유형 미확인'};
    const b=linked.basis;

@@ -21,6 +21,10 @@ test('seven actual navigation destinations, active label, touch size and legacy 
  const [file,label]=destinations[i],nav=p.locator('nav.phase2-nav');
  assert.equal(new URL(p.url()).pathname,'/'+file);
  assert.equal(await p.locator('h1').innerText(),label);
+ if(file==='market-inflection-research.html'){
+  assert.equal(await p.locator('#edLevStatus').textContent(),'나스닥100 (NDX)·TQQQ 자료 미연결');
+  assert.match(await p.locator('label').filter({has:p.locator('#edLevFile')}).textContent(),/나스닥100 .*INVESTLAB_NDX_TQQQ_LOCAL_V1/);
+ }
  if(file==='market-inflection-research.html')assert.equal(await p.title(),'INVESTLAB | 시장 주요 이벤트 연구');
  if(file==='market-research-overview.html')assert.equal(await p.locator('a[href="market-inflection-research.html"]').filter({hasText:/^시장 주요 이벤트 연구$/}).count(),1);
  if(file==='pattern-research.html'){const purpose=p.locator('#patternResearchPurpose');assert.equal(await p.title(),'INVESTLAB | 과거 유사패턴 연구');assert.equal(await purpose.isVisible(),true);assert.equal(await purpose.innerText(),'과거와 현재의 시장 흐름을 비교하고 패턴이 반복되는 원인과 이후 주가 움직임을 연구합니다. 반복 여부와 원인은 검증할 연구가설이며, 미래 주가의 반복을 전제하지 않습니다.');assert.match(await p.locator('#patternFormation > p').first().innerText(),/검증할 연구가설/);assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);}

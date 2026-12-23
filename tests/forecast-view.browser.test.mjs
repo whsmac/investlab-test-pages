@@ -68,12 +68,12 @@ test('D7 chart local import, filters, revision, date detail and privacy across f
    await p.waitForFunction(()=>document.querySelector('#pfrStatus').textContent.includes('공통 표본 1/1건'));assert.match(await p.locator('#pfrStatus').innerText(),/나스닥100|S&P500/);
    assert.match(await p.locator('#pfrMetrics').textContent(),/적중 1\/1/);
    assert.match(await p.locator('#pfrMetrics').textContent(),/단순 고정 방향 동일표본: 상승 100% · 횡보 0% · 하락 0%/);assert.match(await p.locator('#pfrMetrics').textContent(),/최초 수치 전망의 방향 환산 적중 1\/1 · 100% · 명시 국면\/수치 방향 일치 1\/1/);
-   assert.match(await p.locator('#pfrTiming').innerText(),/발행시각 일치 표본 적중 1\/1/);
+   assert.match(await p.locator('#pfrTiming').innerText(),/기술적 분석 \(A\) · 발행시각 일치 표본 적중 1\/1/);
    const audit=p.locator('#pfrAudit');
    await p.locator('#pfrLocal').getByText('표본 및 제외 근거',{exact:true}).click();
    await audit.locator('summary').first().click();
    assert.match(await p.locator('#pfrPaths').textContent(),/중간 종가 확보 1[/]1건.*종료 상승 1건.*양쪽 미관측 1건/s);
-   assert.match(await p.locator('#pfrPaths').textContent(),/A · 상승 적중 1건 · 중간 기준 도달 0[/]1건 .*중간 종가 미확보 0건/);
+   assert.match(await p.locator('#pfrPaths').textContent(),/기술적 분석 \(A\) · 상승 적중 1건 · 중간 기준 도달 0[/]1건 .*중간 종가 미확보 0건/);
    assert.match(await audit.innerText(),/목표일 전 첫 관측 · [＋+]5% 이상 미관측 · −5% 이하 미관측/);
    assert.match(await audit.innerText(),/관측 종가 최대 낙폭 -1.*2024-01-02 → 2024-01-05/);
    await p.locator('#pfrAuditFilter').selectOption('excluded');
