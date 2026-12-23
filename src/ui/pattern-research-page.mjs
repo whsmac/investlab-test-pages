@@ -1,3 +1,4 @@
+import {mountPatternModelChoices} from './phase2-pattern-model-choices.mjs';
 import {episodeChangeLedger} from '../analysis/phase2-pattern-window.mjs';
 import {mountPatternFlow} from './phase2-pattern-institution-flow.mjs';
 import {freezeAdvancedReplay,revealAdvancedReplay,compareFrozenSelections,pairedReplaySteps} from '../analysis/phase2-advanced-replay.mjs';
@@ -323,6 +324,7 @@ function clearAdvancedFactors(preserveRange=false){ if(preserveRange!==true)adva
 for(const f of ADVANCED_PATTERN_FACTORS){
  const l=document.createElement('label'),i=document.createElement('input');i.type='checkbox';i.value=f.id;i.checked=['price','moving-average'].includes(f.id);i.addEventListener('change',clearAdvancedFactors);l.append(i,document.createTextNode(f.label+(f.connected?'':' (자료 연결 미완료)')));$('advancedFactorChoices').append(l);
 }
+mountPatternModelChoices($('advancedControls'),$('advancedFactorChoices'),$('advancedFactorResearch'));
 const flowPanel=mountPatternFlow($('advancedFactorChoices'),()=>invalidateFactor('institution-flow'));
 const positionPanel=mountPatternFlow($('advancedFactorChoices'),()=>invalidateFactor('derivatives'),true);
 const cycleCheck=$('advancedFactorChoices').querySelector('input[value="institution-cycle"]');

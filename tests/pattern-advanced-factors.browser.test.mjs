@@ -124,6 +124,15 @@ test('822 advanced factor research on the actual screen changes search weights, 
  assert.equal(await proof.count(),0);assert.equal(await p.locator('#patternPositionConsent').isChecked(),false);
  await choose(['institution-cycle']);await p.locator('#evaluationMonth').selectOption('12');await run();
  assert.match(await p.locator('[data-advanced-cycle]').innerText({timeout:5000}),/연간 평가월 12월 가정/);
+ const model=p.locator('#patternModelChoice');
+ assert.equal(await model.locator('option').count(),7);
+ await choose([]);
+ await model.selectOption('F');await p.locator('#patternModelChoices button').click();
+ assert.deepEqual(await factors.evaluateAll(ns=>ns.filter(n=>n.checked).map(n=>n.value)),['price','moving-average','macro','wave','derivatives']);
+ await run();assert.match(await p.locator('#advancedFactorStatus').innerText(),/자료 연결 미완료/);
+ await model.selectOption('A');await p.locator('#patternModelChoices button').click();
+ await run();assert.deepEqual(await keys(),['price','gap','slope','order']);
+ await choose(['price']);assert.equal(await model.inputValue(),'');
  assert.deepEqual(errors,[]);assert.ok(requests.every(u=>u.startsWith(origin)));
  }finally{await c.close();}}}finally{await b.close();}
 });
