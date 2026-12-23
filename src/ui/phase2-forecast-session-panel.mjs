@@ -25,8 +25,21 @@ export function mountForecastSessionPanel(root,{getContext,canRead,selectTarget}
  const result=el(panel,'div');result.id='fvSessionsResult';let local=null,generation=0,warning='';
  const groups=[['missing','선언 거래일 · 관측 누락'],['nonSession','선언 비거래일 · 관측 입력 있음'],['outside','선언 범위 밖 관측'],['notCompleted','현재일·미래일 관측']];
  const list=(k,title,items)=>{const d=el(result,'details');d.dataset.sessionGroup=k;el(d,'summary',title+' '+items.length+'건');if(!items.length){el(d,'p','해당 없음');return;}const ul=el(d,'ul');for(const date of items.slice(0,30))el(ul,'li',date);if(items.length>30)el(d,'p','처음 30건 표시 · 나머지는 위 조회기간을 좁혀 확인하세요.');};
+ // A render clears the old view before constructing its replacement. Keep only
+ // disclosure preferences across that transient empty state, never file contents.
+ let durationWasOpen=false,pairsWereOpen=false,openGroups=new Set();
  function sync(){
-  file.disabled=!consent.checked||!canRead();for(const input of inputs)input.disabled=file.disabled;const durationWasOpen=result.querySelector('#fvSessionDurations')?.open??false,pairsWereOpen=result.querySelector('#fvSessionPairDetails')?.open??false;const openGroups=new Set([...result.querySelectorAll('details[data-session-group][open]')].map(d=>d.dataset.sessionGroup));result.replaceChildren();
+  file.disabled=!consent.checked||!canRead();
+  for(const input of inputs)input.disabled=file.disabled;
+  if(!local||warning||file.disabled){
+   durationWasOpen=pairsWereOpen=false;
+   openGroups.clear();
+  }else if(result.childElementCount){
+   durationWasOpen=result.querySelector('#fvSessionDurations')?.open??false;
+   pairsWereOpen=result.querySelector('#fvSessionPairDetails')?.open??false;
+   openGroups=new Set([...result.querySelectorAll('details[data-session-group][open]')].map(d=>d.dataset.sessionGroup));
+  }
+  result.replaceChildren();
   if(warning||!local){status.textContent=warning||'거래일 자료 미연결';return;}
   const c=getContext();if(!c||!canRead()){status.textContent='유효한 예측 조회기간을 먼저 선택하세요';return;}
   try{
