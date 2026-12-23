@@ -82,3 +82,38 @@ export function readQuickTranscript(bytes,name){
  require(body.trim().length>0&&body.length<=5000,'빈 파일 또는 5,000자 초과 · 나누어 선택하세요.');
  return body;
 }
+
+// Resolve exact parent versions. A revision of the parent never inherits
+// children that were written against the earlier text.
+export function privateThread(records,selected){
+ const key=r=>JSON.stringify([r.id,r.version]);
+ const by=new Map(records.map(r=>[key(r),r]));
+ require(selected&&by.has(key(selected))&&by.size===records.length,'원본 버전 확인 필요');
+ function root(r){
+  const seen=new Set();
+  while(r.related){
+   require(!seen.has(key(r)),'원본 연결 순환');
+   seen.add(key(r));
+   r=by.get(key(r.related));
+   require(r,'연결 원본 없음');
+  }
+  return key(r);
+ }
+ const wanted=root(by.get(key(selected)));
+ return records.filter(r=>root(r)===wanted).map(r=>({
+  record:r,parent:r.related?by.get(key(r.related)):null,current:key(r)===key(selected)
+ }));
+}
+
+export function appendPrivateReply(records,body,{parent,kind,requestId,id,now,sourceUrl=''}={}){
+ require(['question','ai_response','idea','research_note'].includes(kind),'후속 기록 유형 확인 필요');
+ const original=records.find(r=>r.id===parent?.id&&r.version===parent?.version);
+ require(original&&original.visibility==='private_tab','현재 탭에 연결할 원본 버전이 없습니다.');
+ require(idOk(requestId)&&!records.some(r=>r.related?.requestId===requestId),'후속 기록 식별자 확인 필요');
+ const content=text(body,5000,1);
+ require(!sourceUrl||quickDraftSources(content).includes(sourceUrl),'본문에서 출처를 다시 선택하세요.');
+ const title=Array.from(content.split(/\r?\n/)[0]).slice(0,75).join('');
+ return saveDraft(records,{kind,topic:original.topic,tickers:original.tickers,title,body:content,sourceUrl,
+  author:kind==='ai_response'?'사용자 입력 AI 답변':'',publishedDate:'',observedDate:'',expiresDate:'',evidence:'',counterargument:''},
+  {id,now,related:{id:original.id,version:original.version,requestId}});
+}

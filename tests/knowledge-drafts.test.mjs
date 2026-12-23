@@ -47,3 +47,29 @@ test('간편 입력은 지원하지 않는 링크를 출처로 승격하지 않�
  assert.deepEqual(quickDraftSources(body),[]);
  assert.equal(saveQuickDraft([],body,{id:'note',now})[0].sourceUrl,'');
 });
+
+import {appendPrivateReply,privateThread} from '../src/analysis/knowledge-drafts.mjs';
+import {exportBackup,restoreBackup} from '../src/analysis/knowledge-backup.mjs';
+test('17-29 질문·AI 답변·추가 질문·가설은 원본 수정 후에도 당시 버전에 연결된다',()=>{
+ let r=saveDraft([],{...draft,kind:'question'},{id:'q',now});
+ for(const kind of ['ai_response','question','idea','research_note']){
+  r=appendPrivateReply(r,'본문 '+kind,{parent:r.at(-1),kind,requestId:'ref-'+r.length,id:'reply-'+r.length,now});
+ }
+ r=saveDraft(r,{...draft,title:'다른 버전'},{id:'q',now,revisionOf:'q'});
+ const copy=restoreBackup(exportBackup(r,{consent:true}),[],{consent:true});
+ assert.deepEqual(copy,r);
+ const group=privateThread(copy,r[3]);
+ assert.deepEqual(group.map(x=>x.record.body),[draft.body,'본문 ai_response','본문 question','본문 idea','본문 research_note']);
+ assert.equal(group[3].parent,copy[2]);
+ assert.equal(group[1].parent.version,1);
+ assert.equal(privateThread(copy,r.at(-1)).length,1);
+ assert.ok(group.every(x=>x.record.modelEligible===false&&x.record.visibility==='private_tab'));
+});
+test('17-29 다른 원본 버전, 요청 재사용, 비허용 유형과 끊긴 연결 거절',()=>{
+ const opts={id:'reply',now,parent:rows()[0],kind:'idea',requestId:'ref'};
+ const r=appendPrivateReply(rows(),'후속',opts);
+ for(const patch of [{parent:{id:'local-one',version:2}},{kind:'news'},{requestId:'ref'}])
+  assert.throws(()=>appendPrivateReply(r,'두 번째',{...opts,id:'next',requestId:'new',...patch}));
+ assert.throws(()=>privateThread(r.slice(1),r[1]));
+ assert.equal(r.length,2);
+});
