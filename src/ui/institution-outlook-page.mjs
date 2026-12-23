@@ -98,11 +98,13 @@ $('institutionFile').onchange=async()=>{clearInstitutionExpandedReferences();con
   if(select.value!=='comparison'||$('institutionTicker').value!=='SPX'||$('institutionUnit').value!=='index_points'){
    $('institutionReviewStatus').textContent='보관 요약은 기관 전망 비교에서 S&P500 목표지수를 선택한 후 열어 주세요.';return;
   }
-  const rows=await storedRevisionDetails(raw,{consent:true,asOf:new Date().toISOString().slice(0,10)});
+  const now=new Date().toISOString();
+  const rows=await storedRevisionDetails(raw,{consent:true,asOf:now.slice(0,10)});
   if(scope!==scopeEpoch||token!==epoch||!activeReview()||!$('institutionConsent').checked)return;
   const stored=document.createElement('div');stored.id='storedRevisionRows';
-  $('institutionFile').after(stored);drawStoredRevisions(stored,rows);
-  $('institutionReviewStatus').textContent='보관한 공개 요약 '+rows.length+'건 · 날짜 단위 별도 검토';
+  $('institutionFile').after(stored);
+  panel.hidden=true;
+  showStoredScope(stored,rows,now);
   return;
  }
  ({display:displayRecords,scorable:records}=readTargetDisplayPacket(raw,{consent:true,asOf:new Date().toISOString()}));loaded=true;setPremiseStatements(records);show(true);}catch(e){if(token===epoch)$('institutionReviewStatus').textContent='자료 읽기 실패 · 형식 및 출처 확인 필요';}finally{if(token===epoch)$('institutionFile').value='';}};
@@ -775,7 +777,7 @@ function renderConversionChart(root,r,mode){
 
 // Transfer only the explicit, scoped gap list. The normal tab reset still clears
 // the uploaded forecasts, permissions, charts, source files and comparison state.
-function openMissingOutlooks(ids,asOf,condition){
+function openMissingOutlooks(ids,asOf,condition,archiveLabel){
  const scope=['institutionTicker','institutionUnit','institutionTarget','institutionPublicationMonths']
   .map(id=>$(id).selectedOptions[0].textContent);
  const collection=$('institutionCollectionReview');
@@ -787,7 +789,8 @@ function openMissingOutlooks(ids,asOf,condition){
  box.style.overflowWrap='anywhere';
  const title=line(box,'h3','조회 조건 내 전망 입력 없음 · '+ids.length+'개 그룹');
  title.tabIndex=-1;
- if(condition)scope[2]=condition;
+ if(archiveLabel)scope.splice(2,2,archiveLabel);
+ else if(condition)scope[2]=condition;
  line(box,'p',scope.join(' · ')+' · 조회 시각 '+asOf);
  line(box,'p','비교 화면에 등록한 그룹 중 이 조건의 전망이 없는 명단입니다. 미발표 또는 수집 실패를 뜻하지 않습니다. 원문 확인 후 입력 자료를 갱신하세요.');
  const list=line(box,'ul','');
@@ -796,8 +799,37 @@ function openMissingOutlooks(ids,asOf,condition){
  dismiss.onclick=()=>{box.remove();select.focus();};
  collection.querySelector('h2').after(box);title.focus();
 }
-function showScopeCounts(latest,groups,asOf){
- const box=line($('institutionGroupSummary'),'section','');box.id='institutionScopeCounts';
+function showStoredScope(root,rows,now){
+ const date=line(line(root,'label','공개일 조회 기준 (당일 제외) '),'input','');
+ date.type='date';date.max=now.slice(0,10);date.value=date.max;
+ const result=line(root,'div','');
+ function refresh(){
+  result.replaceChildren();
+  if(!date.value||!date.validity.valid||date.value.length!==10){
+   $('institutionReviewStatus').textContent='오늘까지의 기준일을 선택하세요.';
+   return;
+  }
+  const visible=rows.filter(r=>r.publicArticleDate<date.value);
+  const last=visible.at(-1);
+  const label='2026년 말 기본 전망 · '+date.value+' 이전 공개 요약';
+  $('institutionReviewStatus').textContent='보관한 공개 요약 '+visible.length+'건 · 날짜 단위 별도 검토';
+  line(result,'h3',label);
+  const latest=[];
+  if(last){
+   line(result,'p',last.department+' ('+last.providerId+') · 최근 확보 '+last.publicArticleDate+' · '+last.value+' 포인트');
+   // Count the provider once. Never manufacture an issuance instant or exact target day.
+   latest.push({record:{id:last.id,groupId:last.providerId,ticker:last.ticker,unit:last.unit,
+    target:'2026년 말',precision:last.targetPrecision,scenario:'기본'},currentStatementIds:[last.id]});
+  }
+  line(result,'p','확보 '+latest.length+'개 그룹 · 수치 비교 분모 0개 · 발행 시각과 정확한 목표일 미확인. 기준일 변경 시 등록 명단은 해제됩니다.');
+  drawStoredRevisions(line(result,'div',''),visible);
+  showScopeCounts(latest,[],now,result,label);
+ }
+ date.oninput=refresh;
+ refresh();
+}
+function showScopeCounts(latest,groups,asOf,parent=$('institutionGroupSummary'),archiveLabel=null){
+ const box=line(parent,'section','');box.id='institutionScopeCounts';
  line(box,'h4','모니터링 대상과 입력된 전망 비교');
  line(box,'p','현재 조회 기간의 금융그룹 수입니다. 등록 대상은 수집상태 JSON에 직접 기재한 그룹만 셉니다. 기본 탐색 후보는 더하지 않습니다. 비교 조건을 바꾸면 명단을 해제합니다.');
  const label=line(box,'label','등록 명단 대조용 수집상태 JSON'),input=line(label,'input','');
@@ -831,7 +863,7 @@ function showScopeCounts(latest,groups,asOf){
      line(panel,'p','이동하면 전망 입력은 초기화되고 조회 조건과 미입력 그룹 ID만 자료수집 탭에 표시됩니다. 다른 탭으로 이동하면 명단도 지워집니다.');
      const go=line(panel,'button','자료수집에서 미입력 그룹 확인');go.type='button';
      go.onclick=()=>{
-      if(go.isConnected&&activeReview()&&$('institutionConsent').checked)openMissingOutlooks(missing,asOf,condition);
+      if(go.isConnected&&activeReview()&&$('institutionConsent').checked)openMissingOutlooks(missing,asOf,condition,archiveLabel);
      };
     }
     for(const [name,ids] of [['수치 비교 조건 충족',comparable],['입력 후 비교 보류',review]]){
