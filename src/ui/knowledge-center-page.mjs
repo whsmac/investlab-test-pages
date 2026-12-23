@@ -66,12 +66,17 @@ replyPanel.append(replyInfo,replyKind,cancelReply);
 $('quickDraftBody').before(replyPanel);
 let replyParent=null;
 function resetReply(){
+ if(replyParent)quickEpoch++;
  replyParent=null;
  replyInfo.textContent='';
  replyPanel.hidden=true;
  replyKind.value='question';
 }
-cancelReply.onclick=resetReply;
+cancelReply.onclick=()=>{
+ resetReply();
+ $('quickRecoveryStatus').textContent='';
+ $('quickDraftStatus').textContent='연결 취소 · 본문 유지 · 원본을 다시 선택하거나 독립 초안으로 등록하세요.';
+};
 function renderThread(r){
  thread.replaceChildren();
  const heading=document.createElement('h4');
@@ -84,9 +89,10 @@ function renderThread(r){
   if(replyParent&&(replyParent.id!==r.id||replyParent.version!==r.version)){
    replyInfo.textContent='기존 연결을 유지합니다. 다른 원본으로 바꾸려면 연결을 취소하세요. · '+replyParent.title+' v'+replyParent.version;
   }else{
+   quickEpoch++;
    replyParent={id:r.id,version:r.version,title:r.title};
    replyPanel.hidden=false;
-   replyInfo.textContent='연결 원본 · '+r.title+' v'+r.version+' · 다른 자료를 열어도 이 버전에 연결됩니다. 임시 파일에는 본문만 저장됩니다.';
+   replyInfo.textContent='연결 원본 · '+r.title+' v'+r.version+' · 다른 자료를 열어도 이 버전에 연결됩니다. 임시 파일에는 본문만 저장됩니다. 복원 후에는 이 원본 버전을 다시 선택하세요.';
   }
   replyKind.focus();
   replyPanel.scrollIntoView({block:'center'});
@@ -228,13 +234,15 @@ $('quickRecoverySave').onclick=()=>{try{
  if(vaultBusy)throw Error('보관함 처리 중');
  const raw=exportQuickRecovery($('quickDraftBody').value,{consent:$('quickRecoveryConsent').checked});
  const url=URL.createObjectURL(new Blob([raw],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='INVESTLAB-private-quick-entry.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
- $('quickRecoveryStatus').textContent='작성내용 파일 저장 요청 · 암호화되지 않음 · 기기에서 저장 확인 필요';
+ $('quickRecoveryStatus').textContent='작성내용 파일 저장 요청 · 암호화되지 않음 · 기기에서 저장 확인 필요'+(replyParent?' · 본문만 보존됩니다. 원본과 후속 기록 유형은 복원 후 다시 선택하세요.':'');
  }catch(e){$('quickRecoveryStatus').textContent=e.message;}};
 $('quickRecoveryFile').onchange=async()=>{clearClip();const f=$('quickRecoveryFile').files[0],token=++quickEpoch;$('quickTranscriptFile').value='';try{
- if(vaultBusy||!$('quickRecoveryConsent').checked||$('quickDraftBody').value!==''||!f||f.size>MAX_QUICK_RECOVERY_BYTES)throw Error('빈 입력란·본인 파일·저장/복원 확인 필요');
- let raw;try{raw=new TextDecoder('utf-8',{fatal:true}).decode(await f.arrayBuffer());}catch{throw Error('작성내용 파일을 읽을 수 없습니다. UTF-8 JSON 파일을 확인하고 다시 선택하세요.');}if(token!==quickEpoch||vaultBusy||!$('quickRecoveryConsent').checked)return;
+ if(replyParent)throw Error('기존 원본 연결을 취소한 뒤 복원 파일을 다시 선택하세요. 현재 입력은 유지됩니다.');
+ if(vaultBusy||quickComposing||!$('quickRecoveryConsent').checked||$('quickDraftBody').value!==''||!f||f.size>MAX_QUICK_RECOVERY_BYTES)throw Error('빈 입력란·본인 파일·저장/복원 확인 필요');
+ let raw;try{raw=new TextDecoder('utf-8',{fatal:true}).decode(await f.arrayBuffer());}catch{throw Error('작성내용 파일을 읽을 수 없습니다. UTF-8 JSON 파일을 확인하고 다시 선택하세요.');}if(token!==quickEpoch||vaultBusy||quickComposing||replyParent||!$('quickRecoveryConsent').checked)return;
  $('quickDraftBody').value=restoreQuickRecovery(raw,$('quickDraftBody').value,{consent:true});refreshQuickSources();
- $('quickRecoveryStatus').textContent='작성내용 복원 · 아직 등록하지 않음 · 직접 검토 후 등록';
+ $('quickRecoveryStatus').textContent='작성내용 복원 · 아직 등록하지 않음 · 출처와 연결 원본은 필요하면 다시 선택하세요.';
+ $('quickDraftStatus').textContent='본문만 복원했습니다. 이어 쓰려면 원본의 해당 버전에서 이어 쓰기를 선택하세요.';
  }catch(e){if(token===quickEpoch)$('quickRecoveryStatus').textContent=e.message;}finally{if(token===quickEpoch)$('quickRecoveryFile').value='';}};
 function resetDetailRecovery(){detailEpoch++;$('detailRecoveryConsent').checked=false;$('detailRecoveryFile').value='';$('detailRecoveryStatus').textContent='';}
 $('detailRecoveryConsent').onchange=()=>{detailEpoch++;$('detailRecoveryFile').value='';$('detailRecoveryStatus').textContent='';};
