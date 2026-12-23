@@ -1,4 +1,4 @@
-import {appendNoticeLink,renderWarningSummary} from './common-warning-summary.mjs';
+import {appendNoticeLink,renderWarningSummary,renderGeneralHeadlines} from './common-warning-summary.mjs';
 // D9 candidate UI: explicitly mounted with an existing authenticated client.
 // No automatic connection, no demo fallback, no storage, mail or delivery scheduler.
 import {createCommonReviewSession} from '../sync/common-review-session.mjs';
@@ -9,6 +9,7 @@ export function mountCommonServerReview(root,{client,enabled=false,expectedUserI
  let closed=false,busy=false,session=null,revision=0;
  const heading=el('h2','공동 서비스 · 서버 검토'),note=el('p','검토용 연결 · 시장 전망 검증 및 실제 이메일 발송은 비활성입니다.');
  const status=el('p','서버 연결 확인 필요');status.setAttribute('role','status');
+ const general=el('section');general.hidden=true;
  const active=el('section');active.hidden=true;
  const output=el('section'),controls=el('div'),buttons=[];
  function clear(){if(closed)return;closed=true;revision++;root.replaceChildren(el('p','연결 종료 · 표시 자료 삭제 · 다시 로그인 및 연결 확인 필요'));}
@@ -29,7 +30,7 @@ export function mountCommonServerReview(root,{client,enabled=false,expectedUserI
  from.setAttribute('aria-label','시작일');to.setAttribute('aria-label','종료일');query.setAttribute('aria-label','검색어');
  controls.append(kind,from,to,query);
  function showAlerts(v){
-  renderWarningSummary(active,v);
+  renderWarningSummary(active,v);renderGeneralHeadlines(general,v);
   output.append(el('p','미확인 '+v.unreadCount+'건 · 자동 팝업 비활성'));
   for(const n of v.latest){
    const a=row(n.title,n.body,n.publishedAt+' · v'+n.version+' · '+(n.status==='active'?'활성':'해소'));
@@ -101,7 +102,7 @@ export function mountCommonServerReview(root,{client,enabled=false,expectedUserI
  function preference(p){output.append(el('p',p.optedIn?'주간 수신 동의 기록 있음 · 실제 발송 비활성':'주간 수신 미동의 · 실제 발송 비활성'));const choice=el('input');choice.type='checkbox';const label=el('label','변경 내용을 확인했습니다 ');label.append(choice);output.append(label);button(p.optedIn?'수신 동의 해지 저장':'수신 동의 저장',()=>{if(!choice.checked){status.textContent='변경 확인을 선택해 주세요';return;}return run(()=>session.setPreference(!p.optedIn,{confirmed:true}),preference);},output);}
  button('본인 수신 설정 조회',()=>run(()=>session.getPreference(),preference));
  button('연결 종료',close);
- root.replaceChildren(heading,note,status,active,controls,output);
+ root.replaceChildren(heading,note,status,active,general,controls,output);
  try{session=createCommonReviewSession(client,{enabled:true,expectedUserId,isCurrent:()=>!closed&&isCurrent()===true,onInvalidate:clear});if(closed)session.close();}catch(e){clear();throw e;}
  return Object.freeze({close});
 }

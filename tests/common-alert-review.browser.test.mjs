@@ -118,6 +118,10 @@ test('25-83/84/85 isolated common entry from every host, inactive days and same-
    await tap('commonAlertOpen');await tap('caStart');
    const active=p.locator('#caActiveWarnings'),popup=p.locator('#caDailyPopup');
    assert.equal(await popup.count(),0,page);
+   await tap('caNews');
+   assert.equal(await popup.count(),0,page);
+   assert.equal(await active.isVisible(),false,page);
+   assert.equal(await p.locator('#caHeadlines a').getAttribute('href'),'institution-outlook.html');
    await tap('caWarning');
    assert.equal(await popup.count(),0,page);
    assert.equal(await active.locator('a').getAttribute('href'),'market-inflection-research.html');
@@ -128,11 +132,15 @@ test('25-83/84/85 isolated common entry from every host, inactive days and same-
    assert.equal(await popup.count(),0,page);
    assert.equal(await active.locator('details').count(),3,page);
    assert.match(await active.innerText(),/시장정보 v2/);
-   assert.equal(await p.locator('#commonAlertOpen').textContent(),'알림 · 체험 3건');
+   assert.equal(await p.locator('#commonAlertOpen').textContent(),'알림 · 체험 4건');
+   await tap('caLate');
+   assert.match(await p.locator('#caInfo').innerText(),/2026-12-14 23:59:59/);
+   assert.equal(await popup.count(),0,page);
    await tap('caResolve');
    assert.equal(await active.locator('details').count(),2,page);
    assert.match(await p.locator('#caList').innerText(),/위험 해소/);
    await tap('caNext');await popup.waitFor();
+   assert.match(await p.locator('#caInfo').textContent(),/2026-12-15 00:00:00/);
    assert.match(await popup.innerText(),/신규 중요정보/);
    assert.doesNotMatch(await popup.innerText(),/위험 해소|시장 이벤트 경고/);
    await tap('caAck');await popup.waitFor({state:'detached'});

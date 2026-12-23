@@ -1,4 +1,4 @@
-import {appendNoticeLink,renderWarningSummary} from './common-warning-summary.mjs';
+import {appendNoticeLink,renderWarningSummary,renderGeneralHeadlines} from './common-warning-summary.mjs';
 import {createCommonAlertController,createAlertDemoAuthority,createWeeklyDemoReservations} from '../analysis/common-alert-review.mjs';
 import {attachMarketEventReview} from './common-market-event-review-panel.mjs';
 import {attachForecastChangeReview} from './common-forecast-change-review-panel.mjs';
@@ -29,13 +29,14 @@ function openReview(sectionId,directionalLines){
  const workspace=el('div');workspace.hidden=true;
  const info=el('p');info.id='caInfo';info.setAttribute('role','status');
  const controls=el('div');controls.className='ca-controls';
- const buttons=[['caWarning','일반 경고 추가'],['caWorsen','당일 위험 변경'],['caNewRisk','다른 중요정보 추가'],['caReload','다른 화면 재접속 체험'],['caNext','다음 날 체험'],['caSwitch','합성 계정 변경'],['caResolve','첫 시장 위험 해소']];
+ const buttons=[['caNews','일반 소식 추가'],['caWarning','경고 추가'],['caWorsen','당일 위험 변경'],['caNewRisk','다른 중요정보 추가'],['caReload','다른 화면 재접속 체험'],['caLate','오늘 밤 11시 59분 59초'],['caNext','다음 날 자정 체험'],['caSwitch','합성 계정 변경'],['caResolve','첫 시장 위험 해소']];
  for(const [id,label] of buttons){const b=el('button',label);b.id=id;b.type='button';controls.append(b);}
+ const general=el('section');general.id='caHeadlines';general.hidden=true;
  const active=el('section');active.id='caActiveWarnings';active.hidden=true;
  const list=el('div');list.id='caList';
  const mail=el('details');mail.append(el('summary','주간 이메일 예약 체험 (실제 미발송)'));
  const opt=el('input');opt.type='checkbox';opt.id='caOptIn';const label=el('label','합성 계정 수신 동의 ');label.append(opt);const reserve=el('button','주간 예약 검토');reserve.id='caReserve';reserve.type='button';const mailInfo=el('p','실제 수신 설정과 무관합니다.');mailInfo.id='caMailInfo';mail.append(label,reserve,mailInfo);
- workspace.append(info,active,controls,list,mail);dialog.append(title,note,close,start,workspace);const onSchedule=attachMarketEventReview(dialog);attachForecastChangeReview(dialog);attachScheduledEventReview(dialog,onSchedule);attachWeeklyPreparation(dialog);attachRegimeContextReview(dialog);document.body.append(dialog);
+ workspace.append(info,active,general,controls,list,mail);dialog.append(title,note,close,start,workspace);const onSchedule=attachMarketEventReview(dialog);attachForecastChangeReview(dialog);attachScheduledEventReview(dialog,onSchedule);attachWeeklyPreparation(dialog);attachRegimeContextReview(dialog);document.body.append(dialog);
  let user='A',clock='2026-12-14T03:00:00Z',version=1,rows=[],server=null,client=null,weekly=null,revision=0,popup=null,busy=false;
  const preferences=new Map();
  function notice(v,st='active'){return {id:'fixture-market',version:v,priority:'important',status:st,publishedAt:clock,title:st==='resolved'?'가상 위험 해소':'가상 중요 시장정보 v'+v,body:'설명용 가상 자료 · 실제 경보 아님',module:'08'};}
@@ -43,8 +44,8 @@ function openReview(sectionId,directionalLines){
  function connect(){client?.close();const u=user;client=createCommonAlertController(server,{userId:u,isCurrent:()=>dialog.open&&user===u});}
  async function refresh(){if(busy)return;busy=true;const g=revision;try{
   const v=await client.refresh();if(g!==revision||!dialog.open)return;updateHeader(v);
-  info.textContent='합성 계정 '+user+' · KST '+v.day+' · 미확인 '+v.unreadCount+'건 · 활성 중요·경고 '+v.warnings.length+'건';
-  renderWarningSummary(active,v);
+  info.textContent='합성 계정 '+user+' · KST '+v.day+' '+new Date(Date.parse(clock)+9*3600000).toISOString().slice(11,19)+' · 미확인 '+v.unreadCount+'건 · 활성 중요·경고 '+v.warnings.length+'건';
+  renderWarningSummary(active,v);renderGeneralHeadlines(general,v);
   list.replaceChildren(el('h3','최신 알림 목록 (이전 버전 이력 미연결)'));
   for(const n of v.latest){const a=el('article');a.append(el('strong',n.title),el('p',n.status==='active'?'활성 · '+n.body:'해소 · '+n.body),el('p','버전 '+n.version+' · '+n.publishedAt));
    const read=el('button','개별 열람 확인');read.type='button';read.onclick=async()=>{try{await client.read(n.id,n.version);await refresh();}catch{info.textContent='열람 확인 실패';}};a.append(read);
@@ -66,11 +67,21 @@ function openReview(sectionId,directionalLines){
   server.setNotices(rows);
   void refresh();
  }
+ $('caNews').onclick=()=>addExample('fixture-news','general','가상 기관 소식','14');
  $('caWarning').onclick=()=>addExample('fixture-watch','warning','가상 시장 이벤트 경고','11');
  $('caNewRisk').onclick=()=>addExample('fixture-other','important','가상 신규 중요정보','10');
  $('caWorsen').onclick=()=>{if(busy)return;rows.push(notice(version++));server.setNotices(rows);void refresh();};
  $('caReload').onclick=()=>{if(busy)return;revision++;connect();void refresh();};
- $('caNext').onclick=()=>{if(busy)return;clock=new Date(Date.parse(clock)+86400000).toISOString();server.setNow(clock);void refresh();};
+ function advanceToBoundary(offset){
+  if(busy)return;
+  const kstDay=86400000,zone=9*3600000;
+  const midnight=(Math.floor((Date.parse(clock)+zone)/kstDay)+1)*kstDay-zone;
+  clock=new Date(midnight+offset).toISOString();
+  server.setNow(clock);
+  void refresh();
+ }
+ $('caLate').onclick=()=>advanceToBoundary(-1000);
+ $('caNext').onclick=()=>advanceToBoundary(0);
  $('caSwitch').onclick=()=>{if(busy)return;revision++;user=user==='A'?'B':'A';opt.checked=preferences.get(user)===true;mailInfo.textContent='합성 계정 변경 · 실제 미발송';connect();void refresh();};
  $('caResolve').onclick=()=>{if(busy)return;rows.push(notice(version++,'resolved'));server.setNotices(rows);void refresh();};
  opt.onchange=()=>{preferences.set(user,opt.checked);mailInfo.textContent='합성 수신 설정만 변경 · 실제 미발송';};

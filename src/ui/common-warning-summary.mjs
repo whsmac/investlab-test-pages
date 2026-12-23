@@ -6,7 +6,8 @@ const destinations=new Map([
  ['11',['시장 이벤트','market-inflection-research.html']],
  ['12',['예측성과·자료','model-review.html']],
  ['13',['지식센터','knowledge-center.html']],
- ['14',['뉴스 브리핑','knowledge-center.html#knowledgeBriefing']],
+ // New 14 and legacy 15 both refer to institutions. Briefings moved to 13.
+ ['14',['기관 전망·투자동향','institution-outlook.html']],
  ['15',['기관 전망·투자동향','institution-outlook.html']]
 ]);
 export function appendNoticeLink(parent,notice){
@@ -38,4 +39,22 @@ export function renderWarningSummary(root,view){
   add(detail,'p','버전 '+n.version+' · '+n.publishedAt);
   appendNoticeLink(detail,n);
  }
+}
+
+export function renderGeneralHeadlines(root,view){
+ const headlines=view.latest.filter(n=>n.priority==='general'&&n.status==='active');
+ root.replaceChildren();
+ root.hidden=!headlines.length;
+ if(root.hidden)return;
+ const doc=root.ownerDocument;
+ const heading=doc.createElement('h3');
+ heading.textContent='일반 소식';
+ const list=doc.createElement('ul');
+ for(const n of headlines){
+  const item=doc.createElement('li');
+  item.textContent=n.title+' ';
+  appendNoticeLink(item,n);
+  list.append(item);
+ }
+ root.append(heading,list);
 }

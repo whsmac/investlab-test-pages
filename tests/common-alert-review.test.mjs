@@ -82,3 +82,24 @@ test('25-83/84 close, read, revision, new risk and resolution are distinct',asyn
  s.setNotices([a,next,other,{...a,version:3,status:'resolved'}]);
  assert.deepEqual((await c.refresh()).warnings,[other]);
 });
+
+test('25-61/63/82 KST midnight keeps only current important revisions across a year boundary',async()=>{
+ const s=createAlertDemoAuthority({now:'2026-12-31T23:59:58+09:00',notices:[a]});
+ const c=connect(s);
+ const first=await c.refresh();
+ assert.equal(first.popup.length,1);
+ await c.ack(first.day);
+ s.setNow('2026-12-31T14:59:59Z');
+ const next={...a,version:2,publishedAt:'2026-12-31T14:59:59Z'};
+ const newer={...a,id:'fresh',publishedAt:'2027-01-01T00:00:00+09:00'};
+ s.setNotices([next,a,newer,{...a,id:'head',priority:'general'},{...a,id:'watch',priority:'warning'}]);
+ const late=await c.refresh();
+ assert.equal(late.unreadCount,3);
+ assert.deepEqual(late.popup,[]);
+ assert.deepEqual(late.warnings.map(n=>n.id),['x','watch']);
+ s.setNow('2026-12-31T15:00:00Z');
+ const midnight=await c.refresh();
+ assert.equal(midnight.day,'2027-01-01');
+ assert.deepEqual(midnight.popup,[newer,next]);
+ assert.deepEqual((await c.refresh()).popup,[]);
+});
