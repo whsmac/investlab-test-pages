@@ -60,3 +60,49 @@ test('delay can help a false warning and reduce the benefit of a correct one',()
  near(x.models[0].delayEffectPct,-5);near(y.models[0].delayEffectPct,2.5);
  near(x.models[0].fillLossPct,.425);near(x.models[0].feePct,.42075);
 });
+test('decline then rebound separates temporary protection and lost upside from terminal results',()=>{
+ const p=fixture();
+ p.observations[5].close=115;
+ const r=review(p,opts,{...scenario,feeBps:0,adverseFillBps:0});
+ const x=r.rows[0],m=x.models[0];
+ near(x.remainingDropPct,100*5/95);
+ near(m.holdDrawdown,-20);near(m.cashDrawdown,-12.5);
+ near(m.peakBenefit.points,7.5);assert.equal(m.peakBenefit.date,d(3));
+ near(m.peakCost.points,10);assert.equal(m.peakCost.date,d(5));
+ assert.equal(r.metrics[0].reversalCount,1);
+ assert.equal(r.metrics[0].reboundCount,2);
+});
+test('no fresh lead after a hit even when price recovers, no inferred upside after terminal execution',()=>{
+ const p=fixture();p.observations[3].close=110;
+ const r=review(p,opts,{...scenario,delaySessions:3});
+ assert.equal(r.rows[0].remainingDropPct,null);
+ near(r.rows[0].models[0].cashDrawdown,Math.min(-15,100*((95-1.0945)/(110-1.0945)-1)));
+ const last=review(p,opts,{...scenario,delaySessions:5});
+ for(const row of last.rows)for(const m of row.models){
+  assert.equal(m.peakCost,null);assert.equal(m.peakBenefit,null);
+  if(!m.warning)near(m.cashDrawdown,m.holdDrawdown);
+ }
+});
+test('fees alone are not a missed rally and inactive cash gives no benefit',()=>{
+ const p=fixture();
+ for(const o of p.observations.slice(1,6))o.close=100;
+ const x=review(p,opts,scenario).rows[0].models[0];
+ assert.equal(x.peakCost,null);near(x.cashDrawdown,-.995);
+ for(const row of review(p,opts,{...scenario,cashPct:0}).rows)for(const m of row.models){
+  assert.equal(m.peakCost,null);assert.equal(m.peakBenefit,null);near(m.holdDrawdown,m.cashDrawdown);
+ }
+});
+import {utilityCaseRows} from '../src/analysis/phase2-warning-decision-utility.mjs';
+test('case inspection partitions the selected model and preserves all comparators',()=>{
+ const r=review(fixture(),opts,scenario);
+ for(const m of r.metrics){
+  for(const [kind,count] of [['hit',m.tp],['falseAlarm',m.fp],['missed',m.fn],['quiet',m.tn],['late',m.executionAtOrAfterHitCount],['rise',m.reboundCount],['reversal',m.reversalCount]]){
+   const rows=utilityCaseRows(r,m.modelId,kind);
+   assert.equal(rows.length,count);
+   assert.ok(rows.every(x=>x.models.length===2));
+  }
+ }
+ assert.throws(()=>utilityCaseRows(r,'unavailable','all'));
+ assert.throws(()=>utilityCaseRows(r,'A','constructor'));
+ assert.equal(r.rows.length,4);
+});

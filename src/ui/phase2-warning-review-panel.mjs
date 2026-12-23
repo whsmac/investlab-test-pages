@@ -2,7 +2,7 @@ import {showRates,showPairs} from './phase2-warning-summary.mjs';
 import {reviewWarningMultiHorizon} from '../analysis/phase2-warning-multihorizon.mjs';
 import {researchModelLabel,researchIndexLabel,researchObservationPeriod} from './phase2-research-display.mjs';
 import {reviewSignalContribution} from '../analysis/phase2-signal-contribution.mjs';
-import {reviewWarningDecisionUtility} from '../analysis/phase2-warning-decision-utility.mjs';
+import {reviewWarningDecisionUtility,utilityCaseRows} from '../analysis/phase2-warning-decision-utility.mjs';
 import {reviewLocalWarningRegimes} from '../analysis/phase2-warning-regime.mjs';
 import {reviewResearchAdoptionLedger} from '../analysis/phase2-research-adoption-ledger.mjs';
 import {reviewSignalHoldoutContribution} from '../analysis/phase2-signal-holdout-contribution.mjs';
@@ -143,18 +143,52 @@ utilityRun.onclick=()=>{
   const r=reviewWarningDecisionUtility(warningPacket,{consent:$('wrConsent').checked,asOf:warningAsOf},scenario);
   utilityStatus.textContent='공통 '+r.pairedCount+'/'+r.plannedCount+'건 · 가상 계산 · 실제 평가 0건';
   line(utilityResult,'p','공통 구간 평균입니다. 미전환은 차이 0으로 포함합니다. 첫 관측 종가로 전환한 차이에 시차 효과를 더하고 불리한 체결과 매도 비용을 뺍니다. 단위는 %p입니다.');
+  line(utilityResult,'p','최대 낙폭은 기준일부터 종료일까지 관측 종가로 계산합니다. 전환 이후 보유보다 유리했던 시점과 전환일 종가보다 올라 놓친 수익을 비용 포함 기준으로 비교합니다. 장중 고저와 실제 체결가는 확인하지 않았습니다.');
   for(const m of r.metrics){
    const a=line(utilityResult,'article','');line(a,'h3',researchModelLabel(m.modelId));
    if(m.n)line(a,'p','첫 종가 기준 비용 전 '+num(m.meanFirstGrossPct)+' · 시차 효과 '+num(m.meanDelayEffectPct)+' · 불리한 체결 손실 '+num(m.meanFillLossPct)+' · 매도 비용 '+num(m.meanFeePct));
+   if(m.n)line(a,'p','평균 최대 낙폭 · 보유 '+num(m.meanHoldDrawdown)+'% / 가상 전략 '+num(m.meanCashDrawdown)+'%');
+   line(a,'p','전환 후 종가 상승 '+m.reboundCount+'건 · 한때 유리했지만 종료 시 보유보다 불리한 경우 '+m.reversalCount+'건');
    line(a,'p','전환 가정 '+m.executedCount+'건 · 급락 기준 충족 전 '+m.executionBeforeHitCount+'건 / 동시·이후 '+m.executionAtOrAfterHitCount+'건');
    line(a,'p','평균 비용 '+num(m.meanCostPct)+' %p · 보유 대비 평균 차이 '+num(m.meanDeltaVsHoldPct)+' %p · 오경보 시 기회비용 '+num(m.meanFalseWarningOpportunityCostPct)+' %p (전환 '+m.falseWarningCount+'건; 음수면 상대 이익)');
   }
-  for(const v of r.rows.slice(0,100)){
-   const a=line(utilityResult,'details','');line(a,'summary',v.anchor+' → '+v.end);
-   line(a,'p','가상 실행 관측일 '+v.executionDate+' · 기준 대비 종가 변화 '+num(v.observedMoveToExecutionPct)+'% · 보유 수익률 '+num(v.holdReturnPct)+'%');
-   for(const m of v.models)line(a,'p',researchModelLabel(m.modelId)+' · '+(m.counterfactualExecuted?'전환 가정':'미전환')+' · 보유 대비 '+num(m.deltaVsHoldPct)+' %p');
+  if(!r.rows.length)return;
+  line(utilityResult,'h3','경보별 사례 찾기');
+  line(utilityResult,'p','선택한 모델로 사례를 찾고 같은 날짜의 모든 모델을 대조합니다. 위 평균은 전체 공통 구간 기준입니다.');
+  const model=line(line(utilityResult,'label','분류 기준 모델 '),'select','');model.id='wuModel';
+  for(const m of r.metrics)model.add(new Option(researchModelLabel(m.modelId),m.modelId));
+  const kind=line(line(utilityResult,'label','찾을 사례 '),'select','');kind.id='wuKind';
+  for(const [key,label] of Object.entries({all:'전체',hit:'적중',falseAlarm:'오경보',missed:'미탐',quiet:'경보·급락 모두 없음',late:'급락과 동시 또는 이후 전환',rise:'전환 후 종가 상승',reversal:'일시 유리 후 종료 시 불리'}))kind.add(new Option(label,key));
+  const count=line(utilityResult,'p','');count.setAttribute('role','status');count.id='wuCount';
+  const back=line(utilityResult,'button','이전 25건'),next=line(utilityResult,'button','다음 25건');
+  back.type=next.type='button';
+  const cases=line(utilityResult,'div','');cases.id='wuCases';
+  let offset=0;
+  function renderCases(){
+   const rows=utilityCaseRows(r,model.value,kind.value);
+   cases.replaceChildren();
+   back.disabled=offset===0;next.disabled=offset+25>=rows.length;
+   back.hidden=next.hidden=rows.length<=25;
+   count.textContent=rows.length+'건 일치'+(rows.length?' · '+(offset+1)+'~'+Math.min(offset+25,rows.length)+'번째 표시':'');
+   for(const v of rows.slice(offset,offset+25)){
+    const a=line(cases,'details','');line(a,'summary',v.anchor+' → '+v.end);
+    line(a,'p','가상 실행 관측일 '+v.executionDate+' · 기준 대비 종가 변화 '+num(v.observedMoveToExecutionPct)+'% · 보유 수익률 '+num(v.holdReturnPct)+'%');
+    line(a,'p','급락 기준 종가 '+num(v.thresholdClose)+' · 최초 도달 '+(v.firstHitDate??'기간 내 미도달')+' · '+(v.remainingDropPct===null?'실행일 또는 그 전에 이미 도달':'실행일 종가에서 기준까지 추가 하락 여유 '+num(v.remainingDropPct)+'%'));
+    for(const m of v.models){
+     line(a,'p',researchModelLabel(m.modelId)+' · '+(m.warning?(v.actual?'적중':'오경보'):(v.actual?'미탐':'경보·급락 없음'))+' · '+(m.counterfactualExecuted?'전환 가정':'미전환')+' · 보유 대비 '+num(m.deltaVsHoldPct)+' %p');
+     if(!m.counterfactualExecuted)continue;
+     line(a,'p','최대 낙폭 · 보유 '+num(m.holdDrawdown)+'% / 가상 전략 '+num(m.cashDrawdown)+'%');
+     if(m.advanceSessions>0)line(a,'p','첫 급락 기준 도달보다 '+m.advanceSessions+'개 관측일 앞서 전환');
+     if(m.peakBenefit)line(a,'p','최대 손실 회피 효과 '+num(m.peakBenefit.points)+' %p · '+m.peakBenefit.date);
+     if(m.peakCost)line(a,'p','종가 상승 시 최대 기회비용 '+num(m.peakCost.points)+' %p · '+m.peakCost.date);
+     if(v.executionDate===v.end)line(a,'p','종료일 전환으로 이후 종가 비교 불가');
+    }
+   }
   }
-  if(r.rows.length>100)line(utilityResult,'p','최초 100건 상세 표시');
+  model.onchange=kind.onchange=()=>{offset=0;renderCases();};
+  back.onclick=()=>{offset-=25;renderCases();};
+  next.onclick=()=>{offset+=25;renderCases();};
+  renderCases();
  }catch(e){utilityStatus.textContent='계산 보류: '+e.message;}
 };
 clear();

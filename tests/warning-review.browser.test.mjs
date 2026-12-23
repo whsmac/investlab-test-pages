@@ -22,6 +22,14 @@ test('warning cohort UI, missing data, simulation, clear and privacy',async()=>{
  for(const [key,value] of Object.entries({cashPct:50,delaySessions:1,feeBps:100,adverseFillBps:100}))await p.locator('#wu-'+key).fill(String(value));
  await p.locator('#wuRun').click();assert.match(await p.locator('#wuStatus').innerText(),/공통 1\/1건.*실제 평가 0건/);
  assert.match(await p.locator('#wuResult article').first().innerText(),/급락 기준 충족 전 1건/);assert.match(await p.locator('#wuResult article').first().innerText(),/평균 비용 1.00 %p/);
+ await p.locator('#wuKind').selectOption('missed');
+ assert.equal(await p.locator('#wuCases details').count(),0);
+ await p.locator('#wuModel').selectOption('B');
+ assert.equal(await p.locator('#wuCases details').count(),1);
+ await p.locator('#wuCases summary').click();
+ assert.match(await p.locator('#wuCases').innerText(),/추가 하락 여유 10.00%/);
+ assert.match(await p.locator('#wuCases').innerText(),/거시경제 결합 \(B\) · 미탐/);
+ assert.match(await p.locator('#wuCases').innerText(),/최대 낙폭 · 보유 -11.00%/);
  await p.locator('#wu-delaySessions').fill('2');assert.equal(await p.locator('#wuResult').textContent(),'');
  await p.locator('#wuRun').click();assert.match(await p.locator('#wuResult article').first().innerText(),/급락 기준 충족 전 0건 \/ 동시·이후 1건/);
  assert.match(await p.locator('#wuResult article').first().innerText(),/첫 종가 기준 비용 전 0.00 · 시차 효과 -5.50 · 불리한 체결 손실 0.45 · 매도 비용 0.44/);
