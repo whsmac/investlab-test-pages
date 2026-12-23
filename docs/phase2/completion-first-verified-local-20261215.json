@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-24",
-  "verifiedDevHead": "d71bd35927753a75b78192583b6d45fbf02204e3",
+  "verifiedDevHead": "8f414db0ed3a9751953eb82b0b6de7a266a5b005",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -16482,6 +16482,354 @@
       "operationalAcceptance": "pending",
       "previousRoute": "B",
       "currentRoute": "A"
+    },
+    {
+      "id": "25-61",
+      "stage": "D2",
+      "original": "중요도별 팝업·경고·일반 알림 구분; 상세조건: 중요 경고는 일일 팝업, 상단 경고/목록은 최신 지속 갱신; 일반 정보는 헤드라인.",
+      "scope": "공통 로컬 표시 · 입력 알림의 최신 중요도에 따라 중요 팝업 후보, 중요·경고 상단 요약, 일반 소식 제목을 분리하고 상세 목록을 유지",
+      "remaining": [
+        "실제 발행·회원 인증·서버 일자 저장·기기 동기화·운영수용 보류. 25-79~81 및 P5 별도 유지"
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-alert-policy.mjs",
+          "blob": "59f8745a2ca22cdc2853557b9567d2a30904c563"
+        },
+        {
+          "path": "src/analysis/common-alert-review.mjs",
+          "blob": "108f8b0270c9b9f7e2b80f167c503475dd907837"
+        },
+        {
+          "path": "src/ui/common-alert-review-panel.mjs",
+          "blob": "0f26236fe3ff8322c0b123bf9c89e67342ba3ba2"
+        },
+        {
+          "path": "src/ui/common-warning-summary.mjs",
+          "blob": "9c25026bb59204dc88604cdc6b226eef6c047928"
+        },
+        {
+          "path": "src/ui/common-server-review-panel.mjs",
+          "blob": "bde57454921ee1f63ca5c1a97dba52f9a02db023"
+        },
+        {
+          "path": "assets/common-alert-review.css",
+          "blob": "846de746231f0dac2b502fd2426b54c6d0fe0741"
+        },
+        {
+          "path": "tests/common-alert-review.test.mjs",
+          "blob": "57b1f67d7b676d3a103de35c1ce590d5d118eb0c"
+        },
+        {
+          "path": "tests/common-alert-review.browser.test.mjs",
+          "blob": "7c47b03300c2c29f248bfaa891c2a83d27436585"
+        },
+        {
+          "path": "tests/phase2-alert-policy.test.mjs",
+          "blob": "9637e236ddcfa8309a1d9e5bb78387d6ed352da0"
+        }
+      ],
+      "ci": {
+        "runId": 51412240726,
+        "jobId": 158859135918,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact 8f414db0ed3a9751953eb82b0b6de7a266a5b005 · 합성 입력 · 일반 소식→경고→중요 전환과 종류별 표시 · 홈 포함 15개 공통 진입부 분리 검사 · 2878차 판정 기록 참조."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "D",
+      "currentRoute": "A"
+    },
+    {
+      "id": "25-63",
+      "stage": "D2",
+      "original": "기존 위험의 급격한 변화 시 재알림; 상세조건: 최종 보완: 당일 팝업 확인 후 새로운/악화 위험도 팝업 재표시 금지. 상단 경고/알림 목록만 갱신; 다음 날 최신 팝업 대상.",
+      "scope": "공통 로컬 표시 · 동일 위험의 악화 버전은 당일 팝업을 반복하지 않고 목록과 경고를 갱신하며 다음 한국 날짜에 최신 미열람 중요 버전을 선택",
+      "remaining": [
+        "실제 발행·회원 인증·서버 일자 저장·기기 동기화·운영수용 보류. 25-79~81 및 P5 별도 유지"
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-alert-policy.mjs",
+          "blob": "59f8745a2ca22cdc2853557b9567d2a30904c563"
+        },
+        {
+          "path": "src/analysis/common-alert-review.mjs",
+          "blob": "108f8b0270c9b9f7e2b80f167c503475dd907837"
+        },
+        {
+          "path": "src/ui/common-alert-review-panel.mjs",
+          "blob": "0f26236fe3ff8322c0b123bf9c89e67342ba3ba2"
+        },
+        {
+          "path": "src/ui/common-warning-summary.mjs",
+          "blob": "9c25026bb59204dc88604cdc6b226eef6c047928"
+        },
+        {
+          "path": "src/ui/common-server-review-panel.mjs",
+          "blob": "bde57454921ee1f63ca5c1a97dba52f9a02db023"
+        },
+        {
+          "path": "assets/common-alert-review.css",
+          "blob": "846de746231f0dac2b502fd2426b54c6d0fe0741"
+        },
+        {
+          "path": "tests/common-alert-review.test.mjs",
+          "blob": "57b1f67d7b676d3a103de35c1ce590d5d118eb0c"
+        },
+        {
+          "path": "tests/common-alert-review.browser.test.mjs",
+          "blob": "7c47b03300c2c29f248bfaa891c2a83d27436585"
+        },
+        {
+          "path": "tests/phase2-alert-policy.test.mjs",
+          "blob": "9637e236ddcfa8309a1d9e5bb78387d6ed352da0"
+        }
+      ],
+      "ci": {
+        "runId": 51412240726,
+        "jobId": 158859135918,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact 8f414db0ed3a9751953eb82b0b6de7a266a5b005 · 합성 입력 · 연말 자정 직전 악화, 최신 버전·다른 중요정보 동시 표시 · 홈 포함 15개 공통 진입부 분리 검사 · 2878차 판정 기록 참조."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "D",
+      "currentRoute": "A"
+    },
+    {
+      "id": "25-82",
+      "stage": "D2",
+      "original": "한국시간 자정 기준 일일 팝업 표시 초기화; 상세조건: Asia/Seoul 날짜 기준; 다음 날 중요정보 존재 시 최신 내용 표시.",
+      "scope": "공통 로컬 표시 · 입력 시각의 한국 날짜로 일일 표시 권리를 구분하고 날짜가 바뀌면 최신 활성 중요정보를 다시 평가",
+      "remaining": [
+        "실제 발행·회원 인증·서버 일자 저장·기기 동기화·운영수용 보류. 25-79~81 및 P5 별도 유지"
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-alert-policy.mjs",
+          "blob": "59f8745a2ca22cdc2853557b9567d2a30904c563"
+        },
+        {
+          "path": "src/analysis/common-alert-review.mjs",
+          "blob": "108f8b0270c9b9f7e2b80f167c503475dd907837"
+        },
+        {
+          "path": "src/ui/common-alert-review-panel.mjs",
+          "blob": "0f26236fe3ff8322c0b123bf9c89e67342ba3ba2"
+        },
+        {
+          "path": "src/ui/common-warning-summary.mjs",
+          "blob": "9c25026bb59204dc88604cdc6b226eef6c047928"
+        },
+        {
+          "path": "src/ui/common-server-review-panel.mjs",
+          "blob": "bde57454921ee1f63ca5c1a97dba52f9a02db023"
+        },
+        {
+          "path": "assets/common-alert-review.css",
+          "blob": "846de746231f0dac2b502fd2426b54c6d0fe0741"
+        },
+        {
+          "path": "tests/common-alert-review.test.mjs",
+          "blob": "57b1f67d7b676d3a103de35c1ce590d5d118eb0c"
+        },
+        {
+          "path": "tests/common-alert-review.browser.test.mjs",
+          "blob": "7c47b03300c2c29f248bfaa891c2a83d27436585"
+        },
+        {
+          "path": "tests/phase2-alert-policy.test.mjs",
+          "blob": "9637e236ddcfa8309a1d9e5bb78387d6ed352da0"
+        }
+      ],
+      "ci": {
+        "runId": 51412240726,
+        "jobId": 158859135918,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact 8f414db0ed3a9751953eb82b0b6de7a266a5b005 · 합성 입력 · KST 23:59:59와 다음 날 00:00:00, 연도 경계와 예약 중 날짜 전환 · 홈 포함 15개 공통 진입부 분리 검사 · 2878차 판정 기록 참조."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "D",
+      "currentRoute": "A"
+    },
+    {
+      "id": "25-83",
+      "stage": "D2",
+      "original": "팝업 종료 후에도 화면 내 경고 및 알림 유지; 상세조건: 상단 경고·목록·상세 링크는 계속 유지; 팝업 종료와 위험 해소 구분.",
+      "scope": "공통 로컬 표시 · 팝업 닫기와 개별 열람 후에도 해소 전까지 활성 경고·목록·해당 모듈 링크를 유지",
+      "remaining": [
+        "실제 발행·회원 인증·서버 일자 저장·기기 동기화·운영수용 보류. 25-79~81 및 P5 별도 유지"
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-alert-policy.mjs",
+          "blob": "59f8745a2ca22cdc2853557b9567d2a30904c563"
+        },
+        {
+          "path": "src/analysis/common-alert-review.mjs",
+          "blob": "108f8b0270c9b9f7e2b80f167c503475dd907837"
+        },
+        {
+          "path": "src/ui/common-alert-review-panel.mjs",
+          "blob": "0f26236fe3ff8322c0b123bf9c89e67342ba3ba2"
+        },
+        {
+          "path": "src/ui/common-warning-summary.mjs",
+          "blob": "9c25026bb59204dc88604cdc6b226eef6c047928"
+        },
+        {
+          "path": "src/ui/common-server-review-panel.mjs",
+          "blob": "bde57454921ee1f63ca5c1a97dba52f9a02db023"
+        },
+        {
+          "path": "assets/common-alert-review.css",
+          "blob": "846de746231f0dac2b502fd2426b54c6d0fe0741"
+        },
+        {
+          "path": "tests/common-alert-review.test.mjs",
+          "blob": "57b1f67d7b676d3a103de35c1ce590d5d118eb0c"
+        },
+        {
+          "path": "tests/common-alert-review.browser.test.mjs",
+          "blob": "7c47b03300c2c29f248bfaa891c2a83d27436585"
+        },
+        {
+          "path": "tests/phase2-alert-policy.test.mjs",
+          "blob": "9637e236ddcfa8309a1d9e5bb78387d6ed352da0"
+        }
+      ],
+      "ci": {
+        "runId": 51412240726,
+        "jobId": 158859135918,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact 8f414db0ed3a9751953eb82b0b6de7a266a5b005 · 합성 입력 · 열람 후 유지, 일부 해소 후 나머지 경고 유지와 모의 계정 종료 시 초기화 · 홈 포함 15개 공통 진입부 분리 검사 · 2878차 판정 기록 참조."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "D",
+      "currentRoute": "A"
+    },
+    {
+      "id": "25-84",
+      "stage": "D2",
+      "original": "당일 신규 위험 발생 시 팝업 대신 화면 내 경고 갱신; 상세조건: 당일 확인 후 급격한 위험 증가도 예외 없이 비팝업; 경고 및 미확인 건수 갱신.",
+      "scope": "공통 로컬 표시 · 당일 확인 뒤 신규 위험과 기존 위험의 최신 버전을 경고 및 미확인 수에 반영하고 재팝업 억제",
+      "remaining": [
+        "실제 발행·회원 인증·서버 일자 저장·기기 동기화·운영수용 보류. 25-79~81 및 P5 별도 유지"
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-alert-policy.mjs",
+          "blob": "59f8745a2ca22cdc2853557b9567d2a30904c563"
+        },
+        {
+          "path": "src/analysis/common-alert-review.mjs",
+          "blob": "108f8b0270c9b9f7e2b80f167c503475dd907837"
+        },
+        {
+          "path": "src/ui/common-alert-review-panel.mjs",
+          "blob": "0f26236fe3ff8322c0b123bf9c89e67342ba3ba2"
+        },
+        {
+          "path": "src/ui/common-warning-summary.mjs",
+          "blob": "9c25026bb59204dc88604cdc6b226eef6c047928"
+        },
+        {
+          "path": "src/ui/common-server-review-panel.mjs",
+          "blob": "bde57454921ee1f63ca5c1a97dba52f9a02db023"
+        },
+        {
+          "path": "assets/common-alert-review.css",
+          "blob": "846de746231f0dac2b502fd2426b54c6d0fe0741"
+        },
+        {
+          "path": "tests/common-alert-review.test.mjs",
+          "blob": "57b1f67d7b676d3a103de35c1ce590d5d118eb0c"
+        },
+        {
+          "path": "tests/common-alert-review.browser.test.mjs",
+          "blob": "7c47b03300c2c29f248bfaa891c2a83d27436585"
+        },
+        {
+          "path": "tests/phase2-alert-policy.test.mjs",
+          "blob": "9637e236ddcfa8309a1d9e5bb78387d6ed352da0"
+        }
+      ],
+      "ci": {
+        "runId": 51412240726,
+        "jobId": 158859135918,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact 8f414db0ed3a9751953eb82b0b6de7a266a5b005 · 합성 입력 · 기존 위험 수정 및 신규 중요정보 동시 갱신과 같은 날 재접속 · 홈 포함 15개 공통 진입부 분리 검사 · 2878차 판정 기록 참조."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "D",
+      "currentRoute": "A"
+    },
+    {
+      "id": "25-85",
+      "stage": "D2",
+      "original": "중요 경고사항이 없는 날에는 팝업 미표시; 상세조건: 중요정보가 없으면 자동 팝업 없음; 이후 최초 중요정보 발생 시 아직 당일 표시/확인하지 않았다면 정책 적용.",
+      "scope": "공통 로컬 표시 · 최신 활성 미열람 중요정보가 없으면 팝업 표시 요청을 하지 않고 그날 최초 중요정보가 생기면 표시 여부를 재평가",
+      "remaining": [
+        "실제 발행·회원 인증·서버 일자 저장·기기 동기화·운영수용 보류. 25-79~81 및 P5 별도 유지"
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-alert-policy.mjs",
+          "blob": "59f8745a2ca22cdc2853557b9567d2a30904c563"
+        },
+        {
+          "path": "src/analysis/common-alert-review.mjs",
+          "blob": "108f8b0270c9b9f7e2b80f167c503475dd907837"
+        },
+        {
+          "path": "src/ui/common-alert-review-panel.mjs",
+          "blob": "0f26236fe3ff8322c0b123bf9c89e67342ba3ba2"
+        },
+        {
+          "path": "src/ui/common-warning-summary.mjs",
+          "blob": "9c25026bb59204dc88604cdc6b226eef6c047928"
+        },
+        {
+          "path": "src/ui/common-server-review-panel.mjs",
+          "blob": "bde57454921ee1f63ca5c1a97dba52f9a02db023"
+        },
+        {
+          "path": "assets/common-alert-review.css",
+          "blob": "846de746231f0dac2b502fd2426b54c6d0fe0741"
+        },
+        {
+          "path": "tests/common-alert-review.test.mjs",
+          "blob": "57b1f67d7b676d3a103de35c1ce590d5d118eb0c"
+        },
+        {
+          "path": "tests/common-alert-review.browser.test.mjs",
+          "blob": "7c47b03300c2c29f248bfaa891c2a83d27436585"
+        },
+        {
+          "path": "tests/phase2-alert-policy.test.mjs",
+          "blob": "9637e236ddcfa8309a1d9e5bb78387d6ed352da0"
+        }
+      ],
+      "ci": {
+        "runId": 51412240726,
+        "jobId": 158859135918,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact 8f414db0ed3a9751953eb82b0b6de7a266a5b005 · 합성 입력 · 일반·경고·해소·기열람·미래 알림 제외와 첫 중요정보 도달 · 홈 포함 15개 공통 진입부 분리 검사 · 2878차 판정 기록 참조."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "D",
+      "currentRoute": "A"
     }
   ],
   "pending": [
@@ -16514,13 +16862,13 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 331,
+    "developmentCompletionVerified": 337,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 331,
+      "A": 337,
       "B": 96,
       "C": 61,
-      "D": 47
+      "D": 41
     }
   },
   "authorization": {
