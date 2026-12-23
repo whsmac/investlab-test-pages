@@ -20,5 +20,26 @@ export function reviewFormationEvidence(packet,result,{ticker,caseIndex=0,asOf,c
  }
  const roles=[['historical-start',c.start],['historical-end',c.end],['current-start',result.queryStart],['current-end',result.queryEnd]];
  const snapshots=roles.map(([role,date])=>{const cutoff=instant(date+'T00:00:00Z');return {role,date,groups:FORMATION_CATEGORIES.map(([id,label])=>({id,label,records:packet.records.filter(r=>r.category===id&&r.observedOn<date&&instant(r.availableAt)<=cutoff).sort((x,y)=>instant(x.availableAt)-instant(y.availableAt)||x.id.localeCompare(y.id)).map(r=>({...r}))}))};});
- return {ticker,caseIndex,snapshots,sourceVerified:false,calendarVerified:false,causality:null,modelEligible:false};
+ return {ticker,caseIndex,snapshots,windowPairs:compareFormationWindows(snapshots),sourceVerified:false,calendarVerified:false,causality:null,modelEligible:false};
+}
+
+// A prior report remains visible in a snapshot but cannot count as a new observation.
+function compareFormationWindows([pastStart,pastEnd,nowStart,nowEnd]){
+ const pairs=[];
+ for(const [i,[category,label]] of FORMATION_CATEGORIES.entries()){
+  const institutions=new Map();
+  for(const [side,start,end] of [['historical',pastStart,pastEnd],['current',nowStart,nowEnd]]){
+   for(const record of end.groups[i].records){
+    if(record.observedOn<start.date)continue;
+    const {institution}=record;
+    if(!institutions.has(institution))institutions.set(institution,{category,label,institution,historical:[],current:[]});
+    institutions.get(institution)[side].push(record);
+   }
+  }
+  for(const pair of institutions.values()){
+   pair.comparable=pair.historical.length>0&&pair.current.length>0;
+   pairs.push(pair);
+  }
+ }
+ return pairs.sort((a,b)=>Number(b.comparable)-Number(a.comparable));
 }
