@@ -88,3 +88,18 @@ test('separate same-day delayed records from pre-event issue-time matches',()=>{
  assert.ok(sim.models.every(m=>!m.atIssue&&m.delaySeconds===null));
  assert.equal(compare(c,second({observedClose:109}))[0].preEventAtIssueCount,null);
 });
+
+test('25-55 compare 09 and 10 only within the same research condition, without pooling samples',()=>{
+ const run=patch=>reviewRegimeContext({...fixture(),references:[{module:'10',reference:{...ref,...patch}},{module:'09',reference:ref}]},opt).rows[0];
+ const equal=run({});
+ assert.equal(equal.referencePairs.length,1);
+ assert.equal(equal.referencePairs[0].status,'same-summary');
+ assert.equal(equal.referencePairs[0].independenceVerified,false);
+ assert.equal(equal.trendReversalVerified,false);
+ for(const patch of [{ticker:'SPX'},{asOf:'2024-01-11'},{horizon:63},{model:'B'}])assert.deepEqual(run(patch).referencePairs,[]);
+ const changed=run({matchCount:21,historicalMedianPct:5.0001});
+ assert.equal(changed.referencePairs[0].status,'conflict');
+ assert.ok(changed.referencePairs[0].medianDiffers&&changed.referencePairs[0].countDiffers);
+ assert.equal(changed.relatedRefs.length,2);
+ assert.equal(changed.actualRegime,null);
+});

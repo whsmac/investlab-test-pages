@@ -27,6 +27,25 @@ export function combineRegimeProducerPackets(packets,{consent=false}={}){
  req(out.events.length>=1&&out.events.length<=6&&out.patternCases.length<=50&&out.longScenarios.length<=12&&out.cases.length<=50,'11번 이벤트 파일 필요 · 모듈별 파일 한도 확인');
  return out;
 }
+// A shared index, date, model and horizon define one comparable condition.
+// Matching summaries do not establish independent samples or publication timing.
+function referencePairs(refs){
+ const groups=new Map();
+ for(const {module,reference:r} of refs){
+  const key=JSON.stringify([r.ticker,r.asOf,r.model,r.horizon]);
+  if(!groups.has(key))groups.set(key,{});
+  groups.get(key)[module]=r;
+ }
+ const pairs=[];
+ for(const group of groups.values()){
+  const a=group['09'],b=group['10'];
+  if(!a||!b)continue;
+  const countDiffers=a.matchCount!==b.matchCount,medianDiffers=a.historicalMedianPct!==b.historicalMedianPct;
+  pairs.push({pattern:a,longTerm:b,countDiffers,medianDiffers,
+   status:countDiffers||medianDiffers?'conflict':'same-summary',independenceVerified:false});
+ }
+ return pairs.sort((a,b)=>a.pattern.asOf.localeCompare(b.pattern.asOf)||a.pattern.horizon-b.pattern.horizon||a.pattern.model.localeCompare(b.pattern.model));
+}
 export function reviewRegimeContext(p,{asOf,consent=false,days=30}={}){
  req(consent===true&&instant(asOf)!==null&&envelope(p)&&p.format===REGIME_REVIEW_FORMAT&&Array.isArray(p.references)&&p.references.length<=24&&Array.isArray(p.cases)&&p.cases.length<=50&&new TextEncoder().encode(JSON.stringify(p)).length<=2000000,'국면 검토 파일 조건 오류');
  const review=recentMarketEventReview(p.events,{asOf,consent:true,days,limit:100}),refKeys=new Set(),caseKeys=new Set();
@@ -71,7 +90,7 @@ export function reviewRegimeContext(p,{asOf,consent=false,days=30}={}){
   const contextDates=[...relatedRefs.map(x=>x.reference.asOf),...relatedPatterns.map(x=>x.packet.case.queryEnd),...relatedLongScenarios.map(x=>x.context.baseDate)];
   const contextTiming={before:0,during:0,after:0};
   for(const d of contextDates)contextTiming[phase(d)]++;
-  return {event:e,forecastResults:commonForecastResults(relatedCases),contextTiming,relatedRefs,relatedCases,relatedPatterns,relatedLongScenarios,actualRegime:null,trendReversalVerified:false,causalityVerified:false,actualProbability:null};
+  return {event:e,referencePairs:referencePairs(relatedRefs),forecastResults:commonForecastResults(relatedCases),contextTiming,relatedRefs,relatedCases,relatedPatterns,relatedLongScenarios,actualRegime:null,trendReversalVerified:false,causalityVerified:false,actualProbability:null};
  });
  return {rows,asOf,coverage:review.coverage,windowCalendarDays:7,actualAlertsEnabled:false,modelEligible:false,popupEligible:false,notices:[]};
 }

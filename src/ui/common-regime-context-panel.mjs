@@ -23,6 +23,19 @@ export function attachRegimeContextReview(dialog){
  const phase={before:'관측 전',during:'관측일부터 확인일까지',after:'확인 후',simulation:'과거 모의'};
  a.append(el('p','09·10 연결 자료 기준일 · 관측 전 '+t.before+'건 · 관측일부터 확인일까지 '+t.during+'건 · 확인 후 '+t.after+'건'),
   el('p','연결 항목 수이며 당시 공개 여부와 독립성은 미확인입니다.'));
+ if(row.referencePairs.length){
+  const pairs=el('details');pairs.className='rgReferencePairs';
+  pairs.append(el('summary','09·10 동일 조건 대조 '+row.referencePairs.length+'건 · 불일치 '+row.referencePairs.filter(x=>x.status==='conflict').length+'건'),
+   el('p','지수·기준일·기간·모델이 같은 요약끼리 비교합니다. 원자료의 독립성을 확인할 수 없어 표본 수를 합산하지 않습니다.'));
+  for(const pair of row.referencePairs){
+   const {pattern:p,longTerm:l}=pair;
+   const why=[pair.countDiffers?'사례 수':'',pair.medianDiffers?'중앙값':''].filter(Boolean);
+   pairs.append(el('h5',p.asOf+' · '+period(p.horizon)+' · '+model(p.model)),
+    el('p','09번 '+p.matchCount+'개 / '+p.historicalMedianPct+'% · 10번 '+l.matchCount+'개 / '+l.historicalMedianPct+'%'),
+    el('p',why.length?why.join('·')+' 불일치 · 결합 판단 보류':'요약값 일치 · 독립 근거 미확인'));
+  }
+  a.append(pairs);
+ }
  for(const x of row.relatedRefs){const v=x.reference;a.append(el('p',x.module+'번 선언 · '+model(v.model)+' · '+v.asOf+' · '+period(v.horizon)+' · 사례 '+v.matchCount+'개 · 중앙값 '+v.historicalMedianPct.toFixed(2)+'% · '+(x.timing==='before-observation'?phase.before:x.timing==='after-confirmation'?phase.after:phase.during)+' · 당시 가용시점 미확인'));}for(const x of row.relatedPatterns){
  const v=x.packet.case,s=v.selected,d=el('details');d.className='rgPatternCase';
  d.append(el('summary','09번 개별 사례 · '+v.queryEnd+' · '+s.rank+'/'+v.matchCount+'위'),el('p','비교 구간 '+v.queryStart+' ~ '+v.queryEnd+' · 검색 시작 '+v.searchFrom),el('p','과거 사례 '+s.start+' ~ '+s.end+' · 결과 확인 '+s.outcomeEnd+' · '+period(v.horizon)),el('p','거리 '+s.distancePct.toFixed(2)+'% · 과거 수익률 '+s.forwardReturnPct.toFixed(2)+'% · 최대 낙폭 '+s.maxDrawdownPct.toFixed(2)+'%'),el('p',(x.timing==='after-confirmation'?'이벤트 확인일 이후 비교 구간 종료':x.timing==='before-observation'?'이벤트 관측일 이전 비교 구간 종료':'관측~확인일 내 비교 구간 종료')+' · 당시 자료 가용시점 미확인'));
