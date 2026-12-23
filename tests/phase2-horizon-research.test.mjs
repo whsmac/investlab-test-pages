@@ -19,3 +19,21 @@ test('816 paired structural scenario conditions and separate cumulative horizon 
  const partial=compareStructuralHorizonResearch({ticker:'NDX',baseDate:'2024-01-31'},[a]);assert.equal(partial.rows[1].three.recorded,false);assert.equal(partial.rows[1].differencePctPoints,null);
  assert.throws(()=>captureHorizonResearch(make(3),blank,{consent:true,structuralConditions:conditions}));assert.throws(()=>captureHorizonResearch(make(24),blank,{consent:true,structuralConditions:conditions.slice().reverse()}));assert.throws(()=>captureHorizonResearch(make(24),blank,{consent:true,structuralConditions:conditions.map(x=>({...x,industry:'x'.repeat(601)}))}));assert.equal(captureHorizonResearch(make(24,'NDX','2024-01-31',[null,null,null]),blank,{consent:true,structuralConditions:conditions}).conditions[1].reviewTrigger,'2년 재검토');
 });
+
+import {structuralComparison,changedStructuralRecord} from '../src/analysis/phase2-horizon-research.mjs';
+test('22-5 independent annual equivalents, zero, total decline and no inferred third year',()=>{
+ const a=capture(make(24,'NDX','2024-01-31',[21,0,-100])),b=capture(make(36,'NDX','2024-01-31',[33.1,null,-100]));
+ const r=structuralComparison(a,[a,b]);
+ assert.ok(Math.abs(r.rows[0].annualGap)<1e-9);assert.equal(r.rows[1].periods[0].annualPct,0);
+ assert.equal(r.rows[1].annualGap,null);assert.equal(r.rows[2].periods[1].annualPct,-100);
+ assert.equal(r.forecastPath,null);assert.equal(r.modelEligible,false);
+});
+test('22-5 prior changes compare only exact context and same horizon, explicit zero differs from missing',()=>{
+ const a=capture(make(24)),b=capture(make(24,'NDX','2024-01-31',[10,null,-10]),{...blank,industry:'revised'});
+ const c=capture(make(36));assert.equal(changedStructuralRecord(a,a),false);
+ assert.equal(changedStructuralRecord(a,b),true);assert.equal(changedStructuralRecord(a,c),false);
+ const r=structuralComparison(b,[b,c],[a]);
+ assert.deepEqual(r.rows[1].periods[0].revisions,[{key:'returnPct',from:0,to:null}]);
+ assert.equal(r.common[0].changes[0].key,'industry');
+ assert.throws(()=>structuralComparison(b,[b],[capture(make(24,'SPX'))]));
+});

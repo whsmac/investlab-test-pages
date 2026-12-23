@@ -44,3 +44,36 @@ export function compareStructuralHorizonResearch(context,records){
   return {scenario,two,three,differencePctPoints};
  }),interpretation:'different-cumulative-horizon-assumptions-not-incremental-return',sourceVerified:false,modelEligible:false,probability:null};
 }
+
+// Only endpoints from saved, same-context research. No intervening price path.
+export function structuralComparison(context,records,prior=[]){
+ const current=compareStructuralHorizonResearch(context,records);
+ const previous=compareStructuralHorizonResearch(context,prior);
+ const annual=p=>p.returnPct===null?null:100*Math.expm1(Math.log1p(p.returnPct/100)*12/p.months);
+ const delta=(a,b)=>a===null||b===null?null:b-a;
+ const fields=['industry','environment','reviewTrigger'];
+ const changes=(a,b,keys)=>keys.filter(k=>a[k]!==b[k]).map(key=>({key,from:a[key],to:b[key]}));
+ const common=records.filter(r=>r.role==='structural').map(r=>{
+  const old=prior.find(x=>x.months===r.months);
+  return {months:r.months,changes:old?changes(old,r,['industry','environment','source']):[]};
+ });
+ const rows=current.rows.map((r,i)=>{
+  const two=annual(r.two),three=annual(r.three);
+  const periods=['two','three'].map(key=>{
+   const p=r[key],old=previous.rows[i][key];
+   return {...p,annualPct:annual(p),missing:fields.filter(k=>!p[k]),
+    revisions:p.recorded&&old.recorded?changes(old,p,['returnPct',...fields]):[]};
+  });
+  return {scenario:r.scenario,periods,annualGap:delta(two,three),
+   cumulativeGap:r.differencePctPoints,
+   conditionDifferences:r.two.recorded&&r.three.recorded?changes(r.two,r.three,fields):[]};
+ });
+ return {rows,common,modelEligible:false,forecastPath:null};
+}
+
+// A repeated save must not erase the last distinct set of assumptions.
+export function changedStructuralRecord(before,after){
+ if(!before||after.role!=='structural')return false;
+ const r=structuralComparison(after,[after],[before]);
+ return r.common.some(x=>x.changes.length)||r.rows.some(x=>x.periods.some(p=>p.revisions.length));
+}

@@ -136,3 +136,25 @@ test('22-49 declared reliability and historical conflict display',async()=>{cons
  await p.locator('#rgConsent').uncheck();assert.equal(await box.count(),0);
  assert.deepEqual(errors,[]);
  }finally{await c.close();}}}finally{await b.close();}});
+test('22-5 structural assumptions and prior changes',async()=>{const b=await chromium.launch();try{const root=path.resolve('.'),origin='https://research.invalid';for(const width of [1280,390,320]){const c=await b.newContext({viewport:{width,height:850}});try{
+ const requests=[];await c.route('**/*',async q=>{const u=new URL(q.request().url());requests.push(u.href);if(u.origin!==origin||q.request().method()!=='GET')return q.abort();const f=path.resolve(root,u.pathname.slice(1));if(!f.startsWith(root+path.sep))return q.abort();try{return q.fulfill({body:await readFile(f),contentType:f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8'});}catch{return q.fulfill({status:404,body:'missing'});}});
+ const p=await c.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(7000);
+ await p.goto(origin+'/long-risk-research.html');
+ const at=id=>p.locator('#'+id);
+ await p.locator('#lsHorizonResearch > summary').click();
+ await at('hrConsent').check();await at('lsDate').fill('2024-01-31');
+ for(const [months,rate] of [['24','21'],['36','33.1']]){
+  await at('lsHorizon').selectOption(months);await at('ls-base-index').fill(rate);await at('lsRun').click();
+  await at('hrIndustry').fill('산업 '+months);await at('hrEnvironment').fill('환경 '+months);
+  await at('hrCondition-industry').fill('생산 '+months);await at('hrSave').click();
+ }
+ await p.locator('#hrAnnualCompare > summary').click();
+ assert.match(await p.locator('[data-annual-scenario=base]').innerText(),/2년 · 연환산 10%.*3년 · 연환산 10%.*차이 0%p.*산업구조/s);
+ await at('hrIndustry').fill('수정 가설');await at('hrCondition-industry').fill('수정 생산');
+ await at('hrSave').click();await at('hrSave').click();
+ await p.locator('#hrStructuralChanges > summary').click();
+ assert.match(await at('hrStructuralChanges').innerText(),/산업 36 → 수정 가설.*생산 36 → 수정 생산/s);
+ await at('hrRemove').click();assert.equal(await at('hrStructuralChanges').count(),0);
+ assert.equal(await p.locator('#hrAnnualCompare [data-annual-scenario=base]').count(),1);
+ await at('hrConsent').uncheck();assert.equal(await at('hrAnnualCompare').count(),0);assert.deepEqual(errors,[]);
+ }finally{await c.close();}}}finally{await b.close();}});

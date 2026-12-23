@@ -1,4 +1,4 @@
-import {captureHorizonResearch,compareHorizonResearch,compareStructuralHorizonResearch,horizonRole,HORIZON_RISK} from '../analysis/phase2-horizon-research.mjs';
+import {structuralComparison,changedStructuralRecord,captureHorizonResearch,compareHorizonResearch,compareStructuralHorizonResearch,horizonRole,HORIZON_RISK} from '../analysis/phase2-horizon-research.mjs';
 const $=id=>document.getElementById(id),add=(parent,tag,txt='')=>{const el=document.createElement(tag);el.textContent=txt;parent.append(el);return el;};
 const area=add($('longScenario'),'details');area.id='lsHorizonResearch';
 add(area,'summary','3개월~3년 전망 가정 비교 · 판단 근거');
@@ -22,10 +22,47 @@ const remove=add(form,'button','선택 기간 기록 삭제');remove.type='butto
 const clear=add(area,'button','전체 기록 지우기');clear.type='button';clear.id='hrClear';
 const status=add(area,'p');status.id='hrStatus';status.setAttribute('role','status');
 const output=add(area,'div');output.id='hrOutput';
+const previous=new Map();
 let draft=null,context=null,records=new Map();
 const horizonText=m=>m===12?'1년':m===24?'2년':m===36?'3년':m+'개월';
 const roleText=r=>r==='market'?'기본 시장전망 연구':'산업구조·장기 투자환경 연구';
 function resetFields(){risk.value='unknown';for(const o of [judgment,industry,environment,source])o.el.value='';conditionDraft=emptyConditions();conditionSelect.value='base';loadCondition();}
+function showStructuralChanges(summary){
+ const r=structuralComparison(context,[...records.values()],[...previous.values()]);
+ const names={industry:'산업구조',environment:'투자환경',reviewTrigger:'재검토 조건',source:'출처·근거',returnPct:'지수 등락 가정'};
+ const fmt=(n,unit='%')=>n===null?'미입력':(Math.abs(n)<0.0005?0:n).toLocaleString('ko-KR',{maximumFractionDigits:3})+unit;
+ const show=(key,v)=>key==='returnPct'?fmt(v):v||'미입력';
+ const change=(box,x)=>add(box,'p',names[x.key]+' · '+show(x.key,x.from)+' → '+show(x.key,x.to));
+ const annual=add(summary,'details');annual.id='hrAnnualCompare';
+ add(annual,'summary','같은 1년 기준으로 가정과 조건 비교');
+ add(annual,'p','각 누적 등락 가정을 연복리로 환산합니다. 3년 차의 실제 수익률이나 연도별 예상 경로를 의미하지 않습니다.');
+ for(const x of r.rows){
+  const box=add(annual,'section');box.dataset.annualScenario=x.scenario;
+  add(box,'h5',scenarioNames[x.scenario]);
+  for(const p of x.periods){
+   const gaps=p.missing.map(k=>names[k]);
+   add(box,'p',horizonText(p.months)+' · '+(!p.recorded?'미기록':'연환산 '+fmt(p.annualPct)+' · '+(gaps.length?'조건 미입력 '+gaps.join(' / '):'세 조건 입력')));
+  }
+  if(x.annualGap!==null)add(box,'p','3년−2년 연환산 차이 '+fmt(x.annualGap,'%p'));
+  if(x.conditionDifferences.length)add(box,'p','2년과 3년의 입력이 다른 항목 · '+x.conditionDifferences.map(c=>names[c.key]).join(' / '));
+ }
+ if(!previous.size)return;
+ const history=add(summary,'details');history.id='hrStructuralChanges';
+ add(history,'summary','직전 기록에서 달라진 가정');
+ add(history,'p','같은 기준일과 기간에서 마지막으로 변경한 내용을 비교합니다. 전체 삭제 또는 동의 철회 시 함께 지웁니다.');
+ for(const x of r.common){
+  if(!previous.has(x.months))continue;
+  const group=add(history,'section');group.dataset.changedHorizon=x.months;
+  add(group,'h5',horizonText(x.months)+' · 직전 → 현재');
+  for(const c of x.changes)change(group,c);
+  for(const s of r.rows){
+   const edits=s.periods.find(p=>p.months===x.months).revisions;
+   if(!edits.length)continue;
+   add(group,'strong',scenarioNames[s.scenario]);
+   for(const edit of edits)change(group,edit);
+  }
+ }
+}
 function draw(){
  form.disabled=!draft||!consent.checked;clear.disabled=!records.size;remove.disabled=!draft||!records.has(draft.months);
  const role=draft?horizonRole(draft.months):'market';riskWrap.hidden=judgment.wrap.hidden=role!=='market';industry.wrap.hidden=environment.wrap.hidden=conditions.hidden=role!=='structural';
@@ -42,26 +79,28 @@ function draw(){
   else {add(card,'p','산업구조 변화 가설: '+(r.industry||'미확인'));add(card,'p','장기 투자환경 가설: '+(r.environment||'미확인'));}
   add(card,'p','출처·근거 메모: '+(r.source||'미확인')+' · 독립 검증 안 됨');
  }
- if(records.has(24)||records.has(36)){const summary=add(output,'section');summary.id='hrStructuralCompare';add(summary,'h4','2년·3년 시나리오 조건 비교');add(summary,'p','차이는 두 누적 기간 가정의 %p 차이입니다. 2년 이후 1년간 수익률 또는 실제 전망 경로가 아닙니다.');const compared=compareStructuralHorizonResearch(context,[...records.values()]);for(const r of compared.rows){const group=add(summary,'article');group.dataset.hrStructuralScenario=r.scenario;add(group,'h4',scenarioNames[r.scenario]);const grid=add(group,'div');grid.className='hr-structural-grid';for(const p of [r.two,r.three]){const cell=add(grid,'div');cell.dataset.hrStructuralPeriod=String(p.months);add(cell,'h5',horizonText(p.months));add(cell,'p',p.recorded?'지수 등락 가정 '+(p.returnPct===null?'미입력':p.returnPct+'%'):'미기록');if(p.recorded){add(cell,'p','산업구조: '+(p.industry??'미입력'));add(cell,'p','투자환경: '+(p.environment??'미입력'));add(cell,'p','재검토 조건: '+(p.reviewTrigger??'미입력'));add(cell,'p','출처·근거: '+(p.source??'미확인')+' · 미검증');}}add(group,'p','3년−2년 누적 가정 차이 '+(r.differencePctPoints===null?'미확인':r.differencePctPoints.toLocaleString('ko-KR',{maximumFractionDigits:4})+'%p')).dataset.hrStructuralDifference=r.scenario;}}
+ if(records.has(24)||records.has(36)){const summary=add(output,'section');summary.id='hrStructuralCompare';add(summary,'h4','2년·3년 시나리오 조건 비교');add(summary,'p','차이는 두 누적 기간 가정의 %p 차이입니다. 2년 이후 1년간 수익률 또는 실제 전망 경로가 아닙니다.');const compared=compareStructuralHorizonResearch(context,[...records.values()]);for(const r of compared.rows){const group=add(summary,'article');group.dataset.hrStructuralScenario=r.scenario;add(group,'h4',scenarioNames[r.scenario]);const grid=add(group,'div');grid.className='hr-structural-grid';for(const p of [r.two,r.three]){const cell=add(grid,'div');cell.dataset.hrStructuralPeriod=String(p.months);add(cell,'h5',horizonText(p.months));add(cell,'p',p.recorded?'지수 등락 가정 '+(p.returnPct===null?'미입력':p.returnPct+'%'):'미기록');if(p.recorded){add(cell,'p','산업구조: '+(p.industry??'미입력'));add(cell,'p','투자환경: '+(p.environment??'미입력'));add(cell,'p','재검토 조건: '+(p.reviewTrigger??'미입력'));add(cell,'p','출처·근거: '+(p.source??'미확인')+' · 미검증');}}add(group,'p','3년−2년 누적 가정 차이 '+(r.differencePctPoints===null?'미확인':r.differencePctPoints.toLocaleString('ko-KR',{maximumFractionDigits:4})+'%p')).dataset.hrStructuralDifference=r.scenario;}showStructuralChanges(summary);}
 }
 export function setHorizonResearchScenario(result){
  draft=result;resetFields();
  if(result&&consent.checked){
-  if(!context||context.ticker!==result.ticker||context.baseDate!==result.baseDate){records.clear();context={ticker:result.ticker,baseDate:result.baseDate};}
+  if(!context||context.ticker!==result.ticker||context.baseDate!==result.baseDate){previous.clear();records.clear();context={ticker:result.ticker,baseDate:result.baseDate};}
   const r=records.get(result.months);if(r){risk.value=r.risk;judgment.el.value=r.judgment;industry.el.value=r.industry;environment.el.value=r.environment;source.el.value=r.source;if(r.conditions)conditionDraft=r.conditions.map(c=>({...c}));loadCondition();}
  }
  status.textContent=result?'계산 완료 · 기록 버튼으로 선택 기간 가정을 갱신하세요.':'현재 계산 없음 · 기존 기록은 명시적으로 갱신하기 전까지 유지됩니다.';
  draw();
 }
-function resetContext(){records.clear();context=null;draft=null;resetFields();status.textContent='기준 변경 또는 초기화 · 전체 기간 기록 삭제';draw();}
+function resetContext(){previous.clear();records.clear();context=null;draft=null;resetFields();status.textContent='기준 변경 또는 초기화 · 전체 기간 기록 삭제';draw();}
 for(const id of ['lsTicker','lsDate'])$(id).addEventListener('input',resetContext);
 $('lsClear').addEventListener('click',resetContext);
-consent.onchange=()=>{if(!consent.checked){records.clear();context=null;resetFields();status.textContent='이용조건 철회 · 전체 기록 삭제';draw();}else setHorizonResearchScenario(draft);};
-clear.onclick=()=>{records.clear();resetFields();status.textContent='전체 기록 삭제';draw();};
-remove.onclick=()=>{if(draft){records.delete(draft.months);resetFields();status.textContent='선택 기간 기록 삭제';draw();}};
+consent.onchange=()=>{if(!consent.checked){previous.clear();records.clear();context=null;resetFields();status.textContent='이용조건 철회 · 전체 기록 삭제';draw();}else setHorizonResearchScenario(draft);};
+clear.onclick=()=>{previous.clear();records.clear();resetFields();status.textContent='전체 기록 삭제';draw();};
+remove.onclick=()=>{if(draft){previous.delete(draft.months);records.delete(draft.months);resetFields();status.textContent='선택 기간 기록 삭제';draw();}};
 save.onclick=()=>{try{
  const r=captureHorizonResearch(draft,{risk:risk.value,judgment:judgment.el.value,industry:industry.el.value,environment:environment.el.value,source:source.el.value},{consent:consent.checked,structuralConditions:draft&&horizonRole(draft.months)==='structural'?conditionDraft:null});
  if(!context||context.ticker!==r.ticker||context.baseDate!==r.baseDate)throw Error('동일 지수·기준일 확인 필요');
+ const old=records.get(r.months);
+ if(changedStructuralRecord(old,r))previous.set(r.months,old);
  records.set(r.months,r);status.textContent=horizonText(r.months)+' 사용자 가정 기록 완료 ('+records.size+'/5)';draw();
  }catch(e){status.textContent='기록 보류: '+e.message;}};
 resetFields();draw();
