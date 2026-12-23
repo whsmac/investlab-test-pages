@@ -1,6 +1,10 @@
 import {readLocalSessionPacket,SAVED_SESSION_CHECKPOINTS} from './phase2-forecast-local-sessions.mjs';
 import {parseResearchInstant} from './phase2-common-contracts.mjs';
 
+export function isScheduled(check,limit){
+ return check.state==='pending'&&typeof check.target==='string'&&check.target>limit;
+}
+
 // Compare dates only. An input row has no publication timestamp, so it must never
 // be promoted to an independently verified point-in-time observation.
 export function reviewEventSessions(board,rows,packet,{consent=false,asOf,through}={}){
@@ -43,14 +47,14 @@ export function reviewEventSessions(board,rows,packet,{consent=false,asOf,throug
  const periods=board.periods.map(({sessions,records})=>{
   const checks=records.map(r=>check(r,sessions));
   for(const c of checks){
-   if(c.state==='aligned'||(c.state==='pending'&&c.target>limit)){
+   if(c.state==='aligned'||(isScheduled(c,limit))){
     if(!byTarget.has(c.target))byTarget.set(c.target,{date:c.target,state:c.state,count:0,periods:{}});
     const group=byTarget.get(c.target);
     group.count++;
     group.periods[sessions]=(group.periods[sessions]??0)+1;
    }
    if(c.state==='aligned')schedule.aligned++;
-   else if(c.state==='pending'&&c.target>limit){
+   else if(isScheduled(c,limit)){
     schedule.scheduled++;
     if(!schedule.next||c.target<schedule.next){
      schedule.next=c.target;
@@ -60,7 +64,8 @@ export function reviewEventSessions(board,rows,packet,{consent=false,asOf,throug
    }else schedule.held++;
   }
   const aligned=checks.filter(c=>c.state==='aligned').length;
-  return {sessions,checks,aligned,held:checks.length-aligned};
+  const scheduled=checks.filter(c=>isScheduled(c,limit)).length;
+  return {sessions,checks,aligned,scheduled,held:checks.length-aligned-scheduled};
  });
  const targets=[...byTarget.values()].sort((a,b)=>a.date.localeCompare(b.date));
  return {periods,schedule,targets,limit,exchange:p.exchange,sourceRef:p.sourceRef,from:p.from,through:p.through,

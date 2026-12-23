@@ -215,6 +215,12 @@ test('608 custom event period and retrospective observation cutoff remain separa
  assert.match(await board.innerText(),/선택 기간 전체 거래일 일치 3건/);
  const agenda=board.locator('[data-followup-schedule="NDX"]');
  assert.match(await agenda.innerText(),/거래일 일치 18건/);
+ const horizons=board.locator('[data-event-horizons]').first();
+ await horizons.locator('summary').click();
+ await horizons.locator('[data-horizon="60"]').waitFor();
+ assert.equal(await horizons.locator('[data-horizon]').count(),6);
+ assert.match(await horizons.innerText(),/일치 6건 · 예정 0건 · 확인 필요 0건/);
+ assert.match(await horizons.locator('[data-horizon="60"]').innerText(),/수익률.*최대 낙폭/);
  await agenda.locator('summary').click();
  const target=agenda.locator('[data-target-date]');
  const selected=await target.inputValue();
@@ -226,6 +232,10 @@ test('608 custom event period and retrospective observation cutoff remain separa
  await board.locator('select:not([data-target-date])').first().selectOption('60');
  await loadSessions('NASDAQ',declared.filter(d=>d!==declared[25]));
  assert.equal(await board.locator('article').filter({hasText:'목록상 휴장일에 종가 존재'}).count(),3);
+ await horizons.locator('summary').click();
+ await horizons.locator('[data-horizon="60"]').waitFor();
+ assert.doesNotMatch(await horizons.locator('[data-horizon="60"]').innerText(),/수익률|최대 낙폭/);
+ assert.match(await horizons.locator('[data-horizon="60"]').innerText(),/목록상 휴장일/);
  await agenda.locator('button').filter({hasText:'확인 필요'}).last().click();
  assert.equal(await board.locator('select').last().inputValue(),'held');
  assert.equal(await board.locator('article').count(),3);
@@ -236,6 +246,7 @@ test('608 custom event period and retrospective observation cutoff remain separa
  assert.doesNotMatch(await board.innerText(),/선택 기간 전체 거래일/);
  await loadSessions('NASDAQ',declared);
  await accept.uncheck();assert.ok(await sessionFile.isDisabled());
+ assert.equal(await horizons.count(),0);
  assert.doesNotMatch(await board.innerText(),/목록상 목표일|선택 기간 전체 거래일/);
  assert.equal(await board.locator('article').count(),3);
  await board.locator('select').last().selectOption('pending');

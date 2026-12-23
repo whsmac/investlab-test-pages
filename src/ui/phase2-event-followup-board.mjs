@@ -1,4 +1,4 @@
-import {reviewEventSessions} from '../analysis/phase2-event-session-review.mjs';
+import {reviewEventSessions,isScheduled} from '../analysis/phase2-event-session-review.mjs';
 import {MAX_SESSION_FILE_BYTES} from '../analysis/phase2-forecast-local-sessions.mjs';
 import {researchObservationPeriod} from './phase2-research-display.mjs';
 import {followupBoard} from '../analysis/phase2-event-followup-board.mjs';
@@ -115,7 +115,7 @@ export function mountFollowupBoard(root,events,rows,options,{indexLabel,typeLabe
    render();
   });
   function matches(c,key){
-   const scheduled=c.state==='pending'&&c.target>calendar.limit;
+   const scheduled=isScheduled(c,calendar.limit);
    if(key==='target')return (scheduled||c.state==='aligned')&&c.target===chosenDate;
    if(key==='next')return scheduled&&c.target===calendar.schedule.next;
    return key==='scheduled'?scheduled:!scheduled&&c.state!=='aligned';
@@ -129,16 +129,40 @@ export function mountFollowupBoard(root,events,rows,options,{indexLabel,typeLabe
   status.setAttribute('role','status');more.type='button';
   const calendarFilters={target:'선택 목표일',next:'첫 목표일',scheduled:'관측 예정',held:'확인 필요'};
   status.tabIndex=-1;
+ // Keep the original record position across all six horizons, even for
+ // same-date signals or records without an event ID.
+ function eventSummary(line,index){
+  const detail=add(line,'details');
+  detail.dataset.eventHorizons='';
+  add(detail,'summary','이 사건의 6개 기간 대조');
+  detail.ontoggle=()=>{
+   if(!detail.open||detail.childElementCount>1||!detail.isConnected)return;
+   const checks=calendar.periods.map(p=>p.checks[index]);
+   const aligned=checks.filter(c=>c.state==='aligned').length;
+   const scheduled=checks.filter(c=>isScheduled(c,calendar.limit)).length;
+   add(detail,'p','일치 '+aligned+'건 · 예정 '+scheduled+'건 · 확인 필요 '+(checks.length-aligned-scheduled)+'건');
+   for(const [j,c] of checks.entries()){
+    const p=board.periods[j],observation=p.records[index].observation;
+    const block=add(detail,'section');
+    block.dataset.horizon=p.sessions;
+    add(block,'strong',researchObservationPeriod(p.sessions)+' · '+sessionStatus[c.state]);
+    if(c.date)add(block,'p','확인할 날짜 '+c.date);
+    if(c.target)add(block,'p','목록상 목표일 '+c.target);
+    if(c.state==='aligned')add(block,'p','수익률 '+fmt(observation.returnPct)+'% · 최대 낙폭 '+fmt(observation.maxDrawdownPct)+'%');
+   }
+   add(detail,'p','입력 거래일과 일치한 기간만 수치를 표시합니다. 공식 거래일 검증 전입니다.');
+  };
+ }
   function render(){
    const p=board.periods[period.selectedIndex],key=filter.value;
    const action=calendar&&Object.hasOwn(calendarFilters,key)?key:null;
    const review=calendar?.periods[period.selectedIndex];
-   const items=p.records.map((r,i)=>({record:r,check:review?.checks[i]})).filter(({record:x,check})=>action?matches(check,action):key==='all'||x.state===key||
+   const items=p.records.map((r,i)=>({record:r,index:i,check:review?.checks[i]})).filter(({record:x,check})=>action?matches(check,action):key==='all'||x.state===key||
     key==='latest'&&x.observation?.date===board.last||
     key==='afterScope'&&x.observation?.date>board.scopeEnd);
    status.textContent='표시 대상 '+items.length+'건 · 완료 중 마지막 입력일 '+p.counts.latest+'건 · 탐색 종료일 이후 '+p.counts.afterScope+'건';
    if(action)status.textContent=calendarFilters[action]+(action==='target'?' '+chosenDate:'')+" · "+status.textContent;
-   if(review)status.textContent+=' · 선택 기간 전체 거래일 일치 '+review.aligned+'건 · 대조 보류 '+review.held+'건';
+   if(review)status.textContent+=' · 선택 기간 전체 거래일 일치 '+review.aligned+'건 · 관측 예정 '+review.scheduled+'건 · 확인 필요 '+review.held+'건';
    list.replaceChildren();
    let i=0;
    more.onclick=()=>{
@@ -154,6 +178,13 @@ export function mountFollowupBoard(root,events,rows,options,{indexLabel,typeLabe
      button.type='button';button.style.minHeight='44px';
      button.onclick=()=>show(event);
      if(check)add(line,'p',sessionStatus[check.state]+(check.date?' · '+check.date:'')+(check.target?' · 목록상 목표일 '+check.target:''));
+     if(check){
+      eventSummary(line,items[i].index);
+      if(check.state!=='aligned'){
+       add(line,'p',isScheduled(check,calendar.limit)?'목표일 도래 전 · 수치 미표시':'거래일 대조 보류 · 수치 미표시');
+       continue;
+      }
+     }
      add(line,'p',f?(check?'입력 관측 기준 · ':'')+f.date+' · 수익률 '+fmt(f.returnPct)+'% · 최대 낙폭 '+fmt(f.maxDrawdownPct)+'%'+(f.date>board.scopeEnd?' · 탐색 종료 후':''):
       titles[state]+(remaining===null?'':' · 추가 관측 '+remaining+'개 필요'));
     }

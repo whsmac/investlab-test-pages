@@ -608,3 +608,18 @@ test('23-177 missing observation never appears as a later target or scheduled da
  assert.deepEqual(result.targets,[{date:dates[1],state:'aligned',count:1,periods:{1:1}}]);
  assert.equal(result.schedule.held,5);
 });
+
+test('23-177 기간별 예정 건은 보류 합계에서 제외하고 목표일 미확정은 보류한다',()=>{
+ const d=rows(Array.from({length:61},(_,i)=>100+i));
+ const dates=d.map(r=>r.date);
+ for(const length of [4,61]){
+  const review=reviewDates(d,dates.slice(0,length),{through:dates[1]});
+  for(const key of ['aligned','scheduled','held']){
+   assert.equal(review.periods.reduce((n,p)=>n+p[key],0),review.schedule[key]);
+  }
+  for(const p of review.periods)assert.equal(p.aligned+p.scheduled+p.held,p.checks.length);
+  assert.equal(review.periods[1].scheduled,1);
+  assert.equal(review.periods[1].held,0);
+  assert.equal(review.periods[5].held,length===4?1:0);
+ }
+});
