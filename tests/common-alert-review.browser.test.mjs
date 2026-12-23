@@ -72,14 +72,72 @@ test('D9 home host remains hidden by default; isolated panel at desktop/mobile w
     const f=path.resolve(root,u.pathname.slice(1));if(!f.startsWith(root+path.sep))return q.abort();try{return q.fulfill({body:await readFile(f),contentType:'text/javascript; charset=utf-8'});}catch{return q.fulfill({status:404});}
    });
    const p=await c.newPage();await p.goto(origin+'/fixture.html');
-   await p.evaluate(async()=>{const {mountCommonServerReview}=await import('/src/ui/common-server-review-panel.mjs');const id='00000000-0000-0000-0000-000000000001';let event;
-    const client={auth:{getUser:async()=>({data:{user:{id}}}),onAuthStateChange:f=>{event=f;return {data:{subscription:{unsubscribe(){}}}};}},rpc:async(n)=>{if(n.includes('gate'))return {data:true};if(n.includes('report_search'))return {data:{userId:id,now:'2026-12-14T03:00:00Z',reports:[{id,version:1,kind:'daily',period_start:'2026-12-14',period_end:'2026-12-14',reviewed_at:'2026-12-14T03:00:00Z',title:'합성 보고서',body:'검토 '+('X'.repeat(300)),latest_market_review:'insufficient',research_only:true}],researchOnly:true}};throw Error('unexpected RPC');}};
+   await p.evaluate(async()=>{const {mountCommonServerReview}=await import('/src/ui/common-server-review-panel.mjs');const id='00000000-0000-0000-0000-000000000001';let event,read=false;
+    const client={auth:{getUser:async()=>({data:{user:{id}}}),onAuthStateChange:f=>{event=f;return {data:{subscription:{unsubscribe(){}}}};}},rpc:async(n)=>{if(n.includes('gate'))return {data:true};if(n==='investlab_notice_read_review'){read=true;return {data:true};}
+    if(n==='investlab_notice_snapshot_review')return {data:{userId:id,now:'2026-12-14T03:00:00Z',notices:[{id,title:'합성 경고',body:'확인해도 유지',version:1,publishedAt:'2026-12-14T02:00:00Z',priority:'important',status:'active',module:'11'}],readVersions:read?[{userId:id,id,version:1}]:[],receipt:{userId:id,day:'2026-12-14',state:'acknowledged'},researchOnly:true}};
+    if(n.includes('report_search'))return {data:{userId:id,now:'2026-12-14T03:00:00Z',reports:[{id,version:1,kind:'daily',period_start:'2026-12-14',period_end:'2026-12-14',reviewed_at:'2026-12-14T03:00:00Z',title:'합성 보고서',body:'검토 '+('X'.repeat(300)),latest_market_review:'insufficient',research_only:true}],researchOnly:true}};throw Error('unexpected RPC');}};
     mountCommonServerReview(document.querySelector('#host'),{client,enabled:true,expectedUserId:id,isCurrent:()=>true});window.fixtureLogout=()=>event('SIGNED_OUT',null);
    });
+   await p.getByRole('button',{name:'알림 조회'}).click();
+   await p.getByText('미확인 1건 · 자동 팝업 비활성',{exact:true}).waitFor({timeout:5000});
+   await p.getByRole('button',{name:'개별 열람 확인'}).click();
+   await p.getByText('미확인 0건 · 자동 팝업 비활성',{exact:true}).waitFor({timeout:5000});
+   assert.equal(await p.locator('#host details a[href="market-inflection-research.html"]').count(),1);
+   assert.equal(await p.locator('dialog').count(),0);
    await p.getByRole('button',{name:'보고서 조회'}).click();await p.getByRole('heading',{name:'합성 보고서'}).waitFor();
    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);
-   await p.evaluate(()=>window.fixtureLogout());assert.equal(await p.getByRole('heading',{name:'합성 보고서'}).count(),0);assert.match(await p.locator('#host').innerText(),/표시 자료 삭제/);
+   assert.ok((await p.locator('#host').textContent()).includes('확인해도 유지'));
+   await p.evaluate(()=>window.fixtureLogout());
+   assert.ok(!(await p.locator('#host').textContent()).includes('확인해도 유지'));assert.equal(await p.getByRole('heading',{name:'합성 보고서'}).count(),0);assert.match(await p.locator('#host').innerText(),/표시 자료 삭제/);
    assert.equal(await p.evaluate(()=>localStorage.length+sessionStorage.length),0);
   }finally{await c.close();}
  }}finally{await b.close();}
+});
+
+test('25-83/84/85 isolated common entry from every host, inactive days and same-day changes',async()=>{
+ const b=await chromium.launch();
+ try{
+  const root=path.resolve('.'),origin='https://alerts.invalid';
+  const c=await b.newContext({viewport:{width:320,height:840},hasTouch:true});
+  const p=await c.newPage(),errors=[];
+  p.on('pageerror',e=>errors.push(e.message));
+  await c.route('**/*',async q=>{
+   const u=new URL(q.request().url()),f=path.resolve(root,u.pathname.slice(1));
+   if(u.origin!==origin||!f.startsWith(root+path.sep)||q.request().method()!=='GET')return q.abort();
+   const source=await readFile(f,'utf8');
+   if(f.endsWith('.html')){
+    const doc=source.match(/<div class="common-alert-entry">[\s\S]*?<\/div>/)?.[0];
+    return q.fulfill({contentType:'text/html',body:'<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="assets/common-alert-review.css">'+doc+'<script type="module" src="src/ui/common-alert-review-panel.mjs"></script>'});
+   }
+   return q.fulfill({contentType:f.endsWith('.css')?'text/css':'text/javascript',body:source});
+  });
+  p.setDefaultTimeout(5000);
+  for(const page of pages){
+   await p.goto(origin+'/'+page);
+   const tap=id=>p.locator('#'+id).tap();
+   await tap('commonAlertOpen');await tap('caStart');
+   const active=p.locator('#caActiveWarnings'),popup=p.locator('#caDailyPopup');
+   assert.equal(await popup.count(),0,page);
+   await tap('caWarning');
+   assert.equal(await popup.count(),0,page);
+   assert.equal(await active.locator('a').getAttribute('href'),'market-inflection-research.html');
+   await tap('caWorsen');await popup.waitFor();
+   await tap('caAck');await popup.waitFor({state:'detached'});
+   assert.equal(await active.locator('details').count(),2,page);
+   await tap('caWorsen');await tap('caNewRisk');await tap('caReload');
+   assert.equal(await popup.count(),0,page);
+   assert.equal(await active.locator('details').count(),3,page);
+   assert.match(await active.innerText(),/시장정보 v2/);
+   assert.equal(await p.locator('#commonAlertOpen').textContent(),'알림 · 체험 3건');
+   await tap('caResolve');
+   assert.equal(await active.locator('details').count(),2,page);
+   assert.match(await p.locator('#caList').innerText(),/위험 해소/);
+   await tap('caNext');await popup.waitFor();
+   assert.match(await popup.innerText(),/신규 중요정보/);
+   assert.doesNotMatch(await popup.innerText(),/위험 해소|시장 이벤트 경고/);
+   await tap('caAck');await popup.waitFor({state:'detached'});
+   assert.equal(await p.evaluate(()=>localStorage.length+sessionStorage.length),0);
+  }
+  assert.deepEqual(errors,[]);
+ }finally{await b.close();}
 });

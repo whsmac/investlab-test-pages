@@ -1,3 +1,4 @@
+import {appendNoticeLink,renderWarningSummary} from './common-warning-summary.mjs';
 import {createCommonAlertController,createAlertDemoAuthority,createWeeklyDemoReservations} from '../analysis/common-alert-review.mjs';
 import {attachMarketEventReview} from './common-market-event-review-panel.mjs';
 import {attachForecastChangeReview} from './common-forecast-change-review-panel.mjs';
@@ -28,12 +29,13 @@ function openReview(sectionId,directionalLines){
  const workspace=el('div');workspace.hidden=true;
  const info=el('p');info.id='caInfo';info.setAttribute('role','status');
  const controls=el('div');controls.className='ca-controls';
- const buttons=[['caWorsen','당일 위험 변경'],['caReload','다른 화면 재접속 체험'],['caNext','다음 날 체험'],['caSwitch','합성 계정 변경'],['caResolve','중요정보 해소']];
+ const buttons=[['caWarning','일반 경고 추가'],['caWorsen','당일 위험 변경'],['caNewRisk','다른 중요정보 추가'],['caReload','다른 화면 재접속 체험'],['caNext','다음 날 체험'],['caSwitch','합성 계정 변경'],['caResolve','첫 시장 위험 해소']];
  for(const [id,label] of buttons){const b=el('button',label);b.id=id;b.type='button';controls.append(b);}
+ const active=el('section');active.id='caActiveWarnings';active.hidden=true;
  const list=el('div');list.id='caList';
  const mail=el('details');mail.append(el('summary','주간 이메일 예약 체험 (실제 미발송)'));
  const opt=el('input');opt.type='checkbox';opt.id='caOptIn';const label=el('label','합성 계정 수신 동의 ');label.append(opt);const reserve=el('button','주간 예약 검토');reserve.id='caReserve';reserve.type='button';const mailInfo=el('p','실제 수신 설정과 무관합니다.');mailInfo.id='caMailInfo';mail.append(label,reserve,mailInfo);
- workspace.append(info,controls,list,mail);dialog.append(title,note,close,start,workspace);const onSchedule=attachMarketEventReview(dialog);attachForecastChangeReview(dialog);attachScheduledEventReview(dialog,onSchedule);attachWeeklyPreparation(dialog);attachRegimeContextReview(dialog);document.body.append(dialog);
+ workspace.append(info,active,controls,list,mail);dialog.append(title,note,close,start,workspace);const onSchedule=attachMarketEventReview(dialog);attachForecastChangeReview(dialog);attachScheduledEventReview(dialog,onSchedule);attachWeeklyPreparation(dialog);attachRegimeContextReview(dialog);document.body.append(dialog);
  let user='A',clock='2026-12-14T03:00:00Z',version=1,rows=[],server=null,client=null,weekly=null,revision=0,popup=null,busy=false;
  const preferences=new Map();
  function notice(v,st='active'){return {id:'fixture-market',version:v,priority:'important',status:st,publishedAt:clock,title:st==='resolved'?'가상 위험 해소':'가상 중요 시장정보 v'+v,body:'설명용 가상 자료 · 실제 경보 아님',module:'08'};}
@@ -42,10 +44,11 @@ function openReview(sectionId,directionalLines){
  async function refresh(){if(busy)return;busy=true;const g=revision;try{
   const v=await client.refresh();if(g!==revision||!dialog.open)return;updateHeader(v);
   info.textContent='합성 계정 '+user+' · KST '+v.day+' · 미확인 '+v.unreadCount+'건 · 활성 중요·경고 '+v.warnings.length+'건';
+  renderWarningSummary(active,v);
   list.replaceChildren(el('h3','최신 알림 목록 (이전 버전 이력 미연결)'));
   for(const n of v.latest){const a=el('article');a.append(el('strong',n.title),el('p',n.status==='active'?'활성 · '+n.body:'해소 · '+n.body),el('p','버전 '+n.version+' · '+n.publishedAt));
    const read=el('button','개별 열람 확인');read.type='button';read.onclick=async()=>{try{await client.read(n.id,n.version);await refresh();}catch{info.textContent='열람 확인 실패';}};a.append(read);
-   const link=el('a','연구 화면');link.href='market-research-overview.html';link.target='_blank';link.rel='noopener noreferrer';a.append(link);list.append(a);}
+   appendNoticeLink(a,n);list.append(a);}
   if(!v.latest.length)list.append(el('p','가상 알림 없음'));
   if(v.popup.length){
    popup=el('dialog');popup.id='caDailyPopup';popup.className='common-alert-dialog';popup.setAttribute('aria-label','중요 시장정보 팝업 체험');popup.append(el('h2','중요 시장정보 · 하루 1회 체험'));
@@ -56,6 +59,15 @@ function openReview(sectionId,directionalLines){
   }
  }catch{if(dialog.open)info.textContent='체험 연결 확인 실패';}finally{busy=false;}}
  start.onclick=()=>{server=createAlertDemoAuthority({now:clock,notices:[]});weekly=createWeeklyDemoReservations();workspace.hidden=false;start.hidden=true;connect();void refresh();};
+ function addExample(id,priority,title,module){
+  if(busy)return;
+  const v=rows.filter(n=>n.id===id).length+1;
+  rows.push({...notice(v),id,priority,title:title+' v'+v,module});
+  server.setNotices(rows);
+  void refresh();
+ }
+ $('caWarning').onclick=()=>addExample('fixture-watch','warning','가상 시장 이벤트 경고','11');
+ $('caNewRisk').onclick=()=>addExample('fixture-other','important','가상 신규 중요정보','10');
  $('caWorsen').onclick=()=>{if(busy)return;rows.push(notice(version++));server.setNotices(rows);void refresh();};
  $('caReload').onclick=()=>{if(busy)return;revision++;connect();void refresh();};
  $('caNext').onclick=()=>{if(busy)return;clock=new Date(Date.parse(clock)+86400000).toISOString();server.setNow(clock);void refresh();};

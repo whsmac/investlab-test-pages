@@ -9,3 +9,5 @@
   font-size:17px!important;min-height:48px!important;box-sizing:border-box
  }
 }
+#caActiveWarnings{border-inline-start:4px solid #ffc067;padding-inline-start:12px;overflow-wrap:anywhere}
+#caActiveWarnings summary,#caActiveWarnings a{min-height:48px;padding:10px 0;box-sizing:border-box;font-size:17px;cursor:pointer}

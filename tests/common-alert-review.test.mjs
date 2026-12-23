@@ -43,3 +43,42 @@ test('screen-only weekly review is on demand, independent of email consent/sched
  v=weeklyScreenReviewDecision({now:'2026-12-22T00:00:00Z',report,requested:true});assert.equal(v.display,true);assert.equal(v.stale,true);
  for(const patch of [{kind:'daily'},{asOf:'2026-12-15T00:00:00Z'},{synthetic:false},{modelEligible:true},{actualDelivery:true},{end:'2026-12-15'}])assert.equal(weeklyScreenReviewDecision({now,report:{...report,...patch},requested:true}).display,false);
 });
+
+test('25-85 no claim before unread importance, even if inactive, read, or published in the future',async()=>{
+ const later='2026-12-14T14:59:59Z';
+ const s=createAlertDemoAuthority({now});
+ let claims=0;
+ const c=connect({...s,claim(...args){claims++;return s.claim(...args);}});
+ const records=[{...a,priority:'warning'},{...a,id:'general',priority:'general'},
+  {...a,id:'past'},{...a,id:'past',version:2,status:'resolved'},{...a,id:'read'},
+  {...a,id:'future',publishedAt:later}];
+ s.setNotices(records);
+ await s.read('A','read',1);
+ assert.deepEqual((await c.refresh()).popup,[]);
+ assert.equal(claims,0);
+ assert.equal((await s.snapshot('A')).receipt,null);
+ s.setNow(later);
+ assert.deepEqual((await c.refresh()).popup.map(x=>x.id),['future']);
+ assert.equal(claims,1);
+});
+test('25-83/84 close, read, revision, new risk and resolution are distinct',async()=>{
+ const s=createAlertDemoAuthority({now,notices:[a]});
+ const c=connect(s);
+ const first=await c.refresh();
+ await c.ack(first.day);
+ await c.read(a.id,a.version);
+ const read=await c.refresh();
+ assert.equal(read.unreadCount,0);
+ assert.deepEqual(read.warnings,[a]);
+ const next={...a,version:2},other={...a,id:'other'};
+ s.setNotices([a,next,other]);
+ for(const session of [c,connect(s)]){
+  const result=await session.refresh();
+  assert.deepEqual(result.popup,[]);
+  assert.equal(result.unreadCount,2);
+  assert.equal(result.warnings.length,2);
+  assert.ok(result.warnings.some(n=>n.id===next.id&&n.version===2));
+ }
+ s.setNotices([a,next,other,{...a,version:3,status:'resolved'}]);
+ assert.deepEqual((await c.refresh()).warnings,[other]);
+});
