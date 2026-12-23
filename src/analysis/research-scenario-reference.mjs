@@ -20,6 +20,12 @@ export function manualTerminalAssumption({ticker,baseUsd,assumedPct}){
  ok(typeof ticker==='string'&&/^[A-Z0-9.^_-]{1,20}$/.test(ticker)&&!['NDX','SPX','^NDX','^GSPC'].includes(ticker),'거래 가능한 대상 종목 직접 선택');
  ok(typeof baseUsd==='number'&&Number.isFinite(baseUsd)&&baseUsd>0&&baseUsd<=1e9&&typeof assumedPct==='number'&&Number.isFinite(assumedPct)&&assumedPct>=-100&&assumedPct<=10000,'기준가격·가정 등락률 입력 필요');
  const terminalUsd=Math.round(baseUsd*(1+assumedPct/100)*1e8)/1e8;
- ok(Number.isFinite(terminalUsd)&&terminalUsd>=0,'목표 가격 오류');
+ ok(Number.isFinite(terminalUsd)&&(terminalUsd>0||assumedPct===-100),'가정가격이 표시 정밀도보다 작습니다. 기준가격과 등락률을 확인하세요.');
  return Object.freeze({ticker,baseUsd,assumedPct,terminalUsd});
+}
+// Match the value written to the strategy. Preserve at least two decimals.
+export function terminalUsdText(price){
+ ok(Number.isFinite(price)&&price>=0,'가정가격 표시 오류');
+ const text=price.toFixed(8).replace(/(\.\d\d\d*?)0+$/,'$1');
+ return Number(text)===price?text:String(price);
 }

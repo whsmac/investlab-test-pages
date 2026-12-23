@@ -5,12 +5,25 @@ const file=r=>({name:'fixture.json',mimeType:'application/json',buffer:Buffer.fr
 for(const width of [1280,390,320])test('887 local reference consent and stale preview '+width,async()=>{
  const browser=await chromium.launch({headless:true,args:['--no-sandbox']});try{const page=await browser.newPage({viewport:{width,height:900}});const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
  await page.route('http://offline.test/**',async route=>{const p=new URL(route.request().url()).pathname;
- if(p==='/')return route.fulfill({contentType:'text/html',body:'<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1">'+section+'<script type="module">import {wireResearchScenarioReference} from "/src/ui/research-scenario-reference-panel.mjs";const s=[{name:"synthetic A",terminalPrices:{}},{name:"synthetic B",terminalPrices:{}}];window.fixture=s;wireResearchScenarioReference({getStrategies:()=>s,getSymbols:()=>["DEMO"],applyTerminal:(target,a)=>target.terminalPrices[a.ticker]=a.terminalUsd});</script>'});
+ if(p==='/')return route.fulfill({contentType:'text/html',body:'<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1">'+section+'<script type="module">import {wireResearchScenarioReference} from "/src/ui/research-scenario-reference-panel.mjs";const s=[{name:"synthetic A",terminalPrices:{}},{name:"synthetic B",terminalPrices:{}}];window.fixture=s;wireResearchScenarioReference({getStrategies:()=>s,getSymbols:()=>["DEMO","NEXT"],getRevision:()=>window.inputRevision,applyTerminal:(target,a)=>target.terminalPrices[a.ticker]=a.terminalUsd});</script>'});
  if(/^\/src\/(ui|analysis)\/[a-z0-9-]+\.mjs$/.test(p))return route.fulfill({contentType:'application/javascript',body:await readFile('.'+p,'utf8')});return route.abort();});
  await page.goto('http://offline.test/');await page.waitForFunction(()=>window.fixture);await page.locator('#researchScenarioHandoff>summary').click();assert.equal(await page.locator('#rsFile').isDisabled(),true);await page.locator('#rsConsent').check();
  await page.locator('#rsFile').setInputFiles(file({...reference,asOf:'2099-01-01'}));await page.waitForFunction(()=>document.querySelector('#rsStatus').textContent.includes('참고파일을 확인'));
  await page.locator('#rsFile').setInputFiles(file(reference));await page.waitForFunction(()=>document.querySelector('#rsReference').textContent.includes('2024-01-05'));
  await page.locator('#rsTicker').selectOption('DEMO');await page.locator('#rsBase').fill('100');await page.locator('#rsReturn').fill('20');await page.locator('#rsPreviewButton').click();assert.match(await page.locator('#rsPreview').innerText(),/120\.00 USD/);assert.equal(await page.locator('#rsApply').isDisabled(),false);
+ await page.locator('#rsTicker').selectOption('NEXT');
+ assert.equal(await page.locator('#rsBase').inputValue(),'');
+ assert.equal(await page.locator('#rsReturn').inputValue(),'');
+ assert.ok(await page.locator('#rsApply').isDisabled());
+ await page.locator('#rsTicker').selectOption('DEMO');
+ await page.locator('#rsBase').fill('0.01');await page.locator('#rsReturn').fill('-90');
+ await page.locator('#rsPreviewButton').click();
+ assert.match(await page.locator('#rsPreview').innerText(),/0\.001 USD/);
+ await page.evaluate(()=>window.inputRevision=1);
+ await page.locator('#rsApply').click();
+ assert.match(await page.locator('#rsStatus').innerText(),/다시 검토/);
+ assert.deepEqual(await page.evaluate(()=>window.fixture.map(s=>s.terminalPrices)),[{},{}]);
+ await page.locator('#rsBase').fill('100');await page.locator('#rsReturn').fill('20');await page.locator('#rsPreviewButton').click();
  await page.locator('#rsReturn').evaluate(e=>e.value='30');await page.locator('#rsApply').click();assert.deepEqual(await page.evaluate(()=>window.fixture.map(s=>s.terminalPrices)),[{},{}]);
  await page.locator('#rsReturn').fill('20');await page.locator('#rsPreviewButton').click();await page.locator('#rsConsent').uncheck();assert.equal(await page.locator('#rsApply').isDisabled(),true);assert.equal(await page.locator('#rsFile').isDisabled(),true);assert.equal(await page.locator('#rsPreview').innerText(),'');
  await page.locator('#rsConsent').check();await page.locator('#rsFile').setInputFiles(file(reference));await page.waitForFunction(()=>document.querySelector('#rsReference').textContent.includes('2024-01-05'));await page.locator('#rsTicker').selectOption('DEMO');await page.locator('#rsBase').fill('100');await page.locator('#rsReturn').fill('20');await page.locator('#rsPreviewButton').click();await page.locator('#rsApply').click();assert.deepEqual(await page.evaluate(()=>window.fixture.map(s=>s.terminalPrices)),[{DEMO:120},{}]);assert.deepEqual(errors,[]);

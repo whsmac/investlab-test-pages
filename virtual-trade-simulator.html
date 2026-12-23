@@ -2160,6 +2160,7 @@ byId('tickerChartClose').addEventListener('click',()=>byId('tickerChartDialog').
 byId('tickerChartDialog').querySelectorAll('[data-period]').forEach(button=>button.addEventListener('click',()=>{chartPeriod=button.dataset.period;byId('tickerChartDialog').querySelectorAll('[data-period]').forEach(b=>b.classList.toggle('active',b===button));renderTickerChart();}));
 byId('tickerChartCsv').addEventListener('change',async event=>{const file=event.target.files?.[0];if(!file)return;try{chartObservations=parseChartCsv(await file.text());renderTickerChart();}catch(error){byId('tickerChartStatus').textContent='CSV 오류: '+error.message;}});
 wireResearchScenarioReference({
+ getRevision:()=>simulatorInputRevision,
  getStrategies:()=>strategyState,
  getSymbols:()=>[...new Set(portfolioState.prices.map(p=>String(p.ticker??'').trim().toUpperCase()).filter(t=>/^[A-Z0-9.^_-]{1,20}$/.test(t)&&!['NDX','SPX','^NDX','^GSPC'].includes(t)))].sort(),
  applyTerminal:(strategy,a)=>{strategy.terminalPrices??={};Object.defineProperty(strategy.terminalPrices,a.ticker,{value:a.terminalUsd,enumerable:true,writable:true,configurable:true});onlineLedgerUserEdited=true;simulatorInputRevision++;invalidateCalculatedResults();renderEditor();updateStrategySaveState();scheduleWorkingDraft();}
