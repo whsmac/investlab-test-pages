@@ -1,5 +1,5 @@
 import {SOURCES,SIGNALS,CLAIMS,DIRECTIONS,activeEntries,sourceCandidate,annotate,recurringSignals,sharePreview,canDeclareOutcome,kstDay} from '../analysis/briefing-evidence.mjs';
-import {emptyArchive,makeBatch,appendBatch,importArchive,exportArchive,comparePrior,MAX_ARCHIVE_BYTES} from '../analysis/briefing-review-archive.mjs';
+import {outcomeHistory,emptyArchive,makeBatch,appendBatch,importArchive,exportArchive,comparePrior,MAX_ARCHIVE_BYTES} from '../analysis/briefing-review-archive.mjs';
 import {lineageGroups} from '../analysis/briefing-source-lineage.mjs';
 import {drawCompoundTimeline} from './briefing-compound-chart.mjs';
 import {compoundSignals} from '../analysis/briefing-compound-signals.mjs';
@@ -20,9 +20,20 @@ const relationLabels={same_url:'동일 문서 URL 후보',declared_origin:'사�
 function renderLineage(){const root=$('lineageGroups');root.replaceChildren();if(!report)return;const rows=activeEntries(report).filter(r=>annotations[r.id+'|'+r.version]).map(entry=>({entry,annotation:annotations[entry.id+'|'+entry.version]}));const x=lineageGroups(rows);for(const g of x.groups){const a=document.createElement('article'),h=document.createElement('h3');h.textContent=g.status==='related_candidate'?'관련 출처 후보 묶음 · '+g.members.length+'개':'원출처 관계 미확인 · 1개';a.append(h);for(const m of g.members){const p=document.createElement('p');p.textContent=m.title+' · '+labels[m.direction]+(m.derived?' · AI 파생 해석':'')+(m.originUrl?' · 지정 원출처: '+m.originUrl:'');a.append(p);drawReferences(a,m,g.members);}for(const l of g.links){const p=document.createElement('p');p.textContent=g.members.find(m=>m.key===l.from).title+' ↔ '+g.members.find(m=>m.key===l.to).title+' · '+l.reasons.map(r=>relationLabels[r]).join(' / ');a.append(p);}if(g.conflictingDirections){const p=document.createElement('p');p.textContent='상반된 해석 유지';a.append(p);}root.append(a);}if(rows.length){const p=document.createElement('p');p.textContent='독립 증거 수: 미확인 · 묶음 수는 독립 출처 수가 아님';root.append(p);}}
 function renderStoredOutcomes(){
  const root=$('storedOutcomes');root.replaceChildren();const r=selected();if(!r)return;
- for(const batch of archive.batches)for(const item of batch.items){
-  if(item.key!==r.id+'|'+r.version||!item.outcome)continue;
-  const o=item.outcome,p=document.createElement('p');p.textContent='v'+r.version+' · 관측 '+o.observedDate+' · 검토일 '+kstDay(batch.reviewedAt)+' · '+o.sourceUrl+' · '+o.summary+' · 사용자 입력 / 독립 검증 전';root.append(p);
+ const source=archiveRecords?.find(v=>v.id===r.id&&v.version===r.version);
+ if(!source)return;
+ for(const o of outcomeHistory(archive,source)){
+  const article=document.createElement('article');
+  article.style.overflowWrap='anywhere';
+  const line=text=>{const p=document.createElement('p');p.textContent=text;article.append(p);};
+  const a=o.initial;
+  line('v'+r.version+' · 관측 '+o.observedDate+' · 검토일 '+kstDay(o.times[0])+' · '+o.sourceUrl+' · '+o.summary+' · 사용자 입력 / 독립 검증 전');
+  line('동일 결과 기록 '+o.times.length+'건 · 관측 전 검토 '+o.priorCount+'건 · 당일 검토 '+o.sameDay+'건 (선후 미확인)');
+  if(a){
+   line('관측 전 최초 분류 · '+kstDay(a.at)+' · '+labels[a.claim]+' · '+labels[a.signal]+' · '+labels[a.direction]);
+   line('근거 출처 · '+(a.originUrl||r.sourceUrl||'미확인'));
+  }else line(o.conflict?'최초 검토 시각의 분류가 서로 달라 대조 보류':'관측 전 검토 기록 없음 · 사전 판단 대조 보류');
+  root.append(article);
  }
 }
 function resetOutcome(r,prior){

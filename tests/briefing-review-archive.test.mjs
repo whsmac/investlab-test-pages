@@ -67,3 +67,28 @@ test('review dated before exact registration cannot become a prior label',async(
  assert.deepEqual(x.prior[0].reviewTiming.before,[]);
  assert.equal(x.prior[0].reviewTiming.inconsistent.length,1);
 });
+
+import {outcomeHistory,MAX_ARCHIVE_BYTES} from '../src/analysis/briefing-review-archive.mjs';
+test('23-200 earliest prior declaration by version, not file order or same-day hindsight',async()=>{
+ const a=await makeBatch(resultReport,annotation(resultReport,'claim'),'2026-12-09T01:00:00.000Z');
+ const b=await makeBatch(resultReport,outcomeAnnotation(),'2026-12-12T01:00:00.000Z');
+ const c=await makeBatch(resultReport,outcomeAnnotation(),'2026-12-13T01:00:00.000Z');
+ const packet={...emptyArchive(),batches:[c,b,a]};
+ await validateArchive(packet,resultRows);
+ const [x]=outcomeHistory(packet,resultRows[0]);
+ assert.equal(x.times.length,2);assert.equal(x.times[0],b.reviewedAt);
+ assert.equal(x.initial.at,a.reviewedAt);assert.equal(x.sameDay,1);assert.equal(x.priorCount,1);
+ assert.equal(outcomeHistory(packet,{...resultRows[0],createdAt:'2026-12-09T01:00:00.001Z'})[0].initial,null);
+ assert.deepEqual(outcomeHistory(packet,{...resultRows[0],version:2}),[]);
+ assert.equal(outcomeHistory({batches:[b]},resultRows[0])[0].initial,null);
+ const conflict=await makeBatch(resultReport,annotation(resultReport,'claim','risk_ease'),a.reviewedAt);
+ const [y]=outcomeHistory({batches:[a,b,conflict]},resultRows[0]);
+ assert.equal(y.initial,null);assert.equal(y.conflict,true);
+});
+test('a compact review archive within its byte budget remains exportable',()=>{
+ const a=emptyArchive();
+ a.batches.push({text:'한'.repeat(Math.floor((MAX_ARCHIVE_BYTES-JSON.stringify(a).length-14)/3))});
+ assert.equal(exportArchive(a,{consent:true}),JSON.stringify(a));
+ a.batches[0].text+='초과분';
+ assert.throws(()=>exportArchive(a,{consent:true}));
+});

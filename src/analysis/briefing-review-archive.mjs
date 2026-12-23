@@ -54,7 +54,9 @@ export async function importArchive(raw,records,{consent=false}={}){
 }
 export function exportArchive(packet,{consent=false}={}){
  require(consent===true,'개인 검토기록 저장 확인 필요');
- const raw=JSON.stringify(packet,null,2);require(new TextEncoder().encode(raw).length<=MAX_ARCHIVE_BYTES,'검토기록 용량 초과');return raw;
+ const pretty=JSON.stringify(packet,null,2);
+ const raw=new TextEncoder().encode(pretty).length<=MAX_ARCHIVE_BYTES?pretty:JSON.stringify(packet);
+ require(new TextEncoder().encode(raw).length<=MAX_ARCHIVE_BYTES,'검토기록 용량 초과');return raw;
 }
 export async function comparePrior(packet,records,report,annotations){
  const created=new Map(records.map(r=>[key(r),Date.parse(r.createdAt)]));
@@ -93,4 +95,31 @@ export async function comparePrior(packet,records,report,annotations){
   })),sourceVerified:false,independentSourcesVerified:false,firstAvailableVerified:false,modelEligible:false});
  }
  return result;
+}
+
+// For a validated archive, scope history to one exact source version. A review on
+// the observation day cannot establish that the claim was recorded first.
+export function outcomeHistory(packet,entry){
+ const reviews=[],outcomes=new Map();
+ for(const batch of packet.batches){
+  for(const item of batch.items){
+   if(item.key!==key(entry))continue;
+   const at=batch.reviewedAt;
+   reviews.push({at,day:kstDay(at),signal:item.signal,claim:item.claim,direction:item.direction,originUrl:item.originUrl??null});
+   if(!item.outcome)continue;
+   const o=item.outcome,id=canon(o);
+   if(!outcomes.has(id))outcomes.set(id,{...o,times:[]});
+   outcomes.get(id).times.push(at);
+  }
+ }
+ reviews.sort((a,b)=>a.at.localeCompare(b.at));
+ return [...outcomes.values()].map(o=>{
+  const prior=reviews.filter(r=>r.day<o.observedDate&&Date.parse(entry.createdAt)<=Date.parse(r.at)&&(!entry.publishedDate||entry.publishedDate<=r.day));
+  const firstDay=prior[0]?.at;
+  const initial=prior.filter(r=>r.at===firstDay);
+  const labels=new Set(initial.map(r=>canon([r.claim,r.direction,r.signal,r.originUrl])));
+  return {...o,times:o.times.sort(),initial:labels.size===1?initial[0]:null,
+   conflict:labels.size>1,priorCount:prior.length,
+   sameDay:reviews.filter(r=>r.day===o.observedDate).length};
+ }).sort((a,b)=>a.observedDate.localeCompare(b.observedDate)||a.times[0].localeCompare(b.times[0]));
 }
