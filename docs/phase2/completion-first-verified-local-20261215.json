@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-24",
-  "verifiedDevHead": "5e50d8fbd81e34a7b0fbcf0694edcf9982f1f440",
+  "verifiedDevHead": "497a24f329c02e263e50abebed30d94e0a5d3426",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -17656,6 +17656,98 @@
       "operationalAcceptance": "pending",
       "previousRoute": "D",
       "currentRoute": "A"
+    },
+    {
+      "id": "17-28",
+      "stage": "D2",
+      "original": "외부 AI 문자·음성 대화기록 가져오기; 기존 보존 요지: 외부 AI 문자·음성 대화기록 가져오기; 원문 상세조건: 외부 AI 대화 전체 또는 일부 복사·붙여넣기 Pilot; 내보내기 파일·공유 링크·캡처 등 입력, 직접 자동 가져오기/연동 후속",
+      "scope": "Pilot 외부 AI 대화 텍스트 붙여넣기와 UTF-8 문자 파일 전체 또는 직접 선택·줄 단위 발췌. 음성 대화의 문자 전사본을 같은 입력창에서 검토 후 등록",
+      "remaining": [
+        "음성 원파일 인식·녹음, 공유 링크와 캡처 직접 가져오기·외부 AI 자동 연동·운영수용은 별도"
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/knowledge-drafts.mjs",
+          "blob": "bc53aff1214ba6aff6f446bff57100a694628d26"
+        },
+        {
+          "path": "src/analysis/knowledge-backup.mjs",
+          "blob": "baed9c456f51f2b55596a42416cefc2e8a2a7a8e"
+        },
+        {
+          "path": "src/ui/knowledge-center-page.mjs",
+          "blob": "3ca7a2f223ded0934d874c4d6897bc1315228075"
+        },
+        {
+          "path": "tests/knowledge-drafts.test.mjs",
+          "blob": "198cc0b8bfd310bb8b5207ec0020e8fff038e496"
+        },
+        {
+          "path": "tests/knowledge-center.browser.test.mjs",
+          "blob": "c8ddbbab49957e5e953244a7a8f1895d283de106"
+        },
+        {
+          "path": "tests/knowledge-backup.test.mjs",
+          "blob": "798776f1f4d9d0cd3abdee95d81013cda6a6f937"
+        }
+      ],
+      "ci": {
+        "runId": 51446128491,
+        "jobId": 158975619582,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact 497a24f329c02e263e50abebed30d94e0a5d3426 · 긴 문자 파일 범위 초과와 재선택, 줄 범위 및 직접 선택, 동의 해제와 원문 제거, 수동 등록 · 2966차 판정 기록 참조."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A"
+    },
+    {
+      "id": "17-29",
+      "stage": "D2",
+      "original": "사용자 질문·AI 답변·연구가설 통합 관리; 기존 보존 요지: 질문·AI 답변·연구가설 통합 관리; 원문 상세조건: 원문 및 정리된 연구내용 함께 관리; 사용자 질문·AI 답변·추가 질문·연구가설 보존",
+      "scope": "개인 원문과 사용자 질문·AI 답변·후속 질문·가설·연구 정리를 원본 버전과 연결 식별자로 묶고 원문 버전별 조회 및 전체 백업 복원 지원",
+      "remaining": [
+        "실제 회원 서버의 통합 이력·동기화, AI 답변의 정확성 검증과 운영수용은 별도"
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/knowledge-drafts.mjs",
+          "blob": "bc53aff1214ba6aff6f446bff57100a694628d26"
+        },
+        {
+          "path": "src/analysis/knowledge-backup.mjs",
+          "blob": "baed9c456f51f2b55596a42416cefc2e8a2a7a8e"
+        },
+        {
+          "path": "src/ui/knowledge-center-page.mjs",
+          "blob": "3ca7a2f223ded0934d874c4d6897bc1315228075"
+        },
+        {
+          "path": "tests/knowledge-drafts.test.mjs",
+          "blob": "198cc0b8bfd310bb8b5207ec0020e8fff038e496"
+        },
+        {
+          "path": "tests/knowledge-center.browser.test.mjs",
+          "blob": "c8ddbbab49957e5e953244a7a8f1895d283de106"
+        },
+        {
+          "path": "tests/knowledge-backup.test.mjs",
+          "blob": "798776f1f4d9d0cd3abdee95d81013cda6a6f937"
+        }
+      ],
+      "ci": {
+        "runId": 51446128491,
+        "jobId": 158975619582,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact 497a24f329c02e263e50abebed30d94e0a5d3426 · 답변과 후속 질문 및 가설 연결, 이전 원본 복귀, 다른 버전 분리, 잘못된 연결 거절, 보관함 잠금 시 내용 제거 · 2966차 판정 기록 참조."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A"
     }
   ],
   "pending": [
@@ -17688,11 +17780,11 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 352,
+    "developmentCompletionVerified": 354,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 352,
-      "B": 91,
+      "A": 354,
+      "B": 89,
       "C": 61,
       "D": 31
     }
