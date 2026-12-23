@@ -763,6 +763,13 @@ test('751 local monthly and quarter event discussion brief filters by KST activi
  await p.locator('#nbFile').setInputFiles({name:'notebook.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(packet))});await p.locator('#nbRecord').selectOption('april');
  await p.locator('#evtTab4').click();await p.locator('#nbMeeting > details > summary').click();await p.locator('#nbMeetingMonth').fill('2024-04');assert.match(await p.locator('#nbMeetingStatus').innerText(),/연구 1건/);assert.equal(await p.locator('[data-meeting-research="april"]').count(),1);assert.equal(await p.locator('[data-meeting-research="march"]').count(),0);assert.equal(await p.locator('[data-meeting-research="may"]').count(),0);
  const downloading=p.waitForEvent('download');await p.locator('#nbMeetingExport').click();const txt=await readFile(await (await downloading).path(),'utf8');assert.match(txt,/synthetic question april/);assert.doesNotMatch(txt,/private-alias|synthetic question may|synthetic question march/);await p.locator('#nbMeetingPeriod').selectOption('quarter');assert.match(await p.locator('#nbMeetingStatus').innerText(),/연구 2건/);assert.equal(await p.locator('[data-meeting-research="may"]').count(),1);
+ await p.locator('#nbMeetingPeriod').selectOption('day');
+ await p.locator('#nbMeetingDay').fill('2024-04-01');
+ assert.match(await p.locator('#nbMeetingStatus').innerText(),/일간 브리핑.*연구 1건/);
+ await p.locator('#nbMeetingPeriod').selectOption('week');
+ assert.match(await p.locator('#nbMeetingStatus').innerText(),/2024-04-01 ~ 2024-04-07.*연구 1건/);
+ await p.locator('#nbMeetingPeriod').selectOption('month');
+ assert.equal(await p.locator('#nbMeetingMonth').inputValue(),'2024-04');
  await p.locator('#evtTab2').click();await p.locator('#nbConsent').uncheck();await p.locator('#evtTab4').click();assert.equal(await p.locator('#nbMeetingRows').textContent(),'');assert.equal(await p.locator('#nbMeetingExport').isDisabled(),true);assert.equal(external,0);assert.deepEqual(errors,[]);assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);
  }finally{await c.close();}}finally{await browser.close();}
 });

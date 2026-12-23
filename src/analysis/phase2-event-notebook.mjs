@@ -113,12 +113,25 @@ export function notebookRecordProgress(record,{observationCount=0}={}){
 }
 // Local monthly/quarterly meeting preparation uses declared research activity timestamps in Korea time,
  // not original source vintages. It never includes raw attachments, source URLs, author aliases, or market data.
-export function notebookMeetingBrief(records,{period='month',month,consent=false,asOf}={}){
- const now=instant(asOf);
- req(consent===true&&now!==null&&Array.isArray(records)&&['month','quarter'].includes(period)&&typeof month==='string'&&/^\d{4}-(0[1-9]|1[0-2])$/.test(month),'연구노트 이용 동의 및 월/분기 선택 필요');
- const [y,m]=month.split('-').map(Number),shift=9*3600000,first=period==='quarter'?Math.floor((m-1)/3)*3+1:m,span=period==='quarter'?3:1;
- const start=Date.UTC(y,first-1,1)-shift,end=Date.UTC(y,first-1+span,1)-shift;
- req(y>=2000&&start<=now,'연구기간은 2000년 이후 현재까지');
+export function notebookMeetingBrief(records,{period='month',month,anchor,consent=false,asOf}={}){
+ const now=instant(asOf),shift=9*3600000;
+ req(consent===true&&now!==null&&Array.isArray(records),'연구노트 이용 동의 및 조회 시각 확인 필요');
+ let start,end,label;
+ if(period==='day'||period==='week'){
+  req(day(anchor)&&anchor>='2000-01-01','2000년 이후 기준일 입력 필요');
+  const date=Date.parse(anchor+'T00:00:00Z'),weekday=(new Date(date).getUTCDay()+6)%7;
+  req(date-shift<=now,'미래 기준일은 사용할 수 없습니다.');
+  const first=date-shift-(period==='week'?weekday:0)*86400000;
+  start=Math.max(first,Date.UTC(2000,0,1)-shift);
+  end=first+(period==='week'?7:1)*86400000;
+  label=period==='week'?'주간 브리핑':'일간 브리핑';
+ }else{
+  req(['month','quarter'].includes(period)&&typeof month==='string'&&/^\d{4}-(0[1-9]|1[0-2])$/.test(month),'월/분기 선택 필요');
+  const [y,m]=month.split('-').map(Number),first=period==='quarter'?Math.floor((m-1)/3)*3+1:m,span=period==='quarter'?3:1;
+  start=Date.UTC(y,first-1,1)-shift;end=Date.UTC(y,first-1+span,1)-shift;
+  req(y>=2000&&start<=now,'연구기간은 2000년 이후 현재까지');
+  label=period==='quarter'?y+'년 '+(Math.floor((m-1)/3)+1)+'분기':month;
+ }
  const date=t=>new Date(t+shift).toISOString().slice(0,10),items=[];
  for(const r of records){
   const through=r.versions.filter(v=>instant(v.recordedAt)<=now&&instant(v.recordedAt)<end),activity=through.filter(v=>instant(v.recordedAt)>=start);
@@ -128,11 +141,11 @@ export function notebookMeetingBrief(records,{period='month',month,consent=false
   items.push({researchId:r.id,eventResearchNumber:r.eventResearchNumber,event:clone(r.event),title:r.title,status:latest.status,version:latest.version,lastActivity:activity.at(-1).recordedAt,changes:activity.length,authorNotes:notes.length,referenceCount:notes.filter(v=>['reference','attachment'].includes(v.noteRef.kind)).length,aiNoteCount:notes.filter(v=>v.noteRef.kind==='ai-analysis').length,evidenceCount:evidence.length,sourceCounterCount:evidence.filter(e=>e.stance==='contradicts').length,completionCount:activity.filter(v=>v.action==='complete').length,reopenCount:activity.filter(v=>v.action==='reopen').length,discussion});
  }
  items.sort((x,y)=>instant(y.lastActivity)-instant(x.lastActivity)||x.researchId.localeCompare(y.researchId));
- return {format:'INVESTLAB_EVENT_DISCUSSION_LOCAL_V1',period,label:period==='quarter'?y+'년 '+(Math.floor((m-1)/3)+1)+'분기':month,start:date(start),through:date(Math.min(end-1,now)),periodClosed:now>=end,timezone:'Asia/Seoul',asOf,items,counts:{records:items.length,active:items.filter(x=>x.status==='active').length,completed:items.filter(x=>x.status==='completed').length,changes:items.reduce((s,x)=>s+x.changes,0)},sourceVerified:false,sharedPublished:false,modelEligible:false};
+ return {format:'INVESTLAB_EVENT_DISCUSSION_LOCAL_V1',period,label,start:date(start),through:date(Math.min(end-1,now)),periodClosed:now>=end,timezone:'Asia/Seoul',asOf,items,counts:{records:items.length,active:items.filter(x=>x.status==='active').length,completed:items.filter(x=>x.status==='completed').length,changes:items.reduce((s,x)=>s+x.changes,0)},sourceVerified:false,sharedPublished:false,modelEligible:false};
 }
 export function notebookMeetingText(brief){
  const names={'hypothesis':'가설','question':'질문','counter-evidence-claim':'반대 증거 주장','research-conclusion':'연구 결론','analysis-opinion':'분석 의견'};
- const lines=[brief.label+' 사건 연구 토의자료 (개인 로컬 초안)',brief.start+' ~ '+brief.through+' · 한국시간 · '+(brief.periodClosed?'종료 기간':'진행 중 기간')+' · 기록시각 작성자 선언, 실제 당시 가용성·출처 독립 검증 없음','연구 '+brief.counts.records+'건 · 연구 중 '+brief.counts.active+'건 · 완료 선언 '+brief.counts.completed+'건 · 변경 '+brief.counts.changes+'건','공동 게시·이메일·모델 반영 없음. 별도 원문/파일 바이트/작성자 별칭 필드 미포함. 제목·의견 본문은 포함되며 개인 검토 필요.'];
+ const lines=[brief.label+(['day','week'].includes(brief.period)?' 사건 연구':' 사건 연구 토의자료')+' (개인 로컬 초안)',brief.start+' ~ '+brief.through+' · 한국시간 · '+(brief.periodClosed?'종료 기간':'진행 중 기간')+' · 기록시각 작성자 선언, 실제 당시 가용성·출처 독립 검증 없음','연구 '+brief.counts.records+'건 · 연구 중 '+brief.counts.active+'건 · 완료 선언 '+brief.counts.completed+'건 · 변경 '+brief.counts.changes+'건','공동 게시·이메일·모델 반영 없음. 별도 원문/파일 바이트/작성자 별칭 필드 미포함. 제목·의견 본문은 포함되며 개인 검토 필요.'];
  for(const r of brief.items){lines.push('',r.event.date+' · '+r.event.ticker+' · '+r.title+' · '+r.eventResearchNumber, '기간 말 상태: '+(r.status==='active'?'연구 중':'완료 선언')+' · v'+r.version+' · 변경 '+r.changes+'건 / 작성자 기록 '+r.authorNotes+'건 / 출처 선언 근거 '+r.evidenceCount+'건 / 반대 근거 '+r.sourceCounterCount+'건 / 참고자료 '+r.referenceCount+'건 / AI 등록 '+r.aiNoteCount+'건','기간 내 완료 선언 '+r.completionCount+'회 / 재개 '+r.reopenCount+'회');
   for(const n of r.discussion)lines.push('v'+n.version+' · '+names[n.kind]+' (작성자 선언·미검증) · '+n.text);
  }

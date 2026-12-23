@@ -33,17 +33,25 @@ $('nbHistoricalArchiveExport').onclick=()=>{
 function renderNotebookMeeting(limit=20){
  const root=$('nbMeetingRows'),status=$('nbMeetingStatus'),save=$('nbMeetingExport');root.replaceChildren();save.disabled=true;
  if(!$('nbConsent').checked||!view){status.textContent='개별 사건 심층연구에서 로컬 연구노트 연결 및 이용 동의 필요';return;}
- try{const brief=notebookMeetingBrief(view.records,{period:$('nbMeetingPeriod').value,month:$('nbMeetingMonth').value,...opts()});
+ try{const brief=notebookMeetingBrief(view.records,{period:$('nbMeetingPeriod').value,month:$('nbMeetingMonth').value,anchor:$('nbMeetingDay').value,...opts()});
  status.textContent=brief.label+' · '+brief.start+' ~ '+brief.through+' (한국시간) · '+(brief.periodClosed?'종료 기간':'진행 중 기간')+' · 연구 '+brief.counts.records+'건 / 완료 선언 '+brief.counts.completed+'건 / 변경 '+brief.counts.changes+'건 · 공동 게시 없음';
  for(const r of brief.items.slice(0,limit)){const box=add(root,'details');box.dataset.meetingResearch=r.researchId;add(box,'summary',r.event.date+' · '+r.event.ticker+' · '+r.title+' · '+labels[r.status]+' · v'+r.version);add(box,'p',r.eventResearchNumber+' · 변경 '+r.changes+'건 / 의견 '+r.authorNotes+'건 / 출처 선언 근거 '+r.evidenceCount+'건 / 반대 근거 '+r.sourceCounterCount+'건 / 참고자료 '+r.referenceCount+'건 / AI 등록 '+r.aiNoteCount+'건');add(box,'p','기간 내 완료 선언 '+r.completionCount+'회 / 재개 '+r.reopenCount+'회');for(const n of r.discussion)drawAuthorNote(box,n,n.version);}
  if(brief.items.length>limit){const button=add(root,'button','다음 20건 더 보기');button.type='button';button.onclick=()=>renderNotebookMeeting(limit+20);}
  save.disabled=!brief.items.length;
  }catch(e){status.textContent='토의자료 작성 보류: '+e.message;}
 }
-$('nbMeetingMonth').value=new Date(Date.now()+9*3600000).toISOString().slice(0,7);
-$('nbMeetingMonth').onchange=()=>renderNotebookMeeting();$('nbMeetingPeriod').onchange=()=>renderNotebookMeeting();
+const meetingDay=$('nbMeetingDay'),meetingMonth=$('nbMeetingMonth');
+meetingDay.max=meetingDay.value=new Date(Date.now()+9*3600000).toISOString().slice(0,10);
+meetingMonth.value=meetingDay.value.slice(0,7);
+meetingDay.onchange=()=>{meetingMonth.value=meetingDay.value.slice(0,7);renderNotebookMeeting();};
+meetingMonth.onchange=()=>{meetingDay.value=meetingMonth.value?meetingMonth.value+'-01':'';renderNotebookMeeting();};
+$('nbMeetingPeriod').onchange=()=>{
+ const short=['day','week'].includes($('nbMeetingPeriod').value);
+ meetingMonth.parentElement.hidden=short;meetingDay.parentElement.hidden=!short;
+ renderNotebookMeeting();
+};
 $('nbMeetingExport').onclick=()=>{
- try{const brief=notebookMeetingBrief(view?.records??[],{period:$('nbMeetingPeriod').value,month:$('nbMeetingMonth').value,...opts()});if(!brief.items.length)throw Error('기간 내 연구 없음');const text=notebookMeetingText(brief),url=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download='INVESTLAB-event-discussion-'+brief.start+'.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+ try{const brief=notebookMeetingBrief(view?.records??[],{period:$('nbMeetingPeriod').value,month:$('nbMeetingMonth').value,anchor:$('nbMeetingDay').value,...opts()});if(!brief.items.length)throw Error('기간 내 연구 없음');const text=notebookMeetingText(brief),url=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download='INVESTLAB-event-'+brief.period+'-'+brief.start+'.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
  catch(e){$('nbMeetingStatus').textContent='저장 보류: '+e.message;}
 };
 function option(s,v,t){const o=add(s,'option',t);o.value=v;}

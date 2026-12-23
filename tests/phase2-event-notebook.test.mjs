@@ -442,6 +442,17 @@ test('751 KST month and quarter research activity snapshot excludes future revis
  const e1=entry('meeting',1,'create',{recordedAt:'2024-03-31T14:59:59Z',event:e,title:'synthetic event',evidence:[ev('first')]}),e2=entry('meeting',2,'complete',{recordedAt:'2024-03-31T15:00:00Z'}),e3=entry('meeting',3,'annotate',{recordedAt:'2024-04-02T00:00:00Z',noteRef:{kind:'question',text:'synthetic question',authorLabel:'private-alias'}}),e4=entry('meeting',4,'annotate',{recordedAt:'2024-04-03T00:00:00Z',noteRef:{kind:'attachment',text:'file',attachment:createNotebookAttachment('graph.png','image/png',Uint8Array.of(137,80,78,71,13,10,26,10))}}),e5=entry('meeting',5,'reopen',{recordedAt:'2024-04-30T15:00:00Z',evidence:[ev('later','contradicts')]});
  for(const x of [e1,e2,e3,e4,e5])p=appendNotebook(p,x,opts);
  const records=reviewNotebook(p,opts).records,april=notebookMeetingBrief(records,{period:'month',month:'2024-04',...opts});
+ const one=notebookMeetingBrief(records,{period:'day',anchor:'2024-04-01',...opts});
+ assert.equal(one.items[0].version,2);assert.equal(one.items[0].changes,1);
+ assert.doesNotMatch(notebookMeetingText(one),/synthetic question/);
+ const week=notebookMeetingBrief(records,{period:'week',anchor:'2024-04-07',...opts});
+ assert.equal(week.start,'2024-04-01');assert.equal(week.through,'2024-04-07');
+ assert.equal(week.items[0].changes,3);assert.match(notebookMeetingText(week),/주간 브리핑/);
+ assert.doesNotMatch(notebookMeetingText(week),/private-alias|graph.png/);
+ const current=notebookMeetingBrief(records,{period:'week',anchor:'2024-04-01',consent:true,asOf:'2024-04-01T13:00:00Z'});
+ assert.equal(current.periodClosed,false);assert.equal(current.through,'2024-04-01');assert.equal(current.items[0].version,2);
+ assert.equal(notebookMeetingBrief([],{period:'week',anchor:'2000-01-01',...opts}).start,'2000-01-01');
+ for(const anchor of ['1999-12-31','2024-02-31','2099-01-01'])assert.throws(()=>notebookMeetingBrief(records,{period:'day',anchor,...opts}));
  assert.equal(april.start,'2024-04-01');assert.equal(april.through,'2024-04-30');assert.equal(april.periodClosed,true);assert.equal(april.items[0].status,'completed');assert.equal(april.items[0].version,4);assert.equal(april.items[0].changes,3);assert.equal(april.items[0].referenceCount,1);assert.equal(april.items[0].reopenCount,0);assert.equal(april.items[0].discussion[0].text,'synthetic question');
  assert.ok(!JSON.stringify(april).includes('private-alias'));assert.ok(!JSON.stringify(april).includes('base64'));assert.ok(!JSON.stringify(april).includes('https://'));assert.equal(april.sharedPublished,false);assert.equal(april.modelEligible,false);
  assert.match(notebookMeetingText(april),/synthetic question/);
