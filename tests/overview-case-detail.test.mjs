@@ -42,3 +42,16 @@ test('overview sends coordinates only and reopening requires all three historica
  assert.equal(find(rows[8].date).coordinateMatch,false);
  assert.equal(find(rows[7].date).coordinateMatch,true);
 });
+import {compareCaseVolume} from '../src/analysis/overview-case-detail.mjs';
+test('case volume matches exact dated closes, separates missing from zero and never modifies the snapshot',()=>{
+ const s=make(),d=readOverviewCase(s,'short','A',1),before=JSON.stringify(s);
+ const opts={ticker:'NDX',consent:true,volumeDefinition:'fixture volume',volumeUnit:'shares',source:'synthetic'};
+ const csv=(a,b,price=102)=>'Date,Close,Volume\n2024-01-03,'+price+','+a+'\n2024-01-10,109,'+b;
+ const r=compareCaseVolume(d,csv(100,125),opts);
+ assert.equal(r.changePct,25);assert.equal(r.modelEligible,false);
+ assert.equal(compareCaseVolume(d,csv(100,0),opts).changePct,-100);
+ for(const pair of [[0,125],[100,''],['',100]])assert.equal(compareCaseVolume(d,csv(...pair),opts).changePct,null);
+ for(const raw of [csv(100,125,101),csv(1,2).replace('01-03','01-04'),csv(1,2)+'\n2024-01-11,110,9'])assert.throws(()=>compareCaseVolume(d,raw,opts));
+ for(const x of [{consent:false},{ticker:'SPX'},{volumeUnit:''}])assert.throws(()=>compareCaseVolume(d,csv(1,2),{...opts,...x}));
+ assert.equal(JSON.stringify(s),before);
+});

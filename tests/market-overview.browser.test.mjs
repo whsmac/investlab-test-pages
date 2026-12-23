@@ -39,3 +39,5 @@ test('overview distinguishes real fixed research from optional fixture prices an
  }finally{await c.close();}
  }}finally{await b.close();}
 });
+
+import './phase2-overview-reopen.browser.test.mjs';

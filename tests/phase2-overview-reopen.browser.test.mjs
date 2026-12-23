@@ -35,6 +35,15 @@ test('overview date link opens a local-only pattern search without forwarding da
   const dialog=p.locator('#moCaseDialog');
   await dialog.waitFor();
   assert.equal(((await dialog.innerText()).match(/9\.99%/g)||[]).length,1);
+  const volume=p.locator('#moCaseVolume');
+  await volume.locator('summary').click();
+  for(const label of ['자료 출처','거래량 정의','단위'])await volume.getByLabel(label).fill('fixture');
+  await volume.locator('input[type=checkbox]').check();
+  await volume.locator('input[type=file]').setInputFiles({name:'vol.csv',mimeType:'text/csv',buffer:Buffer.from('Date,Close,Volume\n2024-01-05,104,100\n2024-01-30,129,125')});
+  await volume.getByText(/과거 대비 현재 변화율 25/).waitFor();
+  assert.match(await dialog.locator('tr').filter({hasText:'거래량'}).innerText(),/100 fixture.*125 fixture/s);
+  await volume.locator('input[type=checkbox]').uncheck();
+  assert.doesNotMatch(await dialog.locator('tr').filter({hasText:'거래량'}).innerText(),/fixture/);
   const url=await p.locator('#moCasePattern').getAttribute('href');
   assert.ok(url.startsWith('pattern-research.html#patternCase='));
   await p.goto(new URL(url,p.url()).href);

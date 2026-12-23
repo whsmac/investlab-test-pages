@@ -1,3 +1,4 @@
+import {parseManualEventCsv,describeManualVolume} from './phase2-manual-event-csv.mjs';
 // Local-only detail of exact selected cases. No new selection, no actual forecast.
 const finite=Number.isFinite,req=(ok,m)=>{if(!ok)throw Error(m);},pct=(a,b)=>100*(a/b-1);
 export const CASE_MA_PERIODS=Object.freeze([20,60,120,240]);
@@ -60,4 +61,21 @@ export function readOverviewCase(snapshot,periodId,modelId,rank){
  const comparison=historical.map((r,i)=>({date:i<p.window-1?'D'+(i-p.window+1):i===p.window-1?'D0':'D+'+(i-p.window+1),historical:100*(r.close/anchor.close),current:i<p.window?100*(current[i].close/last.close):null,pastDate:r.date,currentDate:i<p.window?current[i].date:null}));
  let peak=100,mdd=0;for(const x of c.futurePathPct){peak=Math.max(peak,100+x);mdd=Math.min(mdd,100*((100+x)/peak-1));}
  return {ticker:snapshot.ticker,periodId,modelId,rank,caseCount:cases.length,aggregated:!!p.models.find(m=>m.id===modelId)?.medianPath,caseRef:c,currentStart:current[0].date,currentEnd:last.date,actual,comparison,anchorIndex:p.window-1,anchorClose:anchor.close,currentClose:last.close,caseEnvironment:environmentAt(anchor),currentEnvironment:environmentAt(last),caseMA:anchor.ma,currentMA:last.ma,terminal:c.futurePathPct.at(-1),maxRise:Math.max(0,...c.futurePathPct),maxDrop:Math.min(0,...c.futurePathPct),mdd,volumeAvailable:false,calendarVerified:false,modelEligible:false};
+}
+
+// Optional evidence belongs to the open comparison only, never the price snapshot.
+export function compareCaseVolume(detail,raw,options={}){
+ const {ticker,caseRef,anchorClose,currentEnd,currentClose}=detail;
+ req(options.ticker===ticker,'선택한 지수와 거래량 지수가 다릅니다.');
+ const series=parseManualEventCsv(raw,{...options,through:currentEnd}).series[ticker];
+ const dates=[caseRef.end,currentEnd];
+ const result=describeManualVolume(series,dates);
+ req(result,'Date,Close,Volume 세 열이 필요합니다.');
+ const prices=new Map(series.segments.flat().map(row=>[row.date,row.close]));
+ for(const [i,expected] of [anchorClose,currentClose].entries()){
+  req(prices.get(dates[i])===expected,dates[i]+' 종가 누락 또는 불일치');
+ }
+ const [past,current]=result.rows;
+ const change=past.volume>0&&current.volume!==null?pct(current.volume,past.volume):null;
+ return {...result,changePct:finite(change)?change:null};
 }

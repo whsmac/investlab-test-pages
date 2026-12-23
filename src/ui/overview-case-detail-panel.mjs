@@ -1,6 +1,6 @@
 import {overviewPatternLink} from '../analysis/overview-case-reopen.mjs';
 import {researchModelDefinition} from '../analysis/phase2-model-definitions.mjs';
-import {overviewCaseList,readOverviewCase,CASE_MA_PERIODS} from '../analysis/overview-case-detail.mjs';
+import {compareCaseVolume,overviewCaseList,readOverviewCase,CASE_MA_PERIODS} from '../analysis/overview-case-detail.mjs';
 import {drawTrackerChart} from './pilot-tracker-chart.mjs';
 import {MARKET_INDEX_NAMES} from '../analysis/market-overview.mjs';
 import {attachSharedLookup} from './shared-knowledge-lookup-panel.mjs';
@@ -38,6 +38,7 @@ export function renderOverviewCaseChooser(root,snapshot,overview,{sample=false}=
    dialog.append(el('p','과거 기준 종가 '+num(d.anchorClose)+' · 현재 기준 종가 '+num(d.currentClose)+' · 과거 이후 종료 '+fmt(d.terminal)+' · 기간 중 최대 상승 '+fmt(d.maxRise)+' / 하락 '+fmt(d.maxDrop)+' · 고점 대비 최대 낙폭 '+fmt(d.mdd)));
    const wrap=el('div');wrap.className='overview-scroll';const t=el('table'),rows=[['비교 항목','과거 기준','현재 기준'],['종가',num(d.anchorClose),num(d.currentClose)],...CASE_MA_PERIODS.map(n=>[n+'일 이동평균',num(d.caseMA?.[n]),num(d.currentMA?.[n])]),['거래량','미확인 (입력 규격 미포함)','미확인 (입력 규격 미포함)'],['VIX',num(d.caseEnvironment?.vix),num(d.currentEnvironment?.vix)],['미국 10년물 금리',fmt(d.caseEnvironment?.yieldPct),fmt(d.currentEnvironment?.yieldPct)],['VIX·금리 관측일',d.caseEnvironment?.dailyDate??'미확인',d.currentEnvironment?.dailyDate??'미확인'],['M2 전년 동월 증가율',fmt(d.caseEnvironment?.m2YoyPct),fmt(d.currentEnvironment?.m2YoyPct)],['M2 문서 발표일',d.caseEnvironment?.m2DocumentDate??'미확인',d.currentEnvironment?.m2DocumentDate??'미확인'],['M2 관측기간 종료일',d.caseEnvironment?.m2PeriodEnd??'미확인',d.currentEnvironment?.m2PeriodEnd??'미확인']];
    rows.forEach((vs,i)=>{const tr=el('tr');for(const x of vs)tr.append(el(i?'td':'th',x));t.append(tr);});wrap.append(t);dialog.append(el('h3','당시와 현재의 지표 비교'),wrap,el('p','240일선은 비교용 추가 지표이며 현재 모델의 가중치에 포함되지 않습니다. 거래일 달력·경제자료 최초 이용가능 시점 미검증.'));
+   if(!sample)addCaseVolume(dialog,d,[...t.rows[rows.findIndex(r=>r[0]==='거래량')].cells].slice(1));
    for(const [label,env] of [['과거',d.caseEnvironment],['현재',d.currentEnvironment]]){
     const held=[(!env||env.dailyHeld)&&'일별 지표',(!env||env.monthlyHeld)&&'M2'].filter(Boolean);
     if(held.length)dialog.append(el('p',label+' · '+held.join(', ')+' 표시 보류 · 자료 또는 날짜 누락, 날짜 순서 오류, 기준일 이후 자료는 사용하지 않습니다.'));
@@ -57,4 +58,43 @@ export function renderOverviewCaseChooser(root,snapshot,overview,{sample=false}=
    close.focus();
   }catch{status.textContent='선택 사례 자료 검증 실패 · 다른 사례 또는 자료 확인';}
  };
+}
+
+function addCaseVolume(dialog,d,cells){
+ const panel=el('details');panel.id='moCaseVolume';panel.style.overflowWrap='anywhere';
+ panel.append(el('summary','과거와 현재 거래량 비교'),
+  el('p',d.ticker+' · '+d.caseRef.end+' 및 '+d.currentEnd+' 종가가 모두 같은 CSV만 사용합니다. Date,Close,Volume 순으로 현재 기준일까지 입력하세요. 거래량 정의와 단위는 두 날짜에 동일해야 합니다.'));
+ const field=(title,type='text')=>{
+  const label=el('label',title),input=el('input');input.type=type;
+  label.append(input);panel.append(label);return input;
+ };
+ const source=field('자료 출처'),definition=field('거래량 정의'),unit=field('단위');
+ const consent=field(d.ticker+' 자료 및 이용조건 확인','checkbox'),file=field('거래량 CSV','file');
+ file.accept='.csv';file.disabled=true;
+ const status=el('p');status.setAttribute('role','status');
+ const clear=el('button','거래량 연결 해제');clear.type='button';
+ panel.append(clear,status);dialog.append(panel);
+ let revision=0;
+ function reset(){
+  ++revision;file.value='';file.disabled=!consent.checked;
+  status.textContent='거래량 미연결';
+  for(const cell of cells)cell.textContent='미확인';
+ }
+ for(const input of [source,definition,unit])input.oninput=reset;
+ consent.onchange=reset;
+ clear.onclick=()=>{source.value=definition.value=unit.value='';consent.checked=false;reset();};
+ dialog.addEventListener('close',reset,{once:true});
+ file.onchange=async()=>{
+  const f=file.files[0];reset();const token=revision;
+  try{
+   if(!f||f.size>4000000||!consent.checked)throw Error('파일과 이용조건을 확인하세요.');
+   const raw=await f.text();
+   if(token!==revision||!dialog.open||!consent.checked)return;
+   const r=compareCaseVolume(d,raw,{ticker:d.ticker,consent:true,source:source.value,volumeDefinition:definition.value,volumeUnit:unit.value});
+   const value=v=>v===null?'미확인':v.toLocaleString('ko-KR',{maximumSignificantDigits:15})+' '+r.unit;
+   r.rows.forEach((x,i)=>{cells[i].textContent=value(x.volume);});
+   status.textContent=r.source+' · '+r.definition+' · 과거 대비 현재 변화율 '+fmt(r.changePct)+' · 직전 20개 관측 평균 대비 변화율은 과거 '+fmt(r.rows[0].changePct)+' / 현재 '+fmt(r.rows[1].changePct)+' · 원자료와 거래일 미검증 · 모델 미반영';
+  }catch(e){if(token===revision)status.textContent='비교 보류 · '+e.message;}
+ };
+ reset();
 }
