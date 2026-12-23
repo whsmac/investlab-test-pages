@@ -39,9 +39,16 @@ export function reviewEventSessions(board,rows,packet,{consent=false,asOf,throug
  }
  // Assign each event/horizon once. A declared future date is not an observation.
  const schedule={aligned:0,scheduled:0,held:0,next:null,nextCount:0};
+ const byTarget=new Map();
  const periods=board.periods.map(({sessions,records})=>{
   const checks=records.map(r=>check(r,sessions));
   for(const c of checks){
+   if(c.state==='aligned'||(c.state==='pending'&&c.target>limit)){
+    if(!byTarget.has(c.target))byTarget.set(c.target,{date:c.target,state:c.state,count:0,periods:{}});
+    const group=byTarget.get(c.target);
+    group.count++;
+    group.periods[sessions]=(group.periods[sessions]??0)+1;
+   }
    if(c.state==='aligned')schedule.aligned++;
    else if(c.state==='pending'&&c.target>limit){
     schedule.scheduled++;
@@ -55,6 +62,7 @@ export function reviewEventSessions(board,rows,packet,{consent=false,asOf,throug
   const aligned=checks.filter(c=>c.state==='aligned').length;
   return {sessions,checks,aligned,held:checks.length-aligned};
  });
- return {periods,schedule,limit,exchange:p.exchange,sourceRef:p.sourceRef,from:p.from,through:p.through,
+ const targets=[...byTarget.values()].sort((a,b)=>a.date.localeCompare(b.date));
+ return {periods,schedule,targets,limit,exchange:p.exchange,sourceRef:p.sourceRef,from:p.from,through:p.through,
   capturedAt:p.capturedAt,calendarVerified:false,modelEligible:false};
 }

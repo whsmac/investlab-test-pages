@@ -585,3 +585,19 @@ test('23-45 missing windows hold selection, observed zero stays zero',()=>{
  assert.equal(r.sampleWindows([0,2]),null);
  assert.equal(r.sampleWindows([]),null);
 });
+
+test('23-177 same target day keeps different horizons, pending and held are separate',()=>{
+ const d=rows(Array.from({length:61},(_,i)=>100+i));
+ const dates=d.map(x=>x.date);
+ const events=[0,2].map(i=>({ticker:'NDX',date:dates[i],follow:makeFollow(d,i)}));
+ const board=followupBoard(events,d,{ticker:'NDX',through:dates.at(-1),scopeEnd:dates[2]});
+ const packet={format:SESSION_PACKET_FORMAT,exchange:'NASDAQ',sourceRef:'synthetic',capturedAt:'2020-01-01T00:00:00Z',from:dates[0],through:dates.at(-1),coverage:'complete-declared',sessions:dates};
+ for(const n of [2,3,60]){
+  const result=reviewEventSessions(board,d,packet,{consent:true,through:dates[n],asOf:'2026-01-01T00:00:00Z'});
+  const group=result.targets.find(t=>t.date===dates[3]);
+  assert.deepEqual(group,{date:dates[3],state:n<3?'pending':'aligned',count:2,periods:{1:1,3:1}});
+  assert.equal(result.targets.reduce((s,t)=>s+t.count,0),12-result.schedule.held);
+  assert.equal(result.schedule.held,1);
+  assert.equal(result.targets.find(t=>t.state==='pending')?.date??null,result.schedule.next);
+ }
+});

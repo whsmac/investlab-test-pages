@@ -215,6 +215,15 @@ test('608 custom event period and retrospective observation cutoff remain separa
  assert.match(await board.innerText(),/선택 기간 전체 거래일 일치 3건/);
  const agenda=board.locator('[data-followup-schedule="NDX"]');
  assert.match(await agenda.innerText(),/거래일 일치 18건/);
+ await agenda.locator('summary').click();
+ const target=agenda.locator('[data-target-date]');
+ const selected=await target.inputValue();
+ await agenda.locator('details button').first().click();
+ assert.equal(await board.locator('select').last().inputValue(),'target');
+ assert.ok(await board.locator('article').count()>0);
+ for(const a of await board.locator('article').all())assert.ok((await a.innerText()).includes('목록상 목표일 '+selected));
+ await board.locator('select').last().selectOption('all');
+ await board.locator('select:not([data-target-date])').first().selectOption('60');
  await loadSessions('NASDAQ',declared.filter(d=>d!==declared[25]));
  assert.equal(await board.locator('article').filter({hasText:'목록상 휴장일에 종가 존재'}).count(),3);
  await agenda.locator('button').filter({hasText:'확인 필요'}).last().click();
@@ -319,7 +328,7 @@ test('609 separate index thresholds change only the intended index hit count and
    const click=name=>Array.from(host.querySelectorAll('button')).find(b=>b.textContent===name).click();
    click('모든 조건 선택');
    const samples=host.querySelector('[data-window-samples]');
-   const counts=samples.textContent,examples=samples.querySelectorAll('details p').length;
+   const counts=samples.textContent,examples=samples.querySelectorAll(':scope > details > p').length;
    click('조건 선택 해제');
    const cleared=samples.textContent;
    click('사건 내 다음 구간');

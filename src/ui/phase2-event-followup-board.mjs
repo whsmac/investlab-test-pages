@@ -60,16 +60,17 @@ export function mountFollowupBoard(root,events,rows,options,{indexLabel,typeLabe
   for(const {sessions,counts:c} of board.periods){
    add(box,'p',researchObservationPeriod(sessions)+' · 완료 '+c.completed+'건 · 대기 '+c.pending+'건 · 공백 '+c.gap+'건 · 대조 보류 '+c.unmatched+'건').dataset.followupPeriod=sessions;
   }
-  let calendar=null;
+  let calendar=null,chosenDate=null;
   const agenda=add(box,'div');
   agenda.dataset.followupSchedule=board.ticker;
   mountSessionReview(box,board,rows,options.through,result=>{
-   calendar=result;
+   calendar=result;chosenDate=null;
    agenda.replaceChildren();
    for(const item of filter.querySelectorAll('[data-calendar]'))item.remove();
    if(!filter.value)filter.value='all';
    if(calendar){
     for(const [key,label] of Object.entries(calendarFilters)){
+     if(key==='target'&&!calendar.targets.length)continue;
      const item=new Option(label,key);
      item.dataset.calendar='true';
      filter.add(item);
@@ -77,6 +78,30 @@ export function mountFollowupBoard(root,events,rows,options,{indexLabel,typeLabe
     const s=calendar.schedule;
     add(agenda,'p','6개 기간 합계 · 사건별로 기간마다 한 번씩 집계 · 거래일 일치 '+s.aligned+'건 · 관측 예정 '+s.scheduled+'건 · 확인 필요 '+s.held+'건');
     if(s.next)add(agenda,'p','대조 기준일 이후 첫 목표일 '+s.next+' · '+s.nextCount+'건 · 입력 목록 기준이며 자동 실행되지 않습니다.');
+    if(calendar.targets.length){
+     const dates=add(agenda,'details');
+     add(dates,'summary','목표일별 후속 연구 보기 · '+calendar.targets.length+'일');
+     add(dates,'p','거래일 일치와 관측 예정만 포함합니다. 같은 날에 여러 기간이 끝나면 기간별로 나눠 셉니다.');
+     const picker=add(add(dates,'label','목표일 선택 '),'select');
+     picker.dataset.targetDate='';
+     for(const t of calendar.targets)picker.add(new Option(t.date+' · '+(t.state==='aligned'?'거래일 일치':'관측 예정')+' '+t.count+'건',t.date));
+     picker.value=s.next??calendar.targets.at(-1).date;
+     const links=add(dates,'div');
+     picker.onchange=()=>{
+      links.replaceChildren();
+      const t=calendar.targets[picker.selectedIndex];
+      for(const [n,count] of Object.entries(t.periods)){
+       const button=add(links,'button',researchObservationPeriod(Number(n))+' · '+count+'건 보기');
+       button.type='button';button.style.minHeight='48px';
+       button.onclick=()=>{
+        chosenDate=t.date;period.value=n;filter.value='target';render();status.focus();
+       };
+      }
+      chosenDate=t.date;
+      if(filter.value==='target')render();
+     };
+     picker.onchange();
+    }
     for(const [i,p] of calendar.periods.entries()){
      for(const [key,label] of [['next','첫 목표일'],['scheduled','관측 예정'],['held','확인 필요']]){
       const count=p.checks.filter(c=>matches(c,key)).length;
@@ -91,6 +116,7 @@ export function mountFollowupBoard(root,events,rows,options,{indexLabel,typeLabe
   });
   function matches(c,key){
    const scheduled=c.state==='pending'&&c.target>calendar.limit;
+   if(key==='target')return (scheduled||c.state==='aligned')&&c.target===chosenDate;
    if(key==='next')return scheduled&&c.target===calendar.schedule.next;
    return key==='scheduled'?scheduled:!scheduled&&c.state!=='aligned';
   }
@@ -101,7 +127,7 @@ export function mountFollowupBoard(root,events,rows,options,{indexLabel,typeLabe
   for(const [value,label] of Object.entries({all:'전체',latest:'마지막 입력일 완료',afterScope:'탐색 종료일 이후 완료',...titles}))filter.add(new Option(label,value));
   const status=add(box,'p'),list=add(box,'div'),more=add(box,'button','후속 결과 더 보기');
   status.setAttribute('role','status');more.type='button';
-  const calendarFilters={next:'첫 목표일',scheduled:'관측 예정',held:'확인 필요'};
+  const calendarFilters={target:'선택 목표일',next:'첫 목표일',scheduled:'관측 예정',held:'확인 필요'};
   status.tabIndex=-1;
   function render(){
    const p=board.periods[period.selectedIndex],key=filter.value;
@@ -111,7 +137,7 @@ export function mountFollowupBoard(root,events,rows,options,{indexLabel,typeLabe
     key==='latest'&&x.observation?.date===board.last||
     key==='afterScope'&&x.observation?.date>board.scopeEnd);
    status.textContent='표시 대상 '+items.length+'건 · 완료 중 마지막 입력일 '+p.counts.latest+'건 · 탐색 종료일 이후 '+p.counts.afterScope+'건';
-   if(action)status.textContent=calendarFilters[action]+" · "+status.textContent;
+   if(action)status.textContent=calendarFilters[action]+(action==='target'?' '+chosenDate:'')+" · "+status.textContent;
    if(review)status.textContent+=' · 선택 기간 전체 거래일 일치 '+review.aligned+'건 · 대조 보류 '+review.held+'건';
    list.replaceChildren();
    let i=0;
