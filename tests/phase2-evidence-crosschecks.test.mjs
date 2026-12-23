@@ -264,3 +264,11 @@ test('17-9 incomplete, overlapping and unbound evidence stays out of warning den
  assert.equal(warnings([one],rows,{asOf:'2024-02-02T00:00:00Z'}).rows[1].status,'pending');
  assert.throws(()=>warnings([one,one],rows));assert.throws(()=>warnings([one],rows,{market:null}));
 });
+test('21-11 synchronized downgrades preserve separate explanations and withheld later disclosures',()=>{
+ const c={...a,id:'c',groupId:'other'},d={...b,id:'d',groupId:'other',value:95};
+ const notes=[note('a','rates','old',a.publishedAt),note('b','rates','new','2024-02-03T00:00:00Z'),note('d','credit','credit',d.publishedAt)];
+ const w=reviewInstitutionPremises({format:PREMISE_FORMAT,notes},[a,{...b,value:92},c,d],opts).commonTopicWindows[0];
+ assert.equal(w.downGroups,2);
+ assert.equal(w.revisions.find(x=>x.id==='b').reasons[0].current,null);
+ assert.equal(w.revisions.find(x=>x.id==='d').reasons[0].current,'declared reason');
+});

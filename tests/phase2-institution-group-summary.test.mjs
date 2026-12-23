@@ -64,3 +64,11 @@ test('893 same-day return base is not a proven prior base; earlier ambiguous bas
  const r2=run([aa,bb,next],{unit:'return_pct'})[0];assert.equal(r2.comparableGroups,1);assert.equal(r2.revisionCount,0);assert.equal(r2.comparedStatements[0].revisionStatus,'baseline-not-prior');
  assert.equal(r2.modelEligible,false);
 });
+import {institutionCoverage} from '../src/analysis/phase2-institution-group-summary.mjs';
+test('27-26 distinct monitoring, observed and comparable groups, no registry fallback',()=>{
+ const records=[a,b,{...b,id:'c',institution:'other desk'}],g=run(records);
+ const c=sources=>institutionCoverage(records.map(record=>({record})),g,sources);
+ assert.equal(c(null).registered,null);assert.equal(c([]).registered,0);
+ const x=c([{groupId:'g2'},{groupId:'g2'},{groupId:'absent'}]);
+ assert.deepEqual([x.registered,x.received,x.matched,x.buckets[0].eligible,x.buckets[0].matched],[2,2,1,1,0]);
+});

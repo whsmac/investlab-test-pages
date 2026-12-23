@@ -34,5 +34,5 @@ export function buildInstitutionTargetTimeline(records,{asOf,ticker,target='',si
  const seen=new Set();for(const o of observations){req(o&&day(o.date)&&!seen.has(o.date)&&(o.close===null||Number.isFinite(o.close)&&o.close>0),'관측 지수 오류');seen.add(o.date);}
  const observed=observations.filter(o=>o.date<today).slice().sort((a,b)=>a.date.localeCompare(b.date)).slice(-252).map(o=>({date:o.date,value:o.close}));
  const points=eligible.filter(x=>chosen.includes(x.groupId)).sort((a,b)=>a.start.localeCompare(b.start)||groups.indexOf(a.groupId)-groups.indexOf(b.groupId)||a.scenario.localeCompare(b.scenario));
- return {ticker,asOf,today,groups,selectedGroups:chosen,points,excluded,observed,verifiedGroups:0,sourceVerified:false,modelEligible:false,forecastPath:null};
+ return {defaultSelection:selectedGroups===null,priorityCount:chosen.filter(g=>PRIORITY_GROUPS.includes(g)).length,ticker,asOf,today,groups,selectedGroups:chosen,points,excluded,observed,verifiedGroups:0,sourceVerified:false,modelEligible:false,forecastPath:null};
 }

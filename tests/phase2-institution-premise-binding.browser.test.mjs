@@ -39,6 +39,7 @@ test('premise original binding, missing evidence audit and clearing on PC/mobile
    const common=p.locator('[data-common-premise-window="2024-02"]');assert.match(await common.innerText(),/수치 수정 비교 1 \/ 1개 그룹 · 하향 0개/);assert.match(await common.locator('[data-common-premise-topic="rates"]').innerText(),/문구 변경 1 \/ 비교 1 · 미확인 0/);assert.match(await common.locator('[data-common-premise-topic="credit"]').innerText(),/문구 변경 0 \/ 비교 0 · 미확인 1/);
    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);
    assert.match(await common.locator('[data-risk-mention="rates"]').innerText(),/금리 위험 언급 1[/]1개 그룹.*언급 발표 b/);
+   assert.match(await common.locator('[data-reason-group="blackrock"]').innerText(),/상향 · 100 → 110포인트.*변경 사유 미확인/s);
    const alert={format:'INVESTLAB_INSTITUTION_DROP_LOCAL_V1',ticker:'SPX',threshold:5,
     statements:[{id:b.id,sourceUrl:b.sourceUrl,publishedAt:b.publishedAt,availableAt:b.publishedAt,warning:true,basis:'synthetic warning'}]};
    await p.locator('#ipFile').setInputFiles(file('warning.json',alert));

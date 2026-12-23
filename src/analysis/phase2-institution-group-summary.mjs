@@ -35,3 +35,16 @@ export function summarizeInstitutionGroups(records,options){
   return {...descriptive(values),upPct:pct(up),downPct:pct(down),unchangedPct:pct(unchanged),ticker,target,precision,scenario,unit,baseDate,baseValue,receivedGroups:groups.size,comparableGroups:values.length,excludedGroups:excluded,exclusionDetails,comparedStatements:selected.map(x=>({groupId:x.record.groupId,institution:x.record.institution,statementId:x.record.id,publishedAt:x.record.publishedAt,value:x.record.value,revisionStatus:x.revisionStatus,previousStatementIds:x.previousStatementIds,change:x.change})),median:values.length>=2?median(values):null,min:values.length>=2?values[0]:null,max:values.length>=2?values.at(-1):null,revisionCount:changes.length,revisionUnavailableCount:selected.length-changes.length,revisionStatusCounts:Object.fromEntries(['first-supplied','previous-conflict','baseline-not-prior','nonfinite-change','comparable-local'].map(k=>[k,selected.filter(x=>x.revisionStatus===k).length])),up,down,unchanged,verifiedGroups:0,sourceVerified:false,modelEligible:false};
  }).sort((a,b)=>a.target.localeCompare(b.target)||a.scenario.localeCompare(b.scenario));
 }
+
+// One group may have several registered desks, several releases and multiple targets.
+export function institutionCoverage(latest,groups,sources=null){
+ const registered=sources===null?null:new Set(sources.map(s=>s.groupId));
+ const received=new Set(latest.map(x=>x.record.groupId));
+ const inside=ids=>registered===null?null:[...ids].filter(id=>registered.has(id)).length;
+ return {registered:registered?.size??null,received:received.size,matched:inside(received),
+  buckets:groups.map(g=>{
+   const ids=new Set(g.comparedStatements.map(x=>x.groupId));
+   return {target:g.target,precision:g.precision,unit:g.unit,scenario:g.scenario,
+    baseDate:g.baseDate,baseValue:g.baseValue,eligible:ids.size,matched:inside(ids)};
+  })};
+}

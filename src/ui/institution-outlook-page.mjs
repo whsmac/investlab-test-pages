@@ -1,3 +1,5 @@
+import {institutionCoverage} from '../analysis/phase2-institution-group-summary.mjs';
+import {reviewCollectionPacket} from '../analysis/phase2-institution-collection.mjs';
 import {researchIndexLabel} from './phase2-research-display.mjs';
 import {institutionPublicationSince} from '../analysis/shared-compose-context.mjs';
 import {setResearchComposeSelection} from './shared-compose-selection.mjs';
@@ -45,6 +47,7 @@ function show(resetTarget=false){
  const root=$('institutionReviewRows');root.replaceChildren();$('institutionHistoryRows').replaceChildren();
  $('contributionReview').hidden=select.value!=='performance'||!loaded;$('contributionResult').replaceChildren();if(loaded&&select.value==='performance')renderContribution();
  $('externalAnalystResult').replaceChildren();renderExternalEditor();$('externalAnalystReview').hidden=select.value!=='performance'||!loaded||$('institutionUnit').value!=='index_points';
+ $('institutionScopeCounts')?.remove();
  $('institutionGroupRows').replaceChildren();$('institutionGroupSummary').hidden=true;$('institutionGroupStatus').textContent='';
  if(!loaded){renderUnitConversion();clearInstitutionTimeline();$('institutionReviewStatus').textContent='자료 미연결';$('institutionTarget').replaceChildren(new Option('전체',''));return;}
  const opts={asOf:new Date().toISOString(),ticker:$('institutionTicker').value,unit:$('institutionUnit').value};
@@ -70,6 +73,7 @@ function show(resetTarget=false){
    for(const x of g.comparedStatements){const p=line(details,'p','포함: '+x.groupId+' · '+x.institution+' · '+x.statementId+' · '+fmt(x.value)+unit);p.dataset.groupIncluded=x.statementId;const rev=line(details,'p',revisionLabels[x.revisionStatus]+(x.previousStatementIds.length?' · 직전 ID '+x.previousStatementIds.join(', '):'')+(x.change===null?'':' · 변화 '+fmt(x.change)+(g.unit==='return_pct'?'%p':' 포인트')));rev.dataset.groupRevision=x.statementId;const source=records.find(r=>r.id===x.statementId);if(source)showScenarioCondition(details,source);}
    for(const x of g.exclusionDetails){const p=line(details,'p','제외: '+x.groupId+' · '+labels[x.reason]+' · '+x.statementIds.join(', '));p.dataset.groupExcluded=x.groupId;}
   }
+  showScopeCounts(latest,groups,opts.asOf);
   $('institutionGroupStatus').textContent=groups.length?'발표자료 조회기간 적용 · 비교 가능한 금융그룹 2개 이상에서만 중앙값·평균·표준편차·범위 표시 · 수정 비율 분모는 비교 가능한 수정 건수 · 원본 검증 0개':'선택 조건의 수치 전망 미확보';
  }
  const targetMode=opts.unit==='index_points'&&select.value==='comparison'&&$('institutionGraphMode').value==='target',publicContext={ticker:opts.ticker,base:opts.asOf.slice(0,10),cutoff:opts.asOf,since:since??'',months:Number($('institutionPublicationMonths').value),unit:opts.unit,mode:targetMode?'target':'history',target:$('institutionTarget').value,selectedTarget:'',published:''};
@@ -700,4 +704,37 @@ function renderConversionChart(root,r,mode){
  chart.append(g);
  }
  prev.onclick=()=>{if(page>0){page--;draw();}};next.onclick=()=>{if((page+1)*pageSize<rows.length){page++;draw();}};draw();
+}
+
+
+function showScopeCounts(latest,groups,asOf){
+ const box=line($('institutionGroupSummary'),'section','');box.id='institutionScopeCounts';
+ line(box,'h4','모니터링 대상과 입력된 전망 비교');
+ line(box,'p','현재 조회 기간의 금융그룹 수입니다. 등록 대상은 수집상태 JSON에 직접 기재한 그룹만 셉니다. 기본 탐색 후보는 더하지 않습니다. 비교 조건을 바꾸면 명단을 해제합니다.');
+ const label=line(box,'label','등록 명단 대조용 수집상태 JSON'),input=line(label,'input','');
+ input.type='file';input.accept='.json,application/json';
+ const reset=line(box,'button','명단 해제');reset.type='button';
+ const out=line(box,'div','');out.setAttribute('role','status');
+ function draw(sources){
+  const r=institutionCoverage(latest,groups,sources);
+  out.replaceChildren();
+  line(out,'p','등록 대상 '+(r.registered===null?'미연결':r.registered+'개')+' · 전망 입력 '+r.received+'개'+(r.matched===null?'':' · 등록 명단 일치 '+r.matched+'개 · 명단 밖 '+(r.received-r.matched)+'개'));
+  for(const x of r.buckets){
+   const basis=x.unit==='return_pct'?' · 기준 '+(x.baseDate??'미확인')+' / '+(x.baseValue??'미확인'):'';
+   line(out,'p',x.target+' · '+x.scenario+basis+' · 같은 목표 비교 조건 충족 '+x.eligible+'개'+(x.matched===null?'':' · 등록 명단 일치 '+x.matched+'개')+(x.eligible<2?' · 그룹 간 비교 보류':''));
+  }
+ }
+ let revision=0;
+ reset.onclick=()=>{revision++;input.value='';draw(null);};
+ input.onchange=async()=>{
+  const token=++revision,f=input.files[0];input.value='';draw(null);
+  try{
+   if(!f||f.size>2000000)throw Error();
+   const raw=JSON.parse(await f.text());
+   if(token!==revision||!box.isConnected||!$('institutionConsent').checked)return;
+   reviewCollectionPacket(raw,{consent:true,asOf});
+   draw(raw.sources);
+  }catch{if(token===revision&&box.isConnected)line(out,'p','등록 명단 대조 보류 · 수집상태 JSON 확인 필요');}
+ };
+ draw(null);
 }

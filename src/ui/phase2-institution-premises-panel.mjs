@@ -104,6 +104,18 @@ function draw(r){const root=$('ipOutput');add(root,'p','동일 목표·시나리
   const c=add(common,'article');c.className='claim';c.dataset.commonPremiseWindow=w.month;
   add(c,'h4',w.month+' · '+w.ticker+' · '+w.target+' ('+w.precision+') · '+w.scenario+' · '+w.unit+(w.unit==='return_pct'?' · 기준 '+(w.baseDate??'미확인')+' / '+(w.baseValue??'미확인'):''));
   add(c,'p','수치 수정 비교 '+w.comparableGroups+' / '+w.receivedGroups+'개 그룹 · 하향 '+w.downGroups+'개 · 제외 '+w.excluded.length+'개');
+  if(w.revisions.length){
+   const compare=add(c,'section');compare.dataset.reasonComparison=w.month;
+   add(compare,'h5','직전 발표와 수정 사유 비교 · 하향 '+w.downGroups+'개 그룹');
+   const amount=v=>v.toLocaleString('ko-KR',{maximumFractionDigits:6});
+   for(const x of w.revisions){
+    const row=add(compare,'article');row.dataset.reasonGroup=x.group;
+    add(row,'strong',x.institution+' · '+(x.change<0?'하향':x.change>0?'상향':'유지')+' · '+amount(x.before)+' → '+amount(x.after)+(w.unit==='return_pct'?'%':'포인트'));
+    add(row,'p',x.previous+' ('+x.previousAt+') → '+x.id+' ('+x.publishedAt+')');
+    if(!x.reasons.length)add(row,'p','변경 사유 미확인');
+    for(const t of x.reasons)add(row,'p',labels[t.topic]+' · 직전 사유 '+(t.old??'미확인')+' → 이번 사유 '+(t.current??'미확인'));
+   }
+  }
   if(w.negative){
    const n=w.negative,fmt=v=>v.toLocaleString('ko-KR',{maximumFractionDigits:2});
    add(c,'p','수익률 0% 미만 전망 · 같은 '+n.n+'개 그룹 중 직전 '+n.before+'개 → 수정 '+n.after+'개 · 비중 변화 '+fmt(n.changePP)+'%p · 건수 증가율 '+(n.growthPct===null?'직전 0건으로 미산출':fmt(n.growthPct)+'%')).dataset.negativeForecast=w.month;

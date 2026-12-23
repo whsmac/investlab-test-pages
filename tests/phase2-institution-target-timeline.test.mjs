@@ -45,3 +45,11 @@ test('600 distinct institutions retain individual target dates and original publ
  assert.deepEqual(buildInstitutionTargetTimeline(rows,{...opts,selectedGroups:['g3']}).points.map(x=>x.id),['c']);
  assert.equal(r.forecastPath,null);
 });
+test('27-27 default priority comes from eligible groups only, manual display stays distinct',()=>{
+ const many=Array.from({length:10},(_,i)=>({...a,id:'desk'+i,groupId:'aaa'+i}));
+ const x=buildInstitutionTargetTimeline([...many,a],opts);
+ assert.equal(x.selectedGroups.length,8);assert.equal(x.selectedGroups[0],'blackrock');
+ assert.equal(x.defaultSelection,true);assert.equal(x.priorityCount,1);
+ const y=buildInstitutionTargetTimeline([a],{...opts,selectedGroups:[]});
+ assert.equal(y.defaultSelection,false);assert.equal(y.priorityCount,0);
+});

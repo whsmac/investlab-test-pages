@@ -145,7 +145,16 @@ function commonTopicWindows(rows){
     entrants:selected.filter(x=>x.before.value>=0&&x.after.value<0).map(x=>x.after.id),
     exits:selected.filter(x=>x.before.value<0&&x.after.value>=0).map(x=>x.after.id)};
   }
-  return {negative,month,ticker,target,precision,scenario,unit,baseDate,baseValue,receivedGroups:groups.size,comparableGroups:selected.length,downGroups:selected.filter(x=>x.change<0).length,excluded,topics:topicsSummary};
+  const revisions=selected.map(x=>({
+   group:x.after.groupId,institution:x.after.institution,previous:x.before.id,id:x.after.id,
+   previousAt:x.before.publishedAt,publishedAt:x.after.publishedAt,
+   before:x.before.value,after:x.after.value,change:x.change,
+   reasons:x.premises.flatMap(p=>{
+    const old=p.before?.revisionReason??null,current=p.after?.revisionReason??null;
+    return old||current?[{topic:p.topic,old,current}]:[];
+   })
+  }));
+  return {revisions,negative,month,ticker,target,precision,scenario,unit,baseDate,baseValue,receivedGroups:groups.size,comparableGroups:selected.length,downGroups:selected.filter(x=>x.change<0).length,excluded,topics:topicsSummary};
  }).sort((a,b)=>a.month.localeCompare(b.month)||a.target.localeCompare(b.target)||a.scenario.localeCompare(b.scenario));
 }
 export const RELEASE_FORMAT='INVESTLAB_RELEASE_COMPARE_LOCAL_V1';

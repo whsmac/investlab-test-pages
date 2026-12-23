@@ -81,6 +81,7 @@ function draw(r){
  refreshWindowMarkers=null;refreshExpandedWindowMarkers=null;
  for(const id of ['itChart','itRows','itDetail'])$(id).replaceChildren();delete $('itDetail').dataset.itDetailId;
  $('itStatus').textContent='입력 목표 전망 '+r.selectedGroups.length+'/'+r.groups.length+'개 금융그룹 · 표시 '+r.points.length+'건 · 비교 제외 '+r.excluded.length+'건 · 독립 검증 0개';
+ $('itStatus').textContent+=' · '+(r.defaultSelection?'기본 최대 8개':'직접 선택')+' · 표시 중 집중 대상 '+r.priorityCount+'개'+(r.groups.length<5?' · 입력된 대상만 표시':'');
  for(const p of r.points){
   const tr=line($('itRows'),'tr');tr.dataset.itRow=p.id;const name=line(tr,'td'),b=line(name,'button',p.institution);b.type='button';b.className='it-detail-button';b.setAttribute('aria-pressed','false');b.setAttribute('aria-label',p.institution+' '+targetLabel(p)+' '+p.scenario+' 상세');b.onclick=()=>showDetail(p);
   for(const v of [targetLabel(p)+' · '+p.scenario,originalValue(p),p.change===null?'—':fmt(p.change)])line(tr,'td',v);
