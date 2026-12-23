@@ -1,3 +1,4 @@
+import {researchIndexLabel} from './phase2-research-labels.mjs';
 // Local append-only research notebook. Not a durable or authenticated archive.
 import {isLocalResearchCandidateId} from './phase2-local-candidate-identity.mjs';
 import {readNotebookAttachment,NOTEBOOK_ATTACHMENT_TOTAL_MAX} from './phase2-event-attachment.mjs';
@@ -146,7 +147,7 @@ export function notebookMeetingBrief(records,{period='month',month,anchor,consen
 export function notebookMeetingText(brief){
  const names={'hypothesis':'가설','question':'질문','counter-evidence-claim':'반대 증거 주장','research-conclusion':'연구 결론','analysis-opinion':'분석 의견'};
  const lines=[brief.label+(['day','week'].includes(brief.period)?' 사건 연구':' 사건 연구 토의자료')+' (개인 로컬 초안)',brief.start+' ~ '+brief.through+' · 한국시간 · '+(brief.periodClosed?'종료 기간':'진행 중 기간')+' · 기록시각 작성자 선언, 실제 당시 가용성·출처 독립 검증 없음','연구 '+brief.counts.records+'건 · 연구 중 '+brief.counts.active+'건 · 완료 선언 '+brief.counts.completed+'건 · 변경 '+brief.counts.changes+'건','공동 게시·이메일·모델 반영 없음. 별도 원문/파일 바이트/작성자 별칭 필드 미포함. 제목·의견 본문은 포함되며 개인 검토 필요.'];
- for(const r of brief.items){lines.push('',r.event.date+' · '+r.event.ticker+' · '+r.title+' · '+r.eventResearchNumber, '기간 말 상태: '+(r.status==='active'?'연구 중':'완료 선언')+' · v'+r.version+' · 변경 '+r.changes+'건 / 작성자 기록 '+r.authorNotes+'건 / 출처 선언 근거 '+r.evidenceCount+'건 / 반대 근거 '+r.sourceCounterCount+'건 / 참고자료 '+r.referenceCount+'건 / AI 등록 '+r.aiNoteCount+'건','기간 내 완료 선언 '+r.completionCount+'회 / 재개 '+r.reopenCount+'회');
+ for(const r of brief.items){lines.push('',r.event.date+' · '+researchIndexLabel(r.event.ticker)+' · '+r.title+' · '+r.eventResearchNumber, '기간 말 상태: '+(r.status==='active'?'연구 중':'완료 선언')+' · v'+r.version+' · 변경 '+r.changes+'건 / 작성자 기록 '+r.authorNotes+'건 / 출처 선언 근거 '+r.evidenceCount+'건 / 반대 근거 '+r.sourceCounterCount+'건 / 참고자료 '+r.referenceCount+'건 / AI 등록 '+r.aiNoteCount+'건','기간 내 완료 선언 '+r.completionCount+'회 / 재개 '+r.reopenCount+'회');
   for(const n of r.discussion)lines.push('v'+n.version+' · '+names[n.kind]+' (작성자 선언·미검증) · '+n.text);
  }
  return lines.join('\n')+'\n';

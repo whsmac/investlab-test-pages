@@ -1,3 +1,4 @@
+import {researchIndexLabel,researchModelLabel} from './phase2-research-labels.mjs';
 // Minimal explicit local transfer. No account fields, storage, network or model eligibility.
 import {readForecastReview} from './phase2-forecast-review.mjs';
 import {parseResearchInstant as instant} from './phase2-common-contracts.mjs';
@@ -40,6 +41,6 @@ export function appendForecastCase(records,p,{consent=false,id:recordId,now}={})
  const prior=records.filter(x=>x.version===1&&x.evidence.startsWith(key+'\n'));
  if(prior.length){req(prior.length===1&&prior[0].body===body,'동일 사례 식별자의 다른 자료: 원본 대조 필요');return {records,duplicate:true,id:prior[0].id};}
  const label=r.directionMatch?'방향 적중':'방향 불일치';
- const draft={kind:'research_note',topic:'market',tickers:[c.ticker],title:(c.ticker+' '+c.targetDate+' '+c.modelId+' v'+c.version+' '+label).slice(0,160),body,sourceUrl:'',author:'INVESTLAB 로컬 예측성과',publishedDate:'',observedDate:c.targetDate,expiresDate:'',evidence:key+'\n'+label+' · 목표 오차 '+r.errorPoints.toFixed(2)+' 포인트 / '+r.errorPctPoints.toFixed(2)+' %p. 원본 예측/실측 및 발표 시각 대조 필요.',counterargument:'방향 일치만으로 예측 성공 또는 원인 입증 불가. 역사적 모의와 발행 선언 구분. 사후 연구자료이며 당시 입력으로 사용 금지. 모델 반영 전 별도 검증 필요.'};
+ const draft={kind:'research_note',topic:'market',tickers:[c.ticker],title:(researchIndexLabel(c.ticker)+' '+c.targetDate+' '+researchModelLabel(c.modelId)+' v'+c.version+' '+label).slice(0,160),body,sourceUrl:'',author:'INVESTLAB 로컬 예측성과',publishedDate:'',observedDate:c.targetDate,expiresDate:'',evidence:key+'\n'+label+' · 목표 오차 '+r.errorPoints.toFixed(2)+' 포인트 / '+r.errorPctPoints.toFixed(2)+' %p. 원본 예측/실측 및 발표 시각 대조 필요.',counterargument:'방향 일치만으로 예측 성공 또는 원인 입증 불가. 역사적 모의와 발행 선언 구분. 사후 연구자료이며 당시 입력으로 사용 금지. 모델 반영 전 별도 검증 필요.'};
  return {records:saveDraft(records,draft,{id:recordId,now}),duplicate:false,id:recordId};
 }

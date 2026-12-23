@@ -1,3 +1,4 @@
+import {researchIndexLabel} from './phase2-research-labels.mjs';
 // Local pattern summary handoff. Only bounded calculated metadata; no raw prices, source text or private holdings.
 import {parseResearchInstant as instant} from './phase2-common-contracts.mjs';
 import {reviewPatternCalendar,reviewPatternContext} from './phase2-pattern-window.mjs';
@@ -34,7 +35,7 @@ export function appendPatternCase(records,raw,{consent=false,id,now}={}){
  const prior=records.filter(x=>x.version===1&&typeof x.evidence==='string'&&x.evidence.startsWith(key+'\n'));
  if(prior.some(x=>x.body===body))return {records,duplicate:true,id:prior.find(x=>x.body===body).id};
  // Different observations are a separate note, never overwrite an earlier summary.
- const title='유사패턴 연구 '+c.ticker+' '+c.queryEnd+' · '+s.start+'~'+s.end;
+ const title='유사패턴 연구 '+researchIndexLabel(c.ticker)+' '+c.queryEnd+' · '+s.start+'~'+s.end;
  const draft={kind:'research_note',topic:'market',tickers:[c.ticker],title,body,sourceUrl:'',author:'패턴 로컬 검토',publishedDate:'',observedDate:c.queryEnd,expiresDate:'',evidence:key+'\n선택 사례 및 경영주기 기술통계, 선택 시 기관 발표수·16개 위험분야 자료 확보수만 전달. 원본/거래일/가용시점 독립 검증 전.',counterargument:'유사성은 인과 또는 미래 성과가 아닙니다. 기관 행동·자금흐름의 실제 근거, 대조군, 자료 진위 및 표본 독립성을 별도 검증해야 합니다. 자동 공유 및 모델 반영 없음.'};
  return {records:saveDraft(records,draft,{id,now}),duplicate:false,id};
 }

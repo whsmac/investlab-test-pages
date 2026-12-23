@@ -9,7 +9,7 @@ let records=null,report=null,token=0,loading=false;
 function controls(){const allowed=$('ownConsent').checked;$('backup').disabled=!allowed;$('briefVaultPass').disabled=!allowed||loading;$('briefVaultOpen').disabled=!allowed||loading;}
 function revoke(){++token;loading=false;records=null;$('briefVaultPass').value='';$('backup').value='';setEvidenceArchiveSource(null);controls();render();}
 function opt(id,k,label){const o=document.createElement('option');o.value=k;o.textContent=label;$(id).append(o);}
-for(const t of TOPICS)opt('topic',t,names[t]);for(const t of TICKERS)opt('ticker',t,t);
+for(const t of TOPICS)opt('topic',t,names[t]);for(const t of TICKERS)opt('ticker',t,researchIndexLabel(t));
 $('end').value=new Date(Date.now()+9*3600000).toISOString().slice(0,10);
 function clear(){setEvidenceReport(null);report=null;$('output').hidden=true;$('download').disabled=true;$('exportConsent').checked=false;for(const id of ['news','research','undated','expired','futurePublication','agenda','duplicates','topicCounts'])$(id).replaceChildren();}
 function para(root,s){const p=document.createElement('p');p.textContent=s;root.append(p);}

@@ -1,3 +1,4 @@
+import {researchIndexLabel,researchModelLabel} from './phase2-research-labels.mjs';
 import {scenarioTargetDate,LONG_HORIZONS} from './phase2-scenario-calendar.mjs';
 import {parseResearchInstant,researchPeriodLabel} from './phase2-common-contracts.mjs';
 import {researchModelDefinition} from './phase2-model-definitions.mjs';
@@ -43,7 +44,7 @@ export function normalizeForecastCompose(x){
  return {ticker,mode,base,target,from,to,version,models:[...models].sort(),date:d,event:e};
 }
 export function forecastComposeLink(input){const x=normalizeForecastCompose(input);if(!x)return null;const p=new URLSearchParams({compose:'12',ticker:x.ticker,mode:x.mode,base:x.base,target:x.target,from:x.from,to:x.to,version:x.version,models:x.models.join(',')});if(x.date)p.set('date',x.date);if(x.event)p.set('event',x.event);return 'knowledge-center.html#'+p.toString();}
-export function forecastComposeText(input){const x=normalizeForecastCompose(input);if(!x)return '';return ['[예측 조회 조건 · 입력 연구자료, 독립 검증 전]',x.ticker+' · '+(x.mode==='declared-issued'?'발행 입력자료':'과거 모의예측')+' · '+({first:'최초',latest:'최신',all:'전체'}[x.version])+' 버전','예측 기준 '+x.base+' ~ '+x.target,'조회 '+x.from+' ~ '+x.to,'선택 모델 '+(x.models.join(', ')||'없음'),...(x.date?['선택 날짜 '+x.date]:[]),...(x.event?['이벤트 후보 '+x.event]:[])].join('\n');}
+export function forecastComposeText(input){const x=normalizeForecastCompose(input);if(!x)return '';return ['[예측 조회 조건 · 입력 연구자료, 독립 검증 전]',researchIndexLabel(x.ticker)+' · '+(x.mode==='declared-issued'?'발행 입력자료':'과거 모의예측')+' · '+({first:'최초',latest:'최신',all:'전체'}[x.version])+' 버전','예측 기준 '+x.base+' ~ '+x.target,'조회 '+x.from+' ~ '+x.to,'선택 모델 '+(x.models.map(researchModelLabel).join(', ')||'없음'),...(x.date?['선택 날짜 '+x.date]:[]),...(x.event?['이벤트 후보 '+x.event]:[])].join('\n');}
 
 // Reopen only a strict canonical context reference. Text is a research declaration, not authenticated provenance.
 export function forecastContextReference(x){const link=forecastComposeLink(x);return link?'조회 조건 참조: '+link.slice(link.indexOf('#')):'';}
@@ -52,7 +53,7 @@ export function forecastReopenLink(body){if(typeof body!=='string'||body.length>
 // Explicit click transfers only public index identity and selected observation date, never event IDs, prices or source records.
 export function normalizeEventCompose(x){if(!x||typeof x!=='object'||Array.isArray(x)||Object.keys(x).length!==2||!Object.hasOwn(x,'ticker')||!Object.hasOwn(x,'date')||!validIndex(x.ticker)||!date(x.date))return null;return {ticker:x.ticker,date:x.date};}
 export function eventComposeLink(input){const x=normalizeEventCompose(input);return x?'knowledge-center.html#'+new URLSearchParams({compose:'11',ticker:x.ticker,date:x.date}):null;}
-export function eventComposeText(input){const x=normalizeEventCompose(input);return x?'[이벤트 연구 조회 조건 · 입력 연구자료, 독립 검증 전]\n'+x.ticker+' · 선택 관측일 '+x.date:'';}
+export function eventComposeText(input){const x=normalizeEventCompose(input);return x?'[이벤트 연구 조회 조건 · 입력 연구자료, 독립 검증 전]\n'+researchIndexLabel(x.ticker)+' · 선택 관측일 '+x.date:'';}
 
 // A date reference is a declared research coordinate, not an event ID or proof of the same record.
 export function eventContextReference(input){const link=eventComposeLink(input);return link?'이벤트 조회 조건 참조: '+link.slice(link.indexOf('#')):'';}

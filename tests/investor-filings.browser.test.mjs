@@ -128,7 +128,7 @@ test('investor local file review, search, comparison and clearing across desktop
     await kp.locator('#fkiFile').setInputFiles({name:'case.json',mimeType:'application/json',buffer:caseBytes});
     await kp.waitForFunction(()=>!document.querySelector('#fkiAdd').disabled);
     assert.match(await kp.locator('#fkiPreview').innerText(),/최초 확보 v1 \/ 선택 v2 \/ 선행 v1/);
-    await kp.locator('#fkiAdd').click();assert.match(await kp.locator('#selectedTitle').innerText(),/기관 전망 Synthetic research SPX/);
+    await kp.locator('#fkiAdd').click();assert.match(await kp.locator('#selectedTitle').innerText(),/기관 전망 Synthetic research S&P500 \(SPX\)/);
     assert.match(await kp.locator('#selectedBody').innerText(),/INVESTLAB_INSTITUTION_CASE_KEY/);
     await kp.locator('#fkiAdd').click();assert.match(await kp.locator('#fkiStatus').innerText(),/중복 없음/);
     assert.equal(await kp.locator('#results article').count(),1);
@@ -136,7 +136,7 @@ test('investor local file review, search, comparison and clearing across desktop
     const req=JSON.parse(await kp.locator('#aiPreview').inputValue());assert.equal(req.context.body,undefined);
     await kp.locator('#aiRaw').fill(JSON.stringify({format:'INVESTLAB_KNOWLEDGE_AI_RESPONSE_V1',requestId:req.requestId,summary:'Synthetic analysis',counterargument:'Counter',verificationSteps:'Verify original'}));
     await kp.locator('#importResponse').click();await kp.locator('#appendResponse').click();
-    assert.match(await kp.locator('#selectedBody').innerText(),/관련 원본: 기관 전망 Synthetic research SPX.*v1/);
+    assert.match(await kp.locator('#selectedBody').innerText(),/관련 원본: 기관 전망 Synthetic research S&P500 \(SPX\).*v1/);
     assert.equal(await kp.locator('#results article').count(),2);
     await kp.locator('#fkiFile').setInputFiles(file('bad-case',{...caseRaw,case:{...caseRaw.case,account:'private'}}));
     await kp.waitForFunction(()=>document.querySelector('#fkiStatus').textContent.includes('등록 보류'));

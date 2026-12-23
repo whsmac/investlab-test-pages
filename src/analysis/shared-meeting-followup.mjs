@@ -1,3 +1,4 @@
+import {researchIndexLabel} from './phase2-research-labels.mjs';
 // Lightweight meeting follow-up journal, current tab only. No actual approval or publication.
 import {readSharedReport,readReportContributions,REPORT_CONTRIBUTION_LABELS,reportPeriod} from './shared-report-demo.mjs';
 import {readReportMarketContext} from './shared-report-market-context.mjs';
@@ -110,7 +111,7 @@ export function createMeetingFollowup(){
  }
  function draft(id,{requestId,consent=false}={}){
   const t=tasks.get(id);req(consent===true&&t,'연구과제 선택 필요');
-  const ref=t.contributionRef,context=ref?'\n가설 원본 ID: '+ref.entryId+'\n회의 기준 검토 v'+ref.reviewVersion+' · '+ref.reviewAsOf+' · '+REPORT_CONTRIBUTION_LABELS[ref.status]+' · '+ref.ticker+' · '+ref.horizonDays+'일 · 동일 표본 '+ref.n+'/'+ref.plannedCount+'건':'';
+  const ref=t.contributionRef,context=ref?'\n가설 원본 ID: '+ref.entryId+'\n회의 기준 검토 v'+ref.reviewVersion+' · '+ref.reviewAsOf+' · '+REPORT_CONTRIBUTION_LABELS[ref.status]+' · '+researchIndexLabel(ref.ticker)+' · '+ref.horizonDays+'일 · 동일 표본 '+ref.n+'/'+ref.plannedCount+'건':'';
   const eventContext=t.eventRef?'\n'+eventMarker(t.eventRef)+'\n합성 참고 · 실제 이벤트 독립 검증 전':'';
   const scenarioContext=t.scenarioRef?'\n'+scenarioMarker(t.scenarioRef)+'\n합성 보존 전망 · 원문·실제 발행·성과 미검증 · 자동 수정 없음':'';
   return prepareSharedText({request_id:requestId,entry_kind:t.sourceIds.length?'derived':'research',title:t.title,body:'연구과제 ID: '+t.id+context+eventContext+scenarioContext+'\n연구계획: '+t.plan+'\n후속 연구결과를 작성해 주세요.\n미검증 · 모델 반영 금지',topic:ref||t.eventRef||t.scenarioRef?'market':'other',ticker:ref?.ticker??t.eventRef?.ticker??t.scenarioRef?.ticker??null,source_module:'13',published_date:null,parent_ids:t.sourceIds},{consent:true});

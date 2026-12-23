@@ -1,3 +1,4 @@
+import {researchIndexLabel} from './phase2-research-labels.mjs';
 // Explicit local metadata transfer; no holdings, article text, credentials or model promotion.
 import {reviewInstitutionArchive} from './phase2-institution-archive.mjs';
 import {parseResearchInstant as instant} from './phase2-common-contracts.mjs';
@@ -51,7 +52,7 @@ export function appendInstitutionCase(records,raw,{consent=false,id:recordId,now
  const body=canonical(r.packet),prior=records.filter(x=>x.version===1&&typeof x.evidence==='string'&&x.evidence.startsWith(key+'\n'));
  if(prior.length){req(prior.length===1&&prior[0].body===body,'동일 원자료 ID의 내용 또는 계보 충돌');return {records,duplicate:true,id:prior[0].id};}
  const statement=c.kind==='statement';
- const title=(statement?'기관 전망 '+s.institution+' '+s.ticker+' '+s.target:'13F 공시 CIK '+s.cik+' '+s.period).slice(0,160);
+ const title=(statement?'기관 전망 '+s.institution+' '+researchIndexLabel(s.ticker)+' '+s.target:'13F 공시 CIK '+s.cik+' '+s.period).slice(0,160);
  const draft={kind:'research_note',topic:'market',tickers:statement?[s.ticker]:[],title,body,sourceUrl:c.sourceUrl,author:'기관자료 로컬 검토',publishedDate:new Date(instant(statement?s.publishedAt:s.acceptedAt)).toISOString().slice(0,10),observedDate:statement?'':s.period,expiresDate:'',evidence:key+'\n최초/수정 관계는 입력 선언 · 독립 원본 및 이용권한 확인 필요. 정성 원문, 보유항목, 연결근거 자유텍스트 제외.',counterargument:'사후 연구용 메타데이터입니다. 원본 확인 전 실제 투자행동·전망 성과·위험 신호로 단정하지 않으며 자동 공유·모델 반영하지 않습니다.'};
  return {records:saveDraft(records,draft,{id:recordId,now}),duplicate:false,id:recordId};
 }
