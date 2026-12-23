@@ -156,14 +156,20 @@ export function regimeOutcomeComparison(review,context){
  const entries=review.records.filter(r=>time(r.asOf)>=floor&&time(r.asOf)<=time(review.asOf))
   .sort((a,b)=>time(a.asOf)-time(b.asOf)).map(r=>({record:r,result:evaluateAfter(r,rows)}));
  const independent=[5,20,60].map((n,i)=>{
-  let through='';
+  let prior=null;
+  const omitted=[];
   const groups=new Map(),excluded={unknown:0,missing:0,gap:0,pending:0,overlap:0};
   for(const {record,result} of entries){
    const item=result.periods[i];
-   if(!record.candidate){excluded.unknown++;continue;}
-   if(item.status!=='observed'){excluded[item.status]++;continue;}
-   if(result.start<=through){excluded.overlap++;continue;}
-   through=item.end;
+   const reason=!record.candidate?'unknown':item.status!=='observed'?item.status:
+    prior&&result.start<=prior.end?'overlap':null;
+   if(reason){
+    excluded[reason]++;
+    omitted.push({id:record.id,asOf:record.asOf,reason,start:result.start,
+     end:item.end??null,overlaps:reason==='overlap'?prior:null});
+    continue;
+   }
+   prior={id:record.id,asOf:record.asOf,start:result.start,end:item.end};
    const group=groups.get(record.candidate)??[];
    group.push({id:record.id,asOf:record.asOf,start:result.start,scope:evidenceScope(record),...item});
    groups.set(record.candidate,group);
@@ -173,7 +179,7 @@ export function regimeOutcomeComparison(review,context){
    const median=values[(count-1)>>1]/2+values[count>>1]/2;
    return {candidate,samples,count,median,byEvidence:scopeGroups(samples),worst:Math.min(...samples.map(s=>s.drawdown))};
   });
-  return {n,groups:summaries,total:entries.length,excluded,accuracy:null,modelEligible:false};
+  return {n,groups:summaries,total:entries.length,excluded,omitted,accuracy:null,modelEligible:false};
  });
  // Select once on the longest complete period, never intersect three
  // independently thinned samples. All horizons have the same initial close.

@@ -748,3 +748,23 @@ test('22-50 recovery always targets the peak and cannot leak between horizons',(
  rows[8].close=50;
  assert.equal(periods()[1].recovery.status,'unrecovered');
 });
+
+test('22-50 shared endpoints identify the winning assessment, not the last excluded one',()=>{
+ const {rows}=pairedOutcomes();
+ const r=view([row(1,10),row(3,20),row(6,30,'slowing'),row(7,40),row(8,60)]);
+ const [g]=summarizeRegimeOutcomes(r,{ticker:'NDX',rows,baseDate:'2024-01-30'});
+ assert.deepEqual(g.omitted.map(x=>[x.id,x.overlaps.id]),[['r3','r1'],['r6','r1'],['r8','r7']]);
+ assert.equal(g.omitted[1].start,g.omitted[1].overlaps.end);
+ assert.equal(g.excluded.overlap,g.omitted.length);
+});
+test('22-50 exclude incomplete observations before testing overlap and reconcile each horizon',()=>{
+ const {rows}=pairedOutcomes();
+ rows[8].close=null;
+ const r=view([row(1,10),row(2,20,null),row(6,30),row(8,40),row(27,50)]);
+ const groups=summarizeRegimeOutcomes(r,{ticker:'NDX',rows,baseDate:'2024-01-30'});
+ assert.deepEqual(groups[0].omitted.map(x=>x.reason),['unknown','gap','missing','pending']);
+ for(const g of groups){
+  assert.equal(g.omitted.length+g.groups.reduce((a,b)=>a+b.count,0),r.records.length);
+  assert.ok(g.omitted.every(x=>x.overlaps===null));
+ }
+});

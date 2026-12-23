@@ -183,6 +183,7 @@ function renderCheckpoints(root,review){
     const text=x.status==='observed'?x.end+' · 변화율 '+fmt(x.change)+'% · 최대 낙폭 '+fmt(x.drawdown)+'%'+(x.bottom?' ('+x.bottom+')':''):
      ({gap:'중간 관측 공백',pending:'후속 관측 부족',missing:'시작 종가 확인 필요'})[x.status];
     add(follow,'p',x.n+'관측 후 · '+text).dataset.afterWindow=String(x.n);
+    if(x.status==='observed'&&x.bottom)add(follow,'p',describeRecovery(x));
    }
    add(follow,'p','제공된 관측 간격을 셉니다. 국면별 예상 등락을 임의로 부여하지 않으므로 적중률은 계산하지 않습니다.');
   }
@@ -206,20 +207,22 @@ function renderCheckpoints(root,review){
    if(!aggregate.open||aggregate.dataset.ready||!aggregate.isConnected)return;
    const comparison=regimeOutcomeComparison(review,context);
    const groups=comparison.independent;
-   renderMatchedOutcomes(aggregate,comparison,id=>{
+   const inspect=id=>{
     const index=points.findIndex(p=>p.id===id);
     if(index<0)return;
     select.selectedIndex=index;
     draw();
     select.focus();
     select.scrollIntoView({block:'center'});
-   });
+   };
+   renderMatchedOutcomes(aggregate,comparison,inspect);
    aggregate.dataset.ready='true';
    for(const g of groups){
     const e=g.excluded;
     const article=add(aggregate,'article','');article.dataset.outcomeHorizon=String(g.n);
     add(article,'h4',g.n+'관측 후 · 포함 '+g.groups.reduce((n,x)=>n+x.count,0)+' / '+g.total+'건');
     add(article,'p','제외 · 후보 없음 '+e.unknown+' · 시작 종가 부족 '+e.missing+' · 공백 '+e.gap+' · 기간 부족 '+e.pending+' · 중복 '+e.overlap);
+    renderOmittedOutcomes(article,g,inspect);
     for(const x of g.groups){
      const list=add(article,'details','');
      add(list,'summary',REGIME_LABELS[x.candidate]+' '+x.count+'건 · 변화율 중앙값 '+fmt(x.median)+'% · 가장 큰 낙폭 '+fmt(x.worst)+'%');
@@ -687,4 +690,49 @@ function renderUpdateContrast(root,review,limit){
  }
  toggle.onchange=draw;
  draw();
+}
+
+function renderOmittedOutcomes(root,horizon,inspect){
+ if(!horizon.omitted.length)return;
+ const reasons={unknown:'후보 없음',missing:'시작 종가 부족',gap:'중간 공백',pending:'기간 부족',overlap:'기간 중복'};
+ const box=add(root,'details','');
+ add(box,'summary',horizon.n+'관측 집계에서 제외된 판단 '+horizon.omitted.length+'건');
+ const filter=add(box,'select','');
+ filter.setAttribute('aria-label',horizon.n+'관측 제외 사유');
+ filter.append(new Option('모든 제외 사유',''));
+ for(const [key,count] of Object.entries(horizon.excluded)){
+  if(count)filter.append(new Option(reasons[key]+' '+count+'건',key));
+ }
+ const list=add(box,'div','');
+ const more=add(box,'button','더 보기');
+ more.type='button';
+ function reset(){
+  list.replaceChildren();
+  const rows=horizon.omitted.filter(r=>!filter.value||filter.value===r.reason);
+  let index=0;
+  function append(){
+   const stop=Math.min(index+10,rows.length);
+   for(;index<stop;index++){
+    const r=rows[index],item=add(list,'section','');
+    add(item,'h5',r.asOf+' · '+reasons[r.reason]);
+    if(r.start)add(item,'p','시작 '+r.start+(r.end?' ~ '+r.end:''));
+    const button=add(item,'button','제외된 판단 보기');
+    button.type='button';
+    button.onclick=()=>inspect(r.id);
+    if(r.overlaps){
+     const prior=r.overlaps;
+     add(item,'p','먼저 포함된 판단 '+prior.asOf+' · '+prior.start+' ~ '+prior.end);
+     const link=add(item,'button','먼저 포함된 판단 보기');
+     link.type='button';
+     link.onclick=()=>inspect(prior.id);
+    }
+   }
+   more.hidden=index>=rows.length;
+   more.textContent='더 보기 · 남은 '+(rows.length-index)+'건';
+  }
+  more.onclick=append;
+  append();
+ }
+ filter.onchange=reset;
+ box.ontoggle=()=>{if(box.open&&!list.childElementCount)reset();};
 }
