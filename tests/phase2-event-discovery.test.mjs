@@ -360,3 +360,37 @@ test('no eligible observations stay unknown, zero hits stay zero, profiles follo
  assert.deepEqual(r.report().rows.map(x=>[x.threshold,x.declaredEvents]),[[2,0],[3,null]]);
  assert.equal(r.report().total.declaredEvents,null);
 });
+
+test('event review file restores exact memberships across index order and recalculates pending',()=>{
+ const a=createMoveReview([reviewInput('NDX'),reviewInput('SPX')]);
+ a.assign(a.items.slice(0,2).map(x=>x.id),'공시 A');
+ const saved=JSON.parse(JSON.stringify(a.snapshot()));
+ const b=createMoveReview([reviewInput('SPX'),reviewInput('NDX')]);
+ assert.equal(b.restore(saved),1);
+ assert.equal(b.restore(saved),0);
+ assert.deepEqual(b.snapshot(),saved);
+ assert.equal(b.report().total.pending,2);
+ assert.equal(b.report().independentEvents,null);
+ const changed=createMoveReview([reviewInput('NDX',[100,90,79]),reviewInput('SPX')]);
+ assert.throws(()=>changed.restore(saved));
+ assert.equal(changed.report().groups.length,0);
+});
+test('late member conflict and forged counts never partly restore',()=>{
+ const r=createMoveReview([reviewInput('NDX')]);
+ for(const x of r.items)r.assign([x.id],x.date);
+ const saved=r.snapshot(),b=createMoveReview([reviewInput('NDX')]);
+ for(const alter of [
+  s=>s.events[1].members[0].returnPct++,
+  s=>s.events[1].members.push(s.events[0].members[0]),
+  s=>s.events[1].eventId=s.events[0].eventId,
+  s=>s.events[1].evidence=' ',
+  s=>s.independentEvents=2,
+  s=>s.events[1].members[0].thresholds.pop()
+ ]){
+  const raw=structuredClone(saved);alter(raw);
+  assert.throws(()=>b.restore(raw));assert.equal(b.report().total.pending,2);
+ }
+ b.assign([b.items[1].id],'기존 분류');
+ assert.throws(()=>b.restore(saved));assert.equal(b.report().groups.length,1);
+ assert.deepEqual(r.snapshot(),saved);
+});

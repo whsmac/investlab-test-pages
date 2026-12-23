@@ -12,7 +12,7 @@ function button(root,text,action){
  el.onclick=action;
  return el;
 }
-export function mountMoveReview(root,inputs){
+export function mountMoveReview(root,inputs,typeLabel){
  if(!inputs.length)return;
  const box=add(root,'details');
  box.dataset.moveReview='session';
@@ -22,7 +22,8 @@ export function mountMoveReview(root,inputs){
   if(!box.open||box.childElementCount>1)return;
   const review=createMoveReview(inputs),selected=new Set(),lookup=new Map(review.items.map(x=>[x.id,x]));
   add(box,'p','자료가 있는 지수의 검색 결과만 집계합니다. 여러 기준에 걸린 같은 구간은 한 번만 선택하세요. 같은 사건에 속하는 구간을 모두 체크하고 별개 사건은 따로 등록하세요. 날짜가 같아도 자동으로 묶지 않습니다.');
-  add(box,'p','이 화면의 임시 분류입니다. 재탐색하거나 화면을 닫으면 사라집니다. 실제 인과관계와 독립성은 미확인입니다.');
+  if(inputs.some(x=>x.compound))add(box,'p','복합 탐색 전체의 개별 신호를 표시합니다. 두 유형 이상이 모인 후보 목록과 범위가 다릅니다. 이동평균·고점 신호는 확인 가능한 날을 기준으로 분류합니다.');
+  add(box,'p','파일에 저장하지 않은 분류는 임시 분류입니다. 재탐색하거나 화면을 닫으면 사라집니다. 실제 인과관계와 독립성은 미확인입니다.');
   const totals=add(box,'p'),matrix=add(box,'details');
   add(matrix,'summary','지수·관측기간·방향·기준별 보기');
   const rows=add(matrix,'div'),list=add(box,'div'),nav=add(box,'div');
@@ -43,8 +44,41 @@ export function mountMoveReview(root,inputs){
   button(box,'선택 해제',()=>{selected.clear();renderList();});
   const status=add(box,'p'),groups=add(box,'div');
   status.setAttribute('role','status');
-  function update(){chosen.textContent='선택 '+selected.size+'개';save.disabled=!selected.size;}
-  const label=x=>x.ticker+' '+x.baseDate+' ~ '+x.date+' · '+x.window+'관측일 '+x.returnPct.toFixed(2)+'% · 기준 '+x.thresholds.join('/' )+'%';
+  const files=add(box,'details');
+  add(files,'summary','분류 파일 저장·불러오기');
+  add(files,'p','사건 식별자와 판단 근거, 분류한 관측만 저장합니다. 파일을 보관하면 다음 탐색에서 같은 관측을 대조해 복원할 수 있습니다. 같은 식별자는 내용이 일치해야 합니다. 사용자가 입력한 근거의 진위는 확인하지 않습니다.');
+  const consent=add(add(files,'label','본인 연구자료 저장·읽기 동의 '),'input');
+  consent.type='checkbox';consent.dataset.reviewConsent='true';
+  const maxBytes=8000000;
+  const download=button(files,'분류 파일 저장',()=>{
+   if(!consent.checked)return;
+   const blob=new Blob([JSON.stringify(review.snapshot())],{type:'application/json'});
+   if(blob.size>maxBytes){status.textContent='분류 파일이 8MB를 넘습니다.';return;}
+   const a=add(files,'a');a.href=URL.createObjectURL(blob);a.download='investlab-event-groups.json';
+   a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+   status.textContent='분류 파일 다운로드를 요청했습니다.';
+  });
+  const upload=add(add(files,'label','분류 파일 불러오기 '),'input');
+  upload.type='file';upload.accept='.json';upload.style.maxWidth='100%';
+  let epoch=0;
+  consent.onchange=()=>{epoch++;upload.value='';update();};
+  upload.onchange=async()=>{
+   const file=upload.files[0],token=++epoch;
+   upload.value='';
+   if(!consent.checked||!file)return;
+   try{
+    if(file.size>maxBytes)throw Error('8MB 이하 파일을 선택하세요.');
+    const bytes=await file.arrayBuffer();
+    if(token!==epoch||!box.isConnected||!consent.checked)return;
+    const count=review.restore(JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes)));
+    for(const id of selected)if(review.owner(id))selected.delete(id);
+    status.textContent='사건 '+count+'건 추가 · 동일 분류 중복 제외';
+    render();
+   }catch(e){if(token===epoch&&box.isConnected)status.textContent='복원 보류 · 기존 분류 유지 · '+(e instanceof SyntaxError||e instanceof TypeError?'JSON 형식 확인':e.message);}
+  };
+  function update(){download.disabled=!consent.checked||!groups.childElementCount;upload.disabled=!consent.checked;chosen.textContent='선택 '+selected.size+'개';save.disabled=!selected.size;}
+  const side=x=>({up:'상승',down:'하락',flat:'보합'})[x.direction];
+  const label=x=>x.kind?x.ticker+' '+typeLabel(x)+' · '+side(x)+' · 관측 '+x.observationDate+' · 확인 '+x.date+' · '+x.signalId:x.ticker+' '+x.baseDate+' ~ '+x.date+' · '+x.window+'관측일 '+x.returnPct.toFixed(2)+'% · 기준 '+x.thresholds.join('/' )+'%';
   function renderList(){
    list.replaceChildren();
    prev.disabled=page===0;next.disabled=(page+1)*size>=review.items.length;
@@ -64,10 +98,11 @@ export function mountMoveReview(root,inputs){
    totals.dataset.reviewPending=String(r.total.pending);
    totals.textContent='고유 구간 '+r.total.hits+'개 · 등록 '+r.groups.length+'건 · '+summary(r.total);
    rows.replaceChildren();groups.replaceChildren();
-   for(const x of r.rows)add(rows,'p',x.ticker+' '+x.window+'관측일 '+(x.direction==='up'?'상승':'하락')+' '+x.threshold+'% 이상 · '+(x.observed?'충족 '+x.hits+' / 계산 가능 '+x.observed+' · '+summary(x):'계산 가능 구간 없음'));
+   for(const x of r.rows)add(rows,'p',x.kind?x.ticker+' '+typeLabel(x)+' · '+side(x)+' · 신호 '+x.hits+'건 · '+summary(x):x.ticker+' '+x.window+'관측일 '+(x.direction==='up'?'상승':'하락')+' '+x.threshold+'% 이상 · '+(x.observed?'충족 '+x.hits+' / 계산 가능 '+x.observed+' · '+summary(x):'계산 가능 구간 없음'));
    for(const g of r.groups){
     const d=add(groups,'details');
     add(d,'summary','사건 '+g.number+' · '+g.ids.length+'개 구간 · '+g.evidence);
+    add(d,'p','사건 식별자 '+g.eventId).dataset.reviewEvent=g.eventId;
     for(const id of g.ids)add(d,'p',label(lookup.get(id)));
     button(d,'분류 취소',()=>{review.remove(g.number);status.textContent='미분류로 돌렸습니다.';render();});
    }

@@ -2,11 +2,28 @@ import {initialIndexWindowThreshold} from './phase2-event-discovery.mjs';
 
 // One review per return interval, even when it meets multiple thresholds.
 // No inferred identity across dates, tickers or different search results.
+const format='INVESTLAB_EVENT_GROUPS_LOCAL_V1';
+const uniqueId=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('');
+const exact=(x,keys)=>x&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).length===keys.length&&keys.every(k=>Object.hasOwn(x,k));
 export function createMoveReview(inputs){
  const intervals=new Map(),conditions=new Map(),groups=new Map(),owners=new Map();
  let sequence=0;
  const key=h=>[h.ticker,h.window,h.threshold,h.direction].join('|');
- for(const {ticker,move,windows,thresholds,thresholdProfile,direction} of inputs){
+ for(const {ticker,move,windows,thresholds,thresholdProfile,direction,compound} of inputs){
+  if(compound){
+   if(compound.ticker!==ticker)throw Error('복합 지수 불일치');
+   for(const c of compound.clusters)for(const m of c.members){
+    if(m.kind==='move'||(direction!=='both'&&m.direction!==direction))continue;
+    const id=JSON.stringify([ticker,m.kind,m.id]);
+    if(intervals.has(id))throw Error('복합 신호 중복');
+    const condition={ticker,kind:m.kind,direction:m.direction,period:m.period,longPeriod:m.longPeriod};
+    const k=JSON.stringify(condition);
+    if(!conditions.has(k))conditions.set(k,{...condition,observed:null,members:new Set()});
+    conditions.get(k).members.add(id);
+    intervals.set(id,{id,...condition,signalId:m.id,date:m.availableDate,observationDate:m.observationDate,value:m.value});
+   }
+  }
+  if(!move)continue;
   for(const window of windows){
    for(const threshold of thresholdProfile?[initialIndexWindowThreshold(ticker,window)]:thresholds){
     for(const side of direction==='both'?['up','down']:[direction]){
@@ -29,7 +46,7 @@ export function createMoveReview(inputs){
   if(!evidence||evidence.length>500||!ids.length||new Set(ids).size!==ids.length||
      ids.some(id=>!intervals.has(id)||owners.has(id)))throw Error('미분류 구간과 판단 근거를 확인해 주세요.');
   const number=++sequence;
-  groups.set(number,{number,evidence,ids:[...ids]});
+  groups.set(number,{number,eventId:uniqueId(),evidence,ids:[...ids]});
   for(const id of ids)owners.set(id,number);
   return number;
  }
@@ -49,9 +66,41 @@ export function createMoveReview(inputs){
   return {hits:members.size,pending,reviewedGroups:distinct.size,declaredEvents:pending||!observed?null:distinct.size};
  }
  function report(){
-  const rows=Array.from(conditions.values(),({members,...r})=>({...r,...count(members,r.observed)}));
-  return {rows,total:count(new Set(intervals.keys()),rows.every(r=>r.observed>0)&&rows.length>0),
+  const rows=Array.from(conditions.values(),({members,...r})=>({...r,...count(members,r.kind||r.observed)}));
+  return {rows,total:count(new Set(intervals.keys()),rows.every(r=>r.kind||r.observed>0)&&rows.length>0),
    groups:Array.from(groups.values(),g=>({...g,ids:[...g.ids]})),independentEvents:null,causalityVerified:false,modelEligible:false};
  }
- return {assign,remove,report,owner:id=>owners.get(id),items:Array.from(intervals.values()).sort((a,b)=>b.date.localeCompare(a.date)||a.id.localeCompare(b.id))};
+ function snapshot(){
+  return {format,events:Array.from(groups.values(),g=>({eventId:g.eventId,evidence:g.evidence,
+   members:g.ids.map(id=>structuredClone(intervals.get(id)))}))};
+ }
+ function restore(raw){
+  if(!exact(raw,['format','events'])||raw.format!==format||!Array.isArray(raw.events)||!raw.events.length||raw.events.length>intervals.size)throw Error('사건 파일 형식 및 현재 탐색 범위를 확인하세요.');
+  const known=new Map(Array.from(groups.values(),g=>[g.eventId,g]));
+  const proposed=[],seen=new Set(),claimed=new Set();
+  for(const g of raw.events){
+   if(!exact(g,['eventId','evidence','members'])||typeof g.eventId!=='string'||!/^[0-9a-f]{32}$/.test(g.eventId)||seen.has(g.eventId)||
+    typeof g.evidence!=='string'||!g.evidence||g.evidence!==g.evidence.trim()||g.evidence.length>500||!Array.isArray(g.members)||!g.members.length)throw Error('사건 식별자·근거·구성 오류');
+   seen.add(g.eventId);
+   const prior=known.get(g.eventId);
+   const ids=g.members.map(m=>{
+    const original=intervals.get(m?.id);
+    if(!original||!exact(m,Object.keys(original))||Object.keys(original).some(k=>JSON.stringify(m[k])!==JSON.stringify(original[k])))throw Error('현재 탐색에 없거나 값이 다른 관측입니다.');
+    if(claimed.has(m.id)||owners.get(m.id)!==prior?.number)throw Error('이미 다른 사건에 분류된 관측이거나 중복된 관측입니다.');
+    claimed.add(m.id);
+    return m.id;
+   });
+   if(prior){
+    if(prior.evidence!==g.evidence||prior.ids.length!==ids.length)throw Error('같은 식별자의 사건 내용이 다릅니다.');
+   }else proposed.push({eventId:g.eventId,evidence:g.evidence,ids});
+  }
+  // Commit only after every record matches. Never import counts, verification flags or display numbers.
+  for(const g of proposed){
+   const number=++sequence;
+   groups.set(number,{...g,number});
+   for(const id of g.ids)owners.set(id,number);
+  }
+  return proposed.length;
+ }
+ return {assign,remove,report,snapshot,restore,owner:id=>owners.get(id),items:Array.from(intervals.values()).sort((a,b)=>b.date.localeCompare(a.date)||a.id.localeCompare(b.id))};
 }

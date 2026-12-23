@@ -187,8 +187,18 @@ test('609 separate index thresholds change only the intended index hit count and
  await box.locator('textarea').evaluate(el=>el.value='공시 A');
  await box.locator('button').filter({hasText:'한 사건으로 등록'}).evaluate(el=>el.click());
  assert.equal(Number(await remaining.getAttribute('data-review-pending')),before-2);
+ const eventKey=await box.locator('[data-review-event]').getAttribute('data-review-event');
+ const consent=box.locator('[data-review-consent]');
+ await consent.evaluate(el=>{el.closest('details').open=true;el.click();});
+ const pendingFile=p.waitForEvent('download');
+ await box.locator('button').filter({hasText:'분류 파일 저장'}).evaluate(el=>el.click());
+ const stored=await readFile(await (await pendingFile).path());
  await box.locator('button').filter({hasText:'분류 취소'}).evaluate(el=>el.click());
  assert.equal(Number(await remaining.getAttribute('data-review-pending')),before);
+ await box.locator('input[type=file]').setInputFiles({name:'groups.json',mimeType:'application/json',buffer:stored});
+ await box.locator('[data-review-event]').waitFor({state:'attached'});
+ assert.equal(await box.locator('[data-review-event]').getAttribute('data-review-event'),eventKey);
+ assert.equal(Number(await remaining.getAttribute('data-review-pending')),before-2);
  await box.evaluate(el=>el.open=false);
  const replay=p.locator('[data-rolling-replay="NDX"]');await p.locator('[data-rolling-replay-button="NDX"]').click();assert.match(await replay.innerText(),/신규 조건 \d+건/);assert.match(await replay.innerText(),/기존 기록 삭제·자동 등록 없음/);assert.equal(await counts.innerText(),initialCountText);assert.equal(await p.locator('#edCountRows').textContent(),matrix);await p.locator('#edThreshold').selectOption('individual');assert.equal(await p.locator('#edIndividualThresholds').isVisible(),true);await p.locator('#edThresholdSPX').selectOption('15');assert.equal(await ndx.getAttribute('data-hit-count'),original);assert.equal(await counts.innerText(),initialCountText);assert.ok(Number(await spx.getAttribute('data-hit-count'))<Number(original));assert.equal(await p.locator('[data-move-count-context="SPX"]').getAttribute('data-condition-hits'),await spx.getAttribute('data-hit-count'));assert.match(await spx.innerText(),/±15%/);assert.equal(await p.locator('#edCountRows').textContent(),matrix);await p.locator('#edIndex').selectOption('NDX');assert.equal(await p.locator('#edThresholdSPX').isDisabled(),true);assert.equal(await spx.count(),0);await p.locator('#edIndex').selectOption('both');await p.locator('#edThreshold').selectOption('both');assert.equal(await p.locator('#edIndividualThresholds').isVisible(),false);assert.equal(await ndx.getAttribute('data-hit-count'),original);assert.equal(await spx.getAttribute('data-hit-count'),original);assert.deepEqual(errors,[]);assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);}finally{await c.close();}}finally{await b.close();}});
 

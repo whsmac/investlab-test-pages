@@ -501,7 +501,10 @@ function render(){
   const monthly=kind==='all'||kind==='monthly-ma'||compoundSelected&&chosen.has('monthly-ma')?monthlyFiveMA(rows,{ticker,from:start,to,asOf}):null;
   const structure=structureSelected||compoundSelected&&chosenStructure.length?discoverMAStructure(rows,{ticker,from:start,to,periods,pairs:selection.pairs,sequenceSessions,failureSessions,kinds:compoundSelected?chosenStructure:kind==='structure'?MA_STRUCTURE_KINDS:[kind]}):null;
   const peak=peakSelected||compoundSelected&&chosen.has('peak-rebound')?discoverPeakRebound(rows,{ticker,from:start,to}):null;
-  const individual=[...(peak?.events??[]),...(structure?.events??[]),...(ma?.events??[]).filter(e=>e.date>=start),...(monthly?.events??[])];const compound=compoundSelected?groupCompoundEvents(rows,{ticker,from:start,to,windowSessions:compoundWindow,events:individual,moveHits:move?.hits??[]}):null;if(compound)compoundResults[ticker]=compound;const items=(compound?compound.clusters.filter(e=>e.distinctKindCount>=2):[...individual,...(move?.events??[])]).filter(e=>dir==='both'||e.direction===dir);
+  const individual=[...(peak?.events??[]),...(structure?.events??[]),...(ma?.events??[]).filter(e=>e.date>=start),...(monthly?.events??[])];const compound=compoundSelected?groupCompoundEvents(rows,{ticker,from:start,to,windowSessions:compoundWindow,events:individual,moveHits:move?.hits??[]}):null;if(compound){
+   compoundResults[ticker]=compound;
+   moveInputs.push({ticker,move,windows,thresholds,thresholdProfile,direction:dir,compound});
+  }const items=(compound?compound.clusters.filter(e=>e.distinctKindCount>=2):[...individual,...(move?.events??[])]).filter(e=>dir==='both'||e.direction===dir);
   reportFactories.set(ticker,prepareReportFactory(ticker,s,items));oppositePools.set(ticker,items);
   // A continuing multi-observation candidate belongs to the list if its last observation reaches the cutoff.
   const listItems=items.filter(e=>listFrom&&listTo&&(e.lastDate??e.date)>=listFrom&&(e.lastDate??e.date)<=listTo);all.push(...listItems);
@@ -611,7 +614,7 @@ function render(){
   }
   for(const r of eventCountMatrix(rows,{ticker,through:s.last}))tr($('edCountRows'),[indexLabel(ticker),r.months/12+'년',r.window+'일 ±'+r.threshold+'%',r.observedWindows,r.up,r.down,r.clusters]);
  }
- mountMoveReview($('edFocusCoverage'),moveInputs);
+ mountMoveReview($('edFocusCoverage'),moveInputs,typeLabel);
  if(reversalInputs.NDX&&reversalInputs.SPX)renderIndexReversals($('edFocusCoverage'),reversalInputs);
  if(compoundSelected){if(compoundResults.NDX&&compoundResults.SPX){compoundLinks=linkCompoundIndices(compoundResults.NDX,compoundResults.SPX);const ids=new Set(all.map(e=>e.id));compoundLinks=compoundLinks.filter(l=>ids.has(l.ndxId)&&ids.has(l.spxId));}$('edCompoundStatus').textContent=chosen.size===0?'연구 유형을 선택하세요.':(list.length===2&&compoundResults.NDX&&compoundResults.SPX?'두 지수 동시 관측 연결 '+compoundLinks.length+'건 (목록 내 같은 날·방향, 원인 미검증). ':'')+'2개 이상 유형이 충족된 묶음만 복합 후보로 표시합니다. 최초 관측 이후 '+compoundWindow+' 관측일 이내의 후보를 묶으며, 반대 방향은 별도입니다. 식별자는 현재 조건용입니다.';}
  $('edStatus').textContent=statuses.join(' / ');$('edSummary').textContent=summaries.join(' / ')||'분석할 지수 자료 미확보';$('edScope').textContent='집중연구 '+(custom?requestedFrom+' ~ '+requestedTo+' (사건 날짜 제한; 변동폭·일봉·월봉 후속 확인은 입력 마지막 날짜까지, 이평 구조·고점·복합 연구는 지정 종료일까지; 목록·그래프 초기기간은 탐색 종료일 기준, 장기 건수표는 입력 마지막 날짜 기준)':scope+'개월')+' · 그래프 '+(chartMonths==='all'?'전체 확보기간':chartMonths+'개월')+' · 목록 '+listLabel+' · 기준 충족 건수는 시간구간 묶음과 다르며, 동일 원인 사건 수로 단정하지 않습니다.'+(structureActive?' 구조 연구: '+selection.periods.join('·')+'일선, '+selection.pairs.length+'개 단·장기 조합'+(sequenceActive?' · 연속 돌파 '+sequenceSessions+'관측점 (최초 포함)':'')+(failureActive?' · 돌파 실패 '+failureSessions+'관측점 (최초 이후)':'')+' · 기울기 5관측점 비교. 이격률은 기존 20·50·120·200일선 설정만 적용. 검증된 경보 기준 아님.':'')+(peakSelected?' 고점·반등 연구: '+PEAK_REBOUND_DEFAULTS.lookback+'관측일 고점, 조정 '+PEAK_REBOUND_DEFAULTS.correctionPct+'%, 근접 '+PEAK_REBOUND_DEFAULTS.nearPeakPct+'%, 회복 '+PEAK_REBOUND_DEFAULTS.reboundPct+'%, 반등 고점 대비 후퇴 '+PEAK_REBOUND_DEFAULTS.retreatPct+'%의 미검증 후보 설정. 가격만 이용하며 실제 경보 없음.':'');

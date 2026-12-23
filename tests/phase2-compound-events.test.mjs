@@ -63,3 +63,18 @@ test('same day can satisfy unordered intersection only, peak stages count as one
  assert.equal(run('move').wrongOrder,1);
  assert.equal(run('peak-rebound').cases.length,0);
 });
+
+import {createMoveReview} from '../src/analysis/phase2-move-review-groups.mjs';
+test('one declared event may span price, daily and confirmed monthly signals without automatic inference',()=>{
+ const compound=groupCompoundEvents(rows,options({events:[e(5,'daily-ma','down','NDX',{period:5}),e(6,'monthly-ma','down','NDX',{confirmationDate:rows[7].date}),e(9,'daily-ma','up')],moveHits:[h(5)]}));
+ const input={ticker:'NDX',direction:'down',compound,windows:[1],thresholds:[3],move:{hits:[h(5)],coverage:{completeWindowCounts:{1:24}}}};
+ const r=createMoveReview([input]);
+ assert.equal(r.items.length,3);
+ assert.equal(r.items.find(x=>x.kind==='monthly-ma').date,rows[7].date);
+ assert.equal(r.report().total.declaredEvents,null);
+ r.assign(r.items.map(x=>x.id),'동일 발표 원문 A');
+ const b=createMoveReview([input]);b.restore(r.snapshot());
+ assert.equal(b.report().total.declaredEvents,1);
+ assert.deepEqual(b.report().rows.map(x=>x.declaredEvents),[1,1,1]);
+ assert.equal(b.report().causalityVerified,false);
+});
