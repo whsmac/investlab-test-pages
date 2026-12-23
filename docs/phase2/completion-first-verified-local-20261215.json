@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-24",
-  "verifiedDevHead": "42646dc8ddb42883377ed1cb75a1c24b40739c0e",
+  "verifiedDevHead": "975d58f6b1d5d7dda1d632992a7fddf258014756",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -16302,6 +16302,84 @@
       "operationalAcceptance": "pending",
       "previousRoute": "B",
       "currentRoute": "A"
+    },
+    {
+      "id": "24-17",
+      "stage": "D7",
+      "original": "조회기간 시작일부터 어제까지 발생한 이벤트 자동 표시; 상세조건: 조회기간 시작일~조회 종료일과 어제 중 이른 날까지 실제 발생 이벤트 표시. 주말·휴장 이벤트의 발생일 보존 및 거래일 연결 구분; 미래 예정 이벤트와 혼동 금지.",
+      "scope": "12번 조회 시작일과 종료일·한국시간 어제의 교집합에 확보 사건 자동 표시. 자정·공표 시각 갱신, 주말·휴장 원일과 인접 거래일 분리, 미발표 제외",
+      "remaining": [
+        "사건 전수 수집·영구 DB·최초 이용 가능성·전 화면 공통 적용과 실발행 예측 검증은 별도 미완료. 운영수용 없음"
+      ],
+      "evidence": [
+        {
+          "path": "model-review.html",
+          "blob": "bec121ecfb5c4913e3e7182312c837fffeb09b82"
+        },
+        {
+          "path": "src/analysis/phase2-forecast-events.mjs",
+          "blob": "bfff9f44977a3ade08a7707eba0de667c62c5c8d"
+        },
+        {
+          "path": "src/analysis/phase2-forecast-local-sessions.mjs",
+          "blob": "a7c60565f0b69f5cf60eb8558fd8b86ca5b2133f"
+        },
+        {
+          "path": "src/analysis/phase2-statement-dates.mjs",
+          "blob": "edeab9fb918f64fa25179c6d0beaa88749a955e2"
+        },
+        {
+          "path": "src/ui/phase2-forecast-view-panel.mjs",
+          "blob": "62194265cd94880f846b43ed76e063ae8b4619ee"
+        },
+        {
+          "path": "src/ui/phase2-forecast-session-panel.mjs",
+          "blob": "b3375688e2dd248e4bb64f912b6a973ea6d188dd"
+        },
+        {
+          "path": "src/ui/phase2-statement-dates.mjs",
+          "blob": "df31f2180a0483d3f459d2d2b7a5b2ce126cc96f"
+        },
+        {
+          "path": "tests/phase2-forecast-events.test.mjs",
+          "blob": "7aba8c30b26d80ad93a756399b45ff41a227bf1b"
+        },
+        {
+          "path": "tests/phase2-forecast-local-sessions.test.mjs",
+          "blob": "9b6f9dbcfa979f5c1fe48036626c1f0a8842f9c6"
+        },
+        {
+          "path": "tests/forecast-view.browser.test.mjs",
+          "blob": "8feb2685990588b37f02e6dd75ceaee931ae5746"
+        },
+        {
+          "path": "scripts/replay-statement-dates.mjs",
+          "blob": "b4cf9651e51a16038c105e9cf119f1566cd1c24a"
+        },
+        {
+          "path": "docs/phase2/fomc-source-samples-20261215.json",
+          "blob": "8f4168eabd764e35246371141b9d6b3436e02a38"
+        },
+        {
+          "path": "docs/phase2/macro-release-samples-20261215.json",
+          "blob": "692cc8f117723d094306f5c3f0ec3a4a9089f67f"
+        },
+        {
+          "path": "docs/phase2/financial-shock-anchor-evidence-v2-20261215.json",
+          "blob": "e4437a31c3d52de8d8e7934fcb04c597ed46deca"
+        }
+      ],
+      "ci": {
+        "runId": 51396991533,
+        "jobId": 158806090333,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact 975d58f6b1d5d7dda1d632992a7fddf258014756 · 12번 화면 시각 경계 및 주말·연속 휴장·범위 변경, 두 지수 발표일 22개 관측 대조와 나스닥 휴장 4일 대조 · 2834차 판정 기록 참조."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A"
     }
   ],
   "pending": [
@@ -16334,11 +16412,11 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 329,
+    "developmentCompletionVerified": 330,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 329,
-      "B": 98,
+      "A": 330,
+      "B": 97,
       "C": 61,
       "D": 47
     }

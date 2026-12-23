@@ -90,7 +90,7 @@ test('current queue matches verified development IDs and preserves the 854 P4 an
  const beforeDisplayReview='05 09 10 14-2 14-7 15 17 17-14 17-15 17-16 17-18 17-22 17-23 17-24 17-25 17-28 17-29 17-30 17-33 17-34 17-8 18 20-5 21-1 21-12 21-2 21-7 21-8 22-12 22-18 22-20 22-48 23-101 23-116 23-125 23-128 23-129 23-130 23-141 23-166 23-177 23-179 23-182 23-192 23-200 23-23 23-28 23-31 23-35 23-38 23-46 23-68 23-75 23-84 23-93 24 24-11 24-13 24-15 24-17 24-18 24-25 24-26 24-27 24-28 24-31 25-1 25-20 25-21 25-34 25-37 25-41 25-48 25-50 25-58 25-60 25-61 25-62 25-63 25-64 25-66 25-70 25-71 25-72 25-73 25-74 25-76 25-77 25-78 25-79 25-8 25-80 25-82 25-83 25-84 25-85 25-87 25-88 25-89 25-9 25-90 25-91 25-93 26 26-5 26-6 26-7 26-9 27-10 27-28 27-29 27-30'.split(' ');
  const moved=['05','09','18'];
  const stillHeld=q.filter(row=>row[4]==='P4-approval-dependent').map(row=>row[1]).sort();
- assert.deepEqual([...stillHeld,...moved,'23-75','23-200','23-192','23-68','27-10','22-12'].sort(),beforeDisplayReview);
+ assert.deepEqual([...stillHeld,...moved,'23-75','23-200','23-192','23-68','27-10','22-12','24-17'].sort(),beforeDisplayReview);
  for(const [id,files] of [
   ['23-75',['src/analysis/notebook-event-sources.mjs','tests/market-inflection.browser.test.mjs','tests/phase2-event-notebook.test.mjs','docs/phase2/fomc-source-samples-20261215.json','docs/phase2/sep-policy-samples-20261215.json']],
   ['23-200',['src/analysis/sep-claim-archive.mjs','tests/phase2-institution-fed-panel.browser.test.mjs','tests/phase2-stored-sep-distribution.test.mjs','docs/phase2/sep-policy-samples-20261215.json']]
@@ -124,6 +124,16 @@ test('current queue matches verified development IDs and preserves the 854 P4 an
   }
   assert.ok(q.some(r=>r[1]==='22-12'&&r[4]==='P0-verified'&&r[5].includes('2789차')&&r[6]==='10번 화면에 실제 보유자산 read-only 연결 및 실제 권한'));
  }
+ {
+  const record=ledger.verified.find(e=>e.id==='24-17');
+  assert.equal(record.previousRoute,'B');
+  assert.equal(record.original,rows.find(r=>r[0]==='24-17')[2]);
+  assert.equal(record.operationalAcceptance,'pending');
+  for(const path of ['src/analysis/phase2-statement-dates.mjs','src/ui/phase2-forecast-view-panel.mjs','tests/forecast-view.browser.test.mjs','scripts/replay-statement-dates.mjs']){
+   assert.ok(record.evidence.some(e=>e.path===path&&/^[a-f0-9]{40}$/.test(e.blob)));
+  }
+  assert.ok(q.some(r=>r[1]==='24-17'&&r[4]==='P0-verified'&&r[5].includes('2834차')&&r[6].includes('자동수집/DB')));
+ }
  for(const id of moved){
   const record=ledger.verified.find(e=>e.id===id);
   assert.equal(record.previousRoute,'B');
@@ -141,8 +151,8 @@ test('current queue matches verified development IDs and preserves the 854 P4 an
  assert.equal(verified.length,ledger.counts.developmentCompletionVerified);
  assert.ok(ledger.verified.every(x=>x.ci.result==='success'&&x.operationalAcceptance==='pending'));
  assert.deepEqual(counts,{
-  'P0-verified':verified.length,'P4-approval-dependent':103,
-  'P3-empirical-research':587-verified.length-103-80,
+  'P0-verified':verified.length,'P4-approval-dependent':102,
+  'P3-empirical-research':587-verified.length-102-80,
   'P5-preserve-collaboration':28,'P5-preserve-superseded':1,'P5-preserve-unconfirmed':51
  });
  assert.equal(ledger.counts.operationalAcceptanceVerified,0);
