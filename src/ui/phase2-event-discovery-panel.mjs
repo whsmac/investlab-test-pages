@@ -1,3 +1,4 @@
+import {researchTradingPeriod} from './phase2-research-display.mjs';
 import {mountMoveReview} from './phase2-move-review-groups.mjs';
 import {pairedBreaks,monthlyReentry,monthlyOutcomeReview,horizons} from '../analysis/phase2-monthly-reentry.mjs';
 import {reviewMAFollowup} from '../analysis/phase2-ma-followup-review.mjs';
@@ -858,7 +859,7 @@ function renderSessionMoves(root,ticker,result){
   const hits=result.hits.filter(h=>h.window===Number(n)).reverse();
   const dates=new Set(hits.map(h=>h.date));
   const group=append(box,'details','');group.dataset.sessionWindow=n;
-  append(group,'summary',n+'거래일 · 계산 가능 '+count+'일 · '+(count?'조건 충족 '+dates.size+'일':'이력 부족'));
+  append(group,'summary',researchTradingPeriod(n)+' · 계산 가능 '+count+'일 · '+(count?'조건 충족 '+dates.size+'일':'이력 부족'));
   let shown=0;
   const more=append(group,'button','다음 20건');more.type='button';
   function page(){

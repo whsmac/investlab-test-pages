@@ -1,3 +1,4 @@
+import {referenceCaption} from './phase2-research-display.mjs';
 import {validateResearchReference,manualTerminalAssumption} from '../analysis/research-scenario-reference.mjs';
 export function wireResearchScenarioReference({getStrategies,getSymbols,applyTerminal}){
  const $=id=>document.getElementById(id);let reference=null,preview=null,serial=0,choices=[];
@@ -8,7 +9,7 @@ export function wireResearchScenarioReference({getStrategies,getSymbols,applyTer
  function clear(){serial++;reference=null;clearPreview();$('rsReference').textContent='연구 참고자료 없음';$('rsBase').value='';$('rsReturn').value='';status('파일을 선택한 뒤 직접 가정값을 입력하세요.');}
  function consentChanged(){clear();$('rsFile').value='';$('rsFile').disabled=!$('rsConsent').checked;}
  $('rsConsent').onchange=consentChanged;
- $('rsFile').onchange=async()=>{clear();const id=serial;try{const f=$('rsFile').files[0];if(!$('rsConsent').checked||!f||f.size>8192)throw Error();const r=validateResearchReference(JSON.parse(await f.text()));if(id!==serial||!$('rsConsent').checked)return;reference=r;$('rsReference').textContent=(r.sample?'가상 예제 · ':'사용자 제공 연구 참고 · 미검증 · ')+r.ticker+' / '+r.asOf+' / '+r.horizon+'거래일 / '+r.model+' / 과거 중앙값 '+r.historicalMedianPct.toFixed(2)+'% / '+r.matchCount+'사례';refresh();status('지수 수익률을 종목에 자동 적용하지 않습니다. 종목과 가격·등락률을 직접 입력하세요.');}catch{if(id===serial)status('연구 참고파일을 확인하세요.');}};
+ $('rsFile').onchange=async()=>{clear();const id=serial;try{const f=$('rsFile').files[0];if(!$('rsConsent').checked||!f||f.size>8192)throw Error();const r=validateResearchReference(JSON.parse(await f.text()));if(id!==serial||!$('rsConsent').checked)return;reference=r;$('rsReference').textContent=(r.sample?'가상 예제 · ':'사용자 제공 연구 참고 · 미검증 · ')+referenceCaption(r)+' / 과거 중앙값 '+r.historicalMedianPct.toFixed(2)+'% / '+r.matchCount+'사례';refresh();status('지수 수익률을 종목에 자동 적용하지 않습니다. 종목과 가격·등락률을 직접 입력하세요.');}catch{if(id===serial)status('연구 참고파일을 확인하세요.');}};
  $('rsRefresh').onclick=refresh;
  $('rsClear').onclick=()=>{clear();$('rsFile').value='';};
  for(const id of ['rsStrategy','rsTicker','rsBase','rsReturn'])$(id).addEventListener('input',clearPreview);
