@@ -145,9 +145,9 @@ function openRequestedCollection(){
   select.value='collection';
   select.dispatchEvent(new Event('change',{bubbles:true}));
  }
- const details=section.querySelector('details');
+ const details=$('icConsent').closest('details');
  if(details)details.open=true;
- section.scrollIntoView({block:'start'});
+ details?.scrollIntoView({block:'start'});
 }
 window.addEventListener('hashchange',openRequestedCollection);
 if(document.readyState==='complete')openRequestedCollection();
