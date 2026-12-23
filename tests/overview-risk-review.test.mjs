@@ -245,3 +245,16 @@ test('late and missing assessments and method changes break a run without inferr
  assert.deepEqual(r.runs.map(v=>v.entry),['unknown','unknown','unknown','reentry']);
  assert.equal(r.usable,5);
 });
+
+test('confidence separates late declarations and missing assessments without losing detail',()=>{
+ const p=sampleOverviewRisk();
+ p.assessments.at(-1).recordedAt='2024-04-02T23:00:00Z';
+ const r=reviewOverviewRisk(p,opts),e=r.confidenceEvidence;
+ assert.deepEqual(e.assessmentTiming,{onTime:2,late:1,missing:1,latest:'late'});
+ assert.equal(e.historicalEvidence.declaredAssessments,3);
+ assert.deepEqual(e.declaredEvidence,{latestAssessmentRecorded:true,supportCount:0,counterCount:0,uniqueIndicators:0,sharedIndicatorCount:0});
+ assert.equal(r.current.assessment.support.length,1);
+ p.assessments.pop();
+ assert.deepEqual(reviewOverviewRisk(p,opts).confidenceEvidence.assessmentTiming,{onTime:2,late:0,missing:2,latest:'missing'});
+ assert.deepEqual(reviewOverviewRisk(sampleOverviewRisk(),opts).confidenceEvidence.assessmentTiming,{onTime:3,late:0,missing:1,latest:'on-time'});
+});

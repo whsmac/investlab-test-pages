@@ -60,13 +60,18 @@ function declaredPeriods(rows,assess,cut,end){
 function threeMonths(t){const d=new Date(t),n=d.getUTCDate();d.setUTCDate(1);d.setUTCMonth(d.getUTCMonth()-3);d.setUTCDate(Math.min(n,new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate()));return +d;}
 // Descriptive evidence availability, explicitly separate from risk score and ranking.
 // A complete input packet is not an independently verified or calibrated confidence estimate.
-function reviewConfidenceEvidence({ticker,latest,history,current,componentReview,directionReview}){
+function reviewConfidenceEvidence({ticker,latest,history,current,reviewPoints,componentReview,directionReview}){
  const states={'available-for-review':0,'stale-observation':0,'unbound-source':0,'latest-unusable':0,'no-eligible-vintage':0};
  for(const i of latest.indicators)states[i.status]++;
  const available=latest.indicators.filter(i=>i.status==='available-for-review');
- const support=new Set((current.assessment?.support??[]).map(x=>x.indicatorId)),counter=new Set((current.assessment?.counter??[]).map(x=>x.indicatorId));
+ const late=reviewPoints.filter(p=>p.delayed).length;
+ const missing=reviewPoints.filter(p=>p.reason==='missing').length;
+ const assessment=reviewPoints.at(-1).delayed?null:current.assessment;
+ const assessmentTiming={onTime:history.length-late-missing,late,missing,
+  latest:!current.assessment?'missing':assessment?'on-time':'late'};
+ const support=new Set((assessment?.support??[]).map(x=>x.indicatorId)),counter=new Set((assessment?.counter??[]).map(x=>x.indicatorId));
  const rules=directionReview.rules;
- return {ticker,asOf:latest.asOf,indicatorCount:latest.indicators.length,states,
+ return {ticker,asOf:latest.asOf,indicatorCount:latest.indicators.length,states,assessmentTiming,
   domains:{total:latest.domains.length,complete:latest.domains.filter(d=>d.availableForReview===d.expected).length,partial:latest.domains.filter(d=>d.availableForReview>0&&d.availableForReview<d.expected).length,none:latest.domains.filter(d=>d.availableForReview===0).length},
   historicalEvidence:{checkpoints:history.length,declaredAssessments:history.filter(h=>h.assessment!==null).length,availableWithRate:available.filter(i=>finite(i.changePerCalendarDay)).length,availableWithAcceleration:available.filter(i=>finite(i.accelerationPerCalendarDaySquared)).length},
   declaredEvidence:{latestAssessmentRecorded:current.assessment!==null,supportCount:support.size,counterCount:counter.size,uniqueIndicators:new Set([...support,...counter]).size,sharedIndicatorCount:[...support].filter(id=>counter.has(id)).length},
@@ -103,7 +108,7 @@ export function reviewOverviewRisk(packet,{consent=false,now}={}){
  const current=history.at(-1),reviewPoints=riskReviewPoints(history);
  const componentReview=reviewRiskComponents(packet.componentReview,{ticker:packet.ticker,snapshot:latest,now});
  const directionReview=reviewIndicatorDirections(packet.directionReview,{ticker:packet.ticker,snapshots:timeline.snapshots,now});
- const confidenceEvidence=reviewConfidenceEvidence({ticker:packet.ticker,latest,history,current,componentReview,directionReview});
+ const confidenceEvidence=reviewConfidenceEvidence({ticker:packet.ticker,latest,history,current,reviewPoints,componentReview,directionReview});
  return {ticker:packet.ticker,asOf:latest.asOf,history,issuedPeriods,indicatorHistory,latest,current,componentReview,directionReview,confidenceEvidence,reviewPoints,consecutiveRecordedChecks:reviewPoints.at(-1).checks,actualLevel:'판단 보류',actualIssuedAt:null,actualDurationDays:null,actualAlertsEnabled:false,modelEligible:false,sourceVerified:false};
 }
 export function sampleOverviewRisk(){

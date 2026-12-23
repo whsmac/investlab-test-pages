@@ -47,14 +47,15 @@ function rapidResearchControl(change){
  return section;
 }
 function confidenceEvidenceSection(r,compound){
- const e=r.confidenceEvidence,s=e.states,h=e.historicalEvidence,d=e.declaredEvidence,dir=e.directionEvidence,section=el('section');
+ const e=r.confidenceEvidence,s=e.states,h=e.historicalEvidence,t=e.assessmentTiming,d=e.declaredEvidence,dir=e.directionEvidence,section=el('section');
  section.id='orConfidenceEvidence';
  section.append(el('h3','판단 신뢰도 · 근거 현황'),el('p',MARKET_INDEX_NAMES[e.ticker]+' · '+e.asOf+' · 판단 신뢰도 미확정 (실제 신뢰도 점수 없음)'),
   el('p','위험점수·분야 우선순위와 별개입니다. 자료 가용성은 판단 신뢰도나 시장 정상 여부를 의미하지 않습니다.'),
   el('p','핵심지표 '+e.indicatorCount+'개: 검토 가능 '+s['available-for-review']+' · 지연 '+s['stale-observation']+' · 미연결 '+s['unbound-source']+' · 최신값 검증 불가 '+s['latest-unusable']+' · 유효 자료 없음 '+s['no-eligible-vintage']),
   el('p','16개 분야: 모든 핵심지표 검토 가능 '+e.domains.complete+' · 일부 '+e.domains.partial+' · 검토 가능 지표 없음 '+e.domains.none),
   el('p','최근 3개월 기준시점의 선언 평가 기록 '+h.declaredAssessments+'/'+h.checkpoints+' · 검토 가능 지표 중 변화속도 '+h.availableWithRate+'개 / 가속도 '+h.availableWithAcceleration+'개'),
-  el('p',d.latestAssessmentRecorded?'최근 선언 평가: 지지 '+d.supportCount+' · 반대 '+d.counterCount+' · 중복 제외 지표 '+d.uniqueIndicators+' · 양쪽 공통 지표 '+d.sharedIndicatorCount+' · 원본 그룹 '+compound.sourceGroups.length+'개 (독립 증거 아님)':'최근 선언 평가 없음 · 지지·반대 근거 미확인'),
+  el('p','기준시각 내 '+t.onTime+'건 · 사후 기록 '+t.late+'건 · 미기록 '+t.missing+'건'),
+  el('p',t.latest==='late'?'최근 평가는 사후 기록입니다. 당시 지지·반대 근거 집계에서 제외했습니다.':d.latestAssessmentRecorded?'최근 선언 평가: 지지 '+d.supportCount+' · 반대 '+d.counterCount+' · 중복 제외 지표 '+d.uniqueIndicators+' · 양쪽 공통 지표 '+d.sharedIndicatorCount+' · 원본 그룹 '+compound.sourceGroups.length+'개 (독립 증거 아님)':'최근 선언 평가 없음 · 지지·반대 근거 미확인'),
   el('p','방향 가설 검토 가능 '+dir.reviewable+'/'+dir.declared+' (선언 가설 기준) · 구성점수 비교 가능 '+e.componentComparableDomains+'/16'),
   el('p','출처·근거 독립성·실제 예측성과·신뢰도 보정 미검증. 가용 지표가 모두 있어도 실제 판단 신뢰도를 확정하지 않습니다.'));
  return section;
