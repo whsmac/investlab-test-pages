@@ -30,7 +30,7 @@ function openReview(sectionId,directionalLines){
  const workspace=el('div');workspace.hidden=true;
  const info=el('p');info.id='caInfo';info.setAttribute('role','status');
  const controls=el('div');controls.className='ca-controls';
- const buttons=[['caNews','일반 소식 추가'],['caWarning','경고 추가'],['caWorsen','당일 위험 변경'],['caNewRisk','다른 중요정보 추가'],['caReload','다른 화면 재접속 체험'],['caLate','오늘 밤 11시 59분 59초'],['caNext','다음 날 자정 체험'],['caSwitch','합성 계정 변경'],['caResolve','첫 시장 위험 해소']];
+ const buttons=[['caNews','일반 소식 추가'],['caWarning','경고 추가'],['caWorsen','당일 위험 변경'],['caNewRisk','다른 중요정보 추가'],['caRepeat','같은 알림 다시 수신'],['caReload','다른 화면 재접속 체험'],['caLate','오늘 밤 11시 59분 59초'],['caNext','다음 날 자정 체험'],['caSwitch','합성 계정 변경'],['caResolve','첫 시장 위험 해소']];
  for(const [id,label] of buttons){const b=el('button',label);b.id=id;b.type='button';controls.append(b);}
  const general=el('section');general.id='caHeadlines';general.hidden=true;
  const active=el('section');active.id='caActiveWarnings';active.hidden=true;
@@ -46,11 +46,36 @@ function openReview(sectionId,directionalLines){
  async function refresh(){if(busy)return;busy=true;const g=revision;try{
   const v=await client.refresh();if(g!==revision||!dialog.open)return;updateHeader(v);
   info.textContent='합성 계정 '+user+' · KST '+v.day+' '+new Date(Date.parse(clock)+9*3600000).toISOString().slice(11,19)+' · 미확인 '+v.unreadCount+'건 · 활성 중요·경고 '+v.warnings.length+'건';
+  $('caRepeat').disabled=!rows.length;
   renderWarningSummary(active,v);renderGeneralHeadlines(general,v);
-  list.replaceChildren(el('h3','최신 알림 목록 (이전 버전 이력 미연결)'));
-  for(const n of v.latest){const a=el('article');a.append(el('strong',n.title),el('p',n.status==='active'?'활성 · '+n.body:'해소 · '+n.body),el('p','버전 '+n.version+' · '+n.publishedAt));
-   const read=el('button','개별 열람 확인');read.type='button';read.onclick=async()=>{try{await client.read(n.id,n.version);await refresh();}catch{info.textContent='열람 확인 실패';}};a.append(read);
-   appendNoticeLink(a,n);list.append(a);}
+  list.replaceChildren(el('h3','최신 알림 목록과 이전 버전'));
+  for(const n of v.latest){
+   const a=el('article');
+   a.dataset.noticeId=n.id;
+   const [latest,...previous]=v.history.get(n.id);
+   a.append(el('strong',n.title),el('p',(n.status==='active'?'활성 · ':'해소 · ')+n.body),
+    el('p','버전 '+n.version+' · '+n.publishedAt+' · '+(latest.read?'열람 완료':'미열람')));
+   const read=el('button','개별 열람 확인');
+   read.type='button';read.disabled=latest.read;
+   read.onclick=async()=>{try{await client.read(n.id,n.version);await refresh();}catch{info.textContent='열람 확인 실패';}};
+   a.append(read);
+   appendNoticeLink(a,n);
+   if(previous.length){
+    const older=el('details');
+    older.append(el('summary','이전 버전 '+previous.length+'건 · 현재 창'));
+    for(const prior of previous){
+     const item=el('section');
+     item.append(el('h4',prior.title+' · 버전 '+prior.version),
+      el('p',prior.publishedAt+' · '+(prior.status==='active'?'당시 활성':'당시 해소')+' · '+(prior.read?'열람 완료':'미열람')),
+      el('p',prior.body));
+     appendNoticeLink(item,prior);
+     older.append(item);
+    }
+    older.append(el('p','링크는 현재 모듈로 이동합니다. 당시 예측 원본은 연결되지 않았습니다.'));
+    a.append(older);
+   }
+   list.append(a);
+  }
   if(!v.latest.length)list.append(el('p','가상 알림 없음'));
   if(v.popup.length){
    popup=el('dialog');popup.id='caDailyPopup';popup.className='common-alert-dialog';popup.setAttribute('aria-label','중요 시장정보 팝업 체험');popup.append(el('h2','중요 시장정보 · 하루 1회 체험'));
@@ -113,6 +138,11 @@ function openReview(sectionId,directionalLines){
  $('caWarning').onclick=()=>addExample('fixture-watch','warning','가상 시장 이벤트 경고','11');
  $('caNewRisk').onclick=()=>addExample('fixture-other','important','가상 신규 중요정보','10');
  $('caWorsen').onclick=()=>{if(busy)return;rows.push(notice(version++));server.setNotices(rows);void refresh();};
+ $('caRepeat').onclick=()=>{
+  if(busy||!rows.length)return;
+  server.setNotices([...rows,rows.at(-1)]);
+  void refresh();
+ };
  $('caReload').onclick=()=>{if(busy)return;revision++;connect();void refresh();};
  function advanceToBoundary(offset){
   if(busy)return;

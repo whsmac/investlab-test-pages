@@ -152,3 +152,30 @@ test('손상된 기록과 저장 실패 때 표시권을 부여하지 않는다'
  storage.setItem=()=>{throw Error('quota');};
  await assert.rejects(connect(open()).refresh(),/quota/);
 });
+
+test('25-62 재수신은 한 번만 표시하고 동일 버전 충돌은 이전 이력을 유지한다',async()=>{
+ const duplicate={...a};
+ const s=createAlertDemoAuthority({now,notices:[a,duplicate]});
+ const c=connect(s);
+ const view=await c.refresh();
+ assert.equal(view.popup.length,1);
+ assert.equal(view.unreadCount,1);
+ assert.equal(view.history.get(a.id).length,1);
+ assert.throws(()=>s.setNotices([a,{...a,status:'resolved'}]),/충돌/);
+ assert.deepEqual((await c.refresh()).latest,[a]);
+});
+test('25-76 표시권 확인 중 교체된 최신 이력, 미래 제외 및 계정별 과거 열람 구분',async()=>{
+ const s=createAlertDemoAuthority({now,notices:[a]});
+ const c=connect({...s,async claim(u,d){
+  const result=await s.claim(u,d);
+  s.setNotices([{...a,version:2},a,{...a,version:3,publishedAt:'2026-12-15T00:00:00Z'}]);
+  return result;
+ }});
+ const v=await c.refresh();
+ assert.deepEqual(v.history.get(a.id).map(n=>n.version),[2,1]);
+ await c.read(a.id,1);
+ const next=await c.refresh();
+ assert.equal(next.unreadCount,1);
+ assert.deepEqual(next.history.get(a.id).map(n=>n.read),[false,true]);
+ assert.deepEqual((await connect(s,'B').refresh()).history.get(a.id).map(n=>n.read),[false,false]);
+});

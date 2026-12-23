@@ -3,6 +3,34 @@
 import {alertView,kstAlertDay} from './phase2-alert-policy.mjs';
 import {parseResearchInstant as instant} from './phase2-common-contracts.mjs';
 const req=(ok,m)=>{if(!ok)throw Error(m);};
+// Transport retries in the local demo are folded only for identical primitive fields.
+// A conflicting payload must never replace the original revision.
+function demoRows(notices){
+ const unique=new Map();
+ for(const n of notices){
+  const key=JSON.stringify([n.id,n.version]);
+  const prior=unique.get(key);
+  if(prior){
+   const fields=Object.keys(n);
+   req(fields.length===Object.keys(prior).length&&fields.every(k=>Object.hasOwn(prior,k)&&
+    (n[k]===null||['string','number','boolean'].includes(typeof n[k]))&&Object.is(prior[k],n[k])),'동일 알림 버전 내용 충돌');
+  }else unique.set(key,n);
+ }
+ return structuredClone([...unique.values()]);
+}
+
+function revisionHistory(snapshot){
+ const {notices,userId,now,readVersions=[]}=snapshot;
+ const read=new Set(readVersions.filter(x=>x?.userId===userId).map(x=>JSON.stringify([x.id,x.version])));
+ const groups=new Map();
+ for(const row of notices){
+  if(instant(row.publishedAt)>instant(now))continue;
+  if(!groups.has(row.id))groups.set(row.id,[]);
+  groups.get(row.id).push({...row,read:read.has(JSON.stringify([row.id,row.version]))});
+ }
+ for(const revisions of groups.values())revisions.sort((a,b)=>b.version-a.version);
+ return groups;
+}
 export function createCommonAlertController(authority,{userId,isCurrent}={}){
  req(typeof userId==='string'&&userId.length>0&&typeof isCurrent==='function'&&['snapshot','claim','ack','read'].every(k=>typeof authority?.[k]==='function'),'알림 연결 확인 필요');
  let generation=0,closed=false;
@@ -11,7 +39,7 @@ export function createCommonAlertController(authority,{userId,isCurrent}={}){
  async function refresh(){
   const g=++generation;check(g);const s=await authority.snapshot(userId);check(g);
   req(s.userId===userId,'알림 계정 불일치');
-  let v=alertView({...s,userId});let popup=[];
+  let snapshot=s,v=alertView({...s,userId});let popup=[];
   if(v.requestServerClaim){
    const c=await authority.claim(userId,v.day);check(g);
    req(c?.userId===userId&&c.day===v.day&&typeof c.claimed==='boolean','알림 확인 기록 오류');
@@ -19,12 +47,13 @@ export function createCommonAlertController(authority,{userId,isCurrent}={}){
    // Re-read authoritative state so stale or resolved versions cannot be displayed.
    const current=await authority.snapshot(userId);check(g);
    req(current.userId===userId,'알림 계정 불일치');
+   snapshot=current;
    v=alertView({...current,userId});
    if(c.claimed&&v.day===c.day&&current.receipt?.day===c.day&&current.receipt.state==='shown'){
     popup=alertView({...current,userId,receipt:null}).popupCandidates;
    }
   }
-  return {...v,popup,actualAlertsEnabled:false};
+  return {...v,popup,history:revisionHistory(snapshot),actualAlertsEnabled:false};
  }
  async function ack(day){const g=generation;check(g);await authority.ack(userId,day);check(g);}
  async function read(id,version){const g=generation;check(g);await authority.read(userId,id,version);check(g);}
@@ -32,11 +61,11 @@ export function createCommonAlertController(authority,{userId,isCurrent}={}){
 }
 // Explicit synthetic fixture only. Shared instance can model concurrent tabs/accounts in tests.
 export function createAlertDemoAuthority({now='2026-12-14T03:00:00Z',notices=[]}={}){
- req(instant(now)!==null,'fixture time');let clock=now,rows=structuredClone(notices);
+ req(instant(now)!==null,'fixture time');let clock=now,rows=demoRows(notices);
  const receipts=new Map(),reads=new Map();
  const key=(u,d)=>JSON.stringify([u,d]);
  const getRead=u=>reads.get(u)??[];
- return {setNow(v){req(instant(v)!==null&&instant(v)>=instant(clock),'fixture clock');clock=v;},setNotices(v){rows=structuredClone(v);},
+ return {setNow(v){req(instant(v)!==null&&instant(v)>=instant(clock),'fixture clock');clock=v;},setNotices(v){rows=demoRows(v);},
  async snapshot(userId){const day=kstAlertDay(clock);return {userId,now:clock,notices:structuredClone(rows),receipt:receipts.get(key(userId,day))??null,readVersions:structuredClone(getRead(userId))};},
  async claim(userId,day){req(day===kstAlertDay(clock),'claim day changed');const k=key(userId,day);const v=alertView({userId,now:clock,notices:rows,receipt:receipts.get(k)??null,readVersions:getRead(userId)});const claimed=v.requestServerClaim;if(claimed)receipts.set(k,{userId,day,state:'shown'});return {userId,day,claimed};},
  async ack(userId,day){const k=key(userId,day);req(day===kstAlertDay(clock)&&receipts.has(k),'receipt missing');receipts.set(k,{userId,day,state:'acknowledged'});},

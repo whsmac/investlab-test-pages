@@ -143,7 +143,15 @@ test('25-83/84/85 isolated common entry from every host, inactive days and same-
    await tap('caWorsen');await popup.waitFor();
    await tap('caAck');await popup.waitFor({state:'detached'});
    assert.equal(await active.locator('details').count(),2,page);
+   const marketRow=p.locator('#caList [data-notice-id="fixture-market"]');
+   await marketRow.getByRole('button',{name:'개별 열람 확인'}).tap();
    await tap('caWorsen');await tap('caNewRisk');await tap('caReload');
+   await tap('caRepeat');
+   assert.equal(await p.locator('#caList article').count(),4,page);
+   assert.equal(await marketRow.count(),1);
+   await marketRow.locator('details > summary').tap();
+   assert.match(await marketRow.innerText(),/시장정보 v2.*미열람.*이전 버전 1건.*시장정보 v1.*열람 완료/s);
+   assert.equal(await marketRow.locator('details a').getAttribute('href'),'market-research-overview.html');
    assert.equal(await popup.count(),0,page);
    assert.equal(await active.locator('details').count(),3,page);
    assert.match(await active.innerText(),/시장정보 v2/);
@@ -154,6 +162,8 @@ test('25-83/84/85 isolated common entry from every host, inactive days and same-
    await tap('caResolve');
    assert.equal(await active.locator('details').count(),2,page);
    assert.match(await p.locator('#caList').innerText(),/위험 해소/);
+   await marketRow.locator('details > summary').tap();
+   assert.match(await marketRow.innerText(),/해소.*이전 버전 2건.*시장정보 v2.*시장정보 v1/s);
    await tap('caNext');await popup.waitFor();
    assert.match(await p.locator('#caInfo').textContent(),/2026-12-15 00:00:00/);
    assert.match(await popup.innerText(),/신규 중요정보/);
