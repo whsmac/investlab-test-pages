@@ -104,3 +104,15 @@ test('rejection clears retained counts and a future retry is not visible',()=>{
  assert.equal(r.results[0].firstSubmittedAt,null);assert.equal(r.collectionSummary.recentSubmissions,0);
  assert.equal(r.collectionSummary.priorVersionResubmitted,0);
 });
+
+test('latest group activity retains simultaneous requests independently of retained versions',()=>{
+ const jobs=[job,{...job,id:'b',documentKey:'b'},{...job,id:'c',documentKey:'c'}];
+ const events=[e(1,'auto-acquired','v1'),{...e(2,'rights-blocked'),jobId:'c'},
+  {...e(3,'transient-failure'),jobId:'b',at:e(2,'transient-failure').at},
+  {...e(4,'manual-submitted','v2'),jobId:'c',at:'2024-02-02T00:00:00Z'}];
+ const [group,empty]=view(events.reverse(),{jobs}).collectionSummary.groups;
+ assert.equal(group.latest.id,'job');
+ assert.deepEqual(group.lastUpdates.map(x=>[x.id,x.state]),[['b','retry-pending'],['c','rights-blocked']]);
+ assert.equal(group.manualRequestCount,1);
+ assert.deepEqual(empty.lastUpdates,[]);
+});

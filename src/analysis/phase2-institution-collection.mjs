@@ -71,7 +71,12 @@ export function reviewCollectionPacket(packet,{consent=false,asOf}={}){
   const retained=rs.filter(r=>r.acquiredAt!==null),latest=retained.slice().sort((a,b)=>instant(b.acquiredAt)-instant(a.acquiredAt)||a.id.localeCompare(b.id))[0];
   const stateCounts=Object.fromEntries(currentStates.map(k=>[k,rs.filter(r=>r.state===k).length]));
   const eventCounts=Object.fromEntries(kinds.map(k=>[k,rs.reduce((n,r)=>n+r.eventCounts[k],0)]));
-  return {requestCount:rs.length,checkedRequestCount:rs.filter(r=>r.eventCount>0).length,retainedRequestCount:retained.length,stateCounts,eventCount:rs.reduce((n,r)=>n+r.eventCount,0),eventCounts,automaticCount:retained.filter(r=>r.origin==='automatic').length,manualCount:retained.filter(r=>r.origin==='manual').length,recentCount:retained.filter(r=>instant(r.firstSubmittedAt)>recentFrom).length,
+  const updated=rs.filter(r=>r.lastAttemptAt!==null);
+  const newest=Math.max(...updated.map(r=>instant(r.lastAttemptAt)));
+  const lastUpdates=updated.filter(r=>instant(r.lastAttemptAt)===newest)
+   .sort((a,b)=>a.id.localeCompare(b.id))
+   .map(r=>({id:r.id,title:r.title,state:r.state,at:r.lastAttemptAt}));
+  return {lastUpdates,requestCount:rs.length,checkedRequestCount:rs.filter(r=>r.eventCount>0).length,retainedRequestCount:retained.length,stateCounts,eventCount:rs.reduce((n,r)=>n+r.eventCount,0),eventCounts,automaticCount:retained.filter(r=>r.origin==='automatic').length,manualCount:retained.filter(r=>r.origin==='manual').length,recentCount:retained.filter(r=>instant(r.firstSubmittedAt)>recentFrom).length,
    priorVersionResubmitted:retained.filter(r=>instant(r.firstSubmittedAt)<=recentFrom&&instant(r.acquiredAt)>recentFrom).length,
    recentSubmissions:retained.filter(r=>instant(r.acquiredAt)>recentFrom).length,
    reviewPendingCount:retained.filter(r=>r.state==='review-pending').length,reviewCompleteCount:retained.filter(r=>r.state==='verified').length,manualRequestCount:rs.filter(r=>r.manualRequest).length,latest:latest?{id:latest.id,title:latest.title,acquiredAt:latest.acquiredAt,publishedAt:latest.publishedAt,state:latest.state}:null};

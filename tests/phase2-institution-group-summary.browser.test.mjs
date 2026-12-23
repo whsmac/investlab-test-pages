@@ -66,6 +66,22 @@ test('institution group summary on actual page, unit filter and consent reset at
  await p.locator('#institutionConsent').check();await p.evaluate(()=>{const original=File.prototype.arrayBuffer;window.restoreMainFixture=()=>{File.prototype.arrayBuffer=original;};File.prototype.arrayBuffer=function(){const f=this;return new Promise((resolve,reject)=>{window.releaseMainFixture=()=>original.call(f).then(resolve,reject);});};});await loadMain();await p.waitForFunction(()=>typeof window.releaseMainFixture==='function');await p.evaluate(()=>{const s=document.getElementById('institutionLocalReview');s.hidden=true;s.hidden=false;});await p.evaluate(async()=>{await window.releaseMainFixture();window.restoreMainFixture();await new Promise(r=>setTimeout(r,0));});assert.equal(await p.locator('#institutionConsent').isChecked(),false);assert.equal(await p.locator('#institutionGroupRows tr').count(),0);
  await p.locator('#institutionConsent').check();await loadMain();await p.locator('#institutionGroupSummary').waitFor({state:'visible'});await p.evaluate(()=>window.dispatchEvent(new Event('pagehide')));assert.equal(await p.locator('#institutionFile').isDisabled(),true);assert.equal(await p.locator('#institutionGroupRows tr').count(),0);
  await p.locator('#institutionTab').selectOption('collection');await p.locator('#institutionCollectionReview > details > summary').click();await p.locator('#icConsent').check();const at=new Date(Date.now()-86400000).toISOString(),source={id:'fixture',groupId:'fixture-group',name:'synthetic source',sourceUrl:'https://example.org/',cadence:'weekly',rights:'authorized',route:'official-feed',permissionRef:'synthetic',paid:false,paidApproved:false},job={id:'job',sourceId:'fixture',documentKey:'doc',title:'synthetic report',publishedAt:null,sourceUrl:'https://example.org/report',needed:'PDF',purpose:'research',priority:'high'};const cp={format:'INVESTLAB_COLLECTION_LOCAL_V1',sources:[source],jobs:[job],events:[{id:'e1',jobId:'job',at,kind:'auto-acquired',reason:'synthetic',versionRef:'v1'}]};await p.locator('#icFile').setInputFiles({name:'collection.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(cp))});await p.waitForFunction(()=>document.querySelector('#icAcquisitionSummary')?.textContent.includes('자동 확보 1건'));assert.match(await p.locator('#icAcquisitionSummary').innerText(),/최근 7일 신규 1건/);await p.locator('#icAcquisitionSummary > details > summary').filter({hasText:/^기관 그룹별 최근 확보 자료$/}).click();assert.match(await p.locator('#icAcquisitionSummary').innerText(),/synthetic report/);await p.locator('#icClear').click();assert.match(await p.locator('#icAcquisitionSummary').innerText(),/자동 확보 0건/);assert.doesNotMatch(await p.locator('#icAcquisitionSummary').innerText(),/synthetic report/);assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);assert.equal(await p.evaluate(()=>localStorage.length+sessionStorage.length),0);assert.ok(requests.every(x=>x.startsWith(origin+'/')));assert.deepEqual(errors,[]);
+ await p.locator('#icConsent').check();
+const event=n=>({id:'e'+n,jobId:'job',at:'2024-01-0'+n+'T00:00:00Z',kind:'transient-failure',reason:'synthetic failure',versionRef:null});
+const manualPacket={...cp,events:[event(1),event(2)]};
+ await p.locator('#icFile').setInputFiles({name:'groups.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(manualPacket))});
+ const group=p.locator('[data-collection-group="fixture-group"]');
+ await group.waitFor({state:'attached'});
+ await p.getByText('기관 그룹별 최근 확보 자료',{exact:true}).click();
+ await p.locator('#icGroupFilter').selectOption('manual');
+ assert.equal(await p.locator('[data-collection-group]').count(),1);
+ assert.match(await group.innerText(),/마지막 상태 기록 2024-01-02/);
+ assert.match(await group.innerText(),/반복 실패/);
+ await p.locator('#icGroupFilter').selectOption('pending');
+ assert.equal(await group.count(),0);
+ await p.locator('#icConsent').uncheck();
+ assert.equal(await p.locator('#icGroupFilter').inputValue(),'all');
+ assert.equal(await group.count(),0);assert.deepEqual(errors,[]);
  }finally{await c.close();}}}finally{await b.close();}});
 
 test('27-13 latest cards, target graph and group summary share publication window without losing prior revision',async()=>{
