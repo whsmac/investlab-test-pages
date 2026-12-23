@@ -113,6 +113,37 @@ test('seven actual navigation destinations, active label, touch size and legacy 
  assert.ok(await nav.locator('a').evaluateAll(as=>as.every(a=>a.getBoundingClientRect().height>=44)));
  assert.ok(await nav.evaluate(el=>el.scrollWidth<=el.clientWidth+1),'navigation horizontal overflow: '+file);
  if(i===0){assert.equal(await p.locator('#marketRiskState').innerText(),'판단 보류');assert.equal(await p.locator('#chartNDX svg').count(),0);}
+ // 10. Navigate without opening research tools, altering consent or changing routes.
+ const jump=menu.locator('.phase2-jump'),finder=p.locator('dialog.phase2-finder');
+ const openFinder=jump.locator('button').last();
+ const navState=()=>p.evaluate(()=>({
+  url:location.href,
+  open:[...document.querySelectorAll('.phase2-content details')].map(d=>d.open),
+  consent:[...document.querySelectorAll('.phase2-content input[type=checkbox]')].map(n=>n.checked)
+ }));
+ const prior=await navState();
+ assert.ok(await jump.locator('button').evaluateAll(ns=>ns.length===2&&ns.every(n=>n.getBoundingClientRect().height>=48&&parseFloat(getComputedStyle(n).fontSize)>=17)));
+ await jump.locator('button').first().click();
+ assert.ok(await content.locator('h1').evaluate(n=>n===document.activeElement));
+ if(width===320)await openFinder.tap();else await openFinder.click();
+ const field=finder.locator('input'),hits=finder.locator('.phase2-finder-list button');
+ assert.ok(await field.evaluate(n=>document.activeElement===n));
+ assert.ok(await hits.count()>0,file+' section targets');
+ assert.ok(await finder.evaluate(n=>n.scrollWidth<=n.clientWidth+1&&n.getBoundingClientRect().width<=innerWidth),file);
+ const target=await hits.first().innerText();
+ await field.fill('NO_SUCH_SECTION_2768');
+ assert.equal(await hits.count(),0);
+ await field.fill(target.replace(/\s+/g,''));
+ await field.press('ArrowDown');
+ assert.ok(await hits.first().evaluate(n=>document.activeElement===n));
+ await hits.first().press('Enter');
+ assert.equal(await finder.count(),0);
+ assert.equal(await p.evaluate(()=>document.activeElement.innerText.trim().replace(/\s+/g,' ')),target);
+ await openFinder.click();
+ await field.press('Escape');
+ await finder.waitFor({state:'detached'});
+ assert.ok(await openFinder.evaluate(n=>n===document.activeElement));
+ assert.deepEqual(await navState(),prior);
  // Common alert entry uses the same synthetic controller on every actual module.
  const before=await p.evaluate(()=>JSON.stringify([Object.entries(localStorage).sort(),Object.entries(sessionStorage).sort()]));
  const destinationsByPage={

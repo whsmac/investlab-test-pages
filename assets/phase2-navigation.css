@@ -90,3 +90,27 @@
     padding-block: 12px;
   }
 }
+
+.phase2-jump{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:4px 0 10px}
+.phase2-jump button,.phase2-finder button,.phase2-finder input{
+ box-sizing:border-box;min-width:0;min-height:48px;margin:0;padding:8px;
+ background:#192b44;color:#f0f6ff;border:1px solid #7192bd;border-radius:8px;
+ font:inherit;font-size:17px;line-height:1.45;white-space:normal;overflow-wrap:anywhere
+}
+.phase2-jump button,.phase2-finder button{cursor:pointer}
+.phase2-jump button:hover,.phase2-finder button:hover{background:#284b75}
+.phase2-jump button:focus-visible,.phase2-finder :focus-visible,.phase2-content :is(h1,h2,summary):focus-visible{
+ outline:3px solid #92c8ff;outline-offset:-3px
+}
+.phase2-content :is(h1,h2,summary){scroll-margin-top:14px}
+dialog.phase2-finder{
+ width:min(92vw,560px);box-sizing:border-box;max-height:90dvh;overflow:auto;
+ background:#101e32;color:#f0f6ff;border:1px solid #7192bd;border-radius:14px;padding:14px
+}
+.phase2-finder::backdrop{background:rgba(4,11,22,.76)}
+.phase2-finder[open]{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px}
+.phase2-finder h2{font-size:20px;margin:0;color:inherit}
+.phase2-finder label,.phase2-finder p,.phase2-finder-list{grid-column:1/-1;font-size:17px;margin:0;line-height:1.45}
+.phase2-finder input{width:100%;display:block;margin-top:6px;background:#091626}
+.phase2-finder-list{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;overflow:auto;max-height:48dvh;overscroll-behavior:contain}
+.phase2-finder-list button{text-align:left;width:100%}
