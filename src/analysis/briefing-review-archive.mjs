@@ -113,13 +113,21 @@ export function outcomeHistory(packet,entry){
   }
  }
  reviews.sort((a,b)=>a.at.localeCompare(b.at));
+ // Same URL and observation date can have several recorded wordings. Do
+ // not silently treat the newest wording as a correction or a second source.
+ const groupKey=o=>canon([o.observedDate,o.sourceUrl]);
+ const versions=new Map();
+ for(const o of outcomes.values()){
+  const id=groupKey(o);
+  versions.set(id,(versions.get(id)??0)+1);
+ }
  return [...outcomes.values()].map(o=>{
   const prior=reviews.filter(r=>r.day<o.observedDate&&Date.parse(entry.createdAt)<=Date.parse(r.at)&&(!entry.publishedDate||entry.publishedDate<=r.day));
   const firstDay=prior[0]?.at;
   const initial=prior.filter(r=>r.at===firstDay);
   const labels=new Set(initial.map(r=>canon([r.claim,r.direction,r.signal,r.originUrl])));
-  return {...o,times:o.times.sort(),initial:labels.size===1?initial[0]:null,
+  return {...o,wordingCount:versions.get(groupKey(o)),times:o.times.sort(),initial:labels.size===1?initial[0]:null,
    conflict:labels.size>1,priorCount:prior.length,
    sameDay:reviews.filter(r=>r.day===o.observedDate).length};
- }).sort((a,b)=>a.observedDate.localeCompare(b.observedDate)||a.times[0].localeCompare(b.times[0]));
+ }).sort((a,b)=>a.observedDate.localeCompare(b.observedDate)||a.times[0].localeCompare(b.times[0])||canon([a.sourceUrl,a.summary]).localeCompare(canon([b.sourceUrl,b.summary])));
 }

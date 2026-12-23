@@ -92,3 +92,23 @@ test('a compact review archive within its byte budget remains exportable',()=>{
  a.batches[0].text+='초과분';
  assert.throws(()=>exportArchive(a,{consent:true}));
 });
+
+test('23-200 separate changed wording from repeated observations without changing the initial assessment',async()=>{
+ const batch=(o,t)=>makeBatch(resultReport,outcomeAnnotation(o),t);
+ const prior=await makeBatch(resultReport,annotation(resultReport,'claim'),'2026-12-09T01:00:00.000Z');
+ const a=await batch(outcome,'2026-12-12T01:00:00.000Z');
+ const repeat=await batch(outcome,'2026-12-13T02:00:00.000Z');
+ const changed=await batch({...outcome,summary:'another wording'},a.reviewedAt);
+ const other=await batch({...outcome,sourceUrl:'https://example.org/other'},repeat.reviewedAt);
+ const later=await batch({...outcome,observedDate:'2026-12-13'},repeat.reviewedAt);
+ const archive={...emptyArchive(),batches:[repeat,changed,other,later,a,prior]};
+ await validateArchive(archive,resultRows);
+ const read=batches=>outcomeHistory({...archive,batches},resultRows[0]);
+ const history=read(archive.batches);
+ assert.deepEqual(history,read([...archive.batches].reverse()));
+ assert.equal(history.length,4);
+ assert.ok(history.every(x=>x.initial.at===prior.reviewedAt));
+ assert.equal(history.filter(x=>x.wordingCount===2).length,2);
+ assert.equal(history.filter(x=>x.wordingCount===1).length,2);
+ assert.deepEqual(history.find(x=>x.times.length===2).times,[a.reviewedAt,repeat.reviewedAt]);
+});

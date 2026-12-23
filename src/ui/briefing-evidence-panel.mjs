@@ -28,7 +28,9 @@ function renderStoredOutcomes(){
   const line=text=>{const p=document.createElement('p');p.textContent=text;article.append(p);};
   const a=o.initial;
   line('v'+r.version+' · 관측 '+o.observedDate+' · 검토일 '+kstDay(o.times[0])+' · '+o.sourceUrl+' · '+o.summary+' · 사용자 입력 / 독립 검증 전');
+  if(o.wordingCount>1)line('같은 출처·관측일에 서로 다른 결과 요약 '+o.wordingCount+'개 · 수정 여부와 대표 결과 판단 보류');
   line('동일 결과 기록 '+o.times.length+'건 · 관측 전 검토 '+o.priorCount+'건 · 당일 검토 '+o.sameDay+'건 (선후 미확인)');
+  line('결과 기록 시각 · 최초 '+o.times[0]+' · 최근 '+o.times.at(-1));
   if(a){
    line('관측 전 최초 분류 · '+kstDay(a.at)+' · '+labels[a.claim]+' · '+labels[a.signal]+' · '+labels[a.direction]);
    line('근거 출처 · '+(a.originUrl||r.sourceUrl||'미확인'));
