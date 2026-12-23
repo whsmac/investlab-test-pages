@@ -37,9 +37,9 @@ export function attachInlineResearch(trigger){
   reset();dialog.showModal();dialog.scrollTop=0;body.focus();
  };
  get('[data-close]').onclick=()=>dialog.close();
- dialog.onclose=()=>{reset();composing=false;};
- body.oncompositionstart=()=>{composing=true;};
- body.oncompositionend=()=>{composing=false;};
+ dialog.onclose=()=>{if(!dialog.open){reset();composing=false;dialog.remove();}};
+ body.addEventListener('compositionstart',()=>{composing=true;});
+ body.addEventListener('compositionend',()=>{composing=false;});
  get('[data-add]').onclick=()=>{
   if(composing){status.textContent='글자 입력을 마친 뒤 등록하세요.';return;}
   if(!body.value.trim()||body.value.length>5000){status.textContent='내용을 1~5,000자로 입력하세요.';return;}

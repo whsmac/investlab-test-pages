@@ -104,6 +104,7 @@ async function inlineEntry(p,width,page){
   }finally{await k.close();}
  }
  await dialog.locator('[data-close]').tap();
+ await dialog.waitFor({state:'detached'});
  await trigger.tap();
  assert.equal(await save.isDisabled(),true);
  assert.equal(await dialog.locator('details').count(),1);
@@ -114,4 +115,5 @@ async function inlineEntry(p,width,page){
  assert.equal(await dialog.locator('details').count(),0);
  assert.equal(await guard(),false);
  await dialog.locator('[data-close]').tap();
+ await dialog.waitFor({state:'detached'});
 }
