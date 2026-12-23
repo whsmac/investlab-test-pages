@@ -178,3 +178,40 @@ test('a missing result in one instrument does not suppress another instrument',(
  assert.equal(a.quantityChange,2);assert.equal(a.spendingChange,400);
  assert.equal(b.before.knownQuantity,null);assert.equal(b.quantityChange,null);
 });
+
+import {LINKED_PLAN_FORMAT,linkedStepReview} from '../src/analysis/phase2-quarterly-plan.mjs';
+const linked={...p,format:LINKED_PLAN_FORMAT,
+ views:{personal:{strategy:'hold',note:'private'},discussion:null,ai:{strategy:'dip-staged',note:'external'}},
+ steps:p.steps.map((s,i)=>({...s,links:i?['liquidity']:['earnings','credit'],decline:i?null:'reconsider',openingQuantity:i?null:10}))};
+test('linked plan keeps per-period decisions, cumulative targets and unknown execution distinct',()=>{
+ const validated=validateQuarterPlan(JSON.parse(JSON.stringify(linked)),opts);
+ assert.deepEqual(validated.plan,linked);
+ const rows=linkedStepReview(reviewQuarterPlan(linked,r,opts));
+ assert.deepEqual(rows.map(x=>x.target),[12,15]);
+ assert.deepEqual(rows[0].links.map(x=>x.status),['met','not-met']);
+ assert.equal(rows[1].links[0].status,'unknown');
+ assert.equal(rows[1].execution,null);
+ assert.equal(linkedStepReview(validated)[0].links[0].status,null);
+ assert.deepEqual(linkedStepReview(validateQuarterPlan(p,opts)),[]);
+ assert.deepEqual(publicDiscussionTopics(linked),publicDiscussionTopics());
+});
+test('no assumed starting position, explicit zero and separate holdings',()=>{
+ const q=structuredClone(linked);
+ q.steps[0].openingQuantity=0;q.steps[1].instrument='SECOND';
+ assert.deepEqual(linkedStepReview(validateQuarterPlan(q,opts)).map(x=>x.target),[2,null]);
+});
+test('reject unselected strategies, malformed links, conflicting balances and V1 extensions',()=>{
+ for(const edit of [x=>x.views.ai.strategy='risk-cash',x=>x.views.personal.note='',x=>x.views.userId='bad',
+  x=>x.steps[1].openingQuantity=0,x=>x.steps[0].links=['credit','credit'],x=>x.steps[1].links=['other'],
+  x=>x.steps[1].openingQuantity=-1,x=>x.format=PLAN_FORMAT]){
+  const q=structuredClone(linked);edit(q);assert.throws(()=>validateQuarterPlan(q,opts));
+ }
+});
+test('same-period revisions distinguish a link or rationale edit from a reorder',()=>{
+ const q=structuredClone(linked);q.version=2;q.recordedAt='2024-01-01T00:00:00Z';
+ q.steps[0].links.reverse();
+ assert.equal(compareEarlierPlan(q,linked,opts).stepsChanged,false);
+ q.steps[0].links.pop();q.views.ai.note='changed';
+ const result=compareEarlierPlan(q,linked,opts);
+ assert.equal(result.stepsChanged,true);assert.deepEqual(result.viewChanges,['ai']);
+});

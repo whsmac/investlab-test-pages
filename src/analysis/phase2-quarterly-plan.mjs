@@ -23,16 +23,56 @@ export function planPeriod(start,months){
  req(day(start)&&start>='2000-01-01'&&start<='2099-12-01'&&start.endsWith('-01')&&[1,3].includes(months)&&(months===1||[1,4,7,10].includes(Number(start.slice(5,7)))),'월간/분기 시작일 오류');
  const d=new Date(start+'T00:00:00Z');d.setUTCMonth(d.getUTCMonth()+months);const next=d.toISOString().slice(0,10);d.setUTCDate(0);return {start,end:d.toISOString().slice(0,10),next,months};
 }
+export const LINKED_PLAN_FORMAT='INVESTLAB_QUARTERLY_PLAN_LOCAL_V2';
+export const PLAN_VIEWS=Object.freeze(['personal','discussion','ai']);
+
+function validateViews(p){
+ req(exact(p.views,PLAN_VIEWS),'전략 검토 구분 오류');
+ for(const view of Object.values(p.views)){
+  req(view===null||(exact(view,['strategy','note'])&&p.alternatives.includes(view.strategy)&&note(view.note)),
+   '비교할 대안에 포함된 전략과 근거를 함께 입력하세요.');
+ }
+}
+
+// A condition status belongs to the period review. It is not a trading signal
+// or an observation of the condition on a scheduled date.
+export function linkedStepReview(validated){
+ const {plan,review}=validated;
+ if(plan.format!==LINKED_PLAN_FORMAT)return [];
+ const balances=new Map();
+ for(const s of plan.steps)if(s.openingQuantity!==null)balances.set(s.instrument,s.openingQuantity);
+ const cumulative=new Map();
+ return plan.steps.map((s,index)=>{
+  const quantity=(cumulative.get(s.instrument)??0)+s.quantity;
+  cumulative.set(s.instrument,quantity);
+  const links=s.links.map(key=>({key,condition:plan.conditions[key],status:review?.conditions[key].status??null,
+   evidence:review?.conditions[key].evidence??null}));
+  return {index,quantity,target:balances.has(s.instrument)?balances.get(s.instrument)+quantity:null,
+   links,decline:s.decline,execution:review?.executions[index]??null};
+ });
+}
+
 export function validateQuarterPlan(p,{consent=false,asOf}={}){
- req(consent===true&&instant(asOf)!==null&&exact(p,['format','id','version','recordedAt','ticker','start','months','regime','researchRef','environment','vulnerability','alternatives','conditions','budgetKrw','steps','goalPct','lossLimitPct'])&&p.format===PLAN_FORMAT&&token(p.id)&&Number.isInteger(p.version)&&p.version>=1&&p.version<=9999&&['NDX','SPX'].includes(p.ticker),'계획 형식 및 이용조건 오류');
+ const linked=p?.format===LINKED_PLAN_FORMAT;
+ req(consent===true&&instant(asOf)!==null&&exact(p,['format','id','version','recordedAt','ticker','start','months','regime','researchRef','environment','vulnerability','alternatives','conditions','budgetKrw','steps','goalPct','lossLimitPct',...(linked?['views']:[])])&&(linked||p.format===PLAN_FORMAT)&&token(p.id)&&Number.isInteger(p.version)&&p.version>=1&&p.version<=9999&&['NDX','SPX'].includes(p.ticker),'계획 형식 및 이용조건 오류');
  const period=planPeriod(p.start,p.months),created=instant(p.recordedAt);req(created!==null&&created<=instant(asOf)&&created<Date.parse(period.next+'T00:00:00Z'),'계획 선언시각 오류');
  req(['unknown','tightening','easing','mixed'].includes(p.regime)&&(p.researchRef===null||token(p.researchRef))&&note(p.environment)&&note(p.vulnerability),'시장 환경/취약점 연구 조건 오류');
  req(Array.isArray(p.alternatives)&&p.alternatives.length>=2&&p.alternatives.length<=6&&new Set(p.alternatives).size===p.alternatives.length&&p.alternatives.every(x=>STRATEGY_IDS.includes(x)),'서로 다른 전략 대안 2~6개 필요');
  req(exact(p.conditions,CONDITION_IDS)&&CONDITION_IDS.every(k=>note(p.conditions[k])),'실적·유동성·신용 조건 모두 필요');
  req(amount(p.budgetKrw)&&Number.isFinite(p.goalPct)&&p.goalPct>=-100&&p.goalPct<=10000&&Number.isFinite(p.lossLimitPct)&&p.lossLimitPct>=0&&p.lossLimitPct<=100,'계획 목표·가상 예산 오류');
  req(Array.isArray(p.steps)&&p.steps.length<=6,'추가매수 단계 오류');let budget=0,prior='';
- const targets=new Map();
- for(const s of p.steps){req(exact(s,['date','instrument','quantity','budgetKrw','condition'])&&day(s.date)&&s.date>=period.start&&s.date<=period.end&&s.date>=new Date(created).toISOString().slice(0,10)&&s.date>=prior&&token(s.instrument)&&amount(s.quantity)&&s.quantity>0&&amount(s.budgetKrw)&&s.budgetKrw>0&&note(s.condition),'추가매수 조건/일자/수량 오류');prior=s.date;budget+=s.budgetKrw;targets.set(s.instrument,(targets.get(s.instrument)??0)+s.quantity);}
+ if(linked)validateViews(p);
+ const targets=new Map(),openings=new Map();
+ for(const s of p.steps){
+  if(linked){
+   req(Array.isArray(s?.links)&&s.links.length<=3&&new Set(s.links).size===s.links.length&&s.links.every(k=>CONDITION_IDS.includes(k)),'단계별 변경조건 연결 오류');
+   req(s.decline===null||note(s.decline),'추가 하락 대응 내용 확인');
+   if(s.openingQuantity!==null){
+    req(amount(s.openingQuantity)&&(!openings.has(s.instrument)||openings.get(s.instrument)===s.openingQuantity),'같은 종목의 시작 보유수량을 확인하세요.');
+    openings.set(s.instrument,s.openingQuantity);
+   }
+  }
+  req(exact(s,['date','instrument','quantity','budgetKrw','condition',...(linked?['links','decline','openingQuantity']:[])])&&day(s.date)&&s.date>=period.start&&s.date<=period.end&&s.date>=new Date(created).toISOString().slice(0,10)&&s.date>=prior&&token(s.instrument)&&amount(s.quantity)&&s.quantity>0&&amount(s.budgetKrw)&&s.budgetKrw>0&&note(s.condition),'추가매수 조건/일자/수량 오류');prior=s.date;budget+=s.budgetKrw;targets.set(s.instrument,(targets.get(s.instrument)??0)+s.quantity);}
  req(budget<=p.budgetKrw,'단계별 예산 합계 초과');
  return {plan:JSON.parse(JSON.stringify(p)),period,plannedBudgetKrw:budget,unallocatedBudgetKrw:p.budgetKrw-budget,targets:[...targets].map(([instrument,additionalQuantity])=>({instrument,additionalQuantity})),privateOnly:true,recordedTimeVerified:false,actualRiskLinked:false,actualOrders:false};
 }

@@ -65,6 +65,22 @@ const r={format:REVIEW_FORMAT,planId:plan.id,planVersion:1,reviewedAt:'2024-04-0
  assert.doesNotMatch(await el('qpNextResult').innerText(),/입력된 단계 합계|이전 수익률|낙폭 여유/);
  await load('qpFile',plan);
  await p.waitForFunction(()=>!document.getElementById('qpNextResult'));
+ const pairedPlan={...plan,format:'INVESTLAB_QUARTERLY_PLAN_LOCAL_V2',
+  views:{personal:{strategy:'hold',note:'private thesis'},discussion:{strategy:'hold',note:'counterpoint'},ai:{strategy:'dip-staged',note:'private AI thesis'}},
+  steps:plan.steps.map((s,i)=>({...s,links:i?['liquidity']:['credit'],decline:'추가 검토',openingQuantity:i?null:10}))};
+ await load('qpFile',pairedPlan);
+ await check('qpOutput','목표 보유수량 15');
+ assert.match(await el('qpOutput').innerText(),/공동 토의.*내 전략과 동일.*외부 AI 분석.*내 전략과 다름/s);
+ await load('qpReviewFile',r);
+ await check('qpReviewOutput','종료 검토 미충족');
+ assert.match(await p.locator('#qpReviewOutput [data-linked-step="1"]').innerText(),/유동성.*종료 검토 미확인.*결과 미입력/s);
+ assert.doesNotMatch(await el('qpPublic').textContent(),/private AI thesis|counterpoint/);
+ const download=p.waitForEvent('download');
+ await el('qpExport').click();
+ const saved=JSON.parse(await readFile(await (await download).path(),'utf8'));
+ assert.deepEqual(saved,pairedPlan);
+ await load('qpFile',plan);
+ await p.waitForFunction(()=>!document.querySelector('[data-plan-research]')&&document.querySelector('#qpEarlierFile'));
  await el('qpConsent').evaluate(x=>x.click());
  assert.equal(await el('qpEarlierFile').count(),0);
  assert.equal(await el('qpReviewOutput').textContent(),'');

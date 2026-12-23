@@ -2,7 +2,7 @@ import {mountPlanComparison} from './phase2-plan-comparison-panel.mjs';
 import {mountPlanCycle,mountPeriodEvidence} from './phase2-plan-cycle.mjs';
 import {mountPrivateBrief} from './phase2-private-brief-review.mjs';
 import {mountQuarterAlternatives,mountQuarterOutcome} from './phase2-quarter-alternatives.mjs';
-import {PLAN_FORMAT,REVIEW_FORMAT,CONDITION_IDS,validateQuarterPlan,reviewQuarterPlan,publicDiscussionTopics,regimeResearchQuestions} from '../analysis/phase2-quarterly-plan.mjs';
+import {LINKED_PLAN_FORMAT,PLAN_VIEWS,linkedStepReview,PLAN_FORMAT,REVIEW_FORMAT,CONDITION_IDS,validateQuarterPlan,reviewQuarterPlan,publicDiscussionTopics,regimeResearchQuestions} from '../analysis/phase2-quarterly-plan.mjs';
 import {STRATEGY_IDS} from '../analysis/phase2-allocation-strategies.mjs';
 const $=id=>document.getElementById(id),add=(p,t,s='')=>{const n=document.createElement(t);n.textContent=s;p.append(n);return n;};
 const labels={hold:'장기보유','fixed-cash':'일정 현금','risk-cash':'위험 상태 연동','dip-staged':'분할매수',periodic:'리밸런싱',earnings:'기업 실적',liquidity:'유동성',credit:'신용위험',unknown:'미확인',tightening:'긴축 지속 가설',easing:'완화·회복 가설',mixed:'혼합·기타 가설',met:'충족','not-met':'미충족'};
@@ -11,9 +11,77 @@ let current=null,epoch=0;
 function clear(){++epoch;current=null;$('qpOutput').replaceChildren();$('qpReviewOutput').replaceChildren();$('qpFile').value='';$('qpReviewFile').value='';$('qpExport').disabled=true;$('qpReviewFile').disabled=true;$('qpStatus').textContent='개인 계획 미등록';}
 function num(e){if(e.value.trim()===''||!e.validity.valid||!Number.isFinite(Number(e.value)))throw Error('숫자 입력 확인');return Number(e.value);}
 function field(parent,label,type='text'){const l=add(parent,'label',label),n=add(l,type==='textarea'?'textarea':'input');if(type!=='textarea')n.type=type;n.maxLength=500;if(type==='number'){n.step='any';n.min='0';}return n;}
-function step(){if($('qpSteps').children.length>=6)return;const d=add($('qpSteps'),'fieldset');add(d,'legend','추가매수 단계 '+$('qpSteps').children.length);d.className='wave-controls';field(d,'계획일','date');field(d,'가상 종목 ID');field(d,'추가 목표수량','number');field(d,'예산 원','number');field(d,'실행 전 검토조건');}
-function showPlan(v){current=v.plan;const root=$('qpOutput');root.replaceChildren();add(root,'p',v.plan.id+' · 버전 '+v.plan.version+' · '+v.plan.ticker+' · '+v.period.start+' ~ '+v.period.end+' · 선언시각 '+v.plan.recordedAt);add(root,'p','시장 가설: '+labels[v.plan.regime]+' · 연구 참조 '+(v.plan.researchRef??'미연결')+' (사용자 선언)');add(root,'p','시장환경: '+v.plan.environment+' · 취약점: '+v.plan.vulnerability);add(root,'p','전략 대안: '+v.plan.alternatives.map(k=>k==='mixed'?'성장·방어 혼합':labels[k]).join(', '));for(const k of CONDITION_IDS)add(root,'p',labels[k]+' 검토조건: '+v.plan.conditions[k]);add(root,'p','가상 배정 예산 '+fmt(v.plannedBudgetKrw)+'원 · 미배정 '+fmt(v.unallocatedBudgetKrw)+'원 · 목표 수익률 '+fmt(v.plan.goalPct)+'% · 허용낙폭 '+fmt(v.plan.lossLimitPct)+'%');for(const s of v.plan.steps)add(root,'p',s.date+' · '+s.instrument+' · '+fmt(s.quantity)+' · '+fmt(s.budgetKrw)+'원 · '+s.condition);for(const s of v.targets)add(root,'p',s.instrument+' 추가 목표수량 합계 '+fmt(s.additionalQuantity));const topics=add(root,'details');add(topics,'summary','선언한 시장 가설별 7개 전략 연구 질문');for(const t of regimeResearchQuestions(v.plan.regime)){add(topics,'h3',t.label);add(topics,'p',t.question);}mountPlanComparison(root,v.plan,labels,()=>$('qpConsent').checked&&current===v.plan);mountPlanCycle(root,v,labels,()=>$("qpConsent").checked&&current===v.plan);mountPrivateBrief(root,v,()=>$("qpConsent").checked&&current===v.plan);mountQuarterAlternatives(root,current,labels,()=>$('qpConsent').checked&&current===v.plan);mountManualReview(root,v);$('qpExport').disabled=false;$('qpReviewFile').disabled=false;$('qpStatus').textContent='개인 로컬 계획 · 선언시각/시장자료 미검증 · 자동매매 없음';}
-function create(){clear();try{if(!$('qpConsent').checked)throw Error('개인자료 이용조건 확인');const p={format:PLAN_FORMAT,id:$('qpId').value.trim(),version:num($('qpVersion')),recordedAt:new Date().toISOString(),ticker:$('qpTicker').value,start:$('qpStart').value,months:Number($('qpMonths').value),regime:$('qpRegime').value,researchRef:$('qpRef').value.trim()||null,environment:$('qpEnvironment').value.trim(),vulnerability:$('qpVulnerability').value.trim(),alternatives:[...$('qpAlternatives').querySelectorAll('input:checked')].map(x=>x.value),conditions:Object.fromEntries(CONDITION_IDS.map(k=>[k,$('qp-'+k).value.trim()])),budgetKrw:num($('qpBudget')),goalPct:num($('qpGoal')),lossLimitPct:num($('qpLoss')),steps:[...$('qpSteps').children].map(d=>{const [date,instrument,quantity,budget,condition]=d.querySelectorAll('input');return {date:date.value,instrument:instrument.value.trim(),quantity:num(quantity),budgetKrw:num(budget),condition:condition.value.trim()};})};showPlan(validateQuarterPlan(p,{consent:true,asOf:new Date().toISOString()}));}catch(e){$('qpStatus').textContent='계획 보류: '+e.message;}}
+const roleNames={personal:'내 전략',discussion:'공동 토의',ai:'외부 AI 분석'};
+const strategyName=k=>k==='mixed'?'성장·방어 혼합':labels[k];
+const viewBox=add($('qpDraft'),'details');
+$('qpConditions').after(viewBox);
+add(viewBox,'summary','내 전략과 토의·AI 의견 비교 (선택)');
+add(viewBox,'p','위에서 선택한 전략 대안 중 하나와 근거를 함께 적으세요. 직접 입력한 내용은 개인 계획 파일에만 포함됩니다. 외부 전송은 없습니다.');
+const controls=PLAN_VIEWS.map(key=>{
+ const section=add(viewBox,'div');section.className='wave-controls';
+ const select=add(add(section,'label',roleNames[key]),'select');select.id='qpView-'+key;
+ add(select,'option','미입력').value='';
+ for(const k of STRATEGY_IDS)add(select,'option',strategyName(k)).value=k;
+ const note=field(section,roleNames[key]+' 근거 또는 반대 의견','textarea');note.id='qpViewNote-'+key;
+ return {key,select,note};
+});
+function attachResearch(p){
+ const views=Object.fromEntries(controls.map(({key,select,note})=>[key,
+  select.value||note.value.trim()?{strategy:select.value,note:note.value.trim()}:null]));
+ const steps=p.steps.map((s,i)=>{
+  const group=$('qpSteps').children[i];
+  const opening=group.querySelector('[data-opening]');
+  return {...s,links:[...group.querySelectorAll('[data-link]:checked')].map(x=>x.value),
+   decline:group.querySelector('textarea').value.trim()||null,openingQuantity:opening.value===''?null:num(opening)};
+ });
+ if(!Object.values(views).some(Boolean)&&!steps.some(x=>x.links.length||x.decline||x.openingQuantity!==null))return p;
+ return {...p,format:LINKED_PLAN_FORMAT,views,steps};
+}
+function stepOptions(d){
+ const box=add(d,'details');add(box,'summary','연결 조건·보유수량·추가 하락 대응 (선택)');
+ add(box,'p','기간 시작 보유수량은 같은 종목에 한 번만 입력해도 됩니다. 매도와 다른 거래는 반영하지 않습니다.');
+ field(box,'시작 보유수량','number').dataset.opening='';
+ field(box,'추가 하락 시 대응','textarea');
+ for(const key of CONDITION_IDS){
+  const label=add(box,'label'),c=add(label,'input');
+  c.type='checkbox';c.value=key;c.dataset.link=key;label.append(' '+labels[key]+' 조건 연결');
+ }
+}
+function renderResearch(root,v){
+ if(v.plan.format!==LINKED_PLAN_FORMAT)return;
+ const box=add(root,'section');box.dataset.planResearch='';box.style.overflowWrap='anywhere';
+ const own=v.plan.views.personal;
+ if(Object.values(v.plan.views).some(Boolean)){
+  add(box,'h4','전략별 검토 근거');
+  for(const key of PLAN_VIEWS){
+   const view=v.plan.views[key];
+   if(!view){add(box,'p',roleNames[key]+' · 미입력');continue;}
+   const match=own&&key!=='personal'?(view.strategy===own.strategy?' · 내 전략과 동일':' · 내 전략과 다름'):'';
+   add(box,'strong',roleNames[key]+' · '+strategyName(view.strategy)+match);
+   add(box,'p',view.note);
+  }
+  if(v.review)add(box,'p','수익률과 낙폭은 기간 전체에 입력한 값입니다. 전략별 실적이나 토의·AI 의견의 성과는 별도로 확인해야 합니다.');
+ }
+ const steps=linkedStepReview(v);
+ if(!steps.length)return;
+ add(box,'h4','단계별 목표와 변경조건');
+ add(box,'p','시작 보유수량에 계획한 추가 수량을 누적합니다.'+(v.review?' 판정은 기간 종료 후 입력한 것으로 예정일 당시의 충족 여부는 알 수 없습니다.':''));
+ for(const x of steps){
+  const s=v.plan.steps[x.index],row=add(box,'article');row.dataset.linkedStep=x.index;
+  add(row,'h5',(x.index+1)+'단계 · '+s.date+' · '+s.instrument);
+  add(row,'p','누적 추가 '+fmt(x.quantity)+' · 목표 보유수량 '+fmt(x.target)+' · 단계 예산 '+fmt(s.budgetKrw)+'원');
+  add(row,'p','검토조건 · '+s.condition);
+  for(const link of x.links){
+   add(row,'p',labels[link.key]+' · '+link.condition+(link.status?' · 종료 검토 '+labels[link.status]:''));
+   if(link.evidence)add(row,'p','근거 · '+link.evidence);
+  }
+  if(x.decline)add(row,'p','추가 하락 시 · '+x.decline);
+  if(v.review)add(row,'p',x.execution?'입력 수량 '+fmt(x.execution.quantity)+' · 지출 '+fmt(x.execution.spentKrw)+'원':'결과 미입력');
+ }
+}
+function step(){if($('qpSteps').children.length>=6)return;const d=add($('qpSteps'),'fieldset');add(d,'legend','추가매수 단계 '+$('qpSteps').children.length);d.className='wave-controls';field(d,'계획일','date');field(d,'가상 종목 ID');field(d,'추가 목표수량','number');field(d,'예산 원','number');field(d,'실행 전 검토조건');stepOptions(d);}
+function showPlan(v){current=v.plan;const root=$('qpOutput');root.replaceChildren();add(root,'p',v.plan.id+' · 버전 '+v.plan.version+' · '+v.plan.ticker+' · '+v.period.start+' ~ '+v.period.end+' · 선언시각 '+v.plan.recordedAt);add(root,'p','시장 가설: '+labels[v.plan.regime]+' · 연구 참조 '+(v.plan.researchRef??'미연결')+' (사용자 선언)');add(root,'p','시장환경: '+v.plan.environment+' · 취약점: '+v.plan.vulnerability);add(root,'p','전략 대안: '+v.plan.alternatives.map(k=>k==='mixed'?'성장·방어 혼합':labels[k]).join(', '));for(const k of CONDITION_IDS)add(root,'p',labels[k]+' 검토조건: '+v.plan.conditions[k]);add(root,'p','가상 배정 예산 '+fmt(v.plannedBudgetKrw)+'원 · 미배정 '+fmt(v.unallocatedBudgetKrw)+'원 · 목표 수익률 '+fmt(v.plan.goalPct)+'% · 허용낙폭 '+fmt(v.plan.lossLimitPct)+'%');for(const s of v.plan.steps)add(root,'p',s.date+' · '+s.instrument+' · '+fmt(s.quantity)+' · '+fmt(s.budgetKrw)+'원 · '+s.condition);for(const s of v.targets)add(root,'p',s.instrument+' 추가 목표수량 합계 '+fmt(s.additionalQuantity));renderResearch(root,v);const topics=add(root,'details');add(topics,'summary','선언한 시장 가설별 7개 전략 연구 질문');for(const t of regimeResearchQuestions(v.plan.regime)){add(topics,'h3',t.label);add(topics,'p',t.question);}mountPlanComparison(root,v.plan,labels,()=>$('qpConsent').checked&&current===v.plan);mountPlanCycle(root,v,labels,()=>$("qpConsent").checked&&current===v.plan);mountPrivateBrief(root,v,()=>$("qpConsent").checked&&current===v.plan);mountQuarterAlternatives(root,current,labels,()=>$('qpConsent').checked&&current===v.plan);mountManualReview(root,v);$('qpExport').disabled=false;$('qpReviewFile').disabled=false;$('qpStatus').textContent='개인 로컬 계획 · 선언시각/시장자료 미검증 · 자동매매 없음';}
+function create(){clear();try{if(!$('qpConsent').checked)throw Error('개인자료 이용조건 확인');const p={format:PLAN_FORMAT,id:$('qpId').value.trim(),version:num($('qpVersion')),recordedAt:new Date().toISOString(),ticker:$('qpTicker').value,start:$('qpStart').value,months:Number($('qpMonths').value),regime:$('qpRegime').value,researchRef:$('qpRef').value.trim()||null,environment:$('qpEnvironment').value.trim(),vulnerability:$('qpVulnerability').value.trim(),alternatives:[...$('qpAlternatives').querySelectorAll('input:checked')].map(x=>x.value),conditions:Object.fromEntries(CONDITION_IDS.map(k=>[k,$('qp-'+k).value.trim()])),budgetKrw:num($('qpBudget')),goalPct:num($('qpGoal')),lossLimitPct:num($('qpLoss')),steps:[...$('qpSteps').children].map(d=>{const [date,instrument,quantity,budget,condition]=d.querySelectorAll('input');return {date:date.value,instrument:instrument.value.trim(),quantity:num(quantity),budgetKrw:num(budget),condition:condition.value.trim()};})};showPlan(validateQuarterPlan(attachResearch(p),{consent:true,asOf:new Date().toISOString()}));}catch(e){$('qpStatus').textContent='계획 보류: '+e.message;}}
 function exportPlan(){if(!current||!$('qpConsent').checked)return;const u=URL.createObjectURL(new Blob([JSON.stringify(current,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download='INVESTLAB-private-plan.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);}
 $('qpFile').onchange=async()=>{const f=$('qpFile').files[0];clear();const n=epoch;try{if(!f||f.size>65536||!$('qpConsent').checked)throw Error('파일 및 이용조건 확인');const p=JSON.parse(await f.text());if(n!==epoch||!$('qpConsent').checked)return;showPlan(validateQuarterPlan(p,{consent:true,asOf:new Date().toISOString()}));}catch(e){if(n===epoch)$('qpStatus').textContent='계획 보류: '+e.message;}};
 function mountManualReview(root,v){
@@ -105,7 +173,7 @@ function showReview(p,n,original=null){
    }
   }
  }
- add(summary,'p','미입력은 0으로 간주하지 않습니다. 선언 결과이며 실제 계좌 잔액·거래 실적이 아닙니다.');mountQuarterOutcome(root,r,labels,()=>$('qpConsent').checked&&n===epoch);mountPeriodEvidence(root,r,labels,()=>$('qpConsent').checked&&n===epoch);mountPlanComparison(root,current,labels,()=>$('qpConsent').checked&&n===epoch,r.review);
+ add(summary,'p','미입력은 0으로 간주하지 않습니다. 선언 결과이며 실제 계좌 잔액·거래 실적이 아닙니다.');renderResearch(root,r);mountQuarterOutcome(root,r,labels,()=>$('qpConsent').checked&&n===epoch);mountPeriodEvidence(root,r,labels,()=>$('qpConsent').checked&&n===epoch);mountPlanComparison(root,current,labels,()=>$('qpConsent').checked&&n===epoch,r.review);
  add(root,'p','검토 시각 '+r.review.reviewedAt+' · 입력 기록이며 작성 시각은 인증되지 않았습니다.');
  if(original){
   const changes=[];
@@ -140,7 +208,7 @@ $('qpReviewFile').onchange=async()=>{const f=$('qpReviewFile').files[0],n=++epoc
  const manual=$('qpManual');
  if(manual){manual.open=false;manual.querySelector('[role=status]').textContent='파일 검토 결과가 표시 중입니다. 직접 입력한 내용은 별도입니다.';}
  }catch(e){if(n===epoch)add(root,'p','검토 보류: '+e.message);}};
-function reset(){clear();$('qpConsent').checked=false;$('qpFile').disabled=true;for(const e of $('qpDraft').querySelectorAll('input,textarea')){if(e.type==='checkbox')e.checked=false;else e.value='';}$('qpVersion').value='1';$('qpMonths').value='3';$('qpTicker').value='NDX';$('qpRegime').value='unknown';$('qpSteps').replaceChildren();}
+function reset(){clear();viewBox.open=false;for(const x of controls)x.select.value='';$('qpConsent').checked=false;$('qpFile').disabled=true;for(const e of $('qpDraft').querySelectorAll('input,textarea')){if(e.type==='checkbox')e.checked=false;else e.value='';}$('qpVersion').value='1';$('qpMonths').value='3';$('qpTicker').value='NDX';$('qpRegime').value='unknown';$('qpSteps').replaceChildren();}
 for(const k of STRATEGY_IDS){const l=add($('qpAlternatives'),'label'),i=add(l,'input');i.type='checkbox';i.value=k;l.append(document.createTextNode(' '+(k==='mixed'?'성장·방어 혼합':labels[k])));}
 for(const k of CONDITION_IDS){const n=field($('qpConditions'),labels[k]+' 전략 변경조건','textarea');n.id='qp-'+k;}
 for(const t of publicDiscussionTopics()){add($('qpPublic'),'h3',t.label);add($('qpPublic'),'p',t.question);}

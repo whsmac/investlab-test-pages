@@ -73,10 +73,21 @@ function render(root,result,left,right,labels){
    for(const c of r.changes)add(detail,'p',c.instrument+' · 수량 '+pair(number(c.quantity.before),number(c.quantity.after))+' · 배정 '+pair(number(c.budget.before),number(c.budget.after))+'원');
   }
  }
+ for(const key of result.viewChanges){
+  const describe=v=>v?strategy(v.strategy)+' · '+v.note:'미입력';
+  add(root,'h5',({personal:'내 전략',discussion:'공동 토의',ai:'외부 AI 분석'})[key]+' 변경');
+  add(root,'p','이전 · '+describe(left.views?.[key]));
+  add(root,'p','다음 · '+describe(right.views?.[key]));
+ }
  if(result.stepsChanged){
   for(const [plan,label] of [[left,'비교 전'],[right,'비교 후']]){
    add(root,'h4',label+' 매수 단계 '+plan.steps.length+'건');
-   for(const step of plan.steps)add(root,'p',step.date+' · '+step.instrument+' · '+number(step.quantity)+' · '+number(step.budgetKrw)+'원 · '+step.condition);
+   for(const step of plan.steps){
+    add(root,'p',step.date+' · '+step.instrument+' · '+number(step.quantity)+' · '+number(step.budgetKrw)+'원 · '+step.condition);
+    if(step.links?.length)add(root,'p','연결 조건 · '+step.links.map(k=>labels[k]).join(', '));
+    if(step.decline)add(root,'p','추가 하락 시 · '+step.decline);
+    if(step.openingQuantity!=null)add(root,'p','시작 보유수량 '+number(step.openingQuantity));
+   }
   }
  }else add(root,'p','매수 단계 변경 없음');
  add(root,'p','선택한 파일의 선언 내용만 비교합니다. 실제 주문이나 자동 변경은 없습니다.');
@@ -108,7 +119,7 @@ export function mountPlanComparison(parent,current,labels,allowed,review=null){
  };
 }
 
-function renderExecutionChanges(out,groups){
+function renderExecutionChanges(out,groups,labels){
  add(out,'h4','두 기간의 추가매수 결과');
  if(!groups.length){add(out,'p','두 계획 모두 추가매수 단계가 없습니다.');return;}
  add(out,'p','차이는 입력 결과에서 해당 기간의 계획을 뺀 값입니다. 종목별로 두 기간의 입력이 모두 끝났을 때만 변화를 계산합니다.');
@@ -130,6 +141,8 @@ function renderExecutionChanges(out,groups){
    for(const s of x.rows){
     add(detail,'p',s.index+'단계 · 예정일 '+s.date+' · '+s.condition);
     add(detail,'p','목표 수량 '+number(s.quantity)+' · 배정 '+number(s.budget)+'원');
+    for(const link of s.links)add(detail,'p',labels[link.key]+' · 기간 종료 검토 '+labels[link.status]);
+    if(s.decline)add(detail,'p','추가 하락 시 · '+s.decline);
     add(detail,'p',s.reported?'입력 수량 '+number(s.reported.quantity)+' · 지출 '+number(s.reported.spentKrw)+'원':'결과 미입력');
    }
   }
@@ -174,7 +187,7 @@ function mountFollowUp(root,current,review,next,labels,valid){
    add(out,'p','다음 기간 − 이전 기간 · 선언 수익률 차이 '+gap(x.returnGap)+' · 낙폭 완화 '+gap(x.drawdownRelief));
    add(out,'p','다음 기간 자체 기준 · 수익 목표 '+(x.laterGoal===null?'미확인':x.laterGoal?'충족':'미충족')+
     ' · 낙폭 한도 '+(x.laterBreach===null?'미확인':x.laterBreach?'초과':'이내'));
-   renderExecutionChanges(out,x.executions);
+   renderExecutionChanges(out,x.executions,labels);
   }catch(e){
    if(active())out.textContent=e instanceof SyntaxError?'검토 JSON 형식을 확인하세요.':'비교 보류 · '+e.message;
   }finally{if(active())input.value='';}

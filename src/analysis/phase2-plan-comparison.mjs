@@ -1,4 +1,4 @@
-import {CONDITION_IDS,validateQuarterPlan,reviewQuarterPlan} from './phase2-quarterly-plan.mjs';
+import {PLAN_VIEWS,CONDITION_IDS,validateQuarterPlan,reviewQuarterPlan} from './phase2-quarterly-plan.mjs';
 import {parseResearchInstant as instant} from './phase2-common-contracts.mjs';
 
 function change(before,after){return {before,after,changed:before!==after};}
@@ -33,9 +33,13 @@ function compare(a,b,review=null){
  });
  // Steps have no durable identifiers. Compare the two sequences, never
  // assume an execution in one file belongs to the same ordinal in another.
- const stepKeys=['date','instrument','quantity','budgetKrw','condition'];
- const stepsChanged=left.steps.length!==right.steps.length||left.steps.some((s,i)=>stepKeys.some(k=>s[k]!==right.steps[i][k]));
- return {timing:{left:declaration(left),right:declaration(right)},fields,conditions,added,removed,targets,stepsChanged,allocated:change(a.plannedBudgetKrw,b.plannedBudgetKrw),
+ const stepKeys=['date','instrument','quantity','budgetKrw','condition','decline','openingQuantity'];
+ const viewChanges=PLAN_VIEWS.filter(key=>{
+  const x=left.views?.[key],y=right.views?.[key];
+  return x?.strategy!==y?.strategy||x?.note!==y?.note;
+ });
+ const stepsChanged=left.steps.length!==right.steps.length||left.steps.some((s,i)=>stepKeys.some(k=>(s[k]??null)!==(right.steps[i][k]??null))||CONDITION_IDS.some(k=>!!s.links?.includes(k)!==!!right.steps[i].links?.includes(k)));
+ return {timing:{left:declaration(left),right:declaration(right)},fields,conditions,added,removed,targets,stepsChanged,viewChanges,allocated:change(a.plannedBudgetKrw,b.plannedBudgetKrw),
   unallocated:change(a.unallocatedBudgetKrw,b.unallocatedBudgetKrw),privateOnly:true,actualOrders:false,recordedTimeVerified:false};
 }
 
@@ -116,6 +120,7 @@ function reviewExecutionGroups(v){
  for(const [index,s] of v.steps.entries()){
   if(!groups.has(s.instrument))groups.set(s.instrument,[]);
   groups.get(s.instrument).push({index:index+1,date:s.date,condition:s.condition,
+   links:(s.links??[]).map(key=>({key,status:v.review.conditions[key].status})),decline:s.decline,
    quantity:s.quantity,budget:s.budgetKrw,reported:s.reported?{...s.reported}:null});
  }
  const budgets=new Map(v.executionSummary.byInstrument.map(g=>[g.instrument,g]));
