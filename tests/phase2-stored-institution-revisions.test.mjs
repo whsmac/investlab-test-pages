@@ -38,3 +38,18 @@ test('publication day not yet usable, date ordering by record ID and no later ou
  assert.throws(()=>compare(p,q));q.series.SPX.ticker='NDX';
  assert.throws(()=>compare(p,q,opts));
 });
+
+import {storedRevisionDetails} from '../src/analysis/phase2-stored-institution-revisions.mjs';
+test('27-10 date-only article revisions retain source precision and cannot claim publication time, reason or model use',async()=>{
+ const load=asOf=>storedRevisionDetails({...p,forecasts:[...p.forecasts].reverse()},{asOf,consent:true});
+ assert.equal((await load('2026-04-29')).length,0);
+ assert.equal((await load('2026-05-28')).length,1);
+ const rows=await load('2026-05-29');
+ assert.deepEqual(rows.map(x=>[x.quotedReferenceDate,x.publicArticleDate,x.value,x.change]),[['2026-04-24','2026-04-29',7600,null],['2026-05-26','2026-05-28',8000,400]]);
+ assert.ok(rows.every(x=>x.issuedAt===null&&x.reason===null&&x.exactTargetDate===null&&!x.sourceVerified&&!x.modelEligible));
+ const opts={asOf:'2026-05-29',consent:true};
+ await assert.rejects(storedRevisionDetails(p,{...opts,consent:false}));
+ for(const edit of [x=>x.value++,x=>x.sourceUrl+='-other',x=>x.quotedReferenceDate='2026-04-25',x=>x.reason='added']){
+  const copy=structuredClone(p);edit(copy.forecasts[0]);await assert.rejects(storedRevisionDetails(copy,opts));
+ }
+});

@@ -1,3 +1,4 @@
+import {mountRevisionReason} from './phase2-institution-premises-panel.mjs';
 import {calendarRangeRows,mountEventRange} from './phase2-event-range-chart.mjs';
 import {mountHistoricalEventOverlay,drawHistoricalEventMarkers} from './historical-event-overlay.mjs';
 import {mountExpandedCandidateHistoryOverlay,renderExternalCandidateList,showExpandedCandidatePopup,closeExpandedCandidatePopup} from './expanded-candidate-history-overlay.mjs';
@@ -40,7 +41,7 @@ function showDetail(p){
  const condition=line(root,'p','원발표 시나리오 조건: '+(p.scenarioCondition??'미제공 · 추정하지 않음'));condition.className='institution-scenario-condition';condition.dataset.scenarioConditionId=p.id;
  if(p.precision!=='day')line(root,'p','명시 목표기간 '+p.start+' ~ '+p.end+' · 정확한 목표일 미제공');
  line(root,'p','발표 '+p.publishedAt+' · 직전 변경 '+(p.change===null?'미확인':fmt(p.change)+' 포인트')+' · 원문 독립 검증 전');
- line(root,'p','변경 사유: 이 목표 전망 자료에는 수정 사유가 제공되지 않음 · 별도 발표 근거 확인 필요');
+ mountRevisionReason(root,p);
  line(root,'p','자료 최초 이용가능 시각 미확인 · 발표 시각과 동일하다고 가정하지 않음').dataset.statementAvailability='unknown';
  line(root,'p','조회 기준일 (UTC) '+(last?new Date(last.opts.asOf).toISOString().slice(0,10):'미확인')+' · 공통 수익률 비교 기준과 별개');
  const a=line(root,'a',p.sourceTitle+' 원문 확인');a.href=p.sourceUrl;a.target='_blank';a.rel='noopener noreferrer';

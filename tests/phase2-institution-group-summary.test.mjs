@@ -1,3 +1,4 @@
+import './phase2-stored-institution-revisions.test.mjs';
 import './phase2-stored-sep-distribution.test.mjs';
 import test from 'node:test';import assert from 'node:assert/strict';
 import {summarizeInstitutionGroups} from '../src/analysis/phase2-institution-group-summary.mjs';

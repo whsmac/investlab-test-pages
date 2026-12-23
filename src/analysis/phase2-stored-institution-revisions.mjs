@@ -57,3 +57,26 @@ export function compareStoredRevisionCloses(packet,publication,{asOf,consent=fal
  }
  return result;
 }
+
+// The public article date and its quoted reference date are both day-precision.
+// Keep metadata out of timestamped consensus and return calculations.
+const editions=new Map([
+ ['GS-SPX-20260429','648106b7523c626141d5f07f07be60a4ccd46c4c08cd2a00ae0a1d0d5fd8847b'],
+ ['GS-SPX-20260528','4bbef69821a6f0f069487872e94dcf189d18293ce2c9f5abe600d26ae068f328']
+]);
+export async function storedRevisionDetails(packet,{consent=false,asOf}={}){
+ need(consent===true&&day(asOf),'local consent and cutoff');
+ const {format,historyComplete,firstAvailableVerified,rightsVerified,modelEligible,forecasts}=packet;
+ const input={format,historyComplete,firstAvailableVerified,rightsVerified,modelEligible,forecasts:structuredClone(forecasts)};
+ const review=reviewStoredInstitutionRevisions(input,{asOf});
+ const rows=input.forecasts.sort((a,b)=>a.publicArticleDate.localeCompare(b.publicArticleDate));
+ for(const r of rows){
+  const bytes=new TextEncoder().encode(JSON.stringify(r,Object.keys(r).sort()));
+  const hash=await crypto.subtle.digest('SHA-256',bytes);
+  need(Array.from(new Uint8Array(hash),x=>x.toString(16).padStart(2,'0')).join('')===editions.get(r.id),'edition mismatch');
+ }
+ return rows.slice(0,review.observedRecords).map((r,i)=>({
+  ...r,previousId:i?rows[i-1].id:null,change:i?review.pairs[0].changePoints:null,
+  reason:null,exactTargetDate:null,issuedAt:null,sourceVerified:false,modelEligible:false
+ }));
+}
