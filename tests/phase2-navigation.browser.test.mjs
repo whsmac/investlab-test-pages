@@ -11,7 +11,7 @@ const destinations=[
  ['institution-outlook.html','기관 전망·투자동향']];
 test('seven actual navigation destinations, active label, touch size and legacy briefing link',async()=>{
  const browser=await chromium.launch();try{for(const width of [1280,390,320]){
- const c=await browser.newContext({viewport:{width,height:850},serviceWorkers:'block'});try{
+ const c=await browser.newContext({viewport:{width,height:850},hasTouch:width<=650,serviceWorkers:'block'});try{
  await c.route('**/*',async q=>{const u=new URL(q.request().url());if(u.origin!==origin||q.request().method()!=='GET')return q.abort();
  const f=path.resolve(root,u.pathname.slice(1));if(!f.startsWith(root+path.sep))return q.abort();
  try{return q.fulfill({body:await readFile(f),contentType:f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.css')?'text/css; charset=utf-8':f.endsWith('.json')?'application/json':'text/javascript; charset=utf-8'});}catch{return q.fulfill({status:404,body:'missing'});}});
@@ -59,6 +59,24 @@ test('seven actual navigation destinations, active label, touch size and legacy 
  }else{assert.equal(await toggle.isHidden(),true);assert.equal(await nav.isVisible(),true);}
  }
 
+ // Inspect native disclosures without loading a file or confirming consent.
+ const summaries=content.locator('details > summary:visible');
+ const sizes=await summaries.evaluateAll(nodes=>nodes.map(n=>({
+  label:n.textContent.slice(0,40),height:n.getBoundingClientRect().height,font:parseFloat(getComputedStyle(n).fontSize)
+ })));
+ assert.ok(sizes.length,file+' visible details');
+ for(const item of sizes){
+  assert.ok(item.height>=(width<=650?48:44),file+' '+width+' '+JSON.stringify(item));
+  if(width<=650)assert.ok(item.font>=17,file+' '+width+' '+JSON.stringify(item));
+ }
+ const summary=summaries.first(),isOpen=()=>summary.evaluate(n=>n.parentElement.open);
+ const initial=await isOpen();
+ if(width<=650)await summary.tap();
+ else await summary.press('Enter');
+ assert.equal(await isOpen(),!initial,file+' toggle');
+ await summary.press('Space');
+ assert.equal(await isOpen(),initial,file+' restore');
+ assert.equal(await summary.evaluate(n=>n===document.activeElement&&getComputedStyle(n).outlineStyle!=='none'),true,file+' focus');
  assert.equal(await menu.locator('.phase2-menu-title').innerText(),'시장예측');
  assert.equal(await nav.getAttribute('aria-label'),'시장예측 메뉴');
  assert.equal(await investment.locator('summary').innerText(),'투자관리');

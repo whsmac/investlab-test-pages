@@ -68,3 +68,24 @@
  #edCustomFrom,#edCustomTo{min-height:48px!important;}
  main.phase2-layout:has(#eventMarketMenuToggle) #eventDiscovery .ed-controls label{font-size:17px;line-height:1.5;}
 }
+
+/* Keep the native disclosure marker and keyboard behaviour on research pages. */
+.phase2-content details > summary {
+  box-sizing: border-box;
+  min-height: 44px;
+  padding-block: 10px;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.phase2-content details > summary:focus-visible {
+  outline: 2px solid #9dbbff;
+  outline-offset: -2px;
+}
+@media (max-width: 650px) {
+  .phase2-content details > summary {
+    min-height: 48px;
+    font-size: max(17px, 1em);
+    line-height: 1.5;
+    padding-block: 12px;
+  }
+}
