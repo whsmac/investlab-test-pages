@@ -1,7 +1,7 @@
 import {regimePublicationTrail,regimeUpdateContrast,regimeMonthlyContext,regimeAgeReview,compareJointReleases,regimeSourceSensitivity,regimeCaseContext,compareRegimeUpdates,regimeCheckpoints,inspectRegimeCheckpoint,regimeAfterPrices,regimeOutcomeComparison} from '../analysis/phase2-regime-checkpoints.mjs';
 import {selectOutlookSource} from './phase2-outlook-grounds.mjs';
 import {setCycleSource,focusCycleControl} from './phase2-plan-cycle.mjs';
-import {REGIME_LABELS,REGIME_GROUNDS,readRegimePacket,reviewRegimeHistory,buildRegimeConcept,REGIME_STRATEGY_TOPICS,compareRegimeMarketDirection} from '../analysis/phase2-regime-review.mjs';
+import {regimeReliability,REGIME_LABELS,REGIME_GROUNDS,readRegimePacket,reviewRegimeHistory,buildRegimeConcept,REGIME_STRATEGY_TOPICS,compareRegimeMarketDirection} from '../analysis/phase2-regime-review.mjs';
 import {onCaseInput,readCaseInput,readLongResearchPriceContext,subscribeLongResearchPriceContext} from './phase2-long-price-context.mjs';
 const $=id=>document.getElementById(id),fmt=v=>Number.isFinite(v)?v.toLocaleString('ko-KR',{maximumFractionDigits:2}):'미확인';
 const labels={improving:'개선',worsening:'악화',unchanged:'보합',mixed:'상충',missing:'미확보'};
@@ -70,6 +70,36 @@ function renderRegimePositions(root,r){
  add(section,'p','큰 테두리 점: 마지막 입력. 분류 행은 순서나 높낮이의 의미가 없고 관측 사이 경과를 이어 그리지 않습니다. 미확인도 별도 행에 표시합니다. 실제 지수·위험점수 그래프와 별개입니다.');
 }
  const marketReasons={'assessment-pair-missing':'직전 판단 미확보','assessment-score-missing':'판단 점수 미확보','price-source-missing':'아래 과거 지수 CSV 미연결','ticker-mismatch':'지수 불일치','date-scope-mismatch':'연구 기준일 또는 2000년 이후 범위 불일치','same-assessment-day':'같은 UTC 날짜 판단','previous-close-missing':'직전 기준 종가 미확보','current-close-missing':'현재 기준 종가 미확보','previous-close-gap':'직전 기준 결측','current-close-gap':'현재 기준 결측','previous-close-stale':'직전 기준 종가 7일 초과','current-close-stale':'현재 기준 종가 7일 초과','same-price-observation':'동일 종가 관측일','nonfinite':'수치 범위 오류'};
+function mountReliability(root,review){
+ const box=add(root,'details','');box.dataset.regimeReliability='';
+ add(box,'summary','8개 판단 근거의 신뢰도와 상충 여부');
+ add(box,'p','자료별 신뢰도는 입력자가 평가한 값입니다. 출처 수로 신뢰도를 추정하지 않습니다. 아래 선택은 원래 국면 후보와 위험점수에 영향을 주지 않습니다.');
+ const choice=add(add(box,'label','검토할 신뢰도 '),'select','');
+ choice.style.cssText='max-width:100%;min-height:44px;font-size:16px';
+ for(const [k,v] of [['all','모든 입력'],['rated','평가된 자료'],['high-medium','중간 이상'],['high','높음']])choice.append(new Option(v,k));
+ const out=add(box,'div','');out.style.overflowWrap='anywhere';out.setAttribute('aria-live','polite');
+ const levels={high:'높음',medium:'중간',low:'낮음'};
+ function draw(){
+  const r=regimeReliability(review,choice.value);
+  out.replaceChildren();
+  const assessment=r.originalConflict?'원래 근거 상충 · 국면 불확실':r.missing===8?'원래 근거 없음':'원래 근거에서 상충 미관측';
+  add(out,'p',assessment+' · 자료 미확보 '+r.missing+'개 · 신뢰도 미평가 '+r.unrated+'개 · 출처·발표시각 조합 '+r.declarations+'개');
+  const status=r.selectedConflict===null?'비교할 자료 없음':r.selectedConflict?'상충으로 불확실':'선택 범위에서 상충 미관측';
+  add(out,'p','선택 '+r.selected+'/8 · 개선 '+r.improving+' · 악화 '+r.worsening+' · 보합 '+r.unchanged+' · 혼재 '+r.mixed+' · '+status);
+  for(const ids of r.divergent)add(out,'p','동일 발표의 항목별 신뢰도 평가가 다릅니다 · '+r.rows.filter(x=>ids.includes(x.id)).map(x=>x.label).join(' / '));
+  for(const x of r.rows){
+   const item=add(out,'details','');item.dataset.reliabilityGround=x.id;
+   const state=!x.source?'자료 미확보':(levels[x.level]??'신뢰도 미평가')+' · '+labels[x.direction]+(x.selected?'':' · 선택 제외');
+   add(item,'summary',x.label+' · '+state);
+   if(!x.source){add(item,'p','판단 근거가 입력되지 않았습니다.');continue;}
+   add(item,'p',x.source+' · 발표 '+x.publishedAt+' · 가용 '+x.availableAt);
+   add(item,'p','발표 후 가용까지 '+fmt(x.delayDays)+'일 · 가용 후 판단까지 '+fmt(x.ageDays)+'일');
+   if(x.level)add(item,'p','신뢰도 평가 '+x.assessedAt+' · '+x.basis);
+   if(x.previousLevel)add(item,'p','같은 발표의 직전 평가 '+levels[x.previousLevel]+' → '+(levels[x.level]??'미평가'));
+  }
+ }
+ choice.onchange=draw;draw();
+}
 function renderCheckpoints(root,review){
  const {points,summary}=regimeCheckpoints(review);
  if(!points.length)return;
@@ -103,6 +133,7 @@ function renderCheckpoints(root,review){
   add(prior,'p','동일 후보 '+h.candidateCoverage.pointCount+'회 · 관측 구간 '+fmt(h.observedCandidateSpanDays)+'일 · 최대 관측 간격 '+fmt(h.candidateCoverage.maxGapDays)+'일 · 연속 지속 여부 미확인');
   add(prior,'p','근거 '+(8-b.missing)+'/8 · 출처와 발표시각 기준 '+b.publications+'개 묶음 · '+(b.conflicting?'상충으로 불확실':b.missing?'자료 부족':'입력 확인')+' · 독립성 및 신뢰도 미검증');
   add(prior,'p','발표 묶음별 개선 '+b.counts.improving+' · 악화 '+b.counts.worsening+' · 보합 '+b.counts.unchanged+' · 혼재 '+b.counts.mixed);
+  mountReliability(prior,h);
   const sensitivity=regimeSourceSensitivity(h);
   if(sensitivity.length){
    renderPublicationTrail(prior,h);
@@ -291,6 +322,7 @@ function render(){
  const table=add(root,'table',''),hr=add(add(table,'thead',''),'tr','');for(const h of ['판단 근거','입력 방향','발표·가용시점 및 출처'])add(hr,'th',h);
  const body=add(table,'tbody','');for(const g of r.evidence){const tr=add(body,'tr','');add(tr,'td',g.label);add(tr,'td',labels[g.record?.direction??'missing']);add(tr,'td',g.record?g.record.publishedAt+' / '+g.record.availableAt+' · '+g.record.source+' · '+g.record.note:'미확보');}
  const scroll=document.createElement('div');scroll.className='regime-scroll';table.before(scroll);scroll.append(table);
+ mountReliability(root,r);
  const idReview=r.evidenceIdentity;add(root,'p','입력 근거 '+idReview.suppliedGroundCount+'개 · 고유 선언 출처·발표시각 조합 '+idReview.uniqueDeclaredPublicationCount+'개 · 여러 근거에서 재사용 '+idReview.reusedPublicationGroups.length+'그룹 (독립 출처 수 아님)').dataset.regimeEvidenceIdentity='true';
  const comparison=r.evidenceComparison;
  const changes=add(root,'details','');changes.dataset.regimeEvidenceComparison='true';add(changes,'summary','직전 판단 근거와 비교');

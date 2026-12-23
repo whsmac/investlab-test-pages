@@ -112,3 +112,27 @@ test('22-9 observation checkpoint uses prior institution statements only',async(
  await at('lhInstitutionConsent').uncheck();assert.equal(await detail.count(),0);
  assert.deepEqual(errors,[]);assert.ok(requests.every(s=>s.startsWith(origin+'/')));
  }finally{await c.close();}}}finally{await b.close();}});
+test('22-49 declared reliability and historical conflict display',async()=>{const b=await chromium.launch();try{const root=path.resolve('.'),origin='https://research.invalid';for(const width of [1280,390,320]){const c=await b.newContext({viewport:{width,height:850}});try{
+ const requests=[];await c.route('**/*',async q=>{const u=new URL(q.request().url());requests.push(u.href);if(u.origin!==origin||q.request().method()!=='GET')return q.abort();const f=path.resolve(root,u.pathname.slice(1));if(!f.startsWith(root+path.sep))return q.abort();try{return q.fulfill({body:await readFile(f),contentType:f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8'});}catch{return q.fulfill({status:404,body:'missing'});}});
+ const p=await c.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(7000);
+ await p.goto(origin+'/long-risk-research.html');
+ await p.locator('#regimeReview summary').first().click();await p.locator('#rgConsent').check();
+ const date=n=>'2024-01-0'+n+'T12:00:00Z';
+ const evidence=(ground,level,direction,basis)=>({ground,direction,source:'sample',note:'input',publishedAt:date(1),availableAt:date(2),reliability:{level,basis,assessedAt:date(3)}});
+ const first={id:'first',methodVersion:'fixture',asOf:date(4),ticker:'NDX',candidate:'growth',riskScore:40,evidence:[evidence('credit','medium','worsening','prior')]};
+ const records=[first,{...first,id:'second',asOf:date(5),evidence:[evidence('credit','low','worsening','later'),evidence('earnings','high','improving','reviewed')]}];
+ await p.locator('#rgFile').setInputFiles({name:'ratings.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({format:'INVESTLAB_REGIME_LOCAL_V1',records}))});
+ const box=p.locator('#rgResult > [data-regime-reliability]');
+ await box.locator(':scope > summary').click();
+ assert.equal(await box.locator('[data-reliability-ground]').count(),8);
+ await box.locator('select').selectOption('high');
+ assert.match(await box.innerText(),/원래 근거 상충.*선택 1[/]8.*선택 범위에서 상충 미관측/s);
+ const credit=box.locator('[data-reliability-ground=credit]');await credit.locator('summary').click();
+ assert.match(await credit.innerText(),/later.*중간 → 낮음/s);
+ await p.locator('#rgCheckpoints > summary').click();
+ await p.locator('#rgCheckpointSelect').selectOption({index:0});
+ const old=p.locator('#rgCheckpointBasis [data-regime-reliability]');
+ assert.match(await old.textContent(),/prior/);assert.doesNotMatch(await old.textContent(),/later/);
+ await p.locator('#rgConsent').uncheck();assert.equal(await box.count(),0);
+ assert.deepEqual(errors,[]);
+ }finally{await c.close();}}}finally{await b.close();}});

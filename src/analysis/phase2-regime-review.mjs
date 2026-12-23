@@ -16,11 +16,18 @@ function validate(r){
  req(exact(r,['id','ticker','asOf','methodVersion','candidate','riskScore','evidence'])&&str(r.id)&&['NDX','SPX'].includes(r.ticker)&&instant(r.asOf)!==null&&str(r.methodVersion)&& (r.candidate===null||Object.hasOwn(REGIME_LABELS,r.candidate))&&(r.riskScore===null||Number.isFinite(r.riskScore)&&r.riskScore>=0&&r.riskScore<=100)&&Array.isArray(r.evidence)&&r.evidence.length<=8,'시장 국면 연구자료 형식 오류');
  const ids=new Set();
  for(const e of r.evidence){
-  req(exact(e,['ground','direction','publishedAt','availableAt','source','note'])&&grounds.has(e.ground)&&!ids.has(e.ground)&&['improving','worsening','unchanged','mixed'].includes(e.direction)&&str(e.source,500)&&str(e.note,1000),'판단 근거 형식 오류');
+  const rated=Object.hasOwn(e??{},'reliability');
+  req(exact(e,['ground','direction','publishedAt','availableAt','source','note',...(rated?['reliability']:[])])&&grounds.has(e.ground)&&!ids.has(e.ground)&&['improving','worsening','unchanged','mixed'].includes(e.direction)&&str(e.source,500)&&str(e.note,1000),'판단 근거 형식 오류');
   req(instant(e.publishedAt)!==null&&instant(e.availableAt)!==null&&instant(e.publishedAt)<=instant(e.availableAt)&&instant(e.availableAt)<=instant(r.asOf),'판단 당시 이용 가능 시점 오류');
+  if(rated){
+   const x=e.reliability;
+   req(exact(x,['level','basis','assessedAt'])&&['high','medium','low'].includes(x.level)&&str(x.basis,500),'자료 신뢰도 구분과 판단 근거 확인');
+   const t=instant(x.assessedAt);
+   req(t!==null&&instant(e.availableAt)<=t&&t<=instant(r.asOf),'자료 가용 이후부터 판단 시점까지의 신뢰도 평가만 허용');
+  }
   ids.add(e.ground);
  }
- return {...r,evidence:r.evidence.map(e=>({...e}))};
+ return {...r,evidence:r.evidence.map(e=>({...e,...(e.reliability?{reliability:{...e.reliability}}:{})}))};
 }
 export function readRegimePacket(raw,{consent=false}={}){
  req(consent===true&&exact(raw,['format','records'])&&raw.format==='INVESTLAB_REGIME_LOCAL_V1'&&Array.isArray(raw.records)&&raw.records.length<=1000,'로컬 자료 이용조건·형식 확인 필요');
@@ -238,7 +245,7 @@ export function extendRegimeArchive(previous,current,{consent=false,asOf}={}){
  const ids=new Map(prior.map(r=>[r.id,r])),slots=new Map(prior.map(r=>[slot(r),r]));
  const last=new Map();
  for(const r of prior)last.set(scope(r),Math.max(last.get(scope(r))??-Infinity,instant(r.asOf)));
- const evidence=r=>JSON.stringify(r.evidence.map(e=>[e.ground,e.source,e.direction,instant(e.publishedAt),instant(e.availableAt),e.note]).sort(([a],[b])=>a.localeCompare(b)));
+ const evidence=r=>JSON.stringify(r.evidence.map(e=>[e.ground,e.source,e.direction,instant(e.publishedAt),instant(e.availableAt),e.note,e.reliability?[e.reliability.level,e.reliability.basis,instant(e.reliability.assessedAt)]:null]).sort(([a],[b])=>a.localeCompare(b)));
  const additions=[],conflicts=[];
  let identical=0;
  for(const r of incoming){
@@ -263,3 +270,37 @@ export function extendRegimeArchive(previous,current,{consent=false,asOf}={}){
  return {packet,priorCount:prior.length,identical,added:packet?additions.length:0,conflicts};
 }
 
+
+// 22-49. Ratings describe the supplied evidence, not a probability of a regime.
+// A sensitivity filter cannot suppress an original conflict or change a score.
+export function regimeReliability(review,scope='all'){
+ req(['all','rated','high-medium','high'].includes(scope),'신뢰도 조회 범위 확인');
+ const rows=review.evidence.map(({id,label,record:e})=>{
+  const prior=review.previous?.evidence.find(x=>x.ground===id);
+  const same=!!(prior&&e&&prior.source===e.source&&instant(prior.publishedAt)===instant(e.publishedAt));
+  const level=e?.reliability?.level??null;
+  const selected=!!e&&(scope==='all'||scope==='rated'&&!!level||scope==='high-medium'&&['high','medium'].includes(level)||level==='high');
+  return {id,label,selected,level,direction:e?.direction??null,source:e?.source??null,
+   publishedAt:e?.publishedAt??null,availableAt:e?.availableAt??null,
+   basis:e?.reliability?.basis??null,assessedAt:e?.reliability?.assessedAt??null,
+   previousLevel:same?prior.reliability?.level??null:null,
+   ageDays:e?duration(e.availableAt,review.latest.asOf):null,
+   delayDays:e?duration(e.publishedAt,e.availableAt):null};
+ });
+ const included=rows.filter(x=>x.selected);
+ const improving=included.filter(x=>x.direction==='improving').length;
+ const worsening=included.filter(x=>x.direction==='worsening').length;
+ const mixed=included.filter(x=>x.direction==='mixed').length;
+ const groups=new Map();
+ for(const x of rows.filter(x=>x.source)){
+  const key=JSON.stringify([x.source,instant(x.publishedAt)]);
+  if(!groups.has(key))groups.set(key,[]);
+  groups.get(key).push(x);
+ }
+ const divergent=[...groups.values()].filter(g=>new Set(g.map(x=>x.level).filter(Boolean)).size>1).map(g=>g.filter(x=>x.level).map(x=>x.id));
+ return {rows,scope,selected:included.length,improving,worsening,mixed,unchanged:included.length-improving-worsening-mixed,
+  missing:rows.filter(x=>!x.source).length,unrated:rows.filter(x=>x.source&&!x.level).length,
+  declarations:groups.size,divergent,originalConflict:review.conflict,
+  selectedConflict:included.length?mixed>0||improving>0&&worsening>0:null,
+  confidenceScore:null,sourceVerified:false,modelEligible:false};
+}

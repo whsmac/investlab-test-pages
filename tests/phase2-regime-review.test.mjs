@@ -768,3 +768,32 @@ test('22-50 exclude incomplete observations before testing overlap and reconcile
   assert.ok(g.omitted.every(x=>x.overlaps===null));
  }
 });
+
+import {regimeReliability} from '../src/analysis/phase2-regime-review.mjs';
+const ratedEvidence=(ground,level='high',direction='improving')=>({ground,direction,source:'fixture',note:'test',publishedAt:date(1),availableAt:date(2),reliability:{level,basis:'review note',assessedAt:date(3)}});
+test('22-49 original conflict remains after filtering, no fake confidence or neutral missing inputs',()=>{
+ const a=ratedEvidence('earnings'),b=ratedEvidence('credit','low','worsening'),c=ratedEvidence('economy');delete c.reliability;
+ const r=view([row(4,45,'growth',{evidence:[a,b,c]})]);
+ const x=regimeReliability(r,'high');
+ assert.deepEqual([x.rows.length,x.selected,x.unrated,x.missing,x.originalConflict,x.selectedConflict,x.confidenceScore],[8,1,1,5,true,false,null]);
+ assert.equal(x.declarations,1);assert.deepEqual(x.divergent,[['earnings','credit']]);
+ assert.equal(regimeReliability(r,'rated').selectedConflict,true);
+ assert.equal(regimeReliability(view([])).selectedConflict,null);
+ assert.equal(r.riskScore,45);assert.equal(r.confirmedRegime,null);
+});
+test('22-49 reliability evidence must exist when rated, and rating must precede decision',()=>{
+ for(const patch of [{assessedAt:date(1)},{assessedAt:date(6)},{assessedAt:'bad'},{basis:''},{level:'verified'},{extra:true}]){
+  const e=ratedEvidence('earnings');Object.assign(e.reliability,patch);
+  assert.throws(()=>view([row(4,50,'growth',{evidence:[e]})]));
+ }
+ const e=ratedEvidence('earnings'),r=view([row(3,23,'growth',{evidence:[e]})]);
+ e.reliability.level='low';assert.equal(regimeReliability(r).rows[0].level,'high');
+});
+test('22-49 recorded assessment changes survive archiving, no carryover between releases',()=>{
+ const a=row(4,50,'growth',{evidence:[ratedEvidence('earnings')]}),b=row(5,50,'growth',{evidence:[ratedEvidence('earnings','medium')]});
+ assert.equal(regimeReliability(view([a,b])).rows[0].previousLevel,'high');
+ assert.equal(regimeReliability(view([a,b],{asOf:date(4)})).rows[0].level,'high');
+ assert.equal(mergeRows([a],[{...a,evidence:b.evidence}]).packet,null);
+ assert.equal(mergeRows([a],[b]).packet.records[1].evidence[0].reliability.level,'medium');
+ b.evidence[0].source='other';assert.equal(regimeReliability(view([a,b])).rows[0].previousLevel,null);
+});
