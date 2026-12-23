@@ -322,3 +322,41 @@ test('23-39 outside calendar and not-yet-available rows cannot create a session 
  assert.equal(discoverSessionMoves(input,{...opt,from:'2026-12-05'}),null);
  assert.throws(()=>discoverSessionMoves(input,{...opt,asOf:'2026-12-04'}));
 });
+
+import {createMoveReview} from '../src/analysis/phase2-move-review-groups.mjs';
+function reviewInput(ticker,prices=[100,90,80],extra={}){
+ const o={...opts,ticker,windows:[1],thresholds:[3,5],direction:'both',...extra};
+ return {...o,move:discoverMoves(rows(prices),o)};
+}
+test('23-45 overlapping thresholds count once per interval and declarations cross indices',()=>{
+ const r=createMoveReview([reviewInput('NDX'),reviewInput('SPX')]);
+ assert.equal(r.items.length,4);
+ const ids=r.items.map(x=>x.id);
+ const first=r.assign(ids.slice(0,2),'공시 A');
+ assert.equal(r.report().total.declaredEvents,null);
+ assert.equal(r.report().total.pending,2);
+ r.assign(ids.slice(2),'공시 B');
+ assert.equal(r.report().total.declaredEvents,2);
+ for(const row of r.report().rows){
+  assert.equal(row.observed,2);
+  assert.equal(row.declaredEvents,row.direction==='down'?2:0);
+ }
+ assert.equal(r.report().independentEvents,null);
+ assert.equal(r.remove(first),true);
+ assert.equal(r.report().total.pending,2);
+});
+test('23-64 invalid or overlapping assignments do not mutate the reviewed set',()=>{
+ const r=createMoveReview([reviewInput('NDX')]),[a,b]=r.items.map(x=>x.id);
+ for(const ids of [[],[a,a],[a,'missing']])assert.throws(()=>r.assign(ids,'A'));
+ assert.throws(()=>r.assign([a],'  '));
+ r.assign([a],'A');
+ assert.throws(()=>r.assign([b,a],'B'));
+ assert.equal(r.owner(b),undefined);
+ r.assign([b],'B');
+ assert.equal(r.report().total.declaredEvents,2);
+});
+test('no eligible observations stay unknown, zero hits stay zero, profiles follow index',()=>{
+ const r=createMoveReview([reviewInput('SPX',[100,101],{windows:[1,3],direction:'up',thresholdProfile:'initial-index-window'})]);
+ assert.deepEqual(r.report().rows.map(x=>[x.threshold,x.declaredEvents]),[[2,0],[3,null]]);
+ assert.equal(r.report().total.declaredEvents,null);
+});
