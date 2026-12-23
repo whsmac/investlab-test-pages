@@ -160,3 +160,18 @@ test('25-52 new support alone determines group count and shared sources never im
  p.assessments.at(-1).support.pop();
  assert.equal(run().groupCount,1);assert.deepEqual(run().pairs,[]);
 });
+
+test('25-52 and 25-57 joint entries require distinct source chains and releases require fresh exits',()=>{
+ const inspect=p=>reviewCompoundRiskCandidate(p,overlapOpts).overlap.transitions;
+ for(const shared of [true,false]){
+  const p=overlapFixture({shared});p.checkpoints.length=2;
+  const t=inspect(p);assert.equal(t.entered.length,2);
+  assert.equal(t.sourceGroups,shared?1:2);assert.equal(t.disjointPairs.length,shared?0:1);
+ }
+ const p=overlapFixture();
+ assert.equal(inspect(p).entered.length,0);
+ for(const x of p.records)if(x.observationDate==='2024-01-24')x.value=0;
+ assert.equal(inspect(p).released.length,2);
+ p.records.at(-1).value=null;assert.equal(inspect(p).released.length,1);
+ p.checkpoints.pop();assert.equal(inspect(p).released.length,0);
+});

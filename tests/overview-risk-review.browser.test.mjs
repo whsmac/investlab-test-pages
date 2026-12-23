@@ -18,6 +18,8 @@ test('risk review remains research only and clears at three widths',async()=>{co
  activity.records=activity.bindings.flatMap(q=>epPacket.records.map(x=>({...x,seriesId:q.seriesId,sourceId:q.sourceId,evidenceRef:q.sourceId})));
  await p.locator('#orFile').setInputFiles({name:'active.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(activity))});
  await p.locator('#orRun').click();
+ const notice=p.locator('#orTransitionNotice');
+ assert.match(await notice.innerText(),/과거 기록 · 현재 판단 보류.*새로 충족.*해제 관측/s);
  const active=p.locator('#orDomainEvidence');
  await active.locator(':scope > summary').click({timeout:7000});
  assert.equal(await active.locator('[data-active-domain]').count(),2);

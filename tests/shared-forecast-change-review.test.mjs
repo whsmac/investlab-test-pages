@@ -22,3 +22,17 @@ test('25-56 unchanged path has no maximum and revisions remain ordered by versio
  const x=reviewForecastChanges(p,opt).rows[0];
  assert.equal(x.path.largest,null);assert.equal(x.path.common,1);assert.equal(x.path.changed,0);
 });
+
+test('25-56 only an exact available revision note may label a change, before limiting the list',()=>{
+ const forecast=fixture(),b=forecast.forecasts[1];
+ forecast.forecasts.push(...forecast.forecasts.map(x=>({...x,seriesId:'other',recordedAt:x.version===2?'2024-01-11T01:00:00Z':x.recordedAt})));
+ const note={seriesId:'s1',version:2,inputHash:b.inputHash,recordedAt:b.recordedAt,notedAt:opt.asOf,importance:'important',reason:'new assumption'};
+ const run=notes=>reviewForecastChanges({format:'INVESTLAB_CHANGE_REVIEW_LOCAL_V1',forecast,notes},{...opt,limit:1});
+ const r=run([note]);assert.equal(r.rows[0].changeReason,note.reason);assert.equal(r.importantCount,1);assert.equal(r.omittedCount,1);
+ assert.equal(r.rows[0].actualNoticeEligible,false);assert.equal(r.modelEligible,false);
+ const later={...note,notedAt:'2024-01-12T00:00:01Z'};
+ assert.deepEqual(run([later]),run([]));assert.equal(run([later,note]).importantCount,1);
+ for(const patch of [{version:1},{inputHash:h},{recordedAt:opt.asOf},{notedAt:base.recordedAt},{importance:'verified'},{reason:' '},{extra:true}])
+  assert.throws(()=>run([{...note,...patch}]));
+ assert.throws(()=>run([note,note]));
+});

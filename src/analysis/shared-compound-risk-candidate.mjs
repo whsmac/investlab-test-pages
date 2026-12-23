@@ -54,8 +54,28 @@ function reviewDomainOverlap(risk,timeline){
   closeEpisode(null,'open-at-last-check');
   pairs.push({leftId:left.id,rightId:right.id,leftLabel:left.label,rightLabel:right.label,plannedChecks:checkpoints.length,comparableChecks:comparable,incompleteChecks:checkpoints.length-comparable,jointActiveChecks:joint,oneActiveChecks:oneActive,neitherActiveChecks:neitherActive,jointActiveShare:comparable?joint/comparable:null,bothFreshChecks:bothFresh,bothFreshDistinctGroupChecks:bothFreshDistinctGroups,bothFreshDisjointGroupChecks:bothFreshDisjointGroups,jointEpisodes:episodes,jointEpisodeCount:episodes.length,longestObservedJointSpanDays:episodes.length?Math.max(...episodes.map(e=>e.observedSpanDays)):null,currentConsecutiveJointChecks:streak,currentObservedSpanDays:start?(instant(checkpoints.at(-1).asOf)-instant(start))/86400000:null});
  }
+ // Count transitions only at the last adjacent checkpoint, never a carry-forward.
+ const entered=[],released=[],current=checkpoints.at(-1),previous=checkpoints.at(-2);
+ for(const d of current.domains){
+  const prior=previous?.domains.find(x=>x.id===d.id);
+  if(!d.complete||!prior?.complete)continue;
+  const local=rules.filter(r=>r.domainId===d.id);
+  if(local.some(r=>r.current.continuityBreak))continue;
+  if(d.state==='active'&&prior.state==='no-active'&&d.freshIndicators.length)
+   entered.push({id:d.id,indicators:d.freshIndicators,groups:d.freshGroupIds});
+  if(d.state==='no-active'&&prior.state==='active'&&prior.activeIndicators.every(id=>{
+   const p=local.find(r=>r.indicatorId===id).current;
+   return p.state==='released'&&p.reason==='new-observation';
+  }))released.push({id:d.id,indicators:prior.activeIndicators});
+ }
+ const disjointPairs=[];
+ for(const [i,x] of entered.entries())for(const y of entered.slice(i+1)){
+  if(!x.groups.some(g=>y.groups.includes(g)))disjointPairs.push([x.id,y.id]);
+ }
+ const transitions={entered:entered.map(({id,indicators})=>({id,indicators})),released,
+  disjointPairs,sourceGroups:new Set(entered.flatMap(x=>x.groups)).size};
  const clean=checkpoints.map(c=>({...c,domains:c.domains.map(({groupIds,freshGroupIds,...d})=>d)}));
- return {...empty,status:'research-only',checkpoints:clean,pairs,current:clean.at(-1)};
+ return {...empty,status:'research-only',checkpoints:clean,pairs,current:clean.at(-1),transitions};
 }
 
 // Same existing review gate; explicit researcher-entered threshold is not calibrated or operational.

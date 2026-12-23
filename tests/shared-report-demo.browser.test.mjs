@@ -110,6 +110,7 @@ const dailyInput=p.locator('#dailyReportFile'),dailyResult=p.locator('#dailyRepo
 assert.equal(await dailyInput.isDisabled(),true);await p.locator('#dailyReportConsent').check();
 async function loadDaily(buffer,name='daily.json'){await dailyInput.setInputFiles({name,mimeType:'application/json',buffer});}
 await loadDaily(raw);await p.waitForFunction(()=>document.querySelector('#dailyReportStatus').textContent.includes('선택한 일간'));
+assert.match(await dailyResult.locator('[data-daily-context]').innerText(),/보고서 기준 주요 이벤트와 전망.*(자료 미연결|당일 관측)/s);
 const dailyLinks=dailyResult.locator('[data-daily-index] a');
 assert.equal(await dailyLinks.count(),JSON.parse(raw.toString()).selectedIds.length);
 await dailyLinks.first().click();

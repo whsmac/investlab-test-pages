@@ -17,7 +17,7 @@ import {exportReportArchive,mergeReportArchive,MAX_REPORT_ARCHIVE_BYTES} from '.
 const $=id=>document.getElementById(id),el=(tag,s)=>{const e=document.createElement(tag);if(s!==undefined)e.textContent=s;return e;};
 function btn(root,text,fn){const b=el('button',text);b.type='button';b.onclick=fn;root.append(b);return b;}
 const stanceNames={support:'지지 근거 (수동 분류)',counter:'반대 근거 (수동 분류)',uncertain:'중립·미확인'};
-function renderDailyIndex(root,{report,items,latest}){
+function renderDailyIndex(root,{report,items,latest},market){
  const panel=el('section');panel.dataset.dailyIndex='true';panel.style.overflowWrap='anywhere';
  panel.append(el('h4',report.end+' 일간 헤드라인 · 한국시간'),el('p','보고서에서 선택한 순서입니다. 등록일과 자료 발표일을 구분합니다.'));
  const targets=root.querySelectorAll('[data-report-selected-id]');
@@ -42,12 +42,41 @@ function renderDailyIndex(root,{report,items,latest}){
   for(const x of latest)panel.append(el('p',researchIndexLabel(x.ticker)+' · '+researchObservationPeriod(x.horizon)+' · '+x.model+' · '+x.asOf+' · '+
    (x.conflict?'같은 기준일의 수치 불일치 · 요약 보류':'과거 중앙값 '+x.historicalMedianPct.toFixed(2)+'% · '+x.matchCount+'건')));
  }
- root.firstElementChild.after(panel);
+ const context=el('section');context.dataset.dailyContext='true';
+ context.append(el('h4','보고서 기준 주요 이벤트와 전망'));
+ const jump=(label,target)=>{
+  if(!target)return;
+  const link=el('a',label);target.id='daily-'+(target.dataset.reportMarketContext?'events':'scenarios');
+  link.href='#'+target.id;
+  link.onclick=e=>{e.preventDefault();target.open=true;target.querySelector('summary').focus();target.scrollIntoView({block:'nearest'});};
+  const p=el('p');p.append(link);context.append(p);
+ };
+ const m=market;
+ if(m){
+  context.append(el('p','당일 관측·확인 '+m.events.length+'건 · 이전 관측 중 당일 확인 '+m.newlyConfirmed.length+'건'));
+  jump('이벤트와 예측 사례 상세',root.querySelector('[data-report-market-context]'));
+  const latestByTerm=new Map();
+  for(const {context:c} of m.longScenarios){
+   const key=c.ticker+'|'+c.months,old=latestByTerm.get(key),time=Date.parse(c.cutoff);
+   if(!old||old.time<time)latestByTerm.set(key,{time,c,tied:false});
+   else if(old.time===time)old.tied=true;
+  }
+  for(const {c,tied} of latestByTerm.values()){
+   const prefix=researchIndexLabel(c.ticker)+' · '+c.months+'개월 · '+c.cutoff+' · ';
+   context.append(el('p',prefix+(tied?'동일 시각 복수 전망 · 요약 보류':'보고서 내 최신 가상 기준 전망 '+c.indexAssumptions.base.toFixed(2)+'%')));
+  }
+  jump('보존된 가상 전망 상세',root.querySelector('[data-report-long-scenario]'));
+ }
+ if(!m)context.append(el('p','이벤트 자료 미연결'));
+ if(!m?.longScenarios.length)context.append(el('p','중장기 전망 자료 미연결'));
+ context.style.overflowWrap='anywhere';
+ root.firstElementChild.after(panel,context);
 }
-export function renderReportDetail(root,r,{short=false}={}){
+export function renderReportDetail(root,r,{short=false,daily=null}={}){
  root.replaceChildren(el('h3',r.label+' · '+r.start+' ~ '+r.end+' · v'+r.version),el('p','합성 연구자료 · 생성 '+r.asOf+' · 실제 발송 없음'),el('p','최신 급등·급락 전망: 자료 부족 · 실제 검증된 신호 또는 위험수준 없음이라는 뜻이 아닙니다.'));
  if(r.overview)appendReportOverview(root,r.overview,{asOf:r.asOf,end:r.end});
- if(r.marketContext){const m=readReportMarketContext(r.marketContext,{start:r.start,end:r.end,asOf:r.asOf,consent:true});if(m.longScenarios.length){const long=el('details');long.dataset.reportLongScenario='true';long.open=true;long.append(el('summary','10번 보존 가상 전망 참조 (합성)'),el('p','보고서 기간 내 전망 '+m.longScenarios.length+'건 · 실제 전망 아님'));for(const x of m.longScenarios){const c=x.context,d=el('details');d.append(el('summary',researchIndexLabel(c.ticker)+' · '+c.id+' · '+c.baseDate+' · '+c.months+'개월'),el('p','UTC 기준 '+c.cutoff),el('p','당시 지수 가정: 낙관 '+c.indexAssumptions.optimistic.toFixed(2)+'% · 기준 '+c.indexAssumptions.base.toFixed(2)+'% · 비관 '+c.indexAssumptions.pessimistic.toFixed(2)+'%'));for(const r of x.rows)d.append(el('p','연구 '+r.researchId+' v'+r.version+' · '+(r.disposition==='used'?'활용 선언':'미활용 선언')+' · 당시 선언 근거 '+r.evidenceCount+'건'));long.append(d);}long.append(el('p','최신 연구기록 미연결 · 실제 발행·원문 미검증 · 자동 전망 수정 없음'));root.append(long);}
+ let market=null;
+ if(r.marketContext){const m=market=readReportMarketContext(r.marketContext,{start:r.start,end:r.end,asOf:r.asOf,consent:true});if(m.longScenarios.length){const long=el('details');long.dataset.reportLongScenario='true';long.open=true;long.append(el('summary','10번 보존 가상 전망 참조 (합성)'),el('p','보고서 기간 내 전망 '+m.longScenarios.length+'건 · 실제 전망 아님'));for(const x of m.longScenarios){const c=x.context,d=el('details');d.append(el('summary',researchIndexLabel(c.ticker)+' · '+c.id+' · '+c.baseDate+' · '+c.months+'개월'),el('p','UTC 기준 '+c.cutoff),el('p','당시 지수 가정: 낙관 '+c.indexAssumptions.optimistic.toFixed(2)+'% · 기준 '+c.indexAssumptions.base.toFixed(2)+'% · 비관 '+c.indexAssumptions.pessimistic.toFixed(2)+'%'));for(const r of x.rows)d.append(el('p','연구 '+r.researchId+' v'+r.version+' · '+(r.disposition==='used'?'활용 선언':'미활용 선언')+' · 당시 선언 근거 '+r.evidenceCount+'건'));long.append(d);}long.append(el('p','최신 연구기록 미연결 · 실제 발행·원문 미검증 · 자동 전망 수정 없음'));root.append(long);}
  const area=el('details');area.dataset.reportMarketContext='true';area.open=true;area.append(el('summary','11번 시장 이벤트 · 12번 예측성과 (합성 참고)'),el('p','이벤트 '+m.events.length+'건 · 예측 사례 '+m.cases.length+'건 · 전체 표본 및 독립 검증 미확인'));const eventLabels={decline:'급락 후보',surge:'급등 후보',weekly_below:'주봉 하향 교차',weekly_above:'주봉 상향 교차'};for(const e of m.newlyConfirmed)area.append(el('p','이전 관측 · 당일 확인 · '+researchIndexLabel(e.ticker)+' · '+eventLabels[e.kind]+' · 관측 '+e.date+' · 확인 '+e.confirmationDate+' · '+e.id));
  for(const v of m.coverage)area.append(el('p',researchIndexLabel(v.ticker)+' · '+v.mode+' · 입력 범위 '+v.from+' ~ '+v.to));for(const e of m.events)area.append(el('p',researchIndexLabel(e.ticker)+' · '+eventLabels[e.kind]+' · 관측 '+e.date+' · 확인 '+e.confirmationDate+' · '+e.id));for(const c of m.cases){const d=el('details');d.append(el('summary',researchIndexLabel(c.ticker)+' '+researchModelLabel(c.modelId)+' '+c.modelVersion+' v'+c.version+' · '+c.targetDate),el('p',(c.mode==='historical-simulation'?'사후 모의':'발행 선언 (독립 검증 전)')+' · 방향 '+(c.directionMatch?'일치':'불일치')+' · 예측 '+c.predictedReturnPct.toFixed(2)+'% / 관측 '+c.actualReturnPct.toFixed(2)+'% · 오차 '+c.errorPctPoints.toFixed(2)+'%p'),el('p','목표일 이전 3일 이내 이벤트: '+(c.nearbyEvents.map(e=>e.key+(e.confirmationAfterTarget?' (목표일 이후 확인)':'')).join(' / ')||'연결 후보 없음')+' · 시간상 관련일 뿐 원인 미확인'));area.append(d);}area.append(el('p','누락 자료가 없다는 뜻이 아니며 실제 경보·모델 반영 불가'));root.append(area);}
  if(r.contributions){
@@ -65,6 +94,7 @@ export function renderReportDetail(root,r,{short=false}={}){
   if(r.includeDiscussion){const linked=new Set([id]);const discussion=[];for(const x of r.records)if(['feedback','ai_answer'].includes(x.entry_kind)&&x.parent_ids.some(p=>linked.has(p))){linked.add(x.id);discussion.push(x);}const section=el('details');section.dataset.reportDiscussion='true';section.append(el('summary','당시 의견·AI 답변 '+discussion.length+'건 · 선택 자료와 별도'));for(const x of discussion){const item=el('details');item.dataset.reportDiscussionId=x.id;item.append(el('summary',(x.entry_kind==='feedback'?'의견: ':'AI 답변 (수동 등록): ')+(x.title||x.body.slice(0,70))),el('p',x.body),el('p','원본 ID '+x.id+' · '+x.created_at+' · 작성자 '+x.author_id));section.append(item);}if(!discussion.length)section.append(el('p','보존된 연결 의견·AI 답변 없음'));d.append(section);}
   root.append(d);}
  if(r.notices.length){root.append(el('h4','가상 알림 기록'));for(const n of r.notices)root.append(el('p',n.title+' · v'+n.version+' · '+n.status));}
+ if(short&&daily)renderDailyIndex(root,daily,market);
  if(!short)root.append(el('h4','핵심 토의 안건'),el('p',r.agenda||'직접 정할 안건 없음 · 추가 검토 필요'));
 }
 function appendLongVersionComparison(root,older,newer){
@@ -226,6 +256,6 @@ export function attachDailyReportReader(){
  function clear(){token++;root.replaceChildren();status.textContent='실제 최신 뉴스 미연결';}
  $('dailyReportConsent').onchange=()=>{clear();if(!$('dailyReportConsent').checked)input.value='';input.disabled=!$('dailyReportConsent').checked;};
  $('dailyReportClear').onclick=()=>{clear();input.value='';$('dailyReportConsent').checked=false;input.disabled=true;};
- input.onchange=async()=>{clear();const g=token;try{const f=input.files[0];if(!f||f.size>MAX_REPORT_BYTES||!$('dailyReportConsent').checked)throw Error();const raw=JSON.parse(await f.text());if(g!==token)return;const daily=readDailyHeadlines(raw,{consent:true});const draft=el('div');renderReportDetail(draft,daily.report,{short:true});renderDailyIndex(draft,daily);root.replaceChildren(...draft.childNodes);status.textContent='선택한 일간 합성 보고서 · 실제 최신 헤드라인 아님';}catch{if(g===token)status.textContent='일간 합성 보고서 파일 규격 확인';}};
+ input.onchange=async()=>{clear();const g=token;try{const f=input.files[0];if(!f||f.size>MAX_REPORT_BYTES||!$('dailyReportConsent').checked)throw Error();const raw=JSON.parse(await f.text());if(g!==token)return;const daily=readDailyHeadlines(raw,{consent:true});const draft=el('div');renderReportDetail(draft,daily.report,{short:true,daily});root.replaceChildren(...draft.childNodes);status.textContent='선택한 일간 합성 보고서 · 실제 최신 헤드라인 아님';}catch{if(g===token)status.textContent='일간 합성 보고서 파일 규격 확인';}};
 }
 attachDailyReportReader();

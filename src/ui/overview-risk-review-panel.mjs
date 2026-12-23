@@ -146,6 +146,19 @@ function render(r,sample,compound){
   for(const p of overlap.pairs){if(!p.jointEpisodeCount)continue;episodeDetails.append(el('h4',p.leftLabel+' · '+p.rightLabel),el('p','관측구간 '+p.jointEpisodeCount+'개 · 최장 관측 간격 '+num(p.longestObservedJointSpanDays)+'일'));for(const e of p.jointEpisodes)episodeDetails.append(el('p',e.firstObservedAt+' ~ '+e.lastObservedAt+' · '+e.checks+'개 표본 · '+num(e.observedSpanDays)+'일 · '+reasonLabels[e.closureReason]+(e.nextCheckAt?' ('+e.nextCheckAt+')':'')));}
   if(!overlap.pairs.some(p=>p.jointEpisodeCount))episodeDetails.append(el('p','동시 활성 관측구간 없음'));overlapSection.append(episodeDetails);
  }
+ if(overlap.transitions){
+  const box=el('section');box.id='orTransitionNotice';box.setAttribute('role','status');
+  const t=overlap.transitions;
+  const describe=x=>names.get(x.id)+' ('+x.indicators.join(', ')+')';
+  box.append(el('h4','위험 조건 변화 · '+overlap.current.asOf),
+   el('p',change.reason==='stale-snapshot'?'과거 기록 · 현재 판단 보류':'검토용 선언 조건 · 실제 경보 미발령'),
+   el('p','새로 충족 '+t.entered.length+'개 분야 · 해제 관측 '+t.released.length+'개 분야'));
+  if(t.entered.length)box.append(el('p','새로 충족 · '+t.entered.map(describe).join(' / ')+' · 중복 제외 출처 묶음 '+t.sourceGroups+'개'));
+  if(t.entered.length>1)box.append(el('p',t.disjointPairs.length?'동시 진입 검토 후보 · '+t.disjointPairs.map(pair=>pair.map(id=>names.get(id)).join(' + ')).join(' / '):'공통 출처 또는 근거 중복 · 복합 판단 보류'));
+  if(t.released.length)box.append(el('p','선언 조건 해제 · '+t.released.map(describe).join(' / ')));
+  box.append(el('p','직전과 이번 모두 확인된 선언 조건만 비교합니다. 출처 독립성은 미검증이며 일부 조건 해제가 시장 위험 해소를 뜻하지 않습니다.'));
+  review.append(box);
+ }
  review.append(overlapSection);mountDomainEvidence(review,overlap);
  out.append(review);
  const link=el('a','내 투자현황에서 가상 현금전환 비교');link.href='my-portfolio.html#cashConversion';link.target='_blank';link.rel='noopener noreferrer';link.referrerPolicy='no-referrer';out.append(el('p','개인 보유 및 평가액은 로그인된 내 투자현황에서만 비교합니다. 위험점수·개인정보는 링크로 전달하지 않습니다.'),link);

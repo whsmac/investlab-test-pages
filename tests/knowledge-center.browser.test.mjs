@@ -32,4 +32,5 @@ test('private drafts, versions, scoped search and manual AI exchange across desk
  assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);
  assert.deepEqual(errors,[]);
  }finally{await c.close();}}}finally{await browser.close();}
-});import './private-research-review.browser.test.mjs';
+});
+import './private-research-review.browser.test.mjs';
