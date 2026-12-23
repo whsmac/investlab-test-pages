@@ -10,7 +10,7 @@
     "예측성과·연구 검증": ["22-41","22-42","23-183","23-184","23-217","24-1","24-2","24-16","24-17","24-22"],
     "화면 알림·기관 전망": ["25-50","25-53","25-54","25-55","27-1","27-29"]
   },
-  "coreTests": {"status":"partial","candidateSha":"78695deb87735a1a0f14659b05fa44bd101ddf3e","evidence":[],"partialEvidence":["research/residual-2730-alert-review-20261223.md","research/core-2729-candidate-20261223.csv"]},
+  "coreTests": {"status":"partial","candidateSha":"3023f7150e1caaf2cc636c407ad251bff30085de","evidence":[],"partialEvidence":["research/residual-2789-position-transfer-20261224.md","research/core-2786-candidate-20261224.csv"]},
   "readOnlyRealData": {"status":"held","evidence":[]},
   "deploymentApproved": false,
   "mainMergeApproved": false
