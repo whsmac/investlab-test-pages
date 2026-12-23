@@ -71,7 +71,16 @@ export function mountKnowledgePhotos(body,detail,isBusy){
   show(r){
    const photos=saved.get(key(r))??[];
    selected.replaceChildren();
-   if(photos.length)selected.append(make('p','사진 '+photos.length+'장 · '+warning),...photos);
+   if(!photos.length)return;
+   const discard=make('button','이 버전의 사진만 지우기');
+   discard.type='button';discard.className='secondary';
+   discard.onclick=()=>{
+    if(isBusy()||!selected.contains(discard)||!confirm('현재 버전의 사진을 모두 지울까요? 글과 다른 버전은 유지됩니다. 사진은 복원할 수 없습니다.'))return;
+    if(saved.delete(key(r)))total-=photos.length;
+    selected.replaceChildren(make('p','이 버전의 사진을 지웠습니다. 글은 유지됩니다.'));
+    if(!loading)render();
+   };
+   selected.append(make('p','사진 '+photos.length+'장 · '+warning),...photos,discard);
   },
   clear(){
    generation++;loading=false;queue=[];saved.clear();total=0;render();selected.replaceChildren();box.open=false;
