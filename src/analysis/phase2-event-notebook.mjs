@@ -1,3 +1,4 @@
+import {makeEventRef,validateEventRef} from './notebook-event-sources.mjs';
 import {researchIndexLabel} from './phase2-research-labels.mjs';
 // Local append-only research notebook. Not a durable or authenticated archive.
 import {isLocalResearchCandidateId} from './phase2-local-candidate-identity.mjs';
@@ -426,7 +427,7 @@ export function reviewNotebook(packet,{consent=false,asOf}={}){
    req(note(e.editorLabel)&&e.editorLabel.length<=80&&!/[\u0000-\u001f\u007f]/u.test(e.editorLabel),'변경 작성자 별칭 오류');
    fields.push('editorLabel');
   }
-  req((exact(e,fields)||exact(e,[...fields,'processRef'])||exact(e,[...fields,'followRef'])||exact(e,[...fields,'periodRef'])||exact(e,[...fields,'noteRef']))&&token(e.researchId)&&Number.isInteger(e.version)&&ACTIONS.includes(e.action)&&note(e.reason)&&Array.isArray(e.evidence)&&e.evidence.length<=20,'연구 변경 형식 오류');
+  req((exact(e,fields)||exact(e,[...fields,'eventRef'])||exact(e,[...fields,'processRef'])||exact(e,[...fields,'followRef'])||exact(e,[...fields,'periodRef'])||exact(e,[...fields,'noteRef']))&&token(e.researchId)&&Number.isInteger(e.version)&&ACTIONS.includes(e.action)&&note(e.reason)&&Array.isArray(e.evidence)&&e.evidence.length<=20,'연구 변경 형식 오류');
   const t=instant(e.recordedAt);req(t!==null&&t>=prior&&t<=now,'선언시각 순서 오류');prior=t;
   const old=records.get(e.researchId);
   req(e.version===(old?.versions.length??0)+1,'연속 버전 필요');
@@ -436,7 +437,7 @@ export function reviewNotebook(packet,{consent=false,asOf}={}){
   }else{
    req(old&&e.event===null&&e.title===null,'기존 사건·제목 변경 불가');
    req(e.action==='annotate'||(e.action==='reopen'?old.status==='completed'&&e.evidence.length>0:old.status==='active'),'연구 상태 전환 오류');
-   if(e.action==='append')req(e.evidence.length>0||e.relatedId!==null||Object.hasOwn(e,'processRef')||Object.hasOwn(e,'followRef')||Object.hasOwn(e,'periodRef'),'새 근거 또는 연결 필요');
+   if(e.action==='append')req(e.evidence.length>0||e.relatedId!==null||Object.hasOwn(e,'processRef')||Object.hasOwn(e,'followRef')||Object.hasOwn(e,'periodRef')||Object.hasOwn(e,'eventRef'),'새 근거 또는 연결 필요');
   }
   if(e.action==='annotate'||Object.hasOwn(e,'noteRef')){
    const n=e.noteRef;
@@ -444,6 +445,7 @@ export function reviewNotebook(packet,{consent=false,asOf}={}){
    if(n.kind==='attachment'){readNotebookAttachment(n.attachment);attachmentBytes+=n.attachment.size;req(attachmentBytes<=NOTEBOOK_ATTACHMENT_TOTAL_MAX,'로컬 연구노트 전체 첨부는 2MB 이하');}
    req(!old?.versions.some(v=>v.noteRef?.kind===n.kind&&v.noteRef.text===n.text&&v.noteRef.domainId===n.domainId&&v.noteRef.relatedDate===n.relatedDate&&v.noteRef.authorLabel===n.authorLabel&&v.noteRef.referenceType===n.referenceType&&v.noteRef.sourceUrl===n.sourceUrl&&v.noteRef.attachment?.base64===n.attachment?.base64),'동일 작성자 의견 중복');
   }
+  if(Object.hasOwn(e,'eventRef'))validateEventRef(old,e);
   if(Object.hasOwn(e,'periodRef')){
    const q=e.periodRef,selected=old?.event??e.event;
    req(['create','append'].includes(e.action)&&!manualEventPeriod(selected)&&exact(q,['from','to'])&&researchEventDay(q.from)&&researchEventDay(q.to)&&q.from<=selected.date&&selected.date<=q.to&&instant(q.to+'T00:00:00Z')<=t,'연구기간은 사건일 포함 2000년 이후 과거 날짜 · 사용자 지정 사건 기간은 기존 식별자 유지');
@@ -529,7 +531,7 @@ export function compareNotebookVersions(record,from,to){
  req(record&&Number.isInteger(from)&&Number.isInteger(to)&&from>=1&&to>=from&&to<=record.versions.length,'비교 버전 오류');
  const a=record.versions[from-1],b=record.versions[to-1],changes=record.versions.slice(from,to);
  const addedEvidence=changes.flatMap(e=>clone(e.evidence));
- return {from,to,analysisNotes:compareAnalysisNotes(record,from,to),fromStatus:a.status,toStatus:b.status,addedEvidence,addedAuthorNotes:notebookAuthorNotes({versions:changes}),addedClaimTypes:summarizeNotebookClaimTypes({evidence:addedEvidence}),addedRelatedIds:changes.map(e=>e.relatedId).filter(Boolean),addedResearchPeriods:changes.filter(e=>e.periodRef).map(e=>({...clone(e.periodRef),version:e.version,recordedAt:e.recordedAt})),changes:changes.map(e=>({version:e.version,action:e.action,reason:e.reason,recordedAt:e.recordedAt})),immutableArchive:false};
+ return {from,to,analysisNotes:compareAnalysisNotes(record,from,to),fromStatus:a.status,toStatus:b.status,addedEvidence,addedAuthorNotes:notebookAuthorNotes({versions:changes}),addedClaimTypes:summarizeNotebookClaimTypes({evidence:addedEvidence}),addedRelatedIds:changes.map(e=>e.relatedId).filter(Boolean),eventLinks:changes.filter(e=>e.eventRef).map(e=>({...clone(e.eventRef),version:e.version})),addedResearchPeriods:changes.filter(e=>e.periodRef).map(e=>({...clone(e.periodRef),version:e.version,recordedAt:e.recordedAt})),changes:changes.map(e=>({version:e.version,action:e.action,reason:e.reason,recordedAt:e.recordedAt})),immutableArchive:false};
 }
 
  // Attach a complete selected process snapshot, not a verified source or a new forecast.
@@ -902,4 +904,15 @@ export function compareNotebookAlternatives(records,event,{consent=false,through
  const shared=[...a.urls].filter(u=>b.urls.has(u)).length;
  const summary=({urls,...item})=>({...item,sourceCount:urls.size});
  return {...base,pair:{left:summary(a),right:summary(b),shared,unique:new Set([...a.urls,...b.urls]).size}};
+}
+
+
+export function changeNotebookEventSource(packet,{researchId,event,version,sourceId,operation,recordedAt,editorLabel},opts){
+ const r=reviewNotebook(packet,opts).records.find(x=>x.id===researchId);
+ if(!r||r.versions.length!==version||!['ticker','date','id'].every(k=>r.event[k]===event?.[k]))
+  throw Error('사건 또는 연구 버전이 변경되었습니다.');
+ const eventRef=makeEventRef(r,sourceId,operation);
+ return appendNotebook(packet,{researchId,version:version+1,action:'append',recordedAt,
+  ...(editorLabel===undefined?{}:{editorLabel}),event:null,title:null,evidence:[],relatedId:null,eventRef,
+  reason:(operation==='link'?'사건 원문 연결 · ':'사건 원문 연결 해제 · ')+sourceId},opts);
 }

@@ -1,3 +1,5 @@
+import {eventSources,currentEventSource} from '../analysis/notebook-event-sources.mjs';
+import {changeNotebookEventSource} from '../analysis/phase2-event-notebook.mjs';
 import {researchIndexLabel} from './phase2-research-display.mjs';
 import {compareNotebookAlternatives} from '../analysis/phase2-event-notebook.mjs';
 import {eventManualReportGuidance,manualReportDraft,priorReportFiles} from '../analysis/phase2-event-manual-report.mjs';
@@ -487,6 +489,52 @@ function refresh(){
  $('nbSummary').textContent='연구 '+view.records.length+'건 · 연구 중 '+view.records.filter(r=>r.status==='active').length+'건 · 완료 선언 '+view.records.filter(r=>r.status==='completed').length+'건 · 변경 '+packet.entries.length+'개';
  $('nbExport').disabled=!packet.entries.length;showRecord();syncDraftScope();renderEventReviewItems();renderAuthorTimeline();emitSummaryChange();
 }
+function drawEventSources(parent,r){
+ const current=currentEventSource(r),sources=eventSources(r);
+ if(!sources.length)return;
+ const box=add(parent,'section');box.dataset.eventSources=r.id;
+ add(box,'h4','실제 발표와 연구기록 연결');
+ add(box,'p','사건일과 같은 날짜의 발표입니다. 원문을 직접 선택하세요. 가격 변동의 원인이나 원문 진위는 판정하지 않습니다.');
+ const status=add(box,'p',current?'연결 중 · '+current.date+' · '+current.label+' · '+current.sourceId:'연결된 발표 없음');
+ status.dataset.linkedSource=current?.sourceId??'';
+ if(current){
+  const others=view.records.filter(x=>x.id!==r.id&&x.event.date===current.date&&currentEventSource(x)?.sourceUrl===current.sourceUrl);
+  for(const other of others){
+   const b=add(box,'button','같은 원문 연구 열기 · '+researchIndexLabel(other.event.ticker)+' · '+other.id);
+   b.type='button';b.onclick=()=>{
+    if(!b.isConnected||!$('nbConsent').checked)return;
+    if(manualDraftPending()){$('nbStatus').textContent='작성 중인 초안을 먼저 처리하세요.';return;}
+    selRecord(other.id);
+   };
+  }
+ }
+ for(const s of current?[current]:sources){
+  const d=add(box,'details');
+  add(d,'summary',s.label+' · '+s.date+' · '+s.sourceId);
+  add(d,'p',s.sourceUrl);
+  add(d,'p',s.publishedAt?'공개 시각 · '+s.publishedAt:'발표일만 확인 · 시각 미확인');
+  if(s.sourceVersion)add(d,'p','입력 판본 · '+s.sourceVersion+' · 원문 검증 전');
+  if(r.status!=='active')continue;
+  const button=add(d,'button',current?'이 연결 해제':'이 발표 연결');
+  button.type='button';button.dataset.eventSource=s.sourceId;
+  button.onclick=()=>{
+   try{
+    if(!button.isConnected||$('nbRecord').value!==r.id||!$('nbConsent').checked)return;
+    if(manualDraftPending())throw Error('작성 중인 연구노트 변경을 먼저 처리하세요.');
+    const recordedAt=new Date().toISOString();
+    const next=changeNotebookEventSource(packet,{...editorFields(),researchId:r.id,event:r.event,
+     version:r.versions.length,sourceId:s.sourceId,operation:current?'unlink':'link',recordedAt},
+     {consent:true,asOf:recordedAt});
+    if(new Blob([JSON.stringify(next,null,2)]).size>4000000)throw Error('4MB 로컬 백업 한도 초과');
+    packet=next;++epoch;$('nbEditorLabel').value='';refresh();
+    $('nbStatus').textContent='발표 연결 이력 추가 · 계속 보관하려면 연구노트를 내보내세요.';
+    const updated=$('nbOutput').querySelector('[data-linked-source]');
+    if(updated){updated.tabIndex=-1;updated.focus();}
+   }catch(e){$('nbStatus').textContent=e.message;}
+  };
+ }
+ if(r.status!=='active')add(box,'p','완료된 기록은 연구 재개 후에 연결을 변경할 수 있습니다.');
+}
 function showRecord(){
  const r=view?.records.find(x=>x.id===$('nbRecord').value),root=$('nbOutput');root.replaceChildren();$('nbDiff').replaceChildren();const related=$('nbRelated');related.replaceChildren();option(related,'','연결 없음');for(const x of view?.records??[])if(x.id!==r?.id&&!r?.relatedIds.includes(x.id))option(related,x.id,x.id+' · '+x.event.date);
  for(const id of ['nbFrom','nbTo']){$(id).replaceChildren();$(id).disabled=!r;for(const v of r?.versions??[])option($(id),String(v.version),'v'+v.version);}
@@ -499,6 +547,7 @@ function showRecord(){
  const number=add(root,'p','사건 연구번호 (로컬): '+r.eventResearchNumber);number.dataset.notebookResearchNumber=r.eventResearchNumber;add(root,'p','작성자 의견 '+notebookAuthorNotes(r).length+'건 · 출처 근거 및 독립 검증과 별도');add(root,'p',r.id+' · '+researchIndexLabel(r.event.ticker)+' · '+r.event.date+' · '+labels[r.status]+' · v'+r.versions.length+' · 근거 '+r.evidence.length+'건');
  const identity=add(root,'section');identity.dataset.recordEventId=r.event.id;identity.style.overflowWrap='anywhere';
  add(identity,'p','기록에 연결된 사건일 '+r.event.date+' · '+researchIndexLabel(r.event.ticker)+' · 후보 ID '+r.event.id);
+ drawEventSources(identity,r);
  const peers=notebookExistingEvent(view.records,r.event).nearby;
  if(peers.length){
   const panel=add(identity,'details');
@@ -618,7 +667,7 @@ function drawAnalysisHistory(root,d){
  }
 }
 for(const id of ['nbFrom','nbTo'])$(id).addEventListener('change',()=>$('nbDiff').replaceChildren());
-$('nbCompare').onclick=()=>{const root=$('nbDiff');root.replaceChildren();try{const r=view?.records.find(x=>x.id===$('nbRecord').value),d=compareNotebookVersions(r,Number($('nbFrom').value),Number($('nbTo').value));add(root,'p','v'+d.from+' → v'+d.to+' · '+labels[d.fromStatus]+' → '+labels[d.toStatus]+' · 추가 근거 '+d.addedEvidence.length+'건');drawAnalysisHistory(root,d);for(const e of d.changes)add(root,'p','v'+e.version+' · '+e.recordedAt+' · '+labels[e.action]+' · '+e.reason);for(const n of d.addedAuthorNotes)drawAuthorNote(root,n,n.version);for(const q of d.addedResearchPeriods)add(root,'p','v'+q.version+' 사용자 선언 연구구간 '+q.from+' ~ '+q.to+' · 관측 검증 전');const summary=add(root,'p',Object.entries(d.addedClaimTypes.counts).map(([k,v])=>claimTypeLabels[k]+' '+v+'건').join(' · ')+' · 추가 기록의 독립 검증 0건');summary.dataset.notebookDiffClaimSummary='true';for(const e of d.addedEvidence){const type=e.claimType??'unclassified';const line=add(root,'p',labels[e.stance]+' · '+e.id+' · '+claimTypeLabels[type]+' (선언·미검증) · '+e.claim);line.dataset.notebookDiffClaimType=type;if(e.economicTurningDate||e.officialRelease)add(root,'p',e.id+' · 경기 변곡일 '+(e.economicTurningDate??'미확인')+' · 공식 발표시각 '+(e.officialRelease?e.publishedAt:'미확인')+' · 작성자 선언');}for(const id of d.addedRelatedIds)add(root,'p','추가 연결: '+id);}catch(e){add(root,'p','비교 보류: '+e.message);}};
+$('nbCompare').onclick=()=>{const root=$('nbDiff');root.replaceChildren();try{const r=view?.records.find(x=>x.id===$('nbRecord').value),d=compareNotebookVersions(r,Number($('nbFrom').value),Number($('nbTo').value));add(root,'p','v'+d.from+' → v'+d.to+' · '+labels[d.fromStatus]+' → '+labels[d.toStatus]+' · 추가 근거 '+d.addedEvidence.length+'건');drawAnalysisHistory(root,d);for(const x of d.eventLinks)add(root,'p','v'+x.version+' · '+x.date+' · '+x.label+' · '+x.sourceId+' · '+(x.operation==='link'?'연결':'해제'));for(const e of d.changes)add(root,'p','v'+e.version+' · '+e.recordedAt+' · '+labels[e.action]+' · '+e.reason);for(const n of d.addedAuthorNotes)drawAuthorNote(root,n,n.version);for(const q of d.addedResearchPeriods)add(root,'p','v'+q.version+' 사용자 선언 연구구간 '+q.from+' ~ '+q.to+' · 관측 검증 전');const summary=add(root,'p',Object.entries(d.addedClaimTypes.counts).map(([k,v])=>claimTypeLabels[k]+' '+v+'건').join(' · ')+' · 추가 기록의 독립 검증 0건');summary.dataset.notebookDiffClaimSummary='true';for(const e of d.addedEvidence){const type=e.claimType??'unclassified';const line=add(root,'p',labels[e.stance]+' · '+e.id+' · '+claimTypeLabels[type]+' (선언·미검증) · '+e.claim);line.dataset.notebookDiffClaimType=type;if(e.economicTurningDate||e.officialRelease)add(root,'p',e.id+' · 경기 변곡일 '+(e.economicTurningDate??'미확인')+' · 공식 발표시각 '+(e.officialRelease?e.publishedAt:'미확인')+' · 작성자 선언');}for(const id of d.addedRelatedIds)add(root,'p','추가 연결: '+id);}catch(e){add(root,'p','비교 보류: '+e.message);}};
 $('nbRecord').onchange=()=>{showRecord();syncDraftScope();};$('nbApply').onclick=submit;$('nbClear').onclick=reset;for(const d of RISK_DOMAINS){option($('nbDomain'),d.id,d.id+' '+d.label);option($('nbNoteDomain'),d.id,d.id+' '+d.label);}setNotebookEvent(null);reset();
 
 export function linkProcessSnapshot(selectedEvent,processRef){

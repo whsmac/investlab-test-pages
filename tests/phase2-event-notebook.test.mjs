@@ -770,3 +770,86 @@ test('24-24 replay compares competing explanations only after both are declared'
  assert.throws(()=>replay(4));
  assert.throws(()=>compareNotebookAlternatives(records,a.event,{...opts,left:1,right:1}));
 });
+
+import {changeNotebookEventSource} from '../src/analysis/phase2-event-notebook.mjs';
+import {currentEventSource,eventSources} from '../src/analysis/notebook-event-sources.mjs';
+import {readFileSync as readStoredNotebook} from 'node:fs';
+const fed='FRB/monetary20230920a',sep='FRB/fomcprojtabl20230920';
+const onSameDay=()=>appendNotebook(appendNotebook(emptyNotebook(),create('fed','2023-09-20'),opts),create('sep','2023-09-20'),opts);
+function connect(p,researchId,sourceId,operation='link',settings=opts,extra={}){
+ const r=reviewNotebook(p,settings).records.find(x=>x.id===researchId);
+ return changeNotebookEventSource(p,{researchId,sourceId,operation,version:r.versions.length,event:r.event,recordedAt:settings.asOf,...extra},settings);
+}
+const stored=name=>JSON.parse(readStoredNotebook(new URL('../docs/phase2/'+name+'-20261215.json',import.meta.url)));
+test('23-75 all stored source identifiers match issuer calendars and precision',()=>{
+ const statements=stored('fomc-source-samples').records,tables=stored('sep-policy-samples').projections;
+ const dates=new Set([...statements.map(x=>x.publishedAt.slice(0,10)),...tables.map(x=>x.releaseDate)]);
+ const available=[...dates].flatMap(date=>eventSources(create('x',date)));
+ assert.equal(available.length,10);
+ assert.equal(new Set(available.map(x=>x.sourceId)).size,10);
+ for(const s of statements)assert.equal(available.find(x=>x.sourceUrl===s.statementUrl).publishedAt,s.publishedAt);
+ for(const t of tables){
+  const row=available.find(x=>x.sourceUrl===t.sourceUrl);
+  assert.equal(row.date,t.releaseDate);assert.equal(row.publishedAt,null);
+ }
+});
+test('23-75 two actual releases on one day remain distinct across edit, archive, unlink and re-link',()=>{
+ const p=connect(connect(onSameDay(),'fed',fed),'sep',sep);
+ const q=appendNotebook(p,entry('fed',3,'append',{recordedAt:opts.asOf,evidence:[ev('later')]}),opts);
+ const historyOpts={consent:true,asOf:'2026-12-23T12:00:00Z'};
+ const archive=buildNotebookHistoricalArchive(q,[{ticker:'NDX',through:'2026-12-22'}],historyOpts).archive;
+ const restored=reviewNotebookHistoricalArchive(JSON.parse(JSON.stringify(archive)),historyOpts).archive.packet;
+ const records=reviewNotebook(restored,opts).records;
+ assert.deepEqual(records.map(r=>currentEventSource(r).sourceId),[fed,sep]);
+ assert.deepEqual(records.map(r=>currentEventSource(r).candidateId),['event-fed','event-sep']);
+ assert.throws(()=>connect(q,'fed',sep));
+ assert.throws(()=>connect(q,'fed',sep,'unlink'));
+ const next=connect(connect(q,'fed',fed,'unlink'),'fed',sep);
+ const r=reviewNotebook(next,opts).records[0];
+ assert.deepEqual(compareNotebookVersions(r,1,5).eventLinks.map(x=>[x.version,x.operation,x.sourceId]),[[2,'link',fed],[4,'unlink',fed],[5,'link',sep]]);
+ assert.equal(currentEventSource(records[0]).sourceId,fed);
+ assert.equal(r.evidence.length,2);
+});
+test('23-75 replay existing six policy studies against stored statement IDs without changing their earlier entries',()=>{
+ const p=JSON.parse(readStoredNotebook(new URL('../docs/phase2/research/policy-alternatives-notebook-20261223.json',import.meta.url)));
+ const settings={consent:true,asOf:'2026-12-23T12:00:00Z'};
+ let next=p;
+ const original=reviewNotebook(p,settings).records;
+ assert.equal(original.length,6);
+ for(const r of original){
+  const evidence=r.evidence.find(v=>v.id==='announcement');
+  const source=eventSources(r).find(s=>s.sourceUrl===evidence.sourceUrl);
+  assert.equal(source.publishedAt,evidence.publishedAt);
+  next=connect(next,r.id,source.sourceId,'link',settings);
+ }
+ assert.deepEqual(next.entries.slice(0,p.entries.length),p.entries);
+ const {records}=reviewNotebook(JSON.parse(JSON.stringify(next)),settings);
+ assert.equal(new Set(records.map(r=>currentEventSource(r).sourceId)).size,3);
+ for(const [i,r] of records.entries()){
+  const s=currentEventSource(r);
+  assert.equal(s.date,original[i].event.date);assert.equal(s.ticker,original[i].event.ticker);
+  assert.equal(s.sourceUrl,original[i].evidence.find(v=>v.id==='announcement').sourceUrl);
+  assert.notEqual(s.date,r.versions.at(-1).recordedAt.slice(0,10));
+ }
+});
+test('23-75 rejects moved links, stale edits, duplicate updates, date mismatch and changed source identity',()=>{
+ const p=onSameDay(),q=connect(p,'fed',fed);
+ for(const field of ['candidateId','ticker','date','sourceUrl','sourceId','researchId','publishedAt','operation','extra']){
+  const bad=structuredClone(q);bad.entries.at(-1).eventRef[field]='different';
+  assert.throws(()=>reviewNotebook(bad,opts));
+ }
+ assert.throws(()=>connect(p,'fed',fed,'link',opts,{version:2}));
+ assert.throws(()=>connect(p,'fed',fed,'link',opts,{event:p.entries[1].event}));
+ assert.throws(()=>connect(p,'fed','FRB/monetary20181219a'));
+ assert.throws(()=>connect(q,'fed',fed));
+ assert.throws(()=>reviewNotebook(q,{...opts,consent:false}));
+});
+test('23-75 declared sources stay local and cannot impersonate stored issuer releases',()=>{
+ const x=create('other','2024-01-01');
+ x.evidence=[{...ev('official'),officialRelease:true},ev('other'),{...ev('same'),officialRelease:true,sourceUrl:stored('fomc-source-samples').records[0].statementUrl}];
+ const p=appendNotebook(emptyNotebook(),x,opts);
+ assert.deepEqual(eventSources(x).map(s=>s.sourceId),['NOTE/official']);
+ const view=reviewNotebook(connect(p,'other','NOTE/official'),opts);
+ assert.equal(currentEventSource(view.records[0]).sourceVersion,'v1');
+ assert.equal(view.modelEligible,false);assert.equal(view.sourceVerified,false);
+});

@@ -1230,3 +1230,53 @@ test('macro credit transitions and reset',async()=>{
 });
 
 import './phase2-peak-approach.browser.test.mjs';
+
+test('23-75 explicit Fed links survive a real download and reload with two same-day records',async()=>{
+ const b=await chromium.launch();
+ try{for(const width of [320,1280]){
+  const c=await b.newContext({viewport:{width,height:850},serviceWorkers:'block'});
+  try{
+ await c.route('**/*',async r=>{const u=new URL(r.request().url());if(u.origin!==new URL(root).origin)return r.abort();const f=path.resolve(site,u.pathname.slice(1));if(!f.startsWith(site+path.sep))return r.abort();try{return r.fulfill({body:await readFile(f),contentType:f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8'});}catch{return r.fulfill({status:404,body:'not found'});}});
+   const p=await c.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));
+   p.setDefaultTimeout(8000);
+   await p.goto(root+'market-inflection-research.html');await p.locator('#evtTab2').click();
+   await p.locator('#nbStudy > details > summary').click();
+   const entries=['statement','projection'].map(id=>({researchId:id,version:1,action:'create',
+    recordedAt:'2024-04-01T00:00:00Z',event:{id:'event-'+id,ticker:'NDX',date:'2023-09-20'},
+    title:'synthetic '+id,reason:'synthetic',evidence:[{id:'initial',domainId:'R04',sourceUrl:'https://example.org/'+id,
+    sourceVersion:'v1',publishedAt:'2024-01-01T00:00:00Z',availableAt:null,claim:'synthetic',stance:'supports'}],relatedId:null}));
+   const load=async buffer=>{
+    await p.locator('#nbConsent').check();
+    await p.locator('#nbFile').setInputFiles({name:'events.json',mimeType:'application/json',buffer});
+    await p.waitForFunction(()=>document.querySelector('#nbSummary').textContent.includes('연구 2건'));
+   };
+   await load(Buffer.from(JSON.stringify({format:'INVESTLAB_EVENT_NOTEBOOK_LOCAL_V1',entries})));
+   const ids=['FRB/monetary20230920a','FRB/fomcprojtabl20230920'];
+   const linked=p.locator('#nbOutput [data-linked-source]');
+   for(const [i,x] of entries.entries()){
+    await p.locator('#nbRecord').selectOption(x.researchId);
+    assert.equal(await linked.getAttribute('data-linked-source'),'');
+    const d=p.locator('#nbOutput [data-event-sources] details').filter({hasText:ids[i]});
+    await d.locator('summary').click();await d.locator('button').click();
+    assert.equal(await linked.getAttribute('data-linked-source'),ids[i]);
+   }
+   const saved=p.waitForEvent('download');await p.locator('#nbExport').click();
+   const buffer=await readFile(await (await saved).path());
+   assert.deepEqual(JSON.parse(buffer).entries.slice(0,2),entries);
+   await p.locator('#nbConsent').uncheck();assert.equal(await linked.count(),0);
+   await load(buffer);
+   for(const [i,x] of entries.entries()){
+    await p.locator('#nbRecord').selectOption(x.researchId);
+    assert.equal(await linked.getAttribute('data-linked-source'),ids[i]);
+    await p.locator('#nbCompare').click();
+    assert.ok((await p.locator('#nbDiff').textContent()).includes(ids[i]));
+   }
+   const box=p.locator('#nbOutput [data-event-sources]');
+   await box.locator('summary').click();await box.getByText('이 연결 해제').click();
+   assert.equal(await linked.getAttribute('data-linked-source'),'');
+   await p.locator('#nbRecord').selectOption('statement');
+   assert.equal(await linked.getAttribute('data-linked-source'),ids[0]);
+   assert.deepEqual(errors,[]);
+  }finally{await c.close();}
+ }}finally{await b.close();}
+});
