@@ -21,9 +21,14 @@ function rejectDuplicateKeys(text){
  }
  value(0);
 }
-export async function readLocalForecastParameters(bytes,{consent=false}={}){
+// A copied digest is not evidence that the displayed fields came from those bytes.
+const parsed=new WeakSet();
+export async function readLocalForecastParameters(bytes,options={}){
+ const descriptor=options&&Object.getOwnPropertyDescriptor(options,'consent');
+ const consent=descriptor?.value===true&&Reflect.ownKeys(options).length===1&&
+  [Object.prototype,null].includes(Object.getPrototypeOf(options));
  req(consent===true&&(bytes instanceof ArrayBuffer||bytes instanceof Uint8Array),'원본 설정 검토 이용조건 확인 필요');
- const raw=bytes instanceof Uint8Array?bytes.slice():new Uint8Array(bytes.slice(0));
+ const raw=new Uint8Array(bytes instanceof Uint8Array?bytes:new Uint8Array(bytes));
  req(raw.length>=2&&raw.length<=MAX_PARAMETER_BYTES,'설정 파일 크기 확인 필요');
  let o,text;try{text=new TextDecoder('utf-8',{fatal:true}).decode(raw);o=JSON.parse(text);}catch{throw Error('유효한 UTF-8 설정 JSON 필요');}rejectDuplicateKeys(text);
  const baseFields=['format','modelId','modelVersion','components'],optionalFields=['characteristics','availableAt'].filter(k=>Object.hasOwn(o??{},k));
@@ -37,18 +42,28 @@ export async function readLocalForecastParameters(bytes,{consent=false}={}){
  }
  req(Math.abs(total-100)<1e-8,'분석 가중치 합계 100% 필요');
  const byteHash=hex(await globalThis.crypto.subtle.digest('SHA-256',raw));
- return {byteHash,modelId:o.modelId,modelVersion:o.modelVersion,components:o.components.map(c=>({...c,indicators:c.indicators.slice()})),characteristics:o.characteristics??null,availableAt:o.availableAt??null,issuerVerified:false,issueTimeVerified:false,modelEligible:false};
+ for(const component of o.components){
+  Object.freeze(component.indicators);
+  Object.freeze(component);
+ }
+ const manifest=Object.freeze({byteHash,modelId:o.modelId,modelVersion:o.modelVersion,
+  components:Object.freeze(o.components),characteristics:o.characteristics??null,availableAt:o.availableAt??null,
+  issuerVerified:false,issueTimeVerified:false,modelEligible:false});
+ parsed.add(manifest);
+ return manifest;
 }
 export function matchLocalForecastParameters(manifests,record){
  req(Array.isArray(manifests)&&manifests.length<=MAX_PARAMETER_FILES&&record&&id(record.modelId)&&id(record.modelVersion)&&typeof record.parametersHash==='string'&&/^[a-f0-9]{64}$/.test(record.parametersHash),'설정 비교 조건 오류');
  const base={status:'not-supplied',manifest:null,issuerVerified:false,issueTimeVerified:false,modelEligible:false};
- const sameHash=manifests.filter(m=>m.byteHash===record.parametersHash);
+ const inputs=Array.from(manifests);
+ if(inputs.some(m=>!parsed.has(m)))return {...base,status:'unverified-input'};
+ const sameHash=inputs.filter(m=>m.byteHash===record.parametersHash);
  if(sameHash.length>1)return {...base,status:'duplicate'};
  if(sameHash.length===1){
   const m=sameHash[0];if(m.modelId!==record.modelId||m.modelVersion!==record.modelVersion)return {...base,status:'identity-mismatch'};
   if(m.availableAt!=null){if(instant(record.issuedAt)===null)return {...base,status:'issue-time-unavailable'};if(instant(m.availableAt)>instant(record.issuedAt))return {...base,status:'post-issue'};}
   return {...base,status:'byte-match',manifest:m,timeStatus:m.availableAt==null?'not-declared':'declared-preissue'};
  }
- if(manifests.some(m=>m.modelId===record.modelId&&m.modelVersion===record.modelVersion))return {...base,status:'hash-mismatch'};
+ if(inputs.some(m=>m.modelId===record.modelId&&m.modelVersion===record.modelVersion))return {...base,status:'hash-mismatch'};
  return base;
 }

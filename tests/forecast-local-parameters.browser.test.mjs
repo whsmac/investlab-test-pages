@@ -16,6 +16,21 @@ test('original model config bytes match record version independently of performa
  await p.locator('#fvVersion').selectOption('latest');await state('a|2','byte-match');assert.equal(await row('a|1').count(),0);await p.locator('#fvVersion').selectOption('all');await state('a|1','byte-match');
  const wrong={...a,components:[{...a.components[0],method:'changed'}]};await p.locator('#fvParametersFile').setInputFiles(file('wrong.json',wrong));await p.waitForFunction(()=>document.getElementById('fvParametersStatus').textContent.includes('0/3건'));await state('a|1','hash-mismatch');await state('a|2','not-supplied');await p.locator('#fvParametersFile').setInputFiles([file('a.json',a),file('copy.json',a)]);await p.waitForFunction(()=>document.getElementById('fvParametersStatus').textContent.includes('중복'));await state('a|1','not-supplied');
  await p.locator('#fvParametersConsent').uncheck();assert.equal(await p.locator('#fvParametersFile').isDisabled(),true);await p.locator('#fvParametersConsent').check();await p.locator('#fvParametersFile').setInputFiles(file('a.json',a));await p.waitForFunction(()=>document.getElementById('fvParametersStatus').textContent.includes('1/3건'));
+ // Withdraw while file access is pending. Completion cannot repopulate the panel.
+ await p.evaluate(async()=>{
+  const file=document.getElementById('fvParametersFile'),f=file.files[0];
+  const bytes=await f.arrayBuffer();
+  let finish;
+  f.arrayBuffer=()=>new Promise(resolve=>{finish=resolve;});
+  const pending=file.onchange();
+  document.getElementById('fvParametersConsent').click();
+  finish(bytes);
+  await pending;
+ });
+ await state('a|1','not-supplied');
+ assert.equal(await p.locator('[data-parameter-kind]').count(),0);
+ assert.equal(await p.locator('#fvParametersStatus').textContent(),'설정 자료 미연결');
+ assert.deepEqual(await Promise.all(stable.map(s=>p.locator(s).textContent())),before);
  await p.locator('#fvConsent').uncheck();assert.equal(await p.locator('#fvParametersConsent').isChecked(),false);assert.equal(await p.locator('#fvParametersFile').isDisabled(),true);assert.equal(await p.locator('[data-fv-parameter-record]').count(),0);assert.deepEqual(errors,[]);
  }finally{await ctx.close();}}}finally{await browser.close();}});
 

@@ -23,3 +23,24 @@ test('863 exact model characteristics and declared configuration availability, l
  const legacy=await readLocalForecastParameters(raw(original),{consent:true});assert.equal(legacy.characteristics,null);assert.equal(matchLocalForecastParameters([legacy],{...record,parametersHash:legacy.byteHash}).timeStatus,'not-declared');
  for(const bad of [{...enriched,availableAt:'2024-01-02'},{...enriched,characteristics:''},{...enriched,characteristics:'x'.repeat(2001)},{...enriched,characteristics:[]},{...enriched,unexpected:'x'}])await assert.rejects(()=>readLocalForecastParameters(raw(bad),{consent:true}));
 });
+
+test('23-84 local file contents stay bound to the parsed bytes and cannot grant approval',async()=>{
+ const bytes=raw(original),m=await readLocalForecastParameters(bytes,{consent:true});
+ const record={modelId:m.modelId,modelVersion:m.modelVersion,parametersHash:m.byteHash};
+ const match=(...items)=>matchLocalForecastParameters(items,record);
+ for(const claim of ['approved','role','revoked','hypothesis','modelEligible']){
+  await assert.rejects(readLocalForecastParameters(bytes,{consent:true,[claim]:true}),/이용조건/);
+  await assert.rejects(readLocalForecastParameters(raw({...original,[claim]:true}),{consent:true}),/설정 형식/);
+ }
+ for(const copy of [structuredClone(m),{...m,modelEligible:true},{...m,components:[]}]){
+  for(const result of [match(copy),match(m,copy)]){
+   assert.equal(result.status,'unverified-input');
+   assert.equal(result.manifest,null);
+   assert.equal(result.modelEligible,false);
+  }
+ }
+ for(const item of [m,m.components,...m.components,...m.components.map(c=>c.indicators)])assert.ok(Object.isFrozen(item));
+ assert.throws(()=>{m.components[0].method='unverified';},TypeError);
+ assert.equal(match(m).status,'byte-match');
+ assert.equal(match(m).manifest.modelEligible,false);
+});

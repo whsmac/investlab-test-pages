@@ -14,7 +14,7 @@ export function mountForecastParametersPanel(root,{recordRoot,canRead}){
  function renderRecord(node,r){
   node.replaceChildren();const m=matchLocalForecastParameters(manifests,r);node.dataset.fvParameterState=m.status;
   if(m.status!=='byte-match'){
-   const reasons={'not-supplied':'해당 원본 설정 미확보','hash-mismatch':'동일 모델 버전의 파일과 기록 설정 해시 불일치','identity-mismatch':'설정 해시는 일치하나 모델 ID 또는 버전 불일치','duplicate':'동일 설정 지문 중복','post-issue':'선언 설정 가용시각이 예측 발행 이후 · 당시 설정 표시 보류','issue-time-unavailable':'예측 발행시각 확인 불가 · 당시 설정 표시 보류'};
+   const reasons={'unverified-input':'원본 파일을 다시 선택하세요','not-supplied':'해당 원본 설정 미확보','hash-mismatch':'동일 모델 버전의 파일과 기록 설정 해시 불일치','identity-mismatch':'설정 해시는 일치하나 모델 ID 또는 버전 불일치','duplicate':'동일 설정 지문 중복','post-issue':'선언 설정 가용시각이 예측 발행 이후 · 당시 설정 표시 보류','issue-time-unavailable':'예측 발행시각 확인 불가 · 당시 설정 표시 보류'};
    el(node,'p',reasons[m.status]+' · 당시 실제 지표 목록·가중치 원문 미확보 · 기록 해시만으로 내용 일치 판정 불가');return 0;
   }
   const d=el(node,'details');el(d,'summary','기록 설정 해시 일치 · 입력 분석 설정 보기');
@@ -26,8 +26,11 @@ export function mountForecastParametersPanel(root,{recordRoot,canRead}){
   return 1;
  }
  function sync(next=records){
+  if(manifests.length&&(!canRead()||!consent.checked)){
+   ++generation;manifests=[];warning='';consent.checked=false;file.disabled=true;file.value='';
+  }
   records=next??[];const map=new Map(records.map(r=>[r.seriesId+'|'+r.version,r]));let matched=0;
-  for(const node of recordRoot.querySelectorAll('[data-fv-parameter-record]')){const r=map.get(node.dataset.fvParameterRecord);if(r)matched+=renderRecord(node,r);else node.replaceChildren();}
+  for(const node of recordRoot.querySelectorAll('[data-fv-parameter-record]')){const r=map.get(node.dataset.fvParameterRecord);if(r)matched+=renderRecord(node,r);else{node.replaceChildren();delete node.dataset.fvParameterState;}}
   status.textContent=warning||(!manifests.length?'설정 자료 미연결':'입력 설정 파일 '+manifests.length+'개 · 선택 예측 '+matched+'/'+records.length+'건 바이트·모델 식별 일치 · 실제 검증 0건');
  }
  function invalidate(){++generation;manifests=[];warning='';file.value='';file.disabled=!consent.checked||!canRead();sync();}
@@ -37,7 +40,8 @@ export function mountForecastParametersPanel(root,{recordRoot,canRead}){
   try{
    if(!canRead()||!consent.checked||!files.length||files.length>MAX_PARAMETER_FILES||files.some(f=>!f.size||f.size>MAX_PARAMETER_BYTES))throw Error('예측자료 및 설정 이용조건, 파일 수·용량 확인');
    const next=await Promise.all(files.map(async f=>readLocalForecastParameters(await f.arrayBuffer(),{consent:true})));
-   if(token!==generation||!canRead()||!consent.checked)return;
+   if(token!==generation)return;
+   if(!canRead()||!consent.checked){consent.checked=false;invalidate();return;}
    if(new Set(next.map(m=>m.byteHash)).size!==next.length)throw Error('동일 설정 파일 중복 · 한 파일만 선택하세요');
    manifests=next;warning='';sync();
   }catch(e){if(token===generation){warning='설정 대조 보류: '+e.message;sync();}}
