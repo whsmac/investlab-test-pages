@@ -1,6 +1,6 @@
 import {showRates,showPairs} from './phase2-warning-summary.mjs';
 import {researchModelLabel,researchIndexLabel,researchObservationPeriod} from './phase2-research-display.mjs';
-import {reviewDirectionalWarningCohort} from '../analysis/phase2-warning-review.mjs';
+import {compareWarningDirections,reviewDirectionalWarningCohort} from '../analysis/phase2-warning-review.mjs';
 import {reviewDirectionalForecastCandidate} from '../analysis/shared-directional-forecast-candidate.mjs';
 import {createDirectionalTracking} from '../analysis/shared-directional-tracking.mjs';
 import {compareDirectionalRule,compareWarningModelVersions,MODEL_VERSION_REVIEW_FORMAT,createWarningModelVersionHistory,MODEL_VERSION_HISTORY_FORMAT,reviewWarningModelReadiness} from '../analysis/shared-directional-rule-review.mjs';
@@ -33,11 +33,68 @@ function renderReadiness(root,plan){
 function resetRule(clearFile=true){ruleEpoch++;if(clearFile)$('drFile').value='';$('drFile').disabled=!packet||!$('dwConsent').checked;$('drRun').disabled=!packet||!$('dwConsent').checked||!$('drFile').files.length;$('drResults').replaceChildren();$('drStatus').textContent='변경 검토 미연결 · 기존 기준 유지';}
 const context=()=>({rationale:$('dwRationale').value,counterEvidence:$('dwCounter').value,invalidation:$('dwInvalidation').value});
 function invalidateCandidate(){$('dwCandidate').replaceChildren();$('dwTrackSave').disabled=true;}
-function clear(keepHistory=false){epoch++;packet=null;if(!keepHistory)versionHistory.reset();resetRule();$('dwMetrics').replaceChildren();$('dwAudit').replaceChildren();invalidateCandidate();$('dwPreview').disabled=true;$('dwStatus').textContent='방향별 연구자료 미연결 · 실제 평가 0건';for(const id of ['dwAnchor','dwRationale','dwCounter','dwInvalidation'])$(id).value='';}
+const opposite=document.createElement('details');
+opposite.id='dwOpposite';$('dwMetrics').after(opposite);
+line(opposite,'summary','급등과 급락을 같은 기간으로 비교');
+line(opposite,'p','반대 방향의 로컬 경보 파일을 추가하세요. 같은 기간에 두 기준이 모두 충족될 수 있습니다. 한쪽 확률로 반대 방향을 추정하지 않습니다.');
+const oppositeFile=line(line(opposite,'label','반대 방향 JSON'),'input','');
+oppositeFile.id='dwOppositeFile';oppositeFile.type='file';oppositeFile.accept='.json,application/json';oppositeFile.disabled=true;
+const oppositeClear=line(opposite,'button','추가 자료 해제');oppositeClear.type='button';
+const oppositeResult=line(opposite,'div','');oppositeResult.id='dwOppositeResult';
+let oppositeEpoch=0;
+function clearOpposite(){
+ oppositeEpoch++;oppositeFile.value='';oppositeFile.disabled=!packet||!$('dwConsent').checked;
+ oppositeResult.replaceChildren();
+}
+oppositeClear.onclick=clearOpposite;
+function drawDirections(r){
+ const root=oppositeResult;root.replaceChildren();
+ const scope=line(line(root,'label','비교 대상'),'select','');
+ scope.id='dwTimingScope';scope.style.cssText='min-height:44px;max-width:100%;font-size:16px';
+ scope.append(new Option('전체 공통 기간 '+r.all.n+'건','all'));
+ if(r.mode==='declared-issued')scope.append(new Option('발행·기록 일치 '+r.atIssue.n+'건','atIssue'));
+ const area=line(root,'section','');
+ function draw(){
+  area.replaceChildren();
+  const s=r[scope.value];
+  line(area,'p',researchIndexLabel(r.ticker)+' · '+researchObservationPeriod(r.horizon)+' · 전체 계획 '+r.planned+'건 중 선택 '+s.n+'건');
+  line(area,'p','급등 '+s.up.events+'건 · 급락 '+s.down.events+'건 · 양쪽 충족 '+s.both+'건 · 양쪽 미충족 '+s.neither+'건');
+  if(s.both)line(area,'p','둘 다 충족한 기간 중 급등 먼저 '+s.upFirst+'건 · 급락 먼저 '+(s.both-s.upFirst)+'건');
+  for(const [name,side] of [['급등',s.up],['급락',s.down]]){
+   const box=line(area,'section','');box.dataset.directionSummary=name;
+   line(box,'h4',name+' '+side.movePct+'% 이상 · 경보 기준 '+pct(side.threshold));
+   if(!side.minimumSampleMet)line(box,'p','표본 부족 · 실제 성과 판정 보류');
+   if(!s.n)continue;
+   for(const m of side.metrics){
+    const row=line(box,'details','');
+    line(row,'summary',researchModelLabel(m.modelId)+' · '+m.version+' · 포착 '+m.tp+' · 미탐 '+m.fn+' · 오경보 '+m.fp+'건');
+    showRates(row,m,name);
+   }
+  }
+  const dates=line(area,'details','');
+  line(dates,'summary','선택 기간별 최초 충족일 '+s.n+'건');
+  for(const x of r.periods)if(scope.value==='all'||x.timing==='at-issue')
+   line(dates,'p',x.anchor+' → '+x.end+' · 급등 '+(x.up??'미충족')+' · 급락 '+(x.down??'미충족'));
+ }
+ scope.onchange=draw;draw();
+ const rejected=line(root,'details','');line(rejected,'summary','공통 평가 제외 '+r.excluded.length+'건');
+ for(const x of r.excluded)line(rejected,'p',x.anchor+' · '+x.reason+' · 급등 '+(statuses[x.up]??'계획 없음')+' / 급락 '+(statuses[x.down]??'계획 없음'));
+ line(root,'p','두 입력의 동일 기간만 비교합니다. 실제 거래일·발행 여부는 미검증이며 경보를 발송하지 않습니다.');
+}
+oppositeFile.onchange=async()=>{
+ const f=oppositeFile.files[0],token=++oppositeEpoch;
+ oppositeResult.textContent='자료 확인 중';
+ try{
+  if(!packet||!$('dwConsent').checked||!f||f.size>8000000)throw Error('두 파일의 이용조건과 크기를 확인하세요');
+  const text=await f.text();if(token!==oppositeEpoch)return;
+  drawDirections(compareWarningDirections(packet,JSON.parse(text),{consent:true,asOf:new Date().toISOString()}));
+ }catch(e){if(token===oppositeEpoch)oppositeResult.textContent='양방향 비교 보류 · '+(e instanceof SyntaxError?'JSON 파일 확인':e.message);}
+};
+function clear(keepHistory=false){epoch++;packet=null;clearOpposite();if(!keepHistory)versionHistory.reset();resetRule();$('dwMetrics').replaceChildren();$('dwAudit').replaceChildren();invalidateCandidate();$('dwPreview').disabled=true;$('dwStatus').textContent='방향별 연구자료 미연결 · 실제 평가 0건';for(const id of ['dwAnchor','dwRationale','dwCounter','dwInvalidation'])$(id).value='';}
 $('dwConsent').onchange=()=>{clear();$('dwFile').value='';$('dwFile').disabled=!$('dwConsent').checked;};
 $('dwClear').onclick=()=>{$('dwConsent').checked=false;$('dwConsent').onchange();};
 $('dwFile').onchange=async()=>{clear(true);const g=epoch;try{const f=$('dwFile').files[0];if(!f||f.size>8000000||!$('dwConsent').checked)throw Error('파일 및 이용조건 확인');const p=JSON.parse(await f.text());if(g!==epoch||!$('dwConsent').checked)return;const r=reviewDirectionalWarningCohort(p,{asOf:new Date().toISOString(),consent:true});if(!versionHistory.compatible(p,{consent:true,asOf:new Date().toISOString()}))versionHistory.reset();
- packet=p;resetRule();
+ packet=p;clearOpposite();resetRule();
  $('dwStatus').textContent=researchIndexLabel(r.ticker)+' · '+(r.direction==='up'?'급등':'급락')+' · '+(r.mode==='historical-simulation'?'과거 모의':'발행 선언')+' · '+researchObservationPeriod(r.horizon)+' · 기준 종가 대비 '+(r.direction==='up'?'+':'−')+r.movePct+'% · 공통 '+r.pairedCount+'/'+r.plannedCount+'건 · 기준 충족 '+r.eventCount+'건 · '+(r.minimumSampleMet?'로컬 기술통계':'표본 부족')+' · 실제 평가 0건';
  showPairs($('dwMetrics'),r,'dwPairs');
  const event=r.direction==='up'?'급등':'급락';

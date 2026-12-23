@@ -84,3 +84,37 @@ test('simulation excludes recording lag and absent forecasts do not count as mis
  const [c]=reviewWarningCohort(p,opt).comparisons;
  assert.deepEqual([c.days,c.sessions,c.events.neither,c.events.both],[null,null,0,0]);
 });
+
+import {compareWarningDirections} from '../src/analysis/phase2-warning-review.mjs';
+test('25-68 independent opposite warnings share exact samples and allow both moves',()=>{
+ const u=directional(),dwn=directional('down');
+ for(const p of [u,dwn])p.observations.find(x=>x.date===d(1)).close=111;
+ dwn.plan.models.reverse();
+ const r=compareWarningDirections(dwn,u,opt);
+ assert.deepEqual([r.all.n,r.all.up.events,r.all.down.events,r.all.both,r.all.upFirst,r.all.neither],[4,1,2,1,1,2]);
+ assert.equal(r.all.up.metrics[0].meanLeadSessions,1);
+ assert.equal(r.all.down.metrics[0].meanLeadSessions,2);
+ assert.equal(r.all.down.metrics[0].fn,1);
+ assert.equal(r.atIssue.n,4);assert.equal(r.actualAlertsEnabled,false);
+ assert.throws(()=>compareWarningDirections(u,u,opt));
+ assert.throws(()=>compareWarningDirections(u,dwn,{...opt,consent:false}));
+});
+test('25-68 exclude either missing direction, conflicting data, input and recorded time for every model',()=>{
+ for(const change of [p=>p.issues.shift(),p=>p.observations[1].sourceRef='another',
+  p=>p.observations[2].close=50,p=>p.observations[3].availableAt=d(3)+'T22:00:00Z',
+  p=>p.issues[0].inputHash='b'.repeat(64),p=>p.issues[1].recordedAt=d(0)+'T23:00:00Z']){
+  const p=directional();change(p);
+  const r=compareWarningDirections(p,directional('down'),opt);
+  assert.equal(r.all.n,3);assert.equal(r.excluded[0].anchor,d(0));assert.equal(r.all.down.metrics[1].n,3);
+ }
+});
+test('25-68 late records stay outside immediate subset, simulation has no issue-time lead',()=>{
+ const a=directional(),b=directional('down');
+ for(const p of [a,b])p.issues[0].recordedAt=d(0)+'T23:00:00Z';
+ const r=compareWarningDirections(a,b,opt);
+ assert.deepEqual([r.all.n,r.atIssue.n,r.all.up.metrics[0].recall],[4,3,null]);
+ for(const p of [a,b])p.plan.mode='historical-simulation';
+ const s=compareWarningDirections(a,b,opt);
+ assert.equal(s.atIssue.n,0);assert.equal(s.all.down.metrics[0].meanHoursToAvailability,null);
+ b.plan.ticker='SPX';assert.throws(()=>compareWarningDirections(a,b,opt));
+});

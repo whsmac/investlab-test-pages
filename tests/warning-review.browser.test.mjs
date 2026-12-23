@@ -150,6 +150,19 @@ test('warning cohort UI, missing data, simulation, clear and privacy',async()=>{
  await p.locator('#directionalLocalReview > summary').click();await p.locator('#dwConsent').check();
  const {dropPct,...directionPlan}=fixture.plan;const upward={...fixture,format:'INVESTLAB_DIRECTIONAL_WARNING_LOCAL_V1',plan:{...directionPlan,direction:'up',movePct:dropPct},observations:fixture.observations.map(o=>({...o,close:o.close===89?111:o.close}))};await p.locator('#dwFile').setInputFiles(file(upward));await p.waitForFunction(()=>document.querySelector('#dwStatus').textContent.includes('공통 1/1건'));assert.match(await p.locator('#dwStatus').innerText(),/나스닥100 \(NDX\).*급등.*1주 \(5 관측일\).*실제 평가 0건/);assert.match(await p.locator('#dwMetrics article').first().innerText(),/기술적 분석 \(A\)/);assert.match(await p.locator('#dwMetrics article').last().innerText(),/거시경제 결합 \(B\)/);assert.match(await p.locator('#dwMetrics article').first().innerText(),/포착 1 \/ 미탐 0/);assert.match(await p.locator('#dwMetrics article').last().innerText(),/포착 0 \/ 미탐 1/);
  assert.match(await p.locator("#dwPairs").textContent(),/급등 1건/);assert.match(await p.locator("#dwMetrics article").first().innerText(),/급등 포착률 100.0% · 1[/]1건/);
+ const opposite=p.locator('#dwOppositeResult');
+ await p.locator('#dwOpposite > summary').click();
+ const down={...upward,plan:{...upward.plan,direction:'down'}};
+ await p.locator('#dwOppositeFile').setInputFiles(file(down));
+ await opposite.locator('#dwTimingScope').waitFor({state:'attached',timeout:6000});
+ assert.match(await opposite.textContent(),/급등 1건 · 급락 0건 · 양쪽 충족 0건/);
+ assert.match(await opposite.locator('[data-direction-summary="급락"]').textContent(),/포착 0 · 미탐 0 · 오경보 1건.*급락 표본 없음/s);
+ await opposite.locator('#dwTimingScope').selectOption('atIssue');
+ assert.match(await opposite.locator('[data-direction-summary="급등"]').textContent(),/평균 선행 관측일 2.00/);
+ await p.locator('#dwOppositeFile').setInputFiles(file(upward));
+ await opposite.filter({hasText:'양방향 비교 보류'}).waitFor({state:'attached',timeout:6000});
+ assert.equal(await opposite.locator('[data-direction-summary]').count(),0);
+ await p.locator('#dwOpposite > summary').click();
  await p.locator('#dwAnchor').locator('xpath=ancestor::details[1]/summary').click();await p.locator('#dwRationale').fill('합성 지지');await p.locator('#dwCounter').fill('합성 반대');await p.locator('#dwInvalidation').fill('별도 확인');await p.locator('#dwPreview').click();assert.match(await p.locator('#dwCandidate').innerText(),/검토 보류/);assert.match(await p.locator('#dwCandidate').innerText(),/팝업·이메일·모델 반영 없음/);await p.locator('#directionalRuleReview > summary').click();const rule={format:'INVESTLAB_DIRECTIONAL_RULE_REVIEW_LOCAL_V1',ticker:'NDX',direction:'up',horizon:5,movePct:10,recordedAt:'2024-01-01T00:00:00Z',evaluationFrom:anchor,evaluationTo:sessions.at(-1),proposedThreshold:.8,rationale:'합성 기준 검토'};await p.locator('#drFile').setInputFiles(file(rule));await p.locator('#drRun').click();await p.waitForFunction(()=>document.querySelector('#drStatus').textContent.includes('기존 기준 50.0% 유지'));assert.match(await p.locator('#drResults').innerText(),/포착률 100.0% → 0.0%/);assert.match(await p.locator('#drResults').innerText(),/승인 미확인/);
  assert.match(await p.locator("#drResults").innerText(),/새 미탐 1건/);assert.match(await p.locator("#drResults").textContent(),/제2 관측일 충족/);
  const vd=i=>new Date(Date.UTC(2024,1,1+i)).toISOString().slice(0,10),vm=[{id:'A',version:'v1',parametersHash:'a'.repeat(64)},{id:'B',version:'v2',parametersHash:'b'.repeat(64)}],vp={format:'INVESTLAB_DIRECTIONAL_WARNING_LOCAL_V1',plan:{ticker:'NDX',mode:'declared-issued',horizon:5,direction:'up',movePct:10,decisionThreshold:.5,models:vm,windows:[]},observations:[],issues:[]};
@@ -179,7 +192,7 @@ test('warning cohort UI, missing data, simulation, clear and privacy',async()=>{
  assert.match(preview,/급등 .*기간 중 종가 110(?:[.]0+)? 이상.*모델별 판단 엇갈림/s);
  const dl=p.waitForEvent('download');await p.locator('#dwTrackSave').click();const saved=JSON.parse(await readFile(await (await dl).path(),'utf8'));assert.equal(saved.anchor,today);assert.equal(saved.packet.plan.ticker,'NDX');assert.equal(saved.packet.observations.length,1);await p.locator('#dwRationale').fill('근거 변경');
  assert.equal(await p.locator('#dwCandidate').innerText(),'');assert.equal(await p.locator('#dwTrackSave').isDisabled(),true);
- await p.locator('#dwClear').click();assert.equal(await p.locator('#dwMetrics article').count(),0);assert.equal(await p.locator('#dwFile').isDisabled(),true);
+ await p.locator('#dwClear').click();assert.equal(await opposite.textContent(),'');assert.equal(await p.locator('#dwOppositeFile').isDisabled(),true);assert.equal(await p.locator('#dwMetrics article').count(),0);assert.equal(await p.locator('#dwFile').isDisabled(),true);
  assert.equal(await p.evaluate(()=>localStorage.length+sessionStorage.length),0);
  assert.ok(requests.every(u=>u.startsWith(origin+'/')));assert.deepEqual(errors,[]);
  }finally{await c.close();}

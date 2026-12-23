@@ -130,3 +130,57 @@ function compareWarnings(models,paired){
  }
  return result;
 }
+
+// 25-68. Independently declared probabilities. Both thresholds can be crossed
+// in a single window, so neither direction is the complement of the other.
+export function compareWarningDirections(first,second,options){
+ const a=reviewDirectionalWarningCohort(first,options),b=reviewDirectionalWarningCohort(second,options);
+ req(a.direction!==b.direction,'급등과 급락 파일을 각각 선택하세요');
+ req(a.ticker===b.ticker&&a.mode===b.mode&&a.horizon===b.horizon,'지수·발행 구분·관측기간 불일치');
+ const [up,down]=a.direction==='up'?[first,second]:[second,first];
+ const models=up.plan.models;
+ req(models.length===down.plan.models.length&&models.every(m=>down.plan.models.some(n=>
+  n.id===m.id&&n.version===m.version&&n.parametersHash===m.parametersHash)),'모델·버전·설정 불일치');
+ function index(p,r){
+  return {
+   audit:new Map(r.audit.map(w=>[w.anchor,w])),
+   windows:new Map(p.plan.windows.map(w=>[w.anchor,w])),
+   prices:new Map(p.observations.map(o=>[o.date,o])),
+   issues:new Map(p.issues.map(i=>[i.anchor+'|'+i.modelId,i]))
+  };
+ }
+ const u=index(up,a.direction==='up'?a:b),d=index(down,a.direction==='up'?b:a);
+ const anchors=[...new Set([...u.audit.keys(),...d.audit.keys()])].sort();
+ const included=[],excluded=[];
+ for(const anchor of anchors){
+  const x=u.audit.get(anchor),y=d.audit.get(anchor);
+  const omit=reason=>excluded.push({anchor,reason,up:x?.status??null,down:y?.status??null});
+  if(x?.status!=='paired'||y?.status!=='paired'){omit('평가 가능 기간 불일치');continue;}
+  const left=u.windows.get(anchor),right=d.windows.get(anchor);
+  if(left.sessions.some((s,i)=>s!==right.sessions[i])){omit('계획 관측일 불일치');continue;}
+  if(models.some(m=>{
+   const k=anchor+'|'+m.id,l=u.issues.get(k),r=d.issues.get(k);
+   return l.inputHash!==r.inputHash||['inputAvailableThrough','issuedAt','recordedAt'].some(f=>instant(l[f])!==instant(r[f]));
+  })){omit('입력 또는 발행·기록 시점 불일치');continue;}
+  if([anchor,...left.sessions].some(date=>{
+   const l=u.prices.get(date),r=d.prices.get(date);
+   return l.close!==r.close||l.sourceRef!==r.sourceRef||instant(l.availableAt)!==instant(r.availableAt);
+  })){omit('종가·출처·가용시각 불일치');continue;}
+  included.push({up:x,down:y});
+ }
+ function summary(rows){
+  const side=(key,p)=>{
+   const sample=rows.map(x=>x[key]),events=sample.filter(w=>w.actual).length;
+   return {movePct:p.plan.movePct,threshold:p.plan.decisionThreshold,events,
+    minimumSampleMet:sample.length>=50&&events>=10&&sample.length-events>=10,metrics:warningMetrics(models,sample)};
+  };
+  const both=rows.filter(x=>x.up.actual&&x.down.actual);
+  return {n:rows.length,up:side('up',up),down:side('down',down),both:both.length,
+   upFirst:both.filter(x=>x.up.firstHitDate<x.down.firstHitDate).length,
+   neither:rows.filter(x=>!x.up.actual&&!x.down.actual).length};
+ }
+ return {ticker:a.ticker,mode:a.mode,horizon:a.horizon,planned:anchors.length,excluded,
+  all:summary(included),atIssue:summary(included.filter(x=>x.up.timing==='at-issue'&&x.down.timing==='at-issue')),
+  periods:included.map(x=>({anchor:x.up.anchor,end:x.up.end,up:x.up.firstHitDate,down:x.down.firstHitDate,timing:x.up.timing})),
+  calendarVerified:false,independentlyVerified:false,actualAlertsEnabled:false,modelPromotionAllowed:false};
+}
