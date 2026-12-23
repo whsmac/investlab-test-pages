@@ -617,3 +617,41 @@ export function regimeUpdateContrast(review,maxDays,{matchIntervals=false}={}){
  const paired=[...groups.values()].filter(x=>x.updated.total&&x.retained.total);
  return {paired,unpaired:groups.size-paired.length,excluded,modelEligible:false,leadingVerified:false};
 }
+
+// One observed candidate change per adjacent pair. Attach only releases first
+// observed during a prior, stable assessment. Do not attribute the outcome to them.
+export function regimeTransitionLeads(review,maxDays){
+ if(!Number.isSafeInteger(maxDays)||maxDays<1)throw Error('관측 간격 확인 필요');
+ const rows=review.records.filter(r=>time(r.asOf)>=floor);
+ const seen=new Set(),changes=[];
+ let pending=[],interrupted=0,skipped=0;
+ for(let i=1;i<rows.length;i++){
+  const a=rows[i-1],b=rows[i];
+  for(const item of a.evidence)seen.add(publication(item));
+  if(!a.candidate||!b.candidate||days(a,b)>maxDays){
+   interrupted+=pending.length;
+   pending=[];skipped++;
+   continue;
+  }
+  if(a.candidate!==b.candidate){
+   const leads=pending.map(x=>({...x,checks:i-x.index,
+    assessmentDays:days(rows[x.index],b),availableDays:(time(b.asOf)-time(x.availableAt))/86400000}));
+   changes.push({from:a.candidate,to:b.candidate,lastPrior:a.asOf,asOf:b.asOf,id:b.id,leads});
+   pending=[];
+   continue;
+  }
+  const current=new Map();
+  for(const field of evidenceAt(b,a).fields){
+   if(!newRelease(field,seen))continue;
+   const e=field.current,key=publication(e);
+   if(!current.has(key))current.set(key,{index:i,id:b.id,asOf:b.asOf,source:e.source,
+    publishedAt:e.publishedAt,availableAt:e.availableAt,grounds:[]});
+   const x=current.get(key);
+   if(time(x.availableAt)<time(e.availableAt))x.availableAt=e.availableAt;
+   x.grounds.push({label:field.label,direction:e.direction});
+  }
+  pending.push(...current.values());
+ }
+ return {changes,withLeads:changes.filter(x=>x.leads.length).length,skipped,interrupted,
+  waiting:pending.length,leadingVerified:false,modelEligible:false};
+}

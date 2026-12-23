@@ -1,4 +1,4 @@
-import {regimePublicationTrail,regimeUpdateContrast,regimeMonthlyContext,regimeAgeReview,compareJointReleases,regimeSourceSensitivity,regimeCaseContext,compareRegimeUpdates,regimeCheckpoints,inspectRegimeCheckpoint,regimeAfterPrices,regimeOutcomeComparison} from '../analysis/phase2-regime-checkpoints.mjs';
+import {regimeTransitionLeads,regimePublicationTrail,regimeUpdateContrast,regimeMonthlyContext,regimeAgeReview,compareJointReleases,regimeSourceSensitivity,regimeCaseContext,compareRegimeUpdates,regimeCheckpoints,inspectRegimeCheckpoint,regimeAfterPrices,regimeOutcomeComparison} from '../analysis/phase2-regime-checkpoints.mjs';
 import {selectOutlookSource} from './phase2-outlook-grounds.mjs';
 import {setCycleSource,focusCycleControl} from './phase2-plan-cycle.mjs';
 import {regimeReliability,REGIME_LABELS,REGIME_GROUNDS,readRegimePacket,reviewRegimeHistory,buildRegimeConcept,REGIME_STRATEGY_TOPICS,compareRegimeMarketDirection} from '../analysis/phase2-regime-review.mjs';
@@ -391,6 +391,7 @@ function mountGapSensitivity(root,r,rateText){
    summary.replaceChildren();
    renderJointReleases(summary,r,x.maxDays);
    renderUpdateContrast(summary,r,x.maxDays);
+   renderTransitionLeads(summary,r,x.maxDays);
    const groups=compareRegimeUpdates(r,x.maxDays).filter(g=>g.eligible);
    if(!groups.length){add(summary,'p','비교할 새 발표가 없습니다.');return;}
    add(summary,'p','새 발표를 기록한 판단과 직전·직후 판단 사이를 확인합니다. 양쪽 모두 길면 직전 공백으로 한 번만 제외합니다. 후속 판단을 건너뛰지 않습니다.');
@@ -767,4 +768,34 @@ function renderOmittedOutcomes(root,horizon,inspect){
  }
  filter.onchange=reset;
  box.ontoggle=()=>{if(box.open&&!list.childElementCount)reset();};
+}
+
+function renderTransitionLeads(root,review,limit){
+ const r=regimeTransitionLeads(review,limit);
+ const box=add(root,'details','');box.id='rgTransitionLeads';box.style.overflowWrap='anywhere';
+ add(box,'summary','국면 후보가 바뀌기 전에 확인한 발표 · 변경 '+r.changes.length+'건');
+ add(box,'p','변경 전 새 발표를 확인한 경우 '+r.withLeads+'건 · 판단 누락 또는 간격 초과 '+r.skipped+'구간');
+ add(box,'p','연결 중단된 발표 '+r.interrupted+'건 · 다음 전환 미관측 발표 '+r.waiting+'건');
+ add(box,'p','직전과 같은 국면 후보를 유지한 판단에서 처음 확인된 새 발표만 연결합니다. 변경 당일 판단에 새로 들어온 자료는 제외합니다. 실제 전환 시각이나 인과관계는 확인되지 않았습니다.');
+ const items=add(box,'div',''),more=add(box,'button','이전 변경 10건 더 보기');
+ more.type='button';
+ let i=r.changes.length;
+ function show(){
+  const end=Math.max(i-10,0);
+  while(i>end){
+   const x=r.changes[--i],item=add(items,'details','');
+   add(item,'summary',REGIME_LABELS[x.from]+' → '+REGIME_LABELS[x.to]+' · '+x.asOf+' · 선행 발표 후보 '+x.leads.length+'건');
+   add(item,'p','직전 판단 '+x.lastPrior+' · 변경 확인 '+x.asOf);
+   if(!x.leads.length)add(item,'p','연결 가능한 발표가 없습니다. 선행 신호가 없었다는 뜻은 아닙니다.');
+   for(const l of x.leads){
+    const row=add(item,'section','');
+    add(row,'h4',l.source+' · 발표 '+l.publishedAt);
+    add(row,'p',l.grounds.map(g=>g.label+' '+labels[g.direction]).join(' · '));
+    add(row,'p','입력 가용시각 '+l.availableAt+' · 판단에 반영 '+l.asOf);
+    add(row,'p','변경 확인까지 가용시각 기준 '+fmt(l.availableDays)+'일 · 판단 시각 기준 '+fmt(l.assessmentDays)+'일 · 후속 판단 '+l.checks+'회');
+   }
+  }
+  more.hidden=i===0;
+ }
+ more.onclick=show;show();
 }

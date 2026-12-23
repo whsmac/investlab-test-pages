@@ -797,3 +797,25 @@ test('22-49 recorded assessment changes survive archiving, no carryover between 
  assert.equal(mergeRows([a],[b]).packet.records[1].evidence[0].reliability.level,'medium');
  b.evidence[0].source='other';assert.equal(regimeReliability(view([a,b])).rows[0].previousLevel,null);
 });
+import {regimeTransitionLeads} from '../src/analysis/phase2-regime-checkpoints.mjs';
+test('multiple releases map to a single later change without counting the transition-day release',()=>{
+ const rows=[releaseRow(1,1),releaseRow(4,2),releaseRow(6,2),releaseRow(8,7),releaseRow(10,9,'slowing'),releaseRow(11,10,'growth')];
+ const r=regimeTransitionLeads(view(rows),3);
+ assert.equal(r.withLeads,1);assert.equal(r.changes.length,2);
+ assert.deepEqual(r.changes[0].leads.map(x=>[x.availableDays,x.assessmentDays,x.checks]),[[8,6,3],[3,2,1]]);
+ assert.equal(r.changes[1].leads.length,0);
+ assert.equal(regimeTransitionLeads(view(rows,{asOf:date(8)}),3).waiting,2);
+ assert.equal(r.modelEligible,false);
+});
+test('cross-field references use latest availability and stop at gaps and missing candidates',()=>{
+ const pair=d=>[release(d),release(d,{ground:'earnings',availableAt:date(d+1)})];
+ const a=assessment(2,pair(1)),b=assessment(5,pair(3)),c=assessment(7,[],'slowing');
+ const x=regimeTransitionLeads(view([a,b,c]),3).changes[0];
+ assert.equal(x.leads.length,1);assert.equal(x.leads[0].availableDays,3);
+ assert.equal(x.leads[0].grounds.length,2);
+ for(const stop of [assessment(6,[],null),assessment(12,[])]){
+  const r=regimeTransitionLeads(view([a,b,stop,assessment(13,[],'slowing')]),3);
+  assert.equal(r.interrupted,1);assert.equal(r.withLeads,0);
+ }
+ assert.throws(()=>regimeTransitionLeads(view([]),0));
+});

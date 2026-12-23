@@ -82,6 +82,11 @@ test('22-45 same score with opposite directions, missing not neutral, isolated l
  await page.locator('#rgGapReview > summary').click();await limit.fill('10');await page.locator('#rgGapApply').click();
  assert.match(await page.locator('#rgRuns').innerText(),/직전 다른 후보 확인.*속도 비교 0건/s);
  const routes=page.locator('[data-release-paths=institution]');await routes.locator('summary').click();assert.match(await routes.innerText(),/다음 판단에서 변경 1건 .*비교 가능 1건.*성장 → 둔화 · 1건 · 판단 간격 10일/s);
+ const leadBox=page.locator('#rgTransitionLeads');
+ await leadBox.locator(':scope > summary').click();
+ assert.match(await leadBox.innerText(),/성장 → 둔화.*선행 발표 후보 2건/);
+ await leadBox.locator('div details summary').first().click();
+ assert.match(await leadBox.innerText(),/후속 판단 1회/);
  const jointBox=page.locator('#rgGapUpdates [data-joint-releases]');await jointBox.locator('summary').first().click();
  assert.match(await jointBox.innerText(),/비교 대상 2건.*방향 일치 · 다음 후보 변경 1건 \/ 비교 가능 1건.*후속 대기 1건/s);
  assert.match(await jointBox.locator('[data-joint-order="together"]').innerText(),/같은 시각 · 후보 유지 후 변경 1 \/ 비교 1건 · 이미 변경 1건/);
