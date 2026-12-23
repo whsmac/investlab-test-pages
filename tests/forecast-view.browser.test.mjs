@@ -574,3 +574,36 @@ test('forecast display shortcuts and same-interval model links preserve performa
   }finally{await c.close();}
  }}finally{await b.close();}
 });
+
+{
+const forecast=(id,modelId,baseDate,targetDate)=>({seriesId:id,version:1,revisionOf:null,ticker:'NDX',modelId,modelVersion:'fixture',parametersHash:h,inputHash:h,mode:'declared-issued',baseDate,baseClose:100,targetDate,issuedAt:baseDate+'T22:00:00Z',recordedAt:baseDate+'T22:00:00Z',inputAvailableThrough:baseDate+'T21:00:00Z',points:[{date:targetDate,value:110}]});
+const raw={format:'INVESTLAB_FORECAST_LOCAL_V1',forecasts:[forecast('a1','A','2025-01-07','2025-01-15'),forecast('b1','B','2025-01-07','2025-01-15'),forecast('a2','A','2025-01-07','2025-01-24'),forecast('b2','B','2025-01-07','2025-01-24')],observations:['2025-01-07','2025-01-15','2025-01-16','2025-01-24'].map(date=>({ticker:'NDX',date,close:100,availableAt:date+'T21:00:00Z',sourceRef:'fixture'}))};
+const calendar={format:'INVESTLAB_EXCHANGE_SESSIONS_LOCAL_V1',exchange:'NASDAQ',sourceRef:'synthetic',capturedAt:'2025-02-01T21:00:00Z',coverage:'complete-declared',from:'2025-01-07',through:'2025-01-24',sessions:['2025-01-07','2025-01-08','2025-01-10','2025-01-13','2025-01-14','2025-01-15','2025-01-16','2025-01-17','2025-01-21','2025-01-23','2025-01-24']};
+const file=(name,obj)=>({name,mimeType:'application/json',buffer:Buffer.from(JSON.stringify(obj))});
+for(const width of [1280,390,320])test('24-7 explicit horizon navigation at '+width,async()=>{const browser=await chromium.launch();try{
+ const ctx=await browser.newContext({viewport:{width,height:850},hasTouch:width<400});
+ await ctx.route('**/*',async q=>{const u=new URL(q.request().url());if(u.origin!==origin||q.request().method()!=='GET')return q.abort();const f=path.resolve(root,u.pathname.slice(1));if(!f.startsWith(root+path.sep))return q.abort();try{return q.fulfill({body:await readFile(f),contentType:f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.json')?'application/json':f.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8'});}catch{return q.fulfill({status:404,body:'missing'});}});
+ const p=await ctx.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));await p.goto(origin+'/model-review.html');await p.locator('#forecastView > details').filter({has:p.locator('#fvFile')}).locator('summary').click();await p.locator('#fvConsent').check();await p.locator('#fvFile').setInputFiles(file('forecast.json',raw));await p.waitForFunction(()=>document.querySelector('#fvStatus').textContent.includes('2개 버전'));
+ const at=id=>p.locator('#'+id);
+ await at('fvTarget').selectOption('2025-01-15');
+ await at('fpFrom').evaluate(e=>{e.value='2025-01-16';e.dispatchEvent(new Event('change'));});
+ await p.locator('#fvSessions > summary').click();
+ await at('fvSessionsConsent').check();
+ await at('fvSessionsFile').setInputFiles(file('calendar.json',calendar));
+ await p.locator('#fvSessionDurations > summary').click();
+ const go=date=>p.locator('[data-horizon-target="'+date+'"]');
+ assert.equal(await go('2025-01-15').isDisabled(),true);
+ assert.match(await go('2025-01-24').innerText(),/2주/);
+ await go('2025-01-24').click();
+ assert.equal(await at('fvBase').inputValue(),'2025-01-07');
+ assert.equal(await at('fvTarget').inputValue(),'2025-01-24');
+ assert.equal(await at('fvTo').inputValue(),'2025-01-24');
+ assert.equal(await at('fpFrom').inputValue(),'2025-01-16');
+ assert.equal(await at('fpTo').inputValue(),'2025-01-24');
+ assert.match(await p.locator('[data-session-duration=horizon]').innerText(),/10일 · 2주/);
+ await at('fvSessionsClear').click();
+ assert.equal(await p.locator('[data-horizon-target]').count(),0);
+ assert.deepEqual(errors,[]);
+ await ctx.close();
+ }finally{await browser.close();}});
+}

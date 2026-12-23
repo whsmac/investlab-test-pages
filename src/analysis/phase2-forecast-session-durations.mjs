@@ -5,7 +5,7 @@ const req=(v,m)=>{if(!v)throw Error(m);};
 const day=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&s>='2000-01-01'&&s<='2099-12-31'&&Number.isFinite(Date.parse(s))&&new Date(s).toISOString().slice(0,10)===s;
 const lower=(arr,x)=>{let l=0,h=arr.length;while(l<h){const m=(l+h)>>1;if(arr[m]<x)l=m+1;else h=m;}return l;};
 const upper=(arr,x)=>{let l=0,h=arr.length;while(l<h){const m=(l+h)>>1;if(arr[m]<=x)l=m+1;else h=m;}return l;};
-export function reviewDeclaredSessionDurations(packet,{ticker,base,target,displayFrom,displayTo,evaluationFrom,evaluationTo,pairs=null,asOf,consent=false}={}){
+export function reviewDeclaredSessionDurations(packet,{ticker,base,target,targets=[],displayFrom,displayTo,evaluationFrom,evaluationTo,pairs=null,asOf,consent=false}={}){
  const p=readLocalSessionPacket(packet,{consent,asOf}),t=parseResearchInstant(asOf);
  req((ticker==='NDX'&&p.exchange==='NASDAQ')||(ticker==='SPX'&&p.exchange==='NYSE'),'지수와 거래소 대조 대상 불일치');
  req(day(base)&&day(target)&&base<target,'예측 기준일·목표일 확인');
@@ -39,5 +39,14 @@ export function reviewDeclaredSessionDurations(packet,{ticker,base,target,displa
   }
   common={total:items.length,same:items.filter(x=>x.comparison==='same').length,different:items.filter(x=>x.comparison==='different').length,withheld:items.filter(x=>x.comparison==='withheld').length,items};
  }
- return {horizon,display,evaluation,common,conflicts,cutoff,calendarVerified:false,metricSelectionChanged:false,modelEligible:false};
+ // Only navigate to horizons present in the loaded forecast. Never round to a nearby date.
+ const choices=[];
+ for(const to of [...new Set(targets)].sort()){
+  const d=classify(base,to,'horizon');
+  if(d.declaredSessions===null)continue;
+  const years=Number(to.slice(0,4))-Number(base.slice(0,4));
+  const anniversary=[2,3].includes(years)&&to.slice(4)===base.slice(4);
+  if(d.periodLabel||anniversary)choices.push({...d,anniversaryYears:anniversary?years:null});
+ }
+ return {horizon,display,evaluation,choices,common,conflicts,cutoff,calendarVerified:false,metricSelectionChanged:false,modelEligible:false};
 }

@@ -52,7 +52,14 @@ const noteRoot=document.createElement('div');noteRoot.id='fvDetailNoteInput';par
 const detailNotesPanel=mountForecastDetailNotesPanel(noteRoot,{recordRoot:$('fvRows'),getSource:()=>packet&&$('fvConsent').checked?{packet,asOf}:null});
 let pairedSessionRows=null;
 const sessionRoot=document.createElement('div');sessionRoot.id='fvSessionInput';parameterRoot.after(sessionRoot);
-const sessionsPanel=mountForecastSessionPanel(sessionRoot,{canRead:()=>!!packet&&$('fvConsent').checked,getContext:()=>view&&data?{ticker:$('fvTicker').value,from:$('fvFrom').value,to:$('fvTo').value,asOf,observations:data.observations,base:$('fvBase').value,target:$('fvTarget').value,evaluationFrom:$('fpFrom').value,evaluationTo:$('fpTo').value,pairs:pairedSessionRows}:null});
+const sessionsPanel=mountForecastSessionPanel(sessionRoot,{
+ selectTarget(date){
+  const field=$('fvTarget');
+  if(field.value===date||![...field.options].some(o=>o.value===date))return;
+  field.value=date;
+  resetModels(false);
+ },
+ canRead:()=>!!packet&&$('fvConsent').checked,getContext:()=>view&&data?{ticker:$('fvTicker').value,from:$('fvFrom').value,to:$('fvTo').value,asOf,observations:data.observations,base:$('fvBase').value,target:$('fvTarget').value,evaluationFrom:$('fpFrom').value,evaluationTo:$('fpTo').value,targets:[...$('fvTarget').options].map(o=>o.value),pairs:pairedSessionRows}:null});
 const snapshotRoot=document.createElement('div');snapshotRoot.id='fvSnapshotInput';sessionRoot.after(snapshotRoot);
 const snapshotPanel=mountForecastSnapshotAudit(snapshotRoot,{getSource:()=>packet&&$('fvConsent').checked?{packet,asOf}:null});
 const caseRecall=mountForecastCaseRecall($('fvReopen'),{getSource:()=>packet&&$('fvConsent').checked?{packet,asOf}:null,openExact:r=>{

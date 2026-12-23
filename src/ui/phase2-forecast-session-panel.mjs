@@ -3,7 +3,7 @@ import {reviewDeclaredSessionDurations} from '../analysis/phase2-forecast-sessio
 import {buildLocalSessionDeclaration} from '../analysis/phase2-session-date-list.mjs';
 const el=(root,tag,text='')=>{const e=document.createElement(tag);e.textContent=text;root.append(e);return e;};
 const labels={'not-completed':'종료일 기준 미도달','outside-coverage':'선언 범위 밖','session-observed':'선언 거래일·관측 일치','session-missing':'선언 거래일·관측 누락','declared-closed-observed':'선언 비거래일에 관측 있음','declared-closed':'선언 비거래일'};
-export function mountForecastSessionPanel(root,{getContext,canRead}){
+export function mountForecastSessionPanel(root,{getContext,canRead,selectTarget}){
  const panel=el(root,'details');panel.id='fvSessions';el(panel,'summary','거래일 목록과 관측일 대조 (로컬)');
  el(panel,'p','직접 확보한 거래일 목록의 선언 범위와 선택 조회기간을 비교합니다. 나스닥100은 NASDAQ, S&P500은 NYSE를 거래소 대조 대상으로 사용합니다. 지수 발행기관 거래일의 독립 검증은 아닙니다. 날짜는 UTC 전일까지 비교하며 현재일·미래일은 판정하지 않습니다.');
  const cl=el(panel,'label',' 거래일 파일 이용조건 및 선언 범위 확인');const consent=document.createElement('input');consent.type='checkbox';consent.id='fvSessionsConsent';cl.prepend(consent);
@@ -46,10 +46,24 @@ export function mountForecastSessionPanel(root,{getContext,canRead}){
    const durationLabels={'declared-completed':'로컬 선언 거래일','declared-schedule':'현재일·미래일 포함 선언 일정 (확정 거래일 아님)','checkpoint-conflict':'저장 확인점 불일치 · 기간 분류 보류','coverage-incomplete':'전체 기간 미확보','endpoint-not-session':'기준일 또는 목표일이 선언 거래일 아님','invalid-range':'기간 선택 확인'};
    const textFor=d=>d.declaredSessions===null?durationLabels[d.status]:durationLabels[d.status]+' '+d.declaredSessions+'일'+(d.periodLabel?' · '+d.periodLabel:d.type==='horizon'?' · 18번 고정 명칭 없음':'');
    for(const [k,name] of [['horizon','예측기간'],['display','그래프 조회기간'],['evaluation','성과 평가기간']]){const d=durations[k],n=el(duration,'p',name+' '+(d.from||'미선택')+' ~ '+(d.to||'미선택')+' · '+(d.calendarDays===null?'':d.calendarDays+' 달력일 · ')+textFor(d));n.dataset.sessionDuration=k;}
+   if(selectTarget){
+    const box=el(duration,'div');
+    el(box,'strong','예측기간으로 이동');
+    el(box,'p','1주·2주·1개월·3개월·6개월·1년은 선언 거래일 수, 2년·3년은 달력상 같은 월·일을 사용합니다. 현재 기준일의 입력 예측 중 정확히 일치하는 기간만 표시합니다.');
+    if(!durations.choices.length)el(box,'p','이동 가능한 기간이 없습니다. 목표일은 직접 선택할 수 있습니다.');
+    for(const d of durations.choices){
+     const title=[d.periodLabel,d.anniversaryYears&&d.anniversaryYears+'년(달력)'].filter(Boolean).join(' / ');
+     const b=el(box,'button',title+' · '+d.to+' · '+d.declaredSessions+'거래일'+(d.status==='declared-schedule'?' · 예정':''));
+     b.type='button';b.dataset.horizonTarget=d.to;b.disabled=d.to===c.target;
+     b.style.minHeight='44px';b.style.maxWidth='100%';b.style.whiteSpace='normal';
+     b.onclick=()=>{if(result.contains(b)&&consent.checked&&canRead())selectTarget(d.to);};
+    }
+    el(box,'p','목표일을 바꾸면 해당 기간의 그래프와 모델 목록, 비교 결과를 갱신합니다. 성과 조회 시작일과 종료일은 유지합니다.');
+   }
    if(durations.common){const g=durations.common,n=el(duration,'p','기존 동일 달력일 표본 '+g.total+'건 · 동일 선언 거래일 수 '+g.same+'건 · 다른 거래일 수 '+g.different+'건 · 보류 '+g.withheld+'건');n.id='fvSessionPairCounts';const d=el(duration,'details');d.id='fvSessionPairDetails';d.open=pairsWereOpen;el(d,'summary','기존 공통 표본별 기간 비교');for(const x of g.items.slice(0,30)){const n=el(d,'p',x.from+' ~ '+x.to+' · '+textFor(x)+' · '+({same:'같음',different:'다름',withheld:'비교 보류'}[x.comparison]));n.dataset.sessionPair=x.comparison;}if(g.items.length>30)el(d,'p','처음 30건 표시 · 평가기간을 좁혀 확인하세요.');}
    else el(duration,'p','기존 동일 표본 평가 결과 미확보 (2개 이상 모델 및 최초/최신 선택 필요)');
    el(duration,'p','5/10/20/60/120/240 선언 거래일에만 기존 18번 명칭을 적용하며, 2년·3년 고정 거래일 수를 임의 정의하지 않습니다. 실제 성과 표본이나 오차를 변경하지 않습니다.');
-   el(result,'p','이 점검은 예측값·그래프·오차·성과 집계에 반영하지 않습니다. 실제 원문·자료 권한 및 거래일 정확성은 독립 검증 전입니다.');
+   el(result,'p','목록 대조만으로는 예측값·그래프·오차·성과 집계를 바꾸지 않습니다. 실제 원문·자료 권한 및 거래일 정확성은 독립 검증 전입니다.');
   }catch(e){status.textContent='거래일 대조 보류: '+e.message;}
  }
  function invalidate(){++generation;local=null;warning='';file.value='';resetManual();sync();}

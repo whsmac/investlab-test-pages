@@ -111,3 +111,4 @@ test('common benchmark averages use only the intersection even after cropping',(
  assert.equal(get(date).gain,3);
  assert.equal(get(r.targetDate),null);
 });
+import './phase2-forecast-session-durations.test.mjs';
