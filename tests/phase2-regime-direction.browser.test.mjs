@@ -175,7 +175,10 @@ test('22-45 same score with opposite directions, missing not neutral, isolated l
  await group5.waitFor();
  await page.locator('#rgMatchedOutcomes > summary').click();assert.match(await page.locator('#rgMatchedOutcomes').innerText(),/동일 판단.*0 [/] 2건.*비교할 판단 기록이 없습니다/s);
  assert.match(await group5.innerText(),/포함 1 \/ 2건.*중복 1/s);
- await group5.locator('summary').click();
+ await group5.locator('summary').filter({hasText:/5관측 집계에서 제외된 판단 1건/}).click();
+ await group5.getByLabel('5관측 제외 사유').selectOption('overlap');
+ assert.match(await group5.innerText(),/기간 중복.*먼저 포함된 판단/s);
+ await group5.locator('summary').filter({hasText:/성장 1건 · 변화율 중앙값/}).click();
  await group5.locator('[data-outcome-evidence="conflict"]').waitFor();
  assert.match(await group5.innerText(),/상충 또는 혼재 · 하락 0 \/ 1건.*근거 2개 \/ 발표 1개 \/ 출처 1곳/s);
  assert.match(await group5.innerText(),/2024-01-09 ~ 2024-01-14/);
