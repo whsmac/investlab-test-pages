@@ -178,6 +178,28 @@ export function reviewLongHistoryInstitutionEvaluations(packet,{ticker,baseDate,
   });
   return {targetContext,referenceContext,comparison:revisionComparison(entries),id:g.id,institution:g.institution,groupId:g.groupId,target:g.target,precision:g.precision,scenario:g.scenario,evaluationStage,firstSuppliedId:g.firstSuppliedId,latestSuppliedId:g.latestSuppliedId,entries};
  });
- return {ticker,baseDate,candidates,excludedPublications:excluded,eligiblePublicationCount:records.length,forecastPath:null,sourceVerified:false,publicationVerified:false,calendarVerified:false,actualEvaluatedPairs:0,modelEligible:false};
+ return {ticker,baseDate,checkpoints:observations.map(({date,close})=>({date,close})),candidates,excludedPublications:excluded,eligiblePublicationCount:records.length,forecastPath:null,sourceVerified:false,publicationVerified:false,calendarVerified:false,actualEvaluatedPairs:0,modelEligible:false};
 }
 
+
+// 22-9. Retrospective distance to published endpoints at an observed close.
+// A later revision cannot be shown at an earlier checkpoint.
+export function institutionDistanceHistory(candidate,observations,baseDate,calendar=boundedSessions){
+ const end=targetSpan(candidate.target,candidate.precision).end;
+ const entries=candidate.entries.map(e=>({...e,day:new Date(parseResearchInstant(e.publishedAt)).toISOString().slice(0,10)}));
+ const rows=[];
+ let next=0;
+ for(const o of observations){
+  if(o.date>=baseDate||o.date>=end)continue;
+  while(next<entries.length&&entries[next].day<o.date)next++;
+  if(!next)continue;
+  const blocked=['closed','weekend'].includes(scheduledDay(o.date,calendar));
+  const status=blocked?'closed':o.close===null?'missing':'observed';
+  const distance=e=>({id:e.id,publishedAt:e.publishedAt,ambiguous:e.ambiguous,
+   target:e.ambiguous?null:e.targetValue,gap:status==='observed'&&!e.ambiguous?e.targetValue-o.close:null});
+  const first=distance(entries[0]),latest=next===1?null:distance(entries[next-1]);
+  rows.push({date:o.date,close:status==='observed'?o.close:null,status,first,latest,
+   reduction:first.gap!==null&&latest&&latest.gap!==null?Math.abs(first.gap)-Math.abs(latest.gap):null});
+ }
+ return rows;
+}

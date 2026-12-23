@@ -1,7 +1,7 @@
 import {reviewShockReleases} from '../analysis/phase2-shock-releases.mjs';
 import {mountHistoricalEventOverlay,drawHistoricalEventMarkers} from './historical-event-overlay.mjs';
 import {mountExpandedCandidateHistoryOverlay} from './expanded-candidate-history-overlay.mjs';
-import {buildLongHistoryView,reviewLongHistoryForecasts,reviewLongHistoryInstitutions,reviewLongHistoryInstitutionRevisions,reviewLongHistoryInstitutionEvaluations,reviewLongHistoryCases} from '../analysis/phase2-long-history.mjs';
+import {institutionDistanceHistory,buildLongHistoryView,reviewLongHistoryForecasts,reviewLongHistoryInstitutions,reviewLongHistoryInstitutionRevisions,reviewLongHistoryInstitutionEvaluations,reviewLongHistoryCases} from '../analysis/phase2-long-history.mjs';
 import {parseManualEventCsv} from '../analysis/phase2-manual-event-csv.mjs';
 import {calendarRangeRows,mountEventRange} from './phase2-event-range-chart.mjs';
 import {researchDateTicks} from './phase2-date-axis.mjs';
@@ -99,6 +99,28 @@ function showInstitutionRevisions(r){
  draw();
 }
 
+function drawInstitutionDistances(root,rows){
+ const box=add(root,'details');box.id='lhDistanceHistory';
+ add(box,'summary','관측일별 최초·수정 목표와 종가 대조 · '+rows.length+'개 입력일');
+ add(box,'p','조회한 과거 범위에서 목표기간 종료 전, 각 관측일보다 먼저 발표된 목표만 대조합니다. 목표와 종가의 차이는 중간 참고값입니다. 월별 전망을 추정하지 않습니다.');
+ if(!rows.length){add(box,'p','발표 이후 비교할 입력일이 없습니다.');return;}
+ const select=add(add(box,'label','대조할 입력일'),'select');select.id='lhDistanceDate';
+ select.style.cssText='min-height:44px;max-width:100%;font-size:16px';
+ for(const x of rows)select.append(new Option(x.date,x.date));
+ select.selectedIndex=rows.length-1;
+ const detail=add(box,'div');detail.id='lhDistanceDetail';detail.setAttribute('aria-live','polite');
+ function draw(){
+  detail.replaceChildren();const x=rows[select.selectedIndex];
+  add(detail,'p',x.date+' · '+(x.status==='closed'?'휴장일 · 비교 보류':x.status==='missing'?'종가 결측 · 비교 보류':'입력 종가 '+fmt(x.close)));
+  for(const [name,p] of [['최초 제공',x.first],['당시 마지막 수정',x.latest]]){
+   if(!p){add(detail,'p','이 날짜 전의 수정 전망 없음');continue;}
+   add(detail,'strong',name+' · '+p.id+' · '+p.publishedAt);
+   add(detail,'p',p.ambiguous?'동일 발표시각 상충 · 비교 보류':'목표 '+fmt(p.target)+(p.gap===null?'':' · 목표에서 종가를 뺀 값 '+fmt(p.gap)+'점'));
+  }
+  if(x.reduction!==null)add(detail,'p','최초 대비 수정 목표와 종가의 절대 거리 '+(x.reduction===0?'동일':fmt(Math.abs(x.reduction))+'점 '+(x.reduction>0?'감소':'증가')));
+ }
+ select.onchange=draw;draw();
+}
 function showInstitutionEvaluations(r){
  evaluationRoot.hidden=false;add(evaluationRoot,'summary','기관 전망기간 중간 점검 / 최종 평가');
  add(evaluationRoot,'p','기간 기준 '+r.baseDate+' · 중간 '+r.candidates.filter(g=>g.evaluationStage==='interim').length+'개 · 종료 '+r.candidates.filter(g=>g.evaluationStage==='final').length+'개. 정확한 일 목표가 종료되고 같은 날짜 종가가 제공된 경우만 최종 오차를 계산합니다. 월·연 목표는 기간 구분만 하며 임의 날짜로 환산하지 않습니다.');
@@ -121,6 +143,7 @@ function showInstitutionEvaluations(r){
    if(x.state!=='observed'||x.closed)add(output,'p','조회 범위 내 이전 관측일 '+(x.previous||'없음')+' · 다음 관측일 '+(x.next||'없음')+' · 목표일 종가 대체 금지');
   }
   if(g.referenceContext)add(output,'p','중간 참조 후보일 · '+dayLabels[g.referenceContext.schedule]);
+  drawInstitutionDistances(output,institutionDistanceHistory(g,r.checkpoints,r.baseDate));
   if(g.comparison){
    const x=g.comparison;
    const label=x.stage==='final'?'최종 절대오차':'중간 참조 종가와의 절대 거리';

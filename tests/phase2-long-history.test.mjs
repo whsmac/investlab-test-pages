@@ -115,3 +115,24 @@ test('interim distance and final improvement stay distinct, closure cannot serve
  assert.equal(checkTarget(d,[['2025-01-09',105]],'2025-01-10').entries[0].status,'closed-reference');
  assert.equal(checkTarget('2025-01',prices,'2025-02-05','month').comparison,null);
 });
+
+import {institutionDistanceHistory} from '../src/analysis/phase2-long-history.mjs';
+test('22-9 actual dates following a publication only, excluding cutoff and target, no retroactive revision',()=>{
+ const record={id:'a',groupId:'g',institution:'fixture',ticker:'NDX',publishedAt:'2024-01-02T12:00:00Z',target:'2024-01-30',precision:'day',scenario:'base',unit:'index_points',value:105,baseDate:null,baseValue:null,sourceUrl:'https://example.org/a',sourceTitle:'fixture'};
+ const p={format:'INVESTLAB_INSTITUTION_LOCAL_V1',records:[record,{...record,id:'b',publishedAt:'2024-01-25T12:00:00Z',value:103}]};
+ const o={...opts,rows:[{date:'2024-01-02',close:91},{date:'2024-01-25',close:94},...rows.slice(2)],asOf:'2024-02-03T00:00:00Z',consent:true};
+ const r=reviewLongHistoryInstitutionEvaluations(p,o),g=r.candidates[0];
+ const points=institutionDistanceHistory(g,r.checkpoints,r.baseDate);
+ assert.deepEqual(points.map(x=>x.date),['2024-01-25','2024-01-26','2024-01-29']);
+ assert.equal(points[0].latest,null);assert.equal(points[1].latest.id,'b');
+ assert.equal(points[1].reduction,2);assert.equal(points[2].latest.gap,null);
+ assert.equal(g.entries[1].finalErrorPoints,4);assert.equal(r.forecastPath,null);
+ assert.equal(institutionDistanceHistory(g,r.checkpoints,'2024-01-26').length,1);
+});
+test('22-9 conflict and closed day block numerical distances without backfilling',()=>{
+ const item={id:'a',publishedAt:'2025-01-03T22:00:00Z',targetValue:100,ambiguous:false};
+ const g={target:'2025-01',precision:'month',entries:[item,{...item,id:'b',ambiguous:true}]};
+ const points=institutionDistanceHistory(g,[{date:'2025-01-09',close:104},{date:'2025-01-10',close:108}],'2025-01-12');
+ assert.equal(points[0].status,'closed');assert.equal(points[0].first.gap,null);
+ assert.equal(points[1].first.gap,-8);assert.equal(points[1].latest.gap,null);assert.equal(points[1].reduction,null);
+});
