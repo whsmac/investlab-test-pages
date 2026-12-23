@@ -123,6 +123,13 @@ test('22-9 observation checkpoint uses prior institution statements only',async(
  assert.equal(await p.locator('#lhDistanceDate option[value="2024-01-30"]').count(),0);
  assert.equal(await p.locator('[data-lh-evaluation-record]').count(),2);
  await at('lhInstitutionConsent').uncheck();assert.equal(await detail.count(),0);
+ const statement=at('lhChart').locator('[data-policy-date="2023-09-20"]');
+ assert.equal(await statement.count(),1);
+ assert.equal(await at('lhChart').locator('[data-policy-observed]').count(),0);
+ await at('lhShowHistory').uncheck();
+ assert.equal(await statement.count(),0);
+ await at('lhShowHistory').check();
+ assert.equal(await statement.count(),1);
  assert.deepEqual(errors,[]);assert.ok(requests.every(s=>s.startsWith(origin+'/')));
  }finally{await c.close();}}}finally{await b.close();}});
 test('22-49 declared reliability and historical conflict display',async()=>{const b=await chromium.launch();try{const root=path.resolve('.'),origin='https://research.invalid';for(const width of [1280,390,320]){const c=await b.newContext({viewport:{width,height:850}});try{

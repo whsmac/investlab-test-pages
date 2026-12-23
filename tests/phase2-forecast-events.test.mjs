@@ -250,3 +250,26 @@ test('24-16 filtered event counts separate models, date pairs, versions and miss
  assert.deepEqual(summarizeErrorLinks(errors,selected),{links:4,linkedEvents:1,intervals:2,models:2,linkedRows:4,unlinkedRows:1,causalityVerified:false});
  assert.equal(summarizeErrorLinks(errors,new Map()).unlinkedRows,5);
 });
+
+import {statementDates} from '../src/analysis/phase2-statement-dates.mjs';
+import {readFileSync} from 'node:fs';
+test('24-16 preserve the statement archive and use only unique exact observation dates',()=>{
+ const input=JSON.parse(readFileSync(new URL('../docs/phase2/fomc-source-samples-20261215.json',import.meta.url)));
+ const opts={from:'2000-01-01',to:'2025-01-01',asOf:'2024-01-01T00:00:00Z'};
+ const events=statementDates({...opts,observed:[{date:'2018-12-20',value:80},{date:'2019-01-30',value:100},
+  {date:'2020-03-03',value:70},{date:'2020-03-03',value:71}]});
+ assert.equal(events.length,7);
+ assert.deepEqual(events.map(({date,value,...rest})=>rest),input.records.map(({effectiveDateSource,...rest})=>rest));
+ assert.deepEqual(events.map(x=>x.value),[null,100,null,null,null,null,null]);
+ assert.equal(events[0].date,'2018-12-19');
+ assert.equal(events[0].effectiveDate,'2018-12-20');
+});
+test('24-17 bound the automatic overlay by display range, base date, KST yesterday and publication instant',()=>{
+ const opts={from:'2023-07-26',to:'2023-09-20',asOf:'2023-09-20T18:00:00Z',observed:[]};
+ for(const delta of [{asOf:'2023-09-20T14:59:59Z'},{asOf:'2023-09-20T17:59:59Z'},
+                     {baseDate:'2023-09-19'},{to:'2023-09-19'}]){
+  assert.deepEqual(statementDates({...opts,...delta}).map(e=>e.date),['2023-07-26']);
+ }
+ assert.deepEqual(statementDates(opts).map(e=>e.date),['2023-07-26','2023-09-20']);
+ assert.deepEqual(statementDates({...opts,from:opts.to}).map(e=>e.date),['2023-09-20']);
+});

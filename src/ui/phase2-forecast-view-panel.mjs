@@ -1,3 +1,5 @@
+import {statementDates} from '../analysis/phase2-statement-dates.mjs';
+import {showStatementDates} from './phase2-statement-dates.mjs';
 import {researchModelLabel} from './phase2-research-display.mjs';
 import {mountCommonPerformance,mountLinkedWarning,showSelectedPerformance} from './phase2-forecast-linked-performance.mjs';
 import {renderEventSourceReview} from './phase2-notebook-reference-review.mjs';
@@ -148,7 +150,8 @@ function drawForecastWindow(v,root,from,to){
  const series=v.series.map(s=>({...s,visiblePoints:s.visiblePoints.filter(inWindow)})).filter(s=>s.visiblePoints.length);
  const expandedMarkers=expandedForecastProject?.(observed,{isValid:r=>Number.isFinite(r.value)&&r.value>0}).markers??[];
  const all=[...observed.map(p=>p.value),...series.flatMap(s=>s.visiblePoints.map(p=>p.predicted))];
- if(!all.length&&!visibleEvents.length){line(root,'p','선택한 표시 날짜 범위의 자료 없음');return;}
+ const statements=statementDates({from,to,asOf,observed});
+ if(!all.length&&!visibleEvents.length&&!statements.length){line(root,'p','선택한 표시 날짜 범위의 자료 없음');return;}
  if(!all.length)line(root,'p','지수·예측값 미확보 · 사건 날짜만 표시 (가격축 없음)');
  // Do not invent intermediate forecast points. Connecting supplied points is only a visual guide.
  const minT=Date.parse(from),maxT=Date.parse(to);
@@ -156,7 +159,7 @@ function drawForecastWindow(v,root,from,to){
  const x=d=>minT===maxT?177:51+278*(Date.parse(d)-minT)/(maxT-minT),y=n=>170-145*(n-(lo-pad))/(hi-lo+2*pad);
  const g=svg('svg',{viewBox:expandedMarkers.length?'0 0 350 234':'0 0 350 205',role:'img','aria-label':all.length?'입력 지수 실선 및 예측 점선·목표점':'사건 날짜만 표시 · 가격자료 미확보'});
  if(all.length)for(let i=0;i<4;i++){const value=lo-pad+(hi-lo+2*pad)*i/3,yy=y(value);g.append(svg('line',{x1:51,x2:329,y1:yy,y2:yy,stroke:'#526784',opacity:.6}),svg('text',{x:46,y:yy+3,'text-anchor':'end','font-size':10,fill:'#b2bfd5'},fmt(value)));}
- const axisDates=[...new Set([...displayDates,...visibleEvents.map(e=>e.date)])].sort().map(date=>({date}));
+ const axisDates=[...new Set([...displayDates,...visibleEvents.map(e=>e.date),...statements.map(e=>e.date)])].sort().map(date=>({date}));
  for(const t of researchDateTicks(axisDates,350,51,21,{fontSize:9,position:r=>x(r.date),calendarCadence:true})){
   const xx=x(axisDates[t.i].date);g.append(svg('line',{x1:xx,x2:xx,y1:170,y2:175,stroke:'#526784'}),svg('text',{x:xx,y:188+12*(t.line??0),'font-size':9,fill:'#b2bfd5','text-anchor':t.anchor,'data-fv-date-tick':t.label},t.label));
  }
@@ -246,6 +249,11 @@ function drawForecastWindow(v,root,from,to){
   if([...$('fvDate').options].some(o=>o.value===date)){$('fvDate').value=date;details();}
  });
  root.append(g);line(root,'p','그래프를 누르면 가장 가까운 입력 날짜를 선택합니다. 날짜 선택 메뉴도 사용할 수 있습니다. 거래일 독립 검증 전이며 점선·실선은 입력점 사이의 시각적 연결일 뿐 중간 날짜 수치를 생성하지 않습니다.').className='muted';
+ showStatementDates(root,g,statements,{
+  x,y,top:25,bottom:170,markers:$('feShowMarkers').checked,
+  models:series.map(s=>({label:model(s.modelId)+' · '+s.seriesId+' · v'+s.version,
+   points:s.visiblePoints.map(p=>({date:p.date,value:p.predicted}))}))
+ });
  syncDateCursor();syncEventMarkers();
 }
 function syncDateCursor(){

@@ -689,3 +689,47 @@ for(const width of [1280,390,320])test('24-7 explicit horizon navigation at '+wi
  await ctx.close();
  }finally{await browser.close();}});
 }
+
+test('24-16/17 archived rate statement is separate from uploaded events and price interpolation',async()=>{
+ const b=await chromium.launch();
+ try{
+  const p=await b.newPage({viewport:{width:320,height:840},serviceWorkers:'block'});
+  p.setDefaultTimeout(7000);
+  const errors=[],remote=[];
+  p.on('pageerror',e=>errors.push(e.message));
+  await p.route('**/*',async q=>{
+   const u=new URL(q.request().url());
+   if(u.origin!==origin||q.request().method()!=='GET'){remote.push(u.origin);return q.abort();}
+   const f=path.resolve(root,u.pathname.slice(1));
+   if(!f.startsWith(root+path.sep))return q.abort();
+   try{return q.fulfill({body:await readFile(f),contentType:f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.css')?'text/css':f.endsWith('.json')?'application/json':'text/javascript'});}
+   catch{return q.fulfill({status:404,body:'missing'});}
+  });
+  await p.goto(origin+'/model-review.html');
+  await p.locator('#forecastView > details').filter({has:p.locator('#fvFile')}).locator('summary').first().click();
+  await p.locator('#fvConsent').check();
+  const historical=JSON.parse(JSON.stringify(packet).replaceAll('2024-01-02','2023-09-11').replaceAll('2024-01-05','2023-09-15')
+   .replaceAll('2024-01-12','2023-09-20').replaceAll('2024-01-20','2023-09-28'));
+  await p.locator('#fvFile').setInputFiles(file(historical));
+  const chart=p.locator('#fvChart'),marker=chart.locator('[data-policy-date="2023-09-20"]');
+  await marker.waitFor({state:'attached'});
+  const dot=chart.locator('[data-policy-observed="2023-09-20"]');
+  const observation=chart.locator('[data-fv-observation-date="2023-09-20"]');
+  for(const attr of ['cx','cy'])assert.equal(await dot.getAttribute(attr),await observation.getAttribute(attr));
+  assert.equal(await chart.locator('[data-fe-marker]').count(),0);
+  const panel=chart.locator('[data-policy-dates]');
+  await panel.locator('summary').click();
+  await panel.locator('button').press('Enter');
+  assert.match(await panel.innerText(),/동결.*발표일 입력 지수 105.*입력 전망 103/s);
+  assert.match(await panel.locator('a').getAttribute('href'),/monetary20230920a.htm$/);
+  await p.locator('#feShowMarkers').evaluate(n=>n.click());
+  assert.equal(await marker.count(),0);
+  assert.equal(await panel.count(),1);
+  await p.locator('#feShowMarkers').evaluate(n=>n.click());
+  assert.equal(await marker.count(),1);
+  await p.locator('#fvTo').fill('2023-09-19');
+  assert.equal(await panel.count(),0);
+  assert.equal(await marker.count(),0);
+  assert.deepEqual(errors,[]);assert.deepEqual(remote,[]);
+ }finally{await b.close();}
+});
