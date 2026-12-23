@@ -616,6 +616,30 @@ test('734 mobile local price path windows and consent clearing',async()=>{
  assert.match(await p.locator('[data-price-case="middle"] [data-price-window="20"]').innerText(),/20\/20.*비교 가능/s);
  assert.match(await p.locator('[data-price-case="late"] [data-price-window="60"]').innerText(),/60\/60.*있음/s);
  assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
+ const causes=p.locator('#mcCauses');
+ await causes.locator('summary').click();
+ await p.locator('#mcCauseName').fill('금리 인상');
+ const enterNote=async(source,at)=>{
+  await p.locator('#mcCauseSource').fill(source);
+  await p.locator('#mcCauseAvailable').fill(at);
+  await causes.getByRole('button',{name:'근거 추가'}).click();
+ };
+ await enterNote('출처1',rows[1].date);
+ await p.locator('#mcCauseTarget').selectOption(rows[19].date);
+ await enterNote('출처1',rows[2].date);
+ const pair=p.locator('[data-cause-case="early"]');
+ assert.match(await pair.innerText(),/양쪽 지지 · 동일 출처 포함/);
+ await p.locator('#mcCauseStance').selectOption('counter');
+ await enterNote('출처2',rows[19].date);
+ assert.doesNotMatch(await pair.innerText(),/혼재/);
+ await causes.getByRole('checkbox').uncheck();assert.match(await pair.innerText(),/지지·반대 혼재/);
+ const [archive]=await Promise.all([p.waitForEvent('download'),causes.getByRole('button',{name:'비교 자료와 근거 파일 저장'}).click()]);
+ const saved=JSON.parse(await readFile(await archive.path(),'utf8'));assert.equal(saved.causeNotes.length,3);
+ await causes.getByRole('button',{name:'근거 3 삭제'}).click();assert.doesNotMatch(await pair.innerText(),/혼재/);
+ assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
+ await p.locator('#mcFile').setInputFiles(await archive.path());
+ await causes.getByRole('button',{name:'근거 3 삭제',includeHidden:true}).waitFor({state:'attached',timeout:6000});
+ assert.equal(await causes.locator('input[type=checkbox]').isChecked(),true);
  await p.locator('#mcConsent').uncheck();assert.equal(await p.locator('#mcPricePaths').count(),0);assert.deepEqual(errors,[]);
  }finally{await c.close();}}finally{await browser.close();}
 });

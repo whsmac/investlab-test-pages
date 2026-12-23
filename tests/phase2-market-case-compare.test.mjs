@@ -216,3 +216,28 @@ test('only one side meeting the declared condition swaps with the rule direction
  assert.equal(get(),'past');p.rules[0].direction='decreasing';assert.equal(get(),'current');
  p.rules[0].direction='unchanged';assert.equal(get(),'neither');
 });
+
+import {compareCauseNotes} from '../src/analysis/phase2-case-causes.mjs';
+const note={date:date(5),domain:'R02',hypothesis:'긴축 우려',stance:'support',source:'sample',availableDate:date(1)};
+test('23-139 same domain does not imply same cause, and later counter evidence stays separate',()=>{
+ const result=compareMarketCases(packet,data,opt),unchanged=structuredClone(result);
+ const current={...note,date:packet.comparisonDate,hypothesis:' 긴축  우려 '};
+ const later={...note,availableDate:note.date,stance:'counter',source:'other'};
+ const r=compareCauseNotes(result,[note,current,later,{...note,date:date(15),hypothesis:'물가'}],opt);
+ assert.equal(r.cases[0].prior.pairs[0].relation,'support');
+ assert.equal(r.cases[0].prior.pairs[0].sharedSource,true);
+ assert.equal(r.cases[0].all.pairs[0].relation,'mixed');
+ assert.deepEqual(r.cases[1].prior.commonDomains,['R02']);
+ assert.equal(r.cases[1].prior.pairs.length,0);
+ assert.equal(r.cases[2].all.comparable,false);
+ assert.equal(r.modelEligible,false);assert.equal(r.causalityVerified,false);
+ assert.deepEqual(result,unchanged);
+});
+test('23-139 reject invalid dates, unknown cases, duplicates and unconsented input',()=>{
+ const r=compareMarketCases(packet,data,opt);
+ for(const patch of [{availableDate:'2024-02-30'},{availableDate:'2024-03-02'},{domain:'R99'},{date:date(8)},{source:'  '},{verified:true},{stance:'new'}])
+  assert.throws(()=>compareCauseNotes(r,[{...note,...patch}],opt));
+ assert.throws(()=>compareCauseNotes(r,[note,{...note,source:' sample '}],opt));
+ assert.throws(()=>compareCauseNotes(r,[note],{...opt,consent:false}));
+ assert.throws(()=>compareCauseNotes(r,Array.from({length:11},(_,i)=>({...note,source:String(i)})),opt));
+});
