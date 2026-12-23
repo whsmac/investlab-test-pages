@@ -24,3 +24,4 @@ test('related original must exist at the response record timestamp',()=>{
 });
 
 test('local transcript preserves text and normalizes textarea line endings, never parses markup',()=>{const enc=new TextEncoder();assert.equal(readQuickTranscript(enc.encode('  질문\r\n답변 <script>\r  '),'AI.TXT'),'  질문\n답변 <script>\n  ');for(const v of ['','  ','a'.repeat(5001),'a\u0000b'])assert.throws(()=>readQuickTranscript(enc.encode(v),'a.txt'));assert.throws(()=>readQuickTranscript(Uint8Array.of(255),'a.txt'),/UTF-8/);assert.throws(()=>readQuickTranscript(enc.encode('valid text'),'a.pdf'));assert.equal(readQuickTranscript(enc.encode('가'.repeat(5000)),'a.txt').length,5000);});
+import './private-research-review.test.mjs';

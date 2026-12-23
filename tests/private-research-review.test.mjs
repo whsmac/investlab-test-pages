@@ -36,3 +36,34 @@ test('candidate discovery refuses invalid linked sources and never guesses from 
  }
  assert.deepEqual(privateCounterargumentCandidates(r),[]);
 });
+
+import {reviewChanges} from '../src/analysis/private-research-review.mjs';
+test('17-17 retain legacy ratings, independently change quality and impact, never promote declarations',()=>{
+ let r=savePrivateReview(start(),pri,{id:'review',now:tm(3)});
+ const full={...pri,stage:'partial',qualityReason:'one source'};
+ r=savePrivateReview(r,full,{id:'next',now:tm(4)});
+ r=savePrivateReview(r,{...full,quality:'high'},{id:'next2',now:tm(5)});
+ r=savePrivateReview(r,{...full,quality:'high',impact:'low'},{id:'next3',now:tm(6)});
+ const row=privateReviewList(r)[0];
+ assert.deepEqual(reviewChanges(row).map(x=>x.fields),[['stage','qualityReason'],['quality'],['impact']]);
+ assert.equal(row.history[0].stage,undefined);assert.equal(row.priority,false);
+ for(const x of [pri,{...full,qualityReason:' '},{...full,stage:'model'},{...full,stage:'constructor'}])
+  assert.throws(()=>savePrivateReview(r,x,{id:'next4',now:tm(7)}));
+ for(const stage of ['unconfirmed','partial','confirmed','refuted']){
+  const [x]=privateReviewList(savePrivateReview(start(),{...full,stage},{id:'p',now:tm(3)}));
+  assert.equal(x.priority,stage!=='refuted');assert.equal(x.modelEligible,false);assert.equal(x.alertEligible,false);
+ }
+});
+test('17-19 exact contrast tracks retained and changed conclusions without bridging hypotheses, versions or missing reviews',()=>{
+ let r=start();
+ for(const [i,patch] of [{},{reason:'recheck'},{refs:[b,a],conclusion:'new'},{subject:'Other hypothesis'}].entries())
+  r=savePrivateReview(r,{...con,...patch},{id:'c'+i,now:tm(i+3)});
+ const row=privateReviewList(r)[0];
+ assert.deepEqual(reviewChanges(row).map(x=>x.status),['retained','changed','different-subject']);
+ assert.equal(reviewChanges(row)[1].from,con.conclusion);
+ assert.equal(reviewChanges(privateReviewList(r.filter(x=>x.id!=='c0'||x.version!==2))[0])[0].status,'gap');
+ r=saveDraft(r,draft('A2'),{id:'a',revisionOf:'a',now:tm(7)});
+ r=savePrivateReview(r,{...con,refs:[{...a,version:2},b]},{id:'fresh',now:tm(8)});
+ assert.equal(privateReviewList(r).length,2);assert.equal(privateReviewList(r)[0].history.length,1);
+ assert.throws(()=>savePrivateReview(start(),con,{id:'early',now:tm(1)}));
+});
