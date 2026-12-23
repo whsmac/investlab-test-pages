@@ -1,3 +1,4 @@
+import {weeklyScreenText,compareStoredWeeklyReview,MAX_WEEKLY_REVIEW_BYTES} from '../analysis/shared-weekly-delivery-review.mjs';
 import {researchModelLabel,researchIndexLabel,researchObservationPeriod} from './phase2-research-display.mjs';
 import {reportDiscussionSummary} from '../analysis/shared-report-discussion-summary.mjs';
 import {archivePeriods,reportArchiveView,reportVersionNeighbors,compareReportVersionSelection,compareReportVersionContext,compareReportLongScenarios,extractReportLongScenario} from '../analysis/report-archive-view.mjs';
@@ -148,10 +149,45 @@ export function attachSharedReportWorkspace({getRecords,openOriginal,getPriority
   download.disabled=true;select.onchange=()=>{check.checked=false;download.disabled=true;notice.textContent='';};check.onchange=()=>{download.disabled=!check.checked||!select.value;};
   area.append(link,notice);detail.append(area);
  }
+ function showWeeklyVersion(area,r){
+  const panel=el('details');
+  panel.id='srWeeklyVersion';
+  panel.style.overflowWrap='anywhere';
+  panel.append(el('summary','주간 화면 표시본과 발송 준비 파일 대조'));
+  const output=el('p',''),result=el('p','');
+  output.style.whiteSpace='pre-wrap';
+  result.setAttribute('role','status');
+  const input=el('input'),label=el('label','기존 주간 검토 JSON (선택) ');
+  input.type='file';input.accept='.json,application/json';input.style.maxWidth='100%';
+  label.append(input);
+  let epoch=0;
+  const active=()=>panel.isConnected&&$('srConsent').checked&&current?.id===r.id&&current.version===r.version;
+  panel.ontoggle=()=>{
+   if(!panel.open||!active()||output.textContent)return;
+   try{output.textContent=weeklyScreenText(r,{asOf:new Date().toISOString(),requested:true,consent:true}).text;}
+   catch(e){output.textContent=e.message;}
+  };
+  input.onchange=async()=>{
+   const g=++epoch,file=input.files[0];result.textContent='';
+   if(!file||!active())return;
+   try{
+    if(file.size>MAX_WEEKLY_REVIEW_BYTES)throw Error('주간 검토 파일 용량 초과');
+    const raw=JSON.parse(await file.text());
+    if(g!==epoch||!active())return;
+    const match=await compareStoredWeeklyReview(raw,r,{asOf:new Date().toISOString(),consent:true});
+    if(g!==epoch||!active())return;
+    result.textContent='원본 일치 · v'+match.version+' · 검토 '+match.reviewedAt+' · 준비 기준 '+match.scheduledAt+
+     ' · 실제 발송 없음 · '+match.marketReview.map(x=>x.ticker+' 자료 부족 사유 '+x.note).join(' / ')+' · '+match.contentHash;
+   }catch(e){if(g===epoch&&active())result.textContent='대조 보류 · '+(e instanceof SyntaxError?'JSON 형식 오류':e.message);}
+  };
+  panel.append(el('p','선택한 버전만 대조합니다. 발송 이력이나 예약으로 등록하지 않습니다.'),label,result,output);
+  area.append(panel);
+ }
  function openSavedReport(r){if(!$('srConsent').checked){invalidate();status.textContent='합성 자료 이용 확인 필요';return;}current=structuredClone(r);renderReportDetail(detail,current);$('srSave').disabled=true;$('srDownload').disabled=!$('srConsent').checked;enableExport();status.textContent='보존된 버전 · 원본 덮어쓰기 없음';
  const n=reportVersionNeighbors(archive,r.id,r.version),area=el('section');area.id='srVersionHistory';area.append(el('h4','동일 보고서 수정 이력'),el('p','v'+r.version+' / '+n.total+'개 보존 버전 · 생성 '+r.asOf));
  const prev=btn(area,'이전 버전',()=>openSavedReport(n.previous)),next=btn(area,'다음 버전',()=>openSavedReport(n.next));prev.disabled=!n.previous;next.disabled=!n.next;
  if(n.previous){const c=compareReportVersionSelection(n.previous,r);area.append(el('p','이전 v'+n.previous.version+' 대비: 선택 추가 '+c.added.length+'건 · 제외 '+c.removed.length+'건 · 입장 분류 변경 '+c.stanceChanged.length+'건 · 순서 '+(c.orderChanged?'변경':'동일')+' · 안건 '+(c.agendaChanged?'변경':'동일')+' · 독립 검증 전'));const ctx=compareReportVersionContext(n.previous,r,{consent:true});const context=el('details');context.dataset.reportVersionContext='true';context.append(el('summary','당시 원본·전망·토론 변경 비교'),el('p','보존 원본 추가 '+ctx.added.length+'건 · 제외 '+ctx.removed.length+'건 · 같은 ID 내용 차이 '+ctx.changed.length+'건'),el('p','의견·AI 답변 보존: 이전 '+(ctx.previousDiscussionCaptured?'포함':'미포함')+' / 현재 '+(ctx.currentDiscussionCaptured?'포함':'미포함')));const fieldNames={references:'기존 전망 참고',overview:'시장 전망 경로',marketContext:'중장기 전망·이벤트·예측성과',contributions:'가설 검토성과',notices:'알림 기록'};for(const x of ctx.contextChanges)context.append(el('p',fieldNames[x.field]+' · '+(x.changed?'변경':'동일')+' · 이전 '+(x.previousPresent?'보존':'미연결')+' / 현재 '+(x.currentPresent?'보존':'미연결')));if(ctx.changed.length)context.append(el('p','동일 ID 내용 차이: '+ctx.changed.join(', ')+' · 원본 재확인 필요'));context.append(el('p','보존본 내용 비교 · 실제 원본 진위 및 독립 검증 전'));area.append(context);appendLongVersionComparison(area,n.previous,r);if(c.agendaChanged){const d=el('details');d.append(el('summary','이전·현재 안건 비교'),el('p','이전: '+n.previous.agenda),el('p','현재: '+r.agenda));area.append(d);}}
+ if(r.kind==='weekly')showWeeklyVersion(area,r);
  detail.prepend(area);attachLongRecall();
  }
  const periodNav=el('div'),periodSelect=el('select');

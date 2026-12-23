@@ -56,3 +56,18 @@ export function weeklyScreenText(raw,{asOf,consent=false,requested=false}={}){
  req(decision.display,'화면 검토 보류: '+decision.reason);
  return {text:[decision.stale?'[과거 주간 연구자료 · 최신 자료 아님]':'[주간 연구자료 · 화면만 표시]','합성 검토 자료 · 실제 이메일 미발송 · 자동 알림 없음',reportCopyText(report,{consent:true})].join('\n'),...decision,synthetic:true};
 }
+
+// Historical read only. Validate the original at review time without reopening
+// the reservation window or treating a preparation file as a delivery receipt.
+export async function compareStoredWeeklyReview(raw,selected,{asOf,consent=false}={}){
+ const now=instant(asOf),then=instant(raw?.reviewedAt);
+ req(consent===true&&now!==null&&then!==null&&then<=now,'주간 검토 시점 및 이용조건 확인');
+ const report=readSharedReport(selected,{consent});
+ req(report.kind==='weekly','주간 보고서 선택 필요');
+ const prepared=await readWeeklyReview(raw,{asOf:raw.reviewedAt,consent});
+ req(prepared.report.id===report.id&&prepared.report.version===report.version,'보고서 원본 또는 버전 불일치');
+ req(JSON.stringify(prepared.report)===JSON.stringify(report),'같은 버전의 보고서 내용 충돌');
+ return {id:report.id,version:report.version,reviewedAt:prepared.reviewedAt,
+  scheduledAt:prepared.scheduledAt,contentHash:prepared.contentHash,
+  marketReview:prepared.marketReview,actualDelivery:false,reserve:false,sendEmail:false};
+}

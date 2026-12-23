@@ -19,3 +19,17 @@ test('retry is bound to recipient account, week, report version and original con
 });
 
 test('448 monthly and custom report snapshots cannot enter weekly delivery review or reservation',async()=>{const monthly=make('monthly'),custom=assembleSharedReport({records:[],kind:'custom',start:'2024-01-01',end:'2024-01-08',asOf,id:'custom-a',selectedIds:[]},{consent:true});const prepared=await prepareWeeklyReview(input(),opt);for(const report of [monthly,custom]){assert.equal(report.actualDelivery,false);await assert.rejects(prepareWeeklyReview({...input(),report},opt),/최신 주간 보고서/);const replaced={...prepared,report};await assert.rejects(readWeeklyReview(replaced,opt));await assert.rejects(reviewWeeklyReservation(replaced,{...opt,userId:'synthetic-A',optedIn:true}));}});
+
+import {compareStoredWeeklyReview} from '../src/analysis/shared-weekly-delivery-review.mjs';
+test('26-13 exact historical version remains readable without reviving delivery eligibility',async()=>{
+ const p=await prepareWeeklyReview(input(),opt),later={...opt,asOf:'2024-04-08T03:00:00Z'};
+ const match=await compareStoredWeeklyReview(p,make(),later);
+ assert.equal(match.reserve,false);assert.equal(match.sendEmail,false);
+ assert.equal(match.actualDelivery,false);assert.equal(match.contentHash,p.contentHash);
+ await assert.rejects(reviewWeeklyReservation(p,{...later,userId:'synthetic-A',optedIn:true}));
+ for(const report of [{...make(),version:2},{...make(),id:'other'},{...make(),agenda:'다른 원문'},make('daily')])
+  await assert.rejects(compareStoredWeeklyReview(p,report,later));
+ await assert.rejects(compareStoredWeeklyReview({...p,contentHash:'invalid'},make(),later));
+ await assert.rejects(compareStoredWeeklyReview(p,make(),{...later,consent:false}));
+ await assert.rejects(compareStoredWeeklyReview(p,make(),{...later,asOf:scheduledAt}));
+});
