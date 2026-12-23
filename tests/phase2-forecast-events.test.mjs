@@ -226,3 +226,27 @@ test('same endpoints group distinct models, preserve versions and count each vis
  assert.equal(sharedErrorIntervals({...v,events:[]})[0].events.length,0);
  assert.equal(a.related.length,2);
 });
+
+import {summarizeErrorLinks} from '../src/analysis/phase2-forecast-events.mjs';
+test('24-16 indexed date windows preserve ties and inclusive bounds across kinds and models',()=>{
+ const dates=Array.from({length:14},(_,i)=>'2024-01-'+String(i+2).padStart(2,'0'));
+ const decline={...packet,mode:'decline',events:dates.map(d=>({id:'DD-'+d,observation_date:d,context_cutoff_date:d,kind:'decline'}))};
+ const visiblePoints=dates.map((date,i)=>({date,errorReturnPctPoints:i}));
+ const series=['A','A','B'].map((modelId,i)=>({modelId,seriesId:'s'+i,version:i+1,visiblePoints}));
+ for(const windowDays of [1,3,7])for(const confirmation of ['retrospective','confirmed','snapshot']){
+  const r=forecastEventContext([packet,decline],{observed:[],series},{...opt,to:'2024-01-13',windowDays,confirmation,relatedOnly:true});
+  const all=forecastEventContext([packet,decline],{observed:[],series:[]},{...opt,to:'2024-01-13',windowDays,confirmation});
+  for(const row of r.errors){
+   const expected=all.events.filter(e=>e.date<=row.date&&Date.parse(row.date)-Date.parse(e.date)<=windowDays*86400000);
+   assert.deepEqual(row.related.map(x=>x.key),expected.map(x=>x.key));
+  }
+  assert.deepEqual(r.events,all.events);
+ }
+});
+test('24-16 filtered event counts separate models, date pairs, versions and missing references',()=>{
+ const a={key:'a'},b={key:'b'},selected=new Map([['a',a]]);
+ const row={previousDate:'2024-01-03',date:'2024-01-05',modelId:'A',related:[a,b]};
+ const errors=[row,{...row,version:2},{...row,modelId:'B'},{...row,previousDate:'2024-01-02'},{...row,related:[b]}];
+ assert.deepEqual(summarizeErrorLinks(errors,selected),{links:4,linkedEvents:1,intervals:2,models:2,linkedRows:4,unlinkedRows:1,causalityVerified:false});
+ assert.equal(summarizeErrorLinks(errors,new Map()).unlinkedRows,5);
+});

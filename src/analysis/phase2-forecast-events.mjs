@@ -54,6 +54,25 @@ export function forecastEventContext(packets,view,{ticker,from,to,asOf,kind='all
   if(confirmation==='snapshot'&&e.sourceAsOf>through){excluded.snapshot++;return false;}
   return true;
  });
+ // The retained anchors remain sorted by observation date, including same-day ties.
+ const dates=numbered.map(e=>Date.parse(e.date));
+ const relatedKeys=new Set();
+ function nearby(date){
+  const end=Date.parse(date),start=end-windowDays*DAY;
+  let lo=0,hi=dates.length;
+  while(lo<hi){
+   const mid=Math.floor((lo+hi)/2);
+   if(dates[mid]<start)lo=mid+1;
+   else hi=mid;
+  }
+  const refs=[];
+  for(let i=lo;i<dates.length&&dates[i]<=end;i++){
+   const e=numbered[i];
+   refs.push({key:e.key,number:e.number,confirmationAfterError:e.confirmationDate>date});
+   if(relatedOnly)relatedKeys.add(e.key);
+  }
+  return refs;
+ }
  const errors=[],timingCounts={prior:0,previousKnown:0,currentKnown:0,simulation:0,unknown:0,gaps:0};
  for(const s of view.series){
   let prior=null,missingBetween=0;
@@ -74,7 +93,7 @@ export function forecastEventContext(packets,view,{ticker,from,to,asOf,kind='all
      }:null;
      const direction={before:prior.signed,current:p.errorReturnPctPoints,
       crossed:prior.signed*p.errorReturnPctPoints<0};
-     const related=numbered.filter(e=>e.date<=p.date&&Date.parse(p.date)-Date.parse(e.date)<=windowDays*DAY).map(e=>({key:e.key,number:e.number,confirmationAfterError:e.confirmationDate>p.date}));
+     const related=nearby(p.date);
      errors.push({timing,recordedAt:s.recordedAt,previousAvailableAt:prior.availableAt,availableAt:p.availableAt,direction,follow,seriesId:s.seriesId,modelId:s.modelId,version:s.version,date:p.date,previousDate:prior.date,previousAbsPctPoints:prior.abs,absPctPoints:abs,increasePctPoints:delta,elapsedCalendarDays:(Date.parse(p.date)-Date.parse(prior.date))/DAY,missingBetween,previousObserved:prior.observed,previousPredicted:prior.predicted,observed:Number.isFinite(p.observed)?p.observed:null,predicted:Number.isFinite(p.predicted)?p.predicted:null,related});
     }
    }
@@ -82,7 +101,6 @@ export function forecastEventContext(packets,view,{ticker,from,to,asOf,kind='all
   }
  }
  errors.sort((a,b)=>b.increasePctPoints-a.increasePctPoints||a.date.localeCompare(b.date)||a.seriesId.localeCompare(b.seriesId));
- const relatedKeys=new Set(errors.flatMap(r=>r.related.map(e=>e.key)));
  const visible=relatedOnly?numbered.filter(e=>relatedKeys.has(e.key)):numbered;
  return {priorOnly,timingCounts,confirmation,excluded,events:visible,totalEventCount:numbered.length,relatedOnly,coverage,errors,through,windowDays,firstAvailableVerified:false,causalityVerified:false,modelEligible:false};
 }
@@ -90,7 +108,7 @@ export function forecastEventContext(packets,view,{ticker,from,to,asOf,kind='all
 // Derive from the filtered references only. A source snapshot's date is
 // separate from the observation and the date of event confirmation.
 export function errorEventTimeline(error,events){
- const selected=new Map(events.map(e=>[e.key,e]));
+ const selected=events instanceof Map?events:new Map(events.map(e=>[e.key,e]));
  return error.related.flatMap(ref=>{
   const e=selected.get(ref.key);
   if(!e)return [];
@@ -255,4 +273,26 @@ export function eventDisplayWindow(confirmed,start=''){
  const nextDate=eligible[end]?.date??null;
  while(end>0&&eligible[end-1].date===nextDate)end--;
  return {events:eligible.slice(0,end),total:eligible.length,nextDate};
+}
+
+
+// Count the links still on screen. Different versions of one model can share a date pair.
+export function summarizeErrorLinks(errors,selected){
+ const linked=new Set(),intervals=new Set(),models=new Set();
+ let paths=0,links=0;
+ for(const row of errors){
+  let found=false;
+  for(const ref of row.related){
+   if(!selected.has(ref.key))continue;
+   found=true;
+   links++;
+   linked.add(ref.key);
+  }
+  if(!found)continue;
+  paths++;
+  models.add(row.modelId);
+  intervals.add(row.previousDate+'/'+row.date);
+ }
+ return {links,linkedEvents:linked.size,intervals:intervals.size,models:models.size,
+  linkedRows:paths,unlinkedRows:errors.length-paths,causalityVerified:false};
 }

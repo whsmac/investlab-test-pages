@@ -24,7 +24,7 @@ import {reviewRevisionPredictions} from '../analysis/phase2-institution-revision
 import {institutionBenchmarkPairs,compareInstitutionForecasts,compareInstitutionCohort} from '../analysis/phase2-institution-model-comparison.mjs';
 import {readInstitutionPacket} from '../analysis/phase2-institution-outlook.mjs';
 import {readForecastReview} from '../analysis/phase2-forecast-review.mjs';
-import {sharedErrorIntervals,forecastEventContext,eventDateForecasts,eventFlankErrors,eventErrorContinuity,errorEventTimeline,screenForecastEvents,explainErrorIncrease} from '../analysis/phase2-forecast-events.mjs';
+import {summarizeErrorLinks,sharedErrorIntervals,forecastEventContext,eventDateForecasts,eventFlankErrors,eventErrorContinuity,errorEventTimeline,screenForecastEvents,explainErrorIncrease} from '../analysis/phase2-forecast-events.mjs';
 import {revisionTransitionGroups,jointLossOverlap,pairedBenchmarkOutcomes,pairedForecastReview,pairedGainSensitivity,pairedConfigurationReview} from '../analysis/phase2-forecast-paired.mjs';
 import {mountForecastSnapshotAudit} from './phase2-forecast-snapshot-audit-panel.mjs';
 import {mountForecastSessionPanel} from './phase2-forecast-session-panel.mjs';
@@ -418,6 +418,11 @@ function events(v){
   for(const e of r.events)$('feSelected').append(new Option(e.number+'. '+e.date+' · '+eventNames[e.kind]+(e.confirmationDate>r.through?' · 종료 후 확인':e.sourceAsOf>r.through?' · 사후 자료':''),e.key));
   if(r.events.some(e=>e.key===prev))$('feSelected').value=prev;$('feSelected').disabled=!r.events.length;eventDetail();
   line($('feErrors'),'p','오차 증가 구간 '+r.errors.length+'건 · 증가폭 순');
+  const selectedEvents=new Map(r.events.map(e=>[e.key,e]));
+  const links=summarizeErrorLinks(r.errors,selectedEvents);
+  const summary=line($('feErrors'),'p','현재 조건에서 연결된 이벤트 '+links.linkedEvents+'건 · 모델 '+links.models+'개 · 시작일·종료일 기준 고유 구간 '+links.intervals+'개');
+  summary.dataset.errorLinkSummary='';
+  line($('feErrors'),'p','모델·버전별 오차 확대 기록 중 연결 '+links.linkedRows+'건 · 미연결 '+links.unlinkedRows+'건 · 중복 포함 연결 '+links.links+'건. 같은 날짜 구간은 한 번만 세며, 인과관계는 미확인입니다.');
   const t=r.timingCounts;
   line($('feErrors'),'p','기간 내 확대 구간 전체 · 두 종가 공개 전 기록 '+t.prior+'건 (중간 오차 누락 '+t.gaps+'건) · 직전 종가만 공개 '+t.previousKnown+'건 · 현재 종가 공개 후 또는 동시 '+t.currentKnown+'건 · 모의 '+t.simulation+'건 · 미확인 '+t.unknown+'건');
   if(r.priorOnly)line($('feErrors'),'p','예측 기록시각 기준 선별입니다. 사건 자료의 당시 가용성과 공식 거래일 연속성은 미확인입니다.');
@@ -448,7 +453,7 @@ function events(v){
     '다음 예측점 '+f.date+' · 절대오차 '+fmt(f.absolute)+' %p · '+(f.absolute<=e.previousAbsPctPoints+1e-9?'확대 전 이하':f.absolute<e.absPctPoints-1e-9?'일부 축소':f.absolute>e.absPctPoints+1e-9?'추가 확대':'유지'));
    follow.dataset.errorFollow=e.seriesId;
    const phases={prior:'직전 비교일 또는 이전',between:'비교일 사이',same:'확대일 당일',later:'확대일 이후'};
-   const timeline=errorEventTimeline(e,r.events);
+   const timeline=errorEventTimeline(e,selectedEvents);
    for(const item of timeline){
     const event=line(d,'p','#'+item.number+' · 관측 '+item.observed+' ('+phases[item.observedPhase]+') · 확인 '+item.confirmed+' ('+phases[item.confirmedPhase]+') · 자료 기준 '+item.sourceAsOf+' ('+phases[item.sourcePhase]+')');
     event.dataset.errorEventTiming=item.number;
