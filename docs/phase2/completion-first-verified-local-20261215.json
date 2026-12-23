@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-23",
-  "verifiedDevHead": "fe290fbc74e6f2f8e5e76300303dd5b3eda74547",
+  "verifiedDevHead": "a6f84bd09816957b872d65de86a929164b0b230f",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -11020,6 +11020,682 @@
       "operationalAcceptance": "pending",
       "previousRoute": "C",
       "currentRoute": "A"
+    },
+    {
+      "id": "14-8",
+      "stage": "D1",
+      "original": "화면 전면 개편 — 상위 위험분야 5개 우선 표시, 전체 16개 조회, 정렬 기능, 개별 위험분야 상세 화면 제공; 기존 보존 요지: 주요 위험분야 및 상세 분석 화면 구성 — 동적 상위 5개 표시 및 상세화면 연계; 최종 상세조건: 고위험·급속 악화 별도 노출, 상세 그래프 기본 2개 이내, 지표 선택/팝업, 기준일·발표일·출처·검증상태",
+      "scope": "동적 상위 5개와 전체 16개 정렬, 고위험·급속 악화 별도 조회 및 중복 집계 방지. 분야별 상세 그래프와 지표의 기준일·발표·출처·검증 상태 연결.",
+      "remaining": [
+        "실제 원자료 및 급속 악화 점수의 임계값 검증 및 운영수용 별도."
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/overview-risk-review.mjs",
+          "blob": "ad9b0717d0181a53b17bad4d2fd1df6642f72b10"
+        },
+        {
+          "path": "src/analysis/shared-risk-change-candidate.mjs",
+          "blob": "00ddd86d6454c97d5fe1b12eb93d2d5a918e45cc"
+        },
+        {
+          "path": "src/analysis/shared-compound-risk-candidate.mjs",
+          "blob": "faadf29ad63cac114f61ab52214a170b45fb144b"
+        },
+        {
+          "path": "src/ui/overview-risk-review-panel.mjs",
+          "blob": "1ac49ae3888a99797dc334d1b39ab999dafaafea"
+        },
+        {
+          "path": "tests/overview-risk-review.test.mjs",
+          "blob": "b74d38ac69e3a7266d059f9ad85ddba8292b066f"
+        },
+        {
+          "path": "tests/shared-risk-change-candidate.test.mjs",
+          "blob": "1d8f2dd4a280e104366c5720c9ea407ad243aa14"
+        },
+        {
+          "path": "tests/shared-compound-risk-candidate.test.mjs",
+          "blob": "7700f9684683835ecc18cd9d2b0868e809906c37"
+        },
+        {
+          "path": "tests/overview-risk-review.browser.test.mjs",
+          "blob": "d871d45d20f61632e0d13641e2080fff16d51631"
+        },
+        {
+          "path": "src/analysis/phase2-risk-component-review.mjs",
+          "blob": "41eea10d33eaae980f0ed9bd2f95b53991262c08"
+        },
+        {
+          "path": "src/analysis/phase2-core-indicators.mjs",
+          "blob": "42663ff1ccaa03f9f8b42c1557ccc1909e49c456"
+        }
+      ],
+      "ci": {
+        "runId": 51255158177,
+        "jobId": 158323686634,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact a6f84bd09816957b872d65de86a929164b0b230f · isolated UI suite. See 2387 for separate local and prior targeted evidence."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A"
+    },
+    {
+      "id": "17-17",
+      "stage": "D2",
+      "original": "정보 신뢰도와 잠재적 시장 영향력 분리 평가; 기존 보존 요지: 신뢰도와 잠재적 시장 영향력 분리 평가; 원문 상세조건: 신뢰도는 사실 가능성·검증 수준, 영향력은 사실일 경우 시장에 미칠 영향; 예시 점수는 가상값, 실제 산정 기준 검증 필요",
+      "scope": "비공개 자료의 사실 가능성·검증 단계와 사실일 경우의 잠재 영향을 별도 근거로 기록. 근거와 평가 변경 이력을 이전 형식과 함께 보존.",
+      "remaining": [
+        "실제 신뢰도 산정 기준과 시장 영향 실증 및 운영수용 별도."
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/private-research-review.mjs",
+          "blob": "4aeeaee64b1a3acf4fa5620793ead312099bd43d"
+        },
+        {
+          "path": "src/ui/private-research-review-panel.mjs",
+          "blob": "98878ec467f6c2318ee27d2de8dc3839a9605667"
+        },
+        {
+          "path": "src/analysis/knowledge-drafts.mjs",
+          "blob": "a522e7d6d7f930ba24b28d7734d6a7024f81e1cc"
+        },
+        {
+          "path": "src/ui/knowledge-center-page.mjs",
+          "blob": "a130951944d0ec369a7fbc74f702f309233c9b8e"
+        },
+        {
+          "path": "tests/private-research-review.test.mjs",
+          "blob": "55aef0a25c32d77347803e7babd73e2b5690295b"
+        },
+        {
+          "path": "tests/private-research-review.browser.test.mjs",
+          "blob": "0e2527302676674422837643d2262b5806e32abc"
+        },
+        {
+          "path": "tests/knowledge-backup.test.mjs",
+          "blob": "798776f1f4d9d0cd3abdee95d81013cda6a6f937"
+        }
+      ],
+      "ci": {
+        "runId": 51255158177,
+        "jobId": 158323686634,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact a6f84bd09816957b872d65de86a929164b0b230f · isolated UI suite. See 2387 for separate local and prior targeted evidence."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A"
+    },
+    {
+      "id": "17-19",
+      "stage": "D2",
+      "original": "상충 정보 및 기존 연구가설 반증자료 관리; 기존 보존 요지: 상충 정보와 반증자료 관리; 원문 상세조건: 상반 자료 함께 표시, 연구결론 재검토 및 변경이력 저장",
+      "scope": "명시적 반론 후보와 상반 자료 원문 두 건을 정확한 버전으로 연결. 결론 유지·변경과 이유를 보존하고 가설 변경·이력 공백은 분리.",
+      "remaining": [
+        "자료의 의미상 충돌·반증 타당성 확인과 공동 검토 및 운영수용 별도."
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/private-research-review.mjs",
+          "blob": "4aeeaee64b1a3acf4fa5620793ead312099bd43d"
+        },
+        {
+          "path": "src/ui/private-research-review-panel.mjs",
+          "blob": "98878ec467f6c2318ee27d2de8dc3839a9605667"
+        },
+        {
+          "path": "src/analysis/knowledge-drafts.mjs",
+          "blob": "a522e7d6d7f930ba24b28d7734d6a7024f81e1cc"
+        },
+        {
+          "path": "src/ui/knowledge-center-page.mjs",
+          "blob": "a130951944d0ec369a7fbc74f702f309233c9b8e"
+        },
+        {
+          "path": "tests/private-research-review.test.mjs",
+          "blob": "55aef0a25c32d77347803e7babd73e2b5690295b"
+        },
+        {
+          "path": "tests/private-research-review.browser.test.mjs",
+          "blob": "0e2527302676674422837643d2262b5806e32abc"
+        },
+        {
+          "path": "tests/knowledge-backup.test.mjs",
+          "blob": "798776f1f4d9d0cd3abdee95d81013cda6a6f937"
+        },
+        {
+          "path": "tests/private-counterargument-candidates.browser.test.mjs",
+          "blob": "b059d21b984d7fc3873806ab766d1cf81fa4637c"
+        }
+      ],
+      "ci": {
+        "runId": 51255158177,
+        "jobId": 158323686634,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact a6f84bd09816957b872d65de86a929164b0b230f · isolated UI suite. See 2387 for separate local and prior targeted evidence."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A"
+    },
+    {
+      "id": "20-12",
+      "stage": "D3",
+      "original": "과거 특정 시점 기준 모의예측; 기존 보존 요지: 과거 시점 모의예측; 원문 상세조건: 유사패턴 탐색과 과거 시점 모의예측 구분; 과거 시점 당시 이용 가능했던 자료만 분석, Pilot 기본형",
+      "scope": "과거 분석 기준일로 시세와 입력 특징을 절단해 유사 사례를 고정한다. 일반 검색과 별개로 사용자 요청 시 고정 결과에 후속 실제 경로를 비교하는 Pilot 모의예측.",
+      "remaining": [
+        "실제 시세·거시자료의 원본 및 최초 가용시각 독립 확인 및 운영수용 별도."
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-advanced-replay.mjs",
+          "blob": "c8bf53b0fdba66228ef22cff289e6f8c5389d672"
+        },
+        {
+          "path": "src/analysis/phase2-advanced-pattern-factors.mjs",
+          "blob": "0b7e91d5eea30e6f6c35d54f84da0d4e2a24da30"
+        },
+        {
+          "path": "src/analysis/phase2-pattern-evidence-filter.mjs",
+          "blob": "14ed33998b87847c087e5cb2aafcbae21a53bb01"
+        },
+        {
+          "path": "src/analysis/phase2-pattern-window.mjs",
+          "blob": "59a31463831ae331129201f54b4354aaefbad64f"
+        },
+        {
+          "path": "src/analysis/technical-patterns.mjs",
+          "blob": "f0213b16c448c554787f4a62581cb71f6aa1315d"
+        },
+        {
+          "path": "src/ui/pattern-research-page.mjs",
+          "blob": "541caa65e999d2d012bec06fc11bb9e51bab0b00"
+        },
+        {
+          "path": "tests/phase2-advanced-replay.test.mjs",
+          "blob": "06d360f5c76e9a9d91b8bec3d2a2e984f693a6ac"
+        },
+        {
+          "path": "tests/phase2-pattern-evidence-filter.test.mjs",
+          "blob": "bdf54e24f7ea26e02f5a024212c131d310d742ed"
+        },
+        {
+          "path": "tests/phase2-pattern-window.test.mjs",
+          "blob": "4e80f328ea433e73a7cbc89c765fa6da2a647b67"
+        },
+        {
+          "path": "tests/pattern-advanced-factors.browser.test.mjs",
+          "blob": "12093389e53f0f5497e0cae69f6a93b1a163148c"
+        },
+        {
+          "path": "tests/pattern-research.browser.test.mjs",
+          "blob": "343f0387b3b274da688935c51a23e9a714849d74"
+        }
+      ],
+      "ci": {
+        "runId": 51255158177,
+        "jobId": 158323686634,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact a6f84bd09816957b872d65de86a929164b0b230f · isolated UI suite. See 2387 for separate local and prior targeted evidence."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A"
+    },
+    {
+      "id": "20-14",
+      "stage": "D3",
+      "original": "분석시점 이후 정보의 예측 사용 방지; 기존 보존 요지: 미래정보 사용 방지; 원문 상세조건: 선택 분석시점 이후 발생한 사례 및 당시 미발표 경제자료 예측 사용 금지; 미래 실제 주가는 예측 완료 후 확인",
+      "scope": "분석 시작 전에 후속 관측까지 종료한 사례만 선택한다. 연결 경제자료는 당시 공표·가용 및 판본 확인 조건을 적용하고 실제 이후 시세는 결과 고정 후에만 비교.",
+      "remaining": [
+        "공식 거래일과 실제 원발표 이력·자료 이용 범위의 독립 검증 및 운영수용 별도."
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-advanced-replay.mjs",
+          "blob": "c8bf53b0fdba66228ef22cff289e6f8c5389d672"
+        },
+        {
+          "path": "src/analysis/phase2-advanced-pattern-factors.mjs",
+          "blob": "0b7e91d5eea30e6f6c35d54f84da0d4e2a24da30"
+        },
+        {
+          "path": "src/analysis/phase2-pattern-evidence-filter.mjs",
+          "blob": "14ed33998b87847c087e5cb2aafcbae21a53bb01"
+        },
+        {
+          "path": "src/analysis/phase2-pattern-window.mjs",
+          "blob": "59a31463831ae331129201f54b4354aaefbad64f"
+        },
+        {
+          "path": "src/analysis/technical-patterns.mjs",
+          "blob": "f0213b16c448c554787f4a62581cb71f6aa1315d"
+        },
+        {
+          "path": "src/ui/pattern-research-page.mjs",
+          "blob": "541caa65e999d2d012bec06fc11bb9e51bab0b00"
+        },
+        {
+          "path": "tests/phase2-advanced-replay.test.mjs",
+          "blob": "06d360f5c76e9a9d91b8bec3d2a2e984f693a6ac"
+        },
+        {
+          "path": "tests/phase2-pattern-evidence-filter.test.mjs",
+          "blob": "bdf54e24f7ea26e02f5a024212c131d310d742ed"
+        },
+        {
+          "path": "tests/phase2-pattern-window.test.mjs",
+          "blob": "4e80f328ea433e73a7cbc89c765fa6da2a647b67"
+        },
+        {
+          "path": "tests/pattern-advanced-factors.browser.test.mjs",
+          "blob": "12093389e53f0f5497e0cae69f6a93b1a163148c"
+        },
+        {
+          "path": "tests/pattern-research.browser.test.mjs",
+          "blob": "343f0387b3b274da688935c51a23e9a714849d74"
+        }
+      ],
+      "ci": {
+        "runId": 51255158177,
+        "jobId": 158323686634,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact a6f84bd09816957b872d65de86a929164b0b230f · isolated UI suite. See 2387 for separate local and prior targeted evidence."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A"
+    },
+    {
+      "id": "25-47",
+      "stage": "D2",
+      "original": "일간 헤드라인 화면 표시; 상세조건: 일간 정보는 화면에서만 표시.",
+      "scope": "시장 종합현황에 기존 일간 보고서의 등록일·발표일·원문·후속 헤드라인과 상세 이동을 표시. 발송 없음.",
+      "remaining": [
+        "실제 일간 뉴스 원본의 이용 범위·완전성 확인 및 운영수용 별도."
+      ],
+      "evidence": [
+        {
+          "path": "market-research-overview.html",
+          "blob": "d67fbf08ffdd30889d487d46456f88e5e006bb95"
+        },
+        {
+          "path": "src/analysis/shared-report-demo.mjs",
+          "blob": "661abcae84d29b3a2518117a0f38a4619b4660b6"
+        },
+        {
+          "path": "src/ui/shared-report-demo-panel.mjs",
+          "blob": "006cd1859ae242629889d1af997f49315bb46d8f"
+        },
+        {
+          "path": "src/analysis/shared-report-market-context.mjs",
+          "blob": "6830d82ae93b56a5d1680f18a94d7d0776a77d70"
+        },
+        {
+          "path": "tests/shared-report-demo.test.mjs",
+          "blob": "288862e41f118f4208010a976ad5fb98ea509af3"
+        },
+        {
+          "path": "tests/shared-report-market-context.test.mjs",
+          "blob": "a5ff51dc1e21d250404548ede2691f321fc771a4"
+        },
+        {
+          "path": "tests/shared-report-demo.browser.test.mjs",
+          "blob": "85682b0f7b906c74717ac9a1116f541629e9f4d0"
+        }
+      ],
+      "ci": {
+        "runId": 51255158177,
+        "jobId": 158323686634,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact a6f84bd09816957b872d65de86a929164b0b230f · isolated UI suite. See 2387 for separate local and prior targeted evidence."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A"
+    },
+    {
+      "id": "25-51",
+      "stage": "D2",
+      "original": "시장 위험수준 상승 및 급속 악화 경고; 상세조건: 08 및 16개 위험분야 분석의 위험수준·속도·근거를 화면에 표시.",
+      "scope": "종합현황의 연구 위험 수준·상승 속도·가속도와 지지 및 반대 근거, 입력 기준에 따른 급속 상승의 신규·지속·이탈을 화면 표시.",
+      "remaining": [
+        "실제 위험 방향·급속 상승 임계값 실증과 운영 경보 및 운영수용 별도."
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/overview-risk-review.mjs",
+          "blob": "ad9b0717d0181a53b17bad4d2fd1df6642f72b10"
+        },
+        {
+          "path": "src/analysis/shared-risk-change-candidate.mjs",
+          "blob": "00ddd86d6454c97d5fe1b12eb93d2d5a918e45cc"
+        },
+        {
+          "path": "src/analysis/shared-compound-risk-candidate.mjs",
+          "blob": "faadf29ad63cac114f61ab52214a170b45fb144b"
+        },
+        {
+          "path": "src/ui/overview-risk-review-panel.mjs",
+          "blob": "1ac49ae3888a99797dc334d1b39ab999dafaafea"
+        },
+        {
+          "path": "tests/overview-risk-review.test.mjs",
+          "blob": "b74d38ac69e3a7266d059f9ad85ddba8292b066f"
+        },
+        {
+          "path": "tests/shared-risk-change-candidate.test.mjs",
+          "blob": "1d8f2dd4a280e104366c5720c9ea407ad243aa14"
+        },
+        {
+          "path": "tests/shared-compound-risk-candidate.test.mjs",
+          "blob": "7700f9684683835ecc18cd9d2b0868e809906c37"
+        },
+        {
+          "path": "tests/overview-risk-review.browser.test.mjs",
+          "blob": "d871d45d20f61632e0d13641e2080fff16d51631"
+        }
+      ],
+      "ci": {
+        "runId": 51255158177,
+        "jobId": 158323686634,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact a6f84bd09816957b872d65de86a929164b0b230f · isolated UI suite. See 2387 for separate local and prior targeted evidence."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A"
+    },
+    {
+      "id": "25-52",
+      "stage": "D2",
+      "original": "복수 위험분야 동시 악화 및 복합 위험 경고; 상세조건: 기존 복합 위험 분석 재사용, 동일 지표 중복 반영 방지.",
+      "scope": "기존 16개 분야 조건 중 인접 시점 동시 진입을 화면에 구분. 공통 출처와 근거를 연결해 반복 지표 가산을 막고 공유 묶음이 없는 쌍만 후보로 표시.",
+      "remaining": [
+        "실제 원자료 독립성과 복합 악화 실증 및 운영 경보 및 운영수용 별도."
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/overview-risk-review.mjs",
+          "blob": "ad9b0717d0181a53b17bad4d2fd1df6642f72b10"
+        },
+        {
+          "path": "src/analysis/shared-risk-change-candidate.mjs",
+          "blob": "00ddd86d6454c97d5fe1b12eb93d2d5a918e45cc"
+        },
+        {
+          "path": "src/analysis/shared-compound-risk-candidate.mjs",
+          "blob": "faadf29ad63cac114f61ab52214a170b45fb144b"
+        },
+        {
+          "path": "src/ui/overview-risk-review-panel.mjs",
+          "blob": "1ac49ae3888a99797dc334d1b39ab999dafaafea"
+        },
+        {
+          "path": "tests/overview-risk-review.test.mjs",
+          "blob": "b74d38ac69e3a7266d059f9ad85ddba8292b066f"
+        },
+        {
+          "path": "tests/shared-risk-change-candidate.test.mjs",
+          "blob": "1d8f2dd4a280e104366c5720c9ea407ad243aa14"
+        },
+        {
+          "path": "tests/shared-compound-risk-candidate.test.mjs",
+          "blob": "7700f9684683835ecc18cd9d2b0868e809906c37"
+        },
+        {
+          "path": "tests/overview-risk-review.browser.test.mjs",
+          "blob": "d871d45d20f61632e0d13641e2080fff16d51631"
+        },
+        {
+          "path": "src/analysis/phase2-indicator-direction-review.mjs",
+          "blob": "b8de7882faaf1070773b26033d96a03a1adcbb4c"
+        }
+      ],
+      "ci": {
+        "runId": 51255158177,
+        "jobId": 158323686634,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact a6f84bd09816957b872d65de86a929164b0b230f · isolated UI suite. See 2387 for separate local and prior targeted evidence."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A"
+    },
+    {
+      "id": "25-56",
+      "stage": "D2",
+      "original": "기존 시장전망의 중요 변경사항 알림; 상세조건: 기존/최신 전망, 변경 이유 및 시점 표시.",
+      "scope": "공통 검토 화면에서 동일 기준·목표의 이전 및 최신 전망, 발행·기록 시점, 변경 이유와 중요 선언을 표시. 판본 일치 및 설명 시각 확인.",
+      "remaining": [
+        "실제 수정 원인과 중요도 검증 및 운영 발령 및 운영수용 별도."
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/shared-forecast-change-review.mjs",
+          "blob": "3e64e82ff4c1be3600957977759b6dd4e5a5a4a0"
+        },
+        {
+          "path": "src/analysis/phase2-forecast-review.mjs",
+          "blob": "954543522667b7fc6f701b93b8d97bfab2ea13c2"
+        },
+        {
+          "path": "src/ui/common-forecast-change-review-panel.mjs",
+          "blob": "67e426faa949ff198966a57a47d71a4659e437b1"
+        },
+        {
+          "path": "tests/shared-forecast-change-review.test.mjs",
+          "blob": "a78d7f3dc9e8ff53c45d06bf4a12f33baa7d2a80"
+        },
+        {
+          "path": "tests/common-alert-review.browser.test.mjs",
+          "blob": "f4f5a597b6ea559cca4da67b0fe49b15e3af9d65"
+        }
+      ],
+      "ci": {
+        "runId": 51255158177,
+        "jobId": 158323686634,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact a6f84bd09816957b872d65de86a929164b0b230f · isolated UI suite. See 2387 for separate local and prior targeted evidence."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A"
+    },
+    {
+      "id": "25-57",
+      "stage": "D2",
+      "original": "위험 완화 및 위험 해소 알림; 상세조건: 악화뿐 아니라 완화/해소 상태도 표시.",
+      "scope": "연구 점수 완화와 등급 변화, 선언한 지표 조건 해제 및 재진입을 표시. 점수 하락만으로 해제를 선언하지 않으며 결측·반복 관측을 제외.",
+      "remaining": [
+        "시장 위험 해소 실증과 운영 경보 및 운영수용 별도."
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/overview-risk-review.mjs",
+          "blob": "ad9b0717d0181a53b17bad4d2fd1df6642f72b10"
+        },
+        {
+          "path": "src/analysis/shared-risk-change-candidate.mjs",
+          "blob": "00ddd86d6454c97d5fe1b12eb93d2d5a918e45cc"
+        },
+        {
+          "path": "src/analysis/shared-compound-risk-candidate.mjs",
+          "blob": "faadf29ad63cac114f61ab52214a170b45fb144b"
+        },
+        {
+          "path": "src/ui/overview-risk-review-panel.mjs",
+          "blob": "1ac49ae3888a99797dc334d1b39ab999dafaafea"
+        },
+        {
+          "path": "tests/overview-risk-review.test.mjs",
+          "blob": "b74d38ac69e3a7266d059f9ad85ddba8292b066f"
+        },
+        {
+          "path": "tests/shared-risk-change-candidate.test.mjs",
+          "blob": "1d8f2dd4a280e104366c5720c9ea407ad243aa14"
+        },
+        {
+          "path": "tests/shared-compound-risk-candidate.test.mjs",
+          "blob": "7700f9684683835ecc18cd9d2b0868e809906c37"
+        },
+        {
+          "path": "tests/overview-risk-review.browser.test.mjs",
+          "blob": "d871d45d20f61632e0d13641e2080fff16d51631"
+        },
+        {
+          "path": "src/analysis/phase2-indicator-direction-review.mjs",
+          "blob": "b8de7882faaf1070773b26033d96a03a1adcbb4c"
+        }
+      ],
+      "ci": {
+        "runId": 51255158177,
+        "jobId": 158323686634,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact a6f84bd09816957b872d65de86a929164b0b230f · isolated UI suite. See 2387 for separate local and prior targeted evidence."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A"
+    },
+    {
+      "id": "26-2",
+      "stage": "D2",
+      "original": "일간 주요 헤드라인의 시장 종합현황 통합; 상세조건: 08 시장 종합현황에 핵심 일간 헤드라인 및 주요 이벤트/최신 시장전망 간략 표시, 상세자료는 공통 링크.",
+      "scope": "종합현황에서 일간 자료와 당일 확인 이벤트, 지수·기간별 가상 전망을 기존 보고서에 연결. 같은 시각 충돌은 요약 보류, 미연결 명시.",
+      "remaining": [
+        "실제 뉴스와 최신 전망의 적시성·완전성 검증 및 운영수용 별도."
+      ],
+      "evidence": [
+        {
+          "path": "market-research-overview.html",
+          "blob": "d67fbf08ffdd30889d487d46456f88e5e006bb95"
+        },
+        {
+          "path": "src/analysis/shared-report-demo.mjs",
+          "blob": "661abcae84d29b3a2518117a0f38a4619b4660b6"
+        },
+        {
+          "path": "src/ui/shared-report-demo-panel.mjs",
+          "blob": "006cd1859ae242629889d1af997f49315bb46d8f"
+        },
+        {
+          "path": "src/analysis/shared-report-market-context.mjs",
+          "blob": "6830d82ae93b56a5d1680f18a94d7d0776a77d70"
+        },
+        {
+          "path": "tests/shared-report-demo.test.mjs",
+          "blob": "288862e41f118f4208010a976ad5fb98ea509af3"
+        },
+        {
+          "path": "tests/shared-report-market-context.test.mjs",
+          "blob": "a5ff51dc1e21d250404548ede2691f321fc771a4"
+        },
+        {
+          "path": "tests/shared-report-demo.browser.test.mjs",
+          "blob": "85682b0f7b906c74717ac9a1116f541629e9f4d0"
+        }
+      ],
+      "ci": {
+        "runId": 51255158177,
+        "jobId": 158323686634,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact a6f84bd09816957b872d65de86a929164b0b230f · isolated UI suite. See 2387 for separate local and prior targeted evidence."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A"
+    },
+    {
+      "id": "26-10",
+      "stage": "D2",
+      "original": "화면 및 분석·수집·저장 기능의 중복 개발 방지; 상세조건: 기존 공통 데이터/분석/자료·알림 엔진 재사용, 별도 브리핑 화면·중복 수집/저장/발송 엔진 제외.",
+      "scope": "기존 브리핑 주소는 이전 안내로 유지하고 보고서 읽기·보관 및 공통 화면 알림 경로를 재사용. 두 연구 도구에서 통합 지식센터로 직접 이동.",
+      "remaining": [
+        "운영 환경의 수집·보관·발송 중복 여부 확인 및 운영수용 별도."
+      ],
+      "evidence": [
+        {
+          "path": "news-briefing.html",
+          "blob": "2d93824d8705e482d92e2627fbd9927921b93ecf"
+        },
+        {
+          "path": "knowledge-center.html",
+          "blob": "ce4a43873028449755238f59182551ebbce0bddd"
+        },
+        {
+          "path": "research-dashboard.html",
+          "blob": "9ae1ef68ba4a37bb3aefd3211b74d4255a54d08b"
+        },
+        {
+          "path": "research-ai.html",
+          "blob": "031a800b20314a7ee4e73ceb7eac0bc2db137a3c"
+        },
+        {
+          "path": "src/ui/shared-report-demo-panel.mjs",
+          "blob": "006cd1859ae242629889d1af997f49315bb46d8f"
+        },
+        {
+          "path": "src/analysis/shared-report-demo.mjs",
+          "blob": "661abcae84d29b3a2518117a0f38a4619b4660b6"
+        },
+        {
+          "path": "src/analysis/shared-report-archive-local.mjs",
+          "blob": "4892c450e9817b353076b56c48f6bebb66932b90"
+        },
+        {
+          "path": "src/ui/common-alert-review-panel.mjs",
+          "blob": "bda4d1e661b786e1bd63e15f71313f1015865b4f"
+        },
+        {
+          "path": "tests/current-briefing-responsibility.test.mjs",
+          "blob": "1a8f70f9592db68ed393c493a1143cce0f1d75ed"
+        },
+        {
+          "path": "tests/phase2-menu-integration.test.mjs",
+          "blob": "d570a1bb932ffda4eb21700d58b34db7c62b8399"
+        },
+        {
+          "path": "tests/shared-report-archive-local.test.mjs",
+          "blob": "23c9060c3be6f8496482bc8360546e010dd56259"
+        }
+      ],
+      "ci": {
+        "runId": 51255158177,
+        "jobId": 158323686634,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact a6f84bd09816957b872d65de86a929164b0b230f · isolated UI suite. See 2387 for separate local and prior targeted evidence."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A"
     }
   ],
   "pending": [
@@ -11052,12 +11728,12 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 236,
+    "developmentCompletionVerified": 248,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 236,
-      "B": 128,
-      "C": 123,
+      "A": 248,
+      "B": 124,
+      "C": 115,
       "D": 48
     }
   },
