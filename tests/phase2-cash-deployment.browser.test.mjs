@@ -167,3 +167,4 @@ test('22-5 structural assumptions and prior changes',async()=>{const b=await chr
  assert.equal(await p.locator('#hrAnnualCompare [data-annual-scenario=base]').count(),1);
  await at('hrConsent').uncheck();assert.equal(await at('hrAnnualCompare').count(),0);assert.deepEqual(errors,[]);
  }finally{await c.close();}}}finally{await b.close();}});
+import './phase2-allocation-replay.browser.test.mjs';

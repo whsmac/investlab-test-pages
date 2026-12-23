@@ -122,3 +122,4 @@ test('unrecovered partial bounce uses last observation and peak opening basis',(
  assert.equal(d.versusPeak.to,d.rebound.to);approx(d.versusPeak.change,-400000);
  approx(d.versusPeak.items[0].points,-40);approx(d.rebound.items[0].points,20);
 });
+import './phase2-valuation-bridge.test.mjs';

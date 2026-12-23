@@ -118,3 +118,16 @@ function worstInterval(opening,rows){
   firstBelowAgain:firstRelapse?.date??null,recoveredAt:recovered?.date??null,
   requiredPct:trough.valueKrw>0?pct(peak.valueKrw,trough.valueKrw):null};
 }
+
+// A history-only input does not claim any security positions or forecast paths.
+export const HISTORY_FORMAT='INVESTLAB_VALUATIONS_LOCAL_V1';
+export function reviewHistoryOnly(packet,{consent=false,ticker,baseDate,months}={}){
+ req(consent===true&&exact(packet,['format','history'])&&packet.format===HISTORY_FORMAT,'평가 이력 전용 파일과 동의 필요');
+ req(['NDX','SPX'].includes(ticker),'전망 지수 확인 필요');
+ const targetDate=scenarioTargetDate(baseDate,months);
+ const history=reviewValuationHistory(packet.history,{baseDate});
+ req(history.intervalCount>0&&history.lastDate===baseDate,'기준일까지 두 개 이상의 평가점 필요');
+ req(history.lastValueKrw>0,'전략 시작 평가액 확인 필요');
+ return {historyOnly:true,ticker,baseDate,months,targetDate,history,initialKrw:history.lastValueKrw,
+  historyLink:'declared-history-only',sourceVerified:false};
+}

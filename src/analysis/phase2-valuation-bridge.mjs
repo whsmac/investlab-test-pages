@@ -7,7 +7,7 @@ const near=(a,b)=>Number.isFinite(a)&&Number.isFinite(b)&&Math.abs(a-b)<=0.01;
 export function connectValuations(review,allocation,consent){
  if(consent!==true)throw Error('평가자료의 로컬 사용을 확인하세요.');
  if(!allocation)throw Error('먼저 여섯 가지 자산배분 전략 비교를 계산하세요.');
- if(!review||review.historyLink!=='declared-date-value-match')throw Error('평가 이력의 마지막 날짜와 평가액이 가상 시작점과 일치해야 합니다.');
+ if(!review||!(review.historyOnly===true?review.historyLink==='declared-history-only':review.historyLink==='declared-date-value-match'))throw Error('평가 이력의 마지막 날짜와 평가액이 가상 시작점과 일치해야 합니다.');
  const h=review.history;
  if(!h?.intervalCount||!Number.isFinite(h.netFlowKrw)||!Number.isFinite(h.investmentChangeKrw))
   throw Error('입출금이 명시된 과거 평가 구간이 하나 이상 필요합니다.');
@@ -209,4 +209,27 @@ export function valuationRange(original,start,month){
   row.returnPct=100*row.future/window.simulationStart;
  }
  return {...window,rows,target:schedule[count-1].date,[visibleStages]:count};
+}
+
+// A single observation or checkpoint, never an interpolated daily balance.
+export function valuationAt(view,date,scenario){
+ const index=view.observations.findIndex(o=>o.date===date);
+ if(index>=0){
+  const o=view.observations[index],prev=view.observations[index-1];
+  const net=view.observations.slice(1,index+1).reduce((sum,x)=>sum+x.flow,0);
+  if(!near(view.opening+net+o.change,o.value))throw Error('평가일 누계 확인 필요');
+  return {date,kind:'history',value:o.value,net,investment:o.change,flow:o.flow,
+   interval:prev?o.value-prev.value-o.flow:null};
+ }
+ const rows=view.rows.filter(r=>r.scenario===scenario);
+ if(rows.length!==6||new Set(rows.map(r=>r.strategy)).size!==6)throw Error('시장 가정별 여섯 전략 확인 필요');
+ const strategies=rows.map(r=>{
+  const p=valuationBreakdown(view,r.strategy,scenario).find(x=>x.date===date);
+  if(!p)throw Error('선택한 전망 범위에서 평가일을 확인하세요.');
+  return {...p,strategy:r.strategy};
+ });
+ const hold=strategies.find(r=>r.strategy==='hold');
+ if(!hold)throw Error('장기보유 기준 확인 필요');
+ return {date,kind:'simulation',scenario,net:view.net,past:view.past,
+  strategies:strategies.map(r=>({...r,vsHold:r.value-hold.value}))};
 }

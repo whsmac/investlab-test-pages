@@ -1,4 +1,4 @@
-import {valuationSigns,valuationRange,historyPreset,valuationChartData,compareValuationPaths} from '../analysis/phase2-valuation-bridge.mjs';
+import {valuationAt,valuationSigns,valuationRange,historyPreset,valuationChartData,compareValuationPaths} from '../analysis/phase2-valuation-bridge.mjs';
 const styles={optimistic:['#4bd5a5','9 4'],base:['#ffcc67','4 3'],pessimistic:['#ff899f','2 4']};
 const fmt=n=>n.toLocaleString('ko-KR',{maximumFractionDigits:2});
 const axis=n=>new Intl.NumberFormat('ko-KR',{notation:'compact',maximumFractionDigits:1}).format(n);
@@ -46,6 +46,7 @@ export function mountValuationChart(parent,original,strategies,labels,onRange){
    make(body,'p','전망은 연결된 '+schedule.at(-1).month+'개월 경로에서 '+bridge.target+'까지 표시합니다. 조회기간 변경으로 전략을 다시 계산하지 않습니다.');
   }catch(e){onRange(null);make(body,'p',e.message);return;}
   onRange(bridge);
+  mountCheckpoint(body,bridge,strategies,labels,scenario.value);
   const split=make(body,'details');split.id='spChartFlows';
   make(split,'summary',bridge.start+' ~ '+bridge.end+' · 순입출금 '+fmt(bridge.net)+'원 · 투자 변화 '+fmt(bridge.past)+'원');
   make(split,'p','시작 평가액 '+fmt(bridge.opening)+'원 · 평가액 증감 '+fmt(bridge.closing-bridge.opening)+'원 · 기준일 평가액 '+fmt(bridge.closing)+'원');
@@ -169,4 +170,37 @@ export function mountValuationChart(parent,original,strategies,labels,onRange){
  from.onchange=()=>{past.value='manual';draw();};
  past.onchange=until.onchange=strategy.onchange=mode.onchange=scenario.onchange=reference.onchange=draw;
  draw();
+}
+
+function mountCheckpoint(parent,view,strategies,labels,market){
+ const panel=make(parent,'details');panel.id='spCheckpoint';
+ make(panel,'summary','날짜별 입출금과 여섯 전략의 손익 비교');
+ const select=make(make(panel,'label','평가일 '),'select');select.id='spCheckpointDate';
+ for(const o of view.observations)make(select,'option','입력 '+o.date).value=o.date;
+ for(const p of view.rows[0].path)make(select,'option','가상 '+p.date).value=p.date;
+ select.value=view.end;
+ const field=make(panel,'label','시장 가정 '),choice=make(field,'select');choice.id='spCheckpointMarket';
+ for(const [id,label] of Object.entries(labels))make(choice,'option',label).value=id;
+ choice.value=market==='all'?'base':market;
+ const out=make(panel,'div');out.setAttribute('aria-live','polite');
+ function show(){
+  out.replaceChildren();
+  const r=valuationAt(view,select.value,choice.value);
+  field.hidden=r.kind==='history';
+  if(field.hidden){
+   make(out,'p','입력 평가액 '+fmt(r.value)+'원');
+   make(out,'p',r.interval===null?'조회 시작점 · 직전 구간 제외':'직전 평가 이후 순입출금 '+fmt(r.flow)+'원 · 투자 변화 '+fmt(r.interval)+'원');
+   make(out,'p','조회 시작 이후 누적 순입출금 '+fmt(r.net)+'원 · 누적 투자 변화 '+fmt(r.investment)+'원');
+   return;
+  }
+  make(out,'p',labels[r.scenario]+' · 과거 순입출금 '+fmt(r.net)+'원 · 과거 투자 변화 '+fmt(r.past)+'원 · 미래 추가 입출금 없음');
+  if(r.strategies[0].offset)make(out,'p','가상 시작액 차이 '+r.strategies[0].offset.toLocaleString('ko-KR',{maximumFractionDigits:8})+'원은 투자 변화에서 제외했습니다.');
+  for(const x of r.strategies){
+   const card=make(out,'article');card.dataset.checkpointStrategy=x.strategy;
+   make(card,'strong',strategies[x.strategy]+' · 가상 평가액 '+fmt(x.value)+'원');
+   make(card,'p','가상 손익 '+fmt(x.future)+'원 · 장기보유 대비 '+fmt(x.vsHold)+'원');
+   make(card,'p','과거 투자 변화와 가상 손익 합계 '+fmt(x.investment)+'원');
+  }
+ }
+ select.onchange=choice.onchange=show;show();
 }

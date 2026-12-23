@@ -296,3 +296,30 @@ test('each displayed return and hold gap uses the visible checkpoint including c
   }
  }
 });
+
+import {HISTORY_FORMAT,reviewHistoryOnly} from '../src/analysis/phase2-security-paths.mjs';
+import {valuationAt} from '../src/analysis/phase2-valuation-bridge.mjs';
+const only={format:HISTORY_FORMAT,history:packet.history},options={...basis,consent:true};
+test('22-39 valuations alone use exactly the same six strategies, dates and cash changes',()=>{
+ const linked=connectValuations(reviewHistoryOnly(only,options),a,true);
+ assert.deepEqual(linked,connectValuations(r,a,true));
+ const v=valuationRange(linked,linked.start,2);
+ assert.equal(valuationAt(v,v.start).interval,null);
+ assert.equal(valuationAt(v,v.end).interval,50);
+ const x=valuationAt(v,v.target,'optimistic');
+ assert.equal(x.strategies.length,6);
+ for(const y of x.strategies){
+  assert.equal(y.investment,50+y.future);
+  assert.equal(y.vsHold,y.value-x.strategies.find(z=>z.strategy==='hold').value);
+ }
+ assert.throws(()=>valuationAt(v,linked.target,'base'));
+ assert.throws(()=>valuationAt(v,v.target,'unknown'));
+});
+test('22-39 partial history, identifiers, mismatches and missing cash flows cannot link',()=>{
+ assert.throws(()=>reviewHistoryOnly(only,{...options,consent:false}));
+ assert.throws(()=>reviewHistoryOnly({...only,account:'x'},options));
+ for(const change of [{date:'2023-12-31'},{externalNetFlowKrw:null},{valueKrw:999},{valueKrw:0}]){
+  const sample=structuredClone(only);Object.assign(sample.history[1],change);
+  assert.throws(()=>connectValuations(reviewHistoryOnly(sample,options),a,true));
+ }
+});
