@@ -1,3 +1,5 @@
+import {OUTLOOK_FORMAT} from '../analysis/phase2-outlook-comparison.mjs';
+import {renderOutlooks,outlookInput} from './phase2-outlook-comparison.mjs';
 import {reviewMacroWithBlsMetadata} from '../analysis/phase2-institution-bls-release-reconciliation.mjs';
 import {BLS_LOCAL_METADATA} from '../analysis/phase2-institution-bls-local-catalog.mjs';
 import {reviewInstitutionMacro,compareMacroCommonWindows} from '../analysis/phase2-institution-macro-review.mjs';
@@ -13,7 +15,15 @@ const fmt=x=>x===null?'비교 불가':new Intl.NumberFormat('ko-KR',{maximumFrac
 function add(parent,tag,text){const n=document.createElement(tag);n.textContent=text;parent.append(n);return n;}
 function validCut(){const t=parseResearchInstant(asOf.value);return t!==null&&t<=Date.now();}
 function clear(message='자료 미연결'){++epoch;root.replaceChildren();file.value='';status.textContent=message;}
-function controls(){asOf.disabled=!active()||!consent.checked;file.disabled=!active()||!consent.checked||!validCut();}
+const editor=outlookInput(panel,value=>{
+ clear();
+ try{
+  if(!active()||!validCut()||!consent.checked)throw Error('이용조건과 시각 확인');
+  renderOutlooks(root,status,JSON.parse(value),{asOf:asOf.value,consent:true});
+  root.scrollIntoView({block:'nearest'});
+ }catch(e){root.replaceChildren();status.textContent=e instanceof SyntaxError?'전망 JSON 형식 확인':e.message;}
+},()=>clear('편집 중 · 전망 비교하기를 눌러 확인하세요.'));
+function controls(){asOf.disabled=!active()||!consent.checked;file.disabled=!active()||!consent.checked||!validCut();editor.sync(!file.disabled);}
 function reset(){consent.checked=false;asOf.value='';clear();controls();}
 const blsLabels={'definition-mismatch':'지표 정의 불일치','revision-not-established':'수정 발표 계보 미확인','no-reviewed-release-sample':'기존 검토 표본 없음','release-metadata-mismatch':'발표 메타데이터 불일치','release-metadata-match':'발표 메타데이터 일치','not-reviewed':'대조 미실시'};
 function renderBls(x){
@@ -111,6 +121,7 @@ consent.addEventListener('change',()=>{if(!consent.checked)reset();else controls
 asOf.addEventListener('input',()=>{clear(validCut()?'비교 JSON을 선택하세요':'유효한 과거 또는 현재 기준시각을 입력하세요');controls();});
 $('imClear').addEventListener('click',reset);
 file.addEventListener('change',async()=>{
+ editor.erase();
  const token=++epoch,f=file.files[0],cut=asOf.value;root.replaceChildren();status.textContent='자료 검토 중';
  try{
   if(!active()||!consent.checked||!validCut()||!f||!f.size||f.size>2000000)throw Error('invalid');
@@ -119,6 +130,7 @@ file.addEventListener('change',async()=>{
   const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),x=>x.toString(16).padStart(2,'0')).join('');
   if(token!==epoch||!active()||!consent.checked||cut!==asOf.value)return;
   const options={consent:true,asOf:cut};
+  if(raw?.format===OUTLOOK_FORMAT){renderOutlooks(root,status,raw,options);return;}
   const {comparison:result,metadata}=raw.series?.some(s=>s.id==='LNS14000000')
    ?reviewMacroWithBlsMetadata(raw,{...options,...BLS_LOCAL_METADATA})
    :{comparison:reviewInstitutionMacro(raw,options)};

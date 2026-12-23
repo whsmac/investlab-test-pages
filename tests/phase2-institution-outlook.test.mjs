@@ -76,3 +76,4 @@ test('27 early close remains usable without substituting an adjacent session',()
  const r=reviewInstitutionUnitConversion([base],{asOf:'2026-12-14T00:00:00Z',ticker:'SPX',consent:true,referenceDate:date,observations:[{date,close:80}]});
  assert.equal(r.referenceClosed,false);assert.equal(r.rows[0].commonReturn,25);
 });
+import './phase2-outlook-comparison.test.mjs';

@@ -3,7 +3,20 @@ const a={id:'a',groupId:'g1',institution:'fixture A',ticker:'SPX',publishedAt:'2
 const rows=[a,{...a,id:'b',groupId:'g2',institution:'fixture B',value:120},{...a,id:'c',publishedAt:'2024-02-01T12:00:00Z',value:110},{...a,id:'d',unit:'qualitative',value:'fixture only'}];
 test('institution group summary on actual page, unit filter and consent reset at three widths',async()=>{const b=await chromium.launch();try{const root=path.resolve('.'),origin='https://research.invalid';for(const width of [1280,390,320]){const c=await b.newContext({viewport:{width,height:850}});try{
  const requests=[];await c.route('**/*',async q=>{const u=new URL(q.request().url());requests.push(u.href);if(u.origin!==origin||q.request().method()!=='GET')return q.abort();const f=path.resolve(root,u.pathname.slice(1));if(!f.startsWith(root+path.sep))return q.abort();try{return q.fulfill({body:await readFile(f),contentType:f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8'});}catch{return q.fulfill({status:404,body:'missing'});}});
- const p=await c.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));await p.goto(origin+'/institution-outlook.html');await p.locator('#institutionConsent').check();await p.locator('#institutionFile').setInputFiles({name:'fixture.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({format:'INVESTLAB_INSTITUTION_LOCAL_V1',records:rows}))});
+ const p=await c.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));await p.goto(origin+'/institution-outlook.html');await p.locator('#institutionMacroReview > details > summary').click();
+ const editor=p.locator('#imOutlookEditor'),input=editor.locator('textarea');
+ await p.locator('#imConsent').check();await p.locator('#imAsOf').fill('2024-04-01T00:00:00Z');
+ await editor.getByText('합성 예시 넣기').click();await editor.getByText('전망 비교하기').click();
+ const outlook=p.locator('#imOutlooks');
+ assert.match(await outlook.innerText(),/GDP · 2024-Q2.*중앙값 2.5.*신용 위축 2개 그룹/s);
+ await outlook.locator('[data-outlook-id="a"] summary').click();
+ assert.match(await outlook.innerText(),/판단 전제 · 수요 유지/);
+ const raw=JSON.parse(await input.inputValue());raw.records[0].value=null;
+ await input.fill(JSON.stringify(raw));assert.equal(await outlook.count(),0);
+ await editor.getByText('전망 비교하기').click();assert.match(await outlook.innerText(),/두 그룹 미만으로 비교 보류/);
+ await p.locator('#imConsent').uncheck();assert.equal(await input.inputValue(),'');assert.equal(await outlook.count(),0);
+ await p.locator('#institutionMacroReview > details > summary').click();
+ await p.locator('#institutionConsent').check();await p.locator('#institutionFile').setInputFiles({name:'fixture.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({format:'INVESTLAB_INSTITUTION_LOCAL_V1',records:rows}))});
  await p.locator('#institutionGroupSummary').waitFor({state:'visible'});assert.equal(await p.locator('#institutionGroupRows tr').count(),1);assert.match(await p.locator('#institutionGroupRows').innerText(),/115 포인트/);assert.match(await p.locator('#institutionGroupRows').innerText(),/2 \/ 2/);assert.match(await p.locator('#institutionGroupRows').innerText(),/1 \/ 0 \/ 0/);assert.match(await p.locator('#institutionGroupRows').innerText(),/5 포인트/);assert.match(await p.locator('#institutionGroupRows').innerText(),/100% \/ 0% \/ 0%/);
  const counts=p.locator('#institutionScopeCounts');
  assert.match(await counts.innerText(),/등록 대상 미연결 · 전망 입력 2개/);
