@@ -32,7 +32,29 @@ export function reportCandidates(records,{kind,end,start,asOf}){
  const chosen=new Set();
  function visit(r){if(chosen.has(r.id))return;chosen.add(r.id);for(const id of r.parent_ids)visit(by.get(id));}
  inPeriod.forEach(visit);
- return eligible.filter(r=>chosen.has(r.id)).sort((a,b)=>instant(b.created_at)-instant(a.created_at)||a.id.localeCompare(b.id)).map(r=>({id:r.id,title:r.title||r.body.slice(0,70),reason:kstAlertDay(r.created_at)>=p.start?'기간 내 등록':'기간 내 토론의 원본',kind:r.entry_kind,author:r.author_id}));
+ const feedback=new Map();
+ for(const r of inPeriod)if(r.entry_kind==='feedback'){
+  for(const parent of new Set(r.parent_ids))feedback.set(parent,(feedback.get(parent)??0)+1);
+ }
+ return eligible.filter(r=>chosen.has(r.id)).sort((a,b)=>instant(b.created_at)-instant(a.created_at)||a.id.localeCompare(b.id)).map(r=>({id:r.id,directFeedback:feedback.get(r.id)??0,title:r.title||r.body.slice(0,70),reason:kstAlertDay(r.created_at)>=p.start?'기간 내 등록':'기간 내 토론의 원본',kind:r.entry_kind,author:r.author_id}));
+}
+
+// Match canonical local records and their entire parent chain. Activity never sets rank.
+export function alignReportPriorities(candidates,records,transfer){
+ const local=readSharedDemoPacket({format:SHARED_DEMO_FORMAT,records},{consent:true});
+ const current=new Map(local.map(r=>[r.id,r]));
+ const previous=new Map(transfer.records.map(r=>[r.id,r]));
+ const allowed=new Set(candidates.map(c=>c.id)),cache=new Map();
+ function matches(id){
+  if(cache.has(id))return cache.get(id);
+  const now=current.get(id),prior=previous.get(id);
+  const same=!!now&&!!prior&&allowed.has(id)&&Object.keys(now).every(k=>JSON.stringify(now[k])===JSON.stringify(prior[k]))&&now.parent_ids.every(matches);
+  cache.set(id,same);
+  return same;
+ }
+ const linked=transfer.selection.candidates.filter(x=>allowed.has(x.entryId));
+ const ranked=linked.filter(x=>matches(x.entryId));
+ return {ranked,unmatched:linked.length-ranked.length};
 }
 export const MAX_REPORT_CONTRIBUTION_BYTES=1500000;
 export const REPORT_CONTRIBUTION_LABELS=Object.freeze({'unreviewed':'미검토','conflicting':'결과 상충','insufficient':'표본·기간 부족','scope-changed':'비교 범위 변경','inputs-changed':'입력 변경 확인','follow-up':'추가 검토 후보','deteriorated':'악화 관측','unchanged':'변화 없음','mixed':'지표별 혼재'});

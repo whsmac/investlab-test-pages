@@ -104,3 +104,16 @@ test('26-2 latest dated references are scoped by index, horizon and model, never
   assert.equal(x.conflict,true);assert.equal(x.historicalMedianPct,null);assert.equal(x.matchCount,null);
  }
 });
+import {alignReportPriorities} from '../src/analysis/shared-report-demo.mjs';
+test('weekly and monthly feedback counts exclude future entries and never award priority to changed ancestors',()=>{
+ const input=appendDemoShared(records,{...base,entry_kind:'feedback',parent_ids:[id(1)],request_id:id(30)},{author:'A',id:id(20),now:'2026-12-14T05:00:00Z',consent:true}).records;
+ for(const kind of ['weekly','monthly']){
+  const rows=reportCandidates(input,{...opts,kind});
+  assert.equal(rows.find(c=>c.id===id(1)).directFeedback,1);
+  assert.equal(rows.find(c=>c.id===id(2)).directFeedback,0);
+  const transfer={records:structuredClone(input),selection:{candidates:[{entryId:id(2)},{entryId:id(20)}]}};
+  assert.deepEqual(alignReportPriorities(rows,input,transfer),{ranked:[{entryId:id(2)}],unmatched:0});
+  transfer.records[0].body='different';
+  assert.deepEqual(alignReportPriorities(rows,input,transfer),{ranked:[],unmatched:1});
+ }
+});
