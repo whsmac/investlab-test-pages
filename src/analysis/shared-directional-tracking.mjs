@@ -11,7 +11,7 @@ export function createDirectionalTracking(packet,{anchor,recordedAt,context,cons
  req(r.status==='review-candidate','관측 시작 전 발행 선언 검토 후보만 보존 가능');
  const w=packet.plan.windows.find(x=>x.anchor===anchor);
  const frozen={format:packet.format,plan:{...packet.plan,windows:[w]},observations:packet.observations.filter(x=>x.date===anchor),issues:packet.issues.filter(x=>x.anchor===anchor)};
- const snapshot={format:DIRECTIONAL_TRACKING_FORMAT,recordedAt,anchor,context:{...context},packet:structuredClone(frozen)};
+ const snapshot={format:DIRECTIONAL_TRACKING_FORMAT,recordedAt,anchor,context:structuredClone(context),packet:structuredClone(frozen)};
  // Validate the minimal snapshot independently of the source packet.
  req(reviewDirectionalForecastCandidate(snapshot.packet,{asOf:recordedAt,anchor,context,consent:true}).status==='review-candidate','보존 자료 검증 실패');
  return snapshot;
@@ -57,7 +57,12 @@ export function reviewDirectionalTracking(snapshot,observations,{asOf,consent=fa
    result:m.warning?(outcome.actual?'hit':'false-alarm'):(outcome.actual?'miss':'correct-negative'),
    hoursToConfirmation:outcome.actual?(instant(outcome.confirmedAt)-instant(m.recordedAt))/3600000:null};
  }):[];
- return {ticker:pre.ticker,direction:pre.direction,movePct:pre.eventMovePct,decisions,anchor,recordedAt:snapshot.recordedAt,asOf,checkpoints,cohort,sourceVerified:false,calendarVerified:false,actualTrackedAlerts:0,actualAlertsEnabled:false,modelEligible:false};
+ const expected=pre.context.expectedMove;
+ const terminal=checkpoints.at(-1).terminalReturnPct;
+ const rangeReview=expected?{...expected,terminal,
+  result:!Number.isFinite(terminal)?'unknown':terminal<expected.lowPct-1e-10?'below':
+   terminal>expected.highPct+1e-10?'above':'inside'}:null;
+ return {rangeReview,ticker:pre.ticker,direction:pre.direction,movePct:pre.eventMovePct,decisions,anchor,recordedAt:snapshot.recordedAt,asOf,checkpoints,cohort,sourceVerified:false,calendarVerified:false,actualTrackedAlerts:0,actualAlertsEnabled:false,modelEligible:false};
 }
 
 // Observation import is explicitly bound to ticker, original anchor and planned horizon.

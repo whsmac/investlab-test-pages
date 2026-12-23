@@ -31,7 +31,15 @@ function renderReadiness(root,plan){
  }catch(e){line(section,'p','검토 보류: '+e.message);}
 }
 function resetRule(clearFile=true){ruleEpoch++;if(clearFile)$('drFile').value='';$('drFile').disabled=!packet||!$('dwConsent').checked;$('drRun').disabled=!packet||!$('dwConsent').checked||!$('drFile').files.length;$('drResults').replaceChildren();$('drStatus').textContent='변경 검토 미연결 · 기존 기준 유지';}
-const context=()=>({rationale:$('dwRationale').value,counterEvidence:$('dwCounter').value,invalidation:$('dwInvalidation').value});
+const rangeFields=['dwLow','dwHigh','dwUncertainty'];
+function clearRange(){for(const id of rangeFields)$(id).value='';}
+function context(){
+ const base={rationale:$('dwRationale').value,counterEvidence:$('dwCounter').value,invalidation:$('dwInvalidation').value};
+ if(rangeFields.some(id=>$(id).value.trim()||$(id).validity.badInput)){
+  base.expectedMove={lowPct:$('dwLow').valueAsNumber,highPct:$('dwHigh').valueAsNumber,uncertainty:$('dwUncertainty').value.trim()};
+ }
+ return base;
+}
 function invalidateCandidate(){$('dwCandidate').replaceChildren();$('dwTrackSave').disabled=true;}
 const opposite=document.createElement('details');
 opposite.id='dwOpposite';$('dwMetrics').after(opposite);
@@ -90,7 +98,7 @@ oppositeFile.onchange=async()=>{
   drawDirections(compareWarningDirections(packet,JSON.parse(text),{consent:true,asOf:new Date().toISOString()}));
  }catch(e){if(token===oppositeEpoch)oppositeResult.textContent='양방향 비교 보류 · '+(e instanceof SyntaxError?'JSON 파일 확인':e.message);}
 };
-function clear(keepHistory=false){epoch++;packet=null;clearOpposite();if(!keepHistory)versionHistory.reset();resetRule();$('dwMetrics').replaceChildren();$('dwAudit').replaceChildren();invalidateCandidate();$('dwPreview').disabled=true;$('dwStatus').textContent='방향별 연구자료 미연결 · 실제 평가 0건';for(const id of ['dwAnchor','dwRationale','dwCounter','dwInvalidation'])$(id).value='';}
+function clear(keepHistory=false){clearRange();epoch++;packet=null;clearOpposite();if(!keepHistory)versionHistory.reset();resetRule();$('dwMetrics').replaceChildren();$('dwAudit').replaceChildren();invalidateCandidate();$('dwPreview').disabled=true;$('dwStatus').textContent='방향별 연구자료 미연결 · 실제 평가 0건';for(const id of ['dwAnchor','dwRationale','dwCounter','dwInvalidation'])$(id).value='';}
 $('dwConsent').onchange=()=>{clear();$('dwFile').value='';$('dwFile').disabled=!$('dwConsent').checked;};
 $('dwClear').onclick=()=>{$('dwConsent').checked=false;$('dwConsent').onchange();};
 $('dwFile').onchange=async()=>{clear(true);const g=epoch;try{const f=$('dwFile').files[0];if(!f||f.size>8000000||!$('dwConsent').checked)throw Error('파일 및 이용조건 확인');const p=JSON.parse(await f.text());if(g!==epoch||!$('dwConsent').checked)return;const r=reviewDirectionalWarningCohort(p,{asOf:new Date().toISOString(),consent:true});if(!versionHistory.compatible(p,{consent:true,asOf:new Date().toISOString()}))versionHistory.reset();
@@ -115,9 +123,15 @@ $('dwFile').onchange=async()=>{clear(true);const g=epoch;try{const f=$('dwFile')
  if(r.audit.length>100)line($('dwAudit'),'p','최초 100개 계획 표시');
  $('dwAnchor').value=p.plan.windows.at(-1)?.anchor??'';$('dwPreview').disabled=false;
  }catch(e){if(g===epoch){versionHistory.reset();$('dwStatus').textContent='등록 보류: '+e.message;}}};
-for(const id of ['dwAnchor','dwRationale','dwCounter','dwInvalidation'])$(id).addEventListener('input',invalidateCandidate);
-$('dwPreview').onclick=()=>{const root=$('dwCandidate');invalidateCandidate();try{if(!packet||!$('dwConsent').checked)throw Error('자료 이용조건 확인');const r=reviewDirectionalForecastCandidate(packet,{asOf:new Date().toISOString(),anchor:$('dwAnchor').value,consent:true,context:{rationale:$('dwRationale').value,counterEvidence:$('dwCounter').value,invalidation:$('dwInvalidation').value}});line(root,'p',r.status==='review-candidate'?'발행 선언 검토 후보 · 실제 경보 아님':'검토 보류 · '+reasons[r.reason]);line(root,'p',researchIndexLabel(r.ticker)+' · '+(r.direction==='up'?'급등':'급락')+' · 기준일 '+r.anchor+' · '+r.targetFrom+' ~ '+r.targetTo+' · 기준 변동폭 '+r.eventMovePct+'%');
+$('dwAnchor').addEventListener('input',clearRange);
+for(const id of ['dwAnchor','dwRationale','dwCounter','dwInvalidation',...rangeFields])$(id).addEventListener('input',invalidateCandidate);
+$('dwPreview').onclick=()=>{const root=$('dwCandidate');invalidateCandidate();try{if(!packet||!$('dwConsent').checked)throw Error('자료 이용조건 확인');const r=reviewDirectionalForecastCandidate(packet,{asOf:new Date().toISOString(),anchor:$('dwAnchor').value,consent:true,context:context()});line(root,'p',r.status==='review-candidate'?'발행 선언 검토 후보 · 실제 경보 아님':'검토 보류 · '+reasons[r.reason]);line(root,'p',researchIndexLabel(r.ticker)+' · '+(r.direction==='up'?'급등':'급락')+' · 기준일 '+r.anchor+' · '+r.targetFrom+' ~ '+r.targetTo+' · 기준 변동폭 '+r.eventMovePct+'%');
  if(r.comparison){
+  const range=r.context.expectedMove;
+  if(range){
+   line(root,'p','기간 말 예상 변동률 (직접 입력) '+range.lowPct+'% ~ '+range.highPct+'%');
+   line(root,'p','불확실성 · '+range.uncertainty).style.overflowWrap='anywhere';
+  }else line(root,'p','기간 말 예상 범위 미입력 · 판정 기준으로 대체하지 않습니다.');
   const x=r.comparison,labels={all:'모두 충족',none:'모두 미충족',split:'모델별 판단 엇갈림'};
   line(root,'p','기준 종가 '+num(r.referenceClose)+' · 기간 중 종가 '+num(x.boundary)+(r.direction==='up'?' 이상':' 이하')+'이면 조건 충족 · 예상 목표값 아님');
   line(root,'p','입력 마감 '+x.inputAvailableThrough+' · 발행 선언 '+r.issuedAt+' · 출처 '+x.sourceRef).style.overflowWrap='anywhere';

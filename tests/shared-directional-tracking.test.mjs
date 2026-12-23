@@ -73,3 +73,26 @@ test('25-67 source, close and availability conflicts reject the whole update',()
   assert.throws(()=>extendTrackingObservations(s,first,p,{asOf,consent:true}));
  assert.throws(()=>extendTrackingObservations(s,first,first,{asOf,consent:false}));
 });
+
+test('25-59 terminal range is frozen separately from the first crossing and model results',()=>{
+ const options={...opt,context:{...opt.context,expectedMove:{lowPct:-2,highPct:5,uncertainty:'가상 구간'}}};
+ const s=createDirectionalTracking(fixture(),options);
+ options.context.expectedMove.highPct=1;
+ const review=rows=>reviewDirectionalTracking(s,rows,{asOf,consent:true});
+ const r=review(obs());
+ assert.equal(r.rangeReview.result,'inside');
+ assert.equal(r.rangeReview.highPct,5);
+ assert.equal(r.cohort.audit[0].actual,true);
+ assert.deepEqual(r.decisions,reviewDirectionalTracking(createDirectionalTracking(fixture(),opt),obs(),{asOf,consent:true}).decisions);
+ assert.equal(review(obs().slice(0,19)).rangeReview.result,'unknown');
+ for(const [close,expected] of [[98,'inside'],[97,'below'],[106,'above']]){
+  const rows=obs();rows.at(-1).close=close;
+  assert.equal(review(rows).rangeReview.result,expected);
+ }
+});
+test('25-59 reject incomplete, inverted, unbounded and unexplained ranges',()=>{
+ for(const patch of [{lowPct:-100},{lowPct:6},{highPct:null},{highPct:1e308},{uncertainty:'  '},{probability:.5}]){
+  const expectedMove={lowPct:-1,highPct:5,uncertainty:'가상',...patch};
+  assert.throws(()=>createDirectionalTracking(fixture(),{...opt,context:{...opt.context,expectedMove}}));
+ }
+});

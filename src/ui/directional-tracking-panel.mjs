@@ -46,6 +46,13 @@ $('dtRun').onclick=async()=>{clear();const g=epoch;try{
   line(a,'p',states[m.state]+(m.firstHit?' · 최초 기준 충족 '+m.firstHit:''));
   line(a,'p','구간 전체 자료 가용 시각(입력 기준) '+m.knownAt);
  }
+ if(r.rangeReview){
+  const x=r.rangeReview,states={unknown:'비교 보류',below:'하한 미만',inside:'범위 안',above:'상한 초과'};
+  line(root,'h4','기간 말 예상 범위와 종가 비교');
+  line(root,'p','직접 입력 '+x.lowPct+'% ~ '+x.highPct+'% · 종가 변동률 '+num(x.terminal)+' · '+states[x.result]);
+  line(root,'p','불확실성 · '+x.uncertainty).style.overflowWrap='anywhere';
+  line(root,'p','기간 중 급등·급락 판정과 분리하며 모델 성과에 합산하지 않습니다.');
+ }
  const a=r.cohort.audit[0];
  line(root,'h4','원래 계획 기간의 모델별 판정');
  if(!r.decisions.length)line(root,'p','전체 기간 판정 보류');

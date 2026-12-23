@@ -202,7 +202,14 @@ test('warning cohort UI, missing data, simulation, clear and privacy',async()=>{
  await p.locator('#dtClear').click();assert.equal(await p.locator('#dtRun').isDisabled(),true);
  const current=new Date().toISOString(),today=current.slice(0,10),future=Array.from({length:5},(_,i)=>new Date(Date.parse(today+'T00:00:00Z')+(i+1)*86400000).toISOString().slice(0,10));const pre={...upward,plan:{...upward.plan,windows:[{anchor:today,issuedAt:current,inputAvailableThrough:current,sessions:future}]},observations:[{date:today,close:100,availableAt:current,sourceRef:'fixture'}],issues:upward.issues.map(i=>({...i,anchor:today,issuedAt:current,recordedAt:current,inputAvailableThrough:current}))};await p.locator('#dwFile').setInputFiles(file(pre));await p.waitForFunction(()=>document.querySelector('#dwStatus').textContent.includes('공통 0/1건'));await p.locator('#dwRationale').fill('합성 지지');await p.locator('#dwCounter').fill('합성 반대');await p.locator('#dwInvalidation').fill('별도 확인');await p.locator('#dwPreview').click();assert.equal(await p.locator('#dwTrackSave').isDisabled(),false);const preview=await p.locator('#dwCandidate').innerText();
  assert.match(preview,/급등 .*기간 중 종가 110(?:[.]0+)? 이상.*모델별 판단 엇갈림/s);
- const dl=p.waitForEvent('download');await p.locator('#dwTrackSave').click();const saved=JSON.parse(await readFile(await (await dl).path(),'utf8'));assert.equal(saved.anchor,today);assert.equal(saved.packet.plan.ticker,'NDX');assert.equal(saved.packet.observations.length,1);await p.locator('#dwRationale').fill('근거 변경');
+ await p.locator('#dwLow').fill('-2');
+ await p.locator('#dwPreview').click();
+ assert.equal(await p.locator('#dwTrackSave').isDisabled(),true);
+ await p.locator('#dwHigh').fill('4');
+ await p.locator('#dwUncertainty').fill('fixture range');
+ await p.locator('#dwPreview').click();
+ assert.match(await p.locator('#dwCandidate').innerText(),/직접 입력.*-2% ~ 4%.*fixture range/s);
+ const dl=p.waitForEvent('download');await p.locator('#dwTrackSave').click();const saved=JSON.parse(await readFile(await (await dl).path(),'utf8'));assert.deepEqual(saved.context.expectedMove,{lowPct:-2,highPct:4,uncertainty:'fixture range'});assert.equal(saved.anchor,today);assert.equal(saved.packet.plan.ticker,'NDX');assert.equal(saved.packet.observations.length,1);await p.locator('#dwRationale').fill('근거 변경');
  assert.equal(await p.locator('#dwCandidate').innerText(),'');assert.equal(await p.locator('#dwTrackSave').isDisabled(),true);
  await p.locator('#dwClear').click();assert.equal(await opposite.textContent(),'');assert.equal(await p.locator('#dwOppositeFile').isDisabled(),true);assert.equal(await p.locator('#dwMetrics article').count(),0);assert.equal(await p.locator('#dwFile').isDisabled(),true);
  assert.equal(await p.evaluate(()=>localStorage.length+sessionStorage.length),0);

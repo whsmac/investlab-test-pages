@@ -5,9 +5,14 @@ const req=(v,m)=>{if(!v)throw Error(m);};
 const note=v=>typeof v==='string'&&v.trim().length>0&&v.length<=2000;
 export function reviewDirectionalForecastCandidate(packet,{asOf,anchor,consent=false,context,maxAgeDays=7}={}){
  const r=reviewDirectionalWarningCohort(packet,{asOf,consent});
- req(Number.isInteger(maxAgeDays)&&maxAgeDays>=0&&maxAgeDays<=30&&context&&Object.keys(context).length===3&&note(context.rationale)&&note(context.counterEvidence)&&note(context.invalidation),'전망 검토 근거 및 무효화 조건 필요');
+ req(Number.isInteger(maxAgeDays)&&maxAgeDays>=0&&maxAgeDays<=30&&context&&Object.keys(context).length===(Object.hasOwn(context,"expectedMove")?4:3)&&note(context.rationale)&&note(context.counterEvidence)&&note(context.invalidation),'전망 검토 근거 및 무효화 조건 필요');
+ if(Object.hasOwn(context,'expectedMove')){
+  const x=context.expectedMove;
+  req(x&&Object.keys(x).length===3&&Number.isFinite(x.lowPct)&&Number.isFinite(x.highPct)&&
+   x.lowPct>-100&&x.lowPct<=x.highPct&&note(x.uncertainty),'기간 말 예상 범위와 불확실성을 모두 확인하세요.');
+ }
  const w=packet.plan.windows.find(x=>x.anchor===anchor);req(w,'전망 기준일 확인 필요');
- const base={ticker:r.ticker,direction:r.direction,mode:r.mode,anchor,reviewedAt:asOf,issuedAt:w.issuedAt,horizon:r.horizon,targetFrom:w.sessions[0],targetTo:w.sessions.at(-1),eventMovePct:r.movePct,decisionThreshold:r.decisionThreshold,context:{...context},declaredModelResults:[],comparison:null,actualProbability:null,actualRange:null,sourceVerified:false,independentlyVerified:false,actualAlertsEnabled:false,popupEligible:false,emailEligible:false,modelEligible:false,notice:null};
+ const base={ticker:r.ticker,direction:r.direction,mode:r.mode,anchor,reviewedAt:asOf,issuedAt:w.issuedAt,horizon:r.horizon,targetFrom:w.sessions[0],targetTo:w.sessions.at(-1),eventMovePct:r.movePct,decisionThreshold:r.decisionThreshold,context:structuredClone(context),declaredModelResults:[],comparison:null,actualProbability:null,actualRange:null,sourceVerified:false,independentlyVerified:false,actualAlertsEnabled:false,popupEligible:false,emailEligible:false,modelEligible:false,notice:null};
  if(r.mode!=='declared-issued')return {...base,status:'insufficient',reason:'historical-simulation'};
  const audit=r.audit.find(x=>x.anchor===anchor);
  if(!audit||audit.status!=='pending'||new Date(instant(asOf)).toISOString().slice(0,10)>=w.sessions[0])return {...base,status:'insufficient',reason:'not-pre-window'};
@@ -16,6 +21,11 @@ export function reviewDirectionalForecastCandidate(packet,{asOf,anchor,consent=f
  if(!observed||instant(observed.availableAt)>instant(w.inputAvailableThrough)||issues.length!==packet.plan.models.length||issues.some(x=>x.referenceClose!==observed.close||instant(x.recordedAt)>instant(asOf)))return {...base,status:'insufficient',reason:'incomplete-model-or-baseline'};
  // The event boundary is fixed by the plan. It is not an estimated target.
  const boundary=observed.close*(1+(r.direction==='up'?1:-1)*r.movePct/100);
+ const range=context.expectedMove;
+ if(range)for(const value of [range.lowPct,range.highPct]){
+  const close=observed.close*(1+value/100);
+  req(Number.isFinite(close)&&close>0&&close<=1e12,'예상 범위를 지수 값으로 환산할 수 없습니다.');
+ }
  const sameInput=new Set(issues.map(i=>i.inputHash)).size===1;
  const atIssue=issues.every(i=>instant(i.recordedAt)===instant(w.issuedAt));
  const met=issues.filter(i=>i.probability>=r.decisionThreshold).length;
