@@ -1,0 +1,128 @@
+name: Phase 1 only - one-time verified hotfix 2026-12-24
+# Authorized Phase 1 emergency release; no collection, cache refresh, ledger/DB access,
+# deployment schedule change, Phase 2 development branch change, or research asset replacement.
+# Reuse the exact last fully validated and successfully deployed Pages artifact.
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/phase1-one-time-hotfix-20261224.yml']
+permissions:
+  contents: read
+  actions: read
+  pages: write
+  id-token: write
+concurrency:
+  group: investlab-test-pages-yahoo-deployment
+  cancel-in-progress: false
+jobs:
+  publish-phase1-only:
+    if: github.repository == 'whsmac/investlab-test-pages' && github.ref == 'refs/heads/main' && github.event.before == 'ac60fa414efbb6b335f3cb96912dc29b715d766f' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout exact reviewed hotfix only
+        uses: actions/checkout@v4
+        with:
+          ref: 2930ace63b03f22d2b69fe176af2472a719b2f53
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify immutable prior deployment and artifact identity
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "2930ace63b03f22d2b69fe176af2472a719b2f53"
+          test "$(git rev-parse HEAD^)" = "3e9e88f376dbdc5019208bf1e3ef74cefc59e9c7"
+          gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/421200486/runs" -f status=success -f branch=main -f per_page=1 | jq -e '.workflow_runs[0].id == 51226895042 and .workflow_runs[0].conclusion == "success"'
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/51226895042" | jq -e '.id == 51226895042 and .conclusion == "success" and .head_branch == "main" and .head_sha == "77b81806a0b1033749f49525e899c4c767a16919"'
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17617888315" | jq -e '.id == 17617888315 and .name == "github-pages" and .expired == false and .workflow_run.id == 51226895042'
+      - name: Download the previously validated published artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: github-pages
+          repository: whsmac/investlab-test-pages
+          run-id: 51226895042
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/prior-pages
+      - name: Python for isolated byte-for-byte asset verification
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify exact source and overlay only six authorized public files
+        shell: bash
+        run: |
+          python - <<'PY'
+          from pathlib import Path, PurePosixPath
+          import hashlib, os, shutil, subprocess, tarfile
+          base = '3e9e88f376dbdc5019208bf1e3ef74cefc59e9c7'
+          patch = {
+              'investment-strategy-tracker.html',
+              'src/ui/pilot-strategy-tracker-page.mjs',
+              'src/market/pilot-personal-current-quotes.mjs',
+              'src/market/pilot-shared-personal-quotes.mjs',
+              'src/market/pilot-yahoo-session-quotes.mjs',
+              'src/market/pilot-quote-request.mjs',
+          }
+          tests = {'tests/pilot-shared-personal-quotes.test.mjs', 'tests/pilot-tracker-allocation.browser.test.mjs'}
+          added = 'src/market/pilot-quote-request.mjs'
+          actual = set(subprocess.check_output(['git', 'diff', '--name-only', base, 'HEAD'], text=True).splitlines())
+          assert actual == patch | tests, f'Unexpected source changes: {actual}'
+          archive = Path(os.environ['RUNNER_TEMP']) / 'prior-pages' / 'artifact.tar'
+          site = Path(os.environ['RUNNER_TEMP']) / 'phase1-hotfix-site'
+          assert archive.is_file() and not site.exists(), 'Expected immutable Pages tar only'
+          site.mkdir()
+          with tarfile.open(archive, 'r:*') as tar:
+              for member in tar.getmembers():
+                  p = PurePosixPath(member.name)
+                  assert not p.is_absolute() and '..' not in p.parts and (member.isfile() or member.isdir()), f'Unsafe archive member: {member.name}'
+              tar.extractall(site, filter='data')
+          def hashes(root):
+              return {p.relative_to(root).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest() for p in root.rglob('*') if p.is_file()}
+          before = hashes(site)
+          assert 'index.html' in before and 'research/public-price-history.json' in before and 'data/yahoo-public-review.json' in before, 'Incomplete prior site'
+          assert added not in before, 'Previous release already has new file'
+          for rel in sorted(patch - {added}):
+              old = subprocess.check_output(['git', 'show', f'{base}:{rel}'])
+              assert (site / rel).read_bytes() == old, f'Prior published source mismatch: {rel}'
+          for rel in sorted(patch):
+              target = site / rel
+              target.parent.mkdir(parents=True, exist_ok=True)
+              shutil.copyfile(rel, target)
+          after = hashes(site)
+          changed = {k for k in set(before) | set(after) if before.get(k) != after.get(k)}
+          assert changed == patch, f'Unexpected deployed file changes: {changed}'
+          unchanged = set(before) - patch
+          assert all(before[k] == after[k] for k in unchanged), 'Unrelated assets changed'
+          assert all(after[k] == hashlib.sha256(Path(k).read_bytes()).hexdigest() for k in patch), 'Copied hotfix mismatch'
+          print(f'VERIFIED: {len(changed)} Phase 1 public files changed; {len(unchanged)} other files identical; zero data/DB/Phase 2 file changes.')
+          for rel in sorted(changed):
+              print('PHASE1_ONLY', rel, after[rel])
+          PY
+      - name: Node for targeted Phase 1 regression checks
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check exact published phase1 files and whole-site safety
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --check "$RUNNER_TEMP/phase1-hotfix-site/src/ui/pilot-strategy-tracker-page.mjs"
+          node --check "$RUNNER_TEMP/phase1-hotfix-site/src/market/pilot-quote-request.mjs"
+          node --test tests/pilot-yahoo-session-quotes.test.mjs tests/pilot-shared-personal-quotes.test.mjs
+          grep -q 'id="executionDetails"' "$RUNNER_TEMP/phase1-hotfix-site/investment-strategy-tracker.html"
+          python -m scripts.validate_yahoo_test_site_preview --site "$RUNNER_TEMP/phase1-hotfix-site"
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+      - name: Upload isolated hotfix on previous validated snapshot
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ${{ runner.temp }}/phase1-hotfix-site
+      - name: Allow uploaded Pages artifact to become discoverable
+        run: sleep 18
+      - name: Deploy Phase 1 only after all isolation checks pass
+        id: deployment
+        uses: actions/deploy-pages@v4
