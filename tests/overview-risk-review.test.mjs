@@ -179,3 +179,24 @@ test('14-8 distinct level and speed lists include ties outside top five, hold ga
  assert.equal(missing.held,1);assert.equal(missing.unique,1);assert.equal(missing.rapid.length,0);
  for(const speed of [0,NaN,101,'80'])assert.throws(()=>domainWatchLists(cr,{level:50,speed}));
 });
+
+const declaredPeriod=()=>({assessmentAsOf:'2024-02-02T22:00:00Z',issuedAt:'2024-02-03T00:00:00Z',through:'2024-02-06T00:00:00Z',recordedAt:'2024-02-06T01:00:00Z',sourceRef:'fixture'});
+test('04 declared duration stays separate from point history and issued state',()=>{
+ const p=sampleOverviewRisk(),before=reviewOverviewRisk(p,opts);
+ assert.deepEqual(before.issuedPeriods,[]);
+ p.issuedPeriods=[declaredPeriod()];
+ const after=reviewOverviewRisk(p,opts),[x]=after.issuedPeriods;
+ assert.equal(x.durationDays,3);assert.equal(x.level,'경고');
+ assert.deepEqual(x.counter,p.assessments[1].counter);
+ assert.deepEqual(after.reviewPoints,before.reviewPoints);
+ assert.equal(after.actualDurationDays,null);assert.equal(after.actualIssuedAt,null);
+});
+test('04 reject unsupported, conflicting, premature and future declarations',()=>{
+ const p=sampleOverviewRisk(),v=declaredPeriod();
+ for(const patch of [{sourceRef:''},{through:v.assessmentAsOf},{issuedAt:'2024-02-01T00:00:00Z'},{assessmentAsOf:p.checkpoints[2].asOf},{recordedAt:opts.now},{recordedAt:v.issuedAt}]){
+  assert.throws(()=>reviewOverviewRisk({...p,issuedPeriods:[{...v,...patch}]},opts));
+ }
+ assert.throws(()=>reviewOverviewRisk({...p,issuedPeriods:[v,v]},opts));
+ const prior={...v,assessmentAsOf:p.checkpoints[0].asOf,issuedAt:'2024-01-03T00:00:00Z'};
+ assert.throws(()=>reviewOverviewRisk({...p,issuedPeriods:[prior,v]},opts));
+});

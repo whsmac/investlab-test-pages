@@ -48,3 +48,28 @@ test('25-68 one fixed horizon, both directions, boundary and lead distinct from 
   o.pop();assert.deepEqual(run().decisions,[]);
  }
 });
+
+import {extendTrackingObservations,TRACKING_OBSERVATION_FORMAT} from '../src/analysis/shared-directional-tracking.mjs';
+const batch=observations=>({format:TRACKING_OBSERVATION_FORMAT,ticker:'NDX',anchor,horizon:20,observations});
+test('25-67 fill a past gap once and preserve both input batches',()=>{
+ const s=createDirectionalTracking(fixture(),opt),rows=obs(),first=batch(rows.slice(1,10)),second=batch([rows[9],rows[0]]);
+ const result=extendTrackingObservations(s,first,second,{asOf,consent:true});
+ assert.deepEqual(result.completed,[5,10]);
+ assert.deepEqual([result.added,result.repeated,result.backfilled],[1,1,1]);
+ assert.deepEqual(result.packet.observations,rows.slice(0,10));
+ assert.equal(first.observations.length,9);
+ assert.equal(second.observations.length,2);
+ const done=extendTrackingObservations(s,result.packet,batch(rows),{asOf,consent:true});
+ assert.deepEqual(done.completed,[20]);
+ assert.deepEqual(done.review,reviewDirectionalTracking(s,rows,{asOf,consent:true}));
+});
+test('25-67 source, close and availability conflicts reject the whole update',()=>{
+ const s=createDirectionalTracking(fixture(),opt),rows=obs(),first=batch(rows.slice(0,5));
+ for(const patch of [{close:120},{sourceRef:'other'},{availableAt:day(1)+'T22:00:00Z'}]){
+  assert.throws(()=>extendTrackingObservations(s,first,batch([rows[5],{...rows[0],...patch}]),{asOf,consent:true}),/충돌/);
+  assert.equal(first.observations.length,5);
+ }
+ for(const p of [{...first,ticker:'SPX'},batch([rows[0],rows[0]])])
+  assert.throws(()=>extendTrackingObservations(s,first,p,{asOf,consent:true}));
+ assert.throws(()=>extendTrackingObservations(s,first,first,{asOf,consent:false}));
+});

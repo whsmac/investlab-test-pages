@@ -67,3 +67,27 @@ export function readTrackingObservationPacket(snapshot,p,{asOf,consent=false}={}
  req(exact(p,['format','ticker','anchor','horizon','observations'])&&p.format===TRACKING_OBSERVATION_FORMAT&&p.ticker===snapshot?.packet?.plan?.ticker&&p.anchor===snapshot?.anchor&&p.horizon===snapshot?.packet?.plan?.horizon,'추적 대상 지수·기준일·기간 불일치');
  return reviewDirectionalTracking(snapshot,p.observations,{asOf,consent});
 }
+
+// A batch may repeat previously accepted observations but cannot revise them.
+// The caller keeps this state only for the currently selected frozen snapshot.
+export function extendTrackingObservations(snapshot,previous,incoming,options){
+ const before=readTrackingObservationPacket(snapshot,previous,options);
+ readTrackingObservationPacket(snapshot,incoming,options);
+ const byDate=new Map(previous.observations.map(o=>[o.date,o]));
+ const last=previous.observations.map(o=>o.date).sort().at(-1);
+ let added=0,backfilled=0;
+ for(const o of incoming.observations){
+  const old=byDate.get(o.date);
+  if(old){
+   req(old.close===o.close&&old.sourceRef===o.sourceRef&&instant(old.availableAt)===instant(o.availableAt),
+    o.date+' 기존 종가·출처·가용시각과 충돌합니다. 이전 자료를 유지합니다.');
+   continue;
+  }
+  if(last&&o.date<last)backfilled++;
+  byDate.set(o.date,o);added++;
+ }
+ const packet=structuredClone({...previous,observations:[...byDate.values()].sort((a,b)=>a.date.localeCompare(b.date))});
+ const review=readTrackingObservationPacket(snapshot,packet,options);
+ const completed=review.checkpoints.filter((c,i)=>c.movement&&!before.checkpoints[i].movement).map(c=>c.count);
+ return {packet,review,added,backfilled,repeated:incoming.observations.length-added,completed};
+}

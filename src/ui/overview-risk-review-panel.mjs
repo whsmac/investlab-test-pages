@@ -142,6 +142,21 @@ function render(r,sample,compound){
  out.append(el('h3','시장 위험수준 · 판단 보류'),el('p','실제 발령일·지속기간·현재 위험수준은 미확인입니다.'));
  out.append(el('h3','기록된 연구용 평가 (실제 위험수준 아님)'),el('p',lastPoint.score!==null?lastPoint.level+' · '+num(lastPoint.score)+'점 · 동일 단계 연속 기록 '+lastPoint.checks+'회':'판단 보류 · '+checkReasons[lastPoint.reason]));
  if(compound.change.reason==='stale-snapshot')out.append(el('p','오래된 분석자료 · 마지막 기록을 현재 상태로 사용하지 않습니다.'));
+ const periods=el('details');
+ periods.id='orIssuedPeriods';
+ periods.append(el('summary','최근 3개월과 겹치는 발령 기록 · 입력 기준 '+r.issuedPeriods.length+'건'));
+ periods.append(el('p','입력한 발령 시각부터 마지막 확인 시각까지의 경과일입니다. 범위 이전에 시작한 기간도 전체 길이를 표시합니다. 실제 발령과 현재 지속 여부는 미검증입니다.'));
+ if(!r.issuedPeriods.length)periods.append(el('p','발령 이력 미제공 또는 해당 기간 기록 없음 · 관측 간격으로 추정하지 않습니다.'));
+ for(const x of r.issuedPeriods.slice().reverse()){
+  const block=el('section');
+  block.style.overflowWrap='anywhere';
+  block.append(el('h4',x.level+' · '+num(x.durationDays)+'일'),el('p','발령 '+x.issuedAt+' · 확인 종료 '+x.through),
+   el('p','평가 기준 '+x.assessmentAsOf+' · '+x.method),el('p','이력 기록 '+x.recordedAt+' · 출처 '+x.sourceRef));
+  for(const [name,items] of [['근거',x.support],['반대 근거',x.counter]])
+   for(const item of items)block.append(el('p',name+' · '+item.indicatorId+' · '+item.note));
+  periods.append(block);
+ }
+ out.append(periods);
  renderRiskHistory(out,r);
  out.append(confidenceEvidenceSection(r,compound));
  const change=compound.change,review=el('section');review.id='orCompoundReview';
@@ -244,7 +259,9 @@ function render(r,sample,compound){
  out.append(list);
  sort.onchange=()=>{const sections=new Map([...list.children].map(x=>[x.dataset.riskDomain,x]));for(const d of orderRiskDomains(latest.domains,cr.domains,sort.value))list.append(sections.get(d.id));};
 }
-$('orSample').onclick=()=>{reset();$('orConsent').checked=false;$('orFile').value='';try{const p=sampleOverviewRisk(),asOf=new Date().toISOString();render(reviewOverviewRisk(p,{consent:true,now:asOf}),true,reviewCompoundRiskCandidate(p,{consent:true,asOf}));}catch{reset('가상 자료 검증 실패');}};
+$('orSample').onclick=()=>{reset();$('orConsent').checked=false;$('orFile').value='';try{const p=sampleOverviewRisk(),asOf=new Date().toISOString();
+ p.issuedPeriods=[{assessmentAsOf:p.assessments[1].asOf,issuedAt:'2024-02-03T00:00:00Z',through:'2024-02-06T00:00:00Z',recordedAt:'2024-02-06T01:00:00Z',sourceRef:'가상 발령 예시'}];
+ render(reviewOverviewRisk(p,{consent:true,now:asOf}),true,reviewCompoundRiskCandidate(p,{consent:true,asOf}));}catch{reset('가상 자료 검증 실패');}};
 $('orClear').onclick=()=>{reset();$('orConsent').checked=false;$('orFile').value='';};
 $('orConsent').onchange=()=>{reset();if(!$('orConsent').checked)$('orFile').value='';};
 $('orFile').onchange=()=>reset('자료 변경 · 검토 실행 필요');

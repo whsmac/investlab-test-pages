@@ -1,19 +1,36 @@
-import {reviewDirectionalTracking,readTrackingObservationPacket} from '../analysis/shared-directional-tracking.mjs';
+import {extendTrackingObservations,TRACKING_OBSERVATION_FORMAT,reviewDirectionalTracking,readTrackingObservationPacket} from '../analysis/shared-directional-tracking.mjs';
 import {researchPeriodLabel} from '../analysis/phase2-common-contracts.mjs';
 const $=id=>document.getElementById(id),line=(root,tag,s)=>{const e=document.createElement(tag);e.textContent=s;root.append(e);return e;};
 const num=v=>Number.isFinite(v)?v.toFixed(2)+'%':'미확인';
 const indexLabels={NDX:'나스닥100 (NDX)',SPX:'S&P500 (SPX)'};
 const statuses={pending:'기간 미종료','missing-observation':'관측 누락','observed-candidate':'관측 비교 후보'};
-let epoch=0;
+let epoch=0,accepted=null;
 function clear(){epoch++;$('dtResults').replaceChildren();$('dtStatus').textContent='추적 자료 미연결 · 실제 경보 추적 0건';$('dtRun').disabled=!$('dtConsent').checked||!$('dtSnapshot').files.length;}
-function reset(){ $('dtSnapshot').value=$('dtObservations').value='';$('dtSnapshot').disabled=$('dtObservations').disabled=!$('dtConsent').checked;clear();}
+function reset(){accepted=null;$('dtExtend').checked=false;$('dtExtend').disabled=!$('dtConsent').checked; $('dtSnapshot').value=$('dtObservations').value='';$('dtSnapshot').disabled=$('dtObservations').disabled=!$('dtConsent').checked;clear();}
 $('dtConsent').onchange=reset;$('dtClear').onclick=()=>{$('dtConsent').checked=false;reset();};
-for(const id of ['dtSnapshot','dtObservations'])$(id).onchange=clear;
+$('dtSnapshot').onchange=()=>{accepted=null;$('dtObservations').value='';clear();};
+$('dtExtend').onchange=()=>{accepted=null;clear();};
+$('dtObservations').onchange=()=>{
+ clear();
+ if(accepted&&$('dtExtend').checked&&$('dtObservations').files.length)$('dtRun').click();
+};
 $('dtRun').onclick=async()=>{clear();const g=epoch;try{
  const sf=$('dtSnapshot').files[0],of=$('dtObservations').files[0];if(!$('dtConsent').checked||!sf||sf.size>250000||(of&&of.size>1000000))throw Error('추적 파일 및 이용조건 확인');
- $('dtRun').disabled=true;const s=JSON.parse(await sf.text()),o=of?JSON.parse(await of.text()):null;if(g!==epoch||!$('dtConsent').checked)return;
- const opt={asOf:new Date().toISOString(),consent:true},r=of?readTrackingObservationPacket(s,o,opt):reviewDirectionalTracking(s,[],opt);
+ $('dtRun').disabled=true;const raw=await sf.text(),s=JSON.parse(raw),o=of?JSON.parse(await of.text()):null;if(g!==epoch||!$('dtConsent').checked)return;
+ const opt={asOf:new Date().toISOString(),consent:true};
+ let update=null,r;
+ if($('dtExtend').checked){
+  if(accepted&&accepted.raw!==raw)throw Error('사전 기록이 변경되었습니다. 사전 파일을 다시 선택하세요.');
+  const empty={format:TRACKING_OBSERVATION_FORMAT,ticker:s.packet?.plan?.ticker,anchor:s.anchor,horizon:s.packet?.plan?.horizon,observations:[]};
+  update=extendTrackingObservations(s,accepted?.packet??empty,of?o:empty,opt);
+  r=update.review;
+  accepted={raw,packet:update.packet};
+ }else r=of?readTrackingObservationPacket(s,o,opt):reviewDirectionalTracking(s,[],opt);
  const root=$('dtResults');$('dtStatus').textContent=indexLabels[r.ticker]+' · '+(r.direction==='up'?'급등':'급락')+' · 기준 '+r.anchor+' · 기록 '+r.recordedAt+' · 실제 경보 추적 0건';
+ if(update){
+  const msg='누적 '+update.packet.observations.length+'건 · 추가 '+update.added+'건 (이전 공백 '+update.backfilled+'건) · 중복 제외 '+update.repeated+'건';
+  line(root,'p',msg+' · 이번 입력으로 비교 가능해진 구간 '+(update.completed.map(n=>n+'관측일').join(', ')||'없음')).id='dtUpdate';
+ }
  const states={'not-reached':'기간 중 미도달','at-end':'종료 시점에도 충족','inside-only':'기간 중 도달 후 종료 시 미충족'};
  line(root,'p','기준일 대비 '+(r.direction==='up'?'상승':'하락')+' '+num(r.movePct)+' 기준 · 같은 경보의 누적 구간입니다.');
  for(const c of r.checkpoints){

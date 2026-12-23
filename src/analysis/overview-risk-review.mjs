@@ -34,6 +34,29 @@ export function riskReviewPoints(history){
  }
  return points;
 }
+// A declaration is a retrospective reference only. No duration is
+// inferred from adjacent scores or extended to the wall clock.
+function declaredPeriods(rows,assess,cut,end){
+ if(rows===undefined)return [];
+ req(Array.isArray(rows)&&rows.length<=31,'발령 이력 범위 오류');
+ const seen=new Set();
+ const result=rows.map(r=>{
+  req(exact(r,['assessmentAsOf','issuedAt','through','recordedAt','sourceRef'])&&txt(r.sourceRef),'발령 이력 형식 오류');
+  const a=assess.get(r.assessmentAsOf);
+  const start=instant(r.issuedAt),stop=instant(r.through),recorded=instant(r.recordedAt);
+  req(a&&!seen.has(a.asOf)&&start!==null&&stop!==null&&recorded!==null&&
+   instant(a.recordedAt)<=start&&start<=stop&&stop<=recorded&&recorded<=end,'발령 이력 시각 또는 평가 연결 오류');
+  seen.add(a.asOf);
+  return {...r,level:researchRiskLevel(a.score),method:a.method,support:a.support,counter:a.counter,
+   durationDays:(stop-start)/day,sourceVerified:false};
+ }).sort((a,b)=>instant(a.issuedAt)-instant(b.issuedAt));
+ for(let i=1;i<result.length;i++){
+  const prev=result[i-1],next=result[i];
+  req(instant(prev.through)<=instant(next.issuedAt)&&instant(prev.issuedAt)<instant(next.issuedAt)&&
+   instant(prev.assessmentAsOf)<instant(next.assessmentAsOf),'발령 기간 중첩 또는 평가 순서 오류');
+ }
+ return result.filter(x=>instant(x.through)>=cut);
+}
 function threeMonths(t){const d=new Date(t),n=d.getUTCDate();d.setUTCDate(1);d.setUTCMonth(d.getUTCMonth()-3);d.setUTCDate(Math.min(n,new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate()));return +d;}
 // Descriptive evidence availability, explicitly separate from risk score and ranking.
 // A complete input packet is not an independently verified or calibrated confidence estimate.
@@ -53,7 +76,7 @@ function reviewConfidenceEvidence({ticker,latest,history,current,componentReview
 }
 export function reviewOverviewRisk(packet,{consent=false,now}={}){
  const end=instant(now);
- req(consent===true&&end!==null&&(['format','ticker','checkpoints','bindings','records','assessments'].every(k=>Object.hasOwn(packet??{},k))&&packet&&typeof packet==='object'&&!Array.isArray(packet)&&Object.keys(packet).every(k=>['format','ticker','checkpoints','bindings','records','assessments','componentReview','directionReview'].includes(k)))&&packet.format===RISK_REVIEW_FORMAT&&['NDX','SPX'].includes(packet.ticker),'자료 규격 또는 이용권 확인');
+ req(consent===true&&end!==null&&(['format','ticker','checkpoints','bindings','records','assessments'].every(k=>Object.hasOwn(packet??{},k))&&packet&&typeof packet==='object'&&!Array.isArray(packet)&&Object.keys(packet).every(k=>['format','ticker','checkpoints','bindings','records','assessments','componentReview','directionReview','issuedPeriods'].includes(k)))&&packet.format===RISK_REVIEW_FORMAT&&['NDX','SPX'].includes(packet.ticker),'자료 규격 또는 이용권 확인');
  req(Array.isArray(packet.checkpoints)&&packet.checkpoints.length>=1&&packet.checkpoints.length<=31&&Array.isArray(packet.records)&&packet.records.length<=12000&&Array.isArray(packet.assessments)&&packet.assessments.length<=31,'자료 범위 오류');
  req(packet.checkpoints.every(c=>exact(c,['label','asOf'])&&instant(c.asOf)!==null&&instant(c.asOf)<=end),'기준 시점 오류');
  req(Array.isArray(packet.bindings)&&packet.bindings.every(b=>exact(b,['seriesId','sourceId','unit','maxAgeDays'])),'출처 규격 오류');
@@ -76,11 +99,12 @@ export function reviewOverviewRisk(packet,{consent=false,now}={}){
   const v=s.indicators.find(x=>x.id===i.id),o=v.latest;
   return {asOf:s.asOf,status:v.status,value:v.status==='available-for-review'?o.value:null,recordedValue:o?.value??null,observationDate:v.latestObservationDate??null,publishedAt:o?.publishedAt??null,availableAt:o?.availableAt??null,versionId:o?.versionId??null,evidenceRef:o?.evidenceRef??null,sourceVerified:false};
  })}));
+ const issuedPeriods=declaredPeriods(packet.issuedPeriods,assess,cut,instant(latest.asOf));
  const current=history.at(-1),reviewPoints=riskReviewPoints(history);
  const componentReview=reviewRiskComponents(packet.componentReview,{ticker:packet.ticker,snapshot:latest,now});
  const directionReview=reviewIndicatorDirections(packet.directionReview,{ticker:packet.ticker,snapshots:timeline.snapshots,now});
  const confidenceEvidence=reviewConfidenceEvidence({ticker:packet.ticker,latest,history,current,componentReview,directionReview});
- return {ticker:packet.ticker,asOf:latest.asOf,history,indicatorHistory,latest,current,componentReview,directionReview,confidenceEvidence,reviewPoints,consecutiveRecordedChecks:reviewPoints.at(-1).checks,actualLevel:'판단 보류',actualIssuedAt:null,actualDurationDays:null,actualAlertsEnabled:false,modelEligible:false,sourceVerified:false};
+ return {ticker:packet.ticker,asOf:latest.asOf,history,issuedPeriods,indicatorHistory,latest,current,componentReview,directionReview,confidenceEvidence,reviewPoints,consecutiveRecordedChecks:reviewPoints.at(-1).checks,actualLevel:'판단 보류',actualIssuedAt:null,actualDurationDays:null,actualAlertsEnabled:false,modelEligible:false,sourceVerified:false};
 }
 export function sampleOverviewRisk(){
  const dates=['2024-01-02','2024-02-02','2024-03-04','2024-04-02'],asOf=d=>d+'T22:00:00Z';
