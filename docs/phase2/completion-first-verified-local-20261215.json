@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-23",
-  "verifiedDevHead": "4a74bc838334c01e0fde9661193a8f2ac8b44ba0",
+  "verifiedDevHead": "5d12d3ab99b5e67cb106a13a3dc539ae6a276e36",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -15860,6 +15860,100 @@
       "operationalAcceptance": "pending",
       "previousRoute": "B",
       "currentRoute": "A"
+    },
+    {
+      "id": "18",
+      "stage": "D2",
+      "original": "조회기간 및 분석기간 표시 명칭 통일 — 전체 화면 기간 명칭 통일: 5거래일→1주, 10→2주, 20→1개월, 60→3개월, 120→6개월, 240→1년. 내부 거래일 기준 유지. 20·60·200일 등 이동평균선 명칭은 유지. 조회/분석 버튼·그래프·전망표·위험수준·유사패턴·예측성과·AI 자료에 공통 적용; 화면 표시만 변경하며 실제 달력 기간과 차이가 있을 수 있음; 그래프 제목 및 범례, 위험수준 변화 및 상승 속도 포함; 실제 분석 시작일·종료일 상세정보에서 확인",
+      "scope": "조회·그래프·전망표·위험 변화와 상승 속도·유사구간·예측성과·연구노트 및 AI 요청의 기간 표시와 실제 비교 구간 상세. 관측일·거래일·달력일을 구분하고 이평선과 계산 기준 보존",
+      "remaining": [
+        "공식 거래일 원본·실자료 검증과 실제 전송·운영수용 별도"
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-research-labels.mjs",
+          "blob": "e7ffdc000082440478db3810d4bad020a697153e"
+        },
+        {
+          "path": "src/ui/phase2-research-display.mjs",
+          "blob": "cd191080b89f349b53797a3df80675300848fc25"
+        },
+        {
+          "path": "tests/phase2-display-inventory.test.mjs",
+          "blob": "a7d72d26fbab26ab3c4d548b2d97c016e9e67e12"
+        },
+        {
+          "path": "tests/phase2-research-display.test.mjs",
+          "blob": "0ce61cede96a6b026b68e9553bb4d3f44bbf2098"
+        },
+        {
+          "path": "tests/phase2-navigation.browser.test.mjs",
+          "blob": "389adfb0acc528c77b5237c4240adcc295f8cdea"
+        },
+        {
+          "path": "src/analysis/phase2-common-contracts.mjs",
+          "blob": "da4afccec915a64be25181024ee5f86c81b4ad3a"
+        },
+        {
+          "path": "src/analysis/phase2-case-periods.mjs",
+          "blob": "38540db21b3b15775012aeec8e9f1b41ddb70cdb"
+        },
+        {
+          "path": "src/ui/knowledge-center-page.mjs",
+          "blob": "c4f2ac51f1f83a55254c8ed7c0dcb3c4bcd8f4f5"
+        },
+        {
+          "path": "src/ui/overview-risk-review-panel.mjs",
+          "blob": "576a5d7179c0ca5c51333969d70f26d668ff3fd7"
+        },
+        {
+          "path": "src/ui/phase2-forecast-session-panel.mjs",
+          "blob": "47253e0c598905ebf2d06f6c09d1bb4c2285f6f4"
+        },
+        {
+          "path": "src/ui/market-overview-page.mjs",
+          "blob": "3d700addcf956215f6bb7d389e35f0e4f1a63466"
+        },
+        {
+          "path": "src/ui/phase2-move-review-groups.mjs",
+          "blob": "1450ab148bf76dedf60ef9572af4df9ef4128061"
+        },
+        {
+          "path": "tests/forecast-knowledge-case.test.mjs",
+          "blob": "62861d6ba6c7fbf96377782caa9f48cdebd03c05"
+        },
+        {
+          "path": "tests/pattern-research.browser.test.mjs",
+          "blob": "7f613cb6c58c63849e1ccae9c7ee9f42d8ecd19d"
+        },
+        {
+          "path": "tests/overview-risk-review.browser.test.mjs",
+          "blob": "da34d1c65d8d2a2d3ba1866edb90b4c65be458dd"
+        },
+        {
+          "path": "tests/market-overview.browser.test.mjs",
+          "blob": "1c604584b00c9c620234db274d3dc205d7e9d71e"
+        },
+        {
+          "path": "tests/phase2-forecast-session-durations.test.mjs",
+          "blob": "ee2a5e63ca186ea8c2bc1ae00565c34544892c48"
+        },
+        {
+          "path": "tests/phase2-naming-scope-854.test.mjs",
+          "blob": "14d3de92e1de2ff8d8093f6458c96bae832fc30c"
+        }
+      ],
+      "ci": {
+        "runId": 51335787311,
+        "jobId": 158594208583,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact 5d12d3ab99b5e67cb106a13a3dc539ae6a276e36 · isolated UI and navigation checks. 2687차 기록에 표시 검사와 단계별 파동·Pilot 검사 수록."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A"
     }
   ],
   "pending": [
@@ -15892,11 +15986,11 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 322,
+    "developmentCompletionVerified": 323,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 322,
-      "B": 104,
+      "A": 323,
+      "B": 103,
       "C": 61,
       "D": 48
     }
