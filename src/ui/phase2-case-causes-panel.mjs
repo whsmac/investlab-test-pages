@@ -1,4 +1,4 @@
-import {compareCauseNotes,causeDomains} from '../analysis/phase2-case-causes.mjs';
+import {compareCauseNotes,causeDomains,priorReturnVolatility} from '../analysis/phase2-case-causes.mjs';
 const el=(root,tag,text='')=>{
  const node=document.createElement(tag);node.textContent=text;root.append(node);return node;
 };
@@ -33,6 +33,7 @@ export function renderCaseCauses(root,result,packet,initial){
  const list=el(box,'div'),output=el(box,'section');
  const prior=el(output,'input');prior.type='checkbox';prior.checked=true;
  const label=el(output,'label');label.append(prior,' 각 대상일 전 가용 자료만 보기');
+ el(output,'p','변동성·투자심리 분야의 실제 주가 변동성은 대상일 전 20개 또는 60개 종가에서 구한 연속 수익률의 표본 표준편차입니다. 연율로 환산하지 않았습니다.');
  const cards=el(output,'div');cards.id='mcCauseCards';
  let review=initial;
  const active=()=>box.isConnected&&document.getElementById('mcConsent').checked;
@@ -43,8 +44,14 @@ export function renderCaseCauses(root,result,packet,initial){
    const card=el(cards,'section');card.dataset.causeCase=c.id;
    const r=review.cases[i][prior.checked?'prior':'all'];
    el(card,'h4',c.date+' · '+c.id);
-   for(const q of c.pricePathComparison)el(card,'p',q.window+'관측일 · '+(q.status==='complete'?
+   for(const q of c.pricePathComparison){
+    el(card,'p',q.window+'관측일 · '+(q.status==='complete'?
     '경로 평균 절대 차이 '+q.meanAbsoluteGapPct.toFixed(2)+' (시작 100) · 이동평균선 대비 위치 '+(q.maSideRelation==='same'?'일치':'다름')+(q.overlap?' · 기간 중첩':''):'가격 비교 보류'));
+    const past=priorReturnVolatility(q.historical),now=priorReturnVolatility(q.current);
+    if(past!==null&&now!==null){
+     el(card,'p','주가 변동성 · 과거 '+past.toFixed(2)+'% / 비교 기준 '+now.toFixed(2)+'% · 차이 '+(now-past).toFixed(2)+'%p · 수익률 '+q.totalSteps+'개');
+    }else el(card,'p','주가 변동성 비교 보류');
+   }
    const path=c.pathComparison;
    el(card,'p','위험지표 방향 · 일치 '+path.sameChecks+' / 다름 '+path.differentChecks+' / 미확인 '+path.unknownChecks);
    el(card,'p','가설 수 · 과거 '+r.past+' / 비교 기준일 '+r.current);

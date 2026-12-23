@@ -629,6 +629,8 @@ test('734 mobile local price path windows and consent clearing',async()=>{
  await enterNote('출처1',rows[2].date);
  const pair=p.locator('[data-cause-case="early"]');
  assert.match(await pair.innerText(),/양쪽 지지 · 동일 출처 포함/);
+ assert.match(await pair.innerText(),/주가 변동성 비교 보류/);
+ assert.match(await p.locator('[data-cause-case="late"]').innerText(),/주가 변동성 · 과거 .*수익률 59개/);
  await p.locator('#mcCauseStance').selectOption('counter');
  await enterNote('출처2',rows[19].date);
  assert.doesNotMatch(await pair.innerText(),/혼재/);

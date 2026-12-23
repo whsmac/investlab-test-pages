@@ -50,3 +50,19 @@ export function compareCauseNotes(result,notes,{consent=false,asOf}={}){
  return {notes:normalized,cases:result.cases.map(c=>({id:c.id,date:c.date,prior:compare(c.date,true),all:compare(c.date,false)})),
   causalityVerified:false,independenceVerified:false,modelEligible:false};
 }
+
+// R03 / I12. Sample standard deviation of adjacent simple returns, in percent.
+// The supplied prior path excludes the anchor and never spans a segment gap.
+export function priorReturnVolatility(path){
+ if(path?.status!=='complete'||![20,60].includes(path.window)||path.normalized?.length!==path.window)return null;
+ let mean=0,squares=0;
+ for(let i=1;i<path.window;i++){
+  const prev=path.normalized[i-1],next=path.normalized[i];
+  if(!Number.isFinite(prev)||!Number.isFinite(next)||prev<=0||next<=0)return null;
+  const change=100*(next/prev-1),delta=change-mean;
+  mean+=delta/i;
+  squares+=delta*(change-mean);
+ }
+ const sd=Math.sqrt(squares/(path.window-2));
+ return Number.isFinite(sd)?sd:null;
+}

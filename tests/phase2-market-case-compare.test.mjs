@@ -241,3 +241,14 @@ test('23-139 reject invalid dates, unknown cases, duplicates and unconsented inp
  assert.throws(()=>compareCauseNotes(r,[note],{...opt,consent:false}));
  assert.throws(()=>compareCauseNotes(r,Array.from({length:11},(_,i)=>({...note,source:String(i)})),opt));
 });
+
+import {priorReturnVolatility} from '../src/analysis/phase2-case-causes.mjs';
+test('I12 prior volatility distinguishes zero from gaps and uses sample degrees of freedom',()=>{
+ const path={window:20,status:'complete',normalized:Array(20).fill(100)};
+ assert.equal(priorReturnVolatility(path),0);
+ path.normalized[19]=110;
+ assert.ok(Math.abs(priorReturnVolatility(path)-10/Math.sqrt(19))<1e-10);
+ assert.equal(priorReturnVolatility({...path,status:'insufficient'}),null);
+ path.normalized[18]=Number.MIN_VALUE;
+ assert.equal(priorReturnVolatility(path),null);
+});
