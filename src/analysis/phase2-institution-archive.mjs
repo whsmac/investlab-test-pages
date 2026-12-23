@@ -1,6 +1,6 @@
 // Offline append-only research archive. No storage, network, or verified source claims.
 import {parseResearchInstant as instant} from './phase2-common-contracts.mjs';
-import {readInstitutionPacket} from './phase2-institution-outlook.mjs';
+import {readTargetDisplayPacket} from './phase2-institution-outlook.mjs';
 import {readInvestorPacket} from './phase2-investor-filings.mjs';
 const req=(ok,m)=>{if(!ok)throw Error(m);};
 const exact=(o,k)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).length===k.length&&k.every(x=>Object.hasOwn(o,x));
@@ -17,7 +17,8 @@ export function reviewInstitutionArchive(packet,{consent=false,asOf}={}){
   req(exact(e,['id','kind','previousId','revisionType','recordedAt','reference','payload'])&&id(e.id)&&!by.has(e.id)&&['statement','13f'].includes(e.kind)&&str(e.reference,500)&&instant(e.recordedAt)!==null&&instant(e.recordedAt)<=cutoff,'보존 항목 오류');
   let p,sourceTime,identity;
   if(e.kind==='statement'){
-   [p]=readInstitutionPacket({format:'INVESTLAB_INSTITUTION_LOCAL_V1',records:[e.payload]},{consent:true});
+   [p]=readTargetDisplayPacket({format:'INVESTLAB_INSTITUTION_LOCAL_V1',records:[e.payload]},{consent:true,asOf}).display;
+   req(p,'조회 시각 이후의 발표자료');
    sourceTime=instant(p.publishedAt);identity='statement:'+p.id;
    req(e.previousId===null?e.revisionType==='initial-supplied':e.revisionType==='declared-revision','전망 이력 유형 오류');
   }else{

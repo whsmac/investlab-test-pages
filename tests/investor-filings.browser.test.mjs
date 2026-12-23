@@ -158,6 +158,11 @@ test('investor local file review, search, comparison and clearing across desktop
    await p.locator('#institutionTab').selectOption('comparison');
    assert.equal(await p.locator('#institutionArchivePanel').isVisible(),true);
    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);
+   await p.locator('#iaSearch').fill('');
+   const interval={...ar1,id:'bounds',payload:{...statement58,id:'sBounds',unit:'index_points',value:null,targetLow:5100,targetHigh:5300}};
+   await p.locator('#iaFile').setInputFiles(file('bounds',archive60(interval)));
+   await p.locator('[data-case-entry="bounds"]').waitFor({state:'attached'});
+   assert.match(await p.locator('#iaResults').textContent(),/단일 목표 미제공 .원발표 범위 5100 ~ 5300/);
    await p.locator('#iaConsent').uncheck();
    assert.equal(await p.locator('#iaResults article').count(),0);
    assert.equal(await p.locator('#iaExport').isDisabled(),true);

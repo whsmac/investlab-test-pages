@@ -32,3 +32,20 @@ test('rejects extra fields, future times, unsafe URL, missing consent and mismat
  for(const c of [{...x.case,account:'private'},{...x.case,source:{...x.case.source,holdings:[]}},{...x.case,recordedAt:'2025-01-01T00:00:00Z'},{...x.case,sourceUrl:'https://example.org/a?token=x'},{...x.case,revisionType:'original-supplied'}])assert.throws(()=>readInstitutionCase({format:INSTITUTION_CASE_FORMAT,case:c},opts));
  assert.throws(()=>readInstitutionCase(x,{...opts,consent:false}));assert.throws(()=>makeInstitutionCase(archive(a),{...opts,entryId:'missing'}));
 });
+
+test('preserve original range through revision and private case, without exposing source text',()=>{
+ const original={...a,payload:{...p,targetLow:90,targetHigh:110}};
+ const revision={...b,payload:{...b.payload,value:null,targetLow:105,targetHigh:123,scenarioCondition:'EXCLUDED_WORDING'}};
+ const packet=archive(original,revision);
+ for(const e of packet.entries){
+  const transfer=makeInstitutionCase(packet,{...opts,entryId:e.id}).packet;
+  const c=readInstitutionCase(JSON.parse(JSON.stringify(transfer)),opts).packet.case;
+  assert.equal(c.previousId,e.previousId);
+  assert.equal(c.source.value,e.payload.value);
+  assert.equal(c.source.targetLow,e.payload.targetLow);
+  assert.equal(c.source.targetHigh,e.payload.targetHigh);
+  assert.doesNotMatch(JSON.stringify(c),/EXCLUDED_WORDING/);
+  delete c.source.targetHigh;
+  assert.throws(()=>readInstitutionCase({format:INSTITUTION_CASE_FORMAT,case:c},opts));
+ }
+});

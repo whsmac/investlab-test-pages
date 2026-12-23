@@ -46,7 +46,7 @@ function show(){
    }catch(err){notice=' · 사례 내보내기 보류: '+err.message;show();}};
 
    if(e.kind==='statement'){
-    line(d,'p','발표 '+p.publishedAt+' · 목표 '+p.target+' ('+p.precision+') · '+p.scenario+' · '+p.value+(p.unit==='return_pct'?'%':p.unit==='index_points'?' 포인트':''));
+    line(d,'p','발표 '+p.publishedAt+' · 목표 '+p.target+' ('+p.precision+') · '+p.scenario+' · '+(p.value===null?'단일 목표 미제공':p.value)+(p.targetLow===undefined?'':' (원발표 범위 '+p.targetLow+' ~ '+p.targetHigh+')')+(p.unit==='return_pct'?'%':p.unit==='index_points'?' 포인트':''));
     line(d,'p','원본 후보 '+p.sourceUrl+' · '+p.sourceTitle);
    }else{
     line(d,'p',p.form+' · 기준 '+p.period+' · 접수 '+p.acceptedAt+' · 공시번호 '+p.accession);
