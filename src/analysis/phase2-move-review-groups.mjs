@@ -113,6 +113,26 @@ export function createMoveReview(inputs){
   }
   return ids;
  }
+ // Compare two sampling rules across all selected tickers and directions.
+ // Earliest finish leaves the largest possible suffix under either rule.
+ function sampleWindows(indices){
+  const ids=conditionMembers(indices),all=Array.from(conditions.values());
+  if(!indices.length||indices.some(i=>all[i].kind||!(all[i].observed>0)))return null;
+  const ordered=Array.from(ids,id=>intervals.get(id));
+  if(ordered.some(h=>!h.baseDate||!(h.baseDate<h.date)))return null;
+  ordered.sort((a,b)=>a.date.localeCompare(b.date)||a.baseDate.localeCompare(b.baseDate)||a.id.localeCompare(b.id));
+  function select(strict){
+   const chosen=[];
+   let last='';
+   for(const h of ordered){
+    if(h.baseDate<last||(strict&&h.baseDate===last))continue;
+    chosen.push(h.id);
+    last=h.date;
+   }
+   return chosen;
+  }
+  return {intervals:ordered.length,disjointReturns:select(false),disjointPrices:select(true)};
+ }
  function report(){
   const rows=Array.from(conditions.values(),({members,...r})=>({...r,...count(members,r.kind||r.observed)}));
   return {rows,total:count(new Set(intervals.keys()),rows.every(r=>r.kind||r.observed>0)&&rows.length>0),
@@ -150,5 +170,5 @@ export function createMoveReview(inputs){
   }
   return proposed.length;
  }
- return {assign,remove,compareConditions,summarizeConditions,conditionMembers,report,snapshot,restore,owner:id=>owners.get(id),items:Array.from(intervals.values()).sort((a,b)=>b.date.localeCompare(a.date)||a.id.localeCompare(b.id))};
+ return {sampleWindows,assign,remove,compareConditions,summarizeConditions,conditionMembers,report,snapshot,restore,owner:id=>owners.get(id),items:Array.from(intervals.values()).sort((a,b)=>b.date.localeCompare(a.date)||a.id.localeCompare(b.id))};
 }

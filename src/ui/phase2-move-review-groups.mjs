@@ -138,11 +138,31 @@ export function mountMoveReview(root,inputs,typeLabel){
   const findPending=button(mix,'선택 조건의 미분류 보기',()=>{
    filter.value='condition';filter.onchange();filter.focus();
   });
+  const sampleText=s=>'수익률 구간 비중복 최대 '+s.disjointReturns.length+'건 · 종가도 공유하지 않으면 최대 '+s.disjointPrices.length+'건';
+  const single=choices.map((_,i)=>review.sampleWindows([i]));
+  const samples=add(mix,'div');
+  samples.dataset.windowSamples='';
+  samples.setAttribute('aria-live','polite');
+  function renderSamples(indices){
+   samples.replaceChildren();
+   if(!indices.length)return;
+   const s=review.sampleWindows(indices);
+   if(!s){add(samples,'p','계산 가능한 변동 조건만 선택하면 비중복 표본을 볼 수 있습니다.');return;}
+   add(samples,'p',sampleText(s));
+   add(samples,'p','선택한 지수와 방향을 함께 비교합니다. 먼저 끝나는 구간부터 고릅니다. 앞 구간의 종료일이 다음 기준일이면 첫 방식에서만 함께 셉니다. 실제 사건 원인의 독립성은 미확인입니다.');
+   for(const [title,ids] of [['수익률 기준',s.disjointReturns],['종가 기준',s.disjointPrices]]){
+    if(!ids.length)continue;
+    const detail=add(samples,'details');
+    add(detail,'summary',title+' · 선택 예시 '+Math.min(10,ids.length)+'건 보기');
+    for(const id of ids.slice(0,10))add(detail,'p',label(lookup.get(id)));
+   }
+  }
   const selectors=[];
   function updateMix(refresh=true){
    const wasScoped=filter.value==='condition';
    const indices=[...chosenConditions];
    const x=indices.length?review.summarizeConditions(indices):null;
+   renderSamples(indices);
    pickAll.disabled=indices.length===choices.length;
    resetMix.disabled=!x;
    findPending.disabled=!x?.pending;
@@ -197,7 +217,7 @@ export function mountMoveReview(root,inputs,typeLabel){
    selectors.length=0;
    for(const [i,x] of r.rows.entries()){
     const text=x.kind?researchIndexLabel(x.ticker)+' '+typeLabel(x)+' · '+side(x)+' · 신호 '+x.hits+'건 · '+summary(x):researchIndexLabel(x.ticker)+' '+researchObservationPeriod(x.window)+' '+(x.direction==='up'?'상승':'하락')+' '+x.threshold+'% 이상 · '+(x.observed?'충족 '+x.hits+' / 계산 가능 '+x.observed+' · '+summary(x):'계산 가능 구간 없음');
-    const line=add(rows,'p',text+' ');
+    const line=add(rows,'p',text+(single[i]?' · '+sampleText(single[i]):'')+' ');
     const control=button(line,'',()=>{
      if(!chosenConditions.delete(i))chosenConditions.add(i);
      updateMix();

@@ -556,3 +556,32 @@ test('23-45 unavailable member blocks distribution, a complete zero window does 
  assert.equal(r.summarizeConditions([0,1,2]).unavailable,1);
  assert.equal(r.summarizeConditions([0,1,2]).distribution,null);
 });
+
+test('23-45 maximum disjoint samples match exhaustive subsets across indices, windows and directions',()=>{
+ const inputs=['NDX','SPX'].map(ticker=>reviewInput(ticker,[100,90,80,110,130],{windows:[1,3],thresholds:[3,5],direction:'both'}));
+ const review=createMoveReview(inputs),indices=review.report().rows.map((_,i)=>i);
+ const result=review.sampleWindows(indices);
+ const items=review.items;
+ assert.ok(items.length>=8&&items.length<=14);
+ assert.equal(result.intervals,items.length);
+ for(const strict of [false,true]){
+  const valid=rows=>rows.every(a=>rows.every(b=>a===b||(strict?a.date<b.baseDate||b.date<a.baseDate:a.date<=b.baseDate||b.date<=a.baseDate)));
+  let best=0;
+  for(let mask=0;mask<2**items.length;mask++){
+   const set=items.filter((_,i)=>mask&(1<<i));
+   if(set.length>best&&valid(set))best=set.length;
+  }
+  const ids=strict?result.disjointPrices:result.disjointReturns;
+  assert.equal(ids.length,best);
+  assert.ok(valid(ids.map(id=>items.find(x=>x.id===id))));
+ }
+ review.assign(items.map(x=>x.id),'one group');
+ assert.deepEqual(review.sampleWindows(indices.reverse()),result);
+ assert.equal(review.report().independentEvents,null);
+});
+test('23-45 missing windows hold selection, observed zero stays zero',()=>{
+ const r=createMoveReview([reviewInput('SPX',[100,101],{windows:[1,3],direction:'up'})]);
+ assert.deepEqual(r.sampleWindows([0]),{intervals:0,disjointPrices:[],disjointReturns:[]});
+ assert.equal(r.sampleWindows([0,2]),null);
+ assert.equal(r.sampleWindows([]),null);
+});

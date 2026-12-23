@@ -134,3 +134,35 @@ for(const omitted of saved.events){
  assert.deepEqual(partial.summarizeConditions(all),combined);
 }
 console.log({triples,combined,restoredOmissions:saved.events.length});
+
+// Independent date-axis dynamic program. Compare both endpoint conventions.
+function verifySamples(review,indices){
+ const sample=review.sampleWindows(indices);
+ const ids=review.conditionMembers(indices);
+ const starts=new Map(),dates=new Set();
+ for(const h of review.items){
+  if(!ids.has(h.id))continue;
+  dates.add(h.date);dates.add(h.baseDate);
+  if(!starts.has(h.date))starts.set(h.date,[]);
+  starts.get(h.date).push(h.baseDate);
+ }
+ for(const key of ['disjointReturns','disjointPrices']){
+  const best=new Map();
+  let total=0;
+  for(const day of [...dates].sort()){
+   const previous=total;
+   for(const base of starts.get(day)??[])total=Math.max(total,1+best.get(base));
+   best.set(day,key==='disjointPrices'?previous:total);
+  }
+  assert.equal(sample[key].length,total);
+ }
+ return [sample.intervals,sample.disjointReturns.length,sample.disjointPrices.length];
+}
+const history=createMoveReview(inputs.map(({ticker})=>{
+ const options={ticker,direction,windows,thresholds};
+ return {...options,move:discoverMoves(data.series[ticker].rows,{...options,from:'2021-01-01',to:'2023-12-31',asOf:'2023-12-31'})};
+}));
+for(const r of [restored,history]){
+ for(const i of all)verifySamples(r,[i]);
+ console.log('intervals, separate returns, separate prices',verifySamples(r,all));
+}
