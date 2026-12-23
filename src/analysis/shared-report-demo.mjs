@@ -151,6 +151,11 @@ export function readDailyHeadlines(raw,{consent=false}={}){
   const type=day<report.end?'earlier':row.parent_ids.length?'followup':'original';
   return {id,index,type,day,published:row.published_date,title:row.title||row.body.slice(0,70)};
  });
+ return {report,items,latest:latestReportReferences(report)};
+}
+
+// Expects a validated report snapshot. Retain conflicts until a later observation.
+export function latestReportReferences(report){
  const groups=new Map();
  for(const ref of report.references){
   const key=JSON.stringify([ref.ticker,ref.horizon,ref.model]);
@@ -158,6 +163,5 @@ export function readDailyHeadlines(raw,{consent=false}={}){
   if(!prev||prev.asOf<ref.asOf)groups.set(key,{...ref,conflict:false});
   else if(prev.asOf===ref.asOf&&(prev.historicalMedianPct!==ref.historicalMedianPct||prev.matchCount!==ref.matchCount))prev.conflict=true;
  }
- const latest=[...groups.values()].map(x=>x.conflict?{...x,historicalMedianPct:null,matchCount:null}:x);
- return {report,items,latest};
+ return [...groups.values()].map(x=>x.conflict?{...x,historicalMedianPct:null,matchCount:null}:x);
 }

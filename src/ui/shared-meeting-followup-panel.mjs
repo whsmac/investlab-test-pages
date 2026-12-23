@@ -1,7 +1,8 @@
 import {meetingEvidence} from '../analysis/shared-report-discussion-summary.mjs';
-import {researchIndexLabel} from './phase2-research-display.mjs';
+import {readReportMarketContext} from '../analysis/shared-report-market-context.mjs';
+import {researchIndexLabel,referenceCaption} from './phase2-research-display.mjs';
 import {createMeetingFollowup,MAX_MEETING_ARCHIVE_BYTES} from '../analysis/shared-meeting-followup.mjs';
-import {REPORT_CONTRIBUTION_LABELS} from '../analysis/shared-report-demo.mjs';
+import {REPORT_CONTRIBUTION_LABELS,latestReportReferences} from '../analysis/shared-report-demo.mjs';
 const $=id=>document.getElementById(id);
 const scenarioLabel=s=>researchIndexLabel(s.ticker)+' · '+s.id+' · '+s.baseDate+' · '+s.months+'개월 · 보고서 v'+s.reportVersion;
 const names={open:'미해결','in-progress':'연구 중','review-requested':'검토 요청 (미검증)'};
@@ -55,7 +56,17 @@ export function attachMeetingFollowup({getArchive,getRecords,openOriginal,openRe
    const s=report.overview.snapshot;
    text(agenda,'p',researchIndexLabel(s.ticker)+' · '+s.asOf+' 기준 경로는 보고서에서 확인');
   }
-  for(const ref of report.references)text(agenda,'p',researchIndexLabel(ref.ticker)+' · '+ref.asOf+' · '+ref.horizon+'거래일 · '+ref.model+' · 과거 중앙값 '+ref.historicalMedianPct+'% · '+ref.matchCount+'건');
+  for(const ref of latestReportReferences(report)){
+   text(agenda,'p',referenceCaption(ref)+' · '+(ref.conflict?'같은 기준일 자료 충돌 · 수치 비교 보류':'과거 중앙값 '+ref.historicalMedianPct+'% · '+ref.matchCount+'건'));
+  }
+  if(report.marketContext?.longScenarios?.length){
+   const {start,end,asOf}=report;
+   const market=readReportMarketContext(report.marketContext,{start,end,asOf,consent:true});
+   for(const {context:c} of market.longScenarios){
+    const v=c.indexAssumptions;
+    text(agenda,'p',researchIndexLabel(c.ticker)+' · '+c.id+' · '+c.baseDate+' 기준 '+c.months+'개월 가정 · 낙관 '+v.optimistic+'% / 기준 '+v.base+'% / 비관 '+v.pessimistic+'%');
+   }
+  }
   function link(parent,label,id=null){
    const button=text(parent,'button',label);
    button.type='button';

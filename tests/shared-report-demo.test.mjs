@@ -101,6 +101,8 @@ test('26-2 latest dated references are scoped by index, horizon and model, never
  assert.equal(read(references)[0].historicalMedianPct,5);
  for(const list of [references,[...references].reverse()]){
   const x=read([...list,{...later,matchCount:22}]).find(x=>x.ticker==='NDX'&&x.horizon===20&&x.model==='A');
+  const weekly=assembleSharedReport({...opts,kind:'weekly',references:[...list,{...later,matchCount:22}]},{consent:true});
+  assert.deepEqual(latestReportReferences(weekly),read(weekly.references));
   assert.equal(x.conflict,true);assert.equal(x.historicalMedianPct,null);assert.equal(x.matchCount,null);
  }
 });
@@ -118,6 +120,7 @@ test('weekly and monthly feedback counts exclude future entries and never award 
  }
 });
 
+import {latestReportReferences} from '../src/analysis/shared-report-demo.mjs';
 import {meetingEvidence} from '../src/analysis/shared-report-discussion-summary.mjs';
 test('회의 안건에서 같은 최초 원본의 연구와 반론을 보존하고 독립 근거로 세지 않는다',()=>{
  const r=assembleSharedReport({...opts,stances:{[id(1)]:'support',[id(2)]:'counter'}},{consent:true});
