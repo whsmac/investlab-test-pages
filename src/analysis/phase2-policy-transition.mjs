@@ -10,8 +10,22 @@ const day=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&parseResearchIn
 const ny=t=>{const p=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date(t)).map(x=>[x.type,x.value]));return p.year+'-'+p.month+'-'+p.day;};
 const pct=(a,b)=>100*(a/b-1);
 export function readTransitionPacket(p,{consent=false}={}){
- req(consent===true&&exact(p,['format','events'])&&p.format==='INVESTLAB_POLICY_TRANSITION_LOCAL_V1'&&Array.isArray(p.events)&&p.events.length<=500,'자료 형식 및 이용조건 확인');
+ req(consent===true&&(exact(p,['format','events'])||exact(p,['format','events','marketSigns']))&&p.format==='INVESTLAB_POLICY_TRANSITION_LOCAL_V1'&&Array.isArray(p.events)&&p.events.length<=500,'자료 형식 및 이용조건 확인');
  const ids=new Set(),keys=new Set();
+ if(Object.hasOwn(p,'marketSigns')){
+  req(Array.isArray(p.marketSigns)&&p.marketSigns.length<=2000,'시장 징후 형식 오류');
+  const seen=new Set();
+  for(const x of p.marketSigns){
+   req(exact(x,['eventId','ticker','metric','from','to','before','after','availableAt','firstAvailableVerified','sourceRef'])&&
+    str(x.eventId)&&p.events.some(e=>e?.id===x.eventId)&&['NDX','SPX'].includes(x.ticker)&&
+    ['advancing-share-pct','credit-spread-bp'].includes(x.metric)&&day(x.from)&&day(x.to)&&x.from<x.to&&
+    [x.before,x.after].every(n=>Number.isFinite(n)&&n>=0&&(x.metric!=='advancing-share-pct'||n<=100))&&
+    parseResearchInstant(x.availableAt)!==null&&ny(parseResearchInstant(x.availableAt))>=x.to&&
+    typeof x.firstAvailableVerified==='boolean'&&str(x.sourceRef),'시장 징후 관측 오류');
+   const key=JSON.stringify([x.eventId,x.ticker,x.metric]);
+   req(!seen.has(key),'시장 징후 중복');seen.add(key);
+  }
+ }
  return p.events.map(e=>{
   req(exact(e,['id','kind','publishedAt','decisionAt','sourceUrl','preCloseDate','firstAffectedDate'])&&str(e.id)&&!ids.has(e.id)&&TRANSITION_KINDS.includes(e.kind),'사건 식별 오류');
   const t=parseResearchInstant(e.publishedAt),dt=e.decisionAt===null?null:parseResearchInstant(e.decisionAt);
@@ -34,6 +48,11 @@ export function reviewPolicyTransitions(packet,{consent=false,ticker,rows,asOf}=
   const g=groups.find(s=>s.some(r=>r.date===e.preCloseDate)),i=g?.findIndex(r=>r.date===e.preCloseDate);
   if(!g||g[i+1]?.date!==e.firstAffectedDate||e.firstAffectedDate>=today)return base;
   const anchor=g[i].close,prior=g.slice(Math.max(0,i-19),i+1),pre=prior.length===20?{...transitionBefore(g,i),lowNotRenewed:Math.min(...prior.slice(10).map(r=>r.close))>=Math.min(...prior.slice(0,10).map(r=>r.close)),aboveMA20:anchor>prior.reduce((s,r)=>s+r.close/20,0),priorLow:Math.min(...prior.map(r=>r.close))}:null;
+  if(pre&&packet.marketSigns){
+   pre.marketSigns=packet.marketSigns.filter(x=>x.ticker===ticker&&x.eventId===e.id&&x.firstAvailableVerified&&
+    x.from===g[i-10].date&&x.to===g[i].date&&parseResearchInstant(x.availableAt)<parseResearchInstant(e.publishedAt))
+    .map(x=>({...x}));
+  }
   const post=g.slice(i+1,i+61).filter(r=>r.date<today);
   let streak=0,first=null;
   for(let j=0;j<post.length;j++){streak=post[j].close>=anchor*1.02?streak+1:0;if(streak===3&&first===null)first=j+1;}
@@ -154,7 +173,13 @@ export function transitionCohorts(review){
 }
 
 // No post-event price participates in sign assignment or in picking the control group.
+function marketSign(pre,metric){
+ const x=pre.marketSigns?.find(v=>v.metric===metric);
+ return !x?null:metric==='advancing-share-pct'?x.after>x.before:x.after<=x.before;
+}
 const preSigns={
+ breadth:p=>marketSign(p,'advancing-share-pct'),
+ credit:p=>marketSign(p,'credit-spread-bp'),
  low:p=>p.lowNotRenewed,
  high:p=>p.highChange>0,
  ma:p=>p.aboveMA20,

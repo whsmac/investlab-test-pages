@@ -155,3 +155,20 @@ test('late confirmation does not count as early persistence and missing lows hav
  assert.equal(flow[0].counts.late,1);assert.equal(flow[0].lowEligible,0);
  assert.equal(flow[1].counts.held,1);
 });
+test('breadth and credit signs require exact pre-event sessions, identity and timely evidence',()=>{
+ const a=e('a',20),b=e('b',50);
+ const make=(eventId,i,metric,before,after)=>({eventId,ticker:'NDX',metric,from:d(i-11),to:d(i-1),before,after,availableAt:d(i)+'T18:00:00Z',firstAvailableVerified:true,sourceRef:'synthetic'});
+ const x=make('a',20,'advancing-share-pct',40,60),y=make('b',50,'advancing-share-pct',60,60);
+ const z=make('a',20,'credit-spread-bp',180,180),w=make('b',50,'credit-spread-bp',180,190);
+ const run=(marketSigns,sign='breadth',observations=5)=>compareTransitionSigns(reviewPolicyTransitions({...p([a,b]),marketSigns},opts),{sign,kind:'hold',observations});
+ for(const sign of ['breadth','credit'])for(const n of [5,10,20]){
+  const r=run([x,y,z,w],sign,n);
+  assert.deepEqual(r.yes.ids,['a']);assert.deepEqual(r.no.ids,['b']);
+ }
+ assert.deepEqual(run([x,y],'breadth',60).yes.ids,['a']);
+ for(const changes of [{availableAt:a.publishedAt},{from:d(8)},{ticker:'SPX'},{firstAvailableVerified:false}]){
+  assert.deepEqual(run([{...x,...changes},y]).missing,['a']);
+ }
+ assert.throws(()=>run([x,x]));
+ assert.throws(()=>run([{...x,before:101}]));
+});

@@ -39,7 +39,11 @@ function renderPriorSigns(root,pre){
  add(box,'p','직전 10개와 최근 10개 종가 비교 · 고점 변화 '+fmt(pre.highChange)+'% · 저점 변화 '+fmt(pre.lowChange)+'%');
  add(box,'p',m.count?'20일선 위 연속 '+m.count+'회'+(m.lowerBound?' 이상 · 최초 돌파일 미확인':' · 재진입 '+m.from):'기준 종가가 20일선 이하');
  add(box,'p',v?'각 10회 수익률의 표준편차 '+fmt(v.prior)+'% → '+fmt(v.current)+'% · '+(v.current<v.prior?'축소':v.current>v.prior?'확대':'동일'):'연속 종가 21개 미확보 · 변동성 비교 보류');
- add(box,'p','발표 직전까지의 관측입니다. 장중 고저점, 시장 폭, 신용 여건 및 실제 회복 여부는 이 수치만으로 판단할 수 없습니다.');
+ for(const x of pre.marketSigns??[]){
+  const label=x.metric==='advancing-share-pct'?'상승 종목 비율(%)':'신용스프레드(bp)';
+  add(box,'p',label+' · '+x.from+' '+fmt(x.before)+' → '+x.to+' '+fmt(x.after)+' · 가용 '+x.availableAt+' · '+x.sourceRef);
+ }
+ add(box,'p','직전 종가와 10회 전의 상승 종목 비율·신용스프레드는 발표 전 가용성이 확인된 별도 입력만 사용합니다. 장중 고저점과 실제 회복 여부는 미확인입니다.');
 }
 
 function renderTransitionOrder(root,c){
@@ -113,7 +117,7 @@ function renderSigns(root,review,kind){
   select.onchange=refresh;
   return select;
  }
- const signal=choose('징후',[['low','저점 유지 또는 상승'],['high','고점 상승'],['ma','20일선 상회'],['volatility','변동성 축소']]);
+ const signal=choose('징후',[['low','저점 유지 또는 상승'],['high','고점 상승'],['ma','20일선 상회'],['volatility','변동성 축소'],['breadth','상승 종목 비율 증가'],['credit','신용스프레드 유지 또는 축소']]);
  const period=choose('후속 관측',[5,10,20,60].map(n=>[n,n+'회']));
  const sample=choose('표본',[['available','기간별'],['fixed','60회 공통']]);
  const result=add(panel,'div');result.setAttribute('aria-live','polite');

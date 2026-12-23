@@ -869,6 +869,7 @@ async function checkPolicyContrast(page,risk){
  await page.locator('#ptStudy > details > summary').click();
  assert.equal(await page.locator('#ptFile').isDisabled(),true);
  await page.locator('#ptConsent').check();const transition={format:'INVESTLAB_POLICY_TRANSITION_LOCAL_V1',events:[{id:'earlier-hold',kind:'hold',publishedAt:rows[5].date+'T19:00:00Z',decisionAt:null,sourceUrl:'https://example.org/earlier',preCloseDate:rows[4].date,firstAffectedDate:rows[5].date},{id:'synthetic-hold',kind:'hold',publishedAt:rows[20].date+'T19:00:00Z',decisionAt:null,sourceUrl:'https://example.org/synthetic',preCloseDate:rows[19].date,firstAffectedDate:rows[20].date}]};
+ transition.marketSigns=['NDX','SPX'].map(ticker=>({eventId:'synthetic-hold',ticker,metric:'advancing-share-pct',from:rows[9].date,to:rows[19].date,before:40,after:55,availableAt:rows[19].date+'T23:00:00Z',firstAvailableVerified:true,sourceRef:'synthetic breadth'}));
  await page.locator('#ptFile').setInputFiles({name:'synthetic-transition.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(transition))});
  await page.waitForFunction(()=>document.querySelectorAll('#ptRows tr').length===2);
  assert.match(await page.locator('#ptStatus').innerText(),/실증 미검증/);
@@ -877,6 +878,10 @@ async function checkPolicyContrast(page,risk){
  const signs=cohort.locator('[data-sign-review]');
  await signs.locator(':scope > summary').click();
  assert.match(await signs.innerText(),/징후 미확인 1건.*징후 있음 · 1건/s);
+ await signs.getByLabel('징후').selectOption('breadth');
+ assert.match(await signs.innerText(),/징후 미확인 1건.*징후 있음 · 1건/s);
+ await signs.getByLabel('징후').selectOption('credit');
+ assert.match(await signs.innerText(),/징후 미확인 2건/);
  await signs.getByLabel('징후').selectOption('volatility');
  assert.match(await signs.innerText(),/징후 미확인 2건/);
  await signs.getByLabel('표본').selectOption('fixed');
@@ -906,11 +911,12 @@ async function checkPolicyContrast(page,risk){
  assert.match(await page.locator('#ptDetail tbody').innerText(),/후보 미충족|기준가 하회|종료일 최초 확인|혼합|기간 미확보/);
  assert.match(await page.locator('#ptDetail').innerText(),/실제 결정 미확인/);const pe=(id,assessment,availableAt)=>({id,eventId:'synthetic-hold',category:'statement',publishedAt:rows[20].date+'T10:00:00Z',availableAt,firstAvailableVerified:true,source:'fixture-policy',evidenceRef:'fixture-'+id,assessment});
  await page.locator('#ptEvConsent').check();
- await page.locator('#ptEvFile').setInputFiles({name:'policy-evidence.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({format:'INVESTLAB_POLICY_TRANSITION_EVIDENCE_LOCAL_V1',records:[pe('a','supports',rows[20].date+'T11:00:00Z'),pe('b','counter',rows[20].date+'T12:00:00Z'),pe('late','supports',rows[20].date+'T19:00:00Z')]}))});
+ await page.locator('#ptEvFile').setInputFiles({name:'policy-evidence.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({format:'INVESTLAB_POLICY_TRANSITION_EVIDENCE_LOCAL_V1',records:[{...pe('credit','supports',rows[20].date+'T13:00:00Z'),category:'credit'},pe('a','supports',rows[20].date+'T11:00:00Z'),pe('b','counter',rows[20].date+'T12:00:00Z'),pe('late','supports',rows[20].date+'T19:00:00Z')]}))});
  await page.locator('#ptEvDetail tr').first().waitFor({state:'visible'});
  assert.match(await page.locator('#ptEvRows tr').first().innerText(),/상충 선언/);
- assert.equal(await page.locator('#ptEvDetail tr').count(),2);
- await page.locator('#ptEvFlow summary').click();
+ assert.equal(await page.locator('#ptEvDetail tr').count(),3);
+ await page.locator('#ptEvFlow summary').first().click();
+ assert.match(await page.locator('#ptEvFlow').innerText(),/선행 1회 · 동시 0회 · 후행 0회 · 결측 1회 · 시차 중앙값 2.00시간/);
  assert.match(await page.locator('#ptEvFlow').innerText(),/가용 시점 2개 · 동시 상충 0회 · 연속 시점 방향 반전 1회.*결정 전 여부 보류/s);
  assert.doesNotMatch(await page.locator('#ptEvFlow').innerText(),/T19:00/);
  assert.doesNotMatch(await page.locator('#ptEvDetail').innerText(),/fixture-late/);
