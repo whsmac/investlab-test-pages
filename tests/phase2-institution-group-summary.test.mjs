@@ -123,3 +123,31 @@ test('returns with distinct bases never fill one another’s registry gaps',()=>
  const result=slices([row,{...row,id:'other',groupId:'g2',baseValue:101},{...row,id:'later',baseDate:'2023-12-29'}],{unit:'return_pct'});
  assert.deepEqual(result.map(x=>classify(x).missing),[['g2'],['g1'],['g2']]);
 });
+
+import {compareInstitutionPackets} from '../src/analysis/institution-packet-diff.mjs';
+const packet=records=>({format:'INVESTLAB_INSTITUTION_LOCAL_V1',records});
+const diff=(old,now,o={})=>compareInstitutionPackets(packet(old),packet(now),{...options,consent:true,...o});
+test('same count with different groups, source correction and equivalent timestamps',()=>{
+ const other={...b,id:'c',groupId:'g3'};
+ const x=diff([a,b],[other,{...a,publishedAt:'2024-01-01T21:00:00+09:00',sourceTitle:'amended',value:121}]);
+ assert.deepEqual(x.changes.map(r=>[r.id,r.state,r.changed]),[['a','changed',['value','sourceTitle']],['b','missing',[]],['c','added',[]]]);
+ assert.deepEqual(x.samples.map(s=>[s.previous,s.current,s.lost,s.gained]),[[2,2,['g2'],['g3']]]);
+ assert.equal(diff([a,b],[b,a]).unchanged,2);
+ assert.equal(x.modelEligible,false);
+});
+test('ranges and conflicts remove eligibility without treating the release as missing',()=>{
+ const x=diff([a,b],[{...a,value:null,targetLow:80,targetHigh:120},b,{...b,id:'b2'}]);
+ assert.deepEqual(x.changes[0].changed,['value','targetLow','targetHigh']);
+ assert.deepEqual(x.samples[0].lost,['g1','g2']);
+ assert.equal(x.changes.some(c=>c.state==='missing'),false);
+ assert.deepEqual(diff([a,{...a,id:'c',publishedAt:'2024-02-01T00:00:00Z'}],[a]).samples,[]);
+});
+test('diff respects publication bounds, excludes post-target and future data, and needs consent',()=>{
+ const additional=[{...b,id:'other',ticker:'NDX'},{...b,id:'late',target:'2023-12-31'},
+  {...b,id:'future',publishedAt:'2024-06-01T00:00:00Z'},{...a,id:'old',publishedAt:'2023-12-31T23:59:59Z'}];
+ const x=diff([a],[a,...additional],{since:a.publishedAt});
+ assert.deepEqual([x.unchanged,x.changes,x.samples],[1,[],[]]);
+ assert.throws(()=>diff([a],[b],{consent:false}));
+ assert.throws(()=>diff([a,a],[b]));
+ assert.throws(()=>diff([a],[a],{since:'invalid'}));
+});

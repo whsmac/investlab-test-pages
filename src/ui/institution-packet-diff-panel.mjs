@@ -1,0 +1,71 @@
+import {compareInstitutionPackets} from '../analysis/institution-packet-diff.mjs';
+
+const labels={groupId:'금융그룹',institution:'기관',ticker:'지수',target:'목표',precision:'목표 단위',
+ scenario:'시나리오',unit:'단위',publishedAt:'발표 시각',value:'전망값',targetLow:'하한',targetHigh:'상한',
+ baseDate:'기준일',baseValue:'기준값',sourceUrl:'원문 주소',sourceTitle:'원문 제목',scenarioCondition:'전제'};
+const stateLabel={added:'현재만',missing:'이전만',changed:'동일 ID 변경'};
+function add(root,tag,text=''){
+ const node=document.createElement(tag);
+ node.textContent=text;root.append(node);return node;
+}
+function render(out,{changes,samples,unchanged}){
+ const counts=Object.keys(stateLabel).map(k=>stateLabel[k]+' '+changes.filter(x=>x.state===k).length+'건');
+ add(out,'p',[...counts,'동일 '+unchanged+'건'].join(' · '));
+ const panel=add(out,'details');
+ add(panel,'summary','비교 대상 그룹 구성 변화 · '+samples.length+'개 조건');
+ for(const s of samples){
+  const basis=s.baseDate?' · 기준 '+s.baseDate+' / '+s.baseValue:'';
+  add(panel,'p',s.target+' · '+s.scenario+basis+' · '+s.previous+' → '+s.current+'개 그룹 · 제외 '+(s.lost.join(', ')||'없음')+' · 추가 '+(s.gained.join(', ')||'없음'));
+ }
+ if(!changes.length)return;
+ const nav=add(out,'div'),prev=add(nav,'button','이전 차이'),next=add(nav,'button','다음 차이');
+ prev.type=next.type='button';
+ const list=add(out,'div');
+ let offset=0;
+ function draw(){
+  list.replaceChildren();
+  prev.disabled=offset===0;next.disabled=offset+10>=changes.length;
+  add(list,'p',(offset+1)+'~'+Math.min(offset+10,changes.length)+' / '+changes.length+'건');
+  for(const x of changes.slice(offset,offset+10)){
+   const r=x.current??x.previous;
+   const d=add(list,'details');
+   add(d,'summary',[stateLabel[x.state],x.id,r.institution,r.target,r.scenario].join(' · '));
+   if(x.changed.length){
+    for(const k of x.changed)add(d,'p',labels[k]+' · '+(x.previous[k]??'미제공')+' → '+(x.current[k]??'미제공'));
+   }else{
+    add(d,'p',[r.groupId,r.publishedAt,r.value??(r.targetLow+' ~ '+r.targetHigh),r.sourceTitle].join(' · '));
+   }
+  }
+ }
+ prev.onclick=()=>{if(offset>=10){offset-=10;draw();}};
+ next.onclick=()=>{if(offset+10<changes.length){offset+=10;draw();}};
+ draw();
+}
+
+export function mountPacketDiff(parent,records,options,readText,consented){
+ const box=add(parent,'details');box.id='institutionPacketDiff';box.style.overflowWrap='anywhere';
+ add(box,'summary','이전 전망 파일과 비교');
+ add(box,'p','현재 지수·단위·목표·발표기간에 해당하는 발표 이력을 ID로 대조합니다. 목표 기간 이후 발표는 제외합니다. 한쪽에만 있는 ID는 조회 조건 변경 때문일 수도 있습니다. 원문 삭제나 실제 전망 수정 여부는 별도 확인이 필요합니다.');
+ add(box,'p','이전 파일은 이 화면에서만 읽습니다. 현재 통계·그래프에 합치거나 저장하지 않습니다.');
+ const input=add(add(box,'label','이전 전망 JSON '),'input');
+ input.type='file';input.accept='.json,application/json';input.style.maxWidth='100%';
+ const reset=add(box,'button','대조 결과 지우기');reset.type='button';
+ const out=add(box,'div');out.setAttribute('aria-live','polite');
+ let version=0;
+ reset.onclick=()=>{version++;input.value='';out.replaceChildren();};
+ input.onchange=async()=>{
+  const file=input.files[0],token=++version;
+  input.value='';out.replaceChildren();
+  const active=()=>token===version&&box.isConnected&&consented();
+  if(!active()||!file)return;
+  try{
+   if(!file.size||file.size>1000000)throw Error();
+   const text=await readText(file);
+   if(!active())return;
+   const current={format:'INVESTLAB_INSTITUTION_LOCAL_V1',records};
+   render(out,compareInstitutionPackets(JSON.parse(text),current,{...options,consent:true}));
+  }catch{
+   if(active())out.textContent='대조 보류 · 이전 전망 파일 형식과 발표 ID를 확인하세요.';
+  }
+ };
+}

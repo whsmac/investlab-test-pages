@@ -1,3 +1,4 @@
+import {mountPacketDiff} from './institution-packet-diff-panel.mjs';
 import {institutionCoverage,institutionScopeOptions,classifyInstitutionScope} from '../analysis/phase2-institution-group-summary.mjs';
 import {reviewCollectionPacket} from '../analysis/phase2-institution-collection.mjs';
 import {researchIndexLabel} from './phase2-research-display.mjs';
@@ -48,6 +49,7 @@ function show(resetTarget=false){
  $('contributionReview').hidden=select.value!=='performance'||!loaded;$('contributionResult').replaceChildren();if(loaded&&select.value==='performance')renderContribution();
  $('externalAnalystResult').replaceChildren();renderExternalEditor();$('externalAnalystReview').hidden=select.value!=='performance'||!loaded||$('institutionUnit').value!=='index_points';
  $('institutionScopeCounts')?.remove();
+ $('institutionPacketDiff')?.remove();
  $('institutionGroupRows').replaceChildren();$('institutionGroupSummary').hidden=true;$('institutionGroupStatus').textContent='';
  if(!loaded){renderUnitConversion();clearInstitutionTimeline();$('institutionReviewStatus').textContent='자료 미연결';$('institutionTarget').replaceChildren(new Option('전체',''));return;}
  const opts={asOf:new Date().toISOString(),ticker:$('institutionTicker').value,unit:$('institutionUnit').value};
@@ -75,6 +77,7 @@ function show(resetTarget=false){
    for(const x of g.exclusionDetails){const p=line(details,'p','제외: '+x.groupId+' · '+labels[x.reason]+' · '+x.statementIds.join(', '));p.dataset.groupExcluded=x.groupId;}
   }
   showScopeCounts(latest,groups,opts.asOf);
+  if(select.value==='comparison')mountPacketDiff($('institutionGroupSummary'),displayRecords,{...opts,target:$('institutionTarget').value,since},readText,()=>activeReview()&&$('institutionConsent').checked);
   $('institutionGroupStatus').textContent=groups.length?'발표자료 조회기간 적용 · 비교 가능한 금융그룹 2개 이상에서만 중앙값·평균·표준편차·범위 표시 · 수정 비율 분모는 비교 가능한 수정 건수 · 원본 검증 0개':'선택 조건의 수치 전망 미확보';
  }
  const targetMode=opts.unit==='index_points'&&select.value==='comparison'&&$('institutionGraphMode').value==='target',publicContext={ticker:opts.ticker,base:opts.asOf.slice(0,10),cutoff:opts.asOf,since:since??'',months:Number($('institutionPublicationMonths').value),unit:opts.unit,mode:targetMode?'target':'history',target:$('institutionTarget').value,selectedTarget:'',published:''};
