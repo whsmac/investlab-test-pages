@@ -43,14 +43,39 @@ export function attachMarketEventReview(dialog){
   const r=compareScheduledDates(schedule,market,{consent:true});
   dates.append(el('p','뉴욕 날짜 일치 '+r.matches.length+'쌍 · 시각 미상 '+r.unknown+'건 · 예정 시각 이후 또는 동시 기록 '+r.late+'건 제외'),
    el('p','취소와 미도래 일정은 제외합니다. 날짜만 대조하며 실제 발표·원인·선후 관계는 미확인입니다. 실제 알림 없음.'));
-  for(const x of r.matches.slice(0,30)){
-   const part=x.observed&&x.confirmed?'관측일·확인일':x.observed?'관측일':'확인일';
-   const a=el('article');
-   a.append(el('h4',x.date+' '+part+' · '+researchIndexLabel(x.ticker)+' '+x.eventTitle),
-    el('p',x.title+' · '+x.id+' v'+x.version+' · 예정 '+x.scheduledAt),el('p',x.sourceUrl));
-   dates.append(a);
+  const stats=r.counts;
+  dates.append(el('p','일치 일정 '+stats.schedules+'건 · 시장 후보 '+stats.events+'건 · 같은 일정이 여러 후보와 연결될 수 있습니다.'),
+   el('p','관측일만 '+stats.observed+'쌍 · 확인일만 '+stats.confirmed+'쌍 · 양쪽 일치 '+stats.both+'쌍'));
+  if(!r.matches.length)return;
+  const pageSize=30;
+  const nav=el('div'),previous=el('button','이전 30쌍'),next=el('button','다음 30쌍');
+  previous.type=next.type='button';
+  const range=el('p'),list=el('div');
+  range.tabIndex=-1;
+  nav.append(previous,next);
+  if(r.matches.length>pageSize)dates.append(nav);
+  dates.append(range,list);
+  let offset=0;
+  function renderPage(start){
+   if(!dates.contains(list)||!dialog.open||!consent.checked||start<0||start>=r.matches.length)return;
+   offset=start;
+   previous.disabled=start===0;
+   next.disabled=start+pageSize>=r.matches.length;
+   range.textContent='시간순 '+(start+1)+'~'+Math.min(start+pageSize,r.matches.length)+'쌍 / 전체 '+r.matches.length+'쌍';
+   list.replaceChildren();
+   for(const x of r.matches.slice(start,start+pageSize)){
+    const part=x.observed&&x.confirmed?'관측일·확인일':x.observed?'관측일':'확인일';
+    const a=el('article');
+    a.append(el('h4',x.date+' '+part+' · '+researchIndexLabel(x.ticker)+' '+x.eventTitle),
+     el('p',x.title+' · '+x.id+' v'+x.version+' · 예정 '+x.scheduledAt),
+     el('p','한국 예정일 '+x.scheduledDate+' · 일정 기록 '+x.recordedAt),el('p',x.sourceUrl));
+    list.append(a);
+   }
   }
-  if(r.matches.length>30)dates.append(el('p','시간순 첫 30쌍만 표시합니다.'));
+  previous.onclick=()=>{renderPage(offset-pageSize);range.focus();};
+  next.onclick=()=>{renderPage(offset+pageSize);range.focus();};
+  renderPage(0);
+
  };
  dialog.append(root);
  let epoch=0;function clear(){epoch++;market=null;clearDates();clearResearch(true);result.replaceChildren();status.textContent='시장 이벤트 연구자료 미연결';run.disabled=!consent.checked||!file.files.length;}

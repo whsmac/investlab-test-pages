@@ -69,10 +69,16 @@ export function compareScheduledDates(packet,market,{consent=false}={}){
   for(const event of market.rows){
    const observed=date===event.observationDate,confirmed=date===event.confirmationDate;
    if(!observed&&!confirmed)continue;
-   matches.push({date,id:r.id,version:r.version,title:r.title,scheduledAt:r.scheduledAt,sourceUrl:r.sourceUrl,
+   matches.push({date,id:r.id,version:r.version,title:r.title,scheduledAt:r.scheduledAt,scheduledDate:r.scheduledDate,recordedAt:r.recordedAt,sourceUrl:r.sourceUrl,
     ticker:event.ticker,key:event.key,eventTitle:event.title,observed,confirmed});
   }
  }
  matches.sort((a,b)=>instant(a.scheduledAt)-instant(b.scheduledAt)||a.id.localeCompare(b.id)||a.key.localeCompare(b.key));
- return {matches,unknown,late,actualAlertsEnabled:false,modelEligible:false,notices:[]};
+ const counts={
+  schedules:new Set(matches.map(x=>x.id)).size,
+  events:new Set(matches.map(x=>JSON.stringify([x.ticker,x.key]))).size,
+  observed:0,confirmed:0,both:0
+ };
+ for(const x of matches)counts[x.observed&&x.confirmed?'both':x.observed?'observed':'confirmed']++;
+ return {matches,counts,unknown,late,actualAlertsEnabled:false,modelEligible:false,notices:[]};
 }

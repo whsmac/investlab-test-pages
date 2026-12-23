@@ -47,3 +47,15 @@ test('25-50 compare NY observation and confirmation once, never infer release fr
  assert.deepEqual(run().matches.map(x=>x.id),['b']);
  assert.throws(()=>compareScheduledDates(packet(records),market));
 });
+
+test('25-50 일정·지수별 후보·일치 쌍을 구분하고 뉴욕과 한국 날짜를 함께 보존한다',()=>{
+ const market={asOf:'2024-01-16T00:00:00Z',rows:[
+  {ticker:'NDX',key:'a',observationDate:'2024-01-09',confirmationDate:'2024-01-10'},
+  {ticker:'SPX',key:'a',observationDate:'2024-01-09',confirmationDate:'2024-01-09'},
+  {ticker:'NDX',key:'b',observationDate:'2024-01-08',confirmationDate:'2024-01-09'}]};
+ const r=compareScheduledDates(packet([row,{...row,id:'second'},{...row,id:'cancelled',status:'cancelled'}]),market,{consent:true});
+ assert.equal(r.matches.length,6);
+ assert.deepEqual(r.counts,{schedules:2,events:3,observed:2,confirmed:2,both:2});
+ assert.ok(r.matches.every(x=>x.date==='2024-01-09'&&x.scheduledDate==='2024-01-10'&&x.recordedAt===row.recordedAt));
+ assert.deepEqual(r.notices,[]);
+});
