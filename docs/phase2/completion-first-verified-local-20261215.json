@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-23",
-  "verifiedDevHead": "7a3537795b8fa1b0b19a85801472a8705c7058ef",
+  "verifiedDevHead": "b4b437498c3a513b0220c0fa91b36458e594bd1d",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -9296,6 +9296,272 @@
       "operationalAcceptance": "pending",
       "previousRoute": "C",
       "currentRoute": "A"
+    },
+    {
+      "id": "22-30",
+      "stage": "D5",
+      "original": "사용자별 분기 투자계획 및 전략 변경조건 연구; 기존 보존 요지: 사용자별 분기 투자계획 및 전략 변경조건 연구; 원문 상세조건: 월간/분기별 시장환경·포트폴리오 취약점·복수 전략 대안·변경조건(실적/유동성/신용위험)·단계별 추가매수/목표수량·공동 토의/AI 및 다음 분기 실적 검증",
+      "scope": "월간·분기 환경과 개인 취약점, 대안·변경조건·단계별 예산·목표 보유수량, 직접 입력한 토의와 AI 의견 비교, 기간 말 및 연속 기간 실적 대조.",
+      "remaining": [
+        "851 공동·회원·서버 부분 P5 보존. 실계좌 성과 확인, 실제 협업·AI 연동 및 전략별 인과 및 운영수용 별도."
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-quarterly-plan.mjs",
+          "blob": "8499cd27bf8438021e5bb17d6a3deaa6dec8beb4"
+        },
+        {
+          "path": "src/ui/phase2-quarterly-plan-panel.mjs",
+          "blob": "840cd63a1bca4338aa3babde5830df3979c4d821"
+        },
+        {
+          "path": "src/ui/phase2-quarter-alternatives.mjs",
+          "blob": "47db17b82138dd11dec13db5427fd7d1df8ad723"
+        },
+        {
+          "path": "src/analysis/phase2-plan-comparison.mjs",
+          "blob": "cc37c6d2472911a015bf338dcf30f7643f2c62fc"
+        },
+        {
+          "path": "src/ui/phase2-plan-comparison-panel.mjs",
+          "blob": "2e99427720b2b189254ded00c29e5fc7fe0441fb"
+        },
+        {
+          "path": "tests/phase2-plan-comparison.test.mjs",
+          "blob": "0856ae0b96047c62e8573c879263f30e4b21b738"
+        },
+        {
+          "path": "tests/phase2-quarterly-plan.test.mjs",
+          "blob": "dd7b228e4afd07fb921a790f35f966673c1a3603"
+        },
+        {
+          "path": "tests/phase2-plan-comparison.browser.test.mjs",
+          "blob": "9350c06fec5e4b442dcc50d42b7c02ee151ee2ce"
+        },
+        {
+          "path": "tests/phase2-cash-deployment.browser.test.mjs",
+          "blob": "840c0a76fd2853d3c7fe4f3c797c4e86cd63e300"
+        }
+      ],
+      "ci": {
+        "runId": 51235886021,
+        "jobId": 158260234496,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact b4b437498c3a513b0220c0fa91b36458e594bd1d · isolated UI checks including targeted unit and offline Chromium scenarios."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A"
+    },
+    {
+      "id": "24-7",
+      "stage": "D7",
+      "original": "예측기간 및 성과 조회기간 선택 기능; 상세조건: 예측 기준일/예측기간/성과 조회기간 독립 구분; 1주·2주·1개월·3개월·6개월·1년·2년·3년(기존 적용범위/실제 확보 자료에 따름), 성과 조회 시작·종료일 직접 지정. 18번 거래일 기준 및 상세 실제 날짜 유지.",
+      "scope": "등록된 기준일 및 목표일, 그래프 범위, 성과 시작·종료일 선택. 선언 거래일 기준 1주~1년과 달력상 동일 월일 2·3년의 입력 목표일 이동, 중간·최종 성과 구분.",
+      "remaining": [
+        "공식 거래일 검증 및 실제 발행 표본 실증 및 운영수용 별도."
+      ],
+      "evidence": [
+        {
+          "path": "src/ui/phase2-forecast-view-panel.mjs",
+          "blob": "19c6973ca3e27aa01af16bcce8393e76e40461d4"
+        },
+        {
+          "path": "tests/forecast-view.browser.test.mjs",
+          "blob": "5b1bf6a25ae8cdc08b5d0e544aa21953be44f981"
+        },
+        {
+          "path": "model-review.html",
+          "blob": "9a9c835d4dbc434c1eac28c06be2d39adb02ee41"
+        },
+        {
+          "path": "src/ui/phase2-forecast-session-panel.mjs",
+          "blob": "8b0b636d6ab34f191877668ffd090009b5b423d1"
+        },
+        {
+          "path": "src/analysis/phase2-forecast-session-durations.mjs",
+          "blob": "139a10ac15fe0a5d809531f1f561d06834f72dfb"
+        },
+        {
+          "path": "src/analysis/phase2-common-contracts.mjs",
+          "blob": "da4afccec915a64be25181024ee5f86c81b4ad3a"
+        },
+        {
+          "path": "tests/phase2-forecast-session-durations.test.mjs",
+          "blob": "ee2a5e63ca186ea8c2bc1ae00565c34544892c48"
+        },
+        {
+          "path": "tests/phase2-forecast-view.test.mjs",
+          "blob": "ab88a19913abb79cab9b80048728d9476094304b"
+        }
+      ],
+      "ci": {
+        "runId": 51235886021,
+        "jobId": 158260234496,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact b4b437498c3a513b0220c0fa91b36458e594bd1d · isolated UI checks including targeted unit and offline Chromium scenarios."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A"
+    },
+    {
+      "id": "24-19",
+      "stage": "D7",
+      "original": "이벤트 선택 시 발생일·내용·시장 영향·출처 상세 조회; 상세조건: 날짜별 원본 출처, 실제 지수 변동률, 추정 영향, 관련 연구기록을 연결. 영향 추정과 검증 사실 구분.",
+      "scope": "지수·ID·날짜가 같은 사건의 원문 참조와 판본·가용시각, 관측 변화율 및 연구노트의 미검증 영향 해석·관련 기록 구분.",
+      "remaining": [
+        "원문 진위·실제 최초 가용시각·시장 영향과 인과 실증 및 운영수용 별도."
+      ],
+      "evidence": [
+        {
+          "path": "src/ui/phase2-forecast-view-panel.mjs",
+          "blob": "19c6973ca3e27aa01af16bcce8393e76e40461d4"
+        },
+        {
+          "path": "tests/forecast-view.browser.test.mjs",
+          "blob": "5b1bf6a25ae8cdc08b5d0e544aa21953be44f981"
+        },
+        {
+          "path": "model-review.html",
+          "blob": "9a9c835d4dbc434c1eac28c06be2d39adb02ee41"
+        },
+        {
+          "path": "src/analysis/phase2-forecast-events.mjs",
+          "blob": "0c33dc06b9353a13a1b9217ddc92844ac51380f9"
+        },
+        {
+          "path": "tests/phase2-forecast-events.test.mjs",
+          "blob": "98aba37a3b023d74de3a0cf6d8bea327803ed707"
+        },
+        {
+          "path": "src/analysis/phase2-event-observed-path.mjs",
+          "blob": "e97a17852cc39c1b780c7d0e0c0d736aa37478da"
+        },
+        {
+          "path": "src/analysis/phase2-event-notebook.mjs",
+          "blob": "960d1871a948d952dfece3ebf67cf706892ce4b6"
+        },
+        {
+          "path": "src/ui/phase2-notebook-reference-review.mjs",
+          "blob": "9176cc84cd6787d42e34c7df20c0cf0d68f2fea0"
+        },
+        {
+          "path": "tests/phase2-event-notebook.test.mjs",
+          "blob": "fee398c7c4740bf5960ef8576cffa28040769fa6"
+        }
+      ],
+      "ci": {
+        "runId": 51235886021,
+        "jobId": 158260234496,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact b4b437498c3a513b0220c0fa91b36458e594bd1d · isolated UI checks including targeted unit and offline Chromium scenarios."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A"
+    },
+    {
+      "id": "24-20",
+      "stage": "D7",
+      "original": "이벤트 중요도 및 분야별 표시 선택 기능; 상세조건: 주요 이벤트 기본값, 전체 연구 대상, 예측오차 관련, 표시 안 함; 분야별 선택. 모든 뉴스 무조건 표시하지 않음.",
+      "scope": "일일 변동 근거가 있는 주요 연구 이상 기본 표시, 전체·오차 관련·숨김 및 선언 분야별 목록과 표식 선택.",
+      "remaining": [
+        "실제 사건 중요도와 위험분야 정확성 실증 및 공통 화면 확장 및 운영수용 별도."
+      ],
+      "evidence": [
+        {
+          "path": "src/ui/phase2-forecast-view-panel.mjs",
+          "blob": "19c6973ca3e27aa01af16bcce8393e76e40461d4"
+        },
+        {
+          "path": "tests/forecast-view.browser.test.mjs",
+          "blob": "5b1bf6a25ae8cdc08b5d0e544aa21953be44f981"
+        },
+        {
+          "path": "model-review.html",
+          "blob": "9a9c835d4dbc434c1eac28c06be2d39adb02ee41"
+        },
+        {
+          "path": "src/analysis/phase2-forecast-events.mjs",
+          "blob": "0c33dc06b9353a13a1b9217ddc92844ac51380f9"
+        },
+        {
+          "path": "tests/phase2-forecast-events.test.mjs",
+          "blob": "98aba37a3b023d74de3a0cf6d8bea327803ed707"
+        },
+        {
+          "path": "src/analysis/phase2-display-range.mjs",
+          "blob": "9c880377bce58eae2c50ee4e06676fcacda2679d"
+        },
+        {
+          "path": "src/analysis/phase2-event-notebook.mjs",
+          "blob": "960d1871a948d952dfece3ebf67cf706892ce4b6"
+        }
+      ],
+      "ci": {
+        "runId": 51235886021,
+        "jobId": 158260234496,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact b4b437498c3a513b0220c0fa91b36458e594bd1d · isolated UI checks including targeted unit and offline Chromium scenarios."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A"
+    },
+    {
+      "id": "24-21",
+      "stage": "D7",
+      "original": "예측경로와 실제 지수의 괴리 발생 시점 및 관련 이벤트 분석; 상세조건: 괴리가 커진 시점과 관련 사건을 비교하여 예측 실패 원인 연구; 동시 발생을 인과로 단정하지 않음.",
+      "scope": "동일 버전의 절대오차 확대 시점과 조사 구간의 사건, 확인 시점 및 자료 기준일 대조. 양 끝이 같은 구간의 서로 다른 모델과 버전 구분.",
+      "remaining": [
+        "실제 발행 기록·원자료의 당시 가용성 및 원인 실증 및 운영수용 별도."
+      ],
+      "evidence": [
+        {
+          "path": "src/ui/phase2-forecast-view-panel.mjs",
+          "blob": "19c6973ca3e27aa01af16bcce8393e76e40461d4"
+        },
+        {
+          "path": "tests/forecast-view.browser.test.mjs",
+          "blob": "5b1bf6a25ae8cdc08b5d0e544aa21953be44f981"
+        },
+        {
+          "path": "model-review.html",
+          "blob": "9a9c835d4dbc434c1eac28c06be2d39adb02ee41"
+        },
+        {
+          "path": "src/analysis/phase2-forecast-events.mjs",
+          "blob": "0c33dc06b9353a13a1b9217ddc92844ac51380f9"
+        },
+        {
+          "path": "tests/phase2-forecast-events.test.mjs",
+          "blob": "98aba37a3b023d74de3a0cf6d8bea327803ed707"
+        },
+        {
+          "path": "src/analysis/phase2-event-error-paths.mjs",
+          "blob": "dda0ca744c6e6b200da17f3374d89ca7880afcd4"
+        }
+      ],
+      "ci": {
+        "runId": 51235886021,
+        "jobId": 158260234496,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact b4b437498c3a513b0220c0fa91b36458e594bd1d · isolated UI checks including targeted unit and offline Chromium scenarios."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A"
     }
   ],
   "pending": [
@@ -9328,12 +9594,12 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 204,
+    "developmentCompletionVerified": 209,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 204,
-      "B": 141,
-      "C": 142,
+      "A": 209,
+      "B": 138,
+      "C": 140,
       "D": 48
     }
   },
