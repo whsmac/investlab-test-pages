@@ -97,7 +97,23 @@ function drawPremiseTrails(root,trails){
   }
  }
 }
-function draw(r){const root=$('ipOutput');add(root,'p','동일 목표·시나리오·단위의 연속 발표 '+r.rows.length+'쌍 · 연결되지 않은 메모 '+r.unlinkedNotes+'건');drawPremiseTrails(root,r.trails);for(const x of r.rows){const d=add(root,'details');add(d,'summary',x.after.institution+' · '+x.after.ticker+' · '+x.after.target+' · '+x.after.scenario);add(d,'p',x.before.id+' · '+x.before.publishedAt+' · '+x.before.value+' → '+x.after.id+' · '+x.after.publishedAt+' · '+x.after.value+' · 수치 차이 '+(x.change??'미확인')+' '+x.after.unit);if(!x.premises.length)add(d,'p','발표 당시 전제 근거 미확보');add(d,'p','8개 전제 주제 중 양쪽 비교 '+x.coverage.compared+'개 · 문구 변경 '+x.coverage.changed+'개 · 비교 불가 '+x.coverage.unknown+'개 (누락된 실제 위험으로 단정하지 않음)');drawPremiseOutcome(d,x);drawPremiseTiming(d,x);drawErrorReview(d,x);const reasons={missing:'근거 미입력','source-mismatch':'원문 주소 불일치',late:'발표 이후 가용',declared:'연결 선언'};for(const v of x.topicAudit.filter(t=>t.state==='unknown'))add(d,'p',labels[v.topic]+' · 직전 '+reasons[v.beforeStatus]+' / 변경 '+reasons[v.afterStatus]);for(const p of x.premises){add(d,'h4',labels[p.topic]+' · '+labels[p.state]);for(const [k,v] of [['직전',p.before],['변경',p.after]]){add(d,'p',k+': '+(v?v.premise+' · 변경 이유 '+(v.revisionReason??'미확인')+' · 가용 '+v.availableAt:'미확인'));if(v){const a=add(d,'a','선언 원문');a.href=v.sourceUrl;a.target='_blank';a.rel='noopener noreferrer';a.referrerPolicy='no-referrer';}}}}
+function drawCitations(root,c){
+ if(!c.mentions&&!c.reports.length)return;
+ const box=add(root,'section');box.id='ipCitations';
+ add(box,'h3','보고서 판본과 위험 인용 원자료');
+ add(box,'p','입력 전체 위험 언급 '+c.mentions+'건 · 서로 다른 원자료 '+c.distinctOrigins+'개 · 반복 인용 '+c.repeatReferences+'건 · 원자료 미확인 '+c.unlinked+'건');
+ add(box,'p','원자료 ID가 같으면 주제나 판본이 달라도 한 번만 셉니다. ID가 없는 언급은 원자료 수에서 제외합니다. 기관별 언급 빈도와 구분하며 독립 위험 점수로 사용하지 않습니다.');
+ for(const report of c.reports){
+  const item=add(box,'article');item.dataset.reportId=report.id;
+  add(item,'h4',report.id+' · 입력 판본 '+report.versions.length+'개');
+  for(const v of report.versions){
+   add(item,'strong','판본 '+v.version+' · 발표 '+v.ids.length+'건');
+   for(const x of v.refs)add(item,'p',x.group+' / '+x.division+' · 발표 '+x.id+' · '+labels[x.topic]+' · 원자료 '+x.origin+(x.mentioned?' · 위험 언급':' · 비언급'));
+  }
+ }
+ for(const o of c.origins)if(o.refs.length>1)add(box,'p',o.id+' · 반복 포함 '+o.refs.length+'건 · '+o.refs.map(x=>x.reportId+' / '+x.version+' / '+x.id).join(', '));
+}
+function draw(r){const root=$('ipOutput');drawCitations(root,r.citations);add(root,'p','동일 목표·시나리오·단위의 연속 발표 '+r.rows.length+'쌍 · 연결되지 않은 메모 '+r.unlinkedNotes+'건');drawPremiseTrails(root,r.trails);for(const x of r.rows){const d=add(root,'details');add(d,'summary',x.after.institution+' · '+x.after.ticker+' · '+x.after.target+' · '+x.after.scenario);add(d,'p',x.before.id+' · '+x.before.publishedAt+' · '+x.before.value+' → '+x.after.id+' · '+x.after.publishedAt+' · '+x.after.value+' · 수치 차이 '+(x.change??'미확인')+' '+x.after.unit);if(!x.premises.length)add(d,'p','발표 당시 전제 근거 미확보');add(d,'p','8개 전제 주제 중 양쪽 비교 '+x.coverage.compared+'개 · 문구 변경 '+x.coverage.changed+'개 · 비교 불가 '+x.coverage.unknown+'개 (누락된 실제 위험으로 단정하지 않음)');drawPremiseOutcome(d,x);drawPremiseTiming(d,x);drawErrorReview(d,x);const reasons={missing:'근거 미입력','source-mismatch':'원문 주소 불일치',late:'발표 이후 가용',declared:'연결 선언'};for(const v of x.topicAudit.filter(t=>t.state==='unknown'))add(d,'p',labels[v.topic]+' · 직전 '+reasons[v.beforeStatus]+' / 변경 '+reasons[v.afterStatus]);for(const p of x.premises){add(d,'h4',labels[p.topic]+' · '+labels[p.state]);for(const [k,v] of [['직전',p.before],['변경',p.after]]){add(d,'p',k+': '+(v?v.premise+' · 변경 이유 '+(v.revisionReason??'미확인')+' · 가용 '+v.availableAt:'미확인'));if(v){const a=add(d,'a','선언 원문');a.href=v.sourceUrl;a.target='_blank';a.rel='noopener noreferrer';a.referrerPolicy='no-referrer';}}}}
  const common=add(root,'section');common.dataset.commonPremiseWindows='true';
  add(common,'h3','월별 그룹 전제 문구 변경 비교');add(common,'p','같은 UTC월·목표·시나리오·단위별 입력 비교. 실제 공통 위험이나 동시 하향 신호로 해석하지 않습니다. 전체 '+r.commonTopicWindows.length+'개 비교창 · 최대 50개 표시.');
  for(const w of r.commonTopicWindows.slice(0,50)){
@@ -191,6 +207,8 @@ function drawAvailability(r){
 
 const warnHelp=add(disclosure,'p','급락 경고 검토용 JSON은 format에 INVESTLAB_INSTITUTION_DROP_LOCAL_V1, ticker에 지수, threshold에 3 또는 5를 입력합니다. statements 배열에 발표별 id, sourceUrl, publishedAt, availableAt, warning(경고 명시 true, 확인한 비경고 false), basis(근거)를 넣습니다. 같은 지수의 종가 파일이 필요합니다.');
 guide.after(warnHelp);
+const citationGuide=add(disclosure,'p','위험 언급을 확인한 메모에 citation을 선택 입력할 수 있습니다. 예시 {"reportId":"report-A","version":"v2","originId":"release-1"}. 개정판은 보고서 ID를 유지하고 판본만 바꿉니다. 같은 원자료를 인용하면 기관이 달라도 동일한 원자료 ID를 쓰세요.');
+warnHelp.after(citationGuide);
 function drawWarnings(result){
  const root=$('ipOutput');
  add(root,'h3',result.ticker+' · '+result.threshold+'% 이상 급락 전 명시 경고 검토');

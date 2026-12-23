@@ -272,3 +272,17 @@ test('21-11 synchronized downgrades preserve separate explanations and withheld 
  assert.equal(w.revisions.find(x=>x.id==='b').reasons[0].current,null);
  assert.equal(w.revisions.find(x=>x.id==='d').reasons[0].current,'declared reason');
 });
+test('21-5 and 27-25 count one risk source across topics, revisions and divisions without losing statements',()=>{
+ const c={...b,id:'c',institution:'Other',groupId:'other'},records=[a,b,c];
+ const n=(r,topic,reportId,version,originId)=>({...note(r.id,topic,'x',r.publishedAt),riskMentioned:true,citation:{reportId,version,originId}});
+ const notes=[n(a,'rates','r','v1','source'),n(b,'credit','r','v2','source'),n(b,'rates','r','v2','source'),n(c,'rates','q','v1','source'),
+  {...note('a','growth','unknown',a.publishedAt),riskMentioned:true},
+  {...n(c,'growth','q','v1','hidden'),availableAt:'2024-02-02T12:00:00Z'}];
+ const run=()=>reviewInstitutionPremises({format:PREMISE_FORMAT,notes},records,opts).citations;
+ const x=run();
+ assert.deepEqual([x.mentions,x.distinctOrigins,x.repeatReferences,x.unlinked],[5,1,3,1]);
+ assert.deepEqual(x.reports[0].versions.map(v=>v.ids),[['a'],['b']]);
+ assert.equal(x.origins[0].refs.at(-1).division,'Other');
+ notes[2].citation.version='another';assert.throws(run);
+ notes[2].citation.version='v2';notes[2].citation.originId='';assert.throws(run);
+});

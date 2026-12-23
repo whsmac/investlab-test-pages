@@ -40,6 +40,12 @@ test('premise original binding, missing evidence audit and clearing on PC/mobile
    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);
    assert.match(await common.locator('[data-risk-mention="rates"]').innerText(),/금리 위험 언급 1[/]1개 그룹.*언급 발표 b/);
    assert.match(await common.locator('[data-reason-group="blackrock"]').innerText(),/상향 · 100 → 110포인트.*변경 사유 미확인/s);
+   const cited=payload.notes.map(x=>({...x,riskMentioned:true,citation:{reportId:'rep',version:x.statementId,originId:'shared'}}));
+   await p.locator('#ipFile').setInputFiles(file('cited.json',{...payload,notes:cited}));
+   const citations=p.locator('#ipCitations');
+   await citations.locator('[data-report-id="rep"]').waitFor({timeout:5000});
+   assert.match(await citations.innerText(),/위험 언급 3건 · 서로 다른 원자료 1개 · 반복 인용 2건.*rep · 입력 판본 2개/s);
+   assert.doesNotMatch(await citations.innerText(),/경기/);
    const alert={format:'INVESTLAB_INSTITUTION_DROP_LOCAL_V1',ticker:'SPX',threshold:5,
     statements:[{id:b.id,sourceUrl:b.sourceUrl,publishedAt:b.publishedAt,availableAt:b.publishedAt,warning:true,basis:'synthetic warning'}]};
    await p.locator('#ipFile').setInputFiles(file('warning.json',alert));

@@ -63,11 +63,14 @@ export function reviewInstitutionPremises(p,records,opts){
  const notes=new Map();
  const fields=['statementId','topic','premise','revisionReason','sourceUrl','availableAt'];
  for(const n of p.notes){
-  const riskDeclared=exact(n,[...fields,'riskMentioned'])&&typeof n.riskMentioned==='boolean';
+  const cited=exact(n,[...fields,'riskMentioned','citation'])&&exact(n.citation,['reportId','version','originId'])&&
+   token(n.citation.reportId)&&token(n.citation.version)&&token(n.citation.originId);
+  const riskDeclared=(cited||exact(n,[...fields,'riskMentioned']))&&typeof n.riskMentioned==='boolean';
   req((exact(n,fields)||riskDeclared)&&str(n.statementId)&&topics.includes(n.topic)&&str(n.premise)&&(n.revisionReason===null||str(n.revisionReason))&&https(n.sourceUrl)&&instant(n.availableAt)!==null,'전제 근거 오류');const k=JSON.stringify([n.statementId,n.topic]);req(!notes.has(k),'동일 발표/주제 중복');notes.set(k,n);}
  // Do not disclose future evidence even through missing/late counts.
  for(const [key,n] of notes)if(instant(n.availableAt)>now)notes.delete(key);
  const result=[],commonCandidates=[],trails=[];
+ const citations=reviewCitations(rows,notes);
  const lookup=(r,topic)=>{
   const n=notes.get(JSON.stringify([r.id,topic]));
   const status=!n?'missing':n.sourceUrl!==r.sourceUrl?'source-mismatch':instant(n.availableAt)>instant(r.publishedAt)?'late':'declared';
@@ -106,11 +109,43 @@ export function reviewInstitutionPremises(p,records,opts){
    result.push(pair);commonCandidates.push(pair);
   }}
  }
- return {rows:result,trails,commonTopicWindows:commonTopicWindows(commonCandidates),unlinkedNotes:[...notes.values()].filter(n=>!rows.some(r=>r.id===n.statementId)).length,sourceVerified:false,causalityVerified:false,modelEligible:false};
+ return {citations,rows:result,trails,commonTopicWindows:commonTopicWindows(commonCandidates),unlinkedNotes:[...notes.values()].filter(n=>!rows.some(r=>r.id===n.statementId)).length,sourceVerified:false,causalityVerified:false,modelEligible:false};
 }
 // Calendar-month co-occurrence of declared premise changes, not a simultaneous
 // risk signal. A group with several pairs in the same bucket is kept out, not
 // counted twice or represented by a chosen division/revision.
+// An edition can cover several targets or topics, and several editions can
+// cite the same original. Keep all references but count that original once.
+function reviewCitations(rows,notes){
+ const byId=new Map(rows.map(r=>[r.id,r])),editions=new Map(),origins=new Map(),statements=new Map();
+ let unlinked=0,mentions=0;
+ for(const n of notes.values()){
+  const r=byId.get(n.statementId);
+  if(!r||r.sourceUrl!==n.sourceUrl||instant(n.availableAt)>instant(r.publishedAt))continue;
+  const c=n.citation;
+  if(!c){if(n.riskMentioned===true){mentions++;unlinked++;}continue;}
+  const key=JSON.stringify([c.reportId,c.version]);
+  req(!statements.has(r.id)||statements.get(r.id)===key,'같은 발표의 보고서 또는 판본 불일치');
+  statements.set(r.id,key);
+  const edition=editions.get(key)??{reportId:c.reportId,version:c.version,ids:new Set(),refs:[]};
+  edition.ids.add(r.id);
+  const ref={id:r.id,group:r.groupId,division:r.institution,topic:n.topic,origin:c.originId,mentioned:n.riskMentioned};
+  edition.refs.push(ref);editions.set(key,edition);
+  if(!n.riskMentioned)continue;
+  mentions++;
+  const linked=origins.get(c.originId)??[];
+  linked.push({...ref,reportId:c.reportId,version:c.version});origins.set(c.originId,linked);
+ }
+ const reports=new Map();
+ for(const edition of editions.values()){
+  const versions=reports.get(edition.reportId)??[];
+  versions.push({...edition,ids:[...edition.ids]});reports.set(edition.reportId,versions);
+ }
+ return {mentions,unlinked,distinctOrigins:origins.size,repeatReferences:mentions-unlinked-origins.size,
+  reports:[...reports].map(([id,versions])=>({id,versions})),
+  origins:[...origins].map(([id,refs])=>({id,refs}))};
+}
+
 function commonTopicWindows(rows){
  const buckets=new Map();
  for(const x of rows){
