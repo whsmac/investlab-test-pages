@@ -516,3 +516,16 @@ test('23-177 known closure conflicts, consent, malformed lists and exchange mism
  assert.throws(()=>reviewDates(d,undefined,{packet:{capturedAt:'2027-01-01T00:00:00Z'}}));
  assert.throws(()=>reviewDates(d,[d[0].date,d[0].date]));
 });
+
+test('23-177 calendar schedule moves only on observed sessions and isolates insufficient coverage',()=>{
+ const d=rows(Array.from({length:61},(_,i)=>100+i));
+ const dates=d.map(r=>r.date);
+ const early=reviewDates(d,dates,{through:dates[1]});
+ assert.deepEqual(early.schedule,{aligned:1,scheduled:5,held:0,next:dates[3],nextCount:1});
+ const short=reviewDates(d,dates.slice(0,4),{through:dates[1]});
+ assert.deepEqual(short.schedule,{aligned:1,scheduled:1,held:4,next:dates[3],nextCount:1});
+ assert.equal(short.periods[2].checks[0].state,'incomplete');
+ const gap=reviewDates(d.filter((_,i)=>i!==2),dates,{through:dates[3]});
+ assert.deepEqual(gap.schedule,{aligned:1,scheduled:0,held:5,next:null,nextCount:0});
+ assert.deepEqual(reviewDates(d,dates).schedule,{aligned:6,scheduled:0,held:0,next:null,nextCount:0});
+});

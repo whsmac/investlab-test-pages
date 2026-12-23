@@ -2,7 +2,24 @@
 import {prepareFactorialFeatures,matchFactorial} from './wave-factorial.mjs';
 import {auditShortEnvironmentCoverage,matchShortEnvironment} from './short-environment-matching.mjs';
 export const M2_BREAK='2026-07-28';
-export function prepareLocalComparison(packet,daily,m2,{consent=false,regime='pre_break'}={}){
+// A local comparison may only consume the features prepared in this module.
+// No import of saved results, user-proposed weights or grant declarations.
+const preparedInputs=new WeakSet();
+function freezeFeatures(value){
+ if(value && typeof value==='object' && !Object.isFrozen(value)){
+  for(const child of Object.values(value))freezeFeatures(child);
+  Object.freeze(value);
+ }
+ return value;
+}
+export function fixedResearchOptions(options,allowed){
+ if(!options || ![Object.prototype,null].includes(Object.getPrototypeOf(options)) ||
+    Reflect.ownKeys(options).some(key=>!allowed.includes(key)||!Object.hasOwn(Object.getOwnPropertyDescriptor(options,key),'value')))
+  throw Error('고정 연구 설정 외 입력은 허용되지 않습니다.');
+ return Object.assign(Object.create(null),options);
+}
+export function prepareLocalComparison(packet,daily,m2,options={}){
+ const {consent=false,regime='pre_break'}=fixedResearchOptions(options,['consent','regime']);
  if(consent!==true||packet?.format!=='INVESTLAB_LOCAL_WAVE_INPUT_V1'||Object.keys(packet).sort().join('|')!=='asOf|calendarSessions|format|rows|ticker'||!['pre_break','post_break'].includes(regime))throw Error('자료 규격 또는 이용권한 확인 필요');
  if(!Array.isArray(m2)||!m2.length||!m2.every(r=>typeof r.documentDate==='string'&&(r.documentDate<M2_BREAK)===(regime==='pre_break')))throw Error('M2 정의 구간을 섞을 수 없습니다.');
  if((packet.asOf<M2_BREAK)!==(regime==='pre_break'))throw Error('지수 기준일과 M2 정의 구간 불일치');
@@ -16,9 +33,14 @@ export function prepareLocalComparison(packet,daily,m2,{consent=false,regime='pr
  const editions=m2.filter(r=>r.documentDate<=packet.asOf);
  const coverage=auditShortEnvironmentCoverage(sessions,market,editions);
  const features=prepareFactorialFeatures(packet,market,editions).filter(r=>regime==='pre_break'||r.date>=M2_BREAK);
- return {ticker:packet.ticker,asOf:packet.asOf,regime,coverage,features,missingPrices:packet.rows.filter(r=>r.close===null).length};
+ const prepared=Object.freeze({ticker:packet.ticker,asOf:packet.asOf,regime,coverage,
+  features:freezeFeatures(features),missingPrices:packet.rows.filter(r=>r.close===null).length});
+ preparedInputs.add(prepared);
+ return prepared;
 }
-export function runLocalComparison(prepared,{window=20,horizon=20,thresholdPct=10}={}){
+export function runLocalComparison(prepared,options={}){
+ if(!preparedInputs.has(prepared))throw Error('원자료를 다시 불러와 비교해 주세요.');
+ const {window=20,horizon=20,thresholdPct=10}=fixedResearchOptions(options,['window','horizon','thresholdPct']);
  const opts={ticker:prepared.ticker,asOf:prepared.asOf,window,horizon,thresholdPct};
  return {factorial:matchFactorial(prepared.features,opts),short:[5,20].includes(window)&&[5,10,20].includes(horizon)?matchShortEnvironment(prepared.features,opts):null,modelEligible:false,actualAlertsEnabled:false};
 }

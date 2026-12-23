@@ -1,3 +1,4 @@
+import {fixedResearchOptions} from './local-comparison.mjs';
 import {createOverviewCaseCollector} from './overview-case-detail.mjs';
 import {summarizeOverviewCases} from './overview-case-statistics.mjs';
 // Integrated market research snapshot; not an alert or forecast approval.
@@ -10,7 +11,8 @@ import {describeLegacyMarketEvidence} from './phase2-core-indicators.mjs';
 import {describeLocalModelCoverage} from './phase2-model-definitions.mjs';
 const pct=(a,b)=>100*(a/b-1);
 const finite=Number.isFinite;
-export function buildLocalMarketSnapshot(raw,{consent=false}={}){
+export function buildLocalMarketSnapshot(raw,options={}){
+ const {consent=false}=fixedResearchOptions(options,['consent']);
  const b=readResearchBundle(raw,{consent}),{packet,prepared}=b,rows=packet.rows,last=rows.at(-1),features=prepared.features,latest=features.at(-1);
  const prior=n=>rows.at(-1-n),changes={};
  for(const n of [1,5,20,60,120,252]){

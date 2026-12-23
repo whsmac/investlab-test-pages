@@ -210,9 +210,16 @@ test('608 custom event period and retrospective observation cutoff remain separa
  const declared=rows.map(r=>r.date);
  await loadSessions('NASDAQ',declared);
  assert.match(await board.innerText(),/선택 기간 전체 거래일 일치 3건/);
+ const agenda=board.locator('[data-followup-schedule="NDX"]');
+ assert.match(await agenda.innerText(),/거래일 일치 18건/);
  await loadSessions('NASDAQ',declared.filter(d=>d!==declared[25]));
  assert.equal(await board.locator('article').filter({hasText:'목록상 휴장일에 종가 존재'}).count(),3);
+ await agenda.locator('button').filter({hasText:'확인 필요'}).last().click();
+ assert.equal(await board.locator('select').last().inputValue(),'held');
+ assert.equal(await board.locator('article').count(),3);
  await loadSessions('NYSE',declared);
+ assert.equal(await agenda.textContent(),'');
+ assert.equal(await board.locator('select').last().inputValue(),'all');
  assert.match(await sessionPanel.innerText(),/대조 보류/);
  assert.doesNotMatch(await board.innerText(),/선택 기간 전체 거래일/);
  await loadSessions('NASDAQ',declared);

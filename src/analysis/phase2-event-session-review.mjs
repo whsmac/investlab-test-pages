@@ -32,16 +32,29 @@ export function reviewEventSessions(board,rows,packet,{consent=false,asOf,throug
    const expected=p.sessions[a+j],actual=observed[b+j];
    if(actual&&actual<=end&&(!expected||actual<expected))return {state:'closed',date:actual,target};
    if(!expected)return {state:p.through<limit?'outside':'incomplete'};
-   if(expected>limit)return {state:'pending',target};
+   if(expected>limit)return target?{state:'pending',target}:{state:'incomplete'};
    if(actual!==expected)return {state:'missing',date:expected,target};
   }
   return {state:record.state==='completed'&&record.observation?.date===target?'aligned':'conflict',target};
  }
+ // Assign each event/horizon once. A declared future date is not an observation.
+ const schedule={aligned:0,scheduled:0,held:0,next:null,nextCount:0};
  const periods=board.periods.map(({sessions,records})=>{
   const checks=records.map(r=>check(r,sessions));
+  for(const c of checks){
+   if(c.state==='aligned')schedule.aligned++;
+   else if(c.state==='pending'&&c.target>limit){
+    schedule.scheduled++;
+    if(!schedule.next||c.target<schedule.next){
+     schedule.next=c.target;
+     schedule.nextCount=0;
+    }
+    if(c.target===schedule.next)schedule.nextCount++;
+   }else schedule.held++;
+  }
   const aligned=checks.filter(c=>c.state==='aligned').length;
   return {sessions,checks,aligned,held:checks.length-aligned};
  });
- return {periods,limit,exchange:p.exchange,sourceRef:p.sourceRef,from:p.from,through:p.through,
+ return {periods,schedule,limit,exchange:p.exchange,sourceRef:p.sourceRef,from:p.from,through:p.through,
   capturedAt:p.capturedAt,calendarVerified:false,modelEligible:false};
 }

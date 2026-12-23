@@ -1,3 +1,4 @@
+import {fixedResearchOptions} from './local-comparison.mjs';
 // Browser-compatible chronological candidate review, using the existing scoring engine.
 import {readResearchBundle} from './local-research-bundle.mjs';
 import {scoreFixedFactorial} from './fixed-factorial-score.mjs';
@@ -6,7 +7,8 @@ export const REVIEW_PROFILES=Object.freeze({
  long:Object.freeze({window:60,horizon:63,thresholdPct:15,alertThresholdPct:30}),
  half:Object.freeze({window:120,horizon:126,thresholdPct:20,alertThresholdPct:30}),
  year:Object.freeze({window:252,horizon:252,thresholdPct:30,alertThresholdPct:30})});
-export function evaluateLocalBundle(bundle,{consent=false,profile='short',startDate='2010-01-01'}={}){
+export function evaluateLocalBundle(bundle,options={}){
+ const {consent=false,profile='short',startDate='2010-01-01'}=fixedResearchOptions(options,['consent', 'profile', 'startDate']);
  if(!Object.hasOwn(REVIEW_PROFILES,profile)||typeof startDate!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(startDate)||!Number.isFinite(Date.parse(startDate))||new Date(startDate).toISOString().slice(0,10)!==startDate||startDate<'2010-01-01')throw Error('review scope');
  const {packet,prepared,regime}=readResearchBundle(bundle,{consent}),cfg=REVIEW_PROFILES[profile],dates=packet.rows.map(r=>r.date);
  const start=regime==='post_break'&&startDate<'2026-07-28'?'2026-07-28':startDate;
