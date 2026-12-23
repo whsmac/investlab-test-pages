@@ -1,3 +1,4 @@
+import {normalizePublicEvidenceUrl} from './shared-evidence-review.mjs';
 // Current-tab private research drafts. No storage, network, verification or model promotion.
 export const KINDS=['news','video','post','idea','question','ai_response','research_note'];
 export const TOPICS=['liquidity','rates','credit','earnings','market','technology','other'];
@@ -48,11 +49,28 @@ export function parseAIResponse(raw,request){
  return {summary:text(x.summary,2500,1),counterargument:text(x.counterargument,2000),verificationSteps:text(x.verificationSteps,2000),reviewStatus:'unverified',modelEligible:false};
 }
 
+// Offer only complete, standalone lines and keep the body unchanged.
+// Source selection is optional and never fetches the destination.
+export function quickDraftSources(body){
+ const candidates=new Set();
+ if(typeof body!=='string'||body.length>5000)return [];
+ for(const raw of body.split(/\r?\n/)){
+  const line=raw.trim();
+  if(!/^https:\/\/[^\s\\<>]+$/iu.test(line))continue;
+  try{
+   const normalized=normalizePublicEvidenceUrl(line);
+   if(normalized.length<=2048)candidates.add(normalized);
+  }catch{ /* Unsupported links remain ordinary draft text. */ }
+ }
+ return [...candidates];
+}
+
 // Free-form quick entry: reuse the private draft model, never auto-share or promote.
-export function saveQuickDraft(records,body,{id,now,topic='other',tickers=[]}={}){
+export function saveQuickDraft(records,body,{id,now,topic='other',tickers=[],sourceUrl=''}={}){
  const content=text(body,5000,1);
+ require(sourceUrl===''||quickDraftSources(content).includes(sourceUrl),'본문에서 출처를 다시 선택하세요.');
  const title=Array.from(content.split(/\r?\n/).find(x=>x.trim()).trim()).slice(0,75).join('');
- return saveDraft(records,{kind:'research_note',topic,tickers,title,body:content,sourceUrl:'',author:'',publishedDate:'',observedDate:'',expiresDate:'',evidence:'',counterargument:''},{id,now});
+ return saveDraft(records,{kind:'research_note',topic,tickers,title,body:content,sourceUrl,author:'',publishedDate:'',observedDate:'',expiresDate:'',evidence:'',counterargument:''},{id,now});
 }
 
 // Explicit local plaintext transcript import; do not execute content or create a record.

@@ -25,3 +25,25 @@ test('related original must exist at the response record timestamp',()=>{
 
 test('local transcript preserves text and normalizes textarea line endings, never parses markup',()=>{const enc=new TextEncoder();assert.equal(readQuickTranscript(enc.encode('  질문\r\n답변 <script>\r  '),'AI.TXT'),'  질문\n답변 <script>\n  ');for(const v of ['','  ','a'.repeat(5001),'a\u0000b'])assert.throws(()=>readQuickTranscript(enc.encode(v),'a.txt'));assert.throws(()=>readQuickTranscript(Uint8Array.of(255),'a.txt'),/UTF-8/);assert.throws(()=>readQuickTranscript(enc.encode('valid text'),'a.pdf'));assert.equal(readQuickTranscript(enc.encode('가'.repeat(5000)),'a.txt').length,5000);});
 import './private-research-review.test.mjs';
+
+import {quickDraftSources,saveQuickDraft} from '../src/analysis/knowledge-drafts.mjs';
+test('17-14·24 출처 없이 본문만 등록하거나 여러 링크에서 하나를 명시적으로 선택한다',()=>{
+ const body='투자 가설 검토\nhttps://example.org/news\nhttps://youtu.be/abcdefghijk\nhttps://www.youtube.com/watch?v=abcdefghijk';
+ const sources=quickDraftSources(body);
+ assert.deepEqual(sources,['https://example.org/news','https://www.youtube.com/watch?v=abcdefghijk']);
+ for(const sourceUrl of ['',...sources]){
+  const [d]=saveQuickDraft([],body,{id:'note',now,sourceUrl});
+  assert.equal(d.sourceUrl,sourceUrl);
+  assert.equal(d.body,body);assert.equal(d.title,'투자 가설 검토');
+  assert.deepEqual(d.tickers,[]);assert.equal(d.topic,'other');
+  assert.equal(d.visibility,'private_tab');assert.equal(d.modelEligible,false);
+  const q=makeAIRequest(d,{requestId:'quick',consent:true});
+  assert.equal('sourceUrl' in q.context,false);
+ }
+ assert.throws(()=>saveQuickDraft([],'링크를 지운 본문',{id:'note',now,sourceUrl:sources[0]}));
+});
+test('간편 입력은 지원하지 않는 링크를 출처로 승격하지 않는다',()=>{
+ const body=['http://example.org','https://u:p@example.org/','https://example.org/?a=b','https://example.org/#abc','문장 안 https://example.org/','https://localhost/'].join('\n');
+ assert.deepEqual(quickDraftSources(body),[]);
+ assert.equal(saveQuickDraft([],body,{id:'note',now})[0].sourceUrl,'');
+});

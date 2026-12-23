@@ -15,8 +15,22 @@ test('private drafts, versions, scoped search and manual AI exchange across desk
  await p.locator('#quickResearchEntry details summary').click();await p.locator('#quickDraftBody').fill('합성 임시 작성\n추가 질문');await p.locator('#quickRecoverySave').click();assert.match(await p.locator('#quickRecoveryStatus').innerText(),/확인 필요/);await p.locator('#quickRecoveryConsent').check();const quickDownload=p.waitForEvent('download');await p.locator('#quickRecoverySave').click();const quickRaw=await readFile(await (await quickDownload).path());assert.equal(JSON.parse(quickRaw.toString()).body,'합성 임시 작성\n추가 질문');
  const recoveryPage=await c.newPage();try{await recoveryPage.goto('https://research.invalid/knowledge-center.html');await recoveryPage.locator('#quickResearchEntry details summary').click();await recoveryPage.locator('#quickRecoveryConsent').check();const invalid=Buffer.from(quickRaw);const korean=invalid.indexOf(Buffer.from('합성'));assert.ok(korean>=0);invalid[korean]=255;await recoveryPage.locator('#quickRecoveryFile').setInputFiles({name:'corrupted.json',mimeType:'application/json',buffer:invalid});await recoveryPage.waitForFunction(()=>document.querySelector('#quickRecoveryStatus').textContent.includes('다시 선택'));assert.equal(await recoveryPage.locator('#quickDraftBody').inputValue(),'');assert.equal(await recoveryPage.locator('#results article').count(),0);await recoveryPage.locator('#quickRecoveryFile').setInputFiles({name:'quick.json',mimeType:'application/json',buffer:quickRaw});await recoveryPage.waitForFunction(()=>document.querySelector('#quickRecoveryStatus').textContent.includes('아직 등록하지 않음'));assert.equal(await recoveryPage.locator('#quickDraftBody').inputValue(),'합성 임시 작성\n추가 질문');await recoveryPage.goto('about:blank');await recoveryPage.goto('https://research.invalid/knowledge-center.html');await recoveryPage.locator('#quickResearchEntry details summary').click();assert.equal(await recoveryPage.locator('#quickDraftBody').inputValue(),'');await recoveryPage.locator('#quickRecoveryConsent').check();await recoveryPage.locator('#quickRecoveryFile').setInputFiles({name:'quick.json',mimeType:'application/json',buffer:quickRaw});await recoveryPage.waitForFunction(()=>document.querySelector('#quickRecoveryStatus').textContent.includes('아직 등록하지 않음'));assert.equal(await recoveryPage.locator('#quickDraftBody').inputValue(),'합성 임시 작성\n추가 질문');assert.equal(await recoveryPage.locator('#results article').count(),0);assert.equal(await recoveryPage.evaluate(()=>localStorage.length+sessionStorage.length),0);}finally{await recoveryPage.close();}
  await p.locator('#quickRecoveryFile').setInputFiles({name:'quick.json',mimeType:'application/json',buffer:quickRaw});await p.waitForFunction(()=>document.querySelector('#quickRecoveryStatus').textContent.includes('빈 입력란'));assert.equal(await p.locator('#quickDraftBody').inputValue(),'합성 임시 작성\n추가 질문');await p.locator('#quickDraftBody').fill('');await p.locator('#quickRecoveryFile').setInputFiles({name:'quick.json',mimeType:'application/json',buffer:quickRaw});await p.waitForFunction(()=>document.querySelector('#quickRecoveryStatus').textContent.includes('아직 등록하지 않음'));assert.equal(await p.locator('#quickDraftBody').inputValue(),'합성 임시 작성\n추가 질문');assert.equal(await p.locator('#results article').count(),2);assert.equal(await p.evaluate(()=>localStorage.length+sessionStorage.length),0);
- await p.locator('#quickDraftBody').fill('간편 질문\n<svg onload=alert(1)>');
+ const quickSource=p.locator('#quickSource');
+ const freeEntry='간편 질문\n<svg onload=alert(1)>\nhttps://example.org/report\nhttps://youtu.be/abcdefghijk';
+ await p.locator('#quickDraftBody').fill(freeEntry);
+ assert.equal(await quickSource.inputValue(),'');
+ assert.equal(await quickSource.locator('option').count(),3);
+ await quickSource.selectOption('https://example.org/report');
+ await p.locator('#quickDraftBody').fill('링크 삭제');
+ assert.equal(await quickSource.isVisible(),false);
+ await p.locator('#quickDraftBody').fill(freeEntry);
+ assert.equal(await quickSource.inputValue(),'');
+ await quickSource.selectOption('https://www.youtube.com/watch?v=abcdefghijk');
  await p.locator('#quickDraftForm button[type=submit]').click();
+ assert.ok((await p.locator('#selectedBody').textContent()).includes(freeEntry));
+ assert.ok((await p.locator('#selectedBody').textContent()).includes('출처: https://www.youtube.com/watch?v=abcdefghijk'));
+ assert.equal(await quickSource.isVisible(),false);
+ assert.equal(await quickSource.locator('option').count(),1);
  assert.match(await p.locator('#selectedTitle').innerText(),/간편 질문 · v1/);
  assert.equal(await p.locator('#selectedBody svg').count(),0);
  assert.match(await p.locator('#quickDraftStatus').innerText(),/서버 전송 없음/);
