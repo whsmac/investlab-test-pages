@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-23",
-  "verifiedDevHead": "3f8ab4473b6ae7e384de7c9e3eead29d1f9d5f3a",
+  "verifiedDevHead": "234bc8faabd6055edced982ef843cc35837dc995",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -9712,6 +9712,380 @@
       "operationalAcceptance": "pending",
       "previousRoute": "B",
       "currentRoute": "A"
+    },
+    {
+      "id": "22-4",
+      "stage": "D5",
+      "original": "3개월·6개월·1년 기본 전망; 기존 보존 요지: 3개월·6개월·1년 전망; 원문 상세조건: 나스닥100/S&P500, 3·6개월/1년 기본 전망, 낙관·기준·비관 시나리오, 분석 기준일·위험수준·핵심 판단",
+      "scope": "나스닥100·S&P500 지수별 기준일과 3·6개월·1년 목표일, 낙관·기준·비관 사용자 가정과 위험수준·핵심 판단·근거 및 누락 구분.",
+      "remaining": [
+        "실제 전망 발행과 위험수준·근거 독립 검증 및 운영수용 별도."
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-long-scenarios.mjs",
+          "blob": "9613fd9048114e939449a9512da9facbf3f744b7"
+        },
+        {
+          "path": "src/analysis/phase2-horizon-research.mjs",
+          "blob": "9d41ea7c715e4fdd36bfe82813d26de423f3521b"
+        },
+        {
+          "path": "src/ui/phase2-long-scenarios-panel.mjs",
+          "blob": "14f8b42906a51e0bfc97d9b43c982f27fdb3b8d1"
+        },
+        {
+          "path": "src/ui/phase2-horizon-research-panel.mjs",
+          "blob": "ee9f198c2b02628290c6ef9586847240e05aa3e4"
+        },
+        {
+          "path": "tests/phase2-horizon-research.test.mjs",
+          "blob": "848ca5e7e98c9017e7ff55c1342bf63614a801aa"
+        },
+        {
+          "path": "tests/phase2-long-scenarios.test.mjs",
+          "blob": "bce00c072b5cce82877e46ee879f4cc871762a8e"
+        },
+        {
+          "path": "tests/phase2-cash-deployment.browser.test.mjs",
+          "blob": "2d2d718b987e8dd013988c888fbf1f7ba0b3df80"
+        }
+      ],
+      "ci": {
+        "runId": 51244086892,
+        "jobId": 158287293659,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact 234bc8faabd6055edced982ef843cc35837dc995 · isolated UI checks including targeted unit and offline Chromium scenarios."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A"
+    },
+    {
+      "id": "22-5",
+      "stage": "D5",
+      "original": "2\\~3년 장기 시장 시나리오 연구; 기존 보존 요지: 2~3년 시나리오 연구; 원문 상세조건: 2·3년 전망은 산업구조 및 장기 투자환경 시나리오 연구",
+      "scope": "2·3년 시나리오의 산업구조·투자환경 가정과 재검토 조건, 누적 및 연환산 차이, 직전 변경 내역의 로컬 비교.",
+      "remaining": [
+        "실제 산업·투자환경 자료와 조건부 전망의 실증 및 운영수용 별도."
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-long-scenarios.mjs",
+          "blob": "9613fd9048114e939449a9512da9facbf3f744b7"
+        },
+        {
+          "path": "src/analysis/phase2-horizon-research.mjs",
+          "blob": "9d41ea7c715e4fdd36bfe82813d26de423f3521b"
+        },
+        {
+          "path": "src/ui/phase2-long-scenarios-panel.mjs",
+          "blob": "14f8b42906a51e0bfc97d9b43c982f27fdb3b8d1"
+        },
+        {
+          "path": "src/ui/phase2-horizon-research-panel.mjs",
+          "blob": "ee9f198c2b02628290c6ef9586847240e05aa3e4"
+        },
+        {
+          "path": "tests/phase2-horizon-research.test.mjs",
+          "blob": "848ca5e7e98c9017e7ff55c1342bf63614a801aa"
+        },
+        {
+          "path": "tests/phase2-long-scenarios.test.mjs",
+          "blob": "bce00c072b5cce82877e46ee879f4cc871762a8e"
+        },
+        {
+          "path": "tests/phase2-cash-deployment.browser.test.mjs",
+          "blob": "2d2d718b987e8dd013988c888fbf1f7ba0b3df80"
+        },
+        {
+          "path": "src/analysis/phase2-structural-period-compare.mjs",
+          "blob": "6897aa45aa3cfc6a91abcf6989b52079e2fdfc7d"
+        }
+      ],
+      "ci": {
+        "runId": 51244086892,
+        "jobId": 158287293659,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact 234bc8faabd6055edced982ef843cc35837dc995 · isolated UI checks including targeted unit and offline Chromium scenarios."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A"
+    },
+    {
+      "id": "22-10",
+      "stage": "D5",
+      "original": "기관 전망 실패 및 수정 원인 연구; 기존 보존 요지: 기관 전망 실패·수정 원인 연구; 원문 상세조건: 잘못된 가정·누락 위험요인, 실적 하향·금리인하 지연·신용위험 등 오차 원인 및 전망 수정 시점이 시장 변화 이전/이후인지 연구",
+      "scope": "동일 목표일의 과대·과소 오차와 전제 변화, 기재 사유 및 수정 전후 시장 변동 연결. 잘못된 가정·누락 의심 위험과 반대 근거를 가설별로 분리해 로컬 검토.",
+      "remaining": [
+        "원문·자료 완전성, 실제 실패 원인 및 인과관계 실증 및 운영수용 별도."
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-institution-history.mjs",
+          "blob": "5e3fec6251385aa29e5cd1e350003f906408298c"
+        },
+        {
+          "path": "src/analysis/phase2-evidence-crosschecks.mjs",
+          "blob": "2f308a4e7a4d80814951040e7279d7a13c16f950"
+        },
+        {
+          "path": "src/ui/phase2-institution-premises-panel.mjs",
+          "blob": "abbbcd8710e8a613d02a888c2b5f3d9c02f472f6"
+        },
+        {
+          "path": "src/ui/institution-outlook-page.mjs",
+          "blob": "b0609f60d681c0533b6e307d2fbd462a8d138c7b"
+        },
+        {
+          "path": "tests/phase2-evidence-crosschecks.test.mjs",
+          "blob": "986f5307cc6b9cea35d0a1b9c7154cd258a13a06"
+        },
+        {
+          "path": "tests/phase2-institution-premise-binding.browser.test.mjs",
+          "blob": "946a35761d19d2f45449e2b5e23da932b539114c"
+        },
+        {
+          "path": "tests/phase2-institution-target-timeline.browser.test.mjs",
+          "blob": "0e1a6b9fe262d46772524b227b49ac3592366c2c"
+        }
+      ],
+      "ci": {
+        "runId": 51244086892,
+        "jobId": 158287293659,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact 234bc8faabd6055edced982ef843cc35837dc995 · isolated UI checks including targeted unit and offline Chromium scenarios."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A"
+    },
+    {
+      "id": "22-36",
+      "stage": "D5",
+      "original": "기관별 전망 변경 시점 및 변경이력 시각화; 기존 보존 요지: 기관별 전망 변경 시점 및 이력 시각화; 원문 상세조건: 동일 목표시점 목표지수의 발표 시점별 수정 이력 시각화, 월별 예상 주가지수 경로와 구별; 하락 전/후 수정 및 기관별 선행성, 최초/최종 정확도, INVESTLAB 선제 수정 예상 검증",
+      "scope": "동일 목표지수의 기관별 발표 변경 이력과 최초·최종 오차, 관측 하락 전후 및 발표 선후 비교, 명시적 선제 수정 예상 대조.",
+      "remaining": [
+        "기관 원문과 최초 가용시각, 시장 하락 전후 실제 선행성 검증 및 운영수용 별도."
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-institution-revision.mjs",
+          "blob": "12e207700c31d8ac0c99e14e78884ffb0d517264"
+        },
+        {
+          "path": "src/ui/phase2-forecast-view-panel.mjs",
+          "blob": "fcc7e9f74ac29d8866895c5b2f80e52701ef346d"
+        },
+        {
+          "path": "tests/phase2-institution-revision.test.mjs",
+          "blob": "1af6f47ec4b8ff952168e3e76910d7889bb29b20"
+        },
+        {
+          "path": "tests/forecast-view.browser.test.mjs",
+          "blob": "4942714aac548f3e4b5f1e2ac19905560362b266"
+        },
+        {
+          "path": "src/analysis/phase2-institution-history.mjs",
+          "blob": "5e3fec6251385aa29e5cd1e350003f906408298c"
+        },
+        {
+          "path": "src/ui/institution-outlook-page.mjs",
+          "blob": "b0609f60d681c0533b6e307d2fbd462a8d138c7b"
+        },
+        {
+          "path": "src/analysis/phase2-long-history.mjs",
+          "blob": "3daa9a8b76bbd6d405d463da79e8f299ab9f3679"
+        },
+        {
+          "path": "src/ui/phase2-long-history-panel.mjs",
+          "blob": "17d1b546c50c0e124f86215864278a55b833d51b"
+        },
+        {
+          "path": "tests/phase2-institution-history.test.mjs",
+          "blob": "2272f87bb97093d7307027eedd87c5b0edfda1c9"
+        },
+        {
+          "path": "tests/phase2-long-history.test.mjs",
+          "blob": "3a923a6dc82086ccf78c78efc727a4efb84d4ae2"
+        },
+        {
+          "path": "tests/phase2-institution-target-timeline.browser.test.mjs",
+          "blob": "0e1a6b9fe262d46772524b227b49ac3592366c2c"
+        }
+      ],
+      "ci": {
+        "runId": 51244086892,
+        "jobId": 158287293659,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact 234bc8faabd6055edced982ef843cc35837dc995 · isolated UI checks including targeted unit and offline Chromium scenarios."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A"
+    },
+    {
+      "id": "22-37",
+      "stage": "D5",
+      "original": "INVESTLAB 예측모델별 적중률 및 오차 표시; 기존 보존 요지: INVESTLAB 예측모델별 적중률·오차 표시; 원문 상세조건: 기존 6개 모델별 방향 적중률·수익률 오차·급락 사전예측 적중률·경보 선행기간·오경보 빈도·국면 판단 정확도·기관 대비·단순 예측 대비 8개 평가항목, 검증 건수·오차·비교 기준 함께 표시",
+      "scope": "최대 6개 모델 공통 기간의 방향·수익률 오차, 급락 적중·선행기간·오경보, 경제 국면 적중, 기관·단순 기준 대비 오차와 건수 표시. 가격 국면은 별도.",
+      "remaining": [
+        "실제 발행·공식 거래일·경제 국면 판정과 경보의 독립 실증 및 모델 적용 및 운영수용 별도."
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-forecast-paired.mjs",
+          "blob": "27409ce2fdced3a497c8cacd26514c20ed8185d9"
+        },
+        {
+          "path": "src/analysis/phase2-forecast-linked-performance.mjs",
+          "blob": "a00ecd27bb2c377984d4470f80e79ba912ead83d"
+        },
+        {
+          "path": "src/analysis/phase2-price-regime-review.mjs",
+          "blob": "e4ab86e615c285cc3acabd055ab0c8bc9d1b1f6b"
+        },
+        {
+          "path": "src/analysis/phase2-institution-model-comparison.mjs",
+          "blob": "6d6293b5744876f9840f7ea721bfc89a3c8e0b05"
+        },
+        {
+          "path": "src/analysis/phase2-warning-review.mjs",
+          "blob": "65b4d0d815d5f1923fa134d78c4394ccc5e545c9"
+        },
+        {
+          "path": "src/ui/phase2-forecast-view-panel.mjs",
+          "blob": "fcc7e9f74ac29d8866895c5b2f80e52701ef346d"
+        },
+        {
+          "path": "src/ui/phase2-forecast-linked-performance.mjs",
+          "blob": "8326bebcb9f191c66fdc34bec7d5b406f72e3ce3"
+        },
+        {
+          "path": "tests/phase2-forecast-paired.test.mjs",
+          "blob": "4d96606b97155f7ad280197a9824b177396fe2e2"
+        },
+        {
+          "path": "tests/forecast-view.browser.test.mjs",
+          "blob": "4942714aac548f3e4b5f1e2ac19905560362b266"
+        }
+      ],
+      "ci": {
+        "runId": 51244086892,
+        "jobId": 158287293659,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact 234bc8faabd6055edced982ef843cc35837dc995 · isolated UI checks including targeted unit and offline Chromium scenarios."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A"
+    },
+    {
+      "id": "22-38",
+      "stage": "D5",
+      "original": "외부 기관과 자체 예측성과 비교; 기존 보존 요지: 외부 기관 및 자체 예측성과 비교; 원문 상세조건: 외부 전문기관과 자체 모델 동일 기준 비교, 기관 대비 성과 및 선제 수정 예상 검증",
+      "scope": "동일 기간·단위·시점 기준의 기관 및 자체 모델 오차 비교와 최초 후속 발표 전 기록한 수정 예상의 방향·선행시간·유지 가정 대비 대조.",
+      "remaining": [
+        "실제 사전등록·원문·발표 완전성과 선제 예측 성과 실증 및 운영수용 별도."
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-institution-revision.mjs",
+          "blob": "12e207700c31d8ac0c99e14e78884ffb0d517264"
+        },
+        {
+          "path": "src/ui/phase2-forecast-view-panel.mjs",
+          "blob": "fcc7e9f74ac29d8866895c5b2f80e52701ef346d"
+        },
+        {
+          "path": "tests/phase2-institution-revision.test.mjs",
+          "blob": "1af6f47ec4b8ff952168e3e76910d7889bb29b20"
+        },
+        {
+          "path": "tests/forecast-view.browser.test.mjs",
+          "blob": "4942714aac548f3e4b5f1e2ac19905560362b266"
+        },
+        {
+          "path": "src/analysis/phase2-institution-model-comparison.mjs",
+          "blob": "6d6293b5744876f9840f7ea721bfc89a3c8e0b05"
+        },
+        {
+          "path": "src/analysis/phase2-forecast-linked-performance.mjs",
+          "blob": "a00ecd27bb2c377984d4470f80e79ba912ead83d"
+        },
+        {
+          "path": "src/ui/phase2-forecast-linked-performance.mjs",
+          "blob": "8326bebcb9f191c66fdc34bec7d5b406f72e3ce3"
+        },
+        {
+          "path": "tests/phase2-institution-cohort.test.mjs",
+          "blob": "edfaaa29aab5b99dab1b13a5ca8a09b496d08c4d"
+        },
+        {
+          "path": "tests/phase2-institution-model-comparison.test.mjs",
+          "blob": "b90a09d1b0d6ddf8a369c07817fe4ae61e325401"
+        }
+      ],
+      "ci": {
+        "runId": 51244086892,
+        "jobId": 158287293659,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact 234bc8faabd6055edced982ef843cc35837dc995 · isolated UI checks including targeted unit and offline Chromium scenarios."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A"
+    },
+    {
+      "id": "22-49",
+      "stage": "D5",
+      "original": "시장 국면 판단 근거 및 신뢰도 표시; 원문 상세조건: 8개 판단 근거(기업실적 성장성, 경기/소비, 통화/시장유동성, 기업신용/부채, 고평가, 기관 실적 전망, 장기 기술적 추세, 기관/파생상품 수급), 발표시점·자료 신뢰도·근거 일치 여부 고려, 상충 시 불확실 표시",
+      "scope": "국면 8개 근거의 발표·가용시각, 입력 신뢰도와 이유, 근거 간 상충 및 불확실 표시, 신뢰도별 조회와 당시 판단 이력 보존.",
+      "remaining": [
+        "원자료 독립성 및 실제 신뢰도·국면 판단 실증 및 운영수용 별도."
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-regime-review.mjs",
+          "blob": "c9936f259fa701d4ddf6cb564305e4f102ebba11"
+        },
+        {
+          "path": "src/ui/phase2-regime-panel.mjs",
+          "blob": "b35d6b851edca41c878a3a7a2858494621c5ddc5"
+        },
+        {
+          "path": "tests/phase2-regime-review.test.mjs",
+          "blob": "577383f20bb57eb0e048aac60f5e92431f644900"
+        },
+        {
+          "path": "tests/phase2-cash-deployment.browser.test.mjs",
+          "blob": "2d2d718b987e8dd013988c888fbf1f7ba0b3df80"
+        }
+      ],
+      "ci": {
+        "runId": 51244086892,
+        "jobId": 158287293659,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact 234bc8faabd6055edced982ef843cc35837dc995 · isolated UI checks including targeted unit and offline Chromium scenarios."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A"
     }
   ],
   "pending": [
@@ -9744,12 +10118,12 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 212,
+    "developmentCompletionVerified": 219,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 212,
-      "B": 136,
-      "C": 139,
+      "A": 219,
+      "B": 134,
+      "C": 134,
       "D": 48
     }
   },
