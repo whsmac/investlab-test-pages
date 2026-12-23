@@ -119,6 +119,8 @@ test('27-13 latest cards, target graph and group summary share publication windo
  batch.push({...batch[0],id:'tie',value:140});
  await p.locator('#institutionFile').setInputFiles({name:'tie.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({format:'INVESTLAB_INSTITUTION_LOCAL_V1',records:batch}))});
  await p.locator('#latestInstitutionState option[value="conflict"]').waitFor({state:'attached'});
+ assert.equal(await p.locator("#institutionOriginalDetails").evaluate(e=>e.open),false);
+ await p.locator("#institutionOriginalDetails > summary").click();
  assert.equal((await ids()).length,15);
  await p.locator('#institutionReviewRows').getByText('다음 원문',{exact:true}).click();
  assert.equal((await ids()).length,2);
