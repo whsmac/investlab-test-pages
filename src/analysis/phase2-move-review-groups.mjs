@@ -133,6 +133,37 @@ export function createMoveReview(inputs){
   }
   return {intervals:ordered.length,disjointReturns:select(false),disjointPrices:select(true)};
  }
+ // Connected return intervals (base, end]. Sharing only the base close
+ // never joins two components. User declarations do not alter the sweep.
+ function reviewOverlaps(indices){
+  const ids=conditionMembers(indices),all=Array.from(conditions.values());
+  if(!indices.length||indices.some(i=>all[i].kind||!(all[i].observed>0)))return null;
+  const sorted=Array.from(ids,id=>intervals.get(id));
+  if(sorted.some(h=>!h.baseDate||!(h.baseDate<h.date)))return null;
+  sorted.sort((a,b)=>a.baseDate.localeCompare(b.baseDate)||a.date.localeCompare(b.date)||a.id.localeCompare(b.id));
+  const blocks=[],locations=new Map();
+  for(const h of sorted){
+   let b=blocks.at(-1);
+   if(!b||h.baseDate>=b.end){
+    b={start:h.baseDate,end:h.date,ids:[],events:new Set(),pending:0};
+    blocks.push(b);
+   }
+   if(h.date>b.end)b.end=h.date;
+   b.ids.push(h.id);
+   const n=owners.get(h.id);
+   if(!n){b.pending++;continue;}
+   if(!b.events.has(n)){
+    b.events.add(n);
+    locations.set(n,(locations.get(n)??0)+1);
+   }
+  }
+  for(const b of blocks){
+   b.events=[...b.events].sort((a,b)=>a-b);
+   b.repeated=b.events.filter(n=>locations.get(n)>1);
+  }
+  return {blocks,multiple:blocks.filter(b=>b.events.length>1).length,
+   repeated:[...locations.values()].filter(n=>n>1).length,independentEvents:null};
+ }
  function report(){
   const rows=Array.from(conditions.values(),({members,...r})=>({...r,...count(members,r.kind||r.observed)}));
   return {rows,total:count(new Set(intervals.keys()),rows.every(r=>r.kind||r.observed>0)&&rows.length>0),
@@ -170,5 +201,5 @@ export function createMoveReview(inputs){
   }
   return proposed.length;
  }
- return {sampleWindows,assign,remove,compareConditions,summarizeConditions,conditionMembers,report,snapshot,restore,owner:id=>owners.get(id),items:Array.from(intervals.values()).sort((a,b)=>b.date.localeCompare(a.date)||a.id.localeCompare(b.id))};
+ return {reviewOverlaps,sampleWindows,assign,remove,compareConditions,summarizeConditions,conditionMembers,report,snapshot,restore,owner:id=>owners.get(id),items:Array.from(intervals.values()).sort((a,b)=>b.date.localeCompare(a.date)||a.id.localeCompare(b.id))};
 }

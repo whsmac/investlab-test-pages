@@ -623,3 +623,38 @@ test('23-177 기간별 예정 건은 보류 합계에서 제외하고 목표일 
   assert.equal(review.periods[5].held,length===4?1:0);
  }
 });
+
+test('23-45 two indices, shared close, split and repeated classifications survive restore and undo',()=>{
+ const inputs=[reviewInput('NDX'),reviewInput('SPX')],r=createMoveReview(inputs);
+ const all=r.report().rows.map((_,i)=>i);
+ const initial=r.reviewOverlaps(all);
+ assert.deepEqual(initial.blocks.map(b=>b.pending),[2,2]);
+ const [a,b]=initial.blocks;
+ const n=r.assign([a.ids[0],b.ids[0]],'한 원인 가정');
+ r.assign([a.ids[1]],'별도 원인 가정');
+ const result=r.reviewOverlaps(all);
+ assert.equal(result.multiple,1);
+ assert.equal(result.repeated,1);
+ assert.deepEqual(result.blocks.map(x=>x.repeated),[[n],[n]]);
+ assert.equal(result.blocks[1].pending,1);
+ assert.equal(result.independentEvents,null);
+ const copy=createMoveReview(inputs);copy.restore(r.snapshot());
+ assert.deepEqual(copy.reviewOverlaps([...all].reverse()),result);
+ copy.remove(n);
+ assert.equal(copy.reviewOverlaps(all).multiple,0);
+ assert.equal(copy.reviewOverlaps(all).repeated,0);
+ assert.equal(r.reviewOverlaps([1]).blocks[0].ids.length,1);
+});
+test('23-45 overlapping chain is transitive, missing coverage is distinct from zero',()=>{
+ const r=createMoveReview([reviewInput('NDX',[100,90,80,70,60,50,40],{windows:[1,3]})]);
+ const all=r.report().rows.map((_,i)=>i);
+ const [b,...rest]=r.reviewOverlaps(all).blocks;
+ assert.equal(rest.length,0);
+ assert.equal(b.ids.length,r.items.length);
+ assert.equal(b.end,r.items[0].date);
+ assert.equal(r.reviewOverlaps([1]).blocks.length,6);
+ const short=createMoveReview([reviewInput('SPX',[100,101],{windows:[1,3],direction:'up'})]);
+ assert.equal(short.reviewOverlaps([0]).blocks.length,0);
+ assert.equal(short.reviewOverlaps([0,2]),null);
+ assert.throws(()=>r.reviewOverlaps([-1]));
+});

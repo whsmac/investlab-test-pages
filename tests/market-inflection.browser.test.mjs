@@ -345,9 +345,25 @@ test('609 separate index thresholds change only the intended index hit count and
    click('사건 내 다음 구간');
    const next=first.textContent.includes('16~30 / 1000개 구간');
    click('다음 사건 목록');
-   return {counts,examples,cleared,total,n,closed,opened,next,second:host.textContent.includes('등록 사건 16~30 / 201건')};
+   const second=host.textContent.includes('등록 사건 16~30 / 201건');
+   click('모든 조건 선택');
+   const overlap=samples.querySelector('[data-overlap-review]');
+   overlap.open=true;overlap.ontoggle();
+   const filter=overlap.querySelector('select');
+   filter.value='split';filter.onchange();
+   const empty=overlap.textContent.includes('해당하는 묶음이 없습니다');
+   filter.value='repeat';filter.onchange();
+   click('다음 묶음');
+   const repeated=overlap.textContent.includes('2 / 1000번째 묶음');
+   click('사건 1 근거 보기 (다른 묶음에도 있음)');
+   const linked=host.querySelector('[data-review-event]').closest('details').open;
+   filter.value='all';filter.onchange();
+   click('사건 201 근거 보기');
+   const last=host.querySelector('[data-review-event="'+ref.report().groups.at(-1).eventId+'"]').closest('details').open;
+   return {counts,examples,cleared,total,n,closed,opened,next,second,empty,repeated,linked,last};
   }finally{host.remove();}
  });
+ assert.deepEqual([dense.empty,dense.repeated,dense.linked,dense.last],[true,true,true,true]);
  assert.match(dense.counts,/수익률 구간 비중복 최대 1200건 · 종가도 공유하지 않으면 최대 600건/);
  assert.deepEqual([dense.examples,dense.cleared],[20,'']);
  assert.match(dense.total,/등록 201건 · 미분류 0개/);

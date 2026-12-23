@@ -143,12 +143,58 @@ export function mountMoveReview(root,inputs,typeLabel){
   const samples=add(mix,'div');
   samples.dataset.windowSamples='';
   samples.setAttribute('aria-live','polite');
+  function renderOverlaps(indices){
+   const result=review.reviewOverlaps(indices);
+   if(!result?.blocks.length)return;
+   const {blocks,multiple,repeated}=result;
+   const pane=add(samples,'details');
+   pane.dataset.overlapReview='';
+   add(pane,'summary','기간 겹침 검토 · '+blocks.length+'묶음 · 여러 사건으로 분류한 묶음 '+multiple+'개 · 여러 묶음에 걸친 사건 '+repeated+'건');
+   add(pane,'p','선택한 지수와 방향에서 수익률 구간이 연쇄적으로 겹치면 한 묶음입니다. 기준 종가만 공유하면 분리합니다. 같은 원인인지 직접 확인하세요. 분류는 바뀌지 않습니다.');
+   const mode=add(pane,'select');
+   mode.setAttribute('aria-label','검토할 기간 묶음');
+   for(const [id,title] of [['all','전체 기간'],['split','한 묶음에 여러 사건'],['repeat','여러 묶음에 같은 사건'],['pending','미분류 포함']])mode.add(new Option(title,id));
+   const view=add(pane,'div');
+   let index=0,offset=0,matches=blocks;
+   function show(){
+    view.replaceChildren();
+    const b=matches[index];
+    if(!b){add(view,'p','해당하는 묶음이 없습니다.');return;}
+    add(view,'p',(index+1)+' / '+matches.length+'번째 묶음 · '+b.start+' ~ '+b.end+' · 신호 '+b.ids.length+'개 · 미분류 '+b.pending+'개 · 등록 사건 '+b.events.length+'건');
+    button(view,'이전 묶음',()=>{index--;offset=0;show();}).disabled=index===0;
+    button(view,'다음 묶음',()=>{index++;offset=0;show();}).disabled=index+1===matches.length;
+    const repeat=new Set(b.repeated);
+    for(const id of b.ids.slice(offset,offset+size)){
+     const n=review.owner(id);
+     const row=add(view,'p',label(lookup.get(id))+' · ');
+     if(!n){row.append('미분류');continue;}
+     button(row,'사건 '+n+' 근거 보기'+(repeat.has(n)?' (다른 묶음에도 있음)':''),()=>{
+      const pos=registered.findIndex(g=>g.number===n);
+      if(pos<0)return;
+      groupPage=Math.floor(pos/size);renderGroups();
+      const detail=groups.querySelectorAll('details')[pos%size];
+      detail.open=true;detail.querySelector('summary').focus();
+     });
+    }
+    if(b.ids.length>size){
+     add(view,'p',(offset+1)+'~'+Math.min(offset+size,b.ids.length)+' / '+b.ids.length+'개 신호');
+     button(view,'이전 신호',()=>{offset-=size;show();}).disabled=!offset;
+     button(view,'다음 신호',()=>{offset+=size;show();}).disabled=offset+size>=b.ids.length;
+    }
+   }
+   mode.onchange=()=>{
+    matches=blocks.filter(b=>mode.value==='split'?b.events.length>1:mode.value==='repeat'?b.repeated.length:mode.value==='pending'?b.pending:true);
+    index=offset=0;show();
+   };
+   pane.ontoggle=()=>{if(pane.open)show();else view.replaceChildren();};
+  }
   function renderSamples(indices){
    samples.replaceChildren();
    if(!indices.length)return;
    const s=review.sampleWindows(indices);
    if(!s){add(samples,'p','계산 가능한 변동 조건만 선택하면 비중복 표본을 볼 수 있습니다.');return;}
    add(samples,'p',sampleText(s));
+   renderOverlaps(indices);
    add(samples,'p','선택한 지수와 방향을 함께 비교합니다. 먼저 끝나는 구간부터 고릅니다. 앞 구간의 종료일이 다음 기준일이면 첫 방식에서만 함께 셉니다. 실제 사건 원인의 독립성은 미확인입니다.');
    for(const [title,ids] of [['수익률 기준',s.disjointReturns],['종가 기준',s.disjointPrices]]){
     if(!ids.length)continue;
