@@ -14,7 +14,13 @@ if(trigger&&status){
   if(allowed.has(id))button.onclick=()=>openReview(id);
  }
 }
-function openReview(sectionId){
+// A reviewed local snapshot is displayed only for this dialog lifetime.
+// It never enters the popup controller, weekly report or unread count.
+export function openDirectionalReview(lines){
+ if(!trigger||!status||!Array.isArray(lines)||!lines.length||!lines.every(x=>typeof x==='string'))return;
+ return openReview('caDirectionalReview',lines);
+}
+function openReview(sectionId,directionalLines){
  if($('commonAlertDialog'))return;
  const dialog=el('dialog');dialog.id='commonAlertDialog';dialog.className='common-alert-dialog';dialog.setAttribute('aria-label','공통 알림');
  const title=el('h2','공통 알림 · 개발용 체험'),note=el('p','실제 시장 알림·로그인 상태·수신 설정은 미연결입니다. 아래는 합성 계정과 가상 정보만 사용하는 현재 화면의 체험입니다. 서버 또는 저장장치에 자료를 전송하지 않습니다. 체험창 종료 시 가상 상태가 초기화됩니다.');
@@ -58,6 +64,13 @@ function openReview(sectionId){
  opt.onchange=()=>{preferences.set(user,opt.checked);mailInfo.textContent='합성 수신 설정만 변경 · 실제 미발송';};
  reserve.onclick=()=>{try{const r=weekly.reserve({userId:user,now:clock,scheduledAt:'2026-12-14T00:00:00Z',optedIn:opt.checked,report:{id:'synthetic-weekly',version:1,asOf:clock,latestMarketReview:'insufficient'}});mailInfo.textContent=r.reserve?'가상 예약 기록 생성 · 실제 발송 없음':({ 'not-opted-in':'수신 미동의 · 예약 차단','already-reserved-or-uncertain':'동일 주간 중복 예약 차단','not-due':'가상 예약 기준 주간 아님'}[r.reason]??'가상 예약 보류')+' · 실제 발송 없음';}catch{mailInfo.textContent='가상 예약 검증 실패';}};
  close.onclick=()=>dialog.close();dialog.addEventListener('close',()=>{revision++;client?.close();popup?.remove();dialog.remove();trigger.textContent='알림 · 미연결';status.textContent='실제 알림 미연결';},{once:true});dialog.showModal();
+ if(directionalLines){
+  const candidate=el('details');candidate.id='caDirectionalReview';
+  candidate.style.overflowWrap='anywhere';
+  candidate.append(el('summary','급등·급락 사전 연구 · 실제 경보 아님'));
+  for(const text of directionalLines)candidate.append(el('p',text));
+  start.before(candidate);
+ }
  const target=sectionId&&dialog.querySelector('#'+sectionId);
  if(target){
   target.open=true;
@@ -66,4 +79,5 @@ function openReview(sectionId){
   const heading=target.querySelector('summary');
   heading.focus();heading.scrollIntoView({block:'start'});
  }else close.focus();
+ return dialog;
 };

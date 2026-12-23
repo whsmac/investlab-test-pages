@@ -1,3 +1,4 @@
+import {openDirectionalReview} from './common-alert-review-panel.mjs';
 import {showRates,showPairs} from './phase2-warning-summary.mjs';
 import {researchModelLabel,researchIndexLabel,researchObservationPeriod} from './phase2-research-display.mjs';
 import {compareWarningDirections,reviewDirectionalWarningCohort} from '../analysis/phase2-warning-review.mjs';
@@ -40,7 +41,41 @@ function context(){
  }
  return base;
 }
-function invalidateCandidate(){$('dwCandidate').replaceChildren();$('dwTrackSave').disabled=true;}
+let reviewDialog=null;
+function invalidateCandidate(){
+ if(reviewDialog?.open)reviewDialog.close();
+ reviewDialog=null;
+ $('dwCandidate').replaceChildren();$('dwTrackSave').disabled=true;
+}
+function attachLocalReview(root,preview){
+ if(preview.status!=='review-candidate')return;
+ const button=line(root,'button','공통 알림에서 연구 내용 확인');
+ button.id='dwOpenReview';button.type='button';button.setAttribute('aria-haspopup','dialog');
+ button.onclick=()=>{
+  if(!button.isConnected||!packet||!$('dwConsent').checked)return;
+  try{
+   const r=reviewDirectionalForecastCandidate(packet,{anchor:$('dwAnchor').value,asOf:new Date().toISOString(),context:context(),consent:true});
+   if(r.status!=='review-candidate'||r.anchor!==preview.anchor||JSON.stringify(r.context)!==JSON.stringify(preview.context))
+    throw Error('입력 또는 검토 시점 변경 · 다시 검토하세요.');
+   const move=r.context.expectedMove,up=r.direction==='up';
+   const agreement={all:'모두 기준 충족',none:'모두 기준 미충족',split:'모델별 판단 엇갈림'};
+   const lines=[
+    researchIndexLabel(r.ticker)+' · '+(up?'급등':'급락')+' 연구 · 기준일 '+r.anchor,
+    '대상 '+r.targetFrom+' ~ '+r.targetTo+' · '+researchObservationPeriod(r.horizon),
+    '기간 중 종가 기준 '+(up?'+':'−')+r.eventMovePct+'% · 판정 경계 '+num(r.comparison.boundary)+' (예상 목표값 아님)',
+    move?'기간 말 직접 입력 '+move.lowPct+'% ~ '+move.highPct+'% · 불확실성 '+move.uncertainty:'기간 말 예상 범위와 불확실성 미입력',
+    '입력 마감 '+r.comparison.inputAvailableThrough+' · 발행 선언 '+r.issuedAt+' · 출처 '+r.comparison.sourceRef,
+    '선언 기준 '+pct(r.decisionThreshold)+' · '+(agreement[r.comparison.agreement]??'입력 또는 기록 시점 차이로 공통 비교 보류'),
+    ...r.declaredModelResults.map(m=>researchModelLabel(m.modelId)+' '+m.modelVersion+' · 선언 확률 '+pct(m.declaredProbability)+' · 기록 '+m.recordedAt),
+    '근거 · '+r.context.rationale,'반대 근거 · '+r.context.counterEvidence,'무효화 조건 · '+r.context.invalidation,
+    '검토 시각 '+r.reviewedAt+' · 신호·확률 독립 검증 전 · 실제 경보, 발송 및 모델 반영 없음'
+   ];
+   const dialog=openDirectionalReview(lines);
+   reviewDialog=dialog;
+   dialog?.addEventListener('close',()=>{if(reviewDialog===dialog)reviewDialog=null;},{once:true});
+  }catch(e){invalidateCandidate();line(root,'p',e.message);}
+ };
+}
 const opposite=document.createElement('details');
 opposite.id='dwOpposite';$('dwMetrics').after(opposite);
 line(opposite,'summary','급등과 급락을 같은 기간으로 비교');
@@ -139,7 +174,7 @@ $('dwPreview').onclick=()=>{const root=$('dwCandidate');invalidateCandidate();tr
   const reasons=[!x.sameInput?'입력 식별값 불일치':'',!x.atIssue?'기록 지연 포함':''].filter(Boolean);
   line(root,'p','판단 기준 '+pct(r.decisionThreshold)+' · '+(x.agreement?labels[x.agreement]:'공통 비교 보류 · '+reasons.join(' · ')));
  }
- for(const m of r.declaredModelResults)line(root,'p',researchModelLabel(m.modelId)+' '+m.modelVersion+' · 기록 '+m.recordedAt+' · 선언 확률 '+pct(m.declaredProbability)+' · '+(m.thresholdMet?'연구 기준 충족':'연구 기준 미충족'));line(root,'p','근거: '+r.context.rationale+' · 반대: '+r.context.counterEvidence+' · 무효화: '+r.context.invalidation);line(root,'p','실제 확률·예상 범위 미확인 · 팝업·이메일·모델 반영 없음');$('dwTrackSave').disabled=r.status!=='review-candidate';}catch(e){line(root,'p',e.message);}};
+ for(const m of r.declaredModelResults)line(root,'p',researchModelLabel(m.modelId)+' '+m.modelVersion+' · 기록 '+m.recordedAt+' · 선언 확률 '+pct(m.declaredProbability)+' · '+(m.thresholdMet?'연구 기준 충족':'연구 기준 미충족'));line(root,'p','근거: '+r.context.rationale+' · 반대: '+r.context.counterEvidence+' · 무효화: '+r.context.invalidation);line(root,'p','실제 확률·예상 범위 미확인 · 팝업·이메일·모델 반영 없음');$('dwTrackSave').disabled=r.status!=='review-candidate';attachLocalReview(root,r);}catch(e){line(root,'p',e.message);}};
 $('dwTrackSave').onclick=()=>{try{if(!packet||!$('dwConsent').checked)throw Error('자료 이용조건 확인');const s=createDirectionalTracking(packet,{anchor:$('dwAnchor').value,recordedAt:new Date().toISOString(),context:context(),consent:true});const u=URL.createObjectURL(new Blob([JSON.stringify(s)],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download='INVESTLAB-tracking-'+s.packet.plan.ticker+'-'+s.anchor+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000);line($('dwCandidate'),'p','사전 추적 파일 저장 요청 완료 · 독립 검증 전');}catch(e){invalidateCandidate();line($('dwCandidate'),'p',e.message);}};
 $('drFile').onchange=()=>resetRule(false);
 $('drClear').onclick=()=>resetRule();

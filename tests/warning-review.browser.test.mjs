@@ -235,6 +235,16 @@ test('warning cohort UI, missing data, simulation, clear and privacy',async()=>{
  await p.locator('#dwUncertainty').fill('fixture range');
  await p.locator('#dwPreview').click();
  assert.match(await p.locator('#dwCandidate').innerText(),/직접 입력.*-2% ~ 4%.*fixture range/s);
+ await p.locator('#dwOpenReview').click();
+ const candidate=p.locator('#caDirectionalReview');
+ assert.match(await candidate.innerText(),/나스닥100.*급등 연구.*판정 경계 110.*-2% ~ 4%.*fixture range.*모델별 판단 엇갈림.*합성 지지.*합성 반대.*별도 확인/s);
+ assert.equal(await p.locator('#caDailyPopup').count(),0);
+ await p.locator('#caReviewBack').click();
+ await p.locator('#commonAlertDialog').waitFor({state:'detached'});
+ await p.locator('#commonAlertOpen').click();
+ assert.equal(await candidate.count(),0);
+ await p.locator('#commonAlertDialog > button').filter({hasText:'닫기'}).click();
+ await p.locator('#commonAlertDialog').waitFor({state:'detached'});
  const dl=p.waitForEvent('download');await p.locator('#dwTrackSave').click();const saved=JSON.parse(await readFile(await (await dl).path(),'utf8'));assert.deepEqual(saved.context.expectedMove,{lowPct:-2,highPct:4,uncertainty:'fixture range'});assert.equal(saved.anchor,today);assert.equal(saved.packet.plan.ticker,'NDX');assert.equal(saved.packet.observations.length,1);await p.locator('#dwRationale').fill('근거 변경');
  assert.equal(await p.locator('#dwCandidate').innerText(),'');assert.equal(await p.locator('#dwTrackSave').isDisabled(),true);
  await p.locator('#dwClear').click();assert.equal(await opposite.textContent(),'');assert.equal(await p.locator('#dwOppositeFile').isDisabled(),true);assert.equal(await p.locator('#dwMetrics article').count(),0);assert.equal(await p.locator('#dwFile').isDisabled(),true);
