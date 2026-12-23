@@ -165,3 +165,17 @@ test('a later revision cannot alter the matched earlier inputs, a different cuto
  b.checkpoints.pop();b.assessments.pop();
  assert.ok(read().every(d=>!d.opposite&&!d.changedBasis&&d.rows.every(r=>r.change.agree===null)));
 });
+
+import {domainWatchLists} from '../src/analysis/overview-risk-review.mjs';
+test('14-8 distinct level and speed lists include ties outside top five, hold gaps and retain ranking',()=>{
+ const p=componentFixture();
+ const review=()=>reviewOverviewRisk(p,opts).componentReview;
+ const cr=review(),before=structuredClone(cr);
+ const x=domainWatchLists(cr,{level:95,speed:80});
+ assert.deepEqual(x.high.map(d=>d.id),['R01','R02']);assert.equal(x.rapid.length,16);assert.equal(x.unique,16);
+ assert.equal(x.high[0].band,'경고');assert.deepEqual(cr,before);
+ p.componentReview.domains[0].counter=[];
+ const missing=domainWatchLists(review(),{level:95,speed:81});
+ assert.equal(missing.held,1);assert.equal(missing.unique,1);assert.equal(missing.rapid.length,0);
+ for(const speed of [0,NaN,101,'80'])assert.throws(()=>domainWatchLists(cr,{level:50,speed}));
+});

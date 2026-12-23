@@ -186,3 +186,16 @@ export function compareDomainDeclarations(previous,current){
   delayed:instant(a.recordedAt)!==instant(a.asOf)||instant(b.recordedAt)!==instant(b.asOf),
   tie,rows,actualRanking:null,modelEligible:false};
 }
+
+// Independently filter supplied normalized components, without changing top-five ranks.
+export function domainWatchLists(review,{level,speed}){
+ req([level,speed].every(x=>finite(x)&&x>0&&x<=100),'두 기준에 각각 0 초과 100 이하의 점수를 입력하세요.');
+ const valid=review.domains.filter(d=>finite(d.researchScore)&&!d.reason);
+ function select(key,minimum){
+  return valid.filter(d=>d.components[key]>=minimum)
+   .sort((a,b)=>b.components[key]-a.components[key]||a.id.localeCompare(b.id))
+   .map(d=>({id:d.id,label:d.label,component:d.components[key],score:d.researchScore,band:researchRiskLevel(d.researchScore)}));
+ }
+ const high=select('level',level),rapid=select('speed',speed);
+ return {high,rapid,unique:new Set([...high,...rapid].map(d=>d.id)).size,held:review.domains.length-valid.length};
+}

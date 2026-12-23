@@ -1,4 +1,4 @@
-import {compareDomainDeclarations,reviewOverviewRisk,sampleOverviewRisk,MAX_RISK_REVIEW_BYTES,orderRiskDomains,reviewIndexRiskPair} from '../analysis/overview-risk-review.mjs';
+import {domainWatchLists,researchRiskLevel,compareDomainDeclarations,reviewOverviewRisk,sampleOverviewRisk,MAX_RISK_REVIEW_BYTES,orderRiskDomains,reviewIndexRiskPair} from '../analysis/overview-risk-review.mjs';
 import {attachSharedLookup} from './shared-knowledge-lookup-panel.mjs';
 import {drawTrackerChart} from './pilot-tracker-chart.mjs';
 import {reviewCompoundRiskCandidate,reviewDeclaredRapidRule} from '../analysis/shared-compound-risk-candidate.mjs';
@@ -102,6 +102,40 @@ function renderRiskHistory(out,r){
  out.append(el('p','기록 누락·사후 기록은 공백입니다. 평가 방식이 바뀌면 선을 끊습니다. 관측 사이의 지속 여부는 알 수 없습니다.'));
  out.append(el('p','연구점수 기준 · 정상 0 이상 · 관심 20 이상 · 주의 40 이상 · 경고 60 이상 · 심각 80~100점. 급락 확률은 아닙니다.'));
 }
+function mountWatchLists(parent,cr){
+ const section=el('section');section.id='orWatchLists';
+ section.append(el('h4','고위험과 급속 악화 별도 검토'),
+  el('p','선언한 수준과 속도 구성점수에 각각 기준을 입력하세요. 상위 5개 밖의 분야도 포함합니다. 실제 위험 기준은 미검증입니다.'));
+ const out=el('div');out.setAttribute('role','status');
+ const fields=['현재 수준','상승 속도'].map((name,i)=>{
+  const label=el('label',name+' 최소 점수 '),field=el('input');
+  field.type='number';field.min='0';field.max='100';field.step='any';field.inputMode='decimal';
+  field.id=i?'orWatchSpeed':'orWatchLevel';field.style.maxWidth='100%';field.style.boxSizing='border-box';
+  field.oninput=()=>out.replaceChildren(el('p','기준 변경 · 다시 비교하세요.'));
+  label.append(field);section.append(label);return field;
+ });
+ const run=el('button','두 기준 비교');run.type='button';
+ run.onclick=()=>{
+  out.replaceChildren();
+  try{
+   const x=domainWatchLists(cr,{level:fields[0].valueAsNumber,speed:fields[1].valueAsNumber});
+   out.append(el('p','중복 제외 '+x.unique+'개 분야 · 근거 부족 '+x.held+'개 분야 제외'));
+   for(const [title,rows] of [['고위험 검토 후보',x.high],['급속 악화 검토 후보',x.rapid]]){
+    out.append(el('h5',title+' '+rows.length+'개'));
+    for(const d of rows){
+     const b=el('button',d.label+' · 구성 '+num(d.component)+'점 · 가중 '+num(d.score)+'점 ('+d.band+')');
+     b.type='button';b.dataset.watchDomain=d.id;b.style.whiteSpace='normal';
+     b.onclick=()=>openRiskDomain(d.id);out.append(b);
+    }
+   }
+  }catch(e){out.replaceChildren(el('p',e.message));}
+ };
+ section.append(run,out);parent.append(section);
+}
+function openRiskDomain(id){
+ const target=$('orDomains')?.querySelector('details[data-risk-domain="'+id+'"]');
+ if(target){target.open=true;target.querySelector('summary').focus();target.scrollIntoView({block:'start'});}
+}
 function render(r,sample,compound){
  const out=$('orOutput');out.replaceChildren();$('orStatus').textContent=(sample?'가상 예제 · 실제 시장 아님':'로컬 사용자 제공 기록 · 출처 및 실제 발령 미검증')+' · '+MARKET_INDEX_NAMES[r.ticker]+' · '+r.asOf;
  const lastPoint=r.reviewPoints.at(-1);
@@ -167,7 +201,8 @@ function render(r,sample,compound){
  const cr=r.componentReview,component=el('section');component.id='orComponentReview';
  component.append(el('h3','분야별 구성점수 · 연구용 선언값'),el('p','현재 수준 30% · 속도 25% · 가속도 15% · 지속기간 15% · 동시 발생 15%'),el('p','비교 가능 '+cr.comparableCount+'/16 · '+({ 'not-declared':'구성점수 미제공',incomplete:'전체 비교 보류', 'boundary-tie':'5위 경계 동점 · 상위 5개 선정 보류', 'research-ranking':'선언 연구점수 상위 5개 (실제 위험 순위 아님)' }[cr.status])),el('p','실제 위험수준·독립성·표준화 기준·경보 미검증. 자료 부족을 0점으로 처리하지 않습니다.'));
  if(cr.method)component.append(el('p','선언 방법: '+cr.method+' · 기록 '+cr.recordedAt));
- if(cr.topFive.length)component.append(table(['연구 분야 (상세 열기)','선언 가중점수'],cr.topFive.map(d=>{const b=el('button',d.label);b.type='button';b.dataset.riskDetail=d.id;b.onclick=()=>{const target=$('orDomains')?.querySelector('details[data-risk-domain="'+d.id+'"]');if(target){target.open=true;target.querySelector('summary').focus();target.scrollIntoView({block:'start'});}};return [b,num(d.researchScore)];})));
+ if(cr.topFive.length)component.append(table(['연구 분야 (상세 열기)','선언 가중점수'],cr.topFive.map(d=>{const b=el('button',d.label);b.type='button';b.dataset.riskDetail=d.id;b.onclick=()=>openRiskDomain(d.id);return [b,num(d.researchScore)];})));
+ if(cr.comparableCount)mountWatchLists(component,cr);
  if(!sample&&cr.comparableCount===16)mountDomainComparison(component,r);
  out.append(component);
  const dr=r.directionReview,direction=el('section');direction.id='orDirectionReview';
@@ -186,7 +221,7 @@ function render(r,sample,compound){
  const label=el('label','16개 분야 표시 순서');label.htmlFor='orDomainOrder';const sort=el('select');sort.id='orDomainOrder';for(const [value,title] of [['registry','기본 분야 순서'],['coverage','검토 가능 비율 높은 순'],['stale','지연 지표 많은 순'],['declared-score','선언 연구점수 높은 순 (미확인 마지막)']])sort.append(new Option(title,value));const hint=el('p','표시 순서만 변경합니다. 선언 점수가 없거나 비교 불가능한 분야는 미확인으로 유지되며 실제 위험 순위가 아닙니다.');hint.id='orDomainOrderHint';sort.setAttribute('aria-describedby',hint.id);out.append(label,sort,hint);
  const list=el('div');list.id='orDomains';
  for(const d of latest.domains){const section=el('details');section.dataset.riskDomain=d.id;section.append(el('summary',d.label+' · 검토 '+d.availableForReview+'/'+d.expected+' · 지연 '+d.stale+' · 판단 보류'));
- const cd=cr.domains.find(x=>x.id===d.id);if(cd?.components){section.append(el('p','선언 가중점수 '+num(cd.researchScore)+' · '+({ 'component-missing':'구성값 누락', 'indicator-unavailable':'지표 자료 부족', 'evidence-missing':'지지/반대 근거 부족', 'evidence-unavailable':'근거 미가용', 'history-incomplete':'변화 이력 부족' }[cd.reason]??'연구 검토 가능')),table(['수준','속도','가속도','지속기간','동시 발생'],[[...['level','speed','acceleration','duration','cooccurrence'].map(k=>num(cd.components[k]))]]));for(const [label,refs] of [['지지',cd.support],['반대',cd.counter]])for(const e of refs)section.append(el('p',label+' · '+e.indicatorId+' · '+e.note));}
+ const cd=cr.domains.find(x=>x.id===d.id);if(cd?.components){section.append(el('p','선언 가중점수 '+num(cd.researchScore)+' · 연구 등급 '+researchRiskLevel(cd.researchScore)+' · '+({ 'component-missing':'구성값 누락', 'indicator-unavailable':'지표 자료 부족', 'evidence-missing':'지지/반대 근거 부족', 'evidence-unavailable':'근거 미가용', 'history-incomplete':'변화 이력 부족' }[cd.reason]??'연구 검토 가능')),table(['수준','속도','가속도','지속기간','동시 발생'],[[...['level','speed','acceleration','duration','cooccurrence'].map(k=>num(cd.components[k]))]]));for(const [label,refs] of [['지지',cd.support],['반대',cd.counter]])for(const e of refs)section.append(el('p',label+' · '+e.indicatorId+' · '+e.note));}
  const inds=latest.indicators.filter(i=>i.domainId===d.id);
  section.append(table(['지표','자료 상태','관측값','관측일 / 공개일','변화 / 일평균 변화','가속도 (단위/일²)','같은 변화 지속','출처'],inds.map(i=>[i.label,indicatorStatus[i.status]??i.status,num(i.latest?.value)+(i.unit?' '+i.unit:''),(i.latestObservationDate??'미확인')+' / '+(i.latest?.availableAt??'미확인'),num(i.change)+' / '+num(i.changePerCalendarDay),num(i.accelerationPerCalendarDaySquared),i.streakCalendarDays===null?'미확인':i.streakCalendarDays+'달력일 · '+i.streakObservations+'관측',i.sourceId??i.source])));
  section.append(indicatorChart(d,r.indicatorHistory.filter(i=>i.domainId===d.id),sample));

@@ -45,6 +45,14 @@ test('risk review remains research only and clears at three widths',async()=>{co
  assert.equal(await p.locator('#marketRiskState').innerText(),'판단 보류');
  await p.locator('#orClear').click();assert.equal(await p.locator('#orEasing').count(),0);
  const ranked=sampleOverviewRisk(),asOf=ranked.checkpoints.at(-1).asOf;ranked.assessments=[];ranked.bindings=CORE_INDICATORS.map(i=>({seriesId:i.id,sourceId:'fixture-'+i.id,unit:'fixture',maxAgeDays:100}));ranked.records=CORE_INDICATORS.flatMap(i=>ranked.checkpoints.map((c,j)=>({seriesId:i.id,sourceId:'fixture-'+i.id,versionId:'fixture',value:j*j,observationDate:c.asOf.slice(0,10),publishedAt:c.asOf,availableAt:c.asOf,evidenceRef:'fixture-'+i.id,firstAvailableVerified:true})));ranked.componentReview={format:RISK_COMPONENT_FORMAT,ticker:ranked.ticker,asOf,recordedAt:asOf,method:'synthetic declaration',domains:RISK_DOMAINS.map((d,j)=>{const i=CORE_INDICATORS.find(i=>i.domainId===d.id).id;return {domainId:d.id,components:{level:j*5,speed:80,acceleration:60,duration:40,cooccurrence:20},support:[{indicatorId:i,note:'fixture support'}],counter:[{indicatorId:i,note:'fixture counter'}]};})};await p.locator('#orConsent').check();await p.locator('#orFile').setInputFiles({name:'ranked.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(ranked))});await p.locator('#orRun').click();await p.locator('#orComponentReview button[data-risk-detail="R16"]').waitFor();
+ const watch=p.locator('#orWatchLists');
+ await watch.locator('#orWatchLevel').fill('70');await watch.locator('#orWatchSpeed').fill('80');
+ await watch.getByText('두 기준 비교').click();
+ assert.match(await watch.innerText(),/중복 제외 16개.*고위험 검토 후보 2개.*급속 악화 검토 후보 16개/s);
+ await watch.locator('[data-watch-domain="R01"]').click();
+ assert.equal(await p.locator('#orDomains details[data-risk-domain="R01"][open]').count(),1);
+ await p.locator('#orDomains details[data-risk-domain="R01"] > summary').click();
+ await watch.locator('#orWatchSpeed').fill('81');assert.equal(await watch.locator('[data-watch-domain]').count(),0);
  const older=structuredClone(ranked);older.checkpoints.pop();
  older.componentReview.recordedAt=older.componentReview.asOf=older.checkpoints.at(-1).asOf;
  older.records=older.records.filter(x=>x.availableAt<=older.componentReview.asOf);
