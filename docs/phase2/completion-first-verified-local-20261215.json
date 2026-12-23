@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-23",
-  "verifiedDevHead": "ce6e8fe7342edd789515f8189c77e47eeb09bd6f",
+  "verifiedDevHead": "77614ede9c08fe7b0460ab41fcf74f3dc7c72e73",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -15570,6 +15570,90 @@
       "operationalAcceptance": "pending",
       "previousRoute": "B",
       "currentRoute": "A"
+    },
+    {
+      "id": "23-139",
+      "stage": "D4",
+      "original": "주가 패턴·기술적 지표·위험분야·발생 원인 유사성 비교",
+      "scope": "사건 전 주가 경로·이동평균선 위치·위험지표와 실제 변동성·원인 가설 및 지지와 반대 근거 비교",
+      "remaining": [
+        "실제 인과·최초 가용성 및 운영수용은 별도"
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-market-case-compare.mjs",
+          "blob": "498a8c7b70c23e8e3c18364ed91c40e04821dfc3"
+        },
+        {
+          "path": "src/analysis/phase2-case-causes.mjs",
+          "blob": "8972c77869be7dfead183dc3b8aa660494ca61da"
+        },
+        {
+          "path": "src/ui/phase2-market-case-compare-panel.mjs",
+          "blob": "2f0e53a4b0e4863c1706f56c09bbdca678200946"
+        },
+        {
+          "path": "src/ui/phase2-case-causes-panel.mjs",
+          "blob": "a670447473a5beee7cf52a6ed7cd6d9dccc321e8"
+        },
+        {
+          "path": "tests/phase2-market-case-compare.test.mjs",
+          "blob": "b0a1b9f0c0ff861855dbad35e339b40c7a2ed81a"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "cd3790013c1b893413ad629b40e708056b4bcbe9"
+        }
+      ],
+      "ci": {
+        "runId": 51316447922,
+        "jobId": 158528459493,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact 77614ede9c08fe7b0460ab41fcf74f3dc7c72e73 · isolated UI suite. 2642차 기록에 기능별 단위 검사와 별도 기존 자료 대조 수록."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A"
+    },
+    {
+      "id": "24-24",
+      "stage": "D7",
+      "original": "이벤트와 시장 변동 간 인과관계 검증 및 연구결과 축적; 상세조건: 시점 일치만으로 인과 확정 금지; 대안 원인·근거·검증상태 보존, 연구결과 후속 활용.",
+      "scope": "동일 사건의 대안 가설과 출처 중복·검증 상태의 버전별 대조, 사후 검증 기록 보존·복원과 비인상 사례 후속 비교",
+      "remaining": [
+        "인과 효과 추정·독립 원자료 검증·서버 보존과 운영수용 별도"
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-event-notebook.mjs",
+          "blob": "286a28e29defaa2ea0d8a167d2c5bddae6a09831"
+        },
+        {
+          "path": "src/ui/phase2-event-notebook-panel.mjs",
+          "blob": "e1d85c7be572b7e4a3c21651ecd801252474d99a"
+        },
+        {
+          "path": "tests/phase2-event-notebook.test.mjs",
+          "blob": "af7797ca362b07c214ca920ddadfc1cbdecd16ee"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "cd3790013c1b893413ad629b40e708056b4bcbe9"
+        }
+      ],
+      "ci": {
+        "runId": 51316447922,
+        "jobId": 158528459493,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact 77614ede9c08fe7b0460ab41fcf74f3dc7c72e73 · isolated UI suite. 2642차 기록에 기능별 단위 검사와 별도 기존 자료 대조 수록."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A"
     }
   ],
   "pending": [
@@ -15602,12 +15686,12 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 317,
+    "developmentCompletionVerified": 319,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 317,
+      "A": 319,
       "B": 106,
-      "C": 64,
+      "C": 62,
       "D": 48
     }
   },
