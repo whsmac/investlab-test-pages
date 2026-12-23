@@ -1,4 +1,5 @@
-import {validYahooSessionQuote,yahooSessionLabel} from './pilot-yahoo-session-quotes.mjs';
+import {withQuoteDeadline} from './pilot-quote-request.mjs';
+import {validYahooSessionQuote,yahooSessionLabel} from './pilot-yahoo-session-quotes.mjs?v=20261224-phase1-hotfix';
 // Optional personal-use quote connection. No credentials or quote data persisted.
 // Quote timestamps are freshness evidence, not proof of consolidated exchange entitlement.
 const validTicker=t=>typeof t==='string'&&/^[A-Z][A-Z0-9.-]{0,15}$/.test(t);
@@ -33,10 +34,12 @@ export async function fetchPersonalQuotes({tickers,key,fetcher=globalThis.fetch,
   if(signal?.aborted)throw Error('조회 취소');
   const group=await Promise.all(list.slice(i,i+4).map(async ticker=>{
    try{
-    const response=await fetcher('https://finnhub.io/api/v1/quote?symbol='+encodeURIComponent(ticker),{headers:{'X-Finnhub-Token':key},credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal});
-    if(!response.ok)return {ticker,error:'HTTP '+response.status};
-    const q=parseFinnhubQuote(ticker,await response.json(),now());
-    return q?{ticker,q}:{ticker,error:'신규 시세 미확인'};
+    return await withQuoteDeadline(signal,2500,async requestSignal=>{
+     const response=await fetcher('https://finnhub.io/api/v1/quote?symbol='+encodeURIComponent(ticker),{headers:{'X-Finnhub-Token':key},credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:requestSignal});
+     if(!response.ok)return {ticker,error:'HTTP '+response.status};
+     const q=parseFinnhubQuote(ticker,await response.json(),now());
+     return q?{ticker,q}:{ticker,error:'신규 시세 미확인'};
+    });
    }catch{return {ticker,error:'연결 실패'};}
   }));
   for(const item of group)if(item.q)quotes.set(item.ticker,item.q);else errors.push(item);

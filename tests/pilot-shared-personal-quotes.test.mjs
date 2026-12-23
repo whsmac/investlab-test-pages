@@ -30,3 +30,32 @@ test('unconfigured Yahoo failure retains public close fallback without asking fo
  const {client,state}=mock({connected:false,claimed:false});const r=await fetchSharedPersonalQuotes({client,userId:'u',tickers:['QLD'],now,yahooFetcher:async()=>({ok:false,status:503}),fetcher:()=>{throw Error('Finnhub must not run')}});
  assert.equal(r.quotes.size,0);assert.equal(state.writes.length,0);assert.match(quoteStatusText(r,['QLD'],r.quotes),/최근 종가/);
 });
+
+test('failed shared settings lookup still attempts public Yahoo only after verifying account',async()=>{
+ const {client,state}=mock({});client.rpc=async()=>({error:{message:'unavailable'}});
+ const q={symbol:'QLD',currency:'USD',marketState:'REGULAR',regularMarketPrice:72,regularMarketTime:now()/1000-60};
+ const html='<script data-sveltekit-fetched data-url="https://query1.finance.yahoo.com/v7/finance/quote?symbols=QLD&amp;overnightPrice=true">'+JSON.stringify({status:200,body:{quoteResponse:{result:[q]}}})+'</script>';
+ const r=await fetchSharedPersonalQuotes({client,userId:'u',tickers:['QLD'],now,yahooFetcher:async()=>({ok:true,text:async()=>html}),fetcher:()=>{throw Error('must not access personal provider')}});
+ assert.equal(r.configurationUnavailable,true);assert.equal(r.quotes.get('QLD').close,72);assert.equal(state.writes.length,0);
+});
+test('unreachable Yahoo does not suppress successful Finnhub quote',async()=>{
+ const {client,state}=mock({connected:true,claimed:true,key:'fake-test-key',lease:'l',cache:{}});
+ const r=await fetchSharedPersonalQuotes({client,userId:'u',tickers:['QLD'],now,yahooFetcher:async()=>({ok:false,status:403}),fetcher:async()=>({ok:true,json:async()=>({c:72,t:now()/1000})})});
+ assert.equal(r.quotes.get('QLD').close,72);assert.equal(state.writes.length,1);assert.match(quoteStatusText(r,['QLD'],r.quotes),/Yahoo 연결\/응답 확인 필요/);
+});
+test('individual provider deadline releases delayed promise without cancelling healthy sibling',async()=>{
+ const {withQuoteDeadline}=await import('../src/market/pilot-quote-request.mjs');
+ const parent=new AbortController();
+ const results=await Promise.allSettled([withQuoteDeadline(parent.signal,15,()=>new Promise(()=>{})),withQuoteDeadline(parent.signal,100,async()=>42)]);
+ assert.equal(results[0].status,'rejected');assert.deepEqual(results[1],{status:'fulfilled',value:42});assert.equal(parent.signal.aborted,false);
+});
+test('account cancellation aborts an in-flight individual quote request',async()=>{
+ const {withQuoteDeadline}=await import('../src/market/pilot-quote-request.mjs');const parent=new AbortController();
+ const req=withQuoteDeadline(parent.signal,1000,()=>new Promise(()=>{}));parent.abort();await assert.rejects(req);
+});
+
+test('a hanging Yahoo request cannot erase an independently successful Finnhub result',async()=>{
+ const {client,state}=mock({connected:true,claimed:true,key:'fake-test-key',lease:'l',cache:{}});
+ const r=await fetchSharedPersonalQuotes({client,userId:'u',tickers:['QLD'],now,yahooFetcher:()=>new Promise(()=>{}),fetcher:async()=>({ok:true,json:async()=>({c:72,t:now()/1000})})});
+ assert.equal(r.quotes.get('QLD').close,72);assert.equal(state.writes[0].quote_cache.QLD.close,72);
+});

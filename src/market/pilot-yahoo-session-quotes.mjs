@@ -1,3 +1,4 @@
+import {withQuoteDeadline} from './pilot-quote-request.mjs';
 // Reuse the operating site's public Yahoo quote-page extraction, TEST only.
 // The public CORS proxy receives only the ticker, never a key or account data.
 export const YAHOO_SESSION_MAX_AGE_MS=60*60000;
@@ -51,10 +52,12 @@ export async function fetchYahooSessionQuotes({tickers,fetcher=globalThis.fetch,
   if(signal?.aborted)break;
   const group=await Promise.all(list.slice(i,i+5).map(async ticker=>{
    try{
-    const response=await fetcher('https://proxy.cors.dev/https://finance.yahoo.com/quote/'+encodeURIComponent(ticker)+'/',{cache:'no-store',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal});
-    if(!response.ok)return {ticker,error:'Yahoo HTTP '+response.status};
-    const result=parseYahooSessionPage(ticker,await response.text(),now());
-    return {ticker,...result};
+    return await withQuoteDeadline(signal,6000,async requestSignal=>{
+     const response=await fetcher('https://proxy.cors.dev/https://finance.yahoo.com/quote/'+encodeURIComponent(ticker)+'/',{cache:'no-store',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal:requestSignal});
+     if(!response.ok)return {ticker,error:'Yahoo HTTP '+response.status};
+     const result=parseYahooSessionPage(ticker,await response.text(),now());
+     return {ticker,...result};
+    });
    }catch{return {ticker,error:'Yahoo 최신 시세 조회 실패'}}
   }));
   for(const item of group){if(item.marketState)states.set(item.ticker,item.marketState);if(item.quote)quotes.set(item.ticker,item.quote);else errors.push({ticker:item.ticker,error:item.error||'Yahoo 유효 세션 시세 미확인'})}
