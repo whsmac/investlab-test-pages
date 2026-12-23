@@ -32,3 +32,36 @@ export function mergeReportArchive(existing,packet,{asOf,consent=false}={}){
  req(size({format:REPORT_ARCHIVE_FORMAT,reports:archive})<=MAX_REPORT_ARCHIVE_BYTES,'보관 용량 초과');
  return {archive,added,unchanged,actualServerWrite:false,sourceVerified:false};
 }
+
+// Match only identical periods. Independent reports may cover the same dates.
+export function reportRevisionTargets(archive,{kind,start,end}){
+ const latest=new Map();
+ for(const row of archive){
+  if(row.kind!==kind||row.start!==start||row.end!==end)continue;
+  if(!latest.has(row.id)||latest.get(row.id).version<row.version)latest.set(row.id,row);
+ }
+ return [...latest.values()].sort((a,b)=>instant(b.asOf)-instant(a.asOf)||a.id.localeCompare(b.id));
+}
+
+export function mergeReportFiles(existing,packets,options){
+ req(options?.consent===true&&Array.isArray(packets)&&packets.length>0&&packets.length<=100,'보고서 파일 선택 및 이용조건 확인');
+ req(packets.reduce((n,p)=>n+size(p),0)<=MAX_REPORT_ARCHIVE_BYTES,'선택 파일 합계 용량 초과');
+ const incoming=new Map();
+ let duplicates=0;
+ for(const p of packets){
+  const rows=p?.format===REPORT_FORMAT?[p]:p?.format===REPORT_ARCHIVE_FORMAT&&Object.keys(p).length===2?p.reports:null;
+  req(Array.isArray(rows)&&rows.length>=1&&rows.length<=100,'보고서 보관 파일 형식 오류');
+  const seen=new Set();
+  for(const raw of rows){
+   const r=readSharedReport(raw,{consent:true}),id=key(r);
+   req(!seen.has(id),'파일 안에 중복 버전이 있습니다.');
+   seen.add(id);
+   if(incoming.has(id)){
+    req(JSON.stringify(incoming.get(id))===JSON.stringify(r),'선택 파일 사이의 원본 충돌');
+    duplicates++;
+   }else incoming.set(id,r);
+  }
+ }
+ const result=mergeReportArchive(existing,{format:REPORT_ARCHIVE_FORMAT,reports:[...incoming.values()]},options);
+ return {...result,unchanged:result.unchanged+duplicates};
+}

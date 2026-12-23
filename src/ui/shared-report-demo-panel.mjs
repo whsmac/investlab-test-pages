@@ -13,7 +13,7 @@ import {editReportSelection} from '../analysis/shared-report-selection.mjs';
 import {attachMeetingFollowup} from './shared-meeting-followup-panel.mjs';
 import {reportCopyText} from '../analysis/shared-report-copy.mjs';
 import {prepareReportFollowup} from '../analysis/shared-report-followup.mjs';
-import {exportReportArchive,mergeReportArchive,MAX_REPORT_ARCHIVE_BYTES} from '../analysis/shared-report-archive-local.mjs';
+import {exportReportArchive,mergeReportFiles,reportRevisionTargets,MAX_REPORT_ARCHIVE_BYTES} from '../analysis/shared-report-archive-local.mjs';
 const $=id=>document.getElementById(id),el=(tag,s)=>{const e=document.createElement(tag);if(s!==undefined)e.textContent=s;return e;};
 function btn(root,text,fn){const b=el('button',text);b.type='button';b.onclick=fn;root.append(b);return b;}
 const stanceNames={support:'지지 근거 (수동 분류)',counter:'반대 근거 (수동 분류)',uncertain:'중립·미확인'};
@@ -173,6 +173,7 @@ export function attachSharedReportWorkspace({getRecords,openOriginal,getPriority
  periodSelect.onchange=()=>{selectedPeriod=periodSelect.value;showArchive();};
  function showArchive(){
   const allowed=$('srConsent').checked;
+  if(!allowed)syncTargets();
   $('srArchiveExport').disabled=!archive.length||!allowed;
   saved.replaceChildren();
   periodNav.hidden=true;
@@ -201,7 +202,8 @@ export function attachSharedReportWorkspace({getRecords,openOriginal,getPriority
   count.textContent='조회 '+result.matchedReports+'개 보고서 · '+result.matchedVersions+'개 버전 / 전체 '+result.totalReports+'개 보고서 · '+result.totalVersions+'개 버전'+(active?' · 선택 기간 '+rows.length+'건':'');
   for(const r of rows){
    const a=el('article');
-   a.append(el('strong',r.label+' · '+r.start+' ~ '+r.end+' · v'+r.version),el('p','생성 '+r.asOf));
+   a.style.overflowWrap='anywhere';
+   a.append(el('strong',r.label+' · '+r.start+' ~ '+r.end+' · v'+r.version),el('p','생성 '+r.asOf+' · '+r.id));
    btn(a,'당시 자료 보기',()=>openSavedReport(r));saved.append(a);
   }
   if(!rows.length)saved.append(el('p','조건에 맞는 보존 체험 보고서 없음 · 미확보 자료는 생성하지 않습니다.'));
@@ -209,7 +211,7 @@ export function attachSharedReportWorkspace({getRecords,openOriginal,getPriority
 
  $('srLoadCandidates').onclick=()=>refreshCandidates();
  const priorityButton=$('srPriorityCandidates');if(priorityButton)priorityButton.onclick=()=>refreshCandidates(true);
- for(const c of [kind,end,start])c.onchange=()=>{start.disabled=kind.value!=='custom';refreshCandidates();};start.disabled=true;
+ for(const c of [kind,end,start])c.onchange=()=>{start.disabled=kind.value!=='custom';syncTargets();refreshCandidates();};start.disabled=true;
  $('srAgenda').oninput=invalidate;
  $('srRef').onchange=async()=>{invalidate();refs=[];const g=++token;try{const f=$('srRef').files[0];if(!f||f.size>8192)throw Error();const r=validateResearchReference(JSON.parse(await f.text()));if(g!==token)return;if(!r.sample)throw Error();refs=[r];status.textContent='가상 연구 참고 연결 · 실제 전망 미검증';}catch{if(g===token)status.textContent='합성 전망 참고파일만 허용';}};
  function clearOverview(){overviewToken++;overviewLoading=false;overviewError=false;overview=null;$('srOverviewFile').value='';$('srOverviewStatus').textContent='전망 경로 미연결';invalidate();}
@@ -234,10 +236,48 @@ export function attachSharedReportWorkspace({getRecords,openOriginal,getPriority
    contributions=v.archives;contributionError=false;$('srContributionStatus').textContent='합성 가설 '+v.items.length+'건 연결 · 실제 검증·발송 없음';
   }catch(e){if(g===contributionToken)$('srContributionStatus').textContent='연결 보류: '+e.message;}finally{if(g===contributionToken)contributionPending=false;}
  };
- $('srBuild').onclick=()=>{try{invalidate();if(contributionPending||contributionError)throw Error('가설 검토이력 확인 또는 연결 해제 필요');if(contextPending||contextError)throw Error('시장 참고자료 확인 또는 연결 해제 필요');if(overviewLoading||overviewError)throw Error('전망 파일 확인 중이거나 오류가 있습니다. 다시 선택하거나 연결 해제해 주세요.');const asOf=new Date().toISOString();const prior=archive.filter(r=>r.kind===kind.value&&r.end===end.value&&(kind.value!=='custom'||r.start===start.value)).sort((a,b)=>Date.parse(b.asOf)-Date.parse(a.asOf)||b.version-a.version)[0];current=assembleSharedReport({records:getRecords(),kind:kind.value,end:end.value,start:start.value,asOf,id:prior?.id??crypto.randomUUID(),version:(prior?.version??0)+1,selectedIds:[...selection.keys()],stances:Object.fromEntries(selection),references:refs,overview,marketContext,contributions:contributions===null?null:readReportContributions(contributions,{...reportPeriod({kind:kind.value,end:end.value,start:start.value,asOf}),asOf,consent:true,workspaceRecords:getRecords()}).archives,agenda:$('srAgenda').value,includeDiscussion:true},{consent:$('srConsent').checked});renderReportDetail(detail,current);$('srSave').disabled=false;enableExport();status.textContent='합성 초안 생성 · 저장 전 확인';}catch(e){status.textContent=e.message;}};
- $('srSave').onclick=()=>{try{archive=appendReportVersion(archive,current);selectedPeriod='';$('srSave').disabled=true;$('srDownload').disabled=false;showArchive();meeting.refresh();refreshFollowup();attachLongRecall();status.textContent='현재 탭에 버전 보존 · 서버 미연결';}catch(e){status.textContent=e.message;}};
+ function targets(asOf){
+  return reportRevisionTargets(archive,{kind:kind.value,...reportPeriod({kind:kind.value,end:end.value,start:start.value,asOf})});
+ }
+ function syncTargets(preferred){
+  const picker=$('srTarget');
+  picker.replaceChildren();
+  picker.disabled=!$('srConsent').checked;
+  if(picker.disabled)return;
+  let rows=[];
+  try{rows=targets(new Date().toISOString());}catch{/* incomplete date entry */}
+  if(rows.length>1)picker.add(new Option('같은 기간의 수정 대상 선택',''));
+  picker.add(new Option('별도 보고서로 생성','new'));
+  for(const r of rows)picker.add(new Option('v'+r.version+' 수정 · '+(r.agenda||r.label).slice(0,36)+' · '+r.id,'id:'+r.id));
+  if(preferred&&rows.some(r=>r.id===preferred))picker.value='id:'+preferred;
+  else if(rows.length===1)picker.value='id:'+rows[0].id;
+ }
+ $('srTarget').onchange=invalidate;
+ function preview(){
+  invalidate();
+  if(contributionPending||contributionError)throw Error('가설 검토이력 확인 또는 연결 해제 필요');if(contextPending||contextError)throw Error('시장 참고자료 확인 또는 연결 해제 필요');if(overviewLoading||overviewError)throw Error('전망 파일 확인 중이거나 오류가 있습니다. 다시 선택하거나 연결 해제해 주세요.');const asOf=new Date().toISOString();
+  const target=$('srTarget').value;
+  const prior=targets(asOf).find(r=>'id:'+r.id===target);
+  if(!prior&&target!=='new')throw Error('보고서 원본을 선택하고 이용조건을 확인하세요.');
+  current=assembleSharedReport({records:getRecords(),kind:kind.value,end:end.value,start:start.value,asOf,id:prior?.id??crypto.randomUUID(),version:(prior?.version??0)+1,selectedIds:[...selection.keys()],stances:Object.fromEntries(selection),references:refs,overview,marketContext,contributions:contributions===null?null:readReportContributions(contributions,{...reportPeriod({kind:kind.value,end:end.value,start:start.value,asOf}),asOf,consent:true,workspaceRecords:getRecords()}).archives,agenda:$('srAgenda').value,includeDiscussion:true},{consent:$('srConsent').checked});
+  renderReportDetail(detail,current);
+  $('srSave').disabled=false;enableExport();status.textContent='합성 초안 · 보관 전';
+ }
+ function save(){
+  if(!current||!$('srConsent').checked||$('srSave').disabled)throw Error('보관할 초안을 확인하세요.');
+  const next=appendReportVersion(archive,current);
+  exportReportArchive(next,{asOf:new Date().toISOString(),consent:true});
+  archive=next;
+  selectedPeriod='';
+  $('srSave').disabled=true;$('srDownload').disabled=false;
+  showArchive();syncTargets(current.id);meeting.refresh();refreshFollowup();attachLongRecall();
+  status.textContent='현재 탭에 버전 보존 · 서버 미연결 · v'+current.version+' · 목록 조회 조건에 따라 보이지 않을 수 있습니다.';
+ }
+ $('srBuild').onclick=()=>{try{preview();}catch(e){status.textContent=e.message;}};
+ $('srSave').onclick=()=>{try{save();}catch(e){status.textContent=e.message;}};
+ $('srGenerate').onclick=()=>{try{preview();save();}catch(e){status.textContent=e.message;}};
  $('srDownload').onclick=()=>{if(!current||!$('srConsent').checked)return;const u=URL.createObjectURL(new Blob([JSON.stringify(current)],{type:'application/json'}));const a=el('a');a.href=u;a.download='INVESTLAB-report-'+current.kind+'-'+current.end+'-v'+current.version+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000);};
- $('srConsent').onchange=()=>{if(!$('srConsent').checked){archiveEpoch++;token++;refs=[];$('srRef').value='';$('srArchiveFile').value='';$('srArchiveStatus').textContent='';clearOverview();clearMarketContext();clearContributions();invalidate();status.textContent='합성 자료 이용 확인 필요';}else if(current)enableExport();showArchive();};
+ $('srConsent').onchange=()=>{if(!$('srConsent').checked){archiveEpoch++;token++;refs=[];$('srRef').value='';$('srArchiveFile').value='';$('srArchiveStatus').textContent='';clearOverview();clearMarketContext();clearContributions();invalidate();status.textContent='합성 자료 이용 확인 필요';}else if(current)enableExport();syncTargets();showArchive();};
  for(const id of ['srFollowupParent','srFollowupCase'])$(id).onchange=()=>{followupEpoch++;$('srFollowupStatus').textContent='';$('srFollowupDraft').disabled=false;};
  for(const id of ['srFollowupParent','srFollowupCase'])$(id).onchange=()=>{followupEpoch++;$('srFollowupStatus').textContent='';$('srFollowupDraft').disabled=!current||!$('srConsent').checked||!archive.some(x=>JSON.stringify(x)===JSON.stringify(current));};
  $('srFollowupDraft').onclick=async()=>{const g=++followupEpoch;try{if(!current||!$('srConsent').checked)throw Error('합성 자료 이용 확인');$('srFollowupDraft').disabled=true;const selected=$('srFollowupCase').value,parent=$('srFollowupParent').value;const d=await prepareReportFollowup(current,{archive,records:getRecords(),requestId:crypto.randomUUID(),asOf:new Date().toISOString(),mode:selected.startsWith('long:')?'long-scenario':selected?'performance':'discussion',caseKey:selected&&!selected.startsWith('long:')?selected:null,scenarioKey:selected.startsWith('long:')?selected.slice(5):null,parentIds:parent?[parent]:[],consent:true});if(g!==followupEpoch||!$('srConsent').checked)return;composeDraft(d);$('srFollowupStatus').textContent='공동 연구 작성란 연결 · 미리보기와 등록 확인 필요';}catch(e){if(g===followupEpoch)$('srFollowupStatus').textContent=e.message;}finally{if(g===followupEpoch)$('srFollowupDraft').disabled=false;}};
@@ -245,11 +285,11 @@ export function attachSharedReportWorkspace({getRecords,openOriginal,getPriority
  $('srPrint').onclick=()=>{try{if(!current||!$('srConsent').checked)return;readSharedReport(current,{consent:true});clearPrint();const print=el('article');print.id='srPrintRoot';const copy=detail.cloneNode(true);copy.querySelector('[data-report-long-recall]')?.remove();copy.removeAttribute('id');for(const n of copy.querySelectorAll('details'))n.open=true;for(const s of copy.querySelectorAll('select')){const p=el('span',s.selectedOptions[0]?.textContent??'');s.replaceWith(p);}for(const n of copy.querySelectorAll('button,input,textarea'))n.remove();for(const n of copy.querySelectorAll('[id]'))n.removeAttribute('id');print.append(copy);document.body.append(print);document.body.classList.add('sr-print-active');$('srExportStatus').textContent='인쇄 대화상자에서 A4 또는 PDF 저장 선택';window.print();}catch(e){clearPrint();$('srExportStatus').textContent=e.message;}};
  for(const id of ['srFilterKind','srFrom','srTo','srQuery','srFilterVersions','srFilterOrder'])$(id).addEventListener(id==='srQuery'?'input':'change',()=>{selectedPeriod='';showArchive();});
  $('srArchiveFile').onchange=()=>{archiveEpoch++;$('srArchiveStatus').textContent='선택 파일 확인 후 추가하세요';};
- $('srArchiveImport').onclick=async()=>{const g=++archiveEpoch;try{const f=$('srArchiveFile').files[0];if(!$('srConsent').checked||!f||f.size>MAX_REPORT_ARCHIVE_BYTES)throw Error('합성 자료 이용 확인 및 보관 파일 필요');const raw=JSON.parse(await f.text());if(g!==archiveEpoch||!$('srConsent').checked)return;const result=mergeReportArchive(archive,raw,{asOf:new Date().toISOString(),consent:true});archive=result.archive;invalidate();showArchive();meeting.refresh();$('srArchiveFile').value='';$('srArchiveStatus').textContent='추가 '+result.added+'건 · 동일 원본 유지 '+result.unchanged+'건 · 현재 탭';}catch(e){if(g===archiveEpoch)$('srArchiveStatus').textContent='복원 보류: '+e.message;}};
+ $('srArchiveImport').onclick=async()=>{const g=++archiveEpoch;try{const files=[...$('srArchiveFile').files];if(!$('srConsent').checked||!files.length||files.length>100||files.reduce((n,f)=>n+f.size,0)>MAX_REPORT_ARCHIVE_BYTES)throw Error('합성 자료 이용 확인 및 보관 파일 필요');const raw=await Promise.all(files.map(async f=>JSON.parse(await f.text())));if(g!==archiveEpoch||!$('srConsent').checked)return;const result=mergeReportFiles(archive,raw,{asOf:new Date().toISOString(),consent:true});archive=result.archive;invalidate();syncTargets();showArchive();meeting.refresh();$('srArchiveFile').value='';$('srArchiveStatus').textContent='추가 '+result.added+'건 · 동일 원본 유지 '+result.unchanged+'건 · 현재 탭';}catch(e){if(g===archiveEpoch)$('srArchiveStatus').textContent='복원 보류: '+e.message;}};
  $('srArchiveExport').onclick=()=>{try{const p=exportReportArchive(archive,{asOf:new Date().toISOString(),consent:$('srConsent').checked});const u=URL.createObjectURL(new Blob([JSON.stringify(p)],{type:'application/json'})),a=el('a');a.href=u;a.download='INVESTLAB-report-archive.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000);$('srArchiveStatus').textContent='합성 보관 파일 저장 요청 완료';}catch(e){$('srArchiveStatus').textContent=e.message;}};
  $('srClear').onclick=reset;
  function reset(){token++;archiveEpoch++;$('srArchiveFile').value='';$('srArchiveStatus').textContent='';clearOverview();clearMarketContext();clearContributions();archive=[];$('srFilterVersions').value='all';$('srFilterOrder').value='generated';for(const id of ['srFilterKind','srFrom','srTo','srQuery'])$(id).value='';$('srConsent').checked=false;meeting.reset();refs=[];candidates=[];selection.clear();scope=null;controls.clear();renderSelected();invalidate();list.replaceChildren();$('srRef').value='';$('srAgenda').value='';$('srConsent').checked=false;status.textContent='체험 보고서 초기화';showArchive();}
- showArchive();meeting.refresh();return {reset,refreshMeeting:meeting.refresh};
+ syncTargets();showArchive();meeting.refresh();return {reset,refreshMeeting:meeting.refresh};
 }
 export function attachDailyReportReader(){
  const input=$('dailyReportFile');if(!input)return;let token=0;const root=$('dailyReportResult'),status=$('dailyReportStatus');
