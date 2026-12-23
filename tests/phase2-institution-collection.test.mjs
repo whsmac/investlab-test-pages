@@ -116,3 +116,26 @@ test('latest group activity retains simultaneous requests independently of retai
  assert.equal(group.manualRequestCount,1);
  assert.deepEqual(empty.lastUpdates,[]);
 });
+test('a rejected delivery does not carry a previous transport failure into a new retry',()=>{
+ for(const kind of ['manual-submitted','auto-acquired']){
+  const received=[e(1,'transient-failure'),e(2,kind,'v1')];
+  const pending=view(received).results[0];
+  assert.equal(pending.attempts,0);
+  assert.equal(pending.lastFailureReason,null);
+  const retry=[...received,e(3,'rejected','v1'),e(4,'transient-failure')];
+  const first=view(retry);
+  assert.equal(first.results[0].state,'retry-pending');
+  assert.equal(first.results[0].eventCounts['transient-failure'],2);
+  assert.equal(first.manualRequests.length,0);
+  const again=view([...retry,e(5,'transient-failure'),e(6,'transient-failure')]);
+  assert.equal(again.manualRequests.length,1);
+  assert.equal(again.results[0].attempts,3);
+  assert.equal(again.notificationEnabled,false);
+ }
+});
+test('a rights block is reported separately from temporary download errors',()=>{
+ const r=view([e(1,'transient-failure'),e(2,'rights-blocked')]);
+ assert.equal(r.results[0].attempts,0);
+ assert.equal(r.manualRequests.length,1);
+ assert.equal(r.results[0].eventCounts['transient-failure'],1);
+});

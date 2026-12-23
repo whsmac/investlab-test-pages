@@ -51,10 +51,13 @@ export function reviewCollectionPacket(packet,{consent=false,asOf}={}){
    req(state!=='verified','검증 완료 후 변경은 새 버전 연구기록으로 등록');
    if(['transient-failure','no-new-release','auto-acquired'].includes(e.kind))req(gate.allowed,'자동 접근 허용 근거 없음');
    if(e.kind==='transient-failure'){req(!version,'등록 자료 검증 대기 중');failures++;lastFailure=e;state=failures>=2?'repeated-failure':'retry-pending';}
-   else if(e.kind==='rights-blocked'){req(!version,'등록 자료 검증 대기 중');lastFailure=e;state='rights-blocked';}
+   else if(e.kind==='rights-blocked'){req(!version,'등록 자료 검증 대기 중');failures=0;lastFailure=e;state='rights-blocked';}
    else if(e.kind==='no-new-release'){req(!version,'등록 자료 검증 대기 중');failures=0;lastFailure=null;state='no-new-release';}
    else if(e.kind==='explicit-nonpublication'){req(!version,'등록 자료 검증 대기 중');failures=0;lastFailure=null;state='explicit-nonpublication';}
-   else if(e.kind==='auto-acquired'||e.kind==='manual-submitted'){req(e.versionRef&&!version,'등록 버전 필요 또는 중복 등록');req(j.publishedAt===null||instant(j.publishedAt)<=instant(e.at),'발표 전 확보 기록 오류');version=e.versionRef;acquiredAt=e.at;origin=e.kind==='auto-acquired'?'automatic':'manual';state='review-pending';}
+   else if(e.kind==='auto-acquired'||e.kind==='manual-submitted'){req(e.versionRef&&!version,'등록 버전 필요 또는 중복 등록');
+    req(j.publishedAt===null||instant(j.publishedAt)<=instant(e.at),'발표 전 확보 기록 오류');
+    // A received document ends the transport failure streak, even if review later rejects it.
+    failures=0;lastFailure=null;version=e.versionRef;acquiredAt=e.at;origin=e.kind==='auto-acquired'?'automatic':'manual';state='review-pending';}
    else if(e.kind==='verified'||e.kind==='rejected'){req(state==='review-pending'&&version===e.versionRef,'등록 버전과 검토 결과 불일치');if(e.kind==='verified')state='verified';else {state='rejected';version=null;origin=null;acquiredAt=null;lastFailure=e;}}
   }
   const needsManual=j.priority==='high'&&['repeated-failure','rights-blocked','rejected'].includes(state);
