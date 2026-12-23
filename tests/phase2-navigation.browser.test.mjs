@@ -72,16 +72,28 @@ test('seven actual navigation destinations, active label, touch size and legacy 
  // Keep the same node across layout changes caused by opening details.
  const summary=await summaries.first().elementHandle();
  const isOpen=()=>summary.evaluate(n=>n.parentElement.open);
- const waitForState=open=>p.waitForFunction(({node,open})=>node.isConnected&&node.parentElement.open===open,{node:summary,open},{timeout:3000});
  const initial=await isOpen();
- if(width<=650)await summary.tap();
- else await summary.press('Enter');
- await waitForState(!initial);
- assert.equal(await isOpen(),!initial,file+' '+width+' toggle');
- await summary.press('Space');
- await waitForState(initial);
- assert.equal(await isOpen(),initial,file+' '+width+' restore');
+ // Test each input method independently. Await the native toggle event before
+ // the next action, including on views that populate details as they open.
+ async function toggle(method,expected){
+  await summary.evaluate(node=>{
+   node.parentElement.addEventListener('toggle',()=>{node.dataset.testToggled='yes';},{once:true});
+   delete node.dataset.testToggled;
+  });
+  if(method==='touch')await summary.tap();
+  else{await summary.focus();await p.keyboard.press(method);}
+  await p.waitForFunction(node=>node.dataset.testToggled==='yes',summary,{timeout:3000})
+   .catch(()=>assert.fail(file+' '+width+' '+method+' did not toggle '+sizes[0].label));
+  await summary.evaluate(node=>{delete node.dataset.testToggled;});
+  assert.equal(await isOpen(),expected,file+' '+width+' '+method);
+ }
+ await toggle('Enter',!initial);
+ await toggle('Space',initial);
  assert.equal(await summary.evaluate(n=>n===document.activeElement&&getComputedStyle(n).outlineStyle!=='none'),true,file+' focus');
+ if(width<=650){
+  await toggle('touch',!initial);
+  await toggle('touch',initial);
+ }
  assert.equal(await menu.locator('.phase2-menu-title').innerText(),'시장예측');
  assert.equal(await nav.getAttribute('aria-label'),'시장예측 메뉴');
  assert.equal(await investment.locator('summary').innerText(),'투자관리');
