@@ -71,3 +71,19 @@ test('reject incomplete, inconsistent or non-index bounds',()=>{
   assert.throws(()=>buildInstitutionTargetTimeline([{...a,...patch}],opts),/범위/);
  }
 });
+
+import {readInstitutionPacket,readTargetDisplayPacket} from '../src/analysis/phase2-institution-outlook.mjs';
+test('range only display holds the entire affected numeric series, without leaking future revisions',()=>{
+ const interval={...a,id:'r',value:null,targetLow:92,targetHigh:111,publishedAt:'2024-01-15T00:00:00Z'};
+ const other={...a,id:'other',groupId:'second'};
+ const raw={format:'INVESTLAB_INSTITUTION_LOCAL_V1',records:[a,interval,other]};
+ const view=asOf=>readTargetDisplayPacket(raw,{consent:true,asOf});
+ assert.throws(()=>readInstitutionPacket(raw,{consent:true}));
+ assert.deepEqual(view('2024-01-10T00:00:00Z').scorable.map(r=>r.id),['a','other']);
+ assert.deepEqual(view(opts.asOf).scorable.map(r=>r.id),['other']);
+ const [r]=buildInstitutionTargetTimeline(raw.records,opts).points;
+ assert.equal(r.id,'r');assert.equal(r.value,null);assert.equal(r.change,null);
+ const [next]=buildInstitutionTargetTimeline([interval,{...a,publishedAt:'2024-01-25T00:00:00Z'}],opts).points;
+ assert.equal(next.change,null);
+ assert.throws(()=>buildInstitutionTargetTimeline([{...a,value:null}],opts));
+});

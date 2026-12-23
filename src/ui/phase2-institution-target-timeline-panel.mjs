@@ -9,7 +9,7 @@ const svg=(tag,attrs={},text)=>{const e=document.createElementNS('http://www.w3.
 const fmt=v=>Number.isFinite(v)?v.toLocaleString('ko-KR',{maximumFractionDigits:2}):'미확인';
 const ms=d=>Date.parse(d+'T00:00:00Z');
 // Preserve supplied numeric precision, distinct from rounded axis and change labels.
-const originalValue=p=>String(p.value)+(p.targetLow===undefined?'':' (원발표 범위 '+p.targetLow+' ~ '+p.targetHigh+')');
+const originalValue=p=>(p.value===null?'단일 목표 미제공':String(p.value))+(p.targetLow===undefined?'':' (원발표 범위 '+p.targetLow+' ~ '+p.targetHigh+')');
 const targetLabel=p=>p.target+' ('+({day:'일',month:'월',year:'연'}[p.precision])+' 단위)';
 let selected=null,selectionTicker=null,last=null,preferenceStatus='',eventOverlay=null,timelineEvents=[],refreshWindowMarkers=null,publicationEventContext=null;
 let expandedOverlay=null,expandedEpoch=0,expandedProject=null,refreshExpandedWindowMarkers=null;
@@ -63,15 +63,15 @@ function drawWindow(r,root,from,to){
  let segment=[];const flush=()=>{if(segment.length>1)g.append(svg('polyline',{points:segment.map(p=>x(p.date)+','+y(p.value)).join(' '),stroke:'#edf3ff','stroke-width':2.4,fill:'none','data-it-observed':'true'}));else if(segment.length)g.append(svg('circle',{cx:x(segment[0].date),cy:y(segment[0].value),r:3,fill:'#edf3ff','data-it-observed':'true'}));segment=[];};
  for(const p of observed){if(p.value===null){flush();continue;}if(segment.length&&ms(p.date)-ms(segment.at(-1).date)>7*86400000)flush();segment.push(p);}flush();
  for(const p of points){
-  const c=colors[r.groups.indexOf(p.groupId)%colors.length],yy=y(p.value),a=p.start<from?from:p.start,z=p.end>to?to:p.end,clipped=a!==p.start||z!==p.end,node=svg('g',{'data-it-target':p.id,'data-it-original-start':p.start,'data-it-original-end':p.end,'data-it-visible-start':a,'data-it-visible-end':z,role:'button',tabindex:0,'aria-pressed':String($('itDetail').dataset.itDetailId===p.id),'aria-label':p.institution+' '+targetLabel(p)+' '+originalValue(p)+' 포인트'+(clipped?' · 표시 범위에서 일부만 표시':'')});
+  const c=colors[r.groups.indexOf(p.groupId)%colors.length],yy=p.value===null?null:y(p.value),a=p.start<from?from:p.start,z=p.end>to?to:p.end,clipped=a!==p.start||z!==p.end,node=svg('g',{'data-it-target':p.id,'data-it-original-start':p.start,'data-it-original-end':p.end,'data-it-visible-start':a,'data-it-visible-end':z,role:'button',tabindex:0,'aria-pressed':String($('itDetail').dataset.itDetailId===p.id),'aria-label':p.institution+' '+targetLabel(p)+' '+originalValue(p)+' 포인트'+(clipped?' · 표시 범위에서 일부만 표시':'')});
   if(p.targetLow!==undefined){
    const top=y(p.targetHigh),bottom=y(p.targetLow);
    const bounds={stroke:c,'stroke-width':2,'data-it-bounds':p.id};
    node.append(a===z?svg('line',{...bounds,x1:x(a),x2:x(a),y1:top,y2:bottom}):
     svg('rect',{...bounds,x:x(a),y:top,width:x(z)-x(a),height:bottom-top,fill:c,'fill-opacity':.12}));
   }
-  if(p.start===p.end){node.append(svg('circle',{cx:x(p.start),cy:yy,r:5,fill:c,stroke:'#101b30','stroke-width':1}));}
-  else {node.append(svg('line',{x1:x(a),x2:x(z),y1:yy,y2:yy,stroke:c,'stroke-width':5,'stroke-linecap':'round'}));}
+  if(yy!==null&&p.start===p.end){node.append(svg('circle',{cx:x(p.start),cy:yy,r:5,fill:c,stroke:'#101b30','stroke-width':1}));}
+  else if(yy!==null){node.append(svg('line',{x1:x(a),x2:x(z),y1:yy,y2:yy,stroke:c,'stroke-width':5,'stroke-linecap':'round'}));}
   node.append(svg('title',{},p.institution+' · '+targetLabel(p)+' · '+originalValue(p)+' 포인트 · '+p.scenario+(clipped?' · 원래 기간 '+p.start+' ~ '+p.end+' 중 표시범위 일부':'')));node.addEventListener('click',()=>showDetail(p));node.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();showDetail(p);}});g.append(node);
  }
  const layer=svg('g',{'data-it-event-layer':'true'});g.append(layer);const validDays=new Set(valid.map(p=>p.date));refreshWindowMarkers=()=>{layer.replaceChildren();drawHistoricalEventMarkers(layer,timelineEvents.filter(e=>validDays.has(e.date)),d=>validDays.has(d)?x(d):null,18,190,(e,group)=>eventOverlay.select(e,group));};refreshWindowMarkers();

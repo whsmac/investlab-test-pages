@@ -1,4 +1,4 @@
-import {readInstitutionPacket,inspectInstitutionStatements} from './phase2-institution-outlook.mjs';
+import {readTargetDisplayPacket,inspectTargetDisplay} from './phase2-institution-outlook.mjs';
 import {PRIORITY_GROUPS} from './phase2-institution-registry.mjs';
 import {parseResearchInstant} from './phase2-common-contracts.mjs';
 const req=(ok,m)=>{if(!ok)throw Error(m);};
@@ -14,8 +14,8 @@ export function targetSpan(target,precision){
 export function buildInstitutionTargetTimeline(records,{asOf,ticker,target='',since=null,observations=[],selectedGroups=null}={}){
  const cutoff=parseResearchInstant(asOf);req(cutoff!==null&&['NDX','SPX'].includes(ticker),'조회 조건 오류');
  const today=iso(new Date(cutoff)),sinceMs=since===null?null:parseResearchInstant(since);req(since===null||sinceMs!==null&&sinceMs<=cutoff,'발표기간 오류');
- const rows=readInstitutionPacket({format:'INVESTLAB_INSTITUTION_LOCAL_V1',records},{consent:true});
- const r=inspectInstitutionStatements(rows,{asOf,ticker,target,unit:'index_points'}),buckets=new Map();
+ const {display:rows}=readTargetDisplayPacket({format:'INVESTLAB_INSTITUTION_LOCAL_V1',records},{consent:true,asOf});
+ const r=inspectTargetDisplay(rows,{asOf,ticker,target,unit:'index_points'}),buckets=new Map();
  for(const x of r.latest){const v=x.record,span=targetSpan(v.target,v.precision);if(span.end<today)continue;
   const k=JSON.stringify([v.groupId,v.target,v.precision,v.scenario]);if(!buckets.has(k))buckets.set(k,[]);buckets.get(k).push({...x,span});
  }
