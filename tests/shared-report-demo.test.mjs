@@ -117,3 +117,30 @@ test('weekly and monthly feedback counts exclude future entries and never award 
   assert.deepEqual(alignReportPriorities(rows,input,transfer),{ranked:[],unmatched:1});
  }
 });
+
+import {meetingEvidence} from '../src/analysis/shared-report-discussion-summary.mjs';
+test('회의 안건에서 같은 최초 원본의 연구와 반론을 보존하고 독립 근거로 세지 않는다',()=>{
+ const r=assembleSharedReport({...opts,stances:{[id(1)]:'support',[id(2)]:'counter'}},{consent:true});
+ const view=meetingEvidence(Object.freeze(r));
+ assert.deepEqual(view.sharedRoots,[id(1)]);
+ assert.deepEqual(view.missing,['uncertain']);
+ assert.equal(view.groups[1].rows[0].body,'반론');
+ assert.equal(view.groups[1].rows[0].kind,'feedback');
+ assert.equal(view.independentEvidenceCount,null);
+ assert.equal(view.modelEligible,false);
+});
+test('한쪽만 선택해도 연결 의견은 미분류로 유지하고 미보존 의견은 제외한다',()=>{
+ for(const includeDiscussion of [true,false]){
+  const r=assembleSharedReport({...opts,selectedIds:[id(1)],stances:{[id(1)]:'support'},includeDiscussion},{consent:true});
+  const view=meetingEvidence(r);
+  assert.deepEqual(view.missing,['counter','uncertain']);
+  assert.deepEqual(view.unclassified.map(x=>x.id),includeDiscussion?[id(2)]:[]);
+  assert.deepEqual(view.sharedRoots,[]);
+  assert.equal(view.manualAgenda,opts.agenda);
+ }
+});
+test('근거 분류 안에서 사용자 지정 순서 보존',()=>{
+ const view=meetingEvidence(assembleSharedReport({...opts,stances:{}},{consent:true}));
+ assert.deepEqual(view.groups[2].rows.map(x=>x.id),opts.selectedIds);
+ assert.deepEqual(view.missing,['support','counter']);
+});

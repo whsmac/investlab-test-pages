@@ -1,3 +1,4 @@
+import {meetingEvidence} from '../analysis/shared-report-discussion-summary.mjs';
 import {researchIndexLabel} from './phase2-research-display.mjs';
 import {createMeetingFollowup,MAX_MEETING_ARCHIVE_BYTES} from '../analysis/shared-meeting-followup.mjs';
 import {REPORT_CONTRIBUTION_LABELS} from '../analysis/shared-report-demo.mjs';
@@ -36,10 +37,72 @@ export function attachMeetingFollowup({getArchive,getRecords,openOriginal,openRe
  const meetingSelectors=['smReport','smMeeting','smSource','smContribution','smEvent','smScenario','smSelect','smEvidence'];
  const meetingInputs=[...meetingSelectors,'smSummary','smTitle','smPlan','smState','smNote','smArchiveFile'];
  const meetingActions=['smRecord','smTask','smDraft','smProgress','smArchiveExport','smArchiveImport'];
+ const agenda=document.createElement('section');
+ agenda.id='smAgendaReview';
+ agenda.style.overflowWrap='anywhere';
+ $('smReport').closest('label').after(agenda);
+ function showAgenda(){
+  agenda.replaceChildren();
+  if(!$('srConsent').checked)return;
+  const key=$('smReport').value;
+  const report=getArchive().find(r=>reportKey(r)===key&&r.kind!=='daily');
+  if(!report)return;
+  const review=meetingEvidence(report);
+  text(agenda,'h4','핵심 토의 안건 · '+report.end+' · v'+report.version);
+  text(agenda,'p',review.manualAgenda||'안건 미입력 · 확인할 쟁점을 먼저 정해 주세요.');
+  text(agenda,'p','현재 실제 전망 미연결 · 보고서 당시 합성 참고만 표시합니다.');
+  if(report.overview){
+   const s=report.overview.snapshot;
+   text(agenda,'p',researchIndexLabel(s.ticker)+' · '+s.asOf+' 기준 경로는 보고서에서 확인');
+  }
+  for(const ref of report.references)text(agenda,'p',researchIndexLabel(ref.ticker)+' · '+ref.asOf+' · '+ref.horizon+'거래일 · '+ref.model+' · 과거 중앙값 '+ref.historicalMedianPct+'% · '+ref.matchCount+'건');
+  function link(parent,label,id=null){
+   const button=text(parent,'button',label);
+   button.type='button';
+   button.onclick=()=>{
+    if(!$('srConsent').checked||$('smReport').value!==key||!getArchive().includes(report))return;
+    openReport(report,id);
+   };
+  }
+  link(agenda,'안건 보고서 보기');
+  const labels={support:'지지',counter:'반대',uncertain:'중립·미확인'};
+  text(agenda,'p','수동 분류 · 선택 순서 유지 · 건수는 근거의 강도나 독립성을 뜻하지 않습니다.');
+  if(review.missing.length)text(agenda,'p',review.missing.map(k=>labels[k]).join('·')+' 자료 미선택 · 반론 부재나 합의로 해석하지 마세요.');
+  if(review.sharedRoots.length)text(agenda,'p','찬반이 공유하는 최초 원본 '+review.sharedRoots.length+'건 · 같은 자료에 대한 해석 차이를 확인하세요.');
+  const grid=text(agenda,'div','');
+  grid.className='sr-stance-compare';
+  for(const g of review.groups){
+   const col=text(grid,'section','');
+   col.dataset.meetingStance=g.stance;
+   text(col,'h4',labels[g.stance]+' · '+g.rows.length+'건');
+   if(!g.rows.length)text(col,'p','선택 자료 없음');
+   for(const row of g.rows){
+    const kind={feedback:'사용자 의견',ai_answer:'AI 답변 (수동 등록)',research:'연구'}[row.kind]||'자료';
+    text(col,'strong',kind+' · '+row.title);
+    text(col,'p',row.body);
+    link(col,'원본·의견 보기',row.id);
+   }
+  }
+  if(!report.includeDiscussion)text(agenda,'p','추가 의견 보존을 선택하지 않은 보고서입니다.');
+  else for(const x of review.unclassified)text(agenda,'p','미분류 '+(x.kind==='feedback'?'의견':'AI 답변')+' · '+x.title+' · 찬반 추정 안 함');
+  const {meetings,tasks}=journal.list();
+  const related=meetings.filter(m=>m.reportId===report.id&&m.reportVersion===report.version);
+  if(!related.length)text(agenda,'p','회의결과 미기록 · 부족한 근거와 추가 연구할 내용을 아래에 남겨 주세요.');
+  for(const m of related){
+   try{journal.reviewReport(m.id,{reports:[report],consent:true});}catch{continue;}
+   text(agenda,'h4','회의결과 · '+m.recordedAt);
+   text(agenda,'p',m.summary);
+   const followup=tasks.filter(t=>t.meetingId===m.id);
+   if(!followup.length)text(agenda,'p','추가 연구 미등록');
+   for(const t of followup)text(agenda,'p','추가 연구 · '+t.title+' · '+names[t.history.at(-1).status]);
+  }
+ }
+ $('smReport').onchange=showAgenda;
  function refresh(){
   const allowed=$('srConsent').checked;
   for(const id of meetingInputs)$(id).disabled=!allowed;
   if(!allowed){
+   agenda.replaceChildren();
    scenarioMeeting=null;
    for(const id of meetingSelectors)$(id).replaceChildren();
    for(const id of meetingActions)$(id).disabled=true;
@@ -50,6 +113,7 @@ export function attachMeetingFollowup({getArchive,getRecords,openOriginal,openRe
   if(status.textContent.startsWith('합성 자료 이용 확인 필요 ·'))status.textContent='합성 회의이력 열람 가능 · 미검증';
   const {meetings,tasks}=journal.list(),reports=getArchive().filter(r=>r.kind!=='daily'),records=getRecords(),by=new Map(records.map(r=>[r.id,r]));
   options('smReport',reports.map(r=>[reportKey(r),r.label+' · '+r.end+' · v'+r.version]));
+  showAgenda();
   options('smMeeting',meetings.map(m=>[m.id,m.period+' · v'+m.reportVersion+' · '+m.summary.slice(0,60)]));
   const m=meetings.find(x=>x.id===$('smMeeting').value);
   options('smSource',[['','연결 원본 없음'],...(m?.sourceIds??[]).map(id=>[id,by.get(id)?.title||id])]);
