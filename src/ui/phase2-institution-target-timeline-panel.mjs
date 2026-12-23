@@ -2,7 +2,7 @@ import {calendarRangeRows,mountEventRange} from './phase2-event-range-chart.mjs'
 import {mountHistoricalEventOverlay,drawHistoricalEventMarkers} from './historical-event-overlay.mjs';
 import {mountExpandedCandidateHistoryOverlay,renderExternalCandidateList,showExpandedCandidatePopup,closeExpandedCandidatePopup} from './expanded-candidate-history-overlay.mjs';
 import {loadInstitutionDisplayPreference,saveInstitutionDisplayPreference,clearInstitutionDisplayPreference} from './institution-display-preference.mjs';
-import {buildInstitutionTargetTimeline} from '../analysis/phase2-institution-target-timeline.mjs';
+import {buildInstitutionTargetTimeline,targetStatementHistory} from '../analysis/phase2-institution-target-timeline.mjs';
 const $=id=>document.getElementById(id),colors=['#80b6ff','#f3bc68','#74d5b4','#d6a0ff','#ff8e98','#a6d66e','#f4a7d3','#62cbd9'];
 const line=(root,tag,text='')=>{const e=document.createElement(tag);e.textContent=text;root.append(e);return e;};
 const svg=(tag,attrs={},text)=>{const e=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,String(v));if(text!==undefined)e.textContent=text;return e;};
@@ -44,6 +44,20 @@ function showDetail(p){
  line(root,'p','자료 최초 이용가능 시각 미확인 · 발표 시각과 동일하다고 가정하지 않음').dataset.statementAvailability='unknown';
  line(root,'p','조회 기준일 (UTC) '+(last?new Date(last.opts.asOf).toISOString().slice(0,10):'미확인')+' · 공통 수익률 비교 기준과 별개');
  const a=line(root,'a',p.sourceTitle+' 원문 확인');a.href=p.sourceUrl;a.target='_blank';a.rel='noopener noreferrer';
+ const base=r=>r.baseDate?r.baseDate+' · '+fmt(r.baseValue)+' 포인트':'미제공';
+ line(root,'p','원발표 기준일·기준값 '+base(p));
+ const history=targetStatementHistory(last.records,p.id,last.opts.asOf);
+ const box=line(root,'details','');
+ line(box,'summary','같은 기관과 목표의 발표 이력 '+history.length+'건');
+ line(box,'p','선택 발표부터 과거순입니다. 조회기간 밖의 이전 발표를 포함합니다. 동시 발표 또는 범위만 있는 자료와의 차이는 계산하지 않습니다.');
+ for(const {record:r,conflict,delta} of history){
+  const article=line(box,'article','');article.dataset.itHistoryId=r.id;
+  line(article,'p',r.publishedAt+' · '+originalValue(r)+' 포인트'+(conflict?' · 동시 발표 확인 필요':''));
+  line(article,'p','원발표 기준일·기준값 '+base(r)+' · 직전 대비 '+(delta===null?'미확인':fmt(delta)+' 포인트'));
+  line(article,'p','시나리오 조건 '+(r.scenarioCondition??'미제공'));
+  const link=line(article,'a',r.sourceTitle+' 원문');link.href=r.sourceUrl;link.target='_blank';link.rel='noopener noreferrer';
+ }
+
 }
 function drawWindow(r,root,from,to){
  root.replaceChildren();refreshWindowMarkers=null;refreshExpandedWindowMarkers=null;

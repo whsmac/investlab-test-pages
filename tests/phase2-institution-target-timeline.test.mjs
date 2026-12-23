@@ -87,3 +87,16 @@ test('range only display holds the entire affected numeric series, without leaki
  assert.equal(next.change,null);
  assert.throws(()=>buildInstitutionTargetTimeline([{...a,value:null}],opts));
 });
+import {targetStatementHistory} from '../src/analysis/phase2-institution-target-timeline.mjs';
+test('selected publication history isolates the original scope and keeps conflicting sources',()=>{
+ const next=(id,day,value)=>({...a,id,publishedAt:'2024-01-'+day+'T12:00:00Z',value});
+ const rows=[a,next('b','02',101),next('c','02',102),next('d','03',110),next('e','04',105),next('f','05',130),
+  {...a,id:'g',institution:'another'},{...a,id:'h',scenario:'another'},{...a,id:'i',ticker:'NDX'}];
+ const history=targetStatementHistory(rows,'e',opts.asOf);
+ assert.deepEqual(history.map(x=>x.record.id),['e','d','b','c','a']);
+ assert.deepEqual(history.map(x=>x.delta),[-5,null,null,null,null]);
+ assert.deepEqual(history.map(x=>x.conflict),[false,false,true,true,false]);
+ assert.throws(()=>targetStatementHistory(rows,'e',a.publishedAt));
+ const interval={...next('j','03',null),targetLow:99,targetHigh:110};
+ assert.deepEqual(targetStatementHistory([a,interval,rows[4]],'e',opts.asOf).map(x=>x.delta),[null,null,null]);
+});

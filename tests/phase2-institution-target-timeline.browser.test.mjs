@@ -12,6 +12,8 @@ test('B target chart and selected table stay synchronized, period span, observed
  assert.ok(Number(await bar.getAttribute('y1'))<Number(await bar.getAttribute('y2')));
  assert.ok(Number(await box.getAttribute('height'))>0&&Number(await box.getAttribute('width'))>0);
  await p.locator('[data-it-target="a"]').press('Enter');
+ assert.equal(await p.locator('#itDetail [data-it-history-id="a"]').count(),1);
+ assert.equal(await p.locator('#itDetail [data-it-history-id="b"]').count(),0);
  assert.match(await p.locator('#itDetail').innerText(),/원발표 범위 89[.]125 ~ 116/);
  assert.match(await p.locator('#itRows').innerText(),/원발표 범위 100 ~ 140/);
  assert.equal(await p.locator('[data-it-target="b"] line').count(),0);

@@ -168,3 +168,6 @@ test('22-5 structural assumptions and prior changes',async()=>{const b=await chr
  await at('hrConsent').uncheck();assert.equal(await at('hrAnnualCompare').count(),0);assert.deepEqual(errors,[]);
  }finally{await c.close();}}}finally{await b.close();}});
 import './phase2-allocation-replay.browser.test.mjs';
+// Long-risk research fixtures for account inputs and historical event navigation.
+import './phase2-portfolio-path-fees.browser.test.mjs';
+import './historical-event-overlay.browser.test.mjs';

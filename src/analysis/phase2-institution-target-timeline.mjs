@@ -36,3 +36,24 @@ export function buildInstitutionTargetTimeline(records,{asOf,ticker,target='',si
  const points=eligible.filter(x=>chosen.includes(x.groupId)).sort((a,b)=>a.start.localeCompare(b.start)||groups.indexOf(a.groupId)-groups.indexOf(b.groupId)||a.scenario.localeCompare(b.scenario));
  return {defaultSelection:selectedGroups===null,priorityCount:chosen.filter(g=>PRIORITY_GROUPS.includes(g)).length,ticker,asOf,today,groups,selectedGroups:chosen,points,excluded,observed,verifiedGroups:0,sourceVerified:false,modelEligible:false,forecastPath:null};
 }
+
+// The chart's publication filter applies to the selected point. Older originals
+// remain accessible as evidence, including ties and range-only publications.
+export function targetStatementHistory(records,id,asOf){
+ const {display}=readTargetDisplayPacket({format:'INVESTLAB_INSTITUTION_LOCAL_V1',records},{consent:true,asOf});
+ const selected=display.find(r=>r.id===id);
+ req(selected?.unit==='index_points','조회 시점의 목표 발표 미확인');
+ const fields=['groupId','institution','ticker','precision','target','scenario','unit'];
+ const time=r=>parseResearchInstant(r.publishedAt);
+ const rows=display.filter(r=>fields.every(k=>r[k]===selected[k])&&time(r)<=time(selected))
+  .sort((a,b)=>time(b)-time(a)||a.id.localeCompare(b.id));
+ const counts=new Map();
+ for(const r of rows)counts.set(time(r),(counts.get(time(r))??0)+1);
+ return rows.map((record,i)=>{
+  const prior=rows[i+1];
+  const conflict=counts.get(time(record))>1;
+  const comparable=!conflict&&prior&&counts.get(time(prior))===1&&record.value!==null&&prior.value!==null;
+  const delta=comparable?record.value-prior.value:null;
+  return {record,conflict,delta:Number.isFinite(delta)?delta:null};
+ });
+}
