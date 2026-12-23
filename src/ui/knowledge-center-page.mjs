@@ -19,7 +19,7 @@ function option(root,v,label){const o=document.createElement('option');o.value=v
 for(const k of KINDS)option($('kind'),k,labels[k]);for(const t of TOPICS){option($('topic'),t,labels[t]);option($('filterTopic'),t,labels[t]);}
 for(const t of TICKERS){option($('tickers'),t,researchIndexLabel(t));option($('filterTicker'),t,researchIndexLabel(t));}
 const initialContext=parseContext(location.hash);let waveContext=initialContext?.module==='wave';
-if(initialContext){$('filterTopic').value=initialContext.topic;$('filterTicker').value=initialContext.ticker;$('contextPanel').hidden=false;$('contextStatus').textContent='연구 화면: '+CONTEXTS[initialContext.module].label+' · '+labels[initialContext.topic]+(initialContext.ticker?' · '+initialContext.ticker:'');}
+if(initialContext){$('filterTopic').value=initialContext.topic;$('filterTicker').value=initialContext.ticker;$('contextPanel').hidden=false;$('contextStatus').textContent='연구 화면: '+CONTEXTS[initialContext.module].label+' · '+labels[initialContext.topic]+(initialContext.ticker?' · '+researchIndexLabel(initialContext.ticker):'');}
 if(waveContext){$('waveKeywordFilter').hidden=false;$('waveKeywordOnly').checked=true;$('topic').value=initialContext.topic;for(const o of $('tickers').options)o.selected=o.value===initialContext.ticker;}
 const editorFingerprint=()=>JSON.stringify([editId,...keys.map(k=>$(k).value),Array.from($('tickers').selectedOptions,o=>o.value)]);
 let editorBaseline=editorFingerprint();

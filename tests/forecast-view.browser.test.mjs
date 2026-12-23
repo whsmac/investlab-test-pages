@@ -83,7 +83,7 @@ test('D7 chart local import, filters, revision, date detail and privacy across f
    pr.windows[0].predictions.push({...pr.windows[0].predictions[0],modelId:'B',seriesId:'b',regime:'DOWN'});
    await p.locator('#pfrFile').setInputFiles(file(pr));
    await p.locator('#pfrPairs').waitFor({state:'attached',timeout:5000});
-   assert.match(await p.locator('#pfrPairs').textContent(),/A ↔ B.*전체 · 공통 1건 · 동시 적중 0건 · A만 1건 · B만 0건 · 모두 불일치 0건 · 차이 100%p.*종료 상승/s);
+   assert.match(await p.locator('#pfrPairs').textContent(),/기술적 분석 \(A\) ↔ 거시경제 결합 \(B\).*전체 · 공통 1건 · 동시 적중 0건 · 기술적 분석 \(A\)만 1건 · 거시경제 결합 \(B\)만 0건 · 모두 불일치 0건 · 차이 100%p.*종료 상승/s);
    const combined=p.locator('#fpCommonPerformance');
    assert.match(await combined.locator('[data-common-model="A"]').textContent(),/가격 국면 적중 1[/]1건/);
    assert.match(await combined.locator('[data-common-model="B"]').textContent(),/가격 국면 적중 0[/]1건/);

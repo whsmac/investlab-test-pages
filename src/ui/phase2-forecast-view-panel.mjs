@@ -1041,9 +1041,9 @@ $('pfrFile').onchange=async()=>{
    line(box,'p','차이는 앞 모델 적중률에서 뒤 모델 적중률을 뺀 값입니다. 여러 쌍에서 같은 기간을 사용하므로 건수를 합산하지 않습니다.');
    for(const pair of r.pairs){
     const item=line(box,'details','');
-    line(item,'summary',pair.left+' ↔ '+pair.right);
+    line(item,'summary',model(pair.left)+' ↔ '+model(pair.right));
     const show=(title,g)=>line(item,'p',title+' · '+(g.n?
-     '공통 '+g.n+'건 · 동시 적중 '+g.both+'건 · '+pair.left+'만 '+g.leftOnly+'건 · '+pair.right+'만 '+g.rightOnly+'건 · 모두 불일치 '+g.neither+'건 · 차이 '+fmt(g.gapPctPoints)+'%p':'비교할 기간 없음'));
+     '공통 '+g.n+'건 · 동시 적중 '+g.both+'건 · '+model(pair.left)+'만 '+g.leftOnly+'건 · '+model(pair.right)+'만 '+g.rightOnly+'건 · 모두 불일치 '+g.neither+'건 · 차이 '+fmt(g.gapPctPoints)+'%p':'비교할 기간 없음'));
     show('전체',pair.all);
     if(r.mode==='declared-issued')show('전 모델 발행시각 일치',pair.atIssue);
     for(const g of pair.byActual)if(g.n)show('종료 '+labels[g.label],g);
@@ -1069,7 +1069,7 @@ $('pfrFile').onchange=async()=>{
      line(item,'summary',a.baseDate+' → '+a.targetDate+' · '+states[a.status]+(a.actual?' · '+timingNames[a.timing]+' · 실제 '+labels[a.actual]+' '+fmt(a.actualReturnPct)+'%':''));
      if(!a.actual){line(item,'p','공통 표본 제외 · '+states[a.status]);continue;}
      line(item,'p','발행 '+a.issuedAt+' · 전 모델 기록 완료 '+a.recordedAt);
-     for(const [k,v] of Object.entries(a.predictions))line(item,'p',k+' 명시 '+labels[v]+' / 수치 '+labels[a.endpointImplied[k]]+' · '+(v===a.actual?'적중':'불일치'));
+     for(const [k,v] of Object.entries(a.predictions))line(item,'p',model(k)+' 명시 '+labels[v]+' / 수치 '+labels[a.endpointImplied[k]]+' · '+(v===a.actual?'적중':'불일치'));
      const x=a.path;
      if(!x){line(item,'p','중간 종가 미확보 · 경로 비교 보류');continue;}
      line(item,'p','목표일 전 첫 관측 · +5% 이상 '+(x.first.UP??'미관측')+' · −5% 이하 '+(x.first.DOWN??'미관측'));

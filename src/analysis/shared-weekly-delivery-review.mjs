@@ -32,7 +32,7 @@ export async function readWeeklyReview(p,{asOf,consent=false}={}){
 }
 export async function weeklyReviewText(p,opt){
  const r=await readWeeklyReview(p,opt),lines=['[발송 준비 검토용 · 실제 이메일 미발송]',reportCopyText(r.report,{consent:true}),'','발송 기준시각 '+r.scheduledAt,'최신 전망 검토 '+r.reviewedAt];
- for(const x of r.marketReview)lines.push(x.ticker+' · 급등·급락 자료 부족: '+x.note);
+ for(const x of r.marketReview)lines.push((x.ticker==='NDX'?'나스닥100 (NDX)':'S&P500 (SPX)')+' · 급등·급락 자료 부족: '+x.note);
  if(r.scheduledEvents){const c=reviewScheduledEvents(r.scheduledEvents,{asOf:r.reviewedAt,consent:true,days:7});lines.push('예정 일정 검토 후보 '+c.start+' ~ '+c.end+' · 출처 미검증');for(const x of c.rows)lines.push(x.title+' · '+x.scheduledDate+' KST · '+(x.scheduledAt??'시각 미확인')+' · '+x.sourceUrl);}
  else lines.push('예정 일정 자료 미연결');
  lines.push('미연결 자료는 안전 또는 이벤트 부재를 뜻하지 않음','원본 해시 '+r.contentHash);

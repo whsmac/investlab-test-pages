@@ -182,7 +182,7 @@ await page.locator('#lsClear').click();
    // Second index with same synthetic observations establishes coincidence, not causation.
    await page.selectOption('#edCsvTicker','SPX');
    await page.locator('#edCsvFile').setInputFiles({name:'synthetic-spx.csv',mimeType:'text/csv',buffer:Buffer.from(csv)});
-   await page.waitForFunction(()=>document.getElementById('edCsvStatus').textContent.startsWith('SPX'));
+   await page.waitForFunction(()=>document.getElementById('edCsvStatus').textContent.startsWith('S&P500 (SPX) · '));
    await page.selectOption('#edIndex','both');
    assert.match(await page.locator('#edCompoundStatus').textContent(),/두 지수 동시 관측 연결 [1-9][0-9]*건/);
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'D4 compound horizontal overflow');
