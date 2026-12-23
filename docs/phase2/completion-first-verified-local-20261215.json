@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-23",
-  "verifiedDevHead": "5d12d3ab99b5e67cb106a13a3dc539ae6a276e36",
+  "verifiedDevHead": "39d50bdb35688aa432bc996ee404bff51ee2b431",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -15954,6 +15954,126 @@
       "operationalAcceptance": "pending",
       "previousRoute": "B",
       "currentRoute": "A"
+    },
+    {
+      "id": "23-75",
+      "stage": "D4",
+      "original": "연구기록과 실제 사건 발생 날짜 연결",
+      "scope": "연구기록에 원발표 문서 식별자와 사건일·지수·후보를 연결. 기존 연준 성명 및 경제전망표의 동일일 분리, 이전 연구 6건 대조, 수정·해제·재연결과 내보내기 후 재조회",
+      "remaining": [
+        "직접 입력 원문 진위, 전체 사건 자료 확보·당시 이용 가능성, 시장 인과관계와 서버 영구보관 및 운영수용 별도"
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/notebook-event-sources.mjs",
+          "blob": "d98de0dfdc8d33eff92787bda42b9090bb75bc9e"
+        },
+        {
+          "path": "src/analysis/phase2-event-notebook.mjs",
+          "blob": "ab7a529800ab4234118dabbf230984b0b5aa627f"
+        },
+        {
+          "path": "src/ui/phase2-event-notebook-panel.mjs",
+          "blob": "27751d7532739ac29241f8257016865046c765d7"
+        },
+        {
+          "path": "tests/phase2-event-notebook.test.mjs",
+          "blob": "bb65b9986acbc3ad42c0bb36525557a8e5cccf29"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "623710ddf5ebfdb58e3fcb35227b84f26aa814d3"
+        },
+        {
+          "path": "docs/phase2/fomc-source-samples-20261215.json",
+          "blob": "8f4168eabd764e35246371141b9d6b3436e02a38"
+        },
+        {
+          "path": "docs/phase2/sep-policy-samples-20261215.json",
+          "blob": "5246f876128f8444fffd40bb0c709894e619fb10"
+        },
+        {
+          "path": "docs/phase2/research/policy-alternatives-notebook-20261223.json",
+          "blob": "f3eea3d616d1950ca01e0a6dbcc4d73b16917eba"
+        }
+      ],
+      "ci": {
+        "runId": 51361512766,
+        "jobId": 158682728813,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact 39d50bdb35688aa432bc996ee404bff51ee2b431 · 동일일 연구 2건의 연준 문서 연결·내보내기·재조회·해제 및 단위 검사 · 2749차 판정 기록 참조."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A"
+    },
+    {
+      "id": "23-200",
+      "stage": "D4",
+      "original": "외부 분석자료를 ‘주장·근거·검증상태·사후 결과’ 구조로 저장",
+      "scope": "기존 외부 주장·근거·검증상태·결과별 이력에 실제 연준 경제전망표 3개 발표 ID와 보관 판본을 대조. 2024년 말 관측 결과를 자동 연결하고 최초 기록 및 이후 확인을 분리해 재조회",
+      "remaining": [
+        "보관본의 사후 연구 범위. 원문 최초 가용시각·실시간 수집, 다른 자료의 자동 연결 및 실제 운영수용 별도"
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/sep-claim-archive.mjs",
+          "blob": "ba514f2ca32ba4480129f0d37321d50c020bc7c4"
+        },
+        {
+          "path": "src/analysis/phase2-stored-sep-distribution.mjs",
+          "blob": "9cebd8bb2937565ccae34e4ab7e682f77a5d6fa2"
+        },
+        {
+          "path": "src/ui/phase2-institution-fed-panel.mjs",
+          "blob": "f35b0db28360eae45f2e2d37e57cd225bc3893a4"
+        },
+        {
+          "path": "tests/phase2-stored-sep-distribution.test.mjs",
+          "blob": "b0705ba82355e6456e4b0a05ed50c06774f16cb3"
+        },
+        {
+          "path": "tests/phase2-institution-fed-panel.browser.test.mjs",
+          "blob": "36841e028ed96ddc8951a95841ae53320ed85710"
+        },
+        {
+          "path": "tests/phase2-institution-group-summary.browser.test.mjs",
+          "blob": "b6b1c79dc0f1cdaae2a141d99c12124552f6fa7f"
+        },
+        {
+          "path": "tests/phase2-institution-group-summary.test.mjs",
+          "blob": "967c0dfc6f72516358c043e4457e407dca9a1369"
+        },
+        {
+          "path": "tests/briefing-review-archive.test.mjs",
+          "blob": "061108888ae23b2026326619e8d4a38b0141a476"
+        },
+        {
+          "path": "tests/briefing-source-lineage.test.mjs",
+          "blob": "6cca8a96e28e49510415c1a63bbfe5fc62b1f4d8"
+        },
+        {
+          "path": "tests/event-claim-context.test.mjs",
+          "blob": "0662242ed300016da3ccf4dbe1c0028e1c4cdf69"
+        },
+        {
+          "path": "docs/phase2/sep-policy-samples-20261215.json",
+          "blob": "5246f876128f8444fffd40bb0c709894e619fb10"
+        }
+      ],
+      "ci": {
+        "runId": 51361512766,
+        "jobId": 158682728813,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact 39d50bdb35688aa432bc996ee404bff51ee2b431 · 세 전망의 저장·재조회, 원본 대조와 연말 결과 연결 및 변조 거부 · 2749차 판정 기록 참조."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A"
     }
   ],
   "pending": [
@@ -15986,11 +16106,11 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 323,
+    "developmentCompletionVerified": 325,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 323,
-      "B": 103,
+      "A": 325,
+      "B": 101,
       "C": 61,
       "D": 48
     }
