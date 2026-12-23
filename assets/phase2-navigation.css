@@ -83,7 +83,8 @@
 }
 @media (max-width: 650px) {
   .phase2-content details > summary {
-    min-height: 48px;
+    /* Individual panels such as #regimeLocalReview still set a desktop 44px minimum by ID. */
+    min-height: 48px !important;
     font-size: max(17px, 1em);
     line-height: 1.5;
     padding-block: 12px;
