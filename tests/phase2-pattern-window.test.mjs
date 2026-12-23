@@ -269,3 +269,16 @@ test('19-15 and 19-16 count interval moves once and never move a later revision 
  const x=episodeChangeLedger(e)[1];assert.equal(x.moved,1);
  assert.equal(x.rows.find(r=>r.id==='I10').questions.length,2);
 });
+test('public investment plans require both availability times and retain the precise earlier report after revision',()=>{
+ const {packet,result}=contextFixture();
+ const p={statementId:'first',groupId:'fixture',ticker:'NDX',plan:'synthetic',sourceUrl:'https://example.org/plan',publishedAt:'2024-01-03T00:00:00Z',availableAt:'2024-01-06T00:00:00Z'};
+ const run=publicPlans=>reviewPatternContext({...packet,publicPlans},result,contextOpt).snapshots;
+ const rows=run([p]);
+ assert.deepEqual(rows.map(x=>x.linkedPlans[0]?.status),[undefined,'current','historical','historical','historical']);
+ assert.equal(rows[4].linkedPlans[0].statementId,'first');
+ assert.ok(run([{...p,statementId:'future'}]).every(x=>!x.linkedPlans.length));
+ for(const override of [{groupId:'other'},{ticker:'SPX'},{sourceUrl:'javascript:void(0)'},{statementId:'unknown'},{availableAt:p.publishedAt.slice(0,10)}]){
+  assert.throws(()=>run([{...p,...override}]));
+ }
+ assert.throws(()=>run([p,p]));
+});

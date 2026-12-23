@@ -299,6 +299,20 @@ function renderContext(){const root=$('pcResults');root.replaceChildren();if(!pc
  for(const s of r.snapshots){const d=add(root,'details');add(d,'summary',names[s.role]+' · '+s.date+' · 선언 가용 발표 '+s.statementCount+'건');
  const t=table(d,['기관','발표일','가용시점','목표','전망','직전 발표 차이','출처']);
  for(const x of s.latest.slice(0,100)){const a=x.record,tr=row(t,[a.institution,a.publishedAt,x.availability.availableAt,a.target+' ('+a.scenario+')',a.value+' '+a.unit,fmt(x.change,3)+' '+(x.changeUnit??''),'']);const l=add(tr.lastElementChild,'a','원문');l.href=a.sourceUrl;l.target='_blank';l.rel='noopener noreferrer';l.referrerPolicy='no-referrer';}
+ if(s.linkedPlans.length){
+  const plans=add(d,'details');
+  add(plans,'summary','전망 보고서와 연결된 공개 투자계획 '+s.linkedPlans.length+'건');
+  add(plans,'p','파일에 선언된 계획입니다. 실제 거래나 기관의 매매 의도는 확인되지 않았습니다.');
+  for(const p of s.linkedPlans){
+   const title={current:'최신 발표',historical:'이전 또는 목표일 경과 발표',conflict:'동시 발표 비교 보류'}[p.status];
+   add(plans,'h5',p.institution+' · '+p.statementId+' · '+title);
+   add(plans,'p',p.plan).style.overflowWrap='anywhere';
+   for(const [label,url,pub,at] of [['투자계획',p.sourceUrl,p.publishedAt,p.availableAt],['전망 보고서',p.reportUrl,p.reportPublishedAt,p.reportAvailableAt]]){
+    const line=add(plans,'p',label+' 공개 '+pub+' · 가용 '+at+' · ');
+    const a=add(line,'a','원문');a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.referrerPolicy='no-referrer';
+   }
+  }
+ }
  if(s.latest.length>100)add(d,'p','최초 100개 발표 표시');
  const q=table(d,['위험분야','자료 있음','오래됨','미확보']);for(const x of s.domains)row(q,[x.label,x.availableForReview,x.stale,x.unavailable]);}
  for(const c of r.comparisons){const d=add(root,'details');add(d,'summary',names[c.from]+' → '+names[c.to]+' · 지표 원값 차이');renderIndicatorComparison(d,c,add,table,row);}

@@ -122,8 +122,30 @@ export function reviewPatternCalendar(rows,{ticker,start,end,searchFrom}={}){
 // Date-only price data cannot establish intraday availability: cutoffs are UTC day start.
 export const PATTERN_CONTEXT_FORMAT='INVESTLAB_PATTERN_CONTEXT_LOCAL_V1';
 const exactContext=(v,k)=>v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).length===k.length&&k.every(x=>Object.hasOwn(v,x));
+function validContextKeys(packet){
+ const keys=['format','ticker','institution','availability','risk'];
+ return exactContext(packet,keys)||exactContext(packet,[...keys,'publicPlans']);
+}
+function readPublicPlans(packet,byId){
+ if(!Object.hasOwn(packet,'publicPlans'))return [];
+ const text=v=>typeof v==='string'&&v.trim()===v&&v.length>0&&v.length<=1000;
+ req(Array.isArray(packet.publicPlans)&&packet.publicPlans.length<=500,'공개 투자계획 목록 확인');
+ const seen=new Set();
+ return packet.publicPlans.map(p=>{
+  req(exactContext(p,['statementId','groupId','ticker','plan','sourceUrl','publishedAt','availableAt']),'공개 투자계획 형식 확인');
+  const record=byId.get(p.statementId);
+  const pub=parseResearchInstant(p.publishedAt),available=parseResearchInstant(p.availableAt);
+  let url;
+  if(text(p.sourceUrl))try{url=new URL(p.sourceUrl);}catch{}
+  req(record&&record.groupId===p.groupId&&p.ticker===record.ticker&&!seen.has(p.statementId)&&
+   text(p.plan)&&url?.protocol==='https:'&&!url.username&&!url.password&&
+   pub!==null&&pub>=Date.UTC(2000,0,1)&&available!==null&&available>=pub,'공개 투자계획의 기관·지수·출처·공개시각 확인');
+  seen.add(p.statementId);
+  return {...p};
+ });
+}
 export function reviewPatternContext(packet,result,{ticker,caseIndex=0,asOf,consent=false}={}){
- req(consent===true&&parseResearchInstant(asOf)!==null&&['NDX','SPX'].includes(ticker)&&exactContext(packet,['format','ticker','institution','availability','risk'])&&packet.format===PATTERN_CONTEXT_FORMAT&&packet.ticker===ticker,'패턴 연구자료 및 이용조건 확인');
+ req(consent===true&&parseResearchInstant(asOf)!==null&&['NDX','SPX'].includes(ticker)&&validContextKeys(packet)&&packet.format===PATTERN_CONTEXT_FORMAT&&packet.ticker===ticker,'패턴 연구자료 및 이용조건 확인');
  req(result&&calendarDay(result.queryStart)&&calendarDay(result.queryEnd)&&result.queryStart<=result.queryEnd&&Date.parse(result.queryEnd+'T00:00:00Z')<=parseResearchInstant(asOf)&&Array.isArray(result.matches)&&Number.isInteger(caseIndex)&&caseIndex>=0&&caseIndex<result.matches.length,'분석 및 선택 사례 확인');
  const c=result.matches[caseIndex];
  req([c.start,c.end,c.outcomeEnd].every(calendarDay)&&c.start<=c.end&&c.end<c.outcomeEnd&&c.outcomeEnd<result.queryStart,'과거 사례 및 후속 기간 분리 오류');
@@ -139,12 +161,21 @@ function patternContextSnapshots(packet,ticker,roles){
  req(statements.every(r=>r.ticker===ticker)&&Array.isArray(packet.availability)&&packet.availability.length===statements.length,'동일 지수 기관자료 가용시점 필요');
  const byId=new Map(statements.map(r=>[r.id,r])),available=new Map();
  for(const v of packet.availability){req(exactContext(v,['id','availableAt','evidenceRef'])&&byId.has(v.id)&&!available.has(v.id)&&typeof v.evidenceRef==='string'&&v.evidenceRef.trim().length>0&&v.evidenceRef.length<=500&&parseResearchInstant(v.availableAt)!==null&&parseResearchInstant(v.availableAt)>=parseResearchInstant(byId.get(v.id).publishedAt),'기관자료 가용시점/근거 오류');available.set(v.id,v);}
+ const plans=readPublicPlans(packet,byId);
  const checkpoints=[...new Set(roles.map(x=>x[1]))].sort().map(d=>({label:d,asOf:d+'T00:00:00Z'}));
  const t=buildRiskTimeline(risk.records,{bindings:risk.bindings,checkpoints}),snapshots=roles.map(([role,date])=>{
   const asOf=date+'T00:00:00Z',cutoff=parseResearchInstant(asOf),s=t.snapshots.find(x=>x.label===date);
   const rows=statements.filter(r=>parseResearchInstant(available.get(r.id).availableAt)<=cutoff);
   const latest=['index_points','return_pct','qualitative'].flatMap(unit=>inspectInstitutionStatements(rows,{asOf,ticker,unit}).latest).map(x=>({...x,availability:available.get(x.record.id)}));
-  return {role,date,asOf,statementCount:rows.length,latest,domains:s.domains,indicators:s.indicators.map(i=>({id:i.id,domainId:i.domainId,label:i.label,status:i.status,sourceId:i.sourceId,unit:i.unit,value:i.status==='available-for-review'?i.latest.value:null,rawDirection:i.status==='available-for-review'?i.rawDirection:null,observationDate:i.latest?.observationDate??i.latestObservationDate??null,evidenceRef:i.latest?.evidenceRef??null,publishedAt:i.latest?.publishedAt??null,availableAt:i.latest?.availableAt??null,versionId:i.latest?.versionId??null,ageDays:i.ageDays??null}))};
+  const linkedPlans=plans.filter(p=>parseResearchInstant(p.availableAt)<=cutoff&&
+   parseResearchInstant(available.get(p.statementId).availableAt)<=cutoff).map(p=>{
+    const statement=byId.get(p.statementId);
+    const match=latest.find(x=>x.currentStatementIds.includes(p.statementId));
+    return {...p,institution:statement.institution,reportUrl:statement.sourceUrl,reportPublishedAt:statement.publishedAt,
+     reportAvailableAt:available.get(p.statementId).availableAt,
+     status:!match?'historical':match.currentStatementIds.length>1?'conflict':'current'};
+   });
+  return {role,date,asOf,statementCount:rows.length,latest,linkedPlans,domains:s.domains,indicators:s.indicators.map(i=>({id:i.id,domainId:i.domainId,label:i.label,status:i.status,sourceId:i.sourceId,unit:i.unit,value:i.status==='available-for-review'?i.latest.value:null,rawDirection:i.status==='available-for-review'?i.rawDirection:null,observationDate:i.latest?.observationDate??i.latestObservationDate??null,evidenceRef:i.latest?.evidenceRef??null,publishedAt:i.latest?.publishedAt??null,availableAt:i.latest?.availableAt??null,versionId:i.latest?.versionId??null,ageDays:i.ageDays??null}))};
  });
  return snapshots;
 }
@@ -228,7 +259,7 @@ function episodeEvidence(snapshots){
    .map(({snapshot,roles},i,list)=>describe(start,snapshot,roles,i?list[i-1].snapshot:start))};
 }
 export function reviewPatternEpisodeContext(packet,baseline,prices,{ticker,priceBasis,source,asOf,episodeIndex=0,consent=false}={}){
- req(consent===true&&['NDX','SPX'].includes(ticker)&&exactContext(packet,['format','ticker','institution','availability','risk'])&&packet.format===PATTERN_CONTEXT_FORMAT&&packet.ticker===ticker,'패턴 연구자료 및 이용조건 확인');
+ req(consent===true&&['NDX','SPX'].includes(ticker)&&validContextKeys(packet)&&packet.format===PATTERN_CONTEXT_FORMAT&&packet.ticker===ticker,'패턴 연구자료 및 이용조건 확인');
  const review=frozenPathEpisodes(baseline,prices,{ticker,priceBasis,source,asOf});
  req(Number.isInteger(episodeIndex)&&episodeIndex>=0&&episodeIndex<review.episodes.length,'선택 가능한 이탈 구간 없음');
  const e=review.episodes[episodeIndex],roles=[['baseline',review.baselineEnd],['episode-start',e.start],['episode-maximum',e.maxExcursionDate],['episode-last-outside',e.lastOutsideDate]];
