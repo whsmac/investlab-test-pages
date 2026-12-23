@@ -21,6 +21,28 @@ function drawStageTiming(root,t){
  add(box,'p','입력된 사건 전 가용 선언만 대상입니다. 관측일은 가용일과 다르며 선행기간은 UTC 달력일 기준; 단계 간 중복 근거는 전체 집계에서 한 번만 계산합니다. 실제 최초 위험징후 미확인.');
  const display=(label,v)=>v?label+' '+v.id+' · 관측 '+v.observedDate+' (사건 전 '+v.observedLeadDays+'일) · 가용 '+v.availableAt+' (사건 전 '+v.availableLeadDays+'일)':label+' 미확인';
  for(const s of [{id:'overall',...t.overall},...t.stages]){const row=add(box,'section');row.dataset.processTimingStage=s.id;add(row,'h5',s.id==='overall'?'사전 3단계 전체':new Map(PROCESS_STAGES).get(s.id));add(row,'p','지지 '+s.supportCount+'건 · 반대 '+s.contraryCount+'건 · 가용 미확인 '+s.missingAvailability+'건 · 당일/이후 '+s.sameDayOrLater+'건');add(row,'p',display('가장 이른 지지 관측',s.firstObserved));add(row,'p',display('가장 이른 지지 가용',s.firstAvailable));add(row,'p',display('가장 이른 반대 가용',s.firstContrary));}
+ const group=add(box,'section');
+ group.dataset.processTimingDomains='true';
+ const active=t.domains.filter(d=>d.firstAvailable);
+ add(group,'h5','분야별 최초 징후 후보 · 사건 전 가용 '+active.length+'/16개 분야');
+ add(group,'p','가장 먼저 이용할 수 있었던 지지 근거 순입니다. 같은 출처·판본·지표·관측일의 기록이 다르면 해당 기록을 비교에서 뺍니다. 분야 간 시차가 원인 관계를 의미하지는 않습니다.');
+ const empty=[];
+ for(const d of t.domains){
+  if(!d.firstAvailable&&!d.firstContrary&&!d.withheld&&!d.missingAvailability&&!d.sameDayOrLater){
+   empty.push(d.label);continue;
+  }
+  const row=add(group,'section');row.dataset.processTimingDomain=d.id;
+  add(row,'h6',d.label);
+  add(row,'p',display('첫 지지 관측',d.firstObserved));
+  add(row,'p',display('첫 지지 가용',d.firstAvailable));
+  if(d.firstAvailable){
+   add(row,'p','첫 가용 근거의 관측일부터 가용일까지 '+d.publicationLagDays+'일');
+   if(d.firstIds.length>1)add(row,'p','같은 시각 최초 가용 근거 '+d.firstIds.join(', '));
+  }
+  if(d.firstContrary)add(row,'p',display('첫 반대 가용',d.firstContrary));
+  add(row,'p','동일 판본 상이 기록 제외 '+d.withheld+'건 · 가용 미확인 '+d.missingAvailability+'건 · 당일/이후 '+d.sameDayOrLater+'건');
+ }
+ if(empty.length)add(group,'p','비교할 지지·반대 근거 없음 · '+empty.join(', '));
 }
 function drawFactorRoles(root,r){
  const box=add(root,'div');box.className='claim';box.dataset.processFactorRoles='true';

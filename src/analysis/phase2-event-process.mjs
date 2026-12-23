@@ -72,6 +72,23 @@ export function reviewEventProcess(p,{event,consent=false,asOf}={}){
   return {firstObserved:summarize(firstObserved),firstAvailable:summarize(firstAvailable),firstContrary:summarize(contrary[0]),supportCount:supporters.length,contraryCount:contrary.length,missingAvailability:evidence.filter(e=>e.availableAt===null).length,sameDayOrLater:evidence.filter(e=>e.availableAt!==null&&!e.declaredPrior).length};
  };
  const priorTiming={overall:summarizeTiming(preEvidence),stages:preStages.map(s=>({id:s.id,status:s.status,...summarizeTiming(uniqueLinked(s.evidence))})),actualFirstSignalKnown:false,sourceVerified:false};
+ // Compare the three pre-event stages by domain. Variants are evaluated only
+ // against evidence already available before the event, never later revisions.
+ priorTiming.domains=RISK_DOMAINS.map(({id,label})=>{
+  const linked=preEvidence.filter(e=>e.domainId===id);
+  const key=e=>JSON.stringify([e.indicatorId,e.observedDate,e.sourceUrl,e.sourceVersion]);
+  const counts=new Map();
+  for(const e of linked)if(e.declaredPrior)counts.set(key(e),(counts.get(key(e))??0)+1);
+  const safe=linked.filter(e=>!e.declaredPrior||counts.get(key(e))===1);
+  const timing=summarizeTiming(safe);
+  const first=timing.firstAvailable;
+  const tied=first?safe.filter(e=>e.declaredPrior&&e.stance==='supports'&&instant(e.availableAt)===instant(first.availableAt)).map(e=>e.id).sort():[];
+  return {id,label,...timing,withheld:linked.length-safe.length,firstIds:tied,
+   publicationLagDays:first?first.observedLeadDays-first.availableLeadDays:null};
+ }).sort((a,b)=>{
+  const t=x=>x.firstAvailable?instant(x.firstAvailable.availableAt):Infinity;
+  return t(a)-t(b)||a.id.localeCompare(b.id);
+ });
  const earliest=prior[0]??null,leadCalendarDays=earliest?Math.round((cutoff-Date.parse(new Date(instant(earliest.availableAt)).toISOString().slice(0,10)+'T00:00:00Z'))/86400000):null;
  const evidenceQuality=describeProcessEvidence(p);
  const factorRoles=describeFactorRoles(stages,ids,evidenceQuality,event.date);

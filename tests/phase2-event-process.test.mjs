@@ -209,3 +209,30 @@ test('range records alias links separately, rejects reversed, mixed and missing 
  for(const [a,b] of [[0,2],[1,1],[2,1],[1,3],[1.1,2]])assert.throws(()=>processHistoryRange(h,a,b));
  h[1].packet.eventId='other';assert.throws(()=>processHistoryRange(h,1,2));
 });
+
+test('domain timing separates availability from observation and ignores hindsight variants',()=>{
+ const q=structuredClone(p);
+ const extra={...ev('other','2020-01-27','2020-01-31T22:00:00-01:00'),domainId:'R16',indicatorId:'I40'};
+ q.evidence.push(extra,{...extra,id:'tie',availableAt:'2020-01-31T23:00:00Z',sourceVersion:'v2'});
+ q.stages.early.evidenceIds.push('other','tie');
+ const rows=reviewEventProcess(q,opt).priorTiming.domains;
+ assert.equal(rows.length,16);
+ assert.deepEqual(rows[0].firstIds,['other','tie']);
+ assert.equal(rows[0].publicationLagDays,4);
+ assert.equal(rows[1].id,'R04');
+ assert.equal(rows[1].firstAvailable.availableLeadDays,37);
+ assert.equal(rows[1].firstContrary.id,'counter');
+ assert.equal(rows[1].supportCount,1);
+ assert.equal(rows[1].withheld,0);
+ assert.equal(rows[2].firstAvailable,null);
+});
+test('same version conflict is withheld in the affected domain only',()=>{
+ const q=structuredClone(p);
+ q.evidence.push({...q.evidence[0],id:'duplicate'},{...q.evidence[0],id:'variant',claim:'other'});
+ q.stages.early.evidenceIds.push('duplicate','variant');
+ const row=reviewEventProcess(q,opt).priorTiming.domains.find(d=>d.id==='R04');
+ assert.equal(row.withheld,2);
+ assert.equal(row.firstAvailable,null);
+ assert.equal(row.firstContrary.id,'counter');
+ assert.equal(row.publicationLagDays,null);
+});
