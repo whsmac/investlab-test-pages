@@ -479,3 +479,40 @@ test('23-177 a revised intermediate low or duplicated horizon cannot silently co
  assert.equal(read()[0].counts.unmatched,1);
  assert.equal(read()[1].counts.completed,1);
 });
+
+import {reviewEventSessions} from '../src/analysis/phase2-event-session-review.mjs';
+import {SESSION_PACKET_FORMAT} from '../src/analysis/phase2-forecast-local-sessions.mjs';
+function reviewDates(d,dates=d.map(r=>r.date),opts={}){
+ const through=opts.through??d.at(-1).date;
+ const event={ticker:'NDX',date:d[0].date,follow:makeFollow(d,0)};
+ const board=followupBoard([event],d,{ticker:'NDX',through,scopeEnd:d[0].date});
+ const packet={format:SESSION_PACKET_FORMAT,exchange:'NASDAQ',sourceRef:'synthetic',capturedAt:'2020-01-01T00:00:00Z',
+  from:dates[0],through:dates.at(-1),coverage:'complete-declared',sessions:dates,...opts.packet};
+ return reviewEventSessions(board,d,packet,{consent:true,asOf:'2026-01-01T00:00:00Z',through,...opts});
+}
+test('23-177 session comparison keeps exact horizons, declarations and actual gap days separate',()=>{
+ const d=rows(Array.from({length:61},(_,i)=>100+i));
+ const result=reviewDates(d);
+ assert.deepEqual(result.periods.map(p=>p.aligned),[1,1,1,1,1,1]);
+ assert.equal(result.calendarVerified,false);assert.equal(result.modelEligible,false);
+ const dates=d.map(r=>r.date);
+ const missing=reviewDates(d.filter((_,i)=>i!==2),dates);
+ assert.equal(missing.periods[0].aligned,1);
+ assert.deepEqual(missing.periods[1].checks[0],{state:'missing',date:dates[2],target:dates[3]});
+ const closed=reviewDates(d,dates.filter((_,i)=>i!==2));
+ assert.equal(closed.periods[1].checks[0].state,'closed');
+ assert.equal(closed.periods[1].checks[0].date,dates[2]);
+ assert.equal(reviewDates(d,dates.slice(0,2)).periods[1].checks[0].state,'outside');
+ assert.equal(reviewDates(d,dates,{through:dates[1]}).periods[1].checks[0].state,'pending');
+ assert.equal(reviewDates(d,dates,{asOf:dates[3]+'T23:59:00Z'}).periods[1].checks[0].state,'pending');
+});
+test('23-177 known closure conflicts, consent, malformed lists and exchange mismatch fail closed',()=>{
+ const d=rows([100,101,102,103,104],'2025-01-07');
+ const result=reviewDates(d);
+ assert.equal(result.periods[0].aligned,1);
+ assert.equal(result.periods[1].checks[0].state,'checkpoint');
+ assert.throws(()=>reviewDates(d,undefined,{consent:false}));
+ assert.throws(()=>reviewDates(d,undefined,{packet:{exchange:'NYSE'}}));
+ assert.throws(()=>reviewDates(d,undefined,{packet:{capturedAt:'2027-01-01T00:00:00Z'}}));
+ assert.throws(()=>reviewDates(d,[d[0].date,d[0].date]));
+});

@@ -1,3 +1,5 @@
+import {reviewEventSessions} from '../analysis/phase2-event-session-review.mjs';
+import {MAX_SESSION_FILE_BYTES} from '../analysis/phase2-forecast-local-sessions.mjs';
 import {researchObservationPeriod} from './phase2-research-display.mjs';
 import {followupBoard} from '../analysis/phase2-event-followup-board.mjs';
 
@@ -6,6 +8,42 @@ function add(root,tag,text=''){
  el.textContent=text;
  root.append(el);
  return el;
+}
+const sessionStatus={
+ aligned:'입력 거래일 일치',missing:'거래일 종가 누락',closed:'목록상 휴장일에 종가 존재',
+ outside:'거래일 자료 범위 밖',incomplete:'목표일까지 거래일 목록 부족',pending:'관측 기준일 미도래',
+ checkpoint:'기존 거래소 기록과 충돌',conflict:'사건 또는 후속 계산 대조 보류'
+};
+function mountSessionReview(box,board,rows,through,onChange){
+ const panel=add(box,'details');panel.dataset.eventSessions=board.ticker;
+ add(panel,'summary','거래일 목록으로 후속 구간 대조');
+ add(panel,'p','예측성과에서 사용하는 '+(board.ticker==='NDX'?'NASDAQ':'NYSE')+' 거래일 JSON 파일을 이 화면에서만 읽습니다. 관측 수 기준 집계는 유지하며 일치 여부가 공식 거래일 검증을 뜻하지 않습니다.');
+ const consentLabel=add(panel,'label',' 자료 이용조건과 거래일 범위 확인');
+ const consent=document.createElement('input');consent.type='checkbox';consentLabel.prepend(consent);
+ const file=add(add(panel,'label',' 거래일 JSON '),'input');file.type='file';file.accept='.json';file.disabled=true;file.style.maxWidth='100%';
+ const clear=add(panel,'button','거래일 대조 지우기');clear.type='button';
+ const status=add(panel,'p','거래일 미연결');status.setAttribute('role','status');
+ let version=0;
+ function reset(){
+  version++;file.value='';file.disabled=!consent.checked;
+  status.textContent='거래일 미연결';onChange(null);
+ }
+ clear.onclick=()=>{consent.checked=false;reset();};
+ consent.onchange=reset;
+ file.onchange=async()=>{
+  const token=++version,f=file.files[0];
+  onChange(null);status.textContent='거래일 확인 중';
+  try{
+   if(!f||!consent.checked||f.size>MAX_SESSION_FILE_BYTES)throw Error();
+   const packet=JSON.parse(await f.text());
+   if(token!==version||!box.isConnected)return;
+   const result=reviewEventSessions(board,rows,packet,{consent:consent.checked,asOf:new Date().toISOString(),through});
+   status.textContent=result.exchange+' · '+result.sourceRef+' · 확보 '+result.capturedAt+' · 선언 '+result.from+' ~ '+result.through+' · 대조 기준 '+result.limit+' · 공식 검증 전';
+   onChange(result);
+  }catch{
+   if(token===version){file.value='';status.textContent='대조 보류 · 거래소, 파일 형식, 날짜와 크기(512KB 이하)를 확인하세요.';}
+  }
+ };
 }
 export function mountFollowupBoard(root,events,rows,options,{indexLabel,typeLabel,show,fmt}){
  if(!events.some(e=>e.follow?.some(f=>f.sessions===1)))return;
@@ -22,6 +60,8 @@ export function mountFollowupBoard(root,events,rows,options,{indexLabel,typeLabe
   for(const {sessions,counts:c} of board.periods){
    add(box,'p',researchObservationPeriod(sessions)+' · 완료 '+c.completed+'건 · 대기 '+c.pending+'건 · 공백 '+c.gap+'건 · 대조 보류 '+c.unmatched+'건').dataset.followupPeriod=sessions;
   }
+  let calendar=null;
+  mountSessionReview(box,board,rows,options.through,result=>{calendar=result;render();});
   const period=add(add(box,'label','후속 기간 '),'select');
   for(const p of board.periods)period.add(new Option(researchObservationPeriod(p.sessions),String(p.sessions)));
   const filter=add(add(box,'label','표시 대상 '),'select');
@@ -31,16 +71,18 @@ export function mountFollowupBoard(root,events,rows,options,{indexLabel,typeLabe
   status.setAttribute('role','status');more.type='button';
   function render(){
    const p=board.periods[period.selectedIndex],key=filter.value;
-   const items=p.records.filter(x=>key==='all'||x.state===key||
+   const review=calendar?.periods[period.selectedIndex];
+   const items=p.records.map((r,i)=>({record:r,check:review?.checks[i]})).filter(({record:x})=>key==='all'||x.state===key||
     key==='latest'&&x.observation?.date===board.last||
     key==='afterScope'&&x.observation?.date>board.scopeEnd);
    status.textContent='표시 대상 '+items.length+'건 · 완료 중 마지막 입력일 '+p.counts.latest+'건 · 탐색 종료일 이후 '+p.counts.afterScope+'건';
+   if(review)status.textContent+=' · 선택 기간 전체 거래일 일치 '+review.aligned+'건 · 대조 보류 '+review.held+'건';
    list.replaceChildren();
    let i=0;
    more.onclick=()=>{
     const end=Math.min(i+15,items.length);
     for(;i<end;i++){
-     const {event,ambiguous,state,remaining,observation:f}=items[i];
+     const {record:{event,ambiguous,state,remaining,observation:f},check}=items[i];
      const line=add(list,'article');
      if(ambiguous){
       add(line,'p','사건 ID '+event.id+' · 사건 정보 충돌로 상세 연결 및 대조 보류');
@@ -49,7 +91,8 @@ export function mountFollowupBoard(root,events,rows,options,{indexLabel,typeLabe
      const button=add(line,'button',event.date+' · '+typeLabel(event));
      button.type='button';button.style.minHeight='44px';
      button.onclick=()=>show(event);
-     add(line,'p',f?f.date+' · 수익률 '+fmt(f.returnPct)+'% · 최대 낙폭 '+fmt(f.maxDrawdownPct)+'%'+(f.date>board.scopeEnd?' · 탐색 종료 후':''):
+     if(check)add(line,'p',sessionStatus[check.state]+(check.date?' · '+check.date:'')+(check.target?' · 목록상 목표일 '+check.target:''));
+     add(line,'p',f?(check?'입력 관측 기준 · ':'')+f.date+' · 수익률 '+fmt(f.returnPct)+'% · 최대 낙폭 '+fmt(f.maxDrawdownPct)+'%'+(f.date>board.scopeEnd?' · 탐색 종료 후':''):
       titles[state]+(remaining===null?'':' · 추가 관측 '+remaining+'개 필요'));
     }
     more.hidden=i>=items.length;

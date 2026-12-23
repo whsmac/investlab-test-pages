@@ -198,6 +198,27 @@ test('608 custom event period and retrospective observation cutoff remain separa
  await board.locator('select').last().selectOption('afterScope');
  assert.equal(await board.locator('article').count(),3);
  assert.match(await board.innerText(),/탐색 종료 후/);
+ const sessionPanel=board.locator('[data-event-sessions="NDX"]');
+ await sessionPanel.locator('summary').click();
+ const sessionFile=sessionPanel.locator('input[type=file]'),accept=sessionPanel.locator('input[type=checkbox]');
+ assert.ok(await sessionFile.isDisabled());await accept.check();
+ const loadSessions=async(exchange,sessions)=>{
+  const packet={format:'INVESTLAB_EXCHANGE_SESSIONS_LOCAL_V1',exchange,sourceRef:'synthetic',capturedAt:'2021-01-01T00:00:00Z',coverage:'complete-declared',from:rows[0].date,through:rows.at(-1).date,sessions};
+  await sessionFile.setInputFiles({name:'sessions.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(packet))});
+  await sessionPanel.locator('[role=status]').filter({hasText:/공식 검증 전|대조 보류/}).waitFor();
+ };
+ const declared=rows.map(r=>r.date);
+ await loadSessions('NASDAQ',declared);
+ assert.match(await board.innerText(),/선택 기간 전체 거래일 일치 3건/);
+ await loadSessions('NASDAQ',declared.filter(d=>d!==declared[25]));
+ assert.equal(await board.locator('article').filter({hasText:'목록상 휴장일에 종가 존재'}).count(),3);
+ await loadSessions('NYSE',declared);
+ assert.match(await sessionPanel.innerText(),/대조 보류/);
+ assert.doesNotMatch(await board.innerText(),/선택 기간 전체 거래일/);
+ await loadSessions('NASDAQ',declared);
+ await accept.uncheck();assert.ok(await sessionFile.isDisabled());
+ assert.doesNotMatch(await board.innerText(),/목록상 목표일|선택 기간 전체 거래일/);
+ assert.equal(await board.locator('article').count(),3);
  await board.locator('select').last().selectOption('pending');
  assert.equal(await board.locator('article').count(),0);
  await p.locator('#edCustomTo').fill(rows[21].date);await p.locator('#edRun').click();assert.deepEqual(await resultDates(),[rows[21].date,rows[20].date]);assert.equal(await hitCount(),'2');
