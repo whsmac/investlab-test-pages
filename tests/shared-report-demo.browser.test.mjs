@@ -1,3 +1,4 @@
+import {assembleSharedReport} from '../src/analysis/shared-report-demo.mjs';
 import test from 'node:test';import assert from 'node:assert/strict';import {readFile} from 'node:fs/promises';import path from 'node:path';import {chromium} from 'playwright';
 import {sampleOverviewRisk} from '../src/analysis/overview-risk-review.mjs';import {kstAlertDay} from '../src/analysis/phase2-alert-policy.mjs';
 async function assertA4Pdf(p){
@@ -119,6 +120,14 @@ assert.equal(await dailyResult.locator('[data-report-selected-id] > summary:focu
 assert.match(await dailyResult.innerText(),/v2/);assert.match(await p.locator('#dailyReportStatus').innerText(),/실제 최신 헤드라인 아님/);
 assert.equal(await p.locator('#marketRiskState').innerText(),'판단 보류');
 assert.equal(await p.locator('#dailyHeadlines button').count(),1);assert.equal(await p.locator('#dailyReportClear').count(),1);
+const confirmedDaily=assembleSharedReport({records:[],kind:'daily',end:'2024-01-15',asOf:'2024-01-16T00:00:00Z',id:'confirmed-daily',selectedIds:[],marketContext:{sample:true,events:[event],cases:[]}},{consent:true});
+await loadDaily(Buffer.from(JSON.stringify(confirmedDaily)),'confirmed.json');
+const eventLink=dailyResult.locator('[data-daily-context] a');
+await eventLink.waitFor({timeout:5000});
+assert.match(await dailyResult.locator('[data-daily-context]').innerText(),/당일 관측·확인 0건 · 이전 관측 중 당일 확인 1건/);
+await eventLink.click();
+assert.equal(await dailyResult.locator('[data-report-market-context] > summary:focus').count(),1);
+assert.match(await dailyResult.locator('[data-report-market-context]').innerText(),/MA-2024-01-12/);
 await loadDaily(monthlyRaw,'monthly.json');await p.waitForFunction(()=>document.querySelector('#dailyReportStatus').textContent.includes('파일 규격 확인'));assert.equal(await dailyResult.innerText(),'');
 const altered=JSON.parse(raw.toString());altered.actualDelivery=true;await loadDaily(Buffer.from(JSON.stringify(altered)),'tampered.json');await p.waitForFunction(()=>document.querySelector('#dailyReportStatus').textContent.includes('파일 규격 확인'));assert.equal(await dailyResult.innerText(),'');
 await loadDaily(raw);await p.waitForFunction(()=>document.querySelector('#dailyReportStatus').textContent.includes('선택한 일간'));

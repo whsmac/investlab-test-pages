@@ -116,3 +116,11 @@ test('797 22-1 and 22-2 approved module title, five actual core routes and disti
  assert.match(h,/id="longResearchRelatedRoles"[^>]*>09 과거 유사패턴은 시장 흐름과 참여자 행동, 11 시장 주요 이벤트는 금융충격 원인과 선행징후, 14 기관 전망·투자동향은 외부 기관의 전망과 투자 행동 추적/);
  assert.ok(h.includes('src/ui/phase2-long-scenarios-panel.mjs')&&h.includes('src/ui/phase2-portfolio-paths-panel.mjs')&&h.includes('src/ui/phase2-quarterly-plan-panel.mjs')&&institution.includes('src/ui/institution-outlook-page.mjs'));
 });
+
+test('26-10 research tools open the integrated knowledge section directly',async()=>{
+ for(const path of ['research-ai.html','research-dashboard.html']){
+  const page=await readFile(path,'utf8');
+  assert.match(page,/href="knowledge-center\.html#knowledgeBriefing"/);
+  assert.doesNotMatch(page,/href="news-briefing\.html"/);
+ }
+});
