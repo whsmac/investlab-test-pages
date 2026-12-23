@@ -199,6 +199,15 @@ function render(r,sample,compound){
  out.append(confidenceEvidenceSection(r,compound));
  const change=compound.change,review=el('section');review.id='orCompoundReview';
  review.append(el('h3','위험 변화·복합 근거 검토 (미검증)'),el('p',change.status==='review-candidate'?'기록 점수 변화 '+num(change.declaredScoreChange)+'점 / '+num(change.elapsedDays)+'일 · 일평균 '+num(change.scoreChangePerCalendarDay)+'점 · 가속도 '+num(change.scoreAccelerationPerCalendarDaySquared)+'점/일²':'비교 보류 · '+({'stale-snapshot':'오래된 분석자료','adjacent-assessment-missing':'인접 평가 누락','method-changed':'평가방법 변경','record-order-unconfirmed':'기록 순서 미확인','late-assessment':'기준시각 이후 기록'}[change.reason]??change.reason)),el('p','복합 검토 후보: '+(compound.compoundReviewCandidate?(compound.supportOverlap.groupCount===1?'같은 근거 묶음 공유 · 중복 제외 후 1개':'해당'):'판단 보류 또는 조건 미충족')+' · 새 관측 지지 분야 '+compound.supportingDomainsWithNewObservations.length+'개 · 원본 그룹 '+compound.sourceGroups.length+'개 (독립 증거 아님)'),el('p','급속 악화 기준 및 실제 위험 해소 미검증 · 실제 알림 발행 없음'));
+ const changePeriods=el('details');changePeriods.id='orChangePeriods';
+ changePeriods.append(el('summary','점수 변화·상승 속도 비교 기간'));
+ if(change.status==='review-candidate'){
+  changePeriods.append(el('p','이번 구간 '+change.prior.asOf+' ~ '+change.current.asOf+' · '+num(change.elapsedDays)+'달력일'));
+  changePeriods.append(el('p',Number.isFinite(change.previousScoreChangePerCalendarDay)
+   ?'직전 구간 '+r.history.at(-3).asOf+' ~ '+change.prior.asOf+' · '+num(change.previousElapsedDays)+'달력일'
+   :'직전 구간 비교 보류'));
+ }else changePeriods.append(el('p','비교 보류 · 평가 시각 '+change.current.asOf));
+ review.append(changePeriods);
  const easing=el('section');easing.id='orEasing';
  easing.append(el('h4','점수 하락과 해제 조건'));
  const e=change.easing;
@@ -276,7 +285,7 @@ function render(r,sample,compound){
  for(const d of latest.domains){const section=el('details');section.dataset.riskDomain=d.id;section.append(el('summary',d.label+' · 검토 '+d.availableForReview+'/'+d.expected+' · 지연 '+d.stale+' · 판단 보류'));
  const cd=cr.domains.find(x=>x.id===d.id);if(cd?.components){section.append(el('p','선언 가중점수 '+num(cd.researchScore)+' · 연구 등급 '+researchRiskLevel(cd.researchScore)+' · '+({ 'component-missing':'구성값 누락', 'indicator-unavailable':'지표 자료 부족', 'evidence-missing':'지지/반대 근거 부족', 'evidence-unavailable':'근거 미가용', 'history-incomplete':'변화 이력 부족' }[cd.reason]??'연구 검토 가능')),table(['수준','속도','가속도','지속기간','동시 발생'],[[...['level','speed','acceleration','duration','cooccurrence'].map(k=>num(cd.components[k]))]]));for(const [label,refs] of [['지지',cd.support],['반대',cd.counter]])for(const e of refs)section.append(el('p',label+' · '+e.indicatorId+' · '+e.note));}
  const inds=latest.indicators.filter(i=>i.domainId===d.id);
- section.append(table(['지표','자료 상태','관측값','관측일 / 공개일','변화 / 일평균 변화','가속도 (단위/일²)','같은 변화 지속','출처'],inds.map(i=>[i.label,indicatorStatus[i.status]??i.status,num(i.latest?.value)+(i.unit?' '+i.unit:''),(i.latestObservationDate??'미확인')+' / '+(i.latest?.availableAt??'미확인'),num(i.change)+' / '+num(i.changePerCalendarDay),num(i.accelerationPerCalendarDaySquared),i.streakCalendarDays===null?'미확인':i.streakCalendarDays+'달력일 · '+i.streakObservations+'관측',i.sourceId??i.source])));
+ section.append(table(['지표','자료 상태','관측값','관측일 / 공개일','변화 / 일평균 변화','비교 관측일 (시작 ~ 종료)','가속도 (단위/일²)','같은 변화 지속','출처'],inds.map(i=>[i.label,indicatorStatus[i.status]??i.status,num(i.latest?.value)+(i.unit?' '+i.unit:''),(i.latestObservationDate??'미확인')+' / '+(i.latest?.availableAt??'미확인'),num(i.change)+' / '+num(i.changePerCalendarDay),Number.isFinite(i.change)&&i.prior&&i.latest?i.prior.observationDate+' ~ '+i.latest.observationDate:'비교 보류',num(i.accelerationPerCalendarDaySquared),i.streakCalendarDays===null?'미확인':i.streakCalendarDays+'달력일 · '+i.streakObservations+'관측',i.sourceId??i.source])));
  section.append(indicatorChart(d,r.indicatorHistory.filter(i=>i.domainId===d.id),sample));
  const related=el('p','공동 연구 관련 자료 (합성 체험, 실제 서버 미연결)');section.append(related);attachSharedLookup(related,'08',{ticker:r.ticker,riskDomainId:d.id,riskAsOf:r.asOf,triggerId:'orShared-'+d.id});
  section.append(el('h4','과거 관측 분포 비교 (현재 관측값 제외)'),el('p','2000년 이후 해당 기준시점 가용 원자료 · 동일 출처/단위 · 등록 발표주기 기준. 백분위는 위험확률이 아닙니다. 전체 과거 표본은 관측일 단위이며 자료 달력 및 계절조정 미검증.'));
