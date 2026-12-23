@@ -103,3 +103,52 @@ test('25-61/63/82 KST midnight keeps only current important revisions across a y
  assert.deepEqual(midnight.popup,[newer,next]);
  assert.deepEqual((await c.refresh()).popup,[]);
 });
+
+import {demoPopupEnabled,setDemoPopupEnabled,withDemoPopupReceipts} from '../src/analysis/demo-popup-receipts.mjs';
+function receiptFixture(){
+ const data=new Map();
+ const storage={getItem:key=>data.get(key)??null,setItem:(key,value)=>data.set(key,value),removeItem:key=>data.delete(key)};
+ let chain=Promise.resolve();
+ const locks={request(key,fn){const run=chain.then(fn);chain=run.catch(()=>{});return run;}};
+ const open=(clock=now,notices=[a])=>withDemoPopupReceipts(createAlertDemoAuthority({now:clock,notices}),storage,locks);
+ return {open,storage,data,locks};
+}
+test('동시 체험창 간 1회 표시 · 계정 분리와 선택 삭제',async()=>{
+ const {open,storage,locks,data}=receiptFixture();
+ assert.equal(demoPopupEnabled(storage),false);
+ await setDemoPopupEnabled(storage,locks,true);
+ const clients=[connect(open()),connect(open())];
+ const result=await Promise.all(clients.map(x=>x.refresh()));
+ assert.equal(result.flatMap(v=>v.popup).length,1);
+ await clients[result.findIndex(v=>v.popup.length)].ack('2026-12-14');
+ assert.deepEqual(JSON.parse([...data.values()][0]),{A:{day:'2026-12-14',state:'acknowledged'}});
+ assert.equal((await connect(open()).refresh()).popup.length,0);
+ assert.equal((await connect(open(),'B').refresh()).popup.length,1);
+ await assert.rejects(connect(open(),'not-a-fixture').refresh());
+ await setDemoPopupEnabled(storage,locks,false);
+ assert.equal(data.size,0);
+ await assert.rejects(clients[0].refresh());
+});
+test('다음 날 새 중요자료 묶음과 시계 역행·늦은 확인 차단',async()=>{
+ const {open,storage,locks}=receiptFixture();
+ await setDemoPopupEnabled(storage,locks,true);
+ const old=connect(open());
+ await old.refresh();
+ const rows=[a,{...a,version:2},{...a,id:'y'}];
+ assert.equal((await connect(open(now,rows)).refresh()).popup.length,0);
+ const next='2026-12-14T15:00:00Z';
+ assert.deepEqual((await connect(open(next,rows)).refresh()).popup.map(n=>n.version),[2,1]);
+ await old.ack('2026-12-14');
+ assert.equal((await connect(open()).refresh()).popup.length,0);
+ assert.equal((await connect(open(next)).refresh()).popup.length,0);
+});
+test('손상된 기록과 저장 실패 때 표시권을 부여하지 않는다',async()=>{
+ const {open,storage,locks,data}=receiptFixture();
+ await setDemoPopupEnabled(storage,locks,true);
+ const key=[...data.keys()][0];
+ data.set(key,'{"A":{"day":"2026-02-30","state":"shown"}}');
+ await assert.rejects(connect(open()).refresh());
+ data.set(key,'{}');
+ storage.setItem=()=>{throw Error('quota');};
+ await assert.rejects(connect(open()).refresh(),/quota/);
+});

@@ -1,3 +1,4 @@
+import {demoPopupEnabled,setDemoPopupEnabled,withDemoPopupReceipts} from '../analysis/demo-popup-receipts.mjs';
 import {appendNoticeLink,renderWarningSummary,renderGeneralHeadlines} from './common-warning-summary.mjs';
 import {createCommonAlertController,createAlertDemoAuthority,createWeeklyDemoReservations} from '../analysis/common-alert-review.mjs';
 import {attachMarketEventReview} from './common-market-event-review-panel.mjs';
@@ -24,7 +25,7 @@ export function openDirectionalReview(lines){
 function openReview(sectionId,directionalLines){
  if($('commonAlertDialog'))return;
  const dialog=el('dialog');dialog.id='commonAlertDialog';dialog.className='common-alert-dialog';dialog.setAttribute('aria-label','공통 알림');
- const title=el('h2','공통 알림 · 개발용 체험'),note=el('p','실제 시장 알림·로그인 상태·수신 설정은 미연결입니다. 아래는 합성 계정과 가상 정보만 사용하는 현재 화면의 체험입니다. 서버 또는 저장장치에 자료를 전송하지 않습니다. 체험창 종료 시 가상 상태가 초기화됩니다.');
+ const title=el('h2','공통 알림 · 개발용 체험'),note=el('p','실제 시장 알림·로그인 상태·수신 설정은 미연결입니다. 아래는 합성 계정과 가상 정보만 사용하는 현재 화면의 체험입니다. 서버 전송은 없습니다. 알림 내용과 개별 열람 상태는 창을 닫으면 초기화됩니다.');
  const close=el('button','닫기');close.type='button';const start=el('button','가상 알림 체험 시작');start.type='button';start.id='caStart';
  const workspace=el('div');workspace.hidden=true;
  const info=el('p');info.id='caInfo';info.setAttribute('role','status');
@@ -59,7 +60,48 @@ function openReview(sectionId,directionalLines){
    ack.onclick=()=>p.close();p.addEventListener('close',async()=>{p.remove();popup=null;try{await c.ack(v.day);}catch{}},{once:true});p.showModal();
   }
  }catch{if(dialog.open)info.textContent='체험 연결 확인 실패';}finally{busy=false;}}
- start.onclick=()=>{server=createAlertDemoAuthority({now:clock,notices:[]});weekly=createWeeklyDemoReservations();workspace.hidden=false;start.hidden=true;connect();void refresh();};
+ const keep=el('input');keep.type='checkbox';keep.id='caKeepDay';
+ const keepLabel=el('label',' 이 브라우저에서 합성 계정 A·B의 마지막 팝업 표시일과 확인 상태 유지');
+ keepLabel.prepend(keep);
+ const forget=el('button','가상 팝업 기록 삭제');forget.type='button';forget.id='caForgetDay';
+ const mode=el('p');mode.id='caDayMode';mode.setAttribute('role','status');
+ start.before(keepLabel,forget,mode);
+ function syncMode(){
+  try{
+   keep.checked=demoPopupEnabled(window.localStorage);
+   forget.disabled=!keep.checked;
+   keep.disabled=keep.checked||!navigator.locks;
+   mode.textContent=keep.checked?'기록 유지 중 · 모의 날짜가 같거나 이전이면 다시 표시하지 않습니다. 초기화하려면 기록을 삭제하세요.':
+    navigator.locks?'기본은 창을 닫으면 초기화됩니다. 유지 선택 시 같은 브라우저의 다른 탭에도 적용됩니다.':'이 브라우저는 탭 간 기록 유지를 지원하지 않습니다.';
+  }catch{keep.disabled=true;forget.disabled=true;mode.textContent='기기 기록 접근 불가 · 현재 창에서만 체험합니다.';}
+ }
+ syncMode();
+ forget.onclick=async()=>{
+  if(server||busy)return;
+  busy=true;
+  try{await setDemoPopupEnabled(window.localStorage,navigator.locks,false);syncMode();}
+  catch{mode.textContent='가상 팝업 기록 삭제 실패';}
+  finally{busy=false;}
+ };
+ start.onclick=async()=>{
+  if(server||busy)return;
+  busy=true;
+  try{
+   let persistent=keep.checked;
+   if(!persistent&&!keep.disabled)persistent=demoPopupEnabled(window.localStorage);
+   const demo=createAlertDemoAuthority({now:clock,notices:[]});
+   if(persistent){
+    await setDemoPopupEnabled(window.localStorage,navigator.locks,true);
+    if(!dialog.open)return;
+    server=withDemoPopupReceipts(demo,window.localStorage,navigator.locks);
+    mode.textContent='브라우저에 합성 계정별 마지막 표시일·확인 상태만 유지합니다. 삭제는 창을 닫고 다시 열어 선택하세요.';
+   }else server=demo;
+   keepLabel.hidden=forget.hidden=true;
+   weekly=createWeeklyDemoReservations();workspace.hidden=false;start.hidden=true;connect();
+  }catch{mode.textContent='기록 유지 확인 실패 · 체험 시작 보류. 기록 삭제 또는 브라우저 설정을 확인하세요.';return;}
+  finally{busy=false;}
+  void refresh();
+ };
  function addExample(id,priority,title,module){
   if(busy)return;
   const v=rows.filter(n=>n.id===id).length+1;

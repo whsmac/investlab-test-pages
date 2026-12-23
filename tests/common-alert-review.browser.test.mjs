@@ -161,6 +161,53 @@ test('25-83/84/85 isolated common entry from every host, inactive days and same-
    await tap('caAck');await popup.waitFor({state:'detached'});
    assert.equal(await p.evaluate(()=>localStorage.length+sessionStorage.length),0);
   }
+  // Exercise real document replacement and two tabs sharing the same origin.
+  const startDemo=async(tab,choose=false)=>{
+   await tab.locator('#commonAlertOpen').click();
+   if(choose)await tab.locator('#caKeepDay').check();
+   else assert.equal(await tab.locator('#caKeepDay').isChecked(),true);
+   await tab.locator('#caStart').click();
+   await tab.waitForFunction(()=>document.querySelector('#caInfo')?.textContent.includes('합성 계정 A'));
+  };
+  await p.goto(origin+'/'+pages[0]);
+  await startDemo(p,true);
+  const second=await c.newPage();
+  second.setDefaultTimeout(5000);
+  await second.goto(origin+'/'+pages[1]);
+  await startDemo(second);
+  const pair=[p,second];
+  await Promise.all(pair.map(async tab=>{
+   await tab.locator('#caWorsen').click();
+   await tab.waitForFunction(()=>document.querySelector('#caInfo').textContent.includes('미확인 1건'));
+  }));
+  const shown=await Promise.all(pair.map(tab=>tab.locator('#caDailyPopup').count()));
+  assert.equal(shown[0]+shown[1],1);
+  const owner=pair[shown.indexOf(1)];
+  await owner.locator('#caAck').click();
+  await owner.waitForFunction(()=>JSON.parse(localStorage.getItem('investlab.demo.popup.v1')).A.state==='acknowledged');
+  await second.close();
+  await p.reload();
+  await startDemo(p);
+  await p.locator('#caWorsen').click();
+  await p.waitForFunction(()=>document.querySelector('#caInfo').textContent.includes('미확인 1건'));
+  assert.equal(await p.locator('#caDailyPopup').count(),0);
+  await p.locator('#caSwitch').click();
+  await p.locator('#caDailyPopup').waitFor();
+  await p.keyboard.press('Escape');
+  await p.waitForFunction(()=>JSON.parse(localStorage.getItem('investlab.demo.popup.v1')).B.state==='acknowledged');
+  await p.goto(origin+'/'+pages[2]);
+  await startDemo(p);
+  await p.locator('#caNewRisk').click();
+  await p.waitForFunction(()=>document.querySelector('#caInfo').textContent.includes('미확인 1건'));
+  assert.equal(await p.locator('#caDailyPopup').count(),0);
+  await p.locator('#caNext').click();
+  await p.locator('#caDailyPopup').waitFor();
+  await p.locator('#caAck').click();
+  await p.waitForFunction(()=>JSON.parse(localStorage.getItem('investlab.demo.popup.v1')).A.state==='acknowledged');
+  await p.reload();
+  await p.locator('#commonAlertOpen').click();
+  await p.locator('#caForgetDay').click();
+  await p.waitForFunction(()=>localStorage.length===0);
   assert.deepEqual(errors,[]);
  }finally{await b.close();}
 });
