@@ -19,6 +19,18 @@ test('synthetic shared workspace register search reply copy combine and privacy 
  const requests=[],errors=[],origin='https://research.invalid',root=path.resolve('.');
  await c.route('**/*',async q=>{const u=new URL(q.request().url());requests.push(u.href);if(u.origin!==origin||q.request().method()!=='GET')return q.abort();const f=path.resolve(root,u.pathname.slice(1));if(!f.startsWith(root+path.sep))return q.abort();try{return q.fulfill({body:await readFile(f),contentType:f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8'});}catch{return q.fulfill({status:404,body:'missing'});}});
  const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto(origin+'/knowledge-center.html');await p.locator('#skStart').click();assert.equal(await p.locator('#skResults article').count(),2);
+ const marks=p.locator('#skResults [data-save-unopened]');
+ await marks.first().click();
+ await p.locator('#skReadingFilter').selectOption('saved-unread');
+ assert.equal(await marks.count(),1);
+ assert.equal(await marks.first().getAttribute('aria-pressed'),'true');
+ assert.match(await p.locator('#skReadingCount').innerText(),/관심 1건 · 미열람 2건 · 미열람 관심자료 1건/);
+ await p.locator('#skReader').selectOption('B');
+ assert.equal(await marks.count(),0);
+ await p.locator('#skReader').selectOption('A');
+ await marks.first().click();
+ assert.equal(await marks.count(),0);
+ await p.locator('#skReadingFilter').selectOption('all');
  await p.locator('#skPriorityReview summary').click();await p.locator('#skPrAsOf').fill('2024-04-03');await p.locator('#skPrRiskFile').setInputFiles({name:'risk-fixture.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(sampleOverviewRisk()))});await p.locator('#skPrConsent').check();await p.locator('#skPrLoad').click();await p.waitForFunction(()=>document.getElementById('skPrStatus').textContent.includes('합성 시장 분석자료 확인 완료'));
  await p.locator('#skPrEntry').selectOption({label:'금리와 주가 연구 (합성)'});await p.locator('#skPrDomain').selectOption('R02');await p.locator('#skPrQuality').selectOption('high');await p.locator('#skPrImpact').selectOption('high');await p.locator('#skPrRationale').fill('합성 반대 근거 연결');await p.locator('#skPrAdd').click();assert.match(await p.locator('#skPrResults').innerText(),/우선 검토/);assert.match(await p.locator('#skPrResults').innerText(),/반대: 가상 금리 변화 비교/);assert.match(await p.locator('#skPrResults').innerText(),/인기도 미확인/);assert.match(await p.locator('#skPrResults').innerText(),/출처 신뢰성: 높음 · 잠재 영향력: 높음/);
  await p.locator('#skPrQuality').selectOption('low');await p.locator('#skPrImpact').selectOption('high');await p.locator('#skPrRationale').fill('합성 저신뢰 고영향 검토');await p.locator('#skPrAdd').click();assert.match(await p.locator('#skPrResults').innerText(),/우선 검토/);assert.match(await p.locator('#skPrResults').innerText(),/출처 신뢰성: 낮음 · 잠재 영향력: 높음/);assert.match(await p.locator('#skPrResults').innerText(),/모델 반영 및 경보 발행 불가/);assert.equal(await p.locator('#skPrResults article').count(),1);

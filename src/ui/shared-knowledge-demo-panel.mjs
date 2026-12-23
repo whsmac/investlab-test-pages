@@ -89,9 +89,20 @@ function refresh(listOnly=false,offset=listOnly?listOffset:0){
  for(const hit of result.hits){const r=hit.record;const a=add(root,'article','');a.className='claim';a.dataset.readingEntry=r.id;const state=reading.status(reader(),r.id);add(a,'h4',name(r));add(a,'p',(state.read?'열람':'미열람')+(state.saved?' · 관심자료':''));add(a,'p',labels[r.entry_kind]+' · 작성자 '+r.author_id+' · '+labels[r.topic]+' · '+(r.ticker??'미지정'));add(a,'p','등록 화면 '+(SHARED_MODULES[r.source_module]?r.source_module+' '+SHARED_MODULES[r.source_module]:'미지정'));add(a,'p','등록 '+r.created_at+' · 발표일 '+(r.published_date??'미확보')+($('skSort').value==='discussion'?' · 최근 토론/등록 '+hit.activityAt:''));if(hit.attachmentMatch)add(a,'p','첨부 문답·출처·파일 정보 일치');
  const review=reviews.get(r.id);
  if(review)add(a,'p',review.label+' · '+searchDomains.filter(d=>review.domains.includes(d.id)).map(d=>d.label).join(', '));
- if(hit.linked.length)add(a,'p','연결 의견·AI 답변 '+hit.linked.length+'건 일치'+(hit.direct?'':' · 본문 직접 일치 없음'));button(a,'상세 열람',()=>detail(r.id));for(const x of hit.linked.slice(0,5))button(a,'연결 검색 결과: '+name(x),()=>detail(x.id));selectionBox(a,r,'원본 선택'); }
+ if(hit.linked.length)add(a,'p','연결 의견·AI 답변 '+hit.linked.length+'건 일치'+(hit.direct?'':' · 본문 직접 일치 없음'));button(a,'상세 열람',()=>detail(r.id));
+ const mark=button(a,state.saved?'목록에서 관심 해제':'목록에서 관심 저장',()=>{
+  reading.toggleSaved(reader(),r.id);
+  if(selected===r.id)updateReadingDetail();
+  refresh(true,offset);
+  const target=[...root.querySelectorAll('[data-save-unopened]')].find(b=>b.dataset.saveUnopened===r.id);
+  (target??$('skReadingFilter')).focus();
+ });
+ mark.dataset.saveUnopened=r.id;
+ mark.setAttribute('aria-pressed',String(state.saved));
+ mark.style.minHeight='44px';
+ for(const x of hit.linked.slice(0,5))button(a,'연결 검색 결과: '+name(x),()=>detail(x.id));selectionBox(a,r,'원본 선택'); }
  pageControls(root,offset,result.matched,next=>refresh(true,next));
- $('skReadingCount').textContent='체험 열람자 '+reader()+' · 관심 '+reading.ids(reader(),records,'saved').size+'건 · 미열람 '+reading.ids(reader(),records,'unread').size+'건';
+ $('skReadingCount').textContent='체험 열람자 '+reader()+' · 관심 '+reading.ids(reader(),records,'saved').size+'건 · 미열람 '+reading.ids(reader(),records,'unread').size+'건 · 미열람 관심자료 '+reading.ids(reader(),records,'saved-unread').size+'건';
  selection();if(!listOnly){priorityReview.refresh();reportWorkspace.refreshMeeting();contributionReview.refresh();}
 }
 function setSelection(id,include){
