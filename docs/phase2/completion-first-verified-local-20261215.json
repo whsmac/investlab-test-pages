@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-24",
-  "verifiedDevHead": "10650de01f0d9952b27ab2a5fdb89980c5f5abaa",
+  "verifiedDevHead": "18f92c09de2f491b78e0ec7cba6f194c91234ca6",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -17298,6 +17298,156 @@
       "operationalAcceptance": "pending",
       "previousRoute": "B",
       "currentRoute": "A"
+    },
+    {
+      "id": "25-62",
+      "stage": "D2",
+      "original": "동일 알림 및 팝업 반복 표시 방지; 상세조건: 같은 이벤트/위험 중복 제거, 사용자·KST 날짜별 팝업 확인 후 재표시 금지.",
+      "scope": "동일 이벤트 ID·버전·내용 재수신 중복 제거, 충돌 거부와 최신 버전 단일 표시. 합성 계정과 KST 날짜별 중복 팝업 방지",
+      "remaining": [
+        "생산자가 다른 ID를 준 사건의 동일성, 실제 서버와 다른 기기 동기화·운영수용 미확인"
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-alert-policy.mjs",
+          "blob": "59f8745a2ca22cdc2853557b9567d2a30904c563"
+        },
+        {
+          "path": "src/analysis/common-alert-review.mjs",
+          "blob": "e19f682f19cba5ddb2ebb20c13d25b587501822a"
+        },
+        {
+          "path": "src/analysis/demo-popup-receipts.mjs",
+          "blob": "1ab6b6d04b41551cbe2e59235f953c4ba46527f0"
+        },
+        {
+          "path": "src/ui/common-warning-summary.mjs",
+          "blob": "9c25026bb59204dc88604cdc6b226eef6c047928"
+        },
+        {
+          "path": "src/ui/common-alert-review-panel.mjs",
+          "blob": "0e65fb3c603a2007be23df8141f3557eefe45ab9"
+        },
+        {
+          "path": "tests/common-alert-review.test.mjs",
+          "blob": "2250f4f69859c93615d3ea7b62615a392c18d77e"
+        },
+        {
+          "path": "tests/common-alert-review.browser.test.mjs",
+          "blob": "4670578136b924ac91771a7701b16ec0f45915ff"
+        }
+      ],
+      "ci": {
+        "runId": 51434843451,
+        "jobId": 158936854105,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact 18f92c09de2f491b78e0ec7cba6f194c91234ca6 · 동일 알림 재수신·내용 충돌, 이전 버전 열람과 최신 미열람 구분, 동시 창 표시권 · 2935차 판정 기록 참조."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "D",
+      "currentRoute": "A"
+    },
+    {
+      "id": "25-79",
+      "stage": "D2",
+      "original": "중요 시장정보 및 경고 팝업 하루 1회 표시; 상세조건: 사용자별 KST 날짜 기준 중요정보가 있는 날 1회; 한 번의 팝업에 중요정보 종합.",
+      "scope": "같은 브라우저에서 선택 유지할 때 합성 계정별 KST 하루 한 번 미열람 중요정보를 한 팝업으로 표시. 재조회 후 최신 상태만 사용",
+      "remaining": [
+        "실제 회원별 서버 표시권과 기기 간 동기화·실기기 운영수용은 별도"
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-alert-policy.mjs",
+          "blob": "59f8745a2ca22cdc2853557b9567d2a30904c563"
+        },
+        {
+          "path": "src/analysis/common-alert-review.mjs",
+          "blob": "e19f682f19cba5ddb2ebb20c13d25b587501822a"
+        },
+        {
+          "path": "src/analysis/demo-popup-receipts.mjs",
+          "blob": "1ab6b6d04b41551cbe2e59235f953c4ba46527f0"
+        },
+        {
+          "path": "src/ui/common-warning-summary.mjs",
+          "blob": "9c25026bb59204dc88604cdc6b226eef6c047928"
+        },
+        {
+          "path": "src/ui/common-alert-review-panel.mjs",
+          "blob": "0e65fb3c603a2007be23df8141f3557eefe45ab9"
+        },
+        {
+          "path": "tests/common-alert-review.test.mjs",
+          "blob": "2250f4f69859c93615d3ea7b62615a392c18d77e"
+        },
+        {
+          "path": "tests/common-alert-review.browser.test.mjs",
+          "blob": "4670578136b924ac91771a7701b16ec0f45915ff"
+        }
+      ],
+      "ci": {
+        "runId": 51434843451,
+        "jobId": 158936854105,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact 18f92c09de2f491b78e0ec7cba6f194c91234ca6 · 두 탭 동시 요청, 계정 구분, 미열람 중요정보 종합과 KST 자정 경계 · 2935차 판정 기록 참조."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "D",
+      "currentRoute": "A"
+    },
+    {
+      "id": "25-80",
+      "stage": "D2",
+      "original": "사용자 확인 후 당일 팝업 재표시 금지; 상세조건: 확인·닫기 후 당일 메뉴 이동/새로고침/로그아웃·재접속/신규·악화 위험에도 자동 재표시 금지.",
+      "scope": "같은 브라우저의 기록 유지 선택 시 확인·닫기 후 메뉴 이동과 새로고침·합성 계정 전환·재접속·신규 위험과 악화에서 당일 재표시 차단",
+      "remaining": [
+        "실제 로그인·로그아웃, 서버와 기기 간 동기화 및 운영수용 미확인. 기본 무저장 체험은 창 종료 시 초기화"
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-alert-policy.mjs",
+          "blob": "59f8745a2ca22cdc2853557b9567d2a30904c563"
+        },
+        {
+          "path": "src/analysis/common-alert-review.mjs",
+          "blob": "e19f682f19cba5ddb2ebb20c13d25b587501822a"
+        },
+        {
+          "path": "src/analysis/demo-popup-receipts.mjs",
+          "blob": "1ab6b6d04b41551cbe2e59235f953c4ba46527f0"
+        },
+        {
+          "path": "src/ui/common-warning-summary.mjs",
+          "blob": "9c25026bb59204dc88604cdc6b226eef6c047928"
+        },
+        {
+          "path": "src/ui/common-alert-review-panel.mjs",
+          "blob": "0e65fb3c603a2007be23df8141f3557eefe45ab9"
+        },
+        {
+          "path": "tests/common-alert-review.test.mjs",
+          "blob": "2250f4f69859c93615d3ea7b62615a392c18d77e"
+        },
+        {
+          "path": "tests/common-alert-review.browser.test.mjs",
+          "blob": "4670578136b924ac91771a7701b16ec0f45915ff"
+        }
+      ],
+      "ci": {
+        "runId": 51434843451,
+        "jobId": 158936854105,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact 18f92c09de2f491b78e0ec7cba6f194c91234ca6 · 확인 및 Escape 닫기, 새 문서와 재접속, 신규 위험, 다음 날 재표시 및 기록 삭제 · 2935차 판정 기록 참조."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "D",
+      "currentRoute": "A"
     }
   ],
   "pending": [
@@ -17330,13 +17480,13 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 345,
+    "developmentCompletionVerified": 348,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 345,
+      "A": 348,
       "B": 91,
       "C": 61,
-      "D": 38
+      "D": 35
     }
   },
   "authorization": {
