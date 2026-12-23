@@ -76,3 +76,25 @@ test('overlap audit is chronological and shares the endpoint with the following 
  assert.equal(inspect(cases,1).scores.eligible,2);
  assert.equal(inspect(cases,1).scores.down,1);
 });
+
+test('a re-entry must retain the line and finish above the initial confirmation close',()=>{
+ const run=price=>inspect(monthlyReentry(rows.map(x=>x.date==='2020-08-01'?{...x,close:price}:x),opts),1);
+ assert.equal(run(119).breaks.unconfirmed,1);
+ assert.equal(run(120).breaks.unconfirmed,1);
+ assert.equal(run(121).breaks.candidate,1);
+ const short=inspect(monthlyReentry(rows,{...opts,asOf:'2020-07-31'}),1);
+ assert.equal(short.audit[0].breakReview,undefined);
+ assert.equal(short.scores.pending,1);
+});
+test('later re-break is bounded by the selected horizon even if prices recover again',()=>{
+ const prices=rows.map(x=>({...x,close:({'2020-08-01':125,'2020-08-31':60,'2020-09-30':130,'2020-10-01':132})[x.date]??x.close}));
+ const cases=monthlyReentry(prices,opts);
+ assert.equal(inspect(cases,1).breaks.candidate,1);
+ assert.equal(inspect(cases,1).audit[0].outcome.secondBreak,null);
+ const r=inspect(cases,3);
+ assert.equal(r.audit[0].outcome.secondBreak,'2020-09-01');
+ assert.equal(r.audit[0].outcome.endSide,'above');
+ assert.equal(r.breaks.recrossed,1);
+ assert.equal(r.breaks.candidate,0);
+ assert.equal(Object.values(r.breaks).reduce((a,b)=>a+b,0),r.scores.down);
+});

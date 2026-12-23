@@ -847,9 +847,12 @@ test('824 monthly event shows confirmed 1 and 12 month outcome path, incomplete 
  assert.match(await july.innerText(),/기간 내 재진입 미확인/);
  await monthly.locator('select').selectOption('3');
  assert.match(await july.innerText(),/재진입 확인 2020-11-01/);
+ assert.match(await monthly.locator('[data-false-break-review="3"]').innerText(),/거짓 이탈 검토 후보 1건/);
+ assert.match(await july.innerText(),/거짓 이탈 검토 후보/);
  assert.match(await monthly.locator('[data-monthly-recovery="3"]').innerText(),/기간 내 재진입 · 기준가 상회 1건/);
  await monthly.locator('select').selectOption('1');
- assert.doesNotMatch(await july.innerText(),/2020-11-01/);
+ assert.doesNotMatch(await july.innerText(),/2020-11-01|거짓 이탈 검토 후보/);
+ assert.match(await monthly.locator('[data-false-break-review="1"]').innerText(),/재진입 미확인 1건/);
  await p.locator('#edRows button').filter({hasText:'2020-07-31'}).click();const one=p.locator('#edFollow tr').filter({has:p.locator('td').filter({hasText:/^1개월$/})}),long=p.locator('#edFollow tr').filter({has:p.locator('td').filter({hasText:/^12개월$/})});
  assert.equal(await one.getAttribute('data-follow-direction'),'up');assert.notEqual(await long.getAttribute('data-follow-path'),'unclassified');assert.match(await long.innerText(),/2021-07-31.*확인 2021-08-01/s);assert.deepEqual(errors,[]);
  }finally{await c.close();}}}finally{await browser.close();}

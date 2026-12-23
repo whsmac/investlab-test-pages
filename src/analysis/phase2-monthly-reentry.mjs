@@ -16,7 +16,7 @@ export function monthlyReentry(rows,{ticker,from,to,asOf=to}){
   const e=history.events.find(x=>x.date===s.date);
   if(!e||e.date>to)continue;
   const {group,index}=positions.get(e.confirmationDate);
-  let recovery=null,last=0,firstBelow=null,firstReturn=null;
+  let recovery=null,secondBreak=null,last=0,firstBelow=null,firstReturn=null;
   const outcomes=[];
   let peak=group[index].close,mdd=0,j=index;
   for(let n=1;i+n<history.series.length;n++){
@@ -25,6 +25,7 @@ export function monthlyReentry(rows,{ticker,from,to,asOf=to}){
    last=n;
    if(e.direction==='down'&&!recovery&&t.ma!==null&&t.close>t.ma)
     recovery={months:n,date:t.date,known:t.confirmationDate};
+   if(recovery&&t.ma!==null&&t.close<t.ma)secondBreak??=t.confirmationDate;
    if(horizons.includes(n)){
     while(j<end.index){
      const price=group[++j].close;
@@ -35,7 +36,8 @@ export function monthlyReentry(rows,{ticker,from,to,asOf=to}){
     }
     const change=100*(group[j].close/group[index].close-1);
     outcomes.push({months:n,end:t.confirmationDate,change,mdd,firstBelow,firstReturn,
-     reentryKnown:recovery?.known??null,
+     reentryKnown:recovery?.known??null,secondBreak,
+     endSide:!Number.isFinite(t.ma)?'unknown':t.close>t.ma?'above':t.close<t.ma?'below':'equal',
      hit:e.direction==='down'?change<0:change>0,reentered:e.direction==='down'?!!recovery:null});
    }
    if(n>=12&&(recovery||e.direction==='up'))break;
@@ -55,6 +57,7 @@ export function monthlyOutcomeReview(cases,months){
  const scores={eligible:0,overlap:0,pending:0,hits:0,rising:0,flat:0,down:0,reentered:0};
  const totals=()=>({above:0,equal:0,below:0});
  const down={reentered:totals(),notReentered:totals(),fell:0,returned:0,relapsed:0};
+ const breaks={candidate:0,recrossed:0,noRecovery:0,unconfirmed:0,unknown:0};
  const audit=[];
  let last=null;
  const sorted=[...cases].sort((a,b)=>a.known.localeCompare(b.known)||a.date.localeCompare(b.date));
@@ -71,6 +74,11 @@ export function monthlyOutcomeReview(cases,months){
   if(o.change===0)scores.flat++;
   if(c.direction!=='down')continue;
   scores.down++;
+  // Descriptive retrospective screen only. Re-entry alone cannot establish a false break.
+  row.breakReview=!Number.isFinite(o.change)||!['above','equal','below'].includes(o.endSide)?'unknown':
+   !o.reentered?'noRecovery':o.secondBreak?'recrossed':
+   o.endSide==='above'&&o.change>0?'candidate':'unconfirmed';
+  breaks[row.breakReview]++;
   if(o.reentered)scores.reentered++;
   const g=o.reentered?down.reentered:down.notReentered;
   g[o.change>0?'above':o.change<0?'below':'equal']++;
@@ -80,7 +88,7 @@ export function monthlyOutcomeReview(cases,months){
    if(o.change<0)down.relapsed++;
   }
  }
- return {scores,down,audit};
+ return {scores,down,breaks,audit};
 }
 
 // Conditional on a monthly break. Compare two binary decline flags on identical dates.

@@ -698,7 +698,7 @@ function renderReentry(parent,rows,options){
  const output=append(panel,'div','');
  function draw(){
   output.replaceChildren();
-  const n=Number(select.value),{scores:s,down,audit}=monthlyOutcomeReview(cases,n);
+  const n=Number(select.value),{scores:s,down,breaks,audit}=monthlyOutcomeReview(cases,n);
   append(output,'p','방향 일치 '+s.hits+'/'+s.eligible+'건 · 같은 표본 상승 '+s.rising+'건 · 보합 '+s.flat+'건 · 이탈 후 기간 내 재진입 '+s.reentered+'/'+s.down+'건 · 중복 제외 '+s.overlap+'건 · 관측 부족 '+s.pending+'건');
   const summary=append(output,'section','');summary.dataset.monthlyRecovery=String(n);
   append(summary,'h4','이탈 확인일 종가와 '+n+'개월 뒤 종가 비교');
@@ -709,7 +709,12 @@ function renderReentry(parent,rows,options){
    }
    append(summary,'p','기준가를 밑돈 사례 '+down.fell+'건 중 다시 기준가 이상에 도달 '+down.returned+'건 · 그중 종료 시 하회 '+down.relapsed+'건');
   }
-  append(output,'p','선택 기간 안에 확인한 결과만 표시합니다. 재진입만으로 거짓 이탈을 판정하지 않습니다.');
+  const descriptions={candidate:'거짓 이탈 검토 후보',recrossed:'재진입 뒤 다시 이탈',noRecovery:'재진입 미확인',unconfirmed:'재진입 후 종료 조건 미충족',unknown:'판단 자료 부족'};
+  const review=append(output,'section','');review.dataset.falseBreakReview=String(n);
+  append(review,'h4','거짓 이탈 후보 · 사후 검토');
+  append(review,'p','선택 기간에 5개월선을 다시 상회하고 이후 월말에 한 번도 밑돌지 않았으며, 마지막 월말도 선 위이고 종료 확인일 종가가 최초 이탈 확인일 종가보다 높을 때만 후보입니다. 실제 거짓 경보로 확정하지 않습니다.');
+  if(s.down)append(review,'p',Object.entries(breaks).map(([key,count])=>descriptions[key]+' '+count+'건').join(' · '));
+  else append(review,'p','완료된 하향 이탈 표본 없음 · 판단 보류');
   const section=append(output,'section','');
   section.dataset.pairedBreaks=String(n);
   append(section,'h4','이탈한 달에 200일선도 하향 돌파했다면');
@@ -734,6 +739,7 @@ function renderReentry(parent,rows,options){
    if(!o)continue;
    if(c.direction==='down'){
     row.textContent+=o.reentryKnown?' · 재진입 확인 '+o.reentryKnown:' · 기간 내 재진입 미확인';
+    if(c.breakReview)row.textContent+=' · '+descriptions[c.breakReview]+(o.secondBreak?' (재이탈 확인 '+o.secondBreak+')':'');
     if(o.firstBelow)row.textContent+=' · 기준가 하회 '+o.firstBelow+(o.firstReturn?' · 회복 '+o.firstReturn:' · 회복 미확인');
    }
    row.textContent+=' · '+o.end+' 수익률 '+fmt(o.change)+'% · 최대낙폭 '+fmt(o.mdd)+'%';
