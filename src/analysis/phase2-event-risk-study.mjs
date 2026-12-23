@@ -99,3 +99,22 @@ export function groupNewRiskObservations(members){
  const utc=s=>new Date(parseResearchInstant(s)).toISOString();
  return {count:fresh.length,observed:group(x=>x.observationDate),published:group(x=>utc(x.publishedAt)),available:group(x=>utc(x.availableAt))};
 }
+
+// Input is the single continuous price segment containing the selected event.
+// Resolve the last observed close by the selected UTC day, never a later session.
+export function eventMarketAt(segment,through,volumeAt=()=>null){
+ const eligible=segment.filter(x=>x.date>=RESEARCH_START&&x.date<=through);
+ const current=eligible.at(-1);
+ if(!current||!Number.isFinite(current.close)||current.close<=0)return null;
+ const gap=base=>{
+  const change=100*(current.close/base-1);
+  return Number.isFinite(base)&&base>0&&Number.isFinite(change)?change:null;
+ };
+ const returns=[1,5,20].map(n=>({n,pct:gap(eligible.at(-1-n)?.close)}));
+ const averages=[5,20,60,200].map(n=>{
+  const mean=eligible.length>=n?eligible.slice(-n).reduce((sum,r)=>sum+r.close/n,0):null;
+  return {n,pct:gap(mean)};
+ });
+ const v=volumeAt(current.date);
+ return {date:current.date,returns,averages,volumePct:v?.date===current.date&&v.status==='available'&&Number.isFinite(v.changePct)?v.changePct:null};
+}

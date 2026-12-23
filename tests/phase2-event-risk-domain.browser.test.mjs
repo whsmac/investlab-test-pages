@@ -47,7 +47,16 @@ test('344 event risk-domain detail for selected structural case',async()=>{
  const heat=page.locator('#erMatrix tr[data-risk-domain="R03"]');
  await heat.locator('button[data-checkpoint="D-1"]').click();
  assert.equal(await page.locator('#erCheckpoint').inputValue(),'D-1');
- const history=page.locator('[data-vintage-history="I10"]').first();
+ const comparison=page.locator('#erMarketComparison');
+ assert.equal(await comparison.getAttribute('data-domain'),'R03');
+ assert.equal(await comparison.getAttribute('data-checkpoint'),'D-1');
+ assert.match(await comparison.innerText(),/거래량 미확인/);
+ assert.equal(await comparison.locator('[data-market-date]').last().getAttribute('data-market-date'),expected[0].qualificationDate);
+ await page.locator('#erCheckpoint').selectOption('D-7');
+ assert.equal(await comparison.getAttribute('data-checkpoint'),'D-7');
+ for(const d of await comparison.locator('[data-market-date]').evaluateAll(nodes=>nodes.map(n=>n.dataset.marketDate).slice(0,-1)))assert.ok(d<=date(7));
+ await page.locator('#erCheckpoint').selectOption('D-1');
+  const history=page.locator('[data-vintage-history="I10"]').first();
  assert.match(await history.textContent(),/조회 판본 pre · 값 4.*차이.*3$/);
  await history.locator('..').locator('summary').click();
  await history.locator('..').locator('select').first().selectOption('1');

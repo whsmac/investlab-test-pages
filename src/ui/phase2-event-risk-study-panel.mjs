@@ -1,4 +1,4 @@
-import {groupNewRiskObservations} from '../analysis/phase2-event-risk-study.mjs';
+import {eventMarketAt,groupNewRiskObservations} from '../analysis/phase2-event-risk-study.mjs';
 import {readStudyInput,studyWithScores} from '../analysis/event-domain-heatmap.mjs';
 const $=id=>document.getElementById(id),add=(p,t,s='')=>{const n=document.createElement(t);n.textContent=s;p.append(n);return n;};
 const fmt=n=>Number.isFinite(n)?n.toLocaleString('ko-KR',{maximumFractionDigits:3}):'—';
@@ -72,10 +72,10 @@ function drawHeatmap({columns,rows}){
  for(const c of columns)add(totals,'td',c.comparable?c.rising+'/'+c.comparable:'—');
  add(box,'h4','지표 자료 확보율');
 }
-function wipe(){$('erHeatmap')?.remove();$('erCohorts')?.remove();for(const id of ['erMatrix','erIndicators','erDetail'])$(id).replaceChildren();$('erCheckpoint').replaceChildren();$('erCheckpoint').disabled=true;$('erDomain').replaceChildren();$('erDomain').disabled=true;}
+function wipe(){$('erMarketComparison')?.remove();$('erHeatmap')?.remove();$('erCohorts')?.remove();for(const id of ['erMatrix','erIndicators','erDetail'])$(id).replaceChildren();$('erCheckpoint').replaceChildren();$('erCheckpoint').disabled=true;$('erDomain').replaceChildren();$('erDomain').disabled=true;}
 function reset(){++epoch;packet=null;$('erFile').value='';wipe();$('erStatus').textContent='위험지표 자료 미연결 · 위험판단 보류';}
-export function setRiskStudyEvent(e,{clearPacket=false}={}){
- event=e?{date:e.date,ticker:e.ticker,id:e.id}:null;if(clearPacket){reset();$('erConsent').checked=false;$('erFile').disabled=true;}
+export function setRiskStudyEvent(e,{clearPacket=false,segment=[],volumeAt}={}){
+ event=e?{date:e.date,ticker:e.ticker,id:e.id,segment,volumeAt}:null;if(clearPacket){reset();$('erConsent').checked=false;$('erFile').disabled=true;}
  render();
 }
 function render(){
@@ -103,6 +103,7 @@ function render(){
     b.setAttribute('aria-pressed',String(active));b.style.outline=active?'2px solid currentColor':'';
    }
    const members=s.indicators.filter(i=>domain.value==='all'||i.domainId===domain.value);
+   showMarketComparison(s,members,domain.value);
    const cohort=groupNewRiskObservations(members);
    add($('erDetail'),'span',' 새 관측일의 동일 날짜 묶음 '+cohort.observed.length+'개 · 공표 및 위험 동시성 미검증.');
    $('erCohorts')?.remove();
@@ -152,3 +153,28 @@ $('erFile').onchange=async()=>{const f=$('erFile').files[0];reset();const token=
 const guide=add($('erStudy'),'p','지표만 볼 때는 기존 V1 파일을 사용하세요. 연구점수 히트맵은 V2 파일에서 열립니다. risk에 기존 V1 자료, reviews에 같은 지수의 분야별 구성점수 기록을 넣으세요. 시각은 각 기준일 UTC 23:59:59.999Z입니다.');
 guide.className='muted';
 $('erStatus').before(guide);
+
+
+function showMarketComparison(snapshot,members,domain){
+ $('erMarketComparison')?.remove();
+ if(!event?.segment.length)return;
+ const box=document.createElement('section');box.id='erMarketComparison';
+ $('erDetail').after(box);box.dataset.checkpoint=snapshot.label;box.dataset.domain=domain;
+ add(box,'h4','사건 전 위험지표와 시장 관측 비교');
+ const available=members.filter(m=>m.status==='available-for-review');
+ const count=direction=>available.filter(m=>m.rawDirection===direction).length;
+ const total=count('increasing')+count('decreasing')+count('unchanged');
+ add(box,'p',snapshot.label+' · '+snapshot.asOf.slice(0,10)+' 마감 기준 · 지표 검토 가능 '+available.length+'/'+members.length+
+  '개 · 원수치 증가 '+count('increasing')+' · 감소 '+count('decreasing')+' · 동일 '+count('unchanged')+' · 방향 미확인 '+(available.length-total));
+ const percent=n=>Number.isFinite(n)?fmt(n)+'%':'미확인';
+ for(const [title,date] of [['기준시점까지 마지막 관측',snapshot.asOf.slice(0,10)],['사건일 (사후 대조)',event.date]]){
+  const market=eventMarketAt(event.segment,date,event.volumeAt);
+  if(!market){add(box,'p',title+' · 같은 연속 구간의 관측 없음');continue;}
+  const group=add(box,'div','');group.dataset.marketDate=market.date;
+  add(group,'strong',title+' '+market.date);
+  add(group,'p','변동률 · '+market.returns.map(x=>x.n+'일 '+percent(x.pct)).join(' · '));
+  add(group,'p','이동평균 대비 종가 · '+market.averages.map(x=>x.n+'일 '+percent(x.pct)).join(' · '));
+  add(group,'p','직전 20개 관측 평균 대비 거래량 '+percent(market.volumePct));
+ }
+ add(box,'p','기간은 입력 관측 수입니다. 거래량 결측은 대체하지 않습니다. 사건일 값은 사전 위험 판단에서 제외하며 인과관계와 위험 방향은 미확인입니다.');
+}

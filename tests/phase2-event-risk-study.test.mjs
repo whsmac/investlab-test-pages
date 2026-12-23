@@ -93,3 +93,17 @@ test('no direction pair across stale or missing data, flat is not a reversal',()
  assert.equal(run(90).directionPair.state,'flat');
  assert.equal(run(3).directionPair,null);
 });
+
+import {eventMarketAt} from '../src/analysis/phase2-event-risk-study.mjs';
+test('checkpoint excludes later prices, uses the latest prior date and its exact volume',()=>{
+ const rows=[100,100,100,100,120,999].map((close,i)=>({date:'2020-01-0'+(i===5?8:i+1),close}));
+ const v=eventMarketAt(rows,'2020-01-07',date=>({date,changePct:0,status:'available'}));
+ assert.equal(v.date,'2020-01-05');
+ assert.ok(Math.abs(v.returns[0].pct-20)<1e-8);
+ assert.equal(v.returns[1].pct,null);
+ assert.ok(Math.abs(v.averages[0].pct-100*(120/104-1))<1e-8);
+ assert.equal(v.averages[1].pct,null);assert.equal(v.volumePct,0);
+ assert.equal(eventMarketAt(rows,'2020-01-05',()=>({date:'2020-01-08',changePct:1,status:'available'})).volumePct,null);
+ assert.equal(eventMarketAt(rows,'2019-12-31'),null);
+ assert.equal(eventMarketAt([{date:'1999-12-31',close:500},...rows],'2020-01-01').returns[0].pct,null);
+});

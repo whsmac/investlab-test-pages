@@ -37,3 +37,13 @@ test('906 coverage distinguishes declared input slots, zero and missing values w
  r.paired=100;assert.equal(describeManualVolumeCoverage(s).paired,2);assert.equal(describeManualVolumeCoverage({...s}),null);assert.equal(describeManualVolumeCoverage(parseManualEventCsv('Date,Close\n2020-01-01,10\n2020-01-02,11',o).series.NDX),null);
  assert.ok(!JSON.stringify(s).includes('volume'));
 });
+
+import {eventMarketAt} from '../src/analysis/phase2-event-risk-study.mjs';
+test('market comparison uses the checkpoint volume, not a subsequent event value or a missing baseline',()=>{
+ const series=input(rows);
+ const at=i=>eventMarketAt(series.segments[0],rows[i].date,date=>describeManualVolume(series,[date]).rows[0]);
+ assert.equal(at(19).volumePct,null);
+ assert.equal(at(20).volumePct,200);
+ assert.equal(at(21).volumePct,-100);
+ assert.ok(Math.abs(at(20).returns[2].pct-20)<1e-8);
+});
