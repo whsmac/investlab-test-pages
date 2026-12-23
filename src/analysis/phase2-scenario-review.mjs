@@ -26,3 +26,28 @@ export function reviewScenarioLog(p,{consent=false,asOf}={}){
  return {id:p.id,ticker:p.ticker,issuedAt:p.issuedAt,horizon:p.horizon,original,current:bands(current),conditions:clone(p.conditions),rationale:p.rationale,history,state,version,sourceVerified:false,immutableArchive:false,probability:null,actualForecast:false,modelEligible:false,operationalAlert:false};
 }
 export function appendScenarioReview(p,review,opts){reviewScenarioLog(p,opts);const next={...clone(p),reviews:[...clone(p.reviews),clone(review)]};reviewScenarioLog(next,opts);return next;}
+
+// Apply the same hypothetical return to historical boundaries, never to a live model.
+export function compareScenarioBands(review,pct){
+ req(Number.isFinite(pct)&&pct>=-100,'가정 수익률은 -100% 이상이어야 합니다.');
+ const versions=[{version:1,at:review.issuedAt,bands:review.original},
+  ...review.history.filter(v=>v.action==='revise').map(v=>({version:v.version,at:v.reviewedAt,bands:v.bands}))];
+ return versions.map(({version,at,bands})=>({
+  version,at,category:pct<bands.sideways.min?'decline':pct<bands.rise.min?'sideways':'rise'
+ }));
+}
+
+export function scenarioCheckChanges(review){
+ return review.history.map((v,i)=>{
+  const previous=review.history[i-1];
+  const cutoff=instant(previous?.reviewedAt??review.issuedAt);
+  const checks=TRIGGER_IDS.map(key=>{
+   const current=v.checks[key],prior=previous?.checks[key];
+   const comparable=!!prior&&prior.status!=='unknown'&&current.status!=='unknown';
+   return {key,previous:prior?.status??null,current:current.status,
+    changed:comparable?prior.status!==current.status:null,
+    newlyAvailable:current.status==='unknown'?null:instant(current.availableAt)>cutoff};
+  });
+  return {at:v.reviewedAt,checks};
+ });
+}

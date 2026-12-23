@@ -247,7 +247,7 @@ test('609 separate index thresholds change only the intended index hit count and
    const total=host.querySelector('[data-review-pending]').textContent;
    const n=host.querySelectorAll('[data-review-event]').length;
    const first=host.querySelector('[data-review-event]').closest('details');
-   const count=()=>first.querySelectorAll('div p').length;
+   const count=()=>first.querySelectorAll(':scope > div > p').length;
    const closed=count();
    first.open=true;first.ontoggle();
    const opened=count();
