@@ -31,3 +31,30 @@ test('pinned source index covers cited paths without asserting acceptance or unc
  const r=auditRequirementSourceIndex(trace,index);assert.deepEqual(r.issues,[]);assert.equal(r.actualCompletionVerified,false);assert.equal(r.sourceContentVerified,false);assert.equal(r.expected,index.references.length);
  for(const mutate of [x=>x.references.pop(),x=>x.references.push(x.references[0]),x=>x.references[0].requirementIds.push('not-in-trace'),x=>{x.references[0].ref='fake';x.references[0].status='reference-located';}]){const bad=structuredClone(index);mutate(bad);assert.ok(auditRequirementSourceIndex(trace,bad).issues.length);}
 });
+
+import {requirementEvidenceLinks} from '../scripts/audit-phase2-requirements.mjs';
+test('23-192 source, exact verified extract, calculations and each monthly requirement stay connected',()=>{
+ const read=p=>readFileSync(new URL('../docs/phase2/'+p,import.meta.url),'utf8');
+ const trace=read('requirements-traceability.csv'),index=JSON.parse(read('requirement-source-reference-index-20261215.json'));
+ const {archive}=JSON.parse(read('recovered-index-evidence-20261215.json'));
+ const replay=read('research/monthly-replay-20261224.json');
+ const links=(id,source=index,a=archive,output=replay)=>requirementEvidenceLinks(trace,source,id,{archive:a,replay:output});
+ const columns=['down','transient','outcomes','paired','contextChecks','checkedPaths'];
+ for(const [i,k] of columns.entries()){
+  const {monthly:m,actualAcceptanceInferred}=links('23-'+(i+187));
+  assert.equal(actualAcceptanceInferred,false);
+  assert.equal(m.rows.length,4);
+  assert.equal(m.input.historySha256,archive.historySha256);
+  assert.equal(m.input.persistentBackupVerified,false);
+  assert.ok(m.trace.endsWith('#L'+(361+i)));
+  for(const url of [m.source,m.inventory,m.report,m.output,m.script,m.trace])assert.match(url,/\/blob\/[0-9a-f]{40}\//);
+  assert.ok(m.rows.every(x=>Object.hasOwn(x,k)&&Object.hasOwn(x,'paired')===(i===3)));
+ }
+ assert.equal(links('23-193').monthly,null);
+ assert.throws(()=>links('23-192',index,{...archive,id:999}));
+ assert.throws(()=>links('23-192',index,archive,replay.replace('"down": 4','"down": 0')));
+ const altered=structuredClone(index);
+ altered.references.find(x=>x.path.endsWith('source-23-187-192-response.md')).blobSha='a'.repeat(40);
+ assert.throws(()=>links('23-192',altered));
+ assert.throws(()=>links('23-999'));
+});

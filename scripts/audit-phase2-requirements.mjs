@@ -266,6 +266,46 @@ export function buildRequirementCorrespondenceIndex(trace,mapping,triage,ledger,
 }
 export function requirementCorrespondence(trace,mapping,triage,ledger,id,register=null){return buildRequirementCorrespondenceIndex(trace,mapping,triage,ledger,register).get(id);}
 
+// Stable navigation only. Shared source documents never transfer a sibling's verdict.
+const repo='https://github.com/whsmac/investlab-test-pages';
+const monthlyRef='e940b659a8d0c67088e6c7f2eb23b28ed0d994d9';
+const monthlySource='docs/phase2/requirements/source-23-187-192-response.md';
+const monthlyColumns={
+ '23-187':['up','down'],'23-188':['transient','confirmedMonths'],
+ '23-189':['outcomes','checkedPaths'],'23-190':['paired'],'23-191':['contextChecks'],
+ '23-192':['confirmedMonths','checkedPaths','contextChecks']
+};
+export function requirementEvidenceLinks(trace,index,id,{archive,replay}={}){
+ const audit=auditRequirementSourceIndex(trace,index);
+ if(audit.issues.length||requirementTextFingerprint(trace)!==APPROVED_BASELINE_SHA256)throw Error('원안 대조 필요');
+ if(!parseQuotedCsv(trace).slice(1).some(r=>r[0]===id))throw Error('요구사항 ID 확인 필요');
+ const documents=index.references.filter(r=>r.requirementIds.includes(id)).map(r=>({
+  path:r.path,status:r.status,blob:r.blobSha,url:r.status==='reference-located'?repo+'/blob/'+r.ref+'/'+r.path:null
+ }));
+ const result={documents,monthly:null,actualAcceptanceInferred:false};
+ if(!Object.hasOwn(monthlyColumns,id))return result;
+ const source=documents.find(d=>d.path===monthlySource);
+ if(source?.blob!=='6a68f7b56851a90a219bb5adb4ecef7d433d1c8b'||source.url!==repo+'/blob/'+APPROVED_BASELINE_COMMIT+'/'+monthlySource)
+  throw Error('월봉 원안 판본 불일치');
+ if(typeof replay!=='string'||createHash('sha256').update(replay).digest('hex')!=='8388a877bceb2fcfccdc049aee54ee44c9d50bacd1d5c4a6e2bf50a7b4202dad')
+  throw Error('월봉 대조 결과 판본 불일치');
+ const data=JSON.parse(replay);
+ if(archive?.historySha256!==data.historySha256||archive.historyEntry!=='research/history.json'||
+  archive.sha256!=='baf385fd4253c26d60c35a82e79cd7c52074c9146a62fdeb05329707a46b099f'||
+  archive.runId!==47607409680||archive.id!==15969464563)throw Error('월봉 입력 자료 연결 불일치');
+ const base=repo+'/blob/'+monthlyRef+'/';
+ result.monthly={source:source.url,proposalBlob:source.blob,
+  trace:base+'docs/phase2/requirements-traceability.csv#L'+(361+Number(id.slice(3))-187),
+  inventory:base+'docs/phase2/recovered-index-evidence-20261215.json',
+  input:{run:repo+'/actions/runs/'+archive.runId,artifactId:archive.id,zipSha256:archive.sha256,
+   entry:archive.historyEntry,historySha256:data.historySha256,persistentBackupVerified:false},
+  report:base+'docs/phase2/research/residual-2750-monthly-20261224.md',
+  script:base+'scripts/replay-monthly-requirements.mjs',output:base+'docs/phase2/research/monthly-replay-20261224.json',
+  rows:data.results.map(x=>Object.fromEntries(['ticker','from','through',...monthlyColumns[id]].map(k=>[k,x[k]]))),
+  calendarVerified:false,modelEligible:false};
+ return result;
+}
+
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  const root=execFileSync('git',['rev-parse','--show-toplevel'],{encoding:'utf8'}).trim();
  const read=p=>readFileSync(resolve(root,'docs/phase2',p),'utf8');
@@ -284,7 +324,13 @@ if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  r.cboeScope=auditCboeProjectScope(JSON.parse(read('cboe-source-rights-review-20261215.json')));
  r.issues.push(...r.completionOverlay.issues,...r.supersessions.issues,...r.conflictRegister.issues,...r.cboeScope.issues);
  // Optional exact requirement correspondence without changing either source table.
- const args=process.argv.slice(2);if(args.length){if(args.length!==2||args[0]!=='--id')throw Error('Usage: node scripts/audit-phase2-requirements.mjs [--id <requirement-id>]');r.correspondence=requirementCorrespondence(trace,read('integrated-execution-mapping.csv'),triage,ledger,args[1],register);}
+ const args=process.argv.slice(2);if(args.length){if(args.length!==2||args[0]!=='--id')throw Error('Usage: node scripts/audit-phase2-requirements.mjs [--id <requirement-id>]');r.correspondence=requirementCorrespondence(trace,read('integrated-execution-mapping.csv'),triage,ledger,args[1],register);
+  const monthly=Object.hasOwn(monthlyColumns,args[1])?{
+   archive:JSON.parse(read('recovered-index-evidence-20261215.json')).archive,
+   replay:read('research/monthly-replay-20261224.json')
+  }:{};
+  r.correspondence.links=requirementEvidenceLinks(trace,JSON.parse(read('requirement-source-reference-index-20261215.json')),args[1],monthly);
+ }
  console.log(JSON.stringify(r,null,2));if(r.issues.length)process.exitCode=1;
 }
 
