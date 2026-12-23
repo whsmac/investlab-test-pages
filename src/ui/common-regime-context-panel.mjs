@@ -41,7 +41,27 @@ export function attachRegimeContextReview(dialog){
   if(reason)d.append(el('p',reason+' · 개별 사례에서 원본을 확인하세요.'));
   else{
    d.append(el('p','실측 수익률 '+g.actualReturnPct.toFixed(2)+'% · 실측 가용 선언 '+phase[g.outcomePhase]+' (UTC)'));
-   for(const m of g.models)d.append(el('p',model(m.modelId)+' '+m.modelVersion+' · '+m.seriesId+' 버전 '+m.version+' · 예측 '+m.predictedReturnPct.toFixed(2)+'% · 오차 '+m.errorPctPoints.toFixed(2)+'%p · 방향 '+(m.directionMatch?'일치':'불일치')));
+   const results=el('div');
+   function drawModels(strict){
+    results.replaceChildren();
+    const selected=strict?g.models.filter(m=>m.atIssue&&m.recordPhase==='before'):g.models;
+    if(selected.length<2){
+     results.append(el('p','조건을 충족한 모델이 2개 미만이어서 비교를 보류합니다.'));
+     return;
+    }
+   for(const m of selected){
+     results.append(el('p',model(m.modelId)+' '+m.modelVersion+' · '+m.seriesId+' 버전 '+m.version+' · 예측 '+m.predictedReturnPct.toFixed(2)+'% · 오차 '+m.errorPctPoints.toFixed(2)+'%p · 방향 '+(m.directionMatch?'일치':'불일치')));
+     const timing=m.delaySeconds===null?'과거 모의':m.atIssue?'발행·기록 일치':'발행 후 '+m.delaySeconds+'초 뒤 기록';
+     results.append(el('p','기록 '+m.recordedAt+' · '+phase[m.recordPhase]+' · '+timing));
+    }
+   }
+   if(g.preEventAtIssueCount!==null){
+    const filter=el('input');filter.type='checkbox';
+    const label=el('label');label.append(filter,' 관측일 전 발행·기록 일치 모델만 보기 ('+g.preEventAtIssueCount+' / '+g.models.length+'개)');
+    filter.onchange=()=>drawModels(filter.checked);
+    d.append(label,el('p','UTC 날짜와 입력 시각 기준입니다. 실제 발행 또는 사건 당시 이용 가능 여부는 미확인입니다.'));
+   }
+   d.append(results);drawModels(false);
    d.append(el('p','동일 관측 기준의 사후 비교입니다. 단일 사례로 모델 순위나 미래 확률을 판단할 수 없습니다.'));
   }
   a.append(d);

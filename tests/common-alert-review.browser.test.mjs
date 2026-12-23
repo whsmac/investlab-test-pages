@@ -5,11 +5,18 @@ test('opt-in fixture popups, same day changes, next day, weekly reservation and 
  assert.match(await p.locator('#rgResults').innerText(),/사례 20개 · 중앙값 5.00%/);assert.match(await p.locator('#rgResults').innerText(),/미래 확률이 아님/);assert.equal(await p.locator('#rgResults a').count(),4);assert.equal(await p.locator('#caDailyPopup').count(),0);
  const priorSession=new Date(Date.parse(obs)-86400000).toISOString().slice(0,10);
  regime.cases=['A','B'].map(id=>({format:'INVESTLAB_FORECAST_CASE_LOCAL_V1',case:{ticker:'NDX',mode:'declared-issued',seriesId:'sample-'+id,version:1,modelId:id,modelVersion:'v1',parametersHash:'a'.repeat(64),inputHash:'b'.repeat(64),baseDate:priorSession,targetDate:obs,issuedAt:priorSession+'T22:00:00Z',recordedAt:priorSession+'T22:00:00Z',inputAvailableThrough:priorSession+'T21:00:00Z',baseClose:100,predictedClose:id==='A'?110:99,observedClose:105,baseAvailableAt:priorSession+'T21:00:00Z',targetAvailableAt:obs+'T21:00:00Z',baseSourceRef:'fixture',targetSourceRef:'fixture'}}));
+ regime.cases[1].case.recordedAt=priorSession+'T22:01:00Z';
  await p.locator('#rgFile').setInputFiles({name:'common.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(regime))});
  await p.locator('#rgRun').click();
  const comparison=p.locator('.rgCommonResults');
  await comparison.locator('summary').click();
  assert.match(await comparison.innerText(),/오차 -6.00%p · 방향 불일치/);
+ assert.match(await comparison.innerText(),/발행 후 60초 뒤 기록/);
+ await comparison.locator('input[type=checkbox]').check();
+ assert.match(await comparison.innerText(),/2개 미만/);
+ assert.doesNotMatch(await comparison.innerText(),/오차 -6/);
+ await comparison.locator('input[type=checkbox]').uncheck();
+ assert.match(await comparison.innerText(),/오차 -6/);
  assert.equal(await p.locator('.rgForecastCase').count(),2);
  await p.locator('#rgClear').click();assert.equal(await p.locator('#rgResults article').count(),0);await p.locator('#caRegimeContext > summary').click();await p.locator('#caForecastChanges > summary').click();await p.locator('#cfConsent').check();const priorDay=new Date(Date.now()-3*86400000).toISOString().slice(0,10),newDay=new Date(Date.now()-86400000).toISOString().slice(0,10),target=new Date(Date.now()+30*86400000).toISOString().slice(0,10),h='a'.repeat(64);const a={seriesId:'s1',version:1,revisionOf:null,ticker:'NDX',modelId:'A',modelVersion:'v1',parametersHash:h,inputHash:h,mode:'declared-issued',baseDate:priorDay,baseClose:100,targetDate:target,issuedAt:priorDay+'T22:00:00Z',recordedAt:priorDay+'T22:00:00Z',inputAvailableThrough:priorDay+'T21:00:00Z',points:[{date:target,value:110}]};const q={format:'INVESTLAB_FORECAST_LOCAL_V1',observations:[],forecasts:[a,{...a,version:2,revisionOf:1,issuedAt:newDay+'T00:00:00Z',recordedAt:newDay+'T00:00:00Z',inputAvailableThrough:newDay+'T00:00:00Z',points:[{date:target,value:105}]}]};await p.locator('#cfFile').setInputFiles({name:'forecast.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(q))});await p.locator('#cfRun').click();await p.waitForFunction(()=>document.querySelector('#cfStatus').textContent.includes('변경 후보 1건'));assert.match(await p.locator('#cfResults').innerText(),/변화 -5.00%p/);
  await p.locator('#cfResults details > summary').click();

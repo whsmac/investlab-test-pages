@@ -98,11 +98,16 @@ function commonForecastResults(cases){
   const status=!finite?'nonfinite':!same?'observation-conflict':!unique?'multiple-versions':'comparable';
   const models=status==='comparable'?items.map(x=>{
    const c=x.packet.case;
+   const recorded=instant(c.recordedAt),issued=instant(c.issuedAt);
    return {modelId:c.modelId,modelVersion:c.modelVersion,seriesId:c.seriesId,version:c.version,
+    recordedAt:new Date(recorded).toISOString(),recordPhase:x.recordPhase,
+    atIssue:c.mode==='declared-issued'&&recorded===issued,
+    delaySeconds:c.mode==='declared-issued'?(recorded-issued)/1000:null,
     predictedReturnPct:x.predictedReturnPct,errorPctPoints:x.errorPctPoints,directionMatch:x.directionMatch};
   }).sort((a,b)=>a.modelId.localeCompare(b.modelId)):[];
   results.push({baseDate:first.baseDate,targetDate:first.targetDate,mode:first.mode,issuedAt:new Date(instant(first.issuedAt)).toISOString(),
    inputThrough:new Date(instant(first.inputAvailableThrough)).toISOString(),outcomePhase:items[0].outcomePhase,
+   preEventAtIssueCount:status==='comparable'&&first.mode==='declared-issued'?models.filter(m=>m.recordPhase==='before'&&m.atIssue).length:null,
    status,models,actualReturnPct:models.length?items[0].actualReturnPct:null,rankingAllowed:false});
  }
  return results.sort((a,b)=>b.targetDate.localeCompare(a.targetDate)||b.issuedAt.localeCompare(a.issuedAt)||b.inputThrough.localeCompare(a.inputThrough)||a.mode.localeCompare(b.mode));

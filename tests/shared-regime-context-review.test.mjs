@@ -78,3 +78,13 @@ test('25-60 no nonfinite comparison when a supplied base is too small',()=>{
  const [g]=compare({...c,case:{...c.case,baseClose:Number.MIN_VALUE}},second({baseClose:Number.MIN_VALUE}));
  assert.equal(g.status,'nonfinite');assert.deepEqual(g.models,[]);
 });
+test('separate same-day delayed records from pre-event issue-time matches',()=>{
+ const [g]=compare(c,second({recordedAt:'2024-01-03T07:01:00+09:00'}));
+ assert.equal(g.preEventAtIssueCount,1);
+ assert.deepEqual(g.models.map(x=>[x.recordPhase,x.atIssue,x.delaySeconds]),[['before',true,0],['before',false,60]]);
+ assert.equal(compare(c,second({recordedAt:'2024-01-03T07:00:00+09:00'}))[0].preEventAtIssueCount,2);
+ const [sim]=compare({...c,case:{...c.case,mode:'historical-simulation'}},second({mode:'historical-simulation'}));
+ assert.equal(sim.preEventAtIssueCount,null);
+ assert.ok(sim.models.every(m=>!m.atIssue&&m.delaySeconds===null));
+ assert.equal(compare(c,second({observedClose:109}))[0].preEventAtIssueCount,null);
+});
