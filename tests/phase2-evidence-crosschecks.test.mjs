@@ -236,3 +236,31 @@ test('17-4 negative returns and declared risk frequency use comparable revisions
  records[2].value=0;assert.equal(run().negative.growthPct,null);
  notes[1].riskMentioned='false';assert.throws(run);
 });
+
+import {reviewInstitutionWarnings,DROP_FORMAT} from '../src/analysis/phase2-evidence-crosschecks.mjs';
+const declaration=r=>({id:r.id,publishedAt:r.publishedAt,availableAt:r.publishedAt,sourceUrl:r.sourceUrl,warning:true,basis:'fixture'});
+function warnings(statements,rows,extra={}){
+ return reviewInstitutionWarnings({format:DROP_FORMAT,ticker:'SPX',threshold:5,statements},[a,{...b,value:90}],
+  {...opts,market:{...market,rows:rows.map(([date,close])=>({date,close}))},...extra}).groups[0];
+}
+test('17-9 a downward revision after the drop is never scored as advance warning even with another drop',()=>{
+ const prices=[['2024-01-18',110],['2024-01-19',100],['2024-02-05',100],['2024-02-06',90]];
+ const g=warnings([declaration(a),declaration(b)],prices);
+ assert.deepEqual(g.rows.map(x=>x.status),['advance','after-drop']);
+ assert.equal(g.rows[0].lead,18);assert.equal(g.rows[1].lead,null);
+ assert.deepEqual(g.parts.map(x=>x.rate),[1,null]);
+ const s=warnings([{...declaration(a),warning:false}],prices);
+ assert.deepEqual(s.rows.map(x=>x.status),['miss','unknown']);
+ assert.deepEqual(s.parts.map(x=>x.rate),[0,null]);
+});
+test('17-9 incomplete, overlapping and unbound evidence stays out of warning denominator',()=>{
+ const rows=[['2024-01-31',100],['2024-02-02',90]];
+ const one=declaration(b);
+ assert.equal(warnings([one],rows).rows[1].status,'overlap');
+ for(const change of [{sourceUrl:'https://example.org/other'},{availableAt:'2024-02-01T12:00:01Z'},{availableAt:'2025-02-01T12:00:01Z'}]){
+  const r=warnings([{...one,...change}],rows);assert.equal(r.rows[1].basis,null);assert.equal(r.parts[1].n,0);
+ }
+ assert.equal(warnings([one],[['2024-02-05',100],['2024-02-06',99]]).rows[1].status,'unobserved');
+ assert.equal(warnings([one],rows,{asOf:'2024-02-02T00:00:00Z'}).rows[1].status,'pending');
+ assert.throws(()=>warnings([one,one],rows));assert.throws(()=>warnings([one],rows,{market:null}));
+});

@@ -1,5 +1,5 @@
 import {boundedSessions} from '../analysis/phase2-bounded-sessions.mjs';
-import {reviewInstitutionPremises,reviewInstitutionDirections,DIRECTION_FORMAT,reviewInstitutionPublishedPaths,PUBLISHED_PATH_FORMAT,reviewInstitutionAvailability,AVAILABILITY_FORMAT} from '../analysis/phase2-evidence-crosschecks.mjs';
+import {DROP_FORMAT,reviewInstitutionWarnings,reviewInstitutionPremises,reviewInstitutionDirections,DIRECTION_FORMAT,reviewInstitutionPublishedPaths,PUBLISHED_PATH_FORMAT,reviewInstitutionAvailability,AVAILABILITY_FORMAT} from '../analysis/phase2-evidence-crosschecks.mjs';
 const $=id=>document.getElementById(id),add=(p,t,s='')=>{const n=document.createElement(t);n.textContent=s;p.append(n);return n;};
 const labels={rates:'금리',inflation:'물가',growth:'경기',earnings:'실적',credit:'신용',liquidity:'유동성',valuation:'밸류에이션',other:'기타',same:'동일 문구',changed:'문구 변경',unknown:'미확인'};
 let records=null,epoch=0;
@@ -124,7 +124,7 @@ disclosure.querySelector('summary').after(guide);
 function reset(){clear();$('ipConsent').checked=false;$('ipFile').disabled=true;}
 $('ipConsent').onchange=()=>{clear();$('ipFile').disabled=!active()||!records||!$('ipConsent').checked;};
 $('ipClear').onclick=reset;
-$('ipFile').onchange=async()=>{const f=$('ipFile').files[0];clear();const n=epoch;try{if(!active()||!f||!f.size||f.size>1000000||!records||!$('ipConsent').checked)throw Error('자료 및 이용조건 확인');const p=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(await f.arrayBuffer()));if(n!==epoch||!active()||!records||!$('ipConsent').checked)return;const opts={consent:true,asOf:new Date().toISOString()};if(p.format===DIRECTION_FORMAT)drawDirections(reviewInstitutionDirections(p,records,opts));else if(p.format===PUBLISHED_PATH_FORMAT)drawPublishedPaths(reviewInstitutionPublishedPaths(p,records,opts));else if(p.format===AVAILABILITY_FORMAT)drawAvailability(reviewInstitutionAvailability(p,records,opts));else draw(reviewInstitutionPremises(p,records,{...opts,calendar:boundedSessions,market:$('institutionActualConsent').checked&&market?.ticker===$('institutionTicker').value?market:null}));}catch(e){if(n===epoch&&active())$('ipStatus').textContent='검토 보류: '+e.message;}finally{if(n===epoch)$('ipFile').value='';}};
+$('ipFile').onchange=async()=>{const f=$('ipFile').files[0];clear();const n=epoch;try{if(!active()||!f||!f.size||f.size>1000000||!records||!$('ipConsent').checked)throw Error('자료 및 이용조건 확인');const p=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(await f.arrayBuffer()));if(n!==epoch||!active()||!records||!$('ipConsent').checked)return;const opts={consent:true,asOf:new Date().toISOString()};if(p.format===DROP_FORMAT)drawWarnings(reviewInstitutionWarnings(p,records,{...opts,calendar:boundedSessions,market:$('institutionActualConsent').checked&&market?.ticker===$('institutionTicker').value?market:null}));else if(p.format===DIRECTION_FORMAT)drawDirections(reviewInstitutionDirections(p,records,opts));else if(p.format===PUBLISHED_PATH_FORMAT)drawPublishedPaths(reviewInstitutionPublishedPaths(p,records,opts));else if(p.format===AVAILABILITY_FORMAT)drawAvailability(reviewInstitutionAvailability(p,records,opts));else draw(reviewInstitutionPremises(p,records,{...opts,calendar:boundedSessions,market:$('institutionActualConsent').checked&&market?.ticker===$('institutionTicker').value?market:null}));}catch(e){if(n===epoch&&active())$('ipStatus').textContent='검토 보류: '+e.message;}finally{if(n===epoch)$('ipFile').value='';}};
 new MutationObserver(changes=>{if(!disclosure.open||changes.some(x=>x.oldValue!==null))reset();}).observe(disclosure,{attributes:true,attributeFilter:['open'],attributeOldValue:true});
 window.addEventListener('pagehide',reset);
 setPremiseStatements(null);
@@ -176,3 +176,30 @@ function drawAvailability(r){
  $('ipStatus').textContent='가용시각 입력 근거 검토 · 실제 최초 가용성 독립 검증 0건 · 모델 반영 없음';
 }
 
+
+const warnHelp=add(disclosure,'p','급락 경고 검토용 JSON은 format에 INVESTLAB_INSTITUTION_DROP_LOCAL_V1, ticker에 지수, threshold에 3 또는 5를 입력합니다. statements 배열에 발표별 id, sourceUrl, publishedAt, availableAt, warning(경고 명시 true, 확인한 비경고 false), basis(근거)를 넣습니다. 같은 지수의 종가 파일이 필요합니다.');
+guide.after(warnHelp);
+function drawWarnings(result){
+ const root=$('ipOutput');
+ add(root,'h3',result.ticker+' · '+result.threshold+'% 이상 급락 전 명시 경고 검토');
+ add(root,'p','발표 전후 각 30일 이내의 연속 입력 종가를 사용하며 목표일까지 비교합니다. 앞선 하락이 있거나 발표일과 하락 구간이 겹치면 적중에서 제외합니다.');
+ add(root,'p','분모는 후속 급락이 관측되고 경고 여부를 확인한 발표 수입니다. 같은 급락이 여러 발표와 연결될 수 있습니다. 미관측을 오경보로 간주하지 않습니다. 표본 수와 자료 누락의 한계로 신뢰도 등급은 보류합니다.');
+ const labels={advance:'사전 경고 일치',miss:'경고 없음 · 이후 급락',unknown:'경고 여부 미확인',mismatch:'발표 원문 불일치',late:'발표 후 근거',overlap:'발표일 중첩', 'after-drop':'급락 이후 발표',pending:'비교 기간 미종료','no-followup':'후속 관측 부족',unobserved:'후속 급락 미관측'};
+ const role=k=>k==='revision'?'수정':'확보 최초';
+ if(!result.groups.length)add(root,'p','비교 가능한 정확한 목표일의 지수 전망 없음');
+ for(const g of result.groups){
+  const box=add(root,'article');box.dataset.warningGroup=g.groupId;
+  add(box,'h4',g.institution+' · '+g.scenario+' · 비교 제외 '+g.excluded.length+'건');
+  for(const x of g.parts)add(box,'p',role(x.role)+' · 발표 '+x.total+'건 · 사전 경고 '+(x.n?x.hits+'/'+x.n+'건 ('+(100*x.rate).toFixed(1)+'%)':'비교 보류')+' · 서로 다른 급락일 '+x.dates+'개');
+  for(const r of g.rows){
+   const row=add(box,'section');row.dataset.warningRecord=r.id;
+   add(row,'strong',role(r.role)+' · '+r.id+' · '+labels[r.status]);
+   add(row,'p',r.publishedAt+' → 목표 '+r.target+' · 후속 관측 '+r.intervals+'구간');
+   if(r.basis)add(row,'p',(r.warning?'경고 명시':'비경고 확인')+' · '+r.basis);
+   if(r.prior)add(row,'p','이전 급락 '+r.prior);
+   if(r.overlap)add(row,'p','중첩 급락 '+r.overlap);
+   if(r.next)add(row,'p','이후 급락 '+r.next+(r.lead===null?'':' · '+r.lead+'달력일 선행'));
+  }
+ }
+ $('ipStatus').textContent='급락 경고 검토 · 입력 발표 기준 · 실제 성과 미검증';
+}

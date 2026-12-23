@@ -39,6 +39,12 @@ test('premise original binding, missing evidence audit and clearing on PC/mobile
    const common=p.locator('[data-common-premise-window="2024-02"]');assert.match(await common.innerText(),/수치 수정 비교 1 \/ 1개 그룹 · 하향 0개/);assert.match(await common.locator('[data-common-premise-topic="rates"]').innerText(),/문구 변경 1 \/ 비교 1 · 미확인 0/);assert.match(await common.locator('[data-common-premise-topic="credit"]').innerText(),/문구 변경 0 \/ 비교 0 · 미확인 1/);
    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);
    assert.match(await common.locator('[data-risk-mention="rates"]').innerText(),/금리 위험 언급 1[/]1개 그룹.*언급 발표 b/);
+   const alert={format:'INVESTLAB_INSTITUTION_DROP_LOCAL_V1',ticker:'SPX',threshold:5,
+    statements:[{id:b.id,sourceUrl:b.sourceUrl,publishedAt:b.publishedAt,availableAt:b.publishedAt,warning:true,basis:'synthetic warning'}]};
+   await p.locator('#ipFile').setInputFiles(file('warning.json',alert));
+   const warning=p.locator('[data-warning-record="b"]');
+   assert.match(await warning.innerText(),/수정 · b · 후속 관측 부족.*경고 명시 · synthetic warning/s);
+   assert.match(await p.locator('[data-warning-group]').innerText(),/확보 최초 · 발표 1건 · 사전 경고 비교 보류/);
    const third={...b,id:'c',publishedAt:'2024-03-01T12:00:00Z',sourceUrl:'https://example.org/c',value:104};
    await p.locator('#institutionFile').setInputFiles(file('three.json',{format:'INVESTLAB_INSTITUTION_LOCAL_V1',records:[third,b,a]}));
    await p.locator('#ipConsent').check();

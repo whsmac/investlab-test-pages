@@ -267,3 +267,47 @@ export function reviewInstitutionAvailability(p,records,opts){
 }
 
 
+
+// Explicit statements only. Never turn a lower target or a missing note into a warning.
+export const DROP_FORMAT='INVESTLAB_INSTITUTION_DROP_LOCAL_V1';
+export function reviewInstitutionWarnings(packet,records,opts){
+ req(optsOK(opts)&&exact(packet,['format','ticker','threshold','statements'])&&packet.format===DROP_FORMAT&&
+  ['NDX','SPX'].includes(packet.ticker)&&[3,5].includes(packet.threshold)&&Array.isArray(packet.statements)&&
+  packet.statements.length>0&&packet.statements.length<=1000,'급락 경고 자료 형식 확인');
+ const {market,asOf,calendar}=opts,{ticker,threshold}=packet;
+ req(market?.consent===true&&market.ticker===ticker&&Array.isArray(market.rows)&&market.rows.length,'같은 지수의 종가 자료와 동의 필요');
+ const history=buildInstitutionHistory(records,{asOf,ticker,unit:'index_points',observations:market.rows,calendar});
+ const timing=reviewInstitutionEventTiming(history,market.rows,{asOf,threshold});
+ const supplied=new Map(),seen=new Set();
+ for(const s of packet.statements){
+  req(exact(s,['id','sourceUrl','publishedAt','availableAt','warning','basis'])&&str(s.id)&&!seen.has(s.id)&&
+   https(s.sourceUrl)&&instant(s.publishedAt)!==null&&instant(s.availableAt)!==null&&typeof s.warning==='boolean'&&str(s.basis),'경고 기록의 중복·시각·명시 근거 확인');
+  seen.add(s.id);
+  if(instant(s.availableAt)<=instant(asOf))supplied.set(s.id,s);
+ }
+ const byId=new Map(history.histories.flatMap(h=>h.entries.map(e=>[e.record.id,e.record])));
+ const groups=timing.groups.map(g=>{
+  const rows=g.rows.map(r=>{
+   const s=supplied.get(r.recordId),original=byId.get(r.recordId);
+   const down=r.links.find(x=>x.direction==='down');
+   const status=!s?'unknown':s.sourceUrl!==original.sourceUrl||instant(s.publishedAt)!==instant(r.publishedAt)?'mismatch':
+    instant(s.availableAt)>instant(r.publishedAt)?'late':
+    down.overlap?'overlap':down.prior?'after-drop':r.window.pending?'pending':
+    !r.window.nextIntervals?'no-followup':down.next?s.warning?'advance':'miss':'unobserved';
+   const bound=s&&!['mismatch','late'].includes(status);
+   return {id:r.recordId,role:r.role,publishedAt:r.publishedAt,target:r.target,status,
+    warning:bound?s.warning:null,basis:bound?s.basis:null,prior:down.prior?.date??null,
+    overlap:down.overlap?.date??null,next:down.next?.date??null,lead:status==='advance'?down.leadCalendarDays:null,
+    intervals:r.window.nextIntervals};
+  });
+  const parts=['first-supplied','revision'].map(role=>{
+   const subset=rows.filter(r=>r.role===role);
+   const events=subset.filter(r=>r.status==='advance'||r.status==='miss');
+   const hits=events.filter(r=>r.status==='advance').length;
+   return {role,total:subset.length,hits,n:events.length,rate:events.length?hits/events.length:null,
+    dates:new Set(events.map(r=>r.next)).size};
+  });
+  return {institution:g.institution,groupId:g.groupId,scenario:g.scenario,excluded:g.excluded,parts,rows};
+ });
+ return {ticker,threshold,groups,sourceVerified:false,modelEligible:false};
+}
