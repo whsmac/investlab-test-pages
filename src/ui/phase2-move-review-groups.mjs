@@ -85,7 +85,9 @@ export function mountMoveReview(root,inputs,typeLabel){
     render();
    }catch(e){if(token===epoch&&box.isConnected)status.textContent='복원 보류 · 기존 분류 유지 · '+(e instanceof SyntaxError||e instanceof TypeError?'JSON 형식 확인':e.message);}
   };
-  function update(){download.disabled=!consent.checked||!groups.childElementCount;upload.disabled=!consent.checked;chosen.textContent='선택 '+selected.size+'개';save.disabled=!selected.size;}
+  function update(){download.disabled=!consent.checked||!groups.childElementCount;upload.disabled=!consent.checked;const outside=filter.value==='condition'?[...selected].filter(id=>!scopedIds.has(id)).length:0;
+   chosen.textContent='선택 '+selected.size+'개'+(outside?' · 선택 조건 밖 '+outside+'개 포함 · 선택한 구간 보기에서 확인하세요.':'');
+   save.disabled=!selected.size||outside>0;}
   const side=x=>({up:'상승',down:'하락',flat:'보합'})[x.direction];
   const comparison=add(box,'details');
   add(comparison,'summary','두 조건의 중복과 고유 사건 비교');
@@ -120,9 +122,55 @@ export function mountMoveReview(root,inputs,typeLabel){
    }
   }
   const label=x=>x.kind?researchIndexLabel(x.ticker)+' '+typeLabel(x)+' · '+side(x)+' · 관측 '+x.observationDate+' · 확인 '+x.date+' · '+x.signalId:researchIndexLabel(x.ticker)+' '+x.baseDate+' ~ '+x.date+' · '+researchObservationPeriod(x.window)+' '+x.returnPct.toFixed(2)+'% · 기준 '+x.thresholds.join('/' )+'%';
+  const chosenConditions=new Set();
+  const mix=add(matrix,'div');
+  matrix.insertBefore(mix,rows);
+  mix.dataset.conditionMix='';
+  add(mix,'p','비교할 조건을 여러 개 선택하세요. 같은 신호와 같은 사건의 중복을 각각 제외합니다.');
+  const mixStatus=add(mix,'p');
+  mixStatus.setAttribute('role','status');
+  const pendingOption=new Option('선택 조건의 미분류','condition');
+  const pickAll=button(mix,'모든 조건 선택',()=>{
+   choices.forEach((_,i)=>chosenConditions.add(i));
+   updateMix();
+  });
+  const resetMix=button(mix,'조건 선택 해제',()=>{chosenConditions.clear();updateMix();});
+  const findPending=button(mix,'선택 조건의 미분류 보기',()=>{
+   filter.value='condition';filter.onchange();filter.focus();
+  });
+  const selectors=[];
+  function updateMix(refresh=true){
+   const wasScoped=filter.value==='condition';
+   const indices=[...chosenConditions];
+   const x=indices.length?review.summarizeConditions(indices):null;
+   pickAll.disabled=indices.length===choices.length;
+   resetMix.disabled=!x;
+   findPending.disabled=!x?.pending;
+   for(const [i,b] of selectors.entries()){
+    const on=chosenConditions.has(i);
+    b.setAttribute('aria-pressed',String(on));
+    b.textContent=on?'선택됨 · 조건 '+(i+1):'조건 '+(i+1)+' 선택';
+   }
+   if(!x){
+    if(filter.value==='condition')filter.value='all';
+    pendingOption.remove();
+    mixStatus.textContent='조건 선택 전';
+   }else{
+    if(!pendingOption.parentNode)filter.add(pendingOption);
+    mixStatus.textContent='선택 조건 '+indices.length+'개 · 조건별 발생 합계 '+x.conditionHits+'건 · 중복 제외 신호 '+x.hits+'개 · 미분류 '+x.pending+'개';
+    if(!x.distribution)mixStatus.textContent+=' · 계산 불가 조건 '+x.unavailable+'개 · 사건 수 보류';
+    else{
+     mixStatus.textContent+=' · 사용자 분류 기준 고유 사건 '+x.declaredEvents+'건 · 실제 독립성 미확인';
+     x.distribution.forEach((n,i)=>{if(n)mixStatus.textContent+=' · '+(i+1)+'개 조건에 해당 '+n+'건';});
+    }
+   }
+   if(refresh&&wasScoped){page=0;refreshList();}
+  }
+  let scopedIds=null;
   function refreshList(){
    const mode=filter.value;
-   visible=mode==='all'?review.items:review.items.filter(x=>mode==='selected'?selected.has(x.id):mode==='assigned'?!!review.owner(x.id):!review.owner(x.id));
+   scopedIds=mode==='condition'?review.conditionMembers([...chosenConditions]):null;
+   visible=scopedIds?review.items.filter(x=>scopedIds.has(x.id)&&!review.owner(x.id)):mode==='all'?review.items:review.items.filter(x=>mode==='selected'?selected.has(x.id):mode==='assigned'?!!review.owner(x.id):!review.owner(x.id));
    page=Math.max(0,Math.min(page,Math.ceil(visible.length/size)-1));
    renderList();
   }
@@ -146,7 +194,19 @@ export function mountMoveReview(root,inputs,typeLabel){
    totals.dataset.reviewPending=String(r.total.pending);
    totals.textContent='고유 구간 '+r.total.hits+'개 · 등록 '+r.groups.length+'건 · '+summary(r.total);
    compare();rows.replaceChildren();groups.replaceChildren();
-   for(const x of r.rows)add(rows,'p',x.kind?researchIndexLabel(x.ticker)+' '+typeLabel(x)+' · '+side(x)+' · 신호 '+x.hits+'건 · '+summary(x):researchIndexLabel(x.ticker)+' '+researchObservationPeriod(x.window)+' '+(x.direction==='up'?'상승':'하락')+' '+x.threshold+'% 이상 · '+(x.observed?'충족 '+x.hits+' / 계산 가능 '+x.observed+' · '+summary(x):'계산 가능 구간 없음'));
+   selectors.length=0;
+   for(const [i,x] of r.rows.entries()){
+    const text=x.kind?researchIndexLabel(x.ticker)+' '+typeLabel(x)+' · '+side(x)+' · 신호 '+x.hits+'건 · '+summary(x):researchIndexLabel(x.ticker)+' '+researchObservationPeriod(x.window)+' '+(x.direction==='up'?'상승':'하락')+' '+x.threshold+'% 이상 · '+(x.observed?'충족 '+x.hits+' / 계산 가능 '+x.observed+' · '+summary(x):'계산 가능 구간 없음');
+    const line=add(rows,'p',text+' ');
+    const control=button(line,'',()=>{
+     if(!chosenConditions.delete(i))chosenConditions.add(i);
+     updateMix();
+    });
+    control.dataset.reviewCondition=i;
+    control.setAttribute('aria-label','조건 '+(i+1)+' · '+text);
+    selectors.push(control);
+   }
+   updateMix(false);
    registered=r.groups;
    renderGroups();
    refreshList();

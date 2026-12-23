@@ -246,6 +246,16 @@ test('609 separate index thresholds change only the intended index hit count and
  assert.match(await cross.textContent(),/중복된 신호/);
  const before=Number(await remaining.getAttribute('data-review-pending'));
  assert.ok(before>=2);
+ const mix=box.locator('[data-condition-mix]');
+ await mix.evaluate(el=>el.closest('details').open=true);
+ await mix.getByText('모든 조건 선택',{exact:true}).click();
+ assert.match(await mix.innerText(),/사건 수 보류/);
+ assert.equal(await box.locator('[data-review-condition][aria-pressed=true]').count(),await box.locator('[data-review-condition]').count());
+ await mix.getByText('선택 조건의 미분류 보기',{exact:true}).click();
+ assert.equal(await box.locator('[data-review-scope]').inputValue(),'condition');
+ await mix.getByText('조건 선택 해제',{exact:true}).click();
+ assert.equal(await box.locator('[data-review-scope]').inputValue(),'all');
+ await mix.evaluate(el=>el.closest('details').open=false);
  await box.locator('input').first().evaluate(el=>el.click());
  await box.locator('input').nth(1).evaluate(el=>el.click());
  const scope=box.locator('[data-review-scope]');

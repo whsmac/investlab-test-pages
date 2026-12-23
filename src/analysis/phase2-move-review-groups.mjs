@@ -82,6 +82,37 @@ export function createMoveReview(inputs){
   result.partition={both:[...a].filter(n=>b.has(n)),leftOnly:[...a].filter(n=>!b.has(n)),rightOnly:[...b].filter(n=>!a.has(n))};
   return result;
  }
+ // Count a group once per selected condition, even if it owns several intervals.
+ function summarizeConditions(indices){
+  const all=Array.from(conditions.values());
+  if(!Array.isArray(indices)||!indices.length||new Set(indices).size!==indices.length||
+     !indices.every(i=>Number.isInteger(i)&&i>=0&&i<all.length))throw Error('선택 조건 확인 필요');
+  const members=new Set(),frequencies=new Map();
+  let hits=0,unavailable=0;
+  for(const index of indices){
+   const row=all[index],numbers=new Set();
+   if(!row.kind&&!(row.observed>0))unavailable++;
+   hits+=row.members.size;
+   for(const id of row.members){
+    members.add(id);
+    if(owners.has(id))numbers.add(owners.get(id));
+   }
+   for(const n of numbers)frequencies.set(n,(frequencies.get(n)??0)+1);
+  }
+  const totals=count(members,!unavailable);
+  const distribution=totals.declaredEvents===null?null:Array(indices.length).fill(0);
+  if(distribution)for(const n of frequencies.values())distribution[n-1]++;
+  return {conditionHits:hits,unavailable,...totals,distribution,independentEvents:null};
+ }
+ function conditionMembers(indices){
+  const all=Array.from(conditions.values());
+  const ids=new Set();
+  for(const i of indices){
+   if(!Number.isInteger(i)||!all[i])throw Error('선택 조건 확인 필요');
+   for(const id of all[i].members)ids.add(id);
+  }
+  return ids;
+ }
  function report(){
   const rows=Array.from(conditions.values(),({members,...r})=>({...r,...count(members,r.kind||r.observed)}));
   return {rows,total:count(new Set(intervals.keys()),rows.every(r=>r.kind||r.observed>0)&&rows.length>0),
@@ -119,5 +150,5 @@ export function createMoveReview(inputs){
   }
   return proposed.length;
  }
- return {assign,remove,compareConditions,report,snapshot,restore,owner:id=>owners.get(id),items:Array.from(intervals.values()).sort((a,b)=>b.date.localeCompare(a.date)||a.id.localeCompare(b.id))};
+ return {assign,remove,compareConditions,summarizeConditions,conditionMembers,report,snapshot,restore,owner:id=>owners.get(id),items:Array.from(intervals.values()).sort((a,b)=>b.date.localeCompare(a.date)||a.id.localeCompare(b.id))};
 }

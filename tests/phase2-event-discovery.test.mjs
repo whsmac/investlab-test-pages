@@ -529,3 +529,30 @@ test('23-177 calendar schedule moves only on observed sessions and isolates insu
  assert.deepEqual(gap.schedule,{aligned:1,scheduled:0,held:5,next:null,nextCount:0});
  assert.deepEqual(reviewDates(d,dates).schedule,{aligned:6,scheduled:0,held:0,next:null,nextCount:0});
 });
+
+test('23-45 event distribution counts each declared group once per selected condition',()=>{
+ const inputs=[reviewInput('NDX'),reviewInput('SPX')],r=createMoveReview(inputs);
+ const conditions=r.report().rows.flatMap((x,i)=>x.direction==='down'?[i]:[]);
+ const [n1,n2]=r.items.filter(x=>x.ticker==='NDX').map(x=>x.id);
+ const [s1,s2]=r.items.filter(x=>x.ticker==='SPX').map(x=>x.id);
+ const shared=r.assign([n1,n2,s1],'shared');
+ assert.equal(r.summarizeConditions(conditions).distribution,null);
+ assert.equal(r.summarizeConditions(conditions).pending,1);
+ r.assign([s2],'separate');
+ const x=r.summarizeConditions(conditions);
+ assert.deepEqual([x.conditionHits,x.hits,x.declaredEvents,x.independentEvents],[8,4,2,null]);
+ assert.deepEqual(x.distribution,[0,1,0,1]);
+ assert.deepEqual(r.conditionMembers(conditions.slice(0,2)),new Set([n1,n2]));
+ const copy=createMoveReview(inputs);
+ copy.restore(r.snapshot());
+ assert.deepEqual(copy.summarizeConditions([...conditions].reverse()),x);
+ r.remove(shared);
+ assert.equal(r.summarizeConditions(conditions).declaredEvents,null);
+ for(const invalid of [[],[1,1],[-1],[100]])assert.throws(()=>r.summarizeConditions(invalid));
+});
+test('23-45 unavailable member blocks distribution, a complete zero window does not',()=>{
+ const r=createMoveReview([reviewInput('SPX',[100,101],{windows:[1,3],direction:'up'})]);
+ assert.deepEqual(r.summarizeConditions([0,1]).distribution,[0,0]);
+ assert.equal(r.summarizeConditions([0,1,2]).unavailable,1);
+ assert.equal(r.summarizeConditions([0,1,2]).distribution,null);
+});
