@@ -28,3 +28,29 @@ test('first crossing and full horizon are independent, absent pivots are never s
  const missing=reviewPatternClaims({...p,observations:p.observations.slice(1)},opts);
  assert.equal(waveAlternatives(missing)[0].ready,false);
 });
+
+import {extendPatternObservations} from '../src/analysis/phase2-pattern-claims.mjs';
+test('longer observations preserve the first decision, even when the opposite threshold follows',()=>{
+ const initial={...p,observations:p.observations.slice(0,7)};
+ const next=extendPatternObservations(initial,{...p,claims:[alternative,base]},opts);
+ assert.equal(next.oldCount,1);assert.equal(next.newCount,5);
+ assert.deepEqual(next.packet,p);assert.equal(initial.observations.length,7);
+ const [claim]=reviewPatternClaims(next.packet,opts).claims;
+ assert.equal(claim.status,'target');assert.equal(claim.targetDate,date(7));
+ assert.equal(claim.invalidateDate,date(8));
+});
+test('no post-hoc change, backfill, same day, missing price, extra date or source change',()=>{
+ const initial={...p,observations:p.observations.slice(0,7)};
+ for(const alter of [
+  q=>q.claims[0].targetPct=10,q=>q.claims[0].pivots[0].date=date(2),
+  q=>q.claims[0].counterargument='edited',q=>q.claims.pop(),
+  q=>q.observations[1].close=108,q=>q.observations[8].close=null,
+  q=>q.priceSource=url+'/new',q=>q.observations.push({date:date(12),close:100})
+ ]){
+  const q=structuredClone(p);alter(q);
+  assert.throws(()=>extendPatternObservations(initial,q,opts));
+ }
+ assert.throws(()=>extendPatternObservations(initial,p,{...opts,asOf:'2024-01-12T02:00:00Z'}));
+ assert.throws(()=>extendPatternObservations(initial,initial,opts));
+ assert.throws(()=>extendPatternObservations(initial,p,{...opts,consent:false}));
+});

@@ -200,7 +200,15 @@ test('866 actual pattern page preserves, appends, rejects and locally restores a
  assert.match(await pairText.innerText(),/판독일 4개 · 5파 추가 판독/);
  assert.match(await pairText.innerText(),/목표 방향 상반 · 관측 기간 완료/);
  assert.match(await pairText.innerText(),/폐기 2024-01-08/);
-await page.locator('#pclConsent').uncheck();assert.equal(await page.locator('#pclOutput').textContent(),'');assert.equal(await page.locator('#pclAppendFile').isDisabled(),true);
+await page.locator('#pclClear').click();await page.locator('#pclConsent').check();
+ await put('#pclFile',{...restored,observations:restored.observations.slice(0,7)});
+ await page.locator('#pclFollowFile:enabled').waitFor({state:'attached'});
+ await put('#pclFollowFile',{...restored,claims:[{...base,targetPct:15},alt]});
+ await page.waitForFunction(()=>document.querySelector('#pclStatus').textContent.includes('추가 보류'));
+ await put('#pclFollowFile',restored);
+ await page.waitForFunction(()=>document.querySelector('#pclStatus').textContent.includes('후속 관측 1 → 5 / 5개'));
+ assert.match(await pairText.innerText(),/폐기 2024-01-08/);
+ await page.locator('#pclConsent').uncheck();assert.equal(await page.locator('#pclOutput').textContent(),'');assert.equal(await page.locator('#pclAppendFile').isDisabled(),true);
  assert.equal(await pairText.count(),0);
  const cohort=(await import('./top-pattern-cohort-fixture.mjs')).packet();
  cohort.signals[1].state=false;

@@ -88,3 +88,25 @@ export function waveAlternatives(review){
  }
  return pairs;
 }
+
+// Compare a longer copy of the same research file. The saved interpretation,
+// counterargument, pivot order and previous prices must survive the update.
+export function extendPatternObservations(current,incoming,opts={}){
+ const before=reviewPatternClaims(current,opts);
+ const after=reviewPatternClaims(incoming,opts);
+ const sameKeys=['format','ticker','anchorDate','cutoff','horizon','priceSource'];
+ req(sameKeys.every(k=>current[k]===incoming[k]),'지수·출처·시점 또는 검토 기간 불일치');
+ const canonical=obj=>JSON.stringify(obj,(_,v)=>v&&typeof v==='object'&&!Array.isArray(v)?
+  Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v);
+ const originals=new Map(current.claims.map(x=>[x.id,canonical(x)]));
+ req(current.claims.length===incoming.claims.length&&incoming.claims.every(x=>originals.get(x.id)===canonical(x)),'기존 해석의 근거·조건 또는 판독점 변경');
+ const start=current.observations.length;
+ req(incoming.observations.length>start&&current.observations.every((r,i)=>
+  r.date===incoming.observations[i].date&&r.close===incoming.observations[i].close),'기존 시세 변경 또는 신규 관측 없음');
+ const firstDay=priorDay(instant(current.cutoff)),today=priorDay(instant(opts.asOf));
+ req(incoming.observations.slice(start).every(x=>x.date>firstDay&&x.date<today&&x.close!==null),'기준일 이후 완료된 뉴욕 일자의 종가만 추가 가능');
+ const observations=r=>Math.max(...r.claims.map(x=>x.observed));
+ const oldCount=observations(before),newCount=observations(after);
+ req(newCount>oldCount&&newCount-oldCount===incoming.observations.length-start,'기준·판독점 누락, 관측 단절 또는 검토 기간 초과');
+ return {packet:{...copy(current),observations:copy(incoming.observations)},oldCount,newCount};
+}
