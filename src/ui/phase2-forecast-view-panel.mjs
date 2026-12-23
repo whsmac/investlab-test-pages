@@ -1,3 +1,4 @@
+import {mountLinkedWarning,showSelectedPerformance} from './phase2-forecast-linked-performance.mjs';
 import {renderEventSourceReview} from './phase2-notebook-reference-review.mjs';
 import {eventObservedPath} from '../analysis/phase2-event-observed-path.mjs';
 import {eventErrorPaths,filterErrorEvidence} from '../analysis/phase2-event-error-paths.mjs';
@@ -72,7 +73,7 @@ const caseRecall=mountForecastCaseRecall($('fvReopen'),{getSource:()=>packet&&$(
  if(!row)return false;if(view?.dates.includes(r.targetDate)){$('fvDate').value=r.targetDate;details();}
  row.open=true;row.scrollIntoView({block:'nearest'});return true;
 }});
- function clear(){clearReferenceNotebook(true);$('fvReopenApply').disabled=true;if(reopenForecast)$('fvReopenStatus').textContent='연결된 연구 조건 · 원본 자료를 직접 불러온 뒤 적용하세요';$('fvComposeConsent').checked=false;updateForecastCompose();++epoch;clearContributionBridge();clearInstitution();clearEvents();packet=null;data=null;view=null;snapshotPanel.sourceChanged();caseRecall.sourceChanged();pairedSessionRows=null;parametersPanel.clear();detailNotesPanel.clear();sessionsPanel.clear();expandedForecast.clear();clearIndexContribution();clearPriceRegime();$('fkcConsent').checked=false;$('fkcStatus').textContent='';chosen.clear();$('fvFile').value='';$('fvStatus').textContent='자료 미연결 · 검증된 실제 예측 0건';$('fvControls').hidden=true;$('fpFrom').value='';$('fpTo').value='';$('fpGrowth').value='';$('fpStatus').textContent='';$('fpScope').textContent='';for(const id of ['fvChart','fvLegend','fvRows','fvDetail','fvModels','fpMetrics','fpTrend','fpAudit'])$(id).replaceChildren();}
+ function clear(){linkedWarning.clear();clearReferenceNotebook(true);$('fvReopenApply').disabled=true;if(reopenForecast)$('fvReopenStatus').textContent='연결된 연구 조건 · 원본 자료를 직접 불러온 뒤 적용하세요';$('fvComposeConsent').checked=false;updateForecastCompose();++epoch;clearContributionBridge();clearInstitution();clearEvents();packet=null;data=null;view=null;snapshotPanel.sourceChanged();caseRecall.sourceChanged();pairedSessionRows=null;parametersPanel.clear();detailNotesPanel.clear();sessionsPanel.clear();expandedForecast.clear();clearIndexContribution();clearPriceRegime();$('fkcConsent').checked=false;$('fkcStatus').textContent='';chosen.clear();$('fvFile').value='';$('fvStatus').textContent='자료 미연결 · 검증된 실제 예측 0건';$('fvControls').hidden=true;$('fpFrom').value='';$('fpTo').value='';$('fpGrowth').value='';$('fpStatus').textContent='';$('fpScope').textContent='';for(const id of ['fvChart','fvLegend','fvRows','fvDetail','fvModels','fpMetrics','fpTrend','fpAudit'])$(id).replaceChildren();}
 function subset(){return data?.series.filter(a=>a[0].ticker===$('fvTicker').value&&a[0].mode===$('fvMode').value)??[];}
 function applyReopenForecast(){
  const x=reopenForecast,status=$('fvReopenStatus');if(!x||!data||!packet)return;
@@ -98,9 +99,9 @@ function resetDates(resetBase=true,resetEvaluation=true){
  options('fvTarget',[...new Set(b.map(x=>x[0].targetDate))].sort(),$('fvTarget').value);
  resetModels(resetEvaluation);
 }
-function resetModels(resetEvaluation=false){
+function resetModels(resetEvaluation=false,keep=null){
  const a=subset().filter(x=>x[0].baseDate===$('fvBase').value&&x[0].targetDate===$('fvTarget').value);
- const ids=[...new Set(a.map(x=>x[0].modelId))].sort();chosen=new Set(ids.slice(0,6));
+ const ids=[...new Set(a.map(x=>x[0].modelId))].sort();chosen=new Set(keep?ids.filter(id=>keep.has(id)):ids.slice(0,6));
  const root=$('fvModels');root.replaceChildren();
  for(const id of ids){const l=line(root,'label','');const c=document.createElement('input');c.type='checkbox';c.dataset.modelId=id;c.checked=chosen.has(id);c.onchange=()=>{if(c.checked){if(chosen.size>=6){c.checked=false;return;}chosen.add(id);}else chosen.delete(id);render();};l.append(c,document.createTextNode(' '+model(id)));}
  $('fvFrom').value=$('fvBase').value;$('fvTo').value=$('fvTarget').value;
@@ -684,7 +685,17 @@ growthInput.oninput=()=>{
  paired();sessionsPanel.sync();
  $('fcBenchmarks')?.dispatchEvent(new Event('benchmarkchange'));
 };
+const linkedWarning=mountLinkedWarning($('fpMetrics'),model,fmt);
+function openPairedPeriod(p){
+ const keep=new Set(chosen);
+ $('fvBase').value=p.baseDate;
+ const rows=subset().filter(x=>x[0].baseDate===p.baseDate);
+ options('fvTarget',[...new Set(rows.map(x=>x[0].targetDate))].sort(),p.targetDate);
+ resetModels(false,keep);
+ $('fvTarget').focus();
+}
 function paired(){
+ linkedWarning.sync(null);
  pairedSessionRows=null;
  const root=$('fpMetrics'),trend=$('fpTrend'),audit=$('fpAudit');
  for(const n of [root,trend,audit])n.replaceChildren();
@@ -704,6 +715,9 @@ function paired(){
   pairedSessionRows=r.paired.map(({baseDate,targetDate})=>({baseDate,targetDate}));
   $('fpStatus').textContent='동일 표본 '+r.n+'/'+r.candidateCount+'건 · '+r.horizonDays+' 달력일 · '+(r.minimumSampleMet?'로컬 기술통계':'표본 부족 (임시 기준 50건)')+' · 독립 검증 0건';
   line(root,'p','제공된 후보 중 시간순 최초 기간을 먼저 고정합니다. 자료 누락 시 겹치는 후속 기간으로 대체하지 않습니다. 전체 후보 확보·사전 등록은 미검증입니다.');
+  const status={'paired':'포함','duplicate':'중복 예측','missing-model':'일부 모델 누락','different-cutoff':'기준/발행/자료 시점 불일치','late-recording':'발행일 이후 기록 (공통 발행 성과 제외)','incomplete':'결과 미확정','overlap':'기간 중복'};
+  showSelectedPerformance(root,r,$('fvBase').value,$('fvTarget').value,status,openPairedPeriod,model,fmt);
+  linkedWarning.sync({review:r,packet,options:{consent:true,asOf,ticker:$('fvTicker').value,mode:$('fvMode').value}});
   renderGainSensitivity(root,r);
   renderConfigurationReview(root,r);
   if(r.revisionWindows)renderRevisionWindows(root,r);
@@ -801,7 +815,7 @@ function paired(){
    else if((Date.parse(z)-Date.parse(a))/86400000+1>12000){line(plot,'p','12,000달력일 초과: 전체 그래프 유지 · 평가 목표일을 좁혀 조회');const surface=line(plot,'div','');drawCumulative(surface,a,z);}
    else mountEventRange(plot,calendarRangeRows(a,z),[],{},{coordinateLabel:'달력일 좌표 (평가 표본 아님)',description:'표시 기간만 변경합니다. 전체 선택 평가기간의 고정 공통 표본, 누적 평균, 성과 지표와 제외 근거를 재계산하지 않습니다.',renderChart:(surface,shown)=>drawCumulative(surface,shown[0].date,shown.at(-1).date)});
   }
-  const status={'paired':'포함','duplicate':'중복 예측','missing-model':'일부 모델 누락','different-cutoff':'기준/발행/자료 시점 불일치','late-recording':'발행일 이후 기록 (공통 발행 성과 제외)','incomplete':'결과 미확정','overlap':'기간 중복'};
+
   for(const a of r.audit.slice(0,100))line(audit,'p',a.baseDate+' → '+a.targetDate+' · '+status[a.status]);
   if(r.audit.length>100)line(audit,'p','최초 100건 표시 · 평가기간을 좁혀 조회');
  }catch(e){$('fpStatus').textContent='비교 보류: '+e.message;}

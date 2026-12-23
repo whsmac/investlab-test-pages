@@ -299,3 +299,53 @@ test('earlier, same and later data cutoffs are not merged or treated as proof of
  for(const f of p.forecasts.slice(4))f.inputAvailableThrough='2024-01-02T21:10:00Z';
  assert.equal(transitions(p)[0].cutoff,'same');
 });
+
+import {selectedPerformance,linkWarningPerformance} from '../src/analysis/phase2-forecast-linked-performance.mjs';
+function linkedFixture(p=packet()){
+ const models=['A','B'].map(id=>({id,version:'v1',parametersHash:h}));
+ const windows=p.forecasts.filter(x=>x.modelId==='A').map(x=>({
+  anchor:x.baseDate,issuedAt:x.issuedAt,inputAvailableThrough:x.inputAvailableThrough,
+  sessions:Array.from({length:5},(_,i)=>new Date(Date.parse(x.baseDate)+(i+1)*2*86400000).toISOString().slice(0,10))
+ }));
+ const observations=p.observations.map(({ticker,...o})=>o);
+ for(const w of windows)for(const d of w.sessions.slice(0,-1))observations.push(obsWithoutTicker(d,d==='2024-01-04'?89:100));
+ function obsWithoutTicker(date,close){const {ticker,...rest}=obs(date,close);return rest;}
+ const issues=p.forecasts.map(({baseDate:anchor,baseClose:referenceClose,modelId,modelVersion,parametersHash,inputHash,issuedAt,recordedAt,inputAvailableThrough})=>
+  ({anchor,referenceClose,modelId,modelVersion,parametersHash,inputHash,issuedAt,recordedAt,inputAvailableThrough,probability:modelId==='A'?.8:.2}));
+ return {format:'INVESTLAB_WARNING_LOCAL_V1',plan:{models,windows,mode:opt.mode,ticker:opt.ticker,horizon:5,dropPct:10,decisionThreshold:.5},observations,issues};
+}
+test('24-10 selected graph separates point, cumulative and remaining sample',()=>{
+ const p=packet(),r=pairedForecastReview(p,opt);
+ const s=selectedPerformance(r,'2024-01-02','2024-01-12');
+ assert.deepEqual([s.position,s.actual,s.rows[0].predicted,s.rows[0].cumulative,s.rows[0].remaining],[1,5,10,5,6]);
+ assert.equal(selectedPerformance(r,'2024-01-15','2024-01-25').rows[0].cumulative,5.5);
+ assert.equal(selectedPerformance(r,'2024-01-01','2024-01-11').status,'outside');
+ p.forecasts.pop();
+ assert.equal(selectedPerformance(pairedForecastReview(p,opt),'2024-01-15','2024-01-25').status,'missing-model');
+});
+test('24-10 mixed settings do not produce pooled errors, singleton has no remainder',()=>{
+ const p=packet();p.forecasts[2].modelVersion='v2';
+ const s=selectedPerformance(pairedForecastReview(p,opt),'2024-01-15','2024-01-25');
+ assert.equal(s.rows[0].cumulative,null);assert.equal(s.rows[0].remaining,null);
+ assert.equal(selectedPerformance(pairedForecastReview(p,{...opt,to:'2024-01-12'}),'2024-01-02','2024-01-12').rows[0].remaining,null);
+});
+test('24-10 target accuracy, warning confusion counts and leads on one fixed intersection',()=>{
+ const p=packet(),w=linkedFixture(p),r=pairedForecastReview(p,opt);
+ const out=linkWarningPerformance(r,p,w,opt),[a,b]=out.metrics;
+ assert.deepEqual([out.n,out.events,a.mae,a.directionHits,a.tp,a.fp,a.meanLeadSessions,b.fn,b.tn,b.meanLeadSessions],[2,1,5.5,1,1,1,1,1,1,null]);
+ assert.equal(out.actualAlertsEnabled,false);assert.equal(out.minimumMet,false);
+ w.issues.pop();
+ const cut=linkWarningPerformance(r,p,w,opt);
+ assert.deepEqual([cut.n,cut.metrics[0].mae,cut.metrics[0].falsePositiveRate,cut.excluded.length,r.n],[1,5,null,1,2]);
+});
+test('24-10 reject mismatched declarations and shared observations across all selected models',()=>{
+ const p=packet(),r=pairedForecastReview(p,opt);
+ for(const change of [w=>w.issues[0].inputHash='b'.repeat(64),w=>w.issues[0].recordedAt='2024-01-02T23:00:00Z',
+  w=>w.observations[1].sourceRef='different',w=>w.observations[1].close=100,w=>w.observations[1].availableAt='2024-01-12T23:00:00Z',
+  w=>w.plan.windows[0].sessions[4]='2024-01-13']){
+  const w=linkedFixture(p);change(w);const x=linkWarningPerformance(r,p,w,opt);
+  assert.deepEqual(x.metrics.map(m=>m.n),[1,1]);assert.equal(x.windows[0].base,'2024-01-15');
+ }
+ assert.throws(()=>linkWarningPerformance(r,p,linkedFixture(p),{...opt,consent:false}));
+ assert.throws(()=>linkWarningPerformance(r,p,linkedFixture(p),{...opt,ticker:'SPX'}));
+});

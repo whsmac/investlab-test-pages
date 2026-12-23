@@ -398,6 +398,37 @@ test('745 paired cumulative error chart preserves fixed evaluation and exact cum
  assert.equal(await points.count(),6);
  await p.locator('#fpGrowth').fill('');
  assert.equal(await joint.count(),0);
+ const selected=p.locator('#fpSelectedPeriod');
+ await p.locator('#fpPeriodChoice').selectOption('1');
+ await p.locator('#fpPeriodGo').click();
+ assert.equal(await p.locator('#fvBase').inputValue(),'2024-02-02');
+ assert.equal(await p.locator('#fvTarget').inputValue(),'2024-02-12');
+ assert.equal(await p.locator('#fpFrom').inputValue(),'2024-01-12');
+ assert.equal(await p.locator('#fpTo').inputValue(),'2024-03-12');
+ assert.match(await selected.locator('[data-selected-model="A"]').textContent(),/누적 평균 절대오차 7.5%p.*2건 평균 5%p/);
+ const bridge=p.locator('#fpWarningBridge');
+ await bridge.locator(':scope > summary').click();
+ await bridge.locator('input[type=checkbox]').check();
+ const models=['A','B'].map(id=>({id,version:'v1',parametersHash:h}));
+ const windows=forecasts.filter(f=>f.modelId==='A').map(f=>({anchor:f.baseDate,issuedAt:f.issuedAt,inputAvailableThrough:f.inputAvailableThrough,
+  sessions:[2,4,6,8,10].map(n=>new Date(Date.parse(f.baseDate)+n*86400000).toISOString().slice(0,10))}));
+ const closes=observations.map(({ticker,...o})=>o);
+ for(const w of windows)for(const date of w.sessions.slice(0,-1))closes.push({date,close:date==='2024-02-04'?89:100,availableAt:date+'T21:00:00Z',sourceRef:'synthetic'});
+ const issues=forecasts.map(({baseDate:anchor,modelId,modelVersion,issuedAt,recordedAt,inputAvailableThrough})=>({anchor,modelId,modelVersion,issuedAt,recordedAt,inputAvailableThrough,referenceClose:100,parametersHash:h,inputHash:h,probability:modelId==='A'?.8:.2}));
+ const warning={format:'INVESTLAB_WARNING_LOCAL_V1',plan:{ticker:'NDX',mode:'declared-issued',horizon:5,dropPct:10,decisionThreshold:.5,models,windows},observations:closes,issues};
+ await bridge.locator('input[type=file]').setInputFiles(file(warning));
+ const warnings=bridge.locator('[data-warning-model="A"]');
+ await warnings.waitFor({state:'attached',timeout:6500});
+ assert.match(await warnings.textContent(),/급락 포착 1건.*오경보 2건/s);
+ await p.locator('#fpFrom').fill('2024-03-12');
+ await p.locator('#fpFrom').blur();
+ assert.match(await selected.textContent(),/평가 목표일 범위 밖/);
+ assert.match(await warnings.textContent(),/급락 포착 0건.*분모 없음.*오경보 1건/s);
+ await bridge.locator('input[type=checkbox]').uncheck();
+ assert.equal(await warnings.count(),0);
+ assert.equal(await points.count(),0); // single-window plot no longer uses range controls
+ assert.equal(await p.locator('#fpTrend [data-fp-point]').count(),2);
+ assert.deepEqual(errors,[]);
  }finally{await c.close();}}}finally{await b.close();}
 });
 
