@@ -25,6 +25,13 @@ test('premise original binding, missing evidence audit and clearing on PC/mobile
    const row=p.locator('#ipOutput details');await row.locator('summary').click();
    const result=await row.innerText();assert.match(result,/양쪽 비교 1개 · 문구 변경 1개 · 비교 불가 7개/);assert.match(result,/신용 · 직전 원문 주소 불일치 \/ 변경 연결 선언/);assert.match(result,/경기 · 직전 근거 미입력 \/ 변경 발표 이후 가용/);assert.match(result,/synthetic revised/);assert.doesNotMatch(result,/hidden wrong source|hidden late content/);assert.equal(await row.locator('a').count(),3);
    assert.match(await row.locator('[data-premise-outcome="paired"]').innerText(),/목표일 종가 108 · 절대오차 8 → 2포인트 · 감소 6포인트/);
+   const review=row.locator('[data-error-review="b"]');
+   assert.match(await review.innerText(),/과소 8포인트 → 과대 2포인트.*수정본에만 근거가 입력된 주제 · 없음/s);
+   await review.locator('select').selectOption('rates');
+   assert.match(await review.innerText(),/직전 근거 · synthetic first .*수정 근거 · synthetic revised/);
+   const memo=review.locator('textarea').first();await memo.fill('합성 메모');
+   await review.locator('select').selectOption('credit');assert.equal(await memo.inputValue(),'');
+   await review.locator('select').selectOption('rates');assert.equal(await memo.inputValue(),'합성 메모');
    const timing=await row.locator('[data-premise-timing="b"]').innerText();
    assert.match(timing,/문구 변경 1개 중 수정 이유 기재 0개/);
    assert.match(timing,/금리 · 직전 발표 후 수정 발표까지 가용/);

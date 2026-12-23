@@ -27,6 +27,41 @@ function drawPremiseOutcome(root,pair){
  add(root,'p',text).dataset.premiseOutcome='paired';
  add(root,'p','종가 출처 '+market.source+' · 변경 이유와 오차 사이의 인과관계는 미확인입니다.');
 }
+function drawErrorReview(root,pair){
+ const x=pair.diagnosis,box=add(root,'section');
+ box.dataset.errorReview=pair.after.id;
+ add(box,'h4','전망 오차와 수정 원인 검토');
+ const signed=n=>n===0?'일치':(n>0?'과대 ':'과소 ')+Math.abs(n).toLocaleString('ko-KR',{maximumFractionDigits:4})+'포인트';
+ add(box,'p',x.signed?'목표일 종가 대비 '+x.signed[0]+' → '+x.signed[1]:'목표일 오차 방향 미확인');
+ const list=keys=>keys.map(k=>labels[k]).join(' / ')||'없음';
+ add(box,'p','가정이 바뀌었는지 확인할 주제 · '+list(x.changed));
+ add(box,'p','수정본에만 근거가 입력된 주제 · '+list(x.newEvidence));
+ add(box,'p','직전 입력이 없어도 기관이 해당 위험을 빠뜨렸다고 단정할 수 없습니다. 출처 불일치와 뒤늦게 공개된 근거는 목록에서 제외합니다.');
+ for(const r of x.statedReasons)add(box,'p',labels[r.topic]+' · 수정본에 기재된 이유 · '+r.text);
+ if(!x.statedReasons.length)add(box,'p','수정본에 기재된 이유 미확인');
+ if(x.moves){
+  add(box,'p','수정 발표 전후 30일 · 두 관측 종가 사이 3% 이상 변동 · 목표일까지');
+  const event=e=>e?e.baseDate+'~'+e.date+' ('+e.returnPct.toFixed(2)+'%)':'미관측';
+  for(const m of x.moves)add(box,'p',(m.direction==='up'?'상승':'하락')+' · 수정 전 '+event(m.prior)+' / 발표일과 겹침 '+event(m.overlap)+' / 수정 후 '+event(m.next));
+ }else add(box,'p','수정 전후 시장 변동 비교 보류');
+ const label=add(box,'label','검토할 가설'),select=add(label,'select');
+ const questions={earnings:'기업 실적 하향',rates:'금리 인하 지연',credit:'신용위험 확대',other:'기타 위험'};
+ for(const [k,title] of Object.entries(questions))add(select,'option',title).value=k;
+ const hint=add(box,'p'),drafts=new Map(),fields=[];
+ let topic=select.value;
+ select.onchange=()=>{
+  drafts.set(topic,fields.map(f=>f.value));topic=select.value;
+  fields.forEach((f,i)=>{f.value=drafts.get(topic)?.[i]??'';});
+  const t=pair.premises.find(t=>t.topic===select.value);
+  hint.textContent='직전 근거 · '+(t?.before?.premise??'미확인')+' / 수정 근거 · '+(t?.after?.premise??'미확인');
+ };
+ select.onchange();
+ for(const title of ['잘못된 가정 또는 누락 의심 위험과 근거','반대 근거와 대안 설명']){
+  const field=add(add(box,'label',title),'textarea');field.rows=2;field.maxLength=600;field.style.width='100%';
+  field.autocomplete='off';field.style.boxSizing='border-box';fields.push(field);
+ }
+ add(box,'p','가설과 메모는 이 화면에서만 검토합니다. 원인으로 확정하지 않습니다. 개인자료 입력 금지. 자료를 바꾸거나 전제 검토를 닫으면 지워집니다.');
+}
 function drawPremiseTiming(root,pair){
  const panel=add(root,'section');
  panel.dataset.premiseTiming=pair.after.id;
@@ -62,7 +97,7 @@ function drawPremiseTrails(root,trails){
   }
  }
 }
-function draw(r){const root=$('ipOutput');add(root,'p','동일 목표·시나리오·단위의 연속 발표 '+r.rows.length+'쌍 · 연결되지 않은 메모 '+r.unlinkedNotes+'건');drawPremiseTrails(root,r.trails);for(const x of r.rows){const d=add(root,'details');add(d,'summary',x.after.institution+' · '+x.after.ticker+' · '+x.after.target+' · '+x.after.scenario);add(d,'p',x.before.id+' · '+x.before.publishedAt+' · '+x.before.value+' → '+x.after.id+' · '+x.after.publishedAt+' · '+x.after.value+' · 수치 차이 '+(x.change??'미확인')+' '+x.after.unit);if(!x.premises.length)add(d,'p','발표 당시 전제 근거 미확보');add(d,'p','8개 전제 주제 중 양쪽 비교 '+x.coverage.compared+'개 · 문구 변경 '+x.coverage.changed+'개 · 비교 불가 '+x.coverage.unknown+'개 (누락된 실제 위험으로 단정하지 않음)');drawPremiseOutcome(d,x);drawPremiseTiming(d,x);const reasons={missing:'근거 미입력','source-mismatch':'원문 주소 불일치',late:'발표 이후 가용',declared:'연결 선언'};for(const v of x.topicAudit.filter(t=>t.state==='unknown'))add(d,'p',labels[v.topic]+' · 직전 '+reasons[v.beforeStatus]+' / 변경 '+reasons[v.afterStatus]);for(const p of x.premises){add(d,'h4',labels[p.topic]+' · '+labels[p.state]);for(const [k,v] of [['직전',p.before],['변경',p.after]]){add(d,'p',k+': '+(v?v.premise+' · 변경 이유 '+(v.revisionReason??'미확인')+' · 가용 '+v.availableAt:'미확인'));if(v){const a=add(d,'a','선언 원문');a.href=v.sourceUrl;a.target='_blank';a.rel='noopener noreferrer';a.referrerPolicy='no-referrer';}}}}
+function draw(r){const root=$('ipOutput');add(root,'p','동일 목표·시나리오·단위의 연속 발표 '+r.rows.length+'쌍 · 연결되지 않은 메모 '+r.unlinkedNotes+'건');drawPremiseTrails(root,r.trails);for(const x of r.rows){const d=add(root,'details');add(d,'summary',x.after.institution+' · '+x.after.ticker+' · '+x.after.target+' · '+x.after.scenario);add(d,'p',x.before.id+' · '+x.before.publishedAt+' · '+x.before.value+' → '+x.after.id+' · '+x.after.publishedAt+' · '+x.after.value+' · 수치 차이 '+(x.change??'미확인')+' '+x.after.unit);if(!x.premises.length)add(d,'p','발표 당시 전제 근거 미확보');add(d,'p','8개 전제 주제 중 양쪽 비교 '+x.coverage.compared+'개 · 문구 변경 '+x.coverage.changed+'개 · 비교 불가 '+x.coverage.unknown+'개 (누락된 실제 위험으로 단정하지 않음)');drawPremiseOutcome(d,x);drawPremiseTiming(d,x);drawErrorReview(d,x);const reasons={missing:'근거 미입력','source-mismatch':'원문 주소 불일치',late:'발표 이후 가용',declared:'연결 선언'};for(const v of x.topicAudit.filter(t=>t.state==='unknown'))add(d,'p',labels[v.topic]+' · 직전 '+reasons[v.beforeStatus]+' / 변경 '+reasons[v.afterStatus]);for(const p of x.premises){add(d,'h4',labels[p.topic]+' · '+labels[p.state]);for(const [k,v] of [['직전',p.before],['변경',p.after]]){add(d,'p',k+': '+(v?v.premise+' · 변경 이유 '+(v.revisionReason??'미확인')+' · 가용 '+v.availableAt:'미확인'));if(v){const a=add(d,'a','선언 원문');a.href=v.sourceUrl;a.target='_blank';a.rel='noopener noreferrer';a.referrerPolicy='no-referrer';}}}}
  const common=add(root,'section');common.dataset.commonPremiseWindows='true';
  add(common,'h3','월별 그룹 전제 문구 변경 비교');add(common,'p','같은 UTC월·목표·시나리오·단위별 입력 비교. 실제 공통 위험이나 동시 하향 신호로 해석하지 않습니다. 전체 '+r.commonTopicWindows.length+'개 비교창 · 최대 50개 표시.');
  for(const w of r.commonTopicWindows.slice(0,50)){

@@ -209,3 +209,15 @@ test('missing 21st close does not imply volatility expansion and short history s
  assert.deepEqual(sign.missing,['20']);assert.equal(sign.incomplete,1);
  assert.deepEqual(sign.no.ids,[]);assert.deepEqual(sign.yes.ids,[]);
 });
+test('22-10 signed misses, first supplied premise, separate reasons and revision timing',()=>{
+ const notes=[note('a','rates','prior',a.publishedAt),note('b','rates','later',b.publishedAt),
+  note('b','earnings','reduced',b.publishedAt),{...note('a','credit','wrong',a.publishedAt),sourceUrl:'https://example.org/x'},
+  note('b','credit','later',b.publishedAt),note('b','growth','late','2024-02-02T00:00:00Z')];
+ const rows=[['2024-01-30',100],['2024-01-31',105],['2024-02-02',100],['2024-02-05',94]].map(([date,close])=>({date,close})).concat(market.rows);
+ const run=m=>reviewInstitutionPremises({format:PREMISE_FORMAT,notes},[a,b],{market:m,asOf:'2025-01-01T00:00:00Z',consent:true}).rows[0].diagnosis;
+ const x=run({...market,rows});
+ assert.deepEqual(x.signed,[-8,2]);assert.deepEqual(x.changed,['rates']);assert.deepEqual(x.newEvidence,['earnings']);
+ assert.deepEqual(x.statedReasons.map(t=>t.topic),['rates','earnings','credit']);
+ assert.equal(x.moves[0].prior.date,'2024-01-31');assert.equal(x.moves[1].next.date,'2024-02-05');
+ assert.equal(x.causeVerified,false);assert.equal(run(null).signed,null);assert.equal(run(null).moves,null);
+});

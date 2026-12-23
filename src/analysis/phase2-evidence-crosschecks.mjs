@@ -1,6 +1,6 @@
 // D10 local evidence crosschecks. Supplied declarations are not source verification.
 import {readInstitutionPacket} from './phase2-institution-outlook.mjs';
-import {buildInstitutionHistory} from './phase2-institution-history.mjs';
+import {buildInstitutionHistory,reviewInstitutionEventTiming} from './phase2-institution-history.mjs';
 import {parseResearchInstant as instant} from './phase2-common-contracts.mjs';
 import {TRANSITION_KINDS} from './phase2-policy-transition.mjs';
 import {readEventRiskPacket} from './phase2-event-risk-study.mjs';
@@ -44,6 +44,19 @@ function premiseTrail(group,lookup,connected){
  });
  return {...scope,status:'observed',ids:entries.map(e=>e.record.id),changes,outcome:premiseOutcome(first,last,connected)};
 }
+// Review cues only. Absence in the supplied notes cannot establish omission in an original.
+function reviewPremiseError(pair,links){
+ const {before,after,outcome,topicAudit,premises}=pair;
+ const paired=outcome.status==='paired';
+ return {
+  signed:paired?[before.value-outcome.close,after.value-outcome.close]:null,
+  moves:links??null,
+  changed:topicAudit.filter(t=>t.state==='changed').map(t=>t.topic),
+  newEvidence:topicAudit.filter(t=>t.beforeStatus==='missing'&&t.afterStatus==='declared').map(t=>t.topic),
+  statedReasons:premises.filter(t=>t.after?.revisionReason).map(t=>({topic:t.topic,text:t.after.revisionReason})),
+  causeVerified:false
+ };
+}
 export function reviewInstitutionPremises(p,records,opts){
  req(optsOK(opts)&&exact(p,['format','notes'])&&p.format===PREMISE_FORMAT&&Array.isArray(p.notes)&&p.notes.length<=1000,'전망 전제 입력 오류');
  const now=instant(opts.asOf),rows=readInstitutionPacket({format:'INVESTLAB_INSTITUTION_LOCAL_V1',records},{consent:true}).filter(r=>instant(r.publishedAt)<=now);
@@ -60,6 +73,11 @@ export function reviewInstitutionPremises(p,records,opts){
  for(const ticker of ['NDX','SPX'])for(const unit of ['index_points','return_pct','qualitative']){
   const connected=unit==='index_points'&&opts.market?.ticker===ticker&&opts.market?.consent===true&&Array.isArray(opts.market.rows)&&opts.market.rows.length>0;
   const h=buildInstitutionHistory(rows,{asOf:opts.asOf,ticker,unit,observations:connected?opts.market.rows:[],calendar:opts.calendar});
+  const moves=new Map();
+  if(connected){
+   const timing=reviewInstitutionEventTiming(h,opts.market.rows,{asOf:opts.asOf,threshold:3});
+   for(const group of timing.groups)for(const item of group.rows)moves.set(item.recordId,item.links);
+  }
   for(const g of h.histories){
    const trail=premiseTrail(g,lookup,connected);
    if(trail)trails.push(trail);
@@ -80,7 +98,9 @@ export function reviewInstitutionPremises(p,records,opts){
     return {topic:t.topic,window,delayedPrevious,reasonDeclared:!!t.after?.revisionReason,changed:t.state==='changed'};
    });
    const pair={before:a.record,after:b.record,change:b.change,premises,topicAudit,timing,outcome:premiseOutcome(a,b,connected),
-    coverage:{compared:topicAudit.filter(x=>x.state!=='unknown').length,changed:topicAudit.filter(x=>x.state==='changed').length,unknown:topicAudit.filter(x=>x.state==='unknown').length}};result.push(pair);commonCandidates.push(pair);
+    coverage:{compared:topicAudit.filter(x=>x.state!=='unknown').length,changed:topicAudit.filter(x=>x.state==='changed').length,unknown:topicAudit.filter(x=>x.state==='unknown').length}};
+   pair.diagnosis=reviewPremiseError(pair,moves.get(b.record.id));
+   result.push(pair);commonCandidates.push(pair);
   }}
  }
  return {rows:result,trails,commonTopicWindows:commonTopicWindows(commonCandidates),unlinkedNotes:[...notes.values()].filter(n=>!rows.some(r=>r.id===n.statementId)).length,sourceVerified:false,causalityVerified:false,modelEligible:false};
