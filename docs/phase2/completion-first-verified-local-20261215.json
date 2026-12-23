@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-24",
-  "verifiedDevHead": "18f92c09de2f491b78e0ec7cba6f194c91234ca6",
+  "verifiedDevHead": "9df83fc83ee958cb110d14024968936925f8f6cd",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -17448,6 +17448,114 @@
       "operationalAcceptance": "pending",
       "previousRoute": "D",
       "currentRoute": "A"
+    },
+    {
+      "id": "25-64",
+      "stage": "D2",
+      "original": "사용자별 화면 알림 및 주간보고서 수신 설정; 상세조건: 수신 항목·화면 표시 설정은 공통 정책 범위 내, 중요 경고 하루 1회 규칙 유지; 이메일 주 1회 고정.",
+      "scope": "합성 계정별 일반 소식 수신과 상단 제목, 주간 예약 동의를 분리하고 미확인 필터를 제공. 중요·경고와 일일 팝업 및 주간 1회 제한은 유지",
+      "remaining": [
+        "체험 계정의 현재 페이지 설정. 실제 회원 설정·영구 저장·실제 발송과 운영수용은 별도"
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-alert-policy.mjs",
+          "blob": "59f8745a2ca22cdc2853557b9567d2a30904c563"
+        },
+        {
+          "path": "src/analysis/common-alert-review.mjs",
+          "blob": "46054a8241c2a33c92786066906dc726260170a4"
+        },
+        {
+          "path": "src/analysis/demo-popup-receipts.mjs",
+          "blob": "1ab6b6d04b41551cbe2e59235f953c4ba46527f0"
+        },
+        {
+          "path": "src/ui/common-warning-summary.mjs",
+          "blob": "9c25026bb59204dc88604cdc6b226eef6c047928"
+        },
+        {
+          "path": "src/ui/common-alert-review-panel.mjs",
+          "blob": "fa7f59564f116b16fa9667008643bef042f56321"
+        },
+        {
+          "path": "assets/common-alert-review.css",
+          "blob": "f66d01f3767eff452e1dad642bb994d55f53d98b"
+        },
+        {
+          "path": "tests/common-alert-review.test.mjs",
+          "blob": "b5b3450fddf9042cd43c5bee350f443560c8cc6e"
+        },
+        {
+          "path": "tests/common-alert-review.browser.test.mjs",
+          "blob": "6c412894dcda6a2de8ff2b129bc4e113325bd995"
+        }
+      ],
+      "ci": {
+        "runId": 51439148183,
+        "jobId": 158951655802,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact 9df83fc83ee958cb110d14024968936925f8f6cd · 일반 소식 숨김 후 열람 상태 복원, 계정 전환과 주간 동의 분리, 활성 경고 유지 · 2946차 판정 기록 참조."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "D",
+      "currentRoute": "A"
+    },
+    {
+      "id": "25-73",
+      "stage": "D2",
+      "original": "전체 화면 공통 상단 알림 아이콘 및 미확인 건수 표시; 상세조건: 로그인 공통 상단 UI 재사용, 미확인 건수 및 목록 연결.",
+      "scope": "15개 공통 진입부의 종 아이콘과 미확인 건수를 연결하고, 상단에 접은 뒤 같은 페이지에서 버전별 목록 재조회",
+      "remaining": [
+        "합성 상태에서 확인. 실제 로그인·다른 페이지 간 미확인 건수 동기화·실기기 운영수용 별도"
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-alert-policy.mjs",
+          "blob": "59f8745a2ca22cdc2853557b9567d2a30904c563"
+        },
+        {
+          "path": "src/analysis/common-alert-review.mjs",
+          "blob": "46054a8241c2a33c92786066906dc726260170a4"
+        },
+        {
+          "path": "src/analysis/demo-popup-receipts.mjs",
+          "blob": "1ab6b6d04b41551cbe2e59235f953c4ba46527f0"
+        },
+        {
+          "path": "src/ui/common-warning-summary.mjs",
+          "blob": "9c25026bb59204dc88604cdc6b226eef6c047928"
+        },
+        {
+          "path": "src/ui/common-alert-review-panel.mjs",
+          "blob": "fa7f59564f116b16fa9667008643bef042f56321"
+        },
+        {
+          "path": "assets/common-alert-review.css",
+          "blob": "f66d01f3767eff452e1dad642bb994d55f53d98b"
+        },
+        {
+          "path": "tests/common-alert-review.test.mjs",
+          "blob": "b5b3450fddf9042cd43c5bee350f443560c8cc6e"
+        },
+        {
+          "path": "tests/common-alert-review.browser.test.mjs",
+          "blob": "6c412894dcda6a2de8ff2b129bc4e113325bd995"
+        }
+      ],
+      "ci": {
+        "runId": 51439148183,
+        "jobId": 158951655802,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact 9df83fc83ee958cb110d14024968936925f8f6cd · 공통 상단 15개 진입부에서 접기·목록 재열기·건수 보존과 팝업 중복 억제 · 2946차 판정 기록 참조."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "D",
+      "currentRoute": "A"
     }
   ],
   "pending": [
@@ -17480,13 +17588,13 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 348,
+    "developmentCompletionVerified": 350,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 348,
+      "A": 350,
       "B": 91,
       "C": 61,
-      "D": 35
+      "D": 33
     }
   },
   "authorization": {
