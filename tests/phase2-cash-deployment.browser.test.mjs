@@ -29,6 +29,7 @@ test('staged cash study runs locally, resets stale outputs, checks cumulative ca
  await p.locator('#psFile').setInputFiles({name:'linked.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(linkedStudy))});
  await p.locator('#psPattern').waitFor({timeout:6000});
  assert.match(await p.locator('#psPattern').innerText(),/synthetic-hold · 뉴욕 발표일 2020-03-01/);
+ assert.match(await p.locator('#psPattern').innerText(),/수익률 기준일 2020-03-01 · 관측 종료 2020-03-08.*정책 발표 직전 종가.*5관측일 수익률 -3%/s);
  assert.match(await p.locator('#psPattern').innerText(),/정책 사건 · 동결.*방향 일치 1개.*방향 다름 1개.*비교 보류 8개/s);
  await p.locator('#forecastReferences > details > summary').click();
  await p.locator('#frConsent').check();

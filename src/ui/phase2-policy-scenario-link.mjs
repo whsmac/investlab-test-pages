@@ -16,6 +16,8 @@ function render(){const root=$('psOutput');root.replaceChildren();if(!ref){$('ps
   add(section,'h4','09번 유사사례와 11번 정책 사건');
   add(section,'p',pair.eventId+' · 뉴욕 발표일 '+eventDate+' · 과거 구간 '+s.start+' ~ '+s.end);
   add(section,'p','비교 구간 '+c.queryStart+' ~ '+c.queryEnd+' · 선택 순위 '+s.rank+' / '+c.matchCount+' · 거리 '+s.distancePct+'%');
+  add(section,'p','수익률 기준일 '+s.end+' · 관측 종료 '+s.outcomeEnd);
+  add(section,'p','정책 발표 직전 종가와 유사패턴 종료일 종가의 날짜가 다르면 등락 방향도 달라질 수 있습니다.');
   add(section,'p','과거 사례 이후 '+c.horizon+'관측일 수익률 '+s.forwardReturnPct+'% · 최대 낙폭 '+s.maxDrawdownPct+'% · 향후 전망치로 사용하지 않습니다.');
   if(linked.basis){
    const names={hike:'금리 인상','hike-slowdown':'인상 속도 둔화','hike-stop':'인상 중단',hold:'동결',cut:'금리 인하','dovish-remarks':'완화 발언','qt-change':'양적긴축 변경',unknown:'유형 미확인'};

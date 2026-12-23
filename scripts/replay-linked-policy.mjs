@@ -10,7 +10,7 @@ import {prepareResearchView} from '../src/analysis/pattern-research-view.mjs';
 import {makePatternCase} from '../src/analysis/pattern-knowledge-case.mjs';
 import {reviewHikeCases} from '../src/analysis/phase2-rate-hike-study.mjs';
 import {POLICY_PATTERN} from '../src/analysis/phase2-policy-pattern.mjs';
-import {comparePolicyEnvironments,joinPolicyStudy,readPolicyStudy,matchPolicyReference,POLICY_REFERENCE_FORMAT} from '../src/analysis/phase2-policy-contrast.mjs';
+import {comparePolicyPricePaths,comparePolicyEnvironments,joinPolicyStudy,readPolicyStudy,matchPolicyReference,POLICY_REFERENCE_FORMAT} from '../src/analysis/phase2-policy-contrast.mjs';
 const records=JSON.parse(readFileSync(new URL('../docs/phase2/fomc-source-samples-20261215.json',import.meta.url))).records.filter(r=>r.action==='hike');
 const opts={consent:true,asOf:'2026-12-23T00:00:00Z'};
 const risk={format:'INVESTLAB_EVENT_RISK_LOCAL_V1',bindings:[],records:[]};
@@ -27,6 +27,18 @@ for(const ticker of ['NDX','SPX']){
  const ends=rows.filter((r,i)=>r.date>='2024-01-01'&&(i===rows.length-1||(['03','06','09','12'].includes(r.date.slice(5,7))&&r.date.slice(0,7)!==rows[i+1].date.slice(0,7))));
  const counts=Object.fromEntries(events.map(e=>[e.id,0]));
  let total=0;
+ const stats={complete:0,pending:0,distinctAnchors:0,differentDirection:0,matchedDates:new Set()};
+ const index=new Map(rows.map((r,i)=>[r.date,i]));
+ function measure(start){
+  const segment=rows.slice(index.get(start),index.get(start)+21);
+  assert.equal(segment.length,21);
+  let peak=segment[0].close,loss=0;
+  for(const x of segment){
+   peak=Math.max(peak,x.close);
+   loss=Math.min(loss,100*(x.close-peak)/peak);
+  }
+  return {loss,change:100*(segment.at(-1).close-segment[0].close)/segment[0].close};
+ }
  for(const {date:baseDate} of ends){
   const series={status:'ok',rows:rows.filter(r=>r.date<=baseDate),priceBasis:'index_close'};
   const result=prepareResearchView({series:{[ticker]:series},asOf:baseDate},ticker,{window:60,horizon:20,method:'price',displayCount:20,asOf:baseDate,queryEnd:baseDate,searchFrom});
@@ -50,8 +62,25 @@ for(const ticker of ['NDX','SPX']){
      assert.equal(check.priorEvidenceEligible,false);
     }
     counts[e.id]++;
+    stats.matchedDates.add(baseDate);
+    // Only after the 09 sample has been selected and the reference restored.
+    const end=rows[index.get(baseDate)+20];
+    if(!end){stats.pending++;continue;}
+    const cutoff=new Date(Date.parse(end.date+'T12:00:00Z')+86400000).toISOString();
+    const paths=comparePolicyPricePaths(review,{...reference,cutoff},rows,opts);
+    assert.equal(paths.elapsed,20);
+    assert.equal(paths.cases[0].status,'observed');
+    for(const [anchor,path] of [[baseDate,paths.current],[e.preCloseDate,paths.cases[0]]]){
+     const direct=measure(anchor);
+     assert.ok(Math.abs(direct.loss-path.mddPct)<1e-8);
+     assert.ok(Math.abs(direct.change-path.returnPct)<1e-8);
+    }
+    assert.ok(Math.abs(measure(m.end).change-m.forwardReturnPct)<1e-8);
+    stats.complete++;
+    if(e.preCloseDate!==m.end)stats.distinctAnchors++;
+    if(Math.sign(m.forwardReturnPct)!==Math.sign(paths.cases[0].returnPct))stats.differentDirection++;
    }
   }
  }
- console.log({ticker,queries:ends.length,total,counts});
+ console.log({ticker,queries:ends.length,total,counts,...stats,matchedDates:stats.matchedDates.size});
 }
