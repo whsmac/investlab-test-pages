@@ -24,12 +24,12 @@ export function holdingReturnPct(complete,profit,cost){
 }
 
 // Strict local spreadsheet extract. Keep only the four totals after parsing.
-export function positionTotals(text,asOf){
+export function positionTotals(text,asOf,expectedTotal=''){
  if(!Number.isFinite(day(asOf)))throw Error('먼저 전망 기준일을 설정하세요.');
  if(typeof text!=='string'||text.length>64000)throw Error('입력은 64,000자 이내입니다.');
  const rows=text.trim().split(/\r?\n/);
  const separator=rows[0].includes('\t')?'\t':',';
- if(rows[0].split(separator).join('|')!=='기준일|자산군|구분코드|평가액원'||rows.length<2||rows.length>501)
+ if(rows[0]!==['기준일','자산군','구분코드','평가액원'].join(separator)||rows.length<2||rows.length>501)
   throw Error('예시와 같은 제목과 자료 1~500행이 필요합니다.');
  const groups=new Map([['성장','growth'],['방어','defensive'],['레버리지','leveraged'],['현금','cash']]);
  const totals={growth:0,defensive:0,leveraged:0,cash:0},seen=new Set();
@@ -47,5 +47,13 @@ export function positionTotals(text,asOf){
   if(group==='현금')hasCash=true;
  }
  if(!hasCash||total===0)throw Error('현금 행(없으면 0원)과 양수인 총평가액이 필요합니다.');
+ if(typeof expectedTotal!=='string')throw Error('대조 금액 형식 오류');
+ const expected=expectedTotal.trim();
+ if(expected){
+  if(!/^(?:[1-9]\d{0,15}|[1-9]\d{0,2}(?:,\d{3})+)$/.test(expected))throw Error('대조 금액은 원 단위 양수로 입력하세요.');
+  const amount=Number(expected.replaceAll(',',''));
+  if(!Number.isSafeInteger(amount)||amount>1e15)throw Error('대조 금액 범위 오류');
+  if(amount!==total)throw Error('평가액 합계와 대조 금액이 '+Math.abs(amount-total).toLocaleString('ko-KR')+'원 다릅니다.');
+ }
  return {totals,total,count:seen.size};
 }

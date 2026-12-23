@@ -11,3 +11,10 @@ test('reject entire inconsistent input',()=>{
   assert.throws(()=>positionTotals(data.replace(key,value),date));
  assert.throws(()=>positionTotals(data.replaceAll(date,'2026-02-30'),'2026-02-30'));
 });
+
+test('22-12 optional independent total checks integer amounts before replacement',()=>{
+ const source=data.replace(',500',',1500');
+ for(const v of ['1,600','1600',' 1600 '])assert.equal(positionTotals(source,date,v).total,1600);
+ for(const v of ['0','1,60','1,500','1e3','1.6','-1','1 600','9999999999999999'])assert.throws(()=>positionTotals(source,date,v));
+ assert.throws(()=>positionTotals(source.replace('기준일,자산군','기준일|자산군'),date));
+});

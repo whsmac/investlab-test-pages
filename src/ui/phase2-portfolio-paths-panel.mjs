@@ -68,17 +68,48 @@ function setPositions(values){
  linkedDate=values?$('lsDate').value:null;
  $('ppGrowth').dispatchEvent(new Event('input',{bubbles:true}));
 }
-function forgetPositions(){
+const expectedTotal=$('ppExpectedTotal'),preview=$('ppPositionPreview');
+function clearPositionDraft(){
  positionText.value='';
+ expectedTotal.value='';
+ preview.replaceChildren();
+}
+function readDraft(){
+ return positionTotals(positionText.value,$('lsDate').value,expectedTotal.value);
+}
+function previewDraft(){
+ if(positionStatus.textContent.startsWith('적용 보류'))positionStatus.textContent=linkedDate?linkedDate+' · 기존 연결 금액 유지':'';
+ preview.replaceChildren();
+ if(!positionText.value.trim()&&!expectedTotal.value.trim())return;
+ add(preview,'p','새 입력은 아직 계산에 반영되지 않았습니다.');
+ try{
+  const {totals,total,count}=readDraft();
+  add(preview,'p',count+'건 · '+fmt(total,0)+'원 · '+(expectedTotal.value.trim()?'입력 합계 일치':'합계 대조 생략'));
+  const names={growth:'성장',defensive:'방어',leveraged:'레버리지',cash:'현금'};
+  for(const [key,value] of Object.entries(totals)){
+   const delta=linkedDate?value-Number($(positionFields[key]).value):null;
+   add(preview,'p',names[key]+' '+fmt(value,0)+'원 ('+fmt(value/total*100)+'%)'+
+    (delta===null?'':' · 현재 연결액 대비 '+(delta>0?'+':'')+fmt(delta,0)+'원'));
+  }
+ }catch(e){add(preview,'p','적용 보류 · '+e.message);}
+}
+for(const input of [positionText,expectedTotal])input.addEventListener('input',previewDraft);
+$('ppDiscardDraft').onclick=()=>{
+ clearPositionDraft();
+ positionStatus.textContent=linkedDate?linkedDate+' · 기존 연결 금액 유지':'새 입력을 지웠습니다.';
+};
+function forgetPositions(){
+ clearPositionDraft();
  if(linkedDate)setPositions(null);
  positionStatus.textContent='';
 }
 $('ppApplyPositions').onclick=()=>{
  try{
-  const {totals,total,count}=positionTotals(positionText.value,$('lsDate').value);
+  const {totals,total,count}=readDraft();
+  const checked=!!expectedTotal.value.trim();
   setPositions(totals);
-  positionText.value='';
-  positionStatus.textContent=linkedDate+' · 직접 입력 '+count+'건 · 합계 '+fmt(total,0)+'원 · 원장 미변경 · 금액을 수정하려면 연결을 지우세요.';
+  clearPositionDraft();
+  positionStatus.textContent=linkedDate+' · 직접 입력 '+count+'건 · 합계 '+fmt(total,0)+'원 · '+(checked?'입력 합계 일치':'합계 대조 생략')+' · 원장 미변경 · 금액을 수정하려면 연결을 지우세요.';
  }catch(e){
   positionStatus.textContent='적용 보류 · '+e.message+' 기존 금액 유지';
  }
@@ -89,5 +120,5 @@ for(const type of ['input','change'])$('lsDate').addEventListener(type,()=>{
  if(linkedDate&&linkedDate!==$('lsDate').value){
   forgetPositions();
   positionStatus.textContent='기준일이 달라져 연결 금액을 지웠습니다.';
- }
+ }else previewDraft();
 });
