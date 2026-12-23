@@ -1,4 +1,4 @@
-import {readLocalSessionPacket,SAVED_SESSION_CHECKPOINTS} from './phase2-forecast-local-sessions.mjs';
+import {readLocalSessionPacket,LOCAL_SESSION_CHECKPOINTS} from './phase2-forecast-local-sessions.mjs';
 import {parseResearchInstant} from './phase2-common-contracts.mjs';
 
 export function isScheduled(check,limit){
@@ -18,13 +18,14 @@ export function reviewEventSessions(board,rows,packet,{consent=false,asOf,throug
  const index=new Map(p.sessions.map((d,i)=>[d,i]));
  const observed=rows.filter(r=>r.date<=limit&&Number.isFinite(r.close)&&r.close>0).map(r=>r.date);
  const positions=new Map(observed.map((d,i)=>[d,i]));
- const conflicts=SAVED_SESSION_CHECKPOINTS.filter(c=>c.exchange===p.exchange&&c.date>=p.from&&c.date<=p.through&&c.date<=limit&&
+ const conflicts=LOCAL_SESSION_CHECKPOINTS.filter(c=>c.exchange===p.exchange&&c.date>=p.from&&c.date<=p.through&&c.date<=limit&&
   (c.expected==='session')!==index.has(c.date));
  function check(record,n){
   const start=record.event.date;
   if(record.ambiguous)return {state:'conflict'};
   if(start>limit)return {state:'pending'};
   if(start<p.from||start>p.through)return {state:'outside'};
+  if(conflicts.some(c=>c.date===start))return {state:'checkpoint',date:start};
   const a=index.get(start),b=positions.get(start);
   if(a===undefined)return {state:'closed',date:start};
   if(b===undefined)return {state:'missing',date:start};

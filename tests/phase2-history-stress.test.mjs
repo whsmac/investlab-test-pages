@@ -144,3 +144,8 @@ test('terminal FX only is not a daily observation, flat and one-sided drawdowns'
  assert.equal(fx.fixedWindow,null);assert.equal(fx.daily.recovered,null);
  assert.equal(fx.dailyWindow.fixedPct,0);assert.equal(fx.same,false);
 });
+
+test('2018 archived NASDAQ closure rejects a synthetic common price on the closure date',()=>{
+ const prices=rows.map((r,i)=>({...r,date:new Date(Date.UTC(2018,11,i+1)).toISOString().slice(0,10)}));
+ assert.throws(()=>run({baseDate:'2018-12-01'},{series:{NDX:{rows:prices},TQQQ:{rows:prices}}}),/2018-12-05 기존 거래일 근거/);
+});

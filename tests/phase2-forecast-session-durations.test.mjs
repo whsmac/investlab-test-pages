@@ -28,3 +28,11 @@ test('24-7 anniversary uses same calendar date without inventing a session count
  const result=run(p,{base:dates[0],target:dates[1],targets:dates,pairs:null});
  assert.deepEqual(result.choices.map(x=>[x.anniversaryYears,x.periodLabel]),[[2,null],[3,null]]);
 });
+
+test('archived closure stops NASDAQ duration labels without imposing NASDAQ evidence on NYSE',()=>{
+ const sessions=['2018-12-04','2018-12-05','2018-12-06'];
+ const p={...packet,from:sessions[0],through:sessions[2],sessions};
+ const span={base:p.from,target:p.through,displayFrom:p.from,displayTo:p.through,evaluationFrom:p.from,evaluationTo:p.through};
+ assert.equal(run(p,span).conflicts[0].date,sessions[1]);
+ assert.equal(run({...p,exchange:'NYSE'},{...span,ticker:'SPX'}).conflicts.length,0);
+});

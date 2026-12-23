@@ -658,3 +658,16 @@ test('23-45 overlapping chain is transitive, missing coverage is distinct from z
  assert.equal(short.reviewOverlaps([0,2]),null);
  assert.throws(()=>r.reviewOverlaps([-1]));
 });
+
+test('23-177 archived NASDAQ closures apply only inside each observed path',()=>{
+ for(const start of ['2012-10-27','2018-12-03']){
+  const d=rows([100,101,102,103,104],start);
+  const result=reviewDates(d);
+  assert.equal(result.periods[0].aligned,1);
+  assert.equal(result.periods[1].checks[0].state,'checkpoint');
+  assert.equal(result.periods[1].checks[0].date,d[2].date);
+  assert.equal(result.targets.length,1);
+  assert.equal(reviewDates(d.slice(2)).periods[0].checks[0].state,'checkpoint');
+  assert.equal(reviewDates(d,undefined,{through:d[1].date}).periods[1].checks[0].state,'pending');
+ }
+});

@@ -15,6 +15,8 @@ export const SAVED_SESSION_CHECKPOINTS=Object.freeze([
  Object.freeze({exchange:'NASDAQ',date:'2025-01-09',expected:'closed',sourceUrl:'https://www.nasdaqtrader.com/TraderNews.aspx?id=ETA2025-1'}),
  Object.freeze({exchange:'NYSE',date:'2026-11-27',expected:'session',sourceUrl:'https://www.nyse.com/trade/hours-calendars'})
 ]);
+// Preserve the original evidence list and add distinct archived closures.
+export const LOCAL_SESSION_CHECKPOINTS=Object.freeze([...archivedClosures.filter(c=>!SAVED_SESSION_CHECKPOINTS.some(s=>s.exchange===c.exchange&&s.date===c.date)),...SAVED_SESSION_CHECKPOINTS]);
 export function readLocalSessionPacket(packet,{consent=false,asOf}={}){
  const t=parseResearchInstant(asOf);
  req(consent===true&&t!==null&&exact(packet,['format','exchange','sourceRef','capturedAt','coverage','from','through','sessions'])&&packet.format===SESSION_PACKET_FORMAT,'거래일 자료 형식 또는 이용조건 확인');
@@ -49,7 +51,7 @@ export function reviewLocalSessions(packet,observations,{ticker,from,to,asOf,con
   if(sessionSet.has(d))matches.push(d);else nonSession.push(d);
  }
  for(const d of p.sessions)if(inCoverage(d)&&!observed.has(d))missing.push(d);
- const checkpoints=[...archivedClosures.filter(c=>!SAVED_SESSION_CHECKPOINTS.some(s=>s.exchange===c.exchange&&s.date===c.date)),...SAVED_SESSION_CHECKPOINTS].filter(c=>c.exchange===p.exchange&&inDeclared(c.date)&&c.date<=cutoff).map(c=>({...c,declared:sessionSet.has(c.date)?'session':'closed',consistent:c.expected===(sessionSet.has(c.date)?'session':'closed')}));
+ const checkpoints=LOCAL_SESSION_CHECKPOINTS.filter(c=>c.exchange===p.exchange&&inDeclared(c.date)&&c.date<=cutoff).map(c=>({...c,declared:sessionSet.has(c.date)?'session':'closed',consistent:c.expected===(sessionSet.has(c.date)?'session':'closed')}));
  const statusFor=d=>d>cutoff?'not-completed':!inDeclared(d)?'outside-coverage':sessionSet.has(d)?(observed.has(d)?'session-observed':'session-missing'):(observed.has(d)?'declared-closed-observed':'declared-closed');
  return {exchange:p.exchange,ticker,from,to,cutoff,coverageFrom:p.from,coverageThrough:p.through,coveredDays,
   uncoveredCompletedDays:countDays(from,completedThrough)-coveredDays,uncompletedDays:countDays(max(from,new Date(Date.parse(cutoff)+86400000).toISOString().slice(0,10)),to),

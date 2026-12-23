@@ -1,6 +1,6 @@
 import {boundedSessions,scheduledDay} from './phase2-bounded-sessions.mjs';
 import {priorObservation,indexRows} from '../ledger/pilot-portfolio-history.mjs';
-import {SAVED_SESSION_CHECKPOINTS} from './phase2-forecast-local-sessions.mjs';
+import {LOCAL_SESSION_CHECKPOINTS} from './phase2-forecast-local-sessions.mjs';
 import {commonPriceWindow} from './phase2-allocation-replay.mjs';
 import {scenarioTargetDate} from './phase2-long-scenarios.mjs';
 import {drawdownRows,drawdownSummary} from '../market/pilot-visual-performance.mjs';
@@ -61,7 +61,7 @@ export function historyStress(history,{baseDate,months,benchmark,amounts,cash=0,
  if(!symbols.length)throw Error('종목 평가액을 하나 이상 입력하세요.');
  const {dates,prices}=commonPriceWindow(history,[benchmark,...symbols],baseDate,target);
  const market=centered(changes(prices[benchmark]));
- const checkpoints=SAVED_SESSION_CHECKPOINTS.filter(c=>c.exchange===(benchmark==='NDX'?'NASDAQ':'NYSE')&&c.date>=baseDate&&c.date<=target);
+ const checkpoints=LOCAL_SESSION_CHECKPOINTS.filter(c=>c.exchange===(benchmark==='NDX'?'NASDAQ':'NYSE')&&c.date>=baseDate&&c.date<=target);
  for(const c of checkpoints)if(dates.includes(c.date)!==(c.expected==='session'))throw Error(c.date+' 기존 거래일 근거와 충돌합니다.');
  const rates=observedFx(fxRows,dates);
  if(rates&&fxPct!==0)throw Error('일별 환율과 종료일 환율 가정은 동시에 적용할 수 없습니다.');

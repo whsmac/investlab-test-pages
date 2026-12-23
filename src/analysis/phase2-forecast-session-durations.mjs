@@ -1,6 +1,6 @@
 // 18 / 24-7: separate duration definitions and inspect existing matched pairs without changing metrics.
 import {parseResearchInstant,researchPeriodLabel} from './phase2-common-contracts.mjs';
-import {readLocalSessionPacket,SAVED_SESSION_CHECKPOINTS} from './phase2-forecast-local-sessions.mjs';
+import {readLocalSessionPacket,LOCAL_SESSION_CHECKPOINTS} from './phase2-forecast-local-sessions.mjs';
 const req=(v,m)=>{if(!v)throw Error(m);};
 const day=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&s>='2000-01-01'&&s<='2099-12-31'&&Number.isFinite(Date.parse(s))&&new Date(s).toISOString().slice(0,10)===s;
 const lower=(arr,x)=>{let l=0,h=arr.length;while(l<h){const m=(l+h)>>1;if(arr[m]<x)l=m+1;else h=m;}return l;};
@@ -10,7 +10,7 @@ export function reviewDeclaredSessionDurations(packet,{ticker,base,target,target
  req((ticker==='NDX'&&p.exchange==='NASDAQ')||(ticker==='SPX'&&p.exchange==='NYSE'),'지수와 거래소 대조 대상 불일치');
  req(day(base)&&day(target)&&base<target,'예측 기준일·목표일 확인');
  const cutoff=new Date(Date.parse(new Date(t).toISOString().slice(0,10))-86400000).toISOString().slice(0,10);
- const sessions=new Set(p.sessions),conflicts=SAVED_SESSION_CHECKPOINTS.filter(c=>c.exchange===p.exchange&&c.date>=p.from&&c.date<=p.through&&c.date<=cutoff&&sessions.has(c.date)!==(c.expected==='session'));
+ const sessions=new Set(p.sessions),conflicts=LOCAL_SESSION_CHECKPOINTS.filter(c=>c.exchange===p.exchange&&c.date>=p.from&&c.date<=p.through&&c.date<=cutoff&&sessions.has(c.date)!==(c.expected==='session'));
  function classify(from,to,type){
   const startExcluded=type==='horizon';
   const result={from,to,type,calendarDays:null,declaredSessions:null,periodLabel:null,status:'invalid-range'};

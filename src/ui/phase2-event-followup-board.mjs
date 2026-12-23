@@ -69,7 +69,18 @@ export function mountFollowupBoard(root,events,rows,options,{indexLabel,typeLabe
    for(const item of filter.querySelectorAll('[data-calendar]'))item.remove();
    if(!filter.value)filter.value='all';
    if(calendar){
+    const reasons=new Map();
+    for(const [i,p] of calendar.periods.entries()){
+     for(const c of p.checks){
+      if(c.state==='aligned'||isScheduled(c,calendar.limit))continue;
+      const key='held-'+c.state;
+      if(!reasons.has(key))reasons.set(key,new Map());
+      const counts=reasons.get(key);
+      counts.set(i,(counts.get(i)??0)+1);
+     }
+    }
     for(const [key,label] of Object.entries(calendarFilters)){
+     if(key.startsWith('held-')&&!reasons.has(key))continue;
      if(key==='target'&&!calendar.targets.length)continue;
      const item=new Option(label,key);
      item.dataset.calendar='true';
@@ -102,6 +113,20 @@ export function mountFollowupBoard(root,events,rows,options,{indexLabel,typeLabe
      };
      picker.onchange();
     }
+    if(reasons.size){
+     const details=add(agenda,'details');
+     details.dataset.heldReasons='';
+     add(details,'summary','보류 사유별로 보기 · '+s.held+'건');
+     for(const [key,counts] of reasons){
+      add(details,'p',calendarFilters[key]+' · '+[...counts.values()].reduce((a,b)=>a+b,0)+'건');
+      for(const [i,count] of counts){
+       const link=add(details,'button',researchObservationPeriod(calendar.periods[i].sessions)+' · '+count+'건');
+       link.type='button';link.style.minHeight='44px';
+       link.setAttribute('aria-label',calendarFilters[key]+' · '+link.textContent);
+       link.onclick=()=>{period.selectedIndex=i;filter.value=key;render();status.focus();};
+      }
+     }
+    }
     for(const [i,p] of calendar.periods.entries()){
      for(const [key,label] of [['next','첫 목표일'],['scheduled','관측 예정'],['held','확인 필요']]){
       const count=p.checks.filter(c=>matches(c,key)).length;
@@ -116,6 +141,7 @@ export function mountFollowupBoard(root,events,rows,options,{indexLabel,typeLabe
   });
   function matches(c,key){
    const scheduled=isScheduled(c,calendar.limit);
+   if(key.startsWith('held-'))return !scheduled&&key==='held-'+c.state;
    if(key==='target')return (scheduled||c.state==='aligned')&&c.target===chosenDate;
    if(key==='next')return scheduled&&c.target===calendar.schedule.next;
    return key==='scheduled'?scheduled:!scheduled&&c.state!=='aligned';
@@ -128,6 +154,9 @@ export function mountFollowupBoard(root,events,rows,options,{indexLabel,typeLabe
   const status=add(box,'p'),list=add(box,'div'),more=add(box,'button','후속 결과 더 보기');
   status.setAttribute('role','status');more.type='button';
   const calendarFilters={target:'선택 목표일',next:'첫 목표일',scheduled:'관측 예정',held:'확인 필요'};
+  for(const [state,label] of Object.entries(sessionStatus)){
+   if(state!=='aligned')calendarFilters['held-'+state]=state==='pending'?'관측 기준일 미도래 · 목표일 미확정':label;
+  }
   status.tabIndex=-1;
  // Keep the original record position across all six horizons, even for
  // same-date signals or records without an event ID.
