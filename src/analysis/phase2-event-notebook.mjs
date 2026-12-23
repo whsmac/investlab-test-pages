@@ -772,3 +772,18 @@ export function followupProgress(record,ref,options){
  return {review,extension,completed,next};
 }
 
+
+// 24-19: include all direct source claims, independently of the related-event hypothesis filter.
+export function eventSourceReview(records,event,{consent=false}={}){
+ if(consent!==true||!event)return null;
+ const r=exactNotebookEventRecord(records,event);
+ if(!r)return null;
+ const notes=notebookAuthorNotes(r).filter(n=>['hypothesis','analysis-opinion','counter-evidence-claim','research-conclusion','ai-analysis'].includes(n.kind));
+ const claims=r.versions.flatMap(v=>v.evidence.map(e=>({
+  id:e.id,version:v.version,recordedAt:v.recordedAt,claim:e.claim,kind:e.claimType??'unclassified',
+  stance:e.stance,sourceUrl:e.sourceUrl,sourceVersion:e.sourceVersion,publishedAt:e.publishedAt,
+  availableAt:e.availableAt,chronology:claimChronology(e,v,event)
+ })));
+ const references=notebookAuthorNotes(r).filter(n=>n.kind==='reference');
+ return {researchId:r.id,title:r.title,notes,references,claims,sourceVerified:false,impactVerified:false};
+}

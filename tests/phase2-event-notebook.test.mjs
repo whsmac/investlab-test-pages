@@ -668,3 +668,18 @@ test('24-24 exact hypothesis groups retain source revisions and preserve the fir
  assert.equal(two.support,1);assert.equal(two.firstVersion,2);assert.equal(two.initialSupport,1);assert.equal(two.initialCounter,1);
  assert.deepEqual(first,read([a]));
 });
+
+import {eventSourceReview} from '../src/analysis/phase2-event-notebook.mjs';
+test('24-19 direct source details require consent and exact identity, including non-hypothesis claims',()=>{
+ const packet=appendNotebook(base(),entry('recent',2,'annotate',{noteRef:{kind:'analysis-opinion',text:'possible impact',domainId:'R04'}}),opts);
+ const {records}=reviewNotebook(packet,opts),event=records.find(x=>x.id==='recent').event;
+ assert.equal(eventSourceReview(records,event),null);
+ assert.equal(eventSourceReview(records,{...event,id:'other'},opts),null);
+ assert.equal(eventSourceReview(records,{...event,date:'2024-03-02'},opts),null);
+ const r=eventSourceReview(records,event,opts);
+ assert.equal(r.notes[0].text,'possible impact');
+ assert.equal(r.claims.length,1);
+ assert.equal(r.claims[0].chronology.source,'unknown');
+ assert.equal(r.claims[0].chronology.record,'later');
+ assert.equal(r.impactVerified,false);
+});

@@ -416,15 +416,25 @@ test('752 forecast event selection recalls consented notebook references without
  await p.locator('#feSelected').selectOption('NDX|DD-2024-01-05');
  const repeated=structuredClone(notebook);
  for(const researchId of ['past','exact'])repeated.entries.push({researchId,version:2,action:'append',recordedAt:'2024-04-02T00:00:00Z',event:null,title:null,reason:'synthetic',relatedId:null,evidence:[{id:'source',domainId:'R04',claim:'same source',sourceUrl:'https://example.org/study',sourceVersion:'v1',publishedAt:'2024-01-01T00:00:00Z',availableAt:null,stance:'contradicts'}]});
+ const direct=p.locator('#feDirectSources');
+ assert.match(await direct.textContent(),/current hypothesis/);
+ assert.doesNotMatch(await direct.textContent(),/earlier contrary|wrong identity/);
+ repeated.entries.at(-1).evidence.push({...repeated.entries.at(-1).evidence[0],id:'background',claim:'separate context',stance:'context',claimType:'fact-claim'});
  await p.locator('#feNoteFile').setInputFiles(file(repeated));
  await p.locator('[data-reference-sources]').waitFor({state:'attached',timeout:6000});
  assert.match(await p.locator('#feNoteRows').textContent(),/반복 기록 1건/);
+ assert.equal(await direct.locator('a').count(),2);
+ assert.equal(await direct.locator('a').first().getAttribute('href'),'https://example.org/study');
+ assert.match(await direct.textContent(),/사실 주장 · 배경.*separate context.*자료 가용 미확인/s);
+ await p.locator('#feSelected').selectOption('NDX|DD-2024-01-12');
+ assert.equal(await direct.textContent(),'');
+ await p.locator('#feSelected').selectOption('NDX|DD-2024-01-05');
  assert.match(await p.locator('#feNoteRows').textContent(),/2개 사건에서 2회 인용 · 반대/);
  assert.equal(await p.locator('#fvRows').textContent(),before);
  await p.locator('#feNoteFile').setInputFiles(file(notebook));
  await p.waitForFunction(()=>document.querySelector('#feNoteStatus').textContent.includes('동일 1건'));
  assert.equal(await p.locator('[data-reference-sources]').count(),0);
- assert.match(await p.locator('#feNoteStatus').textContent(),/동일 1건/);await p.locator('#feDomain').selectOption('R04');await p.locator('#feNoteConsent').uncheck();assert.equal(await p.locator('#feDomain').inputValue(),'all');assert.equal(await p.locator('#feDomain').isDisabled(),true);assert.equal(await p.locator('#feSelected option').count(),2);assert.equal(await p.locator('#feNoteRows').textContent(),'');assert.deepEqual(errors,[]);assert.ok(requests.every(([o,m])=>o===origin&&m==='GET'));assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);
+ assert.match(await p.locator('#feNoteStatus').textContent(),/동일 1건/);await p.locator('#feDomain').selectOption('R04');await p.locator('#feNoteConsent').uncheck();assert.equal(await p.locator('#feDomain').inputValue(),'all');assert.equal(await p.locator('#feDomain').isDisabled(),true);assert.equal(await p.locator('#feSelected option').count(),2);assert.equal(await p.locator('#feNoteRows').textContent(),'');assert.equal(await direct.textContent(),'');assert.deepEqual(errors,[]);assert.ok(requests.every(([o,m])=>o===origin&&m==='GET'));assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);
  }finally{await c.close();}}}finally{await browser.close();}
 });
 

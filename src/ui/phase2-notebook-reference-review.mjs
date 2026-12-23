@@ -28,3 +28,40 @@ export function renderNotebookReferences(status,root,result,limit=25){
  }
  if(result.items.length>limit){const button=add(root,'button','다음 25건 더 보기 ('+limit+' / '+result.items.length+')');button.type='button';button.onclick=()=>renderNotebookReferences(status,root,result,limit+25);}
 }
+
+export function renderEventSourceReview(root,review){
+ root.replaceChildren();
+ if(!review)return;
+ const box=add(root,'details');
+ box.style.overflowWrap='anywhere';
+ add(box,'summary','시장 영향 검토 · '+review.notes.length+'개 해석 · 원자료 근거 '+review.claims.length+'건');
+ add(box,'p',review.researchId+' · '+review.title+' · 연구노트 입력 내용입니다. 출처의 진위와 인과효과는 확인되지 않았습니다.');
+ const labels={hypothesis:'가설','analysis-opinion':'분석 의견','counter-evidence-claim':'반대 주장','research-conclusion':'연구 결론','ai-analysis':'AI 의견','fact-claim':'사실 주장',opinion:'의견','verification-result':'검증 결과 주장',unclassified:'미분류'};
+ for(const n of review.notes){
+  add(box,'h5',labels[n.kind]+' · v'+n.version+' · 기록 '+n.recordedAt);
+  add(box,'p',n.text);
+  if(n.relatedDate)add(box,'p','별도 관련일 '+n.relatedDate);
+ }
+ for(const ref of review.references){
+  const link=add(add(box,'p'),'a','별도 참고자료 · v'+ref.version+' · '+ref.text+' · '+ref.sourceUrl);
+  link.href=ref.sourceUrl;link.target='_blank';link.rel='noopener noreferrer';
+ }
+ const phase={prior:'사건일 전',later:'사건일 당일 또는 이후',unknown:'미확인'};
+ const stance={supports:'지지',contradicts:'반대',context:'배경'};
+ const rows=add(box,'div'),more=add(box,'button','다음 근거 10건 보기');
+ more.type='button';
+ let offset=0;
+ function show(){
+  for(const c of review.claims.slice(offset,offset+10)){
+   const row=add(rows,'article');
+   add(row,'h5',labels[c.kind]+' · '+stance[c.stance]+' · '+c.id+' · 노트 v'+c.version);
+   add(row,'p',c.claim);
+   add(row,'p','공표 '+c.publishedAt+' · 가용 '+(c.availableAt??'미확인')+' · 기록 '+c.recordedAt);
+   add(row,'p','사건일 0시(UTC) 기준 · 자료 가용 '+phase[c.chronology.source]+' · 해석 기록 '+phase[c.chronology.record]);
+   const link=add(row,'a','입력 원문 열기 · '+c.sourceVersion+' · '+c.sourceUrl);
+   link.href=c.sourceUrl;link.target='_blank';link.rel='noopener noreferrer';
+  }
+  offset+=10;more.hidden=offset>=review.claims.length;
+ }
+ more.onclick=show;show();
+}

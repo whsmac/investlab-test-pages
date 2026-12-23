@@ -1,6 +1,7 @@
+import {renderEventSourceReview} from './phase2-notebook-reference-review.mjs';
 import {eventObservedPath} from '../analysis/phase2-event-observed-path.mjs';
 import {eventErrorPaths,filterErrorEvidence} from '../analysis/phase2-event-error-paths.mjs';
-import {reviewNotebook,reviewNotebookHistoricalArchive,NOTEBOOK_HISTORICAL_ARCHIVE_FORMAT,notebookReferenceRecall,notebookDeclaredDomainIndex,filterNotebookEventDomains} from '../analysis/phase2-event-notebook.mjs';
+import {eventSourceReview,reviewNotebook,reviewNotebookHistoricalArchive,NOTEBOOK_HISTORICAL_ARCHIVE_FORMAT,notebookReferenceRecall,notebookDeclaredDomainIndex,filterNotebookEventDomains} from '../analysis/phase2-event-notebook.mjs';
 import {RISK_DOMAINS} from '../analysis/phase2-core-indicators.mjs';
 import {renderNotebookReferences} from './phase2-notebook-reference-review.mjs';
 import {MARKET_INDEX_NAMES} from '../analysis/market-overview.mjs';
@@ -253,7 +254,16 @@ function details(){updateForecastCompose();
 const eventNames={decline:'급락 후보',surge:'급등 후보',weekly_below:'주봉 하향 교차',weekly_above:'주봉 상향 교차'};
 let referenceRecords=null,referenceEpoch=0,referenceDomains=new Map();
 for(const d of RISK_DOMAINS)$('feDomain').append(new Option(d.label+' ('+d.id+')',d.id));$('feDomain').onchange=refreshEvents;
-function refreshReferenceNotebook(){const e=eventView?.events.find(x=>x.key===$('feSelected').value),event=e?{id:e.id,ticker:$('fvTicker').value,date:e.date}:null;renderNotebookReferences($('feNoteStatus'),$('feNoteRows'),notebookReferenceRecall(referenceRecords??[],event,{consent:!!referenceRecords&&$('feNoteConsent').checked&&$('fvConsent').checked}));}
+const directSources=document.createElement('div');
+directSources.id='feDirectSources';
+$('feDetail').after(directSources);
+function refreshReferenceNotebook(){
+ const e=eventView?.events.find(x=>x.key===$('feSelected').value);
+ const event=e?{id:e.id,ticker:$('fvTicker').value,date:e.date}:null;
+ const options={consent:!!referenceRecords&&$('feNoteConsent').checked&&$('fvConsent').checked};
+ renderEventSourceReview(directSources,eventSourceReview(referenceRecords??[],event,options));
+ renderNotebookReferences($('feNoteStatus'),$('feNoteRows'),notebookReferenceRecall(referenceRecords??[],event,options));
+}
 function clearReferenceNotebook(resetConsent=false){const wasFiltered=$('feDomain').value!=='all';++referenceEpoch;referenceRecords=null;referenceDomains=new Map();$('feDomain').value='all';$('feDomain').disabled=true;$('feNoteFile').value='';if(resetConsent)$('feNoteConsent').checked=false;$('feNoteFile').disabled=!$('feNoteConsent').checked;refreshReferenceNotebook();if(wasFiltered&&!resetConsent)refreshEvents();}
 $('feNoteConsent').onchange=()=>clearReferenceNotebook();$('feNoteClear').onclick=()=>clearReferenceNotebook(true);
 $('feNoteFile').onchange=async()=>{const file=$('feNoteFile').files[0];clearReferenceNotebook();const token=referenceEpoch;try{if(!file||file.size>4000000||!packet||!$('fvConsent').checked||!$('feNoteConsent').checked)throw Error('예측자료 및 연구노트 로컬 이용 동의, 4MB 이하 파일 필요');const p=JSON.parse(await file.text());if(token!==referenceEpoch||!$('feNoteConsent').checked||!$('fvConsent').checked)return;const o={consent:true,asOf:new Date().toISOString()};if(p?.format===NOTEBOOK_HISTORICAL_ARCHIVE_FORMAT){reviewNotebookHistoricalArchive(p,o);referenceRecords=reviewNotebook(p.packet,o).records;}else referenceRecords=reviewNotebook(p,o).records;referenceDomains=notebookDeclaredDomainIndex(referenceRecords,{consent:true});$('feDomain').disabled=false;refreshReferenceNotebook();}catch(e){if(token===referenceEpoch)$('feNoteStatus').textContent='연구노트 연결 보류: '+e.message;}};
