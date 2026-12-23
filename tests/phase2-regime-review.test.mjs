@@ -650,3 +650,62 @@ test('22-46 gaps, missing labels, missing scores and future judgments cannot sup
  const y=gaps(view([row(1,20),row(6,30),row(16,60,'recovery')]),9);
  assert.equal(y.transitionRate,null);assert.equal(y.withinRate,null);
 });
+
+
+import {regimePublicationTrail as trail,regimeUpdateContrast as contrast} from '../src/analysis/phase2-regime-checkpoints.mjs';
+const release=(day,extra={})=>({ground:'credit',direction:'improving',source:'fixture',note:'test',publishedAt:date(day),availableAt:date(day),...extra});
+const assessment=(day,evidence,candidate='growth')=>row(day,40,candidate,{evidence});
+test('22-49 historical trail counts decisions once and respects selected cutoff',()=>{
+ const e=release(1),other=release(1,{ground:'earnings'});
+ const r=view([assessment(1,[e,other]),assessment(2,[]),assessment(3,[{...e,direction:'mixed',availableAt:date(2)},other]),assessment(4,[e])]);
+ const [g]=trail(inspectRegimeCheckpoint(r,'r3').history);
+ assert.deepEqual([g.first,g.lastPrior,g.uses],[date(1),date(1),2]);
+ assert.deepEqual(g.fields.map(x=>[x.changes,x.availabilityChanges]),[[1,1],[0,0]]);
+ assert.equal(trail(r)[0].fields[0].changes,2);
+ assert.deepEqual(trail(view([])),[]);
+});
+test('22-49 a different ground can cite a previously used release for the first time',()=>{
+ const g=trail(view([assessment(1,[release(1)]),assessment(2,[release(1,{ground:'earnings',publishedAt:'2024-01-01T13:00:00+01:00'}),release(1,{source:'other'})])]));
+ assert.deepEqual(g.map(x=>[x.uses,x.fields[0].prior]),[[2,null],[1,null]]);
+});
+const series=(extra={},candidate='growth')=>[assessment(1,[release(1)]),assessment(2,[release(2)]),assessment(3,[release(2,extra)],candidate),assessment(5,[],'slowing')];
+test('22-47 compare next observed change in the same source, ground, direction and candidate',()=>{
+ const r=contrast(view(series()),2);
+ assert.equal(r.paired.length,1);
+ assert.deepEqual(r.paired[0].updated,{total:1,changed:0,days:1});
+ assert.deepEqual(r.paired[0].retained,{total:1,changed:1,days:2});
+ assert.equal(r.excluded.pending,1);
+ assert.equal(r.leadingVerified,false);
+ assert.equal(r.modelEligible,false);
+});
+test('22-47 exclude altered declarations and unmatched rows',()=>{
+ for(const change of [{source:'other'},{ground:'earnings'},{note:'edit'},{direction:'mixed'},{availableAt:date(3)}]){
+  const r=contrast(view(series(change)),3);
+  assert.equal(r.paired.length,0);
+  assert.equal(r.unpaired,1);
+ }
+});
+test('22-47 no bridge across gaps, absent candidate or prior transition',()=>{
+ assert.throws(()=>contrast(view([]),0));
+ assert.equal(contrast(view(series()),1).excluded.gap,1);
+ assert.equal(contrast(view(series({},null)),3).excluded.unknown,2);
+ assert.equal(contrast(view(series({},'recovery')),3).excluded.transition,1);
+ assert.equal(contrast(view(series(),{asOf:date(3)}),3).paired.length,0);
+});
+test('22-47 historical cross-ground reuse cannot qualify as fresh',()=>{
+ const rows=series();
+ rows[0].evidence.push(release(1,{ground:'earnings'}));
+ rows[0].evidence[0]=release(1,{publishedAt:'2024-01-01T10:00:00Z'});
+ for(const r of rows.slice(1,3))r.evidence=[release(1,{availableAt:date(2)})];
+ assert.equal(contrast(view(rows),3).paired.length,0);
+});
+test('22-47 match both intervals independently; never round elapsed time for matching',()=>{
+ const matched=rows=>contrast(view(rows),4,{matchIntervals:true}).paired;
+ assert.equal(matched(series()).length,0);
+ const rows=series();
+ rows[3]=assessment(4,[],'slowing');
+ assert.deepEqual(matched(rows)[0].intervals,[1,1]);
+ rows[0].asOf='2024-01-01T12:00:01Z';
+ assert.equal(matched(rows).length,0);
+ assert.equal(contrast(view(rows),4).paired.length,1);
+});

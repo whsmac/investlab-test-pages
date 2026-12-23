@@ -1,4 +1,4 @@
-import {regimeMonthlyContext,regimeAgeReview,compareJointReleases,regimeSourceSensitivity,regimeCaseContext,compareRegimeUpdates,regimeCheckpoints,inspectRegimeCheckpoint,regimeAfterPrices,regimeOutcomeComparison} from '../analysis/phase2-regime-checkpoints.mjs';
+import {regimePublicationTrail,regimeUpdateContrast,regimeMonthlyContext,regimeAgeReview,compareJointReleases,regimeSourceSensitivity,regimeCaseContext,compareRegimeUpdates,regimeCheckpoints,inspectRegimeCheckpoint,regimeAfterPrices,regimeOutcomeComparison} from '../analysis/phase2-regime-checkpoints.mjs';
 import {selectOutlookSource} from './phase2-outlook-grounds.mjs';
 import {setCycleSource,focusCycleControl} from './phase2-plan-cycle.mjs';
 import {REGIME_LABELS,REGIME_GROUNDS,readRegimePacket,reviewRegimeHistory,buildRegimeConcept,REGIME_STRATEGY_TOPICS,compareRegimeMarketDirection} from '../analysis/phase2-regime-review.mjs';
@@ -105,6 +105,7 @@ function renderCheckpoints(root,review){
   add(prior,'p','발표 묶음별 개선 '+b.counts.improving+' · 악화 '+b.counts.worsening+' · 보합 '+b.counts.unchanged+' · 혼재 '+b.counts.mixed);
   const sensitivity=regimeSourceSensitivity(h);
   if(sensitivity.length){
+   renderPublicationTrail(prior,h);
    mountAgeCheck(prior,h);
    const check=add(prior,'details','');check.id='rgSourceCheck';
    add(check,'summary','출처별 의존도 · 한 곳씩 제외해 보기 ('+sensitivity.length+'곳)');
@@ -347,6 +348,7 @@ function mountGapSensitivity(root,r,rateText){
   check.onclick=()=>{
    summary.replaceChildren();
    renderJointReleases(summary,r,x.maxDays);
+   renderUpdateContrast(summary,r,x.maxDays);
    const groups=compareRegimeUpdates(r,x.maxDays).filter(g=>g.eligible);
    if(!groups.length){add(summary,'p','비교할 새 발표가 없습니다.');return;}
    add(summary,'p','새 발표를 기록한 판단과 직전·직후 판단 사이를 확인합니다. 양쪽 모두 길면 직전 공백으로 한 번만 제외합니다. 후속 판단을 건너뛰지 않습니다.');
@@ -601,4 +603,50 @@ function mountRegimeArchive(root,rows,asOf){
    save.disabled=false;
   }catch(e){if(n===token)output.textContent=e instanceof SyntaxError?'JSON 형식 확인 필요':e.message;}
  };
+}
+
+
+function renderPublicationTrail(root,history){
+ const groups=regimePublicationTrail(history);
+ const box=add(root,'details','');
+ add(box,'summary','같은 발표를 다시 사용한 이력 · '+groups.filter(g=>g.uses>1).length+'/'+groups.length+'개');
+ add(box,'p','선택한 판단까지 출처명과 발표 시각이 같은 자료를 묶었습니다. 한 판단에서 여러 항목에 사용해도 한 번만 셉니다.');
+ for(const g of groups){
+  add(box,'h4',g.source+' · 발표 '+g.publishedAt);
+  add(box,'p','총 '+g.uses+'회 · 처음 사용 '+g.first+(g.lastPrior?' · 직전 사용 '+g.lastPrior:''));
+  for(const f of g.fields){
+   const label=REGIME_GROUNDS.find(x=>x.id===f.ground).label;
+   add(box,'p',label+' · '+(f.prior?f.prior.asOf+' '+labels[f.prior.direction]+' → ':'처음 사용 · ')+labels[f.direction]
+    +' · 누적 해석 방향 변경 '+f.changes+'회 · 가용 시각 변경 '+f.availabilityChanges+'회');
+  }
+ }
+ add(box,'p','입력 이력의 차이만 표시합니다. 원자료 정정 여부와 출처 독립성은 미확인입니다.');
+}
+
+function renderUpdateContrast(root,review,limit){
+ const box=add(root,'details','');
+ add(box,'summary','새 발표와 기존 근거 유지 후 후보 변화');
+ add(box,'p','직전과 현재 후보가 같을 때 항목·출처명·현재 후보·근거 방향별로 다음 판단의 후보 변경 횟수를 비교합니다. 기존 근거는 발표·방향·가용 시각·메모가 모두 같은 경우입니다.');
+ const label=add(box,'label','');
+ const toggle=add(label,'input','');
+ toggle.type='checkbox';
+ label.append(' 직전 간격과 후속 간격이 각각 같은 사례끼리 비교');
+ const output=add(box,'div','');
+ output.setAttribute('aria-live','polite');
+ function draw(){
+  const {paired,unpaired,excluded:x}=regimeUpdateContrast(review,limit,{matchIntervals:toggle.checked});
+  output.replaceChildren();
+  add(output,'p','비교 가능 '+paired.length+'개 조합');
+  add(output,'p','제외한 판단 중 간격 초과 '+x.gap+'건 · 후보 누락 '+x.unknown+'건 · 이미 전환 '+x.transition+'건 · 후속 대기 '+x.pending+'건');
+  add(output,'p','한쪽만 있는 조합 '+unpaired+'개 · 관측 간격과 표본 수가 다를 수 있으며 선행성은 미검증입니다.');
+  const describe=b=>b.changed+'/'+b.total+'회 변경 · 다음 판단까지 평균 '+fmt(b.days/b.total)+'일';
+  for(const g of paired){
+   add(output,'h4',g.label+' · '+g.source+' · '+REGIME_LABELS[g.candidate]+' · '+labels[g.direction]);
+   if(g.intervals)add(output,'p','직전 간격 '+fmt(g.intervals[0])+'일 · 후속 간격 '+fmt(g.intervals[1])+'일');
+   add(output,'p','새 발표 후 '+describe(g.updated));
+   add(output,'p','기존 근거 유지 후 '+describe(g.retained));
+  }
+ }
+ toggle.onchange=draw;
+ draw();
 }

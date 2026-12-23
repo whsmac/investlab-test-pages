@@ -517,3 +517,76 @@ export function regimeMonthlyContext(review,id,context){
   side:last.close>last.ma?'above':last.close<last.ma?'below':'equal',
   direction:crossing?.direction??null,comparable:series.at(-2)?.ma!=null};
 }
+
+
+// Compare each selected release with its own past use, including non-adjacent uses.
+export function regimePublicationTrail(review){
+ const rows=review.records.filter(r=>time(r.asOf)>=floor);
+ const current=rows.at(-1);
+ if(!current)return [];
+ const groups=new Map();
+ for(const e of current.evidence){
+  const key=publication(e);
+  if(!groups.has(key))groups.set(key,{source:e.source,publishedAt:e.publishedAt,
+   first:null,lastPrior:null,uses:0,fields:[]});
+  const group=groups.get(key);
+  group.fields.push({ground:e.ground,direction:e.direction,prior:null,changes:0,availabilityChanges:0});
+ }
+ for(const row of rows){
+  const counted=new Set();
+  for(const e of row.evidence){
+   const group=groups.get(publication(e));
+   if(!group)continue;
+   if(!counted.has(group)){
+    counted.add(group);
+    group.first??=row.asOf;
+    group.uses++;
+    if(row!==current)group.lastPrior=row.asOf;
+   }
+   const field=group.fields.find(f=>f.ground===e.ground);
+   if(!field)continue;
+   if(field.prior){
+    if(field.prior.direction!==e.direction)field.changes++;
+    if(time(field.prior.availableAt)!==time(e.availableAt))field.availabilityChanges++;
+   }
+   if(row!==current)field.prior={asOf:row.asOf,direction:e.direction,availableAt:e.availableAt};
+  }
+ }
+ return [...groups.values()];
+}
+
+// Each stratum holds the same ground, source, candidate and current opinion.
+// Follow only the next observation. A repeated release is not a new event.
+export function regimeUpdateContrast(review,maxDays,{matchIntervals=false}={}){
+ if(!Number.isSafeInteger(maxDays)||maxDays<1)throw Error('관측 간격 확인 필요');
+ const rows=review.records.filter(r=>time(r.asOf)>=floor);
+ const seen=new Set(),groups=new Map();
+ const excluded={gap:0,unknown:0,transition:0,pending:0};
+ const counts=()=>({total:0,changed:0,days:0});
+ for(let i=1;i<rows.length;i++){
+  const a=rows[i-1],b=rows[i],c=rows[i+1];
+  for(const e of a.evidence)seen.add(publication(e));
+  if(!c){excluded.pending++;continue;}
+  if(days(a,b)>maxDays||days(b,c)>maxDays){excluded.gap++;continue;}
+  if(!a.candidate||!b.candidate||!c.candidate){excluded.unknown++;continue;}
+  if(a.candidate!==b.candidate){excluded.transition++;continue;}
+  for(const field of evidenceAt(b,a).fields){
+   const e=field.current;
+   if(!e)continue;
+   const prior=a.evidence.find(x=>x.ground===e.ground);
+   const fresh=newRelease(field,seen);
+   if(!fresh&&(field.state!=='reused'||time(e.availableAt)!==time(prior.availableAt)||e.note!==prior.note))continue;
+   const intervals=matchIntervals?[days(a,b),days(b,c)]:null;
+   const key=JSON.stringify([field.id,e.source,b.candidate,e.direction,intervals]);
+   if(!groups.has(key))groups.set(key,{label:field.label,source:e.source,candidate:b.candidate,
+    direction:e.direction,intervals,updated:counts(),retained:counts()});
+   const group=groups.get(key);
+   const bucket=fresh?group.updated:group.retained;
+   bucket.total++;
+   bucket.days+=days(b,c);
+   if(c.candidate!==b.candidate)bucket.changed++;
+  }
+ }
+ const paired=[...groups.values()].filter(x=>x.updated.total&&x.retained.total);
+ return {paired,unpaired:groups.size-paired.length,excluded,modelEligible:false,leadingVerified:false};
+}
