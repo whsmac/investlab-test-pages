@@ -20,6 +20,9 @@ class TestReview(unittest.TestCase):
             for key, passed in [("coreTests", tests), ("readOnlyRealData", real)]:
                 c[key] = {"status": "passed" if passed else "held", "evidence": ["fixture"]}
             result = evaluate(c, 400 if count else 399, [True, core])
+            ready = all([core, tests, real])
+            self.assertEqual(result["personalTestReady"], ready)
+            self.assertEqual("도달했습니다" in result["personalTestNotice"], ready)
             self.assertEqual(result["reviewEligible"], all([count, core, tests, real]))
             self.assertNotIn("deploymentApproved", result)
             self.assertNotIn("mainMergeApproved", result)
@@ -29,11 +32,11 @@ class TestReview(unittest.TestCase):
         c["coreScope"] = "confirmed"
         c["coreTests"] = {"status": "passed", "evidence": []}
         c["readOnlyRealData"] = {"status": "passed", "evidence": ["fixture"]}
-        self.assertFalse(evaluate(c, 587, [True])["reviewEligible"])
+        self.assertFalse(evaluate(c, 587, [True])["personalTestReady"])
         c["coreTests"]["evidence"] = ["fixture"]
-        self.assertFalse(evaluate(c, 587, [])["reviewEligible"])
+        self.assertFalse(evaluate(c, 587, [])["personalTestReady"])
         c["coreScope"] = "provisional"
-        self.assertFalse(evaluate(c, 587, [True])["reviewEligible"])
+        self.assertFalse(evaluate(c, 587, [True])["personalTestReady"])
 
     def test_snapshot_matches_ledger(self):
         _, content = report()

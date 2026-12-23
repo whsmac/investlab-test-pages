@@ -20,7 +20,13 @@ def evaluate(criteria, completed, core):
         "coreTests": proven("coreTests"),
         "readOnlyRealData": proven("readOnlyRealData"),
     }
-    return {"checks": checks, "reviewEligible": all(checks.values())}
+    ready = checks["coreRequests"] and checks["coreTests"] and checks["readOnlyRealData"]
+    return {
+        "checks": checks,
+        "personalTestReady": ready,
+        "personalTestNotice": "실사용 테스트 가능 단계에 도달했습니다." if ready else "실사용 테스트 준비 미완료",
+        "reviewEligible": ready and checks["development"],
+    }
 
 
 def report():
