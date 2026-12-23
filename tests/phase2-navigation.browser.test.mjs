@@ -21,6 +21,11 @@ test('seven actual navigation destinations, active label, touch size and legacy 
  const [file,label]=destinations[i],nav=p.locator('nav.phase2-nav');
  assert.equal(new URL(p.url()).pathname,'/'+file);
  assert.equal(await p.locator('h1').innerText(),label);
+ if(file==='pattern-research.html'||file==='long-risk-research.html'){
+  const names=p.locator('#lcModelNames');
+  assert.equal(await names.textContent(),'기술적 분석 (A) · 거시경제 결합 (B) · 파동 분석 결합 (C) · 종합 분석 (D)');
+  assert.equal(await names.evaluate(n=>n.previousElementSibling.tagName),'H2');
+ }
  // Include unopened panels. Check displayed names separately from the submitted values.
  const indexOptions=await p.locator('select option[value="NDX"],select option[value="SPX"]').evaluateAll(nodes=>
   nodes.map(o=>[o.parentElement.id,o.value,o.label.trim()]));

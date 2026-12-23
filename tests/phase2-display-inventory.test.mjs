@@ -25,6 +25,11 @@ for(const name of pages)test('05/09/18 screen inventory '+name,()=>{
  for(const [,code,label] of source.matchAll(/<option[^>]*value="(NDX|SPX)"[^>]*>([^<]+)/g)){
   assert.ok(label.trim().startsWith(researchIndexLabel(code).split(' ')[0]),label);
  }
+ if(name==='pattern-research'||name==='long-risk-research'){
+  const caption=source.match(/<p id="lcModelNames">([^<]+)<\/p>/);
+  assert.equal(caption?.[1],[...'ABCD'].map(researchModelLabel).join(' · '));
+  assert.doesNotMatch(source,/복합 유사패턴 연구 \(A\/B\/C\/D\)/);
+ }
  const scripts=sources(page);
  assert.ok(scripts.length);
  for(const [url,text] of scripts){
