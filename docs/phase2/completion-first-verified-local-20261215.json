@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-23",
-  "verifiedDevHead": "b43aa90b78bf1ebb2df4be1f179f3f7ba9cc5c5e",
+  "verifiedDevHead": "fe290fbc74e6f2f8e5e76300303dd5b3eda74547",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -10534,6 +10534,492 @@
       "operationalAcceptance": "pending",
       "previousRoute": "C",
       "currentRoute": "A"
+    },
+    {
+      "id": "17-2",
+      "stage": "D6",
+      "original": "기관별 연간·분기별 투자전망 등록; 기존 보존 요지: 기관 전망 등록; 원문 상세조건: 연간/분기별 기관 전망 등록, 26개 보고서 목록은 26개 독립 기관이 아님; 2000년 이후 중심, 과거 보고서 무리한 확보 대신 2027년 전망부터 축적 가능",
+      "scope": "2000년 이후 연간·분기 전망을 파일 또는 직접 입력으로 등록해 시점별 검토. 보고서·기관·그룹과 판본을 구분.",
+      "remaining": [
+        "기존 26개 보고서 원본과 실제 발행기관 명단 검증 및 운영수용 별도."
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-outlook-comparison.mjs",
+          "blob": "276629d585d39d0eba565ae4ed45aa86e62ab495"
+        },
+        {
+          "path": "src/ui/phase2-outlook-comparison.mjs",
+          "blob": "3b368fcbc5cf69bf730b8e3ea62348ae9d42217f"
+        },
+        {
+          "path": "src/ui/phase2-institution-macro-panel.mjs",
+          "blob": "a7e639d7f9c80d7464d811584178d9a5dfa2341a"
+        },
+        {
+          "path": "tests/phase2-outlook-comparison.test.mjs",
+          "blob": "830a0299765e5a06455fe97333e52bab53bcbde6"
+        },
+        {
+          "path": "tests/phase2-institution-group-summary.browser.test.mjs",
+          "blob": "54968f4b5461392bfd494dce81b5ed5ce554ae31"
+        },
+        {
+          "path": "src/analysis/phase2-institution-registry.mjs",
+          "blob": "90c3e3c240d953d47e58452158b440f388b25e01"
+        },
+        {
+          "path": "tests/phase2-institution-registry.test.mjs",
+          "blob": "130678a106ce588f774e6ee8022e0702b6f7a362"
+        }
+      ],
+      "ci": {
+        "runId": 51251117449,
+        "jobId": 158310495868,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact fe290fbc74e6f2f8e5e76300303dd5b3eda74547 · isolated UI suite. See 2357 for separate local and prior targeted evidence."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A"
+    },
+    {
+      "id": "17-3",
+      "stage": "D6",
+      "original": "기관별 시장전망 수치 및 공통 위험요인 비교; 기존 보존 요지: 전망 수치 및 위험요인 비교; 원문 상세조건: NDX·SPX 목표지수/수익률, GDP, 기준금리, 장기국채, CPI/PCE, 환율, EPS, AI CAPEX/수익성, 원자재, 위험요인, 자산배분 비교; 발표일·전망기간·기준가격 통일 가능한 자료만 정량 비교; 미발표 수치 임의 추정 금지",
+      "scope": "17개 항목에서 동일 발표일·전망기간·산정 기준과 기준가격을 맞춰 비교. 누락 수치를 대체하지 않고 정성 근거·공통 위험과 배분 의견을 병기.",
+      "remaining": [
+        "실제 발표 기준·단위와 위험 문구의 의미 확인 및 운영수용 별도."
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-outlook-comparison.mjs",
+          "blob": "276629d585d39d0eba565ae4ed45aa86e62ab495"
+        },
+        {
+          "path": "src/ui/phase2-outlook-comparison.mjs",
+          "blob": "3b368fcbc5cf69bf730b8e3ea62348ae9d42217f"
+        },
+        {
+          "path": "src/ui/phase2-institution-macro-panel.mjs",
+          "blob": "a7e639d7f9c80d7464d811584178d9a5dfa2341a"
+        },
+        {
+          "path": "tests/phase2-outlook-comparison.test.mjs",
+          "blob": "830a0299765e5a06455fe97333e52bab53bcbde6"
+        },
+        {
+          "path": "tests/phase2-institution-group-summary.browser.test.mjs",
+          "blob": "54968f4b5461392bfd494dce81b5ed5ce554ae31"
+        },
+        {
+          "path": "src/analysis/phase2-institution-group-summary.mjs",
+          "blob": "d7688648004da27acc2165349ffd1f678afd162f"
+        },
+        {
+          "path": "tests/phase2-institution-group-summary.test.mjs",
+          "blob": "bd94f496e0ae48e9840944b1e2565ee6f40136a0"
+        }
+      ],
+      "ci": {
+        "runId": 51251117449,
+        "jobId": 158310495868,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact fe290fbc74e6f2f8e5e76300303dd5b3eda74547 · isolated UI suite. See 2357 for separate local and prior targeted evidence."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A"
+    },
+    {
+      "id": "17-11",
+      "stage": "D6",
+      "original": "기존 16개 위험분야 및 복합 위험징후 분석 연계; 기존 보존 요지: 기존 위험분야 연계; 원문 상세조건: 기관 전망 동시 하향·공통 위험 언급을 16개 위험분야/복합 위험과 연결; 동일 원자료 참조의 중복 위험 계산 금지; 단일 유명 투자자 매도로 전체 위험 상승 금지",
+      "scope": "동일 위험 문구와 동시 하향을 명시된 16개 분야에 연결. 그룹·원자료·분야 중복을 구분하고 복합 검토 후보만 표시. 점수 가산 없음.",
+      "remaining": [
+        "원자료 계보와 원인 독립성 실증 및 운영수용 별도."
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-outlook-comparison.mjs",
+          "blob": "276629d585d39d0eba565ae4ed45aa86e62ab495"
+        },
+        {
+          "path": "src/ui/phase2-outlook-comparison.mjs",
+          "blob": "3b368fcbc5cf69bf730b8e3ea62348ae9d42217f"
+        },
+        {
+          "path": "src/ui/phase2-institution-macro-panel.mjs",
+          "blob": "a7e639d7f9c80d7464d811584178d9a5dfa2341a"
+        },
+        {
+          "path": "tests/phase2-outlook-comparison.test.mjs",
+          "blob": "830a0299765e5a06455fe97333e52bab53bcbde6"
+        },
+        {
+          "path": "tests/phase2-institution-group-summary.browser.test.mjs",
+          "blob": "54968f4b5461392bfd494dce81b5ed5ce554ae31"
+        },
+        {
+          "path": "src/analysis/phase2-core-indicators.mjs",
+          "blob": "42663ff1ccaa03f9f8b42c1557ccc1909e49c456"
+        },
+        {
+          "path": "src/analysis/phase2-evidence-crosschecks.mjs",
+          "blob": "2b5fc0b4b573b8db245dcba13b46c6dcfee08fca"
+        },
+        {
+          "path": "tests/phase2-evidence-crosschecks.test.mjs",
+          "blob": "32190c881de83319f7a4ba5d628697fba76dccfc"
+        }
+      ],
+      "ci": {
+        "runId": 51251117449,
+        "jobId": 158310495868,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact fe290fbc74e6f2f8e5e76300303dd5b3eda74547 · isolated UI suite. See 2357 for separate local and prior targeted evidence."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A"
+    },
+    {
+      "id": "23-167",
+      "stage": "D4",
+      "original": "기관 전망 변경의 방향·속도·동시성 연구",
+      "scope": "기관별 동일 조건의 직전 전망 대비 상하향과 경과일·일당 변화량, 같은 절대시각 수정 그룹 및 정책 전환 예상 시점 이동을 비교.",
+      "remaining": [
+        "원문 발표시각·실제 수정 속도와 동시성 실증 및 운영수용 별도."
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-outlook-comparison.mjs",
+          "blob": "276629d585d39d0eba565ae4ed45aa86e62ab495"
+        },
+        {
+          "path": "src/ui/phase2-outlook-comparison.mjs",
+          "blob": "3b368fcbc5cf69bf730b8e3ea62348ae9d42217f"
+        },
+        {
+          "path": "src/ui/phase2-institution-macro-panel.mjs",
+          "blob": "a7e639d7f9c80d7464d811584178d9a5dfa2341a"
+        },
+        {
+          "path": "tests/phase2-outlook-comparison.test.mjs",
+          "blob": "830a0299765e5a06455fe97333e52bab53bcbde6"
+        },
+        {
+          "path": "tests/phase2-institution-group-summary.browser.test.mjs",
+          "blob": "54968f4b5461392bfd494dce81b5ed5ce554ae31"
+        },
+        {
+          "path": "src/analysis/phase2-policy-rate-source-comparison.mjs",
+          "blob": "069faad28dd48a35c260e7e889ec5fe6efa1a36d"
+        },
+        {
+          "path": "src/analysis/phase2-policy-transition-timing.mjs",
+          "blob": "a4d0659f7afcb2b68bb1bd88483817311308560f"
+        },
+        {
+          "path": "src/analysis/phase2-policy-transition-revision.mjs",
+          "blob": "acbbe746a51638a53839fc0d44b0d0933e7bfe90"
+        },
+        {
+          "path": "src/ui/phase2-policy-forecast-panel.mjs",
+          "blob": "51b9a4ed777aeae4ff5c4d18d6bd9e90c33ab63a"
+        },
+        {
+          "path": "tests/phase2-policy-rate-source-comparison.test.mjs",
+          "blob": "58857a9fae5e63522c8db26114b9c4ced24149da"
+        },
+        {
+          "path": "tests/phase2-policy-transition-timing.test.mjs",
+          "blob": "9ded77d22c69c2161c153394ef3d0da4007412e2"
+        },
+        {
+          "path": "tests/phase2-policy-transition-revision.test.mjs",
+          "blob": "ee2700044d3edd85edb42ae2c41246e727dd0401"
+        }
+      ],
+      "ci": {
+        "runId": 51251117449,
+        "jobId": 158310495868,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact fe290fbc74e6f2f8e5e76300303dd5b3eda74547 · isolated UI suite. See 2357 for separate local and prior targeted evidence."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A"
+    },
+    {
+      "id": "23-168",
+      "stage": "D4",
+      "original": "전망 변경 원인 및 전제조건 분석",
+      "scope": "발표별 명시된 전제·변경 사유·위험·자산배분의 인접 판본 차이를 대조하고 누락과 인과 추론을 구분.",
+      "remaining": [
+        "실제 원문과 수정 원인·경제적 인과 검증 및 운영수용 별도."
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-outlook-comparison.mjs",
+          "blob": "276629d585d39d0eba565ae4ed45aa86e62ab495"
+        },
+        {
+          "path": "src/ui/phase2-outlook-comparison.mjs",
+          "blob": "3b368fcbc5cf69bf730b8e3ea62348ae9d42217f"
+        },
+        {
+          "path": "src/ui/phase2-institution-macro-panel.mjs",
+          "blob": "a7e639d7f9c80d7464d811584178d9a5dfa2341a"
+        },
+        {
+          "path": "tests/phase2-outlook-comparison.test.mjs",
+          "blob": "830a0299765e5a06455fe97333e52bab53bcbde6"
+        },
+        {
+          "path": "tests/phase2-institution-group-summary.browser.test.mjs",
+          "blob": "54968f4b5461392bfd494dce81b5ed5ce554ae31"
+        },
+        {
+          "path": "src/analysis/phase2-policy-rate-source-comparison.mjs",
+          "blob": "069faad28dd48a35c260e7e889ec5fe6efa1a36d"
+        },
+        {
+          "path": "src/analysis/phase2-policy-transition-timing.mjs",
+          "blob": "a4d0659f7afcb2b68bb1bd88483817311308560f"
+        },
+        {
+          "path": "src/analysis/phase2-policy-transition-revision.mjs",
+          "blob": "acbbe746a51638a53839fc0d44b0d0933e7bfe90"
+        },
+        {
+          "path": "src/ui/phase2-policy-forecast-panel.mjs",
+          "blob": "51b9a4ed777aeae4ff5c4d18d6bd9e90c33ab63a"
+        },
+        {
+          "path": "tests/phase2-policy-rate-source-comparison.test.mjs",
+          "blob": "58857a9fae5e63522c8db26114b9c4ced24149da"
+        },
+        {
+          "path": "tests/phase2-policy-transition-timing.test.mjs",
+          "blob": "9ded77d22c69c2161c153394ef3d0da4007412e2"
+        },
+        {
+          "path": "tests/phase2-policy-transition-revision.test.mjs",
+          "blob": "ee2700044d3edd85edb42ae2c41246e727dd0401"
+        },
+        {
+          "path": "src/ui/phase2-institution-premises-panel.mjs",
+          "blob": "7d9eda4d0b84d5af981ad4732bda92862f374088"
+        }
+      ],
+      "ci": {
+        "runId": 51251117449,
+        "jobId": 158310495868,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact fe290fbc74e6f2f8e5e76300303dd5b3eda74547 · isolated UI suite. See 2357 for separate local and prior targeted evidence."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A"
+    },
+    {
+      "id": "23-169",
+      "stage": "D4",
+      "original": "금리 인하 원인에 따른 연착륙·경착륙 구분",
+      "scope": "인하 사유와 발표 당시 경제지표를 대조해 연착륙·침체·긴급 인하를 구분하고 비중첩 공통 표본의 두 지수 수익률·낙폭·회복을 비교.",
+      "remaining": [
+        "실제 정책 배경과 경제지표 가용시점 및 시장반응 실증 및 운영수용 별도."
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-policy-cut-cause-review.mjs",
+          "blob": "970a3e8cd9468599c8f10299a7d5ac220f477483"
+        },
+        {
+          "path": "src/ui/phase2-policy-scenario-review-panel.mjs",
+          "blob": "bb2f9f99c5a9030b127d48f6d46218645f2382b5"
+        },
+        {
+          "path": "tests/phase2-policy-cut-cause-review.test.mjs",
+          "blob": "66f114b122568c2653ff19e555787182b0d2f1f8"
+        },
+        {
+          "path": "tests/phase2-policy-scenario-review-panel.browser.test.mjs",
+          "blob": "c26a9f9a5f22e04df783938c961a9b356b8b5719"
+        }
+      ],
+      "ci": {
+        "runId": 51251117449,
+        "jobId": 158310495868,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact fe290fbc74e6f2f8e5e76300303dd5b3eda74547 · isolated UI suite. See 2357 for separate local and prior targeted evidence."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A"
+    },
+    {
+      "id": "23-172",
+      "stage": "D4",
+      "original": "관련 과거 통화정책 전환 연구 자동 호출",
+      "scope": "정책 전환 발표 선택 시 같은 유형 과거 최대 10건을 자동 호출하고 발표 전 징후와 당시 끝난 관측창만 비교.",
+      "remaining": [
+        "전체 정책 분류·거래일과 표본 대표성 검증 및 운영수용 별도."
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-evidence-crosschecks.mjs",
+          "blob": "2b5fc0b4b573b8db245dcba13b46c6dcfee08fca"
+        },
+        {
+          "path": "src/analysis/phase2-policy-transition.mjs",
+          "blob": "88730ff5a6d447a079c11edb03be643dc1fe1d94"
+        },
+        {
+          "path": "src/ui/phase2-policy-transition-panel.mjs",
+          "blob": "49c77f6b371c42dc43e184a43c28326fd2997740"
+        },
+        {
+          "path": "tests/phase2-evidence-crosschecks.test.mjs",
+          "blob": "32190c881de83319f7a4ba5d628697fba76dccfc"
+        },
+        {
+          "path": "tests/phase2-policy-transition.test.mjs",
+          "blob": "2b20bfdf15bd1c581a5d1275509ee9a8ad07e938"
+        },
+        {
+          "path": "tests/phase2-transition-before.browser.test.mjs",
+          "blob": "a20a92e0172811d5f890642288d7454e646cfefa"
+        }
+      ],
+      "ci": {
+        "runId": 51251117449,
+        "jobId": 158310495868,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact fe290fbc74e6f2f8e5e76300303dd5b3eda74547 · isolated UI suite. See 2357 for separate local and prior targeted evidence."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A"
+    },
+    {
+      "id": "23-174",
+      "stage": "D4",
+      "original": "전체 경제·금융·산업 전망에 공통 적용 및 출처 관리",
+      "scope": "금리·성장·실적·AI 설비투자·유동성·환율·원자재에 공통 전망 수정·출처 관리를 적용. 외부 전망 이력에서 권리·판본·가용시점·실측 연결과 반복 참조를 구분.",
+      "remaining": [
+        "7개 분야 실제 출처·실측 커버리지와 모델 기여도 검증 및 운영수용 별도."
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-outlook-comparison.mjs",
+          "blob": "276629d585d39d0eba565ae4ed45aa86e62ab495"
+        },
+        {
+          "path": "src/ui/phase2-outlook-comparison.mjs",
+          "blob": "3b368fcbc5cf69bf730b8e3ea62348ae9d42217f"
+        },
+        {
+          "path": "src/ui/phase2-institution-macro-panel.mjs",
+          "blob": "a7e639d7f9c80d7464d811584178d9a5dfa2341a"
+        },
+        {
+          "path": "tests/phase2-outlook-comparison.test.mjs",
+          "blob": "830a0299765e5a06455fe97333e52bab53bcbde6"
+        },
+        {
+          "path": "tests/phase2-institution-group-summary.browser.test.mjs",
+          "blob": "54968f4b5461392bfd494dce81b5ed5ce554ae31"
+        },
+        {
+          "path": "src/analysis/phase2-external-outlook-history.mjs",
+          "blob": "4fdd0543a3b128955a61eb41efa20ba155683d0d"
+        },
+        {
+          "path": "src/ui/phase2-external-catalog-panel.mjs",
+          "blob": "4f6ff4768a9fb027d3148ba6b97982bcc161f815"
+        },
+        {
+          "path": "tests/phase2-external-outlook-history.test.mjs",
+          "blob": "e37bfa6b724c80d61e9ec96d2038c558944260ae"
+        },
+        {
+          "path": "tests/phase2-external-history-risk.browser.test.mjs",
+          "blob": "cd223316b5a7276c468e9f2dff47a77b102c0d0f"
+        }
+      ],
+      "ci": {
+        "runId": 51251117449,
+        "jobId": 158310495868,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact fe290fbc74e6f2f8e5e76300303dd5b3eda74547 · isolated UI suite. See 2357 for separate local and prior targeted evidence."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A"
+    },
+    {
+      "id": "23-180",
+      "stage": "D4",
+      "original": "기관 전망 변경의 선행성 및 분야별 예측 신뢰도 연구",
+      "scope": "변경 전망 가용부터 최초 통계 발표까지의 선행시간 구간별로 기관·지표·시나리오별 오차 개선과 악화, 수정 통계의 공통 표본 반전을 비교.",
+      "remaining": [
+        "기관별 실제 예측 신뢰도와 독립 표본 실증 및 운영수용 별도."
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-external-outlook-history.mjs",
+          "blob": "4fdd0543a3b128955a61eb41efa20ba155683d0d"
+        },
+        {
+          "path": "src/analysis/phase2-institution-revision.mjs",
+          "blob": "12e207700c31d8ac0c99e14e78884ffb0d517264"
+        },
+        {
+          "path": "src/ui/phase2-external-catalog-panel.mjs",
+          "blob": "4f6ff4768a9fb027d3148ba6b97982bcc161f815"
+        },
+        {
+          "path": "tests/phase2-external-outlook-history.test.mjs",
+          "blob": "e37bfa6b724c80d61e9ec96d2038c558944260ae"
+        },
+        {
+          "path": "tests/phase2-external-history-risk.browser.test.mjs",
+          "blob": "cd223316b5a7276c468e9f2dff47a77b102c0d0f"
+        },
+        {
+          "path": "tests/phase2-institution-revision.test.mjs",
+          "blob": "1af6f47ec4b8ff952168e3e76910d7889bb29b20"
+        }
+      ],
+      "ci": {
+        "runId": 51251117449,
+        "jobId": 158310495868,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact fe290fbc74e6f2f8e5e76300303dd5b3eda74547 · isolated UI suite. See 2357 for separate local and prior targeted evidence."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A"
     }
   ],
   "pending": [
@@ -10566,12 +11052,12 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 227,
+    "developmentCompletionVerified": 236,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 227,
-      "B": 132,
-      "C": 128,
+      "A": 236,
+      "B": 128,
+      "C": 123,
       "D": 48
     }
   },
