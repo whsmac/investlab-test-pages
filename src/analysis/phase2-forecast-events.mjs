@@ -245,3 +245,14 @@ export function sharedErrorIntervals({errors,events}){
   events:[...g.events.values()].sort((a,b)=>a.number-b.number)
  })).sort((a,b)=>b.end.localeCompare(a.end)||b.start.localeCompare(a.start));
 }
+
+// Filter after confirmation and numbering. A ticker has at most three anchors per day.
+// Keep the boundary date intact so a date cursor never loses a same-day reference.
+export function eventDisplayWindow(confirmed,start=''){
+ req(start===''||day(start),'사건 표시 시작일 오류');
+ const eligible=start?confirmed.filter(e=>e.date>=start):confirmed;
+ let end=Math.min(100,eligible.length);
+ const nextDate=eligible[end]?.date??null;
+ while(end>0&&eligible[end-1].date===nextDate)end--;
+ return {events:eligible.slice(0,end),total:eligible.length,nextDate};
+}
