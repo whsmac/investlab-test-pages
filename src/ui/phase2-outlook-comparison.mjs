@@ -1,4 +1,4 @@
-import {OUTLOOK_FORMAT,measures,compareOutlooks} from '../analysis/phase2-outlook-comparison.mjs';
+import {OUTLOOK_FORMAT,measures,riskLabels,compareOutlooks} from '../analysis/phase2-outlook-comparison.mjs';
 const add=(p,t,v='')=>{const n=document.createElement(t);n.textContent=v;p.append(n);return n;};
 const fmt=n=>n.toLocaleString('ko-KR',{maximumSignificantDigits:15});
 export function renderOutlooks(root,status,raw,options){
@@ -24,6 +24,15 @@ export function renderOutlooks(root,status,raw,options){
    for(const t of g.simultaneous){
     add(item,'p','같은 시각 수정 '+t.at+' · 상향 '+(t.up.join(', ')||'없음')+' · 하향 '+(t.down.join(', ')||'없음'));
    }
+   if(g.riskLinks.length){
+    add(item,'strong',(g.combinedReview?'복합 위험 검토 후보':'복합 위험 판단 보류')+' · 중복 제외 원자료 '+g.linkedOrigins+'건 · '+g.linkedDomains.map(id=>riskLabels[id]).join(' / '));
+    for(const link of g.riskLinks){
+     add(item,'p',link.risk+' · 연결 그룹 '+link.groups+'개 · 원자료 '+link.origins+'건');
+     for(const t of link.simultaneous)add(item,'p','공통 위험 언급과 동시 하향 · '+t.at+' · '+t.groups.join(', '));
+     for(const ref of link.refs)add(item,'p',ref.group+' / 발표 '+ref.record+' / 원자료 '+ref.origin+' · '+ref.domains.map(id=>riskLabels[id]).join(' / '));
+    }
+    add(item,'p','입력한 원자료 ID 기준입니다. 같은 출처의 반복 인용이나 전망 하향을 위험 점수에 가산하지 않습니다.');
+   }
    for(const x of g.items){
     const d=add(item,'details');d.dataset.outlookId=x.id;
     add(d,'summary',x.institution+' · '+(x.value===null?'수치 미제공':fmt(x.value)+' '+x.unit)+(x.excluded?' · 비교 제외':''));
@@ -47,6 +56,8 @@ export function outlookInput(panel,run,clear){
  add(editor,'p','이용조건과 비교 기준시각을 확인한 뒤 위 파일 입력 또는 아래 JSON을 이용하세요. 26개 보고서를 26개 기관으로 세지 않습니다. 이 화면에서만 검토하며 개인자료 입력은 금지합니다.');
  const help=add(editor,'p',Object.entries(measures).map(([k,v])=>k+' '+v).join(' / '));help.style.overflowWrap='anywhere';
  add(editor,'p','period는 연도 또는 연도-Q1~Q4, 지수는 points, 수익률은 %로 입력하세요. 기준일과 가격은 baseDate와 baseValue에 넣습니다. 미제공 수치는 null입니다. 사용자 자료는 classification에 user-supplied-unverified를 씁니다.');
+ add(editor,'p','선택 항목 bindings에 발표 ID(recordId), 위험 문구(risk), 공통 원자료 ID(originId), 분야 목록(domains)을 입력합니다. 같은 자료에는 같은 ID를 사용하세요.');
+ add(editor,'p',Object.entries(riskLabels).map(([k,v])=>k+' '+v).join(' / '));
  const input=add(add(editor,'label','전망 자료 JSON'),'textarea');input.rows=6;input.maxLength=500000;input.style.width='100%';input.style.boxSizing='border-box';input.autocomplete='off';
  const sample=add(editor,'button','합성 예시 넣기'),apply=add(editor,'button','전망 비교하기');
  sample.type=apply.type='button';
@@ -54,7 +65,7 @@ export function outlookInput(panel,run,clear){
  sample.onclick=()=>{
   if(input.value.trim())return;
   const row={id:'a',group:'A',institution:'가상 기관 A',report:'sample',version:'1',url:'https://example.org/a',publishedAt:'2024-01-02T08:00:00Z',availableAt:'2024-01-02T09:00:00Z',metric:'GDP',period:'2024-Q2',scenario:'기본',basis:'미국 실질 GDP 전년동기비',unit:'%',baseDate:null,baseValue:null,value:2,assumption:'수요 유지',reason:null,allocation:null,risks:['신용 위축']};
-  input.value=JSON.stringify({format:OUTLOOK_FORMAT,classification:'synthetic',records:[row,{...row,id:'b',group:'B',institution:'가상 기관 B',url:'https://example.org/b',value:3}]},null,2);
+  input.value=JSON.stringify({format:OUTLOOK_FORMAT,classification:'synthetic',bindings:['a','b'].map(recordId=>({recordId,risk:'신용 위축',originId:'source1',domains:['R01','R04']})),records:[row,{...row,id:'b',group:'B',institution:'가상 기관 B',url:'https://example.org/b',value:3}]},null,2);
   clear();
  };
  apply.onclick=()=>run(input.value);

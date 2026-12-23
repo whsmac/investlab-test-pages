@@ -59,3 +59,27 @@ test('23-168 no replacement through missing values, reuse, unknown prior availab
  const r=latest([a,x]);assert.deepEqual([r.removed,r.added],[['credit'],['demand']]);
  assert.equal(r.priorReason,null);assert.equal(latest([a,next(a,0)]).perDay,0);
 });
+
+const bind=(recordId,originId,domains=['R04','R01'],risk='credit')=>({recordId,risk,originId,domains});
+const linked=(bindings,records=[a,b])=>compareOutlooks({format:OUTLOOK_FORMAT,classification:'synthetic',records,bindings},opts).groups[0];
+test('17-11 explicit risk citations deduplicate across houses, domains and wordings',()=>{
+ const refs=[bind('a','one'),bind('b','one')];
+ const g=linked(refs);assert.equal(g.linkedOrigins,1);assert.equal(g.combinedReview,false);
+ assert.deepEqual(g.linkedDomains,['R01','R04']);
+ assert.equal(linked([bind('a','one',['R04']),bind('b','two',['R04'])]).combinedReview,false);
+ const y=linked([...refs,...refs.map(x=>({...x,risk:'other'}))],[a,b].map(r=>({...r,risks:['credit','other']})));
+ assert.equal(y.riskLinks.length,2);assert.equal(y.linkedOrigins,1);
+});
+test('only available distinct groups with explicit links contribute',()=>{
+ for(const patch of [{group:a.group},{url:a.url},{availableAt:'2024-04-02T00:00:00Z'},{period:'2024'}])
+  assert.equal(linked([bind('a','one'),bind('b','two')],[a,{...b,...patch}]).linkedOrigins,0);
+ assert.equal(linked([bind('a','one'),bind('a','two')]).combinedReview,false);
+ for(const v of [null,[bind('a','')],[bind('z','x')],[bind('b','x',['R17'])],[bind('b','x',['R01','R01'])],[bind('a','x'),bind('a','x')],[bind('a','x',['R01'],'other')]])assert.throws(()=>linked(v));
+});
+test('bound synchronous declines require two declining groups with the same risk',()=>{
+ const refs=[bind('a2','one',['R06'],'demand'),bind('b2','two',['R01'],'demand')];
+ const g=linked(refs,[a,b,next(a,-1),next(b,0)]);
+ assert.equal(g.combinedReview,true);assert.deepEqual(g.riskLinks[0].simultaneous[0].groups,['g1','g2']);
+ for(const y of [next(b,5),next(b,null),next(b,0,'2024-01-14T12:00:01Z')])
+  assert.deepEqual(linked(refs,[a,b,next(a,-1),y]).riskLinks[0].simultaneous,[]);
+});

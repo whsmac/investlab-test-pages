@@ -1,5 +1,7 @@
 // Local annual/quarterly outlooks before an outcome is available.
 import {parseResearchInstant as instant} from './phase2-common-contracts.mjs';
+import {RISK_DOMAINS} from './phase2-core-indicators.mjs';
+export const riskLabels=Object.freeze(Object.fromEntries(RISK_DOMAINS.map(d=>[d.id,d.label])));
 export const OUTLOOK_FORMAT='INVESTLAB_OUTLOOK_COMPARISON_LOCAL_V1';
 export const measures=Object.freeze({
  NDX:'나스닥100 목표지수',SPX:'S&P500 목표지수',NDX_RETURN:'나스닥100 수익률',SPX_RETURN:'S&P500 수익률',
@@ -33,13 +35,14 @@ function validate(r){
 }
 export function compareOutlooks(raw,{consent=false,asOf}={}){
  const cutoff=instant(asOf);
- check(consent===true&&cutoff!==null&&exact(raw,['format','classification','records'])&&raw.format===OUTLOOK_FORMAT&&
+ check(consent===true&&cutoff!==null&&(exact(raw,['format','classification','records'])||exact(raw,['format','classification','records','bindings']))&&raw.format===OUTLOOK_FORMAT&&
   ['synthetic','user-supplied-unverified'].includes(raw.classification)&&Array.isArray(raw.records)&&raw.records.length<=1000,'전망 파일과 이용조건 확인');
- const buckets=new Map(),ids=new Set();
+ const buckets=new Map(),ids=new Set(),all=new Map();
  for(const item of raw.records){
   const r=validate(item);
+  check(!all.has(r.id),'중복 발표 ID');all.set(r.id,r);
   if(r.av>cutoff)continue;
-  check(!ids.has(r.id),'중복 발표 ID');ids.add(r.id);
+  ids.add(r.id);
   const scope=[r.metric,r.period,r.scenario,r.basis,r.unit,r.baseDate,r.baseValue];
   const k=signature([...scope,r.releaseDay]);
   if(!buckets.has(k))buckets.set(k,[]);
@@ -57,11 +60,11 @@ export function compareOutlooks(raw,{consent=false,asOf}={}){
   const items=rows.map(r=>{
    const excluded=counts.get(r.group)>1?'그룹 내 복수 발표':docs.get(signature([new URL(r.url).href,r.version]))>1?'동일 원문·판본 중복':
     r.missingBase?'기준가격 미확인':r.value===null?'수치 미제공':null;
-   return {...r,excluded};
+   return {...r,excluded,unique:counts.get(r.group)===1&&docs.get(signature([new URL(r.url).href,r.version]))===1};
   });
   const values=items.filter(r=>!r.excluded).map(r=>r.value).sort((a,b)=>a-b);
   const risks=new Map();
-  for(const r of items)if(counts.get(r.group)===1&&docs.get(signature([new URL(r.url).href,r.version]))===1)
+  for(const r of items)if(r.unique)
    for(const name of r.risks)risks.set(name,(risks.get(name)??0)+1);
   const n=values.length;
   groups.push({metric,period,scenario,basis,unit,baseDate,baseValue,releaseDay,items,n,
@@ -69,6 +72,7 @@ export function compareOutlooks(raw,{consent=false,asOf}={}){
    median:n<2?null:(values[Math.floor((n-1)/2)]+values[Math.floor(n/2)])/2});
  }
  linkRevisions(groups);
+ bindRisks(groups,all,Object.hasOwn(raw,'bindings')?raw.bindings:[]);
  groups.sort((a,b)=>b.releaseDay.localeCompare(a.releaseDay)||a.metric.localeCompare(b.metric)||a.period.localeCompare(b.period));
  return {classification:raw.classification,groups,visible:ids.size,sourceVerified:false,modelEligible:false};
 }
@@ -117,5 +121,44 @@ function linkRevisions(groups){
    at:new Date(t).toISOString(),up:items.filter(r=>r.revision.delta>0).map(r=>r.group),
    down:items.filter(r=>r.revision.delta<0).map(r=>r.group)
   }));
+ }
+}
+
+// Explicit annotations only. A repeated citation never creates a second origin.
+function bindRisks(groups,all,bindings){
+ check(Array.isArray(bindings)&&bindings.length<=2000,'위험 연결 목록 확인');
+ const byId=new Map(),seen=new Set();
+ for(const x of bindings){
+  check(exact(x,['recordId','risk','originId','domains'])&&all.get(x.recordId)?.risks.includes(x.risk)
+   &&text(x.originId)&&Array.isArray(x.domains)&&x.domains.length>0&&x.domains.length<=16
+   &&new Set(x.domains).size===x.domains.length&&x.domains.every(id=>typeof id==='string'&&Object.hasOwn(riskLabels,id)),'발표·위험 문구·원자료·분야 확인');
+  const key=signature([x.recordId,x.risk,x.originId]);
+  check(!seen.has(key),'같은 인용의 위험분야는 한 번에 입력');seen.add(key);
+  if(!byId.has(x.recordId))byId.set(x.recordId,[]);
+  byId.get(x.recordId).push(x);
+ }
+ for(const g of groups){
+  const links=new Map(),origins=new Set(),domains=new Set();
+  for(const r of g.items){
+   if(!r.unique||r.repeated)continue;
+   for(const x of byId.get(r.id)??[]){
+    if(!links.has(x.risk))links.set(x.risk,[]);
+    links.get(x.risk).push({group:r.group,record:r.id,origin:x.originId,domains:x.domains});
+   }
+  }
+  g.riskLinks=[];
+  for(const [risk,refs] of links){
+   const houses=new Set(refs.map(x=>x.group));
+   if(houses.size<2)continue;
+   const simultaneous=g.simultaneous.map(t=>({at:t.at,groups:t.down.filter(k=>houses.has(k))})).filter(t=>t.groups.length>=2);
+   for(const x of refs){
+    origins.add(x.origin);
+    for(const id of x.domains)domains.add(id);
+   }
+   g.riskLinks.push({risk,refs,groups:houses.size,origins:new Set(refs.map(x=>x.origin)).size,simultaneous});
+  }
+  g.linkedOrigins=origins.size;
+  g.linkedDomains=[...domains].sort();
+  g.combinedReview=origins.size>=2&&domains.size>=2;
  }
 }
