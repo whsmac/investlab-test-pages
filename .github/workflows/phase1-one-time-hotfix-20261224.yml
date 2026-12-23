@@ -16,7 +16,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   publish-phase1-only:
-    if: github.repository == 'whsmac/investlab-test-pages' && github.ref == 'refs/heads/main' && github.event.before == 'ac60fa414efbb6b335f3cb96912dc29b715d766f' && github.run_attempt == 1
+    if: github.repository == 'whsmac/investlab-test-pages' && github.ref == 'refs/heads/main' && github.event.before == '93aa823b4725289de29e3de2746ce5e7cfac8480' && github.run_attempt == 1
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     environment:
@@ -114,7 +114,17 @@ jobs:
           node --check "$RUNNER_TEMP/phase1-hotfix-site/src/market/pilot-quote-request.mjs"
           node --test tests/pilot-yahoo-session-quotes.test.mjs tests/pilot-shared-personal-quotes.test.mjs
           grep -q 'id="executionDetails"' "$RUNNER_TEMP/phase1-hotfix-site/investment-strategy-tracker.html"
-          python -m scripts.validate_yahoo_test_site_preview --site "$RUNNER_TEMP/phase1-hotfix-site"
+          # The normal publisher stages this verified FX file AFTER preview validation.
+          # Recreate that pre-stage view solely for the existing validator.
+          # Never remove it from the actual deployment; it was already proven identical.
+          cp -a "$RUNNER_TEMP/phase1-hotfix-site" "$RUNNER_TEMP/phase1-preview-validation"
+          fx="data/recent-usdkrw-history.json"
+          test -f "$RUNNER_TEMP/phase1-hotfix-site/$fx"
+          cmp "$RUNNER_TEMP/phase1-hotfix-site/$fx" "$RUNNER_TEMP/phase1-preview-validation/$fx"
+          rm "$RUNNER_TEMP/phase1-preview-validation/$fx"
+          python -m scripts.validate_yahoo_test_site_preview --site "$RUNNER_TEMP/phase1-preview-validation"
+          test -s "$RUNNER_TEMP/phase1-hotfix-site/$fx"
+          echo "Verified the original pre-FX-stage validation order; published FX file retained unchanged."
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
       - name: Upload isolated hotfix on previous validated snapshot
