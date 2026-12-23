@@ -28,3 +28,38 @@ test('foreign exchange date is checked separately from stock dates',()=>{
  }
  assert.throws(()=>historicalInputs({...base,asOf:'2024-02-30',prices:new Map()}))
 })
+
+import {makePositionTransfer,readPositionTransfer} from '../src/analysis/phase2-position-transfer.mjs';
+import {buildPortfolioAllocation} from '../src/ui/pilot-portfolio-allocation.mjs';
+const transferDay='2024-01-31';
+test('22-12 historical ledger valuation exports only aggregate won with conserved rounding',()=>{
+ const data={version:1,accounts:[{id:'private',name:'sensitive',type:'brokerage'}],
+  entries:[{id:'1',date:transferDay,accountId:'private',type:'OPEN',symbol:'TSLA',qty:2,price:50},
+   {id:'2',date:transferDay,accountId:'private',type:'DEPOSIT',currency:'USD',amount:1},
+   {id:'3',date:'2024-02-01',accountId:'private',type:'DEPOSIT',currency:'KRW',amount:50000}]};
+ const copy=structuredClone(data);
+ const input=historicalInputs({asOf:transferDay,data,prices:new Map([['TSLA',{...quote,date:transferDay,close:100}]]),fx:1300.6,fxDate:transferDay});
+ const a=buildPortfolioAllocation({...input,selected:'private'});
+ const packet=makePositionTransfer(a,transferDay,new Map([['TSLA','growth']]));
+ assert.equal(packet.total,261421);
+ assert.deepEqual(packet.totals,{growth:260120,defensive:0,leveraged:0,cash:1301});
+ assert.doesNotMatch(packet.text,/private|sensitive|TSLA|qty|OPEN/);
+ assert.deepEqual(readPositionTransfer('\uFEFF'+packet.text,transferDay).totals,packet.totals);
+ assert.deepEqual(data,copy);
+ const missing=buildPortfolioAllocation({...input,prices:new Map()});
+ assert.throws(()=>makePositionTransfer(missing,transferDay,new Map()));
+});
+test('22-12 transfer requires complete KRW prices, classified holdings, matching day and gross value',()=>{
+ const a={mode:'KRW',complete:true,total:11.2,rows:[
+  {kind:'security',ticker:'A',amount:5.6},{kind:'security',ticker:'B',amount:5.6}]};
+ const mapping=new Map([['A','defensive'],['B','leveraged']]);
+ const {text,totals}=makePositionTransfer(a,transferDay,mapping);
+ assert.deepEqual(totals,{growth:0,defensive:6,leveraged:5,cash:0});
+ for(const patch of [{complete:false},{mode:'USD'},{total:12},{rows:[a.rows[0],a.rows[0]]}])
+  assert.throws(()=>makePositionTransfer({...a,...patch},transferDay,mapping));
+ for(const invalid of [new Map(),new Map([['A','cash'],['B','growth']])])
+  assert.throws(()=>makePositionTransfer(a,transferDay,invalid));
+ for(const invalid of [text.replace(',11\r',',99\r'),text+'\n',text.replace(',6,',',=6,'),text.replace('성장원','종목명')])
+  assert.throws(()=>readPositionTransfer(invalid,transferDay));
+ assert.throws(()=>readPositionTransfer(text,'2024-02-01'));
+});

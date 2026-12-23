@@ -21,6 +21,42 @@ for(const width of [1280,390,320])test('885 basic path fee panel '+width,async()
  await page.locator('#ppClear').click();assert.equal(await page.locator('#ppOutput').innerText(),'');assert.equal(await page.locator('#ppFeePct').inputValue(),'');assert.deepEqual(errors,[]);
  await page.locator('#ppPositions summary').click();
  const input=page.locator('#ppPositionText'),amount=page.locator('#ppGrowth');
+ // 22-12. Feed the export component a synthetic allocation. No login or network.
+ const exportMarkup=(await readFile('my-portfolio.html','utf8')).match(/<details class="panel" id="positionExport" hidden><\/details>/)[0];
+ await page.evaluate(async markup=>{
+  const host=document.createElement('div');
+  host.id='portfolioPrivate';host.innerHTML=markup;document.body.append(host);
+  const {renderPositionExport}=await import('/src/ui/phase2-position-export.mjs');
+  const allocation={selected:'private',mode:'KRW',complete:true,total:900,rows:[
+   {kind:'security',ticker:'SECRET',amount:650},{kind:'cash',amount:250}]};
+  window.showExport=authorized=>renderPositionExport(allocation,{asOf:'2024-01-31',authorized});
+  window.showExport(false);
+ },exportMarkup);
+ const panel=page.locator('#positionExport');
+ assert.ok(await panel.isHidden());
+ await page.evaluate(()=>window.showExport(true));
+ await panel.locator('summary').click();
+ const save=panel.locator('button');
+ assert.ok(await save.isDisabled());
+ await panel.locator('select').selectOption('growth');
+ const download=page.waitForEvent('download');
+ await save.click();
+ const bytes=await readFile(await (await download).path());
+ assert.doesNotMatch(bytes.toString(),/private|SECRET/);
+ await page.evaluate(()=>window.showExport(false));
+ assert.equal(await panel.textContent(),'');
+ const upload=page.locator('#ppTransfer');
+ const load=buffer=>upload.setInputFiles({name:'input.csv',mimeType:'text/csv',buffer});
+ await load(bytes);
+ await page.locator('#ppPositionPreview').filter({hasText:'입력 합계 일치'}).waitFor();
+ assert.equal(await amount.inputValue(),'');
+ await page.locator('#ppApplyPositions').click();
+ assert.equal(await amount.inputValue(),'650');
+ assert.equal(await page.locator('#ppCash').inputValue(),'250');
+ await load(Buffer.from(bytes.toString().replace('2024-01-31','2024-02-01')));
+ await page.locator('#ppPositionStatus').filter({hasText:'기준일이 다릅니다'}).waitFor();
+ assert.equal(await amount.inputValue(),'650');
+ assert.ok(await page.locator('#ppApplyPositions').isDisabled());
  await input.fill('기준일,자산군,구분코드,평가액원\n2024-01-31,성장,A,700\n2024-01-31,현금,B,300');
  await page.locator('#ppApplyPositions').click();
  assert.equal(await input.inputValue(),'');

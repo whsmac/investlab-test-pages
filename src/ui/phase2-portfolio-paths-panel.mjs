@@ -70,7 +70,38 @@ function setPositions(values){
  $('ppGrowth').dispatchEvent(new Event('input',{bubbles:true}));
 }
 const expectedTotal=$('ppExpectedTotal'),preview=$('ppPositionPreview');
+import {readPositionTransfer} from '../analysis/phase2-position-transfer.mjs';
+const transfer=$('ppTransfer'),applyPositions=$('ppApplyPositions');
+let transferVersion=0;
+function cancelTransfer(){
+ transferVersion++;
+ applyPositions.disabled=false;
+ transfer.value='';
+}
+transfer.onchange=async()=>{
+ const file=transfer.files[0];
+ if(!file)return;
+ const version=++transferVersion,date=$('lsDate').value;
+ transfer.value='';
+ applyPositions.disabled=true;
+ try{
+  if(file.size>512)throw Error('자산군 합계 파일 크기 초과');
+  const text=await file.text();
+  if(version!==transferVersion||date!==$('lsDate').value)return;
+  const {draft,expected}=readPositionTransfer(text,date);
+  applyPositions.disabled=false;
+  positionText.value=draft;
+  expectedTotal.value=expected;
+  positionStatus.textContent='자산군 합계 파일을 읽었습니다. 기존 계산 금액은 적용 전까지 유지됩니다.';
+  previewDraft();
+ }catch(error){
+  if(version===transferVersion)positionStatus.textContent='적용 보류 · '+error.message+' 기존 입력과 연결액 유지 · 파일을 다시 선택하거나 직접 입력을 수정하세요.';
+ }
+};
+for(const node of [positionText,expectedTotal,$('lsDate')])node.addEventListener('input',cancelTransfer);
+$('lsDate').addEventListener('change',cancelTransfer);
 function clearPositionDraft(){
+ cancelTransfer();
  positionText.value='';
  expectedTotal.value='';
  preview.replaceChildren();

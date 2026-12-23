@@ -60,6 +60,8 @@
 <div class="metric"><span>보유주식 평가금액</span><strong id="dashboardStocks">—</strong></div>
 <div class="metric"><span>현금잔고</span><strong id="dashboardCash">—</strong><span id="dashboardCashBreakdown">USD 0 · KRW 0</span></div>
 </div><p id="dashboardFx">환율 조회 중…</p></section>
+<p class="muted">기준일 조회 후 원화로 표시하면 중장기 전망용 자산군 합계를 만들 수 있습니다. 계좌나 평가 자료가 바뀌면 분류를 다시 선택하세요.</p>
+<details class="panel" id="positionExport" hidden></details>
 <section class="panel allocation-panel" aria-label="보유종목과 현금 자산 배분">
  <div class="portfolio-section-head">
   <div><h2 class="allocation-title">자산 배분</h2><p class="muted allocation-intro">종목별 보유수량 · 평가금액 · 비중</p></div>
@@ -206,7 +208,7 @@ $('accounts').replaceChildren();for(const a of data.accounts){const s=projectLed
 $('status').textContent=data.accounts.length?'저장된 계좌 '+data.accounts.length+'개 · 거래 '+data.entries.length+'건 기준입니다.':'등록된 계좌가 없습니다. 계좌·매매 기록 관리에서 등록하세요.';
  if(asOf&&historyMarket){
   const snapshot=historicalSnapshot(data,asOf,historyMarket,'ALL',$('displayCurrency').value);
-  if(snapshot.available){renderPortfolioDashboard({data:snapshot.ledger,prices:snapshot.prices,fx:snapshot.fx,fxDate:snapshot.fxDate,selected,displayCurrency:$('displayCurrency').value,asOf,redrawResearch:render});
+  if(snapshot.available){renderPortfolioDashboard({data:snapshot.ledger,prices:snapshot.prices,fx:snapshot.fx,fxDate:snapshot.fxDate,selected,displayCurrency:$('displayCurrency').value,asOf,allowPositionExport:historyReady(),redrawResearch:render});
    $('asOfStatus').textContent=asOf+' 기준 · 원장 재현 · 종가·환율 실제 관측일 적용'+(snapshot.missing.length?' · 미확보: '+snapshot.missing.join(', '):'')+' · 현재 시세는 사용하지 않습니다.';}
   else{$('asOfStatus').textContent=snapshot.reason+' · 현재 투자현황으로 돌아왔습니다.';$('asOfDate').value=todayIso();asOf=null;renderPortfolioDashboard({data,prices:effectivePortfolioPrices(prices,personalQuotes),fx:portfolioFx,fxDate:portfolioFxDate,selected,displayCurrency:$('displayCurrency').value,redrawResearch:render});}
  }else renderPortfolioDashboard({data,prices:effectivePortfolioPrices(prices,personalQuotes),fx:portfolioFx,fxDate:portfolioFxDate,selected,displayCurrency:$('displayCurrency').value,redrawResearch:render});
