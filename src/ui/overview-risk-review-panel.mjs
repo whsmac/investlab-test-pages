@@ -1,4 +1,4 @@
-import {domainWatchLists,researchRiskLevel,compareDomainDeclarations,reviewOverviewRisk,sampleOverviewRisk,MAX_RISK_REVIEW_BYTES,orderRiskDomains,reviewIndexRiskPair} from '../analysis/overview-risk-review.mjs';
+import {riskThresholdRuns,domainWatchLists,researchRiskLevel,compareDomainDeclarations,reviewOverviewRisk,sampleOverviewRisk,MAX_RISK_REVIEW_BYTES,orderRiskDomains,reviewIndexRiskPair} from '../analysis/overview-risk-review.mjs';
 import {attachSharedLookup} from './shared-knowledge-lookup-panel.mjs';
 import {drawTrackerChart} from './pilot-tracker-chart.mjs';
 import {reviewCompoundRiskCandidate,reviewDeclaredRapidRule} from '../analysis/shared-compound-risk-candidate.mjs';
@@ -60,6 +60,42 @@ function confidenceEvidenceSection(r,compound){
  return section;
 }
 const checkReasons={missing:'평가 누락',late:'기준시각 이후 기록',first:'조회 범위 첫 기록',gap:'직전 평가 누락','prior-late':'직전 평가가 사후에 기록됨',method:'평가 방식 변경'};
+function appendThresholdRuns(root,points,show){
+ const box=el('details'),result=el('div');
+ box.id='orThresholdRuns';
+ box.append(el('summary','연구 점수의 진입·해제와 재진입 살펴보기'),
+  el('p','선택한 단계 이상이면 진입하고 해제 기준 미만이면 종료합니다. 두 기준 사이에서는 기존 구간을 유지합니다. 예시 조건을 바꿔도 실제 경보와 저장된 평가는 바뀌지 않습니다.'));
+ function select(label,initial){
+  const wrap=el('label',label+' '),control=el('select');
+  for(const n of [20,40,60,80])control.add(new Option(researchRiskLevel(n)+' ('+n+'점)',String(n)));
+  control.value=String(initial);control.onchange=draw;wrap.append(control);box.append(wrap);return control;
+ }
+ const enter=select('진입 기준',60),exit=select('해제 기준',40);
+ result.setAttribute('role','status');box.append(result);root.append(box);
+ function draw(){
+  result.replaceChildren();
+  if(Number(exit.value)>Number(enter.value)){result.append(el('p','해제 기준을 진입 기준 이하로 선택하세요.'));return;}
+  const r=riskThresholdRuns(points,Number(enter.value),Number(exit.value));
+  if(!r.usable){result.append(el('p','비교 가능한 연구 점수가 없습니다.'));return;}
+  result.append(el('p','평가 '+r.usable+'회 · 관측 구간 '+r.runs.length+'개 · 해제 확인 '+r.released+'회 · 재진입 '+r.reentries+'회'),
+   el('p','공백과 평가 방법 변경은 해제로 세지 않습니다. 관측 사이의 지속 여부는 알 수 없습니다.'));
+  const starts={entry:'진입',unknown:'첫 확인 · 진입 시점 미확인',reentry:'재진입'};
+  const ends={gap:'기록 공백',method:'평가 방법 변경',open:'마지막 평가까지 해제 미확인',released:'해제 확인'};
+  for(const run of r.runs){
+   const row=el('section');
+   row.append(el('h4',starts[run.entry]+' · '+points[run.start].asOf),
+    el('p','마지막 유지 관측 '+points[run.last].asOf+' · '+run.checks+'회 · '+ends[run.endReason]+(run.exit===null?'':' '+points[run.exit].asOf)));
+   for(const [text,index] of [['최고 '+num(run.peakScore)+'점 근거',run.peak],['해제 시점 근거',run.exit]]){
+    if(index===null)continue;
+    const button=el('button',text);button.type='button';
+    button.onclick=()=>{show(index);$('orCheckSelect').focus();};
+    row.append(button);
+   }
+   result.append(row);
+  }
+ }
+ draw();
+}
 function renderRiskHistory(out,r){
  const points=r.reviewPoints,chart=el('div'),detail=el('section'),select=el('select');
  chart.id='orHistory';detail.id='orCheckEvidence';select.id='orCheckSelect';
@@ -67,6 +103,7 @@ function renderRiskHistory(out,r){
  for(const p of points)select.append(new Option(p.asOf+' · '+p.level,String(p.index)));
  select.style.maxWidth='100%';
  out.append(chart,select,detail);
+ appendThresholdRuns(out,points,draw);
  function show(index){
   const point=points[index],a=r.history[index].assessment;
   select.selectedIndex=index;detail.replaceChildren();
@@ -275,6 +312,27 @@ function resetPair(){pairConsent.checked=false;pairFiles.value='';clearPair();}
 pairConsent.onchange=()=>{pairFiles.value='';clearPair();};pairFiles.onchange=()=>clearPair('자료 변경 · 검토 실행 필요');
 $('orPairClear').onclick=resetPair;
 $('orClear').addEventListener('click',resetPair);
+function appendPairHistory(root,history){
+ const block=el('details'),c=history.counts;
+ block.id='orPairHistory';block.style.overflowWrap='anywhere';
+ block.append(el('summary','최근 3개월 · 두 지수의 점수 변화 대조 '+history.compared+'구간'));
+ block.append(el('p','두 파일의 기준시각과 직전 시각이 각각 일치하고 평가 방법이 같은 구간만 비교합니다. 입력 점수의 변화이며 실제 위험 발령이나 독립적인 두 근거를 뜻하지 않습니다.'));
+ block.append(el('p','동반 상승 '+c.up+' · 동반 하락 '+c.down+' · 반대 방향 '+c.opposite+' · 양쪽 동일 점수 유지 '+c.flat+' · 한쪽 유지 '+c['one-flat']));
+ const reasons={unmatched:'한쪽 시점 없음',late:'기준시각 이후 기록',missing:'평가 누락','different-method':'지수 간 평가 방법 다름',first:'첫 비교 기준','different-start':'직전 시각 불일치','changed-method':'평가 방법 변경','prior-unavailable':'직전 평가 확인 불가'};
+ const names={up:'동반 상승',down:'동반 하락',opposite:'반대 방향',flat:'양쪽 유지','one-flat':'한쪽 유지'};
+ const point=p=>!p?'시점 없음':p.delayed?'사후 기록':p.score===null?'미확인':num(p.score)+'점 · '+p.level;
+ const delta=x=>(x>0?'+':'')+num(x)+'점';
+ for(const r of [...history.rows].reverse()){
+  const d=el('details'),v=r.change;
+  d.dataset.riskPairAt=r.asOf;
+  d.append(el('summary',r.asOf+' · '+(v?names[v.direction]:reasons[r.reason])));
+  if(v)d.append(el('p','비교 시작 '+v.from));
+  d.append(el('p','나스닥100 · '+point(r.ndx)+(v?' · '+delta(v.ndx):'')),
+   el('p','S&P500 · '+point(r.spx)+(v?' · '+delta(v.spx):'')));
+  block.append(d);
+ }
+ root.append(block);
+}
 function appendPairDomains(root,pair){
  const box=el('section'),list=el('div'),sort=el('select');
  box.id='orPairDomains';sort.id='orPairSort';sort.setAttribute('aria-label','두 지수 근거 대조 순서');
@@ -322,6 +380,7 @@ pairRun.onclick=async()=>{clearPair('자료 확인 중');const token=pairEpoch;t
  }
  if(r.aligned)pairOut.append(el('p','일치하는 선언 관측 식별 '+r.shared.length+'건 · 독립 증거로 합산하지 않음 · 동일 식별에 수치 불일치 '+r.shared.filter(x=>!x.valuesAgree).length+'건'));
  if(r.shared.length){const d=el('details');d.append(el('summary','동일 선언 관측 대조'),table(['지표','출처 ID','관측일','자료 버전','선언값 대조'],r.shared.map(x=>[x.label,x.sourceId,x.observationDate,x.versionId,x.valuesAgree?'일치 선언 · 독립성 미검증':'불일치 · 원자료 재검토'])));pairOut.append(d);}
+ if(r.pairedHistory)appendPairHistory(pairOut,r.pairedHistory);
  appendPairDomains(pairOut,r);
  pairOut.append(el('p','지수별 독립 검토이며 공통 점수·순위·발령·실제 위험·신뢰도 산정 없음.'));
  }catch(e){if(token===pairEpoch)clearPair('검토 보류: '+e.message);}finally{if(token===pairEpoch)pairRun.disabled=!pairConsent.checked||pairFiles.files.length!==2;}};

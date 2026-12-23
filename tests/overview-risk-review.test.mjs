@@ -200,3 +200,48 @@ test('04 reject unsupported, conflicting, premature and future declarations',()=
  const prior={...v,assessmentAsOf:p.checkpoints[0].asOf,issuedAt:'2024-01-03T00:00:00Z'};
  assert.throws(()=>reviewOverviewRisk({...p,issuedPeriods:[prior,v]},opts));
 });
+test('pair changes share endpoints and methodology and never bridge unavailable scores',()=>{
+ const a=sampleOverviewRisk(),b=structuredClone(a);b.ticker='SPX';
+ const read=()=>reviewIndexRiskPair([b,a],opts).pairedHistory;
+ const first=read();
+ assert.equal(first.compared,1);
+ assert.deepEqual(first.rows.map(r=>r.reason),['first',null,'missing','prior-unavailable']);
+ for(const [score,kind] of [[0,'opposite'],[25,'one-flat'],[100,'up']]){
+  b.assessments[1].score=score;
+  assert.equal(read().counts[kind],1);
+ }
+ b.assessments[1].method='separate';
+ assert.equal(read().rows[1].reason,'different-method');
+ a.assessments[1].method='separate';
+ assert.equal(read().rows[1].reason,'changed-method');
+ b.assessments[1].recordedAt='2024-02-02T23:00:00Z';
+ assert.equal(read().rows[1].spx.score,null);
+ assert.equal(read().rows[1].reason,'late');
+ b.checkpoints.pop();b.assessments.pop();assert.equal(read(),null);
+});
+test('a checkpoint only present on one side breaks pairing, including equal UTC instants in different offsets',()=>{
+ const a=sampleOverviewRisk(),b=structuredClone(a);b.ticker='SPX';
+ const read=()=>reviewIndexRiskPair([a,b],opts).pairedHistory;
+ b.checkpoints[1].asOf=b.assessments[1].asOf='2024-02-02T23:00:00+01:00';
+ assert.equal(read().compared,1);
+ b.checkpoints.splice(1,0,{asOf:'2024-01-15T22:00:00Z',label:'extra'});
+ const r=read();
+ assert.equal(r.compared,0);
+ assert.deepEqual(r.rows.slice(1,3).map(x=>x.reason),['unmatched','different-start']);
+});
+import {riskThresholdRuns} from '../src/analysis/overview-risk-review.mjs';
+test('separate entry and release levels retain the in-between values and detect only confirmed returns',()=>{
+ const read=scores=>riskThresholdRuns(scores.map((score,index)=>({index,score,comparable:index>0})),60,40);
+ const x=read([0,60,80,80,40,39,59,60]);
+ assert.deepEqual(x.runs.map(v=>[v.entry,v.peak,v.last,v.exit,v.checks]),[['entry',2,4,5,4],['reentry',7,7,null,1]]);
+ assert.equal(x.released,1);assert.equal(x.reentries,1);
+ assert.equal(read([70]).runs[0].entry,'unknown');
+ assert.throws(()=>riskThresholdRuns([],40,60));
+});
+test('late and missing assessments and method changes break a run without inferring release',()=>{
+ const pts=[80,null,80,90,0,60].map((score,index)=>({index,score,comparable:index>3,reason:index===3?'method':'late'}));
+ const r=riskThresholdRuns(pts,60,60);
+ assert.deepEqual(r.runs.map(v=>v.endReason),['gap','method','released','open']);
+ assert.deepEqual(r.runs.map(v=>v.entry),['unknown','unknown','unknown','reentry']);
+ assert.equal(r.usable,5);
+});

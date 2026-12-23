@@ -163,6 +163,33 @@ function comparePairDomains(ndx,spx,aligned,shared){
    changedBasis:rows.filter(r=>r.state==='shared'&&r.change.status!=='same-inputs').length};
  });
 }
+// Compare changes only when both endpoints are observations in both series.
+// A checkpoint on just one side interrupts the comparison, even if its score is absent.
+function pairedRiskHistory(ndx,spx){
+ const index=r=>new Map(r.reviewPoints.map((p,i)=>[instant(p.asOf),{...p,method:r.history[i].assessment?.method}]));
+ const a=index(ndx),b=index(spx);
+ const times=[...new Set([...a.keys(),...b.keys()])].sort((x,y)=>x-y);
+ const rows=times.map((time,i)=>{
+  const x=a.get(time),y=b.get(time),prior=times[i-1];
+  const point=p=>!p?null:{score:p.score,level:p.level,delayed:p.delayed};
+  const reason=!x||!y?'unmatched':x.delayed||y.delayed?'late':
+   x.score===null||y.score===null?'missing':x.method!==y.method?'different-method':
+   i===0?'first':!a.has(prior)||!b.has(prior)?'different-start':
+   x.reason==='method'||y.reason==='method'?'changed-method':
+   !x.comparable||!y.comparable?'prior-unavailable':null;
+  const row={asOf:new Date(time).toISOString(),ndx:point(x),spx:point(y),reason,change:null};
+  if(reason)return row;
+  const sign=Math.sign(x.delta)*Math.sign(y.delta);
+  const direction=sign<0?'opposite':sign>0?(x.delta>0?'up':'down'):
+   x.delta===0&&y.delta===0?'flat':'one-flat';
+  row.change={from:new Date(prior).toISOString(),ndx:x.delta,spx:y.delta,direction};
+  return row;
+ });
+ const counts={up:0,down:0,opposite:0,flat:0,'one-flat':0};
+ let compared=0;
+ for(const r of rows)if(r.change){counts[r.change.direction]++;compared++;}
+ return {rows,counts,compared};
+}
 export function reviewIndexRiskPair(packets,{consent=false,now}={}){
  req(consent===true&&Array.isArray(packets)&&packets.length===2&&new Set(packets.map(p=>p?.ticker)).size===2&&packets.every(p=>['NDX','SPX'].includes(p?.ticker)),'나스닥100·S&P500 각각 한 파일 및 이용조건 확인');
  const reviews=packets.map(p=>reviewOverviewRisk(p,{consent,now})).sort((a,b)=>a.ticker.localeCompare(b.ticker));
@@ -171,7 +198,7 @@ export function reviewIndexRiskPair(packets,{consent=false,now}={}){
  const identity=i=>i.status==='available-for-review'&&i.latest&&i.sourceId&&i.latest.versionId&&i.latestObservationDate?JSON.stringify([i.id,i.sourceId,i.latest.versionId,i.latestObservationDate,instant(i.latest.availableAt),i.unit]):null;
  const by=new Map(spx.latest.indicators.map(i=>[identity(i),i]).filter(([k])=>k!==null)),shared=[];
  if(aligned)for(const i of ndx.latest.indicators){const k=identity(i),j=k&&by.get(k);if(j)shared.push({indicatorId:i.id,label:i.label,sourceId:i.sourceId,observationDate:i.latestObservationDate,versionId:i.latest.versionId,valuesAgree:i.latest.value===j.latest.value});}
- return {aligned,asOf:aligned?ndx.asOf:null,reviews,shared,domainEvidence:comparePairDomains(ndx,spx,aligned,shared),sourceIndependenceVerified:false,actualCombinedScore:null,actualCombinedLevel:'판단 보류',actualConfidence:null,modelEligible:false,actualAlertsEnabled:false};
+ return {pairedHistory:aligned?pairedRiskHistory(ndx,spx):null,aligned,asOf:aligned?ndx.asOf:null,reviews,shared,domainEvidence:comparePairDomains(ndx,spx,aligned,shared),sourceIndependenceVerified:false,actualCombinedScore:null,actualCombinedLevel:'판단 보류',actualConfidence:null,modelEligible:false,actualAlertsEnabled:false};
 }
 
 // Compare two reviewed local declarations. Never infer actual alert levels or rank incomplete domains.
@@ -222,4 +249,35 @@ export function domainWatchLists(review,{level,speed}){
  }
  const high=select('level',level),rapid=select('speed',speed);
  return {high,rapid,unique:new Set([...high,...rapid].map(d=>d.id)).size,held:review.domains.length-valid.length};
+}
+
+// Descriptive replay of declared scores only. Never extend a run across an
+// unavailable assessment or a change of method, or backdate its first crossing.
+export function riskThresholdRuns(points,enter,release){
+ req([20,40,60,80].includes(enter)&&[20,40,60,80].includes(release)&&release<=enter,'해제 기준을 진입 기준 이하로 선택하세요.');
+ const runs=[];
+ let active=null,prior=null,confirmedExit=false,usable=0;
+ for(const p of points){
+  if(!p.comparable||p.score===null){
+   if(active)active.endReason=p.reason==='method'?'method':'gap';
+   active=null;prior=null;confirmedExit=false;
+  }
+  if(p.score===null)continue;
+  usable++;
+  if(active&&p.score<release){
+   active.exit=p.index;active.endReason='released';
+   active=null;confirmedExit=true;
+  }
+  if(!active&&p.score>=enter){
+   const entry=prior===null?'unknown':confirmedExit?'reentry':'entry';
+   active={entry,start:p.index,last:p.index,peak:p.index,peakScore:p.score,checks:0,exit:null,endReason:'open'};
+   runs.push(active);
+  }
+  if(active){
+   active.checks++;active.last=p.index;
+   if(p.score>active.peakScore){active.peak=p.index;active.peakScore=p.score;}
+  }
+  prior=p;
+ }
+ return {runs,usable,released:runs.filter(x=>x.exit!==null).length,reentries:runs.filter(x=>x.entry==='reentry').length};
 }

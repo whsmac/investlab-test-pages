@@ -6,6 +6,10 @@ test('831 actual overview dual-index review remains independent, handles mismatc
  const a=sampleOverviewRisk(),b=structuredClone(a);b.ticker='SPX';b.assessments.at(-1).score=80;b.records.at(-1).value=99;const f=(name,v)=>({name,mimeType:'application/json',buffer:Buffer.from(JSON.stringify(v))});
  const load=async packets=>{await p.locator('#orPairFiles').setInputFiles(packets);await p.locator('#orPairRun').click();};
  await load([f('spx.json',b),f('ndx.json',a)]);await p.waitForFunction(()=>document.querySelector('#orPairStatus').textContent.includes('동일 기준시각'));assert.match(await p.locator('[data-or-pair-ticker="NDX"]').innerText(),/나스닥100.*선언 연구평가 45점/s);assert.match(await p.locator('[data-or-pair-ticker="SPX"]').innerText(),/S&P500.*선언 연구평가 80점/s);assert.match(await p.locator('#orPairOutput').innerText(),/독립 증거로 합산하지 않음 · 동일 식별에 수치 불일치 1건/);assert.match(await p.locator('#orPairOutput').innerText(),/공통 점수·순위·발령·실제 위험·신뢰도 산정 없음/);assert.equal(await p.locator('#orOutput').textContent(),'');
+ const history=p.locator('#orPairHistory');
+ await history.locator(':scope > summary').click();
+ assert.match(await history.innerText(),/동반 상승 1/);
+ assert.equal(await history.locator('[data-risk-pair-at]').count(),4);
  const fields=p.locator('#orPairDomains details');
  assert.equal(await fields.count(),16);
  assert.equal(await fields.locator('tr td:first-child').count(),40);
@@ -27,6 +31,7 @@ test('831 actual overview dual-index review remains independent, handles mismatc
   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);
  }
  b.checkpoints.pop();b.assessments.pop();await load([f('ndx.json',a),f('spx.json',b)]);await p.waitForFunction(()=>document.querySelector('#orPairStatus').textContent.includes('기준시각 불일치'));assert.equal(await p.locator('[data-or-pair-ticker]').count(),2);
+ assert.equal(await history.count(),0);
  assert.equal(await p.locator('#orPairSort').isDisabled(),true);
  assert.match(await fields.first().locator('summary').innerText(),/기준시각 불일치/);
  await load([f('ndx.json',a),f('ndx2.json',a)]);await p.waitForFunction(()=>document.querySelector('#orPairStatus').textContent.includes('검토 보류'));assert.equal(await p.locator('[data-or-pair-ticker]').count(),0);
