@@ -1,3 +1,4 @@
+import {attachInlineResearch} from './phase2-inline-research.mjs';
 // Navigate only to visible headings. Opening disclosures can clear other panels.
 function element(tag,text){
  const node=document.createElement(tag);
@@ -101,6 +102,10 @@ if(menu&&heading){
   write.onclick=()=>{
    if(visible(draft))moveTo(draft);
   };
+  reading.append(write);
+ }else{
+  const write=action("간편 입력");
+  attachInlineResearch(write);
   reading.append(write);
  }
  menu.prepend(actions,reading);

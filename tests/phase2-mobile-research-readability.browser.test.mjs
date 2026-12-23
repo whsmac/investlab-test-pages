@@ -29,6 +29,10 @@ test('mobile research navigation and quick entry have measurable readable text a
   await zoom.tap();
   assert.deepEqual(await fonts(),defaults,label);
   assert.equal(await state(),prior,label);
+  if(page!=="knowledge-center.html"){
+   await inlineEntry(p,width,page);
+   assert.equal(await state(),prior,label);
+  }
  }
  const s=p.locator('#quickResearchEntry');
  const storage=()=>p.evaluate(()=>JSON.stringify([Object.entries(localStorage),Object.entries(sessionStorage)]));
@@ -60,4 +64,54 @@ async function measure(nodes,font,height,label){
  const sizes=await nodes.evaluateAll(xs=>xs.map(x=>({id:x.id||x.tagName,font:parseFloat(getComputedStyle(x).fontSize),height:x.getBoundingClientRect().height})));
  assert.ok(sizes.length,label+' missing');
  for(const x of sizes)assert.ok(x.font>=font&&x.height>=height,label+' '+JSON.stringify(x));
+}
+
+async function inlineEntry(p,width,page){
+ const trigger=p.getByRole('button',{name:'간편 입력',exact:true});
+ await trigger.tap();
+ const dialog=p.locator('dialog.phase2-inline-research');
+ const body=dialog.locator('textarea'),add=dialog.locator('[data-add]'),save=dialog.locator('[data-download]');
+ assert.equal(await body.evaluate(n=>document.activeElement===n),true);
+ await measure(body,18,48,page);
+ await measure(dialog.locator('button:visible'),17,48,page);
+ const value='합성 메모 <svg onload="alert(1)">\n'+page;
+ await body.fill(' '.repeat(4));await add.tap();
+ assert.equal(await dialog.locator('details').count(),0);
+ await body.fill(value);await body.dispatchEvent('compositionstart');await add.tap();
+ assert.equal(await body.inputValue(),value);
+ await body.dispatchEvent('compositionend');await add.tap();
+ assert.equal(await body.inputValue(),'');
+ assert.equal(await dialog.locator('details p').textContent(),value);
+ assert.equal(await dialog.locator('svg').count(),0);
+ assert.equal(await save.isDisabled(),true);
+ assert.ok(await dialog.evaluate(d=>d.scrollWidth<=d.clientWidth+1));
+ const guard=()=>p.evaluate(()=>{const e=new Event('beforeunload',{cancelable:true});window.dispatchEvent(e);return e.defaultPrevented;});
+ assert.equal(await guard(),true);
+ await dialog.locator('input').check();
+ if(width===390&&page==='market-research-overview.html'){
+  const [download]=await Promise.all([p.waitForEvent('download'),save.tap()]);
+  const raw=await readFile(await download.path());
+  assert.equal(await save.isDisabled(),true);
+  const k=await p.context().newPage();
+  try{
+   await k.goto('https://research.invalid/knowledge-center.html');
+   await k.locator('#restoreConsent').check();
+   await k.locator('#backupFile').setInputFiles({name:'own.json',mimeType:'application/json',buffer:raw});
+   await k.locator('#results article').first().waitFor();
+   assert.equal(await k.locator('#results article').count(),1);
+   assert.ok((await k.locator('#results').textContent()).includes('합성 메모'));
+   assert.equal(await k.locator('#results svg').count(),0);
+  }finally{await k.close();}
+ }
+ await dialog.locator('[data-close]').tap();
+ await trigger.tap();
+ assert.equal(await save.isDisabled(),true);
+ assert.equal(await dialog.locator('details').count(),1);
+ const clear=dialog.locator('[data-clear]');
+ p.once('dialog',d=>d.dismiss());await clear.tap();
+ assert.equal(await dialog.locator('details').count(),1);
+ p.once('dialog',d=>d.accept());await clear.tap();
+ assert.equal(await dialog.locator('details').count(),0);
+ assert.equal(await guard(),false);
+ await dialog.locator('[data-close]').tap();
 }

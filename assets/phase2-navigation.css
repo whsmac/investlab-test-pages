@@ -142,3 +142,19 @@ dialog.phase2-finder{
  }
  .phase2-content.phase2-large-text details>summary{min-height:48px}
 }
+dialog.phase2-inline-research{
+ box-sizing:border-box;width:min(94vw,620px);max-height:90dvh;overflow:auto;padding:14px;
+ background:#15253b;color:#edf4ff;border:1px solid #92c8ff;border-radius:12px;
+ font-size:17px;line-height:1.5;overflow-wrap:anywhere
+}
+.phase2-inline-research::backdrop{background:#0009}
+.phase2-inline-research :is(button,textarea,summary,label){
+ display:block;box-sizing:border-box;min-height:48px;width:100%;max-width:100%;margin:8px 0;
+ font:inherit;text-align:left;white-space:normal;padding:10px;overflow-wrap:anywhere
+}
+.phase2-inline-research :is(button,textarea){background:#233e60;color:#fff;border:1px solid #92c8ff;border-radius:8px}
+.phase2-inline-research textarea{font-size:18px;white-space:pre-wrap;resize:vertical}
+.phase2-inline-research details p{white-space:pre-wrap}
+.phase2-inline-research input[type=checkbox]{width:24px;height:24px;vertical-align:middle}
+.phase2-inline-research button:disabled{opacity:.6}
+.phase2-inline-research :focus-visible{outline:3px solid #ffd085;outline-offset:2px}
