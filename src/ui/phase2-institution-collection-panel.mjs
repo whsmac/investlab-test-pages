@@ -23,6 +23,7 @@ function show(){
  for(const [state,n] of Object.entries(sum.stateCounts)){const e=line(audit,'p',labels[state]+' '+n+'건');e.dataset.collectionState=state;}
  const events=line(audit,'p','과거 상태 입력 '+sum.eventCount+'건 · 자동 확보 선언 '+sum.eventCounts['auto-acquired']+' · 수동 제출 '+sum.eventCounts['manual-submitted']+' · 검토 반려 '+sum.eventCounts.rejected+' · 일시 실패 '+sum.eventCounts['transient-failure']);events.dataset.collectionEvents='true';
  line(summary,'p','최근 7일: '+sum.recentFrom+' 초과 ~ '+sum.asOf+' 이하 · 반려된 버전 제외 · 실제 수집 독립 검증 전');
+ renderFailures(summary,r.results);
  const monitored=sum.groups.filter(x=>x.requestCount>0);
  line(summary,'p','요청이 등록된 기관 그룹 '+monitored.length+'개 · 상태 기록이 있는 그룹 '+monitored.filter(x=>x.checkedRequestCount).length+'개 · 수동 확보 필요 그룹 '+monitored.filter(x=>x.manualRequestCount).length+'개 (입력 기준)');
  const g=line(summary,'details','');line(g,'summary','기관 그룹별 최근 확보 자료');
@@ -93,3 +94,44 @@ function tab(){section.hidden=$('institutionTab').value!=='collection';if(sectio
 $('institutionTab').addEventListener('change',tab);
 new MutationObserver(records=>{if(section.hidden||records.some(r=>r.oldValue===null))reset();}).observe(section,{attributes:true,attributeFilter:['hidden'],attributeOldValue:true});
 window.addEventListener('pagehide',reset);tab();
+
+
+function renderFailures(root,jobs){
+ const records=jobs.flatMap(job=>job.failureHistory.map(run=>({job,run})));
+ if(!records.length)return;
+ records.sort((a,b)=>Date.parse(b.run.lastFailure)-Date.parse(a.run.lastFailure));
+ const panel=line(root,'details','');
+ panel.id='icFailureHistory';
+ const count=outcome=>records.filter(x=>x.run.outcome===outcome).length;
+ line(panel,'summary','일시 오류 이력 '+records.length+'건 · 미해결 '+count(null)+'건');
+ line(panel,'p','같은 요청의 연속 오류를 한 건으로 묶었습니다. 이후 자동 확보 '+count('auto-acquired')+'건 · 수동 제출 '+count('manual-submitted')+'건 · 권리 차단 '+count('rights-blocked')+'건 · 신규 없음 '+count('no-new-release')+'건 · 미발표 명시 '+count('explicit-nonpublication')+'건');
+ line(panel,'p','입력 기록만 대조합니다. 자료 확보 이후 검토 결과는 현재 요청 상태에서 확인하세요. 재시도나 알림을 실행하지 않습니다.');
+ const filter=line(line(panel,'label','오류 이력 보기 '),'select','');
+ for(const [value,title] of [['all','전체'],['open','미해결'],['multiple','두 번 이상 실패'],['manual','수동 제출로 종료'],['automatic','자동 확보로 종료']])filter.add(new Option(title,value));
+ const result=line(panel,'div','');
+ const names={'auto-acquired':'자동 확보','manual-submitted':'수동 제출'};
+ function render(){
+  const rows=records.filter(({run:r})=>filter.value==='open'?!r.outcome:
+   filter.value==='multiple'?r.failures>=2:filter.value==='manual'?r.outcome==='manual-submitted':
+   filter.value==='automatic'?r.outcome==='auto-acquired':true);
+  result.replaceChildren();
+  line(result,'p','표시 대상 '+rows.length+'건');
+  let i=0;
+  const list=line(result,'div',''),more=line(result,'button','이력 더 보기');
+  more.type='button';
+  more.onclick=()=>{
+   const end=Math.min(i+15,rows.length);
+   for(;i<end;i++){
+    const {job,run}=rows[i],item=line(list,'article','');
+    line(item,'h4',job.sourceName+' · '+job.title+' · '+job.id);
+    line(item,'p','연속 실패 '+run.failures+'회 · 최초 '+run.start+' · 마지막 '+run.lastFailure);
+    line(item,'p',run.outcome?(names[run.outcome]??labels[run.outcome])+' · '+run.endedAt+(run.versionRef?' · 버전 '+run.versionRef:''):
+      '미해결 · '+labels[job.state]+(job.manualRequest?' · 수동 확보 요청 후보':''));
+   }
+   more.hidden=i>=rows.length;
+  };
+  more.onclick();
+ }
+ filter.onchange=render;
+ render();
+}

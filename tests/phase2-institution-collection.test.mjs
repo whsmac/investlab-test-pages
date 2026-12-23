@@ -139,3 +139,20 @@ test('a rights block is reported separately from temporary download errors',()=>
  assert.equal(r.manualRequests.length,1);
  assert.equal(r.results[0].eventCounts['transient-failure'],1);
 });
+
+test('21-6 transport failures retain their own resolution after rejection and a new failure',()=>{
+ const history=[e(1,'transient-failure'),e(2,'transient-failure'),e(3,'manual-submitted','v1'),
+  e(4,'rejected','v1'),e(5,'transient-failure'),e(6,'auto-acquired','v2'),e(7,'rejected','v2'),e(8,'transient-failure')];
+ const r=view(history.reverse());
+ assert.deepEqual(r.results[0].failureHistory.map(x=>[x.failures,x.outcome,x.versionRef]),[[2,'manual-submitted','v1'],[1,'auto-acquired','v2'],[1,null,null]]);
+ assert.equal(r.results[0].state,'retry-pending');
+ assert.equal(r.manualRequests.length,0);
+});
+test('21-6 no release and access denial never count as acquired and later retries are excluded',()=>{
+ const r=view([e(1,'transient-failure'),e(2,'no-new-release'),e(3,'transient-failure'),e(4,'rights-blocked'),
+  {...e(5,'manual-submitted','later'),at:'2024-02-02T00:00:00Z'}]);
+ assert.deepEqual(r.results[0].failureHistory.map(x=>x.outcome),['no-new-release','rights-blocked']);
+ assert.equal(r.results[0].failureHistory[1].endedAt,e(4).at);
+ assert.equal(r.manualRequests.length,1);
+ assert.equal(r.collectionSummary.retainedRequestCount,0);
+});

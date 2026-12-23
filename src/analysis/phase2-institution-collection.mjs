@@ -30,6 +30,28 @@ function validateJob(j,sourceIds){
 const attemptFields=['id','jobId','at','kind','reason','versionRef'];
 const kinds=['transient-failure','rights-blocked','no-new-release','explicit-nonpublication','auto-acquired','manual-submitted','verified','rejected'];
 const currentStates=['not-checked','retry-pending','repeated-failure','rights-blocked','no-new-release','explicit-nonpublication','review-pending','verified','rejected'];
+// A submission closes a transport failure only. Its review may still fail.
+function failureHistory(events){
+ const runs=[];
+ let run=null;
+ for(const e of events){
+  if(e.kind==='transient-failure'){
+   if(!run){
+    run={start:e.at,failures:0,outcome:null,endedAt:null,versionRef:null};
+    runs.push(run);
+   }
+   run.failures++;
+   run.lastFailure=e.at;
+  }else if(run){
+   run.outcome=e.kind;
+   run.endedAt=e.at;
+   if(['manual-submitted','auto-acquired'].includes(e.kind))run.versionRef=e.versionRef;
+   run=null;
+  }
+ }
+ return runs;
+}
+
 export function reviewCollectionPacket(packet,{consent=false,asOf}={}){
  req(consent===true&&instant(asOf)!==null&&exact(packet,['format','sources','jobs','events'])&&packet.format==='INVESTLAB_COLLECTION_LOCAL_V1'&&Array.isArray(packet.sources)&&packet.sources.length<=500&&Array.isArray(packet.jobs)&&packet.jobs.length<=2000&&Array.isArray(packet.events)&&packet.events.length<=10000,'로컬 자료 이용 확인 및 형식 필요');
  const custom=packet.sources.map(validateSource),ids=new Set(custom.map(s=>s.id));req(ids.size===custom.length,'수집처 ID 중복');
@@ -66,7 +88,7 @@ export function reviewCollectionPacket(packet,{consent=false,asOf}={}){
   const attemptsForVersion=version===null?[]:events.filter(e=>
    (e.kind==='manual-submitted'||e.kind==='auto-acquired')&&e.versionRef===version);
   const firstSubmittedAt=attemptsForVersion[0]?.at??null;
-  return {...j,firstSubmittedAt,resubmissions:Math.max(0,attemptsForVersion.length-1),sourceName:s.name,groupId:s.groupId,state,nonpublicationEvidence,eventCount:events.length,eventCounts,attempts:failures,lastAttemptAt:events.at(-1)?.at??null,lastFailureReason:lastFailure?.reason??null,versionRef:version,origin,acquiredAt,manualRequest:needsManual?{requestId:'REQ-'+j.id,sourceUrl:j.sourceUrl,reason:lastFailure?.reason??null}:null,gate,independentlyVerified:false};
+  return {...j,failureHistory:failureHistory(events),firstSubmittedAt,resubmissions:Math.max(0,attemptsForVersion.length-1),sourceName:s.name,groupId:s.groupId,state,nonpublicationEvidence,eventCount:events.length,eventCounts,attempts:failures,lastAttemptAt:events.at(-1)?.at??null,lastFailureReason:lastFailure?.reason??null,versionRef:version,origin,acquiredAt,manualRequest:needsManual?{requestId:'REQ-'+j.id,sourceUrl:j.sourceUrl,reason:lastFailure?.reason??null}:null,gate,independentlyVerified:false};
  });
  // Residual 93: counts are current supplied records only, not independent acquisitions.
  const recentFrom=instant(asOf)-7*86400000;
