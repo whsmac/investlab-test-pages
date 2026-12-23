@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {freezePatternSnapshot,validatePatternSnapshot,comparePatternSnapshots,appendPatternCheckpoint,patternCheckpointRows,appendFixedPatternObservation,reviewFrozenPatternPath,makePatternArchive,validatePatternArchive,frozenPathEpisodes,appendPatternEpisodeHistory,patternEpisodeHistoryRows,validatePatternEpisodeHistory} from '../src/analysis/phase2-pattern-tracking.mjs';
+import {fixedCaseTimeline,freezePatternSnapshot,validatePatternSnapshot,comparePatternSnapshots,appendPatternCheckpoint,patternCheckpointRows,appendFixedPatternObservation,reviewFrozenPatternPath,makePatternArchive,validatePatternArchive,frozenPathEpisodes,appendPatternEpisodeHistory,patternEpisodeHistoryRows,validatePatternEpisodeHistory} from '../src/analysis/phase2-pattern-tracking.mjs';
 const config={ticker:'NDX',priceBasis:'index_close',window:5,horizon:5,caseCount:3,method:'price',maProfile:'requested',lookback:40,threshold:10,distanceLimit:8,source:'Yahoo Finance unofficial chart endpoint'};
 const m={rank:1,start:'2020-01-01',end:'2020-01-07',outcomeEnd:'2020-01-14',distancePct:2,forwardReturnPct:1,worstFromStartPct:-2,maxDrawdownPct:-3,historyPathPct:[-1,-2,-3,-4,0],futurePathPct:[1,2,3,2,1]};
 const r={status:'INSUFFICIENT_MATCHES',queryStart:'2026-01-01',queryEnd:'2026-01-07',window:5,horizon:5,displayCount:3,method:'price',priceBasis:'index_close',maxDistancePct:8,crashThresholdPct:10,queryPathPct:[1,2,3,4,0],periods:[],volumeUsed:false,weights:{price:1,gap:0,slope:0,order:0,volume:0},matches:[m]};
@@ -70,4 +70,17 @@ test('episode resolution separates windows and conserves starts',()=>{
  assert.equal(rows[1].outcomes[3].returned,1);
  for(const row of rows)for(const o of row.outcomes)assert.equal(o.returned+o.reversed+o.persisting+o.unknown,row.starts);
  assert.ok(summarizeEpisodeResolution([]).every(r=>r.starts===0));
+});
+test('fixed case timeline separates search membership and distance, without bridging a missing observation',()=>{
+ const a=freezePatternSnapshot(r,config);
+ const history=[10,null,1,3].map((currentDistance,i)=>({queryEnd:'2026-0'+(i+2)+'-07',rows:[{
+  start:m.start,end:m.end,baselineRank:1,currentRank:i<2?null:1,currentDistance,status:i===1?'missing-features':'rescored'
+ }]}));
+ const x=fixedCaseTimeline(a,history,1);
+ assert.deepEqual(x.rows.map(r=>r.selection),['initial','left','absent','returned','retained']);
+ assert.deepEqual(x.rows.map(r=>r.previousDelta),[null,8,null,null,2]);
+ assert.deepEqual(x.rows.map(r=>r.initialDelta),[0,8,null,-1,1]);
+ assert.deepEqual([x.nearest.date,x.farthest.date,x.missing],['2026-04-07','2026-02-07',1]);
+ assert.throws(()=>fixedCaseTimeline(a,history,2));
+ assert.throws(()=>fixedCaseTimeline(a,history.reverse(),1));
 });

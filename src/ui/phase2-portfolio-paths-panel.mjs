@@ -55,3 +55,39 @@ for(const id of ['lsTicker','lsHorizon','lsDate'])$(id).addEventListener('input'
 $('lsClear').addEventListener('click',reset);$('ppClear').onclick=reset;$('ppRun').onclick=render;reset();
 
 mountMarketPaths();
+
+import {positionTotals} from '../analysis/phase2-portfolio-valuation.mjs';
+const positionFields={growth:'ppGrowth',defensive:'ppDefensive',leveraged:'ppLeveraged',cash:'ppCash'};
+const positionText=$('ppPositionText'),positionStatus=$('ppPositionStatus');
+let linkedDate=null;
+function setPositions(values){
+ for(const [group,id] of Object.entries(positionFields)){
+  $(id).value=values?.[group]??'';
+  $(id).readOnly=!!values;
+ }
+ linkedDate=values?$('lsDate').value:null;
+ $('ppGrowth').dispatchEvent(new Event('input',{bubbles:true}));
+}
+function forgetPositions(){
+ positionText.value='';
+ if(linkedDate)setPositions(null);
+ positionStatus.textContent='';
+}
+$('ppApplyPositions').onclick=()=>{
+ try{
+  const {totals,total,count}=positionTotals(positionText.value,$('lsDate').value);
+  setPositions(totals);
+  positionText.value='';
+  positionStatus.textContent=linkedDate+' · 직접 입력 '+count+'건 · 합계 '+fmt(total,0)+'원 · 원장 미변경 · 금액을 수정하려면 연결을 지우세요.';
+ }catch(e){
+  positionStatus.textContent='적용 보류 · '+e.message+' 기존 금액 유지';
+ }
+};
+$('ppForgetPositions').onclick=forgetPositions;
+for(const id of ['ppClear','lsClear'])$(id).addEventListener('click',forgetPositions);
+for(const type of ['input','change'])$('lsDate').addEventListener(type,()=>{
+ if(linkedDate&&linkedDate!==$('lsDate').value){
+  forgetPositions();
+  positionStatus.textContent='기준일이 달라져 연결 금액을 지웠습니다.';
+ }
+});

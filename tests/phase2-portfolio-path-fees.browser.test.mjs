@@ -19,5 +19,16 @@ for(const width of [1280,390,320])test('885 basic path fee panel '+width,async()
  await page.locator('#ppFeePct').fill('6');assert.equal(await page.locator('#ppOutput').innerText(),'');await page.locator('#ppRun').click();assert.match(await page.locator('#ppStatus').innerText(),/계산 보류/);
  await page.locator('#ppFeePct').fill('');await page.locator('#ppRun').click();assert.match(await page.locator('#ppOutput').innerText(),/매매비용 미반영/);assert.doesNotMatch(await page.locator('#ppOutput').innerText(),/전체 비용 원/);
  await page.locator('#ppClear').click();assert.equal(await page.locator('#ppOutput').innerText(),'');assert.equal(await page.locator('#ppFeePct').inputValue(),'');assert.deepEqual(errors,[]);
+ await page.locator('#ppPositions summary').click();
+ const input=page.locator('#ppPositionText'),amount=page.locator('#ppGrowth');
+ await input.fill('기준일,자산군,구분코드,평가액원\n2024-01-31,성장,A,700\n2024-01-31,현금,B,300');
+ await page.locator('#ppApplyPositions').click();
+ assert.equal(await input.inputValue(),'');
+ assert.equal(await amount.inputValue(),'700');
+ assert.equal(await amount.isEditable(),false);
+ await page.locator('#lsDate').fill('2024-02-01');
+ assert.equal(await amount.inputValue(),'');
+ assert.equal(await amount.isEditable(),true);
+ assert.deepEqual(errors,[]);
  }finally{await browser.close();}
 });

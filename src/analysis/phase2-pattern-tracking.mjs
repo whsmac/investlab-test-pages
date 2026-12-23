@@ -191,3 +191,24 @@ export function summarizeEpisodeResolution(reviews){
   return {direction,starts:runs.length,fromOpposite,continued,outcomes};
  });
 }
+
+// Inputs come from appendFixedPatternObservation or a validated archive.
+export function fixedCaseTimeline(baseline,history,rank){
+ const a=validatePatternSnapshot(baseline),original=a.cases[rank-1];
+ req(Number.isInteger(rank)&&original&&Array.isArray(history)&&history.length<=PATTERN_CHECKPOINT_LIMIT,'최초 사례 선택 오류');
+ const rows=[{date:a.queryEnd,distance:original.distancePct,rank,status:'baseline',previousDelta:null,initialDelta:0,selection:'initial'}];
+ for(const entry of history){
+  const m=entry.rows[rank-1],prev=rows.at(-1);
+  req(day(entry.queryEnd)&&entry.queryEnd>prev.date&&m?.baselineRank===rank&&m.start===original.start&&m.end===original.end,'추적 기준일 또는 최초 사례 불일치');
+  const distance=m.status==='rescored'?m.currentDistance:null;
+  const selected=m.currentRank!==null,wasSelected=prev.rank!==null;
+  rows.push({date:entry.queryEnd,distance,rank:m.currentRank,status:m.status,
+   selection:selected?(wasSelected?'retained':'returned'):(wasSelected?'left':'absent'),
+   previousDelta:distance===null||prev.distance===null?null:distance-prev.distance,
+   initialDelta:distance===null?null:distance-original.distancePct});
+ }
+ const measured=rows.filter(x=>x.distance!==null);
+ return {rows,missing:rows.length-measured.length,
+  nearest:measured.reduce((a,b)=>a.distance<=b.distance?a:b),
+  farthest:measured.reduce((a,b)=>a.distance>=b.distance?a:b)};
+}
