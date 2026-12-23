@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-23",
-  "verifiedDevHead": "234bc8faabd6055edced982ef843cc35837dc995",
+  "verifiedDevHead": "b43aa90b78bf1ebb2df4be1f179f3f7ba9cc5c5e",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -10086,6 +10086,454 @@
       "operationalAcceptance": "pending",
       "previousRoute": "B",
       "currentRoute": "A"
+    },
+    {
+      "id": "22-39",
+      "stage": "D5",
+      "original": "사용자 포트폴리오 과거 실적과 미래 전망 통합; 기존 보존 요지: 사용자 포트폴리오 과거 실적·미래 전망 통합; 원문 상세조건: 과거 실제 포트폴리오 평가액과 미래 전략별 자산 전망 연결, 동일 시장 시나리오 아래 전략 비교, 입출금 자산증가와 투자수익 분리",
+      "scope": "과거 평가 이력과 여섯 가상 전략을 일자·평가액 일치 시 연결. 선택 시점별 순외부입출금과 투자 변화를 분리하고 같은 시장 가정의 미래 손익과 비교.",
+      "remaining": [
+        "계좌·원장·공식 거래일·입출금 시각과 실제 수익률 검증 및 운영수용 별도."
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-valuation-bridge.mjs",
+          "blob": "d3433f654a8d7fde00eac238d553fcf0bef968fc"
+        },
+        {
+          "path": "src/analysis/phase2-security-paths.mjs",
+          "blob": "3165690eaed0642f2704e44e6c9d1c8a2bfee7c3"
+        },
+        {
+          "path": "src/analysis/phase2-allocation-strategies.mjs",
+          "blob": "1f0329749bb48c05b9fee7190083ddb9ec649a5c"
+        },
+        {
+          "path": "src/ui/phase2-valuation-chart.mjs",
+          "blob": "9bf6bdd8746f865ce0b64b068afa3ea4e99df7c2"
+        },
+        {
+          "path": "src/ui/phase2-security-paths-panel.mjs",
+          "blob": "77504f84f054a21396742d85bc5169e8e8e97367"
+        },
+        {
+          "path": "long-risk-research.html",
+          "blob": "752f5de1c696521ae1ccca5e29605a130a2ef40f"
+        },
+        {
+          "path": "tests/phase2-valuation-bridge.test.mjs",
+          "blob": "24003c490a53bfa979338d513a2266f39ad55914"
+        },
+        {
+          "path": "tests/phase2-security-paths.test.mjs",
+          "blob": "72b6107e0d6dd351dacb94b129474d4c21718208"
+        },
+        {
+          "path": "tests/phase2-allocation-replay.browser.test.mjs",
+          "blob": "158a25115ccf2ef6201296f65ac2e0eb6d30c486"
+        }
+      ],
+      "ci": {
+        "runId": 51248100133,
+        "jobId": 158300521016,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact b43aa90b78bf1ebb2df4be1f179f3f7ba9cc5c5e · isolated UI checks including targeted unit and offline Chromium scenarios."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A"
+    },
+    {
+      "id": "17-4",
+      "stage": "D6",
+      "original": "기관 전망 상향·하향 이력 추적; 기존 보존 요지: 전망 수정 이력; 원문 상세조건: 평균·중앙값, 상향/하향 비율, 수정 폭, 분산, 하락 전망 증가율, 공통 위험 빈도, 전망/실제 괴리; 수정 사유·이력 관리",
+      "scope": "기관 수정 평균·중앙값·분산·상하향과 수정폭, 음수 수익률 전망 비중과 증가율, 주제별 명시 위험 빈도, 오차와 사유의 이력 검토.",
+      "remaining": [
+        "원자료 진위와 실제 수정 사유 및 장기 통계 실증 및 운영수용 별도."
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-evidence-crosschecks.mjs",
+          "blob": "2b5fc0b4b573b8db245dcba13b46c6dcfee08fca"
+        },
+        {
+          "path": "src/analysis/phase2-institution-history.mjs",
+          "blob": "5e3fec6251385aa29e5cd1e350003f906408298c"
+        },
+        {
+          "path": "src/ui/phase2-institution-premises-panel.mjs",
+          "blob": "7d9eda4d0b84d5af981ad4732bda92862f374088"
+        },
+        {
+          "path": "tests/phase2-evidence-crosschecks.test.mjs",
+          "blob": "32190c881de83319f7a4ba5d628697fba76dccfc"
+        },
+        {
+          "path": "tests/phase2-institution-premise-binding.browser.test.mjs",
+          "blob": "d7d530e3171897374ae08f4eca8cb2d29c16a76d"
+        },
+        {
+          "path": "src/analysis/phase2-institution-group-summary.mjs",
+          "blob": "d7688648004da27acc2165349ffd1f678afd162f"
+        },
+        {
+          "path": "src/ui/institution-outlook-page.mjs",
+          "blob": "2680cf28691d825cbdf7bbfd190df0ec8bcc2afd"
+        },
+        {
+          "path": "tests/phase2-institution-group-summary.test.mjs",
+          "blob": "bd94f496e0ae48e9840944b1e2565ee6f40136a0"
+        },
+        {
+          "path": "tests/phase2-institution-group-summary.browser.test.mjs",
+          "blob": "444377ceba5420aa27011c8e602f2d9d52e8ceaf"
+        }
+      ],
+      "ci": {
+        "runId": 51248100133,
+        "jobId": 158300521016,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact b43aa90b78bf1ebb2df4be1f179f3f7ba9cc5c5e · isolated UI checks including targeted unit and offline Chromium scenarios."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A"
+    },
+    {
+      "id": "17-9",
+      "stage": "D6",
+      "original": "기관별 예측 정확도 및 신뢰도 검증; 기존 보존 요지: 기관 전망 정확도 검증; 원문 상세조건: 방향 적중률·목표지수 오차·수정 적시성·급락 경고 검증; 최초 전망과 중간 수정 별도 평가, 급락 후 하향을 사전 예측 성공으로 계산 금지; 적은 표본 한계 명시",
+      "scope": "기관별 방향·지수 오차·수정 적시성과 명시 급락 경고를 확보 최초와 수정으로 구분. 하락 후 발표와 발표일 중첩 제외, 표본 한계 표시.",
+      "remaining": [
+        "실발행 시각·가격 완전성 검증과 독립 표본 신뢰도 실증 및 운영수용 별도."
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-evidence-crosschecks.mjs",
+          "blob": "2b5fc0b4b573b8db245dcba13b46c6dcfee08fca"
+        },
+        {
+          "path": "src/analysis/phase2-institution-history.mjs",
+          "blob": "5e3fec6251385aa29e5cd1e350003f906408298c"
+        },
+        {
+          "path": "src/ui/phase2-institution-premises-panel.mjs",
+          "blob": "7d9eda4d0b84d5af981ad4732bda92862f374088"
+        },
+        {
+          "path": "tests/phase2-evidence-crosschecks.test.mjs",
+          "blob": "32190c881de83319f7a4ba5d628697fba76dccfc"
+        },
+        {
+          "path": "tests/phase2-institution-premise-binding.browser.test.mjs",
+          "blob": "d7d530e3171897374ae08f4eca8cb2d29c16a76d"
+        },
+        {
+          "path": "src/ui/institution-outlook-page.mjs",
+          "blob": "2680cf28691d825cbdf7bbfd190df0ec8bcc2afd"
+        },
+        {
+          "path": "tests/phase2-institution-history.test.mjs",
+          "blob": "2272f87bb97093d7307027eedd87c5b0edfda1c9"
+        },
+        {
+          "path": "tests/phase2-institution-target-timeline.browser.test.mjs",
+          "blob": "0e1a6b9fe262d46772524b227b49ac3592366c2c"
+        }
+      ],
+      "ci": {
+        "runId": 51248100133,
+        "jobId": 158300521016,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact b43aa90b78bf1ebb2df4be1f179f3f7ba9cc5c5e · isolated UI checks including targeted unit and offline Chromium scenarios."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A"
+    },
+    {
+      "id": "21-5",
+      "stage": "D6",
+      "original": "중복자료 및 개정 보고서 구분; 기존 보존 요지: 동일 자료 중복 및 개정판 구분; 원문 상세조건: 동일 자료 중복 및 개정 보고서 구분, 동일 원자료 인용을 중복 위험징후로 계산하지 않음",
+      "scope": "동일 자료 요청과 재입력 중복, 개정 이력 분리. 같은 원자료를 인용한 주제·보고서·판본의 위험 언급을 원자료 ID 기준으로 한 번만 집계.",
+      "remaining": [
+        "실제 원문·개정 계보와 자동수집 결과의 독립 검증 및 운영수용 별도."
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-institution-archive.mjs",
+          "blob": "1388d603a4f5230386864fe5842cc202184c56c6"
+        },
+        {
+          "path": "src/analysis/phase2-institution-collection.mjs",
+          "blob": "f6de745e35dd0583a724427f49317a5b7a64d096"
+        },
+        {
+          "path": "tests/phase2-institution-archive.test.mjs",
+          "blob": "ae346f79ba8921a5069fa911f932bbd87c27d38e"
+        },
+        {
+          "path": "tests/phase2-institution-collection.test.mjs",
+          "blob": "0d79dd3e7581211516b5cdc5f4ed2d9065536809"
+        },
+        {
+          "path": "src/analysis/phase2-evidence-crosschecks.mjs",
+          "blob": "2b5fc0b4b573b8db245dcba13b46c6dcfee08fca"
+        },
+        {
+          "path": "src/analysis/phase2-institution-history.mjs",
+          "blob": "5e3fec6251385aa29e5cd1e350003f906408298c"
+        },
+        {
+          "path": "src/ui/phase2-institution-premises-panel.mjs",
+          "blob": "7d9eda4d0b84d5af981ad4732bda92862f374088"
+        },
+        {
+          "path": "tests/phase2-evidence-crosschecks.test.mjs",
+          "blob": "32190c881de83319f7a4ba5d628697fba76dccfc"
+        },
+        {
+          "path": "tests/phase2-institution-premise-binding.browser.test.mjs",
+          "blob": "d7d530e3171897374ae08f4eca8cb2d29c16a76d"
+        }
+      ],
+      "ci": {
+        "runId": 51248100133,
+        "jobId": 158300521016,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact b43aa90b78bf1ebb2df4be1f179f3f7ba9cc5c5e · isolated UI checks including targeted unit and offline Chromium scenarios."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A"
+    },
+    {
+      "id": "21-11",
+      "stage": "D6",
+      "original": "기관별 전망 및 수정 사유 비교; 기존 보존 요지: 기관별 전망 및 수정 사유 비교; 원문 상세조건: 이전/최신 전망 및 변경 사유 자동 비교, 동반 하향·공통 위험요인 분석; PDF 핵심 추출/전망 변경 비교 및 기관별 수집 성공률 향상은 개선 단계",
+      "scope": "동일 조건의 직전 및 수정 전망과 변경 이유를 자동 대조. 월별 동반 하향과 명시된 위험 언급 그룹 수 및 미확인 구분.",
+      "remaining": [
+        "실제 공통 위험 의미 검증 및 PDF 자동 추출·수집 개선 및 운영수용 별도."
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-evidence-crosschecks.mjs",
+          "blob": "2b5fc0b4b573b8db245dcba13b46c6dcfee08fca"
+        },
+        {
+          "path": "src/analysis/phase2-institution-history.mjs",
+          "blob": "5e3fec6251385aa29e5cd1e350003f906408298c"
+        },
+        {
+          "path": "src/ui/phase2-institution-premises-panel.mjs",
+          "blob": "7d9eda4d0b84d5af981ad4732bda92862f374088"
+        },
+        {
+          "path": "tests/phase2-evidence-crosschecks.test.mjs",
+          "blob": "32190c881de83319f7a4ba5d628697fba76dccfc"
+        },
+        {
+          "path": "tests/phase2-institution-premise-binding.browser.test.mjs",
+          "blob": "d7d530e3171897374ae08f4eca8cb2d29c16a76d"
+        },
+        {
+          "path": "src/analysis/phase2-institution-outlook.mjs",
+          "blob": "309ed7688dde96cd2f996a0114e7369b1f217808"
+        },
+        {
+          "path": "tests/phase2-institution-group-summary.browser.test.mjs",
+          "blob": "444377ceba5420aa27011c8e602f2d9d52e8ceaf"
+        }
+      ],
+      "ci": {
+        "runId": 51248100133,
+        "jobId": 158300521016,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact b43aa90b78bf1ebb2df4be1f179f3f7ba9cc5c5e · isolated UI checks including targeted unit and offline Chromium scenarios."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A"
+    },
+    {
+      "id": "27-25",
+      "stage": "D6",
+      "original": "동일 금융그룹·사업부문·보고서 중복 구분 관리; 상세조건: 그룹/기관/부문/보고서 ID, 개정·동일 원자료 계보, 중복 통계 방지.",
+      "scope": "그룹·기관/부문·발표·보고서 식별자 및 판본과 원자료 계보를 구분. 중복 부문·동시 충돌은 통계에서 제외하고 반복 인용을 구분.",
+      "remaining": [
+        "실제 지배관계·원본 계보 및 영구 보존 검증 및 운영수용 별도."
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-institution-archive.mjs",
+          "blob": "1388d603a4f5230386864fe5842cc202184c56c6"
+        },
+        {
+          "path": "src/analysis/phase2-institution-collection.mjs",
+          "blob": "f6de745e35dd0583a724427f49317a5b7a64d096"
+        },
+        {
+          "path": "tests/phase2-institution-archive.test.mjs",
+          "blob": "ae346f79ba8921a5069fa911f932bbd87c27d38e"
+        },
+        {
+          "path": "tests/phase2-institution-collection.test.mjs",
+          "blob": "0d79dd3e7581211516b5cdc5f4ed2d9065536809"
+        },
+        {
+          "path": "src/analysis/phase2-evidence-crosschecks.mjs",
+          "blob": "2b5fc0b4b573b8db245dcba13b46c6dcfee08fca"
+        },
+        {
+          "path": "src/analysis/phase2-institution-history.mjs",
+          "blob": "5e3fec6251385aa29e5cd1e350003f906408298c"
+        },
+        {
+          "path": "src/ui/phase2-institution-premises-panel.mjs",
+          "blob": "7d9eda4d0b84d5af981ad4732bda92862f374088"
+        },
+        {
+          "path": "tests/phase2-evidence-crosschecks.test.mjs",
+          "blob": "32190c881de83319f7a4ba5d628697fba76dccfc"
+        },
+        {
+          "path": "tests/phase2-institution-premise-binding.browser.test.mjs",
+          "blob": "d7d530e3171897374ae08f4eca8cb2d29c16a76d"
+        },
+        {
+          "path": "src/analysis/phase2-institution-group-summary.mjs",
+          "blob": "d7688648004da27acc2165349ffd1f678afd162f"
+        },
+        {
+          "path": "src/ui/institution-outlook-page.mjs",
+          "blob": "2680cf28691d825cbdf7bbfd190df0ec8bcc2afd"
+        },
+        {
+          "path": "tests/phase2-institution-group-summary.test.mjs",
+          "blob": "bd94f496e0ae48e9840944b1e2565ee6f40136a0"
+        },
+        {
+          "path": "tests/phase2-institution-group-summary.browser.test.mjs",
+          "blob": "444377ceba5420aa27011c8e602f2d9d52e8ceaf"
+        },
+        {
+          "path": "src/analysis/phase2-institution-registry.mjs",
+          "blob": "90c3e3c240d953d47e58452158b440f388b25e01"
+        },
+        {
+          "path": "src/ui/phase2-institution-archive-panel.mjs",
+          "blob": "b2852e76a5d62d51912c188c3ca6ae844a7fe508"
+        }
+      ],
+      "ci": {
+        "runId": 51248100133,
+        "jobId": 158300521016,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact b43aa90b78bf1ebb2df4be1f179f3f7ba9cc5c5e · isolated UI checks including targeted unit and offline Chromium scenarios."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A"
+    },
+    {
+      "id": "27-26",
+      "stage": "D6",
+      "original": "전체 모니터링 기관 수와 실제 비교 가능한 전망 확보 기관 수 구분 표시; 상세조건: 등록 대상·실제 확보·동일 목표 비교 가능 수 분리; 가상 숫자 사용 금지.",
+      "scope": "제공 명단의 등록 그룹, 조회 기간에 확보한 전망 그룹, 같은 목표·단위·시나리오 비교 그룹 수와 명단 일치 수를 구분.",
+      "remaining": [
+        "전체 기관 명단 완전성, 실제 확보 및 지배관계 검증 및 운영수용 별도."
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-institution-group-summary.mjs",
+          "blob": "d7688648004da27acc2165349ffd1f678afd162f"
+        },
+        {
+          "path": "src/ui/institution-outlook-page.mjs",
+          "blob": "2680cf28691d825cbdf7bbfd190df0ec8bcc2afd"
+        },
+        {
+          "path": "tests/phase2-institution-group-summary.test.mjs",
+          "blob": "bd94f496e0ae48e9840944b1e2565ee6f40136a0"
+        },
+        {
+          "path": "tests/phase2-institution-group-summary.browser.test.mjs",
+          "blob": "444377ceba5420aa27011c8e602f2d9d52e8ceaf"
+        },
+        {
+          "path": "src/analysis/phase2-institution-collection.mjs",
+          "blob": "f6de745e35dd0583a724427f49317a5b7a64d096"
+        },
+        {
+          "path": "tests/phase2-institution-collection.test.mjs",
+          "blob": "0d79dd3e7581211516b5cdc5f4ed2d9065536809"
+        }
+      ],
+      "ci": {
+        "runId": 51248100133,
+        "jobId": 158300521016,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact b43aa90b78bf1ebb2df4be1f179f3f7ba9cc5c5e · isolated UI checks including targeted unit and offline Chromium scenarios."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A"
+    },
+    {
+      "id": "27-27",
+      "stage": "D6",
+      "original": "주요 기관 5~8개 중심의 기본 그래프 구성; 상세조건: 실제 확보된 기관 중 주요 5~8개 이내, 부족 시 실제 수만 표시.",
+      "scope": "비교 가능한 입력 기관 중 집중 대상 우선 최대 8개 그룹을 기본 표시. 부족 시 확보 그룹만 표시하고 직접 선택과 구분.",
+      "remaining": [
+        "현재 주요 기관의 원문 확보와 실제 대상 우선순위 검토 및 운영수용 별도."
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-institution-registry.mjs",
+          "blob": "90c3e3c240d953d47e58452158b440f388b25e01"
+        },
+        {
+          "path": "src/analysis/phase2-institution-target-timeline.mjs",
+          "blob": "6151a4c29d3525791cd390cf111611e513fe2257"
+        },
+        {
+          "path": "src/ui/phase2-institution-target-timeline-panel.mjs",
+          "blob": "d7681bdebd1bfa16f68237cb63ff006eacbec974"
+        },
+        {
+          "path": "tests/phase2-institution-target-timeline.test.mjs",
+          "blob": "480f2a9e5d6835492e6a622dc2526da9a917dded"
+        },
+        {
+          "path": "tests/phase2-institution-target-timeline.browser.test.mjs",
+          "blob": "0e1a6b9fe262d46772524b227b49ac3592366c2c"
+        }
+      ],
+      "ci": {
+        "runId": 51248100133,
+        "jobId": 158300521016,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact b43aa90b78bf1ebb2df4be1f179f3f7ba9cc5c5e · isolated UI checks including targeted unit and offline Chromium scenarios."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A"
     }
   ],
   "pending": [
@@ -10118,12 +10566,12 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 219,
+    "developmentCompletionVerified": 227,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 219,
-      "B": 134,
-      "C": 134,
+      "A": 227,
+      "B": 132,
+      "C": 128,
       "D": 48
     }
   },
