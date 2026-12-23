@@ -70,6 +70,35 @@ function maturityReview(f){
   return {root,sourceId,date,priorDate,ambiguous,contractCount:same.length,totalOi:total,buckets,rolls};
  });
 }
+// Changes refer to the last two eligible observations, not an inferred report cadence.
+function positionReview({latest,prior}){
+ const net=r=>r&&num(r.long)&&num(r.short)?r.long-r.short:null;
+ const now=net(latest),before=net(prior);
+ return {...latest,net:now,priorNet:before,netChange:diff(now,before),
+  priorDate:prior?.observationDate??null,priorAvailableAt:prior?.availableAt??null,
+  priorEvidenceRef:prior?.evidenceRef??null,longChange:diff(latest.long,prior?.long),
+  shortChange:diff(latest.short,prior?.short)};
+}
+function compareIndexPositions(positions){
+ const sources=new Map();
+ for(const x of positions){
+  if(x.scope!=='futures-only'||x.category!=='asset-manager'||!['NQ','ES'].includes(x.root))continue;
+  if(!sources.has(x.sourceId))sources.set(x.sourceId,{sourceId:x.sourceId,ES:null,NQ:null});
+  sources.get(x.sourceId)[x.root]=x;
+ }
+ return Array.from(sources.values(),pair=>{
+  const {ES,NQ}=pair;
+  const state=!ES||!NQ?'missing-root':
+   ES.observationDate!==NQ.observationDate?'different-end':
+   !ES.priorDate||!NQ.priorDate?'missing-prior':
+   ES.priorDate!==NQ.priorDate?'different-start':
+   ES.netChange===null||NQ.netChange===null?'incomplete':
+   ES.netChange===0||NQ.netChange===0?'flat':
+   Math.sign(ES.netChange)!==Math.sign(NQ.netChange)?'opposite':
+   ES.netChange>0?'both-up':'both-down';
+  return {...pair,state};
+ });
+}
 export function reviewDerivativeEvidence(raw,{consent=false,queryEnd}={}){
  req(day(queryEnd),'분석 기준일 오류');
  // Conservative prior UTC day: current query session's publication timing is not assumed.
@@ -77,8 +106,8 @@ export function reviewDerivativeEvidence(raw,{consent=false,queryEnd}={}){
  const exclusions={unverified:0,late:0};const eligible=rows=>rows.filter(r=>{if(!r.firstAvailableVerified){exclusions.unverified++;return false;}if(parseResearchInstant(r.availableAt)>cutoff){exclusions.late++;return false;}return true;});
  const f=eligible(p.futures),pos=eligible(p.positions),vol=eligible(p.volatility);
  const futures=pairs(f,fKey).map(({latest:r,prior:q})=>{const theory=theoreticalBasis(r,cutoff),spotOk=r.spotClose!==null&&parseResearchInstant(r.spotAvailableAt)<=cutoff&&(!r.carry||r.carry.spotFirstAvailableVerified);return {...r,spotClose:spotOk?r.spotClose:null,...(Object.hasOwn(r,'carry')?{carry:theory.status==='local-theory'?r.carry:null}:{}),priorDate:q?.observationDate??null,priceChange:diff(r.settlement,q?.settlement),volumeChange:diff(r.volume,q?.volume),oiChange:diff(r.openInterest,q?.openInterest),basis:spotOk?r.settlement-r.spotClose:null,expired:r.expiry<queryEnd,theory,priceOi:priceOi(diff(r.settlement,q?.settlement),diff(r.openInterest,q?.openInterest))};});
- const net=r=>r&&num(r.long)&&num(r.short)?r.long-r.short:null;
- const positions=pairs(pos,pKey).map(({latest:r,prior:q})=>({...r,net:net(r),netChange:diff(net(r),net(q)),priorDate:q?.observationDate??null}));
+ const positions=pairs(pos,pKey).map(positionReview);
+ const indexPositions=compareIndexPositions(positions);
  const curves=[];for(const sourceId of new Set(f.filter(r=>r.root==='VX').map(r=>r.sourceId))){
   const a=f.filter(r=>r.root==='VX'&&r.sourceId===sourceId),date=a.map(r=>r.observationDate).sort().at(-1);
   const curve=a.filter(r=>r.observationDate===date&&r.expiry>date).sort((a,b)=>a.expiry.localeCompare(b.expiry));
@@ -88,5 +117,5 @@ export function reviewDerivativeEvidence(raw,{consent=false,queryEnd}={}){
   curves.push({sourceId,date,front,next,spread,points,structure:spread===null?'unavailable':spread>0?'contango':spread<0?'backwardation':'flat',ambiguous});
  }
  const spotRatios=[];for(const sourceId of new Set(vol.map(r=>r.sourceId))){const a=vol.filter(r=>r.sourceId===sourceId),date=a.map(r=>r.observationDate).sort().at(-1),same=a.filter(r=>r.observationDate===date);const get=id=>same.find(r=>r.indicator===id)?.value??null;const ratio=(x,y)=>num(x)&&num(y)&&y>0?x/y:null;spotRatios.push({sourceId,date,vix9d:get('VIX9D'),vix:get('VIX'),vix3m:get('VIX3M'),shortRatio:ratio(get('VIX9D'),get('VIX')),longRatio:ratio(get('VIX'),get('VIX3M'))});}
- return {queryEnd,asOf,futures,positions,curves,spotRatios,maturities:maturityReview(f),exclusions,sourceVerified:false,modelEligible:false,operationalAlert:false};
+ return {queryEnd,asOf,futures,positions,indexPositions,curves,spotRatios,maturities:maturityReview(f),exclusions,sourceVerified:false,modelEligible:false,operationalAlert:false};
 }

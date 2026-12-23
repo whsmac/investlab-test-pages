@@ -70,3 +70,31 @@ test('870 exact synchronized NQ/ES cost of carry and PIT-safe missing inputs',()
  assert.throws(()=>run({...row,carry:{...carry,expiryAt:'2020-03-21T20:00:00Z'}}));assert.throws(()=>run({...row,carry:{...carry,rate:{...rate(5),account:'private'}}}));
  assert.equal(run({...row,carry:null}).theory.status,'missing');assert.equal(reviewDerivativeEvidence(raw([f('2020-01-30','H','2020-03-20',105)]),opts).futures[0].theory.status,'missing');
 });
+
+const leg=(root,day,long,short,extra={})=>p('2020-01-'+day,'asset-manager',long,short,{root,...extra});
+const posReview=positions=>reviewDerivativeEvidence(raw([],positions),opts);
+const indexPair=[leg('ES',21,100,70),leg('ES',28,110,60),leg('NQ',21,60,100),leg('NQ',28,80,130)];
+test('16 matched asset-manager futures use two common observations and expose both components',()=>{
+ const [pair]=posReview(indexPair.slice().reverse()).indexPositions;
+ assert.equal(pair.state,'opposite');
+ assert.deepEqual([pair.ES.longChange,pair.ES.shortChange,pair.ES.priorNet,pair.ES.netChange],[10,-10,30,20]);
+ assert.deepEqual([pair.NQ.longChange,pair.NQ.shortChange,pair.NQ.priorNet,pair.NQ.netChange],[20,30,-40,-10]);
+ for(const [long,short,state] of [[80,120,'flat'],[70,90,'both-up'],[null,110,'incomplete']]){
+  const r=posReview([...indexPair.slice(0,-1),leg('NQ',28,long,short)]);
+  assert.equal(r.indexPositions[0].state,state);
+ }
+ assert.equal(posReview(indexPair.map(x=>x.root==='ES'?{...x,long:x.short,short:x.long}:x)).indexPositions[0].state,'both-down');
+});
+test('16 no cross-source, mixed scope, unverified, delayed or stale fallback pairing',()=>{
+ const r=posReview([...indexPair,leg('NQ',29,1,1,{sourceId:'other'}),
+  leg('NQ',29,8,5,{firstAvailableVerified:false}),leg('ES',29,9,8,{availableAt:'2020-02-02T00:00:00Z'}),
+  leg('NQ',30,4,7,{category:'dealer'}),leg('ES',30,6,0,{scope:'futures-options-combined'})]);
+ assert.deepEqual(r.indexPositions.map(x=>x.state),['opposite','missing-root']);
+ assert.deepEqual(r.exclusions,{late:1,unverified:1});
+ assert.equal(posReview([...indexPair,leg('ES',31,100,10)]).indexPositions[0].state,'different-end');
+ assert.equal(posReview([...indexPair,leg('ES',25,100,10)]).indexPositions[0].state,'different-start');
+ assert.equal(posReview(indexPair.slice(1)).indexPositions[0].state,'missing-prior');
+ const g=posReview([...indexPair,leg('ES',25,null,10),leg('NQ',25,1,10)]).indexPositions[0];
+ assert.equal(g.state,'incomplete');assert.equal(g.ES.netChange,null);assert.equal(g.ES.shortChange,50);
+ assert.equal(r.modelEligible,false);assert.equal(r.operationalAlert,false);
+});
