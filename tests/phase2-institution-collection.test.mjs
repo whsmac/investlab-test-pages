@@ -174,3 +174,44 @@ test('21-7 do not count pre-release or future failures, even in reverse input or
  const packet={format:'INVESTLAB_COLLECTION_LOCAL_V1',sources:[source],jobs,events};
  assert.deepEqual(reviewCollectionPacket(packet,{asOf:events[1].at,consent:true}).missingReports,[]);
 });
+
+import {watchFields,watchFormat,readWatchlist,watchRows,watchSource} from '../src/analysis/institution-watchlist.mjs';
+const watchItem={id:source.id,name:source.name,groupId:source.groupId,sourceUrl:source.sourceUrl,cadence:source.cadence,paid:false,fields:[...watchFields],enabled:true};
+const watch=(items=[watchItem])=>({format:watchFormat,items});
+test('21-2 nine fields, capacity and no implicit transport grants',()=>{
+ assert.equal(watchFields.length,9);
+ const items=Array.from({length:500},(_,i)=>({...watchItem,id:'src'+i,name:'source '+i,fields:[watchFields[i%9]],paid:i%3===0}));
+ const list=readWatchlist(watch(items));
+ const rows=watchRows(list,view());
+ assert.equal(rows.length,500);
+ assert.ok(rows.slice(0,333).every(x=>!x.paid));
+ assert.ok(rows.every(x=>!x.automatic&&!automaticGate(watchSource(x)).allowed));
+ assert.equal(watchFields.reduce((n,field)=>n+watchRows(list,view(),{field}).length,0),500);
+ assert.throws(()=>readWatchlist(watch([...items,watchItem])),/500/);
+ assert.equal(watchRows(list,view(),{query:'src499'})[0].id,'src499');
+});
+test('21-2 rejects duplicate sources, private URL components and permission claims',()=>{
+ for(const patch of [{rights:'authorized'},{paidApproved:true},{route:'official-api'},{fields:[]},{fields:['unknown']},
+  {fields:[watchFields[0],watchFields[0]]},{enabled:'false'},{sourceUrl:'https://user@example.org/'},{sourceUrl:'https://example.org/?session=1'}]){
+  assert.throws(()=>readWatchlist(watch([{...watchItem,...patch}])));
+ }
+ assert.throws(()=>readWatchlist(watch([watchItem,{...watchItem,id:'new',sourceUrl:'https://EXAMPLE.org'}])),/이미/);
+ assert.throws(()=>readWatchlist(watch([watchItem,{...watchItem,name:'another'}])),/이미/);
+});
+test('27-28/30 personal selections separate from source data, manual review only for matching unresolved records',()=>{
+ const errors=[e(1,'transient-failure'),e(2,'transient-failure')];
+ const review=view(errors),before=structuredClone(review);
+ const list=readWatchlist(watch());
+ assert.equal(watchRows(list,review)[0].manual[0].id,job.id);
+ for(const patch of [{groupId:'other'},{paid:true},{name:'other'},{sourceUrl:'https://example.org/new'},{cadence:'monthly'}]){
+  const [row]=watchRows(watch([{...watchItem,...patch}]),review);
+  assert.equal(row.conflict,true);assert.equal(row.manual.length,0);
+ }
+ assert.equal(watchRows(list,view([...errors,e(3,'manual-submitted','v')]))[0].manual.length,0);
+ list.items[0].enabled=false;
+ const restored=readWatchlist(JSON.parse(JSON.stringify(list)));
+ assert.deepEqual(watchRows(restored,review),[]);
+ assert.equal(watchRows(restored,review,{includeInactive:true})[0].manual.length,0);
+ assert.deepEqual(review,before);
+ assert.equal(watchItem.enabled,true);
+});

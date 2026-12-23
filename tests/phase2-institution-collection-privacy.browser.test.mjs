@@ -75,3 +75,55 @@ test('21-7 local summary in 08 and 13, collection deep link to 14 without transf
   await c.close();
  }}finally{await b.close();}
 });
+
+test('21-2/27-28/30 personal sources persist only by explicit file, filter, disable and recover at two widths',async()=>{
+ const b=await chromium.launch();
+ try{for(const width of [320,1280]){
+  const c=await b.newContext({viewport:{width,height:880},serviceWorkers:'block'});
+  const outside=[],errors=[];
+  await c.route('**/*',async q=>{
+   const u=new URL(q.request().url()),f=path.resolve(root,u.pathname.slice(1));
+   if(u.origin!==origin||q.request().method()!=='GET'||!f.startsWith(root+path.sep)){
+    outside.push(u.href);return q.abort();
+   }
+   try{return q.fulfill({body:await readFile(f),contentType:f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.css')?'text/css':'text/javascript; charset=utf-8'});}
+   catch{return q.fulfill({status:404});}
+  });
+  const p=await c.newPage();p.setDefaultTimeout(6000);p.on('pageerror',e=>errors.push(e.message));
+  await p.goto(origin+'/institution-outlook.html#institutionCollectionReview');
+  await p.locator('#icConsent').check();
+  await p.locator('#icFile').setInputFiles({name:'status.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(packet))});
+  const panel=p.locator('#icWatchlist'),row=panel.locator('[data-watch-id]'),summary=panel.locator(':scope > summary');
+  const click=name=>panel.getByRole('button',{name,exact:true}).click();
+  await summary.click();
+  await panel.locator('select').first().selectOption('fixture');
+  await panel.getByLabel('경제전망',{exact:true}).check();
+  await click('개인 목록에 추가');
+  assert.match(await row.innerText(),/수동 확보 검토/);
+  await panel.getByLabel('기관 또는 부문명').fill('유료 사례');
+  await panel.getByLabel('공개 HTTPS 주소').fill('https://example.org/paid');
+  await panel.getByLabel('유료 자료').check();await panel.getByLabel('산업전망',{exact:true}).check();
+  await click('개인 목록에 추가');
+  assert.equal(await row.count(),2);
+  assert.match(await row.last().innerText(),/유료 보류/);
+  await panel.getByLabel('분야 필터').selectOption('경제전망');
+  await click('목록에서 제외');assert.equal(await row.count(),0);
+  const download=p.waitForEvent('download');await click('개인 목록 파일 저장');
+  const bytes=await readFile(await (await download).path());
+  assert.equal(JSON.parse(bytes).items.length,2);
+  assert.doesNotMatch(bytes.toString(),/PRIVATE_SYNTHETIC_REPORT|permissionRef|synthetic failure/);
+  await p.locator('#institutionTab').selectOption('comparison');
+  await p.locator('#institutionTab').selectOption('collection');
+  await summary.click();assert.equal(await row.count(),0);
+  await panel.locator('input[type=file]').setInputFiles({name:'personal.json',mimeType:'application/json',buffer:bytes});
+  await row.first().waitFor();assert.equal(await row.count(),1);
+  await panel.getByLabel('제외한 출처도 보기').check();
+  await click('다시 포함');assert.equal(await row.count(),2);
+  assert.doesNotMatch(await panel.innerText(),/수동 확보 검토/);
+  assert.ok(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth+2));
+  await click('현재 목록 비우기');await click('비우기 확인');
+  assert.doesNotMatch(await panel.textContent(),/PRIVATE_SYNTHETIC_COLLECTION/);
+  assert.equal(await p.evaluate(()=>[localStorage,sessionStorage].some(s=>JSON.stringify(s).includes('PRIVATE_SYNTHETIC'))),false);
+  assert.deepEqual(errors,[]);assert.deepEqual(outside,[]);await c.close();
+ }}finally{await b.close();}
+});
