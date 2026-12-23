@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-23",
-  "verifiedDevHead": "bb2e04ea03321aa3762fb01df91872d5f49d8c82",
+  "verifiedDevHead": "ce6e8fe7342edd789515f8189c77e47eeb09bd6f",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -15512,6 +15512,64 @@
       "operationalAcceptance": "pending",
       "previousRoute": "C",
       "currentRoute": "A"
+    },
+    {
+      "id": "23-127",
+      "stage": "D4",
+      "original": "장기 그래프 및 연구자료 로딩 최적화",
+      "scope": "장기 가격·이동평균 그래프의 화면 폭별 경로 축약과 구간 재사용, 사건 목록 및 구간 상세의 지연 표시, 오차 관련 사건의 날짜 색인 검색",
+      "remaining": [
+        "실기기별 렌더링 속도·메모리 및 사용자 인수 별도. 실제 원인 독립성·원자료 최초 가용성은 판정 범위 밖."
+      ],
+      "evidence": [
+        {
+          "path": "src/ui/pilot-tracker-chart.mjs",
+          "blob": "96669c15d9a01c190950f62c27c3caac1e5d084d"
+        },
+        {
+          "path": "src/ui/phase2-event-range-chart.mjs",
+          "blob": "74850e0ccb4d492aacbb20be0f4851d97a20f9c4"
+        },
+        {
+          "path": "src/ui/phase2-event-discovery-panel.mjs",
+          "blob": "b0dfdf959503491f1aaf30a3f0087fa0e3d94abd"
+        },
+        {
+          "path": "src/ui/phase2-move-review-groups.mjs",
+          "blob": "1c1dce048857cbaeb4c09422c092070b9baa2ab5"
+        },
+        {
+          "path": "src/analysis/phase2-forecast-events.mjs",
+          "blob": "bfff9f44977a3ade08a7707eba0de667c62c5c8d"
+        },
+        {
+          "path": "src/ui/phase2-forecast-view-panel.mjs",
+          "blob": "6b2f71074de5d4bc5b676beaf7dfb52fdf700b91"
+        },
+        {
+          "path": "tests/phase2-forecast-events.test.mjs",
+          "blob": "e42ef1e52e40ef6a80f8c973321cc6787c5613a2"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "40ac11dce45bce3ea4f630bd9e7799fa503af74d"
+        },
+        {
+          "path": "tests/forecast-view.browser.test.mjs",
+          "blob": "53b7aaa18ad90743b1febfbb956e39c17b36bfc6"
+        }
+      ],
+      "ci": {
+        "runId": 51303543475,
+        "jobId": 158484394232,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact ce6e8fe7342edd789515f8189c77e47eeb09bd6f · isolated UI suite. See 2584~2585 for separate offline replay of existing NDX/SPX histories."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A"
     }
   ],
   "pending": [
@@ -15544,11 +15602,11 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 316,
+    "developmentCompletionVerified": 317,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 316,
-      "B": 107,
+      "A": 317,
+      "B": 106,
       "C": 64,
       "D": 48
     }
