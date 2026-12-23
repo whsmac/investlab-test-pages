@@ -21,6 +21,9 @@ export function renderOutlooks(root,status,raw,options){
    add(item,'p',g.releaseDay+' 발표 · '+g.basis+' · '+g.unit+(g.baseDate?' · 기준 '+g.baseDate+' / '+fmt(g.baseValue):''));
    add(item,'strong','수치 비교 가능 '+g.n+'개 그룹 · '+(g.range?'중앙값 '+fmt(g.median)+' · 범위 '+g.range.map(fmt).join(' ~ '):'두 그룹 미만으로 비교 보류'));
    if(g.common.length)add(item,'p','공통 위험 언급 · '+g.common.map(([name,n])=>name+' '+n+'개 그룹').join(' / '));
+   for(const t of g.simultaneous){
+    add(item,'p','같은 시각 수정 '+t.at+' · 상향 '+(t.up.join(', ')||'없음')+' · 하향 '+(t.down.join(', ')||'없음'));
+   }
    for(const x of g.items){
     const d=add(item,'details');d.dataset.outlookId=x.id;
     add(d,'summary',x.institution+' · '+(x.value===null?'수치 미제공':fmt(x.value)+' '+x.unit)+(x.excluded?' · 비교 제외':''));
@@ -32,6 +35,7 @@ export function renderOutlooks(root,status,raw,options){
     add(d,'p','위험 · '+(x.risks.join(' / ')||'미확인'));
     add(d,'p','자산배분 · '+(x.allocation??'미확인'));
     add(d,'p','원문 주소 · '+x.url);
+    if(x.revision)showRevision(d,x);
    }
   }
  }
@@ -55,4 +59,24 @@ export function outlookInput(panel,run,clear){
  };
  apply.onclick=()=>run(input.value);
  return {sync(enabled){input.disabled=sample.disabled=apply.disabled=!enabled;if(!enabled)input.value='';},erase(){input.value='';}};
+}
+
+function showRevision(parent,x){
+ const r=x.revision,box=add(parent,'section');box.dataset.revisionOf=r.previous??'';
+ add(box,'strong','직전 발표와 비교');
+ if(r.blocked)add(box,'p','수정 폭 산출 보류 · '+r.blocked);
+ if(!r.previous)return;
+ add(box,'p',r.previous+' · '+r.previousAt+' · '+fmt(r.elapsed)+'일 경과');
+ if(!r.blocked){
+  const unit=x.unit==='%'?'%p':x.unit;
+  add(box,'p',fmt(r.previousValue)+' → '+fmt(x.value)+' · '+(r.delta<0?'하향':r.delta>0?'상향':'유지')+' '+fmt(Math.abs(r.delta))+' '+unit+' · 하루당 변화 '+fmt(r.perDay)+' '+unit);
+ }
+ const changes=[['전제',r.priorAssumption,x.assumption],['수정 사유',r.priorReason,x.reason],['자산배분',r.priorAllocation,x.allocation]];
+ for(const [name,before,after] of changes){
+  if(before===null&&after===null)continue;
+  add(box,'p',name+' · '+(before??'미확인')+' → '+(after??'미확인'));
+ }
+ if(r.added.length)add(box,'p','이번에만 입력된 위험 · '+r.added.join(' / '));
+ if(r.removed.length)add(box,'p','직전에만 입력된 위험 · '+r.removed.join(' / '));
+ add(box,'p','입력 문구 차이만 표시합니다. 누락을 위험 해소로 해석하거나 수정 원인을 추정하지 않습니다.');
 }

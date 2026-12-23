@@ -68,6 +68,54 @@ export function compareOutlooks(raw,{consent=false,asOf}={}){
    common:[...risks].filter(([,count])=>count>=2),range:n<2?null:[values[0],values[n-1]],
    median:n<2?null:(values[Math.floor((n-1)/2)]+values[Math.floor(n/2)])/2});
  }
+ linkRevisions(groups);
  groups.sort((a,b)=>b.releaseDay.localeCompare(a.releaseDay)||a.metric.localeCompare(b.metric)||a.period.localeCompare(b.period));
  return {classification:raw.classification,groups,visible:ids.size,sourceVerified:false,modelEligible:false};
+}
+
+// Preserve publication order and compare adjacent editions only. A missing
+// number, conflict or republication cannot be skipped to get a movement.
+function linkRevisions(groups){
+ const chains=new Map();
+ for(const g of groups)for(const r of g.items){
+  const k=signature([r.group,r.institution,r.metric,r.period,r.scenario,r.basis,r.unit,r.baseDate,r.baseValue]);
+  if(!chains.has(k))chains.set(k,[]);
+  chains.get(k).push(r);
+ }
+ for(const chain of chains.values()){
+  chain.sort((x,y)=>x.pub-y.pub||x.id.localeCompare(y.id));
+  const editions=new Set();
+  for(const [i,r] of chain.entries()){
+   const doc=signature([new URL(r.url).href,r.version]);
+   r.repeated=editions.has(doc);editions.add(doc);
+   const prev=chain[i-1];
+   if(!prev)continue;
+   if(prev.pub===r.pub||chain[i+1]?.pub===r.pub||chain[i-2]?.pub===prev.pub){
+    r.revision={blocked:'동시 발표 순서 미확인'};continue;
+   }
+   if(prev.av>r.pub||prev.av>r.av){
+    r.revision={blocked:'직전 자료가 수정 발표 당시 미확보'};continue;
+   }
+   const elapsed=(r.pub-prev.pub)/86400000;
+   const blocked=r.repeated||prev.repeated?'동일 원문 판본 재사용':r.excluded||prev.excluded;
+   const delta=blocked?null:r.value-prev.value;
+   const added=r.risks.filter(k=>!prev.risks.includes(k));
+   const removed=prev.risks.filter(k=>!r.risks.includes(k));
+   r.revision={previous:prev.id,previousAt:prev.publishedAt,previousValue:prev.value,elapsed,blocked,
+    delta,perDay:delta===null?null:delta/elapsed,priorReason:prev.reason,priorAssumption:prev.assumption,
+    added,removed,priorAllocation:prev.allocation};
+  }
+ }
+ for(const g of groups){
+  const times=new Map();
+  for(const r of g.items){
+   if(!r.revision?.delta)continue;
+   if(!times.has(r.pub))times.set(r.pub,[]);
+   times.get(r.pub).push(r);
+  }
+  g.simultaneous=[...times].filter(([,items])=>items.length>=2).map(([t,items])=>({
+   at:new Date(t).toISOString(),up:items.filter(r=>r.revision.delta>0).map(r=>r.group),
+   down:items.filter(r=>r.revision.delta<0).map(r=>r.group)
+  }));
+ }
 }

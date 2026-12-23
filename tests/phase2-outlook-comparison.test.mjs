@@ -39,3 +39,23 @@ test('price based comparisons require exact equal base and prior date',()=>{
   assert.equal(run(rows).groups[0].n,2);
  }
 });
+
+const next=(r,value,at='2024-01-14T12:00:00Z')=>({...r,id:r.id+'2',version:'2',publishedAt:at,availableAt:at,value,risks:['demand'],reason:'new'});
+test('23-167 adjacent revisions respect equivalent instants and distinguish same day from same time',()=>{
+ const x=next(a,-1),y=next(b,6,'2024-01-14T21:00:00+09:00');
+ const g=run([x,b,a,y]).groups[0];
+ assert.deepEqual(g.simultaneous,[{at:'2024-01-14T12:00:00.000Z',up:['g2'],down:['g1']}]);
+ const v=g.items.find(x=>x.id==='a2').revision;
+ assert.deepEqual([v.delta,v.elapsed,v.perDay],[-1,2,-0.5]);
+ assert.deepEqual(run([a,x,b,next(b,6,'2024-01-14T12:00:01Z')]).groups[0].simultaneous,[]);
+});
+test('23-168 no replacement through missing values, reuse, unknown prior availability or altered definition',()=>{
+ const x=next(a,5),y=next(x,4,'2024-01-16T12:00:00Z');y.version='3';
+ const latest=rows=>run(rows).groups[0].items[0].revision;
+ const v=latest([a,{...x,value:null},y]);assert.equal(v.delta,null);assert.equal(v.previous,'a2');
+ assert.equal(latest([a,{...x,version:'1'}]).delta,null);
+ assert.equal(latest([{...a,availableAt:'2024-01-15T12:00:00Z'},x]).previous,undefined);
+ assert.equal(latest([a,{...x,basis:'other'}]),undefined);
+ const r=latest([a,x]);assert.deepEqual([r.removed,r.added],[['credit'],['demand']]);
+ assert.equal(r.priorReason,null);assert.equal(latest([a,next(a,0)]).perDay,0);
+});

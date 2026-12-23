@@ -14,6 +14,12 @@ test('institution group summary on actual page, unit filter and consent reset at
  const raw=JSON.parse(await input.inputValue());raw.records[0].value=null;
  await input.fill(JSON.stringify(raw));assert.equal(await outlook.count(),0);
  await editor.getByText('전망 비교하기').click();assert.match(await outlook.innerText(),/두 그룹 미만으로 비교 보류/);
+ raw.records[0].value=2;
+ raw.records.push(...raw.records.map(x=>({...x,id:x.id+'2',value:x.value-1,version:'2',assumption:'수요 둔화',reason:'고용 변화',publishedAt:'2024-01-04T08:00:00Z',availableAt:'2024-01-04T09:00:00Z'})));
+ await input.fill(JSON.stringify(raw));await editor.getByText('전망 비교하기').click();
+ assert.match(await outlook.innerText(),/같은 시각 수정.*하향 A, B/);
+ await outlook.locator('[data-outlook-id="a2"] summary').click();
+ assert.match(await outlook.locator('[data-revision-of="a"]').innerText(),/하향 1 %p · 하루당 변화 -0.5 %p.*수요 유지 → 수요 둔화.*미확인 → 고용 변화/s);
  await p.locator('#imConsent').uncheck();assert.equal(await input.inputValue(),'');assert.equal(await outlook.count(),0);
  await p.locator('#institutionMacroReview > details > summary').click();
  await p.locator('#institutionConsent').check();await p.locator('#institutionFile').setInputFiles({name:'fixture.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({format:'INVESTLAB_INSTITUTION_LOCAL_V1',records:rows}))});
