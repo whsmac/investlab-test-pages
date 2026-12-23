@@ -1,3 +1,4 @@
+import {researchIndexLabel,researchModelLabel} from './phase2-research-display.mjs';
 import {compareForecastSnapshots} from '../analysis/phase2-forecast-snapshot-audit.mjs';
 const el=(root,tag,text='')=>{const e=document.createElement(tag);e.textContent=text;root.append(e);return e;};
 const labels={unchanged:'동일',changed:'변경',missing:'누락',added:'추가'};
@@ -44,7 +45,7 @@ export function mountForecastSnapshotAudit(root,{getSource}){
   renderModelChanges(output,r.modelChanges,mode);
   renderPathEdits(output,r.pathEdits);
   renderImpact(output,r.impact);
-  for(const [key,label] of [['forecast','예측 버전 차이'],['observation','관측 자료 차이']]){const d=el(output,'details');el(d,'summary',label);const changed=r[key].audit.filter(x=>x.status!=='unchanged');for(const x of changed.slice(0,100))el(d,'p',(key==='forecast'?x.seriesId+' v'+x.version+' · '+x.mode:x.ticker+' '+x.date)+' · '+labels[x.status]+(x.changedFields.length?' · 변경 필드 '+x.changedFields.join(', '):''));if(!changed.length)el(d,'p','차이 없음');if(changed.length>100)el(d,'p','처음 100건 표시');}
+  for(const [key,label] of [['forecast','예측 버전 차이'],['observation','관측 자료 차이']]){const d=el(output,'details');el(d,'summary',label);const changed=r[key].audit.filter(x=>x.status!=='unchanged');for(const x of changed.slice(0,100))el(d,'p',(key==='forecast'?x.seriesId+' v'+x.version+' · '+x.mode:researchIndexLabel(x.ticker)+' '+x.date)+' · '+labels[x.status]+(x.changedFields.length?' · 변경 필드 '+x.changedFields.join(', '):''));if(!changed.length)el(d,'p','차이 없음');if(changed.length>100)el(d,'p','처음 100건 표시');}
  }
  file.onchange=async()=>{const f=file.files[0],source=getSource();reset();const token=epoch;try{if(!consent.checked||!source||!f||f.size>6000000)throw Error('이전 파일 및 이용조건 확인');const prior=JSON.parse(await f.text());if(token!==epoch||!consent.checked||getSource()?.packet!==source.packet)return;render(compareForecastSnapshots(prior,source.packet,{consent:true,asOf:source.asOf}));}catch(e){if(token===epoch)status.textContent='비교 보류: '+e.message;}};
  sourceChanged();return {sourceChanged};
@@ -67,7 +68,7 @@ function renderImpact(root,rows){
   more.remove();
   for(const x of rows.slice(offset,offset+20)){
    const node=el(box,'article');node.dataset.impactMode=x.mode;
-   el(node,'strong',(x.mode==='declared-issued'?'선언 발행':'과거 모의')+' · '+x.ticker+' · '+x.seriesId+' v'+x.version);
+   el(node,'strong',(x.mode==='declared-issued'?'선언 발행':'과거 모의')+' · '+researchIndexLabel(x.ticker)+' · '+x.seriesId+' v'+x.version);
    if(x.baseChange)el(node,'p',x.baseDate+' 기준 '+change(x.baseChange)+' · '+show(x.before.base)+' → '+show(x.after.base));
    if(x.targetChange)el(node,'p',x.targetDate+' 목표 '+change(x.targetChange)+' · '+show(x.before.close)+' → '+show(x.after.close));
    if(x.errorChange===null)el(node,'p',status[x.before.status]+' → '+status[x.after.status]+' · 오차 차이 미산출');
@@ -92,7 +93,7 @@ function renderPathEdits(root,edits){
  const kind={added:'추가',removed:'삭제',modified:'변경'};
  for(const x of edits){
   const d=el(panel,'details');
-  el(d,'summary',x.seriesId+' · '+(x.version===1?'최초':'수정')+' v'+x.version+' · '+(x.blocked.length?'비교 보류':x.ticker+' · '+x.changes.length+'일 변경'));
+  el(d,'summary',x.seriesId+' · '+(x.version===1?'최초':'수정')+' v'+x.version+' · '+(x.blocked.length?'비교 보류':researchIndexLabel(x.ticker)+' · '+x.changes.length+'일 변경'));
   if(x.blocked.length){el(d,'p',x.blocked.map(k=>names[k]).join('·')+' 변경으로 수치 비교 보류');continue;}
   pointList(d,x.changes,kind);
  }
@@ -126,8 +127,8 @@ function renderModelChanges(root,rows,mode){
  let chosen=[],cursor=0;
  function append(){
   for(const x of chosen.slice(cursor,cursor+20)){
-   const li=el(list,'li',x.ticker+' · '+x.seriesId+' v'+x.version+' · '+mode(x.mode)+(x.appended?' · 이번에 추가':' · 기존 기록'));
-   el(li,'p',x.modelId+' · '+x.from+' → '+x.to+' · '+labels[x.kind]+(x.inputChanged?' · 입력 변경':' · 입력 유지'));
+   const li=el(list,'li',researchIndexLabel(x.ticker)+' · '+x.seriesId+' v'+x.version+' · '+mode(x.mode)+(x.appended?' · 이번에 추가':' · 기존 기록'));
+   el(li,'p',researchModelLabel(x.modelId)+' · '+x.from+' → '+x.to+' · '+labels[x.kind]+(x.inputChanged?' · 입력 변경':' · 입력 유지'));
    el(li,'p','발행 '+x.issuedAt+' · 기록 '+x.recordedAt);
    cursor++;
   }

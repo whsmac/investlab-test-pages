@@ -1,3 +1,4 @@
+import {researchIndexLabel,researchModelLabel} from './phase2-research-display.mjs';
 import {compareForecastCaseReference} from '../analysis/forecast-case-reference-review.mjs';
 const el=(tag,text)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n;};
 export function mountForecastCaseRecall(root,{getSource,openExact}){
@@ -21,7 +22,7 @@ export function mountForecastCaseRecall(root,{getSource,openExact}){
   busy=true;run.disabled=true;const raw=JSON.parse(await f.text());if(token!==generation||!consent.checked||getSource()?.packet!==s.packet)return;
   const r=compareForecastCaseReference(raw,s.packet,{consent:true,asOf:s.asOf});
   status.textContent=({'summary-match':'선언한 요약 필드 일치 · 실제 원본 독립 검증 전','missing-version':'동일 사례 ID·버전 미확보 · 자동 대체 안 함','conflict':'동일 ID·버전의 요약 필드 불일치 · 상세 선택 보류','incomplete':'기준/목표 관측 또는 사례 시점 조건 미확보'})[r.status];
-  output.append(el('p',r.ticker+' · '+r.mode+' · '+r.modelId+' · '+r.seriesId+' v'+r.version),el('p','기준 '+r.baseDate+' · 목표 '+r.targetDate));
+  output.append(el('p',researchIndexLabel(r.ticker)+' · '+r.mode+' · '+researchModelLabel(r.modelId)+' · '+r.seriesId+' v'+r.version),el('p','기준 '+r.baseDate+' · 목표 '+r.targetDate));
   if(r.differentFields.length)output.append(el('p','불일치 필드: '+r.differentFields.join(', ')));
   output.append(el('p','전체 경로 및 발행·실측 출처 독립 검증 전 · 모델 반영 금지'));
   if(r.status==='summary-match'){result=r;open.disabled=false;}

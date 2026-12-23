@@ -1,3 +1,4 @@
+import {researchIndexLabel} from './phase2-research-display.mjs';
 // D9-A5 synthetic review workspace. Explicit domain mapping; automatic review order only.
 import {reviewOverviewRisk,MAX_RISK_REVIEW_BYTES} from '../analysis/overview-risk-review.mjs';
 import {linkResearchToRisk} from '../analysis/shared-market-risk-link-review.mjs';
@@ -44,7 +45,7 @@ export function attachPriorityReview({get,getRecords,onReviewChange=()=>{},openO
    const asOf=new Date(Math.min(end,Date.now())).toISOString();loading=true;get('skPrLoad').disabled=true;
    const packet=JSON.parse(await f.text());if(g!==generation||!consent.checked)return;
    const risk=reviewOverviewRisk(packet,{consent:true,now:asOf});
-   context={packet,asOf};market.textContent=risk.ticker+' · 분석 '+risk.asOf+' · 선언 위험 수준 '+risk.reviewPoints.at(-1).level+' · 실제 위험 판단 보류';get('skPrAdd').disabled=false;status.textContent='합성 시장 분석자료 확인 완료';
+   context={packet,asOf};market.textContent=researchIndexLabel(risk.ticker)+' · 분석 '+risk.asOf+' · 선언 위험 수준 '+risk.reviewPoints.at(-1).level+' · 실제 위험 판단 보류';get('skPrAdd').disabled=false;status.textContent='합성 시장 분석자료 확인 완료';
   }catch(e){if(g===generation)status.textContent=e.message;}
   finally{if(g===generation){loading=false;get('skPrLoad').disabled=false;}}
  };

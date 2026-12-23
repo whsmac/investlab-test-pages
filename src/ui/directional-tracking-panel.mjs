@@ -93,7 +93,7 @@ $('dtRun').onclick=async()=>{clear();const g=epoch;try{
   const names={hit:'적중',miss:'미탐','false-alarm':'오경보','correct-negative':'정상 미경보'};
   for(const d of r.decisions){
    const lead=d.leadHours===null?'':' · 경보 기록부터 충족 종가 공개까지 '+d.leadHours.toFixed(1)+'시간 · 선행 자료 포함 확인까지 '+d.hoursToConfirmation.toFixed(1)+'시간';
-   line(root,'p',d.modelId+' · '+d.version+' · '+names[d.result]+lead).style.overflowWrap='anywhere';
+   line(root,'p',researchModelLabel(d.modelId)+' · '+d.version+' · '+names[d.result]+lead).style.overflowWrap='anywhere';
   }
  }
  line(root,'p','실제 거래일·출처·사전발행 독립 검증 전 · 모델 반영 및 경보 없음');

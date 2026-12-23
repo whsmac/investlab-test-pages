@@ -1,3 +1,4 @@
+import {researchIndexLabel,researchModelLabel} from './phase2-research-display.mjs';
 // Local synthetic review only; no network or persistent storage.
 import {createHypothesisReviewHistory} from '../analysis/shared-hypothesis-history-review.mjs';
 export function attachHypothesisReview({get}){
@@ -9,9 +10,9 @@ export function attachHypothesisReview({get}){
  function render(selectedPlan){
   const rows=entry?history.list(entry.id):[],out=get('skHvHistory');out.replaceChildren();plans.replaceChildren();
   for(const {plan,runs} of rows){
-   plans.append(new Option(plan.recordedAt+' · '+plan.ticker+' · '+plan.modelId+' '+plan.modelVersion,plan.planId));
+   plans.append(new Option(plan.recordedAt+' · '+researchIndexLabel(plan.ticker)+' · '+researchModelLabel(plan.modelId)+' '+plan.modelVersion,plan.planId));
    const a=text(out,'article','');a.className='claim';
-   text(a,'h4',plan.hypothesis);text(a,'p','계획 보존 '+plan.recordedAt+' · 사후 연구 · '+plan.ticker+' · '+plan.modelId+' '+plan.modelVersion);
+   text(a,'h4',plan.hypothesis);text(a,'p','계획 보존 '+plan.recordedAt+' · 사후 연구 · '+researchIndexLabel(plan.ticker)+' · '+researchModelLabel(plan.modelId)+' '+plan.modelVersion);
    text(a,'p',plan.from+' ~ '+plan.to+' · 최소 '+plan.minCases+'건 · 목표 '+(plan.requiredRate*100).toFixed(1)+'% · '+(plan.criterion.metric==='direction'?'방향 적중':'절대오차 '+plan.criterion.maxAbsErrorPctPoints+'%p 이하'));
    for(const run of runs){const r=run.result;const issued=r.cases.filter(c=>c.mode==='declared-issued'),sim=r.cases.filter(c=>c.mode==='historical-simulation');const label={'criterion-met':'기준 충족','criterion-not-met':'기준 미충족',insufficient:'검증자료 또는 기간 부족'}[r.descriptiveResult];
     text(a,'p','평가 v'+run.version+' · '+run.asOf+' · '+r.metCount+'/'+r.caseCount+'건 · '+(r.rate===null?'미산정':(r.rate*100).toFixed(1)+'%')+' · '+label+' · 전체 사례 확보 여부 미확인');

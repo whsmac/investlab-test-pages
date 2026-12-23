@@ -1,3 +1,4 @@
+import {researchIndexLabel,researchObservationPeriod} from './phase2-research-display.mjs';
 import {reviewPolicyCutCauses,POLICY_CAUSES} from '../analysis/phase2-policy-cut-cause-review.mjs';
 import {reviewCompoundMacroScenarios,scenarioTransitions} from '../analysis/phase2-compound-macro-scenarios.mjs';
 const $=id=>document.getElementById(id),add=(p,t,s='')=>{const e=document.createElement(t);e.textContent=s;p.append(e);return e;};
@@ -13,7 +14,7 @@ function draw(r){
  const classification=r.classification==='synthetic'?'합성자료':'사용자 제공 미검증 자료';
  add(root,'p',classification+' · 기준시각 '+r.asOf+' · 계획 '+r.plannedCount+'개 / 공통 포함 '+r.commonCount+'개');
  if(mode.value==='policy'){
-  add(root,'p','선언 원인 6가지: '+Object.values(r.taxonomy).join(' · '));add(root,'p','동결은 인상 종료 확정이 아니며 전망 후퇴는 실제 결정이 아닙니다. 중첩 제외 '+r.overlapExcludedCount+'개 · 후속 '+r.horizonSessions+' 관측일. 기간 전체 저점 이후 기준 종가 회복만 비교합니다.');
+  add(root,'p','선언 원인 6가지: '+Object.values(r.taxonomy).join(' · '));add(root,'p','동결은 인상 종료 확정이 아니며 전망 후퇴는 실제 결정이 아닙니다. 중첩 제외 '+r.overlapExcludedCount+'개 · 후속 '+researchObservationPeriod(r.horizonSessions)+'. 기간 전체 저점 이후 기준 종가 회복만 비교합니다.');
   for(const [title,cohorts] of [['공통 시장자료',r.cohorts],['당시 근거 4종 완비',r.completeEvidenceCohorts]]){add(root,'h4',title);const t=table(root,['원인','지수','표본','평균 수익률 (%)','평균 최대낙폭 (%)','하회 없음','회복','미회복','평균 회복 관측일']);for(const c of cohorts)for(const x of c.indices)row(t,[label(c.cohort),x.ticker,x.count,fmt(x.meanReturnPct),fmt(x.meanMaxDrawdownPct),x.noBelowAnchorCount,x.recoveredCount,x.notRecoveredCount,fmt(x.meanRecoverySessionsFromTrough)]);}
   const blocked=Object.entries(r.exclusions);
   if(blocked.length)add(root,'p','공통 비교 제외 '+(r.plannedCount-r.commonCount)+'건 · '+blocked.map(([k,n])=>label(k)+' '+n+'건').join(' · '));
@@ -23,8 +24,8 @@ function draw(r){
    const d=add(root,'details');
    add(d,'summary',w.eventId+' · '+(w.cause===null?'원인 분류 보류':label(w.cause))+' · '+label(w.exclusion??w.status));
    if(w.cause===null||w.status==='non-cut-context-only')continue;
-   for(const x of w.indices)if(x.missingDates.length)add(d,'p',x.ticker+' 종가 미확인 '+x.missingDates.length+'건 · 첫 날짜 '+x.missingDates[0]);
-   if(w.paired)add(d,'p','NDX − SPX · 수익률 차이 '+fmt(w.paired.returnGapPp)+'%p · 최대낙폭 차이 '+fmt(w.paired.drawdownGapPp)+'%p');
+   for(const x of w.indices)if(x.missingDates.length)add(d,'p',researchIndexLabel(x.ticker)+' 종가 미확인 '+x.missingDates.length+'건 · 첫 날짜 '+x.missingDates[0]);
+   if(w.paired)add(d,'p','나스닥100 (NDX) − S&P500 (SPX) · 수익률 차이 '+fmt(w.paired.returnGapPp)+'%p · 최대낙폭 차이 '+fmt(w.paired.drawdownGapPp)+'%p');
    add(d,'p','관측창 '+(w.startDate??'미확인')+' ~ '+(w.endDate??'미확인')+' · 중첩 '+flag(w.overlap)+' · 근거 완비 '+flag(w.completeEvidence));add(d,'p','생산성·안정 조건 '+flag(w.productivityStabilityPattern)+' · 고용·신용 악화 조건 '+flag(w.employmentCreditStressPattern));const t=table(d,['근거','상태','변화','단위']);for(const e of w.evidence)row(t,[label(e.role),label(e.status),fmt(e.change),label(e.unit)]);const q=table(d,['지수','상태','수익률 (%)','최대낙폭 (%)','저점','회복','회복 관측일']);for(const x of w.indices)row(q,[x.ticker,label(x.status),fmt(x.returnPct),fmt(x.maxDrawdownPct),x.troughDate??'미확인',label(x.recoveryStatus),fmt(x.recoverySessionsFromTrough)]);}
  }else{
   add(root,'p','조건은 중첩 가능하며 확률이나 목표 지수로 변환하지 않습니다. 기대 하락은 붕괴 입증이 아닙니다. 복수 조건 관측 '+r.multiplePatternsCount+'개 · 전망 제외 '+r.forecastExcludedCount+'건.');
@@ -34,7 +35,7 @@ function draw(r){
   for(const x of scenarioTransitions(r))row(changes,[label(x.id),x.entered.join(', ')||'—',x.left.join(', ')||'—',x.continued.length,x.absent.length,x.unknown.length]);
   const t=table(root,['조건','공통 가용','관측','불충족','미확인']);for(const s of r.commonObserved)row(t,[label(s.id),s.availableCount,s.presentCount,s.otherCount,s.unavailableCount]);
   showCreditEmployment(root,r.creditEmployment);
-  add(root,'p','전망 기간 연결 (일정만 표시) · '+r.ticker+' · '+r.baseDate);const h=table(root,['기간 (개월)','목표일','확률','목표 지수']);for(const x of r.horizons)row(h,[x.months,x.targetDate,'미산출','미산출']);
+  add(root,'p','전망 기간 연결 (일정만 표시) · '+researchIndexLabel(r.ticker)+' · '+r.baseDate);const h=table(root,['기간 (개월)','목표일','확률','목표 지수']);for(const x of r.horizons)row(h,[x.months,x.targetDate,'미산출','미산출']);
   for(const w of r.audit){const d=add(root,'details');add(d,'summary',w.quarter+' · '+label(w.status));if(w.status==='pending')continue;add(d,'p','정책금리 방향 (맥락) '+label(w.policyContext));const q=table(d,['조건','상태','세부 조건','기대 방향','관측 방향','일치']);for(const s of w.scenarios)for(const x of s.checks)row(q,[label(s.id),label(s.status),label(x.role),label(x.expected),label(x.actual),flag(x.match)]);const m=table(d,['지표','상태','변화','단위']);for(const x of w.measures)row(m,[label(x.role),label(x.status),fmt(x.value),label(x.unit)]);}
  }
  status.textContent=classification+' 계산 검토 · 실제 인과·실증 미검증 · 자동 반영 없음';
@@ -48,7 +49,7 @@ function showCutEvidence(parent,r){
  add(box,'summary','입력 원인과 당시 지표 대조 · 공통 '+r.commonCount+'건');
  add(box,'p','두 지수의 관측이 끝나고 중첩되지 않은 사례만 표시합니다. 당시 지표로 입력 원인을 바꾸지 않습니다.');
  if(!r.commonCount)return;
- add(box,'p','최대낙폭은 음수로 표시합니다. 차이가 양수이면 NDX의 낙폭이 더 작습니다. 수익률이 0인 경우 부호 반대로 세지 않습니다.');
+ add(box,'p','최대낙폭은 음수로 표시합니다. 차이가 양수이면 나스닥100의 낙폭이 더 작습니다. 수익률이 0인 경우 부호 반대로 세지 않습니다.');
  add(box,'p','생산성·안정은 생산성 상승과 근원물가 상승률·실업률·하이일드 스프레드의 비상승입니다. 고용·신용 악화는 실업률과 스프레드가 모두 상승한 경우입니다. 네 지표 중 하나라도 부족하면 별도로 표시합니다.');
  add(box,'p','기준 종가 첫 하회부터 추적합니다. 첫 회복 뒤 다시 하락하면 전체 기간 최저점 이후의 회복일과 다를 수 있습니다.');
  const paths=table(box,['사건','지수','첫 하회','첫 회복','재하회','최저점 후 회복','종료 시 기준가 미만']);
@@ -58,7 +59,7 @@ function showCutEvidence(parent,r){
   const section=add(box,'section');section.dataset.pattern=group.pattern;
   add(section,'h4',label(group.cohort)+' · '+patterns[group.pattern]+' · '+group.count+'건');
   add(section,'p','포함 사건 '+group.ids.join(', '));
-  add(section,'p','NDX − SPX · 평균 수익률 차이 '+fmt(group.paired.meanReturnGapPp)+'%p · 평균 최대낙폭 차이 '+fmt(group.paired.meanDrawdownGapPp)+'%p · 수익률 부호 반대 '+group.paired.oppositeSigns+'건');
+  add(section,'p','나스닥100 (NDX) − S&P500 (SPX) · 평균 수익률 차이 '+fmt(group.paired.meanReturnGapPp)+'%p · 평균 최대낙폭 차이 '+fmt(group.paired.meanDrawdownGapPp)+'%p · 수익률 부호 반대 '+group.paired.oppositeSigns+'건');
   const t=table(section,['지수','평균 수익률 (%)','평균 최대낙폭 (%)','기준가 회복 / 하회','저점 후 평균 회복 관측일']);
   for(const x of group.indices){
    const below=x.recoveredCount+x.notRecoveredCount;

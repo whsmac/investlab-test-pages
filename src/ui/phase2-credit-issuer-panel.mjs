@@ -1,3 +1,4 @@
+import {researchObservationPeriod} from './phase2-research-display.mjs';
 import {reviewCreditRefinancing,bondSpreadGaps} from '../analysis/phase2-credit-refinancing-review.mjs';
 import {reviewCorporateDefaultLead,pairedIndexOutcomes} from '../analysis/phase2-corporate-default-lead.mjs';
 const $=id=>document.getElementById(id),add=(p,t,s='')=>{const e=document.createElement(t);e.textContent=s;p.append(e);return e;};
@@ -22,7 +23,7 @@ function draw(r){
   }
   const u=table(d,['기업','상태','만기 비중 (%)','이자/현금흐름 (%)','AI CAPEX/현금흐름 (%)','가정 연율 증분 (USD)','증분 / 최근 12개월 영업현금흐름 (%)']);for(const x of w.issuers)row(u,[x.issuerId,label(x.status),fmt(x.maturitySharePct),fmt(x.interestToOperatingCashFlowPct),fmt(x.aiCapexToOperatingCashFlowPct),fmt(x.fullRefinancingShockAnnualizedUsd),fmt(x.shockToCashFlowPct)]);}
  }else{
-  add(root,'p','관측값과 구분하여 제외한 전망 '+r.forecastExcludedCount+'건 · 선언 후속 '+r.design.horizonSessions+' 관측일 · 부도율 증가 '+fmt(r.design.increaseThresholdPp)+'%p · 기준 종가 대비 하락 '+fmt(r.design.downsideThresholdPct)+'%.');
+  add(root,'p','관측값과 구분하여 제외한 전망 '+r.forecastExcludedCount+'건 · 선언 후속 '+researchObservationPeriod(r.design.horizonSessions)+' · 부도율 증가 '+fmt(r.design.increaseThresholdPp)+'%p · 기준 종가 대비 하락 '+fmt(r.design.downsideThresholdPct)+'%.');
   const t=table(root,['지수','공통 표본','적중 TP','오경보 FP','미탐 FN','비발생 TN','정밀도 (%)','오경보율 (%)','미탐률 (%)','평균 선행 관측일']);for(const x of r.summaries)row(t,[x.ticker,x.count,x.tp,x.fp,x.fn,x.tn,fmt(x.hitRatePct),fmt(x.falsePositiveRatePct),fmt(x.missRatePct),fmt(x.meanLeadSessions)]);
   add(root,'h4','같은 분기에서 두 지수의 하락 기준 도달 여부');
   add(root,'p','차이는 NDX에서 SPX를 뺀 값입니다. 최대낙폭 차이가 음수면 NDX 낙폭이 더 컸습니다. 도달 시차는 양쪽 모두 하락 기준에 도달한 경우만 계산합니다.');

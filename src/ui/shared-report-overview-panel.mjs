@@ -1,3 +1,4 @@
+import {researchIndexLabel} from './phase2-research-display.mjs';
 // D9-B compact report graph: same existing path and chart functions as module 08.
 import {readReportOverviewReference} from '../analysis/shared-report-overview-reference.mjs';
 import {OVERVIEW_PERIODS} from '../analysis/overview-continuous-path.mjs';
@@ -7,7 +8,7 @@ const colors={A:'#80b6ff',B:'#61d7a8',C:'#e9b66e',D:'#c5a2f5'};
 const fmt=v=>Number.isFinite(v)?v.toLocaleString('ko-KR',{maximumFractionDigits:2}):'미확인';
 export function appendReportOverview(root,packet,{asOf,end}){
  const r=readReportOverviewReference(packet,{asOf,end,consent:true}),area=el('section');area.dataset.reportOverview='true';
- area.append(el('h4','시장전망 참고 · 08번 합성 연구 경로'),el('p',r.packet.snapshot.ticker+' · 기준일 '+r.packet.snapshot.asOf+' · 기준 종가 '+fmt(r.packet.snapshot.close)+' · 자료 기록 '+r.packet.recordedAt));
+ area.append(el('h4','시장전망 참고 · 08번 합성 연구 경로'),el('p',researchIndexLabel(r.packet.snapshot.ticker)+' · 기준일 '+r.packet.snapshot.asOf+' · 기준 종가 '+fmt(r.packet.snapshot.close)+' · 자료 기록 '+r.packet.recordedAt));
  const label=el('label','연구 기간 '),select=el('select');select.setAttribute('aria-label','보고서 연구 기간');for(const [k,v] of Object.entries(OVERVIEW_PERIODS))select.append(new Option(v,k));label.append(select);
  const chart=el('div');chart.dataset.reportOverviewChart='true';const summary=el('div');summary.dataset.reportOverviewSummary='true';
  area.append(label,chart,summary,el('p','실선: 합성 관측 종가 · 점선: 과거 유사사례 중앙 경로 · D+n은 후보 관측 순번입니다. 실제 시장 예측·목표가·경보가 아닙니다.'));root.append(area);

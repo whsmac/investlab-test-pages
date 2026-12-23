@@ -1,3 +1,4 @@
+import {researchObservationPeriod} from './phase2-research-display.mjs';
 import {followupBoard} from '../analysis/phase2-event-followup-board.mjs';
 
 function add(root,tag,text=''){
@@ -18,10 +19,10 @@ export function mountFollowupBoard(root,events,rows,options,{indexLabel,typeLabe
   add(box,'p','일별 후속 관측 대상 '+board.total+'건 · 그 외 '+board.other+'건 제외. 같은 날의 여러 신호도 각각 셉니다. 입력 관측 수이며 공식 거래일은 미확인입니다.');
   add(box,'p','사건 탐색 종료일 '+board.scopeEnd+' · 마지막 입력일 '+board.last+' · 각 사건의 시작 신호일 기준입니다. 종료일 이후 결과는 사후 자료입니다.');
   for(const {sessions,counts:c} of board.periods){
-   add(box,'p',sessions+'관측일 · 완료 '+c.completed+'건 · 대기 '+c.pending+'건 · 공백 '+c.gap+'건 · 대조 보류 '+c.unmatched+'건').dataset.followupPeriod=sessions;
+   add(box,'p',researchObservationPeriod(sessions)+' · 완료 '+c.completed+'건 · 대기 '+c.pending+'건 · 공백 '+c.gap+'건 · 대조 보류 '+c.unmatched+'건').dataset.followupPeriod=sessions;
   }
   const period=add(add(box,'label','후속 기간 '),'select');
-  for(const p of board.periods)period.add(new Option(p.sessions+'관측일',String(p.sessions)));
+  for(const p of board.periods)period.add(new Option(researchObservationPeriod(p.sessions),String(p.sessions)));
   const filter=add(add(box,'label','표시 대상 '),'select');
   const titles={completed:'완료',pending:'대기',gap:'자료 공백',unmatched:'대조 보류'};
   for(const [value,label] of Object.entries({all:'전체',latest:'마지막 입력일 완료',afterScope:'탐색 종료일 이후 완료',...titles}))filter.add(new Option(label,value));

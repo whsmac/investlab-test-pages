@@ -119,7 +119,7 @@ export function mountMoveReview(root,inputs,typeLabel){
     add(result,'p',title+' '+ids.length+'건'+(ids.length?' · 사건 번호 '+ids.join(', '):''));
    }
   }
-  const label=x=>x.kind?x.ticker+' '+typeLabel(x)+' · '+side(x)+' · 관측 '+x.observationDate+' · 확인 '+x.date+' · '+x.signalId:x.ticker+' '+x.baseDate+' ~ '+x.date+' · '+x.window+'관측일 '+x.returnPct.toFixed(2)+'% · 기준 '+x.thresholds.join('/' )+'%';
+  const label=x=>x.kind?researchIndexLabel(x.ticker)+' '+typeLabel(x)+' · '+side(x)+' · 관측 '+x.observationDate+' · 확인 '+x.date+' · '+x.signalId:researchIndexLabel(x.ticker)+' '+x.baseDate+' ~ '+x.date+' · '+researchObservationPeriod(x.window)+' '+x.returnPct.toFixed(2)+'% · 기준 '+x.thresholds.join('/' )+'%';
   function refreshList(){
    const mode=filter.value;
    visible=mode==='all'?review.items:review.items.filter(x=>mode==='selected'?selected.has(x.id):mode==='assigned'?!!review.owner(x.id):!review.owner(x.id));
@@ -146,7 +146,7 @@ export function mountMoveReview(root,inputs,typeLabel){
    totals.dataset.reviewPending=String(r.total.pending);
    totals.textContent='고유 구간 '+r.total.hits+'개 · 등록 '+r.groups.length+'건 · '+summary(r.total);
    compare();rows.replaceChildren();groups.replaceChildren();
-   for(const x of r.rows)add(rows,'p',x.kind?x.ticker+' '+typeLabel(x)+' · '+side(x)+' · 신호 '+x.hits+'건 · '+summary(x):x.ticker+' '+x.window+'관측일 '+(x.direction==='up'?'상승':'하락')+' '+x.threshold+'% 이상 · '+(x.observed?'충족 '+x.hits+' / 계산 가능 '+x.observed+' · '+summary(x):'계산 가능 구간 없음'));
+   for(const x of r.rows)add(rows,'p',x.kind?researchIndexLabel(x.ticker)+' '+typeLabel(x)+' · '+side(x)+' · 신호 '+x.hits+'건 · '+summary(x):researchIndexLabel(x.ticker)+' '+researchObservationPeriod(x.window)+' '+(x.direction==='up'?'상승':'하락')+' '+x.threshold+'% 이상 · '+(x.observed?'충족 '+x.hits+' / 계산 가능 '+x.observed+' · '+summary(x):'계산 가능 구간 없음'));
    registered=r.groups;
    renderGroups();
    refreshList();

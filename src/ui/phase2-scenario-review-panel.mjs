@@ -1,3 +1,4 @@
+import {researchIndexLabel} from './phase2-research-display.mjs';
 import {compareScenarioBands,scenarioCheckChanges,reviewScenarioLog,appendScenarioReview,TRIGGER_IDS,SCENARIO_REVIEW_FORMAT} from '../analysis/phase2-scenario-review.mjs';
 const $=id=>document.getElementById(id),add=(p,t,s='')=>{const n=document.createElement(t);n.textContent=s;p.append(n);return n;};
 const labels={options:'옵션 구조 변화',price:'가격대 이탈·회복',credit:'신용위험 급증',fx:'외환위험 급증',shock:'돌발 충격',maintain:'유지 선언',revise:'수정 선언',invalidate:'폐기 선언',hold:'판단 보류',initial:'최초 가정',met:'충족', 'not-met':'미충족',unknown:'미확인'};
@@ -6,7 +7,7 @@ function num(id){const e=$(id);if(!e.value.trim()||!Number.isFinite(Number(e.val
 function reset(){++epoch;packet=null;$('srFile').value='';$('srOutput').replaceChildren();$('srExport').disabled=true;$('srInitial').disabled=!$('srConsent').checked;$('srReview').disabled=true;for(const el of $('srInitial').querySelectorAll('input,textarea'))el.value='';$('srTicker').value='NDX';$('srHorizon').value='5';clearDraft();$('srStatus').textContent='로컬 시나리오 미연결';}
 function clearDraft(){for(const el of $('srReview').querySelectorAll('input,textarea'))el.value='';for(const k of TRIGGER_IDS)$('sr-'+k+'-status').value='unknown';$('srAction').value='hold';}
 function describe(b){return '하락: -100% 이상 '+b.decline.maxExclusive+'% 미만 · 횡보: '+b.sideways.min+'% 이상 '+b.sideways.maxExclusive+'% 미만 · 상승: '+b.rise.min+'% 이상';}
-function draw(){const r=reviewScenarioLog(packet,opts()),root=$('srOutput');root.replaceChildren();add(root,'p',r.id+' · '+r.ticker+' · '+r.issuedAt+' · '+r.horizon+' 관측점 · v'+r.version+' · '+labels[r.state]);add(root,'p','최초 가정: '+describe(r.original));add(root,'p','최신 가정: '+describe(r.current));add(root,'p','최초 근거: '+r.rationale);for(const k of TRIGGER_IDS)add(root,'p',labels[k]+': '+r.conditions[k]);renderScenarioComparison(root,r);
+function draw(){const r=reviewScenarioLog(packet,opts()),root=$('srOutput');root.replaceChildren();add(root,'p',r.id+' · '+researchIndexLabel(r.ticker)+' · '+r.issuedAt+' · '+r.horizon+' 관측점 · v'+r.version+' · '+labels[r.state]);add(root,'p','최초 가정: '+describe(r.original));add(root,'p','최신 가정: '+describe(r.current));add(root,'p','최초 근거: '+r.rationale);for(const k of TRIGGER_IDS)add(root,'p',labels[k]+': '+r.conditions[k]);renderScenarioComparison(root,r);
  const changes=scenarioCheckChanges(r);
  for(const [index,v] of r.history.entries()){const d=add(root,'details');add(d,'summary',v.reviewedAt+' · '+labels[v.action]+' · v'+v.version);add(d,'p',v.reason+' · '+describe(v.bands));for(const item of changes[index].checks){
  const k=item.key,c=v.checks[k];

@@ -1,3 +1,4 @@
+import {researchIndexLabel,researchModelLabel,researchObservationPeriod} from './phase2-research-display.mjs';
 import {reviewShockReleases} from '../analysis/phase2-shock-releases.mjs';
 import {mountHistoricalEventOverlay,drawHistoricalEventMarkers} from './historical-event-overlay.mjs';
 import {mountExpandedCandidateHistoryOverlay} from './expanded-candidate-history-overlay.mjs';
@@ -30,7 +31,7 @@ const modelDetail=add(panel,'div');modelDetail.id='lhModelDetail';modelDetail.st
 $('lhChart').before(panel);
 function clearModel(){forecastLoad++;forecastPacket=null;modelFile.value='';modelSelect.replaceChildren();modelSelect.disabled=true;modelFile.disabled=!consent.checked||!history;modelStatus.textContent='과거 전망 미연결';}
 function modelCandidates(){return reviewLongHistoryForecasts(forecastPacket,{ticker:history.ticker,baseDate:$('lsDate').value,rows:history.rows,pastYears:Number($('lhPast').value),asOf:new Date().toISOString(),consent:consent.checked}).candidates;}
-function refreshModels(){const prior=modelSelect.value;modelSelect.replaceChildren();const empty=add(modelSelect,'option','선택 안 함');empty.value='';modelSelect.disabled=true;if(!forecastPacket||!history||!consent.checked)return;try{const rows=modelCandidates();for(const r of rows){const o=add(modelSelect,'option',r.seriesId+' v'+r.version+' · '+r.modelId+' · '+r.targetDate);o.value=r.id;}if(rows.some(r=>r.id===prior))modelSelect.value=prior;modelSelect.disabled=rows.length===0;modelStatus.textContent='조회 가능 '+rows.length+'개 버전 · 발행 선언 자료 · 실제 발행 미검증';}catch(e){modelStatus.textContent='연결 보류: '+e.message;}}
+function refreshModels(){const prior=modelSelect.value;modelSelect.replaceChildren();const empty=add(modelSelect,'option','선택 안 함');empty.value='';modelSelect.disabled=true;if(!forecastPacket||!history||!consent.checked)return;try{const rows=modelCandidates();for(const r of rows){const o=add(modelSelect,'option',r.seriesId+' v'+r.version+' · '+researchModelLabel(r.modelId)+' · '+r.targetDate);o.value=r.id;}if(rows.some(r=>r.id===prior))modelSelect.value=prior;modelSelect.disabled=rows.length===0;modelStatus.textContent='조회 가능 '+rows.length+'개 버전 · 발행 선언 자료 · 실제 발행 미검증';}catch(e){modelStatus.textContent='연결 보류: '+e.message;}}
 consent.onchange=()=>{clearModel();render();};modelSelect.onchange=render;modelVisible.onchange=render;
 modelFile.onchange=async()=>{const f=modelFile.files[0],id=++forecastLoad;forecastPacket=null;refreshModels();render();if(!f||!consent.checked||!history)return;try{if(f.size>4000000)throw Error('파일 크기 초과');const raw=JSON.parse(await f.text());if(id!==forecastLoad||!consent.checked||!history)return;forecastPacket=raw;refreshModels();render();}catch(e){if(id===forecastLoad)modelStatus.textContent='연결 보류: '+e.message;}};
 let institutionPacket=null,institutionLoad=0;
@@ -55,7 +56,7 @@ function showInstitutionRevisions(r){
  add(revisionRoot,'summary','기관별 전망 변경 시점과 시장 관측 비교');
  const scope=JSON.stringify([r.ticker,r.target,r.scenario,r.series.map(g=>g.id)]);
  if(scope!==revisionScope){revisionScope=scope;revisionSelected=new Set(r.series.slice(0,3).map(g=>g.id));}
- add(revisionRoot,'p',r.ticker+' · 동일 목표일 '+r.target+' · '+r.scenario+' · 목표일 제공 종가 '+fmt(r.actualAtTarget)+' · '+r.series.length+'개 전망 그룹');
+ add(revisionRoot,'p',researchIndexLabel(r.ticker)+' · 동일 목표일 '+r.target+' · '+r.scenario+' · 목표일 제공 종가 '+fmt(r.actualAtTarget)+' · '+r.series.length+'개 전망 그룹');
  add(revisionRoot,'p','파랑 실선은 제공 시장 관측, 각 기관 색 점은 UTC 발표일의 목표 지수값입니다. 점선은 발표점 순서만 연결하며 중간 전망·실제 가격 경로는 아닙니다. 동일 날짜 안의 종가·발표 선후관계 및 원문·발표 진위는 미검증입니다.');
  if(!r.series.length){add(revisionRoot,'p','조회기간 내 동일 목표일·시나리오 발표 자료 없음');return;}
  const choices=add(revisionRoot,'div');choices.className='revision-choices';
@@ -294,7 +295,7 @@ caseFile.onchange=async()=>{setCaseInput(null);const f=caseFile.files[0],token=+
  }
  const timing=add(caseOutput,'details','');timing.id='lhShockTiming';
  add(timing,'summary','후보일 전후 첫 하락 시점 · 사후 비교');
- add(timing,'p','후보일 '+r.horizon+'관측일 전 종가를 기준으로 후보일 후 '+r.horizon+'관측일까지 '+r.thresholdPct+'% 이상 하락한 첫날을 찾습니다. 위 하락군 판정은 후보일 종가를 기준으로 합니다. 장중 순서와 실제 경보 선행 여부는 미확인입니다.');
+ add(timing,'p','후보일 '+researchObservationPeriod(r.horizon)+' 전 종가를 기준으로 후보일 후 '+researchObservationPeriod(r.horizon)+'까지 '+r.thresholdPct+'% 이상 하락한 첫날을 찾습니다. 위 하락군 판정은 후보일 종가를 기준으로 합니다. 장중 순서와 실제 경보 선행 여부는 미확인입니다.');
  const reasons={'missing-anchor':'후보일 종가 없음','short-history':'이전 기간 부족','short-followup':'비교 기준일 전 후속 기간 부족',gap:'종가 누락 또는 관측 간격 초과'};
  for(const c of r.shockTiming){
   const x=c.timing;

@@ -1,3 +1,4 @@
+import {researchIndexLabel} from './phase2-research-display.mjs';
 import {compareNotebookAlternatives} from '../analysis/phase2-event-notebook.mjs';
 import {eventManualReportGuidance,manualReportDraft,priorReportFiles} from '../analysis/phase2-event-manual-report.mjs';
 import {renderNotebookReferences} from './phase2-notebook-reference-review.mjs';
@@ -34,7 +35,7 @@ function renderFollowOverview(limit=25){
   for(const item of items.slice(0,limit)){
    const box=add(overview,'details'),e=item.event;
    const fresh=item.windows.filter(w=>!w.saved).length;
-   add(box,'summary',e.date+' · '+e.ticker+' · '+item.id+' · '+states[item.state]+(fresh?' · 미기록 '+fresh+'구간':''));
+   add(box,'summary',e.date+' · '+researchIndexLabel(e.ticker)+' · '+item.id+' · '+states[item.state]+(fresh?' · 미기록 '+fresh+'구간':''));
    add(box,'p','사건 ID '+e.id+' · 최초 작성 '+item.created+' · '+labels[item.status]);
    if(!item.through)continue;
    add(box,'p',item.through+' 기준 · '+item.source+' · '+(item.processVersion?'심층연구 연결 노트 v'+item.processVersion:'심층연구 미연결'));
@@ -51,8 +52,8 @@ function renderHistoricalArchive(limit=25){
  if(!archiveAnchors.length){state.textContent='지수 기준 관측일 미연결 · 역사 분류 보류';return;}
  try{
   const result=buildNotebookHistoricalArchive(packet,archiveAnchors,opts()),a=result.archive;
-  state.textContent=result.bounds.map(b=>b.ticker+' '+b.cutoff+' 이전 (기준 '+b.through+')').join(' / ')+' · 역사 연구 '+a.historicalIds.length+'건 · 연결 보존 기록 '+a.dependencyIds.length+'건 · 로컬 백업, 영구 보관 미인증';
-  for(const r of result.historical.slice(0,limit)){const p=add(root,'p',r.event.date+' · '+r.event.ticker+' · '+r.title+' · v'+r.version+' · '+labels[r.status]+' · 근거 '+r.evidenceCount+'건');p.dataset.historicalNotebookId=r.id;}
+  state.textContent=result.bounds.map(b=>researchIndexLabel(b.ticker)+' '+b.cutoff+' 이전 (기준 '+b.through+')').join(' / ')+' · 역사 연구 '+a.historicalIds.length+'건 · 연결 보존 기록 '+a.dependencyIds.length+'건 · 로컬 백업, 영구 보관 미인증';
+  for(const r of result.historical.slice(0,limit)){const p=add(root,'p',r.event.date+' · '+researchIndexLabel(r.event.ticker)+' · '+r.title+' · v'+r.version+' · '+labels[r.status]+' · 근거 '+r.evidenceCount+'건');p.dataset.historicalNotebookId=r.id;}
   if(result.historical.length>limit){const b=add(root,'button','다음 25건 더 보기 ('+limit+' / '+result.historical.length+')');b.type='button';b.onclick=()=>renderHistoricalArchive(limit+25);}
   save.disabled=!a.historicalIds.length;
  }catch(e){state.textContent='역사 분류 보류: '+e.message;}
@@ -66,7 +67,7 @@ function renderNotebookMeeting(limit=20){
  if(!$('nbConsent').checked||!view){status.textContent='개별 사건 심층연구에서 로컬 연구노트 연결 및 이용 동의 필요';return;}
  try{const brief=notebookMeetingBrief(view.records,{period:$('nbMeetingPeriod').value,month:$('nbMeetingMonth').value,anchor:$('nbMeetingDay').value,...opts()});
  status.textContent=brief.label+' · '+brief.start+' ~ '+brief.through+' (한국시간) · '+(brief.periodClosed?'종료 기간':'진행 중 기간')+' · 연구 '+brief.counts.records+'건 / 완료 선언 '+brief.counts.completed+'건 / 변경 '+brief.counts.changes+'건 · 공동 게시 없음';
- for(const r of brief.items.slice(0,limit)){const box=add(root,'details');box.dataset.meetingResearch=r.researchId;add(box,'summary',r.event.date+' · '+r.event.ticker+' · '+r.title+' · '+labels[r.status]+' · v'+r.version);add(box,'p',r.eventResearchNumber+' · 변경 '+r.changes+'건 / 의견 '+r.authorNotes+'건 / 출처 선언 근거 '+r.evidenceCount+'건 / 반대 근거 '+r.sourceCounterCount+'건 / 참고자료 '+r.referenceCount+'건 / AI 등록 '+r.aiNoteCount+'건');add(box,'p','기간 내 완료 선언 '+r.completionCount+'회 / 재개 '+r.reopenCount+'회');for(const n of r.discussion)drawAuthorNote(box,n,n.version);}
+ for(const r of brief.items.slice(0,limit)){const box=add(root,'details');box.dataset.meetingResearch=r.researchId;add(box,'summary',r.event.date+' · '+researchIndexLabel(r.event.ticker)+' · '+r.title+' · '+labels[r.status]+' · v'+r.version);add(box,'p',r.eventResearchNumber+' · 변경 '+r.changes+'건 / 의견 '+r.authorNotes+'건 / 출처 선언 근거 '+r.evidenceCount+'건 / 반대 근거 '+r.sourceCounterCount+'건 / 참고자료 '+r.referenceCount+'건 / AI 등록 '+r.aiNoteCount+'건');add(box,'p','기간 내 완료 선언 '+r.completionCount+'회 / 재개 '+r.reopenCount+'회');for(const n of r.discussion)drawAuthorNote(box,n,n.version);}
  if(brief.items.length>limit){const button=add(root,'button','다음 20건 더 보기');button.type='button';button.onclick=()=>renderNotebookMeeting(limit+20);}
  save.disabled=!brief.items.length;
  }catch(e){status.textContent='토의자료 작성 보류: '+e.message;}
@@ -308,7 +309,7 @@ function showPriorEventDialog(id,kind='direct'){
    $('nbAction').focus();
   };
  }
- add(d,'p',x.event.ticker+' · 사건일 '+x.event.date+' · 사건 '+x.event.id+' · 연구 '+x.researchId+' · v'+x.version+' · '+labels[x.recordStatus]);
+ add(d,'p',researchIndexLabel(x.event.ticker)+' · 사건일 '+x.event.date+' · 사건 '+x.event.id+' · 연구 '+x.researchId+' · v'+x.version+' · '+labels[x.recordStatus]);
  if(kind==='domain')add(d,'p','자동 조회 후보 · 공통 선언 위험분야 '+x.sharedDomains.join(', ')+' · 직접 연결 아님 · 유사성·인과·당시 가용성 미검증');
  else if(kind==='archive')add(d,'p','전체 로컬 기록 검색 결과 · 관련성 미판정 · 당시 가용성 미검증 · 읽기 전용');
  else add(d,'p',(kind==='later'?'이후 사건 역방향 조회 · 사전 근거 아님 · ':'')+'직접 연결 선언: '+x.link.researchId+' v'+x.link.version+' · '+x.link.recordedAt+' · 사후 조회, 당시 가용성 미검증');
@@ -317,7 +318,7 @@ function showPriorEventDialog(id,kind='direct'){
   if(review.status==='matched'){
    const group=add(d,'section');group.dataset.priorComparison=id;
    add(group,'h4','현재 사건과 저장된 과거 기록 비교');
-   add(group,'p','현재 '+event.ticker+' v'+review.currentVersion+' · 과거 '+x.event.ticker+' v'+review.priorVersion+(review.sameTicker?' · 동일 지수':' · 다른 지수 간 비교')+' · 저장된 전체 버전 기준');
+   add(group,'p','현재 '+researchIndexLabel(event.ticker)+' v'+review.currentVersion+' · 과거 '+researchIndexLabel(x.event.ticker)+' v'+review.priorVersion+(review.sameTicker?' · 동일 지수':' · 다른 지수 간 비교')+' · 저장된 전체 버전 기준');
    add(group,'p','위험분야는 노트와 심층연구를 포함합니다. 문구 대조는 노트에 등록한 근거만 사용합니다.');
    add(group,'p','공통 선언 위험분야: '+(review.commonDomains.join(', ')||'없음')+' · 현재에만: '+(review.currentOnlyDomains.join(', ')||'없음')+' · 과거에만: '+(review.priorOnlyDomains.join(', ')||'없음'));
    add(group,'p','정확히 같은 분야·주장 문구: 동일 방향 '+review.counts.sameDirection+'건 · 반대 방향 '+review.counts.oppositeDirection+'건 · 혼합/맥락 '+review.counts.mixedOrContext+'건');
@@ -347,21 +348,21 @@ function renderLinkedPriorEvents(limit=25,domainLimit=25,laterLimit=25){
  status.textContent='직접 연결된 이전 사건 '+result.items.length+'건 · 공통 위험분야 자동 조회 후보 '+related.items.length+'건 · 직접 연결된 이후 사건 '+later.items.length+'건 · 검증된 유사 사례 아님';
  if(result.items.length){
   for(const x of result.items.slice(0,limit)){
-   const b=add(root,'button',x.event.date+' · '+x.event.ticker+' · '+x.title+' · v'+x.version+(x.sameTicker?'':' · 다른 지수'));b.type='button';b.dataset.priorResearch=x.researchId;b.onclick=()=>showPriorEventDialog(x.researchId);
+   const b=add(root,'button',x.event.date+' · '+researchIndexLabel(x.event.ticker)+' · '+x.title+' · v'+x.version+(x.sameTicker?'':' · 다른 지수'));b.type='button';b.dataset.priorResearch=x.researchId;b.onclick=()=>showPriorEventDialog(x.researchId);
   }
   if(result.items.length>limit){const b=add(root,'button','직접 연결 25건 더 보기 ('+limit+' / '+result.items.length+')');b.type='button';b.onclick=()=>renderLinkedPriorEvents(limit+25,domainLimit,laterLimit);}
  }
  if(related.items.length){
   const group=add(root,'section');add(group,'h5','공통 위험분야 자동 조회 후보 (미연결)');
   for(const x of related.items.slice(0,domainLimit)){
-   const b=add(group,'button',x.event.date+' · '+x.event.ticker+' · '+x.title+' · '+x.sharedDomains.join(', '));b.type='button';b.dataset.priorCandidate=x.researchId;b.onclick=()=>showPriorEventDialog(x.researchId,'domain');
+   const b=add(group,'button',x.event.date+' · '+researchIndexLabel(x.event.ticker)+' · '+x.title+' · '+x.sharedDomains.join(', '));b.type='button';b.dataset.priorCandidate=x.researchId;b.onclick=()=>showPriorEventDialog(x.researchId,'domain');
   }
   if(related.items.length>domainLimit){const b=add(group,'button','후보 25건 더 보기 ('+domainLimit+' / '+related.items.length+')');b.type='button';b.onclick=()=>renderLinkedPriorEvents(limit,domainLimit+25,laterLimit);}
  }else if(related.status==='no-evidence-domains')add(root,'p','자동 조회: 현재 연구의 선언 근거·의견·심층연구 위험분야 없음');
  if(later.items.length){
   const group=add(root,'section');add(group,'h5','직접 연결된 이후 사건 (사후 조회 · 사전 근거 아님)');
   for(const x of later.items.slice(0,laterLimit)){
-   const b=add(group,'button',x.event.date+' · '+x.event.ticker+' · '+x.title+' · v'+x.version+(x.sameTicker?'':' · 다른 지수'));b.type='button';b.dataset.laterResearch=x.researchId;b.onclick=()=>showPriorEventDialog(x.researchId,'later');
+   const b=add(group,'button',x.event.date+' · '+researchIndexLabel(x.event.ticker)+' · '+x.title+' · v'+x.version+(x.sameTicker?'':' · 다른 지수'));b.type='button';b.dataset.laterResearch=x.researchId;b.onclick=()=>showPriorEventDialog(x.researchId,'later');
   }
   if(later.items.length>laterLimit){const b=add(group,'button','이후 연결 25건 더 보기 ('+laterLimit+' / '+later.items.length+')');b.type='button';b.onclick=()=>renderLinkedPriorEvents(limit,domainLimit,laterLimit+25);}
  }
@@ -375,7 +376,7 @@ function renderPriorRecall(limit=25){
  for(const x of r.items.slice(0,limit)){
   const d=add(root,'details');d.dataset.priorRecallCategory=x.category;d.dataset.priorRecallEvidence=x.researchId+'|'+x.evidenceId;
   add(d,'summary',x.event.date+' · '+x.title+' · '+originLabels[x.category]+' · v'+x.notebookVersion);
-  add(d,'p',x.event.ticker+' · '+x.researchId+' · '+(x.relation==='direct'?'직접 연결':'미연결 공통분야 후보')+' · '+claimTypeLabels[x.claimType]+' · '+labels[x.stance]);
+  add(d,'p',researchIndexLabel(x.event.ticker)+' · '+x.researchId+' · '+(x.relation==='direct'?'직접 연결':'미연결 공통분야 후보')+' · '+claimTypeLabels[x.claimType]+' · '+labels[x.stance]);
   add(d,'p',x.claim);add(d,'p','선언 출처 '+x.sourceUrl+' · 버전 '+x.sourceVersion+' · 공개 '+x.publishedAt+' · 가용 '+(x.availableAt??'미확인')+' · 기록 '+x.recordedAt);
  }
  if(r.items.length>limit){const b=add(root,'button','다음 25건 더 보기 ('+limit+' / '+r.items.length+')');b.type='button';b.onclick=()=>renderPriorRecall(limit+25);}
@@ -389,7 +390,7 @@ function renderPriorArchive(limit=25){
  if(['unconnected','event-not-selected'].includes(r.status)){status.textContent=r.status==='unconnected'?'로컬 연구노트 이용 동의 및 기록 연결 필요':'선택 사건 없음';return;}
  status.textContent='이전 로컬 연구기록 '+r.priorCount+'건 중 검색 결과 '+r.items.length+'건 · 동일 지수 '+r.sameTickerCount+'건 · 다른 지수 '+r.otherTickerCount+'건 · 관련성 미판정 · 작성자 의견과 심층연구 내용 포함';
  for(const x of r.items.slice(0,limit)){
-  const b=add(root,'button',x.event.date+' · '+x.event.ticker+' · '+x.title+' · v'+x.version+(x.matchedVersions.length?' · 검색 일치 '+x.matchedVersions.length+'개 버전':''));b.type='button';b.dataset.archivePrior=x.researchId;b.onclick=()=>showPriorEventDialog(x.researchId,'archive');
+  const b=add(root,'button',x.event.date+' · '+researchIndexLabel(x.event.ticker)+' · '+x.title+' · v'+x.version+(x.matchedVersions.length?' · 검색 일치 '+x.matchedVersions.length+'개 버전':''));b.type='button';b.dataset.archivePrior=x.researchId;b.onclick=()=>showPriorEventDialog(x.researchId,'archive');
  }
  if(r.items.length>limit){const b=add(root,'button','다음 25건 더 보기 ('+limit+' / '+r.items.length+')');b.type='button';b.onclick=()=>renderPriorArchive(limit+25);}
 }
@@ -495,7 +496,7 @@ function showRecord(){
  const history=add(root,'p','최초 작성 '+first.recordedAt+' · 작성자 '+(first.editorLabel??'미기록')+' · 마지막 변경 '+latest.recordedAt+' · 변경자 '+(latest.editorLabel??'미기록')+' · 직접 입력 별칭 및 기기 시각 미검증');
  history.dataset.notebookEditors=r.id;
  history.style.overflowWrap='anywhere';
- const number=add(root,'p','사건 연구번호 (로컬): '+r.eventResearchNumber);number.dataset.notebookResearchNumber=r.eventResearchNumber;add(root,'p','작성자 의견 '+notebookAuthorNotes(r).length+'건 · 출처 근거 및 독립 검증과 별도');add(root,'p',r.id+' · '+r.event.ticker+' · '+r.event.date+' · '+labels[r.status]+' · v'+r.versions.length+' · 근거 '+r.evidence.length+'건');
+ const number=add(root,'p','사건 연구번호 (로컬): '+r.eventResearchNumber);number.dataset.notebookResearchNumber=r.eventResearchNumber;add(root,'p','작성자 의견 '+notebookAuthorNotes(r).length+'건 · 출처 근거 및 독립 검증과 별도');add(root,'p',r.id+' · '+researchIndexLabel(r.event.ticker)+' · '+r.event.date+' · '+labels[r.status]+' · v'+r.versions.length+' · 근거 '+r.evidence.length+'건');
  const claimTypes=summarizeNotebookClaimTypes(r),summary=add(root,'p',Object.entries(claimTypes.counts).map(([k,v])=>claimTypeLabels[k]+' '+v+'건').join(' · ')+' · 독립 검증 사실/결과 0건');summary.dataset.notebookClaimSummary='true';
  const periods=notebookResearchPeriods(r),manualPeriod=periods.manual;if(manualPeriod)add(root,'p','사용자 지정 연구기간: '+manualPeriod.from+' ~ '+manualPeriod.to+' · 사건일 '+manualPeriod.date+' · 기록 식별자 기준, 관측자료 미인증');else if(periods.latest){const para=add(root,'p','사용자 선언 연구구간: '+periods.latest.from+' ~ '+periods.latest.to+' · 사건일 '+r.event.date+' · 노트 v'+periods.latest.version+' · 관측 검증 전');para.dataset.notebookResearchPeriod='true';}
  const dates=notebookEventDates(r),dateBox=add(root,'section');dateBox.dataset.notebookEventDates='true';dateBox.className='claim';add(dateBox,'h4','시장 변곡일 · 경기 변곡일 · 공식 발표일');
@@ -513,7 +514,7 @@ function showRecord(){
 }
 function selRecord(id){$('nbRecord').value=id;showRecord();syncDraftScope();}
 function reset(){++epoch;packet=emptyNotebook();view=null;$('nbFile').value='';$('nbConsent').checked=false;$('nbFile').disabled=true;$('nbForm').disabled=true;$('nbExport').disabled=true;$('nbRecord').replaceChildren();$('nbSummary').textContent='로컬 연구기록 미연결';$('nbStatus').textContent='자료 이용조건 확인 필요';$('nbOutput').replaceChildren();$('nbDiff').replaceChildren();$('nbCompare').disabled=true;for(const id of ['nbFrom','nbTo']){$(id).replaceChildren();$(id).disabled=true;}wipeDraft();clearManualCollection();refreshFollowup(null);clearContribution();$('nbTimelineAll').checked=false;renderAuthorTimeline();renderEventReviewItems();emitSummaryChange();}
-export function setNotebookEvent(e,input=null){$('nbArchiveQuery').value='';const previous=eventKey(event);event=e?{id:e.id,ticker:e.ticker,date:e.date}:null;if(previous!==eventKey(event))clearManualCollection();observations=event&&input?input:null;$('nbEvent').textContent=event?event.ticker+' · '+event.date+' · '+event.id:'탐색 탭에서 사건을 먼저 선택하세요.';$('nbEventNumber').textContent=event?'사건 연구번호 (로컬): '+notebookEventResearchNumber(event):'';refreshFollowup(view?.records.find(x=>x.id===$('nbRecord').value));syncDraftScope();$('nbTimelineAll').checked=false;renderAuthorTimeline();renderEventReviewItems();}
+export function setNotebookEvent(e,input=null){$('nbArchiveQuery').value='';const previous=eventKey(event);event=e?{id:e.id,ticker:e.ticker,date:e.date}:null;if(previous!==eventKey(event))clearManualCollection();observations=event&&input?input:null;$('nbEvent').textContent=event?researchIndexLabel(event.ticker)+' · '+event.date+' · '+event.id:'탐색 탭에서 사건을 먼저 선택하세요.';$('nbEventNumber').textContent=event?'사건 연구번호 (로컬): '+notebookEventResearchNumber(event):'';refreshFollowup(view?.records.find(x=>x.id===$('nbRecord').value));syncDraftScope();$('nbTimelineAll').checked=false;renderAuthorTimeline();renderEventReviewItems();}
 function followRef(r){const p=r?.versions.filter(v=>v.processRef).at(-1);if(!p||!observations||!event||!['id','ticker','date'].every(k=>event[k]===r.event[k]))return null;return {processNotebookVersion:p.version,through:observations.through,source:observations.source,rows:observations.rows};}
 // Identical brief wording in both live event detail and saved notebook replay.
 export function eventCloseRecoveryText(path){
@@ -557,7 +558,7 @@ function syncExistingEvent(){
 }
 function targetKey(){const action=$('nbAction').value,r=view?.records.find(x=>x.id===$('nbRecord').value);return JSON.stringify(action==='create'?[action,eventKey(event)]:[action,r?.id??null,r?.versions.length??null,...(action==='annotate'?[eventKey(event)]:[])]);}
 function draftMismatch(){return manualDraftPending()&&draftTargetKey!==undefined&&draftTargetKey!==targetKey();}
-function syncDraftScope(){showFileMatches();syncExistingEvent();const p=$('nbDraftScope'),action=$('nbAction').value,r=view?.records.find(x=>x.id===$('nbRecord').value);p.textContent=draftMismatch()?'작성 중인 초안의 사건·연구 대상·작업 또는 버전이 변경되었습니다. 원래 대상과 작업을 다시 선택하거나 초안만 지우세요. 저장 보류.':action==='create'?(event?'신규 기록 대상: '+event.ticker+' · '+event.date:'신규 사건 선택 필요'):r?'변경 대상: '+r.id+' · '+r.event.ticker+' · '+r.event.date+' · '+labels[r.status]+' · v'+r.versions.length+' · '+labels[action]:'기존 연구 선택 필요';}
+function syncDraftScope(){showFileMatches();syncExistingEvent();const p=$('nbDraftScope'),action=$('nbAction').value,r=view?.records.find(x=>x.id===$('nbRecord').value);p.textContent=draftMismatch()?'작성 중인 초안의 사건·연구 대상·작업 또는 버전이 변경되었습니다. 원래 대상과 작업을 다시 선택하거나 초안만 지우세요. 저장 보류.':action==='create'?(event?'신규 기록 대상: '+researchIndexLabel(event.ticker)+' · '+event.date:'신규 사건 선택 필요'):r?'변경 대상: '+r.id+' · '+researchIndexLabel(r.event.ticker)+' · '+r.event.date+' · '+labels[r.status]+' · v'+r.versions.length+' · '+labels[action]:'기존 연구 선택 필요';}
 function bindDraftScope(){if(!manualDraftPending())draftTargetKey=undefined;else if(draftTargetKey===undefined)draftTargetKey=targetKey();syncDraftScope();}
 for(const id of ['nbId','nbTitle','nbReason','nbEvidenceId','nbUrl','nbSourceVersion','nbPublished','nbAvailable','nbEconomicTurningDate','nbPeriodFrom','nbPeriodTo','nbClaim','nbRelated','nbNoteText','nbNoteRelatedDate','nbNoteAuthor','nbReferenceUrl'])$(id).addEventListener('input',bindDraftScope);
 $('nbNoteKind').addEventListener('change',bindDraftScope);$('nbNoteDomain').addEventListener('change',bindDraftScope);$('nbReferenceType').addEventListener('change',bindDraftScope);$('nbClaimType').addEventListener('change',bindDraftScope);$('nbDeclaredOrigin').addEventListener('change',bindDraftScope);$('nbOfficialRelease').addEventListener('change',bindDraftScope);$('nbAction').addEventListener('change',bindDraftScope);$('nbRelated').addEventListener('change',bindDraftScope);

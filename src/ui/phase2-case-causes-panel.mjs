@@ -1,3 +1,4 @@
+import {researchObservationPeriod} from './phase2-research-display.mjs';
 import {compareCauseNotes,causeDomains,priorReturnVolatility} from '../analysis/phase2-case-causes.mjs';
 const el=(root,tag,text='')=>{
  const node=document.createElement(tag);node.textContent=text;root.append(node);return node;
@@ -45,7 +46,7 @@ export function renderCaseCauses(root,result,packet,initial){
    const r=review.cases[i][prior.checked?'prior':'all'];
    el(card,'h4',c.date+' · '+c.id);
    for(const q of c.pricePathComparison){
-    el(card,'p',q.window+'관측일 · '+(q.status==='complete'?
+    el(card,'p',researchObservationPeriod(q.window)+' · '+(q.status==='complete'?
     '경로 평균 절대 차이 '+q.meanAbsoluteGapPct.toFixed(2)+' (시작 100) · 이동평균선 대비 위치 '+(q.maSideRelation==='same'?'일치':'다름')+(q.overlap?' · 기간 중첩':''):'가격 비교 보류'));
     const past=priorReturnVolatility(q.historical),now=priorReturnVolatility(q.current);
     if(past!==null&&now!==null){

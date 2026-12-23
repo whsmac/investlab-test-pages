@@ -1,3 +1,4 @@
+import {researchModelLabel} from './phase2-research-display.mjs';
 import {readLocalForecastParameters,matchLocalForecastParameters,MAX_PARAMETER_BYTES,MAX_PARAMETER_FILES,MODEL_PARAMETER_FORMAT} from '../analysis/phase2-forecast-local-parameters.mjs';
 const labels={technical:'기술적 분석',macro:'거시경제',wave:'파동 분석',derivatives:'파생상품 수급'};
 const el=(root,tag,text='')=>{const e=document.createElement(tag);e.textContent=text;root.append(e);return e;};
@@ -17,7 +18,7 @@ export function mountForecastParametersPanel(root,{recordRoot,canRead}){
    el(node,'p',reasons[m.status]+' · 당시 실제 지표 목록·가중치 원문 미확보 · 기록 해시만으로 내용 일치 판정 불가');return 0;
   }
   const d=el(node,'details');el(d,'summary','기록 설정 해시 일치 · 입력 분석 설정 보기');
-  el(d,'p','모델 '+m.manifest.modelId+' · 버전 '+m.manifest.modelVersion+' · 원본 파일 SHA-256 '+m.manifest.byteHash);
+  el(d,'p','모델 '+researchModelLabel(m.manifest.modelId)+' · 버전 '+m.manifest.modelVersion+' · 원본 파일 SHA-256 '+m.manifest.byteHash);
   el(d,'p','입력 파일 바이트와 기록 해시 일치 · 실제 발행 당시 사용 여부·원본 진위·성과는 미검증');
   el(d,'p',m.timeStatus==='declared-preissue'?'설정 가용시각 입력: '+m.manifest.availableAt+' · 발행 입력 '+r.issuedAt+' 이전 또는 동일 · 독립 검증 전':'설정 가용시각 미제공 · 발행 당시 가용 여부 추정하지 않음');
   const feature=el(d,'p','모델 특징 (원본): '+(m.manifest.characteristics??'미제공 · 초기 설정으로 대체하지 않음'));feature.dataset.parameterCharacteristics='true';feature.style.whiteSpace='pre-wrap';feature.style.overflowWrap='anywhere';

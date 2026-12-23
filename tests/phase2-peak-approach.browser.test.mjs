@@ -20,8 +20,8 @@ test('pre-correction approaches remain distinct from rebound cases on narrow and
  await study.waitFor({state:'attached',timeout:7000});
  await study.evaluate(el=>{for(let x=el;x;x=x.parentElement)if(x.tagName==='DETAILS')x.open=true;});
  await study.locator('details > summary').click({timeout:7000});
- assert.match(await study.innerText(),/1관측일 · 둔화 1[/]/);
- assert.match(await study.innerText(),/20관측일 · 둔화 비교 보류/);
+ assert.match(await study.innerText(),/1 관측일 · 둔화 1[/]/);
+ assert.match(await study.innerText(),/1개월 \(20 관측일\) · 둔화 비교 보류/);
  assert.match(await study.innerText(),/고점 .*직전 .*최근/);
  const retest=p.locator('[data-peak-retest="NDX"]');
  await retest.locator('summary').click({timeout:7000});
@@ -61,8 +61,8 @@ test('pre-correction approaches remain distinct from rebound cases on narrow and
  const lead=p.locator('[data-failure-timing="NDX"]');
  await lead.locator(':scope > summary').click({timeout:7000});
  assert.match(await lead.innerText(),/저점 재이탈 1건 중 사전 후보 없음 0건/);
- assert.match(await lead.innerText(),/1관측일 이내 · 재이탈 0 · 회복 0 · 둘 다 없음 1/);
- assert.match(await lead.innerText(),/3관측일 이내 · 재이탈 1/);
+ assert.match(await lead.innerText(),/1 관측일 이내 · 재이탈 0 · 회복 0 · 둘 다 없음 1/);
+ assert.match(await lead.innerText(),/3 관측일 이내 · 재이탈 1/);
  const intervals=lead.locator('[data-failure-intervals="NDX"]');
  await intervals.locator('summary').click();
  assert.match(await intervals.innerText(),/2~3관측일 · 시작 1건 · 첫 재이탈 1건.*4~5관측일 · 시작 0건/s);

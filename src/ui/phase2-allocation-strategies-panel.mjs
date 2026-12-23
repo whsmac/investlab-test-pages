@@ -1,3 +1,4 @@
+import {researchIndexLabel} from './phase2-research-display.mjs';
 import {instruments,compareStressWindows,publishedFx,attachSessionCoverage} from '../analysis/phase2-history-stress.mjs';
 import {setAllocationPreview} from './phase2-quarter-alternatives.mjs';
 import {drawTrackerChart} from './pilot-tracker-chart.mjs';
@@ -23,7 +24,7 @@ function render(){clear();try{
  const options=$('asFeePct').value.trim()===''?null:{feePct:number('asFeePct'),consent:true};
  const {gross:r,fee,net,before,after,changes}=compareAllocationThresholds(input,config,options);
  const root=$('asOutput');
- add(root,'p',r.ticker+' · '+r.baseDate+' → '+r.targetDate+' · 가상 초기 총액 '+fmt(r.total,0)+'원 · 최소 현금 '+fmt(r.reserveFloor,0)+'원');
+ add(root,'p',researchIndexLabel(r.ticker)+' · '+r.baseDate+' → '+r.targetDate+' · 가상 초기 총액 '+fmt(r.total,0)+'원 · 최소 현금 '+fmt(r.reserveFloor,0)+'원');
  const effect=add(root,'details');effect.id='asTradeoff';effect.open=true;
  add(effect,'summary','장기보유 대비 손실 감소와 상승 기회비용');
  add(effect,'p',(net?'가상 비용 반영 '+fmt(net.feePct,4)+'%':'비용 미반영')+' · 같은 초기 총액을 기준으로 만기 손실과 이익을 분리합니다. 손실 감소가 음수이면 손실이 늘었습니다. 순차이는 손실 감소와 추가 이익을 더하고 상승 포기액을 뺀 값입니다.');

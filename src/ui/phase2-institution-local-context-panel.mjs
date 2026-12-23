@@ -1,3 +1,4 @@
+import {researchIndexLabel} from './phase2-research-display.mjs';
 import {reviewInstitutionLocalContext} from '../analysis/phase2-institution-local-context.mjs';
 export function mountInstitutionLocalContext(root){
  if(!root)return {setContexts(){}};
@@ -12,7 +13,7 @@ export function mountInstitutionLocalContext(root){
   const r=reviewInstitutionLocalContext(packet,contexts,{consent:true,asOf:new Date().toISOString()});
   const labels={'no-context':'시세·시나리오 또는 사건 기준 없음','ticker-mismatch':'현재 지수와 다른 기관 사례 · 표시 보류','no-index-statement':'지수 전망 식별 없는 자료 · 표시 보류','after-cutoff':'기준일 이후 또는 같은 날 발표/보존 · 표시 보류','local-reference-only':'동일 지수 및 선언 기준일 이전 로컬 참조 · 실제 당시 가용성 미검증'};
   status.textContent=labels[r.status];if(!r.reference)return;const x=r.reference;
-  add(out,'p',x.ticker+' · 기준 '+x.date+' · 기관 '+x.institution);add(out,'p','기관 기록 '+x.archiveId+' · 최초 '+x.rootId+' · 발표 '+x.publishedAt+' · 보존 '+x.recordedAt);add(out,'p','목표 '+x.target+' ('+x.precision+') · '+x.scenario+' · '+(x.value===null?'정성 원문 제외':x.value+' '+x.unit));add(out,'p','출처 선언 '+(x.sourceUrl||'미확보')+' · 예측, 위험점수 또는 경보에 사용하지 않음');
+  add(out,'p',researchIndexLabel(x.ticker)+' · 기준 '+x.date+' · 기관 '+x.institution);add(out,'p','기관 기록 '+x.archiveId+' · 최초 '+x.rootId+' · 발표 '+x.publishedAt+' · 보존 '+x.recordedAt);add(out,'p','목표 '+x.target+' ('+x.precision+') · '+x.scenario+' · '+(x.value===null?'정성 원문 제외':x.value+' '+x.unit));add(out,'p','출처 선언 '+(x.sourceUrl||'미확보')+' · 예측, 위험점수 또는 경보에 사용하지 않음');
  }catch(e){status.textContent='기관 사례 검토 보류: '+e.message;}}
  consent.onchange=()=>{++epoch;packet=null;file.value='';file.disabled=!consent.checked;render();};
  file.onchange=async()=>{const n=++epoch;packet=null;render();try{const f=file.files[0];if(!consent.checked||!f||f.size>20000)throw Error('개인 사례 파일 및 이용조건 확인');const candidate=JSON.parse(await f.text());if(n!==epoch||!consent.checked)return;packet=candidate;render();}catch(e){if(n===epoch)status.textContent='기관 사례 검토 보류: '+e.message;}finally{if(n===epoch)file.value='';}};

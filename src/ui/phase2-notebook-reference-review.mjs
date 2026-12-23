@@ -1,3 +1,4 @@
+import {researchIndexLabel} from './phase2-research-display.mjs';
 // Shared read-only view. Content is text, not HTML, and never mutates forecast or notebook.
 const add=(root,tag,text='')=>{const n=document.createElement(tag);n.textContent=text;root.append(n);return n;};
 const descriptions={selected:'동일 사건',direct:'직접 연결 이전 사건',domain:'동일 지수·공통 선언 위험분야 후보'};
@@ -15,7 +16,7 @@ export function renderNotebookReferences(status,root,result,limit=25){
  }
  for(const [i,x] of result.items.slice(0,limit).entries()){
   const row=add(root,'details');row.dataset.notebookReferenceRelation=x.relation;row.dataset.notebookReferenceItem=x.researchId+'|'+x.version+'|'+(x.evidenceId??x.kind);
-  add(row,'summary',x.event.date+' · '+x.event.ticker+' · '+descriptions[x.relation]+' · '+x.title+' · v'+x.version+' · '+kinds[x.kind]);
+  add(row,'summary',x.event.date+' · '+researchIndexLabel(x.event.ticker)+' · '+descriptions[x.relation]+' · '+x.title+' · v'+x.version+' · '+kinds[x.kind]);
   const link=sources?.links[i];
   if(link){
    const stance={supports:'지지',contradicts:'반대',context:'배경'}[x.stance];

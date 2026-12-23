@@ -1,3 +1,4 @@
+import {researchIndexLabel} from './phase2-research-display.mjs';
 import {overviewPatternLink} from '../analysis/overview-case-reopen.mjs';
 import {researchModelDefinition} from '../analysis/phase2-model-definitions.mjs';
 import {compareCaseVolume,overviewCaseList,readOverviewCase,CASE_MA_PERIODS} from '../analysis/overview-case-detail.mjs';
@@ -63,13 +64,13 @@ export function renderOverviewCaseChooser(root,snapshot,overview,{sample=false}=
 function addCaseVolume(dialog,d,cells){
  const panel=el('details');panel.id='moCaseVolume';panel.style.overflowWrap='anywhere';
  panel.append(el('summary','과거와 현재 거래량 비교'),
-  el('p',d.ticker+' · '+d.caseRef.end+' 및 '+d.currentEnd+' 종가가 모두 같은 CSV만 사용합니다. Date,Close,Volume 순으로 현재 기준일까지 입력하세요. 거래량 정의와 단위는 두 날짜에 동일해야 합니다.'));
+  el('p',researchIndexLabel(d.ticker)+' · '+d.caseRef.end+' 및 '+d.currentEnd+' 종가가 모두 같은 CSV만 사용합니다. Date,Close,Volume 순으로 현재 기준일까지 입력하세요. 거래량 정의와 단위는 두 날짜에 동일해야 합니다.'));
  const field=(title,type='text')=>{
   const label=el('label',title),input=el('input');input.type=type;
   label.append(input);panel.append(label);return input;
  };
  const source=field('자료 출처'),definition=field('거래량 정의'),unit=field('단위');
- const consent=field(d.ticker+' 자료 및 이용조건 확인','checkbox'),file=field('거래량 CSV','file');
+ const consent=field(researchIndexLabel(d.ticker)+' 자료 및 이용조건 확인','checkbox'),file=field('거래량 CSV','file');
  file.accept='.csv';file.disabled=true;
  const status=el('p');status.setAttribute('role','status');
  const clear=el('button','거래량 연결 해제');clear.type='button';

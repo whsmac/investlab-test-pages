@@ -1,3 +1,4 @@
+import {researchIndexLabel} from './phase2-research-display.mjs';
 import {mountMarketPaths,setPathResult} from './phase2-market-path-comparison.mjs';
 import {comparePortfolioPaths,PATH_ASSETS,PATH_SCENARIOS,portfolioPathMonths} from '../analysis/phase2-portfolio-paths.mjs';
 const $=id=>document.getElementById(id),add=(p,t,s='')=>{const n=document.createElement(t);n.textContent=s;p.append(n);return n;};
@@ -40,7 +41,7 @@ function renderPurchases(root,result){
 }
 function render(){invalidate();try{
  const input=readPortfolioPathInputs();const fee=$('ppFeePct').value.trim()===''?undefined:num('ppFeePct');const r=comparePortfolioPaths({...input,feePct:fee});
- const root=$('ppOutput');add(root,'p','같은 기간의 중장기 지수 등락 가정을 계산하면 아래에 시장과 전략을 함께 표시합니다.');add(root,'p',r.ticker+' · '+r.baseDate+' → '+r.targetDate+' · 가상 총액 '+fmt(r.total,0)+'원 · 초기 매수 가능액 '+fmt(r.deployable,0)+'원 · 최소 현금 '+fmt(r.reserveFloor,0)+'원'+(r.transactionCostsIncluded?' · 가상 매매비용 '+fmt(r.feePct)+'%':' · 매매비용 미반영'));
+ const root=$('ppOutput');add(root,'p','같은 기간의 중장기 지수 등락 가정을 계산하면 아래에 시장과 전략을 함께 표시합니다.');add(root,'p',researchIndexLabel(r.ticker)+' · '+r.baseDate+' → '+r.targetDate+' · 가상 총액 '+fmt(r.total,0)+'원 · 초기 매수 가능액 '+fmt(r.deployable,0)+'원 · 최소 현금 '+fmt(r.reserveFloor,0)+'원'+(r.transactionCostsIncluded?' · 가상 매매비용 '+fmt(r.feePct)+'%':' · 매매비용 미반영'));
  const body=table(root,['경로','전략','최종 평가액 원','수익률 %','입력단계 MDD %','남은 현금 원','추가 매수 가능액 원','유지 대비 원','목표 충족','허용낙폭 초과',...(r.transactionCostsIncluded?['최초 매수 원','최초 비용 원','전체 비용 원']:[])]);
  for(const s of r.results){for(const x of s.strategies){const row=add(body,'tr');for(const v of [scenarios[s.scenario],strategies[x.strategy],fmt(x.finalValue,0),fmt(x.finalReturnPct),fmt(x.maxDrawdownPct),fmt(x.remainingCash,0),fmt(x.availableToBuy,0),fmt(x.differenceVsHold,0),x.goalMet?'예':'아니오',x.lossLimitExceeded?'예':'아니오',...(r.transactionCostsIncluded?[fmt(x.initialPurchase,2),fmt(x.initialFee,2),fmt(x.totalFee,2)]:[])])add(row,'td',v);}}
  for(const s of r.results){const d=add(root,'details');add(d,'summary',scenarios[s.scenario]+' 단계별 비교');const b=table(d,['경과 월','전략','성장 원','방어 원','레버리지 원','현금 원','투입 원','평가액 원','수익률 %','고점대비 %','추가매수 가능 원',...(r.transactionCostsIncluded?['단계 비용 원','누적 비용 원']:[])]);for(let i=0;i<3;i++)for(const x of s.strategies){const w=x.rows[i],row=add(b,'tr');for(const v of [w.month,strategies[x.strategy],...PATH_ASSETS.map(a=>fmt(w.values[a],0)),fmt(w.cash,0),fmt(w.purchase,0),fmt(w.value,0),fmt(w.returnPct),fmt(w.drawdownPct),fmt(w.availableToBuy,0),...(r.transactionCostsIncluded?[fmt(w.fee,2),fmt(w.cumulativeFee,2)]:[])])add(row,'td',String(v));}}

@@ -197,7 +197,7 @@ clear();
 function mountPeriods(root,base,asOf,token){
  const box=line(root,'details','');box.id='wrPeriods';
  line(box,'summary','같은 기준일로 여러 기간의 급락과 낙폭 비교');
- line(box,'p','현재 '+base.plan.horizon+'관측일 자료와 같은 지수·모델·기준을 사용하는 다른 기간의 검토 파일을 선택하세요. 기간별 결과를 합산하지 않습니다.');
+ line(box,'p','현재 '+researchObservationPeriod(base.plan.horizon)+' 자료와 같은 지수·모델·기준을 사용하는 다른 기간의 검토 파일을 선택하세요. 기간별 결과를 합산하지 않습니다.');
  const label=line(box,'label','추가 기간 JSON 선택 ');
  const files=line(label,'input','');files.type='file';files.multiple=true;files.accept='.json,application/json';
  files.style.maxWidth='100%';
@@ -228,7 +228,7 @@ function mountPeriods(root,base,asOf,token){
    line(out,'p','기준일 종가에서 최저 종가까지의 하락과 관측 중 고점에서 이후 저점까지의 낙폭을 구분합니다. 각 기준은 중복될 수 있습니다. 경보 평가는 원래 설정한 '+result.dropPct+'% 하락에만 적용합니다.');
    for(const period of result.periods){
     const block=line(out,'section','');block.dataset.horizon=period.horizon;
-    line(block,'h4',period.horizon+'관측일 · 개별 '+period.originalPairedCount+'건 중 공통 '+period.commonCount+'건');
+    line(block,'h4',researchObservationPeriod(period.horizon)+' · 개별 '+period.originalPairedCount+'건 중 공통 '+period.commonCount+'건');
     for(const t of period.thresholds)line(block,'p',t.threshold+'% 이상 · 기준일 대비 '+t.fromAnchor+'/'+t.n+'건 · 고점 대비 '+t.fromPeak+'/'+t.n+'건');
     const repeat=line(block,'details','');repeat.dataset.lossReview=period.horizon;
     line(repeat,'summary','하락 이후 반등과 재진입');
@@ -252,7 +252,7 @@ function mountPeriods(root,base,asOf,token){
     line(history,'h5',row.anchor);
     for(const x of row.periods){
      const detail=line(history,'details','');
-     line(detail,'summary',x.horizon+'관측일 · '+x.end+'까지 · 기준일 대비 '+num(x.anchorLossPct)+'% · 고점 대비 '+num(x.peakToTroughPct)+'%');
+     line(detail,'summary',researchObservationPeriod(x.horizon)+' · '+x.end+'까지 · 기준일 대비 '+num(x.anchorLossPct)+'% · 고점 대비 '+num(x.peakToTroughPct)+'%');
      const hits=x.paths.filter(p=>p.first!==null);
      if(!hits.length)line(detail,'p','기준일 대비 5% 이상 하락 없음');
      for(const p of hits){

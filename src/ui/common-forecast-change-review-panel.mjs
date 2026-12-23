@@ -1,3 +1,4 @@
+import {researchIndexLabel,researchModelLabel} from './phase2-research-display.mjs';
 import {reviewForecastChanges} from '../analysis/shared-forecast-change-review.mjs';
 const el=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e;};
 export function attachForecastChangeReview(dialog){
@@ -16,7 +17,7 @@ export function attachForecastChangeReview(dialog){
  consent.onchange=resetFile;file.onchange=days.onchange=clear;reset.onclick=()=>{consent.checked=false;resetFile();};
  dialog.addEventListener('close',()=>{epoch++;output.replaceChildren();file.value='';},{once:true});
  run.onclick=async()=>{clear();const g=epoch;try{const f=file.files[0];if(!consent.checked||!f||f.size>8000000)throw Error('파일 및 이용조건 확인');run.disabled=true;const p=JSON.parse(await f.text());if(g!==epoch||!dialog.open||!consent.checked)return;const r=reviewForecastChanges(p,{asOf:new Date().toISOString(),consent:true,days:Number(days.value)});status.textContent='변경 후보 '+r.total+'건 · 중요 선언 '+r.importantCount+'건 · 제외 '+r.excluded.length+'건 · 실제 알림 없음';
- for(const x of r.rows){const a=el('article');a.append(el('h4',x.ticker+' · '+x.modelId+' · v'+x.previousVersion+' → v'+x.version),el('p','기준 '+x.baseDate+' · 목표 '+x.targetDate+' · '+x.previousTarget.toFixed(2)+' → '+x.currentTarget.toFixed(2)+' · 변화 '+x.changeReturnPctPoints.toFixed(2)+'%p'),el('p','기록 '+x.previousRecordedAt+' → '+x.recordedAt),el('p','모델 설정 '+(x.modelConfigurationChanged?'변경':'동일 선언')+' · 입력 해시 '+(x.inputHashChanged?'변경':'동일 선언')+(x.importance?'':' · 원인·중요도 미확인')));
+ for(const x of r.rows){const a=el('article');a.append(el('h4',researchIndexLabel(x.ticker)+' · '+researchModelLabel(x.modelId)+' · v'+x.previousVersion+' → v'+x.version),el('p','기준 '+x.baseDate+' · 목표 '+x.targetDate+' · '+x.previousTarget.toFixed(2)+' → '+x.currentTarget.toFixed(2)+' · 변화 '+x.changeReturnPctPoints.toFixed(2)+'%p'),el('p','기록 '+x.previousRecordedAt+' → '+x.recordedAt),el('p','모델 설정 '+(x.modelConfigurationChanged?'변경':'동일 선언')+' · 입력 해시 '+(x.inputHashChanged?'변경':'동일 선언')+(x.importance?'':' · 원인·중요도 미확인')));
  if(x.importance){
   a.style.overflowWrap='anywhere';
   a.prepend(el('strong',x.importance==='important'?'중요 변경 · 입력자 선언':'일반 변경 · 입력자 선언'));

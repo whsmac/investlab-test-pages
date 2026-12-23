@@ -1,3 +1,4 @@
+import {researchIndexLabel} from './phase2-research-display.mjs';
 import {sharedLineageTimeline} from '../analysis/shared-lineage-timeline.mjs';
 import {readSharedDemoPacket,lookupSharedDemo,MAX_SHARED_DEMO_BYTES} from '../analysis/shared-knowledge-lookup.mjs';
 import {TOPICS} from '../analysis/knowledge-drafts.mjs';
@@ -53,7 +54,7 @@ export function attachSharedLookup(a,module,{ticker:initialTicker='',cutoff='',t
      if(!r.record){results.append(el('p','해당 조건의 가설 원본 없음'));return;}
      const a=el('article'),v=r.review,latest=v.latest,labels={'unreviewed':'기준시점 검토 없음','conflicting':'결과 상충','insufficient':'표본·기간 부족','scope-changed':'비교 범위 변경','inputs-changed':'입력 변경 확인','follow-up':'추가 검토 후보','deteriorated':'악화 관측','unchanged':'변화 없음','mixed':'지표별 혼재'};
      a.append(el('h3',r.record.title||r.record.body.slice(0,70)),el('p',r.record.body),el('p','검토 상태: '+labels[v.status]+' · 검토 '+v.reviewCount+'회'));
-     if(latest){const fmt=n=>n===null?'미산정':n.toFixed(2)+'%p';a.append(el('p','최근 v'+latest.version+' · '+latest.asOf+' · '+latest.ticker+' · '+(latest.mode==='declared-issued'?'발행 선언':'사후 모의')+' · '+latest.horizonDays+'일 · 동일 표본 '+latest.n+'/'+latest.plannedCount+'건'),el('p','평균 절대오차 감소 '+fmt(latest.maeImprovement)+' · 방향 적중률 변화 '+fmt(latest.directionChangePctPoints)));}
+     if(latest){const fmt=n=>n===null?'미산정':n.toFixed(2)+'%p';a.append(el('p','최근 v'+latest.version+' · '+latest.asOf+' · '+researchIndexLabel(latest.ticker)+' · '+(latest.mode==='declared-issued'?'발행 선언':'사후 모의')+' · '+latest.horizonDays+'일 · 동일 표본 '+latest.n+'/'+latest.plannedCount+'건'),el('p','평균 절대오차 감소 '+fmt(latest.maeImprovement)+' · 방향 적중률 변화 '+fmt(latest.directionChangePctPoints)));}
      for(const parent of r.parents){const d=el('details');d.append(el('summary','직접 원본: '+(parent.title||parent.body.slice(0,70))),el('p',parent.body));a.append(d);}
      a.append(el('p','현재 조회조건의 합성 검토 참고자료 · 당시 실제 이용가능성 및 독립 검증 없음 · 모델·경보 반영 불가'));results.append(a);return;
     }

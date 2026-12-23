@@ -86,7 +86,7 @@ export function renderReportDetail(root,r,{short=false,daily=null}={}){
   for(const x of h.items){const v=x.review,l=v.latest,d=el('details');d.append(el('summary',x.title+' · '+REPORT_CONTRIBUTION_LABELS[v.status]),el('p','기간 내 '+x.inPeriodCount+'회 / 전체 '+v.reviewCount+'회 · 최근 v'+l.version+' · '+l.asOf+' · '+researchIndexLabel(l.ticker)+' · '+(l.mode==='declared-issued'?'발행 선언':'사후 모의')+' · '+l.horizonDays+'일 · 동일 표본 '+l.n+'/'+l.plannedCount+'건'),el('p','평균 절대오차 감소 '+(l.maeImprovement===null?'미산정':l.maeImprovement.toFixed(2)+'%p')+' · 방향 적중률 변화 '+(l.directionChangePctPoints===null?'미산정':l.directionChangePctPoints.toFixed(2)+'%p')),el('p','가설 원본 ID '+x.entryId+' · 독립 검증·인과관계 미확인 · 모델·경보 반영 금지'));area.append(d);}
   root.append(area);
  }
- if(r.references.length)for(const f of r.references)root.append(el('p','가상 기존 연구 참고 · '+f.ticker+' · 기준 '+f.asOf+' · '+researchObservationPeriod(f.horizon)+' 후보 · 모델 '+(/^[A-F]$/.test(f.model)?researchModelLabel(f.model):f.model)+' · 중앙값 '+f.historicalMedianPct+'% · 사례 '+f.matchCount+'개'));
+ if(r.references.length)for(const f of r.references)root.append(el('p','가상 기존 연구 참고 · '+researchIndexLabel(f.ticker)+' · 기준 '+f.asOf+' · '+researchObservationPeriod(f.horizon)+' 후보 · 모델 '+(/^[A-F]$/.test(f.model)?researchModelLabel(f.model):f.model)+' · 중앙값 '+f.historicalMedianPct+'% · 사례 '+f.matchCount+'개'));
  root.append(el('p','시장·위험·기관전망·예측성과·예정 이벤트: 실제 원본 연결 미완료'),el('p','선택 '+r.selectedIds.length+'개 · 고유 최초 원본 '+r.rootCount+'개 (독립 증거 아님)'));
  const by=new Map(r.records.map(x=>[x.id,x]));
  if(!short){const summary=reportDiscussionSummary(r),box=el('details');box.dataset.reportStanceSummary='true';box.append(el('summary','찬반·미확인 쟁점 요약'),el('p','수동 분류 자료만 집계 · 독립 근거 수나 자동 판단 아님'));const compare=el('div');compare.className='sr-stance-compare';compare.setAttribute('aria-label','수동 분류 근거 비교');for(const g of summary.groups){const group=el('section');group.dataset.reportStanceGroup=g.stance;group.append(el('h4',stanceNames[g.stance]+' '+g.rows.length+'건'));if(!g.rows.length)group.append(el('p','선택 자료 없음'));else for(const item of g.rows){const record=by.get(item.id),entry=el('details');entry.dataset.reportCompareId=item.id;entry.append(el('summary',item.title),el('p',record.body),el('p','합성 원본 '+record.id+' · '+record.created_at));group.append(entry);}compare.append(group);}box.append(el('p','현재 전망의 검증된 찬반 근거가 아닌 사용자가 선택·분류한 합성 자료입니다.'),compare);box.append(el('p','미분류 연결 의견·AI 답변 '+summary.unclassified.length+'건: '+(summary.unclassified.map(x=>x.title).join(' / ')||'없음')),el('p','연결 의견의 찬반은 추정하지 않음 · 원문은 아래 선택 자료에서 확인'));root.append(box);}
@@ -177,7 +177,7 @@ export function attachSharedReportWorkspace({getRecords,openOriginal,getPriority
     const match=await compareStoredWeeklyReview(raw,r,{asOf:new Date().toISOString(),consent:true});
     if(g!==epoch||!active())return;
     result.textContent='원본 일치 · v'+match.version+' · 검토 '+match.reviewedAt+' · 준비 기준 '+match.scheduledAt+
-     ' · 실제 발송 없음 · '+match.marketReview.map(x=>x.ticker+' 자료 부족 사유 '+x.note).join(' / ')+' · '+match.contentHash;
+     ' · 실제 발송 없음 · '+match.marketReview.map(x=>researchIndexLabel(x.ticker)+' 자료 부족 사유 '+x.note).join(' / ')+' · '+match.contentHash;
    }catch(e){if(g===epoch&&active())result.textContent='대조 보류 · '+(e instanceof SyntaxError?'JSON 형식 오류':e.message);}
   };
   panel.append(el('p','선택한 버전만 대조합니다. 발송 이력이나 예약으로 등록하지 않습니다.'),label,result,output);

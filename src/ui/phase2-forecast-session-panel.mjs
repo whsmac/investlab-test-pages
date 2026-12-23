@@ -1,3 +1,4 @@
+import {researchIndexLabel} from './phase2-research-display.mjs';
 import {readLocalSessionPacket,reviewLocalSessions,SESSION_PACKET_FORMAT,MAX_SESSION_FILE_BYTES} from '../analysis/phase2-forecast-local-sessions.mjs';
 import {reviewDeclaredSessionDurations} from '../analysis/phase2-forecast-session-durations.mjs';
 import {buildLocalSessionDeclaration} from '../analysis/phase2-session-date-list.mjs';
@@ -46,7 +47,7 @@ export function mountForecastSessionPanel(root,{getContext,canRead,selectTarget}
    const r=reviewLocalSessions(local,c.observations,{...c,consent:true});
    const conflicts=r.checkpoints.filter(x=>!x.consistent).length;
    status.textContent='로컬 목록 대조 · 일치 '+r.matches.length+'건 · 관측 누락 '+r.missing.length+'건 · 비거래일 관측 '+r.nonSession.length+'건 · 독립 검증 0건';
-   el(result,'p','선택 지수 '+r.ticker+' / '+r.exchange+' · 출처 입력: '+r.sourceRef+' · 확보시각 입력: '+r.capturedAt);
+   el(result,'p','선택 지수 '+researchIndexLabel(r.ticker)+' / '+r.exchange+' · 출처 입력: '+r.sourceRef+' · 확보시각 입력: '+r.capturedAt);
    el(result,'p','선언 범위 '+r.coverageFrom+' ~ '+r.coverageThrough+' · 조회 '+r.from+' ~ '+r.to+' · 비교 기준일 '+r.cutoff);
    el(result,'p','조회 달력일 중 대조 범위 '+r.coveredDays+'일 · 범위 밖 종료일 '+r.uncoveredCompletedDays+'일 · 현재일·미래일 '+r.uncompletedDays+'일');
    el(result,'p','조회 시작일: '+labels[r.fromStatus]+' / 종료일: '+labels[r.toStatus]);

@@ -1,3 +1,4 @@
+import {researchObservationPeriod} from './phase2-research-display.mjs';
 import {setHikeComparison} from './phase2-hike-comparison-panel.mjs';
 import {readHikePacket,reviewHikeCases} from '../analysis/phase2-rate-hike-study.mjs';
 const $=id=>document.getElementById(id),add=(p,t,s='')=>{const n=document.createElement(t);n.textContent=s;p.append(n);return n;};
@@ -41,7 +42,7 @@ function render(){
   const asOf=new Date().toISOString();const r=reviewHikeCases(packet,{consent:true,ticker,rows,asOf,thresholdPct:Number(raw),horizon:Number($('rhHorizon').value)});
   setHikeComparison(r,{current:{rows,series,asOf}});
   $('rhStatus').textContent='입력 사건 '+r.cases.length+'건 · '+Object.entries(labels).map(([k,v])=>v+' '+(r.counts[k]??0)+'건').join(' · ')+' · 공식 전수/달력/원문 검증 전';
-  add($('rhStatus'),'strong',' · 뉴욕 발표일 기준 · 이후 '+r.horizon+'관측일 종가 기준 '+r.thresholdPct+'% 이상 하락');
+  add($('rhStatus'),'strong',' · 뉴욕 발표일 기준 · 이후 '+researchObservationPeriod(r.horizon)+' 종가 기준 '+r.thresholdPct+'% 이상 하락');
   for(const g of r.periods){
    const n=g.met+g.controls;
    const summary=n+g.missing+g.incomplete===0?'발표 자료 없음':

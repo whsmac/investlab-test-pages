@@ -1,3 +1,4 @@
+import {researchIndexLabel} from './phase2-research-display.mjs';
 import {extendPatternObservations,waveAlternatives,reviewPatternClaims,appendPatternClaims,TOP_PATTERNS} from '../analysis/phase2-pattern-claims.mjs';
 const $=id=>document.getElementById(id),add=(p,t,s='')=>{const n=document.createElement(t);n.textContent=s;p.append(n);return n;};
 const fmt=x=>Number.isFinite(x)?x.toLocaleString('ko-KR',{maximumFractionDigits:2}):'미확인';
@@ -9,7 +10,7 @@ function sync(){const enabled=$('pclConsent').checked&&!busy;$('pclFile').disabl
 function clear(){++epoch;packet=null;busy=false;$('pclFile').value='';$('pclAppendFile').value='';$('pclFollowFile').value='';$('pclOutput').replaceChildren();$('pclStatus').textContent='자료 미연결';sync();}
 function table(root,headers){const w=add(root,'div');w.className='wave-scroll';const t=add(w,'table'),h=add(add(t,'thead'),'tr');for(const x of headers)add(h,'th',x);return add(t,'tbody');}
 function row(t,a){const tr=add(t,'tr');for(const x of a)add(tr,'td',String(x));}
-function draw(r){const root=$('pclOutput');root.replaceChildren();add(root,'p','동시 비교 '+r.claims.length+'개 · 해석 자동 선택 없음');add(root,'p',r.ticker+' · 기준 '+r.cutoff+' · 기준 종가 '+r.anchorDate+' / '+fmt(r.anchorClose)+' · '+r.horizon+' 후속 관측점');
+function draw(r){const root=$('pclOutput');root.replaceChildren();add(root,'p','동시 비교 '+r.claims.length+'개 · 해석 자동 선택 없음');add(root,'p',researchIndexLabel(r.ticker)+' · 기준 '+r.cutoff+' · 기준 종가 '+r.anchorDate+' / '+fmt(r.anchorClose)+' · '+r.horizon+' 후속 관측점');
  const source=add(root,'a','입력 종가 출처 (미검증)');source.href=r.priceSource;source.target='_blank';source.rel='noopener noreferrer';source.referrerPolicy='no-referrer';
  const t=table(root,['해석 후보','판독','목표 %','폐기 %','결과','목표일','폐기일','확보 관측점','기간수익률 %','MDD %']);for(const c of r.claims)row(t,[c.id,name(c),fmt(c.targetPct),fmt(c.invalidatePct),labels[c.status],c.targetDate??'—',c.invalidateDate??'—',c.observed,fmt(c.returnPct),fmt(c.maxDrawdownPct)]);
  drawWavePairs(root,r);
@@ -59,7 +60,7 @@ const pct=x=>Number.isFinite(x)?fmt(x)+'%':'산출 불가';
 const fraction=(n,d)=>d?n+'/'+d+' ('+pct(100*n/d)+')':'분모 없음';
 function drawCohort(r){
  const root=$('pclOutput');
- $('pclStatus').textContent=(r.classification==='synthetic'?'모의 자료':'사용자 입력 · 미검증')+' · '+r.ticker+' · 계획 '+r.plannedCount+'건 중 공통 '+r.commonCount+'건 · 하락 '+r.eventCount+'건';
+ $('pclStatus').textContent=(r.classification==='synthetic'?'모의 자료':'사용자 입력 · 미검증')+' · '+researchIndexLabel(r.ticker)+' · 계획 '+r.plannedCount+'건 중 공통 '+r.commonCount+'건 · 하락 '+r.eventCount+'건';
  add(root,'h3','일곱 고점 패턴의 공통 표본 비교');
  add(root,'p','기준 종가에서 '+r.horizonSessions+'개 관측 안에 '+r.dropPct+'% 이상 하락했는지 비교합니다. 고점은 첫 하락 기준 도달 전까지 기준일을 포함한 최고 종가입니다. 사후 관측치이며 실제 시장 고점과 다를 수 있습니다.');
  add(root,'p',(r.minimumSampleMet?'초기 표본 조건 충족':'초기 표본 조건 미달')+' · 입력자가 표시한 패턴만 사용합니다. 거래일·공개시각·계획 고정 여부와 예측력은 미검증입니다.');
@@ -124,7 +125,7 @@ function drawWavePairs(root,r){
 cohortHint.textContent+=' 복합 기여도는 INVESTLAB_COMPOUND_FEATURE_LOCAL_V1 형식을 사용합니다.';
 function drawFeatures(r){
  const root=$('pclOutput');
- $('pclStatus').textContent=(r.classification==='synthetic'?'모의 자료':'사용자 입력 · 미검증')+' · '+r.ticker+' · 전체 계획 '+r.plannedCount+'건';
+ $('pclStatus').textContent=(r.classification==='synthetic'?'모의 자료':'사용자 입력 · 미검증')+' · '+researchIndexLabel(r.ticker)+' · 전체 계획 '+r.plannedCount+'건';
  const names={baseline:'기준','wave-pattern':'파동·패턴',ma:'이동평균선',volume:'거래량',risk:'위험분야·핵심지표',compound:'전체 결합'};
  add(root,'h3','동일 기간의 여섯 조건 비교');
  add(root,'p','위험 '+r.domainCount+'개 분야와 핵심지표 '+r.registryCount+'개를 포함합니다. 기준 대비 개선은 양수, 악화는 음수입니다. 파동과 패턴 각각의 효과나 인과관계는 확인할 수 없습니다.');

@@ -1,3 +1,4 @@
+import {researchIndexLabel} from './phase2-research-display.mjs';
 // Separately declared expanded candidates; never merge with legacy anchors or model inputs.
 import {readCandidateReferences,matchCandidateReferenceHistory,MAX_CANDIDATE_REFERENCES_BYTES} from '../analysis/phase2-event-candidate-references.mjs';
 import {filterMarkerEvents,EVENT_MARKER_STYLES,eventMarkerFamily} from '../analysis/phase2-display-range.mjs';
@@ -99,6 +100,6 @@ export function showExpandedCandidatePopup(event,group=[event]){
  closeExpandedCandidatePopup();
  const d=el('dialog');d.id='expandedCandidatePopup';d.setAttribute('aria-labelledby','expandedCandidatePopupTitle');d.style.cssText='max-width:min(92vw,560px);max-height:85vh;overflow:auto;background:#101b30;color:#edf3ff;border:1px solid #50617d;border-radius:10px;padding:16px;box-sizing:border-box;overflow-wrap:anywhere';
  const title=el('h3','확장 이벤트 후보 참조');title.id='expandedCandidatePopupTitle';d.append(title,el('p','입력 지문 일치 및 연구 기준일 이내 참조만 표시합니다. 탐색조건·출처·당시 가용성은 미검증이며 영구 사건번호가 아닙니다.'));
- for(const e of group){const item=el('section');item.dataset.expandedPopupRef=e.key;item.append(el('h4',e.ticker+' · '+e.date+' · '+EVENT_MARKER_STYLES[eventMarkerFamily(e.kind,e.direction)].label),el('p','후보 ID '+e.id+' · 유형 '+e.kind+' · 방향 '+e.direction+' · 기록 관측 종료일 '+e.recordThrough),el('p','참조 기록 지문 '+e.recordDigest+' · 탐색 조건 지문 '+e.profileDigest));appendObservationContext(item,e);d.append(item);}
+ for(const e of group){const item=el('section');item.dataset.expandedPopupRef=e.key;item.append(el('h4',researchIndexLabel(e.ticker)+' · '+e.date+' · '+EVENT_MARKER_STYLES[eventMarkerFamily(e.kind,e.direction)].label),el('p','후보 ID '+e.id+' · 유형 '+e.kind+' · 방향 '+e.direction+' · 기록 관측 종료일 '+e.recordThrough),el('p','참조 기록 지문 '+e.recordDigest+' · 탐색 조건 지문 '+e.profileDigest));appendObservationContext(item,e);d.append(item);}
  const close=el('button','닫기');close.type='button';close.onclick=()=>d.close();d.append(close);d.addEventListener('close',()=>d.remove(),{once:true});document.body.append(d);d.showModal();close.focus();
 }

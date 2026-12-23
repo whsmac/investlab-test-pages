@@ -1,3 +1,4 @@
+import {researchIndexLabel} from './phase2-research-display.mjs';
 import {referenceCaption} from './phase2-research-display.mjs';
 import {terminalUsdText,validateResearchReference,manualTerminalAssumption} from '../analysis/research-scenario-reference.mjs';
 export function wireResearchScenarioReference({getStrategies,getSymbols,applyTerminal,getRevision=()=>null}){
@@ -27,9 +28,9 @@ export function wireResearchScenarioReference({getStrategies,getSymbols,applyTer
  const a=manualTerminalAssumption({ticker:$('rsTicker').value,baseUsd:Number($('rsBase').value),assumedPct:Number($('rsReturn').value)});
  if(!getSymbols().includes(a.ticker))throw Error('종목 목록 다시 확인 필요');
  const existing=target.terminalPrices?.[a.ticker]??null;
- preview={target,a,existing,index,revision:getRevision(),ref:reference,name:target.name};$('rsPreview').textContent=target.name+' / '+a.ticker+' / 기존 전략별 '+(existing===null?'공통 가격 사용':existing+' USD')+' → 새 가정 '+terminalUsdText(a.terminalUsd)+' USD · 참고 기준일 '+reference.asOf+' (수익률 자동 적용 없음)';$('rsApply').disabled=false;status('내용 확인 후 선택 전략의 최종 가정주가에만 반영하세요.');}catch(e){status(e.message);}};
+ preview={target,a,existing,index,revision:getRevision(),ref:reference,name:target.name};$('rsPreview').textContent=target.name+' / '+researchIndexLabel(a.ticker)+' / 기존 전략별 '+(existing===null?'공통 가격 사용':existing+' USD')+' → 새 가정 '+terminalUsdText(a.terminalUsd)+' USD · 참고 기준일 '+reference.asOf+' (수익률 자동 적용 없음)';$('rsApply').disabled=false;status('내용 확인 후 선택 전략의 최종 가정주가에만 반영하세요.');}catch(e){status(e.message);}};
  $('rsApply').onclick=()=>{try{if(!$('rsConsent').checked||!preview||preview.ref!==reference||getRevision()!==preview.revision||$('rsStrategy').selectedIndex!==preview.index||getStrategies()[preview.index]!==preview.target||preview.name!==preview.target.name||choices[Number($('rsStrategy').value)]!==preview.target||$('rsTicker').value!==preview.a.ticker||!$('rsBase').value.trim()||!$('rsReturn').value.trim()||Number($('rsBase').value)!==preview.a.baseUsd||Number($('rsReturn').value)!==preview.a.assumedPct||!getSymbols().includes(preview.a.ticker)||(preview.target.terminalPrices?.[preview.a.ticker]??null)!==preview.existing)throw Error('전략·종목 또는 계좌 입력이 바뀌었습니다. 목록을 갱신하고 다시 검토하세요.');
- const {target,a}=preview;if(!confirm(target.name+'의 '+a.ticker+' 최종 가정주가를 USD '+terminalUsdText(a.terminalUsd)+'로 반영하시겠습니까? 실제 주문·원장·다른 전략은 변경하지 않습니다.'))return;
+ const {target,a}=preview;if(!confirm(target.name+'의 '+researchIndexLabel(a.ticker)+' 최종 가정주가를 USD '+terminalUsdText(a.terminalUsd)+'로 반영하시겠습니까? 실제 주문·원장·다른 전략은 변경하지 않습니다.'))return;
  applyTerminal(target,a);clearPreview();status('선택 전략의 가정가격만 반영했습니다. 기존 계산 버튼으로 다시 계산하세요. 참고파일은 이 화면에서만 참조합니다.');}catch(e){clearPreview();status(e.message);}};
  consentChanged();refresh();
 }

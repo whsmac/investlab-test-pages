@@ -1,3 +1,4 @@
+import {researchIndexLabel} from './phase2-research-display.mjs';
 import {reviewPolicyRateSourceComparison} from '../analysis/phase2-policy-rate-source-comparison.mjs';
 import {reviewPolicyTransitionTiming} from '../analysis/phase2-policy-transition-timing.mjs';
 import {reviewPolicyTransitionRevisions} from '../analysis/phase2-policy-transition-revision.mjs';
@@ -111,7 +112,7 @@ function drawRelease(r){
  for(const x of r.revisionLinks){
   const item=add(root,'details');
   item.style.overflowWrap='anywhere';
-  add(item,'summary',x.institution+' · '+x.ticker+' · '+x.target+' · '+(reasons[x.exclusion]??'수정 연결'));
+  add(item,'summary',x.institution+' · '+researchIndexLabel(x.ticker)+' · '+x.target+' · '+(reasons[x.exclusion]??'수정 연결'));
   add(item,'p',x.beforeId+' → '+x.afterId+' · 가용 '+x.beforeAvailableAt+' → '+x.afterAvailableAt);
   if(!x.exclusion)add(item,'p',x.before+' → '+x.after+(x.unit==='qualitative'?'':' · 변화 '+fmt(x.change)+(x.unit==='return_pct'?'%p':'포인트')));
   add(item,'p','기록 '+x.recordedAt+' · 입력 사유 '+x.declaredReason+' · '+x.sourceUrl);

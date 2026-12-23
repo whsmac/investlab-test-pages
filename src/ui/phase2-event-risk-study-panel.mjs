@@ -1,3 +1,4 @@
+import {researchIndexLabel} from './phase2-research-display.mjs';
 import {eventMarketAt,groupNewRiskObservations} from '../analysis/phase2-event-risk-study.mjs';
 import {readStudyInput,studyWithScores} from '../analysis/event-domain-heatmap.mjs';
 const $=id=>document.getElementById(id),add=(p,t,s='')=>{const n=document.createElement(t);n.textContent=s;p.append(n);return n;};
@@ -79,10 +80,10 @@ export function setRiskStudyEvent(e,{clearPacket=false,segment=[],volumeAt}={}){
  render();
 }
 function render(){
- wipe();if(!event||!packet||!$('erConsent').checked){$('erStatus').textContent=event?event.ticker+' · 사건 '+event.id+' · '+event.date+' · 위험지표 자료 미연결 · 위험판단 보류':'위험지표 자료 미연결 또는 사건 미선택 · 위험판단 보류';return;}
+ wipe();if(!event||!packet||!$('erConsent').checked){$('erStatus').textContent=event?researchIndexLabel(event.ticker)+' · 사건 '+event.id+' · '+event.date+' · 위험지표 자료 미연결 · 위험판단 보류':'위험지표 자료 미연결 또는 사건 미선택 · 위험판단 보류';return;}
  try{
   const r=studyWithScores(packet,{ticker:event.ticker,consent:true,eventDate:event.date,asOf:new Date().toISOString()});
-  $('erStatus').textContent=event.ticker+' · 사건 '+event.id+' · '+event.date+' · UTC 전일 종료까지의 입력자료 검토 · 독립 검증 0건 · '+(r.heatmap?'미검증 연구점수만 표시':'위험점수 없음')+(r.checkpointScope.some(c=>!c.inScope)?' · 2000년 이전 기준시점 제외':'');
+  $('erStatus').textContent=researchIndexLabel(event.ticker)+' · 사건 '+event.id+' · '+event.date+' · UTC 전일 종료까지의 입력자료 검토 · 독립 검증 0건 · '+(r.heatmap?'미검증 연구점수만 표시':'위험점수 없음')+(r.checkpointScope.some(c=>!c.inScope)?' · 2000년 이전 기준시점 제외':'');
   for(const d of r.domains){const tr=add($('erMatrix'),'tr');tr.dataset.riskDomain=d.id;add(tr,'th',d.label).scope='row';for(const [index,c] of d.cells.entries()){if(c.scope==='outside-research-period'){const td=add(tr,'td','범위 밖');td.dataset.coverage='none';td.dataset.scope='outside-research-period';continue;}const td=add(tr,'td');
    const checkpoint=r.checkpointScope[index].label;
    const button=add(td,'button',c.available+'/'+d.expected);

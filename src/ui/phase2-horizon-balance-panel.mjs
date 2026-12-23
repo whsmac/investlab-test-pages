@@ -1,3 +1,4 @@
+import {researchIndexLabel} from './phase2-research-display.mjs';
 import {adjacentOutlooks,endpointRatio,scenarioDistances} from '../analysis/phase2-outlook-intervals.mjs';
 import {LONG_HORIZONS,SCENARIOS,scenarioTargetDate} from '../analysis/phase2-long-scenarios.mjs';
 
@@ -40,7 +41,7 @@ export function mountBalanceComparison(doc=document){
   const first=records.values().next().value;
   const p=first.rows[0].portfolio;
   add(section,'h3','기간별 총자산 비교 · '+records.size+'/5');
-  add(section,'p',first.ticker+' · '+first.baseDate+' 기준 '+fmt(p.total,0)+'원 · 현금 '+fmt(p.originalCashPct)+'% → '+fmt(p.targetCashPct)+'%');
+  add(section,'p',researchIndexLabel(first.ticker)+' · '+first.baseDate+' 기준 '+fmt(p.total,0)+'원 · 현금 '+fmt(p.originalCashPct)+'% → '+fmt(p.targetCashPct)+'%');
   add(section,'p','전망기간을 바꾸고 새 가정을 계산하면 이 표에 추가됩니다. 각 기간은 같은 기준일부터의 누적 가정입니다. 입력하지 않은 기간은 추정하지 않습니다.');
   const wrap=add(section,'div');wrap.className='wave-scroll';
   const table=add(wrap,'table');

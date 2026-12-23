@@ -1,3 +1,4 @@
+import {researchIndexLabel} from './phase2-research-display.mjs';
 import {renderCaseCauses} from './phase2-case-causes-panel.mjs';
 import {compareCauseNotes} from '../analysis/phase2-case-causes.mjs';
 import {notebookEventResearchState,notebookEventSummaries,onNotebookSummaryChange} from './phase2-event-notebook-panel.mjs';
@@ -15,7 +16,7 @@ function table(root,headers){const w=add(root,'div');w.className='wave-scroll';c
 function row(body,vals){const tr=add(body,'tr');for(const s of vals)add(tr,'td',String(s));}
 function render(r,packet,causes){
  const root=$('mcOutput'),counts=Object.fromEntries(['event','control','unknown'].map(k=>[k,r.cases.filter(c=>c.outcome===k).length]));
- add(root,'p',r.ticker+' · 비교 기준 '+r.comparisonDate+' · 이후 '+r.horizon+' 입력 관측일 · 기준 종가 대비 -'+r.thresholdPct+'%');
+ add(root,'p',researchIndexLabel(r.ticker)+' · 비교 기준 '+r.comparisonDate+' · 이후 '+r.horizon+' 입력 관측일 · 기준 종가 대비 -'+r.thresholdPct+'%');
  add(root,'p','하락 기준 충족 '+counts.event+'건 · 하락 기준 미충족 (대조) '+counts.control+'건 · 미확인 '+counts.unknown+'건');
  add(root,'p','비교 기준일 종가 '+(r.current.anchorPresent?'입력자료 있음':'미확보')+' · 실시간/실제 현재 시장 미검증');
  const priority=add(root,'section');priority.id='mcMobileSummary';add(priority,'h3','사례별 주요 결과');
@@ -182,7 +183,7 @@ function renderCaseConditions(root,r){
    dialog.style.cssText='box-sizing:border-box;width:min(92vw,640px);max-height:80vh;overflow:auto;overflow-wrap:anywhere';
    dialog.setAttribute('aria-label','연결 연구노트');
    const close=add(dialog,'button','닫기');close.type='button';close.onclick=closeCaseNotes;
-   add(dialog,'h3',e.ticker+' · '+e.date+' · '+e.id);
+   add(dialog,'h3',researchIndexLabel(e.ticker)+' · '+e.date+' · '+e.id);
    add(dialog,'p','현재 연결된 로컬 기록입니다. 당시 신호와 성과 계산에는 사용하지 않습니다.');
    for(const v of records){
     add(dialog,'h4',v.title);

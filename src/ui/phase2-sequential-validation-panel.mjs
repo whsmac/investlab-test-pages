@@ -1,3 +1,4 @@
+import {researchIndexLabel} from './phase2-research-display.mjs';
 import {validateSequential} from '../analysis/phase2-sequential-validation.mjs';
 const $=id=>document.getElementById(id),add=(p,t,s='')=>{const n=document.createElement(t);n.textContent=s;p.append(n);return n;};
 const fmt=x=>Number.isFinite(x)?x.toLocaleString('ko-KR',{maximumFractionDigits:2}):'미확인',pct=x=>Number.isFinite(x)?fmt(100*x)+'%':'미확인';
@@ -7,7 +8,7 @@ export function setSequentialData(next){data=next;clear();$('svConsent').checked
 function table(root,headers){const w=add(root,'div');w.className='wave-scroll';const t=add(w,'table'),h=add(add(t,'thead'),'tr');for(const s of headers)add(h,'th',s);return add(t,'tbody');}
 function row(t,values){const tr=add(t,'tr');for(const x of values)add(tr,'td',String(x));}
 function draw(r){
- const root=$('svOutput');add(root,'p',r.ticker+' · '+r.start+' ~ '+r.end+' · 분리일 '+r.split+' · '+r.horizon+' 입력 관측점 · '+(r.outcome==='decline'?'하락':'상승')+' '+r.thresholdPct+'% · '+(r.hikeRestricted?'선언 금리 인상 후 조건군':'전체 입력 관측 구간'));
+ const root=$('svOutput');add(root,'p',researchIndexLabel(r.ticker)+' · '+r.start+' ~ '+r.end+' · 분리일 '+r.split+' · '+r.horizon+' 입력 관측점 · '+(r.outcome==='decline'?'하락':'상승')+' '+r.thresholdPct+'% · '+(r.hikeRestricted?'선언 금리 인상 후 조건군':'전체 입력 관측 구간'));
  add(root,'p','기준 원수치 조건 '+r.rules[0].indicatorId+' '+r.rules[0].direction+' · 복합 조건 '+r.rules.map(x=>x.indicatorId+' '+x.direction).join(' + '));
  if(r.hikeRestricted){
   add(root,'p','분리일 00시(UTC) 전 발표된 인상은 후행 검증에서 제외합니다. 같은 인상의 여러 구간은 독립 사건으로 세지 않습니다.');

@@ -1,3 +1,4 @@
+import {researchIndexLabel} from './phase2-research-display.mjs';
 import {dimensions,policyBackdrop} from '../analysis/phase2-policy-backdrop.mjs';
 import {joinPolicyStudy,comparePolicyEnvironments,comparePolicyPricePaths,POLICY_REFERENCE_FORMAT} from '../analysis/phase2-policy-contrast.mjs';
 const $=id=>document.getElementById(id),add=(p,t,s='')=>{const e=document.createElement(t);e.textContent=s;p.append(e);return e;};
@@ -11,7 +12,7 @@ function render(){invalidate();try{
  if(!review||!risk||!$('pcConsent').checked)throw Error('가격·정책 사건 및 위험자료 미연결');
  const reference={format:POLICY_REFERENCE_FORMAT,researchId:$('pcId').value,dataVersion:$('pcVersion').value,ticker:review.ticker,baseDate:$('pcDate').value,cutoff:$('pcCutoff').value,caseIds:[...$('pcChoose').querySelectorAll('input:checked')].map(x=>x.value)};
  const r=comparePolicyEnvironments(review,risk,reference,{consent:true,asOf:new Date().toISOString()});
- const root=$('pcOutput');add(root,'p',r.reference.researchId+' · '+r.reference.ticker+' · 기준일 '+r.reference.baseDate+' · 자료 버전 '+r.reference.dataVersion+' (사용자 선언, 기준점 미검증)');
+ const root=$('pcOutput');add(root,'p',r.reference.researchId+' · '+researchIndexLabel(r.reference.ticker)+' · 기준일 '+r.reference.baseDate+' · 자료 버전 '+r.reference.dataVersion+' (사용자 선언, 기준점 미검증)');
  add(root,'p','기준일 전 근거는 뉴욕 기준일 시작 직전 '+r.priorThrough+'까지입니다. 조회 마감 시점의 값은 사후 대조용입니다.').dataset.policyPriorThrough=r.priorThrough;
  const cohort=add(root,'details');
  cohort.dataset.policyCohorts='true';

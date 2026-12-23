@@ -1,7 +1,8 @@
+import {researchIndexLabel} from './phase2-research-display.mjs';
 import {createMeetingFollowup,MAX_MEETING_ARCHIVE_BYTES} from '../analysis/shared-meeting-followup.mjs';
 import {REPORT_CONTRIBUTION_LABELS} from '../analysis/shared-report-demo.mjs';
 const $=id=>document.getElementById(id);
-const scenarioLabel=s=>s.ticker+' · '+s.id+' · '+s.baseDate+' · '+s.months+'개월 · 보고서 v'+s.reportVersion;
+const scenarioLabel=s=>researchIndexLabel(s.ticker)+' · '+s.id+' · '+s.baseDate+' · '+s.months+'개월 · 보고서 v'+s.reportVersion;
 const names={open:'미해결','in-progress':'연구 중','review-requested':'검토 요청 (미검증)'};
 export function attachMeetingFollowup({getArchive,getRecords,openOriginal,openReport,composeDraft}){
  const journal=createMeetingFollowup(),status=$('smStatus'),now=()=>new Date().toISOString();
@@ -54,7 +55,7 @@ export function attachMeetingFollowup({getArchive,getRecords,openOriginal,openRe
   options('smSource',[['','연결 원본 없음'],...(m?.sourceIds??[]).map(id=>[id,by.get(id)?.title||id])]);
   options('smContribution',[['','가설 검토 연결 없음'],...(m?.contributionRefs??[]).filter(x=>!tasks.some(t=>t.meetingId===m.id&&t.contributionRef?.entryId===x.entryId)).map(x=>[x.entryId,x.title+' · v'+x.reviewVersion+' · '+REPORT_CONTRIBUTION_LABELS[x.status]])]);
   const eventRows=m?journal.eventOptions(m.id,{consent:true}):[];
-  options('smEvent',[['','시장 이벤트 연결 없음'],...eventRows.filter(e=>!tasks.some(t=>t.meetingId===m.id&&t.eventRef?.key===e.key)).map(e=>[e.key,e.ticker+' · '+e.kind+' · 관측 '+e.date+' · 확인 '+e.confirmationDate])]);
+  options('smEvent',[['','시장 이벤트 연결 없음'],...eventRows.filter(e=>!tasks.some(t=>t.meetingId===m.id&&t.eventRef?.key===e.key)).map(e=>[e.key,researchIndexLabel(e.ticker)+' · '+e.kind+' · 관측 '+e.date+' · 확인 '+e.confirmationDate])]);
   const selectedEvent=eventRows.find(e=>e.key===$('smEvent').value);
   $('smEventInfo').textContent=selectedEvent?'보고서 v'+selectedEvent.reportVersion+' · '+selectedEvent.key+' · 합성 참고 · 인과 및 독립 검증 전':'저장된 회의 보고서에 포함된 이벤트만 연결 가능';
   if(scenarioMeeting!==(m?.id??null)){$('smScenario').value='';scenarioMeeting=m?.id??null;}
@@ -62,7 +63,7 @@ export function attachMeetingFollowup({getArchive,getRecords,openOriginal,openRe
   options('smScenario',[['','중장기 전망 연결 없음'],...scenarioRows.filter(s=>!tasks.some(t=>t.meetingId===m.id&&t.scenarioRef?.key===s.key)).map(s=>[s.key,scenarioLabel(s)])]);
   const selectedScenario=scenarioRows.find(s=>s.key===$('smScenario').value);$('smScenarioInfo').textContent=selectedScenario?'선택 보존 전망: '+scenarioLabel(selectedScenario)+' · 합성 참고 · 실제 발행 미검증':'저장된 회의 보고서에 포함된 보존 전망만 연결 가능';
   const ref=m?.contributionRefs?.find(x=>x.entryId===$('smContribution').value);
-  $('smContributionInfo').textContent=ref?'회의 기준 검토 v'+ref.reviewVersion+' · '+ref.reviewAsOf+' · '+ref.ticker+' · '+ref.horizonDays+'일 · 동일 표본 '+ref.n+'/'+ref.plannedCount+'건 · 미검증':'선택한 보고서의 가설 검토만 연결 가능';
+  $('smContributionInfo').textContent=ref?'회의 기준 검토 v'+ref.reviewVersion+' · '+ref.reviewAsOf+' · '+researchIndexLabel(ref.ticker)+' · '+ref.horizonDays+'일 · 동일 표본 '+ref.n+'/'+ref.plannedCount+'건 · 미검증':'선택한 보고서의 가설 검토만 연결 가능';
   options('smSelect',tasks.map(t=>[t.id,t.title+' · '+names[t.history.at(-1).status]]));
   options('smEvidence',[['','연결 자료 없음'],...records.filter(r=>r.body.split(/\r?\n/).includes('연구과제 ID: '+$('smSelect').value)).map(r=>[r.id,r.title||r.id])]);
   const root=$('smHistory');root.replaceChildren();

@@ -1,3 +1,4 @@
+import {researchIndexLabel} from './phase2-research-display.mjs';
 // Synthetic local analysis only. History is isolated from ordinary hypothesis reviews.
 import {createHypothesisContributionHistory,summarizeContributionHistory,classifyContributionHistory} from '../analysis/shared-hypothesis-contribution.mjs';
 export function attachHypothesisContribution({get,getRecords,openOriginal}){
@@ -24,7 +25,7 @@ export function attachHypothesisContribution({get,getRecords,openOriginal}){
    text(a,'h4',r.title||Array.from(r.body).slice(0,70).join(''));
    text(a,'p',states[review.status]+' · 검토 '+review.reviewCount+'회 · 입력 표본 조건 충족 '+review.eligibleCount+'회');
    const last=review.latest;
-   if(last){text(a,'p','최근 v'+last.version+' · '+last.asOf+' · '+last.ticker+' · '+(last.mode==='declared-issued'?'발행 선언':'사후 모의')+' · '+last.horizonDays+'일 · 동일 표본 '+last.n+'/'+last.plannedCount+'건');text(a,'p','절대오차 감소 '+number(last.maeImprovement,'%p')+' · 방향 적중률 변화 '+number(last.directionChangePctPoints,'%p'));}
+   if(last){text(a,'p','최근 v'+last.version+' · '+last.asOf+' · '+researchIndexLabel(last.ticker)+' · '+(last.mode==='declared-issued'?'발행 선언':'사후 모의')+' · '+last.horizonDays+'일 · 동일 표본 '+last.n+'/'+last.plannedCount+'건');text(a,'p','절대오차 감소 '+number(last.maeImprovement,'%p')+' · 방향 적중률 변화 '+number(last.directionChangePctPoints,'%p'));}
    text(a,'p','합성 검토 · 실제 모델·경보 반영 불가');
    const b=text(a,'button','연구 원본 및 검토 열기');b.type='button';b.onclick=()=>{openOriginal(r.id);root.open=true;};
   }
@@ -38,7 +39,7 @@ export function attachHypothesisContribution({get,getRecords,openOriginal}){
   for(const run of [...rows].reverse()){
    const r=run.result,p=run.packet,a=text(out,'article','');a.className='claim';
    text(a,'h4','기여도 검토 v'+run.version);
-   text(a,'p',run.asOf+' · '+r.ticker+' · '+(r.mode==='declared-issued'?'발행 선언':'사후 모의')+' · '+p.plan.horizonDays+'일');
+   text(a,'p',run.asOf+' · '+researchIndexLabel(r.ticker)+' · '+(r.mode==='declared-issued'?'발행 선언':'사후 모의')+' · '+p.plan.horizonDays+'일');
    text(a,'p','동일 표본 '+r.n+'/'+r.plannedCount+'건 · 제외 '+(r.plannedCount-r.n)+'건 · '+(r.minimumSampleMet?'입력 표본 조건 충족':'입력 표본 또는 기간 부족')+' · 전체 표본 확보 여부 미확인');
    const compare=(title,vals,fmt,max)=>{text(a,'h5',title);for(let i=0;i<2;i++){const line=text(a,'p',(i?'가설 추가 모델 ':'기존 모델 ')+[p.baseline.id,p.augmented.id][i]+' · '+fmt(vals[i]));if(vals[i]!==null){const meter=document.createElement('meter');meter.min=0;meter.max=max;meter.value=vals[i];meter.setAttribute('aria-label',title+' '+(i?'가설 추가':'기존'));meter.style.width='100%';line.append(meter);}}};
    compare('평균 절대오차 (낮을수록 작음)',[r.baselineMae,r.augmentedMae],v=>number(v,'%p'),Math.max(1,r.baselineMae??0,r.augmentedMae??0));

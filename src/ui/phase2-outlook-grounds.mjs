@@ -1,3 +1,4 @@
+import {researchIndexLabel} from './phase2-research-display.mjs';
 import {reviewRegimeHistory} from '../analysis/phase2-regime-review.mjs';
 import {adjacentOutlooks,endpointRatio} from '../analysis/phase2-outlook-intervals.mjs';
 import {LONG_HORIZONS} from '../analysis/phase2-long-scenarios.mjs';
@@ -242,7 +243,7 @@ export function mountOutlookGrounds(){
    saved.set(r.months,horizonGroundsSummary(r,notes.map(n=>n.field.value),selected));
    drawMatrix();
    report.replaceChildren();
-   add(report,'h4',r.ticker+' · '+r.months+'개월 · '+r.targetDate+' 목표일 가정');
+   add(report,'h4',researchIndexLabel(r.ticker)+' · '+r.months+'개월 · '+r.targetDate+' 목표일 가정');
    for(const n of notes)add(report,'p',n.caption.textContent+' · '+(n.field.value.trim()||'미입력'));
    const names={optimistic:'낙관',base:'기준',pessimistic:'비관'};
    for(const row of r.rows)add(report,'p',names[row.scenario]+' · 지수 '+(row.indexReturnPct===null?'미입력':row.indexReturnPct+'%')+' · 위험자산 '+(row.assetReturnPct===null?'미입력':row.assetReturnPct+'%'));

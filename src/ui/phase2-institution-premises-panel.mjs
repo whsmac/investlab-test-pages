@@ -1,3 +1,4 @@
+import {researchIndexLabel} from './phase2-research-display.mjs';
 import {boundedSessions} from '../analysis/phase2-bounded-sessions.mjs';
 import {DROP_FORMAT,reviewInstitutionWarnings,reviewInstitutionPremises,reviewInstitutionDirections,DIRECTION_FORMAT,reviewInstitutionPublishedPaths,PUBLISHED_PATH_FORMAT,reviewInstitutionAvailability,AVAILABILITY_FORMAT} from '../analysis/phase2-evidence-crosschecks.mjs';
 const $=id=>document.getElementById(id),add=(p,t,s='')=>{const n=document.createElement(t);n.textContent=s;p.append(n);return n;};
@@ -113,12 +114,12 @@ function drawCitations(root,c){
  }
  for(const o of c.origins)if(o.refs.length>1)add(box,'p',o.id+' · 반복 포함 '+o.refs.length+'건 · '+o.refs.map(x=>x.reportId+' / '+x.version+' / '+x.id).join(', '));
 }
-function draw(r){const root=$('ipOutput');drawCitations(root,r.citations);add(root,'p','동일 목표·시나리오·단위의 연속 발표 '+r.rows.length+'쌍 · 연결되지 않은 메모 '+r.unlinkedNotes+'건');drawPremiseTrails(root,r.trails);for(const x of r.rows){const d=add(root,'details');add(d,'summary',x.after.institution+' · '+x.after.ticker+' · '+x.after.target+' · '+x.after.scenario);add(d,'p',x.before.id+' · '+x.before.publishedAt+' · '+x.before.value+' → '+x.after.id+' · '+x.after.publishedAt+' · '+x.after.value+' · 수치 차이 '+(x.change??'미확인')+' '+x.after.unit);if(!x.premises.length)add(d,'p','발표 당시 전제 근거 미확보');add(d,'p','8개 전제 주제 중 양쪽 비교 '+x.coverage.compared+'개 · 문구 변경 '+x.coverage.changed+'개 · 비교 불가 '+x.coverage.unknown+'개 (누락된 실제 위험으로 단정하지 않음)');drawPremiseOutcome(d,x);drawPremiseTiming(d,x);drawErrorReview(d,x);const reasons={missing:'근거 미입력','source-mismatch':'원문 주소 불일치',late:'발표 이후 가용',declared:'연결 선언'};for(const v of x.topicAudit.filter(t=>t.state==='unknown'))add(d,'p',labels[v.topic]+' · 직전 '+reasons[v.beforeStatus]+' / 변경 '+reasons[v.afterStatus]);for(const p of x.premises){add(d,'h4',labels[p.topic]+' · '+labels[p.state]);for(const [k,v] of [['직전',p.before],['변경',p.after]]){add(d,'p',k+': '+(v?v.premise+' · 변경 이유 '+(v.revisionReason??'미확인')+' · 가용 '+v.availableAt:'미확인'));if(v){const a=add(d,'a','선언 원문');a.href=v.sourceUrl;a.target='_blank';a.rel='noopener noreferrer';a.referrerPolicy='no-referrer';}}}}
+function draw(r){const root=$('ipOutput');drawCitations(root,r.citations);add(root,'p','동일 목표·시나리오·단위의 연속 발표 '+r.rows.length+'쌍 · 연결되지 않은 메모 '+r.unlinkedNotes+'건');drawPremiseTrails(root,r.trails);for(const x of r.rows){const d=add(root,'details');add(d,'summary',x.after.institution+' · '+researchIndexLabel(x.after.ticker)+' · '+x.after.target+' · '+x.after.scenario);add(d,'p',x.before.id+' · '+x.before.publishedAt+' · '+x.before.value+' → '+x.after.id+' · '+x.after.publishedAt+' · '+x.after.value+' · 수치 차이 '+(x.change??'미확인')+' '+x.after.unit);if(!x.premises.length)add(d,'p','발표 당시 전제 근거 미확보');add(d,'p','8개 전제 주제 중 양쪽 비교 '+x.coverage.compared+'개 · 문구 변경 '+x.coverage.changed+'개 · 비교 불가 '+x.coverage.unknown+'개 (누락된 실제 위험으로 단정하지 않음)');drawPremiseOutcome(d,x);drawPremiseTiming(d,x);drawErrorReview(d,x);const reasons={missing:'근거 미입력','source-mismatch':'원문 주소 불일치',late:'발표 이후 가용',declared:'연결 선언'};for(const v of x.topicAudit.filter(t=>t.state==='unknown'))add(d,'p',labels[v.topic]+' · 직전 '+reasons[v.beforeStatus]+' / 변경 '+reasons[v.afterStatus]);for(const p of x.premises){add(d,'h4',labels[p.topic]+' · '+labels[p.state]);for(const [k,v] of [['직전',p.before],['변경',p.after]]){add(d,'p',k+': '+(v?v.premise+' · 변경 이유 '+(v.revisionReason??'미확인')+' · 가용 '+v.availableAt:'미확인'));if(v){const a=add(d,'a','선언 원문');a.href=v.sourceUrl;a.target='_blank';a.rel='noopener noreferrer';a.referrerPolicy='no-referrer';}}}}
  const common=add(root,'section');common.dataset.commonPremiseWindows='true';
  add(common,'h3','월별 그룹 전제 문구 변경 비교');add(common,'p','같은 UTC월·목표·시나리오·단위별 입력 비교. 실제 공통 위험이나 동시 하향 신호로 해석하지 않습니다. 전체 '+r.commonTopicWindows.length+'개 비교창 · 최대 50개 표시.');
  for(const w of r.commonTopicWindows.slice(0,50)){
   const c=add(common,'article');c.className='claim';c.dataset.commonPremiseWindow=w.month;
-  add(c,'h4',w.month+' · '+w.ticker+' · '+w.target+' ('+w.precision+') · '+w.scenario+' · '+w.unit+(w.unit==='return_pct'?' · 기준 '+(w.baseDate??'미확인')+' / '+(w.baseValue??'미확인'):''));
+  add(c,'h4',w.month+' · '+researchIndexLabel(w.ticker)+' · '+w.target+' ('+w.precision+') · '+w.scenario+' · '+w.unit+(w.unit==='return_pct'?' · 기준 '+(w.baseDate??'미확인')+' / '+(w.baseValue??'미확인'):''));
   add(c,'p','수치 수정 비교 '+w.comparableGroups+' / '+w.receivedGroups+'개 그룹 · 하향 '+w.downGroups+'개 · 제외 '+w.excluded.length+'개');
   if(w.revisions.length){
    const compare=add(c,'section');compare.dataset.reasonComparison=w.month;
@@ -163,7 +164,7 @@ function drawDirections(r){
  add(root,'p','입력 발표 건수이며 기관별 컨센서스 또는 실제 전망 확률이 아닙니다. 방향을 수치나 문장으로 자동 추정하지 않습니다.');
  for(const x of r.rows){
   const d=x.record,e=x.evidence,a=add(root,'article');a.className='claim';a.dataset.directionStatement=d.id;
-  add(a,'h4',d.institution+' · '+d.ticker+' · '+d.target+' · '+d.scenario);
+  add(a,'h4',d.institution+' · '+researchIndexLabel(d.ticker)+' · '+d.target+' · '+d.scenario);
   add(a,'p','발표 '+d.publishedAt+' · 방향 '+direction[x.direction]+' · '+reasons[x.status]);
   add(a,'p','방향 원문: '+(e?.directionQuote??'미확인'));add(a,'p','판단 근거: '+(e?.basis??'미확인'));add(a,'p','조건: '+(e?.conditions??'미확인'));add(a,'p','불확실성: '+(e?.uncertainty??'미확인'));
   add(a,'p','투자비중 원문: '+(e?.allocationOutlook??'미확인')).dataset.qualitativeAllocation=d.id;
@@ -181,7 +182,7 @@ function drawPublishedPaths(r){
  add(root,'h3','기관 원문 발표 경로 및 수치 범위');add(root,'p','원문에 명시된 날짜별 점과 수치 범위만 별도 표시합니다. 점 사이의 가격 경로를 보간하지 않습니다. 원문 독립 검증 전이며 기존 통계와 모델에 반영하지 않습니다.');
  for(const x of r.rows){
  const a=add(root,'article');a.className='claim';a.dataset.publishedPathId=x.statementId;const d=x.record,e=x.evidence;
- add(a,'h4',d?d.institution+' · '+d.ticker+' · '+d.target+' · '+d.scenario:x.statementId);
+ add(a,'h4',d?d.institution+' · '+researchIndexLabel(d.ticker)+' · '+d.target+' · '+d.scenario:x.statementId);
  if(!e){add(a,'p','표시 보류 · '+reasons[x.status]);continue;}
  add(a,'p','발표 '+d.publishedAt+' · 원문 가용 '+e.availableAt);add(a,'p','원문 발췌: '+e.sourceQuote);
  const dates=[...e.points.map(p=>p.date),...e.ranges.flatMap(p=>[p.start,p.end])].map(t=>Date.parse(t+'T00:00:00Z')),vs=[...e.points.map(p=>p.value),...e.ranges.flatMap(p=>[p.low,p.high])],loT=Math.min(...dates),hiT=Math.max(...dates),lo=Math.min(...vs),hi=Math.max(...vs);
@@ -200,7 +201,7 @@ function drawPublishedPaths(r){
 function drawAvailability(r){
  const root=$('ipOutput'),labels={missing:'가용시각 근거 미확보','source-mismatch':'발표 원문 주소 불일치','publication-mismatch':'발표 시각 불일치','before-publication':'공개 발표 이전 가용 선언 보류','after-cutoff':'조회 기준시각 이후 가용 선언 제외','declared-local':'입력 선언 · 독립 검증 전'};
  add(root,'h3','발표별 최초 이용가능 시각 검토');add(root,'p','발표 시각과 최초 공개 이용가능 시각은 별개입니다. 선언된 근거만 표시하며 실제 과거 가용성·예측성과·모델 반영을 입증하지 않습니다. 연결되지 않은 근거 '+r.unlinkedNotes+'건 · 미래 발표 제외 '+r.futureStatements+'건');
- for(const x of r.rows){const d=x.record,a=add(root,'article');a.className='claim';a.dataset.availabilityStatement=d.id;add(a,'h4',d.institution+' · '+d.ticker+' · '+d.target+' ('+d.precision+')');add(a,'p','발표 '+d.publishedAt);add(a,'p','최초 이용가능 시각 '+(x.evidence?x.evidence.availableAt:'미확인')+' · '+labels[x.status]);if(x.evidence)add(a,'p','입력 근거 '+x.evidence.evidenceRef);const link=add(a,'a','발표 원문: '+d.sourceTitle);link.href=d.sourceUrl;link.target='_blank';link.rel='noopener noreferrer';link.referrerPolicy='no-referrer';}
+ for(const x of r.rows){const d=x.record,a=add(root,'article');a.className='claim';a.dataset.availabilityStatement=d.id;add(a,'h4',d.institution+' · '+researchIndexLabel(d.ticker)+' · '+d.target+' ('+d.precision+')');add(a,'p','발표 '+d.publishedAt);add(a,'p','최초 이용가능 시각 '+(x.evidence?x.evidence.availableAt:'미확인')+' · '+labels[x.status]);if(x.evidence)add(a,'p','입력 근거 '+x.evidence.evidenceRef);const link=add(a,'a','발표 원문: '+d.sourceTitle);link.href=d.sourceUrl;link.target='_blank';link.rel='noopener noreferrer';link.referrerPolicy='no-referrer';}
  $('ipStatus').textContent='가용시각 입력 근거 검토 · 실제 최초 가용성 독립 검증 0건 · 모델 반영 없음';
 }
 
@@ -211,7 +212,7 @@ const citationGuide=add(disclosure,'p','위험 언급을 확인한 메모에 cit
 warnHelp.after(citationGuide);
 function drawWarnings(result){
  const root=$('ipOutput');
- add(root,'h3',result.ticker+' · '+result.threshold+'% 이상 급락 전 명시 경고 검토');
+ add(root,'h3',researchIndexLabel(result.ticker)+' · '+result.threshold+'% 이상 급락 전 명시 경고 검토');
  add(root,'p','발표 전후 각 30일 이내의 연속 입력 종가를 사용하며 목표일까지 비교합니다. 앞선 하락이 있거나 발표일과 하락 구간이 겹치면 적중에서 제외합니다.');
  add(root,'p','분모는 후속 급락이 관측되고 경고 여부를 확인한 발표 수입니다. 같은 급락이 여러 발표와 연결될 수 있습니다. 미관측을 오경보로 간주하지 않습니다. 표본 수와 자료 누락의 한계로 신뢰도 등급은 보류합니다.');
  const labels={advance:'사전 경고 일치',miss:'경고 없음 · 이후 급락',unknown:'경고 여부 미확인',mismatch:'발표 원문 불일치',late:'발표 후 근거',overlap:'발표일 중첩', 'after-drop':'급락 이후 발표',pending:'비교 기간 미종료','no-followup':'후속 관측 부족',unobserved:'후속 급락 미관측'};

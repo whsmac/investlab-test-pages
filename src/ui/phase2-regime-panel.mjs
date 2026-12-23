@@ -1,3 +1,4 @@
+import {researchIndexLabel} from './phase2-research-display.mjs';
 import {regimeTransitionLeads,regimePublicationTrail,regimeUpdateContrast,regimeMonthlyContext,regimeAgeReview,compareJointReleases,regimeSourceSensitivity,regimeCaseContext,compareRegimeUpdates,regimeCheckpoints,inspectRegimeCheckpoint,regimeAfterPrices,regimeOutcomeComparison} from '../analysis/phase2-regime-checkpoints.mjs';
 import {selectOutlookSource} from './phase2-outlook-grounds.mjs';
 import {setCycleSource,focusCycleControl} from './phase2-plan-cycle.mjs';
@@ -208,7 +209,7 @@ function renderCheckpoints(root,review){
   const observed=regimeAfterPrices(review,p.id,readLongResearchPriceContext());
   if(observed){
    const follow=add(after,'section','');follow.id='rgAfterPrices';
-   add(follow,'h4','판단 이후 '+review.ticker+' 시장 흐름');
+   add(follow,'h4','판단 이후 '+researchIndexLabel(review.ticker)+' 시장 흐름');
    add(follow,'p',observed.start?'판단 당일을 제외한 첫 관측 종가 '+observed.start+' 기준입니다.':'판단 후 7일 이내 첫 종가가 없어 계산을 보류합니다.');
    for(const x of observed.periods){
     const text=x.status==='observed'?x.end+' · 변화율 '+fmt(x.change)+'% · 최대 낙폭 '+fmt(x.drawdown)+'%'+(x.bottom?' ('+x.bottom+')':''):

@@ -1,3 +1,4 @@
+import {researchIndexLabel} from './phase2-research-display.mjs';
 import {reviewMacroCredit} from '../analysis/phase2-macro-credit.mjs';
 import {CORE_INDICATORS} from '../analysis/phase2-core-indicators.mjs';
 const $=id=>document.getElementById(id),add=(p,t,s='')=>{const n=document.createElement(t);n.textContent=s;p.append(n);return n;};
@@ -8,7 +9,7 @@ function clear(){++epoch;$('maCreditFile').value='';$('maCreditOutput').replaceC
 function table(root,headers){const w=add(root,'div');w.className='wave-scroll';const t=add(w,'table'),h=add(add(t,'thead'),'tr');for(const v of headers)add(h,'th',v);return add(t,'tbody');}
 function row(t,a){const tr=add(t,'tr');for(const x of a)add(tr,'td',String(x));}
 const changeLabels={entered:'충족 전환',exited:'충족 해제',unchanged:'판정 유지',reused:'같은 관측 재사용',revision:'동일 관측일 수정판',older:'이전 관측으로 후퇴',new:'새 관측',missing:'자료 부족',unknown:'미확인',uncomparable:'수정판 또는 관측일 후퇴로 전환 판단 보류'};
-function draw(r){const root=$('maCreditOutput');add(root,'p',r.ticker+' · '+r.from+' → '+r.to+' · 지수 관측점 수익률 '+fmt(r.indexReturnPct)+'%');add(root,'p','10년−2년 금리차 '+fmt(r.snapshots[0].spreadBp)+' → '+fmt(r.snapshots[1].spreadBp)+' bp · 변화 '+fmt(r.spreadChangeBp)+' bp (동일 관측일 금리만 결합)');
+function draw(r){const root=$('maCreditOutput');add(root,'p',researchIndexLabel(r.ticker)+' · '+r.from+' → '+r.to+' · 지수 관측점 수익률 '+fmt(r.indexReturnPct)+'%');add(root,'p','10년−2년 금리차 '+fmt(r.snapshots[0].spreadBp)+' → '+fmt(r.snapshots[1].spreadBp)+' bp · 변화 '+fmt(r.spreadChangeBp)+' bp (동일 관측일 금리만 결합)');
  if(r.curve){
   const c=r.curve;
   add(root,'p','금리차 변화 분해 · 10년물 '+fmt(c.longBp)+' bp − 2년물 ('+fmt(c.shortBp)+' bp) = '+fmt(c.spreadBp)+' bp');
