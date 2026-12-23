@@ -1,3 +1,4 @@
+import {statementTracker} from './phase2-statement-dates.mjs';
 import {researchIndexLabel} from './phase2-research-display.mjs';
 import {MARKET_INDEX_NAMES} from '../analysis/market-overview.mjs';
 import {eventAnchorKey} from '../analysis/phase2-forecast-events.mjs';
@@ -43,12 +44,18 @@ function sourceLabel(s){return data.local?'개인 기기 자료 · '+(data.manua
 // Only the displayed slice changes; anchor, event identity, calculations and evidence remain full-window.
 function drawSpecialistRange(root,rows,series,options){
  const anchorDate=rows[options.selectedIndex]?.date??null;
+ const ticker=$('ticker').value;
+ const relative=series[0].key==='value';
+ const source=data.series[ticker];
+ const prices=relative?(source.rows??source.segments.flat()):rows;
  return mountEventRange(root,rows,series,options,{
   coordinateLabel:'사례 입력 관측점',
   description:'사례의 표시기간만 조절합니다. 사건 기준일·전체 사례 수·고점/저점·회복 및 연구조건은 유지합니다. 기준일이 표시 밖이면 마지막 표시 관측점을 선택합니다.',
   renderChart:(surface,shown,keys,opts)=>{
    const anchor=shown.findIndex(r=>r.date===anchorDate);
-   drawTrackerChart(surface,shown,keys,{...opts,selectedIndex:anchor<0?null:anchor});
+   const points=relative?shown.map(r=>({date:r.date,actual:r.value})):shown;
+   const onPlot=statementTracker(points,{ticker,prices,returnChart:relative});
+   drawTrackerChart(surface,shown,keys,{...opts,onPlot,selectedIndex:anchor<0?null:anchor});
   }
  });
 }
