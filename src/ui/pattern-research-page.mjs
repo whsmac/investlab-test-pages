@@ -1,3 +1,4 @@
+import {statementTracker} from './phase2-statement-dates.mjs';
 import {researchTradingPeriod} from './phase2-research-display.mjs';
 import {mountPatternModelChoices} from './phase2-pattern-model-choices.mjs';
 import {episodeChangeLedger} from '../analysis/phase2-pattern-window.mjs';
@@ -71,8 +72,12 @@ function mountFollowupEventScope(id,plottedRows,baseDate,cutoff,surface){
  refreshFollowupHistoricalEvents();refreshFollowupExpandedEvents();
 }
 function mountFollowupRange(id,rows,lines,options,baseDate,cutoff){
+ const sourceRows=series()?.rows??[];
  mountEventRange($(id),rows,lines,options,{description:'그래프 표시기간만 변경합니다. 원래 분석 기준일·공개한 관측범위·추적 결과와 표는 그대로 유지합니다.',renderChart:(surface,shown,series,opts)=>{
-  closeLinkedFollowupPopup();closeExpandedCandidatePopup();drawTrackerChart(surface,shown,series,opts);mountFollowupEventScope(id,rows,baseDate,cutoff,surface);
+  closeLinkedFollowupPopup();closeExpandedCandidatePopup();
+  const prices=['NDX','SPX'].includes($('symbol').value)?followupObservedScope(sourceRows,shown,{baseDate,cutoff}):[];
+  const onPlot=statementTracker(shown,{prices,through:cutoff,returnChart:true});
+  drawTrackerChart(surface,shown,series,{...opts,onPlot});mountFollowupEventScope(id,rows,baseDate,cutoff,surface);
  }});
 }
 function clearExpandedPatternMaps(){clearFollowupExpandedEvents();

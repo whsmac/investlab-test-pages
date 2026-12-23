@@ -52,7 +52,7 @@ export function trackerPathGroups(rows,key,plotPixels){
  }
  flushRun();return {groups,dense,rendered:groups.reduce((n,r)=>n+r.length,0)};
 }
-export function drawTrackerChart(root,rows,series,{title='성과 추세',digits=1,onSelect=null,selectedIndex=null,band=null,emphasisKey=null,researchDates=false,markers=[],fixedBounds=null,onMarkerSelect=null,groupDenseMarkers=false,selectMarkerDate=false,historicalEvents=[],onHistoricalEventSelect=()=>{},historicalMarkerTopOffset=0,expandedHistoricalEvents=[],onExpandedHistoricalSelect=()=>{}}={}){
+export function drawTrackerChart(root,rows,series,{title='성과 추세',digits=1,onSelect=null,selectedIndex=null,band=null,emphasisKey=null,researchDates=false,markers=[],fixedBounds=null,onMarkerSelect=null,groupDenseMarkers=false,selectMarkerDate=false,historicalEvents=[],onHistoricalEventSelect=()=>{},historicalMarkerTopOffset=0,expandedHistoricalEvents=[],onExpandedHistoricalSelect=()=>{},onPlot=null}={}){
  observers.get(root)?.disconnect();observers.delete(root);historicalEventSetters.delete(root);expandedHistoricalEventSetters.delete(root);expandedHistoricalScopes.delete(root);
  root.replaceChildren();const bounds=visibleValueBounds(rows,series.map(s=>s.key),{fixed:fixedBounds});
  if(!rows.length||!bounds){root.textContent='확인 가능한 자료 없음';return;}
@@ -75,11 +75,12 @@ export function drawTrackerChart(root,rows,series,{title='성과 추세',digits=
  function pick(i){i=Math.max(0,Math.min(rows.length-1,i));const row=rows[i];cursor.setAttribute('x1',x(i));cursor.setAttribute('x2',x(i));cursor.setAttribute('visibility','visible');detail.textContent=row.date+' · '+series.map(s=>s.label+' '+(Number.isFinite(row[s.key])?f(row[s.key]):'미확인')).join(' / ')+(researchDates&&rows.length&&/^\d{4}-\d{2}-\d{2}$/.test(row.date)?' · '+series.map(s=>s.label+' '+observedChangeText(rows,i,s.key,s.changeUnit??'',digits,{relativePercent:s.relativePercent!==false})).join(' / '):'');if(typeof onSelect==='function')onSelect(row);return i}
  let selected=selectedIndex===null?rows.length-1:Math.max(0,Math.min(rows.length-1,selectedIndex));g.setAttribute('tabindex','0');const selectPointer=event=>{const rect=g.getBoundingClientRect();if(rect.width>0)selected=pick(Math.round(((event.clientX-rect.left)*width/rect.width-l)/(width-l-r)*(rows.length-1)))};g.addEventListener('pointermove',selectPointer);g.addEventListener('pointerdown',selectPointer);g.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();selected=pick(selected+(e.key==='ArrowRight'?1:-1))}});
  const legend=document.createElement('p');series.forEach((s,j)=>{const span=document.createElement('span');span.style.color=s.color||colors[j%colors.length];span.textContent='● '+s.label+'　';legend.append(span)});root.append(g,legend,detail);pick(selected);mountMarkerTypes(root,markers.flatMap(m=>m.parts?m.parts.map(p=>p.family):m.family?[m.family]:[]),hidden,renderMarkers);
+ if(onPlot)onPlot(root,g,{x:date=>dateIndex.has(date)?x(dateIndex.get(date)):null,y,top:t,bottom:height-b});
  if(typeof ResizeObserver==='function'){
   const observer=new ResizeObserver(()=>{
    if(g.parentNode!==root){observer.disconnect();return;}
    const actual=root.clientWidth;
-   if(actual>=220&&Math.abs(actual-width)>2)drawTrackerChart(root,rows,series,{title,digits,onSelect,selectedIndex:selected,band,emphasisKey,researchDates,markers,fixedBounds,onMarkerSelect,groupDenseMarkers,selectMarkerDate,historicalEvents,onHistoricalEventSelect,historicalMarkerTopOffset,expandedHistoricalEvents,onExpandedHistoricalSelect});
+   if(actual>=220&&Math.abs(actual-width)>2)drawTrackerChart(root,rows,series,{title,digits,onSelect,selectedIndex:selected,band,emphasisKey,researchDates,markers,fixedBounds,onMarkerSelect,groupDenseMarkers,selectMarkerDate,historicalEvents,onHistoricalEventSelect,historicalMarkerTopOffset,expandedHistoricalEvents,onExpandedHistoricalSelect,onPlot});
   });
   observers.set(root,observer);observer.observe(root);
  }

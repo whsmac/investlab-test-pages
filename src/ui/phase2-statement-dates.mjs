@@ -1,3 +1,4 @@
+import {statementDates} from '../analysis/phase2-statement-dates.mjs';
 // Separate historical references from error attribution and event-anchor selection.
 const tag=(parent,name,text)=>{
  const el=document.createElement(name);
@@ -7,13 +8,13 @@ const tag=(parent,name,text)=>{
 };
 const names={hike:'인상',cut:'인하',hold:'동결'};
 const fmt=n=>n.toLocaleString('ko-KR',{maximumFractionDigits:4});
-export function showStatementDates(root,graph,events,{x,y,top,bottom,markers=true,models=[]}){
+export function showStatementDates(root,graph,events,{x,y,top,bottom,markers=true,models=[],plottedValue=e=>e.value}){
  if(!events.length)return;
  const panel=tag(root,'details','');
  panel.dataset.policyDates='';
  panel.style.overflowWrap='anywhere';
  tag(panel,'summary','미 연준 금리 결정 · 보관 발표 '+events.length+'건');
- tag(panel,'p','뉴욕 발표일 기준 일부 기록입니다. '+(markers?'금색 세로선은 발표일, 원은 같은 날의 입력 지수입니다. ':'')+'예측오차의 원인이나 당시 이용 가능성을 확인한 자료는 아닙니다.');
+ tag(panel,'p','뉴욕 발표일 기준 일부 기록입니다. '+(markers?'금색 세로선은 발표일, 원은 같은 날의 관측 위치입니다. ':'')+'예측오차의 원인이나 당시 이용 가능성을 확인한 자료는 아닙니다.');
  const group=document.createElementNS(graph.namespaceURI,'g');
  group.setAttribute('pointer-events','none');
  group.setAttribute('aria-hidden','true');
@@ -26,10 +27,11 @@ export function showStatementDates(root,graph,events,{x,y,top,bottom,markers=tru
  const entries=[];
  for(const e of events){
   const xx=x(e.date);
-  const path=markers?mark('line',{x1:xx,x2:xx,y1:top,y2:bottom,stroke:'#f6c452','stroke-width':1.3,'stroke-dasharray':'3 3','data-policy-date':e.date}):null;
-  if(markers&&e.value!==null)mark('circle',{cx:xx,cy:y(e.value),r:5,fill:'none',stroke:'#f6c452','stroke-width':1.8,'data-policy-observed':e.date});
+  const path=markers&&Number.isFinite(xx)?mark('line',{x1:xx,x2:xx,y1:top,y2:bottom,stroke:'#f6c452','stroke-width':1.3,'stroke-dasharray':'3 3','data-policy-date':e.date}):null;
+  const value=plottedValue(e);
+  if(path&&Number.isFinite(value))mark('circle',{cx:xx,cy:y(value),r:5,fill:'none',stroke:'#f6c452','stroke-width':1.8,'data-policy-observed':e.date});
   const block=tag(panel,'div','');
-  const title=e.date+' · '+names[e.action]+(e.changeBp?' '+Math.abs(e.changeBp)/100+'%p':'')+' · '+e.lowerPct+'~'+e.upperPct+'%';
+  const title=e.date+(!Number.isFinite(xx)?' (날짜 좌표 없음)':'')+' · '+names[e.action]+(e.changeBp?' '+Math.abs(e.changeBp)/100+'%p':'')+' · '+e.lowerPct+'~'+e.upperPct+'%';
   const toggle=tag(block,'button',title);
   toggle.type='button';
   toggle.style.cssText='min-height:48px;font-size:17px;max-width:100%;white-space:normal;text-align:left';
@@ -59,4 +61,17 @@ export function showStatementDates(root,graph,events,{x,y,top,bottom,markers=tru
  }
  if(markers)graph.append(group);
  panel.ontoggle=()=>{if(!panel.open)for(const reset of entries)reset(false);};
+}
+
+// A tracker spaces observations by index. Without a matching row, only list the date.
+export function statementTracker(rows,{through=rows.at(-1)?.date,prices=rows,returnChart=false}={}){
+ if(!rows.length||!prices.length)return null;
+ const from=rows[0].date,to=rows.at(-1).date;
+ const plotted=new Set(rows.map(p=>p.date));
+ const observed=prices.filter(p=>plotted.has(p.date)).map(p=>({date:p.date,value:p.close}));
+ const events=statementDates({from,to,observed,baseDate:through,asOf:new Date().toISOString()});
+ if(!events.length)return null;
+ const returns=returnChart?new Map(rows.map(p=>[p.date,p.actual])):null;
+ return (root,graph,axis)=>showStatementDates(root,graph,events,{...axis,
+  plottedValue:e=>returns&&e.value!==null?returns.get(e.date):e.value});
 }

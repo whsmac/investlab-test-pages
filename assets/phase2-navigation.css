@@ -122,3 +122,4 @@ dialog.phase2-finder{
  font-size:17px;line-height:1.4;white-space:normal;overflow-wrap:anywhere
 }
 .event-range-steps button:disabled{opacity:.55;cursor:default}
+.oe-markers-hidden [data-policy-date],.oe-markers-hidden [data-policy-observed]{display:none}

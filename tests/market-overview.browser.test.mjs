@@ -20,8 +20,36 @@ test('overview distinguishes real fixed research from optional fixture prices an
  assert.match(await dates.innerText(),/로컬 입력.*나스닥100.*2020-04-29.*S&P500.*미확인/);
  assert.equal(await analysisTime.innerText(),'미확인');
  assert.match(await page.locator('#obsNDX').innerText(),/관측 기준일 2020-04-29 · 219/);assert.match(await page.locator('#obsNDX').innerText(),/1관측일 \+0\.46% · 2020-04-28 ~ 2020-04-29/);assert.match(await page.locator('#obsNDX').innerText(),/1주 \(5관측일\) \+2\.34% · 2020-04-24 ~ 2020-04-29/);assert.match(await page.locator('#obsNDX').innerText(),/1개월 \(20관측일\) \+10\.05% · 2020-04-09 ~ 2020-04-29/);assert.match(await page.locator('#observationStatus').innerText(),/실시간 시세 아님/);assert.match(await page.locator('#observationStatus').innerText(),/로컬 입력자료 \(실제·가상 여부 미확인\)/);assert.match(await page.locator('#chartNDX').innerText(),/로컬 입력 흐름/);assert.match(await page.locator('#chartNDX svg').getAttribute('aria-label'),/로컬 입력 흐름/);assert.doesNotMatch(await page.locator('#rangeNDX').innerText(),/실제 관측/);assert.equal(await page.locator('#chartSPX svg').count(),0);
+ const coordinateCheck=await page.evaluate(async()=>{
+  const {drawTrackerChart}=await import('./src/ui/pilot-tracker-chart.mjs');
+  const {statementTracker}=await import('./src/ui/phase2-statement-dates.mjs');
+  const host=document.createElement('div');
+  document.body.append(host);
+  try{
+   const prices=['2020-03-02','2020-03-03','2020-03-04'].map((date,i)=>({date,close:1000+i}));
+   const rows=prices.map(({date},i)=>({date,actual:i-1}));
+   const draw=shown=>drawTrackerChart(host,shown,[{key:'actual',label:'수익률'}],{
+    researchDates:true,fixedBounds:[-1,1],onPlot:statementTracker(shown,{prices,returnChart:true})
+   });
+   draw(rows);
+   const dot=host.querySelector('[data-policy-observed]');
+   const centered=+dot.getAttribute('cy')===117;
+   const line=host.querySelector('[data-policy-date]');
+   const aligned=dot.getAttribute('cx')===line.getAttribute('x1');
+   draw([rows[0],rows[2]]);
+   return [centered,aligned,host.querySelectorAll('[data-policy-date]').length,host.querySelector('[data-policy-dates]').textContent.includes('날짜 좌표 없음')];
+  }finally{host.remove();}
+ });
+ assert.deepEqual(coordinateCheck,[true,true,0,true]);
+ const policy=page.locator('#chartNDX [data-policy-date="2020-03-03"]');
+ assert.equal(await policy.count(),1);
+ assert.equal(await page.locator('#chartNDX [data-policy-observed="2020-03-03"]').count(),1);
+ await page.locator('#oeShowMarkers').evaluate(n=>n.click());
+ assert.equal(await policy.isVisible(),false);
+ await page.locator('#oeShowMarkers').evaluate(n=>n.click());
  assert.match(await page.locator('main').innerText(),/검증된 전망 없음/);
  assert.equal(await page.locator('#marketRiskState').innerText(),'판단 보류');assert.match(await page.locator('#peakNDX').innerText(),/2020-04-29.*0일 경과/);assert.match(await page.locator('#rangeNDX').innerText(),/시작 자료 부족/);await page.locator('#overviewPeriod').selectOption('1');assert.match(await page.locator('#rangeNDX').innerText(),/2020-03-29/);await page.locator('[data-overview-ma="20"]').check();assert.equal(await page.locator('#chartNDX [data-series="ma20"]').count(),1);await page.locator('[data-overview-ma="20"]').uncheck();assert.equal(await page.locator('#chartNDX [data-series="ma20"]').count(),0);
+ assert.equal(await policy.count(),0);
  // 24-16 shared anchor import, exact chart date and range synchronization.
  const anchor={format:'INVESTLAB_EVENT_ANCHORS_V1',ticker:'NDX',mode:'decline',source:data.source,calendar:data.calendar,data_as_of:rows.at(-1).date,first_observation:rows[0].date,last_observation:rows.at(-1).date,observation_count:120,calendar_verified:false,first_available_verified:false,backtest_eligible:false,actual_alerts_enabled:false,events:['2020-03-30','2020-04-05'].map(date=>({id:'DD-'+date,observation_date:date,context_cutoff_date:date,kind:'decline'}))};
  await page.locator('#oePanel > summary').click();assert.equal(await page.locator('#oeFile').isDisabled(),true);await page.locator('#oeConsent').check();await page.locator('#oeFile').setInputFiles({name:'anchors.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(anchor))});await page.waitForFunction(()=>document.querySelector('#oeStatus').textContent.includes('1개 연결'));

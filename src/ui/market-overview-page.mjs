@@ -1,3 +1,4 @@
+import {statementTracker} from './phase2-statement-dates.mjs';
 import {publishOverviewEvents} from './overview-event-state.mjs';
 import {mountInstitutionLocalContext} from './phase2-institution-local-context-panel.mjs';
 import {showEventReferencePopup} from './phase2-event-reference-popup.mjs';
@@ -38,6 +39,7 @@ function refreshExpandedChart(t,surface,visible){
  expandedRefresh.set(t,refresh);refresh();
 }
 function renderEventChart(t,surface,rows,series,options){
+ options={...options,onPlot:statementTracker(rows)};
  const list=$('oeList'+t);list.replaceChildren();let events=[];
  // Keep the fixed summary intact; chart extrema follow the actual displayed range.
  const valid=rows.filter(r=>Number.isFinite(r.close)&&r.close>0);
