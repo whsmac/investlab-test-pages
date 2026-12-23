@@ -108,7 +108,8 @@ export function reviewCollectionPacket(packet,{consent=false,asOf}={}){
  };
  const groups=[...new Set(sources.map(s=>s.groupId))].map(groupId=>({groupId,sourceCount:sources.filter(s=>s.groupId===groupId).length,...counts(results.filter(r=>r.groupId===groupId))}));
  const collectionSummary={asOf,recentFrom:new Date(recentFrom).toISOString(),...counts(results),groups,independentlyVerified:false};
- return {collectionSummary,sources,results,registeredSourceCount:sources.length,registeredGroupCount:new Set(sources.map(s=>s.groupId)).size,registryComplete:false,manualRequests:results.filter(r=>r.manualRequest),localReviewCompleteCount:results.filter(r=>r.state==='verified').length,independentVerifiedCount:0,automaticTransportEnabled:false,notificationEnabled:false,modelEligible:false};
+ const missingReports=importantMissingReports(packet,results,asOf);
+ return {missingReports,collectionSummary,sources,results,registeredSourceCount:sources.length,registeredGroupCount:new Set(sources.map(s=>s.groupId)).size,registryComplete:false,manualRequests:results.filter(r=>r.manualRequest),localReviewCompleteCount:results.filter(r=>r.state==='verified').length,independentVerifiedCount:0,automaticTransportEnabled:false,notificationEnabled:false,modelEligible:false};
 }
 
 // Fed local status exchange: a user-supplied observation summary, not a verified acquisition.
@@ -126,4 +127,27 @@ export function reviewFedStatus(packet,{consent=false,asOf}={}){
   return {...s};
  });
  return {asOf:packet.asOf,sources,independentlyVerified:false,modelEligible:false};
+}
+
+// Concise local notice, narrower than the collection desk's manual queue.
+// Use the existing consecutive retry rule, counting only known post-release
+// failures when a publication instant is supplied. Never request a new fetch.
+function importantMissingReports(packet,results,asOf){
+ const recent=new Map();
+ for(const e of packet.events){
+  if(e.kind!=='transient-failure'||instant(e.at)>instant(asOf))continue;
+  if(!recent.has(e.jobId))recent.set(e.jobId,[]);
+  recent.get(e.jobId).push(instant(e.at));
+ }
+ const notices=[];
+ for(const j of results){
+  if(j.priority!=='high'||j.state!=='repeated-failure')continue;
+  const start=instant(j.failureHistory.at(-1).start);
+  const floor=j.publishedAt===null?start:Math.max(start,instant(j.publishedAt));
+  const count=(recent.get(j.id)??[]).filter(t=>t>=floor).length;
+  if(count<2)continue;
+  notices.push({requestId:j.manualRequest.requestId,title:j.title,sourceName:j.sourceName,
+   publishedAt:j.publishedAt,lastAttemptAt:j.lastAttemptAt,count,reason:j.lastFailureReason,purpose:j.purpose,needed:j.needed});
+ }
+ return notices.sort((a,b)=>instant(b.lastAttemptAt)-instant(a.lastAttemptAt)||a.requestId.localeCompare(b.requestId));
 }

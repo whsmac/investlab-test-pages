@@ -1,3 +1,4 @@
+import {renderMissingReports} from './important-missing-reports.mjs';
 import {RECOVERED_INSTITUTIONS,PRIORITY_GROUPS,PRIORITY_DISCOVERY_LINKS,ADDITIONAL_RESEARCH_CANDIDATES,summarizeRecoveredInstitutions,ORIGINAL_REPORT_LIST_FORMAT,reviewOriginalReportList} from '../analysis/phase2-institution-registry.mjs';
 import {reviewCollectionPacket,reviewFedStatus} from '../analysis/phase2-institution-collection.mjs';
 const $=id=>document.getElementById(id);
@@ -12,6 +13,7 @@ function show(){
  const r=reviewCollectionPacket(packet,{consent:true,asOf:new Date().toISOString()});
  $('icStatus').textContent='등록된 출처 '+r.registeredSourceCount+'개 · 상위 그룹 '+r.registeredGroupCount+'개 · 전체 대상 명단 대조 미완료 · 자동수집 및 알림 미가동';
  line(root,'p','입력 자료 검토 완료 '+r.localReviewCompleteCount+'건 · 독립 검증 0건 · 수동 확보 요청 후보 '+r.manualRequests.length+'건');
+ if(r.missingReports.length)renderMissingReports(line(root,'section',''),r.missingReports);
  const sum=r.collectionSummary,summary=line(root,'section','');summary.id='icAcquisitionSummary';
  line(summary,'h3','자료 확보 현황 (입력 기록)');
  line(summary,'p','자동 확보 '+sum.automaticCount+'건 · 수동 확보 '+sum.manualCount+'건 · 최근 7일 신규 '+sum.recentCount+'건 · 검토 대기 '+sum.reviewPendingCount+'건');
@@ -135,3 +137,18 @@ function renderFailures(root,jobs){
  filter.onchange=render;
  render();
 }
+
+function openRequestedCollection(){
+ if(location.hash!=='#institutionCollectionReview')return;
+ const select=$('institutionTab');
+ if(select.value!=='collection'){
+  select.value='collection';
+  select.dispatchEvent(new Event('change',{bubbles:true}));
+ }
+ const details=section.querySelector('details');
+ if(details)details.open=true;
+ section.scrollIntoView({block:'start'});
+}
+window.addEventListener('hashchange',openRequestedCollection);
+if(document.readyState==='complete')openRequestedCollection();
+else window.addEventListener('load',openRequestedCollection,{once:true});

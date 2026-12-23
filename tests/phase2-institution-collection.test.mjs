@@ -156,3 +156,21 @@ test('21-6 no release and access denial never count as acquired and later retrie
  assert.equal(r.manualRequests.length,1);
  assert.equal(r.collectionSummary.retainedRequestCount,0);
 });
+
+test('21-7 only unresolved high priority runs qualify, a registered version cancels the request',()=>{
+ const failures=[e(1,'transient-failure'),e(2,'transient-failure')];
+ const result=view(failures).missingReports;
+ assert.equal(result.length,1);
+ assert.deepEqual(result[0],{requestId:'REQ-job',title:job.title,sourceName:source.name,publishedAt:null,lastAttemptAt:failures[1].at,count:2,reason:failures[1].reason,purpose:job.purpose,needed:job.needed});
+ for(const events of [[failures[0]],[e(1,'rights-blocked')],[...failures,e(3,'manual-submitted','v')],[...failures,e(3,'auto-acquired','v')],[...failures,e(3,'no-new-release'),e(4,'transient-failure')]]){
+  assert.deepEqual(view(events).missingReports,[]);
+ }
+ assert.deepEqual(view(failures,{jobs:[{...job,priority:'normal'}]}).missingReports,[]);
+});
+test('21-7 do not count pre-release or future failures, even in reverse input order',()=>{
+ const events=[e(3,'transient-failure'),e(2,'transient-failure'),e(1,'transient-failure')];
+ const jobs=[{...job,publishedAt:events[1].at}];
+ assert.equal(view(events,{jobs}).missingReports[0].count,2);
+ const packet={format:'INVESTLAB_COLLECTION_LOCAL_V1',sources:[source],jobs,events};
+ assert.deepEqual(reviewCollectionPacket(packet,{asOf:events[1].at,consent:true}).missingReports,[]);
+});

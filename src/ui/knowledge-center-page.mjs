@@ -135,3 +135,6 @@ $('fkiFile').onchange=async()=>{
  }catch(e){if(token===fkiEpoch)$('fkiStatus').textContent='등록 보류: '+e.message;}
 };
 $('fkiAdd').onclick=()=>{try{if(!fkiPacket||!$('fkiConsent').checked||vaultBusy)throw Error('사례 및 등록 조건 확인');const append=fkiPacket.format===PATTERN_CASE_FORMAT?appendPatternCase:fkiPacket.format===INSTITUTION_CASE_FORMAT?appendInstitutionCase:appendForecastCase;const r=append(records,fkiPacket,{consent:true,id:crypto.randomUUID(),now:new Date().toISOString()});records=r.records;display();select(records.find(x=>x.id===r.id&&x.version===1));$('fkiStatus').textContent=r.duplicate?'동일 사례 이미 등록됨 · 중복 없음':'비공개 연구노트 등록 · 서버 전송 없음';}catch(e){$('fkiStatus').textContent='등록 보류: '+e.message;}};
+
+import {mountMissingReports} from './important-missing-reports.mjs';
+mountMissingReports(document.getElementById('knowledgeBriefing'));

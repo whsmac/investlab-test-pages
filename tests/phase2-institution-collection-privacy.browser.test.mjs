@@ -23,3 +23,55 @@ test('collection view clears local input but preserves public registry, blocks d
  await p.evaluate(()=>{const s=document.getElementById('institutionCollectionReview');s.hidden=true;s.hidden=false;});await p.evaluate(async()=>{await window.releaseCollectionFixture();window.restoreCollectionFixture();await new Promise(r=>setTimeout(r,0));});await clean();
  await p.locator('#icConsent').check();await load();await p.waitForFunction(()=>document.getElementById('icResults').textContent.includes('PRIVATE_SYNTHETIC_REPORT'));await p.evaluate(()=>window.dispatchEvent(new Event('pagehide')));await clean();assert.equal(await p.evaluate(()=>localStorage.length+sessionStorage.length),0);assert.deepEqual(outside,[]);assert.deepEqual(errors,[]);
  }finally{await c.close();}}}finally{await b.close();}});
+
+test('21-7 local summary in 08 and 13, collection deep link to 14 without transferring input',async()=>{
+ const b=await chromium.launch();
+ try{for(const width of [320,1280]){
+  const c=await b.newContext({viewport:{width,height:850},serviceWorkers:'block'});
+  const errors=[],sent=[];
+  await c.route('**/*',async q=>{
+   const u=new URL(q.request().url()),f=path.resolve(root,u.pathname.slice(1));
+   if(u.origin!==origin||q.request().method()!=='GET'||!f.startsWith(root+path.sep)||u.href.includes('PRIVATE_SYNTHETIC')){
+    sent.push(u.href);return q.abort();
+   }
+   try{return q.fulfill({body:await readFile(f),contentType:f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.css')?'text/css':f.endsWith('.json')?'application/json':'text/javascript; charset=utf-8'});}
+   catch{return q.fulfill({status:404,body:'missing'});}
+  });
+  const p=await c.newPage();
+  p.on('pageerror',e=>errors.push(e.message));
+  p.setDefaultTimeout(6000);
+  for(const page of ['market-research-overview.html','knowledge-center.html']){
+   await p.goto(origin+'/'+page);
+   const box=p.locator('#importantMissingReports');
+   await box.locator(':scope > summary').click();
+   const consent=box.locator('input[type=checkbox]'),file=box.locator('input[type=file]');
+   assert.ok(await file.isDisabled());
+   await consent.check();
+   const load=async(events=packet.events)=>file.setInputFiles({name:'collection.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({...packet,events}))});
+   await load();
+   await box.locator('[data-missing-reports="1"] summary').click();
+   const text=await box.innerText();
+   for(const t of ['중요','PRIVATE_SYNTHETIC_REPORT','발표일 미확인','synthetic failure',job.purpose,'REQ-job'])assert.ok(text.includes(t),t);
+   assert.ok(await box.evaluate(el=>el.scrollWidth<=el.clientWidth+2));
+   await load([...packet.events,{...event(3),kind:'manual-submitted',versionRef:'submitted'}]);
+   await box.locator('[data-missing-reports="0"]').waitFor();
+   assert.doesNotMatch(await box.textContent(),/PRIVATE_SYNTHETIC/);
+   await load();
+   await box.locator('[data-missing-reports="1"]').waitFor();
+   await box.locator(':scope > summary').click();
+   await p.waitForFunction(()=>!document.querySelector('#importantMissingReports input').checked);
+   assert.doesNotMatch(await box.textContent(),/PRIVATE_SYNTHETIC/);
+   await box.locator(':scope > summary').click();
+   await box.locator('a').click();
+   await p.waitForFunction(()=>document.getElementById('institutionTab')?.value==='collection');
+   assert.ok(await p.locator('#icFile').isDisabled());
+   assert.doesNotMatch(await p.locator('#icResults').textContent(),/PRIVATE_SYNTHETIC/);
+   await p.locator('#icConsent').check();
+   await p.locator('#icFile').setInputFiles({name:'collection.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(packet))});
+   await p.locator('#icResults [data-missing-reports="1"]').waitFor();
+   assert.equal(await p.evaluate(()=>[localStorage,sessionStorage].some(store=>JSON.stringify(store).includes('PRIVATE_SYNTHETIC'))),false);
+  }
+  assert.deepEqual(errors,[]);assert.deepEqual(sent,[]);
+  await c.close();
+ }}finally{await b.close();}
+});

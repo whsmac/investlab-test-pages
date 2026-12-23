@@ -90,3 +90,6 @@ $('overviewPeriod').onchange=renderCharts;
 for(const c of document.querySelectorAll('[data-overview-ma]'))c.onchange=renderCharts;
 $('loadPrices').onclick=async()=>{const token=++generation;clear('자료 확인 중');try{const d=await loadInflectionHistory();if(token===generation)render(d,'published');}catch{if(token===generation)clear('공개 지수 자료 미게시 또는 검증 실패');}};
 $('priceFile').onchange=async()=>{const token=++generation;clear('로컬 자료 확인 중');try{const f=$('priceFile').files[0];if(!f||f.size>MAX_INFLECTION_BYTES)throw Error('size');const d=validateInflectionHistory(JSON.parse(await f.text()));if(token===generation)render(d,'local');}catch{if(token===generation)clear('연구용 자료 형식 검증 실패');}};
+
+import {mountMissingReports} from './important-missing-reports.mjs';
+mountMissingReports(document.getElementById('marketRiskLevel'));
