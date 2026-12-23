@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-23",
-  "verifiedDevHead": "a6f84bd09816957b872d65de86a929164b0b230f",
+  "verifiedDevHead": "29a8a9d8425234bcbde884406c442a5d37cf7c5a",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -11696,6 +11696,718 @@
       "operationalAcceptance": "pending",
       "previousRoute": "C",
       "currentRoute": "A"
+    },
+    {
+      "id": "19-15",
+      "stage": "D3",
+      "original": "예상 패턴 이탈 감지 및 원인 분석; 기존 보존 요지: 패턴 이탈 감지 및 발생 원인 분석; 원문 상세조건: 예상 경로 이탈 기록 및 경제환경·기관 전략·실적·유동성·강제 청산·돌발사건 검토; 이탈 자체를 급락 신호로 단정 금지",
+      "scope": "고정 예상 경로의 이탈·지속·반대 이탈·복귀와 관측 공백을 분리하고 경제환경·기관 전략·실적·유동성·강제 청산·돌발사건을 구간별로 검토한다. 급락으로 단정하지 않는다.",
+      "remaining": [
+        "실제 원인 규명 및 운영수용 별도."
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-pattern-window.mjs",
+          "blob": "e42ad7d4262f059f369e469c938b47f0df7df849"
+        },
+        {
+          "path": "src/analysis/phase2-pattern-tracking.mjs",
+          "blob": "4abe3862f8f7d4a107ab53cc5f606f4978a42fac"
+        },
+        {
+          "path": "src/ui/pattern-research-page.mjs",
+          "blob": "234dc8c76544a0b8d9e1f4bc5ebdb7c98b2fd86c"
+        },
+        {
+          "path": "tests/phase2-pattern-window.test.mjs",
+          "blob": "a8417f2d0a4ad159afd3abe0098400c29f5dafce"
+        },
+        {
+          "path": "tests/phase2-pattern-tracking.test.mjs",
+          "blob": "9956391891ff0eb78e667f9e96558a348b8e683a"
+        },
+        {
+          "path": "tests/pattern-research.browser.test.mjs",
+          "blob": "aaca39ff15e71d63ec473fcc02e46c0f391f6a21"
+        }
+      ],
+      "ci": {
+        "runId": 51257796154,
+        "jobId": 158332337609,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact 29a8a9d8425234bcbde884406c442a5d37cf7c5a · isolated UI suite. See 2415 for separate local and prior targeted evidence."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A"
+    },
+    {
+      "id": "19-16",
+      "stage": "D3",
+      "original": "패턴 이탈과 기존 16개 위험분야 연계; 기존 보존 요지: 16개 위험분야 연계; 원문 상세조건: 패턴 이탈을 기존 16개 위험분야와 연계하여 검토",
+      "scope": "이탈 구간과 기존 16개 위험분야의 지표를 연결하고 신규 공개·수정·재사용·관측 변화와 뒤늦게 나온 설명을 분리한다.",
+      "remaining": [
+        "실제 지표 이력 검증 및 운영수용 별도."
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-pattern-window.mjs",
+          "blob": "e42ad7d4262f059f369e469c938b47f0df7df849"
+        },
+        {
+          "path": "src/analysis/phase2-pattern-tracking.mjs",
+          "blob": "4abe3862f8f7d4a107ab53cc5f606f4978a42fac"
+        },
+        {
+          "path": "src/ui/pattern-research-page.mjs",
+          "blob": "234dc8c76544a0b8d9e1f4bc5ebdb7c98b2fd86c"
+        },
+        {
+          "path": "tests/phase2-pattern-window.test.mjs",
+          "blob": "a8417f2d0a4ad159afd3abe0098400c29f5dafce"
+        },
+        {
+          "path": "tests/phase2-pattern-tracking.test.mjs",
+          "blob": "9956391891ff0eb78e667f9e96558a348b8e683a"
+        },
+        {
+          "path": "tests/pattern-research.browser.test.mjs",
+          "blob": "aaca39ff15e71d63ec473fcc02e46c0f391f6a21"
+        },
+        {
+          "path": "src/analysis/phase2-core-indicators.mjs",
+          "blob": "42663ff1ccaa03f9f8b42c1557ccc1909e49c456"
+        }
+      ],
+      "ci": {
+        "runId": 51257796154,
+        "jobId": 158332337609,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact 29a8a9d8425234bcbde884406c442a5d37cf7c5a · isolated UI suite. See 2415 for separate local and prior targeted evidence."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A"
+    },
+    {
+      "id": "20-4",
+      "stage": "D3",
+      "original": "고급 분석조건 선택 기능; 기존 보존 요지: 고급조건 설정; 원문 상세조건: 중간; 8개 비교 기준: 주가 흐름(상승/조정/반등), 이동평균선(배열/기울기/이격률), 거래량(상승/하락 구간), 경제환경(금리/유동성/신용위험), 파동 구조, 파생상품 수급(선물/옵션/레버리지), 기관 경영주기(월말/분기말/연말/성과평가), 기관 투자동향(보유종목/자금 이동); 일반 사용자는 기존 6개 분석모델, 세부 설정은 접힌 고급 분석조건",
+      "scope": "기존 연구모델 6종의 비교 항목을 불러오고 접힌 설정에서 주가·이평선·거래량·경제환경·파동·파생 수급·기관 주기·투자동향을 선택한다.",
+      "remaining": [
+        "실자료 검증 및 예측모델 적용 및 운영수용 별도."
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-advanced-pattern-factors.mjs",
+          "blob": "50c3ab0428f01ceb05270052fa2fbbafcc8b3094"
+        },
+        {
+          "path": "src/analysis/technical-patterns.mjs",
+          "blob": "179e560a326b3577bc2ce19168d99ed5910e594e"
+        },
+        {
+          "path": "src/analysis/phase2-pattern-institution-flow.mjs",
+          "blob": "7c941cb2b86c07fd32698b72ade1d293582b6dd3"
+        },
+        {
+          "path": "src/analysis/phase2-pattern-evidence-filter.mjs",
+          "blob": "e5692e16ed5484d58a1a283b92aac33d8383a98d"
+        },
+        {
+          "path": "src/ui/phase2-pattern-institution-flow.mjs",
+          "blob": "822b5d67eb83e03c7e8794cfff018aef9aaeab67"
+        },
+        {
+          "path": "src/ui/pattern-research-page.mjs",
+          "blob": "234dc8c76544a0b8d9e1f4bc5ebdb7c98b2fd86c"
+        },
+        {
+          "path": "tests/phase2-advanced-pattern-factors.test.mjs",
+          "blob": "e5bdcddc6f61a1fd1f0492151938ff1ad7a3873d"
+        },
+        {
+          "path": "tests/phase2-pattern-evidence-filter.test.mjs",
+          "blob": "bdf54e24f7ea26e02f5a024212c131d310d742ed"
+        },
+        {
+          "path": "tests/pattern-advanced-factors.browser.test.mjs",
+          "blob": "d93f103119b4e6a3e36645d06cb799ba37aa827d"
+        },
+        {
+          "path": "src/ui/phase2-pattern-model-choices.mjs",
+          "blob": "3a1138cf40f1b46af8bc90cfeb1e21765e560842"
+        },
+        {
+          "path": "src/analysis/phase2-model-definitions.mjs",
+          "blob": "bfd96153640930dd3646e21b9520110edb9aaca3"
+        },
+        {
+          "path": "tests/phase2-core-indicators.test.mjs",
+          "blob": "1bd6cd66a7f4e04631639c83373069890e57e23a"
+        },
+        {
+          "path": "pattern-research.html",
+          "blob": "d850deec9c9c73d8477c7df7cba436a08cdd6ba8"
+        }
+      ],
+      "ci": {
+        "runId": 51257796154,
+        "jobId": 158332337609,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact 29a8a9d8425234bcbde884406c442a5d37cf7c5a · isolated UI suite. See 2415 for separate local and prior targeted evidence."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A"
+    },
+    {
+      "id": "20-10",
+      "stage": "D3",
+      "original": "분석구간 변경 시 유사사례 자동 재탐색; 기존 보존 요지: 분석구간 변경 시 자동 재탐색; 원문 상세조건: 구간 변경 시 주가·이동평균선·거래량·경제환경·기관 행동 재분석, 2000년 이후 과거 유사사례 재탐색; 선택영역 즉시 표시, 조작 종료 후 계산하여 서버부하 완화; 장기 그래프·중첩·이후 흐름·유사도/수익률·환경·형성/이탈 원인 갱신; Pilot",
+      "scope": "기간·구간 선택은 즉시 표시하고 조작 종료 후 2000년 이후 사례와 비교 그래프·수치·환경·형성 및 이탈 근거를 갱신한다. 동의한 고급 입력도 새 구간으로 재계산한다.",
+      "remaining": [
+        "실제 장기 입력자료의 가용성 확인 및 운영수용 별도."
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-advanced-pattern-factors.mjs",
+          "blob": "50c3ab0428f01ceb05270052fa2fbbafcc8b3094"
+        },
+        {
+          "path": "src/analysis/technical-patterns.mjs",
+          "blob": "179e560a326b3577bc2ce19168d99ed5910e594e"
+        },
+        {
+          "path": "src/analysis/phase2-pattern-institution-flow.mjs",
+          "blob": "7c941cb2b86c07fd32698b72ade1d293582b6dd3"
+        },
+        {
+          "path": "src/analysis/phase2-pattern-evidence-filter.mjs",
+          "blob": "e5692e16ed5484d58a1a283b92aac33d8383a98d"
+        },
+        {
+          "path": "src/ui/phase2-pattern-institution-flow.mjs",
+          "blob": "822b5d67eb83e03c7e8794cfff018aef9aaeab67"
+        },
+        {
+          "path": "src/ui/pattern-research-page.mjs",
+          "blob": "234dc8c76544a0b8d9e1f4bc5ebdb7c98b2fd86c"
+        },
+        {
+          "path": "tests/phase2-advanced-pattern-factors.test.mjs",
+          "blob": "e5bdcddc6f61a1fd1f0492151938ff1ad7a3873d"
+        },
+        {
+          "path": "tests/phase2-pattern-evidence-filter.test.mjs",
+          "blob": "bdf54e24f7ea26e02f5a024212c131d310d742ed"
+        },
+        {
+          "path": "tests/pattern-advanced-factors.browser.test.mjs",
+          "blob": "d93f103119b4e6a3e36645d06cb799ba37aa827d"
+        },
+        {
+          "path": "src/analysis/phase2-pattern-formation-evidence.mjs",
+          "blob": "e90d20db8bbb21da4e8c9b894e650c075daf4fd7"
+        },
+        {
+          "path": "src/analysis/phase2-pattern-window.mjs",
+          "blob": "e42ad7d4262f059f369e469c938b47f0df7df849"
+        },
+        {
+          "path": "tests/pattern-research.browser.test.mjs",
+          "blob": "aaca39ff15e71d63ec473fcc02e46c0f391f6a21"
+        }
+      ],
+      "ci": {
+        "runId": 51257796154,
+        "jobId": 158332337609,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact 29a8a9d8425234bcbde884406c442a5d37cf7c5a · isolated UI suite. See 2415 for separate local and prior targeted evidence."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A"
+    },
+    {
+      "id": "23-3",
+      "stage": "D4",
+      "original": "2000년 이후 NDX·SPX 중심 연구",
+      "scope": "2000년 이후 NDX·SPX를 대상으로 선택 기간과 실제 확보 범위 및 공백을 구분한다.",
+      "remaining": [
+        "전체 연도 시세 완전성 확인 및 운영수용 별도."
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-event-discovery.mjs",
+          "blob": "55eb4f803a46ef22e472ebf42515d07e4bdf7304"
+        },
+        {
+          "path": "src/ui/phase2-event-discovery-panel.mjs",
+          "blob": "bfa28a3678cd5f8cadbe060c2816916734a70520"
+        },
+        {
+          "path": "tests/phase2-event-discovery.test.mjs",
+          "blob": "eb61f74a4f785d3151275d3f5a6d550efb4394fe"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "641cf7137565b6fab06563934779a15ee4c45052"
+        },
+        {
+          "path": "src/analysis/market-inflection-events.mjs",
+          "blob": "bf49b2cd28966e85dba9536047032477a962a699"
+        },
+        {
+          "path": "src/ui/market-inflection-page.mjs",
+          "blob": "f981a919be2eea83c57f904670ad13c70d398f51"
+        },
+        {
+          "path": "tests/market-inflection-events.test.mjs",
+          "blob": "8f768c48562f6cd6225ba88a99d374db19cfc2ca"
+        },
+        {
+          "path": "tests/market-inflection-history.test.mjs",
+          "blob": "202d4e9790e7f569f6db991cadd4f0e860b4d449"
+        },
+        {
+          "path": "tests/market-inflection-scope.browser.test.mjs",
+          "blob": "447c34fd889564a438eb0b64aca237a931f78cb4"
+        }
+      ],
+      "ci": {
+        "runId": 51257796154,
+        "jobId": 158332337609,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact 29a8a9d8425234bcbde884406c442a5d37cf7c5a · isolated UI suite. See 2415 for separate local and prior targeted evidence."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A"
+    },
+    {
+      "id": "23-4",
+      "stage": "D4",
+      "original": "주요 급락 및 하락 전환 사례 연구",
+      "scope": "지수 급락과 상승 후 하락 전환을 탐색해 기준가·신저점·경과 구간과 관측 부족을 구분한다.",
+      "remaining": [
+        "실제 하락 원인 검증 및 운영수용 별도."
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-event-discovery.mjs",
+          "blob": "55eb4f803a46ef22e472ebf42515d07e4bdf7304"
+        },
+        {
+          "path": "src/ui/phase2-event-discovery-panel.mjs",
+          "blob": "bfa28a3678cd5f8cadbe060c2816916734a70520"
+        },
+        {
+          "path": "tests/phase2-event-discovery.test.mjs",
+          "blob": "eb61f74a4f785d3151275d3f5a6d550efb4394fe"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "641cf7137565b6fab06563934779a15ee4c45052"
+        },
+        {
+          "path": "src/analysis/phase2-move-reversals.mjs",
+          "blob": "ce848619a9db0f606996647de3113e5c7f08f99d"
+        },
+        {
+          "path": "tests/phase2-move-reversals.test.mjs",
+          "blob": "77dfcd15d261fc83e409b138159382ee623dd41b"
+        },
+        {
+          "path": "tests/phase2-event-published.browser.test.mjs",
+          "blob": "04e5ba636f50fc0514aa6c640945f6780a8dc5b4"
+        },
+        {
+          "path": "scripts/phase2-replay-move-reversals.mjs",
+          "blob": "ee22627278d0cf542fbfec525082398c58583d2c"
+        },
+        {
+          "path": "src/analysis/market-inflection-events.mjs",
+          "blob": "bf49b2cd28966e85dba9536047032477a962a699"
+        },
+        {
+          "path": "src/ui/market-inflection-page.mjs",
+          "blob": "f981a919be2eea83c57f904670ad13c70d398f51"
+        },
+        {
+          "path": "tests/market-inflection-events.test.mjs",
+          "blob": "8f768c48562f6cd6225ba88a99d374db19cfc2ca"
+        },
+        {
+          "path": "tests/market-inflection-history.test.mjs",
+          "blob": "202d4e9790e7f569f6db991cadd4f0e860b4d449"
+        },
+        {
+          "path": "tests/market-inflection-scope.browser.test.mjs",
+          "blob": "447c34fd889564a438eb0b64aca237a931f78cb4"
+        }
+      ],
+      "ci": {
+        "runId": 51257796154,
+        "jobId": 158332337609,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact 29a8a9d8425234bcbde884406c442a5d37cf7c5a · isolated UI suite. See 2415 for separate local and prior targeted evidence."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A"
+    },
+    {
+      "id": "23-5",
+      "stage": "D4",
+      "original": "주요 상승 전환 및 시장회복 사례 연구",
+      "scope": "하락 후 상승 전환과 기준가 회복 및 후속 고점 갱신을 시세 경로에서 구분한다.",
+      "remaining": [
+        "실제 회복 원인 검증 및 운영수용 별도."
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-event-discovery.mjs",
+          "blob": "55eb4f803a46ef22e472ebf42515d07e4bdf7304"
+        },
+        {
+          "path": "src/ui/phase2-event-discovery-panel.mjs",
+          "blob": "bfa28a3678cd5f8cadbe060c2816916734a70520"
+        },
+        {
+          "path": "tests/phase2-event-discovery.test.mjs",
+          "blob": "eb61f74a4f785d3151275d3f5a6d550efb4394fe"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "641cf7137565b6fab06563934779a15ee4c45052"
+        },
+        {
+          "path": "src/analysis/phase2-move-reversals.mjs",
+          "blob": "ce848619a9db0f606996647de3113e5c7f08f99d"
+        },
+        {
+          "path": "tests/phase2-move-reversals.test.mjs",
+          "blob": "77dfcd15d261fc83e409b138159382ee623dd41b"
+        },
+        {
+          "path": "tests/phase2-event-published.browser.test.mjs",
+          "blob": "04e5ba636f50fc0514aa6c640945f6780a8dc5b4"
+        },
+        {
+          "path": "scripts/phase2-replay-move-reversals.mjs",
+          "blob": "ee22627278d0cf542fbfec525082398c58583d2c"
+        },
+        {
+          "path": "src/analysis/market-inflection-events.mjs",
+          "blob": "bf49b2cd28966e85dba9536047032477a962a699"
+        },
+        {
+          "path": "src/ui/market-inflection-page.mjs",
+          "blob": "f981a919be2eea83c57f904670ad13c70d398f51"
+        },
+        {
+          "path": "tests/market-inflection-events.test.mjs",
+          "blob": "8f768c48562f6cd6225ba88a99d374db19cfc2ca"
+        },
+        {
+          "path": "tests/market-inflection-history.test.mjs",
+          "blob": "202d4e9790e7f569f6db991cadd4f0e860b4d449"
+        },
+        {
+          "path": "tests/market-inflection-scope.browser.test.mjs",
+          "blob": "447c34fd889564a438eb0b64aca237a931f78cb4"
+        }
+      ],
+      "ci": {
+        "runId": 51257796154,
+        "jobId": 158332337609,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact 29a8a9d8425234bcbde884406c442a5d37cf7c5a · isolated UI suite. See 2415 for separate local and prior targeted evidence."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A"
+    },
+    {
+      "id": "23-6",
+      "stage": "D4",
+      "original": "장기 지수 데이터 기반 변곡점 자동 발굴",
+      "scope": "장기 지수의 1·3·5·10·20관측일 변동에서 변곡 후보를 자동 탐색하고 자료 공백을 표시한다.",
+      "remaining": [
+        "장기 시세의 거래일 전수 확인 및 운영수용 별도."
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-event-discovery.mjs",
+          "blob": "55eb4f803a46ef22e472ebf42515d07e4bdf7304"
+        },
+        {
+          "path": "src/ui/phase2-event-discovery-panel.mjs",
+          "blob": "bfa28a3678cd5f8cadbe060c2816916734a70520"
+        },
+        {
+          "path": "tests/phase2-event-discovery.test.mjs",
+          "blob": "eb61f74a4f785d3151275d3f5a6d550efb4394fe"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "641cf7137565b6fab06563934779a15ee4c45052"
+        },
+        {
+          "path": "src/analysis/market-inflection-events.mjs",
+          "blob": "bf49b2cd28966e85dba9536047032477a962a699"
+        },
+        {
+          "path": "src/ui/market-inflection-page.mjs",
+          "blob": "f981a919be2eea83c57f904670ad13c70d398f51"
+        },
+        {
+          "path": "tests/market-inflection-events.test.mjs",
+          "blob": "8f768c48562f6cd6225ba88a99d374db19cfc2ca"
+        },
+        {
+          "path": "tests/market-inflection-history.test.mjs",
+          "blob": "202d4e9790e7f569f6db991cadd4f0e860b4d449"
+        },
+        {
+          "path": "tests/market-inflection-scope.browser.test.mjs",
+          "blob": "447c34fd889564a438eb0b64aca237a931f78cb4"
+        }
+      ],
+      "ci": {
+        "runId": 51257796154,
+        "jobId": 158332337609,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact 29a8a9d8425234bcbde884406c442a5d37cf7c5a · isolated UI suite. See 2415 for separate local and prior targeted evidence."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A"
+    },
+    {
+      "id": "23-11",
+      "stage": "D4",
+      "original": "기존 16개 위험분야 및 핵심지표 40개 연계",
+      "scope": "사건 전 90·60·30·14·7·1일 시점에 기존 16개 분야와 핵심 40개 지표의 가용 근거 및 결측을 대조한다.",
+      "remaining": [
+        "원자료 연결 및 실증 및 운영수용 별도."
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-core-indicators.mjs",
+          "blob": "42663ff1ccaa03f9f8b42c1557ccc1909e49c456"
+        },
+        {
+          "path": "src/analysis/phase2-event-risk-study.mjs",
+          "blob": "3dc8d6a5a43ccf114b4861811f9f4cfb09ababff"
+        },
+        {
+          "path": "src/analysis/phase2-risk-timeline.mjs",
+          "blob": "5a66dc1099780f2ce3a2e58dcb883fd6cbdbfdb3"
+        },
+        {
+          "path": "src/ui/phase2-event-risk-study-panel.mjs",
+          "blob": "863aa292bdb0933fe730c38d760f4223d4ed32f6"
+        },
+        {
+          "path": "tests/phase2-event-risk-study.test.mjs",
+          "blob": "54eb1e2976cd098b24b92b996498e8b98da7c9b4"
+        },
+        {
+          "path": "tests/phase2-event-risk-domain.browser.test.mjs",
+          "blob": "510607c04d06836293a8ad03a37bb6fefa138c12"
+        }
+      ],
+      "ci": {
+        "runId": 51257796154,
+        "jobId": 158332337609,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact 29a8a9d8425234bcbde884406c442a5d37cf7c5a · isolated UI suite. See 2415 for separate local and prior targeted evidence."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A"
+    },
+    {
+      "id": "23-22",
+      "stage": "D4",
+      "original": "당시 공개된 자료만 사용하여 미래정보 혼입 방지",
+      "scope": "시점별 공표·가용 시각과 수정 이력을 적용해 당시 알 수 없던 자료를 사전 분석에서 제외한다.",
+      "remaining": [
+        "실제 원발표 시각과 판본 독립 검증 및 운영수용 별도."
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-core-indicators.mjs",
+          "blob": "42663ff1ccaa03f9f8b42c1557ccc1909e49c456"
+        },
+        {
+          "path": "src/analysis/phase2-event-risk-study.mjs",
+          "blob": "3dc8d6a5a43ccf114b4861811f9f4cfb09ababff"
+        },
+        {
+          "path": "src/analysis/phase2-risk-timeline.mjs",
+          "blob": "5a66dc1099780f2ce3a2e58dcb883fd6cbdbfdb3"
+        },
+        {
+          "path": "src/ui/phase2-event-risk-study-panel.mjs",
+          "blob": "863aa292bdb0933fe730c38d760f4223d4ed32f6"
+        },
+        {
+          "path": "tests/phase2-event-risk-study.test.mjs",
+          "blob": "54eb1e2976cd098b24b92b996498e8b98da7c9b4"
+        },
+        {
+          "path": "tests/phase2-event-risk-domain.browser.test.mjs",
+          "blob": "510607c04d06836293a8ad03a37bb6fefa138c12"
+        },
+        {
+          "path": "src/analysis/phase2-vintage-selection.mjs",
+          "blob": "2f8e3a5277c2f403e69b7de4864af64a13de3ea8"
+        },
+        {
+          "path": "tests/phase2-event-discovery.test.mjs",
+          "blob": "eb61f74a4f785d3151275d3f5a6d550efb4394fe"
+        },
+        {
+          "path": "src/analysis/phase2-event-discovery.mjs",
+          "blob": "55eb4f803a46ef22e472ebf42515d07e4bdf7304"
+        }
+      ],
+      "ci": {
+        "runId": 51257796154,
+        "jobId": 158332337609,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact 29a8a9d8425234bcbde884406c442a5d37cf7c5a · isolated UI suite. See 2415 for separate local and prior targeted evidence."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A"
+    },
+    {
+      "id": "23-42",
+      "stage": "D4",
+      "original": "상승·하락 사례 및 일시적 반등 연구",
+      "scope": "상승·하락 뒤 반대 방향 변동과 기준가 회복 여부를 구분하고 일시 반등과 후속 재하락을 비교한다.",
+      "remaining": [
+        "시장 전반의 회복 지속성 실증 및 운영수용 별도."
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-event-discovery.mjs",
+          "blob": "55eb4f803a46ef22e472ebf42515d07e4bdf7304"
+        },
+        {
+          "path": "src/ui/phase2-event-discovery-panel.mjs",
+          "blob": "bfa28a3678cd5f8cadbe060c2816916734a70520"
+        },
+        {
+          "path": "tests/phase2-event-discovery.test.mjs",
+          "blob": "eb61f74a4f785d3151275d3f5a6d550efb4394fe"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "641cf7137565b6fab06563934779a15ee4c45052"
+        },
+        {
+          "path": "src/analysis/phase2-move-reversals.mjs",
+          "blob": "ce848619a9db0f606996647de3113e5c7f08f99d"
+        },
+        {
+          "path": "tests/phase2-move-reversals.test.mjs",
+          "blob": "77dfcd15d261fc83e409b138159382ee623dd41b"
+        },
+        {
+          "path": "tests/phase2-event-published.browser.test.mjs",
+          "blob": "04e5ba636f50fc0514aa6c640945f6780a8dc5b4"
+        },
+        {
+          "path": "scripts/phase2-replay-move-reversals.mjs",
+          "blob": "ee22627278d0cf542fbfec525082398c58583d2c"
+        }
+      ],
+      "ci": {
+        "runId": 51257796154,
+        "jobId": 158332337609,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact 29a8a9d8425234bcbde884406c442a5d37cf7c5a · isolated UI suite. See 2415 for separate local and prior targeted evidence."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A"
+    },
+    {
+      "id": "23-43",
+      "stage": "D4",
+      "original": "중복 변동 사건 자동 통합",
+      "scope": "같은 지수·방향의 중첩 변동 구간을 통합하고 반대 방향·자료 공백·끝점만 닿는 구간을 분리한다.",
+      "remaining": [
+        "조건별 독립 사건 집계와 시장 전체 사건 식별은 23-45·64에서 별도 검토 및 운영수용 별도."
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-event-discovery.mjs",
+          "blob": "55eb4f803a46ef22e472ebf42515d07e4bdf7304"
+        },
+        {
+          "path": "src/ui/phase2-event-discovery-panel.mjs",
+          "blob": "bfa28a3678cd5f8cadbe060c2816916734a70520"
+        },
+        {
+          "path": "tests/phase2-event-discovery.test.mjs",
+          "blob": "eb61f74a4f785d3151275d3f5a6d550efb4394fe"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "641cf7137565b6fab06563934779a15ee4c45052"
+        },
+        {
+          "path": "tests/phase2-move-cluster-audit.test.mjs",
+          "blob": "698412c3ff12849a60df7d4f3a25591e8678ba1b"
+        },
+        {
+          "path": "src/analysis/phase2-compound-events.mjs",
+          "blob": "d23aac3abcdcc0e57896c3cddb71597f877cf382"
+        },
+        {
+          "path": "tests/phase2-compound-events.test.mjs",
+          "blob": "ea2d45ab6a27629eee34b648da8a8840a1ecdabd"
+        }
+      ],
+      "ci": {
+        "runId": 51257796154,
+        "jobId": 158332337609,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact 29a8a9d8425234bcbde884406c442a5d37cf7c5a · isolated UI suite. See 2415 for separate local and prior targeted evidence."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A"
     }
   ],
   "pending": [
@@ -11728,12 +12440,12 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 248,
+    "developmentCompletionVerified": 260,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 248,
-      "B": 124,
-      "C": 115,
+      "A": 260,
+      "B": 116,
+      "C": 111,
       "D": 48
     }
   },
