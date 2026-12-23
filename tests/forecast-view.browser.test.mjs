@@ -190,6 +190,8 @@ test('D7 chart local import, filters, revision, date detail and privacy across f
    assert.match(await p.locator('#feDetail').textContent(),/DD-2024-01-06/);
    assert.match(await p.locator('#feDetail').textContent(),/직전 표시 관측값 미확보 · 변화율 산출 보류/);
    assert.equal(await p.locator('#fvChart [data-fe-marker="2024-01-05"]').getAttribute('aria-pressed'),'true');
+   assert.equal(await p.locator('[data-event-point]').count(),0);
+   assert.match(await p.locator('[data-event-point-note]').textContent(),/2024-01-06.*날짜만 표시/);
    const near=p.locator('#fvChart [data-fe-marker="2024-01-05"]');
    await near.press('Enter');
    const popup=p.locator('#linkedEventPopup');
@@ -214,6 +216,11 @@ test('D7 chart local import, filters, revision, date detail and privacy across f
    assert.equal(await p.locator("#fvDate").inputValue(),"2024-01-12");assert.match(await p.locator("#fvDetail").textContent(),/입력 관측지수 105/);
    assert.match(await p.locator('#feDetail').textContent(),/DD-2024-01-12/);
    assert.equal(await far.getAttribute('aria-pressed'),'true');
+   const pin=p.locator('[data-event-point="observed"]');
+   const eventObservedPoint=p.locator('[data-fv-observation-date="2024-01-12"]');
+   assert.equal(await pin.getAttribute('data-event-date'),'2024-01-12');
+   for(const attr of ['cx','cy'])assert.equal(await pin.getAttribute(attr),await eventObservedPoint.getAttribute(attr));
+   assert.equal(await p.locator('[data-event-point="forecast"]').count(),await p.locator('[data-fv-point="2024-01-12"]').count());
    assert.equal(await p.locator('#fvChart [data-fe-marker="2024-01-05"]').getAttribute('aria-pressed'),'false');
    // 24-17: automatically update all event views when the visible interval changes; preserve event's original date.
    await p.locator('#fvFrom').fill('2024-01-06');assert.equal(await p.locator('#feSelected option').count(),2);assert.doesNotMatch(await p.locator('#feSelected').textContent(),/2024-01-05/);assert.match(await p.locator('#feSelected').textContent(),/2024-01-06/);

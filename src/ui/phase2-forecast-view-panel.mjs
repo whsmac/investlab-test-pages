@@ -140,6 +140,7 @@ function chart(v){
   drawForecastWindow(v,surface,chartDisplay.from,chartDisplay.to);
  }});
 }
+const eventPointLayers=new WeakMap();
 function drawForecastWindow(v,root,from,to){
  const legend=$('fvLegend');root.replaceChildren();legend.replaceChildren();
  const inWindow=p=>p.date>=from&&p.date<=to,observed=v.observed.filter(inWindow),displayDates=v.dates.filter(date=>date>=from&&date<=to),visibleEvents=(eventView?.events??[]).filter(inWindow);
@@ -173,6 +174,37 @@ function drawForecastWindow(v,root,from,to){
 
  const markerEvents=filterMarkerEvents(visibleEvents,hiddenMarkerTypes);
  if($('feShowMarkers').checked&&markerEvents.length){
+  // Preserve each actual input coordinate even when several dates share a header marker.
+  const byKey=new Map(markerEvents.map(e=>[e.key,e]));
+  const points=new Map();
+  for(const point of g.querySelectorAll('[data-fv-observation-date],[data-fv-point]')){
+   const date=point.dataset.fvObservationDate??point.dataset.fvPoint;
+   if(!points.has(date))points.set(date,[]);
+   points.get(date).push(point);
+  }
+  g.setAttribute('data-event-point-chart','');
+  const layer=svg('g',{'pointer-events':'none','aria-hidden':'true'});
+  g.append(layer);
+  const note=line(legend,'p','');
+  note.dataset.eventPointNote='';
+  note.setAttribute('role','status');
+  eventPointLayers.set(g,key=>{
+   layer.replaceChildren();
+   note.textContent='';
+   const event=byKey.get(key);
+   if(!event)return;
+   const matches=points.get(event.date)??[];
+   let actual=0;
+   for(const point of matches){
+    const observed=point.hasAttribute('data-fv-observation-date');
+    if(observed)actual++;
+    layer.append(svg('circle',{cx:point.getAttribute('cx'),cy:point.getAttribute('cy'),
+     r:observed?6:4.8,fill:'none',stroke:observed?'#ffda79':point.getAttribute('fill'),
+     'stroke-width':1.6,'data-event-point':observed?'observed':'forecast','data-event-date':event.date}));
+   }
+   note.textContent='선택 사건 '+event.number+'번 · '+event.date+' · '+
+    (matches.length?(actual?'금색 원은 관측지수':'관측지수 미확보')+' · 같은 날 예측점 '+(matches.length-actual)+'개':'같은 날 관측지수·예측점 없음 · 날짜만 표시');
+  });
   // Group close marker positions on the normalized plot, without changing event dates or numbering.
   const groups=[];
   for(const e of markerEvents){const xx=x(e.date),last=groups.at(-1);if(last&&xx-last.x<28)last.events.push(e);else groups.push({x:xx,events:[e]});}
@@ -273,7 +305,10 @@ function clearEvents(){
  $('feFile').value='';$('feStatus').textContent='이벤트 자료 미연결';$('feSelected').replaceChildren();$('feSelected').disabled=true;
  $('feDetail').replaceChildren();$('feErrors').replaceChildren();refreshReferenceNotebook();
 }
-function syncEventMarkers(){for(const g of $('fvChart').querySelectorAll('[data-fe-marker]')){const active=JSON.parse(g.getAttribute('data-fe-keys')).includes($('feSelected').value);g.setAttribute('aria-pressed',String(active));g.querySelector('circle').setAttribute('stroke',active?'#edf2ff':'transparent');}}
+function syncEventMarkers(){
+ const chart=$('fvChart');
+ eventPointLayers.get(chart.querySelector('[data-event-point-chart]'))?.($('feSelected').value);
+ for(const g of $('fvChart').querySelectorAll('[data-fe-marker]')){const active=JSON.parse(g.getAttribute('data-fe-keys')).includes($('feSelected').value);g.setAttribute('aria-pressed',String(active));g.querySelector('circle').setAttribute('stroke',active?'#edf2ff':'transparent');}}
 // A user selection may move the date. Passive filter refreshes never overwrite a saved chart date.
 function selectEventDate(){
  const event=eventView?.events.find(x=>x.key===$('feSelected').value);
