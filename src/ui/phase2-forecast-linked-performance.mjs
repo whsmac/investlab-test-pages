@@ -1,4 +1,4 @@
-import {selectedPerformance,linkWarningPerformance} from '../analysis/phase2-forecast-linked-performance.mjs';
+import {commonPerformance,selectedPerformance,linkWarningPerformance} from '../analysis/phase2-forecast-linked-performance.mjs';
 const add=(parent,tag,text='')=>{const n=document.createElement(tag);n.textContent=text;parent.append(n);return n;};
 export function showSelectedPerformance(root,r,base,target,status,open,model,fmt){
  const box=add(root,'section');box.id='fpSelectedPeriod';
@@ -23,7 +23,7 @@ export function showSelectedPerformance(root,r,base,target,status,open,model,fmt
  go.onclick=()=>{if(box.isConnected&&r.paired[select.selectedIndex])open(r.paired[select.selectedIndex]);};
 }
 
-export function mountLinkedWarning(parent,model,fmt){
+export function mountLinkedWarning(parent,model,fmt,update){
  const panel=document.createElement('details');panel.id='fpWarningBridge';parent.after(panel);
  add(panel,'summary','같은 표본에서 급락 경보와 예측오차 비교');
  add(panel,'p','기존 INVESTLAB_WARNING_LOCAL_V1 파일을 사용합니다. 두 자료에서 기간·모델·설정·입력·발행 및 기록 시각과 공통 관측 근거가 일치하는 기간만 따로 계산합니다.');
@@ -34,12 +34,12 @@ export function mountLinkedWarning(parent,model,fmt){
  const result=add(panel,'div');result.id='fpWarningResult';result.setAttribute('role','status');
  let epoch=0,warning=null,context=null,message='';
  function refresh(){
-  result.replaceChildren();
-  if(!warning||!consent.checked){result.textContent=message||'경보 자료 미연결';return;}
+  result.replaceChildren();update(null);
+  if(!warning||!consent.checked){if(message)update({blocked:true});result.textContent=message||'경보 자료 미연결';return;}
   if(!context){result.textContent='동일 표본 평가 조건을 확인하세요.';return;}
   try{
    const {review,packet,options}=context;
-   const r=linkWarningPerformance(review,packet,warning,options);
+   const r=linkWarningPerformance(review,packet,warning,options);update(r);
    add(result,'p','경보 공통 표본 '+r.n+'/'+review.n+'건 · '+r.horizon+'개 선언 거래일 · 하락 '+fmt(r.drop)+'% 이상 · 경보 기준 '+fmt(100*r.threshold)+'%');
    add(result,'p','급락 '+r.events+'건 · 비급락 '+(r.n-r.events)+'건 · '+(r.minimumMet?'로컬 기술통계':'표본 부족')+' · 실제 경보 및 모델 반영 없음');
    const rate=v=>v===null?'분모 없음':fmt(100*v)+'%';
@@ -53,7 +53,7 @@ export function mountLinkedWarning(parent,model,fmt){
    const details=add(result,'details');add(details,'summary','포함 기간과 제외 사유 '+review.n+'건');
    for(const x of r.windows)add(details,'p',x.base+' → '+x.target+' · '+(x.hit?'최초 도달 '+x.hit:'미도달'));
    for(const x of r.excluded)add(details,'p',x.base+' → '+x.target+' · '+x.reason);
-  }catch(e){result.textContent='경보 비교 보류 · '+e.message;}
+  }catch(e){update({blocked:true});result.textContent='경보 비교 보류 · '+e.message;}
  }
  function reset(){epoch++;warning=null;message='';file.value='';file.disabled=!consent.checked;refresh();}
  consent.onchange=reset;
@@ -69,4 +69,50 @@ export function mountLinkedWarning(parent,model,fmt){
   refresh();
  };
  return {sync(c){context=c;refresh();},clear(){context=null;consent.checked=false;reset();}};
+}
+
+export function mountCommonPerformance(parent,model,fmt){
+ const box=document.createElement('section');box.id='fpCommonPerformance';parent.before(box);
+ box.style.overflowWrap='anywhere';
+ let review=null;
+ const sources={regime:null,institution:null,warning:null};
+ function draw(){
+  box.replaceChildren();
+  if(!review)return;
+  const {regime,institution,warning}=sources;
+  const blocked=Object.entries(sources).filter(([,x])=>x?.blocked).map(([k])=>({institution:'기관',regime:'국면',warning:'경보'}[k]));
+  if(blocked.length){
+   add(box,'p','종합 성과 보류 · '+blocked.join('·')+' 자료의 연결 상태를 확인하거나 해제하세요.');
+   return;
+  }
+  const c=commonPerformance(review,sources);
+  add(box,'h4','모델별 종합 성과 · 연결 자료 공통 '+c.n+'/'+review.n+'건');
+  add(box,'p','국면 '+(regime?'최초 예측(±5%)':'미연결')+' · 기관 '+(institution?institution.institutionName+' / '+institution.scenario:'미연결')+' · 급락 경보 '+(warning?warning.horizon+'개 선언 거래일 / '+fmt(warning.drop)+'% 하락 / 기준 '+fmt(100*warning.threshold)+'%':'미연결'));
+  add(box,'p','연결된 평가에 모두 포함된 기간만 집계합니다. 기관 비교는 자료 기준까지 발표되고 발행 즉시 기록한 경우만 포함합니다. 자료를 해제하면 표본이 달라집니다.');
+  if(!c.enough)add(box,'p','표본 부족 · 모델 순위 및 실제 성과 판정 보류');
+  if(c.n){
+   const bases=['보합 '+fmt(c.flat)+'%p'];
+   if(c.growth!==null)bases.push('가상 상승 '+fmt(c.growth)+'%p');
+   if(c.institutionMae!==null)bases.push('기관 '+fmt(c.institutionMae)+'%p');
+   add(box,'p','기준별 평균 절대오차 · '+bases.join(' · '));
+   const rate=(n,d)=>d?n+'/'+d+'건 ('+fmt(n*100/d)+'%)':'해당 표본 없음';
+   for(const m of c.metrics){
+    const card=add(box,'section');card.dataset.commonModel=m.modelId;
+    add(card,'strong',model(m.modelId)+' · '+(m.mixed?'설정 혼합으로 비교 보류':m.version));
+    if(m.mixed)continue;
+    add(card,'p','방향 적중 '+rate(m.hits,c.n)+' · 평균 절대오차 '+fmt(m.mae)+'%p');
+    if(regime)add(card,'p','가격 국면 적중 '+rate(m.regimeHits,c.n));
+    const a=m.alarm;
+    if(a){
+     add(card,'p','급락 포착 '+rate(a.tp,c.events)+' · 미탐 '+rate(a.fn,c.events)+' · 비급락 중 오경보 '+rate(a.fp,c.n-c.events));
+     add(card,'p',a.leadCount?'평균 선행기간 '+fmt(a.meanLeadSessions)+'개 선언 거래일 · 포착 '+a.leadCount+'건':'선행기간 산출 보류');
+    }
+   }
+  }
+  add(box,'p','아래 기간별 상세와 누적 오차 그래프는 연결 전 예측 공통 표본 '+review.n+'건 기준입니다.');
+  const d=add(box,'details');add(d,'summary','종합 성과 포함 '+c.n+'건 · 제외 '+c.excluded.length+'건');
+  for(const x of c.periods)add(d,'p',x.base+' → '+x.target+' · 포함'+(x.record?' · 기관 '+x.record:'')+(x.regime?' · '+({UP:'상승',SIDEWAYS:'횡보',DOWN:'하락'}[x.regime]):'')+(warning?' · '+(x.hit?'최초 도달 '+x.hit:'미도달'):''));
+  for(const x of c.excluded)add(d,'p',x.base+' → '+x.target+' · '+x.reasons.join(' / '));
+ }
+ return {setReview(value){review=value;draw();},set(kind,result){sources[kind]=result;draw();}};
 }

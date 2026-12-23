@@ -349,3 +349,52 @@ test('24-10 reject mismatched declarations and shared observations across all se
  assert.throws(()=>linkWarningPerformance(r,p,linkedFixture(p),{...opt,consent:false}));
  assert.throws(()=>linkWarningPerformance(r,p,linkedFixture(p),{...opt,ticker:'SPX'}));
 });
+
+import {commonPerformance} from '../src/analysis/phase2-forecast-linked-performance.mjs';
+import {reviewFuturePriceRegimes} from '../src/analysis/phase2-price-regime-review.mjs';
+import {compareInstitutionCohort} from '../src/analysis/phase2-institution-model-comparison.mjs';
+function allSources(){
+ const p=packet(),w=linkedFixture(p);
+ const review=pairedForecastReview(p,{...opt,annualGrowthPct:0});
+ const warning=linkWarningPerformance(review,p,w,opt);
+ const regime=reviewFuturePriceRegimes(p,{format:'INVESTLAB_PRICE_REGIME_LOCAL_V1',
+  plan:{ticker:opt.ticker,mode:opt.mode,policyId:'endpoint-return-5pct-v1',horizonDays:10,models:w.plan.models},
+  windows:w.plan.windows.map(({anchor,issuedAt,inputAvailableThrough,sessions})=>({
+   baseDate:anchor,targetDate:sessions.at(-1),issuedAt,inputAvailableThrough,
+   predictions:p.forecasts.filter(x=>x.baseDate===anchor).map(({modelId,seriesId,inputHash,recordedAt})=>({modelId,seriesId,inputHash,recordedAt,issuedAt,regime:modelId==='A'?'UP':'SIDEWAYS'}))
+  }))},opt);
+ const institution=compareInstitutionCohort(p,{format:'INVESTLAB_INSTITUTION_LOCAL_V1',
+  records:w.plan.windows.map(({anchor,sessions},i)=>({id:'i'+i,groupId:'g',institution:'Fixture',ticker:'NDX',
+   publishedAt:anchor+(i===0?'T20:30:00Z':'T21:30:00Z'),target:sessions.at(-1),precision:'day',scenario:'base',unit:'index_points',value:103,baseDate:null,baseValue:null,sourceUrl:'https://example.org/report',sourceTitle:'Fixture'}))},
+  {...opt,scenario:'base',maxAgeDays:7,groupId:'g',institutionName:'Fixture'});
+ return {review,regime,warning,institution};
+}
+test('24-10 linked regime, institution, warnings and simple assumptions all use one denominator',()=>{
+ const s=allSources(),c=commonPerformance(s.review,s);
+ assert.deepEqual([c.n,c.flat,c.growth,c.institutionMae,c.events,c.enough],[1,5,5,2,1,false]);
+ assert.deepEqual(c.metrics.map(m=>[m.n,m.mae,m.hits,m.regimeHits,m.alarm.n,m.alarm.tp]),[[1,5,1,1,1,1],[1,2,1,0,1,0]]);
+ assert.match(c.excluded[0].reasons[0],/자료 기준 이후/);
+ assert.equal(commonPerformance(s.review,{regime:s.regime,warning:s.warning}).n,2);
+ assert.equal(s.institution.n,2);
+});
+test('24-10 no replacement when linked period excludes one model, original or series',()=>{
+ const s=allSources();
+ s.review.paired[0].errors[0].version=2;
+ const c=commonPerformance(s.review,s);
+ assert.equal(c.n,0);assert.equal(c.flat,null);assert.equal(c.metrics[1].mae,undefined);
+ assert.match(c.excluded[0].reasons.join(),/최초 국면/);
+ s.review.paired[0].errors[0].version=1;s.institution.paired[0].rows[0].seriesId='another';
+ assert.equal(commonPerformance(s.review,s).n,0);
+ s.regime.ticker='SPX';
+ assert.equal(commonPerformance(s.review,{regime:s.regime}).n,0);
+});
+test('24-10 six selected models keep IDs, suppress only mixed settings and handle missing data',()=>{
+ const p=packet();
+ for(const id of ['C','D','E','F'])p.forecasts.push(...p.forecasts.slice(0,4).filter(x=>x.modelId==='A').map(x=>({...x,seriesId:id+x.baseDate,modelId:id})));
+ p.forecasts.at(-1).modelVersion='other';
+ const r=pairedForecastReview(p,{...opt,models:['A','B','C','D','E','F']});
+ const c=commonPerformance(r);
+ assert.equal(c.metrics.length,6);assert.equal(c.metrics[5].mixed,true);
+ assert.equal(c.metrics[5].mae,undefined);assert.equal(c.metrics[4].mae,5.5);
+ assert.equal(c.metrics[0].regimeHits,null);assert.equal(c.institutionMae,null);
+});

@@ -84,6 +84,9 @@ test('D7 chart local import, filters, revision, date detail and privacy across f
    await p.locator('#pfrFile').setInputFiles(file(pr));
    await p.locator('#pfrPairs').waitFor({state:'attached',timeout:5000});
    assert.match(await p.locator('#pfrPairs').textContent(),/A ↔ B.*전체 · 공통 1건 · 동시 적중 0건 · A만 1건 · B만 0건 · 모두 불일치 0건 · 차이 100%p.*종료 상승/s);
+   const combined=p.locator('#fpCommonPerformance');
+   assert.match(await combined.locator('[data-common-model="A"]').textContent(),/가격 국면 적중 1[/]1건/);
+   assert.match(await combined.locator('[data-common-model="B"]').textContent(),/가격 국면 적중 0[/]1건/);
    await p.locator('#pfrClear').click();assert.equal(await audit.textContent(),'');assert.equal(await p.locator('#pfrMetrics').textContent(),'');
 
    await p.locator('#fvInstitution > summary').click();
@@ -96,6 +99,11 @@ test('D7 chart local import, filters, revision, date detail and privacy across f
    await p.locator('#fiCohort > summary').click();
    assert.match(await p.locator('#fcStatus').textContent(),/공통 표본 1\/1건/);
    assert.match(await p.locator('#fcMetrics').textContent(),/자체 MAE 5 %p · 기관 MAE 2 %p/);
+   assert.match(await combined.textContent(),/연결 자료 공통 0[/]1건.*자료 기준 이후 기관 발표/s);
+   const priorInst={...inst,records:[{...inst.records[0],publishedAt:'2024-01-02T20:00:00Z'}]};
+   await p.locator('#fiFile').setInputFiles(file(priorInst));
+   await combined.filter({hasText:'기관 2%p'}).waitFor({state:'attached',timeout:6000});
+   assert.match(await combined.textContent(),/연결 자료 공통 1[/]1건.*국면 미연결/s);
    await p.locator('#fcFrom').fill('2024-01-13');await p.locator('#fcTo').fill('2024-01-20');
    assert.match(await p.locator('#fcStatus').textContent(),/공통 표본 0\/0건/);
    await p.locator('#fiRevision > summary').click();
@@ -419,6 +427,7 @@ test('745 paired cumulative error chart preserves fixed evaluation and exact cum
  await bridge.locator('input[type=file]').setInputFiles(file(warning));
  const warnings=bridge.locator('[data-warning-model="A"]');
  await warnings.waitFor({state:'attached',timeout:6500});
+ assert.match(await p.locator('#fpCommonPerformance [data-common-model="A"]').textContent(),/급락 포착 1[/]1건.*비급락 중 오경보 2[/]2건/s);
  assert.match(await warnings.textContent(),/급락 포착 1건.*오경보 2건/s);
  await p.locator('#fpFrom').fill('2024-03-12');
  await p.locator('#fpFrom').blur();
