@@ -708,3 +708,35 @@ test('23-78 per-revision editors survive round trip and stay out of legacy versi
  const result=reviewNotebook(fixture,opts);
  assert.ok(result.records.flatMap(r=>r.versions).every(v=>v.editorLabel==='reviewer-'+v.version));
 });
+import {notebookFollowupOverview} from '../src/analysis/phase2-event-notebook.mjs';
+function overviewFixture(){
+ const {ref,record}=progressFixture(3,60);
+ const input={ticker:'NDX',source:ref.source,through:ref.rows.at(-1).date,segments:[ref.rows]};
+ const note={...record,id:'one',event:{...record.event,ticker:'NDX',id:'same-day'},status:'active'};
+ note.versions[1].followRef.through=ref.rows[3].date;
+ note.versions[1].recordedAt=opts.asOf;
+ return {input,note};
+}
+test('overview separates occurrence from writing and pairs saved windows only with the correct event',()=>{
+ const {input,note}=overviewFixture();
+ const other={...note,id:'two',event:{...note.event,id:'different'},versions:[{recordedAt:opts.asOf}]};
+ const [a,b]=notebookFollowupOverview([other,note],[input],opts).items;
+ assert.deepEqual(a.windows.map(w=>w.sessions),[1,3,5,10,20,60]);
+ assert.deepEqual(a.windows.filter(w=>w.saved).map(w=>w.sessions),[1,3]);
+ assert.equal(b.created,opts.asOf);assert.equal(b.event.date,'2024-01-01');
+ assert.equal(b.windows.some(w=>w.saved),false);assert.equal(b.windows.at(-1).date,input.through);
+ assert.equal(a.state,'complete');
+});
+test('overview never crosses a disconnected segment or substitutes an index, source or event date',()=>{
+ const {input,note}=overviewFixture(),rows=input.segments[0];
+ const run=x=>notebookFollowupOverview([note],[{...input,...x}],opts).items[0];
+ const gap=run({segments:[rows.slice(0,6),rows.slice(6)]});
+ assert.equal(gap.state,'gap');assert.equal(gap.next,null);
+ assert.deepEqual(gap.windows.map(x=>x.sessions),[1,3,5]);
+ assert.equal(run({ticker:'SPX'}).state,'missing-index');
+ assert.equal(run({segments:[rows.slice(1)]}).state,'missing-date');
+ assert.equal(run({source:'changed'}).state,'conflict');
+ assert.deepEqual(run({segments:[rows.slice(0,6)],through:rows[5].date}).next,{sessions:10,remaining:5});
+ assert.throws(()=>run({segments:[rows,rows]}));
+ assert.throws(()=>notebookFollowupOverview([note],[input],{...opts,consent:false}));
+});

@@ -804,3 +804,52 @@ export function eventSourceReview(records,event,{consent=false}={}){
  const references=notebookAuthorNotes(r).filter(n=>n.kind==='reference');
  return {researchId:r.id,title:r.title,notes,references,claims,sourceVerified:false,impactVerified:false};
 }
+
+// Read-only overview for reviewed notes. A price date never identifies a note.
+export function notebookFollowupOverview(records,inputs,{consent=false,asOf}={}){
+ const now=instant(asOf);
+ req(consent===true&&now!==null&&Array.isArray(records)&&Array.isArray(inputs),'연구노트 이용 동의 및 조회 시각 확인');
+ const byTicker=new Map();
+ for(const {ticker,through,source,segments} of inputs){
+  req(['NDX','SPX'].includes(ticker)&&!byTicker.has(ticker)&&day(through)&&
+   Date.parse(through+'T00:00:00Z')<=now&&Array.isArray(segments),'지수 기준일 확인');
+  const dates=new Map();
+  let previous='';
+  for(const segment of segments){
+   for(const group of splitEventRows(segment)){
+    for(const [index,row] of group.entries()){
+     req(row.date>previous&&row.date<=through,'지수 관측일 중복 또는 범위 오류');
+     previous=row.date;
+     dates.set(row.date,{group,index});
+    }
+   }
+  }
+  byTicker.set(ticker,{dates,source,through});
+ }
+ const items=records.map(record=>{
+  const {id,event,versions}=record;
+  const created=versions[0].recordedAt;
+  req(versions.every(v=>instant(v.recordedAt)!==null&&instant(v.recordedAt)<=now),'연구 작성시각 확인');
+  const item={id,event:{...event},created,status:record.status,windows:[],next:null};
+  const series=byTicker.get(event.ticker),position=series?.dates.get(event.date);
+  if(!position)return {...item,state:series?'missing-date':'missing-index'};
+  const {group,index}=position;
+  const rows=group.slice(index,index+61).map(({date,close})=>({date,close}));
+  const process=versions.filter(v=>v.processRef).at(-1);
+  const progress=process?followupProgress(record,{processNotebookVersion:process.version,
+   through:series.through,source:series.source,rows},{consent,asOf}):null;
+  if(progress&&!progress.review)return {...item,state:'conflict'};
+  const outcomes=progress?progress.review.outcomes:followEvent(rows,0);
+  const windows=outcomes.filter(o=>o.status==='observed').map(o=>{
+   req(Number.isFinite(o.returnPct)&&Number.isFinite(o.maxDrawdownPct),'후속 수치 범위 오류');
+   return {sessions:o.sessions,date:o.date,returnPct:o.returnPct,maxDrawdownPct:o.maxDrawdownPct,
+    saved:!!progress&&o.sessions<=progress.extension.previousCount};
+  });
+  const pending=outcomes.find(o=>o.status!=='observed');
+  const gap=!!pending&&rows.at(-1).date<series.through;
+  return {...item,windows,through:series.through,source:series.source,
+   state:gap?'gap':!pending?'complete':'waiting',processVersion:process?.version??null,
+   next:pending&&!gap?{sessions:pending.sessions,remaining:pending.sessions-rows.length+1}:null};
+ }).sort((a,b)=>b.event.date.localeCompare(a.event.date)||a.id.localeCompare(b.id));
+ return {items,calendarVerified:false,modelEligible:false};
+}

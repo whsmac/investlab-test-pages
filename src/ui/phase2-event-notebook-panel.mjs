@@ -1,7 +1,7 @@
 import {eventManualReportGuidance,manualReportDraft,priorReportFiles} from '../analysis/phase2-event-manual-report.mjs';
 import {renderNotebookReferences} from './phase2-notebook-reference-review.mjs';
 import {createNotebookAttachment,readNotebookAttachment,NOTEBOOK_ATTACHMENT_MAX} from '../analysis/phase2-event-attachment.mjs';
-import {emptyNotebook,reviewNotebook,appendNotebook,compareNotebookVersions,attachNotebookProcess,reviewNotebookFollowup,attachNotebookFollowup,reviewNotebookContribution,reviewNotebookLineage,notebookExistingEvent,followupProgress,summarizeNotebookClaimTypes,notebookEventReviewItems,notebookLinkedProcessReview,notebookOpposedPriorClaims,notebookOppositePriorOutcomes,notebookLinkedPriorEvents,notebookLinkedLaterEvents,notebookRelatedPriorEvents,notebookComparePriorRecord,notebookPriorRecall,notebookSearchPriorArchive,buildNotebookHistoricalArchive,reviewNotebookHistoricalArchive,NOTEBOOK_HISTORICAL_ARCHIVE_FORMAT,notebookEventDates,notebookResearchPeriods,notebookEventResearchNumber,notebookAuthorNotes,notebookEventTimeline,notebookMeetingBrief,notebookMeetingText,notebookReferenceRecall} from '../analysis/phase2-event-notebook.mjs';
+import {notebookFollowupOverview,emptyNotebook,reviewNotebook,appendNotebook,compareNotebookVersions,attachNotebookProcess,reviewNotebookFollowup,attachNotebookFollowup,reviewNotebookContribution,reviewNotebookLineage,notebookExistingEvent,followupProgress,summarizeNotebookClaimTypes,notebookEventReviewItems,notebookLinkedProcessReview,notebookOpposedPriorClaims,notebookOppositePriorOutcomes,notebookLinkedPriorEvents,notebookLinkedLaterEvents,notebookRelatedPriorEvents,notebookComparePriorRecord,notebookPriorRecall,notebookSearchPriorArchive,buildNotebookHistoricalArchive,reviewNotebookHistoricalArchive,NOTEBOOK_HISTORICAL_ARCHIVE_FORMAT,notebookEventDates,notebookResearchPeriods,notebookEventResearchNumber,notebookAuthorNotes,notebookEventTimeline,notebookMeetingBrief,notebookMeetingText,notebookReferenceRecall} from '../analysis/phase2-event-notebook.mjs';
 import {reviewEventOriginalIntake} from '../analysis/phase2-event-original-intake.mjs';
 import {RISK_DOMAINS} from '../analysis/phase2-core-indicators.mjs';
 import {PROCESS_STAGES} from '../analysis/phase2-event-process.mjs';
@@ -11,9 +11,39 @@ let packet=emptyNotebook(),event=null,observations=null,epoch=0,view=null,draftT
 let attachmentDraft=null,attachmentEpoch=0;
 const summaryListeners=new Set();
 export function onNotebookSummaryChange(listener){summaryListeners.add(listener);return ()=>summaryListeners.delete(listener);}
-function emitSummaryChange(){renderHistoricalArchive();renderNotebookMeeting();for(const listener of summaryListeners)listener();}
+function emitSummaryChange(){renderFollowOverview();renderHistoricalArchive();renderNotebookMeeting();for(const listener of summaryListeners)listener();}
 const opts=()=>({consent:$('nbConsent').checked,asOf:new Date().toISOString()});
-export function setNotebookArchiveAnchors(anchors){archiveAnchors=anchors.map(a=>({...a}));renderHistoricalArchive();}
+let marketInputs=()=>[];
+const overview=document.createElement('details');
+overview.id='nbFollowOverview';
+$('nbSummary').after(overview);
+overview.ontoggle=()=>{if(overview.open)renderFollowOverview();};
+function renderFollowOverview(limit=25){
+ overview.replaceChildren();
+ const rows=view?.records??[];
+ overview.hidden=!$('nbConsent').checked||!rows.length;
+ if(overview.hidden){overview.open=false;return;}
+ add(overview,'summary','사건 발생일별 후속 관측 · '+rows.length+'건');
+ if(!overview.open)return;
+ const states={'missing-index':'지수 미연결','missing-date':'사건일 종가 없음',gap:'관측 공백 이후 보류',
+  conflict:'저장된 출처·시점 또는 종가 불일치',waiting:'추가 관측 대기',complete:'60회 관측 확보'};
+ try{
+  const {items}=notebookFollowupOverview(rows,marketInputs(),opts());
+  add(overview,'p','발생일 종가 기준 수익률과 구간 최대 낙폭입니다. 입력 관측 횟수와 실제 거래일은 다를 수 있습니다. 자동 저장하지 않습니다.');
+  for(const item of items.slice(0,limit)){
+   const box=add(overview,'details'),e=item.event;
+   const fresh=item.windows.filter(w=>!w.saved).length;
+   add(box,'summary',e.date+' · '+e.ticker+' · '+item.id+' · '+states[item.state]+(fresh?' · 미기록 '+fresh+'구간':''));
+   add(box,'p','사건 ID '+e.id+' · 최초 작성 '+item.created+' · '+labels[item.status]);
+   if(!item.through)continue;
+   add(box,'p',item.through+' 기준 · '+item.source+' · '+(item.processVersion?'심층연구 연결 노트 v'+item.processVersion:'심층연구 미연결'));
+   for(const w of item.windows)add(box,'p',w.sessions+'회 · '+w.date+' · 수익률 '+w.returnPct.toFixed(2)+'% · 최대 낙폭 '+w.maxDrawdownPct.toFixed(2)+'% · '+(w.saved?'기록됨':'미기록'));
+   if(item.next)add(box,'p','다음 '+item.next.sessions+'회까지 종가 '+item.next.remaining+'개 필요');
+  }
+  if(items.length>limit){const more=add(overview,'button','25건 더 보기');more.type='button';more.onclick=()=>renderFollowOverview(limit+25);}
+ }catch(e){add(overview,'p','후속 관측 보류 · '+e.message);}
+}
+export function setNotebookArchiveAnchors(anchors,readInputs=()=>[]){marketInputs=readInputs;renderFollowOverview();archiveAnchors=anchors.map(a=>({...a}));renderHistoricalArchive();}
 function renderHistoricalArchive(limit=25){
  const root=$('nbHistoricalArchiveRows'),state=$('nbHistoricalArchiveStatus'),save=$('nbHistoricalArchiveExport');root.replaceChildren();save.disabled=true;
  if(!$('nbConsent').checked||!view){state.textContent='로컬 연구노트 이용 동의 및 기록 연결 필요';return;}
