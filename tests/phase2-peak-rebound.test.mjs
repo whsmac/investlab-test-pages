@@ -286,3 +286,33 @@ test('a recovery after a candidate is a counterexample and a missing outcome sta
   assert.equal(r.actualAlerts,0);
  }
 });
+
+import {retestFollowup} from '../src/analysis/phase2-peak-rebound.mjs';
+function followRetest(tail,horizon=3,cut=0){
+ const d=rows([...Array(21).fill(100),90,...tail]);
+ return retestFollowup(discoverPeakRebound(d,{...config(d),to:d.at(-1-cut).date}),d,horizon);
+}
+test('strict frozen high and trough, both outcomes and first side survive episode termination',()=>{
+ const [a]=followRetest([95,100,101,89]).cases;
+ assert.equal(a.first,'above');assert.ok(a.above<a.below);
+ const [b]=followRetest([95,90,89,102]).cases;
+ assert.equal(b.first,'below');assert.ok(b.below<b.above);
+ assert.equal(followRetest([95,90,100,98]).cases[0].first,'neither');
+});
+test('sideways uses entire path, includes band edge and can coexist with a breakout',()=>{
+ assert.equal(followRetest([95,96.9,93.1,95]).cases[0].sideways,true);
+ assert.equal(followRetest([95,97,95,95]).cases[0].sideways,false);
+ const [c]=followRetest([99,100.5,100,99]).cases;
+ assert.equal(c.sideways,true);assert.equal(c.first,'above');
+});
+test('incomplete paths split gaps and cutoff, no outcome or missing rate from empty denominator',()=>{
+ assert.equal(followRetest([95,96,null,98,99]).gap,1);
+ const x=followRetest([95,96,97,98],3,1);
+ assert.equal(x.short,1);assert.equal(x.cases.length,0);assert.equal(x.missingPct,100);
+ assert.equal(followRetest([91,92]).missingPct,null);
+ assert.throws(()=>followRetest([95,98],2));
+});
+test('earlier complete follow-up reserves its endpoint across a subsequent correction',()=>{
+ const x=followRetest([95,101,90,96,97,98,100]);
+ assert.equal(x.total,2);assert.equal(x.overlap,1);assert.equal(x.cases.length,1);
+});

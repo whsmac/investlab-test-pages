@@ -21,7 +21,7 @@ import {setProcessEvent} from './phase2-event-process-panel.mjs';
 import {setRiskStudyEvent} from './phase2-event-risk-study-panel.mjs';
 import {reviewPriorDeclines,manualEventLevels,FOLLOW_WINDOWS,reviewIndexThresholds,discoverMoves,discoverSessionMoves,eventCountMatrix,movingAverageEvents,displayEventMovingAverages,monthlyFiveMA,eventPeriodStart,recentEventListRange,describeEventResearchCoverage,splitEventRows,resolveEventResearchRange,resolveEventThresholds,initialIndexWindowThreshold,describeMoveCounts,replayRollingMoveUpdate,createManualEventCandidate,EVENT_MAS,MA_CONFIRMATION_WINDOWS,summarizeMAConfirmation} from '../analysis/phase2-event-discovery.mjs';
 import {reviewMAOutcomes,discoverMAStructure,MA_STRUCTURE_KINDS,resolveMAStructureSelection} from '../analysis/phase2-ma-structure-events.mjs';
-import {compareFailurePeriods,reviewRetestDelay,reviewPeakRetests,reviewFailureDelay,reviewApproachOutcomes,reviewFirstLargeGain,recoveryCaseReview,discoverPeakRebound,PEAK_REBOUND_DEFAULTS,readPeakBreadth,reviewPeakBreadth} from '../analysis/phase2-peak-rebound.mjs';
+import {retestFollowup,compareFailurePeriods,reviewRetestDelay,reviewPeakRetests,reviewFailureDelay,reviewApproachOutcomes,reviewFirstLargeGain,recoveryCaseReview,discoverPeakRebound,PEAK_REBOUND_DEFAULTS,readPeakBreadth,reviewPeakBreadth} from '../analysis/phase2-peak-rebound.mjs';
 import {describeManualVolume} from '../analysis/phase2-manual-event-csv.mjs';
 import {reviewCompoundIntersection,groupCompoundEvents,linkCompoundIndices} from '../analysis/phase2-compound-events.mjs';
 import {RISK_DOMAINS,describeLegacyMarketEvidence} from '../analysis/phase2-core-indicators.mjs';
@@ -77,6 +77,7 @@ function renderRecoveryCases(area,peak,rows){
  append(ret,'p','기한 종료 '+n.expired+'건 · 진행 중 '+n.open+'건 · 자료 공백 '+n['gap-interrupted']+'건 · 접근 구간을 건너뛴 회복 '+retest.direct+'건 · 재접근과 회복 모두 미관측 '+retest.unreached+'건');
  const outcomes={...labels,above:'전고점 초과',equal:'전고점 동률'};
  for(const x of retest.cases.slice().reverse())append(ret,'p','전고점 '+x.peak+' · 조정 '+x.start+' · 재접근 '+x.date+' ('+fmt(x.distancePct)+'%) · '+x.through+' '+outcomes[x.outcome]);
+ renderRetestFollowup(panel,peak,rows);
  renderRetestDelay(panel,peak,rows);
  renderFailurePeriods(panel,peak,rows);
  const delayReview=reviewFailureDelay(peak,rows),review=delayReview.timing;
@@ -1081,4 +1082,30 @@ function renderFailurePeriods(panel,peak,rows){
    for(const x of part.cases.slice().reverse())append(list,'p','조정 '+x.start+' · 후보 '+(x.failure??'없음')+' · '+x.through+' '+states[x.status]+(x.observationsToEnd===null?'':' · 후보 후 '+x.observationsToEnd+'관측'));
   }
  };
+}
+
+function renderRetestFollowup(panel,peak,rows){
+ const box=append(panel,'details','');
+ box.dataset.retestFollowup=peak.ticker;
+ append(box,'summary','재접근 뒤 돌파·저점 이탈·횡보 비교');
+ append(box,'p','재접근 당시 전고점과 조정 시작 이후 최저 종가를 고정합니다. 같은 가격은 돌파나 이탈로 세지 않습니다. 사건이 끝나도 선택한 기간까지 관찰합니다.');
+ append(box,'p','횡보는 모든 후속 종가가 재접근 종가의 ±2% 안에 있는 경우입니다. 전고점과 가까우면 돌파와 횡보가 겹칠 수 있습니다.');
+ const select=append(append(box,'label','재접근 후 관측 기간 '),'select','');
+ for(const n of [1,3,5,10,20,60])select.add(new Option(n+'관측일',String(n)));
+ select.value='20';
+ const output=append(box,'div','');
+ output.setAttribute('role','status');
+ function draw(){
+  output.replaceChildren();
+  const r=retestFollowup(peak,rows,Number(select.value));
+  append(output,'p','재접근 '+r.total+'건 · 앞선 표본과 기간 중복 '+r.overlap+'건 제외 · 비교 대상 '+r.eligible+'건');
+  append(output,'p','관측 완료 '+r.cases.length+'건 · 자료 공백 '+r.gap+'건 · 후속 기간 부족 '+r.short+'건 · 후속 관측 누락률 '+(r.missingPct===null?'산출 보류':fmt(r.missingPct)+'%'));
+  if(!r.cases.length)return;
+  const count=key=>r.cases.filter(x=>x.first===key).length;
+  append(output,'p','전고점 돌파 먼저 '+count('above')+'건 · 저점 이탈 먼저 '+count('below')+'건 · 둘 다 없음 '+count('neither')+'건 · 별도 횡보 '+r.cases.filter(x=>x.sideways).length+'건');
+  for(const c of r.cases.slice(-20).reverse())append(output,'p',c.date+' ~ '+c.end+' · 첫 돌파 '+(c.above??'없음')+' · 첫 이탈 '+(c.below??'없음')+' · '+(c.sideways?'횡보':'±2% 범위 첫 이탈 '+c.exit));
+  if(r.cases.length>20)append(output,'p','최근 20건만 표시합니다. 집계는 관측 완료 전체 기준입니다.');
+ }
+ select.onchange=draw;
+ box.ontoggle=()=>{if(box.open)draw();};
 }

@@ -408,3 +408,36 @@ export function compareFailurePeriods(discovery,rows,split){
  }
  return {split,before:summarize(before),after:summarize(after),crossing,excluded,actualAlerts:0,calendarVerified:false,modelEligible:false};
 }
+
+// Independent of the episode's stopping rule. Freeze both reference prices at first approach.
+export function retestFollowup(discovery,rows,horizon){
+ req([1,3,5,10,20,60].includes(horizon),'재접근 후속 기간 오류');
+ const groups=splitEventRows(rows.filter(r=>r.date<=discovery.through));
+ const byDate=new Map();
+ for(const group of groups)group.forEach((r,i)=>byDate.set(r.date,{group,i}));
+ const anchors=reviewPeakRetests(discovery,rows).cases;
+ const cases=[];
+ let gap=0,short=0,overlap=0,reserved='';
+ for(const a of anchors){
+  if(a.date<=reserved){overlap++;continue;}
+  const {group,i}=byDate.get(a.date),start=byDate.get(a.start),peak=byDate.get(a.peak);
+  req(start?.group===group&&peak?.group===group&&peak.i<start.i&&start.i<i,'재접근 기준 구간 오류');
+  const end=group[i+horizon];
+  if(!end){
+   if(rows.some(r=>r.date>group.at(-1).date&&r.date<=discovery.through))gap++;
+   else short++;
+   continue;
+  }
+  reserved=end.date;
+  const high=group[peak.i].close,low=Math.min(...group.slice(start.i,i+1).map(r=>r.close));
+  const path=group.slice(i+1,i+horizon+1);
+  const first=fn=>path.find(fn)?.date??null;
+  const above=first(r=>r.close>high),below=first(r=>r.close<low);
+  const exit=first(r=>Math.abs(pct(r.close,group[i].close))>2+1e-9);
+  cases.push({date:a.date,end:end.date,above,below,exit,sideways:exit===null,
+   first:above&&(!below||above<below)?'above':below?'below':'neither'});
+ }
+ const eligible=anchors.length-overlap;
+ return {horizon,total:anchors.length,overlap,eligible,short,gap,cases,
+  missingPct:eligible?100*(short+gap)/eligible:null,modelEligible:false,actualAlerts:0};
+}

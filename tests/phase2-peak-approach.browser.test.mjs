@@ -44,6 +44,13 @@ test('pre-correction approaches remain distinct from rebound cases on narrow and
  assert.doesNotMatch(await delay.innerText(),/계속 보유 대비 평균 차이/);
  await delay.locator('input[type=checkbox]').uncheck();
  assert.match(await delay.innerText(),/공통 표본 1건/);
+ const follow=p.locator('[data-retest-followup="NDX"]');
+ await follow.locator('summary').click();
+ await follow.getByText(/후속 기간 부족 1건/).waitFor();
+ await follow.locator('select').selectOption('3');
+ assert.match(await follow.innerText(),/저점 이탈 먼저 1건/);
+ await follow.locator('select').selectOption('1');
+ assert.match(await follow.innerText(),/둘 다 없음 1건/);
  const periods=p.locator('[data-failure-periods="NDX"]');
  await periods.locator(':scope > summary').click();
  await periods.locator('input').fill(rows[111].date);
