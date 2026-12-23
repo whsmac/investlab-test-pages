@@ -12,7 +12,7 @@ export function readPriorityTransfer(packet,{asOf,consent=false,limit=20}={}){
  req(consent===true&&exact(packet,keys)&&packet.format===PRIORITY_TRANSFER_FORMAT&&instant(asOf)!==null&&instant(packet.analysisAsOf)!==null&&instant(packet.recordedAt)!==null&&instant(packet.analysisAsOf)<=instant(packet.recordedAt)&&instant(packet.recordedAt)<=instant(asOf),'검토 기록 또는 이용 시점 오류');
  req(new TextEncoder().encode(JSON.stringify(packet)).length<=MAX_PRIORITY_TRANSFER_BYTES,'연계 파일 크기 한도 초과');
  const records=readSharedDemoPacket(packet.researchPacket,{consent:true});
- req(Array.isArray(packet.mappings)&&packet.mappings.length>=1&&packet.mappings.length<=20&&packet.mappings.every(m=>exact(m,['entryId','domainIds','reviewer']))&&new Set(packet.mappings.map(m=>m.entryId)).size===packet.mappings.length,'검토 후보 규격 오류');
+ req(Array.isArray(packet.mappings)&&packet.mappings.length>=1&&packet.mappings.length<=20&&packet.mappings.every(m=>exact(m,['entryId','domainIds','reviewer'])||exact(m,['entryId','domainIds','reviewer','rapidRule']))&&new Set(packet.mappings.map(m=>m.entryId)).size===packet.mappings.length,'검토 후보 규격 오류');
  const links=packet.mappings.map(m=>linkResearchToRisk({...m,riskPacket:packet.riskPacket,researchPacket:packet.researchPacket},{asOf:packet.analysisAsOf,consent:true}));
  const selection=selectResearchReviewCandidates(links.map(l=>({entryId:l.priority.entryId,rootIds:l.priority.rootIds,assessment:l.priority.assessment,activity:null})),{limit});
  const freshForConsumer=(instant(asOf)-instant(links[0].market.asOf))/86400000<=7;

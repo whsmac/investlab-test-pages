@@ -24,6 +24,12 @@ export function attachPriorityReview({get,getRecords,onReviewChange=()=>{},openO
    text(a,'h4',(names.get(p.entryId)||'자료')+' · '+labels[p.priority]);text(a,'p',p.reasons.join(' / '));
    text(a,'p','출처 신뢰성: '+levels[p.assessment.sourceQuality]+' · 잠재 영향력: '+levels[p.assessment.potentialImpact??'unknown']+' (사실일 경우)');text(a,'p','검토자 근거: '+p.assessment.rationale);text(a,'p','인기도 미확인 · '+p.limitations.join(' / '));
    for(const i of r.market.indicators.filter(i=>i.supportNote!==null||i.counterNote!==null))text(a,'p',i.label+' · '+(i.supportNote?'지지: '+i.supportNote:'')+' '+(i.counterNote?'반대: '+i.counterNote:''));
+   const {rapid,rapidRule,rate}=r.market;
+   if(rapidRule){
+    const state=rapid.match===null?'비교 보류':rapid.match?'조건 충족':'조건 미충족';
+    text(a,'p','종합 위험점수 급속 상승 · '+state+' · 하루 '+rapidRule.minIncreasePointsPerDay+'점 이상 · 최대 '+rapidRule.maxElapsedDays+'일 간격');
+    if(rapid.match!==null)text(a,'p','하루 평균 변화 '+rate.toFixed(3)+'점 · 평가점수 기준, 실제 위험 변화 미검증');
+   }
    open(a,p.entryId);
   }
   if(result.omitted.length){const d=text(out,'details','');text(d,'summary','나머지 검토 후보 '+result.omitted.length+'건');for(const p of result.omitted){const a=text(d,'p',(names.get(p.entryId)||'자료')+' · '+labels[p.priority]+' ');open(a,p.entryId);}}
@@ -38,7 +44,7 @@ export function attachPriorityReview({get,getRecords,onReviewChange=()=>{},openO
    const asOf=new Date(Math.min(end,Date.now())).toISOString();loading=true;get('skPrLoad').disabled=true;
    const packet=JSON.parse(await f.text());if(g!==generation||!consent.checked)return;
    const risk=reviewOverviewRisk(packet,{consent:true,now:asOf});
-   context={packet,asOf};market.textContent=risk.ticker+' · 분석 '+risk.asOf+' · 선언 위험 수준 '+risk.current.level+' · 실제 위험 판단 보류';get('skPrAdd').disabled=false;status.textContent='합성 시장 분석자료 확인 완료';
+   context={packet,asOf};market.textContent=risk.ticker+' · 분석 '+risk.asOf+' · 선언 위험 수준 '+risk.reviewPoints.at(-1).level+' · 실제 위험 판단 보류';get('skPrAdd').disabled=false;status.textContent='합성 시장 분석자료 확인 완료';
   }catch(e){if(g===generation)status.textContent=e.message;}
   finally{if(g===generation){loading=false;get('skPrLoad').disabled=false;}}
  };
@@ -46,13 +52,16 @@ export function attachPriorityReview({get,getRecords,onReviewChange=()=>{},openO
   try{
    if(!context||loading||!consent.checked)throw Error('시장 분석자료를 먼저 확인해 주세요');
    if(candidates.size>=20&&!candidates.has(entry.value))throw Error('검토 후보는 최대 20건');
-   const result=linkResearchToRisk({researchPacket:{format:'INVESTLAB_SHARED_DEMO_LOOKUP_V1',records:getRecords()},riskPacket:context.packet,entryId:entry.value,domainIds:[domain.value],reviewer:{sourceQuality:get('skPrQuality').value,potentialImpact:get('skPrImpact').value,verification:'unverified',independence:'unknown',counterarguments:'unknown',rationale:get('skPrRationale').value}},{asOf:context.asOf,consent:true});
-   candidates.set(entry.value,result);onReviewChange();recordedAt=new Date().toISOString();get('skPrExport').disabled=false;render();status.textContent='검토 순서 갱신 · 실제 시장 경보 아님';get('skPrRationale').value='';
+   const rate=get('skPrRate'),days=get('skPrDays');
+   const rapidRule=rate.value||days.value||rate.validity.badInput||days.validity.badInput?
+    {minIncreasePointsPerDay:rate.valueAsNumber,maxElapsedDays:days.valueAsNumber}:null;
+   const result=linkResearchToRisk({rapidRule,researchPacket:{format:'INVESTLAB_SHARED_DEMO_LOOKUP_V1',records:getRecords()},riskPacket:context.packet,entryId:entry.value,domainIds:[domain.value],reviewer:{sourceQuality:get('skPrQuality').value,potentialImpact:get('skPrImpact').value,verification:'unverified',independence:'unknown',counterarguments:'unknown',rationale:get('skPrRationale').value}},{asOf:context.asOf,consent:true});
+   candidates.set(entry.value,result);onReviewChange();recordedAt=new Date().toISOString();get('skPrExport').disabled=false;render();status.textContent='검토 순서 갱신 · 실제 시장 경보 아님';get('skPrRationale').value='';get('skPrRate').value=get('skPrDays').value='';
   }catch(e){status.textContent=e.message;}
  };
  get('skPrLimit').onchange=render;
- function reset(){clearContext();file.value='';date.value='';consent.checked=false;entry.replaceChildren();domain.selectedIndex=0;get('skPrQuality').value='unknown';get('skPrImpact').value='unknown';get('skPrRationale').value='';get('skPrLimit').value='5';root.open=false;}
- function transfer(){if(!context||!consent.checked||!candidates.size)return null;return createPriorityTransfer({records:getRecords(),riskPacket:context.packet,analysisAsOf:context.asOf,recordedAt,mappings:[...candidates.values()].map(r=>({entryId:r.priority.entryId,domainIds:r.market.domains.map(d=>d.id),reviewer:Object.fromEntries(['sourceQuality','verification','independence','counterarguments','rationale','potentialImpact'].filter(k=>Object.hasOwn(r.priority.assessment,k)).map(k=>[k,r.priority.assessment[k]]))}))},{consent:true});}
+ function reset(){clearContext();file.value='';date.value='';consent.checked=false;entry.replaceChildren();domain.selectedIndex=0;get('skPrQuality').value='unknown';get('skPrImpact').value='unknown';get('skPrRationale').value='';get('skPrRate').value=get('skPrDays').value='';get('skPrLimit').value='5';root.open=false;}
+ function transfer(){if(!context||!consent.checked||!candidates.size)return null;return createPriorityTransfer({records:getRecords(),riskPacket:context.packet,analysisAsOf:context.asOf,recordedAt,mappings:[...candidates.values()].map(r=>({...(r.market.rapidRule?{rapidRule:r.market.rapidRule}:{}),entryId:r.priority.entryId,domainIds:r.market.domains.map(d=>d.id),reviewer:Object.fromEntries(['sourceQuality','verification','independence','counterarguments','rationale','potentialImpact'].filter(k=>Object.hasOwn(r.priority.assessment,k)).map(k=>[k,r.priority.assessment[k]]))}))},{consent:true});}
  get('skPrExport').onclick=()=>{try{const p=transfer();if(!p)throw Error('검토 후보 필요');const u=URL.createObjectURL(new Blob([JSON.stringify(p)],{type:'application/json'}));const a=document.createElement('a');a.href=u;a.download='INVESTLAB-priority-review.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000);status.textContent='합성 검토 파일 생성 · 실제 시장 경보 아님';}catch(e){status.textContent=e.message;}};
  function searchReviews(){
   if(!context||!consent.checked)return new Map();

@@ -32,7 +32,11 @@ test('synthetic shared workspace register search reply copy combine and privacy 
  assert.equal(await marks.count(),0);
  await p.locator('#skReadingFilter').selectOption('all');
  await p.locator('#skPriorityReview summary').click();await p.locator('#skPrAsOf').fill('2024-04-03');await p.locator('#skPrRiskFile').setInputFiles({name:'risk-fixture.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(sampleOverviewRisk()))});await p.locator('#skPrConsent').check();await p.locator('#skPrLoad').click();await p.waitForFunction(()=>document.getElementById('skPrStatus').textContent.includes('합성 시장 분석자료 확인 완료'));
+ await p.locator('#skPrRate').fill('1');
+ await p.locator('#skPrDays').fill('7');
  await p.locator('#skPrEntry').selectOption({label:'금리와 주가 연구 (합성)'});await p.locator('#skPrDomain').selectOption('R02');await p.locator('#skPrQuality').selectOption('high');await p.locator('#skPrImpact').selectOption('high');await p.locator('#skPrRationale').fill('합성 반대 근거 연결');await p.locator('#skPrAdd').click();assert.match(await p.locator('#skPrResults').innerText(),/우선 검토/);assert.match(await p.locator('#skPrResults').innerText(),/반대: 가상 금리 변화 비교/);assert.match(await p.locator('#skPrResults').innerText(),/인기도 미확인/);assert.match(await p.locator('#skPrResults').innerText(),/출처 신뢰성: 높음 · 잠재 영향력: 높음/);
+ assert.match(await p.locator('#skPrResults').innerText(),/급속 상승 · 비교 보류/);
+ assert.equal(await p.locator('#skPrRate').inputValue(),'');
  await p.locator('#skPrQuality').selectOption('low');await p.locator('#skPrImpact').selectOption('high');await p.locator('#skPrRationale').fill('합성 저신뢰 고영향 검토');await p.locator('#skPrAdd').click();assert.match(await p.locator('#skPrResults').innerText(),/우선 검토/);assert.match(await p.locator('#skPrResults').innerText(),/출처 신뢰성: 낮음 · 잠재 영향력: 높음/);assert.match(await p.locator('#skPrResults').innerText(),/모델 반영 및 경보 발행 불가/);assert.equal(await p.locator('#skPrResults article').count(),1);
  await p.locator('#skSort').selectOption('priority');
  assert.match(await p.locator('#skResults article').first().innerText(),/금리와 주가 연구[\s\S]*우선 검토/);

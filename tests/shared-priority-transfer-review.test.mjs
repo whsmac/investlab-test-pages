@@ -24,3 +24,12 @@ test('optional impact survives export and replay but does not bypass risk scope 
  assert.equal(r.links[0].market.linkStatus,'needs-context');assert.equal(r.selection.candidates[0].priority,'priority-review');assert.equal(r.selection.candidates[0].assessment.potentialImpact,'high');assert.equal(r.alertEligible,false);assert.equal(r.modelEligible,false);
  const bad=structuredClone(p);bad.mappings[0].reviewer.potentialImpact='verified';assert.throws(()=>readPriorityTransfer(bad,{asOf:p.recordedAt,consent:true}));
 });
+test('25-29 preserve declared change rule and recompute missing comparison without imported scores',()=>{
+ const p=inputs();p.mappings[0].rapidRule={minIncreasePointsPerDay:2,maxElapsedDays:3};
+ const saved=createPriorityTransfer(p,{consent:true}),opt={asOf:'2024-04-05T00:00:00Z',consent:true};
+ const r=readPriorityTransfer(saved,opt);
+ assert.deepEqual(r.links[0].market.rapidRule,p.mappings[0].rapidRule);
+ assert.equal(r.links[0].market.rapid.match,null);
+ saved.mappings[0].rapidRule.match=true;
+ assert.throws(()=>readPriorityTransfer(saved,opt));
+});

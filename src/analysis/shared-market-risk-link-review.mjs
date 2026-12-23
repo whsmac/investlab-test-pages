@@ -1,3 +1,5 @@
+import {reviewDeclaredRapidRule} from './shared-compound-risk-candidate.mjs';
+import {reviewRiskChangeCandidate} from './shared-risk-change-candidate.mjs';
 // D9-A5: reuse module 08 risk review; no new risk score, live data, alert or model input.
 import {reviewOverviewRisk} from './overview-risk-review.mjs';
 import {readSharedDemoPacket,lookupSharedDemo} from './shared-knowledge-lookup.mjs';
@@ -7,7 +9,7 @@ import {parseResearchInstant as instant} from './phase2-common-contracts.mjs';
 const req=(v,m)=>{if(!v)throw Error(m);};
 const exact=(o,k)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).length===k.length&&k.every(x=>Object.hasOwn(o,x));
 const ids=new Set(RISK_DOMAINS.map(d=>d.id));
-export function linkResearchToRisk({researchPacket,riskPacket,entryId,domainIds,reviewer,activity=null},{asOf,consent=false,maxSnapshotAgeDays=7}={}){
+export function linkResearchToRisk({researchPacket,riskPacket,entryId,domainIds,reviewer,activity=null,rapidRule=null},{asOf,consent=false,maxSnapshotAgeDays=7}={}){
  req(consent===true&&instant(asOf)!==null&&Number.isInteger(maxSnapshotAgeDays)&&maxSnapshotAgeDays>=0&&maxSnapshotAgeDays<=30,'합성 자료 확인 및 기준 시점 필요');
  req(Array.isArray(domainIds)&&domainIds.length>=1&&domainIds.length<=16&&domainIds.every(x=>ids.has(x))&&new Set(domainIds).size===domainIds.length,'위험분야 연결 오류');
  const reviewerFields=['sourceQuality','verification','independence','counterarguments','rationale'];
@@ -26,8 +28,11 @@ export function linkResearchToRisk({researchPacket,riskPacket,entryId,domainIds,
  const hit=lookupSharedDemo(eligible.filter(r=>ancestors.has(r.id)),{asOf,limit:50}).hits.find(h=>h.record.id===entryId);
  req(hit,'원본 계보 조회 실패');
  const fresh=(cutoff-instant(risk.asOf))/86400000<=maxSnapshotAgeDays;
- const current=risk.current.assessment,previous=risk.history.at(-2);
- const delta=current&&previous?.assessment?current.score-previous.score:null;
+ const point=risk.reviewPoints.at(-1);
+ const current=point.delayed?null:risk.current.assessment,previous=risk.history.at(-2);
+ const change=reviewRiskChangeCandidate(riskPacket,{asOf,consent:true,maxAgeDays:maxSnapshotAgeDays});
+ const rapid=reviewDeclaredRapidRule(change,rapidRule);
+ const delta=change.declaredScoreChange;
  const support=new Map((current?.support||[]).map(x=>[x.indicatorId,x.note]));
  const counter=new Map((current?.counter||[]).map(x=>[x.indicatorId,x.note]));
  const domains=risk.latest.domains.filter(d=>domainIds.includes(d.id)).map(d=>({id:d.id,label:d.label,expected:d.expected,availableForReview:d.availableForReview,stale:d.stale,unavailable:d.unavailable,riskScore:null}));
@@ -35,7 +40,7 @@ export function linkResearchToRisk({researchPacket,riskPacket,entryId,domainIds,
  const related=indicators.filter(i=>i.status==='available-for-review'&&(i.supportNote!==null||i.counterNote!==null));
  const matched=fresh&&!!current&&related.length>0;
  // Overall score is NOT a domain score. A counter-only match does not imply urgent risk.
- const urgency=!matched?'unknown':related.some(i=>i.supportNote!==null)&&['경고','심각'].includes(risk.current.level)?'high':'medium';
+ const urgency=!matched?'unknown':related.some(i=>i.supportNote!==null)&&(['경고','심각'].includes(point.level)||rapid.match===true)?'high':'medium';
  const priority=assessResearchPriority({entryId,rootIds:hit.rootIds,activity,assessment:{...reviewer,relevance:matched?'high':'unknown',urgency,marketReference:matched?'08:'+risk.ticker+':'+risk.asOf:null}});
- return {priority,market:{module:'08',ticker:risk.ticker,asOf:risk.asOf,snapshotFresh:fresh,maxSnapshotAgeDays,declaredOverallLevel:risk.current.level,declaredOverallScore:risk.current.score,changeFromPreviousRecordedCheck:delta,previousCheckAt:previous?.asOf??null,domains,indicators,relatedIndicatorIds:related.map(i=>i.id),linkStatus:matched?'linked-review':'needs-context',actualLevel:risk.actualLevel,sourceVerified:false,modelEligible:false,alertEligible:false},reviewStatus:'unverified',modelEligible:false,alertEligible:false};
+ return {priority,market:{module:'08',ticker:risk.ticker,asOf:risk.asOf,snapshotFresh:fresh,maxSnapshotAgeDays,declaredOverallLevel:point.level,declaredOverallScore:point.score,rapidRule:structuredClone(rapidRule),rapid,rate:change.scoreChangePerCalendarDay,changeFromPreviousRecordedCheck:delta,previousCheckAt:previous?.asOf??null,domains,indicators,relatedIndicatorIds:related.map(i=>i.id),linkStatus:matched?'linked-review':'needs-context',actualLevel:risk.actualLevel,sourceVerified:false,modelEligible:false,alertEligible:false},reviewStatus:'unverified',modelEligible:false,alertEligible:false};
 }
