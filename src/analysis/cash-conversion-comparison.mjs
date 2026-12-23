@@ -22,3 +22,19 @@ export function compareCashConversion(allocation,{target,conversionPct,declinePc
   missedRebound:converted*((100+declinePct)/100)*(reboundPct/100)};
  return {sequential,mode:allocation.mode,total,selectedValue,initialCash,conversionPct,converted,afterCash,remaining,initialCashPct:100*initialCash/total,afterCashPct:100*afterCash/total,decline:calculate(declinePct),rebound:calculate(reboundPct),canPost:false,modelEligible:false,executionEnabled:false};
 }
+
+// A single hypothetical sale before either move. No repurchase, interest or tax.
+export function compareConversionCosts(allocation,options,alternativePct,feeBps){
+ req(finite(feeBps)&&feeBps>=0&&feeBps<=10000,'전환 비용은 0~10000bp로 입력하세요.');
+ req(options.conversionPct!==alternativePct,'다른 전환 비율을 입력하세요.');
+ return [options.conversionPct,alternativePct].map(conversionPct=>{
+  const r=compareCashConversion(allocation,{...options,conversionPct});
+  const cost=r.converted*(feeBps/10000);
+  const afterDrop=r.decline.difference-cost;
+  const afterRecovery=r.sequential.difference-cost;
+  const endingValue=r.sequential.convertedValue-cost;
+  req([cost,afterDrop,afterRecovery,endingValue].every(finite)&&endingValue>=-1e-7,'전환 비용 계산 범위 오류');
+  return {conversionPct,cost,afterDrop,missedRebound:r.sequential.missedRebound,
+   afterRecovery,endingValue:Math.max(0,endingValue)};
+ });
+}

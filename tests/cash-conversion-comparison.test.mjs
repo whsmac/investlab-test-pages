@@ -19,3 +19,19 @@ test('recovery at par, overshoot and total loss retain signed differences',()=>{
  assert.deepEqual([loss.holdValue,loss.convertedValue,loss.recoveryPct,loss.missedRebound],[200,1000,null,0]);
  assert.equal(run(-30,15,0).holdValue,run(-30,15,0).convertedValue);
 });
+
+import {compareConversionCosts} from '../src/analysis/cash-conversion-comparison.mjs';
+test('23-234 one cost on converted securities, unchanged cash, no double subtraction',()=>{
+ const before=structuredClone(a);
+ const rows=compareConversionCosts(a,opts,50,100);
+ assert.deepEqual(rows.map(x=>[x.cost,x.afterDrop,x.missedRebound,x.endingValue,x.afterRecovery]),[[2,38,24,950,14],[4,76,48,964,28]]);
+ assert.deepEqual(a,before);
+ const [hold,all]=compareConversionCosts(a,{...opts,conversionPct:0,declinePct:-100},100,10000);
+ assert.equal(hold.afterRecovery,0);
+ assert.equal(all.endingValue,200);
+ assert.equal(all.missedRebound,0);
+ assert.equal(compareConversionCosts(a,{...opts,reboundPct:50},0,0)[0].afterRecovery,-40);
+});
+test('23-234 malformed or duplicate alternatives and invalid costs fail closed',()=>{
+ for(const pair of [[25,1],[null,0],[101,10],[0,NaN],[0,-1],[0,10001]])assert.throws(()=>compareConversionCosts(a,opts,...pair));
+});
