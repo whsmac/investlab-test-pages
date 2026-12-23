@@ -31,7 +31,7 @@ export function mountForecastSessionPanel(root,{getContext,canRead,selectTarget}
  let durationWasOpen=false,pairsWereOpen=false,openGroups=new Set();
  let review=null;
  function describeEvent(node,date,through){
-  const r=eventSessionContext(review,date,through);
+  const r=eventSessionContext(review,date,through,node.dataset.from);
   node.textContent='';node.hidden=!r;
   if(!r)return;
   const parts=['사건일 '+date+' · '+labels[r.state]];
@@ -48,6 +48,9 @@ export function mountForecastSessionPanel(root,{getContext,canRead,selectTarget}
   finally{
    const node=document.getElementById('feSessionContext');
    if(node)describeEvent(node,node.dataset.date,node.dataset.through);
+   for(const item of document.querySelectorAll('#fvChart [data-policy-session]')){
+    describeEvent(item,item.dataset.policySession,item.dataset.through);
+   }
   }
  }
  function refresh(){

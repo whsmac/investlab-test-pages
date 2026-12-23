@@ -8,7 +8,7 @@ const tag=(parent,name,text)=>{
 };
 const names={hike:'인상',cut:'인하',hold:'동결'};
 const fmt=n=>n.toLocaleString('ko-KR',{maximumFractionDigits:4});
-export function showStatementDates(root,graph,events,{x,y,top,bottom,markers=true,models=[],plottedValue=e=>e.value}){
+export function showStatementDates(root,graph,events,{x,y,top,bottom,markers=true,models=[],describeSession=null,plottedValue=e=>e.value}){
  if(!events.length)return;
  const panel=tag(root,'details','');
  panel.dataset.policyDates='';
@@ -38,6 +38,7 @@ export function showStatementDates(root,graph,events,{x,y,top,bottom,markers=tru
   const detail=tag(block,'div','');
   tag(detail,'p','뉴욕 발표 시각 '+e.publishedAt.slice(11,16)+(e.effectiveDate?' · 금리 적용일 '+e.effectiveDate:' · 별도 적용일 미기재'));
   tag(detail,'p',e.value===null?'발표일 지수 미확인 · 다른 날짜로 대체하지 않습니다.':'발표일 입력 지수 '+fmt(e.value));
+  if(describeSession)describeSession(tag(detail,'p',''),e.date);
   for(const m of models)for(const p of m.points){
    if(p.date===e.date&&Number.isFinite(p.value))tag(detail,'p',m.label+' · 입력 전망 '+fmt(p.value));
   }

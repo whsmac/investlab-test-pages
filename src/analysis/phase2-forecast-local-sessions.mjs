@@ -57,8 +57,8 @@ export function reviewLocalSessions(packet,observations,{ticker,from,to,asOf,con
 }
 
 // Event date stays fixed. Adjacent declared dates are context, never price substitutes.
-export function eventSessionContext(review,date,through){
- if(!review||!day(date)||!day(through)||date<review.from||date>review.to||date>through)return null;
+export function eventSessionContext(review,date,through,from=review?.from){
+ if(!review||!day(date)||!day(through)||!day(from)||date<from||date<review.from||date>review.to||date>through)return null;
  const {matches,missing,nonSession,checkpoints,coverageFrom,coverageThrough,cutoff}=review;
  const conflict=d=>checkpoints.some(x=>x.date===d&&!x.consistent);
  if(date>cutoff)return {state:'not-completed'};
@@ -69,6 +69,7 @@ export function eventSessionContext(review,date,through){
  let prior=null,next=null;
  for(const dates of [matches,missing]){
   for(const d of dates){
+   if(d<from)continue;
    if(d>through)break;
    if(d<date&&(!prior||prior<d))prior=d;
    if(d>date){if(!next||next>d)next=d;break;}

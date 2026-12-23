@@ -251,6 +251,12 @@ function drawForecastWindow(v,root,from,to){
  root.append(g);line(root,'p','그래프를 누르면 가장 가까운 입력 날짜를 선택합니다. 날짜 선택 메뉴도 사용할 수 있습니다. 거래일 독립 검증 전이며 점선·실선은 입력점 사이의 시각적 연결일 뿐 중간 날짜 수치를 생성하지 않습니다.').className='muted';
  showStatementDates(root,g,statements,{
   x,y,top:25,bottom:170,markers:$('feShowMarkers').checked,
+  describeSession:(node,date)=>{
+   node.dataset.policySession=date;
+   node.dataset.from=from;
+   node.dataset.through=to;
+   sessionsPanel.describeEvent(node,date,to);
+  },
   models:series.map(s=>({label:model(s.modelId)+' · '+s.seriesId+' · v'+s.version,
    points:s.visiblePoints.map(p=>({date:p.date,value:p.predicted}))}))
  });

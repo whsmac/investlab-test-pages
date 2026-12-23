@@ -40,3 +40,11 @@ test('24-17 known closure conflicts and unfinished days are not inferred from we
  const partial=run({...p,capturedAt:'2025-01-07T00:00:00Z'},[],{asOf:'2025-01-10T20:00:00Z'});
  assert.equal(eventSessionContext(partial,'2025-01-10',opts.to).state,'not-completed');
 });
+
+test('24-17 a cropped chart never borrows adjacent dates from outside its own visible window',()=>{
+ const r=run();
+ const crop=eventSessionContext(r,'2025-01-11','2025-01-12','2025-01-11');
+ assert.deepEqual(crop,{state:'declared-closed',prior:null,next:null});
+ assert.equal(eventSessionContext(r,'2025-01-11','2025-01-13','2025-01-12'),null);
+ assert.equal(eventSessionContext(r,'2025-01-11','2025-01-13','2025-01-11').next.date,'2025-01-13');
+});

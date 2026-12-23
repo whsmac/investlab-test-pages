@@ -722,6 +722,18 @@ test('24-16/17 archived rate statement is separate from uploaded events and pric
   await panel.locator('button').press('Enter');
   assert.match(await panel.innerText(),/동결.*발표일 입력 지수 105.*입력 전망 103/s);
   assert.match(await panel.locator('a').getAttribute('href'),/monetary20230920a.htm$/);
+  const session=panel.locator('[data-policy-session]');
+  assert.ok(await session.isHidden());
+  await p.locator('#fvSessions > summary').click();
+  await p.locator('#fvSessionsConsent').check();
+  const declaration={format:'INVESTLAB_EXCHANGE_SESSIONS_LOCAL_V1',exchange:'NASDAQ',sourceRef:'synthetic',capturedAt:'2023-09-25T00:00:00Z',coverage:'complete-declared',from:'2023-09-11',through:'2023-09-20',sessions:['2023-09-11','2023-09-15']};
+  await p.locator('#fvSessionsFile').setInputFiles(file(declaration));
+  await session.filter({hasText:'선언 비거래일에 관측 있음'}).waitFor();
+  assert.match(await session.textContent(),/직전 거래일 2023-09-15/);
+  assert.equal(await dot.getAttribute('cx'),await observation.getAttribute('cx'));
+  await p.locator('#fvSessionsClear').click();
+  assert.equal(await session.textContent(),'');
+  assert.ok(await session.isHidden());
   await p.locator('#feShowMarkers').evaluate(n=>n.click());
   assert.equal(await marker.count(),0);
   assert.equal(await panel.count(),1);
