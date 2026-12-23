@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-23",
-  "verifiedDevHead": "7077316131b43cd8173d48335016c6683daec6aa",
+  "verifiedDevHead": "e58bef1ba8cb6f8e43fffe97fa389ad38bc1458b",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -13274,6 +13274,456 @@
       "operationalAcceptance": "pending",
       "previousRoute": "B",
       "currentRoute": "A"
+    },
+    {
+      "id": "26-11",
+      "stage": "D2",
+      "original": "일간·주간·월간 생성자료 통합 보관 및 조회; 상세조건: 13 공동 투자 지식센터에서 기존 및 향후 생성된 일간 헤드라인/브리핑, 주간 종합보고서, 월간 회의자료를 공통 자료 목록으로 통합 제공. 실제 기존 자료가 존재하는 경우 보존/연결, 존재 여부 개발시 확인. 신규 생성자료 자동 연결, 별도 재등록 불필요.",
+      "scope": "지식센터에서 일간·주간·월간 자료를 생성하면 현재 탭에 보관한다. 기존 보관 파일을 묶어 불러오고 종류·기간별로 조회하며 같은 기간에 여러 자료가 있으면 수정 대상을 선택한다.",
+      "remaining": [
+        "실제 과거 보관본 이관 및 장기 보존 확인 및 운영수용 별도. 851 공동·회원/서버 부분 P5 보존."
+      ],
+      "evidence": [
+        {
+          "path": "knowledge-center.html",
+          "blob": "734bc4201d78f0bbc3544f39881973bd27c42e22"
+        },
+        {
+          "path": "src/analysis/shared-report-demo.mjs",
+          "blob": "661abcae84d29b3a2518117a0f38a4619b4660b6"
+        },
+        {
+          "path": "src/analysis/shared-report-archive-local.mjs",
+          "blob": "0de4ca86e85f83bec18e3902814b1c5238dc4cf7"
+        },
+        {
+          "path": "src/analysis/report-archive-view.mjs",
+          "blob": "37906bf085ea4e61356d90b283813ba1e72e3cf3"
+        },
+        {
+          "path": "src/ui/shared-report-demo-panel.mjs",
+          "blob": "ac32435c4572ff7352f502a8fc5c5954bc4bacae"
+        },
+        {
+          "path": "tests/shared-report-archive-local.test.mjs",
+          "blob": "447e9cf89f224504a7532b33de38024d33dcb3de"
+        },
+        {
+          "path": "tests/report-archive-view.test.mjs",
+          "blob": "74e6ec38f063a2c15bae5182f6f010c3cb4e1416"
+        },
+        {
+          "path": "tests/shared-report-demo.browser.test.mjs",
+          "blob": "04e10d47ee527440369f2e39843464fe523917e7"
+        }
+      ],
+      "ci": {
+        "runId": 51265094350,
+        "jobId": 158356179244,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact e58bef1ba8cb6f8e43fffe97fa389ad38bc1458b · isolated UI suite. See 2455 for separate local and prior targeted evidence."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A"
+    },
+    {
+      "id": "26-13",
+      "stage": "D2",
+      "original": "생성 당시 자료 및 수정 이력 보존; 상세조건: 각 자료의 기준기간·생성시각·버전 및 원본/근거 링크 보존. 주간 이메일 발송본과 연결, 이후 최신 분석으로 과거 원문 덮어쓰기 금지. 수정 시 이력 분리.",
+      "scope": "기준기간·시각·버전·근거 링크를 생성 당시 내용과 함께 유지한다. 주간 발송 대체 화면에서 과거 버전을 선택하고 준비 파일과 자료 ID·버전·내용을 대조한다.",
+      "remaining": [
+        "실제 이메일 발송 및 발송본 대조 및 운영수용 별도. 851 공동·회원/서버 부분 P5 보존."
+      ],
+      "evidence": [
+        {
+          "path": "knowledge-center.html",
+          "blob": "734bc4201d78f0bbc3544f39881973bd27c42e22"
+        },
+        {
+          "path": "src/analysis/shared-report-demo.mjs",
+          "blob": "661abcae84d29b3a2518117a0f38a4619b4660b6"
+        },
+        {
+          "path": "src/analysis/shared-report-archive-local.mjs",
+          "blob": "0de4ca86e85f83bec18e3902814b1c5238dc4cf7"
+        },
+        {
+          "path": "src/analysis/report-archive-view.mjs",
+          "blob": "37906bf085ea4e61356d90b283813ba1e72e3cf3"
+        },
+        {
+          "path": "src/ui/shared-report-demo-panel.mjs",
+          "blob": "ac32435c4572ff7352f502a8fc5c5954bc4bacae"
+        },
+        {
+          "path": "tests/shared-report-archive-local.test.mjs",
+          "blob": "447e9cf89f224504a7532b33de38024d33dcb3de"
+        },
+        {
+          "path": "tests/report-archive-view.test.mjs",
+          "blob": "74e6ec38f063a2c15bae5182f6f010c3cb4e1416"
+        },
+        {
+          "path": "tests/shared-report-demo.browser.test.mjs",
+          "blob": "04e10d47ee527440369f2e39843464fe523917e7"
+        },
+        {
+          "path": "src/analysis/shared-weekly-delivery-review.mjs",
+          "blob": "504459f87a14c017d62e569f4b68a39ff1dba643"
+        },
+        {
+          "path": "src/analysis/shared-report-copy.mjs",
+          "blob": "1644cb4f7dcb32897e1ae98aa063a15126520b53"
+        },
+        {
+          "path": "tests/shared-weekly-delivery-review.test.mjs",
+          "blob": "d3af465709d861968a492260307692846cef4245"
+        },
+        {
+          "path": "tests/phase2-weekly-screen-review.test.mjs",
+          "blob": "831eb82b095c8f5239eb10304ed4fce6391d9d12"
+        }
+      ],
+      "ci": {
+        "runId": 51265094350,
+        "jobId": 158356179244,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact e58bef1ba8cb6f8e43fffe97fa389ad38bc1458b · isolated UI suite. See 2455 for separate local and prior targeted evidence."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A"
+    },
+    {
+      "id": "25-7",
+      "stage": "D9",
+      "original": "관심자료 저장 및 미열람 자료 확인; 상세조건: 사용자별 관심자료 및 미열람 상태.",
+      "scope": "데모 이용자별로 목록에서 열람 없이 관심자료를 저장하고 미열람 관심자료만 조회한다. 저장 자체는 열람 수에 포함하지 않는다.",
+      "remaining": [
+        "실회원 계정 간 분리와 기기 간 동기화 및 운영수용 별도. 851 공동·회원/서버 부분 P5 보존."
+      ],
+      "evidence": [
+        {
+          "path": "knowledge-center.html",
+          "blob": "734bc4201d78f0bbc3544f39881973bd27c42e22"
+        },
+        {
+          "path": "src/ui/shared-knowledge-demo-panel.mjs",
+          "blob": "726fe70194674922e234a96489d7fce273509de1"
+        },
+        {
+          "path": "tests/shared-knowledge-demo.browser.test.mjs",
+          "blob": "ff219381d200c2109ca3898d4db2b8f6b73e2c5a"
+        },
+        {
+          "path": "src/analysis/demo-reading-session.mjs",
+          "blob": "e1c7c9f2cd99ca33bf9cb150869bc0ad95498e48"
+        },
+        {
+          "path": "tests/demo-reading-session.test.mjs",
+          "blob": "c2ea59d03aac490053fd9b56a7d737d466e1b031"
+        },
+        {
+          "path": "tests/demo-reading-session.browser.test.mjs",
+          "blob": "16e8a4b819ab4ae6e8d7a167448de156f187e89e"
+        },
+        {
+          "path": "tests/shared-workspace-search.test.mjs",
+          "blob": "c4b10c05837f6eb0b91ae124614973d5977e5864"
+        }
+      ],
+      "ci": {
+        "runId": 51265094350,
+        "jobId": 158356179244,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact e58bef1ba8cb6f8e43fffe97fa389ad38bc1458b · isolated UI suite. See 2455 for separate local and prior targeted evidence."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A"
+    },
+    {
+      "id": "25-23",
+      "stage": "D9",
+      "original": "파생 연구자료의 중복 평가 및 예측모델 중복 반영 방지; 상세조건: 동일 원본/인용·파생자료를 독립 증거로 중복 집계하지 않음.",
+      "scope": "종합 검토에서 인용·파생 관계와 원본 주소·첨부 식별자를 이용해 같은 출처를 중복 집계하지 않는다. 독립 근거 여부가 불명확한 자료는 독립으로 확정하지 않는다.",
+      "remaining": [
+        "실제 원본 식별 및 예측모델 적용 및 운영수용 별도. 851 공동·회원/서버 부분 P5 보존."
+      ],
+      "evidence": [
+        {
+          "path": "knowledge-center.html",
+          "blob": "734bc4201d78f0bbc3544f39881973bd27c42e22"
+        },
+        {
+          "path": "src/ui/shared-knowledge-demo-panel.mjs",
+          "blob": "726fe70194674922e234a96489d7fce273509de1"
+        },
+        {
+          "path": "tests/shared-knowledge-demo.browser.test.mjs",
+          "blob": "ff219381d200c2109ca3898d4db2b8f6b73e2c5a"
+        },
+        {
+          "path": "src/analysis/shared-synthesis-review.mjs",
+          "blob": "70a250f5dd3fec6dfdb2447169ea701cc05d9d7a"
+        },
+        {
+          "path": "src/analysis/shared-source-identity-review.mjs",
+          "blob": "eb7a4dbde092a053dcd64e2571203aa3aef6e82b"
+        },
+        {
+          "path": "src/ui/shared-synthesis-demo-panel.mjs",
+          "blob": "81beefa643097f6f44d74c36bb66109ef5022a72"
+        },
+        {
+          "path": "tests/shared-synthesis-review.test.mjs",
+          "blob": "aa37a317cc4cbb1923011a734c3d436f9ab36cd8"
+        },
+        {
+          "path": "tests/shared-source-identity-review.test.mjs",
+          "blob": "9d2849a0b95f8ccd89266a09fe8173ef8d89744b"
+        },
+        {
+          "path": "tests/shared-synthesis-source-scope.test.mjs",
+          "blob": "7475f199f82ad7427649ee5f527aece4449c0561"
+        },
+        {
+          "path": "tests/shared-synthesis-source-scope.browser.test.mjs",
+          "blob": "1bf1cd063fd123ffa3583a05f6732d15d4e31ef8"
+        }
+      ],
+      "ci": {
+        "runId": 51265094350,
+        "jobId": 158356179244,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact e58bef1ba8cb6f8e43fffe97fa389ad38bc1458b · isolated UI suite. See 2455 for separate local and prior targeted evidence."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A"
+    },
+    {
+      "id": "25-28",
+      "stage": "D9",
+      "original": "주요 시장 이벤트 연관 연구자료 자동 선정; 상세조건: 중요 이벤트 관련 자료 연결 및 후보 선정.",
+      "scope": "선택한 시장 이벤트에 대해 이용 가능한 자료에서 종목·시장·단어·시점에 따라 관련 후보와 순위 근거를 제시하고 공통 출처와 시점을 구분한다.",
+      "remaining": [
+        "실제 사건과 연구자료 간 관련성 확인 및 운영수용 별도. 851 공동·회원/서버 부분 P5 보존."
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/shared-event-research-candidates.mjs",
+          "blob": "f18e84fa7b85780e11c005adc5919b9a10bf7b65"
+        },
+        {
+          "path": "src/analysis/shared-market-event-review.mjs",
+          "blob": "ec8f5200aa0c0665ffa0ac7875015945a8575ed0"
+        },
+        {
+          "path": "src/ui/common-market-event-review-panel.mjs",
+          "blob": "67cc13fe60a59bda3392b1582633d300389b4bbf"
+        },
+        {
+          "path": "src/analysis/shared-knowledge-lookup.mjs",
+          "blob": "a8dcd1fe99e05630dcd0b8944053593343fd78d3"
+        },
+        {
+          "path": "tests/shared-event-research-candidates.test.mjs",
+          "blob": "09a8ef0fc37df168ee8fd029a28aeab093f203c1"
+        },
+        {
+          "path": "tests/shared-market-event-review.test.mjs",
+          "blob": "af6a483f8b7c332a7769f3d316d517b36bd2f1f3"
+        },
+        {
+          "path": "tests/common-alert-review.browser.test.mjs",
+          "blob": "f4f5a597b6ea559cca4da67b0fe49b15e3af9d65"
+        }
+      ],
+      "ci": {
+        "runId": 51265094350,
+        "jobId": 158356179244,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact e58bef1ba8cb6f8e43fffe97fa389ad38bc1458b · isolated UI suite. See 2455 for separate local and prior targeted evidence."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A"
+    },
+    {
+      "id": "25-29",
+      "stage": "D9",
+      "original": "시장 위험분야 및 시장전망 중요도 분석; 상세조건: 위험 중요도·급속 악화·전망 관련성을 기존 분석에서 활용.",
+      "scope": "기준시점까지 기록된 위험 평가와 전망 관련성을 검토 순위에 반영한다. 같은 방식의 인접 평가에서 악화 폭과 일수 조건을 적용하며 반론만 있는 경우 우선 근거로 쓰지 않는다.",
+      "remaining": [
+        "실제 임계값 검증 및 경보 적용 및 운영수용 별도. 851 공동·회원/서버 부분 P5 보존."
+      ],
+      "evidence": [
+        {
+          "path": "knowledge-center.html",
+          "blob": "734bc4201d78f0bbc3544f39881973bd27c42e22"
+        },
+        {
+          "path": "src/ui/shared-knowledge-demo-panel.mjs",
+          "blob": "726fe70194674922e234a96489d7fce273509de1"
+        },
+        {
+          "path": "tests/shared-knowledge-demo.browser.test.mjs",
+          "blob": "ff219381d200c2109ca3898d4db2b8f6b73e2c5a"
+        },
+        {
+          "path": "src/analysis/shared-market-risk-link-review.mjs",
+          "blob": "e457c98fbc8d82525d61e20aa228396ab7a261cb"
+        },
+        {
+          "path": "src/analysis/shared-research-priority-review.mjs",
+          "blob": "7559144588e508fdff01c1c84e5da58b8d6a652f"
+        },
+        {
+          "path": "src/analysis/shared-priority-transfer-review.mjs",
+          "blob": "61e0e98e736c45c8cbb89955e16f41679f4d90d9"
+        },
+        {
+          "path": "src/analysis/shared-risk-change-candidate.mjs",
+          "blob": "00ddd86d6454c97d5fe1b12eb93d2d5a918e45cc"
+        },
+        {
+          "path": "src/analysis/shared-compound-risk-candidate.mjs",
+          "blob": "faadf29ad63cac114f61ab52214a170b45fb144b"
+        },
+        {
+          "path": "src/ui/shared-priority-demo-panel.mjs",
+          "blob": "6b28b85adf04aaa3d02d3a4af919ed80912c8838"
+        },
+        {
+          "path": "tests/shared-market-risk-link-review.test.mjs",
+          "blob": "cdbe8876bb54d72f0a911b09fa5a35e215882199"
+        },
+        {
+          "path": "tests/shared-priority-transfer-review.test.mjs",
+          "blob": "86172592f5813904b3a79986f9d174c0a0ee80a6"
+        },
+        {
+          "path": "tests/shared-research-priority-review.test.mjs",
+          "blob": "fd8257356ba070b079be0f4b5df3e2a852ca7d8a"
+        }
+      ],
+      "ci": {
+        "runId": 51265094350,
+        "jobId": 158356179244,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact e58bef1ba8cb6f8e43fffe97fa389ad38bc1458b · isolated UI suite. See 2455 for separate local and prior targeted evidence."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A"
+    },
+    {
+      "id": "25-36",
+      "stage": "D9",
+      "original": "신규 연구지식 및 연구가설 종합 정리; 상세조건: 검증/미검증 구분 및 기존 지식 연결.",
+      "scope": "기존 출처와 입장·반론을 종합하고 연구가설의 계획과 변경 이력을 연결한다. 검증 기준 충족·미달과 관측 부족을 구분한다.",
+      "remaining": [
+        "실자료 기반 가설 검증 및 재현성 확인 및 운영수용 별도. 851 공동·회원/서버 부분 P5 보존."
+      ],
+      "evidence": [
+        {
+          "path": "knowledge-center.html",
+          "blob": "734bc4201d78f0bbc3544f39881973bd27c42e22"
+        },
+        {
+          "path": "src/ui/shared-knowledge-demo-panel.mjs",
+          "blob": "726fe70194674922e234a96489d7fce273509de1"
+        },
+        {
+          "path": "tests/shared-knowledge-demo.browser.test.mjs",
+          "blob": "ff219381d200c2109ca3898d4db2b8f6b73e2c5a"
+        },
+        {
+          "path": "src/analysis/shared-synthesis-review.mjs",
+          "blob": "70a250f5dd3fec6dfdb2447169ea701cc05d9d7a"
+        },
+        {
+          "path": "src/analysis/shared-source-identity-review.mjs",
+          "blob": "eb7a4dbde092a053dcd64e2571203aa3aef6e82b"
+        },
+        {
+          "path": "src/ui/shared-synthesis-demo-panel.mjs",
+          "blob": "81beefa643097f6f44d74c36bb66109ef5022a72"
+        },
+        {
+          "path": "tests/shared-synthesis-review.test.mjs",
+          "blob": "aa37a317cc4cbb1923011a734c3d436f9ab36cd8"
+        },
+        {
+          "path": "tests/shared-source-identity-review.test.mjs",
+          "blob": "9d2849a0b95f8ccd89266a09fe8173ef8d89744b"
+        },
+        {
+          "path": "tests/shared-synthesis-source-scope.test.mjs",
+          "blob": "7475f199f82ad7427649ee5f527aece4449c0561"
+        },
+        {
+          "path": "tests/shared-synthesis-source-scope.browser.test.mjs",
+          "blob": "1bf1cd063fd123ffa3583a05f6732d15d4e31ef8"
+        },
+        {
+          "path": "src/analysis/shared-hypothesis-verification-review.mjs",
+          "blob": "21b9e752f4fa692befa7ee0a179f81fc686c5bf8"
+        },
+        {
+          "path": "src/analysis/shared-hypothesis-history-review.mjs",
+          "blob": "2f40e4b3cf6fa9b24869b3d453385dc372586499"
+        },
+        {
+          "path": "src/ui/shared-hypothesis-demo-panel.mjs",
+          "blob": "1d1aff402ba361a3bf5797cb79adcfdd6bd3c5fb"
+        },
+        {
+          "path": "src/analysis/shared-hypothesis-contribution.mjs",
+          "blob": "60944a10bde5d236de785bcc2dd7850ac4423421"
+        },
+        {
+          "path": "src/ui/shared-hypothesis-contribution-panel.mjs",
+          "blob": "0900bffb4f97496db5fdb9aca70bd82929f96c00"
+        },
+        {
+          "path": "tests/shared-hypothesis-verification-review.test.mjs",
+          "blob": "968ed0c7727982435b6fed45489dc5aeea8dcee0"
+        },
+        {
+          "path": "tests/shared-hypothesis-history-review.test.mjs",
+          "blob": "5d1fe30dbb48c71e8950dfe45a3bd0ccd03f9965"
+        },
+        {
+          "path": "tests/shared-hypothesis-contribution.test.mjs",
+          "blob": "a534302d1ed40469c5a380e44801d2d4cc6258f0"
+        }
+      ],
+      "ci": {
+        "runId": 51265094350,
+        "jobId": 158356179244,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact e58bef1ba8cb6f8e43fffe97fa389ad38bc1458b · isolated UI suite. See 2455 for separate local and prior targeted evidence."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A"
     }
   ],
   "pending": [
@@ -13306,12 +13756,12 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 277,
+    "developmentCompletionVerified": 284,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 277,
+      "A": 284,
       "B": 111,
-      "C": 99,
+      "C": 92,
       "D": 48
     }
   },
