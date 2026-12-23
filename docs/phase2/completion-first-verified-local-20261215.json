@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-24",
-  "verifiedDevHead": "9df83fc83ee958cb110d14024968936925f8f6cd",
+  "verifiedDevHead": "5e50d8fbd81e34a7b0fbcf0694edcf9982f1f440",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -17556,6 +17556,106 @@
       "operationalAcceptance": "pending",
       "previousRoute": "D",
       "currentRoute": "A"
+    },
+    {
+      "id": "17-14",
+      "stage": "D2",
+      "original": "사용자 자유형 투자정보 등록; 기존 보존 요지: 사용자 자유형 투자정보 등록; 원문 상세조건: 정보 종류 사전 분류·정해진 양식 불필요, 출처 URL 선택사항; 후속 확정안 단일 자유형 입력창 우선",
+      "scope": "단일 입력창 본문만으로 개인 투자 연구 초안 등록. 별도 종류나 양식을 요구하지 않고 한 줄로 붙인 공개 링크 중 선택한 주소만 출처로 연결",
+      "remaining": [
+        "현재 탭 개인 등록 범위. 실제 서버·회원 공유와 첨부파일·운영수용은 별도"
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/knowledge-drafts.mjs",
+          "blob": "1c7d620089dca502f71b25b48c77ddd27e1bca46"
+        },
+        {
+          "path": "src/analysis/shared-evidence-review.mjs",
+          "blob": "0a644191f769bf6dfeaf770996d9394878ca045a"
+        },
+        {
+          "path": "src/analysis/knowledge-backup.mjs",
+          "blob": "baed9c456f51f2b55596a42416cefc2e8a2a7a8e"
+        },
+        {
+          "path": "src/ui/knowledge-center-page.mjs",
+          "blob": "e6b46c083b62d7997c9129bf00c53b1c453a4ad5"
+        },
+        {
+          "path": "tests/knowledge-drafts.test.mjs",
+          "blob": "9ace0a86381e0fb436493d4af9ff0f1f09f2ede3"
+        },
+        {
+          "path": "tests/knowledge-center.browser.test.mjs",
+          "blob": "5e9463efffa2ba1e8b16bb84f5095f7f63e649db"
+        },
+        {
+          "path": "tests/knowledge-backup.test.mjs",
+          "blob": "798776f1f4d9d0cd3abdee95d81013cda6a6f937"
+        }
+      ],
+      "ci": {
+        "runId": 51441783411,
+        "jobId": 158960700676,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact 5e50d8fbd81e34a7b0fbcf0694edcf9982f1f440 · 출처 미선택과 다중 주소 선택, URL 삭제와 등록 후 초기화, 비공개 기본값 유지 · 2952차 판정 기록 참조."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "D",
+      "currentRoute": "A"
+    },
+    {
+      "id": "17-24",
+      "stage": "D2",
+      "original": "필수 입력항목 없는 자유형 자료등록; 기존 보존 요지: 필수 입력항목 없는 자유형 자료등록; 원문 상세조건: 제목·카테고리·관련 기업·위험분야·전망기간·신뢰도 입력 불필요, 출처 링크 선택; 후속 단일 통합 입력창 적용",
+      "scope": "제목·분류·기업·위험분야·전망기간·신뢰도·출처 입력 없이 내용 등록. 제목은 첫 줄에서 생성하고 선택 출처는 본문과 대조",
+      "remaining": [
+        "현재 탭에서 등록한 뒤 개인 파일로 보존 가능. 서버·전 화면 공통 진입·실기기 인수는 별도"
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/knowledge-drafts.mjs",
+          "blob": "1c7d620089dca502f71b25b48c77ddd27e1bca46"
+        },
+        {
+          "path": "src/analysis/shared-evidence-review.mjs",
+          "blob": "0a644191f769bf6dfeaf770996d9394878ca045a"
+        },
+        {
+          "path": "src/analysis/knowledge-backup.mjs",
+          "blob": "baed9c456f51f2b55596a42416cefc2e8a2a7a8e"
+        },
+        {
+          "path": "src/ui/knowledge-center-page.mjs",
+          "blob": "e6b46c083b62d7997c9129bf00c53b1c453a4ad5"
+        },
+        {
+          "path": "tests/knowledge-drafts.test.mjs",
+          "blob": "9ace0a86381e0fb436493d4af9ff0f1f09f2ede3"
+        },
+        {
+          "path": "tests/knowledge-center.browser.test.mjs",
+          "blob": "5e9463efffa2ba1e8b16bb84f5095f7f63e649db"
+        },
+        {
+          "path": "tests/knowledge-backup.test.mjs",
+          "blob": "798776f1f4d9d0cd3abdee95d81013cda6a6f937"
+        }
+      ],
+      "ci": {
+        "runId": 51441783411,
+        "jobId": 158960700676,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact 5e50d8fbd81e34a7b0fbcf0694edcf9982f1f440 · 분류 없는 본문 등록, 미지원 주소 일반 텍스트 유지와 선택 URL 재대조, 외부 AI 요청 기본 제외 · 2952차 판정 기록 참조."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "D",
+      "currentRoute": "A"
     }
   ],
   "pending": [
@@ -17588,13 +17688,13 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 350,
+    "developmentCompletionVerified": 352,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 350,
+      "A": 352,
       "B": 91,
       "C": 61,
-      "D": 33
+      "D": 31
     }
   },
   "authorization": {
