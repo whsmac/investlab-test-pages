@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-23",
-  "verifiedDevHead": "29a8a9d8425234bcbde884406c442a5d37cf7c5a",
+  "verifiedDevHead": "c1b3f9a29f32ef96f8918a57ebf6d09d36ac3b26",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -12408,6 +12408,532 @@
       "operationalAcceptance": "pending",
       "previousRoute": "B",
       "currentRoute": "A"
+    },
+    {
+      "id": "23-16",
+      "stage": "D4",
+      "original": "시장 회복의 선행징후 연구",
+      "scope": "사건 종가 대비 3% 이상 하락 후 첫 기준가 회복과 연결된 회복 단계의 근거 가용일을 비교한다. 회복 전·당일·사후·미확인과 재하락을 구분한다.",
+      "remaining": [
+        "실제 회복 선행성 및 일반화 검증 및 운영수용 별도."
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-event-notebook.mjs",
+          "blob": "87ef147b329b1053c0638191f22dc9828ed9bf2e"
+        },
+        {
+          "path": "src/ui/phase2-event-notebook-panel.mjs",
+          "blob": "4ef86d5a80c71ea9bfb80fde038c82b064e059d4"
+        },
+        {
+          "path": "tests/phase2-event-notebook.test.mjs",
+          "blob": "295b249d60138823ab9daa62c75c7b7d0147ca9a"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "9c2d913b30e8881d20e27c2acb43144c84a9704c"
+        },
+        {
+          "path": "market-inflection-research.html",
+          "blob": "fb1790d3f98ae23a698b75e162197255c528a39e"
+        },
+        {
+          "path": "src/analysis/phase2-event-process.mjs",
+          "blob": "11cc7e4a22ff40d990090e3e20b6a137efbce867"
+        },
+        {
+          "path": "src/ui/phase2-event-process-panel.mjs",
+          "blob": "c435c92f2b2bb209c7bab11953f4ac8692cf01cb"
+        },
+        {
+          "path": "tests/phase2-event-process.test.mjs",
+          "blob": "78f4a7b86760dac1b883c00da76ec4df025d56a9"
+        }
+      ],
+      "ci": {
+        "runId": 51260985431,
+        "jobId": 158342788095,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact c1b3f9a29f32ef96f8918a57ebf6d09d36ac3b26 · isolated UI suite. See 2425 for separate local and prior targeted evidence."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A"
+    },
+    {
+      "id": "23-17",
+      "stage": "D4",
+      "original": "복수 금융충격 사례 비교연구",
+      "scope": "선택한 복수 사건의 동일 관측 창과 시점별 위험지표·기술 경로를 비교하고 후속 미완결 및 관측 중첩을 구분한다.",
+      "remaining": [
+        "실제 원자료와 독립 표본 확인 및 운영수용 별도."
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-market-case-compare.mjs",
+          "blob": "498a8c7b70c23e8e3c18364ed91c40e04821dfc3"
+        },
+        {
+          "path": "src/ui/phase2-market-case-compare-panel.mjs",
+          "blob": "54ca967457c72914e21672279000888e760fa930"
+        },
+        {
+          "path": "tests/phase2-market-case-compare.test.mjs",
+          "blob": "ce51a3aef5e31891388db3e9b254ec01c001387c"
+        },
+        {
+          "path": "tests/market-case-scope.browser.test.mjs",
+          "blob": "c681c4b4a83cd2c25445dd839503b900cea04daf"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "9c2d913b30e8881d20e27c2acb43144c84a9704c"
+        }
+      ],
+      "ci": {
+        "runId": 51260985431,
+        "jobId": 158342788095,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact c1b3f9a29f32ef96f8918a57ebf6d09d36ac3b26 · isolated UI suite. See 2425 for separate local and prior targeted evidence."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A"
+    },
+    {
+      "id": "23-18",
+      "stage": "D4",
+      "original": "공통 위험징후와 사건별 특수성 분류",
+      "scope": "비교 가능한 하락 사례에서 공통·일부·단일 사례의 지표 방향을 분리한다. 결측은 분류 보류하고 중첩과 대조군의 동일 방향을 구분한다.",
+      "remaining": [
+        "실제 지표의 원천 독립성과 반복성 실증 및 운영수용 별도."
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-market-case-compare.mjs",
+          "blob": "498a8c7b70c23e8e3c18364ed91c40e04821dfc3"
+        },
+        {
+          "path": "src/ui/phase2-market-case-compare-panel.mjs",
+          "blob": "54ca967457c72914e21672279000888e760fa930"
+        },
+        {
+          "path": "tests/phase2-market-case-compare.test.mjs",
+          "blob": "ce51a3aef5e31891388db3e9b254ec01c001387c"
+        },
+        {
+          "path": "tests/market-case-scope.browser.test.mjs",
+          "blob": "c681c4b4a83cd2c25445dd839503b900cea04daf"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "9c2d913b30e8881d20e27c2acb43144c84a9704c"
+        }
+      ],
+      "ci": {
+        "runId": 51260985431,
+        "jobId": 158342788095,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact c1b3f9a29f32ef96f8918a57ebf6d09d36ac3b26 · isolated UI suite. See 2425 for separate local and prior targeted evidence."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A"
+    },
+    {
+      "id": "23-19",
+      "stage": "D4",
+      "original": "위험징후에도 급락하지 않은 사례 연구",
+      "scope": "동일 사전 조건에서 하락 기준에 도달하지 않은 사례의 최저 수익률과 기준까지 거리를 비교한다. 미완결과 관측 공백은 대조군에서 제외한다.",
+      "remaining": [
+        "실제 대조군 대표성과 사건 분류 확인 및 운영수용 별도."
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-market-case-compare.mjs",
+          "blob": "498a8c7b70c23e8e3c18364ed91c40e04821dfc3"
+        },
+        {
+          "path": "src/ui/phase2-market-case-compare-panel.mjs",
+          "blob": "54ca967457c72914e21672279000888e760fa930"
+        },
+        {
+          "path": "tests/phase2-market-case-compare.test.mjs",
+          "blob": "ce51a3aef5e31891388db3e9b254ec01c001387c"
+        },
+        {
+          "path": "tests/market-case-scope.browser.test.mjs",
+          "blob": "c681c4b4a83cd2c25445dd839503b900cea04daf"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "9c2d913b30e8881d20e27c2acb43144c84a9704c"
+        }
+      ],
+      "ci": {
+        "runId": 51260985431,
+        "jobId": 158342788095,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact c1b3f9a29f32ef96f8918a57ebf6d09d36ac3b26 · isolated UI suite. See 2425 for separate local and prior targeted evidence."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A"
+    },
+    {
+      "id": "23-20",
+      "stage": "D4",
+      "original": "오경보·미탐·예측 적중률 검증",
+      "scope": "사전 정의 표본에서 단일·복합 신호의 적중·미탐·오경보와 정상 대조를 집계한다. 대조군 및 경보 중 오경보 비율과 분모 0·제외 사유를 구분한다.",
+      "remaining": [
+        "실제 사전 등록 및 발행 예측 성과 검증 및 운영수용 별도."
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-market-case-compare.mjs",
+          "blob": "498a8c7b70c23e8e3c18364ed91c40e04821dfc3"
+        },
+        {
+          "path": "src/ui/phase2-market-case-compare-panel.mjs",
+          "blob": "54ca967457c72914e21672279000888e760fa930"
+        },
+        {
+          "path": "tests/phase2-market-case-compare.test.mjs",
+          "blob": "ce51a3aef5e31891388db3e9b254ec01c001387c"
+        },
+        {
+          "path": "tests/market-case-scope.browser.test.mjs",
+          "blob": "c681c4b4a83cd2c25445dd839503b900cea04daf"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "9c2d913b30e8881d20e27c2acb43144c84a9704c"
+        }
+      ],
+      "ci": {
+        "runId": 51260985431,
+        "jobId": 158342788095,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact c1b3f9a29f32ef96f8918a57ebf6d09d36ac3b26 · isolated UI suite. See 2425 for separate local and prior targeted evidence."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A"
+    },
+    {
+      "id": "23-21",
+      "stage": "D4",
+      "original": "과거 시점 모의예측 및 검증 기능 연계",
+      "scope": "사건 전 여섯 시점별 당시 가용 지표와 신호를 재현하고 전일 기준 모의 결과를 비교한다. 연결 연구의 최초 버전과 후속 개정 근거를 분리한다.",
+      "remaining": [
+        "실제 당시 원문·공표 시각과 거래일 검증 및 운영수용 별도."
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-market-case-compare.mjs",
+          "blob": "498a8c7b70c23e8e3c18364ed91c40e04821dfc3"
+        },
+        {
+          "path": "src/ui/phase2-market-case-compare-panel.mjs",
+          "blob": "54ca967457c72914e21672279000888e760fa930"
+        },
+        {
+          "path": "tests/phase2-market-case-compare.test.mjs",
+          "blob": "ce51a3aef5e31891388db3e9b254ec01c001387c"
+        },
+        {
+          "path": "tests/market-case-scope.browser.test.mjs",
+          "blob": "c681c4b4a83cd2c25445dd839503b900cea04daf"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "9c2d913b30e8881d20e27c2acb43144c84a9704c"
+        },
+        {
+          "path": "src/analysis/phase2-event-process.mjs",
+          "blob": "11cc7e4a22ff40d990090e3e20b6a137efbce867"
+        },
+        {
+          "path": "src/ui/phase2-event-process-panel.mjs",
+          "blob": "c435c92f2b2bb209c7bab11953f4ac8692cf01cb"
+        },
+        {
+          "path": "tests/phase2-event-process.test.mjs",
+          "blob": "78f4a7b86760dac1b883c00da76ec4df025d56a9"
+        },
+        {
+          "path": "src/analysis/phase2-event-notebook.mjs",
+          "blob": "87ef147b329b1053c0638191f22dc9828ed9bf2e"
+        },
+        {
+          "path": "src/ui/phase2-event-notebook-panel.mjs",
+          "blob": "4ef86d5a80c71ea9bfb80fde038c82b064e059d4"
+        },
+        {
+          "path": "tests/phase2-event-notebook.test.mjs",
+          "blob": "295b249d60138823ab9daa62c75c7b7d0147ca9a"
+        }
+      ],
+      "ci": {
+        "runId": 51260985431,
+        "jobId": 158342788095,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact c1b3f9a29f32ef96f8918a57ebf6d09d36ac3b26 · isolated UI suite. See 2425 for separate local and prior targeted evidence."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A"
+    },
+    {
+      "id": "23-25",
+      "stage": "D4",
+      "original": "현재 시장과 과거 금융충격 조건 비교",
+      "scope": "선택한 현재 기준일과 과거 금융충격의 가격 경로 및 위험지표 조건을 시점별로 비교한다. 양쪽·한쪽 충족 및 자료 부족을 구분한다.",
+      "remaining": [
+        "최신 실자료와 과거 판본 동등성 검증 및 운영수용 별도."
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-market-case-compare.mjs",
+          "blob": "498a8c7b70c23e8e3c18364ed91c40e04821dfc3"
+        },
+        {
+          "path": "src/ui/phase2-market-case-compare-panel.mjs",
+          "blob": "54ca967457c72914e21672279000888e760fa930"
+        },
+        {
+          "path": "tests/phase2-market-case-compare.test.mjs",
+          "blob": "ce51a3aef5e31891388db3e9b254ec01c001387c"
+        },
+        {
+          "path": "tests/market-case-scope.browser.test.mjs",
+          "blob": "c681c4b4a83cd2c25445dd839503b900cea04daf"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "9c2d913b30e8881d20e27c2acb43144c84a9704c"
+        },
+        {
+          "path": "src/analysis/phase2-event-notebook.mjs",
+          "blob": "87ef147b329b1053c0638191f22dc9828ed9bf2e"
+        },
+        {
+          "path": "src/ui/phase2-event-notebook-panel.mjs",
+          "blob": "4ef86d5a80c71ea9bfb80fde038c82b064e059d4"
+        },
+        {
+          "path": "tests/phase2-event-notebook.test.mjs",
+          "blob": "295b249d60138823ab9daa62c75c7b7d0147ca9a"
+        }
+      ],
+      "ci": {
+        "runId": 51260985431,
+        "jobId": 158342788095,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact c1b3f9a29f32ef96f8918a57ebf6d09d36ac3b26 · isolated UI suite. See 2425 for separate local and prior targeted evidence."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A"
+    },
+    {
+      "id": "23-65",
+      "stage": "D4",
+      "original": "실제 발생한 시장 변곡점 및 이벤트의 심층연구 전용 모듈로 역할 명확화",
+      "scope": "시장 주요 이벤트 화면에서 관측된 변동 후보를 선택하고 개별 사건의 위험 누적부터 회복까지 여섯 단계와 사후 기록을 연구한다. 예측·경보와 분리한다.",
+      "remaining": [
+        "실제 사건 원인과 자료 신뢰성 확인 및 운영수용 별도."
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-event-notebook.mjs",
+          "blob": "87ef147b329b1053c0638191f22dc9828ed9bf2e"
+        },
+        {
+          "path": "src/ui/phase2-event-notebook-panel.mjs",
+          "blob": "4ef86d5a80c71ea9bfb80fde038c82b064e059d4"
+        },
+        {
+          "path": "tests/phase2-event-notebook.test.mjs",
+          "blob": "295b249d60138823ab9daa62c75c7b7d0147ca9a"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "9c2d913b30e8881d20e27c2acb43144c84a9704c"
+        },
+        {
+          "path": "market-inflection-research.html",
+          "blob": "fb1790d3f98ae23a698b75e162197255c528a39e"
+        },
+        {
+          "path": "src/analysis/phase2-event-process.mjs",
+          "blob": "11cc7e4a22ff40d990090e3e20b6a137efbce867"
+        },
+        {
+          "path": "src/ui/phase2-event-process-panel.mjs",
+          "blob": "c435c92f2b2bb209c7bab11953f4ac8692cf01cb"
+        },
+        {
+          "path": "tests/phase2-event-process.test.mjs",
+          "blob": "78f4a7b86760dac1b883c00da76ec4df025d56a9"
+        },
+        {
+          "path": "src/ui/phase2-event-discovery-panel.mjs",
+          "blob": "3cf4af85845fedfd0b8875d1b8c8d5adf386c0dc"
+        }
+      ],
+      "ci": {
+        "runId": 51260985431,
+        "jobId": 158342788095,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact c1b3f9a29f32ef96f8918a57ebf6d09d36ac3b26 · isolated UI suite. See 2425 for separate local and prior targeted evidence."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A"
+    },
+    {
+      "id": "23-73",
+      "stage": "D4",
+      "original": "사용자별 AI 분석결과 등록",
+      "scope": "선택 사건에 작성자 별칭을 포함한 AI 분석 결과를 직접 등록하고 작성자별로 조회한다. 원천 근거와 구분하고 기록 버전을 유지한다.",
+      "remaining": [
+        "실제 회원 인증·공동 저장 및 AI 실행 및 운영수용 별도."
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-event-notebook.mjs",
+          "blob": "87ef147b329b1053c0638191f22dc9828ed9bf2e"
+        },
+        {
+          "path": "src/ui/phase2-event-notebook-panel.mjs",
+          "blob": "4ef86d5a80c71ea9bfb80fde038c82b064e059d4"
+        },
+        {
+          "path": "tests/phase2-event-notebook.test.mjs",
+          "blob": "295b249d60138823ab9daa62c75c7b7d0147ca9a"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "9c2d913b30e8881d20e27c2acb43144c84a9704c"
+        },
+        {
+          "path": "market-inflection-research.html",
+          "blob": "fb1790d3f98ae23a698b75e162197255c528a39e"
+        }
+      ],
+      "ci": {
+        "runId": 51260985431,
+        "jobId": 158342788095,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact c1b3f9a29f32ef96f8918a57ebf6d09d36ac3b26 · isolated UI suite. See 2425 for separate local and prior targeted evidence."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A"
+    },
+    {
+      "id": "23-78",
+      "stage": "D4",
+      "original": "작성자·작성일·수정일 및 변경 이력 관리",
+      "scope": "노트 최초 작성과 마지막 변경 시각·입력 별칭, 각 버전의 작업과 변경 이유를 보존한다. AI 분석 원작성자와 변경자를 분리하고 과거 별칭은 추정하지 않는다.",
+      "remaining": [
+        "회원 인증·서버 시각 및 공동 변경 이력 및 운영수용 별도."
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-event-notebook.mjs",
+          "blob": "87ef147b329b1053c0638191f22dc9828ed9bf2e"
+        },
+        {
+          "path": "src/ui/phase2-event-notebook-panel.mjs",
+          "blob": "4ef86d5a80c71ea9bfb80fde038c82b064e059d4"
+        },
+        {
+          "path": "tests/phase2-event-notebook.test.mjs",
+          "blob": "295b249d60138823ab9daa62c75c7b7d0147ca9a"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "9c2d913b30e8881d20e27c2acb43144c84a9704c"
+        },
+        {
+          "path": "market-inflection-research.html",
+          "blob": "fb1790d3f98ae23a698b75e162197255c528a39e"
+        }
+      ],
+      "ci": {
+        "runId": 51260985431,
+        "jobId": 158342788095,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact c1b3f9a29f32ef96f8918a57ebf6d09d36ac3b26 · isolated UI suite. See 2425 for separate local and prior targeted evidence."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A"
+    },
+    {
+      "id": "23-94",
+      "stage": "D4",
+      "original": "시장전망 수행 시 관련 연구기록 자동 검색",
+      "scope": "동의한 로컬 연구노트에서 가상 전망 지수와 기준시각에 맞는 연구 및 판본 후보를 자동 검색한다. 고정 후 신규 관련 연구는 재검토 후보로 구분한다.",
+      "remaining": [
+        "실제 연구자료의 관련성·완전성 및 전망 발행 및 운영수용 별도."
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-forecast-references.mjs",
+          "blob": "41bf0c80af6342e030db53a4df058689e23d2ba7"
+        },
+        {
+          "path": "src/ui/phase2-forecast-references-panel.mjs",
+          "blob": "ec7088c67ca485cfa469e7bba27acf0b5256a7bf"
+        },
+        {
+          "path": "tests/phase2-forecast-references.test.mjs",
+          "blob": "c7ea29dddff0605b9a383e4631d1abdac899f2b4"
+        },
+        {
+          "path": "tests/phase2-cash-deployment.browser.test.mjs",
+          "blob": "0d324ef1bafeaf9f11114642a6511faf5fd59476"
+        },
+        {
+          "path": "src/analysis/phase2-event-notebook.mjs",
+          "blob": "87ef147b329b1053c0638191f22dc9828ed9bf2e"
+        }
+      ],
+      "ci": {
+        "runId": 51260985431,
+        "jobId": 158342788095,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact c1b3f9a29f32ef96f8918a57ebf6d09d36ac3b26 · isolated UI suite. See 2425 for separate local and prior targeted evidence."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A"
     }
   ],
   "pending": [
@@ -12440,12 +12966,12 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 260,
+    "developmentCompletionVerified": 271,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 260,
-      "B": 116,
-      "C": 111,
+      "A": 271,
+      "B": 114,
+      "C": 102,
       "D": 48
     }
   },
