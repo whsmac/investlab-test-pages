@@ -683,3 +683,17 @@ test('24-19 direct source details require consent and exact identity, including 
  assert.equal(r.claims[0].chronology.record,'later');
  assert.equal(r.impactVerified,false);
 });
+
+test('23-78 per-revision editors survive round trip and stay out of legacy versions',()=>{
+ const p=base();
+ const next=appendNotebook(p,entry('old',3,'reopen',{editorLabel:'local-B',evidence:[ev('extra')]}),opts);
+ const history=reviewNotebook(JSON.parse(JSON.stringify(next)),opts).records[0].versions;
+ assert.deepEqual(history.map(v=>v.editorLabel),[undefined,undefined,'local-B']);
+ for(const editorLabel of [null,'',' a','x'.repeat(81),'x\ny']){
+  assert.throws(()=>appendNotebook(p,entry('old',3,'reopen',{editorLabel,evidence:[ev('extra')]}),opts));
+ }
+ const [fixture]=eventContributionFixture();
+ for(const e of fixture.entries)e.editorLabel='reviewer-'+e.version;
+ const result=reviewNotebook(fixture,opts);
+ assert.ok(result.records.flatMap(r=>r.versions).every(v=>v.editorLabel==='reviewer-'+v.version));
+});

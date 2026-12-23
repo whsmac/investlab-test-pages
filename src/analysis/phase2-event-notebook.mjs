@@ -408,6 +408,10 @@ export function reviewNotebook(packet,{consent=false,asOf}={}){
  const records=new Map(),evidenceKeys=new Set(),links=new Map();let prior=-Infinity,attachmentBytes=0;
  for(const e of packet.entries){
   const fields=['researchId','version','action','recordedAt','event','title','reason','evidence','relatedId'];
+  if(Object.hasOwn(e??{},'editorLabel')){
+   req(note(e.editorLabel)&&e.editorLabel.length<=80&&!/[\u0000-\u001f\u007f]/u.test(e.editorLabel),'변경 작성자 별칭 오류');
+   fields.push('editorLabel');
+  }
   req((exact(e,fields)||exact(e,[...fields,'processRef'])||exact(e,[...fields,'followRef'])||exact(e,[...fields,'periodRef'])||exact(e,[...fields,'noteRef']))&&token(e.researchId)&&Number.isInteger(e.version)&&ACTIONS.includes(e.action)&&note(e.reason)&&Array.isArray(e.evidence)&&e.evidence.length<=20,'연구 변경 형식 오류');
   const t=instant(e.recordedAt);req(t!==null&&t>=prior&&t<=now,'선언시각 순서 오류');prior=t;
   const old=records.get(e.researchId);
@@ -515,10 +519,10 @@ export function compareNotebookVersions(record,from,to){
 }
 
  // Attach a complete selected process snapshot, not a verified source or a new forecast.
-export function attachNotebookProcess(packet,{researchId,event,processRef,recordedAt},{consent=false,asOf}={}){
+export function attachNotebookProcess(packet,{researchId,event,processRef,recordedAt,editorLabel},{consent=false,asOf}={}){
  const view=reviewNotebook(packet,{consent,asOf}),r=view.records.find(x=>x.id===researchId);
  req(r&&r.status==='active'&&event&&['id','ticker','date'].every(k=>event[k]===r.event[k]),'동일 사건의 연구 중 기록을 먼저 선택하세요. 완료 연구는 직접 재개해야 합니다.');
- const next=appendNotebook(packet,{researchId,version:r.versions.length+1,action:'append',recordedAt,event:null,title:null,reason:'심층연구 기록 v'+processRef?.version+' 연결 · 미검증',evidence:[],relatedId:null,processRef},{consent,asOf});
+ const next=appendNotebook(packet,{...(editorLabel===undefined?{}:{editorLabel}),researchId,version:r.versions.length+1,action:'append',recordedAt,event:null,title:null,reason:'심층연구 기록 v'+processRef?.version+' 연결 · 미검증',evidence:[],relatedId:null,processRef},{consent,asOf});
  req(new TextEncoder().encode(JSON.stringify(next,null,2)).length<=4000000,'연구기록 파일 용량 초과');return next;
 }
 
@@ -594,10 +598,10 @@ export function reviewNotebookFollowup(record,ref,{consent=false,asOf}={}){
  const outcomes=followEvent(groups[0],0);req(outcomes.every(x=>x.status!=='observed'||Number.isFinite(x.returnPct)&&Number.isFinite(x.maxDrawdownPct)),'후속 수치 범위 오류');
  return {event:clone(record.event),processNotebookVersion:p.version,processVersion:p.processRef.version,processAsOf:p.processRef.asOf,through:ref.through,lastObservation:ref.rows.at(-1).date,source:ref.source,observedCount:ref.rows.length-1,outcomes:outcomes.map(x=>({...x,path:x.status==='observed'?classifyObservedPath(ref.rows.slice(0,x.sessions+1).map(r=>r.close)):null})),classificationRule:FOLLOWUP_PATH_RULE_V1,forecastEvaluationStatus:'not-a-frozen-forecast',calendarVerified:false,sourceVerified:false,forecastAccuracy:null,modelEligible:false,alertEligible:false};
 }
-export function attachNotebookFollowup(packet,{researchId,event,followRef,recordedAt},{consent=false,asOf}={}){
+export function attachNotebookFollowup(packet,{researchId,event,followRef,recordedAt,editorLabel},{consent=false,asOf}={}){
  const v=reviewNotebook(packet,{consent,asOf}),r=v.records.find(x=>x.id===researchId);
  req(r&&r.status==='active'&&event&&['id','ticker','date'].every(k=>event[k]===r.event[k]),'동일 사건의 연구 중 기록 필요');
- const next=appendNotebook(packet,{researchId,version:r.versions.length+1,action:'append',recordedAt,event:null,title:null,reason:'심층연구 연결 노트 v'+followRef?.processNotebookVersion+' 후속 관측 기록 · 미검증',evidence:[],relatedId:null,followRef},{consent,asOf});
+ const next=appendNotebook(packet,{...(editorLabel===undefined?{}:{editorLabel}),researchId,version:r.versions.length+1,action:'append',recordedAt,event:null,title:null,reason:'심층연구 연결 노트 v'+followRef?.processNotebookVersion+' 후속 관측 기록 · 미검증',evidence:[],relatedId:null,followRef},{consent,asOf});
  req(new TextEncoder().encode(JSON.stringify(next,null,2)).length<=4000000,'연구기록 파일 용량 초과');return next;
 }
 
