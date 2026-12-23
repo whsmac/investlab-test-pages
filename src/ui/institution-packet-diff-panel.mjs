@@ -8,7 +8,7 @@ function add(root,tag,text=''){
  const node=document.createElement(tag);
  node.textContent=text;root.append(node);return node;
 }
-function render(out,{changes,samples,unchanged}){
+function render(out,{changes,samples,unchanged,replacements},unit){
  const counts=Object.keys(stateLabel).map(k=>stateLabel[k]+' '+changes.filter(x=>x.state===k).length+'건');
  add(out,'p',[...counts,'동일 '+unchanged+'건'].join(' · '));
  const panel=add(out,'details');
@@ -16,6 +16,21 @@ function render(out,{changes,samples,unchanged}){
  for(const s of samples){
   const basis=s.baseDate?' · 기준 '+s.baseDate+' / '+s.baseValue:'';
   add(panel,'p',s.target+' · '+s.scenario+basis+' · '+s.previous+' → '+s.current+'개 그룹 · 제외 '+(s.lost.join(', ')||'없음')+' · 추가 '+(s.gained.join(', ')||'없음'));
+ }
+ if(replacements.length){
+  const labels={older:'이전보다 오래된 발표',newer:'더 최근 발표',desk:'발표 기관·부문 변경','same-time':'같은 시각의 ID 또는 수치 변경'};
+  const older=replacements.filter(x=>x.reason==='older').length;
+  if(older)add(out,'p','최신 비교값이 더 오래된 발표로 바뀐 조건 '+older+'건 · 최신 원문 누락 여부를 확인하세요.');
+  const details=add(out,'details');
+  add(details,'summary','같은 그룹의 비교 발표 변경 · '+replacements.length+'건');
+  for(const x of replacements){
+   const basis=x.baseDate?' · 기준 '+x.baseDate+' / '+x.baseValue:'';
+   const row=add(details,'details');
+   add(row,'summary',[x.target,x.scenario,x.groupId,labels[x.reason]].join(' · ')+basis);
+   for(const [name,r] of [['이전',x.prev],['현재',x.next]]){
+    add(row,'p',[name,r.institution,r.statementId,r.publishedAt,r.value+(unit==='return_pct'?'%':' 포인트')].join(' · '));
+   }
+  }
  }
  if(!changes.length)return;
  const nav=add(out,'div'),prev=add(nav,'button','이전 차이'),next=add(nav,'button','다음 차이');
@@ -63,7 +78,7 @@ export function mountPacketDiff(parent,records,options,readText,consented){
    const text=await readText(file);
    if(!active())return;
    const current={format:'INVESTLAB_INSTITUTION_LOCAL_V1',records};
-   render(out,compareInstitutionPackets(JSON.parse(text),current,{...options,consent:true}));
+   render(out,compareInstitutionPackets(JSON.parse(text),current,{...options,consent:true}),options.unit);
   }catch{
    if(active())out.textContent='대조 보류 · 이전 전망 파일 형식과 발표 ID를 확인하세요.';
   }

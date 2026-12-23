@@ -151,3 +151,15 @@ test('diff respects publication bounds, excludes post-target and future data, an
  assert.throws(()=>diff([a,a],[b]));
  assert.throws(()=>diff([a],[a],{since:'invalid'}));
 });
+test('same membership exposes older release fallback, same-time corrections and desk changes',()=>{
+ const recent={...a,id:'recent',publishedAt:'2024-02-01T00:00:00Z',value:112};
+ const x=diff([a,recent,b],[b,a]);
+ assert.deepEqual(x.samples,[]);
+ assert.deepEqual(x.replacements.map(r=>[r.reason,r.prev.statementId,r.next.statementId]),[['older','recent','a']]);
+ assert.equal(diff([a],[a,recent]).replacements[0].reason,'newer');
+ assert.equal(diff([a],[{...a,value:111}]).replacements[0].reason,'same-time');
+ assert.equal(diff([a],[{...a,institution:'desk 2'}]).replacements[0].reason,'desk');
+ assert.deepEqual(diff([a],[{...a,scenario:'bear'}]).replacements,[]);
+ assert.deepEqual(diff([a],[{...a,sourceTitle:'correction'}]).replacements,[]);
+ assert.deepEqual(diff([a],[{...a,value:101}],{scenario:'bear'}).changes,[]);
+});

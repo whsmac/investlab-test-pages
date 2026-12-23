@@ -38,6 +38,11 @@ test('institution group summary on actual page, unit filter and consent reset at
  await diff.getByText(/동일 ID 변경 · c/).click();
  assert.match(await diff.innerText(),/전망값 · 105 → 110/);
  assert.match(await p.locator('#institutionGroupRows').innerText(),/115 포인트/);
+ await prior([...rows,{...a,id:'newest',publishedAt:'2024-03-01T00:00:00Z',value:135}]);
+ await diff.getByText(/최신 비교값이 더 오래된 발표로 바뀐 조건 1건/).waitFor({timeout:5000});
+ await diff.getByText(/같은 그룹의 비교 발표 변경/).click();
+ await diff.locator('summary').filter({hasText:'이전보다 오래된 발표'}).click();
+ assert.match(await diff.innerText(),/newest.*135 포인트.*현재.*110 포인트/s);
  await prior([a,a]);
  await diff.getByText(/대조 보류/).waitFor({timeout:5000});
  assert.doesNotMatch(await diff.textContent(),/105 → 110/);
