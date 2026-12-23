@@ -166,6 +166,15 @@ test('warning cohort UI, missing data, simulation, clear and privacy',async()=>{
  await opposite.locator('#dwTimingScope').waitFor({state:'attached',timeout:6000});
  assert.match(await opposite.textContent(),/급등 1건 · 급락 0건 · 양쪽 충족 0건/);
  assert.match(await opposite.locator('[data-direction-summary="급락"]').textContent(),/포착 0 · 미탐 0 · 오경보 1건.*급락 표본 없음/s);
+ const jointView=opposite.locator('#dwJoint');
+ await jointView.locator(':scope > summary').click();
+ const hitRow=jointView.locator('[data-joint-signal="both"][data-joint-outcome="up"]');
+ await hitRow.locator('summary').click();
+ await hitRow.locator('p').waitFor({state:'attached',timeout:4000});
+ assert.match(await hitRow.innerText(),/발행·기록 일치.*최초 충족일 급등 .*급락 없음/);
+ await jointView.locator('select').selectOption('B');
+ assert.equal(await hitRow.count(),0);
+ assert.equal(await jointView.locator('[data-joint-signal="neither"][data-joint-outcome="up"]').count(),1);
  await opposite.locator('#dwTimingScope').selectOption('atIssue');
  assert.match(await opposite.locator('[data-direction-summary="급등"]').textContent(),/평균 선행 관측일 2.00/);
  await p.locator('#dwOppositeFile').setInputFiles(file(upward));

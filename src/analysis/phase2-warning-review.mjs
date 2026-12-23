@@ -168,6 +168,21 @@ export function compareWarningDirections(first,second,options){
   })){omit('종가·출처·가용시각 불일치');continue;}
   included.push({up:x,down:y});
  }
+ const category=(u,d)=>u?(d?'both':'up'):(d?'down':'neither');
+ function joint(rows,model){
+  const cells=new Map();
+  for(const {up:x,down:y} of rows){
+   const a=x.models.find(m=>m.modelId===model.id),b=y.models.find(m=>m.modelId===model.id);
+   const signal=category(a.warning,b.warning),outcome=category(x.actual,y.actual);
+   const key=signal+'|'+outcome;
+   if(!cells.has(key))cells.set(key,{signal,outcome,periods:[]});
+   const dates=u.windows.get(x.anchor).sessions;
+   cells.get(key).periods.push({anchor:x.anchor,end:x.end,up:x.firstHitDate,down:y.firstHitDate,
+    gap:outcome==='both'?Math.abs(dates.indexOf(x.firstHitDate)-dates.indexOf(y.firstHitDate)):null,
+    upProbability:a.probability,downProbability:b.probability,timing:x.timing});
+  }
+  return {modelId:model.id,version:model.version,cells:[...cells.values()]};
+ }
  function summary(rows){
   const side=(key,p)=>{
    const sample=rows.map(x=>x[key]),events=sample.filter(w=>w.actual).length;
@@ -175,7 +190,7 @@ export function compareWarningDirections(first,second,options){
     minimumSampleMet:sample.length>=50&&events>=10&&sample.length-events>=10,metrics:warningMetrics(models,sample)};
   };
   const both=rows.filter(x=>x.up.actual&&x.down.actual);
-  return {n:rows.length,up:side('up',up),down:side('down',down),both:both.length,
+  return {n:rows.length,joint:models.map(m=>joint(rows,m)),up:side('up',up),down:side('down',down),both:both.length,
    upFirst:both.filter(x=>x.up.firstHitDate<x.down.firstHitDate).length,
    neither:rows.filter(x=>!x.up.actual&&!x.down.actual).length};
  }

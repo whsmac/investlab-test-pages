@@ -79,6 +79,7 @@ function drawDirections(r){
     showRates(row,m,name);
    }
   }
+  if(s.n)drawJointWarnings(area,s);
   const dates=line(area,'details','');
   line(dates,'summary','선택 기간별 최초 충족일 '+s.n+'건');
   for(const x of r.periods)if(scope.value==='all'||x.timing==='at-issue')
@@ -180,4 +181,38 @@ function showChanges(root,c){
  line(box,'summary','판정이 바뀐 기준일 '+c.examples.length+'건'+(c.examples.length>100?' 중 처음 100건':''));
  const labels={recovered:'미탐 해소',lost:'새 미탐',removed:'오경보 해소',added:'새 오경보'};
  for(const x of c.examples.slice(0,100))line(box,'p',x.anchor+' · '+labels[x.kind]+(x.session?' · 제'+x.session+' 관측일 충족':'')+' · '+times[x.timing]);
+}
+
+
+function drawJointWarnings(root,s){
+ const labels={up:'급등만',down:'급락만',both:'양쪽',neither:'없음'};
+ const box=line(root,'details','');box.id='dwJoint';
+ line(box,'summary','모델별 경보 조합과 실제 움직임');
+ line(box,'p','같은 기간을 모델별로 한 번씩 셉니다. 급등과 급락 확률은 각각의 기준으로 판단합니다. 두 기준을 모두 충족한 경우 최초 충족일 사이의 관측일 간격을 표시합니다.');
+ const model=line(line(box,'label','모델 '),'select','');
+ model.style.cssText='min-height:44px;max-width:100%;font-size:16px';
+ for(const m of s.joint)model.add(new Option(researchModelLabel(m.modelId)+' · '+m.version,m.modelId));
+ const list=line(box,'div','');
+ function draw(){
+  list.replaceChildren();
+  for(const cell of s.joint.find(m=>m.modelId===model.value).cells){
+   const group=line(list,'details','');group.dataset.jointSignal=cell.signal;group.dataset.jointOutcome=cell.outcome;
+   line(group,'summary','경보 '+labels[cell.signal]+' → 관측 '+labels[cell.outcome]+' · '+cell.periods.length+'건');
+   const rows=line(group,'div','');
+   const more=line(group,'button','다음 15건 더 보기');more.type='button';
+   let count=0;
+   function append(){
+    for(const x of cell.periods.slice(count,count+15)){
+     const gap=x.gap===null?'':' · '+(x.up<x.down?'급등':'급락')+' 먼저 · 간격 '+x.gap+'관측일';
+     const timing={'at-issue':'발행·기록 일치',delayed:'지연 기록',simulation:'모의'}[x.timing];
+     line(rows,'p',x.anchor+' → '+x.end+' · '+timing+' · 급등 '+pct(x.upProbability)+' / 급락 '+pct(x.downProbability)+' · 최초 충족일 급등 '+(x.up??'없음')+' / 급락 '+(x.down??'없음')+gap);
+     count++;
+    }
+    more.hidden=count>=cell.periods.length;
+   }
+   group.ontoggle=()=>{if(group.open&&!count)append();};
+   more.onclick=append;
+  }
+ }
+ model.onchange=draw;draw();
 }

@@ -118,3 +118,26 @@ test('25-68 late records stay outside immediate subset, simulation has no issue-
  assert.equal(s.atIssue.n,0);assert.equal(s.all.down.metrics[0].meanHoursToAvailability,null);
  b.plan.ticker='SPX';assert.throws(()=>compareWarningDirections(a,b,opt));
 });
+test('opposite thresholds use model IDs and count a two-way reversal just once',()=>{
+ const u=directional(),v=directional('down');
+ v.plan.models.reverse();
+ for(const p of [u,v]){
+  p.observations.find(x=>x.date===d(5)).close=110;
+  p.issues[0].recordedAt=d(0)+'T23:00:00Z';
+ }
+ u.issues[0].probability=.5;
+ v.issues[0].probability=.49;
+ const r=compareWarningDirections(v,u,opt);
+ for(const scope of [r.all,r.atIssue])for(const m of scope.joint){
+  const periods=m.cells.flatMap(c=>c.periods);
+  assert.equal(periods.length,scope.n);
+  assert.equal(new Set(periods.map(x=>x.anchor)).size,scope.n);
+  if(scope===r.atIssue)assert.ok(periods.every(x=>x.timing==='at-issue'&&x.gap===null));
+ }
+ const [a,b]=r.all.joint;
+ assert.equal(a.modelId,'A');
+ const cell=a.cells.find(c=>c.outcome==='both');
+ assert.equal(cell.signal,'up');
+ assert.equal(b.cells.find(c=>c.outcome==='both').signal,'both');
+ assert.deepEqual(cell.periods[0],{anchor:d(0),end:d(5),up:d(5),down:d(2),gap:3,upProbability:.5,downProbability:.49,timing:'delayed'});
+});
