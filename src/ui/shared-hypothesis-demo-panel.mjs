@@ -34,6 +34,16 @@ export function attachHypothesisReview({get}){
    history.register(entry,plan,{asOf,consent:get('skHvConsent').checked});render(plan.planId);get('skHvConsent').checked=false;status.textContent='현재 탭에 검증계획 보존 · 영구 저장 없음';
   }catch(e){status.textContent=e.message;}
  };
+ function invalidateRead(){
+  if(!busy)return;
+  generation++;busy=false;
+  get('skHvConsent').checked=false;
+  get('skHvEvaluate').disabled=!plans.options.length;
+  status.textContent='평가 보류 · 자료, 검증계획 또는 동의가 변경됐습니다. 다시 확인하세요.';
+ }
+ files.addEventListener('change',invalidateRead);
+ plans.addEventListener('change',invalidateRead);
+ get('skHvConsent').addEventListener('change',invalidateRead);
  get('skHvEvaluate').onclick=async()=>{
   if(busy)return;
   const g=generation,planId=plans.value,selected=Array.from(files.files||[]);
@@ -41,7 +51,11 @@ export function attachHypothesisReview({get}){
    if(!entry||!planId||!get('skHvConsent').checked)throw Error('등록 계획과 합성 사례 확인 필요');
    if(!selected.length||selected.length>100||selected.some(f=>f.size>65536)||selected.reduce((n,f)=>n+f.size,0)>2097152)throw Error('사례 파일 수 또는 용량 한도 초과');
    busy=true;get('skHvEvaluate').disabled=true;const packets=[];
-   for(const f of selected){packets.push(JSON.parse(await f.text()));if(g!==generation)return;}
+   for(const f of selected){
+    const bytes=await f.arrayBuffer();
+    if(g!==generation)return;
+    packets.push(JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes)));
+   }
    if(g!==generation||!get('skHvConsent').checked||plans.value!==planId)throw Error('선택 또는 동의 변경 · 다시 평가');
    const snapshot=history.evaluate(planId,packets,{asOf:new Date().toISOString(),consent:true});
    render(planId);status.textContent='평가 v'+snapshot.version+' 현재 탭 보존 · 미검증 · 모델 반영 불가';

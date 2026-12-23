@@ -35,3 +35,21 @@ test('invalid cases and missing consent never create history; reset clears all',
  assert.equal(h.list(entry.id)[0].runs.length,0);assert.deepEqual(h.list(id(99)),[]);
  h.reset();assert.deepEqual(h.list(entry.id),[]);assert.throws(()=>h.evaluate(id(2),[],opts));
 });
+test('23-84 immutable case identity across non-adjacent evaluations, corrections require distinct versions',()=>{
+ const h=createHypothesisReviewHistory();h.register(entry,plan(),opts);
+ const first=packet();
+ h.evaluate(id(2),[first],opts);
+ h.evaluate(id(2),[packet('2024-01-15')],opts);
+ const changed=packet('2024-01-12',99);
+ assert.throws(()=>h.evaluate(id(2),[packet('2024-01-17'),changed],opts),/기존 평가 v1/);
+ const sourceChange=packet();sourceChange.case.targetSourceRef='revised';
+ assert.throws(()=>h.evaluate(id(2),[sourceChange],opts),/같은 사례 버전/);
+ assert.equal(h.list(entry.id)[0].runs.length,2);
+ const reordered={...first,case:Object.fromEntries(Object.entries(first.case).reverse())};
+ assert.equal(h.evaluate(id(2),[reordered],opts).version,3);
+ changed.case.version=2;
+ const correction=h.evaluate(id(2),[changed],opts);
+ assert.equal(correction.version,4);
+ assert.equal(correction.result.modelEligible,false);
+ assert.equal(h.list(entry.id)[0].runs[0].packets[0].case.observedClose,105);
+});

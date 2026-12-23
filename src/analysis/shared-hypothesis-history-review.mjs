@@ -2,6 +2,20 @@
 import {prepareHypothesisPlan,evaluateHypothesisCases} from './shared-hypothesis-verification-review.mjs';
 import {parseResearchInstant as instant} from './phase2-common-contracts.mjs';
 const req=(v,m)=>{if(!v)throw Error(m);};
+// Same identity as evaluateHypothesisCases. Compare validated scalar fields,
+// ignoring JSON property order. A correction needs a distinct case version.
+const identity=c=>JSON.stringify([c.ticker,c.mode,c.seriesId,c.version]);
+function requireConsistentCases(list,packets){
+ const current=new Map(packets.map(({case:c})=>[identity(c),c]));
+ for(const run of list){
+  for(const {case:previous} of run.packets){
+   const next=current.get(identity(previous));
+   if(!next)continue;
+   req(Object.keys(previous).every(k=>previous[k]===next[k]),
+    '평가 보류 · 기존 평가 v'+run.version+'과 같은 사례 버전의 내용이 다릅니다. 원본과 수정 버전을 확인하세요.');
+  }
+ }
+}
 export function createHypothesisReviewHistory(){
  const plans=new Map(),runs=new Map();
  return {
@@ -18,6 +32,7 @@ export function createHypothesisReviewHistory(){
    const result=evaluateHypothesisCases(plans.get(planId),packets,{asOf});
    const list=runs.get(planId)||[];
    req(list.length<20&&(!list.length||instant(asOf)>=instant(list.at(-1).asOf)),'검증 이력 한도 또는 시점 오류');
+   requireConsistentCases(list,packets);
    const snapshot={version:list.length+1,asOf,result:structuredClone(result),packets:structuredClone(packets)};
    list.push(snapshot);runs.set(planId,list);
    return structuredClone(snapshot);

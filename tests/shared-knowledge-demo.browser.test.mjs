@@ -81,6 +81,24 @@ test('synthetic shared workspace register search reply copy combine and privacy 
  assert.match(await p.locator('#skHvHistory').innerText(),/검증자료 또는 기간 부족/);
  await p.locator('#skHvFiles').setInputFiles([caseFile('2024-01-12',105),caseFile('2024-01-15',106)]);await p.locator('#skHvConsent').check();await p.locator('#skHvEvaluate').click();await p.waitForFunction(()=>document.getElementById('skHvStatus').textContent.includes('평가 v2 현재 탭 보존'));
  assert.match(await p.locator('#skHvHistory').innerText(),/평가 v1/);assert.match(await p.locator('#skHvHistory').innerText(),/평가 v2/);assert.match(await p.locator('#skHvHistory').innerText(),/모델 반영 불가/);
+ const originalRuns=await p.locator('#skHvHistory').innerText();
+ await p.locator('#skHvFiles').setInputFiles([caseFile('2024-01-12',99)]);
+ await p.locator('#skHvConsent').check();await p.locator('#skHvEvaluate').click();
+ await p.waitForFunction(()=>document.getElementById('skHvStatus').textContent.includes('같은 사례 버전'),null,{timeout:5000});
+ assert.equal(await p.locator('#skHvHistory').innerText(),originalRuns);
+ assert.equal(await p.locator('#skHvConsent').isChecked(),false);
+ // Revocation during a file read cannot be undone by immediately checking again.
+ await p.locator('#skHvFiles').setInputFiles([caseFile('2024-01-12',105)]);
+ await p.evaluate(()=>{
+  const file=document.querySelector('#skHvFiles').files[0],read=file.arrayBuffer.bind(file);
+  file.arrayBuffer=()=>new Promise(resolve=>{window.releaseCaseRead=()=>read().then(resolve);});
+ });
+ await p.locator('#skHvConsent').check();await p.locator('#skHvEvaluate').click();
+ await p.waitForFunction(()=>typeof window.releaseCaseRead==='function',null,{timeout:5000});
+ await p.locator('#skHvConsent').uncheck();await p.locator('#skHvConsent').check();
+ await p.evaluate(async()=>{await window.releaseCaseRead();delete window.releaseCaseRead;});
+ assert.match(await p.locator('#skHvStatus').innerText(),/평가 보류/);
+ assert.equal(await p.locator('#skHvHistory').innerText(),originalRuns);
  // D10 360: absolute-error plan is separate from the existing direction history.
  assert.equal(await p.locator('#skHvMetric').inputValue(),'direction');
  assert.equal(await p.locator('#skHvError').isDisabled(),true);

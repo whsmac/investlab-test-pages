@@ -69,13 +69,18 @@ test('seven actual navigation destinations, active label, touch size and legacy 
   assert.ok(item.height>=(width<=650?48:44),file+' '+width+' '+JSON.stringify(item));
   if(width<=650)assert.ok(item.font>=17,file+' '+width+' '+JSON.stringify(item));
  }
- const summary=summaries.first(),isOpen=()=>summary.evaluate(n=>n.parentElement.open);
+ // Keep the same node across layout changes caused by opening details.
+ const summary=await summaries.first().elementHandle();
+ const isOpen=()=>summary.evaluate(n=>n.parentElement.open);
+ const waitForState=open=>p.waitForFunction(({node,open})=>node.isConnected&&node.parentElement.open===open,{node:summary,open},{timeout:3000});
  const initial=await isOpen();
  if(width<=650)await summary.tap();
  else await summary.press('Enter');
- assert.equal(await isOpen(),!initial,file+' toggle');
+ await waitForState(!initial);
+ assert.equal(await isOpen(),!initial,file+' '+width+' toggle');
  await summary.press('Space');
- assert.equal(await isOpen(),initial,file+' restore');
+ await waitForState(initial);
+ assert.equal(await isOpen(),initial,file+' '+width+' restore');
  assert.equal(await summary.evaluate(n=>n===document.activeElement&&getComputedStyle(n).outlineStyle!=='none'),true,file+' focus');
  assert.equal(await menu.locator('.phase2-menu-title').innerText(),'시장예측');
  assert.equal(await nav.getAttribute('aria-label'),'시장예측 메뉴');
