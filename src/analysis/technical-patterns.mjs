@@ -56,7 +56,7 @@ export function compareTechnicalPatterns(features,{asOf,priceBasis,window=20,hor
  if(!['index_close','split_adjusted_close'].includes(priceBasis)||!['technical','price'].includes(method)||!day(asOf)||!Number.isInteger(window)||window<3||window>240||!Number.isInteger(horizon)||horizon<1||horizon>240||!Number.isInteger(maxMatches)||!Number.isInteger(minMatches)||minMatches<1||maxMatches<minMatches||maxMatches>100||!positive(maxDistancePct)||!positive(crashThresholdPct)||crashThresholdPct>=100)throw Error('복합 연구 조건 오류');
  if(!Array.isArray(maPeriods)||!maPeriods.length||new Set(maPeriods).size!==maPeriods.length||maPeriods.some(n=>!RESEARCH_MA_PERIODS.includes(n)))throw Error('이평선 연구 기간 오류');
  const strict=selectedFactors!==undefined;
- if(strict&&(!Array.isArray(selectedFactors)||!selectedFactors.length||new Set(selectedFactors).size!==selectedFactors.length||selectedFactors.some(x=>!['price','moving-average','volume','wave','institution-cycle','macro','derivatives'].includes(x))||method!=='technical'))throw Error('고급 비교 조건 오류');
+ if(strict&&(!Array.isArray(selectedFactors)||!selectedFactors.length||new Set(selectedFactors).size!==selectedFactors.length||selectedFactors.some(x=>!['price','moving-average','volume','wave','institution-cycle','macro','derivatives','institution-flow'].includes(x))||method!=='technical'))throw Error('고급 비교 조건 오류');
  const end=features.findLastIndex(r=>r.date<=(queryEnd??asOf)&&r.date<=asOf),start=end-window+1,exclude=excludeFrom?features.findIndex(r=>r.date>=excludeFrom):start;
  const base={asOf,observedThrough:features[end]?.date??null,queryStart:features[start]?.date??null,queryEnd:features[end]?.date??null,window,horizon,priceBasis,crashThresholdPct,minMatches,maxDistancePct,method,notificationsEnabled:false};
  const empty=status=>({...base,status,candidateCount:0,matchCount:0,matches:[],statistics:null,weights:{},periods:[],volumeUsed:false});
@@ -66,7 +66,7 @@ export function compareTechnicalPatterns(features,{asOf,priceBasis,window=20,hor
  const query=features.slice(start,end+1),periods=method==='technical'&&(!strict||selectedFactors.includes('moving-average'))?maPeriods.filter(n=>query.every(r=>finite(r.gap[n])&&finite(r.slope[n]))):[];
  const volumeUsed=method==='technical'&&(!strict||selectedFactors.includes('volume'))&&priceBasis!=='index_close'&&query.every(r=>positive(r.relativeVolume));
  if(strict&&((selectedFactors.includes('moving-average')&&periods.length!==maPeriods.length)||(selectedFactors.includes('volume')&&!volumeUsed)))return empty('MISSING_SELECTED_FEATURES');
- const requiresEvidence=strict&&selectedFactors.some(x=>x==='macro'||x==='derivatives');
+ const requiresEvidence=strict&&selectedFactors.some(x=>x==='macro'||x==='derivatives'||x==='institution-flow');
  if(requiresEvidence!==(typeof evidenceFilter==='function'))throw Error('시점별 비교 근거 필요');
  const evidence=requiresEvidence?evidenceFilter(query[0].date,query.at(-1).date):null;
  if(evidence?.reason)return {...empty('NO_POINT_IN_TIME_EVIDENCE'),reason:evidence.reason,detail:evidence.detail};

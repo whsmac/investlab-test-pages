@@ -73,3 +73,25 @@ test('combined calendar and wave restrictions precede distance and overlap selec
  assert.ok(y.matches[0].end>y.matches[1].end);
  assert.equal(run(['institution-cycle','institution-flow']).status,'UNCONNECTED_FACTORS');
 });
+
+const flow=()=>({format:'INVESTLAB_PATTERN_INSTITUTION_FLOW_V1',classification:'synthetic',ticker:'NDX',group:'A',asset:'fixture',measure:'holding',unit:'주',basis:'adjusted shares',maxAgeDays:5,sourceId:'synthetic',
+ records:rows.map(({date},i)=>({observationDate:date,publishedAt:date+'T09:00:00Z',availableAt:date+'T10:00:00Z',firstAvailableVerified:true,versionId:'v1',value:i,evidenceRef:'ref-'+i}))});
+const searchFlow=(f,selected=['institution-flow'])=>compareAdvancedPatternFactors(buildTechnicalFeatures(rows,{maPeriods:opt.maPeriods}),selected,{...opt,ticker:'NDX',evidence:{consent:true,flow:f}});
+test('20-4 holding direction and cumulative flow use prior-day releases before matching',()=>{
+ const f=flow(),r=searchFlow(f);
+ assert.equal(r.filterOnly,true);assert.ok(r.matches.length>=3);
+ assert.deepEqual([r.evidence[0].fromValue,r.evidence[0].toValue],[479,498]);
+ assert.ok(r.matches.every(m=>m.evidence[0].direction===1&&m.outcomeEnd<r.queryStart));
+ f.records.at(-1).value=0;assert.deepEqual(searchFlow(f),r);
+ f.measure='cumulative-net-flow';f.records.forEach(x=>x.value=-x.value);
+ const combined=searchFlow(f,['price','institution-flow']);assert.equal(combined.evidence[0].direction,-1);
+ assert.equal(combined.weights.price,1);
+});
+test('20-10 never replace unavailable or disputed observations with holdings from another date or index',()=>{
+ for(const patch of [{value:null},{firstAvailableVerified:false}]){
+  const p=flow();Object.assign(p.records.at(-2),patch);assert.equal(searchFlow(p).status,'NO_POINT_IN_TIME_EVIDENCE');
+ }
+ const p=flow();p.records.push({...p.records.at(-2),value:12});assert.equal(searchFlow(p).status,'NO_POINT_IN_TIME_EVIDENCE');
+ for(const patch of [{ticker:'SPX'},{asset:''},{maxAgeDays:500},{measure:'trade'},{private:true}])assert.throws(()=>searchFlow({...flow(),...patch}));
+ const neg=flow();neg.records[1].value=-1;assert.throws(()=>searchFlow(neg));
+});

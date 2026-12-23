@@ -98,6 +98,22 @@ test('822 advanced factor research on the actual screen changes search weights, 
  assert.equal(await p.locator('[data-advanced-case]').count(),0);
  await p.locator('#windowEnd').fill(rows[1800].date);
  await choose(['price']);await run();assert.ok(await p.locator('[data-advanced-case]').count());await p.locator('#caseCount').selectOption('3');assert.equal(await p.locator('[data-advanced-case]').count(),0);
+ await choose(['price','institution-flow']);
+ const flow={format:'INVESTLAB_PATTERN_INSTITUTION_FLOW_V1',ticker:'NDX',classification:'synthetic',group:'A',asset:'Q',measure:'holding',unit:'주',sourceId:'fixture',basis:'adjusted',maxAgeDays:7,
+  records:rows.map(({date},i)=>({observationDate:date,publishedAt:date+'T03:00:00Z',availableAt:date+'T04:00:00Z',versionId:'1',firstAvailableVerified:true,evidenceRef:'ref-'+i,value:i}))};
+ await p.locator('#patternFlowConsent').check();
+ await p.locator('#patternFlowFile').setInputFiles(json('synthetic-flow.json',flow));
+ await p.locator('#patternFlowReuse').check({timeout:5000});await run();
+ const proof=p.locator('[data-pattern-evidence="기준 구간"]');
+ assert.match(await proof.textContent({timeout:5000}),/보유 수량.*증가.*ref-1799/);
+ await p.locator('#windowSlider').evaluate(el=>{el.value='1770';el.dispatchEvent(new Event('input',{bubbles:true}));});
+ assert.equal(await proof.count(),0);
+ await p.locator('#windowSlider').evaluate(el=>el.dispatchEvent(new Event('change',{bubbles:true})));
+ assert.match(await proof.textContent({timeout:5000}),/ref-1769/);
+ await p.locator('#window').selectOption('60');
+ assert.match(await proof.textContent({timeout:5000}),/ref-1710.*ref-1769/);
+ await p.locator('#patternFlowConsent').uncheck();assert.equal(await proof.count(),0);
+ assert.equal(await p.locator('#patternFlowReuse').isDisabled(),true);
  assert.deepEqual(errors,[]);assert.ok(requests.every(u=>u.startsWith(origin)));
  }finally{await c.close();}}}finally{await b.close();}
 });

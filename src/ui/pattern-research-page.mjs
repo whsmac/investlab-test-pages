@@ -1,3 +1,4 @@
+import {mountPatternFlow} from './phase2-pattern-institution-flow.mjs';
 import {freezeAdvancedReplay,revealAdvancedReplay,compareFrozenSelections,pairedReplaySteps} from '../analysis/phase2-advanced-replay.mjs';
 import {macroChoices} from '../analysis/phase2-pattern-evidence-filter.mjs';
 import {separatePatternEpisodes} from '../analysis/phase2-pattern-episode-review.mjs';
@@ -321,6 +322,7 @@ function clearAdvancedFactors(preserveRange=false){ if(preserveRange!==true)adva
 for(const f of ADVANCED_PATTERN_FACTORS){
  const l=document.createElement('label'),i=document.createElement('input');i.type='checkbox';i.value=f.id;i.checked=['price','moving-average'].includes(f.id);i.addEventListener('change',clearAdvancedFactors);l.append(i,document.createTextNode(f.label+(f.connected?'':' (자료 연결 미완료)')));$('advancedFactorChoices').append(l);
 }
+const flowPanel=mountPatternFlow($('advancedFactorChoices'),()=>invalidateFactor('institution-flow'));
 const macroBox=document.createElement('fieldset');
 macroBox.id='advancedMacroChoices';
 macroBox.hidden=true;
@@ -360,10 +362,10 @@ $('advancedFactorRun').onclick=()=>{
  const maPeriods=$('maProfile').value==='requested'?REQUESTED_MA_PERIODS:MA_PERIODS;
  const f=buildTechnicalFeatures(s.rows.slice(0,range.endIndex+1),{includeVolume:s.priceBasis!=='index_close',maPeriods});
  const macroSelection=[...macroBox.querySelectorAll('input:checked')].map(x=>x.value);
- const evidence={consent:true,macroSelection,
+ const evidence={consent:true,macroSelection,flow:flowPanel.input(rangeReanalysis),
   risk:pcValid&&pcSourceData===data&&pcPacket?.ticker===$('symbol').value&&$('pcConsent').checked?pcPacket.risk:null,
   derivatives:derivativePatternInput()};
- const searchOptions={maPeriods,asOf:range.end,queryEnd:range.end,priceBasis:s.priceBasis,window:range.length,horizon:Number($('horizon').value),crashThresholdPct:Number($('threshold').value),searchFrom:cutoff(),maxMatches:Number($('caseCount').value),minMatches:3};
+ const searchOptions={ticker:$('symbol').value,maPeriods,asOf:range.end,queryEnd:range.end,priceBasis:s.priceBasis,window:range.length,horizon:Number($('horizon').value),crashThresholdPct:Number($('threshold').value),searchFrom:cutoff(),maxMatches:Number($('caseCount').value),minMatches:3};
  const r=compareAdvancedPatternFactors(f,selections,{...searchOptions,evidence});
  const root=$('advancedFactorResults');
  const reasons={missing:'가용 자료 부족·유효기간 초과',reused:'동일 관측 재사용 또는 수정본만 존재',asynchronous:'ES·NQ 기준일 불일치',different:'변화 방향 불일치'};
@@ -380,18 +382,19 @@ $('advancedFactorRun').onclick=()=>{
  }
  if(r.status==='NO_CONFIRMED_WAVE'){advancedActive=true;throw Error('구간 안에서 확인된 3% 파동 전환 없음 · 다른 조건으로 대체하지 않습니다.');}
  if(r.status==='UNCONNECTED_FACTORS'){
-  const guide={macro:'기관 전망·위험분야 비교에서 같은 지수의 자료 연결 필요',derivatives:'선물 연구에서 CFTC 자산운용사 ES·NQ 선물 전용 자료 연결 필요'};
+  const guide={'institution-flow':'기관 투자동향 파일과 지수, 구간 재비교 동의 확인',macro:'기관 전망·위험분야 비교에서 같은 지수의 자료 연결 필요',derivatives:'선물 연구에서 CFTC 자산운용사 ES·NQ 선물 전용 자료 연결 필요'};
   throw Error('자료 연결 미완료: '+r.missing.map(id=>guide[id]??ADVANCED_PATTERN_FACTORS.find(x=>x.id===id).label).join(', '));
  }
  if(r.status==='MISSING_SELECTED_FEATURES')throw Error('선택 요소 관측자료 부족 또는 지수 거래량 미제공 · 대체 없음');
  if(!['RESEARCH_ONLY','INSUFFICIENT_MATCHES'].includes(r.status))throw Error('선택 구간 연구자료 부족: '+r.status);
  advancedActive=true;$('advancedFactorStatus').textContent='별도 연구 '+r.queryStart+' ~ '+r.queryEnd+' · 실제 '+r.matchCount+'개 사례 / 후보 '+r.candidateCount+' · 독립 검증 전';
  function showEvidence(items,title){
-  const box=document.createElement('details');box.dataset.patternEvidence=title;
+  const box=document.createElement('details');box.dataset.patternEvidence=title;box.style.overflowWrap='anywhere';
   const summary=document.createElement('summary');summary.textContent=title+' · 관측일과 자료 가용 시각';box.append(summary);
   for(const x of items){
    const p=document.createElement('p');
    p.textContent=x.label+' ('+x.source+' · '+x.unit+') · '+(x.direction>0?'증가':x.direction<0?'감소':'불변')+' · '+x.from+' (버전 '+x.fromVersion+' · 공표 '+x.fromPublished+' · 가용 '+x.fromAvailable+') → '+x.to+' (버전 '+x.toVersion+' · 공표 '+x.toPublished+' · 가용 '+x.toAvailable+')';
+   if(x.fromRef)p.textContent+=' · '+x.fromValue+' → '+x.toValue+' · 근거 '+x.fromRef+' → '+x.toRef;
    box.append(p);
   }
   root.append(box);
@@ -494,6 +497,12 @@ for(const id of ['symbol','window','horizon','threshold','lookback','method','pa
   $('window').value=PATTERN_PERIODS.includes(prev.length)?String(prev.length):'custom';
   $('windowStatus').textContent=pendingDates()?'먼저 편집 중인 날짜를 적용하세요.':'적용된 종료일까지 관측일이 부족합니다. '+describeCommittedRange();
   return;
+ }
+ if(id==='window'&&prev&&data&&series()){
+  const length=Number($('window').value);
+  if(Number.isInteger(length)&&length>=3&&length<=240&&length<=prev.endIndex+1){
+   clear(true);syncRange(patternWindow(series().rows,{length,endIndex:prev.endIndex}),true);describe();sourceText();runRangeAnalysis();return;
+  }
  }
  clear();if(id==='symbol')resetRange();if(id==='window'){const s=series(),length=Number($('window').value);if(s&&Number.isInteger(length)&&length<=s.rows.length)syncRange(patternWindow(s.rows,{length,endIndex:Math.max(length-1,prev?.endIndex??s.rows.length-1)}));else resetRange();}describe();if(data)sourceText();charts();$('status').textContent='조건 변경 · 다시 분석하세요.';});
 $('analyze').onclick=()=>{if(!data)return;if(pendingDates()){previewDates();$('windowStatus').scrollIntoView({block:'nearest'});return;}clear(rangeReanalysis);try{

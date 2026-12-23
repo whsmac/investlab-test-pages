@@ -249,3 +249,5 @@ test('20-7 schedule coverage stops at the calendar boundary without changing the
  assert.equal(x.partial,true);assert.equal(x.expected,2);assert.equal(x.last,'2026-12-04');assert.equal(r.end,'2026-12-09');
  assert.equal(patternSessionCoverage(data,patternWindow(data,{length:3})),null);
 });
+
+import './phase2-advanced-pattern-factors.test.mjs';
