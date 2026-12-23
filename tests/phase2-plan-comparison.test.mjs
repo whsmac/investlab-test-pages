@@ -148,3 +148,33 @@ test('both identities and publication boundaries are mandatory',()=>{
  assert.throws(()=>comparePeriodReviews(p,r,{...next,recordedAt:r.reviewedAt},later,opts));
  assert.throws(()=>comparePeriodReviews(p,r,next,later,{...opts,consent:false}));
 });
+
+const repeated={...next,steps:[{...p.steps[0],date:'2024-04-05',quantity:4,budgetKrw:600}]};
+const done={...later,executions:[{quantity:3,spentKrw:550}]};
+test('different step counts compare own targets separately from execution changes',()=>{
+ const prior={...r,executions:[r.executions[0],{quantity:3,spentKrw:450}]};
+ const [x]=comparePeriodReviews(p,prior,repeated,done,opts).executions;
+ assert.deepEqual([x.quantityChange,x.spendingChange,x.quantityGapChange,x.spendingGapChange],[-1,-50,0,50]);
+ assert.equal(x.before.rows[1].condition,'review again');
+ assert.equal(x.after.rows.length,1);
+});
+test('partial amounts can prove minimum excess but not a final gap or change',()=>{
+ const prior={...r,executions:[{quantity:6,spentKrw:750},null]};
+ const [x]=comparePeriodReviews(p,prior,repeated,done,opts).executions;
+ assert.deepEqual([x.before.excessQuantity,x.before.excessSpent,x.before.quantityGap,x.spendingChange],[1,50,null,null]);
+ assert.equal(x.after.spentGap,-50);
+});
+test('absent, entirely unknown and explicit zero are separate states',()=>{
+ const previous={...r,executions:[null,null]};
+ const n={...repeated,steps:[{...repeated.steps[0],instrument:'OTHER'}]};
+ const [a,b]=comparePeriodReviews(p,previous,n,{...later,executions:[{quantity:0,spentKrw:0}]},opts).executions;
+ assert.equal(a.before.knownSpent,null);assert.equal(a.after,null);
+ assert.equal(b.before,null);assert.equal(b.after.knownQuantity,0);
+ assert.equal(b.after.spentGap,-600);assert.equal(b.quantityChange,null);
+});
+test('a missing result in one instrument does not suppress another instrument',()=>{
+ const initial={...p,steps:[p.steps[0],{...p.steps[1],instrument:'OTHER'}]};
+ const [a,b]=comparePeriodReviews(initial,r,repeated,done,opts).executions;
+ assert.equal(a.quantityChange,2);assert.equal(a.spendingChange,400);
+ assert.equal(b.before.knownQuantity,null);assert.equal(b.quantityChange,null);
+});

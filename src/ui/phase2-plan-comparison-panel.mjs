@@ -108,6 +108,39 @@ export function mountPlanComparison(parent,current,labels,allowed,review=null){
  };
 }
 
+function renderExecutionChanges(out,groups){
+ add(out,'h4','두 기간의 추가매수 결과');
+ if(!groups.length){add(out,'p','두 계획 모두 추가매수 단계가 없습니다.');return;}
+ add(out,'p','차이는 입력 결과에서 해당 기간의 계획을 뺀 값입니다. 종목별로 두 기간의 입력이 모두 끝났을 때만 변화를 계산합니다.');
+ for(const g of groups){
+  const box=add(out,'section');box.dataset.followInstrument=g.instrument;
+  add(box,'h5',g.instrument+' · '+(!g.before?'다음 계획에 추가':!g.after?'다음 계획에서 제외':'두 계획에 포함'));
+  for(const [label,x] of [['이전',g.before],['다음',g.after]]){
+   if(!x){add(box,'p',label+' 기간 계획 없음');continue;}
+   add(box,'strong',label+' 기간 · 목표 수량 '+number(x.planned)+' · 배정 '+number(x.allocated)+'원');
+   if(x.knownQuantity===null)add(box,'p','모든 단계 미입력');
+   else add(box,'p','입력분 수량 '+number(x.knownQuantity)+' · 지출 '+number(x.knownSpent)+'원');
+   if(x.missing){
+    add(box,'p','미입력 '+x.missing+'단계 · 최종 차이 미확인');
+    if(x.excessQuantity)add(box,'p','입력분만으로 목표 수량 최소 '+number(x.excessQuantity)+' 초과');
+    if(x.excessSpent)add(box,'p','입력분만으로 배정액 최소 '+number(x.excessSpent)+'원 초과');
+   }else add(box,'p','계획 대비 수량 차이 '+number(x.quantityGap)+' · 지출 차이 '+number(x.spentGap)+'원');
+   const detail=add(box,'details');
+   add(detail,'summary',label+' 기간 단계별 조건과 입력 결과');
+   for(const s of x.rows){
+    add(detail,'p',s.index+'단계 · 예정일 '+s.date+' · '+s.condition);
+    add(detail,'p','목표 수량 '+number(s.quantity)+' · 배정 '+number(s.budget)+'원');
+    add(detail,'p',s.reported?'입력 수량 '+number(s.reported.quantity)+' · 지출 '+number(s.reported.spentKrw)+'원':'결과 미입력');
+   }
+  }
+  if(g.quantityChange!==null){
+   add(box,'p','다음 − 이전 · 수량 변화 '+number(g.quantityChange)+' · 지출 변화 '+number(g.spendingChange)+'원');
+   add(box,'p','계획 대비 차이의 변화 · 수량 '+number(g.quantityGapChange)+' · 지출 '+number(g.spendingGapChange)+'원');
+  }
+ }
+ add(out,'p','예정일은 계획에 적은 날짜입니다. 단계별 조건 충족 여부와 실제 주문은 확인하지 않았습니다.');
+}
+
 function mountFollowUp(root,current,review,next,labels,valid){
  const input=add(add(root,'label','다음 기간 종료 검토 JSON (선택)'),'input');
  input.type='file';input.accept='.json,application/json';input.id='qpFollowFile';
@@ -141,6 +174,7 @@ function mountFollowUp(root,current,review,next,labels,valid){
    add(out,'p','다음 기간 − 이전 기간 · 선언 수익률 차이 '+gap(x.returnGap)+' · 낙폭 완화 '+gap(x.drawdownRelief));
    add(out,'p','다음 기간 자체 기준 · 수익 목표 '+(x.laterGoal===null?'미확인':x.laterGoal?'충족':'미충족')+
     ' · 낙폭 한도 '+(x.laterBreach===null?'미확인':x.laterBreach?'초과':'이내'));
+   renderExecutionChanges(out,x.executions);
   }catch(e){
    if(active())out.textContent=e instanceof SyntaxError?'검토 JSON 형식을 확인하세요.':'비교 보류 · '+e.message;
   }finally{if(active())input.value='';}

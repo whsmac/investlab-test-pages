@@ -40,6 +40,17 @@ const r={format:REVIEW_FORMAT,planId:plan.id,planVersion:1,reviewedAt:'2024-04-0
  await load('qpFollowFile',second);
  await check('qpFollowResult','충족 여부 반전');
  assert.match(await el('qpFollowResult').innerText(),/미확인 후 판정 입력.*조건 변경으로 직접 비교 제외.*수익률 차이 -6%p.*낙폭 완화 2%p/s);
+ await check('qpFollowResult','다음 계획에서 제외');
+ const paired={...next,steps:[{...plan.steps[0],date:'2024-04-05',condition:'후속 매수 가정'}]};
+ await load('qpNextFile',paired);
+ await check('qpNextResult','후속 매수 가정');
+ await load('qpFollowFile',{...second,executions:[{quantity:0,spentKrw:0}]});
+ await check('qpFollowResult','입력분 수량 0 · 지출 0원');
+ const group=p.locator('[data-follow-instrument="DEMO"]');
+ assert.match(await group.innerText(),/미입력 1단계.*계획 대비 수량 차이 -2/s);
+ assert.doesNotMatch(await group.innerText(),/수량 변화/);
+ await group.locator('summary').last().click();
+ assert.match(await group.innerText(),/후속 매수 가정.*입력 수량 0/s);
  await load('qpFollowFile',{...second,planVersion:4});
  await check('qpFollowResult','비교 보류');
  assert.doesNotMatch(await el('qpFollowResult').innerText(),/declared source/);
