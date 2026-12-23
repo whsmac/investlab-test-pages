@@ -1,4 +1,4 @@
-import {comparePolicyEnvironments,comparePolicyPricePaths,POLICY_REFERENCE_FORMAT} from '../analysis/phase2-policy-contrast.mjs';
+import {joinPolicyStudy,comparePolicyEnvironments,comparePolicyPricePaths,POLICY_REFERENCE_FORMAT} from '../analysis/phase2-policy-contrast.mjs';
 const $=id=>document.getElementById(id),add=(p,t,s='')=>{const e=document.createElement(t);e.textContent=s;p.append(e);return e;};
 const fmt=x=>Number.isFinite(x)?x.toLocaleString('ko-KR',{maximumFractionDigits:2}):'미확인';
 const dir={increasing:'증가',decreasing:'감소',unchanged:'유지'};
@@ -48,9 +48,37 @@ function render(){invalidate();try{
   $('pcStatus').textContent='참조 저장 보류 · 과거 비교에서 제외된 사례 선택을 해제하거나 기준일을 확인하세요. '+r.nonPriorIds.join(', ');
   return;
  }
- result=r;$('pcExport').disabled=false;$('pcStatus').textContent='입력 자료 비교 · 실제 출처 및 현재 기준점 미검증';
+ result=r;attachPolicyPattern(root,r);$("pcExport").disabled=false;$('pcStatus').textContent='입력 자료 비교 · 실제 출처 및 현재 기준점 미검증';
  }catch(e){$('pcStatus').textContent='연구 보류: '+e.message;}}
 $('pcConsent').onchange=()=>{forget();$('pcFile').disabled=!$('pcConsent').checked;};$('pcClear').onclick=()=>{forget();$('pcConsent').checked=false;$('pcFile').disabled=true;for(const id of ['pcId','pcVersion','pcDate','pcCutoff'])$(id).value='';for(const i of $('pcChoose').querySelectorAll('input'))i.checked=false;};
 $('pcFile').onchange=async()=>{const f=$('pcFile').files[0];forget();const n=epoch;try{if(!f||f.size>2000000||!$('pcConsent').checked)throw Error('자료 및 이용조건 확인');const p=JSON.parse(await f.text());if(n!==epoch||!$('pcConsent').checked)return;risk=p;$('pcStatus').textContent='파일 선택 · 비교 실행 시 형식 검증';}catch(e){if(n===epoch)$('pcStatus').textContent='등록 보류: '+e.message;}};
 for(const id of ['pcId','pcVersion','pcDate','pcCutoff'])$(id).oninput=invalidate;$('pcRun').onclick=render;
 $('pcExport').onclick=()=>{if(!result)return;const u=URL.createObjectURL(new Blob([JSON.stringify(result.reference,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download='INVESTLAB-policy-contrast-reference.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);};
+
+function attachPolicyPattern(root,r){
+ const panel=add(root,'details');panel.id='pcPatternLink';panel.style.overflowWrap='anywhere';
+ add(panel,'summary','09번 유사사례를 연결해 10번에서 보기');
+ const input=add(add(panel,'label','09번 정책 연구용 JSON '),'input');input.type='file';input.accept='.json';input.style.maxWidth='100%';
+ const status=add(panel,'p');status.setAttribute('role','status');
+ const save=add(panel,'button','10번 연결 파일 저장');save.type='button';save.disabled=true;
+ let bundle=null,sequence=0;
+ const active=()=>panel.isConnected&&result===r&&$('pcConsent').checked;
+ input.onchange=async()=>{
+  const file=input.files[0],seq=++sequence;
+  bundle=null;save.disabled=true;status.textContent='';
+  try{
+   if(!active()||!file?.size||file.size>32000)throw Error('파일 크기와 동의를 확인하세요.');
+   const text=await file.text();
+   if(!active()||seq!==sequence)return;
+   bundle=joinPolicyStudy(r,JSON.parse(text),{consent:true,asOf:new Date().toISOString()});
+   const c=bundle.link.pattern.case;
+   status.textContent='일치 · '+bundle.link.eventId+' · '+c.selected.start+' ~ '+c.selected.end+' · 비교 기준 '+c.queryEnd+' · 원자료 미검증';
+   save.disabled=false;
+  }catch(e){if(active()&&seq===sequence)status.textContent=e instanceof SyntaxError?'JSON 형식 오류':e.message;}
+ };
+ save.onclick=()=>{
+  if(!active()||!bundle)return;
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(bundle)],{type:'application/json'}));
+  a.download='policy-study-'+bundle.reference.baseDate+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+ };
+}

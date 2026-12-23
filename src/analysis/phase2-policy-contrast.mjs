@@ -155,3 +155,19 @@ export function compareSavedPolicyContext(match,review){
   eventId:row.event.id,version:row.version,disposition:row.disposition,impact:row.impact,
   supports:row.atCapture.supports,counter:row.atCapture.contradicts,unknown:row.atCapture.unknown};
 }
+
+import {matchPatternToPolicy} from './phase2-policy-pattern.mjs';
+export const LINKED_POLICY='INVESTLAB_LINKED_POLICY_LOCAL_V1';
+export function joinPolicyStudy(result,raw,opts){
+ const reference=readPolicyReference(result.reference,opts);
+ const event=result.cases.find(e=>e.id===raw?.eventId);
+ const {link}=matchPatternToPolicy(raw,reference,event,opts);
+ return {format:LINKED_POLICY,reference,link,event:{id:event.id,publishedAt:event.publishedAt}};
+}
+export function readPolicyStudy(raw,opts){
+ if(raw?.format!==LINKED_POLICY)return {reference:readPolicyReference(raw,opts),linked:null};
+ req(exact(raw,['format','reference','link','event'])&&exact(raw.event,['id','publishedAt']),'연결 자료 형식 오류');
+ const reference=readPolicyReference(raw.reference,opts);
+ const linked=matchPatternToPolicy(raw.link,reference,raw.event,opts);
+ return {reference,linked};
+}

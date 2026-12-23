@@ -840,3 +840,32 @@ describe();if(excludedPreset&&!patternRefRequested){const p=document.createEleme
 initIndexForwardPanel();
 
 function displayResearchTicker(ticker){return ticker==='NDX'?'나스닥100 (NDX)':ticker==='SPX'?'S&P500 (SPX)':ticker;}
+
+import {POLICY_PATTERN,policyPattern} from '../analysis/phase2-policy-pattern.mjs';
+{
+ const panel=document.createElement('details');
+ const title=document.createElement('summary');title.textContent='11번 정책 사건과 연결할 유사사례 저장';panel.append(title);
+ const note=document.createElement('p');note.textContent='먼저 연구 요약을 미리 보세요. 11번에서 사용할 연구 ID와 자료 버전, 선택한 과거 구간 안에 발표된 사건 ID를 입력하세요. 조회 종료일이 비교 기준일이 됩니다.';panel.append(note);
+ const fields=['연구 ID','자료 버전','사건 ID'].map((name,i)=>{
+  const label=document.createElement('label'),input=document.createElement('input');
+  label.textContent=name+' ';input.id=['pkStudyId','pkDataVersion','pkEventId'][i];input.maxLength=80;
+  input.style.cssText='display:block;max-width:100%;box-sizing:border-box;min-height:44px';
+  label.append(input);panel.append(label);return input;
+ });
+ const save=document.createElement('button'),status=document.createElement('p');
+ panel.id='pkPolicy';status.setAttribute('role','status');save.type='button';save.textContent='정책 연구용 JSON 저장';
+ panel.append(save,status);$('pkSave').after(panel);
+ const clear=()=>{status.textContent='';fields.forEach(x=>x.value='');};
+ fields.forEach(x=>x.oninput=()=>status.textContent='');
+ new MutationObserver(()=>{if($('pkSave').disabled)clear();}).observe($('pkSave'),{attributes:true,attributeFilter:['disabled']});
+ save.onclick=()=>{
+  try{
+   if(!pkDraft||!$('pkConsent').checked||$('pkSave').disabled)throw Error('사례 이용 동의와 미리보기가 필요합니다.');
+   const [researchId,dataVersion,eventId]=fields.map(x=>x.value.trim());
+   const packet=policyPattern({format:POLICY_PATTERN,pattern:pkDraft,researchId,dataVersion,eventId},{consent:true,asOf:new Date().toISOString()});
+   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(packet)],{type:'application/json'}));
+   a.download='policy-pattern-'+packet.pattern.case.queryEnd+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+   status.textContent='11번 정책 환경 비교에서 이 파일을 선택하세요. 사건 일치는 연결할 때 확인합니다.';
+  }catch(e){status.textContent=e.message;}
+ };
+}

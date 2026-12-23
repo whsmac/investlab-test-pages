@@ -1,3 +1,4 @@
+import {patternLink} from './fixtures/policy-pattern.mjs';
 import "./phase2-event-risk-domain.browser.test.mjs";
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -1055,6 +1056,16 @@ async function checkPolicyContrast(page,risk){
  assert.equal(ref.researchId,'synthetic-research');
  assert.deepEqual(ref.caseIds,['synthetic-hold']);
  assert.equal(Object.keys(ref).length,7);
+ const attach=page.locator('#pcPatternLink');
+ await attach.locator('summary').click();
+ const source=patternLink(ref,rows[5].date,rows[20].date,rows[25].date,rows[75].date);
+ await attach.locator('input').setInputFiles({name:'link.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(source))});
+ await attach.getByText(/일치 · synthetic-hold/).waitFor({timeout:6000});
+ const studyDownload=page.waitForEvent('download');
+ await attach.locator('button').click();
+ const study=JSON.parse(await readFile(await (await studyDownload).path(),'utf8'));
+ assert.deepEqual(study.link,source);assert.deepEqual(study.reference,ref);
+
  await page.locator('#ptConsent').uncheck();
  assert.equal(await page.locator('#ptRows tr').count(),0);
  assert.equal(await page.locator('#ptCohorts').textContent(),'');

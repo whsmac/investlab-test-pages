@@ -1,13 +1,23 @@
 import {savedForecastReview} from './phase2-forecast-references-panel.mjs';
-import {compareSavedPolicyContext,matchPolicyReference,readPolicyReference,POLICY_PATHS} from '../analysis/phase2-policy-contrast.mjs';
+import {compareSavedPolicyContext,matchPolicyReference,readPolicyStudy,POLICY_PATHS} from '../analysis/phase2-policy-contrast.mjs';
 const $=id=>document.getElementById(id),add=(p,t,s='')=>{const n=document.createElement(t);n.textContent=s;p.append(n);return n;};
-let ref=null,epoch=0;
+let ref=null,linked=null,epoch=0;
 function render(){const root=$('psOutput');root.replaceChildren();if(!ref){$('psStatus').textContent='정책 환경 연구 참조 미연결';return;}
  try{const m=matchPolicyReference(ref,{asOf:new Date().toISOString(),consent:true,ticker:$('lsTicker').value,baseDate:$('lsDate').value,months:Number($('lsHorizon').value)});if(!m.matched){$('psStatus').textContent='참조 불일치: 지수·기준일을 확인하세요. 자동 변경하지 않습니다.';return;}
  const x=m.reference;$('psStatus').textContent='선언 지수·기준일 일치 · 실제 자료와 기준점 미검증';
  add(root,'p',x.researchId+' · 버전 '+x.dataVersion+' · '+x.ticker+' · '+x.baseDate+' · 비교시점 '+x.cutoff+' · 사례 '+x.caseIds.join(', '));
  const t=m.timing;
- const link=compareSavedPolicyContext(m,savedForecastReview());
+ const saved=savedForecastReview();
+ let link=compareSavedPolicyContext(m,saved);
+ if(linked){
+  const {eventDate,link:pair}=linked,c=pair.pattern.case,s=c.selected;
+  const section=add(root,'section');section.id='psPattern';section.style.overflowWrap='anywhere';
+  add(section,'h4','09번 유사사례와 11번 정책 사건');
+  add(section,'p',pair.eventId+' · 뉴욕 발표일 '+eventDate+' · 과거 구간 '+s.start+' ~ '+s.end);
+  add(section,'p','비교 구간 '+c.queryStart+' ~ '+c.queryEnd+' · 선택 순위 '+s.rank+' / '+c.matchCount+' · 거리 '+s.distancePct+'%');
+  add(section,'p','과거 사례 이후 '+c.horizon+'관측일 수익률 '+s.forwardReturnPct+'% · 최대 낙폭 '+s.maxDrawdownPct+'% · 향후 전망치로 사용하지 않습니다.');
+  if(link.status==='retrospective'&&(link.eventId!==pair.eventId||saved.rows.find(v=>v.researchId===x.researchId)?.event.date!==eventDate))link={status:'linkedEvent'};
+ }
  const summary=add(root,'section','');summary.id='psForecastContext';
  add(summary,'h4','보존 전망의 연구 근거 대조');
  if(link.status==='retrospective'){
@@ -15,7 +25,7 @@ function render(){const root=$('psOutput');root.replaceChildren();if(!ref){$('ps
   add(summary,'p',link.forecastId+' · '+link.forecastCutoff+' · 사건 '+link.eventId+' · 연구 v'+link.version);
   add(summary,'p','당시 '+(link.disposition==='used'?'활용':'미활용')+' 선언 · '+impact[link.impact]+' · 지지 '+link.supports+'건 · 반대 '+link.counter+'건 · 가용 미확인 '+link.unknown+'건');
   add(summary,'p','정책 자료 버전과 연구 버전은 별개입니다. 뒤에 나온 정책 자료는 당시 전망에 반영하지 않습니다.');
- }else add(summary,'p',({unlinked:'보존 전망 참조 파일을 연결하면 당시 선언을 비교할 수 있습니다.',context:'지수·기준일·전망기간 불일치',research:'보존 전망에 같은 연구 ID 없음',case:'연구 ID는 같지만 사건 ID 불일치',order:'전망 마감 이후 자료인지 확인 필요'})[link.status]);
+ }else add(summary,'p',({linkedEvent:'연결한 유사사례의 정책 사건 ID 또는 발표일과 보존 전망 사건이 다릅니다.',unlinked:'보존 전망 참조 파일을 연결하면 당시 선언을 비교할 수 있습니다.',context:'지수·기준일·전망기간 불일치',research:'보존 전망에 같은 연구 ID 없음',case:'연구 ID는 같지만 사건 ID 불일치',order:'전망 마감 이후 자료인지 확인 필요'})[link.status]);
  const scope=add(root,'section','');scope.id='psTiming';
  add(scope,'h4','사후 검토용 · 전망 기준일 이후 자료');
  add(scope,'p','목표일 '+t.targetDate+' · 자료 마감일 '+t.cutoffDate+' (뉴욕) · 기준일에서 '+t.elapsedDays+'일 경과');
@@ -32,9 +42,9 @@ function render(){const root=$('psOutput');root.replaceChildren();if(!ref){$('ps
  for(const p of POLICY_PATHS){add(root,'h3',p.label);add(root,'p','검토 조건: '+p.condition+' · 반대 근거: '+p.counter);}
  add(root,'p','참조 정보만 연결합니다. 위 가정은 낙관·기준·비관 수익률과 자동 대응하지 않으며, 수익률·위험·현금 비율·주문을 자동 변경하지 않습니다.');
  }catch(e){$('psStatus').textContent='연결 보류: '+e.message;}}
-function forget(){++epoch;ref=null;$('psFile').value='';render();}
+function forget(){++epoch;ref=null;linked=null;$('psFile').value='';render();}
 $('psConsent').onchange=()=>{forget();$('psFile').disabled=!$('psConsent').checked;};$('psClear').onclick=()=>{forget();$('psConsent').checked=false;$('psFile').disabled=true;};
-$('psFile').onchange=async()=>{const f=$('psFile').files[0];forget();const n=epoch;try{if(!f||f.size>65536||!$('psConsent').checked)throw Error('파일 및 이용조건 확인');const p=JSON.parse(await f.text());if(n!==epoch||!$('psConsent').checked)return;ref=readPolicyReference(p,{asOf:new Date().toISOString(),consent:true});render();}catch(e){if(n===epoch)$('psStatus').textContent='등록 보류: '+e.message;}};
+$('psFile').onchange=async()=>{const f=$('psFile').files[0];forget();const n=epoch;try{if(!f||f.size>65536||!$('psConsent').checked)throw Error('파일 및 이용조건 확인');const p=JSON.parse(await f.text());if(n!==epoch||!$('psConsent').checked)return;({reference:ref,linked}=readPolicyStudy(p,{asOf:new Date().toISOString(),consent:true}));render();}catch(e){if(n===epoch)$('psStatus').textContent='등록 보류: '+e.message;}};
 for(const id of ['lsTicker','lsDate','lsHorizon'])for(const e of ['input','change'])$(id).addEventListener(e,render);
 $('lsClear').addEventListener('click',()=>{forget();$('psConsent').checked=false;$('psFile').disabled=true;});
 render();

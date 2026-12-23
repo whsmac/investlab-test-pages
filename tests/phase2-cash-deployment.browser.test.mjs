@@ -1,3 +1,4 @@
+import {patternLink} from './fixtures/policy-pattern.mjs';
 import './simulator-terminal-stress.browser.test.mjs';
 import './research-scenario-reference.browser.test.mjs';
 import './phase2-regime-direction.browser.test.mjs';
@@ -21,6 +22,12 @@ test('staged cash study runs locally, resets stale outputs, checks cumulative ca
  await p.locator('#psTiming summary').click();
  assert.equal(await p.locator('#psTiming li').count(),5);
  assert.match(await p.locator('#psTiming [aria-current=true]').innerText(),/^3개월 · 2024-04-05/);
+ const linkedStudy={format:'INVESTLAB_LINKED_POLICY_LOCAL_V1',reference:policy,
+  event:{id:'synthetic-hold',publishedAt:'2020-03-01T19:00:00Z'},
+  link:patternLink(policy,'2020-02-10','2020-03-01','2020-03-08','2023-12-01')};
+ await p.locator('#psFile').setInputFiles({name:'linked.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(linkedStudy))});
+ await p.locator('#psPattern').waitFor({timeout:6000});
+ assert.match(await p.locator('#psPattern').innerText(),/synthetic-hold · 뉴욕 발표일 2020-03-01/);
  await p.locator('#forecastReferences > details > summary').click();
  await p.locator('#frConsent').check();
  await p.locator('#frPacket').setInputFiles({name:'saved.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(saved(policy)))});

@@ -146,3 +146,34 @@ test('saved forecast joins only on the same horizon, research and event, without
  assert.equal(run({},{researchId:'other'}).status,'research');
  assert.equal(run({cutoff:reference.cutoff}).status,'order');
 });
+
+import {patternLink} from './fixtures/policy-pattern.mjs';
+import {joinPolicyStudy,readPolicyStudy} from '../src/analysis/phase2-policy-contrast.mjs';
+test('23-225 round trip for five horizons, original packet untouched, historical window includes event day',()=>{
+ const result=comparePolicyEnvironments(review,packet,reference,options);
+ const raw=patternLink(reference,'2018-01-01','2018-01-10','2018-01-17','2023-12-01');
+ const bundle=joinPolicyStudy(result,raw,options);
+ const x=readPolicyStudy(JSON.parse(JSON.stringify(bundle)),options);
+ assert.equal(x.linked.eventDate,'2018-01-10');
+ assert.deepEqual(x.reference,reference);
+ assert.equal(readPolicyStudy(reference,options).linked,null);
+ for(const months of [3,6,12,24,36]){
+  const m=matchPolicyReference(x.reference,{...options,months,baseDate:reference.baseDate,ticker:'NDX'});
+  assert.equal(m.timing.months,months);assert.equal(m.probability,null);assert.equal(m.modelEligible,false);
+ }
+ raw.pattern.case.selected.rank=3;assert.equal(x.linked.link.pattern.case.selected.rank,1);
+});
+test('23-225 reject changed declarations, date drift, future or different events and absent consent',()=>{
+ const raw=patternLink(reference,'2018-01-01','2018-01-10','2018-01-17','2023-12-01');
+ const result=comparePolicyEnvironments(review,packet,reference,options);
+ const bundle=joinPolicyStudy(result,raw,options);
+ for(const patch of [{researchId:'other'},{dataVersion:'v2'},{eventId:'s22'},{extra:true}])
+  assert.throws(()=>readPolicyStudy({...bundle,link:{...raw,...patch}},options));
+ for(const patch of [{baseDate:'2024-01-04'},{ticker:'SPX'},{caseIds:['other']}])
+  assert.throws(()=>readPolicyStudy({...bundle,reference:{...reference,...patch}},options));
+ const event=publishedAt=>readPolicyStudy({...bundle,event:{id:'s18',publishedAt}},options);
+ assert.equal(event('2018-01-11T04:59:59Z').linked.eventDate,'2018-01-10');
+ assert.throws(()=>event('2018-01-11T05:00:00Z'));
+ assert.throws(()=>event('2024-02-01T12:00:00Z'));
+ assert.throws(()=>readPolicyStudy(bundle,{...options,consent:false}));
+});
