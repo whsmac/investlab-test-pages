@@ -83,6 +83,7 @@ test('Offline Pilot browser navigation and 3y/5y charts work on desktop and mobi
     const stmt={id:'fixture-a',groupId:'fixture-group',institution:'가상 검증용 기관',ticker:'SPX',publishedAt:'2026-10-01T00:00:00Z',target:'2027',precision:'year',scenario:'base',unit:'return_pct',value:7,baseDate:'2026-09-30',baseValue:100,sourceUrl:'https://example.org/fixture',sourceTitle:'synthetic test only'};
     const packet={format:'INVESTLAB_INSTITUTION_LOCAL_V1',records:[stmt,{...stmt,id:'fixture-b',publishedAt:'2026-11-01T00:00:00Z',value:10}]};
     await page.locator('#institutionConsent').check();await page.locator('#institutionUnit').selectOption('return_pct');await page.locator('#institutionFile').setInputFiles({name:'synthetic.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(packet))});
+    await page.locator('#institutionOriginalDetails > summary').click();
     await page.locator('#institutionReviewRows article').waitFor();assert.match(await page.locator('#institutionReviewRows').innerText(),/3%p/);assert.match(await page.locator('#institutionReviewStatus').innerText(),/독립 원문 검증 0개/);
     await page.locator('#institutionConsent').uncheck();assert.equal(await page.locator('#institutionReviewRows article').count(),0);assert.equal(await page.locator('#institutionFile').isDisabled(),true);
     assert.equal(await page.locator('.phase2-nav a').count(),7);assert.equal(await page.locator('.phase2-nav a[href="news-briefing.html"]').count(),0);
