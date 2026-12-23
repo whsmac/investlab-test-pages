@@ -22,7 +22,7 @@ import {reviewRevisionPredictions} from '../analysis/phase2-institution-revision
 import {institutionBenchmarkPairs,compareInstitutionForecasts,compareInstitutionCohort} from '../analysis/phase2-institution-model-comparison.mjs';
 import {readInstitutionPacket} from '../analysis/phase2-institution-outlook.mjs';
 import {readForecastReview} from '../analysis/phase2-forecast-review.mjs';
-import {forecastEventContext,eventDateForecasts,eventFlankErrors,eventErrorContinuity,errorEventTimeline,screenForecastEvents,explainErrorIncrease} from '../analysis/phase2-forecast-events.mjs';
+import {sharedErrorIntervals,forecastEventContext,eventDateForecasts,eventFlankErrors,eventErrorContinuity,errorEventTimeline,screenForecastEvents,explainErrorIncrease} from '../analysis/phase2-forecast-events.mjs';
 import {revisionTransitionGroups,jointLossOverlap,pairedBenchmarkOutcomes,pairedForecastReview,pairedGainSensitivity,pairedConfigurationReview} from '../analysis/phase2-forecast-paired.mjs';
 import {mountForecastSnapshotAudit} from './phase2-forecast-snapshot-audit-panel.mjs';
 import {mountForecastSessionPanel} from './phase2-forecast-session-panel.mjs';
@@ -403,6 +403,7 @@ function events(v){
   const t=r.timingCounts;
   line($('feErrors'),'p','기간 내 확대 구간 전체 · 두 종가 공개 전 기록 '+t.prior+'건 (중간 오차 누락 '+t.gaps+'건) · 직전 종가만 공개 '+t.previousKnown+'건 · 현재 종가 공개 후 또는 동시 '+t.currentKnown+'건 · 모의 '+t.simulation+'건 · 미확인 '+t.unknown+'건');
   if(r.priorOnly)line($('feErrors'),'p','예측 기록시각 기준 선별입니다. 사건 자료의 당시 가용성과 공식 거래일 연속성은 미확인입니다.');
+  renderSharedIntervals(r);
   let count=0;
   function showErrors(){
   for(const e of r.errors.slice(count,count+50)){
@@ -447,7 +448,57 @@ function events(v){
   showErrors();
  }catch(e){eventView=null;$('feStatus').textContent='이벤트 연결 보류: '+e.message;}
 }
-function refreshEvents(){if(view){events(view);chart(view);updateForecastCompose();}}
+// Shortcuts only change the three event display controls. Keep the user's
+// domain, evidence cutoff, chart range and forecast selection unchanged.
+const shortcuts=document.createElement('div');
+shortcuts.id='feDisplayModes';
+$('feImportance').closest('.fv-grid').before(shortcuts);
+line(shortcuts,'p','이벤트 빠른 선택 · 분야와 자료 시점, 그래프 표시 설정은 유지됩니다.');
+for(const [key,label] of [['major','주요 이벤트'],['all','전체 연구 대상'],['related','예측오차 관련'],['none','이벤트 숨김']]){
+ const b=line(shortcuts,'button',label);b.type='button';b.dataset.displayMode=key;
+ b.style.cssText='min-height:44px;margin:3px;font-size:1rem';
+ b.onclick=()=>{
+  $('feKind').value=key==='none'?'none':'all';
+  $('feImportance').value=key==='major'?'major':'all';
+  $('feRelatedOnly').checked=key==='related';
+  refreshEvents();
+ };
+}
+function syncDisplayMode(){
+ const kind=$('feKind').value,importance=$('feImportance').value,related=$('feRelatedOnly').checked;
+ const mode=kind==='none'?'none':kind!=='all'?null:related?(importance==='all'?'related':null):importance;
+ for(const b of shortcuts.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.displayMode===mode));
+}
+syncDisplayMode();
+function renderSharedIntervals(r){
+ const groups=sharedErrorIntervals(r);
+ if(!groups.length)return;
+ const box=line($('feErrors'),'details','');box.id='feSharedIntervals';
+ line(box,'summary','두 모델 이상에서 오차가 커진 동일 구간 '+groups.length+'건');
+ line(box,'p','시작일과 종료일이 모두 같은 구간입니다. 같은 모델의 여러 버전은 한 모델로 셉니다. 표시한 사건은 시간상 관련 후보이며 원인은 미확인입니다.');
+ const select=line(box,'select','');select.setAttribute('aria-label','여러 모델의 오차 확대 구간');
+ for(const g of groups)select.append(new Option(g.start+' ~ '+g.end+' · '+g.modelCount+'개 모델'));
+ const rows=line(box,'section','');rows.style.overflowWrap='anywhere';
+ function draw(){
+  const g=groups[select.selectedIndex];
+  rows.replaceChildren();
+  line(rows,'strong',g.modelCount+'개 모델 · '+g.versions.length+'개 예측 버전 · 관련 후보 '+g.events.length+'건');
+  for(const v of g.versions){
+   line(rows,'p',model(v.modelId)+' · '+v.seriesId+' v'+v.version+' · 절대오차 '+fmt(v.previousAbsPctPoints)+' → '+fmt(v.absPctPoints)+'%p · 중간 누락 '+v.missingBetween+'개');
+  }
+  for(const event of g.events){
+   const later=event.confirmationDate>g.end||event.sourceAsOf>g.end;
+   const b=line(rows,'button','#'+event.number+' · '+event.date+' '+eventNames[event.kind]+(later?' · 사후 확인 또는 사후 자료':'')+' 보기');
+   b.type='button';b.dataset.sharedEvent=event.key;
+   b.onclick=()=>{
+    if(!b.isConnected||eventView!==r)return;
+    $('feSelected').value=event.key;selectEventDate();$('feSelected').focus();
+   };
+  }
+ }
+ select.onchange=draw;draw();
+}
+function refreshEvents(){syncDisplayMode();if(view){events(view);chart(view);updateForecastCompose();}}
 $('feFile').onchange=async()=>{
  const files=[...$('feFile').files];clearEvents();const token=eventEpoch;
  try{

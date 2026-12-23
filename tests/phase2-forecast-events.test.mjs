@@ -213,3 +213,16 @@ test('24-19 explicit missing observation interrupts change but keeps event and e
   assert.deepEqual(r.errors,forecastEventContext([packet],view,opt).errors);
  }
 });
+
+import {sharedErrorIntervals} from '../src/analysis/phase2-forecast-events.mjs';
+test('same endpoints group distinct models, preserve versions and count each visible event once',()=>{
+ const e={key:'e',number:3},a={date:'2024-01-12',previousDate:'2024-01-05',modelId:'A',seriesId:'a',version:1,related:[e,{key:'hidden'}]};
+ const v={events:[e],errors:[a,{...a,version:2},{...a,modelId:'B',previousDate:'2024-01-02'}]};
+ assert.deepEqual(sharedErrorIntervals(v),[]);
+ const b={...a,modelId:'B',seriesId:'b'};
+ v.errors.push(b);
+ const [g]=sharedErrorIntervals(v);
+ assert.equal(g.modelCount,2);assert.equal(g.versions.length,3);assert.deepEqual(g.events,[e]);
+ assert.equal(sharedErrorIntervals({...v,events:[]})[0].events.length,0);
+ assert.equal(a.related.length,2);
+});

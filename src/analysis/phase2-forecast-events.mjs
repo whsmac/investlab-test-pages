@@ -223,3 +223,25 @@ export function eventErrorContinuity([left,right]){
  }
  return {rows,from:left.from,to:right.to,causalityVerified:false};
 }
+
+// Keep both endpoints in the key. A different starting date represents
+// a different comparison, even when the error grew on the same day.
+export function sharedErrorIntervals({errors,events}){
+ const selected=new Map(events.map(e=>[e.key,e]));
+ const groups=new Map();
+ for(const row of errors){
+  const key=row.previousDate+'/'+row.date;
+  if(!groups.has(key))groups.set(key,{start:row.previousDate,end:row.date,models:new Set(),versions:new Map(),events:new Map()});
+  const g=groups.get(key);
+  g.models.add(row.modelId);
+  g.versions.set(JSON.stringify([row.modelId,row.seriesId,row.version]),row);
+  for(const ref of row.related){
+   const event=selected.get(ref.key);
+   if(event)g.events.set(ref.key,event);
+  }
+ }
+ return [...groups.values()].filter(g=>g.models.size>1).map(g=>({
+  start:g.start,end:g.end,modelCount:g.models.size,versions:[...g.versions.values()],
+  events:[...g.events.values()].sort((a,b)=>a.number-b.number)
+ })).sort((a,b)=>b.end.localeCompare(a.end)||b.start.localeCompare(a.start));
+}

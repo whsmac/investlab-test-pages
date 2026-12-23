@@ -524,3 +524,53 @@ test('common interim chart dates, signed error and range reset',async()=>{
   }finally{await c.close();}
  }}finally{await b.close();}
 });
+
+test('forecast display shortcuts and same-interval model links preserve performance',async()=>{
+ const b=await chromium.launch();
+ try{for(const width of [390,1280]){
+  const c=await b.newContext({viewport:{width,height:850},serviceWorkers:'block'});
+  try{
+   await c.route('**/*',async q=>{
+    const u=new URL(q.request().url()),f=path.resolve(root,u.pathname.slice(1));
+    if(u.origin!==origin||q.request().method()!=='GET'||!f.startsWith(root+path.sep))return q.abort();
+    try{return q.fulfill({body:await readFile(f),contentType:f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8'});}
+    catch{return q.fulfill({status:404,body:'missing'});}
+   });
+   const p=await c.newPage(),errors=[];
+   p.setDefaultTimeout(8000);
+   p.on('pageerror',e=>errors.push(e.message));
+   const el=id=>p.locator('#'+id),mode=k=>p.locator('[data-display-mode="'+k+'"]');
+   await p.goto(origin+'/model-review.html');
+   await p.locator('#forecastView > details').filter({has:el('fvFile')}).locator('summary').click();
+   await el('fvConsent').check();
+   const sample=structuredClone(packet);
+   sample.forecasts[0].points.unshift({date:'2024-01-05',value:99});
+   sample.observations.splice(2,0,{ticker:'NDX',date:'2024-01-11',close:110,availableAt:'2024-01-11T21:00:00Z',sourceRef:'fixture'});
+   await el('fvFile').setInputFiles(file(sample));
+   await el('fvStatus').filter({hasText:'2개 버전'}).waitFor();
+   await p.locator('#fvEvents > summary').click();
+   const anchors={format:'INVESTLAB_EVENT_ANCHORS_V1',ticker:'NDX',mode:'decline',source:'Yahoo Finance unofficial chart endpoint',calendar:'XNYS exchange_calendars 4.11.1 (US session proxy)',data_as_of:'2024-01-15',first_observation:'2020-01-01',last_observation:'2024-01-15',observation_count:1000,calendar_verified:false,first_available_verified:false,backtest_eligible:false,actual_alerts_enabled:false,events:['2024-01-05','2024-01-12'].map(date=>({id:'DD-'+date,observation_date:date,context_cutoff_date:date,kind:'decline'}))};
+   await el('feFile').setInputFiles(file(anchors));
+   await el('feStatus').filter({hasText:'연결 후보 1건'}).waitFor();
+   const before=await el('fvRows').textContent();
+   async function visible(days){
+    const keys=days.map(d=>'NDX|DD-2024-01-'+d);
+    assert.deepEqual(await p.locator('#feSelected option').evaluateAll(a=>a.map(x=>x.value)),keys);
+    assert.deepEqual(await p.locator('#fvChart [data-fe-keys]').evaluateAll(a=>a.flatMap(x=>JSON.parse(x.dataset.feKeys))),keys);
+    assert.equal(await el('fvRows').textContent(),before);
+   }
+   await visible(['12']);
+   await mode('all').click();await visible(['05','12']);
+   await mode('related').click();await visible(['12']);
+   await p.locator('#feSharedIntervals summary').click();
+   assert.match(await el('feSharedIntervals').innerText(),/2개 모델 · 2개 예측 버전 · 관련 후보 1건/);
+   await p.locator('#feSharedIntervals [data-shared-event]').click();
+   assert.equal(await el('fvDate').inputValue(),'2024-01-12');
+   await mode('none').click();await visible([]);
+   assert.equal(await el('feDetail').textContent(),'');
+   await mode('major').click();await visible(['12']);
+   await el('fvConsent').uncheck();assert.equal(await el('feSharedIntervals').count(),0);
+   assert.deepEqual(errors,[]);
+  }finally{await c.close();}
+ }}finally{await b.close();}
+});
