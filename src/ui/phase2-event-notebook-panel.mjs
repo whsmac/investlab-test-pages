@@ -1,3 +1,4 @@
+import {compareNotebookAlternatives} from '../analysis/phase2-event-notebook.mjs';
 import {eventManualReportGuidance,manualReportDraft,priorReportFiles} from '../analysis/phase2-event-manual-report.mjs';
 import {renderNotebookReferences} from './phase2-notebook-reference-review.mjs';
 import {createNotebookAttachment,readNotebookAttachment,NOTEBOOK_ATTACHMENT_MAX} from '../analysis/phase2-event-attachment.mjs';
@@ -417,6 +418,7 @@ function renderEventReviewItems(limit=25){
  status.textContent='연구 '+r.researchId+' · '+labels[r.recordStatus]+' · 미검증 가설 '+q.hypotheses+'건 / 반대 근거 '+q.counterEvidence+'건 / 양쪽 해당 '+q.both+'건 / 중복 없는 입력 '+q.unique+'건 · 독립 검증 0건';
  if(!q.unique){add(root,'p','이 연구노트에 직접 등록된 해당 주장 또는 반대 근거 없음');return;}
  if(r.hypotheses.length){
+  if(r.hypotheses.length>1)renderAlternatives(root);
   const panel=add(root,'details');panel.dataset.hypothesisComparison='local';
   add(panel,'summary','원인 가설별 지지·반대 비교 '+r.hypotheses.length+'건');
   add(panel,'p','같은 분야와 문구만 묶었습니다. 건수는 입력 수입니다. 출처 독립성과 인과관계는 미확인입니다.');
@@ -638,3 +640,46 @@ const matchingNotebookRecords=e=>notebookConnected()&&e?view.records.filter(r=>[
 export function notebookEventSummaries(e){return matchingNotebookRecords(e).map(r=>({id:r.id,title:r.title,status:labels[r.status],version:r.versions.length,evidenceCount:r.evidence.length}));}
 // Counts only: no notebook title/evidence content in the exploration list.
 export function notebookEventResearchState(e){const records=matchingNotebookRecords(e);return {connected:notebookConnected(),active:records.filter(r=>r.status==='active').length,completed:records.filter(r=>r.status==='completed').length};}
+
+function renderAlternatives(root){
+ const panel=add(root,'details');panel.id='nbAlternatives';panel.style.overflowWrap='anywhere';
+ add(panel,'summary','대안 원인 두 가지 비교 · 노트 버전별');
+ const control=(name,id)=>{
+  const label=add(panel,'label',name+' ');label.style.display='block';
+  const select=add(label,'select');select.id=id;
+  select.style.cssText='width:100%;min-height:44px;max-width:100%;font-size:16px';
+  return select;
+ };
+ const version=control('기준 버전','nbThrough'),left=control('첫 가설','nbLeft'),right=control('대안 가설','nbRight');
+ const out=add(panel,'div');out.setAttribute('role','status');
+ const status={mixed:'지지·반대 혼재',support:'지지 근거만',counter:'반대 근거만',context:'맥락 자료만'};
+ function draw(reset){
+  out.replaceChildren();
+  if(!panel.isConnected||!notebookConnected())return;
+  if(!reset&&left.value===right.value){add(out,'p','서로 다른 가설을 선택하세요.');return;}
+  const r=compareNotebookAlternatives(view.records,event,{consent:true,through:Number(version.value),
+   left:reset?0:Number(left.value),right:reset?1:Number(right.value)});
+  if(!r)return;
+  if(reset){
+   for(const select of [left,right]){
+    select.replaceChildren();
+    r.options.forEach((g,i)=>select.add(new Option(g.domain+' · '+g.claim,String(i))));
+    select.disabled=!r.pair;
+   }
+   if(r.pair)right.selectedIndex=1;
+  }
+  add(out,'p','노트 v'+r.through+' · '+r.recordedAt+'까지 작성된 사후 기록');
+  if(!r.pair){add(out,'p','당시 등록된 가설 2건 미만 · 비교 보류');return;}
+  for(const x of [r.pair.left,r.pair.right]){
+   add(out,'h4',x.domain+' · '+x.claim);
+   add(out,'p','최초 v'+x.firstVersion+' · '+status[x.status]+' · 지지 '+x.support+' / 반대 '+x.counter+' / 맥락 '+x.other);
+   add(out,'p','출처 주소 '+x.sourceCount+'개 · 자료 가용 선언 기준으로 사건 전 '+x.prior+' / 당일 이후 '+x.later+' / 미확인 '+x.unknown);
+   if(!x.verification.length)add(out,'p','검증 결과 기록 없음');
+   for(const v of x.verification)add(out,'p','검증 결과 기록 v'+v.version+' · '+v.id+' · '+labels[v.stance]);
+  }
+  add(out,'p','중복 제외 출처 주소 '+r.pair.unique+'개 · 양쪽 공통 '+r.pair.shared+'개. 등록된 검증 결과는 작성자의 판단입니다. 출처 독립성과 인과관계는 미확인입니다.');
+ }
+ const selected=matchingNotebookRecords(event)[0];
+ for(let n=selected.versions.length;n>=1;n--)version.add(new Option('v'+n,String(n)));
+ version.onchange=()=>draw(true);left.onchange=right.onchange=()=>draw(false);draw(true);
+}

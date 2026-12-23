@@ -868,3 +868,37 @@ export function notebookFollowupOverview(records,inputs,{consent=false,asOf}={})
  }).sort((a,b)=>b.event.date.localeCompare(a.event.date)||a.id.localeCompare(b.id));
  return {items,calendarVerified:false,modelEligible:false};
 }
+
+// A later hypothesis must not turn an old note into a hypothesis retroactively.
+export function compareNotebookAlternatives(records,event,{consent=false,through,left=0,right=1}={}){
+ const record=consent===true&&event?exactNotebookEventRecord(records,event):null;
+ if(!record)return null;
+ const n=through??record.versions.length;
+ req(Number.isInteger(n)&&n>=1&&n<=record.versions.length,'연구노트 기준 버전 오류');
+ const versions=record.versions.slice(0,n),evidence=versions.flatMap(v=>v.evidence);
+ const groups=hypothesisReview({versions,evidence},event);
+ const options=groups.map(g=>({domain:g.domainId,claim:g.claim}));
+ const version=versions.at(-1);
+ const base={through:n,recordedAt:version.recordedAt,options,independenceVerified:false,causalityVerified:false,modelEligible:false};
+ if(groups.length<2)return {...base,pair:null};
+ req(Number.isInteger(left)&&Number.isInteger(right)&&left!==right&&groups[left]&&groups[right],'서로 다른 원인 가설을 선택하세요.');
+ const lookup=new Map(evidence.map(e=>[e.id,e]));
+ function describe(g){
+  const urls=new Set(),verification=[];
+  for(const item of g.entries){
+   const e=lookup.get(item.id);
+   urls.add(e.sourceUrl);
+   if(e.claimType==='verification-result')verification.push({version:item.version,id:e.id,stance:e.stance});
+  }
+  const status=g.support&&g.counter?'mixed':g.counter?'counter':g.support?'support':'context';
+  return {domain:g.domainId,claim:g.claim,status,urls,verification,firstVersion:g.firstVersion,
+   support:g.support,counter:g.counter,other:g.entries.length-g.support-g.counter,
+   prior:g.entries.filter(x=>x.sourceTiming==='prior').length,
+   later:g.entries.filter(x=>x.sourceTiming==='later').length,
+   unknown:g.entries.filter(x=>x.sourceTiming==='unknown').length};
+ }
+ const a=describe(groups[left]),b=describe(groups[right]);
+ const shared=[...a.urls].filter(u=>b.urls.has(u)).length;
+ const summary=({urls,...item})=>({...item,sourceCount:urls.size});
+ return {...base,pair:{left:summary(a),right:summary(b),shared,unique:new Set([...a.urls,...b.urls]).size}};
+}

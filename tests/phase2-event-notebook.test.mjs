@@ -747,3 +747,26 @@ test('overview never crosses a disconnected segment or substitutes an index, sou
  assert.throws(()=>run({segments:[rows,rows]}));
  assert.throws(()=>notebookFollowupOverview([note],[input],{...opts,consent:false}));
 });
+
+import {compareNotebookAlternatives} from '../src/analysis/phase2-event-notebook.mjs';
+test('24-24 replay compares competing explanations only after both are declared',()=>{
+ const a=create('alternative','2024-03-01');
+ const one={...ev('a'),claimType:'hypothesis'};
+ const two={...ev('b'),sourceUrl:one.sourceUrl,claimType:'hypothesis'};
+ a.evidence=[one,{...ev('initial-b'),claim:two.claim,claimType:'opinion'}];
+ const b=entry('alternative',2,'append',{evidence:[two]});
+ const c=entry('alternative',3,'append',{evidence:[{...ev('result','contradicts'),claim:one.claim,claimType:'verification-result'}]});
+ const {records}=reviewNotebook({format:emptyNotebook().format,entries:[a,b,c]},opts);
+ const replay=through=>compareNotebookAlternatives(records,a.event,{through,consent:true});
+ assert.equal(replay(1).options.length,1);assert.equal(replay(1).pair,null);
+ assert.equal(replay(2).pair.left.status,'support');
+ assert.equal(replay(2).pair.left.verification.length,0);
+ const r=replay(3);
+ assert.equal(r.pair.left.status,'mixed');assert.equal(r.pair.shared,1);assert.equal(r.pair.unique,3);
+ assert.equal(r.pair.left.verification[0].id,'result');assert.equal(r.causalityVerified,false);
+ assert.equal(r.pair.left.unknown,2);
+ assert.equal(compareNotebookAlternatives(records,a.event,{}),null);
+ assert.equal(compareNotebookAlternatives(records,{...a.event,ticker:'SPX'},opts),null);
+ assert.throws(()=>replay(4));
+ assert.throws(()=>compareNotebookAlternatives(records,a.event,{...opts,left:1,right:1}));
+});

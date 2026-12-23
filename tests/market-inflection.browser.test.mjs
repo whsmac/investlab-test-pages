@@ -329,6 +329,14 @@ test('686 exact selected event automatically displays local hypotheses and count
   assert.deepEqual(await p.locator('[data-event-review-evidence]').evaluateAll(ns=>ns.map(n=>n.dataset.eventReviewEvidence)),['hyp','both','counter']);
   assert.match(await p.locator('#nbLinkedReviewStatus').innerText(),/노트 v2 \/ 심층연구 v1.*단계별 가설 2건 \/ 반대 근거 2건/);
   assert.match(await p.locator('[data-opposed-evidence] [data-claim-chronology=excluded]').textContent(),/자료 가용 미확인 · 노트 기록 사건 당일 이후 · 사전 판단 근거에서 제외/);
+  const alternatives=p.locator('#nbAlternatives');
+  await alternatives.locator('summary').click();
+  assert.match(await alternatives.innerText(),/노트 v3 .*지지 근거만.*반대 근거만.*중복 제외 출처 주소 2개/s);
+  await p.locator('#nbRight').selectOption('0');
+  assert.match(await alternatives.innerText(),/서로 다른 가설/);
+  await p.locator('#nbThrough').selectOption('1');
+  assert.match(await alternatives.innerText(),/노트 v1 .*검증 결과 기록 없음/s);
+  await alternatives.locator('summary').click();
   const hypotheses=p.locator('[data-hypothesis-comparison=local]');
   assert.match(await hypotheses.textContent(),/원인 가설별 지지·반대 비교 2건/);
   assert.equal(await hypotheses.locator('section > details').count(),2);
