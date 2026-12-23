@@ -38,7 +38,8 @@ function patternDistance(history,query,periods,volumeUsed,weights){
  return {distancePct,components};
 }
 // Calendar landmarks inside the inclusive date span only. No trading-day or flow inference.
-export function patternCalendarCycle(start,end){
+export function patternCalendarCycle(start,end,evaluationMonth=null){
+ if(evaluationMonth!==null&&(!Number.isInteger(evaluationMonth)||evaluationMonth<1||evaluationMonth>12))throw Error('평가월 확인');
  if(!day(start)||!day(end)||start>end||start<'2000-01-01')throw Error('달력 비교 기간 오류');
  const dates=[],kinds=[];
  let year=Number(start.slice(0,4)),month=Number(start.slice(5,7));
@@ -47,12 +48,12 @@ export function patternCalendarCycle(start,end){
   const t=Date.UTC(year,month,0);
   if(t>stop)break;
   dates.push(new Date(t).toISOString().slice(0,10));
-  kinds.push(month===12?'year':month%3===0?'quarter':'month');
+  kinds.push(month===evaluationMonth?'evaluation':month===12?'year':month%3===0?'quarter':'month');
   if(++month>12){year++;month=1;}
  }
- return {dates,kinds,key:kinds.join('|'),institutionActivityVerified:false};
+ return {...(evaluationMonth===null?{}:{evaluationMonth}),dates,kinds,key:kinds.join('|'),institutionActivityVerified:false};
 }
-export function compareTechnicalPatterns(features,{asOf,priceBasis,window=20,horizon=20,queryEnd,excludeFrom,searchFrom,method='technical',maPeriods=MA_PERIODS,maxMatches=30,minMatches=20,maxDistancePct=8,crashThresholdPct=10,selectedFactors,evidenceFilter=null}={}){
+export function compareTechnicalPatterns(features,{asOf,priceBasis,window=20,horizon=20,queryEnd,excludeFrom,searchFrom,method='technical',maPeriods=MA_PERIODS,maxMatches=30,minMatches=20,maxDistancePct=8,crashThresholdPct=10,selectedFactors,evaluationMonth=null,evidenceFilter=null}={}){
  if(!['index_close','split_adjusted_close'].includes(priceBasis)||!['technical','price'].includes(method)||!day(asOf)||!Number.isInteger(window)||window<3||window>240||!Number.isInteger(horizon)||horizon<1||horizon>240||!Number.isInteger(maxMatches)||!Number.isInteger(minMatches)||minMatches<1||maxMatches<minMatches||maxMatches>100||!positive(maxDistancePct)||!positive(crashThresholdPct)||crashThresholdPct>=100)throw Error('복합 연구 조건 오류');
  if(!Array.isArray(maPeriods)||!maPeriods.length||new Set(maPeriods).size!==maPeriods.length||maPeriods.some(n=>!RESEARCH_MA_PERIODS.includes(n)))throw Error('이평선 연구 기간 오류');
  const strict=selectedFactors!==undefined;
@@ -74,7 +75,7 @@ export function compareTechnicalPatterns(features,{asOf,priceBasis,window=20,hor
  const waveSelected=strict&&selectedFactors.includes('wave');
  const wave=waveSelected?confirmedWindowWave(query):null;
  if(waveSelected&&!wave)return empty('NO_CONFIRMED_WAVE');
- const cycle=strict&&selectedFactors.includes('institution-cycle')?patternCalendarCycle(query[0].date,query.at(-1).date):null;
+ const cycle=strict&&selectedFactors.includes('institution-cycle')?patternCalendarCycle(query[0].date,query.at(-1).date,evaluationMonth):null;
  let noPivot=0,otherWave=0,otherCycle=0;
  const raw={price:!strict||selectedFactors.includes('price')?40:0,gap:periods.length?20:0,slope:periods.length?15:0,order:periods.length>=2?10:0,volume:volumeUsed?15:0};
  const total=Object.values(raw).reduce((a,b)=>a+b,0),weights=Object.fromEntries(Object.entries(raw).map(([k,v])=>[k,total?v/total:0]));
@@ -86,7 +87,7 @@ export function compareTechnicalPatterns(features,{asOf,priceBasis,window=20,hor
   if(periods.some(n=>history.some(r=>!finite(r.gap[n])||!finite(r.slope[n])))||volumeUsed&&history.some(r=>!positive(r.relativeVolume)))continue;
   if(cycle){
    if(history[0].date<'2000-01-01')continue;
-   if(patternCalendarCycle(history[0].date,history.at(-1).date).key!==cycle.key){otherCycle++;continue;}
+   if(patternCalendarCycle(history[0].date,history.at(-1).date,evaluationMonth).key!==cycle.key){otherCycle++;continue;}
   }
   if(wave){
    if(history[0].date<'2000-01-01')continue;
@@ -140,7 +141,7 @@ export function fixedPatternDistances(features,result,originalCases){
   if(a<0||b-a+1!==window||out>=start||features[out]?.date!==m.outcomeEnd||features[a].segment!==features[out].segment)return missing('missing-or-ineligible');
   const history=features.slice(a,b+1);
   if(!valid(history))return missing('missing-features');
-  if(result.cycle&&patternCalendarCycle(m.start,m.end).key!==result.cycle.key)return missing('cycle-mismatch');
+  if(result.cycle&&patternCalendarCycle(m.start,m.end,result.cycle.evaluationMonth).key!==result.cycle.key)return missing('cycle-mismatch');
   if(result.wave&&(confirmedWindowWave(history)?.key!==result.wave.key||confirmedWindowWave(query)?.key!==result.wave.key))return missing('wave-mismatch');
   if(!Array.isArray(m.historyPathPct)||m.historyPathPct.length!==window||history.some((x,i)=>!finite(m.historyPathPct[i])||Math.abs(pct(x.log-history.at(-1).log)-m.historyPathPct[i])>1e-7))return missing('source-path-changed');
   const {distancePct}=patternDistance(history,query,periods,volumeUsed,weights);

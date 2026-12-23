@@ -47,7 +47,7 @@ function snapshots(records,dates,maxAgeDays,strict=false){
 export function macroChoices(bindings){
  return bindings.filter(x=>macroIds.has(x.seriesId)).map(x=>({id:x.seriesId,label:macroIds.get(x.seriesId),source:x.sourceId,unit:x.unit}));
 }
-export function patternEvidenceFilter(features,selected,{risk,derivatives,consent=false,macroSelection,flow,ticker}={}){
+export function patternEvidenceFilter(features,selected,{risk,derivatives,consent=false,macroSelection,flow,ticker,ratio=null,position}={}){
  if(!consent)throw Error('자료 이용 동의 필요');
  const dates=features.map(x=>x.date),series=[];
  if(selected.includes('macro')){
@@ -65,7 +65,10 @@ export function patternEvidenceFilter(features,selected,{risk,derivatives,consen
     values:snapshots(p.records.filter(x=>x.seriesId===b.seriesId&&x.sourceId===b.sourceId),dates,b.maxAgeDays)});
   }
  }
- if(selected.includes('derivatives')){
+ if(selected.includes('derivatives')&&ratio!==null){
+  const f=readPatternFlow(position,{ticker,consent,ratio});
+  series.push({...f,institution:true,values:snapshots(f.records,dates,f.maxAgeDays,true)});
+ }else if(selected.includes('derivatives')){
   const {positions}=readDerivativePacket(derivatives,{consent:true});
   for(const root of ['ES','NQ']){
    const net=positions.filter(x=>x.root===root&&x.sourceId==='CFTC'&&x.scope==='futures-only'&&x.category==='asset-manager')

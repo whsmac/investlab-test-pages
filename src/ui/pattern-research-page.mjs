@@ -324,6 +324,15 @@ for(const f of ADVANCED_PATTERN_FACTORS){
  const l=document.createElement('label'),i=document.createElement('input');i.type='checkbox';i.value=f.id;i.checked=['price','moving-average'].includes(f.id);i.addEventListener('change',clearAdvancedFactors);l.append(i,document.createTextNode(f.label+(f.connected?'':' (자료 연결 미완료)')));$('advancedFactorChoices').append(l);
 }
 const flowPanel=mountPatternFlow($('advancedFactorChoices'),()=>invalidateFactor('institution-flow'));
+const positionPanel=mountPatternFlow($('advancedFactorChoices'),()=>invalidateFactor('derivatives'),true);
+const cycleCheck=$('advancedFactorChoices').querySelector('input[value="institution-cycle"]');
+const cycleBox=document.createElement('label'),evaluation=document.createElement('select');
+cycleBox.append('연간 성과평가 월말 가정 ',evaluation);cycleBox.hidden=true;evaluation.id='evaluationMonth';
+evaluation.add(new Option('지정 안 함',''));
+for(let m=1;m<=12;m++)evaluation.add(new Option(m+'월',String(m)));
+$('advancedFactorChoices').after(cycleBox);
+cycleCheck.addEventListener('change',()=>{cycleBox.hidden=!cycleCheck.checked;});
+evaluation.onchange=()=>clearAdvancedFactors();
 const macroBox=document.createElement('fieldset');
 macroBox.id='advancedMacroChoices';
 macroBox.hidden=true;
@@ -363,10 +372,10 @@ $('advancedFactorRun').onclick=()=>{
  const maPeriods=$('maProfile').value==='requested'?REQUESTED_MA_PERIODS:MA_PERIODS;
  const f=buildTechnicalFeatures(s.rows.slice(0,range.endIndex+1),{includeVolume:s.priceBasis!=='index_close',maPeriods});
  const macroSelection=[...macroBox.querySelectorAll('input:checked')].map(x=>x.value);
- const evidence={consent:true,macroSelection,flow:flowPanel.input(rangeReanalysis),
+ const evidence={consent:true,macroSelection,ratio:positionPanel.ratio(),position:positionPanel.input(rangeReanalysis),flow:flowPanel.input(rangeReanalysis),
   risk:pcValid&&pcSourceData===data&&pcPacket?.ticker===$('symbol').value&&$('pcConsent').checked?pcPacket.risk:null,
   derivatives:derivativePatternInput()};
- const searchOptions={ticker:$('symbol').value,maPeriods,asOf:range.end,queryEnd:range.end,priceBasis:s.priceBasis,window:range.length,horizon:Number($('horizon').value),crashThresholdPct:Number($('threshold').value),searchFrom:cutoff(),maxMatches:Number($('caseCount').value),minMatches:3};
+ const searchOptions={evaluationMonth:cycleCheck.checked&&evaluation.value?Number(evaluation.value):null,ticker:$('symbol').value,maPeriods,asOf:range.end,queryEnd:range.end,priceBasis:s.priceBasis,window:range.length,horizon:Number($('horizon').value),crashThresholdPct:Number($('threshold').value),searchFrom:cutoff(),maxMatches:Number($('caseCount').value),minMatches:3};
  const r=compareAdvancedPatternFactors(f,selections,{...searchOptions,evidence});
  const root=$('advancedFactorResults');
  const reasons={missing:'가용 자료 부족·유효기간 초과',reused:'동일 관측 재사용 또는 수정본만 존재',asynchronous:'ES·NQ 기준일 불일치',different:'변화 방향 불일치'};
@@ -383,7 +392,7 @@ $('advancedFactorRun').onclick=()=>{
  }
  if(r.status==='NO_CONFIRMED_WAVE'){advancedActive=true;throw Error('구간 안에서 확인된 3% 파동 전환 없음 · 다른 조건으로 대체하지 않습니다.');}
  if(r.status==='UNCONNECTED_FACTORS'){
-  const guide={'institution-flow':'기관 투자동향 파일과 지수, 구간 재비교 동의 확인',macro:'기관 전망·위험분야 비교에서 같은 지수의 자료 연결 필요',derivatives:'선물 연구에서 CFTC 자산운용사 ES·NQ 선물 전용 자료 연결 필요'};
+  const guide={'institution-flow':'기관 투자동향 파일과 지수, 구간 재비교 동의 확인',macro:'기관 전망·위험분야 비교에서 같은 지수의 자료 연결 필요',derivatives:positionPanel.ratio()?'선택한 파생상품 비율 파일과 구간 재비교 동의 확인':'선물 연구에서 CFTC 자산운용사 ES·NQ 선물 전용 자료 연결 필요'};
   throw Error('자료 연결 미완료: '+r.missing.map(id=>guide[id]??ADVANCED_PATTERN_FACTORS.find(x=>x.id===id).label).join(', '));
  }
  if(r.status==='MISSING_SELECTED_FEATURES'){
@@ -409,16 +418,16 @@ $('advancedFactorRun').onclick=()=>{
    note.textContent='경제지표 '+macroSelection.length+'/'+all.length+'개 사용'+(omitted.length?' · 선택 제외 '+omitted.map(x=>x.label).join(', '):'');
    root.append(note);
   }
-  const p=document.createElement('p');p.textContent='시작일과 종료일 각각 UTC 0시 전 가용한 서로 다른 관측의 증감 방향을 비교합니다. '+(selections.includes('derivatives')?'ES·NQ 선물 순포지션이며 현물 매매가 아닙니다. ':'')+(r.filterOnly?'일치 사례 최근 순':'일치 사례 거리순');
+  const p=document.createElement('p');p.textContent='시작일과 종료일 각각 UTC 0시 전 가용한 서로 다른 관측의 증감 방향을 비교합니다. '+(selections.includes('derivatives')&&!positionPanel.ratio()?'ES·NQ 선물 순포지션이며 현물 매매가 아닙니다. ':'')+(r.filterOnly?'일치 사례 최근 순':'일치 사례 거리순');
   root.append(p);
   showEvidence(r.evidence,'기준 구간');
   const audit=document.createElement('p');audit.textContent='시점 비교 제외 · '+Object.entries(r.excludedEvidence).map(([k,n])=>reasons[k]+' '+n+'건').join(' · ');root.append(audit);
  }
  if(r.cycle){
   const p=document.createElement('p');p.dataset.advancedCycle=r.cycle.key;
-  const labels={year:'연말',quarter:'분기말',month:'월말'};
+  const labels={evaluation:'평가월 말 가정',year:'연말',quarter:'분기말',month:'월말'};
   const dates=r.cycle.dates.map((date,i)=>date+' '+labels[r.cycle.kinds[i]]);
-  p.textContent='달력 경계 · '+(dates.join(' → ')||'기간 안에 없음')+' · 다른 경계 순서·개수 '+r.otherCycle+'개 제외 · '+(r.filterOnly?'일치 사례 최근 순':'일치 사례 거리순')+' · 휴일 포함, 연말·분기말은 한 번만 분류합니다. 마지막 거래일·기관 성과평가·실제 매매는 미확인입니다.';
+  p.textContent=(r.cycle.evaluationMonth?'연간 평가월 '+r.cycle.evaluationMonth+'월 가정 · ':'')+'달력 경계 · '+(dates.join(' → ')||'기간 안에 없음')+' · 다른 경계 순서·개수 '+r.otherCycle+'개 제외 · '+(r.filterOnly?'일치 사례 최근 순':'일치 사례 거리순')+' · 휴일 포함, 연말·분기말은 한 번만 분류합니다. 마지막 거래일·기관 성과평가·실제 매매는 미확인입니다.';
   root.append(p);
  }
  if(r.wave){

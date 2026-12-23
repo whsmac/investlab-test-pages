@@ -95,3 +95,21 @@ test('20-10 never replace unavailable or disputed observations with holdings fro
  for(const patch of [{ticker:'SPX'},{asset:''},{maxAgeDays:500},{measure:'trade'},{private:true}])assert.throws(()=>searchFlow({...flow(),...patch}));
  const neg=flow();neg.records[1].value=-1;assert.throws(()=>searchFlow(neg));
 });
+
+test('20-4 select a declared option ratio or leverage without mixing futures or substituting the wrong series',()=>{
+ const features=buildTechnicalFeatures(rows,{maPeriods:opt.maPeriods});
+ for(const ratio of ['put-call-oi','leverage']){
+  const position={...flow(),format:'INVESTLAB_PATTERN_POSITION_RATIO_V1',measure:ratio,unit:'배'};
+  const run=p=>compareAdvancedPatternFactors(features,['derivatives'],{...opt,ticker:'NDX',evidence:{consent:true,ratio,position:p,derivatives:{}}});
+  const r=run(position);assert.equal(r.evidence.length,1);assert.equal(r.evidence[0].direction,1);
+  assert.equal(run(null).status,'UNCONNECTED_FACTORS');
+  assert.throws(()=>run({...position,unit:'%'}));assert.throws(()=>run({...position,measure:'holding'}));
+  position.records[2].value=-2;assert.throws(()=>run(position));
+ }
+});
+test('20-4 optional evaluation month replaces one calendar boundary without asserting actual flows',()=>{
+ const x=patternCalendarCycle('2023-11-01','2023-12-31',12);
+ assert.deepEqual(x.kinds,['month','evaluation']);assert.equal(x.institutionActivityVerified,false);
+ assert.equal(patternCalendarCycle('2024-01-01','2024-01-31',12).key,'month');
+ assert.throws(()=>patternCalendarCycle('2024-01-01','2024-01-31',13));
+});

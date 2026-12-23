@@ -114,6 +114,16 @@ test('822 advanced factor research on the actual screen changes search weights, 
  assert.match(await proof.textContent({timeout:5000}),/ref-1710.*ref-1769/);
  await p.locator('#patternFlowConsent').uncheck();assert.equal(await proof.count(),0);
  assert.equal(await p.locator('#patternFlowReuse').isDisabled(),true);
+ await choose(['derivatives']);
+ await p.locator('#patternPositionMeasure').selectOption('put-call-oi');
+ await p.locator('#patternPositionConsent').check();
+ await p.locator('#patternPositionFile').setInputFiles(json('position.json',{...flow,format:'INVESTLAB_PATTERN_POSITION_RATIO_V1',measure:'put-call-oi',unit:'배'}));
+ await p.waitForFunction(()=>!document.querySelector('#patternPositionReuse').disabled,null,{timeout:5000});
+ await run();assert.match(await proof.textContent({timeout:5000}),/옵션 풋.*증가/);
+ await p.locator('#patternPositionMeasure').selectOption('leverage');
+ assert.equal(await proof.count(),0);assert.equal(await p.locator('#patternPositionConsent').isChecked(),false);
+ await choose(['institution-cycle']);await p.locator('#evaluationMonth').selectOption('12');await run();
+ assert.match(await p.locator('[data-advanced-cycle]').innerText({timeout:5000}),/연간 평가월 12월 가정/);
  assert.deepEqual(errors,[]);assert.ok(requests.every(u=>u.startsWith(origin)));
  }finally{await c.close();}}}finally{await b.close();}
 });
