@@ -100,3 +100,20 @@ test('nine optional collection routes stay searchable without changing original 
  }
  assert.throws(()=>saveQuickDraft([],'원문',{now,id:'base',route:'미지정값'}),/수집 경로/);
 });
+
+import {STRATEGIES,comparisonRequest,comparisonReport} from '../src/analysis/knowledge-strategy-comparison.mjs';
+test('22-18 every pair compares exactly three scenarios with separate risks and conditions',()=>{
+ for(const a of STRATEGIES)for(const b of STRATEGIES){
+  if(a===b){assert.throws(()=>comparisonRequest(a,b,'q'));continue;}
+  const q=comparisonRequest(a,b,'q');
+  const rows=q.rows.map(r=>({...r,benefit:'이점',risk:'위험',condition:'전제'})).reverse();
+  const render=(data=rows,token='q')=>comparisonReport(JSON.stringify({token,rows:data}),q);
+  assert.ok(render().indexOf('상승')<render().indexOf('급락'));
+  assert.equal(render().split('전제조건').length,7);
+  assert.throws(()=>render(rows,'other'));
+  assert.throws(()=>render(rows.slice(1)));
+  for(const patch of [{risk:''},{condition:'a'.repeat(181)},{benefit:'x\ny'},{extra:true},rows[1]]){
+   assert.throws(()=>render([{...rows[0],...patch},...rows.slice(1)]));
+  }
+ }
+});

@@ -1,3 +1,4 @@
+import {mountStrategyComparison} from './knowledge-strategy-comparison.mjs';
 import {mountKnowledgePhotos} from './knowledge-photos.mjs';
 import {caseAIRequest,casePeriodSummary} from '../analysis/phase2-case-periods.mjs';
 import {researchModelLabel,researchIndexLabel,researchObservationPeriod} from './phase2-research-display.mjs';
@@ -35,7 +36,12 @@ routeChoice.add(new Option('지정하지 않음',''));
 for(const route of COLLECTION_ROUTES)routeChoice.add(new Option(route,route));
 routeLabel.append(routeChoice);
 $('quickDraftBody').before(routeLabel);
-const hasUnfinishedEntry=()=>photos.active()||editorDirty()||$('quickDraftBody').value!=='';
+const comparison=mountStrategyComparison($('selectedDetail'),current,(parent,body,requestId)=>{
+ if(vaultBusy)throw Error('보관함 작업 후 다시 시도하세요.');
+ records=appendPrivateReply(records,body,{parent,kind:'ai_response',requestId,route:'외부 AI',id:crypto.randomUUID(),now:new Date().toISOString()});
+ display();select(records.at(-1));
+});
+const hasUnfinishedEntry=()=>comparison.dirty()||photos.active()||editorDirty()||$('quickDraftBody').value!=='';
 window.addEventListener('beforeunload',e=>{if(hasUnfinishedEntry()){e.preventDefault();e.returnValue='';}});
 const confirmEditorReplacement=()=>!editorDirty()||confirm('등록하지 않은 상세 작성내용이 있습니다. 내용을 지우고 계속할까요?');
 $('waveKeywordOnly').onchange=()=>display();
@@ -283,12 +289,12 @@ $('aiRaw').oninput=()=>{response=null;$('appendResponse').disabled=true;};
 $('appendResponse').onclick=()=>{try{const r=current();if(!r||!response||!request)throw Error('응답 검토 필요');records=saveDraft(records,{kind:'ai_response',topic:r.topic,tickers:r.tickers,title:('AI 검토: '+r.title).slice(0,160),body:response.summary,sourceUrl:'',author:'사용자 입력 AI 답변',publishedDate:'',observedDate:r.observedDate,expiresDate:'',evidence:response.verificationSteps,counterargument:response.counterargument},{id:crypto.randomUUID(),now:new Date().toISOString(),related:{id:r.id,version:r.version,requestId:request.requestId}});const added=records.at(-1);display();select(added);$('status').textContent='AI 답변을 별도 미검증 초안으로 등록 · 원본 및 모델 변경 없음';}catch(e){$('aiResult').textContent=e.message;}};
 display();
 
-function clearMemory(){photos.clear();routeChoice.value='';resetReply();thread.replaceChildren();quickComposing=false;resetQuickRecovery();backupEpoch++;$('restoreConsent').checked=false;$('backupFile').value='';clearPeerPattern();clearForecastCaseImport();clearCurrentBriefing();$('quickDraftBody').value='';refreshQuickSources();$('quickDraftStatus').textContent='';records=[];privateReview.reset();selected=null;storedRecords=null;vaultVersion=null;clearEditor();resetExchange();$('selectedDetail').hidden=true;$('selectedTitle').textContent='';$('selectedBody').textContent='';$('versions').replaceChildren();$('makeRequest').disabled=true;display();}
+function clearMemory(){comparison.clear();photos.clear();routeChoice.value='';resetReply();thread.replaceChildren();quickComposing=false;resetQuickRecovery();backupEpoch++;$('restoreConsent').checked=false;$('backupFile').value='';clearPeerPattern();clearForecastCaseImport();clearCurrentBriefing();$('quickDraftBody').value='';refreshQuickSources();$('quickDraftStatus').textContent='';records=[];privateReview.reset();selected=null;storedRecords=null;vaultVersion=null;clearEditor();resetExchange();$('selectedDetail').hidden=true;$('selectedTitle').textContent='';$('selectedBody').textContent='';$('versions').replaceChildren();$('makeRequest').disabled=true;display();}
 function setVaultBusy(value){if(value){resetDetailRecovery();quickEpoch++;backupEpoch++;resetQuickTranscript();$('quickRecoveryFile').value='';$('backupFile').value='';}vaultBusy=value;for(const id of ['vaultOpen','vaultSave','vaultLock'])$(id).disabled=value;}
 function takePassword(repeat=false){const pass=$('vaultPass').value,again=$('vaultRepeat').value;$('vaultPass').value='';$('vaultRepeat').value='';if(repeat&&pass!==again)throw Error('암호 확인이 일치하지 않습니다.');return pass;}
 $('vaultOpen').onclick=async()=>{if(vaultBusy)return;const token=++vaultGeneration;try{if(records.length)throw Error('현재 기록을 먼저 저장 또는 백업하고 탭을 잠그세요.');if(editorDirty())throw Error('작성 중인 상세 입력을 먼저 등록하거나 새 초안으로 정리하세요.');const initialEditor=editorFingerprint(),pass=takePassword();const raw=readVault();if(!raw)throw Error('저장된 보관함 없음');setVaultBusy(true);$('vaultStatus').textContent='보관함 여는 중';const loaded=await decryptKnowledge(raw,pass);if(token!==vaultGeneration||records.length||readVault()!==raw||editorFingerprint()!==initialEditor)throw Error('기록·작성내용 또는 보관함 변경 · 작성내용 보존 후 다시 열기');records=loaded;vaultVersion=raw;storedRecords=records;clearEditor();display();$('vaultStatus').textContent='보관함 열림 · '+records.length+'개 버전';}catch(e){$('vaultStatus').textContent=e.message||'보관함을 열 수 없습니다. 암호 확인';}finally{setVaultBusy(false);}};
 $('vaultSave').onclick=async()=>{if(vaultBusy)return;try{if(!records.length)throw Error('저장할 기록 없음');const pass=takePassword(true),snapshot=records;const expected=vaultVersion;setVaultBusy(true);$('vaultStatus').textContent='암호화 저장 중';vaultVersion=await saveVault(snapshot,pass,expected);storedRecords=snapshot;$('vaultStatus').textContent=records===snapshot?'암호화 저장 완료 · '+snapshot.length+'개 버전':'이전 상태 저장 완료 · 추가 변경 다시 저장 필요';}catch(e){$('vaultStatus').textContent=e.message||'암호화 저장 실패';}finally{setVaultBusy(false);}};
-$('vaultLock').onclick=()=>{if(vaultBusy)return;if((photos.active()||(records.length&&records!==storedRecords)||$('quickDraftBody').value!==''||editorDirty())&&!confirm('저장하지 않은 현재 탭 기록과 작성내용을 비울까요? 기존 암호화 보관함은 유지됩니다.'))return;++vaultGeneration;takePassword();clearMemory();$('vaultStatus').textContent='현재 탭 잠김 · 저장된 보관함은 유지';};
+$('vaultLock').onclick=()=>{if(vaultBusy)return;if((comparison.dirty()||photos.active()||(records.length&&records!==storedRecords)||$('quickDraftBody').value!==''||editorDirty())&&!confirm('저장하지 않은 현재 탭 기록과 작성내용을 비울까요? 기존 암호화 보관함은 유지됩니다.'))return;++vaultGeneration;takePassword();clearMemory();$('vaultStatus').textContent='현재 탭 잠김 · 저장된 보관함은 유지';};
 window.addEventListener('storage',e=>{if(e.key===VAULT_KEY)$('vaultStatus').textContent='다른 탭에서 보관함 변경 · 백업 후 다시 열기';});
 $('backupConsent').onchange=display;$('restoreConsent').onchange=()=>{backupEpoch++;$('backupFile').value='';display();};
 $('backupSave').onclick=()=>{try{const raw=exportBackup(records,{consent:$('backupConsent').checked}),url=URL.createObjectURL(new Blob([raw],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='INVESTLAB-private-knowledge-backup.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);$('backupStatus').textContent='사용자 기기 저장용 파일 생성 · 원문 포함 · 안전한 위치에 보관하세요.';}catch(e){$('backupStatus').textContent=e.message;}};
