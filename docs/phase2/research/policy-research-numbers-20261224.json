@@ -1,0 +1,150 @@
+{
+  "source": "https://github.com/whsmac/investlab-test-pages/blob/89fbf1ad68e473982bd49d368a09e3a2cdb3fca8/docs/phase2/research/policy-alternatives-notebook-20261223.json",
+  "blob": "f3eea3d616d1950ca01e0a6dbcc4d73b16917eba",
+  "rows": [
+    {
+      "number": "EVR/NDX/2018-12-19/MANUAL-NDX-2018-11-16-2018-12-19-2019-01-18",
+      "researchId": "policy-NDX-2018-12-19",
+      "event": {
+        "id": "MANUAL-NDX-2018-11-16-2018-12-19-2019-01-18",
+        "ticker": "NDX",
+        "date": "2018-12-19"
+      },
+      "createdAt": "2026-12-23T11:06:39.318Z",
+      "lastVersion": 2,
+      "sources": [],
+      "versions": [
+        {
+          "version": 1,
+          "entry": 0,
+          "recordedAt": "2026-12-23T11:06:39.318Z"
+        },
+        {
+          "version": 2,
+          "entry": 1,
+          "recordedAt": "2026-12-23T11:06:39.318Z"
+        }
+      ]
+    },
+    {
+      "number": "EVR/NDX/2022-12-14/MANUAL-NDX-2022-11-14-2022-12-14-2023-01-13",
+      "researchId": "policy-NDX-2022-12-14",
+      "event": {
+        "id": "MANUAL-NDX-2022-11-14-2022-12-14-2023-01-13",
+        "ticker": "NDX",
+        "date": "2022-12-14"
+      },
+      "createdAt": "2026-12-23T11:06:39.318Z",
+      "lastVersion": 2,
+      "sources": [],
+      "versions": [
+        {
+          "version": 1,
+          "entry": 2,
+          "recordedAt": "2026-12-23T11:06:39.318Z"
+        },
+        {
+          "version": 2,
+          "entry": 3,
+          "recordedAt": "2026-12-23T11:06:39.318Z"
+        }
+      ]
+    },
+    {
+      "number": "EVR/NDX/2023-07-26/MANUAL-NDX-2023-06-26-2023-07-26-2023-08-23",
+      "researchId": "policy-NDX-2023-07-26",
+      "event": {
+        "id": "MANUAL-NDX-2023-06-26-2023-07-26-2023-08-23",
+        "ticker": "NDX",
+        "date": "2023-07-26"
+      },
+      "createdAt": "2026-12-23T11:06:39.318Z",
+      "lastVersion": 2,
+      "sources": [],
+      "versions": [
+        {
+          "version": 1,
+          "entry": 4,
+          "recordedAt": "2026-12-23T11:06:39.318Z"
+        },
+        {
+          "version": 2,
+          "entry": 5,
+          "recordedAt": "2026-12-23T11:06:39.318Z"
+        }
+      ]
+    },
+    {
+      "number": "EVR/SPX/2018-12-19/MANUAL-SPX-2018-11-16-2018-12-19-2019-01-18",
+      "researchId": "policy-SPX-2018-12-19",
+      "event": {
+        "id": "MANUAL-SPX-2018-11-16-2018-12-19-2019-01-18",
+        "ticker": "SPX",
+        "date": "2018-12-19"
+      },
+      "createdAt": "2026-12-23T11:06:39.318Z",
+      "lastVersion": 2,
+      "sources": [],
+      "versions": [
+        {
+          "version": 1,
+          "entry": 6,
+          "recordedAt": "2026-12-23T11:06:39.318Z"
+        },
+        {
+          "version": 2,
+          "entry": 7,
+          "recordedAt": "2026-12-23T11:06:39.318Z"
+        }
+      ]
+    },
+    {
+      "number": "EVR/SPX/2022-12-14/MANUAL-SPX-2022-11-14-2022-12-14-2023-01-13",
+      "researchId": "policy-SPX-2022-12-14",
+      "event": {
+        "id": "MANUAL-SPX-2022-11-14-2022-12-14-2023-01-13",
+        "ticker": "SPX",
+        "date": "2022-12-14"
+      },
+      "createdAt": "2026-12-23T11:06:39.318Z",
+      "lastVersion": 2,
+      "sources": [],
+      "versions": [
+        {
+          "version": 1,
+          "entry": 8,
+          "recordedAt": "2026-12-23T11:06:39.318Z"
+        },
+        {
+          "version": 2,
+          "entry": 9,
+          "recordedAt": "2026-12-23T11:06:39.318Z"
+        }
+      ]
+    },
+    {
+      "number": "EVR/SPX/2023-07-26/MANUAL-SPX-2023-06-26-2023-07-26-2023-08-23",
+      "researchId": "policy-SPX-2023-07-26",
+      "event": {
+        "id": "MANUAL-SPX-2023-06-26-2023-07-26-2023-08-23",
+        "ticker": "SPX",
+        "date": "2023-07-26"
+      },
+      "createdAt": "2026-12-23T11:06:39.318Z",
+      "lastVersion": 2,
+      "sources": [],
+      "versions": [
+        {
+          "version": 1,
+          "entry": 10,
+          "recordedAt": "2026-12-23T11:06:39.318Z"
+        },
+        {
+          "version": 2,
+          "entry": 11,
+          "recordedAt": "2026-12-23T11:06:39.318Z"
+        }
+      ]
+    }
+  ]
+}

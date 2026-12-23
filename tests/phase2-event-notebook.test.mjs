@@ -853,3 +853,58 @@ test('23-75 declared sources stay local and cannot impersonate stored issuer rel
  assert.equal(currentEventSource(view.records[0]).sourceVersion,'v1');
  assert.equal(view.modelEligible,false);assert.equal(view.sourceVerified,false);
 });
+
+import {makeNumberRegister,readNumberRegister,compareNumberRegister} from '../src/analysis/notebook-number-register.mjs';
+test('23-68 registered original numbers survive observation and issuer revisions, preserving prior links',()=>{
+ const a=connect(connect(onSameDay(),'fed',fed),'sep',sep);
+ const saved=makeNumberRegister(a,opts);
+ const next=connect(connect(a,'fed',fed,'unlink'),'fed',sep);
+ const now=makeNumberRegister(next,opts);
+ assert.deepEqual(now.numbers.map(n=>n.number),saved.numbers.map(n=>n.number));
+ assert.equal(new Set(now.numbers.map(n=>n.number)).size,2);
+ assert.deepEqual(now.numbers[0].sources.map(x=>x.sourceId),[fed,fed,sep]);
+ const original=readNumberRegister(JSON.parse(JSON.stringify(saved)),opts);
+ assert.deepEqual(original.packet,a);
+ const diff=compareNumberRegister(original,next,opts);
+ assert.equal(diff.consistent,true);
+ assert.deepEqual(diff.rows.map(r=>r.status),['extended','same']);
+ assert.equal(compareNumberRegister(now,a,opts).rows[0].status,'shorter');
+ assert.throws(()=>readNumberRegister(saved,{...opts,consent:false}));
+ for(const change of [r=>r.numbers.pop(),r=>r.numbers.reverse(),r=>r.numbers[0].sources=[],r=>r.numbers[0].number=r.numbers[1].number,r=>r.packet.entries[0].event.id='x']){
+  const bad=structuredClone(saved);change(bad);assert.throws(()=>readNumberRegister(bad,opts));
+ }
+});
+test('23-68 prior snapshot detects historical edits, missing events, ID reuse and same-day additions',()=>{
+ const a=onSameDay(),saved=makeNumberRegister(a,opts);
+ const changed=structuredClone(a);changed.entries[0].evidence[0].claim='changed';
+ const r=compareNumberRegister(saved,changed,opts);
+ assert.equal(r.consistent,false);assert.equal(r.rows[0].firstChanged,1);
+ const changedId=structuredClone(a);changedId.entries[0].researchId='another';
+ assert.equal(compareNumberRegister(saved,changedId,opts).rows[0].status,'reassigned');
+ const moved=structuredClone(a);moved.entries[0].event.ticker='SPX';
+ assert.equal(compareNumberRegister(saved,moved,opts).rows[0].status,'reassigned');
+ const partial=structuredClone(a);partial.entries.shift();
+ assert.equal(compareNumberRegister(saved,partial,opts).rows[0].status,'missing');
+ const add=appendNotebook(a,create('third','2023-09-20'),opts);
+ assert.equal(compareNumberRegister(saved,add,opts).rows[2].status,'added');
+});
+test('23-68 six permanent research numbers point to the original and revised entries of the pinned study',()=>{
+ const settings={consent:true,asOf:'2026-12-24T00:00:00+09:00'};
+ const load=name=>JSON.parse(readStoredNotebook(new URL('../docs/phase2/research/'+name+'.json',import.meta.url)));
+ const p=load('policy-alternatives-notebook-20261223'),index=load('policy-research-numbers-20261224');
+ assert.equal(index.rows.length,6);
+ const saved=makeNumberRegister(p,settings);
+ const initial=makeNumberRegister({...p,entries:p.entries.filter(e=>e.version===1)},settings);
+ assert.ok(compareNumberRegister(initial,p,settings).rows.every(r=>r.status==='extended'));
+ const expected=new Set();
+ for(const {versions,...n} of index.rows){
+  assert.deepEqual(n,saved.numbers.find(x=>x.number===n.number));
+  assert.deepEqual(versions.map(x=>x.version),[1,2]);
+  for(const v of versions){
+   const e=p.entries[v.entry];
+   assert.deepEqual([e.researchId,e.version,e.recordedAt],[n.researchId,v.version,v.recordedAt]);
+   expected.add(v.entry);
+  }
+ }
+ assert.equal(expected.size,p.entries.length);
+});
