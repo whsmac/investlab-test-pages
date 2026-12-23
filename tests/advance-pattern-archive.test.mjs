@@ -1,0 +1,36 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtempSync,writeFileSync,readFileSync,statSync,existsSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {spawnSync} from 'node:child_process';
+import {prepareResearchView} from '../src/analysis/pattern-research-view.mjs';
+import {freezePatternSnapshot,makePatternArchive,validatePatternArchive} from '../src/analysis/phase2-pattern-tracking.mjs';
+import {REQUESTED_MA_PERIODS,RESEARCH_MA_PERIODS,buildTechnicalFeatures} from '../src/analysis/technical-patterns.mjs';
+const rows=[];let p=100,d=new Date('2018-01-01T00:00:00Z');
+for(let i=0;i<2400;i++){while([0,6].includes(d.getUTCDay()))d.setUTCDate(d.getUTCDate()+1);p*=1+[.01,-.005,.02,-.01,.005,-.04,.02,.01,.003,-.01][i%10];rows.push({date:d.toISOString().slice(0,10),close:p,open:p*.99,high:p*1.01,low:p*.98});d.setUTCDate(d.getUTCDate()+1);}
+const data={format:'INVESTLAB_PATTERN_RESEARCH_V1',source:'Yahoo Finance unofficial chart endpoint',calendar:'XNYS exchange_calendars 4.11.1 (US session proxy)',asOf:rows.at(-1).date,requestedFrom:rows[0].date,database_writes:0,series:{NDX:{status:'ok',ticker:'NDX',source_symbol:'^NDX',priceBasis:'index_close',count:rows.length,first:rows[0].date,last:rows.at(-1).date,rows},BITU:{status:'unavailable'}}};
+test('20-5 private input stays unchanged and a repeated update writes nothing',t=>{
+ const dir=mkdtempSync(join(tmpdir(),'pattern-'));
+ t.after(()=>rmSync(dir,{force:true,recursive:true}));
+ const previous=structuredClone(data),s=previous.series.NDX;
+ s.rows.splice(-2);s.count=s.rows.length;s.last=previous.asOf=s.rows.at(-1).date;
+ const config={ticker:'NDX',priceBasis:s.priceBasis,window:40,horizon:20,caseCount:5,method:'technical',maProfile:'requested',lookback:40,threshold:10,distanceLimit:8,source:data.source};
+ const features=buildTechnicalFeatures(s.rows,{includeVolume:false,maPeriods:RESEARCH_MA_PERIODS});
+ const snap=freezePatternSnapshot(prepareResearchView(previous,'NDX',{...config,queryEnd:s.last,features,maPeriods:REQUESTED_MA_PERIODS,displayCount:5,crashThresholdPct:10,searchFrom:'2000-01-01'}),config);
+ const archive=makePatternArchive(snap,[],[]);
+ const [input,old,current,out,unused]=['input','old','current','out','unused'].map(x=>join(dir,x));
+ for(const [file,value] of [[input,archive],[old,previous],[current,data]])writeFileSync(file,JSON.stringify(value));
+ const run=(...files)=>spawnSync(process.execPath,['scripts/advance-pattern-archive.mjs',...files],{encoding:'utf8'});
+ const first=run(input,old,current,out);
+ assert.equal(first.status,0,first.stderr);
+ assert.equal(JSON.parse(first.stdout).added,2);
+ const saved=readFileSync(out,'utf8');
+ assert.deepEqual(validatePatternArchive(JSON.parse(saved)).baseline,snap);
+ if(process.platform!=='win32')assert.equal(statSync(out).mode&0o077,0);
+ assert.equal(run(input,old,current,out).status,1);
+ assert.equal(readFileSync(out,'utf8'),saved);
+ assert.equal(readFileSync(input,'utf8'),JSON.stringify(archive));
+ assert.equal(JSON.parse(run(out,current,current,unused).stdout).written,false);
+ assert.equal(existsSync(unused),false);
+});

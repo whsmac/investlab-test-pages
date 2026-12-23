@@ -9,6 +9,7 @@ const raw=readFileSync(0);
 const audit=JSON.parse(readFileSync(new URL('../docs/phase2/recovered-index-evidence-20261215.json',import.meta.url)));
 assert.equal(createHash('sha256').update(raw).digest('hex'),audit.archive.historySha256);
 const data=JSON.parse(raw);
+import {advancePatternArchive} from './advance-pattern-archive.mjs';
 import {replayPatternDates} from '../src/analysis/phase2-pattern-replay.mjs';
 import {patternSearchFrom} from '../src/analysis/phase2-pattern-window.mjs';
 for(const ticker of ['NDX','SPX']){
@@ -24,7 +25,16 @@ for(const ticker of ['NDX','SPX']){
  const empty=makePatternArchive(baseline,[],[]);
  const part=await replayPatternDates(data,empty,snapshot(25));
  const restored=validatePatternArchive(JSON.parse(JSON.stringify(part)));
- const complete=await replayPatternDates(data,restored,current);
+ const prior=structuredClone(data);
+ const series=prior.series[ticker];
+ series.rows=series.rows.slice(0,-25);
+ series.count=series.rows.length;
+ series.last=series.rows.at(-1).date;
+ const {archive:complete,added}=await advancePatternArchive(restored,prior,data);
+ assert.equal(added,25);
+ assert.equal((await advancePatternArchive(complete,data,data)).added,0);
+ prior.series[ticker].rows[1].close+=1;
+ await assert.rejects(advancePatternArchive(restored,prior,data),/시세 변경/);
  assert.deepEqual(complete.baseline,baseline);
  assert.deepEqual(complete.fixedHistory.slice(0,5),part.fixedHistory);
  assert.deepEqual(complete.checkpoints.map(s=>s.queryEnd),rows.slice(-30).map(r=>r.date));
