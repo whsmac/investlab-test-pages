@@ -195,6 +195,21 @@ test('827 explicit pattern episode history is preserved on date change, private 
  assert.equal(await timeline.count(),0);
  const pending=p.waitForEvent('download');await p.locator('#exportPatternArchive').click();const archive=JSON.parse(await readFile(await (await pending).path(),'utf8'));assert.equal(archive.format,'INVESTLAB_PATTERN_PRIVATE_ARCHIVE_V2');assert.equal(archive.episodeHistory.length,2);assert.equal(archive.modelEligible,false);
  await p.locator('#clearPattern').click();assert.equal(await resolution.count(),0);assert.equal(await p.locator('#savedEpisodeRows tr').count(),0);await p.locator('#patternSnapshotFile').setInputFiles({name:'private-synthetic.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(archive))});await p.waitForFunction(()=>document.querySelectorAll('#savedEpisodeRows tr').length===2);assert.equal(await p.locator('#saveEpisodeReview').isDisabled(),true);assert.equal(await p.locator('#savedEpisodeRows tr').first().getAttribute('data-saved-as-of'),rows[1538].date);assert.equal(await p.locator('#savedEpisodeRows tr').last().getAttribute('data-saved-as-of'),rows[1540].date);assert.deepEqual(errors,[]);
+ await p.locator('#batchPattern').click({timeout:5000});
+ await p.locator('#batchPatternStatus').filter({hasText:'관측일 4건 추가'}).waitFor({timeout:7000});
+ assert.equal(await p.locator('#fixedCaseRows tr').count(),5);
+ assert.equal(await p.locator('#savedEpisodeRows tr').count(),2);
+ const downloadAgain=p.waitForEvent('download');
+ await p.locator('#exportPatternArchive').click();
+ const updated=JSON.parse(await readFile(await (await downloadAgain).path(),'utf8'));
+ assert.deepEqual(updated.baseline,archive.baseline);
+ assert.deepEqual(updated.episodeHistory,archive.episodeHistory);
+ assert.deepEqual(updated.checkpoints.map(x=>x.queryEnd),rows.slice(1537,1541).map(r=>r.date));
+ await p.locator('#batchPattern').click();
+ await p.locator('#batchPatternStatus').filter({hasText:'늦은 분석일'}).waitFor({timeout:3000});
+ assert.equal(await p.locator('#fixedCaseRows tr').count(),5);
+ assert.deepEqual(errors,[]);
+
  }finally{await c.close();}}finally{await b.close();}
 });
 
