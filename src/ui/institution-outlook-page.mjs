@@ -2,7 +2,7 @@ import {watchFormat,readWatchlist,watchFields} from '../analysis/institution-wat
 import {storedRevisionDetails} from '../analysis/phase2-stored-institution-revisions.mjs';
 import {drawStoredRevisions} from './stored-revision-chart.mjs';
 import {mountPacketDiff} from './institution-packet-diff-panel.mjs';
-import {institutionCoverage,institutionScopeOptions,classifyInstitutionScope} from '../analysis/phase2-institution-group-summary.mjs';
+import {visibleInstitutionComparisons,institutionCoverage,institutionScopeOptions,classifyInstitutionScope} from '../analysis/phase2-institution-group-summary.mjs';
 import {reviewCollectionPacket} from '../analysis/phase2-institution-collection.mjs';
 import {researchIndexLabel} from './phase2-research-display.mjs';
 import {institutionPublicationSince} from '../analysis/shared-compose-context.mjs';
@@ -69,7 +69,8 @@ function show(resetTarget=false){
  $('institutionReviewStatus').textContent='사용자 입력 자료 · 입력 금융그룹 '+r.receivedGroupCount+'개 · 조회기간 내 최신 발표 '+latest.length+'건 / '+displayedGroups+'개 금융그룹 · 기간 밖 '+(r.latest.length-latest.length)+'건 · 독립 원문 검증 0개 · 모델 반영 없음';
  if(displayRecords.some(x=>x.value===null&&x.ticker===opts.ticker))line(root,'p','범위만 발표한 자료는 목표일 그래프에서 확인하세요. 해당 그룹·지수·목표기간·시나리오의 지수 전망은 단일값 통계와 성과 검토에서 함께 보류합니다.');
  if(!latest.length)line(root,'p','선택한 발표 조회기간의 확보자료 없음 · 미발표를 의미하지 않음');
- const groups=summarizeInstitutionGroups(records,{...opts,target:$('institutionTarget').value,since});
+ const allGroups=summarizeInstitutionGroups(records,{...opts,target:$('institutionTarget').value,since});
+ const groups=visibleInstitutionComparisons(latest,allGroups);
  if(latest.length)showLatestSources(root,latestInstitutionSources(latest,displayRecords,groups));
  if(opts.unit!=='qualitative'){
   $('institutionGroupSummary').hidden=false;
@@ -84,6 +85,7 @@ function show(resetTarget=false){
   showScopeCounts(latest,groups,opts.asOf);
   if(select.value==='comparison')mountPacketDiff($('institutionGroupSummary'),displayRecords,{...opts,target:$('institutionTarget').value,since},readText,()=>activeReview()&&$('institutionConsent').checked);
   $('institutionGroupStatus').textContent=groups.length?'발표자료 조회기간 적용 · 비교 가능한 금융그룹 2개 이상에서만 중앙값·평균·표준편차·범위 표시 · 수정 비율 분모는 비교 가능한 수정 건수 · 원본 검증 0개':'선택 조건의 수치 전망 미확보';
+  if(allGroups.length>groups.length)$('institutionGroupStatus').textContent+=' · 조회기간 안에 발표가 없는 비교 조건 '+(allGroups.length-groups.length)+'개 제외';
  }
  const targetMode=opts.unit==='index_points'&&select.value==='comparison'&&$('institutionGraphMode').value==='target',publicContext={ticker:opts.ticker,base:opts.asOf.slice(0,10),cutoff:opts.asOf,since:since??'',months:Number($('institutionPublicationMonths').value),unit:opts.unit,mode:targetMode?'target':'history',target:$('institutionTarget').value,selectedTarget:'',published:''};
  const setPublicPoint=p=>setResearchComposeSelection('14',p?{...publicContext,selectedTarget:p.target,published:p.publishedAt}:publicContext);

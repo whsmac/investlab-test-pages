@@ -111,3 +111,11 @@ export function classifyInstitutionScope({received,eligible},registered){
  }
  return registration;
 }
+
+// Keep exclusions for a visible target, but never display a comparison row
+// if every statement in that exact target/scenario/basis is outside the window.
+export function visibleInstitutionComparisons(latest,groups){
+ const ids=new Set(latest.flatMap(x=>x.currentStatementIds));
+ return groups.filter(g=>g.comparedStatements.some(x=>ids.has(x.statementId))||
+  g.exclusionDetails.some(x=>x.statementIds.some(id=>ids.has(id))));
+}

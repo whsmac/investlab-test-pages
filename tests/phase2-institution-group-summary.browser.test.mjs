@@ -265,6 +265,15 @@ test('27-13 latest cards, target graph and group summary share publication windo
  await p.locator('#latestInstitutionState').selectOption('conflict');assert.deepEqual(await ids(),['multi-0','tie']);
  await p.locator('#latestInstitutionGroup').selectOption('desk-1');assert.deepEqual(await ids(),[]);
  await p.locator('#latestInstitutionState').selectOption('included');assert.deepEqual(await ids(),['multi-1']);
+ const expired=[sample[1],{...sample[2],scenario:'older-only'}];
+ await p.locator('#institutionFile').setInputFiles({name:'older.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({format:'INVESTLAB_INSTITUTION_LOCAL_V1',records:expired}))});
+ await p.locator('#institutionGroupRows tr').filter({hasText:'older-only'}).waitFor({state:'attached'});
+ await p.locator('#institutionPublicationMonths').selectOption('1');
+ assert.equal(await p.locator('#institutionGroupRows tr').count(),1);
+ assert.doesNotMatch(await p.locator('#institutionGroupRows').textContent(),/older-only/);
+ assert.match(await p.locator('#institutionGroupStatus').textContent(),/비교 조건 1개 제외/);
+ await p.locator('#institutionPublicationMonths').selectOption('0');
+ assert.equal(await p.locator('#institutionGroupRows tr').count(),2);
  await p.locator('#institutionConsent').uncheck();assert.deepEqual(await ids(),[]);assert.deepEqual(errors,[]);assert.deepEqual(outside,[]);
  }finally{await c.close();}}}finally{await browser.close();}
 });

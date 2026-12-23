@@ -184,3 +184,19 @@ test('27-29 separate registered holds by target, keep old range restrictions and
  assert.deepEqual(classify(get('bear')),{missing:[],comparable:['g1'],review:['g2']});
  assert.equal(get('low').holds.has('g2'),false);
 });
+
+import {visibleInstitutionComparisons} from '../src/analysis/phase2-institution-group-summary.mjs';
+test('27-29 stale-only scenario hidden without losing exclusions, conflicts or revision history',()=>{
+ const recent={...a,id:'recent',publishedAt:'2024-02-01T00:00:00Z',value:110};
+ const tie={...recent,id:'t1',scenario:'bear'};
+ const rows=[a,b,recent,tie,{...tie,id:'t2'}, {...b,id:'old',scenario:'expired'}];
+ const groups=run(rows,{since:recent.publishedAt});
+ const {latest}=inspectTargetDisplay(rows,options);
+ const visible=visibleInstitutionComparisons(latest.filter(x=>x.record.publishedAt>=recent.publishedAt),groups);
+ assert.deepEqual(visible.map(g=>g.scenario),['base','bear']);
+ assert.deepEqual(visible[0].excludedGroups,['g2']);
+ assert.equal(visible[0].up,1);
+ assert.equal(visible[1].comparableGroups,0);
+ assert.equal(visibleInstitutionComparisons([],groups).length,0);
+ assert.equal(visibleInstitutionComparisons(latest,groups).length,3);
+});
