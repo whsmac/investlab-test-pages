@@ -50,3 +50,29 @@ test('residual 56 missing outcome and future external revision cannot create a v
  assert.throws(()=>appendForecastCase([],local.packet,{id:'synthetic-no-consent-56',now}));
  assert.equal(local.modelEligible,false);
 });
+
+import {caseAIRequest,casePeriodSummary} from '../src/analysis/phase2-case-periods.mjs';
+import {appendPatternCase} from '../src/analysis/pattern-knowledge-case.mjs';
+import {patternLink} from './fixtures/policy-pattern.mjs';
+
+test('18 forecast endpoints are not converted to observation counts',()=>{
+ const [r]=add([],make().packet).records;
+ assert.match(casePeriodSummary(r),/예측 기준일 2024-01-02 ~ 목표일 2024-01-12.*산출하지/s);
+ assert.doesNotMatch(casePeriodSummary(r),/2주/);
+ assert.equal(casePeriodSummary({...r,observedDate:baseDate}),null);
+});
+test('18 case windows require selected evidence and text opt-in for the AI preview',()=>{
+ const {pattern}=patternLink({ticker:'NDX',baseDate,caseIds:['sample']},'2023-11-01','2023-11-10','2023-11-17','2023-12-01');
+ const opts={requestId:'fixture',consent:true};
+ const [r]=appendPatternCase([],pattern,{consent:true,now,id:'case-period'}).records;
+ const original=structuredClone(r);
+ const summary=casePeriodSummary(r);
+ assert.match(summary,/비교 구간 2023-12-01 ~ 2024-01-02/);
+ assert.match(summary,/후속 1주 \(5 관측일\).*2023-11-10.*2023-11-17/);
+ assert.throws(()=>caseAIRequest(r,{...opts,consent:false,includeText:true}));
+ assert.doesNotMatch(JSON.stringify(caseAIRequest(r,opts)),/periodSummary|2023-11-10/);
+ assert.equal(caseAIRequest(r,{...opts,includeText:true}).context.periodSummary,summary);
+ for(const patch of [{evidence:''},{tickers:['SPX']},{body:'{}'},{body:'text'},{createdAt:'2020-01-01T00:00:00Z'}])
+  assert.equal(casePeriodSummary({...r,...patch}),null);
+ assert.deepEqual(r,original);
+});
