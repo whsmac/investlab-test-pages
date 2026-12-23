@@ -86,6 +86,21 @@ test('845 bounded one-time acquisition closed; original records/rights/holds pre
 
 test('current queue matches verified development IDs and preserves the 854 P4 and P5 boundaries',()=>{
  const counts={};
+ // Freeze the actual pre-2676 set. Only the two evidenced display IDs moved out.
+ const beforeDisplayReview='05 09 10 14-2 14-7 15 17 17-14 17-15 17-16 17-18 17-22 17-23 17-24 17-25 17-28 17-29 17-30 17-33 17-34 17-8 18 20-5 21-1 21-12 21-2 21-7 21-8 22-12 22-18 22-20 22-48 23-101 23-116 23-125 23-128 23-129 23-130 23-141 23-166 23-177 23-179 23-182 23-192 23-200 23-23 23-28 23-31 23-35 23-38 23-46 23-68 23-75 23-84 23-93 24 24-11 24-13 24-15 24-17 24-18 24-25 24-26 24-27 24-28 24-31 25-1 25-20 25-21 25-34 25-37 25-41 25-48 25-50 25-58 25-60 25-61 25-62 25-63 25-64 25-66 25-70 25-71 25-72 25-73 25-74 25-76 25-77 25-78 25-79 25-8 25-80 25-82 25-83 25-84 25-85 25-87 25-88 25-89 25-9 25-90 25-91 25-93 26 26-5 26-6 26-7 26-9 27-10 27-28 27-29 27-30'.split(' ');
+ const moved=['05','09'];
+ const stillHeld=q.filter(row=>row[4]==='P4-approval-dependent').map(row=>row[1]).sort();
+ assert.deepEqual([...stillHeld,...moved].sort(),beforeDisplayReview);
+ for(const id of moved){
+  const record=ledger.verified.find(e=>e.id===id);
+  assert.equal(record.previousRoute,'B');
+  const history=q.find(r=>r[1]===id)[5];
+  assert.ok(history.includes(id==='05'?'854':'852'));
+  assert.equal(record.operationalAcceptance,'pending');
+  assert.equal(record.original,rows.find(r=>r[0]===id)[2]);
+  assert.ok(record.evidence.some(e=>e.path==='tests/phase2-display-inventory.test.mjs'));
+  assert.ok(q.some(r=>r[1]===id&&r[4]==='P0-verified'&&r[5].includes('2676차')));
+ }
  for(const row of q)counts[row[4]]=(counts[row[4]]||0)+1;
  const verified=ledger.verified.map(x=>x.id).sort();
  assert.equal(verified.length,new Set(verified).size);
@@ -93,8 +108,8 @@ test('current queue matches verified development IDs and preserves the 854 P4 an
  assert.equal(verified.length,ledger.counts.developmentCompletionVerified);
  assert.ok(ledger.verified.every(x=>x.ci.result==='success'&&x.operationalAcceptance==='pending'));
  assert.deepEqual(counts,{
-  'P0-verified':verified.length,'P4-approval-dependent':112,
-  'P3-empirical-research':587-verified.length-112-80,
+  'P0-verified':verified.length,'P4-approval-dependent':110,
+  'P3-empirical-research':587-verified.length-110-80,
   'P5-preserve-collaboration':28,'P5-preserve-superseded':1,'P5-preserve-unconfirmed':51
  });
  assert.equal(ledger.counts.operationalAcceptanceVerified,0);
@@ -104,4 +119,4 @@ test('846 current B decision preserves consumed 845 scope, no 13F or new acquisi
 
 test('851 local-only preservation and differential verification policy',()=>{const a=JSON.parse(read('docs/phase2/local-only-verification-policy-20261220.json'));assert.deepEqual(q.filter(x=>x[4]===a.p5.category).map(x=>x[1]).sort(),a.p5.moved.map(x=>x.id).sort());assert.ok(a.p5.mixedLocalOnly.every(id=>q.some(x=>x[1]===id&&!x[4].startsWith('P5')&&x[5].includes('P5'))));assert.ok(a.p5.p0ExistingLocalEvidence.every(id=>q.some(x=>x[1]===id&&x[4]==='P0-verified')));assert.deepEqual(a.completion,{baseline:150,delta:0,operational:0});assert.equal(a.p5.retainOriginalText,true);assert.equal(a.p5.retainExistingCode,true);assert.equal(a.p5.completionOrOperationalAcceptance,false);assert.equal(a.holds.A05toA15,true);assert.equal(a.holds.OP01to57,true);for(const [key,v] of Object.entries(a.holds))if(!['A05toA15','OP01to57'].includes(key))assert.equal(v,false);for(const key of ['batchEnd','reuseUnchangedPassingEvidence','reportBatchEndOnly','criteriaBeforeExecution','stopRepeatedZeroIncrease'])assert.equal(a.verification[key],true);});
 
-test('854 zero-gain routing preserves P5 and finishes P2 naming review',()=>{assert.deepEqual(q.filter(x=>x[4]==='P2-functional-gap'),[]);for(const id of ['05','18'])assert.ok(q.some(x=>x[1]===id&&x[4]==='P4-approval-dependent'&&x[5].includes('854')));for(const id of ["24","23-35","23-88","24-11","24-15","24-16","23-116","23-130","17-23","09"])assert.ok(q.some(x=>x[1]===id&&['P3-empirical-research','P4-approval-dependent'].includes(x[4])&&x[5].includes('852')));for(const id of ['27-9','27-28'])assert.ok(q.some(x=>x[1]===id&&x[5].includes('표시 선호')));});
+test('854 zero-gain routing preserves P5 and finishes P2 naming review',()=>{assert.deepEqual(q.filter(x=>x[4]==='P2-functional-gap'),[]);for(const id of ['18'])assert.ok(q.some(x=>x[1]===id&&x[4]==='P4-approval-dependent'&&x[5].includes('854')));for(const id of ["24","23-35","23-88","24-11","24-15","24-16","23-116","23-130","17-23"])assert.ok(q.some(x=>x[1]===id&&['P3-empirical-research','P4-approval-dependent'].includes(x[4])&&x[5].includes('852')));for(const id of ['27-9','27-28'])assert.ok(q.some(x=>x[1]===id&&x[5].includes('표시 선호')));});

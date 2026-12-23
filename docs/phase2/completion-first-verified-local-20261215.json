@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-23",
-  "verifiedDevHead": "bbe52ef15cdc69e8a65ed90ddd7fb6b6f01cc9a2",
+  "verifiedDevHead": "4a74bc838334c01e0fde9661193a8f2ac8b44ba0",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -15716,6 +15716,150 @@
       "operationalAcceptance": "pending",
       "previousRoute": "C",
       "currentRoute": "A"
+    },
+    {
+      "id": "05",
+      "stage": "D8",
+      "original": "나스닥100·S&P500 명칭 우선 사용. 좁은 버튼·범례 등은 NDX·SPX 약어 허용",
+      "scope": "7개 시장예측 화면의 지수명 우선 표시와 약어 예외, 사건·지식센터·보고서 코드 분리",
+      "remaining": [
+        "공식 달력·실시간 시세·실기기 운영수용 별도"
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-research-labels.mjs",
+          "blob": "e7ffdc000082440478db3810d4bad020a697153e"
+        },
+        {
+          "path": "src/ui/phase2-research-display.mjs",
+          "blob": "cd191080b89f349b53797a3df80675300848fc25"
+        },
+        {
+          "path": "tests/phase2-display-inventory.test.mjs",
+          "blob": "a7d72d26fbab26ab3c4d548b2d97c016e9e67e12"
+        },
+        {
+          "path": "tests/phase2-research-display.test.mjs",
+          "blob": "0ce61cede96a6b026b68e9553bb4d3f44bbf2098"
+        },
+        {
+          "path": "tests/phase2-navigation.browser.test.mjs",
+          "blob": "6f828bbdbc459246f86bd0737793d0159617769e"
+        },
+        {
+          "path": "src/ui/phase2-event-notebook-panel.mjs",
+          "blob": "3f976149aabd26a814a7df04c951a9f415e3534f"
+        },
+        {
+          "path": "src/ui/knowledge-briefing-page.mjs",
+          "blob": "bff2520461365d70bfd6cfbaa2acc87bd252bea6"
+        },
+        {
+          "path": "src/ui/shared-knowledge-demo-panel.mjs",
+          "blob": "0514a5c2352b42e99e464a9b162051f71f7f2743"
+        },
+        {
+          "path": "src/ui/phase2-price-chart.mjs",
+          "blob": "f024662c1c90a42670feaf16619aa37e9fb2dffd"
+        },
+        {
+          "path": "src/analysis/shared-report-copy.mjs",
+          "blob": "2ee9262e435964dc5c2dd9f89c9989568652103d"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "56e03344e0554dde19ad6222811962274058bc51"
+        },
+        {
+          "path": "tests/shared-compose-context.browser.test.mjs",
+          "blob": "cb3aa73be0777f9d2b4df0fd90fd0bfff5ce0192"
+        },
+        {
+          "path": "tests/wave-panel-browser.mjs",
+          "blob": "04ab1f010cb9a750fb9c444e9e8ce6659b717d65"
+        }
+      ],
+      "ci": {
+        "runId": 51329239034,
+        "jobId": 158571895171,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact 4a74bc838334c01e0fde9661193a8f2ac8b44ba0 · isolated UI and navigation checks. 2676차 기록에 화면별 정적 검사 및 파동·Pilot 검사 수록."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A"
+    },
+    {
+      "id": "09",
+      "stage": "D2",
+      "original": "A·B·C·D 대신 직관적인 모델 명칭 사용. 좁은 공간에서는 약어 사용 및 인접 위치에 설명 배치",
+      "scope": "연구모델 설명형 명칭과 코드 병기, 비교·성과·방향 추적·연구 초안의 모델 표시",
+      "remaining": [
+        "E/F 실제 적용·실제 모델 성과 및 운영수용 별도"
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-research-labels.mjs",
+          "blob": "e7ffdc000082440478db3810d4bad020a697153e"
+        },
+        {
+          "path": "src/ui/phase2-research-display.mjs",
+          "blob": "cd191080b89f349b53797a3df80675300848fc25"
+        },
+        {
+          "path": "tests/phase2-display-inventory.test.mjs",
+          "blob": "a7d72d26fbab26ab3c4d548b2d97c016e9e67e12"
+        },
+        {
+          "path": "tests/phase2-research-display.test.mjs",
+          "blob": "0ce61cede96a6b026b68e9553bb4d3f44bbf2098"
+        },
+        {
+          "path": "tests/phase2-navigation.browser.test.mjs",
+          "blob": "6f828bbdbc459246f86bd0737793d0159617769e"
+        },
+        {
+          "path": "src/analysis/phase2-model-definitions.mjs",
+          "blob": "bfd96153640930dd3646e21b9520110edb9aaca3"
+        },
+        {
+          "path": "src/analysis/shared-compose-context.mjs",
+          "blob": "f9592ed1c3c65a188d2079ccf546b9cb76dfaef0"
+        },
+        {
+          "path": "src/ui/phase2-forecast-view-panel.mjs",
+          "blob": "19ec4c058eeacb93f4ac0e2fb06d1d0f73e92750"
+        },
+        {
+          "path": "src/ui/directional-tracking-panel.mjs",
+          "blob": "63a36ba8adb7cc00c80ba7b28794e96d7523ded5"
+        },
+        {
+          "path": "tests/forecast-view.browser.test.mjs",
+          "blob": "d160fde0c0a4cabbef671e1293abe12057449539"
+        },
+        {
+          "path": "tests/warning-review.browser.test.mjs",
+          "blob": "d197dad64971a13a16898401c57a6616b50aeed4"
+        },
+        {
+          "path": "tests/shared-compose-context.test.mjs",
+          "blob": "a906a1986f1390e206abf447318b0ccbf48b017d"
+        }
+      ],
+      "ci": {
+        "runId": 51329239034,
+        "jobId": 158571895171,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact 4a74bc838334c01e0fde9661193a8f2ac8b44ba0 · isolated UI and navigation checks. 2676차 기록에 화면별 정적 검사 및 파동·Pilot 검사 수록."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A"
     }
   ],
   "pending": [
@@ -15748,11 +15892,11 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 320,
+    "developmentCompletionVerified": 322,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 320,
-      "B": 106,
+      "A": 322,
+      "B": 104,
       "C": 61,
       "D": 48
     }
