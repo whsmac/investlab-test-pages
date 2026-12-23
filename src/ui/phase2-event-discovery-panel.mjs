@@ -21,7 +21,7 @@ import {setProcessEvent} from './phase2-event-process-panel.mjs';
 import {setRiskStudyEvent} from './phase2-event-risk-study-panel.mjs';
 import {reviewPriorDeclines,manualEventLevels,FOLLOW_WINDOWS,reviewIndexThresholds,discoverMoves,discoverSessionMoves,eventCountMatrix,movingAverageEvents,displayEventMovingAverages,monthlyFiveMA,eventPeriodStart,recentEventListRange,describeEventResearchCoverage,splitEventRows,resolveEventResearchRange,resolveEventThresholds,initialIndexWindowThreshold,describeMoveCounts,replayRollingMoveUpdate,createManualEventCandidate,EVENT_MAS,MA_CONFIRMATION_WINDOWS,summarizeMAConfirmation} from '../analysis/phase2-event-discovery.mjs';
 import {reviewMAOutcomes,discoverMAStructure,MA_STRUCTURE_KINDS,resolveMAStructureSelection} from '../analysis/phase2-ma-structure-events.mjs';
-import {reviewRetestDelay,reviewPeakRetests,reviewFailureDelay,reviewApproachOutcomes,reviewFirstLargeGain,recoveryCaseReview,discoverPeakRebound,PEAK_REBOUND_DEFAULTS,readPeakBreadth,reviewPeakBreadth} from '../analysis/phase2-peak-rebound.mjs';
+import {compareFailurePeriods,reviewRetestDelay,reviewPeakRetests,reviewFailureDelay,reviewApproachOutcomes,reviewFirstLargeGain,recoveryCaseReview,discoverPeakRebound,PEAK_REBOUND_DEFAULTS,readPeakBreadth,reviewPeakBreadth} from '../analysis/phase2-peak-rebound.mjs';
 import {describeManualVolume} from '../analysis/phase2-manual-event-csv.mjs';
 import {reviewCompoundIntersection,groupCompoundEvents,linkCompoundIndices} from '../analysis/phase2-compound-events.mjs';
 import {RISK_DOMAINS,describeLegacyMarketEvidence} from '../analysis/phase2-core-indicators.mjs';
@@ -78,6 +78,7 @@ function renderRecoveryCases(area,peak,rows){
  const outcomes={...labels,above:'전고점 초과',equal:'전고점 동률'};
  for(const x of retest.cases.slice().reverse())append(ret,'p','전고점 '+x.peak+' · 조정 '+x.start+' · 재접근 '+x.date+' ('+fmt(x.distancePct)+'%) · '+x.through+' '+outcomes[x.outcome]);
  renderRetestDelay(panel,peak,rows);
+ renderFailurePeriods(panel,peak,rows);
  const delayReview=reviewFailureDelay(peak,rows),review=delayReview.timing;
  const leadPanel=append(panel,'details','');
  leadPanel.dataset.failureTiming=peak.ticker;
@@ -1048,5 +1049,36 @@ function renderRecentHistory(area,rows,ticker,asOf){
    }
   }
   pick.onchange=()=>show();show();
+ };
+}
+
+function renderFailurePeriods(panel,peak,rows){
+ const box=append(panel,'details','');
+ box.dataset.failurePeriods=peak.ticker;
+ append(box,'summary','기간을 나눠 반등 실패 후보와 반대 사례 비교');
+ append(box,'p','조정 시작일부터 마지막 관측까지 한 기간에 속한 사례만 셉니다. 이전 고점은 당시 관측된 값만 사용합니다. 실제 경보 실적이나 예측 확률이 아닙니다.');
+ const split=append(append(box,'label','후반 시작일 '),'input','');
+ split.type='date';split.min='2000-01-01';split.max=peak.through;
+ const output=append(box,'div','');
+ output.setAttribute('role','status');
+ split.onchange=()=>{
+  output.replaceChildren();
+  if(!split.value)return;
+  let review;
+  try{review=compareFailurePeriods(peak,rows,split.value);}
+  catch(e){append(output,'p',e.message);return;}
+  append(output,'p','기준일에 걸친 사례 '+review.crossing.length+'건 · 연구 기간 전 시작 '+review.excluded+'건 제외');
+  for(const [name,part] of [['전반',review.before],['후반',review.after]]){
+   append(output,'h4',name+' · '+part.total+'건');
+   if(!part.total){append(output,'p','비교할 사례 없음');continue;}
+   const c=part.counts;
+   append(output,'p','저점 재이탈 · 사전 후보 있음 '+c.breakWith+'건 / 없음 '+c.breakWithout+'건 · 선행 관측 수 중앙값 '+(part.medianLead??'산출 보류'));
+   append(output,'p','전고점 회복 · 사전 후보 있음 '+c.recoveryWith+'건 / 없음 '+c.recoveryWithout+'건');
+   append(output,'p','결과 미확정 · 진행 중 '+c.open+'건 · 기한 종료 '+c.expired+'건 · 자료 공백 '+c['gap-interrupted']+'건');
+   const list=append(output,'details','');
+   append(list,'summary',name+' 사례별 관측일 보기');
+   const states={'lower-low':'저점 재이탈',recovered:'전고점 회복',expired:'기한 종료',open:'진행 중','gap-interrupted':'자료 공백'};
+   for(const x of part.cases.slice().reverse())append(list,'p','조정 '+x.start+' · 후보 '+(x.failure??'없음')+' · '+x.through+' '+states[x.status]+(x.observationsToEnd===null?'':' · 후보 후 '+x.observationsToEnd+'관측'));
+  }
  };
 }

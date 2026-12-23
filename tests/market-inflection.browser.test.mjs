@@ -1115,3 +1115,5 @@ test('macro credit transitions and reset',async()=>{
  }finally{await c.close();}
  }}finally{await b.close();}
 });
+
+import './phase2-peak-approach.browser.test.mjs';

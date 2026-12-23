@@ -265,3 +265,24 @@ test('a missing observation or cutoff removes an unresolved candidate once, neve
   assert.equal(intervals[2].entering,0);
  }
 });
+
+import {compareFailurePeriods} from '../src/analysis/phase2-peak-rebound.mjs';
+test('whole episodes only, inclusive second start and terminal boundary exclusion',()=>{
+ const d=data(),r=discoverPeakRebound(d,config(d));
+ const replay=i=>compareFailurePeriods(r,d,d[i].date);
+ assert.equal(replay(21).after.counts.breakWith,1);
+ assert.equal(replay(21).after.medianLead,2);
+ assert.equal(replay(29).crossing.length,1);
+ assert.equal(replay(29).before.total+replay(29).after.total,0);
+ assert.throws(()=>compareFailurePeriods(r,d,'2020-02-30'));
+ assert.throws(()=>compareFailurePeriods(r,d,'2021-01-01'));
+});
+test('a recovery after a candidate is a counterexample and a missing outcome stays unresolved',()=>{
+ for(const [tail,key] of [[[101],'recoveryWith'],[[84],'breakWithout'],[[null,84],'gap-interrupted'],[[],'open']]){
+  const d=rows([...Array(21).fill(100),90,85,93,97,...(key==='breakWithout'?[]:[93]),...tail]);
+  const r=compareFailurePeriods(discoverPeakRebound(d,config(d)),d,d[20].date);
+  assert.equal(r.after.counts[key],1);
+  assert.equal(r.after.medianLead,null);
+  assert.equal(r.actualAlerts,0);
+ }
+});

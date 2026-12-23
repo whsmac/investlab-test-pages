@@ -377,3 +377,34 @@ export function reviewRetestDelay(discovery,rows,{horizon=10,scenario=null}={}){
  });
  return {horizon,total:anchors.length,missing,overlap,samples,summary,openingComparison,gapCount:gaps.length,meanGapPct:mean(gaps.map(x=>x.gapPct)),modelEligible:false,actualAlerts:0};
 }
+
+// Partition whole episodes, never borrowing the resolution of a boundary case.
+export function compareFailurePeriods(discovery,rows,split){
+ req(okDate(split)&&split>='2000-01-01'&&split<=discovery.through,'비교 시작일을 연구 종료일 이내로 선택하세요.');
+ const index=new Map(rows.map((r,i)=>[r.date,i]));
+ const {cases,excluded}=recoveryCaseReview(discovery,rows);
+ const before=[],after=[],crossing=[];
+ for(const c of cases){
+  if(c.start<split&&c.through>=split){crossing.push(c);continue;}
+  const resolved=['lower-low','recovered'].includes(c.status);
+  const lead=c.failure&&resolved?index.get(c.through)-index.get(c.failure):null;
+  req(lead===null||Number.isInteger(lead)&&lead>0,'후보와 종료 관측 순서 오류');
+  (c.start<split?before:after).push({...c,observationsToEnd:lead});
+ }
+ function summarize(items){
+  const counts={breakWith:0,breakWithout:0,recoveryWith:0,recoveryWithout:0,open:0,expired:0,'gap-interrupted':0};
+  const leads=[];
+  for(const c of items){
+   if(c.status==='lower-low'){
+    if(c.failure){counts.breakWith++;leads.push(c.observationsToEnd);}
+    else counts.breakWithout++;
+   }else if(c.status==='recovered'){
+    if(c.failure)counts.recoveryWith++;else counts.recoveryWithout++;
+   }else counts[c.status]++;
+  }
+  leads.sort((a,b)=>a-b);
+  const n=leads.length;
+  return {counts,total:items.length,cases:items,medianLead:n?(leads[Math.floor(n/2)]+leads[Math.floor((n-1)/2)])/2:null};
+ }
+ return {split,before:summarize(before),after:summarize(after),crossing,excluded,actualAlerts:0,calendarVerified:false,modelEligible:false};
+}
