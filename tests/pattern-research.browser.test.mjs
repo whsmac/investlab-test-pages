@@ -141,7 +141,12 @@ test('827 explicit pattern episode history is preserved on date change, private 
  await gained.waitFor({state:'attached',timeout:5000});
  assert.match(await gained.textContent(),/공표 .*10:00:00Z.*가용 .*12:00:00Z.*early-only/);
  assert.equal(await timeline.locator('[data-phase=later] [data-interval-basis=gained]').count(),0);
+ const changes=p.locator('#episodeChangeLedger');
+ const firstInterval=changes.locator('details').first();
+ await firstInterval.locator('summary').click();
+ assert.match(await firstInterval.innerText(),/이탈 당시.*변동 0개 지표.*자료 추가 1.*R07.*기업 실적/s);
  await p.locator('#episodeContextConsent').uncheck();
+ assert.equal(await changes.count(),0);
  assert.equal(await timeline.count(),0);
  const pending=p.waitForEvent('download');await p.locator('#exportPatternArchive').click();const archive=JSON.parse(await readFile(await (await pending).path(),'utf8'));assert.equal(archive.format,'INVESTLAB_PATTERN_PRIVATE_ARCHIVE_V2');assert.equal(archive.episodeHistory.length,2);assert.equal(archive.modelEligible,false);
  await p.locator('#clearPattern').click();assert.equal(await resolution.count(),0);assert.equal(await p.locator('#savedEpisodeRows tr').count(),0);await p.locator('#patternSnapshotFile').setInputFiles({name:'private-synthetic.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(archive))});await p.waitForFunction(()=>document.querySelectorAll('#savedEpisodeRows tr').length===2);assert.equal(await p.locator('#saveEpisodeReview').isDisabled(),true);assert.equal(await p.locator('#savedEpisodeRows tr').first().getAttribute('data-saved-as-of'),rows[1538].date);assert.equal(await p.locator('#savedEpisodeRows tr').last().getAttribute('data-saved-as-of'),rows[1540].date);assert.deepEqual(errors,[]);

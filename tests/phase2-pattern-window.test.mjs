@@ -251,3 +251,21 @@ test('20-7 schedule coverage stops at the calendar boundary without changing the
 });
 
 import './phase2-advanced-pattern-factors.test.mjs';
+
+import {episodeChangeLedger} from '../src/analysis/phase2-pattern-window.mjs';
+test('19-15 and 19-16 count interval moves once and never move a later revision to the opening',()=>{
+ const {packet,baseline,prices,opt}=intervalFixture();
+ const read=()=>episodeChangeLedger(reviewPatternEpisodeContext(packet,baseline,prices,opt).evidence);
+ const before=read();
+ assert.deepEqual(before.map(x=>x.moved),[0,1,0]);
+ assert.deepEqual(before[1].domains,['R03']);
+ assert.deepEqual(before.map(x=>x.releases),[0,0,1]);
+ packet.risk.records=packet.risk.records.slice(0,2);
+ packet.risk.records.push({...packet.risk.records[1],versionId:'other',value:80,publishedAt:'2024-01-11T01:00:00Z',availableAt:'2024-01-11T01:00:00Z'});
+ const after=read();assert.deepEqual(after.slice(0,2),before.slice(0,2));
+ assert.equal(after[2].revised,1);assert.equal(after[2].moved,0);
+ const e=reviewPatternEpisodeContext(packet,baseline,prices,opt).evidence;
+ e.later[0].topics[1].domainIds.push('R03');
+ const x=episodeChangeLedger(e)[1];assert.equal(x.moved,1);
+ assert.equal(x.rows.find(r=>r.id==='I10').questions.length,2);
+});

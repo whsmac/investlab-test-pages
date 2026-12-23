@@ -1,3 +1,4 @@
+import {episodeChangeLedger} from '../analysis/phase2-pattern-window.mjs';
 import {mountPatternFlow} from './phase2-pattern-institution-flow.mjs';
 import {freezeAdvancedReplay,revealAdvancedReplay,compareFrozenSelections,pairedReplaySteps} from '../analysis/phase2-advanced-replay.mjs';
 import {macroChoices} from '../analysis/phase2-pattern-evidence-filter.mjs';
@@ -385,7 +386,9 @@ $('advancedFactorRun').onclick=()=>{
   const guide={'institution-flow':'기관 투자동향 파일과 지수, 구간 재비교 동의 확인',macro:'기관 전망·위험분야 비교에서 같은 지수의 자료 연결 필요',derivatives:'선물 연구에서 CFTC 자산운용사 ES·NQ 선물 전용 자료 연결 필요'};
   throw Error('자료 연결 미완료: '+r.missing.map(id=>guide[id]??ADVANCED_PATTERN_FACTORS.find(x=>x.id===id).label).join(', '));
  }
- if(r.status==='MISSING_SELECTED_FEATURES')throw Error('선택 요소 관측자료 부족 또는 지수 거래량 미제공 · 대체 없음');
+ if(r.status==='MISSING_SELECTED_FEATURES'){
+  advancedActive=true;throw Error('선택 요소 관측자료 부족 또는 지수 거래량 미제공 · 대체 없음');
+ }
  if(!['RESEARCH_ONLY','INSUFFICIENT_MATCHES'].includes(r.status))throw Error('선택 구간 연구자료 부족: '+r.status);
  advancedActive=true;$('advancedFactorStatus').textContent='별도 연구 '+r.queryStart+' ~ '+r.queryEnd+' · 실제 '+r.matchCount+'개 사례 / 후보 '+r.candidateCount+' · 독립 검증 전';
  function showEvidence(items,title){
@@ -511,7 +514,7 @@ $('analyze').onclick=()=>{if(!data)return;if(pendingDates()){previewDates();$('w
  features=buildTechnicalFeatures(s.rows.slice(0,range.endIndex+1),{includeVolume:s.priceBasis!=='index_close',maPeriods:RESEARCH_MA_PERIODS});const opts={maPeriods,asOf:range.end,queryEnd:range.end,priceBasis:s.priceBasis,window:range.length,horizon:Number($('horizon').value),crashThresholdPct:Number($('threshold').value),method:$('method').value,searchFrom:cutoff(),features,displayCount:Number($('caseCount').value)};
  const r=prepareResearchView(data,sym,opts);full=r;previewDates();setFormationEvidenceContext(r,sym);renderFormation(s,sym);contextOptions();patternExportOptions();
  const labels={RESEARCH_ONLY:'과거 사례 분석 완료 · 연구용',INSUFFICIENT_MATCHES:'유사 사례 부족 · 집계 통계 보류',INSUFFICIENT_HISTORY:'시세 이력 부족',MISSING_QUERY_SESSIONS:'현재 관측 구간 시세 누락',STALE_HISTORY:'시세 지연 · 분석 보류',UNAVAILABLE:'해당 종목 시세 확보 실패'};
- $('status').textContent=labels[r.status]||'분석 보류';if(!['RESEARCH_ONLY','INSUFFICIENT_MATCHES'].includes(r.status)){charts();return;}
+ $('status').textContent=labels[r.status]||'분석 보류';if(!['RESEARCH_ONLY','INSUFFICIENT_MATCHES'].includes(r.status)){charts();if(rangeReanalysis&&advancedActive)$('advancedFactorRun').click();return;}
  cases=r.matches.map((m,i)=>({...m,id:String(i+1),color:PATTERN_COLORS[i]}));for(const c of cases)caseButton($('topCases'),c);
  partialOptions=opts;$('partialNote').textContent='상세 부분구간을 열 때 계산합니다.';$('topCaseTitle').textContent='선택 '+$('caseCount').value+'건 중 실제 '+r.matches.length+'건';
  $('result').hidden=false;charts();add('유사 사례 수',fmt(r.matchCount,0)+' / '+$('caseCount').value+'건');add('과거 하락 관측 빈도',r.statistics?fmt(r.statistics.observedCrashFrequencyPct)+'%':'보류');add('이후 중앙 수익률',r.statistics?fmt(r.statistics.medianReturnPct)+'%':'보류');add('이후 10~90백분위',r.statistics?fmt(r.statistics.p10ReturnPct)+'% ~ '+fmt(r.statistics.p90ReturnPct)+'%':'보류');
@@ -640,6 +643,20 @@ function renderEpisodeEvidence(root,evidence,names,add,table,row){
  panel.id='episodeEvidenceTimeline';
  add(panel,'h3','이탈 당시와 이후에 확인된 자료');
  add(panel,'p','각 날짜 00:00 UTC까지 가용하다고 입력한 자료입니다. 같은 날 뒤늦게 나온 발표는 다음 비교 시점에 포함됩니다. 이탈만으로 급락이나 원인을 판단할 수 없습니다.');
+ const changes=add(panel,'section');changes.id='episodeChangeLedger';
+ add(changes,'h4','직전 확인 시점과 비교');
+ add(changes,'p','새 관측값이 달라진 지표만 변동으로 셉니다. 여러 질문에 연결돼도 같은 지표는 구간별 한 번만 셉니다. 자료 추가·만료와 과거 수치 수정은 따로 표시합니다.');
+ const labels={moved:'변동',flat:'불변',blocked:'비교 보류',revision:'개정',gained:'자료 추가',lost:'검토 불가'};
+ for(const x of episodeChangeLedger(evidence)){
+  const entry=add(changes,'details');entry.dataset.changeAt=x.to;
+  add(entry,'summary',(x.phase==='opening'?'이탈 당시':'사후')+' · '+x.from+' → '+x.to+' · 변동 '+x.moved+'개 지표 / '+x.domains.length+'개 분야');
+  add(entry,'p','자료 추가 '+x.gained+' · 검토 불가 전환 '+x.lost+' · 개정 '+x.revised+' · 추가 기관 발표 '+x.releases+'건');
+  for(const i of x.rows){
+   const delta=i.delta===null?'':' · '+(i.delta>0?'+':'')+fmt(i.delta,3)+' '+i.unit;
+   add(entry,'p',i.domain+' · '+i.label+' · '+labels[i.status]+delta+' · 검토 주제 '+i.questions.join(' / '));
+  }
+  if(!x.rows.length)add(entry,'p','새로 비교할 지표가 없습니다. 자료 부족을 위험 해소로 보지 않습니다.');
+ }
  for(const point of [evidence.opening,...evidence.later]){
   const opening=point===evidence.opening;
   const box=add(panel,'details');

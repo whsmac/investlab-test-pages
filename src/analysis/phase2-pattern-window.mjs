@@ -284,3 +284,23 @@ export function reviewOutcomeRepeat(result,actual){
  }
  return {count:matches.length,steps,descriptiveOnly:true,modelEligible:false};
 }
+
+// Summarize incremental observations, not cumulative comparisons to the opening.
+// A shared indicator can answer several questions but only counts once per interval.
+export function episodeChangeLedger(evidence){
+ return [evidence.opening,...evidence.later].map((point,index)=>{
+  const {interval}=point,rows=[];
+  for(const domain of interval.domains)for(const i of domain.items){
+   if(i.kind==='absent'||i.kind==='reused')continue;
+   const status=i.kind==='new-observation'?
+    (i.change===null?'blocked':i.change===0?'flat':'moved'):
+    ['gained','lost','revision'].includes(i.kind)?i.kind:'blocked';
+   const questions=point.topics.filter(t=>t.domainIds.includes(domain.id)).map(t=>t.label);
+   rows.push({id:i.id,label:i.label,domain:domain.id,questions,status,delta:i.change,unit:i.unit});
+  }
+  const moved=rows.filter(i=>i.status==='moved');
+  return {phase:index?'later':'opening',from:interval.from,to:interval.to,releases:interval.releases,rows,
+   moved:moved.length,domains:[...new Set(moved.map(i=>i.domain))],
+   revised:interval.revised,gained:interval.gained,lost:interval.lost};
+ });
+}
