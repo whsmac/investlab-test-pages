@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-24",
-  "verifiedDevHead": "975d58f6b1d5d7dda1d632992a7fddf258014756",
+  "verifiedDevHead": "d71bd35927753a75b78192583b6d45fbf02204e3",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -16380,6 +16380,108 @@
       "operationalAcceptance": "pending",
       "previousRoute": "B",
       "currentRoute": "A"
+    },
+    {
+      "id": "24-16",
+      "stage": "D7",
+      "original": "실제 지수 및 모델별 예측경로 그래프에 주요 시장 이벤트 표시; 상세조건: 실제 지수 위 이벤트 표식 및 간략 목록. 기존 시장예측 공통 그래프 적용 제안도 전체 승인 범위로 기록(시장 종합현황·과거 유사패턴 연구·시장 구조·중장기 전망 등 적용 가능한 그래프).",
+      "scope": "날짜가 있는 실제 지수 및 모델별 전망 경로에 주요 사건 표식·간략 목록·원문 연결. 08~12 공통 적용, 표시기간·분석일 제한 및 모델과 실제 지수 좌표 구분",
+      "remaining": [
+        "실제 발행 진위·예측성과·최초 가용성과 전체 사건 수집 및 영구 자료 운영 미검증. 23-88 전 연구 그래프는 별도"
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-statement-dates.mjs",
+          "blob": "041f1882b1121c0fbf65d7cda9a345b66259dbb4"
+        },
+        {
+          "path": "src/ui/phase2-statement-dates.mjs",
+          "blob": "878dd874e27715e11fafb1f04390ef8374394737"
+        },
+        {
+          "path": "src/ui/phase2-forecast-view-panel.mjs",
+          "blob": "74d7b546ec7487324267afa0796e203f05452b6b"
+        },
+        {
+          "path": "src/ui/market-overview-page.mjs",
+          "blob": "873858adc0fcd7be4297b46177e5aeadc4eee437"
+        },
+        {
+          "path": "src/ui/overview-continuous-panel.mjs",
+          "blob": "4c53993d10decf9ef34f870d58cb54c9379ac304"
+        },
+        {
+          "path": "src/ui/overview-case-detail-panel.mjs",
+          "blob": "aa9a3912499dcdd8e6a6c3f2d87a305d7c22f160"
+        },
+        {
+          "path": "src/ui/pattern-research-page.mjs",
+          "blob": "0651b0eb1bb9e61c90739b33027fa4d4c1deeb3a"
+        },
+        {
+          "path": "src/ui/pattern-correspondence.mjs",
+          "blob": "8b1b8945f4607c44f2c312b6a33102515ad5c00c"
+        },
+        {
+          "path": "src/ui/phase2-price-chart.mjs",
+          "blob": "799a12b7440fcf3a90d207d888ef63b13d0a1fdd"
+        },
+        {
+          "path": "src/ui/phase2-long-history-panel.mjs",
+          "blob": "4c5af0e8a381111009362676d90f1e4c11608fd7"
+        },
+        {
+          "path": "src/ui/phase2-event-discovery-panel.mjs",
+          "blob": "69903397d9290a9a438f4605c5d1e8f03e17951b"
+        },
+        {
+          "path": "src/ui/market-inflection-page.mjs",
+          "blob": "c11994dd9018ae5063f8cb2ca15fa40fd456bcf4"
+        },
+        {
+          "path": "scripts/replay-event-paths.mjs",
+          "blob": "9ecd08a6ab5817a35021f75d2b2e96a590739f0d"
+        },
+        {
+          "path": "scripts/replay-statement-dates.mjs",
+          "blob": "b4cf9651e51a16038c105e9cf119f1566cd1c24a"
+        },
+        {
+          "path": "tests/forecast-view.browser.test.mjs",
+          "blob": "7a7ca1dbb7332693d91d78b9e1e7d8bec2ac92fe"
+        },
+        {
+          "path": "tests/market-overview.browser.test.mjs",
+          "blob": "5656f20becc472c337cc08b4ad1227fc63ae4985"
+        },
+        {
+          "path": "tests/pattern-research.browser.test.mjs",
+          "blob": "7c2a77c9872ff2d1de4d1add475ee677d9d8c604"
+        },
+        {
+          "path": "tests/phase2-cash-deployment.browser.test.mjs",
+          "blob": "ffe9a3fa6694de525824baa0de127d7151ef4900"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "c77909f48dd6c11a6495107c8c64e2af5e8c3878"
+        },
+        {
+          "path": "tests/phase2-forecast-events.test.mjs",
+          "blob": "0424f36aba8d513a7da207d9bbb39796b97120e4"
+        }
+      ],
+      "ci": {
+        "runId": 51401063680,
+        "jobId": 158820273775,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact d71bd35927753a75b78192583b6d45fbf02204e3 · 08~12 발표·휴장 표시와 모델별 같은 날 전망점 좌표, 보관 지수 사후 모의 경로 12점 대조. 실발행 0건 · 2848차 판정 기록 참조."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A"
     }
   ],
   "pending": [
@@ -16412,11 +16514,11 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 330,
+    "developmentCompletionVerified": 331,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 330,
-      "B": 97,
+      "A": 331,
+      "B": 96,
       "C": 61,
       "D": 47
     }

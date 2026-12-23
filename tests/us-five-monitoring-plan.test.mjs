@@ -134,6 +134,16 @@ test('current queue matches verified development IDs and preserves the 854 P4 an
   }
   assert.ok(q.some(r=>r[1]==='24-17'&&r[4]==='P0-verified'&&r[5].includes('2834차')&&r[6].includes('자동수집/DB')));
  }
+ {
+  const record=ledger.verified.find(e=>e.id==='24-16');
+  assert.equal(record.previousRoute,'B');
+  assert.equal(record.original,rows.find(r=>r[0]==='24-16')[2]);
+  assert.equal(record.operationalAcceptance,'pending');
+  for(const path of ['src/ui/phase2-statement-dates.mjs','src/ui/phase2-forecast-view-panel.mjs','tests/forecast-view.browser.test.mjs','scripts/replay-event-paths.mjs']){
+   assert.ok(record.evidence.some(e=>e.path===path&&/^[a-f0-9]{40}$/.test(e.blob)));
+  }
+  assert.ok(q.some(r=>r[1]==='24-16'&&r[4]==='P0-verified'&&r[5].includes('2848차')&&r[6].includes('공통 그래프')));
+ }
  for(const id of moved){
   const record=ledger.verified.find(e=>e.id===id);
   assert.equal(record.previousRoute,'B');
@@ -162,4 +172,5 @@ test('846 current B decision preserves consumed 845 scope, no 13F or new acquisi
 
 test('851 local-only preservation and differential verification policy',()=>{const a=JSON.parse(read('docs/phase2/local-only-verification-policy-20261220.json'));assert.deepEqual(q.filter(x=>x[4]===a.p5.category).map(x=>x[1]).sort(),a.p5.moved.map(x=>x.id).sort());assert.ok(a.p5.mixedLocalOnly.every(id=>q.some(x=>x[1]===id&&!x[4].startsWith('P5')&&x[5].includes('P5'))));assert.ok(a.p5.p0ExistingLocalEvidence.every(id=>q.some(x=>x[1]===id&&x[4]==='P0-verified')));assert.deepEqual(a.completion,{baseline:150,delta:0,operational:0});assert.equal(a.p5.retainOriginalText,true);assert.equal(a.p5.retainExistingCode,true);assert.equal(a.p5.completionOrOperationalAcceptance,false);assert.equal(a.holds.A05toA15,true);assert.equal(a.holds.OP01to57,true);for(const [key,v] of Object.entries(a.holds))if(!['A05toA15','OP01to57'].includes(key))assert.equal(v,false);for(const key of ['batchEnd','reuseUnchangedPassingEvidence','reportBatchEndOnly','criteriaBeforeExecution','stopRepeatedZeroIncrease'])assert.equal(a.verification[key],true);});
 
-test('854 zero-gain routing preserves P5 and finishes P2 naming review',()=>{assert.deepEqual(q.filter(x=>x[4]==='P2-functional-gap'),[]);assert.ok(q.some(x=>x[1]==='18'&&x[4]==='P0-verified'&&x[5].includes('854')&&x[5].includes('2687차')));for(const id of ["24","23-35","23-88","24-11","24-15","24-16","23-116","23-130","17-23"])assert.ok(q.some(x=>x[1]===id&&['P3-empirical-research','P4-approval-dependent'].includes(x[4])&&x[5].includes('852')));for(const id of ['27-9','27-28'])assert.ok(q.some(x=>x[1]===id&&x[5].includes('표시 선호')));});
+test('854 zero-gain routing preserves P5 and finishes P2 naming review',()=>{assert.deepEqual(q.filter(x=>x[4]==='P2-functional-gap'),[]);assert.ok(q.some(x=>x[1]==='18'&&x[4]==='P0-verified'&&x[5].includes('854')&&x[5].includes('2687차')));for(const id of ["24","23-35","23-88","24-11","24-15","24-16","23-116","23-130","17-23"])assert.ok(q.some(x=>x[1]===id&&x[5].includes('852')&&
+ (id==='24-16'?x[4]==='P0-verified'&&x[5].includes('2848차'):['P3-empirical-research','P4-approval-dependent'].includes(x[4]))));for(const id of ['27-9','27-28'])assert.ok(q.some(x=>x[1]===id&&x[5].includes('표시 선호')));});
