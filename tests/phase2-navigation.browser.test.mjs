@@ -125,7 +125,8 @@ test('seven actual navigation destinations, active label, touch size and legacy 
  for(const id of destinationsByPage[file]??[]){
   const shortcut=p.locator('[data-alert-review="'+id+'"]');
   assert.ok(await shortcut.isVisible(),file+' '+id);
-  assert.ok((await shortcut.boundingBox()).height>=(width<=650?48:44));
+  const rect=await shortcut.boundingBox();
+  assert.ok(rect.height>=(width<=650?48:44),file+' '+id+' '+width+'px '+JSON.stringify(rect));
   await shortcut.click();
   const dialog=p.locator('#commonAlertDialog');
   assert.equal(await dialog.locator('details[open]').first().getAttribute('id'),id);

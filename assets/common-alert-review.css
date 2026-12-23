@@ -3,4 +3,9 @@
 .ca-review-links button{min-height:44px;max-width:100%;padding:8px 12px;white-space:normal;overflow-wrap:anywhere;font:inherit}
 .ca-review-links button:focus-visible{outline:2px solid #9dbbff;outline-offset:2px}
 #csChanges,#csElapsed{overflow-wrap:anywhere}
-@media(max-width:650px){.ca-review-links button,#csChanges summary,#csElapsed summary{font-size:17px;min-height:48px}}
+@media(max-width:650px){
+ /* The forecast and event panels also set per-ID desktop minimums. */
+ .ca-review-links button[data-alert-review],#csChanges summary,#csElapsed summary{
+  font-size:17px!important;min-height:48px!important;box-sizing:border-box
+ }
+}
