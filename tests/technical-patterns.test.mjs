@@ -28,3 +28,13 @@ test('partial window keeps exact observed dates and leaves leading remainder unm
 });
 
 test('fixed original cases remain scorable outside latest selection and never use future input',()=>{const features=buildTechnicalFeatures(rows),first=compareTechnicalPatterns(features,{...opts,maxMatches:5,minMatches:3}),same=fixedPatternDistances(features,first,first.matches);assert.deepEqual(same.map(x=>x.currentDistance),first.matches.map(m=>m.distancePct));const nextOpts={...opts,asOf:rows[1604].date,searchFrom:rows[1550].date,maxMatches:3,minMatches:3};const next=compareTechnicalPatterns(features,nextOpts),fixed=fixedPatternDistances(features,next,first.matches);assert.ok(first.matches.some(m=>!next.matches.some(n=>n.start===m.start&&n.end===m.end)));assert.equal(fixed.length,5);assert.ok(fixed.every(x=>x.status==='rescored'&&Number.isFinite(x.currentDistance)));assert.deepEqual(fixed,fixedPatternDistances(features.slice(0,1605),next,first.matches));const changed={...first.matches[0],historyPathPct:first.matches[0].historyPathPct.map(x=>x+1)};assert.equal(fixedPatternDistances(features,next,[changed])[0].status,'source-path-changed');const invalid={...first.matches[0],outcomeEnd:next.queryEnd};assert.equal(fixedPatternDistances(features,next,[invalid])[0].currentDistance,null);});
+
+test('20-5 revised intermediate observation of the original follow-up is held even if its endpoint is unchanged',()=>{
+ const features=buildTechnicalFeatures(rows),result=compareTechnicalPatterns(features,{...opts,maxMatches:5,minMatches:3});
+ const original=result.matches[0],copy=structuredClone(original);
+ copy.futurePathPct[1]+=1;
+ const [held,unchanged]=fixedPatternDistances(features,result,[copy,original]);
+ assert.equal(held.status,'outcome-path-changed');
+ assert.equal(held.currentDistance,null);assert.equal(held.distanceChange,null);
+ assert.equal(unchanged.status,'rescored');
+});

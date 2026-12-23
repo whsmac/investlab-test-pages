@@ -144,6 +144,9 @@ export function fixedPatternDistances(features,result,originalCases){
   if(result.cycle&&patternCalendarCycle(m.start,m.end,result.cycle.evaluationMonth).key!==result.cycle.key)return missing('cycle-mismatch');
   if(result.wave&&(confirmedWindowWave(history)?.key!==result.wave.key||confirmedWindowWave(query)?.key!==result.wave.key))return missing('wave-mismatch');
   if(!Array.isArray(m.historyPathPct)||m.historyPathPct.length!==window||history.some((x,i)=>!finite(m.historyPathPct[i])||Math.abs(pct(x.log-history.at(-1).log)-m.historyPathPct[i])>1e-7))return missing('source-path-changed');
+  if(!Array.isArray(m.futurePathPct)||m.futurePathPct.length!==horizon||
+   m.futurePathPct.some((v,i)=>!finite(v)||!finite(features[b+i+1].log)||Math.abs(pct(features[b+i+1].log-features[b].log)-v)>1e-7))
+   return missing('outcome-path-changed');
   const {distancePct}=patternDistance(history,query,periods,volumeUsed,weights);
   return {start:m.start,end:m.end,baselineRank:m.rank,baselineDistance:m.distancePct,currentDistance:distancePct,distanceChange:distancePct-m.distancePct,status:'rescored'};
  });

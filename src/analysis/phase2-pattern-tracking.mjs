@@ -25,13 +25,20 @@ export function freezePatternSnapshot(result,config){
  req(['RESEARCH_ONLY','INSUFFICIENT_MATCHES'].includes(result?.status)&&result.window===config.window&&result.horizon===config.horizon&&result.displayCount===config.caseCount&&result.method===config.method&&result.priceBasis===config.priceBasis&&result.maxDistancePct===config.distanceLimit&&result.crashThresholdPct===config.threshold,'완료된 동일 분석조건 필요');
  return validatePatternSnapshot({format:FORMAT,config:project({...config,effectivePeriods:result.periods,volumeUsed:result.volumeUsed,weights:result.weights},configKeys),queryStart:result.queryStart,queryEnd:result.queryEnd,queryPath:result.queryPathPct,cases:result.matches.map(m=>project(m,caseKeys)),summaryPath:result.statistics?result.future.map((r,i)=>({step:i,median:r.median,p10:r.p10,p90:r.p90})):null,modelEligible:false,firstAvailableVerified:false});
 }
+// Identical dates alone do not establish that a price path survived a revision.
+function changedPath(x,y){
+ const differs=(a,b)=>a.length!==b.length||a.some((v,i)=>Math.abs(v-b[i])>1e-7);
+ if(differs(x.historyPathPct,y.historyPathPct))return 'source-path-changed';
+ if(x.outcomeEnd!==y.outcomeEnd||differs(x.futurePathPct,y.futurePathPct))return 'outcome-path-changed';
+ return null;
+}
 export function comparePatternSnapshots(before,after){
  const a=validatePatternSnapshot(before),b=validatePatternSnapshot(after);
  req(configKeys.every(k=>k==='weights'?factorKeys.every(x=>a.config.weights[x]===b.config.weights[x]):k==='effectivePeriods'?JSON.stringify(a.config[k])===JSON.stringify(b.config[k]):a.config[k]===b.config[k])&&b.queryEnd>a.queryEnd,'동일 분석조건·실제 적용 항목의 이후 기준일 기록만 비교할 수 있습니다.');
  const key=m=>m.start+'|'+m.end,old=new Map(a.cases.map(m=>[key(m),m])),next=new Map(b.cases.map(m=>[key(m),m]));
  return [...new Set([...old.keys(),...next.keys()])].map(k=>{
- const x=old.get(k),y=next.get(k);
- return {start:(x??y).start,end:(x??y).end,priorRank:x?.rank??null,currentRank:y?.rank??null,priorDistance:x?.distancePct??null,currentDistance:y?.distancePct??null,distanceChange:x&&y?y.distancePct-x.distancePct:null,status:x&&y?'retained':x?'not-selected':'newly-selected'};
+ const x=old.get(k),y=next.get(k),changed=x&&y?changedPath(x,y):null;
+ return {start:(x??y).start,end:(x??y).end,priorRank:x?.rank??null,currentRank:y?.rank??null,priorDistance:x?.distancePct??null,currentDistance:y?.distancePct??null,distanceChange:x&&y&&!changed?y.distancePct-x.distancePct:null,status:changed??(x&&y?'retained':x?'not-selected':'newly-selected')};
  });
 }
 
@@ -57,7 +64,7 @@ export function appendFixedPatternObservation(baseline,checkpoints,history,rows)
  const latest=validatePatternSnapshot(checkpoints.at(-1));comparePatternSnapshots(a,latest);
  req(history.length===checkpoints.length-1||history.length===checkpoints.length,'비교 이력 불일치');
  for(let i=0;i<history.length;i++)req(history[i].queryEnd===checkpoints[i].queryEnd,'비교 기준일 불일치');
- const fixed=rows.map((r,i)=>{const m=a.cases[i],selected=latest.cases.find(x=>x.start===m.start&&x.end===m.end);req(r.start===m.start&&r.end===m.end&&r.baselineRank===m.rank&&r.baselineDistance===m.distancePct,'최초 사례 불일치');req(['rescored','missing-or-ineligible','missing-features','source-path-changed'].includes(r.status),'거리 검증 상태 오류');req(r.status==='rescored'?finite(r.currentDistance)&&r.currentDistance>=0&&r.distanceChange===r.currentDistance-m.distancePct:r.currentDistance===null&&r.distanceChange===null,'거리 검증 오류');if(selected&&r.status==='rescored')req(Math.abs(selected.distancePct-r.currentDistance)<1e-7,'현재 검색 거리 불일치');return {...r,currentRank:selected?.rank??null};});
+ const fixed=rows.map((r,i)=>{const m=a.cases[i],selected=latest.cases.find(x=>x.start===m.start&&x.end===m.end);req(r.start===m.start&&r.end===m.end&&r.baselineRank===m.rank&&r.baselineDistance===m.distancePct,'최초 사례 불일치');req(['rescored','missing-or-ineligible','missing-features','source-path-changed','outcome-path-changed','cycle-mismatch','wave-mismatch'].includes(r.status),'거리 검증 상태 오류');req(r.status==='rescored'?finite(r.currentDistance)&&r.currentDistance>=0&&r.distanceChange===r.currentDistance-m.distancePct:r.currentDistance===null&&r.distanceChange===null,'거리 검증 오류');if(selected&&r.status==='rescored')req(Math.abs(selected.distancePct-r.currentDistance)<1e-7,'현재 검색 거리 불일치');return {...r,currentRank:selected?.rank??null};});
  const entry={queryEnd:latest.queryEnd,rows:fixed};if(history.length===checkpoints.length){req(stableSnapshot(history.at(-1))===stableSnapshot(entry),'같은 기준일의 다른 추적 기록은 덮어쓰지 않습니다.');return history.slice();}return [...history,entry];
 }
 

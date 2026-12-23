@@ -99,3 +99,30 @@ test('20-5 cohort includes dropped cases with distances but skips both sides of 
  assert.equal(out[2].counts.returned,2);assert.equal(out[2].counts.missing,2);
  assert.equal(out[3].counts.same,1);assert.equal(out[3].previous,history[2].queryEnd);
 });
+
+test('20-5 same case dates with revised history, forward path or endpoint cannot masquerade as a distance change',()=>{
+ const original=freezePatternSnapshot(r,config);
+ const next=patch=>freezePatternSnapshot({...r,queryStart:'2026-02-01',queryEnd:'2026-02-07',matches:[{...m,distancePct:3,...patch}]},config);
+ for(const [patch,status] of [
+  [{historyPathPct:[-1,-1,-3,-4,0]},'source-path-changed'],
+  [{futurePathPct:[1,1,3,2,1]},'outcome-path-changed'],
+  [{outcomeEnd:'2020-01-15'},'outcome-path-changed']
+ ]){
+  const current=next(patch),[change]=comparePatternSnapshots(original,current);
+  assert.equal(change.status,status);
+  assert.deepEqual([change.priorDistance,change.currentDistance,change.distanceChange],[2,3,null]);
+  assert.equal(patternCheckpointRows(original,[current])[0].status,status);
+ }
+ assert.equal(comparePatternSnapshots(original,next({futurePathPct:[1+1e-9,2,3,2,1]}))[0].distanceChange,1);
+});
+test('20-5 changed followup and unavailable cycle or wave conditions survive a private archive round trip without a score',()=>{
+ const base=freezePatternSnapshot(r,config),next=freezePatternSnapshot({...r,queryStart:'2026-02-01',queryEnd:'2026-02-07',matches:[]},config);
+ for(const status of ['cycle-mismatch','wave-mismatch','outcome-path-changed']){
+  const row={start:m.start,end:m.end,baselineRank:1,baselineDistance:2,currentDistance:null,distanceChange:null,status};
+  const fixed=appendFixedPatternObservation(base,[next],[],[row]);
+  const archive=validatePatternArchive(makePatternArchive(base,[next],fixed));
+  const point=fixedCaseTimeline(base,archive.fixedHistory,1).rows[1];
+  assert.equal(point.status,status);assert.equal(point.previousDelta,null);
+  assert.equal(archive.modelEligible,false);
+ }
+});
