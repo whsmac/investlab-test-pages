@@ -1,5 +1,5 @@
 import {researchIndexLabel,researchModelLabel,researchObservationPeriod} from './phase2-research-labels.mjs';
-import {reportDiscussionSummary} from './shared-report-discussion-summary.mjs';
+import {reportDiscussionSummary,reportCopyContext} from './shared-report-discussion-summary.mjs';
 // Explicit local export of one validated synthetic report; no private workspace, AI call or network.
 import {readSharedReport,readReportContributions,REPORT_CONTRIBUTION_LABELS} from './shared-report-demo.mjs';
 import {readReportOverviewReference} from './shared-report-overview-reference.mjs';
@@ -34,10 +34,10 @@ export function reportCopyText(raw,{consent=false}={}){
   for(const x of h.items){const v=x.review,l=v.latest;lines.push(x.title+' · '+REPORT_CONTRIBUTION_LABELS[v.status]+' · 기간 내 검토 '+x.inPeriodCount+'회 / 전체 '+v.reviewCount+'회','원본 ID '+x.entryId+' · v'+l.version+' · '+l.asOf+' · '+researchIndexLabel(l.ticker)+' · '+l.mode+' · '+l.horizonDays+'일 · 동일 표본 '+l.n+'/'+l.plannedCount+'건','절대오차 감소 '+fmt(l.maeImprovement)+'%p · 방향 적중률 변화 '+fmt(l.directionChangePctPoints)+'%p');}
   lines.push('독립 검증·인과관계 미확인 · 모델·경보 반영 금지','');
  }
- const by=new Map(r.records.map(x=>[x.id,x])),selected=new Set(r.selectedIds);
+ const by=new Map(r.records.map(x=>[x.id,x]));
  lines.push('선택 자료 및 토의 순서 · 고유 원본 '+r.rootCount+'개 (독립 증거 아님)');
  for(const [i,id] of r.selectedIds.entries()){const x=by.get(id);lines.push((i+1)+'. '+(x.title||'제목 미지정')+' · '+names[r.stances[id]],'원본 ID '+x.id+' · '+x.created_at+' · 작성자 '+x.author_id,'연결 원본 '+(x.parent_ids.join(', ')||'없음'),x.body,'');}
- const others=r.records.filter(x=>!selected.has(x.id));if(others.length){lines.push(r.includeDiscussion?'연결 원본·당시 의견 및 AI 답변 (선택 외 맥락)':'연결 원본 (선택 외 계보)');for(const x of others)lines.push(x.id+' · '+x.created_at+' · '+(x.title||'제목 미지정'),'연결 원본 '+(x.parent_ids.join(', ')||'없음'),x.body,'');}
+ const others=reportCopyContext(r);if(others.length){lines.push(r.includeDiscussion?'연결 원본·당시 의견 및 AI 답변 (선택 외 맥락)':'연결 원본 (선택 외 계보)');for(const x of others)lines.push(x.id+' · '+x.created_at+' · '+(x.title||'제목 미지정'),'연결 원본 '+(x.parent_ids.join(', ')||'없음'),x.body,'');}
  if(r.notices.length){lines.push('합성 알림 기록');for(const n of r.notices)lines.push(n.title+' · v'+n.version+' · '+n.status,n.body);}
  const summary=reportDiscussionSummary(r);
  lines.push('찬반·미확인 쟁점 요약 (수동 분류 · 독립 근거 수 아님)');

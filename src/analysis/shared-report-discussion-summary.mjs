@@ -1,9 +1,33 @@
+// A frozen report may contain later records solely to prove period eligibility.
+// Only selected entries, their ancestors and requested discussions are shareable.
+export function linkedDiscussion(report,ids=report.selectedIds){
+ if(!report.includeDiscussion)return [];
+ const linked=new Set(ids),discussion=[];
+ for(const row of report.records){
+  if(!['feedback','ai_answer'].includes(row.entry_kind)||!row.parent_ids.some(id=>linked.has(id)))continue;
+  linked.add(row.id);
+  discussion.push(row);
+ }
+ return discussion;
+}
+
+export function reportCopyContext(report){
+ const selected=new Set(report.selectedIds);
+ const needed=new Set([...selected,...linkedDiscussion(report).map(row=>row.id)]);
+ // Validated records are in parent-before-child order.
+ for(let i=report.records.length-1;i>=0;i--){
+  const row=report.records[i];
+  if(needed.has(row.id))for(const parent of row.parent_ids)needed.add(parent);
+ }
+ return report.records.filter(row=>needed.has(row.id)&&!selected.has(row.id));
+}
+
 // Derived solely from an already validated frozen report; no inferred stance or independent evidence.
 export function reportDiscussionSummary(r){
  const by=new Map(r.records.map(x=>[x.id,x])),selected=new Set(r.selectedIds);
  const groups=['support','counter','uncertain'].map(stance=>({stance,rows:r.selectedIds.filter(id=>r.stances[id]===stance).map(id=>{const x=by.get(id);return {id,title:x.title||x.body.slice(0,70)};})}));
- const linked=new Set(selected),unclassified=[];
- if(r.includeDiscussion)for(const x of r.records)if(['feedback','ai_answer'].includes(x.entry_kind)&&x.parent_ids.some(id=>linked.has(id))){linked.add(x.id);if(!selected.has(x.id))unclassified.push({id:x.id,title:x.title||x.body.slice(0,70),kind:x.entry_kind});}
+ const unclassified=linkedDiscussion(r).filter(x=>!selected.has(x.id))
+  .map(x=>({id:x.id,title:x.title||x.body.slice(0,70),kind:x.entry_kind}));
  return {groups,unclassified,manualAgenda:r.agenda,independentEvidenceCount:null,modelEligible:false};
 }
 

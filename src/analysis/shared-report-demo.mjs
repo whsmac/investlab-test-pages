@@ -1,3 +1,4 @@
+import {linkedDiscussion} from './shared-report-discussion-summary.mjs';
 // Shared synthetic report assembly. No private drafts, forecast issuance, storage or email.
 import {briefingPeriod} from './knowledge-briefing.mjs';
 import {readSharedDemoPacket,SHARED_DEMO_FORMAT} from './shared-knowledge-lookup.mjs';
@@ -98,10 +99,7 @@ export function assembleSharedReport({records,kind,end,start,asOf,id,version=1,s
  for(const x of selectedIds){visit(by.get(x));demoLineage(eligible,x).rootIds.forEach(z=>roots.add(z));}
  // Capture only feedback/AI descendants of selected entries within the frozen cutoff.
  // They are context, not additional selected or independent evidence.
- if(includeDiscussion){
-  const linked=new Set(selectedIds);
-  for(const r of eligible)if(['feedback','ai_answer'].includes(r.entry_kind)&&r.parent_ids.some(id=>linked.has(id))){linked.add(r.id);visit(r);}
- }
+ for(const row of linkedDiscussion({records:eligible,selectedIds,includeDiscussion}))visit(row);
  // Selection eligibility must survive exact snapshot restoration in both modes.
  // Even without expanded discussion, preserve a minimal in-period descendant
  // and its ancestry if an older selected original otherwise loses eligibility.
