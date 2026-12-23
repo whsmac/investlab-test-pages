@@ -1,4 +1,4 @@
-import {replayPatternDates} from '../analysis/phase2-pattern-replay.mjs';
+import {replayPatternDates,comparePatternInputs} from '../analysis/phase2-pattern-replay.mjs';
 import {statementTracker} from './phase2-statement-dates.mjs';
 import {researchTradingPeriod} from './phase2-research-display.mjs';
 import {mountPatternModelChoices} from './phase2-pattern-model-choices.mjs';
@@ -527,7 +527,7 @@ function mountAdvancedReplay(root,result,source,history,options){
 const clear=(preserveRange=false)=>{cancelBatch();episodeSample=null;setResearchComposeSelection('09',null);clearAdvancedFactors(preserveRange);refreshReopen();clearExpandedPatternMaps();technicalController=null;linkedDisplayEvents=[];clearContext(preserveRange);setFormationEvidenceContext(null,null);$('pkCase').replaceChildren();$('pkCase').disabled=true;$('pfResults').replaceChildren();$('pfStatus').textContent='유사 패턴 분석 후 연구 결과 표시';closeCasePopup();selectedDetailId=null;$('openCasePopup').disabled=true;$('caseRawRows').replaceChildren();full=null;if(range&&series())$('latestWindow').disabled=false;cases=[];features=[];partialOptions=null;trackingEpoch++;clearFrozenPath();$('trackingRows').replaceChildren();$('batchPattern').disabled=$('comparePattern').disabled=true;selectedCases=new Set();$('pastOutcomePanel').hidden=true;clearFollowupChart('actualOutcomeChart');$('outcomeRepeat').replaceChildren();$('outcomeStatus').textContent='';$('overlayChoices').replaceChildren();$('result').hidden=true;$('caseDetail').hidden=true;for(const id of ['patternFollowupRows','matches','metrics','historyChart','futureChart','topCases','partialCases','caseCurrent','casePast','caseActualCurrent','caseActualPast','caseVolume','caseFuture','recentMap','mapLegend'])$(id).replaceChildren();$('futurePanel').hidden=true;$('pathOverview').replaceChildren();$('pathNote').textContent='';};
 const add=(label,value)=>{const div=document.createElement('div');div.className='metric';const s=document.createElement('span'),b=document.createElement('strong');s.textContent=label;b.textContent=value;div.append(s,b);$('metrics').append(div);};
 function caseButton(root,c){const b=document.createElement('button');b.type='button';b.dataset.detailCase=c.id;b.setAttribute('aria-pressed','false');b.style.borderLeft='4px solid '+c.color;const a=document.createElement('strong'),s=document.createElement('small');a.textContent=c.id+' · '+c.queryStart+' ~ '+c.queryEnd;s.textContent='↔ '+c.start+' ~ '+c.end+' · 거리 '+fmt(c.distancePct,2);b.append(a,s);b.onclick=()=>selectCase(c.id,true);root.append(b);}
-$('file').addEventListener('change',async()=>{const token=++generation;autoTrackingData=null;$('trackLaterAnalyses').checked=false;data=null;dataOrigin=null;refreshReopen();syncRange(null);clear();charts();$('analyze').disabled=true;$('source').textContent='';$('status').textContent='';try{const file=$('file').files[0];if(!file)return;if(file.size>5_000_000)throw Error('공개 연구자료 크기 제한 초과');const next=validateResearchDataset(JSON.parse(await file.text()),{maxRows:12000});if(token!==generation)return;data=next;dataOrigin='local';resetRange();sourceText();$('analyze').disabled=false;charts();refreshReopen();}catch(e){if(token===generation)$('status').textContent='자료 읽기 중단: '+e.message;}});
+$('file').addEventListener('change',async()=>{const token=++generation;clearPriorPrices();autoTrackingData=null;$('trackLaterAnalyses').checked=false;data=null;dataOrigin=null;refreshReopen();syncRange(null);clear();charts();$('analyze').disabled=true;$('source').textContent='';$('status').textContent='';try{const file=$('file').files[0];if(!file)return;if(file.size>5_000_000)throw Error('공개 연구자료 크기 제한 초과');const next=validateResearchDataset(JSON.parse(await file.text()),{maxRows:12000});if(token!==generation)return;data=next;dataOrigin='local';resetRange();sourceText();$('analyze').disabled=false;charts();refreshReopen();}catch(e){if(token===generation)$('status').textContent='자료 읽기 중단: '+e.message;}});
 for(const id of ['symbol','window','horizon','threshold','lookback','method','partLength','maProfile','caseCount'])$(id).addEventListener('change',()=>{const prev=range;
  if(id==='window'&&prev&&(pendingDates()||prev.endIndex+1<Number($('window').value))){
   $('window').value=PATTERN_PERIODS.includes(prev.length)?String(prev.length):'custom';
@@ -645,7 +645,7 @@ function closeCasePopup(){if($('casePopup').open)$('casePopup').close();restoreC
 $('openCasePopup').onclick=()=>{if(!selectedDetailId||$('caseDetail').hidden)return;$('casePopupContent').append($('caseDetail'));$('casePopup').showModal();selectCase(selectedDetailId);};
 $('closeCasePopup').onclick=closeCasePopup;$('casePopup').onclose=restoreCaseDetail;
 function trackingSnapshot(){return freezePatternSnapshot(full,{ticker:$('symbol').value,priceBasis:series()?.priceBasis,window:range.length,horizon:Number($('horizon').value),caseCount:Number($('caseCount').value),method:$('method').value,maProfile:$('maProfile').value,lookback:Number($('lookback').value),threshold:Number($('threshold').value),distanceLimit:8,source:data?.source});}
-function setBaseline(next){cancelBatch();autoTrackingData=null;$('trackLaterAnalyses').checked=false;$('trackLaterAnalyses').disabled=!next;baseline=next;clearFrozenPath();trackingHistory=[];fixedTrackingHistory=[];episodeHistory=[];resetCaseTimeline();renderEpisodeHistory();$('fixedTrackingRows').replaceChildren();$('fixedTrackingStatus').textContent='최초 사례 추적 기록 없음';$('trackingHistoryRows').replaceChildren();$('trackingHistoryStatus').textContent='현재 세션 비교기록 0건';$('trackingRows').replaceChildren();$('exportPattern').disabled=$('exportPatternArchive').disabled=$('clearPattern').disabled=!baseline;$('batchPattern').disabled=$('comparePattern').disabled=!baseline||!full||!['RESEARCH_ONLY','INSUFFICIENT_MATCHES'].includes(full.status);$('reviewFrozenPath').disabled=!baseline||!full;$('trackingStatus').textContent=baseline?'최초 기록 '+displayResearchTicker(baseline.config.ticker)+' · '+baseline.queryStart+' ~ '+baseline.queryEnd+' · '+baseline.cases.length+'개 사례 · 현재 탭 보존':'기준 기록 없음';}
+function setBaseline(next){clearPriorPrices();autoTrackingData=null;$('trackLaterAnalyses').checked=false;$('trackLaterAnalyses').disabled=!next;baseline=next;clearFrozenPath();trackingHistory=[];fixedTrackingHistory=[];episodeHistory=[];resetCaseTimeline();renderEpisodeHistory();$('fixedTrackingRows').replaceChildren();$('fixedTrackingStatus').textContent='최초 사례 추적 기록 없음';$('trackingHistoryRows').replaceChildren();$('trackingHistoryStatus').textContent='현재 세션 비교기록 0건';$('trackingRows').replaceChildren();$('exportPattern').disabled=$('exportPatternArchive').disabled=$('clearPattern').disabled=!baseline;$('batchPattern').disabled=$('comparePattern').disabled=!baseline||!full||!['RESEARCH_ONLY','INSUFFICIENT_MATCHES'].includes(full.status);$('reviewFrozenPath').disabled=!baseline||!full;$('trackingStatus').textContent=baseline?'최초 기록 '+displayResearchTicker(baseline.config.ticker)+' · '+baseline.queryStart+' ~ '+baseline.queryEnd+' · '+baseline.cases.length+'개 사례 · 현재 탭 보존':'기준 기록 없음';}
 $('freezePattern').onclick=()=>{try{++trackingEpoch;if(baseline)throw Error('기존 기준 기록을 먼저 저장하거나 연결 해제하세요.');setBaseline(trackingSnapshot());}catch(e){$('trackingStatus').textContent=e.message;}};
 $('clearPattern').onclick=()=>{++trackingEpoch;setBaseline(null);};
 $('exportPattern').onclick=()=>{if(!baseline)return;const raw=JSON.stringify(baseline,null,2),url=URL.createObjectURL(new Blob([raw],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='INVESTLAB-pattern-'+baseline.queryEnd+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);};
@@ -843,8 +843,30 @@ $('trackLaterAnalyses').onchange=()=>{
  $('trackingStatus').textContent=enabled?'다음 분석부터 같은 조건의 이후 기준일을 기록합니다.':'자동 추가를 껐습니다. 기존 비교 이력은 유지합니다.';
 };
 
+function clearPriorPrices(){
+ cancelBatch();
+ $('patternPriorPrices').value='';
+ $('patternInputDiff').replaceChildren();
+}
+$('clearPriorPrices').onclick=clearPriorPrices;
+$('patternPriorPrices').onchange=()=>cancelBatch();
+function showInputDifferences(r){
+ const box=$('patternInputDiff');
+ box.replaceChildren();
+ const note=document.createElement('p');
+ note.textContent=r.through+'까지 이전 '+r.previous+'건 · 현재 '+r.current+'건 · 다른 날짜 '+r.differences.length+'건';
+ box.append(note);
+ const labels={added:'추가',removed:'누락',open:'시가',high:'고가',low:'저가',close:'종가',volume:'거래량'};
+ for(const x of r.differences.slice(0,10)){
+  const row=document.createElement('p');
+  row.textContent=x.date+' · '+x.changed.map(k=>labels[k]).join(', ');
+  box.append(row);
+ }
+ if(r.differences.length>10)box.append('처음 10건만 표시합니다.');
+}
 function cancelBatch(message=''){
  batchId++;
+ if(!message)$('patternInputDiff').replaceChildren();
  $('cancelBatchPattern').hidden=true;
  $('batchPattern').disabled=$('comparePattern').disabled;
  $('batchPatternStatus').textContent=message;
@@ -858,7 +880,19 @@ $('batchPattern').onclick=async()=>{
  $('cancelBatchPattern').hidden=false;
  try{
   const archive=makePatternArchive(initial,previous,fixedTrackingHistory,episodeHistory);
-  const next=await replayPatternDates(input,archive,trackingSnapshot(),async(i,total,date)=>{
+  const prior=$('patternPriorPrices').files[0];
+  const viewSnapshot=trackingSnapshot();
+  $('patternInputDiff').replaceChildren();
+  if(prior){
+   if(prior.size>5000000)throw Error('이전 파일 용량 초과');
+   const raw=await prior.text();
+   if(!active())return;
+   const old=validateResearchDataset(JSON.parse(raw),{maxRows:12000});
+   const diff=comparePatternInputs(old,input,initial.config.ticker,(previous.at(-1)??initial).queryEnd);
+   showInputDifferences(diff);
+   if(diff.differences.length)throw Error('기존 구간의 시세 변경으로 일괄 기록을 보류했습니다.');
+  }
+  const next=await replayPatternDates(input,archive,viewSnapshot,async(i,total,date)=>{
    status.textContent=date+' · '+(i+1)+' / '+total+' 확인 중';
    await new Promise(resolve=>setTimeout(resolve,0));
    if(!active())throw Error('분석 또는 이력이 변경되어 일괄 기록을 취소했습니다.');
@@ -874,7 +908,7 @@ $('batchPattern').onclick=async()=>{
  finally{if(token===batchId)cancelBatch(status.textContent);}
 };
 $('comparePattern').onclick=()=>recordComparison(false);
-function recordComparison(automatic){try{const snapshot=trackingSnapshot(),r=comparePatternSnapshots(baseline,snapshot),next=appendPatternCheckpoint(baseline,trackingHistory,snapshot),fixed=appendFixedPatternObservation(baseline,next,fixedTrackingHistory,fixedPatternDistances(features,full,baseline.cases)),root=$('trackingRows');trackingHistory=next;fixedTrackingHistory=fixed;renderTrackingHistory();renderFixedTracking();root.replaceChildren();for(const m of r){const tr=document.createElement('tr');for(const v of [m.start+' ~ '+m.end,m.priorRank??'—',m.currentRank??'—',m.distanceChange===null?'미확인':fmt(m.distanceChange,2),trackingLabels[m.status]]){const td=document.createElement('td');td.textContent=v;tr.append(td);}root.append(tr);}$('trackingStatus').textContent=(automatic?'자동 추가 · ':'')+'최초 '+baseline.queryEnd+' → 현재 '+full.queryEnd+' · 동일 검색조건 · 미선택은 이탈 확정 아님';}catch(e){$('trackingRows').replaceChildren();$('trackingStatus').textContent=(automatic?'자동 추가 보류 · ':'')+e.message;}}
+function recordComparison(automatic){cancelBatch();try{const snapshot=trackingSnapshot(),r=comparePatternSnapshots(baseline,snapshot),next=appendPatternCheckpoint(baseline,trackingHistory,snapshot),fixed=appendFixedPatternObservation(baseline,next,fixedTrackingHistory,fixedPatternDistances(features,full,baseline.cases)),root=$('trackingRows');trackingHistory=next;fixedTrackingHistory=fixed;renderTrackingHistory();renderFixedTracking();root.replaceChildren();for(const m of r){const tr=document.createElement('tr');for(const v of [m.start+' ~ '+m.end,m.priorRank??'—',m.currentRank??'—',m.distanceChange===null?'미확인':fmt(m.distanceChange,2),trackingLabels[m.status]]){const td=document.createElement('td');td.textContent=v;tr.append(td);}root.append(tr);}$('trackingStatus').textContent=(automatic?'자동 추가 · ':'')+'최초 '+baseline.queryEnd+' → 현재 '+full.queryEnd+' · 동일 검색조건 · 미선택은 이탈 확정 아님';}catch(e){$('trackingRows').replaceChildren();$('trackingStatus').textContent=(automatic?'자동 추가 보류 · ':'')+e.message;}}
 describe();if(excludedPreset&&!patternRefRequested){const p=document.createElement('p');p.className='muted';p.textContent='요청하신 종목은 예측 대상에서 제외되어 나스닥100을 기본 표시합니다.';$('question').before(p);}if(!patternRefRequested)autoLoad();else refreshReopen();
 
 initIndexForwardPanel();

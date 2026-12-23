@@ -41,3 +41,21 @@ export async function replayPatternDates(data,archive,current,progress=()=>{}){
  }
  return makePatternArchive(baseline,next,fixed,episodeHistory);
 }
+
+// Compare the two provided editions, without treating either as the original publication.
+export function comparePatternInputs(before,after,ticker,through){
+ const a=before?.series?.[ticker],b=after?.series?.[ticker];
+ if(a?.status!=='ok'||b?.status!=='ok'||a.priceBasis!==b.priceBasis||before.source!==after.source||
+    before.calendar!==after.calendar||before.asOf>after.asOf)throw Error('이전 파일의 출처·대상·기준일을 확인하세요.');
+ const index=s=>new Map(s.rows.filter(r=>r.date<=through).map(r=>[r.date,r]));
+ const old=index(a),next=index(b);
+ if(!old.has(through)||!next.has(through))throw Error('두 파일에 마지막 기록일 시세가 모두 필요합니다.');
+ const fields=['open','high','low','close','volume'];
+ const differences=[];
+ for(const date of [...new Set([...old.keys(),...next.keys()])].sort()){
+  const x=old.get(date),y=next.get(date);
+  const changed=!x?['added']:!y?['removed']:fields.filter(k=>x[k]!==y[k]);
+  if(changed.length)differences.push({date,changed});
+ }
+ return {through,previous:old.size,current:next.size,differences,firstAvailableVerified:false};
+}
