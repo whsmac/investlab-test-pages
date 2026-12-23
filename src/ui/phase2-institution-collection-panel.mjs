@@ -1,3 +1,4 @@
+import {mountManualIntake,saveIntakeButton} from './institution-manual-intake.mjs';
 import {mountWatchlist} from './institution-watchlist.mjs';
 import {renderMissingReports} from './important-missing-reports.mjs';
 import {RECOVERED_INSTITUTIONS,PRIORITY_GROUPS,PRIORITY_DISCOVERY_LINKS,ADDITIONAL_RESEARCH_CANDIDATES,summarizeRecoveredInstitutions,ORIGINAL_REPORT_LIST_FORMAT,reviewOriginalReportList} from '../analysis/phase2-institution-registry.mjs';
@@ -60,6 +61,11 @@ function show(){
   }
  }
  filter.addEventListener('change',renderGroups);renderGroups();
+ const currentPacket=packet;
+ if(r.results.some(x=>x.origin==='manual'&&x.state==='review-pending'&&x.versionRef?.startsWith('sha256:')))saveIntakeButton(root,packet);
+ mountManualIntake(root,packet,r.manualRequests,()=>active()&&$('icConsent').checked&&packet===currentPacket,next=>{
+  packet=next;show();$('icIntakeSave')?.focus();
+ });
  if(!r.manualRequests.length)line(root,'p','현재 입력 기록에 수동 확보 요청 후보 없음 (실제 수집 성공을 의미하지 않음)');
  for(const j of r.manualRequests){const a=document.createElement('article');a.className='claim';line(a,'h3',j.title);line(a,'p',j.sourceName+' · 중요 · '+j.manualRequest.requestId);line(a,'p','발표일 '+(j.publishedAt??'미확인')+' · 최근 상태기록 '+(j.lastAttemptAt??'미확인'));line(a,'p','필요 자료: '+j.needed+' · 활용 목적: '+j.purpose);line(a,'p','실패 이유: '+j.manualRequest.reason);const link=line(a,'a','원문 확인');link.href=j.sourceUrl;link.target='_blank';link.rel='noopener noreferrer';link.referrerPolicy='no-referrer';line(a,'p','이용권한 범위에서만 수동 확보. 유료 구매 및 접근 제한 우회 금지. 사건 연구에 필요한 파일은 시장 이벤트 연구 → 선택 사건 → 연구노트 → 중요자료 수집실패에서 동일 상태 JSON을 선택한 뒤 참고파일로 직접 추가하세요.');root.append(a);}
  if(fedStatus){

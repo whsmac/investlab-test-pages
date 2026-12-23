@@ -215,3 +215,32 @@ test('27-28/30 personal selections separate from source data, manual review only
  assert.deepEqual(review,before);
  assert.equal(watchItem.enabled,true);
 });
+
+import {stageManualSource} from '../src/analysis/institution-manual-intake.mjs';
+test('21-8 local evidence marks review pending only, duplicate renamed file bound to earlier job',async()=>{
+ const events=[e(1,'transient-failure'),e(2,'transient-failure')];
+ const another={...job,id:'second',documentKey:'report-2'};
+ const data={format:'INVESTLAB_COLLECTION_LOCAL_V1',sources:[source],jobs:[job,another],events:[...events,...events.map(x=>({...x,id:x.id+'b',jobId:another.id}))]};
+ const opts={consent:true,asOf:'2024-02-01T00:00:00Z'};
+ const pdf=new File(['%PDF-1.5 synthetic'],'private.pdf',{type:'application/pdf'});
+ const next=await stageManualSource(data,job.id,pdf,opts);
+ assert.equal(data.events.length,4);
+ assert.equal(next.events.length,5);
+ assert.doesNotMatch(JSON.stringify(next),/private\.pdf|%PDF/);
+ const r=reviewCollectionPacket(next,opts);
+ assert.equal(r.results[0].state,'review-pending');
+ assert.equal(r.results[0].independentlyVerified,false);
+ assert.equal(r.missingReports.length,1);
+ await assert.rejects(stageManualSource(next,another.id,new File([pdf],'renamed.pdf',{type:pdf.type}),opts),/REQ-job/);
+ await assert.rejects(stageManualSource(next,job.id,pdf,opts),/등록 상태/);
+});
+test('21-8 no consent, blocked, future record, or incorrect bytes cannot resolve a job',async()=>{
+ const data={format:'INVESTLAB_COLLECTION_LOCAL_V1',sources:[source],jobs:[job],events:[e(1,'transient-failure'),e(2,'transient-failure')]};
+ const opts={consent:true,asOf:'2024-01-03T00:00:00Z'};
+ const pdf=new File(['%PDF-1.5 test'],'private.pdf',{type:'application/pdf'});
+ await assert.rejects(stageManualSource(data,job.id,pdf,{...opts,consent:false}));
+ await assert.rejects(stageManualSource({...data,events:[e(1,'rights-blocked')]},job.id,pdf,opts),/이용권한/);
+ await assert.rejects(stageManualSource({...data,events:[...data.events,e(4,'manual-submitted','later')]},job.id,pdf,opts),/이후/);
+ await assert.rejects(stageManualSource(data,job.id,new File(['invalid'],'photo.png',{type:'image/png'}),opts),/불일치/);
+ assert.equal(data.events.length,2);
+});

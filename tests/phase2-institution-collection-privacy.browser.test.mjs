@@ -9,6 +9,22 @@ test('collection view clears local input but preserves public registry, blocks d
  const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto(origin+'/institution-outlook.html');await p.locator('#institutionTab').selectOption('collection');await p.locator('#institutionCollectionReview > details > summary').click();const load=()=>p.locator('#icFile').setInputFiles({name:'fixture.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(packet))});
  const clean=async()=>{assert.equal(await p.locator('#icConsent').isChecked(),false);assert.equal(await p.locator('#icFile').isDisabled(),true);assert.doesNotMatch(await p.locator('#icResults').textContent(),/PRIVATE_SYNTHETIC/);assert.match(await p.locator('#icStatus').textContent(),/등록된 출처 4개/);assert.match(await p.locator('#icResults').textContent(),/독립 검증 0건/);};
  await clean();await p.locator('#icConsent').check();await load();await p.waitForFunction(()=>document.getElementById('icResults').textContent.includes('PRIVATE_SYNTHETIC_REPORT'));assert.match(await p.locator('#icStatus').textContent(),/자동수집 및 알림 미가동/);assert.match(await p.locator('[data-collection-coverage]').innerText(),/요청 정의 1건 · 상태 입력 1건 · 현재 보존 버전 0건 · 미점검 0건/);await p.locator('#icAcquisitionSummary details summary').filter({hasText:'현재 요청 상태 및 누적 입력 이력'}).click();assert.match(await p.locator('[data-collection-state="repeated-failure"]').innerText(),/반복 실패 1건/);assert.match(await p.locator('[data-collection-events]').innerText(),/과거 상태 입력 2건.*일시 실패 2/);
+ const intake=p.locator('#icIntake');
+ await intake.locator('summary').click();
+ const localFile=intake.locator('input[type=file]');
+ assert.equal(await localFile.isDisabled(),true);
+ await intake.locator('input[type=checkbox]').check();
+ await localFile.setInputFiles({name:'private-scan.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.6 fixture')});
+ await intake.locator('button').click();
+ const download=p.waitForEvent('download');
+ await p.locator('#icIntakeSave').click({timeout:6000});
+ const saved=JSON.parse(await readFile(await (await download).path(),'utf8'));
+ assert.equal(saved.events.at(-1).jobId,job.id);
+ assert.equal(saved.events.at(-1).kind,'manual-submitted');
+ assert.match(saved.events.at(-1).versionRef,/^sha256:[a-f0-9]{64}$/);
+ assert.doesNotMatch(JSON.stringify(saved),/private-scan|%PDF/);
+ assert.equal(await intake.count(),0);
+ assert.equal(await p.locator('#icResults [data-missing-reports]').count(),0);
  const retry=structuredClone(packet);
  retry.events=['manual-submitted','rejected','auto-acquired'].map((kind,i)=>({
   ...event(i+1),kind,versionRef:'repeat',at:new Date(Date.now()-[9,8,1][i]*86400000).toISOString()
