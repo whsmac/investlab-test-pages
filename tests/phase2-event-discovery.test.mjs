@@ -444,3 +444,38 @@ test('23-177 no gap bridging, stale follow-up or later endpoint promotion',()=>{
  event.follow[0].date=d[3].date;
  assert.equal(read(d[5].date)[0].counts.unmatched,1);
 });
+
+test('23-177 repeated IDs count once per ticker, retain same-day signals and hold conflicting horizons',()=>{
+ const d=rows(Array.from({length:61},(_,i)=>100+i));
+ const event={id:'a',ticker:'NDX',date:d[0].date,follow:makeFollow(d,0)};
+ const retry=structuredClone(event),other={...event,id:'b'};
+ const read=events=>followupBoard(events,d,{ticker:'NDX',through:d.at(-1).date,scopeEnd:d[0].date});
+ const full=read([event,retry,other,{...event,ticker:'SPX'}]);
+ assert.equal(full.total,2);
+ assert.equal(full.repeated,1);
+ assert.equal(full.other,0);
+ assert.deepEqual(full.periods.map(p=>p.counts.completed),[2,2,2,2,2,2]);
+ retry.follow[2].returnPct+=1;
+ for(const copies of [[event,retry],[retry,event]]){
+  const review=read(copies);
+  assert.deepEqual(review.periods.map(p=>p.counts.completed),[1,1,0,1,1,1]);
+  assert.equal(review.periods[2].records[0].observation,null);
+ }
+ retry.date=d[1].date;
+ assert.ok(read([event,retry]).periods.every(p=>p.records[0].ambiguous&&p.counts.unmatched===1));
+});
+
+test('23-177 a revised intermediate low or duplicated horizon cannot silently confirm a stale result',()=>{
+ const d=rows([100,103,105,106,110,115]);
+ const event={ticker:'NDX',id:'a',date:d[0].date,follow:makeFollow(d,0)};
+ const read=()=>followupBoard([event],d,{ticker:'NDX',through:d[5].date,scopeEnd:d[0].date}).periods;
+ d[2].close=90;
+ assert.equal(read()[0].counts.completed,1);
+ assert.equal(read()[1].counts.unmatched,1);
+ assert.equal(read()[2].records[0].observation,null);
+ event.follow=makeFollow(d,0);
+ assert.equal(read()[2].counts.completed,1);
+ event.follow.push({...event.follow[0]});
+ assert.equal(read()[0].counts.unmatched,1);
+ assert.equal(read()[1].counts.completed,1);
+});

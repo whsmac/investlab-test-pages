@@ -1,4 +1,4 @@
-import {FOLLOW_WINDOWS,splitEventRows} from './phase2-event-discovery.mjs';
+import {FOLLOW_WINDOWS,followEvent,splitEventRows} from './phase2-event-discovery.mjs';
 
 // Read the discovery engine's horizon records. Never fill a gap from a later segment.
 export function followupBoard(events,rows,{ticker,through,scopeEnd}){
@@ -9,11 +9,29 @@ export function followupBoard(events,rows,{ticker,through,scopeEnd}){
  }
  const last=prefix.at(-1)?.date;
  const daily=events.filter(e=>e.ticker===ticker&&e.follow?.some(f=>FOLLOW_WINDOWS.includes(f.sessions)));
- const periods=FOLLOW_WINDOWS.map(sessions=>{
+ // A retry is identifiable only by an explicit event ID within this ticker.
+ const groups=new Map();
+ for(const event of daily){
+  const key=typeof event.id==='string'&&event.id.trim()?event.id:Symbol();
+  if(!groups.has(key))groups.set(key,[]);
+  groups.get(key).push(event);
+ }
+ const targets=Array.from(groups.values(),copies=>{
+  const event=copies[0],location=positions.get(event.date);
+  const ambiguous=copies.some(e=>e.date!==event.date||e.kind!==event.kind||e.direction!==event.direction||e.period!==event.period);
+  if(location&&!location.expected)location.expected=followEvent(location.group,location.i);
+  return {event,copies,location,ambiguous};
+ });
+ const periods=FOLLOW_WINDOWS.map((sessions,index)=>{
   const counts={completed:0,pending:0,gap:0,unmatched:0,latest:0,afterScope:0};
-  const records=daily.map(event=>{
-   const location=positions.get(event.date);
-   const follow=event.follow.find(f=>f.sessions===sessions);
+  const records=targets.map(({event,copies,location,ambiguous})=>{
+   const expected=location?.expected[index];
+   // Require agreement with the actual input path, including its intermediate lows.
+   const consistent=!ambiguous&&expected&&copies.every(e=>{
+    const matches=e.follow.filter(f=>f.sessions===sessions);
+    return matches.length===1&&['status','date','returnPct','maxDrawdownPct'].every(k=>matches[0][k]===expected[k]);
+   });
+   const follow=consistent?expected:null;
    let state='unmatched',remaining=null;
    if(location&&follow){
     const {group,i,interrupted}=location;
@@ -28,9 +46,9 @@ export function followupBoard(events,rows,{ticker,through,scopeEnd}){
     }
    }
    counts[state]++;
-   return {event,state,remaining,observation:state==='completed'?follow:null};
+   return {event,ambiguous,state,remaining,observation:state==='completed'?follow:null};
   });
   return {sessions,counts,records};
  });
- return {ticker,periods,last,scopeEnd,total:daily.length,other:events.filter(e=>e.ticker===ticker).length-daily.length,calendarVerified:false};
+ return {ticker,periods,last,scopeEnd,total:targets.length,repeated:daily.length-targets.length,other:events.filter(e=>e.ticker===ticker).length-daily.length,calendarVerified:false};
 }

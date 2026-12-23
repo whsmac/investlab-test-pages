@@ -17,6 +17,7 @@ export function mountFollowupBoard(root,events,rows,options,{indexLabel,typeLabe
   if(!box.open||box.childElementCount>1)return;
   const board=followupBoard(events,rows,options);
   add(box,'p','일별 후속 관측 대상 '+board.total+'건 · 그 외 '+board.other+'건 제외. 같은 날의 여러 신호도 각각 셉니다. 입력 관측 수이며 공식 거래일은 미확인입니다.');
+  if(board.repeated)add(box,'p','동일 사건 ID 반복 입력 '+board.repeated+'건을 별도 집계하지 않았습니다. 사건 정보나 기간별 계산이 일치하지 않으면 대조를 보류합니다.');
   add(box,'p','사건 탐색 종료일 '+board.scopeEnd+' · 마지막 입력일 '+board.last+' · 각 사건의 시작 신호일 기준입니다. 종료일 이후 결과는 사후 자료입니다.');
   for(const {sessions,counts:c} of board.periods){
    add(box,'p',researchObservationPeriod(sessions)+' · 완료 '+c.completed+'건 · 대기 '+c.pending+'건 · 공백 '+c.gap+'건 · 대조 보류 '+c.unmatched+'건').dataset.followupPeriod=sessions;
@@ -39,8 +40,12 @@ export function mountFollowupBoard(root,events,rows,options,{indexLabel,typeLabe
    more.onclick=()=>{
     const end=Math.min(i+15,items.length);
     for(;i<end;i++){
-     const {event,state,remaining,observation:f}=items[i];
+     const {event,ambiguous,state,remaining,observation:f}=items[i];
      const line=add(list,'article');
+     if(ambiguous){
+      add(line,'p','사건 ID '+event.id+' · 사건 정보 충돌로 상세 연결 및 대조 보류');
+      continue;
+     }
      const button=add(line,'button',event.date+' · '+typeLabel(event));
      button.type='button';button.style.minHeight='44px';
      button.onclick=()=>show(event);
