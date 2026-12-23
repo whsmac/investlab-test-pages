@@ -24,3 +24,33 @@ test('845 independently checks consumed approval metadata, no new collection or 
 });
 
 test('846 only CFTC institutional route and decision metadata; invalid direction keeps plan unverified',()=>{const a=view(plan,inventory);assert.equal(a.institutionDecisionValid,true);assert.equal(a.rows[4].localRouteCount,2);assert.match(a.rows[4].source,/CFTC TFF ES·NQ/);assert.doesNotMatch(a.rows[4].source,/13F/);const bad=structuredClone(plan);bad.institutionSourceDecision.excluded13F=false;assert.equal(view(bad,inventory).planValid,false);});
+
+import {monitoringScope,tffReceiptText} from '../src/ui/us-five-monitoring-panel.mjs';
+const decision=read('hansuk-approval-1-5-20261221.json');
+const receipt=read('private-release-tff-20261224.json');
+const prior=read('us-five-one-time-approval-845-20261220.json');
+test('five recurring scopes match the later decision without enabling collection, model or alerts',()=>{
+ const d=decision.decisions.recurringCollection;
+ assert.equal(monitoringScope.date,decision.date);
+ assert.deepEqual(monitoringScope.sources,d.scope);
+ assert.deepEqual([d.authorized,d.collect13F,d.rightsGateRequired,d.pointInTimeRequired,d.sourceTermsUnverifiedBlocks],[true,false,true,true,true]);
+ const v=view(plan,inventory,prior,receipt);
+ assert.equal(v.rows.length,5);
+ for(const [i,pattern] of [/이용권/,/H.6 직접/,/오프라인/,/FINRA 이용조건/,/13F 제외/].entries())assert.match(v.rows[i].policy,pattern);
+ assert.equal(v.rows.filter(r=>r.evidence).length,1);
+ assert.match(v.rows[4].evidence,/2026-12-24.*12월 21일.*2행.*증감 8항목.*1건 일치.*미확인/);
+ assert.equal(v.rows[4].actualValue,null);
+ assert.equal(v.rows[4].observedAsOf,null);
+ assert.equal(v.actualRiskState,null);
+ assert.ok(!v.actualCollectionEnabled&&!v.recurringCollectionEnabled&&!v.modelEligible&&!v.morningReportEnabled);
+});
+test('TFF receipt cannot establish first availability, enable a model or display private data',()=>{
+ for(const patch of [{checkedOn:'2026-12-23'},{report:'combined'},{category:'dealer'},{observationDate:'2026-12-22'},
+  {publishedAt:'2026-12-24'},{verifiedAvailableAt:'2026-12-24'},{modelEligible:true},{historicalPointInTimeEligible:true},
+  {counts:null},{counts:{...receipt.counts,exactMatches:0}},{counts:{...receipt.counts,verifiedChanges:7}}]){
+  assert.equal(tffReceiptText({...receipt,...patch}),null);
+  assert.match(view(plan,inventory,prior,{...receipt,...patch}).rows[4].evidence,/기록 확인 불가/);
+ }
+ assert.equal(tffReceiptText(null),null);
+ assert.doesNotMatch(JSON.stringify(view(plan,inventory,prior,{...receipt,rows:['private-value']})),/private-value/);
+});
