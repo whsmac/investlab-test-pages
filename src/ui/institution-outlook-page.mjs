@@ -1,4 +1,4 @@
-import {institutionCoverage} from '../analysis/phase2-institution-group-summary.mjs';
+import {institutionCoverage,institutionScopeOptions,classifyInstitutionScope} from '../analysis/phase2-institution-group-summary.mjs';
 import {reviewCollectionPacket} from '../analysis/phase2-institution-collection.mjs';
 import {researchIndexLabel} from './phase2-research-display.mjs';
 import {institutionPublicationSince} from '../analysis/shared-compose-context.mjs';
@@ -710,7 +710,7 @@ function renderConversionChart(root,r,mode){
 
 // Transfer only the explicit, scoped gap list. The normal tab reset still clears
 // the uploaded forecasts, permissions, charts, source files and comparison state.
-function openMissingOutlooks(ids,asOf){
+function openMissingOutlooks(ids,asOf,condition){
  const scope=['institutionTicker','institutionUnit','institutionTarget','institutionPublicationMonths']
   .map(id=>$(id).selectedOptions[0].textContent);
  const collection=$('institutionCollectionReview');
@@ -722,6 +722,7 @@ function openMissingOutlooks(ids,asOf){
  box.style.overflowWrap='anywhere';
  const title=line(box,'h3','조회 조건 내 전망 입력 없음 · '+ids.length+'개 그룹');
  title.tabIndex=-1;
+ if(condition)scope[2]=condition;
  line(box,'p',scope.join(' · ')+' · 조회 시각 '+asOf);
  line(box,'p','비교 화면에 등록한 그룹 중 이 조건의 전망이 없는 명단입니다. 미발표 또는 수집 실패를 뜻하지 않습니다. 원문 확인 후 입력 자료를 갱신하세요.');
  const list=line(box,'ul','');
@@ -743,22 +744,40 @@ function showScopeCounts(latest,groups,asOf){
   out.replaceChildren();
   line(out,'p','등록 대상 '+(r.registered===null?'미연결':r.registered+'개')+' · 전망 입력 '+r.received+'개'+(r.matched===null?'':' · 등록 명단 일치 '+r.matched+'개 · 명단 밖 '+(r.received-r.matched)+'개'));
   if(r.registration){
-   const {missing,review,comparable}=r.registration;
-   line(out,'p','등록 그룹 중 수치 비교 조건 충족 '+comparable.length+'개 · 입력 후 비교 보류 '+review.length+'개 · 조회 조건 내 입력 없음 '+missing.length+'개');
-   line(out,'p','대상 기간 중 하나라도 조건을 충족한 그룹은 한 번만 셉니다. 입력이 없는 그룹은 자료수집에서 확인하세요. 미발표 여부는 판단하지 않습니다.');
-   if(missing.length){
-    line(out,'p','이동하면 전망 입력은 초기화되고 조회 조건과 미입력 그룹 ID만 자료수집 탭에 표시됩니다. 다른 탭으로 이동하면 명단도 지워집니다.');
-    const go=line(out,'button','자료수집에서 미입력 그룹 확인');go.type='button';
-    go.onclick=()=>{
-     if(go.isConnected&&activeReview()&&$('institutionConsent').checked)openMissingOutlooks(missing,asOf);
-    };
+   const scopes=institutionScopeOptions(latest,groups);
+   const registry=new Set(sources.map(s=>s.groupId));
+   const filter=line(line(out,'label','등록 명단 대조 범위 '),'select','');
+   filter.id='institutionRegistryScope';filter.style.maxWidth='100%';
+   filter.add(new Option('조회 조건 전체',''));
+   for(const [index,x] of scopes.entries()){
+    const basis=x.unit==='return_pct'?' · 기준 '+(x.baseDate??'미확인')+' / '+(x.baseValue??'미확인'):'';
+    filter.add(new Option(x.target+' · '+x.scenario+basis,String(index)));
    }
-   for(const [name,ids] of [['수치 비교 조건 충족',comparable],['입력 후 비교 보류',review]]){
-    if(!ids.length)continue;
-    const d=line(out,'details','');
-    line(d,'summary',name+' 그룹 ID · '+ids.length+'개');
-    line(d,'p',ids.join(' · ')).style.overflowWrap='anywhere';
+   const panel=line(out,'div','');panel.style.overflowWrap='anywhere';
+   function updateScope(){
+    panel.replaceChildren();
+    const scope=filter.value===''?null:scopes[Number(filter.value)];
+    const condition=scope?filter.selectedOptions[0].textContent:null;
+    const {missing,review,comparable}=scope?classifyInstitutionScope(scope,registry):r.registration;
+    if(condition)line(panel,'p','선택 조건 · '+condition+' · 등록 명단만 대조합니다. 그래프와 통계는 전체 조회 조건을 유지합니다.');
+    line(panel,'p','등록 그룹 중 수치 비교 조건 충족 '+comparable.length+'개 · 입력 후 비교 보류 '+review.length+'개 · 조회 조건 내 입력 없음 '+missing.length+'개');
+    if(!condition)line(panel,'p','대상 기간 중 하나라도 조건을 충족한 그룹은 한 번만 셉니다. 입력이 없는 그룹은 자료수집에서 확인하세요. 미발표 여부는 판단하지 않습니다.');
+    if(missing.length){
+     line(panel,'p','이동하면 전망 입력은 초기화되고 조회 조건과 미입력 그룹 ID만 자료수집 탭에 표시됩니다. 다른 탭으로 이동하면 명단도 지워집니다.');
+     const go=line(panel,'button','자료수집에서 미입력 그룹 확인');go.type='button';
+     go.onclick=()=>{
+      if(go.isConnected&&activeReview()&&$('institutionConsent').checked)openMissingOutlooks(missing,asOf,condition);
+     };
+    }
+    for(const [name,ids] of [['수치 비교 조건 충족',comparable],['입력 후 비교 보류',review]]){
+     if(!ids.length)continue;
+     const d=line(panel,'details','');
+     line(d,'summary',name+' 그룹 ID · '+ids.length+'개');
+     line(d,'p',ids.join(' · ')).style.overflowWrap='anywhere';
+    }
    }
+   filter.onchange=updateScope;
+   updateScope();
   }
   for(const x of r.buckets){
    const basis=x.unit==='return_pct'?' · 기준 '+(x.baseDate??'미확인')+' / '+(x.baseValue??'미확인'):'';

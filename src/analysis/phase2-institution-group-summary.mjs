@@ -42,11 +42,7 @@ export function institutionCoverage(latest,groups,sources=null){
  const received=new Set(latest.map(x=>x.record.groupId));
  const eligible=new Set(groups.flatMap(g=>g.comparedStatements.map(x=>x.groupId)));
  // Count a registered group only once, even across targets and divisions.
- const registration=registered===null?null:{missing:[],review:[],comparable:[]};
- for(const id of registered??[]){
-  const state=!received.has(id)?'missing':eligible.has(id)?'comparable':'review';
-  registration[state].push(id);
- }
+ const registration=classifyInstitutionScope({received,eligible},registered);
  const inside=ids=>registered===null?null:[...ids].filter(id=>registered.has(id)).length;
  return {registration,registered:registered?.size??null,received:received.size,matched:inside(received),
   buckets:groups.map(g=>{
@@ -72,4 +68,33 @@ export function latestInstitutionSources(latest,records,groups){
   }
  }
  return sources;
+}
+
+// Build from the visible releases, including range-only forecasts omitted from scoring.
+// Resolve the registry only for the requested slice, never a registry × target table.
+export function institutionScopeOptions(latest,groups){
+ const included=new Set(groups.flatMap(g=>g.comparedStatements.map(s=>s.statementId)));
+ const scopes=new Map();
+ for(const {record:r,currentStatementIds} of latest){
+  const {ticker,target,precision,scenario,unit}=r;
+  if(unit==='qualitative')continue;
+  const baseDate=unit==='return_pct'?r.baseDate:null;
+  const baseValue=unit==='return_pct'?r.baseValue:null;
+  const key=JSON.stringify([ticker,target,precision,scenario,unit,baseDate,baseValue]);
+  if(!scopes.has(key))scopes.set(key,{ticker,target,precision,scenario,unit,baseDate,baseValue,received:new Set(),eligible:new Set()});
+  const scope=scopes.get(key);
+  scope.received.add(r.groupId);
+  if(currentStatementIds.length===1&&included.has(r.id))scope.eligible.add(r.groupId);
+ }
+ return [...scopes.values()].sort((a,b)=>a.target.localeCompare(b.target)||a.scenario.localeCompare(b.scenario)||
+  (a.baseDate??'').localeCompare(b.baseDate??'')||a.baseValue-b.baseValue);
+}
+
+export function classifyInstitutionScope({received,eligible},registered){
+ const registration=registered===null?null:{missing:[],review:[],comparable:[]};
+ for(const id of new Set(registered)){
+  const state=!received.has(id)?'missing':eligible.has(id)?'comparable':'review';
+  registration[state].push(id);
+ }
+ return registration;
 }

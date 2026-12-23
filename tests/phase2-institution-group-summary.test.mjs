@@ -95,3 +95,31 @@ test('retain every simultaneous release, select by exact statement and omit prio
  assert.throws(()=>latestInstitutionSources(latest,rows.slice(3),[]));
  assert.ok(latestInstitutionSources(latest,rows,[]).every(x=>['held','conflict'].includes(x.state)));
 });
+
+import {institutionScopeOptions,classifyInstitutionScope} from '../src/analysis/phase2-institution-group-summary.mjs';
+import {readTargetDisplayPacket} from '../src/analysis/phase2-institution-outlook.mjs';
+function slices(rows,opts={}){
+ const settings={...options,...opts};
+ const {display,scorable}=readTargetDisplayPacket({format:'INVESTLAB_INSTITUTION_LOCAL_V1',records:rows},{consent:true,...settings});
+ const {latest}=inspectTargetDisplay(display,settings);
+ return institutionScopeOptions(latest.filter(x=>!opts.since||Date.parse(x.record.publishedAt)>=Date.parse(opts.since)),run(scorable,opts));
+}
+const classify=scope=>classifyInstitutionScope(scope,['g1','g1','g2']);
+test('scope separates targets, scenarios, registered groups and conflicting releases',()=>{
+ const rows=[a,b,{...a,id:'bear',scenario:'bear'},{...a,id:'duplicate',scenario:'bear'},
+  {...b,id:'later',target:'2024-12-31'},{...a,id:'outside',groupId:'other',target:'2024-12-31'}];
+ const result=slices(rows).map(classify);
+ assert.deepEqual(result,[{comparable:['g1','g2'],review:[],missing:[]},{comparable:[],review:['g1'],missing:['g2']},{comparable:['g2'],review:[],missing:['g1']}]);
+ assert.deepEqual(slices(rows.reverse()).map(classify),result);
+});
+test('range-only releases stay visible as held and old releases cannot fill a current gap',()=>{
+ const range={...b,id:'range',value:null,targetLow:90,targetHigh:125,publishedAt:'2024-02-01T00:00:00Z'};
+ const scopes=slices([a,b,range,{...a,id:'future',publishedAt:'2024-06-01T00:00:00Z'}],{since:range.publishedAt});
+ assert.equal(scopes.length,1);
+ assert.deepEqual(classify(scopes[0]),{comparable:[],review:['g2'],missing:['g1']});
+});
+test('returns with distinct bases never fill one another’s registry gaps',()=>{
+ const row={...a,unit:'return_pct',value:2,baseDate:'2023-12-28',baseValue:100};
+ const result=slices([row,{...row,id:'other',groupId:'g2',baseValue:101},{...row,id:'later',baseDate:'2023-12-29'}],{unit:'return_pct'});
+ assert.deepEqual(result.map(x=>classify(x).missing),[['g2'],['g1'],['g2']]);
+});
