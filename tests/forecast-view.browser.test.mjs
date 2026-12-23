@@ -103,6 +103,7 @@ test('D7 chart local import, filters, revision, date detail and privacy across f
    const priorInst={...inst,records:[{...inst.records[0],publishedAt:'2024-01-02T20:00:00Z'}]};
    await p.locator('#fiFile').setInputFiles(file(priorInst));
    await combined.filter({hasText:'기관 2%p'}).waitFor({state:'attached',timeout:6000});
+   assert.match(await combined.locator('[data-common-model="A"]').textContent(),/기관 대비 오차 감소 -3%p.*큼 1건.*보합 대비 오차 감소 0%p/s);
    assert.match(await combined.textContent(),/연결 자료 공통 1[/]1건.*국면 미연결/s);
    await p.locator('#fcFrom').fill('2024-01-13');await p.locator('#fcTo').fill('2024-01-20');
    assert.match(await p.locator('#fcStatus').textContent(),/공통 표본 0\/0건/);
@@ -427,6 +428,7 @@ test('745 paired cumulative error chart preserves fixed evaluation and exact cum
  await bridge.locator('input[type=file]').setInputFiles(file(warning));
  const warnings=bridge.locator('[data-warning-model="A"]');
  await warnings.waitFor({state:'attached',timeout:6500});
+ assert.match(await p.locator('#fpCommonPerformance [data-common-model="A"]').textContent(),/발령 경보 중 적중 1[/]3건.*발령 경보 중 오경보 2[/]3건/s);
  assert.match(await p.locator('#fpCommonPerformance [data-common-model="A"]').textContent(),/급락 포착 1[/]1건.*비급락 중 오경보 2[/]2건/s);
  assert.match(await warnings.textContent(),/급락 포착 1건.*오경보 2건/s);
  await p.locator('#fpFrom').fill('2024-03-12');

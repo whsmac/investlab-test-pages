@@ -37,3 +37,17 @@ test('22-5 prior changes compare only exact context and same horizon, explicit z
  assert.equal(r.common[0].changes[0].key,'industry');
  assert.throws(()=>structuralComparison(b,[b],[capture(make(24,'SPX'))]));
 });
+
+import {marketHorizonComparison} from '../src/analysis/phase2-horizon-research.mjs';
+test('22-4 market gaps and zero spreads retain independent dates and judgments',()=>{
+ for(const ticker of ['NDX','SPX']){
+  const a=capture(make(3,ticker,'2024-01-31',[0,0,0]),{...blank,risk:'severe',source:'fixture',judgment:'risk'});
+  const b=capture(make(12,ticker,'2024-01-31',[7,0,null]));
+  const rows=marketHorizonComparison(a,[b,capture(make(24,ticker)),a]);
+  assert.deepEqual(rows.map(r=>r.spread),[0,null,null]);
+  assert.deepEqual(rows.map(r=>r.targetDate),['2024-04-30','2024-07-31','2025-01-31']);
+  assert.deepEqual(rows[0].missing,[]);assert.equal(rows[1].record,null);
+  assert.deepEqual(rows[2].missing,['pessimistic','risk','judgment','source']);
+  assert.throws(()=>marketHorizonComparison(a,[a,capture(make(6,ticker,'2024-02-01'))]));
+ }
+});

@@ -93,7 +93,19 @@ export function commonPerformance(review,{regime=null,institution=null,warning=n
   const errors=included.map(x=>x.p.errors.find(e=>e.modelId===modelId));
   const mixed=new Set(errors.map(e=>JSON.stringify([e.modelVersion,e.parametersHash]))).size>1;
   if(!n||mixed)return {modelId,n,mixed};
-  return {modelId,n,mixed,version:errors[0].modelVersion,
+  // Compare each error with the reference for that exact period.
+  const compare=reference=>{
+   const gains=included.map((x,j)=>Math.abs(reference(x))-Math.abs(errors[j].errorPctPoints));
+   if(!gains.every(Number.isFinite))return null;
+   const better=gains.filter(g=>g>1e-9).length,worse=gains.filter(g=>g< -1e-9).length;
+   return {n,improvement:mean(gains),better,worse,equal:n-better-worse};
+  };
+  const comparisons={
+   flat:compare(x=>x.p.errors[0].flatErrorPctPoints),
+   growth:review.growthBenchmark?compare(x=>x.p.growthBenchmark?.errorPctPoints):null,
+   institution:institution?compare(x=>x.i.rows[0].institutionErrorPctPoints):null
+  };
+  return {modelId,n,mixed,comparisons,version:errors[0].modelVersion,
    mae:mean(errors.map(e=>Math.abs(e.errorPctPoints))),hits:errors.filter(e=>e.directionMatch).length,
    regimeHits:regime?included.filter(x=>x.g.predictions[modelId]===x.g.actual).length:null,
    alarm:alarms.find(x=>x.modelId===modelId)??null};

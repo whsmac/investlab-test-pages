@@ -1,4 +1,4 @@
-import {structuralComparison,changedStructuralRecord,captureHorizonResearch,compareHorizonResearch,compareStructuralHorizonResearch,horizonRole,HORIZON_RISK} from '../analysis/phase2-horizon-research.mjs';
+import {marketHorizonComparison,structuralComparison,changedStructuralRecord,captureHorizonResearch,compareHorizonResearch,compareStructuralHorizonResearch,horizonRole,HORIZON_RISK} from '../analysis/phase2-horizon-research.mjs';
 const $=id=>document.getElementById(id),add=(parent,tag,txt='')=>{const el=document.createElement(tag);el.textContent=txt;parent.append(el);return el;};
 const area=add($('longScenario'),'details');area.id='lsHorizonResearch';
 add(area,'summary','3개월~3년 전망 가정 비교 · 판단 근거');
@@ -6,7 +6,7 @@ add(area,'p','위 가정 비교 계산에서 선택한 기간의 지수 가정�
 const cl=add(area,'label',' 로컬 연구 메모 이용조건 확인'),consent=add(cl,'input');consent.type='checkbox';consent.id='hrConsent';cl.prepend(consent);
 const form=add(area,'fieldset');form.id='hrForm';add(form,'legend','선택 기간 기록');
 const contextLine=add(form,'p');contextLine.id='hrContext';
-const riskLabels={unknown:'미확인',low:'낮음',watch:'주의',warning:'경고'};
+const riskLabels={unknown:'미확인',normal:'정상',attention:'관심',severe:'심각',low:'낮음',watch:'주의',warning:'경고'};
 const riskWrap=add(form,'label','사용자 선언 위험 판단'),risk=add(riskWrap,'select');risk.id='hrRisk';
 for(const key of HORIZON_RISK){const o=add(risk,'option',riskLabels[key]);o.value=key;}
 const input=(id,label)=>{const wrap=add(form,'label',label),el=add(wrap,'textarea');el.id=id;el.maxLength=600;el.rows=2;return {wrap,el};};
@@ -63,6 +63,27 @@ function showStructuralChanges(summary){
   }
  }
 }
+function showMarketComparison(){
+ const rows=marketHorizonComparison(context,[...records.values()]);
+ if(!rows.some(x=>x.record))return;
+ const box=add(output,'section');box.id='hrMarketComparison';
+ add(box,'h4','기본 전망 가정 · 3개월부터 1년까지');
+ add(box,'p','같은 분석 기준일에서 각 목표일까지의 누적 등락 가정입니다. 위험과 판단은 사용자가 입력했으며 출처는 미검증입니다.');
+ const names={...scenarioNames,risk:'위험',judgment:'핵심 판단',source:'근거'};
+ const grid=add(box,'div');grid.className='hr-structural-grid';
+ for(const x of rows){
+  const cell=add(grid,'article');cell.dataset.marketMonths=x.months;
+  add(cell,'h5',horizonText(x.months)+' · '+x.targetDate);
+  if(!x.record){add(cell,'p','미기록');continue;}
+  for(const [i,label] of Object.values(scenarioNames).entries())
+   add(cell,'p',label+' '+(x.returns[i]===null?'미입력':x.returns[i]+'%'));
+  add(cell,'p','낙관−비관 차이 '+(x.spread===null?'산출 보류':x.spread.toLocaleString('ko-KR',{maximumFractionDigits:4})+'%p'));
+  add(cell,'strong','위험 '+riskLabels[x.record.risk]);
+  add(cell,'p','핵심 판단 '+(x.record.judgment||'미확인'));
+  add(cell,'p','근거 '+(x.record.source||'미확인'));
+  if(x.missing.length)add(cell,'p','미확인 항목 · '+x.missing.map(k=>names[k]).join(' / '));
+ }
+}
 function draw(){
  form.disabled=!draft||!consent.checked;clear.disabled=!records.size;remove.disabled=!draft||!records.has(draft.months);
  const role=draft?horizonRole(draft.months):'market';riskWrap.hidden=judgment.wrap.hidden=role!=='market';industry.wrap.hidden=environment.wrap.hidden=conditions.hidden=role!=='structural';
@@ -70,6 +91,7 @@ function draw(){
  output.replaceChildren();
  if(!context||!consent.checked)return;
  add(output,'p',(context.ticker==='NDX'?'나스닥100':'S&P500')+' · '+context.baseDate+' 기준 · 사용자 가정 기록 '+records.size+'/5');
+ showMarketComparison();
  for(const x of compareHorizonResearch(context,[...records.values()])){
   const card=add(output,'article');card.dataset.horizonResearch=String(x.months);
   add(card,'h4',horizonText(x.months)+' · '+roleText(x.role));add(card,'p','달력 목표일 '+x.targetDate);

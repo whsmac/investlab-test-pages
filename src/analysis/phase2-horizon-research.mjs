@@ -1,6 +1,6 @@
 import {LONG_HORIZONS,SCENARIOS,scenarioTargetDate} from './phase2-long-scenarios.mjs';
 const check=(ok,msg)=>{if(!ok)throw Error(msg);};
-export const HORIZON_RISK=Object.freeze(['unknown','low','watch','warning']);
+export const HORIZON_RISK=Object.freeze(['unknown','normal','low','attention','watch','warning','severe']);
 export const horizonRole=months=>{check(LONG_HORIZONS.includes(months),'기간 오류');return months<=12?'market':'structural';};
 const note=v=>{check(typeof v==='string'&&v.length<=600,'연구 메모 600자 이내');return v.trim();};
 const validReturn=v=>v===null||Number.isFinite(v)&&v>=-100&&v<=10000;
@@ -76,4 +76,17 @@ export function changedStructuralRecord(before,after){
  if(!before||after.role!=='structural')return false;
  const r=structuralComparison(after,[after],[before]);
  return r.common.some(x=>x.changes.length)||r.rows.some(x=>x.periods.some(p=>p.revisions.length));
+}
+
+export function marketHorizonComparison(context,records){
+ return compareHorizonResearch(context,records).filter(x=>x.role==='market').map(({months,targetDate,record})=>{
+  const returns=record?.returns??[null,null,null];
+  const [high,,low]=returns;
+  const missing=SCENARIOS.filter((_,i)=>returns[i]===null);
+  if(!record?.risk||record.risk==='unknown')missing.push('risk');
+  if(!record?.judgment)missing.push('judgment');
+  if(!record?.source)missing.push('source');
+  return {months,targetDate,record,returns,missing,
+   spread:high===null||low===null?null:high-low};
+ });
 }

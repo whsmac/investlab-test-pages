@@ -96,15 +96,22 @@ export function mountCommonPerformance(parent,model,fmt){
    if(c.institutionMae!==null)bases.push('기관 '+fmt(c.institutionMae)+'%p');
    add(box,'p','기준별 평균 절대오차 · '+bases.join(' · '));
    const rate=(n,d)=>d?n+'/'+d+'건 ('+fmt(n*100/d)+'%)':'해당 표본 없음';
+   add(box,'p','기준의 절대오차에서 모델의 절대오차를 뺀 평균입니다. 양수이면 모델의 오차가 더 작습니다.');
    for(const m of c.metrics){
     const card=add(box,'section');card.dataset.commonModel=m.modelId;
     add(card,'strong',model(m.modelId)+' · '+(m.mixed?'설정 혼합으로 비교 보류':m.version));
     if(m.mixed)continue;
     add(card,'p','방향 적중 '+rate(m.hits,c.n)+' · 평균 절대오차 '+fmt(m.mae)+'%p');
     if(regime)add(card,'p','가격 국면 적중 '+rate(m.regimeHits,c.n));
+    for(const [key,name] of [['institution','기관'],['flat','보합'],['growth','가상 상승']]){
+     const row=m.comparisons[key];
+     if(!row)continue;
+     add(card,'p',name+' 대비 오차 감소 '+fmt(row.improvement)+'%p · '+row.n+'건 중 오차 작음 '+row.better+'건 / 같음 '+row.equal+'건 / 큼 '+row.worse+'건');
+    }
     const a=m.alarm;
     if(a){
      add(card,'p','급락 포착 '+rate(a.tp,c.events)+' · 미탐 '+rate(a.fn,c.events)+' · 비급락 중 오경보 '+rate(a.fp,c.n-c.events));
+     add(card,'p','발령 경보 중 적중 '+rate(a.tp,a.tp+a.fp)+' · 발령 경보 중 오경보 '+rate(a.fp,a.tp+a.fp));
      add(card,'p',a.leadCount?'평균 선행기간 '+fmt(a.meanLeadSessions)+'개 선언 거래일 · 포착 '+a.leadCount+'건':'선행기간 산출 보류');
     }
    }

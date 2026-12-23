@@ -395,6 +395,19 @@ test('24-10 six selected models keep IDs, suppress only mixed settings and handl
  const r=pairedForecastReview(p,{...opt,models:['A','B','C','D','E','F']});
  const c=commonPerformance(r);
  assert.equal(c.metrics.length,6);assert.equal(c.metrics[5].mixed,true);
+ assert.equal(c.metrics[5].comparisons,undefined);assert.equal(c.metrics[4].comparisons.flat.n,c.n);
  assert.equal(c.metrics[5].mae,undefined);assert.equal(c.metrics[4].mae,5.5);
  assert.equal(c.metrics[0].regimeHits,null);assert.equal(c.institutionMae,null);
+});
+test('22-37 model error reductions and counts on exactly the linked cohort',()=>{
+ const s=allSources(),[a,b]=commonPerformance(s.review,s).metrics;
+ assert.deepEqual(a.comparisons.institution,{n:1,improvement:-3,better:0,worse:1,equal:0});
+ assert.equal(b.comparisons.institution.equal,1);
+ assert.equal(a.comparisons.flat.equal,1);
+ assert.deepEqual(b.comparisons.growth,{n:1,improvement:3,better:1,worse:0,equal:0});
+ const p=pairedForecastReview(packet(),opt);
+ for(const m of commonPerformance(p).metrics){
+  assert.equal(m.comparisons.growth,null);assert.equal(m.comparisons.institution,null);
+  const r=m.comparisons.flat;assert.equal(r.better+r.equal+r.worse,p.n);
+ }
 });

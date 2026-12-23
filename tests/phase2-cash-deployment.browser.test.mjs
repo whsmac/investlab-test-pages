@@ -143,6 +143,15 @@ test('22-5 structural assumptions and prior changes',async()=>{const b=await chr
  const at=id=>p.locator('#'+id);
  await p.locator('#lsHorizonResearch > summary').click();
  await at('hrConsent').check();await at('lsDate').fill('2024-01-31');
+ await at('lsTicker').selectOption('SPX');
+ for(const months of ['3','6','12']){
+  await at('lsHorizon').selectOption(months);
+  await at('ls-optimistic-index').fill(months);await at('ls-base-index').fill('0');await at('ls-pessimistic-index').fill('-2');
+  await at('lsRun').click();await at('hrRisk').selectOption('attention');
+  await at('hrJudgment').fill('가설 '+months);await at('hrSource').fill('합성');await at('hrSave').click();
+ }
+ assert.match(await at('hrMarketComparison').innerText(),/3개월.*차이 5%p.*6개월.*차이 8%p.*1년.*기준 0%.*차이 14%p.*위험 관심.*가설 12/s);
+ await at('lsTicker').selectOption('NDX');assert.equal(await at('hrMarketComparison').count(),0);
  for(const [months,rate] of [['24','21'],['36','33.1']]){
   await at('lsHorizon').selectOption(months);await at('ls-base-index').fill(rate);await at('lsRun').click();
   await at('hrIndustry').fill('산업 '+months);await at('hrEnvironment').fill('환경 '+months);
