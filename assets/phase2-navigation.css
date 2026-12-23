@@ -7,7 +7,7 @@
 .phase2-nav{font-size:0;line-height:1.4;display:block}.phase2-nav a{font-size:15px;display:inline-flex;align-items:center;min-height:44px;max-width:100%;margin:2px 3px 2px 0;padding:8px 10px;border-radius:7px;box-sizing:border-box;text-decoration:none;overflow-wrap:anywhere}.phase2-nav a[aria-current="page"]{background:#263b56;color:#edf3ff;font-weight:700;box-shadow:inset 0 -2px #80b6ff}.phase2-nav a:hover{text-decoration:underline}@media(max-width:650px){.phase2-nav{padding:6px}.phase2-nav a{font-size:16px;padding:8px;min-height:44px}}
 
 /* Common research navigation: improve readability without removing existing current-page semantics. */
-@media(max-width:650px){.phase2-nav a{font-size:17px;line-height:1.45;min-height:48px}}
+@media(max-width:1099px){.phase2-nav a{font-size:17px;line-height:1.45;min-height:48px}}
 
 /* Residual 294: selected primary controls; not a global form reset. */
 @media(max-width:650px){
@@ -123,3 +123,22 @@ dialog.phase2-finder{
 }
 .event-range-steps button:disabled{opacity:.55;cursor:default}
 .oe-markers-hidden [data-policy-date],.oe-markers-hidden [data-policy-observed]{display:none}
+
+/* Optional reading size, scoped to research text. Preserve chart and table geometry. */
+.phase2-reading-actions{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.phase2-reading-actions button{
+ flex:1 1 9em;min-width:0;min-height:48px;max-width:100%;padding:8px 10px;margin:0;
+ font:inherit;font-size:17px;line-height:1.45;white-space:normal;overflow-wrap:anywhere;
+ color:#edf4ff;background:#192b44;border:1px solid #7192bd;border-radius:8px;cursor:pointer
+}
+.phase2-reading-actions button[aria-pressed=true]{color:#102234;background:#b8e2ff;border-color:#b8e2ff}
+.phase2-reading-actions button:focus-visible{outline:3px solid #92c8ff;outline-offset:2px}
+@media screen{
+ .phase2-content.phase2-large-text :is(p,details>summary):not(table *,svg *,dialog *){
+  font-size:max(20px,1em)!important;line-height:1.6!important;overflow-wrap:anywhere
+ }
+ .phase2-content.phase2-large-text :is(h2,h3):not(table *,svg *,dialog *){
+  font-size:max(22px,1.2em)!important;line-height:1.45;overflow-wrap:anywhere
+ }
+ .phase2-content.phase2-large-text details>summary{min-height:48px}
+}

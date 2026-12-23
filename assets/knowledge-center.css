@@ -50,3 +50,19 @@ input:not([type=checkbox]),select{font:inherit;width:100%;min-width:0;background
 #quickPhotos summary{cursor:pointer;padding:12px 0}
 #quickPhotos label{display:block;min-width:0;margin-bottom:10px}
 #quickPhotos input{box-sizing:border-box;max-width:100%}
+
+/* Include optional sources, follow-up threads, photo controls and manual comparisons. */
+@media screen and (max-width:900px){
+ :is(#quickResearchEntry,#selectedDetail) :is(button,select,input:not([type=checkbox]),textarea,summary){
+  box-sizing:border-box;max-width:100%;min-width:0;min-height:48px;font-size:17px;line-height:1.5
+ }
+ :is(#quickResearchEntry,#selectedDetail) :is(p,label){font-size:17px;line-height:1.55;overflow-wrap:anywhere}
+ :is(#quickResearchEntry,#selectedDetail) :is(button,summary){white-space:normal;overflow-wrap:anywhere}
+ :is(#quickResearchEntry,#selectedDetail) :is(button,select,textarea){margin-block:4px}
+ #quickResearchEntry #quickDraftBody{font-size:18px;min-height:132px}
+ #quickResearchEntry label.check{display:flex;align-items:center;gap:8px;min-height:48px}
+ #quickResearchEntry label.check input{flex:none;width:24px;height:24px}
+ #quickResearchEntry input[type=file]::file-selector-button{font:inherit;min-height:44px;max-width:100%}
+ #quickDraftForm select,#strategyComparison select{width:100%}
+ #strategyComparison textarea{font-size:18px}
+}

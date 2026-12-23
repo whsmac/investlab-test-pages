@@ -14,7 +14,7 @@ function visible(node){
   && node.getClientRects().length>0 && getComputedStyle(node).visibility==='visible';
 }
 function moveTo(node){
- if(!node.hasAttribute('tabindex')&&node.tagName!=='SUMMARY'){
+ if(!node.hasAttribute('tabindex')&&!node.matches('summary,textarea')){
   node.tabIndex=-1;
   node.addEventListener('blur',()=>node.removeAttribute('tabindex'),{once:true});
  }
@@ -85,5 +85,23 @@ if(menu&&heading){
  search.setAttribute('aria-haspopup','dialog');
  search.onclick=()=>findSections(content,search);
  actions.append(skip,search);
- menu.prepend(actions);
+ const reading=element('div');
+ reading.className='phase2-reading-actions';
+ const zoom=action('본문 글자 키우기');
+ zoom.setAttribute('aria-pressed','false');
+ zoom.onclick=()=>{
+  const large=content.classList.toggle('phase2-large-text');
+  zoom.setAttribute('aria-pressed',String(large));
+  zoom.textContent=large?'기본 글자로 복원':'본문 글자 키우기';
+ };
+ reading.append(zoom);
+ const draft=content.querySelector('#quickDraftBody');
+ if(draft){
+  const write=action('간편 입력으로');
+  write.onclick=()=>{
+   if(visible(draft))moveTo(draft);
+  };
+  reading.append(write);
+ }
+ menu.prepend(actions,reading);
 }
