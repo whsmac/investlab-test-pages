@@ -24,8 +24,9 @@ function pricedSummary(ledger,prices,fx){
  return {value,cost:pricedCost,profit,rate,missing,complete,usdCash:ledger.cash.USD||0,krwCash:ledger.cash.KRW||0,
   totalKrw:complete&&Number.isFinite(fx)?(value+ledger.cash.USD)*fx+ledger.cash.KRW:null};
 }
-export function renderPortfolioDashboard({data,prices,fx,fxDate,selected,displayCurrency='KRW',asOf=null,allowPositionExport=false,redrawResearch=null}){
- renderPositionExport(null);
+export function renderPortfolioDashboard({data,prices,fx,fxDate,selected,displayCurrency='KRW',asOf=null,allowPositionExport=false,positionRevision=null,redrawResearch=null}){
+ const exportAllowed=allowPositionExport===true&&!!asOf&&!!positionRevision&&data.accounts.length>0&&$('portfolioPrivate')?.hidden===false;
+ if(!exportAllowed)renderPositionExport(null);
  if(asOf!==null)({data,prices,fx,fxDate}=historicalInputs({data,prices,fx,fxDate,asOf}));
  const mode=displayCurrency==='USD'?'USD':'KRW';
  const haveFx=Number.isFinite(fx)&&fx>0;
@@ -86,8 +87,8 @@ export function renderPortfolioDashboard({data,prices,fx,fxDate,selected,display
   chart:$('allocationChart'),legend:$('allocationLegend'),
   status:$('allocationStatus'),title:$('allocationAccount')
  });
- if(allowPositionExport===true&&asOf&&data.accounts.length&&!$('portfolioPrivate')?.hidden){
-  renderPositionExport(allocation,{asOf,authorized:true});
+ if(exportAllowed){
+  renderPositionExport(allocation,{asOf,authorized:true,revision:positionRevision});
  }
  renderCashConversion(allocation,{asOf,authorized:!$('portfolioPrivate')?.hidden&&data.accounts.length>0});
  const chosen=projectLedger(data,selected),holdingsBody=$('dashboardHoldings');holdingsBody.replaceChildren();

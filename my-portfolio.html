@@ -208,7 +208,7 @@ $('accounts').replaceChildren();for(const a of data.accounts){const s=projectLed
 $('status').textContent=data.accounts.length?'저장된 계좌 '+data.accounts.length+'개 · 거래 '+data.entries.length+'건 기준입니다.':'등록된 계좌가 없습니다. 계좌·매매 기록 관리에서 등록하세요.';
  if(asOf&&historyMarket){
   const snapshot=historicalSnapshot(data,asOf,historyMarket,'ALL',$('displayCurrency').value);
-  if(snapshot.available){renderPortfolioDashboard({data:snapshot.ledger,prices:snapshot.prices,fx:snapshot.fx,fxDate:snapshot.fxDate,selected,displayCurrency:$('displayCurrency').value,asOf,allowPositionExport:historyReady(),redrawResearch:render});
+  if(snapshot.available){renderPortfolioDashboard({data:snapshot.ledger,prices:snapshot.prices,fx:snapshot.fx,fxDate:snapshot.fxDate,selected,displayCurrency:$('displayCurrency').value,asOf,allowPositionExport:historyReady(),positionRevision:displayedCloudLedgerRevision,redrawResearch:render});
    $('asOfStatus').textContent=asOf+' 기준 · 원장 재현 · 종가·환율 실제 관측일 적용'+(snapshot.missing.length?' · 미확보: '+snapshot.missing.join(', '):'')+' · 현재 시세는 사용하지 않습니다.';}
   else{$('asOfStatus').textContent=snapshot.reason+' · 현재 투자현황으로 돌아왔습니다.';$('asOfDate').value=todayIso();asOf=null;renderPortfolioDashboard({data,prices:effectivePortfolioPrices(prices,personalQuotes),fx:portfolioFx,fxDate:portfolioFxDate,selected,displayCurrency:$('displayCurrency').value,redrawResearch:render});}
  }else renderPortfolioDashboard({data,prices:effectivePortfolioPrices(prices,personalQuotes),fx:portfolioFx,fxDate:portfolioFxDate,selected,displayCurrency:$('displayCurrency').value,redrawResearch:render});

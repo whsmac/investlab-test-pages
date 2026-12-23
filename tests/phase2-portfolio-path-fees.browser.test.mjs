@@ -29,7 +29,7 @@ for(const width of [1280,390,320])test('885 basic path fee panel '+width,async()
   const {renderPositionExport}=await import('/src/ui/phase2-position-export.mjs');
   const allocation={selected:'private',mode:'KRW',complete:true,total:900,rows:[
    {kind:'security',ticker:'SECRET',amount:650},{kind:'cash',amount:250}]};
-  window.showExport=authorized=>renderPositionExport(allocation,{asOf:'2024-01-31',authorized});
+  window.showExport=(authorized,revision='internal-revision',selected='private')=>renderPositionExport({...allocation,selected},{asOf:'2024-01-31',authorized,revision});
   window.showExport(false);
  },exportMarkup);
  const panel=page.locator('#positionExport');
@@ -39,10 +39,21 @@ for(const width of [1280,390,320])test('885 basic path fee panel '+width,async()
  const save=panel.locator('button');
  assert.ok(await save.isDisabled());
  await panel.locator('select').selectOption('growth');
+ await page.evaluate(()=>window.showExport(true));
+ assert.equal(await panel.locator('select').inputValue(),'growth');
+ assert.ok(await panel.evaluate(el=>el.open));
  const download=page.waitForEvent('download');
  await save.click();
  const bytes=await readFile(await (await download).path());
- assert.doesNotMatch(bytes.toString(),/private|SECRET/);
+ assert.doesNotMatch(bytes.toString(),/private|SECRET|internal-revision/);
+ await page.evaluate(()=>window.showExport(true,'internal-revision','ALL'));
+ assert.equal(await panel.locator('select').inputValue(),'');
+ assert.equal(await panel.evaluate(el=>el.open),false);
+ await panel.locator('summary').click();
+ await panel.locator('select').selectOption('leveraged');
+ await page.evaluate(()=>window.showExport(true,'new-revision','ALL'));
+ assert.equal(await panel.locator('select').inputValue(),'');
+ assert.ok(await save.isDisabled());
  await page.evaluate(()=>window.showExport(false));
  assert.equal(await panel.textContent(),'');
  const upload=page.locator('#ppTransfer');

@@ -1,12 +1,19 @@
 import {assetNames,makePositionTransfer} from '../analysis/phase2-position-transfer.mjs';
 
-export function renderPositionExport(allocation,{asOf,authorized=false}={}){
+// Retain selections on a quote-only redraw. Keep the session key out of the DOM and file.
+const rendered=new WeakMap();
+export function renderPositionExport(allocation,{asOf,authorized=false,revision=null}={}){
  const panel=document.getElementById('positionExport');
  if(!panel)return;
+ const available=authorized===true&&!!asOf&&!!revision&&allocation?.complete===true&&allocation.mode==='KRW'&&allocation.total>0;
+ const key=available?JSON.stringify([revision,asOf,allocation.selected,allocation.total,
+  allocation.rows.map(r=>[r.kind,r.ticker,r.quantity,r.amount])]):null;
+ if(available&&rendered.get(panel)===key&&!panel.hidden)return;
+ rendered.delete(panel);
  panel.hidden=true;
  panel.open=false;
  panel.replaceChildren();
- if(!authorized||!asOf||!allocation?.complete||allocation.mode!=='KRW'||!(allocation.total>0))return;
+ if(!available)return;
  const add=(root,tag,text)=>{
   const node=document.createElement(tag);
   node.textContent=text;
@@ -56,5 +63,6 @@ export function renderPositionExport(allocation,{asOf,authorized=false}={}){
   link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
  };
  refresh();
+ rendered.set(panel,key);
  panel.hidden=false;
 }
