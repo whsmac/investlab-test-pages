@@ -1,3 +1,4 @@
+import {researchModelLabel} from './phase2-research-display.mjs';
 import {extendTrackingObservations,TRACKING_OBSERVATION_FORMAT,reviewDirectionalTracking,readTrackingObservationPacket} from '../analysis/shared-directional-tracking.mjs';
 import {researchPeriodLabel} from '../analysis/phase2-common-contracts.mjs';
 const $=id=>document.getElementById(id),line=(root,tag,s)=>{const e=document.createElement(tag);e.textContent=s;root.append(e);return e;};
@@ -31,6 +32,20 @@ $('dtRun').onclick=async()=>{clear();const g=epoch;try{
   const msg='누적 '+update.packet.observations.length+'건 · 추가 '+update.added+'건 (이전 공백 '+update.backfilled+'건) · 중복 제외 '+update.repeated+'건';
   line(root,'p',msg+' · 이번 입력으로 비교 가능해진 구간 '+(update.completed.map(n=>n+'관측일').join(', ')||'없음')).id='dtUpdate';
  }
+ const pre=r.original,comparison=pre.comparison;
+ const original=line(root,'details','');original.id='dtOriginal';original.style.overflowWrap='anywhere';
+ line(original,'summary','사전 근거와 모델별 판단 확인');
+ line(original,'p','입력된 발행 시각 '+pre.issuedAt+' · 자료 기준 '+comparison.inputAvailableThrough);
+ line(original,'p','계획 '+pre.targetFrom+' ~ '+pre.targetTo+' · 입력 출처 '+comparison.sourceRef);
+ line(original,'p','기준 종가 '+pre.referenceClose+' · 기간 중 종가 '+Number(comparison.boundary.toPrecision(12))+(pre.direction==='up'?' 이상':' 이하'));
+ for(const [label,key] of [['근거','rationale'],['반대 근거','counterEvidence'],['무효화 조건','invalidation']])
+  line(original,'p',label+' · '+pre.context[key]);
+ line(original,'p','경보 판단 기준 '+num(100*pre.decisionThreshold)+' · 입력 확률은 독립 검증 전입니다.');
+ for(const m of pre.declaredModelResults){
+  line(original,'p',researchModelLabel(m.modelId)+' · '+m.modelVersion+' · '+num(100*m.declaredProbability)+' · '+(m.thresholdMet?'기준 충족':'기준 미달')+' · 기록 '+m.recordedAt);
+ }
+ const agreement={all:'모두 충족',none:'모두 미달',split:'모델별 판단 엇갈림'};
+ line(original,'p',comparison.agreement===null?'판단 일치 비교 보류'+(!comparison.sameInput?' · 입력 자료 다름':'')+(!comparison.atIssue?' · 기록 시각 차이':''):agreement[comparison.agreement]);
  const states={'not-reached':'기간 중 미도달','at-end':'종료 시점에도 충족','inside-only':'기간 중 도달 후 종료 시 미충족'};
  line(root,'p','기준일 대비 '+(r.direction==='up'?'상승':'하락')+' '+num(r.movePct)+' 기준 · 같은 경보의 누적 구간입니다.');
  for(const c of r.checkpoints){
@@ -45,6 +60,22 @@ $('dtRun').onclick=async()=>{clear();const g=epoch;try{
   line(a,'p',m.intervalStart+'부터 이번 구간 종료일까지 '+num(m.intervalReturnPct));
   line(a,'p',states[m.state]+(m.firstHit?' · 최초 기준 충족 '+m.firstHit:''));
   line(a,'p','구간 전체 자료 가용 시각(입력 기준) '+m.knownAt);
+ }
+ const span=r.spans;
+ const stop={end:'계획 기간 종료',pending:'관측 대기',gap:'자료 누락으로 집계 중단'};
+ const summary=line(root,'div','');summary.id='dtSpans';
+ line(summary,'h4','급등·급락 기준의 연속 충족 구간');
+ line(summary,'p','기준일 이후 연속 자료 '+span.count+'건 · '+stop[span.stop]+(span.next?' ('+span.next+')':''));
+ if(span.count){
+  line(summary,'p',span.through+'까지 충족 '+span.hitCount+'개 관측일 · '+span.runs.length+'구간 · 최장 '+span.longest+'개 관측일');
+  line(summary,'p','기준을 벗어난 종가가 확인될 때만 구간을 닫습니다. 각 구간은 새 경보나 별도 적중으로 세지 않습니다.');
+  for(const x of span.runs){
+   const detail=line(summary,'details','');
+   line(detail,'summary',x.start+' ~ '+x.last+' · '+x.length+'개 관측일 · '+(x.exit?'기준 이탈 '+x.exit:'이탈 미확인'));
+   line(detail,'p','기준일 대비 최대 '+(r.direction==='up'?'상승':'하락')+' '+num(x.peakChangePct)+' · '+x.peakDate);
+   line(detail,'p','입력 자료로 시작을 확인할 수 있는 시각 '+x.startKnownAt);
+   if(x.exit)line(detail,'p','입력 자료로 이탈을 확인할 수 있는 시각 '+x.exitKnownAt);
+  }
  }
  if(r.rangeReview){
   const x=r.rangeReview,states={unknown:'비교 보류',below:'하한 미만',inside:'범위 안',above:'상한 초과'};

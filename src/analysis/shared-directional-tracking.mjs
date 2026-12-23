@@ -16,6 +16,37 @@ export function createDirectionalTracking(packet,{anchor,recordedAt,context,cons
  req(reviewDirectionalForecastCandidate(snapshot.packet,{asOf:recordedAt,anchor,context,consent:true}).status==='review-candidate','보존 자료 검증 실패');
  return snapshot;
 }
+// A gap ends the usable prefix. Only an observed non-hit can close a run.
+// These spans describe prices, not independently issued alerts.
+function directionalSpans(sessions,by,utcDay,base,direction,limit){
+ const runs=[];
+ let active=null,count=0,known=-Infinity;
+ for(const date of sessions){
+  if(date>=utcDay||!by.has(date))break;
+  const row=by.get(date);
+  known=Math.max(known,instant(row.availableAt));
+  count++;
+  const change=100*(row.close/base-1),move=direction==='up'?change:-change;
+  if(move>=limit-1e-10){
+   if(!active){
+    active={start:date,startKnownAt:new Date(known).toISOString(),length:0,peakDate:date,
+     peakChangePct:change,exit:null,exitKnownAt:null};
+    runs.push(active);
+   }
+   active.length++;
+   active.last=date;
+   if(move>Math.abs(active.peakChangePct)){
+    active.peakDate=date;active.peakChangePct=change;
+   }
+  }else if(active){
+   active.exit=date;active.exitKnownAt=new Date(known).toISOString();active=null;
+  }
+ }
+ const stop=count===sessions.length?'end':sessions[count]>=utcDay?'pending':'gap';
+ return {count,through:count?sessions[count-1]:null,stop,next:sessions[count]??null,runs,
+  hitCount:runs.reduce((n,x)=>n+x.length,0),longest:Math.max(0,...runs.map(x=>x.length))};
+}
+
 export function reviewDirectionalTracking(snapshot,observations,{asOf,consent=false}={}){
  req(consent===true&&exact(snapshot,['format','recordedAt','anchor','context','packet'])&&snapshot.format===DIRECTIONAL_TRACKING_FORMAT&&instant(asOf)!==null&&instant(snapshot.recordedAt)!==null&&instant(snapshot.recordedAt)<=instant(asOf),'추적 자료 또는 시점 오류');
  const p=snapshot.packet,anchor=snapshot.anchor;
@@ -62,7 +93,8 @@ export function reviewDirectionalTracking(snapshot,observations,{asOf,consent=fa
  const rangeReview=expected?{...expected,terminal,
   result:!Number.isFinite(terminal)?'unknown':terminal<expected.lowPct-1e-10?'below':
    terminal>expected.highPct+1e-10?'above':'inside'}:null;
- return {rangeReview,ticker:pre.ticker,direction:pre.direction,movePct:pre.eventMovePct,decisions,anchor,recordedAt:snapshot.recordedAt,asOf,checkpoints,cohort,sourceVerified:false,calendarVerified:false,actualTrackedAlerts:0,actualAlertsEnabled:false,modelEligible:false};
+ const spans=directionalSpans(sessions,by,utcDay,base,pre.direction,pre.eventMovePct);
+ return {original:pre,spans,rangeReview,ticker:pre.ticker,direction:pre.direction,movePct:pre.eventMovePct,decisions,anchor,recordedAt:snapshot.recordedAt,asOf,checkpoints,cohort,sourceVerified:false,calendarVerified:false,actualTrackedAlerts:0,actualAlertsEnabled:false,modelEligible:false};
 }
 
 // Observation import is explicitly bound to ticker, original anchor and planned horizon.

@@ -96,3 +96,42 @@ test('25-59 reject incomplete, inverted, unbounded and unexplained ranges',()=>{
   assert.throws(()=>createDirectionalTracking(fixture(),{...opt,context:{...opt.context,expectedMove}}));
  }
 });
+test('symmetric runs on the exact threshold, exit and re-entry never create extra decisions',()=>{
+ for(const direction of ['up','down']){
+  const p=fixture();p.plan.direction=direction;
+  const s=createDirectionalTracking(p,opt),rows=obs();
+  rows.forEach((o,i)=>o.close=100+(direction==='up'?1:-1)*([10,15,15,0,11,0][i]??0));
+  rows[0].availableAt=day(6)+'T22:00:00Z';
+  const r=reviewDirectionalTracking(s,rows.reverse(),{asOf,consent:true});
+  const x=r.spans;
+  assert.deepEqual([x.hitCount,x.longest,x.stop,x.count,x.runs.length],[4,3,'end',20,2]);
+  assert.deepEqual(x.runs.map(v=>[v.start,v.last,v.exit,v.peakDate]),[[day(1),day(3),day(4),day(2)],[day(5),day(5),day(6),day(5)]]);
+  assert.equal(x.runs[0].exitKnownAt,day(6)+'T22:00:00.000Z');
+  assert.equal(r.decisions.length,2);
+ }
+});
+test('a missing or open day cannot prove exit, subsequent rows wait for a backfill',()=>{
+ const s=createDirectionalTracking(fixture(),opt),rows=obs();
+ rows[4].close=88;
+ const gap=reviewDirectionalTracking(s,rows.filter(o=>o.date!==day(4)),{asOf,consent:true});
+ assert.deepEqual([gap.spans.stop,gap.spans.count,gap.spans.runs.length,gap.spans.runs[0].exit],['gap',3,1,null]);
+ assert.deepEqual(gap.decisions,[]);
+ const partial=reviewDirectionalTracking(s,rows.slice(0,4),{asOf:day(4)+'T23:00:00Z',consent:true});
+ assert.equal(partial.spans.stop,'pending');assert.equal(partial.spans.runs[0].exit,null);
+ rows.at(-1).close=89;
+ const complete=reviewDirectionalTracking(s,rows,{asOf,consent:true});
+ assert.equal(complete.spans.runs.length,3);
+ assert.equal(complete.spans.runs.at(-1).exit,null);
+ assert.equal(complete.spans.runs[0].exit,day(4));
+});
+test('the same pre-window declaration remains separate from incomplete and final outcomes',()=>{
+ const snapshot=createDirectionalTracking(fixture(),opt);
+ const before=reviewDirectionalTracking(snapshot,[],{asOf,consent:true});
+ const after=reviewDirectionalTracking(snapshot,obs(),{asOf,consent:true});
+ assert.deepEqual(before.original,after.original);
+ assert.equal(after.original.actualAlertsEnabled,false);
+ assert.equal(after.original.reviewedAt,opt.recordedAt);
+ assert.equal(after.original.actualProbability,null);
+ after.original.context.rationale='changed';
+ assert.equal(snapshot.context.rationale,'합성 근거');
+});

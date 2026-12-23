@@ -189,6 +189,14 @@ test('warning cohort UI, missing data, simulation, clear and privacy',async()=>{
  const snapshot=createDirectionalTracking({...upward,observations:upward.observations.slice(0,1)},{anchor,recordedAt:issuedAt,context:{rationale:'합성 근거',counterEvidence:'합성 반론',invalidation:'별도 확인'},consent:true});
  const observations={format:'INVESTLAB_TRACKING_OBSERVATIONS_LOCAL_V1',ticker:'NDX',anchor,horizon:5,observations:upward.observations.slice(1)};await p.locator('#directionalTracking > summary').click();await p.locator('#dtConsent').check();await p.locator('#dtSnapshot').setInputFiles(file(snapshot));await p.locator('#dtObservations').setInputFiles(file(observations));await p.locator('#dtRun').click();await p.waitForFunction(()=>document.querySelector('#dtStatus').textContent.includes('기준 2024-01-02'));assert.match(await p.locator('#dtResults').innerText(),/최고 11.00%/);assert.match(await p.locator('#dtResults').innerText(),/최초 기준 충족 2024-01-04/);
  const dtText=await p.locator('#dtResults').innerText();
+ await p.locator('#dtOriginal summary').click();
+ const reasoning=await p.locator('#dtOriginal').innerText();
+ assert.match(reasoning,/반대 근거 · 합성 반론/);
+ assert.match(reasoning,/무효화 조건 · 별도 확인/);
+ assert.match(reasoning,/기술적 분석 \(A\).*70.00% · 기준 충족/);
+ assert.match(reasoning,/모델별 판단 엇갈림/);
+ assert.match(await p.locator('#dtSpans').innerText(),/충족 1개 관측일 · 1구간 · 최장 1개 관측일/);
+ assert.match(await p.locator('#dtSpans summary').innerText(),/기준 이탈 2024-01-05/);
  assert.match(dtText,/기간 중 도달 후 종료 시 미충족/);
  assert.match(dtText,/공통 표본 1건/);
  assert.match(dtText,/A · v1 · 적중 · 경보 기록부터 충족 종가 공개까지 47.0시간/);
