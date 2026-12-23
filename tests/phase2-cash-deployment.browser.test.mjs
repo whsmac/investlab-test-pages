@@ -23,11 +23,13 @@ test('staged cash study runs locally, resets stale outputs, checks cumulative ca
  assert.equal(await p.locator('#psTiming li').count(),5);
  assert.match(await p.locator('#psTiming [aria-current=true]').innerText(),/^3개월 · 2024-04-05/);
  const linkedStudy={format:'INVESTLAB_LINKED_POLICY_LOCAL_V1',reference:policy,
+  basis:{kind:'hold',evidence:['I02','I06','I07','I09','I10','I13','I16','I18','I20','I21'].map((indicatorId,i)=>({indicatorId,relation:i===0?'same':i===1?'different':'unknown'}))},
   event:{id:'synthetic-hold',publishedAt:'2020-03-01T19:00:00Z'},
   link:patternLink(policy,'2020-02-10','2020-03-01','2020-03-08','2023-12-01')};
  await p.locator('#psFile').setInputFiles({name:'linked.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(linkedStudy))});
  await p.locator('#psPattern').waitFor({timeout:6000});
  assert.match(await p.locator('#psPattern').innerText(),/synthetic-hold · 뉴욕 발표일 2020-03-01/);
+ assert.match(await p.locator('#psPattern').innerText(),/정책 사건 · 동결.*방향 일치 1개.*방향 다름 1개.*비교 보류 8개/s);
  await p.locator('#forecastReferences > details > summary').click();
  await p.locator('#frConsent').check();
  await p.locator('#frPacket').setInputFiles({name:'saved.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(saved(policy)))});

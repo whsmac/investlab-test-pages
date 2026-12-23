@@ -58,6 +58,7 @@ $('pcExport').onclick=()=>{if(!result)return;const u=URL.createObjectURL(new Blo
 function attachPolicyPattern(root,r){
  const panel=add(root,'details');panel.id='pcPatternLink';panel.style.overflowWrap='anywhere';
  add(panel,'summary','09번 유사사례를 연결해 10번에서 보기');
+ add(panel,'p','연결 파일에 선택한 유사사례 요약, 사건의 발표시각과 유형, 기준일 전 지표 방향 비교를 담습니다. 원시 시세와 지표 값은 제외합니다.');
  const input=add(add(panel,'label','09번 정책 연구용 JSON '),'input');input.type='file';input.accept='.json';input.style.maxWidth='100%';
  const status=add(panel,'p');status.setAttribute('role','status');
  const save=add(panel,'button','10번 연결 파일 저장');save.type='button';save.disabled=true;

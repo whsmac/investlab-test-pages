@@ -71,7 +71,7 @@ export function comparePolicyEnvironments(review,packet,reference,{consent=false
   const from=c.firstAffectedDate??date;
   const to=windows.map(w=>w.endDate).sort().at(-1)??null;
   return {id,year:date.slice(0,4),cohort:date.startsWith('2018')?'2018':date.startsWith('2022')?'2022':'other',
-   kind:c.kind,anchor:c.preCloseDate??null,publishedAt:c.publishedAt,evidence:prior?evidence:[],windows,lag,from,to,
+   kind:c.kind??(c.hikeBasisPoints>0?'hike':'unknown'),anchor:c.preCloseDate??null,publishedAt:c.publishedAt,evidence:prior?evidence:[],windows,lag,from,to,
    prior,excludedWindows:completed.length-windows.length,overlap:null};
  });
  // Only selected completed follow-up intervals can establish observed overlap.
@@ -162,12 +162,23 @@ export function joinPolicyStudy(result,raw,opts){
  const reference=readPolicyReference(result.reference,opts);
  const event=result.cases.find(e=>e.id===raw?.eventId);
  const {link}=matchPatternToPolicy(raw,reference,event,opts);
- return {format:LINKED_POLICY,reference,link,event:{id:event.id,publishedAt:event.publishedAt}};
+ const evidence=event.evidence.map(({historical:h,priorRelation})=>({indicatorId:h.id,relation:priorRelation}));
+ const bundle={format:LINKED_POLICY,reference,link,event:{id:event.id,publishedAt:event.publishedAt},basis:{kind:event.kind,evidence}};
+ readPolicyStudy(bundle,opts);
+ return bundle;
 }
 export function readPolicyStudy(raw,opts){
  if(raw?.format!==LINKED_POLICY)return {reference:readPolicyReference(raw,opts),linked:null};
- req(exact(raw,['format','reference','link','event'])&&exact(raw.event,['id','publishedAt']),'연결 자료 형식 오류');
+ const hasBasis=Object.hasOwn(raw,'basis');
+ req(exact(raw,['format','reference','link','event',...(hasBasis?['basis']:[])])&&exact(raw.event,['id','publishedAt']),'연결 자료 형식 오류');
  const reference=readPolicyReference(raw.reference,opts);
  const linked=matchPatternToPolicy(raw.link,reference,raw.event,opts);
+ if(hasBasis){
+  const b=raw.basis;
+  req(exact(b,['kind','evidence'])&&['hike','hike-slowdown','hike-stop','hold','cut','dovish-remarks','qt-change','unknown'].includes(b.kind)&&
+   Array.isArray(b.evidence)&&b.evidence.length===CONTRAST_INDICATORS.length&&
+   new Set(b.evidence.map(x=>x?.indicatorId)).size===CONTRAST_INDICATORS.length&&b.evidence.every(x=>exact(x,['indicatorId','relation'])&&CONTRAST_INDICATORS.includes(x.indicatorId)&&['same','different','unknown'].includes(x.relation)),'기준일 전 정책 근거 형식 오류');
+  linked.basis={kind:b.kind,evidence:b.evidence.map(x=>({...x}))};
+ }
  return {reference,linked};
 }

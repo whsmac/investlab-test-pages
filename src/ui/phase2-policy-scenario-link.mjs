@@ -1,3 +1,4 @@
+import {CORE_INDICATORS} from '../analysis/phase2-core-indicators.mjs';
 import {savedForecastReview} from './phase2-forecast-references-panel.mjs';
 import {compareSavedPolicyContext,matchPolicyReference,readPolicyStudy,POLICY_PATHS} from '../analysis/phase2-policy-contrast.mjs';
 const $=id=>document.getElementById(id),add=(p,t,s='')=>{const n=document.createElement(t);n.textContent=s;p.append(n);return n;};
@@ -16,6 +17,16 @@ function render(){const root=$('psOutput');root.replaceChildren();if(!ref){$('ps
   add(section,'p',pair.eventId+' · 뉴욕 발표일 '+eventDate+' · 과거 구간 '+s.start+' ~ '+s.end);
   add(section,'p','비교 구간 '+c.queryStart+' ~ '+c.queryEnd+' · 선택 순위 '+s.rank+' / '+c.matchCount+' · 거리 '+s.distancePct+'%');
   add(section,'p','과거 사례 이후 '+c.horizon+'관측일 수익률 '+s.forwardReturnPct+'% · 최대 낙폭 '+s.maxDrawdownPct+'% · 향후 전망치로 사용하지 않습니다.');
+  if(linked.basis){
+   const names={hike:'금리 인상','hike-slowdown':'인상 속도 둔화','hike-stop':'인상 중단',hold:'동결',cut:'금리 인하','dovish-remarks':'완화 발언','qt-change':'양적긴축 변경',unknown:'유형 미확인'};
+   const b=linked.basis;
+   add(section,'p','정책 사건 · '+names[b.kind]+' · 발표 24시간 전과 비교 기준일 직전의 지표 방향');
+   for(const [key,label] of [['same','방향 일치'],['different','방향 다름'],['unknown','비교 보류']]){
+    const rows=b.evidence.filter(v=>v.relation===key);
+    if(rows.length)add(section,'p',label+' '+rows.length+'개 · '+rows.map(v=>CORE_INDICATORS.find(i=>i.id===v.indicatorId).label).join(', '));
+   }
+   add(section,'p','자료 마감일의 사후 값은 제외했습니다. 방향 일치는 정책 효과나 위험 원인을 입증하지 않습니다.');
+  }else add(section,'p','기준일 전 정책 근거 미연결');
   if(link.status==='retrospective'&&(link.eventId!==pair.eventId||saved.rows.find(v=>v.researchId===x.researchId)?.event.date!==eventDate))link={status:'linkedEvent'};
  }
  const summary=add(root,'section','');summary.id='psForecastContext';

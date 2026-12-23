@@ -177,3 +177,18 @@ test('23-225 reject changed declarations, date drift, future or different events
  assert.throws(()=>event('2024-02-01T12:00:00Z'));
  assert.throws(()=>readPolicyStudy(bundle,{...options,consent:false}));
 });
+test('23-225 only pre-base direction comparisons are transferable without source values',()=>{
+ const r=comparePolicyEnvironments(review,packet,reference,options);
+ const raw=patternLink(reference,'2018-01-01','2018-01-10','2018-01-17','2023-12-01');
+ const bundle=joinPolicyStudy(r,raw,options);
+ assert.equal(bundle.basis.kind,'hold');
+ assert.deepEqual(bundle.basis.evidence,r.cases[0].evidence.map(x=>({indicatorId:x.historical.id,relation:x.priorRelation})));
+ const original=structuredClone(bundle);
+ r.cases[0].evidence.forEach(x=>{x.relation='other';x.current.value=999;});
+ assert.deepEqual(joinPolicyStudy(r,raw,options),original);
+ for(const patch of [{indicatorId:'I01'},{value:123},{relation:'approved'}]){
+  const bad=structuredClone(bundle);
+  Object.assign(bad.basis.evidence[0],patch);
+  assert.throws(()=>readPolicyStudy(bad,options));
+ }
+});
