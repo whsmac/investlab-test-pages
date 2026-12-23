@@ -229,6 +229,20 @@ test('827 explicit pattern episode history is preserved on date change, private 
  await p.locator('#revealOutcome').evaluate(el=>el.click());
  await outcome.locator('[data-policy-observed="2024-08-14"]').waitFor({state:'attached',timeout:5000});
  assert.match(await outcome.locator('[data-market-dates]').textContent(),/소비자물가.*2024-07/s);
+ await set(release-30,release+6);
+ const publication=p.locator('#technicalChart [data-policy-observed="2024-08-14"]');
+ await publication.waitFor({state:'attached',timeout:5000});
+ const normalized=await p.evaluate(async()=>{
+  const {drawOhlcv}=await import('./src/ui/phase2-price-chart.mjs');
+  const host=document.createElement('div');
+  const dates=['2024-08-13','2024-08-14','2024-08-15'];
+  const points=dates.map((date,i)=>({date,close:99+i}));
+  drawOhlcv(host,points,'상대 가격',[],{indexTicker:'NDX',originalPrices:points.map(x=>({...x,close:x.close*10})),relative:true,researchDates:true});
+  const cy=host.querySelector('[data-policy-observed]').getAttribute('cy');
+  return [Number(cy),host.querySelector('[data-market-dates]').textContent];
+ });
+ assert.ok(normalized[0]>15&&normalized[0]<220);
+ assert.match(normalized[1],/발표일 입력 지수 1,000/);
  assert.deepEqual(errors,[]);
 
  }finally{await c.close();}}finally{await b.close();}

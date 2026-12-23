@@ -1,3 +1,4 @@
+import {statementTracker} from './phase2-statement-dates.mjs';
 import {setResearchComposeSelection} from './shared-compose-selection.mjs';
 import {researchPeriodLabel} from '../analysis/phase2-common-contracts.mjs';
 import {renderOverviewCaseChooser} from './overview-case-detail-panel.mjs';
@@ -49,7 +50,10 @@ export function appendContinuousOverview(root,snapshot,{sample=false,signal}={})
  if(sample){const save=el('button','보고서용 합성 전망 JSON 저장');save.type='button';save.id='moReportOverviewExport';const note=el('p','');save.onclick=()=>{try{const p=makeReportOverviewReference(snapshot,{sample:true,recordedAt:new Date().toISOString(),consent:true}),url=URL.createObjectURL(new Blob([JSON.stringify(p)],{type:'application/json'})),a=el('a');a.href=url;a.download='INVESTLAB-report-overview-'+p.snapshot.ticker+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);note.textContent='합성 보고서용 전망 파일 저장 요청 완료';}catch(e){note.textContent=e.message;}};area.append(save,note);}
  root.append(area);
  const selections=new Set(['A','B','C','D']);let currentPath=null,currentSurface=null,visibleMarkers=[],selectMarker=()=>{};
- const applyMarkers=()=>updateTrackerHistoricalEvents(currentSurface,visibleMarkers,selectMarker);
+ const applyMarkers=()=>{
+  currentSurface?.classList.toggle('oe-markers-hidden',currentOverviewEvents().show===false);
+  updateTrackerHistoricalEvents(currentSurface,visibleMarkers,selectMarker);
+ };
  const names={decline:'급락 후보',surge:'급등 후보',weekly_below:'주봉 하향 교차',weekly_above:'주봉 상향 교차'};
  function closePopup(){const d=document.getElementById('linkedEventPopup');if(d?.dataset.overviewContinuous==='true'){if(d.open)d.close();d.remove();}}
  function renderEvents(){if(!currentPath||signal?.aborted)return;const state=currentOverviewEvents(),r=projectOverviewEvents(currentPath,state,sample);eventList.replaceChildren();const nodes=new Map();
@@ -74,7 +78,10 @@ export function appendContinuousOverview(root,snapshot,{sample=false,signal}={})
    coordinateMode:'ordered',coordinateLabel:'표시 관측점 (D+n은 실제 거래일 아님)',
    description:'그래프 표시 범위만 변경됩니다. 전체 연구 조건·통계·사례·사건 목록 및 공동작성 조회 기준은 유지됩니다. D+n은 미래 후보 순번입니다.',
    renderChart:(surface,rows,series,options)=>{closePopup();currentSurface=surface;detail.textContent='표시 구간 내 확인 가능한 종가·경로 없음';const anchor=rows.findIndex(row=>row.date===r.asOf);
-     drawTrackerChart(surface,rows,series,{...options,selectedIndex:anchor>=0?anchor:rows.length-1});applyMarkers();}
+     // D+n positions have no calendar day and must never carry historical events.
+     const past=rows.filter(row=>row.phase!=='scenario'&&row.date<=r.asOf).map(row=>({date:row.date,close:row.observed}));
+     const onPlot=sample?null:statementTracker(past,{ticker:r.ticker,through:r.asOf});
+     drawTrackerChart(surface,rows,series,{...options,onPlot,selectedIndex:anchor>=0?anchor:rows.length-1});applyMarkers();}
   });
   renderEvents();
   table.replaceChildren();const t=el('table'),head=el('thead'),body=el('tbody'),tr=el('tr');

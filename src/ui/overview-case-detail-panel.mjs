@@ -1,3 +1,4 @@
+import {statementTracker} from './phase2-statement-dates.mjs';
 import {researchIndexLabel} from './phase2-research-display.mjs';
 import {overviewPatternLink} from '../analysis/overview-case-reopen.mjs';
 import {researchModelDefinition} from '../analysis/phase2-model-definitions.mjs';
@@ -55,7 +56,7 @@ export function renderOverviewCaseChooser(root,snapshot,overview,{sample=false}=
    document.body.append(dialog);
    close.onclick=()=>dialog.close();dialog.addEventListener('close',()=>dialog.remove(),{once:true});dialog.showModal();
    drawTrackerChart(comparison,d.comparison,[{key:'historical',label:'과거 사례',color:'#e9b66e'},{key:'current',label:'현재 비교 구간',color:'#80b6ff'}],{title:'기준 종가 100 비교',selectedIndex:d.anchorIndex,markers:[{date:'D0',label:'비교 기준'}],onSelect:x=>{point.textContent=x.date+' · 과거 '+x.pastDate+' / 현재 '+(x.currentDate??'관측 없음');}});
-   drawTrackerChart(actual,d.actual,[{key:'close',label:sample?'가상 종가':'관측 종가'},...CASE_MA_PERIODS.map(n=>({key:'ma'+n,label:n+'일선'}))],{title:'과거 사례 종가 및 이동평균 (포인트)',researchDates:true,selectedIndex:d.anchorIndex,markers:[{date:r.end,label:'과거 비교 종료일'}]});
+   drawTrackerChart(actual,d.actual,[{key:'close',label:sample?'가상 종가':'관측 종가'},...CASE_MA_PERIODS.map(n=>({key:'ma'+n,label:n+'일선'}))],{title:'과거 사례 종가 및 이동평균 (포인트)',onPlot:sample?null:statementTracker(d.actual,{ticker:d.ticker}),researchDates:true,selectedIndex:d.anchorIndex,markers:[{date:r.end,label:'과거 비교 종료일'}]});
    close.focus();
   }catch{status.textContent='선택 사례 자료 검증 실패 · 다른 사례 또는 자료 확인';}
  };
