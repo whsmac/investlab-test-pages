@@ -37,9 +37,40 @@ if(allowedIds&&!allowedIds.has(r.id))continue;const date=dateField==='created'?k
  return {hits:hits.slice(0,limit),matched:hits.length,eligible:eligible.length,excluded:records.length-eligible.length,modelEligible:false};
 }
 function eventKey(r){if(r.source_module!=='12')return null;const link=forecastReopenLink(r.body);const x=link?parseSharedCompose(link.slice(link.indexOf('#')))?.forecast:null;return x?.event?x.ticker+'|'+x.event:null;}
-export function relatedSharedWorkspace(records,id,{asOf,limit=10}={}){
- req(Number.isInteger(limit)&&limit>=1&&limit<=30,'관련자료 한도 오류');const rows=eligibleSharedDemoRecords(records,{asOf}),r=rows.find(x=>x.id===id);if(!r)return {hits:[],matched:0,modelEligible:false};
- const roots=new Set(demoLineage(rows,id).rootIds),event=eventKey(r),direct=new Set([...r.parent_ids,...rows.filter(x=>x.parent_ids.includes(id)).map(x=>x.id)]),hits=[];
- for(const x of rows){if(x.id===id||direct.has(x.id))continue;const sharedRoot=demoLineage(rows,x.id).rootIds.some(v=>roots.has(v)),sameEvent=!!event&&event===eventKey(x),topic=x.topic===r.topic&&(!r.ticker||!x.ticker||r.ticker===x.ticker);const reasons=[...(sharedRoot?['공통 원본 계보']:[]),...(sameEvent?['동일 선언 사건 ID']:[]),...(topic?['동일 분야·지수 조건']:[])];if(reasons.length)hits.push({record:x,reasons,sharedRoot,sameEvent,topic,independentEvidenceVerified:false});}
- hits.sort((a,b)=>Number(b.sharedRoot)-Number(a.sharedRoot)||Number(b.sameEvent)-Number(a.sameEvent)||Number(b.topic)-Number(a.topic)||instant(b.record.created_at)-instant(a.record.created_at)||a.record.id.localeCompare(b.record.id));return {hits:hits.slice(0,limit),matched:hits.length,modelEligible:false};
+// Evidence has already passed normalizeEvidence at entry or archive import.
+// Only compare references, never retrieve content or infer independence.
+function sourceKeys(evidence,id,cutoff){
+ const keys=new Set();
+ for(const item of evidence.get(id)??[]){
+  if(item.entryId!==id||!item.observedDate||item.observedDate>cutoff)continue;
+  if(item.kind==='url'&&item.url)keys.add('url:'+item.url);
+  if(item.kind==='file'&&/^[a-f0-9]{64}$/.test(item.sha256))keys.add('file:'+item.sha256);
+ }
+ return keys;
+}
+export function relatedSharedWorkspace(records,id,{asOf,limit=10,evidence=new Map()}={}){
+ req(Number.isInteger(limit)&&limit>=1&&limit<=30,'관련자료 한도 오류');
+ const rows=eligibleSharedDemoRecords(records,{asOf}),r=rows.find(x=>x.id===id);
+ if(!r)return {hits:[],matched:0,modelEligible:false};
+ const roots=new Set(demoLineage(rows,id).rootIds),event=eventKey(r);
+ const direct=new Set([...r.parent_ids,...rows.filter(x=>x.parent_ids.includes(id)).map(x=>x.id)]);
+ const cutoff=kst(asOf),sources=sourceKeys(evidence,id,cutoff),hits=[];
+ for(const x of rows){
+  if(x.id===id||direct.has(x.id))continue;
+  const common=[...sourceKeys(evidence,x.id,cutoff)].filter(key=>sources.has(key));
+  const sharedRoot=demoLineage(rows,x.id).rootIds.some(v=>roots.has(v));
+  const sameEvent=!!event&&event===eventKey(x);
+  const topic=x.topic===r.topic&&(!r.ticker||!x.ticker||r.ticker===x.ticker);
+  const reasons=[];
+  if(sharedRoot)reasons.push('공통 원본 계보');
+  if(sameEvent)reasons.push('동일 선언 사건 ID');
+  if(common.some(k=>k.startsWith('url:')))reasons.push('동일 출처 URL');
+  if(common.some(k=>k.startsWith('file:')))reasons.push('동일 파일 식별값');
+  if(topic)reasons.push('동일 분야·지수 조건');
+  if(reasons.length)hits.push({record:x,reasons,sharedRoot,sameEvent,topic,sourceCount:common.length,independentEvidenceVerified:false});
+ }
+ hits.sort((a,b)=>Number(b.sharedRoot)-Number(a.sharedRoot)||Number(b.sameEvent)-Number(a.sameEvent)||
+  b.sourceCount-a.sourceCount||Number(b.topic)-Number(a.topic)||
+  instant(b.record.created_at)-instant(a.record.created_at)||a.record.id.localeCompare(b.record.id));
+ return {hits:hits.slice(0,limit),matched:hits.length,modelEligible:false};
 }

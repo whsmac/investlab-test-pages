@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-23",
-  "verifiedDevHead": "d426c81e2602d4dcb17520cb0a62810e19ebde03",
+  "verifiedDevHead": "c7935a99ecbe086d80ae80861ad181a30f576fd6",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -8872,6 +8872,128 @@
       "operationalAcceptance": "pending",
       "previousRoute": "C",
       "currentRoute": "A"
+    },
+    {
+      "id": "23-12",
+      "stage": "D4",
+      "original": "위험분야별 시계열 히트맵 구성",
+      "scope": "16개 위험분야별 사건 전 6개 시점의 연구점수 히트맵, 자료 확보율 분리, 시점별 근거 조회와 사후 기록 제외.",
+      "remaining": [
+        "위험점수 실증·원자료 인증 및 운영수용 별도."
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/event-domain-heatmap.mjs",
+          "blob": "ee6880d38c27a3345f4f57e2a078d9252dc3dc75"
+        },
+        {
+          "path": "src/analysis/phase2-risk-component-review.mjs",
+          "blob": "41eea10d33eaae980f0ed9bd2f95b53991262c08"
+        },
+        {
+          "path": "src/ui/phase2-event-risk-study-panel.mjs",
+          "blob": "863aa292bdb0933fe730c38d760f4223d4ed32f6"
+        },
+        {
+          "path": "tests/event-domain-heatmap.test.mjs",
+          "blob": "9961e55b8f79ada98eb5cb511eb5704dcd01c8de"
+        },
+        {
+          "path": "tests/phase2-event-risk-domain.browser.test.mjs",
+          "blob": "510607c04d06836293a8ad03a37bb6fefa138c12"
+        }
+      ],
+      "ci": {
+        "runId": 51228679013,
+        "jobId": 158236357601,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact 992c32cd84cf2e96fee6540720456e1e2294d9cf · isolated UI checks including event unit and offline Chromium scenarios."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A"
+    },
+    {
+      "id": "23-14",
+      "stage": "D4",
+      "original": "위험 악화 속도·지속기간·동시성 연구",
+      "scope": "같은 방법으로 기록한 인접 연구점수의 일평균 변화와 연속 상승 관측 간격 및 같은 구간에 상승한 분야 수와 비교 가능 수 연구.",
+      "remaining": [
+        "관측 사이 실제 악화 지속·동시 발생과 원인·실증 및 운영수용 별도."
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/event-domain-heatmap.mjs",
+          "blob": "ee6880d38c27a3345f4f57e2a078d9252dc3dc75"
+        },
+        {
+          "path": "src/analysis/phase2-risk-component-review.mjs",
+          "blob": "41eea10d33eaae980f0ed9bd2f95b53991262c08"
+        },
+        {
+          "path": "src/ui/phase2-event-risk-study-panel.mjs",
+          "blob": "863aa292bdb0933fe730c38d760f4223d4ed32f6"
+        },
+        {
+          "path": "tests/event-domain-heatmap.test.mjs",
+          "blob": "9961e55b8f79ada98eb5cb511eb5704dcd01c8de"
+        },
+        {
+          "path": "tests/phase2-event-risk-domain.browser.test.mjs",
+          "blob": "510607c04d06836293a8ad03a37bb6fefa138c12"
+        }
+      ],
+      "ci": {
+        "runId": 51228679013,
+        "jobId": 158236357601,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact 992c32cd84cf2e96fee6540720456e1e2294d9cf · isolated UI checks including event unit and offline Chromium scenarios."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A"
+    },
+    {
+      "id": "23-13",
+      "stage": "D4",
+      "original": "최초 위험징후 발생일 및 선행기간 연구",
+      "scope": "사전 단계에 연결한 분야별 최초 지지 관측일과 최초 가용일, 사건 선행일·가용 시차·동시 최초와 반대 근거 비교.",
+      "remaining": [
+        "실제 최초 발생일·공표시각 및 선행성 실증 및 운영수용 별도."
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-event-process.mjs",
+          "blob": "11cc7e4a22ff40d990090e3e20b6a137efbce867"
+        },
+        {
+          "path": "src/ui/phase2-event-process-panel.mjs",
+          "blob": "c435c92f2b2bb209c7bab11953f4ac8692cf01cb"
+        },
+        {
+          "path": "tests/phase2-event-process.test.mjs",
+          "blob": "78f4a7b86760dac1b883c00da76ec4df025d56a9"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "641cf7137565b6fab06563934779a15ee4c45052"
+        }
+      ],
+      "ci": {
+        "runId": 51229151876,
+        "jobId": 158237886593,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact c7935a99ecbe086d80ae80861ad181a30f576fd6 · isolated UI checks including event unit and offline Chromium scenarios."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A"
     }
   ],
   "pending": [
@@ -8904,12 +9026,12 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 194,
+    "developmentCompletionVerified": 197,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 194,
-      "B": 142,
-      "C": 151,
+      "A": 197,
+      "B": 141,
+      "C": 149,
       "D": 48
     }
   },

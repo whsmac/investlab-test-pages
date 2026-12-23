@@ -34,3 +34,19 @@ test('local evidence matches metadata and AI text, respects entry, day and linke
  assert.equal(find('합성 질문').matched,1);
  assert.equal(find('첨부 답변',true).hits.find(h=>h.record.id===id(1)).linked[0].id,id(4));
 });
+
+test('shared references connect unrelated topics once, without exposing source text',()=>{
+ const items=n=>[{kind:'url',url:'https://example.org/paper'},{kind:'file',sha256:'a'.repeat(64)}]
+  .map(item=>({...item,entryId:id(n),observedDate:'2024-01-01'}));
+ const evidence=new Map([[id(1),items(1)],[id(2),items(2)],[id(3),items(3)]]);
+ const find=()=>relatedSharedWorkspace(rows,id(1),{...opt,evidence}).hits;
+ const matches=find().filter(h=>h.record.id===id(2));
+ assert.equal(matches.length,1);
+ assert.deepEqual(matches[0].reasons,['동일 출처 URL','동일 파일 식별값']);
+ assert.equal(matches[0].sourceCount,2);
+ assert.equal(matches[0].independentEvidenceVerified,false);
+ assert.ok(!find().some(h=>h.record.id===id(3)));
+ evidence.get(id(2))[0].observedDate='2025-01-01';
+ evidence.get(id(2))[1].entryId=id(5);
+ assert.ok(!find().some(h=>h.record.id===id(2)));
+});
