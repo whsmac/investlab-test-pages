@@ -742,6 +742,31 @@ test('24-16/17 archived rate statement is separate from uploaded events and pric
   await p.locator('#fvTo').fill('2023-09-19');
   assert.equal(await panel.count(),0);
   assert.equal(await marker.count(),0);
+  const oct=JSON.parse(JSON.stringify(packet).replaceAll('2024-01-02','2012-10-25').replaceAll('2024-01-05','2012-10-26')
+   .replaceAll('2024-01-12','2012-10-31').replaceAll('2024-01-20','2012-11-08'));
+  await p.locator('#fvFile').setInputFiles(file(oct));
+  const closed=chart.locator('[data-market-dates]');
+  await closed.locator('summary').click();
+  assert.equal(await closed.locator('button').count(),2);
+  await closed.locator('button').first().click();
+  assert.match(await closed.innerText(),/2012-10-29.*직전 입력일 2012-10-26.*다음 입력일 2012-10-31/s);
+  assert.equal(await chart.locator('[data-policy-observed]').count(),0);
+  assert.equal(await chart.locator('[data-policy-date]').count(),2);
+  assert.match(await closed.locator('a').first().getAttribute('href'),/ETA2012-44$/);
+  if(!await p.locator('#fvSessions').evaluate(n=>n.open))await p.locator('#fvSessions > summary').click();
+  await p.locator('#fvSessionsConsent').check();
+  await p.locator('#fvSessionsFile').setInputFiles(file({...declaration,from:'2012-10-25',through:'2012-10-31',sessions:['2012-10-25','2012-10-26','2012-10-31']}));
+  await closed.locator('[data-policy-session]').first().filter({hasText:'선언 비거래일'}).waitFor({state:'attached'});
+  if(!await p.locator('#fvEvents').evaluate(n=>n.open))await p.locator('#fvEvents > summary').click();
+   const anchor={format:'INVESTLAB_EVENT_ANCHORS_V1',ticker:'NDX',mode:'decline',source:'Yahoo Finance unofficial chart endpoint',calendar:'XNYS exchange_calendars 4.11.1 (US session proxy)',data_as_of:'2012-10-31',first_observation:'2008-01-01',last_observation:'2012-10-31',observation_count:1000,calendar_verified:false,first_available_verified:false,backtest_eligible:false,actual_alerts_enabled:false,events:[{id:'DD-2012-10-28',observation_date:'2012-10-28',context_cutoff_date:'2012-10-28',kind:'decline'}]};
+  await p.locator('#feImportance').selectOption('all');
+  await p.locator('#feFile').setInputFiles(file(anchor));
+  await p.locator('#feSessionContext').filter({hasText:'사건일 2012-10-28'}).waitFor({state:'attached'});
+  assert.match(await p.locator('#feSessionContext').textContent(),/선언 비거래일.*직전 거래일 2012-10-26.*다음 거래일 2012-10-31/);
+  await p.locator('#fvFrom').fill('2012-10-30');
+  assert.equal(await chart.locator('[data-policy-date="2012-10-29"]').count(),0);
+  assert.equal(await chart.locator('[data-policy-date="2012-10-30"]').count(),1);
+  assert.equal(await p.locator('#feSessionContext').count(),0);
   assert.deepEqual(errors,[]);assert.deepEqual(remote,[]);
  }finally{await b.close();}
 });

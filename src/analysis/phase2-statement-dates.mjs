@@ -33,6 +33,38 @@ export function eventDisplayClock(now){
  const day=86400000,kst=9*3600000;
  const midnight=Math.floor((now+kst)/day)*day-kst;
  const yesterday=new Date(midnight+kst-day).toISOString().slice(0,10);
- const next=Math.min(midnight+day,...archive.map(([stamp])=>Date.parse(stamp)).filter(t=>t>now));
+ const next=Math.min(midnight+day,...[...archive,...releases].map(([stamp])=>Date.parse(stamp)).filter(t=>t>now));
  return {yesterday,next,asOf:new Date(now).toISOString()};
+}
+
+// Additional dated evidence. Index observations and scheduled sessions are distinct.
+const releases=[
+ ['2022-03-16T14:00:00-04:00','fomc',null,'https://www.federalreserve.gov/newsevents/pressreleases/monetary20220316a.htm',25],
+ ['2024-08-14T08:30:00-04:00','cpi','2024-07','https://www.bls.gov/news.release/archives/cpi_08142024.htm',null],
+ ['2024-09-06T08:30:00-04:00','employment','2024-08','https://www.bls.gov/news.release/archives/empsit_09062024.htm',null],
+ ['2024-09-18T14:00:00-04:00','fomc',null,'https://www.federalreserve.gov/newsevents/pressreleases/monetary20240918a.htm',-50]
+];
+export const archivedClosures=Object.freeze([
+ ['2012-10-29','ETA2012-44'],['2012-10-30','ETA2012-45'],['2018-12-05','ETA2018-98'],['2025-01-09','ETA2025-1']
+].map(([date,id])=>Object.freeze({date,exchange:'NASDAQ',expected:'closed',sourceUrl:'https://www.nasdaqtrader.com/TraderNews.aspx?id='+id})));
+export function additionalMarketDates({from,to,ticker,observed,asOf}){
+ const now=parseResearchInstant(asOf);
+ if(now===null||!['NDX','SPX'].includes(ticker))throw Error('사건 조회 대상·시각 확인 필요');
+ const {yesterday}=eventDisplayClock(now);
+ const visible=d=>from<=d&&d<=to&&d<=yesterday;
+ const rows=observed.filter(o=>visible(o.date)&&Number.isFinite(o.value)&&o.value>0).sort((a,b)=>a.date.localeCompare(b.date));
+ const events=[];
+ for(const [publishedAt,kind,referencePeriod,sourceUrl,changeBp] of releases){
+  const date=publishedAt.slice(0,10);
+  if(!visible(date)||Date.parse(publishedAt)>now)continue;
+  const same=rows.filter(o=>o.date===date);
+  events.push({date,publishedAt,kind,referencePeriod,sourceUrl,changeBp,value:same.length===1?same[0].value:null});
+ }
+ if(ticker==='NDX')for(const {date,sourceUrl} of archivedClosures){
+  if(!visible(date))continue;
+  const usable=o=>!archivedClosures.some(c=>c.date===o.date);
+  events.push({date,sourceUrl,kind:'closed',value:null,conflict:rows.some(o=>o.date===date),
+   prior:rows.findLast(o=>o.date<date&&usable(o))?.date??null,next:rows.find(o=>o.date>date&&usable(o))?.date??null});
+ }
+ return events.sort((a,b)=>a.date.localeCompare(b.date));
 }

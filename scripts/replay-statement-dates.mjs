@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
-import {statementDates} from '../src/analysis/phase2-statement-dates.mjs';
+import {statementDates,additionalMarketDates} from '../src/analysis/phase2-statement-dates.mjs';
 const raw=readFileSync(0);
 const read=name=>JSON.parse(readFileSync(new URL('../docs/phase2/'+name,import.meta.url)));
 assert.equal(createHash('sha256').update(raw).digest('hex'),read('recovered-index-evidence-20261215.json').archive.historySha256);
@@ -26,5 +26,16 @@ for(const ticker of ['NDX','SPX']){
   const before=new Date(Date.parse(date)-86400000).toISOString().slice(0,10);
   assert.deepEqual(statementDates({...range,baseDate:before}),events.filter(x=>x.date<date));
  }
- console.log({ticker,matched:events.length,masked:events.length,cutoffs:events.length});
+ const extra=additionalMarketDates({...range,ticker});
+ const closed=extra.filter(x=>x.kind==='closed'),published=extra.filter(x=>x.kind!=='closed');
+ assert.equal(closed.length,ticker==='NDX'?4:0);
+ for(const e of closed){
+  assert.equal(e.conflict,false);
+  assert.equal(rows.some(r=>r.date===e.date),false);
+  assert.equal(e.prior,rows.findLast(r=>r.date<e.date).date);
+  assert.equal(e.next,rows.find(r=>r.date>e.date).date);
+ }
+ assert.equal(published.length,4);
+ for(const e of published)assert.equal(e.value,rows.find(r=>r.date===e.date).close);
+ console.log({ticker,additional:published.length,closed:closed.length,matched:events.length,masked:events.length,cutoffs:events.length});
 }

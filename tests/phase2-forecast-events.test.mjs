@@ -289,3 +289,31 @@ test('24-17 KST midnight advances the date, not a later New York announcement',(
  assert.equal(events(eventDisplayClock(midnight.next)).length,1);
  assert.equal(eventDisplayClock(midnight.next).next,Date.parse('2023-09-21T15:00:00Z'));
 });
+
+import {additionalMarketDates,archivedClosures} from '../src/analysis/phase2-statement-dates.mjs';
+test('24-17 four releases and four closures retain archived date, issuer and precision',()=>{
+ const read=name=>JSON.parse(readFileSync(new URL('../docs/phase2/'+name,import.meta.url)));
+ const closed=read('financial-shock-anchor-evidence-v2-20261215.json').exchangeCheckpoints.filter(x=>x.expected==='closed');
+ assert.deepEqual(archivedClosures,closed.map(({exchange,date,expected,sourceUrl})=>({exchange,date,expected,sourceUrl})));
+ const opts={from:'2000-01-01',to:'2026-12-24',asOf:'2026-12-24T00:00:00Z',observed:[]};
+ const releases=read('macro-release-samples-20261215.json').records;
+ const events=additionalMarketDates({...opts,ticker:'SPX'});
+ assert.deepEqual(events,releases.map(({publishedAt,kind,referencePeriod,sourceUrl,changeBp})=>({publishedAt,date:publishedAt.slice(0,10),kind,referencePeriod,sourceUrl,changeBp,value:null})));
+ assert.equal(additionalMarketDates({...opts,ticker:'NDX'}).length,8);
+ for(const e of events){
+  const stamp=Date.parse(e.publishedAt),at=t=>additionalMarketDates({...opts,ticker:'NDX',from:e.date,to:e.date,asOf:new Date(t).toISOString()});
+  assert.equal(at(stamp-1).length,0);
+  const midnight=Date.parse(e.date)+15*3600000;
+  assert.equal(at(Math.max(stamp,midnight)-1).length,0);
+  assert.equal(at(Math.max(stamp,midnight)).length,1);
+ }
+});
+test('24-17 two closed dates stay separate, conflicting quotes never supply adjacent prices',()=>{
+ const opts={ticker:'NDX',from:'2012-10-26',to:'2012-10-31',asOf:'2012-11-01T00:00:00Z',
+  observed:['2012-10-26','2012-10-29','2012-10-31'].map(date=>({date,value:100}))};
+ const rows=additionalMarketDates(opts);
+ assert.deepEqual(rows.map(x=>[x.date,x.prior,x.next,x.value,x.conflict]),[
+  ['2012-10-29','2012-10-26','2012-10-31',null,true],['2012-10-30','2012-10-26','2012-10-31',null,false]]);
+ const narrow=additionalMarketDates({...opts,from:'2012-10-30',to:'2012-10-30'});
+ assert.equal(narrow.length,1);assert.equal(narrow[0].prior,null);assert.equal(narrow[0].next,null);
+});

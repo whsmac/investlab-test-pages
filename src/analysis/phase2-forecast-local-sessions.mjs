@@ -1,3 +1,4 @@
+import {archivedClosures} from './phase2-statement-dates.mjs';
 // Calendar comparison is a local consistency check, never proof of exchange or index-publisher sessions.
 import {parseResearchInstant} from './phase2-common-contracts.mjs';
 export const SESSION_PACKET_FORMAT='INVESTLAB_EXCHANGE_SESSIONS_LOCAL_V1';
@@ -48,7 +49,7 @@ export function reviewLocalSessions(packet,observations,{ticker,from,to,asOf,con
   if(sessionSet.has(d))matches.push(d);else nonSession.push(d);
  }
  for(const d of p.sessions)if(inCoverage(d)&&!observed.has(d))missing.push(d);
- const checkpoints=SAVED_SESSION_CHECKPOINTS.filter(c=>c.exchange===p.exchange&&inDeclared(c.date)&&c.date<=cutoff).map(c=>({...c,declared:sessionSet.has(c.date)?'session':'closed',consistent:c.expected===(sessionSet.has(c.date)?'session':'closed')}));
+ const checkpoints=[...archivedClosures.filter(c=>!SAVED_SESSION_CHECKPOINTS.some(s=>s.exchange===c.exchange&&s.date===c.date)),...SAVED_SESSION_CHECKPOINTS].filter(c=>c.exchange===p.exchange&&inDeclared(c.date)&&c.date<=cutoff).map(c=>({...c,declared:sessionSet.has(c.date)?'session':'closed',consistent:c.expected===(sessionSet.has(c.date)?'session':'closed')}));
  const statusFor=d=>d>cutoff?'not-completed':!inDeclared(d)?'outside-coverage':sessionSet.has(d)?(observed.has(d)?'session-observed':'session-missing'):(observed.has(d)?'declared-closed-observed':'declared-closed');
  return {exchange:p.exchange,ticker,from,to,cutoff,coverageFrom:p.from,coverageThrough:p.through,coveredDays,
   uncoveredCompletedDays:countDays(from,completedThrough)-coveredDays,uncompletedDays:countDays(max(from,new Date(Date.parse(cutoff)+86400000).toISOString().slice(0,10)),to),
