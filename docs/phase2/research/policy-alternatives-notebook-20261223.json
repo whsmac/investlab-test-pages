@@ -1,0 +1,767 @@
+{
+  "format": "INVESTLAB_EVENT_NOTEBOOK_LOCAL_V1",
+  "entries": [
+    {
+      "researchId": "policy-NDX-2018-12-19",
+      "recordedAt": "2026-12-23T11:06:39.318Z",
+      "relatedId": null,
+      "event": {
+        "id": "MANUAL-NDX-2018-11-16-2018-12-19-2019-01-18",
+        "ticker": "NDX",
+        "date": "2018-12-19"
+      },
+      "title": "NDX 인상 발표 대안 검토 2018-12-19",
+      "reason": "사후 비교 가설 · 사전 등록 아님",
+      "version": 1,
+      "action": "create",
+      "evidence": [
+        {
+          "domainId": "R02",
+          "claim": "금리 인상 후 하락 · 발표일 종가 대비 5관측일 뒤",
+          "sourceVersion": "e2804f3",
+          "sourceUrl": "https://github.com/whsmac/investlab-test-pages/blob/e2804f3b017adffb9eb596ddefc1c475825f943c/docs/phase2/research/residual-2639-policy-alternatives-20261223.md",
+          "publishedAt": "2026-12-23T11:06:18Z",
+          "availableAt": null,
+          "id": "idea-R02-5",
+          "claimType": "hypothesis",
+          "stance": "context"
+        },
+        {
+          "domainId": "R03",
+          "claim": "발표 전 20관측일 방향 지속 · 발표일 종가 대비 5관측일 뒤",
+          "sourceVersion": "e2804f3",
+          "sourceUrl": "https://github.com/whsmac/investlab-test-pages/blob/e2804f3b017adffb9eb596ddefc1c475825f943c/docs/phase2/research/residual-2639-policy-alternatives-20261223.md",
+          "publishedAt": "2026-12-23T11:06:18Z",
+          "availableAt": null,
+          "id": "idea-R03-5",
+          "claimType": "hypothesis",
+          "stance": "context"
+        },
+        {
+          "domainId": "R02",
+          "claim": "금리 인상 후 하락 · 발표일 종가 대비 20관측일 뒤",
+          "sourceVersion": "e2804f3",
+          "sourceUrl": "https://github.com/whsmac/investlab-test-pages/blob/e2804f3b017adffb9eb596ddefc1c475825f943c/docs/phase2/research/residual-2639-policy-alternatives-20261223.md",
+          "publishedAt": "2026-12-23T11:06:18Z",
+          "availableAt": null,
+          "id": "idea-R02-20",
+          "claimType": "hypothesis",
+          "stance": "context"
+        },
+        {
+          "domainId": "R03",
+          "claim": "발표 전 20관측일 방향 지속 · 발표일 종가 대비 20관측일 뒤",
+          "sourceVersion": "e2804f3",
+          "sourceUrl": "https://github.com/whsmac/investlab-test-pages/blob/e2804f3b017adffb9eb596ddefc1c475825f943c/docs/phase2/research/residual-2639-policy-alternatives-20261223.md",
+          "publishedAt": "2026-12-23T11:06:18Z",
+          "availableAt": null,
+          "id": "idea-R03-20",
+          "claimType": "hypothesis",
+          "stance": "context"
+        },
+        {
+          "id": "announcement",
+          "domainId": "R02",
+          "sourceVersion": "statement",
+          "sourceUrl": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20181219a.htm",
+          "publishedAt": "2018-12-19T14:00:00-05:00",
+          "availableAt": null,
+          "claim": "기준금리 인상 발표",
+          "claimType": "fact-claim",
+          "stance": "context"
+        }
+      ]
+    },
+    {
+      "researchId": "policy-NDX-2018-12-19",
+      "recordedAt": "2026-12-23T11:06:39.318Z",
+      "relatedId": null,
+      "event": null,
+      "title": null,
+      "reason": "같은 입력 이력의 방향 대조 · 인과 판단 보류",
+      "version": 2,
+      "action": "append",
+      "evidence": [
+        {
+          "domainId": "R02",
+          "claim": "금리 인상 후 하락 · 발표일 종가 대비 5관측일 뒤",
+          "sourceVersion": "e2804f3",
+          "sourceUrl": "https://github.com/whsmac/investlab-test-pages/blob/e2804f3b017adffb9eb596ddefc1c475825f943c/docs/phase2/research/residual-2639-policy-alternatives-20261223.md",
+          "publishedAt": "2026-12-23T11:06:18Z",
+          "availableAt": null,
+          "id": "check-R02-5",
+          "claimType": "verification-result",
+          "stance": "supports"
+        },
+        {
+          "domainId": "R03",
+          "claim": "발표 전 20관측일 방향 지속 · 발표일 종가 대비 5관측일 뒤",
+          "sourceVersion": "e2804f3",
+          "sourceUrl": "https://github.com/whsmac/investlab-test-pages/blob/e2804f3b017adffb9eb596ddefc1c475825f943c/docs/phase2/research/residual-2639-policy-alternatives-20261223.md",
+          "publishedAt": "2026-12-23T11:06:18Z",
+          "availableAt": null,
+          "id": "check-R03-5",
+          "claimType": "verification-result",
+          "stance": "supports"
+        },
+        {
+          "domainId": "R02",
+          "claim": "금리 인상 후 하락 · 발표일 종가 대비 20관측일 뒤",
+          "sourceVersion": "e2804f3",
+          "sourceUrl": "https://github.com/whsmac/investlab-test-pages/blob/e2804f3b017adffb9eb596ddefc1c475825f943c/docs/phase2/research/residual-2639-policy-alternatives-20261223.md",
+          "publishedAt": "2026-12-23T11:06:18Z",
+          "availableAt": null,
+          "id": "check-R02-20",
+          "claimType": "verification-result",
+          "stance": "contradicts"
+        },
+        {
+          "domainId": "R03",
+          "claim": "발표 전 20관측일 방향 지속 · 발표일 종가 대비 20관측일 뒤",
+          "sourceVersion": "e2804f3",
+          "sourceUrl": "https://github.com/whsmac/investlab-test-pages/blob/e2804f3b017adffb9eb596ddefc1c475825f943c/docs/phase2/research/residual-2639-policy-alternatives-20261223.md",
+          "publishedAt": "2026-12-23T11:06:18Z",
+          "availableAt": null,
+          "id": "check-R03-20",
+          "claimType": "verification-result",
+          "stance": "contradicts"
+        }
+      ]
+    },
+    {
+      "researchId": "policy-NDX-2022-12-14",
+      "recordedAt": "2026-12-23T11:06:39.318Z",
+      "relatedId": null,
+      "event": {
+        "id": "MANUAL-NDX-2022-11-14-2022-12-14-2023-01-13",
+        "ticker": "NDX",
+        "date": "2022-12-14"
+      },
+      "title": "NDX 인상 발표 대안 검토 2022-12-14",
+      "reason": "사후 비교 가설 · 사전 등록 아님",
+      "version": 1,
+      "action": "create",
+      "evidence": [
+        {
+          "domainId": "R02",
+          "claim": "금리 인상 후 하락 · 발표일 종가 대비 5관측일 뒤",
+          "sourceVersion": "e2804f3",
+          "sourceUrl": "https://github.com/whsmac/investlab-test-pages/blob/e2804f3b017adffb9eb596ddefc1c475825f943c/docs/phase2/research/residual-2639-policy-alternatives-20261223.md",
+          "publishedAt": "2026-12-23T11:06:18Z",
+          "availableAt": null,
+          "id": "idea-R02-5",
+          "claimType": "hypothesis",
+          "stance": "context"
+        },
+        {
+          "domainId": "R03",
+          "claim": "발표 전 20관측일 방향 지속 · 발표일 종가 대비 5관측일 뒤",
+          "sourceVersion": "e2804f3",
+          "sourceUrl": "https://github.com/whsmac/investlab-test-pages/blob/e2804f3b017adffb9eb596ddefc1c475825f943c/docs/phase2/research/residual-2639-policy-alternatives-20261223.md",
+          "publishedAt": "2026-12-23T11:06:18Z",
+          "availableAt": null,
+          "id": "idea-R03-5",
+          "claimType": "hypothesis",
+          "stance": "context"
+        },
+        {
+          "domainId": "R02",
+          "claim": "금리 인상 후 하락 · 발표일 종가 대비 20관측일 뒤",
+          "sourceVersion": "e2804f3",
+          "sourceUrl": "https://github.com/whsmac/investlab-test-pages/blob/e2804f3b017adffb9eb596ddefc1c475825f943c/docs/phase2/research/residual-2639-policy-alternatives-20261223.md",
+          "publishedAt": "2026-12-23T11:06:18Z",
+          "availableAt": null,
+          "id": "idea-R02-20",
+          "claimType": "hypothesis",
+          "stance": "context"
+        },
+        {
+          "domainId": "R03",
+          "claim": "발표 전 20관측일 방향 지속 · 발표일 종가 대비 20관측일 뒤",
+          "sourceVersion": "e2804f3",
+          "sourceUrl": "https://github.com/whsmac/investlab-test-pages/blob/e2804f3b017adffb9eb596ddefc1c475825f943c/docs/phase2/research/residual-2639-policy-alternatives-20261223.md",
+          "publishedAt": "2026-12-23T11:06:18Z",
+          "availableAt": null,
+          "id": "idea-R03-20",
+          "claimType": "hypothesis",
+          "stance": "context"
+        },
+        {
+          "id": "announcement",
+          "domainId": "R02",
+          "sourceVersion": "statement",
+          "sourceUrl": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20221214a.htm",
+          "publishedAt": "2022-12-14T14:00:00-05:00",
+          "availableAt": null,
+          "claim": "기준금리 인상 발표",
+          "claimType": "fact-claim",
+          "stance": "context"
+        }
+      ]
+    },
+    {
+      "researchId": "policy-NDX-2022-12-14",
+      "recordedAt": "2026-12-23T11:06:39.318Z",
+      "relatedId": null,
+      "event": null,
+      "title": null,
+      "reason": "같은 입력 이력의 방향 대조 · 인과 판단 보류",
+      "version": 2,
+      "action": "append",
+      "evidence": [
+        {
+          "domainId": "R02",
+          "claim": "금리 인상 후 하락 · 발표일 종가 대비 5관측일 뒤",
+          "sourceVersion": "e2804f3",
+          "sourceUrl": "https://github.com/whsmac/investlab-test-pages/blob/e2804f3b017adffb9eb596ddefc1c475825f943c/docs/phase2/research/residual-2639-policy-alternatives-20261223.md",
+          "publishedAt": "2026-12-23T11:06:18Z",
+          "availableAt": null,
+          "id": "check-R02-5",
+          "claimType": "verification-result",
+          "stance": "supports"
+        },
+        {
+          "domainId": "R03",
+          "claim": "발표 전 20관측일 방향 지속 · 발표일 종가 대비 5관측일 뒤",
+          "sourceVersion": "e2804f3",
+          "sourceUrl": "https://github.com/whsmac/investlab-test-pages/blob/e2804f3b017adffb9eb596ddefc1c475825f943c/docs/phase2/research/residual-2639-policy-alternatives-20261223.md",
+          "publishedAt": "2026-12-23T11:06:18Z",
+          "availableAt": null,
+          "id": "check-R03-5",
+          "claimType": "verification-result",
+          "stance": "contradicts"
+        },
+        {
+          "domainId": "R02",
+          "claim": "금리 인상 후 하락 · 발표일 종가 대비 20관측일 뒤",
+          "sourceVersion": "e2804f3",
+          "sourceUrl": "https://github.com/whsmac/investlab-test-pages/blob/e2804f3b017adffb9eb596ddefc1c475825f943c/docs/phase2/research/residual-2639-policy-alternatives-20261223.md",
+          "publishedAt": "2026-12-23T11:06:18Z",
+          "availableAt": null,
+          "id": "check-R02-20",
+          "claimType": "verification-result",
+          "stance": "supports"
+        },
+        {
+          "domainId": "R03",
+          "claim": "발표 전 20관측일 방향 지속 · 발표일 종가 대비 20관측일 뒤",
+          "sourceVersion": "e2804f3",
+          "sourceUrl": "https://github.com/whsmac/investlab-test-pages/blob/e2804f3b017adffb9eb596ddefc1c475825f943c/docs/phase2/research/residual-2639-policy-alternatives-20261223.md",
+          "publishedAt": "2026-12-23T11:06:18Z",
+          "availableAt": null,
+          "id": "check-R03-20",
+          "claimType": "verification-result",
+          "stance": "contradicts"
+        }
+      ]
+    },
+    {
+      "researchId": "policy-NDX-2023-07-26",
+      "recordedAt": "2026-12-23T11:06:39.318Z",
+      "relatedId": null,
+      "event": {
+        "id": "MANUAL-NDX-2023-06-26-2023-07-26-2023-08-23",
+        "ticker": "NDX",
+        "date": "2023-07-26"
+      },
+      "title": "NDX 인상 발표 대안 검토 2023-07-26",
+      "reason": "사후 비교 가설 · 사전 등록 아님",
+      "version": 1,
+      "action": "create",
+      "evidence": [
+        {
+          "domainId": "R02",
+          "claim": "금리 인상 후 하락 · 발표일 종가 대비 5관측일 뒤",
+          "sourceVersion": "e2804f3",
+          "sourceUrl": "https://github.com/whsmac/investlab-test-pages/blob/e2804f3b017adffb9eb596ddefc1c475825f943c/docs/phase2/research/residual-2639-policy-alternatives-20261223.md",
+          "publishedAt": "2026-12-23T11:06:18Z",
+          "availableAt": null,
+          "id": "idea-R02-5",
+          "claimType": "hypothesis",
+          "stance": "context"
+        },
+        {
+          "domainId": "R03",
+          "claim": "발표 전 20관측일 방향 지속 · 발표일 종가 대비 5관측일 뒤",
+          "sourceVersion": "e2804f3",
+          "sourceUrl": "https://github.com/whsmac/investlab-test-pages/blob/e2804f3b017adffb9eb596ddefc1c475825f943c/docs/phase2/research/residual-2639-policy-alternatives-20261223.md",
+          "publishedAt": "2026-12-23T11:06:18Z",
+          "availableAt": null,
+          "id": "idea-R03-5",
+          "claimType": "hypothesis",
+          "stance": "context"
+        },
+        {
+          "domainId": "R02",
+          "claim": "금리 인상 후 하락 · 발표일 종가 대비 20관측일 뒤",
+          "sourceVersion": "e2804f3",
+          "sourceUrl": "https://github.com/whsmac/investlab-test-pages/blob/e2804f3b017adffb9eb596ddefc1c475825f943c/docs/phase2/research/residual-2639-policy-alternatives-20261223.md",
+          "publishedAt": "2026-12-23T11:06:18Z",
+          "availableAt": null,
+          "id": "idea-R02-20",
+          "claimType": "hypothesis",
+          "stance": "context"
+        },
+        {
+          "domainId": "R03",
+          "claim": "발표 전 20관측일 방향 지속 · 발표일 종가 대비 20관측일 뒤",
+          "sourceVersion": "e2804f3",
+          "sourceUrl": "https://github.com/whsmac/investlab-test-pages/blob/e2804f3b017adffb9eb596ddefc1c475825f943c/docs/phase2/research/residual-2639-policy-alternatives-20261223.md",
+          "publishedAt": "2026-12-23T11:06:18Z",
+          "availableAt": null,
+          "id": "idea-R03-20",
+          "claimType": "hypothesis",
+          "stance": "context"
+        },
+        {
+          "id": "announcement",
+          "domainId": "R02",
+          "sourceVersion": "statement",
+          "sourceUrl": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20230726a.htm",
+          "publishedAt": "2023-07-26T14:00:00-04:00",
+          "availableAt": null,
+          "claim": "기준금리 인상 발표",
+          "claimType": "fact-claim",
+          "stance": "context"
+        }
+      ]
+    },
+    {
+      "researchId": "policy-NDX-2023-07-26",
+      "recordedAt": "2026-12-23T11:06:39.318Z",
+      "relatedId": null,
+      "event": null,
+      "title": null,
+      "reason": "같은 입력 이력의 방향 대조 · 인과 판단 보류",
+      "version": 2,
+      "action": "append",
+      "evidence": [
+        {
+          "domainId": "R02",
+          "claim": "금리 인상 후 하락 · 발표일 종가 대비 5관측일 뒤",
+          "sourceVersion": "e2804f3",
+          "sourceUrl": "https://github.com/whsmac/investlab-test-pages/blob/e2804f3b017adffb9eb596ddefc1c475825f943c/docs/phase2/research/residual-2639-policy-alternatives-20261223.md",
+          "publishedAt": "2026-12-23T11:06:18Z",
+          "availableAt": null,
+          "id": "check-R02-5",
+          "claimType": "verification-result",
+          "stance": "supports"
+        },
+        {
+          "domainId": "R03",
+          "claim": "발표 전 20관측일 방향 지속 · 발표일 종가 대비 5관측일 뒤",
+          "sourceVersion": "e2804f3",
+          "sourceUrl": "https://github.com/whsmac/investlab-test-pages/blob/e2804f3b017adffb9eb596ddefc1c475825f943c/docs/phase2/research/residual-2639-policy-alternatives-20261223.md",
+          "publishedAt": "2026-12-23T11:06:18Z",
+          "availableAt": null,
+          "id": "check-R03-5",
+          "claimType": "verification-result",
+          "stance": "contradicts"
+        },
+        {
+          "domainId": "R02",
+          "claim": "금리 인상 후 하락 · 발표일 종가 대비 20관측일 뒤",
+          "sourceVersion": "e2804f3",
+          "sourceUrl": "https://github.com/whsmac/investlab-test-pages/blob/e2804f3b017adffb9eb596ddefc1c475825f943c/docs/phase2/research/residual-2639-policy-alternatives-20261223.md",
+          "publishedAt": "2026-12-23T11:06:18Z",
+          "availableAt": null,
+          "id": "check-R02-20",
+          "claimType": "verification-result",
+          "stance": "supports"
+        },
+        {
+          "domainId": "R03",
+          "claim": "발표 전 20관측일 방향 지속 · 발표일 종가 대비 20관측일 뒤",
+          "sourceVersion": "e2804f3",
+          "sourceUrl": "https://github.com/whsmac/investlab-test-pages/blob/e2804f3b017adffb9eb596ddefc1c475825f943c/docs/phase2/research/residual-2639-policy-alternatives-20261223.md",
+          "publishedAt": "2026-12-23T11:06:18Z",
+          "availableAt": null,
+          "id": "check-R03-20",
+          "claimType": "verification-result",
+          "stance": "contradicts"
+        }
+      ]
+    },
+    {
+      "researchId": "policy-SPX-2018-12-19",
+      "recordedAt": "2026-12-23T11:06:39.318Z",
+      "relatedId": null,
+      "event": {
+        "id": "MANUAL-SPX-2018-11-16-2018-12-19-2019-01-18",
+        "ticker": "SPX",
+        "date": "2018-12-19"
+      },
+      "title": "SPX 인상 발표 대안 검토 2018-12-19",
+      "reason": "사후 비교 가설 · 사전 등록 아님",
+      "version": 1,
+      "action": "create",
+      "evidence": [
+        {
+          "domainId": "R02",
+          "claim": "금리 인상 후 하락 · 발표일 종가 대비 5관측일 뒤",
+          "sourceVersion": "e2804f3",
+          "sourceUrl": "https://github.com/whsmac/investlab-test-pages/blob/e2804f3b017adffb9eb596ddefc1c475825f943c/docs/phase2/research/residual-2639-policy-alternatives-20261223.md",
+          "publishedAt": "2026-12-23T11:06:18Z",
+          "availableAt": null,
+          "id": "idea-R02-5",
+          "claimType": "hypothesis",
+          "stance": "context"
+        },
+        {
+          "domainId": "R03",
+          "claim": "발표 전 20관측일 방향 지속 · 발표일 종가 대비 5관측일 뒤",
+          "sourceVersion": "e2804f3",
+          "sourceUrl": "https://github.com/whsmac/investlab-test-pages/blob/e2804f3b017adffb9eb596ddefc1c475825f943c/docs/phase2/research/residual-2639-policy-alternatives-20261223.md",
+          "publishedAt": "2026-12-23T11:06:18Z",
+          "availableAt": null,
+          "id": "idea-R03-5",
+          "claimType": "hypothesis",
+          "stance": "context"
+        },
+        {
+          "domainId": "R02",
+          "claim": "금리 인상 후 하락 · 발표일 종가 대비 20관측일 뒤",
+          "sourceVersion": "e2804f3",
+          "sourceUrl": "https://github.com/whsmac/investlab-test-pages/blob/e2804f3b017adffb9eb596ddefc1c475825f943c/docs/phase2/research/residual-2639-policy-alternatives-20261223.md",
+          "publishedAt": "2026-12-23T11:06:18Z",
+          "availableAt": null,
+          "id": "idea-R02-20",
+          "claimType": "hypothesis",
+          "stance": "context"
+        },
+        {
+          "domainId": "R03",
+          "claim": "발표 전 20관측일 방향 지속 · 발표일 종가 대비 20관측일 뒤",
+          "sourceVersion": "e2804f3",
+          "sourceUrl": "https://github.com/whsmac/investlab-test-pages/blob/e2804f3b017adffb9eb596ddefc1c475825f943c/docs/phase2/research/residual-2639-policy-alternatives-20261223.md",
+          "publishedAt": "2026-12-23T11:06:18Z",
+          "availableAt": null,
+          "id": "idea-R03-20",
+          "claimType": "hypothesis",
+          "stance": "context"
+        },
+        {
+          "id": "announcement",
+          "domainId": "R02",
+          "sourceVersion": "statement",
+          "sourceUrl": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20181219a.htm",
+          "publishedAt": "2018-12-19T14:00:00-05:00",
+          "availableAt": null,
+          "claim": "기준금리 인상 발표",
+          "claimType": "fact-claim",
+          "stance": "context"
+        }
+      ]
+    },
+    {
+      "researchId": "policy-SPX-2018-12-19",
+      "recordedAt": "2026-12-23T11:06:39.318Z",
+      "relatedId": null,
+      "event": null,
+      "title": null,
+      "reason": "같은 입력 이력의 방향 대조 · 인과 판단 보류",
+      "version": 2,
+      "action": "append",
+      "evidence": [
+        {
+          "domainId": "R02",
+          "claim": "금리 인상 후 하락 · 발표일 종가 대비 5관측일 뒤",
+          "sourceVersion": "e2804f3",
+          "sourceUrl": "https://github.com/whsmac/investlab-test-pages/blob/e2804f3b017adffb9eb596ddefc1c475825f943c/docs/phase2/research/residual-2639-policy-alternatives-20261223.md",
+          "publishedAt": "2026-12-23T11:06:18Z",
+          "availableAt": null,
+          "id": "check-R02-5",
+          "claimType": "verification-result",
+          "stance": "supports"
+        },
+        {
+          "domainId": "R03",
+          "claim": "발표 전 20관측일 방향 지속 · 발표일 종가 대비 5관측일 뒤",
+          "sourceVersion": "e2804f3",
+          "sourceUrl": "https://github.com/whsmac/investlab-test-pages/blob/e2804f3b017adffb9eb596ddefc1c475825f943c/docs/phase2/research/residual-2639-policy-alternatives-20261223.md",
+          "publishedAt": "2026-12-23T11:06:18Z",
+          "availableAt": null,
+          "id": "check-R03-5",
+          "claimType": "verification-result",
+          "stance": "supports"
+        },
+        {
+          "domainId": "R02",
+          "claim": "금리 인상 후 하락 · 발표일 종가 대비 20관측일 뒤",
+          "sourceVersion": "e2804f3",
+          "sourceUrl": "https://github.com/whsmac/investlab-test-pages/blob/e2804f3b017adffb9eb596ddefc1c475825f943c/docs/phase2/research/residual-2639-policy-alternatives-20261223.md",
+          "publishedAt": "2026-12-23T11:06:18Z",
+          "availableAt": null,
+          "id": "check-R02-20",
+          "claimType": "verification-result",
+          "stance": "contradicts"
+        },
+        {
+          "domainId": "R03",
+          "claim": "발표 전 20관측일 방향 지속 · 발표일 종가 대비 20관측일 뒤",
+          "sourceVersion": "e2804f3",
+          "sourceUrl": "https://github.com/whsmac/investlab-test-pages/blob/e2804f3b017adffb9eb596ddefc1c475825f943c/docs/phase2/research/residual-2639-policy-alternatives-20261223.md",
+          "publishedAt": "2026-12-23T11:06:18Z",
+          "availableAt": null,
+          "id": "check-R03-20",
+          "claimType": "verification-result",
+          "stance": "contradicts"
+        }
+      ]
+    },
+    {
+      "researchId": "policy-SPX-2022-12-14",
+      "recordedAt": "2026-12-23T11:06:39.318Z",
+      "relatedId": null,
+      "event": {
+        "id": "MANUAL-SPX-2022-11-14-2022-12-14-2023-01-13",
+        "ticker": "SPX",
+        "date": "2022-12-14"
+      },
+      "title": "SPX 인상 발표 대안 검토 2022-12-14",
+      "reason": "사후 비교 가설 · 사전 등록 아님",
+      "version": 1,
+      "action": "create",
+      "evidence": [
+        {
+          "domainId": "R02",
+          "claim": "금리 인상 후 하락 · 발표일 종가 대비 5관측일 뒤",
+          "sourceVersion": "e2804f3",
+          "sourceUrl": "https://github.com/whsmac/investlab-test-pages/blob/e2804f3b017adffb9eb596ddefc1c475825f943c/docs/phase2/research/residual-2639-policy-alternatives-20261223.md",
+          "publishedAt": "2026-12-23T11:06:18Z",
+          "availableAt": null,
+          "id": "idea-R02-5",
+          "claimType": "hypothesis",
+          "stance": "context"
+        },
+        {
+          "domainId": "R03",
+          "claim": "발표 전 20관측일 방향 지속 · 발표일 종가 대비 5관측일 뒤",
+          "sourceVersion": "e2804f3",
+          "sourceUrl": "https://github.com/whsmac/investlab-test-pages/blob/e2804f3b017adffb9eb596ddefc1c475825f943c/docs/phase2/research/residual-2639-policy-alternatives-20261223.md",
+          "publishedAt": "2026-12-23T11:06:18Z",
+          "availableAt": null,
+          "id": "idea-R03-5",
+          "claimType": "hypothesis",
+          "stance": "context"
+        },
+        {
+          "domainId": "R02",
+          "claim": "금리 인상 후 하락 · 발표일 종가 대비 20관측일 뒤",
+          "sourceVersion": "e2804f3",
+          "sourceUrl": "https://github.com/whsmac/investlab-test-pages/blob/e2804f3b017adffb9eb596ddefc1c475825f943c/docs/phase2/research/residual-2639-policy-alternatives-20261223.md",
+          "publishedAt": "2026-12-23T11:06:18Z",
+          "availableAt": null,
+          "id": "idea-R02-20",
+          "claimType": "hypothesis",
+          "stance": "context"
+        },
+        {
+          "domainId": "R03",
+          "claim": "발표 전 20관측일 방향 지속 · 발표일 종가 대비 20관측일 뒤",
+          "sourceVersion": "e2804f3",
+          "sourceUrl": "https://github.com/whsmac/investlab-test-pages/blob/e2804f3b017adffb9eb596ddefc1c475825f943c/docs/phase2/research/residual-2639-policy-alternatives-20261223.md",
+          "publishedAt": "2026-12-23T11:06:18Z",
+          "availableAt": null,
+          "id": "idea-R03-20",
+          "claimType": "hypothesis",
+          "stance": "context"
+        },
+        {
+          "id": "announcement",
+          "domainId": "R02",
+          "sourceVersion": "statement",
+          "sourceUrl": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20221214a.htm",
+          "publishedAt": "2022-12-14T14:00:00-05:00",
+          "availableAt": null,
+          "claim": "기준금리 인상 발표",
+          "claimType": "fact-claim",
+          "stance": "context"
+        }
+      ]
+    },
+    {
+      "researchId": "policy-SPX-2022-12-14",
+      "recordedAt": "2026-12-23T11:06:39.318Z",
+      "relatedId": null,
+      "event": null,
+      "title": null,
+      "reason": "같은 입력 이력의 방향 대조 · 인과 판단 보류",
+      "version": 2,
+      "action": "append",
+      "evidence": [
+        {
+          "domainId": "R02",
+          "claim": "금리 인상 후 하락 · 발표일 종가 대비 5관측일 뒤",
+          "sourceVersion": "e2804f3",
+          "sourceUrl": "https://github.com/whsmac/investlab-test-pages/blob/e2804f3b017adffb9eb596ddefc1c475825f943c/docs/phase2/research/residual-2639-policy-alternatives-20261223.md",
+          "publishedAt": "2026-12-23T11:06:18Z",
+          "availableAt": null,
+          "id": "check-R02-5",
+          "claimType": "verification-result",
+          "stance": "supports"
+        },
+        {
+          "domainId": "R03",
+          "claim": "발표 전 20관측일 방향 지속 · 발표일 종가 대비 5관측일 뒤",
+          "sourceVersion": "e2804f3",
+          "sourceUrl": "https://github.com/whsmac/investlab-test-pages/blob/e2804f3b017adffb9eb596ddefc1c475825f943c/docs/phase2/research/residual-2639-policy-alternatives-20261223.md",
+          "publishedAt": "2026-12-23T11:06:18Z",
+          "availableAt": null,
+          "id": "check-R03-5",
+          "claimType": "verification-result",
+          "stance": "contradicts"
+        },
+        {
+          "domainId": "R02",
+          "claim": "금리 인상 후 하락 · 발표일 종가 대비 20관측일 뒤",
+          "sourceVersion": "e2804f3",
+          "sourceUrl": "https://github.com/whsmac/investlab-test-pages/blob/e2804f3b017adffb9eb596ddefc1c475825f943c/docs/phase2/research/residual-2639-policy-alternatives-20261223.md",
+          "publishedAt": "2026-12-23T11:06:18Z",
+          "availableAt": null,
+          "id": "check-R02-20",
+          "claimType": "verification-result",
+          "stance": "contradicts"
+        },
+        {
+          "domainId": "R03",
+          "claim": "발표 전 20관측일 방향 지속 · 발표일 종가 대비 20관측일 뒤",
+          "sourceVersion": "e2804f3",
+          "sourceUrl": "https://github.com/whsmac/investlab-test-pages/blob/e2804f3b017adffb9eb596ddefc1c475825f943c/docs/phase2/research/residual-2639-policy-alternatives-20261223.md",
+          "publishedAt": "2026-12-23T11:06:18Z",
+          "availableAt": null,
+          "id": "check-R03-20",
+          "claimType": "verification-result",
+          "stance": "supports"
+        }
+      ]
+    },
+    {
+      "researchId": "policy-SPX-2023-07-26",
+      "recordedAt": "2026-12-23T11:06:39.318Z",
+      "relatedId": null,
+      "event": {
+        "id": "MANUAL-SPX-2023-06-26-2023-07-26-2023-08-23",
+        "ticker": "SPX",
+        "date": "2023-07-26"
+      },
+      "title": "SPX 인상 발표 대안 검토 2023-07-26",
+      "reason": "사후 비교 가설 · 사전 등록 아님",
+      "version": 1,
+      "action": "create",
+      "evidence": [
+        {
+          "domainId": "R02",
+          "claim": "금리 인상 후 하락 · 발표일 종가 대비 5관측일 뒤",
+          "sourceVersion": "e2804f3",
+          "sourceUrl": "https://github.com/whsmac/investlab-test-pages/blob/e2804f3b017adffb9eb596ddefc1c475825f943c/docs/phase2/research/residual-2639-policy-alternatives-20261223.md",
+          "publishedAt": "2026-12-23T11:06:18Z",
+          "availableAt": null,
+          "id": "idea-R02-5",
+          "claimType": "hypothesis",
+          "stance": "context"
+        },
+        {
+          "domainId": "R03",
+          "claim": "발표 전 20관측일 방향 지속 · 발표일 종가 대비 5관측일 뒤",
+          "sourceVersion": "e2804f3",
+          "sourceUrl": "https://github.com/whsmac/investlab-test-pages/blob/e2804f3b017adffb9eb596ddefc1c475825f943c/docs/phase2/research/residual-2639-policy-alternatives-20261223.md",
+          "publishedAt": "2026-12-23T11:06:18Z",
+          "availableAt": null,
+          "id": "idea-R03-5",
+          "claimType": "hypothesis",
+          "stance": "context"
+        },
+        {
+          "domainId": "R02",
+          "claim": "금리 인상 후 하락 · 발표일 종가 대비 20관측일 뒤",
+          "sourceVersion": "e2804f3",
+          "sourceUrl": "https://github.com/whsmac/investlab-test-pages/blob/e2804f3b017adffb9eb596ddefc1c475825f943c/docs/phase2/research/residual-2639-policy-alternatives-20261223.md",
+          "publishedAt": "2026-12-23T11:06:18Z",
+          "availableAt": null,
+          "id": "idea-R02-20",
+          "claimType": "hypothesis",
+          "stance": "context"
+        },
+        {
+          "domainId": "R03",
+          "claim": "발표 전 20관측일 방향 지속 · 발표일 종가 대비 20관측일 뒤",
+          "sourceVersion": "e2804f3",
+          "sourceUrl": "https://github.com/whsmac/investlab-test-pages/blob/e2804f3b017adffb9eb596ddefc1c475825f943c/docs/phase2/research/residual-2639-policy-alternatives-20261223.md",
+          "publishedAt": "2026-12-23T11:06:18Z",
+          "availableAt": null,
+          "id": "idea-R03-20",
+          "claimType": "hypothesis",
+          "stance": "context"
+        },
+        {
+          "id": "announcement",
+          "domainId": "R02",
+          "sourceVersion": "statement",
+          "sourceUrl": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20230726a.htm",
+          "publishedAt": "2023-07-26T14:00:00-04:00",
+          "availableAt": null,
+          "claim": "기준금리 인상 발표",
+          "claimType": "fact-claim",
+          "stance": "context"
+        }
+      ]
+    },
+    {
+      "researchId": "policy-SPX-2023-07-26",
+      "recordedAt": "2026-12-23T11:06:39.318Z",
+      "relatedId": null,
+      "event": null,
+      "title": null,
+      "reason": "같은 입력 이력의 방향 대조 · 인과 판단 보류",
+      "version": 2,
+      "action": "append",
+      "evidence": [
+        {
+          "domainId": "R02",
+          "claim": "금리 인상 후 하락 · 발표일 종가 대비 5관측일 뒤",
+          "sourceVersion": "e2804f3",
+          "sourceUrl": "https://github.com/whsmac/investlab-test-pages/blob/e2804f3b017adffb9eb596ddefc1c475825f943c/docs/phase2/research/residual-2639-policy-alternatives-20261223.md",
+          "publishedAt": "2026-12-23T11:06:18Z",
+          "availableAt": null,
+          "id": "check-R02-5",
+          "claimType": "verification-result",
+          "stance": "supports"
+        },
+        {
+          "domainId": "R03",
+          "claim": "발표 전 20관측일 방향 지속 · 발표일 종가 대비 5관측일 뒤",
+          "sourceVersion": "e2804f3",
+          "sourceUrl": "https://github.com/whsmac/investlab-test-pages/blob/e2804f3b017adffb9eb596ddefc1c475825f943c/docs/phase2/research/residual-2639-policy-alternatives-20261223.md",
+          "publishedAt": "2026-12-23T11:06:18Z",
+          "availableAt": null,
+          "id": "check-R03-5",
+          "claimType": "verification-result",
+          "stance": "contradicts"
+        },
+        {
+          "domainId": "R02",
+          "claim": "금리 인상 후 하락 · 발표일 종가 대비 20관측일 뒤",
+          "sourceVersion": "e2804f3",
+          "sourceUrl": "https://github.com/whsmac/investlab-test-pages/blob/e2804f3b017adffb9eb596ddefc1c475825f943c/docs/phase2/research/residual-2639-policy-alternatives-20261223.md",
+          "publishedAt": "2026-12-23T11:06:18Z",
+          "availableAt": null,
+          "id": "check-R02-20",
+          "claimType": "verification-result",
+          "stance": "supports"
+        },
+        {
+          "domainId": "R03",
+          "claim": "발표 전 20관측일 방향 지속 · 발표일 종가 대비 20관측일 뒤",
+          "sourceVersion": "e2804f3",
+          "sourceUrl": "https://github.com/whsmac/investlab-test-pages/blob/e2804f3b017adffb9eb596ddefc1c475825f943c/docs/phase2/research/residual-2639-policy-alternatives-20261223.md",
+          "publishedAt": "2026-12-23T11:06:18Z",
+          "availableAt": null,
+          "id": "check-R03-20",
+          "claimType": "verification-result",
+          "stance": "contradicts"
+        }
+      ]
+    }
+  ]
+}
