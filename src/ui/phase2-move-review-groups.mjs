@@ -27,8 +27,15 @@ export function mountMoveReview(root,inputs,typeLabel){
   add(box,'p','파일에 저장하지 않은 분류는 임시 분류입니다. 재탐색하거나 화면을 닫으면 사라집니다. 실제 인과관계와 독립성은 미확인입니다.');
   const totals=add(box,'p'),matrix=add(box,'details');
   add(matrix,'summary','지수·관측기간·방향·기준별 보기');
-  const rows=add(matrix,'div'),list=add(box,'div'),nav=add(box,'div');
-  let page=0;
+  const rows=add(matrix,'div'),filters=add(box,'div'),list=add(box,'div'),nav=add(box,'div');
+  let page=0,groupPage=0,registered=[],visible=review.items;
+  const filter=add(add(filters,'label','검토 구간 표시 '),'select');
+  filter.dataset.reviewScope='';
+  filter.style.minHeight='44px';
+  for(const [value,label] of [['all','전체'],['pending','미분류'],['selected','선택한 구간'],['assigned','분류 완료']])filter.add(new Option(label,value));
+  const range=add(filters,'p');
+  range.setAttribute('role','status');
+  filter.onchange=()=>{page=0;refreshList();};
   const size=15;
   const prev=button(nav,'이전 구간',()=>{page--;renderList();});
   const next=button(nav,'다음 구간',()=>{page++;renderList();});
@@ -39,10 +46,11 @@ export function mountMoveReview(root,inputs,typeLabel){
   const save=button(box,'선택한 구간을 한 사건으로 등록',()=>{
    try{
     review.assign([...selected],reason.value);
+    groupPage=Math.floor(registered.length/size);
     selected.clear();reason.value='';status.textContent='임시 등록했습니다.';render();
    }catch(e){status.textContent=e.message;}
   });
-  button(box,'선택 해제',()=>{selected.clear();renderList();});
+  button(box,'선택 해제',()=>{selected.clear();refreshList();});
   const status=add(box,'p'),groups=add(box,'div');
   status.setAttribute('role','status');
   const files=add(box,'details');
@@ -112,15 +120,22 @@ export function mountMoveReview(root,inputs,typeLabel){
    }
   }
   const label=x=>x.kind?x.ticker+' '+typeLabel(x)+' · '+side(x)+' · 관측 '+x.observationDate+' · 확인 '+x.date+' · '+x.signalId:x.ticker+' '+x.baseDate+' ~ '+x.date+' · '+x.window+'관측일 '+x.returnPct.toFixed(2)+'% · 기준 '+x.thresholds.join('/' )+'%';
+  function refreshList(){
+   const mode=filter.value;
+   visible=mode==='all'?review.items:review.items.filter(x=>mode==='selected'?selected.has(x.id):mode==='assigned'?!!review.owner(x.id):!review.owner(x.id));
+   page=Math.max(0,Math.min(page,Math.ceil(visible.length/size)-1));
+   renderList();
+  }
   function renderList(){
+   range.textContent='표시 대상 '+visible.length+'개'+(visible.length?' · '+(page*size+1)+'~'+Math.min(visible.length,(page+1)*size)+'번째':'')+' · 집계는 전체 구간 기준';
    list.replaceChildren();
-   prev.disabled=page===0;next.disabled=(page+1)*size>=review.items.length;
-   nav.hidden=review.items.length<=size;
-   for(const x of review.items.slice(page*size,(page+1)*size)){
+   prev.disabled=page===0;next.disabled=(page+1)*size>=visible.length;
+   nav.hidden=visible.length<=size;
+   for(const x of visible.slice(page*size,(page+1)*size)){
     const owner=review.owner(x.id),line=add(list,'label');
     line.style.cssText='display:block;min-height:44px';
     const check=add(line,'input');check.type='checkbox';check.disabled=!!owner;check.checked=selected.has(x.id);
-    check.onchange=()=>{if(check.checked)selected.add(x.id);else selected.delete(x.id);update();};
+    check.onchange=()=>{if(check.checked)selected.add(x.id);else selected.delete(x.id);if(filter.value==='selected')refreshList();else update();};
     line.append(' '+label(x)+(owner?' · 사건 '+owner:''));
    }
    update();
@@ -132,14 +147,37 @@ export function mountMoveReview(root,inputs,typeLabel){
    totals.textContent='고유 구간 '+r.total.hits+'개 · 등록 '+r.groups.length+'건 · '+summary(r.total);
    compare();rows.replaceChildren();groups.replaceChildren();
    for(const x of r.rows)add(rows,'p',x.kind?x.ticker+' '+typeLabel(x)+' · '+side(x)+' · 신호 '+x.hits+'건 · '+summary(x):x.ticker+' '+x.window+'관측일 '+(x.direction==='up'?'상승':'하락')+' '+x.threshold+'% 이상 · '+(x.observed?'충족 '+x.hits+' / 계산 가능 '+x.observed+' · '+summary(x):'계산 가능 구간 없음'));
-   for(const g of r.groups){
+   registered=r.groups;
+   renderGroups();
+   refreshList();
+  }
+  function renderGroups(){
+   groups.replaceChildren();
+   groupPage=Math.max(0,Math.min(groupPage,Math.ceil(registered.length/size)-1));
+   const start=groupPage*size;
+   if(registered.length>size){
+    add(groups,'p','등록 사건 '+(start+1)+'~'+Math.min(start+size,registered.length)+' / '+registered.length+'건');
+    button(groups,'이전 사건 목록',()=>{groupPage--;renderGroups();}).disabled=!start;
+    button(groups,'다음 사건 목록',()=>{groupPage++;renderGroups();}).disabled=start+size>=registered.length;
+   }
+   for(const g of registered.slice(start,start+size)){
     const d=add(groups,'details');
     add(d,'summary','사건 '+g.number+' · '+g.ids.length+'개 구간 · '+g.evidence);
     add(d,'p','사건 식별자 '+g.eventId).dataset.reviewEvent=g.eventId;
-    for(const id of g.ids)add(d,'p',label(lookup.get(id)));
+    const members=add(d,'div');
+    let offset=0;
+    function showMembers(){
+     members.replaceChildren();
+     for(const id of g.ids.slice(offset,offset+size))add(members,'p',label(lookup.get(id)));
+     if(g.ids.length>size){
+      add(members,'p',(offset+1)+'~'+Math.min(offset+size,g.ids.length)+' / '+g.ids.length+'개 구간');
+      button(members,'사건 내 이전 구간',()=>{offset-=size;showMembers();}).disabled=!offset;
+      button(members,'사건 내 다음 구간',()=>{offset+=size;showMembers();}).disabled=offset+size>=g.ids.length;
+     }
+    }
+    d.ontoggle=()=>{if(d.open)showMembers();else members.replaceChildren();};
     button(d,'분류 취소',()=>{review.remove(g.number);status.textContent='미분류로 돌렸습니다.';render();});
    }
-   renderList();
   }
   render();
  };

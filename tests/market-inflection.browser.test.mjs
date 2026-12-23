@@ -187,7 +187,7 @@ test('609 separate index thresholds change only the intended index hit count and
  await remaining.waitFor({state:'attached'});
  const cross=box.locator('[data-review-comparison]');
  assert.match(await cross.textContent(),/고유 신호/);
- const secondCondition=box.locator('select').nth(1);
+ const secondCondition=box.getByLabel('둘째 조건');
  await secondCondition.evaluate(el=>{el.selectedIndex=0;el.dispatchEvent(new Event('change'));});
  assert.match(await cross.textContent(),/서로 다른 두 조건/);
  await secondCondition.evaluate(el=>{el.selectedIndex=1;el.dispatchEvent(new Event('change'));});
@@ -196,10 +196,21 @@ test('609 separate index thresholds change only the intended index hit count and
  assert.ok(before>=2);
  await box.locator('input').first().evaluate(el=>el.click());
  await box.locator('input').nth(1).evaluate(el=>el.click());
+ const scope=box.locator('[data-review-scope]');
+ await scope.selectOption('selected');
+ assert.equal(await box.locator('input[type=checkbox]:checked').count(),2);
  await box.locator('textarea').evaluate(el=>el.value='공시 A');
  await box.locator('button').filter({hasText:'한 사건으로 등록'}).evaluate(el=>el.click());
  assert.equal(Number(await remaining.getAttribute('data-review-pending')),before-2);
+ assert.equal(await box.locator('input[type=checkbox]:checked').count(),0);
+ await scope.selectOption('assigned');
+ assert.equal(await box.locator('input[type=checkbox]:disabled').count(),2);
  const eventKey=await box.locator('[data-review-event]').getAttribute('data-review-event');
+ const entry=box.locator('details').filter({has: p.locator('[data-review-event]')}).last();
+ await entry.locator(':scope > summary').click();
+ await entry.locator(':scope > div > p').first().waitFor();
+ assert.equal(await entry.locator(':scope > div > p').count(),2);
+ await scope.selectOption('pending');
  const consent=box.locator('[data-review-consent]');
  await consent.evaluate(el=>{el.closest('details').open=true;el.click();});
  const pendingFile=p.waitForEvent('download');
@@ -212,6 +223,43 @@ test('609 separate index thresholds change only the intended index hit count and
  assert.equal(await box.locator('[data-review-event]').getAttribute('data-review-event'),eventKey);
  assert.equal(Number(await remaining.getAttribute('data-review-pending')),before-2);
  await box.evaluate(el=>el.open=false);
+ // Simulate restoration without changing the real search or its review state.
+ const dense=await p.evaluate(async()=>{
+  const {mountMoveReview}=await import('./src/ui/phase2-move-review-groups.mjs');
+  const {createMoveReview}=await import('./src/analysis/phase2-move-review-groups.mjs');
+  const host=document.createElement('div');
+  document.body.append(host);
+  try{
+   const date=i=>new Date(Date.UTC(2001,0,i+1)).toISOString().slice(0,10);
+   const hits=Array.from({length:1200},(_,i)=>({ticker:'NDX',window:1,direction:'down',threshold:3,baseDate:date(i),date:date(i+1),returnPct:-4}));
+   const input=[{ticker:'NDX',windows:[1],thresholds:[3],direction:'down',move:{hits,coverage:{completeWindowCounts:{1:1200}}}}];
+   const ref=createMoveReview(input);
+   ref.assign(ref.items.slice(0,1000).map(x=>x.id),'large');
+   for(const x of ref.items.slice(1000))ref.assign([x.id],'small');
+   mountMoveReview(host,input,()=> '');
+   const outer=host.querySelector('details');
+   outer.open=true;outer.ontoggle();
+   host.querySelector('[data-review-consent]').click();
+   const file=host.querySelector('input[type=file]'),transfer=new DataTransfer();
+   transfer.items.add(new File([JSON.stringify(ref.snapshot())],'review.json'));
+   file.files=transfer.files;
+   await file.onchange();
+   const total=host.querySelector('[data-review-pending]').textContent;
+   const n=host.querySelectorAll('[data-review-event]').length;
+   const first=host.querySelector('[data-review-event]').closest('details');
+   const count=()=>first.querySelectorAll('div p').length;
+   const closed=count();
+   first.open=true;first.ontoggle();
+   const opened=count();
+   const click=name=>Array.from(host.querySelectorAll('button')).find(b=>b.textContent===name).click();
+   click('사건 내 다음 구간');
+   const next=first.textContent.includes('16~30 / 1000개 구간');
+   click('다음 사건 목록');
+   return {total,n,closed,opened,next,second:host.textContent.includes('등록 사건 16~30 / 201건')};
+  }finally{host.remove();}
+ });
+ assert.match(dense.total,/등록 201건 · 미분류 0개/);
+ assert.deepEqual([dense.n,dense.closed,dense.opened,dense.next,dense.second],[15,0,16,true,true]);
  const replay=p.locator('[data-rolling-replay="NDX"]');await p.locator('[data-rolling-replay-button="NDX"]').click();assert.match(await replay.innerText(),/신규 조건 \d+건/);assert.match(await replay.innerText(),/기존 기록 삭제·자동 등록 없음/);assert.equal(await counts.innerText(),initialCountText);assert.equal(await p.locator('#edCountRows').textContent(),matrix);await p.locator('#edThreshold').selectOption('individual');assert.equal(await p.locator('#edIndividualThresholds').isVisible(),true);await p.locator('#edThresholdSPX').selectOption('15');assert.equal(await ndx.getAttribute('data-hit-count'),original);assert.equal(await counts.innerText(),initialCountText);assert.ok(Number(await spx.getAttribute('data-hit-count'))<Number(original));assert.equal(await p.locator('[data-move-count-context="SPX"]').getAttribute('data-condition-hits'),await spx.getAttribute('data-hit-count'));assert.match(await spx.innerText(),/±15%/);assert.equal(await p.locator('#edCountRows').textContent(),matrix);await p.locator('#edIndex').selectOption('NDX');assert.equal(await p.locator('#edThresholdSPX').isDisabled(),true);assert.equal(await spx.count(),0);await p.locator('#edIndex').selectOption('both');await p.locator('#edThreshold').selectOption('both');assert.equal(await p.locator('#edIndividualThresholds').isVisible(),false);assert.equal(await ndx.getAttribute('data-hit-count'),original);assert.equal(await spx.getAttribute('data-hit-count'),original);assert.deepEqual(errors,[]);assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);}finally{await c.close();}}finally{await b.close();}});
 
 test('617 existing notebook completion and reopening drafts cannot move to another record or action',async()=>{const b=await chromium.launch();try{const c=await b.newContext({viewport:{width:390,height:850},serviceWorkers:'block'});try{await c.route('**/*',async r=>{const u=new URL(r.request().url());if(u.origin!==new URL(root).origin)return r.abort();const f=path.resolve(site,u.pathname.slice(1));if(!f.startsWith(site+path.sep))return r.abort();try{return r.fulfill({body:await readFile(f),contentType:f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8'});}catch{return r.fulfill({status:404,body:'not found'});}});const p=await c.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));await p.goto(root+'market-inflection-research.html');await p.locator('#evtTab2').click();await p.locator('#nbStudy > details > summary').click();await p.locator('#nbConsent').check();const e=id=>({researchId:id,version:1,action:'create',recordedAt:'2024-04-01T00:00:00Z',event:{id:'event-'+id,ticker:'NDX',date:'2020-01-01'},title:'synthetic '+id,reason:'synthetic',evidence:[{id:'initial',domainId:'R04',sourceUrl:'https://example.org/'+id,sourceVersion:'v1',publishedAt:'2024-01-01T00:00:00Z',availableAt:null,claim:'synthetic',stance:'supports'}],relatedId:null});const packet={format:'INVESTLAB_EVENT_NOTEBOOK_LOCAL_V1',entries:[e('a'),e('b')]};await p.locator('#nbFile').setInputFiles({name:'fixture.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(packet))});await p.waitForFunction(()=>document.getElementById('nbSummary').textContent.includes('연구 2건'));await p.locator('#nbRecord').selectOption('a');assert.match(await p.locator('[data-notebook-claim-summary]').innerText(),/기존·미분류 1건.*독립 검증 사실\/결과 0건/);await p.locator('#nbAction').selectOption('complete');await p.locator('#nbReason').fill('complete a');await p.locator('#nbRecord').selectOption('b');assert.match(await p.locator('#nbDraftScope').innerText(),/저장 보류/);await p.locator('#nbApply').click();assert.match(await p.locator('#nbStatus').innerText(),/불일치/);assert.match(await p.locator('#nbSummary').innerText(),/완료 선언 0건.*변경 2개/);await p.locator('#nbRecord').selectOption('a');await p.locator('#nbAction').selectOption('append');await p.locator('#nbApply').click();assert.match(await p.locator('#nbStatus').innerText(),/불일치/);await p.locator('#nbAction').selectOption('complete');await p.locator('#nbApply').click();assert.match(await p.locator('#nbSummary').innerText(),/완료 선언 1건.*변경 3개/);assert.match(await p.locator('#nbOutput').innerText(),/완료 선언 · v2/);await p.locator('#nbAction').selectOption('reopen');await p.locator('#nbClaimType').selectOption('hypothesis');await p.locator('#nbReason').fill('new contrary evidence');await p.locator('#nbEvidenceId').fill('counter');await p.locator('#nbUrl').fill('https://example.org/new');await p.locator('#nbSourceVersion').fill('v1');await p.locator('#nbPublished').fill('2024-02-01T00:00:00Z');await p.locator('#nbClaim').fill('synthetic new contrary');await p.locator('#nbStance').selectOption('contradicts');await p.locator('#nbRecord').selectOption('b');await p.locator('#nbApply').click();assert.match(await p.locator('#nbStatus').innerText(),/불일치/);await p.locator('#nbRecord').selectOption('a');await p.locator('#nbApply').click();assert.match(await p.locator('#nbSummary').innerText(),/연구 중 2건.*완료 선언 0건.*변경 4개/);assert.match(await p.locator('#nbOutput').innerText(),/연구 중 · v3/);assert.match(await p.locator('#nbOutput').innerText(),/v2 · 연구 완료 선언/);assert.match(await p.locator('[data-notebook-claim-summary]').innerText(),/연구가설 1건.*기존·미분류 1건.*독립 검증 사실\/결과 0건/);assert.match(await p.locator('[data-notebook-claim-type="hypothesis"]').textContent(),/연구가설 \(선언·미검증\) · 반대/);assert.equal(await p.locator('#nbClaimType').inputValue(),'');await p.locator('#nbFrom').selectOption('2');await p.locator('#nbTo').selectOption('3');await p.locator('#nbCompare').click();assert.match(await p.locator('[data-notebook-diff-claim-summary]').innerText(),/연구가설 1건.*기존·미분류 0건.*독립 검증 0건/);assert.match(await p.locator('[data-notebook-diff-claim-type="hypothesis"]').textContent(),/반대 · counter · 연구가설 \(선언·미검증\)/);assert.deepEqual(errors,[]);}finally{await c.close();}}finally{await b.close();}});
