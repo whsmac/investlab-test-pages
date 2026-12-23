@@ -62,7 +62,15 @@ export function reviewResearchAdoptionLedger(p,{consent=false,asOf}={}){
    maeImprovement:fresh.length?fresh.reduce((sum,{errors:[base,candidate]})=>
     sum+(Math.abs(base.errorPctPoints)-Math.abs(candidate.errorPctPoints)),0)/fresh.length:null
   };
-  const timing={untouched,registeredByLock:instant(c.registeredAt)<=instant(e.design.lockedAt),
+  // Same paired forecasts as MAE. A missing class supplies no rate.
+  const average=(rows,value)=>rows.length?rows.reduce((sum,row)=>sum+value(row),0)/rows.length:null;
+  const firstUseEffects={
+   directionRateImprovement:average(fresh,z=>Number(z.errors[1].directionMatch)-Number(z.errors[0].directionMatch)),
+   brierImprovement:average(fresh,z=>z.brierImprovement),
+   recallChange:average(fresh.filter(z=>z.actualWarningEvent),z=>z.warningChange),
+   falsePositiveRateReduction:average(fresh.filter(z=>!z.actualWarningEvent),z=>-z.warningChange)
+  };
+  const timing={untouched,firstUseEffects,registeredByLock:instant(c.registeredAt)<=instant(e.design.lockedAt),
    developmentKnown:result.atLock.n,reuse,holdoutReused:reuse.map(z=>z.anchor)};
   const closed=Date.parse(e.design.holdoutTo+'T00:00:00Z')+86400000<=instant(a.reviewedAt);
   const timingChecksPassed=timing.registeredByLock&&timing.developmentKnown===development.n&&!reuse.length;

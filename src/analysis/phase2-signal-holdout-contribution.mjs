@@ -51,6 +51,9 @@ export function reviewSignalHoldoutContribution(p,{consent=false,asOf}={}){
   }
   z.timing=w.mode==='historical-simulation'?'simulation':
    r.timing==='at-issue'&&selected.every(x=>instant(x.recordedAt)===instant(x.issuedAt))?'at-issue':'delayed';
+  const pairedWarning=ab.get(r.anchor);
+  z.brierImprovement=pairedWarning.brierImprovement;
+  z.warningChange=Number(pairedWarning.augmentedWarning)-Number(pairedWarning.baselineWarning);
   z.status='included';z.actualWarningEvent=r.actual;z.errors=selected.map(x=>({modelId:x.modelId,errorPctPoints:x.finalErrorReturnPctPoints,directionMatch:x.directionMatch}));paired[z.split].push({row:r,z});audit.push(z);
  }
  const summarize=([split,rows])=>{

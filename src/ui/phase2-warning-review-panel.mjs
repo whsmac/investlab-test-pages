@@ -375,6 +375,10 @@ function renderAttemptEvidence(parent,a){
  const fresh=a.timing.untouched;
  line(box,'p','이 검토 이력에서 처음 사용한 검증 구간 '+fresh.n+'건 · 급락 '+fresh.events+'건 · 재사용 '+a.timing.reuse.length+'건');
  line(box,'p','처음 사용한 구간의 평균 절대오차 감소 '+(fresh.maeImprovement===null?'미산출':num(fresh.maeImprovement)+'%p')+' · 참고용이며 재사용 판정은 유지됩니다.');
+ const f=a.timing.firstUseEffects;
+ const rate=v=>v===null?'미산출':num(100*v)+'%p';
+ line(box,'p','첫 사용 구간 · 방향 일치율 증가 '+rate(f.directionRateImprovement)+' · Brier 감소 '+(f.brierImprovement===null?'미산출':num(f.brierImprovement)));
+ line(box,'p','급락 '+fresh.events+'건의 포착률 증가 '+rate(f.recallChange)+' · 비급락 '+(fresh.n-fresh.events)+'건의 오경보율 감소 '+rate(f.falsePositiveRateReduction));
  for(const r of a.timing.reuse){
   const item=line(box,'details','');
   line(item,'summary',r.anchor+' 검증 구간 · 재사용 관측일 '+r.matches.length+'개');

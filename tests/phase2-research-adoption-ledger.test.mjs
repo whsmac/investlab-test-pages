@@ -68,3 +68,19 @@ test('only previously included windows count as exposed',()=>{
  assert.equal(b.timing.untouched.maeImprovement,11-a.holdout.maeImprovement);
  assert.ok(b.reasons.includes('reuse'));
 });
+test('first-use effects reproduce the full fresh cohort and omit repeated or missing classes',()=>{
+ const p=secondReview(),[a,b]=run(p).attempts;
+ const f=a.timing.firstUseEffects;
+ for(const key of ['directionRateImprovement','brierImprovement','recallChange']){
+  assert.ok(Math.abs(f[key]-a.holdout[key])<1e-12);
+ }
+ assert.equal(f.falsePositiveRateReduction,-a.holdout.falsePositiveRateChange||0);
+ assert.ok(Object.values(b.timing.firstUseEffects).every(x=>x===null));
+ p.attempts[0].evidence.ablation.evidence.pop();
+ const partial=run(p).attempts[1];
+ assert.equal(partial.timing.untouched.n,1);
+ const {recallChange,falsePositiveRateReduction}=partial.timing.firstUseEffects;
+ assert.equal(recallChange===null,partial.timing.untouched.events===0);
+ assert.equal(falsePositiveRateReduction===null,partial.timing.untouched.events===1);
+ assert.equal(partial.outcome,'insufficient');
+});
