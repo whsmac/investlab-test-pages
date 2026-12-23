@@ -75,11 +75,29 @@ export function saveQuickDraft(records,body,{id,now,topic='other',tickers=[],sou
 
 // Explicit local plaintext transcript import; do not execute content or create a record.
 export const MAX_QUICK_TRANSCRIPT_BYTES=20003;
+export const MAX_TRANSCRIPT_PREVIEW_BYTES=512000;
+export function readTranscriptPreview(bytes,name){
+ require(bytes instanceof Uint8Array&&bytes.length>0&&bytes.length<=MAX_TRANSCRIPT_PREVIEW_BYTES&&typeof name==='string'&&/\.txt$/i.test(name),'UTF-8 문자 파일(.txt, 512KB 이하)을 선택하세요.');
+ const body=decodeTranscript(bytes);
+ require(body.trim().length>0,'빈 문자 파일입니다.');
+ return body;
+}
+export function transcriptExcerpt(body,start,end){
+ require(typeof body==='string'&&Number.isInteger(start)&&Number.isInteger(end)&&start>=0&&end<=body.length&&end>start,'원문에서 가져올 부분을 선택하세요.');
+ const part=body.slice(start,end);
+ require(part.length<=5000&&part.trim().length>0,'빈 선택 또는 5,000자 초과 · 범위를 조정하세요.');
+ require(!/[\uD800-\uDFFF]/u.test(part),'선택 범위가 문자 중간에서 끊겼습니다.');
+ return part;
+}
 export function readQuickTranscript(bytes,name){
  require(bytes instanceof Uint8Array&&bytes.length>0&&bytes.length<=MAX_QUICK_TRANSCRIPT_BYTES&&typeof name==='string'&&/\.txt$/i.test(name),'UTF-8 문자 파일(.txt, 최대 5,000자)을 선택하세요.');
+ const body=decodeTranscript(bytes);
+ require(body.trim().length>0&&body.length<=5000,'빈 파일 또는 5,000자 초과 · 나누어 선택하세요.');
+ return body;
+}
+function decodeTranscript(bytes){
  let body;try{body=new TextDecoder('utf-8',{fatal:true}).decode(bytes).replace(/\r\n?/g,'\n');}catch{throw Error('UTF-8 문자 파일을 읽을 수 없습니다. 다시 선택하세요.');}
  require(!/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/u.test(body),'문자 파일에 지원하지 않는 제어문자가 있습니다.');
- require(body.trim().length>0&&body.length<=5000,'빈 파일 또는 5,000자 초과 · 나누어 선택하세요.');
  return body;
 }
 

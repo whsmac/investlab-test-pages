@@ -73,3 +73,17 @@ test('17-29 다른 원본 버전, 요청 재사용, 비허용 유형과 끊긴 �
  assert.throws(()=>privateThread(r.slice(1),r[1]));
  assert.equal(r.length,2);
 });
+
+import {readTranscriptPreview,transcriptExcerpt,MAX_TRANSCRIPT_PREVIEW_BYTES} from '../src/analysis/knowledge-drafts.mjs';
+test('17-28 긴 대화 원문에서 직접 선택한 범위만 가져오며 잘린 문자와 빈 범위를 거부한다',()=>{
+ const bytes=new TextEncoder().encode('가'.repeat(5001)+'\r\n질문😀\r답변');
+ const text=readTranscriptPreview(bytes,'AI.TXT');
+ assert.equal(transcriptExcerpt(text,5002,text.length),'질문😀\n답변');
+ assert.throws(()=>transcriptExcerpt(text,5002,5005));
+ assert.throws(()=>transcriptExcerpt(text,5001,5002));
+ assert.throws(()=>transcriptExcerpt(text,0,5001));
+ assert.throws(()=>transcriptExcerpt(text,0,0));
+ assert.throws(()=>readTranscriptPreview(new Uint8Array(MAX_TRANSCRIPT_PREVIEW_BYTES+1),'AI.txt'));
+ assert.throws(()=>readTranscriptPreview(bytes,'AI.mp3'));
+ assert.throws(()=>readTranscriptPreview(Uint8Array.of(255),'AI.txt'));
+});
