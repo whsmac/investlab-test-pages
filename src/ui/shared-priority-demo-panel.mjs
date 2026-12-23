@@ -6,12 +6,12 @@ import {RISK_DOMAINS} from '../analysis/phase2-core-indicators.mjs';
 import {createPriorityTransfer} from '../analysis/shared-priority-transfer-review.mjs';
 const levels={unknown:'미확인',low:'낮음',medium:'보통',high:'높음'};
 const labels={'urgent-review':'긴급 검토','priority-review':'우선 검토','needs-context':'추가 확인','routine-review':'일반 검토'};
-export function attachPriorityReview({get,getRecords,openOriginal}){
+export function attachPriorityReview({get,getRecords,onReviewChange=()=>{},openOriginal}){
  const root=get('skPriorityReview'),file=get('skPrRiskFile'),date=get('skPrAsOf'),consent=get('skPrConsent'),entry=get('skPrEntry'),domain=get('skPrDomain'),status=get('skPrStatus'),out=get('skPrResults'),market=get('skPrMarket');
  let context=null,generation=0,loading=false,recordedAt=null;const candidates=new Map();
  const text=(parent,tag,value)=>{const el=parent.ownerDocument.createElement(tag);el.textContent=value;parent.append(el);return el;};
  for(const d of RISK_DOMAINS)domain.append(new Option(d.label,d.id));
- function clearContext(){generation++;loading=false;context=null;recordedAt=null;candidates.clear();get('skPrExport').disabled=true;market.textContent='';status.textContent='';out.replaceChildren();get('skPrLoad').disabled=false;get('skPrAdd').disabled=true;}
+ function clearContext(){generation++;loading=false;context=null;recordedAt=null;candidates.clear();onReviewChange();get('skPrExport').disabled=true;market.textContent='';status.textContent='';out.replaceChildren();get('skPrLoad').disabled=false;get('skPrAdd').disabled=true;}
  function refresh(){const old=entry.value;entry.replaceChildren();for(const r of getRecords())entry.append(new Option(r.title||Array.from(r.body).slice(0,60).join(''),r.id));if([...entry.options].some(o=>o.value===old))entry.value=old;}
  function render(){
   out.replaceChildren();if(!context)return;
@@ -47,12 +47,16 @@ export function attachPriorityReview({get,getRecords,openOriginal}){
    if(!context||loading||!consent.checked)throw Error('시장 분석자료를 먼저 확인해 주세요');
    if(candidates.size>=20&&!candidates.has(entry.value))throw Error('검토 후보는 최대 20건');
    const result=linkResearchToRisk({researchPacket:{format:'INVESTLAB_SHARED_DEMO_LOOKUP_V1',records:getRecords()},riskPacket:context.packet,entryId:entry.value,domainIds:[domain.value],reviewer:{sourceQuality:get('skPrQuality').value,potentialImpact:get('skPrImpact').value,verification:'unverified',independence:'unknown',counterarguments:'unknown',rationale:get('skPrRationale').value}},{asOf:context.asOf,consent:true});
-   candidates.set(entry.value,result);recordedAt=new Date().toISOString();get('skPrExport').disabled=false;render();status.textContent='검토 순서 갱신 · 실제 시장 경보 아님';get('skPrRationale').value='';
+   candidates.set(entry.value,result);onReviewChange();recordedAt=new Date().toISOString();get('skPrExport').disabled=false;render();status.textContent='검토 순서 갱신 · 실제 시장 경보 아님';get('skPrRationale').value='';
   }catch(e){status.textContent=e.message;}
  };
  get('skPrLimit').onchange=render;
  function reset(){clearContext();file.value='';date.value='';consent.checked=false;entry.replaceChildren();domain.selectedIndex=0;get('skPrQuality').value='unknown';get('skPrImpact').value='unknown';get('skPrRationale').value='';get('skPrLimit').value='5';root.open=false;}
  function transfer(){if(!context||!consent.checked||!candidates.size)return null;return createPriorityTransfer({records:getRecords(),riskPacket:context.packet,analysisAsOf:context.asOf,recordedAt,mappings:[...candidates.values()].map(r=>({entryId:r.priority.entryId,domainIds:r.market.domains.map(d=>d.id),reviewer:Object.fromEntries(['sourceQuality','verification','independence','counterarguments','rationale','potentialImpact'].filter(k=>Object.hasOwn(r.priority.assessment,k)).map(k=>[k,r.priority.assessment[k]]))}))},{consent:true});}
  get('skPrExport').onclick=()=>{try{const p=transfer();if(!p)throw Error('검토 후보 필요');const u=URL.createObjectURL(new Blob([JSON.stringify(p)],{type:'application/json'}));const a=document.createElement('a');a.href=u;a.download='INVESTLAB-priority-review.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000);status.textContent='합성 검토 파일 생성 · 실제 시장 경보 아님';}catch(e){status.textContent=e.message;}};
- return {refresh,reset,transfer};
+ function searchReviews(){
+  if(!context||!consent.checked)return new Map();
+  return new Map([...candidates].map(([id,r])=>[id,{domains:r.market.domains.map(d=>d.id),priority:r.priority.priority,label:labels[r.priority.priority]}]));
+ }
+ return {refresh,reset,transfer,searchReviews};
 }

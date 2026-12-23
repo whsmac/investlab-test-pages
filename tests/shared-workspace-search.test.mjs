@@ -14,3 +14,23 @@ add(6,'2024-02-02T00:00:00Z',{entry_kind:'feedback',parent_ids:[id(1)],body:'미
 test('348 exact KST dates, missing publication, compound filters, linked opt-in and cutoff',()=>{assert.deepEqual(searchSharedWorkspace(rows,{...opt,from:'2024-01-02',to:'2024-01-02'}).hits.map(h=>h.record.id),[id(1)]);assert.deepEqual(searchSharedWorkspace(rows,{...opt,from:'2024-01-01',to:'2024-01-03',dateField:'published'}).hits.map(h=>h.record.id),[id(1)]);assert.deepEqual(searchSharedWorkspace(rows,{...opt,query:'AI 표식'}).hits.map(h=>h.record.id),[id(4)]);const r=searchSharedWorkspace(rows,{...opt,query:'AI 표식',includeDiscussion:true,author:'A'});assert.equal(r.matched,1);assert.equal(r.hits[0].record.id,id(1));assert.equal(r.hits[0].direct,false);assert.equal(r.hits[0].linked[0].id,id(4));assert.equal(searchSharedWorkspace(rows,{...opt,query:'미래 표식',includeDiscussion:true}).matched,0);assert.throws(()=>searchSharedWorkspace(rows,{...opt,from:'2024-01-05',to:'2024-01-01'}));});
 test('348 discussion sort uses actual linked feedback/AI timestamp and excludes future',()=>{const a=searchSharedWorkspace(rows,{...opt,author:'A',sort:'discussion'});assert.deepEqual(a.hits.map(x=>x.record.id),[id(5),id(1)]);assert.equal(a.hits[1].activityAt,'2024-01-05T00:00:00.000Z');});
 test('349 exact declared event relationship, shared lineage, no unrelated index or future records',()=>{const r=relatedSharedWorkspace(rows,id(1),opt);assert.ok(r.hits.some(h=>h.record.id===id(4)&&h.sharedRoot));assert.ok(r.hits.some(h=>h.record.id===id(5)&&h.sameEvent));assert.ok(!r.hits.some(h=>[id(2),id(3),id(6)].includes(h.record.id)));assert.ok(r.hits.every(h=>!h.independentEvidenceVerified));assert.equal(r.modelEligible,false);});
+
+test('priority precedes truncation, while topic, author and domain intersect',()=>{
+ const reviews=new Map([[id(1),{domains:['R02'],priority:'urgent-review'}],[id(2),{domains:['R03'],priority:'routine-review'}]]);
+ const opts={...opt,reviews,sort:'priority'};
+ assert.equal(searchSharedWorkspace(rows,{...opts,limit:1}).hits[0].record.id,id(1));
+ const filter={...opts,topic:'market',author:'A',domain:'R02'};
+ assert.equal(searchSharedWorkspace(rows,filter).matched,1);
+ assert.equal(searchSharedWorkspace(rows,{...filter,author:'B'}).matched,0);
+ assert.equal(searchSharedWorkspace(rows,{...filter,reviews:new Map()}).matched,0);
+});
+test('local evidence matches metadata and AI text, respects entry, day and linked discussion',()=>{
+ const e=(n,data)=>({entryId:id(n),observedDate:'2024-01-20',...data});
+ const evidence=new Map([[id(1),[e(1,{name:'테스트.PDF'}),e(2,{label:'잘못된 연결'}),e(1,{observedDate:'2024-02-02',label:'사후 자료'})]],[id(4),[e(4,{question:'합성 질문',answer:'첨부 답변'})]]]);
+ const find=(query,includeDiscussion=false)=>searchSharedWorkspace(rows,{...opt,query,evidence,includeDiscussion});
+ assert.equal(find('테스트.pdf').hits[0].attachmentMatch,true);
+ assert.equal(find('잘못된 연결').matched,0);
+ assert.equal(find('사후 자료').matched,0);
+ assert.equal(find('합성 질문').matched,1);
+ assert.equal(find('첨부 답변',true).hits.find(h=>h.record.id===id(1)).linked[0].id,id(4));
+});

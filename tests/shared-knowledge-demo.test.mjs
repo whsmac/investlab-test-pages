@@ -1,3 +1,4 @@
+import "./shared-workspace-search.test.mjs";
 import test from 'node:test';import assert from 'node:assert/strict';
 import {prepareSharedText,appendDemoShared,searchDemoShared,demoLineage} from '../src/analysis/shared-knowledge-demo.mjs';
 const id=n=>'00000000-0000-0000-0000-'+String(n).padStart(12,'0'),time=n=>'2024-01-01T00:00:'+String(n).padStart(2,'0')+'Z';
