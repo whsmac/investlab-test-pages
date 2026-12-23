@@ -25,3 +25,14 @@ export function statementDates({from,to,asOf,observed,baseDate=to}){
  }
  return events;
 }
+
+// Event visibility can change at KST midnight or at the recorded publication
+// instant if the US calendar date has already become yesterday in Korea.
+export function eventDisplayClock(now){
+ if(!Number.isSafeInteger(now))throw Error('사건 표시 시각 오류');
+ const day=86400000,kst=9*3600000;
+ const midnight=Math.floor((now+kst)/day)*day-kst;
+ const yesterday=new Date(midnight+kst-day).toISOString().slice(0,10);
+ const next=Math.min(midnight+day,...archive.map(([stamp])=>Date.parse(stamp)).filter(t=>t>now));
+ return {yesterday,next,asOf:new Date(now).toISOString()};
+}

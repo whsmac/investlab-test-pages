@@ -1,4 +1,4 @@
-import {statementDates} from '../analysis/phase2-statement-dates.mjs';
+import {statementDates,eventDisplayClock} from '../analysis/phase2-statement-dates.mjs';
 import {showStatementDates} from './phase2-statement-dates.mjs';
 import {researchModelLabel} from './phase2-research-display.mjs';
 import {mountCommonPerformance,mountLinkedWarning,showSelectedPerformance} from './phase2-forecast-linked-performance.mjs';
@@ -37,6 +37,27 @@ import {forecastView,forecastDateDetail,forecastPointContext,commonInterimErrors
 const $=id=>document.getElementById(id);
 const reopenForecast=parseSharedCompose(location.hash)?.forecast??null;
 let packet=null,data=null,epoch=0,asOf=null,chosen=new Set(),view=null,anchors=[],eventView=null,eventEpoch=0,eventWarning='';
+// Keep the imported forecast/evaluation asOf immutable. Only event visibility advances.
+let eventClock=null,clockTimer=null;
+function stopEventClock(){
+ clearTimeout(clockTimer);
+ clockTimer=null;
+ eventClock=null;
+}
+function syncEventClock(){
+ if(!packet||!$('fvConsent').checked)return;
+ clearTimeout(clockTimer);
+ const previous=eventClock,now=Date.now();
+ eventClock=eventDisplayClock(now);
+ clockTimer=setTimeout(syncEventClock,eventClock.next-now);
+ if(!view||!previous)return;
+ if(previous.yesterday===eventClock.yesterday&&previous.next===eventClock.next)return;
+ refreshEvents();
+ refreshExpandedForecast();
+}
+window.addEventListener('pageshow',syncEventClock);
+window.addEventListener('focus',syncEventClock);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncEventClock();});
 // Fixed colors for the existing six research model IDs; unknown profiles are not assigned an approved identity.
 const colors=Object.freeze({A:'#7cb8ff',B:'#f1b866',C:'#74d5b4',D:'#d6a0ff',E:'#ff8e98',F:'#a6d66e'});
 const modelColor=id=>Object.hasOwn(colors,id)?colors[id]:'#b2bfd5';
@@ -76,7 +97,7 @@ const caseRecall=mountForecastCaseRecall($('fvReopen'),{getSource:()=>packet&&$(
  if(!row)return false;if(view?.dates.includes(r.targetDate)){$('fvDate').value=r.targetDate;details();}
  row.open=true;row.scrollIntoView({block:'nearest'});return true;
 }});
- function clear(){commonPerformancePanel.setReview(null);linkedWarning.clear();clearReferenceNotebook(true);$('fvReopenApply').disabled=true;if(reopenForecast)$('fvReopenStatus').textContent='연결된 연구 조건 · 원본 자료를 직접 불러온 뒤 적용하세요';$('fvComposeConsent').checked=false;updateForecastCompose();++epoch;clearContributionBridge();clearInstitution();clearEvents();packet=null;data=null;view=null;snapshotPanel.sourceChanged();caseRecall.sourceChanged();pairedSessionRows=null;parametersPanel.clear();detailNotesPanel.clear();sessionsPanel.clear();expandedForecast.clear();clearIndexContribution();clearPriceRegime();$('fkcConsent').checked=false;$('fkcStatus').textContent='';chosen.clear();$('fvFile').value='';$('fvStatus').textContent='자료 미연결 · 검증된 실제 예측 0건';$('fvControls').hidden=true;$('fpFrom').value='';$('fpTo').value='';$('fpGrowth').value='';$('fpStatus').textContent='';$('fpScope').textContent='';for(const id of ['fvChart','fvLegend','fvRows','fvDetail','fvModels','fpMetrics','fpTrend','fpAudit'])$(id).replaceChildren();}
+ function clear(){commonPerformancePanel.setReview(null);linkedWarning.clear();clearReferenceNotebook(true);$('fvReopenApply').disabled=true;if(reopenForecast)$('fvReopenStatus').textContent='연결된 연구 조건 · 원본 자료를 직접 불러온 뒤 적용하세요';$('fvComposeConsent').checked=false;updateForecastCompose();++epoch;clearContributionBridge();clearInstitution();clearEvents();packet=null;data=null;view=null;stopEventClock();snapshotPanel.sourceChanged();caseRecall.sourceChanged();pairedSessionRows=null;parametersPanel.clear();detailNotesPanel.clear();sessionsPanel.clear();expandedForecast.clear();clearIndexContribution();clearPriceRegime();$('fkcConsent').checked=false;$('fkcStatus').textContent='';chosen.clear();$('fvFile').value='';$('fvStatus').textContent='자료 미연결 · 검증된 실제 예측 0건';$('fvControls').hidden=true;$('fpFrom').value='';$('fpTo').value='';$('fpGrowth').value='';$('fpStatus').textContent='';$('fpScope').textContent='';for(const id of ['fvChart','fvLegend','fvRows','fvDetail','fvModels','fpMetrics','fpTrend','fpAudit'])$(id).replaceChildren();}
 function subset(){return data?.series.filter(a=>a[0].ticker===$('fvTicker').value&&a[0].mode===$('fvMode').value)??[];}
 function applyReopenForecast(){
  const x=reopenForecast,status=$('fvReopenStatus');if(!x||!data||!packet)return;
@@ -126,7 +147,7 @@ async function refreshExpandedForecast(){
  chart(v);
  // All valid supplied observations for this ticker, not only the plotted base-to-target interval.
  const rows=data.observations.filter(o=>o.ticker===ticker).sort((a,b)=>a.date.localeCompare(b.date));
- const yesterday=new Date(Date.parse(new Date(Date.parse(asOf)+9*3600000).toISOString().slice(0,10))-86400000).toISOString().slice(0,10),to=$('fvTo').value,cutoff=to<yesterday?to:yesterday;
+ const yesterday=eventClock.yesterday,to=$('fvTo').value,cutoff=to<yesterday?to:yesterday;
  try{const r=await expandedForecast.externalReview(ticker,rows,cutoff,v.observed);
   if(token!==expandedForecastEpoch||v!==view||ticker!==$('fvTicker').value||!$('fvConsent').checked)return;
   expandedForecastProject=r.project??null;
@@ -150,7 +171,7 @@ function drawForecastWindow(v,root,from,to){
  const series=v.series.map(s=>({...s,visiblePoints:s.visiblePoints.filter(inWindow)})).filter(s=>s.visiblePoints.length);
  const expandedMarkers=expandedForecastProject?.(observed,{isValid:r=>Number.isFinite(r.value)&&r.value>0}).markers??[];
  const all=[...observed.map(p=>p.value),...series.flatMap(s=>s.visiblePoints.map(p=>p.predicted))];
- const statements=statementDates({from,to,asOf,observed});
+ const statements=statementDates({from,to,asOf:eventClock.asOf,observed});
  if(!all.length&&!visibleEvents.length&&!statements.length){line(root,'p','선택한 표시 날짜 범위의 자료 없음');return;}
  if(!all.length)line(root,'p','지수·예측값 미확보 · 사건 날짜만 표시 (가격축 없음)');
  // Do not invent intermediate forecast points. Connecting supplied points is only a visual guide.
@@ -254,8 +275,8 @@ function drawForecastWindow(v,root,from,to){
   describeSession:(node,date)=>{
    node.dataset.policySession=date;
    node.dataset.from=from;
-   node.dataset.through=to;
-   sessionsPanel.describeEvent(node,date,to);
+   node.dataset.through=to<eventClock.yesterday?to:eventClock.yesterday;
+   sessionsPanel.describeEvent(node,date,node.dataset.through);
   },
   models:series.map(s=>({label:model(s.modelId)+' · '+s.seriesId+' · v'+s.version,
    points:s.visiblePoints.map(p=>({date:p.date,value:p.predicted}))}))
@@ -458,7 +479,7 @@ function events(v){
  const prev=$('feSelected').value;$('feSelected').replaceChildren();$('feSelected').disabled=true;
  if(!anchors.length){$('feStatus').textContent=eventWarning||'이벤트 자료 미연결';return;}
  try{
-  eventView=forecastEventContext(anchors,v,{ticker:$('fvTicker').value,from:$('fvFrom').value,to:$('fvTo').value,asOf,kind:$('feKind').value,windowDays:Number($('feDays').value),priorOnly:$('fePriorOnly').checked,confirmation:$('feConfirmation').value,relatedOnly:$('feRelatedOnly').checked});
+  eventView=forecastEventContext(anchors,v,{ticker:$('fvTicker').value,from:$('fvFrom').value,to:$('fvTo').value,asOf:eventClock.asOf,kind:$('feKind').value,windowDays:Number($('feDays').value),priorOnly:$('fePriorOnly').checked,confirmation:$('feConfirmation').value,relatedOnly:$('feRelatedOnly').checked});
   if(referenceRecords&&$('feNoteConsent').checked&&$('fvConsent').checked&&$('feDomain').value!=='all')eventView=filterNotebookEventDomains(eventView,$('fvTicker').value,referenceDomains,$('feDomain').value);
   eventView=screenForecastEvents(eventView,$('fvTicker').value,$('feImportance').value);
   eventView=filterErrorEvidence(eventView,$('feEvidence').value);
@@ -582,7 +603,7 @@ $('feFile').onchange=async()=>{
   const input=await Promise.all(files.map(async f=>JSON.parse(await f.text())));
   if(token!==eventEpoch||!packet||!$('fvConsent').checked)return;
   // Validate even if the current forecast view is empty.
-  forecastEventContext(input,{observed:[],series:[]},{ticker:$('fvTicker').value,from:'1990-01-01',to:'1990-01-02',asOf,kind:'none'});
+  forecastEventContext(input,{observed:[],series:[]},{ticker:$('fvTicker').value,from:'1990-01-01',to:'1990-01-02',asOf:eventClock.asOf,kind:'none'});
   anchors=input;refreshEvents();
  }catch(e){if(token===eventEpoch){eventWarning='이벤트 등록 보류: '+e.message;$('feStatus').textContent=eventWarning;refreshEvents();}}
 };
@@ -979,7 +1000,7 @@ function render(){
 }
 $('fvConsent').onchange=()=>{clear();$('fvFile').disabled=!$('fvConsent').checked;};
 $('fvClear').onclick=()=>{$('fvConsent').checked=false;$('fvFile').disabled=true;clear();};
-$('fvFile').onchange=async()=>{const f=$('fvFile').files[0];clear();const token=epoch;try{if(!f||f.size>6000000||!$('fvConsent').checked)throw Error('파일 및 이용조건 확인');const raw=JSON.parse(await f.text());if(token!==epoch||!$('fvConsent').checked)return;asOf=new Date().toISOString();data=readForecastReview(raw,{consent:true,asOf});packet=raw;snapshotPanel.sourceChanged();$('ixcFile').disabled=false;$('pfrFile').disabled=false;$('fvControls').hidden=false;resetDates();caseRecall.sourceChanged();$('fvReopenApply').disabled=!reopenForecast;}catch(e){if(token===epoch)$('fvStatus').textContent='등록 보류: '+e.message;}};
+$('fvFile').onchange=async()=>{const f=$('fvFile').files[0];clear();const token=epoch;try{if(!f||f.size>6000000||!$('fvConsent').checked)throw Error('파일 및 이용조건 확인');const raw=JSON.parse(await f.text());if(token!==epoch||!$('fvConsent').checked)return;asOf=new Date().toISOString();data=readForecastReview(raw,{consent:true,asOf});packet=raw;syncEventClock();snapshotPanel.sourceChanged();$('ixcFile').disabled=false;$('pfrFile').disabled=false;$('fvControls').hidden=false;resetDates();caseRecall.sourceChanged();$('fvReopenApply').disabled=!reopenForecast;}catch(e){if(token===epoch)$('fvStatus').textContent='등록 보류: '+e.message;}};
 for(const k of ['fvTicker','fvMode','fvBase'])$(k).onchange=()=>resetDates(k!=='fvBase',k!=='fvBase');
 $('fvTarget').onchange=()=>resetModels(false);for(const k of ['fvFrom','fvTo','fvVersion'])$(k).onchange=render;$('fvDate').onchange=details;for(const k of ['fpFrom','fpTo'])$(k).onchange=()=>{paired();sessionsPanel.sync();};
 

@@ -745,3 +745,48 @@ test('24-16/17 archived rate statement is separate from uploaded events and pric
   assert.deepEqual(errors,[]);assert.deepEqual(remote,[]);
  }finally{await b.close();}
 });
+
+test('24-17 open chart advances at KST midnight and release instant without changing the forecast',async()=>{
+ const b=await chromium.launch();
+ try{
+  const p=await b.newPage({viewport:{width:320,height:840},serviceWorkers:'block'});
+  p.setDefaultTimeout(7000);
+  const errors=[],remote=[];
+  p.on('pageerror',e=>errors.push(e.message));
+  await p.route('**/*',async q=>{
+   const u=new URL(q.request().url());
+   if(u.origin!==origin||q.request().method()!=='GET'){remote.push(u.origin);return q.abort();}
+   const f=path.resolve(root,u.pathname.slice(1));
+   if(!f.startsWith(root+path.sep))return q.abort();
+   try{return q.fulfill({body:await readFile(f),contentType:f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.css')?'text/css':f.endsWith('.json')?'application/json':'text/javascript'});}
+   catch{return q.fulfill({status:404,body:'missing'});}
+  });
+  await p.clock.install({time:new Date('2023-09-20T14:59:00Z')});
+  await p.goto(origin+'/model-review.html');
+  await p.locator('#forecastView > details').filter({has:p.locator('#fvFile')}).locator('summary').first().click();
+  await p.locator('#fvConsent').check();
+  const input=JSON.parse(JSON.stringify(packet).replaceAll('2024-01-02','2023-09-11').replaceAll('2024-01-05','2023-09-15').replaceAll('2024-01-12','2023-09-20'));
+  input.forecasts.pop();
+  input.observations.pop();
+  await p.locator('#fvFile').setInputFiles(file(input));
+  const marker=p.locator('#fvChart [data-policy-date="2023-09-20"]');
+  await p.locator('#fvChart [data-fv-forecast]').first().waitFor({state:'attached'});
+  const scores=await p.locator('#fvRows').textContent();
+   const anchor={format:'INVESTLAB_EVENT_ANCHORS_V1',ticker:'NDX',mode:'decline',source:'Yahoo Finance unofficial chart endpoint',calendar:'XNYS exchange_calendars 4.11.1 (US session proxy)',data_as_of:'2023-09-20',first_observation:'2020-01-01',last_observation:'2023-09-20',observation_count:1000,calendar_verified:false,first_available_verified:false,backtest_eligible:false,actual_alerts_enabled:false,events:[{id:'DD-2023-09-20',observation_date:'2023-09-20',context_cutoff_date:'2023-09-20',kind:'decline'}]};
+  await p.locator('#fvEvents > summary').click();await p.locator('#feImportance').selectOption('all');
+  await p.locator('#feFile').setInputFiles(file(anchor));
+  await p.waitForFunction(()=>document.querySelector('#feStatus').textContent.includes('연결 후보 0건'));
+  assert.equal(await marker.count(),0);
+  await p.clock.fastForward(120000);
+  assert.match(await p.locator('#feStatus').textContent(),/연결 후보 1건/);
+  assert.equal(await marker.count(),0);
+  await p.clock.fastForward(3*3600000);
+  await marker.waitFor({state:'attached'});
+  assert.equal(await p.locator('#fvRows').textContent(),scores);
+  assert.equal(await p.locator('#fvChart [data-policy-observed]').count(),0);
+  await p.locator('#fvConsent').uncheck();
+  await p.clock.fastForward(86400000);
+  assert.equal(await marker.count(),0);
+  assert.deepEqual(errors,[]);assert.deepEqual(remote,[]);
+ }finally{await b.close();}
+});

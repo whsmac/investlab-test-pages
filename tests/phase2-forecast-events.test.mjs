@@ -273,3 +273,19 @@ test('24-17 bound the automatic overlay by display range, base date, KST yesterd
  assert.deepEqual(statementDates(opts).map(e=>e.date),['2023-07-26','2023-09-20']);
  assert.deepEqual(statementDates({...opts,from:opts.to}).map(e=>e.date),['2023-09-20']);
 });
+
+import {eventDisplayClock,statementDates as visibleStatements} from '../src/analysis/phase2-statement-dates.mjs';
+test('24-17 KST midnight advances the date, not a later New York announcement',()=>{
+ const at=s=>eventDisplayClock(Date.parse(s));
+ const end=at('2023-09-20T14:59:59.999Z');
+ assert.equal(end.yesterday,'2023-09-19');
+ assert.equal(end.next,Date.parse('2023-09-20T15:00:00Z'));
+ const midnight=eventDisplayClock(end.next);
+ assert.equal(midnight.yesterday,'2023-09-20');
+ assert.equal(midnight.next,Date.parse('2023-09-20T18:00:00Z'));
+ const events=clock=>visibleStatements({from:'2023-09-20',to:'2023-09-20',observed:[],asOf:clock.asOf});
+ assert.equal(events(midnight).length,0);
+ assert.equal(events(eventDisplayClock(midnight.next-1)).length,0);
+ assert.equal(events(eventDisplayClock(midnight.next)).length,1);
+ assert.equal(eventDisplayClock(midnight.next).next,Date.parse('2023-09-21T15:00:00Z'));
+});
