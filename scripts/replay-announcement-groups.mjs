@@ -90,3 +90,47 @@ for(let i=0;i<sets.length;i++)for(let j=0;j<i;j++){
 }
 console.log({withheld,unaffected,announcements:events.size,conditions:sets.length,hits:report.rows.reduce((n,r)=>n+r.hits,0),
  intervals:report.total.hits,dates:dates.size,pairs,crossIndexPairsSharingDates:shared});
+
+// Multi-condition review. Recompute the frequency of each announcement from
+// the price-based sets above, independently of the saved group ownership.
+function checkSelection(indices){
+ const result=restored.summarizeConditions(indices);
+ const distribution=indices.map(()=>0),intervalKeys=new Set();
+ let hits=0;
+ for(const date of events.keys()){
+  let matched=0;
+  for(const i of indices){
+   if(!sets[i].has(date))continue;
+   matched++;
+   const {ticker,window,direction}=report.rows[i];
+   intervalKeys.add([date,ticker,window,direction].join('|'));
+  }
+  hits+=matched;
+  if(matched)distribution[matched-1]++;
+ }
+ assert.deepEqual(result.distribution,distribution);
+ assert.equal(result.conditionHits,hits);
+ assert.equal(result.hits,intervalKeys.size);
+ assert.equal(result.declaredEvents,distribution.reduce((sum,n)=>sum+n,0));
+ assert.equal(result.independentEvents,null);
+ assert.equal(restored.conditionMembers(indices).size,intervalKeys.size);
+ return result;
+}
+const all=sets.map((_,i)=>i);
+let triples=0;
+for(const i of all)for(let j=0;j<i;j++)for(let k=0;k<j;k++){
+ checkSelection([i,j,k]);
+ triples++;
+}
+const combined=checkSelection(all);
+for(const omitted of saved.events){
+ const partial=createMoveReview(inputs);
+ partial.restore({...saved,events:saved.events.filter(e=>e!==omitted)});
+ const held=partial.summarizeConditions(all);
+ assert.equal(held.pending,omitted.members.length);
+ assert.equal(held.distribution,null);
+ assert.equal(held.declaredEvents,null);
+ assert.equal(partial.restore(saved),1);
+ assert.deepEqual(partial.summarizeConditions(all),combined);
+}
+console.log({triples,combined,restoredOmissions:saved.events.length});
