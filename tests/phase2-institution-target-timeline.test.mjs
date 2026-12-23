@@ -53,3 +53,21 @@ test('27-27 default priority comes from eligible groups only, manual display sta
  const y=buildInstitutionTargetTimeline([a],{...opts,selectedGroups:[]});
  assert.equal(y.defaultSelection,false);assert.equal(y.priorityCount,0);
 });
+
+test('supplied point bounds are never inferred or carried to another release',()=>{
+ const bounded={...a,targetLow:92.75,targetHigh:115,scenarioCondition:'base case'};
+ const next={...a,id:'next',publishedAt:'2024-01-31T12:00:00Z',value:107};
+ const r=buildInstitutionTargetTimeline([bounded],opts);
+ assert.equal(r.points[0].targetLow,92.75);
+ assert.equal(r.points[0].targetHigh,115);
+ assert.equal(r.forecastPath,null);
+ const updated=buildInstitutionTargetTimeline([bounded,next],opts).points[0];
+ assert.equal(updated.change,7);
+ assert.equal(updated.targetLow,undefined);
+ assert.equal(updated.targetHigh,undefined);
+});
+test('reject incomplete, inconsistent or non-index bounds',()=>{
+ for(const patch of [{targetLow:90},{targetHigh:120},{targetLow:0,targetHigh:110},{targetLow:100,targetHigh:100},{targetLow:101,targetHigh:110},{targetLow:90,targetHigh:99},{unit:'return_pct',targetLow:90,targetHigh:110},{targetLow:90,targetHigh:Infinity}]){
+  assert.throws(()=>buildInstitutionTargetTimeline([{...a,...patch}],opts),/범위/);
+ }
+});

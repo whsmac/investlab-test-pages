@@ -9,7 +9,7 @@ const svg=(tag,attrs={},text)=>{const e=document.createElementNS('http://www.w3.
 const fmt=v=>Number.isFinite(v)?v.toLocaleString('ko-KR',{maximumFractionDigits:2}):'미확인';
 const ms=d=>Date.parse(d+'T00:00:00Z');
 // Preserve supplied numeric precision, distinct from rounded axis and change labels.
-const originalValue=p=>String(p.value);
+const originalValue=p=>String(p.value)+(p.targetLow===undefined?'':' (원발표 범위 '+p.targetLow+' ~ '+p.targetHigh+')');
 const targetLabel=p=>p.target+' ('+({day:'일',month:'월',year:'연'}[p.precision])+' 단위)';
 let selected=null,selectionTicker=null,last=null,preferenceStatus='',eventOverlay=null,timelineEvents=[],refreshWindowMarkers=null,publicationEventContext=null;
 let expandedOverlay=null,expandedEpoch=0,expandedProject=null,refreshExpandedWindowMarkers=null;
@@ -47,7 +47,7 @@ function showDetail(p){
 }
 function drawWindow(r,root,from,to){
  root.replaceChildren();refreshWindowMarkers=null;refreshExpandedWindowMarkers=null;
- const observed=r.observed.filter(p=>p.date>=from&&p.date<=to),valid=observed.filter(p=>p.value!==null),points=r.points.filter(p=>p.start<=to&&p.end>=from),values=[...valid.map(p=>p.value),...points.map(p=>p.value)];
+ const observed=r.observed.filter(p=>p.date>=from&&p.date<=to),valid=observed.filter(p=>p.value!==null),points=r.points.filter(p=>p.start<=to&&p.end>=from),values=[...valid.map(p=>p.value),...points.flatMap(p=>p.targetLow===undefined?[p.value]:[p.targetLow,p.targetHigh])];
  const context=line(root,'p','조회 기준일 (UTC) '+r.today+' · 실제 종가가 아닌 조회 경계'+(r.today<from||r.today>to?' · 현재 표시범위 밖':''));context.dataset.itCutoffContext=r.today;
  const coverage=line(root,'p',valid.length?'입력 관측지수 '+valid[0].date+' ~ '+valid.at(-1).date+' · 유효 '+valid.length+'건 · 최근 입력 종가 '+String(valid.at(-1).value)+' 포인트 · 독립 검증 전':'현재 표시기간 비교용 지수 종가 미확보');coverage.dataset.itObservedCoverage='true';
  const info=line(root,'p','그래프 표시 '+from+' ~ '+to+' · 목표 전망 '+points.length+'/'+r.points.length+'건 · 전체 전망표와 조회조건 유지');Object.assign(info.dataset,{itDisplayFrom:from,itDisplayTo:to,itVisibleTargets:String(points.length),itVisibleObservations:String(valid.length)});
@@ -64,6 +64,12 @@ function drawWindow(r,root,from,to){
  for(const p of observed){if(p.value===null){flush();continue;}if(segment.length&&ms(p.date)-ms(segment.at(-1).date)>7*86400000)flush();segment.push(p);}flush();
  for(const p of points){
   const c=colors[r.groups.indexOf(p.groupId)%colors.length],yy=y(p.value),a=p.start<from?from:p.start,z=p.end>to?to:p.end,clipped=a!==p.start||z!==p.end,node=svg('g',{'data-it-target':p.id,'data-it-original-start':p.start,'data-it-original-end':p.end,'data-it-visible-start':a,'data-it-visible-end':z,role:'button',tabindex:0,'aria-pressed':String($('itDetail').dataset.itDetailId===p.id),'aria-label':p.institution+' '+targetLabel(p)+' '+originalValue(p)+' 포인트'+(clipped?' · 표시 범위에서 일부만 표시':'')});
+  if(p.targetLow!==undefined){
+   const top=y(p.targetHigh),bottom=y(p.targetLow);
+   const bounds={stroke:c,'stroke-width':2,'data-it-bounds':p.id};
+   node.append(a===z?svg('line',{...bounds,x1:x(a),x2:x(a),y1:top,y2:bottom}):
+    svg('rect',{...bounds,x:x(a),y:top,width:x(z)-x(a),height:bottom-top,fill:c,'fill-opacity':.12}));
+  }
   if(p.start===p.end){node.append(svg('circle',{cx:x(p.start),cy:yy,r:5,fill:c,stroke:'#101b30','stroke-width':1}));}
   else {node.append(svg('line',{x1:x(a),x2:x(z),y1:yy,y2:yy,stroke:c,'stroke-width':5,'stroke-linecap':'round'}));}
   node.append(svg('title',{},p.institution+' · '+targetLabel(p)+' · '+originalValue(p)+' 포인트 · '+p.scenario+(clipped?' · 원래 기간 '+p.start+' ~ '+p.end+' 중 표시범위 일부':'')));node.addEventListener('click',()=>showDetail(p));node.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();showDetail(p);}});g.append(node);
