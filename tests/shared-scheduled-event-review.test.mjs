@@ -30,3 +30,20 @@ test('25-50 movements across the window, cancellation and restoration retain onl
  assert.equal(later.rows.length,0);assert.equal(later.changes.length,1);
  assert.equal(later.snapshot.records.length,0);
 });
+
+import {compareScheduledDates} from '../src/analysis/shared-scheduled-event-review.mjs';
+test('25-50 compare NY observation and confirmation once, never infer release from date',()=>{
+ const market={asOf:'2024-01-16T00:00:00Z',rows:[
+  {key:'a',observationDate:'2024-01-09',confirmationDate:'2024-01-12'},
+  {key:'b',observationDate:'2024-01-09',confirmationDate:'2024-01-09'}]};
+ const cancel={...row,version:2,status:'cancelled',recordedAt:'2024-01-18T00:00:00Z'};
+ const confirmation={...row,id:'b',scheduledDate:'2024-01-13',scheduledAt:'2024-01-12T20:00:00Z'};
+ const records=[cancel,row,confirmation,{...row,id:'c',scheduledAt:null},{...row,id:'d',recordedAt:row.scheduledAt}];
+ const run=()=>compareScheduledDates(packet(records),market,{consent:true});
+ const r=run();
+ assert.deepEqual(r.matches.map(x=>[x.key,x.observed,x.confirmed]),[['a',true,false],['b',true,true],['a',false,true]]);
+ assert.deepEqual([r.unknown,r.late,r.modelEligible,r.actualAlertsEnabled],[1,1,false,false]);
+ cancel.recordedAt='2024-01-08T00:00:00Z';
+ assert.deepEqual(run().matches.map(x=>x.id),['b']);
+ assert.throws(()=>compareScheduledDates(packet(records),market));
+});

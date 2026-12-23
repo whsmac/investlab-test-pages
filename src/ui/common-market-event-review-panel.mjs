@@ -1,3 +1,4 @@
+import {compareScheduledDates} from '../analysis/shared-scheduled-event-review.mjs';
 import {researchIndexLabel} from './phase2-research-display.mjs';
 // Local event review, intentionally separate from active notices and popup controller.
 import {recentMarketEventReview} from '../analysis/shared-market-event-review.mjs';
@@ -27,13 +28,38 @@ export function attachMarketEventReview(dialog){
  rr.append(el('p','원본 계보 그룹 '+r.rootGroups.length+'개 (독립 증거 아님) · 원인·지지/반대 분류 미확인 · 실제 알림 없음'));
  }catch(e){if(g===researchEpoch)rs.textContent='검토 보류: '+e.message;}finally{if(g===researchEpoch)find.disabled=!eventPackets||!consent.checked||!researchFile.files.length;}};
  clearResearch(true);
+ const compare=el('button','예정 일정과 날짜 대조');
+ compare.type='button';compare.id='ceCompareDates';compare.disabled=true;
+ const dates=el('div');dates.id='ceDateResults';dates.setAttribute('aria-live','polite');
+ root.append(el('p','예정 시장 이벤트에서 일정 확인 후 대조할 수 있습니다. 표시된 시장 후보와 후보 조회 당시까지 기록된 일정 파일 전체를 비교합니다.'),compare,dates);
+ let market=null,schedule=null;
+ function clearDates(){
+  dates.replaceChildren();
+  compare.disabled=!market||!schedule||!consent.checked;
+ }
+ compare.onclick=()=>{
+  clearDates();
+  if(compare.disabled||!dialog.open)return;
+  const r=compareScheduledDates(schedule,market,{consent:true});
+  dates.append(el('p','뉴욕 날짜 일치 '+r.matches.length+'쌍 · 시각 미상 '+r.unknown+'건 · 예정 시각 이후 또는 동시 기록 '+r.late+'건 제외'),
+   el('p','취소와 미도래 일정은 제외합니다. 날짜만 대조하며 실제 발표·원인·선후 관계는 미확인입니다. 실제 알림 없음.'));
+  for(const x of r.matches.slice(0,30)){
+   const part=x.observed&&x.confirmed?'관측일·확인일':x.observed?'관측일':'확인일';
+   const a=el('article');
+   a.append(el('h4',x.date+' '+part+' · '+researchIndexLabel(x.ticker)+' '+x.eventTitle),
+    el('p',x.title+' · '+x.id+' v'+x.version+' · 예정 '+x.scheduledAt),el('p',x.sourceUrl));
+   dates.append(a);
+  }
+  if(r.matches.length>30)dates.append(el('p','시간순 첫 30쌍만 표시합니다.'));
+ };
  dialog.append(root);
- let epoch=0;function clear(){epoch++;clearResearch(true);result.replaceChildren();status.textContent='시장 이벤트 연구자료 미연결';run.disabled=!consent.checked||!file.files.length;}
+ let epoch=0;function clear(){epoch++;market=null;clearDates();clearResearch(true);result.replaceChildren();status.textContent='시장 이벤트 연구자료 미연결';run.disabled=!consent.checked||!file.files.length;}
  function reset(){file.value='';file.disabled=!consent.checked;clear();}
  consent.onchange=reset;file.onchange=clear;days.onchange=clear;clearBtn.onclick=()=>{consent.checked=false;reset();};
- dialog.addEventListener('close',()=>{epoch++;clearResearch(true);result.replaceChildren();file.value='';},{once:true});
+ dialog.addEventListener('close',()=>{epoch++;market=null;clearDates();clearResearch(true);result.replaceChildren();file.value='';},{once:true});
  run.onclick=async()=>{clear();const g=epoch;try{const files=[...file.files];if(!consent.checked||!files.length||files.length>6||files.some(f=>f.size>MAX_EVENT_FILE)||files.reduce((n,f)=>n+f.size,0)>6000000)throw Error('파일 개수·용량 및 이용조건 확인');run.disabled=true;
- const packets=await Promise.all(files.map(async f=>JSON.parse(await f.text())));if(g!==epoch||!dialog.open||!consent.checked)return;const now=new Date().toISOString(),r=recentMarketEventReview(packets,{asOf:now,days:Number(days.value),consent:true});eventPackets=packets;reviewAt=now;for(const row of r.rows)eventSelect.append(new Option(researchIndexLabel(row.ticker)+' · '+row.title+' · '+row.observationDate,row.key));clearResearch();status.textContent=r.start+' ~ '+r.end+' · 연구 후보 '+r.total+'건 · 실제 알림 없음';for(const c of r.coverage)result.append(el('p',researchIndexLabel(c.ticker)+' · '+c.mode+' · 자료 범위 '+c.from+' ~ '+c.to));for(const row of r.rows){const a=el('article');a.append(el('h4',researchIndexLabel(row.ticker)+' · '+row.title),el('p','관측 '+row.observationDate+' · 확인 '+row.confirmationDate+' · 자료 기준 '+row.dataAsOf),el('p','출처 '+row.source+' · 최초 가용시점 미검증'));result.append(a);}
+ const packets=await Promise.all(files.map(async f=>JSON.parse(await f.text())));if(g!==epoch||!dialog.open||!consent.checked)return;const now=new Date().toISOString(),r=recentMarketEventReview(packets,{asOf:now,days:Number(days.value),consent:true});eventPackets=packets;reviewAt=now;market=r;clearDates();for(const row of r.rows)eventSelect.append(new Option(researchIndexLabel(row.ticker)+' · '+row.title+' · '+row.observationDate,row.key));clearResearch();status.textContent=r.start+' ~ '+r.end+' · 연구 후보 '+r.total+'건 · 실제 알림 없음';for(const c of r.coverage)result.append(el('p',researchIndexLabel(c.ticker)+' · '+c.mode+' · 자료 범위 '+c.from+' ~ '+c.to));for(const row of r.rows){const a=el('article');a.append(el('h4',researchIndexLabel(row.ticker)+' · '+row.title),el('p','관측 '+row.observationDate+' · 확인 '+row.confirmationDate+' · 자료 기준 '+row.dataAsOf),el('p','출처 '+row.source+' · 최초 가용시점 미검증'));result.append(a);}
  if(r.omittedCount)result.append(el('p','미표시 '+r.omittedCount+'건'));result.append(el('p','자료 없음은 이벤트 없음 또는 안전을 뜻하지 않음 · 실제 팝업·이메일·모델 반영 없음'));const link=el('a','11번 시장 주요 이벤트 연구 열기');link.href='market-inflection-research.html';link.target='_blank';link.rel='noopener noreferrer';result.append(link);
  }catch(e){if(g===epoch)status.textContent='검토 보류: '+e.message;}finally{if(g===epoch)run.disabled=!consent.checked||!file.files.length;}};
+ return packet=>{schedule=packet;clearDates();};
 }

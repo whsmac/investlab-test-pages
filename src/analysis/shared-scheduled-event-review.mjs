@@ -47,3 +47,32 @@ export function reviewScheduledEvents(packet,{asOf,consent=false,days=7}={}){
  const snapshot={format:SCHEDULED_EVENTS_FORMAT,records:packet.records.filter(r=>ids.has(r.id)&&instant(r.recordedAt)<=instant(asOf))};
  return {start,end,changes:structuredClone(changes),elapsed:structuredClone(elapsed),rows:structuredClone(rows),snapshot:structuredClone(snapshot),futureVersionCount:future.length,cancelledCount:latest.filter(r=>r.status==='cancelled').length,sourceVerified:false,coverageVerified:false,actualAlertsEnabled:false,modelEligible:false,notices:[]};
 }
+
+// Retrospective review of the displayed market rows only. No alert generation.
+export function compareScheduledDates(packet,market,{consent=false}={}){
+ const asOf=market.asOf;
+ reviewScheduledEvents(packet,{asOf,consent});
+ const latest=new Map();
+ for(const r of packet.records){
+  if(instant(r.recordedAt)>instant(asOf))continue;
+  if((latest.get(r.id)?.version??0)<r.version)latest.set(r.id,r);
+ }
+ const ny=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/New_York'});
+ const matches=[];
+ let unknown=0,late=0;
+ for(const r of latest.values()){
+  if(r.status!=='scheduled')continue;
+  if(!r.scheduledAt){unknown++;continue;}
+  if(instant(r.scheduledAt)>=instant(asOf))continue;
+  if(instant(r.recordedAt)>=instant(r.scheduledAt)){late++;continue;}
+  const date=ny.format(new Date(r.scheduledAt));
+  for(const event of market.rows){
+   const observed=date===event.observationDate,confirmed=date===event.confirmationDate;
+   if(!observed&&!confirmed)continue;
+   matches.push({date,id:r.id,version:r.version,title:r.title,scheduledAt:r.scheduledAt,sourceUrl:r.sourceUrl,
+    ticker:event.ticker,key:event.key,eventTitle:event.title,observed,confirmed});
+  }
+ }
+ matches.sort((a,b)=>instant(a.scheduledAt)-instant(b.scheduledAt)||a.id.localeCompare(b.id)||a.key.localeCompare(b.key));
+ return {matches,unknown,late,actualAlertsEnabled:false,modelEligible:false,notices:[]};
+}
