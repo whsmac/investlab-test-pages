@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-24",
-  "verifiedDevHead": "b001becc942d56ae83dd2581dc5548a2b6d76ca8",
+  "verifiedDevHead": "cf818dacd010a2c7ed0710153a1b498042b5a020",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -17066,6 +17066,114 @@
       "operationalAcceptance": "pending",
       "previousRoute": "B",
       "currentRoute": "A"
+    },
+    {
+      "id": "25-89",
+      "stage": "D9",
+      "original": "상반된 연구가설과 사용자 의견의 균형 있는 제시; 상세조건: 근거 없는 양비론 금지, 상반된 근거/불확실성 보존; 한쪽 인기순 배제.",
+      "scope": "단독 사용자 회의에서 가설·의견·수동 AI 답변을 구분하고 선택 순서로 찬반·중립을 함께 제시. 한쪽 미선택과 찬반 공통 최초 원본을 표시하고 연결 의견의 입장을 추정하지 않음",
+      "remaining": [
+        "합성 자료 기반 표시 기능. 회원 의견 수집과 서버 이력, 실제 근거의 타당성 및 운영수용 보류"
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/shared-report-discussion-summary.mjs",
+          "blob": "7325da5e20031e9321a10581242e5caadd93ac1f"
+        },
+        {
+          "path": "src/analysis/shared-report-demo.mjs",
+          "blob": "3f6bea14e47d82ba68599f7d092820ec54c163b7"
+        },
+        {
+          "path": "src/analysis/shared-meeting-followup.mjs",
+          "blob": "cecf681c2705fd84a44045c4f2cc3e09bd873ac0"
+        },
+        {
+          "path": "src/ui/shared-meeting-followup-panel.mjs",
+          "blob": "75de060bfa47702704cc7ee6a38a573d45227a74"
+        },
+        {
+          "path": "src/ui/shared-report-demo-panel.mjs",
+          "blob": "bef537e2c9605c0644dc782ae906dace8699448c"
+        },
+        {
+          "path": "tests/shared-report-demo.test.mjs",
+          "blob": "c3f4b18d0f7c39b95ae1334b3426a414c3d15114"
+        },
+        {
+          "path": "tests/shared-report-demo.browser.test.mjs",
+          "blob": "32e2bec71e64e7cb4625710f0315830d1f78140a"
+        },
+        {
+          "path": "tests/shared-meeting-followup.test.mjs",
+          "blob": "5ec2022a6b80644ab45dbc3ad586584b753cb94a"
+        }
+      ],
+      "ci": {
+        "runId": 51425268452,
+        "jobId": 158903898742,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact cf818dacd010a2c7ed0710153a1b498042b5a020 · 한쪽만 선택, 공통 원본, 미보존·미분류 의견, 분류별 순서와 회의 3개 열 · 2910차 판정 기록 참조."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A"
+    },
+    {
+      "id": "25-90",
+      "stage": "D9",
+      "original": "회의 중 관련 원본 자료 및 피드백 즉시 열람; 상세조건: 기존 공통 조회 기능 재사용.",
+      "scope": "회의 전 선택 보고서의 근거마다 공통 보존본 상세 조회를 연결하고 선택 원본과 당시 보존한 피드백을 한 번에 펼침. 기록 후 회의 원본과 정확히 일치하는 버전만 회수",
+      "remaining": [
+        "현재 탭 및 복원한 자료 범위. 실회원 서버 조회·지속 보관·운영수용 별도"
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/shared-report-discussion-summary.mjs",
+          "blob": "7325da5e20031e9321a10581242e5caadd93ac1f"
+        },
+        {
+          "path": "src/analysis/shared-report-demo.mjs",
+          "blob": "3f6bea14e47d82ba68599f7d092820ec54c163b7"
+        },
+        {
+          "path": "src/analysis/shared-meeting-followup.mjs",
+          "blob": "cecf681c2705fd84a44045c4f2cc3e09bd873ac0"
+        },
+        {
+          "path": "src/ui/shared-meeting-followup-panel.mjs",
+          "blob": "75de060bfa47702704cc7ee6a38a573d45227a74"
+        },
+        {
+          "path": "src/ui/shared-report-demo-panel.mjs",
+          "blob": "bef537e2c9605c0644dc782ae906dace8699448c"
+        },
+        {
+          "path": "tests/shared-report-demo.test.mjs",
+          "blob": "c3f4b18d0f7c39b95ae1334b3426a414c3d15114"
+        },
+        {
+          "path": "tests/shared-report-demo.browser.test.mjs",
+          "blob": "32e2bec71e64e7cb4625710f0315830d1f78140a"
+        },
+        {
+          "path": "tests/shared-meeting-followup.test.mjs",
+          "blob": "5ec2022a6b80644ab45dbc3ad586584b753cb94a"
+        }
+      ],
+      "ci": {
+        "runId": 51425268452,
+        "jobId": 158903898742,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact cf818dacd010a2c7ed0710153a1b498042b5a020 · 회의 전 원본과 의견 펼침, 결과 기록 뒤 원본 초점 이동, 버전 변경과 동의 해제 · 2910차 판정 기록 참조."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A"
     }
   ],
   "pending": [
@@ -17098,11 +17206,11 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 341,
+    "developmentCompletionVerified": 343,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 341,
-      "B": 95,
+      "A": 343,
+      "B": 93,
       "C": 61,
       "D": 38
     }
