@@ -165,3 +165,22 @@ test('same membership exposes older release fallback, same-time corrections and 
  assert.deepEqual(diff([a],[{...a,sourceTitle:'correction'}]).replacements,[]);
  assert.deepEqual(diff([a],[{...a,value:101}],{scenario:'bear'}).changes,[]);
 });
+
+test('27-29 separate registered holds by target, keep old range restrictions and avoid duplicate desks',()=>{
+ const range={...a,id:'range',value:null,targetLow:90,targetHigh:125};
+ const latestPoint={...a,id:'new',publishedAt:'2024-02-01T00:00:00Z'};
+ const rows=[range,latestPoint,b,{...a,id:'other',scenario:'bear'},
+  {...b,id:'v',scenario:'bear'},{...b,id:'w',scenario:'bear'},
+  {...a,id:'low',scenario:'low',value:null,targetLow:70,targetHigh:80},
+  {...a,id:'d1',scenario:'multi'},{...a,id:'d2',scenario:'multi',institution:'Desk 2'}];
+ const {display,scorable}=readTargetDisplayPacket({format:'INVESTLAB_INSTITUTION_LOCAL_V1',records:rows},{consent:true,...options});
+ const {latest}=inspectTargetDisplay(display,options);
+ const scopes=institutionScopeOptions(latest,run(scorable),{scorable});
+ const get=name=>scopes.find(x=>x.scenario===name);
+ assert.deepEqual([...get('base').holds.get('g1')],['range-family']);
+ assert.deepEqual([...get('low').holds.get('g1')],['range-only']);
+ assert.deepEqual([...get('bear').holds.get('g2')],['same-time-conflict']);
+ assert.deepEqual([...get('multi').holds.get('g1')],['multiple-divisions']);
+ assert.deepEqual(classify(get('bear')),{missing:[],comparable:['g1'],review:['g2']});
+ assert.equal(get('low').holds.has('g2'),false);
+});

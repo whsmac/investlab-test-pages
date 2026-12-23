@@ -72,7 +72,12 @@ export function latestInstitutionSources(latest,records,groups){
 
 // Build from the visible releases, including range-only forecasts omitted from scoring.
 // Resolve the registry only for the requested slice, never a registry × target table.
-export function institutionScopeOptions(latest,groups){
+export function institutionScopeOptions(latest,groups,{scorable=null,archive=false}={}){
+ const permitted=scorable===null?null:new Set(scorable.map(r=>r.id));
+ const excluded=new Map();
+ for(const g of groups)for(const x of g.exclusionDetails??[]){
+  for(const id of x.statementIds)excluded.set(id,x.reason);
+ }
  const included=new Set(groups.flatMap(g=>g.comparedStatements.map(s=>s.statementId)));
  const scopes=new Map();
  for(const {record:r,currentStatementIds} of latest){
@@ -81,10 +86,18 @@ export function institutionScopeOptions(latest,groups){
   const baseDate=unit==='return_pct'?r.baseDate:null;
   const baseValue=unit==='return_pct'?r.baseValue:null;
   const key=JSON.stringify([ticker,target,precision,scenario,unit,baseDate,baseValue]);
-  if(!scopes.has(key))scopes.set(key,{ticker,target,precision,scenario,unit,baseDate,baseValue,received:new Set(),eligible:new Set()});
+  if(!scopes.has(key))scopes.set(key,{ticker,target,precision,scenario,unit,baseDate,baseValue,received:new Set(),eligible:new Set(),holds:new Map()});
   const scope=scopes.get(key);
   scope.received.add(r.groupId);
-  if(currentStatementIds.length===1&&included.has(r.id))scope.eligible.add(r.groupId);
+  if(currentStatementIds.length===1&&included.has(r.id)){
+   scope.eligible.add(r.groupId);
+   continue;
+  }
+  const reason=archive?'archive-summary':r.value===null?'range-only':
+   permitted&&!permitted.has(r.id)?'range-family':
+   excluded.get(r.id)??(currentStatementIds.length>1?'same-time-conflict':'unresolved');
+  if(!scope.holds.has(r.groupId))scope.holds.set(r.groupId,new Set());
+  scope.holds.get(r.groupId).add(reason);
  }
  return [...scopes.values()].sort((a,b)=>a.target.localeCompare(b.target)||a.scenario.localeCompare(b.scenario)||
   (a.baseDate??'').localeCompare(b.baseDate??'')||a.baseValue-b.baseValue);

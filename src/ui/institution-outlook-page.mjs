@@ -75,11 +75,11 @@ function show(resetTarget=false){
   $('institutionGroupSummary').hidden=false;
   for(const g of groups){const tr=line($('institutionGroupRows'),'tr','');const unit=g.unit==='return_pct'?'%':' 포인트',p=v=>v===null?'—':fmt(v)+unit;for(const value of [g.target+' ('+g.precision+') · '+g.scenario+(g.unit==='return_pct'?' · 기준 '+(g.baseDate??'미확인')+' / '+fmt(g.baseValue):''),g.receivedGroups+' / '+g.comparableGroups,p(g.median),p(g.mean),g.populationStdDev===null?'—':fmt(g.populationStdDev)+(g.unit==='return_pct'?'%p':' 포인트'),g.min===null?'—':p(g.min)+' ~ '+p(g.max),g.revisionCount?g.up+' / '+g.down+' / '+g.unchanged+' ('+g.revisionCount+'건)':'—',g.revisionCount?[g.upPct,g.downPct,g.unchangedPct].map(v=>fmt(v)+'%').join(' / '):'—',g.excludedGroups.length?g.excludedGroups.join(', '):'없음'])line(tr,'td',String(value));
    const cell=tr.lastElementChild,details=line(cell,'details','');line(details,'summary','비교 근거 '+g.comparableGroups+' / '+g.receivedGroups+'개');
-   const labels={'multiple-divisions':'동일 금융그룹 복수 부문','same-time-conflict':'동시 발표 충돌','missing-baseline':'수익률 기준 미제공','outside-window':'조회기간 밖','baseline-not-prior':'발표일 이전 기준 미확인'};
+
    const revisionLabels={'first-supplied':'이전 입력 없음','previous-conflict':'직전 동시 발표 충돌','baseline-not-prior':'직전 발표일 이전 기준 미확인','nonfinite-change':'수치 범위 초과','comparable-local':'로컬 수정 비교 가능'};
    line(details,'p','수정 비교 '+g.revisionCount+' / '+g.comparableGroups+'개 · 비교 불가 '+g.revisionUnavailableCount+'개');
    for(const x of g.comparedStatements){const p=line(details,'p','포함: '+x.groupId+' · '+x.institution+' · '+x.statementId+' · '+fmt(x.value)+unit);p.dataset.groupIncluded=x.statementId;const rev=line(details,'p',revisionLabels[x.revisionStatus]+(x.previousStatementIds.length?' · 직전 ID '+x.previousStatementIds.join(', '):'')+(x.change===null?'':' · 변화 '+fmt(x.change)+(g.unit==='return_pct'?'%p':' 포인트')));rev.dataset.groupRevision=x.statementId;const source=records.find(r=>r.id===x.statementId);if(source)showScenarioCondition(details,source);}
-   for(const x of g.exclusionDetails){const p=line(details,'p','제외: '+x.groupId+' · '+labels[x.reason]+' · '+x.statementIds.join(', '));p.dataset.groupExcluded=x.groupId;}
+   for(const x of g.exclusionDetails){const p=line(details,'p','제외: '+x.groupId+' · '+exclusionLabels[x.reason]+' · '+x.statementIds.join(', '));p.dataset.groupExcluded=x.groupId;}
   }
   showScopeCounts(latest,groups,opts.asOf);
   if(select.value==='comparison')mountPacketDiff($('institutionGroupSummary'),displayRecords,{...opts,target:$('institutionTarget').value,since},readText,()=>activeReview()&&$('institutionConsent').checked);
@@ -830,6 +830,38 @@ function showStoredScope(root,rows,now){
  date.oninput=refresh;
  refresh();
 }
+const exclusionLabels={'multiple-divisions':'동일 금융그룹 복수 부문','same-time-conflict':'동시 발표 충돌','missing-baseline':'수익률 기준 미제공','outside-window':'조회기간 밖','baseline-not-prior':'발표일 이전 기준 미확인',
+ 'range-only':'범위만 발표 · 단일값 없음','range-family':'같은 목표·시나리오에 범위만 발표한 이력 포함',
+ 'archive-summary':'보관 요약 · 발행 시각과 정확한 목표일 미확인',unresolved:'비교 조건 확인 필요'
+};
+function scopeTitle(x){
+ const basis=x.unit==='return_pct'?' · 기준 '+(x.baseDate??'미확인')+' / '+(x.baseValue??'미확인'):'';
+ return x.target+' · '+x.scenario+basis;
+}
+function showRegistryHolds(panel,scopes,registry){
+ const rows=[];
+ for(const s of scopes)for(const [id,reasons] of s.holds){
+  if(!registry.has(id)||s.eligible.has(id))continue;
+  rows.push({id,scope:s,reasons:[...reasons].map(k=>exclusionLabels[k]).join(' / ')});
+ }
+ if(!rows.length)return;
+ const d=line(panel,'details','');d.dataset.registryHolds='';
+ line(d,'summary','등록 기관의 조건별 비교 보류 사유 · '+rows.length+'건');
+ line(d,'p','같은 그룹도 목표나 시나리오, 수익률 기준이 다르면 따로 표시합니다. 다른 조건에서 비교 가능한 그룹도 포함합니다.');
+ const body=line(d,'div','');
+ let offset=0;
+ function render(){
+  body.replaceChildren();
+  for(const x of rows.slice(offset,offset+15))line(body,'p',x.id+' · '+scopeTitle(x.scope)+' · '+x.reasons);
+  if(rows.length<=15)return;
+  line(body,'p',(offset+1)+'~'+Math.min(offset+15,rows.length)+' / '+rows.length+'건');
+  for(const [step,title] of [[-15,'이전 사유'],[15,'다음 사유']]){
+   const b=line(body,'button',title);b.type='button';b.disabled=offset+step<0||offset+step>=rows.length;
+   b.onclick=()=>{offset+=step;render();};
+  }
+ }
+ render();
+}
 function showScopeCounts(latest,groups,asOf,parent=$('institutionGroupSummary'),archiveLabel=null){
  const box=line(parent,'section','');box.id='institutionScopeCounts';
  line(box,'h4','모니터링 대상과 입력된 전망 비교');
@@ -844,14 +876,13 @@ function showScopeCounts(latest,groups,asOf,parent=$('institutionGroupSummary'),
   out.replaceChildren();
   line(out,'p','등록 대상 '+(r.registered===null?'미연결':r.registered+'개')+' · 전망 입력 '+r.received+'개'+(r.matched===null?'':' · 등록 명단 일치 '+r.matched+'개 · 명단 밖 '+(r.received-r.matched)+'개'));
   if(r.registration){
-   const scopes=institutionScopeOptions(latest,groups);
+   const scopes=institutionScopeOptions(latest,groups,{archive:!!archiveLabel,scorable:archiveLabel?null:records});
    const registry=new Set(sources.map(s=>s.groupId));
    const filter=line(line(out,'label','등록 명단 대조 범위 '),'select','');
    filter.id='institutionRegistryScope';filter.style.maxWidth='100%';
    filter.add(new Option('조회 조건 전체',''));
    for(const [index,x] of scopes.entries()){
-    const basis=x.unit==='return_pct'?' · 기준 '+(x.baseDate??'미확인')+' / '+(x.baseValue??'미확인'):'';
-    filter.add(new Option(x.target+' · '+x.scenario+basis,String(index)));
+    filter.add(new Option(scopeTitle(x),String(index)));
    }
    const panel=line(out,'div','');panel.style.overflowWrap='anywhere';
    function updateScope(){
@@ -862,6 +893,7 @@ function showScopeCounts(latest,groups,asOf,parent=$('institutionGroupSummary'),
     if(condition)line(panel,'p','선택 조건 · '+condition+' · 등록 명단만 대조합니다. 그래프와 통계는 전체 조회 조건을 유지합니다.');
     line(panel,'p','등록 그룹 중 수치 비교 조건 충족 '+comparable.length+'개 · 입력 후 비교 보류 '+review.length+'개 · 조회 조건 내 입력 없음 '+missing.length+'개');
     if(!condition)line(panel,'p','대상 기간 중 하나라도 조건을 충족한 그룹은 한 번만 셉니다. 입력이 없는 그룹은 자료수집에서 확인하세요. 미발표 여부는 판단하지 않습니다.');
+    showRegistryHolds(panel,scope?[scope]:scopes,registry);
     if(missing.length){
      line(panel,'p','이동하면 전망 입력은 초기화되고 조회 조건과 미입력 그룹 ID만 자료수집 탭에 표시됩니다. 다른 탭으로 이동하면 명단도 지워집니다.');
      const go=line(panel,'button','자료수집에서 미입력 그룹 확인');go.type='button';

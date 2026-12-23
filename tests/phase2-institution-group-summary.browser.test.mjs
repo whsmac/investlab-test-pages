@@ -57,7 +57,11 @@ test('institution group summary on actual page, unit filter and consent reset at
  await area.waitFor({timeout:5000});
  assert.match(await published.innerText(),/제외 1개 · 유료 보류 1개/);
  assert.match(await published.innerText(),/등록 대상 2개 · 전망 입력 1개 · 등록 명단 일치 1개/);
+ const heldReport=published.locator('[data-registry-holds]');
+ await heldReport.locator('summary').click();
+ assert.match(await heldReport.innerText(),/goldman-sachs.*보관 요약.*발행 시각과 정확한 목표일 미확인/);
  await area.selectOption('금융위험');
+ assert.equal(await heldReport.count(),0);
  assert.match(await published.innerText(),/등록 대상 1개 · 전망 입력 1개 · 등록 명단 일치 0개/);
  assert.match(await published.innerText(),/최근 확보 2026-05-28 · 8000 포인트.*수치 비교 분모 0개/s);
  await area.selectOption('경제전망');
