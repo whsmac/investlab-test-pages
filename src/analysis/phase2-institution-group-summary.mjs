@@ -40,8 +40,15 @@ export function summarizeInstitutionGroups(records,options){
 export function institutionCoverage(latest,groups,sources=null){
  const registered=sources===null?null:new Set(sources.map(s=>s.groupId));
  const received=new Set(latest.map(x=>x.record.groupId));
+ const eligible=new Set(groups.flatMap(g=>g.comparedStatements.map(x=>x.groupId)));
+ // Count a registered group only once, even across targets and divisions.
+ const registration=registered===null?null:{missing:[],review:[],comparable:[]};
+ for(const id of registered??[]){
+  const state=!received.has(id)?'missing':eligible.has(id)?'comparable':'review';
+  registration[state].push(id);
+ }
  const inside=ids=>registered===null?null:[...ids].filter(id=>registered.has(id)).length;
- return {registered:registered?.size??null,received:received.size,matched:inside(received),
+ return {registration,registered:registered?.size??null,received:received.size,matched:inside(received),
   buckets:groups.map(g=>{
    const ids=new Set(g.comparedStatements.map(x=>x.groupId));
    return {target:g.target,precision:g.precision,unit:g.unit,scenario:g.scenario,

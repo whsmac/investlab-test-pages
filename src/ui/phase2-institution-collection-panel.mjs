@@ -28,15 +28,17 @@ function show(){
  const g=line(summary,'details','');line(g,'summary','기관 그룹별 최근 확보 자료');
  const label=line(g,'label','기관 그룹 보기 '),filter=line(label,'select','');
  filter.id='icGroupFilter';
- for(const [value,title] of [['all','전체'],['manual','수동 확보 필요'],['pending','등록자료 검토 대기'],['unchecked','미점검 요청 포함']]){
+ for(const [value,title] of [['all','전체'],['missing','현재 확보 자료 없음'],['unrequested','요청 미등록'],['manual','수동 확보 필요'],['pending','등록자료 검토 대기'],['unchecked','미점검 요청 포함']]){
   const option=line(filter,'option',title);option.value=value;
  }
  const count=line(g,'p','');count.setAttribute('role','status');
  const list=line(g,'div','');
  function renderGroups(){
   list.replaceChildren();
-  const groups=sum.groups.filter(x=>filter.value==='manual'?x.manualRequestCount:filter.value==='pending'?x.reviewPendingCount:filter.value==='unchecked'?x.stateCounts['not-checked']:true);
+  const groups=sum.groups.filter(x=>filter.value==='missing'?x.retainedRequestCount===0:
+   filter.value==='unrequested'?x.requestCount===0:filter.value==='manual'?x.manualRequestCount:filter.value==='pending'?x.reviewPendingCount:filter.value==='unchecked'?x.stateCounts['not-checked']:true);
   count.textContent='표시 그룹 '+groups.length+'개 / 전체 '+sum.groups.length+'개';
+  if(filter.value==='missing')count.textContent+=' · 현재 보존된 요청 자료가 없는 그룹입니다. 미발표를 뜻하지 않습니다.';
   for(const x of groups){
    const item=line(list,'article','');item.dataset.collectionGroup=x.groupId;
    line(item,'h4',x.groupId);

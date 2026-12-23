@@ -721,7 +721,22 @@ export function reviewNotebookLineage(packet,{researchId,consent=false,asOf}={})
    const result=reviewNotebookFollowup(record,f.followRef,{consent:true,asOf:f.recordedAt});
    return {notebookVersion:f.version,recordedAt:f.recordedAt,through:result.through,lastObservation:result.lastObservation,source:result.source,observedCount:result.observedCount,outcomes:result.outcomes,forecastEvaluationStatus:result.forecastEvaluationStatus};
   });
-  return {notebookVersion:v.version,processVersion:p.version,declaredAsOf:p.asOf,recordedAt:v.recordedAt,previousLinkedNotebookVersion:prev?.version??null,latestLinked:i===processVersions.length-1,evidenceCount:p.packet.evidence.length,distinctDeclaredEvidence:review.evidenceQuality.distinctDeclaredCount,duplicateEvidence:review.evidenceQuality.duplicateCount,reviewCandidate:diff?.reviewCandidate??null,followups,latestFollowup:followups.at(-1)??null,observedOutcomeAvailable:followups.some(f=>f.outcomes.some(o=>o.status==='observed')),forecastEvaluationStatus:'not-a-frozen-forecast'};
+  // Preserve the first appearance of each observed horizon in this version only.
+  const first=new Map();
+  for(const f of followups)for(const o of f.outcomes){
+   if(o.status!=='observed'||first.has(o.sessions))continue;
+   first.set(o.sessions,{sessions:o.sessions,date:o.date,returnPct:o.returnPct,maxDrawdownPct:o.maxDrawdownPct,
+    notebookVersion:f.notebookVersion,recordedAt:f.recordedAt,
+    recordedBeforeOutcomeDay:instant(v.recordedAt)<Date.parse(o.date+'T00:00:00Z')});
+  }
+  const evidenceReview={
+   hypotheses:review.stages.filter(s=>s.status==='hypothesis').map(s=>({
+    stage:s.label,claim:s.note,evidence:s.evidence.map(e=>({id:e.id,claim:e.claim,sourceUrl:e.sourceUrl,
+     sourceVersion:e.sourceVersion,stance:e.stance,declaredPrior:e.declaredPrior}))
+   })),
+   firstOutcomes:[...first.values()],verified:false,modelEligible:false
+  };
+  return {evidenceReview,notebookVersion:v.version,processVersion:p.version,declaredAsOf:p.asOf,recordedAt:v.recordedAt,previousLinkedNotebookVersion:prev?.version??null,latestLinked:i===processVersions.length-1,evidenceCount:p.packet.evidence.length,distinctDeclaredEvidence:review.evidenceQuality.distinctDeclaredCount,duplicateEvidence:review.evidenceQuality.duplicateCount,reviewCandidate:diff?.reviewCandidate??null,followups,latestFollowup:followups.at(-1)??null,observedOutcomeAvailable:followups.some(f=>f.outcomes.some(o=>o.status==='observed')),forecastEvaluationStatus:'not-a-frozen-forecast'};
  });
  return {researchId:record.id,event:clone(record.event),status:record.status,notebookVersions:record.versions.length,processCount:rows.length,followupCount:followVersions.length,processWithObservedOutcome:rows.filter(r=>r.observedOutcomeAvailable).length,latestLinkedNotebookVersion:rows.at(-1)?.notebookVersion??null,rows,actualEvaluatedWindows:0,sourceVerified:false,recordedTimeVerified:false,modelEligible:false,alertEligible:false};
 }

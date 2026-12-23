@@ -15,7 +15,7 @@ function emitSummaryChange(){renderFollowOverview();renderHistoricalArchive();re
 const opts=()=>({consent:$('nbConsent').checked,asOf:new Date().toISOString()});
 let marketInputs=()=>[];
 const overview=document.createElement('details');
-overview.id='nbFollowOverview';
+overview.id='nbFollowOverview';overview.style.overflowWrap='anywhere';
 $('nbSummary').after(overview);
 overview.ontoggle=()=>{if(overview.open)renderFollowOverview();};
 function renderFollowOverview(limit=25){
@@ -614,6 +614,21 @@ function drawLineage(root,lineage){
   add(box,'p','노트 v'+x.notebookVersion+' · 심층연구 v'+x.processVersion+(x.latestLinked?' · 최신 연결':' · 이전 연결')+' · 선언 시각 '+x.declaredAsOf);
   add(box,'p','근거 '+x.evidenceCount+'건 · 서로 다른 선언 '+x.distinctDeclaredEvidence+'건 · 중복 '+x.duplicateEvidence+'건 · '+(x.reviewCandidate?labels[x.reviewCandidate.status]+' (이전 연결 노트 v'+x.previousLinkedNotebookVersion+' 대비)':'최초 연결 기록'));
   add(box,'p',x.latestFollowup?'후속 관측 노트 '+x.followups.map(f=>'v'+f.notebookVersion).join(', ')+' · 최신 관측 '+x.latestFollowup.lastObservation+' · '+x.latestFollowup.observedCount+'개 관측':'후속 관측 미연결');
+  const audit=add(box,'details'),{hypotheses,firstOutcomes}=x.evidenceReview;
+  audit.style.overflowWrap='anywhere';
+  add(audit,'summary','연구 가설 '+hypotheses.length+'건 · 최초 기록된 후속 구간 '+firstOutcomes.length+'개');
+  add(audit,'p','노트 연결 '+x.recordedAt+' · 독립 검증 전 · 모델 반영 불가. 사후 수익률은 가설의 검증 결과가 아닙니다.');
+  audit.ontoggle=()=>{
+   if(!audit.open||audit.dataset.loaded)return;
+   audit.dataset.loaded='true';
+   for(const h of hypotheses){
+    add(audit,'h5',h.stage+' · '+h.claim);
+    for(const e of h.evidence)add(audit,'p',labels[e.stance]+' · '+e.id+' · '+e.claim+' · '+e.sourceUrl+' · '+e.sourceVersion+' · '+(e.declaredPrior?'사건 전 가용 선언':'사건 전 가용 미확인'));
+   }
+   for(const o of firstOutcomes){
+    add(audit,'p',o.sessions+'회 · '+o.date+' · 수익률 '+o.returnPct.toFixed(2)+'% · 최대 낙폭 '+o.maxDrawdownPct.toFixed(2)+'% · 최초 노트 v'+o.notebookVersion+' · '+o.recordedAt+' · '+(o.recordedBeforeOutcomeDay?'관측일 전 연구 연결':'관측일 당일 또는 이후 연구 연결')+' (UTC)');
+   }
+  };
  }
 }
 

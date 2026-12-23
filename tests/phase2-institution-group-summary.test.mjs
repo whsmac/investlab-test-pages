@@ -72,3 +72,13 @@ test('27-26 distinct monitoring, observed and comparable groups, no registry fal
  const x=c([{groupId:'g2'},{groupId:'g2'},{groupId:'absent'}]);
  assert.deepEqual([x.registered,x.received,x.matched,x.buckets[0].eligible,x.buckets[0].matched],[2,2,1,1,0]);
 });
+test('registered groups partition by actual input, conflict and eligibility across all targets',()=>{
+ const sources=['g1','g1','g2','absent'].map(groupId=>({groupId}));
+ const coverage=rows=>institutionCoverage(rows.map(record=>({record})),run(rows),sources);
+ const rows=[a,b,{...b,id:'conflict',value:130}];
+ assert.deepEqual(coverage(rows).registration,{missing:['absent'],review:['g2'],comparable:['g1']});
+ const next=coverage([...rows,{...b,id:'new-target',target:'2024-07-31'}]);
+ assert.deepEqual(next.registration,{missing:['absent'],review:[],comparable:['g1','g2']});
+ assert.deepEqual(coverage([]).registration,{missing:['g1','g2','absent'],review:[],comparable:[]});
+ assert.equal(institutionCoverage([],[]).registration,null);
+});

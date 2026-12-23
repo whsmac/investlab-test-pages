@@ -29,12 +29,19 @@ test('attach selected process snapshot only to active same-event notebook and re
 test('notebook follow-up stores original closes against a specific linked research version, and rejects changed prefixes',()=>{
  const p=base(),event=reviewNotebook(p,opts).records.find(r=>r.id==='recent').event;
  const ep={format:'INVESTLAB_EVENT_PROCESS_LOCAL_V1',eventId:event.id,ticker:event.ticker,eventDate:event.date,caseType:'unknown',evidence:[],stages:Object.fromEntries(['structure','early','compound','trigger','spread','recovery'].map(k=>[k,{status:'unknown',note:null,evidenceIds:[]}]))};
+ ep.evidence=[{...ev('source','contradicts'),indicatorId:null,observedDate:'2023-12-31'}];
+ ep.stages.early={status:'hypothesis',note:'declared premise',evidenceIds:['source']};
  const q=attachNotebookProcess(p,{researchId:'recent',event,processRef:{version:1,asOf:'2024-04-01T00:00:00Z',packet:ep},recordedAt:'2024-04-02T00:00:00Z'},opts);
  const ref={processNotebookVersion:2,through:'2024-03-03',source:'synthetic close fixture',rows:[{date:'2024-03-01',close:100},{date:'2024-03-02',close:90},{date:'2024-03-03',close:95}]},arg={researchId:'recent',event,followRef:ref,recordedAt:'2024-04-03T00:00:00Z'};
  const n=attachNotebookFollowup(q,arg,opts),r=reviewNotebook(JSON.parse(JSON.stringify(n)),opts).records.find(x=>x.id==='recent');assert.deepEqual(r.versions[2].followRef,ref);const f=reviewNotebookFollowup(r,ref,opts);assert.ok(Math.abs(f.outcomes[0].returnPct+10)<1e-9);assert.equal(f.outcomes[1].status,'not-observed');assert.equal(f.outcomes[1].path,null);assert.equal(f.outcomes[0].path.pathType,'down-side-only');assert.equal(f.forecastEvaluationStatus,'not-a-frozen-forecast');assert.equal(f.forecastAccuracy,null);assert.equal(f.modelEligible,false);
  assert.throws(()=>attachNotebookFollowup(n,arg,opts));
  const extra={...ref,through:'2024-03-04',rows:[...ref.rows,{date:'2024-03-04',close:101}]};
  const m=attachNotebookFollowup(n,{...arg,followRef:extra,recordedAt:'2024-04-04T00:00:00Z'},opts);assert.equal(m.entries.at(-1).followRef.rows.length,4);
+ const archive=reviewNotebookLineage(JSON.parse(JSON.stringify(m)),{...opts,researchId:'recent'}).rows[0].evidenceReview;
+ assert.deepEqual(archive.firstOutcomes.map(x=>[x.sessions,x.notebookVersion,x.recordedBeforeOutcomeDay]),[[1,3,false],[3,4,false]]);
+ assert.equal(archive.hypotheses[0].claim,'declared premise');
+ assert.equal(archive.hypotheses[0].evidence[0].stance,'contradicts');
+ assert.equal(archive.modelEligible,false);assert.equal(archive.verified,false);
  for(const bad of [{...extra,rows:[{...extra.rows[0],close:101},...extra.rows.slice(1)]},{...extra,source:'different source'},{...extra,processNotebookVersion:1},{...extra,rows:[extra.rows[0],{date:'2024-03-20',close:99}],through:'2024-03-20'}])assert.throws(()=>attachNotebookFollowup(n,{...arg,followRef:bad,recordedAt:'2024-04-04T00:00:00Z'},opts));
 });
 
@@ -61,7 +68,7 @@ test('lineage keeps earlier follow-up with its exact process version after a new
  const o=reviewNotebookLineage(JSON.parse(JSON.stringify(c)),{...opts,researchId:'recent'});
  assert.equal(o.processCount,2);assert.equal(o.followupCount,1);assert.equal(o.processWithObservedOutcome,1);
  assert.equal(o.rows[0].notebookVersion,2);assert.equal(o.rows[0].latestFollowup.notebookVersion,3);assert.equal(o.rows[0].latestLinked,false);
- assert.equal(o.rows[1].notebookVersion,4);assert.equal(o.rows[1].previousLinkedNotebookVersion,2);assert.equal(o.rows[1].latestFollowup,null);
+ assert.equal(o.rows[1].notebookVersion,4);assert.equal(o.rows[1].previousLinkedNotebookVersion,2);assert.equal(o.rows[1].latestFollowup,null);assert.deepEqual(o.rows[1].evidenceReview.firstOutcomes,[]);
  assert.equal(o.rows[1].reviewCandidate.status,'research-review-candidate');assert.equal(o.actualEvaluatedWindows,0);assert.equal(o.modelEligible,false);
  assert.throws(()=>reviewNotebookLineage(c,{...opts,researchId:'missing'}));assert.throws(()=>reviewNotebookLineage(c,{...opts,researchId:'recent',consent:false}));
 });

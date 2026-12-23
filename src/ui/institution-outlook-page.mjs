@@ -720,6 +720,17 @@ function showScopeCounts(latest,groups,asOf){
   const r=institutionCoverage(latest,groups,sources);
   out.replaceChildren();
   line(out,'p','등록 대상 '+(r.registered===null?'미연결':r.registered+'개')+' · 전망 입력 '+r.received+'개'+(r.matched===null?'':' · 등록 명단 일치 '+r.matched+'개 · 명단 밖 '+(r.received-r.matched)+'개'));
+  if(r.registration){
+   const {missing,review,comparable}=r.registration;
+   line(out,'p','등록 그룹 중 수치 비교 조건 충족 '+comparable.length+'개 · 입력 후 비교 보류 '+review.length+'개 · 조회 조건 내 입력 없음 '+missing.length+'개');
+   line(out,'p','대상 기간 중 하나라도 조건을 충족한 그룹은 한 번만 셉니다. 입력이 없는 그룹은 자료수집에서 확인하세요. 미발표 여부는 판단하지 않습니다.');
+   for(const [name,ids] of [['수치 비교 조건 충족',comparable],['입력 후 비교 보류',review]]){
+    if(!ids.length)continue;
+    const d=line(out,'details','');
+    line(d,'summary',name+' 그룹 ID · '+ids.length+'개');
+    line(d,'p',ids.join(' · ')).style.overflowWrap='anywhere';
+   }
+  }
   for(const x of r.buckets){
    const basis=x.unit==='return_pct'?' · 기준 '+(x.baseDate??'미확인')+' / '+(x.baseValue??'미확인'):'';
    line(out,'p',x.target+' · '+x.scenario+basis+' · 같은 목표 비교 조건 충족 '+x.eligible+'개'+(x.matched===null?'':' · 등록 명단 일치 '+x.matched+'개')+(x.eligible<2?' · 그룹 간 비교 보류':''));
