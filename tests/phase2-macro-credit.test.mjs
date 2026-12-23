@@ -33,3 +33,30 @@ test('missing yield leg and threshold equality are not inferred as joint crossin
  assert.equal(r.curve,null);assert.equal(r.transition,'unknown');assert.equal(r.combined.index,false);
  assert.equal(r.alignment[1],null);
 });
+test('landing and rate explanations stay independent of subsequent returns',()=>{
+ for(const stress of [false,true]){
+  const p=packet(stress),before=reviewMacroCredit(p,opts);
+  p.followupAt=opts.asOf;
+  p.extras.records.push(rec('index-close','2024-02-20',7370));
+  const r=reviewMacroCredit(p,opts);
+  assert.deepEqual(r.causes.map(c=>c.result),Array(2).fill(stress?'hard':'soft'));
+  assert.deepEqual(r.landing.map(t=>t.state),[!stress,stress]);
+  assert.deepEqual({...r,followup:null},before);
+  assert.ok(Math.abs(r.followup.returnPct-10)<1e-8);
+ }
+});
+test('no return from revisions, late or stale observations, or future cutoffs',()=>{
+ const p=packet();p.followupAt=opts.asOf;
+ p.extras.records.push(rec('index-close',b,500,{versionId:'revised',availableAt:'2024-02-20T12:00:00Z'}),rec('index-close','2024-02-28',500,{availableAt:'2024-03-02T00:00:00Z'}));
+ assert.equal(reviewMacroCredit(p,opts).followup.returnPct,null);
+ p.extras.bindings[0].maxAgeDays=1;
+ assert.equal(reviewMacroCredit(p,opts).followup.close,null);
+ for(const followupAt of [p.to,'2024-03-02T00:00:00Z',null])assert.throws(()=>reviewMacroCredit({...p,followupAt},opts));
+});
+test('opposing signals, missing employment and unchanged policy',()=>{
+ const p=packet(),set=(id,n)=>p.risk.records.find(x=>x.seriesId===id&&x.observationDate===b).value=n;
+ set('I20',97);set('I06',5);
+ assert.deepEqual(reviewMacroCredit(p,opts).causes.map(c=>c.result),['mixed','noFall']);
+ set('I18',null);
+ assert.equal(reviewMacroCredit(p,opts).causes[0].result,'unknown');
+});

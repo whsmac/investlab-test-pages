@@ -25,7 +25,9 @@ function extraSnapshot(p,asOf){
  }));
 }
 export function reviewMacroCredit(p,{consent=false,asOf}={}){
- req(consent===true&&instant(asOf)!==null&&exact(p,['format','ticker','from','to','risk','extras','thresholds'])&&p.format===MACRO_FORMAT&&['NDX','SPX'].includes(p.ticker)&&instant(p.from)!==null&&instant(p.to)!==null&&instant(p.from)<instant(p.to)&&instant(p.to)<=instant(asOf),'연구 형식·기준시각 오류');
+ const follow=Object.hasOwn(p??{},'followupAt');
+ if(follow)req(instant(p.followupAt)!==null&&instant(p.to)<instant(p.followupAt)&&instant(p.followupAt)<=instant(asOf),'후속 기준시각 오류');
+ req(consent===true&&instant(asOf)!==null&&exact(p,['format','ticker','from','to','risk','extras','thresholds',...(follow?['followupAt']:[])])&&p.format===MACRO_FORMAT&&['NDX','SPX'].includes(p.ticker)&&instant(p.from)!==null&&instant(p.to)!==null&&instant(p.from)<instant(p.to)&&instant(p.to)<=instant(asOf),'연구 형식·기준시각 오류');
  const risk=readEventRiskPacket(p.risk,{consent:true});
  req(risk.bindings.filter(b=>coreIds.includes(b.seriesId)).every(b=>b.unit===coreUnits[b.seriesId]&&Number.isInteger(b.maxAgeDays)),'핵심 금리/신용/경기 단위 및 유효기간 오류');
  const x=p.extras;req(exact(x,['bindings','records'])&&Array.isArray(x.bindings)&&x.bindings.length<=3&&new Set(x.bindings.map(b=>b.seriesId)).size===x.bindings.length&&x.bindings.every(b=>exact(b,['seriesId','sourceId','unit','maxAgeDays'])&&EXTRA_SERIES.includes(b.seriesId)&&str(b.sourceId)&&b.unit===units[b.seriesId]&&Number.isInteger(b.maxAgeDays)&&b.maxAgeDays>=0&&b.maxAgeDays<=1000),'보조지표 출처·단위 오류');
@@ -80,7 +82,27 @@ export function reviewMacroCredit(p,{consent=false,asOf}={}){
  hypothesis('policy-cut-stress',[condition('I06','down'),condition('I13','up'),condition('I20','down'),condition('I18','up')])
  ];
  const idx=changes.find(x=>x.id==='index-close');
- return {ticker:p.ticker,from:p.from,to:p.to,thresholds:{...p.thresholds},snapshots,changes,spreadChangeBp:a.spreadBp!==null&&b.spreadBp!==null&&a.spreadDate<b.spreadDate?b.spreadBp-a.spreadBp:null,previous,previousAll,combined,all,transitions,transition,alignment,curve,templates,indexReturnPct:idx.delta===null?null:100*idx.delta/idx.before.value,sourceVerified:false,causalityVerified:false,actualRegime:null,modelEligible:false,probability:null};
+ const landing=[
+  hypothesis('soft',[condition('inflation-yoy','down'),condition('I13','down'),condition('I20','up'),condition('I18','down')]),
+  hypothesis('hard',[condition('I13','up'),condition('I20','down'),condition('I18','up')])
+ ];
+ // Only a new session after the decision can supply an outcome.
+ let followup=null;
+ if(follow){
+  const close=extraSnapshot(x,p.followupAt)['index-close'];
+  const cutoffDay=new Date(instant(p.to)).toISOString().slice(0,10);
+  const base=idx.after;
+  const eligible=close&&base&&close.observationDate>cutoffDay&&base.observationDate===cutoffDay;
+  const pct=eligible?100*(close.value/base.value-1):null;
+  followup={at:p.followupAt,close,returnPct:Number.isFinite(pct)?pct:null};
+ }
+ const causes=['I08','I06'].map((id,i)=>{
+  const [stable,stress]=templates.slice(i*2,i*2+2);
+  const result=get(id)==='unknown'?'unknown':get(id)!=='down'?'noFall':
+   stable.state?'soft':stress.state?'hard':[stable,stress].some(t=>t.state===null)?'unknown':'mixed';
+  return {id,result};
+ });
+ return {landing,causes,followup,ticker:p.ticker,from:p.from,to:p.to,thresholds:{...p.thresholds},snapshots,changes,spreadChangeBp:a.spreadBp!==null&&b.spreadBp!==null&&a.spreadDate<b.spreadDate?b.spreadBp-a.spreadBp:null,previous,previousAll,combined,all,transitions,transition,alignment,curve,templates,indexReturnPct:idx.delta===null?null:100*idx.delta/idx.before.value,sourceVerified:false,causalityVerified:false,actualRegime:null,modelEligible:false,probability:null};
 }
 
 // Inputs are percent yields at two ordered, internally date-matched observations.
