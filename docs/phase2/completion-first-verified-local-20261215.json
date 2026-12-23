@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-23",
-  "verifiedDevHead": "b4b437498c3a513b0220c0fa91b36458e594bd1d",
+  "verifiedDevHead": "3f8ab4473b6ae7e384de7c9e3eead29d1f9d5f3a",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -9562,6 +9562,156 @@
       "operationalAcceptance": "pending",
       "previousRoute": "B",
       "currentRoute": "A"
+    },
+    {
+      "id": "24-10",
+      "stage": "D7",
+      "original": "그래프와 모델별 예측성과 평가표 연동; 상세조건: 선택 지수·기준일·예측기간·성과 조회기간·모델에 맞추어 평가표 갱신. 6개 모델, 방향 적중률·오차·급락 포착·선행기간·오경보·미탐·국면 정확도·기관 및 단순 기준 비교 등 기존 확정 지표와 표본수 유지.",
+      "scope": "선택 지수·기간·버전·모델과 성과 그래프·표본의 상호 이동. 최대 6개 모델의 방향과 오차, 직접 연결한 급락 경보·가격 국면·기관 발표 및 단순 가정을 공통 기간으로 집계.",
+      "remaining": [
+        "실제 모델 발행·경보·거래일 및 기관 원자료 독립 검증 및 운영수용 별도."
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-forecast-paired.mjs",
+          "blob": "27409ce2fdced3a497c8cacd26514c20ed8185d9"
+        },
+        {
+          "path": "src/analysis/phase2-forecast-linked-performance.mjs",
+          "blob": "66421149cbb6e93f86be6d397592e00519ec2966"
+        },
+        {
+          "path": "src/analysis/phase2-price-regime-review.mjs",
+          "blob": "e4ab86e615c285cc3acabd055ab0c8bc9d1b1f6b"
+        },
+        {
+          "path": "src/analysis/phase2-institution-model-comparison.mjs",
+          "blob": "6d6293b5744876f9840f7ea721bfc89a3c8e0b05"
+        },
+        {
+          "path": "src/analysis/phase2-warning-review.mjs",
+          "blob": "65b4d0d815d5f1923fa134d78c4394ccc5e545c9"
+        },
+        {
+          "path": "src/ui/phase2-forecast-view-panel.mjs",
+          "blob": "24abf0711c8540547dcf9337fcd421c2764a4970"
+        },
+        {
+          "path": "src/ui/phase2-forecast-linked-performance.mjs",
+          "blob": "bc006f536b903a1f21f273b622781597ae0340fe"
+        },
+        {
+          "path": "tests/phase2-forecast-paired.test.mjs",
+          "blob": "b23a07bb3a2a01ac88e6f7bce693732811687650"
+        },
+        {
+          "path": "tests/forecast-view.browser.test.mjs",
+          "blob": "668bcd9c7411b66212db3628c20f47b43ded8fcb"
+        }
+      ],
+      "ci": {
+        "runId": 51239225349,
+        "jobId": 158271301511,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact 3f8ab4473b6ae7e384de7c9e3eead29d1f9d5f3a · isolated UI checks including targeted unit and offline Chromium scenarios."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A"
+    },
+    {
+      "id": "25-68",
+      "stage": "D2",
+      "original": "예측 적중·오경보·미탐 및 선행성 검증; 상세조건: 급등·급락 모두 적중/오경보/미탐/선행기간 및 표본수 평가.",
+      "scope": "독립적으로 입력한 급등·급락 경보의 같은 기간별 포착·미탐·오경보와 분모, 선행 관측일, 양쪽 기준 충족과 최초 도달 순서 대조.",
+      "remaining": [
+        "851 공동·회원·서버 부분 P5 보존. 실제 사전 발행과 독립 표본·확률 신뢰성 검증 및 운영수용 별도."
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-warning-review.mjs",
+          "blob": "65b4d0d815d5f1923fa134d78c4394ccc5e545c9"
+        },
+        {
+          "path": "src/ui/directional-warning-review-panel.mjs",
+          "blob": "3e1ceaa610aa03e57ea3857246226d263b162cf5"
+        },
+        {
+          "path": "src/ui/phase2-warning-summary.mjs",
+          "blob": "cdb7c65fac1ba9a56651e02f9541a7a2288f0a08"
+        },
+        {
+          "path": "tests/phase2-warning-review.test.mjs",
+          "blob": "7950198ddac04e15a1477b1e8efe49bf96972f52"
+        },
+        {
+          "path": "tests/warning-review.browser.test.mjs",
+          "blob": "dae922c420321464d419e323522f6a82e2e233ed"
+        }
+      ],
+      "ci": {
+        "runId": 51239225349,
+        "jobId": 158271301511,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact 3f8ab4473b6ae7e384de7c9e3eead29d1f9d5f3a · isolated UI checks including targeted unit and offline Chromium scenarios."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A"
+    },
+    {
+      "id": "22-9",
+      "stage": "D5",
+      "original": "전문기관 최초·수정 전망과 실제 시장 흐름 비교; 기존 보존 요지: 기관 전망과 실제 시장 흐름 비교; 원문 상세조건: 최초 전망과 수정 전망 별도 보존, 실제 흐름과 비교; 기간 미종료 중간평가/종료 후 최종평가; 보고서에 월별 경로 없으면 임의 경로 기관 전망으로 표시 금지",
+      "scope": "공급 파일 최초·수정 목표의 개별 이력 유지. 당시 공개일이 지난 목표와 입력 종가의 중간 거리 및 정확 목표일 종료 뒤 최종 오차를 구분하고 월별 경로 추정 제외.",
+      "remaining": [
+        "실제 원문과 당시 가용시각·거래일·성과 실증 및 서버 영구 보존 및 운영수용 별도."
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-institution-history.mjs",
+          "blob": "5e3fec6251385aa29e5cd1e350003f906408298c"
+        },
+        {
+          "path": "src/analysis/phase2-long-history.mjs",
+          "blob": "3daa9a8b76bbd6d405d463da79e8f299ab9f3679"
+        },
+        {
+          "path": "src/ui/phase2-long-history-panel.mjs",
+          "blob": "17d1b546c50c0e124f86215864278a55b833d51b"
+        },
+        {
+          "path": "tests/phase2-long-history.test.mjs",
+          "blob": "3a923a6dc82086ccf78c78efc727a4efb84d4ae2"
+        },
+        {
+          "path": "tests/phase2-cash-deployment.browser.test.mjs",
+          "blob": "b8459092249b5d95ce9bf4ed3612dd2f6444f4ed"
+        },
+        {
+          "path": "src/analysis/phase2-institution-target-timeline.mjs",
+          "blob": "8793c88446060212a5563044b4dcbef187693306"
+        },
+        {
+          "path": "tests/phase2-institution-target-timeline.browser.test.mjs",
+          "blob": "30d4814950f931c0379aab8d84e47b8d5e15afe2"
+        }
+      ],
+      "ci": {
+        "runId": 51239225349,
+        "jobId": 158271301511,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact 3f8ab4473b6ae7e384de7c9e3eead29d1f9d5f3a · isolated UI checks including targeted unit and offline Chromium scenarios."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A"
     }
   ],
   "pending": [
@@ -9594,12 +9744,12 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 209,
+    "developmentCompletionVerified": 212,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 209,
-      "B": 138,
-      "C": 140,
+      "A": 212,
+      "B": 136,
+      "C": 139,
       "D": 48
     }
   },
