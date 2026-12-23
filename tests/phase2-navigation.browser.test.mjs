@@ -21,6 +21,12 @@ test('seven actual navigation destinations, active label, touch size and legacy 
  const [file,label]=destinations[i],nav=p.locator('nav.phase2-nav');
  assert.equal(new URL(p.url()).pathname,'/'+file);
  assert.equal(await p.locator('h1').innerText(),label);
+ // Include unopened panels. Check displayed names separately from the submitted values.
+ const indexOptions=await p.locator('select option[value="NDX"],select option[value="SPX"]').evaluateAll(nodes=>
+  nodes.map(o=>[o.parentElement.id,o.value,o.label.trim()]));
+ for(const [id,code,title] of indexOptions){
+  assert.ok(title.includes(code==='NDX'?'나스닥100':'S&P500'),file+' '+width+'px '+id+' '+title);
+ }
  if(file==='market-inflection-research.html'){
   assert.equal(await p.locator('#edLevStatus').textContent(),'나스닥100 (NDX)·TQQQ 자료 미연결');
   assert.match(await p.locator('label').filter({has:p.locator('#edLevFile')}).textContent(),/나스닥100 .*INVESTLAB_NDX_TQQQ_LOCAL_V1/);

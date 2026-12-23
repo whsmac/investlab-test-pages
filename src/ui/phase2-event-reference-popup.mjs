@@ -1,3 +1,4 @@
+import {researchIndexLabel} from './phase2-research-display.mjs';
 // Read-only popup for validated local event anchors. No invented causal event, storage or acquisition.
 import {buildEventAnchorLineage} from '../analysis/phase2-event-anchor-lineage.mjs';
 const names={decline:'급락 후보',surge:'급등 후보',weekly_below:'주봉 하향 교차',weekly_above:'주봉 상향 교차'};
@@ -6,7 +7,7 @@ export function showEventReferencePopup(ticker,events,packets=[],onChoose=null){
  if(!['NDX','SPX'].includes(ticker)||!Array.isArray(events)||!events.length)return;
  const old=document.getElementById('linkedEventPopup');if(old){if(old.open)old.close();old.remove();}
  const d=document.createElement('dialog');d.id='linkedEventPopup';d.setAttribute('aria-labelledby','linkedEventPopupTitle');d.style.cssText='width:min(92vw,560px);max-width:92vw;max-height:85vh;overflow:auto;box-sizing:border-box;background:#101b30;color:#edf3ff;border:1px solid #50617d;border-radius:10px;padding:14px;overflow-wrap:anywhere';
- const h=add(d,'h2',ticker+' · 연결 사건 후보 '+events.length+'건');h.id='linkedEventPopupTitle';h.style.cssText='font-size:1.15rem;margin:0 0 10px';
+ const h=add(d,'h2',researchIndexLabel(ticker)+' · 연결 사건 후보 '+events.length+'건');h.id='linkedEventPopupTitle';h.style.cssText='font-size:1.15rem;margin:0 0 10px';
  add(d,'p','입력 연구자료의 관측 후보 · 실제 원인·최초 가용성·영구 사건 ID 미확인');
  const lineageNodes=new Map();for(const e of events){
   const article=add(d,'article');article.dataset.popupEventKey=e.key;article.style.cssText='border-top:1px solid #50617d;padding:8px 0';

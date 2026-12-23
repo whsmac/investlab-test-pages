@@ -1,3 +1,4 @@
+import {researchIndexLabel} from './phase2-research-display.mjs';
 import {readInvestorPacket,compareInvestorQuarters,reviewStatementHoldings} from '../analysis/phase2-investor-filings.mjs';
 const $=id=>document.getElementById(id);
 const section=$('investorFilingsReview'),active=()=>!section.hidden&&$('institutionTab').value==='flows';
@@ -41,7 +42,7 @@ function show(){
   line(a,'h3','기관 발표 전망과 분기 보고 보유량 비교 · 로컬 검토');
   line(a,'p','발표기관 '+s.institution+' · 연구부서 '+l.researchUnit+' · 운용주체 '+l.managementUnit+' · CIK '+l.cik);
   line(a,'p','주체 관계 '+(l.relation==='same-entity'?'동일 주체로 입력':'관계사로 입력')+' · 연결 근거 '+l.reference+' · 독립 검증 없음');
-  line(a,'p','투자목적 '+(l.investmentPurpose??'미확인')+' · 원발표 '+s.publishedAt+' · 목표 '+s.target+' ('+s.precision+') · '+s.ticker+' · '+s.scenario+' · '+s.value+(s.unit==='return_pct'?'%':s.unit==='index_points'?' 포인트':''));
+  line(a,'p','투자목적 '+(l.investmentPurpose??'미확인')+' · 원발표 '+s.publishedAt+' · 목표 '+s.target+' ('+s.precision+') · '+researchIndexLabel(s.ticker)+' · '+s.scenario+' · '+s.value+(s.unit==='return_pct'?'%':s.unit==='index_points'?' 포인트':''));
   line(a,'p','발표 원본 후보 '+s.sourceUrl+' · '+s.sourceTitle);
   line(a,'p','보유 기준일 '+r.previousPeriod+' → '+r.currentPeriod+' · 공시 접수 '+r.previousAcceptedAt+' / '+r.currentAcceptedAt);
   line(a,'p','보고 주식 항목: 증가 '+c.increased+' · 감소 '+c.decreased+' · 동일 '+c.unchanged+' · 새로 보고 '+c.newlyReported+' · 이번 분기 미보고 '+c.noLongerReported+' · 옵션/원금 등 별도 '+c.otherInstrument);

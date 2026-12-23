@@ -997,15 +997,15 @@ function renderIndexReversals(root,inputs){
   out.replaceChildren();
   const x=compareIndexReversals(inputs.NDX,inputs.SPX,select.value==='full');
   for(const [key,s] of [['NDX',x.ndx],['SPX',x.spx]]){
-   append(out,'p',key+' · 완결 '+s.complete+'건 · 관측 부족 제외 '+s.short+'건 · 상대 지수와 겹침 '+s.linked+'건 · 그중 여러 구간과 겹침 '+s.multiple+'건');
+   append(out,'p',indexLabel(key)+' · 완결 '+s.complete+'건 · 관측 부족 제외 '+s.short+'건 · 상대 지수와 겹침 '+s.linked+'건 · 그중 여러 구간과 겹침 '+s.multiple+'건');
   }
   const same=x.pairs.filter(p=>p.same).length;
   append(out,'p','충족 방향 일치 '+same+'쌍 · 반대 '+(x.pairs.length-same)+'쌍 · 달력만 겹쳐 제외 '+x.calendarOnly+'쌍');
   append(out,'p','한 사례가 여러 쌍에 들어갈 수 있습니다. 겹치는 쌍이 없어도 반대 지수의 자료 공백이나 기간 차이가 있을 수 있습니다.');
   const side=d=>d==='up'?'상승':'하락';
   for(const p of [...x.pairs].reverse()){
-   const order=p.lag===0?'같은 날 충족':(p.lag>0?'NDX':'SPX')+' '+Math.abs(p.lag)+'일 먼저 충족';
-   append(out,'p','NDX '+p.ndx+' '+side(p.ndxDirection)+' / SPX '+p.spx+' '+side(p.spxDirection)+' · '+order+' · 공통 종가 '+p.count+'개 ('+p.first+' ~ '+p.last+')');
+   const order=p.lag===0?'같은 날 충족':indexLabel(p.lag>0?'NDX':'SPX')+' '+Math.abs(p.lag)+'일 먼저 충족';
+   append(out,'p','나스닥100 '+p.ndx+' '+side(p.ndxDirection)+' / S&P500 '+p.spx+' '+side(p.spxDirection)+' · '+order+' · 공통 종가 '+p.count+'개 ('+p.first+' ~ '+p.last+')');
   }
  }
  select.onchange=draw;box.ontoggle=()=>{if(box.open&&!out.childElementCount)draw();};

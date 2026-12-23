@@ -1,3 +1,4 @@
+import {researchIndexLabel} from './phase2-research-display.mjs';
 import {readOptionPacket,reviewOptionEvidence} from '../analysis/phase2-option-evidence.mjs';
 const $=id=>document.getElementById(id),add=(p,t,s='')=>{const n=document.createElement(t);n.textContent=s;p.append(n);return n;};
 const fmt=n=>Number.isFinite(n)?n.toLocaleString('ko-KR',{maximumFractionDigits:3}):'—';
@@ -17,7 +18,7 @@ function renderGroup(){for(const id of ['oeBuckets','oeChains','oeDetail'])$(id)
 }
 function render(){wipe();if(!packet||!end||!ticker||!$('oeConsent').checked){$('oeStatus').textContent='옵션 자료 또는 분석 기준일 미확보';return;}
  try{const r=reviewOptionEvidence(packet,{consent:true,queryEnd:end,ticker});result=r;
- $('oeStatus').textContent=ticker+' · 기준일 '+end+' · 가용시각 '+r.asOf+' · 이후 공개 제외 '+r.excluded.late+'건 · 가용성 미확인 제외 '+r.excluded.unattested+'건 · 체인 그룹 '+r.groups.length+' · 독립 검증 0개';
+ $('oeStatus').textContent=researchIndexLabel(ticker)+' · 기준일 '+end+' · 가용시각 '+r.asOf+' · 이후 공개 제외 '+r.excluded.late+'건 · 가용성 미확인 제외 '+r.excluded.unattested+'건 · 체인 그룹 '+r.groups.length+' · 독립 검증 0개';
  for(const [i,g] of r.groups.entries())$('oeGroups').append(new Option(g.product+' · '+g.sourceId+' · '+g.settlementType+' · '+g.observationDate+' · 승수 '+g.multiplier,String(i)));
  $('oeGroups').disabled=!r.groups.length;renderGroup();
  for(const m of r.metrics)row('oeMetrics',[m.product,m.observationDate,m.tenorDays,m.convention,fmt(m.vvix),fmt(m.skew),fmt(m.ivPct),fmt(m.rvPct),fmt(m.ivMinusRv),fmt(m.putMinusCall25),m.sourceId,m.availableAt,m.evidenceRef]);

@@ -117,6 +117,8 @@ await page.locator('#lsClear').click();
   await page.locator('#waveConsent').check();
   await page.locator('#waveFile').setInputFiles(file);
   await page.waitForFunction(()=>document.getElementById('waveStatus').textContent.includes('로컬 자료'));
+  assert.match(await page.locator('#waveStatus').textContent(),/로컬 자료.*S&P500 \(SPX\).*입력 기준일/);
+  assert.equal(await page.locator('#waveTicker').inputValue(),'SPX');
   assert.equal(await page.locator('#waveResults').isVisible(),true);
   await page.locator('#waveConsent').uncheck();
   assert.equal(await page.locator('#waveResults').isVisible(),false);

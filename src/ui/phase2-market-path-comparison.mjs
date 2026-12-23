@@ -1,3 +1,4 @@
+import {researchIndexLabel} from './phase2-research-display.mjs';
 import {pairMarketPaths,compareMarketStrategies,sharedPathMonths} from '../analysis/phase2-portfolio-paths.mjs';
 
 const names={optimistic:'낙관',base:'기준',pessimistic:'비관',hold:'유지',initial:'초기 전액',staged:'분할'};
@@ -119,7 +120,7 @@ function render(){
  const [ticker,date,,assets,cash,floor,buy,goal,limit,fee]=JSON.parse(basis);
  const total=cash+Object.values(assets).reduce((a,b)=>a+b,0);
  add(root,'h3','시장 가정과 자산 배분 전략 · '+periods.size+'개 기간');
- add(root,'p',ticker+' · '+date+' 기준 총액 '+fmt(total,0)+'원 · 현금 '+fmt(cash,0)+'원 · 최소 현금 '+fmt(floor,0)+'원');
+ add(root,'p',researchIndexLabel(ticker)+' · '+date+' 기준 총액 '+fmt(total,0)+'원 · 현금 '+fmt(cash,0)+'원 · 최소 현금 '+fmt(floor,0)+'원');
  add(root,'p','매수 대상 '+({growth:'성장자산',defensive:'방어자산',leveraged:'레버리지 상품'})[buy]+
   ' · 목표 수익률 '+fmt(goal)+'% · 허용 낙폭 '+fmt(limit)+'% · '+(fee===null?'비용 미반영':'가상 매수비용 '+fmt(fee)+'%'));
  add(root,'p','같은 시작일의 누적 가정입니다. 지수 등락과 원화 자산 경로는 따로 입력하며 두 수익률의 차이를 성과로 계산하지 않습니다. 낙폭은 초기 매수비용과 입력 단계에서만 확인합니다.');

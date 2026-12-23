@@ -123,7 +123,7 @@ export function mountOutlookGrounds(){
   notes.forEach((n,i)=>n.caption.textContent=prompts[i]);
   if(!baseDate||baseDate<'2000-01-01'){add(context,'p','분석 기준일을 선택하세요.');return;}
   const {assessment:a}=outlookGrounds({baseDate,ticker,months},selected);
-  add(context,'p',ticker+' · '+baseDate+' 한국시간 0시까지의 입력 기록만 반영합니다. 메모는 작성자의 가정이며 당시 발행 자료로 인정하지 않습니다.');
+  add(context,'p',researchIndexLabel(ticker)+' · '+baseDate+' 한국시간 0시까지의 입력 기록만 반영합니다. 메모는 작성자의 가정이며 당시 발행 자료로 인정하지 않습니다.');
   if(!a){add(context,'p','해당 시점의 국면 자료 미연결 · 위험수준 미확인');return;}
   add(context,'p','입력 판단 '+a.at+' · 방법 '+a.method+' · 위험점수 '+(a.score??'미확인')+' · 이전 대비 '+(a.change===null?'미확인':a.change.toFixed(2))+(a.conflict?' · 근거 상충':''));
   add(context,'p','입력 출처명 '+a.audit.groups.length+'개 · 발표 조합 '+a.identity.uniqueDeclaredPublicationCount+'개 · 이전 판단에서 재사용 '+a.audit.reused+'개 · 독립성 미확인');

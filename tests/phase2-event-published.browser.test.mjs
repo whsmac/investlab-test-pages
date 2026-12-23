@@ -50,7 +50,7 @@ for(const w of [320,390,1280])test(w+' auto focus follows both last closes, not 
  const cross=p.locator('#edIndexReversals');
  await cross.locator('summary').click();
  await cross.locator('select').selectOption('follow');
- assert.match(await cross.innerText(),/NDX · 완결.*SPX · 완결.*충족 방향 일치.*공통 종가/s);
+ assert.match(await cross.innerText(),/나스닥100 · 완결.*S&P500 · 완결.*충족 방향 일치.*공통 종가/s);
  assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);
  await cross.locator('summary').click();
  const coverage=p.locator('[data-move-coverage="NDX"]');

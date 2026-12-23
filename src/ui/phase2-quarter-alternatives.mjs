@@ -1,3 +1,4 @@
+import {researchIndexLabel} from './phase2-research-display.mjs';
 import {planPeriod} from '../analysis/phase2-quarterly-plan.mjs';
 import {describeAllocationGoalFit,STRATEGY_IDS} from '../analysis/phase2-allocation-strategies.mjs';
 
@@ -78,7 +79,7 @@ export function mountQuarterAlternatives(root,plan,labels,hasConsent){
   try{
    const {rows,groups,effects,coverage}=quarterCostComparison(plan,latest,baseline,hasConsent());
    const fmt=n=>n.toLocaleString('ko-KR',{maximumFractionDigits:2});
-   add(panel,'p',plan.ticker+' · '+plan.start+' → '+endDate(plan,latest)+(plan.months===1?' (다음 달 첫날)':' (다음 분기 첫날)')+' · 가상 시작액 '+fmt(latest.total)+'원 · '+(latest.transactionCostsIncluded?'가상 비용 '+fmt(latest.feePct)+'%':'비용 미반영'));
+   add(panel,'p',researchIndexLabel(plan.ticker)+' · '+plan.start+' → '+endDate(plan,latest)+(plan.months===1?' (다음 달 첫날)':' (다음 분기 첫날)')+' · 가상 시작액 '+fmt(latest.total)+'원 · '+(latest.transactionCostsIncluded?'가상 비용 '+fmt(latest.feePct)+'%':'비용 미반영'));
    add(panel,'p','계획 목표 '+fmt(plan.goalPct)+'% · 허용낙폭 '+fmt(plan.lossLimitPct)+'% · '+(plan.months===1?'3개월 가정 중 초기 배분과 첫 달 평가만 사용합니다.':'입력한 세 평가 시점 기준입니다.')+' 중간 낙폭과 실제 실적은 별도입니다.');
    const wrap=add(panel,'div');wrap.className='wave-scroll';
    const table=add(wrap,'table'),h=add(add(table,'thead'),'tr');

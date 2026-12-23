@@ -40,7 +40,7 @@ function renderDailyIndex(root,{report,items,latest},market){
  if(!items.length)panel.append(el('p','선택된 헤드라인 없음'));
  if(latest.length){
   panel.append(el('h5','보고서 내 최신 연구 참고 · 지수·기간·모델별'));
-  for(const x of latest)panel.append(el('p',researchIndexLabel(x.ticker)+' · '+researchObservationPeriod(x.horizon)+' · '+x.model+' · '+x.asOf+' · '+
+  for(const x of latest)panel.append(el('p',researchIndexLabel(x.ticker)+' · '+researchObservationPeriod(x.horizon)+' · '+(/^[A-F]$/.test(x.model)?researchModelLabel(x.model):x.model)+' · '+x.asOf+' · '+
    (x.conflict?'같은 기준일의 수치 불일치 · 요약 보류':'과거 중앙값 '+x.historicalMedianPct.toFixed(2)+'% · '+x.matchCount+'건')));
  }
  const context=el('section');context.dataset.dailyContext='true';
