@@ -154,6 +154,12 @@ export function mountMoveReview(root,inputs,typeLabel){
    const mode=add(pane,'select');
    mode.setAttribute('aria-label','검토할 기간 묶음');
    for(const [id,title] of [['all','전체 기간'],['split','한 묶음에 여러 사건'],['repeat','여러 묶음에 같은 사건'],['pending','미분류 포함']])mode.add(new Option(title,id));
+   const day=add(add(pane,'label','신호 종료일로 찾기 '),'input');
+   day.type='date';
+   day.min=blocks[0].start;day.max=blocks.at(-1).end;
+   day.style.cssText='min-width:0;max-width:100%;box-sizing:border-box;min-height:44px';
+   const clearDate=button(pane,'종료일 해제',()=>{day.value='';day.onchange();});
+   clearDate.disabled=true;
    const view=add(pane,'div');
    let index=0,offset=0,matches=blocks;
    function show(){
@@ -161,10 +167,12 @@ export function mountMoveReview(root,inputs,typeLabel){
     const b=matches[index];
     if(!b){add(view,'p','해당하는 묶음이 없습니다.');return;}
     add(view,'p',(index+1)+' / '+matches.length+'번째 묶음 · '+b.start+' ~ '+b.end+' · 신호 '+b.ids.length+'개 · 미분류 '+b.pending+'개 · 등록 사건 '+b.events.length+'건');
+    const ids=day.value?b.ids.filter(id=>lookup.get(id).date===day.value):b.ids;
+    if(day.value)add(view,'p','묶음 전체 중 '+day.value+' 종료 신호 '+ids.length+'개만 표시합니다.');
     button(view,'이전 묶음',()=>{index--;offset=0;show();}).disabled=index===0;
     button(view,'다음 묶음',()=>{index++;offset=0;show();}).disabled=index+1===matches.length;
     const repeat=new Set(b.repeated);
-    for(const id of b.ids.slice(offset,offset+size)){
+    for(const id of ids.slice(offset,offset+size)){
      const n=review.owner(id);
      const row=add(view,'p',label(lookup.get(id))+' · ');
      if(!n){row.append('미분류');continue;}
@@ -176,14 +184,16 @@ export function mountMoveReview(root,inputs,typeLabel){
       detail.open=true;detail.querySelector('summary').focus();
      });
     }
-    if(b.ids.length>size){
-     add(view,'p',(offset+1)+'~'+Math.min(offset+size,b.ids.length)+' / '+b.ids.length+'개 신호');
+    if(ids.length>size){
+     add(view,'p',(offset+1)+'~'+Math.min(offset+size,ids.length)+' / '+ids.length+'개 신호');
      button(view,'이전 신호',()=>{offset-=size;show();}).disabled=!offset;
-     button(view,'다음 신호',()=>{offset+=size;show();}).disabled=offset+size>=b.ids.length;
+     button(view,'다음 신호',()=>{offset+=size;show();}).disabled=offset+size>=ids.length;
     }
    }
-   mode.onchange=()=>{
+   day.onchange=mode.onchange=()=>{
     matches=blocks.filter(b=>mode.value==='split'?b.events.length>1:mode.value==='repeat'?b.repeated.length:mode.value==='pending'?b.pending:true);
+    if(day.value)matches=matches.filter(b=>b.ids.some(id=>lookup.get(id).date===day.value));
+    clearDate.disabled=!day.value;
     index=offset=0;show();
    };
    pane.ontoggle=()=>{if(pane.open)show();else view.replaceChildren();};

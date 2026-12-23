@@ -364,12 +364,19 @@ test('609 separate index thresholds change only the intended index hit count and
    click('사건 1 근거 보기 (다른 묶음에도 있음)');
    const linked=host.querySelector('[data-review-event]').closest('details').open;
    filter.value='all';filter.onchange();
+   const day=overlap.querySelector('input[type=date]');
+   day.value=date(1200);day.onchange();
+   const endMatch=overlap.textContent.includes(date(1200)+' 종료 신호 1개')&&overlap.textContent.includes('사건 1 근거 보기');
+   day.value=date(0);day.onchange();
+   const startOnly=overlap.textContent.includes('해당하는 묶음이 없습니다');
+   click('종료일 해제');
    click('사건 201 근거 보기');
    const last=host.querySelector('[data-review-event="'+ref.report().groups.at(-1).eventId+'"]').closest('details').open;
-   return {counts,examples,cleared,total,n,closed,opened,next,second,empty,repeated,linked,last};
+   return {counts,examples,cleared,total,n,closed,opened,next,second,empty,repeated,linked,last,endMatch,startOnly};
   }finally{host.remove();}
  });
  assert.deepEqual([dense.empty,dense.repeated,dense.linked,dense.last],[true,true,true,true]);
+ assert.ok(dense.endMatch&&dense.startOnly);
  assert.match(dense.counts,/수익률 구간 비중복 최대 1200건 · 종가도 공유하지 않으면 최대 600건/);
  assert.deepEqual([dense.examples,dense.cleared],[20,'']);
  assert.match(dense.total,/등록 201건 · 미분류 0개/);
