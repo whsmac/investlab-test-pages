@@ -104,12 +104,23 @@ function draw(r){const root=$('ipOutput');add(root,'p','동일 목표·시나리
   const c=add(common,'article');c.className='claim';c.dataset.commonPremiseWindow=w.month;
   add(c,'h4',w.month+' · '+w.ticker+' · '+w.target+' ('+w.precision+') · '+w.scenario+' · '+w.unit+(w.unit==='return_pct'?' · 기준 '+(w.baseDate??'미확인')+' / '+(w.baseValue??'미확인'):''));
   add(c,'p','수치 수정 비교 '+w.comparableGroups+' / '+w.receivedGroups+'개 그룹 · 하향 '+w.downGroups+'개 · 제외 '+w.excluded.length+'개');
+  if(w.negative){
+   const n=w.negative,fmt=v=>v.toLocaleString('ko-KR',{maximumFractionDigits:2});
+   add(c,'p','수익률 0% 미만 전망 · 같은 '+n.n+'개 그룹 중 직전 '+n.before+'개 → 수정 '+n.after+'개 · 비중 변화 '+fmt(n.changePP)+'%p · 건수 증가율 '+(n.growthPct===null?'직전 0건으로 미산출':fmt(n.growthPct)+'%')).dataset.negativeForecast=w.month;
+   add(c,'p','하락 전망 진입 발표 '+(n.entrants.join(', ')||'없음')+' · 이탈 발표 '+(n.exits.join(', ')||'없음'));
+  }else if(w.unit==='index_points')add(c,'p','목표지수 하향과 하락 전망은 별개입니다. 하락 전망 증가율은 같은 기준의 수익률 자료에서 계산합니다.');
   for(const x of w.excluded)add(c,'p','제외 '+x.groupId+' · '+(x.reason==='multiple-pairs'?'복수 수정쌍':'수치 수정 미확인')+' · '+x.statementIds.join(', '));
   for(const t of w.topics){
+   if(t.risk.checked){
+    const r=t.risk;
+    add(c,'p',labels[t.topic]+' 위험 언급 '+r.mentioned+'/'+r.checked+'개 그룹 · 미확인 '+r.unknown+'개 · 언급과 동시 하향 '+r.down+'개 · 언급 발표 '+(r.ids.join(', ')||'없음')).dataset.riskMention=t.topic;
+   }
    const e=add(c,'p',labels[t.topic]+' · 문구 변경 '+t.changed+' / 비교 '+t.compared+' · 미확인 '+t.unknown+' · 하향 중 문구 변경 '+t.downAndChanged+' / 비교 '+t.downCompared);e.dataset.commonPremiseTopic=t.topic;
   }
  }
  $('ipStatus').textContent='입력 전망 전제 비교 · 원문 및 인과관계 미검증 · 자동 전망 변경 없음';}
+const guide=add(disclosure,'p','전제 JSON의 각 메모에 riskMentioned를 선택 입력합니다. 해당 위험을 명시했으면 true, 검토 결과 언급이 없으면 false입니다. 생략하거나 발표 이후에 확인된 근거는 미확인으로 둡니다. 문구 변경만으로 위험을 추정하지 않습니다.');
+disclosure.querySelector('summary').after(guide);
 function reset(){clear();$('ipConsent').checked=false;$('ipFile').disabled=true;}
 $('ipConsent').onchange=()=>{clear();$('ipFile').disabled=!active()||!records||!$('ipConsent').checked;};
 $('ipClear').onclick=reset;

@@ -6,7 +6,7 @@ import {chromium} from 'playwright';
 const a={id:'a',groupId:'blackrock',institution:'Fixture',ticker:'SPX',publishedAt:'2024-01-01T12:00:00Z',target:'2024-06-28',precision:'day',scenario:'base',unit:'index_points',value:100,baseDate:null,baseValue:null,sourceUrl:'https://example.org/a',sourceTitle:'fixture'};
 const b={...a,id:'b',publishedAt:'2024-02-01T12:00:00Z',value:110,sourceUrl:'https://example.org/b'};
 const note=(record,topic,premise,over={})=>({statementId:record.id,topic,premise,revisionReason:null,sourceUrl:record.sourceUrl,availableAt:record.publishedAt,...over});
-const payload={format:'INVESTLAB_INSTITUTION_PREMISES_LOCAL_V1',notes:[note(a,'rates','synthetic first'),note(b,'rates','synthetic revised'),note(a,'credit','hidden wrong source',{sourceUrl:b.sourceUrl}),note(b,'credit','valid credit'),note(b,'growth','hidden late content',{availableAt:'2024-02-01T12:00:01Z'})]};
+const payload={format:'INVESTLAB_INSTITUTION_PREMISES_LOCAL_V1',notes:[note(a,'rates','synthetic first'),note(b,'rates','synthetic revised',{riskMentioned:true}),note(a,'credit','hidden wrong source',{sourceUrl:b.sourceUrl}),note(b,'credit','valid credit'),note(b,'growth','hidden late content',{availableAt:'2024-02-01T12:00:01Z'})]};
 const file=(name,data)=>({name,mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))});
 test('premise original binding, missing evidence audit and clearing on PC/mobile',async()=>{
  const browser=await chromium.launch();try{for(const width of [1280,390,320]){
@@ -38,6 +38,7 @@ test('premise original binding, missing evidence audit and clearing on PC/mobile
    assert.match(timing,/경기 · 수정 발표 뒤 가용 · 비교 제외/);
    const common=p.locator('[data-common-premise-window="2024-02"]');assert.match(await common.innerText(),/수치 수정 비교 1 \/ 1개 그룹 · 하향 0개/);assert.match(await common.locator('[data-common-premise-topic="rates"]').innerText(),/문구 변경 1 \/ 비교 1 · 미확인 0/);assert.match(await common.locator('[data-common-premise-topic="credit"]').innerText(),/문구 변경 0 \/ 비교 0 · 미확인 1/);
    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);
+   assert.match(await common.locator('[data-risk-mention="rates"]').innerText(),/금리 위험 언급 1[/]1개 그룹.*언급 발표 b/);
    const third={...b,id:'c',publishedAt:'2024-03-01T12:00:00Z',sourceUrl:'https://example.org/c',value:104};
    await p.locator('#institutionFile').setInputFiles(file('three.json',{format:'INVESTLAB_INSTITUTION_LOCAL_V1',records:[third,b,a]}));
    await p.locator('#ipConsent').check();

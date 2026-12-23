@@ -61,7 +61,10 @@ export function reviewInstitutionPremises(p,records,opts){
  req(optsOK(opts)&&exact(p,['format','notes'])&&p.format===PREMISE_FORMAT&&Array.isArray(p.notes)&&p.notes.length<=1000,'전망 전제 입력 오류');
  const now=instant(opts.asOf),rows=readInstitutionPacket({format:'INVESTLAB_INSTITUTION_LOCAL_V1',records},{consent:true}).filter(r=>instant(r.publishedAt)<=now);
  const notes=new Map();
- for(const n of p.notes){req(exact(n,['statementId','topic','premise','revisionReason','sourceUrl','availableAt'])&&str(n.statementId)&&topics.includes(n.topic)&&str(n.premise)&&(n.revisionReason===null||str(n.revisionReason))&&https(n.sourceUrl)&&instant(n.availableAt)!==null,'전제 근거 오류');const k=JSON.stringify([n.statementId,n.topic]);req(!notes.has(k),'동일 발표/주제 중복');notes.set(k,n);}
+ const fields=['statementId','topic','premise','revisionReason','sourceUrl','availableAt'];
+ for(const n of p.notes){
+  const riskDeclared=exact(n,[...fields,'riskMentioned'])&&typeof n.riskMentioned==='boolean';
+  req((exact(n,fields)||riskDeclared)&&str(n.statementId)&&topics.includes(n.topic)&&str(n.premise)&&(n.revisionReason===null||str(n.revisionReason))&&https(n.sourceUrl)&&instant(n.availableAt)!==null,'전제 근거 오류');const k=JSON.stringify([n.statementId,n.topic]);req(!notes.has(k),'동일 발표/주제 중복');notes.set(k,n);}
  // Do not disclose future evidence even through missing/late counts.
  for(const [key,n] of notes)if(instant(n.availableAt)>now)notes.delete(key);
  const result=[],commonCandidates=[],trails=[];
@@ -125,9 +128,24 @@ function commonTopicWindows(rows){
   }
   const topicsSummary=topics.map(topic=>{
    const members=selected.map(x=>({groupId:x.after.groupId,statementId:x.after.id,previousId:x.before.id,state:x.topicAudit.find(t=>t.topic===topic).state,down:x.change<0}));
-   return {topic,compared:members.filter(x=>x.state!=='unknown').length,changed:members.filter(x=>x.state==='changed').length,unknown:members.filter(x=>x.state==='unknown').length,downAndChanged:members.filter(x=>x.down&&x.state==='changed').length,downCompared:members.filter(x=>x.down&&x.state!=='unknown').length,members};
+   const checked=selected.flatMap(x=>{
+    const evidence=x.premises.find(t=>t.topic===topic)?.after;
+    return typeof evidence?.riskMentioned==='boolean'?[{id:x.after.id,group:x.after.groupId,mentioned:evidence.riskMentioned,down:x.change<0}]:[];
+   });
+   const mentions=checked.filter(x=>x.mentioned);
+   const risk={checked:checked.length,mentioned:mentions.length,unknown:selected.length-checked.length,
+    down:mentions.filter(x=>x.down).length,ids:mentions.map(x=>x.id)};
+   return {topic,risk,compared:members.filter(x=>x.state!=='unknown').length,changed:members.filter(x=>x.state==='changed').length,unknown:members.filter(x=>x.state==='unknown').length,downAndChanged:members.filter(x=>x.down&&x.state==='changed').length,downCompared:members.filter(x=>x.down&&x.state!=='unknown').length,members};
   });
-  return {month,ticker,target,precision,scenario,unit,baseDate,baseValue,receivedGroups:groups.size,comparableGroups:selected.length,downGroups:selected.filter(x=>x.change<0).length,excluded,topics:topicsSummary};
+  let negative=null;
+  if(unit==='return_pct'&&selected.length){
+   const before=selected.filter(x=>x.before.value<0).length,after=selected.filter(x=>x.after.value<0).length;
+   negative={before,after,n:selected.length,changePP:100*(after-before)/selected.length,
+    growthPct:before?100*(after-before)/before:null,
+    entrants:selected.filter(x=>x.before.value>=0&&x.after.value<0).map(x=>x.after.id),
+    exits:selected.filter(x=>x.before.value<0&&x.after.value>=0).map(x=>x.after.id)};
+  }
+  return {negative,month,ticker,target,precision,scenario,unit,baseDate,baseValue,receivedGroups:groups.size,comparableGroups:selected.length,downGroups:selected.filter(x=>x.change<0).length,excluded,topics:topicsSummary};
  }).sort((a,b)=>a.month.localeCompare(b.month)||a.target.localeCompare(b.target)||a.scenario.localeCompare(b.scenario));
 }
 export const RELEASE_FORMAT='INVESTLAB_RELEASE_COMPARE_LOCAL_V1';

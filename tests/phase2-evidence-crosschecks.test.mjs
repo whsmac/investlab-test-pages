@@ -221,3 +221,18 @@ test('22-10 signed misses, first supplied premise, separate reasons and revision
  assert.equal(x.moves[0].prior.date,'2024-01-31');assert.equal(x.moves[1].next.date,'2024-02-05');
  assert.equal(x.causeVerified,false);assert.equal(run(null).signed,null);assert.equal(run(null).moves,null);
 });
+test('17-4 negative returns and declared risk frequency use comparable revisions only',()=>{
+ const records=[],notes=[];
+ for(const [i,before,after,mention] of [[1,1,-2,true],[2,-1,-2,false],[3,2,0,undefined],[4,5,4,true]]){
+  const groupId='g'+i,common={groupId,unit:'return_pct',baseDate:'2023-12-29',baseValue:100};
+  records.push({...a,...common,id:'a'+i,value:before},{...b,...common,id:'b'+i,value:after});
+  const n=note('b'+i,'rates','x',i===4?'2024-02-02T00:00:00Z':b.publishedAt);
+  if(mention!==undefined)n.riskMentioned=mention;
+  notes.push(n);
+ }
+ const run=()=>reviewInstitutionPremises({format:PREMISE_FORMAT,notes},records,opts).commonTopicWindows[0];
+ assert.deepEqual(run().negative,{n:4,before:1,after:2,changePP:25,growthPct:100,entrants:['b1'],exits:[]});
+ assert.deepEqual(run().topics.find(t=>t.topic==='rates').risk,{checked:2,mentioned:1,unknown:2,down:1,ids:['b1']});
+ records[2].value=0;assert.equal(run().negative.growthPct,null);
+ notes[1].riskMentioned='false';assert.throws(run);
+});
