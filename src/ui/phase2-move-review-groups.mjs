@@ -209,6 +209,7 @@ export function mountMoveReview(root,inputs,typeLabel){
    for(const [title,ids] of [['수익률 기준',s.disjointReturns],['종가 기준',s.disjointPrices]]){
     if(!ids.length)continue;
     const detail=add(samples,'details');
+    detail.dataset.sampleRule=title;
     add(detail,'summary',title+' · 선택 예시 '+Math.min(10,ids.length)+'건 보기');
     for(const id of ids.slice(0,10))add(detail,'p',label(lookup.get(id)));
    }

@@ -345,7 +345,7 @@ test('609 separate index thresholds change only the intended index hit count and
    const click=name=>Array.from(host.querySelectorAll('button')).find(b=>b.textContent===name).click();
    click('모든 조건 선택');
    const samples=host.querySelector('[data-window-samples]');
-   const counts=samples.textContent,examples=samples.querySelectorAll(':scope > details > p').length;
+   const counts=samples.textContent,examples=['수익률 기준','종가 기준'].map(title=>samples.querySelectorAll('[data-sample-rule="'+title+'"] > p').length);
    click('조건 선택 해제');
    const cleared=samples.textContent;
    click('사건 내 다음 구간');
@@ -378,7 +378,7 @@ test('609 separate index thresholds change only the intended index hit count and
  assert.deepEqual([dense.empty,dense.repeated,dense.linked,dense.last],[true,true,true,true]);
  assert.ok(dense.endMatch&&dense.startOnly);
  assert.match(dense.counts,/수익률 구간 비중복 최대 1200건 · 종가도 공유하지 않으면 최대 600건/);
- assert.deepEqual([dense.examples,dense.cleared],[20,'']);
+ assert.deepEqual([dense.examples,dense.cleared],[[10,10],'']);
  assert.match(dense.total,/등록 201건 · 미분류 0개/);
  assert.deepEqual([dense.n,dense.closed,dense.opened,dense.next,dense.second],[15,0,16,true,true]);
  const replay=p.locator('[data-rolling-replay="NDX"]');await p.locator('[data-rolling-replay-button="NDX"]').click();assert.match(await replay.innerText(),/신규 조건 \d+건/);assert.match(await replay.innerText(),/기존 기록 삭제·자동 등록 없음/);assert.equal(await counts.innerText(),initialCountText);assert.equal(await p.locator('#edCountRows').textContent(),matrix);await p.locator('#edThreshold').selectOption('individual');assert.equal(await p.locator('#edIndividualThresholds').isVisible(),true);await p.locator('#edThresholdSPX').selectOption('15');assert.equal(await ndx.getAttribute('data-hit-count'),original);assert.equal(await counts.innerText(),initialCountText);assert.ok(Number(await spx.getAttribute('data-hit-count'))<Number(original));assert.equal(await p.locator('[data-move-count-context="SPX"]').getAttribute('data-condition-hits'),await spx.getAttribute('data-hit-count'));assert.match(await spx.innerText(),/±15%/);assert.equal(await p.locator('#edCountRows').textContent(),matrix);await p.locator('#edIndex').selectOption('NDX');assert.equal(await p.locator('#edThresholdSPX').isDisabled(),true);assert.equal(await spx.count(),0);await p.locator('#edIndex').selectOption('both');await p.locator('#edThreshold').selectOption('both');assert.equal(await p.locator('#edIndividualThresholds').isVisible(),false);assert.equal(await ndx.getAttribute('data-hit-count'),original);assert.equal(await spx.getAttribute('data-hit-count'),original);assert.deepEqual(errors,[]);assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);}finally{await c.close();}}finally{await b.close();}});
