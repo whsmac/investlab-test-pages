@@ -202,6 +202,7 @@ test('827 explicit pattern episode history is preserved on date change, private 
  await p.locator('#batchPattern').click({timeout:5000});
  await p.locator('#batchPatternStatus').filter({hasText:'시세 변경'}).waitFor({timeout:4000});
  assert.match(await p.locator('#patternInputDiff').innerText(),/다른 날짜 1건.*종가/s);
+ if(!await p.locator('#fixedTracking').evaluate(n=>n.open))await p.locator('#fixedTracking > summary').click({timeout:4000});
  assert.equal(await p.locator('#fixedCaseRows tr').count(),1);
  assert.match(await p.locator('#fixedCaseRows tr').innerText(),/최초/);
  await priorFile(data);
@@ -210,7 +211,7 @@ test('827 explicit pattern episode history is preserved on date change, private 
  assert.equal(await p.locator('#fixedCaseRows tr').count(),5);
  assert.equal(await p.locator('#savedEpisodeRows tr').count(),2);
  assert.match(await p.locator('#patternInputDiff').innerText(),/다른 날짜 0건/);
- await p.locator('#clearPriorPrices').evaluate(b=>b.click());
+ await p.locator('details:has(> label > #patternPriorPrices) > summary').click({timeout:4000});await p.locator('#clearPriorPrices').click({timeout:4000});
  assert.equal(await p.locator('#patternInputDiff').textContent(),'');
  const downloadAgain=p.waitForEvent('download');
  await p.locator('#exportPatternArchive').click();
