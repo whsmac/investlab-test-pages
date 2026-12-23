@@ -176,6 +176,16 @@ test('608 custom event period and retrospective observation cutoff remain separa
  await p.locator('#edDirection').selectOption('down');assert.deepEqual(await resultDates(),[rows[20].date]);assert.equal(await hitCount(),'1');
  await p.locator('#edWindow').selectOption('3');assert.deepEqual(await resultDates(),[rows[21].date]);assert.equal(await hitCount(),'2');assert.equal(await p.locator('#edRows tr').first().getAttribute('data-event-importance'),'미확인');
  await p.locator('#edWindow').selectOption('1');await p.locator('#edThreshold').selectOption('3');assert.deepEqual(await resultDates(),[rows[22].date,rows[21].date,rows[20].date]);assert.equal(await hitCount(),'3');
+ const board=p.locator('[data-followup-board="NDX"]');
+ await board.evaluate(el=>{for(let x=el;x;x=x.parentElement)if(x.tagName==='DETAILS')x.open=true;});
+ await board.locator('[data-followup-period="60"]').waitFor();
+ assert.equal(await board.locator('[data-followup-period]').count(),6);
+ await board.locator('select').first().selectOption('60');
+ await board.locator('select').last().selectOption('afterScope');
+ assert.equal(await board.locator('article').count(),3);
+ assert.match(await board.innerText(),/탐색 종료 후/);
+ await board.locator('select').last().selectOption('pending');
+ assert.equal(await board.locator('article').count(),0);
  await p.locator('#edCustomTo').fill(rows[21].date);await p.locator('#edRun').click();assert.deepEqual(await resultDates(),[rows[21].date,rows[20].date]);assert.equal(await hitCount(),'2');
  await p.locator('#edCustomTo').fill(rows[22].date);await p.locator('#edDirection').selectOption('both');await p.locator('#edThreshold').selectOption('both');assert.deepEqual(await resultDates(),[rows[22].date,rows[21].date,rows[20].date]);
  await p.locator('#edRows button').first().click();assert.ok(await p.locator('#edFollow tr[data-follow-path]:not([data-follow-path="unclassified"])').count()>0);await p.locator('#evtTab1').click();await p.locator('#edCustomFrom').fill('2021-01-01');await p.locator('#edCustomTo').fill('2021-02-01');await p.locator('#edRun').click();assert.match(await p.locator('#edStatus').innerText(),/지정기간 내 확보자료 없음/);assert.equal(await p.locator('#edRows button').count(),0);await p.locator('#edScopeMonths').selectOption('36');assert.equal(await p.locator('#edCustomRange').isVisible(),false);assert.ok(await p.locator('#edRows button').count()>0);assert.deepEqual(errors,[]);assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);}finally{await c.close();}}finally{await b.close();}});

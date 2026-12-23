@@ -420,3 +420,27 @@ test('zero occurrences and unavailable windows are distinct in a condition pair'
  assert.equal(r.compareConditions(0,2).coverage,false);
  assert.equal(r.compareConditions(0,2).declaredEvents,null);
 });
+
+import {followupBoard} from '../src/analysis/phase2-event-followup-board.mjs';
+import {followEvent as makeFollow} from '../src/analysis/phase2-event-discovery.mjs';
+test('23-177 whole-list follow-up partitions every daily event, separates last date and scope',()=>{
+ const d=rows([100,95,96,97,98,99,100]);
+ const events=[0,1,1].map(i=>({ticker:'NDX',date:d[i].date,follow:makeFollow(d,i)}));
+ events.push({ticker:'NDX',follow:[{months:1}]},{ticker:'SPX',follow:events[0].follow});
+ const board=followupBoard(events,d,{ticker:'NDX',through:d[6].date,scopeEnd:d[2].date});
+ assert.equal(board.total,3);assert.equal(board.other,1);
+ assert.deepEqual(board.periods.map(p=>p.sessions),[1,3,5,10,20,60]);
+ assert.deepEqual(board.periods[2].counts,{completed:3,pending:0,gap:0,unmatched:0,latest:2,afterScope:3});
+ assert.equal(board.periods[3].records[0].remaining,4);
+ assert.equal(board.periods[0].counts.afterScope,0);
+});
+test('23-177 no gap bridging, stale follow-up or later endpoint promotion',()=>{
+ const d=rows([100,101,null,102,103,104]);
+ const event={ticker:'NDX',date:d[0].date,follow:makeFollow(d.slice(0,2),0)};
+ const read=through=>followupBoard([event],d,{ticker:'NDX',through,scopeEnd:d[0].date}).periods;
+ assert.equal(read(d[5].date)[1].counts.gap,1);
+ assert.equal(read(d[1].date)[1].records[0].remaining,2);
+ assert.equal(read(d[0].date)[0].records[0].observation,null);
+ event.follow[0].date=d[3].date;
+ assert.equal(read(d[5].date)[0].counts.unmatched,1);
+});

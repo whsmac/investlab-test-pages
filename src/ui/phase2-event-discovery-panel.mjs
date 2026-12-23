@@ -1,3 +1,4 @@
+import {mountFollowupBoard} from './phase2-event-followup-board.mjs';
 import {researchTradingPeriod} from './phase2-research-display.mjs';
 import {mountMoveReview} from './phase2-move-review-groups.mjs';
 import {pairedBreaks,monthlyReentry,monthlyOutcomeReview,horizons} from '../analysis/phase2-monthly-reentry.mjs';
@@ -516,6 +517,7 @@ function render(){
   reportFactories.set(ticker,prepareReportFactory(ticker,s,items));oppositePools.set(ticker,items);
   // A continuing multi-observation candidate belongs to the list if its last observation reaches the cutoff.
   const listItems=items.filter(e=>listFrom&&listTo&&(e.lastDate??e.date)>=listFrom&&(e.lastDate??e.date)<=listTo);all.push(...listItems);
+  mountFollowupBoard($("edFocusCoverage"),listItems.slice().sort((a,b)=>b.date.localeCompare(a.date)),rows,{ticker,through:asOf,scopeEnd:to},{indexLabel,typeLabel,show,fmt});
   if(scope===36&&!custom){const checkpointRows=rows.filter(r=>r.date>='2000-01-01');if(checkpointRows.at(-1)?.date===to&&Number.isFinite(checkpointRows.at(-1).close)){const profile=JSON.stringify({engine:'event-checkpoint-1',ticker,kind,dir,windows,thresholds,...(thresholdProfile?{thresholdProfile}:{}),periods,selection:selection?.pairs??null,compoundWindow:compoundSelected?compoundWindow:null,chosen:compoundSelected?[...chosen].sort():[],sequenceSessions:sequenceActive?sequenceSessions:null,failureSessions:failureActive?failureSessions:null,source:String(s.source??s.source_symbol??data.source??''),basis:String(s.priceBasis??''),manual:!!data.manual});contexts.push({ticker,through:to,profile,rows:checkpointRows,candidates:items});}}
   const previewFrom=[start,from(to,1)].sort().at(-1);bounds.push({ticker,from:previewFrom,to});preview.push(...items.filter(e=>(e.lastDate??e.date)>=previewFrom&&(e.lastDate??e.date)<=to));
   statuses.push(indexLabel(ticker)+' 입력 관측 '+s.first+' ~ '+s.last+(data.manual?' · 선언 출처 '+s.source:'')+' · 탐색 '+start+' ~ '+to+(range.clipped?' (확보 범위로 제한)':'')+' (관측 기준일 '+asOf+' · 실제/가상 및 원자료 독립 검증 전)');
