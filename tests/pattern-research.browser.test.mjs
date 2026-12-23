@@ -202,7 +202,8 @@ test('827 explicit pattern episode history is preserved on date change, private 
  await p.locator('#batchPattern').click({timeout:5000});
  await p.locator('#batchPatternStatus').filter({hasText:'시세 변경'}).waitFor({timeout:4000});
  assert.match(await p.locator('#patternInputDiff').innerText(),/다른 날짜 1건.*종가/s);
- assert.equal(await p.locator('#fixedCaseRows tr').count(),0);
+ assert.equal(await p.locator('#fixedCaseRows tr').count(),1);
+ assert.match(await p.locator('#fixedCaseRows tr').innerText(),/최초/);
  await priorFile(data);
  await p.locator('#batchPattern').click({timeout:5000});
  await p.locator('#batchPatternStatus').filter({hasText:'관측일 4건 추가'}).waitFor({timeout:7000});
