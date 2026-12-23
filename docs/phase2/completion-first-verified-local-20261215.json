@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-24",
-  "verifiedDevHead": "8f414db0ed3a9751953eb82b0b6de7a266a5b005",
+  "verifiedDevHead": "865789cfdf16003d36f09d05cd6d2141761ce995",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -16830,6 +16830,60 @@
       "operationalAcceptance": "pending",
       "previousRoute": "D",
       "currentRoute": "A"
+    },
+    {
+      "id": "21-7",
+      "stage": "D6",
+      "original": "중요 미확보 자료 사용자 안내; 기존 보존 요지: 중요 미확보 자료 사용자 안내; 원문 상세조건: 연구 가치 높고 지속 미확보 자료만 사용자 안내; 중요도·발표일·실패 원인·활용 목적 표시, 시장 종합현황/뉴스 브리핑 간략 표시",
+      "scope": "수집 상태 입력 중 중요하고 반복 미확보인 자료의 발표일·실패 원인·목적·요청 번호를 시장 종합현황, 지식센터 브리핑 및 기관 자료수집에 표시. 확보 기록 반영 시 안내 제거",
+      "remaining": [
+        "원문 진위·권리 및 운영 알림, 정기 수집, 공동 요청과 첨부 전송은 별도 미완료"
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-institution-collection.mjs",
+          "blob": "aa46636b74d9c759e439cacfa5bcbcc4b8677ceb"
+        },
+        {
+          "path": "src/ui/important-missing-reports.mjs",
+          "blob": "6b32e509685700cb722f27d5b9559941a5397e7c"
+        },
+        {
+          "path": "src/ui/market-overview-page.mjs",
+          "blob": "599e7d869c26eaa7bd387b1f716e72cadb4178ad"
+        },
+        {
+          "path": "src/ui/knowledge-center-page.mjs",
+          "blob": "e63c378243e5a492cbdfaa9780c29dca0b9d337a"
+        },
+        {
+          "path": "src/ui/phase2-institution-collection-panel.mjs",
+          "blob": "2a87a6b1ae9dc7badcb5a6be9c761322fce32f49"
+        },
+        {
+          "path": "tests/phase2-institution-collection.test.mjs",
+          "blob": "6a53fc1612b7365170811249cd50d7a6246cb8fa"
+        },
+        {
+          "path": "tests/phase2-institution-collection-privacy.browser.test.mjs",
+          "blob": "f34d3ca1e3100c4e56acb419669d8df2fb431e7f"
+        },
+        {
+          "path": "tests/phase2-institution-group-summary.browser.test.mjs",
+          "blob": "c2f1e828c3144811557136f76b2450fe91175500"
+        }
+      ],
+      "ci": {
+        "runId": 51415319538,
+        "jobId": 158869748842,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact 865789cfdf16003d36f09d05cd6d2141761ce995 · 08·13·14 안내와 제출 후 제외, 자료 해제 및 무전송 이동 확인 · 2885차 판정 기록 참조."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "D",
+      "currentRoute": "A"
     }
   ],
   "pending": [
@@ -16862,13 +16916,13 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 337,
+    "developmentCompletionVerified": 338,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 337,
+      "A": 338,
       "B": 96,
       "C": 61,
-      "D": 41
+      "D": 40
     }
   },
   "authorization": {

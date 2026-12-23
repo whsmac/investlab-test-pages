@@ -91,7 +91,7 @@ test('current queue matches verified development IDs and preserves the 854 P4 an
  const moved=['05','09','18'];
  const localNotices=['25-61','25-63','25-82','25-83','25-84','25-85'];
  const stillHeld=q.filter(row=>row[4]==='P4-approval-dependent').map(row=>row[1]).sort();
- assert.deepEqual([...stillHeld,...localNotices,...moved,'23-75','23-200','23-192','23-68','27-10','22-12','24-17'].sort(),beforeDisplayReview);
+ assert.deepEqual([...stillHeld,'21-7',...localNotices,...moved,'23-75','23-200','23-192','23-68','27-10','22-12','24-17'].sort(),beforeDisplayReview);
  for(const [id,files] of [
   ['23-75',['src/analysis/notebook-event-sources.mjs','tests/market-inflection.browser.test.mjs','tests/phase2-event-notebook.test.mjs','docs/phase2/fomc-source-samples-20261215.json','docs/phase2/sep-policy-samples-20261215.json']],
   ['23-200',['src/analysis/sep-claim-archive.mjs','tests/phase2-institution-fed-panel.browser.test.mjs','tests/phase2-stored-sep-distribution.test.mjs','docs/phase2/sep-policy-samples-20261215.json']]
@@ -145,6 +145,16 @@ test('current queue matches verified development IDs and preserves the 854 P4 an
   }
   assert.ok(q.some(r=>r[1]==='24-16'&&r[4]==='P0-verified'&&r[5].includes('2848차')&&r[6].includes('공통 그래프')));
  }
+ {
+  const record=ledger.verified.find(e=>e.id==='21-7');
+  assert.equal(record.previousRoute,'D');
+  assert.equal(record.original,rows.find(r=>r[0]==='21-7')[2]);
+  assert.equal(record.operationalAcceptance,'pending');
+  for(const path of ['src/analysis/phase2-institution-collection.mjs','src/ui/important-missing-reports.mjs','src/ui/knowledge-center-page.mjs','src/ui/market-overview-page.mjs','tests/phase2-institution-collection-privacy.browser.test.mjs']){
+   assert.ok(record.evidence.some(e=>e.path===path&&/^[a-f0-9]{40}$/.test(e.blob)));
+  }
+  assert.ok(q.some(r=>r[1]==='21-7'&&r[4]==='P0-verified'&&r[5].includes('2885차')&&r[6].includes('실제 사용자 알림')));
+ }
  for(const id of localNotices){
   const record=ledger.verified.find(e=>e.id===id);
   assert.equal(record.previousRoute,'D');
@@ -172,8 +182,8 @@ test('current queue matches verified development IDs and preserves the 854 P4 an
  assert.equal(verified.length,ledger.counts.developmentCompletionVerified);
  assert.ok(ledger.verified.every(x=>x.ci.result==='success'&&x.operationalAcceptance==='pending'));
  assert.deepEqual(counts,{
-  'P0-verified':verified.length,'P4-approval-dependent':96,
-  'P3-empirical-research':587-verified.length-96-80,
+  'P0-verified':verified.length,'P4-approval-dependent':95,
+  'P3-empirical-research':587-verified.length-95-80,
   'P5-preserve-collaboration':28,'P5-preserve-superseded':1,'P5-preserve-unconfirmed':51
  });
  assert.equal(ledger.counts.operationalAcceptanceVerified,0);
