@@ -84,3 +84,18 @@ test('fixed case timeline separates search membership and distance, without brid
  assert.throws(()=>fixedCaseTimeline(a,history,2));
  assert.throws(()=>fixedCaseTimeline(a,history.reverse(),1));
 });
+
+import {fixedCohortChanges} from '../src/analysis/phase2-pattern-tracking.mjs';
+test('20-5 cohort includes dropped cases with distances but skips both sides of a missing measurement',()=>{
+ const other={...m,rank:2,start:'2021-01-01',end:'2021-01-07',outcomeEnd:'2021-01-14',distancePct:4};
+ const a=freezePatternSnapshot({...r,matches:[m,other]},config);
+ const history=[[1,9],[null,null],[3,4],[3,2]].map((values,i)=>({queryEnd:'2026-0'+(i+2)+'-07',
+  rows:a.cases.map((x,j)=>({baselineRank:x.rank,start:x.start,end:x.end,currentDistance:values[j],
+   status:values[j]===null?'missing-features':'rescored',currentRank:values[j]===null||values[j]>8?null:x.rank}))}));
+ const out=fixedCohortChanges(a,history);
+ assert.deepEqual(out.map(x=>x.median),[2,null,null,-1]);
+ assert.deepEqual(out[0].counts,{closer:1,farther:1,same:0,missing:0,left:1,returned:0});
+ assert.deepEqual(out[0].fartherRanks,[2]);assert.deepEqual(out[3].closerRanks,[2]);
+ assert.equal(out[2].counts.returned,2);assert.equal(out[2].counts.missing,2);
+ assert.equal(out[3].counts.same,1);assert.equal(out[3].previous,history[2].queryEnd);
+});

@@ -19,7 +19,7 @@ import {setOptionQuery} from './phase2-option-evidence-panel.mjs';
 import {setDerivativeQueryEnd,derivativePatternInput} from './phase2-derivative-evidence-panel.mjs';
 import {drawPatternRangeEditor,updatePatternRangeEvents} from './phase2-pattern-range-editor.mjs';
 import {summarizePatternFollowup} from '../analysis/phase2-pattern-followup.mjs';
-import {fixedCaseTimeline,summarizeEpisodeResolution,summarizeFrozenEpisodes,freezePatternSnapshot,validatePatternSnapshot,comparePatternSnapshots,appendPatternCheckpoint,patternCheckpointRows,appendFixedPatternObservation,reviewFrozenPatternPath,makePatternArchive,validatePatternArchive,PATTERN_ARCHIVE_MAX_BYTES,frozenPathEpisodes,appendPatternEpisodeHistory,patternEpisodeHistoryRows} from '../analysis/phase2-pattern-tracking.mjs';
+import {fixedCohortChanges,fixedCaseTimeline,summarizeEpisodeResolution,summarizeFrozenEpisodes,freezePatternSnapshot,validatePatternSnapshot,comparePatternSnapshots,appendPatternCheckpoint,patternCheckpointRows,appendFixedPatternObservation,reviewFrozenPatternPath,makePatternArchive,validatePatternArchive,PATTERN_ARCHIVE_MAX_BYTES,frozenPathEpisodes,appendPatternEpisodeHistory,patternEpisodeHistoryRows} from '../analysis/phase2-pattern-tracking.mjs';
 import {reviewPatternContext,reviewPatternEpisodeContext,reviewPatternCalendar,reviewOutcomeRepeat,patternWindow,patternWindowByDates,patternPeriod,patternSessionCoverage,patternDayLabel,patternSearchFrom,revealPatternOutcome,overlayBounds,PATTERN_COLORS,PATTERN_PERIODS} from '../analysis/phase2-pattern-window.mjs';
 import {initIndexForwardPanel} from './index-forward-panel.mjs';
 import {renderIndexConfluence,refreshIndexConfluenceEvents} from './index-confluence-panel.mjs';
@@ -772,11 +772,51 @@ function renderCaseTimeline(){
  $('fixedCaseSummary').textContent='최초 포함 최단 거리 '+number(nearest.distance)+' ('+nearest.date+') · 최장 거리 '+number(farthest.distance)+' ('+farthest.date+') · 미확인 '+missing+'회';
 }
 $('fixedCaseSelect').onchange=renderCaseTimeline;
+function renderCohortChanges(){
+ $('fixedCohort')?.remove();
+ if(!baseline?.cases.length||!fixedTrackingHistory.length)return;
+ const changes=fixedCohortChanges(baseline,fixedTrackingHistory);
+ const box=document.createElement('section');
+ box.id='fixedCohort';
+ $('fixedCaseDetail').before(box);
+ function add(root,tag,text){
+  const el=document.createElement(tag);
+  el.textContent=text;root.append(el);return el;
+ }
+ add(box,'h4','최초 사례 전체의 유사도 변화');
+ add(box,'p','직전 비교일과 모두 거리가 있는 사례만 비교합니다. 순위에서 제외돼도 거리가 있으면 포함합니다.');
+ const select=add(add(box,'label','비교 기준일 '),'select','');
+ for(const x of changes.slice().reverse())select.add(new Option(x.date,x.date));
+ const output=add(box,'div','');
+ output.setAttribute('role','status');
+ select.onchange=()=>{
+  output.replaceChildren();
+  const x=changes.find(r=>r.date===select.value),c=x.counts;
+  add(output,'p',x.previous+' → '+x.date+' · 더 유사 '+c.closer+'건 · 덜 유사 '+c.farther+'건 · 동일 '+c.same+'건 · 비교 불가 '+c.missing+'건');
+  add(output,'p','거리 변화 중앙값 '+(x.median===null?'산출 보류':fmt(x.median,3))+' · 검색 제외 '+c.left+'건 · 재선택 '+c.returned+'건');
+  for(const [label,ranks] of [['더 유사',x.closerRanks],['덜 유사',x.fartherRanks]]){
+   if(!ranks.length)continue;
+   const group=add(output,'div',label+' · 변화가 큰 순서 ');
+   for(const rank of ranks){
+    const b=add(group,'button','최초 '+rank+'위');
+    b.type='button';b.style.minHeight='44px';
+    b.onclick=()=>{
+     $('fixedCaseSelect').value=String(rank);
+     renderCaseTimeline();
+     const row=Array.from($('fixedCaseRows').rows).find(tr=>tr.cells[0].textContent===x.date);
+     if(row){row.tabIndex=-1;row.style.outline='2px solid currentColor';row.focus();}
+    };
+   }
+  }
+ };
+ select.onchange();
+}
 function resetCaseTimeline(){
+ $('fixedCohort')?.remove();
  $('fixedCaseSelect').replaceChildren(...(baseline?.cases??[]).map(m=>new Option('최초 '+m.rank+'위 · '+m.start+' ~ '+m.end,String(m.rank))));
  renderCaseTimeline();
 }
-function renderFixedTracking(){renderCaseTimeline();const root=$('fixedTrackingRows');root.replaceChildren();for(const entry of fixedTrackingHistory)for(const m of entry.rows){const tr=document.createElement('tr');tr.dataset.checkpoint=entry.queryEnd;tr.dataset.baselineRank=String(m.baselineRank);const label={rescored:'거리 계산','missing-or-ineligible':'원본 구간 미확보','missing-features':'특징자료 누락','source-path-changed':'원본 가격경로 불일치'}[m.status];for(const v of [entry.queryEnd,m.start+' ~ '+m.end,m.baselineRank,m.currentRank??'미선택',fmt(m.baselineDistance,2),m.currentDistance===null?'미확인':fmt(m.currentDistance,2),m.distanceChange===null?'미확인':fmt(m.distanceChange,2),label]){const td=document.createElement('td');td.textContent=v;tr.append(td);}root.append(tr);}$('fixedTrackingStatus').textContent='최초 '+baseline.cases.length+'개 사례 · 비교 '+fixedTrackingHistory.length+'회 · 미선택은 이탈 확정 아님';}
+function renderFixedTracking(){renderCaseTimeline();renderCohortChanges();const root=$('fixedTrackingRows');root.replaceChildren();for(const entry of fixedTrackingHistory)for(const m of entry.rows){const tr=document.createElement('tr');tr.dataset.checkpoint=entry.queryEnd;tr.dataset.baselineRank=String(m.baselineRank);const label={rescored:'거리 계산','missing-or-ineligible':'원본 구간 미확보','missing-features':'특징자료 누락','source-path-changed':'원본 가격경로 불일치'}[m.status];for(const v of [entry.queryEnd,m.start+' ~ '+m.end,m.baselineRank,m.currentRank??'미선택',fmt(m.baselineDistance,2),m.currentDistance===null?'미확인':fmt(m.currentDistance,2),m.distanceChange===null?'미확인':fmt(m.distanceChange,2),label]){const td=document.createElement('td');td.textContent=v;tr.append(td);}root.append(tr);}$('fixedTrackingStatus').textContent='최초 '+baseline.cases.length+'개 사례 · 비교 '+fixedTrackingHistory.length+'회 · 미선택은 이탈 확정 아님';}
 function renderTrackingHistory(){const root=$('trackingHistoryRows');root.replaceChildren();for(const m of patternCheckpointRows(baseline,trackingHistory)){const tr=document.createElement('tr');tr.dataset.checkpoint=m.queryEnd;for(const v of [m.queryEnd,m.start+' ~ '+m.end,m.baselineRank??'—',m.priorRank??'—',m.currentRank??'—',m.priorDistance===null?'미확인':fmt(m.priorDistance,2),m.currentDistance===null?'미확인':fmt(m.currentDistance,2),m.distanceChange===null?'미확인':fmt(m.distanceChange,2),{retained:'동일 구간 유지','not-selected':'이번 검색 미선택','newly-selected':'새로 선택'}[m.status]]){const td=document.createElement('td');td.textContent=v;tr.append(td);}root.append(tr);}$('trackingHistoryStatus').textContent='현재 세션 비교기록 '+trackingHistory.length+'건 · 최대 30건 · 서버 저장 없음';}
 $('comparePattern').onclick=()=>{try{const snapshot=trackingSnapshot(),r=comparePatternSnapshots(baseline,snapshot),next=appendPatternCheckpoint(baseline,trackingHistory,snapshot),fixed=appendFixedPatternObservation(baseline,next,fixedTrackingHistory,fixedPatternDistances(features,full,baseline.cases)),root=$('trackingRows');trackingHistory=next;fixedTrackingHistory=fixed;renderTrackingHistory();renderFixedTracking();root.replaceChildren();for(const m of r){const tr=document.createElement('tr');for(const v of [m.start+' ~ '+m.end,m.priorRank??'—',m.currentRank??'—',m.distanceChange===null?'미확인':fmt(m.distanceChange,2),{retained:'동일 구간 유지','not-selected':'이번 검색 미선택','newly-selected':'새로 선택'}[m.status]]){const td=document.createElement('td');td.textContent=v;tr.append(td);}root.append(tr);}$('trackingStatus').textContent='최초 '+baseline.queryEnd+' → 현재 '+full.queryEnd+' · 동일 검색조건 · 미선택은 이탈 확정 아님';}catch(e){$('trackingRows').replaceChildren();$('trackingStatus').textContent=e.message;}};
 describe();if(excludedPreset&&!patternRefRequested){const p=document.createElement('p');p.className='muted';p.textContent='요청하신 종목은 예측 대상에서 제외되어 나스닥100을 기본 표시합니다.';$('question').before(p);}if(!patternRefRequested)autoLoad();else refreshReopen();

@@ -194,7 +194,10 @@ export function summarizeEpisodeResolution(reviews){
 
 // Inputs come from appendFixedPatternObservation or a validated archive.
 export function fixedCaseTimeline(baseline,history,rank){
- const a=validatePatternSnapshot(baseline),original=a.cases[rank-1];
+ return caseTimeline(validatePatternSnapshot(baseline),history,rank);
+}
+function caseTimeline(a,history,rank){
+ const original=a.cases[rank-1];
  req(Number.isInteger(rank)&&original&&Array.isArray(history)&&history.length<=PATTERN_CHECKPOINT_LIMIT,'최초 사례 선택 오류');
  const rows=[{date:a.queryEnd,distance:original.distancePct,rank,status:'baseline',previousDelta:null,initialDelta:0,selection:'initial'}];
  for(const entry of history){
@@ -211,4 +214,31 @@ export function fixedCaseTimeline(baseline,history,rank){
  return {rows,missing:rows.length-measured.length,
   nearest:measured.reduce((a,b)=>a.distance<=b.distance?a:b),
   farthest:measured.reduce((a,b)=>a.distance>=b.distance?a:b)};
+}
+
+// Compare the original cohort, including cases that no longer rank in the search.
+export function fixedCohortChanges(baseline,history){
+ const source=validatePatternSnapshot(baseline);
+ req(Array.isArray(history)&&history.length<=PATTERN_CHECKPOINT_LIMIT,'비교 이력 건수 오류');
+ const timelines=source.cases.map(c=>caseTimeline(source,history,c.rank).rows);
+ return history.map((entry,i)=>{
+  const counts={closer:0,farther:0,same:0,missing:0,left:0,returned:0};
+  const measured=[];
+  for(const [j,series] of timelines.entries()){
+   const current=series[i+1],delta=current.previousDelta;
+   if(current.selection==='left'||current.selection==='returned')counts[current.selection]++;
+   if(delta===null){counts.missing++;continue;}
+   req(Number.isFinite(delta),'거리 변화 오류');
+   if(Math.abs(delta)<1e-9)counts.same++;
+   else if(delta<0)counts.closer++;
+   else counts.farther++;
+   measured.push({rank:j+1,delta});
+  }
+  measured.sort((a,b)=>a.delta-b.delta||a.rank-b.rank);
+  const n=measured.length;
+  const median=n?(measured[Math.floor((n-1)/2)].delta+measured[Math.floor(n/2)].delta)/2:null;
+  return {date:entry.queryEnd,previous:i?history[i-1].queryEnd:source.queryEnd,counts,median,
+   closerRanks:measured.filter(x=>x.delta<=-1e-9).map(x=>x.rank),
+   fartherRanks:measured.filter(x=>x.delta>=1e-9).reverse().map(x=>x.rank)};
+ });
 }
