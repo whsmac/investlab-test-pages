@@ -1,3 +1,4 @@
+import './phase2-stored-sep-distribution.test.mjs';
 import test from 'node:test';import assert from 'node:assert/strict';
 import {summarizeInstitutionGroups} from '../src/analysis/phase2-institution-group-summary.mjs';
 const a={id:'a',groupId:'g1',institution:'fixture A',ticker:'SPX',publishedAt:'2024-01-01T12:00:00Z',target:'2024-06-28',precision:'day',scenario:'base',unit:'index_points',value:100,baseDate:null,baseValue:null,sourceUrl:'https://example.org/a',sourceTitle:'fixture'};

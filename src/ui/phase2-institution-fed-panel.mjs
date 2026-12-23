@@ -1,3 +1,4 @@
+import {sepClaimArchive,reopenSepClaims} from '../analysis/sep-claim-archive.mjs';
 import {sepBandHistory} from '../analysis/phase2-stored-sep-distribution.mjs';
 import {reviewFedMemberHistory,fedStanceIntervals} from '../analysis/phase2-fed-member-history.mjs';
 import {parseFedPolicyReviewTransfer,MAX_FED_POLICY_REVIEW_BYTES} from '../analysis/phase2-fed-policy-review-transfer.mjs';
@@ -92,5 +93,62 @@ function renderSep(packet,cut){
   add(box,'p','구간 중간값 기준 분산 '+fmt(r.midpointVarianceBp2)+'bp²');
   if(r.change)add(box,'p',r.change.from+' 대비 중앙값 '+signed(r.medianChangeBp)+'bp · 아래 '+signed(r.change.below)+'명 · 위 '+signed(r.change.above)+'명 · 분산 '+signed(r.change.varianceBp2)+'bp²');
  }
+ if(rows.length)void attachSepArchive(packet,asOf);
  status.textContent='점도표 표시 · 보관된 발표 '+rows.length+'건 · 시장 내재금리 비교 미포함';
+}
+
+async function attachSepArchive(packet,asOf){
+ const revision=epoch;
+ const live=()=>revision===epoch&&consent.checked&&details.open&&!panel.hidden&&mode.value==='sep';
+ let archive;
+ try{archive=await sepClaimArchive(packet,{consent:consent.checked,asOf});}
+ catch{
+  if(live())add(root,'p','원본 판본 대조 불가 · 연구기록 저장과 사후 결과 연결 보류');
+  return;
+ }
+ if(!live()||!archive.records.length)return;
+ const section=add(root,'section','');section.id='sepClaimArchive';section.style.overflowWrap='anywhere';
+ add(section,'h4','발표별 전망 근거와 사후 결과');
+ add(section,'p','보관 자료와 대조한 사후 연구입니다. 당시의 사전 등록이나 원문 진위를 입증하지 않습니다. 적정 금리 전망과 실제 연말 목표 범위의 중간값 차이는 예측력 점수가 아닙니다.');
+ function renderRecord(parent,{original:x,outcome,newOutcome}){
+  const d=add(parent,'details','');
+  add(d,'summary',x.releaseDate+' · '+x.targetYear+'년 말 전망 '+x.claim.basisPoints+'bp');
+  add(d,'p','주장 · 연말 적정 정책금리 중앙값 '+x.claim.basisPoints+'bp · 표기 단위 '+x.claim.precisionBp+'bp');
+  const [low,high,count]=x.evidence.medianBand;
+  add(d,'p','근거 · '+x.evidence.participantCount+'명 중 중앙 구간 '+low+'~'+high+'bp에 '+count+'명');
+  add(d,'p','검증상태 · 보관 판본 일치 · 최초 가용시각 미검증');
+  add(d,'p',x.sourceId+' · '+x.sourceUrl);
+  const observed=outcome??newOutcome;
+  if(!outcome)add(d,'p','기록 기준일에 확인한 사후 결과 없음');
+  if(!observed)return;
+  add(d,'p',(newOutcome?'이후 확인한 사후 결과':'사후 결과')+' · '+observed.observedDate+' 목표 범위 '+observed.rangeBp.join('~')+'bp · 중간값 '+observed.midpointBp+'bp');
+  add(d,'p','전망 중앙값 − 실제 중간값 '+observed.medianMinusMidpointBp+'bp · 시행일 '+observed.effectiveDate+' · 확인일 '+observed.reviewedOn);
+  add(d,'p',observed.sourceUrl+' · '+observed.historyUrl);
+ }
+ for(const row of archive.records)renderRecord(section,row);
+ const save=add(section,'button','발표별 연구기록 저장');save.type='button';
+ save.onclick=()=>{
+  if(!live()||!save.isConnected)return;
+  const url=URL.createObjectURL(new Blob([JSON.stringify(archive,null,2)],{type:'application/json'}));
+  const a=document.createElement('a');a.href=url;a.download='INVESTLAB-SEP-'+asOf+'.json';a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+ };
+ const file=add(add(section,'label','저장한 연구기록 다시 대조 '),'input','');
+ file.type='file';file.accept='.json,application/json';file.style.maxWidth='100%';
+ const out=add(section,'div','');out.id='sepReopened';out.setAttribute('aria-live','polite');
+ let token=0;
+ file.onchange=async()=>{
+  const n=++token,f=file.files[0];file.value='';out.replaceChildren();
+  const valid=()=>n===token&&live()&&out.isConnected;
+  if(!f||!valid())return;
+  try{
+   if(f.size>100000||!f.size)throw Error();
+   const raw=new TextDecoder('utf-8',{fatal:true}).decode(await f.arrayBuffer());
+   if(!valid())return;
+   const result=await reopenSepClaims(JSON.parse(raw),packet,{consent:true,asOf});
+   if(!valid())return;
+   add(out,'p','저장 기준일 '+result.saved.asOf+' · 원래 기록 '+result.rows.length+'건 · 이후 결과 연결 '+result.rows.filter(x=>x.newOutcome).length+'건');
+   for(const row of result.rows)renderRecord(out,row);
+  }catch{if(valid())out.textContent='대조 보류 · 저장 판본과 조회 기준일을 확인하세요.';}
+ };
 }

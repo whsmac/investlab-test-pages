@@ -28,3 +28,42 @@ test('exact release day excluded and later archived forecasts cannot affect earl
  assert.deepEqual(on('2024-06-12'),on('2024-06-13').slice(0,2));
  assert.equal(on('2023-12-13')[0].change,null);
 });
+
+import {sepClaimArchive,reopenSepClaims} from '../src/analysis/sep-claim-archive.mjs';
+const settings=asOf=>({consent:true,asOf});
+test('23-200 actual SEP editions retain original evidence and match the observed target by year on reopening',async()=>{
+ const first=await sepClaimArchive(p,settings('2024-06-13'));
+ const raw=JSON.stringify(first);
+ assert.deepEqual(first.records.map(x=>x.original.claim.basisPoints),[510,460,510]);
+ assert.doesNotMatch(raw,/monetary20241218a|437.5|2024-12-19|openmarket/);
+ assert.ok(first.records.every(r=>r.outcome===null));
+ const {rows,saved}=await reopenSepClaims(JSON.parse(raw),p,settings('2026-12-15'));
+ assert.deepEqual(saved,first);
+ assert.equal(JSON.stringify(first),raw);
+ assert.deepEqual(rows.map(x=>x.newOutcome.medianMinusMidpointBp),[72.5,22.5,72.5]);
+ assert.equal(new Set(rows.map(x=>x.original.sourceId)).size,3);
+ for(const [i,x] of rows.entries()){
+  assert.equal(x.original.sourceUrl,p.projections[i].sourceUrl);
+  assert.equal(x.newOutcome.sourceUrl,p.outcomes[0].statementUrl);
+  assert.equal(x.newOutcome.observedDate,'2024-12-31');
+  assert.equal(x.original.verification.originalReverified,false);
+ }
+ const latest=await sepClaimArchive(p,settings('2026-12-16'));
+ const replay=await reopenSepClaims(latest,p,settings('2026-12-17'));
+ assert.ok(replay.rows.every(x=>x.outcome!==null&&x.newOutcome===null));
+});
+test('23-200 cutoff, original edition and archive integrity remain independent of the comparison view',async()=>{
+ const old=await sepClaimArchive(p,settings('2023-12-13'));
+ const late=settings('2026-12-23');
+ assert.equal((await reopenSepClaims(old,p,late)).rows.length,1);
+ assert.equal((await reopenSepClaims(old,p,settings('2026-12-14'))).rows[0].newOutcome,null);
+ await assert.rejects(reopenSepClaims(old,p,settings('2023-12-12')));
+ await assert.rejects(reopenSepClaims(old,p,{...late,consent:false}));
+ for(const mutate of [x=>x.records[0].original.claim.basisPoints++,x=>x.records[0].original.verification.originalReverified=true,
+  x=>x.records[0].outcome={},x=>x.records.push(x.records[0]),x=>x.modelEligible=true,x=>x.version='other']){
+  const bad=structuredClone(old);mutate(bad);await assert.rejects(reopenSepClaims(bad,p,late));
+ }
+ const changed=structuredClone(p);changed.outcomes[0].lowerHundredths++;changed.outcomes[0].upperHundredths++;
+ await assert.rejects(sepClaimArchive(changed,late));
+ await assert.rejects(sepClaimArchive(p,{asOf:late.asOf}));
+});

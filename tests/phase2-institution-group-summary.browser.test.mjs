@@ -1,3 +1,4 @@
+import './phase2-institution-fed-panel.browser.test.mjs';
 import test from 'node:test';import assert from 'node:assert/strict';import {readFile} from 'node:fs/promises';import path from 'node:path';import {chromium} from 'playwright';
 const a={id:'a',groupId:'g1',institution:'fixture A',ticker:'SPX',publishedAt:'2024-01-01T12:00:00Z',target:'2024-06-28',precision:'day',scenario:'base',unit:'index_points',value:100,baseDate:null,baseValue:null,sourceUrl:'https://example.org/a',sourceTitle:'fixture'};
 const rows=[a,{...a,id:'b',groupId:'g2',institution:'fixture B',value:120},{...a,id:'c',publishedAt:'2024-02-01T12:00:00Z',value:110},{...a,id:'d',unit:'qualitative',value:'fixture only'}];
