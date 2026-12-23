@@ -88,6 +88,20 @@ function scopedPrices(review,context){
  splitEventRows(rows);
  return rows;
 }
+// Use the first worst trough as in drawdownSummary, and the last matching
+// high before that trough. A later decline does not erase an observed recovery.
+function recoveryWindow(series,n,dd){
+ if(dd.mdd===0)return {status:'no-decline'};
+ const trough=series.findIndex(r=>r.date===dd.mddDate);
+ let peak=0;
+ for(let i=1;i<trough;i++)if(series[i].close>=series[peak].close)peak=i;
+ for(let i=trough+1;i<=n;i++){
+  if(series[i].close>=series[peak].close)return {status:'recovered',peak:series[peak].date,
+   recoveredAt:series[i].date,steps:i-trough,declineSteps:trough-peak};
+ }
+ return {status:'unrecovered',peak:series[peak].date,recoveredAt:null,
+  steps:null,declineSteps:trough-peak,followed:n-trough};
+}
 function evaluateAfter(assessment,rows){
  const day=new Date(time(assessment.asOf)).toISOString().slice(0,10);
  let lo=0,hi=rows.length;
@@ -106,7 +120,7 @@ function evaluateAfter(assessment,rows){
   const change=100*(end.close/first.close-1);
   if(!Number.isFinite(change))throw Error('종가 변화율 확인');
   const dd=drawdownSummary(drawdownRows(series.slice(0,n+1),[['portfolio','close']]),end.date);
-  return {n,status:'observed',end:end.date,change,drawdown:dd.mdd,bottom:dd.mdd<0?dd.mddDate:null};
+  return {n,status:'observed',end:end.date,change,drawdown:dd.mdd,recovery:recoveryWindow(series,n,dd),bottom:dd.mdd<0?dd.mddDate:null};
  });
  return {start:missing?null:first.date,periods,modelEligible:false,accuracy:null};
 }
@@ -182,7 +196,14 @@ export function regimeOutcomeComparison(review,context){
    }).length;
    return {n,median,worst,reversals,byEvidence:scopeGroups(samples.map(s=>({...s.periods[i],scope:s.scope})))};
   });
-  return {candidate:g.candidate,count:samples.length,samples,periods:summarize};
+  const paths=new Map();
+  for(const sample of samples){
+   const signs=sample.periods.map(p=>Math.sign(p.change));
+   const key=signs.join(',');
+   if(!paths.has(key))paths.set(key,{signs,ids:[]});
+   paths.get(key).ids.push(sample.id);
+  }
+  return {candidate:g.candidate,count:samples.length,samples,periods:summarize,paths:[...paths.values()]};
  });
  return {independent,paired,count:paired.reduce((n,g)=>n+g.count,0),total:entries.length,accuracy:null};
 }

@@ -127,6 +127,8 @@ test('Offline Pilot browser navigation and 3y/5y charts work on desktop and mobi
     await added.locator('[data-forecast="bull"]').fill('100');
     await page.locator('#researchScenarioHandoff summary').click();
     const reference={format:'INVESTLAB_RESEARCH_SCENARIO_REFERENCE_V1',ticker:'NDX',asOf:'2024-01-05',horizon:20,model:'A',historicalMedianPct:-10,matchCount:25,sample:true};
+    assert.equal(await page.locator('#rsFile').isDisabled(),true);
+    await page.locator('#rsConsent').check();
     await page.locator('#rsFile').setInputFiles({name:'sample-reference.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(reference))});
     await page.waitForFunction(()=>document.getElementById('rsReference').textContent.includes('가상 예제'));
     assert.equal(await page.locator('#rsReturn').inputValue(),'');
@@ -218,4 +220,60 @@ test('all eight investment and settings menus at 320/390/1280px retain readable 
    }
   }finally{await context.close();}
  }}finally{await browser.close();}
+});
+
+
+test('Offline regime release trail, interval filters, matched recovery and historical selection',async()=>{
+ const browser=await chromium.launch({headless:true});
+ const day=i=>new Date(Date.UTC(2024,0,i)).toISOString().slice(0,10);
+ const at=i=>day(i)+'T12:00:00Z';
+ const records=[1,2,3,5].map(i=>({
+  id:'fixture-'+i,asOf:at(i),ticker:'NDX',methodVersion:'fixture',
+  candidate:i===5?'slowing':'growth',riskScore:25,
+  evidence:[{ground:'credit',source:'synthetic',note:'fixture',direction:'improving',
+   publishedAt:at(Math.min(2,i)),availableAt:at(Math.min(2,i))}]
+ }));
+ const rows=Array.from({length:75},(_,i)=>({date:day(i+1),close:i===3?80:100}));
+ try{
+  for(const width of [390,1280]){
+   const {page,context}=await setup(browser,{width,height:844});
+   try{
+    const errors=[];
+    page.on('pageerror',e=>errors.push(e.message));
+    page.setDefaultTimeout(8000);
+    await page.goto(ROOT+'long-risk-research.html');
+    await page.evaluate(async rows=>{
+     const {updateLongResearchPriceContext}=await import('./src/ui/phase2-long-price-context.mjs');
+     updateLongResearchPriceContext({rows,baseDate:rows.at(-1).date,ticker:'NDX',source:'fixture'});
+    },rows);
+    await page.locator('#regimeReview details:has(#rgConsent) > summary').click();
+    await page.locator('#rgConsent').check();
+    await page.locator('#rgFile').setInputFiles({name:'fixture.json',mimeType:'application/json',
+     buffer:Buffer.from(JSON.stringify({format:'INVESTLAB_REGIME_LOCAL_V1',records}))});
+    await page.locator('#rgGapReview > summary').click();
+    await page.locator('#rgGapDays').fill('3');
+    await page.locator('#rgGapApply').click();
+    const comparison=page.locator('#rgGapUpdates details').filter({has:page.getByText('새 발표와 기존 근거 유지 후 후보 변화',{exact:true})});
+    await comparison.locator(':scope > summary').click();
+    assert.match(await comparison.innerText(),/비교 가능 1개 조합/);
+    await comparison.getByRole('checkbox').check();
+    assert.match(await comparison.innerText(),/비교 가능 0개 조합/);
+    await page.locator('#rgCheckpoints > summary').click();
+    await page.getByText(/^같은 발표를 다시 사용한 이력/).click();
+    assert.match(await page.locator('#rgCheckpointBasis').innerText(),/총 3회/);
+    await page.locator('#rgAfterGroups > summary').click();
+    await page.locator('#rgMatchedOutcomes > summary').click();
+    await page.getByText('5·20·60관측 방향별 사례와 고점 회복',{exact:true}).click();
+    await page.getByText('보합 → 보합 → 보합 · 1건',{exact:true}).click();
+    assert.match(await page.locator('#rgMatchedOutcomes').innerText(),/2024-01-05 고점 회복/);
+    await page.getByRole('button',{name:'이 판단의 당시 근거 보기'}).click();
+    assert.equal(await page.locator('#rgCheckpointSelect').inputValue(),'0');
+    assert.match(await page.locator('#rgCheckpointBasis').innerText(),/2024-01-01T12:00:00Z/);
+    assert.doesNotMatch(await page.locator('#rgCheckpointBasis').textContent(),/총 3회/);
+    await page.locator('#rgConsent').uncheck();
+    assert.equal(await page.locator('#rgResult').textContent(),'');
+    assert.deepEqual(errors,[]);
+   }finally{await context.close();}
+  }
+ }finally{await browser.close();}
 });

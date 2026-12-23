@@ -709,3 +709,42 @@ test('22-47 match both intervals independently; never round elapsed time for mat
  assert.equal(matched(rows).length,0);
  assert.equal(contrast(view(rows),4).paired.length,1);
 });
+
+test('22-50 same observations retain flat endpoints and distinct direction paths',()=>{
+ const {rows,run}=pairedOutcomes();
+ rows[6].close=110;rows[21].close=80;
+ assert.deepEqual(run().paired[0].paths,[{signs:[1,-1,0],ids:['r1']}]);
+ rows[40].close=null;
+ assert.deepEqual(run().paired,[]);
+});
+test('22-50 use last matching peak, first equal trough, and first recovery even after another decline',()=>{
+ const {rows,run}=pairedOutcomes();
+ [110,110,88,88,110,99].forEach((v,i)=>rows[i+1].close=v);
+ const p=run().paired[0].samples[0].periods[0];
+ assert.equal(p.bottom,rows[3].date);
+ assert.deepEqual(p.recovery,{status:'recovered',peak:rows[2].date,recoveredAt:rows[5].date,steps:2,declineSteps:1});
+});
+test('22-50 distinguish terminal trough, partial rebound and recovery outside the short window',()=>{
+ const {rows,run}=pairedOutcomes();
+ rows[6].close=80;rows[7].close=90;
+ const periods=()=>run().paired[0].samples[0].periods;
+ assert.equal(periods()[0].recovery.followed,0);
+ assert.equal(periods()[1].recovery.steps,2);
+ rows[5].close=75;
+ assert.equal(periods()[0].recovery.followed,1);
+ assert.equal(periods()[0].recovery.status,'unrecovered');
+ assert.equal(periods()[0].recovery.recoveredAt,null);
+});
+test('22-50 recovery always targets the peak and cannot leak between horizons',()=>{
+ const {rows,run}=pairedOutcomes();
+ const periods=()=>run().paired[0].samples[0].periods;
+ assert.ok(periods().every(p=>p.recovery.status==='no-decline'));
+ rows[2].close=150;rows[3].close=80;
+ const short=periods()[0];
+ assert.equal(short.recovery.status,'unrecovered');
+ rows[7].close=151;
+ assert.deepEqual(periods()[0],short);
+ assert.equal(periods()[1].recovery.recoveredAt,rows[7].date);
+ rows[8].close=50;
+ assert.equal(periods()[1].recovery.status,'unrecovered');
+});

@@ -206,7 +206,14 @@ function renderCheckpoints(root,review){
    if(!aggregate.open||aggregate.dataset.ready||!aggregate.isConnected)return;
    const comparison=regimeOutcomeComparison(review,context);
    const groups=comparison.independent;
-   renderMatchedOutcomes(aggregate,comparison);
+   renderMatchedOutcomes(aggregate,comparison,id=>{
+    const index=points.findIndex(p=>p.id===id);
+    if(index<0)return;
+    select.selectedIndex=index;
+    draw();
+    select.focus();
+    select.scrollIntoView({block:'center'});
+   });
    aggregate.dataset.ready='true';
    for(const g of groups){
     const e=g.excluded;
@@ -453,7 +460,14 @@ function renderEvidenceOutcomes(root,groups,n){
   row.dataset.outcomeEvidence=g.status;
  }
 }
-function renderMatchedOutcomes(root,x){
+function describeRecovery(p){
+ const r=p.recovery;
+ if(r.status==='no-decline')return '낙폭 없음';
+ const start='고점 '+r.peak+' → 저점 '+p.bottom+' ('+r.declineSteps+'관측)';
+ if(r.status==='recovered')return start+' → '+r.recoveredAt+' 고점 회복 (저점 후 '+r.steps+'관측)';
+ return start+(r.followed?' · 저점 후 '+r.followed+'관측까지 미회복':' · 저점 이후 관측 없음');
+}
+function renderMatchedOutcomes(root,x,inspect){
  const box=add(root,'details','');box.id='rgMatchedOutcomes';
  add(box,'summary','동일 판단의 5·20·60관측 비교 · '+x.count+' / '+x.total+'건');
  add(box,'p','60개 후속 관측이 완전하고 서로 겹치지 않는 판단만 남깁니다. 같은 시작 종가를 기준으로 세 기간의 변화율을 비교합니다. 제외 사유는 60관측 집계와 같습니다.');
@@ -462,6 +476,30 @@ function renderMatchedOutcomes(root,x){
  for(const g of x.paired){
   add(box,'h4',REGIME_LABELS[g.candidate]+' · 공통 '+g.count+'건');
   for(const p of g.periods)add(box,'p',p.n+'관측 · 변화율 중앙값 '+fmt(p.median)+'% · 가장 큰 낙폭 '+fmt(p.worst)+'%'+(p.reversals===null?'':' · 부호 반전 '+p.reversals+'건'));
+  const paths=add(box,'details','');
+  add(paths,'summary','5·20·60관측 방향별 사례와 고점 회복');
+  add(paths,'p','방향은 시작 종가 대비 누적 변화입니다. 기간마다 최대 낙폭이 처음 나타난 저점을 찾고, 그 전 고점 이상으로 처음 돌아온 날을 표시합니다. 기간 밖의 가격은 사용하지 않습니다.');
+  const byId=new Map(g.samples.map(s=>[s.id,s]));
+  for(const path of g.paths){
+   const group=add(paths,'details','');
+   add(group,'summary',path.signs.map(v=>v>0?'상승':v<0?'하락':'보합').join(' → ')+' · '+path.ids.length+'건');
+   group.ontoggle=()=>{
+    if(!group.open||group.dataset.ready)return;
+    for(const id of path.ids){
+     const s=byId.get(id);
+     const item=add(group,'section','');
+     add(item,'h5',s.asOf+' 판단 · 시작 '+s.start);
+     for(const p of s.periods){
+      add(item,'p',p.n+'관측 · '+p.end+' · 변화율 '+fmt(p.change)+'% · 최대 낙폭 '+fmt(p.drawdown)+'%');
+      add(item,'p',describeRecovery(p));
+     }
+     const button=add(item,'button','이 판단의 당시 근거 보기');
+     button.type='button';
+     button.onclick=()=>inspect(id);
+    }
+    group.dataset.ready='true';
+   };
+  }
   const detail=add(box,'details','');add(detail,'summary','판단 시각별 관측값');
   add(detail,'p','동일한 판단 표본을 당시 입력 근거로 구분합니다. 출처 수가 독립성이나 신뢰도를 뜻하지 않습니다.');
   for(const p of g.periods)renderEvidenceOutcomes(detail,p.byEvidence,p.n);
