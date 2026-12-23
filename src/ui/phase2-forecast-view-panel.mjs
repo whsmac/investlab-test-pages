@@ -723,7 +723,7 @@ function paired(){
   const status={'paired':'포함','duplicate':'중복 예측','missing-model':'일부 모델 누락','different-cutoff':'기준/발행/자료 시점 불일치','late-recording':'발행일 이후 기록 (공통 발행 성과 제외)','incomplete':'결과 미확정','overlap':'기간 중복'};
   showSelectedPerformance(root,r,$('fvBase').value,$('fvTarget').value,status,openPairedPeriod,model,fmt);
   linkedWarning.sync({review:r,packet,options:{consent:true,asOf,ticker:$('fvTicker').value,mode:$('fvMode').value}});
-  commonPerformancePanel.setReview(r);
+  commonPerformancePanel.setReview(r,packet,asOf);
   renderGainSensitivity(root,r);
   renderConfigurationReview(root,r);
   if(r.revisionWindows)renderRevisionWindows(root,r);

@@ -128,6 +128,15 @@ test('D7 chart local import, filters, revision, date detail and privacy across f
    assert.match(await p.locator('#fpRecordingScope').textContent(),/발행시각 일치 1건.*당일 지연 포함 0건.*모의 0건/);
    assert.deepEqual(await p.locator('#fpMetrics [data-fp-metric-model]').evaluateAll(a=>a.map(e=>[e.dataset.fpMetricModel,e.dataset.fpSampleCount])),[['A','1'],['B','1']]);
    if(!await p.locator('#fvPaired').evaluate(e=>e.open))await p.locator('#fvPaired > summary').click();
+   const cyc=p.locator('#fpCycle'),cycText=p.locator('#fpCycleInput');
+   await cyc.locator('summary').click();await cyc.getByText('첫 비교 기간의 빈 양식').click();
+   const eco=JSON.parse(await cycText.inputValue()),w=eco.windows[0];
+   eco.policy='연구 가정';Object.assign(w,{actual:'성장',availableAt:'2024-01-13T00:00:00Z',source:'합성'});
+   for(const x of w.predictions){x.recordedAt=r.issuedAt;x.cycle=x.modelId==='A'?'과열':'성장';}
+   await cycText.fill(JSON.stringify(eco));await cyc.getByText('국면 연결',{exact:true}).click();
+   assert.match(await combined.locator('[data-common-model="B"]').textContent(),/경제 국면 일치 1[/]1건/);
+   await cycText.fill('{');assert.match(await combined.textContent(),/종합 성과 보류/);
+   await cyc.getByText('연결 해제',{exact:true}).click();assert.equal(await cycText.inputValue(),'');
    const signs=p.locator('#fpDirectionSummary');
    await signs.locator('summary').click();
    assert.equal(await signs.locator('[data-direction-scope=atIssue]').count(),2);

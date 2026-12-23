@@ -411,3 +411,28 @@ test('22-37 model error reductions and counts on exactly the linked cohort',()=>
   const r=m.comparisons.flat;assert.equal(r.better+r.equal+r.worse,p.n);
  }
 });
+
+import {reviewEconomicCycles} from '../src/analysis/phase2-forecast-linked-performance.mjs';
+function cycles(){
+ const p=packet(),review=pairedForecastReview(p,opt);
+ const raw={ticker:'NDX',policy:'fixture',windows:[{baseDate:'2024-01-02',targetDate:'2024-01-12',source:'fixture',
+  actual:'회복',availableAt:'2024-01-13T00:00:00Z',predictions:p.forecasts.slice(0,2).map(({modelId,seriesId,recordedAt})=>({modelId,seriesId,recordedAt,cycle:modelId==='A'?'침체':'회복'}))}]};
+ return {raw,review,p,run:()=>reviewEconomicCycles(review,p,raw,opt.asOf)};
+}
+test('22-37 economic cycle uses separate labels and the exact linked denominator',()=>{
+ const {run,review}=cycles(),cycle=run(),r=commonPerformance(review,{cycle});
+ assert.equal(r.n,1);assert.equal(r.excluded.length,1);assert.equal(r.enough,false);
+ assert.deepEqual(r.metrics.map(x=>[x.cycleHits,x.regimeHits]),[[0,null],[1,null]]);
+ assert.equal(commonPerformance({...review},{cycle}).n,0);
+ const s=allSources();
+ const linked=commonPerformance(s.review,{...s,cycle:reviewEconomicCycles(s.review,packet(),cycles().raw,opt.asOf)});
+ assert.equal(linked.n,1);assert.deepEqual(linked.metrics.map(m=>[m.cycleHits,m.regimeHits]),[[0,1],[1,0]]);
+});
+test('22-37 economic post assessment and issued forecast boundaries fail closed',()=>{
+ for(const change of [w=>w.actual='UP',w=>w.availableAt='2024-01-12T23:59:59Z',w=>w.availableAt='2024-02-01T00:00:01Z',
+  w=>w.predictions.pop(),w=>w.predictions[0].recordedAt='2024-01-02T22:01:00Z',w=>w.predictions[1]=w.predictions[0],
+  w=>w.predictions[0].seriesId='wrong',w=>w.targetDate='2024-01-25',w=>w.source=' ']){
+  const {raw,run}=cycles();change(raw.windows[0]);assert.throws(run);
+ }
+ const {raw,run}=cycles();raw.windows.push(raw.windows[0]);assert.throws(run);
+});

@@ -1,4 +1,4 @@
-import {commonPerformance,selectedPerformance,linkWarningPerformance} from '../analysis/phase2-forecast-linked-performance.mjs';
+import {reviewEconomicCycles,cycleLabels,commonPerformance,selectedPerformance,linkWarningPerformance} from '../analysis/phase2-forecast-linked-performance.mjs';
 const add=(parent,tag,text='')=>{const n=document.createElement(tag);n.textContent=text;parent.append(n);return n;};
 export function showSelectedPerformance(root,r,base,target,status,open,model,fmt){
  const box=add(root,'section');box.id='fpSelectedPeriod';
@@ -75,12 +75,44 @@ export function mountCommonPerformance(parent,model,fmt){
  const box=document.createElement('section');box.id='fpCommonPerformance';parent.before(box);
  box.style.overflowWrap='anywhere';
  let review=null;
- const sources={regime:null,institution:null,warning:null};
+ const sources={regime:null,institution:null,warning:null,cycle:null};
+ const panel=document.createElement('details');box.before(panel);panel.id='fpCycle';panel.hidden=true;
+ add(panel,'summary','경제 국면 예측과 사후 판정 연결');
+ add(panel,'p','발행 즉시 기록한 최초 예측만 비교합니다. 가격 등락과 별개로 '+cycleLabels.join('·')+' 중 하나를 입력합니다. 판정 기준은 모든 기간에 동일하게 적용하세요. 실제 출처와 기록 시각은 미검증입니다.');
+ add(panel,'p','사용 권한이 있는 연구용 JSON만 붙여 넣으세요. 개인자료 입력 금지. 목표일 종료 후 공개된 판정에 한하며 시간은 UTC 기준입니다. 비교 조건이 바뀌면 입력을 지웁니다.');
+ const label=add(panel,'label','경제 국면 기록'),input=add(label,'textarea');
+ input.rows=6;input.maxLength=1000000;input.id='fpCycleInput';input.style.width='100%';
+ const template=add(panel,'button','첫 비교 기간의 빈 양식'),apply=add(panel,'button','국면 연결'),clear=add(panel,'button','연결 해제');
+ for(const b of [template,apply,clear])b.type='button';
+ const status=add(panel,'p');status.setAttribute('role','status');
+ let packet=null,asOf=null;
+ function resetCycle(){
+  input.value='';status.textContent='';sources.cycle=null;panel.open=false;
+ }
+ clear.onclick=()=>{resetCycle();draw();};
+ input.oninput=()=>{
+  sources.cycle=input.value.trim()?{blocked:true}:null;
+  status.textContent=sources.cycle?'입력 중 · 연결을 눌러 비교하세요.':'';draw();
+ };
+ template.onclick=()=>{
+  const p=review.paired.find(x=>x.timing==='at-issue');
+  if(!p){status.textContent='발행 즉시 기록한 표본 없음';return;}
+  input.value=JSON.stringify({ticker:review.ticker,policy:'',windows:[{baseDate:p.baseDate,targetDate:p.targetDate,
+   actual:'',availableAt:'',source:'',predictions:p.errors.map(({modelId,seriesId})=>({modelId,seriesId,recordedAt:'',cycle:''}))}]},null,2);
+  input.oninput();
+ };
+ apply.onclick=()=>{
+  try{
+   sources.cycle=reviewEconomicCycles(review,packet,JSON.parse(input.value),asOf);
+   status.textContent='경제 국면 '+sources.cycle.rows.size+'건 연결';
+  }catch(e){sources.cycle={blocked:true};status.textContent=e instanceof SyntaxError?'JSON 형식 확인':e.message;}
+  draw();
+ };
  function draw(){
   box.replaceChildren();
   if(!review)return;
-  const {regime,institution,warning}=sources;
-  const blocked=Object.entries(sources).filter(([,x])=>x?.blocked).map(([k])=>({institution:'기관',regime:'국면',warning:'경보'}[k]));
+  const {regime,institution,warning,cycle}=sources;
+  const blocked=Object.entries(sources).filter(([,x])=>x?.blocked).map(([k])=>({cycle:'경제 국면',institution:'기관',regime:'국면',warning:'경보'}[k]));
   if(blocked.length){
    add(box,'p','종합 성과 보류 · '+blocked.join('·')+' 자료의 연결 상태를 확인하거나 해제하세요.');
    return;
@@ -89,6 +121,7 @@ export function mountCommonPerformance(parent,model,fmt){
   add(box,'h4','모델별 종합 성과 · 연결 자료 공통 '+c.n+'/'+review.n+'건');
   add(box,'p','국면 '+(regime?'최초 예측(±5%)':'미연결')+' · 기관 '+(institution?institution.institutionName+' / '+institution.scenario:'미연결')+' · 급락 경보 '+(warning?warning.horizon+'개 선언 거래일 / '+fmt(warning.drop)+'% 하락 / 기준 '+fmt(100*warning.threshold)+'%':'미연결'));
   add(box,'p','연결된 평가에 모두 포함된 기간만 집계합니다. 기관 비교는 자료 기준까지 발표되고 발행 즉시 기록한 경우만 포함합니다. 자료를 해제하면 표본이 달라집니다.');
+  add(box,'p','경제 국면 · '+(cycle?cycle.policy+' (입력 판정, 미검증)':'미연결'));
   if(!c.enough)add(box,'p','표본 부족 · 모델 순위 및 실제 성과 판정 보류');
   if(c.n){
    const bases=['보합 '+fmt(c.flat)+'%p'];
@@ -102,6 +135,7 @@ export function mountCommonPerformance(parent,model,fmt){
     add(card,'strong',model(m.modelId)+' · '+(m.mixed?'설정 혼합으로 비교 보류':m.version));
     if(m.mixed)continue;
     add(card,'p','방향 적중 '+rate(m.hits,c.n)+' · 평균 절대오차 '+fmt(m.mae)+'%p');
+    if(cycle)add(card,'p','경제 국면 일치 '+rate(m.cycleHits,c.n));
     if(regime)add(card,'p','가격 국면 적중 '+rate(m.regimeHits,c.n));
     for(const [key,name] of [['institution','기관'],['flat','보합'],['growth','가상 상승']]){
      const row=m.comparisons[key];
@@ -119,7 +153,15 @@ export function mountCommonPerformance(parent,model,fmt){
   add(box,'p','아래 기간별 상세와 누적 오차 그래프는 연결 전 예측 공통 표본 '+review.n+'건 기준입니다.');
   const d=add(box,'details');add(d,'summary','종합 성과 포함 '+c.n+'건 · 제외 '+c.excluded.length+'건');
   for(const x of c.periods)add(d,'p',x.base+' → '+x.target+' · 포함'+(x.record?' · 기관 '+x.record:'')+(x.regime?' · '+({UP:'상승',SIDEWAYS:'횡보',DOWN:'하락'}[x.regime]):'')+(warning?' · '+(x.hit?'최초 도달 '+x.hit:'미도달'):''));
+  if(cycle)for(const x of c.periods){
+   const e=x.economic;
+   add(d,'p',x.target+' · 사후 '+e.actual+' · '+e.source+' · '+e.availableAt+' · '+[...e.predictions].map(([id,k])=>model(id)+' '+k).join(' / '));
+  }
   for(const x of c.excluded)add(d,'p',x.base+' → '+x.target+' · '+x.reasons.join(' / '));
  }
- return {setReview(value){review=value;draw();},set(kind,result){sources[kind]=result;draw();}};
+ return {setReview(value,raw=null,time=null){
+  resetCycle();review=value;packet=raw;asOf=time;
+  panel.hidden=!(review?.n&&review.mode==='declared-issued'&&review.version==='first');
+  draw();
+ },set(kind,result){sources[kind]=result;draw();}};
 }

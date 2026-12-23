@@ -65,7 +65,7 @@ export function linkWarningPerformance(review,packet,warning,options){
 
 // Intersect already reviewed windows. A narrower date range never changes which
 // overlapping observations were reserved by an independent plan.
-export function commonPerformance(review,{regime=null,institution=null,warning=null}={}){
+export function commonPerformance(review,{cycle=null,regime=null,institution=null,warning=null}={}){
  const key=x=>x.baseDate+'|'+x.targetDate;
  const regimes=new Map(regime?.audit.filter(x=>x.status==='included').map(x=>[key(x),x]));
  const statements=new Map(institution?.paired.map(x=>[key(x),x]));
@@ -73,6 +73,8 @@ export function commonPerformance(review,{regime=null,institution=null,warning=n
  const included=[],excluded=[];
  for(const p of review.paired){
   const reasons=[],g=regimes.get(key(p)),i=statements.get(key(p)),w=warnings.get(key(p));
+  const economic=cycle?.review===review?cycle.rows.get(p.baseDate):null;
+  if(cycle&&!economic)reasons.push('경제 국면 공통 기간 제외');
   if(regime){
    if(regime.ticker!==review.ticker||regime.mode!==review.mode||!g)reasons.push('국면 평가 기간 또는 지수·구분 불일치');
    else if(p.errors.some(e=>e.version!==1||!Object.hasOwn(g.predictions,e.modelId)))reasons.push('최초 국면 예측과 선택 버전·모델 불일치');
@@ -85,7 +87,7 @@ export function commonPerformance(review,{regime=null,institution=null,warning=n
   }
   if(warning&&!w)reasons.push('경보 공통 기간 제외');
   if(reasons.length)excluded.push({base:p.baseDate,target:p.targetDate,reasons});
-  else included.push({p,g,i,w});
+  else included.push({p,g,i,w,economic});
  }
  const n=included.length;
  const alarms=warning?warningMetrics(warning.models,included.map(x=>x.w)):[];
@@ -107,15 +109,51 @@ export function commonPerformance(review,{regime=null,institution=null,warning=n
   };
   return {modelId,n,mixed,comparisons,version:errors[0].modelVersion,
    mae:mean(errors.map(e=>Math.abs(e.errorPctPoints))),hits:errors.filter(e=>e.directionMatch).length,
+   cycleHits:cycle?included.filter(x=>x.economic.predictions.get(modelId)===x.economic.actual).length:null,
    regimeHits:regime?included.filter(x=>x.g.predictions[modelId]===x.g.actual).length:null,
    alarm:alarms.find(x=>x.modelId===modelId)??null};
  });
  const events=warning?included.filter(x=>x.w.actual).length:null;
- const enough=n>=50&&(!warning||events>=10&&n-events>=10)&&
+ const enough=n>=50&&(!cycle||cycleLabels.every(k=>included.filter(x=>x.economic.actual===k).length>=10))&&(!warning||events>=10&&n-events>=10)&&
   (!regime||['UP','SIDEWAYS','DOWN'].every(k=>included.filter(x=>x.g.actual===k).length>=10));
  return {n,metrics,excluded,enough,events,
   flat:mean(included.map(x=>Math.abs(x.p.errors[0].flatErrorPctPoints))),
   growth:mean(included.flatMap(x=>x.p.growthBenchmark?[Math.abs(x.p.growthBenchmark.errorPctPoints)]:[])),
   institutionMae:institution?mean(included.map(x=>Math.abs(x.i.rows[0].institutionErrorPctPoints))):null,
-  periods:included.map(x=>({base:x.p.baseDate,target:x.p.targetDate,record:x.i?.recordId,regime:x.g?.actual,hit:x.w?.firstHitDate}))};
+  periods:included.map(x=>({base:x.p.baseDate,target:x.p.targetDate,economic:x.economic,record:x.i?.recordId,regime:x.g?.actual,hit:x.w?.firstHitDate}))};
+}
+
+// The economic cycle is supplied independently of the price direction.
+import {parseResearchInstant as instant} from './phase2-common-contracts.mjs';
+export const cycleLabels=Object.freeze(['성장','과열','침체','회복']);
+export function reviewEconomicCycles(review,packet,raw,asOf){
+ const require=(ok,msg)=>{if(!ok)throw Error(msg);};
+ const exact=(x,fields)=>x&&typeof x==='object'&&Object.keys(x).length===fields.length&&fields.every(k=>Object.hasOwn(x,k));
+ const cutoff=instant(asOf);
+ require(cutoff!==null&&review.mode==='declared-issued'&&review.version==='first','발행 선언 최초 버전 필요');
+ require(exact(raw,['ticker','policy','windows'])&&raw.ticker===review.ticker&&
+  typeof raw.policy==='string'&&raw.policy.trim()&&raw.policy.length<=200&&
+  Array.isArray(raw.windows)&&raw.windows.length&&raw.windows.length<=review.n,'지수·판정 기준·기간 확인');
+ const windows=new Map(review.paired.map(p=>[p.baseDate,p]));
+ const originals=new Map(packet.forecasts.filter(x=>x.version===1).map(x=>[x.seriesId,x]));
+ const rows=new Map();
+ for(const w of raw.windows){
+  require(exact(w,['baseDate','targetDate','actual','availableAt','source','predictions']),'경제 국면 항목 확인');
+  const p=windows.get(w.baseDate),available=instant(w.availableAt);
+  require(p&&p.targetDate===w.targetDate&&!rows.has(w.baseDate)&&p.timing==='at-issue','동일 기간·발행 즉시 기록 및 중복 확인');
+  require(cycleLabels.includes(w.actual)&&typeof w.source==='string'&&w.source.trim()&&w.source.length<=200&&
+   available!==null&&available>=Date.parse(w.targetDate+'T00:00:00Z')+86400000&&available<=cutoff,'목표일 종료 후 공개된 사후 판정과 출처 필요');
+  require(Array.isArray(w.predictions)&&w.predictions.length===p.errors.length,'선택한 전체 모델 필요');
+  const predictions=new Map();
+  for(const x of w.predictions){
+   require(exact(x,['modelId','seriesId','recordedAt','cycle'])&&cycleLabels.includes(x.cycle)&&!predictions.has(x.modelId),'모델별 국면 하나씩 필요');
+   const f=originals.get(x.seriesId);
+   require(f&&f.modelId===x.modelId&&f.ticker===raw.ticker&&f.mode===review.mode&&f.baseDate===w.baseDate&&f.targetDate===w.targetDate&&
+    p.errors.some(e=>e.version===1&&e.seriesId===x.seriesId&&e.modelId===x.modelId&&e.modelVersion===f.modelVersion&&e.parametersHash===f.parametersHash)&&
+    instant(x.recordedAt)!==null&&instant(x.recordedAt)===instant(f.issuedAt)&&instant(f.recordedAt)===instant(f.issuedAt)&&instant(f.issuedAt)<Date.parse(w.targetDate+'T00:00:00Z'),'최초 예측 식별자와 사전 기록시각 확인');
+   predictions.set(x.modelId,x.cycle);
+  }
+  rows.set(w.baseDate,{actual:w.actual,availableAt:w.availableAt,source:w.source,predictions});
+ }
+ return {review,policy:raw.policy,rows};
 }
