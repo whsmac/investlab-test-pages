@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-23",
-  "verifiedDevHead": "c1b3f9a29f32ef96f8918a57ebf6d09d36ac3b26",
+  "verifiedDevHead": "7077316131b43cd8173d48335016c6683daec6aa",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -12934,6 +12934,346 @@
       "operationalAcceptance": "pending",
       "previousRoute": "C",
       "currentRoute": "A"
+    },
+    {
+      "id": "04",
+      "stage": "D8",
+      "original": "실제 경보를 시장 위험수준으로 변경. 정상·관심·주의·경고·심각·판단 보류 표시, 발령일·지속기간·판단 근거·최근 3개월 위험수준 변화 그래프 제공",
+      "scope": "시장 위험수준의 5단계 및 판단 보류, 최근 3개월 그래프와 근거를 제공한다. 연결된 발령 이력의 시작·확인 종료·경과일과 출처를 표시하고 이력이 없으면 지속기간을 추정하지 않는다.",
+      "remaining": [
+        "실제 발령 이력과 현재 위험수준 독립 검증 및 운영수용 별도."
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/overview-risk-review.mjs",
+          "blob": "2a188e7e4246d1647fe5f468693fc01e36ad0b49"
+        },
+        {
+          "path": "src/ui/overview-risk-review-panel.mjs",
+          "blob": "ba261a83f00073376408e0ad55aa085a0569462d"
+        },
+        {
+          "path": "src/analysis/phase2-risk-timeline.mjs",
+          "blob": "5a66dc1099780f2ce3a2e58dcb883fd6cbdbfdb3"
+        },
+        {
+          "path": "tests/overview-risk-review.test.mjs",
+          "blob": "a27b9dcb33bc588504f301086c67d104d435837b"
+        },
+        {
+          "path": "tests/overview-risk-review.browser.test.mjs",
+          "blob": "27404b24d6d265bc8a3375529c58f058332b87b7"
+        }
+      ],
+      "ci": {
+        "runId": 51262580700,
+        "jobId": 158347954600,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact 7077316131b43cd8173d48335016c6683daec6aa · isolated UI suite. See 2437 for separate local and prior targeted evidence."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A"
+    },
+    {
+      "id": "07",
+      "stage": "D8",
+      "original": "실제 시장 흐름과 모델별 미래 전망 그래프 통합",
+      "scope": "관측 종가와 기준 종가에서 이어지는 선택 연구모델별 미래 후보 경로를 한 그래프에서 비교한다. 예측성과에서는 저장된 경로와 목표점만 표시한다.",
+      "remaining": [
+        "실제 발행 예측과 지수 원본 검증 및 모델 적용 및 운영수용 별도."
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/overview-continuous-path.mjs",
+          "blob": "44b77c15ba06c33fa4d1e12c346435b8fc845c40"
+        },
+        {
+          "path": "src/ui/overview-continuous-panel.mjs",
+          "blob": "76f465f325fe801af4d91068dc7062a8b160daa9"
+        },
+        {
+          "path": "src/ui/market-overview-page.mjs",
+          "blob": "7d4a4660a11690f1561e277dc97a0b50dd63be8e"
+        },
+        {
+          "path": "tests/overview-continuous-path.test.mjs",
+          "blob": "175bf1ff859726e31d59c46c605ae03183ab6447"
+        },
+        {
+          "path": "tests/overview-continuous-path.browser.test.mjs",
+          "blob": "e5ebd8c4cb49b3c7cd49ee69e35c72bb409cfd78"
+        },
+        {
+          "path": "src/analysis/phase2-forecast-view.mjs",
+          "blob": "7818630e60e7212f7f1a410a8ac58df431876ad3"
+        },
+        {
+          "path": "src/ui/phase2-forecast-view-panel.mjs",
+          "blob": "fcc7e9f74ac29d8866895c5b2f80e52701ef346d"
+        },
+        {
+          "path": "tests/phase2-forecast-view.test.mjs",
+          "blob": "ab88a19913abb79cab9b80048728d9476094304b"
+        },
+        {
+          "path": "tests/forecast-view.browser.test.mjs",
+          "blob": "4942714aac548f3e4b5f1e2ac19905560362b266"
+        }
+      ],
+      "ci": {
+        "runId": 51262580700,
+        "jobId": 158347954600,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact 7077316131b43cd8173d48335016c6683daec6aa · isolated UI suite. See 2437 for separate local and prior targeted evidence."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A"
+    },
+    {
+      "id": "22-42",
+      "stage": "D5",
+      "original": "단순 예측 대비 분석모델의 유효성 검증; 기존 보존 요지: 단순 예측 대비 분석모델 유효성 검증; 원문 상세조건: 단순 장기 상승 가정 등 단순 예측 기준과 비교해 복잡한 모델의 실질 유효성 검증 및 미달 원인 개선; 예시 적중률은 가상",
+      "scope": "동일 검증 표본에서 보합과 선택 연간 상승률을 복리 환산한 단순 기준을 모델별 오차와 비교한다. 동률·방향 적중에도 오차 악화·최대 미달 구간을 구분한다.",
+      "remaining": [
+        "실제 예측 유효성 검증 및 개선안 적용 및 운영수용 별도."
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-forecast-view.mjs",
+          "blob": "7818630e60e7212f7f1a410a8ac58df431876ad3"
+        },
+        {
+          "path": "src/ui/phase2-forecast-view-panel.mjs",
+          "blob": "fcc7e9f74ac29d8866895c5b2f80e52701ef346d"
+        },
+        {
+          "path": "tests/phase2-forecast-view.test.mjs",
+          "blob": "ab88a19913abb79cab9b80048728d9476094304b"
+        },
+        {
+          "path": "tests/forecast-view.browser.test.mjs",
+          "blob": "4942714aac548f3e4b5f1e2ac19905560362b266"
+        },
+        {
+          "path": "src/analysis/phase2-forecast-paired.mjs",
+          "blob": "27409ce2fdced3a497c8cacd26514c20ed8185d9"
+        },
+        {
+          "path": "src/analysis/phase2-institution-model-comparison.mjs",
+          "blob": "6d6293b5744876f9840f7ea721bfc89a3c8e0b05"
+        },
+        {
+          "path": "tests/phase2-institution-cohort.test.mjs",
+          "blob": "edfaaa29aab5b99dab1b13a5ca8a09b496d08c4d"
+        },
+        {
+          "path": "tests/phase2-forecast-paired.test.mjs",
+          "blob": "4d96606b97155f7ad280197a9824b177396fe2e2"
+        },
+        {
+          "path": "tests/phase2-institution-timing.browser.test.mjs",
+          "blob": "a566b5dd9b236ee3e964a6f6d87fb9ab90e0f85a"
+        }
+      ],
+      "ci": {
+        "runId": 51262580700,
+        "jobId": 158347954600,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact 7077316131b43cd8173d48335016c6683daec6aa · isolated UI suite. See 2437 for separate local and prior targeted evidence."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A"
+    },
+    {
+      "id": "24-22",
+      "stage": "D7",
+      "original": "이벤트 발생 이전 위험징후 및 모델별 대응능력 검증; 상세조건: 예측 당시 이벤트 가능성 인지 여부·선행 위험징후·모델별 대응·추가지표의 기여도를 동일 표본으로 검증. 사후 자료 혼입 금지.",
+      "scope": "관측일 이전에 기록한 모델별 예측을 같은 날짜 종가와 대조한다. 별도 검증 기간에 예측과 경보의 공통 표본으로 추가 지표 전후의 탐지·오경보·오차와 판단 변화를 비교한다.",
+      "remaining": [
+        "실제 사전 발행 여부와 지표 기여도 실증 및 운영수용 별도."
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-forecast-view.mjs",
+          "blob": "7818630e60e7212f7f1a410a8ac58df431876ad3"
+        },
+        {
+          "path": "src/ui/phase2-forecast-view-panel.mjs",
+          "blob": "fcc7e9f74ac29d8866895c5b2f80e52701ef346d"
+        },
+        {
+          "path": "tests/phase2-forecast-view.test.mjs",
+          "blob": "ab88a19913abb79cab9b80048728d9476094304b"
+        },
+        {
+          "path": "tests/forecast-view.browser.test.mjs",
+          "blob": "4942714aac548f3e4b5f1e2ac19905560362b266"
+        },
+        {
+          "path": "src/analysis/phase2-forecast-events.mjs",
+          "blob": "0c33dc06b9353a13a1b9217ddc92844ac51380f9"
+        },
+        {
+          "path": "tests/phase2-forecast-events.test.mjs",
+          "blob": "98aba37a3b023d74de3a0cf6d8bea327803ed707"
+        },
+        {
+          "path": "src/analysis/phase2-warning-review.mjs",
+          "blob": "65b4d0d815d5f1923fa134d78c4394ccc5e545c9"
+        },
+        {
+          "path": "src/analysis/phase2-signal-contribution.mjs",
+          "blob": "692581ff4e3bc5d37fd01dbea9e9d969753ed48f"
+        },
+        {
+          "path": "src/analysis/phase2-signal-holdout-contribution.mjs",
+          "blob": "4fa9f4cd0b14d808e24e79b1be580015b200332f"
+        },
+        {
+          "path": "src/ui/phase2-warning-review-panel.mjs",
+          "blob": "61b1534e8114f8e747fcb2d3209e730b3ed15fa9"
+        },
+        {
+          "path": "tests/phase2-signal-contribution.test.mjs",
+          "blob": "d5231a1447af41f00d4afca96237e538e4144a0d"
+        },
+        {
+          "path": "tests/phase2-signal-holdout-contribution.test.mjs",
+          "blob": "13bb125aef0871e5e29a14038b7dd83e837248e3"
+        },
+        {
+          "path": "tests/warning-review.browser.test.mjs",
+          "blob": "8e86149131af132f2deba45968c811aa1398dc2b"
+        }
+      ],
+      "ci": {
+        "runId": 51262580700,
+        "jobId": 158347954600,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact 7077316131b43cd8173d48335016c6683daec6aa · isolated UI suite. See 2437 for separate local and prior targeted evidence."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A"
+    },
+    {
+      "id": "25-59",
+      "stage": "D2",
+      "original": "예상 변동폭·예상기간·판단 근거 표시; 상세조건: 예측 기준일·대상 지수·기간·범위·무효화 조건·불확실성, 자료 부족 표시; 임의 확률 금지.",
+      "scope": "지수·기준일·대상 기간·근거·반론·무효화와 선택 입력한 기간 말 예상 범위 및 불확실성을 사전 보존한다. 관측 미완결은 비교를 보류하고 기간 중 사건 기준과 분리한다.",
+      "remaining": [
+        "실제 발행 범위와 불확실성 검증 및 운영수용 별도. 851 공동·회원/서버 부분 P5 보존."
+      ],
+      "evidence": [
+        {
+          "path": "model-review.html",
+          "blob": "6275917ec6815d1930ab88fb39a5e101dde374e5"
+        },
+        {
+          "path": "src/analysis/shared-directional-forecast-candidate.mjs",
+          "blob": "15b7a13399a427759f4812d6a0157bc795a05911"
+        },
+        {
+          "path": "src/analysis/shared-directional-tracking.mjs",
+          "blob": "c1da369208d3abd5c967b533915389f9656efda1"
+        },
+        {
+          "path": "src/ui/directional-tracking-panel.mjs",
+          "blob": "15dcd9db95b7295147b1b6016e0b0eac5139af20"
+        },
+        {
+          "path": "src/ui/directional-warning-review-panel.mjs",
+          "blob": "3f2a95543e8ee80d851e5dc83e2ef5230e3ec909"
+        },
+        {
+          "path": "tests/shared-directional-forecast-candidate.test.mjs",
+          "blob": "2875cc9c91c95feec71e6c1f3a5b68721cf00d60"
+        },
+        {
+          "path": "tests/shared-directional-tracking.test.mjs",
+          "blob": "3a746bf9bf1e95c148ad4f6dcf5957d506bf9fd7"
+        },
+        {
+          "path": "tests/warning-review.browser.test.mjs",
+          "blob": "8e86149131af132f2deba45968c811aa1398dc2b"
+        }
+      ],
+      "ci": {
+        "runId": 51262580700,
+        "jobId": 158347954600,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact 7077316131b43cd8173d48335016c6683daec6aa · isolated UI suite. See 2437 for separate local and prior targeted evidence."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A"
+    },
+    {
+      "id": "25-67",
+      "stage": "D2",
+      "original": "알림 이후 실제 시장변화 자동 추적; 상세조건: 1주·2주·1개월·3개월 등 기존 기간 기준으로 실제 NDX/SPX 변화 비교.",
+      "scope": "원래 지수·시점·계획이 같은 NDX 또는 SPX 후속 관측을 추가하면 5·10·20·60·120·240관측일과 기존 계획 종료일을 자동 재계산한다. 결측 보완과 충돌을 구분한다.",
+      "remaining": [
+        "실제 발령·공식 거래일 대조와 서버 자동 수집 및 운영수용 별도. 851 공동·회원/서버 부분 P5 보존."
+      ],
+      "evidence": [
+        {
+          "path": "model-review.html",
+          "blob": "6275917ec6815d1930ab88fb39a5e101dde374e5"
+        },
+        {
+          "path": "src/analysis/shared-directional-forecast-candidate.mjs",
+          "blob": "15b7a13399a427759f4812d6a0157bc795a05911"
+        },
+        {
+          "path": "src/analysis/shared-directional-tracking.mjs",
+          "blob": "c1da369208d3abd5c967b533915389f9656efda1"
+        },
+        {
+          "path": "src/ui/directional-tracking-panel.mjs",
+          "blob": "15dcd9db95b7295147b1b6016e0b0eac5139af20"
+        },
+        {
+          "path": "src/ui/directional-warning-review-panel.mjs",
+          "blob": "3f2a95543e8ee80d851e5dc83e2ef5230e3ec909"
+        },
+        {
+          "path": "tests/shared-directional-forecast-candidate.test.mjs",
+          "blob": "2875cc9c91c95feec71e6c1f3a5b68721cf00d60"
+        },
+        {
+          "path": "tests/shared-directional-tracking.test.mjs",
+          "blob": "3a746bf9bf1e95c148ad4f6dcf5957d506bf9fd7"
+        },
+        {
+          "path": "tests/warning-review.browser.test.mjs",
+          "blob": "8e86149131af132f2deba45968c811aa1398dc2b"
+        }
+      ],
+      "ci": {
+        "runId": 51262580700,
+        "jobId": 158347954600,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact 7077316131b43cd8173d48335016c6683daec6aa · isolated UI suite. See 2437 for separate local and prior targeted evidence."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A"
     }
   ],
   "pending": [
@@ -12966,12 +13306,12 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 271,
+    "developmentCompletionVerified": 277,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 271,
-      "B": 114,
-      "C": 102,
+      "A": 277,
+      "B": 111,
+      "C": 99,
       "D": 48
     }
   },
