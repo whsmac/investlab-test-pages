@@ -728,6 +728,16 @@ test('735 actual emulated touchscreen pan pinch and fullscreen landscape',async(
  const session=await c.newCDPSession(p);const touch=async(type,pts)=>session.send('Input.dispatchTouchEvent',{type,touchPoints:pts.map(([x,y,id])=>({x,y,id}))});const box=async()=>{await surface.scrollIntoViewIfNeeded();const z=await surface.boundingBox();return {x:z.x,y:Math.max(5,z.y)+Math.min(z.height,innerHeightSafe())*.4,w:z.width};};function innerHeightSafe(){return 350;}
  const pan=async cancelled=>{const z=await box();await touch('touchStart',[[z.x+z.w*.75,z.y,1]]);await touch('touchMove',[[z.x+z.w*.25,z.y,1]]);await touch(cancelled?'touchCancel':'touchEnd',[]);};
  const pinch=async(out)=>{const z=await box(),a=out?.12:.28,b=out?.28:.12,cx=z.x+z.w*.5;await touch('touchStart',[[cx-z.w*a,z.y,1],[cx+z.w*a,z.y,2]]);await touch('touchMove',[[cx-z.w*b,z.y,1],[cx+z.w*b,z.y,2]]);await touch('touchEnd',[]);};
+ const earlier=g.getByRole('button',{name:'이전 한 칸'}),later=g.getByRole('button',{name:'다음 한 칸'});
+ assert.ok((await earlier.boundingBox()).height>=48);
+ await earlier.tap();
+ assert.equal(await start.inputValue(),rows[19].date);
+ assert.equal(await end.inputValue(),rows[58].date);
+ assert.equal(await size(),40);
+ assert.equal(await g.locator('input[type=range]').getAttribute('aria-valuetext'),rows[19].date+' ~ '+rows[58].date);
+ await later.tap();
+ assert.equal(await start.inputValue(),rows[20].date);
+ assert.equal(await end.inputValue(),rows[59].date);
  const old=await start.inputValue();assert.equal(await surface.getAttribute('data-gesture'),'off');await pan(false);assert.equal(await start.inputValue(),old);
  await g.getByRole('button',{name:'그래프 조작 켜기'}).click();assert.equal(await surface.evaluate(n=>getComputedStyle(n).touchAction),'none');await pan(true);assert.equal(await start.inputValue(),old);await pan(false);assert.ok((await start.inputValue())>old);assert.equal(await size(),40);
  await pinch(true);const small=await size();assert.ok(small<40);await pinch(false);assert.ok((await size())>small);
