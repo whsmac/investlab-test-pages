@@ -50,3 +50,19 @@ test('shared references connect unrelated topics once, without exposing source t
  evidence.get(id(2))[1].entryId=id(5);
  assert.ok(!find().some(h=>h.record.id===id(2)));
 });
+
+test('search and timeline page after sorting and filtering without losing the 51st item',async()=>{
+ const {sharedLineageTimeline}=await import('../src/analysis/shared-lineage-timeline.mjs');
+ const many=[rows[0]];
+ for(let n=2;n<=54;n++)many.push({...rows[1],id:id(n),parent_ids:[id(1)],entry_kind:'feedback',created_at:'2024-01-04T00:00:00Z'});
+ const search=offset=>searchSharedWorkspace(many,{...opt,author:'B',offset}).hits.map(h=>h.record.id);
+ const history=offset=>sharedLineageTimeline(many,id(1),{...opt,kind:'feedback',offset}).rows.map(h=>h.record.id);
+ for(const list of [search,history]){
+  assert.equal(list(0).length,50);
+  assert.equal(list(50).length,3);
+  assert.equal(new Set([...list(0),...list(50)]).size,53);
+  assert.throws(()=>list(-1));
+ }
+ assert.deepEqual(search(50),[id(4),id(3),id(2)]);
+ assert.deepEqual(history(50),[id(52),id(53),id(54)]);
+});

@@ -10,8 +10,8 @@ const ranks=['urgent-review','priority-review','needs-context','routine-review']
 const text=r=>(r.title+' '+r.body).toLowerCase();
 function descendantMap(rows){const map=new Map(rows.map(r=>[r.id,[]]));for(const r of rows)for(const p of r.parent_ids)map.get(p)?.push(r);return map;}
 function descendants(map,id){const seen=new Set(),out=[],stack=[...(map.get(id)??[])];while(stack.length){const r=stack.pop();if(seen.has(r.id))continue;seen.add(r.id);out.push(r);stack.push(...(map.get(r.id)??[]));}return out;}
-export function searchSharedWorkspace(records,{query='',topic=null,ticker=null,author=null,module=null,from='',to='',dateField='created',sort='newest',includeDiscussion=false,asOf,limit=50,allowedIds=null,reviews=new Map(),domain=null,evidence=new Map()}={}){
- req(typeof query==='string'&&query.length<=200&&['created','published'].includes(dateField)&&['newest','discussion','priority'].includes(sort)&&typeof includeDiscussion==='boolean'&&Number.isInteger(limit)&&limit>=1&&limit<=100,'검색 조건 오류');
+export function searchSharedWorkspace(records,{query='',topic=null,ticker=null,author=null,module=null,from='',to='',dateField='created',sort='newest',includeDiscussion=false,asOf,limit=50,offset=0,allowedIds=null,reviews=new Map(),domain=null,evidence=new Map()}={}){
+ req(typeof query==='string'&&query.length<=200&&['created','published'].includes(dateField)&&['newest','discussion','priority'].includes(sort)&&typeof includeDiscussion==='boolean'&&Number.isInteger(limit)&&limit>=1&&limit<=100&&Number.isInteger(offset)&&offset>=0,'검색 조건 오류');
  req((!from||day(from))&&(!to||day(to))&&(!from||!to||from<=to),'검색 기간 오류');
  req(allowedIds===null||allowedIds instanceof Set,'열람 필터 오류');
  req(module===null||Object.hasOwn(SHARED_MODULES,module),'등록 화면 필터 오류');
@@ -34,7 +34,7 @@ if(allowedIds&&!allowedIds.has(r.id))continue;const date=dateField==='created'?k
   hits.push({record:r,direct,linked,attachmentMatch:matches.has(r.id),rank:rank<0?ranks.length:rank,activityAt:new Date(activity).toISOString()});
  }
  hits.sort((a,b)=>(sort==='priority'?a.rank-b.rank:0)||(sort==='discussion'?instant(b.activityAt)-instant(a.activityAt):0)||instant(b.record.created_at)-instant(a.record.created_at)||b.record.id.localeCompare(a.record.id));
- return {hits:hits.slice(0,limit),matched:hits.length,eligible:eligible.length,excluded:records.length-eligible.length,modelEligible:false};
+ return {hits:hits.slice(offset,offset+limit),matched:hits.length,eligible:eligible.length,excluded:records.length-eligible.length,modelEligible:false};
 }
 function eventKey(r){if(r.source_module!=='12')return null;const link=forecastReopenLink(r.body);const x=link?parseSharedCompose(link.slice(link.indexOf('#')))?.forecast:null;return x?.event?x.ticker+'|'+x.event:null;}
 // Evidence has already passed normalizeEvidence at entry or archive import.

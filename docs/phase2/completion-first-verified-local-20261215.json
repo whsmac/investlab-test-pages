@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-23",
-  "verifiedDevHead": "c7935a99ecbe086d80ae80861ad181a30f576fd6",
+  "verifiedDevHead": "084cff93834411e687a99557f8694abcf7355eb1",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -8994,6 +8994,136 @@
       "operationalAcceptance": "pending",
       "previousRoute": "B",
       "currentRoute": "A"
+    },
+    {
+      "id": "25-3",
+      "stage": "D9",
+      "original": "최신 자료 및 최근 토론 중심 게시물 표시; 상세조건: 등록일·최신 피드백 기준, 중요자료도 조회 가능.",
+      "scope": "등록·최근 토론 및 검토 중요도 순으로 현재 탭의 자료 표시.",
+      "remaining": [
+        "실회원·공동 서버·원문 이용권한·기기 동기화 및 운영수용 별도."
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/shared-workspace-search.mjs",
+          "blob": "495a427fb4255b38061becbbe8a9b8af385db222"
+        },
+        {
+          "path": "src/ui/shared-knowledge-demo-panel.mjs",
+          "blob": "0ba1531ef4c3dcc65ba7ff3159d5c23286e04492"
+        },
+        {
+          "path": "tests/shared-workspace-search.test.mjs",
+          "blob": "22cf1f91acebc42388cfe3d6fbae9386d83bdc5f"
+        },
+        {
+          "path": "tests/shared-knowledge-demo.browser.test.mjs",
+          "blob": "9cbf49f971d81930d8ea43e229c388a1b551a419"
+        },
+        {
+          "path": "src/ui/shared-priority-demo-panel.mjs",
+          "blob": "fdb6422459f097f231700bae260c3fa89a87ddc9"
+        },
+        {
+          "path": "src/analysis/shared-research-priority-review.mjs",
+          "blob": "7559144588e508fdff01c1c84e5da58b8d6a652f"
+        }
+      ],
+      "ci": {
+        "runId": 51229579667,
+        "jobId": 158239295281,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact 084cff93834411e687a99557f8694abcf7355eb1 · isolated UI checks including targeted unit and offline Chromium scenarios."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A"
+    },
+    {
+      "id": "25-4",
+      "stage": "D9",
+      "original": "자료 본문·의견·AI 답변 통합 키워드 검색; 상세조건: 제목·본문·의견·AI 답변·관련 텍스트 검색; 첨부 원문 검색은 추출 가능한 범위.",
+      "scope": "제목·본문·의견·AI 답변, 연결된 AI 문답과 출처·파일명 텍스트 검색.",
+      "remaining": [
+        "실회원·공동 서버·원문 이용권한·기기 동기화 및 운영수용 별도."
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/shared-workspace-search.mjs",
+          "blob": "495a427fb4255b38061becbbe8a9b8af385db222"
+        },
+        {
+          "path": "src/ui/shared-knowledge-demo-panel.mjs",
+          "blob": "0ba1531ef4c3dcc65ba7ff3159d5c23286e04492"
+        },
+        {
+          "path": "tests/shared-workspace-search.test.mjs",
+          "blob": "22cf1f91acebc42388cfe3d6fbae9386d83bdc5f"
+        },
+        {
+          "path": "tests/shared-knowledge-demo.browser.test.mjs",
+          "blob": "9cbf49f971d81930d8ea43e229c388a1b551a419"
+        }
+      ],
+      "ci": {
+        "runId": 51229579667,
+        "jobId": 158239295281,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact 084cff93834411e687a99557f8694abcf7355eb1 · isolated UI checks including targeted unit and offline Chromium scenarios."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A"
+    },
+    {
+      "id": "25-5",
+      "stage": "D9",
+      "original": "분야·기간·작성자별 검색 및 정렬; 상세조건: 16개 위험분야 및 연구주제, 등록일/발표일, 작성자, 최신/최근 토론/중요 순서.",
+      "scope": "연구주제·16개 검토 위험분야·기간·작성자 복합 필터와 최신·최근 토론·중요도 정렬.",
+      "remaining": [
+        "실회원·공동 서버·원문 이용권한·기기 동기화 및 운영수용 별도."
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/shared-workspace-search.mjs",
+          "blob": "495a427fb4255b38061becbbe8a9b8af385db222"
+        },
+        {
+          "path": "src/ui/shared-knowledge-demo-panel.mjs",
+          "blob": "0ba1531ef4c3dcc65ba7ff3159d5c23286e04492"
+        },
+        {
+          "path": "tests/shared-workspace-search.test.mjs",
+          "blob": "22cf1f91acebc42388cfe3d6fbae9386d83bdc5f"
+        },
+        {
+          "path": "tests/shared-knowledge-demo.browser.test.mjs",
+          "blob": "9cbf49f971d81930d8ea43e229c388a1b551a419"
+        },
+        {
+          "path": "src/ui/shared-priority-demo-panel.mjs",
+          "blob": "fdb6422459f097f231700bae260c3fa89a87ddc9"
+        },
+        {
+          "path": "src/analysis/shared-research-priority-review.mjs",
+          "blob": "7559144588e508fdff01c1c84e5da58b8d6a652f"
+        }
+      ],
+      "ci": {
+        "runId": 51229579667,
+        "jobId": 158239295281,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact 084cff93834411e687a99557f8694abcf7355eb1 · isolated UI checks including targeted unit and offline Chromium scenarios."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A"
     }
   ],
   "pending": [
@@ -9026,12 +9156,12 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 197,
+    "developmentCompletionVerified": 200,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 197,
+      "A": 200,
       "B": 141,
-      "C": 149,
+      "C": 146,
       "D": 48
     }
   },
