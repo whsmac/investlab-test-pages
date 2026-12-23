@@ -1,4 +1,5 @@
-import {groupNewRiskObservations,eventRiskStudy,readEventRiskPacket} from '../analysis/phase2-event-risk-study.mjs';
+import {groupNewRiskObservations} from '../analysis/phase2-event-risk-study.mjs';
+import {readStudyInput,studyWithScores} from '../analysis/event-domain-heatmap.mjs';
 const $=id=>document.getElementById(id),add=(p,t,s='')=>{const n=document.createElement(t);n.textContent=s;p.append(n);return n;};
 const fmt=n=>Number.isFinite(n)?n.toLocaleString('ko-KR',{maximumFractionDigits:3}):'—';
 const updateLabels={'initial':'첫 기준시점','resumed':'검토 재개','new-observation':'새 관측일','latest-revised':'최신값 수정','comparison-revised':'비교 근거 수정','carried':'동일 관측 유지','unavailable':'비교 불가'};
@@ -26,7 +27,52 @@ function renderEvidence(cell,i){
  add(d,'p','입력 선언 · 원문 및 최초 가용시각 독립 미검증');
 }
 let packet=null,event=null,epoch=0;
-function wipe(){$('erCohorts')?.remove();for(const id of ['erMatrix','erIndicators','erDetail'])$(id).replaceChildren();$('erCheckpoint').replaceChildren();$('erCheckpoint').disabled=true;$('erDomain').replaceChildren();$('erDomain').disabled=true;}
+function drawHeatmap({columns,rows}){
+ const box=add($('erStatus').parentElement,'section');
+ box.id='erHeatmap';
+ $('erStatus').after(box);
+ add(box,'h4','사건 전 분야별 연구점수');
+ add(box,'p','진할수록 높은 점수입니다. 0~100점 중 20점 간격으로 표시합니다. 빈 기록은 0점으로 계산하지 않습니다. 점수를 누르면 해당 분야의 근거가 열립니다.');
+ add(box,'p','같은 방법으로 평가한 인접 시점만 비교합니다. 동반 상승은 같은 구간의 점수 상승이며 실제 동시 발생이나 급락 확률을 뜻하지 않습니다.');
+ const wrap=add(box,'div');wrap.className='wave-scroll';
+ const table=add(wrap,'table');table.className='er-matrix';
+ const head=add(add(table,'thead'),'tr');
+ add(head,'th','분야');
+ for(const c of columns)add(head,'th',c.label).scope='col';
+ const body=add(table,'tbody');
+ const reasons={'not-declared':'미입력','indicator-unavailable':'자료 부족','component-missing':'점수 누락','history-incomplete':'이력 부족','evidence-missing':'근거 부족','evidence-unavailable':'근거 미확인'};
+ const detail=add(box,'div');detail.id='erScoreDetail';detail.tabIndex=-1;detail.style.overflowWrap='anywhere';
+ detail.setAttribute('aria-live','polite');
+ for(const row of rows){
+  const tr=add(body,'tr');add(tr,'th',row.label).scope='row';
+  row.cells.forEach((cell,i)=>{
+   const c=columns[i],td=add(tr,'td');
+   if(cell.score===null){td.textContent=reasons[cell.reason]??cell.reason;return;}
+   const button=add(td,'button',fmt(cell.score));button.type='button';
+   const n=Math.min(4,Math.floor(cell.score/20));
+   button.style.cssText='min-width:44px;min-height:44px;background:'+['#fff4da','#ffd295','#ffab62','#ab421f','#762031'][n]+';color:'+(n<3?'#231615':'white');
+   button.setAttribute('aria-label',row.label+' '+c.label+' '+fmt(cell.score)+'점 근거');
+   button.onclick=()=>{
+    $('erCheckpoint').value=c.label;$('erDomain').value=row.id;
+    $('erDomain').dispatchEvent(new Event('change'));
+    detail.replaceChildren();
+    add(detail,'h4',row.label+' · '+c.label+' · '+fmt(cell.score)+'점');
+    add(detail,'p',c.asOf+' · 평가 방법 '+c.method);
+    add(detail,'p',cell.change===null?'직전 비교 보류 · 첫 시점, 자료 부족 또는 방법 변경':
+     '직전 대비 '+fmt(cell.change)+'점 · 하루 평균 '+fmt(cell.rate)+'점 · 연속 상승 표본 간격 '+cell.span+'일');
+    const a=cell.domain.components;
+    add(detail,'p','수준 '+fmt(a.level)+' · 속도 '+fmt(a.speed)+' · 가속도 '+fmt(a.acceleration)+' · 지속 '+fmt(a.duration)+' · 동시성 '+fmt(a.cooccurrence));
+    for(const [key,name] of [['support','지지'],['counter','반대']])
+     for(const ref of cell.domain[key])add(detail,'p',name+' · '+ref.indicatorId+' '+ref.note);
+    detail.focus();
+   };
+  });
+ }
+ const totals=add(add(table,'tfoot'),'tr');add(totals,'th','상승 / 비교 가능').scope='row';
+ for(const c of columns)add(totals,'td',c.comparable?c.rising+'/'+c.comparable:'—');
+ add(box,'h4','지표 자료 확보율');
+}
+function wipe(){$('erHeatmap')?.remove();$('erCohorts')?.remove();for(const id of ['erMatrix','erIndicators','erDetail'])$(id).replaceChildren();$('erCheckpoint').replaceChildren();$('erCheckpoint').disabled=true;$('erDomain').replaceChildren();$('erDomain').disabled=true;}
 function reset(){++epoch;packet=null;$('erFile').value='';wipe();$('erStatus').textContent='위험지표 자료 미연결 · 위험판단 보류';}
 export function setRiskStudyEvent(e,{clearPacket=false}={}){
  event=e?{date:e.date,ticker:e.ticker,id:e.id}:null;if(clearPacket){reset();$('erConsent').checked=false;$('erFile').disabled=true;}
@@ -35,8 +81,8 @@ export function setRiskStudyEvent(e,{clearPacket=false}={}){
 function render(){
  wipe();if(!event||!packet||!$('erConsent').checked){$('erStatus').textContent=event?event.ticker+' · 사건 '+event.id+' · '+event.date+' · 위험지표 자료 미연결 · 위험판단 보류':'위험지표 자료 미연결 또는 사건 미선택 · 위험판단 보류';return;}
  try{
-  const r=eventRiskStudy(packet,{consent:true,eventDate:event.date,asOf:new Date().toISOString()});
-  $('erStatus').textContent=event.ticker+' · 사건 '+event.id+' · '+event.date+' · UTC 전일 종료까지의 입력자료 검토 · 독립 검증 0건 · 위험점수 없음'+(r.checkpointScope.some(c=>!c.inScope)?' · 2000년 이전 기준시점 제외':'');
+  const r=studyWithScores(packet,{ticker:event.ticker,consent:true,eventDate:event.date,asOf:new Date().toISOString()});
+  $('erStatus').textContent=event.ticker+' · 사건 '+event.id+' · '+event.date+' · UTC 전일 종료까지의 입력자료 검토 · 독립 검증 0건 · '+(r.heatmap?'미검증 연구점수만 표시':'위험점수 없음')+(r.checkpointScope.some(c=>!c.inScope)?' · 2000년 이전 기준시점 제외':'');
   for(const d of r.domains){const tr=add($('erMatrix'),'tr');tr.dataset.riskDomain=d.id;add(tr,'th',d.label).scope='row';for(const [index,c] of d.cells.entries()){if(c.scope==='outside-research-period'){const td=add(tr,'td','범위 밖');td.dataset.coverage='none';td.dataset.scope='outside-research-period';continue;}const td=add(tr,'td');
    const checkpoint=r.checkpointScope[index].label;
    const button=add(td,'button',c.available+'/'+d.expected);
@@ -51,7 +97,7 @@ function render(){
    td.dataset.coverage=c.available===0?'none':c.available===d.expected?'full':'partial';td.title='검토 가능 '+c.available+' / 오래된 '+c.stale+' / 미확보 '+c.unavailable;add(td,'small','↑'+c.increasing+' ↓'+c.decreasing+' ='+c.unchanged+' ?'+c.unknown);add(td,'small','새 '+c.updates['new-observation']+' · 수정 '+(c.updates['latest-revised']+c.updates['comparison-revised'])+' · 유지 '+c.updates.carried);}}
   const select=$('erCheckpoint');for(const s of r.snapshots)select.append(new Option(s.label+' · '+s.asOf.slice(0,10),s.label));select.value=r.snapshots.at(-1).label;select.disabled=false;
   const domain=$('erDomain');domain.append(new Option('전체 16개 위험분야','all'));for(const d of r.domains)domain.append(new Option(d.label+' ('+d.id+')',d.id));domain.disabled=false;
-  const draw=()=>{const s=r.snapshots.find(x=>x.label===select.value);$('erIndicators').replaceChildren();$('erDetail').textContent='자료 가용 기준 '+s.asOf+' · '+(domain.value==='all'?'전체 16개 분야':r.domains.find(d=>d.id===domain.value).label)+' · ↑↓는 원수치 변화이며 위험 악화/개선을 뜻하지 않습니다.';
+  const draw=()=>{$('erScoreDetail')?.replaceChildren();const s=r.snapshots.find(x=>x.label===select.value);$('erIndicators').replaceChildren();$('erDetail').textContent='자료 가용 기준 '+s.asOf+' · '+(domain.value==='all'?'전체 16개 분야':r.domains.find(d=>d.id===domain.value).label)+' · ↑↓는 원수치 변화이며 위험 악화/개선을 뜻하지 않습니다.';
    for(const tr of $('erMatrix').rows)for(const b of tr.querySelectorAll('button')){
     const active=tr.dataset.riskDomain===domain.value&&b.dataset.checkpoint===select.value;
     b.setAttribute('aria-pressed',String(active));b.style.outline=active?'2px solid currentColor':'';
@@ -96,8 +142,13 @@ function render(){
     if(first)add(cell,'p','선택 시점까지 첫 원수치 변화 확인 '+first.label+' · '+(first.direction==='increasing'?'상승':'하락')+' · 관측일 '+first.observed+' · 비교값 모두 가용 '+first.availableAt+' · 사건일 UTC 자정 전 '+fmt(first.leadHours)+'시간 · 실제 위험징후 발생일 미확인').dataset.firstRiskChange=i.id;
     renderEvidence(cell,i);}
   };select.onchange=domain.onchange=draw;draw();
+  if(r.heatmap)drawHeatmap(r.heatmap);
  }catch(e){$('erStatus').textContent='분석 보류: '+e.message;}
 }
 $('erConsent').onchange=()=>{reset();$('erFile').disabled=!$('erConsent').checked;render();};
 $('erClear').onclick=()=>{$('erConsent').checked=false;$('erFile').disabled=true;reset();};
-$('erFile').onchange=async()=>{const f=$('erFile').files[0];reset();const token=epoch;try{if(!f||f.size>4000000||!$('erConsent').checked)throw Error('파일 및 이용조건 확인');const raw=JSON.parse(await f.text());if(token!==epoch||!$('erConsent').checked)return;readEventRiskPacket(raw,{consent:true});packet=raw;render();}catch(e){if(token===epoch)$('erStatus').textContent='등록 보류: '+e.message;}};
+$('erFile').onchange=async()=>{const f=$('erFile').files[0];reset();const token=epoch;try{if(!f||f.size>4000000||!$('erConsent').checked)throw Error('파일 및 이용조건 확인');const raw=JSON.parse(await f.text());if(token!==epoch||!$('erConsent').checked)return;readStudyInput(raw,true);packet=raw;render();}catch(e){if(token===epoch)$('erStatus').textContent='등록 보류: '+e.message;}};
+
+const guide=add($('erStudy'),'p','지표만 볼 때는 기존 V1 파일을 사용하세요. 연구점수 히트맵은 V2 파일에서 열립니다. risk에 기존 V1 자료, reviews에 같은 지수의 분야별 구성점수 기록을 넣으세요. 시각은 각 기준일 UTC 23:59:59.999Z입니다.');
+guide.className='muted';
+$('erStatus').before(guide);

@@ -1,3 +1,4 @@
+import {scoredEvent} from './fixtures/event-domain-scores.mjs';
 import test from 'node:test';import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';import path from 'node:path';import {chromium} from 'playwright';
 import {discoverStructuralRisk} from '../src/analysis/phase2-structural-risk-discovery.mjs';
@@ -62,6 +63,22 @@ test('344 event risk-domain detail for selected structural case',async()=>{
  assert.equal(await page.locator('[data-first-risk-change]').count(),0);
  assert.equal(await page.locator('[data-checkpoint-pair]').count(),0);
  assert.match(await page.locator('#erDetail').textContent(),/첫 기준시점/);
+ const uploadScore=packet=>page.locator('#erFile').setInputFiles({name:'scores.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(packet))});
+ await uploadScore(scoredEvent(expected[0].qualificationDate));
+ const scores=page.locator('#erHeatmap');
+ await scores.waitFor({timeout:5000});
+ assert.equal(await scores.locator('tbody tr').count(),16);
+ assert.equal(await scores.locator('button').count(),12);
+ await scores.locator('button').last().click();
+ assert.equal(await page.locator('#erDomain').inputValue(),'R16');
+ assert.match(await page.locator('#erScoreDetail').textContent(),/100점.*13일.*가상 반대/);
+ await page.locator('#erCheckpoint').selectOption('D-7');
+ assert.equal(await page.locator('#erScoreDetail').textContent(),'');
+ await page.locator('#erConsent').uncheck();
+ assert.equal(await scores.count(),0);
+ await page.locator('#erConsent').check();
+ await uploadScore(risk);
+ await page.waitForFunction(()=>!document.querySelector('#erDomain').disabled);
  await page.evaluate(async()=>{const m=await import('/src/ui/phase2-event-risk-study-panel.mjs');m.setRiskStudyEvent({date:'2000-01-03',ticker:'NDX',id:'synthetic-boundary'});});
  assert.equal(await page.locator('#erMatrix button').count(),16);assert.equal(await page.locator('#erCheckpoint option').count(),1);assert.equal(await page.locator('#erMatrix td[data-scope="outside-research-period"]').count(),80);
  assert.match(await page.locator('#erStatus').textContent(),/2000년 이전 기준시점 제외/);

@@ -1,3 +1,4 @@
+import "./event-domain-heatmap.test.mjs";
 import test from 'node:test';import assert from 'node:assert/strict';
 import {eventRiskStudy} from '../src/analysis/phase2-event-risk-study.mjs';
 const row=(date,value,release=date,extra={})=>({seriesId:'I10',sourceId:'fixture',versionId:'v1',value,observationDate:date,publishedAt:release+'T12:00:00Z',availableAt:release+'T12:00:00Z',evidenceRef:'synthetic',firstAvailableVerified:true,...extra});
