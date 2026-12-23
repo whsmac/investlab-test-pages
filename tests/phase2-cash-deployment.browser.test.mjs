@@ -126,6 +126,12 @@ test('22-9 observation checkpoint uses prior institution statements only',async(
  const statement=at('lhChart').locator('[data-policy-date="2023-09-20"]');
  assert.equal(await statement.count(),1);
  assert.equal(await at('lhChart').locator('[data-policy-observed]').count(),0);
+ await at('lhPast').selectOption('2');
+ const earlier=at('lhChart').locator('[data-policy-date="2022-03-16"]');
+ assert.equal(await earlier.count(),1);
+ assert.equal(await at('lhChart').locator('[data-policy-date="2024-08-14"]').count(),0);
+ await at('lhPast').selectOption('1');
+ assert.equal(await earlier.count(),0);
  await at('lhShowHistory').uncheck();
  assert.equal(await statement.count(),0);
  await at('lhShowHistory').check();

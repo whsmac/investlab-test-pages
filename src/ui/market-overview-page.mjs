@@ -39,7 +39,7 @@ function refreshExpandedChart(t,surface,visible){
  expandedRefresh.set(t,refresh);refresh();
 }
 function renderEventChart(t,surface,rows,series,options){
- options={...options,onPlot:statementTracker(rows)};
+ options={...options,onPlot:statementTracker(rows,{ticker:t})};
  const list=$('oeList'+t);list.replaceChildren();let events=[];
  // Keep the fixed summary intact; chart extrema follow the actual displayed range.
  const valid=rows.filter(r=>Number.isFinite(r.close)&&r.close>0);

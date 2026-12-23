@@ -1,4 +1,4 @@
-import {statementDates} from '../analysis/phase2-statement-dates.mjs';
+import {marketDateGroups} from '../analysis/phase2-statement-dates.mjs';
 // Separate historical references from error attribution and event-anchor selection.
 const tag=(parent,name,text)=>{
  const el=document.createElement(name);
@@ -16,7 +16,7 @@ export function showStatementDates(root,graph,events,{x,y,top,bottom,markers=tru
  else panel.dataset.policyDates='';
  panel.style.overflowWrap='anywhere';
  tag(panel,'summary',(extra?'주요 경제 발표·휴장 기록 · ':'미 연준 금리 결정 · 보관 발표 ')+events.length+'건');
- tag(panel,'p','뉴욕 현지 날짜 기준 일부 기록입니다. '+(markers?'금색 세로선은 사건일, 원은 같은 날의 관측 위치입니다. ':'')+'예측오차의 원인이나 당시 이용 가능성을 확인한 자료는 아닙니다.');
+ tag(panel,'p','뉴욕 현지 날짜 기준 일부 기록입니다. '+(markers?'금색 세로선은 사건일, 원은 같은 날의 관측 위치입니다. ':'')+(markers&&models.length?'보라색 사각형은 같은 날의 입력 전망점입니다. ':'')+'예측오차의 원인이나 당시 이용 가능성을 확인한 자료는 아닙니다.');
  const group=document.createElementNS(graph.namespaceURI,'g');
  group.setAttribute('pointer-events','none');
  group.setAttribute('aria-hidden','true');
@@ -35,7 +35,7 @@ export function showStatementDates(root,graph,events,{x,y,top,bottom,markers=tru
   const block=tag(panel,'div','');
   const closed=e.kind==='closed';
   const label=closed?'나스닥 휴장':e.kind==='cpi'?'미국 소비자물가 발표':e.kind==='employment'?'미국 고용 발표':e.kind==='fomc'?'미 연준 금리 '+(e.changeBp>0?'인상':'인하')+' '+Math.abs(e.changeBp)/100+'%p':'';
-  const title=extra?e.date+' · '+label:e.date+(!Number.isFinite(xx)?' (날짜 좌표 없음)':'')+' · '+names[e.action]+(e.changeBp?' '+Math.abs(e.changeBp)/100+'%p':'')+' · '+e.lowerPct+'~'+e.upperPct+'%';
+  const title=extra?e.date+(!Number.isFinite(xx)?' (날짜 좌표 없음)':'')+' · '+label:e.date+(!Number.isFinite(xx)?' (날짜 좌표 없음)':'')+' · '+names[e.action]+(e.changeBp?' '+Math.abs(e.changeBp)/100+'%p':'')+' · '+e.lowerPct+'~'+e.upperPct+'%';
   const toggle=tag(block,'button',title);
   toggle.type='button';
   toggle.style.cssText='min-height:48px;font-size:17px;max-width:100%;white-space:normal;text-align:left';
@@ -50,7 +50,12 @@ export function showStatementDates(root,graph,events,{x,y,top,bottom,markers=tru
   }
   if(describeSession)describeSession(tag(detail,'p',''),e.date);
   for(const m of models)for(const p of m.points){
-   if(p.date===e.date&&Number.isFinite(p.value))tag(detail,'p',m.label+' · 입력 전망 '+fmt(p.value));
+   if(p.date!==e.date||!Number.isFinite(p.value))continue;
+   tag(detail,'p',m.label+' · 입력 전망 '+fmt(p.value));
+   if(path&&Number.isFinite(y(p.value)))mark('rect',{
+    x:xx-6,y:y(p.value)-6,width:12,height:12,fill:'none',stroke:'#cfadff','stroke-width':1.7,
+    'data-policy-forecast':e.date,'data-policy-series':m.label
+   });
   }
   const link=tag(detail,'a',closed?'나스닥 휴장 공지 열기':extra?'공식 발표 원문 열기':'미 연준 발표 원문 열기');
   link.href=e.sourceUrl??e.statementUrl;link.target='_blank';link.rel='noopener noreferrer';
@@ -75,14 +80,16 @@ export function showStatementDates(root,graph,events,{x,y,top,bottom,markers=tru
 }
 
 // A tracker spaces observations by index. Without a matching row, only list the date.
-export function statementTracker(rows,{through=rows.at(-1)?.date,prices=rows,returnChart=false}={}){
+export function statementTracker(rows,{ticker,through=rows.at(-1)?.date,prices=rows,returnChart=false}={}){
  if(!rows.length||!prices.length)return null;
  const from=rows[0].date,to=rows.at(-1).date;
  const plotted=new Set(rows.map(p=>p.date));
  const observed=prices.filter(p=>plotted.has(p.date)).map(p=>({date:p.date,value:p.close}));
- const events=statementDates({from,to,observed,baseDate:through,asOf:new Date().toISOString()});
- if(!events.length)return null;
+ const groups=marketDateGroups({ticker,from,to,observed,baseDate:through,asOf:new Date().toISOString()});
+ if(!groups.some(events=>events.length))return null;
  const returns=returnChart?new Map(rows.map(p=>[p.date,p.actual])):null;
- return (root,graph,axis)=>showStatementDates(root,graph,events,{...axis,
-  plottedValue:e=>returns&&e.value!==null?returns.get(e.date):e.value});
+ return (root,graph,axis)=>{
+  for(const events of groups)showStatementDates(root,graph,events,{...axis,
+   plottedValue:e=>returns&&e.value!==null?returns.get(e.date):e.value});
+ };
 }

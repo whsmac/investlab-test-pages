@@ -1,4 +1,4 @@
-import {statementDates} from '../analysis/phase2-statement-dates.mjs';
+import {marketDateGroups} from '../analysis/phase2-statement-dates.mjs';
 import {showStatementDates} from './phase2-statement-dates.mjs';
 import {researchIndexLabel,researchModelLabel,researchObservationPeriod} from './phase2-research-display.mjs';
 import {reviewShockReleases} from '../analysis/phase2-shock-releases.mjs';
@@ -199,8 +199,8 @@ function render(){
  if($('lhShowHistory').checked){drawHistoricalEventMarkers(g,events.filter(inWindow),x,t,h-b,(e,group)=>historicalEvents.select(e,group));const expandedLayer=el('g',{'data-expanded-event-layer':''});drawHistoricalEventMarkers(expandedLayer,expandedEvents.filter(inWindow),x,t+24,h-b,(e,group)=>expandedCandidates.select(e,group));g.append(expandedLayer);}
  target.append(g);
  if($('lhShowHistory').checked){
-  const events=statementDates({from,to,asOf:new Date().toISOString(),baseDate:r.baseDate,observed:segments.flat()});
-  showStatementDates(target,g,events,{x,y,top:t,bottom:h-b,
+  const groups=marketDateGroups({ticker:history.ticker,from,to,asOf:new Date().toISOString(),baseDate:r.baseDate,observed:segments.flat()});
+  for(const events of groups)showStatementDates(target,g,events,{x,y,top:t,bottom:h-b,
    models:model?[{label:model.seriesId+' · v'+model.version,points:modelPoints}]:[]});
  }
  }});

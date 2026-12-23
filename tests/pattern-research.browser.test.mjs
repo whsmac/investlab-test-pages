@@ -222,6 +222,13 @@ test('827 explicit pattern episode history is preserved on date change, private 
  await p.locator('#batchPattern').click();
  await p.locator('#batchPatternStatus').filter({hasText:'늦은 분석일'}).waitFor({timeout:3000});
  assert.equal(await p.locator('#fixedCaseRows tr').count(),5);
+ const release=rows.findIndex(x=>x.date==='2024-08-14');
+ await set(release-40,release-4);
+ const outcome=p.locator('#actualOutcomeChart');
+ assert.equal(await outcome.locator('[data-policy-date]').count(),0);
+ await p.locator('#revealOutcome').evaluate(el=>el.click());
+ await outcome.locator('[data-policy-observed="2024-08-14"]').waitFor({state:'attached',timeout:5000});
+ assert.match(await outcome.locator('[data-market-dates]').textContent(),/소비자물가.*2024-07/s);
  assert.deepEqual(errors,[]);
 
  }finally{await c.close();}}finally{await b.close();}

@@ -68,3 +68,11 @@ export function additionalMarketDates({from,to,ticker,observed,asOf}){
  }
  return events.sort((a,b)=>a.date.localeCompare(b.date));
 }
+
+// The displayed interval and the research cutoff both constrain every overlay.
+export function marketDateGroups({from,to,baseDate=to,asOf,observed,ticker}){
+ const end=to<baseDate?to:baseDate;
+ if(from>end)return [[],[]];
+ const range={from,to:end,asOf,observed};
+ return [statementDates(range),['NDX','SPX'].includes(ticker)?additionalMarketDates({...range,ticker}):[]];
+}

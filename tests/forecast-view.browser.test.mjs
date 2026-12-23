@@ -722,6 +722,13 @@ test('24-16/17 archived rate statement is separate from uploaded events and pric
   await panel.locator('button').press('Enter');
   assert.match(await panel.innerText(),/동결.*발표일 입력 지수 105.*입력 전망 103/s);
   assert.match(await panel.locator('a').getAttribute('href'),/monetary20230920a.htm$/);
+  const squares=chart.locator('[data-policy-forecast="2023-09-20"]');
+  const targets=chart.locator('[data-fv-point="2023-09-20"]');
+  assert.ok(await targets.count()>1);
+  assert.equal(await squares.count(),await targets.count());
+  for(let i=0;i<await targets.count();i++){
+   for(const axis of ['x','y'])assert.ok(Math.abs(Number(await squares.nth(i).getAttribute(axis))+6-Number(await targets.nth(i).getAttribute('c'+axis)))<1e-6);
+  }
   const session=panel.locator('[data-policy-session]');
   assert.ok(await session.isHidden());
   await p.locator('#fvSessions > summary').click();
@@ -737,6 +744,7 @@ test('24-16/17 archived rate statement is separate from uploaded events and pric
   await p.locator('#feShowMarkers').evaluate(n=>n.click());
   assert.equal(await marker.count(),0);
   assert.equal(await panel.count(),1);
+  assert.equal(await squares.count(),0);
   await p.locator('#feShowMarkers').evaluate(n=>n.click());
   assert.equal(await marker.count(),1);
   await p.locator('#fvTo').fill('2023-09-19');

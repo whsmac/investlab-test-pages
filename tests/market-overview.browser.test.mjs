@@ -41,6 +41,15 @@ test('overview distinguishes real fixed research from optional fixture prices an
   }finally{host.remove();}
  });
  assert.deepEqual(coordinateCheck,[true,true,0,true]);
+ const holiday=await page.evaluate(async()=>{
+  const {statementTracker}=await import('./src/ui/phase2-statement-dates.mjs');
+  const prices=['2025-01-08','2025-01-10'].map(date=>({date,close:100}));
+  const node=document.createElement('div'),graph=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  statementTracker(prices,{ticker:'NDX'})(node,graph,{x:()=>null,y:()=>null,top:0,bottom:100});
+  return [node.textContent,graph.childElementCount,statementTracker(prices,{ticker:'SPX'})===null];
+ });
+ assert.match(holiday[0],/2025-01-09.*날짜 좌표 없음.*나스닥 휴장.*2025-01-08.*2025-01-10/s);
+ assert.equal(holiday[2],true);
  const policy=page.locator('#chartNDX [data-policy-date="2020-03-03"]');
  assert.equal(await policy.count(),1);
  assert.equal(await page.locator('#chartNDX [data-policy-observed="2020-03-03"]').count(),1);

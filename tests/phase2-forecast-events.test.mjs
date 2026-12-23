@@ -317,3 +317,15 @@ test('24-17 two closed dates stay separate, conflicting quotes never supply adja
  const narrow=additionalMarketDates({...opts,from:'2012-10-30',to:'2012-10-30'});
  assert.equal(narrow.length,1);assert.equal(narrow[0].prior,null);assert.equal(narrow[0].next,null);
 });
+
+import {marketDateGroups} from '../src/analysis/phase2-statement-dates.mjs';
+test('24-16 shared overlay respects the analysis cutoff across both collections',()=>{
+ const scope={from:'2023-09-20',to:'2025-01-10',asOf:'2025-02-01T00:00:00Z',ticker:'NDX',
+  observed:[{date:'2024-08-14',value:100},{date:'2024-09-06',value:200}]};
+ const dates=options=>marketDateGroups({...scope,...options}).flat().map(e=>e.date).sort();
+ assert.deepEqual(dates({baseDate:'2023-09-19'}),[]);
+ assert.deepEqual(dates({baseDate:'2024-08-14'}),['2023-09-20','2024-08-14']);
+ assert.deepEqual(dates({ticker:'SPX'}),['2023-09-20','2024-08-14','2024-09-06','2024-09-18']);
+ assert.equal(dates({}).at(-1),'2025-01-09');
+ assert.equal(marketDateGroups({...scope,baseDate:'2025-01-09'})[1].at(-1).next,null);
+});

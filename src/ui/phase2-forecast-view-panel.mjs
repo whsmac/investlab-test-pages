@@ -1,4 +1,4 @@
-import {statementDates,eventDisplayClock,additionalMarketDates} from '../analysis/phase2-statement-dates.mjs';
+import {marketDateGroups,eventDisplayClock} from '../analysis/phase2-statement-dates.mjs';
 import {showStatementDates} from './phase2-statement-dates.mjs';
 import {researchModelLabel} from './phase2-research-display.mjs';
 import {mountCommonPerformance,mountLinkedWarning,showSelectedPerformance} from './phase2-forecast-linked-performance.mjs';
@@ -171,8 +171,7 @@ function drawForecastWindow(v,root,from,to){
  const series=v.series.map(s=>({...s,visiblePoints:s.visiblePoints.filter(inWindow)})).filter(s=>s.visiblePoints.length);
  const expandedMarkers=expandedForecastProject?.(observed,{isValid:r=>Number.isFinite(r.value)&&r.value>0}).markers??[];
  const all=[...observed.map(p=>p.value),...series.flatMap(s=>s.visiblePoints.map(p=>p.predicted))];
- const statements=statementDates({from,to,asOf:eventClock.asOf,observed});
- const extras=additionalMarketDates({from,to,ticker:$('fvTicker').value,observed,asOf:eventClock.asOf});
+ const [statements,extras]=marketDateGroups({from,to,ticker:$('fvTicker').value,observed,asOf:eventClock.asOf});
  if(!all.length&&!visibleEvents.length&&!statements.length&&!extras.length){line(root,'p','선택한 표시 날짜 범위의 자료 없음');return;}
  if(!all.length)line(root,'p','지수·예측값 미확보 · 사건 날짜만 표시 (가격축 없음)');
  // Do not invent intermediate forecast points. Connecting supplied points is only a visual guide.
