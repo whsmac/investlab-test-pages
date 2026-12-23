@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-24",
-  "verifiedDevHead": "cf818dacd010a2c7ed0710153a1b498042b5a020",
+  "verifiedDevHead": "10650de01f0d9952b27ab2a5fdb89980c5f5abaa",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -17174,6 +17174,130 @@
       "operationalAcceptance": "pending",
       "previousRoute": "B",
       "currentRoute": "A"
+    },
+    {
+      "id": "25-41",
+      "stage": "D9",
+      "original": "회의자료 인쇄·PDF 저장·복사 및 공유; 상세조건: 웹/텍스트 복사/브라우저 A4 인쇄 및 PDF 기본 기능 우선; 별도 고급 엔진 없음.",
+      "scope": "단독 사용자 회의자료의 웹 열람·텍스트 복사와 브라우저 A4 인쇄·PDF, 선택 회의별 공유용 요약 미리보기와 텍스트 파일 저장. 회의결과·과제는 선택 포함",
+      "remaining": [
+        "합성 자료로 확인. 실제 제3자 전달, 공동 서버 공유, 물리 출력과 운영수용은 미확인"
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/shared-report-discussion-summary.mjs",
+          "blob": "e019925f8ccf68471e758bd2d44973df5fe70e9e"
+        },
+        {
+          "path": "src/analysis/shared-report-demo.mjs",
+          "blob": "85d637853634c2122b43c0b1ec40397e64f5b862"
+        },
+        {
+          "path": "src/analysis/shared-report-copy.mjs",
+          "blob": "b9d25610e7b8fc1150db0e87e896e177ef9df642"
+        },
+        {
+          "path": "src/analysis/shared-meeting-followup.mjs",
+          "blob": "b39e4a524cb27cec2b60e6b4e6573e9a87d23822"
+        },
+        {
+          "path": "src/ui/shared-meeting-followup-panel.mjs",
+          "blob": "230a202d187ad32e922dcc82edf5781c49bee86e"
+        },
+        {
+          "path": "src/ui/shared-report-demo-panel.mjs",
+          "blob": "6f0e25313b5c95cb34c9aa9d5b7898c34bfa7668"
+        },
+        {
+          "path": "assets/knowledge-center.css",
+          "blob": "3103d3e5538996039123a7af21a064a6c3f5a028"
+        },
+        {
+          "path": "tests/shared-report-demo.browser.test.mjs",
+          "blob": "1449e593f08c8abbc2f37bb50ac8a2a5e7252e3f"
+        },
+        {
+          "path": "tests/shared-meeting-followup.test.mjs",
+          "blob": "0577643ce2d2e011017093ecabde5b2d2d520a62"
+        },
+        {
+          "path": "tests/shared-report-copy.test.mjs",
+          "blob": "6167b377b5d7dea420e9a573b839ccef01da3db9"
+        }
+      ],
+      "ci": {
+        "runId": 51430562037,
+        "jobId": 158922091583,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact 10650de01f0d9952b27ab2a5fdb89980c5f5abaa · 320·390·1280px 미리보기와 복사·파일·인쇄 일치, A4 PDF, 결과 포함 해제와 인쇄 화면 삭제 · 2920차 판정 기록 참조."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A"
+    },
+    {
+      "id": "25-93",
+      "stage": "D9",
+      "original": "기존 공통 기능 재사용을 통한 개발 및 운영 부담 최소화; 상세조건: 25-24~45는 간단 자료 선택/요약/연결/이력 범위로 적용, 월간 고급 생성 없음. 시장예측 연구 및 검증 우선.",
+      "scope": "주간·월간·지정 기간 보고서의 선택·요약·이력과 회의 원본 조회 재사용. 저장·화면·복사에서 동일한 의견 연결 함수를 사용하고 공통 인쇄 경로로 출력",
+      "remaining": [
+        "개인 로컬 구현 범위. 서버 DB·회원 협업과 실제 발송, 운영비·부하 검증은 별도 보류"
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/shared-report-discussion-summary.mjs",
+          "blob": "e019925f8ccf68471e758bd2d44973df5fe70e9e"
+        },
+        {
+          "path": "src/analysis/shared-report-demo.mjs",
+          "blob": "85d637853634c2122b43c0b1ec40397e64f5b862"
+        },
+        {
+          "path": "src/analysis/shared-report-copy.mjs",
+          "blob": "b9d25610e7b8fc1150db0e87e896e177ef9df642"
+        },
+        {
+          "path": "src/analysis/shared-meeting-followup.mjs",
+          "blob": "b39e4a524cb27cec2b60e6b4e6573e9a87d23822"
+        },
+        {
+          "path": "src/ui/shared-meeting-followup-panel.mjs",
+          "blob": "230a202d187ad32e922dcc82edf5781c49bee86e"
+        },
+        {
+          "path": "src/ui/shared-report-demo-panel.mjs",
+          "blob": "6f0e25313b5c95cb34c9aa9d5b7898c34bfa7668"
+        },
+        {
+          "path": "assets/knowledge-center.css",
+          "blob": "3103d3e5538996039123a7af21a064a6c3f5a028"
+        },
+        {
+          "path": "tests/shared-report-demo.browser.test.mjs",
+          "blob": "1449e593f08c8abbc2f37bb50ac8a2a5e7252e3f"
+        },
+        {
+          "path": "tests/shared-meeting-followup.test.mjs",
+          "blob": "0577643ce2d2e011017093ecabde5b2d2d520a62"
+        },
+        {
+          "path": "tests/shared-report-copy.test.mjs",
+          "blob": "6167b377b5d7dea420e9a573b839ccef01da3db9"
+        }
+      ],
+      "ci": {
+        "runId": 51430562037,
+        "jobId": 158922091583,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact 10650de01f0d9952b27ab2a5fdb89980c5f5abaa · 기간별 복원용 후속 글 분리, 연결 원본과 명시적 의견 보존, 공통 화면과 회의 출력 · 2920차 판정 기록 참조."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A"
     }
   ],
   "pending": [
@@ -17206,11 +17330,11 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 343,
+    "developmentCompletionVerified": 345,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 343,
-      "B": 93,
+      "A": 345,
+      "B": 91,
       "C": 61,
       "D": 38
     }
