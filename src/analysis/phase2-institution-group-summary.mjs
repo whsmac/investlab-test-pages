@@ -55,3 +55,21 @@ export function institutionCoverage(latest,groups,sources=null){
     baseDate:g.baseDate,baseValue:g.baseValue,eligible:ids.size,matched:inside(ids)};
   })};
 }
+
+// Scope by statement ID. A desk can be comparable for one target but excluded for another.
+export function latestInstitutionSources(latest,records,groups){
+ const byId=new Map(records.map(v=>[v.id,v]));
+ const included=new Set(groups.flatMap(g=>g.comparedStatements.map(v=>v.statementId)));
+ const sources=[];
+ for(const x of latest){
+  const ids=x.currentStatementIds;
+  for(const id of ids){
+   const record=byId.get(id);
+   if(!record||record.groupId!==x.record.groupId)throw Error('최신 발표 원문 대조 필요');
+   const state=ids.length>1?'conflict':record.unit==='qualitative'?'qualitative':
+    included.has(id)?'included':'held';
+   sources.push({...x,record,state});
+  }
+ }
+ return sources;
+}

@@ -82,3 +82,16 @@ test('registered groups partition by actual input, conflict and eligibility acro
  assert.deepEqual(coverage([]).registration,{missing:['g1','g2','absent'],review:[],comparable:[]});
  assert.equal(institutionCoverage([],[]).registration,null);
 });
+
+import {latestInstitutionSources} from '../src/analysis/phase2-institution-group-summary.mjs';
+import {inspectTargetDisplay} from '../src/analysis/phase2-institution-outlook.mjs';
+test('retain every simultaneous release, select by exact statement and omit prior releases',()=>{
+ const rows=[a,b,{...a,id:'t1',publishedAt:'2024-02-01T00:00:00Z',value:101},
+  {...a,id:'t2',publishedAt:'2024-02-01T09:00:00+09:00',value:102},
+  {...a,id:'another',target:'2024-08-30'}];
+ const latest=inspectTargetDisplay(rows,options).latest;
+ const list=latestInstitutionSources(latest,rows,run(rows));
+ assert.deepEqual(list.map(x=>[x.record.id,x.state]).sort(),[['another','included'],['b','included'],['t1','conflict'],['t2','conflict']]);
+ assert.throws(()=>latestInstitutionSources(latest,rows.slice(3),[]));
+ assert.ok(latestInstitutionSources(latest,rows,[]).every(x=>['held','conflict'].includes(x.state)));
+});

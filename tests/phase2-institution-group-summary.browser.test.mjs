@@ -114,6 +114,17 @@ test('27-13 latest cards, target graph and group summary share publication windo
 
  await p.locator('#institutionGraphMode').selectOption('revision');assert.equal(await p.locator('[data-revision-point="old-prior"]').count(),0);assert.equal(await p.locator('[data-revision-change="recent"]').textContent(),'+10 포인트');
  await p.locator('#institutionGraphMode').selectOption('target');await p.locator('#institutionPublicationMonths').selectOption('0');assert.equal((await ids()).length,4);assert.deepEqual(await points(),await ids());
+ await p.locator('#latestInstitutionGroup').selectOption('g1');assert.deepEqual(await ids(),['recent']);assert.equal((await points()).length,4);
+ const batch=Array.from({length:16},(_,i)=>make('multi-'+i,'desk-'+i,'2026-12-02T12:00:00Z',100+i));
+ batch.push({...batch[0],id:'tie',value:140});
+ await p.locator('#institutionFile').setInputFiles({name:'tie.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({format:'INVESTLAB_INSTITUTION_LOCAL_V1',records:batch}))});
+ await p.locator('#latestInstitutionState option[value="conflict"]').waitFor({state:'attached'});
+ assert.equal((await ids()).length,15);
+ await p.locator('#institutionReviewRows').getByText('다음 원문',{exact:true}).click();
+ assert.equal((await ids()).length,2);
+ await p.locator('#latestInstitutionState').selectOption('conflict');assert.deepEqual(await ids(),['multi-0','tie']);
+ await p.locator('#latestInstitutionGroup').selectOption('desk-1');assert.deepEqual(await ids(),[]);
+ await p.locator('#latestInstitutionState').selectOption('included');assert.deepEqual(await ids(),['multi-1']);
  await p.locator('#institutionConsent').uncheck();assert.deepEqual(await ids(),[]);assert.deepEqual(errors,[]);assert.deepEqual(outside,[]);
  }finally{await c.close();}}}finally{await browser.close();}
 });
