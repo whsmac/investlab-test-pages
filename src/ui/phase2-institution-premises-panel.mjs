@@ -32,7 +32,7 @@ function drawErrorReview(root,pair){
  box.dataset.errorReview=pair.after.id;
  add(box,'h4','전망 오차와 수정 원인 검토');
  const signed=n=>n===0?'일치':(n>0?'과대 ':'과소 ')+Math.abs(n).toLocaleString('ko-KR',{maximumFractionDigits:4})+'포인트';
- add(box,'p',x.signed?'목표일 종가 대비 '+x.signed[0]+' → '+x.signed[1]:'목표일 오차 방향 미확인');
+ add(box,'p',x.signed?'목표일 종가 대비 '+signed(x.signed[0])+' → '+signed(x.signed[1]):'목표일 오차 방향 미확인');
  const list=keys=>keys.map(k=>labels[k]).join(' / ')||'없음';
  add(box,'p','가정이 바뀌었는지 확인할 주제 · '+list(x.changed));
  add(box,'p','수정본에만 근거가 입력된 주제 · '+list(x.newEvidence));
