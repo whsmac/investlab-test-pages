@@ -55,3 +55,25 @@ export function reviewLocalSessions(packet,observations,{ticker,from,to,asOf,con
   matches,missing,nonSession,outside,notCompleted,checkpoints,fromStatus:statusFor(from),toStatus:statusFor(to),
   sourceRef:p.sourceRef,capturedAt:p.capturedAt,calendarVerified:false,modelEligible:false,publicReleaseAllowed:false};
 }
+
+// Event date stays fixed. Adjacent declared dates are context, never price substitutes.
+export function eventSessionContext(review,date,through){
+ if(!review||!day(date)||!day(through)||date<review.from||date>review.to||date>through)return null;
+ const {matches,missing,nonSession,checkpoints,coverageFrom,coverageThrough,cutoff}=review;
+ const conflict=d=>checkpoints.some(x=>x.date===d&&!x.consistent);
+ if(date>cutoff)return {state:'not-completed'};
+ if(date<coverageFrom||date>coverageThrough)return {state:'outside-coverage'};
+ if(conflict(date))return {state:'checkpoint-conflict'};
+ if(matches.includes(date))return {state:'session-observed'};
+ if(missing.includes(date))return {state:'session-missing'};
+ let prior=null,next=null;
+ for(const dates of [matches,missing]){
+  for(const d of dates){
+   if(d>through)break;
+   if(d<date&&(!prior||prior<d))prior=d;
+   if(d>date){if(!next||next>d)next=d;break;}
+  }
+ }
+ const context=d=>!d?null:{date:d,state:conflict(d)?'checkpoint-conflict':matches.includes(d)?'session-observed':'session-missing'};
+ return {state:nonSession.includes(date)?'declared-closed-observed':'declared-closed',prior:context(prior),next:context(next)};
+}

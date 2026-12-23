@@ -1,9 +1,9 @@
 import {researchIndexLabel} from './phase2-research-display.mjs';
-import {readLocalSessionPacket,reviewLocalSessions,SESSION_PACKET_FORMAT,MAX_SESSION_FILE_BYTES} from '../analysis/phase2-forecast-local-sessions.mjs';
+import {eventSessionContext,readLocalSessionPacket,reviewLocalSessions,SESSION_PACKET_FORMAT,MAX_SESSION_FILE_BYTES} from '../analysis/phase2-forecast-local-sessions.mjs';
 import {reviewDeclaredSessionDurations} from '../analysis/phase2-forecast-session-durations.mjs';
 import {buildLocalSessionDeclaration} from '../analysis/phase2-session-date-list.mjs';
 const el=(root,tag,text='')=>{const e=document.createElement(tag);e.textContent=text;root.append(e);return e;};
-const labels={'not-completed':'종료일 기준 미도달','outside-coverage':'선언 범위 밖','session-observed':'선언 거래일·관측 일치','session-missing':'선언 거래일·관측 누락','declared-closed-observed':'선언 비거래일에 관측 있음','declared-closed':'선언 비거래일'};
+const labels={'checkpoint-conflict':'기존 거래소 기록과 충돌 · 대조 보류','not-completed':'종료일 기준 미도달','outside-coverage':'선언 범위 밖','session-observed':'선언 거래일·관측 일치','session-missing':'선언 거래일·관측 누락','declared-closed-observed':'선언 비거래일에 관측 있음','declared-closed':'선언 비거래일'};
 export function mountForecastSessionPanel(root,{getContext,canRead,selectTarget}){
  const panel=el(root,'details');panel.id='fvSessions';el(panel,'summary','거래일 목록과 관측일 대조 (로컬)');
  el(panel,'p','직접 확보한 거래일 목록의 선언 범위와 선택 조회기간을 비교합니다. 나스닥100은 NASDAQ, S&P500은 NYSE를 거래소 대조 대상으로 사용합니다. 지수 발행기관 거래일의 독립 검증은 아닙니다. 날짜는 UTC 전일까지 비교하며 현재일·미래일은 판정하지 않습니다.');
@@ -29,7 +29,28 @@ export function mountForecastSessionPanel(root,{getContext,canRead,selectTarget}
  // A render clears the old view before constructing its replacement. Keep only
  // disclosure preferences across that transient empty state, never file contents.
  let durationWasOpen=false,pairsWereOpen=false,openGroups=new Set();
+ let review=null;
+ function describeEvent(node,date,through){
+  const r=eventSessionContext(review,date,through);
+  node.textContent='';node.hidden=!r;
+  if(!r)return;
+  const parts=['사건일 '+date+' · '+labels[r.state]];
+  for(const [key,label] of [['prior','직전'],['next','다음']]){
+   if(!Object.hasOwn(r,key))continue;
+   const x=r[key];
+   parts.push(label+' 거래일 '+(x?x.date+' ('+labels[x.state]+')':'범위 내 미확인'));
+  }
+  node.textContent=parts.join(' · ')+' · 입력 목록 기준이며 사건일과 평가값은 변경하지 않습니다.';
+ }
  function sync(){
+  review=null;
+  try{refresh();}
+  finally{
+   const node=document.getElementById('feSessionContext');
+   if(node)describeEvent(node,node.dataset.date,node.dataset.through);
+  }
+ }
+ function refresh(){
   file.disabled=!consent.checked||!canRead();
   for(const input of inputs)input.disabled=file.disabled;
   if(!local||warning||file.disabled){
@@ -78,6 +99,7 @@ export function mountForecastSessionPanel(root,{getContext,canRead,selectTarget}
    else el(duration,'p','기존 동일 표본 평가 결과 미확보 (2개 이상 모델 및 최초/최신 선택 필요)');
    el(duration,'p','5/10/20/60/120/240 선언 거래일에만 기존 18번 명칭을 적용하며, 2년·3년 고정 거래일 수를 임의 정의하지 않습니다. 실제 성과 표본이나 오차를 변경하지 않습니다.');
    el(result,'p','목록 대조만으로는 예측값·그래프·오차·성과 집계를 바꾸지 않습니다. 실제 원문·자료 권한 및 거래일 정확성은 독립 검증 전입니다.');
+   review=r;
   }catch(e){status.textContent='거래일 대조 보류: '+e.message;}
  }
  function invalidate(){++generation;local=null;warning='';file.value='';resetManual();sync();}
@@ -95,5 +117,5 @@ export function mountForecastSessionPanel(root,{getContext,canRead,selectTarget}
  };
  // Draft changes invalidate a previous applied declaration rather than silently retaining stale results.
  for(const input of inputs.filter(x=>x!==apply))input.addEventListener('input',()=>{if(!canRead()||!consent.checked)return;++generation;local=null;file.value='';warning='직접 입력 변경 · 목록 대조 실행을 눌러 다시 확인하세요';sync();});
- return {sync,clear(){consent.checked=false;invalidate();}};
+ return {sync,describeEvent,clear(){consent.checked=false;invalidate();}};
 }

@@ -18,3 +18,25 @@ for(const [name,patch] of Object.entries({unsorted:{sessions:['2025-01-10','2025
 test('consent, exchange mismatch, and invalid query rejected',()=>{assert.throws(()=>run(p,obs,{consent:false}));assert.throws(()=>run(p,obs,{ticker:'SPX'}));assert.throws(()=>run(p,obs,{from:'2025-02-30'}));});
 test('duplicate, future availability and impossible observation rejected',()=>{assert.throws(()=>run(p,[o('2025-01-10'),o('2025-01-10')]));assert.throws(()=>run(p,[o('2025-01-10','NDX','2027-01-01T00:00:00Z')]));assert.throws(()=>run(p,[{...o('2025-01-10'),close:0}]));});
 test('input and source packet never modified or stored; strict coverage format',()=>{const copy=structuredClone(p),rows=structuredClone(obs);run(p,obs);assert.deepEqual(p,copy);assert.deepEqual(obs,rows);assert.notEqual(readLocalSessionPacket(p,opts),p);});
+import {eventSessionContext} from '../src/analysis/phase2-forecast-local-sessions.mjs';
+test('24-17 weekend retains the event date, reference dates respect both query and completed cutoff',()=>{
+ const r=run(),context=(date,through=opts.to)=>eventSessionContext(r,date,through);
+ const weekend=context('2025-01-11');
+ assert.equal(weekend.state,'declared-closed');
+ assert.deepEqual(weekend.prior,{date:'2025-01-10',state:'session-observed'});
+ assert.deepEqual(weekend.next,{date:'2025-01-13',state:'session-missing'});
+ assert.equal(context('2025-01-11','2025-01-12').next,null);
+ assert.equal(context('2025-01-11','2025-01-10'),null);
+ assert.equal(context('2025-01-10').state,'session-observed');
+ assert.equal(context('2025-01-08').state,'session-missing');
+ assert.equal(context('2025-01-09').state,'declared-closed-observed');
+ assert.equal(context('2025-01-14').state,'outside-coverage');
+ assert.equal(context('2025-01-16'),null);
+ assert.equal(eventSessionContext(null,'2025-01-10',opts.to),null);
+});
+test('24-17 known closure conflicts and unfinished days are not inferred from weekday',()=>{
+ const r=run({...p,sessions:['2025-01-09','2025-01-10']});
+ assert.equal(eventSessionContext(r,'2025-01-09',opts.to).state,'checkpoint-conflict');
+ const partial=run({...p,capturedAt:'2025-01-07T00:00:00Z'},[],{asOf:'2025-01-10T20:00:00Z'});
+ assert.equal(eventSessionContext(partial,'2025-01-10',opts.to).state,'not-completed');
+});

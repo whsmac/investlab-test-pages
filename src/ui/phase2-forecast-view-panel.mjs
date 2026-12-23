@@ -353,6 +353,9 @@ function eventDetail(){
  audit.dataset.eventObserved=e.key;
  audit.style.overflowWrap='anywhere';
  line(audit,'h5','실제 지수 관측과 출처');
+ const sessionNote=line(audit,'p','');sessionNote.id='feSessionContext';
+ sessionNote.dataset.date=e.date;sessionNote.dataset.through=eventView.through;
+ sessionsPanel.describeEvent(sessionNote,e.date,eventView.through);
  if(!path.anchor)line(audit,'p','사건일 지수 미확보 · 가까운 날짜로 대체하지 않습니다.');
  else{
   const show=(label,x)=>{
