@@ -179,3 +179,28 @@ test('25-76 표시권 확인 중 교체된 최신 이력, 미래 제외 및 계�
  assert.deepEqual(next.history.get(a.id).map(n=>n.read),[false,true]);
  assert.deepEqual((await connect(s,'B').refresh()).history.get(a.id).map(n=>n.read),[false,false]);
 });
+
+import {alertDisplay} from '../src/analysis/common-alert-review.mjs';
+test('일반 소식을 끄더라도 중요 팝업과 경고는 유지하고 다시 켜면 미열람이 복원된다',async()=>{
+ const rows=[a,{...a,id:'news',priority:'general'},{...a,id:'warn',priority:'warning'}];
+ const c=connect(createAlertDemoAuthority({now,notices:rows}));
+ const raw=await c.refresh();
+ const hidden=alertDisplay(raw,{general:false});
+ assert.equal(hidden.hiddenGeneral,1);
+ assert.equal(hidden.unreadCount,2);
+ assert.deepEqual(hidden.popup,[a]);
+ assert.equal(hidden.warnings.length,2);
+ assert.equal(alertDisplay(raw).unreadCount,3);
+ assert.throws(()=>alertDisplay(raw,{general:'false'}));
+});
+test('미확인 필터는 열람한 경고의 상단 유지와 제목 설정에 영향을 주지 않는다',async()=>{
+ const c=connect(createAlertDemoAuthority({now,notices:[a,{...a,id:'news',priority:'general'}]}));
+ await c.read(a.id,1);
+ const raw=await c.refresh();
+ const visible=alertDisplay(raw,{unreadOnly:true,headlines:false});
+ assert.deepEqual(visible.latest.map(x=>x.id),['news']);
+ assert.equal(visible.headlineRows.length,0);
+ assert.deepEqual(visible.warnings,[a]);
+ assert.equal(visible.unreadCount,1);
+ assert.equal(raw.latest.length,2);
+});

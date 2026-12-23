@@ -110,3 +110,15 @@ export function weeklyScreenReviewDecision({now,report,requested=false}={}){
  const stale=kstWeekKey(report.asOf)!==kstWeekKey(now)||report.end<new Date(Date.parse(kstAlertDay(now))-86400000).toISOString().slice(0,10);
  return {...base,display:true,stale,reason:stale?'historical-review-only':'screen-review-only'};
 }
+
+// Apply display preferences after the common popup decision. Muting general
+// news never marks it read or changes active warnings and daily receipts.
+export function alertDisplay(view,{general=true,headlines=true,unreadOnly=false}={}){
+ req([general,headlines,unreadOnly].every(v=>typeof v==='boolean'),'알림 표시 설정 오류');
+ const visible=view.latest.filter(row=>general||row.priority!=='general');
+ const unread=visible.filter(row=>!view.history.get(row.id)[0].read);
+ return {
+  ...view,latest:unreadOnly?unread:visible,unreadCount:unread.length,
+  headlineRows:headlines?visible:[],hiddenGeneral:view.latest.length-visible.length
+ };
+}
