@@ -1,1 +1,6 @@
 .common-alert-entry{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0;min-width:0}.common-alert-entry button,.common-alert-dialog button{font:inherit;min-height:44px;max-width:100%;padding:8px 12px;white-space:normal}.common-alert-entry span{font-size:12px;overflow-wrap:anywhere}.common-alert-dialog{box-sizing:border-box;width:min(92vw,650px);max-height:85vh;overflow:auto;padding:16px;border:1px solid #536785;border-radius:10px;background:#19273b;color:#edf3ff;overflow-wrap:anywhere}.common-alert-dialog a{color:#9dbbff;display:inline-block;margin:8px}.common-alert-dialog article{border-top:1px solid #536785;padding:8px 0}.common-alert-dialog .ca-controls{display:flex;flex-wrap:wrap;gap:6px}.common-alert-dialog details{margin-top:12px}.common-alert-dialog label{display:block;margin:8px 0}.common-alert-dialog::backdrop{background:#0008}
+.ca-review-links{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 12px}
+.ca-review-links button{min-height:44px;max-width:100%;padding:8px 12px;white-space:normal;overflow-wrap:anywhere;font:inherit}
+.ca-review-links button:focus-visible{outline:2px solid #9dbbff;outline-offset:2px}
+#csChanges,#csElapsed{overflow-wrap:anywhere}
+@media(max-width:650px){.ca-review-links button,#csChanges summary,#csElapsed summary{font-size:17px;min-height:48px}}

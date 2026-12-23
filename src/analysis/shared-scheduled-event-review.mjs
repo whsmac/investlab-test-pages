@@ -18,16 +18,32 @@ export function reviewScheduledEvents(packet,{asOf,consent=false,days=7}={}){
   req(normalizePublicEvidenceUrl(r.sourceUrl)===r.sourceUrl,'정규화된 공개 출처 주소 필요');
   const list=groups.get(r.id)??[];list.push(r);groups.set(r.id,list);
  }
- const latest=[],future=[];
+ const start=kstAlertDay(asOf),end=new Date(Date.parse(start)+(days-1)*86400000).toISOString().slice(0,10);
+ const inRange=r=>r.scheduledDate>=start&&r.scheduledDate<=end;
+ const latest=[],future=[],changes=[];
  for(const list of groups.values()){
   list.sort((a,b)=>a.version-b.version);
   for(const [i,r] of list.entries())req(r.version===i+1&&(!i||instant(r.recordedAt)>instant(list[i-1].recordedAt)&&r.category===list[0].category),'예정 이벤트 수정 이력 오류');
   const eligible=list.filter(r=>instant(r.recordedAt)<=instant(asOf));future.push(...list.filter(r=>instant(r.recordedAt)>instant(asOf)));
-  if(eligible.length)latest.push(eligible.at(-1));
+  if(!eligible.length)continue;
+  latest.push(eligible.at(-1));
+  for(let i=1;i<eligible.length;i++){
+   const before=eligible[i-1],after=eligible[i];
+   if(!inRange(before)&&!inRange(after))continue;
+   const kind=before.status!==after.status?(after.status==='cancelled'?'cancelled':'restored'):
+    before.scheduledDate!==after.scheduledDate||instant(before.scheduledAt)!==instant(after.scheduledAt)?'rescheduled':'metadata';
+   changes.push({kind,before,after,latestVersion:eligible.at(-1).version});
+  }
  }
- const start=kstAlertDay(asOf),end=new Date(Date.parse(start)+(days-1)*86400000).toISOString().slice(0,10);
- const rows=latest.filter(r=>r.scheduledDate>=start&&r.scheduledDate<=end&&r.status==='scheduled'&&(r.scheduledAt===null||instant(r.scheduledAt)>=instant(asOf))).sort((a,b)=>a.scheduledDate.localeCompare(b.scheduledDate)||(a.scheduledAt??'').localeCompare(b.scheduledAt??'')||a.id.localeCompare(b.id));
+ // Compare instants across UTC offsets. A date-only declaration has no inferred midnight.
+ const byTime=(a,b)=>a.scheduledDate.localeCompare(b.scheduledDate)||
+  Number(a.scheduledAt===null)-Number(b.scheduledAt===null)||
+  (instant(a.scheduledAt)-instant(b.scheduledAt))||a.id.localeCompare(b.id);
+ const active=latest.filter(r=>inRange(r)&&r.status==='scheduled').sort(byTime);
+ const elapsed=active.filter(r=>r.scheduledAt!==null&&instant(r.scheduledAt)<instant(asOf));
+ const rows=active.filter(r=>r.scheduledAt===null||instant(r.scheduledAt)>=instant(asOf));
+ changes.sort((a,b)=>instant(b.after.recordedAt)-instant(a.after.recordedAt)||a.after.id.localeCompare(b.after.id));
  const ids=new Set(rows.map(r=>r.id));
  const snapshot={format:SCHEDULED_EVENTS_FORMAT,records:packet.records.filter(r=>ids.has(r.id)&&instant(r.recordedAt)<=instant(asOf))};
- return {start,end,rows:structuredClone(rows),snapshot:structuredClone(snapshot),futureVersionCount:future.length,cancelledCount:latest.filter(r=>r.status==='cancelled').length,sourceVerified:false,coverageVerified:false,actualAlertsEnabled:false,modelEligible:false,notices:[]};
+ return {start,end,changes:structuredClone(changes),elapsed:structuredClone(elapsed),rows:structuredClone(rows),snapshot:structuredClone(snapshot),futureVersionCount:future.length,cancelledCount:latest.filter(r=>r.status==='cancelled').length,sourceVerified:false,coverageVerified:false,actualAlertsEnabled:false,modelEligible:false,notices:[]};
 }

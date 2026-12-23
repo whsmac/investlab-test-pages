@@ -5,3 +5,28 @@ const packet=(records=[row])=>({format:SCHEDULED_EVENTS_FORMAT,records});
 test('point in time rescheduling and cancellation, no future knowledge',()=>{const v2={...row,version:2,recordedAt:'2024-01-08T00:00:00Z',scheduledDate:'2024-01-12',scheduledAt:null};const v3={...v2,version:3,recordedAt:'2024-01-10T00:00:00Z',status:'cancelled'};const r=reviewScheduledEvents(packet([row,v2,v3]),opt);assert.equal(r.rows[0].scheduledDate,'2024-01-12');assert.equal(r.rows[0].scheduledAt,null);assert.equal(r.snapshot.records.length,2);assert.equal(r.futureVersionCount,1);assert.equal(r.actualAlertsEnabled,false);assert.deepEqual(r.notices,[]);assert.equal(reviewScheduledEvents(packet([row,v2,v3]),{...opt,asOf:'2024-01-11T00:00:00Z'}).rows.length,0);});
 test('KST date, passed timed event and date-only uncertainty',()=>{const p=packet([{...row,scheduledDate:'2024-01-09',scheduledAt:'2024-01-08T23:00:00Z'},{...row,id:'b',scheduledDate:'2024-01-09',scheduledAt:null}]);const r=reviewScheduledEvents(p,opt);assert.deepEqual(r.rows.map(x=>x.id),['b']);assert.equal(r.end,'2024-01-15');assert.equal(r.coverageVerified,false);});
 test('invalid identity, source, date, history and consent fail closed',()=>{for(const patch of [{version:2},{scheduledDate:'2024-01-11'},{sourceUrl:'https://example.com/?secret=1'},{sourceUrl:'http://example.com'},{privateData:1}])assert.throws(()=>reviewScheduledEvents(packet([{...row,...patch}]),opt));assert.throws(()=>reviewScheduledEvents(packet([row,row]),opt));assert.throws(()=>reviewScheduledEvents(packet(),{...opt,consent:false}));});
+test('25-50 compare KST instants across offsets, leave untimed schedules last and elapsed outside snapshot',()=>{
+ const timed=(id,scheduledAt)=>({...row,id,scheduledDate:'2024-01-09',scheduledAt});
+ const r=reviewScheduledEvents(packet([timed('later','2024-01-09T04:00:00Z'),timed('elapsed','2024-01-09T11:59:59+09:00'),timed('unknown',null),timed('exact','2024-01-09T12:00:00+09:00')]),opt);
+ assert.deepEqual(r.rows.map(x=>x.id),['exact','later','unknown']);
+ assert.deepEqual(r.elapsed.map(x=>x.id),['elapsed']);
+ assert.equal(r.snapshot.records.some(x=>x.id==='elapsed'),false);
+ assert.deepEqual(r.notices,[]);
+});
+test('25-50 movements across the window, cancellation and restoration retain only known versions',()=>{
+ const v2={...row,version:2,recordedAt:'2024-01-02T00:00:00Z',scheduledDate:'2024-01-30',scheduledAt:null};
+ const v3={...row,version:3,recordedAt:'2024-01-03T00:00:00Z',status:'cancelled'};
+ const v4={...row,version:4,recordedAt:'2024-01-04T00:00:00Z'};
+ const v5={...row,version:5,scheduledAt:'2024-01-10T12:00:00+09:00',recordedAt:'2024-01-05T00:00:00Z'};
+ const v6={...v5,version:6,title:'future version',recordedAt:'2024-01-09T03:00:01Z'};
+ const input=packet([v5,v4,v6,v3,v2,row]),r=reviewScheduledEvents(input,opt);
+ assert.deepEqual(r.changes.map(x=>x.kind),['metadata','restored','cancelled','rescheduled']);
+ assert.equal(r.rows.length,1);assert.equal(r.rows[0].version,5);
+ assert.ok(!JSON.stringify(r).includes('future version'));
+ r.changes[0].after.title='edited';assert.equal(v5.title,row.title);
+ const moved=reviewScheduledEvents(input,{...opt,asOf:'2024-01-02T01:00:00Z',days:30});
+ assert.equal(moved.changes.length,1);
+ const later=reviewScheduledEvents(packet([row,v2]),opt);
+ assert.equal(later.rows.length,0);assert.equal(later.changes.length,1);
+ assert.equal(later.snapshot.records.length,0);
+});

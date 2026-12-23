@@ -115,6 +115,27 @@ test('seven actual navigation destinations, active label, touch size and legacy 
  if(i===0){assert.equal(await p.locator('#marketRiskState').innerText(),'판단 보류');assert.equal(await p.locator('#chartNDX svg').count(),0);}
  // Common alert entry uses the same synthetic controller on every actual module.
  const before=await p.evaluate(()=>JSON.stringify([Object.entries(localStorage).sort(),Object.entries(sessionStorage).sort()]));
+ const destinationsByPage={
+  'pattern-research.html':['caRegimeContext'],'long-risk-research.html':['caRegimeContext'],
+  'market-inflection-research.html':['caEventReview','caRegimeContext'],
+  'model-review.html':['caForecastChanges'],'knowledge-center.html':['caScheduledEvents']
+ };
+ const links=p.locator('[data-alert-review]');
+ assert.deepEqual(await links.evaluateAll(nodes=>nodes.map(n=>n.dataset.alertReview)),destinationsByPage[file]??[]);
+ for(const id of destinationsByPage[file]??[]){
+  const shortcut=p.locator('[data-alert-review="'+id+'"]');
+  assert.ok(await shortcut.isVisible(),file+' '+id);
+  assert.ok((await shortcut.boundingBox()).height>=(width<=650?48:44));
+  await shortcut.click();
+  const dialog=p.locator('#commonAlertDialog');
+  assert.equal(await dialog.locator('details[open]').first().getAttribute('id'),id);
+  assert.ok(await dialog.locator('#'+id+' > summary').evaluate(n=>n===document.activeElement));
+  assert.equal(await dialog.locator('input[type=checkbox]:checked').count(),0);
+  assert.equal(await dialog.locator('#caDailyPopup').count(),0);
+  await dialog.locator('#caReviewBack').click();
+  await dialog.waitFor({state:'detached'});
+  assert.ok(await shortcut.evaluate(n=>n===document.activeElement));
+ }
  await p.locator('#commonAlertOpen').click();
  await p.locator('#commonAlertDialog').waitFor({state:'visible'});
  await p.locator('#caStart').click();

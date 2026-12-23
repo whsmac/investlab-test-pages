@@ -11,6 +11,40 @@ export function attachScheduledEventReview(dialog){
  let epoch=0;function clear(){epoch++;output.replaceChildren();status.textContent='예정 자료 미연결';run.disabled=!consent.checked||!file.files.length;}
  function resetFile(){file.value='';file.disabled=!consent.checked;clear();}
  consent.onchange=resetFile;file.onchange=days.onchange=clear;reset.onclick=()=>{consent.checked=false;resetFile();};dialog.addEventListener('close',resetFile,{once:true});
- run.onclick=async()=>{clear();const g=epoch;try{const f=file.files[0];if(!consent.checked||!f||f.size>MAX_SCHEDULED_EVENT_BYTES)throw Error('파일 및 이용조건 확인');run.disabled=true;const p=JSON.parse(await f.text());if(g!==epoch||!dialog.open||!consent.checked)return;const r=reviewScheduledEvents(p,{asOf:new Date().toISOString(),consent:true,days:Number(days.value)});status.textContent=r.start+' ~ '+r.end+' · 예정 후보 '+r.rows.length+'건 · 취소 기록 '+r.cancelledCount+'건';for(const x of r.rows){const a=el('article');a.append(el('h4',x.title+' · v'+x.version),el('p','한국시간 '+x.scheduledDate+' · '+(x.scheduledAt?new Date(Date.parse(x.scheduledAt)+9*3600000).toISOString().slice(11,16):'시각 미확인')),el('p','기록 '+x.recordedAt+' · 출처 '+x.sourceUrl));output.append(a);}output.append(el('p','일정 미검증 · 후보 없음은 일정 없음의 의미가 아닙니다. 실제 팝업·이메일 없음'));
+ const labels={cancelled:'취소',restored:'재등록',rescheduled:'일정 변경',metadata:'기록 갱신'};
+ const when=x=>x.scheduledDate+' '+(x.scheduledAt?new Date(Date.parse(x.scheduledAt)+9*3600000).toISOString().slice(11,16):'시각 미확인');
+ function showEvent(parent,x){
+  const a=el('article');
+  a.append(el('h4',x.title+' · v'+x.version),el('p','한국시간 '+when(x)),el('p','기록 '+x.recordedAt+' · 출처 '+x.sourceUrl));
+  parent.append(a);
+ }
+ run.onclick=async()=>{clear();const g=epoch;try{
+  const f=file.files[0];
+  if(!consent.checked||!f||f.size>MAX_SCHEDULED_EVENT_BYTES)throw Error('파일 및 이용조건 확인');
+  run.disabled=true;
+  const p=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(await f.arrayBuffer()));
+  if(g!==epoch||!dialog.open||!consent.checked)return;
+  const r=reviewScheduledEvents(p,{asOf:new Date().toISOString(),consent:true,days:Number(days.value)});
+  status.textContent=r.start+' ~ '+r.end+' · 예정 후보 '+r.rows.length+'건 · 취소 기록 '+r.cancelledCount+'건 (입력 전체 최신 상태)';
+  for(const x of r.rows)showEvent(output,x);
+  if(r.elapsed.length){
+   const d=el('details');d.id='csElapsed';
+   d.append(el('summary','예정 시각 경과 · 실제 발표 미확인 '+r.elapsed.length+'건'));
+   for(const x of r.elapsed)showEvent(d,x);
+   output.append(d);
+  }
+  if(r.changes.length){
+   const d=el('details');d.id='csChanges';
+   d.append(el('summary','조회 기간에 걸친 일정 수정 이력 '+r.changes.length+'건'),el('p','변경 전이나 후가 조회 기간에 해당하는 기록입니다. 과거 버전은 예정 건수에 더하지 않습니다.'));
+   for(const {kind,before,after,latestVersion} of r.changes){
+    const a=el('article');
+    a.append(el('h4',labels[kind]+' · '+after.title+' · '+after.id),
+     el('p','한국시간 v'+before.version+' '+when(before)+' → v'+after.version+' '+when(after)+(after.status==='cancelled'?' (취소)':'')),
+     el('p','최신 v'+latestVersion+' · 기록 '+after.recordedAt+' · 출처 '+after.sourceUrl));
+    d.append(a);
+   }
+   output.append(d);
+  }
+  output.append(el('p','일정 미검증 · 후보 없음은 일정 없음의 의미가 아닙니다. 실제 팝업·이메일 없음'));
  }catch(e){if(g===epoch)status.textContent='검토 보류: '+e.message;}finally{if(g===epoch)run.disabled=!consent.checked||!file.files.length;}};
 }
