@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-24",
-  "verifiedDevHead": "865789cfdf16003d36f09d05cd6d2141761ce995",
+  "verifiedDevHead": "b001becc942d56ae83dd2581dc5548a2b6d76ca8",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -16884,6 +16884,188 @@
       "operationalAcceptance": "pending",
       "previousRoute": "D",
       "currentRoute": "A"
+    },
+    {
+      "id": "21-2",
+      "stage": "D6",
+      "original": "사용자 지정 모니터링 기관 추가; 기존 보존 요지: 사용자 지정 기관 추가; 원문 상세조건: 사용자가 기관/수집처 추가; 장기 확대 9개 분야: 글로벌 투자전망(블랙록·JP모건·골드만삭스·UBS 등), 경제전망(IMF·OECD·세계은행), 통화정책(Fed·ECB·일본은행), 금융위험(BIS·IMF·OFR), 기업실적/투자계획(기업 IR·SEC), 기업신용(공개 신용등급/신용시장), 기관동향(SEC·운용사), 파생상품(CFTC·CME·CBOE), 산업전망(반도체·AI·데이터센터·에너지 공개 연구기관)",
+      "scope": "9개 분야 사용자 기관·수집처를 직접 또는 기존 명단에서 등록하고 사용·제외, 개인 파일 저장·복원. 주기와 그룹을 분리",
+      "remaining": [
+        "등록은 개인 계획이며 실제 주기 수집, 서버 계정별 보관, 권리·비용 확인과 운영수용은 미완료"
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/institution-watchlist.mjs",
+          "blob": "2ddce94c875751dfeed938891a3569852150c10a"
+        },
+        {
+          "path": "src/ui/institution-watchlist.mjs",
+          "blob": "a4115dbd08e0931c7861bef58d9acd4302dc0852"
+        },
+        {
+          "path": "src/ui/phase2-institution-collection-panel.mjs",
+          "blob": "35bd6f2732ff1366238ff233c995279348671a25"
+        },
+        {
+          "path": "src/analysis/phase2-institution-collection.mjs",
+          "blob": "aa46636b74d9c759e439cacfa5bcbcc4b8677ceb"
+        },
+        {
+          "path": "src/analysis/phase2-institution-registry.mjs",
+          "blob": "90c3e3c240d953d47e58452158b440f388b25e01"
+        },
+        {
+          "path": "src/ui/institution-outlook-page.mjs",
+          "blob": "907d8295d921c089b71bdf4266c7bd10ed062ac1"
+        },
+        {
+          "path": "tests/phase2-institution-collection.test.mjs",
+          "blob": "b4909ee38d8c0c31d71e97cb3fe22f48b6355c2f"
+        },
+        {
+          "path": "tests/phase2-institution-collection-privacy.browser.test.mjs",
+          "blob": "dca21316e711af019e80b91d55db2ec3d5b80f43"
+        },
+        {
+          "path": "tests/phase2-institution-group-summary.browser.test.mjs",
+          "blob": "2ac58d4d0b10f48aa564cb1d5d093c94ff16b2b0"
+        }
+      ],
+      "ci": {
+        "runId": 51420097118,
+        "jobId": 158886177712,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact b001becc942d56ae83dd2581dc5548a2b6d76ca8 · 9개 분야, 기존 그룹 선택과 신규 직접 추가, 중복·권한 입력 거부, 파일 복원 · 2900차 판정 기록 참조."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "D",
+      "currentRoute": "A"
+    },
+    {
+      "id": "27-28",
+      "stage": "D6",
+      "original": "사용자별 원하는 기관 추가·제외 기능; 상세조건: 표시 선호와 모니터링 기관 추가 기능 구분; 사용자별 선택.",
+      "scope": "단독 사용자 기관 추가·제외와 개인 파일 복원, 지수별 그래프 표시 선호와 독립적인 개인 수집처 명단 대조",
+      "remaining": [
+        "실제 사용자 계정별 권한과 동기화, 실기기 및 원문 검증 별도"
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/institution-watchlist.mjs",
+          "blob": "2ddce94c875751dfeed938891a3569852150c10a"
+        },
+        {
+          "path": "src/ui/institution-watchlist.mjs",
+          "blob": "a4115dbd08e0931c7861bef58d9acd4302dc0852"
+        },
+        {
+          "path": "src/ui/phase2-institution-collection-panel.mjs",
+          "blob": "35bd6f2732ff1366238ff233c995279348671a25"
+        },
+        {
+          "path": "src/analysis/phase2-institution-collection.mjs",
+          "blob": "aa46636b74d9c759e439cacfa5bcbcc4b8677ceb"
+        },
+        {
+          "path": "src/analysis/phase2-institution-registry.mjs",
+          "blob": "90c3e3c240d953d47e58452158b440f388b25e01"
+        },
+        {
+          "path": "src/ui/institution-outlook-page.mjs",
+          "blob": "907d8295d921c089b71bdf4266c7bd10ed062ac1"
+        },
+        {
+          "path": "tests/phase2-institution-collection.test.mjs",
+          "blob": "b4909ee38d8c0c31d71e97cb3fe22f48b6355c2f"
+        },
+        {
+          "path": "tests/phase2-institution-collection-privacy.browser.test.mjs",
+          "blob": "dca21316e711af019e80b91d55db2ec3d5b80f43"
+        },
+        {
+          "path": "tests/phase2-institution-group-summary.browser.test.mjs",
+          "blob": "2ac58d4d0b10f48aa564cb1d5d093c94ff16b2b0"
+        },
+        {
+          "path": "src/ui/phase2-institution-target-timeline-panel.mjs",
+          "blob": "e2a98146140209bd2b4d1c482021f4d30a01e2fb"
+        },
+        {
+          "path": "tests/phase2-institution-target-timeline.browser.test.mjs",
+          "blob": "ecd325082ee44db59945c043428f071b90a021cf"
+        }
+      ],
+      "ci": {
+        "runId": 51420097118,
+        "jobId": 158886177712,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact b001becc942d56ae83dd2581dc5548a2b6d76ca8 · 제외와 재포함, 무료 사용 기관만 명단 대조, 중복 그룹 집계와 조회 범위 변경 · 2900차 판정 기록 참조."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "D",
+      "currentRoute": "A"
+    },
+    {
+      "id": "27-30",
+      "stage": "D6",
+      "original": "전체 수집대상 기관 수 확대에 대응할 수 있는 구조 유지; 상세조건: 기존 21번의 사용자 추가/9개 분야 확장, 무료 우선·자동 실패 수동.",
+      "scope": "9개 분야별 확장과 500개 출처 한도, 무료 우선과 유료 보류, 반복 실패 시 동일 출처 수동 확보 검토 연결",
+      "remaining": [
+        "실제 수집·권한·정기 실행·공통 DB·운영 부하는 미검증"
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/institution-watchlist.mjs",
+          "blob": "2ddce94c875751dfeed938891a3569852150c10a"
+        },
+        {
+          "path": "src/ui/institution-watchlist.mjs",
+          "blob": "a4115dbd08e0931c7861bef58d9acd4302dc0852"
+        },
+        {
+          "path": "src/ui/phase2-institution-collection-panel.mjs",
+          "blob": "35bd6f2732ff1366238ff233c995279348671a25"
+        },
+        {
+          "path": "src/analysis/phase2-institution-collection.mjs",
+          "blob": "aa46636b74d9c759e439cacfa5bcbcc4b8677ceb"
+        },
+        {
+          "path": "src/analysis/phase2-institution-registry.mjs",
+          "blob": "90c3e3c240d953d47e58452158b440f388b25e01"
+        },
+        {
+          "path": "src/ui/institution-outlook-page.mjs",
+          "blob": "907d8295d921c089b71bdf4266c7bd10ed062ac1"
+        },
+        {
+          "path": "tests/phase2-institution-collection.test.mjs",
+          "blob": "b4909ee38d8c0c31d71e97cb3fe22f48b6355c2f"
+        },
+        {
+          "path": "tests/phase2-institution-collection-privacy.browser.test.mjs",
+          "blob": "dca21316e711af019e80b91d55db2ec3d5b80f43"
+        },
+        {
+          "path": "tests/phase2-institution-group-summary.browser.test.mjs",
+          "blob": "2ac58d4d0b10f48aa564cb1d5d093c94ff16b2b0"
+        }
+      ],
+      "ci": {
+        "runId": 51420097118,
+        "jobId": 158886177712,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact b001becc942d56ae83dd2581dc5548a2b6d76ca8 · 500개 분류 합계와 501개 차단, 주소·주기 등 불일치 및 검토 대기 시 재요청 억제 · 2900차 판정 기록 참조."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A"
     }
   ],
   "pending": [
@@ -16916,13 +17098,13 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 338,
+    "developmentCompletionVerified": 341,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 338,
-      "B": 96,
+      "A": 341,
+      "B": 95,
       "C": 61,
-      "D": 40
+      "D": 38
     }
   },
   "authorization": {
