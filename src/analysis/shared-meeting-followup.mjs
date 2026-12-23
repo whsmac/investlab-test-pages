@@ -1,3 +1,5 @@
+import {meetingEvidence} from './shared-report-discussion-summary.mjs';
+export const meetingTaskStatus={open:'미해결','in-progress':'연구 중','review-requested':'검토 요청 (미검증)'};
 import {researchIndexLabel} from './phase2-research-labels.mjs';
 // Lightweight meeting follow-up journal, current tab only. No actual approval or publication.
 import {readSharedReport,readReportContributions,REPORT_CONTRIBUTION_LABELS,reportPeriod} from './shared-report-demo.mjs';
@@ -42,6 +44,29 @@ export function createMeetingFollowup(){
   req(matching.length===1&&canonical(readSharedReport(matching[0],{consent:true}))===canonical(r),'회의 당시 보고서 원본·버전 불일치 또는 미확보');
   req(selectedId===null||r.selectedIds.includes(selectedId),'회의 보고서에 선택된 원본만 열람 가능');
   return structuredClone(r);
+ }
+ function meetingText(meetingId,{reports,consent=false,includeResults=false}={}){
+  const r=reviewReport(meetingId,{reports,consent});
+  req(typeof includeResults==='boolean','회의결과 포함 범위 확인 필요');
+  const m=meetings.get(meetingId),review=meetingEvidence(r);
+  const labels={support:'지지',counter:'반대',uncertain:'중립·미확인'};
+  const lines=['INVESTLAB · '+r.label+' · 합성 회의 요약 (미검증)',
+   m.period+' · v'+r.version+' · 보고서 기준 '+r.asOf,'회의 기록 '+m.recordedAt,
+   '핵심 토의 안건',r.agenda||'안건 미입력','선택 자료 · 수동 분류',
+   review.groups.map(g=>labels[g.stance]+' '+g.rows.length+'건').join(' / '),
+   '찬반 공통 최초 원본 '+review.sharedRoots.length+'건 · 독립 근거 수가 아닙니다.'];
+  if(review.missing.length)lines.push('미선택 · '+review.missing.map(k=>labels[k]).join(' / '));
+  if(includeResults){
+   lines.push('회의결과',m.summary,'후속 연구 · 현재 기록');
+   const related=[...tasks.values()].filter(t=>t.meetingId===meetingId);
+   if(!related.length)lines.push('등록된 과제 없음');
+   for(const t of related){
+    const h=t.history.at(-1);
+    lines.push(t.title+' · '+meetingTaskStatus[h.status]+' · '+h.recordedAt);
+   }
+  }else lines.push('회의결과 및 후속 연구 제외');
+  lines.push('실제 전망 미연결 · 원문 및 댓글 제외 · 자동 발송 없음');
+  return lines.join('\n');
  }
  function eventOptions(meetingId,{consent=false}={}){
   const r=meetingReports.get(meetingId);
@@ -186,5 +211,5 @@ export function createMeetingFollowup(){
    return {meetingCount:meetings.size,taskCount:tasks.size,modelEligible:false};
   }catch(e){[meetings,tasks,meetingOrigins,meetingReports,evidenceOrigins]=prior;throw e;}
  }
- return {record,reviewReport,eventOptions,scenarioOptions,addTask,progress,draft,briefing,list,exportArchive,restoreArchive,reset(){meetings.clear();tasks.clear();meetingOrigins.clear();meetingReports.clear();evidenceOrigins.clear();}};
+ return {record,meetingText,reviewReport,eventOptions,scenarioOptions,addTask,progress,draft,briefing,list,exportArchive,restoreArchive,reset(){meetings.clear();tasks.clear();meetingOrigins.clear();meetingReports.clear();evidenceOrigins.clear();}};
 }

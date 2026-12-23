@@ -94,3 +94,22 @@ test('796 meeting recall requires exact saved contents, selected source and cons
  for(const patch of [{consent:false},{selectedId:id(99)},{reports:[]},{reports:[report,report]},{reports:[{...report,agenda:'same ID, version and date; changed content'}]},{reports:[{...report,version:2}]}])assert.throws(()=>j.reviewReport(id(2),{...o,...patch}));
  assert.throws(()=>j.reviewReport(id(99),o));
 });
+
+test('회의 요약은 안건과 집계만 기본 제공하고 선택한 회의결과만 추가한다',()=>{
+ const j=setup(),options={reports:[report],consent:true};
+ j.record(report,{...mt,id:id(5),summary:'별도 회의결과'});
+ j.addTask(id(5),{...tk,id:id(6),title:'다른 연구'});
+ const minimal=j.meetingText(mt.id,options);
+ assert.match(minimal,/중립·미확인 1건/);
+ assert.doesNotMatch(minimal,/추가 연구 필요|금리 영향|합성 금리|연구자료|00000000/);
+ j.progress(tk.id,{status:'in-progress',note:'비공개 메모',recordedAt:'2024-02-03T01:00:00Z',consent:true});
+ const full=j.meetingText(mt.id,{...options,includeResults:true});
+ assert.match(full,/추가 연구 필요/);
+ assert.match(full,/금리 영향 · 연구 중 · 2024-02-03/);
+ assert.doesNotMatch(full,/별도 회의결과|다른 연구|비공개 메모|합성 사례 확인|00000000/);
+});
+test('회의 요약은 동의·단일 원본·정확한 내용과 명시적 포함 선택을 확인한다',()=>{
+ const j=setup();
+ for(const options of [{reports:[report]},{reports:[report,report],consent:true},{reports:[{...report,agenda:'변경'}],consent:true},{reports:[report],consent:true,includeResults:'false'}])
+  assert.throws(()=>j.meetingText(mt.id,options));
+});

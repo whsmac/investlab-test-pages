@@ -1,12 +1,12 @@
 import {meetingEvidence} from '../analysis/shared-report-discussion-summary.mjs';
 import {readReportMarketContext} from '../analysis/shared-report-market-context.mjs';
 import {researchIndexLabel,referenceCaption} from './phase2-research-display.mjs';
-import {createMeetingFollowup,MAX_MEETING_ARCHIVE_BYTES} from '../analysis/shared-meeting-followup.mjs';
+import {meetingTaskStatus as names,createMeetingFollowup,MAX_MEETING_ARCHIVE_BYTES} from '../analysis/shared-meeting-followup.mjs';
 import {REPORT_CONTRIBUTION_LABELS,latestReportReferences} from '../analysis/shared-report-demo.mjs';
 const $=id=>document.getElementById(id);
 const scenarioLabel=s=>researchIndexLabel(s.ticker)+' · '+s.id+' · '+s.baseDate+' · '+s.months+'개월 · 보고서 v'+s.reportVersion;
-const names={open:'미해결','in-progress':'연구 중','review-requested':'검토 요청 (미검증)'};
-export function attachMeetingFollowup({getArchive,getRecords,openOriginal,openReport,composeDraft}){
+
+export function attachMeetingFollowup({getArchive,getRecords,openOriginal,openReport,composeDraft,printContent,clearMeetingPrint}){
  const journal=createMeetingFollowup(),status=$('smStatus'),now=()=>new Date().toISOString();
  let archiveEpoch=0,archiveBusy=false,scenarioMeeting=null;
  const briefingRoot=$('smBriefingRows'),briefingStatus=$('smBriefingStatus');
@@ -43,6 +43,7 @@ export function attachMeetingFollowup({getArchive,getRecords,openOriginal,openRe
  agenda.style.overflowWrap='anywhere';
  $('smReport').closest('label').after(agenda);
  function showAgenda(){
+  clearMeetingPrint();
   agenda.replaceChildren();
   if(!$('srConsent').checked)return;
   const key=$('smReport').value;
@@ -106,6 +107,76 @@ export function attachMeetingFollowup({getArchive,getRecords,openOriginal,openRe
    const followup=tasks.filter(t=>t.meetingId===m.id);
    if(!followup.length)text(agenda,'p','추가 연구 미등록');
    for(const t of followup)text(agenda,'p','추가 연구 · '+t.title+' · '+names[t.history.at(-1).status]);
+   const preview=text(agenda,'button','공유용 회의 요약 미리보기');
+   preview.type='button';
+   const area=text(agenda,'section','');
+   const valid=()=>area.isConnected&&$('srConsent').checked&&$('smReport').value===key;
+   preview.onclick=()=>{
+    if(!valid())return;
+    clearMeetingPrint();
+    area.replaceChildren();
+    const label=text(area,'label','회의결과와 후속 연구 제목·상태 포함');
+    const include=document.createElement('input');
+    include.type='checkbox';
+    label.prepend(include);
+    text(area,'p','안건 등 직접 입력한 내용에 개인정보가 없는지 확인하세요. 복사하거나 저장한 파일은 직접 관리해 주세요.');
+    const output=text(area,'textarea','');
+    output.readOnly=true;
+    output.rows=10;
+    output.style.width='100%';
+    output.style.boxSizing='border-box';
+    output.setAttribute('aria-label','공유용 요약 내용');
+    const feedback=text(area,'p','');
+    feedback.setAttribute('role','status');
+    const getText=()=>{
+     if(!valid()||!output.isConnected)throw Error('회의를 다시 선택하세요.');
+     return journal.meetingText(m.id,{reports:getArchive(),consent:true,includeResults:include.checked});
+    };
+    function update(){
+     clearMeetingPrint();
+     feedback.textContent='';
+     output.value='';
+     try{output.value=getText();}catch(e){feedback.textContent=e.message;}
+    }
+    include.onchange=update;
+    update();
+    function action(caption,run){
+     const button=text(area,'button',caption);
+     button.type='button';
+     button.onclick=async()=>{
+      try{
+       const value=getText();
+       if(value!==output.value){update();feedback.textContent='변경된 요약을 확인한 후 다시 선택하세요.';return;}
+       await run(value);
+      }catch(e){feedback.textContent=e.message;}
+     };
+    }
+    action('요약 복사',async value=>{
+     try{await navigator.clipboard.writeText(value);}
+     catch{
+      if(valid()&&output.isConnected&&value===output.value){
+       output.focus();output.select();feedback.textContent='선택한 요약을 직접 복사하세요.';
+      }
+      return;
+     }
+     if(valid()&&output.isConnected&&value===output.value)feedback.textContent='요약 복사 완료';
+    });
+    action('요약 인쇄·PDF',value=>{
+     const content=document.createElement('section');
+     text(content,'p',value);
+     printContent(content,feedback,true);
+    });
+    action('요약 파일 저장',value=>{
+     const url=URL.createObjectURL(new Blob([value],{type:'text/plain;charset=utf-8'}));
+     const a=document.createElement('a');
+     a.href=url;a.download='INVESTLAB-meeting-'+report.end+'-v'+report.version+'.txt';
+     document.body.append(a);
+     try{a.click();}finally{a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+    });
+    action('요약 닫기',()=>{clearMeetingPrint();area.replaceChildren();preview.focus();});
+    output.focus();
+   };
+
   }
  }
  $('smReport').onchange=showAgenda;
@@ -113,6 +184,7 @@ export function attachMeetingFollowup({getArchive,getRecords,openOriginal,openRe
   const allowed=$('srConsent').checked;
   for(const id of meetingInputs)$(id).disabled=!allowed;
   if(!allowed){
+   clearMeetingPrint();
    agenda.replaceChildren();
    scenarioMeeting=null;
    for(const id of meetingSelectors)$(id).replaceChildren();
