@@ -1,0 +1,479 @@
+{
+  "historySha256": "abd62fada38e3fc2abe19fdd48ea3175df9c144f5cd8676edf437ab76b9031b0",
+  "calendarVerified": false,
+  "modelEligible": false,
+  "results": [
+    {
+      "ticker": "NDX",
+      "from": "2023-12-05",
+      "through": "2026-12-04",
+      "confirmedMonths": 36,
+      "transient": 9,
+      "up": 3,
+      "down": 4,
+      "checkedPaths": 23,
+      "contextChecks": 14,
+      "outcomes": [
+        {
+          "months": 1,
+          "eligible": 4,
+          "pending": 0,
+          "overlap": 0,
+          "reentered": 1,
+          "candidate": 1,
+          "recrossed": 0,
+          "noRecovery": 3,
+          "unconfirmed": 0,
+          "unknown": 0
+        },
+        {
+          "months": 3,
+          "eligible": 3,
+          "pending": 1,
+          "overlap": 0,
+          "reentered": 3,
+          "candidate": 3,
+          "recrossed": 0,
+          "noRecovery": 0,
+          "unconfirmed": 0,
+          "unknown": 0
+        },
+        {
+          "months": 6,
+          "eligible": 3,
+          "pending": 1,
+          "overlap": 0,
+          "reentered": 3,
+          "candidate": 3,
+          "recrossed": 0,
+          "noRecovery": 0,
+          "unconfirmed": 0,
+          "unknown": 0
+        },
+        {
+          "months": 12,
+          "eligible": 1,
+          "pending": 2,
+          "overlap": 1,
+          "reentered": 1,
+          "candidate": 0,
+          "recrossed": 1,
+          "noRecovery": 0,
+          "unconfirmed": 0,
+          "unknown": 0
+        }
+      ],
+      "paired": {
+        "warmupExcluded": 0,
+        "results": [
+          {
+            "months": 1,
+            "pending": 0,
+            "overlap": 0,
+            "bothDeclined": 0,
+            "bothOther": 1,
+            "onlyDeclined": 2,
+            "onlyOther": 1,
+            "n": 4,
+            "netCorrect": -1,
+            "monthlyCorrect": 2,
+            "combinedCorrect": 1
+          },
+          {
+            "months": 3,
+            "pending": 1,
+            "overlap": 0,
+            "bothDeclined": 0,
+            "bothOther": 1,
+            "onlyDeclined": 0,
+            "onlyOther": 2,
+            "n": 3,
+            "netCorrect": 2,
+            "monthlyCorrect": 0,
+            "combinedCorrect": 2
+          },
+          {
+            "months": 6,
+            "pending": 1,
+            "overlap": 0,
+            "bothDeclined": 0,
+            "bothOther": 1,
+            "onlyDeclined": 0,
+            "onlyOther": 2,
+            "n": 3,
+            "netCorrect": 2,
+            "monthlyCorrect": 0,
+            "combinedCorrect": 2
+          },
+          {
+            "months": 12,
+            "pending": 2,
+            "overlap": 1,
+            "bothDeclined": 0,
+            "bothOther": 0,
+            "onlyDeclined": 0,
+            "onlyOther": 1,
+            "n": 1,
+            "netCorrect": 1,
+            "monthlyCorrect": 0,
+            "combinedCorrect": 1
+          }
+        ]
+      }
+    },
+    {
+      "ticker": "NDX",
+      "from": "2006-12-04",
+      "through": "2026-12-04",
+      "confirmedMonths": 235,
+      "transient": 43,
+      "up": 26,
+      "down": 27,
+      "checkedPaths": 207,
+      "contextChecks": 106,
+      "outcomes": [
+        {
+          "months": 1,
+          "eligible": 27,
+          "pending": 0,
+          "overlap": 0,
+          "reentered": 11,
+          "candidate": 10,
+          "recrossed": 0,
+          "noRecovery": 16,
+          "unconfirmed": 1,
+          "unknown": 0
+        },
+        {
+          "months": 3,
+          "eligible": 24,
+          "pending": 1,
+          "overlap": 2,
+          "reentered": 19,
+          "candidate": 16,
+          "recrossed": 3,
+          "noRecovery": 5,
+          "unconfirmed": 0,
+          "unknown": 0
+        },
+        {
+          "months": 6,
+          "eligible": 20,
+          "pending": 1,
+          "overlap": 6,
+          "reentered": 19,
+          "candidate": 12,
+          "recrossed": 7,
+          "noRecovery": 1,
+          "unconfirmed": 0,
+          "unknown": 0
+        },
+        {
+          "months": 12,
+          "eligible": 12,
+          "pending": 2,
+          "overlap": 13,
+          "reentered": 12,
+          "candidate": 1,
+          "recrossed": 11,
+          "noRecovery": 0,
+          "unconfirmed": 0,
+          "unknown": 0
+        }
+      ],
+      "paired": {
+        "warmupExcluded": 0,
+        "results": [
+          {
+            "months": 1,
+            "pending": 0,
+            "overlap": 0,
+            "bothDeclined": 7,
+            "bothOther": 5,
+            "onlyDeclined": 5,
+            "onlyOther": 10,
+            "n": 27,
+            "netCorrect": 5,
+            "monthlyCorrect": 12,
+            "combinedCorrect": 17
+          },
+          {
+            "months": 3,
+            "pending": 1,
+            "overlap": 2,
+            "bothDeclined": 5,
+            "bothOther": 5,
+            "onlyDeclined": 2,
+            "onlyOther": 12,
+            "n": 24,
+            "netCorrect": 10,
+            "monthlyCorrect": 7,
+            "combinedCorrect": 17
+          },
+          {
+            "months": 6,
+            "pending": 1,
+            "overlap": 6,
+            "bothDeclined": 2,
+            "bothOther": 5,
+            "onlyDeclined": 1,
+            "onlyOther": 12,
+            "n": 20,
+            "netCorrect": 11,
+            "monthlyCorrect": 3,
+            "combinedCorrect": 14
+          },
+          {
+            "months": 12,
+            "pending": 2,
+            "overlap": 13,
+            "bothDeclined": 1,
+            "bothOther": 4,
+            "onlyDeclined": 1,
+            "onlyOther": 6,
+            "n": 12,
+            "netCorrect": 5,
+            "monthlyCorrect": 2,
+            "combinedCorrect": 7
+          }
+        ]
+      }
+    },
+    {
+      "ticker": "SPX",
+      "from": "2023-12-05",
+      "through": "2026-12-04",
+      "confirmedMonths": 36,
+      "transient": 10,
+      "up": 2,
+      "down": 3,
+      "checkedPaths": 15,
+      "contextChecks": 10,
+      "outcomes": [
+        {
+          "months": 1,
+          "eligible": 3,
+          "pending": 0,
+          "overlap": 0,
+          "reentered": 1,
+          "candidate": 1,
+          "recrossed": 0,
+          "noRecovery": 2,
+          "unconfirmed": 0,
+          "unknown": 0
+        },
+        {
+          "months": 3,
+          "eligible": 2,
+          "pending": 1,
+          "overlap": 0,
+          "reentered": 2,
+          "candidate": 2,
+          "recrossed": 0,
+          "noRecovery": 0,
+          "unconfirmed": 0,
+          "unknown": 0
+        },
+        {
+          "months": 6,
+          "eligible": 2,
+          "pending": 1,
+          "overlap": 0,
+          "reentered": 2,
+          "candidate": 2,
+          "recrossed": 0,
+          "noRecovery": 0,
+          "unconfirmed": 0,
+          "unknown": 0
+        },
+        {
+          "months": 12,
+          "eligible": 1,
+          "pending": 2,
+          "overlap": 0,
+          "reentered": 1,
+          "candidate": 0,
+          "recrossed": 1,
+          "noRecovery": 0,
+          "unconfirmed": 0,
+          "unknown": 0
+        }
+      ],
+      "paired": {
+        "warmupExcluded": 0,
+        "results": [
+          {
+            "months": 1,
+            "pending": 0,
+            "overlap": 0,
+            "bothDeclined": 1,
+            "bothOther": 1,
+            "onlyDeclined": 1,
+            "onlyOther": 0,
+            "n": 3,
+            "netCorrect": -1,
+            "monthlyCorrect": 2,
+            "combinedCorrect": 1
+          },
+          {
+            "months": 3,
+            "pending": 1,
+            "overlap": 0,
+            "bothDeclined": 0,
+            "bothOther": 2,
+            "onlyDeclined": 0,
+            "onlyOther": 0,
+            "n": 2,
+            "netCorrect": 0,
+            "monthlyCorrect": 0,
+            "combinedCorrect": 0
+          },
+          {
+            "months": 6,
+            "pending": 1,
+            "overlap": 0,
+            "bothDeclined": 0,
+            "bothOther": 2,
+            "onlyDeclined": 0,
+            "onlyOther": 0,
+            "n": 2,
+            "netCorrect": 0,
+            "monthlyCorrect": 0,
+            "combinedCorrect": 0
+          },
+          {
+            "months": 12,
+            "pending": 2,
+            "overlap": 0,
+            "bothDeclined": 0,
+            "bothOther": 1,
+            "onlyDeclined": 0,
+            "onlyOther": 0,
+            "n": 1,
+            "netCorrect": 0,
+            "monthlyCorrect": 0,
+            "combinedCorrect": 0
+          }
+        ]
+      }
+    },
+    {
+      "ticker": "SPX",
+      "from": "2006-12-04",
+      "through": "2026-12-04",
+      "confirmedMonths": 235,
+      "transient": 41,
+      "up": 23,
+      "down": 24,
+      "checkedPaths": 183,
+      "contextChecks": 94,
+      "outcomes": [
+        {
+          "months": 1,
+          "eligible": 24,
+          "pending": 0,
+          "overlap": 0,
+          "reentered": 9,
+          "candidate": 9,
+          "recrossed": 0,
+          "noRecovery": 15,
+          "unconfirmed": 0,
+          "unknown": 0
+        },
+        {
+          "months": 3,
+          "eligible": 22,
+          "pending": 1,
+          "overlap": 1,
+          "reentered": 16,
+          "candidate": 14,
+          "recrossed": 1,
+          "noRecovery": 6,
+          "unconfirmed": 1,
+          "unknown": 0
+        },
+        {
+          "months": 6,
+          "eligible": 18,
+          "pending": 1,
+          "overlap": 5,
+          "reentered": 17,
+          "candidate": 11,
+          "recrossed": 5,
+          "noRecovery": 1,
+          "unconfirmed": 1,
+          "unknown": 0
+        },
+        {
+          "months": 12,
+          "eligible": 11,
+          "pending": 2,
+          "overlap": 11,
+          "reentered": 11,
+          "candidate": 1,
+          "recrossed": 10,
+          "noRecovery": 0,
+          "unconfirmed": 0,
+          "unknown": 0
+        }
+      ],
+      "paired": {
+        "warmupExcluded": 1,
+        "results": [
+          {
+            "months": 1,
+            "pending": 0,
+            "overlap": 0,
+            "bothDeclined": 5,
+            "bothOther": 5,
+            "onlyDeclined": 4,
+            "onlyOther": 9,
+            "n": 23,
+            "netCorrect": 5,
+            "monthlyCorrect": 9,
+            "combinedCorrect": 14
+          },
+          {
+            "months": 3,
+            "pending": 1,
+            "overlap": 1,
+            "bothDeclined": 4,
+            "bothOther": 5,
+            "onlyDeclined": 3,
+            "onlyOther": 9,
+            "n": 21,
+            "netCorrect": 6,
+            "monthlyCorrect": 7,
+            "combinedCorrect": 13
+          },
+          {
+            "months": 6,
+            "pending": 1,
+            "overlap": 4,
+            "bothDeclined": 1,
+            "bothOther": 7,
+            "onlyDeclined": 2,
+            "onlyOther": 8,
+            "n": 18,
+            "netCorrect": 6,
+            "monthlyCorrect": 3,
+            "combinedCorrect": 9
+          },
+          {
+            "months": 12,
+            "pending": 2,
+            "overlap": 10,
+            "bothDeclined": 2,
+            "bothOther": 2,
+            "onlyDeclined": 1,
+            "onlyOther": 6,
+            "n": 11,
+            "netCorrect": 5,
+            "monthlyCorrect": 3,
+            "combinedCorrect": 8
+          }
+        ]
+      }
+    }
+  ]
+}
