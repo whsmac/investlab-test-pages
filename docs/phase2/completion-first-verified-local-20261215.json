@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-24",
-  "verifiedDevHead": "497a24f329c02e263e50abebed30d94e0a5d3426",
+  "verifiedDevHead": "0afa4867bd358ffe2a811c986acdfab3700ec6cb",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -17748,6 +17748,122 @@
       "operationalAcceptance": "pending",
       "previousRoute": "B",
       "currentRoute": "A"
+    },
+    {
+      "id": "17-22",
+      "stage": "D2",
+      "original": "모든 시장예측 화면에서 공통 정보등록 기능 제공; 기존 보존 요지: 모든 시장예측 화면에서 공통 정보등록; 원문 상세조건: 현재 화면에서 메뉴 이동 없이 바로 등록; 단독 사용자 Pilot 구현 및 공동사용 확장 방향(후속 승인 유지), AI 자동분류 구현방식·운영비용 개발 시 검토",
+      "scope": "단독 Pilot 시장예측 7개 화면의 현재 페이지에서 내용만 입력해 비공개 초안 등록. 지식센터는 기존 입력란으로 이동하고 나머지 6곳은 같은 등록·백업 형식의 대화상자 사용",
+      "remaining": [
+        "화면 전환 전 사용자 파일 보존 필요. 회원·서버 등록, 자동 동기화, AI 분류와 운영수용 별도"
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/knowledge-drafts.mjs",
+          "blob": "7d2d3f07f5833e54088d51fcefdde03540446dce"
+        },
+        {
+          "path": "src/analysis/knowledge-backup.mjs",
+          "blob": "baed9c456f51f2b55596a42416cefc2e8a2a7a8e"
+        },
+        {
+          "path": "src/ui/knowledge-center-page.mjs",
+          "blob": "251e21bc0001f26c1afec679d0579acb5ced411a"
+        },
+        {
+          "path": "src/ui/phase2-inline-research.mjs",
+          "blob": "84e4746114cbbe59b7dfc8380f12f8909c02b94c"
+        },
+        {
+          "path": "src/ui/phase2-section-finder.mjs",
+          "blob": "99fbc1abdb66be7ae54f7d973900b819468fd79b"
+        },
+        {
+          "path": "assets/phase2-navigation.css",
+          "blob": "67d80787482dc8e60f76bbf1d7ffc560abe359fd"
+        },
+        {
+          "path": "assets/knowledge-center.css",
+          "blob": "ce5e2981b8da213d96212c52a77ef66e4c880dcc"
+        },
+        {
+          "path": "tests/phase2-mobile-research-readability.browser.test.mjs",
+          "blob": "d77dbc53e8d785047bb52868c0c96f40330bc3e6"
+        },
+        {
+          "path": "tests/phase2-navigation.browser.test.mjs",
+          "blob": "d59acd23771f8c1c03a4e7de7e66d0fa35e2d84e"
+        }
+      ],
+      "ci": {
+        "runId": 51467753261,
+        "jobId": 159048874357,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact 0afa4867bd358ffe2a811c986acdfab3700ec6cb · 화면 이동 없는 입력, 한글 조합 보호, 원문 표시, 동의 후 저장과 지식센터 빈 탭 복원, 취소 및 삭제 · 3035차 판정 기록 참조."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "D",
+      "currentRoute": "A"
+    },
+    {
+      "id": "17-23",
+      "stage": "D2",
+      "original": "50\\~60대 사용자 중심 모바일 UI 설계; 기존 보존 요지: 50~60대 사용자 중심 모바일 UI 설계; 원문 상세조건: 카카오톡처럼 간편한 등록, 모바일 기본 글자 17~18px 우선 검토, 큰 버튼·간격·한글 명칭, 이동 단순화",
+      "scope": "모바일 연구 메뉴와 간편 등록 흐름의 한글 버튼·간격·17~18px 글자와 48px 터치 영역. 본문과 항목 제목 확대 및 복원, 간편 등록과 후속 의견",
+      "remaining": [
+        "실기기 사용성 인수, 모든 보조 폼과 차트의 전수 실측은 별도. 10 및 23-129·130 일괄 전환 없음"
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/knowledge-drafts.mjs",
+          "blob": "7d2d3f07f5833e54088d51fcefdde03540446dce"
+        },
+        {
+          "path": "src/analysis/knowledge-backup.mjs",
+          "blob": "baed9c456f51f2b55596a42416cefc2e8a2a7a8e"
+        },
+        {
+          "path": "src/ui/knowledge-center-page.mjs",
+          "blob": "251e21bc0001f26c1afec679d0579acb5ced411a"
+        },
+        {
+          "path": "src/ui/phase2-inline-research.mjs",
+          "blob": "84e4746114cbbe59b7dfc8380f12f8909c02b94c"
+        },
+        {
+          "path": "src/ui/phase2-section-finder.mjs",
+          "blob": "99fbc1abdb66be7ae54f7d973900b819468fd79b"
+        },
+        {
+          "path": "assets/phase2-navigation.css",
+          "blob": "67d80787482dc8e60f76bbf1d7ffc560abe359fd"
+        },
+        {
+          "path": "assets/knowledge-center.css",
+          "blob": "ce5e2981b8da213d96212c52a77ef66e4c880dcc"
+        },
+        {
+          "path": "tests/phase2-mobile-research-readability.browser.test.mjs",
+          "blob": "d77dbc53e8d785047bb52868c0c96f40330bc3e6"
+        },
+        {
+          "path": "tests/phase2-navigation.browser.test.mjs",
+          "blob": "d59acd23771f8c1c03a4e7de7e66d0fa35e2d84e"
+        }
+      ],
+      "ci": {
+        "runId": 51467753261,
+        "jobId": 159048874357,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact 0afa4867bd358ffe2a811c986acdfab3700ec6cb · 320·390·768·844px 터치 브라우저 7개 화면 메뉴, 확대·복원, 화면별 등록, 지식센터 사진·복원·답글 조작 · 3035차 판정 기록 참조."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A"
     }
   ],
   "pending": [
@@ -17780,13 +17896,13 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 354,
+    "developmentCompletionVerified": 356,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 354,
-      "B": 89,
+      "A": 356,
+      "B": 88,
       "C": 61,
-      "D": 31
+      "D": 30
     }
   },
   "authorization": {
