@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-23",
-  "verifiedDevHead": "c540464eb915c865ed28a709c2d71d3af9dbb9aa",
+  "verifiedDevHead": "bb2e04ea03321aa3762fb01df91872d5f49d8c82",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -15392,6 +15392,126 @@
       "operationalAcceptance": "pending",
       "previousRoute": "C",
       "currentRoute": "A"
+    },
+    {
+      "id": "13",
+      "stage": "D8",
+      "original": "과거 유사사례 선택 시 당시 실제 지수·거래량·이동평균선·경제지표·관련 지식 조회 및 현재 시장과 비교 기능 제공",
+      "scope": "선택 사례와 현재의 종가·이동평균·거시지표 비교, 양쪽 기준 종가와 일치하는 별도 거래량 CSV 대조 및 사례일 기준 관련 지식 조회",
+      "remaining": [
+        "거래량 정의·원본·공식 거래일·경제자료 시점 인증, 실제 공동 DB 및 의미검색 및 운영수용 별도."
+      ],
+      "evidence": [
+        {
+          "path": "market-research-overview.html",
+          "blob": "d67fbf08ffdd30889d487d46456f88e5e006bb95"
+        },
+        {
+          "path": "src/analysis/overview-case-detail.mjs",
+          "blob": "abd2e117facb3258b90169a77fe7cf0300bb938f"
+        },
+        {
+          "path": "src/ui/overview-case-detail-panel.mjs",
+          "blob": "52c14fc229ded87f7313ac74adf6b39af3e51969"
+        },
+        {
+          "path": "src/analysis/phase2-manual-event-csv.mjs",
+          "blob": "e9882da353a4a064ad3158f0e067ef5263b48265"
+        },
+        {
+          "path": "src/analysis/local-market-snapshot.mjs",
+          "blob": "727719e13aa5e4060dd2368569198677fb84c3e2"
+        },
+        {
+          "path": "src/ui/shared-knowledge-lookup-panel.mjs",
+          "blob": "3b723372abc569608cc376d738f79abd6d4fa897"
+        },
+        {
+          "path": "tests/overview-case-detail.test.mjs",
+          "blob": "8ab3bf9a8e625dd000541cb541d972a4e0a6d159"
+        },
+        {
+          "path": "tests/phase2-manual-event-csv.test.mjs",
+          "blob": "a131c7cb97c8172a24720bc6d89b2838bd259baa"
+        },
+        {
+          "path": "tests/phase2-overview-reopen.browser.test.mjs",
+          "blob": "320852028c8c20d6032d72944a9e35d6df2ad2ea"
+        },
+        {
+          "path": "tests/shared-knowledge-lookup.browser.test.mjs",
+          "blob": "17c5b0821c0d85b1c7c35f55e65fbaab256f6fe4"
+        }
+      ],
+      "ci": {
+        "runId": 51287169130,
+        "jobId": 158428984775,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact bb2e04ea03321aa3762fb01df91872d5f49d8c82 · isolated UI suite. See 2530 for separate local and prior targeted evidence."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A"
+    },
+    {
+      "id": "19-13",
+      "stage": "D3",
+      "original": "기관 전망·투자동향 모듈과 연계; 기존 보존 요지: 기관 전망·투자동향 연계; 원문 상세조건: 기관 전망·투자동향 및 공개 투자계획/전망 보고서 연계",
+      "scope": "기관 전망 자료와 투자동향의 로컬 연계, 동일 발표 ID·기관 그룹·지수의 공개 투자계획과 전망 보고서를 양쪽 가용시점별 조회",
+      "remaining": [
+        "실제 기관 원문·공시와 공개 시각 검증, 운영 자동 연계 및 운영수용 별도."
+      ],
+      "evidence": [
+        {
+          "path": "pattern-research.html",
+          "blob": "4cc4bb443c94a0fc631405bf72b40cee4b92a105"
+        },
+        {
+          "path": "src/ui/pattern-research-page.mjs",
+          "blob": "7d4d25c4f5e0939b3591c817e9987c4127eae619"
+        },
+        {
+          "path": "src/analysis/phase2-pattern-window.mjs",
+          "blob": "e69e9db94fc0f391dd2e29bba26e2dd603cfb3b7"
+        },
+        {
+          "path": "src/analysis/phase2-institution-outlook.mjs",
+          "blob": "470396f551b2fea84d53e912d7eb65002f71c3db"
+        },
+        {
+          "path": "src/analysis/phase2-pattern-institution-flow.mjs",
+          "blob": "7c941cb2b86c07fd32698b72ade1d293582b6dd3"
+        },
+        {
+          "path": "src/ui/phase2-pattern-institution-flow.mjs",
+          "blob": "822b5d67eb83e03c7e8794cfff018aef9aaeab67"
+        },
+        {
+          "path": "tests/phase2-pattern-window.test.mjs",
+          "blob": "6ba95378785c3aa30446ef2667536a06443feab1"
+        },
+        {
+          "path": "tests/phase2-advanced-pattern-factors.test.mjs",
+          "blob": "e5bdcddc6f61a1fd1f0492151938ff1ad7a3873d"
+        },
+        {
+          "path": "tests/pattern-research.browser.test.mjs",
+          "blob": "03e1b75bdce18e48272f31727900157917db0bf4"
+        }
+      ],
+      "ci": {
+        "runId": 51287169130,
+        "jobId": 158428984775,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact bb2e04ea03321aa3762fb01df91872d5f49d8c82 · isolated UI suite. See 2530 for separate local and prior targeted evidence."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A"
     }
   ],
   "pending": [
@@ -15424,12 +15544,12 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 314,
+    "developmentCompletionVerified": 316,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 314,
+      "A": 316,
       "B": 107,
-      "C": 66,
+      "C": 64,
       "D": 48
     }
   },
