@@ -52,33 +52,51 @@ export function reviewScheduledEvents(packet,{asOf,consent=false,days=7}={}){
 export function compareScheduledDates(packet,market,{consent=false}={}){
  const asOf=market.asOf;
  reviewScheduledEvents(packet,{asOf,consent});
- const latest=new Map();
+ const histories=new Map();
  for(const r of packet.records){
   if(instant(r.recordedAt)>instant(asOf))continue;
-  if((latest.get(r.id)?.version??0)<r.version)latest.set(r.id,r);
+  if(!histories.has(r.id))histories.set(r.id,[]);
+  histories.get(r.id).push(r);
  }
  const ny=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/New_York'});
- const matches=[];
+ const matches=[],priorMatches=[];
  let unknown=0,late=0;
- for(const r of latest.values()){
-  if(r.status!=='scheduled')continue;
-  if(!r.scheduledAt){unknown++;continue;}
-  if(instant(r.scheduledAt)>=instant(asOf))continue;
-  if(instant(r.recordedAt)>=instant(r.scheduledAt)){late++;continue;}
+ function match(r,output,extra={}){
   const date=ny.format(new Date(r.scheduledAt));
   for(const event of market.rows){
    const observed=date===event.observationDate,confirmed=date===event.confirmationDate;
    if(!observed&&!confirmed)continue;
-   matches.push({date,id:r.id,version:r.version,title:r.title,scheduledAt:r.scheduledAt,scheduledDate:r.scheduledDate,recordedAt:r.recordedAt,sourceUrl:r.sourceUrl,
-    ticker:event.ticker,key:event.key,eventTitle:event.title,observed,confirmed});
+   output.push({date,id:r.id,version:r.version,title:r.title,scheduledAt:r.scheduledAt,scheduledDate:r.scheduledDate,recordedAt:r.recordedAt,sourceUrl:r.sourceUrl,
+    ticker:event.ticker,key:event.key,eventTitle:event.title,observed,confirmed,...extra});
   }
  }
- matches.sort((a,b)=>instant(a.scheduledAt)-instant(b.scheduledAt)||a.id.localeCompare(b.id)||a.key.localeCompare(b.key));
+ for(const list of histories.values()){
+  list.sort((a,b)=>a.version-b.version);
+  const r=list.at(-1);
+  // The last version strictly before each elapsed scheduled instant is
+  // historical evidence only. Never revive it in the current tally.
+  for(let i=0;i<list.length-1;i++){
+   const prior=list[i],next=list[i+1],at=instant(prior.scheduledAt);
+   if(prior.status!=='scheduled'||at===null||at>=instant(asOf)||
+      instant(prior.recordedAt)>=at||instant(next.recordedAt)<at)continue;
+   const change=next.status==='cancelled'?'cancelled':next.scheduledAt===null?'unknown':
+    instant(next.scheduledAt)!==at?'rescheduled':'metadata';
+   match(prior,priorMatches,{change,changedAt:next.recordedAt,nextVersion:next.version,
+    nextScheduledAt:next.scheduledAt,latestVersion:r.version,latestStatus:r.status});
+  }
+  if(r.status!=='scheduled')continue;
+  if(!r.scheduledAt){unknown++;continue;}
+  if(instant(r.scheduledAt)>=instant(asOf))continue;
+  if(instant(r.recordedAt)>=instant(r.scheduledAt)){late++;continue;}
+  match(r,matches);
+ }
+ const order=(a,b)=>instant(a.scheduledAt)-instant(b.scheduledAt)||a.id.localeCompare(b.id)||a.key.localeCompare(b.key);
+ matches.sort(order);priorMatches.sort(order);
  const counts={
   schedules:new Set(matches.map(x=>x.id)).size,
   events:new Set(matches.map(x=>JSON.stringify([x.ticker,x.key]))).size,
   observed:0,confirmed:0,both:0
  };
  for(const x of matches)counts[x.observed&&x.confirmed?'both':x.observed?'observed':'confirmed']++;
- return {matches,counts,unknown,late,actualAlertsEnabled:false,modelEligible:false,notices:[]};
+ return {matches,counts,priorMatches,priorVersions:new Set(priorMatches.map(x=>x.id+":"+x.version)).size,unknown,late,actualAlertsEnabled:false,modelEligible:false,notices:[]};
 }

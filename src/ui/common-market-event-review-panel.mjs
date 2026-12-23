@@ -42,39 +42,65 @@ export function attachMarketEventReview(dialog){
   if(compare.disabled||!dialog.open)return;
   const r=compareScheduledDates(schedule,market,{consent:true});
   dates.append(el('p','뉴욕 날짜 일치 '+r.matches.length+'쌍 · 시각 미상 '+r.unknown+'건 · 예정 시각 이후 또는 동시 기록 '+r.late+'건 제외'),
-   el('p','취소와 미도래 일정은 제외합니다. 날짜만 대조하며 실제 발표·원인·선후 관계는 미확인입니다. 실제 알림 없음.'));
+   el('p','최신 집계에서 취소와 미도래 일정은 제외합니다. 날짜만 대조하며 실제 발표·원인·선후 관계는 미확인입니다. 실제 알림 없음.'));
   const stats=r.counts;
   dates.append(el('p','일치 일정 '+stats.schedules+'건 · 시장 후보 '+stats.events+'건 · 같은 일정이 여러 후보와 연결될 수 있습니다.'),
    el('p','관측일만 '+stats.observed+'쌍 · 확인일만 '+stats.confirmed+'쌍 · 양쪽 일치 '+stats.both+'쌍'));
-  if(!r.matches.length)return;
-  const pageSize=30;
-  const nav=el('div'),previous=el('button','이전 30쌍'),next=el('button','다음 30쌍');
-  previous.type=next.type='button';
-  const range=el('p'),list=el('div');
-  range.tabIndex=-1;
-  nav.append(previous,next);
-  if(r.matches.length>pageSize)dates.append(nav);
-  dates.append(range,list);
-  let offset=0;
-  function renderPage(start){
-   if(!dates.contains(list)||!dialog.open||!consent.checked||start<0||start>=r.matches.length)return;
-   offset=start;
-   previous.disabled=start===0;
-   next.disabled=start+pageSize>=r.matches.length;
-   range.textContent='시간순 '+(start+1)+'~'+Math.min(start+pageSize,r.matches.length)+'쌍 / 전체 '+r.matches.length+'쌍';
-   list.replaceChildren();
-   for(const x of r.matches.slice(start,start+pageSize)){
-    const part=x.observed&&x.confirmed?'관측일·확인일':x.observed?'관측일':'확인일';
-    const a=el('article');
-    a.append(el('h4',x.date+' '+part+' · '+researchIndexLabel(x.ticker)+' '+x.eventTitle),
-     el('p',x.title+' · '+x.id+' v'+x.version+' · 예정 '+x.scheduledAt),
-     el('p','한국 예정일 '+x.scheduledDate+' · 일정 기록 '+x.recordedAt),el('p',x.sourceUrl));
-    list.append(a);
-   }
+  const prior=el('details');
+  if(r.priorMatches.length){
+   prior.id='cePriorDates';
+   prior.append(el('summary','예정 직전 기록 대조 · 이전 버전 '+r.priorVersions+'건 · '+r.priorMatches.length+'쌍'),
+    el('p','예정 시각 직전까지 유효했고 그 시각 또는 이후에 변경된 일정입니다. 최신 집계에서 제외합니다. 한 일정이 여러 번 연기되면 각 예정 시각별로 표시합니다. 실제 발표 여부는 미확인입니다.'));
+   dates.append(prior);
+   showPairs(prior,r.priorMatches);
   }
-  previous.onclick=()=>{renderPage(offset-pageSize);range.focus();};
-  next.onclick=()=>{renderPage(offset+pageSize);range.focus();};
-  renderPage(0);
+  if(r.matches.length)showPairs(dates,r.matches);
+  function showPairs(root,pairs){
+   const pageSize=30;
+   const controls=el('div'),ticker=el('select'),part=el('select');
+   ticker.setAttribute('aria-label','대조 지수');
+   part.setAttribute('aria-label','날짜 일치 구분');
+   ticker.add(new Option('모든 지수','all'));
+   for(const t of new Set(pairs.map(x=>x.ticker)))ticker.add(new Option(researchIndexLabel(t),t));
+   for(const [value,label] of [['all','전체 일치'],['observed','관측일만'],['confirmed','확인일만'],['both','양쪽 일치']])part.add(new Option(label,value));
+   controls.append(ticker,part);
+   const nav=el('div'),previous=el('button','이전 30쌍'),next=el('button','다음 30쌍');
+   previous.type=next.type='button';
+   const range=el('p'),list=el('div');
+   range.tabIndex=-1;range.setAttribute('role','status');
+   nav.append(previous,next);
+   root.append(controls,nav,range,list);
+   const reasons={cancelled:'취소',rescheduled:'일정 변경',unknown:'시각 미확정으로 변경',metadata:'기록 갱신'};
+   const type=x=>x.observed&&x.confirmed?'both':x.observed?'observed':'confirmed';
+   let offset=0,filtered=pairs;
+   function renderPage(start){
+    if(!dates.contains(list)||!dialog.open||!consent.checked||start<0||(start&&start>=filtered.length))return;
+    offset=start;
+    nav.hidden=filtered.length<=pageSize;
+    previous.disabled=start===0;
+    next.disabled=start+pageSize>=filtered.length;
+    range.textContent=filtered.length?'시간순 '+(start+1)+'~'+Math.min(start+pageSize,filtered.length)+'쌍 / 전체 '+filtered.length+'쌍':'선택 조건에 일치하는 쌍이 없습니다.';
+    list.replaceChildren();
+    for(const x of filtered.slice(start,start+pageSize)){
+     const label=x.observed&&x.confirmed?'관측일·확인일':x.observed?'관측일':'확인일';
+     const a=el('article');
+     a.append(el('h4',x.date+' '+label+' · '+researchIndexLabel(x.ticker)+' '+x.eventTitle),
+      el('p',x.title+' · '+x.id+' v'+x.version+' · 예정 '+x.scheduledAt),
+      el('p','한국 예정일 '+x.scheduledDate+' · 일정 기록 '+x.recordedAt),el('p',x.sourceUrl));
+     if(x.change)a.append(el('p','v'+x.nextVersion+' '+reasons[x.change]+' · 기록 '+x.changedAt+
+      (x.change==='rescheduled'?' · 변경 예정 시각 '+x.nextScheduledAt:'')+
+      ' · 조회 기준 최신 v'+x.latestVersion+(x.latestStatus==='cancelled'?' 취소':' 일정 등록')));
+     list.append(a);
+    }
+   }
+   ticker.onchange=part.onchange=()=>{
+    filtered=pairs.filter(x=>(ticker.value==='all'||ticker.value===x.ticker)&&(part.value==='all'||part.value===type(x)));
+    renderPage(0);
+   };
+   previous.onclick=()=>{renderPage(offset-pageSize);range.focus();};
+   next.onclick=()=>{renderPage(offset+pageSize);range.focus();};
+   renderPage(0);
+  }
 
  };
  dialog.append(root);

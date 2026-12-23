@@ -59,3 +59,36 @@ test('25-50 일정·지수별 후보·일치 쌍을 구분하고 뉴욕과 한�
  assert.ok(r.matches.every(x=>x.date==='2024-01-09'&&x.scheduledDate==='2024-01-10'&&x.recordedAt===row.recordedAt));
  assert.deepEqual(r.notices,[]);
 });
+
+const retrospective={asOf:'2024-01-16T00:00:00Z',rows:['NDX','SPX'].map(ticker=>({ticker,key:'signal',observationDate:'2024-01-09',confirmationDate:'2024-01-11'}))};
+const reviewVersions=records=>compareScheduledDates(packet(records),retrospective,{consent:true});
+test('25-50 keep only the last pre-event version, cancellation at the instant remains separate',()=>{
+ const v2={...row,version:2,recordedAt:'2024-01-09T15:00:00Z',title:'직전 기록'};
+ const v3={...row,version:3,recordedAt:'2024-01-10T12:00:00+09:00',status:'cancelled'};
+ const v4={...row,version:4,recordedAt:'2024-01-17T00:00:00Z',title:'조회 이후'};
+ const r=reviewVersions([v4,row,v3,v2]);
+ assert.equal(r.matches.length,0);
+ assert.equal(r.priorVersions,1);
+ assert.deepEqual(r.priorMatches.map(x=>[x.ticker,x.version,x.change,x.latestVersion]),[['NDX',2,'cancelled',3],['SPX',2,'cancelled',3]]);
+ assert.ok(!JSON.stringify(r).includes(v4.title));
+ assert.equal(reviewVersions([row,v2,{...v3,recordedAt:'2024-01-10T02:59:59Z'}]).priorVersions,0);
+ assert.deepEqual(r.notices,[]);
+});
+test('25-50 rescheduled twice, multiple elapsed instants never inflate the current count',()=>{
+ const v2={...row,version:2,recordedAt:'2024-01-10T04:00:00Z',scheduledDate:'2024-01-12',scheduledAt:'2024-01-12T03:00:00Z'};
+ const v3={...v2,version:3,recordedAt:'2024-01-13T00:00:00Z',title:'사후 수정'};
+ const r=reviewVersions([row,v2]);
+ assert.equal(r.priorVersions,1);
+ assert.equal(r.priorMatches[0].change,'rescheduled');
+ assert.equal(r.matches.length,2);
+ assert.equal(r.counts.confirmed,2);
+ const changed=reviewVersions([v2,v3,row]);
+ assert.equal(changed.priorVersions,2);
+ assert.equal(changed.late,1);
+ assert.equal(changed.matches.length,0);
+ assert.deepEqual(changed.priorMatches.map(x=>x.change),['rescheduled','rescheduled','metadata','metadata']);
+ assert.equal(reviewVersions([row,{...v2,scheduledAt:null}]).priorMatches[0].change,'unknown');
+ for(const bad of [{scheduledAt:null},{recordedAt:row.scheduledAt},{status:'cancelled'}]){
+  assert.equal(reviewVersions([{...row,...bad},v2]).priorVersions,0);
+ }
+});
