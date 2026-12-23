@@ -65,12 +65,18 @@ export function quickDraftSources(body){
  return [...candidates];
 }
 
+export const COLLECTION_ROUTES=Object.freeze(['기관 보고서','기업 실적·전망','SEC 공시','X','유튜브','언론','외부 AI','직접 조사','커뮤니티']);
+function routeNote(route){
+ require(route===''||COLLECTION_ROUTES.includes(route),'수집 경로를 다시 선택하세요.');
+ return route?'수집 경로(직접 선택) · '+route:'';
+}
+
 // Free-form quick entry: reuse the private draft model, never auto-share or promote.
-export function saveQuickDraft(records,body,{id,now,topic='other',tickers=[],sourceUrl=''}={}){
+export function saveQuickDraft(records,body,{id,now,topic='other',tickers=[],sourceUrl='',route=''}={}){
  const content=text(body,5000,1);
  require(sourceUrl===''||quickDraftSources(content).includes(sourceUrl),'본문에서 출처를 다시 선택하세요.');
  const title=Array.from(content.split(/\r?\n/).find(x=>x.trim()).trim()).slice(0,75).join('');
- return saveDraft(records,{kind:'research_note',topic,tickers,title,body:content,sourceUrl,author:'',publishedDate:'',observedDate:'',expiresDate:'',evidence:'',counterargument:''},{id,now});
+ return saveDraft(records,{kind:'research_note',topic,tickers,title,body:content,sourceUrl,author:'',publishedDate:'',observedDate:'',expiresDate:'',evidence:routeNote(route),counterargument:''},{id,now});
 }
 
 // Explicit local plaintext transcript import; do not execute content or create a record.
@@ -123,7 +129,7 @@ export function privateThread(records,selected){
  }));
 }
 
-export function appendPrivateReply(records,body,{parent,kind,requestId,id,now,sourceUrl=''}={}){
+export function appendPrivateReply(records,body,{parent,kind,requestId,id,now,sourceUrl='',route=''}={}){
  require(['question','ai_response','idea','research_note'].includes(kind),'후속 기록 유형 확인 필요');
  const original=records.find(r=>r.id===parent?.id&&r.version===parent?.version);
  require(original&&original.visibility==='private_tab','현재 탭에 연결할 원본 버전이 없습니다.');
@@ -132,6 +138,6 @@ export function appendPrivateReply(records,body,{parent,kind,requestId,id,now,so
  require(!sourceUrl||quickDraftSources(content).includes(sourceUrl),'본문에서 출처를 다시 선택하세요.');
  const title=Array.from(content.split(/\r?\n/)[0]).slice(0,75).join('');
  return saveDraft(records,{kind,topic:original.topic,tickers:original.tickers,title,body:content,sourceUrl,
-  author:kind==='ai_response'?'사용자 입력 AI 답변':'',publishedDate:'',observedDate:'',expiresDate:'',evidence:'',counterargument:''},
+  author:kind==='ai_response'?'사용자 입력 AI 답변':'',publishedDate:'',observedDate:'',expiresDate:'',evidence:routeNote(route),counterargument:''},
   {id,now,related:{id:original.id,version:original.version,requestId}});
 }

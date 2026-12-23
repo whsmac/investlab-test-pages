@@ -87,3 +87,16 @@ test('17-28 긴 대화 원문에서 직접 선택한 범위만 가져오며 잘�
  assert.throws(()=>readTranscriptPreview(bytes,'AI.mp3'));
  assert.throws(()=>readTranscriptPreview(Uint8Array.of(255),'AI.txt'));
 });
+
+import {COLLECTION_ROUTES} from '../src/analysis/knowledge-drafts.mjs';
+test('nine optional collection routes stay searchable without changing original text',()=>{
+ assert.equal(new Set(COLLECTION_ROUTES).size,9);
+ for(const route of COLLECTION_ROUTES){
+  const records=saveQuickDraft([],'원문',{now,id:'base',route});
+  assert.equal(records[0].body,'원문');
+  assert.equal(searchDrafts(records,{query:route}).length,1);
+  const reply=appendPrivateReply(records,'답글',{parent:records[0],kind:'question',requestId:'ref',id:'q',now,route});
+  assert.equal(reply[1].evidence,'수집 경로(직접 선택) · '+route);
+ }
+ assert.throws(()=>saveQuickDraft([],'원문',{now,id:'base',route:'미지정값'}),/수집 경로/);
+});
