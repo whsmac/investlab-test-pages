@@ -1,3 +1,4 @@
+import {dimensions,policyBackdrop} from '../analysis/phase2-policy-backdrop.mjs';
 import {joinPolicyStudy,comparePolicyEnvironments,comparePolicyPricePaths,POLICY_REFERENCE_FORMAT} from '../analysis/phase2-policy-contrast.mjs';
 const $=id=>document.getElementById(id),add=(p,t,s='')=>{const e=document.createElement(t);e.textContent=s;p.append(e);return e;};
 const fmt=x=>Number.isFinite(x)?x.toLocaleString('ko-KR',{maximumFractionDigits:2}):'미확인';
@@ -43,7 +44,7 @@ function render(){invalidate();try{
  const wrap=add(root,'div');wrap.className='wave-scroll';const t=add(wrap,'table'),h=add(add(t,'thead'),'tr');for(const x of ['지표','과거 D-1 값 / 방향','기준일 전 값 / 방향','과거와 비교 · 기준일 전','조회 마감 값 / 방향','과거와 비교 · 사후'])add(h,'th',x);
  for(const e of c.evidence){const tr=add(t,'tr');for(const x of [e.historical.label,fmt(e.historical.value)+' '+(e.historical.unit??'')+' / '+(dir[e.historical.direction]??'미확인')+' · '+(e.historical.observationDate??'—'),fmt(e.baseline.value)+' '+(e.baseline.unit??'')+' / '+(dir[e.baseline.direction]??'미확인')+' · '+(e.baseline.observationDate??'—'),relation[e.priorRelation],fmt(e.current.value)+' '+(e.current.unit??'')+' / '+(dir[e.current.direction]??'미확인')+' · '+(e.current.observationDate??'—'),{same:'같음',different:'다름',unknown:'미확인'}[e.relation]])add(tr,'td',x);}}
  for(const p of r.paths){add(root,'h3',p.label);add(root,'p','검토 조건: '+p.condition+' · 반대 근거: '+p.counter);}
- add(root,'p','미연결: '+r.missingDimensions.join(' · ')+' · 자동 분류·확률·목표지수 없음');
+ attachBackdrop(root,r);add(root,'p','기본 위험자료에서 미연결: '+r.missingDimensions.join(' · ')+' · 자동 분류·확률·목표지수 없음');
  if(r.nonPriorIds.length){
   $('pcStatus').textContent='참조 저장 보류 · 과거 비교에서 제외된 사례 선택을 해제하거나 기준일을 확인하세요. '+r.nonPriorIds.join(', ');
   return;
@@ -81,5 +82,38 @@ function attachPolicyPattern(root,r){
   if(!active()||!bundle)return;
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(bundle)],{type:'application/json'}));
   a.download='policy-study-'+bundle.reference.baseDate+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+ };
+}
+
+function attachBackdrop(root,r){
+ const panel=add(root,'details');panel.id='pcBackdrop';panel.style.overflowWrap='anywhere';
+ add(panel,'summary','물가·경기·밸류에이션과 정책 제약 추가 대조');
+ add(panel,'p','종류, 관측일, 값 또는 근거 문장, 발표시각, 가용시각, 출처, 판본 순으로 표에서 7열을 복사하세요. 제목 행은 제외하고 시각에는 시간대를 포함하세요.');
+ add(panel,'p',Object.entries(dimensions).map(([k,v])=>k+' '+v).join(' · '));
+ add(panel,'p','형식 예시 · CPI / 2022-10-31 / 3.2 / 2022-11-10T13:30:00Z / 2022-11-10T13:31:00Z / 예시 / v1');
+ add(panel,'p','발표 24시간 전과 뉴욕 기준일 직전까지 입력한 자료 중 가장 최근 관측일을 사용합니다. 자료의 경과 기간을 확인하세요. 이 화면에서만 대조하며 저장·전송하지 않습니다.');
+ const input=add(add(panel,'label','탭으로 구분한 자료'),'textarea');input.rows=5;input.style.cssText='display:block;box-sizing:border-box;width:100%;font-size:16px';
+ const run=add(panel,'button','추가 자료 대조'),clear=add(panel,'button','입력과 결과 지우기');
+ run.type=clear.type='button';
+ const out=add(panel,'div');out.setAttribute('role','status');
+ input.oninput=()=>out.replaceChildren();
+ clear.onclick=()=>{input.value='';out.replaceChildren();};
+ const describe=x=>x.status==='missing'?'가용 자료 없음':x.status==='conflict'?x.date+' 출처·판본 충돌':x.date+' · '+x.value+' · '+x.source+' '+x.version+' · 발표 '+x.published+' · 가용 '+x.available;
+ run.onclick=()=>{
+  out.replaceChildren();
+  try{
+   const result=policyBackdrop(input.value,r,{consent:$('pcConsent').checked});
+   if(!result.length)add(out,'p','기준일 전 비교 대상이 없습니다.');
+   for(const c of result){
+    add(out,'h4',c.id+' · '+c.through+' / '+r.priorThrough);
+    for(const row of c.comparisons){
+     const d=add(out,'details');
+     const diff=row.reused?'같은 관측·판본 재사용':row.difference!==null?'기준일 전 − 과거 '+fmt(row.difference)+(row.kind==='PE'?'배':'%p'):
+      row.kind==='LIMIT'?'문구 대조 · 자동 판정 없음':row.past.status==='available'&&row.current.status==='available'?'출처 다름':'수치 비교 보류';
+     add(d,'summary',dimensions[row.kind]+' · '+diff);
+     add(d,'p','과거 '+describe(row.past));add(d,'p','기준일 전 '+describe(row.current));
+    }
+   }
+  }catch(e){out.textContent=e.message;}
  };
 }

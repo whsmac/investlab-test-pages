@@ -1056,6 +1056,18 @@ async function checkPolicyContrast(page,risk){
  assert.equal(ref.researchId,'synthetic-research');
  assert.deepEqual(ref.caseIds,['synthetic-hold']);
  assert.equal(Object.keys(ref).length,7);
+ const backdrop=page.locator('#pcBackdrop');
+ await backdrop.locator(':scope > summary').click();
+ const paste=backdrop.locator('textarea');
+ await paste.fill(['CPI\t2019-12-31\t2\t2020-01-10T17:00:00Z\t2020-01-10T18:00:00Z\tfixture\tv1','CPI\t2020-03-31\t3.5\t2020-04-10T17:00:00Z\t2020-04-10T18:00:00Z\tfixture\tv1'].join('\n'));
+ await backdrop.getByRole('button',{name:'추가 자료 대조'}).click();
+ assert.match(await backdrop.innerText(),/기준일 전 − 과거 1.5%p/);
+ await paste.fill('invalid');assert.equal(await backdrop.locator('details').count(),0);
+ await backdrop.getByRole('button',{name:'추가 자료 대조'}).click();
+ assert.match(await backdrop.innerText(),/1행/);
+ await backdrop.getByRole('button',{name:'입력과 결과 지우기'}).click();
+ assert.equal(await paste.inputValue(),'');
+ await backdrop.locator(':scope > summary').click();
  const attach=page.locator('#pcPatternLink');
  await attach.locator('summary').click();
  const source=patternLink(ref,rows[5].date,rows[20].date,rows[25].date,rows[75].date);

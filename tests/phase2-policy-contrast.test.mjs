@@ -192,3 +192,30 @@ test('23-225 only pre-base direction comparisons are transferable without source
   assert.throws(()=>readPolicyStudy(bad,options));
  }
 });
+
+import {policyBackdrop} from '../src/analysis/phase2-policy-backdrop.mjs';
+const backdropReview={priorThrough:'2024-01-05T04:59:59.999Z',cases:[{id:'prior',prior:true,publishedAt:'2018-01-10T19:00:00Z'},{prior:false}]};
+const supplement=(date,value,available,version='v1',source='fixture',kind='CPI')=>[kind,date,value,available,available,source,version].join('\t');
+const historical=supplement('2017-12-31',2,'2018-01-09T19:00:00Z');
+const initial=supplement('2023-11-30',4,'2023-12-10T19:00:00Z');
+const compareRows=(...rows)=>policyBackdrop(rows.join('\n'),backdropReview,options)[0].comparisons[0];
+test('23-224 inclusive D-1 and NY midnight, delayed revisions, absent and overlapping vintages',()=>{
+ const update=supplement('2023-11-30',3,'2024-01-04T23:59:59-05:00','v2');
+ const later=supplement('2023-11-30',7,'2024-01-05T00:00:00-05:00','v3');
+ const a=compareRows(update,historical,initial);
+ assert.deepEqual(compareRows(later,historical,initial,update),a);
+ assert.equal(a.difference,1);
+ assert.equal(compareRows(initial).past.status,'missing');
+ assert.equal(compareRows(historical).reused,true);
+ assert.equal(compareRows(historical,historical).difference,null);
+ assert.equal(compareRows(historical,supplement('2023-11-30',7,'2023-12-10T19:00:00Z','v1','other')).difference,null);
+});
+test('23-224 inconsistent references, ambiguous updates, text-only policy judgments and malformed data',()=>{
+ for(const bad of [historical.replace('2017-12-31','2017-02-30'),initial.replace('4\t','0x20\t'),historical+'\textra',historical.replace('2017-12-31','2019-01-01')])assert.throws(()=>compareRows(bad));
+ assert.throws(()=>policyBackdrop(historical,backdropReview,{consent:false}));
+ assert.equal(compareRows(initial,initial.replace('4\t','3\t')).current.status,'conflict');
+ assert.equal(compareRows(initial,initial.replace('v1','v2')).current.status,'conflict');
+ const rows=policyBackdrop(supplement('2017-12-31','추가 인상 여지','2018-01-09T18:00:00Z','v1','fixture','LIMIT'),backdropReview,options);
+ assert.equal(rows.length,1);assert.equal(rows[0].comparisons.at(-1).difference,null);
+ assert.equal(rows[0].comparisons.at(-1).past.value,'추가 인상 여지');
+});
