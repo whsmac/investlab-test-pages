@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-23",
-  "verifiedDevHead": "77614ede9c08fe7b0460ab41fcf74f3dc7c72e73",
+  "verifiedDevHead": "bbe52ef15cdc69e8a65ed90ddd7fb6b6f01cc9a2",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -15654,6 +15654,68 @@
       "operationalAcceptance": "pending",
       "previousRoute": "C",
       "currentRoute": "A"
+    },
+    {
+      "id": "23-225",
+      "stage": "D5",
+      "original": "중장기 조건부 전망과 연구 모듈 연계; 상세조건: 09 유사패턴→11 이벤트 및 원인 근거→10 기존 3·6개월/1·2·3년 조건부 전망 연결; 긴축 지속·완화/회복·기타 경로와 전환 조건, 반대 근거, 불확실성 표시; 동일 연구 ID와 기준일 공유",
+      "scope": "09 유사사례와 11 정책 사건·기준일 전 근거를 동일 연구 ID 및 자료 버전으로 10의 5개 조건부 전망기간에 연결",
+      "remaining": [
+        "사용자 선언 버전의 원본 인증, 공식 거래일 및 전수 실증·운영수용 별도"
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-policy-pattern.mjs",
+          "blob": "ae8975e51ebeae800ad79d4ee59d1d9ecc32aa15"
+        },
+        {
+          "path": "src/analysis/phase2-policy-contrast.mjs",
+          "blob": "d48512c8c279bf70507194dbbf386fb22ad13e51"
+        },
+        {
+          "path": "src/ui/pattern-research-page.mjs",
+          "blob": "6fb25a39e8739853d1f1c1a3c5ddb752478f1169"
+        },
+        {
+          "path": "src/ui/phase2-policy-contrast-panel.mjs",
+          "blob": "7c26447d90d61590e17f2944b04b8035a89e9b8e"
+        },
+        {
+          "path": "src/ui/phase2-policy-scenario-link.mjs",
+          "blob": "d14b47e02bb67db2781ad787f54a1f611b2412a4"
+        },
+        {
+          "path": "tests/phase2-policy-contrast.test.mjs",
+          "blob": "b62279cea7ed014b5d8faa258d17fc0faa42f961"
+        },
+        {
+          "path": "tests/fixtures/policy-pattern.mjs",
+          "blob": "396e68c2f8d6938cef46663f404111293fa30b43"
+        },
+        {
+          "path": "tests/pattern-research.browser.test.mjs",
+          "blob": "76e4986f30712db6364e88d783f9d8441800fe29"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "9ff31bab43033abbb2c9e62b22342a3c57f7b1df"
+        },
+        {
+          "path": "tests/phase2-cash-deployment.browser.test.mjs",
+          "blob": "c0c7859cfc96e6ae76a6616a167c449fe8c46378"
+        }
+      ],
+      "ci": {
+        "runId": 51321373790,
+        "jobId": 158545189503,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact bbe52ef15cdc69e8a65ed90ddd7fb6b6f01cc9a2 · isolated UI suite. 2657차 기록에 기능별 단위 검사와 별도 기존 자료 대조 수록."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A"
     }
   ],
   "pending": [
@@ -15686,12 +15748,12 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 319,
+    "developmentCompletionVerified": 320,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 319,
+      "A": 320,
       "B": 106,
-      "C": 62,
+      "C": 61,
       "D": 48
     }
   },
