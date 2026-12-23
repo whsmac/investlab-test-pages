@@ -86,8 +86,8 @@ function show(){
  for(const j of r.results){const item=line(d,'article','');item.dataset.collectionJob=j.id;line(item,'p',j.id+' · '+j.title+' · '+labels[j.state]+' · 현재 연속 실패 횟수 '+j.attempts+' · 누적 일시 오류 '+j.eventCounts['transient-failure']+'회 · 버전 '+(j.versionRef??'미확인'));if(j.resubmissions)line(item,'p','현재 버전 최초 등록 '+j.firstSubmittedAt+' · 재제출 '+j.resubmissions+'회');if(j.nonpublicationEvidence){const e=j.nonpublicationEvidence;line(item,'p','해당 자료 미발표 명시 원문: '+e.quote+' · 확인 입력 시점 '+e.at+' · 이후 발표 여부 미확인');const link=line(item,'a','입력 근거 원문');link.href=e.sourceUrl;link.target='_blank';link.rel='noopener noreferrer';link.referrerPolicy='no-referrer';}else if(!j.versionRef)line(item,'p','자료 미확보 · 미발표 여부 단정 불가');}
 }
 function clear(){++epoch;packet=empty();fedStatus=null;originalList=null;$('icFile').value='';show();}
-function reset(){$('icConsent').checked=false;clear();}
-$('icConsent').onchange=clear;
+function reset(){$('icMissingOutlooks')?.remove();$('icConsent').checked=false;clear();}
+$('icConsent').onchange=()=>{if(!$('icConsent').checked)$('icMissingOutlooks')?.remove();clear();};
 $('icClear').onclick=reset;
 $('icFile').onchange=async()=>{const token=++epoch;packet=empty();fedStatus=null;originalList=null;show();try{const f=$('icFile').files[0];if(!active()||!f||!f.size||f.size>2000000||!$('icConsent').checked)throw Error('자료 이용권한 또는 파일 크기 확인');const bytes=await f.arrayBuffer();if(token!==epoch||!active()||!$('icConsent').checked)return;const raw=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));if(raw.format===ORIGINAL_REPORT_LIST_FORMAT){originalList=reviewOriginalReportList(raw,{consent:true});}else if(raw.format==='INVESTLAB_FED_STATUS_V1'){fedStatus=reviewFedStatus(raw,{consent:true,asOf:new Date().toISOString()});}else{reviewCollectionPacket(raw,{consent:true,asOf:new Date().toISOString()});packet=raw;}show();}catch(e){if(token===epoch)$('icStatus').textContent='등록 보류: '+e.message;}finally{if(token===epoch)$('icFile').value='';}};
 function tab(){section.hidden=$('institutionTab').value!=='collection';if(section.hidden)reset();else show();}

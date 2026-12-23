@@ -708,6 +708,28 @@ function renderConversionChart(root,r,mode){
 }
 
 
+// Transfer only the explicit, scoped gap list. The normal tab reset still clears
+// the uploaded forecasts, permissions, charts, source files and comparison state.
+function openMissingOutlooks(ids,asOf){
+ const scope=['institutionTicker','institutionUnit','institutionTarget','institutionPublicationMonths']
+  .map(id=>$(id).selectedOptions[0].textContent);
+ const collection=$('institutionCollectionReview');
+ select.value='collection';
+ select.dispatchEvent(new Event('change',{bubbles:true}));
+ if(collection.hidden||select.value!=='collection')return;
+ $('icMissingOutlooks')?.remove();
+ const box=document.createElement('section');box.id='icMissingOutlooks';
+ box.style.overflowWrap='anywhere';
+ const title=line(box,'h3','조회 조건 내 전망 입력 없음 · '+ids.length+'개 그룹');
+ title.tabIndex=-1;
+ line(box,'p',scope.join(' · ')+' · 조회 시각 '+asOf);
+ line(box,'p','비교 화면에 등록한 그룹 중 이 조건의 전망이 없는 명단입니다. 미발표 또는 수집 실패를 뜻하지 않습니다. 원문 확인 후 입력 자료를 갱신하세요.');
+ const list=line(box,'ul','');
+ for(const id of ids)line(list,'li',id);
+ const dismiss=line(box,'button','조회 명단 지우기');dismiss.type='button';
+ dismiss.onclick=()=>{box.remove();select.focus();};
+ collection.querySelector('h2').after(box);title.focus();
+}
 function showScopeCounts(latest,groups,asOf){
  const box=line($('institutionGroupSummary'),'section','');box.id='institutionScopeCounts';
  line(box,'h4','모니터링 대상과 입력된 전망 비교');
@@ -724,6 +746,13 @@ function showScopeCounts(latest,groups,asOf){
    const {missing,review,comparable}=r.registration;
    line(out,'p','등록 그룹 중 수치 비교 조건 충족 '+comparable.length+'개 · 입력 후 비교 보류 '+review.length+'개 · 조회 조건 내 입력 없음 '+missing.length+'개');
    line(out,'p','대상 기간 중 하나라도 조건을 충족한 그룹은 한 번만 셉니다. 입력이 없는 그룹은 자료수집에서 확인하세요. 미발표 여부는 판단하지 않습니다.');
+   if(missing.length){
+    line(out,'p','이동하면 전망 입력은 초기화되고 조회 조건과 미입력 그룹 ID만 자료수집 탭에 표시됩니다. 다른 탭으로 이동하면 명단도 지워집니다.');
+    const go=line(out,'button','자료수집에서 미입력 그룹 확인');go.type='button';
+    go.onclick=()=>{
+     if(go.isConnected&&activeReview()&&$('institutionConsent').checked)openMissingOutlooks(missing,asOf);
+    };
+   }
    for(const [name,ids] of [['수치 비교 조건 충족',comparable],['입력 후 비교 보류',review]]){
     if(!ids.length)continue;
     const d=line(out,'details','');
@@ -742,7 +771,7 @@ function showScopeCounts(latest,groups,asOf){
   const token=++revision,f=input.files[0];input.value='';draw(null);
   try{
    if(!f||f.size>2000000)throw Error();
-   const raw=JSON.parse(await f.text());
+   const raw=JSON.parse(await readText(f));
    if(token!==revision||!box.isConnected||!$('institutionConsent').checked)return;
    reviewCollectionPacket(raw,{consent:true,asOf});
    draw(raw.sources);

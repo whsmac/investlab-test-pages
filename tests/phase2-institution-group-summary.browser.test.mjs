@@ -36,7 +36,7 @@ test('institution group summary on actual page, unit filter and consent reset at
  assert.match(await counts.innerText(),/등록 그룹 중 수치 비교 조건 충족 1개 · 입력 후 비교 보류 0개 · 조회 조건 내 입력 없음 0개/);
  await counts.locator('input').setInputFiles({name:'changed.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({format:'INVESTLAB_COLLECTION_LOCAL_V1',sources:[{...entry,groupId:'absent'}],jobs:[],events:[]}))});
  await counts.getByText(/등록 그룹 중 수치 비교 조건 충족 0개 · 입력 후 비교 보류 0개 · 조회 조건 내 입력 없음 1개/).waitFor({timeout:5000});
- await counts.locator('button').click();assert.match(await counts.innerText(),/등록 대상 미연결/);
+ await counts.getByRole('button',{name:'명단 해제',exact:true}).click();assert.match(await counts.innerText(),/등록 대상 미연결/);
  await p.locator('#institutionGroupRows details summary').click();assert.match(await p.locator('#institutionGroupRows details').innerText(),/수정 비교 1 \/ 2개 · 비교 불가 1개/);assert.match(await p.locator('[data-group-revision="c"]').innerText(),/직전 ID a · 변화 10 포인트/);assert.match(await p.locator('[data-group-revision="b"]').innerText(),/이전 입력 없음/);
  await p.locator('#institutionPremises summary').click();await p.locator('#ipConsent').check();const premise={format:'INVESTLAB_INSTITUTION_PREMISES_LOCAL_V1',notes:[{statementId:'a',topic:'rates',premise:'synthetic high rates',revisionReason:null,sourceUrl:'https://example.org/a',availableAt:'2024-01-01T11:00:00Z'},{statementId:'c',topic:'rates',premise:'synthetic lower rates',revisionReason:'synthetic change',sourceUrl:a.sourceUrl,availableAt:'2024-02-01T11:00:00Z'}]};await p.locator('#ipFile').setInputFiles({name:'premise.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(premise))});await p.waitForFunction(()=>document.querySelector('#ipStatus').textContent.includes('자동 전망 변경 없음'));await p.locator('#ipOutput summary').click();assert.match(await p.locator('#ipOutput').innerText(),/금리 · 문구 변경/);assert.match(await p.locator('#ipOutput').innerText(),/synthetic change/);
 
@@ -95,7 +95,29 @@ const manualPacket={...cp,events:[event(1),event(2)]};
  assert.equal(await group.count(),0);
  await p.locator('#icConsent').uncheck();
  assert.equal(await p.locator('#icGroupFilter').inputValue(),'all');
- assert.equal(await group.count(),0);assert.deepEqual(errors,[]);
+ assert.equal(await group.count(),0);
+ await p.locator('#institutionTab').selectOption('comparison');
+ await p.locator('#institutionConsent').check();
+ await p.locator('#institutionFile').setInputFiles({name:'scope.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({format:'INVESTLAB_INSTITUTION_LOCAL_V1',records:rows}))});
+ await counts.waitFor({state:'visible'});
+ const uploadRegistry=()=>counts.locator('input').setInputFiles({name:'registry.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({
+  format:'INVESTLAB_COLLECTION_LOCAL_V1',sources:[entry,{...entry,id:'second',groupId:'absent'},{...entry,id:'third',groupId:'absent'}],jobs:[],events:[]
+ }))});
+ await uploadRegistry();
+ const jump=counts.getByRole('button',{name:'자료수집에서 미입력 그룹 확인'});
+ await jump.waitFor();
+ assert.doesNotMatch(await counts.innerText(),/absent/);
+ await jump.click();
+ const gaps=p.locator('#icMissingOutlooks');
+ assert.equal(await p.locator('#institutionTab').inputValue(),'collection');
+ assert.deepEqual(await gaps.locator('li').allTextContents(),['absent']);
+ assert.match(await gaps.innerText(),/S&P500.*목표지수/);
+ assert.equal(await p.locator('#institutionConsent').isChecked(),false);
+ assert.equal(await p.locator('#institutionGroupRows tr').count(),0);
+ assert.equal(await p.locator('#icConsent').isChecked(),false);
+ await p.locator('#institutionTab').selectOption('comparison');
+ assert.equal(await gaps.count(),0);
+ assert.deepEqual(errors,[]);
  }finally{await c.close();}}}finally{await b.close();}});
 
 test('27-13 latest cards, target graph and group summary share publication window without losing prior revision',async()=>{
