@@ -1,3 +1,4 @@
+import {RECOVERED_INSTITUTIONS,PRIORITY_DISCOVERY_LINKS} from '../analysis/phase2-institution-registry.mjs';
 import {watchFormat,watchFields,readWatchlist,watchRows,watchFileLimit} from '../analysis/institution-watchlist.mjs';
 
 export function mountWatchlist(section,cadence){
@@ -24,6 +25,9 @@ export function mountWatchlist(section,cadence){
  add(panel,'p','기관·수집처를 분야별로 관리합니다. 비교 그래프의 표시 선택과는 별개입니다. 자동수집·결제·서버 전송은 없습니다. 탭 이동 전 개인 목록을 파일로 저장하세요.');
  const form=add(panel,'fieldset');form.style.minWidth='0';add(form,'legend','출처 추가');
  const pick=select(form,'입력한 수집 상태에서 선택',[['','직접 입력']]);
+ add(form,'p','수집 상태에서 직접 추가한 출처 정보는 개인 목록에 복사됩니다. 입력 자료를 지워도 개인 목록은 남고 실패 내역만 해제됩니다.');
+ const provider=select(form,'기존 기관에서 선택',[['','별도 선택 안 함'],...RECOVERED_INSTITUTIONS.map(s=>[s.id,s.name])]);
+ add(form,'p','기존 기관은 등록된 그룹 ID를 사용합니다. 출처 주소가 있으면 입력란에만 채웁니다. 이용권과 비용은 별도로 확인하세요.');
  const name=input(form,'기관 또는 부문명'),url=input(form,'공개 HTTPS 주소','url');
  name.maxLength=300;url.maxLength=2048;
  const cycle=select(form,'확인 주기',Object.entries(cadence));cycle.value='on-release';
@@ -37,12 +41,18 @@ export function mountWatchlist(section,cadence){
  function blank(){
   for(const n of [name,url,id,group])n.value='';
   for(const n of [paid,...flags])n.checked=false;
-  cycle.value='on-release';pick.value='';advanced.open=false;
+  cycle.value='on-release';pick.value=provider.value='';advanced.open=false;
  }
  pick.onchange=()=>{
   const s=review.sources.find(x=>x.id===pick.value);
   blank();if(!s)return;
   pick.value=id.value=s.id;group.value=s.groupId;name.value=s.name;url.value=s.sourceUrl;paid.checked=s.paid;cycle.value=s.cadence;
+ };
+ provider.onchange=()=>{
+  const s=RECOVERED_INSTITUTIONS.find(x=>x.id===provider.value);
+  blank();if(!s)return;
+  provider.value=id.value=s.id;group.value=s.groupId;name.value=s.name;
+  url.value=PRIORITY_DISCOVERY_LINKS.find(x=>x.providerId===s.id)?.url??'';
  };
  button(form,'개인 목록에 추가',()=>{
   try{

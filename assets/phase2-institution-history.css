@@ -80,3 +80,11 @@
 @media(max-width:650px){
  .institution-outlook-ui :is(#itEventOverlay,#investorFilingsReview,#institutionHistory,#institutionCollectionReview,#institutionMacroReview,#institutionFedStudy,#policyForecastStudy) :is(summary,select,input[type=file],input[type=text],input[type=search],button){min-height:48px;font-size:17px;line-height:1.45}
 }
+
+#icWatchlist fieldset{margin:12px 0;padding:12px;min-inline-size:0;border:1px solid currentColor;border-radius:8px}
+#icWatchlist fieldset>label,#icWatchlist>label{display:block;margin-block:10px}
+#icWatchlist select{display:block;width:100%;min-width:0;text-overflow:ellipsis;box-sizing:border-box}
+#icWatchlist input[type=checkbox]{width:22px;height:22px;flex:none;margin-inline:8px}
+#icWatchlist button{margin:4px 6px 4px 0;white-space:normal}
+#icWatchlist article{border-top:1px solid currentColor;padding-block:10px}
+#icWatchlist :focus-visible{outline:2px solid currentColor;outline-offset:2px}

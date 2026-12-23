@@ -46,7 +46,25 @@ test('institution group summary on actual page, unit filter and consent reset at
  await published.getByText(/등록 그룹 중 수치 비교 조건 충족 0개 · 입력 후 비교 보류 1개 · 조회 조건 내 입력 없음 1개/).waitFor({timeout:5000});
  assert.match(await published.innerText(),/최근 확보 2026-05-28 · 8000 포인트.*확보 1개 그룹 · 수치 비교 분모 0개/s);
  assert.doesNotMatch(await published.textContent(),/unlisted/);
+ const personalItem={id:'first',name:'personal',groupId:'goldman-sachs',sourceUrl:'https://example.org/',cadence:'weekly',fields:['경제전망'],paid:false,enabled:true};
+ const personalList={format:'INVESTLAB_PERSONAL_SOURCES_V1',items:[personalItem,
+  {...personalItem,id:'desk2',name:'second desk'},
+  {...personalItem,id:'private',groupId:'excluded-group',enabled:false},
+  {...personalItem,id:'subscription',groupId:'paid-group',paid:true},
+  {...personalItem,id:'gap',groupId:'unlisted',fields:['금융위험']}]};
+ await published.locator('input[type=file]').setInputFiles({name:'watch.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(personalList))});
+ const area=published.getByLabel('개인 목록 분야');
+ await area.waitFor({timeout:5000});
+ assert.match(await published.innerText(),/제외 1개 · 유료 보류 1개/);
+ assert.match(await published.innerText(),/등록 대상 2개 · 전망 입력 1개 · 등록 명단 일치 1개/);
+ await area.selectOption('금융위험');
+ assert.match(await published.innerText(),/등록 대상 1개 · 전망 입력 1개 · 등록 명단 일치 0개/);
+ assert.match(await published.innerText(),/최근 확보 2026-05-28 · 8000 포인트.*수치 비교 분모 0개/s);
+ await area.selectOption('경제전망');
+ assert.match(await published.innerText(),/입력 후 비교 보류 1개 · 조회 조건 내 입력 없음 0개/);
+ assert.doesNotMatch(await published.textContent(),/paid-group|excluded-group|unlisted/);
  await cutoff.fill('2026-05-28');
+ assert.equal(await area.count(),0);
  assert.match(await published.innerText(),/최근 확보 2026-04-29 · 7600 포인트.*등록 대상 미연결/s);
  assert.doesNotMatch(await published.textContent(),/8000/);
  await cutoff.fill('2026-04-29');

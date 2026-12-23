@@ -96,10 +96,16 @@ test('21-2/27-28/30 personal sources persist only by explicit file, filter, disa
   const panel=p.locator('#icWatchlist'),row=panel.locator('[data-watch-id]'),summary=panel.locator(':scope > summary');
   const click=name=>panel.getByRole('button',{name,exact:true}).click();
   await summary.click();
+  await panel.getByLabel('기존 기관에서 선택').selectOption('goldman-sachs');
+  assert.equal(await panel.getByLabel('그룹 ID',{exact:true}).inputValue(),'goldman-sachs');
+  assert.equal(await panel.getByLabel('공개 HTTPS 주소').inputValue(),'https://www.goldmansachs.com/insights/outlooks');
   await panel.locator('select').first().selectOption('fixture');
   await panel.getByLabel('경제전망',{exact:true}).check();
   await click('개인 목록에 추가');
   assert.match(await row.innerText(),/수동 확보 검토/);
+  await p.locator('#icClear').click();
+  assert.equal(await row.count(),1);
+  assert.doesNotMatch(await row.innerText(),/수동 확보 검토/);
   await panel.getByLabel('기관 또는 부문명').fill('유료 사례');
   await panel.getByLabel('공개 HTTPS 주소').fill('https://example.org/paid');
   await panel.getByLabel('유료 자료').check();await panel.getByLabel('산업전망',{exact:true}).check();

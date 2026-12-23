@@ -1,3 +1,4 @@
+import {watchFormat,readWatchlist,watchFields} from '../analysis/institution-watchlist.mjs';
 import {storedRevisionDetails} from '../analysis/phase2-stored-institution-revisions.mjs';
 import {drawStoredRevisions} from './stored-revision-chart.mjs';
 import {mountPacketDiff} from './institution-packet-diff-panel.mjs';
@@ -777,7 +778,7 @@ function renderConversionChart(root,r,mode){
 
 // Transfer only the explicit, scoped gap list. The normal tab reset still clears
 // the uploaded forecasts, permissions, charts, source files and comparison state.
-function openMissingOutlooks(ids,asOf,condition,archiveLabel){
+function openMissingOutlooks(ids,asOf,condition,archiveLabel,personalField){
  const scope=['institutionTicker','institutionUnit','institutionTarget','institutionPublicationMonths']
   .map(id=>$(id).selectedOptions[0].textContent);
  const collection=$('institutionCollectionReview');
@@ -791,6 +792,7 @@ function openMissingOutlooks(ids,asOf,condition,archiveLabel){
  title.tabIndex=-1;
  if(archiveLabel)scope.splice(2,2,archiveLabel);
  else if(condition)scope[2]=condition;
+ if(personalField)scope.push('개인 목록 · '+personalField);
  line(box,'p',scope.join(' · ')+' · 조회 시각 '+asOf);
  line(box,'p','비교 화면에 등록한 그룹 중 이 조건의 전망이 없는 명단입니다. 미발표 또는 수집 실패를 뜻하지 않습니다. 원문 확인 후 입력 자료를 갱신하세요.');
  const list=line(box,'ul','');
@@ -831,12 +833,13 @@ function showStoredScope(root,rows,now){
 function showScopeCounts(latest,groups,asOf,parent=$('institutionGroupSummary'),archiveLabel=null){
  const box=line(parent,'section','');box.id='institutionScopeCounts';
  line(box,'h4','모니터링 대상과 입력된 전망 비교');
- line(box,'p','현재 조회 기간의 금융그룹 수입니다. 등록 대상은 수집상태 JSON에 직접 기재한 그룹만 셉니다. 기본 탐색 후보는 더하지 않습니다. 비교 조건을 바꾸면 명단을 해제합니다.');
- const label=line(box,'label','등록 명단 대조용 수집상태 JSON'),input=line(label,'input','');
+ line(box,'p','현재 조회 기간의 금융그룹 수입니다. 수집상태 파일의 직접 등록 그룹이나 개인 목록의 사용 중인 무료 출처 그룹을 대조합니다. 기본 탐색 후보는 더하지 않습니다. 비교 조건을 바꾸면 명단을 해제합니다.');
+ const label=line(box,'label','등록 명단 대조용 수집상태 JSON 또는 개인 목록'),input=line(label,'input','');
  input.type='file';input.accept='.json,application/json';
+ const personal=line(box,'div','');
  const reset=line(box,'button','명단 해제');reset.type='button';
  const out=line(box,'div','');out.setAttribute('role','status');
- function draw(sources){
+ function draw(sources,personalField=null){
   const r=institutionCoverage(latest,groups,sources);
   out.replaceChildren();
   line(out,'p','등록 대상 '+(r.registered===null?'미연결':r.registered+'개')+' · 전망 입력 '+r.received+'개'+(r.matched===null?'':' · 등록 명단 일치 '+r.matched+'개 · 명단 밖 '+(r.received-r.matched)+'개'));
@@ -863,7 +866,7 @@ function showScopeCounts(latest,groups,asOf,parent=$('institutionGroupSummary'),
      line(panel,'p','이동하면 전망 입력은 초기화되고 조회 조건과 미입력 그룹 ID만 자료수집 탭에 표시됩니다. 다른 탭으로 이동하면 명단도 지워집니다.');
      const go=line(panel,'button','자료수집에서 미입력 그룹 확인');go.type='button';
      go.onclick=()=>{
-      if(go.isConnected&&activeReview()&&$('institutionConsent').checked)openMissingOutlooks(missing,asOf,condition,archiveLabel);
+      if(go.isConnected&&activeReview()&&$('institutionConsent').checked)openMissingOutlooks(missing,asOf,condition,archiveLabel,personalField);
      };
     }
     for(const [name,ids] of [['수치 비교 조건 충족',comparable],['입력 후 비교 보류',review]]){
@@ -882,16 +885,30 @@ function showScopeCounts(latest,groups,asOf,parent=$('institutionGroupSummary'),
   }
  }
  let revision=0;
- reset.onclick=()=>{revision++;input.value='';draw(null);};
+ reset.onclick=()=>{revision++;input.value='';personal.replaceChildren();draw(null);};
  input.onchange=async()=>{
-  const token=++revision,f=input.files[0];input.value='';draw(null);
+  const token=++revision,f=input.files[0];input.value='';personal.replaceChildren();draw(null);
   try{
    if(!f||f.size>2000000)throw Error();
    const raw=JSON.parse(await readText(f));
    if(token!==revision||!box.isConnected||!$('institutionConsent').checked)return;
+   if(raw.format===watchFormat){
+    const {items}=readWatchlist(raw);
+    const active=items.filter(x=>x.enabled&&!x.paid);
+    line(personal,'p','개인 목록 · 제외 '+items.filter(x=>!x.enabled).length+'개 · 유료 보류 '+items.filter(x=>x.enabled&&x.paid).length+'개 · 그룹 ID 기준 대조이며 그래프와 비교 분모는 변경하지 않습니다.');
+    const area=line(line(personal,'label','개인 목록 분야 '),'select','');
+    area.add(new Option('모든 분야',''));
+    for(const field of watchFields)area.add(new Option(field,field));
+    area.onchange=()=>{
+     const scoped=active.filter(x=>!area.value||x.fields.includes(area.value));
+     draw(scoped.map(x=>({groupId:x.groupId})),area.value||'모든 분야');
+    };
+    area.onchange();
+    return;
+   }
    reviewCollectionPacket(raw,{consent:true,asOf});
    draw(raw.sources);
-  }catch{if(token===revision&&box.isConnected)line(out,'p','등록 명단 대조 보류 · 수집상태 JSON 확인 필요');}
+  }catch{if(token===revision&&box.isConnected)line(out,'p','등록 명단 대조 보류 · 수집상태 JSON 또는 개인 목록 확인 필요');}
  };
  draw(null);
 }

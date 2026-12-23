@@ -93,7 +93,7 @@ function show(){
 function clear(){++epoch;packet=empty();fedStatus=null;originalList=null;$('icFile').value='';show();}
 function reset(){watchlist.reset();$('icMissingOutlooks')?.remove();$('icConsent').checked=false;clear();}
 $('icConsent').onchange=()=>{if(!$('icConsent').checked)$('icMissingOutlooks')?.remove();clear();};
-$('icClear').onclick=reset;
+$('icClear').onclick=()=>{$('icMissingOutlooks')?.remove();$('icConsent').checked=false;clear();};
 $('icFile').onchange=async()=>{const token=++epoch;packet=empty();fedStatus=null;originalList=null;show();try{const f=$('icFile').files[0];if(!active()||!f||!f.size||f.size>2000000||!$('icConsent').checked)throw Error('자료 이용권한 또는 파일 크기 확인');const bytes=await f.arrayBuffer();if(token!==epoch||!active()||!$('icConsent').checked)return;const raw=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));if(raw.format===ORIGINAL_REPORT_LIST_FORMAT){originalList=reviewOriginalReportList(raw,{consent:true});}else if(raw.format==='INVESTLAB_FED_STATUS_V1'){fedStatus=reviewFedStatus(raw,{consent:true,asOf:new Date().toISOString()});}else{reviewCollectionPacket(raw,{consent:true,asOf:new Date().toISOString()});packet=raw;}show();}catch(e){if(token===epoch)$('icStatus').textContent='등록 보류: '+e.message;}finally{if(token===epoch)$('icFile').value='';}};
 function tab(){section.hidden=$('institutionTab').value!=='collection';if(section.hidden)reset();else show();}
 $('institutionTab').addEventListener('change',tab);
