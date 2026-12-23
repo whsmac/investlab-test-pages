@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-23",
-  "verifiedDevHead": "e58bef1ba8cb6f8e43fffe97fa389ad38bc1458b",
+  "verifiedDevHead": "c126ddf7515b67e0d4f91b6509a6754ab6ea9ae8",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -13724,6 +13724,612 @@
       "operationalAcceptance": "pending",
       "previousRoute": "C",
       "currentRoute": "A"
+    },
+    {
+      "id": "21-10",
+      "stage": "D6",
+      "original": "기관별 자료수집 현황 관리; 기존 보존 요지: 자료 수집현황 표시; 원문 상세조건: 기관 전망·투자동향 내 수집현황: 모니터링 기관 수·자동 확보 수·최근 1주 신규 수·수동 확보 필요 수·기관별 최근 자료 및 상태; 정상 자동수집은 사용자 개입 불필요; 시안 수치는 가상",
+      "scope": "입력된 기관 그룹과 요청·상태 기록을 구분하고 자동·수동 확보, 7일 신규 및 재제출, 수동 확보 필요 수를 집계한다. 그룹별 최근 보존 자료와 마지막 상태를 분리해 조회한다.",
+      "remaining": [
+        "실제 수집 및 기관·보고서 목록 전수 대조 및 운영수용 별도."
+      ],
+      "evidence": [
+        {
+          "path": "institution-outlook.html",
+          "blob": "c78abb83b7a8bdd0d33014cfbb6cd93c5ea27ca4"
+        },
+        {
+          "path": "src/ui/institution-outlook-page.mjs",
+          "blob": "539796f016144f1458949ebebc1cf5df001911e4"
+        },
+        {
+          "path": "src/analysis/phase2-institution-outlook.mjs",
+          "blob": "470396f551b2fea84d53e912d7eb65002f71c3db"
+        },
+        {
+          "path": "tests/phase2-institution-outlook.test.mjs",
+          "blob": "048c5427b264f7cd7aab979f0cf74fbb229cf88d"
+        },
+        {
+          "path": "src/analysis/phase2-institution-collection.mjs",
+          "blob": "7ec246cd1baae7052cf8a68785d64849c0d510f3"
+        },
+        {
+          "path": "src/ui/phase2-institution-collection-panel.mjs",
+          "blob": "cc49cc30c567d092470b78eee5fa64a01d28bd19"
+        },
+        {
+          "path": "tests/phase2-institution-collection.test.mjs",
+          "blob": "e56a3e8fe84550353b8bdb19049fc4b194d790bc"
+        },
+        {
+          "path": "tests/phase2-institution-group-summary.browser.test.mjs",
+          "blob": "3b66af2027b6873dcef3bb0b8fd4fd59f07c5f89"
+        }
+      ],
+      "ci": {
+        "runId": 51269007958,
+        "jobId": 158369006624,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact c126ddf7515b67e0d4f91b6509a6754ab6ea9ae8 · isolated UI suite. See 2472 for separate local and prior targeted evidence."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A"
+    },
+    {
+      "id": "21-13",
+      "stage": "D6",
+      "original": "과거 전망자료 및 수정이력 보존; 기존 보존 요지: 기관 전망 및 수집 이력 보존; 원문 상세조건: 과거 전망자료·수정이력 보존, 과거 보고서 확보 가능한 범위; 저장/공유 권한 준수",
+      "scope": "로컬 파일에 최초 확보본과 수정 이력을 발표·기록 시각 및 선행 ID와 함께 보존한다. 중복과 계보 충돌을 구분하고 단일 목표 없는 지수 범위도 판본별로 유지한다.",
+      "remaining": [
+        "과거 보고서 실제 확보·권리 확인과 서버 영구 보존 및 운영수용 별도."
+      ],
+      "evidence": [
+        {
+          "path": "institution-outlook.html",
+          "blob": "c78abb83b7a8bdd0d33014cfbb6cd93c5ea27ca4"
+        },
+        {
+          "path": "src/ui/institution-outlook-page.mjs",
+          "blob": "539796f016144f1458949ebebc1cf5df001911e4"
+        },
+        {
+          "path": "src/analysis/phase2-institution-outlook.mjs",
+          "blob": "470396f551b2fea84d53e912d7eb65002f71c3db"
+        },
+        {
+          "path": "tests/phase2-institution-outlook.test.mjs",
+          "blob": "048c5427b264f7cd7aab979f0cf74fbb229cf88d"
+        },
+        {
+          "path": "src/analysis/phase2-institution-archive.mjs",
+          "blob": "ec8e21eda30df438cd94cfaf4c388b426e2f94a3"
+        },
+        {
+          "path": "src/ui/phase2-institution-archive-panel.mjs",
+          "blob": "efb8a280a373f53f48cb65f6a1adc041529dfcf6"
+        },
+        {
+          "path": "src/analysis/institution-knowledge-case.mjs",
+          "blob": "022889015a4c6cda731f3ef6d9e88fe0f899ddbe"
+        },
+        {
+          "path": "tests/phase2-institution-archive.test.mjs",
+          "blob": "ae346f79ba8921a5069fa911f932bbd87c27d38e"
+        },
+        {
+          "path": "tests/institution-knowledge-case.test.mjs",
+          "blob": "28b0c1712cedfd66eb3661f9c7cfb382d84fa1be"
+        },
+        {
+          "path": "tests/investor-filings.browser.test.mjs",
+          "blob": "dd3b4078d33662bcedc4e744289e7a2d7c9b0d1c"
+        }
+      ],
+      "ci": {
+        "runId": 51269007958,
+        "jobId": 158369006624,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact c126ddf7515b67e0d4f91b6509a6754ab6ea9ae8 · isolated UI suite. See 2472 for separate local and prior targeted evidence."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A"
+    },
+    {
+      "id": "27-3",
+      "stage": "D6",
+      "original": "과거 실제 주가지수와 기관별 미래 목표지수 비교 그래프를 기본 화면으로 적용; 상세조건: 기준일까지 실제 지수 실선; 기관 실제 발표 목표일에 점/범위, 중간 경로 생성 금지.",
+      "scope": "기본 목표일 그래프에 조회일 전 입력 종가와 기관별 원발표 목표점·목표기간·지수 범위를 표시한다. 빈 구간과 미래 경로를 보간하지 않으며 단일값이 없는 범위는 중간값 없이 표시한다.",
+      "remaining": [
+        "발표 원문과 관측 종가의 독립 검증 및 범위 성과 평가 및 운영수용 별도."
+      ],
+      "evidence": [
+        {
+          "path": "institution-outlook.html",
+          "blob": "c78abb83b7a8bdd0d33014cfbb6cd93c5ea27ca4"
+        },
+        {
+          "path": "src/ui/institution-outlook-page.mjs",
+          "blob": "539796f016144f1458949ebebc1cf5df001911e4"
+        },
+        {
+          "path": "src/analysis/phase2-institution-outlook.mjs",
+          "blob": "470396f551b2fea84d53e912d7eb65002f71c3db"
+        },
+        {
+          "path": "tests/phase2-institution-outlook.test.mjs",
+          "blob": "048c5427b264f7cd7aab979f0cf74fbb229cf88d"
+        },
+        {
+          "path": "src/analysis/phase2-institution-target-timeline.mjs",
+          "blob": "5cf79388fbfdfc8b0f5590249a1913777365d915"
+        },
+        {
+          "path": "src/ui/phase2-institution-target-timeline-panel.mjs",
+          "blob": "d8c6fb6ea95903a89b2f11b761e632978b9ede77"
+        },
+        {
+          "path": "tests/phase2-institution-target-timeline.test.mjs",
+          "blob": "3ff2a4e52132a03167d13ee7a213fbe3ab3dd51e"
+        },
+        {
+          "path": "tests/phase2-institution-target-timeline.browser.test.mjs",
+          "blob": "df14b4ac494467868f96468a62f3c52877e953d2"
+        }
+      ],
+      "ci": {
+        "runId": 51269007958,
+        "jobId": 158369006624,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact c126ddf7515b67e0d4f91b6509a6754ab6ea9ae8 · isolated UI suite. See 2472 for separate local and prior targeted evidence."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A"
+    },
+    {
+      "id": "23-26",
+      "stage": "D4",
+      "original": "관련 과거 연구결과 자동 호출 및 팝업 연계",
+      "scope": "선택 사건에 직접 연결된 이전 기록과 동일 지수에서 선언 위험분야가 겹치는 과거 연구 후보를 자동으로 구분해 호출한다. 선택한 기록의 식별자와 버전을 읽기 전용 팝업에서 확인한다.",
+      "remaining": [
+        "실자료의 의미상 관련성 및 공동 저장소 검색 및 운영수용 별도."
+      ],
+      "evidence": [
+        {
+          "path": "market-inflection-research.html",
+          "blob": "fb1790d3f98ae23a698b75e162197255c528a39e"
+        },
+        {
+          "path": "src/analysis/phase2-event-notebook.mjs",
+          "blob": "87ef147b329b1053c0638191f22dc9828ed9bf2e"
+        },
+        {
+          "path": "src/ui/phase2-event-notebook-panel.mjs",
+          "blob": "4ef86d5a80c71ea9bfb80fde038c82b064e059d4"
+        },
+        {
+          "path": "src/ui/phase2-event-discovery-panel.mjs",
+          "blob": "3cf4af85845fedfd0b8875d1b8c8d5adf386c0dc"
+        },
+        {
+          "path": "tests/phase2-event-notebook.test.mjs",
+          "blob": "295b249d60138823ab9daa62c75c7b7d0147ca9a"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "9c2d913b30e8881d20e27c2acb43144c84a9704c"
+        }
+      ],
+      "ci": {
+        "runId": 51269007958,
+        "jobId": 158369006624,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact c126ddf7515b67e0d4f91b6509a6754ab6ea9ae8 · isolated UI suite. See 2472 for separate local and prior targeted evidence."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A"
+    },
+    {
+      "id": "23-138",
+      "stage": "D4",
+      "original": "최근 이벤트 분석 시 전체 과거 연구자료 자동 검색",
+      "scope": "기준 사건보다 앞선 연결 노트 전체를 자동 검색한다. 현재 사건의 노트가 없어도 이전 사건을 조회하며 지수별 건수와 버전별 검색 일치를 표시한다.",
+      "remaining": [
+        "실제 과거 자료의 완전성과 당시 가용성 확인 및 운영수용 별도."
+      ],
+      "evidence": [
+        {
+          "path": "market-inflection-research.html",
+          "blob": "fb1790d3f98ae23a698b75e162197255c528a39e"
+        },
+        {
+          "path": "src/analysis/phase2-event-notebook.mjs",
+          "blob": "87ef147b329b1053c0638191f22dc9828ed9bf2e"
+        },
+        {
+          "path": "src/ui/phase2-event-notebook-panel.mjs",
+          "blob": "4ef86d5a80c71ea9bfb80fde038c82b064e059d4"
+        },
+        {
+          "path": "src/ui/phase2-event-discovery-panel.mjs",
+          "blob": "3cf4af85845fedfd0b8875d1b8c8d5adf386c0dc"
+        },
+        {
+          "path": "tests/phase2-event-notebook.test.mjs",
+          "blob": "295b249d60138823ab9daa62c75c7b7d0147ca9a"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "9c2d913b30e8881d20e27c2acb43144c84a9704c"
+        }
+      ],
+      "ci": {
+        "runId": 51269007958,
+        "jobId": 158369006624,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact c126ddf7515b67e0d4f91b6509a6754ab6ea9ae8 · isolated UI suite. See 2472 for separate local and prior targeted evidence."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A"
+    },
+    {
+      "id": "23-142",
+      "stage": "D4",
+      "original": "과거 사례와 최근 이벤트의 공통점 및 차이점 분석",
+      "scope": "선택 사건과 과거 사례에서 공통·개별 위험분야와 동일 문구의 일치·반대 방향을 구분한다. 같은 지수의 사건 전 20·60개 관측 경로와 수익률·낙폭 및 이동평균 차이를 비교한다.",
+      "remaining": [
+        "실제 사례의 대표성 및 발생 원인 검증 및 운영수용 별도."
+      ],
+      "evidence": [
+        {
+          "path": "market-inflection-research.html",
+          "blob": "fb1790d3f98ae23a698b75e162197255c528a39e"
+        },
+        {
+          "path": "src/analysis/phase2-event-notebook.mjs",
+          "blob": "87ef147b329b1053c0638191f22dc9828ed9bf2e"
+        },
+        {
+          "path": "src/ui/phase2-event-notebook-panel.mjs",
+          "blob": "4ef86d5a80c71ea9bfb80fde038c82b064e059d4"
+        },
+        {
+          "path": "src/ui/phase2-event-discovery-panel.mjs",
+          "blob": "3cf4af85845fedfd0b8875d1b8c8d5adf386c0dc"
+        },
+        {
+          "path": "tests/phase2-event-notebook.test.mjs",
+          "blob": "295b249d60138823ab9daa62c75c7b7d0147ca9a"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "9c2d913b30e8881d20e27c2acb43144c84a9704c"
+        },
+        {
+          "path": "src/analysis/phase2-market-case-compare.mjs",
+          "blob": "498a8c7b70c23e8e3c18364ed91c40e04821dfc3"
+        },
+        {
+          "path": "src/ui/phase2-market-case-compare-panel.mjs",
+          "blob": "54ca967457c72914e21672279000888e760fa930"
+        },
+        {
+          "path": "tests/phase2-market-case-compare.test.mjs",
+          "blob": "ce51a3aef5e31891388db3e9b254ec01c001387c"
+        }
+      ],
+      "ci": {
+        "runId": 51269007958,
+        "jobId": 158369006624,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact c126ddf7515b67e0d4f91b6509a6754ab6ea9ae8 · isolated UI suite. See 2472 for separate local and prior targeted evidence."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A"
+    },
+    {
+      "id": "23-95",
+      "stage": "D4",
+      "original": "과거 연구기록과 현재 시장조건 자동 비교",
+      "scope": "선택한 과거 연구 사례를 불러오면 입력한 비교 기준일과 동일 지표의 출처·단위·방향 및 사전 경로를 자동 대조한다. 지수·사건 ID·날짜가 일치하는 연결 노트만 조회한다.",
+      "remaining": [
+        "실제 최신 시장조건 자동 연결 및 최초 가용성 확인 및 운영수용 별도."
+      ],
+      "evidence": [
+        {
+          "path": "market-inflection-research.html",
+          "blob": "fb1790d3f98ae23a698b75e162197255c528a39e"
+        },
+        {
+          "path": "src/analysis/phase2-event-notebook.mjs",
+          "blob": "87ef147b329b1053c0638191f22dc9828ed9bf2e"
+        },
+        {
+          "path": "src/ui/phase2-event-notebook-panel.mjs",
+          "blob": "4ef86d5a80c71ea9bfb80fde038c82b064e059d4"
+        },
+        {
+          "path": "src/ui/phase2-event-discovery-panel.mjs",
+          "blob": "3cf4af85845fedfd0b8875d1b8c8d5adf386c0dc"
+        },
+        {
+          "path": "tests/phase2-event-notebook.test.mjs",
+          "blob": "295b249d60138823ab9daa62c75c7b7d0147ca9a"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "9c2d913b30e8881d20e27c2acb43144c84a9704c"
+        },
+        {
+          "path": "src/analysis/phase2-market-case-compare.mjs",
+          "blob": "498a8c7b70c23e8e3c18364ed91c40e04821dfc3"
+        },
+        {
+          "path": "src/ui/phase2-market-case-compare-panel.mjs",
+          "blob": "54ca967457c72914e21672279000888e760fa930"
+        },
+        {
+          "path": "tests/phase2-market-case-compare.test.mjs",
+          "blob": "ce51a3aef5e31891388db3e9b254ec01c001387c"
+        }
+      ],
+      "ci": {
+        "runId": 51269007958,
+        "jobId": 158369006624,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact c126ddf7515b67e0d4f91b6509a6754ab6ea9ae8 · isolated UI suite. See 2472 for separate local and prior targeted evidence."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A"
+    },
+    {
+      "id": "23-181",
+      "stage": "D4",
+      "original": "원본 보고서와 파생 게시물·인용자료 연결",
+      "scope": "검토 목록에서 인용 주소와 AI 파생 자료의 부모 버전으로 직접 연결 후보를 표시한다. 복수·누락·순환을 구분하고 기관 메모에 보고서 판본과 원자료 식별자를 연결한다.",
+      "remaining": [
+        "실제 원문·인용 정확성 및 권리 검증 및 운영수용 별도."
+      ],
+      "evidence": [
+        {
+          "path": "news-briefing.html",
+          "blob": "2d93824d8705e482d92e2627fbd9927921b93ecf"
+        },
+        {
+          "path": "src/analysis/briefing-source-lineage.mjs",
+          "blob": "73b19a9bf8cdc46f101afb72ad12d70b40806d0e"
+        },
+        {
+          "path": "src/analysis/briefing-review-archive.mjs",
+          "blob": "60e98ecc25057f55a95ee2f67a81764f4834a92f"
+        },
+        {
+          "path": "src/ui/briefing-evidence-panel.mjs",
+          "blob": "57cd5cbc0889c7da1e49e3e4ab9d881127fe701d"
+        },
+        {
+          "path": "src/analysis/phase2-outlook-comparison.mjs",
+          "blob": "276629d585d39d0eba565ae4ed45aa86e62ab495"
+        },
+        {
+          "path": "src/ui/phase2-institution-premises-panel.mjs",
+          "blob": "7d9eda4d0b84d5af981ad4732bda92862f374088"
+        },
+        {
+          "path": "tests/briefing-source-lineage.test.mjs",
+          "blob": "6cca8a96e28e49510415c1a63bbfe5fc62b1f4d8"
+        },
+        {
+          "path": "tests/briefing-review-archive.test.mjs",
+          "blob": "7f3138016e8f7d7cc0fb39fc68f4719c32b3ebf7"
+        },
+        {
+          "path": "tests/knowledge-briefing.browser.test.mjs",
+          "blob": "d661af08c7c462ac868978c5077444cded52bad3"
+        },
+        {
+          "path": "tests/phase2-outlook-comparison.test.mjs",
+          "blob": "830a0299765e5a06455fe97333e52bab53bcbde6"
+        },
+        {
+          "path": "tests/phase2-institution-group-summary.browser.test.mjs",
+          "blob": "3b66af2027b6873dcef3bb0b8fd4fd59f07c5f89"
+        }
+      ],
+      "ci": {
+        "runId": 51269007958,
+        "jobId": 158369006624,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact c126ddf7515b67e0d4f91b6509a6754ab6ea9ae8 · isolated UI suite. See 2472 for separate local and prior targeted evidence."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A"
+    },
+    {
+      "id": "23-99",
+      "stage": "D4",
+      "original": "전망에 활용된 연구기록 목록 공개",
+      "scope": "보존한 가상 전망의 참조 목록에서 사용자에게 연구별 제목·ID·버전·사건일 및 활용·미활용 구분을 표시한다.",
+      "remaining": [
+        "실제 전망 발행과 공동 사용자 공개 범위 확인 및 운영수용 별도."
+      ],
+      "evidence": [
+        {
+          "path": "long-risk-research.html",
+          "blob": "752f5de1c696521ae1ccca5e29605a130a2ef40f"
+        },
+        {
+          "path": "src/analysis/phase2-forecast-references.mjs",
+          "blob": "41bf0c80af6342e030db53a4df058689e23d2ba7"
+        },
+        {
+          "path": "src/ui/phase2-forecast-references-panel.mjs",
+          "blob": "ec7088c67ca485cfa469e7bba27acf0b5256a7bf"
+        },
+        {
+          "path": "src/ui/phase2-long-scenarios-panel.mjs",
+          "blob": "14f8b42906a51e0bfc97d9b43c982f27fdb3b8d1"
+        },
+        {
+          "path": "src/analysis/phase2-event-notebook.mjs",
+          "blob": "87ef147b329b1053c0638191f22dc9828ed9bf2e"
+        },
+        {
+          "path": "tests/phase2-forecast-references.test.mjs",
+          "blob": "c7ea29dddff0605b9a383e4631d1abdac899f2b4"
+        },
+        {
+          "path": "tests/regime-long-scenario.browser.test.mjs",
+          "blob": "0e125d3bac567663325e3505fdd137d0d47bd497"
+        },
+        {
+          "path": "tests/phase2-cash-deployment.browser.test.mjs",
+          "blob": "0d324ef1bafeaf9f11114642a6511faf5fd59476"
+        }
+      ],
+      "ci": {
+        "runId": 51269007958,
+        "jobId": 158369006624,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact c126ddf7515b67e0d4f91b6509a6754ab6ea9ae8 · isolated UI suite. See 2472 for separate local and prior targeted evidence."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A"
+    },
+    {
+      "id": "23-100",
+      "stage": "D4",
+      "original": "연구결과가 전망에 미친 영향 및 판단근거 표시",
+      "scope": "전망별로 선택한 연구 버전의 상향·하향·상충·불확실성·영향 없음과 작성자가 입력한 이유 및 당시 가용 근거를 보여준다.",
+      "remaining": [
+        "실제 수치 기여도 및 인과적 영향 검증 및 운영수용 별도."
+      ],
+      "evidence": [
+        {
+          "path": "long-risk-research.html",
+          "blob": "752f5de1c696521ae1ccca5e29605a130a2ef40f"
+        },
+        {
+          "path": "src/analysis/phase2-forecast-references.mjs",
+          "blob": "41bf0c80af6342e030db53a4df058689e23d2ba7"
+        },
+        {
+          "path": "src/ui/phase2-forecast-references-panel.mjs",
+          "blob": "ec7088c67ca485cfa469e7bba27acf0b5256a7bf"
+        },
+        {
+          "path": "src/ui/phase2-long-scenarios-panel.mjs",
+          "blob": "14f8b42906a51e0bfc97d9b43c982f27fdb3b8d1"
+        },
+        {
+          "path": "src/analysis/phase2-event-notebook.mjs",
+          "blob": "87ef147b329b1053c0638191f22dc9828ed9bf2e"
+        },
+        {
+          "path": "tests/phase2-forecast-references.test.mjs",
+          "blob": "c7ea29dddff0605b9a383e4631d1abdac899f2b4"
+        },
+        {
+          "path": "tests/regime-long-scenario.browser.test.mjs",
+          "blob": "0e125d3bac567663325e3505fdd137d0d47bd497"
+        },
+        {
+          "path": "tests/phase2-cash-deployment.browser.test.mjs",
+          "blob": "0d324ef1bafeaf9f11114642a6511faf5fd59476"
+        }
+      ],
+      "ci": {
+        "runId": 51269007958,
+        "jobId": 158369006624,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact c126ddf7515b67e0d4f91b6509a6754ab6ea9ae8 · isolated UI suite. See 2472 for separate local and prior targeted evidence."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A"
+    },
+    {
+      "id": "23-104",
+      "stage": "D4",
+      "original": "전망 당시 활용한 연구기록 및 버전 보존",
+      "scope": "가상 전망 기준시각까지의 연구노트 이력 및 선택 버전·시나리오 가정을 로컬 파일로 보존한다. 이후 기록과 대조해 소급 변경·누락 및 사후 추가 근거를 구분한다.",
+      "remaining": [
+        "실제 발행 기록의 진위 확인 및 서버 영구 보존 및 운영수용 별도."
+      ],
+      "evidence": [
+        {
+          "path": "long-risk-research.html",
+          "blob": "752f5de1c696521ae1ccca5e29605a130a2ef40f"
+        },
+        {
+          "path": "src/analysis/phase2-forecast-references.mjs",
+          "blob": "41bf0c80af6342e030db53a4df058689e23d2ba7"
+        },
+        {
+          "path": "src/ui/phase2-forecast-references-panel.mjs",
+          "blob": "ec7088c67ca485cfa469e7bba27acf0b5256a7bf"
+        },
+        {
+          "path": "src/ui/phase2-long-scenarios-panel.mjs",
+          "blob": "14f8b42906a51e0bfc97d9b43c982f27fdb3b8d1"
+        },
+        {
+          "path": "src/analysis/phase2-event-notebook.mjs",
+          "blob": "87ef147b329b1053c0638191f22dc9828ed9bf2e"
+        },
+        {
+          "path": "tests/phase2-forecast-references.test.mjs",
+          "blob": "c7ea29dddff0605b9a383e4631d1abdac899f2b4"
+        },
+        {
+          "path": "tests/regime-long-scenario.browser.test.mjs",
+          "blob": "0e125d3bac567663325e3505fdd137d0d47bd497"
+        },
+        {
+          "path": "tests/phase2-cash-deployment.browser.test.mjs",
+          "blob": "0d324ef1bafeaf9f11114642a6511faf5fd59476"
+        }
+      ],
+      "ci": {
+        "runId": 51269007958,
+        "jobId": 158369006624,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact c126ddf7515b67e0d4f91b6509a6754ab6ea9ae8 · isolated UI suite. See 2472 for separate local and prior targeted evidence."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A"
     }
   ],
   "pending": [
@@ -13756,12 +14362,12 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 284,
+    "developmentCompletionVerified": 295,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 284,
-      "B": 111,
-      "C": 92,
+      "A": 295,
+      "B": 110,
+      "C": 82,
       "D": 48
     }
   },
