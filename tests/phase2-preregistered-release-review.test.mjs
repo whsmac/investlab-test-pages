@@ -39,3 +39,17 @@ test('market reaction waits for availability and preserves index percent versus 
  assert.deepEqual(r.map(x=>x.deltaUnit),['bp','percent']);
  assert.ok(Math.abs(r[1].delta-2)<1e-9);
 });
+test('all policy release categories preserve preregistration and separate first print from revisions',()=>{
+ for(const metric of ['PPI','retail-sales','productivity','unit-labor-cost','CPI','PCE','employment','default-rate','FOMC']){
+  const p=packet();
+  p.release.plan.metric=metric;
+  if(metric==='FOMC')for(const r of p.schedule.records)r.category='monetary-policy';
+  const pre=run(p,'2024-01-15T00:00:00Z'),post=run(p);
+  assert.equal(pre.initial,null);
+  assert.deepEqual(post.originalPlan,pre.originalPlan);
+  assert.deepEqual(post.registration,pre.registration);
+  assert.equal(post.originalPlan.metric,metric);
+  assert.equal(post.initial.condition,true);
+  assert.equal(post.revisions[0].condition,false);
+ }
+});

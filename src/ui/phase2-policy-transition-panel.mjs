@@ -12,7 +12,7 @@ const transitionEvidence=mountTransitionEvidence($('ptEvidence'));
 let data=null,packet=null,epoch=0;
 function clear(){cohortRoot.replaceChildren();transitionEvidence.select(null);transitionEvidence.reset();setPolicyContrastReview(null);++epoch;packet=null;$('ptFile').value='';$('ptRows').replaceChildren();$('ptDetail').replaceChildren();$('ptStatus').textContent='정책 전환 자료 미연결';}
 export function setTransitionData(d){data=d;clear();$('ptConsent').checked=false;$('ptFile').disabled=true;}
-function detail(c,review){transitionEvidence.select(c);const p=$('ptDetail');p.replaceChildren();add(p,'h3',c.id+' · '+kinds[c.kind]);add(p,'p','최초 공개 '+c.publishedAt+' · 실제 결정 '+(c.decisionAt??'미확인/미도래')+' · 기준 종가 '+c.preCloseDate+' · 최초 영향 관측일 '+c.firstAffectedDate);const a=add(p,'a','입력 원문 주소 (미검증)');a.href=c.sourceUrl;a.target='_blank';a.rel='noopener noreferrer';
+function detail(c,review){transitionEvidence.select(c,review.cases);const p=$('ptDetail');p.replaceChildren();add(p,'h3',c.id+' · '+kinds[c.kind]);add(p,'p','최초 공개 '+c.publishedAt+' · 실제 결정 '+(c.decisionAt??'미확인/미도래')+' · 기준 종가 '+c.preCloseDate+' · 최초 영향 관측일 '+c.firstAffectedDate);const a=add(p,'a','입력 원문 주소 (미검증)');a.href=c.sourceUrl;a.target='_blank';a.rel='noopener noreferrer';
  add(p,'p','발표 전 저점 갱신 중단 후보: '+yn(c.pre?.lowNotRenewed)+' · 20일선 위: '+yn(c.pre?.aboveMA20)+' · 중첩: '+yn(c.overlap));
  renderPriorSigns(p,c.pre);
  add(p,'p','고정 탐색 기준: 기준 종가 대비 +2% 이상 3회 연속 확인. 각 완결 관측창에서 확인 이후 기준가 하회, 종료일 확인, 종료 +2% 이상 및 혼합 경로를 구분합니다. 미완결 기간은 판정하지 않으며 지속 회복/예측 성능이 검증된 기준이 아닙니다.');

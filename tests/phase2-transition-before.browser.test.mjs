@@ -32,9 +32,11 @@ test('policy evidence before publication on three widths',async()=>{
  await ev.evaluate(n=>{for(let p=n.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true});
  await ev.check();
  const records=['supports','counter'].map((assessment,i)=>({id:'r'+i,eventId:'case35',category:'credit',publishedAt:rows[35].date+'T12:00:00Z',availableAt:rows[35].date+(i?'T15:00:00Z':'T13:00:00Z'),firstAvailableVerified:true,source:'fixture',evidenceRef:'fixture'+i,assessment}));
+ records.push({...records[0],id:'prices',category:'inflation',availableAt:rows[35].date+'T12:00:00Z'});
  await page.locator('#ptEvFile').setInputFiles({name:'sources.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({format:'INVESTLAB_POLICY_TRANSITION_EVIDENCE_LOCAL_V1',records}))});
- await page.locator('#ptEvFlow summary').first().click({timeout:5000});
+ await page.locator('#ptEvFlow summary').filter({hasText:/^신용 · 가용 시점/}).click({timeout:5000});
  assert.match(await page.locator('#ptEvFlow').innerText(),/fixture · 두 시점 방향 반대/);
+ assert.match(await page.locator('#ptEvFlow').innerText(),/물가 → 신용 · 선행 1회 · 동시 0회 · 후행 0회 · 결측 2회 · 시차 중앙값 1.00시간/);
  await ev.uncheck();assert.equal(await page.locator('#ptEvFlow').textContent(),'');
  const parent=page.locator('#pcStudy');
  await parent.locator('summary').first().click();

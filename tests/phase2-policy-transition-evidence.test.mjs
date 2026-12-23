@@ -53,3 +53,15 @@ test('same-source snapshots split at decision, exclude release equality and keep
  assert.equal(run(rows,'2020-01-16T00:00:00Z'),null);
  assert.equal(run(rows.slice(0,1),decisionAt)[0].change,'unchanged-input');
 });
+import {policyEvidenceLags} from '../src/analysis/phase2-policy-transition-evidence.mjs';
+test('same-kind first availability, ties, missing pairs, reversed order and cutoff boundaries',()=>{
+ const events=[10,11,12,13,14,15].map(day=>({id:String(day),kind:day===14?'cut':'hold',publishedAt:'2020-01-'+day+'T19:00:00Z'}));
+ const rows=events.flatMap(({id},i)=>['inflation','credit'].map((category,j)=>rec(category,{eventId:id,category,availableAt:'2020-01-'+id+'T'+(j?[12,10,11,19,12,12][i]:11)+':00:00Z'})));
+ rows.push({...rows[1],id:'repeat',availableAt:'2020-01-10T13:00:00Z'},
+  {...rows[7],id:'old',availableAt:events[2].publishedAt},{...rows[7],id:'missing',firstAvailableVerified:false,availableAt:'2020-01-13T12:00:00Z'});
+ const r=policyEvidenceLags(packet(rows.reverse()),events,events[3],opts);
+ assert.equal(r.events,4);
+ assert.deepEqual(r.pairs,[{left:'inflation',right:'credit',observations:[{id:'10',hours:1},{id:'11',hours:-1},{id:'12',hours:0}],missing:1,earlier:1,later:1,tied:1,median:0}]);
+ assert.throws(()=>policyEvidenceLags(packet(rows),events,events[5],opts));
+ assert.throws(()=>policyEvidenceLags(packet(rows),events,events[3],{...opts,consent:false}));
+});

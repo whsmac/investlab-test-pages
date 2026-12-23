@@ -71,3 +71,46 @@ function sourceChanges(included,decision,cutoff){
   return {source,before,latest,change};
  });
 }
+
+// First verified availability within disjoint intervals between like announcements.
+// Positive hours mean that the left-hand category was available first.
+export function policyEvidenceLags(raw,cases,selected,{consent=false,asOf}={}){
+ const end=instant(selected?.publishedAt),now=instant(asOf);
+ req(end!==null&&now!==null&&end<=now&&Array.isArray(cases),'사건 시각 확인');
+ const events=cases.filter(e=>e.kind===selected.kind&&instant(e.publishedAt)!==null&&instant(e.publishedAt)<=end)
+  .sort((a,b)=>instant(a.publishedAt)-instant(b.publishedAt));
+ req(events.at(-1)?.id===selected.id&&new Set(events.map(e=>e.id)).size===events.length,'사건 범위 확인');
+ const byEvent=new Map();
+ for(const row of readTransitionEvidence(raw,{consent})){
+  if(!row.firstAvailableVerified||!row.availableAt)continue;
+  if(!byEvent.has(row.eventId))byEvent.set(row.eventId,[]);
+  byEvent.get(row.eventId).push(row);
+ }
+ let start=-Infinity;
+ const samples=events.map(e=>{
+  const stop=instant(e.publishedAt),first=new Map();
+  req(stop>start,'중복 공개 시각');
+  for(const row of byEvent.get(e.id)??[]){
+   const t=instant(row.availableAt);
+   if(t>start&&t<stop&&t<(first.get(row.category)??Infinity))first.set(row.category,t);
+  }
+  start=stop;
+  return {id:e.id,first};
+ });
+ const pairs=[];
+ for(const [i,left] of POLICY_EVIDENCE_KINDS.entries()){
+  for(const right of POLICY_EVIDENCE_KINDS.slice(i+1)){
+   const observations=[];
+   for(const {id,first} of samples){
+    if(first.has(left)&&first.has(right))observations.push({id,hours:(first.get(right)-first.get(left))/3600000});
+   }
+   const n=observations.length;
+   if(!n)continue;
+   const h=observations.map(x=>x.hours).sort((a,b)=>a-b);
+   pairs.push({left,right,observations,missing:samples.length-n,
+    earlier:h.filter(v=>v>0).length,later:h.filter(v=>v<0).length,tied:h.filter(v=>v===0).length,
+    median:(h[Math.floor((n-1)/2)]+h[Math.floor(n/2)])/2});
+  }
+ }
+ return {events:samples.length,pairs};
+}
