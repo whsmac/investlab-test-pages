@@ -601,3 +601,10 @@ test('23-177 same target day keeps different horizons, pending and held are sepa
   assert.equal(result.targets.find(t=>t.state==='pending')?.date??null,result.schedule.next);
  }
 });
+test('23-177 missing observation never appears as a later target or scheduled date',()=>{
+ const d=rows(Array.from({length:61},(_,i)=>100+i));
+ const dates=d.map(r=>r.date);
+ const result=reviewDates(d.filter((_,i)=>i!==2),dates,{through:dates[3]});
+ assert.deepEqual(result.targets,[{date:dates[1],state:'aligned',count:1,periods:{1:1}}]);
+ assert.equal(result.schedule.held,5);
+});

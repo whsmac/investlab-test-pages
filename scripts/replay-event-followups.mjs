@@ -4,6 +4,8 @@ import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {discoverMoves} from "../src/analysis/phase2-event-discovery.mjs";
 import {followupBoard} from "../src/analysis/phase2-event-followup-board.mjs";
+import {reviewEventSessions} from '../src/analysis/phase2-event-session-review.mjs';
+import {SESSION_PACKET_FORMAT} from '../src/analysis/phase2-forecast-local-sessions.mjs';
 const raw=readFileSync(0);
 const audit=JSON.parse(readFileSync(new URL('../docs/phase2/recovered-index-evidence-20261215.json',import.meta.url)));
 assert.equal(createHash('sha256').update(raw).digest('hex'),audit.archive.historySha256);
@@ -30,6 +32,32 @@ for(const ticker of ['NDX','SPX']){
  };
  const cutoff='2026-09-30';
  const frozen=run(cutoff,cutoff),early=run(cutoff),full=run(through);
+ // The same archive supplies the date axis. This tests the grouping algorithm
+ // retrospectively and cannot establish exchange coverage or publication time.
+ const sessions=rows.filter(r=>r.close>0&&r.date>='2024-01-01').map(r=>r.date);
+ const packet={format:SESSION_PACKET_FORMAT,exchange:ticker==='NDX'?'NASDAQ':'NYSE',sourceRef:'replay-only',
+  capturedAt:'2026-12-24T00:00:00Z',coverage:'complete-declared',from:sessions[0],through,sessions};
+ const compare=(board,limit)=>{
+  const actual=reviewEventSessions(board,rows,packet,{consent:true,asOf:packet.capturedAt,through:limit});
+  const expected=new Map();
+  for(const p of board.periods)for(const {event} of p.records){
+   const pos=sessions.indexOf(event.date);
+   assert.ok(pos>=0);
+   const date=sessions[pos+p.sessions];
+   if(!date)continue;
+   const group=expected.get(date)??{date,state:date>limit?'pending':'aligned',count:0,periods:{}};
+   group.count++;
+   group.periods[p.sessions]=(group.periods[p.sessions]??0)+1;
+   expected.set(date,group);
+  }
+  assert.deepEqual(actual.targets,[...expected.values()].sort((a,b)=>a.date.localeCompare(b.date)));
+  assert.equal(actual.calendarVerified,false);
+  return actual;
+ };
+ const beforeReview=compare(frozen,cutoff),afterReview=compare(early,through);
+ const beforeDates=beforeReview.targets.map(t=>({...t,state:'aligned'}));
+ assert.deepEqual(beforeDates,afterReview.targets);
+ console.log('target review',ticker,afterReview.targets.length,beforeReview.schedule,afterReview.schedule);
  for(const period of early.periods){
   const before=frozen.periods.find(p=>p.sessions===period.sessions);
   const old=new Map(before.records.map(r=>[r.event.id,r]));
