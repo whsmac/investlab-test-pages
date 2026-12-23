@@ -1,15 +1,38 @@
 import {researchIndexLabel} from './phase2-research-display.mjs';
 import {PREDICTION_TICKERS} from '../analysis/prediction-scope.mjs';
 import {TICKERS} from '../analysis/research-dashboard.mjs';
-import {validateModelReview,validateForwardReview} from '../analysis/model-review.mjs';
+import {historicalMetricChanges,validateModelReview,validateForwardReview} from '../analysis/model-review.mjs';
 const $=id=>document.getElementById(id),pct=v=>Number.isFinite(v)?(100*v).toFixed(1)+'%':'—',num=v=>Number.isFinite(v)?v.toFixed(4):'—';
 let review=null;
 function row(id,values){const tr=document.createElement('tr');for(const v of values){const td=document.createElement('td');td.textContent=String(v);tr.append(td);}$(id).append(tr);}
 for(const k of PREDICTION_TICKERS){const o=document.createElement('option');o.value=k;o.textContent=researchIndexLabel(k);$('ticker').append(o);}
 const labels={v1:'V1',v2:'V2',v3:'V3',v4:'V4',v5:'V5',restricted:'V3 제한',baseline:'단순 빈도',unconditional:'단순 빈도',volatility:'변동성 기준'};
-function draw(){ $('metrics').replaceChildren();$('pairInfo').textContent='';if(!review)return;const p=review.comparisons[$('pair').value],s=p.series[$('ticker').value];
+const changes=document.createElement('section');
+changes.id='historicalChanges';
+$('pairInfo').after(changes);
+function renderChanges(rows){
+ if(!rows.length)return;
+ const text=(tag,value)=>{const el=document.createElement(tag);el.textContent=value;changes.append(el);};
+ const first=rows[0];
+ text('h3',researchIndexLabel($('ticker').value)+' · '+labels[first.after]+'의 과거 평가 차이');
+ text('p','공통 평가 '+first.n+'회 중 급락 '+first.events+'회 · 평가 제외 '+first.excluded+'회');
+ const signed=(x,d=0)=>x===null?'산출 불가':(x>0?'+':'')+x.toFixed(d);
+ const rate=x=>x===null?'분모 없음':signed(x,2)+'%p';
+ for(const row of rows){
+  const brier=row.errorReduction;
+  const label=brier>0?'감소':brier<0?'증가':'동일';
+  text('h4',labels[row.control]+' 대비');
+  text('p','확률 오차(Brier) '+label+(brier===0?'':' '+Math.abs(brier).toFixed(6))+' · 미탐 '+signed(row.missed)+'건 · 오경보 '+signed(row.falseAlarms)+'건');
+  text('p','발견율 변화 '+rate(row.recallChange)+' · 오경보율 변화 '+rate(row.falsePositiveRateChange));
+ }
+ if(first.events===0)text('p','급락 사례가 없어 포착 성능을 판단할 수 없습니다.');
+ else if(first.errorReduction>0&&first.missed>=0)text('p','확률 오차는 줄었지만 직전 비교 모델보다 급락을 더 많이 포착하지는 못했습니다.');
+ text('p','건수와 비율은 선택한 모델에서 비교 대상을 뺀 값입니다. 비교군마다 표본이 다를 수 있습니다. 사후 비교로 인과관계나 실제 발행 성과를 입증할 수 없습니다.');
+}
+function draw(){ changes.replaceChildren();$('metrics').replaceChildren();$('pairInfo').textContent='';if(!review)return;const p=review.comparisons[$('pair').value],s=p.series[$('ticker').value];
  if(!s){$('pairInfo').textContent='해당 모델의 지원 대상 아님';return;}
  $('pairInfo').textContent='공통 평가 '+s.n+'/'+s.total+'회 · 검증 실행 '+p.run+(s.n<50?' · 표본 부족':'');
+ renderChanges(historicalMetricChanges(review,$('pair').value,$('ticker').value));
  for(const k of p.models){const m=s.metrics[k];row('metrics',[labels[k],s.n,m.tp+' / '+m.fn,pct(m.recall),pct(m.precision),pct(m.falsePositiveRate),num(m.brier)]);}
 }
 $('pair').onchange=draw;$('ticker').onchange=draw;

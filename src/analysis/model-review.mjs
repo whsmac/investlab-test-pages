@@ -27,3 +27,22 @@ export function validateForwardReview(d){
  }
  return d;
 }
+
+// Compare only within one archived evaluation. Different pairs need not share dates.
+export function historicalMetricChanges(review,pair,ticker){
+ if(!Object.hasOwn(COMPARISONS,pair)||!TICKERS.includes(ticker))throw Error('비교군 또는 종목 확인 필요');
+ const comparison=validateModelReview(review).comparisons[pair],s=comparison.series[ticker];
+ if(!s||!s.n)return [];
+ const [before,after]=pair.toLowerCase().split('_');
+ const current=s.metrics[after];
+ const controls=[before,...(comparison.models.includes('restricted')?['restricted']:[]),
+  comparison.models.includes('baseline')?'baseline':'unconditional'];
+ return controls.map(control=>{
+  const ref=s.metrics[control];
+  return {control,after,n:s.n,excluded:s.total-s.n,events:current.tp+current.fn,
+   falseAlarms:current.fp-ref.fp,missed:current.fn-ref.fn,
+   errorReduction:ref.brier-current.brier,
+   recallChange:current.recall===null?null:100*(current.recall-ref.recall),
+   falsePositiveRateChange:current.falsePositiveRate===null?null:100*(current.falsePositiveRate-ref.falsePositiveRate)};
+ });
+}
