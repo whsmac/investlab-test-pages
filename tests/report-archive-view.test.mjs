@@ -26,3 +26,11 @@ test('378 frozen context compares optional discussion and reference changes with
  const latest=assembleSharedReport({...opts,records:altered,version:3,includeDiscussion:true},{consent:true});
  assert.deepEqual(compareReportVersionContext(neo,latest,{consent:true}).changed,[id(1)]);
 });
+
+test('period picker orders actual ranges and preserves versions, types and keyword scope',async()=>{
+ const {archivePeriods}=await import('../src/analysis/report-archive-view.mjs');
+ const list=opts=>archivePeriods(reportArchiveView(archive,opts).rows);
+ assert.deepEqual(list({}).map(p=>[p.kind,p.count]),[['weekly',1],['daily',2],['monthly',1]]);
+ assert.equal(list({versions:'latest',kind:'daily'})[0].count,1);
+ assert.deepEqual(list({versions:'latest',query:'초기 안건'}),[]);
+});

@@ -76,6 +76,15 @@ await p.locator('#srArchiveFile').setInputFiles({name:'archive.json',mimeType:'a
 await p.locator('#srArchiveTransfer > summary').click();
 
 await p.locator('#srKind').selectOption('monthly');await p.locator('#srEnd').fill('2024-01-01');await p.locator('#srLoadCandidates').click();await p.locator('#srCandidates input').first().check();await p.locator('#srBuild').click();await p.locator('#srSave').click();
+ const picker=p.locator('#srPeriodPick');
+ assert.equal(await picker.locator('option').count(),3);
+ await picker.selectOption({index:1});
+ const newest=await picker.inputValue();
+ await p.getByRole('button',{name:'이전 기간',exact:true}).click();
+ assert.notEqual(await picker.inputValue(),newest);
+ await p.getByRole('button',{name:'다음 기간',exact:true}).click();
+ assert.equal(await picker.inputValue(),newest);
+ await picker.selectOption('');
  // 449 monthly archive uses the same read/copy/print route at all three widths.
  await p.locator('#srArchive article').filter({hasText:'월간 토의자료'}).getByRole('button',{name:'당시 자료 보기'}).click();
  const monthlyDownload=p.waitForEvent('download');await p.locator('#srDownload').click();const monthlyRaw=await readFile(await (await monthlyDownload).path());

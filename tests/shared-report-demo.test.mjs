@@ -1,3 +1,4 @@
+import "./report-archive-view.test.mjs";
 import test from 'node:test';import assert from 'node:assert/strict';import {appendDemoShared} from '../src/analysis/shared-knowledge-demo.mjs';import {assembleSharedReport,reportPeriod,reportCandidates,appendReportVersion,readSharedReport,searchSharedReports} from '../src/analysis/shared-report-demo.mjs';
 const id=n=>'00000000-0000-0000-0000-'+String(n).padStart(12,'0'),base={entry_kind:'research',title:'금리',body:'합성 가설',topic:'rates',ticker:'NDX',source_module:'08',published_date:null,parent_ids:[]};
 let records=[];for(const [n,date,extra] of [[1,'2026-12-01T00:00:00Z',{}],[2,'2026-12-13T15:00:00Z',{entry_kind:'feedback',parent_ids:[id(1)],body:'반론'}],[3,'2026-12-14T04:00:00Z',{}]])records=appendDemoShared(records,{...base,...extra,request_id:id(n+10)},{author:'A',id:id(n),now:date,consent:true}).records;

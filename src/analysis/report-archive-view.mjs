@@ -65,3 +65,14 @@ export function extractReportLongScenario(raw,{archive,key,consent=false,exportC
  if(!p)throw Error('보존 보고서의 전망 선택 필요');
  return structuredClone(p);
 }
+
+// Keep every version of a period together even if a revision was generated later.
+export function archivePeriods(rows){
+ const periods=new Map();
+ for(const {kind,start,end,label} of rows){
+  const key=[kind,start,end].join('/');
+  if(!periods.has(key))periods.set(key,{key,kind,start,end,label,count:0});
+  periods.get(key).count++;
+ }
+ return [...periods.values()].sort((a,b)=>b.end.localeCompare(a.end)||b.start.localeCompare(a.start)||a.kind.localeCompare(b.kind));
+}
