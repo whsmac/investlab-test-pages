@@ -2,6 +2,7 @@
 import argparse
 import csv
 import json
+import re
 from pathlib import Path
 
 BASE = Path(__file__).resolve().parents[1] / "docs" / "phase2"
@@ -29,6 +30,45 @@ def evaluate(criteria, completed, core):
     }
 
 
+def candidate_scope(entry, items, rows):
+    """Check the pinned matrix without attributing later runs to the candidate."""
+    sha = entry.get("candidateSha")
+    if not isinstance(sha, str) or not re.fullmatch("[0-9a-f]{40}", sha):
+        raise ValueError("핵심 시험 후보 SHA 확인 필요")
+    expected = set(items)
+    seen, actions, local, pending = set(), set(), set(), set()
+    for row in rows:
+        if len(row) != 6 or row[0] != sha:
+            raise ValueError("핵심 시험표 후보 버전 불일치")
+        key = tuple(row[1:3])
+        if key in seen or key not in expected:
+            raise ValueError("핵심 시험표 요청 중복 또는 범위 불일치")
+        seen.add(key)
+        if not any(cell.strip() for cell in row[3:]):
+            raise ValueError("핵심 시험 연결 누락")
+        for files, cell in zip((actions, local, pending), row[3:]):
+            files.update(cell.split())
+    if not seen or seen != expected:
+        raise ValueError("핵심 시험표 요청 누락")
+    if pending & (actions | local) or (pending and entry["status"] == "passed"):
+        raise ValueError("핵심 시험 실행 미확인 파일과 결과 불일치")
+    return {"sha": sha, "requests": len(seen), "actionsFiles": len(actions),
+            "localFiles": len(local), "testedFiles": len(actions | local),
+            "unconfirmedFiles": len(pending), "status": entry["status"]}
+
+
+def read_candidate(entry, items):
+    paths = entry.get("partialEvidence", [])
+    matrices = [name for name in paths if name.endswith(".csv")]
+    if len(matrices) != 1 or not all((BASE / name).is_file() for name in paths):
+        raise ValueError("핵심 시험표 및 후보 근거 확인 필요")
+    with (BASE / matrices[0]).open(encoding="utf-8", newline="") as f:
+        rows = csv.reader(f)
+        if next(rows, [])[:3] != ["후보 SHA", "분야", "요구사항 ID"]:
+            raise ValueError("핵심 시험표 머리글 확인 필요")
+        return candidate_scope(entry, items, rows)
+
+
 def report():
     def read(name):
         return json.loads((BASE / name).read_text(encoding="utf-8"))
@@ -51,6 +91,7 @@ def report():
         raise ValueError("핵심 수정요청 중복")
     core = [key in verified for _, key in items]
     status = evaluate(criteria, len(verified), core)
+    status["coreCandidate"] = read_candidate(criteria["coreTests"], items)
     status.update(completed=len(verified), coreCompleted=sum(core), coreTotal=len(items))
     lines = ["# TEST 핵심 수정요청별 개발 상태", "",
              "목록 상태 · " + criteria["coreScope"] + " · 개발 완료 " + str(sum(core)) + "건 / " + str(len(items)) + "건. 운영수용과 배포 승인은 별도다.",

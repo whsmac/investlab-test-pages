@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from phase2_test_review import BASE, evaluate, report
+from phase2_test_review import BASE, evaluate, report, candidate_scope, read_candidate
 
 
 class TestReview(unittest.TestCase):
@@ -41,3 +41,39 @@ class TestReview(unittest.TestCase):
     def test_snapshot_matches_ledger(self):
         _, content = report()
         self.assertEqual((BASE / "test-core-request-status.md").read_text(), content)
+
+
+class CandidateMatrix(unittest.TestCase):
+    def setUp(self):
+        self.entry = {"candidateSha": "a"*40, "status": "partial"}
+        self.items = [("화면", "01"), ("기타", "02")]
+        self.rows = [["a"*40, group, key, "one two", "three", ""] for group, key in self.items]
+
+    def test_deduplicate_files_without_promoting_partial_checks(self):
+        result = candidate_scope(self.entry, self.items, self.rows)
+        self.assertEqual(result["testedFiles"], 3)
+        self.assertEqual(result["requests"], 2)
+        self.assertEqual(result["status"], "partial")
+
+    def test_wrong_sha_missing_duplicate_unknown_and_empty(self):
+        for column, value in [(0, "b"*40), (1, "다른 분야"), (2, "03")]:
+            rows = copy.deepcopy(self.rows)
+            rows[0][column] = value
+            with self.assertRaises(ValueError):
+                candidate_scope(self.entry, self.items, rows)
+        for rows in [self.rows[:1], self.rows*2, [self.rows[0][:3]+["", "", ""], self.rows[1]]]:
+            with self.assertRaises(ValueError):
+                candidate_scope(self.entry, self.items, rows)
+
+    def test_unconfirmed_never_counts_as_passed(self):
+        self.rows[0][-1] = "pending"
+        self.assertEqual(candidate_scope(self.entry, self.items, self.rows)["unconfirmedFiles"], 1)
+        with self.assertRaises(ValueError):
+            candidate_scope(dict(self.entry, status="passed"), self.items, self.rows)
+        self.rows[0][-1] = "one"
+        with self.assertRaises(ValueError):
+            candidate_scope(self.entry, self.items, self.rows)
+
+    def test_missing_matrix(self):
+        with self.assertRaises(ValueError):
+            read_candidate(self.entry, self.items)
