@@ -13,9 +13,15 @@ function render(out,{changes,samples,unchanged,replacements},unit){
  add(out,'p',[...counts,'동일 '+unchanged+'건'].join(' · '));
  const panel=add(out,'details');
  add(panel,'summary','비교 대상 그룹 구성 변화 · '+samples.length+'개 조건');
+ const reasons={'not-in-scope':'이 조건에 비교 자료 없음','range-history':'범위만 제시한 전망 이력',
+  'multiple-divisions':'같은 그룹 복수 부문','same-time-conflict':'같은 시각 발표 충돌',
+  'outside-window':'발표 조회기간 밖','missing-baseline':'기준값 미확인','baseline-not-prior':'기준일이 발표일 이전이 아님'};
  for(const s of samples){
   const basis=s.baseDate?' · 기준 '+s.baseDate+' / '+s.baseValue:'';
   add(panel,'p',s.target+' · '+s.scenario+basis+' · '+s.previous+' → '+s.current+'개 그룹 · 제외 '+(s.lost.join(', ')||'없음')+' · 추가 '+(s.gained.join(', ')||'없음'));
+  for(const [label,items] of [['현재 제외 사유',s.lostReasons],['이전 미포함 사유',s.gainedReasons]]){
+   for(const x of items)add(panel,'p',label+' · '+x.groupId+' · '+reasons[x.reason]+(x.ids.length?' · 발표 ID '+x.ids.join(', '):''));
+  }
  }
  if(replacements.length){
   const labels={older:'이전보다 오래된 발표',newer:'더 최근 발표',desk:'발표 기관·부문 변경','same-time':'같은 시각의 ID 또는 수치 변경'};

@@ -15,7 +15,15 @@ export function compareInstitutionPackets(previous,current,options){
   const visible=display.filter(r=>r.ticker===ticker&&r.unit===unit&&(!scenario||r.scenario===scenario)&&(!target||target===r.target)&&
    !afterInstitutionTarget(r)&&(since==null||instant(r.publishedAt)>=instant(since)));
   const groups=summarizeInstitutionGroups(scorable,options);
-  return {rows:new Map(visible.map(r=>[r.id,r])),groups:new Map(groups.map(g=>[key(g),g]))};
+  const ranges=new Map();
+  for(const r of display){
+   if(r.value!==null||afterInstitutionTarget(r)||r.ticker!==ticker||r.unit!==unit||
+      (scenario&&scenario!==r.scenario)||(target&&target!==r.target))continue;
+   const id=JSON.stringify([key({...r,baseDate:null,baseValue:null}),r.groupId]);
+   if(!ranges.has(id))ranges.set(id,[]);
+   if(since==null||instant(r.publishedAt)>=instant(since))ranges.get(id).push(r.id);
+  }
+  return {ranges,rows:new Map(visible.map(r=>[r.id,r])),groups:new Map(groups.map(g=>[key(g),g]))};
  };
  const before=snapshot(previous),after=snapshot(current);
  const changes=[];
@@ -25,6 +33,13 @@ export function compareInstitutionPackets(previous,current,options){
   const changed=a&&b?fields.filter(k=>normalize(a,k)!==normalize(b,k)):[];
   if(a&&b&&!changed.length){unchanged++;continue;}
   changes.push({id,state:!a?'added':!b?'missing':'changed',changed,previous:a,current:b});
+ }
+ function explain(snapshot,scope,id){
+  const range=snapshot.ranges.get(JSON.stringify([key({...scope,baseDate:null,baseValue:null}),id]));
+  if(range)return {groupId:id,reason:'range-history',ids:range.slice().sort()};
+  const excluded=scope.exclusionDetails?.find(x=>x.groupId===id);
+  if(!excluded)return {groupId:id,reason:'not-in-scope',ids:[]};
+  return {groupId:id,reason:excluded.reason,ids:excluded.statementIds.filter(k=>snapshot.rows.has(k))};
  }
  const samples=[],replacements=[];
  for(const k of [...new Set([...before.groups.keys(),...after.groups.keys()])].sort()){
@@ -45,7 +60,9 @@ export function compareInstitutionPackets(previous,current,options){
    replacements.push({target,scenario,baseDate,baseValue,groupId:next.groupId,reason,prev,next});
   }
   if(!lost.length&&!gained.length)continue;
-  samples.push({target,scenario,baseDate,baseValue,previous:old.size,current:now.size,lost,gained});
+  samples.push({target,scenario,baseDate,baseValue,previous:old.size,current:now.size,lost,gained,
+   lostReasons:lost.map(id=>explain(after,b??a,id)),
+   gainedReasons:gained.map(id=>explain(before,a??b,id))});
  }
  return {changes,unchanged,samples,replacements,sourceVerified:false,modelEligible:false};
 }

@@ -94,6 +94,7 @@ test('institution group summary on actual page, unit filter and consent reset at
  await diff.getByText(/현재만 1건 · 이전만 1건 · 동일 ID 변경 1건 · 동일 1건/).waitFor({timeout:5000});
  await diff.getByText(/비교 대상 그룹 구성 변화/).click();
  assert.match(await diff.innerText(),/2 → 2개 그룹 · 제외 other · 추가 g2/);
+ assert.match(await diff.innerText(),/현재 제외 사유 · other · 이 조건에 비교 자료 없음.*이전 미포함 사유 · g2/s);
  await diff.getByText(/동일 ID 변경 · c/).click();
  assert.match(await diff.innerText(),/전망값 · 105 → 110/);
  assert.match(await p.locator('#institutionGroupRows').innerText(),/115 포인트/);

@@ -200,3 +200,21 @@ test('27-29 stale-only scenario hidden without losing exclusions, conflicts or r
  assert.equal(visibleInstitutionComparisons([],groups).length,0);
  assert.equal(visibleInstitutionComparisons(latest,groups).length,3);
 });
+
+test('27-29 packet differences distinguish unavailable, conflicting and range-only evidence in either direction',()=>{
+ const third={...a,groupId:'g3',id:'third'};
+ const changed=[{...a,value:null,targetLow:90,targetHigh:122},b,{...b,id:'b2'}];
+ const expected=[{groupId:'g1',reason:'range-history',ids:['a']},
+  {groupId:'g2',reason:'same-time-conflict',ids:['b','b2']},
+  {groupId:'g3',reason:'not-in-scope',ids:[]}];
+ assert.deepEqual(diff([a,b,third],changed).samples[0].lostReasons,expected);
+ assert.deepEqual(diff(changed,[a,b,third]).samples[0].gainedReasons,expected);
+});
+test('27-29 hidden publication IDs stay outside the sample explanations',()=>{
+ const prior={...a,id:'hidden',publishedAt:'2023-12-01T01:00:00Z'};
+ const o={since:a.publishedAt};
+ const read=old=>diff([a],[old],o).samples[0].lostReasons[0];
+ assert.deepEqual(read(prior),{groupId:'g1',reason:'outside-window',ids:[]});
+ assert.deepEqual(read({...prior,value:null,targetLow:90,targetHigh:120}),{groupId:'g1',reason:'range-history',ids:[]});
+ assert.equal(read({...prior,publishedAt:'2024-05-02T01:00:00Z'}).reason,'not-in-scope');
+});
