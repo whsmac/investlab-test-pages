@@ -1,3 +1,4 @@
+import {isDeepStrictEqual} from 'node:util';
 import {isPredictionTicker,isPrimaryPredictionTicker} from '../src/analysis/prediction-scope.mjs';
 import {analyzeReturnDistribution} from '../src/analysis/return-distribution.mjs';
 import {validateReturnResearch} from '../src/analysis/return-research-schema.mjs';
@@ -31,20 +32,70 @@ export function buildDailyObservation(input,base,{modelCommit,runId,recordedAt}=
  if(returnBase)validateReturnResearch(summary.returnResearch,last);
  validateResearchSummary(summary);return {record,summary};
 }
+// Validate links, not source authenticity or newly fetched prices. Existing
+// records/outcomes are immutable; a broken link must stop progress/publication.
+const object=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
+export function assertDailyArchive(records,outcomes){
+ if(!object(records)||!object(outcomes))throw Error('daily archive format mismatch');
+ for(const [date,record] of Object.entries(records)){
+  if(!isoDay(date)||record?.session!==date||record.format!=='INVESTLAB_SHADOW_OBSERVATION_V1'||
+     record.notificationsEnabled!==false||!object(record.series)||Object.keys(record.series).length!==TICKERS.length)
+   throw Error('daily record date or format mismatch');
+  for(const k of TICKERS){
+   const f=record.series[k];
+   if(!f||!['FROZEN','UNAVAILABLE'].includes(f.status)||(f.status==='FROZEN'&&f.observedThrough!==date))
+    throw Error('daily record series mismatch');
+  }
+ }
+ for(const [date,row] of Object.entries(outcomes)){
+  const record=Object.hasOwn(records,date)?records[date]:null;
+  if(!record||!object(row)||!Object.keys(row).length)throw Error('daily outcome without record or series');
+  for(const [ticker,m] of Object.entries(row)){
+   const f=record.series[ticker];
+   if(!TICKERS.includes(ticker)||f?.status!=='FROZEN'||m?.status!=='MATURED'||
+      m.observedThrough!==date||!isoDay(m.outcomeEnd)||m.outcomeEnd<=date||
+      m.v2Frequency!==f.v2Frequency||m.v3Score!==f.v3Score||
+      ![0,1].includes(m.actual)||!Number.isFinite(m.forwardReturnPct)||!Number.isFinite(m.worstFromStartPct)||
+      !Number.isSafeInteger(m.scoredRun)||m.scoredRun<=0||!Number.isFinite(Date.parse(m.scoredAt)))
+    throw Error('daily outcome frozen record mismatch');
+   const hasReturns=Object.hasOwn(f,'returnHorizons');
+   if(hasReturns!==Object.hasOwn(m,'returnHorizons')||hasReturns!==Object.hasOwn(m,'returnOutcomes')||
+      (hasReturns&&(!isDeepStrictEqual(f.returnHorizons,m.returnHorizons)||
+       !object(m.returnOutcomes)||Object.keys(m.returnOutcomes).length!==3||
+       ![5,10,20].every(h=>isoDay(m.returnOutcomes[h]?.outcomeEnd))||
+       !(date<m.returnOutcomes[5].outcomeEnd&&m.returnOutcomes[5].outcomeEnd<m.returnOutcomes[10].outcomeEnd&&
+         m.returnOutcomes[10].outcomeEnd<m.returnOutcomes[20].outcomeEnd&&m.returnOutcomes[20].outcomeEnd===m.outcomeEnd))))
+    throw Error('daily outcome return record mismatch');
+  }
+ }
+}
 export function assertDailySummary(record,summary){
  validateResearchSummary(summary);
  if(summary.observedThrough!==record.session||
     ['asOf','sourceRun','modelCommit','recordedAt'].some(k=>summary[k]!==record[k]))
   throw Error('daily record and summary mismatch');
- for(const [ticker,f] of Object.entries(record.series)){
-  if(f.status!=='FROZEN')continue;
-  const row=summary.series[ticker];
-  if(row?.observedThrough!==f.observedThrough||row.v2!==f.v2Frequency||row.v3!==f.v3Score)
+ const returns=summary.returnResearch?validateReturnResearch(summary.returnResearch,record.session):null;
+ if(returns&&(returns.asOf!==record.asOf||returns.sourceRun!==record.sourceRun))
+  throw Error('daily return summary mismatch');
+ for(const ticker of TICKERS){
+  const f=record.series[ticker],row=summary.series[ticker];
+  if(row.v2Status!=='RESEARCH_BLOCKED'||row.v3Status!=='RESEARCH_BLOCKED')
    throw Error('daily score and summary mismatch');
+  if(f.status==='FROZEN'){
+   if(row.observedThrough!==f.observedThrough||row.v2!==f.v2Frequency||row.v3!==f.v3Score)
+    throw Error('daily score and summary mismatch');
+   if(Object.hasOwn(f,'returnHorizons')!==!!returns||
+      (returns&&!isDeepStrictEqual(f.returnHorizons,returns.series[ticker].horizons)))
+    throw Error('daily return summary mismatch');
+  }else if(row.observedThrough!==null||row.v2!==null||row.v3!==null||
+           (returns&&returns.series[ticker].horizons!==null)){
+   throw Error('daily unavailable series and summary mismatch');
+  }
  }
 }
 // Existing records and matured outcomes are append-only, never revised by a later run.
 export function advanceResearchArchive(archive,input,base,options){
+ assertDailyArchive(archive.records,archive.outcomes);
  const daily=buildDailyObservation(input,base,options),key=daily.record.session;
  const records={...archive.records},outcomes=structuredClone(archive.outcomes),previous=Object.keys(records).sort().at(-1);
  if(previous&&key<previous)throw Error('out-of-order research session');
@@ -67,6 +118,7 @@ export function advanceResearchArchive(archive,input,base,options){
  return {records,outcomes,summary,monitoring,appended};
 }
 export function dailyProgress(records,outcomes){
+ assertDailyArchive(records,outcomes);
  const key=Object.keys(records).sort().at(-1);
  const byTicker=Object.fromEntries(TICKERS.map(k=>{
   const n=Object.values(records).filter(r=>r.series[k]?.status==='FROZEN').length;

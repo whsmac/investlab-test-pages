@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {advanceResearchArchive} from '../scripts/daily-research-archive.mjs';
+import {advanceResearchArchive,dailyProgress,assertDailySummary} from '../scripts/daily-research-archive.mjs';
 import {TICKERS} from '../src/analysis/research-dashboard.mjs';
 const metric={n:80,recall:.7,precision:.4,falsePositiveRate:.5,brier:.2,baselineBrier:.21};
 const rows=[];let d=new Date('2024-01-01T00:00:00Z'),p=100;
@@ -26,10 +26,13 @@ test('blocks late capture, missing ticker, and revised source before maturity',(
  const b=advanceResearchArchive(a,revised,base,opts(140));assert.equal(b.monitoring.byTicker.NDX.matured,0);
 });
 
-test('new return records are prospective and old observations remain unchanged',()=>{
+function returnBase(){
  const metric={n:80,mae:6,intervalCoverage:.7,positiveBrier:.25,upsideBrier:.2};
  const dist={n:30,median:5,p10:-10,p90:20,positiveFrequency:60,upsideTouchFrequency:40,downsideTouchFrequency:20};
- const b={...base,returnResearch:{format:'INVESTLAB_RETURN_RESEARCH_V1',asOf:base.asOf,observedThrough:base.observedThrough,performanceAsOf:base.observedThrough,sourceRun:47607409680,notificationsEnabled:false,retrospective:true,series:Object.fromEntries(TICKERS.map(k=>[k,{status:'RESEARCH_ONLY',observedThrough:base.observedThrough,matches:30,notificationsEnabled:false,horizons:{5:dist,10:dist,20:dist},performance:Object.fromEntries([5,10,20].map(h=>[h,{eligible:80,similar:metric,baseline:metric}]))}]))}};
+ return {...base,returnResearch:{format:'INVESTLAB_RETURN_RESEARCH_V1',asOf:base.asOf,observedThrough:base.observedThrough,performanceAsOf:base.observedThrough,sourceRun:47607409680,notificationsEnabled:false,retrospective:true,series:Object.fromEntries(TICKERS.map(k=>[k,{status:'RESEARCH_ONLY',observedThrough:base.observedThrough,matches:30,notificationsEnabled:false,horizons:{5:dist,10:dist,20:dist},performance:Object.fromEntries([5,10,20].map(h=>[h,{eligible:80,similar:metric,baseline:metric}]))}]))}};
+}
+test('new return records are prospective and old observations remain unchanged',()=>{
+ const b=returnBase();
  const a=advanceResearchArchive({records:{},outcomes:{},summary:null},input(120),base,opts(120)),old=structuredClone(a.records);
  const duplicate=advanceResearchArchive(a,input(120),b,opts(120));assert.deepEqual(duplicate.records,old);assert.equal(duplicate.summary.returnResearch,undefined);
  const next=advanceResearchArchive(a,input(121),b,opts(121));assert.ok(next.summary.returnResearch);assert.equal(next.summary.returnResearch.observedThrough,rows[120].date);
@@ -119,4 +122,84 @@ test('15 a conflicting summary is preserved and recovery refuses to publish over
  const retry=await runDailyArchive(dir,input(120),base,opts(120));
  assert.deepEqual(JSON.parse(await fs.readFile(path.join(dir,'monitoring.json'),'utf8')),retry.monitoring);
  assert.equal(retry.monitoring.recordCount,1);
+});
+
+
+test('15 reject orphan dates, moved observation files and changed frozen outcome scores',()=>{
+ const a=advanceResearchArchive({records:{},outcomes:{},summary:null},input(120),base,opts(120));
+ const b=advanceResearchArchive(a,input(140),base,opts(140)),day=rows[119].date;
+ const other=rows[118].date;
+ const cases=[
+  {records:b.records,outcomes:{...b.outcomes,[other]:b.outcomes[day]}},
+  {records:{...b.records,[other]:b.records[day]},outcomes:b.outcomes},
+  {records:b.records,outcomes:{...b.outcomes,[day]:{...b.outcomes[day],NDX:{...b.outcomes[day].NDX,v2Frequency:b.outcomes[day].NDX.v2Frequency===57?58:57}}}}
+ ];
+ for(const {records,outcomes} of cases){
+  assert.throws(()=>dailyProgress(records,outcomes),/daily (record|outcome)/);
+  assert.throws(()=>advanceResearchArchive({records,outcomes,summary:b.summary},input(141),base,opts(141)),/daily (record|outcome)/);
+ }
+});
+
+test('15 reject summary return distribution or unavailable score inconsistent with frozen record',()=>{
+ const b=returnBase();
+ const result=advanceResearchArchive({records:{},outcomes:{},summary:null},input(120),b,opts(120));
+ const record=result.records[rows[119].date],summary=structuredClone(result.summary);
+ const row=summary.returnResearch.series.NDX;
+ if(row.horizons===null){
+  row.horizons=structuredClone(b.returnResearch.series.NDX.horizons);
+  row.matches=30;row.status='RESEARCH_ONLY';
+ }else{row.horizons=null;row.matches=0;row.status='UNAVAILABLE';}
+ assert.throws(()=>assertDailySummary(record,summary),/daily return.*mismatch/);
+ const excluded=structuredClone(result.summary);
+ excluded.series.TQQQ.v2=50;
+ assert.throws(()=>assertDailySummary(record,excluded),/daily.*summary mismatch/);
+});
+
+test('15 orphan outcome file stops publication and preserves all archive bytes',async t=>{
+ const dir=await archiveFixture(t);
+ await runDailyArchive(dir,input(120),base,opts(120));
+ const b=await runDailyArchive(dir,input(140),base,opts(140));
+ const orphan=path.join(dir,'outcomes',rows[118].date+'.json');
+ await fs.writeFile(orphan,JSON.stringify(b.outcomes[rows[119].date]));
+ const paths=[orphan,path.join(dir,'research-summary.json'),path.join(dir,'monitoring.json')];
+ const previous=await Promise.all(paths.map(f=>fs.readFile(f,'utf8')));
+ await assert.rejects(runDailyArchive(dir,input(141),base,opts(141)),/daily outcome/);
+ assert.deepEqual(await Promise.all(paths.map(f=>fs.readFile(f,'utf8'))),previous);
+ assert.equal((await fs.readdir(path.join(dir,'records'))).length,2);
+});
+
+test('15 a broken historical link blocks pending summary recovery before writes',async t=>{
+ const dir=await archiveFixture(t);
+ const baseline=await runDailyArchive(dir,input(120),base,opts(120));
+ const summaryFile=path.join(dir,'research-summary.json');
+ const monitorFile=path.join(dir,'monitoring.json');
+ const rename=fs.rename;
+ const failure=t.mock.method(fs,'rename',async(tmp,dest)=>{
+  if(dest===summaryFile)throw Object.assign(Error('synthetic interruption'),{code:'EIO'});
+  return rename(tmp,dest);
+ });
+ try{await assert.rejects(runDailyArchive(dir,input(140),base,opts(140)),{code:'EIO'});}
+ finally{failure.mock.restore();}
+ const day=rows[119].date,original=path.join(dir,'outcomes',day+'.json');
+ const orphan=path.join(dir,'outcomes',rows[118].date+'.json');
+ await fs.copyFile(original,orphan);
+ const before=await Promise.all([summaryFile,monitorFile,orphan].map(f=>fs.readFile(f,'utf8')));
+ assert.equal(JSON.parse(before[0]).sourceRun,baseline.summary.sourceRun);
+ const pending=(await fs.readdir(dir)).filter(f=>f.startsWith('.summary-'));
+ assert.equal(pending.length,1);
+ await assert.rejects(runDailyArchive(dir,input(140),base,opts(140)),/daily outcome/);
+ assert.deepEqual(await Promise.all([summaryFile,monitorFile,orphan].map(f=>fs.readFile(f,'utf8'))),before);
+ assert.deepEqual((await fs.readdir(dir)).filter(f=>f.startsWith('.summary-')),pending);
+});
+
+test('15 matured return outcome cannot replace the frozen distribution or maturity date',()=>{
+ const baseWithReturns=returnBase(),a=advanceResearchArchive({records:{},outcomes:{}},input(120),baseWithReturns,opts(120));
+ const b=advanceResearchArchive(a,input(140),baseWithReturns,opts(140)),day=rows[119].date;
+ for(const patch of [
+  {returnHorizons:b.records[day].series.NDX.returnHorizons===null?baseWithReturns.returnResearch.series.NDX.horizons:null},
+  {returnOutcomes:{...b.outcomes[day].NDX.returnOutcomes,20:{...b.outcomes[day].NDX.returnOutcomes[20],outcomeEnd:rows[138].date}}},
+ ]){
+  const outcomes={...b.outcomes,[day]:{...b.outcomes[day],NDX:{...b.outcomes[day].NDX,...patch}}};
+  assert.throws(()=>dailyProgress(b.records,outcomes),/daily outcome return record mismatch/);
+ }
 });

@@ -1,8 +1,8 @@
 name: Phase 2 daily archive validation
 on:
   push:
-    branches: ['feature/phase2-pattern-research-20261206']
-    paths: ['scripts/daily-research-archive.mjs','scripts/run_daily_research.mjs','tests/daily-research-archive.test.mjs','scripts/pattern-shadow-protocol.mjs','src/analysis/return-research-schema.mjs','.github/workflows/test-phase2-daily.yml']
+    branches: ['feature/phase2-pattern-research-20261206', 'feature/phase2-integrated-implementation-20261213']
+    paths: ['scripts/daily-research-archive.mjs','scripts/daily-research-store.mjs','scripts/run_daily_research.mjs','tests/daily-research-archive.test.mjs','scripts/pattern-shadow-protocol.mjs','src/analysis/return-research-schema.mjs','.github/workflows/test-phase2-daily.yml']
   workflow_dispatch:
 permissions:
   contents: read

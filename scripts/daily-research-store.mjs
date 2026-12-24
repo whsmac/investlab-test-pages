@@ -4,7 +4,7 @@ import {createHash,randomUUID} from 'node:crypto';
 import {setTimeout as delay} from 'node:timers/promises';
 import path from 'node:path';
 import {isDeepStrictEqual} from 'node:util';
-import {advanceResearchArchive,assertDailySummary,dailyProgress} from './daily-research-archive.mjs';
+import {advanceResearchArchive,assertDailyArchive,assertDailySummary,dailyProgress} from './daily-research-archive.mjs';
 
 const read=async f=>JSON.parse(await readFile(f,'utf8'));
 async function optional(file){
@@ -53,11 +53,12 @@ export async function runDailyArchive(dir,input,baseline,options){
  const summaryFile=path.join(dir,'research-summary.json');
  await mkdir(recordDir,{recursive:true});await mkdir(outcomeDir,{recursive:true});
  const records=await load(recordDir),outcomes=await load(outcomeDir);
+ // Refuse a broken historical link before publishing a recovered summary or new progress.
+ assertDailyArchive(records,outcomes);
  const last=Object.keys(records).sort().at(-1);
  let summary=await optional(summaryFile);
  if(last){
   const record=records[last];
-  if(record.session!==last)throw Error('daily record date mismatch');
   // A record may have been installed before its summary. Only the exact
   // original run can finish that publication, never the retry's new scores.
   const file=pending(dir,record),saved=await optional(file);
