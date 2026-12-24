@@ -14,7 +14,8 @@ const screens={
 // Sites producing several plots can include multiple controls or use a single linked axis.
 const multiple={
  'index-forward-history-panel':2,'overview-case-detail-panel':2,'pattern-correspondence':4,
- 'pattern-research-page':4,'phase2-event-discovery-panel':2,'phase2-forecast-view-panel':2,'phase2-regime-panel':2
+ 'pattern-research-page':4,'phase2-event-discovery-panel':2,'phase2-forecast-view-panel':2,'phase2-regime-panel':2,
+ 'phase2-allocation-strategies-panel':2 // fixed-period replay and independent continuous-price-cycle replay
 };
 const helpers=new Set([
  'pilot-tracker-chart','phase2-event-range-chart', // shared renderers
