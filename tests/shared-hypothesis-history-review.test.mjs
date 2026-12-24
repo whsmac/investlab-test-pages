@@ -53,3 +53,18 @@ test('23-84 immutable case identity across non-adjacent evaluations, corrections
  assert.equal(correction.result.modelEligible,false);
  assert.equal(h.list(entry.id)[0].runs[0].packets[0].case.observedClose,105);
 });
+import {compareHypothesisRuns} from '../src/analysis/shared-hypothesis-history-review.mjs';
+test('19 distinguish case revisions and replacements from additions and exclusions',()=>{
+ const h=createHypothesisReviewHistory();h.register(entry,plan(),opts);
+ const before=h.evaluate(id(2),[packet(),packet('2024-01-15'),packet('2024-01-16'),packet('2024-01-17')],opts);
+ const revised=packet('2024-01-12',99);revised.case.version=2;
+ const changed=packet('2024-01-15');changed.case.seriesId='other';
+ const after=h.evaluate(id(2),[changed,revised,packet('2024-01-17'),packet('2024-01-18')],opts);
+ const diff=compareHypothesisRuns(before,after);
+ assert.deepEqual(diff.counts,{same:1,added:1,removed:1,revised:1,replaced:1});
+ assert.deepEqual(diff.rows.map(x=>x.kind),['revised','replaced','removed','added']);
+ assert.equal(diff.rows[0].previous.met,true);assert.equal(diff.rows[0].current.met,false);
+ assert.equal(diff.modelEligible,false);
+ assert.throws(()=>compareHypothesisRuns(after,before));
+ after.result.plan.planId=id(8);assert.throws(()=>compareHypothesisRuns(before,after));
+});

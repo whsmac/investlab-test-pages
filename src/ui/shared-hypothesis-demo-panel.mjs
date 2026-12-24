@@ -1,6 +1,6 @@
 import {researchIndexLabel,researchModelLabel} from './phase2-research-display.mjs';
 // Local synthetic review only; no network or persistent storage.
-import {createHypothesisReviewHistory} from '../analysis/shared-hypothesis-history-review.mjs';
+import {createHypothesisReviewHistory,compareHypothesisRuns} from '../analysis/shared-hypothesis-history-review.mjs';
 export function attachHypothesisReview({get}){
  const history=createHypothesisReviewHistory(),root=get('skHypothesisReview'),status=get('skHvStatus'),files=get('skHvFiles'),plans=get('skHvPlans');
  let entry=null,generation=0,busy=false,available=[];
@@ -40,6 +40,20 @@ export function attachHypothesisReview({get}){
   fields.forEach((key,i)=>{get('skHv'+key).value=values[i];});
   files.value='';get('skHvConsent').checked=false;changedDraft();
  };
+ function renderChanges(parent,before,after){
+  const {counts:c,rows}=compareHypothesisRuns(before,after);
+  const pane=text(parent,'details','');
+  pane.dataset.hypothesisChanges=String(after.version);
+  text(pane,'summary','평가 v'+before.version+' 대비 · 동일 '+c.same+'건 · 추가 '+c.added+'건 · 제외 '+c.removed+'건 · 버전 변경 '+c.revised+'건 · 사례 교체 '+c.replaced+'건');
+  text(pane,'p','같은 목표일에 입력한 사례를 비교합니다. 표본이나 버전이 바뀐 경우 충족률 차이를 모델 개선으로 해석할 수 없습니다.');
+  const names={added:'추가',removed:'제외',revised:'버전 변경',replaced:'사례 교체'};
+  const show=x=>x?(x.mode==='declared-issued'?'발행 선언':'사후 모의')+' '+x.seriesId+' v'+x.version+' · '+(x.met?'충족':'미충족'):'없음';
+  pane.style.overflowWrap='anywhere';
+  pane.ontoggle=()=>{
+   if(!pane.open||pane.childElementCount>2)return;
+   for(const r of rows)text(pane,'p',r.date+' · '+names[r.kind]+' · '+show(r.previous)+' → '+show(r.current));
+  };
+ }
  function render(selectedPlan){
   const rows=entry?history.list(entry.id):[],out=get('skHvHistory');available=rows;out.replaceChildren();plans.replaceChildren();
   for(const {plan,runs} of rows){
@@ -51,6 +65,7 @@ export function attachHypothesisReview({get}){
    for(const run of runs){const r=run.result;const issued=r.cases.filter(c=>c.mode==='declared-issued'),sim=r.cases.filter(c=>c.mode==='historical-simulation');const label={'criterion-met':'기준 충족','criterion-not-met':'기준 미충족',insufficient:'검증자료 또는 기간 부족'}[r.descriptiveResult];
     text(a,'p','평가 v'+run.version+' · '+run.asOf+' · '+r.metCount+'/'+r.caseCount+'건 · '+(r.rate===null?'미산정':(r.rate*100).toFixed(1)+'%')+' · '+label+' · 전체 사례 확보 여부 미확인');
     text(a,'p','발행 선언 '+issued.filter(c=>c.criterionMet).length+'/'+issued.length+'건 · 사후 모의 '+sim.filter(c=>c.criterionMet).length+'/'+sim.length+'건 · 합산 결과는 입력 사례 기술통계');
+    if(run.version>1)renderChanges(a,runs[run.version-2],run);
     for(const c of r.cases)text(a,'p',c.targetDate+' · '+(c.mode==='declared-issued'?'발행 선언':'사후 모의')+' · '+(c.criterionMet?'충족':'미충족')+' · 오차 '+c.errorPctPoints.toFixed(2)+'%p');
    }
    text(a,'p','미검증 · 모델 반영 불가');
