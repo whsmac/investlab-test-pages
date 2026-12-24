@@ -40,10 +40,14 @@ export function readResearchTable(bytes,filename,{consent=false}={}){
 export function researchTableExcerpt(table,{firstRow,lastRow,firstColumn,lastColumn}={}){
  const rows=table?.rows,columns=table?.columns;
  if(!Array.isArray(rows)||rows.length<1||rows.length>TABLE_MAX_ROWS||!Number.isInteger(columns)||columns<1||columns>TABLE_MAX_COLUMNS||
- rows.some(row=>!Array.isArray(row)||row.length>columns||row.some(v=>typeof v!=='string')))throw Error('먼저 표 자료를 확인하세요.');
+ rows.some(row=>!Array.isArray(row)||row.length>columns||row.some(v=>v!==null&&typeof v!=='string')))throw Error('먼저 표 자료를 확인하세요.');
  const bounds=[firstRow,lastRow,firstColumn,lastColumn];
  if(bounds.some(v=>!Number.isInteger(v))||firstRow<1||lastRow<firstRow||lastRow>rows.length||firstColumn<1||lastColumn<firstColumn||lastColumn>columns)throw Error('행·열 범위를 확인하세요.');
  const lines=['표 자료 발췌 · 사용자 선택 · 원문 미검증','원본 행 '+firstRow+'~'+lastRow+' · 열 '+firstColumn+'~'+lastColumn+' · 빈 필드 "" / 해당 열 없음 null'];
+ if(table.format==='xlsx'){
+  if(typeof table.sheetName!=='string'||!table.sheetName||table.sheetName.length>31||/[\x00-\x1f]/.test(table.sheetName))throw Error('시트 이름을 확인하세요.');
+  lines.splice(1,0,'XLSX 시트 '+JSON.stringify(table.sheetName)+' · 숫자/날짜는 원시값 · 수식 미평가');
+ }
  for(let i=firstRow-1;i<lastRow;i++){
   const selected=Array.from({length:lastColumn-firstColumn+1},(_,j)=>rows[i][firstColumn-1+j]??null);
   lines.push((i+1)+'행: '+JSON.stringify(selected));

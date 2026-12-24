@@ -146,3 +146,18 @@ test('research table extraction selects exact range with missing cells distinct,
  for(const bounds of [{firstRow:0,lastRow:4,firstColumn:2,lastColumn:3},{firstRow:2,lastRow:5,firstColumn:1,lastColumn:1},{firstRow:2,lastRow:2,firstColumn:3,lastColumn:2},{firstRow:1,lastRow:1,firstColumn:1.5,lastColumn:3}])assert.throws(()=>researchTableExcerpt(table,bounds),/범위/);
  assert.throws(()=>researchTableExcerpt(readTable('x'.repeat(5000)),{firstRow:1,lastRow:1,firstColumn:1,lastColumn:1}),/5,000자/);
 });
+
+import {openResearchXlsxZip,readXlsxResearchWorkbook,xlsxCrc32} from '../src/analysis/knowledge-xlsx-preview.mjs';
+import {researchZip,researchXlsx} from './fixtures/research-xlsx.mjs';
+test('XLSX bounded archive verifies CRC, central path, expanded size and cancellation',async()=>{
+ assert.equal(xlsxCrc32(Buffer.from('123456789')),0xcbf43926);
+ const fixture=researchZip([['xl/a.xml','hello']]);
+ const zip=openResearchXlsxZip(fixture);assert.equal(Buffer.from(await zip.read('xl/a.xml')).toString(),'hello');
+ assert.throws(()=>openResearchXlsxZip(researchZip([['../bad','x']])),/XLSX/);
+ assert.throws(()=>openResearchXlsxZip(researchZip([['xl/a.xml','x'],['xl/a.xml','y']])),/XLSX/);
+ assert.throws(()=>openResearchXlsxZip(researchZip([['xl/a.xml','x'.repeat(1024*1024+1)]])),/XLSX/);
+ const damaged=Buffer.from(fixture);damaged[damaged.length-22-('xl/a.xml'.length+46)+16]^=1;damaged[14]^=1;
+ await assert.rejects(openResearchXlsxZip(damaged).read('xl/a.xml'),/XLSX/);
+ await assert.rejects(openResearchXlsxZip(fixture,{active:()=>false}).read('xl/a.xml'),/조건/);
+ await assert.rejects(readXlsxResearchWorkbook(researchXlsx(),'own.xlsx'),/권한/);
+});

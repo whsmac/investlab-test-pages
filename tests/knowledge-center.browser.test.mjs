@@ -1,3 +1,4 @@
+import {researchXlsx} from './fixtures/research-xlsx.mjs';
 import test from 'node:test';import assert from 'node:assert/strict';import {readFile} from 'node:fs/promises';import path from 'node:path';import {chromium} from 'playwright';
 test('private drafts, versions, scoped search and manual AI exchange across desktop/mobile',async()=>{
  const browser=await chromium.launch();try{for(const width of [1280,390,320]){const c=await browser.newContext({viewport:{width,height:850},serviceWorkers:'block'});try{
@@ -236,6 +237,21 @@ test('user-selected CSV/TSV table preview stays local, transfers only an explici
   await body.fill('기존 입력');assert.equal(await file.isDisabled(),true);assert.equal(await preview.inputValue(),'');assert.equal(await body.inputValue(),'기존 입력');
   await body.fill('');await consent.check();await file.setInputFiles({name:'bad.csv',mimeType:'text/csv',buffer:Buffer.from([255])});
   await p.waitForFunction(()=>document.querySelector('#quickTableStatus').textContent.includes('UTF-8'));assert.equal(await move.isDisabled(),true);
+  await file.setInputFiles({name:'own.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer:researchXlsx()});
+  await preview.waitFor();const ws=p.locator('#quickTableSheet');
+  assert.equal(await ws.locator('option').count(),2);
+  assert.match(await preview.inputValue(),/공유문자",null,"001","\[수식 미평가\] =1\+2"/);
+  assert.match(await preview.inputValue(),/2행: \[null,null,null,null\]/);
+  assert.match(await preview.inputValue(),/45123","<script>"/);
+  await ws.selectOption('1');assert.match(await preview.inputValue(),/선택 시트/);assert.doesNotMatch(await preview.inputValue(),/공유문자|숨긴 내용/);
+  assert.equal(await body.inputValue(),'');const excerpt=await preview.inputValue();await move.click();assert.equal(await body.inputValue(),excerpt);
+  assert.equal(await ws.locator('option').count(),0);
+  await body.fill('');await consent.check();
+  for(const options of [{external:true},{oversized:true},{dtd:true}]){
+   await file.setInputFiles({name:'bad.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer:researchXlsx(options)});
+   await p.waitForFunction(()=>document.querySelector('#quickTableStatus').textContent.includes('지원 범위'));
+   assert.equal(await move.isDisabled(),true);assert.equal(await body.inputValue(),'');assert.equal(await ws.locator('option').count(),0);
+  }
   await p.evaluate(()=>{
    const original=File.prototype.arrayBuffer;
    window.tableReadStarted=false;window.tableReadFinished=false;
