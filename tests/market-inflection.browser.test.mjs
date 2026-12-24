@@ -112,6 +112,14 @@ assert.match(await page.locator('#nbOutput [data-notebook-lineage]').innerText()
  assert.match(await page.locator('#status').innerText(),/미확보/);assert.equal(await page.locator('#exportAnchors').isDisabled(),true);
  await page.locator('#edManual summary').click();await page.locator('#edCsvSource').fill('가상 시험 자료');await page.locator('#edCsvConsent').check();
  const csv='Date,Close\n'+rows.map(r=>r.date+','+r.close).join('\n');await page.locator('#edCsvFile').setInputFiles({name:'index.csv',mimeType:'text/csv',buffer:Buffer.from(csv)});await page.waitForFunction(()=>document.querySelector('#edCsvStatus').textContent.includes('서버 전송 없음'));assert.equal(await page.locator('#exportAnchors').isDisabled(),true);assert.match(await page.locator('#edStatus').innerText(),/가상 시험 자료/);
+ if(width===390){
+  await page.locator('#commonAlertOpen').click();
+  await page.locator('#caEventReview > summary').click();
+  await page.locator('#ceConsent').check();
+  assert.equal(await page.locator('#ceCurrent').isHidden(),true);
+  await page.keyboard.press('Escape');
+  await page.locator('#commonAlertDialog').waitFor({state:'detached'});
+ }
  await page.locator('#edCsvTicker').selectOption('SPX');await page.locator('#edCsvFile').setInputFiles({name:'spx.csv',mimeType:'text/csv',buffer:Buffer.from(csv)});await page.waitForFunction(()=>document.querySelector('#edCsvStatus').textContent.startsWith('S&P500 (SPX) · '));assert.equal(await page.locator('#edCountRows tr').count(),72);
  await page.locator('#edCsvTicker').selectOption('NDX');const oldRows='Date,Close\n2000-01-03,100\n2000-01-04,90\n2000-01-05,100\n2000-01-06,\n2016-01-04,100\n2016-01-05,90\n2016-01-06,100\n2016-01-07,\n2020-03-26,100\n2020-03-27,90\n2020-03-30,100\n2020-04-27,100\n2020-04-28,96\n2020-04-29,100\n2020-04-30,100';await page.locator('#edCsvFile').setInputFiles({name:'historical.csv',mimeType:'text/csv',buffer:Buffer.from(oldRows)});await page.waitForFunction(()=>document.querySelector('#edCsvStatus').textContent.includes('2000-01-03'));await page.locator('#edIndex').selectOption('NDX');await page.locator('#edKind').selectOption('move');await page.locator('#edWindow').selectOption('1');
  // 23-137: actual inclusive one-calendar-month list against the latest supplied observation; graph and research remain independent.
@@ -1522,4 +1530,58 @@ test('23-75 explicit Fed links survive a real download and reload with two same-
    assert.deepEqual(errors,[]);
   }finally{await c.close();}
  }}finally{await b.close();}
+});
+
+test('25-50 reuse current public event dates in the same tab without export, refetch or private fallback',async()=>{
+ const browser=await chromium.launch();
+ try{
+  const page=await browser.newPage({viewport:{width:390,height:850},hasTouch:true});
+  await page.clock.setFixedTime(new Date('2020-04-30T03:00:00Z'));
+  let reads=0;
+  await page.route('**/*',async route=>{
+   const url=new URL(route.request().url());
+   if(url.origin!==new URL(root).origin||route.request().method()!=='GET')return route.abort();
+   if(url.pathname==='/research/public-price-history.json'){
+    reads++;
+    return route.fulfill({json:data});
+   }
+   const f=path.resolve(site,url.pathname.slice(1));
+   if(!f.startsWith(site+path.sep))return route.abort();
+   try{return await route.fulfill({body:await readFile(f),contentType:f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.css')?'text/css':'text/javascript'});}
+   catch{return route.fulfill({status:404,body:'not found'});}
+  });
+  page.setDefaultTimeout(8000);
+  await page.goto(root+'market-inflection-research.html');
+  await page.waitForFunction(()=>!document.getElementById('exportAnchors').disabled);
+  const open=async()=>{
+   await page.locator('#commonAlertOpen').click();
+   await page.locator('#caEventReview > summary').click();
+  };
+  await open();
+  const current=page.locator('#ceCurrent'),consent=page.locator('#ceConsent');
+  assert.equal(await current.isDisabled(),true);
+  await consent.check();
+  await current.click();
+  assert.match(await page.locator('#ceStatus').innerText(),/현재 11번 자료.*NDX.*연구 후보 0건/);
+  await page.locator('#ceDays').selectOption('30');
+  assert.match(await page.locator('#ceStatus').innerText(),/연구 후보 1건 · 실제 알림 없음/);
+  assert.match(await page.locator('#ceResults').innerText(),/2020-04-10/);
+  assert.equal(await page.locator('#ceFiles').inputValue(),'');
+  assert.equal(await page.locator('#ceResearchEvent option').count(),1);
+  await consent.uncheck();
+  assert.equal(await page.locator('#ceResults').textContent(),'');
+  assert.equal(await page.locator('#ceResearchEvent option').count(),0);
+  await consent.check();
+  await current.click();
+  await page.locator('#mode').evaluate(el=>{el.value='surge';el.dispatchEvent(new Event('change'));});
+  assert.equal(await page.locator('#ceResults').textContent(),'');
+  assert.match(await current.textContent(),/상승/);
+  await page.keyboard.press('Escape');
+  await page.locator('#commonAlertDialog').waitFor({state:'detached'});
+  await page.locator('#ticker').evaluate(el=>{el.value='SPX';el.dispatchEvent(new Event('change'));});
+  await open();
+  assert.equal(await current.isHidden(),true);
+  assert.equal(await consent.isChecked(),false);
+  assert.equal(reads,1);
+ }finally{await browser.close();}
 });

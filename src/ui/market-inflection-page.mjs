@@ -8,6 +8,7 @@ import {parseManualEventCsv,describeManualVolumeCoverage} from '../analysis/phas
 import {eventWindow} from '../analysis/market-inflection-events.mjs';
 import {surgeWindow} from '../analysis/market-inflection-extensions.mjs';
 import {loadInflectionHistory,validateInflectionHistory,MAX_INFLECTION_BYTES} from './market-inflection-history.mjs';
+import {setCurrentMarketEvents} from './common-market-event-review-panel.mjs';
 import {eventAnchorPacket} from '../analysis/market-event-anchors.mjs';
 import {drawTrackerChart} from './pilot-tracker-chart.mjs';
 import {mountEventRange} from './phase2-event-range-chart.mjs';
@@ -38,7 +39,7 @@ function selectLinked(items,show,normal){
 $('linkedEventClear').onclick=()=>{clearEventLink();if(data)render();};
 readEventLink();
 function showEnvironment(cutoff){const root=$('eventEnvironment');root.replaceChildren();if(!bundle||!cutoff)return;const rows=eventEnvironment(bundle,cutoff);const h=document.createElement('h3');h.textContent='사건 이전 거시환경 · 기준일 '+cutoff;root.append(h);const p=document.createElement('p');p.className='muted';p.textContent='각 기준일 이전 거래일 금리·VIX와 당시 M2 발표 후보. 최신 수정 및 공개시점 미검증 · 실제 선행신호 아님.';root.append(p);if(!rows.length){root.append('동일 M2 정의 구간 자료 없음');return;}const t=document.createElement('table');const header=document.createElement('tr');for(const v of ['기준일','금리 %','VIX','M2 증가율 %','M2 발표 후보일']){const th=document.createElement('th');th.textContent=v;header.append(th);}t.append(header);const offsets=[60,40,20,5,0];for(const offset of offsets){const r=rows[rows.length-1-offset];if(!r)continue;const tr=document.createElement('tr');for(const v of [r.date,r.yieldPct,r.vix,r.m2YoyPct,r.m2DocumentDate]){const td=document.createElement('td');td.textContent=v===null?'미확인':typeof v==='number'?v.toFixed(2):v;tr.append(td);}t.append(tr);}root.append(t);}
-function reset(message){$('exportAnchors').disabled=true;$('status').textContent=message;$('results').hidden=true;$('detail').hidden=true;$('events').replaceChildren();$('chart').replaceChildren();$('eventEnvironment').replaceChildren();}
+function reset(message){setCurrentMarketEvents(null);$('exportAnchors').disabled=true;$('status').textContent=message;$('results').hidden=true;$('detail').hidden=true;$('events').replaceChildren();$('chart').replaceChildren();$('eventEnvironment').replaceChildren();}
 const methods={decline:'후보 기준: 관측 고점 대비 -10% 최초 도달일을 T=0. -15/-20/-30%는 같은 사건. 고점 회복 또는 미회복으로 구분.',surge:'후보 기준: 직전 20 관측일 대비 +10% 이상인 연속 구간. +15/+20/+30%는 같은 사건. +10% 미만으로 종료. 거래일 달력 미검증.',weekly:'후보 기준: 주별 최종 관측 종가와 연속 200주 평균. 다음 관측 주가 시작되면 이전 주를 닫음. 마지막 주 제외, 누락 주는 초기화. 실제 거래일·주 마감 확인 미검증.'};
 function sourceLabel(s){return data.local?'개인 기기 자료 · '+(data.manual?'수동 CSV · 출처 '+s.source+' · ':'')+'결측 '+s.missing+'일 · 연속 구간 '+s.segments.length+'개 · 결측에서 사건 종료/초기화 · 출처/달력 미검증 · 실제 경보 아님':'공개 연구용 시세 / 달력 프록시 · 실제 경보 아님';}
 // Only the displayed slice changes; anchor, event identity, calculations and evidence remain full-window.
@@ -64,6 +65,13 @@ function render(){
  reset('자료 확인 중');const ticker=$('ticker').value,s=data?.series[ticker];
  if(s?.status!=='ok'){reset(MARKET_INDEX_NAMES[ticker]+' ('+ticker+') 연구용 시세 미확보');if(linkedEvent&&!linkedEvent.invalid)$('linkedEventStatus').textContent='연결 대상 '+linkedEvent.id+' · 해당 지수 자료 미확보';return;}
  $('exportAnchors').disabled=!!data.local;
+ if(!data.local){
+  const source=data;
+  setCurrentMarketEvents({
+   label:researchIndexLabel(ticker)+' · '+({decline:'하락',surge:'상승',weekly:'주봉 교차'})[mode]+' · '+s.last,
+   read:()=>eventAnchorPacket(source,ticker,mode)
+  });
+ }
  if(mode!=='decline'){renderExtension(s,mode,ticker);return;}
  const items=segmentedEvents(s,'decline'),events=items.map(x=>x.event);$('status').textContent=MARKET_INDEX_NAMES[ticker]+' ('+ticker+') · '+s.first+' ~ '+s.last+' · '+sourceLabel(s);
  $('results').hidden=false;$('summary').textContent='관측 범위 내 후보 사례 '+events.length+'개 · 미회복 '+events.filter(e=>!e.recovery).length+'개 · 고점이 관측 시작 경계 '+events.filter(e=>e.peakAtDataBoundary).length+'개';

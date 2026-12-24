@@ -7,6 +7,14 @@ import {MAX_EVENT_FILE} from '../analysis/event-claim-context.mjs';
 import {selectEventResearchCandidates} from '../analysis/shared-event-research-candidates.mjs';
 import {readSharedDemoPacket,MAX_SHARED_DEMO_BYTES} from '../analysis/shared-knowledge-lookup.mjs';
 const el=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e;};
+// Page-local only. The event page supplies the same dates as its export action.
+// A new source invalidates any open review before it can be compared again.
+const sourceChanges=new EventTarget();
+let currentSource=null;
+export function setCurrentMarketEvents(source){
+ currentSource=source;
+ sourceChanges.dispatchEvent(new Event('change'));
+}
 export function attachMarketEventReview(dialog){
  const root=el('details');root.id='caEventReview';root.append(el('summary','시장 이벤트 연구 후보 (실제 알림 아님)'),el('p','11번 이벤트 앵커 파일의 관측일 및 확인 기준일을 비교합니다. 예정 일정과의 날짜 일치는 실제 경보를 발행하지 않습니다.'));
  const consent=el('input');consent.type='checkbox';consent.id='ceConsent';const label=el('label',' 연구 자료 이용조건 확인');label.prepend(consent);
@@ -116,15 +124,56 @@ export function attachMarketEventReview(dialog){
  dialog.append(root);
  let epoch=0;function clear(){epoch++;market=null;clearDates();clearResearch(true);result.replaceChildren();status.textContent='시장 이벤트 연구자료 미연결';run.disabled=!consent.checked||!file.files.length;}
  function reset(){file.value='';file.disabled=!consent.checked;clear();}
- consent.onchange=reset;file.onchange=clear;days.onchange=clear;clearBtn.onclick=()=>{consent.checked=false;reset();};
- dialog.addEventListener('close',()=>{epoch++;market=null;clearDates();clearResearch(true);result.replaceChildren();file.value='';},{once:true});
- run.onclick=async()=>{clear();const g=epoch;try{const files=[...file.files];if(!consent.checked||!files.length||files.length>6||files.some(f=>f.size>MAX_EVENT_FILE)||files.reduce((n,f)=>n+f.size,0)>6000000)throw Error('파일 개수·용량 및 이용조건 확인');run.disabled=true;
- const packets=await Promise.all(files.map(async f=>JSON.parse(await f.text())));if(g!==epoch||!dialog.open||!consent.checked)return;const now=new Date().toISOString();
+ const useCurrent=el('button');
+ useCurrent.type='button';useCurrent.id='ceCurrent';useCurrent.style.minHeight='44px';
+ fl.before(useCurrent);
+ function syncSource(){
+  useCurrent.hidden=!currentSource;
+  useCurrent.disabled=!currentSource||!consent.checked;
+  useCurrent.textContent=currentSource?'현재 11번 자료로 검토 · '+currentSource.label:'';
+ }
+ let fromPage=false;
+ function changed(){
+  if(fromPage){clear();status.textContent='11번 자료가 변경되어 다시 검토해 주세요.';fromPage=false;}
+  syncSource();
+ }
+ sourceChanges.addEventListener('change',changed);
+ syncSource();
+ consent.onchange=()=>{fromPage=false;reset();syncSource();};
+ file.onchange=()=>{fromPage=false;clear();};
+ days.onchange=()=>{if(fromPage)review(true);else clear();};
+ clearBtn.onclick=()=>{consent.checked=false;consent.onchange();};
+ dialog.addEventListener('close',()=>{
+  sourceChanges.removeEventListener('change',changed);
+  epoch++;market=null;clearDates();clearResearch(true);result.replaceChildren();file.value='';
+ },{once:true});
+ useCurrent.onclick=()=>review(true);
+ run.onclick=()=>review(false);
+ async function review(usePage){
+  if(!consent.checked||!dialog.open)return;
+  fromPage=usePage;
+  if(usePage)file.value='';
+  clear();
+  const g=epoch;
+  try{
+   run.disabled=true;
+   let packets;
+   if(usePage){
+    if(!currentSource)throw Error('11번 공개 연구자료 미연결');
+    packets=[currentSource.read()];
+   }else{
+    const files=[...file.files];
+    if(!files.length||files.length>6||files.some(f=>f.size>MAX_EVENT_FILE)||files.reduce((n,f)=>n+f.size,0)>6000000)throw Error('파일 개수·용량 및 이용조건 확인');
+    packets=await Promise.all(files.map(async f=>JSON.parse(await f.text())));
+   }
+   if(g!==epoch||!dialog.open||!consent.checked)return;
+   const now=new Date().toISOString();
  const opts={asOf:now,days:Number(days.value),consent:true,limit:30};
  market=marketEventSnapshot(packets,opts);
  const firstPage=marketEventPage(market,opts);
  eventPackets=packets;reviewAt=now;
- status.textContent=firstPage.start+' ~ '+firstPage.end+' · 연구 후보 '+firstPage.total+'건 · 실제 알림 없음';
+ status.textContent=(usePage?'현재 11번 자료 · '+currentSource.label+' · ':'')+firstPage.start+' ~ '+firstPage.end+' · 연구 후보 '+firstPage.total+'건 · 실제 알림 없음';
+ if(usePage&&packets[0].last_observation<firstPage.start)result.append(el('p','조회 기간 이전에 자료가 끝났습니다. 마지막 관측일 '+packets[0].last_observation+' · 최근 사건 발생 여부는 확인할 수 없습니다.'));
  for(const c of firstPage.coverage)result.append(el('p',researchIndexLabel(c.ticker)+' · '+c.mode+' · 자료 범위 '+c.from+' ~ '+c.to));
  const pageInfo=el('p'),list=el('div');
  pageInfo.id='cePageInfo';pageInfo.tabIndex=-1;
