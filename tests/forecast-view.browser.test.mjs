@@ -23,10 +23,10 @@ test('D7 chart local import, filters, revision, date detail and privacy across f
    assert.match(await savedBody.innerText(),/유사 사례 없음 1건.*유사 사례 부족.*1건.*비교 포함 1건/);
    await savedBody.locator('summary').last().click();
    assert.match(await savedBody.innerText(),/최초 중앙 수익률 2% · 관측 수익률 -3%/);
-   const point=savedBody.locator('details select').last();
-   assert.equal(await point.inputValue(),'5');
+   const savedObservation=savedBody.locator('details select').last();
+   assert.equal(await savedObservation.inputValue(),'5');
    assert.match(await savedBody.innerText(),/관측 -3% · 차이 -5%p.*하단 이탈/);
-   await point.selectOption('1');
+   await savedObservation.selectOption('1');
    assert.match(await savedBody.innerText(),/2024-01-04 · 최초 중앙값 2%/);
    assert.match(await savedBody.innerText(),/절대오차 5%p/);
    await p.locator('#savedPatternThrough').fill(performanceDay(6));
