@@ -253,6 +253,14 @@ test('608 custom event period and retrospective observation cutoff remain separa
  await horizons.locator('[data-horizon="60"]').waitFor();
  assert.doesNotMatch(await horizons.locator('[data-horizon="60"]').innerText(),/수익률|최대 낙폭/);
  assert.match(await horizons.locator('[data-horizon="60"]').innerText(),/목록상 휴장일/);
+ const byProblem=agenda.locator('[data-session-blockers]');
+ await byProblem.locator('summary').click();
+ assert.ok((await byProblem.innerText()).includes(declared[25]));
+ assert.match(await byProblem.innerText(),/사건 3건 · 기간별 합계/);
+ await byProblem.locator('button').last().click();
+ assert.equal(await board.locator('select').last().inputValue(),'blocker');
+ assert.equal(await board.locator('article').count(),3);
+ assert.equal(await board.locator('article').filter({hasText:'최대 낙폭'}).count(),0);
  const heldReasons=agenda.locator('[data-held-reasons]');
  await heldReasons.locator('summary').click();
  await heldReasons.getByRole('button',{name:/목록상 휴장일에 종가 존재/}).last().click();

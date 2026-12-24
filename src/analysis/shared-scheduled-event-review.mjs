@@ -43,9 +43,15 @@ export function reviewScheduledEvents(packet,{asOf,consent=false,days=7}={}){
  const elapsed=active.filter(r=>r.scheduledAt!==null&&instant(r.scheduledAt)<instant(asOf));
  const rows=active.filter(r=>r.scheduledAt===null||instant(r.scheduledAt)>=instant(asOf));
  changes.sort((a,b)=>instant(b.after.recordedAt)-instant(a.after.recordedAt)||a.after.id.localeCompare(b.after.id));
+ // Previous KST dates are review-only. No day-only record is assigned a release instant.
+ const previousStart=new Date(Date.parse(start)-days*86400000).toISOString().slice(0,10);
+ const previous=latest.filter(r=>r.status==='scheduled'&&r.scheduledDate>=previousStart&&r.scheduledDate<start)
+  .sort((a,b)=>b.scheduledDate.localeCompare(a.scheduledDate)||byTime(a,b))
+  .map(r=>({...r,recordTiming:r.scheduledAt===null?'unknown':
+   instant(r.recordedAt)<instant(r.scheduledAt)?'before':'at-or-after'}));
  const ids=new Set(rows.map(r=>r.id));
  const snapshot={format:SCHEDULED_EVENTS_FORMAT,records:packet.records.filter(r=>ids.has(r.id)&&instant(r.recordedAt)<=instant(asOf))};
- return {start,end,changes:structuredClone(changes),elapsed:structuredClone(elapsed),rows:structuredClone(rows),snapshot:structuredClone(snapshot),futureVersionCount:future.length,cancelledCount:latest.filter(r=>r.status==='cancelled').length,sourceVerified:false,coverageVerified:false,actualAlertsEnabled:false,modelEligible:false,notices:[]};
+ return {start,end,previousStart,previous,changes:structuredClone(changes),elapsed:structuredClone(elapsed),rows:structuredClone(rows),snapshot:structuredClone(snapshot),futureVersionCount:future.length,cancelledCount:latest.filter(r=>r.status==='cancelled').length,sourceVerified:false,coverageVerified:false,actualAlertsEnabled:false,modelEligible:false,notices:[]};
 }
 
 // Retrospective review of the displayed market rows only. No alert generation.

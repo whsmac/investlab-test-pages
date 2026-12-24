@@ -92,3 +92,31 @@ test('25-50 rescheduled twice, multiple elapsed instants never inflate the curre
   assert.equal(reviewVersions([{...row,...bad},v2]).priorVersions,0);
  }
 });
+
+test('25-50 prior KST days exclude cancellations, future revisions, elapsed today and current candidates',()=>{
+ const atFirst={...row,scheduledDate:'2024-01-02',scheduledAt:'2024-01-01T15:00:00Z'};
+ const exactly={...atFirst,id:'same',recordedAt:atFirst.scheduledAt};
+ const untimed={...row,id:'unknown',scheduledDate:'2024-01-08',scheduledAt:null};
+ const expired={...untimed,id:'old',scheduledDate:'2024-01-01'};
+ const today={...row,id:'today',scheduledDate:'2024-01-09',scheduledAt:'2024-01-09T02:00:00Z'};
+ const changed={...atFirst,version:2,recordedAt:'2024-01-09T03:00:01Z',status:'cancelled'};
+ const cancelled={...untimed,id:'cancel',status:'cancelled'};
+ const p=packet([changed,today,untimed,exactly,atFirst,cancelled,expired,{...row,id:'next'}]);
+ const v=reviewScheduledEvents(p,opt);
+ assert.equal(v.previousStart,'2024-01-02');
+ assert.deepEqual(v.previous.map(x=>[x.id,x.recordTiming]),[['unknown','unknown'],['fixture-a','before'],['same','at-or-after']]);
+ assert.deepEqual(v.elapsed.map(x=>x.id),['today']);
+ assert.deepEqual(v.snapshot.records.map(x=>x.id),['next']);
+ assert.deepEqual(v.notices,[]);
+ assert.equal(reviewScheduledEvents(p,{...opt,days:30}).previous.length,4);
+ assert.equal(reviewScheduledEvents(p,{...opt,asOf:changed.recordedAt}).previous.length,2);
+});
+test('25-50 KST midnight moves an untimed schedule out of the active snapshot without assigning a release',()=>{
+ const p=packet([{...row,scheduledAt:null}]);
+ const before=reviewScheduledEvents(p,{...opt,asOf:'2024-01-10T14:59:59Z'});
+ const after=reviewScheduledEvents(p,{...opt,asOf:'2024-01-10T15:00:00Z'});
+ assert.equal(before.rows.length,1);
+ assert.equal(after.rows.length+after.snapshot.records.length+after.elapsed.length,0);
+ assert.equal(after.previous[0].scheduledAt,null);
+ assert.equal(after.modelEligible,false);
+});

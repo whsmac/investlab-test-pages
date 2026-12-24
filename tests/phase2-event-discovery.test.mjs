@@ -671,3 +671,15 @@ test('23-177 archived NASDAQ closures apply only inside each observed path',()=>
   assert.equal(reviewDates(d,undefined,{through:d[1].date}).periods[1].checks[0].state,'pending');
  }
 });
+
+test('23-177 count affected events separately from horizons and keep only dated session blockers',()=>{
+ const d=rows(Array.from({length:61},(_,i)=>100+i)),dates=d.map(r=>r.date);
+ const periods={3:1,5:1,10:1,20:1,60:1};
+ assert.deepEqual(reviewDates(d.filter((_,i)=>i!==2),dates).blockers,
+  [{date:dates[2],state:'missing',events:1,count:5,periods}]);
+ assert.deepEqual(reviewDates(d,dates.filter((_,i)=>i!==2)).blockers,
+  [{date:dates[2],state:'closed',events:1,count:5,periods}]);
+ assert.deepEqual(reviewDates(d,dates,{through:dates[1]}).blockers,[]);
+ assert.deepEqual(reviewDates(d,dates.slice(0,2)).blockers,[]);
+ assert.deepEqual(reviewDates(d).blockers,[]);
+});

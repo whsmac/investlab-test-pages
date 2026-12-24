@@ -16,6 +16,10 @@ export function attachScheduledEventReview(dialog,onSchedule=()=>{}){
  function showEvent(parent,x){
   const a=el('article');
   a.append(el('h4',x.title+' · v'+x.version),el('p','한국시간 '+when(x)),el('p','기록 '+x.recordedAt+' · 출처 '+x.sourceUrl));
+  if(x.recordTiming){
+   const timing={unknown:'예정 시각 미상 · 사전 기록 여부 미확인',before:'예정 시각 전 기록','at-or-after':'예정 시각과 같거나 이후에 기록'};
+   a.append(el('p','해당 버전 · '+timing[x.recordTiming]));
+  }
   parent.append(a);
  }
  run.onclick=async()=>{clear();const g=epoch;try{
@@ -32,6 +36,13 @@ export function attachScheduledEventReview(dialog,onSchedule=()=>{}){
    const d=el('details');d.id='csElapsed';
    d.append(el('summary','예정 시각 경과 · 실제 발표 미확인 '+r.elapsed.length+'건'));
    for(const x of r.elapsed)showEvent(d,x);
+   output.append(d);
+  }
+  if(r.previous.length){
+   const d=el('details');d.id='csPrevious';
+   d.append(el('summary','지난 '+days.value+'일 일정 · 실제 발표 미확인 '+r.previous.length+'건'),
+    el('p','한국시간 '+r.previousStart+'부터 어제까지 최신 유효 버전만 표시합니다. 취소한 일정과 오늘 일정은 제외합니다. 예정 건수나 실제 발생 건수에 더하지 않습니다.'));
+   for(const x of r.previous)showEvent(d,x);
    output.append(d);
   }
   if(r.changes.length){

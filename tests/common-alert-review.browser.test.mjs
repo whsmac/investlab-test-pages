@@ -30,6 +30,14 @@ test('opt-in fixture popups, same day changes, next day, weekly reservation and 
  await p.locator('#cfRun').click();await p.locator('#cfResults strong').waitFor({timeout:5000});
  assert.match(await p.locator('#cfResults').innerText(),/중요 변경 · 입력자 선언.*110.00 → 105.00.*변경 이유 · 가상 가정 수정.*설명 작성/s);
  assert.equal(await p.locator('#caDailyPopup').count(),0);assert.match(await p.locator('#caInfo').innerText(),/미확인 0건/);await p.locator('#cfClear').click();assert.equal(await p.locator('#cfResults').innerText(),'');await p.locator('#caForecastChanges > summary').click();await p.locator('#caScheduledEvents > summary').click();await p.locator('#csConsent').check();const now=new Date().toISOString(),kstDay=new Date(Date.parse(now)+9*3600000).toISOString().slice(0,10),tomorrow=new Date(Date.parse(kstDay)+86400000).toISOString().slice(0,10);const calendar={format:'INVESTLAB_SCHEDULED_EVENTS_LOCAL_V1',records:[{id:'fixture-schedule',version:1,title:'합성 경제 일정',category:'economic-release',scheduledDate:tomorrow,scheduledAt:null,recordedAt:now,status:'scheduled',sourceUrl:'https://example.com/calendar'}]};const upload=(name,v)=>({name,mimeType:'application/json',buffer:Buffer.from(JSON.stringify(v))});await p.locator('#csFile').setInputFiles(upload('schedule.json',calendar));await p.locator('#csRun').click();await p.waitForFunction(()=>document.querySelector('#csStatus').textContent.includes('예정 후보 1건'));assert.match(await p.locator('#csResults').innerText(),/시각 미확인/);assert.equal(await p.locator('#caDailyPopup').count(),0);const scheduled=calendar.records[0];
+ const yesterday=new Date(Date.parse(kstDay)-86400000).toISOString().slice(0,10);
+ const past={...scheduled,scheduledDate:yesterday,scheduledAt:yesterday+'T02:00:00Z'};
+ await p.locator('#csFile').setInputFiles(upload('past.json',{...calendar,records:[past]}));
+ await p.locator('#csRun').click();
+ await p.locator('#csPrevious > summary').click({timeout:5000});
+ assert.match(await p.locator('#csPrevious').innerText(),/지난 7일 일정 · 실제 발표 미확인 1건.*같거나 이후에 기록/s);
+ assert.equal(await p.locator('#csResults > article').count(),0);
+ assert.match(await p.locator('#csStatus').innerText(),/예정 후보 0건/);
  const historic={...scheduled,scheduledDate:obs,scheduledAt:obs+'T14:00:00Z',recordedAt:obs+'T11:00:00Z'};
  await p.locator('#csFile').setInputFiles(upload('history.json',{...calendar,records:[historic]}));
  await p.locator('#csRun').click();

@@ -69,6 +69,21 @@ export function reviewEventSessions(board,rows,packet,{consent=false,asOf,throug
   return {sessions,checks,aligned,scheduled,held:checks.length-aligned-scheduled};
  });
  const targets=[...byTarget.values()].sort((a,b)=>a.date.localeCompare(b.date));
- return {periods,schedule,targets,limit,exchange:p.exchange,sourceRef:p.sourceRef,from:p.from,through:p.through,
+ // The same record position represents one board event across all horizons.
+ // A date indicates the reported blocker, not a new event or a verified closure.
+ const issues=new Map();
+ for(const p of periods){
+  p.checks.forEach((c,i)=>{
+   if(!c.date||!['missing','closed','checkpoint'].includes(c.state))return;
+   const key=c.date+'|'+c.state;
+   if(!issues.has(key))issues.set(key,{date:c.date,state:c.state,events:new Set(),count:0,periods:{}});
+   const g=issues.get(key);
+   g.events.add(i);g.count++;
+   g.periods[p.sessions]=(g.periods[p.sessions]??0)+1;
+  });
+ }
+ const blockers=Array.from(issues.values(),g=>({...g,events:g.events.size}))
+  .sort((a,b)=>a.date.localeCompare(b.date)||a.state.localeCompare(b.state));
+ return {periods,schedule,targets,blockers,limit,exchange:p.exchange,sourceRef:p.sourceRef,from:p.from,through:p.through,
   capturedAt:p.capturedAt,calendarVerified:false,modelEligible:false};
 }
