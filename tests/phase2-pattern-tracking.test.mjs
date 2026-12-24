@@ -126,3 +126,29 @@ test('20-5 changed followup and unavailable cycle or wave conditions survive a p
   assert.equal(archive.modelEligible,false);
  }
 });
+
+import {fixedCohortInterval} from '../src/analysis/phase2-pattern-tracking.mjs';
+test('20-5 custom endpoints preserve dropped originals and distinguish intervening gaps from unchanged distance',()=>{
+ const other={...m,rank:2,start:'2021-01-01',end:'2021-01-07',outcomeEnd:'2021-01-14',distancePct:4};
+ const a=freezePatternSnapshot({...r,matches:[m,other]},config);
+ const history=[[9,null],[3,null],[2,3],[10,2]].map((values,i)=>({queryEnd:'2026-0'+(i+2)+'-07',
+  rows:a.cases.map((x,j)=>({baselineRank:x.rank,start:x.start,end:x.end,currentDistance:values[j],
+   status:values[j]===null?'missing-features':'rescored',currentRank:values[j]===null||values[j]>8?null:x.rank}))}));
+ const copy=structuredClone(history);
+ const [b,c,d,e]=history.map(x=>x.queryEnd);
+ const interval=(from,to)=>fixedCohortInterval(a,history,from,to);
+ const span=interval(a.queryEnd,d);
+ assert.deepEqual(span.sameRanks,[1]);
+ assert.equal(span.steps,3);
+ assert.deepEqual(span.gaps,[{rank:2,first:b,count:2}]);
+ assert.equal(span.median,0);
+ assert.equal(span.counts.left,2);
+ assert.equal(span.counts.returned,2);
+ assert.deepEqual(interval(b,d).closerRanks,[1]);
+ assert.equal(interval(b,d).median,-7);
+ assert.equal(interval(c,e).median,7);
+ assert.deepEqual(interval(d,e),fixedCohortChanges(a,history).at(-1));
+ assert.equal(interval(d,e).median,3.5);
+ assert.deepEqual(history,copy);
+ for(const pair of [[b,b],[d,c],['2026-01-03',e],[c,'2026-07-01']])assert.throws(()=>interval(...pair));
+});

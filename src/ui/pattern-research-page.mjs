@@ -21,7 +21,7 @@ import {setOptionQuery} from './phase2-option-evidence-panel.mjs';
 import {setDerivativeQueryEnd,derivativePatternInput} from './phase2-derivative-evidence-panel.mjs';
 import {drawPatternRangeEditor,updatePatternRangeEvents} from './phase2-pattern-range-editor.mjs';
 import {summarizePatternFollowup} from '../analysis/phase2-pattern-followup.mjs';
-import {fixedCohortChanges,fixedCaseTimeline,summarizeEpisodeResolution,summarizeFrozenEpisodes,freezePatternSnapshot,validatePatternSnapshot,comparePatternSnapshots,appendPatternCheckpoint,patternCheckpointRows,appendFixedPatternObservation,reviewFrozenPatternPath,makePatternArchive,validatePatternArchive,PATTERN_ARCHIVE_MAX_BYTES,frozenPathEpisodes,appendPatternEpisodeHistory,patternEpisodeHistoryRows} from '../analysis/phase2-pattern-tracking.mjs';
+import {fixedCohortInterval,fixedCaseTimeline,summarizeEpisodeResolution,summarizeFrozenEpisodes,freezePatternSnapshot,validatePatternSnapshot,comparePatternSnapshots,appendPatternCheckpoint,patternCheckpointRows,appendFixedPatternObservation,reviewFrozenPatternPath,makePatternArchive,validatePatternArchive,PATTERN_ARCHIVE_MAX_BYTES,frozenPathEpisodes,appendPatternEpisodeHistory,patternEpisodeHistoryRows} from '../analysis/phase2-pattern-tracking.mjs';
 import {reviewPatternContext,reviewPatternEpisodeContext,reviewPatternCalendar,reviewOutcomeRepeat,patternWindow,patternWindowByDates,patternPeriod,patternSessionCoverage,patternDayLabel,patternSearchFrom,revealPatternOutcome,overlayBounds,PATTERN_COLORS,PATTERN_PERIODS} from '../analysis/phase2-pattern-window.mjs';
 import {initIndexForwardPanel} from './index-forward-panel.mjs';
 import {renderIndexConfluence,refreshIndexConfluenceEvents} from './index-confluence-panel.mjs';
@@ -791,7 +791,7 @@ $('fixedCaseSelect').onchange=renderCaseTimeline;
 function renderCohortChanges(){
  $('fixedCohort')?.remove();
  if(!baseline?.cases.length||!fixedTrackingHistory.length)return;
- const changes=fixedCohortChanges(baseline,fixedTrackingHistory);
+ const dates=[baseline.queryEnd,...fixedTrackingHistory.map(x=>x.queryEnd)];
  const box=document.createElement('section');
  box.id='fixedCohort';
  $('fixedCaseDetail').before(box);
@@ -800,27 +800,40 @@ function renderCohortChanges(){
   el.textContent=text;root.append(el);return el;
  }
  add(box,'h4','최초 사례 전체의 유사도 변화');
- add(box,'p','직전 비교일과 모두 거리가 있는 사례만 비교합니다. 순위에서 제외돼도 거리가 있으면 포함합니다.');
- const select=add(add(box,'label','비교 기준일 '),'select','');
- for(const x of changes.slice().reverse())select.add(new Option(x.date,x.date));
+ add(box,'p','최초에 고른 사례만 추적합니다. 검색 순위에서 빠져도 거리가 있으면 포함합니다. 구간 내 저장한 기록에서 거리가 한 번이라도 빠지면 비교에서 제외합니다.');
+ const select=add(add(box,'label','비교 종료일 '),'select','');
+ select.id='fixedTo';
+ for(const date of dates.slice(1).reverse())select.add(new Option(date,date));
+ const start=add(add(box,'label','비교 시작일 '),'select','');
+ start.id='fixedFrom';
  const output=add(box,'div','');
  output.setAttribute('role','status');
  select.onchange=()=>{
+  const prior=start.value;
+  const choices=dates.slice(0,dates.indexOf(select.value));
+  start.replaceChildren(new Option('직전 기록 ('+choices.at(-1)+')',''));
+  for(const date of choices)start.add(new Option(date===baseline.queryEnd?'최초 '+date:date,date));
+  if(choices.includes(prior))start.value=prior;
+  start.onchange();
+ };
+ start.onchange=()=>{
   output.replaceChildren();
-  const x=changes.find(r=>r.date===select.value),c=x.counts;
-  add(output,'p',x.previous+' → '+x.date+' · 더 유사 '+c.closer+'건 · 덜 유사 '+c.farther+'건 · 동일 '+c.same+'건 · 비교 불가 '+c.missing+'건');
-  add(output,'p','거리 변화 중앙값 '+(x.median===null?'산출 보류':fmt(x.median,3))+' · 검색 제외 '+c.left+'건 · 재선택 '+c.returned+'건');
-  for(const [label,ranks] of [['더 유사',x.closerRanks],['덜 유사',x.fartherRanks]]){
+  const from=start.value||dates[dates.indexOf(select.value)-1];
+  const x=fixedCohortInterval(baseline,fixedTrackingHistory,from,select.value),c=x.counts;
+  add(output,'p',x.previous+' → '+x.date+' · 저장 기록 '+(x.steps+1)+'개 · 더 유사 '+c.closer+'건 · 덜 유사 '+c.farther+'건 · 동일 '+c.same+'건 · 비교 불가 '+c.missing+'건');
+  add(output,'p','종료일 거리에서 시작일 거리를 뺀 값의 중앙값 '+(x.median===null?'산출 보류':fmt(x.median,3))+' · 검색 제외 '+c.left+'회 · 재선택 '+c.returned+'회 (비교 불가 포함, 반복 집계)');
+  for(const [label,ranks] of [['더 유사',x.closerRanks],['덜 유사',x.fartherRanks],['동일',x.sameRanks],['비교 불가',x.gaps.map(g=>g.rank)]]){
    if(!ranks.length)continue;
-   const group=add(output,'div',label+' · 변화가 큰 순서 ');
+   const group=add(output,'div',label+(label==='동일'||label==='비교 불가'?' ':' · 변화가 큰 순서 '));
    for(const rank of ranks){
-    const b=add(group,'button','최초 '+rank+'위');
-    b.type='button';b.style.minHeight='44px';
+    const gap=x.gaps.find(g=>g.rank===rank);
+    const b=add(group,'button','최초 '+rank+'위'+(gap?' · 첫 누락 '+gap.first+' · 총 '+gap.count+'건':''));
+    b.type='button';b.dataset.rank=String(rank);
     b.onclick=()=>{
      $('fixedCaseSelect').value=String(rank);
      renderCaseTimeline();
-     const row=Array.from($('fixedCaseRows').rows).find(tr=>tr.cells[0].textContent===x.date);
-     if(row){row.tabIndex=-1;row.style.outline='2px solid currentColor';row.focus();}
+     const row=Array.from($('fixedCaseRows').rows).find(tr=>tr.cells[0].textContent===(gap?.first??x.date));
+     if(row){row.tabIndex=-1;row.focus();}
     };
    }
   }

@@ -225,27 +225,50 @@ function caseTimeline(a,history,rank){
 
 // Compare the original cohort, including cases that no longer rank in the search.
 export function fixedCohortChanges(baseline,history){
+ const {dates,timelines}=cohortSeries(baseline,history);
+ return history.map((_,i)=>cohortInterval(dates,timelines,i,i+1));
+}
+function cohortSeries(baseline,history){
  const source=validatePatternSnapshot(baseline);
  req(Array.isArray(history)&&history.length<=PATTERN_CHECKPOINT_LIMIT,'비교 이력 건수 오류');
- const timelines=source.cases.map(c=>caseTimeline(source,history,c.rank).rows);
- return history.map((entry,i)=>{
+ return {dates:[source.queryEnd,...history.map(e=>e.queryEnd)],
+  timelines:source.cases.map(c=>caseTimeline(source,history,c.rank).rows)};
+}
+
+// Require an unbroken sequence of saved measurements, including both endpoints.
+export function fixedCohortInterval(baseline,history,from,to){
+ const {dates,timelines}=cohortSeries(baseline,history);
+ const start=dates.indexOf(from),end=dates.indexOf(to);
+ req(start>=0&&end>start,'저장된 시작일과 이후 종료일을 선택하세요.');
+ return cohortInterval(dates,timelines,start,end);
+}
+function cohortInterval(dates,timelines,start,end){
   const counts={closer:0,farther:0,same:0,missing:0,left:0,returned:0};
-  const measured=[];
+  const measured=[],gaps=[],sameRanks=[];
   for(const [j,series] of timelines.entries()){
-   const current=series[i+1],delta=current.previousDelta;
-   if(current.selection==='left'||current.selection==='returned')counts[current.selection]++;
-   if(delta===null){counts.missing++;continue;}
-   req(Number.isFinite(delta),'거리 변화 오류');
-   if(Math.abs(delta)<1e-9)counts.same++;
+   const rank=j+1;
+   const segment=series.slice(start,end+1);
+   for(const point of segment.slice(1)){
+    if(point.selection==='left'||point.selection==='returned')counts[point.selection]++;
+   }
+   const missing=segment.filter(x=>x.distance===null);
+   if(missing.length){
+    counts.missing++;
+    gaps.push({rank,first:missing[0].date,count:missing.length});
+    continue;
+   }
+   req(segment.every(x=>Number.isFinite(x.distance)&&x.distance>=0),'거리 변화 오류');
+   const delta=series[end].distance-series[start].distance;
+   if(Math.abs(delta)<1e-9){counts.same++;sameRanks.push(rank);}
    else if(delta<0)counts.closer++;
    else counts.farther++;
-   measured.push({rank:j+1,delta});
+   measured.push({rank,delta});
   }
   measured.sort((a,b)=>a.delta-b.delta||a.rank-b.rank);
   const n=measured.length;
   const median=n?(measured[Math.floor((n-1)/2)].delta+measured[Math.floor(n/2)].delta)/2:null;
-  return {date:entry.queryEnd,previous:i?history[i-1].queryEnd:source.queryEnd,counts,median,
+  return {date:dates[end],previous:dates[start],counts,median,gaps,sameRanks,steps:end-start,
    closerRanks:measured.filter(x=>x.delta<=-1e-9).map(x=>x.rank),
    fartherRanks:measured.filter(x=>x.delta>=1e-9).reverse().map(x=>x.rank)};
- });
+
 }
