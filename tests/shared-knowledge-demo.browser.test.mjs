@@ -192,6 +192,22 @@ test('synthetic shared workspace register search reply copy combine and privacy 
  await hvRestore({...hvArchive,approved:true});
  await p.locator('#skHvTransferStatus').filter({hasText:'복원 보류'}).waitFor({timeout:5000});
  assert.equal(await p.locator('#skHvPlans option').count(),0);
+ await p.locator('#skHvTransferConsent').check();
+ await p.evaluate(raw=>{
+  const input=document.querySelector('#skHvRestore'),dt=new DataTransfer();
+  dt.items.add(new File([JSON.stringify(raw)],'delayed.json'));
+  input.files=dt.files;
+  const f=input.files[0],read=f.arrayBuffer.bind(f);
+  f.arrayBuffer=()=>new Promise(resolve=>{window.finishRestore=()=>read().then(resolve);});
+  window.restorePending=input.onchange();
+ },hvArchive);
+ await p.locator('#skHvTransferConsent').uncheck();
+ await p.locator('#skHvTransferConsent').check();
+ await p.evaluate(async()=>{
+  await window.finishRestore();await window.restorePending;
+  delete window.finishRestore;delete window.restorePending;
+ });
+ assert.equal(await p.locator('#skHvPlans option').count(),0);
  await hvRestore(hvArchive);
  await p.locator('#skHvTransferStatus').filter({hasText:'계획 2건 복원 · 평가 3회 재계산'}).waitFor({timeout:5000});
  assert.equal(await p.locator('#skHvPlans option').count(),2);

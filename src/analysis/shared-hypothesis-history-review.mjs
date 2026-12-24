@@ -5,15 +5,16 @@ const req=(v,m)=>{if(!v)throw Error(m);};
 // Same identity as evaluateHypothesisCases. Compare validated scalar fields,
 // ignoring JSON property order. A correction needs a distinct case version.
 const identity=c=>JSON.stringify([c.ticker,c.mode,c.seriesId,c.version]);
-function requireConsistentCases(list,packets){
- const current=new Map(packets.map(({case:c})=>[identity(c),c]));
- for(const run of list){
-  for(const {case:previous} of run.packets){
-   const next=current.get(identity(previous));
-   if(!next)continue;
-   req(Object.keys(previous).every(k=>previous[k]===next[k]),
-    '평가 보류 · 기존 평가 v'+run.version+'과 같은 사례 버전의 내용이 다릅니다. 원본과 수정 버전을 확인하세요.');
-  }
+function rememberCases(index,snapshot){
+ // Check the entire batch before adding any new identity.
+ for(const {case:c} of snapshot.packets){
+  const previous=index.get(identity(c));
+  if(previous)req(Object.keys(previous.value).every(k=>previous.value[k]===c[k]),
+   '평가 보류 · 기존 평가 v'+previous.version+'과 같은 사례 버전의 내용이 다릅니다. 원본과 수정 버전을 확인하세요.');
+ }
+ for(const {case:c} of snapshot.packets){
+  const key=identity(c);
+  if(!index.has(key))index.set(key,{version:snapshot.version,value:c});
  }
 }
 export const REVIEW_ARCHIVE_LIMIT=8000000;
@@ -29,7 +30,7 @@ function requireSize(raw){
  req(bytes(raw)<=REVIEW_ARCHIVE_LIMIT,'검증 이력 파일 8MB 한도 초과');
 }
 export function createHypothesisReviewHistory(){
- const plans=new Map(),runs=new Map(),sources=new Map();
+ const plans=new Map(),runs=new Map(),sources=new Map(),casesByEntry=new Map();
  return {
   register(entry,plan,{asOf,consent=false}={}){
    req(consent===true&&entry?.entry_kind==='derived'&&entry.id===plan?.hypothesisId&&instant(entry.created_at)!==null&&instant(entry.created_at)<=instant(plan.recordedAt),'파생 연구 연결 및 합성 자료 확인 필요');
@@ -46,8 +47,10 @@ export function createHypothesisReviewHistory(){
    const result=evaluateHypothesisCases(plans.get(planId),packets,{asOf});
    const list=runs.get(planId)||[];
    req(list.length<20&&(!list.length||instant(asOf)>=instant(list.at(-1).asOf)),'검증 이력 한도 또는 시점 오류');
-   requireConsistentCases(list,packets);
+   const entryId=plans.get(planId).hypothesisId;
    const snapshot={version:list.length+1,asOf,result:structuredClone(result),packets:structuredClone(packets)};
+   const index=casesByEntry.get(entryId)??new Map();
+   rememberCases(index,snapshot);casesByEntry.set(entryId,index);
    list.push(snapshot);runs.set(planId,list);
    return structuredClone(snapshot);
   },
@@ -84,12 +87,14 @@ export function createHypothesisReviewHistory(){
      staged.evaluate(id,run.packets,{asOf:run.asOf,consent:true});
     }
    }
-   const list=staged.list(entry.id);
+   const list=staged.list(entry.id),index=new Map();
+   for(const item of list)for(const snapshot of item.runs)rememberCases(index,snapshot);
+   casesByEntry.set(entry.id,index);
    sources.set(entry.id,structuredClone(source));
    for(const item of list){plans.set(item.plan.planId,item.plan);runs.set(item.plan.planId,item.runs);}
    return {restoredCount:list.length,evaluationCount:list.reduce((n,x)=>n+x.runs.length,0),modelEligible:false};
   },
-  reset(){plans.clear();runs.clear();sources.clear();}
+  reset(){plans.clear();runs.clear();sources.clear();casesByEntry.clear();}
  };
 }
 

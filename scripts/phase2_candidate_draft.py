@@ -11,6 +11,8 @@ from phase2_test_review import BASE, candidate_scope
 ADDITIONS = {
     "10": ["phase2-chart-coverage", "phase2-regime-direction.browser"],
     "15": ["fixed-review-read", "market-inflection-history", "market-overview.browser", "model-review.browser"],
+    "19": ["shared-hypothesis-history-review", "shared-hypothesis-verification-review", "shared-knowledge-demo.browser"],
+    "23-84": ["shared-knowledge-demo.browser", "shared-hypothesis-contribution"],
     "20-5": ["phase2-pattern-replay"],
     "23-45": ["phase2-move-cluster-audit"],
     "25-50": ["common-alert-review", "institution-publication-events.browser"],

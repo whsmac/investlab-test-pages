@@ -104,3 +104,23 @@ test('23-84 invalid last run, approval claims and changed source cannot partiall
   assert.deepEqual(target.list(entry.id),[]);
  }
 });
+test('23-84 plan switching and file restore cannot bypass shared case identity within a study',()=>{
+ const h=createHypothesisReviewHistory();
+ h.register(entry,plan(),opts);
+ h.register(entry,{...plan(),planId:id(3),criterion:{metric:'absolute-error',maxAbsErrorPctPoints:4}},opts);
+ h.evaluate(id(2),[packet()],opts);
+ const changed=packet('2024-01-12',99);
+ assert.throws(()=>h.evaluate(id(3),[packet('2024-01-15'),changed],opts),/같은 사례 버전/);
+ h.evaluate(id(3),[packet('2024-01-15',102),packet()],opts);
+ const raw=JSON.parse(h.export(entry,opts));
+ const target=createHypothesisReviewHistory();
+ const altered=structuredClone(raw);altered.records[1].evaluations[0].packets[1]=changed;
+ assert.throws(()=>target.restore(entry,altered,opts),/같은 사례 버전/);
+ assert.equal(target.list(entry.id).length,0);
+ target.restore(entry,raw,opts);
+ assert.throws(()=>target.evaluate(id(2),[packet('2024-01-15',109)],opts),/같은 사례 버전/);
+ changed.case.version=2;
+ assert.equal(target.evaluate(id(3),[changed],opts).version,2);
+ target.reset();target.register(entry,plan(),opts);
+ assert.equal(target.evaluate(id(2),[packet('2024-01-12',99)],opts).version,1);
+});
