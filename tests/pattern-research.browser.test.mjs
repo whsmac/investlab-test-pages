@@ -75,6 +75,9 @@ test('research page loads public fixture, changes horizons, suppresses unavailab
   assert.equal(opsReads,2);
   assert.equal(await page.locator('#historyDate').inputValue(),selectedDate);
   assert.equal(await page.locator('#opsEvaluation tr').count(),3);
+  assert.equal(await page.locator('#opsEvaluation [data-backlog=unknown]').count(),3);
+  assert.match(await page.locator('#opsEvaluation').textContent(),/도래 여부 미확인/);
+  assert.match(await page.locator('#opsRows').textContent(),/나스닥100.*S&P500/s);
 
   await page.locator('#lcSample').click({timeout:5000});
   await page.locator('#lcProfile').selectOption('20/20/10');

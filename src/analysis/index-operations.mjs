@@ -71,3 +71,20 @@ export function compareIndexPublications({summary,history,operations}){
  }
  return {reports,differences};
 }
+
+// A pending record is not necessarily overdue. Derive this breakdown only
+// from the published counts, never from today's date or a price download.
+export function evaluationBacklog(report){
+ const rows=HORIZONS.map(h=>{
+  const {completed,pending,due,overdue}=report.evaluation[h];
+  const unknown={h,completed,pending,waiting:null,overdue:null};
+  if(report.coverage!=='VERIFIED'||due===null||overdue===null)return {...unknown,state:'unknown'};
+  if(!integer(completed+pending)||overdue>pending||overdue>due||due-overdue!==completed)
+   return {...unknown,state:'conflict'};
+  return {h,completed,pending,waiting:pending-overdue,overdue,
+   state:overdue?'overdue':pending?'waiting':completed?'complete':'empty'};
+ });
+ const totals=rows.map(r=>r.completed+r.pending);
+ if(new Set(totals).size!==1)return rows.map(r=>({...r,state:'conflict',waiting:null,overdue:null}));
+ return rows;
+}

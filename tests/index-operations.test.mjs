@@ -35,3 +35,23 @@ test('15 incomplete history does not imply missing outcomes, but index end dates
  p.operations.evaluation[10].pending=1;
  assert.deepEqual(compareIndexPublications({operations:p.operations}).differences,['operations-totals']);
 });
+
+import {evaluationBacklog} from '../src/analysis/index-operations.mjs';
+test('15 backlog separates not-yet-due, missing, complete, and unknown without using a clock',()=>{
+ const p=buildOperations({records:{[ds[0]]:{},[ds[2]]:{},[ds[6]]:{}},outcomes:{[ds[0]+'-5']:{}},attempts:[],chart,snapshotAt});
+ assert.deepEqual(evaluationBacklog(p).map(r=>[r.state,r.overdue,r.waiting]),
+  [['overdue',1,1],['waiting',0,3],['waiting',0,3]]);
+ p.evaluation[5]={completed:3,due:3,overdue:0,pending:0};
+ assert.equal(evaluationBacklog(p)[0].state,'complete');
+ p.coverage='SOURCE_UNAVAILABLE';
+ assert.ok(evaluationBacklog(p).every(r=>r.waiting===null&&r.overdue===null));
+});
+test('15 inconsistent counts never produce a negative waiting count or a claim of completion',()=>{
+ const p=buildOperations({records:{[ds[0]]:{}},outcomes:{},attempts:[],chart,snapshotAt});
+ p.evaluation[5].overdue=0;
+ assert.equal(evaluationBacklog(p)[0].state,'conflict');
+ p.evaluation[5].overdue=2;
+ assert.equal(evaluationBacklog(p)[0].waiting,null);
+ p.evaluation[5].pending=2;
+ assert.ok(evaluationBacklog(p).every(r=>r.state==='conflict'));
+});
