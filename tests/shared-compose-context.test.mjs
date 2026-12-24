@@ -56,3 +56,33 @@ test('numbered public event opinions retain exact same-day candidate and reject 
  assert.equal(parseSharedCompose(href.slice(href.indexOf('#'))+'&number=evil'),null);
  assert.equal(parseSharedCompose(href.slice(href.indexOf('#'))+'&body=private'),null);
 });
+
+import {privateQueryOrigin,readPrivateQueryReference,appendPrivateQueryReference} from '../src/analysis/knowledge-research-reference.mjs';
+test('private research declarations accept only exact five public query coordinate kinds, distinguish same-period conditions and use honest return routes',()=>{
+ const forecast={ticker:'NDX',mode:'declared-issued',base:'2024-01-02',target:'2024-01-12',from:'2024-01-02',to:'2024-01-12',version:'first',models:['A'],date:'2024-01-05'};
+ const queries=[
+  [forecastComposeLink(forecast),'12','model-review.html',true],
+  [researchComposeLink('08',{ticker:'NDX',base:'2024-03-29',from:'2024-03-01',observations:20,horizon:63,models:['C','A']}),'08','market-research-overview.html',false],
+  [researchComposeLink('09',{ticker:'SPX',base:'2024-03-29',from:'2024-03-01',window:20,horizon:60}),'09','pattern-research.html',false],
+  [researchComposeLink('10',{ticker:'NDX',base:'2024-01-31',target:'2024-04-30',months:3}),'10','long-risk-research.html',false],
+  [researchComposeLink('14',{ticker:'SPX',base:'2024-03-31',cutoff:'2024-03-31T23:10:00.000Z',since:'2024-02-29T23:10:00.000Z',months:1,unit:'index_points',mode:'target',target:'2024-12',selectedTarget:'2024-12',published:'2024-03-10T18:00:00-05:00'}),'14','institution-outlook.html',false]
+ ];
+ for(const [link,module,page,exact] of queries){
+  const hash=link.slice(link.indexOf('#')),x=privateQueryOrigin(hash);
+  assert.equal(x.module,module);assert.equal(x.exact,exact);assert.equal(x.href,page+(exact?hash:''));assert.ok(x.description.includes('독립 검증 전'));
+  assert.equal(privateQueryOrigin(hash+'&recordId=secret'),null);assert.equal(privateQueryOrigin(hash+'&ticker=NDX'),null);
+  const {body,status}=appendPrivateQueryReference('내 연구',x);assert.equal(status,'added');assert.equal(body,'내 연구\n'+x.reference);
+  assert.deepEqual(readPrivateQueryReference(body,[x.ticker]),x);
+  assert.equal(readPrivateQueryReference(body,[x.ticker,'SPX']),null);
+  assert.equal(readPrivateQueryReference(body,[x.ticker==='NDX'?'SPX':'NDX']),null);
+  assert.equal(readPrivateQueryReference(body+'\n'+x.reference,[x.ticker]),null);
+  assert.equal(readPrivateQueryReference(body+'\n이벤트 조회 조건 참조: #invalid',[x.ticker]),null);
+  assert.equal(appendPrivateQueryReference(body,x).status,'same');
+  assert.equal(appendPrivateQueryReference('기존\n조회 조건 참조: #bad',x).status,'conflict');
+  assert.equal(appendPrivateQueryReference('  ',x).status,'empty');
+  assert.equal(appendPrivateQueryReference('a'.repeat(5000),x).status,'too-long');
+ }
+ const a=privateQueryOrigin(queries[0][0].split('html')[1]),b=privateQueryOrigin(forecastComposeLink({...forecast,models:['B']}).split('html')[1]);
+ assert.notEqual(a.reference,b.reference);assert.equal(appendPrivateQueryReference(a.reference,b).status,'conflict');
+ assert.equal(privateQueryOrigin('#compose=12&ticker=NDX'),null);
+});

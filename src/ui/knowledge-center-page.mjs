@@ -1,3 +1,4 @@
+import {privateQueryOrigin,readPrivateQueryReference,appendPrivateQueryReference} from '../analysis/knowledge-research-reference.mjs';
 import {parseEventReopen,eventContextReference,eventReopenLink} from '../analysis/shared-compose-context.mjs';
 import {mountDetailSessionDraft} from './detail-session-draft-panel.mjs';
 import {mountStrategyComparison} from './knowledge-strategy-comparison.mjs';
@@ -31,6 +32,14 @@ const numberedEventOrigin=parsedEventOrigin?.number?parsedEventOrigin:null;
 const activeNumberedEvent=()=>location.hash===eventOriginHash?numberedEventOrigin:null;
 const exactEventHref=()=>{const x=activeNumberedEvent();return x?eventReopenLink(eventContextReference(x),x.ticker):null;};
 let eventFilter=null;
+const queryOrigin=privateQueryOrigin(eventOriginHash);
+const activePrivateQuery=()=>location.hash===eventOriginHash?queryOrigin:null;
+let privateQueryFilter=null;
+function matchesPrivateQuery(r){
+ const x=activePrivateQuery();
+ return !!(x&&readPrivateQueryReference(r.body,r.tickers)?.reference===x.reference);
+}
+
 function matchesNumberedEvent(r){
  const x=activeNumberedEvent(),href=exactEventHref();
  return !!(x&&href&&r.tickers.includes(x.ticker)&&eventReopenLink(r.body,x.ticker)===href);
@@ -69,7 +78,7 @@ function display(){
  if(!vaultBusy){$('vaultStatus').textContent=storedRecords===records?'암호화 저장됨 · 현재 탭 열림':records.length?'현재 탭 기록 있음 · 저장 버튼으로 보존':'보관함 잠김 또는 빈 탭';}
  $('backupSave').disabled=!records.length||!$('backupConsent').checked;$('backupFile').disabled=!!records.length||!$('restoreConsent').checked;
  const baseMatches=searchDrafts(records,{query:$('query').value,topic:$('filterTopic').value,ticker:$('filterTicker').value,asOf:knowledgeKstDay(new Date().toISOString())});
- const contextualMatches=waveContext&&$('waveKeywordOnly').checked?baseMatches.filter(r=>waveKeywordReasons(r).length):baseMatches;const matches=eventFilter?.checked&&activeNumberedEvent()?contextualMatches.filter(matchesNumberedEvent):contextualMatches;
+ const contextualMatches=waveContext&&$('waveKeywordOnly').checked?baseMatches.filter(r=>waveKeywordReasons(r).length):baseMatches;const eventMatches=eventFilter?.checked&&activeNumberedEvent()?contextualMatches.filter(matchesNumberedEvent):contextualMatches;const matches=privateQueryFilter?.checked&&activePrivateQuery()?eventMatches.filter(matchesPrivateQuery):eventMatches;
  $('count').textContent='현재 탭 '+matches.length+'개 일치 · 전체 버전 '+records.length+'개 · 공동 저장소 미연결';
  const root=$('results');root.replaceChildren();
  for(const r of matches){const div=document.createElement('article');div.className='claim';const h=document.createElement('h3');h.textContent=r.title;const p=document.createElement('p');p.className='muted';p.textContent=[labels[r.kind],labels[r.topic],r.tickers.map(researchIndexLabel).join(', '),'v'+r.version,'비공개 · 미검증',r.expired?'유효기간 경과':''].filter(Boolean).join(' · ');const b=document.createElement('button');b.type='button';b.textContent='선택 및 상세';b.onclick=()=>select(r);div.append(h,p);if(waveContext){const reason=document.createElement('p');reason.className='muted';const terms=waveKeywordReasons(r);reason.textContent=terms.length?'키워드 일치: '+terms.join(', ')+' (내용 미검증)':'파동 키워드 일치 없음';div.append(reason);}div.append(b);root.append(div);}
@@ -158,6 +167,17 @@ $('returnToPattern').onclick=()=>{
 function select(r){photos.show(r);renderThread(r);selected={id:r.id,version:r.version};resetExchange();$('selectedTitle').textContent=r.title+' · v'+r.version;const related=r.related&&records.find(x=>x.id===r.related.id&&x.version===r.related.version);const periods=casePeriodSummary(r);
 $('patternReturn').hidden=!(periods&&JSON.parse(r.body).format===PATTERN_CASE_FORMAT);
 document.getElementById('privateEventReturn')?.remove();
+ document.getElementById('privateQueryReturn')?.remove();
+ const queryRef=readPrivateQueryReference(r.body,r.tickers);
+ if(queryRef){
+  const panel=document.createElement('div');panel.id='privateQueryReturn';panel.className='kc-notice';
+  const condition=document.createElement('p');condition.style.whiteSpace='pre-wrap';condition.textContent=queryRef.description;
+  const a=document.createElement('a');a.href=queryRef.href;a.target='_blank';a.rel='noopener noreferrer';a.referrerPolicy='no-referrer';
+  a.textContent=queryRef.exact?'선언된 예측 조회조건 다시 열기':'연구 화면 열기 · 위 조건 직접 설정';
+  a.style.cssText='display:flex;min-height:48px;align-items:center';
+  panel.append(condition,a);$('selectedBody').after(panel);
+ }
+
  if(r.tickers.length===1){
   const href=eventReopenLink(r.body,r.tickers[0]);
   if(href?.includes('&number=')){
@@ -216,6 +236,25 @@ if(numberedEventOrigin){
  window.addEventListener('hashchange',()=>{box.hidden=searchBox.hidden=!activeNumberedEvent();if(searchBox.hidden)eventFilter.checked=false;display();});
 }
 
+if(queryOrigin){
+ const box=document.createElement('div');box.id='quickPrivateQueryContext';box.className='kc-notice';
+ const msg=document.createElement('p');msg.style.whiteSpace='pre-wrap';msg.textContent=queryOrigin.description;
+ const addRef=document.createElement('button');addRef.type='button';addRef.id='quickAddQueryReference';addRef.textContent='현재 연구글에 조회조건 연결';
+ box.append(msg,addRef);$('quickDraftBody').before(box);
+ const searchBox=document.createElement('label');searchBox.id='privateQuerySearch';searchBox.className='check';
+ privateQueryFilter=document.createElement('input');privateQueryFilter.type='checkbox';privateQueryFilter.id='privateQueryOnly';
+ searchBox.append(privateQueryFilter,' 동일 조회조건을 선언한 현재 탭 연구글만 조회');$('query').before(searchBox);
+ privateQueryFilter.onchange=()=>display();
+ addRef.onclick=()=>{
+  const x=activePrivateQuery(),body=$('quickDraftBody');
+  if(!x||replyParent||vaultBusy||quickComposing){$('quickDraftStatus').textContent='독립 연구 본문을 먼저 작성한 후 조회조건을 연결하세요.';return;}
+  const result=appendPrivateQueryReference(body.value,x);
+  if(result.status==='added'){body.value=result.body;body.dispatchEvent(new Event('input',{bubbles:true}));}
+  $('quickDraftStatus').textContent={added:'공개 조회조건 선언을 추가했습니다. 아직 미등록입니다.',same:'이미 동일 조회조건이 연결되어 있습니다.',conflict:'기존 조회조건 또는 사건 참조를 직접 확인하고 정리하세요.',empty:'독립 연구 본문을 먼저 작성하세요.','too-long':'본문 길이 초과 · 조회조건 연결 보류'}[result.status];
+ };
+ window.addEventListener('hashchange',()=>{box.hidden=searchBox.hidden=!activePrivateQuery();if(searchBox.hidden)privateQueryFilter.checked=false;display();});
+}
+
 $('quickDraftBody').addEventListener('compositionstart',()=>{quickComposing=true;quickTable?.scopeChanged();});
 $('quickDraftBody').addEventListener('compositionend',()=>{quickComposing=false;});
 quickSession=mountQuickSessionDraft($('quickDraftBody'),{canUse:()=>!vaultBusy&&!replyParent&&!photos.pending()&&!routeChoice.value&&!initialContext&&!location.hash,onRestore:()=>{quickTable?.clear();resetQuickRecovery();refreshQuickSources();$('quickDraftStatus').textContent='본문 복원 완료 · 미등록';}});
@@ -228,7 +267,7 @@ routeChoice.addEventListener('change',()=>{quickSession.scopeChanged();quickTabl
 window.addEventListener('hashchange',()=>{quickSession.scopeChanged();quickTable.scopeChanged();});
 window.addEventListener('pagehide',()=>quickSession.preserveOnExit());
 
-$('quickDraftForm').onsubmit=e=>{e.preventDefault();if(vaultBusy)return;if(quickComposing){$('quickDraftStatus').textContent='입력 조합을 마친 후 내용을 확인하고 등록하세요.';return;}try{const x=activeNumberedEvent(),linked=!replyParent&&x&&eventReopenLink($('quickDraftBody').value,x.ticker)===exactEventHref();const topic=linked?'market':initialContext&&waveContext?initialContext.topic:'other',tickers=linked?[x.ticker]:initialContext&&waveContext&&initialContext.ticker?[initialContext.ticker]:[];const options={id:crypto.randomUUID(),now:new Date().toISOString(),sourceUrl:quickSource.value};
+$('quickDraftForm').onsubmit=e=>{e.preventDefault();if(vaultBusy)return;if(quickComposing){$('quickDraftStatus').textContent='입력 조합을 마친 후 내용을 확인하고 등록하세요.';return;}try{const x=activeNumberedEvent(),linked=!replyParent&&x&&eventReopenLink($('quickDraftBody').value,x.ticker)===exactEventHref();const q=activePrivateQuery(),queryLinked=!replyParent&&q&&readPrivateQueryReference($('quickDraftBody').value,[q.ticker])?.reference===q.reference;const topic=linked||queryLinked?'market':initialContext&&waveContext?initialContext.topic:'other',tickers=linked?[x.ticker]:queryLinked?[q.ticker]:initialContext&&waveContext&&initialContext.ticker?[initialContext.ticker]:[];const options={id:crypto.randomUUID(),now:new Date().toISOString(),sourceUrl:quickSource.value};
  if(photos.busy())throw Error('사진 확인이 끝나면 등록하세요.');
  options.route=routeChoice.value;
  const content=$('quickDraftBody').value;

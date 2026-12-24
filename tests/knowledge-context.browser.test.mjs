@@ -69,3 +69,34 @@ test('private research explicitly declares and filters exact local public event 
   assert.ok(requests.every(u=>u.startsWith(origin+'/')&&!u.includes('down1')&&!u.includes('up1')));assert.deepEqual(errors,[]);
  }finally{await b.close();}
 });
+
+import {forecastComposeLink,forecastContextReference} from '../src/analysis/shared-compose-context.mjs';
+test('private forecast research explicitly connects coordinates and exact local filtering without automatic entry',async()=>{
+ const b=await chromium.launch();try{
+  const c=await b.newContext({viewport:{width:390,height:850},serviceWorkers:'block'});
+  const errors=[],requests=[];
+  await c.route('**/*',async r=>{
+   const u=new URL(r.request().url());requests.push(u.href);
+   if(u.origin!==origin||r.request().method()!=='GET')return r.abort();
+   const f=path.resolve(site,u.pathname.slice(1));if(!f.startsWith(site+path.sep))return r.abort();
+   try{return r.fulfill({body:await readFile(f),contentType:f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.css')?'text/css':f.endsWith('.json')?'application/json':'text/javascript; charset=utf-8'});}catch{return r.fulfill({status:404,body:'missing'});}
+  });
+  const x={ticker:'NDX',mode:'declared-issued',base:'2024-01-02',target:'2024-01-12',from:'2024-01-02',to:'2024-01-12',version:'first',models:['A']},other={...x,models:['B']};
+  const href=forecastComposeLink(x);
+  let entries=saveDraft([],{...d,title:'모델 A 연구',body:'합성 의견\n'+forecastContextReference(x),topic:'market'},{id:'forecasta',now});
+  entries=saveDraft(entries,{...d,title:'모델 B 연구',body:'합성 의견\n'+forecastContextReference(other),topic:'market'},{id:'forecastb',now});
+  const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto(origin+'/'+href);
+  const add=p.locator('#quickAddQueryReference'),body=p.locator('#quickDraftBody'),only=p.locator('#privateQueryOnly');
+  await p.locator('#restoreConsent').check();await p.locator('#backupFile').setInputFiles({name:'own.json',mimeType:'application/json',buffer:Buffer.from(exportBackup(entries,{consent:true}))});
+  await p.waitForFunction(()=>document.querySelectorAll('#results article').length===2);
+  await only.check();assert.equal(await p.locator('#results article').count(),1);assert.match(await p.locator('#results').innerText(),/모델 A 연구/);
+  await add.click();assert.equal(await body.inputValue(),'');
+  await body.fill('새 예측 연구');await add.click();assert.equal(await body.inputValue(),'새 예측 연구\n'+forecastContextReference(x));
+  await add.click();assert.equal(await body.inputValue(),'새 예측 연구\n'+forecastContextReference(x));
+  await p.locator('#quickDraftForm button[type=submit]').click();assert.equal(await p.locator('#results article').count(),2);
+  const a=p.locator('#privateQueryReturn a');assert.equal(await a.getAttribute('href'),'model-review.html'+href.slice(href.indexOf('#')));assert.match(await p.locator('#privateQueryReturn').innerText(),/독립 검증 전/);
+  await only.uncheck();assert.equal(await p.locator('#results article').count(),3);
+  await p.evaluate(()=>location.hash='#compose=12&ticker=NDX');await p.locator('#quickPrivateQueryContext').waitFor({state:'hidden'});assert.equal(await only.isChecked(),false);
+  assert.equal(await p.evaluate(()=>sessionStorage.length+localStorage.length),0);assert.ok(requests.every(u=>u.startsWith(origin+'/')&&!u.includes('forecasta')&&!u.includes('forecastb')));assert.deepEqual(errors,[]);
+ }finally{await b.close();}
+});
