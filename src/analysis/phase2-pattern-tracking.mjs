@@ -203,7 +203,18 @@ export function summarizeEpisodeResolution(reviews){
 
 // Inputs come from appendFixedPatternObservation or a validated archive.
 export function fixedCaseTimeline(baseline,history,rank){
- return caseTimeline(validatePatternSnapshot(baseline),history,rank);
+ const timeline=caseTimeline(validatePatternSnapshot(baseline),history,rank);
+ // Consecutive saved checkpoints only. Equal changes keep the earliest pair.
+ let closer=null,farther=null,comparable=0;
+ for(const [i,row] of timeline.rows.entries()){
+  const delta=row.previousDelta;
+  if(delta===null)continue;
+  comparable++;
+  const pair={from:timeline.rows[i-1].date,to:row.date,delta};
+  if(delta<(closer?.delta??0))closer=pair;
+  if(delta>(farther?.delta??0))farther=pair;
+ }
+ return {...timeline,closer,farther,comparable};
 }
 function caseTimeline(a,history,rank){
  const original=a.cases[rank-1];

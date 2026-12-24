@@ -824,12 +824,18 @@ function renderEpisodeHistory(){
  $('savedEpisodeStatus').textContent='개인 이탈 이력 '+reviews.length+'건 · 최대 30건 · 저장 자료의 출처·원인 미검증';
 }
 $('saveEpisodeReview').onclick=()=>{try{if(!baseline||!pendingEpisodeReview||!range||pendingEpisodeReview.asOf!==range.end)throw Error('현재 관측 비교를 먼저 실행하세요.');episodeHistory=appendPatternEpisodeHistory(baseline,episodeHistory,series().rows,pendingEpisodeReview);renderEpisodeHistory();}catch(e){$('savedEpisodeStatus').textContent='기록 보류: '+e.message;}};
+function focusFixedDate(date){
+ const row=Array.from($('fixedCaseRows').rows).find(tr=>tr.cells[0].textContent===date);
+ if(row){row.tabIndex=-1;row.focus();}
+}
 function renderCaseTimeline(){
+ const links=$('fixedChangeLinks');
+ links.replaceChildren();
  const select=$('fixedCaseSelect'),root=$('fixedCaseRows');
  root.replaceChildren();
  if(!baseline?.cases.length){$('fixedCaseDetail').hidden=true;return;}
  $('fixedCaseDetail').hidden=false;
- const {rows,missing,nearest,farthest}=fixedCaseTimeline(baseline,fixedTrackingHistory,Number(select.value));
+ const {rows,missing,nearest,farthest,closer,farther,comparable}=fixedCaseTimeline(baseline,fixedTrackingHistory,Number(select.value));
  const number=x=>x===null?'—':fmt(x,3);
  const selection={initial:'최초',retained:'유지',returned:'재선택',left:'선택 제외',absent:'미선택 지속'};
  const reason={'missing-or-ineligible':'원본 구간 미확보','missing-features':'특징자료 누락','cycle-mismatch':'경영주기 조건 불일치','wave-mismatch':'파동 조건 불일치','outcome-path-changed':'후속 가격경로 변경 · 비교 보류','source-path-changed':'가격경로 불일치'};
@@ -842,6 +848,22 @@ function renderCaseTimeline(){
   root.append(tr);
  }
  $('fixedCaseSummary').textContent='최초 포함 최단 거리 '+number(nearest.distance)+' ('+nearest.date+') · 최장 거리 '+number(farthest.distance)+' ('+farthest.date+') · 미확인 '+missing+'회';
+ if(rows.length<2)return;
+ const hint=document.createElement('p');
+ hint.textContent=!comparable?'인접한 저장 기록 간 비교 가능한 거리 없음':
+  '인접한 저장 기록 '+comparable+'쌍 비교 · '+(closer||farther?'동률은 첫 구간 표시 · 선택하면 종료일로 이동':'모두 같은 거리');
+ links.append(hint);
+ for(const [label,pair] of [['최대 거리 감소',closer],['최대 거리 증가',farther]]){
+  if(!pair)continue;
+  const button=document.createElement('button');
+  button.type='button';
+  const change=Math.abs(pair.delta);
+  button.textContent=label+' '+(change<0.001?'0.001 미만':number(change))+' · '+pair.from+' ~ '+pair.to;
+  button.dataset.end=pair.to;
+  button.onclick=()=>focusFixedDate(pair.to);
+  links.append(button);
+ }
+
 }
 $('fixedCaseSelect').onchange=renderCaseTimeline;
 function renderCohortChanges(){
@@ -888,8 +910,7 @@ function renderCohortChanges(){
     b.onclick=()=>{
      $('fixedCaseSelect').value=String(rank);
      renderCaseTimeline();
-     const row=Array.from($('fixedCaseRows').rows).find(tr=>tr.cells[0].textContent===(gap?.first??x.date));
-     if(row){row.tabIndex=-1;row.focus();}
+     focusFixedDate(gap?.first??x.date);
     };
    }
   }

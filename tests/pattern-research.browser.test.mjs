@@ -169,6 +169,13 @@ test('research page loads public fixture, changes horizons, suppresses unavailab
  assert.equal(await page.locator('#frozenPathRows tr').count(),0);assert.equal(await page.locator('#frozenEpisodeRows tr').count(),0);assert.equal(await page.locator('#frozenPathChart svg').count(),0);await page.locator('#reviewFrozenPath').click();const secondFrozenDate=await page.locator('#windowEnd').inputValue();assert.equal(await frozenRows.count(),Math.min(observationIndex.get(secondFrozenDate)-1536,frozenHorizon));assert.equal(await frozenRows.last().getAttribute('data-observed-date'),frozenThrough(secondFrozenDate));await page.locator('#comparePattern').click();assert.match(await page.locator('#trackingHistoryStatus').innerText(),/비교기록 2건/);assert.equal(await page.locator('#fixedTrackingRows tr').count(),fixedCount*2);
  assert.equal(await page.locator('#fixedCaseSelect').inputValue(),String(fixedCount));
  assert.equal(await page.locator('#fixedCaseRows tr').count(),3);
+ const jumps=page.locator('#fixedChangeLinks button');
+ assert.match(await page.locator('#fixedChangeLinks').innerText(),/인접한 저장 기록/);
+ for(const jump of await jumps.all()){
+  const target=await jump.getAttribute('data-end');
+  await jump.click();
+  assert.equal(await page.locator('#fixedCaseRows tr:focus td').first().innerText(),target);
+ }
  assert.equal(await page.locator('#fixedTo option').count(),2);
  const intervalStart=page.locator('#fixedFrom');
  assert.equal(await intervalStart.inputValue(),'');
@@ -194,10 +201,14 @@ test('research page loads public fixture, changes horizons, suppresses unavailab
  assert.match(await page.locator('#trackingStatus').textContent(),/입력 중인 날짜/);
  assert.notEqual(await page.locator('#caseCount').inputValue(),restoreCount);
  await page.locator('#windowStart').fill(restoreStart);
+ await page.locator('#window').selectOption('20');
+ assert.notEqual(await page.locator('#windowStart').inputValue(),restoreStart);
 
  await page.locator('#restorePattern').click();
  assert.equal(await page.locator('#caseCount').inputValue(),restoreCount);
  assert.equal(await page.locator('#windowEnd').inputValue(),restoreEnd);
+ assert.equal(await page.locator('#windowStart').inputValue(),restoreStart);
+ assert.equal(await page.locator('#window').inputValue(),'custom');
  assert.equal(await page.locator('#trackLaterAnalyses').isChecked(),false);
  assert.equal(await page.locator('#comparePattern').isDisabled(),true);
  assert.equal(await page.locator('#trackingHistoryRows').textContent(),preserved);

@@ -81,6 +81,14 @@ test('fixed case timeline separates search membership and distance, without brid
  assert.deepEqual(x.rows.map(r=>r.previousDelta),[null,8,null,null,2]);
  assert.deepEqual(x.rows.map(r=>r.initialDelta),[0,8,null,-1,1]);
  assert.deepEqual([x.nearest.date,x.farthest.date,x.missing],['2026-04-07','2026-02-07',1]);
+ assert.equal(x.comparable,2);
+ assert.equal(x.closer,null);
+ assert.deepEqual(x.farther,{from:a.queryEnd,to:history[0].queryEnd,delta:8});
+ const repeats=history.map((entry,i)=>({...entry,rows:[{...entry.rows[0],status:'rescored',currentDistance:[1,1,0,0][i]}]}));
+ const y=fixedCaseTimeline(a,repeats,1);
+ assert.equal(y.comparable,4);
+ assert.deepEqual(y.closer,{from:a.queryEnd,to:history[0].queryEnd,delta:-1});
+ assert.equal(y.farther,null);
  assert.throws(()=>fixedCaseTimeline(a,history,2));
  assert.throws(()=>fixedCaseTimeline(a,history.reverse(),1));
 });
