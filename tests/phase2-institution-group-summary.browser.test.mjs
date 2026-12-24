@@ -99,6 +99,8 @@ test('institution group summary on actual page, unit filter and consent reset at
  await matchedGroups.locator(':scope > summary').click();
  await matchedGroups.locator('[data-matched-target] > summary').click();
  assert.match(await matchedGroups.innerText(),/공통 표본 0개 그룹.*공통 표본 중앙값 산출 보류.*동시 발표 교체/s);
+ await matchedGroups.locator('summary').filter({hasText:'동시 발표 교체'}).click();
+ assert.match(await matchedGroups.innerText(),/이전 전제 · 미입력.*현재 전제 · 미입력.*원문 제목 동일/s);
  await diff.getByText(/동일 ID 변경 · c/).click();
  assert.match(await diff.innerText(),/전망값 · 105 → 110/);
  assert.match(await p.locator('#institutionGroupRows').innerText(),/115 포인트/);

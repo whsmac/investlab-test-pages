@@ -1,4 +1,4 @@
-import {readTargetDisplayPacket,afterInstitutionTarget} from './phase2-institution-outlook.mjs';
+import {premiseWording,readTargetDisplayPacket,afterInstitutionTarget} from './phase2-institution-outlook.mjs';
 import {summarizeInstitutionGroups} from './phase2-institution-group-summary.mjs';
 import {parseResearchInstant as instant} from './phase2-common-contracts.mjs';
 
@@ -51,7 +51,7 @@ export function compareInstitutionPackets(previous,current,options){
   const {target,scenario,baseDate,baseValue}=b??a;
   // Matching counts can conceal a return to an older release or a desk change.
   const prior=new Map(a?.comparedStatements.map(s=>[s.groupId,s]));
-  if(a&&b&&old.size&&now.size)matched.push(matchedScope(a,b,prior));
+  if(a&&b&&old.size&&now.size)matched.push(matchedScope(a,b,prior,before.rows,after.rows));
   for(const next of b?.comparedStatements??[]){
    const prev=prior.get(next.groupId);
    if(!prev)continue;
@@ -69,7 +69,7 @@ export function compareInstitutionPackets(previous,current,options){
 }
 
 // Compare file contents, not a time series of verified revisions.
-function matchedScope(a,b,prior){
+function matchedScope(a,b,prior,oldRows,newRows){
  const members=[],excluded=[];
  for(const next of b.comparedStatements){
   const prev=prior.get(next.groupId);
@@ -80,16 +80,24 @@ function matchedScope(a,b,prior){
   if(order<0)reasons.push('older');
   if(order===0&&(prev.statementId!==next.statementId||prev.value!==next.value))reasons.push('same-time');
   if(order!==0&&prev.statementId===next.statementId)reasons.push('redated');
-  if(reasons.length)excluded.push({prev,next,reasons});
-  else members.push({prev,next});
+  const old=oldRows.get(prev.statementId),now=newRows.get(next.statementId);
+  const wording=premiseWording([old,now]);
+  const evidence={wording,previousText:old.scenarioCondition??null,currentText:now.scenarioCondition??null,
+   titleChanged:old.sourceTitle!==now.sourceTitle,urlChanged:old.sourceUrl!==now.sourceUrl};
+  if(reasons.length)excluded.push({prev,next,reasons,evidence});
+  else members.push({prev,next,evidence});
  }
  for(const rows of [members,excluded])rows.sort((x,y)=>x.next.groupId.localeCompare(y.next.groupId));
- function middle(side){
-  if(members.length<2)return null;
-  const values=members.map(x=>x[side].value).sort((x,y)=>x-y),i=Math.floor(values.length/2);
+ function middle(side,sample=members){
+  if(sample.length<2)return null;
+  const values=sample.map(x=>x[side].value).sort((x,y)=>x-y),i=Math.floor(values.length/2);
   return values.length%2?values[i]:values[i-1]/2+values[i]/2;
  }
+ const exact=members.filter(x=>x.evidence.wording==='same');
+ const wording={same:exact.length,different:members.filter(x=>x.evidence.wording==='different').length,
+  missing:members.filter(x=>x.evidence.wording==='missing').length,
+  previous:middle('prev',exact),current:middle('next',exact)};
  const {target,precision,scenario,baseDate,baseValue}=b;
- return {target,precision,scenario,baseDate,baseValue,members,excluded,
+ return {target,precision,scenario,baseDate,baseValue,members,excluded,wording,
   fullPrevious:a.median,fullCurrent:b.median,previous:middle('prev'),current:middle('next')};
 }

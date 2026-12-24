@@ -106,10 +106,19 @@ function showMatched(out,matched,unit){
   add(panel,'summary',s.target+' · '+s.scenario+basis+' · 공통 표본 '+s.members.length+'개 그룹');
   add(panel,'p','전체 중앙값 '+value(s.fullPrevious)+' → '+value(s.fullCurrent));
   add(panel,'p','공통 표본 중앙값 '+value(s.previous)+' → '+value(s.current));
-  for(const {prev,next,reasons:held} of [...s.members,...s.excluded]){
+  const w=s.wording;
+  add(panel,'p','공통 표본 내 전제 문구 · 일치 '+w.same+'개 · 다름 '+w.different+'개 · 미입력 포함 '+w.missing+'개');
+  add(panel,'p','전제 문구 일치 표본 중앙값 '+value(w.previous)+' → '+value(w.current));
+  add(panel,'p','각 기관의 이전·현재 문구를 그대로 비교합니다. 기관 간 전제가 같거나 원문이 검증됐다는 의미는 아닙니다.');
+  for(const {prev,next,reasons:held,evidence} of [...s.members,...s.excluded]){
    const row=add(panel,'details');
    add(row,'summary',next.groupId+' · '+(held?'제외 · '+held.map(k=>reasons[k]).join(' · '):'포함'));
    for(const [label,x] of [['이전',prev],['현재',next]])add(row,'p',[label,x.institution,x.statementId,x.publishedAt,value(x.value)].join(' · '));
+   add(row,'p','전제 문구 · '+({same:'일치',different:'다름',missing:'미입력 포함'})[evidence.wording]);
+   for(const [label,text] of [['이전',evidence.previousText],['현재',evidence.currentText]]){
+    add(row,'p',label+' 전제 · '+(text??'미입력')).style.whiteSpace='pre-wrap';
+   }
+   add(row,'p','원문 제목 '+(evidence.titleChanged?'변경':'동일')+' · 원문 주소 '+(evidence.urlChanged?'변경':'동일'));
   }
  }
 }

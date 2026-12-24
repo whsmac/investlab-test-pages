@@ -247,3 +247,17 @@ test('27-29 partial coverage counts a held scope as received and deduplicates re
  assert.deepEqual(registryScopeCoverage([],['a']),{counts:[],complete:0,partial:0,absent:null});
  assert.equal(JSON.stringify(r).includes('outside'),false);
 });
+test('27-29 wording comparison is within group and missing premises never count as exact',()=>{
+ const old=[{...a,scenarioCondition:'x'},{...b,scenarioCondition:'y'},{...a,id:'c',groupId:'g3',value:90}];
+ const now=old.map(x=>({...x}));
+ now[0].sourceTitle='new title';
+ now[1].sourceUrl='https://example.org/new';
+ const [x]=diff(old,now).matched;
+ assert.deepEqual(x.wording,{same:2,different:0,missing:1,previous:110,current:110});
+ assert.equal(x.members[0].evidence.titleChanged,true);
+ assert.equal(x.members[1].evidence.urlChanged,true);
+ now[0].scenarioCondition='X';
+ const [y]=diff(old,now).matched;
+ assert.deepEqual(y.wording,{same:1,different:1,missing:1,previous:null,current:null});
+ assert.equal(y.current,100);
+});
