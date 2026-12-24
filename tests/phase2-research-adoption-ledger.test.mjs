@@ -84,3 +84,36 @@ test('first-use effects reproduce the full fresh cohort and omit repeated or mis
  assert.equal(falsePositiveRateReduction===null,partial.timing.untouched.events===1);
  assert.equal(partial.outcome,'insufficient');
 });
+test('an omitted signal cannot turn a known non-event into a new outcome',()=>{
+ const p=secondReview();p.attempts[0].evidence.ablation.evidence=[];
+ const [a,b]=run(p).attempts;
+ assert.equal(a.holdout.n,0);
+ assert.equal(b.timing.reuse.length,0);
+ assert.equal(b.timing.untouched.n,2);
+ assert.deepEqual(b.timing.noPriorOutcome,{n:0,events:0});
+ assert.deepEqual(b.timing.priorOutcomes.map(x=>x.anchor),['2024-01-16','2024-01-23']);
+ assert.equal(b.timing.priorOutcomes[1].matches.length,5);
+ assert.equal(b.timingChecksPassed,false);
+ assert.ok(b.reasons.includes('previously-known-outcome'));
+ assert.equal(b.outcome,'insufficient');
+});
+test('missing outcome does not create exposure, and different indices stay separate',()=>{
+ const p=secondReview();p.attempts[0].evidence.warning.observations.pop();
+ const b=run(p).attempts[1];
+ assert.deepEqual(b.timing.noPriorOutcome,{n:1,events:0});
+ assert.deepEqual(b.timing.priorOutcomes,[]);
+ const q=secondReview();q.attempts[0].evidence.ablation.evidence.pop();
+ const e=q.attempts[1].evidence;e.warning.plan.ticker='SPX';
+ for(const r of [...e.forecast.forecasts,...e.forecast.observations])r.ticker='SPX';
+ assert.deepEqual(run(q).attempts[1].timing.noPriorOutcome,{n:2,events:1});
+});
+test('known excluded and scored exposures are not subtracted twice',()=>{
+ const p=secondReview(),third=structuredClone(p.attempts[1]);
+ p.attempts[0].evidence.ablation.evidence.pop();
+ third.id='third';third.reviewedAt='2024-02-05T00:00:00Z';p.attempts.push(third);
+ p.history.push(event(3,'review',{attemptId:'third',recordedAt:'2024-02-06T00:00:00Z'}));
+ const b=run(p).attempts[2];
+ assert.equal(b.timing.reuse.length,2);assert.equal(b.timing.priorOutcomes.length,1);
+ assert.equal(b.timing.noPriorOutcome.n,0);
+ assert.equal(b.timing.priorOutcomes[0].matches[0].attemptId,'attempt');
+});

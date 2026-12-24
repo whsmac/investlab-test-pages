@@ -20,7 +20,7 @@ export function reviewResearchAdoptionLedger(p,{consent=false,asOf}={}){
  const original=registry(p.registry),c=p.candidate;
  req(exact(c,['id','signalId','definitionHash','baselineModelId','candidateModelId','proposedVersion','proposedParametersHash','registeredAt','hypothesis'])&&[c.id,c.signalId,c.baselineModelId,c.candidateModelId,c.proposedVersion].every(tok)&&hash(c.definitionHash)&&hash(c.proposedParametersHash)&&instant(c.registeredAt)!==null&&instant(c.registeredAt)<=now&&note(c.hypothesis)&&!original.coreIds.includes(c.signalId)&&original.models.some(m=>m.id===c.baselineModelId)&&!original.models.some(m=>m.id===c.candidateModelId),'candidate must remain separate from declared existing models');
  req(Array.isArray(p.attempts)&&p.attempts.length<=10&&Array.isArray(p.history)&&p.history.length<=100&&new TextEncoder().encode(JSON.stringify(p)).length<=8000000,'bounded local ledger');
- const baseline=original.models.find(m=>m.id===c.baselineModelId),attempts=new Map(),seen=new Map();let prev=instant(c.registeredAt);
+ const baseline=original.models.find(m=>m.id===c.baselineModelId),attempts=new Map(),seen=new Map(),knownExcluded=new Map();let prev=instant(c.registeredAt);
  for(const a of p.attempts){
   req(exact(a,['id','reviewedAt','evidence'])&&tok(a.id)&&!attempts.has(a.id)&&instant(a.reviewedAt)!==null&&instant(a.reviewedAt)>prev&&instant(a.reviewedAt)<=now,'ordered review attempts');prev=instant(a.reviewedAt);
   const e=a.evidence;
@@ -48,6 +48,21 @@ export function reviewResearchAdoptionLedger(p,{consent=false,asOf}={}){
    const matches=planned.get(z.anchor).filter(date=>dates.has(date)).map(date=>({date,...dates.get(date)}));
    if(matches.length)reuse.push({anchor:z.anchor,matches});
   }
+  // A warning outcome may already be visible even when a forecast or signal
+  // was missing. Keep that exposure separate from scored observations.
+  const excluded=knownExcluded.get(result.ticker)??new Map(),priorOutcomes=[];
+  for(const z of current){
+   if(z.split!=='holdout')continue;
+   const matches=planned.get(z.anchor).filter(date=>excluded.has(date)).map(date=>({date,...excluded.get(date)}));
+   if(matches.length)priorOutcomes.push({anchor:z.anchor,matches});
+  }
+  for(const z of result.audit){
+   if(!z.warningOutcomeKnown||z.status==='included')continue;
+   for(const date of planned.get(z.anchor)){
+    if(!excluded.has(date))excluded.set(date,{attemptId:a.id,anchor:z.anchor,split:z.split,status:z.status});
+   }
+  }
+  knownExcluded.set(result.ticker,excluded);
   // Keep the first known exposure even after several studies reuse a date.
   for(const z of current)for(const date of planned.get(z.anchor)){
    if(!dates.has(date))dates.set(date,{attemptId:a.id,split:z.split,anchor:z.anchor});
@@ -56,6 +71,9 @@ export function reviewResearchAdoptionLedger(p,{consent=false,asOf}={}){
   // Descriptive only. Excluding exposed windows cannot rescue a failed gate.
   const exposed=new Set(reuse.map(r=>r.anchor));
   const fresh=current.filter(z=>z.split==='holdout'&&!exposed.has(z.anchor));
+  const previouslyKnown=new Set(priorOutcomes.map(x=>x.anchor));
+  const unseen=fresh.filter(x=>!previouslyKnown.has(x.anchor));
+  const noPriorOutcome={n:unseen.length,events:unseen.filter(x=>x.actualWarningEvent).length};
   const untouched={
    n:fresh.length,
    events:fresh.filter(z=>z.actualWarningEvent).length,
@@ -70,14 +88,15 @@ export function reviewResearchAdoptionLedger(p,{consent=false,asOf}={}){
    recallChange:average(fresh.filter(z=>z.actualWarningEvent),z=>z.warningChange),
    falsePositiveRateReduction:average(fresh.filter(z=>!z.actualWarningEvent),z=>-z.warningChange)
   };
-  const timing={untouched,firstUseEffects,registeredByLock:instant(c.registeredAt)<=instant(e.design.lockedAt),
+  const timing={priorOutcomes,noPriorOutcome,untouched,firstUseEffects,registeredByLock:instant(c.registeredAt)<=instant(e.design.lockedAt),
    developmentKnown:result.atLock.n,reuse,holdoutReused:reuse.map(z=>z.anchor)};
   const closed=Date.parse(e.design.holdoutTo+'T00:00:00Z')+86400000<=instant(a.reviewedAt);
-  const timingChecksPassed=timing.registeredByLock&&timing.developmentKnown===development.n&&!reuse.length;
+  const timingChecksPassed=timing.registeredByLock&&timing.developmentKnown===development.n&&!reuse.length&&!priorOutcomes.length;
   const reasons=[];
   if(!timing.registeredByLock)reasons.push('late-registration');
   if(timing.developmentKnown!==development.n)reasons.push('late-development');
   if(reuse.length)reasons.push('reuse');
+  if(priorOutcomes.length)reasons.push('previously-known-outcome');
   if(!closed)reasons.push('open-holdout');
   for(const s of [development,holdout]){
    if(s.n<s.planned)reasons.push(s.split+'-missing');

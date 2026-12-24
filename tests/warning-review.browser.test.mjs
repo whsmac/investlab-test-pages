@@ -227,6 +227,23 @@ test('warning cohort UI, missing data, simulation, clear and privacy',async()=>{
  assert.match(await basis.innerText(),/첫 사용 구간 · 방향 일치율 증가 .*Brier 감소 .*포착률 증가 .*오경보율 감소/s);
  assert.match(await basis.innerText(),/처음 사용한 검증 구간 2건.*재사용 0건.*평균 절대오차 감소 5[.]50*%p/s);
  assert.match(await basis.innerText(),/개발 표본 부족.*검증 표본 부족.*평균 절대오차 감소.*포착률 증가.*오경보율 감소/s);
+ {
+  const prior=ledger(),next=structuredClone(prior.attempts[0]);
+  next.id='second';next.reviewedAt='2024-02-03T00:00:00Z';
+  next.evidence.design.designHash='b'.repeat(64);
+  prior.attempts[0].evidence.ablation.evidence.pop();
+  prior.attempts.push(next);
+  prior.history.push({...prior.history[0],sequence:2,attemptId:'second',recordedAt:'2024-02-04T00:00:00Z'});
+  await p.locator('#wrFile').setInputFiles(file(prior));
+  const second=p.locator('[data-research-attempt=second]');
+  await second.locator(':scope > summary').click({timeout:6000});
+  await second.locator('[data-attempt-evidence] > summary').click();
+  assert.match(await second.innerText(),/급락 여부가 확인된 구간과 중첩.*모두 빼면 0건/s);
+  const details=second.locator('[data-prior-outcome="2024-01-23"]');
+  await details.locator('summary').click();
+  assert.match(await details.innerText(),/관측일 5개.*2024-01-24.*이전 평가 attempt.*2024-01-28/s);
+  assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);
+ }
  assert.equal(await split.count(),0);
  await p.locator('#wrConsent').uncheck();assert.equal(await split.count(),0);assert.equal(await p.locator('#wrFile').isDisabled(),true);
  assert.equal(await attempt.count(),0);

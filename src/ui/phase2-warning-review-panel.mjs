@@ -401,7 +401,7 @@ function renderResearchHistory(r){
   line(box,'summary',a.reviewedAt+' · '+researchIndexLabel(a.ticker)+' · '+outcomes[a.outcome]);
   line(box,'p',(a.mode==='historical-simulation'?'과거 모의':'발행 입력자료')+' · 설계 고정 시점까지 등록 '+(a.timing.registeredByLock?'예':'아니요'));
   line(box,'p','설계 고정 당시 개발 결과 '+a.timing.developmentKnown+'/'+a.development.n+'건 · 검증 기간 종료 '+(a.closed?'예':'아니요')+' · 표본 기준 '+(a.coverage?'충족':'미달'));
-  line(box,'p','앞선 검토와 같은 지수의 결과 관측일이 겹치는 검증 기간 '+a.timing.holdoutReused.length+'건 · 중복이 없어도 독립성 미확인');
+  line(box,'p','앞선 성과 계산과 같은 지수의 결과 관측일이 겹치는 검증 기간 '+a.timing.holdoutReused.length+'건 · 중복이 없어도 독립성 미확인');
   if(a.timing.holdoutReused.length)line(box,'p','중복 기간 기준일 '+a.timing.holdoutReused.join(', '));
   for(const s of [a.development,a.holdout]){
    const title=s.split==='development'?'개발':'검증';
@@ -436,6 +436,7 @@ function renderAttemptEvidence(parent,a){
  const box=line(parent,'details','');box.dataset.attemptEvidence=a.id;
  box.style.overflowWrap='anywhere';
  const labels={'late-registration':'설계 고정 후 등록','late-development':'고정 시점 개발 결과 미확보',
+  'previously-known-outcome':'이전 평가에서 제외됐으나 급락 여부가 확인된 구간과 중첩',
   reuse:'앞선 검토의 관측일 재사용','open-holdout':'검증 기간 미종료',
   'development-missing':'개발 기간 누락','holdout-missing':'검증 기간 누락',
   'development-small':'개발 표본 부족','holdout-small':'검증 표본 부족','undefined-metric':'산출 불가 지표 존재'};
@@ -450,12 +451,22 @@ function renderAttemptEvidence(parent,a){
   line(box,'p',metrics[x.key]+' · '+format(x.before)+' → '+format(x.after)+' · '+state[x.direction]+(x.reversal?' · 방향 반전':''));
  }
  const fresh=a.timing.untouched;
- line(box,'p','이 검토 이력에서 처음 사용한 검증 구간 '+fresh.n+'건 · 급락 '+fresh.events+'건 · 재사용 '+a.timing.reuse.length+'건');
+ line(box,'p','이 검토 이력에서 성과 계산에 처음 사용한 검증 구간 '+fresh.n+'건 · 급락 '+fresh.events+'건 · 재사용 '+a.timing.reuse.length+'건');
  line(box,'p','처음 사용한 구간의 평균 절대오차 감소 '+(fresh.maeImprovement===null?'미산출':num(fresh.maeImprovement)+'%p')+' · 참고용이며 재사용 판정은 유지됩니다.');
  const f=a.timing.firstUseEffects;
  const rate=v=>v===null?'미산출':num(100*v)+'%p';
  line(box,'p','첫 사용 구간 · 방향 일치율 증가 '+rate(f.directionRateImprovement)+' · Brier 감소 '+(f.brierImprovement===null?'미산출':num(f.brierImprovement)));
  line(box,'p','급락 '+fresh.events+'건의 포착률 증가 '+rate(f.recallChange)+' · 비급락 '+(fresh.n-fresh.events)+'건의 오경보율 감소 '+rate(f.falsePositiveRateReduction));
+ const {priorOutcomes,noPriorOutcome}=a.timing;
+ line(box,'p','기존 성과 표본과 이전에 급락 여부가 확인된 제외 표본을 모두 빼면 '+noPriorOutcome.n+'건 · 급락 '+noPriorOutcome.events+'건입니다. 독립성은 확인되지 않았습니다.');
+ for(const r of priorOutcomes){
+  const item=line(box,'details','');item.dataset.priorOutcome=r.anchor;
+  line(item,'summary',r.anchor+' · 앞서 결과가 확인된 제외 구간과 겹친 관측일 '+r.matches.length+'개');
+  for(const m of r.matches){
+   const split=m.split==='development'?'개발':m.split==='holdout'?'검증':'구간 밖 또는 경계';
+   line(item,'p',m.date+' · 이전 평가 '+m.attemptId+' · '+split+' 기준일 '+m.anchor);
+  }
+ }
  for(const r of a.timing.reuse){
   const item=line(box,'details','');
   line(item,'summary',r.anchor+' 검증 구간 · 재사용 관측일 '+r.matches.length+'개');
