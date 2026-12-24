@@ -3,7 +3,7 @@ import {researchIndexLabel} from './phase2-research-display.mjs';
 import {overviewPatternLink} from '../analysis/overview-case-reopen.mjs';
 import {researchModelDefinition} from '../analysis/phase2-model-definitions.mjs';
 import {compareCaseVolume,overviewCaseList,readOverviewCase,CASE_MA_PERIODS} from '../analysis/overview-case-detail.mjs';
-import {drawTrackerChart} from './pilot-tracker-chart.mjs';
+import {anchoredRangeRenderer,mountEventRange} from './phase2-event-range-chart.mjs';
 import {MARKET_INDEX_NAMES} from '../analysis/market-overview.mjs';
 import {attachSharedLookup} from './shared-knowledge-lookup-panel.mjs';
 const el=(t,s)=>{const e=document.createElement(t);if(s!==undefined)e.textContent=s;return e;};
@@ -55,8 +55,28 @@ export function renderOverviewCaseChooser(root,snapshot,overview,{sample=false}=
    attachSharedLookup(link,'08',{ticker:d.ticker,cutoff:r.end,triggerId:'moCaseKnowledge'});
    document.body.append(dialog);
    close.onclick=()=>dialog.close();dialog.addEventListener('close',()=>dialog.remove(),{once:true});dialog.showModal();
-   drawTrackerChart(comparison,d.comparison,[{key:'historical',label:'과거 사례',color:'#e9b66e'},{key:'current',label:'현재 비교 구간',color:'#80b6ff'}],{title:'기준 종가 100 비교',selectedIndex:d.anchorIndex,markers:[{date:'D0',label:'비교 기준'}],onSelect:x=>{point.textContent=x.date+' · 과거 '+x.pastDate+' / 현재 '+(x.currentDate??'관측 없음');}});
-   drawTrackerChart(actual,d.actual,[{key:'close',label:sample?'가상 종가':'관측 종가'},...CASE_MA_PERIODS.map(n=>({key:'ma'+n,label:n+'일선'}))],{title:'과거 사례 종가 및 이동평균 (포인트)',onPlot:sample?null:statementTracker(d.actual,{ticker:d.ticker}),researchDates:true,selectedIndex:d.anchorIndex,markers:[{date:r.end,label:'과거 비교 종료일'}]});
+   mountEventRange(comparison,d.comparison,[
+    {key:'historical',label:'과거 사례',color:'#e9b66e'},
+    {key:'current',label:'현재 비교 구간',color:'#80b6ff'}
+   ],{
+    title:'기준 종가 100 비교',markers:[{date:'D0',label:'비교 기준'}],
+    onSelect:x=>{point.textContent=x.date+' · 과거 '+x.pastDate+' / 현재 '+(x.currentDate??'관측 없음');}
+   },{
+    coordinateMode:'ordered',coordinateLabel:'비교 관측점',renderChart:anchoredRangeRenderer('D0'),
+    description:'표시 구간을 바꿔도 기준 종가 100은 D0에 고정됩니다. D+는 과거 사례만 표시합니다.'
+   });
+   mountEventRange(actual,d.actual,[
+    {key:'close',label:sample?'가상 종가':'관측 종가'},
+    ...CASE_MA_PERIODS.map(n=>({key:'ma'+n,label:n+'일선'}))
+   ],{
+    title:'과거 사례 종가 및 이동평균 (포인트)',researchDates:true,
+    markers:[{date:r.end,label:'과거 비교 종료일'}]
+   },{
+    renderChart:anchoredRangeRenderer(r.end,sample?null:visible=>statementTracker(visible,{
+     ticker:d.ticker,through:d.actual.at(-1).date,prices:d.actual
+    })),
+    description:'과거 종가와 이동평균의 표시 범위만 바뀝니다. 사례 종료일과 계산된 이동평균은 유지됩니다.'
+   });
    close.focus();
   }catch{status.textContent='선택 사례 자료 검증 실패 · 다른 사례 또는 자료 확인';}
  };

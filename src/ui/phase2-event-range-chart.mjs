@@ -9,6 +9,16 @@ export function calendarRangeRows(from,to){
  if(n>12000)throw Error('그래프 달력 범위 12,000일 이하 필요');
  return Array.from({length:n},(_,i)=>({date:new Date(start+i*86400000).toISOString().slice(0,10)}));
 }
+// Keep the original reference coordinate when a chart is cropped. Never move its marker to an edge.
+export function anchoredRangeRenderer(reference,plotForRows){
+ return (surface,visible,series,options)=>{
+  const anchor=visible.findIndex(row=>row.date===reference);
+  drawTrackerChart(surface,visible,series,{
+   ...options,selectedIndex:anchor<0?null:anchor,
+   onPlot:plotForRows?plotForRows(visible):options.onPlot
+  });
+ };
+}
 export function mountEventRange(root,rows,series,options,{initialStart,initialEnd,coordinateMode='calendar',renderChart=drawTrackerChart,onEmpty=()=>{},coordinateLabel='입력 관측점 (결측 포함)',description='조회 범위만 변경됩니다. 후보 탐색·목록 조건은 유지됩니다. 표시점은 선택한 집중연구 범위 내 후보에 한합니다.'}={}){
  root.replaceChildren();if(!rows.length){root.textContent='조회 가능한 관측자료 없음';onEmpty();return;}
  const n=rows.length,ordinal=coordinateMode==='ordered',findRange=ordinal?rangeByCoordinates:rangeByDates;
