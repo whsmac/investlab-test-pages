@@ -23,3 +23,28 @@ test('original-list consent, strict schema, unique numbering and safe URLs fail 
   assert.throws(()=>reviewOriginalReportList(x,{consent:true}));
  }
 });
+
+import {HANSUK_REPORT_CAPTURE} from '../src/analysis/phase2-hansuk-report-capture-20261225.mjs';
+import {reviewCapturedOriginalList} from '../src/analysis/phase2-institution-report-capture.mjs';
+test('Hansuk 27-24 supplied 26 numbered titles and literal prefixes, no fabricated links or completed rights',()=>{
+ const source=HANSUK_REPORT_CAPTURE,r=reviewCapturedOriginalList(source,{consent:true});
+ assert.deepEqual(r.rows.map(v=>v.number),Array.from({length:26},(_,i)=>i+1));
+ assert.equal(r.declaredRows,26);assert.equal(r.visiblePrefixes,26);assert.equal(r.declaredLinks,0);assert.equal(r.fullUrlVerifiedCount,0);
+ assert.deepEqual(r.missingLinkPositions,r.rows.map(v=>v.number));
+ assert.equal(r.attachmentCount,1);assert.equal(r.rows[0].attachments[0].title,'블랙록 차트팩');
+ assert.equal(r.rows[8].sectionLabel,'금리·AI·자산배분을 더 깊게 볼 때');
+ assert.equal(r.rows[16].sectionLabel,'기관별 관점과 자산별 전망을 더 비교할 때');
+ assert.equal(r.rows[15].providerName,'JP모건 AM 아시아판');
+ assert.equal(r.rows[25].title,'2027 Year-Ahead Outlook (공식 페이지, BofA 리서치 원본과 별개)');
+ assert.equal(r.declaredMappedRows,25);assert.equal(r.distinctSuppliedLabels,25);assert.equal(r.mappedProviderCount,23);assert.equal(r.provisionalGroups,22);assert.deepEqual(r.unmappedPositions,[17]);assert.deepEqual(r.recoveredProviderIdsAbsent,[]);
+ assert.equal(r.rows[16].providerName,'컬럼비아 스레드니들');
+ assert.ok(r.rows.every(x=>x.sourceUrl===null&&x.visibleUrlPrefix.endsWith('...')&&!x.originalVerified&&!x.rightsVerified));
+ assert.equal(r.postedDisplay,'18:19 · 2026. 12. 10.');
+ for(const k of ['registryComplete','sourceReportsVerified','rightsVerified','sourceRightsVerified','screenshotBytesVerified','automaticTransportEnabled','modelEligible','scopeComplete'])assert.equal(r[k],false);
+});
+test('capture refuses invented complete address, missing/duplicate numbers, URL-looking prefix and unauthorized review',()=>{
+ const source=HANSUK_REPORT_CAPTURE;assert.throws(()=>reviewCapturedOriginalList(source));
+ for(const mutate of [x=>x.reports[0].sourceUrl='https://example.org/report',x=>x.reports[0].visibleUrlPrefix='https://example.org/report...',x=>x.reports[0].visibleUrlPrefix='example.org/report',x=>x.reports[1].number=1,x=>x.reports.pop(),x=>x.reports[0].attachments[0].sourceUrl='https://example.org/chart',x=>x.reports[0].originalVerified=true]){
+  const copy=structuredClone(source);mutate(copy);assert.throws(()=>reviewCapturedOriginalList(copy,{consent:true}));
+ }
+});

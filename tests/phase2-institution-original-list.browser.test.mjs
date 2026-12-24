@@ -16,6 +16,17 @@ test('original list import stays separate, exact missing positions and consent c
   const baseline=await p.locator('#icStatus').textContent();assert.match(baseline,/자동수집 및 알림 미가동/);
   await upload({format:'INVESTLAB_COLLECTION_LOCAL_V1',sources:[],jobs:[],events:[]});await panel.locator('p').filter({hasText:'원본 목록 입력 없음'}).waitFor({state:'attached'});assert.equal(await p.locator('[data-original-report]').count(),0);
   await upload(list);await panel.locator('[data-original-report="1"]').waitFor();await p.locator('#icConsent').uncheck();assert.equal(await p.locator('[data-original-report]').count(),0);assert.equal(await p.locator('#icFile').isDisabled(),true);
+  await p.locator('#icOriginalReportList > summary').click();assert.equal(await p.locator('#icCapturedReportList').isDisabled(),true);
+  await p.locator('#icConsent').check();await p.locator('#icOriginalReportList > summary').click();
+  await p.locator('#icCapturedReportList').click();
+  const captured=p.locator('#icOriginalReportList');await captured.locator('[data-original-report="26"]').waitFor();
+  assert.equal(await captured.locator('[data-original-report]').count(),26);
+  assert.match(await captured.innerText(),/표시 접두부 26건 · 전체 URL 확인 0건 · 별첨 1건/);
+  assert.match(await captured.locator('[data-original-report="1"]').innerText(),/블랙록 차트팩/);
+  assert.match(await captured.locator('[data-original-report="17"]').innerText(),/컬럼비아 스레드니들.*기관 연결 미확인/s);
+  assert.match(await captured.locator('[data-original-report="26"]').innerText(),/ml.com\/articles\/outlo\.\.\./);
+  assert.equal(await captured.locator('[data-original-report] a').count(),0);
+  await p.locator('#icConsent').uncheck();assert.equal(await captured.locator('[data-original-report]').count(),0);
   assert.equal(await p.evaluate(()=>localStorage.length+sessionStorage.length),0);assert.deepEqual(errors,[]);assert.deepEqual(outside,[]);
  }finally{if(browser)await browser.close();}
 });

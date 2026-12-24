@@ -1,3 +1,5 @@
+import {HANSUK_REPORT_CAPTURE} from '../analysis/phase2-hansuk-report-capture-20261225.mjs';
+import {REPORT_CAPTURE_FORMAT,reviewCapturedOriginalList} from '../analysis/phase2-institution-report-capture.mjs';
 import {mountManualIntake,saveIntakeButton} from './institution-manual-intake.mjs';
 import {mountWatchlist} from './institution-watchlist.mjs';
 import {renderMissingReports} from './important-missing-reports.mjs';
@@ -79,18 +81,20 @@ function show(){
  }
  const recovered=summarizeRecoveredInstitutions(),legacy=line(root,'details','');line(legacy,'summary','기존 조사대상 복원 후보 ('+recovered.providerEntries+'개 항목)');
  line(legacy,'p','기존 '+recovered.initialEntries+'개 기관·부문 + 추가 '+recovered.additionalEntries+'개 항목 · 잠정 상위 그룹 '+recovered.provisionalGroups+'개 · 집중 대상 '+recovered.priorityGroups+'개 그룹. 블룸버그는 별도 필수 그룹입니다.');
- line(legacy,'p','최초 '+recovered.originalReportCountExpected+'개 보고서의 제목·원문 전체 미대조. 아래는 이전 대화 분류에서 복원한 후보이며 실제 자동수집 활성 목록에 합산하지 않습니다.');
+ line(legacy,'p','최초 '+recovered.originalReportCountExpected+'개 목록은 Hansuk 제공 전사본으로 확인 가능. 전체 URL·원문은 별도 미검증. 아래 복원 후보는 자동수집 활성 목록에 합산하지 않습니다.');
  for(const s of RECOVERED_INSTITUTIONS){const item=line(legacy,'p',s.name+(s.priorityGroup?' · 집중 대상 그룹':'')+' · 이용권한 확인 전');const link=PRIORITY_DISCOVERY_LINKS.find(x=>x.providerId===s.id);if(link){const a=line(item,'a',' 공식 자료 확인');a.href=link.url;a.target='_blank';a.rel='noopener noreferrer';}}
  line(legacy,'p','추가 연구 출처 후보: '+ADDITIONAL_RESEARCH_CANDIDATES.join(' · '));
  const orig=line(root,'details','');orig.id='icOriginalReportList';line(orig,'summary','원본 26개 보고서 목록 로컬 대조');
  line(orig,'p','아래 수집상태 연구 JSON 불러오기에서 이용권한이 허용된 기존 목록 JSON을 선택하세요. 번호·기관·제목·URL은 입력값이며 원문 검증, 실제 확보, 자동수집으로 집계하지 않습니다.');
+ const capturedButton=line(orig,'button','Hansuk 제공 26개 목록 확인');capturedButton.id='icCapturedReportList';capturedButton.type='button';capturedButton.disabled=!active()||!$('icConsent').checked;capturedButton.onclick=()=>{if(!active()||!$('icConsent').checked)return;++epoch;originalList=reviewCapturedOriginalList(HANSUK_REPORT_CAPTURE,{consent:true});show();$('icOriginalReportList').querySelector('summary').focus();};
  const schema=line(orig,'details','');line(schema,'summary','목록 파일 형식');const sample=line(schema,'pre',JSON.stringify({format:ORIGINAL_REPORT_LIST_FORMAT,listRef:'기존 목록의 출처/파일 식별',reports:[{number:1,providerId:null,providerName:'기관명',title:'보고서 제목',sourceUrl:null}]},null,2));sample.style.whiteSpace='pre-wrap';sample.style.overflowWrap='anywhere';
  if(originalList){orig.open=true;const x=originalList;
   line(orig,'p','입력 '+x.declaredRows+'/'+x.expected+'건 · URL '+x.declaredLinks+'건 · 복원 후보 연결 '+x.declaredMappedRows+'건 · 잠정 그룹 '+x.provisionalGroups+'개 · 원문 검증 '+x.originalReportsMatched+'건');
   line(orig,'p','목록 출처: '+x.listRef);
+  if(x.captured){line(orig,'p','X 게시 표시 '+x.postedDisplay+' · 사용자 전사 · 실제 캡처 파일 미대조');line(orig,'p','26개 번호·기관·제목 및 표시 접두부 '+x.visiblePrefixes+'건 · 전체 URL 확인 '+x.fullUrlVerifiedCount+'건 · 별첨 '+x.attachmentCount+'건 · 원문 미확보');line(orig,'p','기존 분류 '+x.mappedProviderCount+'개 연결 · 제공 기관 표기 '+x.distinctSuppliedLabels+'종 · 잠정 상위 그룹 '+x.provisionalGroups+'개 · 분류 미연결 '+x.unmappedPositions.join(', ')+'번 · 권리 미확인');}
   line(orig,'p','누락 번호: '+(x.missingPositions.join(', ')||'없음')+' · URL 미입력: '+(x.missingLinkPositions.join(', ')||'없음')+' · 기관 미연결: '+(x.unmappedPositions.join(', ')||'없음'));
   line(orig,'p','URL 중복 검토: '+(x.repeatedLinks.map(g=>g.join('/')).join(', ')||'없음')+' · 기관/제목 중복 검토: '+(x.repeatedTitles.map(g=>g.join('/')).join(', ')||'없음'));
-  for(const row of x.rows){const item=line(orig,'article','');item.dataset.originalReport=String(row.number);item.style.overflowWrap='anywhere';line(item,'p',row.number+'. '+row.title+' · '+row.providerName+' · '+(row.provisionalGroupId??'기관 연결 미확인')+(row.duplicateReview?' · 중복 검토':''));line(item,'p',row.sourceUrl??'URL 미입력');}
+  for(const row of x.rows){if(row.sectionLabel)line(orig,'h4',row.sectionLabel);const item=line(orig,'article','');item.dataset.originalReport=String(row.number);item.style.overflowWrap='anywhere';line(item,'p',row.number+'. '+row.title+' · '+row.providerName+' · '+(row.provisionalGroupId??'기관 연결 미확인')+(row.duplicateReview?' · 중복 검토':''));line(item,'p',row.sourceUrl??(x.captured?'전체 URL 미확인':'URL 미입력'));if(row.visibleUrlPrefix)line(item,'p','X 표시 접두부: '+row.visibleUrlPrefix);for(const a of row.attachments??[]){line(item,'p','별첨: '+a.title+' · 전체 URL 미확인');line(item,'p','X 표시 접두부: '+a.visibleUrlPrefix);}}
  }else line(orig,'p','원본 목록 입력 없음 · 원문 검증 0건');
  const d=line(root,'details','');line(d,'summary','등록 수집처 및 입력 상태 보기');
  for(const s of r.sources){line(d,'p',s.name+' · '+cadence[s.cadence]+' · '+(s.rights==='authorized'?'권리 확인 입력값 (독립 검증 전)':'자동수집 권리 미확인/제한'));}
@@ -100,7 +104,7 @@ function clear(){++epoch;packet=empty();fedStatus=null;originalList=null;$('icFi
 function reset(){watchlist.reset();$('icMissingOutlooks')?.remove();$('icConsent').checked=false;clear();}
 $('icConsent').onchange=()=>{if(!$('icConsent').checked)$('icMissingOutlooks')?.remove();clear();};
 $('icClear').onclick=()=>{$('icMissingOutlooks')?.remove();$('icConsent').checked=false;clear();};
-$('icFile').onchange=async()=>{const token=++epoch;packet=empty();fedStatus=null;originalList=null;show();try{const f=$('icFile').files[0];if(!active()||!f||!f.size||f.size>2000000||!$('icConsent').checked)throw Error('자료 이용권한 또는 파일 크기 확인');const bytes=await f.arrayBuffer();if(token!==epoch||!active()||!$('icConsent').checked)return;const raw=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));if(raw.format===ORIGINAL_REPORT_LIST_FORMAT){originalList=reviewOriginalReportList(raw,{consent:true});}else if(raw.format==='INVESTLAB_FED_STATUS_V1'){fedStatus=reviewFedStatus(raw,{consent:true,asOf:new Date().toISOString()});}else{reviewCollectionPacket(raw,{consent:true,asOf:new Date().toISOString()});packet=raw;}show();}catch(e){if(token===epoch)$('icStatus').textContent='등록 보류: '+e.message;}finally{if(token===epoch)$('icFile').value='';}};
+$('icFile').onchange=async()=>{const token=++epoch;packet=empty();fedStatus=null;originalList=null;show();try{const f=$('icFile').files[0];if(!active()||!f||!f.size||f.size>2000000||!$('icConsent').checked)throw Error('자료 이용권한 또는 파일 크기 확인');const bytes=await f.arrayBuffer();if(token!==epoch||!active()||!$('icConsent').checked)return;const raw=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));if(raw.format===ORIGINAL_REPORT_LIST_FORMAT){originalList=reviewOriginalReportList(raw,{consent:true});}else if(raw.format===REPORT_CAPTURE_FORMAT){originalList=reviewCapturedOriginalList(raw,{consent:true});}else if(raw.format==='INVESTLAB_FED_STATUS_V1'){fedStatus=reviewFedStatus(raw,{consent:true,asOf:new Date().toISOString()});}else{reviewCollectionPacket(raw,{consent:true,asOf:new Date().toISOString()});packet=raw;}show();}catch(e){if(token===epoch)$('icStatus').textContent='등록 보류: '+e.message;}finally{if(token===epoch)$('icFile').value='';}};
 function tab(){section.hidden=$('institutionTab').value!=='collection';if(section.hidden)reset();else show();}
 $('institutionTab').addEventListener('change',tab);
 new MutationObserver(records=>{if(section.hidden||records.some(r=>r.oldValue===null))reset();}).observe(section,{attributes:true,attributeFilter:['hidden'],attributeOldValue:true});

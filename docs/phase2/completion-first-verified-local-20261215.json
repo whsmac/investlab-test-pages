@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-25",
-  "verifiedDevHead": "0993cc35767a501194600f0e332fcb7353c6a3b8",
+  "verifiedDevHead": "d62cf8a69475329047d2a7799378efe98a005547",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -18389,6 +18389,128 @@
         "actualEvidence": "docs/phase2/research/decision-20261225-price-cycle-22-29.md",
         "readOnly": true
       }
+    },
+    {
+      "id": "23-179",
+      "stage": "D4",
+      "original": "초기 분석과 수정된 분석의 변경 이력 영구 보존",
+      "scope": "Hansuk 2026-12-25 승인, 기존 TEST의 전용 소유자만 조회/추가하는 판본 보존 테이블, forced RLS 및 수정·삭제·TRUNCATE 차단. 실제 기존 6개 연구/12개 초기·수정 판본 11+1 저장 및 실제 owner DB 조회, 원본과 정확 복원; 기존 테이블·권한·정책 지문 일치. 별도 동의, 기존 인증 계정, 기존 체인과 정확히 일치 시 추가, 빈 노트만 복원 UI.",
+      "remaining": [
+        "실제 인증 계정 브라우저 및 실기기 운영수용 별도; DB role/활성 세션 claim 테스트는 실제 사용자 로그인 아님. 원본 첨부는 로컬에 한정, 한 보관함 최대 500판본/행 2MB. 관리자 DDL/프로젝트 보존·백업 기간 및 무기한 가용성 자체 보증 아님.",
+        "자료 진위·작성시각 인증, 공동 공유, 모델 적용 및 운영수용 별도."
+      ],
+      "evidence": [
+        {
+          "path": "docs/sql/phase2-event-revision-archive-20261225.sql",
+          "blob": "da7f8f78458f05e42f623c3a9fd170b9cf7af894"
+        },
+        {
+          "path": "src/analysis/phase2-event-revision-archive.mjs",
+          "blob": "721f962762de8beb94ed2976e84c863203556987"
+        },
+        {
+          "path": "src/sync/event-revision-archive-store.mjs",
+          "blob": "d3825aef359b1cc55889f724d136bebe93b45e55"
+        },
+        {
+          "path": "src/ui/phase2-event-revision-store-panel.mjs",
+          "blob": "a55e7e4087e94a4e0f58b4ccf945016c807d6097"
+        },
+        {
+          "path": "src/ui/phase2-event-notebook-panel.mjs",
+          "blob": "4fb7722517dffdc48b76e72cc1f55a6bbb9f2d10"
+        },
+        {
+          "path": "market-inflection-research.html",
+          "blob": "147318c9a85fe5f363b5aecbb6a7499756ac7c45"
+        },
+        {
+          "path": "tests/phase2-approved-revision-sep.test.mjs",
+          "blob": "5a4010dfa5a3aade185ca391a5ed93490f67aac8"
+        },
+        {
+          "path": "tests/phase2-approved-revision-sep.browser.test.mjs",
+          "blob": "378c4ff4dcbc44c884ea6d75897a6fb2a6449cc1"
+        },
+        {
+          "path": "docs/phase2/research/hansuk-approval-20261225-revision-sep.md",
+          "blob": "36c477da933f06d1b449b41b67e67113af45a25c"
+        }
+      ],
+      "ci": {
+        "runId": 51683876143,
+        "jobId": 159765611184,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact d62cf8a69475329047d2a7799378efe98a005547 · related local 94/94, approved revision and SEP Chromium UI regression, Pilot 51683876045, wave 51683876064, D5 51683876072, MA 51683876130 success; actual owner-role SQL evidence in docs/phase2/research/hansuk-approval-20261225-revision-sep.md."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A"
+    },
+    {
+      "id": "27-29",
+      "stage": "D6",
+      "original": "실제 전망자료가 확보된 기관 중심으로 화면 표시; 상세조건: 정상 비교 목록에는 확보자료; 미확보 대상은 자료수집 탭에서 관리.",
+      "scope": "Hansuk 승인 FOMC SEP 2026-09-16 및 2026-12-09 원본 17쪽 PDF 실제 확보·GitHub 보존. 공식 Table 1 5개 거시 변수×5 기간, 현재·직전 판본 및 중앙값·중앙경향·범위; 72/72 수치와 3/3 미공표 교차 대조. TEST에 실제 신규 2개 원문 추출 문서 저장 및 owner SELECT exact. 정상 기관 비교·통화정책 탭은 확보 거시 전망만, 미확보는 수집 탭, 성과 미확인 및 NDX/SPX 지수 전망 분리. 발표문 명시 시각 기준 경계 표시.",
+      "remaining": [
+        "원문에 명시된 공표시각 기반 표시이며 실측 최초 HTTP 공개시각은 미확인, 과거 시점 예측 입력 적격성 별도. 참가자 중앙값은 위원회 확정 계획·시장 지수 전망이 아님.",
+        "IMF WEO 미수집, 실제 역사 성과와 다기관·자체 모델 검증 (21-14/22-11) 별도, 정기 수집 및 운영수용 불포함."
+      ],
+      "evidence": [
+        {
+          "path": "data/phase2-official-sep-table1-20261225.json",
+          "blob": "28d991b2f31e9c6f6f835bba7ccb6cd45681e845"
+        },
+        {
+          "path": "docs/phase2/research/official-sep-20261225/fomcprojtabl20260916.pdf",
+          "blob": "a375a520a1c808024d034c89a7739782facb0699"
+        },
+        {
+          "path": "docs/phase2/research/official-sep-20261225/fomcprojtabl20261209.pdf",
+          "blob": "d5472d49cd5bd91c5e25754e172ffda0d1cfa647"
+        },
+        {
+          "path": "src/analysis/phase2-official-sep-data.mjs",
+          "blob": "b3b821c59cdb2790cb5c56c252ad49181038b405"
+        },
+        {
+          "path": "src/analysis/phase2-official-sep-table1.mjs",
+          "blob": "aad1e3be34bc0aab1fd0379d6f3f2ab436576a0b"
+        },
+        {
+          "path": "src/ui/phase2-institution-official-sep-panel.mjs",
+          "blob": "c5bc8795b844d1e83808dc73a0a0fb872713a9b7"
+        },
+        {
+          "path": "src/ui/institution-outlook-page.mjs",
+          "blob": "d5d49b16bf7b359af8f178da2f57b251fda53883"
+        },
+        {
+          "path": "tests/phase2-approved-revision-sep.test.mjs",
+          "blob": "5a4010dfa5a3aade185ca391a5ed93490f67aac8"
+        },
+        {
+          "path": "tests/phase2-approved-revision-sep.browser.test.mjs",
+          "blob": "378c4ff4dcbc44c884ea6d75897a6fb2a6449cc1"
+        },
+        {
+          "path": "docs/phase2/research/hansuk-approval-20261225-revision-sep.md",
+          "blob": "36c477da933f06d1b449b41b67e67113af45a25c"
+        }
+      ],
+      "ci": {
+        "runId": 51683876143,
+        "jobId": 159765611184,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact d62cf8a69475329047d2a7799378efe98a005547 · related local 94/94, approved revision and SEP Chromium UI regression, Pilot 51683876045, wave 51683876064, D5 51683876072, MA 51683876130 success; actual owner-role SQL evidence in docs/phase2/research/hansuk-approval-20261225-revision-sep.md."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A"
     }
   ],
   "pending": [
@@ -18421,11 +18543,11 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 362,
+    "developmentCompletionVerified": 364,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 359,
-      "B": 87,
+      "A": 361,
+      "B": 85,
       "C": 60,
       "D": 29
     },
