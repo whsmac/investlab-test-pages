@@ -11,6 +11,10 @@ function action(label){
  return button;
 }
 function visible(node){
+ // A recently collapsed disclosure may still report cached layout rectangles.
+ for(let parent=node.closest('details:not([open])');parent;parent=parent.parentElement?.closest('details:not([open])')){
+  if(parent.querySelector(':scope > summary')!==node)return false;
+ }
  return node.isConnected && !node.closest('[hidden],[inert],[aria-hidden="true"],dialog')
   && node.getClientRects().length>0 && getComputedStyle(node).visibility==='visible';
 }

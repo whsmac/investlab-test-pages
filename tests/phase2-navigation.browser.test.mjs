@@ -149,6 +149,9 @@ test('seven actual navigation destinations, active label, touch size and legacy 
  const inputs=()=>content.locator('select,input,textarea').evaluateAll(ns=>ns.map(n=>n.value));
  const originalValues=await inputs();
  await openFinder.click();
+ if(file==='long-risk-research.html'&&await p.locator('#rgTicker').evaluate(n=>n.closest('details:not([open])')!==null)){
+  assert.equal(await finder.locator('[data-field="rgTicker"]').count(),0);
+ }
  const only=finder.locator('.phase2-fields-only');
  if(await only.isVisible()){
   await only.click();
@@ -156,7 +159,7 @@ test('seven actual navigation destinations, active label, touch size and legacy 
   assert.ok(await hits.count()>0,file);
   assert.ok(await hits.evaluateAll(ns=>ns.every(n=>{
    const el=document.getElementById(n.dataset.field);
-   return el?.matches('select,textarea,input[type=date],input[type=search]')&&!el.matches(':disabled,[readonly]')&&el.getClientRects().length;
+   return el?.matches('select,textarea,input[type=date],input[type=search]')&&!el.closest('details:not([open])')&&!el.matches(':disabled,[readonly]')&&el.getClientRects().length;
   })),file);
   await field.press('ArrowDown');await hits.first().press('End');
   assert.ok(await hits.last().evaluate(n=>n===document.activeElement));
