@@ -87,3 +87,32 @@ export function reviewEventSessions(board,rows,packet,{consent=false,asOf,throug
  return {periods,schedule,targets,blockers,limit,exchange:p.exchange,sourceRef:p.sourceRef,from:p.from,through:p.through,
   capturedAt:p.capturedAt,calendarVerified:false,modelEligible:false};
 }
+
+// Preserve event identity by board index, including distinct signals on the same day.
+export function alignedEventSamples(board,calendar){
+ const common=new Set(),ready=board.periods.map(({sessions,records},j)=>{
+  const period=calendar.periods[j];
+  if(!period||period.sessions!==sessions||period.checks.length!==records.length)throw Error('후속 기간 대조 불일치');
+  const indices=new Set();
+  records.forEach(({state,observation:o,ambiguous},i)=>{
+   const c=period.checks[i];
+   if(c.state==='aligned'&&!ambiguous&&state==='completed'&&o?.date===c.target&&c.target<=calendar.limit&&
+    Number.isFinite(o.returnPct)&&Number.isFinite(o.maxDrawdownPct))indices.add(i);
+  });
+  return indices;
+ });
+ for(const i of ready[0])if(ready.every(set=>set.has(i)))common.add(i);
+ function summary(records,indices){
+  const values=Array.from(indices,i=>records[i].observation);
+  const median=key=>{
+   if(!values.length)return null;
+   const a=values.map(x=>x[key]).sort((x,y)=>x-y),k=Math.floor(a.length/2);
+   return a.length%2?a[k]:a[k-1]/2+a[k]/2;
+  };
+  return {n:values.length,medianReturn:median('returnPct'),medianDrawdown:median('maxDrawdownPct'),
+   up:values.filter(x=>x.returnPct>0).length,down:values.filter(x=>x.returnPct<0).length,
+   flat:values.filter(x=>x.returnPct===0).length};
+ }
+ const periods=board.periods.map(({sessions,records},j)=>({sessions,all:summary(records,ready[j]),common:summary(records,common)}));
+ return {common,ready,periods,calendarVerified:false,modelEligible:false};
+}

@@ -232,6 +232,15 @@ test('608 custom event period and retrospective observation cutoff remain separa
  assert.match(await board.innerText(),/선택 기간 전체 거래일 일치 3건/);
  const agenda=board.locator('[data-followup-schedule="NDX"]');
  assert.match(await agenda.innerText(),/거래일 일치 18건/);
+ const samples=board.locator('[data-aligned-samples]');
+ await samples.locator('summary').click();
+ assert.match(await samples.innerText(),/6개 기간 비교 · 공통 3건/);
+ assert.equal(await samples.locator('[data-sample-period]').count(),6);
+ const lastSample=samples.locator('[data-sample-period="60"]');
+ assert.match(await lastSample.innerText(),/공통 3건 · 수익률 중앙값.*최대 낙폭 중앙값/);
+ await lastSample.getByRole('button',{name:'공통 사건 보기'}).click();
+ assert.equal(await board.locator('select').last().inputValue(),'commonOnly');
+ assert.equal(await board.locator('article').count(),3);
  const horizons=board.locator('[data-event-horizons]').first();
  await horizons.locator('summary').click();
  await horizons.locator('[data-horizon="60"]').waitFor();
@@ -248,6 +257,8 @@ test('608 custom event period and retrospective observation cutoff remain separa
  await board.locator('select').last().selectOption('all');
  await board.locator('select:not([data-target-date])').first().selectOption('60');
  await loadSessions('NASDAQ',declared.filter(d=>d!==declared[25]));
+ assert.match(await samples.textContent(),/공통 0건/);
+ assert.doesNotMatch(await lastSample.textContent(),/중앙값/);
  assert.equal(await board.locator('article').filter({hasText:'목록상 휴장일에 종가 존재'}).count(),3);
  await horizons.locator('summary').click();
  await horizons.locator('[data-horizon="60"]').waitFor();
@@ -272,6 +283,7 @@ test('608 custom event period and retrospective observation cutoff remain separa
  assert.equal(await board.locator('article').count(),3);
  await loadSessions('NYSE',declared);
  assert.equal(await agenda.textContent(),'');
+ assert.equal(await samples.count(),0);
  assert.equal(await board.locator('select').last().inputValue(),'all');
  assert.match(await sessionPanel.innerText(),/대조 보류/);
  assert.doesNotMatch(await board.innerText(),/선택 기간 전체 거래일/);

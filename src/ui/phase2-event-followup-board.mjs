@@ -1,4 +1,4 @@
-import {reviewEventSessions,isScheduled} from '../analysis/phase2-event-session-review.mjs';
+import {reviewEventSessions,isScheduled,alignedEventSamples} from '../analysis/phase2-event-session-review.mjs';
 import {MAX_SESSION_FILE_BYTES} from '../analysis/phase2-forecast-local-sessions.mjs';
 import {researchObservationPeriod} from './phase2-research-display.mjs';
 import {followupBoard} from '../analysis/phase2-event-followup-board.mjs';
@@ -45,6 +45,23 @@ function mountSessionReview(box,board,rows,through,onChange){
   }
  };
 }
+function showAlignedSamples(box,samples,fmt,choose){
+ const panel=add(box,'details');panel.dataset.alignedSamples='';
+ add(panel,'summary','같은 사건으로 6개 기간 비교 · 공통 '+samples.common.size+'건');
+ add(panel,'p','기간별 표본은 해당 기간의 거래일이 입력 목록과 일치한 사건입니다. 공통 표본은 6개 기간이 모두 일치한 사건입니다. 최근 사건은 긴 기간의 관측이 끝나지 않아 빠질 수 있습니다. 같은 날의 여러 신호는 각각 세며 독립 사건 수를 뜻하지 않습니다.');
+ for(const [j,p] of samples.periods.entries()){
+  const group=add(panel,'section');group.dataset.samplePeriod=p.sessions;
+  add(group,'h4',researchObservationPeriod(p.sessions));
+  for(const [key,label] of [['all','기간별'],['common','공통']]){
+   const a=p[key];
+   if(!a.n){add(group,'p',label+' 표본 없음');continue;}
+   add(group,'p',label+' '+a.n+'건 · 수익률 중앙값 '+fmt(a.medianReturn)+'% · 최대 낙폭 중앙값 '+fmt(a.medianDrawdown)+'% · 상승 '+a.up+'건 · 보합 '+a.flat+'건 · 하락 '+a.down+'건');
+   const b=add(group,'button',label+' 사건 보기');
+   b.type='button';b.style.minHeight='44px';
+   b.onclick=()=>choose(j,key==='all'?'alignedOnly':'commonOnly');
+  }
+ }
+}
 export function mountFollowupBoard(root,events,rows,options,{indexLabel,typeLabel,show,fmt}){
  if(!events.some(e=>e.follow?.some(f=>f.sessions===1)))return;
  const box=add(root,'details');
@@ -60,12 +77,17 @@ export function mountFollowupBoard(root,events,rows,options,{indexLabel,typeLabe
   for(const {sessions,counts:c} of board.periods){
    add(box,'p',researchObservationPeriod(sessions)+' · 완료 '+c.completed+'건 · 대기 '+c.pending+'건 · 공백 '+c.gap+'건 · 대조 보류 '+c.unmatched+'건').dataset.followupPeriod=sessions;
   }
-  let calendar=null,chosenDate=null,blocker=null;
+  let calendar=null,samples=null,chosenDate=null,blocker=null;
   const agenda=add(box,'div');
   agenda.dataset.followupSchedule=board.ticker;
+  const sampleRoot=add(box,'div');
   mountSessionReview(box,board,rows,options.through,result=>{
-   calendar=result;chosenDate=null;blocker=null;
+   calendar=result;samples=result?alignedEventSamples(board,result):null;chosenDate=null;blocker=null;
    agenda.replaceChildren();
+   sampleRoot.replaceChildren();
+   if(samples)showAlignedSamples(sampleRoot,samples,fmt,(i,key)=>{
+    period.selectedIndex=i;filter.value=key;render();status.focus();
+   });
    for(const item of filter.querySelectorAll('[data-calendar]'))item.remove();
    if(!filter.value)filter.value='all';
    if(calendar){
@@ -161,7 +183,9 @@ export function mountFollowupBoard(root,events,rows,options,{indexLabel,typeLabe
    }
    render();
   });
-  function matches(c,key){
+  function matches(c,key,index){
+   if(key==='alignedOnly')return samples.ready[period.selectedIndex].has(index);
+   if(key==='commonOnly')return samples.common.has(index);
    const scheduled=isScheduled(c,calendar.limit);
    if(key.startsWith('held-'))return !scheduled&&key==='held-'+c.state;
    if(key==='blocker')return blocker&&c.date===blocker.date&&c.state===blocker.state;
@@ -176,7 +200,7 @@ export function mountFollowupBoard(root,events,rows,options,{indexLabel,typeLabe
   for(const [value,label] of Object.entries({all:'전체',latest:'마지막 입력일 완료',afterScope:'탐색 종료일 이후 완료',...titles}))filter.add(new Option(label,value));
   const status=add(box,'p'),list=add(box,'div'),more=add(box,'button','후속 결과 더 보기');
   status.setAttribute('role','status');more.type='button';
-  const calendarFilters={blocker:'선택 문제 날짜',target:'선택 목표일',next:'첫 목표일',scheduled:'관측 예정',held:'확인 필요'};
+  const calendarFilters={alignedOnly:'기간별 일치 사건',commonOnly:'6개 기간 공통 사건',blocker:'선택 문제 날짜',target:'선택 목표일',next:'첫 목표일',scheduled:'관측 예정',held:'확인 필요'};
   for(const [state,label] of Object.entries(sessionStatus)){
    if(state!=='aligned')calendarFilters['held-'+state]=state==='pending'?'관측 기준일 미도래 · 목표일 미확정':label;
   }
@@ -209,7 +233,7 @@ export function mountFollowupBoard(root,events,rows,options,{indexLabel,typeLabe
    const p=board.periods[period.selectedIndex],key=filter.value;
    const action=calendar&&Object.hasOwn(calendarFilters,key)?key:null;
    const review=calendar?.periods[period.selectedIndex];
-   const items=p.records.map((r,i)=>({record:r,index:i,check:review?.checks[i]})).filter(({record:x,check})=>action?matches(check,action):key==='all'||x.state===key||
+   const items=p.records.map((r,i)=>({record:r,index:i,check:review?.checks[i]})).filter(({record:x,check,index})=>action?matches(check,action,index):key==='all'||x.state===key||
     key==='latest'&&x.observation?.date===board.last||
     key==='afterScope'&&x.observation?.date>board.scopeEnd);
    status.textContent='표시 대상 '+items.length+'건 · 완료 중 마지막 입력일 '+p.counts.latest+'건 · 탐색 종료일 이후 '+p.counts.afterScope+'건';

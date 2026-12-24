@@ -703,3 +703,37 @@ test('23-45 every excluded signal links to a selected interval under the same ru
  }
  assert.deepEqual(review.sampleWindows(indices.reverse(),{explain:true}),detail);
 });
+
+import {alignedEventSamples} from '../src/analysis/phase2-event-session-review.mjs';
+function followupSampleFixture(){
+ const d=rows(Array.from({length:62},(_,i)=>[100,110,99,99][i]??100));
+ const dates=d.map(x=>x.date);
+ const events=[0,1,2].map(i=>({id:'evt'+i,ticker:'NDX',date:dates[i],follow:makeFollow(d,i)}));
+ const board=followupBoard([...events,events[0]],d,{ticker:'NDX',through:dates.at(-1),scopeEnd:dates[2]});
+ const packet={format:SESSION_PACKET_FORMAT,exchange:'NASDAQ',sourceRef:'synthetic',capturedAt:'2020-01-01T00:00:00Z',from:dates[0],through:dates.at(-1),coverage:'complete-declared',sessions:dates};
+ const review=(through=dates.at(-1),sessions=dates)=>reviewEventSessions(board,d,{...packet,sessions},{consent:true,through,asOf:'2026-01-01T00:00:00Z'});
+ return {board,review,dates};
+}
+test('23-177 identical six-period cohort separates recent events and excludes retries',()=>{
+ const {board,review}=followupSampleFixture();
+ const r=alignedEventSamples(board,review());
+ assert.deepEqual([...r.common],[0,1]);
+ assert.deepEqual(r.periods.map(p=>p.all.n),[3,3,3,3,3,2]);
+ assert.ok(r.periods.every(p=>p.common.n===2));
+ const {all,common}=r.periods[0];
+ assert.deepEqual([all.up,all.flat,all.down],[1,1,1]);
+ assert.equal(all.medianReturn,0);
+ assert.ok(Math.abs(common.medianReturn)<1e-9);
+ assert.ok(Math.abs(common.medianDrawdown+5)<1e-9);
+ assert.equal(r.modelEligible,false);
+});
+test('23-177 early cutoff or a closed session never substitutes other events',()=>{
+ const {board,review,dates}=followupSampleFixture();
+ for(const calendar of [review(dates[15]),review(undefined,dates.filter((_,i)=>i!==15))]){
+  const r=alignedEventSamples(board,calendar);
+  assert.equal(r.common.size,0);
+  assert.equal(r.periods[0].all.n,3);
+  assert.equal(r.periods[0].common.medianReturn,null);
+  assert.equal(r.periods.at(-1).all.medianDrawdown,null);
+ }
+});
