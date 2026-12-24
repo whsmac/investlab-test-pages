@@ -1,4 +1,4 @@
-// Local research view; explicit selection only. No automatic notebook/alert/model or storage calls.
+// Local automatic discovery on connected data; explicit selection for research. No automatic notebook/alert/model/storage calls.
 import {priorStructuralCases,discoverStructuralRisk} from '../analysis/phase2-structural-risk-discovery.mjs';
 import {eventPeriodStart} from '../analysis/phase2-event-discovery.mjs';
 const $=id=>document.getElementById(id);
@@ -7,15 +7,23 @@ const label=t=>t==='NDX'?'나스닥100':'S&P500';
 const families={'price-shock':'가격 급락','trend-structure':'이평 추세 약화','peak-rebound':'고점·반등'};
 const kinds={'move':'변동폭','daily-ma':'일봉 이평','monthly-ma':'월봉 이평','ma-pair':'이평 교차','ma-sequence':'연속 돌파','ma-failure':'돌파 실패','ma-slope':'기울기 전환','ma-order':'배열 전환','ma-gap':'이격 확대','first-decline':'초기 조정','near-peak-deceleration':'고점 접근 둔화','rebound-failure-candidate':'반등 실패 후보','prior-low-broken':'직전 저점 이탈'};
 const fmt=v=>Number.isFinite(v)?v.toFixed(2)+'%':'미확보';
-let data=null,join=null,openResearch=null,items=[],offset=0,summary='';
+let data=null,join=null,openResearch=null,items=[],offset=0,summary='',pending=false;
 function reset(message){
  items=[];offset=0;summary='';$('structRiskOutput').replaceChildren();$('structRiskDetail').replaceChildren();
  $('structRiskPrev').disabled=$('structRiskNext').disabled=$('structRiskClear').disabled=true;
  $('structRiskStatus').textContent=message;
 }
 export function setStructuralRiskData(next,joinRows,onOpenResearch){
- data=next;join=joinRows;openResearch=onOpenResearch;reset(data?'연결 자료 · 조회를 선택하세요.':'자료 미연결');
+ data=next;join=joinRows;openResearch=onOpenResearch;
  for(const id of ['structRiskIndex','structRiskMonths','structRiskRun'])$(id).disabled=!data;
+ scheduleDiscovery();
+}
+function scheduleDiscovery(){
+ pending=!!data;
+ reset(pending?'연결 자료 · 후보 자동 발굴 대기':'자료 미연결');
+ // Only calculate while requested panel is open. A closed panel never triggers
+ // computation, storage, collection or a separate research record.
+ if(pending&&$('structRiskStudy').open)run('automatic');
 }
 function table(parent,headers){
  const wrap=append(parent,'div');wrap.className='wave-scroll';
@@ -76,7 +84,8 @@ function page(){
  $('structRiskPrev').disabled=offset===0;$('structRiskNext').disabled=offset+20>=items.length;
  $('structRiskStatus').textContent=summary+(items.length?' · 목록 '+(offset+1)+'~'+Math.min(offset+20,items.length)+' / '+items.length+'건':' · 선택 자료에서 충족 후보 없음 (위험 없음 의미 아님)');
 }
-function run(){
+function run(mode='manual'){
+ pending=false;
  reset('조회 중');
  if(!data)return reset('자료 미연결');
  try{
@@ -88,12 +97,13 @@ function run(){
      status.push(label(ticker)+' 입력 '+s.first+'~'+to+' · 연구 '+from+'~'+to+' · 충족 '+result.coverage.qualifiedGroups+' / 하락 묶음 '+result.coverage.downwardGroups+'건 · 미충족 '+result.coverage.unqualifiedGroups+'건');
    }
    items.sort((a,b)=>b.qualificationDate.localeCompare(a.qualificationDate)||a.id.localeCompare(b.id));
-   summary=status.join(' / ')+' · 원자료 독립 검증 전 · 실제 경보 아님';
+   summary='연결 자료 · '+(mode==='automatic'?'자동 발굴':'직접 조회')+' · '+status.join(' / ')+' · 원자료 독립 검증 전 · 실제 경보 아님';
    $('structRiskClear').disabled=false;page();
  }catch(e){reset('조회 보류: '+e.message);}
 }
-$('structRiskRun').onclick=run;
-$('structRiskClear').onclick=()=>reset(data?'연결 자료 · 조회를 선택하세요.':'자료 미연결');
-for(const id of ['structRiskIndex','structRiskMonths'])$(id).onchange=()=>reset(data?'조건 변경 · 다시 조회하세요.':'자료 미연결');
+$('structRiskRun').onclick=()=>run('manual');
+$('structRiskClear').onclick=()=>{pending=false;reset(data?'연결 자료 · 조회 초기화됨 (다시 조회 가능)':'자료 미연결');};
+$('structRiskStudy').addEventListener('toggle',()=>{if(pending&&$('structRiskStudy').open)run('automatic');});
+for(const id of ['structRiskIndex','structRiskMonths'])$(id).onchange=scheduleDiscovery;
 $('structRiskPrev').onclick=()=>{offset=Math.max(0,offset-20);page();};
 $('structRiskNext').onclick=()=>{if(offset+20<items.length){offset+=20;page();}};

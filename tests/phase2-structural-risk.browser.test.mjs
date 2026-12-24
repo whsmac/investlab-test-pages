@@ -16,7 +16,8 @@ test('structural risk read-only lookup, qualification-date outcome and reset on 
  const page=await c.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto(root+'market-inflection-research.html');
  await page.locator('#structRiskStudy summary').click();assert.equal(await page.locator('#structRiskRun').isDisabled(),true);
  await page.locator('#file').setInputFiles({name:'synthetic.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))});
- await page.waitForFunction(()=>!document.getElementById('structRiskRun').disabled, null, {timeout:10000}).catch(async e=>{throw Error('Fixture rejected: '+await page.locator('#status').textContent()+' / '+e.message);});assert.equal(await page.locator('#results').isVisible(),true);await page.locator('#structRiskRun').click();
+ await page.waitForFunction(()=>!document.getElementById('structRiskRun').disabled, null, {timeout:10000}).catch(async e=>{throw Error('Fixture rejected: '+await page.locator('#status').textContent()+' / '+e.message);});assert.equal(await page.locator('#results').isVisible(),true);
+ assert.match(await page.locator('#structRiskStatus').innerText(),/자동 발굴/);
  assert.match(await page.locator('#structRiskStatus').innerText(),/S&P500 자료 미확보/);
  assert.match(await page.locator('#structRiskStatus').innerText(),/실제 경보 아님/);
  const first=page.locator('#structRiskOutput button').first();assert.equal(await first.innerText(),expected[0].qualificationDate);
@@ -43,15 +44,23 @@ test('structural risk read-only lookup, qualification-date outcome and reset on 
  assert.equal(await page.locator('#erConsent').isChecked(),false);
  await page.locator('#evtTab1').click();
  await page.locator('#structRiskIndex').selectOption('SPX');assert.equal(await page.locator('#structRiskDetail').innerText(),'');
- await page.locator('#structRiskRun').click();assert.match(await page.locator('#structRiskStatus').innerText(),/자료 미확보/);
+ assert.match(await page.locator('#structRiskStatus').innerText(),/자동 발굴.*자료 미확보/);
  assert.equal(await page.locator('#structRiskOutput button').count(),0);
- await page.locator('#structRiskIndex').selectOption('NDX');await page.locator('#structRiskRun').click();assert.ok(await page.locator('#structRiskOutput button').count());
+ await page.locator('#structRiskIndex').selectOption('NDX');assert.match(await page.locator('#structRiskStatus').innerText(),/자동 발굴/);assert.ok(await page.locator('#structRiskOutput button').count());
+ await page.locator('#structRiskMonths').selectOption('12');assert.match(await page.locator('#structRiskStatus').innerText(),/자동 발굴/);
+ await page.locator('#structRiskMonths').selectOption('36');assert.equal(await page.locator('#structRiskOutput button').first().innerText(),expected[0].qualificationDate);
  await page.locator('#structRiskClear').click();assert.equal(await page.locator('#structRiskOutput').innerText(),'');
  assert.equal(await page.locator('#structRiskDetail').innerText(),'');assert.equal(await page.locator('#structRiskOpenResearch').count(),0);
+ await page.locator('#structRiskStudy summary').click();await page.locator('#structRiskStudy summary').click();assert.equal(await page.locator('#structRiskOutput button').count(),0);
+ await page.locator('#structRiskStudy summary').click();
  // Replacement invalidates old candidate and prior selected research context.
  await page.locator('#file').setInputFiles({name:'replacement.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({...data,series:{...data.series,NDX:{...data.series.NDX,rows:rows.map(x=>({...x,close:100}))}}}))});
- await page.waitForFunction(()=>document.getElementById('structRiskStatus').textContent.includes('연결 자료'));
+ await page.waitForFunction(()=>document.getElementById('structRiskStatus').textContent.includes('자동 발굴 대기'));
+ assert.equal(await page.locator('#structRiskOutput button').count(),0);
+ await page.locator('#structRiskStudy summary').click();
+ await page.waitForFunction(()=>document.getElementById('structRiskStatus').textContent.includes('자동 발굴 ·'));
  assert.equal(await page.locator('#edDetail').isHidden(),true);assert.equal(await page.locator('#epConsent').isDisabled(),true);
- await page.locator('#structRiskRun').click();assert.equal(await page.locator('#structRiskOutput button').count(),0);assert.deepEqual(errors,[]);
+ assert.equal(await page.locator('#structRiskOutput button').count(),0);assert.deepEqual(errors,[]);
+ await page.locator('#structRiskRun').click();assert.match(await page.locator('#structRiskStatus').innerText(),/직접 조회/);
  }finally{await c.close();}}}finally{await b.close();}
 });
