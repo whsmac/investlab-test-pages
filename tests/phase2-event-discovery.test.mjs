@@ -826,3 +826,39 @@ test('23-177 target at cutoff included once, prior-day targets excluded, unresol
  const empty=followupSince(board,short,alignedEventSamples(board,short),dates[3]);
  assert.equal(empty.dueEvents,0);
 });
+
+import {compareEventCalendars} from '../src/analysis/phase2-event-session-review.mjs';
+function calendarPair(){
+ const d=rows(Array.from({length:70},(_,i)=>100+i)),dates=d.map(x=>x.date);
+ const events=[0,1].map(i=>({id:'e'+i,ticker:'NDX',date:dates[i],follow:makeFollow(d,i)}));
+ const board=followupBoard(events,d,{ticker:'NDX',through:dates.at(-1),scopeEnd:dates[2]});
+ const now={format:SESSION_PACKET_FORMAT,exchange:'NASDAQ',sourceRef:'current',capturedAt:'2024-01-02T00:00:00Z',from:dates[0],through:dates.at(-1),coverage:'complete-declared',sessions:dates};
+ const prior={...now,sourceRef:'previous',capturedAt:'2024-01-01T00:00:00Z',sessions:dates.filter((_,i)=>i!==4)};
+ function compare(current,previous,through=dates.at(-1),consent=true){
+  const opts={consent:true,through,asOf:'2026-01-01T00:00:00Z'};
+  return compareEventCalendars(board,d,reviewEventSessions(board,d,current,opts),previous,{...opts,consent});
+ }
+ return {now,prior,dates,compare};
+}
+test('23-177 calendar change counts distinct events, restores only matched windows and preserves input',()=>{
+ const {now,prior,compare}=calendarPair(),copy=structuredClone([now,prior]);
+ const x=compare(now,prior);
+ assert.equal(x.events,2);assert.equal(x.total,9);
+ assert.deepEqual(x.periods.map(p=>p.counts.gained),[0,1,2,2,2,2]);
+ assert.equal(x.periods[1].changes.get(1).old.state,'closed');
+ assert.equal(x.periods[1].counts.shifted,1);
+ assert.equal(x.calendarVerified,false);assert.equal(x.modelEligible,false);
+ assert.deepEqual([now,prior],copy);
+ const reverse=compare({...now,sessions:prior.sessions},{...prior,sessions:now.sessions});
+ assert.deepEqual(reverse.periods.map(p=>p.counts.lost),[0,1,2,2,2,2]);
+});
+test('23-177 moving an upcoming date is not a completed result; invalid prior files rejected',()=>{
+ const {now,prior,dates,compare}=calendarPair();
+ const x=compare(now,prior,dates[2]);
+ assert.equal(x.total,9);assert.ok(x.periods.every(p=>p.counts.gained===0&&p.counts.lost===0));
+ assert.equal(x.periods.at(-1).counts.shifted,2);
+ assert.equal(compare(now,{...prior,sessions:dates}).total,0);
+ for(const change of [{exchange:'NYSE'},{capturedAt:now.capturedAt},{capturedAt:'2024-01-03T00:00:00Z'}])
+  assert.throws(()=>compare(now,{...prior,...change}));
+ assert.throws(()=>compare(now,prior,dates[2],false));
+});

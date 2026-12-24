@@ -160,3 +160,31 @@ export function followupSince(board,calendar,samples,after){
   readyOnly:ready.size-mixed,mixed,heldOnly:held.size-mixed,dueEvents:ready.size+held.size-mixed,
   heldWindows:periods.reduce((n,p)=>n+p.dueHeld.size,0)};
 }
+
+// Hold prices, events and observation cutoff fixed; only the submitted calendar changes.
+export function compareEventCalendars(board,rows,current,priorPacket,options){
+ const prior=reviewEventSessions(board,rows,priorPacket,options);
+ if(prior.exchange!==current.exchange||prior.limit!==current.limit||
+    parseResearchInstant(prior.capturedAt)>=parseResearchInstant(current.capturedAt))
+  throw Error('동일 거래소·기준일의 이전 확보 자료 필요');
+ const seen=new Set();
+ const periods=current.periods.map((p,j)=>{
+  const before=prior.periods[j];
+  if(before.sessions!==p.sessions||before.checks.length!==p.checks.length)throw Error('후속 기간 대조 불일치');
+  const changes=new Map(),counts={gained:0,lost:0,other:0,shifted:0};
+  p.checks.forEach((next,i)=>{
+   const old=before.checks[i];
+   if(old.state===next.state&&old.target===next.target&&old.date===next.date)return;
+   const kind=next.state==='aligned'?'gained':old.state==='aligned'?'lost':'other';
+   const shifted=Boolean(old.target&&next.target&&old.target!==next.target);
+   counts[kind]++;
+   if(shifted)counts.shifted++;
+   seen.add(i);
+   changes.set(i,{old:{...old},kind,shifted});
+  });
+  return {sessions:p.sessions,changes,counts};
+ });
+ return {periods,events:seen.size,total:periods.reduce((n,p)=>n+p.changes.size,0),
+  capturedAt:prior.capturedAt,from:prior.from,through:prior.through,sourceRef:prior.sourceRef,
+  calendarVerified:false,modelEligible:false};
+}

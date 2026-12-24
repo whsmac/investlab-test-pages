@@ -315,6 +315,26 @@ test('608 custom event period and retrospective observation cutoff remain separa
  assert.equal(await board.locator('article').count(),2);
  await priorDate.fill(declared[83]);
  assert.equal(await board.locator('article').count(),0);
+ const changes=board.locator('[data-calendar-changes]');
+ await changes.locator('summary').click();
+ const compareFile=async capturedAt=>{
+  const packet={format:'INVESTLAB_EXCHANGE_SESSIONS_LOCAL_V1',exchange:'NASDAQ',sourceRef:'prior calendar',capturedAt,coverage:'complete-declared',from:declared[0],through:declared.at(-1),sessions:declared};
+  await changes.locator('input').setInputFiles({name:'previous.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(packet))});
+ };
+ await compareFile('2020-12-31T00:00:00Z');
+ await changes.locator('[data-changed-period="60"]').click({timeout:6000});
+ assert.equal(await board.locator('[data-previous-calendar]').count(),3);
+ assert.equal(await board.locator('[data-followup-path]').count(),0);
+ assert.match(await board.locator('[data-previous-calendar]').first().innerText(),/이전 목록 · 입력 거래일 일치.*→/);
+ await compareFile('2021-01-01T00:00:00Z');
+ await changes.getByText(/이전 목록 대조 보류/).waitFor({timeout:6000});
+ assert.equal(await board.locator('[data-previous-calendar]').count(),0);
+ assert.equal(await board.locator('select').last().inputValue(),'all');
+ assert.match(await sessionPanel.innerText(),/공식 검증 전/);
+ await compareFile('2020-12-31T00:00:00Z');
+ await changes.locator('[data-changed-period="60"]').waitFor({timeout:6000});
+ await changes.getByRole('button',{name:'이전 목록 지우기'}).click();
+ assert.equal(await changes.locator('[data-changed-period]').count(),0);
  await loadSessions('NYSE',declared);
  assert.equal(await agenda.textContent(),'');
  assert.equal(await samples.count(),0);

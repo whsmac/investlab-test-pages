@@ -1,5 +1,5 @@
 import {followupPath} from '../analysis/phase2-event-discovery.mjs';
-import {reviewEventSessions,isScheduled,alignedEventSamples,followupSince} from '../analysis/phase2-event-session-review.mjs';
+import {compareEventCalendars,reviewEventSessions,isScheduled,alignedEventSamples,followupSince} from '../analysis/phase2-event-session-review.mjs';
 import {MAX_SESSION_FILE_BYTES} from '../analysis/phase2-forecast-local-sessions.mjs';
 import {researchObservationPeriod} from './phase2-research-display.mjs';
 import {followupBoard} from '../analysis/phase2-event-followup-board.mjs';
@@ -38,9 +38,10 @@ function mountSessionReview(box,board,rows,through,onChange){
    if(!f||!consent.checked||f.size>MAX_SESSION_FILE_BYTES)throw Error();
    const packet=JSON.parse(await f.text());
    if(token!==version||!box.isConnected)return;
-   const result=reviewEventSessions(board,rows,packet,{consent:consent.checked,asOf:new Date().toISOString(),through});
+   const options={consent:consent.checked,asOf:new Date().toISOString(),through};
+   const result=reviewEventSessions(board,rows,packet,options);
    status.textContent=result.exchange+' · '+result.sourceRef+' · 확보 '+result.capturedAt+' · 선언 '+result.from+' ~ '+result.through+' · 대조 기준 '+result.limit+' · 공식 검증 전';
-   onChange(result);
+   onChange(result,options);
   }catch{
    if(token===version){file.value='';status.textContent='대조 보류 · 거래소, 파일 형식, 날짜와 크기(512KB 이하)를 확인하세요.';}
   }
@@ -81,6 +82,44 @@ function showFollowupSince(root,board,calendar,samples,onChange,choose){
  }
  date.oninput=draw;draw();
 }
+function showCalendarChanges(root,board,rows,current,options,choose,onChange){
+ const panel=add(root,'details');panel.dataset.calendarChanges='';
+ add(panel,'summary','이전 거래일 목록과 후속 결과 대조');
+ add(panel,'p','같은 거래소의 이전 거래일 JSON을 선택하세요. 현재 사건과 종가를 그대로 두고 거래일 목록만 바꿔 봅니다. 실제 과거의 결과나 공식 거래소 정정을 뜻하지 않습니다.');
+ const file=add(add(panel,'label','이전 목록 선택 '),'input');file.type='file';file.accept='.json';file.style.maxWidth='100%';
+ const clear=add(panel,'button','이전 목록 지우기');clear.type='button';clear.style.minHeight='44px';
+ const status=add(panel,'p');status.setAttribute('role','status');
+ const results=add(panel,'div');
+ let version=0;
+ function reset(){
+  version++;file.value='';results.replaceChildren();status.textContent='';onChange(null);
+ }
+ clear.onclick=reset;
+ file.onchange=async()=>{
+  const f=file.files[0];reset();const token=version;
+  if(!f)return;
+  try{
+   if(f.size>MAX_SESSION_FILE_BYTES)throw Error();
+   const raw=await f.text();
+   if(token!==version||!panel.isConnected)return;
+   const x=compareEventCalendars(board,rows,current,JSON.parse(raw),options);
+   onChange(x);
+   status.textContent='달라진 사건 '+x.events+'건 · 기간별 합계 '+x.total+'건';
+   add(results,'p','이전 자료 '+x.sourceRef+' · 확보 '+x.capturedAt+' · '+x.from+' ~ '+x.through);
+   add(results,'p','목표일 이동은 두 목록에 목표일이 모두 있는 경우만 세며 다른 항목과 겹칠 수 있습니다.');
+   for(const [i,p] of x.periods.entries()){
+    if(!p.changes.size)continue;
+    const counts=p.counts;
+    add(results,'p',researchObservationPeriod(p.sessions)+' · 새로 일치 '+counts.gained+'건 · 일치 해제 '+counts.lost+'건 · 기타 변경 '+counts.other+'건 · 목표일 이동 '+counts.shifted+'건');
+    const b=add(results,'button',researchObservationPeriod(p.sessions)+' · 변경 '+p.changes.size+'건 보기');
+    b.type='button';b.dataset.changedPeriod=p.sessions;b.style.minHeight='44px';
+    b.onclick=()=>choose(i,'calendarChanged');
+   }
+  }catch{
+   if(token===version&&panel.isConnected)status.textContent='이전 목록 대조 보류 · 거래소, 확보 시각, 형식과 크기를 확인하세요.';
+  }
+ };
+}
 function showAlignedSamples(box,samples,fmt,choose){
  const panel=add(box,'details');panel.dataset.alignedSamples='';
  add(panel,'summary','같은 사건으로 6개 기간 비교 · 공통 '+samples.common.size+'건');
@@ -114,11 +153,12 @@ export function mountFollowupBoard(root,events,rows,options,{indexLabel,typeLabe
   for(const {sessions,counts:c} of board.periods){
    add(box,'p',researchObservationPeriod(sessions)+' · 완료 '+c.completed+'건 · 대기 '+c.pending+'건 · 공백 '+c.gap+'건 · 대조 보류 '+c.unmatched+'건').dataset.followupPeriod=sessions;
   }
-  let calendar=null,since=null,samples=null,chosenDate=null,blocker=null;
+  let calendar=null,comparison=null,since=null,samples=null,chosenDate=null,blocker=null;
   const agenda=add(box,'div');
   agenda.dataset.followupSchedule=board.ticker;
   const sampleRoot=add(box,'div');
-  mountSessionReview(box,board,rows,options.through,result=>{
+  mountSessionReview(box,board,rows,options.through,(result,sessionOptions)=>{
+   comparison=null;
    calendar=result;samples=result?alignedEventSamples(board,result):null;chosenDate=null;blocker=null;
    agenda.replaceChildren();
    sampleRoot.replaceChildren();
@@ -156,6 +196,13 @@ export function mountFollowupBoard(root,events,rows,options,{indexLabel,typeLabe
       render();
      }
     },choose);
+    const changed=filter.querySelector('option[value="calendarChanged"]');
+    changed.disabled=true;
+    showCalendarChanges(sampleRoot,board,rows,calendar,sessionOptions,choose,value=>{
+     comparison=value;changed.disabled=!value?.total;
+     if(changed.disabled&&filter.value==='calendarChanged')filter.value='all';
+     render();
+    });
     const s=calendar.schedule;
     add(agenda,'p','6개 기간 합계 · 사건별로 기간마다 한 번씩 집계 · 거래일 일치 '+s.aligned+'건 · 관측 예정 '+s.scheduled+'건 · 확인 필요 '+s.held+'건');
     if(s.next)add(agenda,'p','대조 기준일 이후 첫 목표일 '+s.next+' · '+s.nextCount+'건 · 입력 목록 기준이며 자동 실행되지 않습니다.');
@@ -231,6 +278,7 @@ export function mountFollowupBoard(root,events,rows,options,{indexLabel,typeLabe
    render();
   });
   function matches(c,key,index){
+   if(key==='calendarChanged')return comparison?.periods[period.selectedIndex].changes.has(index);
    if(sinceKeys.includes(key))return since?.periods[period.selectedIndex][key].has(index);
    if(Object.hasOwn(samples.cohorts,key))return samples.cohorts[key].included.has(index);
    if(key==='alignedOnly')return samples.ready[period.selectedIndex].has(index);
@@ -249,7 +297,7 @@ export function mountFollowupBoard(root,events,rows,options,{indexLabel,typeLabe
   for(const [value,label] of Object.entries({all:'전체',latest:'마지막 입력일 완료',afterScope:'탐색 종료일 이후 완료',...titles}))filter.add(new Option(label,value));
   const status=add(box,'p'),list=add(box,'div'),more=add(box,'button','후속 결과 더 보기');
   status.setAttribute('role','status');more.type='button';
-  const calendarFilters={dueHeld:'목표일 도래 후 보류',disjointReturns:'60구간 수익률 비중복',disjointPrices:'60구간 종가 비중복',existing:'이전 기준일까지 발생한 사건의 후속 결과',recent:'이전 기준일 이후 발생한 사건의 후속 결과',alignedOnly:'기간별 일치 사건',commonOnly:'6개 기간 공통 사건',blocker:'선택 문제 날짜',target:'선택 목표일',next:'첫 목표일',scheduled:'관측 예정',held:'확인 필요'};
+  const calendarFilters={calendarChanged:'거래일 목록에 따른 변경',dueHeld:'목표일 도래 후 보류',disjointReturns:'60구간 수익률 비중복',disjointPrices:'60구간 종가 비중복',existing:'이전 기준일까지 발생한 사건의 후속 결과',recent:'이전 기준일 이후 발생한 사건의 후속 결과',alignedOnly:'기간별 일치 사건',commonOnly:'6개 기간 공통 사건',blocker:'선택 문제 날짜',target:'선택 목표일',next:'첫 목표일',scheduled:'관측 예정',held:'확인 필요'};
   for(const [state,label] of Object.entries(sessionStatus)){
    if(state!=='aligned')calendarFilters['held-'+state]=state==='pending'?'관측 기준일 미도래 · 목표일 미확정':label;
   }
@@ -305,6 +353,11 @@ export function mountFollowupBoard(root,events,rows,options,{indexLabel,typeLabe
      if(check)add(line,'p',sessionStatus[check.state]+(check.date?' · '+check.date:'')+(check.target?' · 목록상 목표일 '+check.target:''));
      if(check){
       const id=items[i].index;
+      const change=comparison?.periods[period.selectedIndex].changes.get(id);
+      if(change){
+       const c=change.old;
+       add(line,'p','이전 목록 · '+sessionStatus[c.state]+(c.date?' · 확인 날짜 '+c.date:'')+' · 목표일 '+(c.target??'미확정')+(change.shifted?' → '+check.target:'')).dataset.previousCalendar='';
+      }
       eventSummary(line,id);
       if(samples.common.has(id)){
        const longest=board.periods.at(-1).records;
