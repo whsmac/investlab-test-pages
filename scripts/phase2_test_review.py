@@ -30,6 +30,29 @@ def evaluate(criteria, completed, core):
     }
 
 
+def verify_candidate_results(entry, actions, local):
+    """Bind each passed test file to a cited run on the pinned revision."""
+    evidence = entry.get("evidence")
+    runs = entry.get("results")
+    if not isinstance(evidence, list) or not isinstance(runs, list) or not runs:
+        raise ValueError("핵심 시험 후보별 실행 결과 누락")
+    expected = {"actions": actions, "local": local}
+    covered = {key: set() for key in expected}
+    for run in runs:
+        if (not isinstance(run, dict) or run.get("sha") != entry["candidateSha"]
+                or run.get("status") != "passed" or run.get("source") not in ("actions", "local")):
+            raise ValueError("핵심 시험 결과의 후보 버전·통과 상태·실행 경로 확인 필요")
+        ref = run.get("evidence")
+        files = run.get("files")
+        if (not isinstance(ref, str) or not ref.strip() or ref not in evidence
+                or not isinstance(files, list) or not files
+                or not all(isinstance(f, str) and f.strip() for f in files)):
+            raise ValueError("핵심 시험 결과 근거 또는 파일 연결 누락")
+        covered[run["source"]].update(files)
+    if covered != expected:
+        raise ValueError("핵심 시험표와 후보별 통과 파일 불일치")
+
+
 def candidate_scope(entry, items, rows):
     """Check the pinned matrix without attributing later runs to the candidate."""
     sha = entry.get("candidateSha")
@@ -52,13 +75,16 @@ def candidate_scope(entry, items, rows):
         raise ValueError("핵심 시험표 요청 누락")
     if pending & (actions | local) or (pending and entry["status"] == "passed"):
         raise ValueError("핵심 시험 실행 미확인 파일과 결과 불일치")
+    if entry["status"] == "passed":
+        verify_candidate_results(entry, actions, local)
     return {"sha": sha, "requests": len(seen), "actionsFiles": len(actions),
             "localFiles": len(local), "testedFiles": len(actions | local),
             "unconfirmedFiles": len(pending), "status": entry["status"]}
 
 
 def read_candidate(entry, items):
-    paths = entry.get("partialEvidence", [])
+    # A final matrix can be pinned independently of historical partial evidence.
+    paths = [entry["matrix"]] if entry.get("matrix") else entry.get("partialEvidence", [])
     matrices = [name for name in paths if name.endswith(".csv")]
     if len(matrices) != 1 or not all((BASE / name).is_file() for name in paths):
         raise ValueError("핵심 시험표 및 후보 근거 확인 필요")

@@ -74,6 +74,29 @@ class CandidateMatrix(unittest.TestCase):
         with self.assertRaises(ValueError):
             candidate_scope(self.entry, self.items, self.rows)
 
+    def passed_entry(self):
+        return dict(self.entry, status="passed", evidence=["run", "local-record"], results=[
+            dict(sha="a"*40, source="actions", status="passed", evidence="run", files=["one", "two"]),
+            dict(sha="a"*40, source="local", status="passed", evidence="local-record", files=["three"]),
+        ])
+
+    def test_only_same_candidate_and_linked_results_cover_matrix(self):
+        entry = self.passed_entry()
+        self.assertEqual(candidate_scope(entry, self.items, self.rows)["testedFiles"], 3)
+        for field, value in [("sha", "b"*40), ("source", "local"), ("status", "failed"),
+                             ("evidence", "unlinked"), ("files", ["one"]), ("files", []),
+                             ("files", ["one", "two", "outside"])]:
+            with self.subTest(field=field, value=value), self.assertRaises(ValueError):
+                changed = copy.deepcopy(entry)
+                changed["results"][0][field] = value
+                candidate_scope(changed, self.items, self.rows)
+
+    def test_status_alone_and_missing_local_run_cannot_promote_candidate(self):
+        entry = self.passed_entry()
+        for results in [None, [], entry["results"][:1]]:
+            with self.assertRaises(ValueError):
+                candidate_scope(dict(entry, results=results), self.items, self.rows)
+
     def test_missing_matrix(self):
         with self.assertRaises(ValueError):
             read_candidate(self.entry, self.items)
