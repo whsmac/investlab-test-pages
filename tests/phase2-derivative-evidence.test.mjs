@@ -98,3 +98,24 @@ test('16 no cross-source, mixed scope, unverified, delayed or stale fallback pai
  assert.equal(g.state,'incomplete');assert.equal(g.ES.netChange,null);assert.equal(g.ES.shortChange,50);
  assert.equal(r.modelEligible,false);assert.equal(r.operationalAlert,false);
 });
+
+test('16-3 ES and NQ history uses adjacent union dates without jumping across a missing leg',()=>{
+ const xs=[...indexPair,leg('ES',25,105,55),leg('ES',30,100,55),leg('NQ',30,70,120)];
+ const get=rows=>posReview(rows).indexPositions[0].history;
+ const history=get(xs);
+ assert.deepEqual(history,get([...xs].reverse()));
+ assert.deepEqual(history.map(x=>x.state),['missing-prior','missing-root','missing-prior','flat']);
+ assert.equal(history[2].NQ.netChange,null);
+ assert.equal(history[2].ES.netChange,0);
+ assert.equal(history[2].knownAt,null);
+ assert.equal(history[3].from,'2020-01-28');
+});
+test('16-3 all four observations must be available and verified within one source',()=>{
+ const xs=structuredClone(indexPair);
+ xs[0].availableAt='2020-01-31T20:00:00-03:00';
+ xs.push(leg('ES',29,4,2,{sourceId:'different'}),leg('ES',29,1,1,{firstAvailableVerified:false}),
+  leg('NQ',30,9,1,{availableAt:'2020-02-01T00:00:00Z'}));
+ const [a,b]=posReview(xs).indexPositions;
+ assert.equal(a.history.length,2);assert.equal(a.history[1].knownAt,'2020-01-31T23:00:00.000Z');
+ assert.equal(b.history.length,1);assert.equal(b.history[0].knownAt,null);
+});

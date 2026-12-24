@@ -166,6 +166,11 @@ test('research page loads public fixture, changes horizons, suppresses unavailab
  await positionPanel.locator('summary').first().click();
  assert.match(await positionPanel.innerText(),/순변화 방향 엇갈림/);
  assert.match(await positionPanel.innerText(),/롱 증감 \+10 · 숏 증감 -10 · 순변화 \+20/);
+ const positionHistory=positionPanel.locator('[data-position-history]');
+ await positionHistory.locator(':scope > summary').click();
+ assert.match(await positionHistory.innerText(),/관측 이력 2일 · 두 종목 비교 가능 1구간/);
+ await positionHistory.locator(':scope > div > details > summary').first().click({timeout:5000});
+ assert.match(await positionHistory.innerText(),/네 관측이 모두 가용한 시각.*ES.*순변화 -10.*NQ.*순변화 \+20/s);
  await page.locator('#dePositions tr').first().locator('summary').click();
  assert.match(await page.locator('#dePositions').innerText(),/직전 순포지션 40/);
  await page.locator('#deRoot').selectOption('ES');

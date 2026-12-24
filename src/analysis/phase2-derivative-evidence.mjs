@@ -79,16 +79,43 @@ function positionReview({latest,prior}){
   priorEvidenceRef:prior?.evidenceRef??null,longChange:diff(latest.long,prior?.long),
   shortChange:diff(latest.short,prior?.short)};
 }
-function compareIndexPositions(positions){
+const indexLeg=x=>x.scope==='futures-only'&&x.category==='asset-manager'&&['NQ','ES'].includes(x.root);
+function positionHistory(eligible){
+ const groups=new Map();
+ for(const row of eligible){
+  if(!indexLeg(row))continue;
+  if(!groups.has(row.sourceId))groups.set(row.sourceId,new Map());
+  const days=groups.get(row.sourceId);
+  if(!days.has(row.observationDate))days.set(row.observationDate,{date:row.observationDate,ES:null,NQ:null});
+  days.get(row.observationDate)[row.root]=row;
+ }
+ for(const [source,days] of groups){
+  const sorted=[...days.values()].sort((a,b)=>a.date.localeCompare(b.date));
+  const history=sorted.map((point,i)=>{
+   const prior=sorted[i-1];
+   const leg=root=>point[root]?positionReview({latest:point[root],prior:prior?.[root]??null}):null;
+   const ES=leg('ES'),NQ=leg('NQ');
+   const state=indexState(ES,NQ);
+   const comparable=['both-up','both-down','flat','opposite'].includes(state);
+   const knownAt=comparable?new Date(Math.max(...[ES,NQ].flatMap(r=>[stamp(r.availableAt),stamp(r.priorAvailableAt)]))).toISOString():null;
+   return {date:point.date,from:prior?.date??null,ES,NQ,state,knownAt};
+  });
+  groups.set(source,history);
+ }
+ return groups;
+}
+function compareIndexPositions(positions,eligible){
+ const series=positionHistory(eligible);
  const sources=new Map();
  for(const x of positions){
-  if(x.scope!=='futures-only'||x.category!=='asset-manager'||!['NQ','ES'].includes(x.root))continue;
+  if(!indexLeg(x))continue;
   if(!sources.has(x.sourceId))sources.set(x.sourceId,{sourceId:x.sourceId,ES:null,NQ:null});
   sources.get(x.sourceId)[x.root]=x;
  }
- return Array.from(sources.values(),pair=>{
-  const {ES,NQ}=pair;
-  const state=!ES||!NQ?'missing-root':
+ return Array.from(sources.values(),pair=>({...pair,state:indexState(pair.ES,pair.NQ),history:series.get(pair.sourceId)}));
+}
+function indexState(ES,NQ){
+  return !ES||!NQ?'missing-root':
    ES.observationDate!==NQ.observationDate?'different-end':
    !ES.priorDate||!NQ.priorDate?'missing-prior':
    ES.priorDate!==NQ.priorDate?'different-start':
@@ -96,8 +123,6 @@ function compareIndexPositions(positions){
    ES.netChange===0||NQ.netChange===0?'flat':
    Math.sign(ES.netChange)!==Math.sign(NQ.netChange)?'opposite':
    ES.netChange>0?'both-up':'both-down';
-  return {...pair,state};
- });
 }
 export function reviewDerivativeEvidence(raw,{consent=false,queryEnd}={}){
  req(day(queryEnd),'분석 기준일 오류');
@@ -107,7 +132,7 @@ export function reviewDerivativeEvidence(raw,{consent=false,queryEnd}={}){
  const f=eligible(p.futures),pos=eligible(p.positions),vol=eligible(p.volatility);
  const futures=pairs(f,fKey).map(({latest:r,prior:q})=>{const theory=theoreticalBasis(r,cutoff),spotOk=r.spotClose!==null&&parseResearchInstant(r.spotAvailableAt)<=cutoff&&(!r.carry||r.carry.spotFirstAvailableVerified);return {...r,spotClose:spotOk?r.spotClose:null,...(Object.hasOwn(r,'carry')?{carry:theory.status==='local-theory'?r.carry:null}:{}),priorDate:q?.observationDate??null,priceChange:diff(r.settlement,q?.settlement),volumeChange:diff(r.volume,q?.volume),oiChange:diff(r.openInterest,q?.openInterest),basis:spotOk?r.settlement-r.spotClose:null,expired:r.expiry<queryEnd,theory,priceOi:priceOi(diff(r.settlement,q?.settlement),diff(r.openInterest,q?.openInterest))};});
  const positions=pairs(pos,pKey).map(positionReview);
- const indexPositions=compareIndexPositions(positions);
+ const indexPositions=compareIndexPositions(positions,pos);
  const curves=[];for(const sourceId of new Set(f.filter(r=>r.root==='VX').map(r=>r.sourceId))){
   const a=f.filter(r=>r.root==='VX'&&r.sourceId===sourceId),date=a.map(r=>r.observationDate).sort().at(-1);
   const curve=a.filter(r=>r.observationDate===date&&r.expiry>date).sort((a,b)=>a.expiry.localeCompare(b.expiry));

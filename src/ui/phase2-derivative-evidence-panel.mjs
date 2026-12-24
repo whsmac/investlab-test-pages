@@ -1,3 +1,4 @@
+import {showAuditRows} from './directional-audit-list.mjs';
 import {readDerivativePacket,reviewDerivativeEvidence,DERIVATIVE_ROOTS} from '../analysis/phase2-derivative-evidence.mjs';
 const $=id=>document.getElementById(id),add=(p,t,s='')=>{const n=document.createElement(t);n.textContent=s;p.append(n);return n;};
 const fmt=n=>Number.isFinite(n)?n.toLocaleString('ko-KR',{maximumFractionDigits:3}):'—';
@@ -13,6 +14,28 @@ const positionStates={
  incomplete:'롱 또는 숏 수량 미확인',flat:'한쪽 이상 순변화 없음',
  opposite:'순변화 방향 엇갈림','both-up':'두 종목 순포지션 증가','both-down':'두 종목 순포지션 감소'
 };
+function showIndexHistory(article,history){
+ const box=add(article,'details');box.dataset.positionHistory='local';
+ const n=history.filter(x=>x.knownAt).length;
+ add(box,'summary','출처별 관측 이력 '+history.length+'일 · 두 종목 비교 가능 '+n+'구간');
+ add(box,'p','기준일 이전에 가용한 두 종목의 관측일을 모아 인접한 날짜끼리만 비교합니다. 둘 다 빠진 날짜와 실제 발표 주기는 확인할 수 없습니다.');
+ const view=add(box,'div');
+ box.ontoggle=()=>{
+  if(!box.open||view.childElementCount)return;
+  showAuditRows(view,[...history].reverse(),'ES·NQ 이력',(page,x)=>{
+   const row=add(page,'details');
+   add(row,'summary',(x.from?x.from+' → ':'')+x.date+' · '+positionStates[x.state]);
+   if(x.knownAt)add(row,'p','네 관측이 모두 가용한 시각 '+x.knownAt);
+   for(const k of ['ES','NQ']){
+    const r=x[k];
+    if(!r){add(row,'p',k+' · 이 날짜의 자료 없음');continue;}
+    add(row,'p',k+' · 롱 '+fmt(r.long)+' · 숏 '+fmt(r.short)+' · 순포지션 '+fmt(r.net)+' · 순변화 '+signed(r.netChange));
+    add(row,'p','공표 '+r.publishedAt+' · 가용 '+r.availableAt+' · '+r.evidenceRef);
+    if(r.priorDate)add(row,'p','직전 순포지션 '+fmt(r.priorNet)+' · 가용 '+r.priorAvailableAt+' · '+r.priorEvidenceRef);
+   }
+  },{field:'관측일',value:x=>x.date});
+ };
+}
 function showIndexReview(items,root){
  if(!items.length||root!=='all')return;
  const box=add(indexReview,'details');
@@ -36,6 +59,7 @@ function showIndexReview(items,root){
     if(r.priorDate)add(details,'p','직전 '+fmt(r.priorNet)+' · 가용 '+r.priorAvailableAt+' · '+r.priorEvidenceRef);
     add(details,'p','최근 '+fmt(r.net)+' · 가용 '+r.availableAt+' · '+r.evidenceRef);
    }
+   showIndexHistory(article,x.history);
   }
   if(items.length<=10)return;
   add(view,'p',(start+1)+'~'+Math.min(start+10,items.length)+' / '+items.length+'개 출처');
