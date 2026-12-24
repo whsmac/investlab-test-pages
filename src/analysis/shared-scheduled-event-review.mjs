@@ -54,8 +54,10 @@ export function reviewScheduledEvents(packet,{asOf,consent=false,days=7}={}){
  return {start,end,previousStart,previous,changes:structuredClone(changes),elapsed:structuredClone(elapsed),rows:structuredClone(rows),snapshot:structuredClone(snapshot),futureVersionCount:future.length,cancelledCount:latest.filter(r=>r.status==='cancelled').length,sourceVerified:false,coverageVerified:false,actualAlertsEnabled:false,modelEligible:false,notices:[]};
 }
 
-// Retrospective review of the displayed market rows only. No alert generation.
+// Retrospective review of the full selected market period. No alert generation.
 export function compareScheduledDates(packet,market,{consent=false,scheduleAsOf=market.asOf}={}){
+ req(Array.isArray(market.rows)&&(market.total===undefined||market.total===market.rows.length)&&
+  (market.offset??0)===0&&(market.omittedCount??0)===0,'일정 대조에는 전체 시장 후보가 필요합니다.');
  const asOf=market.asOf;
  reviewScheduledEvents(packet,{asOf,consent});
  req(instant(scheduleAsOf)!==null,'일정 조회시각 확인');
@@ -121,7 +123,7 @@ export function compareScheduledDates(packet,market,{consent=false,scheduleAsOf=
  return {recordedThrough,disposition,audit,events,matches,counts,priorMatches,priorVersions:new Set(priorMatches.map(x=>x.id+":"+x.version)).size,unknown:disposition.unknown,late:disposition.late,actualAlertsEnabled:false,modelEligible:false,notices:[]};
 }
 
-// One entry per displayed market candidate. Keep multiple earlier versions under one schedule.
+// One entry per market candidate. Keep multiple earlier versions under one schedule.
 function eventScheduleAudit(rows,matches,priorMatches){
  const key=x=>JSON.stringify([x.ticker,x.key]);
  const byEvent=new Map(rows.map(x=>[key(x),new Map()]));

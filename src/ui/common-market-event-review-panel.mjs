@@ -2,7 +2,7 @@ import {showAuditRows} from './directional-audit-list.mjs';
 import {compareScheduledDates} from '../analysis/shared-scheduled-event-review.mjs';
 import {researchIndexLabel} from './phase2-research-display.mjs';
 // Local event review, intentionally separate from active notices and popup controller.
-import {recentMarketEventReview} from '../analysis/shared-market-event-review.mjs';
+import {marketEventSnapshot,marketEventPage} from '../analysis/shared-market-event-review.mjs';
 import {MAX_EVENT_FILE} from '../analysis/event-claim-context.mjs';
 import {selectEventResearchCandidates} from '../analysis/shared-event-research-candidates.mjs';
 import {readSharedDemoPacket,MAX_SHARED_DEMO_BYTES} from '../analysis/shared-knowledge-lookup.mjs';
@@ -32,7 +32,7 @@ export function attachMarketEventReview(dialog){
  const compare=el('button','예정 일정과 날짜 대조');
  compare.type='button';compare.id='ceCompareDates';compare.disabled=true;
  const dates=el('div');dates.id='ceDateResults';dates.setAttribute('aria-live','polite');
- root.append(el('p','예정 시장 이벤트에서 일정 확인 후 대조할 수 있습니다. 표시된 시장 후보와 대조합니다. 일정과 시장 후보를 모두 조회한 시점 중 이른 시각까지 기록된 버전만 사용합니다.'),compare,dates);
+ root.append(el('p','예정 시장 이벤트에서 일정 확인 후 대조할 수 있습니다. 조회 기간의 전체 시장 후보와 대조합니다. 일정과 시장 후보를 모두 조회한 시점 중 이른 시각까지 기록된 버전만 사용합니다.'),compare,dates);
  let market=null,schedule=null;
  function clearDates(){
   dates.replaceChildren();
@@ -48,7 +48,7 @@ export function attachMarketEventReview(dialog){
   const audit=el('details');audit.id='ceDateAudit';
   audit.append(el('summary','일정별 대조 결과 · 전체 '+d.total+'건 중 일치 '+d.matched+'건'),
    el('p','일정 기록 마감 '+r.recordedThrough+' · 예정 시각 경과 판단 기준 '+market.asOf),
-   el('p','취소 '+d.cancelled+'건 · 시각 미상 '+d.unknown+'건 · 예정 시각 미경과 '+d.notDue+'건 · 동시·사후 기록 '+d.late+'건 · 표시 후보와 날짜 불일치 '+d.unmatched+'건'),
+   el('p','취소 '+d.cancelled+'건 · 시각 미상 '+d.unknown+'건 · 예정 시각 미경과 '+d.notDue+'건 · 동시·사후 기록 '+d.late+'건 · 전체 후보와 날짜 불일치 '+d.unmatched+'건'),
    el('p','마감 시각에 확인된 최신 버전만 일정별로 한 번 셉니다. 이전 버전 대조는 별도입니다.'));
   dates.append(audit);
   if(r.audit.length)showScheduleAudit(audit,r.audit);
@@ -121,7 +121,9 @@ export function attachMarketEventReview(dialog){
  run.onclick=async()=>{clear();const g=epoch;try{const files=[...file.files];if(!consent.checked||!files.length||files.length>6||files.some(f=>f.size>MAX_EVENT_FILE)||files.reduce((n,f)=>n+f.size,0)>6000000)throw Error('파일 개수·용량 및 이용조건 확인');run.disabled=true;
  const packets=await Promise.all(files.map(async f=>JSON.parse(await f.text())));if(g!==epoch||!dialog.open||!consent.checked)return;const now=new Date().toISOString();
  const opts={asOf:now,days:Number(days.value),consent:true,limit:30};
- const firstPage=recentMarketEventReview(packets,opts);
+ market=marketEventSnapshot(packets,opts);
+ const firstPage=marketEventPage(market,opts);
+ let offset=0;
  eventPackets=packets;reviewAt=now;
  status.textContent=firstPage.start+' ~ '+firstPage.end+' · 연구 후보 '+firstPage.total+'건 · 실제 알림 없음';
  for(const c of firstPage.coverage)result.append(el('p',researchIndexLabel(c.ticker)+' · '+c.mode+' · 자료 범위 '+c.from+' ~ '+c.to));
@@ -129,10 +131,10 @@ export function attachMarketEventReview(dialog){
  pageInfo.id='cePageInfo';pageInfo.tabIndex=-1;
  const previous=el('button','이전 후보 30건'),next=el('button','다음 후보 30건');
  previous.type=next.type='button';
- if(firstPage.total>opts.limit)result.append(el('p','일정 대조와 공동 연구자료 선택은 현재 페이지 기준입니다.'),previous,next,pageInfo);
+ if(firstPage.total>opts.limit)result.append(el('p','일정은 전체 후보와 대조합니다. 공동 연구자료는 현재 페이지의 후보에서 선택합니다.'),previous,next,pageInfo);
  result.append(list);
  function display(r){
-  market=r;clearDates();eventSelect.replaceChildren();list.replaceChildren();
+  offset=r.offset;clearDates();eventSelect.replaceChildren();list.replaceChildren();
   previous.disabled=!r.offset;next.disabled=r.offset+r.rows.length>=r.total;
   pageInfo.textContent=r.rows.length?(r.offset+1)+'~'+(r.offset+r.rows.length)+' / '+r.total+'건 · 미표시 '+r.omittedCount+'건':'후보 없음';
   for(const row of r.rows){
@@ -145,7 +147,7 @@ export function attachMarketEventReview(dialog){
  }
  function move(step){
   if(g!==epoch||!dialog.open||!consent.checked)return;
-  display(recentMarketEventReview(packets,{...opts,offset:market.offset+step}));
+  display(marketEventPage(market,{...opts,offset:offset+step}));
   pageInfo.focus();
  }
  previous.onclick=()=>move(-opts.limit);next.onclick=()=>move(opts.limit);
@@ -156,7 +158,7 @@ export function attachMarketEventReview(dialog){
 }
 
 function showScheduleAudit(root,records){
- const reasons={matched:'날짜 일치',cancelled:'취소',unknown:'예정 시각 미상',notDue:'예정 시각 미경과',late:'동시·사후 기록',unmatched:'표시 후보와 날짜 불일치'};
+ const reasons={matched:'날짜 일치',cancelled:'취소',unknown:'예정 시각 미상',notDue:'예정 시각 미경과',late:'동시·사후 기록',unmatched:'전체 후보와 날짜 불일치'};
  const reason=el('select'),label=el('label','일정 대조 사유 ');
  reason.id='ceScheduleReason';
  reason.append(new Option('전체',''));
@@ -176,7 +178,7 @@ function showScheduleAudit(root,records){
     el('p','일정 ID '+x.id+' · 기록 '+x.recordedAt),
     el('p','한국 예정일 '+x.scheduledDate+' · 뉴욕 날짜 '+(x.nyDate??'시각 미상으로 환산 보류')),
     el('p','예정 시각 '+(x.scheduledAt??'미확인')+' · 출처 '+x.sourceUrl));
-   if(x.pairs)item.append(el('p','표시 시장 후보와 일치 '+x.pairs+'쌍'));
+   if(x.pairs)item.append(el('p','전체 시장 후보와 일치 '+x.pairs+'쌍'));
    appendScheduleLineage(item,x.versions);
    parent.append(item);
   },{field:'한국 예정일',value:x=>x.scheduledDate});
@@ -196,13 +198,13 @@ function showEventScheduleAudit(parent,events){
  }
  label.append(filter);
  const output=el('div');
- root.append(el('summary','시장 후보별 일정 대조 · 현재 페이지 '+events.length+'건'),
+ root.append(el('summary','시장 후보별 일정 대조 · 전체 '+events.length+'건'),
   el('p','예정 직전의 이전 버전과 최신 버전을 분리합니다. 같은 일정의 이전 버전이 여럿이어도 일정 ID는 한 번만 셉니다. 날짜 일치로 실제 발표나 영향을 판단할 수 없습니다.'),label,output);
  parent.append(root);
  function draw(){
   output.replaceChildren();
-  for(const e of events){
-   if(filter.value&&filter.value!==e.state)continue;
+  const selected=events.filter(e=>!filter.value||filter.value===e.state);
+  showAuditRows(output,selected,'시장 후보',(target,e)=>{
    const item=el('details');item.dataset.marketState=e.state;
    item.append(el('summary',researchIndexLabel(e.ticker)+' · '+e.title+' · 관측 '+e.observationDate+' · 확인 '+e.confirmationDate+' · '+states[e.state]));
    item.ontoggle=()=>{
@@ -215,8 +217,8 @@ function showEventScheduleAudit(parent,events){
      for(const x of s.prior)panel.append(el('p',line('이전',x)));
     },{field:'일정 ID',value:s=>s.id,search:true});
    };
-   output.append(item);
-  }
+   target.append(item);
+  },{field:'확인일',value:e=>e.confirmationDate});
  }
  filter.onchange=draw;draw();
 }

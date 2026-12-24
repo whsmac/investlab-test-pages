@@ -16,3 +16,40 @@ test('25-50 confirmation order and cutoff are preserved on every displayed page'
  assert.equal(recentMarketEventReview(packets,{...opt,offset:3}).omittedCount,3);
  for(const offset of [-1,0.5,'2'])assert.throws(()=>recentMarketEventReview(packets,{...opt,offset}));
 });
+
+import {compareScheduledDates,SCHEDULED_EVENTS_FORMAT} from '../src/analysis/shared-scheduled-event-review.mjs';
+test('25-50 schedule comparison cannot silently treat a partial market page as the full period',()=>{
+ const market=recentMarketEventReview([make()],{...opt,limit:1});
+ const packet={format:SCHEDULED_EVENTS_FORMAT,records:[]};
+ assert.throws(()=>compareScheduledDates(packet,market,opt),/전체 시장 후보/);
+});
+
+import {marketEventSnapshot,marketEventPage} from '../src/analysis/shared-market-event-review.mjs';
+test('25-50 full-period comparison reaches past 100, with prior cancellation separate and both tickers counted once',()=>{
+ const day=i=>new Date(Date.parse('2024-01-15')-i*86400000).toISOString().slice(0,10);
+ const packets=['NDX','SPX'].map(ticker=>({...make(ticker,'decline'),events:Array.from({length:55},(_,i)=>{
+  const date=day(54-i);
+  return {id:'DD-'+date,kind:'decline',observation_date:date,context_cutoff_date:date};
+ })}));
+ const market=marketEventSnapshot(packets,{...opt,days:90});
+ const date=day(54);
+ const first={id:'old',title:'합성 일정',category:'monetary-policy',version:1,scheduledDate:date,scheduledAt:date+'T12:00:00Z',recordedAt:date+'T11:00:00Z',sourceUrl:'https://example.com/calendar',status:'scheduled'};
+ const prior={...first,id:'cancel'};
+ const packet={format:SCHEDULED_EVENTS_FORMAT,records:[first,prior,{...prior,version:2,status:'cancelled',recordedAt:date+'T13:00:00Z'}]};
+ assert.equal(market.total,110);
+ assert.throws(()=>marketEventSnapshot(packets,{...opt,consent:false}));
+ const result=compareScheduledDates(packet,market,opt);
+ assert.equal(result.disposition.matched,1);
+ assert.equal(result.disposition.cancelled,1);
+ assert.equal(result.disposition.unmatched,0);
+ assert.equal(result.counts.both,2);
+ assert.equal(result.priorMatches.length,2);
+ assert.equal(result.events.filter(x=>x.state==='both').length,2);
+ assert.equal(result.actualAlertsEnabled,false);
+ for(const offset of [0,30,60,90]){
+  const page=marketEventPage(market,{offset});
+  assert.deepEqual(page.rows,market.rows.slice(offset,offset+30));
+  assert.throws(()=>compareScheduledDates(packet,page,opt),/전체 시장 후보/);
+ }
+ assert.deepEqual(compareScheduledDates(packet,market,opt),result);
+});
