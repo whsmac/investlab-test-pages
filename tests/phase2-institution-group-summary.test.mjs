@@ -236,3 +236,14 @@ test('27-29 suppress rebased, re-dated and conflicting same-time values from mat
  const pct=[a,b].map(x=>({...x,baseDate:'2023-12-20',baseValue:110,unit:'return_pct'}));
  assert.deepEqual(diff(pct,pct.map(x=>({...x,baseValue:105})),{unit:'return_pct'}).matched,[]);
 });
+
+import {registryScopeCoverage} from '../src/analysis/phase2-institution-group-summary.mjs';
+test('27-29 partial coverage counts a held scope as received and deduplicates registered desks',()=>{
+ const scopes=[{received:new Set(['outside','a','b']),eligible:new Set(['outside','a'])},
+  {received:new Set(['b']),eligible:new Set(['b'])}];
+ const r=registryScopeCoverage(scopes,['a','b','c','c']);
+ assert.deepEqual(r,{counts:[{index:0,comparable:1,review:1,missing:1},{index:1,comparable:1,review:0,missing:2}],
+  complete:1,partial:1,absent:1});
+ assert.deepEqual(registryScopeCoverage([],['a']),{counts:[],complete:0,partial:0,absent:null});
+ assert.equal(JSON.stringify(r).includes('outside'),false);
+});

@@ -1,8 +1,9 @@
+import {showAuditRows} from './directional-audit-list.mjs';
 import {watchFormat,readWatchlist,watchFields} from '../analysis/institution-watchlist.mjs';
 import {storedRevisionDetails} from '../analysis/phase2-stored-institution-revisions.mjs';
 import {drawStoredRevisions} from './stored-revision-chart.mjs';
 import {mountPacketDiff} from './institution-packet-diff-panel.mjs';
-import {visibleInstitutionComparisons,institutionCoverage,institutionScopeOptions,classifyInstitutionScope} from '../analysis/phase2-institution-group-summary.mjs';
+import {registryScopeCoverage,visibleInstitutionComparisons,institutionCoverage,institutionScopeOptions,classifyInstitutionScope} from '../analysis/phase2-institution-group-summary.mjs';
 import {reviewCollectionPacket} from '../analysis/phase2-institution-collection.mjs';
 import {researchIndexLabel} from './phase2-research-display.mjs';
 import {institutionPublicationSince} from '../analysis/shared-compose-context.mjs';
@@ -906,6 +907,30 @@ function showRegistryHolds(panel,scopes,registry){
  }
  render();
 }
+function showRegistryCoverage(root,scopes,registry,selectScope){
+ if(scopes.length<2||!registry.size)return;
+ const r=registryScopeCoverage(scopes,registry);
+ const box=line(root,'details','');box.id='institutionRegistryCoverage';
+ box.style.overflowWrap='anywhere';
+ line(box,'summary','조회 조건 '+scopes.length+'개 · 전부 입력 '+r.complete+'개 그룹 · 일부 입력 '+r.partial+'개 그룹 · 전체 미입력 '+r.absent+'개 그룹');
+ line(box,'p','현재 파일에서 확인되는 목표·시나리오·기준별 입력 여부입니다. 수치 비교 보류도 입력으로 셉니다. 각 기관이 모든 조건의 전망을 발표했다고 가정하지 않습니다.');
+ const choice=line(line(box,'label','조건 보기 '),'select','');
+ for(const [value,text] of [['missing','미입력 있음'],['review','비교 보류 있음'],['all','전체']])choice.add(new Option(text,value));
+ if(!r.counts.some(x=>x.missing))choice.value='all';
+ const view=line(box,'div','');
+ choice.onchange=()=>{
+  view.replaceChildren();
+  const rows=r.counts.filter(x=>choice.value==='all'||x[choice.value]>0);
+  if(!rows.length){line(view,'p','해당 조건 없음');return;}
+  showAuditRows(view,rows,'등록 그룹별 입력 현황',(parent,x)=>{
+   const title=scopeTitle(scopes[x.index]);
+   const b=line(parent,'button',title+' · 비교 가능 '+x.comparable+' · 보류 '+x.review+' · 미입력 '+x.missing);
+   b.type='button';b.style.minHeight='48px';b.style.whiteSpace='normal';b.style.overflowWrap='anywhere';
+   b.onclick=()=>selectScope(x.index);
+  },{field:'목표·시나리오',value:x=>scopeTitle(scopes[x.index]),search:true});
+ };
+ choice.onchange();
+}
 function showScopeCounts(latest,groups,asOf,parent=$('institutionGroupSummary'),archiveLabel=null){
  const box=line(parent,'section','');box.id='institutionScopeCounts';
  line(box,'h4','모니터링 대상과 입력된 전망 비교');
@@ -922,6 +947,9 @@ function showScopeCounts(latest,groups,asOf,parent=$('institutionGroupSummary'),
   if(r.registration){
    const scopes=institutionScopeOptions(latest,groups,{archive:!!archiveLabel,scorable:archiveLabel?null:records});
    const registry=new Set(sources.map(s=>s.groupId));
+   showRegistryCoverage(out,scopes,registry,index=>{
+    filter.value=String(index);updateScope();filter.focus();
+   });
    const filter=line(line(out,'label','등록 명단 대조 범위 '),'select','');
    filter.id='institutionRegistryScope';filter.style.maxWidth='100%';
    filter.add(new Option('조회 조건 전체',''));

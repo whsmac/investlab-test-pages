@@ -119,3 +119,21 @@ export function visibleInstitutionComparisons(latest,groups){
  return groups.filter(g=>g.comparedStatements.some(x=>ids.has(x.statementId))||
   g.exclusionDetails.some(x=>x.statementIds.some(id=>ids.has(id))));
 }
+
+// Count only observed comparison scopes. Do not infer which forecasts ought to exist.
+export function registryScopeCoverage(scopes,registered){
+ const registry=new Set(registered);
+ const seen=new Map();
+ const counts=scopes.map((s,index)=>{
+  let received=0,comparable=0;
+  for(const group of s.received){
+   if(!registry.has(group))continue;
+   seen.set(group,(seen.get(group)??0)+1);
+   received++;
+   if(s.eligible.has(group))comparable++;
+  }
+  return {index,comparable,review:received-comparable,missing:registry.size-received};
+ });
+ const complete=[...seen.values()].filter(n=>n===scopes.length).length;
+ return {counts,complete,partial:seen.size-complete,absent:scopes.length?registry.size-seen.size:null};
+}
