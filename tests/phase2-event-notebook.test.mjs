@@ -953,3 +953,41 @@ test('23-93 shared market links support old links and exact new number; conflict
  assert.throws(()=>marketEventResearchLink('NDX',{...events[0],date:'2024-01-06'}));
  assert.equal(parseMarketEventResearchLink('#compose=12'),null);
 });
+
+test('23-178 new notebook declarations automatically compare with last process, keep pending across revisions and revoke',async()=>{
+ const {notebookEvidenceReview}=await import('../src/analysis/phase2-notebook-evidence-review.mjs');
+ const p=base(),event=reviewNotebook(p,opts).records.find(r=>r.id==='recent').event;
+ const source={...ev('base-source'),indicatorId:null,observedDate:'2023-12-31'};
+ const stages=Object.fromEntries(['structure','early','compound','trigger','spread','recovery'].map(k=>[k,{status:'unknown',note:null,evidenceIds:[]}]));
+ stages.early={status:'hypothesis',note:'synthetic',evidenceIds:[source.id]};
+ const packet={format:'INVESTLAB_EVENT_PROCESS_LOCAL_V1',eventId:event.id,ticker:event.ticker,eventDate:event.date,caseType:'unknown',evidence:[source],stages};
+ const processRef={version:1,asOf:'2024-04-01T00:00:00Z',packet};
+ const linked=attachNotebookProcess(p,{researchId:'recent',event,processRef,recordedAt:'2024-04-02T00:00:00Z'},opts);
+ const {indicatorId,observedDate,...baseSource}=source;
+ const inputs=[
+  {...baseSource,id:'same',claimType:'opinion'},
+  {...baseSource,id:'same-source-counter',stance:'contradicts'},
+  {...baseSource,id:'other-source-counter',sourceUrl:'https://example.org/other',stance:'contradicts'},
+  {...baseSource,id:'context',sourceVersion:'v2',stance:'context'},
+  ev('domain'),
+  {...ev('other-domain'),domainId:'R05'},
+  {...baseSource,id:'time-different',sourceVersion:'v3',availableAt:'2024-01-02T00:00:00Z'}
+ ];
+ const added=appendNotebook(linked,entry('recent',3,'append',{recordedAt:'2024-04-03T00:00:00Z',evidence:inputs}),opts);
+ const frozen=JSON.stringify(added),read=p=>notebookEvidenceReview(reviewNotebook(p,opts).records,{consent:true});
+ const review=read(added);
+ assert.equal(review.pendingCount,6);assert.equal(review.linkedCount,1);assert.equal(review.withoutBaseline,1);
+ assert.deepEqual(review.rows.map(x=>x.status),['linked-declaration','source-stance-conflict','opposed-declaration','same-claim-context','domain-only','new-unlinked','same-claim-context']);
+ assert.deepEqual(review.rows.map(x=>x.stages),[['early'],['early'],['early'],['early'],[],[],['early']]);
+ assert.equal(review.rows[1].availableAt,null);assert.equal(review.automaticCausalAnalysis,false);assert.equal(review.sourceVerified,false);
+ assert.equal(JSON.stringify(added),frozen);
+ const revised=structuredClone(processRef);revised.version=2;revised.asOf='2024-04-04T00:00:00Z';
+ revised.packet.evidence.push({...inputs[2],indicatorId:null,observedDate:'2023-12-31'});
+ revised.packet.stages.early.evidenceIds.push(inputs[2].id);
+ const newer=attachNotebookProcess(added,{researchId:'recent',event,processRef:revised,recordedAt:'2024-04-04T00:00:00Z'},opts);
+ const next=read(newer);assert.equal(next.pendingCount,5);assert.equal(next.linkedCount,2);assert.equal(next.rows[2].baselineNotebookVersion,4);assert.equal(next.rows[2].status,'linked-declaration');
+ assert.equal(next.rows[1].status,'source-stance-conflict');assert.equal(read(JSON.parse(JSON.stringify(newer))).pendingCount,5);
+ const completed=appendNotebook(newer,entry('recent',5,'complete',{recordedAt:'2024-04-05T00:00:00Z'}),opts);
+ assert.equal(read(completed).rows[1].recordStatus,'completed');
+ assert.deepEqual(notebookEvidenceReview(reviewNotebook(completed,opts).records).rows,[]);
+});

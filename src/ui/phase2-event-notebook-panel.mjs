@@ -1,3 +1,4 @@
+import {mountNotebookEvidenceReview} from './phase2-notebook-evidence-review.mjs';
 import {REGISTER_FORMAT,readNumberRegister} from '../analysis/notebook-number-register.mjs';
 import {mountNumberRegister} from './notebook-number-register-panel.mjs';
 import {eventSources,currentEventSource} from '../analysis/notebook-event-sources.mjs';
@@ -17,12 +18,14 @@ let packet=emptyNotebook(),event=null,observations=null,epoch=0,view=null,draftT
 let attachmentDraft=null,attachmentEpoch=0;
 const summaryListeners=new Set();
 export function onNotebookSummaryChange(listener){summaryListeners.add(listener);return ()=>summaryListeners.delete(listener);}
-function emitSummaryChange(){renderFollowOverview();renderHistoricalArchive();renderNotebookMeeting();for(const listener of summaryListeners)listener();}
+function emitSummaryChange(){evidenceReview.update(view?.records??[], $('nbConsent').checked);renderFollowOverview();renderHistoricalArchive();renderNotebookMeeting();for(const listener of summaryListeners)listener();}
 const opts=()=>({consent:$('nbConsent').checked,asOf:new Date().toISOString()});
 let marketInputs=()=>[];
 const overview=document.createElement('details');
 overview.id='nbFollowOverview';overview.style.overflowWrap='anywhere';
 $('nbSummary').after(overview);
+const evidenceReview=mountNotebookEvidenceReview(overview);
+evidenceReview.update([],false);
 overview.ontoggle=()=>{if(overview.open)renderFollowOverview();};
 function renderFollowOverview(limit=25){
  overview.replaceChildren();

@@ -21,3 +21,16 @@ test('394-395 paired cash stress preserves assumptions and shows both opportunit
 
 test('800 original and changed cash percentages, exact asymmetric cash proportions and return rates',()=>{const r=compareCashStress({total:100000000,cash:10000000,targetCashPct:25,magnitudePct:25});assert.equal(r.up.originalCashPct,10);assert.equal(r.up.targetCashPct,25);assert.equal(r.down.cashChange,15000000);assert.equal(r.down.originalProfit,-22500000);assert.equal(r.down.newProfit,-18750000);assert.equal(r.down.originalReturnPct,-22.5);assert.equal(r.down.newReturnPct,-18.75);assert.equal(r.down.profitDifference,3750000);assert.equal(r.up.profitDifference,-3750000);const no=compareCashStress({total:300,cash:100,targetCashPct:100/3,magnitudePct:50});assert.ok(Math.abs(no.down.profitDifference)<1e-10);const all=compareCashStress({total:100,cash:100,targetCashPct:0,magnitudePct:100});assert.equal(all.down.newEnd,0);assert.equal(all.up.newEnd,200);assert.equal(all.down.originalEnd,100);});
 import './phase2-horizon-research.test.mjs';
+
+test('shared index-only contract keeps every horizon, ordered exact endpoints, zero and null',async()=>{
+ const {scenarioIndexSnapshot}=await import('../src/analysis/phase2-scenario-index-contract.mjs');
+ const assumptions=[{scenario:'pessimistic',indexReturnPct:-100},{scenario:'optimistic',indexReturnPct:10000},{scenario:'base',indexReturnPct:0}];
+ for(const ticker of ['NDX','SPX'])for(const [months,targetDate] of [[3,'2024-02-29'],[6,'2024-05-30'],[12,'2024-11-30'],[24,'2025-11-30'],[36,'2026-11-30']]){
+  const input={ticker,baseDate:'2023-11-30',months,indexLevel:1234.567,assumptions},r=scenarioIndexSnapshot(input);
+  assert.equal(r.targetDate,targetDate);assert.deepEqual(r.rows.map(x=>x.indexEndpoint),[1234.567*(1+10000/100),1234.567,0]);
+  assert.deepEqual(scenarioIndexSnapshot({...input,indexLevel:null}).rows.map(x=>x.indexEndpoint),[null,null,null]);
+  assert.deepEqual(scenarioIndexSnapshot({...input,assumptions:assumptions.map(x=>x.scenario==='base'?{...x,indexReturnPct:null}:x)}).rows.map(x=>x.indexReturnPct),[10000,null,-100]);
+ }
+ const input={ticker:'NDX',baseDate:'2024-01-31',months:3,indexLevel:1,assumptions};
+ for(const change of [{indexLevel:0},{months:9},{ticker:'X'},{assumptions:[...assumptions.slice(0,2),{scenario:'base',indexReturnPct:10001}]},{assumptions:[...assumptions.slice(0,2),{scenario:'base',indexReturnPct:-101}]}])assert.throws(()=>scenarioIndexSnapshot({...input,...change}));
+});

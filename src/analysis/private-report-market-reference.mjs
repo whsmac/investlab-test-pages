@@ -1,7 +1,7 @@
 // Personal report only. Preserve the existing producer's values; do not issue a
 // forecast, infer missing models, transfer portfolios or accept shared demo files.
 import {compactReportOverviewSnapshot,validateReportOverviewSnapshot} from './shared-report-overview-reference.mjs';
-import {buildLongScenario,SCENARIOS} from './phase2-long-scenarios.mjs';
+import {scenarioIndexSnapshot,SCENARIOS} from './phase2-scenario-index-contract.mjs';
 import {parseResearchInstant as instant} from './phase2-common-contracts.mjs';
 import {kstAlertDay} from './phase2-alert-policy.mjs';
 export const PRIVATE_MARKET_REF_FORMAT='INVESTLAB_PRIVATE_MARKET_REFERENCE_V1';
@@ -21,7 +21,7 @@ export function readPrivateMarketReference(packet,{consent=false,asOf}={}){
   paths=validateReportOverviewSnapshot(s,{allowMissingCount:true});baseDate=s.asOf;
  }else{
   req(exact(s,['ticker','baseDate','months','targetDate','indexLevel','rows'])&&Array.isArray(s.rows)&&s.rows.length===3&&s.rows.every((r,i)=>exact(r,['scenario','indexReturnPct','indexEndpoint'])&&r.scenario===SCENARIOS[i]),'10번 지수 가정 규격 오류');
-  long=buildLongScenario({ticker:s.ticker,baseDate:s.baseDate,months:s.months,indexLevel:s.indexLevel,assumptions:s.rows.map(r=>({scenario:r.scenario,indexReturnPct:r.indexReturnPct,assetReturnPct:null})),portfolio:null});
+  long=scenarioIndexSnapshot({ticker:s.ticker,baseDate:s.baseDate,months:s.months,indexLevel:s.indexLevel,assumptions:s.rows});
   req(s.rows.some(r=>r.indexReturnPct!==null)&&s.targetDate===long.targetDate&&long.rows.every((r,i)=>r.indexEndpoint===s.rows[i].indexEndpoint),'10번 기준지수·가정·목표값 불일치');baseDate=s.baseDate;
  }
  req(day(baseDate)&&baseDate<=utc(packet.recordedAt),'기록 시각 이후의 기준일');

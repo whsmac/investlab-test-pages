@@ -689,6 +689,17 @@ test('686 exact selected event automatically displays local hypotheses and count
   await p.locator('#nbPriorEventDialog').getByRole('button',{name:'닫기',exact:true}).click();
 
   await p.locator('[data-prior-research="prior-opposed"]').click();await p.evaluate(()=>{const x=document.querySelector('#nbConsent');x.checked=false;x.dispatchEvent(new Event('change'));});assert.equal(await p.locator('#nbPriorEventDialog').count(),0);assert.equal(await p.locator('[data-prior-research]').count(),0);assert.equal(await p.locator('[data-prior-candidate]').count(),0);assert.equal(await p.locator('[data-prior-recall-category]').count(),0);assert.equal(await p.locator('[data-event-review-evidence]').count(),0);assert.equal(await p.locator('[data-linked-counter-evidence]').count(),0);assert.equal(await p.locator('[data-opposed-evidence]').count(),0);assert.match(await p.locator('#nbEventReviewStatus').innerText(),/이용 동의/);
+  await p.locator('#nbConsent').check();
+  // Restore a fresh notebook containing new evidence after the linked analysis.
+  const reviewPacket=structuredClone(packet),newEvidence={...ev('new-auto-review','supports'),claim:'synthetic linked-counter'};
+  reviewPacket.entries.push({researchId:'exact',version:4,action:'append',recordedAt:'2024-04-04T00:00:00Z',event:null,title:null,reason:'synthetic new evidence',evidence:[newEvidence],relatedId:null});
+  await p.locator('#nbFile').setInputFiles({name:'review-candidate.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(reviewPacket))});
+  const queue=p.locator('#nbEvidenceReviewQueue');await p.waitForFunction(()=>document.querySelector('#nbEvidenceReviewQueue summary')?.textContent.includes('재검토 후보 1건'));
+  await queue.locator('summary').click();assert.match(await queue.locator('[data-evidence-review-id="new-auto-review"]').innerText(),/동일 주장 반대 선언/);
+  assert.equal(await queue.locator('[data-evidence-review-status="opposed-declaration"]').count(),1);
+  assert.match(await p.locator('#nbSummary').innerText(),/변경 /);
+  await p.locator('#nbConsent').uncheck();
+  assert.equal(await queue.isHidden(),true);assert.equal(await queue.locator('[data-evidence-review-id]').count(),0);
   assert.deepEqual(errors,[]);assert.ok(requests.every(u=>u.startsWith(root)));
  }finally{await c.close();}}finally{await browser.close();}
 });
