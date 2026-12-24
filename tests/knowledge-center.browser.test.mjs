@@ -194,3 +194,65 @@ test('private drafts, versions, scoped search and manual AI exchange across desk
  }finally{await c.close();}}}finally{await browser.close();}
 });
 import './private-research-review.browser.test.mjs';
+
+test('user-selected CSV/TSV table preview stays local, transfers only an explicit cell range and clears on scope changes',async()=>{
+ const browser=await chromium.launch();
+ try{
+  const c=await browser.newContext({viewport:{width:320,height:850},serviceWorkers:'block'});
+  const requests=[],errors=[],origin='https://research.invalid',root=path.resolve('.');
+  await c.route('**/*',async r=>{
+   const u=new URL(r.request().url());
+   if(u.origin!==origin||r.request().method()!=='GET'){requests.push(u.href);return r.abort();}
+   const f=path.resolve(root,u.pathname.slice(1));
+   if(!f.startsWith(root+path.sep))return r.abort();
+   try{return r.fulfill({body:await readFile(f),contentType:f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8'});}
+   catch{return r.fulfill({status:404,body:'not found'});}
+  });
+  const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));
+  await p.goto(origin+'/knowledge-center.html');
+  const panel=p.locator('#quickTableImport'),body=p.locator('#quickDraftBody'),consent=p.locator('#quickTableConsent'),file=p.locator('#quickTableFile'),preview=p.locator('#quickTablePreview'),move=p.locator('#quickTableMove');
+  await panel.locator('summary').click();
+  assert.equal(await file.isDisabled(),true);
+  await consent.check();
+  const csv={name:'own.csv',mimeType:'text/csv',buffer:Buffer.from('이름,값,기타\n001,=1+2,<script>\n002,,제외')};
+  await file.setInputFiles(csv);await preview.waitFor();
+  assert.equal(await body.inputValue(),'');assert.equal(await p.locator('#results article').count(),0);
+  await p.locator('#quickTableFirstRow').fill('2');await p.locator('#quickTableLastRow').fill('2');
+  await p.locator('#quickTableFirstColumn').fill('2');await p.locator('#quickTableLastColumn').fill('3');
+  const selected=await preview.inputValue();assert.ok(selected.endsWith('2행: ["=1+2","<script>"]'));assert.ok(!selected.includes('001'));
+  assert.equal(await panel.locator('script').count(),0);
+  assert.ok(await panel.evaluate(n=>n.scrollWidth<=n.clientWidth+4));
+  await move.click();assert.equal(await body.inputValue(),selected);
+  assert.equal(await p.locator('#results article').count(),0);
+  assert.equal(await preview.inputValue(),'');assert.equal(await file.isDisabled(),true);
+  assert.equal(await p.evaluate(()=>localStorage.length+sessionStorage.length),0);
+  await body.fill('');await consent.check();await file.setInputFiles(csv);await preview.waitFor();
+  await p.locator('#quickRoute').selectOption({index:1});assert.equal(await preview.inputValue(),'');assert.equal(await move.isDisabled(),true);
+  await p.locator('#quickRoute').selectOption('');await consent.check();
+  const tsv={name:'own.tsv',mimeType:'text/tab-separated-values',buffer:Buffer.from('a\tb\ntext\tend')};
+  await file.setInputFiles(tsv);await preview.waitFor();
+  await p.locator('#quickTableFirstRow').fill('99');assert.equal(await move.isDisabled(),true);assert.equal(await preview.inputValue(),'');
+  await p.locator('#quickTableFirstRow').fill('1');assert.equal(await move.isDisabled(),false);
+  await body.fill('기존 입력');assert.equal(await file.isDisabled(),true);assert.equal(await preview.inputValue(),'');assert.equal(await body.inputValue(),'기존 입력');
+  await body.fill('');await consent.check();await file.setInputFiles({name:'bad.csv',mimeType:'text/csv',buffer:Buffer.from([255])});
+  await p.waitForFunction(()=>document.querySelector('#quickTableStatus').textContent.includes('UTF-8'));assert.equal(await move.isDisabled(),true);
+  await p.evaluate(()=>{
+   const original=File.prototype.arrayBuffer;
+   window.tableReadStarted=false;window.tableReadFinished=false;
+   File.prototype.arrayBuffer=async function(){
+    if(this.name!=='delayed.csv')return original.call(this);
+    window.tableReadStarted=true;
+    await new Promise(resolve=>{window.releaseTableRead=resolve;});
+    const bytes=await original.call(this);window.tableReadFinished=true;return bytes;
+   };
+  });
+  await file.setInputFiles({...csv,name:'delayed.csv'});
+  await p.waitForFunction(()=>window.tableReadStarted);
+  await consent.uncheck();await p.evaluate(()=>window.releaseTableRead());
+  await p.waitForFunction(()=>window.tableReadFinished&&document.querySelector('#quickTableFile').disabled);
+  assert.equal(await preview.inputValue(),'');assert.equal(await body.inputValue(),'');
+  assert.equal(await move.isDisabled(),true);
+
+  assert.equal(await p.locator('#results article').count(),0);assert.deepEqual(requests,[]);assert.deepEqual(errors,[]);
+ }finally{await browser.close();}
+});

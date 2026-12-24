@@ -218,3 +218,8 @@ dialog.phase2-inline-research{
   outline:3px solid #92c8ff;outline-offset:-2px;
  }
 }
+
+.phase2-inline-research #quickTableImport .quick-table-range{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.phase2-inline-research #quickTableImport .quick-table-range label{padding:6px 0;min-width:0}
+.phase2-inline-research #quickTableImport input:not([type=checkbox]){box-sizing:border-box;max-width:100%;width:100%;min-height:48px;font:inherit}
+.phase2-inline-research #quickTableImport textarea{white-space:pre-wrap;overflow-wrap:anywhere}

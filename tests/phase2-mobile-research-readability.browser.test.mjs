@@ -70,11 +70,24 @@ async function inlineEntry(p,width,page){
  const trigger=p.getByRole('button',{name:'간편 입력',exact:true});
  await trigger.tap();
  const dialog=p.locator('dialog.phase2-inline-research');
- const body=dialog.locator('textarea'),add=dialog.locator('[data-add]'),save=dialog.locator('[data-download]');
+ const body=dialog.locator('#inlineResearchBody'),add=dialog.locator('[data-add]'),save=dialog.locator('[data-download]');
  assert.equal(await body.evaluate(n=>document.activeElement===n),true);
  await measure(body,18,48,page);
  await measure(dialog.locator('button:visible'),17,48,page);
  const value='합성 메모 <svg onload="alert(1)">\n'+page;
+ const table=dialog.locator('#quickTableImport');
+ assert.equal(await table.count(),1);
+ if(width===390&&page==='market-research-overview.html'){
+  await table.locator('summary').tap();await table.locator('#quickTableConsent').check();
+  await table.locator('#quickTableFile').setInputFiles({name:'own.csv',mimeType:'text/csv',buffer:Buffer.from('지표,값\n합성,012')});
+  await table.locator('#quickTablePreview').waitFor();
+  assert.equal(await body.inputValue(),'');
+  await table.locator('#quickTableMove').tap();
+  assert.match(await body.inputValue(),/2행: \["합성","012"\]/);
+  assert.equal(await dialog.locator('section details').count(),0);
+  await body.fill('');await table.locator('summary').tap();
+ }
+
  await body.fill(' '.repeat(4));await add.tap();
  assert.equal(await dialog.locator('section details').count(),0);
  if(width===390&&page==='market-research-overview.html'){
@@ -154,12 +167,12 @@ test('opt-in unfinished text survives same-tab reload only in its own page; regi
   const open=async root=>{const panel=root.locator('[data-session-draft]');if(!await panel.evaluate(x=>x.open))await panel.locator('summary').click();return panel;};
   const url=origin+'/market-research-overview.html';
   await p.goto(url);
-  let d=await inline(),panel=await open(d),body=d.locator('textarea');
+  let d=await inline(),panel=await open(d),body=d.locator('#inlineResearchBody');
   await body.fill('동의하지 않은 합성 본문');
   assert.deepEqual(await readStorage(),{session:0,local:0});
   await panel.locator('input').check();await body.fill('합성 본문\n  복원 확인');
   assert.deepEqual(await readStorage(),{session:1,local:0});
-  await p.reload();d=await inline();panel=await open(d);body=d.locator('textarea');
+  await p.reload();d=await inline();panel=await open(d);body=d.locator('#inlineResearchBody');
   assert.equal(await body.inputValue(),'');assert.equal(await panel.locator('input').isDisabled(),true);
   await panel.locator('[data-restore-session]').click();
   assert.equal(await body.inputValue(),'합성 본문\n  복원 확인');

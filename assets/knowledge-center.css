@@ -66,3 +66,8 @@ input:not([type=checkbox]),select{font:inherit;width:100%;min-width:0;background
  #quickDraftForm select,#strategyComparison select{width:100%}
  #strategyComparison textarea{font-size:18px}
 }
+
+#quickTableImport .quick-table-range{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-block:8px}
+#quickTableImport .quick-table-range label{min-width:0;display:block}
+#quickTableImport .quick-table-range input,#quickTableImport textarea{width:100%;min-width:0;max-width:100%;box-sizing:border-box}
+#quickTableImport textarea{white-space:pre-wrap;overflow-wrap:anywhere}

@@ -117,3 +117,32 @@ test('22-18 every pair compares exactly three scenarios with separate risks and 
   }
  }
 });
+
+import {readResearchTable,researchTableExcerpt,TABLE_PREVIEW_LIMIT} from '../src/analysis/knowledge-table-preview.mjs';
+const tableBytes=text=>new TextEncoder().encode(text);
+const readTable=(text,name='selected.csv')=>readResearchTable(tableBytes(text),name,{consent:true});
+test('research table preserves quoted delimiters, multiline cells, empty/trailing and duplicate header fields',()=>{
+ const parsed=readTable('\uFEFF제목,제목,금액\r\n"셀,내용","따옴표 ""예""","줄1\r\n줄2"\r\n,,0\r\n\r\n끝,');
+ assert.deepEqual(parsed.rows,[['제목','제목','금액'],['셀,내용','따옴표 "예"','줄1\r\n줄2'],['','','0'],[''],['끝','']]);
+ assert.equal(parsed.columns,3);
+ const tsv=readTable('숫자\t수식\t태그\n001\t=1+2\t<script>','test.tsv');
+ assert.deepEqual(tsv.rows[1],['001','=1+2','<script>']);
+});
+test('research table consent, UTF-8, file extension, bounded rows and columns fail closed',()=>{
+ assert.throws(()=>readResearchTable(tableBytes('a,b'),'a.csv'),/권한/);
+ assert.throws(()=>readResearchTable(new Uint8Array([0xff]),'a.csv',{consent:true}),/UTF-8/);
+ for(const ext of ['a.xlsx','a.xls','a.pdf','a.csv.exe'])assert.throws(()=>readTable('a,b',ext),/CSV 또는 TSV/);
+ for(const s of ['"unclosed','"quoted"bad','a"b','a\u0000b','\n,\n'])assert.throws(()=>readTable(s));
+ assert.throws(()=>readTable(Array(1001).fill('1').join('\n')),/1,000행/);
+ assert.throws(()=>readTable(Array(51).fill('1').join(',')),/50열/);
+ assert.throws(()=>readResearchTable(new Uint8Array(TABLE_PREVIEW_LIMIT+1),'a.csv',{consent:true}),/512KB/);
+});
+test('research table extraction selects exact range with missing cells distinct, no formulas or numbers interpreted',()=>{
+ const table=readTable('h1,h2,h3\n001,=1+2,<img>\nend,\nlast');
+ const result=researchTableExcerpt(table,{firstRow:2,lastRow:4,firstColumn:2,lastColumn:3});
+ assert.match(result,/원본 행 2~4 · 열 2~3/);
+ assert.ok(result.endsWith('2행: ["=1+2","<img>"]\n3행: ["",null]\n4행: [null,null]'));
+ assert.ok(!result.includes('001'));
+ for(const bounds of [{firstRow:0,lastRow:4,firstColumn:2,lastColumn:3},{firstRow:2,lastRow:5,firstColumn:1,lastColumn:1},{firstRow:2,lastRow:2,firstColumn:3,lastColumn:2},{firstRow:1,lastRow:1,firstColumn:1.5,lastColumn:3}])assert.throws(()=>researchTableExcerpt(table,bounds),/범위/);
+ assert.throws(()=>researchTableExcerpt(readTable('x'.repeat(5000)),{firstRow:1,lastRow:1,firstColumn:1,lastColumn:1}),/5,000자/);
+});

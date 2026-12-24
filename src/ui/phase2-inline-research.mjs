@@ -1,5 +1,6 @@
 // Same local record and backup format as the knowledge center; explicit tab-local draft opt-in.
 import {mountQuickSessionDraft} from './quick-session-draft-panel.mjs';
+import {mountKnowledgeTableImport} from './knowledge-table-import.mjs';
 import {saveQuickDraft} from '../analysis/knowledge-drafts.mjs';
 import {exportBackup,exportQuickRecovery,restoreQuickRecovery,MAX_QUICK_RECOVERY_BYTES} from '../analysis/knowledge-backup.mjs';
 
@@ -43,16 +44,16 @@ export function attachInlineResearch(trigger){
  }
  const panel=get('[data-recovery]'),allow=get('[data-recovery] input[type=checkbox]');
  const save=get('[data-save-body]'),file=get('input[type=file]'),note=get('[data-recovery] p[role=status]');
- let epoch=0;
+ let epoch=0,table=null;
  function cancelRead(){
   epoch++;file.value='';note.textContent='';
   save.disabled=file.disabled=!allow.checked;
  }
  const reset=()=>{
-  consent.checked=false;download.disabled=true;
+  table?.clear();consent.checked=false;download.disabled=true;
   allow.checked=false;cancelRead();panel.open=false;
  };
- allow.onchange=cancelRead;
+ allow.onchange=()=>{table?.clear();cancelRead();};
  body.addEventListener('input',cancelRead);
  panel.addEventListener('toggle',()=>{if(!panel.open){allow.checked=false;cancelRead();}});
  save.onclick=()=>{
@@ -63,7 +64,7 @@ export function attachInlineResearch(trigger){
   }catch{note.textContent='작성 중인 글을 확인하고 다시 저장하세요. 본문은 1~5,000자까지 가능합니다.';}
  };
  file.onchange=async()=>{
-  const selected=file.files[0],token=++epoch;
+  table?.clear();const selected=file.files[0],token=++epoch;
   file.value='';
   if(!selected)return;
   if(!allow.checked||body.value!==''||composing){note.textContent='작성 중인 글을 먼저 보관하고 빈 입력란에서 다시 선택하세요.';return;}
@@ -78,7 +79,12 @@ export function attachInlineResearch(trigger){
    if(token===epoch)note.textContent='작성내용 파일을 열 수 없습니다. 임시 저장한 JSON 파일을 다시 선택하세요.';
   }
  };
- const session=mountQuickSessionDraft(body,{onRestore:()=>{allow.checked=false;cancelRead();}});
+ const session=mountQuickSessionDraft(body,{onRestore:()=>{table?.clear();allow.checked=false;cancelRead();}});
+ table=mountKnowledgeTableImport(body,{
+  canUse:()=>dialog.open&&!composing,
+  begin:()=>{allow.checked=false;cancelRead();return epoch;},valid:t=>t===epoch,
+  onTransfer:text=>{body.value=text;body.dispatchEvent(new Event('input',{bubbles:true}));status.textContent='선택한 표 본문 · 미등록';body.focus();}
+ });
  const clear=(discard=true)=>{
   records=[];body.value='';
   const erased=!discard||session.discard();composing=false;status.textContent='';
@@ -91,7 +97,7 @@ export function attachInlineResearch(trigger){
  };
  get('[data-close]').onclick=()=>dialog.close();
  dialog.onclose=()=>{if(!dialog.open){reset();composing=false;dialog.remove();}};
- body.addEventListener('compositionstart',()=>{composing=true;});
+ body.addEventListener('compositionstart',()=>{composing=true;table.scopeChanged();});
  body.addEventListener('compositionend',()=>{composing=false;});
  get('[data-add]').onclick=()=>{
   if(composing){status.textContent='글자 입력을 마친 뒤 등록하세요.';return;}
