@@ -161,3 +161,18 @@ test('XLSX bounded archive verifies CRC, central path, expanded size and cancell
  await assert.rejects(openResearchXlsxZip(fixture,{active:()=>false}).read('xl/a.xml'),/조건/);
  await assert.rejects(readXlsxResearchWorkbook(researchXlsx(),'own.xlsx'),/권한/);
 });
+
+import {inspectResearchPhoto,boundedPhotoDimensions} from '../src/analysis/knowledge-photo-preflight.mjs';
+test('photo header preflight requires real PNG/JPEG signature and bounds raster dimensions before browser decode',()=>{
+ const png=Buffer.alloc(24);Buffer.from([137,80,78,71,13,10,26,10]).copy(png);png.writeUInt32BE(13,8);png.write('IHDR',12);png.writeUInt32BE(3000,16);png.writeUInt32BE(4000,20);
+ assert.deepEqual(inspectResearchPhoto(png,'image/png'),{width:3000,height:4000});
+ assert.throws(()=>inspectResearchPhoto(png,'image/jpeg'),/JPEG/);
+ const large=Buffer.from(png);large.writeUInt32BE(9000,16);large.writeUInt32BE(9000,20);assert.throws(()=>inspectResearchPhoto(large,'image/png'),/크기/);
+ const invalid=Buffer.from(png);invalid.writeUInt32BE(0,16);assert.throws(()=>inspectResearchPhoto(invalid,'image/png'),/크기/);
+ const jpg=Buffer.alloc(24);Buffer.from([255,216,255,192,0,11,8,0,2,0,3,1,1,17,0,255,217]).copy(jpg);
+ assert.deepEqual(inspectResearchPhoto(jpg,'image/jpeg'),{width:3,height:2});
+ const broken=Buffer.from(jpg);broken.writeUInt16BE(65535,4);assert.throws(()=>inspectResearchPhoto(broken,'image/jpeg'),/구간/);
+ assert.throws(()=>inspectResearchPhoto(Buffer.from('not an image'),'image/png'));
+ assert.throws(()=>inspectResearchPhoto(png,'image/gif'));
+ assert.equal(boundedPhotoDimensions(12001,1),false);assert.equal(boundedPhotoDimensions(6000,5000),true);
+});

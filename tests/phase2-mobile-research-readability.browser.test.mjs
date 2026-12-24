@@ -77,6 +77,7 @@ async function inlineEntry(p,width,page){
  const value='합성 메모 <svg onload="alert(1)">\n'+page;
  const table=dialog.locator('#quickTableImport');
  assert.equal(await table.count(),1);
+ const photos=dialog.locator('#quickPhotos');assert.equal(await photos.count(),1);assert.equal(await photos.locator('input[capture]').getAttribute('capture'),'environment');
  if(width===390&&page==='market-research-overview.html'){
   await table.locator('summary').tap();await table.locator('#quickTableConsent').check();
   await table.locator('#quickTableFile').setInputFiles({name:'own.csv',mimeType:'text/csv',buffer:Buffer.from('지표,값\n합성,012')});
@@ -199,4 +200,58 @@ test('opt-in unfinished text survives same-tab reload only in its own page; regi
   assert.equal(await p.locator('#results article').count(),1);assert.deepEqual(await readStorage(),{session:0,local:0});
   assert.deepEqual(outside,[]);assert.deepEqual(errors,[]);
  }finally{await b.close();}
+});
+
+test('inline research attaches local photos after consent and never places pixels or filenames in a backup',async()=>{
+ const browser=await chromium.launch();
+ try{
+  const c=await browser.newContext({viewport:{width:390,height:850},isMobile:true,hasTouch:true,serviceWorkers:'block'});
+  const origin='https://research.invalid',root=path.resolve('.'),outside=[],errors=[];
+  await c.route('**/*',async q=>{
+   const u=new URL(q.request().url());
+   if(u.origin!==origin||q.request().method()!=='GET'){outside.push(u.href);return q.abort();}
+   const f=path.resolve(root,u.pathname.slice(1));if(!f.startsWith(root+path.sep))return q.abort();
+   try{return q.fulfill({body:await readFile(f),contentType:f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.css')?'text/css; charset=utf-8':f.endsWith('.json')?'application/json':'text/javascript; charset=utf-8'});}catch{return q.fulfill({status:404,body:'missing'});}
+  });
+  const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto(origin+'/market-research-overview.html');
+  const trigger=p.getByRole('button',{name:'간편 입력',exact:true});await trigger.tap();
+  const dialog=p.locator('dialog.phase2-inline-research'),body=dialog.locator('#inlineResearchBody'),photo=dialog.locator('#quickPhotos'),picker=photo.locator('input[multiple]'),pc=photo.locator('#quickPhotoConsent');
+  const guard=()=>p.evaluate(()=>{const e=new Event('beforeunload',{cancelable:true});window.dispatchEvent(e);return e.defaultPrevented;});
+  await body.fill('새 합성 연구글');
+  const session=dialog.locator('[data-session-draft]');await session.locator('summary').tap();await session.locator('input').check();
+  assert.equal(await p.evaluate(()=>sessionStorage.length),1);
+  await photo.locator('summary').tap();assert.equal(await picker.isDisabled(),true);await pc.check();
+  const png=await p.evaluate(()=>{const canvas=document.createElement('canvas');canvas.width=4;canvas.height=3;canvas.getContext('2d').fillRect(0,0,4,3);return canvas.toDataURL().split(',')[1];});
+  const img={name:'local-only.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')};
+  await picker.setInputFiles([img,img]);await p.waitForFunction(()=>document.querySelectorAll('#quickPhotos canvas').length===2);
+  assert.equal(await p.evaluate(()=>sessionStorage.length),0);assert.equal(await body.inputValue(),'새 합성 연구글');assert.equal(await guard(),true);
+  await picker.setInputFiles([img,{...img,buffer:Buffer.from('bad')}]);await p.waitForFunction(()=>document.querySelector('#photoStatus').textContent.includes('추가하지 못했습니다'));
+  assert.equal(await photo.locator('canvas').count(),2);
+  // A file whose read outlives closing the dialog cannot join the draft afterward.
+  await p.evaluate(()=>{const original=File.prototype.arrayBuffer;window.photoReadStarted=false;File.prototype.arrayBuffer=async function(){if(this.name==='delayed.png'){window.photoReadStarted=true;await new Promise(resolve=>window.releasePhoto=resolve);}return original.call(this);};});
+  await picker.setInputFiles({...img,name:'delayed.png'});await p.waitForFunction(()=>window.photoReadStarted);
+  await dialog.locator('[data-close]').tap();await dialog.waitFor({state:'detached'});await p.evaluate(()=>window.releasePhoto());
+  await trigger.tap();assert.equal(await photo.locator('canvas').count(),2);
+  assert.ok(await dialog.evaluate(n=>n.scrollWidth<=n.clientWidth+4));
+  await dialog.locator('[data-add]').tap();
+  const entry=dialog.locator('[data-list] details').first();await entry.locator('summary').tap();
+  assert.equal(await entry.locator('canvas').count(),2);assert.equal(await photo.locator('canvas').count(),0);
+  assert.equal(await picker.isDisabled(),true);
+  await body.fill('사진 없는 다른 글');await dialog.locator('[data-add]').tap();
+  assert.equal(await dialog.locator('[data-list] details').count(),2);
+  assert.equal(await dialog.locator('[data-list] details').first().locator('canvas').count(),0);
+  await dialog.locator('section input').check();
+  const [dl]=await Promise.all([p.waitForEvent('download'),dialog.locator('[data-download]').tap()]);
+  const raw=(await readFile(await dl.path())).toString();
+  assert.doesNotMatch(raw,/local-only\.png|delayed\.png|data:image|base64|사진 2장/);
+  assert.match(raw,/새 합성 연구글/);
+  const saved=dialog.locator('[data-list] details').filter({hasText:'새 합성 연구글'});
+  assert.equal(await saved.locator('canvas').count(),2);
+  p.once('dialog',d=>d.accept());await saved.getByRole('button',{name:'이 버전의 사진만 지우기'}).tap();
+  assert.equal(await saved.locator('canvas').count(),0);assert.match(await saved.innerText(),/새 합성 연구글/);
+  p.once('dialog',d=>d.accept());await dialog.locator('[data-clear]').tap();
+  assert.equal(await dialog.locator('canvas').count(),0);assert.equal(await guard(),false);
+  assert.equal(await p.evaluate(()=>sessionStorage.length+localStorage.length),0);
+  assert.deepEqual(outside,[]);assert.deepEqual(errors,[]);
+ }finally{await browser.close();}
 });

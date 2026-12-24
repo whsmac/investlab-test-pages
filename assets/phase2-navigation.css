@@ -223,3 +223,7 @@ dialog.phase2-inline-research{
 .phase2-inline-research #quickTableImport .quick-table-range label{padding:6px 0;min-width:0}
 .phase2-inline-research #quickTableImport input:not([type=checkbox]){box-sizing:border-box;max-width:100%;width:100%;min-height:48px;font:inherit}
 .phase2-inline-research #quickTableImport textarea{white-space:pre-wrap;overflow-wrap:anywhere}
+
+.phase2-inline-research :is(#quickPhotos,[data-research-photos]) canvas{display:block;max-width:100%;height:auto;margin:10px 0}
+.phase2-inline-research #quickPhotos input[type=file]{display:block;min-height:48px;width:100%;max-width:100%;box-sizing:border-box;font:inherit}
+.phase2-inline-research #quickPhotos input::file-selector-button{font:inherit;min-height:44px;max-width:100%}
