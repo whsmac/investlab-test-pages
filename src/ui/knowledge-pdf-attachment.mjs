@@ -1,3 +1,4 @@
+import {readResearchPdfPage,researchPdfExcerpt,PDF_EXCERPT_MAX_PAGE} from '../analysis/knowledge-pdf-excerpt.mjs';
 import {inspectPrivatePdf,privatePdfReference,readPrivatePdfReferences,appendPrivatePdfReference,PDF_REFERENCE_LIMIT,PDF_TAB_BYTES} from '../analysis/knowledge-pdf-reference.mjs';
 // Explicit rights consent; originals stay in the current tab only, not in AI requests or backups.
 // A declared digest is not proof of source truth, rights, or a safe PDF.
@@ -5,20 +6,47 @@ export function mountKnowledgePdf(body,detail,isBusy,onChange=()=>{}){
  const el=(tag,text='')=>{const n=document.createElement(tag);n.textContent=text;return n;};
  const btn=(text)=>{const b=el('button',text);b.type='button';return b;};
  const box=el('details');box.id='privatePdfPicker';box.style.overflowWrap='anywhere';
- box.append(el('summary','PDF 원본 연결 (선택)'),el('p','이용권한을 확인한 PDF만 선택하세요. 글당 최대 3개·파일당 10MB, 현재 탭 전체 30MB. 시작 형식과 파일 지문만 확인하며 PDF를 열거나 분석하지 않습니다. 백업에는 선언된 지문만 남고 원본 파일은 포함되지 않습니다.'));
+ box.append(el('summary','PDF 원본 연결 (선택)'),el('p','이용권한을 확인한 PDF만 선택하세요. 글당 최대 3개·파일당 10MB, 현재 탭 전체 30MB. 원본 연결은 파일 지문을 확인합니다. 선택한 PDF의 텍스트층을 페이지별로 명시 발췌할 수 있습니다(8MB 이하, 이미지형·암호화 PDF 제외). 백업에는 선언된 지문과 직접 넣은 발췌문만 남고 원본 파일은 포함되지 않습니다.'));
  const label=el('label',' 본인 이용권한 확인'),consent=el('input');consent.type='checkbox';consent.autocomplete='off';label.prepend(consent);
  const file=el('input');file.type='file';file.accept='.pdf,application/pdf';file.disabled=true;file.setAttribute('aria-label','PDF 원본 선택');file.style.maxWidth='100%';
  const status=el('p');status.id='privatePdfStatus';status.setAttribute('role','status');
  const list=el('div'),forget=btn('등록 전 PDF 선택 해제');
  box.append(label,file,status,list,forget);body.after(box);
  const saved=new Map();let pending=[],generation=0,loading=false,detailEpoch=0;
+ const excerpt=el('section');excerpt.id='privatePdfExcerpt';excerpt.hidden=true;
+ const numbered=(name,max)=>{const n=el('input');n.type='number';n.min='1';n.max=String(max);n.step='1';n.value='1';n.setAttribute('aria-label',name);n.style.maxWidth='120px';const label=el('label',name+' ');label.append(n);return [label,n];};
+ const [pageLabel,page]=numbered('PDF 페이지',PDF_EXCERPT_MAX_PAGE),[fromLabel,from]=numbered('발췌 시작 행',10000),[toLabel,to]=numbered('발췌 종료 행',10000);
+ const read=btn('선택 페이지 읽기'),move=btn('선택 발췌문 본문에 추가'),close=btn('발췌 닫기');
+ const desc=el('p'),preview=el('textarea');preview.readOnly=true;preview.rows=7;preview.style.width='100%';preview.style.boxSizing='border-box';preview.setAttribute('aria-label','PDF 선택 발췌 미리보기');
+ const message=el('p'),range=el('div');message.id='privatePdfExcerptStatus';message.setAttribute('role','status');range.append(fromLabel,toLabel,preview,move);range.hidden=true;
+ excerpt.append(desc,pageLabel,read,message,range,close);box.append(excerpt);
+ let selected=null,reading=false,result=null,readEpoch=0,baseline='',controller=null;
+ function cancelRead(){controller?.abort();controller=null;readEpoch++;}
+ function clearExcerpt(){cancelRead();selected=null;result=null;reading=false;baseline='';excerpt.hidden=true;range.hidden=true;preview.value='';message.textContent='';read.disabled=false;move.disabled=true;page.value='1';}
+ function validExcerpt(p){return p&&selected===p&&pending.includes(p)&&consent.checked&&box.open&&!isBusy()&&body.value===baseline;}
+ function openExcerpt(p){clearExcerpt();if(!pending.includes(p)||isBusy())return;selected=p;baseline=body.value;excerpt.hidden=false;desc.textContent=p.file.name+' · 페이지별 텍스트층(판독 순서, 표 구조 보장 안 함) · 본문에 자동 추가하지 않음';page.focus();}
+ function refreshRange(){preview.value='';move.disabled=true;if(!result||!validExcerpt(selected))return;
+  try{const part=researchPdfExcerpt(body.value,selected.meta,result,from.valueAsNumber,to.valueAsNumber);preview.value=part.excerpt;move.disabled=false;message.textContent='선택 텍스트 확인 · 아직 미등록';}catch(e){message.textContent=e.message;}
+ }
+ page.oninput=()=>{cancelRead();reading=false;result=null;range.hidden=true;preview.value='';move.disabled=true;read.disabled=false;message.textContent='페이지를 다시 읽으세요.';};
+ read.onclick=async()=>{if(!validExcerpt(selected)||reading)return;const p=selected,token=++readEpoch,chosen=page.valueAsNumber;controller=new AbortController();const signal=controller.signal;reading=true;read.disabled=true;range.hidden=true;preview.value='';result=null;message.textContent='로컬 PDF 판독 중';
+  const active=()=>token===readEpoch&&validExcerpt(p)&&page.valueAsNumber===chosen;
+  try{const next=await readResearchPdfPage(p.file,chosen,{active,signal});if(!active())return;result=next;from.max=to.max=String(next.lines.length);from.value='1';to.value=String(Math.min(5,next.lines.length));range.hidden=false;refreshRange();}
+  catch(e){if(active())message.textContent=e.message||'PDF 페이지를 읽지 못했습니다.';}
+  finally{if(token===readEpoch){controller=null;reading=false;read.disabled=false;}}
+ };
+ from.oninput=to.oninput=refreshRange;
+ move.onclick=()=>{if(!result||!validExcerpt(selected))return;try{const next=researchPdfExcerpt(body.value,selected.meta,result,from.valueAsNumber,to.valueAsNumber);clearExcerpt();body.value=next.body;body.dispatchEvent(new Event('input',{bubbles:true}));status.textContent='선택 발췌문만 본문에 추가 · 직접 확인 후 등록하세요.';}catch(e){message.textContent=e.message;}};
+ close.onclick=clearExcerpt;body.addEventListener('input',()=>{if(selected&&body.value!==baseline)clearExcerpt();});
+ box.addEventListener('toggle',()=>{if(!box.open)clearExcerpt();});
  const key=r=>JSON.stringify([r.id,r.version]);
  const used=()=>[...saved.values()].flat().reduce((n,x)=>n+x.meta.size,0)+pending.reduce((n,x)=>n+x.meta.size,0);
  function paint(){
-  list.replaceChildren();for(const p of pending){const row=el('p',p.file.name+' · '+p.meta.size+' bytes · 미등록');const remove=btn('선택 해제');remove.onclick=()=>{if(isBusy())return;pending=pending.filter(x=>x!==p);paint();};list.append(row,remove);}
+  if(selected&&!validExcerpt(selected))clearExcerpt();
+  list.replaceChildren();for(const p of pending){const row=el('p',p.file.name+' · '+p.meta.size+' bytes · 미등록');const remove=btn('선택 해제');remove.onclick=()=>{if(isBusy())return;pending=pending.filter(x=>x!==p);if(selected===p)clearExcerpt();paint();};const readPage=btn('텍스트 발췌');readPage.onclick=()=>openExcerpt(p);list.append(row,readPage,remove);}
   forget.disabled=!pending.length&&!loading;file.disabled=loading||!consent.checked||isBusy();onChange();
  }
- function cancel(){generation++;loading=false;file.value='';paint();}
+ function cancel(){clearExcerpt();generation++;loading=false;file.value='';paint();}
  consent.onchange=()=>{if(!consent.checked){pending=[];cancel();status.textContent='원본 선택 해제 · 이미 입력한 지문은 본문에서 직접 수정할 수 있습니다.';}else paint();};
  forget.onclick=()=>{if(isBusy())return;pending=[];consent.checked=false;cancel();status.textContent='원본 선택 해제 · 기존 본문은 유지했습니다.';};
  file.onchange=async()=>{
