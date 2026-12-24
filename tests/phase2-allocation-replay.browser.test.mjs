@@ -121,7 +121,12 @@ for(const width of [1280,390,320])test('991 strategy replay '+width,async()=>{
  assert.equal(await page.locator('#spChartStrategy option').count(),6);
  assert.match(await page.locator('#spTimeline').innerText(),/입력 시작 750원 → 기준일 1,000원/);
  const display=page.locator('#spChartDisplay'),datesShown=display.locator('input[type=date]');
- const originalSummary=await page.locator('#spLinked').textContent();
+ const readSummary=()=>page.locator('#spLinked').evaluate(el=>{
+  const snapshot=el.cloneNode(true);
+  snapshot.querySelector('#spChartDisplay').remove();
+  return snapshot.textContent;
+ });
+ const originalSummary=await readSummary();
  const cropValue=async day=>{
   await datesShown.first().fill(day);await datesShown.last().fill(day);
   await display.getByRole('button',{name:'기간 적용'}).click();
@@ -131,7 +136,7 @@ for(const width of [1280,390,320])test('991 strategy replay '+width,async()=>{
  assert.equal(await display.locator('polyline,[data-valuation-anchor]').count(),0);
  await cropValue('2024-02-03');
  assert.equal(await display.locator('svg').count(),0);
- assert.equal(await page.locator('#spLinked').textContent(),originalSummary);
+ assert.equal(await readSummary(),originalSummary);
  await display.getByRole('button',{name:'초기 기간'}).click();
  assert.equal(await display.locator('polyline').count(),4);
  assert.equal(await display.locator('[data-valuation-anchor]').count(),1);

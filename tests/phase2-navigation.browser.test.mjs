@@ -1,3 +1,4 @@
+import './phase2-chart-coverage.test.mjs';
 import './phase2-mobile-research-readability.browser.test.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
