@@ -31,7 +31,7 @@ export function attachMarketEventReview(dialog){
  const compare=el('button','예정 일정과 날짜 대조');
  compare.type='button';compare.id='ceCompareDates';compare.disabled=true;
  const dates=el('div');dates.id='ceDateResults';dates.setAttribute('aria-live','polite');
- root.append(el('p','예정 시장 이벤트에서 일정 확인 후 대조할 수 있습니다. 표시된 시장 후보와 후보 조회 당시까지 기록된 일정 파일 전체를 비교합니다.'),compare,dates);
+ root.append(el('p','예정 시장 이벤트에서 일정 확인 후 대조할 수 있습니다. 표시된 시장 후보와 대조합니다. 일정과 시장 후보를 모두 조회한 시점 중 이른 시각까지 기록된 버전만 사용합니다.'),compare,dates);
  let market=null,schedule=null;
  function clearDates(){
   dates.replaceChildren();
@@ -40,9 +40,16 @@ export function attachMarketEventReview(dialog){
  compare.onclick=()=>{
   clearDates();
   if(compare.disabled||!dialog.open)return;
-  const r=compareScheduledDates(schedule,market,{consent:true});
+  const r=compareScheduledDates(schedule.packet,market,{consent:true,scheduleAsOf:schedule.asOf});
   dates.append(el('p','뉴욕 날짜 일치 '+r.matches.length+'쌍 · 시각 미상 '+r.unknown+'건 · 예정 시각 이후 또는 동시 기록 '+r.late+'건 제외'),
    el('p','최신 집계에서 취소와 미도래 일정은 제외합니다. 날짜만 대조하며 실제 발표·원인·선후 관계는 미확인입니다. 실제 알림 없음.'));
+  const d=r.disposition;
+  const audit=el('details');audit.id='ceDateAudit';
+  audit.append(el('summary','일정별 대조 결과 · 전체 '+d.total+'건 중 일치 '+d.matched+'건'),
+   el('p','일정 기록 마감 '+r.recordedThrough+' · 예정 시각 경과 판단 기준 '+market.asOf),
+   el('p','취소 '+d.cancelled+'건 · 시각 미상 '+d.unknown+'건 · 예정 시각 미경과 '+d.notDue+'건 · 동시·사후 기록 '+d.late+'건 · 표시 후보와 날짜 불일치 '+d.unmatched+'건'),
+   el('p','마감 시각에 확인된 최신 버전만 일정별로 한 번 셉니다. 이전 버전 대조는 별도입니다.'));
+  dates.append(audit);
   const stats=r.counts;
   dates.append(el('p','일치 일정 '+stats.schedules+'건 · 시장 후보 '+stats.events+'건 · 같은 일정이 여러 후보와 연결될 수 있습니다.'),
    el('p','관측일만 '+stats.observed+'쌍 · 확인일만 '+stats.confirmed+'쌍 · 양쪽 일치 '+stats.both+'쌍'));

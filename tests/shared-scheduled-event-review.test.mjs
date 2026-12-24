@@ -120,3 +120,27 @@ test('25-50 KST midnight moves an untimed schedule out of the active snapshot wi
  assert.equal(after.previous[0].scheduledAt,null);
  assert.equal(after.modelEligible,false);
 });
+
+test('25-50 comparison freezes versions at both reads and counts each latest schedule once',()=>{
+ const market={asOf:'2024-01-16T00:00:00Z',rows:['NDX','SPX'].map(ticker=>({
+  ticker,key:'event',observationDate:'2024-01-09',confirmationDate:'2024-01-09'}))};
+ const revised={...row,version:2,recordedAt:'2024-01-15T10:00:00Z',status:'cancelled'};
+ const records=[row,revised,{...row,id:'date-only',scheduledAt:null},{...row,id:'late',recordedAt:row.scheduledAt},
+  {...row,id:'future',scheduledDate:'2024-01-16',scheduledAt:market.asOf},
+  {...row,id:'other',scheduledDate:'2024-01-12',scheduledAt:'2024-01-12T02:00:00Z'},
+  {...row,id:'cancel',status:'cancelled'},{...row,id:'future-record',recordedAt:'2024-01-17T00:00:00Z'}];
+ const run=scheduleAsOf=>compareScheduledDates(packet(records),market,{consent:true,scheduleAsOf});
+ const r=run('2024-01-15T18:59:59+09:00');
+ assert.equal(r.recordedThrough,'2024-01-15T18:59:59+09:00');
+ assert.equal(r.matches.length,2);
+ assert.equal(r.priorMatches.length,0);
+ assert.deepEqual(r.disposition,{total:6,matched:1,unknown:1,cancelled:1,late:1,notDue:1,unmatched:1});
+ const at=run(revised.recordedAt);
+ assert.equal(at.matches.length,0);
+ assert.equal(at.priorMatches.length,2);
+ assert.equal(at.disposition.cancelled,2);
+ const later=run('2024-01-18T00:00:00Z');
+ assert.equal(later.recordedThrough,market.asOf);
+ assert.deepEqual(later.disposition,at.disposition);
+ assert.throws(()=>run('invalid'));
+});

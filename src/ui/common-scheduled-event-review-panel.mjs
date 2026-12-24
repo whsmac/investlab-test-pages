@@ -28,8 +28,9 @@ export function attachScheduledEventReview(dialog,onSchedule=()=>{}){
   run.disabled=true;
   const p=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(await f.arrayBuffer()));
   if(g!==epoch||!dialog.open||!consent.checked)return;
-  const r=reviewScheduledEvents(p,{asOf:new Date().toISOString(),consent:true,days:Number(days.value)});
-  onSchedule(p);
+  const asOf=new Date().toISOString();
+  const r=reviewScheduledEvents(p,{asOf,consent:true,days:Number(days.value)});
+  onSchedule({packet:p,asOf});
   status.textContent=r.start+' ~ '+r.end+' · 예정 후보 '+r.rows.length+'건 · 취소 기록 '+r.cancelledCount+'건 (입력 전체 최신 상태)';
   for(const x of r.rows)showEvent(output,x);
   if(r.elapsed.length){

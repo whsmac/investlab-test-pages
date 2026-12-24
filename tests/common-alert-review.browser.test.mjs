@@ -76,6 +76,8 @@ test('opt-in fixture popups, same day changes, next day, weekly reservation and 
  await p.locator('#csRun').click();
  await p.locator('#ceCompareDates').click({timeout:5000});
  assert.match(await dateResults.innerText(),/뉴욕 날짜 일치 0쌍/);
+ await dateResults.locator('#ceDateAudit > summary').click();
+ assert.match(await dateResults.locator('#ceDateAudit').innerText(),/전체 1건 중 일치 0건.*일정 기록 마감.*취소 1건/s);
  await dateResults.locator('#cePriorDates summary').click();
  assert.match(await dateResults.innerText(),/이전 버전 1건 · 1쌍.*v2 취소/s);
  assert.equal(await p.locator('#caDailyPopup').count(),0);
