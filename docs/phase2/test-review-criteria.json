@@ -11,7 +11,7 @@
     "화면 알림·기관 전망": ["25-50","25-53","25-54","25-55","27-1","27-29"]
   },
   "coreTests": {"status":"partial","candidateSha":"7c0649f9af127a4b97bb91321a74f8f73c2a59dd","evidence":[],"partialEvidence":["research/residual-2867-event-review-20261224.md","research/core-2866-candidate-20261224.csv"]},
-  "readOnlyRealData": {"status":"held","evidence":[]},
+  "readOnlyRealData": {"status":"held","evidence":[],"partialEvidence":["research/residual-3449-market-events-data-20261224.md"]},
   "deploymentApproved": false,
   "mainMergeApproved": false
 }
