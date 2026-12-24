@@ -30,3 +30,42 @@ test('context popup finds records created after KST midnight but before UTC midn
  await p.waitForFunction(()=>document.querySelector('dialog')?.textContent.includes('KST midnight fixture'));
  }finally{await b.close();}
 });
+
+import {eventCandidateComposeLink,eventContextReference,parseSharedCompose,eventReopenLink} from '../src/analysis/shared-compose-context.mjs';
+test('private research explicitly declares and filters exact local public event number; same-day other candidate stays separate',async()=>{
+ const b=await chromium.launch();try{
+  const c=await b.newContext({viewport:{width:390,height:850},serviceWorkers:'block'});
+  const requests=[],errors=[];
+  await c.route('**/*',async r=>{
+   const u=new URL(r.request().url());requests.push(u.href);
+   if(u.origin!==origin||r.request().method()!=='GET')return r.abort();
+   const f=path.resolve(site,u.pathname.slice(1));if(!f.startsWith(site+path.sep))return r.abort();
+   try{return r.fulfill({body:await readFile(f),contentType:f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.css')?'text/css; charset=utf-8':f.endsWith('.json')?'application/json':'text/javascript; charset=utf-8'});}catch{return r.fulfill({status:404,body:'missing'});}
+  });
+  const day='2024-02-29',href=eventCandidateComposeLink('NDX',{id:'DD-'+day,date:day,kind:'decline'}),up=eventCandidateComposeLink('NDX',{id:'UP-'+day,date:day,kind:'surge'});
+  const ctx=parseSharedCompose(href.slice(href.indexOf('#'))).event,other=parseSharedCompose(up.slice(up.indexOf('#'))).event;
+  let entries=saveDraft([],{...d,title:'급락 연구',body:'합성 의견\n'+eventContextReference(ctx),topic:'market'},{id:'down1',now});
+  entries=saveDraft(entries,{...d,title:'급등 연구',body:'합성 의견\n'+eventContextReference(other),topic:'market'},{id:'up1',now});
+  entries=saveDraft(entries,{...d,title:'일반 연구',body:'합성 의견',topic:'market'},{id:'none1',now});
+  const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto(origin+'/'+href);
+  const add=p.locator('#quickAddEventReference'),body=p.locator('#quickDraftBody'),only=p.locator('#numberedEventOnly');
+  await p.locator('#restoreConsent').check();await p.locator('#backupFile').setInputFiles({name:'own.json',mimeType:'application/json',buffer:Buffer.from(exportBackup(entries,{consent:true}))});
+  await p.waitForFunction(()=>document.querySelectorAll('#results article').length===3);
+  await only.check();assert.equal(await p.locator('#results article').count(),1);assert.match(await p.locator('#results').innerText(),/급락 연구/);assert.doesNotMatch(await p.locator('#results').innerText(),/급등 연구/);
+  await add.click();assert.equal(await body.inputValue(),'');
+  const existing='기존 의견\n'+eventContextReference(other);await body.fill(existing);await add.click();assert.equal(await body.inputValue(),existing);
+  await body.fill('새 로컬 연구');await add.click();assert.equal(await body.inputValue(),'새 로컬 연구\n'+eventContextReference(ctx));
+  await add.click();assert.equal(await body.inputValue(),'새 로컬 연구\n'+eventContextReference(ctx));
+  assert.equal(await p.locator('#results article').count(),1);
+  await p.locator('#quickDraftForm button[type=submit]').click();assert.equal(await p.locator('#results article').count(),2);
+  const a=p.locator('#privateEventReturn');assert.equal(await a.getAttribute('href'),eventReopenLink(eventContextReference(ctx),'NDX'));
+  assert.match(await p.locator('#results').innerText(),/새 로컬 연구/);
+  const popup=c.waitForEvent('page');await a.click();const eventPage=await popup;
+  await eventPage.locator('#linkedEventStatus').waitFor();assert.match(await eventPage.locator('#linkedEventStatus').textContent(),/DD-2024-02-29.*직접 불러오세요/);
+  assert.equal(await eventPage.locator('#detail').isHidden(),true);
+  assert.equal(await eventPage.evaluate(()=>window.opener===null),true);await eventPage.close();
+  await only.uncheck();assert.equal(await p.locator('#results article').count(),4);
+  assert.equal(await p.evaluate(()=>sessionStorage.length+localStorage.length),0);
+  assert.ok(requests.every(u=>u.startsWith(origin+'/')&&!u.includes('down1')&&!u.includes('up1')));assert.deepEqual(errors,[]);
+ }finally{await b.close();}
+});

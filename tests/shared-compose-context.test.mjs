@@ -35,3 +35,24 @@ test('1115 shared dates match forecast calendar on leap days without importing f
  assert.equal(normalizeResearchCompose('10',{...x,target:'2025-03-01'}),null);
  assert.equal(normalizeResearchCompose('10',{...x,months:9}),null);
 });
+
+import {eventCandidateComposeLink} from '../src/analysis/shared-compose-context.mjs';
+test('numbered public event opinions retain exact same-day candidate and reject opaque or conflicting identifiers',()=>{
+ const day='2024-02-29',decline={id:'DD-'+day,date:day,kind:'decline'},surge={id:'UP-'+day,date:day,kind:'surge'};
+ const href=eventCandidateComposeLink('SPX',decline),other=eventCandidateComposeLink('SPX',surge);
+ assert.notEqual(href,other);
+ const x={ticker:'SPX',date:day,number:'EVR/SPX/'+day+'/DD-'+day};
+ assert.deepEqual(parseSharedCompose(href.slice(href.indexOf('#'))),{module:'11',ticker:'SPX',event:x});
+ assert.deepEqual(parseEventReopen(href.slice(href.indexOf('#'))),x);
+ assert.match(eventComposeText(x),/EVR\/SPX/);
+ const marker=eventContextReference(x);
+ assert.equal(eventReopenLink('의견\n'+marker,'SPX'),'market-inflection-research.html#ticker=SPX&mode=decline&event=DD-2024-02-29&number=EVR%2FSPX%2F2024-02-29%2FDD-2024-02-29');
+ assert.match(eventReopenLink(eventContextReference(parseSharedCompose(other.slice(other.indexOf('#'))).event),'SPX'),/mode=surge/);
+ for(const bad of [{...x,ticker:'NDX'},{...x,date:'2024-02-28'},{...x,number:'EVR/SPX/'+day+'/private-note-id'},{...x,number:'EVR/SPX/'+day+'/DD-2024-02-28'},{...x,number:''},{...x,private:'x'}])assert.equal(eventComposeLink(bad),null);
+ assert.equal(eventCandidateComposeLink('SPX',{...decline,kind:'surge'}),null);
+ assert.equal(eventCandidateComposeLink('SPX',{...decline,id:'private-note-id'}),null);
+ assert.equal(eventReopenLink(marker+'\n'+eventContextReference(parseSharedCompose(other.slice(other.indexOf('#'))).event),'SPX'),null);
+ assert.equal(eventReopenLink(marker,'NDX'),null);
+ assert.equal(parseSharedCompose(href.slice(href.indexOf('#'))+'&number=evil'),null);
+ assert.equal(parseSharedCompose(href.slice(href.indexOf('#'))+'&body=private'),null);
+});

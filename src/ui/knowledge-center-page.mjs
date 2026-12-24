@@ -1,3 +1,4 @@
+import {parseEventReopen,eventContextReference,eventReopenLink} from '../analysis/shared-compose-context.mjs';
 import {mountDetailSessionDraft} from './detail-session-draft-panel.mjs';
 import {mountStrategyComparison} from './knowledge-strategy-comparison.mjs';
 import {mountQuickSessionDraft} from './quick-session-draft-panel.mjs';
@@ -25,6 +26,16 @@ function option(root,v,label){const o=document.createElement('option');o.value=v
 for(const k of KINDS)option($('kind'),k,labels[k]);for(const t of TOPICS){option($('topic'),t,labels[t]);option($('filterTopic'),t,labels[t]);}
 for(const t of TICKERS){option($('tickers'),t,researchIndexLabel(t));option($('filterTicker'),t,researchIndexLabel(t));}
 const initialContext=parseContext(location.hash);let waveContext=initialContext?.module==='wave';
+const eventOriginHash=location.hash,parsedEventOrigin=parseEventReopen(eventOriginHash);
+const numberedEventOrigin=parsedEventOrigin?.number?parsedEventOrigin:null;
+const activeNumberedEvent=()=>location.hash===eventOriginHash?numberedEventOrigin:null;
+const exactEventHref=()=>{const x=activeNumberedEvent();return x?eventReopenLink(eventContextReference(x),x.ticker):null;};
+let eventFilter=null;
+function matchesNumberedEvent(r){
+ const x=activeNumberedEvent(),href=exactEventHref();
+ return !!(x&&href&&r.tickers.includes(x.ticker)&&eventReopenLink(r.body,x.ticker)===href);
+}
+
 if(initialContext){$('filterTopic').value=initialContext.topic;$('filterTicker').value=initialContext.ticker;$('contextPanel').hidden=false;$('contextStatus').textContent='연구 화면: '+CONTEXTS[initialContext.module].label+' · '+labels[initialContext.topic]+(initialContext.ticker?' · '+researchIndexLabel(initialContext.ticker):'');}
 if(waveContext){$('waveKeywordFilter').hidden=false;$('waveKeywordOnly').checked=true;$('topic').value=initialContext.topic;for(const o of $('tickers').options)o.selected=o.value===initialContext.ticker;}
 const editorFingerprint=()=>JSON.stringify([editId,...keys.map(k=>$(k).value),Array.from($('tickers').selectedOptions,o=>o.value)]);
@@ -58,7 +69,7 @@ function display(){
  if(!vaultBusy){$('vaultStatus').textContent=storedRecords===records?'암호화 저장됨 · 현재 탭 열림':records.length?'현재 탭 기록 있음 · 저장 버튼으로 보존':'보관함 잠김 또는 빈 탭';}
  $('backupSave').disabled=!records.length||!$('backupConsent').checked;$('backupFile').disabled=!!records.length||!$('restoreConsent').checked;
  const baseMatches=searchDrafts(records,{query:$('query').value,topic:$('filterTopic').value,ticker:$('filterTicker').value,asOf:knowledgeKstDay(new Date().toISOString())});
- const matches=waveContext&&$('waveKeywordOnly').checked?baseMatches.filter(r=>waveKeywordReasons(r).length):baseMatches;
+ const contextualMatches=waveContext&&$('waveKeywordOnly').checked?baseMatches.filter(r=>waveKeywordReasons(r).length):baseMatches;const matches=eventFilter?.checked&&activeNumberedEvent()?contextualMatches.filter(matchesNumberedEvent):contextualMatches;
  $('count').textContent='현재 탭 '+matches.length+'개 일치 · 전체 버전 '+records.length+'개 · 공동 저장소 미연결';
  const root=$('results');root.replaceChildren();
  for(const r of matches){const div=document.createElement('article');div.className='claim';const h=document.createElement('h3');h.textContent=r.title;const p=document.createElement('p');p.className='muted';p.textContent=[labels[r.kind],labels[r.topic],r.tickers.map(researchIndexLabel).join(', '),'v'+r.version,'비공개 · 미검증',r.expired?'유효기간 경과':''].filter(Boolean).join(' · ');const b=document.createElement('button');b.type='button';b.textContent='선택 및 상세';b.onclick=()=>select(r);div.append(h,p);if(waveContext){const reason=document.createElement('p');reason.className='muted';const terms=waveKeywordReasons(r);reason.textContent=terms.length?'키워드 일치: '+terms.join(', ')+' (내용 미검증)':'파동 키워드 일치 없음';div.append(reason);}div.append(b);root.append(div);}
@@ -146,7 +157,16 @@ $('returnToPattern').onclick=()=>{
 };
 function select(r){photos.show(r);renderThread(r);selected={id:r.id,version:r.version};resetExchange();$('selectedTitle').textContent=r.title+' · v'+r.version;const related=r.related&&records.find(x=>x.id===r.related.id&&x.version===r.related.version);const periods=casePeriodSummary(r);
 $('patternReturn').hidden=!(periods&&JSON.parse(r.body).format===PATTERN_CASE_FORMAT);
-$('selectedBody').textContent=[periods,r.body,'출처: '+(r.sourceUrl||'미입력'),'작성자: '+(r.author||'미입력'),'발표일: '+(r.publishedDate||'미확인'),'관측일: '+(r.observedDate||'미확인'),'유효기간: '+(r.expiresDate||'미설정'),'등록 시각: '+r.createdAt,'근거: '+(r.evidence||'미입력'),'반론: '+(r.counterargument||'미입력'),related?'관련 원본: '+related.title+' v'+related.version:''].filter(Boolean).join('\n');$('selectedDetail').hidden=false;$('makeRequest').disabled=false;$('versions').replaceChildren();for(const v of records.filter(x=>x.id===r.id)){const b=document.createElement('button');b.className='secondary';b.textContent='v'+v.version;b.onclick=()=>select(v);$('versions').append(b);}}
+document.getElementById('privateEventReturn')?.remove();
+ if(r.tickers.length===1){
+  const href=eventReopenLink(r.body,r.tickers[0]);
+  if(href?.includes('&number=')){
+   const a=document.createElement('a');a.id='privateEventReturn';a.href=href;a.target='_blank';a.rel='noopener noreferrer';a.referrerPolicy='no-referrer';
+   a.textContent='선언된 동일 사건번호 다시 조회';a.style.cssText='display:flex;min-height:48px;align-items:center';
+   $('selectedBody').after(a);
+  }
+ }
+ $('selectedBody').textContent=[periods,r.body,'출처: '+(r.sourceUrl||'미입력'),'작성자: '+(r.author||'미입력'),'발표일: '+(r.publishedDate||'미확인'),'관측일: '+(r.observedDate||'미확인'),'유효기간: '+(r.expiresDate||'미설정'),'등록 시각: '+r.createdAt,'근거: '+(r.evidence||'미입력'),'반론: '+(r.counterargument||'미입력'),related?'관련 원본: '+related.title+' v'+related.version:''].filter(Boolean).join('\n');$('selectedDetail').hidden=false;$('makeRequest').disabled=false;$('versions').replaceChildren();for(const v of records.filter(x=>x.id===r.id)){const b=document.createElement('button');b.className='secondary';b.textContent='v'+v.version;b.onclick=()=>select(v);$('versions').append(b);}}
 $('draftForm').onsubmit=e=>{e.preventDefault();try{const d=Object.fromEntries(keys.map(k=>[k,$(k).value]));d.tickers=Array.from($('tickers').selectedOptions,o=>o.value);records=saveDraft(records,d,{id:editId??crypto.randomUUID(),now:new Date().toISOString(),revisionOf:editId});const r=records.at(-1);clearEditor();display();select(r);$('status').textContent='현재 탭에 비공개 미검증 초안 등록 · 서버 전송 없음';}catch(e){$('status').textContent=e.message;}};
 const quickSourceBox=document.createElement('div');
 const quickSource=document.createElement('select');
@@ -175,6 +195,27 @@ function refreshQuickSources(){
 }
 refreshQuickSources();
 let quickComposing=false;
+// A numbered public anchor is only a user-declared reference. No auto-insertion
+// or implicit publication; private notes remain in the existing local format.
+if(numberedEventOrigin){
+ const box=document.createElement('div');box.id='quickNumberedEventContext';box.className='kc-notice';
+ const msg=document.createElement('p');msg.textContent='로컬 사건 연구번호 '+numberedEventOrigin.number+' · 동일 후보 좌표만 전달 · 원인과 원본 미검증';
+ const addRef=document.createElement('button');addRef.type='button';addRef.id='quickAddEventReference';addRef.textContent='현재 연구글에 사건번호 연결';
+ box.append(msg,addRef);$('quickDraftBody').before(box);
+ const searchBox=document.createElement('label');searchBox.id='numberedEventSearch';searchBox.className='check';
+ eventFilter=document.createElement('input');eventFilter.type='checkbox';eventFilter.id='numberedEventOnly';searchBox.append(eventFilter,' 동일 사건번호를 선언한 현재 탭 연구글만 조회');$('query').before(searchBox);
+ eventFilter.onchange=()=>display();
+ addRef.onclick=()=>{
+  const x=activeNumberedEvent(),body=$('quickDraftBody');
+  if(!x||replyParent||vaultBusy||quickComposing||!body.value.trim()){$('quickDraftStatus').textContent='독립 연구 본문을 먼저 작성한 후 사건번호를 연결하세요.';return;}
+  const ref=eventContextReference(x),refs=body.value.split('\n').filter(l=>l.startsWith('이벤트 조회 조건 참조: '));
+  if(refs.length){$('quickDraftStatus').textContent=refs.length===1&&refs[0]===ref?'이미 동일 사건번호가 연결되어 있습니다.':'기존 사건 참조를 확인하고 직접 정리하세요.';return;}
+  const next=body.value+'\n'+ref;if(next.length>5000){$('quickDraftStatus').textContent='본문 길이 초과 · 사건번호 연결 보류';return;}
+  body.value=next;body.dispatchEvent(new Event('input',{bubbles:true}));$('quickDraftStatus').textContent='사건번호 선언을 추가했습니다. 아직 미등록입니다.';
+ };
+ window.addEventListener('hashchange',()=>{box.hidden=searchBox.hidden=!activeNumberedEvent();if(searchBox.hidden)eventFilter.checked=false;display();});
+}
+
 $('quickDraftBody').addEventListener('compositionstart',()=>{quickComposing=true;quickTable?.scopeChanged();});
 $('quickDraftBody').addEventListener('compositionend',()=>{quickComposing=false;});
 quickSession=mountQuickSessionDraft($('quickDraftBody'),{canUse:()=>!vaultBusy&&!replyParent&&!photos.pending()&&!routeChoice.value&&!initialContext&&!location.hash,onRestore:()=>{quickTable?.clear();resetQuickRecovery();refreshQuickSources();$('quickDraftStatus').textContent='본문 복원 완료 · 미등록';}});
@@ -187,7 +228,7 @@ routeChoice.addEventListener('change',()=>{quickSession.scopeChanged();quickTabl
 window.addEventListener('hashchange',()=>{quickSession.scopeChanged();quickTable.scopeChanged();});
 window.addEventListener('pagehide',()=>quickSession.preserveOnExit());
 
-$('quickDraftForm').onsubmit=e=>{e.preventDefault();if(vaultBusy)return;if(quickComposing){$('quickDraftStatus').textContent='입력 조합을 마친 후 내용을 확인하고 등록하세요.';return;}try{const topic=initialContext&&waveContext?initialContext.topic:'other',tickers=initialContext&&waveContext&&initialContext.ticker?[initialContext.ticker]:[];const options={id:crypto.randomUUID(),now:new Date().toISOString(),sourceUrl:quickSource.value};
+$('quickDraftForm').onsubmit=e=>{e.preventDefault();if(vaultBusy)return;if(quickComposing){$('quickDraftStatus').textContent='입력 조합을 마친 후 내용을 확인하고 등록하세요.';return;}try{const x=activeNumberedEvent(),linked=!replyParent&&x&&eventReopenLink($('quickDraftBody').value,x.ticker)===exactEventHref();const topic=linked?'market':initialContext&&waveContext?initialContext.topic:'other',tickers=linked?[x.ticker]:initialContext&&waveContext&&initialContext.ticker?[initialContext.ticker]:[];const options={id:crypto.randomUUID(),now:new Date().toISOString(),sourceUrl:quickSource.value};
  if(photos.busy())throw Error('사진 확인이 끝나면 등록하세요.');
  options.route=routeChoice.value;
  const content=$('quickDraftBody').value;

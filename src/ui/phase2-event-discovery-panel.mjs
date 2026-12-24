@@ -11,7 +11,7 @@ import {initialEventReport,initialEventReportText} from '../analysis/phase2-init
 import {createEventCheckpoint,compareEventCheckpoint} from '../analysis/phase2-event-checkpoint.mjs';
 import {createCandidateReferences,compareCandidateReferences,MAX_CANDIDATE_REFERENCES_BYTES} from '../analysis/phase2-event-candidate-references.mjs';
 import {eventMarkerStyle,EVENT_MARKER_STYLES,combineMarkerParts,markerParts} from '../analysis/phase2-display-range.mjs';
-import {eventComposeLink,parseEventReopen} from '../analysis/shared-compose-context.mjs';
+import {eventComposeLink,eventCandidateComposeLink,parseEventReopen} from '../analysis/shared-compose-context.mjs';
 import {activateEventTab,setEventDetailSelected} from './phase2-event-tabs.mjs';
 import {setTransitionData} from './phase2-policy-transition-panel.mjs';
 import {setHikeStudyData} from './phase2-rate-hike-study-panel.mjs';
@@ -203,7 +203,7 @@ const groups=s=>(s?.segments??(s?.rows?[s.rows]:[])).flatMap(splitEventRows);
 function joined(s){const a=[];for(const g of groups(s)){if(a.length){const prior=a.at(-1).date,next=g[0].date,d=new Date(Date.parse(prior)+86400000).toISOString().slice(0,10);if(d<next)a.push({date:d,close:null});else{throw Error('분리된 거래일 자료의 경계 오류');}}a.push(...g);}return a;}
 // Only public coordinates; do not select a candidate or reconstruct a period from a date.
 let selectedManualEvent=false;
-let opinionReturn=parseEventReopen(location.hash);
+let opinionReturn=parseEventReopen(location.hash);if(opinionReturn?.number)opinionReturn=null;
 const returnFields=['edManualEventFrom','edManualEventDate','edManualEventTo'];
 function refreshOpinionReturn(){
  const x=opinionReturn; $('edOpinionReturn').hidden=!x;if(!x)return;
@@ -270,7 +270,7 @@ async function openStructuralResearch(c,source,current){
  show({...c,id:identity.id,candidateId:identity.candidateId,sourceIdentity:identity,date:c.qualificationDate,close:c.qualificationClose,direction:'down'});return true;
 }
 function show(e){const s=data?.series[e.ticker],g=groups(s).find(x=>x.some(r=>r.date===e.date));if(!g)return;institutionLocalContext.setContexts([{ticker:e.ticker,date:e.date}]);selectedManualEvent=e.kind==='manual-event';const i=g.findIndex(r=>r.date===e.date),a=Math.max(0,i-60),z=Math.min(g.length,i+61);
- $('edDetail').hidden=false;setEventDetailSelected(true);activateEventTab(2);$('edDetailTitle').textContent=e.id+' · '+indexLabel(e.ticker)+' · '+e.date;const opinion=eventComposeLink({ticker:e.ticker,date:e.date});$('edOpinionLink').hidden=!opinion;if(opinion)$('edOpinionLink').href=opinion;else $('edOpinionLink').removeAttribute('href');
+ $('edDetail').hidden=false;setEventDetailSelected(true);activateEventTab(2);$('edDetailTitle').textContent=e.id+' · '+indexLabel(e.ticker)+' · '+e.date;const opinion=eventCandidateComposeLink(e.ticker,e)??eventComposeLink({ticker:e.ticker,date:e.date});$('edOpinionLink').hidden=!opinion;if(opinion)$('edOpinionLink').href=opinion;else $('edOpinionLink').removeAttribute('href');
  $('edDetailNote').textContent=e.kind==='manual-event'?'사용자 지정 사건 · 시작 '+e.from+' · 사건일 '+e.date+' · 종료 '+e.to+' · '+e.observedCount+'개 입력 관측 · 기간 종가 변화 '+(e.observedCount>1?fmt(e.periodReturnPct)+'%':'비교 보류')+' · 임의 지정 연구이며 사건 원인·출처·실제 경보 미검증. 후속 관측은 사건일 기준으로 별도 표시합니다.':e.kind==='structural-risk-candidate'?'구조적 위험 관측 후보 · 최초 관측 '+e.firstObservationDate+' · 복합 조건 충족 '+e.qualificationDate+' · '+e.families.length+'개 유형군 / '+e.memberCount+'개 조건 · 충족일 기준 연구 · 로컬 입력 SHA-256 '+e.sourceIdentity.sha256+' · 후보 ID '+e.candidateId+' · 독립성·출처·최초 가용시점 및 예측 성과 미검증 · 실제 경보 아님':e.kind==='compound'?'최초 관측 '+e.date+' · 마지막 관측 '+e.lastDate+' · '+e.spanSessions+' 관측일 범위 · '+e.distinctKindCount+'유형 / '+e.memberCount+'조건 · 시간상 묶음 후보이며 동일 원인·독립성·영구 연구번호 미검증':e.kind==='move'?'동일 방향의 겹치는 수익률 구간을 묶은 후보입니다. 최초 충족일 '+e.date+' · 최종 충족일 '+e.lastDate+' · 최대 변동 '+fmt(e.strongestReturnPct)+'% ('+e.strongestDate+') · 원인·독립성 미검증':e.kind==='daily-ma'?'최초 관측 '+e.date+' · '+e.period+'일선 '+fmt(e.ma)+' · 종가 '+fmt(e.close)+' · 유지 확인은 사건 이후 입력 관측에 따른 사후 정보 (최초 포함)':peakEvent(e)?peakNote(e):structural(e)?structureNote(e):'월말 종가 후보 '+e.date+' · 다음 달 관측 확인 '+e.confirmationDate+' · 달력 검증 전';
  if(e.kind==='manual-event'&&e.spans){
   const note=$('edDetailNote');

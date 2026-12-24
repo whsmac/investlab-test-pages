@@ -1,3 +1,4 @@
+import {readEventResearchNumber,eventResearchNumber,marketEventResearchLink} from './phase2-event-research-identity.mjs';
 import {researchIndexLabel,researchModelLabel} from './phase2-research-labels.mjs';
 import {scenarioTargetDate,LONG_HORIZONS} from './phase2-scenario-calendar.mjs';
 import {parseResearchInstant,researchPeriodLabel} from './phase2-common-contracts.mjs';
@@ -26,7 +27,7 @@ export function parseSharedCompose(hash){
   const research=normalizeResearchCompose(module,x);return research?{module,ticker:research.ticker,research}:null;
  }
  if(p.get('compose')==='12'&&p.has('mode')){if(keys.some(k=>!['compose','ticker','mode','base','target','from','to','version','models','date','event'].includes(k))||!p.has('models'))return null;const x=normalizeForecastCompose({...Object.fromEntries([...p].filter(([k])=>k!=='compose'&&k!=='models')),models:p.get('models')?p.get('models').split(','):[]});return x?{module:'12',ticker:x.ticker,forecast:x}:null;}
- if(p.get('compose')==='11'&&p.has('date')){if(keys.some(k=>!['compose','ticker','date'].includes(k)))return null;const x=normalizeEventCompose({ticker:p.get('ticker'),date:p.get('date')});return x?{module:'11',ticker:x.ticker,event:x}:null;}
+ if(p.get('compose')==='11'&&p.has('date')){if(keys.some(k=>!['compose','ticker','date','number'].includes(k)))return null;const x=normalizeEventCompose({ticker:p.get('ticker'),date:p.get('date'),...(p.has('number')?{number:p.get('number')}:{})});return x?{module:'11',ticker:x.ticker,event:x}:null;}
  if(keys.some(k=>!['compose','ticker'].includes(k)))return null;
  const module=p.get('compose'),ticker=p.get('ticker')??'';
  if(!validModule(module)||(p.has('ticker')&&(!Object.hasOwn(PUBLIC_INDEX_SELECTORS,module)||!validIndex(ticker))))return null;
@@ -50,15 +51,46 @@ export function forecastComposeText(input){const x=normalizeForecastCompose(inpu
 export function forecastContextReference(x){const link=forecastComposeLink(x);return link?'조회 조건 참조: '+link.slice(link.indexOf('#')):'';}
 export function forecastReopenLink(body){if(typeof body!=='string'||body.length>30000)return null;const refs=body.split('\n').filter(l=>l.startsWith('조회 조건 참조: '));if(refs.length!==1)return null;const hash=refs[0].slice('조회 조건 참조: '.length),x=parseSharedCompose(hash)?.forecast;if(!x||forecastContextReference(x)!==refs[0])return null;return 'model-review.html'+hash;}
 
-// Explicit click transfers only public index identity and selected observation date, never event IDs, prices or source records.
-export function normalizeEventCompose(x){if(!x||typeof x!=='object'||Array.isArray(x)||Object.keys(x).length!==2||!Object.hasOwn(x,'ticker')||!Object.hasOwn(x,'date')||!validIndex(x.ticker)||!date(x.date))return null;return {ticker:x.ticker,date:x.date};}
-export function eventComposeLink(input){const x=normalizeEventCompose(input);return x?'knowledge-center.html#'+new URLSearchParams({compose:'11',ticker:x.ticker,date:x.date}):null;}
-export function eventComposeText(input){const x=normalizeEventCompose(input);return x?'[이벤트 연구 조회 조건 · 입력 연구자료, 독립 검증 전]\n'+researchIndexLabel(x.ticker)+' · 선택 관측일 '+x.date:'';}
-
-// A date reference is a declared research coordinate, not an event ID or proof of the same record.
+// Retain legacy date-only references. The optional public anchor number must
+// be the existing canonical DD/UP/MA local coordinate, never arbitrary note IDs.
+function publicAnchor(number,ticker,day){
+ try{
+  const e=readEventResearchNumber(number);
+  if(e.ticker!==ticker||e.date!==day)return null;
+  const kind=e.id==='DD-'+day?'decline':e.id==='UP-'+day?'surge':e.id==='MA-'+day?'weekly_below':null;
+  return kind?{...e,kind}:null;
+ }catch{return null;}
+}
+export function normalizeEventCompose(x){
+ if(!x||typeof x!=='object'||Array.isArray(x)||!Object.hasOwn(x,'ticker')||!Object.hasOwn(x,'date')||Object.keys(x).some(k=>!['ticker','date','number'].includes(k))||!validIndex(x.ticker)||!date(x.date))return null;
+ if(Object.hasOwn(x,'number')&&!publicAnchor(x.number,x.ticker,x.date))return null;
+ return {ticker:x.ticker,date:x.date,...(Object.hasOwn(x,'number')?{number:x.number}:{})};
+}
+export function eventComposeLink(input){
+ const x=normalizeEventCompose(input);return x?'knowledge-center.html#'+new URLSearchParams({compose:'11',ticker:x.ticker,date:x.date,...(x.number?{number:x.number}:{})}):null;
+}
+export function eventCandidateComposeLink(ticker,e){
+ try{
+  marketEventResearchLink(ticker,e); // verifies kind and exact date-specific public anchor ID
+  return eventComposeLink({ticker,date:e.date,number:eventResearchNumber({ticker,date:e.date,id:e.id})});
+ }catch{return null;}
+}
+export function eventComposeText(input){
+ const x=normalizeEventCompose(input);return x?'[이벤트 연구 조회 조건 · 입력 연구자료, 독립 검증 전]\n'+researchIndexLabel(x.ticker)+' · 선택 관측일 '+x.date+(x.number?'\n사건 연구번호 (로컬) '+x.number+' · 동일 후보 좌표의 사용자 선언, 원인·원본 검증 아님':''):'';
+}
+// Exact canonical reference; date-only references retain their previous behavior.
 export function eventContextReference(input){const link=eventComposeLink(input);return link?'이벤트 조회 조건 참조: '+link.slice(link.indexOf('#')):'';}
 export function parseEventReopen(hash){const x=parseSharedCompose(hash)?.event;if(!x)return null;return eventContextReference(x)==='이벤트 조회 조건 참조: '+hash?x:null;}
-export function eventReopenLink(body,ticker){if(typeof body!=='string'||body.length>30000)return null;const prefix='이벤트 조회 조건 참조: ',refs=body.split('\n').filter(l=>l.startsWith(prefix));if(refs.length!==1)return null;const hash=refs[0].slice(prefix.length),x=parseEventReopen(hash);return x&&x.ticker===ticker?'market-inflection-research.html'+hash:null;}
+export function eventReopenLink(body,ticker){
+ if(typeof body!=='string'||body.length>30000)return null;
+ const prefix='이벤트 조회 조건 참조: ',refs=body.split('\n').filter(l=>l.startsWith(prefix));
+ if(refs.length!==1)return null;
+ const hash=refs[0].slice(prefix.length),x=parseEventReopen(hash);
+ if(!x||x.ticker!==ticker)return null;
+ if(!x.number)return 'market-inflection-research.html'+hash;
+ const anchor=publicAnchor(x.number,x.ticker,x.date);
+ return anchor?marketEventResearchLink(x.ticker,anchor):null;
+}
 
 // Public research coordinates from a completed local result; no raw price, return, portfolio,
 // case record, source URL, personal data or automatically published draft crosses pages.

@@ -1,3 +1,4 @@
+import {appendEventOpinionLink} from './phase2-event-opinion-link.mjs';
 import {marketEventResearchLink,eventResearchNumber,findVisibleEventResearchNumber} from '../analysis/phase2-event-research-identity.mjs';
 import {showDerivativePairs,forecastIssues,mountSixHorizons} from './forecast-derivative-pairs.mjs';
 import {showAuditList,showAuditRows} from './directional-audit-list.mjs';
@@ -492,7 +493,7 @@ function eventDetail(){
   more.onclick=showPaths;
   showPaths();
  }
- const link=line(root,'a','11번 이벤트 연구에서 동일 식별자 조회');link.href=marketEventResearchLink($('fvTicker').value,e);link.target='_blank';link.rel='noopener noreferrer';
+ const link=line(root,'a','11번 이벤트 연구에서 동일 식별자 조회');link.href=marketEventResearchLink($('fvTicker').value,e);link.target='_blank';link.rel='noopener noreferrer';appendEventOpinionLink(root,$('fvTicker').value,e);
 }
 function events(v){
  $('feResearchStatus').textContent='';$('feResearchNumber').disabled=true;$('feResearchFind').disabled=true;
