@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-25",
-  "verifiedDevHead": "039de42837ac52e50b8c2cd7aab68d94e0090c49",
+  "verifiedDevHead": "5bc50212e86214b51f622b2b5aab1cd70917c3f7",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -18251,6 +18251,69 @@
         "actualEvidence": "docs/phase2/research/decision-20261225-structural-auto-23-67.md",
         "readOnly": true
       }
+    },
+    {
+      "id": "23-38",
+      "stage": "D4",
+      "original": "2000년 이후 역사적 연구와 최근 시장 집중연구 이원화",
+      "scope": "장기 역사 연구(2000년 이후 확보 범위)와 최근 3년 집중연구의 독립 조회. 동일 생산기로 선택 지수·변동/유형 조건 유지, 최근 기간·목록·차트 및 상세 맥락 불변. 각 지수 확보 마지막 날짜 기준 3년 경계 이전 최초 관측 후보 분리, 경계 이후 계속 관측·실제 미확보 시작 구간 별도. 기존 1단계 게시 5030+5030개 관측 재사용, 역사 후보 2427/집중 393개 ID/최초일 중복 없음, 원인/인과/영구 저장 및 실제 경보 아님.",
+      "remaining": [
+        "2000-01-01~2006-12-25 실제 자료 미확보. 신규 수집·원본/달력/최초 가용성 및 위험 원인·실증 연구 별도.",
+        "3년 이동식 일일 등록 23-46, 기존 연구 영구 보존 23-47 및 전용 저장소 23-179, 운영 계정 실기기 인수와 운영수용 별도."
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-event-candidate-set.mjs",
+          "blob": "2affa36799cc2031a0db7bdfe24e109e5ff3df12"
+        },
+        {
+          "path": "src/analysis/phase2-event-discovery.mjs",
+          "blob": "f6eb0d0911479e84829e1b0d9b062d4e1e0f9e32"
+        },
+        {
+          "path": "src/analysis/phase2-ma-structure-events.mjs",
+          "blob": "f19c0498eaaa8e9472b672372b11be6be43922a2"
+        },
+        {
+          "path": "src/analysis/phase2-peak-rebound.mjs",
+          "blob": "5336ed22889bb173b4fbf3464fc79b4feba04a19"
+        },
+        {
+          "path": "src/analysis/phase2-compound-events.mjs",
+          "blob": "19cd70b69814dd68c1c2f060f4adc21400fc995c"
+        },
+        {
+          "path": "src/ui/phase2-event-discovery-panel.mjs",
+          "blob": "c83a2610d4fb1de6eed8041d2f3610fa3019a9d2"
+        },
+        {
+          "path": "market-inflection-research.html",
+          "blob": "0774a52d488b80319e955274d0def082592c990c"
+        },
+        {
+          "path": "tests/phase2-event-candidate-set.test.mjs",
+          "blob": "6dcf1f45d8d730eded316767a60bc3331a0cc7b4"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "c689fac1ff74553d634208c225f411d74f3ca4c8"
+        },
+        {
+          "path": "docs/phase2/research/candidate-bundle-20261225-independent-historical-lane.md",
+          "blob": "39b4bf033b43e7c71d57ae21af13d98ae2265375"
+        }
+      ],
+      "ci": {
+        "runId": 51662357801,
+        "jobId": 159694442235,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact 5bc50212e86214b51f622b2b5aab1cd70917c3f7 · 관련 로컬 210/210, 실제 파일 포함 4/4, 역사 2427 및 최근 393 후보의 동일 생산기와 분리 대조. UI Chromium 166/166, Pilot 성공(정확 5bc5021); 변경 없는 구현 코드의 e248aef 파동/이평 구조 성공."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "D",
+      "currentRoute": "A"
     }
   ],
   "pending": [
@@ -18283,13 +18346,13 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 360,
+    "developmentCompletionVerified": 361,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 358,
+      "A": 359,
       "B": 87,
       "C": 60,
-      "D": 30
+      "D": 29
     },
     "verifiedFromUnconfirmed": 2
   },
