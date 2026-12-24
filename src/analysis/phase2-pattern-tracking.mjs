@@ -104,8 +104,24 @@ export const PATTERN_ARCHIVE_MAX_BYTES=12000000;
 const archiveFormat='INVESTLAB_PATTERN_PRIVATE_ARCHIVE_V1',archiveFormatV2='INVESTLAB_PATTERN_PRIVATE_ARCHIVE_V2';
 export const PATTERN_EPISODE_HISTORY_LIMIT=30;
 const fixedKeys=['start','end','baselineRank','baselineDistance','currentDistance','distanceChange','status','currentRank'];
+const archiveFormatV3='INVESTLAB_PATTERN_PRIVATE_ARCHIVE_V3';
+function validateReplayHistory(entries,checkpoints){
+ req(Array.isArray(entries)&&entries.length>0&&entries.length<=checkpoints.length,'재계산 이력 건수 오류');
+ let previous=-1;
+ return entries.map(entry=>{
+  req(exact(entry,['queryEnd','mode'])&&['batch','gap'].includes(entry.mode),'재계산 방식 오류');
+  const index=checkpoints.findIndex(x=>x.queryEnd===entry.queryEnd);
+  req(index>previous&&(entry.mode!=='gap'||index<checkpoints.length-1),'재계산 기준일 오류');
+  previous=index;
+  return {...entry};
+ });
+}
 export function validatePatternArchive(packet){
- const v2=packet?.format===archiveFormatV2;req(exact(packet,['format','baseline','checkpoints','fixedHistory','privateOnly','modelEligible','firstAvailableVerified',...(v2?['episodeHistory']:[])])&&(v2||packet.format===archiveFormat)&&packet.privateOnly===true&&packet.modelEligible===false&&packet.firstAvailableVerified===false,'개인 연구기록 파일 형식 오류');
+ const v3=packet?.format===archiveFormatV3,withEpisodes=v3||packet?.format===archiveFormatV2;
+ const keys=['format','baseline','checkpoints','fixedHistory','privateOnly','modelEligible','firstAvailableVerified'];
+ if(withEpisodes)keys.push('episodeHistory');
+ if(v3)keys.push('replayHistory');
+ req(exact(packet,keys)&&(withEpisodes||packet.format===archiveFormat)&&packet.privateOnly===true&&packet.modelEligible===false&&packet.firstAvailableVerified===false,'개인 연구기록 파일 형식 오류');
  const baseline=validatePatternSnapshot(packet.baseline);
  req(Array.isArray(packet.checkpoints)&&packet.checkpoints.length<=PATTERN_CHECKPOINT_LIMIT&&Array.isArray(packet.fixedHistory)&&packet.fixedHistory.length===packet.checkpoints.length,'비교 이력 건수 불일치');
  const checkpoints=[];let fixedHistory=[],previous=baseline;
@@ -115,11 +131,15 @@ export function validatePatternArchive(packet){
   fixedHistory=appendFixedPatternObservation(baseline,checkpoints,fixedHistory,entry.rows);
   req(stableSnapshot(fixedHistory.at(-1))===stableSnapshot(entry),'저장된 순위 또는 거리 불일치');
  }
- const result={format:v2?archiveFormatV2:archiveFormat,baseline,checkpoints,fixedHistory,privateOnly:true,modelEligible:false,firstAvailableVerified:false,...(v2?{episodeHistory:validatePatternEpisodeHistory(baseline,packet.episodeHistory)}:{})};
+ const result={format:packet.format,baseline,checkpoints,fixedHistory,privateOnly:true,modelEligible:false,firstAvailableVerified:false,...(withEpisodes?{episodeHistory:validatePatternEpisodeHistory(baseline,packet.episodeHistory)}:{})};
+ if(v3)result.replayHistory=validateReplayHistory(packet.replayHistory,checkpoints);
  req(JSON.stringify(result).length<=PATTERN_ARCHIVE_MAX_BYTES,'연구기록 파일 크기 초과');return result;
 }
-export function makePatternArchive(baseline,checkpoints,fixedHistory,episodeHistory=[]){
- return validatePatternArchive({format:episodeHistory.length?archiveFormatV2:archiveFormat,baseline,checkpoints,fixedHistory,privateOnly:true,modelEligible:false,firstAvailableVerified:false,...(episodeHistory.length?{episodeHistory}:{})});
+export function makePatternArchive(baseline,checkpoints,fixedHistory,episodeHistory=[],replayHistory=[]){
+ req(Array.isArray(replayHistory),'재계산 기록 형식 오류');
+ const format=replayHistory.length?archiveFormatV3:episodeHistory.length?archiveFormatV2:archiveFormat;
+ return validatePatternArchive({format,baseline,checkpoints,fixedHistory,privateOnly:true,modelEligible:false,firstAvailableVerified:false,
+  ...(format!==archiveFormat?{episodeHistory}:{}),...(replayHistory.length?{replayHistory}:{})});
 }
 
 // Descriptive excursions from the original frozen envelope, not market alerts.

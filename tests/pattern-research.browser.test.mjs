@@ -468,7 +468,7 @@ test('827 explicit pattern episode history is preserved on date change, private 
  await p.locator('#batchPatternStatus').filter({hasText:'늦은 분석일'}).waitFor({timeout:3000});
  assert.equal(await p.locator('#fixedCaseRows tr').count(),5);
  const sparse=structuredClone(updated);
- for(const key of ['fixedHistory','checkpoints'])sparse[key]=[updated[key][1],updated[key][3]];
+ for(const key of ['fixedHistory','checkpoints','replayHistory'])sparse[key]=[updated[key][1],updated[key][3]];
  await p.locator('#clearPattern').click();
  await p.locator('#patternSnapshotFile').setInputFiles({name:'sparse.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(sparse))});
  await p.waitForFunction(()=>document.querySelectorAll('#fixedCaseRows tr').length===3);
@@ -480,7 +480,15 @@ test('827 explicit pattern episode history is preserved on date change, private 
  await p.locator('#batchPatternStatus').filter({hasText:'관측일 2건 추가'}).waitFor({timeout:10000});
  const restoredFile=p.waitForEvent('download');
  await p.locator('#exportPatternArchive').click();
- assert.deepEqual(JSON.parse(await readFile(await (await restoredFile).path(),'utf8')),updated);
+ const filled=JSON.parse(await readFile(await (await restoredFile).path(),'utf8'));
+ assert.equal(filled.format,'INVESTLAB_PATTERN_PRIVATE_ARCHIVE_V3');
+ assert.deepEqual(filled,{...updated,replayHistory:updated.checkpoints.map(({queryEnd},i)=>({queryEnd,mode:i%2?'batch':'gap'}))});
+ await p.locator('#clearPattern').click();
+ await p.locator('#patternSnapshotFile').setInputFiles({name:'filled.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(filled))});
+ await p.locator('#trackingHistoryStatus').filter({hasText:'일괄 계산 2건 · 중간 복원 2건'}).waitFor({state:'attached',timeout:5000});
+ assert.match(await p.locator('#fixedTrackingRows tr').first().textContent(),/중간 복원/);
+ assert.match(await p.locator('#fixedCaseRows tr').nth(1).textContent(),/중간 복원/);
+ assert.match(await p.locator('#trackingHistoryRows tr').last().textContent(),/일괄 계산/);
  const release=rows.findIndex(x=>x.date==='2024-08-14');
  await set(release-40,release-4);
  const outcome=p.locator('#actualOutcomeChart');

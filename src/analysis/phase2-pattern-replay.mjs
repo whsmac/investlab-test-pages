@@ -8,7 +8,7 @@ import {PATTERN_CHECKPOINT_LIMIT,freezePatternSnapshot,appendPatternCheckpoint,a
 const canonical=v=>JSON.stringify(v,(_,x)=>x&&typeof x==='object'&&!Array.isArray(x)
  ?Object.fromEntries(Object.keys(x).sort().map(k=>[k,x[k]])):x);
 export async function replayPatternDates(data,archive,current,progress=()=>{},{gapsOnly=false}={}){
- const {baseline,checkpoints,fixedHistory,episodeHistory}=validatePatternArchive(archive);
+ const {baseline,checkpoints,fixedHistory,episodeHistory,replayHistory=[]}=validatePatternArchive(archive);
  const c=baseline.config,s=data?.series?.[c.ticker];
  if(!s||s.status!=='ok'||s.priceBasis!==c.priceBasis||data.source!==c.source)throw Error('최초 기록과 같은 자료가 필요합니다.');
  if(!baseline.cases.length)throw Error('추적할 최초 사례가 없습니다.');
@@ -52,7 +52,10 @@ export async function replayPatternDates(data,archive,current,progress=()=>{},{g
   if(original!==undefined&&canonical(fixed.at(-1))!==canonical(fixedHistory[original-1]))
    throw Error(asOf+' 고정 사례 거리가 달라 기존 기록을 유지합니다.');
  }
- return makePatternArchive(baseline,next,fixed,episodeHistory);
+ const modes=new Map(replayHistory.map(x=>[x.queryEnd,x.mode]));
+ for(const {queryEnd} of next)if(!positions.has(queryEnd))modes.set(queryEnd,gapsOnly?'gap':'batch');
+ const replay=next.filter(x=>modes.has(x.queryEnd)).map(({queryEnd})=>({queryEnd,mode:modes.get(queryEnd)}));
+ return makePatternArchive(baseline,next,fixed,episodeHistory,replay);
 }
 
 // Compare the two provided editions, without treating either as the original publication.

@@ -765,12 +765,17 @@ $('restorePattern').onclick=()=>{
  $('status').textContent='최초 검색조건 복원 · 기준일과 기록 유지 · 자동 기록 해제 · 다시 분석하세요.';
  $('trackingStatus').textContent='기준일 '+range.end+'과 기존 기록 유지 · 자동 기록 해제 · 다시 분석한 뒤 실제 적용 항목을 비교하세요.';
 };
-function setBaseline(next){clearPriorPrices();autoTrackingData=null;$('trackLaterAnalyses').checked=false;$('trackLaterAnalyses').disabled=!next;baseline=next;showTrackingConditions(next?.config);clearFrozenPath();trackingHistory=[];fixedTrackingHistory=[];episodeHistory=[];resetCaseTimeline();renderEpisodeHistory();$('fixedTrackingRows').replaceChildren();$('fixedTrackingStatus').textContent='최초 사례 추적 기록 없음';$('trackingHistoryRows').replaceChildren();$('trackingHistoryStatus').textContent='현재 세션 비교기록 0건';$('trackingRows').replaceChildren();$('exportPattern').disabled=$('exportPatternArchive').disabled=$('clearPattern').disabled=!baseline;$('batchPattern').disabled=$('comparePattern').disabled=!baseline||!full||!['RESEARCH_ONLY','INSUFFICIENT_MATCHES'].includes(full.status);$('reviewFrozenPath').disabled=!baseline||!full;$('trackingStatus').textContent=baseline?'최초 기록 '+displayResearchTicker(baseline.config.ticker)+' · '+baseline.queryStart+' ~ '+baseline.queryEnd+' · '+baseline.cases.length+'개 사례 · 현재 탭 보존':'기준 기록 없음';}
+let replayHistory=[];
+function replayLabel(date){
+ const entry=replayHistory.find(x=>x.queryEnd===date);
+ return entry?(entry.mode==='gap'?' · 중간 복원':' · 일괄 계산'):'';
+}
+function setBaseline(next){replayHistory=[];clearPriorPrices();autoTrackingData=null;$('trackLaterAnalyses').checked=false;$('trackLaterAnalyses').disabled=!next;baseline=next;showTrackingConditions(next?.config);clearFrozenPath();trackingHistory=[];fixedTrackingHistory=[];episodeHistory=[];resetCaseTimeline();renderEpisodeHistory();$('fixedTrackingRows').replaceChildren();$('fixedTrackingStatus').textContent='최초 사례 추적 기록 없음';$('trackingHistoryRows').replaceChildren();$('trackingHistoryStatus').textContent='현재 세션 비교기록 0건';$('trackingRows').replaceChildren();$('exportPattern').disabled=$('exportPatternArchive').disabled=$('clearPattern').disabled=!baseline;$('batchPattern').disabled=$('comparePattern').disabled=!baseline||!full||!['RESEARCH_ONLY','INSUFFICIENT_MATCHES'].includes(full.status);$('reviewFrozenPath').disabled=!baseline||!full;$('trackingStatus').textContent=baseline?'최초 기록 '+displayResearchTicker(baseline.config.ticker)+' · '+baseline.queryStart+' ~ '+baseline.queryEnd+' · '+baseline.cases.length+'개 사례 · 현재 탭 보존':'기준 기록 없음';}
 $('freezePattern').onclick=()=>{try{++trackingEpoch;if(baseline)throw Error('기존 기준 기록을 먼저 저장하거나 연결 해제하세요.');setBaseline(trackingSnapshot());}catch(e){$('trackingStatus').textContent=e.message;}};
 $('clearPattern').onclick=()=>{++trackingEpoch;setBaseline(null);};
 $('exportPattern').onclick=()=>{if(!baseline)return;const raw=JSON.stringify(baseline,null,2),url=URL.createObjectURL(new Blob([raw],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='INVESTLAB-pattern-'+baseline.queryEnd+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);};
-$('exportPatternArchive').onclick=()=>{try{const packet=makePatternArchive(baseline,trackingHistory,fixedTrackingHistory,episodeHistory),raw=JSON.stringify(packet),blob=new Blob([raw],{type:'application/json'});if(blob.size>PATTERN_ARCHIVE_MAX_BYTES)throw Error('연구기록 파일 크기 초과');const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='INVESTLAB-pattern-private-'+baseline.queryEnd+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);$('trackingStatus').textContent='개인 전체 기록 '+packet.checkpoints.length+'건 저장 요청 · 서버 전송 없음';}catch(e){$('trackingStatus').textContent='저장 보류: '+e.message;}};
-$('patternSnapshotFile').onchange=async()=>{const token=++trackingEpoch;try{if(baseline)throw Error('기존 기준 기록을 먼저 저장하거나 연결 해제하세요.');const f=$('patternSnapshotFile').files[0];if(!f||f.size>PATTERN_ARCHIVE_MAX_BYTES)throw Error('파일 크기 오류');const raw=JSON.parse(await f.text()),archive=['INVESTLAB_PATTERN_PRIVATE_ARCHIVE_V1','INVESTLAB_PATTERN_PRIVATE_ARCHIVE_V2'].includes(raw?.format)?validatePatternArchive(raw):null;if(!archive&&f.size>1000000)throw Error('최초 기록 파일 크기 오류');const next=archive?archive.baseline:validatePatternSnapshot(raw);if(token===trackingEpoch){setBaseline(next);if(archive){trackingHistory=archive.checkpoints;fixedTrackingHistory=archive.fixedHistory;episodeHistory=archive.episodeHistory??[];renderTrackingHistory();renderFixedTracking();renderEpisodeHistory();$('trackingStatus').textContent='개인 전체 기록 '+trackingHistory.length+'건 복원 · 실제 출처 및 가용성 미검증';}}}catch(e){if(token===trackingEpoch)$('trackingStatus').textContent=e.message;}finally{if(token===trackingEpoch)$('patternSnapshotFile').value='';}};
+$('exportPatternArchive').onclick=()=>{try{const packet=makePatternArchive(baseline,trackingHistory,fixedTrackingHistory,episodeHistory,replayHistory),raw=JSON.stringify(packet),blob=new Blob([raw],{type:'application/json'});if(blob.size>PATTERN_ARCHIVE_MAX_BYTES)throw Error('연구기록 파일 크기 초과');const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='INVESTLAB-pattern-private-'+baseline.queryEnd+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);$('trackingStatus').textContent='개인 전체 기록 '+packet.checkpoints.length+'건 저장 요청 · 서버 전송 없음';}catch(e){$('trackingStatus').textContent='저장 보류: '+e.message;}};
+$('patternSnapshotFile').onchange=async()=>{const token=++trackingEpoch;try{if(baseline)throw Error('기존 기준 기록을 먼저 저장하거나 연결 해제하세요.');const f=$('patternSnapshotFile').files[0];if(!f||f.size>PATTERN_ARCHIVE_MAX_BYTES)throw Error('파일 크기 오류');const raw=JSON.parse(await f.text()),archive=['INVESTLAB_PATTERN_PRIVATE_ARCHIVE_V1','INVESTLAB_PATTERN_PRIVATE_ARCHIVE_V2','INVESTLAB_PATTERN_PRIVATE_ARCHIVE_V3'].includes(raw?.format)?validatePatternArchive(raw):null;if(!archive&&f.size>1000000)throw Error('최초 기록 파일 크기 오류');const next=archive?archive.baseline:validatePatternSnapshot(raw);if(token===trackingEpoch){setBaseline(next);if(archive){trackingHistory=archive.checkpoints;fixedTrackingHistory=archive.fixedHistory;episodeHistory=archive.episodeHistory??[];replayHistory=archive.replayHistory??[];renderTrackingHistory();renderFixedTracking();renderEpisodeHistory();$('trackingStatus').textContent='개인 전체 기록 '+trackingHistory.length+'건 복원 · 실제 출처 및 가용성 미검증';}}}catch(e){if(token===trackingEpoch)$('trackingStatus').textContent=e.message;}finally{if(token===trackingEpoch)$('patternSnapshotFile').value='';}};
 let episodePacket=null,episodeEpoch=0;
 function clearEpisodeContext(){++episodeEpoch;episodePacket=null;$('episodeContextFile').value='';$('episodeContextFile').disabled=true;$('episodeContextSelect').replaceChildren();$('episodeContextSelect').disabled=true;$('episodeContextConsent').checked=false;$('episodeContextResults').replaceChildren();$('episodeContextStatus').textContent='이탈 구간 비교 후 자료를 연결하세요.';}
 function episodeContextOptions(review){const select=$('episodeContextSelect');for(const [i,e] of review.episodes.entries()){const o=document.createElement('option');o.value=String(i);o.textContent=(i+1)+'번 · '+e.start+' ~ '+e.lastOutsideDate;select.append(o);}select.disabled=!select.options.length||!['NDX','SPX'].includes($('symbol').value);$('episodeContextConsent').disabled=select.disabled;}
@@ -906,7 +911,7 @@ function renderCaseTimeline(){
  for(const r of rows){
   const tr=document.createElement('tr');
   const status=reason[r.status]??(r.distance>baseline.config.distanceLimit?'거리 한도 초과':'한도 이내');
-  for(const v of [r.date,selection[r.selection],r.rank??'—',number(r.distance),number(r.previousDelta),number(r.initialDelta),status]){
+  for(const v of [r.date,selection[r.selection],r.rank??'—',number(r.distance),number(r.previousDelta),number(r.initialDelta),status+replayLabel(r.date)]){
    const td=document.createElement('td');td.textContent=v;tr.append(td);
   }
   root.append(tr);
@@ -1014,7 +1019,7 @@ function resetCaseTimeline(){
  $('fixedCaseSelect').replaceChildren(...(baseline?.cases??[]).map(m=>new Option('최초 '+m.rank+'위 · '+m.start+' ~ '+m.end,String(m.rank))));
  renderCaseTimeline();
 }
-function renderFixedTracking(){renderCaseTimeline();renderCohortChanges();const root=$('fixedTrackingRows');root.replaceChildren();for(const entry of fixedTrackingHistory)for(const m of entry.rows){const tr=document.createElement('tr');tr.dataset.checkpoint=entry.queryEnd;tr.dataset.baselineRank=String(m.baselineRank);const label={rescored:'거리 계산','missing-or-ineligible':'원본 구간 미확보','missing-features':'특징자료 누락','cycle-mismatch':'경영주기 조건 불일치','wave-mismatch':'파동 조건 불일치','outcome-path-changed':'후속 가격경로 변경 · 비교 보류','source-path-changed':'원본 가격경로 불일치'}[m.status];for(const v of [entry.queryEnd,m.start+' ~ '+m.end,m.baselineRank,m.currentRank??'미선택',fmt(m.baselineDistance,2),m.currentDistance===null?'미확인':fmt(m.currentDistance,2),m.distanceChange===null?'미확인':fmt(m.distanceChange,2),label]){const td=document.createElement('td');td.textContent=v;tr.append(td);}root.append(tr);}$('fixedTrackingStatus').textContent='최초 '+baseline.cases.length+'개 사례 · 비교 '+fixedTrackingHistory.length+'회 · 추가 가능 '+(PATTERN_CHECKPOINT_LIMIT-fixedTrackingHistory.length)+'건 · 미선택은 이탈 확정 아님';}
+function renderFixedTracking(){renderCaseTimeline();renderCohortChanges();const root=$('fixedTrackingRows');root.replaceChildren();for(const entry of fixedTrackingHistory)for(const m of entry.rows){const tr=document.createElement('tr');tr.dataset.checkpoint=entry.queryEnd;tr.dataset.baselineRank=String(m.baselineRank);const label={rescored:'거리 계산','missing-or-ineligible':'원본 구간 미확보','missing-features':'특징자료 누락','cycle-mismatch':'경영주기 조건 불일치','wave-mismatch':'파동 조건 불일치','outcome-path-changed':'후속 가격경로 변경 · 비교 보류','source-path-changed':'원본 가격경로 불일치'}[m.status];for(const v of [entry.queryEnd,m.start+' ~ '+m.end,m.baselineRank,m.currentRank??'미선택',fmt(m.baselineDistance,2),m.currentDistance===null?'미확인':fmt(m.currentDistance,2),m.distanceChange===null?'미확인':fmt(m.distanceChange,2),label+replayLabel(entry.queryEnd)]){const td=document.createElement('td');td.textContent=v;tr.append(td);}root.append(tr);}$('fixedTrackingStatus').textContent='최초 '+baseline.cases.length+'개 사례 · 비교 '+fixedTrackingHistory.length+'회 · 추가 가능 '+(PATTERN_CHECKPOINT_LIMIT-fixedTrackingHistory.length)+'건 · 미선택은 이탈 확정 아님';}
 const trackingLabels={retained:'동일 구간 유지','not-selected':'이번 검색 미선택','newly-selected':'새로 선택',
  'source-path-changed':'과거 가격경로 변경 · 비교 보류','outcome-path-changed':'후속 경로 또는 종료일 변경 · 비교 보류'};
 function renderTrackingHistory(){
@@ -1026,12 +1031,13 @@ function renderTrackingHistory(){
   if(m.previousChange&&m.previousChange!==m.initialChange)labels.push('직전 선택 대비 '+trackingLabels[m.previousChange]);
   for(const v of [m.queryEnd,m.start+' ~ '+m.end,m.baselineRank??'—',m.priorRank??'—',m.currentRank??'—',
    m.priorDistance===null?'미확인':fmt(m.priorDistance,2),m.currentDistance===null?'미확인':fmt(m.currentDistance,2),
-   m.distanceChange===null?'미확인':fmt(m.distanceChange,2),labels.join(' · ')]){
+   m.distanceChange===null?'미확인':fmt(m.distanceChange,2),labels.join(' · ')+replayLabel(m.queryEnd)]){
    const td=document.createElement('td');td.textContent=v;tr.append(td);
   }
   root.append(tr);
  }
- $('trackingHistoryStatus').textContent='현재 세션 비교기록 '+trackingHistory.length+'건 · 최대 30건 · 서버 저장 없음';
+ $('trackingHistoryStatus').textContent='현재 세션 비교기록 '+trackingHistory.length+'건 · 최대 30건 · 서버 저장 없음'+
+  (trackingHistory.length?' · 일괄 계산 '+replayHistory.filter(x=>x.mode==='batch').length+'건 · 중간 복원 '+replayHistory.filter(x=>x.mode==='gap').length+'건 · 표시 없는 날짜는 계산 방식 미구분 · 당시 가용성 미확인':'');
 }
 let autoTrackingData=null;
 $('trackLaterAnalyses').onchange=()=>{
@@ -1080,7 +1086,7 @@ $('batchPattern').onclick=async()=>{
  $('batchPattern').disabled=true;
  $('cancelBatchPattern').hidden=false;
  try{
-  const archive=makePatternArchive(initial,previous,fixedTrackingHistory,episodeHistory);
+  const archive=makePatternArchive(initial,previous,fixedTrackingHistory,episodeHistory,replayHistory);
   const prior=$('patternPriorPrices').files[0];
   const viewSnapshot=trackingSnapshot();
   const checkSettings=()=>{
@@ -1106,6 +1112,7 @@ $('batchPattern').onclick=async()=>{
   checkSettings();
   trackingHistory=next.checkpoints;
   fixedTrackingHistory=next.fixedHistory;
+  replayHistory=next.replayHistory??[];
   renderTrackingHistory();renderFixedTracking();
   $('trackingRows').replaceChildren();
   $('trackingStatus').textContent='최초 '+baseline.queryEnd+' → '+trackingHistory.at(-1).queryEnd+' · 최초 사례와 재검색 이력을 따로 기록했습니다.';
