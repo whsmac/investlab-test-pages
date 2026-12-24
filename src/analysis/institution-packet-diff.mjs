@@ -41,7 +41,7 @@ export function compareInstitutionPackets(previous,current,options){
   if(!excluded)return {groupId:id,reason:'not-in-scope',ids:[]};
   return {groupId:id,reason:excluded.reason,ids:excluded.statementIds.filter(k=>snapshot.rows.has(k))};
  }
- const samples=[],replacements=[];
+ const samples=[],replacements=[],matched=[];
  for(const k of [...new Set([...before.groups.keys(),...after.groups.keys()])].sort()){
   const a=before.groups.get(k),b=after.groups.get(k);
   const ids=g=>new Set(g?.comparedStatements.map(s=>s.groupId));
@@ -51,6 +51,7 @@ export function compareInstitutionPackets(previous,current,options){
   const {target,scenario,baseDate,baseValue}=b??a;
   // Matching counts can conceal a return to an older release or a desk change.
   const prior=new Map(a?.comparedStatements.map(s=>[s.groupId,s]));
+  if(a&&b&&old.size&&now.size)matched.push(matchedScope(a,b,prior));
   for(const next of b?.comparedStatements??[]){
    const prev=prior.get(next.groupId);
    if(!prev)continue;
@@ -64,5 +65,31 @@ export function compareInstitutionPackets(previous,current,options){
    lostReasons:lost.map(id=>explain(after,b??a,id)),
    gainedReasons:gained.map(id=>explain(before,a??b,id))});
  }
- return {changes,unchanged,samples,replacements,sourceVerified:false,modelEligible:false};
+ return {changes,unchanged,samples,replacements,matched,sourceVerified:false,modelEligible:false};
+}
+
+// Compare file contents, not a time series of verified revisions.
+function matchedScope(a,b,prior){
+ const members=[],excluded=[];
+ for(const next of b.comparedStatements){
+  const prev=prior.get(next.groupId);
+  if(!prev)continue;
+  const order=instant(next.publishedAt)-instant(prev.publishedAt);
+  const reasons=[];
+  if(prev.institution!==next.institution)reasons.push('desk');
+  if(order<0)reasons.push('older');
+  if(order===0&&(prev.statementId!==next.statementId||prev.value!==next.value))reasons.push('same-time');
+  if(order!==0&&prev.statementId===next.statementId)reasons.push('redated');
+  if(reasons.length)excluded.push({prev,next,reasons});
+  else members.push({prev,next});
+ }
+ for(const rows of [members,excluded])rows.sort((x,y)=>x.next.groupId.localeCompare(y.next.groupId));
+ function middle(side){
+  if(members.length<2)return null;
+  const values=members.map(x=>x[side].value).sort((x,y)=>x-y),i=Math.floor(values.length/2);
+  return values.length%2?values[i]:values[i-1]/2+values[i]/2;
+ }
+ const {target,precision,scenario,baseDate,baseValue}=b;
+ return {target,precision,scenario,baseDate,baseValue,members,excluded,
+  fullPrevious:a.median,fullCurrent:b.median,previous:middle('prev'),current:middle('next')};
 }

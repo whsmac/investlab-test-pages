@@ -95,6 +95,10 @@ test('institution group summary on actual page, unit filter and consent reset at
  await diff.getByText(/비교 대상 그룹 구성 변화/).click();
  assert.match(await diff.innerText(),/2 → 2개 그룹 · 제외 other · 추가 g2/);
  assert.match(await diff.innerText(),/현재 제외 사유 · other · 이 조건에 비교 자료 없음.*이전 미포함 사유 · g2/s);
+ const matchedGroups=diff.locator('#institutionMatchedGroups');
+ await matchedGroups.locator(':scope > summary').click();
+ await matchedGroups.locator('[data-matched-target] > summary').click();
+ assert.match(await matchedGroups.innerText(),/공통 표본 0개 그룹.*공통 표본 중앙값 산출 보류.*동시 발표 교체/s);
  await diff.getByText(/동일 ID 변경 · c/).click();
  assert.match(await diff.innerText(),/전망값 · 105 → 110/);
  assert.match(await p.locator('#institutionGroupRows').innerText(),/115 포인트/);

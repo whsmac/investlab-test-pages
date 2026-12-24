@@ -218,3 +218,21 @@ test('27-29 hidden publication IDs stay outside the sample explanations',()=>{
  assert.deepEqual(read({...prior,value:null,targetLow:90,targetHigh:120}),{groupId:'g1',reason:'range-history',ids:[]});
  assert.equal(read({...prior,publishedAt:'2024-05-02T01:00:00Z'}).reason,'not-in-scope');
 });
+
+test('27-29 changing membership cannot move matched medians; newer publication from same desk can',()=>{
+ const other={...b,id:'third',groupId:'g3',value:30};
+ const newer={...a,id:'next',publishedAt:'2024-02-01T00:00:00Z',value:110};
+ const gained={...other,id:'fourth',groupId:'g4',value:300};
+ const [x]=diff([a,b,other],[a,b,newer,gained]).matched;
+ assert.deepEqual([x.fullPrevious,x.fullCurrent,x.previous,x.current],[100,120,110,115]);
+ assert.deepEqual(x.members.map(x=>x.next.groupId).sort(),['g1','g2']);
+ assert.equal(diff([a,b],[a,gained]).matched[0].previous,null);
+});
+test('27-29 suppress rebased, re-dated and conflicting same-time values from matched medians',()=>{
+ const changed={...a,institution:'desk B',publishedAt:'2023-12-01T12:00:00Z'};
+ const [x]=diff([a,b],[changed,{...b,value:135}]).matched;
+ assert.equal(x.current,null);
+ assert.deepEqual(x.excluded.map(y=>y.reasons),[['desk','older','redated'],['same-time']]);
+ const pct=[a,b].map(x=>({...x,baseDate:'2023-12-20',baseValue:110,unit:'return_pct'}));
+ assert.deepEqual(diff(pct,pct.map(x=>({...x,baseValue:105})),{unit:'return_pct'}).matched,[]);
+});

@@ -8,7 +8,7 @@ function add(root,tag,text=''){
  const node=document.createElement(tag);
  node.textContent=text;root.append(node);return node;
 }
-function render(out,{changes,samples,unchanged,replacements},unit){
+function render(out,{changes,samples,unchanged,replacements,matched},unit){
  const counts=Object.keys(stateLabel).map(k=>stateLabel[k]+' '+changes.filter(x=>x.state===k).length+'건');
  add(out,'p',[...counts,'동일 '+unchanged+'건'].join(' · '));
  const panel=add(out,'details');
@@ -38,6 +38,7 @@ function render(out,{changes,samples,unchanged,replacements},unit){
    }
   }
  }
+ showMatched(out,matched,unit);
  if(!changes.length)return;
  const nav=add(out,'div'),prev=add(nav,'button','이전 차이'),next=add(nav,'button','다음 차이');
  prev.type=next.type='button';
@@ -89,4 +90,26 @@ export function mountPacketDiff(parent,records,options,readText,consented){
    if(active())out.textContent='대조 보류 · 이전 전망 파일 형식과 발표 ID를 확인하세요.';
   }
  };
+}
+
+function showMatched(out,matched,unit){
+ if(!matched.length)return;
+ const box=add(out,'details');box.id='institutionMatchedGroups';box.style.overflowWrap='anywhere';
+ add(box,'summary','두 파일의 공통 기관·부문 비교 · '+matched.length+'개 조건');
+ add(box,'p','목표·시나리오와 수익률 기준이 같은 조건끼리 비교합니다. 부문 변경, 과거 발표로 복귀, 동시 발표 교체, 같은 ID의 발표 시각 변경은 공통 표본에서 뺍니다. 중앙값은 각각 2개 그룹 이상일 때만 표시합니다.');
+ add(box,'p','파일에 담긴 값의 차이입니다. 실제 전망 수정이나 시장 합의를 뜻하지 않습니다.');
+ const reasons={desk:'기관·부문 변경',older:'과거 발표로 복귀','same-time':'동시 발표 교체',redated:'같은 ID의 발표 시각 변경'};
+ const value=x=>x===null?'산출 보류':x.toLocaleString('ko-KR',{maximumFractionDigits:4})+(unit==='return_pct'?'%':' 포인트');
+ for(const s of matched){
+  const panel=add(box,'details');panel.dataset.matchedTarget=s.target;
+  const basis=s.baseDate?' · 기준 '+s.baseDate+' / '+s.baseValue:'';
+  add(panel,'summary',s.target+' · '+s.scenario+basis+' · 공통 표본 '+s.members.length+'개 그룹');
+  add(panel,'p','전체 중앙값 '+value(s.fullPrevious)+' → '+value(s.fullCurrent));
+  add(panel,'p','공통 표본 중앙값 '+value(s.previous)+' → '+value(s.current));
+  for(const {prev,next,reasons:held} of [...s.members,...s.excluded]){
+   const row=add(panel,'details');
+   add(row,'summary',next.groupId+' · '+(held?'제외 · '+held.map(k=>reasons[k]).join(' · '):'포함'));
+   for(const [label,x] of [['이전',prev],['현재',next]])add(row,'p',[label,x.institution,x.statementId,x.publishedAt,value(x.value)].join(' · '));
+  }
+ }
 }
