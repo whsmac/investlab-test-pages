@@ -1,5 +1,5 @@
 import {mountRevisionReason} from './phase2-institution-premises-panel.mjs';
-import {calendarRangeRows,mountEventRange} from './phase2-event-range-chart.mjs';
+import {chartDateAxis,mountEventRange} from './phase2-event-range-chart.mjs';
 import {mountHistoricalEventOverlay,drawHistoricalEventMarkers} from './historical-event-overlay.mjs';
 import {mountExpandedCandidateHistoryOverlay,renderExternalCandidateList,showExpandedCandidatePopup,closeExpandedCandidatePopup} from './expanded-candidate-history-overlay.mjs';
 import {loadInstitutionDisplayPreference,saveInstitutionDisplayPreference,clearInstitutionDisplayPreference} from './institution-display-preference.mjs';
@@ -110,9 +110,8 @@ function draw(r){
  }
  if(!r.points.length){const tr=line($('itRows'),'tr');const td=line(tr,'td','선택한 목표 전망 없음');td.colSpan=5;}
  const dates=[r.today,...r.observed.filter(p=>p.value!==null).map(p=>p.date),...r.points.flatMap(p=>[p.start,p.end])].sort(),a=dates[0],z=dates.at(-1),root=$('itChart');
- // Avoid allocating arbitrary long calendar ranges for rare outlier target dates. Preserve the full chart.
- if((ms(z)-ms(a))/86400000+1>12000){line(root,'p','목표기간이 12,000일을 초과하여 전체 표시 유지 · 개별 목표 필터로 범위를 축소할 수 있습니다.');const surface=line(root,'div');drawWindow(r,surface,a,z);return;}
- mountEventRange(root,calendarRangeRows(a,z),[],{},{coordinateLabel:'달력일 좌표 (관측값 아님)',description:'화면 표시기간만 조절합니다. 발표 기준일·선택 금융그룹·전체 전망표·원발표 목표기간과 수치를 변경하지 않습니다.',renderChart:(surface,shown)=>drawWindow(r,surface,shown[0].date,shown.at(-1).date)});
+ const {rows:axisRows,coordinateLabel}=chartDateAxis(dates,'달력일 좌표 (관측값 아님)');
+ mountEventRange(root,axisRows,[],{},{coordinateLabel,description:'화면 표시기간만 조절합니다. 발표 기준일·선택 금융그룹·전체 전망표·원발표 목표기간과 수치를 변경하지 않습니다.',renderChart:(surface,shown)=>drawWindow(r,surface,shown[0].date,shown.at(-1).date)});
 }
 function localPreferenceStorage(){try{return window.localStorage;}catch{return null;}}
 function restorePreference(ticker){selectionTicker=ticker;const p=loadInstitutionDisplayPreference(localPreferenceStorage(),ticker);selected=p.groups;preferenceStatus=p.status==='saved'?'이 기기에 저장된 표시 선택을 적용했습니다.':p.status==='invalid'?'저장 설정 오류 · 기본 표시 적용':p.status==='unavailable'?'이 기기의 저장 기능을 사용할 수 없음 · 기본 표시 적용':'저장된 표시 선택 없음 · 기본 표시 적용';}

@@ -56,3 +56,20 @@ test('10 slider movement coalesces into one step and retained history is bounded
  for(let i=0;i<30;i++)h.move(-1);
  assert.equal(h.canUndo,false);assert.deepEqual(h.move(1),[11,15]);
 });
+
+import {chartDateAxis,calendarRangeRows} from '../src/ui/phase2-event-range-chart.mjs';
+test('23-116 long display spans keep original dates and bounded zoom ticks',()=>{
+ const start='2000-01-01',after=n=>new Date(Date.parse(start)+86400000*n).toISOString().slice(0,10);
+ assert.equal(chartDateAxis([start,after(11999)],'달력').rows.length,12000);
+ assert.throws(()=>calendarRangeRows(start,after(12000)));
+ for(const end of [after(12000),'9999-12-31']){
+  const dates=Object.freeze([end,start,after(1),start]);
+  const {rows,coordinateLabel}=chartDateAxis(dates,'달력');
+  assert.match(coordinateLabel,/보조 눈금/);
+  assert.ok(rows.length>3&&rows.length<=1003);
+  assert.deepEqual(rows.slice(0,2),[{date:start},{date:after(1)}]);
+  assert.deepEqual(rows.at(-1),{date:end});
+  assert.deepEqual(rangeByDates(rows,start,after(1)),[0,1]);
+  assert.ok(zoomRange(rows.length,[0,rows.length-1],.5)[0]>0);
+ }
+});

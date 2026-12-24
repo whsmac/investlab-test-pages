@@ -16,7 +16,7 @@ import {mountMarkerTypes} from './phase2-marker-types.mjs';
 const hiddenMarkerTypes=new Set();
 import {forecastComposeLink,forecastComposeText,parseSharedCompose} from '../analysis/shared-compose-context.mjs';
 import {researchDateTicks} from './phase2-date-axis.mjs';
-import {calendarRangeRows,mountEventRange} from './phase2-event-range-chart.mjs';
+import {chartDateAxis,calendarRangeRows,mountEventRange} from './phase2-event-range-chart.mjs';
 import {RESEARCH_MODEL_DEFINITIONS,researchModelDefinition,researchModelTopics} from '../analysis/phase2-model-definitions.mjs';
 import {mountForecastCaseRecall} from './forecast-case-reference-panel.mjs';
 import {makeForecastCase} from '../analysis/forecast-knowledge-case.mjs';
@@ -897,8 +897,10 @@ function paired(){
     surface.append(g);
    }
    if(a===z){drawCumulative(plot,a,z);}
-   else if((Date.parse(z)-Date.parse(a))/86400000+1>12000){line(plot,'p','12,000달력일 초과: 전체 그래프 유지 · 평가 목표일을 좁혀 조회');const surface=line(plot,'div','');drawCumulative(surface,a,z);}
-   else mountEventRange(plot,calendarRangeRows(a,z),[],{},{coordinateLabel:'달력일 좌표 (평가 표본 아님)',description:'표시 기간만 변경합니다. 전체 선택 평가기간의 고정 공통 표본, 누적 평균, 성과 지표와 제외 근거를 재계산하지 않습니다.',renderChart:(surface,shown)=>drawCumulative(surface,shown[0].date,shown.at(-1).date)});
+   else {
+    const {rows:axisRows,coordinateLabel}=chartDateAxis(dates,'달력일 좌표 (평가 표본 아님)');
+    mountEventRange(plot,axisRows,[],{},{coordinateLabel,description:'표시 기간만 변경합니다. 전체 선택 평가기간의 고정 공통 표본, 누적 평균, 성과 지표와 제외 근거를 재계산하지 않습니다.',renderChart:(surface,shown)=>drawCumulative(surface,shown[0].date,shown.at(-1).date)});
+   }
   }
 
   for(const a of r.audit.slice(0,100))line(audit,'p',a.baseDate+' → '+a.targetDate+' · '+status[a.status]);

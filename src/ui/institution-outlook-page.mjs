@@ -9,7 +9,7 @@ import {institutionPublicationSince} from '../analysis/shared-compose-context.mj
 import {setResearchComposeSelection} from './shared-compose-selection.mjs';
 import {reviewInstitutionContribution,reviewInstitutionContributionHorizons,segmentInstitutionContributionByRegime,segmentInstitutionContributionByAge} from '../analysis/phase2-institution-model-comparison.mjs';
 import {setPremiseStatements,setPremiseMarket,mountRevisionReason} from './phase2-institution-premises-panel.mjs';
-import {calendarRangeRows,mountEventRange} from './phase2-event-range-chart.mjs';
+import {chartDateAxis,mountEventRange} from './phase2-event-range-chart.mjs';
 import {drawHistoricalEventMarkers} from './historical-event-overlay.mjs';
 import {publicationEventDaySpan} from '../analysis/phase2-institution-publication-event-axis.mjs';
 import {showExpandedCandidatePopup} from './expanded-candidate-history-overlay.mjs';
@@ -250,8 +250,10 @@ function renderHistory(opts,page=0){
    const chartDetails=document.createElement('details');chartDetails.dataset.institutionRevisionChart=h.groupId;chartDetails.open=defaultCharts++<2;line(chartDetails,'summary','발표 변경 그래프 · '+h.institution+' · '+h.target);a.append(chartDetails);
    const chartRoot=document.createElement('div');chartDetails.append(chartRoot);const days=numeric.map(utcDay).sort(),aDay=days[0],zDay=days.at(-1);
    if($('institutionHistoryRows').hidden||aDay===zDay){renderRevisionWindow(chartRoot,numeric);}
-   else if((Date.parse(zDay)-Date.parse(aDay))/86400000+1>12000){line(chartRoot,'p','발표기간 12,000일 초과 · 전체 그래프 유지, 발표 조회조건으로 범위를 좁힐 수 있습니다.');const surface=line(chartRoot,'div','');renderRevisionWindow(surface,numeric);}
-   else mountEventRange(chartRoot,calendarRangeRows(aDay,zDay),[],{},{coordinateLabel:'UTC 달력일 좌표 (발표기록 아님)',description:'그래프 표시용 기간만 변경합니다. 실제 발표 시각·직전 비교 가능 변경폭·전체 발표 이력·발표 조회조건은 유지합니다.',renderChart:(surface,shown)=>{const from=shown[0].date,to=shown.at(-1).date;renderRevisionWindow(surface,numeric.filter(e=>utcDay(e)>=from&&utcDay(e)<=to),from,to);}});
+   else {
+    const {rows:axisRows,coordinateLabel}=chartDateAxis(days,'UTC 달력일 좌표 (발표기록 아님)');
+    mountEventRange(chartRoot,axisRows,[],{},{coordinateLabel,description:'그래프 표시용 기간만 변경합니다. 실제 발표 시각·직전 비교 가능 변경폭·전체 발표 이력·발표 조회조건은 유지합니다.',renderChart:(surface,shown)=>{const from=shown[0].date,to=shown.at(-1).date;renderRevisionWindow(surface,numeric.filter(e=>utcDay(e)>=from&&utcDay(e)<=to),from,to);}});
+   }
   }
   line(a,'p','발표일 기준 점과 원발표 수치 표시 · 미래 주가지수 경로 아님');
   if(h.unit==='return_pct'){const d=h.entries[0].record;line(a,'p','원발표 수익률 기준: '+(d.baseDate===null?'미제공 · 환산 보류':d.baseDate+' · '+fmt(d.baseValue)+' 포인트 · 독립 검증 전'));}

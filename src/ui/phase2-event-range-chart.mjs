@@ -9,6 +9,15 @@ export function calendarRangeRows(from,to){
  if(n>12000)throw Error('그래프 달력 범위 12,000일 이하 필요');
  return Array.from({length:n},(_,i)=>({date:new Date(start+i*86400000).toISOString().slice(0,10)}));
 }
+// Long spans retain every supplied date. Extra ticks allow zoom even with just two endpoints.
+export function chartDateAxis(dates,label){
+ const days=[...new Set(dates)].sort(),a=days[0],z=days.at(-1);
+ const start=Date.parse(a),span=(Date.parse(z)-start)/86400000;
+ if(!(span>=12000))return {rows:calendarRangeRows(a,z),coordinateLabel:label};
+ const ticks=new Set(days),step=Math.ceil(span/1000);
+ for(let i=step;i<span;i+=step)ticks.add(new Date(start+i*86400000).toISOString().slice(0,10));
+ return {rows:[...ticks].sort().map(date=>({date})),coordinateLabel:label+' · 입력일 및 '+step+'일 간격 보조 눈금'};
+}
 // Keep the original reference coordinate when a chart is cropped. Never move its marker to an edge.
 export function anchoredRangeRenderer(reference,plotForRows){
  return (surface,visible,series,options)=>{
