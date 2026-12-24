@@ -52,3 +52,27 @@ for(const [name,expected] of Object.entries(screens))test('23-116 chart range co
  }
  assert.deepEqual(found.sort(),expected.split(' ').sort());
 });
+
+import {mountCaseChartGroups} from '../src/ui/pattern-case-chart-groups.mjs';
+test('24-13 selected case mobile group state preserves all six chart hosts and focus',()=>{
+ const ownerDocument={activeElement:null},node=(dataset={})=>{
+  const attrs=new Map(),events=new Map();
+  return {dataset,setAttribute:(k,v)=>attrs.set(k,v),getAttribute:k=>attrs.get(k),toggleAttribute:(k,v)=>v?attrs.set(k,''):attrs.delete(k),hasAttribute:k=>attrs.has(k),addEventListener:(k,fn)=>events.set(k,fn),click:()=>events.get('click')(),focus(){ownerDocument.activeElement=this;},contains(n){return n===this.child;}};
+ };
+ const choices=['relative','actual','follow'].map(caseChartChoice=>node({caseChartChoice}));choices[0].setAttribute('aria-pressed','true');
+ const groups=['relative','actual','follow','follow'].map(caseChartGroup=>node({caseChartGroup}));groups.forEach(g=>g.child={originalRange:['2025-01-01','2025-02-01']});
+ const original=groups.map(g=>g.child),title=node();
+ const detail={ownerDocument,querySelectorAll:s=>s.includes('choice')?choices:groups,querySelector:()=>title};
+ const media={matches:true,addEventListener(_event,fn){this.change=fn;}};
+ const state=mountCaseChartGroups(detail,media),selected=()=>groups.map(g=>g.hasAttribute('data-case-chart-selected'));
+ assert.equal(state.selected,'relative');assert.deepEqual(selected(),[true,false,false,false]);
+ choices[1].focus();choices[1].click();assert.deepEqual(selected(),[false,true,false,false]);
+ assert.deepEqual(choices.map(b=>b.getAttribute('aria-pressed')),['false','true','false']);
+ media.matches=false;media.change();assert.equal(ownerDocument.activeElement,title);
+ ownerDocument.activeElement=groups[0].child;media.matches=true;media.change();assert.equal(ownerDocument.activeElement,choices[1]);
+ choices[2].focus();choices[2].click();assert.deepEqual(selected(),[false,false,true,true]);
+ assert.deepEqual(groups.map(g=>g.child),original);assert.equal(state.selected,'follow');
+ const html=read(new URL('../pattern-research.html',import.meta.url));
+ for(const id of ['caseCurrent','casePast','caseActualCurrent','caseActualPast','caseVolume','caseFuture'])assert.equal(html.match(new RegExp('id="'+id+'"','g')).length,1,id);
+ assert.match(html,/@media\(max-width:650px\)\{\.case-chart-choice\{display:grid;[^}]*\}[^]*?#caseDetail \[data-case-chart-group\]:not\(\[data-case-chart-selected\]\)\{display:none!important\}/);
+});

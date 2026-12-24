@@ -37,6 +37,7 @@ test('expanded candidate detail on actual-date technical, selected case and foll
  await m('technicalChart').first().press('Enter');const pop=p.locator('#expandedCandidatePopup');assert.equal(await pop.isVisible(),true);assert.ok(await pop.locator('[data-expanded-popup-ref]').count()>0);assert.match(await pop.textContent(),/탐색조건·출처·당시 가용성은 미검증/);await pop.getByRole('button',{name:'닫기',exact:true}).click();
  await p.locator('#researchTab-compare').click();await p.locator('#openCasePopup').click();
  for(const [id,days] of [['caseCurrent',curr],['casePast',past],['caseActualCurrent',curr],['caseActualPast',past]]){
+  if(width<=650)await p.locator('[data-case-chart-choice="'+(id.startsWith('caseActual')?'actual':'relative')+'"]').click();
   const view=p.locator('#'+id+' .event-range');
   const dates=[...days].sort();
   const selected=dates.find(d=>!candidates.some(c=>c.date===d))??dates.at(-1);
@@ -48,6 +49,7 @@ test('expanded candidate detail on actual-date technical, selected case and foll
   await view.getByRole('button',{name:'구간 되돌리기'}).click();
   assert.deepEqual(await keys(id),sorted(days),id);
  }
+ if(width<=650)await p.locator('[data-case-chart-choice=relative]').click();
  await m('caseCurrent').first().press('Enter');assert.equal(await pop.isVisible(),true);await pop.getByRole('button',{name:'닫기',exact:true}).click();assert.equal(await p.locator('#casePopup').evaluate(d=>d.open),true);await p.locator('#closeCasePopup').click();assert.equal(await p.locator('#caseTitle').textContent(),caseTitle);assert.equal(await p.locator('#matches').textContent(),matches);
  await p.locator('#researchTab-explore').click();await p.locator('#patternExpandedShow').uncheck();await wait('observed-prefix-match');for(const id of ['technicalChart','caseCurrent','casePast','caseActualCurrent','caseActualPast','caseFuture'])assert.equal(await m(id).count(),0,id);assert.equal(await p.locator('#matches').textContent(),matches);
  await p.locator('#patternExpandedShow').check();await wait('observed-prefix-match');assert.deepEqual(await keys('caseFuture'),sorted(follow));await p.locator('#patternExpandedConsent').uncheck();await p.waitForFunction(()=>document.getElementById('patternExpandedContext').hidden);assert.equal(await m('caseFuture').count(),0);assert.deepEqual(errors,[]);
