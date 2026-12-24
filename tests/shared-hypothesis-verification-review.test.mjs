@@ -43,3 +43,13 @@ test('declared prospective study rejects retrospective simulation and earlier is
  assert.equal(r.cases[0].mode,'historical-simulation');assert.equal(r.modelEligible,false);
  assert.throws(()=>evaluateHypothesisCases(p,[packet('2024-01-15',105,{targetAvailableAt:'2024-02-02T21:00:00Z'})],opts));
 });
+test('19 separate declared timing, late notes and retrospective outcome availability at exact cutoffs',()=>{
+ const p={...plan(),studyMode:'retrospective'};
+ for(const [recordedAt,expected] of [['2024-01-02T21:00:00Z','by-cutoff'],['2024-01-02T21:00:01Z','after-cutoff'],['2024-01-12T21:00:00Z','outcome-available']]){
+  const r=evaluateHypothesisCases({...p,recordedAt},[packet(),packet('2024-01-15',105,{recordedAt:'2024-01-02T22:01:00Z'}),packet('2024-01-17',105,{mode:'historical-simulation'})],opts);
+  assert.deepEqual(r.cases.map(x=>x.timing),['at-issue','delayed','simulation']);
+  assert.equal(r.cases[0].planTiming,expected);
+  assert.equal(r.modelEligible,false);
+ }
+ assert.throws(()=>evaluateHypothesisCases(p,[packet(),packet('2024-01-15',105,{seriesId:packet().case.seriesId,version:2})],opts),/예측 계열/);
+});

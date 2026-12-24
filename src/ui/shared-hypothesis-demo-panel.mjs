@@ -22,7 +22,7 @@ export function attachHypothesisReview({get}){
   const matches=Object.entries(draft()).every(([k,v])=>v===p[k])&&metric===get('skHvMetric').value&&
    (metric==='direction'||(raw!==''&&Number(raw)===p.criterion.maxAbsErrorPctPoints));
   text(out,'p','평가 대상 · '+p.hypothesis+' · '+researchIndexLabel(p.ticker)+' · '+researchModelLabel(p.modelId)+' '+p.modelVersion);
-  text(out,'p',p.from+' ~ '+p.to+' · '+(metric==='direction'?'방향 적중':'절대오차 '+p.criterion.maxAbsErrorPctPoints+'%p 이하')+
+  text(out,'p','목표일 범위 '+p.from+' ~ '+p.to+' · '+(metric==='direction'?'방향 적중':'절대오차 '+p.criterion.maxAbsErrorPctPoints+'%p 이하')+
    ' · 최소 '+p.minCases+'건 · 목표 '+Number((p.requiredRate*100).toFixed(8))+'% · 기존 평가 '+runs.length+'회 · 모델 반영 불가');
   if(!matches)text(out,'p','작성란과 평가 대상이 다릅니다. 작성한 조건을 평가하려면 새 계획으로 보존하세요.');
  }
@@ -40,6 +40,27 @@ export function attachHypothesisReview({get}){
   fields.forEach((key,i)=>{get('skHv'+key).value=values[i];});
   files.value='';get('skHvConsent').checked=false;changedDraft();
  };
+ function renderTiming(parent,cases,version){
+  if(!cases.length)return;
+  const pane=text(parent,'details','');pane.dataset.hypothesisTiming=String(version);
+  const count=key=>cases.filter(x=>x.timing===key).length;
+  text(pane,'summary','평가 v'+version+' 시점 대조 · 발행·기록 일치 '+count('at-issue')+'건 · 지연 기록 '+count('delayed')+'건 · 사후 모의 '+count('simulation')+'건');
+  const when={'outcome-available':'목표 관측값 가용 시점 이후 또는 동시','after-cutoff':'입력 마감 후, 목표 관측값 가용 전','by-cutoff':'입력 마감 이전 또는 동시'};
+  const timing={'at-issue':'발행·기록 일치',delayed:'지연 기록',simulation:'사후 모의'};
+  const select=text(text(pane,'label','예측 목표일 '),'select','');
+  select.style.cssText='max-width:100%;min-height:48px';
+  for(const c of cases)select.add(new Option(c.targetDate,c.targetDate));
+  const body=text(pane,'div','');
+  select.onchange=()=>{
+   const x=cases[select.selectedIndex];
+   body.replaceChildren();
+   text(body,'p','예측 기준일 '+x.baseDate+' → 목표일 '+x.targetDate+' · '+timing[x.timing]);
+   text(body,'p','입력 마감 '+x.inputAvailableThrough+' · 발행 '+x.issuedAt+' · 기록 '+x.recordedAt);
+   text(body,'p','목표 관측값 가용 '+x.targetAvailableAt+' · 계획 보존은 '+when[x.planTiming]);
+   text(body,'p','입력된 시각을 대조한 결과입니다. 실제 최초 가용 시점과 사전 검증 여부는 미확인입니다.');
+  };
+  select.onchange();
+ }
  function renderChanges(parent,before,after){
   const {counts:c,rows}=compareHypothesisRuns(before,after);
   const pane=text(parent,'details','');
@@ -99,10 +120,11 @@ export function attachHypothesisReview({get}){
    plans.lastElementChild.textContent+=' · '+(plan.criterion.metric==='direction'?'방향 적중':'절대오차 '+plan.criterion.maxAbsErrorPctPoints+'%p 이하');
    const a=text(out,'article','');a.className='claim';
    text(a,'h4',plan.hypothesis);text(a,'p','계획 보존 '+plan.recordedAt+' · 사후 연구 · '+researchIndexLabel(plan.ticker)+' · '+researchModelLabel(plan.modelId)+' '+plan.modelVersion);
-   text(a,'p',plan.from+' ~ '+plan.to+' · 최소 '+plan.minCases+'건 · 목표 '+(plan.requiredRate*100).toFixed(1)+'% · '+(plan.criterion.metric==='direction'?'방향 적중':'절대오차 '+plan.criterion.maxAbsErrorPctPoints+'%p 이하'));
+   text(a,'p','목표일 범위 '+plan.from+' ~ '+plan.to+' · 최소 '+plan.minCases+'건 · 목표 '+(plan.requiredRate*100).toFixed(1)+'% · '+(plan.criterion.metric==='direction'?'방향 적중':'절대오차 '+plan.criterion.maxAbsErrorPctPoints+'%p 이하'));
    for(const run of runs){const r=run.result;const issued=r.cases.filter(c=>c.mode==='declared-issued'),sim=r.cases.filter(c=>c.mode==='historical-simulation');const label={'criterion-met':'기준 충족','criterion-not-met':'기준 미충족',insufficient:'검증자료 또는 기간 부족'}[r.descriptiveResult];
     text(a,'p','평가 v'+run.version+' · '+run.asOf+' · '+r.metCount+'/'+r.caseCount+'건 · '+(r.rate===null?'미산정':(r.rate*100).toFixed(1)+'%')+' · '+label+' · 전체 사례 확보 여부 미확인');
     text(a,'p','발행 선언 '+issued.filter(c=>c.criterionMet).length+'/'+issued.length+'건 · 사후 모의 '+sim.filter(c=>c.criterionMet).length+'/'+sim.length+'건 · 합산 결과는 입력 사례 기술통계');
+    renderTiming(a,r.cases,run.version);
     if(run.version>1)renderChanges(a,runs[run.version-2],run);
     for(const c of r.cases)text(a,'p',c.targetDate+' · '+(c.mode==='declared-issued'?'발행 선언':'사후 모의')+' · '+(c.criterionMet?'충족':'미충족')+' · 오차 '+c.errorPctPoints.toFixed(2)+'%p');
    }

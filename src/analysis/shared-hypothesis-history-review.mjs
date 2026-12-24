@@ -6,12 +6,20 @@ const req=(v,m)=>{if(!v)throw Error(m);};
 // ignoring JSON property order. A correction needs a distinct case version.
 const identity=c=>JSON.stringify([c.ticker,c.mode,c.seriesId,c.version]);
 function rememberCases(index,snapshot){
- // Check the entire batch before adding any new identity.
+ // A corrected observation may change. Its forecast basis must stay fixed.
+ const pending=new Map();
+ const basisKey=c=>JSON.stringify([c.ticker,c.mode,c.seriesId]);
  for(const {case:c} of snapshot.packets){
+  const key=basisKey(c);
+  const basis=pending.get(key)??index.get(key);
+  req(!basis||['modelId','baseDate','baseClose','targetDate'].every(k=>basis[k]===c[k]),
+   '같은 예측 계열의 모델·기준일·기준 종가·목표일 불일치');
+  pending.set(key,c);
   const previous=index.get(identity(c));
   if(previous)req(Object.keys(previous.value).every(k=>previous.value[k]===c[k]),
    '평가 보류 · 기존 평가 v'+previous.version+'과 같은 사례 버전의 내용이 다릅니다. 원본과 수정 버전을 확인하세요.');
  }
+ for(const [key,c] of pending)index.set(key,c);
  for(const {case:c} of snapshot.packets){
   const key=identity(c);
   if(!index.has(key))index.set(key,{version:snapshot.version,value:c});

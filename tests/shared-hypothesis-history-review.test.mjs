@@ -124,3 +124,17 @@ test('23-84 plan switching and file restore cannot bypass shared case identity w
  target.reset();target.register(entry,plan(),opts);
  assert.equal(target.evaluate(id(2),[packet('2024-01-12',99)],opts).version,1);
 });
+test('19/23-84 revised forecast series keep their original dates and reference price even on restore',()=>{
+ const h=createHypothesisReviewHistory();h.register(entry,plan(),opts);
+ h.evaluate(id(2),[packet()],opts);
+ for(const patch of [{baseDate:'2024-01-01'},{baseClose:99},{targetDate:'2024-01-11'}]){
+  const changed=packet();Object.assign(changed.case,patch,{version:2});
+  assert.throws(()=>h.evaluate(id(2),[changed],opts),/예측 계열/);
+  const raw=JSON.parse(h.export(entry,opts));
+  raw.records[0].evaluations.push({asOf,packets:[changed]});
+  const restored=createHypothesisReviewHistory();
+  assert.throws(()=>restored.restore(entry,raw,opts),/예측 계열/);
+  assert.equal(restored.list(entry.id).length,0);
+ }
+ assert.equal(h.list(entry.id)[0].runs.length,1);
+});

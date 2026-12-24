@@ -81,6 +81,13 @@ test('synthetic shared workspace register search reply copy combine and privacy 
  assert.match(await p.locator('#skHvHistory').innerText(),/검증자료 또는 기간 부족/);
  await p.locator('#skHvFiles').setInputFiles([caseFile('2024-01-12',105),caseFile('2024-01-15',106)]);await p.locator('#skHvConsent').check();await p.locator('#skHvEvaluate').click();await p.waitForFunction(()=>document.getElementById('skHvStatus').textContent.includes('평가 v2 현재 탭 보존'));
  assert.match(await p.locator('#skHvHistory').innerText(),/평가 v1/);assert.match(await p.locator('#skHvHistory').innerText(),/평가 v2/);assert.match(await p.locator('#skHvHistory').innerText(),/모델 반영 불가/);
+ const planTimes=p.locator('[data-hypothesis-timing="2"]');
+ await planTimes.locator('summary').click();
+ assert.match(await planTimes.innerText(),/발행·기록 일치 2건.*목표 관측값 가용 시점 이후/s);
+ await planTimes.locator('select').selectOption('2024-01-15');
+ assert.match(await planTimes.innerText(),/예측 기준일 2024-01-02 → 목표일 2024-01-15/);
+ assert.doesNotMatch(await planTimes.innerText(),/2024-01-12T21:00/);
+ await planTimes.locator('summary').click();
  const delta=p.locator('[data-hypothesis-changes="2"]');
  assert.match(await delta.innerText(),/동일 1건 · 추가 1건/);
  await delta.locator('summary').click();

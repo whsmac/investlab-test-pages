@@ -20,16 +20,23 @@ export function prepareHypothesisPlan(p,{asOf}={}){
 export function evaluateHypothesisCases(plan,packets,{asOf}={}){
  const p=prepareHypothesisPlan(plan,{asOf});
  req(Array.isArray(packets)&&packets.length<=100,'검증 사례 한도 오류');
- const used=new Set(),targets=new Set();
+ const used=new Set(),targets=new Set(),series=new Set();
  const cases=packets.map(packet=>{
   const r=readForecastCase(packet,{asOf}),c=r.packet.case;
   req(c.ticker===p.ticker&&c.modelId===p.modelId&&c.modelVersion===p.modelVersion&&c.targetDate>=p.from&&c.targetDate<=p.to,'계획 범위와 다른 사례');
   req(p.studyMode!=='declared-prospective'||(c.mode==='declared-issued'&&instant(p.recordedAt)<=instant(c.issuedAt)&&instant(p.recordedAt)<=instant(c.inputAvailableThrough)),'사전 계획 이후 발행 사례 필요');
   const key=JSON.stringify([c.ticker,c.mode,c.seriesId,c.version]);
   req(!used.has(key)&&!targets.has(c.targetDate),'동일 목표일 또는 사례 중복');
-  used.add(key);targets.add(c.targetDate);
+  const seriesKey=JSON.stringify([c.ticker,c.mode,c.seriesId]);
+  req(!series.has(seriesKey),'같은 예측 계열의 목표일 불일치');
+  series.add(seriesKey);used.add(key);targets.add(c.targetDate);
   const met=p.criterion.metric==='direction'?r.directionMatch:Math.abs(r.errorPctPoints)<=p.criterion.maxAbsErrorPctPoints;
-  return {caseKey:key,targetDate:c.targetDate,mode:c.mode,directionMatch:r.directionMatch,errorPctPoints:r.errorPctPoints,criterionMet:met};
+  const timing=c.mode==='historical-simulation'?'simulation':instant(c.issuedAt)===instant(c.recordedAt)?'at-issue':'delayed';
+  const planTiming=instant(p.recordedAt)>=instant(c.targetAvailableAt)?'outcome-available':
+   instant(p.recordedAt)>instant(c.inputAvailableThrough)?'after-cutoff':'by-cutoff';
+  return {caseKey:key,targetDate:c.targetDate,mode:c.mode,timing,planTiming,baseDate:c.baseDate,
+   inputAvailableThrough:c.inputAvailableThrough,issuedAt:c.issuedAt,recordedAt:c.recordedAt,targetAvailableAt:c.targetAvailableAt,
+   directionMatch:r.directionMatch,errorPctPoints:r.errorPctPoints,criterionMet:met};
  }).sort((a,b)=>a.targetDate.localeCompare(b.targetDate));
  const met=cases.filter(c=>c.criterionMet).length,rate=cases.length?met/cases.length:null;
  // A selected case list is not a verified complete cohort; never assert validation.
