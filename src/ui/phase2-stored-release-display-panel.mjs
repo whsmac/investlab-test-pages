@@ -7,13 +7,48 @@ export function renderStoredReleaseDisplay(root,model){
  const nodes=[];
  if(model.m2){
   const m=model.m2,section=el('section');
-  section.append(el('h3','M2 · H.6 '+m.releaseDate+' 발표본'),el('p','계절조정 월평균 · 단위: USD billions (10억 달러) · 보관 발표 '+m.storedReleases+'회. 실제 최초 발표 시각 미확인.'));
-  for(const r of m.rows){
-   const row=el('div');row.className='stored-release-row';row.dataset.m2Month=r.month;
-   row.append(el('h4',r.month),field('이번 보관값',r.value),field('직전 보관값',r.priorValue===null?absent:r.priorValue+' ('+r.priorRelease+')'),
-    field('보관 이력 비교',r.comparison==='new-to-stored-history'?'보관 이력에 처음 등장':r.comparison==='revised'?'값 변경':'동일'));
-   section.append(row);
+  const title=el('h3','M2 · H.6 '+m.releaseDate+' 발표본');
+  const comparison=r=>r.comparison==='new-to-stored-history'?'보관 이력에 처음 등장':r.comparison==='revised'?'값 변경':'동일';
+  const option=(value,text=value)=>{const n=el('option',text);n.value=value;return n;};
+  const editionLabel=el('label','보관 발표일 선택 '),edition=el('select');
+  edition.id='storedM2Edition';editionLabel.append(edition);editionLabel.htmlFor=edition.id;
+  for(const e of [...m.editions].reverse())edition.append(option(e.releaseDate));
+  edition.value=m.releaseDate;
+  const monthLabel=el('label','수정 이력 관측월 선택 '),month=el('select');
+  month.id='storedM2HistoryMonth';monthLabel.htmlFor=month.id;monthLabel.append(month);
+  const history=el('div');history.id='storedM2History';
+  const rows=el('div');rows.id='storedM2EditionRows';
+  const visibleMonths=()=>m.monthHistories.filter(x=>x.entries[0].releaseDate<=edition.value);
+  function drawHistory(){
+   const selected=m.monthHistories.find(x=>x.month===month.value);
+   const entries=selected?.entries.filter(x=>x.releaseDate<=edition.value)??[];
+   const children=[el('h4',(selected?.month??'')+' · 수정 이력 '+entries.length+'회'),el('p','선택한 보관 발표일까지의 기록만 표시합니다. 보관 이력의 첫 값은 실제 최초 발표값으로 인증되지 않았습니다.')];
+   for(const r of entries){
+    const row=el('div');row.className='stored-release-row';row.dataset.m2HistoryRelease=r.releaseDate;
+    row.append(el('h4',r.releaseDate),field('보관값',r.value),field('보관 이력 비교',comparison(r)));
+    children.push(row);
+   }
+   history.replaceChildren(...children);
   }
+  function drawEdition(){
+   const selected=m.editions.find(e=>e.releaseDate===edition.value);
+   if(!selected){rows.replaceChildren();month.replaceChildren();history.replaceChildren();return;}
+   title.textContent='M2 · H.6 '+selected.releaseDate+' 발표본';
+   const oldMonth=month.value,available=visibleMonths();
+   month.replaceChildren(...[...available].reverse().map(x=>option(x.month)));
+   month.value=available.some(x=>x.month===oldMonth)?oldMonth:selected.rows.at(-1).month;
+   rows.replaceChildren(...selected.rows.map(r=>{
+    const row=el('div');row.className='stored-release-row';row.dataset.m2Month=r.month;
+    row.append(el('h4',r.month),field('이번 보관값',r.value),field('직전 보관값',r.priorValue===null?absent:r.priorValue+' ('+r.priorRelease+')'),
+     field('보관 이력 비교',comparison(r)));
+    return row;
+   }));
+   drawHistory();
+  }
+  edition.onchange=drawEdition;month.onchange=drawHistory;
+  section.append(title,el('p','계절조정 월평균 · 단위: USD billions (10억 달러) · 보관 발표 '+m.storedReleases+'회. 실제 최초 발표 시각 미확인.'),
+   editionLabel,monthLabel,history,el('h4','선택 발표본의 관측값'),rows);
+  drawEdition();
   nodes.push(section);
  }
  if(model.tff){

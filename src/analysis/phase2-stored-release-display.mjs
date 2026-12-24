@@ -24,14 +24,23 @@ export async function reviewStoredReleaseDisplay(docs){
   check(releases.length>=2&&latest.releaseDate===M2_DATE);
   // Reuse the dated-Board validator across document boundaries as well.
   reviewBoardM2({...m2[0].payload,reviewDate:M2_DATE,releases},M2_DATE);
-  const prior=new Map();
-  for(const r of releases.slice(0,-1))for(const [month,value] of r.rows)prior.set(month,{value,release:r.releaseDate});
-  const rows=latest.rows.map(([month,value])=>{
-   const p=prior.get(month);
-   return {month,value,priorValue:p?.value??null,priorRelease:p?.release??null,
-    comparison:!p?'new-to-stored-history':p.value===value?'unchanged':'revised'};
-  });
-  m2Result={releaseDate:latest.releaseDate,unit:'USD billions',storedReleases:releases.length,rows};
+  // Keep each validated edition separate. A later revision must never replace
+  // the original stored value when the user selects an earlier release date.
+  const histories=new Map(),editions=[];
+  for(const release of releases){
+   const rows=release.rows.map(([month,value])=>{
+    const entries=histories.get(month)??[];
+    const prior=entries.at(-1);
+    const row={month,value,priorValue:prior?.value??null,priorRelease:prior?.releaseDate??null,
+     comparison:!prior?'new-to-stored-history':prior.value===value?'unchanged':'revised'};
+    entries.push({...row,releaseDate:release.releaseDate});
+    histories.set(month,entries);
+    return row;
+   });
+   editions.push({releaseDate:release.releaseDate,rows});
+  }
+  m2Result={releaseDate:latest.releaseDate,unit:'USD billions',storedReleases:releases.length,rows:editions.at(-1).rows,
+   editions,monthHistories:[...histories].sort(([a],[b])=>a.localeCompare(b)).map(([month,entries])=>({month,entries}))};
  }
  if(tff.length){
   const reports=new Map();

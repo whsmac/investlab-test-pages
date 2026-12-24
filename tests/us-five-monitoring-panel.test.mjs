@@ -112,6 +112,25 @@ test('dated owner-consistent private release display separates latest values, mi
  assert.equal((await reviewStoredReleaseDisplay(docs.slice(0,2))).tff,null);
  assert.equal((await reviewStoredReleaseDisplay(docs.slice(2))).m2,null);
 });
+test('23-23 full 37-edition H.6 history keeps all archived months and each successive revision without substituting later values',async()=>{
+ const docs=storedReleaseFixture().slice(0,2);
+ const prior=docs[0].payload;
+ prior.releases=Array.from({length:36},(_,i)=>{
+  const releaseDate=new Date(Date.UTC(2023,11+i,24)).toISOString().slice(0,10);
+  const rows=Array.from({length:17},(_,j)=>[new Date(Date.UTC(2023,11+i-17+j,1)).toISOString().slice(0,7),String(100+i)+'.0']);
+  return {releaseDate,sourceUrl:'https://www.federalreserve.gov/releases/h6/'+releaseDate.replaceAll('-','')+'/',publishedAt:null,verifiedAvailableAt:null,rows};
+ });
+ const result=await reviewStoredReleaseDisplay(docs.reverse()),m=result.m2;
+ assert.equal(m.editions.length,37);assert.equal(m.monthHistories.length,53);
+ assert.equal(m.editions[0].releaseDate,'2023-12-24');assert.equal(m.editions[36].releaseDate,'2026-12-22');
+ const old=m.monthHistories.find(x=>x.month==='2022-07');assert.equal(old.entries.length,1);
+ const month=m.monthHistories.find(x=>x.month==='2025-07');
+ assert.equal(month.entries.at(-1).releaseDate,'2026-12-22');assert.equal(month.entries.at(-1).value,'101.0');
+ assert.equal(month.entries.at(-2).value,'135.0');assert.equal(month.entries.at(-1).priorValue,'135.0');
+ assert.equal(month.entries[0].comparison,'new-to-stored-history');
+ assert.equal(m.editions[35].rows.find(r=>r.month==='2025-07').value,'135.0');
+ assert.equal(result.firstAvailableVerified,false);assert.equal(result.modelEligible,false);
+});
 test('private display rejects wrong owners, missing required release, duplicate, unauthorized source, time promotion and changed TFF hash',async()=>{
  const fresh=storedReleaseFixture;
  for(const mutate of [
@@ -128,7 +147,21 @@ test('private display exact row texts are local and clear invalidates a pending 
  try{
   const m=await reviewStoredReleaseDisplay(storedReleaseFixture()),root=fakeEl('div');
   renderStoredReleaseDisplay(root,m);
-  assert.deepEqual(root.children[0].children[2].children.map(n=>n.textContent),['2025-07','이번 보관값: 101.0','직전 보관값: 100.0 (2026-11-24)','보관 이력 비교: 값 변경']);
+  const section=root.children[0],edition=section.children[2].children[0],month=section.children[3].children[0],history=section.children[4],rows=section.children[6];
+  assert.deepEqual(rows.children[0].children.map(n=>n.textContent),['2025-07','이번 보관값: 101.0','직전 보관값: 100.0 (2026-11-24)','보관 이력 비교: 값 변경']);
+  assert.equal(edition.value,'2026-12-22');
+  month.value='2025-07';month.onchange();
+  assert.deepEqual(history.children.slice(2).map(r=>r.children.map(n=>n.textContent)),[
+   ['2026-11-24','보관값: 100.0','보관 이력 비교: 보관 이력에 처음 등장'],['2026-12-22','보관값: 101.0','보관 이력 비교: 값 변경']]);
+  edition.value='2026-11-24';edition.onchange();
+  assert.equal(month.value,'2025-07');assert.equal(history.children.length,3);
+  assert.deepEqual(rows.children[1].children.map(n=>n.textContent),['2025-07','이번 보관값: 100.0','직전 보관값: 보관 이력 없음','보관 이력 비교: 보관 이력에 처음 등장']);
+  assert.equal(month.children.some(n=>n.value==='2026-11'),false);
+  edition.value='2026-12-22';edition.onchange();
+  month.value='2025-06';month.onchange();
+  assert.equal(rows.children.some(n=>n.dataset.m2Month==='2025-06'),false);
+  assert.equal(history.children[2].dataset.m2HistoryRelease,'2026-11-24');
+  assert.equal(history.children.length,3);
   assert.deepEqual(root.children[1].children[2].children.map(n=>n.textContent),['ES · 전체 미결제약정','직전 보관값: 100','이번 보관값: 102','차분: +2']);
   const nodes=Object.fromEntries(['Consent','File','Clear','Status','Result'].map(k=>['#storedRelease'+k,fakeEl(k)]));
   mountStoredReleaseDisplay({querySelector:k=>nodes[k]});
