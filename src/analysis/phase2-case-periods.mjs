@@ -3,6 +3,13 @@ import {PATTERN_CASE_FORMAT,readPatternCase,patternPeriodLines} from './pattern-
 import {readForecastCase} from './forecast-knowledge-case.mjs';
 import {makeAIRequest} from './knowledge-drafts.mjs';
 
+import {patternReopenLink} from './pattern-reopen-context.mjs';
+
+export function selectedPatternLink(record,{consent=false}={}){
+ if(consent!==true||!casePeriodSummary(record))return null;
+ return patternReopenLink(JSON.parse(record.body),{asOf:record.createdAt,consent});
+}
+
 export function casePeriodSummary(record){
  if(record?.kind!=='research_note'||record.topic!=='market'||record.tickers?.length!==1)return null;
  try{

@@ -18,6 +18,32 @@ function clear(){
  date.value=date.max=today();date.disabled=!consent.checked;
  output.replaceChildren();status.textContent='개인 연구기록 미연결';
 }
+function openFromResearch(){
+ if(location.hash!=='#savedPatternReview')return;
+ const panel=get('savedPatternReview');
+ panel.open=true;
+ panel.querySelector('summary').focus();
+}
+openFromResearch();
+window.addEventListener('hashchange',openFromResearch);
+
+function showTrajectory(item,points){
+ if(!points.length)return;
+ const label=add(item,'label','후속 관측일 선택 ');
+ const select=add(label,'select','');
+ const result=add(item,'p','');
+ result.setAttribute('aria-live','polite');
+ for(const point of points)add(select,'option',point.step+'번째 · '+point.date).value=String(point.step);
+ select.selectedIndex=points.length-1;
+ const refresh=()=>{
+  const x=points[select.selectedIndex];
+  const where={below:'하단 이탈',within:'범위 안',above:'상단 이탈'}[x.position];
+  result.textContent=x.date+' · 최초 중앙값 '+number(x.median)+'% · 관측 '+number(x.actual)+'% · 차이 '+number(x.actual-x.median)+'%p · 과거 사례 10~90백분위 '+number(x.p10)+'% ~ '+number(x.p90)+'% ('+where+')';
+ };
+ select.onchange=refresh;
+ refresh();
+ add(item,'small','기준일 대비 누적 변동입니다. 관측일을 바꿔도 종료일 집계는 유지됩니다.');
+}
 function draw(){
  output.replaceChildren();
  if(!archives)return;
@@ -40,6 +66,7 @@ function draw(){
    add(item,'summary',row.anchor+' · 사례 '+row.count+'건 · '+labels[row.status]);
    add(item,'p','연구 구간 '+row.start+' ~ '+row.anchor+' · 후속 '+row.observed+'/'+c.horizon+'개 관측');
    if(row.asOf)add(item,'p','저장 기록 기준일 '+row.asOf+' · 최종 관측일 '+row.through);
+   showTrajectory(item,row.trajectory);
    if(row.score){
     const x=row.score;
     add(item,'p','최초 중앙 수익률 '+number(x.median)+'% · 관측 수익률 '+number(x.actual)+'%');

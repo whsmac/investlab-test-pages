@@ -51,7 +51,7 @@ test('residual 56 missing outcome and future external revision cannot create a v
  assert.equal(local.modelEligible,false);
 });
 
-import {caseAIRequest,casePeriodSummary} from '../src/analysis/phase2-case-periods.mjs';
+import {caseAIRequest,casePeriodSummary,selectedPatternLink} from '../src/analysis/phase2-case-periods.mjs';
 import {appendPatternCase} from '../src/analysis/pattern-knowledge-case.mjs';
 import {patternLink} from './fixtures/policy-pattern.mjs';
 
@@ -66,6 +66,12 @@ test('18 case windows require selected evidence and text opt-in for the AI previ
  const opts={requestId:'fixture',consent:true};
  const [r]=appendPatternCase([],pattern,{consent:true,now,id:'case-period'}).records;
  const original=structuredClone(r);
+ assert.equal(selectedPatternLink(r),null);
+ const href=selectedPatternLink(r,opts);
+ assert.ok(href?.startsWith('pattern-research.html#patternCase=1&ticker=NDX&'));
+ assert.doesNotMatch(href,/case-period|rank|sourceUrl|body|close|author/);
+ assert.equal(selectedPatternLink({...r,evidence:''},opts),null);
+ assert.equal(selectedPatternLink({...r,observedDate:'2024-01-01'},opts),null);
  const summary=casePeriodSummary(r);
  assert.match(summary,/연구 기준일 2024-01-02/);
  assert.match(summary,/예측 목표일은 이 요약에 없습니다/);

@@ -11,9 +11,9 @@ test('D7 chart local import, filters, revision, date detail and privacy across f
   const c=await b.newContext({viewport:{width,height:850},hasTouch:width<=390,serviceWorkers:'block'});try{
    const requests=[],errors=[];
    await c.route('**/*',async q=>{const u=new URL(q.request().url());requests.push(u.href);if(u.origin!==origin||q.request().method()!=='GET')return q.abort();const f=path.resolve(root,u.pathname.slice(1));if(!f.startsWith(root+path.sep))return q.abort();try{return q.fulfill({body:await readFile(f),contentType:f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.json')?'application/json':f.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8'});}catch{return q.fulfill({status:404,body:'missing'});}});
-   const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto(origin+'/model-review.html');
+   const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto(origin+'/model-review.html#savedPatternReview');
    const archivePanel=p.locator('#savedPatternReview');
-   await archivePanel.locator(':scope > summary').click();
+   assert.equal(await archivePanel.evaluate(n=>n.open),true);
    const savedInput=p.locator('#savedPatternFiles'),savedBody=p.locator('#savedPatternResults');
    assert.equal(await savedInput.isDisabled(),true);
    await p.locator('#savedPatternConsent').check();
@@ -23,6 +23,12 @@ test('D7 chart local import, filters, revision, date detail and privacy across f
    assert.match(await savedBody.innerText(),/유사 사례 없음 1건.*유사 사례 부족.*1건.*비교 포함 1건/);
    await savedBody.locator('summary').last().click();
    assert.match(await savedBody.innerText(),/최초 중앙 수익률 2% · 관측 수익률 -3%/);
+   const point=savedBody.locator('details select').last();
+   assert.equal(await point.inputValue(),'5');
+   assert.match(await savedBody.innerText(),/관측 -3% · 차이 -5%p.*하단 이탈/);
+   await point.selectOption('1');
+   assert.match(await savedBody.innerText(),/2024-01-04 · 최초 중앙값 2%/);
+   assert.match(await savedBody.innerText(),/절대오차 5%p/);
    await p.locator('#savedPatternThrough').fill(performanceDay(6));
    assert.match(await savedBody.innerText(),/예측력 판단 보류/);
    assert.doesNotMatch(await savedBody.textContent(),/관측 수익률 -3%/);

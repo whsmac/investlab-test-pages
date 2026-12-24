@@ -14,6 +14,8 @@ test('19-18 one score per baseline, no lookahead across save dates or overlappin
  const a=sample({saved:9});
  a.episodeHistory.unshift(sample({steps:2,saved:2}).episodeHistory[0]);
  const before=reviewSavedPatterns([a],{...opts,through:day(6)});
+ assert.deepEqual(before.rows[0].trajectory.map(p=>p.date),[day(1),day(2)]);
+ assert.deepEqual(reviewSavedPatterns([a],{...opts,through:day(1)}).rows[0].trajectory,[]);
  assert.equal(before.rows[0].observed,2);assert.equal(before.eligible,0);
  const x=reviewSavedPatterns([sample({start:5,actual:-1}),sample({start:1}),a],opts);
  assert.deepEqual(x.rows.map(r=>r.status),['included','overlap','included']);

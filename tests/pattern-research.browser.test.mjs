@@ -94,6 +94,16 @@ test('research page loads public fixture, changes horizons, suppresses unavailab
  assert.equal(policyPatternFile.eventId,'synthetic-hold');
  await page.locator('#pkPolicy summary').click();
  const pkDownload=page.waitForEvent('download');await page.locator('#pkSave').click();const pk=JSON.parse(await readFile(await (await pkDownload).path(),'utf8'));assert.equal(pk.case.selected.rank,2);assert.equal(pk.case.context.length,5);assert.doesNotMatch(JSON.stringify(pk),/sourceUrl|records/);const kp=await c.newPage();try{kp.on('pageerror',e=>errors.push(e.message));await kp.goto(root+'knowledge-center.html#forecastCaseImport');await kp.locator('#fkiConsent').check();await kp.locator('#fkiFile').setInputFiles({name:'pattern-case.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(pk))});await kp.waitForFunction(()=>!document.querySelector('#fkiAdd').disabled);assert.match(await kp.locator('#fkiPreview').innerText(),/유사 사례 2\//);await kp.locator('#fkiAdd').click();assert.match(await kp.locator('#selectedTitle').innerText(),/유사패턴 연구 나스닥100 \(NDX\)/);
+ assert.ok(await kp.locator('#returnToPattern').isVisible());
+ const opened=c.waitForEvent('page',{timeout:5000});
+ await kp.locator('#returnToPattern').click();
+ const reopenedCase=await opened;
+ await reopenedCase.waitForURL('**/pattern-research.html#patternCase=*',{timeout:5000});
+ const coords=new URLSearchParams(new URL(reopenedCase.url()).hash.slice(1));
+ assert.equal(coords.get('start'),pk.case.selected.start);
+ assert.equal(coords.get('queryEnd'),pk.case.queryEnd);
+ assert.equal(coords.size,9);
+ await reopenedCase.close();
  const periodText=await kp.locator('#selectedBody').textContent();
  assert.ok(periodText.includes('연구 기준일 '+pk.case.queryEnd));
  assert.ok(periodText.includes('예측 목표일은 이 요약에 없습니다'));

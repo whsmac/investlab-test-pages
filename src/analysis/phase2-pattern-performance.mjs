@@ -19,6 +19,7 @@ export function reviewSavedPatterns(packets,{consent=false,through}={}){
   // A prefix saved later is not evidence at an earlier cutoff.
   const entry=episodeHistory.filter(x=>x.asOf<=through).at(-1);
   const row={anchor:b.queryEnd,start:b.queryStart,count:b.cases.length,asOf:entry?.asOf??null,
+   trajectory:entry?.observations.map(({date,step,actual,median,p10,p90,position})=>({date,step,actual,median,p10,p90,position}))??[],
    observed:entry?.observations.length??0,through:entry?.observations.at(-1)?.date??null,score:null};
   rows.push(row);
   if(!row.count){row.status='none';continue;}

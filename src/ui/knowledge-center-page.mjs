@@ -1,6 +1,6 @@
 import {mountStrategyComparison} from './knowledge-strategy-comparison.mjs';
 import {mountKnowledgePhotos} from './knowledge-photos.mjs';
-import {caseAIRequest,casePeriodSummary} from '../analysis/phase2-case-periods.mjs';
+import {caseAIRequest,casePeriodSummary,selectedPatternLink} from '../analysis/phase2-case-periods.mjs';
 import {researchModelLabel,researchIndexLabel} from './phase2-research-display.mjs';
 import {mountPrivateResearchReview} from './private-research-review-panel.mjs';
 import {PATTERN_CASE_FORMAT,readPatternCase,appendPatternCase,patternPeriodLines} from '../analysis/pattern-knowledge-case.mjs';
@@ -134,7 +134,14 @@ function renderThread(r){
   thread.append(card);
  }
 }
-function select(r){photos.show(r);renderThread(r);selected={id:r.id,version:r.version};resetExchange();$('selectedTitle').textContent=r.title+' · v'+r.version;const related=r.related&&records.find(x=>x.id===r.related.id&&x.version===r.related.version);$('selectedBody').textContent=[casePeriodSummary(r),r.body,'출처: '+(r.sourceUrl||'미입력'),'작성자: '+(r.author||'미입력'),'발표일: '+(r.publishedDate||'미확인'),'관측일: '+(r.observedDate||'미확인'),'유효기간: '+(r.expiresDate||'미설정'),'등록 시각: '+r.createdAt,'근거: '+(r.evidence||'미입력'),'반론: '+(r.counterargument||'미입력'),related?'관련 원본: '+related.title+' v'+related.version:''].filter(Boolean).join('\n');$('selectedDetail').hidden=false;$('makeRequest').disabled=false;$('versions').replaceChildren();for(const v of records.filter(x=>x.id===r.id)){const b=document.createElement('button');b.className='secondary';b.textContent='v'+v.version;b.onclick=()=>select(v);$('versions').append(b);}}
+$('returnToPattern').onclick=()=>{
+ if(vaultBusy||!selected)return;
+ const href=selectedPatternLink(current(),{consent:true});
+ if(href)window.open(href,'_blank','noopener,noreferrer');
+};
+function select(r){photos.show(r);renderThread(r);selected={id:r.id,version:r.version};resetExchange();$('selectedTitle').textContent=r.title+' · v'+r.version;const related=r.related&&records.find(x=>x.id===r.related.id&&x.version===r.related.version);const periods=casePeriodSummary(r);
+$('patternReturn').hidden=!(periods&&JSON.parse(r.body).format===PATTERN_CASE_FORMAT);
+$('selectedBody').textContent=[periods,r.body,'출처: '+(r.sourceUrl||'미입력'),'작성자: '+(r.author||'미입력'),'발표일: '+(r.publishedDate||'미확인'),'관측일: '+(r.observedDate||'미확인'),'유효기간: '+(r.expiresDate||'미설정'),'등록 시각: '+r.createdAt,'근거: '+(r.evidence||'미입력'),'반론: '+(r.counterargument||'미입력'),related?'관련 원본: '+related.title+' v'+related.version:''].filter(Boolean).join('\n');$('selectedDetail').hidden=false;$('makeRequest').disabled=false;$('versions').replaceChildren();for(const v of records.filter(x=>x.id===r.id)){const b=document.createElement('button');b.className='secondary';b.textContent='v'+v.version;b.onclick=()=>select(v);$('versions').append(b);}}
 $('draftForm').onsubmit=e=>{e.preventDefault();try{const d=Object.fromEntries(keys.map(k=>[k,$(k).value]));d.tickers=Array.from($('tickers').selectedOptions,o=>o.value);records=saveDraft(records,d,{id:editId??crypto.randomUUID(),now:new Date().toISOString(),revisionOf:editId});const r=records.at(-1);clearEditor();display();select(r);$('status').textContent='현재 탭에 비공개 미검증 초안 등록 · 서버 전송 없음';}catch(e){$('status').textContent=e.message;}};
 const quickSourceBox=document.createElement('div');
 const quickSource=document.createElement('select');
