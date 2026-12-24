@@ -1,3 +1,4 @@
+import {mountQuickSourcePicker} from './quick-source-picker.mjs';
 import {mountKnowledgeAudio} from './knowledge-audio-attachment.mjs';
 import {mountKnowledgePdf} from './knowledge-pdf-attachment.mjs';
 import {privateQueryOrigin,readPrivateQueryReference,appendPrivateQueryReference} from '../analysis/knowledge-research-reference.mjs';
@@ -16,7 +17,7 @@ import {readForecastCase,appendForecastCase} from '../analysis/forecast-knowledg
 import {INSTITUTION_CASE_FORMAT,readInstitutionCase,appendInstitutionCase} from '../analysis/institution-knowledge-case.mjs';
 import {connectCurrentBriefing,clearCurrentBriefing,refreshCurrentBriefingSource} from './knowledge-briefing-page.mjs';
 import {readVault,saveVault,decryptKnowledge,VAULT_KEY} from '../analysis/knowledge-vault.mjs';
-import {COLLECTION_ROUTES,KINDS,TOPICS,TICKERS,saveDraft,appendPrivateReply,privateThread,saveQuickDraft,quickDraftSources,searchDrafts,parseAIResponse,knowledgeKstDay,readTranscriptPreview,transcriptExcerpt,MAX_TRANSCRIPT_PREVIEW_BYTES} from '../analysis/knowledge-drafts.mjs';
+import {COLLECTION_ROUTES,KINDS,TOPICS,TICKERS,saveDraft,appendPrivateReply,privateThread,saveQuickDraft,searchDrafts,parseAIResponse,knowledgeKstDay,readTranscriptPreview,transcriptExcerpt,MAX_TRANSCRIPT_PREVIEW_BYTES} from '../analysis/knowledge-drafts.mjs';
 import {exportBackup,restoreBackup,MAX_BACKUP_BYTES,exportQuickRecovery,restoreQuickRecovery,MAX_QUICK_RECOVERY_BYTES,exportDetailRecovery,restoreDetailRecovery,MAX_DETAIL_RECOVERY_BYTES} from '../analysis/knowledge-backup.mjs';
 import {parseContext,CONTEXTS,waveKeywordReasons} from '../analysis/knowledge-context.mjs';
 const $=id=>document.getElementById(id),labels={news:'뉴스',video:'영상',post:'게시물',idea:'아이디어',question:'질문',ai_response:'AI 답변',research_note:'연구노트',liquidity:'유동성',rates:'금리',credit:'신용',earnings:'기업실적',market:'시장',technology:'기술',other:'기타'};
@@ -191,32 +192,10 @@ document.getElementById('privateEventReturn')?.remove();
  }
  $('selectedBody').textContent=[periods,r.body,'출처: '+(r.sourceUrl||'미입력'),'작성자: '+(r.author||'미입력'),'발표일: '+(r.publishedDate||'미확인'),'관측일: '+(r.observedDate||'미확인'),'유효기간: '+(r.expiresDate||'미설정'),'등록 시각: '+r.createdAt,'근거: '+(r.evidence||'미입력'),'반론: '+(r.counterargument||'미입력'),related?'관련 원본: '+related.title+' v'+related.version:''].filter(Boolean).join('\n');$('selectedDetail').hidden=false;$('makeRequest').disabled=false;$('versions').replaceChildren();for(const v of records.filter(x=>x.id===r.id)){const b=document.createElement('button');b.className='secondary';b.textContent='v'+v.version;b.onclick=()=>select(v);$('versions').append(b);}}
 $('draftForm').onsubmit=e=>{e.preventDefault();try{const d=Object.fromEntries(keys.map(k=>[k,$(k).value]));d.tickers=Array.from($('tickers').selectedOptions,o=>o.value);records=saveDraft(records,d,{id:editId??crypto.randomUUID(),now:new Date().toISOString(),revisionOf:editId});const r=records.at(-1);clearEditor();display();select(r);$('status').textContent='현재 탭에 비공개 미검증 초안 등록 · 서버 전송 없음';}catch(e){$('status').textContent=e.message;}};
-const quickSourceBox=document.createElement('div');
-const quickSource=document.createElement('select');
-quickSource.id='quickSource';
-quickSource.style.cssText='width:100%;min-height:48px;font-size:17px';
-const quickSourceLabel=document.createElement('label');
-quickSourceLabel.htmlFor=quickSource.id;
-quickSourceLabel.textContent='본문에서 출처 선택 (선택 사항)';
-const quickSourceNote=document.createElement('p');
-quickSourceNote.style.overflowWrap='anywhere';
-quickSourceNote.setAttribute('role','status');
-quickSourceBox.append(quickSourceLabel,quickSource,quickSourceNote);
-$('quickDraftBody').after(quickSourceBox);
-$('quickInputGuide').append(' 공개 HTTPS 링크를 한 줄에 하나씩 붙여넣으면 지원되는 주소 중 하나를 출처로 선택할 수 있습니다. 본문과 복원 파일에는 입력한 링크가 그대로 남습니다.');
-quickSource.onchange=()=>{
- quickSourceNote.textContent=quickSource.value?'출처로 기록할 주소 · '+quickSource.value:'출처를 선택하지 않아도 등록할 수 있습니다. 링크를 열거나 내용을 수집하지 않습니다.';
-};
-function refreshQuickSources(){
- const sources=quickDraftSources($('quickDraftBody').value);
- const prior=quickSource.value;
- quickSource.replaceChildren(new Option('본문만 등록',''));
- for(const url of sources)quickSource.add(new Option(url,url));
- if(sources.includes(prior))quickSource.value=prior;
- quickSourceBox.hidden=!sources.length;
- quickSource.onchange();
-}
-refreshQuickSources();
+const sourcePicker=mountQuickSourcePicker($('quickDraftBody')),quickSource=sourcePicker.select;
+$('quickInputGuide').append(' 다른 앱에서 링크를 복사한 뒤 공개 HTTPS 주소를 한 줄에 하나씩 붙여넣으면 지원되는 주소 중 하나를 출처로 선택할 수 있습니다. 본문과 복원 파일에는 입력한 링크가 그대로 남습니다.');
+function refreshQuickSources(){sourcePicker.refresh();}
+
 let quickComposing=false;
 const audio=mountKnowledgeAudio($('quickDraftBody'),$('selectedBody'),()=>vaultBusy||quickComposing,()=>{quickSession?.scopeChanged();quickTable?.scopeChanged();});
 // A numbered public anchor is only a user-declared reference. No auto-insertion

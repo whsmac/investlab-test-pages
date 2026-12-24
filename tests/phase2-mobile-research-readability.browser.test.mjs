@@ -92,7 +92,10 @@ async function inlineEntry(p,width,page){
  assert.equal(await body.evaluate(n=>document.activeElement===n),true);
  await measure(body,18,48,page);
  await measure(dialog.locator('button:visible'),17,48,page);
- const value='합성 메모 <svg onload="alert(1)">\n'+page;
+ const value='합성 메모 <svg onload="alert(1)">\n'+page+'\nhttps://example.org/report\nhttps://youtu.be/abcdefghijk\nhttps://localhost/private';
+ const source=dialog.locator('#inlineQuickSource'),route=dialog.locator('#inlineQuickRoute');
+ assert.equal(await route.locator('option').count(),10);await measure(route,17,48,page);
+ assert.equal(await source.isHidden(),true);
  const table=dialog.locator('#quickTableImport');
  assert.equal(await table.count(),1);
  const photos=dialog.locator('#quickPhotos');assert.equal(await photos.count(),1);assert.equal(await photos.locator('input[capture]').getAttribute('capture'),'environment');
@@ -128,11 +131,26 @@ async function inlineEntry(p,width,page){
   assert.equal(await dialog.locator('section details').count(),0);
   await panel.locator('summary').tap();
  }
- await body.fill(value);await body.dispatchEvent('compositionstart');await add.tap();
+ await body.fill(value);assert.equal(await source.locator('option').count(),3);await measure(source,17,48,page);
+ await source.selectOption('https://example.org/report');await body.fill('선택 출처 삭제');assert.equal(await source.isHidden(),true);
+ await body.fill(value);assert.equal(await source.inputValue(),'');
+ if(width===390&&page==='market-research-overview.html'){
+  const session=dialog.locator('[data-session-draft]'),allow=session.locator('input');
+  await session.locator('summary').tap();await allow.check();assert.equal(await allow.isChecked(),true);
+  await source.selectOption('https://example.org/report');assert.equal(await allow.isChecked(),false);assert.equal(await allow.isDisabled(),true);
+  assert.equal(await body.inputValue(),value);
+  await source.selectOption('');assert.equal(await allow.isDisabled(),false);await allow.check();
+  await route.selectOption('유튜브');assert.equal(await allow.isChecked(),false);assert.equal(await allow.isDisabled(),true);
+  await session.locator('summary').tap();
+ }
+ await source.selectOption('https://www.youtube.com/watch?v=abcdefghijk');await route.selectOption('유튜브');
+ await body.dispatchEvent('compositionstart');await add.tap();
  assert.equal(await body.inputValue(),value);
  await body.dispatchEvent('compositionend');await add.tap();
  assert.equal(await body.inputValue(),'');
  assert.equal(await dialog.locator('[data-records-section] details p').textContent(),value);
+ assert.equal(await source.isHidden(),true);assert.equal(await route.inputValue(),'');
+ assert.match(await dialog.locator('[data-inline-source-metadata]').textContent(),/출처: https:\/\/www\.youtube\.com\/watch\?v=abcdefghijk.*수집 경로.*유튜브/);
  assert.equal(await dialog.locator('svg').count(),0);
  assert.equal(await save.isDisabled(),true);
  assert.ok(await dialog.evaluate(d=>d.scrollWidth<=d.clientWidth+1));
@@ -142,6 +160,7 @@ async function inlineEntry(p,width,page){
  if(width===390&&page==='market-research-overview.html'){
   const [download]=await Promise.all([p.waitForEvent('download'),save.tap()]);
   const raw=await readFile(await download.path());
+  const record=JSON.parse(raw.toString()).records[0];assert.equal(record.body,value);assert.equal(record.sourceUrl,'https://www.youtube.com/watch?v=abcdefghijk');assert.equal(record.evidence,'수집 경로(직접 선택) · 유튜브');assert.equal(record.visibility,'private_tab');assert.equal(record.modelEligible,false);
   assert.equal(await save.isDisabled(),true);
   const k=await p.context().newPage();
   try{

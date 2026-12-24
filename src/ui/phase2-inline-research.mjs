@@ -1,3 +1,4 @@
+import {mountQuickSourcePicker} from './quick-source-picker.mjs';
 import {mountKnowledgeAudio} from './knowledge-audio-attachment.mjs';
 import {currentExactResearchAnchorContext} from './knowledge-exact-lookup.mjs';
 import {appendPrivateQueryReference,declaredExactPrivateResearchContext} from '../analysis/knowledge-research-reference.mjs';
@@ -6,7 +7,7 @@ import {mountKnowledgePhotos} from './knowledge-photos.mjs';
 // Same local record and backup format as the knowledge center; explicit tab-local draft opt-in.
 import {mountQuickSessionDraft} from './quick-session-draft-panel.mjs';
 import {mountKnowledgeTableImport} from './knowledge-table-import.mjs';
-import {saveQuickDraft} from '../analysis/knowledge-drafts.mjs';
+import {saveQuickDraft,COLLECTION_ROUTES} from '../analysis/knowledge-drafts.mjs';
 import {exportBackup,exportQuickRecovery,restoreQuickRecovery,MAX_QUICK_RECOVERY_BYTES} from '../analysis/knowledge-backup.mjs';
 
 export function attachInlineResearch(trigger){
@@ -18,6 +19,7 @@ export function attachInlineResearch(trigger){
   <button type="button" data-close>닫기</button>
   <h2 id="inlineResearchTitle">간편 연구자료 등록</h2>
   <p>등록한 글은 현재 화면에만 남으므로 화면 이동·새로고침 전에 파일로 보관하세요. 사진·PDF·음성 원본은 파일에 포함되지 않습니다. 계좌정보와 비밀번호는 입력하지 마세요.</p>
+  <p>다른 앱에서 링크를 복사한 뒤 본문에 붙여넣으세요. 공개 HTTPS 주소를 한 줄에 하나씩 넣으면 출처를 선택할 수 있으며 링크는 열지 않습니다.</p>
   <label for="inlineResearchBody">연구 내용 (최대 5,000자)</label>
   <textarea id="inlineResearchBody" autocomplete="off" spellcheck="false" rows="5"></textarea>
   <div data-inline-context hidden>
@@ -29,7 +31,7 @@ export function attachInlineResearch(trigger){
   <p role="status"></p>
   <details data-recovery>
    <summary>작성 중인 글 저장·복원</summary>
-   <p>등록 전 본문만 저장하고 사진·PDF·음성 원본은 포함하지 않습니다. 암호화되지 않으므로 본인 기기에서만 이용하세요.</p>
+   <p>등록 전 본문만 저장하고 선택한 출처·수집 경로 및 사진·PDF·음성 원본은 포함하지 않습니다. 암호화되지 않으므로 본인 기기에서만 이용하세요.</p>
    <label><input type="checkbox" autocomplete="off"> 본인 작성내용 파일 저장·복원 확인</label>
    <button type="button" data-save-body disabled>작성 중인 글 저장</button>
    <label>빈 입력란에 작성내용 복원<input type="file" accept=".json,application/json" disabled></label>
@@ -82,6 +84,15 @@ export function attachInlineResearch(trigger){
  const panel=get('[data-recovery]'),allow=get('[data-recovery] input[type=checkbox]');
  const save=get('[data-save-body]'),file=get('input[type=file]'),note=get('[data-recovery] p[role=status]');
  let epoch=0,table=null,session=null,photos=null,pdf=null,audio=null;
+ const routeLabel=document.createElement('label'),route=document.createElement('select');
+ route.id='inlineQuickRoute';routeLabel.htmlFor=route.id;routeLabel.textContent='수집 경로 (선택)';
+ route.style.cssText='width:100%;max-width:100%;min-width:0;min-height:48px;font-size:17px';
+ route.add(new Option('지정하지 않음',''));for(const name of COLLECTION_ROUTES)route.add(new Option(name,name));
+ routeLabel.append(route);body.before(routeLabel);
+ const source=mountQuickSourcePicker(body,{id:'inlineQuickSource',onChange:()=>{session?.scopeChanged();table?.scopeChanged();}});
+ route.onchange=()=>{session?.scopeChanged();table?.scopeChanged();cancelRead();};
+ function clearMetadata(){route.value='';source.clear();}
+
  function cancelRead(){
   epoch++;file.value='';note.textContent='';
   save.disabled=file.disabled=!allow.checked;
@@ -91,7 +102,7 @@ export function attachInlineResearch(trigger){
   allow.checked=false;cancelRead();panel.open=false;
  };
  allow.onchange=()=>{table?.clear();cancelRead();};
- body.addEventListener('input',cancelRead);
+ body.addEventListener('input',()=>{cancelRead();source.refresh();});
  panel.addEventListener('toggle',()=>{if(!panel.open){allow.checked=false;cancelRead();}});
  save.onclick=()=>{
   if(!allow.checked||composing)return;
@@ -104,12 +115,12 @@ export function attachInlineResearch(trigger){
   table?.clear();const selected=file.files[0],token=++epoch;
   file.value='';
   if(!selected)return;
-  if(!allow.checked||body.value!==''||composing||(photos.pending()||pdf?.pending()||audio?.pending())){note.textContent='작성 중인 글을 먼저 보관하고 빈 입력란에서 다시 선택하세요.';return;}
+  if(!allow.checked||body.value!==''||route.value||source.select.value||composing||(photos.pending()||pdf?.pending()||audio?.pending())){note.textContent='작성 중인 글을 먼저 보관하고 출처·수집 경로를 해제한 빈 입력란에서 다시 선택하세요.';return;}
   try{
    if(selected.size>MAX_QUICK_RECOVERY_BYTES)throw Error();
    const raw=new TextDecoder('utf-8',{fatal:true}).decode(await selected.arrayBuffer());
-   if(token!==epoch||!dialog.open||!panel.open||!allow.checked||composing||(photos.pending()||pdf?.pending()||audio?.pending()))return;
-   body.value=restoreQuickRecovery(raw,body.value,{consent:true});session.sync();
+   if(token!==epoch||!dialog.open||!panel.open||!allow.checked||route.value||source.select.value||composing||(photos.pending()||pdf?.pending()||audio?.pending()))return;
+   body.value=restoreQuickRecovery(raw,body.value,{consent:true});clearMetadata();session.sync();
    allow.checked=false;cancelRead();note.textContent='본문 복원 완료 · 아직 등록하지 않았습니다.';
    body.focus();
   }catch{
@@ -122,36 +133,37 @@ export function attachInlineResearch(trigger){
  },{requireConsent:true});
  pdf=mountKnowledgePdf(body,null,()=>!dialog.open||composing,()=>{if(pdf?.pending())cancelRead();session?.scopeChanged();table?.scopeChanged();});
  audio=mountKnowledgeAudio(body,null,()=>!dialog.open||composing,()=>{if(audio?.pending())cancelRead();session?.scopeChanged();table?.scopeChanged();});
- session=mountQuickSessionDraft(body,{canUse:()=>!(photos.pending()||pdf?.pending()||audio?.pending()),onRestore:()=>{table?.clear();allow.checked=false;cancelRead();}});
+ session=mountQuickSessionDraft(body,{canUse:()=>!route.value&&!source.select.value&&!(photos.pending()||pdf?.pending()||audio?.pending()),onRestore:()=>{clearMetadata();table?.clear();allow.checked=false;cancelRead();}});
  table=mountKnowledgeTableImport(body,{
-  canUse:()=>dialog.open&&!composing&&!(photos.pending()||pdf?.pending()||audio?.pending()),
+  canUse:()=>dialog.open&&!composing&&!route.value&&!source.select.value&&!(photos.pending()||pdf?.pending()||audio?.pending()),
   begin:()=>{allow.checked=false;cancelRead();return epoch;},valid:t=>t===epoch,
   onTransfer:text=>{body.value=text;body.dispatchEvent(new Event('input',{bubbles:true}));status.textContent='선택한 표 본문 · 미등록';body.focus();}
  });
  const clear=(discard=true)=>{
-  records=[];body.value='';photos.clear();pdf.clear();audio.clear();
+  records=[];body.value='';clearMetadata();photos.clear();pdf.clear();audio.clear();
   const erased=!discard||session.discard();composing=false;status.textContent='';
   list.replaceChildren();recordsSection.hidden=true;reset();return erased;
  };
  trigger.setAttribute('aria-haspopup','dialog');
  trigger.onclick=()=>{
   if(!dialog.isConnected)document.body.append(dialog);
-  reset();session.refresh();refreshContext();dialog.showModal();pdf.refresh();audio.refresh();dialog.scrollTop=0;body.focus();
+  reset();source.refresh();session.refresh();refreshContext();dialog.showModal();pdf.refresh();audio.refresh();dialog.scrollTop=0;body.focus();
  };
  get('[data-close]').onclick=()=>dialog.close();
  dialog.onclose=()=>{if(!dialog.open){photos.cancelPendingRead();pdf.cancelPending();audio.cancelRead();reset();composing=false;dialog.remove();}};
  body.addEventListener('compositionstart',()=>{composing=true;audio.cancelRead();table.scopeChanged();});
- body.addEventListener('compositionend',()=>{composing=false;audio.refresh();});
+ body.addEventListener('compositionend',()=>{composing=false;source.refresh();audio.refresh();});
  get('[data-add]').onclick=()=>{
   if(composing||photos.busy()||pdf.busy()||audio.busy()){status.textContent='글자 입력과 사진·PDF·음성 확인을 마친 뒤 등록하세요.';return;}
   if(!body.value.trim()||body.value.length>5000){status.textContent='내용을 1~5,000자로 입력하세요.';return;}
   try{
-   pdf.prepare();audio.prepare();const context=declaredExactPrivateResearchContext(body.value);records=saveQuickDraft(records,body.value,{id:crypto.randomUUID(),now:new Date().toISOString(),...(context?{topic:'market',tickers:[context.ticker]}:{})});
+   pdf.prepare();audio.prepare();const context=declaredExactPrivateResearchContext(body.value);records=saveQuickDraft(records,body.value,{id:crypto.randomUUID(),now:new Date().toISOString(),sourceUrl:source.select.value,route:route.value,...(context?{topic:'market',tickers:[context.ticker]}:{})});
    const record=records.at(-1),entry=document.createElement('details');
    const title=document.createElement('summary'),text=document.createElement('p');
    title.textContent=record.title;text.textContent=record.body;
-   entry.append(title,text);if(photos.register(record)){const area=document.createElement('div');area.dataset.researchPhotos='';entry.append(area);photos.renderFor(record,area);}pdf.register(record);const pdfArea=document.createElement('div');entry.append(pdfArea);pdf.renderFor(record,pdfArea,()=>dialog.open&&entry.isConnected);audio.register(record);const audioArea=document.createElement('div');audioArea.dataset.researchAudio='';entry.append(audioArea);audio.renderFor(record,audioArea,()=>dialog.open&&entry.isConnected);list.prepend(entry);recordsSection.hidden=false;
-   body.value='';const erased=session.finish();reset();status.textContent=records.length+'건 등록 · 미검증 · 서버 전송 없음'+(erased?'':' · 임시 저장본 삭제 실패');
+   const details=document.createElement('div');details.dataset.inlineSourceMetadata='';details.textContent='출처: '+(record.sourceUrl||'미입력')+' · '+(record.evidence||'수집 경로 미지정');
+   entry.append(title,text,details);if(photos.register(record)){const area=document.createElement('div');area.dataset.researchPhotos='';entry.append(area);photos.renderFor(record,area);}pdf.register(record);const pdfArea=document.createElement('div');entry.append(pdfArea);pdf.renderFor(record,pdfArea,()=>dialog.open&&entry.isConnected);audio.register(record);const audioArea=document.createElement('div');audioArea.dataset.researchAudio='';entry.append(audioArea);audio.renderFor(record,audioArea,()=>dialog.open&&entry.isConnected);list.prepend(entry);recordsSection.hidden=false;
+   body.value='';clearMetadata();const erased=session.finish();reset();status.textContent=records.length+'건 등록 · 미검증 · 서버 전송 없음'+(erased?'':' · 임시 저장본 삭제 실패');
   }catch(error){status.textContent=error.message;}
  };
  consent.onchange=()=>{download.disabled=!consent.checked;};
