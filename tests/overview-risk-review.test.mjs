@@ -284,3 +284,48 @@ test('14-1/6 revised version and unchanged observation never count as fresh date
  assert.equal(edit.before.date,edit.after.date);
  assert.equal(edit.after.version,'changed');
 });
+
+import {domainRiseHistory} from '../src/analysis/overview-risk-review.mjs';
+function risePacket(at,levels){
+ const p=componentFixture();
+ p.checkpoints=p.checkpoints.filter(c=>c.asOf<at);
+ p.checkpoints.push({label:'check',asOf:at});
+ p.records=p.records.filter(v=>v.availableAt<=at);
+ p.componentReview.asOf=p.componentReview.recordedAt=at;
+ levels.forEach((n,i)=>p.componentReview.domains[i].components.level=n);
+ return p;
+}
+const risePackets=()=>[risePacket('2024-03-04T22:00:00Z',[10,40,30]),risePacket('2024-03-06T22:00:00Z',[20,30,40]),risePacket('2024-04-02T22:00:00Z',[40,80,40])];
+const riseReview=ps=>domainRiseHistory(ps.slice(0,-1).map(p=>reviewOverviewRisk(p,opts)),reviewOverviewRisk(ps.at(-1),opts));
+test('22-8 sorts inputs and uses actual elapsed time, separating repeated evidence',()=>{
+ const [a,b,c]=risePackets(),x=riseReview([b,a,c]);
+ assert.equal(x.rows.length,16);
+ const [first,second]=x.rows;
+ assert.equal(first.id,'R01');assert.equal(first.days,29);assert.equal(first.gain,9);
+ assert.equal(first.rate,9/29);assert.equal(first.intervals[0].rate,1.5);
+ assert.equal(first.withoutNewDates,1);assert.equal(first.count,2);
+ assert.deepEqual(first.peers.map(p=>[p.id,p.times]),[['R02',1],['R03',1]]);
+ assert.equal(second.days,27);assert.equal(second.count,1);
+ assert.equal(x.rows.find(d=>d.id==='R03').rate,null);
+ assert.equal(x.actualRanking,null);assert.equal(x.modelEligible,false);
+});
+test('22-8 never skips a bad middle checkpoint or silently changes the endpoint',()=>{
+ const [a,b,c]=risePackets();
+ assert.equal(riseReview([a,b,b]).reason,'order');
+ assert.equal(riseReview([a,c,b]).reason,'order');
+ assert.equal(riseReview([a,c]).reason,'count');
+ for(const [reason,modify] of [
+  ['coverage',p=>p.componentReview.domains.pop()],
+  ['method',p=>p.componentReview.method='other'],
+  ['delayed',p=>p.componentReview.recordedAt='2024-03-07T00:00:00Z'],
+  ['source',p=>p.bindings[0].unit='other'],
+  ['conflict',p=>p.records[2].value++]
+ ]){
+  const middle=structuredClone(b);modify(middle);
+  const x=riseReview([a,middle,c]);assert.equal(x.reason,reason);assert.deepEqual(x.rows,[]);
+ }
+});
+test('22-8 checks repeated version across nonadjacent files',()=>{
+ const ps=risePackets();ps[1].records[2].versionId='revision';ps[2].records[2].value++;
+ assert.equal(riseReview(ps).reason,'conflict');
+});

@@ -307,3 +307,49 @@ export function riskThresholdRuns(points,enter,release){
  }
  return {runs,usable,released:runs.filter(x=>x.exit!==null).length,reentries:runs.filter(x=>x.entry==='reentry').length};
 }
+
+// 22-8. Adjacent submitted declarations only. No interpolation, calibration or alert.
+export function domainRiseHistory(priors,current){
+ const hold=(reason,from=null,to=null)=>({reason,from,to,rows:[],modelEligible:false,actualRanking:null});
+ if(!Array.isArray(priors)||priors.length<2||priors.length>30)return hold('count');
+ const ordered=[...priors].sort((a,b)=>instant(a.asOf)-instant(b.asOf));
+ ordered.push(current);
+ const seen=new Map(),pairs=[];
+ for(const [i,v] of ordered.entries()){
+  const a=v.componentReview;
+  if(a.comparableCount!==16)return hold('coverage',v.asOf);
+  if(instant(a.recordedAt)!==instant(v.asOf))return hold('delayed',v.asOf);
+  if(i){
+   const pair=compareDomainDeclarations(ordered[i-1],v);
+   if(pair.reason)return hold(pair.reason,ordered[i-1].asOf,v.asOf);
+   pairs.push(pair);
+  }
+  // An intervening revision must not hide a re-used version with changed values.
+  for(const indicator of v.latest.indicators)for(const r of [indicator.latest,indicator.prior]){
+   const key=JSON.stringify([indicator.id,r.observationDate,r.versionId]);
+   const value=JSON.stringify([r.value,instant(r.publishedAt),instant(r.availableAt),r.evidenceRef]);
+   if(seen.has(key)&&seen.get(key).value!==value)return hold('conflict',seen.get(key).asOf,v.asOf);
+   seen.set(key,{value,asOf:v.asOf});
+  }
+ }
+ const rising=x=>x.delta>=1e-9;
+ const rows=pairs.at(-1).rows.map(({id,label})=>{
+  const intervals=pairs.map(p=>{
+   const x=p.rows.find(y=>y.id===id),days=(instant(p.to)-instant(p.from))/day;
+   const newDates=x.evidence.filter(e=>e.status==='new-date').length;
+   return {from:p.from,to:p.to,days,before:x.before,after:x.after,delta:x.delta,
+    rate:x.delta/days,newDates,peers:rising(x)?p.rows.filter(y=>y.id!==id&&rising(y)).map(y=>y.id):[]};
+  });
+  let start=intervals.length;
+  while(start&&rising(intervals[start-1]))start--;
+  const run=intervals.slice(start),count=run.length;
+  const days=count?(instant(current.asOf)-instant(run[0].from))/day:0;
+  const gain=count?run.at(-1).after-run[0].before:0;
+  const peers=pairs.at(-1).rows.filter(y=>y.id!==id).map(y=>({id:y.id,label:y.label,
+   times:run.filter(t=>t.peers.includes(y.id)).length})).filter(y=>y.times)
+   .sort((a,b)=>b.times-a.times||a.id.localeCompare(b.id));
+  return {id,label,intervals,count,days,gain,rate:count?gain/days:null,
+   start:run[0]?.from??null,withoutNewDates:run.filter(t=>!t.newDates).length,peers};
+ }).sort((a,b)=>b.days-a.days||b.gain-a.gain||a.id.localeCompare(b.id));
+ return {reason:null,from:ordered[0].asOf,to:current.asOf,rows,modelEligible:false,actualRanking:null};
+}

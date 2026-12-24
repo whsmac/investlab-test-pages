@@ -1,4 +1,4 @@
-import {riskThresholdRuns,domainWatchLists,researchRiskLevel,compareDomainDeclarations,reviewOverviewRisk,sampleOverviewRisk,MAX_RISK_REVIEW_BYTES,orderRiskDomains,reviewIndexRiskPair} from '../analysis/overview-risk-review.mjs';
+import {domainRiseHistory,riskThresholdRuns,domainWatchLists,researchRiskLevel,compareDomainDeclarations,reviewOverviewRisk,sampleOverviewRisk,MAX_RISK_REVIEW_BYTES,orderRiskDomains,reviewIndexRiskPair} from '../analysis/overview-risk-review.mjs';
 import {attachSharedLookup} from './shared-knowledge-lookup-panel.mjs';
 import {mountEventRange} from './phase2-event-range-chart.mjs';
 import {drawTrackerChart} from './pilot-tracker-chart.mjs';
@@ -283,7 +283,7 @@ function render(r,sample,compound){
  if(cr.method)component.append(el('p','선언 방법: '+cr.method+' · 기록 '+cr.recordedAt));
  if(cr.topFive.length)component.append(table(['연구 분야 (상세 열기)','선언 가중점수'],cr.topFive.map(d=>{const b=el('button',d.label);b.type='button';b.dataset.riskDetail=d.id;b.onclick=()=>openRiskDomain(d.id);return [b,num(d.researchScore)];})));
  if(cr.comparableCount)mountWatchLists(component,cr);
- if(!sample&&cr.comparableCount===16)mountDomainComparison(component,r);
+ if(!sample&&cr.comparableCount===16){mountDomainComparison(component,r);mountRiseHistory(component,r);}
  out.append(component);
  const dr=r.directionReview,direction=el('section');direction.id='orDirectionReview';
  direction.append(el('h3','지표별 방향 가설 및 지속성 연구'),el('p',dr.status==='not-declared'?'방향 가설 미제공 · 판단 보류':'사용자 선언 방향 가설 '+dr.rules.length+'개 · 실제 위험방향/경보 아님'),el('p','서로 다른 새 관측만 집계합니다. 자료 누락, 수정, 과도한 간격은 연속성 판단을 중단합니다. 실제 금융충격 검증 전입니다.'));
@@ -495,4 +495,51 @@ function mountDomainEvidence(root,overlap){
   section.append(d);
  }
  root.append(section);
+}
+
+function mountRiseHistory(root,current){
+ const box=el('details'),label=el('label','이전 기록 2~30개 선택'),input=el('input');
+ box.id='orRiseHistory';input.type='file';input.accept='.json';input.multiple=true;label.append(input);
+ const status=el('p'),out=el('div'),clear=el('button','누적 비교 지우기');
+ clear.type='button';status.setAttribute('role','status');
+ box.append(el('summary','분야별 연구점수 상승 기간과 속도'),
+  el('p','현재 자료와 같은 지수·방법의 이전 파일을 한 번에 선택하세요. 기준시각에 기록된 16개 분야가 모두 필요합니다. 파일당 2MB, 합계 12MB까지 가능합니다.'),
+  label,clear,status,out);root.append(box);
+ const reasons={count:'이전 기록 2~30개 필요',order:'기준시각 중복 또는 현재 이후 기록',coverage:'16개 분야 근거 부족',
+  method:'산정 방법 불일치',ticker:'지수 불일치',delayed:'기준시각 이후 기록',source:'출처 또는 단위 불일치',
+  regression:'관측일 역행',conflict:'동일 관측·버전의 근거 충돌'};
+ let seq=0;
+ const reset=()=>{seq++;out.replaceChildren();status.textContent='';};
+ clear.onclick=()=>{reset();input.value='';};
+ input.onchange=async()=>{
+  reset();const token=seq,files=[...input.files];
+  const active=()=>seq===token&&box.isConnected&&$('orConsent').checked;
+  if(!files.length)return;
+  if(files.length<2||files.length>30){status.textContent=reasons.count;return;}
+  if(files.some(f=>f.size>MAX_RISK_REVIEW_BYTES)||files.reduce((s,f)=>s+f.size,0)>12000000){
+   status.textContent='파일 크기 제한 초과';return;
+  }
+  const prior=[],now=new Date().toISOString();
+  try{
+   for(const f of files){
+    const raw=await f.text();if(!active())return;
+    prior.push(reviewOverviewRisk(JSON.parse(raw),{consent:true,now}));
+   }
+   const x=domainRiseHistory(prior,current);
+   if(x.reason){status.textContent=['누적 비교 보류',reasons[x.reason],x.from,x.to].filter(Boolean).join(' · ');return;}
+   status.textContent=x.from+' → '+x.to+' · '+(files.length+1)+'개 시점';
+   out.append(el('p','최근까지 연이어 점수가 오른 기간이 긴 순서입니다. 선택한 시점 사이의 미입력 변화는 알 수 없습니다. 실제 위험 순위나 급락 확률이 아닙니다.'),
+    el('p','마지막 구간 상승 '+x.rows.filter(d=>d.count).length+'개 분야 · 동반 상승은 같은 구간에 점수가 오른 횟수이며 인과관계를 뜻하지 않습니다.'));
+   for(const d of x.rows){
+    const card=el('details');card.dataset.riseDomain=d.id;
+    card.append(el('summary',d.label+' · '+(d.count?d.count+'구간 상승 · '+num(d.days)+'일 · 평균 '+num(d.rate)+'점/일':'최근 상승 없음')));
+    if(d.count){
+     card.append(el('p',d.start+'부터 총 '+num(d.gain)+'점 상승 · 새 관측일이 확인되지 않은 구간 '+d.withoutNewDates+'개'),
+      el('p','상승 구간 중 동반 상승 · '+(d.peers.map(p=>p.label+' '+p.times+'/'+d.count+'회').join(', ')||'없음')));
+    }
+    for(const t of d.intervals)card.append(el('p',t.from+' → '+t.to+' · '+num(t.before)+' → '+num(t.after)+'점 · '+num(t.rate)+'점/일 · 새 관측일 지표 '+t.newDates+'개'));
+    out.append(card);
+   }
+  }catch{if(active()){out.replaceChildren();status.textContent='누적 비교 보류 · 이전 파일 규격과 근거를 확인하세요.';}}
+ };
 }
