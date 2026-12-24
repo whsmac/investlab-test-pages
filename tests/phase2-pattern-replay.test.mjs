@@ -19,3 +19,15 @@ test('a different source, newer vintage or missing checkpoint blocks comparison'
  const x=structuredClone(data);x.series.NDX.rows.splice(2,1);
  assert.throws(()=>diff(x),/기록일/);
 });
+
+import {patternReplayCapacity} from '../src/analysis/phase2-pattern-replay.mjs';
+test('full tracking archive never suggests a date that cannot be appended',()=>{
+ const dates=rows.map(r=>r.date);
+ const plan=used=>patternReplayCapacity(rows,dates[0],dates[3],used);
+ assert.deepEqual(plan(30),{start:0,end:3,requested:3,remaining:0,lastAllowed:null});
+ assert.equal(plan(29).lastAllowed,dates[1]);
+ assert.equal(plan(27).lastAllowed,dates[3]);
+ assert.equal(plan(0).lastAllowed,dates[3]);
+ for(const bad of [-1,31,2.5])assert.throws(()=>plan(bad));
+ assert.throws(()=>patternReplayCapacity(rows,dates[0],dates[0],1));
+});

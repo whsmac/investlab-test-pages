@@ -419,9 +419,19 @@ test('827 explicit pattern episode history is preserved on date change, private 
  assert.match(await p.locator('#batchPatternStatus').innerText(),/시세 변경/);
  assert.equal(await p.locator('#fixedCaseRows tr').count(),1);
  await priorFile(data);
+ const previousCaseCount=await p.evaluate(()=>{
+  const input=document.getElementById('caseCount'),old=input.value;
+  document.getElementById('batchPattern').click();
+  input.value=old==='3'?'5':'3';
+  return old;
+ });
+ await p.locator('#batchPatternStatus').filter({hasText:'검색조건 또는 날짜가 변경'}).waitFor({timeout:5000});
+ assert.equal(await p.locator('#fixedCaseRows tr').count(),1);
+ await p.locator('#caseCount').evaluate((el,value)=>{el.value=value;},previousCaseCount);
  await p.locator('#batchPattern').click({timeout:5000});
  await p.locator('#batchPatternStatus').filter({hasText:'관측일 4건 추가'}).waitFor({timeout:7000});
  assert.equal(await p.locator('#fixedCaseRows tr').count(),5);
+ assert.match(await p.locator('#fixedTrackingStatus').textContent(),/추가 가능 26건/);
  assert.equal(await p.locator('#savedEpisodeRows tr').count(),2);
  assert.match(await p.locator('#patternInputDiff').innerText(),/다른 날짜 0건/);
  await p.locator('details:has(> label > #patternPriorPrices) > summary').click({timeout:4000});await p.locator('#clearPriorPrices').click({timeout:4000});

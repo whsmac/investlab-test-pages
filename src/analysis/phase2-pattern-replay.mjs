@@ -15,10 +15,10 @@ export async function replayPatternDates(data,archive,current,progress=()=>{}){
  const last=checkpoints.at(-1)??baseline;
  if(current.queryEnd<=last.queryEnd)throw Error('마지막 기록보다 늦은 분석일을 선택하세요.');
  comparePatternSnapshots(last,current);
- const rows=s.rows,start=rows.findIndex(r=>r.date===last.queryEnd),end=rows.findIndex(r=>r.date===current.queryEnd);
- if(start<0||end<=start)throw Error('비교 기준일 시세가 없습니다.');
- if(checkpoints.length+end-start>PATTERN_CHECKPOINT_LIMIT)
-  throw Error('이력 한도를 초과합니다. 분석 종료일을 '+rows[start+PATTERN_CHECKPOINT_LIMIT-checkpoints.length].date+' 이내로 조정하세요. 최대 30건입니다.');
+ const rows=s.rows;
+ const {start,end,remaining,requested,lastAllowed}=patternReplayCapacity(rows,last.queryEnd,current.queryEnd,checkpoints.length);
+ if(!remaining)throw Error('비교 이력 30건을 모두 사용했습니다. 기존 기록을 유지합니다. 전체 기록을 파일로 저장할 수 있습니다.');
+ if(requested>remaining)throw Error('이력 한도를 초과합니다. 남은 '+remaining+'건 · 요청 '+requested+'건 · 분석 종료일을 '+lastAllowed+' 이내로 조정하세요. 최대 30건입니다.');
  const saved=[baseline,...checkpoints];
  let next=[],fixed=[];
  for(let i=0;i<saved.length+end-start;i++){
@@ -58,4 +58,13 @@ export function comparePatternInputs(before,after,ticker,through){
   if(changed.length)differences.push({date,changed});
  }
  return {through,previous:old.size,current:next.size,differences,firstAvailableVerified:false};
+}
+
+// Observation dates in the current input, without extrapolating exchange sessions.
+export function patternReplayCapacity(rows,after,through,used){
+ if(!Number.isInteger(used)||used<0||used>PATTERN_CHECKPOINT_LIMIT)throw Error('비교 이력 건수 오류');
+ const start=rows.findIndex(r=>r.date===after),end=rows.findIndex(r=>r.date===through);
+ if(start<0||end<=start)throw Error('비교 기준일 시세가 없습니다.');
+ const remaining=PATTERN_CHECKPOINT_LIMIT-used;
+ return {start,end,remaining,requested:end-start,lastAllowed:remaining?rows[Math.min(start+remaining,rows.length-1)].date:null};
 }

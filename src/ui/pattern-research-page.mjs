@@ -25,7 +25,7 @@ import {setOptionQuery} from './phase2-option-evidence-panel.mjs';
 import {setDerivativeQueryEnd,derivativePatternInput} from './phase2-derivative-evidence-panel.mjs';
 import {drawPatternRangeEditor,updatePatternRangeEvents} from './phase2-pattern-range-editor.mjs';
 import {summarizePatternFollowup} from '../analysis/phase2-pattern-followup.mjs';
-import {patternSelectionChanges,fixedCohortInterval,fixedCaseTimeline,summarizeEpisodeResolution,summarizeFrozenEpisodes,freezePatternSnapshot,validatePatternSnapshot,comparePatternSnapshots,appendPatternCheckpoint,patternCheckpointRows,appendFixedPatternObservation,reviewFrozenPatternPath,makePatternArchive,validatePatternArchive,PATTERN_ARCHIVE_MAX_BYTES,frozenPathEpisodes,appendPatternEpisodeHistory,patternEpisodeHistoryRows} from '../analysis/phase2-pattern-tracking.mjs';
+import {PATTERN_CHECKPOINT_LIMIT,patternSelectionChanges,fixedCohortInterval,fixedCaseTimeline,summarizeEpisodeResolution,summarizeFrozenEpisodes,freezePatternSnapshot,validatePatternSnapshot,comparePatternSnapshots,appendPatternCheckpoint,patternCheckpointRows,appendFixedPatternObservation,reviewFrozenPatternPath,makePatternArchive,validatePatternArchive,PATTERN_ARCHIVE_MAX_BYTES,frozenPathEpisodes,appendPatternEpisodeHistory,patternEpisodeHistoryRows} from '../analysis/phase2-pattern-tracking.mjs';
 import {reviewPatternContext,reviewPatternEpisodeContext,reviewPatternCalendar,reviewOutcomeRepeat,patternWindow,patternWindowByDates,patternPeriod,patternSessionCoverage,patternDayLabel,patternSearchFrom,revealPatternOutcome,overlayBounds,PATTERN_COLORS,PATTERN_PERIODS} from '../analysis/phase2-pattern-window.mjs';
 import {initIndexForwardPanel} from './index-forward-panel.mjs';
 import {renderIndexConfluence,refreshIndexConfluenceEvents} from './index-confluence-panel.mjs';
@@ -651,6 +651,10 @@ $('analyze').onclick=()=>{if(!data)return;if(pendingDates()){previewDates();$('w
   if(autoTrackingData!==data){
    $('trackLaterAnalyses').checked=false;
    $('trackingStatus').textContent='입력 자료 변경으로 자동 추가를 껐습니다.';
+  }else if(trackingHistory.length>=PATTERN_CHECKPOINT_LIMIT){
+   $('trackLaterAnalyses').checked=false;
+   autoTrackingData=null;
+   $('trackingStatus').textContent='비교 이력 30건에 도달해 자동 추가를 껐습니다. 기존 기록을 유지합니다.';
   }else if(full.queryEnd<=(trackingHistory.at(-1)??baseline).queryEnd){
    $('trackingStatus').textContent='기존 기준일 또는 이전 날짜입니다. 비교 이력을 유지합니다.';
   }else recordComparison(true);
@@ -1010,7 +1014,7 @@ function resetCaseTimeline(){
  $('fixedCaseSelect').replaceChildren(...(baseline?.cases??[]).map(m=>new Option('최초 '+m.rank+'위 · '+m.start+' ~ '+m.end,String(m.rank))));
  renderCaseTimeline();
 }
-function renderFixedTracking(){renderCaseTimeline();renderCohortChanges();const root=$('fixedTrackingRows');root.replaceChildren();for(const entry of fixedTrackingHistory)for(const m of entry.rows){const tr=document.createElement('tr');tr.dataset.checkpoint=entry.queryEnd;tr.dataset.baselineRank=String(m.baselineRank);const label={rescored:'거리 계산','missing-or-ineligible':'원본 구간 미확보','missing-features':'특징자료 누락','cycle-mismatch':'경영주기 조건 불일치','wave-mismatch':'파동 조건 불일치','outcome-path-changed':'후속 가격경로 변경 · 비교 보류','source-path-changed':'원본 가격경로 불일치'}[m.status];for(const v of [entry.queryEnd,m.start+' ~ '+m.end,m.baselineRank,m.currentRank??'미선택',fmt(m.baselineDistance,2),m.currentDistance===null?'미확인':fmt(m.currentDistance,2),m.distanceChange===null?'미확인':fmt(m.distanceChange,2),label]){const td=document.createElement('td');td.textContent=v;tr.append(td);}root.append(tr);}$('fixedTrackingStatus').textContent='최초 '+baseline.cases.length+'개 사례 · 비교 '+fixedTrackingHistory.length+'회 · 미선택은 이탈 확정 아님';}
+function renderFixedTracking(){renderCaseTimeline();renderCohortChanges();const root=$('fixedTrackingRows');root.replaceChildren();for(const entry of fixedTrackingHistory)for(const m of entry.rows){const tr=document.createElement('tr');tr.dataset.checkpoint=entry.queryEnd;tr.dataset.baselineRank=String(m.baselineRank);const label={rescored:'거리 계산','missing-or-ineligible':'원본 구간 미확보','missing-features':'특징자료 누락','cycle-mismatch':'경영주기 조건 불일치','wave-mismatch':'파동 조건 불일치','outcome-path-changed':'후속 가격경로 변경 · 비교 보류','source-path-changed':'원본 가격경로 불일치'}[m.status];for(const v of [entry.queryEnd,m.start+' ~ '+m.end,m.baselineRank,m.currentRank??'미선택',fmt(m.baselineDistance,2),m.currentDistance===null?'미확인':fmt(m.currentDistance,2),m.distanceChange===null?'미확인':fmt(m.distanceChange,2),label]){const td=document.createElement('td');td.textContent=v;tr.append(td);}root.append(tr);}$('fixedTrackingStatus').textContent='최초 '+baseline.cases.length+'개 사례 · 비교 '+fixedTrackingHistory.length+'회 · 추가 가능 '+(PATTERN_CHECKPOINT_LIMIT-fixedTrackingHistory.length)+'건 · 미선택은 이탈 확정 아님';}
 const trackingLabels={retained:'동일 구간 유지','not-selected':'이번 검색 미선택','newly-selected':'새로 선택',
  'source-path-changed':'과거 가격경로 변경 · 비교 보류','outcome-path-changed':'후속 경로 또는 종료일 변경 · 비교 보류'};
 function renderTrackingHistory(){const root=$('trackingHistoryRows');root.replaceChildren();for(const m of patternCheckpointRows(baseline,trackingHistory)){const tr=document.createElement('tr');tr.dataset.checkpoint=m.queryEnd;for(const v of [m.queryEnd,m.start+' ~ '+m.end,m.baselineRank??'—',m.priorRank??'—',m.currentRank??'—',m.priorDistance===null?'미확인':fmt(m.priorDistance,2),m.currentDistance===null?'미확인':fmt(m.currentDistance,2),m.distanceChange===null?'미확인':fmt(m.distanceChange,2),trackingLabels[m.status]]){const td=document.createElement('td');td.textContent=v;tr.append(td);}root.append(tr);}$('trackingHistoryStatus').textContent='현재 세션 비교기록 '+trackingHistory.length+'건 · 최대 30건 · 서버 저장 없음';}
@@ -1046,11 +1050,16 @@ $('batchPattern').onclick=async()=>{
   const archive=makePatternArchive(initial,previous,fixedTrackingHistory,episodeHistory);
   const prior=$('patternPriorPrices').files[0];
   const viewSnapshot=trackingSnapshot();
+  const checkSettings=()=>{
+   if(!active())throw Error('분석 또는 이력이 변경되어 일괄 기록을 취소했습니다.');
+   requireAnalyzedConditions();
+  };
   $('patternInputDiff').replaceChildren();
   if(prior){
    if(prior.size>5000000)throw Error('이전 파일 용량 초과');
    const raw=await prior.text();
    if(!active())return;
+   checkSettings();
    const old=validateResearchDataset(JSON.parse(raw),{maxRows:12000});
    const diff=comparePatternInputs(old,input,initial.config.ticker,(previous.at(-1)??initial).queryEnd);
    showInputDifferences($('patternInputDiff'),diff);
@@ -1059,9 +1068,9 @@ $('batchPattern').onclick=async()=>{
   const next=await replayPatternDates(input,archive,viewSnapshot,async(i,total,date)=>{
    status.textContent=date+' · '+(i+1)+' / '+total+' 확인 중';
    await new Promise(resolve=>setTimeout(resolve,0));
-   if(!active())throw Error('분석 또는 이력이 변경되어 일괄 기록을 취소했습니다.');
+   checkSettings();
   });
-  if(!active())throw Error('자료 변경으로 기록을 취소했습니다.');
+  checkSettings();
   trackingHistory=next.checkpoints;
   fixedTrackingHistory=next.fixedHistory;
   renderTrackingHistory();renderFixedTracking();
