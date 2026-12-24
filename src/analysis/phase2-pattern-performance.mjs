@@ -25,23 +25,52 @@ function checkFrozenSummary(b){
  }
 }
 
+// A user may save the same frozen study repeatedly while following its path.
+// Accept only a strict append-only chain of already validated local archives.
+// Never union divergent histories, rewrite prior observations, or count versions
+// as separate performance samples. JSON property order is not record identity.
+const stable=x=>JSON.stringify(x,(_key,v)=>v&&typeof v==='object'&&!Array.isArray(v)
+ ?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v);
+const historyKeys=['checkpoints','fixedHistory','episodeHistory','replayHistory'];
+const history=(archive,key)=>archive[key]??[];
+const entryCount=archive=>historyKeys.reduce((n,key)=>n+history(archive,key).length,0);
+function selectStudyChains(archives){
+ const groups=new Map();
+ for(const item of archives){
+  const key=item.baseline.queryEnd;
+  if(!groups.has(key))groups.set(key,[]);
+  groups.get(key).push(item);
+ }
+ return [...groups.values()].map(group=>{
+  group.sort((a,b)=>entryCount(a)-entryCount(b));
+  for(let i=1;i<group.length;i++){
+   const older=group[i-1],newer=group[i];
+   const strict=entryCount(older)<entryCount(newer);
+   requireValue(strict&&stable(older.baseline)===stable(newer.baseline)&&historyKeys.every(key=>{
+    const old=history(older,key),next=history(newer,key);
+    return old.length<=next.length&&stable(old)===stable(next.slice(0,old.length));
+   }),'같은 연구 기준일 · 최초 연구 또는 이전 이력이 다른 파일, 중복 파일은 함께 평가할 수 없습니다.');
+  }
+  return {archive:group.at(-1),versions:group.length};
+ }).sort((a,b)=>a.archive.baseline.queryEnd.localeCompare(b.archive.baseline.queryEnd));
+}
+
 export function reviewSavedPatterns(packets,{consent=false,through}={}){
  requireValue(consent===true&&Array.isArray(packets)&&packets.length&&packets.length<=MAX_PATTERN_REVIEWS,'개인 연구기록 1~30개와 이용 확인 필요');
  requireValue(typeof through==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(through)&&Number.isFinite(Date.parse(through))&&new Date(through).toISOString().slice(0,10)===through,'조회 종료일 확인 필요');
- const archives=packets.map(validatePatternArchive).sort((a,b)=>a.baseline.queryEnd.localeCompare(b.baseline.queryEnd));
+ const archives=selectStudyChains(packets.map(validatePatternArchive));
  // Check only endpoints actually selected for scoring. A later file with no
  // eligible outcome must not change the result at an earlier review cutoff.
  const rows=[],conflicts=[],byCase=new Map();
  let previous=null,until='',mae=0,flat=0,n=0,matched=0;
- for(const {baseline:b,episodeHistory=[]} of archives){
+ for(const {archive:{baseline:b,episodeHistory=[]},versions} of archives){
   requireValue(b.queryEnd<=through,'조회 종료일 이후의 연구 기준일이 있습니다.');
-  requireValue(previous?.queryEnd!==b.queryEnd,'같은 연구 기준일은 한 파일만 선택하세요.');
   if(previous)comparePatternSnapshots(previous,b);
   checkFrozenSummary(b);
   previous=b;
   // A prefix saved later is not evidence at an earlier cutoff.
   const entry=episodeHistory.filter(x=>x.asOf<=through).at(-1);
-  const row={anchor:b.queryEnd,start:b.queryStart,count:b.cases.length,asOf:entry?.asOf??null,
+  const row={anchor:b.queryEnd,start:b.queryStart,count:b.cases.length,archiveVersions:versions,asOf:entry?.asOf??null,
    trajectory:entry?.observations.map(({date,step,actual,median,p10,p90,position})=>({date,step,actual,median,p10,p90,position}))??[],
    observed:entry?.observations.length??0,through:entry?.observations.at(-1)?.date??null,score:null};
   rows.push(row);
@@ -72,9 +101,9 @@ export function reviewSavedPatterns(packets,{consent=false,through}={}){
   row.score={median:last.median,actual:last.actual,error,flatError,direction};
   until=last.date;n++;mae+=error;flat+=flatError;matched+=Number(direction);
  }
- const config=archives[0].baseline.config;
+ const config=archives[0].archive.baseline.config;
  const comparable=n>0&&!conflicts.length;
- return {rows,config,conflicts,eligible:n,matched:conflicts.length?null:matched,mae:comparable?mae/n:null,flatMae:comparable?flat/n:null,
+ return {rows,config,conflicts,archiveFiles:packets.length,eligible:n,matched:conflicts.length?null:matched,mae:comparable?mae/n:null,flatMae:comparable?flat/n:null,
   comparison:!comparable?'unavailable':Math.abs(mae/n-flat/n)<=1e-9?'equal':mae<flat?'lower':'higher',
   modelEligible:false,firstAvailableVerified:false,alertEnabled:false,independentlyVerified:false};
 }

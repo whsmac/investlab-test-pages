@@ -40,6 +40,22 @@ test('D7 chart local import, filters, revision, date detail and privacy across f
    await p.locator('#savedPatternThrough').fill(performanceDay(12));
    assert.match(await savedBody.textContent(),/평균 절대오차/);
    assert.doesNotMatch(await savedBody.textContent(),/경로 불일치/);
+   if(width===390){
+    const older=sampleArchive({steps:2,saved:2}),newer=sampleArchive({saved:9});
+    newer.episodeHistory.unshift(older.episodeHistory[0]);
+    await p.locator('#savedPatternThrough').fill(performanceDay(20));
+    await savedInput.setInputFiles([{...file(newer),name:'later.json'},{...file(older),name:'earlier.json'}]);
+    await p.locator('#savedPatternStatus').filter({hasText:'파일 2개 / 연구 1건 중 비교 1건'}).waitFor({timeout:5000});
+    assert.match(await savedBody.textContent(),/이어쓰기 판본 2개.*연구는 한 건만 집계/);
+    await p.locator('#savedPatternThrough').fill(performanceDay(6));
+    assert.match(await p.locator('#savedPatternStatus').textContent(),/파일 2개 \/ 연구 1건 중 비교 0건/);
+    assert.match(await savedBody.textContent(),/후속 2\/5개 관측/);
+    assert.doesNotMatch(await savedBody.textContent(),/평균 절대오차/);
+    await p.locator('#savedPatternThrough').fill(performanceDay(20));
+    await savedInput.setInputFiles([{...file(older),name:'earlier.json'},{...file(sampleArchive({saved:9})),name:'divergent.json'}]);
+    await p.locator('#savedPatternStatus').filter({hasText:'같은 연구 기준일'}).waitFor({timeout:5000});
+    assert.equal(await savedBody.textContent(),'');
+   }
    await savedInput.setInputFiles([file(archives[0]),{...file(archives[0]),name:'duplicate.json'}]);
    await p.locator('#savedPatternStatus').filter({hasText:'같은 연구 기준일'}).waitFor({timeout:5000});
    assert.equal(await savedBody.textContent(),'');

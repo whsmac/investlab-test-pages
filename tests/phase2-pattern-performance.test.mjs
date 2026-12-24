@@ -79,3 +79,28 @@ test('19-18 detect non-adjacent source conflicts, ignoring overlapping, unscored
  assert.equal(y.conflicts.length,0);
  assert.equal(y.eligible,2);
 });
+test('19-18 strict append-only saved revisions form one frozen research, with no later observations at an earlier cutoff',()=>{
+ const older=sample({steps:2,saved:2}),newer=sample({saved:9});
+ newer.episodeHistory.unshift(older.episodeHistory[0]);
+ const r=reviewSavedPatterns([newer,older],opts);
+ assert.equal(r.archiveFiles,2);assert.equal(r.rows.length,1);assert.equal(r.rows[0].archiveVersions,2);
+ assert.equal(r.eligible,1);assert.equal(r.rows[0].asOf,day(9));assert.equal(r.rows[0].observed,5);
+ assert.deepEqual(r,reviewSavedPatterns([older,newer],opts));
+ const before=reviewSavedPatterns([newer,older],{...opts,through:day(6)});
+ assert.equal(before.eligible,0);assert.equal(before.rows[0].asOf,day(2));assert.equal(before.rows[0].observed,2);
+ assert.equal(before.rows[0].status,'partial');
+ assert.equal(reviewSavedPatterns([newer,older],{...opts,through:day(1)}).rows[0].observed,0);
+ assert.equal(r.firstAvailableVerified,false);assert.equal(r.modelEligible,false);
+ // An empty original V1 file can precede a V2 record, without being counted again.
+ const early=sample({steps:0}),a=reviewSavedPatterns([newer,early,older],opts);
+ assert.equal(a.archiveFiles,3);assert.equal(a.eligible,1);assert.equal(a.rows[0].archiveVersions,3);
+});
+test('19-18 never joins conflicting frozen baselines, overwritten or non-prefix saved histories, or identical duplicates',()=>{
+ const older=sample({steps:2,saved:2}),newer=sample({saved:9});
+ const branch=sample({steps:2,saved:3});
+ const extended=sample({saved:9});extended.episodeHistory.unshift(older.episodeHistory[0]);
+ const otherBaseline=sample({median:4,steps:2,saved:2});
+ for(const files of [[older,older],[older,newer],[older,branch],[otherBaseline,extended],[extended,extended]]){
+  assert.throws(()=>reviewSavedPatterns(files,opts),/같은 연구 기준일/);
+ }
+});

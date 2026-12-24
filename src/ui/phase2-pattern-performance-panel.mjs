@@ -51,7 +51,7 @@ function draw(){
   if(!date.value||date.value>today())throw Error('오늘까지의 조회 종료일을 선택하세요.');
   const r=reviewSavedPatterns(archives,{through:date.value,consent:consent.checked});
   const c=r.config;
-  status.textContent=researchIndexLabel(c.ticker)+' · 관측 '+c.window+'일 · 후속 '+c.horizon+'일 · 연구 '+r.rows.length+'건 중 비교 '+r.eligible+'건';
+  status.textContent=researchIndexLabel(c.ticker)+' · 관측 '+c.window+'일 · 후속 '+c.horizon+'일 · 파일 '+r.archiveFiles+'개 / 연구 '+r.rows.length+'건 중 비교 '+r.eligible+'건';
   const counts=new Map();
   for(const row of r.rows)counts.set(row.status,(counts.get(row.status)??0)+1);
   add(output,'p',[...counts].map(([k,n])=>labels[k]+' '+n+'건').join(' · '));
@@ -74,6 +74,7 @@ function draw(){
    const item=add(root,'details','');
    add(item,'summary',row.anchor+' · 사례 '+row.count+'건 · '+labels[row.status]);
    add(item,'p','연구 구간 '+row.start+' ~ '+row.anchor+' · 후속 '+row.observed+'/'+c.horizon+'개 관측');
+   if(row.archiveVersions>1)add(item,'p','원래 연구와 이전 기록이 모두 일치하는 이어쓰기 판본 '+row.archiveVersions+'개 · 연구는 한 건만 집계');
    if(row.asOf)add(item,'p','저장 기록 기준일 '+row.asOf+' · 최종 관측일 '+row.through);
    showTrajectory(item,row.trajectory);
    if(row.score){
