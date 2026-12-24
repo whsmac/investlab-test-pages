@@ -37,6 +37,15 @@ export function reviewExternalScenarioCatalog(p,{consent=false,asOf}={}){
   if(d.id===registered.id||key===articleKey(original)){
    req(d.id===registered.id&&key===articleKey(original)&&d.sourceId===registered.sourceId&&
     d.publicationDate===registered.publicationDate&&d.recordedDate===registered.recordedDate,'registered document identity');
+   // SRC-23-004 records a US local date without a city. Use the outer
+   // limits across the 50 states for this December date only. These are
+   // exclusion bounds, never a substitute for a release or access time.
+   if(d.publicationInstant!==null){
+    const t=instant(d.publicationInstant);
+    const start=instant(registered.publicationDate+'T00:00:00-05:00');
+    const end=instant(registered.publicationDate+'T00:00:00-10:00')+86400000;
+    req(t>=start&&t<end,'registered publication day mismatch');
+   }
   }
   const candidates=d.candidateLinks.map(articleKey);
   req(!links.has(key)&&!candidates.includes(key)&&new Set(candidates).size===candidates.length,'duplicate article');

@@ -33,3 +33,22 @@ test('tracking URLs retain identity without creating an extra document or repost
   assert.throws(()=>review(q,opts),/duplicate article/);
  }
 });
+
+test('23-237 a different US publication day cannot unlock a registered outlook value',()=>{
+ for(const publicationInstant of ['2025-12-13T12:00:00Z','2026-12-13T04:59:59.999Z','2026-12-14T10:00:00Z']){
+  const p=declared();
+  p.documents[0].publicationInstant=publicationInstant;
+  assert.throws(()=>review(p,opts),/publication day/);
+ }
+});
+test('23-237 preserve possible local dates across UTC rollover without inferring availability',()=>{
+ for(const publicationInstant of ['2026-12-13T00:00:00-05:00','2026-12-14T08:30:00+09:00','2026-12-14T09:59:59.999Z']){
+  const p=declared();
+  p.documents[0].publicationInstant=publicationInstant;
+  const r=review(p,opts);
+  assert.equal(r.documents[0].publicationInstant,publicationInstant);
+  assert.equal(r.firstAvailableVerified,false);
+  assert.equal(r.sourceVerified,false);
+  assert.equal(r.modelEligible,false);
+ }
+});
