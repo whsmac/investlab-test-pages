@@ -169,3 +169,28 @@ test('25-50 candidate review separates identical IDs across tickers, prior-only 
  const [d]=reviewVersions([row,{...v2,status:'cancelled'},{...v2,id:'other',version:1}]).events;
  assert.deepEqual([d.state,d.shared,d.schedules.length],['both',0,2]);
 });
+
+test('25-50 schedule audit reports simultaneous changes and uses the superseded instant',()=>{
+ const b={...row,version:2,recordedAt:'2024-01-10T12:00:00+09:00',scheduledAt:'2024-01-10T05:00:00Z',title:'changed',sourceUrl:'https://example.com/next'};
+ const c={...b,version:3,recordedAt:'2024-01-10T04:00:00Z',scheduledAt:'2024-01-10T14:00:00+09:00'};
+ const d={...c,version:4,recordedAt:'2024-01-11T00:00:00Z',status:'cancelled',scheduledAt:null};
+ const e={...d,version:5,status:'scheduled',recordedAt:'2024-01-12T00:00:00Z'};
+ const f={...e,version:6,recordedAt:'2024-01-17T00:00:00Z',title:'hidden'};
+ const r=reviewVersions([f,e,d,b,c,row]);
+ const v=r.audit[0].versions;
+ assert.deepEqual(v.map(x=>x.timing),[null,'equal','before','after',null]);
+ assert.deepEqual(v.map(x=>x.shiftMs),[null,7200000,0,null,null]);
+ assert.deepEqual(v[1].changed,['instant','title','source']);
+ assert.deepEqual(v[2].changed,[]);
+ assert.deepEqual(v[3].changed,['cancelled','instant']);
+ assert.deepEqual(v[4].changed,['restored']);
+ assert.ok(!JSON.stringify(r).includes('hidden'));
+});
+test('25-50 date-only revisions cannot imply elapsed time or timing of change',()=>{
+ const a={...row,scheduledAt:null};
+ const b={...row,version:2,scheduledDate:'2024-01-11',scheduledAt:'2024-01-11T03:00:00Z',recordedAt:'2024-01-10T10:00:00Z'};
+ const v=reviewVersions([a,b]).audit[0].versions[1];
+ assert.equal(v.timing,'unknown');
+ assert.equal(v.shiftMs,null);
+ assert.deepEqual(v.changed,['date','instant']);
+});

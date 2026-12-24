@@ -177,6 +177,7 @@ function showScheduleAudit(root,records){
     el('p','한국 예정일 '+x.scheduledDate+' · 뉴욕 날짜 '+(x.nyDate??'시각 미상으로 환산 보류')),
     el('p','예정 시각 '+(x.scheduledAt??'미확인')+' · 출처 '+x.sourceUrl));
    if(x.pairs)item.append(el('p','표시 시장 후보와 일치 '+x.pairs+'쌍'));
+   appendScheduleLineage(item,x.versions);
    parent.append(item);
   },{field:'한국 예정일',value:x=>x.scheduledDate});
  }
@@ -218,4 +219,32 @@ function showEventScheduleAudit(parent,events){
   }
  }
  filter.onchange=draw;draw();
+}
+
+function appendScheduleLineage(item,versions){
+ if(versions.length<2)return;
+ const changes={cancelled:'취소',restored:'재등록',date:'한국 예정일',instant:'예정 시각',title:'제목',source:'출처'};
+ const timings={before:'이전 예정 시각 전',equal:'이전 예정 시각과 동시',after:'이전 예정 시각 후',unknown:'이전 예정 시각 미상'};
+ const history=el('details');
+ history.dataset.scheduleVersions='';
+ history.append(el('summary','기록 마감까지의 버전 '+versions.length+'건'));
+ item.append(history);
+ history.ontoggle=()=>{
+  if(!history.open||history.childElementCount>1)return;
+  showAuditRows(history,[...versions].reverse(),'일정 버전',(page,x)=>{
+   const panel=el('div');
+   panel.append(el('h4','v'+x.version+' · '+x.title+' · '+(x.status==='cancelled'?'취소':'예정')),
+    el('p','한국 예정일 '+x.scheduledDate+' · 예정 시각 '+(x.scheduledAt??'미확인')),
+    el('p','기록 '+x.recordedAt+' · 출처 '+x.sourceUrl));
+   if(x.version>1){
+    panel.append(el('p','직전 대비 '+(x.changed.map(k=>changes[k]).join(' · ')||'표시 항목 동일')));
+    if(x.timing)panel.append(el('p','변경 기록 시점 · '+timings[x.timing]));
+    if(x.shiftMs){
+     const minutes=Math.abs(x.shiftMs)/60000;
+     panel.append(el('p','예정 시각 '+(minutes<1?'1분 미만':Number.isInteger(minutes)?minutes+'분':Math.floor(minutes)+'분 초과')+(x.shiftMs<0?' 앞당김':' 연기')));
+    }
+   }
+   page.append(panel);
+  },{field:'한국 예정일',value:x=>x.scheduledDate});
+ };
 }

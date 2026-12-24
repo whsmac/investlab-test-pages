@@ -105,7 +105,7 @@ export function compareScheduledDates(packet,market,{consent=false,scheduleAsOf=
    state=matches.length>begin?'matched':'unmatched';
   }
   disposition[state]++;
-  audit.push({...r,state,pairs:matches.length-begin,
+  audit.push({...r,state,versions:scheduleLineage(list),pairs:matches.length-begin,
    nyDate:r.scheduledAt?ny.format(new Date(r.scheduledAt)):null});
  }
  audit.sort((a,b)=>a.scheduledDate.localeCompare(b.scheduledDate)||a.id.localeCompare(b.id));
@@ -140,5 +140,28 @@ function eventScheduleAudit(rows,matches,priorMatches){
   const shared=schedules.filter(x=>x.current&&x.prior.length).length;
   const state=current?(prior?'both':'current'):(prior?'prior':'none');
   return {key:id,ticker,title,observationDate,confirmationDate,schedules,current,prior,shared,state};
+ });
+}
+
+// Changes are relative to the superseded version, never the revised release time.
+function scheduleLineage(versions){
+ return versions.map((x,i)=>{
+  const before=versions[i-1];
+  const changed=[];
+  let timing=null,shiftMs=null;
+  if(before){
+   if(before.status!==x.status)changed.push(x.status==='cancelled'?'cancelled':'restored');
+   if(before.scheduledDate!==x.scheduledDate)changed.push('date');
+   const a=instant(before.scheduledAt),b=instant(x.scheduledAt);
+   if(a!==b)changed.push('instant');
+   if(before.title!==x.title)changed.push('title');
+   if(before.sourceUrl!==x.sourceUrl)changed.push('source');
+   if(before.status==='scheduled'){
+    const at=instant(x.recordedAt);
+    timing=a===null?'unknown':at<a?'before':at===a?'equal':'after';
+    if(x.status==='scheduled'&&a!==null&&b!==null)shiftMs=b-a;
+   }
+  }
+  return {...x,changed,timing,shiftMs};
  });
 }

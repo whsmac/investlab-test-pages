@@ -89,6 +89,11 @@ test('opt-in fixture popups, same day changes, next day, weekly reservation and 
  assert.match(await dateResults.locator('#ceDateAudit').innerText(),/전체 1건 중 일치 0건.*일정 기록 마감.*취소 1건/s);
  await scheduleAudit.locator('#ceScheduleReason').selectOption('cancelled');
  assert.match(await scheduleAudit.innerText(),/v2 · 취소/);
+ await scheduleAudit.locator('[data-schedule-id] > summary').click();
+ const versionsPanel=scheduleAudit.locator('[data-schedule-versions]');
+ await versionsPanel.locator('summary').click();
+ await versionsPanel.getByText(/이전 예정 시각과 동시/).waitFor({timeout:4000});
+ assert.match(await versionsPanel.innerText(),/v2.*취소.*v1/s);
  const eventDates=p.locator('#ceEventDates');
  await eventDates.locator(':scope > summary').click();
  await eventDates.locator('select').selectOption('prior');
