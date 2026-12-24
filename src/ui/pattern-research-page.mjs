@@ -1,3 +1,4 @@
+import {mountExperiments} from './phase2-pattern-experiments.mjs';
 import {replayPatternDates,comparePatternInputs} from '../analysis/phase2-pattern-replay.mjs';
 import {statementTracker} from './phase2-statement-dates.mjs';
 import {researchTradingPeriod} from './phase2-research-display.mjs';
@@ -373,10 +374,11 @@ $('pcCase').onchange=()=>{
 };
 $('pcFile').onchange=async()=>{resetMacroChoices();invalidateFactor('macro');invalidatePatternExport();const f=$('pcFile').files[0],g=++pcEpoch;pcPacket=null;pcValid=false;pcSourceData=null;$('pcReuse').checked=false;$('pcReuse').disabled=true;$('pcResults').replaceChildren();try{if(!f||f.size>4000000||!$('pcConsent').checked)throw Error('파일 및 이용조건 확인');const p=JSON.parse(await f.text());if(g!==pcEpoch||!$('pcConsent').checked)return;invalidatePatternExport();pcPacket=p;renderContext();}catch(e){if(g===pcEpoch)$('pcStatus').textContent='검토 보류: '+e.message;}};
 function invalidateFactor(id){
+ $('sixRows').replaceChildren();
  if($('advancedFactorChoices').querySelector('input[value="'+id+'"]:checked'))clearAdvancedFactors();
 }
 document.addEventListener('derivative-evidence-cleared',()=>invalidateFactor('derivatives'));
-function clearAdvancedFactors(preserveRange=false){ if(preserveRange!==true)advancedActive=false;$('advancedFactorStatus').textContent='선택 조건 분석 전';$('advancedFactorResults').replaceChildren(); }
+function clearAdvancedFactors(preserveRange=false){ $('sixRows').replaceChildren(); if(preserveRange!==true)advancedActive=false;$('advancedFactorStatus').textContent='선택 조건 분석 전';$('advancedFactorResults').replaceChildren(); }
 for(const f of ADVANCED_PATTERN_FACTORS){
  const l=document.createElement('label'),i=document.createElement('input');i.type='checkbox';i.value=f.id;i.checked=['price','moving-average'].includes(f.id);i.addEventListener('change',clearAdvancedFactors);l.append(i,document.createTextNode(f.label+(f.connected?'':' (자료 연결 미완료)')));$('advancedFactorChoices').append(l);
 }
@@ -422,6 +424,20 @@ function bindMacroChoices(packet){
 }
 macroBox.addEventListener('change',()=>clearAdvancedFactors());
 macroCheck.addEventListener('change',()=>{macroBox.hidden=!macroCheck.checked||!macroSource;});
+const clearExperiments=mountExperiments($('sixRun'),$('sixRows'),()=>{
+ if(!series()||!range||pendingDates())throw Error('기존 시세와 적용된 날짜 구간 필요');
+ const risk=macroCheck.checked&&pcValid&&pcSourceData===data&&pcPacket?.ticker===$('symbol').value&&$('pcConsent').checked&&$('pcReuse').checked?pcPacket.risk:null;
+ const macroSelection=[...macroBox.querySelectorAll('input:checked')].map(x=>x.value);
+ return {prices:series().rows.slice(0,range.endIndex+1),options:{
+  ...currentTrackingConfig(),maPeriods:$('maProfile').value==='requested'?REQUESTED_MA_PERIODS:MA_PERIODS,
+  evaluationMonth:cycleCheck.checked&&evaluation.value?Number(evaluation.value):null,
+  evidence:{consent:true,risk,macroSelection,flow:flowPanel.input(true)}
+ }};
+});
+for(const id of ['pcReuse','patternFlowReuse','windowStart','windowEnd','horizon','threshold','caseCount','lookback','maProfile']){
+ $(id).addEventListener('input',clearExperiments);
+ $(id).addEventListener('change',clearExperiments);
+}
 $('advancedFactorRun').onclick=()=>{
  if(pendingDates()){clearAdvancedFactors(true);$('advancedFactorStatus').textContent='날짜 편집 중 · 기간을 적용한 뒤 검색하세요.';return;}
  clearAdvancedFactors();try{

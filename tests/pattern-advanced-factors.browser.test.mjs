@@ -20,7 +20,16 @@ test('822 advanced factor research on the actual screen changes search weights, 
  const choose=async wanted=>{for(const el of await factors.all()){const k=await el.getAttribute('value');await el.setChecked(wanted.includes(k));}};
  const run=()=>p.locator('#advancedFactorRun').click();const keys=()=>p.locator('[data-advanced-weight]').evaluateAll(es=>es.map(e=>e.dataset.advancedWeight));
  await choose(['price']);await run();assert.deepEqual(await keys(),['price']);assert.ok(await p.locator('[data-advanced-case]').count());
- await choose(['moving-average']);assert.equal(await p.locator('[data-advanced-case]').count(),0);await run();assert.deepEqual(await keys(),['gap','slope','order']);
+ await p.locator('#sixExperiment > summary').click();
+ await p.locator('#sixRun').click();
+ const six=p.locator('#sixRows');
+ assert.equal(await six.locator('details').count(),6);
+ assert.match(await six.innerText(),/여섯 실험 공통 0구간/);
+ await six.locator('summary').nth(5).click();
+ assert.match(await six.innerText(),/지수 거래량 미제공.*경제지표 미연결.*기관 수급 미연결/);
+ assert.equal(await p.locator('#topCases').textContent(),main);
+ await p.locator('#sixExperiment > summary').click();
+ await choose(['moving-average']);assert.equal(await six.textContent(),'');assert.equal(await p.locator('[data-advanced-case]').count(),0);await run();assert.deepEqual(await keys(),['gap','slope','order']);
  await choose(['price','volume']);await run();assert.match(await p.locator('#advancedFactorStatus').innerText(),/지수 거래량 미제공/);assert.deepEqual(await keys(),[]);
  await choose(['price','institution-flow']);await run();assert.match(await p.locator('#advancedFactorStatus').innerText(),/기관 투자동향/);assert.deepEqual(await keys(),[]);
  assert.equal(await p.locator('#topCases').textContent(),main);
