@@ -18,7 +18,8 @@ test('warning cohort UI, missing data, simulation, clear and privacy',async()=>{
   const host=document.createElement('div');
   const data=Object.freeze(Array.from({length:102},(_,i)=>Object.freeze({anchor:new Date(Date.UTC(2025,0,1+Math.min(i,100))).toISOString().slice(0,10),id:i+1})));
   showAuditList(host,data,'판정 변경',x=>String(x.id));
-  const [clear,prev,next]=host.querySelectorAll('button'),date=host.querySelector('input');
+  const action=(root,label)=>Array.from(root.querySelectorAll('button')).find(b=>b.textContent===label);
+  const clear=action(host,'전체 날짜'),prev=action(host,'이전 20건'),next=action(host,'다음 20건'),date=host.querySelector('input');
   const ids=()=>Array.from(host.querySelectorAll('[data-audit-list] > div > p'),p=>Number(p.textContent));
   const all=ids();
   for(let i=0;i<5;i++){next.click();all.push(...ids());}
@@ -33,7 +34,7 @@ test('warning cohort UI, missing data, simulation, clear and privacy',async()=>{
    const details=document.createElement('details'),summary=document.createElement('summary');
    summary.textContent=String(x.id);details.append(summary);page.append(details);
   });
-  const otherNext=other.querySelectorAll('button')[2];
+  const otherNext=action(other,'다음 20건');
   for(let i=0;i<5;i++)otherNext.click();
   const detailIds=[...other.querySelectorAll('summary')].map(s=>s.textContent);
   return {detailIds,all,end,back,same,empty,reset:ids()[0]===1&&prev.disabled&&!next.disabled&&clear.disabled};

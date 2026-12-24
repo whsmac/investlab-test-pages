@@ -1,3 +1,6 @@
+import {showAuditList,showAuditRows} from './directional-audit-list.mjs';
+const byTarget={field:'목표일',value:r=>r.targetDate};
+const byInstitution={field:'기관명',value:r=>r.institution,search:true};
 import {marketDateGroups,eventDisplayClock} from '../analysis/phase2-statement-dates.mjs';
 import {showStatementDates} from './phase2-statement-dates.mjs';
 import {researchModelLabel} from './phase2-research-display.mjs';
@@ -675,14 +678,14 @@ $('irvFile').onchange=async()=>{
    }
   }
   const names={up:'상향',down:'하향',unchanged:'유지'},states={'paired':'비교 포함','overlap':'기간 중복','reference-unconfirmed':'기준 발표 미확인','reference-not-unique-latest':'기준 최신 발표 불일치','pending':'기간 미종료','missing-prediction':'명시적 예측 누락','target-mismatch':'목표일 불일치','no-statement-observed':'후속 발표 미확보','next-statement-unconfirmed':'후속 발표 중복/단위 오류','recorded-after-statement':'발표 전 기록 미확인'};
-  for(const a of r.audit.slice(0,100)){
-   const d=line($('irvAudit'),'details','');line(d,'summary',a.windowId+' · '+states[a.status]);
+  showAuditRows($('irvAudit'),r.audit,'기관 수정 전망',(page,a)=>{
+   const d=line(page,'details','');line(d,'summary',a.windowId+' · '+states[a.status]);
    if(a.wording)line(d,'p','시나리오 조건 문구 · '+({same:'일치',different:'다름',missing:'미입력 포함'})[a.wording]);
    if(a.status==='paired')line(d,'p',(a.recordedAtIssue?'전 모델 발행시각 일치':'기록 지연으로 발행시각 일치 표본에서 제외')+' · 마지막 모델 기록부터 후속 발표까지 '+fmt(a.commonLeadHours)+'시간');
    line(d,'p','발행 '+a.issuedAt+' · 평가 종료 '+a.deadline+' · 기준 '+a.referenceId);
    if(a.status==='paired'){line(d,'p','기관 '+fmt(a.referenceValue)+' → '+fmt(a.nextValue)+' · '+names[a.actual]+' · '+a.nextPublishedAt+' · '+a.nextId);for(const m of a.models)line(d,'p',model(m.modelId)+' · '+names[m.direction]+' · '+(m.correct?'일치':'불일치')+' · 기록 '+m.recordedAt+' · 기록시각 기준 선행 '+fmt(m.recordedLeadHours)+'시간');line(d,'p','원본 후보 '+a.sourceUrl);}
-  }
-  if(r.audit.length>100)line($('irvAudit'),'p','최초 100건 표시');
+  },{field:'발행일 (UTC)',value:a=>new Date(a.issuedAt).toISOString().slice(0,10)});
+
  }catch(e){if(token===revisionEpoch)$('irvStatus').textContent='등록 보류: '+e.message;}
 };
 
@@ -707,8 +710,8 @@ function institutionCohort(){
 
   const states={'paired':'포함','overlap':'기간 중복','duplicate-model':'중복 모델','missing-model':'모델 누락','different-cutoff':'발행/자료시점 불일치','late-recording':'발행일 이후 기록','unpaired':'기관 또는 모델 대조 미확보','different-statement':'기관 발표자료 불일치'};
   renderInstitutionTiming(metrics,r,states);
-  for(const a of r.audit.slice(0,100))line(audit,'p',a.baseDate+' → '+a.targetDate+' · '+states[a.status]+(a.details.length?' · '+a.details.map(x=>institutionStatuses[x.status]??x.status).join(' / '):''));
-  if(r.audit.length>100)line(audit,'p','최초 100건 표시 · 평가기간을 좁혀 조회');
+  showAuditList(audit,r.audit,'기관 공통 표본',a=>a.baseDate+' → '+a.targetDate+' · '+states[a.status]+(a.details.length?' · '+a.details.map(x=>institutionStatuses[x.status]??x.status).join(' / '):''),byTarget);
+
  }catch(e){commonPerformancePanel.set('institution',{blocked:true});$('fcStatus').textContent='비교 보류: '+e.message;}
 }
 for(const k of ['fcGroup','fcFrom','fcTo'])$(k).onchange=institutionCohort;
@@ -725,8 +728,8 @@ function institutionCompare(){
   const status={included:'시각 조건 충족',lateStatement:'입력 마감 후 기관 발표',delayedRecord:'자체 기록 지연',both:'입력 마감 후 기관 발표 및 자체 기록 지연'};
   line($('fiRows'),'p','개별 대조 시각 조건 충족 '+t.included+'/'+r.rows.length+'건 · 마감 후 발표만 '+t.lateStatement+'건 · 기록 지연만 '+t.delayedRecord+'건 · 두 사유 모두 '+t.both+'건');
   line($('fiRows'),'p','각 모델의 입력 마감까지 발표되고 발행과 기록 시각이 같은 경우를 셉니다. 실제 수신 여부는 미확인입니다. 전 모델 공통 표본은 누적 비교에서 확인하세요.');
-  for(const a of r.rows.slice(0,100)){
-   const d=line($('fiRows'),'details','');line(d,'summary',a.institution+' · '+model(a.modelId)+' v'+a.version+' · '+status[a.timing]);
+  showAuditRows($('fiRows'),r.rows,'기관별 대조',(page,a)=>{
+   const d=line(page,'details','');line(d,'summary',a.institution+' · '+model(a.modelId)+' v'+a.version+' · '+status[a.timing]);
    line(d,'p','입력 마감 '+a.inputThrough+' · 자체 기록 '+a.recordedAt);
    line(d,'p','목표 '+a.targetDate+' · 입력 관측 '+fmt(a.actual)+' · 자체 '+fmt(a.modelPrediction)+' · 기관 '+fmt(a.institutionPrediction));
    line(d,'p','자체 오차 '+fmt(a.modelErrorPctPoints)+' %p · 기관 오차 '+fmt(a.institutionErrorPctPoints)+' %p · 보합 오차 '+fmt(a.flatErrorPctPoints)+' %p');
@@ -741,9 +744,9 @@ function institutionCompare(){
     }else line(d,'p','마감 전후 대조 보류 · '+reasons[x.status]);
    }
    line(d,'p','원문 후보 '+a.sourceUrl+' · 독립 검증 전');
-  }
-  if(r.rows.length>100)line($('fiRows'),'p','최초 100개 표시');
-  for(const a of r.audit.filter(x=>x.status!=='paired').slice(0,100))line($('fiAudit'),'p',model(a.modelId)+' · '+(a.institution??'')+' · '+institutionStatuses[a.status]);
+  },byInstitution);
+
+  showAuditList($('fiAudit'),r.audit.filter(x=>x.status!=='paired'),'제외 내역',a=>model(a.modelId)+' · '+(a.institution??'')+' · '+institutionStatuses[a.status],byInstitution);
  }catch(e){$('fiStatus').textContent='비교 보류: '+e.message;}
 }
 $('fiConsent').onchange=()=>{const checked=$('fiConsent').checked;clearInstitution();$('fiConsent').checked=checked;$('fiFile').disabled=!checked;};
@@ -904,8 +907,8 @@ function paired(){
    }
   }
 
-  for(const a of r.audit.slice(0,100))line(audit,'p',a.baseDate+' → '+a.targetDate+' · '+status[a.status]);
-  if(r.audit.length>100)line(audit,'p','최초 100건 표시 · 평가기간을 좁혀 조회');
+  showAuditList(audit,r.audit,'예측 공통 표본',a=>a.baseDate+' → '+a.targetDate+' · '+status[a.status],byTarget);
+
  }catch(e){$('fpStatus').textContent='비교 보류: '+e.message;}
 }
 
@@ -1027,8 +1030,8 @@ $('ixcFile').onchange=async()=>{
   line(root,'p','목표 방향 일치 '+fmt(r.target.baselineDirectionRate===null?null:r.target.baselineDirectionRate*100)+' → '+fmt(r.target.augmentedDirectionRate===null?null:r.target.augmentedDirectionRate*100)+'%');
   const states={overlap:'기간 중복',pending:'기간 미종료','duplicate-model':'모델 중복','missing-model':'모델 누락','configuration-mismatch':'설정 불일치','cutoff-mismatch':'시점 불일치','late-recording':'기록 지연','observation-unconfirmed':'관측 미확인','training-after-cutoff':'학습자료 사후 확보','evidence-missing':'증거 미확보','evidence-after-cutoff':'지표 사후 확보','input-link-mismatch':'입력 불일치',included:'포함'};
   const pathStates={'target-only':'목표일만','incomplete-path':'경로 누락','complete-path':'완전 경로','not-evaluated':'경로 미평가'};
-  for(const a of r.audit.slice(0,100))line($('ixcAudit'),'p',a.baseDate+' → '+a.targetDate+' · '+states[a.status]+' · '+pathStates[a.pathStatus]+' ('+a.comparedPoints+'/'+a.plannedPoints+')');
-  if(r.audit.length>100)line($('ixcAudit'),'p','최초 100건 표시');
+  showAuditList($('ixcAudit'),r.audit,'지수 기여도',a=>a.baseDate+' → '+a.targetDate+' · '+states[a.status]+' · '+pathStates[a.pathStatus]+' ('+a.comparedPoints+'/'+a.plannedPoints+')',byTarget);
+
  }catch(e){if(token===indexContributionEpoch)$('ixcStatus').textContent='등록 보류: '+e.message;}
 };
 
@@ -1269,19 +1272,19 @@ function renderInstitutionTiming(root,r,states){
   line(box,'p','같은 목표일의 기관 발표를 모델 수와 관계없이 한 번만 셉니다. 이전 발표를 찾더라도 시각 조건 충족 표본에 넣지 않습니다.');
   const reasons={missing:'마감 당시 발표 없음',ambiguous:'동시 발표 충돌',stale:'이전 발표 허용기간 초과',scope:'단위 또는 조건 변경',baseline:'수익률 기준 불일치',invalid:'계산 범위 초과'};
   for(const [key,count] of Object.entries(cut.reasons))line(box,'p',reasons[key]+' · '+count+'구간');
-  for(const e of cut.events.slice(0,100)){
-   const p=line(box,'p',e.baseDate+' → '+e.targetDate+' · '+(e.status==='compared'?
+  showAuditRows(box,cut.events,'발표 변경',(page,e)=>{
+   const p=line(page,'p',e.baseDate+' → '+e.targetDate+' · '+(e.status==='compared'?
     e.publishedAt+' 발표 '+fmt(e.before)+' → '+e.selectedAt+' 발표 '+fmt(e.after)+' · 마감 후 발표 '+e.afterCutoffCount+'건 · 절대오차 감소 '+fmt(e.gain)+'%p · 자체와 우열 역전 '+(e.reversals.map(k=>model(k)).join(', ')||'없음'):reasons[e.status]));
    if(e.delayed.length)p.append(' · 자체 기록 지연 '+e.delayed.map(k=>model(k)).join(', '));
-  }
-  if(cut.events.length>100)line(box,'p','상세 내역은 앞 100구간만 표시합니다.');
+  },byTarget);
+
  }
  const audit=line(block,'details','');line(audit,'summary','기간별 발표·마감·발행 시각');
- for(const w of t.windows.slice(0,100)){
-  line(audit,'p',w.baseDate+' → '+w.targetDate+' · 기관 발표 '+w.publishedAt+' · 입력 마감 '+w.inputThrough+' · 모델 발행 '+w.issuedAt+
+ showAuditRows(audit,t.windows,'기관 발표 시각',(page,w)=>{
+  line(page,'p',w.baseDate+' → '+w.targetDate+' · 기관 발표 '+w.publishedAt+' · 입력 마감 '+w.inputThrough+' · 모델 발행 '+w.issuedAt+
    (w.afterInput?' · 마감 후 발표':'')+(w.delayed.length?' · 기록 지연 '+w.delayed.map(k=>model(k)).join(', '):'')+(w.status==='included'?' · 포함':''));
- }
- if(t.windows.length>100)line(audit,'p','처음 100건만 표시합니다. 기간을 좁혀 확인하세요.');
+ },byTarget);
+
  line(block,'p','발표와 기록은 입력된 시각입니다. 실제 수신 시각이나 모델 사용 여부를 입증하지 않으며 순위를 매기지 않습니다.');
 }
 

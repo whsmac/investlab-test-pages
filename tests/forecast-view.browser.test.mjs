@@ -122,6 +122,24 @@ test('D7 chart local import, filters, revision, date detail and privacy across f
    revision.predictions[0].recordedAt=r.issuedAt;
    await p.locator('#irvFile').setInputFiles(file(revision));
    await p.waitForFunction(()=>document.querySelector('#irvMetrics').textContent.includes('발행시각 일치 기간 · 예상 일치 1/1건'),null,{timeout:6000});
+   if(width===390){
+    const records=Array.from({length:102},(_,i)=>({...inst.records[0],id:'row'+i,groupId:'group'+i,institution:'Research '+i,target:i<51?'2024-01-12':'2024-01-11'}));
+    await p.locator('#fiFile').setInputFiles(file({...inst,records}));
+    await p.waitForFunction(()=>document.querySelector('#fiStatus').textContent.includes('로컬 대조 102건'),null,{timeout:6000});
+    for(const [title,name] of [['기관별 대조','research 50'],['제외 내역','research 101']]){
+     if(title==='제외 내역')await p.locator('#fiAudit').evaluate(el=>{el.closest('details').open=true;});
+     const list=p.locator('[data-audit-list="'+title+'"]');
+     await list.getByRole('button',{name:'마지막'}).click({timeout:5000});
+     assert.match(await list.innerText(),/101~102 \/ 102건/);
+     await list.locator('input').fill(name);
+     assert.match(await list.innerText(),/1~2 \/ 2건.*전체 102건.*집계 유지/s);
+     await list.locator('input').fill('absent');
+     assert.match(await list.innerText(),/해당 기관명 없음/);
+     await list.getByRole('button',{name:'검색 해제'}).click();
+     assert.match(await list.innerText(),/1~20 \/ 102건/);
+    }
+    assert.match(await p.locator('#fiStatus').innerText(),/로컬 대조 102건/);
+   }
    await p.locator('#fiClear').click();assert.equal(await p.locator('#fiRows details').count(),0);assert.equal(await p.locator('#fcMetrics article').count(),0);assert.equal(await p.locator('#irvMetrics article').count(),0);assert.equal(await p.locator('#irvFile').isDisabled(),true);
 
    assert.match(await p.locator('#fpStatus').textContent(),/동일 표본 1\/1건/);
