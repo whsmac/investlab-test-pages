@@ -115,23 +115,30 @@ export function createMoveReview(inputs){
  }
  // Compare two sampling rules across all selected tickers and directions.
  // Earliest finish leaves the largest possible suffix under either rule.
- function sampleWindows(indices){
+ function sampleWindows(indices,{explain=false}={}){
   const ids=conditionMembers(indices),all=Array.from(conditions.values());
   if(!indices.length||indices.some(i=>all[i].kind||!(all[i].observed>0)))return null;
   const ordered=Array.from(ids,id=>intervals.get(id));
   if(ordered.some(h=>!h.baseDate||!(h.baseDate<h.date)))return null;
   ordered.sort((a,b)=>a.date.localeCompare(b.date)||a.baseDate.localeCompare(b.baseDate)||a.id.localeCompare(b.id));
-  function select(strict){
-   const chosen=[];
+  const result={intervals:ordered.length};
+  function select(strict,key){
+   const chosen=[],excluded=[];
    let last='';
    for(const h of ordered){
-    if(h.baseDate<last||(strict&&h.baseDate===last))continue;
+    if(h.baseDate<last||(strict&&h.baseDate===last)){
+     if(explain)excluded.push({id:h.id,blockedBy:chosen.at(-1),reason:h.baseDate===last?'shared-close':'return-overlap'});
+     continue;
+    }
     chosen.push(h.id);
     last=h.date;
    }
-   return chosen;
+   result[key]=chosen;
+   if(explain)result[key+'Excluded']=excluded;
   }
-  return {intervals:ordered.length,disjointReturns:select(false),disjointPrices:select(true)};
+  select(false,'disjointReturns');
+  select(true,'disjointPrices');
+  return result;
  }
  // Connected return intervals (base, end]. Sharing only the base close
  // never joins two components. User declarations do not alter the sweep.

@@ -209,17 +209,55 @@ export function mountMoveReview(root,inputs,typeLabel){
   function renderSamples(indices){
    samples.replaceChildren();
    if(!indices.length)return;
-   const s=review.sampleWindows(indices);
+   const s=review.sampleWindows(indices,{explain:true});
    if(!s){add(samples,'p','계산 가능한 변동 조건만 선택하면 비중복 표본을 볼 수 있습니다.');return;}
    add(samples,'p',sampleText(s));
    renderOverlaps(indices);
    add(samples,'p','선택한 지수와 방향을 함께 비교합니다. 먼저 끝나는 구간부터 고릅니다. 앞 구간의 종료일이 다음 기준일이면 첫 방식에서만 함께 셉니다. 실제 사건 원인의 독립성은 미확인입니다.');
-   for(const [title,ids] of [['수익률 기준',s.disjointReturns],['종가 기준',s.disjointPrices]]){
+   for(const [title,key] of [['수익률 기준','disjointReturns'],['종가 기준','disjointPrices']]){
+    const ids=s[key],excluded=s[key+'Excluded'];
     if(!ids.length)continue;
     const detail=add(samples,'details');
     detail.dataset.sampleRule=title;
-    add(detail,'summary',title+' · 선택 예시 '+Math.min(10,ids.length)+'건 보기');
-    for(const id of ids.slice(0,10))add(detail,'p',label(lookup.get(id)));
+    add(detail,'summary',title+' · 선택 '+ids.length+'건 · 제외 '+excluded.length+'건');
+    const scope=add(add(detail,'label','조회 범위 '),'select');
+    scope.style.minHeight='48px';
+    scope.add(new Option('선택 표본','included'));
+    if(excluded.length)scope.add(new Option('제외 근거','excluded'));
+    const date=add(add(detail,'label',' 신호 종료일 '),'input');
+    date.type='date';
+    date.style.cssText='min-height:48px;max-width:100%;box-sizing:border-box';
+    const reset=button(detail,'날짜 해제',()=>{date.value='';refresh();});
+    const summary=add(detail,'div'),nav=add(detail,'div'),body=add(detail,'div');
+    let offset=0,items=[];
+    const limit=10;
+    const first=button(nav,'처음',()=>show(0));
+    const prev=button(nav,'이전 표본',()=>show(offset-limit));
+    const next=button(nav,'다음 표본',()=>show(offset+limit));
+    const last=button(nav,'마지막',()=>show(Math.floor((items.length-1)/limit)*limit));
+    const describe=id=>label(lookup.get(id))+' · '+(review.owner(id)?'등록 사건 '+review.owner(id):'미분류');
+    function show(start){
+     offset=start;
+     body.replaceChildren();
+     summary.textContent=items.length?(start+1)+'~'+Math.min(start+limit,items.length)+' / '+items.length+'건':'해당 신호 없음';
+     first.disabled=prev.disabled=start===0;
+     next.disabled=last.disabled=start+limit>=items.length;
+     for(const row of items.slice(start,start+limit)){
+      if(typeof row==='string'){add(body,'p',describe(row));continue;}
+      const entry=add(body,'p','제외 · '+describe(row.id));
+      add(entry,'br');
+      entry.append((row.reason==='shared-close'?'기준 종가만 공유':'수익률 구간 겹침')+' · 선택된 비교 구간 '+describe(row.blockedBy));
+     }
+    }
+    function refresh(){
+     const data=scope.value==='included'?ids:excluded;
+     const end=date.value;
+     items=end?data.filter(row=>lookup.get(typeof row==='string'?row:row.id).date===end):data;
+     reset.disabled=!end;
+     show(0);
+    }
+    scope.onchange=date.onchange=refresh;
+    refresh();
    }
   }
   const selectors=[];

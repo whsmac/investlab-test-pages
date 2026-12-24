@@ -683,3 +683,23 @@ test('23-177 count affected events separately from horizons and keep only dated 
  assert.deepEqual(reviewDates(d,dates.slice(0,2)).blockers,[]);
  assert.deepEqual(reviewDates(d).blockers,[]);
 });
+test('23-45 every excluded signal links to a selected interval under the same rule',()=>{
+ const review=createMoveReview(['SPX','NDX'].map(t=>reviewInput(t,[100,90,80,110,130],{windows:[1,3]})));
+ const indices=review.report().rows.map((_,i)=>i);
+ const detail=review.sampleWindows(indices,{explain:true}),plain=review.sampleWindows(indices);
+ const lookup=new Map(review.items.map(x=>[x.id,x]));
+ for(const key of ['disjointReturns','disjointPrices']){
+  const included=detail[key],excluded=detail[key+'Excluded'];
+  assert.deepEqual(included,plain[key]);
+  assert.equal(included.length+excluded.length,lookup.size);
+  assert.deepEqual(new Set([...included,...excluded.map(x=>x.id)]),new Set(lookup.keys()));
+  assert.equal(excluded.some(x=>x.reason==='shared-close'),key==='disjointPrices');
+  for(const {id,blockedBy,reason} of excluded){
+   assert.ok(included.includes(blockedBy));
+   const h=lookup.get(id),prior=lookup.get(blockedBy);
+   assert.ok(prior.date<=h.date&&prior.date>=h.baseDate);
+   assert.equal(reason,prior.date===h.baseDate?'shared-close':'return-overlap');
+  }
+ }
+ assert.deepEqual(review.sampleWindows(indices.reverse(),{explain:true}),detail);
+});
