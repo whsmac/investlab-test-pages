@@ -1,7 +1,7 @@
 import {demoPopupEnabled,setDemoPopupEnabled,withDemoPopupReceipts} from '../analysis/demo-popup-receipts.mjs';
 import {appendNoticeLink,renderWarningSummary,renderGeneralHeadlines} from './common-warning-summary.mjs';
 import {alertDisplay,createCommonAlertController,createAlertDemoAuthority,createWeeklyDemoReservations} from '../analysis/common-alert-review.mjs';
-import {attachMarketEventReview} from './common-market-event-review-panel.mjs';
+import {attachMarketEventReview,appendScheduleLineage} from './common-market-event-review-panel.mjs';
 import {attachForecastChangeReview} from './common-forecast-change-review-panel.mjs';
 import {attachScheduledEventReview} from './common-scheduled-event-review-panel.mjs';
 import {attachWeeklyPreparation} from './common-weekly-preparation-panel.mjs';
@@ -23,7 +23,11 @@ export function openDirectionalReview(lines){
  if(!trigger||!status||!Array.isArray(lines)||!lines.length||!lines.every(x=>typeof x==='string'))return;
  return openReview('caDirectionalReview',lines);
 }
-function openReview(sectionId,directionalLines){
+export function openRegisteredSchedule(agenda){
+ if(!trigger||!status||!agenda?.versions?.length)return;
+ return openReview('caRegisteredSchedule',null,agenda);
+}
+function openReview(sectionId,directionalLines,agenda){
  if($('commonAlertDialog'))return;
  const dialog=el('dialog');dialog.id='commonAlertDialog';dialog.className='common-alert-dialog';dialog.setAttribute('aria-label','공통 알림');
  const title=el('h2','공통 알림 · 개발용 체험'),note=el('p','실제 시장 알림·로그인 상태·수신 설정은 미연결입니다. 아래는 합성 계정과 가상 정보만 사용하는 현재 화면의 체험입니다. 서버 전송은 없습니다. 상단에 접으면 이 페이지에서 체험을 이어갑니다. 닫으면 알림 내용과 개별 열람 상태가 초기화됩니다.');
@@ -235,6 +239,24 @@ function openReview(sectionId,directionalLines){
   workspace.hidden=false;
   mode.textContent='이 페이지에서 접어 둔 체험 알림입니다.';
   connect();void refresh();
+ }
+ if(agenda){
+  const candidate=el('details'),latest=agenda.versions.at(-1);
+  candidate.id='caRegisteredSchedule';
+  candidate.style.overflowWrap='anywhere';
+  const time=latest.scheduledAt;
+  const state=latest.status==='cancelled'?'일정 취소':!time?'예정 시각 미확인':
+   Date.parse(time)<Date.parse(agenda.asOf)?'예정 시각 경과':'발표 예정';
+  const kst=time?new Date(Date.parse(time)+9*3600000).toISOString().slice(11,19):'';
+  candidate.append(el('summary','14번 사전등록 일정 · '+state),
+   el('p',(agenda.classification==='synthetic'?'모의 자료':'사용자 입력')+' · 조회 기준 '+agenda.asOf),
+   el('h3',latest.title+' · v'+latest.version),
+   el('p','한국시간 '+latest.scheduledDate+' '+kst+' · 기록 '+latest.recordedAt),
+   el('p','사건 '+agenda.eventId+' · 등록 당시 v'+agenda.registeredVersion+' · 발표 직전 '+(agenda.preReleaseVersion?'v'+agenda.preReleaseVersion:'미확인')),
+   el('p','출처 '+latest.sourceUrl),
+   el('p','선택한 사건의 당시 일정만 표시합니다. 실제 발표·최초 가용 시각은 미검증이며 알림을 발행하지 않습니다.'));
+  appendScheduleLineage(candidate,agenda.versions);
+  start.before(candidate);
  }
  if(directionalLines){
   const candidate=el('details');candidate.id='caDirectionalReview';

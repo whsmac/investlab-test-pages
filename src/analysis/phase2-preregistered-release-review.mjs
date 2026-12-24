@@ -1,6 +1,6 @@
 // Local schedule/version join over the existing release comparison; no source attestation.
 import {parseResearchInstant as instant} from './phase2-common-contracts.mjs';
-import {reviewScheduledEvents} from './shared-scheduled-event-review.mjs';
+import {reviewScheduledEvents,scheduleLineage} from './shared-scheduled-event-review.mjs';
 import {reviewRelease} from './phase2-evidence-crosschecks.mjs';
 import {readInstitutionPacket} from './phase2-institution-outlook.mjs';
 const req=(x,m)=>{if(!x)throw Error(m)};
@@ -61,5 +61,12 @@ export function reviewPreregisteredRelease(p,{consent=false,asOf}={}){
    afterAvailableAt:l.afterAvailableAt,recordedAt:l.recordedAt,declaredReason:l.reason,
    sourceUrl:l.sourceUrl,causalEffectVerified:false};
  }).filter(Boolean);
- return {format:'INVESTLAB_PREREGISTERED_RELEASE_REVIEW_V1',classification:p.classification,visibility:'private-local-only',asOf,originalPlan:{...base.plan},registration:{...reg},originalSchedule:{...original},scheduleBeforeRelease:before?{...before}:null,scheduleChanged:before!==null&&before.version!==original.version,status:state,scheduleDeviationMinutes:pub!==null&&before?.scheduledAt?(pub-instant(before.scheduledAt))/60000:null,registrationConsensus,releaseConsensus,initial,revisions,reactions,unmatchedReactionCount:initial?base.reactions.length-reactions.length:0,revisionLinks:links,unlinkedForecastNotes:initial?base.forecastChanges.map(r=>r.id):[],actualFirstReleaseVerified:false,registrationImmutableVerified:false,scheduleAuthenticityVerified:false,sourceIdentityVerified:false,firstAvailableVerified:false,marketReactionCausalityVerified:false,actualForecastSkillVerified:false,modelEligible:false,alertEligible:false,sharedPublicationAllowed:false,requests:0,databaseWrites:0}
+ // The version just before publication is fixed. A later correction is
+ // visible in the agenda only once its own recording time has arrived.
+ const agenda={
+  asOf,classification:p.classification,eventId:reg.eventId,
+  registeredVersion:original.version,preReleaseVersion:pub===null?null:before?.version??null,
+  versions:scheduleLineage(history.filter(x=>instant(x.recordedAt)<=now))
+ };
+ return {agenda,format:'INVESTLAB_PREREGISTERED_RELEASE_REVIEW_V1',classification:p.classification,visibility:'private-local-only',asOf,originalPlan:{...base.plan},registration:{...reg},originalSchedule:{...original},scheduleBeforeRelease:before?{...before}:null,scheduleChanged:before!==null&&before.version!==original.version,status:state,scheduleDeviationMinutes:pub!==null&&before?.scheduledAt?(pub-instant(before.scheduledAt))/60000:null,registrationConsensus,releaseConsensus,initial,revisions,reactions,unmatchedReactionCount:initial?base.reactions.length-reactions.length:0,revisionLinks:links,unlinkedForecastNotes:initial?base.forecastChanges.map(r=>r.id):[],actualFirstReleaseVerified:false,registrationImmutableVerified:false,scheduleAuthenticityVerified:false,sourceIdentityVerified:false,firstAvailableVerified:false,marketReactionCausalityVerified:false,actualForecastSkillVerified:false,modelEligible:false,alertEligible:false,sharedPublicationAllowed:false,requests:0,databaseWrites:0}
 }

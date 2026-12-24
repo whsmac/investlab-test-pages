@@ -1,3 +1,4 @@
+import {openRegisteredSchedule} from './common-alert-review-panel.mjs';
 import {researchIndexLabel} from './phase2-research-display.mjs';
 import {reviewPolicyRateSourceComparison} from '../analysis/phase2-policy-rate-source-comparison.mjs';
 import {reviewPolicyTransitionTiming} from '../analysis/phase2-policy-transition-timing.mjs';
@@ -9,7 +10,8 @@ const names={'sep':'연준 SEP','institution':'투자기관','market':'시장 �
 const label=x=>names[x]??'미확인',fmt=x=>Number.isFinite(x)?x.toLocaleString('ko-KR',{maximumFractionDigits:3}):'미확인',val=x=>x??'미확인';
 const details=section.querySelector(':scope > details');
 let epoch=0;const valid=()=>{const t=parseResearchInstant(cutoff.value.trim());return t!==null&&t<=Date.now();};
-function clear(){++epoch;file.value='';root.replaceChildren();status.textContent='자료 미연결';}
+let scheduleDialog=null;
+function clear(){++epoch;scheduleDialog?.close();scheduleDialog=null;file.value='';root.replaceChildren();status.textContent='자료 미연결';}
 function controls(){file.disabled=section.hidden||!details.open||!consent.checked||!valid();}
 function reset(){clear();consent.checked=false;controls();}
 function table(parent,headers){const wrap=add(parent,'div');wrap.className='institution-summary-scroll';const t=add(wrap,'table'),tr=add(add(t,'thead'),'tr');for(const s of headers)add(tr,'th',s).scope='col';return add(t,'tbody');}
@@ -86,6 +88,15 @@ function drawRelease(r){
  const states={'pending-release':'발표 대기','cancelled-before-release':'발표 전 취소','release-schedule-time-unknown':'직전 예정 시각 미확인','declared-release-linked':'발표 연결'};
  add(root,'h4',a.metric+' · '+a.period+' · '+a.unit);
  text((r.classification==='synthetic'?'모의 자료':'사용자 입력')+' · '+r.asOf+' · '+states[r.status]);
+ const show=add(root,'button','이 사건의 일정만 공통 알림에서 검토');
+ show.type='button';show.id='pfReviewSchedule';show.style.minHeight='44px';
+ const revision=epoch;
+ show.onclick=()=>{
+  if(revision!==epoch||!consent.checked||!details.open||section.hidden||cutoff.value.trim()!==r.asOf)return;
+  const dialog=openRegisteredSchedule(r.agenda);
+  scheduleDialog=dialog;
+  dialog?.addEventListener('close',()=>{if(scheduleDialog===dialog)scheduleDialog=null;},{once:true});
+ };
  text('등록 '+a.registeredAt+' · 중요도 '+({high:'높음',medium:'보통',low:'낮음'})[g.importance]);
  text('최초 예정 '+a.scheduledAt+' · '+(r.scheduleChanged?'일정 변경':'최초 일정 유지')+' · 기준 시점의 일정 '+(r.scheduleBeforeRelease?.scheduledAt??'미확인'));
  text('가설 · '+a.hypothesis+' · '+(a.operator==='gte'?'≥ ':'≤ ')+a.threshold);

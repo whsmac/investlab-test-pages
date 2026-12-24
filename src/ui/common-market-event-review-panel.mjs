@@ -271,7 +271,7 @@ function showEventScheduleAudit(parent,events){
  filter.onchange=draw;draw();
 }
 
-function appendScheduleLineage(item,versions){
+export function appendScheduleLineage(item,versions){
  if(versions.length<2)return;
  const changes={cancelled:'취소',restored:'재등록',date:'한국 예정일',instant:'예정 시각',title:'제목',source:'출처'};
  const timings={before:'이전 예정 시각 전',equal:'이전 예정 시각과 동시',after:'이전 예정 시각 후',unknown:'이전 예정 시각 미상'};

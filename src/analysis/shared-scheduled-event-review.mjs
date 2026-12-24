@@ -146,7 +146,7 @@ function eventScheduleAudit(rows,matches,priorMatches){
 }
 
 // Changes are relative to the superseded version, never the revised release time.
-function scheduleLineage(versions){
+export function scheduleLineage(versions){
  return versions.map((x,i)=>{
   const before=versions[i-1];
   const changed=[];

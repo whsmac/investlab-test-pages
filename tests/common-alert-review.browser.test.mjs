@@ -353,3 +353,50 @@ test('25-83/84/85 isolated common entry from every host, inactive days and same-
   assert.deepEqual(errors,[]);
  }finally{await b.close();}
 });
+
+test('25-50 institution release sends a cutoff-limited schedule to the dialog only',async()=>{
+ const browser=await chromium.launch();
+ try{
+  const page=await browser.newPage({viewport:{width:390,height:850},hasTouch:true});
+  page.setDefaultTimeout(9000);
+  const origin='https://research.invalid',site=path.resolve('.'),outside=[];
+  await page.route('**/*',async q=>{
+   const u=new URL(q.request().url());
+   if(u.origin!==origin||q.request().method()!=='GET'){outside.push(u.href);return q.abort();}
+   const f=path.resolve(site,u.pathname.slice(1));
+   if(!f.startsWith(site+path.sep))return q.abort();
+   try{return await q.fulfill({body:await readFile(f),contentType:f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.css')?'text/css':'text/javascript'});}
+   catch{return q.fulfill({status:404,body:'missing'});}
+  });
+  await page.goto(origin+'/institution-outlook.html');
+  await page.locator('#institutionTab').selectOption('monetary');
+  await page.locator('#policyForecastStudy summary').first().click();
+  await page.locator('#pfMode').selectOption('release');
+  const p=(await import('./preregistered-release-fixture.mjs')).packet();
+  p.schedule.records.push({...p.schedule.records[0],id:'unrelated',title:'not selected'});
+  const consent=page.locator('#pfConsent'),dialog=page.locator('#commonAlertDialog');
+  const preview=page.locator('#caRegisteredSchedule');
+  async function review(cut){
+   await page.locator('#pfAsOf').fill(cut);
+   await consent.check();
+   await page.locator('#pfFile').setInputFiles({name:'schedule.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(p))});
+   await page.locator('#pfReviewSchedule').click();
+   await preview.waitFor();
+   assert.doesNotMatch(await preview.textContent(),/not selected|3\.4|fixture link/);
+   assert.equal(await page.locator('#csConsent').isChecked(),false);
+  }
+  await review('2024-01-20T00:00:00Z');
+  assert.match(await preview.innerText(),/fixture CPI · v1/);
+  assert.doesNotMatch(await preview.textContent(),/2024-02-02|v2/);
+  await page.locator('#caReviewBack').click();
+  await dialog.waitFor({state:'detached'});
+  await review('2024-04-01T00:00:00Z');
+  assert.match(await preview.innerText(),/등록 당시 v1 · 발표 직전 v2/);
+  await preview.locator('[data-schedule-versions] summary').first().click();
+  await preview.getByText('v1 · fixture CPI',{exact:true}).waitFor();
+  await consent.evaluate(el=>{el.checked=false;el.dispatchEvent(new Event('change'));});
+  await dialog.waitFor({state:'detached'});
+  assert.equal(await page.locator('#pfOutput').textContent(),'');
+  assert.deepEqual(outside,[]);
+ }finally{await browser.close();}
+});

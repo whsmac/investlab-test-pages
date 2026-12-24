@@ -53,3 +53,27 @@ test('all policy release categories preserve preregistration and separate first 
   assert.equal(post.revisions[0].condition,false);
  }
 });
+
+test('25-50 agenda retains only the selected event and versions available at the review cutoff',()=>{
+ const p=packet(),s=p.schedule.records;
+ s.push({...s[0],id:'other',title:'unrelated'});
+ const early=run(p,'2024-01-20T00:00:00Z').agenda;
+ assert.deepEqual(early.versions.map(x=>x.version),[1]);
+ assert.equal(early.preReleaseVersion,null);
+ assert.doesNotMatch(JSON.stringify(early),/unrelated|2024-02-02|3\.4|assumptions|reactions|forecastChanges/);
+ const changed=run(p,s[1].recordedAt).agenda;
+ assert.equal(changed.versions.at(-1).version,2);
+ assert.ok(changed.versions[1].changed.includes('instant'));
+ assert.equal(changed.preReleaseVersion,null);
+});
+test('25-50 a subsequent cancellation changes the agenda without replacing the pre-release version',()=>{
+ const p=packet(),s=p.schedule.records;
+ s.push({...s[1],version:3,recordedAt:'2024-03-01T00:00:00Z',status:'cancelled'});
+ const r=run(p);
+ assert.equal(r.agenda.registeredVersion,1);
+ assert.equal(r.agenda.preReleaseVersion,2);
+ assert.equal(r.agenda.versions.at(-1).status,'cancelled');
+ assert.equal(r.agenda.versions.at(-1).timing,'after');
+ assert.equal(r.alertEligible,false);
+ assert.equal(r.initial.value,3.4);
+});
