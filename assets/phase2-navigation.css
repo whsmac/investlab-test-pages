@@ -134,10 +134,10 @@ dialog.phase2-finder{
 .phase2-reading-actions button[aria-pressed=true]{color:#102234;background:#b8e2ff;border-color:#b8e2ff}
 .phase2-reading-actions button:focus-visible{outline:3px solid #92c8ff;outline-offset:2px}
 @media screen{
- .phase2-content.phase2-large-text :is(p,details>summary):not(table *,svg *,dialog *){
+ .phase2-content.phase2-large-text :is(p,details>summary,li,dt,dd):not(table *,svg *,dialog *,nav *){
   font-size:max(20px,1em)!important;line-height:1.6!important;overflow-wrap:anywhere
  }
- .phase2-content.phase2-large-text :is(h2,h3):not(table *,svg *,dialog *){
+ .phase2-content.phase2-large-text :is(h2,h3,h4,h5,h6):not(table *,svg *,dialog *){
   font-size:max(22px,1.2em)!important;line-height:1.45;overflow-wrap:anywhere
  }
  .phase2-content.phase2-large-text details>summary{min-height:48px}

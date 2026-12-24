@@ -15,7 +15,7 @@ test('mobile research navigation and quick entry have measurable readable text a
   await measure(nav,17,48,label);
   const zoom=p.locator('.phase2-reading-actions [aria-pressed]');
   await measure(p.locator('.phase2-reading-actions button'),17,48,label);
-  const body=p.locator('.phase2-content :is(p,details>summary):not(table *,svg *,dialog *):visible');
+  const body=p.locator('.phase2-content :is(p,details>summary,li,dt,dd):not(table *,svg *,dialog *,nav *):visible');
   const fonts=()=>body.evaluateAll(ns=>ns.map(n=>getComputedStyle(n).fontSize));
   const defaults=await fonts();
   const overflow=()=>p.evaluate(()=>document.documentElement.scrollWidth-innerWidth);
@@ -24,7 +24,7 @@ test('mobile research navigation and quick entry have measurable readable text a
   await zoom.tap();
   assert.equal(await zoom.getAttribute('aria-pressed'),'true');
   await measure(body,20,0,label);
-  await measure(p.locator('.phase2-content :is(h2,h3):not(table *,svg *,dialog *):visible'),22,0,label);
+  await measure(p.locator('.phase2-content :is(h2,h3,h4,h5,h6):not(table *,svg *,dialog *):visible'),22,0,label);
   assert.ok(await overflow()<=Math.max(4,base),label+' enlarged overflow');
   await zoom.tap();
   assert.deepEqual(await fonts(),defaults,label);

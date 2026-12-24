@@ -347,6 +347,8 @@ test('609 separate index thresholds change only the intended index hit count and
    mountMoveReview(host,input,()=> '');
    const outer=host.querySelector('details');
    outer.open=true;outer.ontoggle();
+   const geometry=()=>host.querySelector('[data-review-condition]').parentElement.textContent.match(/기간 겹침 [^·]+/)?.[0].trim();
+   const initialGeometry=geometry();
    host.querySelector('[data-review-consent]').click();
    const file=host.querySelector('input[type=file]'),transfer=new DataTransfer();
    transfer.items.add(new File([JSON.stringify(ref.snapshot())],'review.json'));
@@ -389,9 +391,11 @@ test('609 separate index thresholds change only the intended index hit count and
    click('종료일 해제');
    click('사건 201 근거 보기');
    const last=host.querySelector('[data-review-event="'+ref.report().groups.at(-1).eventId+'"]').closest('details').open;
-   return {counts,examples,cleared,total,n,closed,opened,next,second,empty,repeated,linked,last,endMatch,startOnly};
+   return {initialGeometry,restoredGeometry:geometry(),counts,examples,cleared,total,n,closed,opened,next,second,empty,repeated,linked,last,endMatch,startOnly};
   }finally{host.remove();}
  });
+ assert.equal(dense.initialGeometry,"기간 겹침 1200묶음 (최대 신호 1개)");
+ assert.equal(dense.restoredGeometry,dense.initialGeometry);
  assert.deepEqual([dense.empty,dense.repeated,dense.linked,dense.last],[true,true,true,true]);
  assert.ok(dense.endMatch&&dense.startOnly);
  assert.match(dense.counts,/수익률 구간 비중복 최대 1200건 · 종가도 공유하지 않으면 최대 600건/);

@@ -9,7 +9,7 @@ function add(root,tag,text=''){
 function button(root,text,action){
  const el=add(root,'button',text);
  el.type='button';
- el.style.minHeight='44px';
+ el.style.minHeight='48px';
  el.onclick=action;
  return el;
 }
@@ -31,7 +31,7 @@ export function mountMoveReview(root,inputs,typeLabel){
   let page=0,groupPage=0,registered=[],visible=review.items;
   const filter=add(add(filters,'label','검토 구간 표시 '),'select');
   filter.dataset.reviewScope='';
-  filter.style.minHeight='44px';
+  filter.style.minHeight='48px';
   for(const [value,label] of [['all','전체'],['pending','미분류'],['selected','선택한 구간'],['assigned','분류 완료']])filter.add(new Option(label,value));
   const range=add(filters,'p');
   range.setAttribute('role','status');
@@ -96,7 +96,7 @@ export function mountMoveReview(root,inputs,typeLabel){
   comparison.hidden=choices.length<2;
   function choose(label,initial){
    const select=add(add(comparison,'label',label+' '),'select');
-   select.style.cssText='display:block;max-width:100%;min-height:44px';
+   select.style.cssText='display:block;max-width:100%;min-height:48px';
    for(const [i,x] of choices.entries()){
     const name=x.kind?typeLabel(x):researchObservationPeriod(x.window)+' · '+x.threshold+'% 이상';
     select.add(new Option(researchIndexLabel(x.ticker)+' · '+side(x)+' · '+name,String(i)));
@@ -139,7 +139,15 @@ export function mountMoveReview(root,inputs,typeLabel){
    filter.value='condition';filter.onchange();filter.focus();
   });
   const sampleText=s=>'수익률 구간 비중복 최대 '+s.disjointReturns.length+'건 · 종가도 공유하지 않으면 최대 '+s.disjointPrices.length+'건';
-  const single=choices.map((_,i)=>review.sampleWindows([i]));
+  // Window geometry is immutable for this search, even after reclassification.
+  const single=choices.map((_,i)=>{
+   const windows=review.sampleWindows([i]);
+   if(!windows)return '';
+   const {blocks}=review.reviewOverlaps([i]);
+   const largest=blocks.reduce((n,b)=>Math.max(n,b.ids.length),0);
+   return ' · 기간 겹침 '+blocks.length+'묶음'+(largest?' (최대 신호 '+largest+'개)':'')+' · '+sampleText(windows);
+  });
+  if(single.some(Boolean))add(mix,'p','기간 겹침은 수익률 구간이 연달아 겹치는 신호를 한 묶음으로 셉니다. 기준 종가만 공유하면 분리합니다. 묶음 수로 사건 원인의 독립성을 판단할 수 없습니다.');
   const samples=add(mix,'div');
   samples.dataset.windowSamples='';
   samples.setAttribute('aria-live','polite');
@@ -157,7 +165,7 @@ export function mountMoveReview(root,inputs,typeLabel){
    const day=add(add(pane,'label','신호 종료일로 찾기 '),'input');
    day.type='date';
    day.min=blocks[0].start;day.max=blocks.at(-1).end;
-   day.style.cssText='min-width:0;max-width:100%;box-sizing:border-box;min-height:44px';
+   day.style.cssText='min-width:0;max-width:100%;box-sizing:border-box;min-height:48px';
    const clearDate=button(pane,'종료일 해제',()=>{day.value='';day.onchange();});
    clearDate.disabled=true;
    const view=add(pane,'div');
@@ -258,7 +266,7 @@ export function mountMoveReview(root,inputs,typeLabel){
    nav.hidden=visible.length<=size;
    for(const x of visible.slice(page*size,(page+1)*size)){
     const owner=review.owner(x.id),line=add(list,'label');
-    line.style.cssText='display:block;min-height:44px';
+    line.style.cssText='display:block;min-height:48px';
     const check=add(line,'input');check.type='checkbox';check.disabled=!!owner;check.checked=selected.has(x.id);
     check.onchange=()=>{if(check.checked)selected.add(x.id);else selected.delete(x.id);if(filter.value==='selected')refreshList();else update();};
     line.append(' '+label(x)+(owner?' · 사건 '+owner:''));
@@ -274,13 +282,13 @@ export function mountMoveReview(root,inputs,typeLabel){
    selectors.length=0;
    for(const [i,x] of r.rows.entries()){
     const text=x.kind?researchIndexLabel(x.ticker)+' '+typeLabel(x)+' · '+side(x)+' · 신호 '+x.hits+'건 · '+summary(x):researchIndexLabel(x.ticker)+' '+researchObservationPeriod(x.window)+' '+(x.direction==='up'?'상승':'하락')+' '+x.threshold+'% 이상 · '+(x.observed?'충족 '+x.hits+' / 계산 가능 '+x.observed+' · '+summary(x):'계산 가능 구간 없음');
-    const line=add(rows,'p',text+(single[i]?' · '+sampleText(single[i]):'')+' ');
+    const line=add(rows,'p',text+single[i]+' ');
     const control=button(line,'',()=>{
      if(!chosenConditions.delete(i))chosenConditions.add(i);
      updateMix();
     });
     control.dataset.reviewCondition=i;
-    control.setAttribute('aria-label','조건 '+(i+1)+' · '+text);
+    control.setAttribute('aria-label','조건 '+(i+1)+' · '+text+single[i]);
     selectors.push(control);
    }
    updateMix(false);
