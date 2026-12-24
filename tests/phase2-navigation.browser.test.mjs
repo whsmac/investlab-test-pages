@@ -265,7 +265,9 @@ test('10 common range cancels gestures across portrait and landscape without los
   assert.equal(await current(),initial);
   await hit('구간 되돌리기');assert.equal(await current(),full);
   await hit('구간 다시 실행');assert.equal(await current(),initial);
-  await contact('pointerdown',1,260);await contact('pointerup',1,90);
+  await contact('pointerdown',1,260);
+  await surface.evaluate(el=>el.style.height='160px');
+  await contact('pointerup',1,90);
   assert.notEqual(await current(),initial);
  }finally{await browser.close();}
 });
