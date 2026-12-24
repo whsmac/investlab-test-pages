@@ -24,6 +24,20 @@ export function renderStoredReleaseDisplay(root,model){
    row.append(el('h4',r.contract+' · '+r.field),field('직전 보관값',String(r.previous)),field('이번 보관값',String(r.value)),field('차분',(r.change>0?'+':'')+r.change));
    section.append(row);
   }
+  if(t.categories){
+   const c=t.categories;
+   section.append(el('h3','ES·NQ 투자주체별 포지션 (5개 분류)'),el('p','예정 가용 시각: 2026-12-23 15:30 ET · 실제 게시·최초 가용 시각 미확인. 과거 시점 예측·모델 입력에 사용할 수 없습니다.'),el('p','CFTC 분류는 시장 역할 기준이며 실제 헤지·투기 의도를 확정하지 않습니다. 선물 포지션과 현물 순매수는 다릅니다.'));
+   const labels={long:'롱',short:'숏',spread:'스프레드',net:'순포지션(롱−숏)'};
+   for(const r of c.rows){
+    const row=el('div');row.className='stored-release-row';row.dataset.tffCategory=r.contract+' · '+r.category;
+    row.append(el('h4',row.dataset.tffCategory),el('p',r.roleNote));
+    for(const [k,label] of Object.entries(labels)){
+     const a=r.previous[k],b=r.current[k],d=b-a;
+     row.append(field(label,a===null||b===null?'공표되지 않음':a+' → '+b+' (변화 '+(d>0?'+':'')+d+')'));
+    }
+    section.append(row);
+   }
+  }else section.append(el('p','추가 4개 주체 보관값 미연결 · 자산운용사 자료만 표시'));
   nodes.push(section);
  }
  root.replaceChildren(...nodes);

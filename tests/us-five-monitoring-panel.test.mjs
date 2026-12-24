@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
 import {fiveMonitorReadiness as view} from '../src/ui/us-five-monitoring-panel.mjs';
 const read=p=>JSON.parse(readFileSync(new URL('../docs/phase2/'+p,import.meta.url),'utf8'));
 const plan=read('us-five-monitoring-requirements-20261220.json'),inventory=read('us-five-existing-inventory-844-20261220.json');
@@ -101,7 +102,7 @@ test('Muse 24 planned times are displayed only as dated schedule evidence; restr
 
 import {reviewStoredReleaseDisplay} from '../src/analysis/phase2-stored-release-display.mjs';
 import {mountStoredReleaseDisplay,renderStoredReleaseDisplay} from '../src/ui/phase2-stored-release-display-panel.mjs';
-import {storedReleaseFixture} from './fixtures/stored-release-display-fixture.mjs';
+import {storedReleaseFixture,storedReleaseCategoryFixture} from './fixtures/stored-release-display-fixture.mjs';
 test('dated owner-consistent private release display separates latest values, missing prior, revision and position differences',async()=>{
  const docs=storedReleaseFixture(),m=await reviewStoredReleaseDisplay(docs);
  assert.equal(m.m2.rows.length,17);assert.equal(m.m2.rows[0].value,'101.0');assert.equal(m.m2.rows[0].priorValue,'100.0');assert.equal(m.m2.rows[0].comparison,'revised');
@@ -155,17 +156,17 @@ function serverStub({docs=serverFixture(),users=[{id:'synthetic-owner'},{id:'syn
  }};
  return {client,calls,authCalls:()=>auth};
 }
-test('authenticated private release reader only queries four existing TEST owner-scoped keys',async()=>{
+test('authenticated private release reader only queries five bounded TEST owner-scoped keys, with optional supplement',async()=>{
  const stub=serverStub();let owner;
  const model=await readStoredReleaseDocuments(stub.client,{onOwner:id=>{owner=id;}});
  assert.equal(owner,'synthetic-owner');assert.equal(model.ownerAuthenticated,true);assert.equal(model.modelEligible,false);
  assert.equal(model.m2.rows.length,17);assert.equal(model.tff.rows.length,8);assert.equal(stub.authCalls(),2);
- assert.deepEqual(stub.calls.filter(c=>c[0]==='from'),Array(4).fill(['from','investlab_phase2_documents']));
- assert.deepEqual(stub.calls.filter(c=>c[0]==='eq'&&c[1]==='user_id'),Array(4).fill(['eq','user_id','synthetic-owner']));
- assert.deepEqual(stub.calls.filter(c=>c[0]==='eq'&&c[1]==='module'),Array(4).fill(['eq','module','research_reference']));
- assert.deepEqual(stub.calls.filter(c=>c[0]==='eq'&&c[1]==='document_key'),[['eq','document_key','board_h6_releases_202312_202611']]);
+ assert.deepEqual(stub.calls.filter(c=>c[0]==='from'),Array(5).fill(['from','investlab_phase2_documents']));
+ assert.deepEqual(stub.calls.filter(c=>c[0]==='eq'&&c[1]==='user_id'),Array(5).fill(['eq','user_id','synthetic-owner']));
+ assert.deepEqual(stub.calls.filter(c=>c[0]==='eq'&&c[1]==='module'),Array(5).fill(['eq','module','research_reference']));
+ assert.deepEqual(stub.calls.filter(c=>c[0]==='eq'&&c[1]==='document_key'),[['eq','document_key','board_h6_releases_202312_202611'],['eq','document_key','tff_categories_20261216_20261221']]);
  assert.deepEqual(stub.calls.filter(c=>c[0]==='like').map(c=>c[2]),['board_h6_releases_20261222_','tff_release_20261216_','tff_release_20261221_'].map(p=>p.replaceAll('_','\\_')+'%'));
- assert.deepEqual(stub.calls.filter(c=>c[0]==='limit'),Array(4).fill(['limit',2]));
+ assert.deepEqual(stub.calls.filter(c=>c[0]==='limit'),Array(5).fill(['limit',2]));
 });
 test('server read is fail-closed on anonymous, denied, missing, duplicate, wrong owner/key and changed session',async()=>{
  for(const user of [null,{id:'synthetic-owner',is_anonymous:true}]){
@@ -211,4 +212,39 @@ test('server display clears asynchronously on account change, hidden tab and con
   wait=true;const pending=b.onclick();await Promise.resolve();await Promise.resolve();
   c.checked=false;c.onchange();resolve();await pending;assert.equal(out.children.length,0);assert.equal(b.disabled,true);
  }finally{if(previous===undefined)delete globalThis.document;else globalThis.document=previous;}
+});
+
+test('five TFF categories reconcile with existing asset-manager rows, without intent or PIT promotion',async()=>{
+ const docs=storedReleaseFixture();docs.push(storedReleaseCategoryFixture(docs));
+ const model=await reviewStoredReleaseDisplay(docs),cat=model.tff.categories;
+ assert.equal(cat.rows.length,10);assert.equal(cat.rows[1].category,'자산운용사·기관');
+ assert.deepEqual(cat.rows[1].current,{long:22,short:28,spread:5,net:-6});
+ assert.equal(cat.rows[4].current.spread,null);
+ assert.equal(cat.firstAvailableVerified,false);assert.equal(cat.historicalPointInTimeEligible,false);assert.equal(cat.hedgeIntentInferred,false);
+ const previous=globalThis.document;globalThis.document={createElement:fakeEl};
+ try{const root=fakeEl('div');renderStoredReleaseDisplay(root,model);assert.equal(root.children[1].children.filter(n=>n.dataset.tffCategory).length,10);assert.match(root.children[1].children.find(n=>n.dataset.tffCategory).children[1].textContent,/헤지 여부는 미확인/);}finally{globalThis.document=previous;}
+});
+test('supplement is optional but invalid owner, hashes, dates, scope, deltas, PIT or reconciliation fail closed',async()=>{
+ for(const mutate of [
+  d=>d.user_id='other',d=>d.revision=2,d=>d.payload.originalRefs[0][0]='wrong',d=>d.payload.rows[0][2][0]++,
+  d=>d.payload.reportScope='futures-options-combined',d=>d.payload.verifiedAvailableAt='2026-12-23T15:30:00-05:00',
+  d=>d.payload.hedgeIntentInferred=true,d=>d.payload.historicalPointInTimeEligible=true,d=>d.payload.observationDates.reverse(),
+  d=>d.payload.rows[0][4][0]++,d=>d.payload.scheduledAvailability.basis='observed'
+ ]){const docs=storedReleaseFixture(),supp=storedReleaseCategoryFixture(docs);mutate(supp);await assert.rejects(reviewStoredReleaseDisplay([...docs,supp]));}
+ const docs=serverFixture(),supp=storedReleaseCategoryFixture(docs);
+ const model=await readStoredReleaseDocuments(serverStub({docs:[...docs,supp]}).client);
+ assert.equal(model.tff.categories.rows.length,10);assert.equal(model.ownerAuthenticated,true);
+ await assert.rejects(readStoredReleaseDocuments(serverStub({docs:[...docs,[supp,supp]]}).client));
+});
+
+test('recomputed supplemental hash cannot conceal a wrong official delta or imbalanced open interest',async()=>{
+ for(const mutate of [
+  p=>p.rows[0][4][0]++,
+  p=>{p.rows[0][2][0]++;p.rows[0][3][0]++;},
+  p=>{p.rows[0][1]='13874+';}
+ ]){
+  const docs=storedReleaseFixture(),supp=storedReleaseCategoryFixture(docs);
+  mutate(supp.payload);supp.payload.normalizedRowsSha256=createHash('sha256').update(JSON.stringify(supp.payload.rows)).digest('hex');
+  await assert.rejects(reviewStoredReleaseDisplay([...docs,supp]));
+ }
 });

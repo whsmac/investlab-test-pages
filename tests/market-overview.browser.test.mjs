@@ -1,4 +1,4 @@
-import {storedReleaseFixture} from './fixtures/stored-release-display-fixture.mjs';
+import {storedReleaseFixture,storedReleaseCategoryFixture} from './fixtures/stored-release-display-fixture.mjs';
 import test from 'node:test';import assert from 'node:assert/strict';import {readFile} from 'node:fs/promises';import path from 'node:path';import {chromium} from 'playwright';
 const root='https://research.invalid/',site=path.resolve('.');
 const rows=Array.from({length:120},(_,i)=>({date:new Date(Date.UTC(2020,0,i+1)).toISOString().slice(0,10),close:100+i}));
@@ -33,6 +33,7 @@ test('overview distinguishes real fixed research from optional fixture prices an
   assert.equal(await page.locator('#storedReleaseResult > section').count(),0);
   assert.equal(await page.locator('#storedReleaseServer').isDisabled(),true);
   const synthetic=storedReleaseFixture().map((doc,i)=>({...doc,document_key:['board_h6_releases_202312_202611','board_h6_releases_20261222_fixture','tff_release_20261216_fixture','tff_release_20261221_fixture'][i]}));
+  synthetic.push(storedReleaseCategoryFixture(synthetic));
   await page.evaluate(docs=>{
    localStorage.setItem('investlab_shared_data_connection_v1',JSON.stringify({url:'https://gopofxyezhwpfxbecrxd.supabase.co',key:'sb_publishable_synthetic'}));
    localStorage.setItem('investlab_shared_data_auth_v1','synthetic');
@@ -47,7 +48,10 @@ test('overview distinguishes real fixed research from optional fixture prices an
   await page.waitForFunction(()=>document.querySelector('#storedReleaseStatus').textContent.includes('본인 TEST 계정 보관값 대조'));
   assert.equal(await page.locator('#storedReleaseResult [data-m2-month]').count(),17);
   assert.equal(await page.locator('#storedReleaseResult [data-tff-contract]').count(),8);
-  assert.equal(await page.evaluate(()=>window.syntheticReleaseReads),4);
+  assert.equal(await page.evaluate(()=>window.syntheticReleaseReads),5);
+  assert.equal(await page.locator('[data-tff-category]').count(),10);
+  assert.match(await page.locator('[data-tff-category]').first().innerText(),/헤지 여부는 미확인/);
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);
   await page.evaluate(()=>window.syntheticReleaseAuth('SIGNED_OUT',null));
   assert.equal(await page.locator('#storedReleaseResult > section').count(),0);
   await page.locator('#storedReleaseConsent').uncheck();

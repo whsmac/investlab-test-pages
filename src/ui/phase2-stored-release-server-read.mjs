@@ -1,4 +1,5 @@
 // Explicit owner-scoped TEST SELECT only. No sign-in, schema, writes or permission changes.
+import {TFF_CATEGORY_KEY} from '../analysis/phase2-tff-category-supplement.mjs';
 import {reviewStoredReleaseDisplay} from '../analysis/phase2-stored-release-display.mjs';
 const TEST_URL='https://gopofxyezhwpfxbecrxd.supabase.co';
 export const AUTH_STORAGE='investlab_shared_data_auth_v1',CONFIG_STORAGE='investlab_shared_data_connection_v1';
@@ -8,7 +9,8 @@ const keys=[
  {exact:'board_h6_releases_202312_202611'},
  {prefix:'board_h6_releases_20261222_'},
  {prefix:'tff_release_20261216_'},
- {prefix:'tff_release_20261221_'}
+ {prefix:'tff_release_20261221_'},
+ {exact:TFF_CATEGORY_KEY,optional:true}
 ];
 const fail=()=>Error('인증된 본인 TEST 보관 발표본을 확인할 수 없습니다.');
 const requireMatch=ok=>{if(!ok)throw fail();};
@@ -46,7 +48,7 @@ export async function readStoredReleaseDocuments(client,{isCurrent=()=>true,onOw
  const owner=user.id;
  onOwner(owner);
  const docs=[];
- // Narrow queries to four expected document families; never list all personal documents.
+ // Narrow queries to five expected document families; never list all personal documents.
  for(const key of keys){
   requireMatch(isCurrent());
   let query=client.from('investlab_phase2_documents').select('user_id,module,document_key,revision,payload')
@@ -54,7 +56,8 @@ export async function readStoredReleaseDocuments(client,{isCurrent=()=>true,onOw
   // Escape SQL LIKE underscores. The only wildcard is the content-based key suffix.
   query=key.exact?query.eq('document_key',key.exact):query.like('document_key',key.prefix.replaceAll('_','\\_')+'%');
   const {data,error}=await query.limit(2);
-  requireMatch(!error&&isCurrent()&&Array.isArray(data)&&data.length===1);
+  requireMatch(!error&&isCurrent()&&Array.isArray(data)&&(data.length===1||key.optional&&data.length===0));
+  if(!data.length)continue;
   const d=data[0];
   requireMatch(d?.user_id===owner&&d.module==='research_reference'&&d.revision===1&&typeof d.document_key==='string'&&
    (key.exact?d.document_key===key.exact:d.document_key.startsWith(key.prefix)));
