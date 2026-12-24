@@ -177,7 +177,9 @@ dialog.phase2-inline-research{
 .phase2-finder .phase2-finder-list button[data-field]{border-left:4px solid #92c8ff}
 .phase2-finder .phase2-fields-only[hidden]{display:none}
 
-.phase2-content [data-audit-list] :is(button,input[type=date]){
+.phase2-content [data-audit-list] :is(button,input[type=date],input[type=search]){
  box-sizing:border-box;max-width:100%;min-width:0;min-height:48px;margin:4px 0;
  font-size:17px;line-height:1.45;white-space:normal;overflow-wrap:anywhere
 }
+
+.phase2-content [data-audit-list] > [role=status]:focus-visible{outline:3px solid #92c8ff;outline-offset:2px}

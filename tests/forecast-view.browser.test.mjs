@@ -184,14 +184,23 @@ test('D7 chart local import, filters, revision, date detail and privacy across f
     for(const [title,name] of [['기관별 대조','research 50'],['제외 내역','research 101']]){
      if(title==='제외 내역')await p.locator('#fiAudit').evaluate(el=>{el.closest('details').open=true;});
      const list=p.locator('[data-audit-list="'+title+'"]');
-     await list.getByRole('button',{name:'마지막'}).click({timeout:5000});
+     const last=list.getByRole('button',{name:'마지막'}),search=list.locator('input');
+     await last.focus();await last.press('Enter');
      assert.match(await list.innerText(),/101~102 \/ 102건/);
-     await list.locator('input').fill(name);
+     assert.equal(await last.isDisabled(),true);
+     assert.equal(await list.locator(':scope > [role=status]').evaluate(el=>el===document.activeElement),true);
+     assert.ok(await search.evaluate(el=>el.getBoundingClientRect().height>=48&&parseFloat(getComputedStyle(el).fontSize)>=17));
+     await search.fill('   ');
+     assert.match(await list.innerText(),/1~20 \/ 102건/);
+     assert.doesNotMatch(await list.locator(':scope > [role=status]').textContent(),/중 표시/);
+     await search.fill(name);
      assert.match(await list.innerText(),/1~2 \/ 2건.*전체 102건.*집계 유지/s);
      await list.locator('input').fill('absent');
      assert.match(await list.innerText(),/해당 기관명 없음/);
-     await list.getByRole('button',{name:'검색 해제'}).click();
+     const clear=list.getByRole('button',{name:'검색 해제'});
+     await clear.focus();await clear.press('Enter');
      assert.match(await list.innerText(),/1~20 \/ 102건/);
+     assert.equal(await search.evaluate(el=>document.activeElement===el),true);
     }
     assert.match(await p.locator('#fiStatus').innerText(),/로컬 대조 102건/);
    }

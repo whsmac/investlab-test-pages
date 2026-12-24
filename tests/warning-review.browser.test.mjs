@@ -18,17 +18,21 @@ test('warning cohort UI, missing data, simulation, clear and privacy',async()=>{
   const host=document.createElement('div');
   const data=Object.freeze(Array.from({length:102},(_,i)=>Object.freeze({anchor:new Date(Date.UTC(2025,0,1+Math.min(i,100))).toISOString().slice(0,10),id:i+1})));
   showAuditList(host,data,'판정 변경',x=>String(x.id));
+  document.querySelector('.phase2-content').append(host);
   const action=(root,label)=>Array.from(root.querySelectorAll('button')).find(b=>b.textContent===label);
   const clear=action(host,'전체 날짜'),prev=action(host,'이전 20건'),next=action(host,'다음 20건'),date=host.querySelector('input');
   const ids=()=>Array.from(host.querySelectorAll('[data-audit-list] > div > p'),p=>Number(p.textContent));
   const all=ids();
+  next.focus();
   for(let i=0;i<5;i++){next.click();all.push(...ids());}
-  const end=next.disabled;
+  const end=next.disabled,terminalFocus=document.activeElement===host.querySelector('[role=status]');
+  const dateSize=date.getBoundingClientRect().height>=48&&parseFloat(getComputedStyle(date).fontSize)>=17;
   prev.click();const back=ids()[0];
   date.value=data.at(-1).anchor;date.onchange();const same=ids();
   date.value='2024-01-01';date.onchange();
   const empty=!ids().length&&prev.disabled&&next.disabled&&host.textContent.includes('해당 기준일 없음');
-  clear.click();
+  clear.focus();clear.click();
+  const clearFocus=document.activeElement===date;
   const other=document.createElement('div');
   showAuditRows(other,data,'기간별 관측',(page,x)=>{
    const details=document.createElement('details'),summary=document.createElement('summary');
@@ -37,9 +41,11 @@ test('warning cohort UI, missing data, simulation, clear and privacy',async()=>{
   const otherNext=action(other,'다음 20건');
   for(let i=0;i<5;i++)otherNext.click();
   const detailIds=[...other.querySelectorAll('summary')].map(s=>s.textContent);
-  return {detailIds,all,end,back,same,empty,reset:ids()[0]===1&&prev.disabled&&!next.disabled&&clear.disabled};
+  const reset=ids()[0]===1&&prev.disabled&&!next.disabled&&clear.disabled;
+  host.remove();
+  return {detailIds,all,end,back,same,empty,reset,terminalFocus,clearFocus,dateSize};
  });
- assert.deepEqual(paging,{detailIds:['101','102'],all:Array.from({length:102},(_,i)=>i+1),end:true,back:81,same:[101,102],empty:true,reset:true});
+ assert.deepEqual(paging,{detailIds:['101','102'],all:Array.from({length:102},(_,i)=>i+1),end:true,back:81,same:[101,102],empty:true,reset:true,terminalFocus:true,clearFocus:true,dateSize:true});
 
  await p.locator('#warningLocalReview > summary').click();assert.equal(await p.locator('#wrFile').isDisabled(),true);
  await p.locator('#wrConsent').check();await p.locator('#wrFile').setInputFiles(file(fixture));
