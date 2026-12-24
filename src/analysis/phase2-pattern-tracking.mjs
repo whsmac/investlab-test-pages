@@ -34,7 +34,9 @@ function changedPath(x,y){
 }
 export function comparePatternSnapshots(before,after){
  const a=validatePatternSnapshot(before),b=validatePatternSnapshot(after);
- req(configKeys.every(k=>k==='weights'?factorKeys.every(x=>a.config.weights[x]===b.config.weights[x]):k==='effectivePeriods'?JSON.stringify(a.config[k])===JSON.stringify(b.config[k]):a.config[k]===b.config[k])&&b.queryEnd>a.queryEnd,'동일 분석조건·실제 적용 항목의 이후 기준일 기록만 비교할 수 있습니다.');
+ const names={ticker:'종목',priceBasis:'가격 기준',window:'관측 길이',horizon:'전망 기간',caseCount:'사례 수',method:'검색 방식',maProfile:'이평선 설정',lookback:'검색기간',threshold:'급락 기준',distanceLimit:'거리 한도',source:'출처',weights:'가중치',effectivePeriods:'적용 이평선',volumeUsed:'거래량 적용'};
+ const differences=configKeys.filter(k=>!(k==='weights'?factorKeys.every(x=>a.config.weights[x]===b.config.weights[x]):k==='effectivePeriods'?JSON.stringify(a.config[k])===JSON.stringify(b.config[k]):a.config[k]===b.config[k])).map(k=>names[k]);
+ req(!differences.length&&b.queryEnd>a.queryEnd,'동일 분석조건·실제 적용 항목의 이후 기준일 기록만 비교할 수 있습니다.'+(differences.length?' 다른 항목 · '+differences.join(', '):''));
  const key=m=>m.start+'|'+m.end,old=new Map(a.cases.map(m=>[key(m),m])),next=new Map(b.cases.map(m=>[key(m),m]));
  return [...new Set([...old.keys(),...next.keys()])].map(k=>{
  const x=old.get(k),y=next.get(k),changed=x&&y?changedPath(x,y):null;

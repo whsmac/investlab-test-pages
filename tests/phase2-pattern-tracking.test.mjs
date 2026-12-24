@@ -152,3 +152,10 @@ test('20-5 custom endpoints preserve dropped originals and distinguish interveni
  assert.deepEqual(history,copy);
  for(const pair of [[b,b],[d,c],['2026-01-03',e],[c,'2026-07-01']])assert.throws(()=>interval(...pair));
 });
+test('comparison identifies both changed settings and effective factors',()=>{
+ const a=freezePatternSnapshot(r,config),b=structuredClone(a);
+ b.queryEnd='2026-02-07';
+ b.config.lookback=10;
+ b.config.volumeUsed=!a.config.volumeUsed;
+ assert.throws(()=>comparePatternSnapshots(a,b),e=>e.message.includes('검색기간')&&e.message.includes('거래량 적용'));
+});

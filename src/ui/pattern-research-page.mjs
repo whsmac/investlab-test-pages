@@ -35,7 +35,7 @@ import {followupObservedScope} from '../analysis/phase2-followup-event-scope.mjs
 const $=id=>document.getElementById(id),fmt=(v,d=1)=>Number.isFinite(v)?v.toLocaleString('en-US',{maximumFractionDigits:d}):'—';
 let episodeSample=null;
 let batchId=0;
-let data=null,dataOrigin=null,generation=0,cases=[],features=[],full=null,range=null,selectedCases=new Set(),partialOptions=null,baseline=null,trackingEpoch=0,selectedDetailId=null,trackingHistory=[],fixedTrackingHistory=[],episodeHistory=[],pendingEpisodeReview=null;
+let trackingConfig=null,data=null,dataOrigin=null,generation=0,cases=[],features=[],full=null,range=null,selectedCases=new Set(),partialOptions=null,baseline=null,trackingEpoch=0,selectedDetailId=null,trackingHistory=[],fixedTrackingHistory=[],episodeHistory=[],pendingEpisodeReview=null;
 let technicalController=null,linkedDisplayEvents=[];
 // Only explicitly drawn, dated observations; never supply follow-up events to the analysis list or forecast.
 const followupEventScopes=new Map();
@@ -546,7 +546,7 @@ function mountAdvancedReplay(root,result,source,history,options){
 }
 
 
-const clear=(preserveRange=false)=>{cancelBatch();episodeSample=null;setResearchComposeSelection('09',null);clearAdvancedFactors(preserveRange);refreshReopen();clearExpandedPatternMaps();technicalController=null;linkedDisplayEvents=[];clearContext(preserveRange);setFormationEvidenceContext(null,null);$('pkCase').replaceChildren();$('pkCase').disabled=true;$('pfResults').replaceChildren();$('pfStatus').textContent='유사 패턴 분석 후 연구 결과 표시';closeCasePopup();selectedDetailId=null;$('openCasePopup').disabled=true;$('caseRawRows').replaceChildren();full=null;overlayControls=null;if(range&&series())$('latestWindow').disabled=false;cases=[];features=[];partialOptions=null;trackingEpoch++;clearFrozenPath();$('trackingRows').replaceChildren();$('batchPattern').disabled=$('comparePattern').disabled=true;selectedCases=new Set();$('pastOutcomePanel').hidden=true;clearFollowupChart('actualOutcomeChart');$('outcomeRepeat').replaceChildren();$('outcomeStatus').textContent='';$('overlayChoices').replaceChildren();$('result').hidden=true;$('caseDetail').hidden=true;for(const id of ['patternFollowupRows','matches','metrics','historyChart','futureChart','topCases','partialCases','caseCurrent','casePast','caseActualCurrent','caseActualPast','caseVolume','caseFuture','recentMap','mapLegend'])$(id).replaceChildren();$('futurePanel').hidden=true;$('pathOverview').replaceChildren();$('pathNote').textContent='';};
+const clear=(preserveRange=false)=>{cancelBatch();episodeSample=null;setResearchComposeSelection('09',null);clearAdvancedFactors(preserveRange);refreshReopen();clearExpandedPatternMaps();technicalController=null;linkedDisplayEvents=[];clearContext(preserveRange);setFormationEvidenceContext(null,null);$('pkCase').replaceChildren();$('pkCase').disabled=true;$('pfResults').replaceChildren();$('pfStatus').textContent='유사 패턴 분석 후 연구 결과 표시';closeCasePopup();selectedDetailId=null;$('openCasePopup').disabled=true;$('caseRawRows').replaceChildren();full=null;trackingConfig=null;overlayControls=null;if(range&&series())$('latestWindow').disabled=false;cases=[];features=[];partialOptions=null;trackingEpoch++;clearFrozenPath();$('trackingRows').replaceChildren();$('batchPattern').disabled=$('comparePattern').disabled=true;selectedCases=new Set();$('pastOutcomePanel').hidden=true;clearFollowupChart('actualOutcomeChart');$('outcomeRepeat').replaceChildren();$('outcomeStatus').textContent='';$('overlayChoices').replaceChildren();$('result').hidden=true;$('caseDetail').hidden=true;for(const id of ['patternFollowupRows','matches','metrics','historyChart','futureChart','topCases','partialCases','caseCurrent','casePast','caseActualCurrent','caseActualPast','caseVolume','caseFuture','recentMap','mapLegend'])$(id).replaceChildren();$('futurePanel').hidden=true;$('pathOverview').replaceChildren();$('pathNote').textContent='';};
 const add=(label,value)=>{const div=document.createElement('div');div.className='metric';const s=document.createElement('span'),b=document.createElement('strong');s.textContent=label;b.textContent=value;div.append(s,b);$('metrics').append(div);};
 function caseButton(root,c){const b=document.createElement('button');b.type='button';b.dataset.detailCase=c.id;b.setAttribute('aria-pressed','false');b.style.borderLeft='4px solid '+c.color;const a=document.createElement('strong'),s=document.createElement('small');a.textContent=c.id+' · '+c.queryStart+' ~ '+c.queryEnd;s.textContent='↔ '+c.start+' ~ '+c.end+' · 거리 '+fmt(c.distancePct,2);b.append(a,s);b.onclick=()=>selectCase(c.id,true);root.append(b);}
 $('file').addEventListener('change',async()=>{const token=++generation;clearPriorPrices();autoTrackingData=null;$('trackLaterAnalyses').checked=false;data=null;dataOrigin=null;refreshReopen();syncRange(null);clear();charts();$('analyze').disabled=true;$('source').textContent='';$('status').textContent='';try{const file=$('file').files[0];if(!file)return;if(file.size>5_000_000)throw Error('공개 연구자료 크기 제한 초과');const next=validateResearchDataset(JSON.parse(await file.text()),{maxRows:12000});if(token!==generation)return;data=next;dataOrigin='local';resetRange();sourceText();$('analyze').disabled=false;charts();refreshReopen();}catch(e){if(token===generation)$('status').textContent='자료 읽기 중단: '+e.message;}});
@@ -567,7 +567,7 @@ $('analyze').onclick=()=>{if(!data)return;if(pendingDates()){previewDates();$('w
  const sym=$('symbol').value,s=series();if(!s||!range){$('status').textContent='해당 종목 시세 확보 실패';charts();return;}
  const maPeriods=$('maProfile').value==='requested'?REQUESTED_MA_PERIODS:MA_PERIODS;
  features=buildTechnicalFeatures(s.rows.slice(0,range.endIndex+1),{includeVolume:s.priceBasis!=='index_close',maPeriods:RESEARCH_MA_PERIODS});const opts={maPeriods,asOf:range.end,queryEnd:range.end,priceBasis:s.priceBasis,window:range.length,horizon:Number($('horizon').value),crashThresholdPct:Number($('threshold').value),method:$('method').value,searchFrom:cutoff(),features,displayCount:Number($('caseCount').value)};
- const r=prepareResearchView(data,sym,opts);full=r;previewDates();setFormationEvidenceContext(r,sym);renderFormation(s,sym);contextOptions();patternExportOptions();
+ const r=prepareResearchView(data,sym,opts);full=r;trackingConfig=currentTrackingConfig();previewDates();setFormationEvidenceContext(r,sym);renderFormation(s,sym);contextOptions();patternExportOptions();
  const labels={RESEARCH_ONLY:'과거 사례 분석 완료 · 연구용',INSUFFICIENT_MATCHES:'유사 사례 부족 · 집계 통계 보류',INSUFFICIENT_HISTORY:'시세 이력 부족',MISSING_QUERY_SESSIONS:'현재 관측 구간 시세 누락',STALE_HISTORY:'시세 지연 · 분석 보류',UNAVAILABLE:'해당 종목 시세 확보 실패'};
  $('status').textContent=labels[r.status]||'분석 보류';if(!['RESEARCH_ONLY','INSUFFICIENT_MATCHES'].includes(r.status)){charts();if(rangeReanalysis&&advancedActive)$('advancedFactorRun').click();return;}
  cases=r.matches.map((m,i)=>({...m,id:String(i+1),color:PATTERN_COLORS[i]}));for(const c of cases)caseButton($('topCases'),c);
@@ -666,8 +666,42 @@ function restoreCaseDetail(){const detail=$('caseDetail');if(detail.parentNode!=
 function closeCasePopup(){if($('casePopup').open)$('casePopup').close();restoreCaseDetail();}
 $('openCasePopup').onclick=()=>{if(!selectedDetailId||$('caseDetail').hidden)return;$('casePopupContent').append($('caseDetail'));$('casePopup').showModal();selectCase(selectedDetailId);};
 $('closeCasePopup').onclick=closeCasePopup;$('casePopup').onclose=restoreCaseDetail;
-function trackingSnapshot(){return freezePatternSnapshot(full,{ticker:$('symbol').value,priceBasis:series()?.priceBasis,window:range.length,horizon:Number($('horizon').value),caseCount:Number($('caseCount').value),method:$('method').value,maProfile:$('maProfile').value,lookback:Number($('lookback').value),threshold:Number($('threshold').value),distanceLimit:8,source:data?.source});}
-function setBaseline(next){clearPriorPrices();autoTrackingData=null;$('trackLaterAnalyses').checked=false;$('trackLaterAnalyses').disabled=!next;baseline=next;clearFrozenPath();trackingHistory=[];fixedTrackingHistory=[];episodeHistory=[];resetCaseTimeline();renderEpisodeHistory();$('fixedTrackingRows').replaceChildren();$('fixedTrackingStatus').textContent='최초 사례 추적 기록 없음';$('trackingHistoryRows').replaceChildren();$('trackingHistoryStatus').textContent='현재 세션 비교기록 0건';$('trackingRows').replaceChildren();$('exportPattern').disabled=$('exportPatternArchive').disabled=$('clearPattern').disabled=!baseline;$('batchPattern').disabled=$('comparePattern').disabled=!baseline||!full||!['RESEARCH_ONLY','INSUFFICIENT_MATCHES'].includes(full.status);$('reviewFrozenPath').disabled=!baseline||!full;$('trackingStatus').textContent=baseline?'최초 기록 '+displayResearchTicker(baseline.config.ticker)+' · '+baseline.queryStart+' ~ '+baseline.queryEnd+' · '+baseline.cases.length+'개 사례 · 현재 탭 보존':'기준 기록 없음';}
+function currentTrackingConfig(){return {ticker:$('symbol').value,priceBasis:series()?.priceBasis,window:range.length,horizon:Number($('horizon').value),caseCount:Number($('caseCount').value),method:$('method').value,maProfile:$('maProfile').value,lookback:Number($('lookback').value),threshold:Number($('threshold').value),distanceLimit:8,source:data?.source};}
+
+function trackingSnapshot(){
+ if(!trackingConfig||!range||pendingDates()||full?.queryEnd!==range.end||JSON.stringify(currentTrackingConfig())!==JSON.stringify(trackingConfig))
+  throw Error('검색조건 또는 날짜가 변경됐습니다. 다시 분석하세요.');
+ return freezePatternSnapshot(full,trackingConfig);
+}
+function showTrackingConditions(c){
+ $('restorePattern').disabled=!c;
+ $('trackingConditions').textContent=c?[
+  '최초 조건 '+displayResearchTicker(c.ticker),c.window+'거래일',c.horizon+'일 후',c.caseCount+'건',
+  c.method==='price'?'가격':'기술 지표',c.lookback===40?'2000년 이후':c.lookback+'년',
+  '급락 기준 '+c.threshold+'%','적용 이평선 '+(c.effectivePeriods.join('·')||'없음'),
+  '거래량 '+(c.volumeUsed?'포함':'제외')
+ ].join(' / '):'';
+}
+$('restorePattern').onclick=()=>{
+ const c=baseline?.config,s=series(),status=$('trackingStatus');
+ if(!c||!s||!range||c.ticker!==$('symbol').value||c.priceBasis!==s.priceBasis||c.source!==data.source){
+  status.textContent='최초 기록과 같은 종목과 가격 기준의 자료를 선택하세요.';return;
+ }
+ if(pendingDates()){status.textContent='입력 중인 날짜를 먼저 적용하거나 되돌리세요.';return;}
+ const keys=['horizon','caseCount','method','maProfile','lookback','threshold'];
+ if(keys.some(k=>![...$(k).options].some(o=>o.value===String(c[k])&&!o.disabled))){
+  status.textContent='현재 화면에서 지원하지 않는 최초 검색조건입니다.';return;
+ }
+ if(range.endIndex+1<c.window){status.textContent='최초 관측 길이를 확보할 수 있는 이후 기준일을 선택하세요.';return;}
+ const next=patternWindow(s.rows,{length:c.window,endIndex:range.endIndex});
+ autoTrackingData=null;$('trackLaterAnalyses').checked=false;
+ clear();
+ for(const k of keys)$(k).value=String(c[k]);
+ syncRange(next);describe();sourceText();charts();
+ $('status').textContent='최초 검색조건 복원 · 다시 분석하세요.';
+ status.textContent='기준일 '+range.end+'과 기존 기록 유지 · 자동 기록 해제 · 다시 분석한 뒤 실제 적용 항목을 비교하세요.';
+};
+function setBaseline(next){clearPriorPrices();autoTrackingData=null;$('trackLaterAnalyses').checked=false;$('trackLaterAnalyses').disabled=!next;baseline=next;showTrackingConditions(next?.config);clearFrozenPath();trackingHistory=[];fixedTrackingHistory=[];episodeHistory=[];resetCaseTimeline();renderEpisodeHistory();$('fixedTrackingRows').replaceChildren();$('fixedTrackingStatus').textContent='최초 사례 추적 기록 없음';$('trackingHistoryRows').replaceChildren();$('trackingHistoryStatus').textContent='현재 세션 비교기록 0건';$('trackingRows').replaceChildren();$('exportPattern').disabled=$('exportPatternArchive').disabled=$('clearPattern').disabled=!baseline;$('batchPattern').disabled=$('comparePattern').disabled=!baseline||!full||!['RESEARCH_ONLY','INSUFFICIENT_MATCHES'].includes(full.status);$('reviewFrozenPath').disabled=!baseline||!full;$('trackingStatus').textContent=baseline?'최초 기록 '+displayResearchTicker(baseline.config.ticker)+' · '+baseline.queryStart+' ~ '+baseline.queryEnd+' · '+baseline.cases.length+'개 사례 · 현재 탭 보존':'기준 기록 없음';}
 $('freezePattern').onclick=()=>{try{++trackingEpoch;if(baseline)throw Error('기존 기준 기록을 먼저 저장하거나 연결 해제하세요.');setBaseline(trackingSnapshot());}catch(e){$('trackingStatus').textContent=e.message;}};
 $('clearPattern').onclick=()=>{++trackingEpoch;setBaseline(null);};
 $('exportPattern').onclick=()=>{if(!baseline)return;const raw=JSON.stringify(baseline,null,2),url=URL.createObjectURL(new Blob([raw],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='INVESTLAB-pattern-'+baseline.queryEnd+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);};
