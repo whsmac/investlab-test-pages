@@ -1,3 +1,4 @@
+import './macro-research.browser.test.mjs';
 import test from 'node:test';import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';import path from 'node:path';import {chromium} from 'playwright';
 import {appendDemoShared} from '../src/analysis/shared-knowledge-demo.mjs';
