@@ -128,7 +128,7 @@ async function openPublished(automatic){
    if(!available.includes($('ticker').value))$('ticker').value=available[0];
    $('edScopeMonths').value='36';
   }
-  data=d;render();setEventDiscoveryData(data,null);
+  data=d;render();setEventDiscoveryData(data,null,{published:true});
   const ny=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/New_York'}).format(new Date());
   const dates=['NDX','SPX'].map(k=>{
    const last=d.series[k]?.last;
