@@ -361,3 +361,23 @@ export function patternSelectionChanges(baseline,history){
   return {from,to:current.queryEnd,rows};
  });
 }
+
+// Compare the same endpoints and the same measurable cases in both versions.
+export function compareGapPaths(baseline,history,replayHistory,from,to){
+ const restored=replayHistory.filter(x=>x.mode==='gap'&&x.queryEnd>=from&&x.queryEnd<=to).map(x=>x.queryEnd);
+ if(!restored.length)return null;
+ if(restored.includes(from)||restored.includes(to))return {restored,endpoint:true};
+ const before=fixedCohortInterval(baseline,history.filter(x=>!restored.includes(x.queryEnd)),from,to);
+ const after=fixedCohortInterval(baseline,history,from,to);
+ const paired=[],lost=[];
+ for(const path of before.paths){
+  const current=after.paths.find(x=>x.rank===path.rank);
+  if(!current){
+   lost.push(after.gaps.find(x=>x.rank===path.rank));
+   continue;
+  }
+  paired.push({rank:path.rank,turns:[path.turns.length,current.turns.length],
+   crossings:[path.crossings.length,current.crossings.length]});
+ }
+ return {restored,endpoint:false,paired,lost,previousMissing:before.gaps.length};
+}

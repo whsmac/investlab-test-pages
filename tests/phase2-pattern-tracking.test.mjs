@@ -240,3 +240,19 @@ test('20-5 stale fixed score is rejected when restored search dates match but pr
  }
  assert.equal(validatePatternArchive(packet).fixedHistory[0].rows[0].currentDistance,2);
 });
+
+import {compareGapPaths} from '../src/analysis/phase2-pattern-tracking.mjs';
+test('20-5 replay separates extra turns from unavailable distances and refuses changed endpoints',()=>{
+ const base=freezePatternSnapshot(r,config);
+ const history=[10,2].map((currentDistance,i)=>({queryEnd:'2026-0'+(i+2)+'-07',rows:[{
+  start:m.start,end:m.end,baselineRank:1,currentRank:1,currentDistance,status:'rescored'
+ }]}));
+ const [mid,end]=history.map(x=>x.queryEnd);
+ const compare=(from=base.queryEnd,mode='gap')=>compareGapPaths(base,history,[{queryEnd:mid,mode}],from,end);
+ assert.equal(compare(base.queryEnd,'batch'),null);
+ assert.deepEqual(compare(mid),{restored:[mid],endpoint:true});
+ assert.deepEqual(compare().paired,[{rank:1,turns:[0,1],crossings:[0,2]}]);
+ Object.assign(history[0].rows[0],{status:'missing-features',currentDistance:null,currentRank:null});
+ assert.deepEqual(compare().lost,[{rank:1,first:mid,count:1}]);
+ assert.deepEqual(compare().paired,[]);
+});

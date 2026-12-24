@@ -489,6 +489,10 @@ test('827 explicit pattern episode history is preserved on date change, private 
  assert.match(await p.locator('#fixedTrackingRows tr').first().textContent(),/중간 복원/);
  assert.match(await p.locator('#fixedCaseRows tr').nth(1).textContent(),/중간 복원/);
  assert.match(await p.locator('#trackingHistoryRows tr').last().textContent(),/일괄 계산/);
+ const pairedView=p.locator('#gapPathComparison');
+ assert.match(await pairedView.textContent(),/복원 전에도 있던 두 날짜/);
+ await p.locator('#fixedFrom').selectOption(rows[1536].date);
+ assert.match(await pairedView.textContent(),/중간 복원 2건.*공통 사례/);
  const release=rows.findIndex(x=>x.date==='2024-08-14');
  await set(release-40,release-4);
  const outcome=p.locator('#actualOutcomeChart');
