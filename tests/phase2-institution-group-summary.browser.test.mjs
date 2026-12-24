@@ -309,3 +309,51 @@ test('859 actual page preserves exact institution scenario names and conditions 
  assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);assert.ok(requests.every(x=>x.startsWith(origin)));assert.deepEqual(errors,[]);
  await p.locator('#institutionConsent').uncheck();assert.equal(await p.locator('[data-scenario-condition-id]').count(),0);
  }finally{await c.close();}}finally{await b.close();}});
+
+test('27-29 performance pages keep all supplied groups and target evidence reachable',async()=>{
+ const b=await chromium.launch();
+ try{
+  const root=path.resolve('.'),origin='https://research.invalid';
+  const c=await b.newContext({viewport:{width:390,height:844},hasTouch:true,serviceWorkers:'block'});
+  await c.route('**/*',async q=>{
+   const u=new URL(q.request().url()),f=path.resolve(root,u.pathname.slice(1));
+   if(u.origin!==origin||q.request().method()!=='GET'||!f.startsWith(root+path.sep))return q.abort();
+   try{return q.fulfill({body:await readFile(f),contentType:f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.css')?'text/css':'text/javascript'});}
+   catch{return q.fulfill({status:404,body:'missing'});}
+  });
+  const p=await c.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));
+  await p.clock.setFixedTime(new Date('2024-03-01T12:00:00Z'));
+  await p.goto(origin+'/institution-outlook.html');
+  await p.locator('#institutionTab').selectOption('performance');
+  await p.locator('#institutionConsent').check();
+  const load=records=>p.locator('#institutionFile').setInputFiles({name:'cases.json',mimeType:'application/json',
+   buffer:Buffer.from(JSON.stringify({format:'INVESTLAB_INSTITUTION_LOCAL_V1',records}))});
+  await load(Array.from({length:21},(_,i)=>({...a,id:'id'+i,groupId:'group'+i,institution:'fixture '+i})));
+  const summary=p.locator('#institutionPerformanceSummary'),articles=summary.locator('article');
+  await p.locator('#irNextPage').waitFor({timeout:6000});
+  const first=await articles.locator('h4').allTextContents();
+  assert.equal(first.length,20);
+  await summary.getByRole('button',{name:'기관·시나리오 다음 20건'}).tap();
+  assert.equal(await articles.count(),1);
+  assert.equal(new Set([...first,...await articles.locator('h4').allTextContents()]).size,21);
+  const histories=p.locator('#institutionHistoryRows > [data-revision-group]');
+  assert.equal(await histories.count(),20);
+  await p.locator('#irNextPage').tap();
+  assert.equal(await histories.count(),1);
+  assert.equal(await p.locator('#irNextPage').isDisabled(),true);
+  assert.equal(await p.evaluate(()=>document.activeElement.id),'irPageStatus');
+  await p.locator('#irPrevPage').tap();
+  assert.equal(await histories.count(),20);
+  await load(Array.from({length:101},(_,i)=>({...a,id:'target'+i,target:new Date(Date.UTC(2024,3,1+i)).toISOString().slice(0,10)})));
+  const detail=p.locator('#institutionRevisionErrors article > details').first();
+  await detail.locator('[data-evidence-pages="목표일"]').waitFor({state:'attached',timeout:6000});
+  await detail.locator(':scope > summary').tap();
+  const next=detail.getByRole('button',{name:'목표일 다음 20건'});
+  for(let i=0;i<5;i++)await next.tap();
+  assert.match(await detail.innerText(),/101~101 \/ 101건/);
+  assert.equal(await next.isDisabled(),true);
+  await p.locator('#institutionConsent').uncheck();
+  assert.equal(await p.locator('#institutionHistoryRows [data-evidence-pages]').count(),0);
+  assert.deepEqual(errors,[]);
+ }finally{await b.close();}
+});
