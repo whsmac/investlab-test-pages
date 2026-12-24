@@ -18,9 +18,9 @@ export function readPrivateAudioReference(body){
 }
 export function appendPrivateAudioReference(body,meta){
  const prior=readPrivateAudioReference(body),line=privateAudioReference(meta);
- if(prior===undefined||!line||!body.trim())return null;
+ if(prior===undefined||!line)return null;
  if(prior)return privateAudioReference(prior)===line?body:null;
- const next=body.trimEnd()+'\n'+line;return next.length<=5000?next:null;
+ const next=(body.trim()?body.trimEnd():'음성 연구자료')+'\n'+line;return next.length<=5000?next:null;
 }
 const ascii=(b,i,n)=>String.fromCharCode(...b.subarray(i,i+n));
 const mime={wav:['audio/wav','audio/x-wav','audio/wave','audio/vnd.wave'],m4a:['audio/mp4','audio/m4a','audio/x-m4a'],mp3:['audio/mpeg','audio/mp3']};

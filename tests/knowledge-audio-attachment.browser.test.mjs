@@ -7,8 +7,8 @@ test('voice-file fingerprint, optional tab-only original and common inline entry
  try{const outside=[],errors=[];await c.route('**/*',async q=>{const u=new URL(q.request().url());if(u.origin!==new URL(root).origin||q.request().method()!=='GET'){outside.push(u.href);return q.abort();}const f=path.resolve(site,u.pathname.slice(1));if(!f.startsWith(site+path.sep))return q.abort();try{return q.fulfill({body:await readFile(f),contentType:f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8'});}catch{return q.fulfill({status:404,body:'missing'});}});
  const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto(root+'knowledge-center.html');
  const body=p.locator('#quickDraftBody'),panel=p.locator('#quickAudio'),file=panel.locator('#quickAudioFile'),detail=p.locator('#privateAudioDetail'),add=p.locator('#quickDraftForm button[type=submit]');
- await body.fill('합성 음성 연구 메모');await panel.locator('summary').click();assert.equal(await file.isDisabled(),true);
- await panel.locator('#quickAudioConsent').check();await file.setInputFiles(payload());await p.waitForFunction(()=>document.querySelector('#quickAudioStatus').textContent.includes('지문 연결 완료'));assert.match(await body.inputValue(),/음성 원본 지문: [a-f0-9]{64} \/ 46 bytes \/ wav/);
+ assert.match(await p.locator('#quickInputGuide').innerText(),/음성파일은 아래 음성파일 추가/);await panel.locator('summary').click();assert.equal(await file.isDisabled(),true);
+ await panel.locator('#quickAudioConsent').check();await file.setInputFiles(payload());await p.waitForFunction(()=>document.querySelector('#quickAudioStatus').textContent.includes('지문 연결 완료'));assert.match(await body.inputValue(),/^음성 연구자료\n음성 원본 지문: [a-f0-9]{64} \/ 46 bytes \/ wav/);
  assert.equal(await panel.locator('#quickAudioKeep').isChecked(),false);
  await add.click();assert.match(await detail.innerText(),/원본 미연결/);assert.equal(await p.locator('#results article').count(),1);
  assert.equal(await detail.getByRole('button',{name:'음성 원본 기기에 저장'}).count(),0);

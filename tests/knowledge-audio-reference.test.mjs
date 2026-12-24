@@ -24,6 +24,6 @@ test('one exact reference only, no name or recording bytes in body',async()=>{
  const body=appendPrivateAudioReference('연구 메모',m);assert.equal(body,'연구 메모\n'+privateAudioReference(m));assert.deepEqual(readPrivateAudioReference(body),m);
  assert.equal(appendPrivateAudioReference(body,m),body);assert.equal(appendPrivateAudioReference(body,{...m,size:m.size+1}),null);
  assert.equal(readPrivateAudioReference(body+'\n'+privateAudioReference(m)),undefined);assert.equal(readPrivateAudioReference('음성 원본 지문: fake'),undefined);
- assert.equal(readPrivateAudioReference('지문 없음'),null);assert.equal(appendPrivateAudioReference('',m),null);assert.equal(appendPrivateAudioReference('x'.repeat(5000),m),null);
+ assert.equal(readPrivateAudioReference('지문 없음'),null);assert.equal(appendPrivateAudioReference('',m),'음성 연구자료\n'+privateAudioReference(m));assert.equal(appendPrivateAudioReference('x'.repeat(5000),m),null);
  assert.doesNotMatch(body,/personal-name|RIFF/);
 });
