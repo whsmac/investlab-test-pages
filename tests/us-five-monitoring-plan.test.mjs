@@ -91,7 +91,9 @@ test('current queue matches verified development IDs and preserves the 854 P4 an
  const moved=['05','09','18'];
  const localNotices=['25-61','25-63','25-82','25-83','25-84','25-85'];
  const stillHeld=q.filter(row=>row[4]==='P4-approval-dependent').map(row=>row[1]).sort();
- assert.deepEqual([...stillHeld,'23-116','17-22','17-23','17-28','17-29','17-14','17-24','25-64','25-73','25-62','25-79','25-80','25-41','25-93','25-89','25-90','21-7','21-2','27-28','27-30',...localNotices,...moved,'23-75','23-200','23-192','23-68','27-10','22-12','24-17','23-38'].sort(),beforeDisplayReview);
+ // Hansuk 2026-12-25 approved exact TEST revision archive and official SEP source; both verified on d62cf8a.
+ for(const id of ['23-179','27-29']){const e=ledger.verified.find(e=>e.id===id);assert.equal(e?.previousRoute,'B');assert.equal(e?.ci?.runId,51683876143);assert.equal(e?.ci?.result,'success');assert.equal(e?.operationalAcceptance,'pending');assert.ok(q.some(row=>row[1]===id&&row[4]==='P0-verified'));}
+ assert.deepEqual([...stillHeld,'23-116','17-22','17-23','17-28','17-29','17-14','17-24','25-64','25-73','25-62','25-79','25-80','25-41','25-93','25-89','25-90','21-7','21-2','27-28','27-30',...localNotices,...moved,'23-75','23-200','23-192','23-68','27-10','22-12','24-17','23-38','23-179','27-29'].sort(),beforeDisplayReview);
  for(const [id,files] of [
   ['23-75',['src/analysis/notebook-event-sources.mjs','tests/market-inflection.browser.test.mjs','tests/phase2-event-notebook.test.mjs','docs/phase2/fomc-source-samples-20261215.json','docs/phase2/sep-policy-samples-20261215.json']],
   ['23-200',['src/analysis/sep-claim-archive.mjs','tests/phase2-institution-fed-panel.browser.test.mjs','tests/phase2-stored-sep-distribution.test.mjs','docs/phase2/sep-policy-samples-20261215.json']]
@@ -271,8 +273,8 @@ test('current queue matches verified development IDs and preserves the 854 P4 an
  assert.equal(verified.length,ledger.counts.developmentCompletionVerified);
  assert.ok(ledger.verified.every(x=>x.ci.result==='success'&&x.operationalAcceptance==='pending'));
  assert.deepEqual(counts,{
-  'P0-verified':verified.length,'P4-approval-dependent':75,
-  'P3-empirical-research':587-verified.length-75-(80-ledger.counts.verifiedFromUnconfirmed),
+  'P0-verified':verified.length,'P4-approval-dependent':73,
+  'P3-empirical-research':587-verified.length-73-(80-ledger.counts.verifiedFromUnconfirmed),
   'P5-preserve-collaboration':28,'P5-preserve-superseded':1,'P5-preserve-unconfirmed':51-ledger.counts.verifiedFromUnconfirmed
  });
  assert.equal(ledger.counts.operationalAcceptanceVerified,0);

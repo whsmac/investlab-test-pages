@@ -26,6 +26,11 @@ test('original list import stays separate, exact missing positions and consent c
   assert.match(await captured.locator('[data-original-report="17"]').innerText(),/컬럼비아 스레드니들.*기관 연결 미확인/s);
   assert.match(await captured.locator('[data-original-report="26"]').innerText(),/ml.com\/articles\/outlo\.\.\./);
   assert.equal(await captured.locator('[data-original-report] a').count(),0);
+  assert.equal(await captured.locator('[data-report-acquisition]').count(),26);
+  assert.equal(await captured.locator('[data-report-acquisition=retained-private]').count(),5);
+  assert.equal(await captured.locator('[data-report-acquisition=rights-limited]').count(),11);
+  assert.match(await captured.innerText(),/공식 대상 주소 25\/26/);
+  assert.match(await captured.locator('[data-original-report="2"]').innerText(),/후보 허브 \(원문 아님\)/);
   await p.locator('#icConsent').uncheck();assert.equal(await captured.locator('[data-original-report]').count(),0);
   assert.equal(await p.evaluate(()=>localStorage.length+sessionStorage.length),0);assert.deepEqual(errors,[]);assert.deepEqual(outside,[]);
  }finally{if(browser)await browser.close();}

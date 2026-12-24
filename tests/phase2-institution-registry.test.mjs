@@ -48,3 +48,29 @@ test('capture refuses invented complete address, missing/duplicate numbers, URL-
   const copy=structuredClone(source);mutate(copy);assert.throws(()=>reviewCapturedOriginalList(copy,{consent:true}));
  }
 });
+
+import {HANSUK_REPORT_ACQUISITION} from '../src/analysis/phase2-hansuk-report-acquisition-20261225.mjs';
+import {reviewApprovedReportAcquisition} from '../src/analysis/phase2-institution-acquisition-review.mjs';
+test('Hansuk 08:23 bounded acquisition distinguishes 25 official targets, 20 attempts, private originals, gates and rights',()=>{
+ const a=reviewApprovedReportAcquisition(HANSUK_REPORT_ACQUISITION,HANSUK_REPORT_CAPTURE,{consent:true});
+ assert.equal(a.rows.length,26);assert.equal(a.officialUrls,25);assert.equal(a.unknownOriginalUrls,26);assert.equal(a.attemptedCount,20);
+ assert.equal(a.originalResponses,16);assert.equal(a.privateFiles,6);
+ assert.deepEqual(a.counts,{'retained-private':5,'rights-limited':11,'access-failed':3,'page-only':1,'restricted-not-attempted':5,'original-unconfirmed':1});
+ assert.deepEqual(a.rows.filter(r=>r.acquisition.status==='restricted-not-attempted').map(r=>r.number),[10,11,12,15,17]);
+ assert.equal(a.rows[1].acquisition.officialUrl,null);assert.ok(a.rows[1].acquisition.unconfirmedHub);assert.equal(a.rows[1].acquisition.document,null);
+ assert.equal(a.rows[0].acquisition.document,null);assert.ok(a.rows[0].acquisition.followups.every(f=>f.http===200&&!f.pdfReceived));
+ assert.equal(a.rows[4].acquisition.followups[0].attempted,false);assert.equal(a.rows[4].acquisition.followups[0].url,null);
+ assert.equal(a.rows[19].acquisition.attachments[0].retainedPrivate,true);
+ assert.ok(a.rows.every(r=>r.sourceUrl===null&&!r.acquisition.originalXHrefVerified));
+ assert.ok(a.rows.filter(r=>r.acquisition.status==='rights-limited').every(r=>r.acquisition.document&&!r.acquisition.document.retainedPrivate));
+ assert.equal(a.xHttp,403);assert.equal(a.registryComplete,false);assert.equal(a.sourceRightsVerified,false);assert.equal(a.modelEligible,false);
+});
+test('metadata guards reject false private retention, gate promotion, hub replacement, credential URL and duplicated report',()=>{
+ const good=HANSUK_REPORT_ACQUISITION;
+ assert.throws(()=>reviewApprovedReportAcquisition(good,HANSUK_REPORT_CAPTURE));
+ for(const mutate of [
+  x=>x.rows[7].document.retainedPrivate=true,x=>x.rows[0].status='retained-private',
+  x=>x.rows[1].officialUrl=x.rows[1].unconfirmedHub,x=>x.rows[4].followups[0].url='https://example.org/download?apikey=test',
+  x=>x.rows[2].number=1,x=>x.rows[9].attempted=true,x=>x.privateArchive.fileCount=7
+ ]){const v=structuredClone(good);mutate(v);assert.throws(()=>reviewApprovedReportAcquisition(v,HANSUK_REPORT_CAPTURE,{consent:true}));}
+});
