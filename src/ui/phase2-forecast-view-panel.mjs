@@ -16,7 +16,7 @@ import {mountMarkerTypes} from './phase2-marker-types.mjs';
 const hiddenMarkerTypes=new Set();
 import {forecastComposeLink,forecastComposeText,parseSharedCompose} from '../analysis/shared-compose-context.mjs';
 import {researchDateTicks} from './phase2-date-axis.mjs';
-import {chartDateAxis,calendarRangeRows,mountEventRange} from './phase2-event-range-chart.mjs';
+import {chartDateAxis,mountEventRange} from './phase2-event-range-chart.mjs';
 import {RESEARCH_MODEL_DEFINITIONS,researchModelDefinition,researchModelTopics} from '../analysis/phase2-model-definitions.mjs';
 import {mountForecastCaseRecall} from './forecast-case-reference-panel.mjs';
 import {makeForecastCase} from '../analysis/forecast-knowledge-case.mjs';
@@ -159,7 +159,8 @@ async function refreshExpandedForecast(){
 function chart(v){
  const root=$('fvChart');
  if(chartDisplay?.view===v&&chartDisplay.surface.isConnected){drawForecastWindow(v,chartDisplay.surface,chartDisplay.from,chartDisplay.to);return;}
- mountEventRange(root,calendarRangeRows($('fvFrom').value,$('fvTo').value),[],{},{coordinateLabel:'달력일 (좌표만, 거래일 아님)',description:'그래프 표시 기간만 변경합니다. 예측 조회조건, 모델·성과 비교, 사건 목록과 날짜별 상세는 유지됩니다.',renderChart:(surface,shown)=>{
+ const {rows,coordinateLabel}=chartDateAxis([$('fvFrom').value,...v.dates,$('fvTo').value],'달력일 (좌표만, 거래일 아님)');
+ mountEventRange(root,rows,[],{},{coordinateLabel,description:'그래프 표시 기간만 변경합니다. 예측 조회조건, 모델·성과 비교, 사건 목록과 날짜별 상세는 유지됩니다.',renderChart:(surface,shown)=>{
   chartDisplay={view:v,surface,from:shown[0].date,to:shown.at(-1).date};
   drawForecastWindow(v,surface,chartDisplay.from,chartDisplay.to);
  }});
