@@ -85,7 +85,7 @@ export function reviewEventSessions(board,rows,packet,{consent=false,asOf,throug
  }
  const blockers=Array.from(issues.values(),g=>({...g,events:g.events.size}))
   .sort((a,b)=>a.date.localeCompare(b.date)||a.state.localeCompare(b.state));
- return {periods,schedule,targets,blockers,limit,exchange:p.exchange,sourceRef:p.sourceRef,from:p.from,through:p.through,
+ return {periods,schedule,targets,blockers,limit,sessions:p.sessions,exchange:p.exchange,sourceRef:p.sourceRef,from:p.from,through:p.through,
   capturedAt:p.capturedAt,calendarVerified:false,modelEligible:false};
 }
 
@@ -167,6 +167,25 @@ export function compareEventCalendars(board,rows,current,priorPacket,options){
  if(prior.exchange!==current.exchange||prior.limit!==current.limit||
     parseResearchInstant(prior.capturedAt)>=parseResearchInstant(current.capturedAt))
   throw Error('동일 거래소·기준일의 이전 확보 자료 필요');
+ const from=prior.from>current.from?prior.from:current.from;
+ const through=prior.through<current.through?prior.through:current.through;
+ const commonRange=from<=through?{from,through}:null;
+ const beforeDates=new Set(prior.sessions),afterDates=new Set(current.sessions);
+ const dates=[];
+ // A date beyond either declaration is unknown, never a change of trading status.
+ for(const date of new Set([...beforeDates,...afterDates])){
+  if(date<from||date>through||beforeDates.has(date)===afterDates.has(date))continue;
+  dates.push({date,side:afterDates.has(date)?'current':'prior',future:date>current.limit});
+ }
+ dates.sort((a,b)=>a.date.localeCompare(b.date));
+ const lowerBound=date=>{
+  let l=0,r=dates.length;
+  while(l<r){
+   const mid=Math.floor((l+r)/2);
+   if(dates[mid].date<date)l=mid+1;else r=mid;
+  }
+  return l;
+ };
  const seen=new Set();
  const periods=current.periods.map((p,j)=>{
   const before=prior.periods[j];
@@ -180,11 +199,15 @@ export function compareEventCalendars(board,rows,current,priorPacket,options){
    counts[kind]++;
    if(shifted)counts.shifted++;
    seen.add(i);
-   changes.set(i,{old:{...old},kind,shifted});
+   const start=board.periods[j].records[i].event.date;
+   const end=[old.target,next.target,old.date,next.date].filter(Boolean).sort().at(-1);
+   const first=dates[lowerBound(start)];
+   const firstDifference=first&&end&&first.date<=end?first:null;
+   changes.set(i,{old:{...old},kind,shifted,firstDifference});
   });
   return {sessions:p.sessions,changes,counts};
  });
- return {periods,events:seen.size,total:periods.reduce((n,p)=>n+p.changes.size,0),
+ return {periods,commonRange,dates,events:seen.size,total:periods.reduce((n,p)=>n+p.changes.size,0),
   capturedAt:prior.capturedAt,from:prior.from,through:prior.through,sourceRef:prior.sourceRef,
   calendarVerified:false,modelEligible:false};
 }

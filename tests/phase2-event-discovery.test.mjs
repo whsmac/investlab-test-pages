@@ -862,3 +862,20 @@ test('23-177 moving an upcoming date is not a completed result; invalid prior fi
   assert.throws(()=>compare(now,{...prior,...change}));
  assert.throws(()=>compare(now,prior,dates[2],false));
 });
+test('23-177 common calendar dates distinguish membership changes from a shorter declaration',()=>{
+ const {now,prior,dates,compare}=calendarPair();
+ const x=compare(now,{...prior,from:dates[1],sessions:prior.sessions.slice(1)},dates[3]);
+ assert.deepEqual(x.commonRange,{from:dates[1],through:dates.at(-1)});
+ assert.deepEqual(x.dates,[{date:dates[4],side:'current',future:true}]);
+ assert.deepEqual(x.periods[1].changes.get(1).firstDifference,x.dates[0]);
+ assert.equal(x.periods[0].changes.get(0).firstDifference,null);
+ const y=compare({...now,sessions:prior.sessions},{...prior,sessions:dates},dates[4]);
+ assert.deepEqual(y.dates,[{date:dates[4],side:'prior',future:false}]);
+});
+test('23-177 range extension is not misreported as a new trading day',()=>{
+ const {now,prior,dates,compare}=calendarPair();
+ const x=compare(now,{...prior,through:dates[15],sessions:dates.slice(0,16)});
+ assert.ok(x.total>0);assert.deepEqual(x.dates,[]);
+ const y=compare(now,{...prior,from:'2019-01-01',through:'2019-01-02',sessions:['2019-01-02']});
+ assert.equal(y.commonRange,null);assert.deepEqual(y.dates,[]);
+});

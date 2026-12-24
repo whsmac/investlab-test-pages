@@ -82,6 +82,30 @@ function showFollowupSince(root,board,calendar,samples,onChange,choose){
  }
  date.oninput=draw;draw();
 }
+function dateDifference(d){
+ return d.date+' · '+(d.side==='current'?'현재 목록에만 있음':'이전 목록에만 있음')+(d.future?' · 대조 기준일 이후':'');
+}
+function showChangedDates(root,x){
+ if(!x.commonRange){
+  add(root,'p','두 파일의 선언 기간이 겹치지 않아 거래일 자체의 변경 여부는 알 수 없습니다.');
+  return;
+ }
+ const current=x.dates.filter(d=>d.side==='current').length;
+ add(root,'p','공통 기간 '+x.commonRange.from+' ~ '+x.commonRange.through+' · 현재 목록에만 '+current+'일 · 이전 목록에만 '+(x.dates.length-current)+'일 · 이 중 대조 기준일 이후 '+x.dates.filter(d=>d.future).length+'일');
+ add(root,'p','공통 기간 밖은 거래일 변경으로 세지 않습니다. 두 목록의 차이는 실제 휴장 여부를 증명하지 않습니다.');
+ if(!x.dates.length)return;
+ const panel=add(root,'details');panel.dataset.changedDates='';
+ add(panel,'summary','공통 기간에서 서로 다른 날짜 '+x.dates.length+'일');
+ const list=add(panel,'div'),more=add(panel,'button','다른 날짜 더 보기');
+ more.type='button';more.style.minHeight='44px';
+ let offset=0;
+ more.onclick=()=>{
+  const end=Math.min(x.dates.length,offset+30);
+  while(offset<end)add(list,'p',dateDifference(x.dates[offset++]));
+  more.hidden=offset===x.dates.length;
+ };
+ more.onclick();
+}
 function showCalendarChanges(root,board,rows,current,options,choose,onChange){
  const panel=add(root,'details');panel.dataset.calendarChanges='';
  add(panel,'summary','이전 거래일 목록과 후속 결과 대조');
@@ -106,6 +130,7 @@ function showCalendarChanges(root,board,rows,current,options,choose,onChange){
    onChange(x);
    status.textContent='달라진 사건 '+x.events+'건 · 기간별 합계 '+x.total+'건';
    add(results,'p','이전 자료 '+x.sourceRef+' · 확보 '+x.capturedAt+' · '+x.from+' ~ '+x.through);
+   showChangedDates(results,x);
    add(results,'p','목표일 이동은 두 목록에 목표일이 모두 있는 경우만 세며 다른 항목과 겹칠 수 있습니다.');
    for(const [i,p] of x.periods.entries()){
     if(!p.changes.size)continue;
@@ -356,6 +381,7 @@ export function mountFollowupBoard(root,events,rows,options,{indexLabel,typeLabe
       const change=comparison?.periods[period.selectedIndex].changes.get(id);
       if(change){
        const c=change.old;
+       if(change.firstDifference)add(line,'p','사건일부터 확인한 첫 목록 차이 · '+dateDifference(change.firstDifference));
        add(line,'p','이전 목록 · '+sessionStatus[c.state]+(c.date?' · 확인 날짜 '+c.date:'')+' · 목표일 '+(c.target??'미확정')+(change.shifted?' → '+check.target:'')).dataset.previousCalendar='';
       }
       eventSummary(line,id);

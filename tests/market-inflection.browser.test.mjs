@@ -324,6 +324,11 @@ test('608 custom event period and retrospective observation cutoff remain separa
  await compareFile('2020-12-31T00:00:00Z');
  await changes.locator('[data-changed-period="60"]').click({timeout:6000});
  assert.equal(await board.locator('[data-previous-calendar]').count(),3);
+ const changedDates=changes.locator('[data-changed-dates]');
+ await changedDates.locator('summary').click();
+ assert.match(await changedDates.innerText(),/서로 다른 날짜 1일.*이전 목록에만 있음/s);
+ assert.ok((await changedDates.innerText()).includes(declared[25]));
+ assert.equal(await board.locator('article').filter({hasText:'사건일부터 확인한 첫 목록 차이'}).count(),3);
  assert.equal(await board.locator('[data-followup-path]').count(),0);
  assert.match(await board.locator('[data-previous-calendar]').first().innerText(),/이전 목록 · 입력 거래일 일치.*→/);
  await compareFile('2021-01-01T00:00:00Z');
