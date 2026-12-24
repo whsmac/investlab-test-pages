@@ -165,3 +165,22 @@ function scheduleLineage(versions){
   return {...x,changed,timing,shiftMs};
  });
 }
+
+// Only the active versions already selected by reviewScheduledEvents enter this agenda.
+export function scheduledAgenda(review,category='all'){
+ const days=new Map();
+ for(const x of review.rows){
+  if(category!=='all'&&category!==x.category)continue;
+  const date=x.scheduledDate;
+  if(!days.has(date))days.set(date,{date,times:new Map(),untimed:[]});
+  const day=days.get(date),at=instant(x.scheduledAt);
+  if(at===null){day.untimed.push(x);continue;}
+  if(!day.times.has(at))day.times.set(at,[]);
+  day.times.get(at).push(x);
+ }
+ return Array.from(days.values(),({date,times,untimed})=>{
+  const slots=Array.from(times,([at,items])=>({kst:new Date(at+9*3600000).toISOString().slice(11,23).replace(/\.000$/,''),items}));
+  return {date,slots,untimed,total:slots.reduce((n,s)=>n+s.items.length,untimed.length),
+   simultaneous:slots.filter(s=>s.items.length>1).length};
+ });
+}

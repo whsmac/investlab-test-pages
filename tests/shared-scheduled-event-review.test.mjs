@@ -194,3 +194,24 @@ test('25-50 date-only revisions cannot imply elapsed time or timing of change',(
  assert.equal(v.shiftMs,null);
  assert.deepEqual(v.changed,['date','instant']);
 });
+
+import {scheduledAgenda} from '../src/analysis/shared-scheduled-event-review.mjs';
+test('25-50 agenda uses exact instants and never groups missing times as simultaneous',()=>{
+ const a={...row,id:'a',category:'earnings',scheduledAt:'2024-01-10T12:00:00+09:00'};
+ const b={...row,id:'b',scheduledAt:'2024-01-10T03:00:01Z'};
+ const unknown={...row,id:'x',scheduledAt:null};
+ const c={...row,id:'cancel'};
+ const expired={...row,id:'expired',scheduledDate:'2024-01-09',scheduledAt:'2024-01-09T01:00:00Z'};
+ const v=reviewScheduledEvents(packet([b,unknown,a,row,c,{...unknown,id:'y'},expired,
+  {...c,version:2,status:'cancelled',recordedAt:'2024-01-08T00:00:00Z'},
+  {...a,version:2,status:'cancelled',recordedAt:'2024-01-10T00:00:00Z'}]),opt);
+ const [all]=scheduledAgenda(v);
+ assert.equal(all.total,5);
+ assert.equal(all.simultaneous,1);
+ assert.deepEqual(all.slots.map(s=>[s.kst,s.items.length]),[['12:00:00',2],['12:00:01',1]]);
+ assert.equal(all.untimed.length,2);
+ assert.equal(scheduledAgenda(v,'monetary-policy')[0].simultaneous,0);
+ assert.equal(scheduledAgenda(v,'earnings')[0].total,1);
+ assert.equal(v.rows.length,5);
+ assert.equal(v.actualAlertsEnabled,false);
+});
