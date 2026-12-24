@@ -70,7 +70,18 @@ function render(r,packet,causes){
  add(pathSection,'p','동일 출처·근거는 그룹으로 묶습니다. 모든 비교점이 확보되고 최소 두 분야·두 그룹이 있어야 기술적 방향 일치율을 표시합니다. 일치율은 금융위기 발생확률·인과·검증된 순위가 아닙니다. 관측 반복과 표본 사이 연속 상태는 독립 사건으로 간주하지 않습니다.');
  const pt=table(pathSection,['사례','하락 결과','분야/원본 그룹','동일/상이/미확인 그룹 관측점','방향 일치율 %','기간 중첩']);
  for(const c of r.cases){const q=c.pathComparison;row(pt,[c.id,labels[c.outcome],q.domainCount+'/'+q.sourceGroupCount,q.sameChecks+'/'+q.differentChecks+'/'+q.unknownChecks+' (전체 '+q.expectedChecks+')',fmt(q.descriptiveAgreementPct),overlapLabel(c)]);}
- for(const c of r.cases){const d=add(pathSection,'details');add(d,'summary',c.id+' · 지표별 관측 경로');const t=table(d,['지표','체크포인트','방향 비교','과거/현재 변화·일','변화 차이 (현재-과거)','과거/현재 같은 방향 관측일수','과거/현재 관측일']);for(const i of c.pathComparison.indicators)for(const p of i.points)row(t,[i.label,'D-'+p.days,labels[p.relation],fmt(p.historicalRate)+' / '+fmt(p.currentRate)+(p.unit?' '+p.unit:''),fmt(p.rateDifference),fmt(p.historicalStreakDays)+' / '+fmt(p.currentStreakDays),(p.historicalObservationDate??'미확인')+' / '+(p.currentObservationDate??'미확인')]);}
+ add(pathSection,'p','변화 속도를 계산한 두 관측일 사이가 겹치거나 끝점을 공유하면 별도 집계에서 제외합니다. 지표별로 겹치지 않는 비교점을 최대한 남기며, 개수가 같으면 D-1에 가까운 시점을 우선합니다. 위의 전체 일치율과 별도이며 독립 표본 검증은 하지 않습니다.');
+ const selection={unknown:'자료 부족','shared-window':'과거와 현재 구간 중첩',reused:'다른 비교점과 중첩',kept:'비중복 채택'};
+ const span=(a,b)=>a&&b?a+' ~ '+b:'미확인';
+ for(const c of r.cases){
+  const d=add(pathSection,'details');add(d,'summary',c.id+' · 지표별 관측 경로');
+  for(const i of c.pathComparison.indicators){
+   const q=i.distinctRates;
+   add(d,'p',i.label+' · 비중복 '+q.kept+'개 (동일 방향 '+q.same+' · 불일치 '+q.different+') · 과거와 현재 중첩 '+q.shared+' · 다른 비교점과 중첩 '+q.reused+' · 미확인 '+q.unknown).dataset.distinctRates=i.indicatorId;
+  }
+  const t=table(d,['지표','체크포인트','방향 비교','비중복 집계','과거/현재 변화·일','변화 차이 (현재-과거)','과거/현재 같은 방향 관측일수','과거 변화 구간','현재 변화 구간']);
+  for(const i of c.pathComparison.indicators)for(const [j,p] of i.points.entries())row(t,[i.label,'D-'+p.days,labels[p.relation],selection[i.distinctRates.decisions[j]],fmt(p.historicalRate)+' / '+fmt(p.currentRate)+(p.unit?' '+p.unit:''),fmt(p.rateDifference),fmt(p.historicalStreakDays)+' / '+fmt(p.currentStreakDays),span(p.historicalPriorDate,p.historicalObservationDate),span(p.currentPriorDate,p.currentObservationDate)]);
+ }
  const b=table(root,['사례','기준일','결과','자료 상태','확보 관측점','최저 기준 대비 %','종료일','기간 중첩']);
  for(const c of r.cases)row(b,[c.id,c.date,labels[c.outcome],outcomeStatus[c.outcomeStatus],c.observed,fmt(c.minReturnPct),c.endDate??'미확인',overlapLabel(c)]);
  for(const c of [...r.cases,r.current]){const d=add(root,'details');d.dataset.mcCaseDetail=c.id??'current';const summary=add(d,'summary',(c.id??'비교 기준일')+' · '+c.date);const btn=detailButtons.get(c.id);if(btn)btn.onclick=()=>{d.open=true;summary.focus();d.scrollIntoView({block:'start'});};const t=table(d,['지표','조건','가장 이른 일치 체크포인트','D-90','D-60','D-30','D-14','D-7','D-1']);

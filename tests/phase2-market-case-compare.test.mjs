@@ -252,3 +252,26 @@ test('I12 prior volatility distinguishes zero from gaps and uses sample degrees 
  path.normalized[18]=Number.MIN_VALUE;
  assert.equal(priorReturnVolatility(path),null);
 });
+
+test('22-8 separate disjoint rate evidence from the six fixed checkpoints',()=>{
+ const c=compareMarketCases(pathFixture(),data,opt).cases[0].pathComparison;
+ const x=c.indicators[0];
+ assert.equal(x.points.at(-1).historicalPriorDate,date(3));
+ assert.equal(x.points.at(-1).currentPriorDate,date(28));
+ assert.equal(x.distinctRates.kept,6);assert.equal(x.distinctRates.same,6);
+ const missing=compareMarketCases(pathFixture({gap:true}),data,opt).cases[0].pathComparison.indicators[1];
+ assert.equal(missing.distinctRates.unknown,1);
+ assert.equal(missing.distinctRates.decisions.at(-1),'unknown');
+});
+test('22-8 shared endpoints and repeat windows excluded irrespective of agreement',()=>{
+ const p=pathFixture();
+ p.anchors[0].date=date(29);
+ const x=compareMarketCases(p,data,opt).cases[0].pathComparison.indicators[0];
+ assert.equal(x.distinctRates.shared,6);assert.equal(x.distinctRates.kept,0);
+ p.anchors[0].date=date(24);
+ const read=()=>compareMarketCases(p,data,opt).cases[0].pathComparison.indicators[0].distinctRates;
+ const a=read();
+ assert.equal(a.decisions.at(-1),'kept');assert.equal(a.decisions.at(-2),'reused');
+ p.risk.records.find(r=>r.seriesId==='I10'&&r.observationDate===date(29)).value=0;
+ assert.deepEqual(read().decisions,a.decisions);assert.equal(read().different,1);
+});

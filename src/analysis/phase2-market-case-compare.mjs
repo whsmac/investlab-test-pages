@@ -13,6 +13,32 @@ const token=s=>typeof s==='string'&&/^[A-Za-z0-9._-]{1,80}$/.test(s);
 const registry=new Map(CORE_INDICATORS.map(i=>[i.id,i]));
 const RESEARCH_START='2000-01-01';
 
+// Keep the most pairs with disjoint closed observation intervals across both paths.
+// Tie-break by checkpoint proximity to D-1, never by agreement or outcome.
+function distinctRatePairs(points){
+ const overlaps=(a,b)=>a.start<=b.end&&b.start<=a.end;
+ const pairs=points.map(p=>[
+  {start:p.historicalPriorDate,end:p.historicalObservationDate},
+  {start:p.currentPriorDate,end:p.currentObservationDate}
+ ]);
+ const reasons=pairs.map(([a,b],i)=>points[i].relation==='unknown'||!a.start||!b.start?'unknown':
+  overlaps(a,b)?'shared-window':null);
+ let best=[];
+ for(let mask=1;mask<1<<points.length;mask++){
+  const selected=[],used=[];
+  for(let i=0;i<points.length;i++)if(mask&(1<<i)){
+   if(reasons[i]||pairs[i].some(x=>used.some(y=>overlaps(x,y))))break;
+   selected.push(i);used.push(...pairs[i]);
+  }
+  if(selected.reduce((sum,i)=>sum+(1<<i),0)===mask&&selected.length>=best.length)best=selected;
+ }
+ const decisions=points.map((p,i)=>reasons[i]??(best.includes(i)?'kept':'reused'));
+ const same=best.filter(i=>points[i].relation==='same').length;
+ return {decisions,kept:best.length,same,different:best.length-same,
+  shared:decisions.filter(x=>x==='shared-window').length,reused:decisions.filter(x=>x==='reused').length,
+  unknown:decisions.filter(x=>x==='unknown').length};
+}
+
 // Residual 82: fixed six-checkpoint descriptive path comparison, not predictive similarity.
 function compareEvidencePaths(historical,current){
  const pairs=historical.rules.map((r,i)=>({r,n:current.rules[i]}));
@@ -26,9 +52,9 @@ function compareEvidencePaths(historical,current){
  const indicators=pairs.map(({r,n})=>{
   const points=r.points.map((h,j)=>{
    const c=n.points[j],known=h.state!=='unknown'&&c.state!=='unknown'&&h.sourceId!==null&&h.sourceId===c.sourceId&&h.unit===c.unit;
-   return {days:h.days,relation:known?(h.direction===c.direction?'same':'different'):'unknown',historicalDirection:h.direction,currentDirection:c.direction,historicalRate:known?h.rate:null,currentRate:known?c.rate:null,rateDifference:known&&Number.isFinite(h.rate)&&Number.isFinite(c.rate)&&Number.isFinite(c.rate-h.rate)?c.rate-h.rate:null,unit:known?h.unit:null,historicalStreakDays:known?h.streakDays:null,currentStreakDays:known?c.streakDays:null,historicalObservationDate:h.observationDate,currentObservationDate:c.observationDate};
+   return {days:h.days,relation:known?(h.direction===c.direction?'same':'different'):'unknown',historicalDirection:h.direction,currentDirection:c.direction,historicalRate:known?h.rate:null,currentRate:known?c.rate:null,rateDifference:known&&Number.isFinite(h.rate)&&Number.isFinite(c.rate)&&Number.isFinite(c.rate-h.rate)?c.rate-h.rate:null,unit:known?h.unit:null,historicalStreakDays:known?h.streakDays:null,currentStreakDays:known?c.streakDays:null,historicalPriorDate:h.priorDate,currentPriorDate:c.priorDate,historicalObservationDate:h.observationDate,currentObservationDate:c.observationDate};
   });
-  return {indicatorId:r.indicatorId,domainId:r.domainId,label:r.label,points,historicalFirstMatchOffset:r.earliestMatchingOffset,currentFirstMatchOffset:n.earliestMatchingOffset};
+  return {indicatorId:r.indicatorId,domainId:r.domainId,label:r.label,points,distinctRates:distinctRatePairs(points),historicalFirstMatchOffset:r.earliestMatchingOffset,currentFirstMatchOffset:n.earliestMatchingOffset};
  });
  const groupChecks=[];
  for(const ids of groups.values())for(const [j,days] of EVENT_RISK_OFFSETS.entries()){
@@ -85,7 +111,7 @@ export function compareMarketCases(p,data,{consent=false,asOf}={}){
   // Preserve fixed display slots without reading any pre-2000 observation or fabricating a zero.
   const snapshots=scope.map(c=>byLabel.get(c.label)??{...c,indicators:CORE_INDICATORS.map(i=>({...i,status:'outside-research-period',sourceId:null,unit:null,latest:null,rawDirection:null,modelEligible:false}))});
   const rules=p.rules.map(rule=>{
-   const points=snapshots.map((s,j)=>{const i=s.indicators.find(x=>x.id===rule.indicatorId),state=i.status==='available-for-review'&&i.rawDirection!==null?(i.rawDirection===rule.direction?'match':'different'):'unknown';return {days:EVENT_RISK_OFFSETS[j],scope:scope[j].inScope?'in-scope':'outside-research-period',state,direction:i.status==='available-for-review'?i.rawDirection:null,sourceId:i.sourceId,unit:i.unit,rate:state==='unknown'?null:i.changePerCalendarDay,streakDays:state==='unknown'?null:i.streakCalendarDays,observationDate:i.latest?.observationDate??null,availableAt:i.latest?.availableAt??null,evidenceRef:i.latest?.evidenceRef??null};});
+   const points=snapshots.map((s,j)=>{const i=s.indicators.find(x=>x.id===rule.indicatorId),state=i.status==='available-for-review'&&i.rawDirection!==null?(i.rawDirection===rule.direction?'match':'different'):'unknown';return {days:EVENT_RISK_OFFSETS[j],scope:scope[j].inScope?'in-scope':'outside-research-period',state,direction:i.status==='available-for-review'?i.rawDirection:null,sourceId:i.sourceId,unit:i.unit,rate:state==='unknown'?null:i.changePerCalendarDay,streakDays:state==='unknown'?null:i.streakCalendarDays,priorDate:state==='unknown'?null:i.prior?.observationDate??null,observationDate:i.latest?.observationDate??null,availableAt:i.latest?.availableAt??null,evidenceRef:i.latest?.evidenceRef??null};});
    return {...rule,label:registry.get(rule.indicatorId).label,domainId:registry.get(rule.indicatorId).domainId,points,earliestMatchingOffset:points.find(x=>x.state==='match')?.days??null,state:points.at(-1).state};
   });
   const simultaneous=EVENT_RISK_OFFSETS.map((days,j)=>{const states=rules.map(r=>r.points[j].state);return {days,matched:states.filter(x=>x==='match').length,different:states.filter(x=>x==='different').length,unknown:states.filter(x=>x==='unknown').length,all:states.includes('unknown')?'unknown':states.every(x=>x==='match')?'match':'different'};});
