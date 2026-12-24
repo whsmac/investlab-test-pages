@@ -2,6 +2,7 @@ import {parseSharedCompose,forecastContextReference,forecastComposeText,forecast
 import {knowledgeKstDay} from './knowledge-drafts.mjs';
 
 const sourcePages=Object.freeze({'08':'market-research-overview.html','09':'pattern-research.html','10':'long-risk-research.html','14':'institution-outlook.html'});
+const restorableModules=new Set(['08','09','10']);
 const forecastPrefix='조회 조건 참조: ',researchPrefix='연구 조회 조건 참조: ';
 const referencePrefixes=['조회 조건 참조:','연구 조회 조건 참조:','이벤트 조회 조건 참조:'];
 const referenceLines=body=>typeof body==='string'&&body.length<=30000?body.split('\n').filter(l=>referencePrefixes.some(p=>l.trimStart().startsWith(p))):null;
@@ -17,7 +18,8 @@ export function privateQueryOrigin(hash){
  if(reference!==prefix+hash)return null;
  const description=forecast?forecastComposeText(forecast):researchComposeText(x.module,x.research);
  const exactHref=forecast?forecastReopenLink(reference):null;
- return {module:x.module,ticker:x.ticker,reference,description,href:exactHref||sourcePages[x.module],exact:!!exactHref};
+ const restoreControls=restorableModules.has(x.module);
+ return {module:x.module,ticker:x.ticker,reference,description,href:exactHref||sourcePages[x.module]+(restoreControls?hash:''),exact:!!exactHref,restoreControls};
 }
 
 export function readPrivateQueryReference(body,tickers){
@@ -77,4 +79,16 @@ export function exactPrivateResearchHistory(records,context,asOf){
   visit(r,1);
   return {...annotate(r),replies};
  });
+}
+
+// Restoration concerns public controls only; a canonical URL never asserts the
+// original source packet, hidden settings, actual data or results are identical.
+export function readPublicResearchReturn(module,hash){
+ if(!restorableModules.has(module))return null;
+ const x=parseSharedCompose(hash),origin=privateQueryOrigin(hash);
+ return x?.module===module&&origin?.restoreControls?{context:x.research,description:origin.description}:null;
+}
+export function publicResearchCoordinatesEqual(module,a,b){
+ const x=researchContextReference(module,a),y=researchContextReference(module,b);
+ return !!x&&x===y;
 }

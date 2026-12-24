@@ -175,7 +175,7 @@ document.getElementById('privateEventReturn')?.remove();
   const panel=document.createElement('div');panel.id='privateQueryReturn';panel.className='kc-notice';
   const condition=document.createElement('p');condition.style.whiteSpace='pre-wrap';condition.textContent=queryRef.description;
   const a=document.createElement('a');a.href=queryRef.href;a.target='_blank';a.rel='noopener noreferrer';a.referrerPolicy='no-referrer';
-  a.textContent=queryRef.exact?'선언된 예측 조회조건 다시 열기':'연구 화면 열기 · 위 조건 직접 설정';
+  a.textContent=queryRef.exact?'선언된 예측 조회조건 다시 열기':queryRef.restoreControls?'연구 화면 열기 · 공개 조회조건 적용':'연구 화면 열기 · 위 조건 직접 설정';
   a.style.cssText='display:flex;min-height:48px;align-items:center';
   panel.append(condition,a);$('selectedBody').after(panel);
  }

@@ -4,7 +4,7 @@ import {statementTracker} from './phase2-statement-dates.mjs';
 import {setResearchComposeSelection} from './shared-compose-selection.mjs';
 import {researchPeriodLabel} from '../analysis/phase2-common-contracts.mjs';
 import {renderOverviewCaseChooser} from './overview-case-detail-panel.mjs';
-import {describeOverviewPaths,buildOverviewPath,OVERVIEW_PERIODS,OVERVIEW_HISTORY_SESSIONS,overviewPeriodDisplay} from '../analysis/overview-continuous-path.mjs';
+import {describeOverviewPaths,buildOverviewPath,resolveOverviewPublicReturn,OVERVIEW_PERIODS,OVERVIEW_HISTORY_SESSIONS,overviewPeriodDisplay} from '../analysis/overview-continuous-path.mjs';
 import {MARKET_INDEX_NAMES} from '../analysis/market-overview.mjs';
 import {projectOverviewEvents} from '../analysis/overview-event-projection.mjs';
 import {currentOverviewEvents,subscribeOverviewEvents} from './overview-event-state.mjs';
@@ -34,7 +34,7 @@ function renderPathComparison(root,summary,horizon){
  }
  root.append(el('p','기준 종가를 포함한 중앙 경로 자체의 낙폭입니다. 개별 사례의 낙폭이나 예측 신뢰구간으로 해석할 수 없습니다. 같은 최댓값은 처음 나타난 지점을 표시합니다.'));
 }
-export function appendContinuousOverview(root,snapshot,{sample=false,signal}={}){
+export function appendContinuousOverview(root,snapshot,{sample=false,signal,onRestoreReady}={}){
  const area=el('section');area.id='moContinuous';area.append(el('h3','시장전망 · 관측과 과거 유사사례 중앙 경로'),el('p',(sample?'가상 예제 · 실제 시장 아님':'로컬 관측 · 원자료/공개시점 미검증')+' · '+MARKET_INDEX_NAMES[snapshot.ticker]+' · 기준 '+snapshot.asOf+' · '+num(snapshot.close)+' 포인트'));
  const controls=el('div');controls.className='overview-controls';
  const period=el('select');period.id='moContinuousPeriod';period.setAttribute('aria-label','미래 연구 기간');for(const [k,label] of Object.entries(OVERVIEW_PERIODS))period.append(new Option(overviewPeriodDisplay(k).text,k));
@@ -95,5 +95,11 @@ export function appendContinuousOverview(root,snapshot,{sample=false,signal}={})
   for(const m of r.profiles){const s=m.statistics,row=el('tr');row.dataset.moDistribution=m.id;row.dataset.statisticsStatus=s?'available':'unconfirmed';const values=s?[m.label,s.count,pct(s.mean),pct(s.median),pct(s.p10)+' ~ '+pct(s.p90),pct(s.minEnd)+' ~ '+pct(s.maxEnd),[s.up,s.flat,s.down].map(x=>share(x,s.count)).join(' / '),pct(s.maxRise)+' / '+pct(s.maxDrop),pct(s.worstDrawdown)+' / '+pct(s.medianDrawdown),share(s.events,s.count)]:[m.label+' · 분포 통계 미확인',m.count??'미확인',...Array(8).fill('미확인')];for(const val of values)row.append(el('td',String(val)));sb.append(row);}statsBody.append(st);renderOverviewCaseChooser(cases,snapshot,r,{sample});
  }
  period.onchange=history.onchange=render;render();
+ if(!sample&&onRestoreReady)onRestoreReady(x=>{
+  if(signal?.aborted)throw Error('현재 입력자료가 변경되었습니다.');
+  const next=resolveOverviewPublicReturn(snapshot,x);
+  period.value=next.period;history.value=String(next.historyCount);selections.clear();for(const id of next.modelIds)selections.add(id);render();
+  return '현재 입력자료에서 공개 조회조건을 적용했습니다. 원래 자료/결과 동일 여부는 확인되지 않았습니다.';
+ });
  return area;
 }

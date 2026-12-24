@@ -61,3 +61,16 @@ export function describeOverviewPaths(path){
  const widest=steps.reduce((a,b)=>!a||b.spread>a.spread?b:a,null);
  return {models,steps,widest,firstOpposing:steps.find(x=>x.opposing)??null};
 }
+
+// Restore only an exact existing snapshot coordinate, never a nearest period,
+// hidden model or sample substitution. Different source contents remain unverified.
+export function resolveOverviewPublicReturn(snapshot,x){
+ if(!x||snapshot?.ticker!==x.ticker||snapshot.asOf!==x.base)throw Error('기준 지수 또는 관측 종료일이 다릅니다.');
+ const period=Object.keys(OVERVIEW_PERIODS).find(k=>overviewPeriodDisplay(k).horizon===x.horizon);
+ if(!period)throw Error('후속 연구 기간 미지원');
+ for(const historyCount of OVERVIEW_HISTORY_SESSIONS){
+  const result=buildOverviewPath(snapshot,{period,historyCount,modelIds:x.models});
+  if(result.historyFrom===x.from&&result.historyCount===x.observations&&result.active.map(m=>m.id).sort().join(',')===[...x.models].sort().join(','))return {period,historyCount,modelIds:[...x.models]};
+ }
+ throw Error('관측 시작일·관측 수 또는 선택 모델이 현재 확보자료와 다릅니다.');
+}

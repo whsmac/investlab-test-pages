@@ -1,3 +1,4 @@
+import {mountPublicResearchReturn} from './public-research-return.mjs';
 import {setMarketResult} from './phase2-market-path-comparison.mjs';
 import {annualStructure,structuralPace,structuralBreadth} from '../analysis/phase2-structural-period-compare.mjs';
 import {mountOutlookGrounds} from './phase2-outlook-grounds.mjs';
@@ -210,3 +211,9 @@ compoundFile.onchange=async()=>{const file=compoundFile.files?.[0],token=++compo
  riskAdd(compoundOutput,'p','표본 내 동시 활성 횟수이며 확률이 아닙니다. 실제 자료·인과·독립성 미검증. 기존 전망값 유지.');
  }catch{if(token===compoundGeneration){compoundOutput.replaceChildren();compoundStatus.textContent='연결 보류: 자료 형식·지수·기준일·이용조건 확인';}}};
 reset();
+
+mountPublicResearchReturn('10',$('lsStatus'),x=>{
+ if(![...$('lsTicker').options].some(o=>o.value===x.ticker)||![...$('lsHorizon').options].some(o=>o.value===String(x.months)))throw Error('조회조건 미지원');
+ reset();$('lsTicker').value=x.ticker;$('lsDate').value=x.base;$('lsHorizon').value=String(x.months);clearResults();
+ return '지수·기준일·기간 적용 완료. 기존 지수수준·수익률 및 개인 자산 가정은 비웠습니다. 필요한 가정을 직접 입력해 계산하세요.';
+});

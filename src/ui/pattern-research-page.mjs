@@ -1,3 +1,4 @@
+import {mountPublicResearchReturn} from './public-research-return.mjs';
 import {showInputDifferences} from './pattern-input-differences.mjs';
 import {showSelectionChanges} from './pattern-selection-changes.mjs';
 import {readWarningWindow} from '../analysis/warning-window-reference.mjs';
@@ -1171,3 +1172,14 @@ import {POLICY_PATTERN,policyPattern} from '../analysis/phase2-policy-pattern.mj
   }catch(e){status.textContent=e.message;}
  };
 }
+
+mountPublicResearchReturn('09',$('question'),x=>{
+ const source=data?.series?.[x.ticker];
+ if(dataOrigin!=='local'||source?.status!=='ok')throw Error('해당 지수의 기존 로컬 시세 파일을 먼저 선택하세요.');
+ const next=patternWindowByDates(source.rows,x.from,x.base);
+ if(next.length!==x.window)throw Error('관측 수가 선언된 조회조건과 다릅니다.');
+ if(![...$('horizon').options].some(o=>o.value===String(x.horizon)))throw Error('후속 비교 기간 미지원');
+ clear();$('symbol').value=x.ticker;$('horizon').value=String(x.horizon);syncRange(next);sourceText();charts();
+ $('status').textContent='공개 조회조건 적용 · 나머지 분석 조건 확인 후 직접 분석하세요.';
+ return '지수·날짜·관측 수·후속 기간 적용 완료. 거리 기준 등 나머지 조건과 원본 동일 여부는 확인되지 않았습니다. 분석 버튼을 직접 누르세요.';
+});

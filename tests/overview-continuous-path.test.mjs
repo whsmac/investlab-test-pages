@@ -37,3 +37,12 @@ test('peak-to-trough is relative to the peak, zero is neutral and ties use the f
  delete a.medianPath[3];
  assert.deepEqual(buildOverviewPath(s).active.map(m=>m.id),['C']);
 });
+
+import {resolveOverviewPublicReturn} from '../src/analysis/overview-continuous-path.mjs';
+test('public overview return requires exact observed dates, count and available selected models',()=>{
+ const s=make(),x={ticker:'NDX',base:'2024-01-03',from:'2024-01-01',observations:3,horizon:20,models:['C']};
+ const next=resolveOverviewPublicReturn(s,x);assert.deepEqual(next,{period:'short',historyCount:5,modelIds:['C']});
+ const result=buildOverviewPath(s,next);assert.deepEqual(result.active.map(m=>m.id),['C']);assert.equal(result.historyCount,3);
+ for(const changed of [{ticker:'SPX'},{base:'2024-01-04'},{from:'2024-01-02'},{observations:2},{models:['B']}])assert.throws(()=>resolveOverviewPublicReturn(s,{...x,...changed}));
+ assert.deepEqual(resolveOverviewPublicReturn(s,{...x,models:[]}).modelIds,[]);
+});
