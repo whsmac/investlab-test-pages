@@ -1,4 +1,5 @@
 import {attachInlineResearch} from './phase2-inline-research.mjs';
+import {mountReadingPreference} from './phase2-reading-preference.mjs';
 // Navigate only to visible headings and named controls. Opening disclosures can clear other panels.
 function element(tag,text){
  const node=document.createElement(tag);
@@ -142,12 +143,7 @@ if(menu&&heading){
  const reading=element('div');
  reading.className='phase2-reading-actions';
  const zoom=action('본문 글자 키우기');
- zoom.setAttribute('aria-pressed','false');
- zoom.onclick=()=>{
-  const large=content.classList.toggle('phase2-large-text');
-  zoom.setAttribute('aria-pressed',String(large));
-  zoom.textContent=large?'기본 글자로 복원':'본문 글자 키우기';
- };
+ mountReadingPreference(content,zoom);
  reading.append(zoom);
  const draft=content.querySelector('#quickDraftBody');
  if(draft){

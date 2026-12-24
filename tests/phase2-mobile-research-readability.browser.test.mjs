@@ -34,6 +34,24 @@ test('mobile research navigation and quick entry have measurable readable text a
    assert.equal(await state(),prior,label);
   }
  }
+ if(width===390){
+  const key='investlab_phase2_reading_size_v1';
+  const zoom=()=>p.locator('.phase2-reading-actions [aria-pressed]');
+  const before=await p.evaluate(()=>JSON.stringify([Object.entries(localStorage),Object.entries(sessionStorage)]));
+  await zoom().tap();
+  assert.equal(await p.evaluate(k=>sessionStorage.getItem(k),key),'large');
+  await p.goto(origin+'/market-research-overview.html');
+  await zoom().waitFor();assert.equal(await zoom().getAttribute('aria-pressed'),'true');
+  await p.locator('.phase2-nav a[href="long-risk-research.html"]').tap();
+  await p.waitForURL(origin+'/long-risk-research.html');
+  await zoom().waitFor();assert.equal(await zoom().getAttribute('aria-pressed'),'true');
+  await p.reload();await zoom().waitFor();assert.equal(await zoom().getAttribute('aria-pressed'),'true');
+  await measure(p.locator('.phase2-content :is(p,details>summary,li,dt,dd):not(table *,svg *,dialog *,nav *):visible'),20,0,'large mode on reloaded screen');
+  await zoom().tap();assert.equal(await p.evaluate(k=>sessionStorage.getItem(k),key),null);
+  await p.goBack();await zoom().waitFor();assert.equal(await zoom().getAttribute('aria-pressed'),'false');
+  await p.goto(origin+'/knowledge-center.html');await zoom().waitFor();assert.equal(await zoom().getAttribute('aria-pressed'),'false');
+  assert.equal(await p.evaluate(()=>JSON.stringify([Object.entries(localStorage),Object.entries(sessionStorage)])),before);
+ }
  const s=p.locator('#quickResearchEntry');
  const storage=()=>p.evaluate(()=>JSON.stringify([Object.entries(localStorage),Object.entries(sessionStorage)]));
  const before=await storage();
