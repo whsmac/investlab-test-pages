@@ -77,3 +77,24 @@ test('3113 H.6 and TFF storage receipts are independent and never grant point-in
  }
  assert.equal(m2ReceiptText(null),null);
 });
+
+test('Muse 24 planned times are displayed only as dated schedule evidence; restricted sources remain held',()=>{
+ const h6=read('research/board-h6-m2-release-20261222-verified-20261223.json');
+ const v=view(plan,inventory,prior,receipt,h6);
+ assert.match(v.rows[1].evidence,/예정 발표·가용 시각 2026-12-22 13:00 ET.*실측 아님.*최초 이용 가능 시각 미확인/);
+ assert.match(v.rows[4].evidence,/예정 발표·가용 시각 2026-12-23 15:30 ET.*실측 아님.*최초 이용 가능 시각 미확인/);
+ assert.match(v.rows[0].policy,/내부 사용 한정.*복제 제한.*수집·저장 보류/);
+ assert.match(v.rows[3].policy,/자동 수집·DB 구축 금지.*Supabase 저장 보류/);
+ assert.match(v.rows[2].policy,/개인 비상업 오프라인/);
+ assert.ok(v.rows.every(x=>x.actualValue===null&&x.observedAsOf===null));
+ assert.equal(v.modelEligible,false);assert.equal(v.actualCollectionEnabled,false);assert.equal(v.recurringCollectionEnabled,false);
+ for(const [r,format] of [[h6,m2ReceiptText],[receipt,tffReceiptText]]){
+  assert.equal(r.publishedAt,null);assert.equal(r.verifiedAvailableAt,null);
+  assert.equal(r.historicalPointInTimeEligible,false);
+  for(const patch of [{at:'2026-12-24T13:00:00-05:00'},{basis:'verified'},{timezone:'Asia/Seoul'},{evidence:'unknown'}]){
+   const note=format({...r,scheduledAvailability:{...r.scheduledAvailability,...patch}});
+   assert.match(note,/예정 시각 근거 확인 불가/);assert.doesNotMatch(note,/예정 발표·가용 시각/);
+  }
+  const old={...r};delete old.scheduledAvailability;assert.doesNotMatch(format(old),/예정 발표·가용 시각/);
+ }
+});

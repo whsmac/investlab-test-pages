@@ -15,7 +15,7 @@
 |개발 완료 판정 400건 이상|357/587, 43건 부족|미충족|
 |핵심 수정요청 완료|[별도 목록](test-core-request-status.md) 잠정 73건 중 완료 56건, 미완료·보류 17건|미충족|
 |핵심 테스트 통과|[2866차 후보 7c0649f](research/residual-2867-event-review-20261224.md) · 후보 연결 시험 79개 파일 통과, 후속 공통 알림·기관 목록·회의·이벤트·간편 등록·그래프 검사 별도, 실기기 조작·서버 자동 관리 점검 잔여|부분 확인|
-|실데이터 읽기 전용 검증 완료|[3449차 읽기 전용 집계](research/residual-3449-market-events-data-20261224.md) · [지표별 상태](research/residual-2659-gates-20261223.md) · [M2 12월 22일 발표본 17행](research/board-h6-m2-release-20261222-verified-20261223.json) 및 [CFTC 12월 21일 관측 2행·증감 8항목](private-release-tff-20261224.json) 저장 대조, 최초 이용 가능 시각 미확인, HY 원본·권리 미확인, VIX 오프라인 한정, FINRA 이용권 확인 필요|미충족|
+|실데이터 읽기 전용 검증 완료|[3449차 읽기 전용 집계](research/residual-3449-market-events-data-20261224.md) · [지표별 상태](research/residual-2659-gates-20261223.md) · [M2 12월 22일 발표본 17행](research/board-h6-m2-release-20261222-verified-20261223.json) 및 [CFTC 12월 21일 관측 2행·증감 8항목](private-release-tff-20261224.json) 저장 대조, [Muse 24차 예정 시각 및 원천 권리](research/muse24-schedule-and-rights-20261224.md) 반영, 실측 최초 이용 가능 시각·실데이터 화면 대조는 잔여. HY/FINRA 허용 원본·경로 없음, VIX 오프라인 한정|미충족|
 
 [핵심 시험표](research/core-2866-candidate-20261224.csv)와 자동 판정 설정은 2866차 후보를 함께 가리킨다. 자동 판정은 후보 SHA, 요청별 분야와 ID, 연결 파일 및 실행 미확인 파일을 대조한다. 이후 코드의 개별 회귀 시험은 이 후보의 통과 근거에 합치지 않는다.
 
@@ -63,7 +63,7 @@
 
 ### 실데이터 확인
 
-M2·CFTC ES·NQ는 [저장 기록 표시](research/residual-3117-core-review-20261224.md)를 대조했다. 실제 수치의 읽기 전용 대조와 최초 가용 시각 확인은 남아 있다. 관측일을 최초 가용 시각으로 대체하지 않는다. 하이일드는 허용 원본 미확인, VIX는 오프라인 한정, 마진부채는 FINRA 이용권 확인 필요 상태를 유지한다. 이 문제들은 1단계 자료 재수집으로 해결되지 않는다. [1단계 재사용 원칙](DEVELOPMENT_HANDOFF.md)을 유지한다.
+M2·CFTC ES·NQ는 [저장 기록 표시](research/residual-3117-core-review-20261224.md)와 [Muse 24차 분담 결과](research/muse24-schedule-and-rights-20261224.md)를 대조한다. 해당 발표본의 예정 기준 가용 시각을 별도 기록·표시한다. 실제 수치의 읽기 전용 화면 대조와 실측 최초 가용 시각은 여전히 미확인으로 유지하며 관측일·예정 시각으로 실제 가용 시각을 대체하지 않는다. 하이일드 FRED/ICE 복제 제한과 FINRA 자동 수집·DB 구축 금지에 따라 서면 허가 또는 허용 경로 전까지 수집·저장 보류. VIX 개인 비상업 오프라인 한정 유지. 핵심 시험 후보는 실사용 준비 판정 시점에만 재고정한다. 1단계 자료 재수집으로 해결할 항목 없음. [1단계 재사용 원칙](DEVELOPMENT_HANDOFF.md)을 유지한다.
 
 [Muse 22차 대조와 P4·P5 항목별 재판정 조건](research/residual-2658-muse22-20261223.md) · [후보별 핵심 시험 목록](research/core-2815-candidate-20261224.csv)
 

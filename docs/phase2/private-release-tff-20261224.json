@@ -11,6 +11,12 @@
   "scheduleUrl": "https://www.cftc.gov/MarketReports/CommitmentsofTraders/ReleaseSchedule/index.htm",
   "archiveIndex": "https://www.cftc.gov/MarketReports/CommitmentsofTraders/HistoricalViewable/index.htm",
   "archiveLastListedObservation": "2026-12-16",
+  "scheduledAvailability": {
+    "at": "2026-12-23T15:30:00-05:00",
+    "timezone": "America/New_York",
+    "basis": "scheduled-not-observed",
+    "evidence": "Muse-24-20261224"
+  },
   "publishedAt": null,
   "verifiedAvailableAt": null,
   "historicalPointInTimeEligible": false,

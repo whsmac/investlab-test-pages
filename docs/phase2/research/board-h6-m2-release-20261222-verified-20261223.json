@@ -17,6 +17,12 @@
   "inserted": 1,
   "exactMatches": 1,
   "priorDocumentsUnchanged": true,
+  "scheduledAvailability": {
+    "at": "2026-12-22T13:00:00-05:00",
+    "timezone": "America/New_York",
+    "basis": "scheduled-not-observed",
+    "evidence": "Muse-24-20261224"
+  },
   "publishedAt": null,
   "verifiedAvailableAt": null,
   "historicalPointInTimeEligible": false,

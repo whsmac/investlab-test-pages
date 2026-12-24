@@ -118,3 +118,11 @@ test('846 Hansuk B excludes even well-formed legacy 13F records, including obser
  const legacy=row({routeId:'SEC-13F',sourceId:'SEC:13F',frequency:'quarterly',unit:'shares',subjectId:'fixture:security',sourceUrl:'https://www.sec.gov/fixture',observationStart:'2025-10-01',observationEnd:'2025-12-31'});
  for(const datasetClass of ['synthetic','observed']){const a=run([{...legacy,datasetClass}],{datasetClass});assert.equal(a.excluded['scope-excluded-13f'],1);assert.equal(a.eligible.length,0);assert.equal(a.actualCollectionEnabled,false);assert.equal(a.modelEligible,false);}
 });
+
+test('schedule-only H.6 and CFTC evidence never becomes an observed point-in-time input',()=>{
+ const common={datasetClass:'observed',rightsStatus:'a01-offline-point-in-time-confirmed',existingUpload:true,sourceIdentityVerified:true,rightsEvidenceRef:'fixture-attestation',publishedAt:null,verifiedAvailableAt:null,publicationVerified:false,firstAvailableVerified:false,collectedAt:'2026-12-24T23:59:00Z'};
+ const h6=official('M2-H6',{...common,officialSeriesCode:'H6/H6_M2/M2.M',observationStart:'2026-11-01',observationEnd:'2026-11-30',scheduledAvailability:{at:'2026-12-22T13:00:00-05:00',basis:'scheduled-not-observed'}});
+ const tff=official('CFTC-TFF-ES',{...common,observationStart:'2026-12-21',observationEnd:'2026-12-21',scheduledAvailability:{at:'2026-12-23T15:30:00-05:00',basis:'scheduled-not-observed'}});
+ const out=run([h6,tff],{datasetClass:'observed',asOf:'2026-12-25T00:00:00Z'});
+ assert.equal(out.eligible.length,0);assert.equal(out.excluded['unverified-publication-or-availability'],2);assert.equal(out.modelEligible,false);
+});
