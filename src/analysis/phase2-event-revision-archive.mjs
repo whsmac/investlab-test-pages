@@ -2,7 +2,8 @@
 // No database access, permission change, authenticated identity, or permanence claim.
 // A separately protected checkpoint is necessary to detect deletion of a valid suffix.
 import {reviewNotebook,NOTEBOOK_FORMAT} from './phase2-event-notebook.mjs';
-const FORMAT='INVESTLAB_EVENT_REVISION_ARCHIVE_V1';
+export const EVENT_REVISION_ARCHIVE_FORMAT='INVESTLAB_EVENT_REVISION_ARCHIVE_V1';
+const FORMAT=EVENT_REVISION_ARCHIVE_FORMAT;
 const requireValid=ok=>{if(!ok)throw Error('연구 판본 보존 이력 또는 기준점 불일치');};
 function canonical(v){
  if(Array.isArray(v))return v.map(canonical);
@@ -10,6 +11,7 @@ function canonical(v){
  return v;
 }
 const json=v=>JSON.stringify(canonical(v));
+export const revisionArchiveBodyText=row=>json({ordinal:row.ordinal,number:row.number,previousHash:row.previousHash,entry:row.entry});
 async function sha(value){
  const b=await globalThis.crypto.subtle.digest('SHA-256',new TextEncoder().encode(json(value)));
  return Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,'0')).join('');

@@ -1,3 +1,4 @@
+import {mountEventRevisionStore} from './phase2-event-revision-store-panel.mjs';
 import {mountNotebookEvidenceReview} from './phase2-notebook-evidence-review.mjs';
 import {REGISTER_FORMAT,readNumberRegister} from '../analysis/notebook-number-register.mjs';
 import {mountNumberRegister} from './notebook-number-register-panel.mjs';
@@ -18,8 +19,10 @@ let packet=emptyNotebook(),event=null,observations=null,epoch=0,view=null,draftT
 let attachmentDraft=null,attachmentEpoch=0;
 const summaryListeners=new Set();
 export function onNotebookSummaryChange(listener){summaryListeners.add(listener);return ()=>summaryListeners.delete(listener);}
-function emitSummaryChange(){evidenceReview.update(view?.records??[], $('nbConsent').checked);renderFollowOverview();renderHistoricalArchive();renderNotebookMeeting();for(const listener of summaryListeners)listener();}
+function emitSummaryChange(){serverArchive.refresh();evidenceReview.update(view?.records??[], $('nbConsent').checked);renderFollowOverview();renderHistoricalArchive();renderNotebookMeeting();for(const listener of summaryListeners)listener();}
 const opts=()=>({consent:$('nbConsent').checked,asOf:new Date().toISOString()});
+const serverArchive=mountEventRevisionStore($('nbSummary'),{getPacket:()=>structuredClone(packet),restorePacket:p=>{reviewNotebook(p,opts());packet=p;++epoch;wipeDraft();refresh();},localConsent:()=>$('nbConsent').checked,localEpoch:()=>epoch,hasDraft:()=>manualDraftPending()});
+$('nbConsent').addEventListener('change',()=>serverArchive.refresh());
 let marketInputs=()=>[];
 const overview=document.createElement('details');
 overview.id='nbFollowOverview';overview.style.overflowWrap='anywhere';
