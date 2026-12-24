@@ -116,7 +116,21 @@ class CandidateDraft(unittest.TestCase):
         with self.assertRaises(ValueError):
             draft(*args, {"one"})
         files = {"one", "tests/phase2-warning-regime.test.mjs", "tests/warning-review.browser.test.mjs"}
+        with self.assertRaisesRegex(ValueError, "warning-window-reference"):
+            draft(*args, files)
+        files.add("tests/warning-window-reference.test.mjs")
         row, = draft(*args, files)
+        self.assertEqual(set(row[-1].split()), files)
+
+    def test_pattern_experiments_require_calculation_and_browser_checks(self):
+        from phase2_candidate_draft import ADDITIONS, draft
+        args = ("b"*40, [("패턴", "19")], [["a"*40, "패턴", "19", "one", "", ""]])
+        files = {"one"} | {f"tests/{name}.test.mjs" for name in ADDITIONS["19"]}
+        for name in ("phase2-pattern-experiments", "pattern-advanced-factors.browser"):
+            with self.subTest(name=name), self.assertRaisesRegex(ValueError, name):
+                draft(*args, files - {f"tests/{name}.test.mjs"})
+        row, = draft(*args, files)
+        self.assertEqual(row[3:5], ["", ""])
         self.assertEqual(set(row[-1].split()), files)
 
     def test_no_unpinned_branch_or_short_id(self):
