@@ -1,3 +1,4 @@
+import {mountSepRevisionHistory} from './phase2-sep-revision-history-panel.mjs';
 import {officialSepTable1,SEP_METRICS} from '../analysis/phase2-official-sep-table1.mjs';
 const add=(parent,tag,value='')=>{const node=document.createElement(tag);node.textContent=value;parent.append(node);return node;};
 export function mountOfficialSep(tab,anchor){
@@ -6,6 +7,7 @@ export function mountOfficialSep(tab,anchor){
  add(panel,'p','연준 참가자 전망 중앙값이며 위원회 확정 계획·주가지수 전망·실제 성과가 아닙니다. 공표문 명시 시각 기준이며 실제 최초 게시 시각은 미확인입니다.');
  const label=add(panel,'label','연구 기준시각 (UTC ISO) '),cutoff=add(label,'input');cutoff.type='text';cutoff.value=new Date().toISOString();cutoff.autocomplete='off';
  const root=add(panel,'div');root.setAttribute('aria-live','polite');
+ mountSepRevisionHistory(panel,tab,cutoff);
  const fmt=v=>v===null?'미제공':Array.isArray(v)?v.map(x=>x.toFixed(1)).join('~'):v.toFixed(1);
  function render(){
   panel.hidden=!['comparison','monetary','collection','performance'].includes(tab.value);

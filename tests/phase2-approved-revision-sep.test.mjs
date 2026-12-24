@@ -47,3 +47,38 @@ test('official PDF SHA, 72 original cells cross-match, no future inclusion and n
  assert.equal(both[1].targets.find(x=>x.metric==='real_gdp'&&x.target==='2026').change,0.6);
  const bad=structuredClone(json);bad.releases[1].rows[1].cells[0]='2.0';assert.throws(()=>officialSepTable1(opts.asOf,{packet:bad}));
 });
+
+import {approvedSepArchiveRows,restoreApprovedSepArchive,SEP_ARCHIVE_ID} from '../src/analysis/phase2-sep-revision-archive.mjs';
+import {readApprovedSepArchive} from '../src/ui/phase2-sep-revision-server-read.mjs';
+test('approved SEP append-only checkpoint, exact 2 revisions, date cutoff and tampering',async()=>{
+ const rows=revisionInsertRows(await approvedSepArchiveRows(),owner,SEP_ARCHIVE_ID);
+ assert.equal(rows[0].row_hash,'26bfcf04a92b829542e9440e485b2094655340e3f755dda21fd3724ae43fa912');
+ assert.equal(rows[1].row_hash,'1121bf67397d5d77408cc6764f1d358b8c9db245efa4e383598c5c7930884677');
+ assert.equal(rows[1].previous_hash,rows[0].row_hash);
+ const at=asOf=>restoreApprovedSepArchive(rows,{owner,asOf});
+ assert.equal((await at('2026-09-16T17:59:59Z')).releases.length,0);
+ assert.equal((await at('2026-12-09T18:59:59Z')).releases.length,1);
+ const result=await at('2026-12-09T19:00:00Z');
+ assert.equal(result.releases.length,2);assert.equal(result.storedCount,2);assert.equal(result.firstAvailableVerified,false);
+ assert.deepEqual(result.releases.map(r=>r.targets.find(t=>t.metric==='federal_funds'&&t.target==='2027').median),[4.1,4.6]);
+ for(const bad of [rows.slice(0,1),[rows[1],rows[0]],[...rows,rows[1]],rows.map(r=>({...r,user_id:'other'})),rows.map(r=>({...r,archive_id:'other'})),rows.map(r=>({...r,body_text:r.body_text+' '})),rows.map(r=>({...r,previous_hash:null})),rows.map(r=>({...r,row_hash:'0'.repeat(64)}))]){
+  await assert.rejects(restoreApprovedSepArchive(bad,{owner,asOf:opts.asOf}));
+ }
+});
+test('SEP read only exact owner and archive; rejects missing, extra, stale, anonymous and changed session',async()=>{
+ const rows=revisionInsertRows(await approvedSepArchiveRows(),owner,SEP_ARCHIVE_ID);
+ let response=rows,ident=owner,active=true,anonymous=false,changed=false,queried=0;
+ const mock={auth:{getUser:async()=>({data:{user:{id:ident,is_anonymous:anonymous}}})},from(table){
+  assert.equal(table,EVENT_ARCHIVE_TABLE);const filters={};queried++;
+  return {select(fields){assert.equal(fields,'user_id,archive_id,ordinal,row_key,previous_hash,row_hash,body_text');return this;},
+   eq(k,v){filters[k]=v;return this;},order(k,v){assert.equal(k,'ordinal');assert.deepEqual(v,{ascending:true});return this;},
+   limit:async n=>{assert.equal(n,3);assert.deepEqual(filters,{user_id:owner,archive_id:SEP_ARCHIVE_ID});if(changed)ident='other';return {data:response};}};
+ }};
+ const read=()=>readApprovedSepArchive(mock,{asOf:opts.asOf,isCurrent:()=>active});
+ assert.equal((await read()).storedCount,2);assert.equal(queried,1);
+ response=[];await assert.rejects(read());response=[...rows,rows[0]];await assert.rejects(read());
+ response=rows;active=false;await assert.rejects(read());active=true;
+ anonymous=true;await assert.rejects(read());anonymous=false;
+ changed=true;await assert.rejects(read());
+ assert.equal(queried,4);
+});
