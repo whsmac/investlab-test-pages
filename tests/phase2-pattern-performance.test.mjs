@@ -1,0 +1,34 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {reviewSavedPatterns} from '../src/analysis/phase2-pattern-performance.mjs';
+import {sampleArchive as sample,day} from './pattern-performance-fixture.mjs';
+const opts={consent:true,through:day(60)};
+test('19-18 separate absent matches, small cohorts, no outcomes and unfinished paths',()=>{
+ const files=[sample({n:0}),sample({start:1,n:2}),sample({start:2,steps:0}),sample({start:3,steps:2,saved:2})];
+ const x=reviewSavedPatterns(files,opts);
+ assert.deepEqual(x.rows.map(r=>r.status),['none','few','missing','partial']);
+ assert.equal(x.comparison,'unavailable');assert.equal(x.mae,null);
+ assert.ok(x.rows.every(r=>r.score===null));
+});
+test('19-18 one score per baseline, no lookahead across save dates or overlapping outcome windows',()=>{
+ const a=sample({saved:9});
+ a.episodeHistory.unshift(sample({steps:2,saved:2}).episodeHistory[0]);
+ const before=reviewSavedPatterns([a],{...opts,through:day(6)});
+ assert.equal(before.rows[0].observed,2);assert.equal(before.eligible,0);
+ const x=reviewSavedPatterns([sample({start:5,actual:-1}),sample({start:1}),a],opts);
+ assert.deepEqual(x.rows.map(r=>r.status),['included','overlap','included']);
+ assert.equal(x.eligible,2);assert.equal(x.matched,1);assert.equal(x.comparison,'equal');
+ assert.ok(Math.abs(x.mae-2)<1e-8);
+ assert.equal(x.modelEligible||x.alertEnabled||x.firstAvailableVerified,false);
+});
+test('19-18 compare absolute endpoint error with zero change, never promote',()=>{
+ for(const [actual,expected] of [[3,'lower'],[-3,'higher'],[1,'equal']]){
+  const x=reviewSavedPatterns([sample({actual})],opts);
+  assert.equal(x.comparison,expected);assert.equal(x.independentlyVerified,false);
+ }
+});
+test('19-18 reject mismatched, duplicate, future and modified archives',()=>{
+ const a=sample(),bad=sample();bad.episodeHistory[0].observations[4].actual=99;
+ for(const xs of [[a,a],[a,sample({start:2,ticker:'SPX'})],[sample({start:62})],[bad],[]])assert.throws(()=>reviewSavedPatterns(xs,opts));
+ assert.throws(()=>reviewSavedPatterns([a],{through:day(5)}));
+});

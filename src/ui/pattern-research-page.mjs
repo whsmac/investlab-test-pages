@@ -580,7 +580,7 @@ $('analyze').onclick=()=>{if(!data)return;if(pendingDates()){previewDates();$('w
  const maPeriods=$('maProfile').value==='requested'?REQUESTED_MA_PERIODS:MA_PERIODS;
  features=buildTechnicalFeatures(s.rows.slice(0,range.endIndex+1),{includeVolume:s.priceBasis!=='index_close',maPeriods:RESEARCH_MA_PERIODS});const opts={maPeriods,asOf:range.end,queryEnd:range.end,priceBasis:s.priceBasis,window:range.length,horizon:Number($('horizon').value),crashThresholdPct:Number($('threshold').value),method:$('method').value,searchFrom:cutoff(),features,displayCount:Number($('caseCount').value)};
  const r=prepareResearchView(data,sym,opts);full=r;trackingConfig=currentTrackingConfig();previewDates();setFormationEvidenceContext(r,sym);renderFormation(s,sym);contextOptions();patternExportOptions();
- const labels={RESEARCH_ONLY:'과거 사례 분석 완료 · 연구용',INSUFFICIENT_MATCHES:'유사 사례 부족 · 집계 통계 보류',INSUFFICIENT_HISTORY:'시세 이력 부족',MISSING_QUERY_SESSIONS:'현재 관측 구간 시세 누락',STALE_HISTORY:'시세 지연 · 분석 보류',UNAVAILABLE:'해당 종목 시세 확보 실패'};
+ const labels={RESEARCH_ONLY:'과거 사례 분석 완료 · 연구용',INSUFFICIENT_MATCHES:r.matches?.length?'유사 사례 부족 · 집계 통계 보류':'유사 사례 없음 · 집계 통계 보류',INSUFFICIENT_HISTORY:'시세 이력 부족',MISSING_QUERY_SESSIONS:'현재 관측 구간 시세 누락',STALE_HISTORY:'시세 지연 · 분석 보류',UNAVAILABLE:'해당 종목 시세 확보 실패'};
  $('status').textContent=labels[r.status]||'분석 보류';if(!['RESEARCH_ONLY','INSUFFICIENT_MATCHES'].includes(r.status)){charts();if(rangeReanalysis&&advancedActive)$('advancedFactorRun').click();return;}
  cases=r.matches.map((m,i)=>({...m,id:String(i+1),color:PATTERN_COLORS[i]}));for(const c of cases)caseButton($('topCases'),c);
  partialOptions=opts;$('partialNote').textContent='상세 부분구간을 열 때 계산합니다.';$('topCaseTitle').textContent='선택 '+$('caseCount').value+'건 중 실제 '+r.matches.length+'건';
