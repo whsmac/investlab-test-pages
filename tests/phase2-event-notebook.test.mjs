@@ -908,3 +908,48 @@ test('23-68 six permanent research numbers point to the original and revised ent
  }
  assert.equal(expected.size,p.entries.length);
 });
+
+import {eventResearchNumber,readEventResearchNumber,parseMarketEventResearchLink,marketEventResearchLink,findVisibleEventResearchNumber} from '../src/analysis/phase2-event-research-identity.mjs';
+test('23-93 existing six event notebook numbers survive exact cross-screen identity encoding, including revisions',()=>{
+ const packet=JSON.parse(readStoredNotebook(new URL('../docs/phase2/research/policy-alternatives-notebook-20261223.json',import.meta.url),'utf8'));
+ const prior=JSON.parse(readStoredNotebook(new URL('../docs/phase2/research/policy-research-numbers-20261224.json',import.meta.url),'utf8'));
+ const o={consent:true,asOf:'2026-12-24T00:00:00Z'},records=reviewNotebook(packet,o).records;
+ assert.equal(records.length,6);
+ for(const r of records){
+  const fixed=prior.rows.find(x=>x.researchId===r.id);
+  assert.equal(eventResearchNumber(r.event),fixed.number);
+  assert.deepEqual(readEventResearchNumber(fixed.number),r.event);
+  assert.equal(r.versions.length,2);
+  const result=notebookReferenceRecall(records,r.event,o);
+  assert.equal(result.eventResearchNumber,fixed.number);
+  assert.ok(result.items.every(x=>x.eventResearchNumber===eventResearchNumber(x.event)));
+  assert.equal(eventSourceReview(records,r.event,o).eventResearchNumber,fixed.number);
+  assert.equal(notebookReferenceRecall(records,r.event).eventResearchNumber,undefined);
+ }
+});
+test('23-93 shared market links support old links and exact new number; conflicting identities fail closed',()=>{
+ const events=[
+  {id:'DD-2024-01-05',kind:'decline',date:'2024-01-05',key:'NDX|DD-2024-01-05'},
+  {id:'UP-2024-01-05',kind:'surge',date:'2024-01-05',key:'NDX|UP-2024-01-05'},
+  {id:'MA-2024-01-05',kind:'weekly_below',date:'2024-01-05',key:'NDX|MA-2024-01-05'}
+ ];
+ for(const e of events){
+  const number=eventResearchNumber({ticker:'NDX',id:e.id,date:e.date}),link=marketEventResearchLink('NDX',e),hash=link.split('#')[1],p=parseMarketEventResearchLink(hash);
+  assert.equal(p.number,number);assert.equal(p.date,e.date);assert.equal(p.id,e.id);
+  assert.equal(findVisibleEventResearchNumber(number,'NDX',events),e);
+  assert.equal(findVisibleEventResearchNumber(number,'SPX',events),null);
+  assert.equal(findVisibleEventResearchNumber(number,'NDX',events.filter(x=>x!==e)),null);
+  const legacy=new URLSearchParams(hash);legacy.delete('number');assert.deepEqual(parseMarketEventResearchLink(legacy.toString()),p);
+  for(const [key,value] of [['number',number.replace('NDX','SPX')],['mode','wrong'],['ticker','SPX'],['event','DD-2024-03-04']]){
+   const bad=new URLSearchParams(hash);bad.set(key,value);assert.throws(()=>parseMarketEventResearchLink(bad.toString()));
+  }
+  assert.throws(()=>parseMarketEventResearchLink(hash+'&number='+encodeURIComponent(number)));
+  assert.throws(()=>findVisibleEventResearchNumber(number,'NDX',[e,e]));
+ }
+ const complex={ticker:'NDX',date:'2024-01-05',id:'MAS-NDX-ma-pair-20/50-2024-01-05-up'};
+ assert.deepEqual(readEventResearchNumber(eventResearchNumber(complex)),complex);
+ assert.throws(()=>readEventResearchNumber(eventResearchNumber(complex).replace('%2F','%2f')));
+ assert.throws(()=>readEventResearchNumber('EVR/NDX/2024-01-05/%bad'));
+ assert.throws(()=>marketEventResearchLink('NDX',{...events[0],date:'2024-01-06'}));
+ assert.equal(parseMarketEventResearchLink('#compose=12'),null);
+});

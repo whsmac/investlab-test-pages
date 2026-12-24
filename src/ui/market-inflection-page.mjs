@@ -1,3 +1,4 @@
+import {parseMarketEventResearchLink} from '../analysis/phase2-event-research-identity.mjs';
 import {statementTracker} from './phase2-statement-dates.mjs';
 import {researchIndexLabel} from './phase2-research-display.mjs';
 import {MARKET_INDEX_NAMES} from '../analysis/market-overview.mjs';
@@ -17,14 +18,13 @@ import {readResearchBundle,eventEnvironment,BUNDLE_FORMAT} from '../analysis/loc
 const $=id=>document.getElementById(id);let data=null,generation=0,bundle=null;
 let linkedEvent=null;
 function readEventLink(){
- const p=new URLSearchParams(location.hash.slice(1)),ticker=p.get('ticker'),id=p.get('event'),mode=p.get('mode');
- if(!p.has('event'))return;
- const invalidKeys=[...p.keys()].some(k=>!['ticker','mode','event'].includes(k))||['ticker','mode','event'].some(k=>p.getAll(k).length!==1);
- const prefixes={decline:'DD-',surge:'UP-',weekly:'MA-'},prefix=Object.hasOwn(prefixes,mode)?prefixes[mode]:null;
- if(invalidKeys||!['NDX','SPX'].includes(ticker)||!prefix||!id.startsWith(prefix)||!/^\d{4}-\d{2}-\d{2}$/.test(id.slice(3))||!Number.isFinite(Date.parse(id.slice(3)))||new Date(Date.parse(id.slice(3))).toISOString().slice(0,10)!==id.slice(3)){
-  linkedEvent={invalid:true};$('linkedEventClear').hidden=false;$('linkedEventStatus').textContent='사건 연결 식별자 오류 · 자동 선택하지 않습니다';return;
+ try {
+  const e=parseMarketEventResearchLink(location.hash);if(!e)return;
+  linkedEvent=e;$('ticker').value=e.ticker;$('mode').value=e.mode;
+  $('linkedEventStatus').textContent='연결 요청 '+researchIndexLabel(e.ticker)+' · '+e.id+' · 사건 연구번호 (로컬): '+e.number+' · 동일 공개 연구자료를 직접 불러오세요 (자동 수집 없음)';$('linkedEventClear').hidden=false;
+ }catch{
+  linkedEvent={invalid:true};$('linkedEventClear').hidden=false;$('linkedEventStatus').textContent='사건 연결 식별자 오류 · 자동 선택하지 않습니다';
  }
- linkedEvent={ticker,mode,id};$('ticker').value=ticker;$('mode').value=mode;$('linkedEventStatus').textContent='연결 요청 '+researchIndexLabel(ticker)+' · '+id+' · 동일 공개 연구자료를 직접 불러오세요 (자동 수집 없음)';$('linkedEventClear').hidden=false;
 }
 function clearEventLink(){linkedEvent=null;$('linkedEventStatus').textContent='';$('linkedEventClear').hidden=true;}
 function selectLinked(items,show,normal){
@@ -34,7 +34,7 @@ function selectLinked(items,show,normal){
  if(data?.local||$('ticker').value!==e.ticker||$('mode').value!==e.mode){$('linkedEventStatus').textContent='연결 대상 '+e.id+' · 자료 유형 또는 지수 불일치 · 자동 선택 보류';return;}
  const item=items.find(x=>x.event.id===e.id);
  if(!item){$('linkedEventStatus').textContent='연결 대상 '+e.id+' · 입력 자료에서 미확보 · 다른 사건으로 대체하지 않습니다';return;}
- show(item);$('linkedEventStatus').textContent='연결 대상 '+e.id+' · 동일 식별자 후보 표시 (원본 버전 및 독립 검증 별도) · 사건 참조 '+eventAnchorKey(e.ticker,e.id);
+ show(item);$('linkedEventStatus').textContent='연결 대상 '+e.id+' · 동일 식별자 후보 표시 (원본 버전 및 독립 검증 별도) · 사건 참조 '+eventAnchorKey(e.ticker,e.id)+' · 사건 연구번호 (로컬): '+e.number;
 }
 $('linkedEventClear').onclick=()=>{clearEventLink();if(data)render();};
 readEventLink();

@@ -43,12 +43,8 @@ const researchEventDay=d=>day(d)&&d>='2000-01-01';
 const domains=new Set(RISK_DOMAINS.map(d=>d.id));
 const clone=v=>JSON.parse(JSON.stringify(v));
 function https(s){try{const u=new URL(s);return typeof s==='string'&&s.length<=1000&&u.protocol==='https:'&&!u.username&&!u.password;}catch{return false;}}
-// A reversible, collision-free local number from the complete candidate tuple.
- // Does not authenticate the source, represent a real-world permanent event registry, or change legacy IDs.
-export function notebookEventResearchNumber(event){
- req(event&&isLocalResearchCandidateId(event.id,{ticker:event.ticker,date:event.date})&&['NDX','SPX'].includes(event.ticker)&&researchEventDay(event.date),'선택 사건 식별/연구기간 오류 (2000년 이후)');
- return 'EVR/'+event.ticker+'/'+event.date+'/'+encodeURIComponent(event.id);
-}
+import {eventResearchNumber as notebookEventResearchNumber} from './phase2-event-research-identity.mjs';
+export {notebookEventResearchNumber};
 export function notebookAuthorNotes(record){
  return record.versions.filter(v=>v.noteRef).map(v=>({version:v.version,recordedAt:v.recordedAt,...clone(v.noteRef),sourceVerified:false,modelEligible:false}));
 }
@@ -98,14 +94,14 @@ export function notebookReferenceRecall(records,event,{consent=false,includeSele
   const accepts=domain=>relation!=='domain'||anchor.has(domain);
   for(const v of other.versions){
    const n=v.noteRef;
-   if(n&&['hypothesis','counter-evidence-claim'].includes(n.kind)&&accepts(n.domainId))items.push({relation,researchId:other.id,event:clone(other.event),title:other.title,version:v.version,recordedAt:v.recordedAt,kind:n.kind,domainId:n.domainId??null,text:n.text,relatedDate:n.relatedDate??null,category:'author-note'});
+   if(n&&['hypothesis','counter-evidence-claim'].includes(n.kind)&&accepts(n.domainId))items.push({relation,researchId:other.id,eventResearchNumber:other.eventResearchNumber,event:clone(other.event),title:other.title,version:v.version,recordedAt:v.recordedAt,kind:n.kind,domainId:n.domainId??null,text:n.text,relatedDate:n.relatedDate??null,category:'author-note'});
    if(relation==='selected'&&!includeSelectedEvidence)continue;
-   for(const e of v.evidence)if((e.claimType==='hypothesis'||e.stance==='contradicts')&&accepts(e.domainId))items.push({relation,researchId:other.id,event:clone(other.event),title:other.title,version:v.version,recordedAt:v.recordedAt,kind:e.claimType==='hypothesis'&&e.stance==='contradicts'?'both':e.claimType==='hypothesis'?'hypothesis':'counter-evidence',domainId:e.domainId,text:e.claim,category:'source-claim',stance:e.stance,evidenceId:e.id,sourceUrl:e.sourceUrl,sourceVersion:e.sourceVersion,publishedAt:e.publishedAt,availableAt:e.availableAt});
+   for(const e of v.evidence)if((e.claimType==='hypothesis'||e.stance==='contradicts')&&accepts(e.domainId))items.push({relation,researchId:other.id,eventResearchNumber:other.eventResearchNumber,event:clone(other.event),title:other.title,version:v.version,recordedAt:v.recordedAt,kind:e.claimType==='hypothesis'&&e.stance==='contradicts'?'both':e.claimType==='hypothesis'?'hypothesis':'counter-evidence',domainId:e.domainId,text:e.claim,category:'source-claim',stance:e.stance,evidenceId:e.id,sourceUrl:e.sourceUrl,sourceVersion:e.sourceVersion,publishedAt:e.publishedAt,availableAt:e.availableAt});
   }
  }
  const order={selected:0,direct:1,domain:2};
  items.sort((a,b)=>order[a.relation]-order[b.relation]||b.event.date.localeCompare(a.event.date)||a.researchId.localeCompare(b.researchId)||a.version-b.version||(a.evidenceId??'').localeCompare(b.evidenceId??''));
- return {...blank,sourceSummary:referenceSourceSummary(items),status:items.length?'matched':'no-reference-items',researchId:r.id,items,counts:{selected:items.filter(x=>x.relation==='selected').length,direct:items.filter(x=>x.relation==='direct').length,domain:items.filter(x=>x.relation==='domain').length,authorNotes:items.filter(x=>x.category==='author-note').length,sourceClaims:items.filter(x=>x.category==='source-claim').length}};
+ return {...blank,sourceSummary:referenceSourceSummary(items),status:items.length?'matched':'no-reference-items',researchId:r.id,eventResearchNumber:r.eventResearchNumber,items,counts:{selected:items.filter(x=>x.relation==='selected').length,direct:items.filter(x=>x.relation==='direct').length,domain:items.filter(x=>x.relation==='domain').length,authorNotes:items.filter(x=>x.category==='author-note').length,sourceClaims:items.filter(x=>x.category==='source-claim').length}};
 }
 export function notebookRecordProgress(record,{observationCount=0}={}){
  req(record&&Array.isArray(record.versions)&&Array.isArray(record.evidence)&&['active','completed'].includes(record.status)&&Number.isInteger(observationCount)&&observationCount>=0,'연구 진행 상태 형식 오류');
@@ -820,7 +816,7 @@ export function eventSourceReview(records,event,{consent=false}={}){
   availableAt:e.availableAt,chronology:claimChronology(e,v,event)
  })));
  const references=notebookAuthorNotes(r).filter(n=>n.kind==='reference');
- return {researchId:r.id,title:r.title,notes,references,claims,sourceVerified:false,impactVerified:false};
+ return {researchId:r.id,eventResearchNumber:r.eventResearchNumber,title:r.title,notes,references,claims,sourceVerified:false,impactVerified:false};
 }
 
 // Read-only overview for reviewed notes. A price date never identifies a note.

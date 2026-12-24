@@ -1,3 +1,4 @@
+import {marketEventResearchLink,eventResearchNumber,findVisibleEventResearchNumber} from '../analysis/phase2-event-research-identity.mjs';
 import {showDerivativePairs,forecastIssues,mountSixHorizons} from './forecast-derivative-pairs.mjs';
 import {showAuditList,showAuditRows} from './directional-audit-list.mjs';
 const byTarget={field:'목표일',value:r=>r.targetDate};
@@ -342,6 +343,7 @@ function clearReferenceNotebook(resetConsent=false){const wasFiltered=$('feDomai
 $('feNoteConsent').onchange=()=>clearReferenceNotebook();$('feNoteClear').onclick=()=>clearReferenceNotebook(true);
 $('feNoteFile').onchange=async()=>{const file=$('feNoteFile').files[0];clearReferenceNotebook();const token=referenceEpoch;try{if(!file||file.size>4000000||!packet||!$('fvConsent').checked||!$('feNoteConsent').checked)throw Error('예측자료 및 연구노트 로컬 이용 동의, 4MB 이하 파일 필요');const p=JSON.parse(await file.text());if(token!==referenceEpoch||!$('feNoteConsent').checked||!$('fvConsent').checked)return;const o={consent:true,asOf:new Date().toISOString()};if(p?.format===NOTEBOOK_HISTORICAL_ARCHIVE_FORMAT){reviewNotebookHistoricalArchive(p,o);referenceRecords=reviewNotebook(p.packet,o).records;}else referenceRecords=reviewNotebook(p,o).records;referenceDomains=notebookDeclaredDomainIndex(referenceRecords,{consent:true});$('feDomain').disabled=false;refreshReferenceNotebook();}catch(e){if(token===referenceEpoch)$('feNoteStatus').textContent='연구노트 연결 보류: '+e.message;}};
 function clearEvents(){
+ $('feResearchNumber').value='';$('feResearchStatus').textContent='';$('feResearchNumber').disabled=true;$('feResearchFind').disabled=true;
  ++eventEpoch;anchors=[];eventView=null;eventWarning='';
  $('feFile').value='';$('feStatus').textContent='이벤트 자료 미연결';$('feSelected').replaceChildren();$('feSelected').disabled=true;
  $('feDetail').replaceChildren();$('feErrors').replaceChildren();refreshReferenceNotebook();
@@ -359,10 +361,23 @@ function selectEventDate(){
  }
  eventDetail();
 }
+$('feResearchFind').onclick=()=>{
+ const status=$('feResearchStatus');
+ if(!eventView||!$('fvConsent').checked){status.textContent='이벤트 자료 연결 필요';return;}
+ try{
+  const event=findVisibleEventResearchNumber($('feResearchNumber').value.trim(),$('fvTicker').value,eventView.events);
+  if(!event){status.textContent='현재 조회 범위에서 동일 연구번호 미확보 · 기존 사건 선택 유지';return;}
+  $('feSelected').value=event.key;selectEventDate();
+  status.textContent='동일 연구번호 선택 · '+event.date+' · 로컬 참조';
+ }catch{status.textContent='연구번호 형식 또는 중복 오류 · 기존 사건 선택 유지';}
+};
+$('feResearchNumber').oninput=()=>{$('feResearchStatus').textContent='';};
+$('feResearchNumber').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('feResearchFind').click();}};
 function eventDetail(){
  const root=$('feDetail');root.replaceChildren();syncEventMarkers();updateForecastCompose();refreshReferenceNotebook();
  const e=eventView?.events.find(x=>x.key===$('feSelected').value);if(!e)return;
  line(root,'p',e.number+'. '+eventNames[e.kind]+' · '+e.id);
+ line(root,'p','사건 연구번호 (로컬): '+eventResearchNumber({ticker:$('fvTicker').value,id:e.id,date:e.date})).style.overflowWrap='anywhere';
  const late=e.confirmationDate>eventView.through;
  if(late)line(root,'p','조회 종료 후 확인된 사건 · 당시에는 미확정');
  if(e.sourceAsOf>eventView.through)line(root,'p','조회 종료 후 자료로 사후 대조 · 당시 공개 여부 미확인');
@@ -477,9 +492,10 @@ function eventDetail(){
   more.onclick=showPaths;
   showPaths();
  }
- const link=line(root,'a','11번 이벤트 연구에서 동일 식별자 조회');const mode=e.kind.startsWith('weekly_')?'weekly':e.kind;link.href='market-inflection-research.html#'+new URLSearchParams({ticker:$('fvTicker').value,mode,event:e.id}).toString();link.target='_blank';link.rel='noopener noreferrer';
+ const link=line(root,'a','11번 이벤트 연구에서 동일 식별자 조회');link.href=marketEventResearchLink($('fvTicker').value,e);link.target='_blank';link.rel='noopener noreferrer';
 }
 function events(v){
+ $('feResearchStatus').textContent='';$('feResearchNumber').disabled=true;$('feResearchFind').disabled=true;
  eventView=null;$('feDetail').replaceChildren();$('feErrors').replaceChildren();refreshReferenceNotebook();
  const prev=$('feSelected').value;$('feSelected').replaceChildren();$('feSelected').disabled=true;
  if(!anchors.length){$('feStatus').textContent=eventWarning||'이벤트 자료 미연결';return;}
@@ -495,7 +511,7 @@ function events(v){
   const evidence=r.evidenceCounts;
   $('feStatus').textContent+=' · 시점 선택 전 연결 기록 (경로별 중복 포함) · 확대 전 '+evidence.earlier+'건 · 당일 '+evidence.same+'건 · 이후 '+evidence.later+'건';
   for(const e of r.events)$('feSelected').append(new Option(e.number+'. '+e.date+' · '+eventNames[e.kind]+(e.confirmationDate>r.through?' · 종료 후 확인':e.sourceAsOf>r.through?' · 사후 자료':''),e.key));
-  if(r.events.some(e=>e.key===prev))$('feSelected').value=prev;$('feSelected').disabled=!r.events.length;eventDetail();
+  if(r.events.some(e=>e.key===prev))$('feSelected').value=prev;$('feSelected').disabled=!r.events.length;$('feResearchNumber').disabled=!r.events.length;$('feResearchFind').disabled=!r.events.length;eventDetail();
   line($('feErrors'),'p','오차 증가 구간 '+r.errors.length+'건 · 증가폭 순');
   const selectedEvents=new Map(r.events.map(e=>[e.key,e]));
   const links=summarizeErrorLinks(r.errors,selectedEvents);

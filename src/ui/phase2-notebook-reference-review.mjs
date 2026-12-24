@@ -22,6 +22,7 @@ export function renderNotebookReferences(status,root,result,limit=25){
    const stance={supports:'지지',contradicts:'반대',context:'배경'}[x.stance];
    add(row,'p','출처 묶음 '+link.number+' · '+link.events+'개 사건에서 '+link.uses+'회 인용 · '+stance);
   }
+  add(row,'p','사건 연구번호 (로컬): '+x.eventResearchNumber).style.overflowWrap='anywhere';
   add(row,'p',x.text);
   add(row,'p',(x.category==='author-note'?'작성자 주장 (출처 근거 아님)':'출처 선언 근거 (진위 미검증)')+' · 위험분야 '+(x.domainId??'미지정')+' · 기록 '+x.recordedAt+' · 당시 가용성 독립 검증 없음');
   if(x.category==='source-claim')add(row,'p','선언 출처 '+x.sourceUrl+' · 버전 '+x.sourceVersion+' · 공개 '+x.publishedAt+' · 가용 '+(x.availableAt??'미확인'));
@@ -36,6 +37,7 @@ export function renderEventSourceReview(root,review){
  const box=add(root,'details');
  box.style.overflowWrap='anywhere';
  add(box,'summary','시장 영향 검토 · '+review.notes.length+'개 해석 · 원자료 근거 '+review.claims.length+'건');
+ add(box,'p','사건 연구번호 (로컬): '+review.eventResearchNumber);
  add(box,'p',review.researchId+' · '+review.title+' · 연구노트 입력 내용입니다. 출처의 진위와 인과효과는 확인되지 않았습니다.');
  const labels={hypothesis:'가설','analysis-opinion':'분석 의견','counter-evidence-claim':'반대 주장','research-conclusion':'연구 결론','ai-analysis':'AI 의견','fact-claim':'사실 주장',opinion:'의견','verification-result':'검증 결과 주장',unclassified:'미분류'};
  for(const n of review.notes){

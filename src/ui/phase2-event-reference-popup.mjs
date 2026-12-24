@@ -1,3 +1,4 @@
+import {marketEventResearchLink,eventResearchNumber} from '../analysis/phase2-event-research-identity.mjs';
 import {researchIndexLabel} from './phase2-research-display.mjs';
 // Read-only popup for validated local event anchors. No invented causal event, storage or acquisition.
 import {buildEventAnchorLineage} from '../analysis/phase2-event-anchor-lineage.mjs';
@@ -12,7 +13,7 @@ export function showEventReferencePopup(ticker,events,packets=[],onChoose=null){
  const lineageNodes=new Map();for(const e of events){
   const article=add(d,'article');article.dataset.popupEventKey=e.key;article.style.cssText='border-top:1px solid #50617d;padding:8px 0';
   add(article,'h3',e.date+' · '+(names[e.kind]??'미분류 후보'));add(article,'p','확인일 '+e.confirmationDate+' · 입력 지수 '+(Number.isFinite(e.observed)?e.observed.toLocaleString('en-US',{maximumFractionDigits:2}):'미확보'));
-  add(article,'p','사건 참조 '+e.key+' · 자료 기준 '+e.sourceAsOf);add(article,'p','출처 '+e.source);const evidence=add(article,'details');add(evidence,'summary','자료 버전 지문 (로컬 검토)');const state=add(evidence,'p','자료 버전 지문 확인 중');state.dataset.popupLineageKey=e.key;state.dataset.lineageState='pending';lineageNodes.set(e.key,state);
+  add(article,'p','사건 참조 '+e.key+' · 자료 기준 '+e.sourceAsOf);add(article,'p','사건 연구번호 (로컬): '+eventResearchNumber({ticker,id:e.id,date:e.date}));add(article,'p','출처 '+e.source);const evidence=add(article,'details');add(evidence,'summary','자료 버전 지문 (로컬 검토)');const state=add(evidence,'p','자료 버전 지문 확인 중');state.dataset.popupLineageKey=e.key;state.dataset.lineageState='pending';lineageNodes.set(e.key,state);
   if(events.length>1&&typeof onChoose==='function'){
    const choose=add(article,'button',e.number+'번 사건 상세 보기');
    choose.type='button';choose.dataset.chooseEvent=e.key;
@@ -22,7 +23,7 @@ export function showEventReferencePopup(ticker,events,packets=[],onChoose=null){
     d.close();d.remove();onChoose(e.key);
    };
   }
-  const link=add(article,'a','11번 상세 연구 조회');link.dataset.popupEventLink=e.key;link.href='market-inflection-research.html#'+new URLSearchParams({ticker,mode:e.kind.startsWith('weekly_')?'weekly':e.kind,event:e.id});link.target='_blank';link.rel='noopener noreferrer';link.referrerPolicy='no-referrer';link.style.cssText='display:inline-flex;align-items:center;min-height:44px;color:#9bc9ff';
+  const link=add(article,'a','11번 상세 연구 조회');link.dataset.popupEventLink=e.key;link.href=marketEventResearchLink(ticker,e);link.target='_blank';link.rel='noopener noreferrer';link.referrerPolicy='no-referrer';link.style.cssText='display:inline-flex;align-items:center;min-height:44px;color:#9bc9ff';
  }
  const footer=add(d,'div');footer.style.cssText='position:sticky;bottom:0;background:#101b30;padding:6px 0;display:flex;justify-content:flex-end';const close=add(footer,'button','닫기');close.type='button';close.style.cssText='min-height:44px;min-width:70px';close.onclick=()=>{d.close();d.remove();};
  d.addEventListener('close',()=>d.remove(),{once:true});document.body.append(d);d.showModal();close.focus({preventScroll:true});
