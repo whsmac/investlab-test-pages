@@ -190,3 +190,24 @@ test('meeting task binds report hypothesis review version and enforces later res
  const progress=j.progress(task.id,{status:'review-requested',note:'합성 검토 요청',evidenceId:id(34),recordedAt:'2024-03-04T01:00:00Z',records:evidence,consent:true});
  assert.equal(progress.history.at(-1).evidenceId,id(34));assert.equal(progress.contributionRef.reviewVersion,2);assert.equal(progress.modelEligible,false);
 });
+import {compareContributionRuns} from '../src/analysis/shared-hypothesis-contribution.mjs';
+test('25-13 show included, excluded and revised inputs by target without combining runs',()=>{
+ const h=createHypothesisContributionHistory(),p=packet();
+ h.append(rows,p,opts);
+ const q=structuredClone(p);
+ q.windows[0].augmentedCase=null;
+ q.windows[1].augmentedCase.case.predictedClose=80;
+ q.windows.pop();
+ h.append(rows,q,{...opts,asOf:'2024-03-02T00:00:00Z'});
+ h.append(rows,p,{...opts,asOf:'2024-03-03T00:00:00Z'});
+ const [a,b,c]=h.list(id(2)),x=compareContributionRuns(a,b);
+ assert.deepEqual(x.rows.map(r=>r.kind),['excluded','changed','removed']);
+ assert.equal(x.rows[0].current,'missing-model');
+ assert.deepEqual(x.rows[1].fields,['augmentedCase']);
+ assert.equal(x.modelEligible||x.alertEligible,false);
+ assert.deepEqual(compareContributionRuns(b,c).rows.map(r=>r.kind),['included','changed','added']);
+ assert.throws(()=>compareContributionRuns(a,c));
+ const copy=createHypothesisContributionHistory(),later={...opts,entryId:id(2),asOf:'2024-03-04T00:00:00Z'};
+ copy.restore(rows,JSON.parse(h.export(id(2),later)),later);
+ assert.deepEqual(compareContributionRuns(...copy.list(id(2))),x);
+});

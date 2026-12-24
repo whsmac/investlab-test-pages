@@ -213,3 +213,33 @@ export function lookupContributionReference(archive,{asOf,ticker='',topic='',que
  if(!matches)return {...base,record:null,parents:[],review:null};
  return {...base,record:structuredClone(entry),parents:structuredClone(eligible.filter(r=>entry.parent_ids.includes(r.id))),review:classifyContributionHistory(scoped)};
 }
+
+// Descriptive audit of two consecutive, recomputed local snapshots.
+// Match by target date only for navigation, never to pool performance.
+export function compareContributionRuns(before,after){
+ req(before?.packet?.hypothesisId&&before.packet.hypothesisId===after?.packet?.hypothesisId&&
+  after.version===before.version+1,'같은 가설의 연속 기여도 검토 필요');
+ const changed=(x,y,keys)=>keys.filter(k=>canonical(x[k])!==canonical(y[k]));
+ const scope=changed(before.packet,after.packet,['plan','baseline','augmented','researchPacket']);
+ function byDate(run){
+  const windows=new Map(run.packet.windows.map(w=>[w.targetDate,w]));
+  return new Map(run.result.audit.map(a=>[a.targetDate,{window:windows.get(a.targetDate),status:a.status}]));
+ }
+ const old=byDate(before),next=byDate(after);
+ const counts={added:0,removed:0,included:0,excluded:0,changed:0,same:0};
+ const rows=[];
+ for(const targetDate of [...new Set([...old.keys(),...next.keys()])].sort()){
+  const a=old.get(targetDate),b=next.get(targetDate);
+  const fields=a&&b?changed(a.window,b.window,['baseDate','issuedAt','inputAvailableThrough','evidence','baselineCase','augmentedCase']):[];
+  const prior=a?.status??null,current=b?.status??null;
+  let kind;
+  if(!a)kind='added';
+  else if(!b)kind='removed';
+  else if(prior==='paired'&&current!=='paired')kind='excluded';
+  else if(prior!=='paired'&&current==='paired')kind='included';
+  else kind=fields.length||prior!==current?'changed':'same';
+  counts[kind]++;
+  rows.push({targetDate,kind,prior,current,fields});
+ }
+ return {scope,counts,rows,modelEligible:false,alertEligible:false};
+}

@@ -249,6 +249,12 @@ test('synthetic shared workspace register search reply copy combine and privacy 
  assert.equal(await p.locator('#skHcTrackingRows [data-review-state="insufficient"]').count(),1);
  await p.locator('#skHcTrackingFilter').selectOption('follow-up');assert.equal(await p.locator('#skHcTrackingRows article').count(),0);await p.locator('#skHcTrackingFilter').selectOption('insufficient');assert.equal(await p.locator('#skHcTrackingRows article').count(),1);await p.locator('#skHcTrackingFilter').selectOption('');
  assert.equal(await p.locator('#skHcHistory article').count(),2);await p.locator('#skHcHistory article').first().locator('summary').click();assert.match(await p.locator('#skHcHistory article').first().innerText(),/제외: 비교 모델 자료 누락/);
+ const changesPanel=p.locator('[data-contribution-change="2"]');
+ await changesPanel.locator('summary').click();
+ assert.match(await changesPanel.innerText(),/새로 제외 1건.*표본 포함 → 비교 모델 자료 누락.*가설 추가 사례/s);
+ await changesPanel.locator('select').selectOption({index:1});
+ assert.match(await changesPanel.locator('[role=status]').innerText(),/표본 포함 → 표본 포함/);
+ await changesPanel.locator('summary').click();
  const wrong=structuredClone(cp);wrong.researchPacket.records[0].body='changed';
  await p.locator('#skHcConsent').check();await p.locator('#skHcFile').setInputFiles(jsonFile('conflict.json',wrong));await p.waitForFunction(()=>document.querySelector('#skHcStatus').textContent.includes('비교 보류'));assert.equal(await p.locator('#skHcHistory article').count(),2);
  await p.locator('#skResults article').filter({hasText:'연구자료 · 작성자'}).getByRole('button',{name:'상세 열람'}).click();assert.equal(await p.locator('#skContributionReview').isHidden(),true);
@@ -285,6 +291,7 @@ test('synthetic shared workspace register search reply copy combine and privacy 
  const arch=p.locator('#skContributionReview details').filter({has:p.getByText('기여도 검토이력 파일 관리',{exact:true})});if(!await arch.evaluate(e=>e.open))await arch.locator('summary').click();
  await p.locator('#skHcArchiveConsent').check();await p.locator('#skHcRestore').setInputFiles({name:'history.json',mimeType:'application/json',buffer:historyBytes});
  await p.waitForFunction(()=>document.querySelector('#skHcStatus').textContent.includes('기여도 검토 2건 복원'));
+ assert.match(await changesPanel.locator('summary').textContent(),/새로 제외 1건/);
  assert.equal(await p.locator('#skHcHistory article').count(),2);assert.match(await p.locator('#skHcSummary').innerText(),/반복 검토 2회/);
  await p.locator('#skHcConsent').check();await p.locator('#skHcFile').setInputFiles(jsonFile('again.json',cp));await p.waitForFunction(()=>document.querySelector('#skHcStatus').textContent.includes('기여도 검토 v3'));
  const prev=p.locator('#skResults article').filter({hasText:'파생 연구'}).first(),prevId=await prev.getAttribute('data-reading-entry');await prev.getByRole('button',{name:'상세 열람'}).click();const prevBody=await p.locator('#skDetailBody').innerText();await p.locator('#skReviseResearch').click();assert.match(await p.locator('#skSynthesisSources article h4').first().innerText(),/이전 연구기록/);assert.match(await p.locator('#skSynStatus').innerText(),/재검토 이유/);await p.locator('#skSynHypothesis').fill('합성 수정 결론');await p.locator('#skSynPlan').fill('합성 후속 검증계획');await p.locator('#skSynApply').click();assert.match(await p.locator('#skSynStatus').innerText(),/재검토 이유/);await p.locator('#skSynDifferences').fill('합성 반증 반영에 따른 수정');await p.locator('#skSynApply').click();assert.match(await p.locator('#skBody').inputValue(),new RegExp('이전 연구기록: '+prevId));

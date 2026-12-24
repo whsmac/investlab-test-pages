@@ -1,6 +1,6 @@
 import {researchIndexLabel} from './phase2-research-display.mjs';
 // Synthetic local analysis only. History is isolated from ordinary hypothesis reviews.
-import {createHypothesisContributionHistory,summarizeContributionHistory,classifyContributionHistory} from '../analysis/shared-hypothesis-contribution.mjs';
+import {compareContributionRuns,createHypothesisContributionHistory,summarizeContributionHistory,classifyContributionHistory} from '../analysis/shared-hypothesis-contribution.mjs';
 export function attachHypothesisContribution({get,getRecords,openOriginal}){
  const history=createHypothesisContributionHistory(),root=get('skContributionReview'),file=get('skHcFile'),consent=get('skHcConsent'),status=get('skHcStatus'),out=get('skHcHistory');
  let entry=null,generation=0,busy=false;
@@ -32,11 +32,34 @@ export function attachHypothesisContribution({get,getRecords,openOriginal}){
   if(!selected.length)text(tracking,'p','선택 조건의 파생 연구 없음');
  }
  trackingFilter.onchange=refresh;
+ function renderComparison(previous,run){
+  const diff=compareContributionRuns(previous,run),c=diff.counts;
+  const panel=text(out,'details','');
+  panel.dataset.contributionChange=String(run.version);
+  text(panel,'summary','검토 v'+previous.version+' → v'+run.version+' · 새로 포함 '+c.included+'건 · 새로 제외 '+c.excluded+'건 · 계획 추가 '+c.added+'건 · 계획 삭제 '+c.removed+'건');
+  const names={plan:'계획',baseline:'기존 모델',augmented:'가설 추가 모델',researchPacket:'연구 묶음',baseDate:'기준일',issuedAt:'발행 시각',inputAvailableThrough:'입력 마감',evidence:'근거',baselineCase:'기존 사례',augmentedCase:'가설 추가 사례'};
+  text(panel,'p',diff.scope.length?'공통 설정·자료 변경 · '+diff.scope.map(k=>names[k]).join(', '):'공통 설정·연구 묶음 동일');
+  text(panel,'p','목표일로만 연결한 내역입니다. 같은 날짜라도 조건이 다를 수 있어 성과를 합산하지 않습니다.');
+  const kinds={included:'새로 포함',excluded:'새로 제외',added:'계획 추가',removed:'계획 삭제',changed:'입력 또는 사유 변경',same:'개별 입력과 포함 상태 동일'};
+  const list=text(text(panel,'label','목표일 '),'select','');
+  list.style.cssText='max-width:100%;min-height:48px';
+  for(const row of diff.rows)list.add(new Option(row.targetDate+' · '+kinds[row.kind],row.targetDate));
+  const status=text(panel,'p','');status.setAttribute('role','status');
+  const describe=x=>x===null?'계획 없음':x==='paired'?'표본 포함':reasons[x];
+  list.onchange=()=>{
+   const row=diff.rows[list.selectedIndex];
+   status.textContent=row.targetDate+' · '+describe(row.prior)+' → '+describe(row.current)+
+    (row.fields.length?' · 변경 항목 '+row.fields.map(k=>names[k]).join(', '):'');
+  };
+  list.selectedIndex=Math.max(0,diff.rows.findIndex(r=>r.kind!=='same'));
+  list.onchange();
+ }
  function render(){
   refresh();out.replaceChildren();summary.textContent='';if(!entry)return;
   const rows=history.list(entry.id);
   if(rows.length){const s=summarizeContributionHistory(rows);summary.textContent=['반복 검토 '+s.reviewCount+'회 · 입력 표본 조건 충족 '+s.eligibleCount+'회 · 부족 '+s.insufficientCount+'회',s.reviewCount>1?(s.sameDeclaredScope?(s.changedInputs?'동일 선언 범위 · 입력 내용 변경 확인 필요':'동일 자료 반복 · 독립 검증 아님'):'비교 범위 또는 포함 표본 변경 · 직접 비교 주의'):'반복 비교자료 없음',s.maeConflict?'절대오차 개선·악화 결과 상충': '절대오차 상충 미확인',s.directionConflict?'방향 적중률 결과 상충':'방향 적중률 상충 미확인','반복 검토를 합산하지 않음 · 모델 승인 아님'].join('\n');}
   for(const run of [...rows].reverse()){
+   if(run.version>1)renderComparison(rows[run.version-2],run);
    const r=run.result,p=run.packet,a=text(out,'article','');a.className='claim';
    text(a,'h4','기여도 검토 v'+run.version);
    text(a,'p',run.asOf+' · '+researchIndexLabel(r.ticker)+' · '+(r.mode==='declared-issued'?'발행 선언':'사후 모의')+' · '+p.plan.horizonDays+'일');
