@@ -1,3 +1,4 @@
+import {showSelectionChanges} from './pattern-selection-changes.mjs';
 import {readWarningWindow} from '../analysis/warning-window-reference.mjs';
 import {mountExperiments} from './phase2-pattern-experiments.mjs';
 import {replayPatternDates,comparePatternInputs} from '../analysis/phase2-pattern-replay.mjs';
@@ -23,7 +24,7 @@ import {setOptionQuery} from './phase2-option-evidence-panel.mjs';
 import {setDerivativeQueryEnd,derivativePatternInput} from './phase2-derivative-evidence-panel.mjs';
 import {drawPatternRangeEditor,updatePatternRangeEvents} from './phase2-pattern-range-editor.mjs';
 import {summarizePatternFollowup} from '../analysis/phase2-pattern-followup.mjs';
-import {fixedCohortInterval,fixedCaseTimeline,summarizeEpisodeResolution,summarizeFrozenEpisodes,freezePatternSnapshot,validatePatternSnapshot,comparePatternSnapshots,appendPatternCheckpoint,patternCheckpointRows,appendFixedPatternObservation,reviewFrozenPatternPath,makePatternArchive,validatePatternArchive,PATTERN_ARCHIVE_MAX_BYTES,frozenPathEpisodes,appendPatternEpisodeHistory,patternEpisodeHistoryRows} from '../analysis/phase2-pattern-tracking.mjs';
+import {patternSelectionChanges,fixedCohortInterval,fixedCaseTimeline,summarizeEpisodeResolution,summarizeFrozenEpisodes,freezePatternSnapshot,validatePatternSnapshot,comparePatternSnapshots,appendPatternCheckpoint,patternCheckpointRows,appendFixedPatternObservation,reviewFrozenPatternPath,makePatternArchive,validatePatternArchive,PATTERN_ARCHIVE_MAX_BYTES,frozenPathEpisodes,appendPatternEpisodeHistory,patternEpisodeHistoryRows} from '../analysis/phase2-pattern-tracking.mjs';
 import {reviewPatternContext,reviewPatternEpisodeContext,reviewPatternCalendar,reviewOutcomeRepeat,patternWindow,patternWindowByDates,patternPeriod,patternSessionCoverage,patternDayLabel,patternSearchFrom,revealPatternOutcome,overlayBounds,PATTERN_COLORS,PATTERN_PERIODS} from '../analysis/phase2-pattern-window.mjs';
 import {initIndexForwardPanel} from './index-forward-panel.mjs';
 import {renderIndexConfluence,refreshIndexConfluenceEvents} from './index-confluence-panel.mjs';
@@ -928,6 +929,7 @@ function renderCohortChanges(){
  $('fixedCohort')?.remove();
  if(!baseline?.cases.length||!fixedTrackingHistory.length)return;
  const dates=[baseline.queryEnd,...fixedTrackingHistory.map(x=>x.queryEnd)];
+ const changes=patternSelectionChanges(baseline,trackingHistory);
  const box=document.createElement('section');
  box.id='fixedCohort';
  $('fixedCaseDetail').before(box);
@@ -958,6 +960,9 @@ function renderCohortChanges(){
   const x=fixedCohortInterval(baseline,fixedTrackingHistory,from,select.value),c=x.counts;
   add(output,'p',x.previous+' → '+x.date+' · 저장 기록 '+(x.steps+1)+'개 · 더 유사 '+c.closer+'건 · 덜 유사 '+c.farther+'건 · 동일 '+c.same+'건 · 비교 불가 '+c.missing+'건');
   add(output,'p','종료일 거리에서 시작일 거리를 뺀 값의 중앙값 '+(x.median===null?'산출 보류':fmt(x.median,3))+' · 검색 제외 '+c.left+'회 · 재선택 '+c.returned+'회 (비교 불가 포함, 반복 집계)');
+  showSelectionChanges(output,changes.filter(step=>step.from>=from&&step.to<=x.date),(rank,date)=>{
+   $('fixedCaseSelect').value=String(rank);renderCaseTimeline();focusFixedDate(date);
+  },fmt);
   const paths=add(output,'details','');
   paths.id='fixedDistancePaths';
   add(paths,'summary','거리 변화 방향 전환 '+x.paths.filter(p=>p.turns.length).length+'건 · 거리 한도 경계 이동 '+x.paths.filter(p=>p.crossings.length).length+'건');

@@ -190,3 +190,28 @@ test('20-5 no reversal inferred across a measurement gap or outside selected dat
  assert.equal(read(3).paths[0].turns.length,1);
  assert.equal(read(4).paths[0].turns.length,0);
 });
+
+import {patternSelectionChanges} from '../src/analysis/phase2-pattern-tracking.mjs';
+test('20-5 returning original and later entrant retain distinct provenance through empty searches',()=>{
+ const base=freezePatternSnapshot(r,config);
+ const other={...m,start:'2021-01-01',end:'2021-01-07',outcomeEnd:'2021-01-14'};
+ const h=[[other],[],[m],[other],[{...other,distancePct:4}]].map((matches,i)=>
+  freezePatternSnapshot({...r,queryStart:'2026-0'+(i+2)+'-01',queryEnd:'2026-0'+(i+2)+'-07',matches},config));
+ const steps=patternSelectionChanges(base,h);
+ assert.deepEqual(steps[0].rows.map(x=>x.state),['left','new']);
+ const a=steps[2].rows[0],b=steps[3].rows[1];
+ assert.deepEqual([a.state,a.initialRank,a.skipped,a.adjacentDelta],['returned',1,2,null]);
+ assert.deepEqual([b.state,b.initialRank,b.skipped,b.lastDate],['returned',null,2,h[0].queryEnd]);
+ assert.equal(steps[4].rows[0].adjacentDelta,2);
+ assert.throws(()=>patternSelectionChanges(base,h.reverse()));
+});
+test('20-5 unchanged revised dates never restore a comparison against the original path',()=>{
+ const base=freezePatternSnapshot(r,config);
+ const h=[2,3].map(i=>freezePatternSnapshot({...r,queryStart:'2026-0'+i+'-01',queryEnd:'2026-0'+i+'-07',
+  matches:[{...m,distancePct:i,historyPathPct:[-5,-2,-3,-4,0]}]},config));
+ const [a,b]=patternSelectionChanges(base,h);
+ assert.equal(a.rows[0].previousChange,'source-path-changed');
+ assert.equal(b.rows[0].initialChange,'source-path-changed');
+ assert.equal(b.rows[0].previousChange,null);
+ assert.equal(b.rows[0].adjacentDelta,null);
+});

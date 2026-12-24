@@ -304,3 +304,31 @@ function cohortInterval(dates,timelines,start,end,limit){
    fartherRanks:measured.filter(x=>x.delta>=1e-9).reverse().map(x=>x.rank)};
 
 }
+
+// Keep the full prefix so a return after an absence is never called a first entry.
+export function patternSelectionChanges(baseline,history){
+ const first=validatePatternSnapshot(baseline);
+ req(Array.isArray(history)&&history.length<=PATTERN_CHECKPOINT_LIMIT,'연구 이력 형식 오류');
+ const key=c=>c.start+'|'+c.end;
+ const known=new Map(first.cases.map(c=>[key(c),{initial:c.rank,first:c,last:c,date:first.queryEnd,index:0}]));
+ let prior=first;
+ return history.map((snapshot,j)=>{
+  const current=validatePatternSnapshot(snapshot);
+  const changes=comparePatternSnapshots(prior,current);
+  const rows=changes.map(c=>{
+   const saved=known.get(key(c));
+   const item=current.cases.find(x=>key(x)===key(c));
+   const state=!item?'left':!saved?'new':saved.index===j?'retained':'returned';
+   const initialChange=item&&saved?changedPath(saved.first,item):null;
+   const previousChange=item&&saved?changedPath(saved.last,item):null;
+   const row={start:c.start,end:c.end,state,initialRank:saved?.initial??null,rank:c.currentRank,
+    lastDate:saved?.date??null,lastRank:saved?.last.rank??null,
+    skipped:state==='returned'?j-saved.index:0,initialChange,previousChange,
+    adjacentDelta:state==='retained'&&!initialChange&&!previousChange?c.distanceChange:null};
+   if(item)known.set(key(item),{initial:saved?.initial??null,first:saved?.first??item,last:item,date:current.queryEnd,index:j+1});
+   return row;
+  });
+  const from=prior.queryEnd;prior=current;
+  return {from,to:current.queryEnd,rows};
+ });
+}

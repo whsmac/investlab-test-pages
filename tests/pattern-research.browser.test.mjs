@@ -218,6 +218,13 @@ test('research page loads public fixture, changes horizons, suppresses unavailab
  await intervalStart.selectOption({index:1});
  assert.match(await page.locator('#fixedCohort').innerText(),/저장 기록 3개/);
  assert.equal(await page.locator('#fixedCohort button[data-rank]').count(),fixedCount);
+ const movement=page.locator('#fixedSelectionChanges');
+ await movement.locator(':scope > summary').click();
+ assert.equal(await movement.locator('[data-selection-date]').count(),2);
+ const initialMovement=movement.locator('[data-selection-date]').first();
+ await initialMovement.locator('summary').click();
+ await initialMovement.locator('button').first().click();
+ assert.equal(await page.locator('#fixedCaseRows tr:focus td').first().innerText(),firstCheckpoint);
  const distancePaths=page.locator('#fixedDistancePaths');
  await distancePaths.locator(':scope > summary').click();
  assert.match(await distancePaths.innerText(),/방향 전환.*거리 한도/);
@@ -237,6 +244,7 @@ test('research page loads public fixture, changes horizons, suppresses unavailab
  await originalButton.click();
  assert.ok(await page.locator('#fixedCaseRows tr:focus').count());
  await intervalStart.selectOption(firstCheckpoint);
+ assert.equal(await movement.locator('[data-selection-date]').count(),1);
  assert.match(await page.locator('#fixedCohort').innerText(),/저장 기록 2개/);
  await page.locator('#fixedTo').selectOption(firstCheckpoint);
  assert.equal(await intervalStart.inputValue(),'');
