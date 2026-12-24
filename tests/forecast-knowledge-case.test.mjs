@@ -67,6 +67,8 @@ test('18 case windows require selected evidence and text opt-in for the AI previ
  const [r]=appendPatternCase([],pattern,{consent:true,now,id:'case-period'}).records;
  const original=structuredClone(r);
  const summary=casePeriodSummary(r);
+ assert.match(summary,/연구 기준일 2024-01-02/);
+ assert.match(summary,/예측 목표일은 이 요약에 없습니다/);
  assert.match(summary,/비교 구간 2023-12-01 ~ 2024-01-02/);
  assert.match(summary,/후속 1주 \(5 관측일\).*2023-11-10.*2023-11-17/);
  assert.throws(()=>caseAIRequest(r,{...opts,consent:false,includeText:true}));

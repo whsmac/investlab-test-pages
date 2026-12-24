@@ -1,8 +1,7 @@
 // Reconstruct display metadata only from the selected, validated local version.
-import {PATTERN_CASE_FORMAT,readPatternCase} from './pattern-knowledge-case.mjs';
+import {PATTERN_CASE_FORMAT,readPatternCase,patternPeriodLines} from './pattern-knowledge-case.mjs';
 import {readForecastCase} from './forecast-knowledge-case.mjs';
 import {makeAIRequest} from './knowledge-drafts.mjs';
-import {researchObservationPeriod} from './phase2-research-labels.mjs';
 
 export function casePeriodSummary(record){
  if(record?.kind!=='research_note'||record.topic!=='market'||record.tickers?.length!==1)return null;
@@ -16,9 +15,7 @@ export function casePeriodSummary(record){
    const s=c.selected;
    if(record.observedDate!==c.queryEnd||key!=='INVESTLAB_PATTERN_CASE_KEY '+JSON.stringify([c.ticker,c.queryStart,c.queryEnd,c.searchFrom,c.horizon,s.start,s.end,s.outcomeEnd]))return null;
    return [
-    '비교 구간 '+c.queryStart+' ~ '+c.queryEnd,
-    '과거 유사 구간 '+s.start+' ~ '+s.end,
-    '후속 '+researchObservationPeriod(c.horizon)+' · 기준 종가일 '+s.end+' ~ 관측 종료일 '+s.outcomeEnd,
+    ...patternPeriodLines(c),
     '자료에 기록된 관측 수 기준이며 달력 기간과 다를 수 있습니다. 공식 거래일 미검증.'
    ].join('\n');
   }

@@ -16,7 +16,7 @@ import {ADVANCED_PATTERN_FACTORS,compareAdvancedPatternFactors} from '../analysi
 import {mountHistoricalEventOverlay} from './historical-event-overlay.mjs';
 import {mountExpandedCandidateHistoryOverlay,renderExternalCandidateList,showExpandedCandidatePopup,closeExpandedCandidatePopup} from './expanded-candidate-history-overlay.mjs';
 import {parsePatternReopen,preparePatternReopen,findReopenedPattern} from '../analysis/pattern-reopen-context.mjs';
-import {makePatternCase} from '../analysis/pattern-knowledge-case.mjs';
+import {makePatternCase,patternPeriodLines} from '../analysis/pattern-knowledge-case.mjs';
 import {setOptionQuery} from './phase2-option-evidence-panel.mjs';
 import {setDerivativeQueryEnd,derivativePatternInput} from './phase2-derivative-evidence-panel.mjs';
 import {drawPatternRangeEditor,updatePatternRangeEvents} from './phase2-pattern-range-editor.mjs';
@@ -156,7 +156,12 @@ function refreshPeriods(){
  }
 }
 function previewDates(){
- if(pendingDates()&&$('advancedReveal'))clearAdvancedFactors(true);
+ $('pkConsent').disabled=!!pendingDates();
+ if(pendingDates()){
+  invalidatePatternExport();
+  $('pkStatus').textContent='날짜 편집 중 · 적용하거나 되돌린 뒤 다시 미리보기를 생성하세요.';
+  if($('advancedReveal'))clearAdvancedFactors(true);
+ }
  refreshPeriods();
  if(!range)return;
  $('latestWindow').disabled=range.latest&&!!full&&!pendingDates();
@@ -268,9 +273,16 @@ let pkDraft=null;
 function invalidatePatternExport(){pkDraft=null;$('pkText').textContent='';$('pkSave').disabled=true;$('pkConsent').checked=false;$('pkPreview').disabled=true;$('pkStatus').textContent='분석 및 이용조건 확인 필요';}
 function patternExportOptions(){const e=$('pkCase');e.replaceChildren();for(const [i,c] of (full?.matches??[]).entries())e.append(new Option((i+1)+'번 '+c.start+' ~ '+c.end,String(i)));e.disabled=!e.options.length;}
 $('pkCase').onchange=invalidatePatternExport;
-$('pkConsent').onchange=()=>{pkDraft=null;$('pkText').textContent='';$('pkSave').disabled=true;$('pkPreview').disabled=!$('pkConsent').checked||!full?.matches?.length;};
-$('pkPreview').onclick=()=>{pkDraft=null;$('pkText').textContent='';$('pkSave').disabled=true;try{pkDraft=makePatternCase(full,series().rows,{ticker:$('symbol').value,searchFrom:cutoff(),caseIndex:Number($('pkCase').value),contextPacket:pcPacket,asOf:new Date().toISOString(),consent:$('pkConsent').checked}).packet;const c=pkDraft.case;const names=['월초','월말','분기말','연말'];$('pkText').textContent=[displayResearchTicker(c.ticker)+' · '+c.queryStart+' ~ '+c.queryEnd,'선택 '+c.selected.rank+'/'+c.matchCount+' · '+c.selected.start+' ~ '+c.selected.end,'이후 '+researchObservationPeriod(c.horizon)+' · 수익률 '+fmt(c.selected.forwardReturnPct,3)+'% · 최대낙폭 '+fmt(c.selected.maxDrawdownPct,3)+'%','경영주기: '+c.calendar.map((g,i)=>names[i]+' '+g.referenceCount+'개 / 일반 대비 '+fmt(g.medianDifferencePctPoints,3)+'%p').join(' · '),c.context?'기관·위험자료: '+c.context.map(x=>x.date+' 발표 '+x.statementCount+' / 지표 '+x.availableIndicators+'/40').join(' · '):'기관·위험자료 미연결','독립 검증 및 인과 미확인 · 비공개 연구노트용'].join('\n');$('pkStatus').textContent='미리보기 생성 · 원문 및 URL 제외';$('pkSave').disabled=false;}catch(e){$('pkStatus').textContent='내보내기 보류: '+e.message;}};
-$('pkSave').onclick=()=>{if(!pkDraft||!$('pkConsent').checked)return;const u=URL.createObjectURL(new Blob([JSON.stringify(pkDraft,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download='INVESTLAB-pattern-case-'+pkDraft.case.queryEnd+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000);invalidatePatternExport();$('pkStatus').textContent='연구 요약 파일 생성 · 서버 전송 없음';};
+$('pkConsent').onchange=()=>{pkDraft=null;$('pkText').textContent='';$('pkSave').disabled=true;$('pkPreview').disabled=!$('pkConsent').checked||!full?.matches?.length||pendingDates();};
+$('pkPreview').onclick=()=>{pkDraft=null;$('pkText').textContent='';$('pkSave').disabled=true;try{requireAnalyzedConditions();pkDraft=makePatternCase(full,series().rows,{ticker:$('symbol').value,searchFrom:cutoff(),caseIndex:Number($('pkCase').value),contextPacket:pcPacket,asOf:new Date().toISOString(),consent:$('pkConsent').checked}).packet;const c=pkDraft.case;const names=['월초','월말','분기말','연말'];$('pkText').textContent=[displayResearchTicker(c.ticker)+' · 선택 '+c.selected.rank+'/'+c.matchCount,...patternPeriodLines(c),'과거 후속 수익률 '+fmt(c.selected.forwardReturnPct,3)+'% · 최대낙폭 '+fmt(c.selected.maxDrawdownPct,3)+'%','경영주기: '+c.calendar.map((g,i)=>names[i]+' '+g.referenceCount+'개 / 일반 대비 '+fmt(g.medianDifferencePctPoints,3)+'%p').join(' · '),c.context?'기관·위험자료: '+c.context.map(x=>x.date+' 발표 '+x.statementCount+' / 지표 '+x.availableIndicators+'/40').join(' · '):'기관·위험자료 미연결','독립 검증 및 인과 미확인 · 비공개 연구노트용'].join('\n');$('pkStatus').textContent='미리보기 생성 · 원문 및 URL 제외';$('pkSave').disabled=false;}catch(e){$('pkStatus').textContent='내보내기 보류: '+e.message;}};
+function requirePatternDraft(){
+ try{
+  requireAnalyzedConditions();
+  if(!pkDraft||!$('pkConsent').checked||$('pkSave').disabled||pkDraft.case.selected.rank!==Number($('pkCase').value)+1)
+   throw Error('사례 이용 동의와 미리보기가 필요합니다.');
+ }catch(e){invalidatePatternExport();$('pkStatus').textContent=e.message;throw e;}
+}
+$('pkSave').onclick=()=>{try{requirePatternDraft();}catch{return;}const u=URL.createObjectURL(new Blob([JSON.stringify(pkDraft,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download='INVESTLAB-pattern-case-'+pkDraft.case.queryEnd+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000);invalidatePatternExport();$('pkStatus').textContent='연구 요약 파일 생성 · 서버 전송 없음';};
 
 function clearContext(preserveRange=false){if(!preserveRange)invalidateFactor("macro");invalidatePatternExport();++pcEpoch;const keep=preserveRange===true&&pcValid&&pcPacket&&pcSourceData===data&&pcPacket.ticker===$('symbol').value&&$('pcConsent').checked&&$('pcReuse').checked;if(!keep){resetMacroChoices();pcPacket=null;pcSourceData=null;pcValid=false;$('pcReuse').checked=false;$('pcReuse').disabled=true;}$('pcFile').value='';$('pcFile').disabled=true;$('pcCase').replaceChildren();$('pcCase').disabled=true;$('pcResults').replaceChildren();$('pcStatus').textContent=keep?'변경 구간 재계산 대기 · 같은 자료만 재사용':'자료 미연결';}
 function contextOptions(){const select=$('pcCase');select.replaceChildren();for(const [i,c] of (full?.matches??[]).entries()){const o=document.createElement('option');o.value=String(i);o.textContent=(i+1)+'번 '+c.start+' ~ '+c.end;select.append(o);}const ready=$('pcConsent').checked&&['NDX','SPX'].includes($('symbol').value)&&!!select.options.length;select.disabled=!ready;$('pcFile').disabled=!ready;
@@ -668,9 +680,12 @@ $('openCasePopup').onclick=()=>{if(!selectedDetailId||$('caseDetail').hidden)ret
 $('closeCasePopup').onclick=closeCasePopup;$('casePopup').onclose=restoreCaseDetail;
 function currentTrackingConfig(){return {ticker:$('symbol').value,priceBasis:series()?.priceBasis,window:range.length,horizon:Number($('horizon').value),caseCount:Number($('caseCount').value),method:$('method').value,maProfile:$('maProfile').value,lookback:Number($('lookback').value),threshold:Number($('threshold').value),distanceLimit:8,source:data?.source};}
 
-function trackingSnapshot(){
+function requireAnalyzedConditions(){
  if(!trackingConfig||!range||pendingDates()||full?.queryEnd!==range.end||JSON.stringify(currentTrackingConfig())!==JSON.stringify(trackingConfig))
   throw Error('검색조건 또는 날짜가 변경됐습니다. 다시 분석하세요.');
+}
+function trackingSnapshot(){
+ requireAnalyzedConditions();
  return freezePatternSnapshot(full,trackingConfig);
 }
 function showTrackingConditions(c){
@@ -1025,7 +1040,7 @@ import {POLICY_PATTERN,policyPattern} from '../analysis/phase2-policy-pattern.mj
  new MutationObserver(()=>{if($('pkSave').disabled)clear();}).observe($('pkSave'),{attributes:true,attributeFilter:['disabled']});
  save.onclick=()=>{
   try{
-   if(!pkDraft||!$('pkConsent').checked||$('pkSave').disabled)throw Error('사례 이용 동의와 미리보기가 필요합니다.');
+   requirePatternDraft();
    const [researchId,dataVersion,eventId]=fields.map(x=>x.value.trim());
    const packet=policyPattern({format:POLICY_PATTERN,pattern:pkDraft,researchId,dataVersion,eventId},{consent:true,asOf:new Date().toISOString()});
    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(packet)],{type:'application/json'}));
