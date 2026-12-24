@@ -23,7 +23,7 @@ export function attachMarketEventReview(dialog){
  let eventPackets=null,reviewAt=null,researchEpoch=0;
  function clearResearch(reset=false){researchEpoch++;rr.replaceChildren();rs.textContent='연구자료 미연결';if(reset){eventPackets=null;reviewAt=null;eventSelect.replaceChildren();researchFile.value='';}const enabled=!!eventPackets&&consent.checked&&eventSelect.options.length>0;eventSelect.disabled=researchFile.disabled=count.disabled=!enabled;find.disabled=!enabled||!researchFile.files.length;}
  eventSelect.onchange=researchFile.onchange=count.onchange=()=>clearResearch();
- find.onclick=async()=>{clearResearch();const g=researchEpoch;try{const f=researchFile.files[0];if(!eventPackets||!reviewAt||!consent.checked||!f||f.size>MAX_SHARED_DEMO_BYTES)throw Error('공동 연구자료 및 이용조건 확인');find.disabled=true;const raw=JSON.parse(await f.text());if(g!==researchEpoch||!dialog.open||!consent.checked)return;const r=selectEventResearchCandidates(eventPackets,raw,{asOf:reviewAt,consent:true,eventKey:eventSelect.value,eventOffset:market.offset,days:Number(days.value),limit:Number(count.value)});const records=readSharedDemoPacket(raw,{consent:true}),by=new Map(records.map(x=>[x.id,x]));rs.textContent='관련 연구 후보 '+r.total+'건 · 표시 '+r.candidates.length+'건 · '+r.lower+' ~ '+r.upper;
+ find.onclick=async()=>{clearResearch();const g=researchEpoch;try{const f=researchFile.files[0];if(!eventPackets||!reviewAt||!consent.checked||!f||f.size>MAX_SHARED_DEMO_BYTES)throw Error('공동 연구자료 및 이용조건 확인');find.disabled=true;const raw=JSON.parse(await f.text());if(g!==researchEpoch||!dialog.open||!consent.checked)return;const r=selectEventResearchCandidates(eventPackets,raw,{asOf:reviewAt,consent:true,eventKey:eventSelect.value,eventOffset:pageOffset,days:Number(days.value),limit:Number(count.value)});const records=readSharedDemoPacket(raw,{consent:true}),by=new Map(records.map(x=>[x.id,x]));rs.textContent='관련 연구 후보 '+r.total+'건 · 표시 '+r.candidates.length+'건 · '+r.lower+' ~ '+r.upper;
  const timing={'before-observation':'관측일 이전 등록','same-or-between-dates':'관측·확인일 사이 등록','after-confirmation':'확인일 이후 등록'};
  for(const x of r.candidates){const a=el('details');a.append(el('summary',x.title),el('p',timing[x.timing]+' · '+x.registeredDate+' · '+x.reasons.join(' / ')),el('p',by.get(x.entryId).body),el('p','원본 ID '+x.rootIds.join(', ')));rr.append(a);}
  rr.append(el('p','원본 계보 그룹 '+r.rootGroups.length+'개 (독립 증거 아님) · 원인·지지/반대 분류 미확인 · 실제 알림 없음'));
@@ -33,7 +33,7 @@ export function attachMarketEventReview(dialog){
  compare.type='button';compare.id='ceCompareDates';compare.disabled=true;
  const dates=el('div');dates.id='ceDateResults';dates.setAttribute('aria-live','polite');
  root.append(el('p','예정 시장 이벤트에서 일정 확인 후 대조할 수 있습니다. 조회 기간의 전체 시장 후보와 대조합니다. 일정과 시장 후보를 모두 조회한 시점 중 이른 시각까지 기록된 버전만 사용합니다.'),compare,dates);
- let market=null,schedule=null;
+ let market=null,schedule=null,pageOffset=0;
  function clearDates(){
   dates.replaceChildren();
   compare.disabled=!market||!schedule||!consent.checked;
@@ -123,7 +123,6 @@ export function attachMarketEventReview(dialog){
  const opts={asOf:now,days:Number(days.value),consent:true,limit:30};
  market=marketEventSnapshot(packets,opts);
  const firstPage=marketEventPage(market,opts);
- let offset=0;
  eventPackets=packets;reviewAt=now;
  status.textContent=firstPage.start+' ~ '+firstPage.end+' · 연구 후보 '+firstPage.total+'건 · 실제 알림 없음';
  for(const c of firstPage.coverage)result.append(el('p',researchIndexLabel(c.ticker)+' · '+c.mode+' · 자료 범위 '+c.from+' ~ '+c.to));
@@ -134,7 +133,7 @@ export function attachMarketEventReview(dialog){
  if(firstPage.total>opts.limit)result.append(el('p','일정은 전체 후보와 대조합니다. 공동 연구자료는 현재 페이지의 후보에서 선택합니다.'),previous,next,pageInfo);
  result.append(list);
  function display(r){
-  offset=r.offset;clearDates();eventSelect.replaceChildren();list.replaceChildren();
+  pageOffset=r.offset;clearDates();eventSelect.replaceChildren();list.replaceChildren();
   previous.disabled=!r.offset;next.disabled=r.offset+r.rows.length>=r.total;
   pageInfo.textContent=r.rows.length?(r.offset+1)+'~'+(r.offset+r.rows.length)+' / '+r.total+'건 · 미표시 '+r.omittedCount+'건':'후보 없음';
   for(const row of r.rows){
@@ -147,7 +146,7 @@ export function attachMarketEventReview(dialog){
  }
  function move(step){
   if(g!==epoch||!dialog.open||!consent.checked)return;
-  display(marketEventPage(market,{...opts,offset:offset+step}));
+  display(marketEventPage(market,{...opts,offset:pageOffset+step}));
   pageInfo.focus();
  }
  previous.onclick=()=>move(-opts.limit);next.onclick=()=>move(opts.limit);

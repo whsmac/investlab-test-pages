@@ -145,8 +145,15 @@ test('opt-in fixture popups, same day changes, next day, weekly reservation and 
  await p.locator('#ceCompareDates').click({timeout:5000});
  assert.match(await dateResults.innerText(),/뉴욕 날짜 일치 1쌍.*시장 후보별 일정 대조 · 전체 31건/s);
  assert.ok((await p.locator('#ceResults article').innerText()).includes(thirtyOne.events[0].observation_date));
+ if(!await p.locator('#ceResearch').evaluate(n=>n.open))await p.locator('#ceResearch > summary').click();
+ const linked={...research,records:[{...research.records[0],created_at:oldest+'T00:00:00Z',title:'합성 급락 연구'}]};
+ await p.locator('#ceResearchFile').setInputFiles(upload('last-page-research.json',linked));
+ await p.locator('#ceResearchRun').click({timeout:5000});
+ await p.locator('#ceResearchStatus').filter({hasText:'관련 연구 후보 1건'}).waitFor({timeout:5000});
+ assert.match(await p.locator('#ceResearchResults').innerText(),/합성 급락 연구/);
  await p.getByRole('button',{name:'이전 후보 30건',exact:true}).click();
  assert.equal(await p.locator('#ceResearchEvent option').count(),30);
+ assert.equal(await p.locator('#ceResearchResults').textContent(),'');
  await p.locator('#ceClear').click();
  await p.locator('#caEventReview > summary').click();
  const prior={...scheduled,recordedAt:new Date(Date.parse(now)-60000).toISOString()};
