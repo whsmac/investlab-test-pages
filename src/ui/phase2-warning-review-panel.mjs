@@ -477,6 +477,7 @@ function renderAttemptEvidence(parent,a){
  for(const r of priorOutcomes){
   const item=line(box,'details','');item.dataset.priorOutcome=r.anchor;
   line(item,'summary',r.anchor+' · 앞서 결과가 확인된 제외 구간과 겹친 관측일 '+r.matches.length+'개');
+  if(r.matches.some(m=>m.partial))line(item,'p','일부 관측에서 이미 급락 기준 충족 · 누락일은 제외하고 최초 도달일은 판단하지 않습니다.');
   for(const m of r.matches){
    const split=m.split==='development'?'개발':m.split==='holdout'?'검증':'구간 밖 또는 경계';
    line(item,'p',m.date+' · 이전 평가 '+m.attemptId+' · '+split+' 기준일 '+m.anchor);

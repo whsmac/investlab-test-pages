@@ -25,7 +25,7 @@ export function reviewSignalHoldoutContribution(p,{consent=false,asOf}={}){
  const audit=[],paired={development:[],holdout:[]};
 
  for(const r of w.audit){
-  const z={anchor:r.anchor,end:r.end,split:null,status:r.status,warningOutcomeKnown:typeof r.actual==='boolean'};
+  const z={anchor:r.anchor,end:r.end,split:null,status:r.status,warningOutcomeKnown:!!r.outcomeExposureDates,outcomeExposureDates:r.outcomeExposureDates??[]};
   // Keep the warning cohort's original reservations, including missing windows.
   // Attribute overlaps to their split before counting planned vs admitted.
   if(r.anchor>=d.developmentFrom&&r.end<=d.developmentTo)z.split='development';

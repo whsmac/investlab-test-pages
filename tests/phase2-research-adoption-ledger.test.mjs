@@ -180,3 +180,25 @@ test('23-218 historical simulations do not populate the issued subset',()=>{
  const a=run().attempts[0];assert.deepEqual(a.timing.delayed,[]);
  assert.ok(a.atIssue.every(s=>s.n===0&&s.directionRateImprovement===null));
 });
+
+test('23-84 an observed crossing in a partial path is not a fresh outcome, even with a missing earlier close',()=>{
+ for(const missing of ['2024-01-17','2024-01-21']){
+  const p=secondReview(),w=p.attempts[0].evidence.warning;
+  w.observations=w.observations.filter(o=>o.date!==missing);
+  const [a,b]=run(p).attempts;
+  assert.equal(a.holdout.n,1);
+  assert.deepEqual(b.timing.noPriorOutcome,{n:0,events:0});
+  const [{matches}]=b.timing.priorOutcomes;
+  assert.equal(matches.length,4);
+  assert.ok(matches.every(m=>m.partial&&m.date!==missing));
+  assert.ok(b.reasons.includes('previously-known-outcome'));
+  assert.equal(b.timingChecksPassed,false);
+ }
+});
+test('23-84 incomplete path with no recorded crossing does not establish a negative outcome',()=>{
+ const p=secondReview(),w=p.attempts[0].evidence.warning;
+ w.observations=w.observations.filter(o=>o.date<'2024-01-18'||o.date>'2024-01-21');
+ const b=run(p).attempts[1];
+ assert.deepEqual(b.timing.priorOutcomes,[]);
+ assert.deepEqual(b.timing.noPriorOutcome,{n:1,events:1});
+});

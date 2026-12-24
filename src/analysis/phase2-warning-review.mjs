@@ -65,13 +65,21 @@ function reviewCohort(p,{consent=false,asOf}={},direction){
    baselineAvailableAt:base?.availableAt??null,received:w.sessions.length-missing.length-waiting.length,missing,waiting,
    missingModels:q.models.filter((m,i)=>!group[i]).map(m=>m.id),
    mismatchedModels:baseline==='ready'?group.filter(i=>i&&i.referenceClose!==base.close).map(i=>i.modelId):[]};
+  // Knowledge of a crossing survives a missing close or an overlap exclusion.
+  // Never infer a non-event or a first-hit day from a partial path.
+  const crosses=o=>{const pct=100*(o.close/base.close-1);return direction==='up'?pct>=q.dropPct-1e-10:pct<=-q.dropPct+1e-10;};
+  if(baseline==='ready'){
+   const known=observed.filter(o=>o&&o.date<today);
+   if(known.some(crosses)||(end<today&&known.length===observed.length))
+    row.outcomeExposureDates=known.map(o=>o.date);
+  }
   if(w.anchor<plannedEnd){row.status='overlap';audit.push(row);continue;}
   // Reserve the planned interval even if the forecast/outcome is missing.
   plannedEnd=end;
   if(baseline!=='ready'){row.status='baseline-unavailable';audit.push(row);continue;}
   if(end>=today){row.status='pending';audit.push(row);continue;}
   if(observed.some(o=>!o)){row.status='missing-observation';audit.push(row);continue;}
-  const first=observed.findIndex(o=>{const pct=100*(o.close/base.close-1);return direction==='up'?pct>=q.dropPct-1e-10:pct<=-q.dropPct+1e-10;});
+  const first=observed.findIndex(crosses);
   row.actual=first>=0;row.firstHitDate=first<0?null:w.sessions[first];row.firstHitSession=first<0?null:first+1;
   if(group.some(i=>!i)){row.status='missing-issue';audit.push(row);continue;}
   if(group.some(i=>i.referenceClose!==base.close)){row.status='reference-mismatch';audit.push(row);continue;}

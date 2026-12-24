@@ -58,8 +58,9 @@ export function reviewResearchAdoptionLedger(p,{consent=false,asOf}={}){
   }
   for(const z of result.audit){
    if(!z.warningOutcomeKnown||z.status==='included')continue;
-   for(const date of planned.get(z.anchor)){
-    if(!excluded.has(date))excluded.set(date,{attemptId:a.id,anchor:z.anchor,split:z.split,status:z.status});
+   for(const date of z.outcomeExposureDates){
+    if(!excluded.has(date))excluded.set(date,{attemptId:a.id,anchor:z.anchor,split:z.split,status:z.status,
+     partial:z.outcomeExposureDates.length<planned.get(z.anchor).length});
    }
   }
   knownExcluded.set(result.ticker,excluded);

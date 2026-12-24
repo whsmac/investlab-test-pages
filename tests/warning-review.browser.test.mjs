@@ -259,6 +259,14 @@ test('warning cohort UI, missing data, simulation, clear and privacy',async()=>{
   await panel.locator('button').click();
   assert.equal(await panel.locator('[role=status]').textContent(),'');
   assert.equal(await second.isVisible(),true);
+  const partial=structuredClone(prior);
+  const w=partial.attempts[0].evidence.warning;
+  w.observations=w.observations.filter(o=>o.date!=='2024-01-21');
+  await p.locator('#wrFile').setInputFiles(file(partial));
+  const partialDates=second.locator('[data-prior-outcome="2024-01-16"]');
+  await partialDates.waitFor({state:'attached',timeout:6000});
+  assert.match(await partialDates.textContent(),/관측일 4개.*일부 관측에서 이미 급락 기준 충족/s);
+  assert.doesNotMatch(await partialDates.textContent(),/2024-01-21/);
  {
   const issued=ledger(),e=issued.attempts[0].evidence;
   e.warning.plan.mode='declared-issued';
