@@ -1,0 +1,8 @@
+# 후보군 묶음 · 23-179 사건 분석 판본 영구 보존 경계
+
+2026-12-24 KST. 기준 [f31b823](https://github.com/whsmac/investlab-test-pages/commit/f31b8235298300674775cd98853f2e01f32c03b5), 이전 후보의 [UI](https://github.com/whsmac/investlab-test-pages/actions/runs/51594961854), [Pilot](https://github.com/whsmac/investlab-test-pages/actions/runs/51594961851), [Wave](https://github.com/whsmac/investlab-test-pages/actions/runs/51594961844) 모두 성공. 23-68의 [기존 연구번호·판본 검증](residual-2761-review-20261224.md) 재사용.
+
+- 새 근거: 기존 TEST의 investlab_phase2_documents 메타데이터 읽기 전용 확인. RLS 및 강제 RLS 활성; authenticated 본인 계정 SELECT/INSERT/UPDATE 정책 존재. INSERT는 revision=1이나 UPDATE는 본인 행의 document_key·payload·revision까지 가능하다. DELETE 불가만으로 불변 이력이 보장되지 않는다. 전용 event_notebook_/event_revision_ 보관 키는 0건. 개인정보·원자료·자격증명 조회·기록 없음. 관리자 메타데이터 관측은 실제 인증 사용자의 장기 복원·권한 시험이 아니다.
+- 기존 [6개 사건의 초판·수정판 12개](policy-alternatives-notebook-20261223.json)를 대상으로 결정적 연구 ID/판본 키, 순서, SHA-256 연결, 별도 보호 기준점 검증, 정확한 기존 이력 이후의 신규 행만 반환하는 추가 계획을 구현했다. 기존 11→12 추가, 내용 변경·재해시·단축·중복·순서·누락 거부. 독립 보호 기준점 없이는 체인의 자체 일관성만 확인한다. 기존 노트북 500판본 한도 내 계약으로 장기 무제한 보존/복원, 인증된 저장, 출처 인증, 모델 적용을 보증하지 않는다. 앱/DB 연결 및 쓰기 없음.
+- 관련 로컬 검사 81/81 통과(실패/건너뜀 0). 새 전용 시험을 기존 UI CI에 연결. 이번 후보 CI는 반영 후 확인. 23-179 P4 유지, 재개 조건: 별도 소유자 전용 추가 전용 저장 구조와 보호 체크포인트 승인, 기존 자료를 실제 추가 전용으로 저장·복원 및 누락/변조/권한 차단 입증. 기존 문서 테이블이나 1단계 권한을 변경하지 않는다. 저장 승인이 구조·권한 변경 승인을 뜻하지 않는다.
+- 357/587 · 미판정 230 · 핵심 56/73 · 운영수용 0 · 순증 0(사용량 미측정). TEST 검토 4조건 미충족·실사용 준비 미완료. 기존 Muse24 분담 외부 근거 반복 확인, 1단계 자료 재수집/검증, 25-50 반복 보완 없음. TEST 배포, main 병합, 실제 이메일, 모델, 운영 변경, OP-01~57 보류 유지. 다음은 신규 근거가 있는 후보 우선이며 핵심 10의 실기기 같은 버전 확인은 Muse 분담 가능하다(실사용 준비 시 후보 고정).
