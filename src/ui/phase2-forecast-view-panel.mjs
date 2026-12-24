@@ -1,3 +1,4 @@
+import {showDerivativePairs,forecastIssues} from './forecast-derivative-pairs.mjs';
 import {showAuditList,showAuditRows} from './directional-audit-list.mjs';
 const byTarget={field:'목표일',value:r=>r.targetDate};
 const byInstitution={field:'기관명',value:r=>r.institution,search:true};
@@ -807,6 +808,7 @@ function paired(){
   showSelectedPerformance(root,r,$('fvBase').value,$('fvTarget').value,status,openPairedPeriod,model,fmt);
   linkedWarning.sync({review:r,packet,options:{consent:true,asOf,ticker:$('fvTicker').value,mode:$('fvMode').value}});
   commonPerformancePanel.setReview(r,packet,asOf);
+  showDerivativePairs(root,r,fmt);
   renderGainSensitivity(root,r);
   renderConfigurationReview(root,r);
   if(r.revisionWindows)renderRevisionWindows(root,r);
@@ -907,7 +909,7 @@ function paired(){
    }
   }
 
-  showAuditList(audit,r.audit,'예측 공통 표본',a=>a.baseDate+' → '+a.targetDate+' · '+status[a.status],byTarget);
+  showAuditList(audit,r.audit,'예측 공통 표본',a=>a.baseDate+' → '+a.targetDate+' · '+status[a.status]+forecastIssues(a),byTarget);
 
  }catch(e){$('fpStatus').textContent='비교 보류: '+e.message;}
 }

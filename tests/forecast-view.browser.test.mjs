@@ -43,6 +43,19 @@ test('D7 chart local import, filters, revision, date detail and privacy across f
    await p.locator('#fvProfileInfo > summary').click();assert.equal(await p.locator('#fvProfileRows [data-research-model]').count(),6);assert.deepEqual(await p.locator('#fvProfileRows article h4').allTextContents(),["기술적 분석 (A)","거시경제 결합 (B)","파동 분석 결합 (C)","종합 분석 (D)","파생상품 수급 결합 (E)","종합 확장 분석 (F)"]);for(const item of await p.locator('#fvProfileRows article').all())assert.match(await item.innerText(),/정의 버전 approved-initial-20261213 · 실제 구현 및 성과 검증 전/);assert.match(await p.locator('[data-research-model="E"]').innerText(),/파생상품 수급 결합 \(E\)/);assert.match(await p.locator('[data-research-model="F"]').innerText(),/파생상품 수급 25%/);assert.match(await p.locator('[data-research-model="E"]').innerText(),/대표 연구대상: 선물 미결제약정/);assert.doesNotMatch(await p.locator('[data-research-model="A"]').innerText(),/대표 연구대상: 선물 미결제약정/);assert.match(await p.locator('[data-research-model="A"]').innerText(),/기술적 분석 100%/);await p.locator('#fvProfileInfo > summary').click();
    assert.equal(await p.evaluate(()=>{const ids=[...document.querySelectorAll('[id]')].map(e=>e.id);return new Set(ids).size===ids.length;}),true);
    await p.locator('#forecastView > details').filter({has:p.locator('#fvFile')}).locator('summary').click();assert.equal(await p.locator('#fvFile').isDisabled(),true);
+   if(width===390){
+    const sixModels=['A','B','C','D','E','F'].map(modelId=>({...r,modelId,seriesId:'sample'+modelId,
+     recordedAt:modelId==='E'?'2024-01-02T23:00:00Z':r.issuedAt,points:[{date:r.targetDate,value:modelId==='E'?105:110}]}));
+    await p.locator('#fvConsent').check();
+    await p.locator('#fvFile').setInputFiles(file({...packet,forecasts:sixModels}));
+    const pairs=p.locator('#fpDerivativePairs');
+    await pairs.waitFor({state:'attached',timeout:6000});
+    assert.match(await pairs.textContent(),/A → E.*40%.*감소폭 5%p.*D → F.*25%/s);
+    await pairs.locator('input').evaluate(el=>el.click());
+    assert.match(await pairs.textContent(),/공통 기간 없음/);
+    await p.locator('#fvConsent').uncheck();
+    assert.equal(await pairs.count(),0);
+   }
    await p.locator('#fvConsent').check();await p.locator('#fvFile').setInputFiles(file(packet));
    await p.waitForFunction(()=>document.querySelector('#fvStatus').textContent.includes('2개 버전'));
    assert.equal(await p.locator('#fvChart [data-fv-observed]').count(),1);

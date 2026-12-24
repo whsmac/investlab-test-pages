@@ -36,6 +36,15 @@ export function pairedForecastReview(packet,opts){
   if(reservedEnd!==null&&baseDate<reservedEnd){item.status='overlap';audit.push(item);continue;}
   reservedEnd=targetDate;
   const rows=models.map(m=>a.filter(r=>r.modelId===m));
+  const issues=[];
+  for(const [i,group] of rows.entries()){
+   const modelId=models[i];
+   if(group.length!==1){issues.push({modelId,reason:group.length?'duplicate':'missing-model'});continue;}
+   const [entry]=group;
+   if(opts.mode==='declared-issued'&&entry.recordingDelayed)issues.push({modelId,reason:'late-recording'});
+   if(entry.status!=='local-target-comparison')issues.push({modelId,reason:entry.status});
+  }
+  if(issues.length)item.issues=issues;
   if(rows.some(x=>x.length>1))item.status='duplicate';
   else if(rows.some(x=>!x.length))item.status='missing-model';
   else{

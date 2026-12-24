@@ -436,3 +436,39 @@ test('22-37 economic post assessment and issued forecast boundaries fail closed'
  }
  const {raw,run}=cycles();raw.windows.push(raw.windows[0]);assert.throws(run);
 });
+
+import {derivativePairs} from '../src/analysis/forecast-derivative-pairs.mjs';
+const six=()=>{
+ const p=packet();
+ for(const id of ['C','D','E','F'])p.forecasts.push(...p.forecasts.filter(x=>x.modelId==='A').map(x=>f(id,x.baseDate,x.targetDate,id==='E'?105:100)));
+ return p;
+};
+const allSix=(p,extra={})=>pairedForecastReview(p,{...opt,models:['F','B','C','E','D','A'],...extra});
+test('16-9 use model identity, fixed six-way dates and signed error reductions',()=>{
+ const p=six(),r=allSix(p),[e,g]=derivativePairs(r);
+ assert.deepEqual([e.reference,e.candidate,g.reference,g.candidate],['A','E','D','F']);
+ assert.deepEqual([e.n,e.improved,e.worse,e.meanGain],[2,1,1,1]);
+ assert.equal(g.equal,2);assert.equal(e.attributionVerified||g.modelEligible,false);
+ p.forecasts=p.forecasts.filter(x=>!(x.modelId==='C'&&x.baseDate==='2024-01-02'));
+ const q=allSix(p);
+ assert.deepEqual(derivativePairs(q).map(x=>x.n),[1,1]);
+ assert.deepEqual(q.audit[0].issues,[{modelId:'C',reason:'missing-model'}]);
+});
+test('16-9 mixed settings suppress aggregate, strict recording scope never re-admits excluded periods',()=>{
+ const p=six(),last=p.forecasts.find(x=>x.modelId==='E'&&x.targetDate==='2024-01-25');
+ last.modelVersion='v2';last.recordedAt='2024-01-15T23:00:00Z';
+ const r=allSix(p);
+ assert.equal(derivativePairs(r)[0].status,'mixed');assert.equal(derivativePairs(r)[0].meanGain,null);
+ assert.equal(derivativePairs(r,{atIssueOnly:true})[0].n,1);
+ assert.equal(derivativePairs(allSix(p,{models:['B','F']}))[0].status,'missing-reference');
+ p.observations.splice(1,1);
+ assert.equal(derivativePairs(allSix(p),{atIssueOnly:true})[0].status,'empty');
+ assert.equal(allSix(p).audit[0].issues.length,6);
+});
+test('16-9 duplicate and absent models can coexist without scoring partial forecasts',()=>{
+ const p=six();
+ p.forecasts.pop();p.forecasts.push({...p.forecasts[2],seriesId:'duplicate'});
+ const r=allSix(p);
+ assert.equal(r.n,1);assert.equal(r.audit[1].status,'duplicate');
+ assert.deepEqual(r.audit[1].issues,[{modelId:'F',reason:'missing-model'},{modelId:'A',reason:'duplicate'}]);
+});
