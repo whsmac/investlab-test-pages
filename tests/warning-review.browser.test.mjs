@@ -135,8 +135,24 @@ test('warning cohort UI, missing data, simulation, clear and privacy',async()=>{
  await p.locator('#rgSegments tr[data-bucket="UP_LOWER"] summary').click();
  assert.match(await p.locator('#rgSegments tr[data-bucket="UP_LOWER"]').innerText(),/포착 100.0%/);assert.match(await p.locator('#rgSegments tr[data-bucket="UP_LOWER"]').innerText(),/기술적 분석 \(A\)/);
 
+ assert.match(await p.locator('#rgChanges').innerText(),/두 개 이상/);
+ const nextAnchor=sessions.at(-1),nextSessions=['2024-01-10','2024-01-11','2024-01-12','2024-01-15','2024-01-16'];
+ const later={anchor:nextAnchor,issuedAt:nextAnchor+'T22:00:00Z',inputAvailableThrough:nextAnchor+'T21:00:00Z'};
+ const pair={...fixture,plan:{...fixture.plan,windows:[...fixture.plan.windows,{...later,sessions:nextSessions}]},
+  observations:[...history,...fixture.observations,...nextSessions.map(date=>({date,close:100,availableAt:date+'T21:00:00Z',sourceRef:'fixture'}))],
+  issues:[...fixture.issues,...fixture.issues.map(x=>({...x,...later,recordedAt:later.issuedAt}))]};
+ await p.locator('#wrFile').setInputFiles(file(pair));
+ const regimeChanges=p.locator('#rgChanges');
+ await regimeChanges.locator('details > summary').first().click({timeout:5000});
+ await regimeChanges.locator('select').selectOption('volatility');
+ await regimeChanges.locator('details details summary').click({timeout:5000});
+ assert.match(await regimeChanges.innerText(),/상승 · 상대적 저변동성/);
+ assert.match(await regimeChanges.innerText(),/상승 · 고변동성/);
+ await regimeChanges.locator('select').selectOption('blocked');
+ assert.match(await regimeChanges.innerText(),/해당 비교 없음/);
  await p.locator('#wrFile').setInputFiles(file({...fixture,issues:[{...fixture.issues[0],recordedAt:anchor+'T23:00:00Z'},fixture.issues[1]]}));
  await p.waitForFunction(()=>document.querySelector('#wrTiming')?.textContent.includes('지연 기록 포함 1건'));
+ assert.equal(await regimeChanges.locator('select').count(),0);
  assert.match(await firstAlert.textContent(),/평균 46.00시간/);
  assert.match(await timing.textContent(),/발행시각 일치 표본 없음/);
  await p.locator("#wrFile").setInputFiles(file({...fixture,issues:fixture.issues.map(i=>({...i,probability:.8})),observations:fixture.observations.map((o,i)=>i===1?{...o,availableAt:"2024-01-05T03:00:00Z"}:o)}));

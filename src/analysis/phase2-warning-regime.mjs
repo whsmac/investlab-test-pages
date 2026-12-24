@@ -31,5 +31,25 @@ export function reviewLocalWarningRegimes(packet,opts){
   return {bucket,n,eventCount,nonEventCount:n-eventCount,minimumSampleMet:bucket!=='UNKNOWN'&&n>=50&&eventCount>=10&&n-eventCount>=10,metrics:warningMetrics(packet.plan.models,r)};
  });
  const unknownCount=groups.get('UNKNOWN').length;
- return {base,policy:LOCAL_REGIME_POLICY,segments,assignments,classifiedCount:base.pairedCount-unknownCount,unknownCount,calendarVerified:false,firstAvailableVerified:false,regimePredictionAccuracy:null,actualEvaluatedWindows:0,modelPromotionAllowed:false};
+ return {changes:comparePlannedRegimes(base.audit,assignments),base,policy:LOCAL_REGIME_POLICY,segments,assignments,classifiedCount:base.pairedCount-unknownCount,unknownCount,calendarVerified:false,firstAvailableVerified:false,regimePredictionAccuracy:null,actualEvaluatedWindows:0,modelPromotionAllowed:false};
+}
+
+// Compare adjacent planned anchors, never adjacent survivors of filtering.
+function comparePlannedRegimes(audit,assignments){
+ const byDate=new Map(assignments.map(x=>[x.anchor,x]));
+ const counts={trend:0,volatility:0,both:0,same:0,blocked:0};
+ const points=audit.map(({anchor,status,end})=>({anchor,status,end,classification:byDate.get(anchor)??null}));
+ const rows=[];
+ for(let i=1;i<points.length;i++){
+  const from=points[i-1],to=points[i];
+  const a=from.classification,b=to.classification;
+  let kind='blocked';
+  if(from.end===to.anchor&&a&&b&&a.bucket!=='UNKNOWN'&&b.bucket!=='UNKNOWN'){
+   const [trend,vol]=a.bucket.split('_'),[nextTrend,nextVol]=b.bucket.split('_');
+   kind=trend!==nextTrend?(vol!==nextVol?'both':'trend'):(vol!==nextVol?'volatility':'same');
+  }
+  counts[kind]++;
+  rows.push({anchor:to.anchor,from,to,kind});
+ }
+ return {counts,rows};
 }

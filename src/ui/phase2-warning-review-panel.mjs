@@ -27,7 +27,7 @@ function showTiming(root,r){
   showRates(section,m);
  }
 }
-function clear(){++epoch;warningPacket=null;warningAsOf=null;clearContribution();clearUtility(true);$('wrFile').value='';$('wrStatus').textContent='로컬 검토자료 미연결 · 실제 평가 0건';$('wrMetrics').replaceChildren();$('wrAudit').replaceChildren();$('rgStatus').textContent='급락 검토 JSON 미연결 · 실제 평가 0건';$('rgSegments').replaceChildren();$('rgAudit').replaceChildren();}
+function clear(){++epoch;warningPacket=null;warningAsOf=null;clearContribution();clearUtility(true);$('wrFile').value='';$('wrStatus').textContent='로컬 검토자료 미연결 · 실제 평가 0건';$('wrMetrics').replaceChildren();$('wrAudit').replaceChildren();$('rgStatus').textContent='급락 검토 JSON 미연결 · 실제 평가 0건';$('rgSegments').replaceChildren();$('rgAudit').replaceChildren();$('rgChanges').replaceChildren();}
 $('wrConsent').onchange=()=>{clear();$('wrFile').disabled=!$('wrConsent').checked;};
 $('wrClear').onclick=()=>{$('wrConsent').checked=false;$('wrFile').disabled=true;clear();};
 const fileHelp=document.createElement('p');
@@ -80,11 +80,43 @@ $('wrFile').onchange=async()=>{
    const td=line(tr,'td','');const detail=line(td,'details','');line(detail,'summary','모델별 성과');
    for(const m of s.metrics)line(detail,'p',researchModelLabel(m.modelId)+' · '+m.version+' · 포착 '+pct(m.recall)+' · 미탐 '+pct(m.missRate)+' · 오경보 '+pct(m.falsePositiveRate)+' · Brier '+num(m.brier)+' · 선행 관측일 '+num(m.meanLeadSessions)+' (포착 '+m.leadCount+'건)');
   }
+  renderRegimeChanges(regimes.changes,names,reason);
   showAuditList($('rgAudit'),regimes.assignments,'국면 분류',a=>a.anchor+' · '+names[a.bucket]+' · '+reason[a.reason]+' · 60구간 수익률 '+num(a.trendReturnPct)+'% · 20구간 연율화 변동성 '+num(a.volPct)+'%');
   mountPeriods($('wrMetrics'),p,asOf,token);
 
  }catch(e){if(token===epoch)$('wrStatus').textContent='등록 보류: '+e.message;}
 };
+function renderRegimeChanges({counts,rows},names,reason){
+ const root=$('rgChanges');
+ if(!rows.length){line(root,'p','국면 비교에는 계획 기준일이 두 개 이상 필요합니다.');return;}
+ const titles={trend:'추세만 변경',volatility:'변동성만 변경',both:'추세·변동성 모두 변경',same:'동일 분류',blocked:'비교 보류'};
+ const panel=line(root,'details','');
+ line(panel,'summary','인접 계획의 국면 비교 · 변경 '+(counts.trend+counts.volatility+counts.both)+'쌍 · 보류 '+counts.blocked+'쌍');
+ line(panel,'p','앞 계획 종료일과 다음 기준일이 같고 두 환경을 모두 분류한 경우만 비교합니다. 두 시점의 과거 분류 차이로 실제 전환일이나 향후 방향을 판단할 수 없습니다.');
+ const select=line(line(panel,'label','비교 결과 '),'select','');
+ select.style.cssText='min-height:48px;max-width:100%';
+ select.add(new Option('전체 '+rows.length+'쌍','all'));
+ for(const [key,title] of Object.entries(titles))select.add(new Option(title+' '+counts[key]+'쌍',key));
+ const body=line(panel,'div','');
+ function describe(point){
+  const x=point.classification;
+  if(!x)return point.anchor+' · '+status[point.status];
+  if(x.bucket==='UNKNOWN')return point.anchor+' · '+reason[x.reason];
+  return point.anchor+' · '+names[x.bucket]+' · 60구간 수익률 '+num(x.trendReturnPct)+'% · 20구간 연율화 변동성 '+num(x.volPct)+'%';
+ }
+ select.onchange=()=>{
+  body.replaceChildren();
+  const shown=select.value==='all'?rows:rows.filter(r=>r.kind===select.value);
+  if(!shown.length){line(body,'p','해당 비교 없음');return;}
+  showAuditRows(body,shown,'국면 비교 종료',(page,r)=>{
+   const detail=line(page,'details','');
+   line(detail,'summary',r.from.anchor+' → '+r.anchor+' · '+titles[r.kind]);
+   line(detail,'p',describe(r.from));line(detail,'p',describe(r.to));
+   if(r.from.end!==r.anchor)line(detail,'p','앞 계획 종료일 '+r.from.end+'과 다음 기준일 불일치');
+  });
+ };
+ select.onchange();
+}
 function clearContribution(){
  ++signalEpoch;$('scLocalFile').value='';$('scLocalFile').disabled=!warningPacket||!$('wrConsent').checked;
  $('scLocalStatus').textContent='기여도 검토자료 미연결 · 실제 평가 0건';$('scLocalMetrics').replaceChildren();$('scLocalAudit').replaceChildren();

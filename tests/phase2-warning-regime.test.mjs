@@ -12,3 +12,43 @@ test('group metrics use same paired outcomes and count',()=>{const r=reviewLocal
 test('insufficient and late history explicitly unknown without changing overall metrics',()=>{for(const late of [false,true]){const p=fixture();if(late)p.observations[10].availableAt=d(61)+'T21:00:00Z';else p.observations.shift();const r=reviewLocalWarningRegimes(p,opts);assert.equal(r.unknownCount,1);assert.equal(r.base.pairedCount,1);assert.equal(r.assignments[0].reason,late?'late-history':'insufficient-history');assert.equal(r.segments.at(-1).metrics[0].tp,1);}});
 test('future outcomes cannot change classification; incomplete samples not inserted',()=>{const p=fixture(),a=reviewLocalWarningRegimes(p,opts);p.observations[62].close=120;const b=reviewLocalWarningRegimes(p,opts);assert.deepEqual(a.assignments,b.assignments);assert.notEqual(a.base.eventCount,b.base.eventCount);p.issues.pop();const c=reviewLocalWarningRegimes(p,opts);assert.equal(c.assignments.length,0);assert.equal(c.segments.reduce((n,x)=>n+x.n,0),0);});
 test('research flags and simulation mode are preserved',()=>{const p=fixture();p.plan.mode='historical-simulation';const r=reviewLocalWarningRegimes(p,opts);assert.equal(r.base.mode,'historical-simulation');assert.equal(r.regimePredictionAccuracy,null);assert.equal(r.actualEvaluatedWindows,0);assert.equal(r.calendarVerified,false);assert.equal(r.modelPromotionAllowed,false);});
+function extendPlan(p,i){
+ const anchor=d(i),issuedAt=anchor+'T22:00:00Z',inputAvailableThrough=anchor+'T21:00:00Z';
+ const sessions=[1,2,3,4,5].map(n=>d(i+n));
+ p.plan.windows.push({anchor,issuedAt,inputAvailableThrough,sessions});
+ for(const date of [anchor,...sessions])if(!p.observations.some(x=>x.date===date))p.observations.push({date,close:100,availableAt:date+'T21:00:00Z',sourceRef:'fixture'});
+ p.issues.push(...p.issues.slice(0,2).map(x=>({...x,anchor,issuedAt,recordedAt:issuedAt,inputAvailableThrough})));
+}
+test('25-55 adjacent windows isolate volatility and preserve original evaluation counts',()=>{
+ const p=fixture();extendPlan(p,65);
+ const r=reviewLocalWarningRegimes(p,opts);
+ assert.equal(r.changes.rows[0].kind,'volatility');
+ assert.equal(r.changes.rows[0].anchor,d(65));
+ assert.equal(r.base.pairedCount,2);
+ assert.equal(r.actualEvaluatedWindows,0);
+ assert.equal(r.modelPromotionAllowed,false);
+});
+test('25-55 missing, late and noncontiguous plans never bridge a classification gap',()=>{
+ const p=fixture();extendPlan(p,65);extendPlan(p,70);
+ p.issues=p.issues.filter(x=>x.anchor!==d(65));
+ const r=reviewLocalWarningRegimes(p,opts);
+ assert.equal(r.classifiedCount,2);
+ assert.equal(r.changes.counts.blocked,2);
+ assert.equal(r.changes.rows[1].from.status,'missing-issue');
+ const q=fixture();extendPlan(q,66);
+ assert.equal(reviewLocalWarningRegimes(q,opts).changes.counts.blocked,1);
+ const late=fixture();extendPlan(late,65);
+ late.observations[0].availableAt=d(61)+'T21:00:00Z';
+ assert.equal(reviewLocalWarningRegimes(late,opts).changes.counts.blocked,1);
+});
+test('25-55 trend, simultaneous and unchanged classifications have separate counts',()=>{
+ for(const [start,high,kind] of [[90,false,'trend'],[90,true,'both'],[100,false,'same']]){
+  const p=fixture(start);
+  p.observations[5].close=100;
+  if(!high)p.observations[62].close=100;
+  extendPlan(p,65);
+  const {changes}=reviewLocalWarningRegimes(p,opts);
+  assert.equal(changes.counts[kind],1);
+  assert.equal(Object.values(changes.counts).reduce((a,b)=>a+b),1);
+ }
+});
