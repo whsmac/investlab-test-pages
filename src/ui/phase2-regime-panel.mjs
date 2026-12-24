@@ -21,7 +21,7 @@ if(location.hash.startsWith('#warningWindow=')){
 }
 function drawWarningCutoff(ticker,method){
  if(!warningPoint)return;
- const prefix='경보 연구 '+warningPoint.ticker+' · '+warningPoint.anchor+' · 입력 마감 '+warningPoint.cutoff+' · ';
+ const prefix='경보 연구 '+researchIndexLabel(warningPoint.ticker)+' · '+warningPoint.anchor+' · 입력 마감 '+warningPoint.cutoff+' · ';
  warningNote.textContent=prefix+'해당 지수와 판단 방법, 기존 국면 파일을 선택하세요. 아래 일반 조회는 별도입니다.';
  if(ticker!==warningPoint.ticker||!method||!records.length)return;
  const view=reviewRegimeHistory(records,{ticker,methodVersion:method,asOf:warningPoint.cutoff});

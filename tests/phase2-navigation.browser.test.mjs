@@ -146,6 +146,30 @@ test('seven actual navigation destinations, active label, touch size and legacy 
  await finder.waitFor({state:'detached'});
  assert.ok(await openFinder.evaluate(n=>n===document.activeElement));
  assert.deepEqual(await navState(),prior);
+ // Actual visible subsection title was omitted by the old h2-only finder.
+ // A heading replaced while the dialog is open must not receive stale focus.
+ if(file==='market-research-overview.html'&&width===390){
+  await openFinder.click();
+  await field.fill('과거 관측');
+  const sub=hits.filter({hasText:/^과거 관측$/});
+  assert.equal(await sub.count(),1);
+  await sub.press('Enter');
+  assert.equal(await finder.count(),0);
+  assert.equal(await p.evaluate(()=>document.activeElement.tagName+':'+document.activeElement.textContent),'H3:과거 관측');
+  await openFinder.click();
+  await field.fill('과거 관측');
+  const actual=p.locator('h3').filter({hasText:/^과거 관측$/});
+  await actual.evaluate(n=>{const replacement=n.cloneNode(true);replacement.textContent='합성 변경 제목';n.replaceWith(replacement);});
+  await sub.click();
+  assert.equal(await hits.count(),0);
+  assert.equal(await field.evaluate(n=>n===document.activeElement),true);
+  await field.fill('합성 변경 제목');
+  assert.equal(await hits.count(),1);
+  await field.press('Enter');
+  assert.equal(await p.evaluate(()=>document.activeElement.textContent),'합성 변경 제목');
+  await p.locator('h3').filter({hasText:/^합성 변경 제목$/}).evaluate(n=>{n.textContent='과거 관측';});
+  assert.deepEqual(await navState(),prior);
+ }
  // Input navigation must not click, change selections, or expose typed values.
  const inputs=()=>content.locator('select,input,textarea').evaluateAll(ns=>ns.map(n=>n.value));
  const originalValues=await inputs();

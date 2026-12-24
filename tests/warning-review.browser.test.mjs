@@ -162,6 +162,7 @@ test('warning cohort UI, missing data, simulation, clear and privacy',async()=>{
     series:{NDX:{status:'ok',ticker:'NDX',source_symbol:'^NDX',priceBasis:'index_close',count:prices.length,first,last,rows:prices}}};
    await peer.locator('#file').setInputFiles(file(packet));
    await peer.waitForFunction(d=>document.querySelector('#windowEnd').value===d,last,{timeout:5000});
+   assert.match(await peer.locator('#warningWindowApply').evaluate(el=>el.previousElementSibling.textContent),/경보 연구 나스닥100 \(NDX\) · /);
    await peer.locator('#warningWindowApply').evaluate(el=>el.click());
    assert.equal(await peer.locator('#windowEnd').inputValue(),anchor);
    assert.equal(await peer.locator('#windowStart').inputValue(),history[0].date);
@@ -172,6 +173,7 @@ test('warning cohort UI, missing data, simulation, clear and privacy',async()=>{
    await peer.locator('#rgFile').setInputFiles(file({format:'INVESTLAB_REGIME_LOCAL_V1',records}));
    const note=peer.locator('#warningCutoff');
    await note.filter({hasText:'마감 이내 마지막 판단'}).waitFor({state:'attached',timeout:5000});
+   assert.match(await note.textContent(),/경보 연구 나스닥100 \(NDX\) · /);
    assert.match(await note.textContent(),/마지막 판단 2024-01-02T21:00:00Z/);
    assert.doesNotMatch(await note.textContent(),/22:00/);
    await peer.locator('#rgClear').evaluate(el=>el.click());

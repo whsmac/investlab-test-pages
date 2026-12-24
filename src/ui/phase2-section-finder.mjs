@@ -42,6 +42,7 @@ const fields={
  quickDraftBody:'간편 등록 연구 내용',quickRoute:'수집 경로',quickReplyKind:'답글 종류',
  institutionTab:'기관 전망 조회 영역',ifSearch:'종목명·CUSIP·거래 코드 검색',iaSearch:'기관명·CIK·자료 ID 검색'
 };
+const sectionTitle=node=>node.innerText.trim().replace(/\s+/g,' ');
 function available(item){
  return visible(item.node)&&(!item.field||!item.node.matches(':disabled,[readonly]'));
 }
@@ -61,14 +62,16 @@ function findSections(content,opener){
  const list=element('div');
  list.className='phase2-finder-list';
  dialog.append(title,close,label,status,list);
- const sections=Array.from(content.querySelectorAll('h2,details > summary'))
-  .filter(visible).map(node=>({node,title:node.innerText.trim().replace(/\s+/g,' ')}))
-  .filter(item=>item.title);
- const controls=Array.from(content.querySelectorAll('select[id],textarea[id],input[type=date][id],input[type=search][id]'))
+ // Include visible subsection headings, not headings inside charts, tables or navigation.
+ // Rebuild at each search: an asynchronously updated panel can replace its headings.
+ const sections=()=>Array.from(content.querySelectorAll('h2,h3,h4,h5,h6,details > summary'))
+  .filter(node=>!node.closest('table,svg,nav')&&visible(node))
+  .map(node=>({node,title:sectionTitle(node)})).filter(item=>item.title);
+ const controls=()=>Array.from(content.querySelectorAll('select[id],textarea[id],input[type=date][id],input[type=search][id]'))
   .filter(node=>Object.hasOwn(fields,node.id))
   .map(node=>({node,title:fields[node.id],field:true})).filter(available);
  const filter=action('입력 항목만 보기');
- filter.hidden=!controls.length;
+ filter.hidden=!controls().length;
  filter.className='phase2-fields-only';
  filter.setAttribute('aria-pressed','false');
  filter.onclick=()=>{
@@ -81,13 +84,17 @@ function findSections(content,opener){
  function render(){
   list.replaceChildren();
   const query=normalize(input.value);
-  const items=filter.getAttribute('aria-pressed')==='true'?controls:[...sections,...controls];
+  const currentControls=controls(),fieldsOnly=filter.getAttribute('aria-pressed')==='true';
+  filter.hidden=!fieldsOnly&&!currentControls.length;
+  const items=fieldsOnly?currentControls:[...sections(),...currentControls];
   for(const item of items){
    if(!normalize(item.title).includes(query)||!available(item))continue;
    const button=action(item.field?'입력 · '+item.title:item.title);
    if(item.field)button.dataset.field=item.node.id;
    button.onclick=()=>{
-    if(!available(item)){render();return;}
+    if(!available(item)||!content.contains(item.node)||(!item.field&&sectionTitle(item.node)!==item.title)){
+     render();input.focus();return;
+    }
     dialog.close();
     dialog.remove();
     moveTo(item.node);

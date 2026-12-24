@@ -24,6 +24,7 @@ test('822 advanced factor research on the actual screen changes search weights, 
  await p.locator('#sixRun').click();
  const six=p.locator('#sixRows');
  assert.equal(await six.locator(':scope > details').count(),6);
+ assert.match(await six.locator(':scope > p').first().textContent(),/^나스닥100 \(NDX\) · 비교 .*관측일.* · 후속 .*관측일/);
  assert.match(await six.innerText(),/여섯 실험 공통 0구간/);
  const sections=six.locator(':scope > details > summary');
  await sections.nth(2).click();

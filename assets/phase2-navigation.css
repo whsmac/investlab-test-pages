@@ -99,10 +99,10 @@
 }
 .phase2-jump button,.phase2-finder button{cursor:pointer}
 .phase2-jump button:hover,.phase2-finder button:hover{background:#284b75}
-.phase2-jump button:focus-visible,.phase2-finder :focus-visible,.phase2-content :is(h1,h2,summary):focus-visible{
+.phase2-jump button:focus-visible,.phase2-finder :focus-visible,.phase2-content :is(h1,h2,h3,h4,h5,h6,summary):focus-visible{
  outline:3px solid #92c8ff;outline-offset:-3px
 }
-.phase2-content :is(h1,h2,summary){scroll-margin-top:14px}
+.phase2-content :is(h1,h2,h3,h4,h5,h6,summary){scroll-margin-top:14px}
 dialog.phase2-finder{
  width:min(92vw,560px);box-sizing:border-box;max-height:90dvh;overflow:auto;
  background:#101e32;color:#f0f6ff;border:1px solid #7192bd;border-radius:14px;padding:14px

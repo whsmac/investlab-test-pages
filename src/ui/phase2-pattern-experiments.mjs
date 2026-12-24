@@ -1,4 +1,5 @@
 import {reviewExperiments} from '../analysis/phase2-pattern-experiments.mjs';
+import {researchIndexLabel,researchObservationPeriod} from './phase2-research-display.mjs';
 
 export function mountExperiments(run,root,inputs){
  const clear=()=>root.replaceChildren();
@@ -12,7 +13,7 @@ export function mountExperiments(run,root,inputs){
    const {prices,options}=inputs();
    const {rows,summary}=reviewExperiments(prices,options);
    if(!rows.length)throw Error('비교 구간과 후속 관측을 모두 확보해야 합니다.');
-   add(root,'p',options.ticker+' · 비교 '+options.window+'일 · 후속 '+options.horizon+'일 · 평가 '+rows.length+'구간 · 여섯 실험 공통 '+summary[0].common+'구간');
+   add(root,'p',researchIndexLabel(options.ticker)+' · 비교 '+researchObservationPeriod(options.window)+' · 후속 '+researchObservationPeriod(options.horizon)+' · 평가 '+rows.length+'구간 · 여섯 실험 공통 '+summary[0].common+'구간');
    add(root,'p','예측력 판단 보류 · 최초 가용 시각과 실제 예측 실적은 검증되지 않았습니다.');
    add(root,'p','평가월 가정 '+(options.evaluationMonth?options.evaluationMonth+'월':'없음')+' · 검색 '+options.lookback+'년 · 최대 사례 '+options.caseCount+'건 · 이동평균 '+options.maPeriods.join('·')+'일');
    for(const [i,s] of summary.entries()){

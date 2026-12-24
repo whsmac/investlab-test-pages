@@ -4,7 +4,7 @@ import {readWarningWindow} from '../analysis/warning-window-reference.mjs';
 import {mountExperiments} from './phase2-pattern-experiments.mjs';
 import {replayPatternDates,comparePatternInputs,patternGapPlan} from '../analysis/phase2-pattern-replay.mjs';
 import {statementTracker} from './phase2-statement-dates.mjs';
-import {researchTradingPeriod} from './phase2-research-display.mjs';
+import {researchTradingPeriod,researchIndexLabel} from './phase2-research-display.mjs';
 import {mountPatternModelChoices} from './phase2-pattern-model-choices.mjs';
 import {episodeChangeLedger} from '../analysis/phase2-pattern-window.mjs';
 import {mountPatternFlow} from './phase2-pattern-institution-flow.mjs';
@@ -113,7 +113,7 @@ if(warningRequest){
  note.textContent='경보 연구 구간을 확인할 수 없습니다.';
  if(warningPoint){
   const {ticker,start,anchor,cutoff}=warningPoint;
-  note.textContent='경보 연구 '+ticker+' · '+start+' ~ '+anchor+' · 입력 마감 '+cutoff+' · 기존 로컬 파일을 직접 선택하세요. 시세 원본 및 당시 가용 여부 미확인.';
+  note.textContent='경보 연구 '+researchIndexLabel(ticker)+' · '+start+' ~ '+anchor+' · 입력 마감 '+cutoff+' · 기존 로컬 파일을 직접 선택하세요. 시세 원본 및 당시 가용 여부 미확인.';
   const button=document.createElement('button');button.type='button';button.id='warningWindowApply';button.textContent='경보 연구의 61개 관측 구간 적용';
   const status=document.createElement('p');status.id='warningWindowStatus';status.setAttribute('role','status');panel.append(button,status);
   button.onclick=()=>{
