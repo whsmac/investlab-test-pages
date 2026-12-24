@@ -674,6 +674,7 @@ function trackingSnapshot(){
  return freezePatternSnapshot(full,trackingConfig);
 }
 function showTrackingConditions(c){
+ $('trackingRestoreControls').hidden=!c;
  $('restorePattern').disabled=!c;
  $('trackingConditions').textContent=c?[
   '최초 조건 '+displayResearchTicker(c.ticker),c.window+'거래일',c.horizon+'일 후',c.caseCount+'건',
@@ -683,7 +684,7 @@ function showTrackingConditions(c){
  ].join(' / '):'';
 }
 $('restorePattern').onclick=()=>{
- const c=baseline?.config,s=series(),status=$('trackingStatus');
+ const c=baseline?.config,s=series(),status=$('status');
  if(!c||!s||!range||c.ticker!==$('symbol').value||c.priceBasis!==s.priceBasis||c.source!==data.source){
   status.textContent='최초 기록과 같은 종목과 가격 기준의 자료를 선택하세요.';return;
  }
@@ -698,8 +699,8 @@ $('restorePattern').onclick=()=>{
  clear();
  for(const k of keys)$(k).value=String(c[k]);
  syncRange(next);describe();sourceText();charts();
- $('status').textContent='최초 검색조건 복원 · 다시 분석하세요.';
- status.textContent='기준일 '+range.end+'과 기존 기록 유지 · 자동 기록 해제 · 다시 분석한 뒤 실제 적용 항목을 비교하세요.';
+ $('status').textContent='최초 검색조건 복원 · 기준일과 기록 유지 · 자동 기록 해제 · 다시 분석하세요.';
+ $('trackingStatus').textContent='기준일 '+range.end+'과 기존 기록 유지 · 자동 기록 해제 · 다시 분석한 뒤 실제 적용 항목을 비교하세요.';
 };
 function setBaseline(next){clearPriorPrices();autoTrackingData=null;$('trackLaterAnalyses').checked=false;$('trackLaterAnalyses').disabled=!next;baseline=next;showTrackingConditions(next?.config);clearFrozenPath();trackingHistory=[];fixedTrackingHistory=[];episodeHistory=[];resetCaseTimeline();renderEpisodeHistory();$('fixedTrackingRows').replaceChildren();$('fixedTrackingStatus').textContent='최초 사례 추적 기록 없음';$('trackingHistoryRows').replaceChildren();$('trackingHistoryStatus').textContent='현재 세션 비교기록 0건';$('trackingRows').replaceChildren();$('exportPattern').disabled=$('exportPatternArchive').disabled=$('clearPattern').disabled=!baseline;$('batchPattern').disabled=$('comparePattern').disabled=!baseline||!full||!['RESEARCH_ONLY','INSUFFICIENT_MATCHES'].includes(full.status);$('reviewFrozenPath').disabled=!baseline||!full;$('trackingStatus').textContent=baseline?'최초 기록 '+displayResearchTicker(baseline.config.ticker)+' · '+baseline.queryStart+' ~ '+baseline.queryEnd+' · '+baseline.cases.length+'개 사례 · 현재 탭 보존':'기준 기록 없음';}
 $('freezePattern').onclick=()=>{try{++trackingEpoch;if(baseline)throw Error('기존 기준 기록을 먼저 저장하거나 연결 해제하세요.');setBaseline(trackingSnapshot());}catch(e){$('trackingStatus').textContent=e.message;}};

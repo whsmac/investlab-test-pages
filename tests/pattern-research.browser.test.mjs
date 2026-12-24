@@ -198,7 +198,7 @@ test('research page loads public fixture, changes horizons, suppresses unavailab
  await page.locator('#caseCount').selectOption(restoreCount==='3'?'5':'3');
  await page.locator('#windowStart').fill('');
  await page.locator('#restorePattern').click();
- assert.match(await page.locator('#trackingStatus').textContent(),/입력 중인 날짜/);
+ assert.match(await page.locator('#status').innerText(),/입력 중인 날짜/);
  assert.notEqual(await page.locator('#caseCount').inputValue(),restoreCount);
  await page.locator('#windowStart').fill(restoreStart);
  await page.locator('#window').selectOption('20');
@@ -209,6 +209,7 @@ test('research page loads public fixture, changes horizons, suppresses unavailab
  assert.equal(await page.locator('#windowEnd').inputValue(),restoreEnd);
  assert.equal(await page.locator('#windowStart').inputValue(),restoreStart);
  assert.equal(await page.locator('#window').inputValue(),'custom');
+ assert.match(await page.locator('#status').innerText(),/최초 검색조건 복원/);
  assert.equal(await page.locator('#trackLaterAnalyses').isChecked(),false);
  assert.equal(await page.locator('#comparePattern').isDisabled(),true);
  assert.equal(await page.locator('#trackingHistoryRows').textContent(),preserved);
