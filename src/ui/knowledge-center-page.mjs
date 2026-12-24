@@ -43,7 +43,7 @@ function matchesPrivateQuery(r){
 
 function matchesNumberedEvent(r){
  const x=activeNumberedEvent(),href=exactEventHref();
- return !!(x&&href&&r.tickers.includes(x.ticker)&&eventReopenLink(r.body,x.ticker)===href);
+ return !!(x&&href&&r.tickers.length===1&&r.tickers[0]===x.ticker&&eventReopenLink(r.body,x.ticker)===href);
 }
 
 if(initialContext){$('filterTopic').value=initialContext.topic;$('filterTicker').value=initialContext.ticker;$('contextPanel').hidden=false;$('contextStatus').textContent='연구 화면: '+CONTEXTS[initialContext.module].label+' · '+labels[initialContext.topic]+(initialContext.ticker?' · '+researchIndexLabel(initialContext.ticker):'');}

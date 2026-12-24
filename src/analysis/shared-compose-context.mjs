@@ -1,3 +1,4 @@
+import {manualEventPeriod} from './phase2-event-discovery.mjs';
 import {readEventResearchNumber,eventResearchNumber,marketEventResearchLink} from './phase2-event-research-identity.mjs';
 import {researchIndexLabel,researchModelLabel} from './phase2-research-labels.mjs';
 import {scenarioTargetDate,LONG_HORIZONS} from './phase2-scenario-calendar.mjs';
@@ -52,13 +53,14 @@ export function forecastContextReference(x){const link=forecastComposeLink(x);re
 export function forecastReopenLink(body){if(typeof body!=='string'||body.length>30000)return null;const refs=body.split('\n').filter(l=>l.startsWith('조회 조건 참조: '));if(refs.length!==1)return null;const hash=refs[0].slice('조회 조건 참조: '.length),x=parseSharedCompose(hash)?.forecast;if(!x||forecastContextReference(x)!==refs[0])return null;return 'model-review.html'+hash;}
 
 // Retain legacy date-only references. The optional public anchor number must
-// be the existing canonical DD/UP/MA local coordinate, never arbitrary note IDs.
+// be a canonical DD/UP/MA or declared manual-period coordinate, never arbitrary note IDs.
 function publicAnchor(number,ticker,day){
  try{
   const e=readEventResearchNumber(number);
   if(e.ticker!==ticker||e.date!==day)return null;
   const kind=e.id==='DD-'+day?'decline':e.id==='UP-'+day?'surge':e.id==='MA-'+day?'weekly_below':null;
-  return kind?{...e,kind}:null;
+  if(kind)return {...e,kind};
+  const period=manualEventPeriod(e);return period?{...e,kind:'manual-event',...period}:null;
  }catch{return null;}
 }
 export function normalizeEventCompose(x){
@@ -71,25 +73,27 @@ export function eventComposeLink(input){
 }
 export function eventCandidateComposeLink(ticker,e){
  try{
-  marketEventResearchLink(ticker,e); // verifies kind and exact date-specific public anchor ID
+  if(e?.kind==='manual-event'){const p=manualEventPeriod(e);if(!p||e.ticker!==ticker||e.from!==p.from||e.to!==p.to)return null;}
+  else marketEventResearchLink(ticker,e); // verifies kind and exact date-specific public anchor ID
   return eventComposeLink({ticker,date:e.date,number:eventResearchNumber({ticker,date:e.date,id:e.id})});
  }catch{return null;}
 }
+export function manualEventComposePeriod(input){const x=normalizeEventCompose(input),a=x?.number?publicAnchor(x.number,x.ticker,x.date):null;return a?.kind==='manual-event'?{from:a.from,date:a.date,to:a.to}:null;}
 export function eventComposeText(input){
- const x=normalizeEventCompose(input);return x?'[이벤트 연구 조회 조건 · 입력 연구자료, 독립 검증 전]\n'+researchIndexLabel(x.ticker)+' · 선택 관측일 '+x.date+(x.number?'\n사건 연구번호 (로컬) '+x.number+' · 동일 후보 좌표의 사용자 선언, 원인·원본 검증 아님':''):'';
+ const x=normalizeEventCompose(input),p=manualEventComposePeriod(input);return x?'[이벤트 연구 조회 조건 · 입력 연구자료, 독립 검증 전]\n'+researchIndexLabel(x.ticker)+' · 선택 관측일 '+x.date+(x.number?'\n사건 연구번호 (로컬) '+x.number+' · 동일 후보 좌표의 사용자 선언, 원인·원본 검증 아님':'')+(p?'\n사용자 지정 관측 구간 '+p.from+' ~ '+p.to+' · 자동 발견/실제 사건 아님':''):'';
 }
 // Exact canonical reference; date-only references retain their previous behavior.
 export function eventContextReference(input){const link=eventComposeLink(input);return link?'이벤트 조회 조건 참조: '+link.slice(link.indexOf('#')):'';}
 export function parseEventReopen(hash){const x=parseSharedCompose(hash)?.event;if(!x)return null;return eventContextReference(x)==='이벤트 조회 조건 참조: '+hash?x:null;}
 export function eventReopenLink(body,ticker){
  if(typeof body!=='string'||body.length>30000)return null;
- const prefix='이벤트 조회 조건 참조: ',refs=body.split('\n').filter(l=>l.startsWith(prefix));
- if(refs.length!==1)return null;
+ const prefix='이벤트 조회 조건 참조: ',refs=body.split('\n').filter(l=>['이벤트 조회 조건 참조:','연구 조회 조건 참조:','조회 조건 참조:'].some(p=>l.trimStart().startsWith(p)));
+ if(refs.length!==1||!refs[0].startsWith(prefix))return null;
  const hash=refs[0].slice(prefix.length),x=parseEventReopen(hash);
  if(!x||x.ticker!==ticker)return null;
  if(!x.number)return 'market-inflection-research.html'+hash;
  const anchor=publicAnchor(x.number,x.ticker,x.date);
- return anchor?marketEventResearchLink(x.ticker,anchor):null;
+ return anchor?.kind==='manual-event'?'market-inflection-research.html'+hash:anchor?marketEventResearchLink(x.ticker,anchor):null;
 }
 
 // Public research coordinates from a completed local result; no raw price, return, portfolio,

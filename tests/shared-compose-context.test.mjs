@@ -132,3 +132,24 @@ test('public control return uses exact canonical origin, never mismatched module
   assert.equal(publicResearchCoordinatesEqual(m,x,{...x}),true);assert.equal(publicResearchCoordinatesEqual(m,x,{...x,ticker:x.ticker==='NDX'?'SPX':'NDX'}),false);assert.equal(publicResearchCoordinatesEqual(m,x,null),false);
  }
 });
+
+import {manualEventComposePeriod} from '../src/analysis/shared-compose-context.mjs';
+test('manual event context keeps its complete declared interval, separates same-day notes, and rejects conflicting references',()=>{
+ const ticker='NDX',from='2024-02-26',date='2024-02-29',to='2024-03-04';
+ const make=(end=to)=>({ticker,kind:'manual-event',from,date,to:end,id:'MANUAL-'+ticker+'-'+from+'-'+date+'-'+end});
+ const link=eventCandidateComposeLink(ticker,make()),other=eventCandidateComposeLink(ticker,make('2024-03-05'));
+ assert.ok(link);assert.ok(other);assert.notEqual(link,other);
+ const hash=link.slice(link.indexOf('#')),x=parseEventReopen(hash);
+ assert.deepEqual(manualEventComposePeriod(x),{from,date,to});
+ assert.match(eventComposeText(x),/사용자 지정 관측 구간 2024-02-26 ~ 2024-03-04/);
+ const a=exactPrivateResearchContext(hash),b=exactPrivateResearchContext(other.slice(other.indexOf('#')));
+ assert.equal(a.kind,'event');assert.notEqual(a.reference,b.reference);
+ assert.equal(eventReopenLink(a.reference,ticker),'market-inflection-research.html'+hash);
+ for(const bad of [{...make(),ticker:'SPX'},{...make(),from:'2024-02-27'},{...make(),to:date},{...make(),id:make().id.replace('2024-02-26','2024-02-30')},make('2024-02-28')])assert.equal(eventCandidateComposeLink(ticker,bad),null);
+ for(const body of [a.reference+'\n'+b.reference,' '+a.reference,a.reference+'\n  연구 조회 조건 참조: #bad',a.reference+'\n조회 조건 참조: #bad'])assert.equal(eventReopenLink(body,ticker),null);
+ assert.equal(manualEventComposePeriod({ticker,date}),null);
+ const draft={kind:'research_note',topic:'market',tickers:[ticker],title:'synthetic',body:a.reference,sourceUrl:'',author:'',publishedDate:'',observedDate:'',expiresDate:'',evidence:'',counterargument:''};
+ let rs=[];for(const [id,body,tickers] of [['a',a.reference,[ticker]],['b',b.reference,[ticker]],['mixed',a.reference,['NDX','SPX']],['conflict',a.reference+'\n'+b.reference,[ticker]]])rs=saveDraft(rs,{...draft,body,tickers},{id,now:'2024-12-01T00:00:00.000Z'});
+ assert.deepEqual(exactPrivateResearchHistory(rs,a,'2024-12-02').map(x=>x.record.id),['a']);
+ assert.deepEqual(exactPrivateResearchHistory(rs,b,'2024-12-02').map(x=>x.record.id),['b']);
+});

@@ -746,6 +746,9 @@ test('708 manual event period registration preserves exact bounds and invalidate
   await p.locator('#file').setInputFiles({name:'history.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))});await p.locator('#results').waitFor({state:'visible'});
   await p.locator('#edManualEvent summary').click();await p.locator('#edManualEventTicker').selectOption('NDX');await p.locator('#edManualEventFrom').fill(rows[10].date);await p.locator('#edManualEventDate').fill(rows[20].date);await p.locator('#edManualEventTo').fill(rows[25].date);await p.locator('#edManualEventOpen').click();assert.ok(await p.locator('#edDetailChart [data-marker-symbol][data-marker-family="manual-event"]').count()>=1);assert.equal(await p.locator('#edDetailChart [data-marker-symbol][data-marker-family="manual-event"]').first().getAttribute('data-marker-symbol'),'●');
   const id='MANUAL-NDX-'+rows[10].date+'-'+rows[20].date+'-'+rows[25].date;
+  const opinion=await p.locator('#edOpinionLink').getAttribute('href'),hash=opinion.slice(opinion.indexOf('#'));
+  assert.equal(new URLSearchParams(hash.slice(1)).get('number'),'EVR/NDX/'+rows[20].date+'/'+id);
+  assert.equal(await p.locator('#edOpinionLink + button[data-exact-knowledge-lookup]').isVisible(),true);
   assert.match(await p.locator('#edDetailTitle').innerText(),new RegExp(id));assert.match(await p.locator('#edDetailNote').innerText(),new RegExp('시작 '+rows[10].date+' · 사건일 '+rows[20].date+' · 종료 '+rows[25].date));
   assert.equal(await p.locator('#edFollow tr').nth(0).getAttribute('data-event-close-recovery'),'not-recovered');assert.match(await p.locator('#edFollow tr').nth(0).textContent(),/사건일 종가 미회복/);assert.equal(await p.locator('#edFollow tr').nth(1).getAttribute('data-event-close-recovery'),'recovered-at-end');assert.match(await p.locator('#edFollow tr').nth(1).textContent(),/최초 회복 3관측일 후 · 종료 시 회복/);
   await p.locator('#evtTab2').click();await p.locator('#nbStudy > details > summary').click();await p.locator('#nbConsent').check();await p.locator('#nbId').fill('manual-fixture');await p.locator('#nbTitle').fill('synthetic custom event');await p.locator('#nbReason').fill('synthetic selection');await p.locator('#nbApply').click();
@@ -753,9 +756,22 @@ test('708 manual event period registration preserves exact bounds and invalidate
   const downloading=p.waitForEvent('download');await p.locator('#nbExport').click();const download=await downloading;const raw=await readFile(await download.path());const packet=JSON.parse(raw.toString());assert.deepEqual(packet.entries[0].event,{id,ticker:'NDX',date:rows[20].date});
   await p.locator('#evtTab1').click();await p.locator('#edManualEventTo').fill(rows[26].date);
   assert.match(await p.locator('#edManualEventStatus').innerText(),/입력 변경/);assert.match(await p.locator('#nbEvent').textContent(),/사건을 먼저 선택/);assert.equal(await p.locator('#nbEvent[data-ticker],#nbEvent[data-event-date],#nbEvent[data-event-id]').count(),0);assert.equal(await p.locator('#edDetail').isHidden(),true);
-  await p.locator('#edManualEventOpen').click();const nextId='MANUAL-NDX-'+rows[10].date+'-'+rows[20].date+'-'+rows[26].date;assert.match(await p.locator('#edDetailTitle').innerText(),new RegExp(nextId));assert.match(await p.locator('#nbEvent').textContent(),new RegExp(nextId));
+  await p.locator('#edManualEventOpen').click();const nextId='MANUAL-NDX-'+rows[10].date+'-'+rows[20].date+'-'+rows[26].date;assert.match(await p.locator('#edDetailTitle').innerText(),new RegExp(nextId));assert.match(await p.locator('#nbEvent').textContent(),new RegExp(nextId));assert.notEqual(await p.locator('#edOpinionLink').getAttribute('href'),opinion);
   await p.locator('#evtTab2').click();assert.match(await p.locator('#nbSummary').innerText(),/연구 1건/);await p.locator('#nbConsent').uncheck();await p.locator('#nbConsent').check();await p.locator('#nbFile').setInputFiles({name:'manual-local.json',mimeType:'application/json',buffer:raw});await p.waitForFunction(()=>document.querySelector('#nbStatus').textContent.includes('로컬 기록 열기'));assert.match(await p.locator('#nbSummary').innerText(),/연구 1건/);
-  await p.locator('#nbRecord').selectOption('manual-fixture');assert.match(await p.locator('#nbOutput').innerText(),new RegExp('사용자 지정 연구기간: '+rows[10].date+' ~ '+rows[25].date));assert.deepEqual(errors,[]);assert.ok(requests.every(u=>u.startsWith(root)));
+  await p.locator('#nbRecord').selectOption('manual-fixture');assert.match(await p.locator('#nbOutput').innerText(),new RegExp('사용자 지정 연구기간: '+rows[10].date+' ~ '+rows[25].date));
+  const returned=await c.newPage();returned.on('pageerror',e=>errors.push(e.message));await returned.goto(root+'market-inflection-research.html'+hash);
+  assert.equal(await returned.locator('#edOpinionReturnApply').isDisabled(),true);
+  assert.equal(await returned.locator('#linkedEventStatus').textContent(),'');
+  await returned.locator('#file').setInputFiles({name:'history.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))});
+  await returned.waitForFunction(()=>!document.getElementById('edOpinionReturnApply').disabled);
+  assert.equal(await returned.locator('#edManualEventFrom').inputValue(),'');
+  assert.equal(await returned.locator('#edDetail').isHidden(),true);
+  await returned.locator('#edOpinionReturnApply').click();
+  for(const [field,expected] of [['From',rows[10].date],['Date',rows[20].date],['To',rows[25].date]])assert.equal(await returned.locator('#edManualEvent'+field).inputValue(),expected);
+  assert.equal(await returned.locator('#edDetail').isHidden(),true);
+  await returned.locator('#edManualEventOpen').click();assert.match(await returned.locator('#edDetailTitle').innerText(),new RegExp(id));
+  assert.equal(await returned.locator('#edOpinionLink').getAttribute('href'),opinion);
+  await returned.close();assert.deepEqual(errors,[]);assert.ok(requests.every(u=>u.startsWith(root)));
  }finally{await c.close();}}}finally{await b.close();}
 });
 

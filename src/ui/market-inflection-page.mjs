@@ -1,3 +1,4 @@
+import {parseEventReopen,manualEventComposePeriod} from '../analysis/shared-compose-context.mjs';
 import {parseMarketEventResearchLink} from '../analysis/phase2-event-research-identity.mjs';
 import {statementTracker} from './phase2-statement-dates.mjs';
 import {researchIndexLabel} from './phase2-research-display.mjs';
@@ -19,6 +20,7 @@ const $=id=>document.getElementById(id);let data=null,generation=0,bundle=null;
 let linkedEvent=null;
 function readEventLink(){
  try {
+  if(manualEventComposePeriod(parseEventReopen(location.hash)))return; // explicit manual-period return is handled by the discovery panel
   const e=parseMarketEventResearchLink(location.hash);if(!e)return;
   linkedEvent=e;$('ticker').value=e.ticker;$('mode').value=e.mode;
   $('linkedEventStatus').textContent='연결 요청 '+researchIndexLabel(e.ticker)+' · '+e.id+' · 사건 연구번호 (로컬): '+e.number+' · 동일 공개 연구자료를 직접 불러오세요 (자동 수집 없음)';$('linkedEventClear').hidden=false;

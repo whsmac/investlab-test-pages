@@ -1,3 +1,4 @@
+import {attachExactKnowledgeLookup} from './knowledge-exact-lookup.mjs';
 import {statementTracker} from './phase2-statement-dates.mjs';
 import {mountFollowupBoard} from './phase2-event-followup-board.mjs';
 import {researchTradingPeriod,researchObservationPeriod} from './phase2-research-display.mjs';
@@ -11,7 +12,7 @@ import {initialEventReport,initialEventReportText} from '../analysis/phase2-init
 import {createEventCheckpoint,compareEventCheckpoint} from '../analysis/phase2-event-checkpoint.mjs';
 import {createCandidateReferences,compareCandidateReferences,MAX_CANDIDATE_REFERENCES_BYTES} from '../analysis/phase2-event-candidate-references.mjs';
 import {eventMarkerStyle,EVENT_MARKER_STYLES,combineMarkerParts,markerParts} from '../analysis/phase2-display-range.mjs';
-import {eventComposeLink,eventCandidateComposeLink,parseEventReopen} from '../analysis/shared-compose-context.mjs';
+import {eventComposeLink,eventCandidateComposeLink,parseEventReopen,manualEventComposePeriod} from '../analysis/shared-compose-context.mjs';
 import {activateEventTab,setEventDetailSelected} from './phase2-event-tabs.mjs';
 import {setTransitionData} from './phase2-policy-transition-panel.mjs';
 import {setHikeStudyData} from './phase2-rate-hike-study-panel.mjs';
@@ -203,24 +204,36 @@ const groups=s=>(s?.segments??(s?.rows?[s.rows]:[])).flatMap(splitEventRows);
 function joined(s){const a=[];for(const g of groups(s)){if(a.length){const prior=a.at(-1).date,next=g[0].date,d=new Date(Date.parse(prior)+86400000).toISOString().slice(0,10);if(d<next)a.push({date:d,close:null});else{throw Error('분리된 거래일 자료의 경계 오류');}}a.push(...g);}return a;}
 // Only public coordinates; do not select a candidate or reconstruct a period from a date.
 let selectedManualEvent=false;
-let opinionReturn=parseEventReopen(location.hash);if(opinionReturn?.number)opinionReturn=null;
+function readOpinionReturn(){const x=parseEventReopen(location.hash);return x&&(!x.number||manualEventComposePeriod(x))?x:null;}
+let opinionReturn=readOpinionReturn();
+const originalReturnLabel=$('edOpinionReturnApply').textContent;
 const returnFields=['edManualEventFrom','edManualEventDate','edManualEventTo'];
 function refreshOpinionReturn(){
  const x=opinionReturn; $('edOpinionReturn').hidden=!x;if(!x)return;
- const available=data?.series[x.ticker]?.status==='ok'&&groups(data.series[x.ticker]).some(g=>g.some(r=>r.date===x.date));
+ const p=manualEventComposePeriod(x),dates=p?[p.from,p.date,p.to]:[x.date];
+ const available=data?.series[x.ticker]?.status==='ok'&&groups(data.series[x.ticker]).some(g=>dates.every(d=>g.some(r=>r.date===d)));
+ $('edOpinionReturnApply').textContent=p?'선언된 사용자 지정 구간 입력':originalReturnLabel;
  $('edOpinionReturnApply').disabled=!available;
- $('edOpinionReturnStatus').textContent='선언된 조회 조건 '+indexLabel(x.ticker)+' · '+x.date+' · '+(available?'입력 관측일 확인 · 동일 사건 및 원자료 확인 별도':'해당 입력 관측일 미확보 · 자료를 직접 불러오세요')+' · 자동 선택 없음';
+ $('edOpinionReturnStatus').textContent='선언된 조회 조건 '+indexLabel(x.ticker)+' · '+(p?p.from+' ~ '+p.to+' (사건일 '+p.date+')':x.date)+' · '+(available?'입력 관측일 확인 · 동일 사건 및 원자료 확인 별도':'해당 입력 관측일 미확보 · 자료를 직접 불러오세요')+' · 자동 선택 없음';
 }
 $('edOpinionReturnApply').onclick=()=>{
  const x=opinionReturn;if(!x||$('edOpinionReturnApply').disabled)return;
  if(returnFields.some(id=>$(id).value)){ $('edOpinionReturnStatus').textContent='기존 지정 기간 입력 유지 · 비운 뒤 다시 선택하세요.';return;}
  if(![...$('edManualEventTicker').options].some(o=>o.value===x.ticker))return;
  $('edManualEvent').open=true;$('edManualEventTicker').value=x.ticker;$('edManualEventDate').value=x.date;invalidateManualEvent();
- $('edOpinionReturnStatus').textContent='관측일만 입력 · 시작/종료일을 직접 지정하세요. 동일 사건 자동 선택 및 저장 없음.';
- $('edManualEventFrom').focus();
+ const p=manualEventComposePeriod(x);
+ if(p){$('edManualEventFrom').value=p.from;$('edManualEventTo').value=p.to;
+  $('edOpinionReturnStatus').textContent='세 관측일 입력 · 지정 후보 열기를 직접 누르세요. 원자료·실제 사건 미검증, 자동 선택 및 저장 없음.';
+  $('edManualEventOpen').focus();
+ }else{
+  $('edOpinionReturnStatus').textContent='관측일만 입력 · 시작/종료일을 직접 지정하세요. 동일 사건 자동 선택 및 저장 없음.';
+  $('edManualEventFrom').focus();
+ }
 };
 $('edOpinionReturnClear').onclick=()=>{opinionReturn=null;refreshOpinionReturn();};
 refreshOpinionReturn();
+window.addEventListener('hashchange',()=>{opinionReturn=readOpinionReturn();refreshOpinionReturn();});
+attachExactKnowledgeLookup($('edOpinionLink'),{dynamic:true});
 function closeMarkerPicker(){const d=$('edMarkerPicker');if(d){if(d.open)d.close();d.remove();}}
 function openMarkerPicker(date,items){closeMarkerPicker();if(!items.length)return;const dialog=document.createElement('dialog');dialog.id='edMarkerPicker';dialog.setAttribute('aria-labelledby','edMarkerTitle');dialog.style.cssText='max-width:min(92vw,560px);overflow:auto;background:#101b30;color:#edf3ff;border:1px solid #50617d;border-radius:10px;padding:16px;box-sizing:border-box';const title=append(dialog,'h3',date+' 이벤트 후보');title.id='edMarkerTitle';append(dialog,'p','표시된 관측일의 후보를 선택하면 사건별 상세 연구를 확인합니다. 표시 묶음은 연구 사건 통합이 아닙니다.');for(const e of items){const button=append(dialog,'button',e.date+' · '+indexLabel(e.ticker)+' · '+typeLabel(e)+' · '+directionLabel(e.direction));button.type='button';button.style.cssText='display:block;min-height:44px;width:100%;text-align:left;margin:6px 0;white-space:normal';button.onclick=()=>{closeMarkerPicker();show(e);};const records=notebookEventSummaries(e),preview=append(dialog,'div','');preview.dataset.markerNotebook=e.id;append(preview,'p',records.length?'연결된 로컬 연구노트 '+records.length+'건 · 독립 검증 전':'연결된 로컬 연구노트 미확인');for(const record of records){const p=append(preview,'p',record.title+' · '+record.status+' · v'+record.version+' · 근거 '+record.evidenceCount+'건');p.dataset.notebookPreview=record.id;}button.dataset.markerEvent=e.id;const importance=eventImportanceEvidence(e);button.dataset.eventImportance=importance.label;append(preview,'p','일일 연구 중요도: '+importanceText(importance));}const footer=append(dialog,'div','');footer.className='event-marker-picker-footer';const close=append(footer,'button','닫기');close.type='button';close.onclick=closeMarkerPicker;dialog.addEventListener('close',()=>dialog.remove());document.body.append(dialog);dialog.showModal();}
 function clearDetail(){$("edManualLevels")?.remove();$("edDetailNote").replaceChildren();renderPeakContext(null);institutionLocalContext.setContexts([]);clearObservedContrast();showInitialReport(null);selectedManualEvent=false;if($('edManualEventStatus').textContent.startsWith('지정 후보 열기'))$('edManualEventStatus').textContent='선택 해제 · 다시 열기 가능';$('edOpinionLink').hidden=true;$('edOpinionLink').removeAttribute('href');setNotebookEvent(null);setProcessEvent(null);setEventDetailSelected(false);setRiskStudyEvent(null);closeMarkerPicker();$('edDetail').hidden=true;$('edDetailImportance').textContent='';delete $('edDetailImportance').dataset.eventImportance;$('edHits').replaceChildren();$('edFollow').replaceChildren();$('edRiskRows').replaceChildren();$('edRiskIndicators').replaceChildren();$('edDetailChart').replaceChildren();$('edRiskStatus').textContent='';$('edVolumeRows').replaceChildren();$('edVolumeStatus').textContent='미연결';}
