@@ -3,14 +3,48 @@ import {researchIndexLabel,researchModelLabel} from './phase2-research-display.m
 import {createHypothesisReviewHistory} from '../analysis/shared-hypothesis-history-review.mjs';
 export function attachHypothesisReview({get}){
  const history=createHypothesisReviewHistory(),root=get('skHypothesisReview'),status=get('skHvStatus'),files=get('skHvFiles'),plans=get('skHvPlans');
- let entry=null,generation=0,busy=false;
+ let entry=null,generation=0,busy=false,available=[];
  const text=(parent,tag,value)=>{const el=parent.ownerDocument.createElement(tag);el.textContent=value;parent.append(el);return el;};
  const clearFields=()=>{for(const id of ['skHvText','skHvModel','skHvVersion','skHvFrom','skHvTo','skHvFiles'])get(id).value='';get('skHvConsent').checked=false;get('skHvMin').value='20';get('skHvRate').value='70';get('skHvTicker').value='NDX';get('skHvMetric').value='direction';get('skHvError').value='';get('skHvError').disabled=true;status.textContent='';};
- get('skHvMetric').onchange=()=>{get('skHvError').disabled=get('skHvMetric').value==='direction';get('skHvConsent').checked=false;};
+ const fields=['Text','Ticker','Model','Version','From','To','Min','Rate','Metric','Error'];
+ function draft(){
+  return {hypothesis:get('skHvText').value.trim(),ticker:get('skHvTicker').value,modelId:get('skHvModel').value,
+   modelVersion:get('skHvVersion').value,from:get('skHvFrom').value,to:get('skHvTo').value,
+   minCases:Number(get('skHvMin').value),requiredRate:Number(get('skHvRate').value)/100};
+ }
+ const selectedPlan=()=>available.find(x=>x.plan.planId===plans.value);
+ function describeSelection(){
+  const current=selectedPlan(),out=get('skHvSelected');
+  out.replaceChildren();get('skHvCopy').disabled=!current;
+  if(!current)return;
+  const {plan:p,runs}=current,metric=p.criterion.metric;
+  const raw=get('skHvError').value;
+  const matches=Object.entries(draft()).every(([k,v])=>v===p[k])&&metric===get('skHvMetric').value&&
+   (metric==='direction'||(raw!==''&&Number(raw)===p.criterion.maxAbsErrorPctPoints));
+  text(out,'p','평가 대상 · '+p.hypothesis+' · '+researchIndexLabel(p.ticker)+' · '+researchModelLabel(p.modelId)+' '+p.modelVersion);
+  text(out,'p',p.from+' ~ '+p.to+' · '+(metric==='direction'?'방향 적중':'절대오차 '+p.criterion.maxAbsErrorPctPoints+'%p 이하')+
+   ' · 최소 '+p.minCases+'건 · 목표 '+Number((p.requiredRate*100).toFixed(8))+'% · 기존 평가 '+runs.length+'회 · 모델 반영 불가');
+  if(!matches)text(out,'p','작성란과 평가 대상이 다릅니다. 작성한 조건을 평가하려면 새 계획으로 보존하세요.');
+ }
+ function changedDraft(){
+  get('skHvError').disabled=get('skHvMetric').value==='direction';
+  if(busy)invalidateRead();
+  else status.textContent='작성란 변경 · 보존한 계획과 이력 유지';
+  describeSelection();
+ }
+ for(const key of fields)get('skHv'+key).addEventListener('input',changedDraft);
+ get('skHvMetric').onchange=()=>{get('skHvConsent').checked=false;changedDraft();};
+ get('skHvCopy').onclick=()=>{
+  const p=selectedPlan()?.plan;if(!p)return;
+  const values=[p.hypothesis,p.ticker,p.modelId,p.modelVersion,p.from,p.to,p.minCases,Number((p.requiredRate*100).toFixed(8)),p.criterion.metric,p.criterion.maxAbsErrorPctPoints??''];
+  fields.forEach((key,i)=>{get('skHv'+key).value=values[i];});
+  files.value='';get('skHvConsent').checked=false;changedDraft();
+ };
  function render(selectedPlan){
-  const rows=entry?history.list(entry.id):[],out=get('skHvHistory');out.replaceChildren();plans.replaceChildren();
+  const rows=entry?history.list(entry.id):[],out=get('skHvHistory');available=rows;out.replaceChildren();plans.replaceChildren();
   for(const {plan,runs} of rows){
    plans.append(new Option(plan.recordedAt+' · '+researchIndexLabel(plan.ticker)+' · '+researchModelLabel(plan.modelId)+' '+plan.modelVersion,plan.planId));
+   plans.lastElementChild.textContent+=' · '+(plan.criterion.metric==='direction'?'방향 적중':'절대오차 '+plan.criterion.maxAbsErrorPctPoints+'%p 이하');
    const a=text(out,'article','');a.className='claim';
    text(a,'h4',plan.hypothesis);text(a,'p','계획 보존 '+plan.recordedAt+' · 사후 연구 · '+researchIndexLabel(plan.ticker)+' · '+researchModelLabel(plan.modelId)+' '+plan.modelVersion);
    text(a,'p',plan.from+' ~ '+plan.to+' · 최소 '+plan.minCases+'건 · 목표 '+(plan.requiredRate*100).toFixed(1)+'% · '+(plan.criterion.metric==='direction'?'방향 적중':'절대오차 '+plan.criterion.maxAbsErrorPctPoints+'%p 이하'));
@@ -22,7 +56,7 @@ export function attachHypothesisReview({get}){
    text(a,'p','미검증 · 모델 반영 불가');
   }
   if(selectedPlan&&rows.some(x=>x.plan.planId===selectedPlan))plans.value=selectedPlan;
-  get('skHvEvaluate').disabled=busy||!rows.length;
+  get('skHvEvaluate').disabled=busy||!rows.length;describeSelection();
  }
  function open(r){generation++;busy=false;entry=r?.entry_kind==='derived'?r:null;clearFields();root.hidden=!entry;root.open=false;render();}
  function reset(){history.reset();open(null);}
@@ -30,8 +64,8 @@ export function attachHypothesisReview({get}){
   try{
    if(!entry||busy)throw Error('파생 연구자료 선택 필요');
    const metric=get('skHvMetric').value,raw=get('skHvError').value;if(metric==='absolute-error'&&(!raw||!Number.isFinite(Number(raw))))throw Error('허용 절대오차 입력 필요');
-   const asOf=new Date().toISOString(),plan={hypothesisId:entry.id,planId:crypto.randomUUID(),hypothesis:get('skHvText').value,recordedAt:asOf,ticker:get('skHvTicker').value,modelId:get('skHvModel').value,modelVersion:get('skHvVersion').value,from:get('skHvFrom').value,to:get('skHvTo').value,studyMode:'retrospective',criterion:{metric,maxAbsErrorPctPoints:metric==='direction'?null:Number(raw)},minCases:Number(get('skHvMin').value),requiredRate:Number(get('skHvRate').value)/100};
-   history.register(entry,plan,{asOf,consent:get('skHvConsent').checked});render(plan.planId);get('skHvConsent').checked=false;status.textContent='현재 탭에 검증계획 보존 · 영구 저장 없음';
+   const asOf=new Date().toISOString(),plan={hypothesisId:entry.id,planId:crypto.randomUUID(),...draft(),recordedAt:asOf,studyMode:'retrospective',criterion:{metric,maxAbsErrorPctPoints:metric==='direction'?null:Number(raw)}};
+   history.register(entry,plan,{asOf,consent:get('skHvConsent').checked});render(plan.planId);files.value='';get('skHvConsent').checked=false;status.textContent='현재 탭에 검증계획 보존 · 영구 저장 없음';
   }catch(e){status.textContent=e.message;}
  };
  function invalidateRead(){
@@ -41,8 +75,11 @@ export function attachHypothesisReview({get}){
   get('skHvEvaluate').disabled=!plans.options.length;
   status.textContent='평가 보류 · 자료, 검증계획 또는 동의가 변경됐습니다. 다시 확인하세요.';
  }
- files.addEventListener('change',invalidateRead);
- plans.addEventListener('change',invalidateRead);
+ files.addEventListener('change',()=>{if(busy)invalidateRead();else status.textContent='사례 파일 변경 · 새 평가 전';});
+ plans.addEventListener('change',()=>{
+  invalidateRead();files.value='';get('skHvConsent').checked=false;describeSelection();
+  status.textContent='보존 계획 변경 · 사례 파일을 다시 선택하고 확인하세요.';
+ });
  get('skHvConsent').addEventListener('change',invalidateRead);
  get('skHvEvaluate').onclick=async()=>{
   if(busy)return;
