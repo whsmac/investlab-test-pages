@@ -16,7 +16,7 @@ test('expanded candidate detail on actual-date technical, selected case and foll
  const b=await chromium.launch();try{for(const width of [1280,390]){
  const ctx=await b.newContext({viewport:{width,height:850},hasTouch:width<=390});try{
  await ctx.route('**/*',async r=>{const u=new URL(r.request().url());if(u.origin!==new URL(root).origin)return r.abort();const f=path.resolve(site,u.pathname.slice(1));if(!f.startsWith(site+path.sep))return r.abort();try{return r.fulfill({body:await readFile(f),contentType:f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.css')?'text/css; charset=utf-8':f.endsWith('.json')?'application/json':'text/javascript; charset=utf-8'});}catch{return r.fulfill({status:404,body:'not found'});}});
- const p=await ctx.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));await p.goto(root+'pattern-research.html');await p.locator('#file').setInputFiles(json('local.json',local));await p.waitForFunction(()=>document.getElementById('source').textContent.includes('로컬 입력자료'));await p.locator('#analyze').click();await p.waitForFunction(()=>document.getElementById('researchTab-compare').getAttribute('aria-selected')==='true');
+ const p=await ctx.newPage(),errors=[];p.setDefaultTimeout(10000);p.on('pageerror',e=>errors.push(e.message));await p.goto(root+'pattern-research.html');await p.locator('#file').setInputFiles(json('local.json',local));await p.waitForFunction(()=>document.getElementById('source').textContent.includes('로컬 입력자료'));await p.locator('#analyze').click();await p.waitForFunction(()=>document.getElementById('researchTab-compare').getAttribute('aria-selected')==='true');
  const paired=await p.locator('#pairedDays tr').evaluateAll(ns=>ns.map(n=>[n.cells[0].textContent,n.cells[2].textContent]));assert.ok(paired.length>=20);
  const curr=new Set(paired.map(x=>x[0])),past=new Set(paired.map(x=>x[1])),pastEnd=paired.at(-1)[1];
  const followText=await p.locator('#caseFutureNote').textContent(),end=followText.match(/이후 (\d{4}-\d{2}-\d{2})까지/)[1];
@@ -35,7 +35,20 @@ test('expanded candidate detail on actual-date technical, selected case and foll
  assert.deepEqual(await keys('caseFuture'),sorted(follow));
  assert.equal(await p.locator('#historyChart [data-history-event-marker],#pathOverview [data-history-event-marker],#caseVolume [data-history-event-marker]').count(),0);
  await m('technicalChart').first().press('Enter');const pop=p.locator('#expandedCandidatePopup');assert.equal(await pop.isVisible(),true);assert.ok(await pop.locator('[data-expanded-popup-ref]').count()>0);assert.match(await pop.textContent(),/탐색조건·출처·당시 가용성은 미검증/);await pop.getByRole('button',{name:'닫기',exact:true}).click();
- await p.locator('#researchTab-compare').click();await p.locator('#openCasePopup').click();await m('caseCurrent').first().press('Enter');assert.equal(await pop.isVisible(),true);await pop.getByRole('button',{name:'닫기',exact:true}).click();assert.equal(await p.locator('#casePopup').evaluate(d=>d.open),true);await p.locator('#closeCasePopup').click();assert.equal(await p.locator('#caseTitle').textContent(),caseTitle);assert.equal(await p.locator('#matches').textContent(),matches);
+ await p.locator('#researchTab-compare').click();await p.locator('#openCasePopup').click();
+ for(const [id,days] of [['caseCurrent',curr],['casePast',past],['caseActualCurrent',curr],['caseActualPast',past]]){
+  const view=p.locator('#'+id+' .event-range');
+  const dates=[...days].sort();
+  const selected=dates.find(d=>!candidates.some(c=>c.date===d))??dates.at(-1);
+  await view.locator('input[type=date]').first().fill(selected);
+  await view.locator('input[type=date]').last().fill(selected);
+  await view.getByRole('button',{name:'기간 적용'}).click();
+  assert.deepEqual(await keys(id),sorted(new Set([selected])),id);
+  assert.equal(await p.locator('#matches').textContent(),matches);
+  await view.getByRole('button',{name:'구간 되돌리기'}).click();
+  assert.deepEqual(await keys(id),sorted(days),id);
+ }
+ await m('caseCurrent').first().press('Enter');assert.equal(await pop.isVisible(),true);await pop.getByRole('button',{name:'닫기',exact:true}).click();assert.equal(await p.locator('#casePopup').evaluate(d=>d.open),true);await p.locator('#closeCasePopup').click();assert.equal(await p.locator('#caseTitle').textContent(),caseTitle);assert.equal(await p.locator('#matches').textContent(),matches);
  await p.locator('#researchTab-explore').click();await p.locator('#patternExpandedShow').uncheck();await wait('observed-prefix-match');for(const id of ['technicalChart','caseCurrent','casePast','caseActualCurrent','caseActualPast','caseFuture'])assert.equal(await m(id).count(),0,id);assert.equal(await p.locator('#matches').textContent(),matches);
  await p.locator('#patternExpandedShow').check();await wait('observed-prefix-match');assert.deepEqual(await keys('caseFuture'),sorted(follow));await p.locator('#patternExpandedConsent').uncheck();await p.waitForFunction(()=>document.getElementById('patternExpandedContext').hidden);assert.equal(await m('caseFuture').count(),0);assert.deepEqual(errors,[]);
  }finally{await ctx.close();}}}finally{await b.close();}
