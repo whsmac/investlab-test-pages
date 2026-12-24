@@ -84,6 +84,12 @@ for(const width of [1280,390,320])test('991 strategy replay '+width,async()=>{
  await strategyGraph.getByRole('button',{name:'확대 +',exact:true}).click();
  assert.notDeepEqual(await dates(),fullDates);
  assert.equal(await page.locator('#arAttribution').innerText(),attribution);
+ // Display-only comparison switches retain the chosen dates and undo stack.
+ const zoomDates=await dates(),fixedTable=await page.locator('#arOutput > .wave-scroll').first().textContent();
+ await page.selectOption('#arCompare','fixed-cash');
+ assert.deepEqual(await dates(),zoomDates);
+ assert.match(await page.locator('#arAttribution').innerText(),/일정 현금비율 전체/);
+ assert.equal(await page.locator('#arOutput > .wave-scroll').first().textContent(),fixedTable);
  await strategyGraph.getByRole('button',{name:'구간 되돌리기'}).click();
  assert.deepEqual(await dates(),fullDates);
  await page.locator('#arAllPeriods').click();
@@ -120,6 +126,17 @@ for(const width of [1280,390,320])test('991 strategy replay '+width,async()=>{
  assert.equal(await page.locator('#spTimeline svg[role=img] polyline').count(),4);
  assert.equal(await page.locator('#spChartStrategy option').count(),6);
  assert.match(await page.locator('#spTimeline').innerText(),/입력 시작 750원 → 기준일 1,000원/);
+ const scenarioResult=await page.locator('#asOutput').textContent(),linkedResult=await page.locator('#spLinked').textContent();
+ await page.locator('#arRun').click();
+ await page.locator('#arCompare').waitFor();
+ await page.selectOption('#arCompare','mixed');
+ await page.selectOption('#arSort','cash');
+ await page.locator('#arChart').getByRole('button',{name:'확대 +',exact:true}).click();
+ assert.equal(await page.locator('#asOutput').textContent(),scenarioResult);
+ assert.equal(await page.locator('#spLinked').textContent(),linkedResult);
+ // A real replay input still invalidates the historical result, not the unrelated scenario.
+ await page.locator('#arMonths').selectOption('6');assert.equal(await page.locator('#arOutput').textContent(),'');
+ assert.equal(await page.locator('#asOutput').textContent(),scenarioResult);
  const display=page.locator('#spChartDisplay'),datesShown=display.locator('input[type=date]');
  const readSummary=()=>page.locator('#spLinked').evaluate(el=>{
   const snapshot=el.cloneNode(true);

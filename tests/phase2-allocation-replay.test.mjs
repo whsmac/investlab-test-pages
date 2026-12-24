@@ -62,6 +62,16 @@ test('unpublished terminal date withheld and path agrees with all checkpoint mar
   assert.deepEqual(s.daily.filter(d=>r.checkpoints.includes(d.date)).map(d=>d.value),s.rows.map(y=>y.value));
  }
 });
+test('3469 changing the displayed strategy can reuse the exact common observation axis',()=>{
+ for(const fee of [0,0.3]){
+  const r=run(fixture(),fee),axis=r.strategies[0].daily.map(x=>x.date);
+  assert.equal(new Set(axis).size,axis.length);
+  for(const s of r.strategies){
+   assert.deepEqual(s.daily.map(x=>x.date),axis);
+   assert.equal(s.daily.at(-1).returnPct,s.finalReturnPct);
+  }
+ }
+});
 
 import {replayAllocationPeriods} from '../src/analysis/phase2-allocation-replay.mjs';
 test('daily loss can fail a successful endpoint despite all checkpoint marks meeting the limit',()=>{

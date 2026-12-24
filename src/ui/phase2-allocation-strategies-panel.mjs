@@ -78,7 +78,13 @@ function render(){clear();try{
  setAllocationPreview(net??r,r);
  $('asStatus').textContent='6개 가상 전략 비교 · 실제 위험수준/계좌/주문 미연결 · 관측점 사이 낙폭 미확인';
  }catch(e){$('asStatus').textContent='계산 보류: '+e.message;}}
-$('portfolioPaths').addEventListener('input',clear);$('portfolioPaths').addEventListener('change',clear);
+// Only actual calculation dependencies invalidate the existing scenario result.
+const sharedAllocationInputs=new Set(['ppGrowth','ppDefensive','ppLeveraged','ppCash','ppFloor','ppGoal','ppLimit','ppBuy',...ids,'asEvery']);
+function clearOnAllocationInput(event){
+ const id=event.target.id??'';
+ if(sharedAllocationInputs.has(id)||/^pp-(optimistic|base|pessimistic)-[0-2]-(growth|defensive|leveraged)$/.test(id)||/^as-(optimistic|base|pessimistic)-[0-2]$/.test(id))clear();
+}
+for(const event of ['input','change'])$('portfolioPaths').addEventListener(event,clearOnAllocationInput);
 for(const id of ['lsTicker','lsDate','lsHorizon']){$(id).addEventListener('input',clear);$(id).addEventListener('change',states);}
 $('lsClear').addEventListener('click',reset);$('ppClear').addEventListener('click',reset);$('asClear').onclick=reset;$('asRun').onclick=render;reset();
 
@@ -121,7 +127,10 @@ function renderPeriods(root,periods,input,fee){
 }
 const out=add(replay,'div');out.id='arOutput';out.setAttribute('role','status');
 let generation=0;
-function invalidateReplay(event){if(event&&(out.contains(event.target)||event.target.closest('#hsPanel')))return;generation++;out.replaceChildren();}
+function invalidateReplay(event){
+ if(event&&!sharedAllocationInputs.has(event.target.id)&&![file,date,term].includes(event.target))return;
+ generation++;out.replaceChildren();
+}
 for(const event of ['input','change'])$('portfolioPaths').addEventListener(event,invalidateReplay);
 for(const id of ['lsClear','ppClear','asClear'])$(id).addEventListener('click',()=>{invalidateReplay();file.value='';date.value='';term.value='3';});
 run.onclick=()=>calculateReplay(false);
@@ -175,6 +184,10 @@ async function calculateReplay(all){
   add(breakdown,'summary','장기보유와 평가액이 달라진 이유');
   add(breakdown,'p','매 구간 시작 시 보유액 차이에 해당 자산 등락률을 곱했습니다. 이익 차이에서 직접 비용 차이를 한 번만 뺍니다. 비용 때문에 달라진 보유액도 다음 구간에 반영됩니다.');
   const breakdownRows=add(breakdown,'div');
+  // The six strategies share the same fixed observation axis. Switching a visible
+  // line must not recreate range controls, reset zoom history, or alter returns.
+  const points=r.strategies[0].daily.map((x,i)=>({date:x.date,...Object.fromEntries(r.strategies.map(s=>[s.strategy,s.daily[i].returnPct]))}));
+  let rangeControl=null;
   function draw(){
    const selected=r.strategies.find(s=>s.strategy===choice.value);
    const a=selected.attribution;
@@ -183,8 +196,9 @@ async function calculateReplay(all){
    explain(labels[selected.strategy]+' 전체',a.contributions,a.fee,a.delta);
    add(breakdownRows,'p','시작일 비용 '+fmt(a.initialFee,4)+'원은 전체 비용에 포함됩니다. 아래 구간은 종료일 조정 비용만 차감합니다.');
    for(const p of a.periods)explain(p.from+' ~ '+p.through,p.assets,p.fee,p.delta);
-   const points=selected.daily.map((x,i)=>({date:x.date,active:x.returnPct,hold:r.strategies[0].daily[i].returnPct}));
-   mountEventRange(chart,points,[{key:'hold',label:'장기보유 %'},{key:'active',label:labels[selected.strategy]+' %'}],{title:'장기보유와 전략별 누적 수익률',researchDates:true,digits:2},{description:'화면에서 보는 구간만 바뀝니다. 수익률은 최초 시작일 기준이며 전략별 거래·비용·순차액은 그대로입니다.'});
+   const series=[{key:'hold',label:'장기보유 %'},{key:selected.strategy,label:labels[selected.strategy]+' %'}];
+   if(rangeControl)rangeControl.setVisibleSeries(series);
+   else rangeControl=mountEventRange(chart,points,series,{title:'장기보유와 전략별 누적 수익률',researchDates:true,digits:2},{description:'화면에서 보는 구간만 바뀝니다. 수익률은 최초 시작일 기준이며 전략별 거래·비용·순차액은 그대로입니다.'});
   }
   draw();choice.onchange=draw;
   add(out,'p','낙폭 완화가 음수이면 장기보유보다 더 크게 하락했습니다. 상승 포기액은 장기보유 이익 중 얻지 못한 부분입니다. 시작일과 조정일은 가상 비용 차감 후 평가합니다.');
