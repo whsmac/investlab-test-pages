@@ -17,10 +17,13 @@ export function createMoveReview(inputs){
     const id=JSON.stringify([ticker,m.kind,m.id]);
     if(intervals.has(id))throw Error('복합 신호 중복');
     const condition={ticker,kind:m.kind,direction:m.direction,period:m.period,longPeriod:m.longPeriod};
-    const k=JSON.stringify(condition);
-    if(!conditions.has(k))conditions.set(k,{...condition,observed:null,members:new Set()});
+    const criteria={};
+    if(m.kind==='ma-gap'&&Number.isFinite(m.threshold))criteria.threshold=m.threshold;
+    if(['ma-sequence','ma-order'].includes(m.kind)&&Array.isArray(m.periods))criteria.periods=[...m.periods];
+    const k=JSON.stringify({...condition,...criteria});
+    if(!conditions.has(k))conditions.set(k,{...condition,...criteria,observed:null,members:new Set()});
     conditions.get(k).members.add(id);
-    intervals.set(id,{id,...condition,signalId:m.id,date:m.availableDate,observationDate:m.observationDate,value:m.value});
+    intervals.set(id,{id,...condition,...criteria,signalId:m.id,date:m.availableDate,observationDate:m.observationDate,value:m.value});
    }
   }
   if(!move)continue;
@@ -159,9 +162,19 @@ export function createMoveReview(inputs){
   return {rows,total:count(new Set(intervals.keys()),rows.every(r=>r.kind||r.observed>0)&&rows.length>0),
    groups:Array.from(groups.values(),g=>({...g,ids:[...g.ids]})),independentEvents:null,causalityVerified:false,modelEligible:false};
  }
+ // Generated MAS ids already encode the criterion. Retain the V1 member shape
+ // only when the complete criterion can be recovered from that exact id.
+ function fileMember(id){
+  const item=intervals.get(id);
+  if(!item?.periods&&item?.threshold===undefined)return item;
+  const {threshold,periods,...base}=item;
+  const keyPart=periods?.join('/')??item.period+'/'+threshold;
+  const canonical=['MAS',item.ticker,item.kind,keyPart,item.observationDate,item.direction].join('-');
+  return item.signalId===canonical?base:item;
+ }
  function snapshot(){
   return {format,events:Array.from(groups.values(),g=>({eventId:g.eventId,evidence:g.evidence,
-   members:g.ids.map(id=>structuredClone(intervals.get(id)))}))};
+   members:g.ids.map(id=>structuredClone(fileMember(id)))}))};
  }
  function restore(raw){
   if(!exact(raw,['format','events'])||raw.format!==format||!Array.isArray(raw.events)||!raw.events.length||raw.events.length>intervals.size)throw Error('사건 파일 형식 및 현재 탐색 범위를 확인하세요.');
@@ -173,7 +186,7 @@ export function createMoveReview(inputs){
    seen.add(g.eventId);
    const prior=known.get(g.eventId);
    const ids=g.members.map(m=>{
-    const original=intervals.get(m?.id);
+    const original=fileMember(m?.id);
     if(!original||!exact(m,Object.keys(original))||Object.keys(original).some(k=>JSON.stringify(m[k])!==JSON.stringify(original[k])))throw Error('현재 탐색에 없거나 값이 다른 관측입니다.');
     if(claimed.has(m.id)||owners.get(m.id)!==prior?.number)throw Error('이미 다른 사건에 분류된 관측이거나 중복된 관측입니다.');
     claimed.add(m.id);

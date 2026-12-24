@@ -78,3 +78,35 @@ test('one declared event may span price, daily and confirmed monthly signals wit
  assert.deepEqual(b.report().rows.map(x=>x.declaredEvents),[1,1,1]);
  assert.equal(b.report().causalityVerified,false);
 });
+
+test('23-45 same-day 20-session gaps retain separate 3% and 5% conditions across file restore',()=>{
+ const data=rows.map((r,i)=>({...r,close:i<24?100:110}));
+ const {events}=discoverMAStructure(data,options({periods:[20],pairs:[],kinds:['ma-gap']}));
+ const input={ticker:'NDX',direction:'both',compound:groupCompoundEvents(data,options({events}))};
+ const r=createMoveReview([input]);
+ assert.deepEqual(r.report().rows.map(x=>[x.threshold,x.hits]),[[3,1],[5,1]]);
+ assert.equal(r.compareConditions(0,1).partition,null);
+ r.assign(r.items.map(x=>x.id),'같은 날 두 기준 도달');
+ const saved=JSON.parse(JSON.stringify(r.snapshot()));
+ assert.ok(saved.events[0].members.every(m=>!Object.hasOwn(m,'threshold')));
+ const copy=createMoveReview([input]);
+ assert.equal(copy.restore(saved),1);
+ assert.deepEqual(copy.compareConditions(0,1).partition,{both:[1],leftOnly:[],rightOnly:[]});
+ assert.equal(copy.report().independentEvents,null);
+});
+test('23-45 distinguish moving average combinations and reject conflicting conditions for one signal',()=>{
+ const a=e(7,'ma-sequence','up','NDX',{periods:[5,20]});
+ const b=e(9,'ma-sequence','up','NDX',{periods:[5,20,50]});
+ const compound=groupCompoundEvents(rows,options({events:[a,b]}));
+ const r=createMoveReview([{ticker:'NDX',direction:'both',compound}]);
+ assert.deepEqual(r.report().rows.map(x=>x.periods),[a.periods,b.periods]);
+ assert.throws(()=>groupCompoundEvents(rows,options({events:[a,{...a,periods:b.periods}]})),/충돌/);
+});
+test('23-45 changed periods under an opaque signal id cannot inherit a classification',()=>{
+ const review=periods=>createMoveReview([{ticker:'NDX',direction:'up',compound:groupCompoundEvents(rows,
+  options({events:[e(9,'ma-order','up','NDX',{periods})]}))}]);
+ const a=review([5,20]),b=review([5,50]);
+ a.assign([a.items[0].id],'배열 전환');
+ assert.throws(()=>b.restore(a.snapshot()),/관측/);
+ assert.equal(b.report().total.pending,1);
+});

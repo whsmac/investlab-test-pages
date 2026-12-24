@@ -39,7 +39,10 @@ export function groupCompoundEvents(rows,{ticker,from,to,events=[],moveHits=[],w
  for(const e of events){
   req(e?.ticker===ticker&&e.kind!=='move','지수 불일치 또는 사후 집계 변동폭 입력 금지');
   const availableDate=e.kind==='monthly-ma'?e.confirmationDate:e.date;
-  add({id:e.id,kind:e.kind,direction:e.direction,observationDate:e.date,availableDate,period:e.period??null,longPeriod:e.longPeriod??null,value:Number.isFinite(e.gapPct)?e.gapPct:Number.isFinite(e.slopePct)?e.slopePct:Number.isFinite(e.peakDistancePct)?e.peakDistancePct:null});
+  const criteria={};
+  if(e.kind==='ma-gap'&&Number.isFinite(e.threshold))criteria.threshold=e.threshold;
+  if(['ma-sequence','ma-order'].includes(e.kind)&&Array.isArray(e.periods))criteria.periods=[...e.periods];
+  add({id:e.id,kind:e.kind,...criteria,direction:e.direction,observationDate:e.date,availableDate,period:e.period??null,longPeriod:e.longPeriod??null,value:Number.isFinite(e.gapPct)?e.gapPct:Number.isFinite(e.slopePct)?e.slopePct:Number.isFinite(e.peakDistancePct)?e.peakDistancePct:null});
  }
  const bySegment=new Map();
  for(const b of buckets.values()){const key=b.seg+'|'+b.direction;if(!bySegment.has(key))bySegment.set(key,[]);bySegment.get(key).push(b);}

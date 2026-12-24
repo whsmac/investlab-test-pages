@@ -15,6 +15,8 @@ function button(root,text,action){
 }
 export function mountMoveReview(root,inputs,typeLabel){
  if(!inputs.length)return;
+ const conditionLabel=x=>typeLabel(x)+(x.kind==='ma-gap'&&Number.isFinite(x.threshold)?' '+x.threshold+'%':
+  x.periods?.length?' '+x.periods.join('·')+'일선':'');
  const box=add(root,'details');
  box.dataset.moveReview='session';
  box.style.overflowWrap='anywhere';
@@ -98,7 +100,7 @@ export function mountMoveReview(root,inputs,typeLabel){
    const select=add(add(comparison,'label',label+' '),'select');
    select.style.cssText='display:block;max-width:100%;min-height:48px';
    for(const [i,x] of choices.entries()){
-    const name=x.kind?typeLabel(x):researchObservationPeriod(x.window)+' · '+x.threshold+'% 이상';
+    const name=x.kind?conditionLabel(x):researchObservationPeriod(x.window)+' · '+x.threshold+'% 이상';
     select.add(new Option(researchIndexLabel(x.ticker)+' · '+side(x)+' · '+name,String(i)));
    }
    select.selectedIndex=initial;
@@ -121,7 +123,7 @@ export function mountMoveReview(root,inputs,typeLabel){
     add(result,'p',title+' '+ids.length+'건'+(ids.length?' · 사건 번호 '+ids.join(', '):''));
    }
   }
-  const label=x=>x.kind?researchIndexLabel(x.ticker)+' '+typeLabel(x)+' · '+side(x)+' · 관측 '+x.observationDate+' · 확인 '+x.date+' · '+x.signalId:researchIndexLabel(x.ticker)+' '+x.baseDate+' ~ '+x.date+' · '+researchObservationPeriod(x.window)+' '+x.returnPct.toFixed(2)+'% · 기준 '+x.thresholds.join('/' )+'%';
+  const label=x=>x.kind?researchIndexLabel(x.ticker)+' '+conditionLabel(x)+' · '+side(x)+' · 관측 '+x.observationDate+' · 확인 '+x.date+' · '+x.signalId:researchIndexLabel(x.ticker)+' '+x.baseDate+' ~ '+x.date+' · '+researchObservationPeriod(x.window)+' '+x.returnPct.toFixed(2)+'% · 기준 '+x.thresholds.join('/' )+'%';
   const chosenConditions=new Set();
   const mix=add(matrix,'div');
   matrix.insertBefore(mix,rows);
@@ -319,7 +321,7 @@ export function mountMoveReview(root,inputs,typeLabel){
    compare();rows.replaceChildren();groups.replaceChildren();
    selectors.length=0;
    for(const [i,x] of r.rows.entries()){
-    const text=x.kind?researchIndexLabel(x.ticker)+' '+typeLabel(x)+' · '+side(x)+' · 신호 '+x.hits+'건 · '+summary(x):researchIndexLabel(x.ticker)+' '+researchObservationPeriod(x.window)+' '+(x.direction==='up'?'상승':'하락')+' '+x.threshold+'% 이상 · '+(x.observed?'충족 '+x.hits+' / 계산 가능 '+x.observed+' · '+summary(x):'계산 가능 구간 없음');
+    const text=x.kind?researchIndexLabel(x.ticker)+' '+conditionLabel(x)+' · '+side(x)+' · 신호 '+x.hits+'건 · '+summary(x):researchIndexLabel(x.ticker)+' '+researchObservationPeriod(x.window)+' '+(x.direction==='up'?'상승':'하락')+' '+x.threshold+'% 이상 · '+(x.observed?'충족 '+x.hits+' / 계산 가능 '+x.observed+' · '+summary(x):'계산 가능 구간 없음');
     const line=add(rows,'p',text+single[i]+' ');
     const control=button(line,'',()=>{
      if(!chosenConditions.delete(i))chosenConditions.add(i);
