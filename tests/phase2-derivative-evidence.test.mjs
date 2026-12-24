@@ -119,3 +119,27 @@ test('16-3 all four observations must be available and verified within one sourc
  assert.equal(a.history.length,2);assert.equal(a.history[1].knownAt,'2020-01-31T23:00:00.000Z');
  assert.equal(b.history.length,1);assert.equal(b.history[0].knownAt,null);
 });
+test('participant comparison separates scope, source, root and unavailable legs',()=>{
+ const dates=['2020-01-23','2020-01-30'];
+ const rows=dates.flatMap((d,i)=>[p(d,'dealer',40,5+i),p(d,'asset-manager',60+i,25),
+  p(d,'leveraged-funds',11,null),p(d,'dealer',40,1,{sourceId:'other'}),
+  p(d,'dealer',40,2,{root:'ES'}),p(d,'dealer',40,3,{scope:'futures-options-combined'}),
+  p(d,'other-reportables',10,3,{firstAvailableVerified:false})]);
+ const periods=reviewDerivativeEvidence(raw([],rows.reverse()),opts).participantPeriods;
+ assert.equal(periods.length,8);
+ const [x]=periods.filter(x=>x.knownAt);
+ assert.equal(periods.filter(x=>x.knownAt).length,1);
+ assert.equal(x.knownAt,'2020-01-30T22:00:00.000Z');
+ assert.equal(x.comparable,2);
+ assert.deepEqual(x.members.map(m=>m.state),['ready','ready','incomplete','missing','missing']);
+ assert.deepEqual(x.members.slice(0,2).map(m=>m.netChange),[-1,1]);
+});
+test('participant does not bridge another participant’s intervening date',()=>{
+ const rows=[p('2020-01-20','dealer',1,2),p('2020-01-23','asset-manager',10,5),p('2020-01-30','dealer',2,3),p('2020-01-30','asset-manager',12,4)];
+ const [x]=reviewDerivativeEvidence(raw([],rows),opts).participantPeriods;
+ assert.equal(x.knownAt,null);
+ assert.equal(x.from,'2020-01-23');
+ assert.equal(x.members[0].state,'no-prior');
+ assert.equal(x.members[0].netChange,null);
+ assert.equal(x.members[1].netChange,3);
+});

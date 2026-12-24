@@ -79,6 +79,37 @@ function positionReview({latest,prior}){
   priorEvidenceRef:prior?.evidenceRef??null,longChange:diff(latest.long,prior?.long),
   shortChange:diff(latest.short,prior?.short)};
 }
+// Compare categories only over the same two dates within one report series.
+function participantPeriods(rows){
+ const series=new Map();
+ for(const r of rows){
+  const key=JSON.stringify([r.sourceId,r.root,r.scope]);
+  if(!series.has(key))series.set(key,new Map());
+  const days=series.get(key);
+  if(!days.has(r.observationDate))days.set(r.observationDate,new Map());
+  days.get(r.observationDate).set(r.category,r);
+ }
+ const result=[];
+ for(const days of series.values()){
+  let previous=null,from=null;
+  for(const date of [...days.keys()].sort()){
+   const now=days.get(date);
+   const {root,scope,sourceId}=now.values().next().value;
+   const members=categories.map(category=>{
+    const latest=now.get(category),prior=previous?.get(category);
+    if(!latest)return {category,state:'missing'};
+    const review=positionReview({latest,prior});
+    const state=!prior?'no-prior':review.netChange===null?'incomplete':'ready';
+    return {...review,state};
+   });
+   const ready=members.filter(m=>m.state==='ready');
+   const knownAt=ready.length>=2?new Date(Math.max(...ready.flatMap(r=>[stamp(r.availableAt),stamp(r.priorAvailableAt)]))).toISOString():null;
+   result.push({root,scope,sourceId,date,from,members,comparable:ready.length,knownAt});
+   previous=now;from=date;
+  }
+ }
+ return result.sort((a,b)=>b.date.localeCompare(a.date)||a.root.localeCompare(b.root)||a.sourceId.localeCompare(b.sourceId)||a.scope.localeCompare(b.scope));
+}
 const indexLeg=x=>x.scope==='futures-only'&&x.category==='asset-manager'&&['NQ','ES'].includes(x.root);
 function positionHistory(eligible){
  const groups=new Map();
@@ -142,5 +173,5 @@ export function reviewDerivativeEvidence(raw,{consent=false,queryEnd}={}){
   curves.push({sourceId,date,front,next,spread,points,structure:spread===null?'unavailable':spread>0?'contango':spread<0?'backwardation':'flat',ambiguous});
  }
  const spotRatios=[];for(const sourceId of new Set(vol.map(r=>r.sourceId))){const a=vol.filter(r=>r.sourceId===sourceId),date=a.map(r=>r.observationDate).sort().at(-1),same=a.filter(r=>r.observationDate===date);const get=id=>same.find(r=>r.indicator===id)?.value??null;const ratio=(x,y)=>num(x)&&num(y)&&y>0?x/y:null;spotRatios.push({sourceId,date,vix9d:get('VIX9D'),vix:get('VIX'),vix3m:get('VIX3M'),shortRatio:ratio(get('VIX9D'),get('VIX')),longRatio:ratio(get('VIX'),get('VIX3M'))});}
- return {queryEnd,asOf,futures,positions,indexPositions,curves,spotRatios,maturities:maturityReview(f),exclusions,sourceVerified:false,modelEligible:false,operationalAlert:false};
+ return {queryEnd,asOf,futures,positions,indexPositions,participantPeriods:participantPeriods(pos),curves,spotRatios,maturities:maturityReview(f),exclusions,sourceVerified:false,modelEligible:false,operationalAlert:false};
 }

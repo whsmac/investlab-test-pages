@@ -70,7 +70,35 @@ function showIndexReview(items,root){
  }
  renderPage(0);
 }
-function wipe(){indexReview.replaceChildren();for(const id of ['deFutures','dePositions','deCurves','deRatios','deCurvePoints','deMaturities','deRolls','deTheory'])$(id).replaceChildren();}
+const participantReview=document.createElement('section');
+indexReview.after(participantReview);
+participantReview.id='deParticipantPeriods';
+function showParticipants(periods){
+ if(!periods.length)return;
+ const box=add(participantReview,'details');
+ box.style.overflowWrap='anywhere';
+ add(box,'summary','투자주체별 같은 기간 대조 · 관측 '+periods.length+'건');
+ add(box,'p','출처·종목·보고 범위별로 인접한 두 관측일에 롱과 숏이 모두 있는 주체만 비교합니다. 자료가 없는 주체를 0으로 계산하지 않습니다. 헤지와 방향성 거래는 수량만으로 구분할 수 없습니다.');
+ const view=add(box,'div');
+ box.ontoggle=()=>{
+  if(!box.open||view.childElementCount)return;
+  showAuditRows(view,periods,'투자주체 관측',(parent,x)=>{
+   const panel=add(parent,'details');
+   add(panel,'summary',x.root+' · '+(x.scope==='futures-only'?'선물만':'선물+옵션')+' · '+x.sourceId+' · '+(x.from?x.from+' → ':'')+x.date+' · '+(x.knownAt?x.comparable+'개 주체 비교':'주체 간 비교 보류'));
+   if(x.knownAt)add(panel,'p','비교 대상 자료가 모두 가용한 시각 '+x.knownAt);
+   for(const m of x.members){
+    const title=cat[m.category]+' · ';
+    if(m.state==='missing'){add(panel,'p',title+'해당일 자료 없음');continue;}
+    const reason=m.state==='no-prior'?'직전 관측 없음':m.state==='incomplete'?'롱 또는 숏 미확인':
+      '순변화 '+signed(m.netChange)+' · 롱 증감 '+signed(m.longChange)+' · 숏 증감 '+signed(m.shortChange);
+    add(panel,'p',title+reason+' · 순포지션 '+fmt(m.net));
+    add(panel,'p','가용 '+m.availableAt+' · '+m.evidenceRef);
+    if(m.priorDate)add(panel,'p','직전 순포지션 '+fmt(m.priorNet)+' · 가용 '+m.priorAvailableAt+' · '+m.priorEvidenceRef);
+   }
+  },{field:'관측일',value:x=>x.date});
+ };
+}
+function wipe(){participantReview.replaceChildren();indexReview.replaceChildren();for(const id of ['deFutures','dePositions','deCurves','deRatios','deCurvePoints','deMaturities','deRolls','deTheory'])$(id).replaceChildren();}
 export function derivativePatternInput(){
  return $('deConsent').checked&&packet?{format:packet.format,positions:packet.positions,futures:[],volatility:[]}:null;
 }
@@ -94,6 +122,7 @@ function render(){
   else add(detail,'p','비교할 직전 관측 없음');
  }
  showIndexReview(r.indexPositions,root);
+ showParticipants(r.participantPeriods.filter(accept));
  for(const x of r.curves.slice(0,limit))row('deCurves',[x.date,x.front?.contract,x.front?.expiry,fmt(x.front?.settlement),x.next?.contract,x.next?.expiry,fmt(x.next?.settlement),fmt(x.spread),({contango:'콘탱고',backwardation:'백워데이션',flat:'동일',unavailable:'비교 불가'})[x.structure],x.sourceId]);
  for(const x of r.curves.slice(0,limit))for(const v of x.points)row('deCurvePoints',[x.sourceId,x.date,v.contract,v.expiry,v.days,fmt(v.settlement),fmt(v.previousSpread),v.availableAt,v.evidenceRef]);
  for(const x of r.maturities.filter(accept).sort((a,b)=>DERIVATIVE_ROOTS.indexOf(a.root)-DERIVATIVE_ROOTS.indexOf(b.root)||b.date.localeCompare(a.date)).slice(0,limit)){for(const v of x.buckets)row('deMaturities',[x.root,x.sourceId,x.date,v.max===null?v.min+' 이상':v.min===v.max?String(v.min):v.min+'~'+v.max,x.ambiguous?'계약/만기 중복':v.count,fmt(v.oi),fmt(v.oiSharePct),fmt(v.volume)]);for(const v of x.rolls)row('deRolls',[x.root,x.sourceId,x.priorDate,x.date,v.near,v.nearExpiry,v.far,v.farExpiry,fmt(v.nearOiChange),fmt(v.farOiChange),fmt(v.nearVolumeChange),fmt(v.farVolumeChange),fmt(v.priorSpread),fmt(v.spread),v.opposingOi===null?'미확보':v.opposingOi?'근월 감소·원월 증가':'해당 없음']);}
