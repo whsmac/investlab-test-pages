@@ -74,3 +74,19 @@ test('metadata guards reject false private retention, gate promotion, hub replac
   x=>x.rows[2].number=1,x=>x.rows[9].attempted=true,x=>x.privateArchive.fileCount=7
  ]){const v=structuredClone(good);mutate(v);assert.throws(()=>reviewApprovedReportAcquisition(v,HANSUK_REPORT_CAPTURE,{consent:true}));}
 });
+
+import {reviewRetainedPublicationEvidence,RETAINED_PUBLICATION_EVIDENCE} from '../src/analysis/phase2-institution-publication-evidence.mjs';
+test('private retained publication metadata is bound to every exact original, no attachment date substitution or first availability',()=>{
+ const a=reviewApprovedReportAcquisition(HANSUK_REPORT_ACQUISITION,HANSUK_REPORT_CAPTURE,{consent:true});
+ const review=reviewRetainedPublicationEvidence(a,{consent:true});
+ assert.deepEqual([review.days,review.months,review.unknown,review.firstAvailableVerified],[3,2,1,0]);
+ assert.equal(review.rows.find(r=>r.number===20&&r.part==='main').date,null);
+ assert.equal(review.rows.find(r=>r.number===20&&r.part==='attachment').date,'2026-10');
+ assert.equal(review.rows.find(r=>r.number===9).publisherTimestamp,null);
+ assert.equal(review.rows.find(r=>r.number===6).modifiedTimestamp,'2026-12-01T16:48:44Z');
+ assert.ok(review.rows.every(r=>r.firstAvailableAt===null&&r.privateOnly&&!r.forecastValuesExtracted));
+ assert.throws(()=>reviewRetainedPublicationEvidence(a));
+ const bad=structuredClone(RETAINED_PUBLICATION_EVIDENCE);bad[0].sha256='0'.repeat(64);
+ assert.throws(()=>reviewRetainedPublicationEvidence(a,{consent:true,evidence:bad}));
+ assert.throws(()=>reviewRetainedPublicationEvidence(a,{consent:true,evidence:RETAINED_PUBLICATION_EVIDENCE.slice(1)}));
+});

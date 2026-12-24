@@ -30,6 +30,11 @@ test('original list import stays separate, exact missing positions and consent c
   assert.equal(await captured.locator('[data-report-acquisition=retained-private]').count(),5);
   assert.equal(await captured.locator('[data-report-acquisition=rights-limited]').count(),11);
   assert.match(await captured.innerText(),/공식 대상 주소 25\/26/);
+  assert.equal(await captured.locator('[data-publication-evidence]').count(),6);
+  assert.equal(await captured.locator('[data-publication-precision=day]').count(),3);
+  assert.equal(await captured.locator('[data-publication-precision=month]').count(),2);
+  assert.match(await captured.locator('[data-original-report="20"] [data-publication-evidence=main]').innerText(),/발행일 미확인/);
+  assert.match(await captured.locator('[data-original-report="20"] [data-publication-evidence=attachment]').innerText(),/PDF 표지 월 2026-10/);
   assert.match(await captured.locator('[data-original-report="2"]').innerText(),/후보 허브 \(원문 아님\)/);
   await p.locator('#icConsent').uncheck();assert.equal(await captured.locator('[data-original-report]').count(),0);
   assert.equal(await p.evaluate(()=>localStorage.length+sessionStorage.length),0);assert.deepEqual(errors,[]);assert.deepEqual(outside,[]);
