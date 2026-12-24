@@ -2,7 +2,7 @@ import {exactPrivateResearchContext,exactPrivateResearchHistory} from '../analys
 import {knowledgeKstDay} from '../analysis/knowledge-drafts.mjs';
 import {readVault,decryptKnowledge,VAULT_KEY} from '../analysis/knowledge-vault.mjs';
 const el=(tag,text)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n;};
-function currentContext(a){
+export function currentExactResearchAnchorContext(a){
  if(!a?.isConnected||!a.getClientRects().length||a.closest('[hidden],[inert],[aria-hidden="true"],details:not([open])')||a.closest('dialog:not([open])'))return null;
  try{
   const url=new URL(a.getAttribute('href')??'',location.href),target=new URL('knowledge-center.html',location.href);
@@ -40,14 +40,14 @@ export function attachExactKnowledgeLookup(anchor,{dynamic=false}={}){
  refresh();
  if(dynamic){const observer=new MutationObserver(refresh);observer.observe(anchor,{attributes:true,attributeFilter:['href','hidden']});}
  trigger.onclick=()=>{
-  const context=currentContext(anchor);if(!context)return;
+  const context=currentExactResearchAnchorContext(anchor);if(!context)return;
   const dialog=el('dialog');dialog.className='kc-context-popup';dialog.id='exactKnowledgePopup';dialog.setAttribute('aria-label','동일 조건 개인 연구기록');
   const close=makeButton('닫기'),input=el('input');input.type='password';input.autocomplete='off';input.maxLength=256;input.setAttribute('aria-label','개인 보관함 암호');
   const search=makeButton('암호화 보관함 검색'),status=el('p','같은 좌표를 명시한 현재 저장 연구글만 검색합니다. 당시 가용성·원인·검증 여부는 확인되지 않았습니다.');status.setAttribute('role','status');
   const description=el('p',context.description);description.style.whiteSpace='pre-wrap';
   const result=el('div');result.id='exactKnowledgeResults';dialog.append(el('h2',trigger.textContent),description,status,input,search,close,result);
   let epoch=0,closed=false;
-  const valid=()=>!closed&&dialog.open&&currentContext(anchor)?.reference===context.reference;
+  const valid=()=>!closed&&dialog.open&&currentExactResearchAnchorContext(anchor)?.reference===context.reference;
   function wipe(){epoch++;input.value='';result.replaceChildren();search.disabled=false;}
   const observer=new MutationObserver(()=>{if(dialog.open&&!valid())dialog.close();});
   function storageChanged(e){if(e.key===VAULT_KEY||e.key===null){wipe();status.textContent='보관함이 다른 탭에서 변경되었습니다. 새 암호 입력으로 다시 검색하세요.';}}

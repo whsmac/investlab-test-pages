@@ -1,3 +1,5 @@
+import {currentExactResearchAnchorContext} from './knowledge-exact-lookup.mjs';
+import {appendPrivateQueryReference,declaredExactPrivateResearchContext} from '../analysis/knowledge-research-reference.mjs';
 import {mountKnowledgePdf} from './knowledge-pdf-attachment.mjs';
 import {mountKnowledgePhotos} from './knowledge-photos.mjs';
 // Same local record and backup format as the knowledge center; explicit tab-local draft opt-in.
@@ -17,6 +19,11 @@ export function attachInlineResearch(trigger){
   <p>등록한 글은 현재 화면에만 남으므로 화면 이동·새로고침 전에 파일로 보관하세요. 사진과 PDF 원본은 파일에 포함되지 않습니다. 계좌정보와 비밀번호는 입력하지 마세요.</p>
   <label for="inlineResearchBody">연구 내용 (최대 5,000자)</label>
   <textarea id="inlineResearchBody" autocomplete="off" spellcheck="false" rows="5"></textarea>
+  <div data-inline-context hidden>
+   <label>현재 공개 연구 조회조건<select data-inline-context-select aria-label="연결할 현재 연구 조회조건"></select></label>
+   <p data-inline-context-description class="muted"></p>
+   <button type="button" data-inline-context-add disabled>현재 조회조건 본문에 연결</button>
+  </div>
   <button type="button" data-add>비공개 초안 등록</button>
   <p role="status"></p>
   <details data-recovery>
@@ -38,6 +45,33 @@ export function attachInlineResearch(trigger){
  const get=s=>dialog.querySelector(s);
  const body=get('textarea'),status=get('[role=status]'),list=get('[data-list]');
  const recordsSection=get('[data-records-section]'),consent=get('[data-records-consent]'),download=get('[data-download]');
+ const contextPanel=get('[data-inline-context]'),contextSelect=get('[data-inline-context-select]'),contextDescription=get('[data-inline-context-description]'),contextAdd=get('[data-inline-context-add]');
+ let contextChoices=new Map();
+ function liveContexts(){
+  const candidates=['commonResearchEntry','fvComposeLink','edOpinionLink'].map(id=>currentExactResearchAnchorContext(document.getElementById(id))).filter(Boolean);
+  return new Map(candidates.map(x=>[x.reference,x]));
+ }
+ function describeContext(){
+  const x=contextChoices.get(contextSelect.value);contextAdd.disabled=!x;
+  contextDescription.textContent=x?x.description.replace(/\n/g,' · '):'연결할 조회조건을 선택하세요. 원자료·실제 성과는 미검증입니다.';
+ }
+ function refreshContext(){
+  const prior=contextSelect.value;contextChoices=liveContexts();contextPanel.hidden=!contextChoices.size;contextSelect.replaceChildren();
+  if(!contextChoices.size){contextAdd.disabled=true;contextDescription.textContent='';return;}
+  contextSelect.add(new Option('선택하지 않음',''));
+  for(const x of contextChoices.values())contextSelect.add(new Option((x.kind==='event'?'사건번호':'조회조건')+' · '+x.ticker+' · '+(x.description.split('\n')[1]??'공개 좌표'),x.reference));
+  contextSelect.value=contextChoices.has(prior)?prior:contextChoices.size===1?[...contextChoices.keys()][0]:'';
+  describeContext();
+ }
+ contextSelect.onchange=describeContext;
+ contextAdd.onclick=()=>{
+  if(!dialog.open||composing)return;
+  const x=contextChoices.get(contextSelect.value),live=liveContexts();
+  if(!x||!live.has(x.reference)){refreshContext();status.textContent='조회조건 변경 · 다시 확인하세요. 본문은 유지했습니다.';return;}
+  const r=appendPrivateQueryReference(body.value,x);
+  if(r.status==='added'){body.value=r.body;body.dispatchEvent(new Event('input',{bubbles:true}));}
+  status.textContent={added:'조회조건을 명시했습니다. 아직 미등록입니다.',same:'이미 같은 조회조건을 명시했습니다.',conflict:'기존 조회조건 참조가 있습니다. 직접 확인하세요.',empty:'연구 본문을 먼저 작성하세요.','too-long':'본문 5,000자 한도'}[r.status]||'조회조건 연결 보류';
+ };
  function downloadFile(raw,name){
    const url=URL.createObjectURL(new Blob([raw],{type:'application/json'}));
    const link=document.createElement('a');
@@ -100,7 +134,7 @@ export function attachInlineResearch(trigger){
  trigger.setAttribute('aria-haspopup','dialog');
  trigger.onclick=()=>{
   if(!dialog.isConnected)document.body.append(dialog);
-  reset();session.refresh();dialog.showModal();pdf.refresh();dialog.scrollTop=0;body.focus();
+  reset();session.refresh();refreshContext();dialog.showModal();pdf.refresh();dialog.scrollTop=0;body.focus();
  };
  get('[data-close]').onclick=()=>dialog.close();
  dialog.onclose=()=>{if(!dialog.open){photos.cancelPendingRead();pdf.cancelPending();reset();composing=false;dialog.remove();}};
@@ -110,7 +144,7 @@ export function attachInlineResearch(trigger){
   if(composing||photos.busy()||pdf.busy()){status.textContent='글자 입력과 사진·PDF 확인을 마친 뒤 등록하세요.';return;}
   if(!body.value.trim()||body.value.length>5000){status.textContent='내용을 1~5,000자로 입력하세요.';return;}
   try{
-   pdf.prepare();records=saveQuickDraft(records,body.value,{id:crypto.randomUUID(),now:new Date().toISOString()});
+   pdf.prepare();const context=declaredExactPrivateResearchContext(body.value);records=saveQuickDraft(records,body.value,{id:crypto.randomUUID(),now:new Date().toISOString(),...(context?{topic:'market',tickers:[context.ticker]}:{})});
    const record=records.at(-1),entry=document.createElement('details');
    const title=document.createElement('summary'),text=document.createElement('p');
    title.textContent=record.title;text.textContent=record.body;

@@ -153,3 +153,21 @@ test('manual event context keeps its complete declared interval, separates same-
  assert.deepEqual(exactPrivateResearchHistory(rs,a,'2024-12-02').map(x=>x.record.id),['a']);
  assert.deepEqual(exactPrivateResearchHistory(rs,b,'2024-12-02').map(x=>x.record.id),['b']);
 });
+
+import {declaredExactPrivateResearchContext} from '../src/analysis/knowledge-research-reference.mjs';
+import {saveQuickDraft} from '../src/analysis/knowledge-drafts.mjs';
+import {exportBackup,restoreBackup} from '../src/analysis/knowledge-backup.mjs';
+test('compact draft recovers exactly one canonical declared coordinate, including numbered manual events, after backup',()=>{
+ const publicQuery=researchContextReference('10',{ticker:'NDX',base:'2024-01-31',target:'2024-04-30',months:3});
+ const e={ticker:'SPX',kind:'manual-event',from:'2024-02-26',date:'2024-02-29',to:'2024-03-04',id:'MANUAL-SPX-2024-02-26-2024-02-29-2024-03-04'};
+ const event=eventContextReference(parseEventReopen(eventCandidateComposeLink(e.ticker,e).split('html')[1]));
+ for(const reference of [publicQuery,event]){
+  const body='합성 연구\n'+reference,ctx=declaredExactPrivateResearchContext(body);
+  assert.ok(ctx);assert.equal(ctx.reference,reference);
+  const note=saveQuickDraft([],body,{id:'fixture-local',now:'2024-04-01T00:00:00.000Z',topic:'market',tickers:[ctx.ticker]});
+  const restored=restoreBackup(exportBackup(note,{consent:true}),[],{consent:true});
+  assert.equal(exactPrivateResearchHistory(restored,ctx,'2024-04-02').length,1);
+  assert.deepEqual(restored[0].tickers,[ctx.ticker]);assert.equal(restored[0].modelEligible,false);
+ }
+ for(const body of [publicQuery+'\n'+event,publicQuery+'\n'+publicQuery,' '+publicQuery,'PDF | '+publicQuery,'이벤트 조회 조건 참조: #compose=11&ticker=NDX&date=2024-02-29',publicQuery+'&private=secret'])assert.equal(declaredExactPrivateResearchContext(body),null);
+});

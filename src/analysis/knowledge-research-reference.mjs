@@ -49,6 +49,17 @@ export function exactPrivateResearchContext(hash){
  return event?.number?{module:'11',ticker:event.ticker,reference:eventContextReference(event),description:eventComposeText(event),kind:'event'}:null;
 }
 
+// Recover only a single canonical user declaration from a local body. This does
+// not certify where the body was written or the underlying evidence.
+export function declaredExactPrivateResearchContext(body){
+ const lines=referenceLines(body);
+ if(lines?.length!==1)return null;
+ const line=lines[0],prefix=referencePrefixes.find(p=>line.startsWith(p+' '));
+ if(!prefix)return null;
+ const x=exactPrivateResearchContext(line.slice(prefix.length+1));
+ return x?.reference===line?x:null;
+}
+
 // Current saved research, not evidence known on the historical query date.
 // Keep every matching version distinct; never substitute the latest revision
 // if it changed the declared coordinates. A reply must resolve to that exact

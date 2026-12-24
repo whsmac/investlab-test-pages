@@ -227,3 +227,10 @@ dialog.phase2-inline-research{
 .phase2-inline-research :is(#quickPhotos,[data-research-photos]) canvas{display:block;max-width:100%;height:auto;margin:10px 0}
 .phase2-inline-research #quickPhotos input[type=file]{display:block;min-height:48px;width:100%;max-width:100%;box-sizing:border-box;font:inherit}
 .phase2-inline-research #quickPhotos input::file-selector-button{font:inherit;min-height:44px;max-width:100%}
+/* Explicit public-coordinate declaration in compact private research entry. */
+.phase2-inline-research [data-inline-context]{margin:8px 0;overflow-wrap:anywhere}
+.phase2-inline-research [data-inline-context] select{
+ display:block;box-sizing:border-box;width:100%;max-width:100%;min-width:0;min-height:48px;
+ font:inherit;font-size:17px;background:#233e60;color:#fff;border:1px solid #92c8ff;border-radius:8px
+}
+.phase2-inline-research [data-inline-context-description]{white-space:normal;overflow-wrap:anywhere}

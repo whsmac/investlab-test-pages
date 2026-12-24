@@ -157,6 +157,23 @@ test('390px exact encrypted personal recall from completed public selection and 
  await search('incorrect-passphrase-2026');await dialog.getByText('보관함을 열 수 없습니다. 암호 또는 저장 여부 확인',{exact:true}).waitFor();assert.equal(await results.textContent(),'');
  await search(pass);await dialog.getByText('정확히 선언한 1개 판본 · 현재 보관 기록 / 미검증',{exact:true}).waitFor();assert.match(await results.textContent(),/정확한 이전 연구.*이전 판본/s);assert.match(await results.textContent(),/합성 AI 답변/);assert.doesNotMatch(await results.textContent(),/다른 개월 연구|급락 개인 의견/);assert.equal(await input.inputValue(),'');
  await dialog.getByRole('button',{name:'닫기',exact:true}).click();await dialog.waitFor({state:'detached'});
+ // The compact entry reuses the same visible canonical query, but only by explicit action.
+ await p.getByRole('button',{name:'간편 입력',exact:true}).click();
+ const inline=p.locator('dialog.phase2-inline-research'),draft=inline.locator('#inlineResearchBody'),attach=inline.locator('[data-inline-context-add]');
+ await attach.waitFor({state:'visible'});assert.equal(await draft.inputValue(),'');assert.ok(await inline.evaluate(n=>n.scrollWidth<=n.clientWidth+4));
+ await draft.fill('합성 간편 연구');await attach.click();
+ const declared='합성 간편 연구\n'+researchContextReference('10',x);
+ assert.equal(await draft.inputValue(),declared);await attach.click();assert.equal(await draft.inputValue(),declared);
+ // A source update while the dialog is open invalidates a new attachment, never overwrites the earlier declaration.
+ await p.locator('#lsHorizon').evaluate(e=>{e.value='6';e.dispatchEvent(new Event('change',{bubbles:true}));});
+ await attach.click();assert.equal(await draft.inputValue(),declared);assert.equal(await inline.locator('[data-inline-context]').isHidden(),true);
+ await inline.locator('[data-add]').click();await inline.locator('[data-records-consent]').check();
+ const [download]=await Promise.all([p.waitForEvent('download'),inline.locator('[data-download]').click()]);
+ const packet=JSON.parse(await readFile(await download.path(),'utf8'));
+ assert.equal(packet.records.length,1);assert.deepEqual(packet.records[0].tickers,['NDX']);assert.equal(packet.records[0].body,declared);
+ assert.equal(packet.records[0].visibility,'private_tab');assert.equal(packet.records[0].modelEligible,false);
+ assert.doesNotMatch(JSON.stringify(packet),/12345678|7654321|synthetic-passphrase-2026/);
+ await inline.locator('[data-close]').click();await inline.waitFor({state:'detached'});
  await p.locator('#lsHorizon').selectOption('6');await trigger.waitFor({state:'hidden'});
  await p.evaluate(async dd=>{const {showEventReferencePopup}=await import('/src/ui/phase2-event-reference-popup.mjs');showEventReferencePopup('NDX',[dd],[]);},dd);
  const eventPopup=p.locator('#linkedEventPopup');await eventPopup.locator('[data-exact-knowledge-lookup]').click();await search(pass);await dialog.getByText('정확히 선언한 1개 판본 · 현재 보관 기록 / 미검증',{exact:true}).waitFor();assert.match(await results.textContent(),/급락 개인 의견/);assert.doesNotMatch(await results.textContent(),/급등 개인 의견|정확한 이전 연구/);
