@@ -1,8 +1,27 @@
 import {riskThresholdRuns,domainWatchLists,researchRiskLevel,compareDomainDeclarations,reviewOverviewRisk,sampleOverviewRisk,MAX_RISK_REVIEW_BYTES,orderRiskDomains,reviewIndexRiskPair} from '../analysis/overview-risk-review.mjs';
 import {attachSharedLookup} from './shared-knowledge-lookup-panel.mjs';
+import {mountEventRange} from './phase2-event-range-chart.mjs';
 import {drawTrackerChart} from './pilot-tracker-chart.mjs';
 import {reviewCompoundRiskCandidate,reviewDeclaredRapidRule} from '../analysis/shared-compound-risk-candidate.mjs';
 import {MARKET_INDEX_NAMES} from '../analysis/market-overview.mjs';
+// A cropped row keeps its original assessment index, including an unavailable observation.
+function mountReviewRange(chart,rows,series,options,onPoint){
+ let selected=rows.length-1;
+ const view=mountEventRange(chart,rows,series,options,{
+  coordinateMode:'ordered',coordinateLabel:'기준시점',
+  description:'저장된 기준시점 순서대로 표시합니다. 구간을 바꿔도 원래 평가와 관측 근거는 유지됩니다.',
+  renderChart(surface,visible,lines,config){
+   const local=visible.findIndex(row=>row.index===selected);
+   function selectRow(row){selected=row.index;onPoint(selected);}
+   // A slice with no numeric value has no interactive plot. Still update its detail.
+   selectRow(local<0?visible.at(-1):visible[local]);
+   drawTrackerChart(surface,visible,lines,{...config,selectedIndex:local<0?null:local,onSelect:row=>{
+    if(row.index!==selected)selectRow(row);
+   }});
+  }
+ });
+ return index=>{selected=index;view?.revealIndex(index);};
+}
 const $=id=>document.getElementById(id),el=(tag,s)=>{const e=document.createElement(tag);if(s!==undefined)e.textContent=s;return e;};
 const num=v=>Number.isFinite(v)?v.toLocaleString('en-US',{maximumFractionDigits:3}):'미확인';
 let generation=0;
@@ -18,13 +37,16 @@ function indicatorChart(d,series,sample){
  const dialog=el('dialog');dialog.className='common-alert-dialog or-indicator-dialog';const heading=el('h3','지표 근거 상세');heading.id='orIndicatorHeading-'+d.id;dialog.setAttribute('aria-labelledby',heading.id);const info=el('div'),close=el('button','닫기');close.type='button';close.onclick=()=>dialog.close();dialog.append(heading,info,close);
  view.append(note,chart,timeLabel,time,detail,dialog);wrap.append(view);
  let active=null,rows=[];
- function redraw(index){const s=active;if(!s)return;time.value=String(index);drawTrackerChart(chart,rows,[{key:'value',label:s.label+(s.unit?' ('+s.unit+')':''),relativePercent:false}],{title:s.label+' 기준시점별 연구용 기록',digits:3,researchDates:true,selectedIndex:index,onSelect:row=>{time.value=String(row.index);}});}
- select.onchange=()=>{chart.replaceChildren();time.replaceChildren();active=series.find(i=>i.id===select.value)??null;view.hidden=!active;if(!active)return;
+ let focusPoint=null;
+ select.onchange=()=>{focusPoint=null;chart.replaceChildren();time.replaceChildren();active=series.find(i=>i.id===select.value)??null;view.hidden=!active;if(!active)return;
   note.textContent=(sample?'가상 예제 · 실제 시장 아님':'로컬 제공 기록 · 출처 미검증')+' · 단위 '+(active.unit??'미확인')+' · 기준시점별 마지막 가용값 (표본 간격 동일 표시, 연속 상태 아님). 지연·결측은 공백이며 동일 관측의 반복은 새 관측이 아닙니다.';
   const dates=active.points.map(p=>new Date(p.asOf).toISOString().slice(0,10));
-  rows=active.points.map((p,index)=>({date:dates.filter(x=>x===dates[index]).length===1?dates[index]+' 기준':dates[index]+' #'+(dates.slice(0,index+1).filter(x=>x===dates[index]).length),value:p.value,index}));for(const [index,p] of active.points.entries())time.append(new Option(p.asOf+' · '+indicatorStatus[p.status],String(index)));redraw(rows.length-1);
+  rows=active.points.map((p,index)=>({date:dates.filter(x=>x===dates[index]).length===1?dates[index]+' 기준':dates[index]+' #'+(dates.slice(0,index+1).filter(x=>x===dates[index]).length),value:p.value,index}));for(const [index,p] of active.points.entries())time.append(new Option(p.asOf+' · '+indicatorStatus[p.status],String(index)));
+  focusPoint=mountReviewRange(chart,rows,[
+   {key:'value',label:active.label+(active.unit?' ('+active.unit+')':''),relativePercent:false}
+  ],{title:active.label+' 기준시점별 연구용 기록',digits:3,researchDates:true},index=>{time.value=String(index);});
  };
- time.onchange=()=>redraw(Number(time.value));
+ time.onchange=()=>focusPoint?.(Number(time.value));
  detail.onclick=()=>{if(!active)return;const index=Number(time.value),p=active.points[index],prev=active.points[index-1];if(!p)return;heading.textContent=active.label+' · 지표 근거 상세';const repeat=p.observationDate&&prev?.observationDate===p.observationDate?(p.versionId&&prev.versionId===p.versionId&&prev.availableAt===p.availableAt?'동일 관측 기록 반복 (새 관측 아님)':'동일 관측일의 기록 변경 또는 검증 불가'):'직전 표본과 관측일 비교 불가 또는 다름';
   info.replaceChildren(...[(sample?'가상 예제 · 실제 시장 아님':'로컬 제공 기록 · 출처 미검증'),'기준시점: '+p.asOf,'자료 상태: '+indicatorStatus[p.status],'그래프 표시값: '+num(p.value)+(active.unit?' '+active.unit:''),'선택 당시 기록값 (지연 포함): '+num(p.recordedValue)+(active.unit?' '+active.unit:''),'관측일: '+(p.observationDate??'미확인'),'발표일시: '+(p.publishedAt??'미확인'),'가용일시: '+(p.availableAt??'미확인'),'출처 식별자: '+(active.sourceId??'미확인'),'근거 참조: '+(p.evidenceRef??'미확인'),'자료 버전: '+(p.versionId??'미확인'),repeat,'독립적인 출처·발표 검증 미완료 · 실제 위험수준 및 알림 미산정'].map(x=>el('p',x)));dialog.showModal();};
  return wrap;
@@ -104,7 +126,7 @@ function renderRiskHistory(out,r){
  for(const p of points)select.append(new Option(p.asOf+' · '+p.level,String(p.index)));
  select.style.maxWidth='100%';
  out.append(chart,select,detail);
- appendThresholdRuns(out,points,draw);
+ appendThresholdRuns(out,points,index=>draw(index));
  function show(index){
   const point=points[index],a=r.history[index].assessment;
   select.selectedIndex=index;detail.replaceChildren();
@@ -129,14 +151,10 @@ function renderRiskHistory(out,r){
   }
   box.append(el('p','기록된 해제 조건 · '+a.releaseCondition));detail.append(box);
  }
- function draw(index){
-  show(index);
-  drawTrackerChart(chart,points.map(p=>({date:p.asOf,score:p.score,index:p.index,gapBefore:!p.comparable})),
-   [{key:'score',label:'기준시각 내 연구점수',relativePercent:false,changeUnit:'점'}],
-   {title:'최근 3개월 연구용 평가 기록',fixedBounds:[0,100],researchDates:true,selectedIndex:index,onSelect:row=>show(row.index)});
- }
+ const draw=mountReviewRange(chart,points.map(p=>({date:p.asOf,score:p.score,index:p.index,gapBefore:!p.comparable})),
+  [{key:'score',label:'기준시각 내 연구점수',relativePercent:false,changeUnit:'점'}],
+  {title:'최근 3개월 연구용 평가 기록',fixedBounds:[0,100],researchDates:true},show);
  select.onchange=()=>draw(select.selectedIndex);
- draw(points.length-1);
  out.append(el('p','기록 누락·사후 기록은 공백입니다. 평가 방식이 바뀌면 선을 끊습니다. 관측 사이의 지속 여부는 알 수 없습니다.'));
  out.append(el('p','연구점수 기준 · 정상 0 이상 · 관심 20 이상 · 주의 40 이상 · 경고 60 이상 · 심각 80~100점. 급락 확률은 아닙니다.'));
 }

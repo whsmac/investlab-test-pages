@@ -98,6 +98,12 @@ export function mountEventRange(root,rows,series,options,{initialStart,initialEn
  render();
  return {
   // A visibility toggle keeps the same source rows, scale, and navigation history.
+  revealIndex(index){
+   if(!Number.isInteger(index)||index<0||index>=n)return;
+   if(!range){change([0,n-1]);return;}
+   const offset=index<range[0]?index-range[0]:index>range[1]?index-range[1]:0;
+   change(shiftRange(n,range,offset));
+  },
   setVisibleSeries(next){resetGesture();history.finish();series=next;render();},
   setInitialPeriod(from,to){resetGesture();requestedStart=from;requestedEnd=to;initial=findRange(rows,from,to);history=displayRangeHistory(initial);range=initial?[...initial]:null;render();}};
 }
