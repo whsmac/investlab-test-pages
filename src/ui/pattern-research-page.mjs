@@ -1,3 +1,4 @@
+import {readWarningWindow} from '../analysis/warning-window-reference.mjs';
 import {mountExperiments} from './phase2-pattern-experiments.mjs';
 import {replayPatternDates,comparePatternInputs} from '../analysis/phase2-pattern-replay.mjs';
 import {statementTracker} from './phase2-statement-dates.mjs';
@@ -102,6 +103,29 @@ async function refreshExpandedPatternMaps(){
 function currentEventRows(){const s=series();return s&&range?s.rows.filter(r=>r.date>=cutoff()&&r.date<=range.end):[];}
 function drawHistoryEvents(rows,cases,opts){const events=historicalEvents.review($('symbol').value,rows,range?.end);linkedDisplayEvents=events;drawMappedHistory($('longChart'),rows,cases,{...opts,events,onEventSelect:selectHistoricalEvent,getSelectedCaseId:()=>selectedDetailId});refreshExpandedPatternMaps();return events;}
 function refreshHistoricalEvents(){refreshRangeEvents();refreshIndexConfluenceEvents();const events=historicalEvents.review($('symbol').value,currentEventRows(),range?.end);linkedDisplayEvents=events;updateCaseEventMarkers(events,selectHistoricalEvent);for(const id of ['longChart','partialRecentMap','partialLongMap'])updateMappedHistoryEvents($(id),events,selectHistoricalEvent);technicalController?.setEvents(events,selectHistoricalEvent);closeLinkedFollowupPopup();refreshFollowupHistoricalEvents();}
+const warningRequest=location.hash.startsWith('#warningWindow=');
+const warningPoint=readWarningWindow(location.hash);
+if(warningRequest){
+ const panel=document.createElement('section');panel.className='panel';$('question').before(panel);
+ const note=document.createElement('p');panel.append(note);
+ note.textContent='경보 연구 구간을 확인할 수 없습니다.';
+ if(warningPoint){
+  const {ticker,start,anchor,cutoff}=warningPoint;
+  note.textContent='경보 연구 '+ticker+' · '+start+' ~ '+anchor+' · 입력 마감 '+cutoff+' · 기존 로컬 파일을 직접 선택하세요. 시세 원본 및 당시 가용 여부 미확인.';
+  const button=document.createElement('button');button.type='button';button.id='warningWindowApply';button.textContent='경보 연구의 61개 관측 구간 적용';
+  const status=document.createElement('p');status.id='warningWindowStatus';status.setAttribute('role','status');panel.append(button,status);
+  button.onclick=()=>{
+   try{
+    const src=data?.series?.[ticker];
+    if(dataOrigin!=='local'||src?.status!=='ok')throw Error('해당 지수의 로컬 시세 파일 필요');
+    const next=patternWindowByDates(src.rows,start,anchor);
+    if(next.length!==61)throw Error('경보 연구와 관측 수가 다릅니다.');
+    clear();$('symbol').value=ticker;syncRange(next);sourceText();
+    status.textContent='날짜와 관측 수 일치 · 현재 설정을 확인한 뒤 분석하세요.';
+   }catch(e){status.textContent='적용 보류 · '+e.message;}
+  };
+ }
+}
 const patternRefRequested=location.hash.startsWith('#patternCase='),patternRef=parsePatternReopen(location.hash);
 let reopenStatus=null,reopenButton=null,reopenMore=null;
 if(patternRefRequested){
@@ -378,7 +402,9 @@ function invalidateFactor(id){
  if($('advancedFactorChoices').querySelector('input[value="'+id+'"]:checked'))clearAdvancedFactors();
 }
 document.addEventListener('derivative-evidence-cleared',()=>invalidateFactor('derivatives'));
-function clearAdvancedFactors(preserveRange=false){ $('sixRows').replaceChildren(); if(preserveRange!==true)advancedActive=false;$('advancedFactorStatus').textContent='선택 조건 분석 전';$('advancedFactorResults').replaceChildren(); }
+function clearAdvancedFactors(preserveRange=false){
+ if($('warningWindowStatus'))$('warningWindowStatus').textContent='';
+  $('sixRows').replaceChildren(); if(preserveRange!==true)advancedActive=false;$('advancedFactorStatus').textContent='선택 조건 분석 전';$('advancedFactorResults').replaceChildren(); }
 for(const f of ADVANCED_PATTERN_FACTORS){
  const l=document.createElement('label'),i=document.createElement('input');i.type='checkbox';i.value=f.id;i.checked=['price','moving-average'].includes(f.id);i.addEventListener('change',clearAdvancedFactors);l.append(i,document.createTextNode(f.label+(f.connected?'':' (자료 연결 미완료)')));$('advancedFactorChoices').append(l);
 }
@@ -1031,7 +1057,7 @@ $('batchPattern').onclick=async()=>{
 };
 $('comparePattern').onclick=()=>recordComparison(false);
 function recordComparison(automatic){cancelBatch();try{const snapshot=trackingSnapshot(),r=comparePatternSnapshots(baseline,snapshot),next=appendPatternCheckpoint(baseline,trackingHistory,snapshot),fixed=appendFixedPatternObservation(baseline,next,fixedTrackingHistory,fixedPatternDistances(features,full,baseline.cases)),root=$('trackingRows');trackingHistory=next;fixedTrackingHistory=fixed;renderTrackingHistory();renderFixedTracking();root.replaceChildren();for(const m of r){const tr=document.createElement('tr');for(const v of [m.start+' ~ '+m.end,m.priorRank??'—',m.currentRank??'—',m.distanceChange===null?'미확인':fmt(m.distanceChange,2),trackingLabels[m.status]]){const td=document.createElement('td');td.textContent=v;tr.append(td);}root.append(tr);}$('trackingStatus').textContent=(automatic?'자동 추가 · ':'')+'최초 '+baseline.queryEnd+' → 현재 '+full.queryEnd+' · 동일 검색조건 · 미선택은 이탈 확정 아님';}catch(e){$('trackingRows').replaceChildren();$('trackingStatus').textContent=(automatic?'자동 추가 보류 · ':'')+e.message;}}
-describe();if(excludedPreset&&!patternRefRequested){const p=document.createElement('p');p.className='muted';p.textContent='요청하신 종목은 예측 대상에서 제외되어 나스닥100을 기본 표시합니다.';$('question').before(p);}if(!patternRefRequested)autoLoad();else refreshReopen();
+describe();if(excludedPreset&&!patternRefRequested){const p=document.createElement('p');p.className='muted';p.textContent='요청하신 종목은 예측 대상에서 제외되어 나스닥100을 기본 표시합니다.';$('question').before(p);}if(!patternRefRequested&&!warningRequest)autoLoad();else refreshReopen();
 
 initIndexForwardPanel();
 

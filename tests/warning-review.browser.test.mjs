@@ -149,7 +149,37 @@ test('warning cohort UI, missing data, simulation, clear and privacy',async()=>{
  await regimeChanges.locator('details details summary').click({timeout:5000});
  assert.match(await regimeChanges.innerText(),/상승 · 상대적 저변동성/);
  assert.match(await regimeChanges.innerText(),/상승 · 고변동성/);
+ const refs=regimeChanges.locator('a');
+ assert.equal(await refs.count(),4);
+ if(width===390){
+  const peer=await c.newPage();
+  try{
+   peer.on('pageerror',e=>errors.push(e.message));
+   await peer.goto(await refs.nth(0).evaluate(el=>el.href));
+   const prices=Array.from({length:201},(_,i)=>({date:new Date(Date.parse(anchor)+(i-180)*86400000).toISOString().slice(0,10),close:100+i/10}));
+   const last=prices.at(-1).date,first=prices[0].date;
+   const packet={format:'INVESTLAB_PATTERN_RESEARCH_V1',source:'Yahoo Finance unofficial chart endpoint',calendar:'XNYS exchange_calendars 4.11.1 (US session proxy)',asOf:last,requestedFrom:first,database_writes:0,
+    series:{NDX:{status:'ok',ticker:'NDX',source_symbol:'^NDX',priceBasis:'index_close',count:prices.length,first,last,rows:prices}}};
+   await peer.locator('#file').setInputFiles(file(packet));
+   await peer.waitForFunction(d=>document.querySelector('#windowEnd').value===d,last,{timeout:5000});
+   await peer.locator('#warningWindowApply').evaluate(el=>el.click());
+   assert.equal(await peer.locator('#windowEnd').inputValue(),anchor);
+   assert.equal(await peer.locator('#windowStart').inputValue(),history[0].date);
+   assert.match(await peer.locator('#warningWindowStatus').textContent(),/관측 수 일치/);
+   await peer.goto(await refs.nth(1).evaluate(el=>el.href));
+   await peer.locator('#rgConsent').evaluate(el=>el.click());
+   const records=[inputAvailableThrough,issuedAt].map((asOf,i)=>({id:'sample-'+i,ticker:'NDX',asOf,methodVersion:'fixture',candidate:'growth',riskScore:30,evidence:[]}));
+   await peer.locator('#rgFile').setInputFiles(file({format:'INVESTLAB_REGIME_LOCAL_V1',records}));
+   const note=peer.locator('#warningCutoff');
+   await note.filter({hasText:'마감 이내 마지막 판단'}).waitFor({state:'attached',timeout:5000});
+   assert.match(await note.textContent(),/마지막 판단 2024-01-02T21:00:00Z/);
+   assert.doesNotMatch(await note.textContent(),/22:00/);
+   await peer.locator('#rgClear').evaluate(el=>el.click());
+   assert.doesNotMatch(await note.textContent(),/마지막 판단/);
+  }finally{await peer.close();}
+ }
  await regimeChanges.locator('select').selectOption('blocked');
+ assert.equal(await refs.count(),0);
  assert.match(await regimeChanges.innerText(),/해당 비교 없음/);
  await p.locator('#wrFile').setInputFiles(file({...fixture,issues:[{...fixture.issues[0],recordedAt:anchor+'T23:00:00Z'},fixture.issues[1]]}));
  await p.waitForFunction(()=>document.querySelector('#wrTiming')?.textContent.includes('지연 기록 포함 1건'));

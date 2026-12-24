@@ -1,3 +1,4 @@
+import {readWarningWindow} from '../analysis/warning-window-reference.mjs';
 import {mountEventRange} from './phase2-event-range-chart.mjs';
 import {researchIndexLabel} from './phase2-research-display.mjs';
 import {regimeTransitionLeads,regimePublicationTrail,regimeUpdateContrast,regimeMonthlyContext,regimeAgeReview,compareJointReleases,regimeSourceSensitivity,regimeCaseContext,compareRegimeUpdates,regimeCheckpoints,inspectRegimeCheckpoint,regimeAfterPrices,regimeOutcomeComparison} from '../analysis/phase2-regime-checkpoints.mjs';
@@ -10,6 +11,23 @@ const labels={improving:'개선',worsening:'악화',unchanged:'보합',mixed:'�
 let records=[],epoch=0;
 const add=(p,tag,t)=>{const n=document.createElement(tag);n.textContent=t;p.append(n);return n;};
 
+const warningPoint=readWarningWindow(location.hash);
+const warningNote=document.createElement('p');
+if(location.hash.startsWith('#warningWindow=')){
+ warningNote.id='warningCutoff';warningNote.setAttribute('role','status');
+ $('rgStatus').before(warningNote);
+ if(warningPoint)$('rgTicker').value=warningPoint.ticker;
+ else warningNote.textContent='경보 연구 조회 조건 오류 · 일반 조회만 사용합니다.';
+}
+function drawWarningCutoff(ticker,method){
+ if(!warningPoint)return;
+ const prefix='경보 연구 '+warningPoint.ticker+' · '+warningPoint.anchor+' · 입력 마감 '+warningPoint.cutoff+' · ';
+ warningNote.textContent=prefix+'해당 지수와 판단 방법, 기존 국면 파일을 선택하세요. 아래 일반 조회는 별도입니다.';
+ if(ticker!==warningPoint.ticker||!method||!records.length)return;
+ const view=reviewRegimeHistory(records,{ticker,methodVersion:method,asOf:warningPoint.cutoff});
+ const latest=view.latest;
+ warningNote.textContent=prefix+(latest?'마감 이내 마지막 판단 '+latest.asOf+' · '+(REGIME_LABELS[latest.candidate]??'후보 미확인'):'마감 이내 판단 없음')+' · 원본 일치 미확인. 아래 일반 조회에는 이후 자료가 포함될 수 있습니다.';
+}
 const conceptRoot=document.createElement('section');conceptRoot.id='rgConcept';$('rgStatus').after(conceptRoot);
 const conceptHead=add(conceptRoot,'h3','중장기 시장 주기 · 현재 위치 개념도');
 const conceptDetail=add(conceptRoot,'div','');conceptDetail.id='rgConceptOutput';
@@ -302,6 +320,7 @@ function render(){
  setCycleSource(null);selectOutlookSource(null);
  const root=$('rgResult');root.replaceChildren();drawConcept(conceptDetail,buildRegimeConcept());$('rgStatus').textContent='현재 시장 국면 판단 보류 · 검증 자료 미연결';
  const method=$('rgMethod').value,ticker=$('rgTicker').value;
+ drawWarningCutoff(ticker,method);
  if(!records.length||!method)return;
  try{
  const r=reviewRegimeHistory(records,{ticker,methodVersion:method,asOf:new Date().toISOString()});

@@ -1,3 +1,4 @@
+import {warningWindowHash} from '../analysis/warning-window-reference.mjs';
 import {showAuditList,showAuditRows} from './directional-audit-list.mjs';
 import {showRates,showPairs} from './phase2-warning-summary.mjs';
 import {reviewWarningMultiHorizon} from '../analysis/phase2-warning-multihorizon.mjs';
@@ -80,13 +81,13 @@ $('wrFile').onchange=async()=>{
    const td=line(tr,'td','');const detail=line(td,'details','');line(detail,'summary','모델별 성과');
    for(const m of s.metrics)line(detail,'p',researchModelLabel(m.modelId)+' · '+m.version+' · 포착 '+pct(m.recall)+' · 미탐 '+pct(m.missRate)+' · 오경보 '+pct(m.falsePositiveRate)+' · Brier '+num(m.brier)+' · 선행 관측일 '+num(m.meanLeadSessions)+' (포착 '+m.leadCount+'건)');
   }
-  renderRegimeChanges(regimes.changes,names,reason);
+  renderRegimeChanges(regimes.changes,names,reason,r.ticker,new Map(p.plan.windows.map(w=>[w.anchor,w.inputAvailableThrough])));
   showAuditList($('rgAudit'),regimes.assignments,'국면 분류',a=>a.anchor+' · '+names[a.bucket]+' · '+reason[a.reason]+' · 60구간 수익률 '+num(a.trendReturnPct)+'% · 20구간 연율화 변동성 '+num(a.volPct)+'%');
   mountPeriods($('wrMetrics'),p,asOf,token);
 
  }catch(e){if(token===epoch)$('wrStatus').textContent='등록 보류: '+e.message;}
 };
-function renderRegimeChanges({counts,rows},names,reason){
+function renderRegimeChanges({counts,rows},names,reason,ticker,cutoffs){
  const root=$('rgChanges');
  if(!rows.length){line(root,'p','국면 비교에는 계획 기준일이 두 개 이상 필요합니다.');return;}
  const titles={trend:'추세만 변경',volatility:'변동성만 변경',both:'추세·변동성 모두 변경',same:'동일 분류',blocked:'비교 보류'};
@@ -112,6 +113,17 @@ function renderRegimeChanges({counts,rows},names,reason){
    const detail=line(page,'details','');
    line(detail,'summary',r.from.anchor+' → '+r.anchor+' · '+titles[r.kind]);
    line(detail,'p',describe(r.from));line(detail,'p',describe(r.to));
+   if(r.kind!=='blocked'){
+    line(detail,'p','새 탭에서 기존 파일을 직접 선택하세요. 지수·날짜·입력 마감 시각은 방문 기록에 남을 수 있습니다. 원본 일치와 전환 여부는 미확인입니다.');
+    for(const point of [r.from,r.to]){
+     const hash=warningWindowHash({ticker,start:point.classification.historyFrom,anchor:point.anchor,cutoff:cutoffs.get(point.anchor)});
+     if(!hash)continue;
+     for(const [url,title] of [['pattern-research.html','09 유사패턴'],['long-risk-research.html','10 국면 판단']]){
+      const link=line(line(detail,'p',''),'a',point.anchor+' · '+title+' 대조');
+      link.href=url+hash;link.target='_blank';link.rel='noopener noreferrer';
+     }
+    }
+   }
    if(r.from.end!==r.anchor)line(detail,'p','앞 계획 종료일 '+r.from.end+'과 다음 기준일 불일치');
   });
  };
