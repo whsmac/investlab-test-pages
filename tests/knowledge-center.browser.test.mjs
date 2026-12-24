@@ -80,7 +80,14 @@ test('private drafts, versions, scoped search and manual AI exchange across desk
  assert.equal(await p.locator('#results article').count(),3);
  await p.locator('#brief-useCurrent').click();assert.equal(await p.locator('#brief-output').isVisible(),true);
  assert.match(await p.locator('#brief-research').innerText(),/간편 질문/);
+ assert.match(await p.locator('#brief-status').innerText(),/현재 탭 기록 연결본/);
+ assert.doesNotMatch(await p.locator('#brief-status').innerText(),/본인 JSON 백업|현재 탭 기록 변경됨/);
  await p.locator('#brief-clearCurrent').click();assert.equal(await p.locator('#brief-output').isHidden(),true);assert.equal(await p.locator('#brief-research article').count(),0);assert.equal(await p.locator('#results article').count(),3);
+ await p.locator('#brief-useCurrent').click();
+ const connectedBriefing=await p.locator('#brief-research').textContent();
+ await p.locator('#query').fill('합성 검색 조건');
+ assert.doesNotMatch(await p.locator('#brief-status').innerText(),/현재 탭 기록 변경됨/);
+ await p.locator('#query').fill('');
  const thread=p.locator('#privateThread');
  for(const [kind,body] of [['ai_response','첫 응답'],['question','추가 질문입니다'],['idea','가설 검토 필요']]){
   await thread.getByRole('button',{name:'선택한 버전에 이어 쓰기'}).click();
@@ -89,6 +96,11 @@ test('private drafts, versions, scoped search and manual AI exchange across desk
   await p.locator('#quickDraftForm button[type=submit]').click();
   assert.equal(await p.locator('#quickReplyKind').isVisible(),false);
  }
+ assert.match(await p.locator('#brief-status').innerText(),/현재 탭 기록 변경됨/);
+ assert.equal(await p.locator('#brief-research').textContent(),connectedBriefing);
+ await p.locator('#brief-useCurrent').click();
+ assert.doesNotMatch(await p.locator('#brief-status').innerText(),/현재 탭 기록 변경됨/);
+ assert.match(await p.locator('#brief-research').textContent(),/첫 응답/);
  assert.equal(await thread.locator('details').count(),4);
  assert.match(await thread.innerText(),/간편 질문.*첫 응답.*추가 질문입니다.*연구가설/s);
  await thread.locator('details summary').first().click();

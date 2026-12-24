@@ -7,7 +7,7 @@ import {PATTERN_CASE_FORMAT,readPatternCase,appendPatternCase,patternPeriodLines
 import {clearPeerPattern} from './phase2-peer-pattern-panel.mjs';
 import {readForecastCase,appendForecastCase} from '../analysis/forecast-knowledge-case.mjs';
 import {INSTITUTION_CASE_FORMAT,readInstitutionCase,appendInstitutionCase} from '../analysis/institution-knowledge-case.mjs';
-import {connectCurrentBriefing,clearCurrentBriefing} from './knowledge-briefing-page.mjs';
+import {connectCurrentBriefing,clearCurrentBriefing,refreshCurrentBriefingSource} from './knowledge-briefing-page.mjs';
 import {readVault,saveVault,decryptKnowledge,VAULT_KEY} from '../analysis/knowledge-vault.mjs';
 import {COLLECTION_ROUTES,KINDS,TOPICS,TICKERS,saveDraft,appendPrivateReply,privateThread,saveQuickDraft,quickDraftSources,searchDrafts,parseAIResponse,knowledgeKstDay,readTranscriptPreview,transcriptExcerpt,MAX_TRANSCRIPT_PREVIEW_BYTES} from '../analysis/knowledge-drafts.mjs';
 import {exportBackup,restoreBackup,MAX_BACKUP_BYTES,exportQuickRecovery,restoreQuickRecovery,MAX_QUICK_RECOVERY_BYTES,exportDetailRecovery,restoreDetailRecovery,MAX_DETAIL_RECOVERY_BYTES} from '../analysis/knowledge-backup.mjs';
@@ -50,6 +50,7 @@ function current(){return records.find(r=>r.id===selected?.id&&r.version===selec
 function resetExchange(){request=null;response=null;$('aiPreview').value='';$('aiRaw').value='';$('aiConsent').checked=false;$('includeText').checked=false;$('importResponse').disabled=true;$('appendResponse').disabled=true;$('aiResult').textContent='';}
 function clearEditor(){resetDetailRecovery();editId=null;$('draftForm').reset();if(waveContext){$('topic').value='market';for(const o of $('tickers').options)o.selected=o.value===initialContext.ticker;}$('editorState').textContent='새 비공개 초안';editorBaseline=editorFingerprint();}
 function display(){
+ refreshCurrentBriefingSource(records);
  privateReview.refresh();
  if(!vaultBusy){$('vaultStatus').textContent=storedRecords===records?'암호화 저장됨 · 현재 탭 열림':records.length?'현재 탭 기록 있음 · 저장 버튼으로 보존':'보관함 잠김 또는 빈 탭';}
  $('backupSave').disabled=!records.length||!$('backupConsent').checked;$('backupFile').disabled=!!records.length||!$('restoreConsent').checked;
