@@ -19,9 +19,13 @@ test('reject unverified local evidence, unknown partial-evidence scope, and oper
 });
 test('unconfirmed promotion requires exact approved source and criterion, verified evidence, and separate tally',()=>{
  const e=ledger.verified.find(e=>e.id==='22-21');assert.ok(e);assert.equal(e.previousRoute,'unconfirmed');
- const r=audit();assert.equal(r.verifiedFromUnconfirmed,1);assert.equal(r.canonical.unconfirmed,51);
+ const r=audit();assert.equal(r.verifiedFromUnconfirmed,2);assert.equal(r.canonical.unconfirmed,51);
  for(const mutate of [e=>{delete e.sourceConfirmation;},e=>{e.sourceConfirmation.criterion+=' changed';},e=>{e.original+=' changed';},e=>{e.sourceConfirmation.path='unrelated.md';},e=>{e.sourceConfirmation.readOnly=false;},e=>{e.previousRoute='B';}]){
   const l=structuredClone(ledger);mutate(l.verified.find(e=>e.id==='22-21'));assert.ok(audit(l).issues.some(s=>s.includes('unknown or duplicate verified ID 22-21')));
+ }
+ const structural=ledger.verified.find(e=>e.id==='23-67');assert.ok(structural);assert.equal(structural.previousRoute,'unconfirmed');
+ for(const invalid of ['docs/phase2/research/candidate-bundle-20261225-structural-auto-discovery.md','docs/phase2/requirements/source-unrelated.md']){
+  const l=structuredClone(ledger);l.verified.find(e=>e.id==='23-67').sourceConfirmation.path=invalid;assert.ok(audit(l).issues.some(s=>s.includes('unknown or duplicate verified ID 23-67')));
  }
  const l=structuredClone(ledger);l.counts.verifiedFromUnconfirmed=0;assert.ok(audit(l).issues.includes('verified-from-unconfirmed count mismatch'));
 });

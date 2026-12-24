@@ -63,7 +63,8 @@ export function auditCompletionLedger(trace,triage,ledger){
   // The historical 535-row triage stays frozen. Promote a previously unconfirmed
   // row only with explicit original-source/criterion confirmation and real evidence.
   const fromUnconfirmed=!!prior&&e.previousRoute==='unconfirmed'&&e.original===prior[2]&&
-   c?.criterion===prior[8]&&typeof c.path==='string'&&prior[10].split(';').some(x=>x.trim()===c.path)&&
+   c?.criterion===prior[8]&&typeof c.path==='string'&&/^docs\/phase2\/requirements\/source-[a-zA-Z0-9-]+\.(?:md|txt)$/.test(c.path)&&
+   prior[10].split(';').some(x=>{const ref=x.trim();return ref===c.path||ref==='원문 대조 근거(구현 검증 아님): '+c.path;})&&
    /^[a-f0-9]{40}$/.test(c.commit)&&/^[a-f0-9]{40}$/.test(c.blob)&&
    typeof c.actualEvidence==='string'&&c.actualEvidence.startsWith('docs/phase2/research/')&&
    !c.actualEvidence.split('/').includes('..')&&c.readOnly===true;
