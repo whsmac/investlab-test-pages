@@ -7,3 +7,12 @@ test('same day compilation, duplicate source, consent and invalid period rejecte
 test('omitted candidates counted and empty review not proof of coverage',()=>{const r=recentMarketEventReview([make()],{...opt,limit:1});assert.equal(r.total,2);assert.equal(r.omittedCount,1);assert.equal(r.coverageVerified,false);const empty=recentMarketEventReview([make()],{...opt,asOf:'2024-02-01T00:00:00Z'});assert.equal(empty.total,0);assert.equal(empty.coverageVerified,false);});
 
 test('common recent event review uses same duplicate/version guard with stricter cutoff',()=>{assert.throws(()=>recentMarketEventReview([make(),make()],opt),/동일 이벤트 파일 중복/);assert.throws(()=>recentMarketEventReview([make(),{...make(),events:make().events.slice(0,1)}],opt),/서로 다른 자료 버전/);assert.throws(()=>recentMarketEventReview([{...make(),data_as_of:'2024-01-16'}],opt),/기준일 이후/);});
+test('25-50 confirmation order and cutoff are preserved on every displayed page',()=>{
+ const packets=[make(),make('SPX','decline')];
+ const full=recentMarketEventReview(packets,opt);
+ const pages=[0,1,2].map(offset=>recentMarketEventReview(packets,{...opt,offset,limit:1}));
+ assert.deepEqual(pages.flatMap(x=>x.rows),full.rows);
+ assert.ok(pages.every(x=>x.total===3&&x.omittedCount===2&&x.asOf===opt.asOf));
+ assert.equal(recentMarketEventReview(packets,{...opt,offset:3}).omittedCount,3);
+ for(const offset of [-1,0.5,'2'])assert.throws(()=>recentMarketEventReview(packets,{...opt,offset}));
+});

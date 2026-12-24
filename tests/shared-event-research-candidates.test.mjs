@@ -10,3 +10,14 @@ function fixture(){let records=[];const add=(n,at,patch={})=>{records=appendDemo
 const opt={asOf:'2024-01-16T00:00:00Z',consent:true,eventKey:'NDX|MA-2024-01-12|weekly_above'};
 test('candidate relevance, cutoff, timing and shared origins; no cause or stance inferred',()=>{const r=selectEventResearchCandidates([event],fixture(),opt);assert.equal(r.total,3);assert.deepEqual(new Set(r.candidates.map(x=>x.entryId)),new Set([id(1),id(2),id(3)]));assert.equal(r.candidates.find(x=>x.entryId===id(1)).timing,'before-observation');assert.equal(r.candidates.find(x=>x.entryId===id(3)).timing,'after-confirmation');assert.equal(r.rootGroups.find(g=>g.rootId===id(1)).entryIds.length,2);assert.equal(r.independentlyVerified,false);assert.equal(r.causalityVerified,false);assert.ok(r.candidates.every(x=>x.stance===null&&x.modelEligible===false));});
 test('explicit consent and known event, legal limits required',()=>{for(const x of [{consent:false},{eventKey:'missing'},{windowDays:0},{limit:1}])assert.throws(()=>selectEventResearchCandidates([event],fixture(),{...opt,...x}));});
+
+test('25-50 page selection can reach an event beyond the original 100-row lookup',()=>{
+ const events=Array.from({length:55},(_,i)=>{
+  const date=new Date(Date.parse(event.last_observation)-(54-i)*86400000).toISOString().slice(0,10);
+  return {id:'DD-'+date,observation_date:date,context_cutoff_date:date,kind:'decline'};
+ });
+ const packets=['NDX','SPX'].map(ticker=>({...event,ticker,mode:'decline',events}));
+ const options={...opt,days:90,eventKey:'NDX|'+events[0].id+'|decline'};
+ assert.throws(()=>selectEventResearchCandidates(packets,fixture(),{...options,eventOffset:60}));
+ assert.doesNotThrow(()=>selectEventResearchCandidates(packets,fixture(),{...options,eventOffset:90}));
+});

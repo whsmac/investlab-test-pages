@@ -8,9 +8,9 @@ import {kstAlertDay} from './phase2-alert-policy.mjs';
 const req=(v,m)=>{if(!v)throw Error(m);};
 const DAY=86400000,day=n=>new Date(n).toISOString().slice(0,10);
 const words={decline:['급락','하락','낙폭','drawdown','selloff'],surge:['급등','상승','반등','rally','surge'],weekly_below:['주봉','이평선','이동평균','하향 교차','moving average'],weekly_above:['주봉','이평선','이동평균','상향 교차','moving average']};
-export function selectEventResearchCandidates(packets,researchPacket,{asOf,consent=false,eventKey,days=30,windowDays=7,limit=20}={}){
+export function selectEventResearchCandidates(packets,researchPacket,{asOf,consent=false,eventKey,eventOffset,days=30,windowDays=7,limit=20}={}){
  req(consent===true&&instant(asOf)!==null&&typeof eventKey==='string'&&[3,7,14].includes(windowDays)&&[3,5,10,20].includes(limit)&&new TextEncoder().encode(JSON.stringify(researchPacket)).length<=MAX_SHARED_DEMO_BYTES,'이벤트 연구 검토 조건 오류');
- const review=recentMarketEventReview(packets,{asOf,consent:true,days,limit:100}),event=review.rows.find(e=>e.key===eventKey);
+ const review=recentMarketEventReview(packets,{asOf,consent:true,days,limit:eventOffset===undefined?100:30,offset:eventOffset}),event=review.rows.find(e=>e.key===eventKey);
  req(event,'현재 조회 범위의 이벤트 선택 필요');
  const records=readSharedDemoPacket(researchPacket,{consent:true}),eligible=eligibleSharedDemoRecords(records,{asOf});
  const lower=day(Date.parse(event.observationDate)-windowDays*DAY),upper=[day(Date.parse(event.confirmationDate)+windowDays*DAY),kstAlertDay(asOf)].sort()[0];

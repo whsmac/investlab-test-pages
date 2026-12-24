@@ -96,6 +96,24 @@ test('opt-in fixture popups, same day changes, next day, weekly reservation and 
  assert.equal(await p.locator('#ceDateResults').textContent(),'');
  assert.equal(await p.locator('#ceCompareDates').isDisabled(),true);
  await p.locator('#csDays').selectOption('7');
+ await p.locator('#ceDays').selectOption('90');
+ const thirtyOne={...event,mode:'decline',events:Array.from({length:31},(_,i)=>{
+  const date=new Date(Date.parse(end)-(30-i)*86400000).toISOString().slice(0,10);
+  return {id:'DD-'+date,observation_date:date,context_cutoff_date:date,kind:'decline'};
+ })};
+ await p.locator('#ceFiles').setInputFiles(upload('many-events.json',thirtyOne));
+ await p.locator('#ceRun').click();
+ await p.locator('#cePageInfo').filter({hasText:'1~30 / 31건'}).waitFor({timeout:5000});
+ assert.equal(await p.locator('#ceResults article').count(),30);
+ await p.locator('#csRun').click();
+ await p.locator('#ceCompareDates').click({timeout:5000});
+ assert.ok(await dateResults.textContent());
+ await p.getByRole('button',{name:'다음 후보 30건',exact:true}).click();
+ assert.equal(await dateResults.textContent(),'');
+ assert.equal(await p.locator('#ceResearchEvent option').count(),1);
+ assert.ok((await p.locator('#ceResults article').innerText()).includes(thirtyOne.events[0].observation_date));
+ await p.getByRole('button',{name:'이전 후보 30건',exact:true}).click();
+ assert.equal(await p.locator('#ceResearchEvent option').count(),30);
  await p.locator('#ceClear').click();
  await p.locator('#caEventReview > summary').click();
  const prior={...scheduled,recordedAt:new Date(Date.parse(now)-60000).toISOString()};
