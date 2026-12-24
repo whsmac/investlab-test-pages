@@ -16,8 +16,8 @@ ADDITIONS = {
     "20-5": ["phase2-pattern-replay"],
     "23-45": ["phase2-move-cluster-audit"],
     "25-50": ["common-alert-review", "institution-publication-events.browser"],
-    "25-53": ["phase2-warning-review", "shared-directional-forecast-candidate"],
-    "25-54": ["phase2-warning-review"],
+    "25-53": ["phase2-warning-review", "shared-directional-forecast-candidate", "shared-directional-tracking", "shared-directional-rule-review", "warning-review.browser"],
+    "25-54": ["phase2-warning-review", "shared-directional-forecast-candidate", "shared-directional-tracking", "shared-directional-rule-review", "warning-review.browser"],
     "25-55": ["warning-window-reference", "phase2-warning-regime", "warning-review.browser"],
     "27-29": ["phase2-institution-original-list.browser", "phase2-institution-collection-privacy.browser"],
 }

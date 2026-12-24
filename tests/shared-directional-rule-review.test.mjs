@@ -116,3 +116,31 @@ test('25-69 same threshold cohort partitions unchanged decisions and never promo
  const r=run();assert.equal(r.appliedThreshold,p.plan.decisionThreshold);
  for(const x of r.comparisons)assert.deepEqual(Object.keys(x.changes.byTiming),['simulation']);
 });
+test('25-69 reconcile all anchors without counting partial boundary windows or missing data',()=>{
+ const p=fixture();
+ p.observations=p.observations.filter(x=>x.date!==day(8));
+ const r=compareDirectionalRule(p,{...plan,evaluationFrom:day(6),evaluationTo:day(14)},opt);
+ assert.deepEqual(r.outside.map(x=>x.status),['before','crossing','after']);
+ assert.equal(r.audit[0].status,'missing-observation');
+ assert.deepEqual(r.audit[0].coverage.missing,[day(8)]);
+ assert.equal(r.plannedCount+r.outside.length,4);
+ assert.equal(r.pairedCount,0);
+ assert.ok(r.comparisons.every(m=>m.changes.n===0));
+});
+test('25-69 compare exact values even when both thresholds round to the same display',()=>{
+ const p=fixture();
+ p.issues.find(x=>x.anchor===day(6)&&x.modelId==='A').probability=.5;
+ const r=compareDirectionalRule(p,{...plan,proposedThreshold:.500001},opt);
+ const example=r.comparisons[0].changes.examples[0];
+ assert.deepEqual(example.before,{probability:.5,threshold:.5,warning:true});
+ assert.deepEqual(example.after,{probability:.5,threshold:.500001,warning:false});
+ assert.equal(example.end,day(11));assert.equal(r.appliedThreshold,.5);
+});
+test('25-69 version change preserves threshold and only switches probability source',()=>{
+ const {p,plan}=versionFixture();
+ const r=compareWarningModelVersions(p,plan,opt);
+ const example=r.evaluation.changes.examples[0];
+ assert.equal(example.before.threshold,example.after.threshold);
+ assert.notEqual(example.before.probability,example.after.probability);
+ assert.equal(r.modelPromotionAllowed,false);
+});

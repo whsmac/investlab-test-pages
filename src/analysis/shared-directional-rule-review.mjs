@@ -7,11 +7,11 @@ const exact=(o,k)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).len
 const day=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&instant(v+'T00:00:00Z')!==null;
 const diff=(a,b)=>a===null||b===null?null:b-a;
 // Net rate differences can hide offsetting changes in the underlying events.
-function changes(rows,original,candidate,threshold){
+function changes(rows,original,candidate,threshold,originalThreshold=threshold){
  const out={n:rows.length,recovered:0,lost:0,removed:0,added:0,examples:[],byTiming:{}};
  for(const r of rows){
-  const before=r.models.find(x=>x.modelId===original).warning;
-  const after=r.models.find(x=>x.modelId===candidate).probability>=threshold;
+  const prior=r.models.find(x=>x.modelId===original),next=r.models.find(x=>x.modelId===candidate);
+  const before=prior.warning,after=next.probability>=threshold;
   const timing=r.timing;
   const part=out.byTiming[timing]??={n:0,events:0,recovered:0,lost:0,removed:0,added:0};
   part.n++;
@@ -19,7 +19,9 @@ function changes(rows,original,candidate,threshold){
   if(before===after)continue;
   const kind=r.actual?(after?'recovered':'lost'):(after?'added':'removed');
   out[kind]++;part[kind]++;
-  out.examples.push({anchor:r.anchor,kind,timing,session:r.firstHitSession});
+  out.examples.push({anchor:r.anchor,end:r.end,kind,timing,session:r.firstHitSession,
+   before:{probability:prior.probability,threshold:originalThreshold,warning:before},
+   after:{probability:next.probability,threshold,warning:after}});
  }
  return out;
 }
@@ -28,12 +30,18 @@ export function compareDirectionalRule(packet,plan,{asOf,consent=false}={}){
  const base=reviewDirectionalWarningCohort(packet,{asOf,consent});
  req(exact(plan,['format','ticker','direction','horizon','movePct','recordedAt','evaluationFrom','evaluationTo','proposedThreshold','rationale'])&&plan.format===DIRECTIONAL_RULE_REVIEW_FORMAT&&plan.ticker===base.ticker&&plan.direction===base.direction&&plan.horizon===base.horizon&&plan.movePct===base.movePct,'변경 검토 대상 불일치');
  req(instant(plan.recordedAt)!==null&&instant(plan.recordedAt)<=instant(asOf)&&day(plan.evaluationFrom)&&day(plan.evaluationTo)&&plan.evaluationFrom<=plan.evaluationTo&&new Date(instant(plan.recordedAt)).toISOString().slice(0,10)<plan.evaluationFrom&&Number.isFinite(plan.proposedThreshold)&&plan.proposedThreshold>0&&plan.proposedThreshold<1&&plan.proposedThreshold!==base.decisionThreshold&&typeof plan.rationale==='string'&&plan.rationale.trim().length>0&&plan.rationale.length<=2000,'변경 연구 기준 또는 시점 오류');
- const eligible=base.audit.filter(r=>r.anchor>=plan.evaluationFrom&&r.end<=plan.evaluationTo);
+ const eligible=[],outside=[];
+ for(const r of base.audit){
+  const status=r.end<plan.evaluationFrom?'before':r.anchor>plan.evaluationTo?'after':
+   r.anchor<plan.evaluationFrom||r.end>plan.evaluationTo?'crossing':null;
+  if(status)outside.push({anchor:r.anchor,end:r.end,status});
+  else eligible.push(r);
+ }
  const paired=eligible.filter(r=>r.status==='paired');
  const modified=paired.map(r=>({...r,models:r.models.map(m=>({...m,warning:m.probability>=plan.proposedThreshold}))}));
  const before=warningMetrics(packet.plan.models,paired),after=warningMetrics(packet.plan.models,modified),eventCount=paired.filter(x=>x.actual).length;
  const enough=paired.length>=50&&eventCount>=10&&paired.length-eventCount>=10;
- return {ticker:base.ticker,direction:base.direction,mode:base.mode,horizon:base.horizon,movePct:base.movePct,plan:structuredClone(plan),originalThreshold:base.decisionThreshold,proposedThreshold:plan.proposedThreshold,plannedCount:eligible.length,pairedCount:paired.length,eventCount,nonEventCount:paired.length-eventCount,minimumSampleMet:enough,audit:eligible.map(r=>({anchor:r.anchor,end:r.end,status:r.status})),comparisons:before.map((b,i)=>({modelId:b.modelId,version:b.version,changes:changes(paired,b.modelId,b.modelId,plan.proposedThreshold),before:b,after:after[i],recallChange:diff(b.recall,after[i].recall),falsePositiveRateChange:diff(b.falsePositiveRate,after[i].falsePositiveRate),precisionChange:diff(b.precision,after[i].precision)})),status:enough?'descriptive-review':'insufficient-sample',planPreregistrationVerified:false,independentHoldoutVerified:false,sourceVerified:false,approvalRequired:true,approvalGranted:false,appliedThreshold:base.decisionThreshold,actualAlertsEnabled:false,modelPromotionAllowed:false};
+ return {ticker:base.ticker,direction:base.direction,mode:base.mode,horizon:base.horizon,movePct:base.movePct,plan:structuredClone(plan),originalThreshold:base.decisionThreshold,proposedThreshold:plan.proposedThreshold,plannedCount:eligible.length,pairedCount:paired.length,eventCount,nonEventCount:paired.length-eventCount,minimumSampleMet:enough,outside,audit:eligible.map(r=>({anchor:r.anchor,end:r.end,status:r.status,coverage:r.coverage})),comparisons:before.map((b,i)=>({modelId:b.modelId,version:b.version,changes:changes(paired,b.modelId,b.modelId,plan.proposedThreshold,base.decisionThreshold),before:b,after:after[i],recallChange:diff(b.recall,after[i].recall),falsePositiveRateChange:diff(b.falsePositiveRate,after[i].falsePositiveRate),precisionChange:diff(b.precision,after[i].precision)})),status:enough?'descriptive-review':'insufficient-sample',planPreregistrationVerified:false,independentHoldoutVerified:false,sourceVerified:false,approvalRequired:true,approvalGranted:false,appliedThreshold:base.decisionThreshold,actualAlertsEnabled:false,modelPromotionAllowed:false};
 }
 
 // D10 residual 85: versioned candidate research, not a model approval or tuning engine.

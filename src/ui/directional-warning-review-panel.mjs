@@ -263,10 +263,25 @@ $('drRun').onclick=async()=>{resetRule(false);const g=ruleEpoch;try{const f=$('d
  const append=line(root,'button','현재 검토 이력 추가');append.type='button';append.onclick=()=>{try{versionHistory.append(packet,p,{asOf:new Date().toISOString(),consent:true});root.querySelector('#drHistory')?.remove();renderHistory(root);renderReadiness(root,p);append.disabled=true;}catch(e){line(root,'p',e.message);}};renderHistory(root);renderReadiness(root,p);
  const save=line(root,'button','연구계획 JSON 저장');save.type='button';save.onclick=()=>{const u=URL.createObjectURL(new Blob([JSON.stringify(r.plan)],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download='INVESTLAB-model-review-'+p.researchId+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000);};
  return;
- }const r=compareDirectionalRule(packet,p,{asOf:new Date().toISOString(),consent:true});$('drStatus').textContent='공통 '+r.pairedCount+'/'+r.plannedCount+'건 · '+(r.minimumSampleMet?'기술통계 비교':'표본 부족')+' · 기존 기준 '+pct(r.appliedThreshold)+' 유지';const root=$('drResults');line(root,'p','비교 기간 '+r.plan.evaluationFrom+' ~ '+r.plan.evaluationTo+' · 변경 후보 '+pct(r.proposedThreshold)+' · 실제 적용 없음');for(const m of r.comparisons){const a=line(root,'article','');line(a,'h4',researchModelLabel(m.modelId)+' · '+m.version);showChanges(a,m.changes);for(const [label,k] of [['포착률','recall'],['미탐률','missRate'],['적중률','precision'],['오경보율','falsePositiveRate']])line(a,'p',label+' '+pct(m.before[k])+' → '+pct(m.after[k]));}line(root,'p','검토 근거: '+r.plan.rationale);line(root,'p','사전 등록·독립 표본·승인 미확인 · 모델 및 경보 기준 변경 없음');}catch(e){if(g===ruleEpoch)$('drStatus').textContent='검토 보류: '+e.message;}finally{if(g===ruleEpoch)$('drRun').disabled=false;}};
+ }const r=compareDirectionalRule(packet,p,{asOf:new Date().toISOString(),consent:true});$('drStatus').textContent='공통 '+r.pairedCount+'/'+r.plannedCount+'건 · '+(r.minimumSampleMet?'기술통계 비교':'표본 부족')+' · 기존 기준 '+pct(r.appliedThreshold)+' 유지';const root=$('drResults');line(root,'p','비교 기간 '+r.plan.evaluationFrom+' ~ '+r.plan.evaluationTo+' · 변경 후보 '+pct(r.proposedThreshold)+' · 실제 적용 없음');
+ showRuleScope(root,r);
+ for(const m of r.comparisons){const a=line(root,'article','');line(a,'h4',researchModelLabel(m.modelId)+' · '+m.version);showChanges(a,m.changes);for(const [label,k] of [['포착률','recall'],['미탐률','missRate'],['적중률','precision'],['오경보율','falsePositiveRate']])line(a,'p',label+' '+pct(m.before[k])+' → '+pct(m.after[k]));}line(root,'p','검토 근거: '+r.plan.rationale);line(root,'p','사전 등록·독립 표본·승인 미확인 · 모델 및 경보 기준 변경 없음');}catch(e){if(g===ruleEpoch)$('drStatus').textContent='검토 보류: '+e.message;}finally{if(g===ruleEpoch)$('drRun').disabled=false;}};
 
 clear();
 
+function showRuleScope(root,r){
+ const panel=line(root,'details','');panel.id='drScope';
+ const excluded=r.audit.filter(x=>x.status!=='paired');
+ line(panel,'summary','전체 계획 '+(r.plannedCount+r.outside.length)+'건 · 기간 밖·경계 '+r.outside.length+'건 · 기간 내 평가 제외 '+excluded.length+'건');
+ const labels={before:'평가 시작 전',after:'평가 종료 후',crossing:'평가 기간 경계 통과'};
+ line(panel,'p','계획 기준일부터 마지막 관측일까지 평가 기간 안에 있어야 합니다. 계획을 잘라서 비교하지 않습니다.');
+ showAuditList(panel,r.outside,'기간 밖·경계',x=>x.anchor+' → '+x.end+' · '+labels[x.status]);
+ showAuditRows(panel,excluded,'기간 내 제외',(page,x)=>{
+  const row=line(page,'details','');
+  line(row,'summary',x.anchor+' · '+statuses[x.status]);
+  showWindowEvidence(row,x,r.direction==='up'?'급등':'급락');
+ });
+}
 function showChanges(root,c){
  if(!c.n){line(root,'p','비교 가능한 기간 없음');return;}
  line(root,'p','미탐 해소 '+c.recovered+'건 · 새 미탐 '+c.lost+'건 · 오경보 해소 '+c.removed+'건 · 새 오경보 '+c.added+'건');
@@ -284,7 +299,14 @@ function showChanges(root,c){
  const box=line(root,'details','');
  line(box,'summary','판정이 바뀐 기준일 '+c.examples.length+'건');
  const labels={recovered:'미탐 해소',lost:'새 미탐',removed:'오경보 해소',added:'새 오경보'};
- showAuditList(box,c.examples,'판정 변경',x=>x.anchor+' · '+labels[x.kind]+(x.session?' · 제'+x.session+' 관측일 충족':'')+' · '+times[x.timing]);
+ const describe=x=>String(x.probability)+' '+(x.warning?'≥':'<')+' '+String(x.threshold)+' · '+(x.warning?'충족':'미충족');
+ showAuditRows(box,c.examples,'판정 변경',(parent,x)=>{
+  const entry=line(parent,'details','');
+  line(entry,'summary',x.anchor+' · '+labels[x.kind]+(x.session?' · 제'+x.session+' 관측일 충족':'')+' · '+times[x.timing]);
+  line(entry,'p','종료일 '+x.end+' · 선언 확률과 판단 기준 (0~1)');
+  line(entry,'p','기존 '+describe(x.before));
+  line(entry,'p','후보 '+describe(x.after));
+ });
 }
 
 
