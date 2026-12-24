@@ -7,7 +7,10 @@ const add=(root,tag,text)=>{
 export function forecastIssues(item){
  const reasons={'missing-model':'누락',duplicate:'중복','late-recording':'발행일 이후 기록','baseline-unconfirmed':'기준 종가 미확인',
  'pending-target':'목표일 대기','retrospective-only':'결과 확보 후 기록','missing-target-observation':'목표 종가 없음'};
- return (item.issues??[]).map(x=>' · '+x.modelId+' '+(reasons[x.reason]??'자료 확인 필요')).join('');
+ const fields={baseClose:'기준 종가',issuedAt:'발행 시각',inputAvailableThrough:'입력 마감'};
+ const diff=(item.differences??[]).map(x=>' · '+x.reference+' 대비 '+x.modelId+' '+x.fields.map(k=>fields[k]).join('·')+' 다름').join('');
+ const delayed=item.sameDayDelayed?' · 당일 지연 모델 '+item.sameDayDelayed.join(', '):'';
+ return diff+delayed+(item.issues??[]).map(x=>' · '+x.modelId+' '+(reasons[x.reason]??'자료 확인 필요')).join('');
 }
 export function showDerivativePairs(root,r,fmt){
  if(!r.metrics.some(m=>['E','F'].includes(m.modelId)))return;

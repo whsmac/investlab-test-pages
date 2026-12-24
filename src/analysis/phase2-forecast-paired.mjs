@@ -80,11 +80,25 @@ function comparePrepared({observations,raw,rows:forecasts},opts){
   else{
    const selected=rows.map(x=>x[0]),original=selected.map(r=>raw.get(r.seriesId+'|'+r.version));
    const first=original[0];
-   if(original.some(r=>r.baseClose!==first.baseClose||Date.parse(r.issuedAt)!==Date.parse(first.issuedAt)||Date.parse(r.inputAvailableThrough)!==Date.parse(first.inputAvailableThrough)))item.status='different-cutoff';
+   // The first selected model is a comparison point, not an authoritative source.
+   const differences=[];
+   for(const r of original.slice(1)){
+    const fields=[];
+    if(r.baseClose!==first.baseClose)fields.push('baseClose');
+    for(const key of ['issuedAt','inputAvailableThrough']){
+     if(Date.parse(r[key])!==Date.parse(first[key]))fields.push(key);
+    }
+    if(fields.length)differences.push({reference:first.modelId,modelId:r.modelId,fields});
+   }
+   if(differences.length){item.status='different-cutoff';item.differences=differences;}
    else if(opts.mode==='declared-issued'&&selected.some(r=>r.recordingDelayed))item.status='late-recording';
    else if(selected.some(r=>r.status!=='local-target-comparison'))item.status='incomplete';
    else{
     item.status='paired';
+    if(opts.mode==='declared-issued'){
+     const delayed=selected.filter(r=>r.comparison.timing!=='at-issue').map(r=>r.modelId);
+     if(delayed.length)item.sameDayDelayed=delayed;
+    }
     if(version==="latest")revisionWindows.push(revisionWindow(selected,original,raw,growthReturnPct));
     const errors=selected.map((r,i)=>{
      configs.get(r.modelId).add(identity(original[i]));

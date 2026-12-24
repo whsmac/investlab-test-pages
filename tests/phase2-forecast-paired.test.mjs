@@ -498,3 +498,25 @@ test('16-9 separate recording scope, simulation and late target data',()=>{
  assert.equal(simulation.timing.simulation,2);
  assert.equal(simulation.timing.atIssue,0);
 });
+
+import {forecastIssues} from '../src/ui/forecast-derivative-pairs.mjs';
+test('audit names each discrepant field without treating the first model as correct',()=>{
+ const p=packet();
+ Object.assign(p.forecasts[1],{baseClose:101,issuedAt:'2024-01-02T23:00:00Z',recordedAt:'2024-01-02T23:00:00Z',inputAvailableThrough:'2024-01-02T21:30:00Z'});
+ const r=pairedForecastReview(p,opt),a=r.audit[0];
+ assert.equal(r.n,1);
+ assert.deepEqual(a.differences,[{reference:'A',modelId:'B',fields:['baseClose','issuedAt','inputAvailableThrough']}]);
+ assert.match(forecastIssues(a),/A 대비 B 기준 종가·발행 시각·입력 마감 다름/);
+ const rev=pairedForecastReview(p,{...opt,models:['B','A']});
+ assert.equal(rev.n,r.n);
+ assert.match(forecastIssues(rev.audit[0]),/B 대비 A/);
+});
+test('same-day delay identifies the model without dropping the inclusive cohort',()=>{
+ const p=packet();
+ p.forecasts[1].recordedAt='2024-01-02T23:00:00Z';
+ const r=pairedForecastReview(p,opt);
+ assert.equal(r.n,2);
+ assert.equal(r.timing.atIssue,1);
+ assert.match(forecastIssues(r.audit[0]),/당일 지연 모델 B/);
+ assert.equal(forecastIssues(r.audit[1]),'');
+});

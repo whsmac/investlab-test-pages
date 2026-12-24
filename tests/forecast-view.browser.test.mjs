@@ -57,7 +57,7 @@ test('D7 chart local import, filters, revision, date detail and privacy across f
     await horizons.locator('button').evaluate(el=>el.click());
     assert.match(await horizons.textContent(),/10 달력일 · 공통 1.1건.*A → E.*5%p/s);
     await horizons.locator('input').evaluate(el=>el.click());
-    assert.match(await horizons.textContent(),/공통 0.1건.*당일 지연 기록 제외/s);
+    assert.match(await horizons.textContent(),/공통 0.1건.*당일 지연 기록 제외.*당일 지연 모델 E/s);
     assert.match(await p.locator('#fpStatus').textContent(),/동일 표본 1.1건/);
     await p.locator('#fvConsent').uncheck();
     assert.equal(await pairs.count(),0);
