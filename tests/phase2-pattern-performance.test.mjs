@@ -55,3 +55,27 @@ test('19-18 restore unequal case paths with interpolated percentiles',()=>{
  x.episodeHistory[0].observations[0].position='within';
  assert.equal(reviewSavedPatterns([x],opts).eligible,1);
 });
+test('19-18 different historical vintages block pooled conclusions but preserve both endpoint errors',()=>{
+ const a=sample(),b=sample({start:10,median:4});
+ const x=reviewSavedPatterns([b,a],opts);
+ assert.equal(x.conflicts.length,3);
+ assert.equal(x.conflicts[0].reason,'outcome-path-changed');
+ assert.deepEqual(x.rows.map(r=>Math.round(r.score.error)),[1,1]);
+ assert.equal(x.eligible,2);
+ assert.deepEqual([x.mae,x.flatMae,x.matched,x.comparison],[null,null,null,'unavailable']);
+ assert.deepEqual(reviewSavedPatterns([a,b],opts),x);
+ const prior=reviewSavedPatterns([a,b],{...opts,through:day(12)});
+ assert.deepEqual(prior.conflicts,[]);
+ assert.equal(prior.eligible,1);
+ assert.equal(prior.comparison,'lower');
+});
+test('19-18 detect non-adjacent source conflicts, ignoring overlapping, unscored or unchanged cases',()=>{
+ const a=sample(),b=sample({start:6}),c=sample({start:12});
+ b.baseline.cases[0].start=day(-42);
+ c.baseline.cases[0].historyPathPct[1]=1;
+ const x=reviewSavedPatterns([a,b,c],opts);
+ assert.deepEqual(x.conflicts,[{previous:day(0),anchor:day(12),start:day(-40),end:day(-38),reason:'source-path-changed'}]);
+ const y=reviewSavedPatterns([a,sample({start:1,median:4}),sample({start:8,steps:0,median:6}),sample({start:12})],opts);
+ assert.equal(y.conflicts.length,0);
+ assert.equal(y.eligible,2);
+});

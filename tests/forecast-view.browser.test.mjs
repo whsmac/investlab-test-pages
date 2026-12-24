@@ -32,6 +32,14 @@ test('D7 chart local import, filters, revision, date detail and privacy across f
    await p.locator('#savedPatternThrough').fill(performanceDay(6));
    assert.match(await savedBody.innerText(),/예측력 판단 보류/);
    assert.doesNotMatch(await savedBody.textContent(),/관측 수익률 -3%/);
+   await p.locator('#savedPatternThrough').fill(performanceDay(20));
+   await savedInput.setInputFiles([sampleArchive(),sampleArchive({start:10,median:4})].map((x,i)=>({...file(x),name:'conflict'+i+'.json'})));
+   await savedBody.filter({hasText:'개별 오차만 표시'}).waitFor({timeout:5000});
+   assert.match(await savedBody.textContent(),/경로 불일치 3건.*2024-01-01 \/ 2024-01-11.*후속 경로/s);
+   assert.doesNotMatch(await savedBody.textContent(),/평균 절대오차|보합보다 오차가 작습니다/);
+   await p.locator('#savedPatternThrough').fill(performanceDay(12));
+   assert.match(await savedBody.textContent(),/평균 절대오차/);
+   assert.doesNotMatch(await savedBody.textContent(),/경로 불일치/);
    await savedInput.setInputFiles([file(archives[0]),{...file(archives[0]),name:'duplicate.json'}]);
    await p.locator('#savedPatternStatus').filter({hasText:'같은 연구 기준일'}).waitFor({timeout:5000});
    assert.equal(await savedBody.textContent(),'');

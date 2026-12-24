@@ -26,7 +26,7 @@ export function freezePatternSnapshot(result,config){
  return validatePatternSnapshot({format:FORMAT,config:project({...config,effectivePeriods:result.periods,volumeUsed:result.volumeUsed,weights:result.weights},configKeys),queryStart:result.queryStart,queryEnd:result.queryEnd,queryPath:result.queryPathPct,cases:result.matches.map(m=>project(m,caseKeys)),summaryPath:result.statistics?result.future.map((r,i)=>({step:i,median:r.median,p10:r.p10,p90:r.p90})):null,modelEligible:false,firstAvailableVerified:false});
 }
 // Identical dates alone do not establish that a price path survived a revision.
-function changedPath(x,y){
+export function changedPath(x,y){
  const differs=(a,b)=>a.length!==b.length||a.some((v,i)=>Math.abs(v-b[i])>1e-7);
  if(differs(x.historyPathPct,y.historyPathPct))return 'source-path-changed';
  if(x.outcomeEnd!==y.outcomeEnd||differs(x.futurePathPct,y.futurePathPct))return 'outcome-path-changed';

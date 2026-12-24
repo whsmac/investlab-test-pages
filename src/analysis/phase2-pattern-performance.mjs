@@ -1,5 +1,5 @@
 // Local, retrospective comparison only. Never substitute later search results.
-import {validatePatternArchive,comparePatternSnapshots} from './phase2-pattern-tracking.mjs';
+import {validatePatternArchive,comparePatternSnapshots,changedPath} from './phase2-pattern-tracking.mjs';
 
 export const MAX_PATTERN_REVIEWS=30;
 export const MAX_REVIEW_BYTES=12000000;
@@ -29,7 +29,9 @@ export function reviewSavedPatterns(packets,{consent=false,through}={}){
  requireValue(consent===true&&Array.isArray(packets)&&packets.length&&packets.length<=MAX_PATTERN_REVIEWS,'개인 연구기록 1~30개와 이용 확인 필요');
  requireValue(typeof through==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(through)&&Number.isFinite(Date.parse(through))&&new Date(through).toISOString().slice(0,10)===through,'조회 종료일 확인 필요');
  const archives=packets.map(validatePatternArchive).sort((a,b)=>a.baseline.queryEnd.localeCompare(b.baseline.queryEnd));
- const rows=[];
+ // Check only endpoints actually selected for scoring. A later file with no
+ // eligible outcome must not change the result at an earlier review cutoff.
+ const rows=[],conflicts=[],byCase=new Map();
  let previous=null,until='',mae=0,flat=0,n=0,matched=0;
  for(const {baseline:b,episodeHistory=[]} of archives){
   requireValue(b.queryEnd<=through,'조회 종료일 이후의 연구 기준일이 있습니다.');
@@ -49,6 +51,19 @@ export function reviewSavedPatterns(packets,{consent=false,through}={}){
   if(!entry){row.status='missing';continue;}
   if(entry.status!=='complete'){row.status=entry.status;continue;}
   if(row.anchor<until){row.status='overlap';continue;}
+  for(const current of b.cases){
+   const key=current.start+'|'+current.end;
+   const prior=byCase.get(key)??[];
+   for(const old of prior){
+    const reason=changedPath(old.item,current);
+    if(reason){
+     conflicts.push({anchor:row.anchor,previous:old.anchor,start:current.start,end:current.end,reason});
+     break;
+    }
+   }
+   prior.push({anchor:row.anchor,item:current});
+   byCase.set(key,prior);
+  }
   const last=entry.observations.at(-1);
   const error=Math.abs(last.actual-last.median),flatError=Math.abs(last.actual);
   requireValue([error,flatError,mae+error,flat+flatError].every(Number.isFinite),'종료일 오차 계산 범위 초과');
@@ -58,7 +73,8 @@ export function reviewSavedPatterns(packets,{consent=false,through}={}){
   until=last.date;n++;mae+=error;flat+=flatError;matched+=Number(direction);
  }
  const config=archives[0].baseline.config;
- return {rows,config,eligible:n,matched,mae:n?mae/n:null,flatMae:n?flat/n:null,
-  comparison:!n?'unavailable':Math.abs(mae/n-flat/n)<=1e-9?'equal':mae<flat?'lower':'higher',
+ const comparable=n>0&&!conflicts.length;
+ return {rows,config,conflicts,eligible:n,matched:conflicts.length?null:matched,mae:comparable?mae/n:null,flatMae:comparable?flat/n:null,
+  comparison:!comparable?'unavailable':Math.abs(mae/n-flat/n)<=1e-9?'equal':mae<flat?'lower':'higher',
   modelEligible:false,firstAvailableVerified:false,alertEnabled:false,independentlyVerified:false};
 }

@@ -55,7 +55,16 @@ function draw(){
   const counts=new Map();
   for(const row of r.rows)counts.set(row.status,(counts.get(row.status)??0)+1);
   add(output,'p',[...counts].map(([k,n])=>labels[k]+' '+n+'건').join(' · '));
-  if(!r.eligible)add(output,'p','예측력 판단 보류 · 완료된 비중복 표본이 없습니다.');
+  if(r.conflicts.length){
+   status.textContent+=' · 합산 보류';
+   add(output,'p','예측력 판단 보류 · 같은 과거 구간의 경로가 파일마다 다릅니다. 개별 오차만 표시합니다.');
+   const details=add(output,'details','');
+   add(details,'summary','경로 불일치 '+r.conflicts.length+'건 · 연구 기준일 대조');
+   showAuditRows(details,r.conflicts,'경로 불일치',(root,x)=>{
+    const reason=x.reason==='source-path-changed'?'사례 가격 경로':'후속 경로 또는 종료일';
+    add(root,'p',x.previous+' / '+x.anchor+' · 과거 구간 '+x.start+' ~ '+x.end+' · '+reason);
+   });
+  }else if(!r.eligible)add(output,'p','예측력 판단 보류 · 완료된 비중복 표본이 없습니다.');
   else{
    add(output,'p','종료일 평균 절대오차 · 최초 중앙 경로 '+number(r.mae)+'%p · 보합 '+number(r.flatMae)+'%p · 방향 일치 '+r.matched+'/'+r.eligible+'건');
    add(output,'p',r.comparison==='lower'?'이 표본에서 보합보다 오차가 작습니다. 예측력은 독립 검증 전입니다.':
