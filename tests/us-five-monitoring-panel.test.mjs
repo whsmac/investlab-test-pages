@@ -25,7 +25,7 @@ test('845 independently checks consumed approval metadata, no new collection or 
 
 test('846 only CFTC institutional route and decision metadata; invalid direction keeps plan unverified',()=>{const a=view(plan,inventory);assert.equal(a.institutionDecisionValid,true);assert.equal(a.rows[4].localRouteCount,2);assert.match(a.rows[4].source,/CFTC TFF ES·NQ/);assert.doesNotMatch(a.rows[4].source,/13F/);const bad=structuredClone(plan);bad.institutionSourceDecision.excluded13F=false;assert.equal(view(bad,inventory).planValid,false);});
 
-import {monitoringScope,tffReceiptText} from '../src/ui/us-five-monitoring-panel.mjs';
+import {monitoringScope,tffReceiptText,m2ReceiptText} from '../src/ui/us-five-monitoring-panel.mjs';
 const decision=read('hansuk-approval-1-5-20261221.json');
 const receipt=read('private-release-tff-20261224.json');
 const prior=read('us-five-one-time-approval-845-20261220.json');
@@ -37,7 +37,7 @@ test('five recurring scopes match the later decision without enabling collection
  const v=view(plan,inventory,prior,receipt);
  assert.equal(v.rows.length,5);
  for(const [i,pattern] of [/이용권/,/H.6 직접/,/오프라인/,/FINRA 이용조건/,/13F 제외/].entries())assert.match(v.rows[i].policy,pattern);
- assert.equal(v.rows.filter(r=>r.evidence).length,1);
+ assert.equal(v.rows.filter(r=>r.evidence).length,2);
  assert.match(v.rows[4].evidence,/2026-12-24.*12월 21일.*2행.*증감 8항목.*1건 일치.*미확인/);
  assert.equal(v.rows[4].actualValue,null);
  assert.equal(v.rows[4].observedAsOf,null);
@@ -53,4 +53,27 @@ test('TFF receipt cannot establish first availability, enable a model or display
  }
  assert.equal(tffReceiptText(null),null);
  assert.doesNotMatch(JSON.stringify(view(plan,inventory,prior,{...receipt,rows:['private-value']})),/private-value/);
+});
+
+test('3113 H.6 and TFF storage receipts are independent and never grant point-in-time use',()=>{
+ const h6=read('research/board-h6-m2-release-20261222-verified-20261223.json');
+ const v=view(plan,inventory,prior,receipt,{...h6,rows:['private-value']});
+ assert.match(v.rows[1].evidence,/2026-12-22 발표본.*2026년 11월 17행.*1건 일치.*36건 변경 없음.*최초 이용 가능 시각 미확인/);
+ assert.doesNotMatch(JSON.stringify(v),/private-value/);
+ assert.equal(v.rows[1].actualValue,null);
+ assert.equal(v.rows[1].observedAsOf,null);
+ assert.equal(v.actualRiskState,null);
+ assert.equal(v.modelEligible,false);
+ assert.equal(view(plan,inventory,prior,null,h6).rows[1].evidence,v.rows[1].evidence);
+ for(const patch of [{rowCount:16},{unit:'USD'},{measure:'M1'},{releaseDate:'2026-11-01'},
+  {sourceUrl:'other'},{observationMonths:['2025-07','2026-12']},{publishedAt:undefined},
+  {verifiedAvailableAt:'2026-12-22'},{priorDocumentsUnchanged:false},{priorReleasesChecked:35},
+  {inserted:0},{exactMatches:0},{historicalPointInTimeEligible:true},{modelEligible:true}]){
+  const changed={...h6,...patch};
+  assert.equal(m2ReceiptText(changed),null);
+  const rows=view(plan,inventory,prior,receipt,changed).rows;
+  assert.match(rows[1].evidence,/기록 확인 불가/);
+  assert.equal(rows[4].evidence,v.rows[4].evidence);
+ }
+ assert.equal(m2ReceiptText(null),null);
 });

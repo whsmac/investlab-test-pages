@@ -42,7 +42,22 @@ export function tffReceiptText(receipt){
  return '2026-12-24 저장 대조 기록 · 12월 21일 기준 ES·NQ 2행 · 12월 16일 대비 증감 8항목 확인 · 저장 문서 1건 일치. 확인 당시 보관 목록의 마지막 기준일은 12월 16일입니다. 실제 발표 시각과 최초 이용 가능 시각 미확인 · 과거 예측 및 모델 입력 제외.';
 }
 
-export function fiveMonitorReadiness(plan,inventory,approval=null,receipt=null){
+// This is a receipt for one historical release, not a source of observations.
+export function m2ReceiptText(r){
+ const months=r?.observationMonths;
+ if(r?.checkedOnKST!=='2026-12-23'||r.releaseDate!=='2026-12-22'||
+    r.source!=='Federal Reserve Board H.6 Table 1'||
+    r.sourceUrl!=='https://www.federalreserve.gov/releases/h6/20261222/'||
+    r.measure!=='M2 seasonally adjusted monthly average'||r.unit!=='USD billions'||
+    !Array.isArray(months)||months.length!==2||months[0]!=='2025-07'||months[1]!=='2026-11'||
+    r.rowCount!==17||r.priorReleasesChecked!==36||r.priorDocumentsUnchanged!==true||
+    r.inserted!==1||r.exactMatches!==1||r.preflight!=='new-content'||
+    r.publishedAt!==null||r.verifiedAvailableAt!==null||
+    r.historicalPointInTimeEligible!==false||r.modelEligible!==false)return null;
+ return '2026-12-23 저장 대조 기록 · 연준 H.6 2026-12-22 발표본 · 계절조정 M2 월평균 2025년 7월~2026년 11월 17행 · 저장 문서 1건 일치. 이전 발표본 36건 변경 없음. 실제 발표 시각과 최초 이용 가능 시각 미확인 · 과거 예측 및 모델 입력 제외.';
+}
+
+export function fiveMonitorReadiness(plan,inventory,approval=null,receipt=null,m2Receipt=null){
  const releaseNote=tffReceiptText(receipt);
  const p=plan?.requirements,d=plan?.institutionSourceDecision;
  const institutionDecisionValid=d?.choice===INSTITUTION_SOURCE_SELECTION.choice&&d.routeIds?.join('|')===INSTITUTION_SOURCE_SELECTION.routeIds.join('|')&&d.excluded13F===true&&d.newCollectionAuthorized===false&&d.recurringCollectionAuthorized===false;
@@ -58,7 +73,7 @@ export function fiveMonitorReadiness(plan,inventory,approval=null,receipt=null){
   const id=US_MONITOR_IDS[i];
   const approvalDetail=closed?(i===0?' 1회 승인 소진, 제공자 권리 확인 전 수치 수집 없음.':i===1?' 845: 월별 발표 문서 36개 및 연례 수정 공지 3개 확인. 실제 최초 공개 및 완전한 수정 연쇄 미입증.':i===3?' 1회 승인 소진, 이용조건 미입증으로 수치 미수집.':i===4?' 845: 12월 14일·16일 ES/NQ 관측 4건 개인 확보, 신규 수치 미연결 및 최근 3년 공개 증빙 불완전. B안: 13F 수집 제외. 이 일회성 승인은 소진됐습니다.':''):'';
   const policy=monitoringScope.notes[i];
-  const evidence=i===4?(releaseNote??'2026-12-24 저장 대조 기록 확인 불가 · 추가 확보 여부 판단 보류'):null;
+  const evidence=i===1?(m2ReceiptText(m2Receipt)??'2026-12-23 M2 저장 대조 기록 확인 불가 · 발표본 상태 판단 보류'):i===4?(releaseNote??'2026-12-24 저장 대조 기록 확인 불가 · 추가 확보 여부 판단 보류'):null;
   return {id,label,source,frequency,use,policy,evidence,status:inventoryValid?(i===1?'직접 H.6 '+h.rows.toLocaleString('ko-KR')+'개월 기술검토 · 공표시점 미검증':i===3?'기존 동일 엑셀 2개 확인 · 이용권/공표 미검증':i===4?(releaseNote?'12월 21일 기준 ES·NQ 2행 저장 대조 · 공표시점 미검증':closed?'845차 ES/NQ 신규 4건 개인 확보 · 공표시점 미검증':plan?.progress?.round>=845?'845차 최신 승인기록 확인 불가':'기존 ES/NQ 기술검토 · 새 주기 자료 미확보'):status):status,actualValue:null,observedAsOf:null,
    localRouteCount:routesById(id).length,
    detail:(i===1&&inventoryValid?'직접 H.6 최근 '+h.recentRows+'개월 기술검토(실제 공개시각 미확인). 기존 ALFRED 아카이브 2개: README 명시 2000년 이후 빈티지 날짜 '+m.countInScope.toLocaleString('ko-KR')+'개 / 최근 3년 '+m.recent3YearsDeclaredVintageCount.toLocaleString('ko-KR')+'개. ALFRED 개발 입력 금지; 실제 수치 커버리지 및 최초 공개시각 증거 아님.':i===2?'원자료의 외부 저장·다른 지표 결합·모델·경보 금지.':i===3&&inventoryValid?'FINRA 2개 파일 바이트 동일·열 정의 확인. 이용조건 확인 전 숫자 처리 보류.':i===4?(inventoryValid?'ES '+tff.contracts[0].rows.toLocaleString('ko-KR')+'개('+tff.contracts[0].last+'까지) · NQ '+tff.contracts[1].rows.toLocaleString('ko-KR')+'개('+tff.contracts[1].last+'까지) 기술검토, 12-16부터 주 2회 공표. 최초 공개시각 미검증. ':'')+'CFTC 선물 포지션은 현물 순매수액이나 일별 거래가 아닙니다. 13F 수집 제외.':'')+approvalDetail};
@@ -88,5 +103,7 @@ if(root&&status){
   const url=new URL(relative,document.baseURI);if(url.origin!==location.origin)return null;
   const response=await fetch(url,{credentials:'omit',redirect:'error'});if(!response.ok)return null;return await response.json();
  }catch{return null;}};
- Promise.all([read('docs/phase2/us-five-monitoring-requirements-20261220.json'),read('docs/phase2/us-five-existing-inventory-844-20261220.json'),read('docs/phase2/us-five-one-time-approval-845-20261220.json'),read('docs/phase2/private-release-tff-20261224.json')]).then(([p,i,a,t])=>renderFiveMonitor(root,status,fiveMonitorReadiness(p,i,a,t)));
+ Promise.all([read('docs/phase2/us-five-monitoring-requirements-20261220.json'),read('docs/phase2/us-five-existing-inventory-844-20261220.json'),read('docs/phase2/us-five-one-time-approval-845-20261220.json'),read('docs/phase2/private-release-tff-20261224.json'),
+  read('docs/phase2/research/board-h6-m2-release-20261222-verified-20261223.json')
+ ]).then(([p,i,a,t,h6])=>renderFiveMonitor(root,status,fiveMonitorReadiness(p,i,a,t,h6)));
 }
