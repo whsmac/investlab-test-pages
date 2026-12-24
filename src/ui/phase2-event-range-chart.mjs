@@ -96,5 +96,8 @@ export function mountEventRange(root,rows,series,options,{initialStart,initialEn
  surface.addEventListener('pointerup',e=>{if(!points.has(e.pointerId))return;points.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pinch&&points.size===2){const last=distance();if(pinch.initial>=8&&last>=8)change(zoomRange(n,range,pinch.initial/last,pinch.anchor));else resetGesture();return;}if(origin){const dx=e.clientX-origin.x,dy=e.clientY-origin.y;if(Math.abs(dx)>8&&Math.abs(dx)>Math.abs(dy)){change(shiftRange(n,range,-dx/Math.max(1,surface.clientWidth)*(range[1]-range[0]+1)));return;}}resetGesture();});
  for(const event of ['pointercancel','lostpointercapture'])surface.addEventListener(event,e=>{if(points.has(e.pointerId))resetGesture();});
  render();
- return {setInitialPeriod(from,to){resetGesture();requestedStart=from;requestedEnd=to;initial=findRange(rows,from,to);history=displayRangeHistory(initial);range=initial?[...initial]:null;render();}};
+ return {
+  // A visibility toggle keeps the same source rows, scale, and navigation history.
+  setVisibleSeries(next){resetGesture();history.finish();series=next;render();},
+  setInitialPeriod(from,to){resetGesture();requestedStart=from;requestedEnd=to;initial=findRange(rows,from,to);history=displayRangeHistory(initial);range=initial?[...initial]:null;render();}};
 }

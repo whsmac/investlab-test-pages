@@ -175,15 +175,37 @@ function syncRange(next,preserveRange=false){clearAdvancedFactors(preserveRange)
 function resetRange(length=Number($('window').value)||20){const s=series();syncRange(s?patternWindow(s.rows,{length:Math.min(length,s.rows.length)}):null);}
 function runRangeAnalysis(){rangeReanalysis=true;try{$('analyze').click();}finally{rangeReanalysis=false;}}
 function moveRange(endIndex,commit){const s=series();if(!s||!range)return;clear(true);syncRange(patternWindow(s.rows,{endIndex,length:range.length}),true);if(commit)runRangeAnalysis();else{$('status').textContent='구간 이동 중 · 조작 종료 후 재탐색';$('technicalChart').replaceChildren();$('technicalControls').replaceChildren();renderIndexConfluence(null,$('symbol').value);drawHistoryEvents(s.rows.filter(r=>r.date>=cutoff()&&r.date<=range.end),[],{queryRange:range});}}
-function renderOverlay(){if(!full)return;const r=full,shown=r.historySeries.filter((s,i)=>i===0||selectedCases.has(String(i))),start=features.findIndex(f=>f.date===r.queryStart);
+let overlayControls=null;
+function renderOverlay(){
+ if(!full)return;
+ const r=full;
+ const shown=r.historySeries.filter((s,i)=>i===0||selectedCases.has(String(i)));
+ const fs=r.futureSeries.filter((s,i)=>i<3||selectedCases.has(String(i-2)));
+ const joinedSeries=[r.historySeries[0],...fs];
+ if(overlayControls?.result===r){
+  overlayControls.history?.setVisibleSeries(shown);
+  overlayControls.future?.setVisibleSeries(fs);
+  overlayControls.joined?.setVisibleSeries(joinedSeries);
+  return;
+ }
+ const start=features.findIndex(f=>f.date===r.queryStart);
  const h=r.history.map((row,i)=>({...row,date:features[start+i]?.date??row.date}));
- drawTrackerChart($('historyChart'),h,shown,{title:'현재와 과거 유사사례 중첩 비교',digits:1,researchDates:true,fixedBounds:overlayBounds(h,r.historySeries)});
+ overlayControls={result:r};
+ overlayControls.history=mountEventRange($('historyChart'),h,shown,{
+  title:'현재와 과거 유사사례 중첩 비교',digits:1,researchDates:true,fixedBounds:overlayBounds(h,r.historySeries)
+ },{description:'화면에 보이는 날짜만 바뀝니다. 유사사례 검색 구간과 종가 기준은 그대로입니다.'});
  if(r.future?.length){
-  const fs=r.futureSeries.filter((s,i)=>i<3||selectedCases.has(String(i-2))),cfg={digits:1,researchDates:true,band:{lower:'p10',upper:'p90',color:'#61d7a8'},emphasisKey:'median'};
+  const cfg={digits:1,researchDates:true,band:{lower:'p10',upper:'p90',color:'#61d7a8'},emphasisKey:'median'};
+  const view={coordinateMode:'ordered',coordinateLabel:'경로 관측점',
+   description:'D+는 과거 사례의 후속 관측 순번입니다. 표시 구간과 사례 선택은 전체 표본의 중앙값·범위를 바꾸지 않습니다.'};
   $('futurePanel').hidden=false;
-  drawTrackerChart($('futureChart'),r.future,fs,{...cfg,title:'선택 사례 이후 입력 경로 · 전체 검색표본 중앙값/범위',fixedBounds:overlayBounds(r.future,r.futureSeries)});
+  overlayControls.future=mountEventRange($('futureChart'),r.future,fs,{
+   ...cfg,title:'선택 사례 이후 입력 경로 · 전체 검색표본 중앙값/범위',fixedBounds:overlayBounds(r.future,r.futureSeries)
+  },view);
   const joined=[...h.map((row,i)=>({...row,...(i===h.length-1?{median:0,p10:0,p90:0}:{})})),...r.future.slice(1)];
-  drawTrackerChart($('pathOverview'),joined,[r.historySeries[0],...fs],{...cfg,title:'현재 관측과 과거 사례 후속 경로',fixedBounds:overlayBounds(joined,[r.historySeries[0],...r.futureSeries])});
+  overlayControls.joined=mountEventRange($('pathOverview'),joined,joinedSeries,{
+   ...cfg,title:'현재 관측과 과거 사례 후속 경로',fixedBounds:overlayBounds(joined,[r.historySeries[0],...r.futureSeries])
+  },view);
  }
 }
 function setSelection(on){selectedCases=new Set(on?cases.filter(c=>!c.id.startsWith('P')).map(c=>c.id):[]);for(const el of $('overlayChoices').querySelectorAll('input'))el.checked=on;renderOverlay();}
@@ -524,7 +546,7 @@ function mountAdvancedReplay(root,result,source,history,options){
 }
 
 
-const clear=(preserveRange=false)=>{cancelBatch();episodeSample=null;setResearchComposeSelection('09',null);clearAdvancedFactors(preserveRange);refreshReopen();clearExpandedPatternMaps();technicalController=null;linkedDisplayEvents=[];clearContext(preserveRange);setFormationEvidenceContext(null,null);$('pkCase').replaceChildren();$('pkCase').disabled=true;$('pfResults').replaceChildren();$('pfStatus').textContent='유사 패턴 분석 후 연구 결과 표시';closeCasePopup();selectedDetailId=null;$('openCasePopup').disabled=true;$('caseRawRows').replaceChildren();full=null;if(range&&series())$('latestWindow').disabled=false;cases=[];features=[];partialOptions=null;trackingEpoch++;clearFrozenPath();$('trackingRows').replaceChildren();$('batchPattern').disabled=$('comparePattern').disabled=true;selectedCases=new Set();$('pastOutcomePanel').hidden=true;clearFollowupChart('actualOutcomeChart');$('outcomeRepeat').replaceChildren();$('outcomeStatus').textContent='';$('overlayChoices').replaceChildren();$('result').hidden=true;$('caseDetail').hidden=true;for(const id of ['patternFollowupRows','matches','metrics','historyChart','futureChart','topCases','partialCases','caseCurrent','casePast','caseActualCurrent','caseActualPast','caseVolume','caseFuture','recentMap','mapLegend'])$(id).replaceChildren();$('futurePanel').hidden=true;$('pathOverview').replaceChildren();$('pathNote').textContent='';};
+const clear=(preserveRange=false)=>{cancelBatch();episodeSample=null;setResearchComposeSelection('09',null);clearAdvancedFactors(preserveRange);refreshReopen();clearExpandedPatternMaps();technicalController=null;linkedDisplayEvents=[];clearContext(preserveRange);setFormationEvidenceContext(null,null);$('pkCase').replaceChildren();$('pkCase').disabled=true;$('pfResults').replaceChildren();$('pfStatus').textContent='유사 패턴 분석 후 연구 결과 표시';closeCasePopup();selectedDetailId=null;$('openCasePopup').disabled=true;$('caseRawRows').replaceChildren();full=null;overlayControls=null;if(range&&series())$('latestWindow').disabled=false;cases=[];features=[];partialOptions=null;trackingEpoch++;clearFrozenPath();$('trackingRows').replaceChildren();$('batchPattern').disabled=$('comparePattern').disabled=true;selectedCases=new Set();$('pastOutcomePanel').hidden=true;clearFollowupChart('actualOutcomeChart');$('outcomeRepeat').replaceChildren();$('outcomeStatus').textContent='';$('overlayChoices').replaceChildren();$('result').hidden=true;$('caseDetail').hidden=true;for(const id of ['patternFollowupRows','matches','metrics','historyChart','futureChart','topCases','partialCases','caseCurrent','casePast','caseActualCurrent','caseActualPast','caseVolume','caseFuture','recentMap','mapLegend'])$(id).replaceChildren();$('futurePanel').hidden=true;$('pathOverview').replaceChildren();$('pathNote').textContent='';};
 const add=(label,value)=>{const div=document.createElement('div');div.className='metric';const s=document.createElement('span'),b=document.createElement('strong');s.textContent=label;b.textContent=value;div.append(s,b);$('metrics').append(div);};
 function caseButton(root,c){const b=document.createElement('button');b.type='button';b.dataset.detailCase=c.id;b.setAttribute('aria-pressed','false');b.style.borderLeft='4px solid '+c.color;const a=document.createElement('strong'),s=document.createElement('small');a.textContent=c.id+' · '+c.queryStart+' ~ '+c.queryEnd;s.textContent='↔ '+c.start+' ~ '+c.end+' · 거리 '+fmt(c.distancePct,2);b.append(a,s);b.onclick=()=>selectCase(c.id,true);root.append(b);}
 $('file').addEventListener('change',async()=>{const token=++generation;clearPriorPrices();autoTrackingData=null;$('trackLaterAnalyses').checked=false;data=null;dataOrigin=null;refreshReopen();syncRange(null);clear();charts();$('analyze').disabled=true;$('source').textContent='';$('status').textContent='';try{const file=$('file').files[0];if(!file)return;if(file.size>5_000_000)throw Error('공개 연구자료 크기 제한 초과');const next=validateResearchDataset(JSON.parse(await file.text()),{maxRows:12000});if(token!==generation)return;data=next;dataOrigin='local';resetRange();sourceText();$('analyze').disabled=false;charts();refreshReopen();}catch(e){if(token===generation)$('status').textContent='자료 읽기 중단: '+e.message;}});
