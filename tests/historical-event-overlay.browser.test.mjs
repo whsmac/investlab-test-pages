@@ -7,3 +7,40 @@ test('343 historical events respect selected base date and missing price, no fut
  assert.equal(await p.locator('#longEventOverlay [data-history-event]').count(),10);
  assert.equal(await p.locator('#longEventOverlay [data-history-event]').first().getAttribute('data-history-event'),'DD-'+rows[100].date);
  await p.locator('#lsDate').fill('2024-03-20');assert.equal(await p.locator('#longEventOverlay [data-history-event]').count(),0);assert.equal(await p.locator('#lhChart [data-history-event-marker]').count(),0);assert.deepEqual(errors,[]);}finally{await c.close();}}}finally{await browser.close();}});
+
+test('historical replay shares event anchors without replacing range or strategy values and excludes unmatched dates',async()=>{
+ const b=await chromium.launch();try{
+  const c=await b.newContext({viewport:{width:390,height:850},serviceWorkers:'block'});
+  const origin='https://research.invalid',site=path.resolve('.'),errors=[],outside=[];
+  await c.route('**/*',async q=>{const u=new URL(q.request().url());if(u.origin!==origin||q.request().method()!=='GET'){outside.push(u.href);return q.abort();}const f=path.resolve(site,u.pathname.slice(1));if(!f.startsWith(site+path.sep))return q.abort();try{return q.fulfill({body:await readFile(f),contentType:f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.css')?'text/css; charset=utf-8':f.endsWith('.json')?'application/json':'text/javascript; charset=utf-8'});}catch{return q.fulfill({status:404,body:'missing'});}});
+  const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto(origin+'/long-risk-research.html');
+  await p.locator('#arRun').waitFor({state:'attached'});
+  // Only open the ancestors needed to enter the existing replay inputs.
+  for(const id of ['ppGrowth','asFixed','arHistory','arRun'])await p.locator('#'+id).evaluate(e=>{for(let d=e.closest('details');d;d=d.parentElement.closest('details'))d.open=true;});
+  const all=Array.from({length:110},(_,i)=>({date:new Date(Date.UTC(2024,0,i+1)).toISOString().slice(0,10),close:i===40?80:100+i}));
+  const rows=all.filter(x=>x.date!=='2024-02-12'),data={series:{NDX:{rows},SPX:{rows:rows.map(x=>({...x,close:x.close*2}))},TQQQ:{rows}}};
+  await p.locator('#arHistory').setInputFiles({name:'history.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))});
+  for(const [id,v] of Object.entries({arDate:'2024-01-01',ppGrowth:600,ppDefensive:100,ppLeveraged:100,ppCash:200,ppFloor:50,ppGoal:10,ppLimit:30,asFixed:20,asLow:10,asNeutral:20,asHigh:40,asDip1:10,asDip2:20,asGrowth:40,asDefensive:30,asLeveraged:10,asCash:20,asFeePct:0}))await p.locator('#'+id).fill(String(v));
+  await p.locator('#arRun').click();await p.locator('#arChart svg').waitFor();
+  const graph=p.locator('#arChart'),bounds=graph.locator('input[type=date]'),dates=()=>bounds.evaluateAll(xs=>xs.map(x=>x.value));
+  const full=await dates(),values=await p.locator('#arOutput > .wave-scroll').first().innerText();
+  await graph.getByRole('button',{name:'확대 +',exact:true}).click();const zoom=await dates();assert.notDeepEqual(zoom,full);
+  const shape=(ticker,mode,days)=>({format:'INVESTLAB_EVENT_ANCHORS_V1',ticker,mode,source:'Yahoo Finance unofficial chart endpoint',calendar:'XNYS exchange_calendars 4.11.1 (US session proxy)',data_as_of:all.at(-1).date,first_observation:all[0].date,last_observation:all.at(-1).date,observation_count:all.length,calendar_verified:false,first_available_verified:false,backtest_eligible:false,actual_alerts_enabled:false,events:days.map(date=>({id:(mode==='decline'?'DD-':'UP-')+date,observation_date:date,context_cutoff_date:date,kind:mode}))});
+  const ndx=shape('NDX','decline',['2024-02-10','2024-02-12','2024-04-05']),spx=shape('SPX','surge',['2024-02-10']);
+  const overlay=p.locator('#longEventOverlay');await overlay.locator('summary').first().click();await overlay.locator('[data-event-consent]').check();
+  await overlay.locator('[data-event-file]').setInputFiles([{name:'ndx.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(ndx))},{name:'spx.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(spx))}]);
+  const list=p.locator('#arEventList');await p.locator('#arEventReference > summary').click();
+  await p.waitForFunction(()=>document.querySelectorAll('#arEventList button').length===2);
+  assert.equal(await graph.locator('[data-history-event-marker="DD-2024-02-10"]').count(),1);
+  assert.equal(await graph.locator('[data-history-event-marker="DD-2024-02-12"]').count(),0);
+  assert.match(await list.innerText(),/DD-2024-02-12.*공통 종가 없음/);assert.doesNotMatch(await list.innerText(),/2024-04-05/);assert.deepEqual(await dates(),zoom);
+  await p.locator('#arEventIndex').selectOption('SPX');assert.equal(await graph.locator('[data-history-event-marker="UP-2024-02-10"]').count(),1);assert.equal(await graph.locator('[data-history-event-marker="DD-2024-02-10"]').count(),0);
+  await graph.locator('[data-history-event-marker="UP-2024-02-10"]').press('Enter');const pop=p.locator('#linkedEventPopup');assert.equal(await pop.locator('[data-popup-event-key]').getAttribute('data-popup-event-key'),'SPX|UP-2024-02-10');assert.match(await pop.locator('a[data-event-opinion-number]').getAttribute('href'),/compose=11.*UP-2024-02-10/);await pop.getByRole('button',{name:'닫기',exact:true}).click();
+  await overlay.locator('[data-event-show-markers]').uncheck();assert.equal(await graph.locator('[data-history-event-marker]').count(),0);assert.equal(await list.locator('button').count(),1);
+  await overlay.locator('[data-event-show-markers]').check();assert.equal(await graph.locator('[data-history-event-marker]').count(),1);
+  await p.locator('#arCompare').selectOption('periodic');assert.deepEqual(await dates(),zoom);assert.equal(await p.locator('#arOutput > .wave-scroll').first().innerText(),values);
+  await graph.getByRole('button',{name:'구간 되돌리기'}).click();assert.deepEqual(await dates(),full);
+  await overlay.locator('[data-event-consent]').uncheck();assert.equal(await graph.locator('[data-history-event-marker]').count(),0);assert.equal(await list.locator('button').count(),0);
+  assert.deepEqual(errors,[]);assert.deepEqual(outside,[]);
+ }finally{await b.close();}
+});

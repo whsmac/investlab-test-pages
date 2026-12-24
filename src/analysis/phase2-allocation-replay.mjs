@@ -222,3 +222,14 @@ export function replayAllocationBlocks(history,input,config,feePct){
  });
  return {blocks,included:included.length,summary,stopped,feePct,rising};
 }
+
+// Project existing common replay dates onto the original observed index closes.
+// A strategy return, ETF close, future target, or nearest date is never an index observation.
+export function replayReferenceIndexRows(history,replay,ticker){
+ if(!['NDX','SPX'].includes(ticker))return [];
+ const daily=replay?.strategies?.[0]?.daily,original=history?.series?.[ticker]?.rows;
+ if(!Array.isArray(daily)||!Array.isArray(original))return [];
+ const dates=new Set(daily.map(p=>p.date));
+ return original.filter(p=>dates.has(p.date)&&p.date>=replay.baseDate&&p.date<=replay.end)
+  .map(p=>({date:p.date,close:p.close})).sort((a,b)=>a.date.localeCompare(b.date));
+}

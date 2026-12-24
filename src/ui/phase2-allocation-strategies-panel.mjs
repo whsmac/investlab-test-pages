@@ -2,8 +2,10 @@ import {researchIndexLabel} from './phase2-research-display.mjs';
 import {instruments,compareStressWindows,publishedFx,attachSessionCoverage} from '../analysis/phase2-history-stress.mjs';
 import {setAllocationPreview} from './phase2-quarter-alternatives.mjs';
 import {mountEventRange} from './phase2-event-range-chart.mjs';
+import {drawTrackerChart,updateTrackerHistoricalEvents} from './pilot-tracker-chart.mjs';
+import {readLongHistoricalEvents,openLongHistoricalEvent,subscribeLongHistoricalEvents} from './phase2-long-price-context.mjs';
 import {rankStrategyOutcomes} from '../simulator/strategy-outcome-ranking.mjs';
-import {replayAllocationBlocks,replayAllocation,replayAllocationPeriods,allocationTradeoff} from '../analysis/phase2-allocation-replay.mjs';
+import {replayAllocationBlocks,replayAllocation,replayAllocationPeriods,allocationTradeoff,replayReferenceIndexRows} from '../analysis/phase2-allocation-replay.mjs';
 import {compareAllocationThresholds,describeMixedAllocation,describeCashReserveFormation,RISK_STATES} from '../analysis/phase2-allocation-strategies.mjs';
 import {PATH_ASSETS,PATH_SCENARIOS,portfolioPathMonths} from '../analysis/phase2-portfolio-paths.mjs';
 import {readPortfolioPathInputs} from './phase2-portfolio-paths-panel.mjs';
@@ -126,10 +128,11 @@ function renderPeriods(root,periods,input,fee){
  for(const p of ready)add(root,'p',p.months+'개월 조정일 · '+p.checkpoints.join(' / '));
 }
 const out=add(replay,'div');out.id='arOutput';out.setAttribute('role','status');
-let generation=0;
+let generation=0,refreshReplayEventOverlay=null;
+subscribeLongHistoricalEvents(()=>refreshReplayEventOverlay?.());
 function invalidateReplay(event){
  if(event&&!sharedAllocationInputs.has(event.target.id)&&![file,date,term].includes(event.target))return;
- generation++;out.replaceChildren();
+ generation++;refreshReplayEventOverlay=null;out.replaceChildren();
 }
 for(const event of ['input','change'])$('portfolioPaths').addEventListener(event,invalidateReplay);
 for(const id of ['lsClear','ppClear','asClear'])$(id).addEventListener('click',()=>{invalidateReplay();file.value='';date.value='';term.value='3';});
@@ -179,7 +182,27 @@ async function calculateReplay(all){
   drawTable();sort.onchange=drawTable;
   const choice=add(add(out,'label','장기보유와 비교할 전략 '),'select');choice.id='arCompare';
   for(const s of r.strategies.slice(1))add(choice,'option',labels[s.strategy]).value=s.strategy;
+  const reference=add(out,'details');reference.id='arEventReference';
+  add(reference,'summary','기존 시장 사건 참고');
+  add(reference,'p','시장 사건은 선택 지수의 실제 공통 관측일에만 표시합니다. 전략 수익률 또는 거래의 원인이라는 뜻이 아닙니다. 위 기존 사건 연구자료의 이용조건·유형·표시 설정을 공유합니다.');
+  const index=add(add(reference,'label','참고 사건 지수 '),'select');index.id='arEventIndex';
+  for(const ticker of ['NDX','SPX'])add(index,'option',researchIndexLabel(ticker)).value=ticker;
+  const eventStatus=add(reference,'p');eventStatus.id='arEventStatus';eventStatus.setAttribute('role','status');
+  const eventList=add(reference,'div');eventList.id='arEventList';
   const chart=add(out,'div');chart.id='arChart';
+  const referenceRows=Object.fromEntries(['NDX','SPX'].map(ticker=>[ticker,replayReferenceIndexRows(history,r,ticker)]));
+  let eventContext={markers:[]};
+  const openEvent=(e,group)=>openLongHistoricalEvent(e,group);
+  function updateEvents(){
+   if(current!==generation||!chart.isConnected)return;
+   eventContext=readLongHistoricalEvents(index.value,referenceRows[index.value],r.end);
+   eventList.replaceChildren();
+   eventStatus.textContent=eventContext.packetCount?researchIndexLabel(index.value)+' · 조회기간 내 '+eventContext.total+'건 · 표시 후보 '+eventContext.markers.length+'건 (현재 그래프 확대와는 별도) · 최초 가용성·원인 미검증':'위 기존 시장 이벤트 연구자료를 연결하세요. 추가 데이터 수집 없음.';
+   if(eventContext.nextDate)add(eventList,'p','다음 목록은 위 사건 표시 시작일 '+eventContext.nextDate+'부터 조회하세요.');
+   for(const e of eventContext.events){const line=add(eventList,'p',e.date+' · '+e.id+(e.observed===null?' · 공통 종가 없음, 그래프 미표시':''));const button=add(line,'button','동일 사건 상세');button.type='button';button.dataset.arEventKey=e.key;button.onclick=()=>openEvent(e,[e]);}
+   updateTrackerHistoricalEvents(chart.querySelector('.event-range-surface'),eventContext.markers,openEvent);
+  }
+  refreshReplayEventOverlay=updateEvents;index.onchange=updateEvents;updateEvents();
   const breakdown=add(out,'details');breakdown.id='arAttribution';
   add(breakdown,'summary','장기보유와 평가액이 달라진 이유');
   add(breakdown,'p','매 구간 시작 시 보유액 차이에 해당 자산 등락률을 곱했습니다. 이익 차이에서 직접 비용 차이를 한 번만 뺍니다. 비용 때문에 달라진 보유액도 다음 구간에 반영됩니다.');
@@ -198,7 +221,7 @@ async function calculateReplay(all){
    for(const p of a.periods)explain(p.from+' ~ '+p.through,p.assets,p.fee,p.delta);
    const series=[{key:'hold',label:'장기보유 %'},{key:selected.strategy,label:labels[selected.strategy]+' %'}];
    if(rangeControl)rangeControl.setVisibleSeries(series);
-   else rangeControl=mountEventRange(chart,points,series,{title:'장기보유와 전략별 누적 수익률',researchDates:true,digits:2},{description:'화면에서 보는 구간만 바뀝니다. 수익률은 최초 시작일 기준이며 전략별 거래·비용·순차액은 그대로입니다.'});
+   else rangeControl=mountEventRange(chart,points,series,{title:'장기보유와 전략별 누적 수익률',researchDates:true,digits:2},{description:'화면에서 보는 구간만 바뀝니다. 수익률은 최초 시작일 기준이며 전략별 거래·비용·순차액은 그대로입니다.',renderChart:(target,visible,series,options)=>drawTrackerChart(target,visible,series,{...options,historicalEvents:eventContext.markers,onHistoricalEventSelect:openEvent})});
   }
   draw();choice.onchange=draw;
   add(out,'p','낙폭 완화가 음수이면 장기보유보다 더 크게 하락했습니다. 상승 포기액은 장기보유 이익 중 얻지 못한 부분입니다. 시작일과 조정일은 가상 비용 차감 후 평가합니다.');

@@ -226,3 +226,15 @@ test('final-day only threshold cannot cause a prior trade',()=>{
  const h=repeated();h.series.NDX.rows[10].close=100;h.series.NDX.rows[90].close=80;
  const r=run(h);assert.ok(r.dipReview.every(x=>x.firstDaily===r.end&&x.execution===null));
 });
+
+import {replayReferenceIndexRows} from '../src/analysis/phase2-allocation-replay.mjs';
+test('replay event references project original index closes only on unchanged common replay dates',()=>{
+ const f=fixture(),r=run(f),dates=r.strategies[0].daily.map(p=>p.date),a=replayReferenceIndexRows(f,r,'NDX'),b=replayReferenceIndexRows(f,r,'SPX');
+ assert.deepEqual(a.map(p=>p.date),dates);assert.deepEqual(b.map(p=>p.date),dates);
+ assert.equal(a.find(p=>p.date==='2024-02-10').close,50);
+ assert.equal(b.find(p=>p.date==='2024-02-10').close,100);
+ assert.equal(a.at(-1).date,r.end);assert.equal(a.at(-1).close,120);
+ assert.deepEqual(replayReferenceIndexRows(f,r,'TQQQ'),[]);
+ assert.deepEqual(replayReferenceIndexRows(f,r,'cash'),[]);
+ const actual=JSON.stringify(r);replayReferenceIndexRows(f,r,'NDX');assert.equal(JSON.stringify(r),actual);
+});

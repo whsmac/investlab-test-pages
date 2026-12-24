@@ -8,12 +8,13 @@ import {institutionDistanceHistory,buildLongHistoryView,reviewLongHistoryForecas
 import {parseManualEventCsv} from '../analysis/phase2-manual-event-csv.mjs';
 import {calendarRangeRows,mountEventRange} from './phase2-event-range-chart.mjs';
 import {researchDateTicks} from './phase2-date-axis.mjs';
-import {setCaseInput,updateLongResearchPriceContext} from './phase2-long-price-context.mjs';
+import {setCaseInput,updateLongResearchPriceContext,registerLongHistoricalEvents,notifyLongHistoricalEvents} from './phase2-long-price-context.mjs';
 const $=id=>document.getElementById(id),ns='http://www.w3.org/2000/svg';
 const labels={optimistic:'낙관',base:'기준',pessimistic:'비관'},colors={optimistic:'#61d7a8',base:'#e9b66e',pessimistic:'#f38b9e'};
 const el=(tag,attrs={},value)=>{const n=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));if(value!==undefined)n.textContent=value;return n;};
 const fmt=v=>Number.isFinite(v)?v.toLocaleString('ko-KR',{maximumFractionDigits:2}):'미확인';
-let history=null,scenario=null,loadId=0,forecastPacket=null,forecastLoad=0;const eventConsumers=new Set(),historicalEvents=mountHistoricalEventOverlay($('longEventOverlay'),()=>{render();for(const notify of eventConsumers)notify();});
+let history=null,scenario=null,loadId=0,forecastPacket=null,forecastLoad=0;const eventConsumers=new Set(),historicalEvents=mountHistoricalEventOverlay($('longEventOverlay'),()=>{render();for(const notify of eventConsumers)notify();notifyLongHistoricalEvents();});
+registerLongHistoricalEvents((ticker,rows,cutoff)=>historicalEvents.readContext(ticker,rows,cutoff),(event,group)=>historicalEvents.openPopup(event,group));
 const expandedRoot=document.createElement('div');expandedRoot.id='longExpandedEventOverlay';$('longEventOverlay').after(expandedRoot);const expandedCandidates=mountExpandedCandidateHistoryOverlay(expandedRoot,()=>{render();for(const notify of eventConsumers)notify();});
 // Same in-memory anchor consent and filters, but independent date scope for additional local charts.
 export function readLongResearchEventContext(ticker,rows,cutoff){return historicalEvents.readContext(ticker,rows,cutoff);}
@@ -64,6 +65,9 @@ function showInstitutionRevisions(r){
  const choices=add(revisionRoot,'div');choices.className='revision-choices';
  const status=add(revisionRoot,'p');status.setAttribute('role','status');
  const surface=add(revisionRoot,'div');surface.id='lhInstitutionRevisionChart';
+ const eventStatus=add(revisionRoot,'p');eventStatus.id='lhInstitutionRevisionEventStatus';eventStatus.setAttribute('role','status');
+ const referenceRows=r.observedSegments.flat().map(p=>({date:p.date,close:p.value}));
+ const revisionEvents=historicalEvents.readContext(r.ticker,referenceRows,r.end);
  const overview=add(revisionRoot,'div');overview.className='wave-scroll revision-overview';
  const wrap=add(revisionRoot,'div');wrap.className='wave-scroll';
  const inputMap=new Map();
@@ -86,8 +90,11 @@ function showInstitutionRevisions(r){
    const path=seg=>seg.map((p,i)=>(i?'L':'M')+x(p.date)+' '+y(p.value)).join(' ');
    for(const seg of r.observedSegments){if(seg.length===1)svg.append(el('circle',{cx:x(seg[0].date),cy:y(seg[0].value),r:2.6,fill:'#80b6ff','data-lh-revision-market-point':seg[0].date}));else svg.append(el('path',{d:path(seg),fill:'none',stroke:'#80b6ff','stroke-width':1.6,'data-lh-revision-market-path':'true'}));}
    for(const g of selected)for(const seg of g.segments){const color=colors.get(g.id);if(seg.length>1)svg.append(el('path',{d:path(seg),fill:'none',stroke:color,'stroke-dasharray':'4 3','stroke-width':1.5,'data-lh-revision-guide':g.id}));for(const p of seg){const c=el('circle',{cx:x(p.date),cy:y(p.value),r:3.5,fill:color,stroke:'#182234','stroke-width':.8,'data-lh-revision-point':p.id,'data-lh-revision-published':p.publishedAt});c.append(el('title',{},g.institution+' · '+p.publishedAt+' · 목표 '+fmt(p.value)));svg.append(c);}}
+   const layer=el('g',{'data-lh-revision-event-layer':''});svg.append(layer);
+   drawHistoricalEventMarkers(layer,revisionEvents.markers??[],x,t,h-b,(e,group)=>historicalEvents.openPopup(e,group));
    surface.append(svg);
   }else surface.textContent='표시 가능한 관측·전망점 없음';
+  eventStatus.textContent=revisionEvents.packetCount?'동일 지수 · 시장 관측점의 사건 후보 '+(revisionEvents.markers?.length??0)+'건 표시 · 전망 발표 또는 수정의 원인 미검증':'기존 사건 연구자료 미연결 · 위 사건 표시 조건을 공유합니다.';
   if(!selected.length)return;
   const brief=add(overview,'table'),briefHead=add(add(brief,'thead'),'tr'),briefBody=add(brief,'tbody');add(brief,'caption','기관별 최초·최종 전망과 동일 목표일 종가');
   for(const h of ['기관 / 그룹','최초 제공 전망','최종 제공 전망','목표일 종가'])add(briefHead,'th',h);
