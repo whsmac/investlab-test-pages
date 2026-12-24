@@ -176,3 +176,26 @@ test('photo header preflight requires real PNG/JPEG signature and bounds raster 
  assert.throws(()=>inspectResearchPhoto(png,'image/gif'));
  assert.equal(boundedPhotoDimensions(12001,1),false);assert.equal(boundedPhotoDimensions(6000,5000),true);
 });
+
+import {inspectPrivatePdf,privatePdfReference,readPrivatePdfReferences,appendPrivatePdfReference} from '../src/analysis/knowledge-pdf-reference.mjs';
+test('private PDF identity only: same-byte renamed original matches, changed bytes do not, canonical reference preserves existing body',async()=>{
+ const bytes='%PDF-1.7\nsynthetic original';
+ const a=await inspectPrivatePdf(new File([bytes],'original.pdf',{type:'application/pdf'}));
+ const b=await inspectPrivatePdf(new File([bytes],'renamed.PDF',{type:''}));
+ assert.deepEqual(a,b);assert.equal(a.sha256.length,64);assert.equal(a.size,bytes.length);
+ assert.notEqual((await inspectPrivatePdf(new File([bytes+'!'],'other.pdf',{type:'application/pdf'}))).sha256,a.sha256);
+ await assert.rejects(()=>inspectPrivatePdf(new File(['invalid'],'bad.pdf',{type:'application/pdf'})));
+ await assert.rejects(()=>inspectPrivatePdf(new File([bytes],'bad.txt',{type:'application/pdf'})));
+ await assert.rejects(()=>inspectPrivatePdf(new File([bytes],'bad.pdf',{type:'image/jpeg'})));
+ const line=privatePdfReference(a),body=appendPrivatePdfReference('연구 내용',a);
+ assert.equal(body,'연구 내용\n'+line);assert.deepEqual(readPrivatePdfReferences(body),[a]);assert.equal(appendPrivatePdfReference(body,a),body);
+ assert.equal(appendPrivatePdfReference('',a),'PDF 연구자료\n'+line);
+ assert.equal(appendPrivatePdfReference('x'.repeat(5000),a),null);
+ assert.equal(appendPrivatePdfReference(body,{...a,size:a.size+1}),null);
+ assert.equal(readPrivatePdfReferences(body+'\n'+line),null);
+ assert.equal(readPrivatePdfReferences('PDF 원본 지문: invalid'),null);
+ assert.equal(readPrivatePdfReferences(' PDF 원본 지문: '+a.sha256+' / '+a.size+' bytes'),null);
+ assert.doesNotMatch(body,/original\.pdf|synthetic original/);
+ let three=body;for(const c of ['b','c'])three=appendPrivatePdfReference(three,{sha256:c.repeat(64),size:1});
+ assert.equal(readPrivatePdfReferences(three).length,3);assert.equal(appendPrivatePdfReference(three,{sha256:'d'.repeat(64),size:1}),null);
+});

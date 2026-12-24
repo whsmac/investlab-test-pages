@@ -100,3 +100,30 @@ test('private forecast research explicitly connects coordinates and exact local 
   assert.equal(await p.evaluate(()=>sessionStorage.length+localStorage.length),0);assert.ok(requests.every(u=>u.startsWith(origin+'/')&&!u.includes('forecasta')&&!u.includes('forecastb')));assert.deepEqual(errors,[]);
  }finally{await b.close();}
 });
+
+test('private PDF original and declared identity stay local, reattachment rejects mismatched bytes',async()=>{
+ const b=await chromium.launch();try{
+  const c=await b.newContext({viewport:{width:390,height:850},serviceWorkers:'block',acceptDownloads:true});
+  const errors=[],outside=[];const origin='https://research.invalid',root=path.resolve('.');
+  await c.route('**/*',async q=>{const u=new URL(q.request().url());if(u.origin!==origin||q.request().method()!=='GET'){outside.push(u.href);return q.abort();}const f=path.resolve(root,u.pathname.slice(1));if(!f.startsWith(root+path.sep))return q.abort();try{return q.fulfill({body:await readFile(f),contentType:f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.css')?'text/css':f.endsWith('.json')?'application/json':'text/javascript; charset=utf-8'});}catch{return q.fulfill({status:404,body:'missing'});}});
+  const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto(origin+'/knowledge-center.html');
+  const pdf=p.locator('#privatePdfPicker'),body=p.locator('#quickDraftBody'),bytes=Buffer.from('%PDF-1.7\nprivate synthetic bytes'),file=(name,buffer=bytes)=>({name,mimeType:'application/pdf',buffer});
+  await pdf.locator('summary').click();const input=pdf.locator('input[type=file]');assert.equal(await input.isDisabled(),true);await pdf.locator('input[type=checkbox]').check();
+  await body.fill('합성 연구');await input.setInputFiles(file('private-original.pdf'));await p.waitForFunction(()=>document.querySelector('#privatePdfStatus').textContent.includes('원본 지문을 연결했습니다'));
+  const text=await body.inputValue();assert.match(text,/합성 연구\nPDF 원본 지문: [0-9a-f]{64} \/ \d+ bytes/);assert.doesNotMatch(text,/private-original|private synthetic bytes/);
+  await p.locator('#quickDraftForm button[type=submit]').click();assert.equal(await p.locator('#results article').count(),1);
+  const detail=p.locator('#privatePdfDetail');assert.match(await detail.innerText(),/원본 연결됨: private-original.pdf/);
+  const down=p.waitForEvent('download');await detail.getByRole('button',{name:'연결한 원본 PDF 저장'}).click();const original=await down;assert.equal(original.suggestedFilename(),'private-original.pdf');assert.deepEqual(await readFile(await original.path()),bytes);
+  await p.locator('#backupConsent').check();const saved=p.waitForEvent('download');await p.locator('#backupSave').click();const backup=await saved;const raw=await readFile(await backup.path(),'utf8');assert.match(raw,/PDF 원본 지문/);assert.doesNotMatch(raw,/private-original|private synthetic bytes/);
+  p.once('dialog',d=>d.accept());await p.locator('#clearAll').click();await p.locator('#restoreConsent').check();await p.locator('#backupFile').setInputFiles({name:'backup.json',mimeType:'application/json',buffer:Buffer.from(raw)});await p.waitForFunction(()=>document.querySelectorAll('#results article').length===1);
+  await p.locator('#results article button').click();assert.match(await detail.innerText(),/원본 미연결/);
+  await detail.locator('input[type=checkbox]').check();await detail.locator('input[type=file]').setInputFiles(file('wrong.pdf',Buffer.from('%PDF-1.7\nwrong')));await detail.getByText(/지문 또는 크기가 다릅니다/).waitFor();
+  await detail.locator('input[type=file]').setInputFiles(file('renamed.pdf'));await detail.getByText('원본 연결됨: renamed.pdf').waitFor();p.once('dialog',d=>d.accept());await detail.getByRole('button',{name:'원본 연결 해제 · 지문 유지'}).click();assert.match(await detail.innerText(),/원본 미연결/);assert.match(await p.locator('#selectedBody').innerText(),/PDF 원본 지문/);
+  assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);assert.equal(await p.evaluate(()=>localStorage.length+sessionStorage.length),0);
+  p.once('dialog',d=>d.accept());await p.locator('#clearAll').click();
+  await p.goto(origin+'/market-research-overview.html');await p.getByRole('button',{name:'간편 입력',exact:true}).click();
+  const pop=p.locator('dialog.phase2-inline-research'),picker=pop.locator('#privatePdfPicker');await picker.locator('summary').click();await picker.locator('input[type=checkbox]').check();await picker.locator('input[type=file]').setInputFiles(file('inline.pdf'));
+  await picker.getByText(/원본 지문을 연결했습니다/).waitFor();await pop.getByRole('button',{name:'비공개 초안 등록'}).click();await pop.locator('[data-list] details').first().locator('summary').click();assert.match(await pop.locator('[data-list]').innerText(),/원본 연결됨: inline.pdf/);
+  assert.deepEqual(errors,[]);assert.deepEqual(outside,[]);
+ }finally{await b.close();}
+});
