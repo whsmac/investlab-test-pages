@@ -1,4 +1,5 @@
-// Same local record and backup format as the knowledge center. No automatic persistence.
+// Same local record and backup format as the knowledge center; explicit tab-local draft opt-in.
+import {mountQuickSessionDraft} from './quick-session-draft-panel.mjs';
 import {saveQuickDraft} from '../analysis/knowledge-drafts.mjs';
 import {exportBackup,exportQuickRecovery,restoreQuickRecovery,MAX_QUICK_RECOVERY_BYTES} from '../analysis/knowledge-backup.mjs';
 
@@ -10,7 +11,7 @@ export function attachInlineResearch(trigger){
  dialog.innerHTML=`
   <button type="button" data-close>닫기</button>
   <h2 id="inlineResearchTitle">간편 연구자료 등록</h2>
-  <p>현재 화면에만 남습니다. 화면 이동·새로고침 전에 등록한 글을 파일로 보관하세요. 계좌정보와 비밀번호는 입력하지 마세요.</p>
+  <p>등록한 글은 현재 화면에만 남으므로 화면 이동·새로고침 전에 파일로 보관하세요. 계좌정보와 비밀번호는 입력하지 마세요.</p>
   <label for="inlineResearchBody">연구 내용 (최대 5,000자)</label>
   <textarea id="inlineResearchBody" autocomplete="off" spellcheck="false" rows="5"></textarea>
   <button type="button" data-add>비공개 초안 등록</button>
@@ -70,21 +71,23 @@ export function attachInlineResearch(trigger){
    if(selected.size>MAX_QUICK_RECOVERY_BYTES)throw Error();
    const raw=new TextDecoder('utf-8',{fatal:true}).decode(await selected.arrayBuffer());
    if(token!==epoch||!dialog.open||!panel.open||!allow.checked||composing)return;
-   body.value=restoreQuickRecovery(raw,body.value,{consent:true});
+   body.value=restoreQuickRecovery(raw,body.value,{consent:true});session.sync();
    allow.checked=false;cancelRead();note.textContent='본문 복원 완료 · 아직 등록하지 않았습니다.';
    body.focus();
   }catch{
    if(token===epoch)note.textContent='작성내용 파일을 열 수 없습니다. 임시 저장한 JSON 파일을 다시 선택하세요.';
   }
  };
- const clear=()=>{
-  records=[];body.value='';composing=false;status.textContent='';
-  list.replaceChildren();get('section').hidden=true;reset();
+ const session=mountQuickSessionDraft(body,{onRestore:()=>{allow.checked=false;cancelRead();}});
+ const clear=(discard=true)=>{
+  records=[];body.value='';
+  const erased=!discard||session.discard();composing=false;status.textContent='';
+  list.replaceChildren();get('section').hidden=true;reset();return erased;
  };
  trigger.setAttribute('aria-haspopup','dialog');
  trigger.onclick=()=>{
   if(!dialog.isConnected)document.body.append(dialog);
-  reset();dialog.showModal();dialog.scrollTop=0;body.focus();
+  reset();session.refresh();dialog.showModal();dialog.scrollTop=0;body.focus();
  };
  get('[data-close]').onclick=()=>dialog.close();
  dialog.onclose=()=>{if(!dialog.open){reset();composing=false;dialog.remove();}};
@@ -99,7 +102,7 @@ export function attachInlineResearch(trigger){
    const title=document.createElement('summary'),text=document.createElement('p');
    title.textContent=record.title;text.textContent=record.body;
    entry.append(title,text);list.prepend(entry);get('section').hidden=false;
-   body.value='';reset();status.textContent=records.length+'건 등록 · 미검증 · 서버 전송 없음';
+   body.value='';const erased=session.finish();reset();status.textContent=records.length+'건 등록 · 미검증 · 서버 전송 없음'+(erased?'':' · 임시 저장본 삭제 실패');
   }catch(error){status.textContent=error.message;}
  };
  consent.onchange=()=>{download.disabled=!consent.checked;};
@@ -113,10 +116,10 @@ export function attachInlineResearch(trigger){
  };
  get('[data-clear]').onclick=()=>{
   if(!confirm('이 화면의 작성 중인 글과 등록한 글을 모두 지울까요?'))return;
-  clear();status.textContent='이 화면의 글을 지웠습니다.';body.focus();
+  const erased=clear();status.textContent=erased?'이 화면의 글을 지웠습니다.':'현재 입력은 지웠으나 임시 저장본 삭제에 실패했습니다.';body.focus();
  };
  window.addEventListener('beforeunload',event=>{
-  if(records.length||body.value.trim()){event.preventDefault();event.returnValue=true;}
+  if(records.length||(body.value!==''&&!session.hasSavedCurrent())){event.preventDefault();event.returnValue=true;}
  });
- window.addEventListener('pagehide',()=>{dialog.close();clear();dialog.remove();});
+ window.addEventListener('pagehide',()=>{session.preserveOnExit();dialog.close();clear(false);dialog.remove();});
 }

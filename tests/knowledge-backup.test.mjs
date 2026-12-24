@@ -20,3 +20,51 @@ test('unfinished quick entry file preserves exact text, explicit consent, empty 
 });
 
 test('unfinished detailed form preserves partial fields without registering or importing revision identity',()=>{const draft={...d,title:'',body:'  작성 중\\n ',sourceUrl:'https://',publishedDate:'2024-02-29',tickers:['SPX','NDX']};const raw=exportDetailRecovery(draft,opts);assert.deepEqual(restoreDetailRecovery(raw,{...opts,empty:true}),draft);assert.throws(()=>exportDetailRecovery(draft));assert.throws(()=>restoreDetailRecovery(raw,opts));assert.throws(()=>restoreDetailRecovery(raw,{empty:true}));for(const patch of [{id:'old'},{visibility:'public'},{modelEligible:true},{tickers:['NDX','NDX']},{publishedDate:'2024-02-30'},{body:'x'.repeat(5001)}])assert.throws(()=>restoreDetailRecovery(JSON.stringify({...JSON.parse(raw),draft:{...draft,...patch}}),{...opts,empty:true}));assert.throws(()=>restoreDetailRecovery(' '.repeat(MAX_DETAIL_RECOVERY_BYTES+1),{...opts,empty:true}));});
+
+import {readQuickSession,writeQuickSession,discardQuickSession,QUICK_SESSION_TTL_MS} from '../src/analysis/quick-session-draft.mjs';
+function tabStorage(){
+ const items=new Map();
+ return {items,getItem:k=>items.get(k)??null,setItem:(k,v)=>items.set(k,v),removeItem:k=>items.delete(k)};
+}
+const scope='/investlab-test-pages/knowledge-center.html',other='/investlab-test-pages/model-review.html',stamp=100000000;
+const saveOptions={consent:true,now:stamp};
+test('tab draft opt-in keeps only one exact standalone body per page and does not alter unrelated storage',()=>{
+ const storage=tabStorage();storage.setItem('other','unchanged');
+ assert.equal(writeQuickSession(storage,scope,'합성 본문').status,'not-consented');
+ assert.deepEqual(readQuickSession(storage,scope,stamp),{status:'empty'});
+ const body='  합성 본문\n한글  ';
+ assert.equal(writeQuickSession(storage,scope,body,saveOptions).status,'saved');
+ assert.deepEqual(readQuickSession(storage,scope,stamp),{status:'available',body});
+ assert.deepEqual(readQuickSession(storage,other,stamp),{status:'empty'});
+ assert.equal(writeQuickSession(storage,other,'다른 본문',saveOptions).status,'saved');
+ assert.equal(discardQuickSession(storage,scope).status,'empty');
+ assert.equal(readQuickSession(storage,other,stamp).body,'다른 본문');
+ assert.equal(storage.getItem('other'),'unchanged');
+});
+test('expired, future, malformed, wrong-scope and extra-field tab drafts fail closed',()=>{
+ const storage=tabStorage();
+ const put=()=>{writeQuickSession(storage,scope,'원문',saveOptions);return [...storage.items.keys()][0];};
+ let key=put();
+ assert.equal(readQuickSession(storage,scope,stamp+QUICK_SESSION_TTL_MS-1).body,'원문');
+ assert.equal(readQuickSession(storage,scope,stamp+QUICK_SESSION_TTL_MS).status,'expired');
+ assert.equal(storage.items.size,0);
+ key=put();assert.equal(readQuickSession(storage,scope,stamp-1).status,'invalid');
+ for(const mutate of [()=>'{',raw=>JSON.stringify({...JSON.parse(raw),scope:other}),raw=>JSON.stringify({...JSON.parse(raw),visibility:'public'}),raw=>JSON.stringify({...JSON.parse(raw),raw:'{}'})]){
+  key=put();storage.setItem(key,mutate(storage.getItem(key)));
+  assert.equal(readQuickSession(storage,scope,stamp).status,'invalid');assert.equal(storage.items.size,0);
+ }
+});
+test('invalid current text preserves last valid draft; empty editor erases it; storage failure is explicit',()=>{
+ const storage=tabStorage();
+ writeQuickSession(storage,scope,'이전 본문',saveOptions);
+ for(const body of [' ','x'.repeat(5001)])assert.equal(writeQuickSession(storage,scope,body,saveOptions).status,'invalid');
+ assert.equal(readQuickSession(storage,scope,stamp).body,'이전 본문');
+ assert.equal(writeQuickSession(storage,scope,'',saveOptions).status,'empty');
+ assert.equal(storage.items.size,0);
+ const denied={getItem(){throw Error()},setItem(){throw Error()},removeItem(){throw Error()}};
+ assert.equal(writeQuickSession(denied,scope,'본문',saveOptions).status,'unavailable');
+ assert.equal(readQuickSession(denied,scope,stamp).status,'unavailable');
+ assert.equal(discardQuickSession(denied,scope).status,'unavailable');
+ assert.equal(writeQuickSession(storage,scope+'?id=private','본문',saveOptions).status,'unavailable');
+ assert.equal(storage.items.size,0);
+});

@@ -136,3 +136,54 @@ async function inlineEntry(p,width,page){
  await dialog.locator('[data-close]').tap();
  await dialog.waitFor({state:'detached'});
 }
+
+test('opt-in unfinished text survives same-tab reload only in its own page; registration and routing remain explicit',async()=>{
+ const b=await chromium.launch();try{
+  const c=await b.newContext({viewport:{width:390,height:850},serviceWorkers:'block'});
+  const origin='https://research.invalid',root=path.resolve('.'),outside=[],errors=[];
+  await c.route('**/*',async q=>{
+   const u=new URL(q.request().url());
+   if(u.origin!==origin||q.request().method()!=='GET'){outside.push(u.href);return q.abort();}
+   const f=path.resolve(root,u.pathname.slice(1));
+   if(!f.startsWith(root+path.sep))return q.abort();
+   try{return q.fulfill({body:await readFile(f),contentType:f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.css')?'text/css; charset=utf-8':f.endsWith('.json')?'application/json':'text/javascript; charset=utf-8'});}catch{return q.fulfill({status:404,body:'missing'});}
+  });
+  const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));
+  const readStorage=()=>p.evaluate(()=>({session:sessionStorage.length,local:localStorage.length}));
+  const inline=async()=>{if(await p.locator('.phase2-nav a').first().isHidden())await p.locator('#eventMarketMenuToggle').click();await p.getByRole('button',{name:'간편 입력',exact:true}).click();const d=p.locator('dialog.phase2-inline-research');await d.waitFor();return d;};
+  const open=async root=>{const panel=root.locator('[data-session-draft]');if(!await panel.evaluate(x=>x.open))await panel.locator('summary').click();return panel;};
+  const url=origin+'/market-research-overview.html';
+  await p.goto(url);
+  let d=await inline(),panel=await open(d),body=d.locator('textarea');
+  await body.fill('동의하지 않은 합성 본문');
+  assert.deepEqual(await readStorage(),{session:0,local:0});
+  await panel.locator('input').check();await body.fill('합성 본문\n  복원 확인');
+  assert.deepEqual(await readStorage(),{session:1,local:0});
+  await p.reload();d=await inline();panel=await open(d);body=d.locator('textarea');
+  assert.equal(await body.inputValue(),'');assert.equal(await panel.locator('input').isDisabled(),true);
+  await panel.locator('[data-restore-session]').click();
+  assert.equal(await body.inputValue(),'합성 본문\n  복원 확인');
+  assert.equal(await d.locator('section details').count(),0);
+  assert.deepEqual(await readStorage(),{session:0,local:0});
+  await panel.locator('input').check();await panel.locator('input').uncheck();
+  assert.equal(await body.inputValue(),'합성 본문\n  복원 확인');
+  assert.deepEqual(await readStorage(),{session:0,local:0});
+  await panel.locator('input').check();await p.goto(origin+'/model-review.html');
+  d=await inline();panel=await open(d);assert.equal(await panel.locator('[data-restore-session]').isDisabled(),true);
+  await p.goto(url);d=await inline();panel=await open(d);
+  await panel.locator('[data-erase-session]').click();assert.deepEqual(await readStorage(),{session:0,local:0});
+  await p.goto(origin+'/knowledge-center.html');
+  const quick=p.locator('#quickResearchEntry');panel=await open(quick);body=quick.locator('#quickDraftBody');
+  await panel.locator('input').check();await body.fill('독립 연구 초안');
+  await p.reload();panel=await open(quick);
+  assert.equal(await body.inputValue(),'');await panel.locator('[data-restore-session]').click();
+  assert.equal(await body.inputValue(),'독립 연구 초안');assert.equal(await p.locator('#results article').count(),0);
+  await panel.locator('input').check();await quick.locator('#quickRoute').selectOption({index:1});
+  assert.equal(await panel.locator('input').isDisabled(),true);assert.equal(await body.inputValue(),'독립 연구 초안');
+  assert.deepEqual(await readStorage(),{session:0,local:0});
+  await quick.locator('#quickRoute').selectOption('');await panel.locator('input').check();
+  await quick.locator('button[type=submit]').click();
+  assert.equal(await p.locator('#results article').count(),1);assert.deepEqual(await readStorage(),{session:0,local:0});
+  assert.deepEqual(outside,[]);assert.deepEqual(errors,[]);
+ }finally{await b.close();}
+});

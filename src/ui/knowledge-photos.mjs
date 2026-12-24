@@ -1,5 +1,5 @@
 // Private previews only. Keep pixels out of records, exports and AI requests.
-export function mountKnowledgePhotos(body,detail,isBusy){
+export function mountKnowledgePhotos(body,detail,isBusy,onStateChange=()=>{}){
  const make=(tag,text='')=>{const el=document.createElement(tag);el.textContent=text;return el;};
  const box=make('details'),pending=make('div'),selected=make('div'),status=make('p');
  box.id='quickPhotos';selected.id='selectedPhotos';status.id='photoStatus';status.setAttribute('role','status');
@@ -17,7 +17,7 @@ export function mountKnowledgePhotos(body,detail,isBusy){
    remove.onclick=()=>{queue.splice(i,1);render();};
    pending.append(photo,remove);
   });
-  status.textContent=queue.length+'장 선택 · 탭에 등록한 사진 '+total+'장';
+  status.textContent=queue.length+'장 선택 · 탭에 등록한 사진 '+total+'장';onStateChange();
  }
  async function add(files){
   if(!files.length)return;
@@ -27,7 +27,7 @@ export function mountKnowledgePhotos(body,detail,isBusy){
    status.textContent='사진은 글당 4장, 탭 전체 12장까지 선택할 수 있습니다. 기존 선택은 유지했습니다.';return;
   }
   const token=++generation,batch=[];
-  loading=true;status.textContent='사진 확인 중';
+  loading=true;status.textContent='사진 확인 중';onStateChange();
   try{
    for(const f of files){
     if(!['image/png','image/jpeg'].includes(f.type)||!f.size||f.size>8000000)throw Error();
@@ -46,7 +46,7 @@ export function mountKnowledgePhotos(body,detail,isBusy){
    queue.push(...batch);render();
   }catch{
    if(token===generation)status.textContent='이번 선택을 추가하지 못했습니다. 기존 선택은 유지했습니다. 8MB 이하 PNG·JPEG로 다시 시도하세요.';
-  }finally{if(token===generation)loading=false;}
+  }finally{if(token===generation){loading=false;onStateChange();}}
  }
  for(const camera of [false,true]){
   const label=make('label',camera?'카메라로 촬영':'사진 여러 장 선택');
