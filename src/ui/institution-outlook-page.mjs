@@ -221,7 +221,9 @@ function renderHistory(opts,page=0){
   if(numeric.length){
    // One point per supplied numeric publication; x is publication time, never future price path.
    const utcDay=e=>new Date(Date.parse(e.record.publishedAt)).toISOString().slice(0,10);
+   let selectedRevisionId=null; // only the current chart and supplied record scope
    function renderRevisionWindow(surface,numeric,from=null,to=null){
+   if(!numeric.some(e=>e.record.id===selectedRevisionId))selectedRevisionId=null;
    revisionMarkerRefreshers.delete(surface);surface.replaceChildren();const scope=line(surface,'p','그래프 발표 범위 '+(from?from+' ~ '+to+' (UTC) · ':'')+'표시 '+numeric.length+'건 · 전체 이력 및 비교 변경폭 유지');scope.dataset.revisionVisibleCount=String(numeric.length);if(from){scope.dataset.revisionDisplayFrom=from;scope.dataset.revisionDisplayTo=to;}if(!numeric.length){line(surface,'p','표시기간 내 수치 발표 없음');return;}
    const times=numeric.map(e=>Date.parse(e.record.publishedAt)),values=numeric.map(e=>e.record.value),minT=from?Date.parse(from+'T00:00:00Z'):Math.min(...times),maxT=to?Date.parse(to+'T23:59:59.999Z'):Math.max(...times),minV=Math.min(...values),maxV=Math.max(...values);
    const xFor=e=>minT===maxT?240:48+384*(Date.parse(e.record.publishedAt)-minT)/(maxT-minT);
@@ -251,7 +253,7 @@ function renderHistory(opts,page=0){
    const pick=entry=>{
     pointInfo.replaceChildren();
     const d=entry.record;
-    pointInfo.dataset.selectedRevision=d.id;
+    selectedRevisionId=d.id;pointInfo.dataset.selectedRevision=d.id;
     for(const dot of g.querySelectorAll('[data-revision-point]')){
      const selected=dot.dataset.revisionPoint===d.id;
      dot.setAttribute('aria-pressed',String(selected));dot.setAttribute('stroke',selected?'white':'none');
@@ -275,21 +277,23 @@ function renderHistory(opts,page=0){
    const dots=g.querySelectorAll('[data-revision-point]');
    for(const [i,e] of numeric.entries()){
     const d=e.record,dot=dots[i];
-    menu.add(new Option(d.publishedAt+' · '+d.value+' · '+d.id,String(i)));
+    menu.add(new Option(d.publishedAt+' · '+d.value+' · '+d.id,d.id));
     dot.setAttribute('role','button');dot.setAttribute('tabindex','0');dot.setAttribute('aria-pressed','false');
     dot.setAttribute('aria-label',d.publishedAt+' · '+d.id+' · '+d.value+' 상세');
     dot.setAttribute('stroke-width','2');dot.style.cursor='pointer';
-    const selectPoint=()=>{menu.value=String(i);pick(e);};
-    const touch=svg('circle',{cx:xFor(e),cy:yFor(e),r:23,fill:'transparent','aria-hidden':'true'});
+    const selectPoint=()=>{menu.value=d.id;pick(e);};
+    const touch=svg('circle',{cx:xFor(e),cy:yFor(e),r:23,fill:'transparent','aria-hidden':'true','data-revision-hit':d.id});
     touch.style.cursor='pointer';touch.onclick=selectPoint;
     g.insertBefore(touch,dots[0]);dot.onclick=selectPoint;
     dot.onkeydown=ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();selectPoint();}};
    }
-   menu.onchange=()=>{if(menu.value!=='')pick(numeric[Number(menu.value)]);else{
-    pointInfo.replaceChildren();delete pointInfo.dataset.selectedRevision;
+   menu.onchange=()=>{const entry=numeric.find(e=>e.record.id===menu.value);if(entry)pick(entry);else{
+    selectedRevisionId=null;pointInfo.replaceChildren();delete pointInfo.dataset.selectedRevision;
     for(const dot of g.querySelectorAll('[data-revision-point]')){dot.setAttribute('aria-pressed','false');dot.setAttribute('stroke','none');}
    }};
    surface.append(pointInfo);
+   const retained=numeric.find(e=>e.record.id===selectedRevisionId);
+   if(retained){menu.value=retained.record.id;pick(retained);}
    }
    const chartDetails=document.createElement('details');chartDetails.dataset.institutionRevisionChart=h.groupId;chartDetails.open=defaultCharts++<2;line(chartDetails,'summary','발표 변경 그래프 · '+h.institution+' · '+h.target);a.append(chartDetails);
    const chartRoot=document.createElement('div');chartDetails.append(chartRoot);const days=numeric.map(utcDay).sort(),aDay=days[0],zDay=days.at(-1);

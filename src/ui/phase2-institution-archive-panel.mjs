@@ -6,11 +6,12 @@ const active=()=>!section.hidden&&panel.open;
 const readJson=async f=>JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(await f.arrayBuffer()));
 const empty=()=>({format:ARCHIVE_FORMAT,entries:[]});
 const opts=()=>({consent:active()&&$('iaConsent').checked,asOf:new Date().toISOString()});
-let packet=empty(),epoch=0,busy=false,notice='';
+let packet=empty(),epoch=0,busy=false,notice='',page=0;
+const pageSize=20;
 const labels={'initial-supplied':'최초 확보 전망','declared-revision':'수정 전망 (입력 선언)','original-supplied':'최초 확보 13F','restatement-declared':'대체 개정 (입력 선언)','additional-declared':'추가 개정 (입력 선언)','unknown-amendment':'개정 유형 미확인'};
 const line=(root,tag,text)=>{const e=document.createElement(tag);e.textContent=text;root.append(e);return e;};
 const sizeLimit=8000000;
-function show(){
+function show({focusPage=false}={}){
  const root=$('iaResults');root.replaceChildren();
  $('iaFile').disabled=busy||!opts().consent;$('iaExport').disabled=busy||!opts().consent||!packet.entries.length;
  $('iaStatus').textContent=(packet.entries.length?'보존 이력 '+packet.entries.length+'건 · 서버 저장 없음 · 독립 검증 없음':'보존자료 미연결')+notice;
@@ -19,8 +20,19 @@ function show(){
  const q=$('iaSearch').value.trim().toLowerCase(),kind=$('iaKind').value;
  const matches=e=>!q||[e.id,e.payload.id,e.payload.institution,e.payload.groupId,e.payload.cik,e.payload.accession].some(v=>String(v??'').toLowerCase().includes(q));
  const selected=r.roots.filter(g=>(!kind||kind===g.kind)&&g.versionIds.some(id=>matches(map.get(id))));
- line(root,'p','조회 계보 '+selected.length+'개 · 일치하는 계보 전체 표시 (최대 20개)');
- for(const g of selected.slice(0,20)){
+ const pages=Math.max(1,Math.ceil(selected.length/pageSize));
+ page=Math.max(0,Math.min(page,pages-1));
+ const start=page*pageSize,end=Math.min(start+pageSize,selected.length);
+ const status=line(root,'p','조회 계보 '+selected.length+'개 · '+(selected.length?(start+1)+'~'+end+'번째 계보 전체 이력 표시':'일치 계보 없음'));
+ status.dataset.archivePage='true';status.setAttribute('role','status');status.tabIndex=-1;
+ if(pages>1){
+  const nav=line(root,'div','');nav.className='buttons';
+  for(const [text,delta,disabled] of [['이전 계보 20개',-1,page===0],['다음 계보 20개',1,page===pages-1]]){
+   const button=line(nav,'button',text);button.type='button';button.disabled=disabled;button.style.minHeight='48px';
+   button.onclick=()=>{page+=delta;show({focusPage:true});};
+  }
+ }
+ for(const g of selected.slice(start,end)){
   const a=line(root,'article','');a.className='claim';
   const first=map.get(g.rootId);
   line(a,'h3',(g.kind==='statement'?first.payload.institution+' · '+first.payload.ticker:'13F · CIK '+first.payload.cik)+' · '+g.versionIds.length+'개 이력');
@@ -56,12 +68,14 @@ function show(){
    }
   }
  }
+ if(focusPage)status.focus();
 }
-function clear(){++epoch;packet=empty();busy=false;notice='';$('iaFile').value='';$('iaSearch').value='';$('iaKind').value='';show();}
+function clear(){++epoch;packet=empty();busy=false;notice='';page=0;$('iaFile').value='';$('iaSearch').value='';$('iaKind').value='';show();}
 $('iaConsent').onchange=clear;
 function reset(){$('iaConsent').checked=false;clear();}
 $('iaClear').onclick=reset;
-$('iaSearch').oninput=show;$('iaKind').onchange=show;
+function resetPage(){page=0;show();}
+$('iaSearch').oninput=resetPage;$('iaKind').onchange=resetPage;
 $('iaFile').onchange=async()=>{
  const token=++epoch;busy=true;notice='';show();
  try{

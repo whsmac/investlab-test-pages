@@ -163,6 +163,28 @@ test('investor local file review, search, comparison and clearing across desktop
    await p.locator('#iaFile').setInputFiles(file('bounds',archive60(interval)));
    await p.locator('[data-case-entry="bounds"]').waitFor({state:'attached'});
    assert.match(await p.locator('#iaResults').textContent(),/단일 목표 미제공 .원발표 범위 5100 ~ 5300/);
+   // 3467: browse beyond the previous hard limit without changing chain membership or export.
+   const extra=Array.from({length:21},(_,i)=>({...ar1,id:'page-root-'+i,payload:{...statement58,id:'page-statement-'+i,groupId:'page-group-'+i,institution:'Page fixture '+i}}));
+   const lastRevision={...ar2,id:'page-last-revision',previousId:'page-root-20',payload:{...extra[20].payload,id:'page-statement-last',publishedAt:ar2.payload.publishedAt,value:-2}};
+   await p.locator('#iaFile').setInputFiles(file('pages',archive60(...extra,lastRevision)));
+   await p.waitForFunction(()=>document.querySelector('#iaStatus').textContent.includes('보존 이력 27건'));
+   const result=p.locator('#iaResults'),pageStatus=result.locator('[data-archive-page]');
+   assert.match(await pageStatus.innerText(),/조회 계보 23개 · 1~20번째/);
+   assert.equal(await result.locator('article').count(),20);
+   await result.getByRole('button',{name:'다음 계보 20개'}).click();
+   assert.match(await pageStatus.innerText(),/21~23번째/);
+   assert.equal(await result.locator('article').count(),3);
+   assert.ok(await pageStatus.evaluate(e=>document.activeElement===e));
+   assert.match(await result.textContent(),/최초 확보 ID page-root-20 · 최신 확보 ID page-last-revision/);
+   assert.equal(await result.getByRole('button',{name:'다음 계보 20개'}).isDisabled(),true);
+   const allDownload=p.waitForEvent('download');await p.locator('#iaExport').click();
+   assert.equal(JSON.parse((await readFile(await (await allDownload).path())).toString()).entries.length,27);
+   await p.locator('#iaSearch').fill('page-last-revision');
+   assert.match(await pageStatus.innerText(),/조회 계보 1개 · 1~1번째/);
+   assert.equal(await result.locator('article').count(),1);
+   assert.match(await result.textContent(),/최초 확보 ID page-root-20 · 최신 확보 ID page-last-revision/);
+   await p.locator('#iaSearch').fill('');
+   assert.match(await pageStatus.innerText(),/1~20번째/);
    await p.locator('#iaConsent').uncheck();
    assert.equal(await p.locator('#iaResults article').count(),0);
    assert.equal(await p.locator('#iaExport').isDisabled(),true);

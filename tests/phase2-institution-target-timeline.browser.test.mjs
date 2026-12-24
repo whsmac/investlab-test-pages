@@ -185,10 +185,22 @@ test('744 publication revision chart crops UTC day only, retains exact original 
  const graph=p.locator('#institutionHistoryRows .event-range'),bounds=graph.locator('input[type=date]'),scope=graph.locator('[data-revision-visible-count]'),dots=graph.locator('[data-revision-point]');assert.equal(await dots.count(),3);assert.equal(await bounds.first().inputValue(),'2024-01-01');assert.equal(await bounds.last().inputValue(),'2024-01-14');
  const article=p.locator('#institutionHistoryRows article.claim').first(),history=await article.locator(':scope > p').allTextContents(),revision=graph.locator('[data-revision-point="rev1"]'),delta=graph.locator('[data-revision-change="rev1"]'),originalDelta=await delta.textContent();assert.match(originalDelta,/\+10/);assert.equal(await revision.getAttribute('data-revision-published-at'),'2024-01-10T23:30:00-05:00');assert.equal(await revision.getAttribute('data-revision-utc-day'),'2024-01-11');await p.evaluate(()=>{window.__historyP=document.querySelector('#institutionHistoryRows article.claim > p');});
  const crop=async(a,z)=>{await bounds.first().fill(a);await bounds.last().fill(z);await graph.getByRole('button',{name:'기간 적용'}).click();assert.equal(await scope.getAttribute('data-revision-display-from'),a);assert.equal(await scope.getAttribute('data-revision-display-to'),z);assert.deepEqual(await article.locator(':scope > p').allTextContents(),history);assert.equal(await p.evaluate(()=>window.__historyP===document.querySelector('#institutionHistoryRows article.claim > p')),true);};
+ // 3466: the active record must stay selected when the chart redraws inside its scope.
+ await revision.focus();await revision.press('Enter');assert.equal(await revision.getAttribute('aria-pressed'),'true');
+ assert.equal(await graph.locator('[data-selected-revision="rev1"]').count(),1);
  await crop('2024-01-11','2024-01-11');assert.equal(await dots.count(),1);assert.equal(await revision.count(),1);assert.equal(await delta.textContent(),originalDelta);
+ assert.equal(await revision.getAttribute('aria-pressed'),'true');
+ assert.equal(await graph.locator('[data-selected-revision="rev1"]').count(),1);
+ assert.equal(await graph.locator('select').inputValue(),'rev1');
+ // Excluding the date clears the pick; expanding again must not revive stale evidence.
  await crop('2024-01-10','2024-01-10');assert.equal(await dots.count(),0);assert.match(await graph.innerText(),/표시기간 내 수치 발표 없음/);
  await crop('2024-01-11','2024-01-14');assert.equal(await dots.count(),2);assert.equal(await delta.textContent(),originalDelta);assert.equal(await graph.locator('[data-revision-point="rev2"]').getAttribute('data-revision-utc-day'),'2024-01-14');
- await graph.getByRole('button',{name:'초기 기간'}).click();assert.equal(await dots.count(),3);assert.equal(await delta.textContent(),originalDelta);assert.equal(await graph.locator('svg polyline,svg path').count(),0);assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);assert.deepEqual(errors,[]);
+ assert.equal(await graph.locator('[data-selected-revision]').count(),0);assert.equal(await graph.locator('select').inputValue(),'');
+ await graph.getByRole('button',{name:'그래프 조작 켜기'}).click();
+ await revision.click();assert.equal(await revision.getAttribute('aria-pressed'),'true');
+ assert.equal(await graph.locator('[data-selected-revision="rev1"]').count(),1);
+ await graph.getByRole('button',{name:'그래프 조작 끄기'}).click();
+ await graph.getByRole('button',{name:'초기 기간'}).click();assert.equal(await dots.count(),3);assert.equal(await delta.textContent(),originalDelta);assert.equal(await revision.getAttribute('aria-pressed'),'true');assert.equal(await graph.locator('select').inputValue(),'rev1');assert.equal(await graph.locator('svg polyline,svg path').count(),0);assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);assert.deepEqual(errors,[]);
  }finally{await c.close();}}}finally{await browser.close();}
 });
 
