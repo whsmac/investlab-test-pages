@@ -84,6 +84,7 @@ function show(resetTarget=false){
  $('externalAnalystResult').replaceChildren();renderExternalEditor();$('externalAnalystReview').hidden=select.value!=='performance'||!loaded||$('institutionUnit').value!=='index_points';
  $('institutionScopeCounts')?.remove();
  $('institutionPacketDiff')?.remove();
+ $('institutionHeldScopes')?.remove();
  $('institutionGroupRows').replaceChildren();$('institutionGroupSummary').hidden=true;$('institutionGroupStatus').textContent='';
  if(!loaded){renderUnitConversion();clearInstitutionTimeline();$('institutionReviewStatus').textContent='자료 미연결';$('institutionTarget').replaceChildren(new Option('전체',''));return;}
  const opts={asOf:new Date().toISOString(),ticker:$('institutionTicker').value,unit:$('institutionUnit').value};
@@ -103,7 +104,9 @@ function show(resetTarget=false){
  if(latest.length)showLatestSources(root,latestInstitutionSources(latest,displayRecords,groups));
  if(opts.unit!=='qualitative'){
   $('institutionGroupSummary').hidden=false;
-  for(const g of groups){const tr=line($('institutionGroupRows'),'tr','');const unit=g.unit==='return_pct'?'%':' 포인트',p=v=>v===null?'—':fmt(v)+unit;for(const value of [g.target+' ('+g.precision+') · '+g.scenario+(g.unit==='return_pct'?' · 기준 '+(g.baseDate??'미확인')+' / '+fmt(g.baseValue):''),g.receivedGroups+' / '+g.comparableGroups,p(g.median),p(g.mean),g.populationStdDev===null?'—':fmt(g.populationStdDev)+(g.unit==='return_pct'?'%p':' 포인트'),g.min===null?'—':p(g.min)+' ~ '+p(g.max),g.revisionCount?g.up+' / '+g.down+' / '+g.unchanged+' ('+g.revisionCount+'건)':'—',g.revisionCount?[g.upPct,g.downPct,g.unchangedPct].map(v=>fmt(v)+'%').join(' / '):'—',g.excludedGroups.length?g.excludedGroups.join(', '):'없음'])line(tr,'td',String(value));
+  const comparable=groups.filter(g=>g.comparableGroups>0);
+  const heldCount=showHeldScopes(latest,groups);
+  for(const g of comparable){const tr=line($('institutionGroupRows'),'tr','');const unit=g.unit==='return_pct'?'%':' 포인트',p=v=>v===null?'—':fmt(v)+unit;for(const value of [g.target+' ('+g.precision+') · '+g.scenario+(g.unit==='return_pct'?' · 기준 '+(g.baseDate??'미확인')+' / '+fmt(g.baseValue):''),g.receivedGroups+' / '+g.comparableGroups,p(g.median),p(g.mean),g.populationStdDev===null?'—':fmt(g.populationStdDev)+(g.unit==='return_pct'?'%p':' 포인트'),g.min===null?'—':p(g.min)+' ~ '+p(g.max),g.revisionCount?g.up+' / '+g.down+' / '+g.unchanged+' ('+g.revisionCount+'건)':'—',g.revisionCount?[g.upPct,g.downPct,g.unchangedPct].map(v=>fmt(v)+'%').join(' / '):'—',g.excludedGroups.length?g.excludedGroups.join(', '):'없음'])line(tr,'td',String(value));
    const cell=tr.lastElementChild,details=line(cell,'details','');line(details,'summary','비교 근거 '+g.comparableGroups+' / '+g.receivedGroups+'개');
 
    const revisionLabels={'first-supplied':'이전 입력 없음','previous-conflict':'직전 동시 발표 충돌','baseline-not-prior':'직전 발표일 이전 기준 미확인','nonfinite-change':'수치 범위 초과','comparable-local':'로컬 수정 비교 가능'};
@@ -113,7 +116,7 @@ function show(resetTarget=false){
   }
   showScopeCounts(latest,groups,opts.asOf);
   if(select.value==='comparison')mountPacketDiff($('institutionGroupSummary'),displayRecords,{...opts,target:$('institutionTarget').value,since},readText,()=>activeReview()&&$('institutionConsent').checked);
-  $('institutionGroupStatus').textContent=groups.length?'발표자료 조회기간 적용 · 비교 가능한 금융그룹 2개 이상에서만 중앙값·평균·표준편차·범위 표시 · 수정 비율 분모는 비교 가능한 수정 건수 · 원본 검증 0개':'선택 조건의 수치 전망 미확보';
+  $('institutionGroupStatus').textContent=comparable.length?'발표자료 조회기간 적용 · 비교 가능한 금융그룹 2개 이상에서만 중앙값·평균·표준편차·범위 표시 · 수정 비율 분모는 비교 가능한 수정 건수 · 원본 검증 0개':heldCount?'입력 발표 전체 수치 비교 보류':'선택 조건의 수치 전망 미확보';
   if(allGroups.length>groups.length)$('institutionGroupStatus').textContent+=' · 조회기간 안에 발표가 없는 비교 조건 '+(allGroups.length-groups.length)+'개 제외';
  }
  const targetMode=opts.unit==='index_points'&&select.value==='comparison'&&$('institutionGraphMode').value==='target',publicContext={ticker:opts.ticker,base:opts.asOf.slice(0,10),cutoff:opts.asOf,since:since??'',months:Number($('institutionPublicationMonths').value),unit:opts.unit,mode:targetMode?'target':'history',target:$('institutionTarget').value,selectedTarget:'',published:''};
@@ -883,6 +886,22 @@ function scopeTitle(x){
  const basis=x.unit==='return_pct'?' · 기준 '+(x.baseDate??'미확인')+' / '+(x.baseValue??'미확인'):'';
  return x.target+' · '+x.scenario+basis;
 }
+function showHeldScopes(latest,groups){
+ const scopes=institutionScopeOptions(latest,groups,{scorable:records}).filter(x=>!x.eligible.size);
+ if(!scopes.length)return 0;
+ const d=line($('institutionGroupSummary'),'details','');d.id='institutionHeldScopes';d.style.overflowWrap='anywhere';
+ line(d,'summary','발표 입력은 있으나 수치 비교가 보류된 조건 '+scopes.length+'개');
+ line(d,'p','조회기간에 들어오는 발표만 표시합니다. 미입력 등록 기관은 자료수집에서 확인하세요.');
+ const body=line(d,'div','');
+ showAuditRows(body,scopes,'수치 비교 보류 조건',(parent,s)=>{
+  const row=line(parent,'details','');
+  line(row,'summary',scopeTitle(s)+' · 입력 '+s.received.size+'개 그룹');
+  for(const [id,reasons] of s.holds){
+   line(row,'p',id+' · '+[...reasons].map(k=>exclusionLabels[k]).join(' / '));
+  }
+ },{field:'목표·시나리오',value:scopeTitle,search:true});
+ return scopes.length;
+}
 function showRegistryHolds(panel,scopes,registry){
  const rows=[];
  for(const s of scopes)for(const [id,reasons] of s.holds){
@@ -984,6 +1003,7 @@ function showScopeCounts(latest,groups,asOf,parent=$('institutionGroupSummary'),
    updateScope();
   }
   for(const x of r.buckets){
+   if(!x.eligible)continue;
    const basis=x.unit==='return_pct'?' · 기준 '+(x.baseDate??'미확인')+' / '+(x.baseValue??'미확인'):'';
    line(out,'p',x.target+' · '+x.scenario+basis+' · 같은 목표 비교 조건 충족 '+x.eligible+'개'+(x.matched===null?'':' · 등록 명단 일치 '+x.matched+'개')+(x.eligible<2?' · 그룹 간 비교 보류':''));
   }

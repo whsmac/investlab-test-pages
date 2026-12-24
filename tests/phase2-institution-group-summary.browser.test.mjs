@@ -297,9 +297,18 @@ test('27-13 latest cards, target graph and group summary share publication windo
  await p.locator('#latestInstitutionState').selectOption('conflict');assert.deepEqual(await ids(),['multi-0','tie']);
  await p.locator('#latestInstitutionGroup').selectOption('desk-1');assert.deepEqual(await ids(),[]);
  await p.locator('#latestInstitutionState').selectOption('included');assert.deepEqual(await ids(),['multi-1']);
+ const heldOnly=[batch[0],batch.at(-1),{...batch[1],scenario:'band-only',value:null,targetLow:80,targetHigh:130}];
+ await p.locator('#institutionFile').setInputFiles({name:'held.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({format:'INVESTLAB_INSTITUTION_LOCAL_V1',records:heldOnly}))});
+ const heldConditions=p.locator('#institutionHeldScopes');
+ await heldConditions.locator(':scope > summary').click({timeout:5000});
+ assert.equal(await p.locator('#institutionGroupRows tr').count(),0);
+ assert.match(await p.locator('#institutionGroupStatus').textContent(),/전체 수치 비교 보류/);
+ assert.match(await heldConditions.textContent(),/동시 발표 충돌/);
+ assert.match(await heldConditions.textContent(),/범위만 발표/);
  const expired=[sample[1],{...sample[2],scenario:'older-only'}];
  await p.locator('#institutionFile').setInputFiles({name:'older.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({format:'INVESTLAB_INSTITUTION_LOCAL_V1',records:expired}))});
  await p.locator('#institutionGroupRows tr').filter({hasText:'older-only'}).waitFor({state:'attached'});
+ assert.equal(await heldConditions.count(),0);
  await p.locator('#institutionPublicationMonths').selectOption('1');
  assert.equal(await p.locator('#institutionGroupRows tr').count(),1);
  assert.doesNotMatch(await p.locator('#institutionGroupRows').textContent(),/older-only/);
