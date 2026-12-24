@@ -17,8 +17,42 @@ export function shiftRange(n,range,delta){
 }
 export function zoomRange(n,range,factor,anchor=.5){
  shiftRange(n,range,0);if(!Number.isFinite(factor)||factor<=0||!Number.isFinite(anchor))throw Error('확대 조건 오류');
+ // A manually selected short interval must never widen on zoom-in or a stationary pinch.
+ if(factor<=1&&range[1]-range[0]<5)return [...range];
  const span=range[1]-range[0],p=clamp(anchor,0,1),next=clamp(Math.round((span+1)*factor),Math.min(5,n),n)-1;
  const a=clamp(Math.round(range[0]+p*(span-next)),0,n-1-next);return [a,a+next];
+}
+
+// Each mounted chart owns its display history. A null entry is an empty initial period.
+export function displayRangeHistory(initial){
+ const copy=value=>value?[...value]:null;
+ const equal=(a,b)=>a?.[0]===b?.[0]&&a?.[1]===b?.[1];
+ const entries=[copy(initial)];
+ let index=0,sliding=false;
+ return {
+  get canUndo(){return index>0;},
+  get canRedo(){return index<entries.length-1;},
+  finish(){sliding=false;},
+  apply(next,slider=false){
+   if(!equal(entries[index],next)){
+    if(slider&&sliding){
+     if(equal(entries[index-1],next)){entries.pop();index--;sliding=false;}
+     else entries[index]=copy(next);
+    }else{
+     entries.splice(index+1,Infinity,copy(next));
+     if(entries.length>31)entries.shift();else index++;
+     sliding=slider;
+    }
+   }
+   if(!slider)sliding=false;
+   return copy(entries[index]);
+  },
+  move(delta){
+   sliding=false;
+   index=clamp(index+delta,0,entries.length-1);
+   return copy(entries[index]);
+  }
+ };
 }
 
 // Confirmed 23-41 initial research screening bands; not risk scores.

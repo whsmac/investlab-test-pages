@@ -19,3 +19,40 @@ test('757 marker-only choices preserve untyped graph landmarks, immutable source
 });
 
  test('838 exact mixed date/D+n coordinates use input order rather than lexical dates',()=>{const rows=['2024-01-02','2024-01-03','D+1','D+2','D+10'].map(date=>({date}));assert.deepEqual(rangeByCoordinates(rows,'D+2','D+10'),[3,4]);assert.deepEqual(rangeByCoordinates(rows,'2024-01-03','D+2'),[1,3]);assert.equal(rangeByCoordinates(rows,'D+10','D+2'),null);assert.equal(rangeByCoordinates(rows,'2024-01-04','D+2'),null);assert.equal(rangeByCoordinates([...rows,rows[0]],'2024-01-02','D+2'),null);});
+
+import {displayRangeHistory} from '../src/analysis/phase2-display-range.mjs';
+test('10 zooming in cannot broaden a short manual selection, even with an edge anchor',()=>{
+ for(let n=1;n<=15;n++)for(let left=0;left<n;left++)for(let right=left;right<n;right++){
+  for(const anchor of [0,.5,1]){
+   const original=[left,right];
+   const [a,b]=zoomRange(n,original,.65,anchor),[c,d]=zoomRange(n,original,1.5,anchor);
+   assert.ok(left<=a&&a<=b&&b<=right);
+   assert.ok(c<=left&&d>=right&&c>=0&&d<n);
+   assert.deepEqual(zoomRange(n,original,1,anchor),original);
+   if(right-left<5)assert.deepEqual([a,b],original);
+  }
+ }
+});
+test('10 chart history respects empty periods, duplicate input and independent branches',()=>{
+ const history=displayRangeHistory(null),other=displayRangeHistory([0,5]);
+ const input=[3,8];history.apply(input);input[0]=0;
+ history.apply([3,8]);assert.equal(history.move(-1),null);
+ assert.ok(!history.canUndo&&history.canRedo);
+ const restored=history.move(1);assert.deepEqual(restored,[3,8]);restored[0]=1;
+ history.apply([4,9]);assert.deepEqual(history.move(-1),[3,8]);
+ history.apply([3,8]);assert.equal(history.canRedo,true);
+ history.apply([2,7]);assert.equal(history.canRedo,false);
+ assert.equal(other.canUndo,false);
+});
+test('10 slider movement coalesces into one step and retained history is bounded',()=>{
+ const h=displayRangeHistory([0,4]);
+ for(let i=1;i<=10;i++)h.apply([i,i+4],true);
+ h.finish();
+ assert.deepEqual(h.move(-1),[0,4]);assert.equal(h.canUndo,false);
+ assert.deepEqual(h.move(1),[10,14]);
+ h.apply([11,15],true);h.apply([10,14],true);h.finish();
+ assert.deepEqual(h.move(-1),[0,4]);
+ for(let i=1;i<=40;i++)h.apply([i,i+4]);
+ for(let i=0;i<30;i++)h.move(-1);
+ assert.equal(h.canUndo,false);assert.deepEqual(h.move(1),[11,15]);
+});

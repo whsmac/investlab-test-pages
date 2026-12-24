@@ -802,6 +802,16 @@ test('735 actual emulated touchscreen pan pinch and fullscreen landscape',async(
  const old=await start.inputValue();assert.equal(await surface.getAttribute('data-gesture'),'off');await pan(false);assert.equal(await start.inputValue(),old);
  await g.getByRole('button',{name:'그래프 조작 켜기'}).click();assert.equal(await surface.evaluate(n=>getComputedStyle(n).touchAction),'none');await pan(true);assert.equal(await start.inputValue(),old);await pan(false);assert.ok((await start.inputValue())>old);assert.equal(await size(),40);
  await pinch(true);const small=await size();assert.ok(small<40);await pinch(false);assert.ok((await size())>small);
+ const undoRange=g.getByRole('button',{name:'구간 되돌리기'}),redoRange=g.getByRole('button',{name:'구간 다시 실행'});
+ const afterPinch=[await start.inputValue(),await end.inputValue()];
+ await undoRange.tap();assert.equal(await size(),small);
+ await redoRange.tap();assert.deepEqual([await start.inputValue(),await end.inputValue()],afterPinch);
+ assert.equal(await redoRange.isDisabled(),true);
+ await surface.evaluate(el=>{
+  el.dispatchEvent(new WheelEvent('wheel',{deltaY:10,ctrlKey:true,bubbles:true}));
+  el.dispatchEvent(new WheelEvent('wheel',{deltaX:10,bubbles:true}));
+ });
+ assert.deepEqual([await start.inputValue(),await end.inputValue()],afterPinch);
  const dates=[await start.inputValue(),await end.inputValue()];assert.equal(await p.locator('#edScopeMonths').inputValue(),scope);assert.equal(await p.locator('#edListMonths').inputValue(),list);
  const full=g.getByRole('button',{name:'전체화면 / 닫기'});await full.click();await p.waitForFunction(()=>document.querySelector('#edChart .event-range button[aria-pressed="true"]')&&[...document.querySelectorAll('#edChart .event-range button')].some(b=>b.textContent==='전체화면 / 닫기'&&b.getAttribute('aria-pressed')==='true'));await full.click();await p.waitForFunction(()=>{const shell=document.querySelector('#edChart .event-range'),button=[...shell.querySelectorAll('button')].find(b=>b.textContent==='전체화면 / 닫기');return document.fullscreenElement!==shell&&!shell.classList.contains('range-expanded')&&button?.getAttribute('aria-pressed')==='false';});assert.equal(await full.getAttribute('aria-pressed'),'false');
  await g.evaluate(n=>{n.requestFullscreen=()=>Promise.reject(Error('synthetic unsupported'));});await full.click();assert.match(await g.getAttribute('class'),/range-expanded/);await p.setViewportSize({width:844,height:390});assert.equal(await p.evaluate(()=>matchMedia('(orientation: landscape)').matches),true);assert.equal(await g.evaluate(n=>n.scrollWidth<=n.clientWidth+1),true);assert.deepEqual([await start.inputValue(),await end.inputValue()],dates);

@@ -1,4 +1,4 @@
-import {rangeByDates,rangeByCoordinates,shiftRange,zoomRange} from '../analysis/phase2-display-range.mjs';
+import {displayRangeHistory,rangeByDates,rangeByCoordinates,shiftRange,zoomRange} from '../analysis/phase2-display-range.mjs';
 import {drawTrackerChart} from './pilot-tracker-chart.mjs';
 const add=(p,t,s='')=>{const n=document.createElement(t);n.textContent=s;p.append(n);return n;};
 // Calendar coordinates only, not interpolated observations or verified trading days.
@@ -13,6 +13,7 @@ export function mountEventRange(root,rows,series,options,{initialStart,initialEn
  root.replaceChildren();if(!rows.length){root.textContent='조회 가능한 관측자료 없음';onEmpty();return;}
  const n=rows.length,ordinal=coordinateMode==='ordered',findRange=ordinal?rangeByCoordinates:rangeByDates;
  let requestedStart=initialStart??rows[0].date,requestedEnd=initialEnd??rows.at(-1).date,initial=findRange(rows,requestedStart,requestedEnd),range=initial?[...initial]:null;
+ let history=displayRangeHistory(initial);
  const shell=add(root,'div');shell.className='event-range';const controls=add(shell,'div');controls.className='event-range-controls';
  function field(label,type){const l=add(controls,'label',label),e=add(l,'input');e.type=type;return e;}
  function coordinateField(label){if(!ordinal)return field(label,'date');const l=add(controls,'label',label),e=add(l,'select');for(const row of rows)e.append(new Option(row.date,row.date));return e;}
@@ -29,22 +30,39 @@ export function mountEventRange(root,rows,series,options,{initialStart,initialEn
   node.type='button';
   node.onclick=()=>{
    if(!range)return;
-   resetGesture();
-   range=shiftRange(n,range,delta);
-   render();
+   change(shiftRange(n,range,delta));
   };
   return node;
  }
  const earlier=stepButton('이전 한 칸',-1),later=stepButton('다음 한 칸',1);
+ function change(next,sliding=false){
+  resetGesture();
+  range=history.apply(next,sliding);
+  render();
+ }
+ function revisit(label,delta){
+  const node=add(steps,'button',label);
+  node.type='button';
+  node.onclick=()=>{resetGesture();range=history.move(delta);render();};
+  return node;
+ }
+ const undo=revisit('구간 되돌리기',-1),redo=revisit('구간 다시 실행',1);
  function syncSteps(){
+  undo.disabled=!history.canUndo;
+  redo.disabled=!history.canRedo;
+  zoomIn.disabled=!range||range[1]-range[0]<5;
+  zoomOut.disabled=!range||range[1]-range[0]===n-1;
   earlier.disabled=!range||range[0]===0;
   later.disabled=!range||range[1]===n-1;
   slider.setAttribute('aria-valuetext',range?rows[range[0]].date+' ~ '+rows[range[1]].date:'표시할 관측점 없음');
  }
  const warning=add(shell,'p',description);warning.className='muted';
- function render(){syncSteps();zoomIn.disabled=zoomOut.disabled=!range;if(!range){start.value=requestedStart;end.value=requestedEnd;slider.value='0';slider.max='0';slider.disabled=true;status.textContent='초기 표시기간 '+requestedStart+' ~ '+requestedEnd+' · 입력 관측점 없음';surface.textContent='표시기간 내 입력 관측점 없음 · 다른 기간 또는 전체 기간을 직접 선택하세요.';onEmpty();return;}start.value=rows[range[0]].date;end.value=rows[range[1]].date;slider.max=String(n-1-(range[1]-range[0]));slider.value=String(range[0]);slider.disabled=Number(slider.max)===0;status.textContent=start.value+' ~ '+end.value+' · '+(range[1]-range[0]+1)+' '+coordinateLabel;renderChart(surface,rows.slice(range[0],range[1]+1),series,options);}
- button('기간 적용',()=>{const next=findRange(rows,start.value,end.value);if(!next||(!ordinal&&(start.value<rows[0].date||end.value>rows.at(-1).date))){status.textContent=ordinal?'조회 보류: 표시 시작점·종료점의 순서를 확인하세요.':'조회 보류: 확보 날짜 범위와 시작·종료일을 확인하세요.';return;}range=next;render();});
- const zoomIn=button('확대 +',()=>{if(range){range=zoomRange(n,range,.65);render();}}),zoomOut=button('축소 −',()=>{if(range){range=zoomRange(n,range,1.5);render();}});button('전체 기간',()=>{range=[0,n-1];render();});button('초기 기간',()=>{range=initial?[...initial]:null;render();});
+ function render(){syncSteps();if(!range){start.value=requestedStart;end.value=requestedEnd;slider.value='0';slider.max='0';slider.disabled=true;status.textContent='초기 표시기간 '+requestedStart+' ~ '+requestedEnd+' · 입력 관측점 없음';surface.textContent='표시기간 내 입력 관측점 없음 · 다른 기간 또는 전체 기간을 직접 선택하세요.';onEmpty();return;}start.value=rows[range[0]].date;end.value=rows[range[1]].date;slider.max=String(n-1-(range[1]-range[0]));slider.value=String(range[0]);slider.disabled=Number(slider.max)===0;status.textContent=start.value+' ~ '+end.value+' · '+(range[1]-range[0]+1)+' '+coordinateLabel;renderChart(surface,rows.slice(range[0],range[1]+1),series,options);}
+ button('기간 적용',()=>{const next=findRange(rows,start.value,end.value);if(!next||(!ordinal&&(start.value<rows[0].date||end.value>rows.at(-1).date))){status.textContent=ordinal?'조회 보류: 표시 시작점·종료점의 순서를 확인하세요.':'조회 보류: 확보 날짜 범위와 시작·종료일을 확인하세요.';return;}change(next);});
+ const zoomIn=button('확대 +',()=>change(zoomRange(n,range,.65)));
+ const zoomOut=button('축소 −',()=>change(zoomRange(n,range,1.5)));
+ button('전체 기간',()=>change([0,n-1]));
+ button('초기 기간',()=>change(initial));
  const gesture=button('그래프 조작 켜기',()=>{const on=surface.dataset.gesture!=='on';resetGesture();surface.dataset.gesture=on?'on':'off';gesture.textContent=on?'그래프 조작 끄기':'그래프 조작 켜기';gesture.setAttribute('aria-pressed',String(on));});gesture.setAttribute('aria-pressed','false');
  function expanded(){return document.fullscreenElement===shell||shell.classList.contains('range-expanded');}
  function syncExpanded(){expand.setAttribute('aria-pressed',String(expanded()));}
@@ -52,15 +70,21 @@ export function mountEventRange(root,rows,series,options,{initialStart,initialEn
  const expand=button('전체화면 / 닫기',async()=>{resetGesture();if(document.fullscreenElement===shell){try{await document.exitFullscreen();}catch{}syncExpanded();expand.focus();return;}if(shell.classList.contains('range-expanded')){closeFallback();return;}if(shell.requestFullscreen){try{await shell.requestFullscreen();if(document.fullscreenElement===shell){syncExpanded();return;}}catch{}}shell.classList.add('range-expanded');syncExpanded();expand.focus();});syncExpanded();
  shell.addEventListener('fullscreenchange',()=>{resetGesture();syncExpanded();});
  shell.addEventListener('keydown',e=>{if(e.key==='Escape'&&shell.classList.contains('range-expanded')){e.preventDefault();closeFallback();}});
- slider.oninput=()=>{if(!range)return;resetGesture();range=shiftRange(n,range,Number(slider.value)-range[0]);render();};
- surface.addEventListener('wheel',e=>{if(!range||surface.dataset.gesture!=='on')return;e.preventDefault();const rect=surface.getBoundingClientRect();range=zoomRange(n,range,e.deltaY<0?.8:1.25,(e.clientX-rect.left)/Math.max(1,rect.width));render();},{passive:false});
+ slider.oninput=()=>{if(range)change(shiftRange(n,range,Number(slider.value)-range[0]),true);};
+ slider.onchange=slider.onblur=()=>history.finish();
+ surface.addEventListener('wheel',e=>{
+  if(!range||surface.dataset.gesture!=='on'||!e.deltaY||e.ctrlKey||e.metaKey)return;
+  e.preventDefault();
+  const rect=surface.getBoundingClientRect();
+  change(zoomRange(n,range,e.deltaY<0?.8:1.25,(e.clientX-rect.left)/Math.max(1,rect.width)));
+ },{passive:false});
  const points=new Map();let origin=null,pinch=null;
  function resetGesture(){const ids=[...points.keys()];points.clear();origin=null;pinch=null;for(const id of ids)try{if(surface.hasPointerCapture(id))surface.releasePointerCapture(id);}catch{}}
  function distance(){const a=[...points.values()];return a.length===2?Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y):null;}
  surface.addEventListener('pointerdown',e=>{if(!range||surface.dataset.gesture!=='on'||e.target.closest?.('[data-event-marker-button],[data-fe-marker],[data-history-event-marker],[data-it-target]')||e.button!==0&&e.pointerType==='mouse')return;if(points.size>=2||points.has(e.pointerId))return;points.set(e.pointerId,{x:e.clientX,y:e.clientY});try{surface.setPointerCapture(e.pointerId);}catch{}if(points.size===1){origin={x:e.clientX,y:e.clientY};pinch=null;}else{const a=[...points.values()],r=surface.getBoundingClientRect();pinch={initial:distance(),anchor:((a[0].x+a[1].x)/2-r.left)/Math.max(1,r.width)};}});
  surface.addEventListener('pointermove',e=>{if(!points.has(e.pointerId))return;points.set(e.pointerId,{x:e.clientX,y:e.clientY});});
- surface.addEventListener('pointerup',e=>{if(!points.has(e.pointerId))return;points.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pinch&&points.size===2){const last=distance();if(pinch.initial>=8&&last>=8)range=zoomRange(n,range,pinch.initial/last,pinch.anchor);resetGesture();render();return;}if(origin){const dx=e.clientX-origin.x,dy=e.clientY-origin.y;if(Math.abs(dx)>8&&Math.abs(dx)>Math.abs(dy)){range=shiftRange(n,range,-dx/Math.max(1,surface.clientWidth)*(range[1]-range[0]+1));resetGesture();render();return;}}resetGesture();});
+ surface.addEventListener('pointerup',e=>{if(!points.has(e.pointerId))return;points.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pinch&&points.size===2){const last=distance();if(pinch.initial>=8&&last>=8)change(zoomRange(n,range,pinch.initial/last,pinch.anchor));else resetGesture();return;}if(origin){const dx=e.clientX-origin.x,dy=e.clientY-origin.y;if(Math.abs(dx)>8&&Math.abs(dx)>Math.abs(dy)){change(shiftRange(n,range,-dx/Math.max(1,surface.clientWidth)*(range[1]-range[0]+1)));return;}}resetGesture();});
  for(const event of ['pointercancel','lostpointercapture'])surface.addEventListener(event,e=>{if(points.has(e.pointerId))resetGesture();});
  render();
- return {setInitialPeriod(from,to){resetGesture();requestedStart=from;requestedEnd=to;initial=findRange(rows,from,to);range=initial?[...initial]:null;render();}};
+ return {setInitialPeriod(from,to){resetGesture();requestedStart=from;requestedEnd=to;initial=findRange(rows,from,to);history=displayRangeHistory(initial);range=initial?[...initial]:null;render();}};
 }
