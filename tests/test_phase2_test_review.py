@@ -100,3 +100,27 @@ class CandidateMatrix(unittest.TestCase):
     def test_missing_matrix(self):
         with self.assertRaises(ValueError):
             read_candidate(self.entry, self.items)
+
+
+class CandidateDraft(unittest.TestCase):
+    def test_no_previous_credit_and_no_lost_pending_files(self):
+        from phase2_candidate_draft import draft
+        previous = [["a"*40, "화면", "01", "one", "two", "three"]]
+        rows = draft("b"*40, [("화면", "01")], previous, {"one", "two", "three"})
+        self.assertEqual(rows, [["b"*40, "화면", "01", "", "", "one three two"]])
+        self.assertEqual(previous[0][0], "a"*40)
+
+    def test_followup_files_required_in_candidate(self):
+        from phase2_candidate_draft import draft
+        args = ("b"*40, [("국면", "25-55")], [["a"*40, "국면", "25-55", "one", "", ""]])
+        with self.assertRaises(ValueError):
+            draft(*args, {"one"})
+        files = {"one", "tests/phase2-warning-regime.test.mjs", "tests/warning-review.browser.test.mjs"}
+        row, = draft(*args, files)
+        self.assertEqual(set(row[-1].split()), files)
+
+    def test_no_unpinned_branch_or_short_id(self):
+        from phase2_candidate_draft import prepare
+        for invalid in ("main", "HEAD", "a"*7, ""):
+            with self.assertRaises(ValueError):
+                prepare(invalid)
