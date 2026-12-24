@@ -232,6 +232,19 @@ test('608 custom event period and retrospective observation cutoff remain separa
  assert.match(await board.innerText(),/선택 기간 전체 거래일 일치 3건/);
  const agenda=board.locator('[data-followup-schedule="NDX"]');
  assert.match(await agenda.innerText(),/거래일 일치 18건/);
+ const sincePanel=board.locator('[data-followup-since]');
+ await sincePanel.locator('summary').click();
+ const priorDate=sincePanel.locator('input[type=date]');
+ await priorDate.fill(rows[21].date);
+ assert.match(await sincePanel.innerText(),/기존 사건 2건 · 이후 발생 사건 1건/);
+ await sincePanel.locator('[data-since-period="1"][data-since-group="recent"]').click();
+ assert.equal(await board.locator('article').count(),1);
+ assert.ok((await board.locator('article').innerText()).includes(rows[22].date));
+ await priorDate.fill(rows[22].date);
+ assert.equal(await board.locator('article').count(),0);
+ await priorDate.fill('');
+ assert.equal(await board.locator('select').last().inputValue(),'all');
+ assert.equal(await sincePanel.locator('button').count(),0);
  const samples=board.locator('[data-aligned-samples]');
  await samples.locator('summary').click();
  assert.match(await samples.innerText(),/6개 기간 비교 · 공통 3건/);
@@ -284,6 +297,7 @@ test('608 custom event period and retrospective observation cutoff remain separa
  await loadSessions('NYSE',declared);
  assert.equal(await agenda.textContent(),'');
  assert.equal(await samples.count(),0);
+ assert.equal(await sincePanel.count(),0);
  assert.equal(await board.locator('select').last().inputValue(),'all');
  assert.match(await sessionPanel.innerText(),/대조 보류/);
  assert.doesNotMatch(await board.innerText(),/선택 기간 전체 거래일/);

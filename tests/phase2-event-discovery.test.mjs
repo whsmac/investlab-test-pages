@@ -737,3 +737,20 @@ test('23-177 early cutoff or a closed session never substitutes other events',()
   assert.equal(r.periods.at(-1).all.medianDrawdown,null);
  }
 });
+
+import {followupSince} from '../src/analysis/phase2-event-session-review.mjs';
+test('23-177 prior day splits existing and later signals without double counting horizons',()=>{
+ const {board,review,dates}=followupSampleFixture();
+ const c=review(dates[5]),a=alignedEventSamples(board,c);
+ const r=followupSince(board,c,a,dates[1]);
+ assert.deepEqual([r.existing,r.recent],[2,1]);
+ assert.deepEqual(r.periods.map(p=>[p.existing.size,p.recent.size]),[[1,1],[2,1],[1,0],[0,0],[0,0],[0,0]]);
+ assert.deepEqual([...r.periods[0].existing],[1]);
+ for(const date of ['',null,'2019-12-31','2020-01-00',dates[5],dates[6]])assert.equal(followupSince(board,c,a,date),null);
+});
+test('23-177 closed session prevents later target from entering the recent list',()=>{
+ const {board,review,dates}=followupSampleFixture();
+ const c=review(dates[20],dates.filter((_,i)=>i!==4));
+ const r=followupSince(board,c,alignedEventSamples(board,c),dates[3]);
+ assert.deepEqual([r.existing,r.recent],[0,0]);
+});

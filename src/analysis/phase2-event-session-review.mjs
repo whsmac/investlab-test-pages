@@ -116,3 +116,22 @@ export function alignedEventSamples(board,calendar){
  const periods=board.periods.map(({sessions,records},j)=>({sessions,all:summary(records,ready[j]),common:summary(records,common)}));
  return {common,ready,periods,calendarVerified:false,modelEligible:false};
 }
+
+// Current input only. A target date is not proof of when a record was published or read.
+export function followupSince(board,calendar,samples,after){
+ if(typeof after!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(after)||after<calendar.from||after>=calendar.limit||
+    !Number.isFinite(Date.parse(after))||new Date(after).toISOString().slice(0,10)!==after)return null;
+ const events={existing:new Set(),recent:new Set()};
+ const periods=board.periods.map(({records,sessions},j)=>{
+  const result={sessions,existing:new Set(),recent:new Set()};
+  for(const i of samples.ready[j]){
+   const r=records[i];
+   if(r.observation.date<=after)continue;
+   const key=r.event.date<=after?'existing':'recent';
+   result[key].add(i);
+   events[key].add(i);
+  }
+  return result;
+ });
+ return {after,through:calendar.limit,periods,existing:events.existing.size,recent:events.recent.size};
+}
