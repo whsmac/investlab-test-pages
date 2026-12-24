@@ -39,3 +39,84 @@ test('new return records are prospective and old observations remain unchanged',
 });
 
 test('excluded instruments remain in compatibility schema but never receive new model scores',()=>{const d=input(120);d.series.TQQQ={status:'unavailable'};d.series.BITU={status:'unavailable'};d.series.USD={status:'unavailable'};const a=advanceResearchArchive({records:{},outcomes:{}},d,base,opts(120)),r=Object.values(a.records)[0];for(const k of ['TQQQ','BITU','USD']){assert.equal(r.series[k].status,'UNAVAILABLE');assert.equal(a.summary.series[k].v2,null);assert.equal(a.summary.series[k].v3,null);}assert.equal(r.series.NDX.status,'FROZEN');assert.equal(r.series.SPX.status,'FROZEN');});
+
+test('15 a duplicate run cannot pair the latest frozen record with the previous summary',()=>{
+ const a=advanceResearchArchive({records:{},outcomes:{},summary:null},input(120),base,opts(120));
+ const b=advanceResearchArchive(a,input(121),base,opts(121));
+ for(const summary of [a.summary,{...b.summary,sourceRun:999},{...b.summary,modelCommit:'b'.repeat(40)}]){
+  assert.throws(()=>advanceResearchArchive({...b,summary},input(121),base,opts(121)),/summary mismatch/);
+ }
+});
+
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import {tmpdir} from 'node:os';
+import {runDailyArchive,retryDailyWrite} from '../scripts/daily-research-store.mjs';
+
+async function archiveFixture(t){
+ const dir=await fs.mkdtemp(path.join(tmpdir(),'daily-research-'));
+ t.after(()=>fs.rm(dir,{recursive:true,force:true}));
+ return dir;
+}
+
+test('15 interrupted first or later daily summary publication recovers the frozen run without recomputing its scores',async t=>{
+ for(const n of [120,140]){
+  const dir=await archiveFixture(t);
+  if(n>120)await runDailyArchive(dir,input(120),base,opts(120));
+  const file=path.join(dir,'research-summary.json');
+  const rename=fs.rename;
+  const failure=t.mock.method(fs,'rename',async(tmp,dest)=>{
+   if(dest===file)throw Object.assign(Error('simulated interruption'),{code:'EIO'});
+   return rename(tmp,dest);
+  });
+  try{await assert.rejects(runDailyArchive(dir,input(n),base,opts(n)),{code:'EIO'});}
+  finally{failure.mock.restore();}
+  const record=path.join(dir,'records',rows[n-1].date+'.json');
+  const before=await fs.readFile(record,'utf8');
+  const retry=await runDailyArchive(dir,input(n),base,{...opts(n),runId:999});
+  assert.equal(retry.appended,false);
+  assert.equal(retry.summary.sourceRun,n);
+  assert.equal(retry.summary.observedThrough,rows[n-1].date);
+  assert.equal(await fs.readFile(record,'utf8'),before);
+  assert.deepEqual(JSON.parse(await fs.readFile(file,'utf8')),retry.summary);
+  assert.equal((await fs.readdir(dir)).some(x=>x.startsWith('.')),false);
+  if(n>120)assert.equal(retry.outcomes[rows[119].date].NDX.scoredRun,n);
+ }
+});
+test('15 recoverable I/O retries stop after three attempts, permanent failure stops immediately, logs omit data',async()=>{
+ for(const [code,expected] of [['EBUSY',3],['EACCES',1]]){
+  const logs=[];
+  await assert.rejects(retryDailyWrite('record',async()=>{throw Object.assign(Error('private data'),{code});},s=>logs.push(JSON.parse(s))),{code});
+  assert.equal(logs.length,expected);
+  assert.equal(logs.at(-1).retry,false);
+  assert.doesNotMatch(JSON.stringify(logs),/private data/);
+ }
+ let tries=0;
+ const value=await retryDailyWrite('summary',async()=>{
+  if(++tries===1)throw Object.assign(Error(),{code:'EAGAIN'});
+  return 7;
+ },()=>{});
+ assert.equal(value,7);
+ assert.equal(tries,2);
+});
+
+test('15 a conflicting summary is preserved and recovery refuses to publish over it',async t=>{
+ const dir=await archiveFixture(t);
+ const file=path.join(dir,'research-summary.json');
+ const rename=fs.rename;
+ const failure=t.mock.method(fs,'rename',async(tmp,dest)=>{
+  if(dest.endsWith('monitoring.json'))throw Object.assign(Error(),{code:'EIO'});
+  return rename(tmp,dest);
+ });
+ try{await assert.rejects(runDailyArchive(dir,input(120),base,opts(120)),{code:'EIO'});}
+ finally{failure.mock.restore();}
+ const original=await fs.readFile(file,'utf8');
+ const conflict=JSON.stringify({...JSON.parse(original),sourceRun:998});
+ await fs.writeFile(file,conflict);
+ await assert.rejects(runDailyArchive(dir,input(120),base,opts(120)),/conflicting daily summary/);
+ assert.equal(await fs.readFile(file,'utf8'),conflict);
+ await fs.writeFile(file,original);
+ const retry=await runDailyArchive(dir,input(120),base,opts(120));
+ assert.deepEqual(JSON.parse(await fs.readFile(path.join(dir,'monitoring.json'),'utf8')),retry.monitoring);
+ assert.equal(retry.monitoring.recordCount,1);
+});

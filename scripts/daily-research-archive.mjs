@@ -31,6 +31,18 @@ export function buildDailyObservation(input,base,{modelCommit,runId,recordedAt}=
  if(returnBase)validateReturnResearch(summary.returnResearch,last);
  validateResearchSummary(summary);return {record,summary};
 }
+export function assertDailySummary(record,summary){
+ validateResearchSummary(summary);
+ if(summary.observedThrough!==record.session||
+    ['asOf','sourceRun','modelCommit','recordedAt'].some(k=>summary[k]!==record[k]))
+  throw Error('daily record and summary mismatch');
+ for(const [ticker,f] of Object.entries(record.series)){
+  if(f.status!=='FROZEN')continue;
+  const row=summary.series[ticker];
+  if(row?.observedThrough!==f.observedThrough||row.v2!==f.v2Frequency||row.v3!==f.v3Score)
+   throw Error('daily score and summary mismatch');
+ }
+}
 // Existing records and matured outcomes are append-only, never revised by a later run.
 export function advanceResearchArchive(archive,input,base,options){
  const daily=buildDailyObservation(input,base,options),key=daily.record.session;
@@ -50,12 +62,16 @@ export function advanceResearchArchive(archive,input,base,options){
  }
  const summary=appended?daily.summary:archive.summary;
  if(!summary)throw Error('duplicate session without prior summary');
- validateResearchSummary(summary);
+ assertDailySummary(records[key],summary);
+ const monitoring=dailyProgress(records,outcomes);
+ return {records,outcomes,summary,monitoring,appended};
+}
+export function dailyProgress(records,outcomes){
+ const key=Object.keys(records).sort().at(-1);
  const byTicker=Object.fromEntries(TICKERS.map(k=>{
   const n=Object.values(records).filter(r=>r.series[k]?.status==='FROZEN').length;
   const m=Object.values(outcomes).filter(r=>r[k]?.status==='MATURED').length;
   return [k,{recorded:n,matured:m}];
  }));
- const monitoring={format:'INVESTLAB_SHADOW_PROGRESS_V1',latestSession:key,recordCount:Object.keys(records).length,notificationsEnabled:false,byTicker,overlappingWindows:true};
- return {records,outcomes,summary,monitoring,appended};
+ return {format:'INVESTLAB_SHADOW_PROGRESS_V1',latestSession:key,recordCount:Object.keys(records).length,notificationsEnabled:false,byTicker,overlappingWindows:true};
 }
