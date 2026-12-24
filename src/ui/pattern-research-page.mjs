@@ -1,3 +1,4 @@
+import {showInputDifferences} from './pattern-input-differences.mjs';
 import {showSelectionChanges} from './pattern-selection-changes.mjs';
 import {readWarningWindow} from '../analysis/warning-window-reference.mjs';
 import {mountExperiments} from './phase2-pattern-experiments.mjs';
@@ -1027,20 +1028,6 @@ function clearPriorPrices(){
 }
 $('clearPriorPrices').onclick=clearPriorPrices;
 $('patternPriorPrices').onchange=()=>cancelBatch();
-function showInputDifferences(r){
- const box=$('patternInputDiff');
- box.replaceChildren();
- const note=document.createElement('p');
- note.textContent=r.through+'까지 이전 '+r.previous+'건 · 현재 '+r.current+'건 · 다른 날짜 '+r.differences.length+'건';
- box.append(note);
- const labels={added:'추가',removed:'누락',open:'시가',high:'고가',low:'저가',close:'종가',volume:'거래량'};
- for(const x of r.differences.slice(0,10)){
-  const row=document.createElement('p');
-  row.textContent=x.date+' · '+x.changed.map(k=>labels[k]).join(', ');
-  box.append(row);
- }
- if(r.differences.length>10)box.append('처음 10건만 표시합니다.');
-}
 function cancelBatch(message=''){
  batchId++;
  if(!message)$('patternInputDiff').replaceChildren();
@@ -1066,7 +1053,7 @@ $('batchPattern').onclick=async()=>{
    if(!active())return;
    const old=validateResearchDataset(JSON.parse(raw),{maxRows:12000});
    const diff=comparePatternInputs(old,input,initial.config.ticker,(previous.at(-1)??initial).queryEnd);
-   showInputDifferences(diff);
+   showInputDifferences($('patternInputDiff'),diff);
    if(diff.differences.length)throw Error('기존 구간의 시세 변경으로 일괄 기록을 보류했습니다.');
   }
   const next=await replayPatternDates(input,archive,viewSnapshot,async(i,total,date)=>{
