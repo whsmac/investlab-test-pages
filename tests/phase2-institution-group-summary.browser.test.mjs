@@ -336,6 +336,16 @@ test('27-29 performance pages keep all supplied groups and target evidence reach
   await summary.getByRole('button',{name:'기관·시나리오 다음 20건'}).tap();
   assert.equal(await articles.count(),1);
   assert.equal(new Set([...first,...await articles.locator('h4').allTextContents()]).size,21);
+  const evidence=p.locator('#institutionEvidenceReadiness > details');
+  await evidence.locator(':scope > summary').tap();
+  const evidenceIds=()=>evidence.locator('[data-evidence-record]').evaluateAll(xs=>xs.map(x=>x.dataset.evidenceRecord));
+  const firstIds=await evidenceIds();
+  assert.equal(firstIds.length,20);
+  await evidence.getByRole('button',{name:'출처별 근거 다음 20건'}).tap();
+  assert.equal(new Set([...firstIds,...await evidenceIds()]).size,21);
+  await evidence.getByRole('button',{name:'출처별 근거 이전 20건'}).tap();
+  assert.deepEqual(await evidenceIds(),firstIds);
+  assert.equal(await articles.count(),1);
   const histories=p.locator('#institutionHistoryRows > [data-revision-group]');
   assert.equal(await histories.count(),20);
   await p.locator('#irNextPage').tap();
