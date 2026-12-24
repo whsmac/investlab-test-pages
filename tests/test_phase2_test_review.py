@@ -138,3 +138,48 @@ class CandidateDraft(unittest.TestCase):
         for invalid in ("main", "HEAD", "a"*7, ""):
             with self.assertRaises(ValueError):
                 prepare(invalid)
+
+
+class CandidateProgress(unittest.TestCase):
+    def setUp(self):
+        self.sha = "a"*40
+        self.matrix = [list("abcdef"), [self.sha, "화면", "01", "", "", "shared first"],
+                       [self.sha, "화면", "02", "", "", "shared second"]]
+        self.run = dict(sha=self.sha, source="actions", status="passed", evidence="job1",
+                        files=["shared", "first"])
+
+    def check(self, *runs):
+        from phase2_candidate_draft import progress
+        return progress(self.sha, self.matrix, list(runs))
+
+    def test_shared_file_credited_once_and_mapped_to_both_requests(self):
+        x = self.check(self.run, self.run)
+        self.assertEqual(x["summary"]["testedFiles"], 2)
+        self.assertEqual(x["pendingRequests"], [{"id": "02", "group": "화면", "files": ["second"]}])
+        self.assertEqual(x["matrix"][2][3:], ["shared", "", "second"])
+        self.assertEqual(self.matrix[2][3:], ["", "", "shared second"])
+
+    def test_nonpass_wins_in_either_order(self):
+        for status in ("skipped", "failed"):
+            other = dict(self.run, status=status, files=["shared"], source="local")
+            for runs in [(self.run, other), (other, self.run)]:
+                x = self.check(*runs)
+                self.assertEqual(x["failedOrSkipped"], ["shared"])
+                self.assertEqual(len(x["pendingRequests"]), 2)
+                self.assertEqual(x["summary"]["testedFiles"], 1)
+
+    def test_no_automatic_promotion_even_with_full_coverage(self):
+        x = self.check(self.run, dict(self.run, source="local", files=["second"], evidence="log2"))
+        self.assertEqual(x["pendingRequests"], [])
+        self.assertEqual(x["summary"]["status"], "partial")
+        entry = dict(candidateSha=self.sha, status="passed", results=x["results"], evidence=["job1","log2"])
+        self.assertEqual(candidate_scope(entry, [("화면","01"),("화면","02")], x["matrix"][1:])["testedFiles"], 3)
+
+    def test_rejects_wrong_candidate_unlisted_files_or_missing_proof(self):
+        for change in [dict(sha="b"*40), dict(files=["unknown"]), dict(files=[]),
+                       dict(evidence=" "), dict(source="other"), dict(status="pending")]:
+            with self.assertRaises(ValueError):
+                self.check(dict(self.run, **change))
+        self.matrix[1][3] = "old"
+        with self.assertRaises(ValueError):
+            self.check()
