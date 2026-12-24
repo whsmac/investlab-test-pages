@@ -135,7 +135,14 @@ test('25-50 comparison freezes versions at both reads and counts each latest sch
  assert.equal(r.matches.length,2);
  assert.equal(r.priorMatches.length,0);
  assert.deepEqual(r.disposition,{total:6,matched:1,unknown:1,cancelled:1,late:1,notDue:1,unmatched:1});
+ assert.equal(r.audit.length,6);
+ assert.equal(r.audit.find(x=>x.id===row.id).pairs,2);
+ assert.equal(r.audit.find(x=>x.id===row.id).nyDate,'2024-01-09');
+ assert.equal(r.audit.find(x=>x.id==='date-only').nyDate,null);
+ assert.equal(r.audit.find(x=>x.id==='future-record'),undefined);
+ assert.deepEqual(r.audit.map(x=>x.state).sort(),['cancelled','late','matched','notDue','unknown','unmatched']);
  const at=run(revised.recordedAt);
+ assert.deepEqual(at.audit.filter(x=>x.id===row.id).map(x=>[x.version,x.state,x.pairs]),[[2,'cancelled',0]]);
  assert.equal(at.matches.length,0);
  assert.equal(at.priorMatches.length,2);
  assert.equal(at.disposition.cancelled,2);

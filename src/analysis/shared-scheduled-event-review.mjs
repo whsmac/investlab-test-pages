@@ -69,7 +69,8 @@ export function compareScheduledDates(packet,market,{consent=false,scheduleAsOf=
  }
  const ny=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/New_York'});
  const matches=[],priorMatches=[];
- let unknown=0,late=0,cancelled=0,notDue=0,unmatched=0;
+ const audit=[];
+ const disposition={total:histories.size,matched:0,cancelled:0,unknown:0,notDue:0,late:0,unmatched:0};
  function match(r,output,extra={}){
   const date=ny.format(new Date(r.scheduledAt));
   for(const event of market.rows){
@@ -93,14 +94,21 @@ export function compareScheduledDates(packet,market,{consent=false,scheduleAsOf=
    match(prior,priorMatches,{change,changedAt:next.recordedAt,nextVersion:next.version,
     nextScheduledAt:next.scheduledAt,latestVersion:r.version,latestStatus:r.status});
   }
-  if(r.status!=='scheduled'){cancelled++;continue;}
-  if(!r.scheduledAt){unknown++;continue;}
-  if(instant(r.scheduledAt)>=instant(asOf)){notDue++;continue;}
-  if(instant(r.recordedAt)>=instant(r.scheduledAt)){late++;continue;}
-  const before=matches.length;
-  match(r,matches);
-  if(before===matches.length)unmatched++;
+  const begin=matches.length;
+  let state;
+  if(r.status!=='scheduled')state='cancelled';
+  else if(!r.scheduledAt)state='unknown';
+  else if(instant(r.scheduledAt)>=instant(asOf))state='notDue';
+  else if(instant(r.recordedAt)>=instant(r.scheduledAt))state='late';
+  else{
+   match(r,matches);
+   state=matches.length>begin?'matched':'unmatched';
+  }
+  disposition[state]++;
+  audit.push({...r,state,pairs:matches.length-begin,
+   nyDate:r.scheduledAt?ny.format(new Date(r.scheduledAt)):null});
  }
+ audit.sort((a,b)=>a.scheduledDate.localeCompare(b.scheduledDate)||a.id.localeCompare(b.id));
  const order=(a,b)=>instant(a.scheduledAt)-instant(b.scheduledAt)||a.id.localeCompare(b.id)||a.key.localeCompare(b.key);
  matches.sort(order);priorMatches.sort(order);
  const counts={
@@ -109,5 +117,5 @@ export function compareScheduledDates(packet,market,{consent=false,scheduleAsOf=
   observed:0,confirmed:0,both:0
  };
  for(const x of matches)counts[x.observed&&x.confirmed?'both':x.observed?'observed':'confirmed']++;
- return {recordedThrough,disposition:{total:histories.size,matched:counts.schedules,cancelled,unknown,notDue,late,unmatched},matches,counts,priorMatches,priorVersions:new Set(priorMatches.map(x=>x.id+":"+x.version)).size,unknown,late,actualAlertsEnabled:false,modelEligible:false,notices:[]};
+ return {recordedThrough,disposition,audit,matches,counts,priorMatches,priorVersions:new Set(priorMatches.map(x=>x.id+":"+x.version)).size,unknown:disposition.unknown,late:disposition.late,actualAlertsEnabled:false,modelEligible:false,notices:[]};
 }

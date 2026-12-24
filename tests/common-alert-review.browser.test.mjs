@@ -56,6 +56,15 @@ test('opt-in fixture popups, same day changes, next day, weekly reservation and 
  await p.locator('#ceCompareDates').click({timeout:5000});
  assert.match(await dateResults.innerText(),/일치 일정 31건 · 시장 후보 1건/);
  assert.equal(await dateResults.locator('article').count(),30);
+ const scheduleAudit=dateResults.locator('#ceDateAudit');
+ await scheduleAudit.locator(':scope > summary').click();
+ await scheduleAudit.locator('#ceScheduleReason').selectOption('matched');
+ assert.equal(await scheduleAudit.locator('[data-schedule-id]').count(),20);
+ await scheduleAudit.getByRole('button',{name:'마지막',exact:true}).click();
+ assert.equal(await scheduleAudit.locator('[data-schedule-id]').count(),11);
+ await scheduleAudit.locator('[data-schedule-id="schedule-31"] > summary').click();
+ assert.match(await scheduleAudit.innerText(),/뉴욕 날짜 .*표시 시장 후보와 일치 1쌍/s);
+ await scheduleAudit.locator(':scope > summary').click();
  const laterDates=dateResults.getByRole('button',{name:'다음 30쌍'});
  await laterDates.click();
  assert.equal(await laterDates.isDisabled(),true);
@@ -78,6 +87,8 @@ test('opt-in fixture popups, same day changes, next day, weekly reservation and 
  assert.match(await dateResults.innerText(),/뉴욕 날짜 일치 0쌍/);
  await dateResults.locator('#ceDateAudit > summary').click();
  assert.match(await dateResults.locator('#ceDateAudit').innerText(),/전체 1건 중 일치 0건.*일정 기록 마감.*취소 1건/s);
+ await scheduleAudit.locator('#ceScheduleReason').selectOption('cancelled');
+ assert.match(await scheduleAudit.innerText(),/v2 · 취소/);
  await dateResults.locator('#cePriorDates summary').click();
  assert.match(await dateResults.innerText(),/이전 버전 1건 · 1쌍.*v2 취소/s);
  assert.equal(await p.locator('#caDailyPopup').count(),0);
