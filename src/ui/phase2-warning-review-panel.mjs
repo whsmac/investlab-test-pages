@@ -1,3 +1,4 @@
+import {showAuditList,showAuditRows} from './directional-audit-list.mjs';
 import {showRates,showPairs} from './phase2-warning-summary.mjs';
 import {reviewWarningMultiHorizon} from '../analysis/phase2-warning-multihorizon.mjs';
 import {researchModelLabel,researchIndexLabel,researchObservationPeriod} from './phase2-research-display.mjs';
@@ -57,10 +58,10 @@ $('wrFile').onchange=async()=>{
    showRates(a,m);
    line(a,'p','Brier '+num(m.brier));
   }
-  for(const a of r.audit.slice(0,100)){
+  showAuditRows($('wrAudit'),r.audit,'급락 계획',(page,a)=>{
    const text=a.anchor+' → '+a.end+' · '+status[a.status]+(a.firstHitDate?' · 최초 기준 충족 '+a.firstHitDate+' (제'+a.firstHitSession+' 관측일)':'');
-   if(a.status!=='paired'){line($('wrAudit'),'p',text);continue;}
-   const entry=line($('wrAudit'),'details','');
+   if(a.status!=='paired'){line(page,'p',text);return;}
+   const entry=line(page,'details','');
    line(entry,'summary',text+' · '+timingNames[a.timing]);
    line(entry,'p','발행 선언 '+a.issuedAt+(a.hitAvailableAt?' · 최초 충족 종가 가용 '+a.hitAvailableAt:''));
    if(a.actual)line(entry,'p','기준일부터 '+a.calendarDays+'달력일 · 최초 충족 확인 가능 '+a.confirmedAt+' · 앞선 종가 대기 '+num(a.extraHours)+'시간');
@@ -68,8 +69,7 @@ $('wrFile').onchange=async()=>{
     const result=m.warning?(a.actual?'포착':'오경보'):(a.actual?'미탐':'기준 미충족·미경보');
     line(entry,'p',researchModelLabel(m.modelId)+' · '+result+' · 기록 '+m.recordedAt+(m.warning&&m.hoursToAvailability!==null?' · 종가 가용까지 '+num(m.hoursToAvailability)+'시간':''));
    }
-  }
-  if(r.audit.length>100)line($('wrAudit'),'p','최초 100개 계획 표시');
+  });
 
   $('rgStatus').textContent=(r.ticker==='NDX'?'나스닥100':'S&P500')+' · '+(r.mode==='declared-issued'?'발행 입력자료 (검증 전)':'과거 모의예측')+' · 공통 '+r.pairedCount+'건 중 환경 분류 '+regimes.classifiedCount+'건 / 미확인 '+regimes.unknownCount+'건 · 실제 평가 0건';
   const names={UP_LOWER:'상승 · 상대적 저변동성',UP_HIGH:'상승 · 고변동성',SIDEWAYS_LOWER:'횡보 · 상대적 저변동성',SIDEWAYS_HIGH:'횡보 · 고변동성',DOWN_LOWER:'하락 · 상대적 저변동성',DOWN_HIGH:'하락 · 고변동성',UNKNOWN:'환경 미확인'};
@@ -80,9 +80,8 @@ $('wrFile').onchange=async()=>{
    const td=line(tr,'td','');const detail=line(td,'details','');line(detail,'summary','모델별 성과');
    for(const m of s.metrics)line(detail,'p',researchModelLabel(m.modelId)+' · '+m.version+' · 포착 '+pct(m.recall)+' · 미탐 '+pct(m.missRate)+' · 오경보 '+pct(m.falsePositiveRate)+' · Brier '+num(m.brier)+' · 선행 관측일 '+num(m.meanLeadSessions)+' (포착 '+m.leadCount+'건)');
   }
-  for(const a of regimes.assignments.slice(0,100))line($('rgAudit'),'p',a.anchor+' · '+names[a.bucket]+' · '+reason[a.reason]+' · 60구간 수익률 '+num(a.trendReturnPct)+'% · 20구간 연율화 변동성 '+num(a.volPct)+'%');
+  showAuditList($('rgAudit'),regimes.assignments,'국면 분류',a=>a.anchor+' · '+names[a.bucket]+' · '+reason[a.reason]+' · 60구간 수익률 '+num(a.trendReturnPct)+'% · 20구간 연율화 변동성 '+num(a.volPct)+'%');
   mountPeriods($('wrMetrics'),p,asOf,token);
-  if(regimes.assignments.length>100)line($('rgAudit'),'p','최초 100건 표시');
 
  }catch(e){if(token===epoch)$('wrStatus').textContent='등록 보류: '+e.message;}
 };
@@ -104,8 +103,8 @@ $('scLocalFile').onchange=async()=>{
   line(root,'p','Brier 감소 '+num(r.brierImprovement)+' · 포착률 변화 '+num(r.recallChange===null?null:r.recallChange*100)+' %p · 오경보율 변화 '+num(r.falsePositiveRateChange===null?null:r.falsePositiveRateChange*100)+' %p');
   for(const s of r.states)line(root,'p','지표 조건 '+(s.state?'충족':'미충족')+' · '+s.n+'건 · Brier 감소 '+num(s.brierImprovement));
   const names={...status,included:'포함','training-after-cutoff':'학습자료 기준시점 이후','evidence-missing':'지표 증거 미확보','evidence-after-cutoff':'지표 사후 확보','input-link-mismatch':'입력 해시 불일치'};
-  for(const a of r.audit.slice(0,100)){
-   const d=line($('scLocalAudit'),'details','');line(d,'summary',a.anchor+' → '+a.end+' · '+names[a.status]);
+  showAuditRows($('scLocalAudit'),r.audit,'지표 대조',(page,a)=>{
+   const d=line(page,'details','');line(d,'summary',a.anchor+' → '+a.end+' · '+names[a.status]);
    line(d,'p','발행 입력시점 '+a.issuedAt+' · 자료 마감 '+a.inputAvailableThrough+' · 학습자료 마감 '+a.trainingAvailableThrough);
    line(d,'p','지표 확보 입력시점 '+(a.evidenceAvailableAt??'미확보')+' · 출처 식별자 '+(a.evidenceSourceRef??'미확보')+' · 증거 해시 '+(a.evidenceHash??'미확보')+' · 최초 가용성 독립 검증 전');
    if(a.status==='included'){
@@ -113,8 +112,7 @@ $('scLocalFile').onchange=async()=>{
     line(d,'p','추가 후 '+pct(a.augmentedProbability)+' · '+(a.augmentedWarning?'후보 경보':'후보 미경보')+' · 기록 '+a.augmentedRecordedAt);
     line(d,'p','사후 입력 결과 '+(a.actual?'급락 조건 충족 · 최초 '+a.firstHitDate+' (제'+a.firstHitSession+' 관측일)':'급락 조건 미충족')+' · Brier 감소 '+num(a.brierImprovement)+' · 인과관계 미검증');
    }else line(d,'p','공통 평가 제외 · 기여도 및 모델별 판단 비교 보류');
-  }
-  if(r.audit.length>100)line($('scLocalAudit'),'p','최초 100건 표시');
+  });
  }catch(e){if(token===signalEpoch)$('scLocalStatus').textContent='등록 보류: '+e.message;}
 };
 
@@ -248,10 +246,10 @@ function mountPeriods(root,base,asOf,token){
     }
    }
    const history=line(out,'details','');line(history,'summary','공통 기준일별 관측 결과');
-   for(const row of result.rows.slice(0,100)){
-    line(history,'h5',row.anchor);
+   showAuditRows(history,result.rows,'기간별 관측',(page,row)=>{
+    line(page,'h5',row.anchor);
     for(const x of row.periods){
-     const detail=line(history,'details','');
+     const detail=line(page,'details','');
      line(detail,'summary',researchObservationPeriod(x.horizon)+' · '+x.end+'까지 · 기준일 대비 '+num(x.anchorLossPct)+'% · 고점 대비 '+num(x.peakToTroughPct)+'%');
      const hits=x.paths.filter(p=>p.first!==null);
      if(!hits.length)line(detail,'p','기준일 대비 5% 이상 하락 없음');
@@ -260,8 +258,7 @@ function mountPeriods(root,base,asOf,token){
       line(detail,'p','하락선 위 첫 반등 '+(p.exitDate??'미관측')+' · 기준일 종가 첫 회복 '+(p.recoveryDate?p.recoveryDate+' (최초 하락 후 '+p.recoveryWait+'관측일)':'기간 내 미관측'));
      }
     }
-   }
-   if(result.rows.length>100)line(history,'p','앞 100건만 표시합니다. 집계에는 전체를 사용합니다.');
+   });
   }catch(e){
    if(active()){out.replaceChildren();status.textContent='기간 비교 보류 · '+e.message;}
   }

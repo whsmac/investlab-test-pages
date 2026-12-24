@@ -14,7 +14,7 @@ test('warning cohort UI, missing data, simulation, clear and privacy',async()=>{
  await c.route('**/*',async r=>{const u=new URL(r.request().url());requests.push(u.href);if(u.origin!==origin||r.request().method()!=='GET')return r.abort();const f=path.resolve(root,u.pathname.slice(1));if(!f.startsWith(root+path.sep))return r.abort();try{return r.fulfill({body:await readFile(f),contentType:f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.json')?'application/json':f.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8'});}catch{return r.fulfill({status:404,body:'missing'});}});
  const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto(origin+'/model-review.html');
  const paging=await p.evaluate(async()=>{
-  const {showAuditList}=await import('./src/ui/directional-audit-list.mjs');
+  const {showAuditList,showAuditRows}=await import('./src/ui/directional-audit-list.mjs');
   const host=document.createElement('div');
   const data=Object.freeze(Array.from({length:102},(_,i)=>Object.freeze({anchor:new Date(Date.UTC(2025,0,1+Math.min(i,100))).toISOString().slice(0,10),id:i+1})));
   showAuditList(host,data,'판정 변경',x=>String(x.id));
@@ -28,9 +28,17 @@ test('warning cohort UI, missing data, simulation, clear and privacy',async()=>{
   date.value='2024-01-01';date.onchange();
   const empty=!ids().length&&prev.disabled&&next.disabled&&host.textContent.includes('해당 기준일 없음');
   clear.click();
-  return {all,end,back,same,empty,reset:ids()[0]===1&&prev.disabled&&!next.disabled&&clear.disabled};
+  const other=document.createElement('div');
+  showAuditRows(other,data,'기간별 관측',(page,x)=>{
+   const details=document.createElement('details'),summary=document.createElement('summary');
+   summary.textContent=String(x.id);details.append(summary);page.append(details);
+  });
+  const otherNext=other.querySelectorAll('button')[2];
+  for(let i=0;i<5;i++)otherNext.click();
+  const detailIds=[...other.querySelectorAll('summary')].map(s=>s.textContent);
+  return {detailIds,all,end,back,same,empty,reset:ids()[0]===1&&prev.disabled&&!next.disabled&&clear.disabled};
  });
- assert.deepEqual(paging,{all:Array.from({length:102},(_,i)=>i+1),end:true,back:81,same:[101,102],empty:true,reset:true});
+ assert.deepEqual(paging,{detailIds:['101','102'],all:Array.from({length:102},(_,i)=>i+1),end:true,back:81,same:[101,102],empty:true,reset:true});
 
  await p.locator('#warningLocalReview > summary').click();assert.equal(await p.locator('#wrFile').isDisabled(),true);
  await p.locator('#wrConsent').check();await p.locator('#wrFile').setInputFiles(file(fixture));
