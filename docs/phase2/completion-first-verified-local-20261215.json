@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-24",
-  "verifiedDevHead": "0afa4867bd358ffe2a811c986acdfab3700ec6cb",
+  "verifiedDevHead": "dfc1f0948d8f2b7d056a471738712aad1f681ac6",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -17864,6 +17864,200 @@
       "operationalAcceptance": "pending",
       "previousRoute": "B",
       "currentRoute": "A"
+    },
+    {
+      "id": "23-116",
+      "stage": "D4",
+      "original": "그래프 기간 선택 및 확대·축소 기능의 전체 연구 모듈 공통 적용",
+      "scope": "시장예측 7개 연구 화면의 기간축 결과 그래프에 공통 기간 선택·확대·축소·복원 적용. 입력과 표시 범위 분리, 장기 구간의 원래 입력일 유지",
+      "remaining": [
+        "실기기와 실자료 사용성 인수는 별도. 분석기간 입력기·비시계열 구성도 제외. 10 및 23-129·130 보류"
+      ],
+      "evidence": [
+        {
+          "path": "src/ui/briefing-compound-chart.mjs",
+          "blob": "08bdbc44b3dd9d9551ab26fa3f8ee553d17a99a8"
+        },
+        {
+          "path": "src/ui/index-confluence-panel.mjs",
+          "blob": "3b97dc5199d78684c92abbb07fee79e4238a0492"
+        },
+        {
+          "path": "src/ui/index-forward-history-panel.mjs",
+          "blob": "dc3d8f599521cdf35a8ff018f9ef910079dd0d83"
+        },
+        {
+          "path": "src/ui/institution-outlook-page.mjs",
+          "blob": "10ed9e7e6f9ab213c6764c477330270d98baeabe"
+        },
+        {
+          "path": "src/ui/local-comparison-panel.mjs",
+          "blob": "9ac7ac55176bdf15dad0134669a74e4186b5e278"
+        },
+        {
+          "path": "src/ui/market-inflection-page.mjs",
+          "blob": "c11994dd9018ae5063f8cb2ca15fa40fd456bcf4"
+        },
+        {
+          "path": "src/ui/market-overview-page.mjs",
+          "blob": "599e7d869c26eaa7bd387b1f716e72cadb4178ad"
+        },
+        {
+          "path": "src/ui/overview-case-detail-panel.mjs",
+          "blob": "cff5af095310d980dfe82acbf078da76489da848"
+        },
+        {
+          "path": "src/ui/overview-continuous-panel.mjs",
+          "blob": "4c53993d10decf9ef34f870d58cb54c9379ac304"
+        },
+        {
+          "path": "src/ui/overview-risk-review-panel.mjs",
+          "blob": "b69c39b325d706cda555b3942ae8d9acebf3074b"
+        },
+        {
+          "path": "src/ui/pattern-correspondence.mjs",
+          "blob": "a08842da2fcd2183a05d292843837d166420e866"
+        },
+        {
+          "path": "src/ui/pattern-research-page.mjs",
+          "blob": "6a0edde2dcdc065a6d6b788efb752705db98556d"
+        },
+        {
+          "path": "src/ui/phase2-allocation-strategies-panel.mjs",
+          "blob": "545a218cc318d09ee61398f42bf9ec5027a1bfc8"
+        },
+        {
+          "path": "src/ui/phase2-event-discovery-panel.mjs",
+          "blob": "69903397d9290a9a438f4605c5d1e8f03e17951b"
+        },
+        {
+          "path": "src/ui/phase2-forecast-view-panel.mjs",
+          "blob": "3519834e7677e11b2b5b2ce5fc379849bad92dd0"
+        },
+        {
+          "path": "src/ui/phase2-hike-comparison-panel.mjs",
+          "blob": "bb16647d00869cd37a388fa6226ba806d4a11927"
+        },
+        {
+          "path": "src/ui/phase2-institution-premises-panel.mjs",
+          "blob": "d24736ecb8c956a54687bb852c5db696bb008ae0"
+        },
+        {
+          "path": "src/ui/phase2-institution-target-timeline-panel.mjs",
+          "blob": "5217ff0edd165912f20cc95700f549ba6fcd2fa9"
+        },
+        {
+          "path": "src/ui/phase2-long-history-panel.mjs",
+          "blob": "4c5af0e8a381111009362676d90f1e4c11608fd7"
+        },
+        {
+          "path": "src/ui/phase2-price-chart.mjs",
+          "blob": "799a12b7440fcf3a90d207d888ef63b13d0a1fdd"
+        },
+        {
+          "path": "src/ui/phase2-regime-panel.mjs",
+          "blob": "b1d234fec44c71cfcbfd7b3daa5c03a3ef08328e"
+        },
+        {
+          "path": "src/ui/phase2-valuation-chart.mjs",
+          "blob": "d293f5683ae9bc0f8314270febf523783adb9928"
+        },
+        {
+          "path": "src/ui/shared-report-overview-panel.mjs",
+          "blob": "b650da183369914e7010e2a0ddee245f508363fc"
+        },
+        {
+          "path": "src/ui/wave-research-panel.mjs",
+          "blob": "915c48983d6c47fb420360c93097d4587f8794f0"
+        },
+        {
+          "path": "src/ui/phase2-event-range-chart.mjs",
+          "blob": "29d1f77867e2acba1603426c92f4bc864130b56b"
+        },
+        {
+          "path": "src/analysis/phase2-display-range.mjs",
+          "blob": "90c5b33c8929c8227e77f9a67b4a3299ea6d4fc9"
+        },
+        {
+          "path": "assets/phase2-navigation.css",
+          "blob": "a467a1f323c1453f911bd58d3135c8b62a10c057"
+        },
+        {
+          "path": "assets/event-research-workspace.css",
+          "blob": "d9ba29e2f482902f79ce4d57cb6b39d4df6a0600"
+        },
+        {
+          "path": "tests/phase2-chart-coverage.test.mjs",
+          "blob": "352fbeaa913085b5cf2020d3793078e4de231597"
+        },
+        {
+          "path": "tests/phase2-display-range.test.mjs",
+          "blob": "68f0b68bb74ddfc5e90dcf1277b40b5fbcc813ca"
+        },
+        {
+          "path": "tests/phase2-navigation.browser.test.mjs",
+          "blob": "babaf4603fd58dc31c61ae3486b7bf2cf8bef8c5"
+        },
+        {
+          "path": "tests/phase2-regime-direction.browser.test.mjs",
+          "blob": "6a324e5b0a9d7e1db0791a529e53c89e92b78fce"
+        },
+        {
+          "path": "tests/phase2-institution-group-summary.browser.test.mjs",
+          "blob": "01c485b5e446f6b761a2a0ae9941be56520706d4"
+        },
+        {
+          "path": "tests/market-inflection.browser.test.mjs",
+          "blob": "5a47818c1ca027273598aa647dd501d191013301"
+        },
+        {
+          "path": "tests/knowledge-briefing.browser.test.mjs",
+          "blob": "128c3cf032923a97af4fa70f40e6acf5d608fbc1"
+        },
+        {
+          "path": "tests/phase2-allocation-replay.browser.test.mjs",
+          "blob": "aa73ef5f51a61c34075a3181b01df3d61bc37e5d"
+        },
+        {
+          "path": "tests/forecast-view.browser.test.mjs",
+          "blob": "1762f4c36625705afeff80eb7ed003ae0aea55be"
+        },
+        {
+          "path": "tests/phase2-institution-target-timeline.browser.test.mjs",
+          "blob": "ecd325082ee44db59945c043428f071b90a021cf"
+        },
+        {
+          "path": "tests/expanded-candidate-pattern-detail.browser.test.mjs",
+          "blob": "9eca64448d9ba5ef6c406f60b568a3bdde1e2d8b"
+        },
+        {
+          "path": "tests/overview-continuous-path.browser.test.mjs",
+          "blob": "c95169e72cfaaf26bdeb42e01baae0f67a2094a0"
+        },
+        {
+          "path": "tests/overview-risk-review.browser.test.mjs",
+          "blob": "7ccb5a3939b1ccdd01647251a88be0a46665298c"
+        },
+        {
+          "path": "tests/pattern-research.browser.test.mjs",
+          "blob": "60de6d2cdda6238b5302c4c0adfa68760148b2c2"
+        },
+        {
+          "path": "tests/phase2-overview-reopen.browser.test.mjs",
+          "blob": "8303549fb4f82a62406dbf6d95a981aca1921b2e"
+        }
+      ],
+      "ci": {
+        "runId": 51485422041,
+        "jobId": 159107951374,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact dfc1f0948d8f2b7d056a471738712aad1f681ac6 · 7개 화면 연결 대조와 브라우저 포함 141건 통과. 기간 변경·복원 및 원래 계산값 보존 · 3100차 판정 기록 참조."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A"
     }
   ],
   "pending": [
@@ -17896,11 +18090,11 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 356,
+    "developmentCompletionVerified": 357,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 356,
-      "B": 88,
+      "A": 357,
+      "B": 87,
       "C": 61,
       "D": 30
     }
