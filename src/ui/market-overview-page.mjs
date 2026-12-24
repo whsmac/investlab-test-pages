@@ -63,7 +63,10 @@ function resetEventInput(){eventEpoch++;eventPackets=[];eventAsOf=null;$('oeStar
 $('oeConsent').onchange=resetEventInput;$('oeClear').onclick=()=>{$('oeConsent').checked=false;resetEventInput();};$('oeStart').onchange=$('oeKind').onchange=()=>{publishEventInput();renderCharts();};$('oeShowMarkers').onchange=()=>{for(const t of INDEXES)$('chart'+t).classList.toggle('oe-markers-hidden',!$('oeShowMarkers').checked);publishEventInput();};
 $('oeFile').onchange=async()=>{const files=[...$('oeFile').files],token=++eventEpoch;eventPackets=[];eventAsOf=null;$('oeStart').value='';publishEventInput();renderCharts();try{if(!$('oeConsent').checked||!files.length||files.length>6||files.some(f=>f.size>2000000)||files.reduce((n,f)=>n+f.size,0)>6000000)throw Error('파일 개수·용량 및 이용조건 확인');const p=await Promise.all(files.map(async f=>JSON.parse(await f.text())));if(token!==eventEpoch||!$('oeConsent').checked)return;const asOf=new Date().toISOString();forecastEventContext(p,{observed:[],series:[]},{ticker:'NDX',from:'2000-01-01',to:'2000-01-01',asOf,kind:'none'});eventPackets=p;eventAsOf=asOf;$('oeStatus').textContent='이벤트 자료 '+p.length+'개 연결 · 독립 검증 전 · 자동 수집 없음';publishEventInput();renderCharts();}catch(e){if(token===eventEpoch)$('oeStatus').textContent='이벤트 등록 보류: '+e.message;}};
 
-function render(data,origin){const label=origin==='local'?'로컬 입력자료 (실제·가상 여부 미확인)':'게시 후보자료 (원자료 독립 검증 전)';clear(label+' · 자료 기준 '+data.asOf+' · 실시간 시세 아님 · 거래일 달력 및 원자료 권리 별도 확인 필요');activeData=data;activeOrigin=origin;
+function render(data,origin){
+ const missing=INDEXES.filter(t=>!indexObservation(data,t)).map(t=>MARKET_INDEX_NAMES[t]);
+ if(missing.length===INDEXES.length){clear('표시할 지수 관측자료 없음'+readFailureTime());return;}
+ const label=origin==='local'?'로컬 입력자료 (실제·가상 여부 미확인)':'게시 후보자료 (원자료 독립 검증 전)';clear(label+' · 자료 기준 '+data.asOf+' · 실시간 시세 아님 · 거래일 달력 및 원자료 권리 별도 확인 필요'+(missing.length?' · '+missing.join(', ')+' 자료 없음':''));activeData=data;activeOrigin=origin;
  const source=origin==='local'?'로컬 입력':'게시 후보';
  const dates=INDEXES.map(t=>MARKET_INDEX_NAMES[t]+' '+(indexObservation(data,t)?.date??'미확인'));
  $('overviewDataDates').textContent='('+source+') '+dates.join(' · ');
@@ -85,8 +88,32 @@ function renderCharts(){
 }
 $('overviewPeriod').onchange=renderCharts;
 for(const c of document.querySelectorAll('[data-overview-ma]'))c.onchange=renderCharts;
-$('loadPrices').onclick=async()=>{const token=++generation;clear('자료 확인 중');try{const d=await loadInflectionHistory();if(token===generation)render(d,'published');}catch{if(token===generation)clear('공개 지수 자료 미게시 또는 검증 실패');}};
-$('priceFile').onchange=async()=>{const token=++generation;clear('로컬 자료 확인 중');try{const f=$('priceFile').files[0];if(!f||f.size>MAX_INFLECTION_BYTES)throw Error('size');const d=validateInflectionHistory(JSON.parse(await f.text()));if(token===generation)render(d,'local');}catch{if(token===generation)clear('연구용 자료 형식 검증 실패');}};
+import {readFailureTime} from './fixed-review-read.mjs';
+let priceRequest=null;
+function releaseRequest(){
+ if(!priceRequest)return;
+ clearTimeout(priceRequest.timer);
+ priceRequest.controller.abort();
+ priceRequest=null;
+ $('loadPrices').disabled=false;
+}
+$('loadPrices').onclick=async()=>{
+ if(priceRequest)return;
+ const token=++generation,controller=new AbortController();
+ priceRequest={controller,timer:setTimeout(()=>controller.abort(),15000)};
+ $('loadPrices').disabled=true;
+ $('priceFile').value='';
+ clear('자료 확인 중');
+ try{
+  const d=await loadInflectionHistory((path,options)=>fetch(path,{...options,signal:controller.signal}));
+  if(token===generation)render(d,'published');
+ }catch{
+  if(token===generation)clear((controller.signal.aborted?'공개 지수 자료 응답 시간 초과':'공개 지수 자료 미게시 또는 검증 실패')+readFailureTime()+' · 다시 조회하거나 로컬 파일을 선택하세요.');
+ }finally{
+  if(token===generation)releaseRequest();
+ }
+};
+$('priceFile').onchange=async()=>{const token=++generation;releaseRequest();clear('로컬 자료 확인 중');try{const f=$('priceFile').files[0];if(!f||f.size>MAX_INFLECTION_BYTES)throw Error('size');const d=validateInflectionHistory(JSON.parse(await f.text()));if(token===generation)render(d,'local');}catch{if(token===generation)clear('연구용 자료 형식 검증 실패');}};
 
 import {mountMissingReports} from './important-missing-reports.mjs';
 mountMissingReports(document.getElementById('marketRiskLevel'));

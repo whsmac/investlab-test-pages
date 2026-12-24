@@ -37,29 +37,29 @@ function draw(){ changes.replaceChildren();$('metrics').replaceChildren();$('pai
  for(const k of p.models){const m=s.metrics[k];row('metrics',[labels[k],s.n,m.tp+' / '+m.fn,pct(m.recall),pct(m.precision),pct(m.falsePositiveRate),num(m.brier)]);}
 }
 $('pair').onchange=draw;$('ticker').onchange=draw;
-async function read(file,max){const r=await fetch(file,{credentials:'omit',cache:'no-store',redirect:'error'});if(!r.ok)throw Error('미게시');const text=await r.text();if(text.length>max)throw Error('자료 크기 제한');return JSON.parse(text);}
+import {readFixedReview as read,readFailureTime} from './fixed-review-read.mjs';
 // Share the existing model review. Missing macro coverage must not disable other comparisons.
 async function showHistoricalEvidence(model){
  try{
-  const h=historicalEvidence(await read('./research/macro-research-summary.json',150000),model);
+  const h=historicalEvidence(await read('./research/macro-research-summary.json'),model);
   for(const s of h.series)row('historyRows',[researchIndexLabel(s.ticker),s.n,s.detected+' / '+s.events,s.missed,num(s.brier),num(s.baselineBrier)]);
   for(const [k,c] of Object.entries(h.coverage))row('coverageRows',[k,c.first+' ~ '+c.last,c.count,c.missingEquitySessions]);
   $('historicalStatus').textContent='고정 사후 연구 기준 '+h.asOf+' · 자료 실행 '+h.sourceRun;
  }catch{
   $('historyRows').replaceChildren();$('coverageRows').replaceChildren();
-  $('historicalStatus').textContent='고정 연구 자료 확인 불가';
+  $('historicalStatus').textContent='고정 연구 자료 확인 불가'+readFailureTime();
  }
 }
 (async()=>{
  try{
-  review=validateModelReview(await read('./research/model-review.json',150000));
+  review=validateModelReview(await read('./research/model-review.json'));
   $('source').textContent='고정 연구 기준일 '+review.asOf+' · 비교군별 동일 표본 · 사후 연구';
   $('pair').disabled=false;$('ticker').disabled=false;draw();
  }catch{
-  $('source').textContent='과거 성능 자료 확인 불가';
-  $('historicalStatus').textContent='고정 연구 자료 확인 불가';
+  $('source').textContent='과거 성능 자료 확인 불가'+readFailureTime();
+  $('historicalStatus').textContent='고정 연구 자료 확인 불가'+readFailureTime();
   return;
  }
  await showHistoricalEvidence(review);
 })();
-(async()=>{try{const d=validateForwardReview(await read('./research/forward-review.json',30000));$('forwardStatus').textContent='전체 관측 '+d.recordCount+'회 · 최신 기록 '+(d.latestSession??'—')+' · 실제 알림 비활성';for(const k of PREDICTION_TICKERS){const s=d.series[k];row('forwardRows',[researchIndexLabel(k),s.eligibleRecords,s.n+(s.pending?' (대조 대기)':''),s.n<50?'표본 부족':num(s.v2.brier),s.n<50?'표본 부족':num(s.v3.brier)]);}}catch{$('forwardStatus').textContent='새 시장자료 검증 집계 미게시 또는 확인 불가';}})();
+(async()=>{try{const d=validateForwardReview(await read('./research/forward-review.json'));$('forwardStatus').textContent='전체 관측 '+d.recordCount+'회 · 최신 기록 '+(d.latestSession??'—')+' · 실제 알림 비활성';for(const k of PREDICTION_TICKERS){const s=d.series[k];row('forwardRows',[researchIndexLabel(k),s.eligibleRecords,s.n+(s.pending?' (대조 대기)':''),s.n<50?'표본 부족':num(s.v2.brier),s.n<50?'표본 부족':num(s.v3.brier)]);}}catch{$('forwardStatus').textContent='새 시장자료 검증 집계 미게시 또는 확인 불가'+readFailureTime();}})();

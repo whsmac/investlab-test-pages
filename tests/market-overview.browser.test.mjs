@@ -29,6 +29,12 @@ test('overview distinguishes real fixed research from optional fixture prices an
   await page.locator('#historicalStatus').filter({hasText:'확인 불가'}).waitFor({timeout:5000});
   assert.equal(await page.locator('#coverageRows tr,#historyRows tr').count(),0);
   assert.equal(await page.locator('#pair').isEnabled(),true);
+  assert.match(await page.locator('#historicalStatus').innerText(),/화면 확인 실패.*한국시간/);
+  reads.length=0;
+  await page.route('**/macro-research-summary.json',r=>r.fulfill({status:503,body:'busy'}),{times:1});
+  await page.reload();
+  await page.locator('#historyRows tr').last().waitFor({timeout:5000});
+  assert.deepEqual(reads.sort(),['macro-research-summary.json','macro-research-summary.json','model-review.json']);
  }
  await page.goto(root+'market-research-overview.html');
  const dates=page.locator('#overviewDataDates'),analysisTime=page.locator('#overviewAnalysisTime');
@@ -108,6 +114,29 @@ test('overview distinguishes real fixed research from optional fixture prices an
  assert.match(await page.locator('#peakSPX').innerText(),/최근 1년 관측 최고 종가 200[^0-9]*2020-01-01.*-49\.50%.*99일 경과.*2020-01-01 ~ 2020-04-09.*시작 자료 부족/);
  const periods=[['1','2020-03-29'],['3','2020-01-29'],['6','2019-10-29'],['12','2019-04-29'],['36','2017-04-29'],['60','2015-04-29']];for(const [value,from] of periods){await page.locator('#overviewPeriod').selectOption(value);assert.match(await page.locator('#rangeNDX').innerText(),new RegExp('조회 '+from+' ~ 2020-04-29'));}for(const n of [20,60,120,240]){await page.locator('[data-overview-ma="'+n+'"]').check();}const detail=page.locator('#chartNDX svg ~ p[aria-live="polite"]');assert.match(await detail.textContent(),/20 관측일 이동평균 209\.5/);assert.match(await detail.textContent(),/60 관측일 이동평균 189\.5/);assert.match(await detail.textContent(),/120 관측일 이동평균 159\.5/);assert.match(await detail.textContent(),/240 관측일 이동평균 미확인/);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);assert.deepEqual(errors,[]);
  assert.equal(await analysisTime.innerText(),'미확인');
+ if(width===390){
+  let release,started;
+  const held=new Promise(resolve=>{release=resolve;}),requested=new Promise(resolve=>{started=resolve;});
+  let count=0;
+  await page.route('**/public-price-history.json',async route=>{
+   count++;started();await held;
+   await route.fulfill({status:404,body:'missing'}).catch(()=>{});
+  });
+  await page.locator('#loadPrices').click();
+  await requested;
+  try{
+   assert.equal(await page.locator('#loadPrices').isDisabled(),true);
+   assert.equal(await dates.innerText(),'미확인');
+   assert.equal(await page.locator('#chartNDX svg,#chartSPX svg').count(),0);
+   await page.locator('#loadPrices').evaluate(button=>button.click());
+   await page.locator('#priceFile').setInputFiles({name:'local.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))});
+   await page.locator('#chartNDX svg').waitFor();
+  }finally{release();}
+  assert.equal(count,1);
+  assert.equal(await page.locator('#loadPrices').isEnabled(),true);
+  assert.match(await dates.innerText(),/로컬 입력/);
+  assert.equal(await page.locator('#chartSPX svg').count(),0);
+ }
  await page.locator('#priceFile').setInputFiles({name:'invalid.json',mimeType:'application/json',buffer:Buffer.from('{}')});
  await page.waitForFunction(()=>document.querySelector('#observationStatus').textContent.includes('검증 실패'));
  assert.equal(await dates.innerText(),'미확인');
