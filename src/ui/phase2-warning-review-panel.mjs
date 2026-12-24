@@ -7,7 +7,7 @@ import {researchModelLabel,researchIndexLabel,researchObservationPeriod} from '.
 import {reviewSignalContribution} from '../analysis/phase2-signal-contribution.mjs';
 import {reviewWarningDecisionUtility,utilityCaseRows} from '../analysis/phase2-warning-decision-utility.mjs';
 import {reviewLocalWarningRegimes} from '../analysis/phase2-warning-regime.mjs';
-import {reviewResearchAdoptionLedger} from '../analysis/phase2-research-adoption-ledger.mjs';
+import {reviewResearchAdoptionLedger,compareAdoptionLedgers} from '../analysis/phase2-research-adoption-ledger.mjs';
 import {reviewSignalHoldoutContribution} from '../analysis/phase2-signal-holdout-contribution.mjs';
 const $=id=>document.getElementById(id);
 let epoch=0,warningPacket=null,warningAsOf=null,signalEpoch=0;
@@ -43,6 +43,7 @@ $('wrFile').onchange=async()=>{
   const asOf=new Date().toISOString();
   if(p?.format==='INVESTLAB_RESEARCH_ADOPTION_LOCAL_V1'){
    renderResearchHistory(reviewResearchAdoptionLedger(p,{consent:true,asOf}));
+   mountLedgerComparison(p,asOf,token);
    return;
   }
   if(p?.format==='INVESTLAB_SIGNAL_HOLDOUT_LOCAL_V1'){
@@ -473,4 +474,48 @@ function renderAttemptEvidence(parent,a){
   for(const m of r.matches)line(item,'p',m.date+' · 최초 사용 '+m.attemptId+' · '+(m.split==='development'?'개발':'검증')+' 기준일 '+m.anchor);
  }
  if(a.holdout.n)renderSensitivity(box,a.holdout.sensitivity);
+}
+
+function mountLedgerComparison(current,asOf,token){
+ const panel=line($('wrMetrics'),'details','');panel.id='wrLedgerCompare';
+ line(panel,'summary','이전 연구 검토 이력과 대조');
+ line(panel,'p','같은 연구의 이전 JSON을 선택하세요. 두 파일의 기록만 비교하며 실제 승인, 원본 진위, 변경 방지 여부는 확인할 수 없습니다.');
+ const label=line(panel,'label','이전 이력 선택 (8MB 이하)');
+ const input=document.createElement('input');input.type='file';input.accept='.json';label.append(input);
+ const reset=line(panel,'button','이전 이력 지우기');reset.type='button';
+ const status=line(panel,'p','');status.setAttribute('role','status');
+ const out=line(panel,'div','');out.style.overflowWrap='anywhere';
+ const names={same:'두 파일의 기록 일치',extended:'기존 기록 유지 · 뒤에 추가',modified:'기존 기록 변경 또는 누락',
+  backdated:'추가 평가 시각이 이전 이력의 마지막 기록보다 늦지 않음','different-context':'대조 보류 · 연구 조건 다름'};
+ const fields={models:'모델 구성',coreIds:'핵심지표',domainIds:'위험분야',weightsHash:'가중치 식별값',id:'식별자',
+  signalId:'신호',definitionHash:'정의 식별값',baselineModelId:'기준 모델',candidateModelId:'후보 모델',
+  proposedVersion:'제안 버전',proposedParametersHash:'제안 변수 식별값',registeredAt:'등록 시각',hypothesis:'가설',
+  reviewedAt:'평가 시각',evidence:'평가 근거',sequence:'순번',action:'조치',recordedAt:'기록 시각',attemptId:'연결 평가',
+  reason:'사유',proposedEffectiveDate:'제안 적용일',reference:'외부 참조'};
+ const describe=keys=>keys.map(k=>fields[k]).join(', ');
+ let version=0;
+ const clearPrevious=()=>{version++;out.replaceChildren();status.textContent='';input.value='';};
+ reset.onclick=clearPrevious;
+ input.onchange=async()=>{
+  const f=input.files[0];clearPrevious();const seq=version;
+  if(!f)return;
+  if(!f.size||f.size>8000000){status.textContent='파일 크기를 확인하세요.';return;}
+  try{
+   const raw=await f.text();
+   if(token!==epoch||version!==seq||!panel.isConnected||!$('wrConsent').checked)return;
+   const x=compareAdoptionLedgers(JSON.parse(raw),current,{consent:true,asOf});
+   status.textContent=names[x.status]+' · 기존 모델 유지';
+   if(x.changes){
+    if(x.changes.classification)line(out,'p','자료 분류가 다릅니다.');
+    if(x.changes.registry.length)line(out,'p','기존 구성 차이 · '+describe(x.changes.registry));
+    if(x.changes.candidate.length)line(out,'p','연구 후보 차이 · '+describe(x.changes.candidate));
+    return;
+   }
+   for(const [title,r] of [['평가',x.attempts],['이력',x.history]]){
+    line(out,'p',title+' '+r.before+' → '+r.after+'건 · 같은 순번 변경 '+r.changed.length+'건 · 끝부분 누락 '+r.missing+'건 · 뒤쪽 추가 '+r.extra+'건');
+    for(const row of r.changed)line(out,'p',title+' '+row.position+'번 · '+describe(row.fields));
+   }
+   if(x.earlier.length)line(out,'p','이전 마지막 기록 '+x.last+' 이전 또는 동시 평가 · '+x.earlier.join(', '));
+  }catch{if(token===epoch&&version===seq)status.textContent='대조 보류 · 이전 파일의 형식과 검토 이력을 확인하세요.';}
+ };
 }

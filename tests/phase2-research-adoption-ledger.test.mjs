@@ -117,3 +117,42 @@ test('known excluded and scored exposures are not subtracted twice',()=>{
  assert.equal(b.timing.noPriorOutcome.n,0);
  assert.equal(b.timing.priorOutcomes[0].matches[0].attemptId,'attempt');
 });
+
+import {compareAdoptionLedgers} from '../src/analysis/phase2-research-adoption-ledger.mjs';
+const continuity=(a,b)=>compareAdoptionLedgers(a,b,{consent:true,asOf:'2024-03-01T00:00:00Z'});
+test('23-218 only appended attempts and history can extend a local ledger',()=>{
+ const a=ledger(),b=secondReview(),snapshot=JSON.stringify(b);
+ const x=continuity(a,b);
+ assert.equal(x.status,'extended');
+ assert.equal(x.attempts.extra,1);assert.equal(x.history.extra,1);
+ assert.equal(x.modelPromotionAllowed,false);assert.equal(x.historyImmutableVerified,false);
+ assert.equal(x.approvalGranted,false);assert.equal(x.actualEffectiveDate,null);
+ assert.equal(JSON.stringify(b),snapshot);
+ assert.equal(continuity(b,a).attempts.missing,1);
+ assert.equal(continuity(b,a).status,'modified');
+ const c=ledger();c.history.push(event(2,'retain-research'));
+ assert.equal(continuity(a,c).status,'extended');
+});
+test('23-218 changed evidence or reason matters even when metrics are identical',()=>{
+ const a=ledger(),b=ledger();
+ b.candidate=Object.fromEntries(Object.entries(b.candidate).reverse());
+ assert.equal(continuity(a,b).status,'same');
+ b.attempts[0].evidence.design.designHash=j;
+ b.history[0].reason='replaced';
+ const x=continuity(a,b);assert.equal(x.status,'modified');
+ assert.deepEqual(x.attempts.changed,[{position:1,fields:['evidence']}]);
+ assert.deepEqual(x.history.changed,[{position:1,fields:['reason']}]);
+});
+test('23-84 changed baseline or hypothesis and backdated extension cannot claim continuity',()=>{
+ const a=ledger(),b=secondReview();
+ b.attempts[1].reviewedAt=a.history[0].recordedAt;
+ assert.equal(continuity(a,b).status,'backdated');
+ b.registry.weightsHash=j;b.candidate.hypothesis='changed';
+ const x=continuity(a,b);
+ assert.equal(x.status,'different-context');assert.deepEqual(x.changes.registry,['weightsHash']);
+ assert.deepEqual(x.changes.candidate,['hypothesis']);assert.equal(x.history,undefined);
+ assert.throws(()=>compareAdoptionLedgers(a,b,{consent:false,asOf:'2024-03-01T00:00:00Z'}));
+ for(const target of [a,b]){
+  target.approvalGranted=true;assert.throws(()=>continuity(a,b));delete target.approvalGranted;
+ }
+});

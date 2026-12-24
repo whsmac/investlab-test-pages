@@ -242,6 +242,23 @@ test('warning cohort UI, missing data, simulation, clear and privacy',async()=>{
   const details=second.locator('[data-prior-outcome="2024-01-23"]');
   await details.locator('summary').click();
   assert.match(await details.innerText(),/관측일 5개.*2024-01-24.*이전 평가 attempt.*2024-01-28/s);
+  const panel=p.locator('#wrLedgerCompare');
+  await panel.locator('summary').click();
+  const priorInput=panel.locator('input');
+  const first=ledger();first.attempts[0].evidence.ablation.evidence.pop();
+  await priorInput.setInputFiles(file(first));
+  await panel.getByText(/기존 기록 유지 · 뒤에 추가/).waitFor({timeout:6000});
+  assert.match(await panel.innerText(),/평가 1 → 2건.*이력 1 → 2건/s);
+  first.history[0].reason='other';
+  await priorInput.setInputFiles(file(first));
+  await panel.getByText(/이력 1번 · 사유/).waitFor({timeout:6000});
+  first.registry.weightsHash='c'.repeat(64);
+  await priorInput.setInputFiles(file(first));
+  await panel.getByText(/기존 구성 차이 · 가중치 식별값/).waitFor({timeout:6000});
+  assert.doesNotMatch(await panel.innerText(),/이력 1번/);
+  await panel.locator('button').click();
+  assert.equal(await panel.locator('[role=status]').textContent(),'');
+  assert.equal(await second.isVisible(),true);
   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);
  }
  assert.equal(await split.count(),0);

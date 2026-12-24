@@ -125,3 +125,41 @@ export function reviewResearchAdoptionLedger(p,{consent=false,asOf}={}){
  req(reviewed.size===attempts.size,'every attempt must remain in history');
  return {format:'INVESTLAB_RESEARCH_ADOPTION_REVIEW_V1',classification:p.classification,visibility:'private-local-only',asOf,candidate:clone(c),originalRegistry:original,retainedRegistry:clone(original),attempts:[...attempts.values()],history:events,state,unverifiedExternalRequirements:['source-authenticity','rights','calendar','preregistration','holdout-independence','model-artifact','authorized-approval','operational-application'],decision:'retain-original',actualEffectiveDate:null,approvalGranted:false,registryIdentityVerified:false,weightsHashVerified:false,historyImmutableVerified:false,modelPromotionAllowed:false,modelEligible:false,alertEligible:false,actualAlertsEnabled:false,sharedPublicationAllowed:false,requests:0,databaseWrites:0}
 }
+
+// Positional comparison of two validated local ledgers. Object property order
+// is immaterial; array order and original evidence (not just totals) matter.
+function equalRecord(a,b){
+ if(a===b)return true;
+ if(!a||!b||typeof a!=='object'||typeof b!=='object'||Array.isArray(a)!==Array.isArray(b))return false;
+ const keys=Object.keys(a);
+ return keys.length===Object.keys(b).length&&keys.every(k=>Object.hasOwn(b,k)&&equalRecord(a[k],b[k]));
+}
+export function compareAdoptionLedgers(previous,current,options){
+ reviewResearchAdoptionLedger(previous,options);
+ reviewResearchAdoptionLedger(current,options);
+ const blocked={approvalGranted:false,modelPromotionAllowed:false,historyImmutableVerified:false,
+  decision:'retain-original',actualEffectiveDate:null};
+ const fields=(a,b)=>Object.keys(a).filter(k=>!equalRecord(a[k],b[k]));
+ const changes={
+  classification:previous.classification!==current.classification,
+  registry:fields(previous.registry,current.registry),
+  candidate:fields(previous.candidate,current.candidate)
+ };
+ if(changes.classification||changes.registry.length||changes.candidate.length)
+  return {...blocked,status:'different-context',changes};
+ function compareRows(key){
+  const before=previous[key],after=current[key],changed=[];
+  for(let i=0;i<Math.min(before.length,after.length);i++){
+   const diff=fields(before[i],after[i]);
+   if(diff.length)changed.push({position:i+1,fields:diff});
+  }
+  return {before:before.length,after:after.length,changed,
+   missing:Math.max(0,before.length-after.length),extra:Math.max(0,after.length-before.length)};
+ }
+ const attempts=compareRows('attempts'),history=compareRows('history');
+ const last=previous.history.at(-1)?.recordedAt??previous.candidate.registeredAt;
+ const earlier=current.attempts.slice(attempts.before).filter(a=>instant(a.reviewedAt)<=instant(last)).map(a=>a.id);
+ const status=[attempts,history].some(x=>x.changed.length||x.missing)?'modified':
+  earlier.length?'backdated':attempts.extra||history.extra?'extended':'same';
+ return {...blocked,status,attempts,history,earlier,last};
+}
