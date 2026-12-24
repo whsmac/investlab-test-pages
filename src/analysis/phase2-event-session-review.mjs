@@ -1,3 +1,4 @@
+import {selectOrderedIntervals} from './phase2-move-review-groups.mjs';
 import {readLocalSessionPacket,LOCAL_SESSION_CHECKPOINTS} from './phase2-forecast-local-sessions.mjs';
 import {parseResearchInstant} from './phase2-common-contracts.mjs';
 
@@ -113,8 +114,23 @@ export function alignedEventSamples(board,calendar){
    up:values.filter(x=>x.returnPct>0).length,down:values.filter(x=>x.returnPct<0).length,
    flat:values.filter(x=>x.returnPct===0).length};
  }
- const periods=board.periods.map(({sessions,records},j)=>({sessions,all:summary(records,ready[j]),common:summary(records,common)}));
- return {common,ready,periods,calendarVerified:false,modelEligible:false};
+ // Choose once over the longest window. Never reselect a different cohort for shorter horizons.
+ const longest=board.periods.at(-1);
+ const intervals=Array.from(common,id=>{
+  const r=longest.records[id];
+  return {id,baseDate:r.event.date,date:r.observation.date};
+ }).sort((a,b)=>a.date.localeCompare(b.date)||a.baseDate.localeCompare(b.baseDate)||a.id-b.id);
+ const picked=selectOrderedIntervals(intervals,true);
+ const cohorts={};
+ for(const key of ['disjointReturns','disjointPrices']){
+  cohorts[key]={included:new Set(picked[key]),excluded:new Map(picked[key+'Excluded'].map(e=>[e.id,e]))};
+ }
+ const periods=board.periods.map(({sessions,records},j)=>({
+  sessions,all:summary(records,ready[j]),common:summary(records,common),
+  disjointReturns:summary(records,cohorts.disjointReturns.included),
+  disjointPrices:summary(records,cohorts.disjointPrices.included)
+ }));
+ return {common,ready,periods,cohorts,calendarVerified:false,modelEligible:false};
 }
 
 // Current input only. A target date is not proof of when a record was published or read.

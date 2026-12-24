@@ -121,24 +121,7 @@ export function createMoveReview(inputs){
   const ordered=Array.from(ids,id=>intervals.get(id));
   if(ordered.some(h=>!h.baseDate||!(h.baseDate<h.date)))return null;
   ordered.sort((a,b)=>a.date.localeCompare(b.date)||a.baseDate.localeCompare(b.baseDate)||a.id.localeCompare(b.id));
-  const result={intervals:ordered.length};
-  function select(strict,key){
-   const chosen=[],excluded=[];
-   let last='';
-   for(const h of ordered){
-    if(h.baseDate<last||(strict&&h.baseDate===last)){
-     if(explain)excluded.push({id:h.id,blockedBy:chosen.at(-1),reason:h.baseDate===last?'shared-close':'return-overlap'});
-     continue;
-    }
-    chosen.push(h.id);
-    last=h.date;
-   }
-   result[key]=chosen;
-   if(explain)result[key+'Excluded']=excluded;
-  }
-  select(false,'disjointReturns');
-  select(true,'disjointPrices');
-  return result;
+  return selectOrderedIntervals(ordered,explain);
  }
  // Connected return intervals (base, end]. Sharing only the base close
  // never joins two components. User declarations do not alter the sweep.
@@ -209,4 +192,26 @@ export function createMoveReview(inputs){
   return proposed.length;
  }
  return {reviewOverlaps,sampleWindows,assign,remove,compareConditions,summarizeConditions,conditionMembers,report,snapshot,restore,owner:id=>owners.get(id),items:Array.from(intervals.values()).sort((a,b)=>b.date.localeCompare(a.date)||a.id.localeCompare(b.id))};
+}
+
+// Caller orders by earliest finish, breaking ties before looking at any outcomes.
+export function selectOrderedIntervals(ordered,explain=false){
+  const result={intervals:ordered.length};
+  function select(strict,key){
+   const chosen=[],excluded=[];
+   let last='';
+   for(const h of ordered){
+    if(h.baseDate<last||(strict&&h.baseDate===last)){
+     if(explain)excluded.push({id:h.id,blockedBy:chosen.at(-1),reason:h.baseDate===last?'shared-close':'return-overlap'});
+     continue;
+    }
+    chosen.push(h.id);
+    last=h.date;
+   }
+   result[key]=chosen;
+   if(explain)result[key+'Excluded']=excluded;
+  }
+  select(false,'disjointReturns');
+  select(true,'disjointPrices');
+  return result;
 }

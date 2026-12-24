@@ -251,7 +251,12 @@ test('608 custom event period and retrospective observation cutoff remain separa
  assert.equal(await samples.locator('[data-sample-period]').count(),6);
  const lastSample=samples.locator('[data-sample-period="60"]');
  assert.match(await lastSample.innerText(),/공통 3건 · 수익률 중앙값.*최대 낙폭 중앙값/);
+ await lastSample.getByRole('button',{name:'종가 비중복 사건 보기'}).click();
+ assert.equal(await board.locator('article').count(),1);
+ assert.ok((await board.locator('article').innerText()).includes(rows[20].date));
  await lastSample.getByRole('button',{name:'공통 사건 보기'}).click();
+ assert.equal(await board.locator('[data-interval-selection]').count(),3);
+ assert.equal(await board.locator('[data-interval-selection]').filter({hasText:'수익률 구간 겹침'}).count(),2);
  assert.equal(await board.locator('select').last().inputValue(),'commonOnly');
  assert.equal(await board.locator('article').count(),3);
  const horizons=board.locator('[data-event-horizons]').first();

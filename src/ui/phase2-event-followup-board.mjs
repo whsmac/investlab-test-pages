@@ -81,16 +81,17 @@ function showAlignedSamples(box,samples,fmt,choose){
  const panel=add(box,'details');panel.dataset.alignedSamples='';
  add(panel,'summary','같은 사건으로 6개 기간 비교 · 공통 '+samples.common.size+'건');
  add(panel,'p','기간별 표본은 해당 기간의 거래일이 입력 목록과 일치한 사건입니다. 공통 표본은 6개 기간이 모두 일치한 사건입니다. 최근 사건은 긴 기간의 관측이 끝나지 않아 빠질 수 있습니다. 같은 날의 여러 신호는 각각 세며 독립 사건 수를 뜻하지 않습니다.');
+ add(panel,'p','공통 사건에서 60번째 관측이 먼저 끝나는 순으로 선택해 6개 기간에 같은 사건을 사용합니다. 종료일이 같으면 목록 순서를 따릅니다. 수익률 비중복은 직전 종료일에 시작할 수 있고 종가 비중복은 그 다음부터 가능합니다. 사건 원인의 독립성은 미확인입니다.');
  for(const [j,p] of samples.periods.entries()){
   const group=add(panel,'section');group.dataset.samplePeriod=p.sessions;
   add(group,'h4',researchObservationPeriod(p.sessions));
-  for(const [key,label] of [['all','기간별'],['common','공통']]){
+  for(const [key,label] of [['all','기간별'],['common','공통'],['disjointReturns','수익률 비중복'],['disjointPrices','종가 비중복']]){
    const a=p[key];
    if(!a.n){add(group,'p',label+' 표본 없음');continue;}
    add(group,'p',label+' '+a.n+'건 · 수익률 중앙값 '+fmt(a.medianReturn)+'% · 최대 낙폭 중앙값 '+fmt(a.medianDrawdown)+'% · 상승 '+a.up+'건 · 보합 '+a.flat+'건 · 하락 '+a.down+'건');
    const b=add(group,'button',label+' 사건 보기');
    b.type='button';b.style.minHeight='44px';
-   b.onclick=()=>choose(j,key==='all'?'alignedOnly':'commonOnly');
+   b.onclick=()=>choose(j,key==='all'?'alignedOnly':key==='common'?'commonOnly':key);
   }
  }
 }
@@ -227,6 +228,7 @@ export function mountFollowupBoard(root,events,rows,options,{indexLabel,typeLabe
   });
   function matches(c,key,index){
    if(key==='existing'||key==='recent')return since?.periods[period.selectedIndex][key].has(index);
+   if(Object.hasOwn(samples.cohorts,key))return samples.cohorts[key].included.has(index);
    if(key==='alignedOnly')return samples.ready[period.selectedIndex].has(index);
    if(key==='commonOnly')return samples.common.has(index);
    const scheduled=isScheduled(c,calendar.limit);
@@ -243,7 +245,7 @@ export function mountFollowupBoard(root,events,rows,options,{indexLabel,typeLabe
   for(const [value,label] of Object.entries({all:'전체',latest:'마지막 입력일 완료',afterScope:'탐색 종료일 이후 완료',...titles}))filter.add(new Option(label,value));
   const status=add(box,'p'),list=add(box,'div'),more=add(box,'button','후속 결과 더 보기');
   status.setAttribute('role','status');more.type='button';
-  const calendarFilters={existing:'이전 기준일까지 발생한 사건의 후속 결과',recent:'이전 기준일 이후 발생한 사건의 후속 결과',alignedOnly:'기간별 일치 사건',commonOnly:'6개 기간 공통 사건',blocker:'선택 문제 날짜',target:'선택 목표일',next:'첫 목표일',scheduled:'관측 예정',held:'확인 필요'};
+  const calendarFilters={disjointReturns:'60구간 수익률 비중복',disjointPrices:'60구간 종가 비중복',existing:'이전 기준일까지 발생한 사건의 후속 결과',recent:'이전 기준일 이후 발생한 사건의 후속 결과',alignedOnly:'기간별 일치 사건',commonOnly:'6개 기간 공통 사건',blocker:'선택 문제 날짜',target:'선택 목표일',next:'첫 목표일',scheduled:'관측 예정',held:'확인 필요'};
   for(const [state,label] of Object.entries(sessionStatus)){
    if(state!=='aligned')calendarFilters['held-'+state]=state==='pending'?'관측 기준일 미도래 · 목표일 미확정':label;
   }
@@ -298,7 +300,20 @@ export function mountFollowupBoard(root,events,rows,options,{indexLabel,typeLabe
      button.onclick=()=>show(event);
      if(check)add(line,'p',sessionStatus[check.state]+(check.date?' · '+check.date:'')+(check.target?' · 목록상 목표일 '+check.target:''));
      if(check){
-      eventSummary(line,items[i].index);
+      const id=items[i].index;
+      eventSummary(line,id);
+      if(samples.common.has(id)){
+       const longest=board.periods.at(-1).records;
+       const range=k=>longest[k].event.date+' ~ '+longest[k].observation.date;
+       const detail=add(line,'details');
+       detail.dataset.intervalSelection='';
+       add(detail,'summary','60번째 관측까지의 표본 선택 근거');
+       add(detail,'p','이 사건 '+range(id));
+       for(const [rule,label] of [['disjointReturns','수익률'],['disjointPrices','종가']]){
+        const e=samples.cohorts[rule].excluded.get(id);
+        add(detail,'p',label+' 비중복 · '+(!e?'포함':'제외 · '+(e.reason==='shared-close'?'기준 종가 공유':'수익률 구간 겹침')+' · 선택 구간 '+range(e.blockedBy)));
+       }
+      }
       if(check.state!=='aligned'){
        add(line,'p',isScheduled(check,calendar.limit)?'목표일 도래 전 · 수치 미표시':'거래일 대조 보류 · 수치 미표시');
        continue;

@@ -754,3 +754,23 @@ test('23-177 closed session prevents later target from entering the recent list'
  const r=followupSince(board,c,alignedEventSamples(board,c),dates[3]);
  assert.deepEqual([r.existing,r.recent],[0,0]);
 });
+
+test('23-45/177 longest horizon locks the same disjoint rows even when shorter spans do not touch',()=>{
+ const d=rows(Array.from({length:122},(_,i)=>100+i));
+ const dates=d.map(x=>x.date);
+ const events=[60,0,61,0].map((i,j)=>({id:'s'+j,ticker:'NDX',date:dates[i],follow:makeFollow(d,i)}));
+ const board=followupBoard(events,d,{ticker:'NDX',through:dates.at(-1),scopeEnd:dates[61]});
+ const packet={format:SESSION_PACKET_FORMAT,exchange:'NASDAQ',sourceRef:'synthetic',capturedAt:'2020-01-01T00:00:00Z',from:dates[0],through:dates.at(-1),coverage:'complete-declared',sessions:dates};
+ const c=reviewEventSessions(board,d,packet,{consent:true,through:dates.at(-1),asOf:'2026-01-01T00:00:00Z'});
+ const r=alignedEventSamples(board,c),{disjointPrices:a,disjointReturns:b}=r.cohorts;
+ assert.deepEqual([...a.included],[1,2]);
+ assert.deepEqual([...b.included],[1,0]);
+ assert.deepEqual(a.excluded.get(0),{id:0,blockedBy:1,reason:'shared-close'});
+ assert.deepEqual(b.excluded.get(3),{id:3,blockedBy:1,reason:'return-overlap'});
+ for(const p of r.periods){
+  assert.equal(p.common.n,4);
+  assert.equal(p.disjointPrices.n,2);
+  assert.equal(p.disjointReturns.n,2);
+ }
+ assert.notEqual(r.periods[0].disjointPrices.medianReturn,r.periods[0].disjointReturns.medianReturn);
+});
