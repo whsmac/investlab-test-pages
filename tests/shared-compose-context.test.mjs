@@ -86,3 +86,36 @@ test('private research declarations accept only exact five public query coordina
  assert.notEqual(a.reference,b.reference);assert.equal(appendPrivateQueryReference(a.reference,b).status,'conflict');
  assert.equal(privateQueryOrigin('#compose=12&ticker=NDX'),null);
 });
+
+import {exactPrivateResearchContext,exactPrivateResearchHistory} from '../src/analysis/knowledge-research-reference.mjs';
+import {saveDraft,appendPrivateReply} from '../src/analysis/knowledge-drafts.mjs';
+test('exact private recall preserves historical versions and exact parent descendants, rejects conflicting conditions and dates alone',()=>{
+ const context=link=>exactPrivateResearchContext(link.slice(link.indexOf('#')));
+ const f={ticker:'NDX',base:'2024-01-31',target:'2024-04-30',months:3};
+ const a=context(researchComposeLink('10',f)),b=context(researchComposeLink('10',{...f,target:'2024-07-31',months:6}));
+ const dd=context(eventCandidateComposeLink('NDX',{id:'DD-2024-02-29',date:'2024-02-29',kind:'decline'}));
+ const up=context(eventCandidateComposeLink('NDX',{id:'UP-2024-02-29',date:'2024-02-29',kind:'surge'}));
+ assert.equal(a.kind,'query');assert.equal(dd.kind,'event');assert.notEqual(dd.reference,up.reference);
+ assert.equal(exactPrivateResearchContext('#compose=12&ticker=NDX'),null);
+ assert.equal(context(eventComposeLink({ticker:'NDX',date:'2024-02-29'})),null);
+ const draft={kind:'research_note',topic:'market',tickers:['NDX'],title:'old',body:'합성\n'+a.reference,sourceUrl:'',author:'',publishedDate:'',observedDate:'',expiresDate:'2024-12-01',evidence:'',counterargument:''};
+ const now='2024-12-01T00:00:00.000Z',next='2024-12-02T00:00:00.000Z';
+ let rs=saveDraft([],draft,{id:'r1',now});
+ const reply=(body,id,parent,at=now)=>{rs=appendPrivateReply(rs,body,{parent,kind:'ai_response',requestId:'req-'+id,id,now:at});};
+ reply('answer one','reply1',{id:'r1',version:1});
+ reply('nested answer','nested',{id:'reply1',version:1});
+ rs=saveDraft(rs,{...draft,title:'new condition',body:b.reference},{id:'r1',revisionOf:'r1',now:next});
+ reply('answer two','reply2',{id:'r1',version:2},next);
+ reply('explicit other\n'+b.reference+'\n'+b.reference,'conflict',{id:'r1',version:1},next);
+ reply('explicit other\n'+b.reference,'other',{id:'r1',version:1},next);
+ for(const [id,body,tickers] of [['mixed',a.reference+'\n'+b.reference,['NDX']],['duplicate',a.reference+'\n'+a.reference,['NDX']],['wrong',a.reference,['SPX']],['dd',dd.reference,['NDX']],['up',up.reference,['NDX']]])rs=saveDraft(rs,{...draft,title:id,body,tickers},{id,now:next});
+ const found=exactPrivateResearchHistory(rs,a,'2024-12-03');
+ assert.deepEqual(found.map(x=>[x.record.id,x.record.version,x.latest,x.expired]),[['r1',1,false,true]]);
+ assert.deepEqual(found[0].replies.map(x=>[x.record.id,x.depth,x.parentVersion]),[['reply1',1,1],['nested',2,1]]);
+ assert.equal(exactPrivateResearchHistory(rs,a,'2024-12-01')[0].latest,true);
+ const other=exactPrivateResearchHistory(rs,b,'2024-12-03');
+ assert.deepEqual(other.map(x=>x.record.id).sort(),['other','r1']);
+ assert.deepEqual(other.find(x=>x.record.id==='r1').replies.map(x=>x.record.id),['reply2']);
+ assert.deepEqual(exactPrivateResearchHistory(rs,dd,'2024-12-03').map(x=>x.record.id),['dd']);
+ assert.deepEqual(exactPrivateResearchHistory(rs,up,'2024-12-03').map(x=>x.record.id),['up']);
+});

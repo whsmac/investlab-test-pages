@@ -1,3 +1,4 @@
+import {attachExactKnowledgeLookup} from './knowledge-exact-lookup.mjs';
 import {appendEventOpinionLink} from './phase2-event-opinion-link.mjs';
 import {marketEventResearchLink,eventResearchNumber} from '../analysis/phase2-event-research-identity.mjs';
 import {researchIndexLabel} from './phase2-research-display.mjs';
@@ -24,7 +25,7 @@ export function showEventReferencePopup(ticker,events,packets=[],onChoose=null){
     d.close();d.remove();onChoose(e.key);
    };
   }
-  const link=add(article,'a','11번 상세 연구 조회');link.dataset.popupEventLink=e.key;link.href=marketEventResearchLink(ticker,e);link.target='_blank';link.rel='noopener noreferrer';link.referrerPolicy='no-referrer';link.style.cssText='display:inline-flex;align-items:center;min-height:44px;color:#9bc9ff';appendEventOpinionLink(article,ticker,e);
+  const link=add(article,'a','11번 상세 연구 조회');link.dataset.popupEventLink=e.key;link.href=marketEventResearchLink(ticker,e);link.target='_blank';link.rel='noopener noreferrer';link.referrerPolicy='no-referrer';link.style.cssText='display:inline-flex;align-items:center;min-height:44px;color:#9bc9ff';attachExactKnowledgeLookup(appendEventOpinionLink(article,ticker,e));
  }
  const footer=add(d,'div');footer.style.cssText='position:sticky;bottom:0;background:#101b30;padding:6px 0;display:flex;justify-content:flex-end';const close=add(footer,'button','닫기');close.type='button';close.style.cssText='min-height:44px;min-width:70px';close.onclick=()=>{d.close();d.remove();};
  d.addEventListener('close',()=>d.remove(),{once:true});document.body.append(d);d.showModal();close.focus({preventScroll:true});

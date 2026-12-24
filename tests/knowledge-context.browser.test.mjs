@@ -127,3 +127,41 @@ test('private PDF original and declared identity stay local, reattachment reject
   assert.deepEqual(errors,[]);assert.deepEqual(outside,[]);
  }finally{await b.close();}
 });
+
+import {researchContextReference} from '../src/analysis/shared-compose-context.mjs';
+import {appendPrivateReply} from '../src/analysis/knowledge-drafts.mjs';
+test('390px exact encrypted personal recall from completed public selection and numbered event, no alternate condition or storage mutation',async()=>{
+ const b=await chromium.launch();try{const c=await b.newContext({viewport:{width:390,height:850},serviceWorkers:'block'});try{
+ const external=[],errors=[];await c.route('**/*',async r=>{const u=new URL(r.request().url());if(u.origin!==origin||r.request().method()!=='GET'){external.push(u.href);return r.abort();}const f=path.resolve(site,u.pathname.slice(1));if(!f.startsWith(site+path.sep))return r.abort();try{return r.fulfill({body:await readFile(f),contentType:f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.css')?'text/css':f.endsWith('.json')?'application/json':'text/javascript'});}catch{return r.fulfill({status:404,body:'missing'});}});
+ const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto(origin+'/long-risk-research.html');
+ const x={ticker:'NDX',base:'2024-01-31',target:'2024-04-30',months:3};
+ const dd={id:'DD-2024-02-29',key:'NDX|DD-2024-02-29',date:'2024-02-29',confirmationDate:'2024-02-29',kind:'decline',observed:100,sourceAsOf:'2024-03-01',source:'synthetic'};
+ const up={...dd,id:'UP-2024-02-29',kind:'surge'};
+ const eventRef=e=>eventContextReference(parseSharedCompose(eventCandidateComposeLink('NDX',e).split('html')[1]).event);
+ const at='2024-03-02T00:00:00.000Z',pass='synthetic-passphrase-2026';
+ let rows=saveDraft([],{...d,title:'정확한 이전 연구',body:'연구\n'+researchContextReference('10',x)},{id:'r1',now:at});
+ rows=appendPrivateReply(rows,'합성 AI 답변',{parent:{id:'r1',version:1},kind:'ai_response',requestId:'req1',id:'reply1',now:at});
+ rows=saveDraft(rows,{...d,title:'다른 개월 연구',body:researchContextReference('10',{...x,target:'2024-07-31',months:6})},{id:'r1',revisionOf:'r1',now:at});
+ rows=saveDraft(rows,{...d,title:'급락 개인 의견',body:eventRef(dd)},{id:'dd',now:at});
+ rows=saveDraft(rows,{...d,title:'급등 개인 의견',body:eventRef(up)},{id:'up',now:at});
+ const cipher=await p.evaluate(async({rows,pass})=>{const {encryptKnowledge,VAULT_KEY}=await import('/src/analysis/knowledge-vault.mjs');const cipher=await encryptKnowledge(rows,pass);localStorage.setItem(VAULT_KEY,cipher);return cipher;},{rows,pass});
+ const trigger=p.locator('#commonResearchEntry + button[data-exact-knowledge-lookup]');
+ await trigger.waitFor({state:'hidden'});
+ await p.locator('#lsDate').fill('2024-01-31');await p.locator('#lsHorizon').selectOption('3');await p.locator('#lsLevel').fill('100');
+ for(const [s,v] of [['optimistic','20'],['base','5'],['pessimistic','-15']])await p.locator('#ls-'+s+'-index').fill(v);
+ await p.locator('#lsTotal').fill('12345678');await p.locator('#lsCash').fill('7654321');await p.locator('#lsTarget').fill('37');await p.locator('#lsRun').click();
+ await p.locator('#commonResearchEntry').evaluate(e=>{for(let d=e.closest('details');d;d=d.parentElement.closest('details'))d.open=true;});
+ await trigger.waitFor({state:'visible'});await trigger.click();
+ const dialog=p.locator('#exactKnowledgePopup'),results=dialog.locator('#exactKnowledgeResults'),input=dialog.getByLabel('개인 보관함 암호');
+ const search=async key=>{await input.fill(key);await dialog.getByRole('button',{name:'암호화 보관함 검색'}).click();};
+ await search('incorrect-passphrase-2026');await dialog.getByText('보관함을 열 수 없습니다. 암호 또는 저장 여부 확인',{exact:true}).waitFor();assert.equal(await results.textContent(),'');
+ await search(pass);await dialog.getByText('정확히 선언한 1개 판본 · 현재 보관 기록 / 미검증',{exact:true}).waitFor();assert.match(await results.textContent(),/정확한 이전 연구.*이전 판본/s);assert.match(await results.textContent(),/합성 AI 답변/);assert.doesNotMatch(await results.textContent(),/다른 개월 연구|급락 개인 의견/);assert.equal(await input.inputValue(),'');
+ await dialog.getByRole('button',{name:'닫기',exact:true}).click();await dialog.waitFor({state:'detached'});
+ await p.locator('#lsHorizon').selectOption('6');await trigger.waitFor({state:'hidden'});
+ await p.evaluate(async dd=>{const {showEventReferencePopup}=await import('/src/ui/phase2-event-reference-popup.mjs');showEventReferencePopup('NDX',[dd],[]);},dd);
+ const eventPopup=p.locator('#linkedEventPopup');await eventPopup.locator('[data-exact-knowledge-lookup]').click();await search(pass);await dialog.getByText('정확히 선언한 1개 판본 · 현재 보관 기록 / 미검증',{exact:true}).waitFor();assert.match(await results.textContent(),/급락 개인 의견/);assert.doesNotMatch(await results.textContent(),/급등 개인 의견|정확한 이전 연구/);
+ await dialog.getByRole('button',{name:'닫기',exact:true}).click();await dialog.waitFor({state:'detached'});assert.equal(await eventPopup.getAttribute('open'),'');await eventPopup.getByRole('button',{name:'닫기',exact:true}).click();
+ assert.deepEqual(await p.evaluate(async()=>{const {VAULT_KEY}=await import('/src/analysis/knowledge-vault.mjs');return [localStorage.getItem(VAULT_KEY),localStorage.length,sessionStorage.length];}),[cipher,1,0]);
+ assert.deepEqual(external,[]);assert.deepEqual(errors,[]);
+ }finally{await c.close();}}finally{await b.close();}
+});

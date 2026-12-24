@@ -1,4 +1,5 @@
-import {parseSharedCompose,forecastContextReference,forecastComposeText,forecastReopenLink,researchContextReference,researchComposeText} from './shared-compose-context.mjs';
+import {parseSharedCompose,forecastContextReference,forecastComposeText,forecastReopenLink,researchContextReference,researchComposeText,parseEventReopen,eventContextReference,eventComposeText} from './shared-compose-context.mjs';
+import {knowledgeKstDay} from './knowledge-drafts.mjs';
 
 const sourcePages=Object.freeze({'08':'market-research-overview.html','09':'pattern-research.html','10':'long-risk-research.html','14':'institution-outlook.html'});
 const forecastPrefix='조회 조건 참조: ',researchPrefix='연구 조회 조건 참조: ';
@@ -35,4 +36,45 @@ export function appendPrivateQueryReference(body,origin){
  if(lines.length)return {body,status:lines.length===1&&lines[0]===origin.reference?'same':'conflict'};
  const next=body+'\n'+origin.reference;
  return next.length<=5000?{body:next,status:'added'}:{body,status:'too-long'};
+}
+
+// The same canonical declaration used by private entry and exact lookup; a date
+// alone is not an event identity and a general module link is not a query.
+export function exactPrivateResearchContext(hash){
+ const query=privateQueryOrigin(hash);
+ if(query)return {...query,kind:'query'};
+ const event=parseEventReopen(hash);
+ return event?.number?{module:'11',ticker:event.ticker,reference:eventContextReference(event),description:eventComposeText(event),kind:'event'}:null;
+}
+
+// Current saved research, not evidence known on the historical query date.
+// Keep every matching version distinct; never substitute the latest revision
+// if it changed the declared coordinates. A reply must resolve to that exact
+// parent version and cannot carry conflicting explicit coordinates.
+export function exactPrivateResearchHistory(records,context,asOf){
+ if(!context||!Array.isArray(records))return [];
+ const eligible=records.filter(r=>r.visibility==='private_tab'&&r.reviewStatus==='unverified'&&r.modelEligible===false&&knowledgeKstDay(r.createdAt)<=asOf);
+ const latest=new Map(),children=new Map(),key=r=>JSON.stringify([r.id,r.version]);
+ for(const r of eligible){
+  latest.set(r.id,Math.max(r.version,latest.get(r.id)??0));
+  if(r.related){const k=key(r.related),list=children.get(k)??[];list.push(r);children.set(k,list);}
+ }
+ const rightTicker=r=>r.tickers.length===1&&r.tickers[0]===context.ticker;
+ const matches=r=>{const lines=referenceLines(r.body);return rightTicker(r)&&lines?.length===1&&lines[0]===context.reference;};
+ const matched=eligible.filter(matches).sort((a,b)=>b.createdAt.localeCompare(a.createdAt)||b.version-a.version);
+ const annotate=r=>({record:r,latest:r.version===latest.get(r.id),expired:!!(r.expiresDate&&r.expiresDate<asOf)});
+ return matched.map(r=>{
+  const replies=[],seen=new Set([key(r)]);
+  function visit(parent,depth){
+   for(const child of children.get(key(parent))??[]){
+    const k=key(child);if(seen.has(k))continue;seen.add(k);
+    // A separate explicit declaration is searched in its own context, never
+    // inferred from the parent; malformed or multiple references fail closed.
+    if(!rightTicker(child)||referenceLines(child.body)?.length!==0)continue;
+    replies.push({...annotate(child),depth,parentTitle:parent.title,parentVersion:parent.version});visit(child,depth+1);
+   }
+  }
+  visit(r,1);
+  return {...annotate(r),replies};
+ });
 }

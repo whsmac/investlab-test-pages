@@ -1,3 +1,4 @@
+import {attachExactKnowledgeLookup} from './knowledge-exact-lookup.mjs';
 import {appendEventOpinionLink} from './phase2-event-opinion-link.mjs';
 import {marketEventResearchLink,eventResearchNumber,findVisibleEventResearchNumber} from '../analysis/phase2-event-research-identity.mjs';
 import {showDerivativePairs,forecastIssues,mountSixHorizons} from './forecast-derivative-pairs.mjs';
@@ -297,6 +298,7 @@ function syncDateCursor(){
  c.setAttribute('x1',x);c.setAttribute('x2',x);c.setAttribute('visibility','visible');c.setAttribute('data-selected-date',d);
 }
 function updateForecastCompose(){const link=$('fvComposeLink'),preview=$('fvComposePreview');link.removeAttribute('href');link.hidden=true;preview.textContent='';if(!view||!$('fvComposeConsent').checked)return;const e=eventView?.events.find(x=>x.key===$('feSelected').value);const x={ticker:$('fvTicker').value,mode:$('fvMode').value,base:$('fvBase').value,target:$('fvTarget').value,from:$('fvFrom').value,to:$('fvTo').value,version:$('fvVersion').value,models:[...chosen],date:view.dates.includes($('fvDate').value)?$('fvDate').value:'',event:e?.id??''};const href=forecastComposeLink(x);if(!href){preview.textContent='공유 가능한 조회 조건 확인 필요 (미등록 모델 등)';return;}preview.textContent=forecastComposeText(x);link.href=href;link.hidden=false;}
+attachExactKnowledgeLookup($('fvComposeLink'),{dynamic:true});
 $('fvComposeConsent').onchange=updateForecastCompose;
 function details(){updateForecastCompose();
  const root=$('fvDetail');root.replaceChildren();syncDateCursor();if(!view||!view.dates.includes($('fvDate').value))return;
@@ -493,7 +495,7 @@ function eventDetail(){
   more.onclick=showPaths;
   showPaths();
  }
- const link=line(root,'a','11번 이벤트 연구에서 동일 식별자 조회');link.href=marketEventResearchLink($('fvTicker').value,e);link.target='_blank';link.rel='noopener noreferrer';appendEventOpinionLink(root,$('fvTicker').value,e);
+ const link=line(root,'a','11번 이벤트 연구에서 동일 식별자 조회');link.href=marketEventResearchLink($('fvTicker').value,e);link.target='_blank';link.rel='noopener noreferrer';attachExactKnowledgeLookup(appendEventOpinionLink(root,$('fvTicker').value,e));
 }
 function events(v){
  $('feResearchStatus').textContent='';$('feResearchNumber').disabled=true;$('feResearchFind').disabled=true;
