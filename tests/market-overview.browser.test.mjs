@@ -1,3 +1,4 @@
+import {storedReleaseFixture} from './fixtures/stored-release-display-fixture.mjs';
 import test from 'node:test';import assert from 'node:assert/strict';import {readFile} from 'node:fs/promises';import path from 'node:path';import {chromium} from 'playwright';
 const root='https://research.invalid/',site=path.resolve('.');
 const rows=Array.from({length:120},(_,i)=>({date:new Date(Date.UTC(2020,0,i+1)).toISOString().slice(0,10),close:100+i}));
@@ -16,6 +17,22 @@ test('overview distinguishes real fixed research from optional fixture prices an
  await page.locator('[data-metric="US-MON-02"] summary').click();assert.match(await page.locator('[data-metric="US-MON-02"] .us-five-receipt').innerText(),/2026-12-22 13:00 ET.*실측 아님/);await page.locator('[data-metric="US-MON-02"] summary').click();
  for(const [id,pattern] of [['US-MON-01',/복제 제한.*수집·저장 보류/],['US-MON-04',/자동 수집·DB 구축 금지.*Supabase 저장 보류/]]){const detail=page.locator('[data-metric="'+id+'"]');await detail.locator('summary').click();assert.match(await detail.locator('.us-five-policy').innerText(),pattern);await detail.locator('summary').click();}
 
+ if(width===390){
+  await page.locator('#storedReleaseReview summary').click();
+  assert.equal(await page.locator('#storedReleaseFile').isDisabled(),true);
+  await page.locator('#storedReleaseConsent').check();
+  await page.locator('#storedReleaseFile').setInputFiles({name:'synthetic-release.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(storedReleaseFixture()))});
+  await page.locator('[data-m2-month="2025-07"]').waitFor();
+  assert.equal(await page.locator('#storedReleaseResult [data-m2-month]').count(),17);
+  assert.equal(await page.locator('#storedReleaseResult [data-tff-contract]').count(),8);
+  assert.match(await page.locator('[data-m2-month="2025-07"]').innerText(),/101\.0.*100\.0/s);
+  assert.match(await page.locator('#storedReleaseStatus').innerText(),/최초 공개 시각 미확인.*모델 연결 없음/);
+  assert.equal(await page.locator('#marketRiskState').innerText(),'판단 보류');
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);
+  await page.locator('#storedReleaseConsent').uncheck();
+  assert.equal(await page.locator('#storedReleaseResult > section').count(),0);
+  await page.locator('#storedReleaseReview summary').click();
+ }
  assert.equal(await page.locator('#usFiveRows .us-five-policy').count(),5);
  assert.doesNotMatch(await page.locator('#usFiveRows').textContent(),/새 수집 별도 승인 필요/);
  assert.match(await page.locator('[data-metric="US-MON-05"]').innerText(),/현물 순매수액이나 일별 거래가 아닙니다/);assert.match(await page.locator('[data-metric="US-MON-05"]').innerText(),/CFTC TFF ES·NQ/);assert.match(await page.locator('[data-metric="US-MON-05"]').innerText(),/13F 수집 제외/);await page.locator('[data-metric="US-MON-05"] summary').press('Enter');assert.equal(await page.locator('#marketRiskState').innerText(),'판단 보류');assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);

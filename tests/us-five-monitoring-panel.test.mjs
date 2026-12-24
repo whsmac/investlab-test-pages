@@ -98,3 +98,48 @@ test('Muse 24 planned times are displayed only as dated schedule evidence; restr
   const old={...r};delete old.scheduledAvailability;assert.doesNotMatch(format(old),/예정 발표·가용 시각/);
  }
 });
+
+import {reviewStoredReleaseDisplay} from '../src/analysis/phase2-stored-release-display.mjs';
+import {mountStoredReleaseDisplay,renderStoredReleaseDisplay} from '../src/ui/phase2-stored-release-display-panel.mjs';
+import {storedReleaseFixture} from './fixtures/stored-release-display-fixture.mjs';
+test('dated owner-consistent private release display separates latest values, missing prior, revision and position differences',async()=>{
+ const docs=storedReleaseFixture(),m=await reviewStoredReleaseDisplay(docs);
+ assert.equal(m.m2.rows.length,17);assert.equal(m.m2.rows[0].value,'101.0');assert.equal(m.m2.rows[0].priorValue,'100.0');assert.equal(m.m2.rows[0].comparison,'revised');
+ assert.equal(m.m2.rows.at(-1).priorValue,null);assert.equal(m.m2.rows.at(-1).comparison,'new-to-stored-history');
+ assert.equal(m.tff.rows.length,8);assert.deepEqual(m.tff.rows.map(r=>r.change),[2,2,-2,0,2,0,2,0]);
+ assert.equal(m.ownerAuthenticated,false);assert.equal(m.firstAvailableVerified,false);assert.equal(m.modelEligible,false);
+ assert.equal((await reviewStoredReleaseDisplay(docs.slice(0,2))).tff,null);
+ assert.equal((await reviewStoredReleaseDisplay(docs.slice(2))).m2,null);
+});
+test('private display rejects wrong owners, missing required release, duplicate, unauthorized source, time promotion and changed TFF hash',async()=>{
+ const fresh=storedReleaseFixture;
+ for(const mutate of [
+  d=>d[1].user_id='other',d=>d[1].revision=2,d=>d.splice(0,1),
+  d=>d.push({...d[1],document_key:'board_h6_releases_duplicate'}),d=>d[1].payload.modelEligible=true,
+  d=>d[2].payload.category='dealer',d=>d[3].payload.rows[0][3]++,d=>d[3].payload.publishedAt='2026-12-23T15:30:00-05:00',
+  d=>d[3].payload.sourceProvider='FINRA',d=>d.splice(2,1),d=>d[1].payload.unit='USD'
+ ]){const docs=fresh();mutate(docs);await assert.rejects(reviewStoredReleaseDisplay(docs));}
+});
+function fakeEl(tag){return {tag,textContent:'',children:[],dataset:{},append(...nodes){this.children.push(...nodes)},replaceChildren(...nodes){this.children=nodes}}}
+test('private display exact row texts are local and clear invalidates a pending file read',async()=>{
+ const previous=globalThis.document;
+ globalThis.document={createElement:fakeEl};
+ try{
+  const m=await reviewStoredReleaseDisplay(storedReleaseFixture()),root=fakeEl('div');
+  renderStoredReleaseDisplay(root,m);
+  assert.deepEqual(root.children[0].children[2].children.map(n=>n.textContent),['2025-07','이번 보관값: 101.0','직전 보관값: 100.0 (2026-11-24)','보관 이력 비교: 값 변경']);
+  assert.deepEqual(root.children[1].children[2].children.map(n=>n.textContent),['ES · 전체 미결제약정','직전 보관값: 100','이번 보관값: 102','차분: +2']);
+  const nodes=Object.fromEntries(['Consent','File','Clear','Status','Result'].map(k=>['#storedRelease'+k,fakeEl(k)]));
+  mountStoredReleaseDisplay({querySelector:k=>nodes[k]});
+  const c=nodes['#storedReleaseConsent'],f=nodes['#storedReleaseFile'],out=nodes['#storedReleaseResult'];
+  assert.equal(f.disabled,true); c.checked=true;c.onchange();
+  let release;
+  f.files=[{size:100,text:()=>new Promise(r=>{release=r})}];
+  const pending=f.onchange();nodes['#storedReleaseClear'].onclick();release(JSON.stringify(storedReleaseFixture()));await pending;
+  assert.equal(out.children.length,0);
+  f.files=[{size:100,text:async()=>JSON.stringify(storedReleaseFixture())}];await f.onchange();assert.equal(out.children.length,2);
+  c.checked=false;c.onchange();assert.equal(out.children.length,0);assert.equal(f.disabled,true);
+  c.checked=true;c.onchange();
+  f.files=[{size:100,text:async()=>'{broken'}];await f.onchange();assert.equal(out.children.length,0);assert.match(nodes['#storedReleaseStatus'].textContent,/표시할 수 없습니다/);
+ }finally{if(previous===undefined)delete globalThis.document;else globalThis.document=previous;}
+});

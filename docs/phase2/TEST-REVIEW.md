@@ -15,7 +15,7 @@
 |개발 완료 판정 400건 이상|357/587, 43건 부족|미충족|
 |핵심 수정요청 완료|[별도 목록](test-core-request-status.md) 잠정 73건 중 완료 56건, 미완료·보류 17건|미충족|
 |핵심 테스트 통과|[2866차 후보 7c0649f](research/residual-2867-event-review-20261224.md) · 후보 연결 시험 79개 파일 통과, 후속 공통 알림·기관 목록·회의·이벤트·간편 등록·그래프 검사 별도, 실기기 조작·서버 자동 관리 점검 잔여|부분 확인|
-|실데이터 읽기 전용 검증 완료|[3449차 읽기 전용 집계](research/residual-3449-market-events-data-20261224.md) · [지표별 상태](research/residual-2659-gates-20261223.md) · [M2 12월 22일 발표본 17행](research/board-h6-m2-release-20261222-verified-20261223.json) 및 [CFTC 12월 21일 관측 2행·증감 8항목](private-release-tff-20261224.json) 저장 대조, [Muse 24차 예정 시각 및 원천 권리](research/muse24-schedule-and-rights-20261224.md) 반영, 실측 최초 이용 가능 시각·실데이터 화면 대조는 잔여. HY/FINRA 허용 원본·경로 없음, VIX 오프라인 한정|미충족|
+|실데이터 읽기 전용 검증 완료|[3449차 읽기 전용 집계](research/residual-3449-market-events-data-20261224.md) · [지표별 상태](research/residual-2659-gates-20261223.md) · [M2 12월 22일 발표본 17행](research/board-h6-m2-release-20261222-verified-20261223.json) 및 [CFTC 12월 21일 관측 2행·증감 8항목](private-release-tff-20261224.json) 저장 대조, [Muse 24차 예정 시각 및 원천 권리](research/muse24-schedule-and-rights-20261224.md) 반영, [기존 보관 문서 읽기 전용 렌더 대조](research/candidate-bundle-20261224-stored-release-display.md)의 M2 17행·CFTC 8필드 텍스트 출력 일치. 실제 브라우저·인증 화면 대조 및 실측 최초 이용 가능 시각은 잔여. HY/FINRA 허용 원본·경로 없음, VIX 오프라인 한정|미충족|
 
 [핵심 시험표](research/core-2866-candidate-20261224.csv)와 자동 판정 설정은 2866차 후보를 함께 가리킨다. 자동 판정은 후보 SHA, 요청별 분야와 ID, 연결 파일 및 실행 미확인 파일을 대조한다. 이후 코드의 개별 회귀 시험은 이 후보의 통과 근거에 합치지 않는다.
 
