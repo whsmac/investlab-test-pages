@@ -160,3 +160,32 @@ test('25-53/54 date lookup keeps both outcomes and hides delayed or excluded pro
  assert.equal(conflict.excluded.down,'missing-issue');
  assert.ok(!('models' in conflict));
 });
+
+for(const direction of ['up','down']){
+ test('25-53/54 '+direction+' keeps concurrent price, forecast and reference gaps separate',()=>{
+  const p=directional(direction);
+  p.observations=p.observations.filter(o=>o.date!==d(1)&&o.date!==d(4));
+  p.issues.shift();p.issues[0].referenceClose=99;
+  const r=reviewDirectionalWarningCohort(p,opt),a=r.audit[0];
+  assert.equal(a.status,'missing-observation');assert.equal(a.actual,null);
+  assert.equal(r.pairedCount,3);
+  assert.deepEqual(a.coverage.missing,[d(1),d(4)]);
+  assert.deepEqual(a.coverage.missingModels,['A']);
+  assert.deepEqual(a.coverage.mismatchedModels,['B']);
+  assert.equal(a.coverage.received,3);
+ });
+ test('25-53/54 '+direction+' distinguishes UTC today, elapsed dates and a late baseline',()=>{
+  const p=directional(direction);
+  p.plan.windows=p.plan.windows.slice(0,1);p.issues=p.issues.slice(0,2);
+  p.observations=p.observations.slice(0,2);
+  p.observations[0].availableAt=d(0)+'T21:00:01Z';
+  const opts={...opt,asOf:d(3)+'T02:00:00+02:00'};
+  const a=reviewDirectionalWarningCohort(p,opts).audit[0];
+  assert.equal(a.status,'baseline-unavailable');
+  assert.equal(a.coverage.baseline,'late');
+  assert.deepEqual(a.coverage.missing,[d(2)]);
+  assert.deepEqual(a.coverage.waiting,[d(3),d(4),d(5)]);
+  p.observations.shift();
+  assert.equal(reviewDirectionalWarningCohort(p,opts).audit[0].coverage.baseline,'missing');
+ });
+}

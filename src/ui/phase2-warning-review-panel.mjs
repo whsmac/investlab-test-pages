@@ -1,3 +1,4 @@
+import {showWindowEvidence} from './warning-window-evidence.mjs';
 import {warningWindowHash} from '../analysis/warning-window-reference.mjs';
 import {showAuditList,showAuditRows} from './directional-audit-list.mjs';
 import {showRates,showPairs} from './phase2-warning-summary.mjs';
@@ -61,10 +62,11 @@ $('wrFile').onchange=async()=>{
   }
   showAuditRows($('wrAudit'),r.audit,'급락 계획',(page,a)=>{
    const text=a.anchor+' → '+a.end+' · '+status[a.status]+(a.firstHitDate?' · 최초 기준 충족 '+a.firstHitDate+' (제'+a.firstHitSession+' 관측일)':'');
-   if(a.status!=='paired'){line(page,'p',text);return;}
    const entry=line(page,'details','');
-   line(entry,'summary',text+' · '+timingNames[a.timing]);
-   line(entry,'p','발행 선언 '+a.issuedAt+(a.hitAvailableAt?' · 최초 충족 종가 가용 '+a.hitAvailableAt:''));
+   line(entry,'summary',text+(a.status==='paired'?' · '+timingNames[a.timing]:''));
+   showWindowEvidence(entry,a,'급락');
+   if(a.status!=='paired')return;
+   if(a.hitAvailableAt)line(entry,'p','최초 충족 종가 가용 '+a.hitAvailableAt);
    if(a.actual)line(entry,'p','기준일부터 '+a.calendarDays+'달력일 · 최초 충족 확인 가능 '+a.confirmedAt+' · 앞선 종가 대기 '+num(a.extraHours)+'시간');
    for(const m of a.models){
     const result=m.warning?(a.actual?'포착':'오경보'):(a.actual?'미탐':'기준 미충족·미경보');

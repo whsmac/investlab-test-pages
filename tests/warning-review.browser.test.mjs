@@ -192,6 +192,7 @@ test('warning cohort UI, missing data, simulation, clear and privacy',async()=>{
  await p.locator('#wrFile').setInputFiles(file({...fixture,issues:fixture.issues.slice(0,1)}));
  await p.waitForFunction(()=>document.querySelector('#wrStatus').textContent.includes('공통 0/1건'));
  assert.match(await p.locator('#wrAudit').textContent(),/예측 누락/);
+ assert.match(await p.locator('#wrAudit').textContent(),/급락 관측 계획 2024-01-03 ~ 2024-01-09.*예측 누락 · .*평가 제외/s);
  assert.match(await p.locator('#wrMetrics').textContent(),/미탐률 미확인/);
  assert.match(await timing.textContent(),/계획 중 제외 1건 · 예측 누락 1건/);
  await p.locator('#wrFile').setInputFiles(file({...fixture,plan:{...fixture.plan,mode:'historical-simulation'}}));
@@ -234,6 +235,19 @@ test('warning cohort UI, missing data, simulation, clear and privacy',async()=>{
  const {dropPct,...directionPlan}=fixture.plan;const upward={...fixture,format:'INVESTLAB_DIRECTIONAL_WARNING_LOCAL_V1',plan:{...directionPlan,direction:'up',movePct:dropPct},observations:fixture.observations.map(o=>({...o,close:o.close===89?111:o.close}))};await p.locator('#dwFile').setInputFiles(file(upward));await p.waitForFunction(()=>document.querySelector('#dwStatus').textContent.includes('공통 1/1건'));assert.match(await p.locator('#dwStatus').innerText(),/나스닥100 \(NDX\).*급등.*1주 \(5 관측일\).*실제 평가 0건/);assert.match(await p.locator('#dwMetrics article').first().innerText(),/기술적 분석 \(A\)/);assert.match(await p.locator('#dwMetrics article').last().innerText(),/거시경제 결합 \(B\)/);assert.match(await p.locator('#dwMetrics article').first().innerText(),/포착 1 \/ 미탐 0/);assert.match(await p.locator('#dwMetrics article').last().innerText(),/포착 0 \/ 미탐 1/);
  assert.match(await p.locator("#dwAudit").textContent(),/2024-01-02/);
  assert.match(await p.locator("#dwPairs").textContent(),/급등 1건/);assert.match(await p.locator("#dwMetrics article").first().innerText(),/급등 포착률 100.0% · 1[/]1건/);
+ const audit=p.locator('#dwAudit');
+ assert.match(await audit.textContent(),/급등 관측 계획 2024-01-03 ~ 2024-01-09 · 종가 확보 5\/5건/);
+ if(width===390){
+  await p.locator('#dwFile').setInputFiles(file({...upward,observations:upward.observations.filter(o=>o.date!==sessions[1]),issues:upward.issues.slice(1)}));
+  await audit.filter({hasText:'종가 누락 1건'}).waitFor({state:'attached',timeout:5000});
+  await audit.locator('..').locator(':scope > summary').click();
+  await audit.locator('summary').click();
+  assert.match(await audit.innerText(),/종가 누락 1건 · 2024-01-04.*예측 누락 · .*평가 제외/s);
+  await audit.locator('..').locator(':scope > summary').click();
+  await p.locator('#dwFile').setInputFiles(file(upward));
+  await audit.filter({hasText:'종가 확보 5/5건'}).waitFor({state:'attached',timeout:5000});
+  assert.doesNotMatch(await audit.textContent(),/종가 누락|예측 누락/);
+ }
  const opposite=p.locator('#dwOppositeResult');
  await p.locator('#dwOpposite > summary').click();
  const down={...upward,plan:{...upward.plan,direction:'down'}};

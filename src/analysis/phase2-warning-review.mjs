@@ -50,20 +50,29 @@ function reviewCohort(p,{consent=false,asOf}={},direction){
   req(q.mode!=='declared-issued'||new Date(instant(i.recordedAt)).toISOString().slice(0,10)<w.sessions[0],'발행 입력기록이 결과기간 이후임');
   issues.set(key,i);
  }
+ const today=new Date(now).toISOString().slice(0,10);
  const audit=[],paired=[];let plannedEnd='';
  for(const w of q.windows){
   const end=w.sessions.at(-1),row={anchor:w.anchor,end,status:null,actual:null,firstHitDate:null,firstHitSession:null,models:[]};
+  // Keep all independent gaps even when an earlier exclusion takes precedence.
+  const base=observations.get(w.anchor);
+  const group=q.models.map(m=>issues.get(w.anchor+'|'+m.id));
+  const observed=w.sessions.map(d=>observations.get(d));
+  const missing=[],waiting=[];
+  w.sessions.forEach((date,i)=>{if(!observed[i])(date<today?missing:waiting).push(date);});
+  const baseline=!base?'missing':instant(base.availableAt)>instant(w.inputAvailableThrough)?'late':'ready';
+  row.coverage={start:w.sessions[0],cutoff:w.inputAvailableThrough,issued:w.issuedAt,baseline,
+   baselineAvailableAt:base?.availableAt??null,received:w.sessions.length-missing.length-waiting.length,missing,waiting,
+   missingModels:q.models.filter((m,i)=>!group[i]).map(m=>m.id),
+   mismatchedModels:baseline==='ready'?group.filter(i=>i&&i.referenceClose!==base.close).map(i=>i.modelId):[]};
   if(w.anchor<plannedEnd){row.status='overlap';audit.push(row);continue;}
   // Reserve the planned interval even if the forecast/outcome is missing.
   plannedEnd=end;
-  const base=observations.get(w.anchor);
-  const observed=w.sessions.map(d=>observations.get(d));
-  if(!base||instant(base.availableAt)>instant(w.inputAvailableThrough)){row.status='baseline-unavailable';audit.push(row);continue;}
-  if(end>=new Date(now).toISOString().slice(0,10)){row.status='pending';audit.push(row);continue;}
+  if(baseline!=='ready'){row.status='baseline-unavailable';audit.push(row);continue;}
+  if(end>=today){row.status='pending';audit.push(row);continue;}
   if(observed.some(o=>!o)){row.status='missing-observation';audit.push(row);continue;}
   const first=observed.findIndex(o=>{const pct=100*(o.close/base.close-1);return direction==='up'?pct>=q.dropPct-1e-10:pct<=-q.dropPct+1e-10;});
   row.actual=first>=0;row.firstHitDate=first<0?null:w.sessions[first];row.firstHitSession=first<0?null:first+1;
-  const group=q.models.map(m=>issues.get(w.anchor+'|'+m.id));
   if(group.some(i=>!i)){row.status='missing-issue';audit.push(row);continue;}
   if(group.some(i=>i.referenceClose!==base.close)){row.status='reference-mismatch';audit.push(row);continue;}
   row.status='paired';

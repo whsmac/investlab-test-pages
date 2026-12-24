@@ -1,4 +1,5 @@
-import {showAuditList} from './directional-audit-list.mjs';
+import {showWindowEvidence} from './warning-window-evidence.mjs';
+import {showAuditList,showAuditRows} from './directional-audit-list.mjs';
 import {openDirectionalReview} from './common-alert-review-panel.mjs';
 import {showRates,showPairs} from './phase2-warning-summary.mjs';
 import {researchModelLabel,researchIndexLabel,researchObservationPeriod} from './phase2-research-display.mjs';
@@ -189,7 +190,11 @@ $('dwFile').onchange=async()=>{clear(true);const g=epoch;try{const f=$('dwFile')
    showRates(strict,r.timing.metrics[i],event);
   }
  }
- showAuditList($('dwAudit'),r.audit,'계획 표본',a=>a.anchor+' → '+a.end+' · '+statuses[a.status]+(a.firstHitDate?' · 최초 충족 '+a.firstHitDate:''));
+ showAuditRows($('dwAudit'),r.audit,'계획 표본',(page,a)=>{
+  const entry=line(page,'details','');
+  line(entry,'summary',a.anchor+' → '+a.end+' · '+statuses[a.status]+(a.firstHitDate?' · 최초 충족 '+a.firstHitDate:''));
+  showWindowEvidence(entry,a,event);
+ });
  $('dwAnchor').value=p.plan.windows.at(-1)?.anchor??'';$('dwPreview').disabled=false;
  }catch(e){if(g===epoch){versionHistory.reset();$('dwStatus').textContent='등록 보류: '+e.message;}}};
 $('dwAnchor').addEventListener('input',clearRange);
