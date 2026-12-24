@@ -228,3 +228,44 @@ test('seven actual navigation destinations, active label, touch size and legacy 
  assert.deepEqual(errors,[]);
  }finally{await c.close();}}}finally{await browser.close();}
 });
+
+
+test('10 common range cancels gestures across portrait and landscape without losing zoom history',async()=>{
+ const browser=await chromium.launch();
+ try{
+  const ctx=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,serviceWorkers:'block'});
+  await ctx.route('**/*',async route=>{
+   const u=new URL(route.request().url());
+   if(u.origin!==origin||route.request().method()!=='GET')return route.abort();
+   if(u.pathname==='/')return route.fulfill({contentType:'text/html',body:'<!doctype html><main></main>'});
+   const f=path.resolve(root,u.pathname.slice(1));
+   if(!f.startsWith(root+path.sep)||!f.endsWith('.mjs'))return route.abort();
+   return route.fulfill({contentType:'text/javascript',body:await readFile(f)});
+  });
+  const page=await ctx.newPage();await page.goto(origin+'/');
+  await page.evaluate(async()=>{
+   const {calendarRangeRows,mountEventRange}=await import('./src/ui/phase2-event-range-chart.mjs');
+   mountEventRange(document.querySelector('main'),calendarRangeRows('2025-01-01','2025-01-31'),[],{},{
+    renderChart:(surface,shown)=>{surface.style.height='100px';surface.textContent=shown.length+' days';}
+   });
+  });
+  const surface=page.locator('.event-range-surface');
+  const hit=name=>page.getByRole('button',{name,exact:true}).tap();
+  const current=()=>page.locator('input[type=range]').getAttribute('aria-valuetext');
+  const contact=(type,pointerId,clientX)=>surface.dispatchEvent(type,{pointerType:'touch',pointerId,clientX,clientY:40,button:0});
+  const full=await current();
+  await hit('확대 +');await hit('그래프 조작 켜기');
+  const initial=await current();assert.notEqual(initial,full);
+  await contact('pointerdown',1,260);
+  await page.setViewportSize({width:844,height:390});
+  await contact('pointerup',1,10);assert.equal(await current(),initial);
+  await contact('pointerdown',1,30);await contact('pointerdown',2,150);
+  await page.setViewportSize({width:390,height:844});
+  await contact('pointerup',2,330);await contact('pointerup',1,30);
+  assert.equal(await current(),initial);
+  await hit('구간 되돌리기');assert.equal(await current(),full);
+  await hit('구간 다시 실행');assert.equal(await current(),initial);
+  await contact('pointerdown',1,260);await contact('pointerup',1,90);
+  assert.notEqual(await current(),initial);
+ }finally{await browser.close();}
+});
