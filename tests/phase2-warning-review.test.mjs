@@ -141,3 +141,22 @@ test('opposite thresholds use model IDs and count a two-way reversal just once',
  assert.equal(b.cells.find(c=>c.outcome==='both').signal,'both');
  assert.deepEqual(cell.periods[0],{anchor:d(0),end:d(5),up:d(5),down:d(2),gap:3,upProbability:.5,downProbability:.49,timing:'delayed'});
 });
+import {directionalAnchorReview} from '../src/analysis/phase2-warning-review.mjs';
+test('25-53/54 date lookup keeps both outcomes and hides delayed or excluded probability rows',()=>{
+ const a=directional(),b=directional('down');
+ for(const p of [a,b]){
+  p.issues[0].recordedAt=d(0)+'T23:00:00Z';
+  p.observations.find(o=>o.date===d(1)).close=111;
+ }
+ const r=compareWarningDirections(b,a,opt);
+ const x=directionalAnchorReview(r,'all',d(0));
+ assert.equal(x.models.length,2);
+ assert.ok(x.models.every(m=>m.outcome==='both'&&m.gap===1));
+ assert.deepEqual(directionalAnchorReview(r,'atIssue',d(0)),{state:'outside'});
+ assert.deepEqual(directionalAnchorReview(r,'all',d(1)),{state:'absent'});
+ b.issues.shift();
+ const conflict=directionalAnchorReview(compareWarningDirections(a,b,opt),'all',d(0));
+ assert.equal(conflict.state,'excluded');
+ assert.equal(conflict.excluded.down,'missing-issue');
+ assert.ok(!('models' in conflict));
+});

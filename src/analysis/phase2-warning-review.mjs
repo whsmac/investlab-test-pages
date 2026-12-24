@@ -199,3 +199,22 @@ export function compareWarningDirections(first,second,options){
   periods:included.map(x=>({anchor:x.up.anchor,end:x.up.end,up:x.up.firstHitDate,down:x.down.firstHitDate,timing:x.up.timing})),
   calendarVerified:false,independentlyVerified:false,actualAlertsEnabled:false,modelPromotionAllowed:false};
 }
+
+// Read a single anchor only from the selected comparison cohort.
+export function directionalAnchorReview(report,scope,anchor){
+ if(!['all','atIssue'].includes(scope)||!anchor)throw Error('비교 대상과 기준일 확인 필요');
+ const excluded=report.excluded.find(x=>x.anchor===anchor);
+ if(excluded)return {state:'excluded',excluded};
+ const period=report.periods.find(x=>x.anchor===anchor);
+ if(!period)return {state:'absent'};
+ if(scope==='atIssue'&&period.timing!=='at-issue')return {state:'outside'};
+ const models=report[scope].joint.map(m=>{
+  for(const cell of m.cells){
+   const x=cell.periods.find(row=>row.anchor===anchor);
+   if(x)return {id:m.modelId,version:m.version,signal:cell.signal,outcome:cell.outcome,
+    upProbability:x.upProbability,downProbability:x.downProbability,gap:x.gap};
+  }
+  throw Error('공통 기간과 모델별 비교 기록 불일치');
+ });
+ return {state:'included',period,models};
+}

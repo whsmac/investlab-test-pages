@@ -2,7 +2,7 @@ import {showAuditList} from './directional-audit-list.mjs';
 import {openDirectionalReview} from './common-alert-review-panel.mjs';
 import {showRates,showPairs} from './phase2-warning-summary.mjs';
 import {researchModelLabel,researchIndexLabel,researchObservationPeriod} from './phase2-research-display.mjs';
-import {compareWarningDirections,reviewDirectionalWarningCohort} from '../analysis/phase2-warning-review.mjs';
+import {directionalAnchorReview,compareWarningDirections,reviewDirectionalWarningCohort} from '../analysis/phase2-warning-review.mjs';
 import {reviewDirectionalForecastCandidate} from '../analysis/shared-directional-forecast-candidate.mjs';
 import {createDirectionalTracking} from '../analysis/shared-directional-tracking.mjs';
 import {compareDirectionalRule,compareWarningModelVersions,MODEL_VERSION_REVIEW_FORMAT,createWarningModelVersionHistory,MODEL_VERSION_HISTORY_FORMAT,reviewWarningModelReadiness} from '../analysis/shared-directional-rule-review.mjs';
@@ -91,15 +91,49 @@ function clearOpposite(){
  oppositeResult.replaceChildren();
 }
 oppositeClear.onclick=clearOpposite;
+const jointLabels={up:'급등만',down:'급락만',both:'양쪽',neither:'없음'};
+const rejection=x=>x.anchor+' · '+x.reason+' · 급등 '+(statuses[x.up]??'계획 없음')+' / 급락 '+(statuses[x.down]??'계획 없음');
+function mountDirectionLookup(root,r,scope){
+ const panel=line(root,'details','');
+ panel.id='dwAnchorReview';
+ line(panel,'summary','기준일별 급등·급락 모델 대조');
+ const date=line(line(panel,'label','계획 기준일 '),'input','');
+ date.type='date';date.style.cssText='min-height:48px;max-width:100%';
+ const clear=line(panel,'button','조회일 해제');clear.type='button';
+ const body=line(panel,'div','');body.setAttribute('role','status');
+ function update(){
+  body.replaceChildren();clear.disabled=!date.value;
+  if(!date.value){line(body,'p','계획 기준일을 선택하세요. 전체 집계는 유지됩니다.');return;}
+  const x=directionalAnchorReview(r,scope.value,date.value);
+  if(x.state==='excluded'){line(body,'p','공통 평가 제외 · '+rejection(x.excluded));return;}
+  if(x.state==='absent'){line(body,'p','이 기준일의 계획이 없습니다.');return;}
+  if(x.state==='outside'){line(body,'p','발행·기록 일치 대상에서 제외된 기간입니다.');return;}
+  const t=x.period;
+  line(body,'p',t.anchor+' → '+t.end+' · '+({'at-issue':'발행·기록 일치',delayed:'지연 기록',simulation:'모의'})[t.timing]);
+  line(body,'p','최초 충족일 · 급등 '+(t.up??'미충족')+' / 급락 '+(t.down??'미충족'));
+  if(t.up&&t.down)line(body,'p',(t.up<t.down?'급등':'급락')+' 먼저 · 간격 '+x.models[0].gap+'관측일');
+  for(const m of x.models){
+   const row=line(body,'section','');
+   line(row,'h4',researchModelLabel(m.id)+' · '+m.version);
+   line(row,'p','경보 '+jointLabels[m.signal]+' → 관측 '+jointLabels[m.outcome]);
+   line(row,'p','급등 '+pct(m.upProbability)+' (기준 '+pct(r[scope.value].up.threshold)+') · 급락 '+pct(m.downProbability)+' (기준 '+pct(r[scope.value].down.threshold)+')');
+  }
+ }
+ date.onchange=update;
+ clear.onclick=()=>{date.value='';update();};
+ update();
+ return update;
+}
 function drawDirections(r){
  const root=oppositeResult;root.replaceChildren();
  const scope=line(line(root,'label','비교 대상'),'select','');
  scope.id='dwTimingScope';scope.style.cssText='min-height:44px;max-width:100%;font-size:16px';
  scope.append(new Option('전체 공통 기간 '+r.all.n+'건','all'));
  if(r.mode==='declared-issued')scope.append(new Option('발행·기록 일치 '+r.atIssue.n+'건','atIssue'));
+ const lookup=mountDirectionLookup(root,r,scope);
  const area=line(root,'section','');
  function draw(){
-  area.replaceChildren();
+  lookup();area.replaceChildren();
   const s=r[scope.value];
   line(area,'p',researchIndexLabel(r.ticker)+' · '+researchObservationPeriod(r.horizon)+' · 전체 계획 '+r.planned+'건 중 선택 '+s.n+'건');
   line(area,'p','급등 '+s.up.events+'건 · 급락 '+s.down.events+'건 · 양쪽 충족 '+s.both+'건 · 양쪽 미충족 '+s.neither+'건');
@@ -118,12 +152,11 @@ function drawDirections(r){
   if(s.n)drawJointWarnings(area,s);
   const dates=line(area,'details','');
   line(dates,'summary','선택 기간별 최초 충족일 '+s.n+'건');
-  for(const x of r.periods)if(scope.value==='all'||x.timing==='at-issue')
-   line(dates,'p',x.anchor+' → '+x.end+' · 급등 '+(x.up??'미충족')+' · 급락 '+(x.down??'미충족'));
+  showAuditList(dates,r.periods.filter(x=>scope.value==='all'||x.timing==='at-issue'),'최초 충족일',x=>x.anchor+' → '+x.end+' · 급등 '+(x.up??'미충족')+' · 급락 '+(x.down??'미충족'));
  }
  scope.onchange=draw;draw();
  const rejected=line(root,'details','');line(rejected,'summary','공통 평가 제외 '+r.excluded.length+'건');
- for(const x of r.excluded)line(rejected,'p',x.anchor+' · '+x.reason+' · 급등 '+(statuses[x.up]??'계획 없음')+' / 급락 '+(statuses[x.down]??'계획 없음'));
+ showAuditList(rejected,r.excluded,'양방향 평가 제외',rejection);
  line(root,'p','두 입력의 동일 기간만 비교합니다. 실제 거래일·발행 여부는 미검증이며 경보를 발송하지 않습니다.');
 }
 oppositeFile.onchange=async()=>{
@@ -220,7 +253,7 @@ function showChanges(root,c){
 
 
 function drawJointWarnings(root,s){
- const labels={up:'급등만',down:'급락만',both:'양쪽',neither:'없음'};
+ const labels=jointLabels;
  const box=line(root,'details','');box.id='dwJoint';
  line(box,'summary','모델별 경보 조합과 실제 움직임');
  line(box,'p','같은 기간을 모델별로 한 번씩 셉니다. 급등과 급락 확률은 각각의 기준으로 판단합니다. 두 기준을 모두 충족한 경우 최초 충족일 사이의 관측일 간격을 표시합니다.');

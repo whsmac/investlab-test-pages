@@ -210,6 +210,14 @@ test('warning cohort UI, missing data, simulation, clear and privacy',async()=>{
  await opposite.locator('#dwTimingScope').waitFor({state:'attached',timeout:6000});
  assert.match(await opposite.textContent(),/급등 1건 · 급락 0건 · 양쪽 충족 0건/);
  assert.match(await opposite.locator('[data-direction-summary="급락"]').textContent(),/포착 0 · 미탐 0 · 오경보 1건.*급락 표본 없음/s);
+ const byDate=opposite.locator('#dwAnchorReview');
+ await byDate.locator('summary').click();
+ await byDate.locator('input').fill('2024-01-03');
+ assert.match(await byDate.innerText(),/계획이 없습니다/);
+ await byDate.locator('input').fill(anchor);
+ assert.equal(await byDate.locator('section').count(),2);
+ assert.match(await byDate.innerText(),/경보 양쪽 → 관측 급등만/);
+ assert.match(await byDate.innerText(),/경보 없음 → 관측 급등만/);
  const jointView=opposite.locator('#dwJoint');
  await jointView.locator(':scope > summary').click();
  const hitRow=jointView.locator('[data-joint-signal="both"][data-joint-outcome="up"]');
@@ -220,6 +228,9 @@ test('warning cohort UI, missing data, simulation, clear and privacy',async()=>{
  assert.equal(await hitRow.count(),0);
  assert.equal(await jointView.locator('[data-joint-signal="neither"][data-joint-outcome="up"]').count(),1);
  await opposite.locator('#dwTimingScope').selectOption('atIssue');
+ assert.equal(await byDate.locator('input').inputValue(),anchor);
+ await byDate.getByRole('button',{name:'조회일 해제'}).click();
+ assert.equal(await byDate.locator('section').count(),0);
  assert.match(await opposite.locator('[data-direction-summary="급등"]').textContent(),/평균 선행 관측일 2.00/);
  await p.locator('#dwOppositeFile').setInputFiles(file(upward));
  await opposite.filter({hasText:'양방향 비교 보류'}).waitFor({state:'attached',timeout:6000});
