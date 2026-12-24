@@ -116,17 +116,23 @@ async function inlineEntry(p,width,page){
   const panel=dialog.locator('[data-recovery]'),file=panel.locator('input[type=file]'),allow=panel.locator('input[type=checkbox]');
   await panel.locator('summary').tap();
   assert.equal(await file.isDisabled(),true);
-  await body.fill(value);await allow.check();
+  await body.fill(value);await source.selectOption('https://example.org/report');await route.selectOption('기관 보고서');await allow.check();
   const [dl]=await Promise.all([p.waitForEvent('download'),panel.locator('button').tap()]);
   const own={name:'draft.json',mimeType:'application/json',buffer:await readFile(await dl.path())};
+  assert.equal(JSON.parse(own.buffer.toString()).sourceUrl,'https://example.org/report');assert.equal(JSON.parse(own.buffer.toString()).route,'기관 보고서');
   await allow.check();await file.setInputFiles(own);
   assert.match(await panel.innerText(),/빈 입력란에서 다시/);
   assert.equal(await body.inputValue(),value);
-  await body.fill('');await file.setInputFiles({...own,buffer:Buffer.from('{')});
+  await body.fill('');await route.selectOption('');await file.setInputFiles({...own,buffer:Buffer.from('{')});
   await panel.getByText(/열 수 없습니다/).waitFor();
   await file.setInputFiles(own);
   await panel.getByText(/본문 복원 완료/).waitFor();
-  assert.equal(await body.inputValue(),value);
+  assert.equal(await body.inputValue(),value);assert.equal(await source.inputValue(),'https://example.org/report');assert.equal(await route.inputValue(),'기관 보고서');
+  const k=await p.context().newPage();try{
+   await k.goto('https://research.invalid/knowledge-center.html');await k.locator('details:has(#quickRecoveryFile) > summary').tap();await k.locator('#quickRecoveryConsent').check();await k.locator('#quickRecoveryFile').setInputFiles(own);
+   await k.getByText(/작성내용 복원 · 아직 등록하지 않음/).waitFor();assert.equal(await k.locator('#quickDraftBody').inputValue(),value);assert.equal(await k.locator('#quickSource').inputValue(),'https://example.org/report');assert.equal(await k.locator('#quickRoute').inputValue(),'기관 보고서');assert.equal(await k.locator('#results article').count(),0);
+  }finally{await k.close();}
+  await source.selectOption('');await route.selectOption('');
   assert.equal(await allow.isChecked(),false);
   assert.equal(await dialog.locator('section details').count(),0);
   await panel.locator('summary').tap();

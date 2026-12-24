@@ -8,7 +8,7 @@ import {mountKnowledgePhotos} from './knowledge-photos.mjs';
 import {mountQuickSessionDraft} from './quick-session-draft-panel.mjs';
 import {mountKnowledgeTableImport} from './knowledge-table-import.mjs';
 import {saveQuickDraft,COLLECTION_ROUTES} from '../analysis/knowledge-drafts.mjs';
-import {exportBackup,exportQuickRecovery,restoreQuickRecovery,MAX_QUICK_RECOVERY_BYTES} from '../analysis/knowledge-backup.mjs';
+import {exportBackup,exportQuickRecoveryWithMetadata,restoreQuickRecoveryWithMetadata,MAX_QUICK_RECOVERY_BYTES} from '../analysis/knowledge-backup.mjs';
 
 export function attachInlineResearch(trigger){
  let records=[],composing=false;
@@ -31,7 +31,7 @@ export function attachInlineResearch(trigger){
   <p role="status"></p>
   <details data-recovery>
    <summary>작성 중인 글 저장·복원</summary>
-   <p>등록 전 본문만 저장하고 선택한 출처·수집 경로 및 사진·PDF·음성 원본은 포함하지 않습니다. 암호화되지 않으므로 본인 기기에서만 이용하세요.</p>
+   <p>등록 전 본문과 직접 선택한 출처·수집 경로를 저장합니다. 사진·PDF·음성 원본은 포함하지 않습니다. 암호화되지 않으므로 본인 기기에서만 이용하세요.</p>
    <label><input type="checkbox" autocomplete="off"> 본인 작성내용 파일 저장·복원 확인</label>
    <button type="button" data-save-body disabled>작성 중인 글 저장</button>
    <label>빈 입력란에 작성내용 복원<input type="file" accept=".json,application/json" disabled></label>
@@ -107,7 +107,7 @@ export function attachInlineResearch(trigger){
  save.onclick=()=>{
   if(!allow.checked||composing)return;
   try{
-   downloadFile(exportQuickRecovery(body.value,{consent:true}),'INVESTLAB-quick-entry.json');
+   downloadFile(exportQuickRecoveryWithMetadata(body.value,{consent:true,sourceUrl:source.select.value,route:route.value}),'INVESTLAB-quick-entry.json');
    allow.checked=false;cancelRead();note.textContent='본문 파일 저장 요청 · 기기에서 저장 여부를 확인하세요.';
   }catch{note.textContent='작성 중인 글을 확인하고 다시 저장하세요. 본문은 1~5,000자까지 가능합니다.';}
  };
@@ -120,8 +120,8 @@ export function attachInlineResearch(trigger){
    if(selected.size>MAX_QUICK_RECOVERY_BYTES)throw Error();
    const raw=new TextDecoder('utf-8',{fatal:true}).decode(await selected.arrayBuffer());
    if(token!==epoch||!dialog.open||!panel.open||!allow.checked||route.value||source.select.value||composing||(photos.pending()||pdf?.pending()||audio?.pending()))return;
-   body.value=restoreQuickRecovery(raw,body.value,{consent:true});clearMetadata();session.sync();
-   allow.checked=false;cancelRead();note.textContent='본문 복원 완료 · 아직 등록하지 않았습니다.';
+   const draft=restoreQuickRecoveryWithMetadata(raw,body.value,{consent:true});body.value=draft.body;source.refresh();source.select.value=draft.sourceUrl;source.refresh();route.value=draft.route;session.sync();table.scopeChanged();
+   allow.checked=false;cancelRead();note.textContent='본문 복원 완료 · 출처·수집 경로는 다시 확인하세요. 아직 등록하지 않았습니다.';
    body.focus();
   }catch{
    if(token===epoch)note.textContent='작성내용 파일을 열 수 없습니다. 임시 저장한 JSON 파일을 다시 선택하세요.';

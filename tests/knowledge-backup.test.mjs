@@ -1,4 +1,4 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {saveDraft} from '../src/analysis/knowledge-drafts.mjs';import {exportBackup,restoreBackup,MAX_BACKUP_BYTES,exportQuickRecovery,restoreQuickRecovery,MAX_QUICK_RECOVERY_BYTES,exportDetailRecovery,restoreDetailRecovery,MAX_DETAIL_RECOVERY_BYTES} from '../src/analysis/knowledge-backup.mjs';
+import test from 'node:test';import assert from 'node:assert/strict';import {saveDraft} from '../src/analysis/knowledge-drafts.mjs';import {exportBackup,restoreBackup,MAX_BACKUP_BYTES,exportQuickRecovery,restoreQuickRecovery,exportQuickRecoveryWithMetadata,restoreQuickRecoveryWithMetadata,MAX_QUICK_RECOVERY_BYTES,exportDetailRecovery,restoreDetailRecovery,MAX_DETAIL_RECOVERY_BYTES} from '../src/analysis/knowledge-backup.mjs';
 const now='2026-12-10T01:00:00.000Z',d={kind:'idea',topic:'market',tickers:['NDX'],title:'연구',body:'원문',sourceUrl:'',author:'',publishedDate:'',observedDate:'',expiresDate:'',evidence:'근거',counterargument:'반론'};
 function fixture(){let r=saveDraft([],d,{id:'one',now});r=saveDraft(r,{...d,title:'수정'},{id:'one',now,revisionOf:'one'});return saveDraft(r,{...d,kind:'ai_response'},{id:'two',now,related:{id:'one',version:1,requestId:'r1'}});}
 const opts={consent:true};
@@ -19,6 +19,20 @@ test('unfinished quick entry file preserves exact text, explicit consent, empty 
  assert.throws(()=>restoreQuickRecovery(' '.repeat(MAX_QUICK_RECOVERY_BYTES+1),'',opts));
 });
 
+test('portable quick entry preserves explicit source and route, accepts old body-only file and rejects unbound metadata',()=>{
+ const body='  합성 연구\nhttps://youtu.be/abcdefghijk\nhttps://example.org/report  ',sourceUrl='https://www.youtube.com/watch?v=abcdefghijk',route='유튜브';
+ const raw=exportQuickRecoveryWithMetadata(body,{...opts,sourceUrl,route});
+ assert.deepEqual(restoreQuickRecoveryWithMetadata(raw,'',opts),{body,sourceUrl,route});
+ assert.deepEqual(restoreQuickRecoveryWithMetadata(exportQuickRecovery(body,opts),'',opts),{body,sourceUrl:'',route:''});
+ assert.equal(exportQuickRecoveryWithMetadata(body,opts),exportQuickRecovery(body,opts));
+ for(const patch of [{sourceUrl:'https://unrelated.example.org/'},{sourceUrl:'https://localhost/'},{sourceUrl:'https://youtu.be/abcdefghijk'},{route:'미지원 수집경로'},{body:'링크 없음'},{visibility:'public'},{related:{id:'x'}},{modelEligible:true}]){
+  assert.throws(()=>restoreQuickRecoveryWithMetadata(JSON.stringify({...JSON.parse(raw),...patch}),'',opts));
+ }
+ assert.throws(()=>restoreQuickRecoveryWithMetadata(raw,'기존',opts));
+ assert.throws(()=>restoreQuickRecoveryWithMetadata(raw,'',{}));
+ assert.throws(()=>exportQuickRecoveryWithMetadata(body,{sourceUrl,route}));
+ assert.throws(()=>exportQuickRecoveryWithMetadata(body,{...opts,sourceUrl:'https://example.net/'}));
+});
 test('unfinished detailed form preserves partial fields without registering or importing revision identity',()=>{const draft={...d,title:'',body:'  작성 중\\n ',sourceUrl:'https://',publishedDate:'2024-02-29',tickers:['SPX','NDX']};const raw=exportDetailRecovery(draft,opts);assert.deepEqual(restoreDetailRecovery(raw,{...opts,empty:true}),draft);assert.throws(()=>exportDetailRecovery(draft));assert.throws(()=>restoreDetailRecovery(raw,opts));assert.throws(()=>restoreDetailRecovery(raw,{empty:true}));for(const patch of [{id:'old'},{visibility:'public'},{modelEligible:true},{tickers:['NDX','NDX']},{publishedDate:'2024-02-30'},{body:'x'.repeat(5001)}])assert.throws(()=>restoreDetailRecovery(JSON.stringify({...JSON.parse(raw),draft:{...draft,...patch}}),{...opts,empty:true}));assert.throws(()=>restoreDetailRecovery(' '.repeat(MAX_DETAIL_RECOVERY_BYTES+1),{...opts,empty:true}));});
 
 import {readQuickSession,writeQuickSession,discardQuickSession,QUICK_SESSION_TTL_MS} from '../src/analysis/quick-session-draft.mjs';

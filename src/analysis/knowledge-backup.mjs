@@ -1,4 +1,4 @@
-import {MAX_RECORDS,saveDraft,KINDS,TOPICS,TICKERS} from './knowledge-drafts.mjs';
+import {MAX_RECORDS,saveDraft,KINDS,TOPICS,TICKERS,quickDraftSources,COLLECTION_ROUTES} from './knowledge-drafts.mjs';
 export const MAX_BACKUP_BYTES=4_000_000;
 const FIELDS=['kind','topic','tickers','title','body','sourceUrl','author','publishedDate','observedDate','expiresDate','evidence','counterargument'];
 const META=['id','version','previousVersion','related','createdAt','visibility','reviewStatus','modelEligible'];
@@ -47,6 +47,29 @@ export function restoreQuickRecovery(raw,currentBody,{consent=false}={}){
  require(typeof raw==='string'&&new TextEncoder().encode(raw).length<=MAX_QUICK_RECOVERY_BYTES,'작성내용 파일 용량 초과');
  let p;try{p=JSON.parse(raw);}catch{throw Error('작성내용 JSON 오류');}
  require(exact(p,['format','body'])&&p.format===QUICK_RECOVERY_FORMAT,'작성내용 파일 형식 오류');return quickBody(p.body);
+}
+
+// Explicit portable quick-entry recovery, retaining only user-selected source and route.
+const QUICK_METADATA_FORMAT='INVESTLAB_QUICK_ENTRY_LOCAL_V2';
+function quickMetadata(body,sourceUrl,route){
+ require(typeof sourceUrl==='string'&&(sourceUrl===''||quickDraftSources(body).includes(sourceUrl)),'본문에서 선택한 출처가 일치하지 않습니다.');
+ require(typeof route==='string'&&(route===''||COLLECTION_ROUTES.includes(route)),'수집 경로를 다시 확인하세요.');
+ return {body,sourceUrl,route};
+}
+export function exportQuickRecoveryWithMetadata(body,{consent=false,sourceUrl='',route=''}={}){
+ require(consent===true,'개인 작성내용 파일 저장 확인 필요');
+ const draft=quickMetadata(quickBody(body),sourceUrl,route);
+ if(!sourceUrl&&!route)return exportQuickRecovery(body,{consent});
+ const raw=JSON.stringify({format:QUICK_METADATA_FORMAT,...draft});
+ require(new TextEncoder().encode(raw).length<=MAX_QUICK_RECOVERY_BYTES,'작성내용 파일 용량 초과');return raw;
+}
+export function restoreQuickRecoveryWithMetadata(raw,currentBody,{consent=false}={}){
+ require(consent===true&&currentBody==='','비어 있는 입력란에서 본인 파일 복원 확인 필요');
+ require(typeof raw==='string'&&new TextEncoder().encode(raw).length<=MAX_QUICK_RECOVERY_BYTES,'작성내용 파일 용량 초과');
+ let p;try{p=JSON.parse(raw);}catch{throw Error('작성내용 JSON 오류');}
+ if(p?.format===QUICK_RECOVERY_FORMAT)return {body:restoreQuickRecovery(raw,currentBody,{consent}),sourceUrl:'',route:''};
+ require(exact(p,['format','body','sourceUrl','route'])&&p.format===QUICK_METADATA_FORMAT,'작성내용 파일 형식 오류');
+ return quickMetadata(quickBody(p.body),p.sourceUrl,p.route);
 }
 
 // User-controlled unfinished detailed draft, not a registered record or a revision authority.

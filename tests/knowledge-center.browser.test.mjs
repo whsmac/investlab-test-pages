@@ -69,6 +69,15 @@ test('private drafts, versions, scoped search and manual AI exchange across desk
  await p.locator('#quickDraftBody').fill(freeEntry);
  assert.equal(await quickSource.inputValue(),'');
  await quickSource.selectOption('https://www.youtube.com/watch?v=abcdefghijk');
+ await p.locator('#quickRoute').selectOption('유튜브');await p.locator('#quickRecoveryConsent').check();
+ const [portable]=await Promise.all([p.waitForEvent('download'),p.locator('#quickRecoverySave').click()]);
+ const portableRaw=await readFile(await portable.path());assert.equal(JSON.parse(portableRaw.toString()).sourceUrl,'https://www.youtube.com/watch?v=abcdefghijk');assert.equal(JSON.parse(portableRaw.toString()).route,'유튜브');
+ const other=await c.newPage();try{
+  await other.goto('https://research.invalid/market-research-overview.html');await other.getByRole('button',{name:'간편 입력',exact:true}).click();
+  const dialog=other.locator('dialog.phase2-inline-research'),panel=dialog.locator('[data-recovery]');await panel.locator('summary').click();await panel.locator('input[type=checkbox]').check();
+  await panel.locator('input[type=file]').setInputFiles({name:'portable.json',mimeType:'application/json',buffer:portableRaw});await panel.getByText(/본문 복원 완료/).waitFor();
+  assert.equal(await dialog.locator('#inlineResearchBody').inputValue(),freeEntry);assert.equal(await dialog.locator('#inlineQuickSource').inputValue(),'https://www.youtube.com/watch?v=abcdefghijk');assert.equal(await dialog.locator('#inlineQuickRoute').inputValue(),'유튜브');assert.equal(await dialog.locator('section details').count(),0);
+ }finally{await other.close();}
  await p.locator('#quickDraftForm button[type=submit]').click();
  assert.ok((await p.locator('#selectedBody').textContent()).includes(freeEntry));
  assert.ok((await p.locator('#selectedBody').textContent()).includes('출처: https://www.youtube.com/watch?v=abcdefghijk'));
