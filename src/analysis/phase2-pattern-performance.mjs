@@ -5,6 +5,26 @@ export const MAX_PATTERN_REVIEWS=30;
 export const MAX_REVIEW_BYTES=12000000;
 const requireValue=(condition,message)=>{if(!condition)throw Error(message);};
 
+// Compare only fields of the supplied local archive, never a refreshed series.
+function checkFrozenSummary(b){
+ if(!b.summaryPath)return;
+ const valid=x=>Number.isFinite(x)&&x>=-100;
+ const same=(x,y)=>valid(x)&&valid(y)&&Math.abs(x-y)<=1e-7;
+ for(const m of b.cases){
+  requireValue(m.futurePathPct.every(valid)&&same(m.forwardReturnPct,m.futurePathPct.at(-1)),
+   b.queryEnd+' · 과거 사례의 후속 경로와 종료 수익률 확인 필요');
+ }
+ for(let i=1;i<b.summaryPath.length;i++){
+  const values=b.cases.map(m=>m.futurePathPct[i-1]).sort((a,b)=>a-b);
+  const summary=b.summaryPath[i];
+  for(const [key,p] of [['p10',0.1],['median',0.5],['p90',0.9]]){
+   const at=(values.length-1)*p,lo=Math.floor(at);
+   const expected=values[lo]+(values[Math.ceil(at)]-values[lo])*(at-lo);
+   requireValue(same(summary[key],expected),b.queryEnd+' · '+i+'번째 관측의 최초 요약과 사례별 경로 불일치');
+  }
+ }
+}
+
 export function reviewSavedPatterns(packets,{consent=false,through}={}){
  requireValue(consent===true&&Array.isArray(packets)&&packets.length&&packets.length<=MAX_PATTERN_REVIEWS,'개인 연구기록 1~30개와 이용 확인 필요');
  requireValue(typeof through==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(through)&&Number.isFinite(Date.parse(through))&&new Date(through).toISOString().slice(0,10)===through,'조회 종료일 확인 필요');
@@ -15,6 +35,7 @@ export function reviewSavedPatterns(packets,{consent=false,through}={}){
   requireValue(b.queryEnd<=through,'조회 종료일 이후의 연구 기준일이 있습니다.');
   requireValue(previous?.queryEnd!==b.queryEnd,'같은 연구 기준일은 한 파일만 선택하세요.');
   if(previous)comparePatternSnapshots(previous,b);
+  checkFrozenSummary(b);
   previous=b;
   // A prefix saved later is not evidence at an earlier cutoff.
   const entry=episodeHistory.filter(x=>x.asOf<=through).at(-1);

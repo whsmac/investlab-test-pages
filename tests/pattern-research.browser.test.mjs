@@ -1,5 +1,6 @@
 import './expanded-candidate-pattern-detail.browser.test.mjs';
 import test from 'node:test';
+import {reviewSavedPatterns} from '../src/analysis/phase2-pattern-performance.mjs';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import path from 'node:path';
@@ -349,6 +350,12 @@ test('827 explicit pattern episode history is preserved on date change, private 
  assert.equal(await changes.count(),0);
  assert.equal(await timeline.count(),0);
  const pending=p.waitForEvent('download');await p.locator('#exportPatternArchive').click();const archive=JSON.parse(await readFile(await (await pending).path(),'utf8'));assert.equal(archive.format,'INVESTLAB_PATTERN_PRIVATE_ARCHIVE_V2');assert.equal(archive.episodeHistory.length,2);assert.equal(archive.modelEligible,false);
+ for(const entry of archive.episodeHistory){
+  const review=reviewSavedPatterns([archive],{consent:true,through:entry.asOf});
+  assert.deepEqual(review.rows[0].trajectory.map(x=>x.date),entry.observations.map(x=>x.date));
+  assert.equal(review.rows[0].asOf,entry.asOf);
+  assert.equal(review.eligible,0);
+ }
  await p.locator('#clearPattern').click();assert.equal(await resolution.count(),0);assert.equal(await p.locator('#savedEpisodeRows tr').count(),0);await p.locator('#patternSnapshotFile').setInputFiles({name:'private-synthetic.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(archive))});await p.waitForFunction(()=>document.querySelectorAll('#savedEpisodeRows tr').length===2);assert.equal(await p.locator('#saveEpisodeReview').isDisabled(),true);assert.equal(await p.locator('#savedEpisodeRows tr').first().getAttribute('data-saved-as-of'),rows[1538].date);assert.equal(await p.locator('#savedEpisodeRows tr').last().getAttribute('data-saved-as-of'),rows[1540].date);assert.deepEqual(errors,[]);
  const priorFile=d=>p.locator('#patternPriorPrices').setInputFiles({name:'prior.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(d))});
  const earlier=structuredClone(data);

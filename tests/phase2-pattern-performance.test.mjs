@@ -34,3 +34,24 @@ test('19-18 reject mismatched, duplicate, future and modified archives',()=>{
  for(const xs of [[a,a],[a,sample({start:2,ticker:'SPX'})],[sample({start:62})],[bad],[]])assert.throws(()=>reviewSavedPatterns(xs,opts));
  assert.throws(()=>reviewSavedPatterns([a],{through:day(5)}));
 });
+test('19-18 reject internally inconsistent case paths even when saved observations agree with the summary',()=>{
+ const x=sample();
+ x.baseline.cases[0].futurePathPct[2]=7;
+ assert.throws(()=>reviewSavedPatterns([x],opts),/3번째 관측/);
+ const y=sample();
+ y.baseline.cases[0].forwardReturnPct=4;
+ assert.throws(()=>reviewSavedPatterns([y],opts),/종료 수익률/);
+ const z=sample();
+ z.baseline.cases[0].futurePathPct[0]=-101;
+ assert.throws(()=>reviewSavedPatterns([z],opts),/후속 경로/);
+});
+test('19-18 restore unequal case paths with interpolated percentiles',()=>{
+ const x=sample();
+ x.baseline.cases[0].futurePathPct[0]=1;
+ x.baseline.cases[2].futurePathPct[0]=4;
+ for(const p of [x.baseline.summaryPath[1],x.episodeHistory[0].observations[0]]){
+  p.p10=1.2;p.p90=3.6;
+ }
+ x.episodeHistory[0].observations[0].position='within';
+ assert.equal(reviewSavedPatterns([x],opts).eligible,1);
+});
