@@ -183,3 +183,38 @@ dialog.phase2-inline-research{
 }
 
 .phase2-content [data-audit-list] > [role=status]:focus-visible{outline:3px solid #92c8ff;outline-offset:2px}
+
+/* Research detail dialogs can be mounted directly under body, outside .phase2-content.
+   Keep ordinary touch controls readable without resizing graph coordinates or compact tables. */
+@media (max-width:1099px){
+ dialog:is(.kc-context-popup,.common-alert-dialog,#linkedEventPopup,#expandedCandidatePopup,#edMarkerPicker,#edContrastDialog,#nbPriorEventDialog,#mcNoteDialog,#casePopup){
+  overflow-wrap:anywhere;
+ }
+ dialog:is(.kc-context-popup,.common-alert-dialog,#linkedEventPopup,#expandedCandidatePopup,#edMarkerPicker,#edContrastDialog,#nbPriorEventDialog,#mcNoteDialog,#casePopup) :is(p,li,dt,dd,label):not(svg *,table *,nav *){
+  font-size:max(17px,1em);line-height:1.5;overflow-wrap:anywhere;
+ }
+ dialog:is(.kc-context-popup,.common-alert-dialog,#linkedEventPopup,#expandedCandidatePopup,#edMarkerPicker,#edContrastDialog,#nbPriorEventDialog,#mcNoteDialog,#casePopup) :is(h2,h3,h4,h5,h6):not(svg *,table *){
+  font-size:max(20px,1em);line-height:1.4;overflow-wrap:anywhere;
+ }
+ dialog:is(.kc-context-popup,.common-alert-dialog,#linkedEventPopup,#expandedCandidatePopup,#edMarkerPicker,#edContrastDialog,#nbPriorEventDialog,#mcNoteDialog,#casePopup) :is(button,a[href],summary,select,input:not([type=checkbox],[type=radio],[type=range],[type=hidden]),textarea):not(svg *){
+  /* Some existing popup buttons and links have an inline 44px minimum. */
+  font-size:max(17px,1em)!important;min-height:48px!important;
+  max-width:100%;min-width:0;box-sizing:border-box;line-height:1.45;
+  white-space:normal;overflow-wrap:anywhere;
+ }
+ dialog:is(.kc-context-popup,.common-alert-dialog,#linkedEventPopup,#expandedCandidatePopup,#edMarkerPicker,#edContrastDialog,#nbPriorEventDialog,#mcNoteDialog,#casePopup) a[href]:not(svg *){
+  display:inline-flex;align-items:center;vertical-align:middle;
+ }
+ dialog:is(.kc-context-popup,.common-alert-dialog,#linkedEventPopup,#expandedCandidatePopup,#edMarkerPicker,#edContrastDialog,#nbPriorEventDialog,#mcNoteDialog,#casePopup) summary:not(svg *){
+  padding-block:10px;cursor:pointer;
+ }
+ dialog:is(.kc-context-popup,.common-alert-dialog,#linkedEventPopup,#expandedCandidatePopup,#edMarkerPicker,#edContrastDialog,#nbPriorEventDialog,#mcNoteDialog,#casePopup) label:has(input:is([type=checkbox],[type=radio])):not(svg *,table *){
+  min-height:48px;display:flex;align-items:center;gap:8px;
+ }
+ dialog:is(.kc-context-popup,.common-alert-dialog,#linkedEventPopup,#expandedCandidatePopup,#edMarkerPicker,#edContrastDialog,#nbPriorEventDialog,#mcNoteDialog,#casePopup) label>input:is([type=checkbox],[type=radio]):not(svg *,table *){
+  width:24px;height:24px;flex:none;
+ }
+ dialog:is(.kc-context-popup,.common-alert-dialog,#linkedEventPopup,#expandedCandidatePopup,#edMarkerPicker,#edContrastDialog,#nbPriorEventDialog,#mcNoteDialog,#casePopup) :is(button,a[href],summary,select,input,textarea):focus-visible:not(svg *){
+  outline:3px solid #92c8ff;outline-offset:-2px;
+ }
+}
