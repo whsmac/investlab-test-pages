@@ -69,7 +69,7 @@ test('private research declarations accept only exact five public query coordina
  ];
  for(const [link,module,page,exact] of queries){
   const hash=link.slice(link.indexOf('#')),x=privateQueryOrigin(hash);
-  assert.equal(x.module,module);assert.equal(x.exact,exact);assert.equal(x.href,page+(exact||['08','09','10'].includes(module)?hash:''));assert.equal(x.restoreControls,['08','09','10'].includes(module));assert.ok(x.description.includes('독립 검증 전'));
+  assert.equal(x.module,module);assert.equal(x.exact,exact);assert.equal(x.href,page+(exact||['08','09','10','14'].includes(module)?hash:''));assert.equal(x.restoreControls,['08','09','10','14'].includes(module));assert.ok(x.description.includes('독립 검증 전'));
   assert.equal(privateQueryOrigin(hash+'&recordId=secret'),null);assert.equal(privateQueryOrigin(hash+'&ticker=NDX'),null);
   const {body,status}=appendPrivateQueryReference('내 연구',x);assert.equal(status,'added');assert.equal(body,'내 연구\n'+x.reference);
   assert.deepEqual(readPrivateQueryReference(body,[x.ticker]),x);
@@ -124,10 +124,11 @@ import {readPublicResearchReturn,publicResearchCoordinatesEqual} from '../src/an
 test('public control return uses exact canonical origin, never mismatched module or injected personal coordinates',()=>{
  const rows=[['08',{ticker:'NDX',base:'2024-01-03',from:'2024-01-01',observations:3,horizon:20,models:['C']}],
  ['09',{ticker:'SPX',base:'2024-01-03',from:'2024-01-01',window:3,horizon:20}],
- ['10',{ticker:'NDX',base:'2024-01-31',target:'2024-04-30',months:3}]];
+ ['10',{ticker:'NDX',base:'2024-01-31',target:'2024-04-30',months:3}],
+ ['14',{ticker:'SPX',base:'2024-02-01',cutoff:'2024-02-01T12:00:00.000Z',since:'2024-01-01T12:00:00.000Z',months:1,unit:'index_points',mode:'target',target:'2024-06-28',selectedTarget:'2024-06-28',published:'2024-01-01T12:00:00Z'}]];
  for(const [m,x] of rows){
   const hash=researchComposeLink(m,x).split('html')[1];assert.deepEqual(readPublicResearchReturn(m,hash).context,x);
-  assert.equal(readPublicResearchReturn('14',hash),null);assert.equal(readPublicResearchReturn(m,hash+'&cash=5'),null);assert.equal(readPublicResearchReturn(m,hash+'&ticker=NDX'),null);
+  assert.equal(readPublicResearchReturn(m==='14'?'08':'14',hash),null);assert.equal(readPublicResearchReturn(m,hash+'&cash=5'),null);assert.equal(readPublicResearchReturn(m,hash+'&ticker=NDX'),null);
   assert.equal(publicResearchCoordinatesEqual(m,x,{...x}),true);assert.equal(publicResearchCoordinatesEqual(m,x,{...x,ticker:x.ticker==='NDX'?'SPX':'NDX'}),false);assert.equal(publicResearchCoordinatesEqual(m,x,null),false);
  }
 });

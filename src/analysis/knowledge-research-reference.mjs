@@ -2,7 +2,7 @@ import {parseSharedCompose,forecastContextReference,forecastComposeText,forecast
 import {knowledgeKstDay} from './knowledge-drafts.mjs';
 
 const sourcePages=Object.freeze({'08':'market-research-overview.html','09':'pattern-research.html','10':'long-risk-research.html','14':'institution-outlook.html'});
-const restorableModules=new Set(['08','09','10']);
+const restorableModules=new Set(['08','09','10','14']);
 const forecastPrefix='조회 조건 참조: ',researchPrefix='연구 조회 조건 참조: ';
 const referencePrefixes=['조회 조건 참조:','연구 조회 조건 참조:','이벤트 조회 조건 참조:'];
 const referenceLines=body=>typeof body==='string'&&body.length<=30000?body.split('\n').filter(l=>referencePrefixes.some(p=>l.trimStart().startsWith(p))):null;

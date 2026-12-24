@@ -1,3 +1,5 @@
+import {mountPublicResearchReturn} from './public-research-return.mjs';
+import {buildInstitutionPublicReturn} from '../analysis/institution-public-return.mjs';
 import {showAuditRows} from './directional-audit-list.mjs';
 import {watchFormat,readWatchlist,watchFields} from '../analysis/institution-watchlist.mjs';
 import {storedRevisionDetails} from '../analysis/phase2-stored-institution-revisions.mjs';
@@ -37,7 +39,7 @@ select.addEventListener('change',()=>{if(!activeReview())resetReview();else show
 const $=id=>document.getElementById(id);
 const reviewSection=$('institutionLocalReview'),activeReview=()=>!reviewSection.hidden&&!['flows','collection'].includes(select.value);
 const readText=async f=>new TextDecoder('utf-8',{fatal:true}).decode(await f.arrayBuffer());
-let scopeEpoch=0;
+let scopeEpoch=0,invalidateInstitutionReturn=()=>{};
 let displayRecords=[],records=[],loaded=false,epoch=0,actualRows=[],actualSource='',actualEpoch=0,externalRaw=null,externalEpoch=0;
 function line(root,tag,t){const x=document.createElement(tag);x.textContent=t;root.append(x);return x;}
 // Page only the rendered evidence. Calculations continue to use the entire selected cohort.
@@ -77,7 +79,7 @@ function syncReviewShell(){
  $('institutionOriginalDetails').hidden=!ready;if(!ready)$('institutionOriginalDetails').open=false;
 }
 function show(resetTarget=false){
- ++scopeEpoch;$('storedRevisionRows')?.remove();
+ invalidateInstitutionReturn();++scopeEpoch;$('storedRevisionRows')?.remove();
  syncReviewShell();setResearchComposeSelection('14',null);
  const root=$('institutionReviewRows');root.replaceChildren();$('institutionHistoryRows').replaceChildren();
  $('contributionReview').hidden=select.value!=='performance'||!loaded;$('contributionResult').replaceChildren();if(loaded&&select.value==='performance')renderContribution();
@@ -1081,3 +1083,22 @@ function showLatestSources(root,sources){
  group.onchange=state.onchange=()=>{page=0;draw();};
  draw();
 }
+
+// The historic cutoff is a separate source review, never the current market
+// comparison or scoring state. It deliberately does not set acute model inputs.
+invalidateInstitutionReturn=mountPublicResearchReturn('14',$('institutionReviewStatus'),(x,root)=>{
+ if(!activeReview()||!loaded||!$('institutionConsent').checked)throw Error('이용권한 확인 후 기존 기관 전망 원문 JSON을 먼저 선택하세요. 보관 공개 요약은 대체할 수 없습니다.');
+ const r=buildInstitutionPublicReturn(displayRecords,x,new Date().toISOString()),selectedIds=new Set(r.selected.map(p=>p.id)),late=new Set(r.afterTargetIds);
+ line(root,'h4','저장 마감시각의 별도 원문 조회');
+ line(root,'p','마감 '+x.cutoff+' · '+(x.since||'전체 입력 발표')+' · 조회 가능한 '+r.eligible.length+'개 발표 · 현재 화면의 전망·성과·기관 선택은 변경하지 않습니다.');
+ const draw=(box,v)=>{const row=line(box,'details','');row.dataset.publicInstitutionRecord=v.id;line(row,'summary',v.institution+' · '+v.target+' · '+v.scenario+' · '+v.publishedAt);const value=v.value===null?'단일 목표 미제공 · 원발표 범위 '+v.targetLow+' ~ '+v.targetHigh:String(v.value)+(v.unit==='index_points'?' 포인트':v.unit==='return_pct'?'%':'');line(row,'p',value+(late.has(v.id)?' · 목표기간 후 발표, 비교 보류':''));line(row,'p','원문 제목: '+v.sourceTitle+' · 시나리오 조건: '+(v.scenarioCondition??'미제공'));const a=line(row,'a','원문 링크');a.href=v.sourceUrl;a.target='_blank';a.rel='noopener noreferrer';a.referrerPolicy='no-referrer';};
+ if(r.requestedPoint){
+  const box=line(root,'section','');box.id='publicInstitutionSelected';line(box,'h5','선택 발표 · '+({one:'정확 좌표 후보 1개',multiple:'동일 공개 좌표 복수 후보 · 특정 기관 자동 선택 안 함',missing:'일치하는 발표 없음 · 다른 발표로 대체하지 않음'}[r.selectedState]));
+  pageRecords(box,r.selected,'선택 발표',draw);
+ }
+ const list=line(root,'section','');list.id='publicInstitutionOther';line(list,'h5',r.requestedPoint?'선택점과 별도인 조회 범위':'조회 범위에 포함된 발표');
+ pageRecords(list,r.eligible.filter(v=>!selectedIds.has(v.id)),'조회 범위 발표',draw);
+ if(r.excluded.length)line(root,'p','비교 보류 또는 발표기간 밖 '+r.excluded.length+'개 조건 · 자동 대체 없음');
+ line(root,'p','원문 진위·최초 가용성·현재 파일과 과거 파일 동일 여부 미검증. 원래 기관 선택, 관측 지수 및 당시 전망 결과 복원 아님.');
+ return '선언된 발표 마감과 공개 범위를 별도 조회했습니다. 현재 비교화면 및 모델은 변경하지 않았습니다.';
+},{separate:true})??(()=>{});

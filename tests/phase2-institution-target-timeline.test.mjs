@@ -100,3 +100,21 @@ test('selected publication history isolates the original scope and keeps conflic
  const interval={...next('j','03',null),targetLow:99,targetHigh:110};
  assert.deepEqual(targetStatementHistory([a,interval,rows[4]],'e',opts.asOf).map(x=>x.delta),[null,null,null]);
 });
+
+import {buildInstitutionPublicReturn} from '../src/analysis/institution-public-return.mjs';
+test('historical institution return at declared cutoff excludes later revisions and never chooses a specific institution from public coordinates',()=>{
+ const q={ticker:'SPX',base:'2024-02-01',cutoff:'2024-02-01T12:00:00.000Z',since:'2024-01-01T12:00:00.000Z',months:1,unit:'index_points',mode:'target',target:'2024-06-28',selectedTarget:'2024-06-28',published:'2024-01-01T12:00:00Z'};
+ const future={...a,id:'future',publishedAt:'2024-02-01T12:00:00.001Z',value:999};
+ const other={...a,id:'other',groupId:'g2',institution:'other',value:200};
+ const outside={...a,id:'outside',groupId:'g3',publishedAt:'2024-01-01T11:59:59Z'};
+ const now='2024-03-01T00:00:00.000Z';
+ const x=buildInstitutionPublicReturn([a,future,other,outside],q,now);
+ assert.deepEqual(x.selected.map(p=>p.id).sort(),['a','other']);assert.equal(x.selectedState,'multiple');assert.equal(x.eligible.some(y=>y.id==='future'||y.id==='outside'),false);assert.equal(x.modelEligible,false);
+ assert.equal(buildInstitutionPublicReturn([a,future],q,now).selectedState,'one');
+ assert.equal(buildInstitutionPublicReturn([future,other],{...q,published:'2024-01-02T12:00:00Z'},now).selectedState,'missing');
+ assert.throws(()=>buildInstitutionPublicReturn([a],q,'2024-01-01T00:00:00Z'));
+ const range={...a,id:'range',publishedAt:'2024-01-20T00:00:00Z',value:null,targetLow:90,targetHigh:110};
+ const history=buildInstitutionPublicReturn([a,range,future,other,outside],{...q,mode:'history',selectedTarget:'',published:''},now);
+ assert.deepEqual(history.eligible.map(y=>y.id).sort(),['a','other','range']);assert.equal(history.eligible.find(y=>y.id==='range').value,null);
+ const revised=buildInstitutionPublicReturn([a,range,future],q,now);assert.equal(revised.selectedState,'missing');assert.equal(revised.eligible[0].id,'range');
+});

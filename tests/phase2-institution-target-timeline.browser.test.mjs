@@ -251,3 +251,24 @@ test('865 institution accessible controls and two initial revision charts retain
  await tab.selectOption('performance');assert.equal(await p.locator('[data-institution-revision-chart][open]').count(),2);await controls();await tab.selectOption('monetary');await p.locator('#policyForecastStudy summary').click();await controls();await tab.selectOption('flows');await p.locator('#investorFilingsReview summary').click();await controls();await tab.selectOption('collection');await p.getByText('수집상태 연구 JSON 불러오기',{exact:true}).click();await controls();assert.equal(await p.locator('#commonAlertOpen').isVisible(),true);assert.equal(await p.locator('#commonResearchEntry').isVisible(),true);assert.deepEqual(errors,[]);assert.ok(requests.every(x=>x.startsWith(origin)));
  }finally{await c.close();}}}finally{await browser.close();}});
 import './phase2-institution-premise-binding.browser.test.mjs';
+
+import {researchComposeLink} from '../src/analysis/shared-compose-context.mjs';
+test('390px explicit historical institution return excludes later release, preserves distinct equal-coordinate institutions and clears on consent withdrawal',async()=>{
+ const browser=await chromium.launch();try{const c=await browser.newContext({viewport:{width:390,height:850},serviceWorkers:'block'});try{
+ const origin='https://research.invalid',root=path.resolve('.'),external=[],errors=[];
+ await c.route('**/*',async q=>{const u=new URL(q.request().url());if(u.origin!==origin||q.request().method()!=='GET'){external.push(u.href);return q.abort();}const f=path.resolve(root,u.pathname.slice(1));if(!f.startsWith(root+path.sep))return q.abort();try{return q.fulfill({body:await readFile(f),contentType:f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.css')?'text/css; charset=utf-8':f.endsWith('.json')?'application/json':'text/javascript; charset=utf-8'});}catch{return q.fulfill({status:404,body:'missing'});}});
+ const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));
+ const x={ticker:'SPX',base:'2024-02-01',cutoff:'2024-02-01T12:00:00.000Z',since:'2024-01-01T12:00:00.000Z',months:1,unit:'index_points',mode:'target',target:a.target,selectedTarget:a.target,published:a.publishedAt},hash=researchComposeLink('14',x).split('html')[1];
+ await p.goto(origin+'/institution-outlook.html'+hash);await p.locator('#publicResearchReturnApply').click();assert.match(await p.locator('#publicResearchReturnStatus').textContent(),/적용 보류/);
+ const other={...a,id:'other-early',groupId:'g3',institution:'Fixture C',value:111},later={...a,id:'later',publishedAt:'2024-02-02T12:00:00Z',value:999};
+ await p.locator('#institutionConsent').check();await p.locator('#institutionFile').setInputFiles({name:'synthetic.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({format:'INVESTLAB_INSTITUTION_LOCAL_V1',records:[a,other,later]}))});
+ await p.locator('#itTimeline').waitFor({state:'visible'});assert.equal(await p.locator('#publicResearchReturnResult [data-public-institution-record]').count(),0);
+ const current=await p.locator('#commonResearchEntry').getAttribute('href');
+ await p.locator('#publicResearchReturnApply').click();const selected=p.locator('#publicInstitutionSelected');assert.match(await selected.textContent(),/복수 후보/);
+ assert.deepEqual((await selected.locator('[data-public-institution-record]').evaluateAll(ns=>ns.map(n=>n.dataset.publicInstitutionRecord))).sort(),['a','other-early']);
+ assert.equal(await p.locator('#publicResearchReturnResult [data-public-institution-record="later"]').count(),0);
+ assert.equal(await p.locator('#commonResearchEntry').getAttribute('href'),current);
+ await p.locator('#institutionConsent').uncheck();assert.equal(await p.locator('#publicResearchReturnResult [data-public-institution-record]').count(),0);assert.match(await p.locator('#publicResearchReturnStatus').textContent(),/다시 적용/);
+ assert.deepEqual(external,[]);assert.deepEqual(errors,[]);assert.equal(await p.evaluate(()=>localStorage.length+sessionStorage.length),0);
+ }finally{await c.close();}}finally{await browser.close();}
+});
