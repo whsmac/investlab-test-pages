@@ -7,15 +7,12 @@ import {researchPeriodLabel} from '../analysis/phase2-common-contracts.mjs';
 import {forecastEventContext,eventDisplayWindow} from '../analysis/phase2-forecast-events.mjs';
 import {drawTrackerChart,updateTrackerHistoricalEvents} from './pilot-tracker-chart.mjs';
 import {mountExpandedCandidateHistoryOverlay,renderExternalCandidateList} from './expanded-candidate-history-overlay.mjs';
-import {historicalEvidence,indexObservation,INDEXES,MARKET_INDEX_NAMES,marketHistoryView,marketRiskReadiness} from '../analysis/market-overview.mjs';
+import {indexObservation,INDEXES,MARKET_INDEX_NAMES,marketHistoryView,marketRiskReadiness} from '../analysis/market-overview.mjs';
 import {validateInflectionHistory,loadInflectionHistory,MAX_INFLECTION_BYTES} from './market-inflection-history.mjs';
 import {mountEventRange} from './phase2-event-range-chart.mjs';
 const $=id=>document.getElementById(id);const institutionLocalContext=mountInstitutionLocalContext($('institutionLocalContext'));let generation=0,activeData=null,activeOrigin=null,eventPackets=[],eventEpoch=0,eventAsOf=null;
 const expandedRefresh=new Map(),expanded=mountExpandedCandidateHistoryOverlay($('oeExpandedInput'),()=>{for(const refresh of expandedRefresh.values())refresh();},{idPrefix:'oe',externalOnly:true});
 const risk=marketRiskReadiness();$('marketRiskState').textContent=risk.level;$('marketRiskReason').textContent=risk.reason;
-function cellRow(root,values){const tr=document.createElement('tr');for(const value of values){const td=document.createElement('td');td.textContent=String(value);tr.append(td);}root.append(tr);}
-async function read(path){const r=await fetch(path,{credentials:'omit',cache:'no-store',redirect:'error'});if(!r.ok)throw Error('unavailable');const s=await r.text();if(s.length>150000)throw Error('size');return JSON.parse(s);}
-(async()=>{try{const h=historicalEvidence(...await Promise.all([read('./research/macro-research-summary.json'),read('./research/model-review.json')]));$('historicalStatus').textContent='고정 사후 연구 기준 '+h.asOf+' · 자료 실행 '+h.sourceRun;for(const s of h.series)cellRow($('historyRows'),[MARKET_INDEX_NAMES[s.ticker]+' ('+s.ticker+')',s.n,s.detected+' / '+s.events,s.missed,s.brier.toFixed(4),s.baselineBrier.toFixed(4)]);for(const [k,c] of Object.entries(h.coverage))cellRow($('coverageRows'),[k,c.first+' ~ '+c.last,c.count,c.missingEquitySessions]);}catch{$('historicalStatus').textContent='고정 연구 결과 미게시 또는 검증 실패';}})();
 const fmt=v=>v===null?'미확인':(v>0?'+':'')+v.toFixed(2)+'%';
 function clear(message){
  $('overviewDataDates').textContent='미확인';

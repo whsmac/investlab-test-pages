@@ -6,7 +6,9 @@ test('overview distinguishes real fixed research from optional fixture prices an
  const b=await chromium.launch();try{for(const width of [1280,390,320]){
  const c=await b.newContext({viewport:{width,height:850}});try{
  await c.route('**/*',async r=>{const u=new URL(r.request().url());if(u.origin!==new URL(root).origin)return r.abort();const f=path.resolve(site,u.pathname.slice(1));if(!f.startsWith(site+path.sep))return r.abort();try{return r.fulfill({body:await readFile(f),contentType:f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.css')?'text/css; charset=utf-8':f.endsWith('.json')?'application/json':'text/javascript; charset=utf-8'});}catch{return r.fulfill({status:404,body:'not found'});}});
- const page=await c.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto(root+'market-research-overview.html');await page.locator('#historyRows tr').last().waitFor();
+ const page=await c.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));const reads=[];
+ page.on('request',req=>{const path=new URL(req.url()).pathname;if(path.endsWith('model-review.json')||path.endsWith('macro-research-summary.json'))reads.push(path.split('/').at(-1));});
+ await page.goto(root+'market-research-overview.html');
  await page.waitForFunction(()=>document.querySelector('#usFiveStatus').textContent.includes('5개 지표 준비 현황'));assert.equal(await page.locator('#usFiveRows details').count(),5);assert.match(await page.locator('#usFiveStatus').innerText(),/실제 수치\/검증된 위험수준 미연결/);assert.match(await page.locator('[data-metric="US-MON-02"] summary').innerText(),/직접 H.6 322개월 기술검토/);await page.locator('[data-metric="US-MON-02"] summary').click();assert.match(await page.locator('[data-metric="US-MON-02"] .us-five-receipt').innerText(),/2026-12-22 발표본.*17행.*1건 일치.*최초 이용 가능 시각 미확인/);assert.match(await page.locator('[data-metric="US-MON-02"]').innerText(),/최근 3년 36개.*최초 공개시각 증거 아님/);await page.locator('[data-metric="US-MON-02"] summary').click();assert.match(await page.locator('[data-metric="US-MON-04"] summary').innerText(),/동일 엑셀 2개 확인/);assert.match(await page.locator('[data-metric="US-MON-05"] summary').innerText(),/12월 21일 기준 ES·NQ 2행 저장 대조/);await page.locator('[data-metric="US-MON-05"] summary').press('Enter');
  assert.match(await page.locator('#usFiveStatus').innerText(),/반복 수집 승인 범위.*수집 실행 안 함/);
  assert.match(await page.locator('[data-metric="US-MON-05"] .us-five-receipt').innerText(),/증감 8항목 확인.*최초 이용 가능 시각 미확인/);
@@ -14,7 +16,21 @@ test('overview distinguishes real fixed research from optional fixture prices an
  assert.doesNotMatch(await page.locator('#usFiveRows').textContent(),/새 수집 별도 승인 필요/);
  assert.match(await page.locator('[data-metric="US-MON-05"]').innerText(),/현물 순매수액이나 일별 거래가 아닙니다/);assert.match(await page.locator('[data-metric="US-MON-05"]').innerText(),/CFTC TFF ES·NQ/);assert.match(await page.locator('[data-metric="US-MON-05"]').innerText(),/13F 수집 제외/);await page.locator('[data-metric="US-MON-05"] summary').press('Enter');assert.equal(await page.locator('#marketRiskState').innerText(),'판단 보류');assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);
 
- assert.equal(await page.getByRole('button',{name:/분석 조건.*저장|분석 결과.*저장|저장 기록 불러오기/}).count(),0);assert.equal(await page.locator('#historyRows tr').count(),2);assert.match(await page.locator('#historyRows').innerText(),/나스닥100 \(NDX\)\s+87\s+0 \/ 8/);assert.match(await page.locator('#coverageRows').innerText(),/5032/);assert.match(await page.locator('#historyRows').innerText(),/S&P500 \(SPX\)/);
+ assert.equal(await page.getByRole('button',{name:/분석 조건.*저장|분석 결과.*저장|저장 기록 불러오기/}).count(),0);assert.equal(await page.locator('#historyRows,#coverageRows').count(),0);
+ assert.deepEqual(reads,[]);
+ await page.locator('#openHistoricalEvidence').click();
+ await page.waitForURL('**/model-review.html#fixedHistoricalEvidence');
+ await page.locator('#historyRows tr').last().waitFor();
+ assert.deepEqual(reads.sort(),['macro-research-summary.json','model-review.json']);
+ assert.equal(await page.locator('#historyRows tr').count(),2);assert.match(await page.locator('#historyRows').innerText(),/나스닥100 \(NDX\)\s+87\s+0 \/ 8/);assert.match(await page.locator('#coverageRows').innerText(),/5032/);assert.match(await page.locator('#historyRows').innerText(),/S&P500 \(SPX\)/);
+ if(width===390){
+  await page.route('**/macro-research-summary.json',r=>r.fulfill({status:404,body:'missing'}),{times:1});
+  await page.reload();
+  await page.locator('#historicalStatus').filter({hasText:'확인 불가'}).waitFor({timeout:5000});
+  assert.equal(await page.locator('#coverageRows tr,#historyRows tr').count(),0);
+  assert.equal(await page.locator('#pair').isEnabled(),true);
+ }
+ await page.goto(root+'market-research-overview.html');
  const dates=page.locator('#overviewDataDates'),analysisTime=page.locator('#overviewAnalysisTime');
  assert.equal(await dates.innerText(),'미확인');
  assert.equal(await analysisTime.innerText(),'미확인');

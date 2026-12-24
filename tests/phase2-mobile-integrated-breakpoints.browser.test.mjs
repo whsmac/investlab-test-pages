@@ -1,7 +1,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {readFile} from 'node:fs/promises';import path from 'node:path';import {chromium} from 'playwright';
 const pages=['market-research-overview.html','pattern-research.html','long-risk-research.html','market-inflection-research.html','model-review.html','institution-outlook.html','knowledge-center.html'];
 const tables={
- 'market-research-overview.html':[['historyRows',6,13],['coverageRows',4,13]],
+ 'model-review.html':[['historyRows',6,13],['coverageRows',4,13]],
  'market-inflection-research.html':[['edRows',6,14],['edHistoricalRows',6,14],['edCountRows',7,14],['edHits',4,14],['edFollow',5,14],['edRiskRows',4,14],['edRiskIndicators',4,14]],
  'institution-outlook.html':[['itRows',5,14],['institutionGroupRows',9,14]]
 };

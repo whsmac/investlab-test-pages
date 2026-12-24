@@ -15,7 +15,7 @@ test('market and event tables keep columns and data, permit focused local scroll
   if(width<650){assert.ok(sizes.font>=16,id+JSON.stringify(sizes));assert.equal(await p.locator('#'+id+'ScrollHint').isVisible(),true);if(sizes.scroll>sizes.client){await box.evaluate(x=>x.scrollLeft=x.scrollWidth);assert.ok(await box.evaluate(x=>x.scrollLeft>0));}}
   assert.equal(await body.innerText(),before);assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false,id);
  }
- await p.goto(origin+'/market-research-overview.html');await p.locator('#historyRows tr').last().waitFor();assert.equal(await p.locator('#historyRows tr').count(),2);assert.match(await p.locator('#historyRows').innerText(),/NDX\s+87\s+0 \/ 8/);await check('historyRows',6);await check('coverageRows',4);
+ await p.goto(origin+'/model-review.html#fixedHistoricalEvidence');await p.locator('#historyRows tr').last().waitFor();assert.equal(await p.locator('#historyRows tr').count(),2);assert.match(await p.locator('#historyRows').innerText(),/나스닥100 \(NDX\)\s+87\s+0 \/ 8/);await check('historyRows',6);await check('coverageRows',4);
  await p.goto(origin+'/market-inflection-research.html');await p.locator('#file').setInputFiles({name:'synthetic.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))});await p.locator('#results').waitFor({state:'visible'});
  assert.equal(await p.locator('#edCountRows tr').count(),36);
  await p.locator('#edKind').selectOption('move');await p.locator('#edWindow').selectOption('1');await check('edRows',6);await check('edHistoricalRows',6,false);await check('edCountRows',7,false);
