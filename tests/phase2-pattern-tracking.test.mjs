@@ -215,3 +215,28 @@ test('20-5 unchanged revised dates never restore a comparison against the origin
  assert.equal(b.rows[0].previousChange,null);
  assert.equal(b.rows[0].adjacentDelta,null);
 });
+test('20-5 checkpoint table flags a revised returning path through another retained date',()=>{
+ const base=freezePatternSnapshot(r,config);
+ const revised={...m,futurePathPct:[1,1,3,2,1]};
+ const h=[[],[revised],[{...revised,distancePct:4}],[m],[{...m,distancePct:3}]].map((matches,i)=>
+  freezePatternSnapshot({...r,queryStart:'2026-0'+(i+2)+'-01',queryEnd:'2026-0'+(i+2)+'-07',matches},config));
+ const rows=patternCheckpointRows(base,h);
+ assert.equal(rows[1].selection,'returned');
+ assert.equal(rows[1].skipped,1);
+ assert.equal(rows[2].initialChange,'outcome-path-changed');
+ assert.equal(rows[3].previousChange,'outcome-path-changed');
+ assert.deepEqual(rows.map(x=>x.distanceChange),[null,null,null,null,1]);
+});
+test('20-5 stale fixed score is rejected when restored search dates match but prices changed',()=>{
+ const base=freezePatternSnapshot(r,config);
+ const next=freezePatternSnapshot({...r,queryStart:'2026-02-01',queryEnd:'2026-02-07'},config);
+ const row={start:m.start,end:m.end,baselineRank:1,baselineDistance:2,currentDistance:2,distanceChange:0,status:'rescored'};
+ const fixed=appendFixedPatternObservation(base,[next],[],[row]);
+ const packet=makePatternArchive(base,[next],fixed);
+ for(const change of [{futurePathPct:[1,1,3,2,1]},{historyPathPct:[-4,-2,-3,-4,0]},{outcomeEnd:'2020-01-15'}]){
+  const other=structuredClone(packet);
+  Object.assign(other.checkpoints[0].cases[0],change);
+  assert.throws(()=>validatePatternArchive(other),/가격경로/);
+ }
+ assert.equal(validatePatternArchive(packet).fixedHistory[0].rows[0].currentDistance,2);
+});

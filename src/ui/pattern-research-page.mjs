@@ -1017,7 +1017,22 @@ function resetCaseTimeline(){
 function renderFixedTracking(){renderCaseTimeline();renderCohortChanges();const root=$('fixedTrackingRows');root.replaceChildren();for(const entry of fixedTrackingHistory)for(const m of entry.rows){const tr=document.createElement('tr');tr.dataset.checkpoint=entry.queryEnd;tr.dataset.baselineRank=String(m.baselineRank);const label={rescored:'거리 계산','missing-or-ineligible':'원본 구간 미확보','missing-features':'특징자료 누락','cycle-mismatch':'경영주기 조건 불일치','wave-mismatch':'파동 조건 불일치','outcome-path-changed':'후속 가격경로 변경 · 비교 보류','source-path-changed':'원본 가격경로 불일치'}[m.status];for(const v of [entry.queryEnd,m.start+' ~ '+m.end,m.baselineRank,m.currentRank??'미선택',fmt(m.baselineDistance,2),m.currentDistance===null?'미확인':fmt(m.currentDistance,2),m.distanceChange===null?'미확인':fmt(m.distanceChange,2),label]){const td=document.createElement('td');td.textContent=v;tr.append(td);}root.append(tr);}$('fixedTrackingStatus').textContent='최초 '+baseline.cases.length+'개 사례 · 비교 '+fixedTrackingHistory.length+'회 · 추가 가능 '+(PATTERN_CHECKPOINT_LIMIT-fixedTrackingHistory.length)+'건 · 미선택은 이탈 확정 아님';}
 const trackingLabels={retained:'동일 구간 유지','not-selected':'이번 검색 미선택','newly-selected':'새로 선택',
  'source-path-changed':'과거 가격경로 변경 · 비교 보류','outcome-path-changed':'후속 경로 또는 종료일 변경 · 비교 보류'};
-function renderTrackingHistory(){const root=$('trackingHistoryRows');root.replaceChildren();for(const m of patternCheckpointRows(baseline,trackingHistory)){const tr=document.createElement('tr');tr.dataset.checkpoint=m.queryEnd;for(const v of [m.queryEnd,m.start+' ~ '+m.end,m.baselineRank??'—',m.priorRank??'—',m.currentRank??'—',m.priorDistance===null?'미확인':fmt(m.priorDistance,2),m.currentDistance===null?'미확인':fmt(m.currentDistance,2),m.distanceChange===null?'미확인':fmt(m.distanceChange,2),trackingLabels[m.status]]){const td=document.createElement('td');td.textContent=v;tr.append(td);}root.append(tr);}$('trackingHistoryStatus').textContent='현재 세션 비교기록 '+trackingHistory.length+'건 · 최대 30건 · 서버 저장 없음';}
+function renderTrackingHistory(){
+ const root=$('trackingHistoryRows');root.replaceChildren();
+ for(const m of patternCheckpointRows(baseline,trackingHistory)){
+  const tr=document.createElement('tr');tr.dataset.checkpoint=m.queryEnd;tr.dataset.selection=m.selection;
+  const labels=[{new:'첫 등장',returned:'재등장 · 사이 미선택 '+m.skipped+'회',left:'이번 검색 미선택',retained:'동일 구간 유지'}[m.selection]];
+  if(m.initialChange)labels.push('첫 등장 대비 '+trackingLabels[m.initialChange]);
+  if(m.previousChange&&m.previousChange!==m.initialChange)labels.push('직전 선택 대비 '+trackingLabels[m.previousChange]);
+  for(const v of [m.queryEnd,m.start+' ~ '+m.end,m.baselineRank??'—',m.priorRank??'—',m.currentRank??'—',
+   m.priorDistance===null?'미확인':fmt(m.priorDistance,2),m.currentDistance===null?'미확인':fmt(m.currentDistance,2),
+   m.distanceChange===null?'미확인':fmt(m.distanceChange,2),labels.join(' · ')]){
+   const td=document.createElement('td');td.textContent=v;tr.append(td);
+  }
+  root.append(tr);
+ }
+ $('trackingHistoryStatus').textContent='현재 세션 비교기록 '+trackingHistory.length+'건 · 최대 30건 · 서버 저장 없음';
+}
 let autoTrackingData=null;
 $('trackLaterAnalyses').onchange=()=>{
  const enabled=$('trackLaterAnalyses').checked;
