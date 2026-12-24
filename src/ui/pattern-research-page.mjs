@@ -2,7 +2,7 @@ import {showInputDifferences} from './pattern-input-differences.mjs';
 import {showSelectionChanges} from './pattern-selection-changes.mjs';
 import {readWarningWindow} from '../analysis/warning-window-reference.mjs';
 import {mountExperiments} from './phase2-pattern-experiments.mjs';
-import {replayPatternDates,comparePatternInputs} from '../analysis/phase2-pattern-replay.mjs';
+import {replayPatternDates,comparePatternInputs,patternGapPlan} from '../analysis/phase2-pattern-replay.mjs';
 import {statementTracker} from './phase2-statement-dates.mjs';
 import {researchTradingPeriod} from './phase2-research-display.mjs';
 import {mountPatternModelChoices} from './phase2-pattern-model-choices.mjs';
@@ -1047,7 +1047,24 @@ function clearPriorPrices(){
 }
 $('clearPriorPrices').onclick=clearPriorPrices;
 $('patternPriorPrices').onchange=()=>cancelBatch();
-function cancelBatch(message=''){
+function showPatternGaps(){
+ const box=$('patternGapPreview');
+ box.hidden=!$('patternGapsOnly').checked;
+ box.textContent='';
+ if(box.hidden)return;
+ try{
+  if(!baseline||!data?.series?.[baseline.config.ticker])throw Error('기준 기록과 같은 종목의 시세를 선택하세요.');
+  const {missing,remaining}=patternGapPlan(data.series[baseline.config.ticker].rows,[baseline,...trackingHistory]);
+  box.textContent='파일 내 누락 관측일 '+missing.length+'건 · 남은 '+remaining+'건 · 마지막 기록 이후는 제외합니다.'+
+   (missing.length?' '+missing.slice(0,30).join(', '):'')+(missing.length>30?' 외 '+(missing.length-30)+'건':'')+
+   (missing.length>remaining?' · 한도 초과로 추가할 수 없습니다.':'');
+ }catch(e){box.textContent=e.message;}
+}
+$('patternGapsOnly').onchange=()=>cancelBatch('',true);
+function cancelBatch(message='',keepMode=false){
+ if(!keepMode)$('patternGapsOnly').checked=false;
+ $('batchPattern').textContent=$('patternGapsOnly').checked?'빠진 관측일 채우기':'중간 관측일 함께 기록';
+ showPatternGaps();
  batchId++;
  if(!message)$('patternInputDiff').replaceChildren();
  $('cancelBatchPattern').hidden=true;
@@ -1056,6 +1073,7 @@ function cancelBatch(message=''){
 }
 $('cancelBatchPattern').onclick=()=>cancelBatch('계산을 취소했습니다. 기존 이력은 유지됩니다.');
 $('batchPattern').onclick=async()=>{
+ const gapsOnly=$('patternGapsOnly').checked;
  const token=++batchId,previous=trackingHistory,initial=baseline,view=full,input=data;
  const status=$('batchPatternStatus');
  const active=()=>token===batchId&&initial===baseline&&previous===trackingHistory&&view===full&&input===data;
@@ -1084,13 +1102,13 @@ $('batchPattern').onclick=async()=>{
    status.textContent=date+' · '+(i+1)+' / '+total+' 확인 중';
    await new Promise(resolve=>setTimeout(resolve,0));
    checkSettings();
-  });
+  },{gapsOnly});
   checkSettings();
   trackingHistory=next.checkpoints;
   fixedTrackingHistory=next.fixedHistory;
   renderTrackingHistory();renderFixedTracking();
   $('trackingRows').replaceChildren();
-  $('trackingStatus').textContent='최초 '+baseline.queryEnd+' → '+view.queryEnd+' · 최초 사례와 재검색 이력을 따로 기록했습니다.';
+  $('trackingStatus').textContent='최초 '+baseline.queryEnd+' → '+trackingHistory.at(-1).queryEnd+' · 최초 사례와 재검색 이력을 따로 기록했습니다.';
   status.textContent='관측일 '+(trackingHistory.length-previous.length)+'건 추가 · 전체 '+trackingHistory.length+'건';
  }catch(e){if(token===batchId)status.textContent=e.message;}
  finally{if(token===batchId)cancelBatch(status.textContent);}

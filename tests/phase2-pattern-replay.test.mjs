@@ -31,3 +31,24 @@ test('full tracking archive never suggests a date that cannot be appended',()=>{
  for(const bad of [-1,31,2.5])assert.throws(()=>plan(bad));
  assert.throws(()=>patternReplayCapacity(rows,dates[0],dates[0],1));
 });
+
+import {patternGapPlan} from '../src/analysis/phase2-pattern-replay.mjs';
+const saved=(...indices)=>indices.map(i=>({queryEnd:rows[i].date}));
+test('gap preview counts only interior observations from the supplied file',()=>{
+ assert.deepEqual(patternGapPlan(rows,saved(0,2)),{start:0,end:2,missing:[rows[1].date],remaining:29});
+ assert.deepEqual(patternGapPlan(rows,saved(1)).missing,[]);
+ assert.deepEqual(patternGapPlan([rows[0],rows[2],rows[3]],saved(0,2)).missing,[]);
+});
+test('gap preview rejects lost checkpoints, duplicate dates and out of order observations',()=>{
+ assert.throws(()=>patternGapPlan([rows[0],rows[3]],saved(0,2,3)),/시세/);
+ for(const input of [[rows[0],rows[0],rows[3]],[rows[0],rows[2],rows[1],rows[3]]])
+  assert.throws(()=>patternGapPlan(input,saved(0,3)),/순서/);
+});
+test('gap preview leaves the full archive intact even when an earlier date is available',()=>{
+ const input=Array.from({length:32},(_,i)=>({date:String(i).padStart(2,'0')}));
+ const history=input.filter((_,i)=>i!==1).map(x=>({queryEnd:x.date}));
+ const plan=patternGapPlan(input,history);
+ assert.equal(plan.remaining,0);
+ assert.deepEqual(plan.missing,['01']);
+ assert.equal(history.length,31);
+});
