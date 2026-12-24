@@ -106,6 +106,20 @@ function showChangedDates(root,x){
  };
  more.onclick();
 }
+const membershipLabels={common:'6개 기간 공통',disjointReturns:'수익률 비중복',disjointPrices:'종가 비중복'};
+function showMembership(root,comparison,choose){
+ const section=add(root,'details');section.dataset.calendarMembership='';
+ add(section,'summary','거래일 목록에 따른 통계 표본 변경');
+ add(section,'p','60번째 관측까지 같은 사건으로 비교합니다. 다른 사건이 먼저 선택되면 이 사건의 날짜가 그대로여도 비중복 표본에서 빠질 수 있습니다.');
+ for(const [key,title] of Object.entries(membershipLabels)){
+  const x=comparison.membership[key],joined=[...x.changes.values()].filter(r=>r.joined).length;
+  add(section,'p',title+' · 이전 '+x.before+'건 → 현재 '+x.after+'건 · 편입 '+joined+'건 · 제외 '+(x.changes.size-joined)+'건');
+  if(!x.changes.size)continue;
+  const button=add(section,'button',title+' 변경 사건 보기');
+  button.type='button';button.style.minHeight='44px';
+  button.onclick=()=>choose(comparison.periods.length-1,'membership-'+key);
+ }
+}
 function showCalendarChanges(root,board,rows,current,options,choose,onChange){
  const panel=add(root,'details');panel.dataset.calendarChanges='';
  add(panel,'summary','이전 거래일 목록과 후속 결과 대조');
@@ -131,6 +145,7 @@ function showCalendarChanges(root,board,rows,current,options,choose,onChange){
    status.textContent='달라진 사건 '+x.events+'건 · 기간별 합계 '+x.total+'건';
    add(results,'p','이전 자료 '+x.sourceRef+' · 확보 '+x.capturedAt+' · '+x.from+' ~ '+x.through);
    showChangedDates(results,x);
+   showMembership(results,x,choose);
    add(results,'p','목표일 이동은 두 목록에 목표일이 모두 있는 경우만 세며 다른 항목과 겹칠 수 있습니다.');
    for(const [i,p] of x.periods.entries()){
     if(!p.changes.size)continue;
@@ -222,10 +237,13 @@ export function mountFollowupBoard(root,events,rows,options,{indexLabel,typeLabe
      }
     },choose);
     const changed=filter.querySelector('option[value="calendarChanged"]');
+    const membershipOptions=Object.keys(membershipLabels).map(key=>filter.querySelector('option[value="membership-'+key+'"]'));
+    for(const opt of membershipOptions)opt.disabled=true;
     changed.disabled=true;
     showCalendarChanges(sampleRoot,board,rows,calendar,sessionOptions,choose,value=>{
      comparison=value;changed.disabled=!value?.total;
-     if(changed.disabled&&filter.value==='calendarChanged')filter.value='all';
+     for(const opt of membershipOptions)opt.disabled=!value?.membership[opt.value.slice(11)].changes.size;
+     if(!value&&(filter.value==='calendarChanged'||filter.value.startsWith('membership-')))filter.value='all';
      render();
     });
     const s=calendar.schedule;
@@ -303,6 +321,7 @@ export function mountFollowupBoard(root,events,rows,options,{indexLabel,typeLabe
    render();
   });
   function matches(c,key,index){
+   if(key.startsWith('membership-'))return comparison?.membership[key.slice(11)].changes.has(index);
    if(key==='calendarChanged')return comparison?.periods[period.selectedIndex].changes.has(index);
    if(sinceKeys.includes(key))return since?.periods[period.selectedIndex][key].has(index);
    if(Object.hasOwn(samples.cohorts,key))return samples.cohorts[key].included.has(index);
@@ -323,6 +342,7 @@ export function mountFollowupBoard(root,events,rows,options,{indexLabel,typeLabe
   const status=add(box,'p'),list=add(box,'div'),more=add(box,'button','후속 결과 더 보기');
   status.setAttribute('role','status');more.type='button';
   const calendarFilters={calendarChanged:'거래일 목록에 따른 변경',dueHeld:'목표일 도래 후 보류',disjointReturns:'60구간 수익률 비중복',disjointPrices:'60구간 종가 비중복',existing:'이전 기준일까지 발생한 사건의 후속 결과',recent:'이전 기준일 이후 발생한 사건의 후속 결과',alignedOnly:'기간별 일치 사건',commonOnly:'6개 기간 공통 사건',blocker:'선택 문제 날짜',target:'선택 목표일',next:'첫 목표일',scheduled:'관측 예정',held:'확인 필요'};
+  for(const [key,label] of Object.entries(membershipLabels))calendarFilters['membership-'+key]=label+' 표본 변경';
   for(const [state,label] of Object.entries(sessionStatus)){
    if(state!=='aligned')calendarFilters['held-'+state]=state==='pending'?'관측 기준일 미도래 · 목표일 미확정':label;
   }
@@ -378,6 +398,13 @@ export function mountFollowupBoard(root,events,rows,options,{indexLabel,typeLabe
      if(check)add(line,'p',sessionStatus[check.state]+(check.date?' · '+check.date:'')+(check.target?' · 목록상 목표일 '+check.target:''));
      if(check){
       const id=items[i].index;
+      if(comparison)for(const [name,label] of Object.entries(membershipLabels)){
+       const m=comparison.membership[name].changes.get(id);
+       if(!m)continue;
+       const reason=m.reason==='incomplete'?'6개 기간 일치 조건 미충족':
+        (m.reason==='shared-close'?'기준 종가 공유':'수익률 구간 겹침')+' · 먼저 선택된 사건일 '+m.blockedByDate;
+       add(line,'p',label+(m.joined?' 편입 · 이전 제외 사유 ':' 제외 · 현재 제외 사유 ')+reason).dataset.membershipChange=name;
+      }
       const change=comparison?.periods[period.selectedIndex].changes.get(id);
       if(change){
        const c=change.old;

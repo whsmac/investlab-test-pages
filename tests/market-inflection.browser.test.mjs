@@ -331,6 +331,13 @@ test('608 custom event period and retrospective observation cutoff remain separa
  assert.equal(await board.locator('article').filter({hasText:'사건일부터 확인한 첫 목록 차이'}).count(),3);
  assert.equal(await board.locator('[data-followup-path]').count(),0);
  assert.match(await board.locator('[data-previous-calendar]').first().innerText(),/이전 목록 · 입력 거래일 일치.*→/);
+ const memberReview=changes.locator('[data-calendar-membership]');
+ await memberReview.locator('summary').click();
+ assert.match(await memberReview.innerText(),/6개 기간 공통 · 이전 3건 → 현재 0건.*제외 3건/s);
+ await memberReview.getByRole('button',{name:'종가 비중복 변경 사건 보기'}).click();
+ assert.equal(await board.locator('article').count(),1);
+ assert.match(await board.locator('[data-membership-change=disjointPrices]').innerText(),/종가 비중복 제외 · 현재 제외 사유 6개 기간 일치 조건 미충족/);
+ assert.equal(await board.locator('[data-followup-path]').count(),0);
  await compareFile('2021-01-01T00:00:00Z');
  await changes.getByText(/이전 목록 대조 보류/).waitFor({timeout:6000});
  assert.equal(await board.locator('[data-previous-calendar]').count(),0);

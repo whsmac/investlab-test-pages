@@ -879,3 +879,26 @@ test('23-177 range extension is not misreported as a new trading day',()=>{
  const y=compare(now,{...prior,from:'2019-01-01',through:'2019-01-02',sessions:['2019-01-02']});
  assert.equal(y.commonRange,null);assert.deepEqual(y.dates,[]);
 });
+
+test('23-45 a restored earlier event displaces a still-aligned event despite unchanged sample size',()=>{
+ const {now,prior,dates,compare}=calendarPair();
+ const r=compare(now,{...prior,from:dates[1],sessions:dates.slice(1)});
+ assert.equal(r.events,1);assert.equal(r.membership.common.changes.size,1);
+ for(const key of ['disjointReturns','disjointPrices']){
+  const x=r.membership[key];
+  assert.deepEqual([x.before,x.after,x.changes.size],[1,1,2]);
+  assert.deepEqual(x.changes.get(1),{joined:false,reason:'return-overlap',blockedByDate:dates[0]});
+  assert.equal(x.changes.get(0).joined,true);
+  assert.equal(x.changes.get(0).reason,'incomplete');
+  assert.ok(r.periods.every(p=>!p.changes.has(1)));
+ }
+});
+test('23-45 calendar order reversal explains entry due to removal of a competing event',()=>{
+ const {now,prior,dates,compare}=calendarPair();
+ const x=compare({...now,from:dates[1],sessions:dates.slice(1)},{...prior,sessions:dates});
+ assert.equal(x.membership.disjointPrices.changes.get(1).joined,true);
+ assert.equal(x.membership.disjointPrices.changes.get(1).blockedByDate,dates[0]);
+ assert.equal(x.membership.common.changes.get(0).joined,false);
+ const short=compare(now,prior,dates[10]);
+ assert.ok(Object.values(short.membership).every(x=>x.changes.size===0));
+});

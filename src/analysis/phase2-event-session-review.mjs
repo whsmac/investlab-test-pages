@@ -90,7 +90,7 @@ export function reviewEventSessions(board,rows,packet,{consent=false,asOf,throug
 }
 
 // Preserve event identity by board index, including distinct signals on the same day.
-export function alignedEventSamples(board,calendar){
+function selectEventSamples(board,calendar){
  const common=new Set(),ready=board.periods.map(({sessions,records},j)=>{
   const period=calendar.periods[j];
   if(!period||period.sessions!==sessions||period.checks.length!==records.length)throw Error('후속 기간 대조 불일치');
@@ -103,17 +103,6 @@ export function alignedEventSamples(board,calendar){
   return indices;
  });
  for(const i of ready[0])if(ready.every(set=>set.has(i)))common.add(i);
- function summary(records,indices){
-  const values=Array.from(indices,i=>records[i].observation);
-  const median=key=>{
-   if(!values.length)return null;
-   const a=values.map(x=>x[key]).sort((x,y)=>x-y),k=Math.floor(a.length/2);
-   return a.length%2?a[k]:a[k-1]/2+a[k]/2;
-  };
-  return {n:values.length,medianReturn:median('returnPct'),medianDrawdown:median('maxDrawdownPct'),
-   up:values.filter(x=>x.returnPct>0).length,down:values.filter(x=>x.returnPct<0).length,
-   flat:values.filter(x=>x.returnPct===0).length};
- }
  // Choose once over the longest window. Never reselect a different cohort for shorter horizons.
  const longest=board.periods.at(-1);
  const intervals=Array.from(common,id=>{
@@ -124,6 +113,22 @@ export function alignedEventSamples(board,calendar){
  const cohorts={};
  for(const key of ['disjointReturns','disjointPrices']){
   cohorts[key]={included:new Set(picked[key]),excluded:new Map(picked[key+'Excluded'].map(e=>[e.id,e]))};
+ }
+ return {common,ready,cohorts};
+}
+
+export function alignedEventSamples(board,calendar){
+ const {common,ready,cohorts}=selectEventSamples(board,calendar);
+ function summary(records,indices){
+  const values=Array.from(indices,i=>records[i].observation);
+  const median=key=>{
+   if(!values.length)return null;
+   const a=values.map(x=>x[key]).sort((x,y)=>x-y),k=Math.floor(a.length/2);
+   return a.length%2?a[k]:a[k-1]/2+a[k]/2;
+  };
+  return {n:values.length,medianReturn:median('returnPct'),medianDrawdown:median('maxDrawdownPct'),
+   up:values.filter(x=>x.returnPct>0).length,down:values.filter(x=>x.returnPct<0).length,
+   flat:values.filter(x=>x.returnPct===0).length};
  }
  const periods=board.periods.map(({sessions,records},j)=>({
   sessions,all:summary(records,ready[j]),common:summary(records,common),
@@ -207,7 +212,24 @@ export function compareEventCalendars(board,rows,current,priorPacket,options){
   });
   return {sessions:p.sessions,changes,counts};
  });
- return {periods,commonRange,dates,events:seen.size,total:periods.reduce((n,p)=>n+p.changes.size,0),
+ // A new earlier eligible event can displace a later one whose own dates
+ // never changed. Compare actual membership, not just cohort sizes.
+ const previous=selectEventSamples(board,prior),latest=selectEventSamples(board,current);
+ const membership={};
+ for(const key of ['common','disjointReturns','disjointPrices']){
+  const before=key==='common'?previous.common:previous.cohorts[key].included;
+  const after=key==='common'?latest.common:latest.cohorts[key].included;
+  const changes=new Map();
+  for(const i of new Set([...before,...after])){
+   if(before.has(i)===after.has(i))continue;
+   const joined=after.has(i),other=joined?previous:latest;
+   const exclusion=other.cohorts[key]?.excluded.get(i);
+   changes.set(i,{joined,reason:exclusion?.reason??'incomplete',
+    blockedByDate:exclusion?board.periods[0].records[exclusion.blockedBy].event.date:null});
+  }
+  membership[key]={before:before.size,after:after.size,changes};
+ }
+ return {membership,periods,commonRange,dates,events:seen.size,total:periods.reduce((n,p)=>n+p.changes.size,0),
   capturedAt:prior.capturedAt,from:prior.from,through:prior.through,sourceRef:prior.sourceRef,
   calendarVerified:false,modelEligible:false};
 }
