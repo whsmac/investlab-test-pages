@@ -68,3 +68,35 @@ test('invalid current text preserves last valid draft; empty editor erases it; s
  assert.equal(writeQuickSession(storage,scope+'?id=private','본문',saveOptions).status,'unavailable');
  assert.equal(storage.items.size,0);
 });
+
+import {readDetailSession,writeDetailSession,discardDetailSession} from '../src/analysis/detail-session-draft.mjs';
+test('detail tab draft is opt-in, preserves incomplete exact fields and stays distinct from quick draft',()=>{
+ const storage=tabStorage(),draft={...d,title:'  초안  ',body:'',sourceUrl:'https://',tickers:['NDX','SPX']};
+ assert.equal(writeDetailSession(storage,scope,draft).status,'not-consented');
+ assert.deepEqual(readDetailSession(storage,scope,stamp),{status:'empty'});
+ writeQuickSession(storage,scope,'간편 초안',saveOptions);
+ assert.equal(writeDetailSession(storage,scope,draft,saveOptions).status,'saved');
+ assert.deepEqual(readDetailSession(storage,scope,stamp).draft,draft);
+ assert.equal(readQuickSession(storage,scope,stamp).body,'간편 초안');
+ assert.equal(writeDetailSession(storage,scope,{...draft,visibility:'public'},saveOptions).status,'invalid');
+ assert.deepEqual(readDetailSession(storage,scope,stamp).draft,draft);
+ assert.equal(writeDetailSession(storage,scope,null,saveOptions).status,'empty');
+ assert.equal(readQuickSession(storage,scope,stamp).body,'간편 초안');
+});
+test('detail tab draft TTL and corrupt or future payload fail closed without deleting a quick draft',()=>{
+ const storage=tabStorage();
+ writeQuickSession(storage,scope,'간편',saveOptions);
+ function put(){assert.equal(writeDetailSession(storage,scope,d,saveOptions).status,'saved');return [...storage.items.keys()].find(x=>x.includes('detail-session'));}
+ let k=put();assert.equal(readDetailSession(storage,scope,stamp+QUICK_SESSION_TTL_MS-1).status,'available');
+ assert.equal(readDetailSession(storage,scope,stamp+QUICK_SESSION_TTL_MS).status,'expired');
+ k=put();assert.equal(readDetailSession(storage,scope,stamp-1).status,'invalid');
+ for(const mutate of [()=>'{',s=>JSON.stringify({...JSON.parse(s),scope:other}),s=>JSON.stringify({...JSON.parse(s),modelEligible:true}),s=>JSON.stringify({...JSON.parse(s),raw:'{}'})]){
+  k=put();storage.setItem(k,mutate(storage.getItem(k)));assert.equal(readDetailSession(storage,scope,stamp).status,'invalid');
+ }
+ assert.equal(readQuickSession(storage,scope,stamp).body,'간편');
+ assert.equal(discardDetailSession(storage,scope).status,'empty');
+ const denied={getItem(){throw Error()},setItem(){throw Error()},removeItem(){throw Error()}};
+ assert.equal(readDetailSession(denied,scope,stamp).status,'unavailable');
+ assert.equal(writeDetailSession(denied,scope,d,saveOptions).status,'unavailable');
+ assert.equal(discardDetailSession(denied,scope).status,'unavailable');
+});

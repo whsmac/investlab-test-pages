@@ -272,3 +272,51 @@ test('user-selected CSV/TSV table preview stays local, transfers only an explici
   assert.equal(await p.locator('#results article').count(),0);assert.deepEqual(requests,[]);assert.deepEqual(errors,[]);
  }finally{await browser.close();}
 });
+
+test('standalone detailed draft tab recovery preserves exact fields, requires explicit restore and excludes revisions',async()=>{
+ const browser=await chromium.launch();
+ try{
+  const c=await browser.newContext({viewport:{width:390,height:850},serviceWorkers:'block'});
+  const origin='https://research.invalid',root=path.resolve('.'),blocked=[],errors=[];
+  await c.route('**/*',async r=>{
+   const u=new URL(r.request().url());
+   if(u.origin!==origin||r.request().method()!=='GET'){blocked.push(u.href);return r.abort();}
+   const f=path.resolve(root,u.pathname.slice(1));
+   if(!f.startsWith(root+path.sep))return r.abort();
+   try{return r.fulfill({body:await readFile(f),contentType:f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8'});}
+   catch{return r.fulfill({status:404,body:'not found'});}
+  });
+  const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));
+  await p.goto(origin+'/knowledge-center.html');
+  const panel=p.locator('#detailSessionDraft'),consent=p.locator('#detailSessionConsent'),restore=p.locator('#detailSessionRestore');
+  const dirty=()=>p.evaluate(()=>{const e=new Event('beforeunload',{cancelable:true});window.dispatchEvent(e);return e.defaultPrevented;});
+  await panel.locator('summary').click();assert.equal(await restore.isDisabled(),true);
+  await p.locator('#title').fill('  미완성 제목  ');await p.locator('#topic').selectOption('rates');
+  await p.locator('#tickers').selectOption(['NDX','SPX']);await p.locator('#sourceUrl').fill('https://');
+  await p.locator('#evidence').fill('근거 초안');
+  assert.equal(await dirty(),true);assert.equal(await p.evaluate(()=>sessionStorage.length),0);
+  await consent.check();assert.equal(await dirty(),false);assert.equal(await p.evaluate(()=>sessionStorage.length),1);
+  await p.locator('#body').fill('상세 본문');
+  await p.reload();await panel.locator('summary').click();
+  assert.equal(await p.locator('#title').inputValue(),'');assert.equal(await p.locator('#body').inputValue(),'');
+  assert.equal(await consent.isDisabled(),true);assert.equal(await restore.isDisabled(),false);
+  await p.locator('#title').fill('다른 입력');assert.equal(await restore.isDisabled(),true);await p.locator('#title').fill('');
+  await restore.click();
+  assert.equal(await p.locator('#title').inputValue(),'  미완성 제목  ');
+  assert.equal(await p.locator('#body').inputValue(),'상세 본문');
+  assert.equal(await p.locator('#sourceUrl').inputValue(),'https://');
+  assert.equal(await p.locator('#evidence').inputValue(),'근거 초안');
+  assert.equal(await p.locator('#topic').inputValue(),'rates');
+  assert.deepEqual(await p.locator('#tickers').evaluate(n=>Array.from(n.selectedOptions,o=>o.value)),['NDX','SPX']);
+  assert.equal(await p.evaluate(()=>sessionStorage.length),0);assert.equal(await dirty(),true);
+  await p.locator('#sourceUrl').fill('');await consent.check();
+  await p.locator('#draftForm button[type=submit]').click();assert.equal(await p.locator('#results article').count(),1);
+  assert.equal(await p.evaluate(()=>sessionStorage.length),0);
+  await p.locator('#revise').click();assert.equal(await consent.isDisabled(),true);
+  await p.locator('#body').fill('수정본 자동 보존 금지');assert.equal(await p.evaluate(()=>sessionStorage.length),0);
+  assert.equal(await dirty(),true);
+  p.once('dialog',d=>d.accept());await p.locator('#newDraft').click();await consent.check();await p.locator('#title').fill('잠금으로 삭제');
+  p.once('dialog',d=>d.accept());await p.locator('#vaultLock').click();assert.equal(await p.locator('#title').inputValue(),'');assert.equal(await p.evaluate(()=>sessionStorage.length+localStorage.length),0);
+  assert.deepEqual(blocked,[]);assert.deepEqual(errors,[]);
+ }finally{await browser.close();}
+});
