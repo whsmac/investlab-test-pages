@@ -393,7 +393,9 @@ test('25-50 institution release sends a cutoff-limited schedule to the dialog on
   await review('2024-04-01T00:00:00Z');
   assert.match(await preview.innerText(),/등록 당시 v1 · 발표 직전 v2/);
   await preview.locator('[data-schedule-versions] summary').first().click();
-  await preview.getByText('v1 · fixture CPI',{exact:true}).waitFor();
+  const versions=preview.locator('[data-schedule-versions] h4');
+  await versions.nth(1).waitFor();
+  assert.deepEqual(await versions.allTextContents(),['v2 · fixture CPI · 예정','v1 · fixture CPI · 예정']);
   await consent.evaluate(el=>{el.checked=false;el.dispatchEvent(new Event('change'));});
   await dialog.waitFor({state:'detached'});
   assert.equal(await page.locator('#pfOutput').textContent(),'');
