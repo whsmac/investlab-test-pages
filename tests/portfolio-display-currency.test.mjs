@@ -58,7 +58,7 @@ test("real portfolio screen exposes a user controlled currency select",()=>{
 });
 
 test("22-12 dashboard only offers the authenticated historical KRW allocation for transfer",()=>{
- const before=structuredClone(data),panel=el('positionExport');
+ const before=structuredClone(data),panel=el('positionExport'),scenario=el('positionScenario');
  const snapshot={data,prices:new Map([['TSLA',{...prices.get('TSLA'),kind:'historical_close'}]]),
   fx:1000,fxDate:'2026-11-20',asOf:'2026-11-20',selected:'ALL',displayCurrency:'KRW',
   allowPositionExport:true,positionRevision:'private-revision'};
@@ -68,16 +68,16 @@ test("22-12 dashboard only offers the authenticated historical KRW allocation fo
  try{
   el('portfolioPrivate').hidden=true;
   renderPortfolioDashboard(snapshot);
-  assert.equal(panel.hidden,true);
+  assert.equal(panel.hidden,true);assert.equal(scenario.hidden,true);
   el('portfolioPrivate').hidden=false;
   renderPortfolioDashboard(snapshot);
-  assert.equal(panel.hidden,false);
-  assert.match(panel.children[1].textContent,/3,300,000원/);
+  assert.equal(panel.hidden,false);assert.equal(scenario.hidden,false);
+  assert.match(panel.children[1].textContent,/3,300,000원/);assert.match(scenario.children[1].textContent,/3,300,000원.*800,000원/);
   for(const changes of [{positionRevision:null},{allowPositionExport:false},{displayCurrency:'USD'},
                         {asOf:null},{prices},{fx:null},{selected:'a',fxDate:'2026-11-21'}]){
    renderPortfolioDashboard({...snapshot,...changes});
    assert.equal(panel.hidden,true);
-   assert.equal(panel.children.length,0);
+   assert.equal(panel.children.length,0);assert.equal(scenario.hidden,true);assert.equal(scenario.children.length,0);
   }
   assert.deepEqual(data,before);
  }finally{

@@ -1,4 +1,5 @@
 import {renderPositionExport} from './phase2-position-export.mjs';
+import {renderHoldingsScenarios} from './phase2-holdings-scenarios-panel.mjs';
 import {historicalInputs,holdingReturnPct} from '../analysis/phase2-portfolio-valuation.mjs';
 import {renderCashConversion} from './cash-conversion-panel.mjs';
 import {renderHoldingChart} from './phase2-price-chart.mjs';
@@ -26,7 +27,7 @@ function pricedSummary(ledger,prices,fx){
 }
 export function renderPortfolioDashboard({data,prices,fx,fxDate,selected,displayCurrency='KRW',asOf=null,allowPositionExport=false,positionRevision=null,redrawResearch=null}){
  const exportAllowed=allowPositionExport===true&&!!asOf&&!!positionRevision&&data.accounts.length>0&&$('portfolioPrivate')?.hidden===false;
- if(!exportAllowed)renderPositionExport(null);
+ if(!exportAllowed){renderPositionExport(null);renderHoldingsScenarios(null);}
  if(asOf!==null)({data,prices,fx,fxDate}=historicalInputs({data,prices,fx,fxDate,asOf}));
  const mode=displayCurrency==='USD'?'USD':'KRW';
  const haveFx=Number.isFinite(fx)&&fx>0;
@@ -89,6 +90,7 @@ export function renderPortfolioDashboard({data,prices,fx,fxDate,selected,display
  });
  if(exportAllowed){
   renderPositionExport(allocation,{asOf,authorized:true,revision:positionRevision});
+  renderHoldingsScenarios(allocation,{asOf,authorized:true,revision:positionRevision});
  }
  renderCashConversion(allocation,{asOf,authorized:!$('portfolioPrivate')?.hidden&&data.accounts.length>0});
  const chosen=projectLedger(data,selected),holdingsBody=$('dashboardHoldings');holdingsBody.replaceChildren();

@@ -25,16 +25,32 @@ for(const width of [1280,390,320])test('885 basic path fee panel '+width,async()
  const exportMarkup=(await readFile('my-portfolio.html','utf8')).match(/<details class="panel" id="positionExport" hidden><\/details>/)[0];
  await page.evaluate(async markup=>{
   const host=document.createElement('div');
-  host.id='portfolioPrivate';host.innerHTML=markup;document.body.append(host);
+  host.id='portfolioPrivate';host.innerHTML=markup+'<details id="positionScenario" hidden></details>';document.body.append(host);
   const {renderPositionExport}=await import('/src/ui/phase2-position-export.mjs');
+  const {renderHoldingsScenarios}=await import('/src/ui/phase2-holdings-scenarios-panel.mjs');
   const allocation={selected:'private',mode:'KRW',complete:true,total:900,rows:[
-   {kind:'security',ticker:'SECRET',amount:650},{kind:'cash',amount:250}]};
-  window.showExport=(authorized,revision='internal-revision',selected='private')=>renderPositionExport({...allocation,selected},{asOf:'2024-01-31',authorized,revision});
+   {kind:'security',ticker:'SECRET',quantity:2.5,amount:650},{kind:'cash',amount:250}]};
+  window.showExport=(authorized,revision='internal-revision',selected='private')=>{const options={asOf:'2024-01-31',authorized,revision};renderPositionExport({...allocation,selected},options);renderHoldingsScenarios({...allocation,selected},options);};
   window.showExport(false);
  },exportMarkup);
  const panel=page.locator('#positionExport');
  assert.ok(await panel.isHidden());
  await page.evaluate(()=>window.showExport(true));
+ const holding=page.locator('#positionScenario');
+ await holding.locator('summary').click();
+ await holding.locator('#holdingScenarioRun').click();
+ assert.match(await holding.locator('#holdingScenarioStatus').innerText(),/계산 보류/);
+ await holding.getByRole('spinbutton',{name:'SECRET 낙관 누적 등락률'}).fill('20');
+ await holding.getByRole('spinbutton',{name:'SECRET 기준 누적 등락률'}).fill('0');
+ await holding.getByRole('spinbutton',{name:'SECRET 비관 누적 등락률'}).fill('-40');
+ await holding.locator('#holdingScenarioRun').click();
+ assert.match(await holding.locator('[data-holding-scenario="optimistic"]').innerText(),/1,030원.*130원/s);
+ assert.match(await holding.locator('[data-holding-scenario="pessimistic"]').innerText(),/640원.*-260원/s);
+ assert.match(await holding.locator('#holdingScenarioOutput').innerText(),/2024-04-30/);
+ await holding.locator('#holdingScenarioMonths').selectOption('6');
+ assert.equal(await holding.locator('#holdingScenarioOutput').innerText(),'');
+ await holding.locator('#holdingScenarioRun').click();
+ assert.match(await holding.locator('#holdingScenarioOutput').innerText(),/2024-07-31/);
  await panel.locator('summary').click();
  const save=panel.locator('button');
  assert.ok(await save.isDisabled());
@@ -47,6 +63,8 @@ for(const width of [1280,390,320])test('885 basic path fee panel '+width,async()
  const bytes=await readFile(await (await download).path());
  assert.doesNotMatch(bytes.toString(),/private|SECRET|internal-revision/);
  await page.evaluate(()=>window.showExport(true,'internal-revision','ALL'));
+ assert.equal(await holding.locator('#holdingScenarioOutput').textContent(),'');
+ assert.equal(await holding.locator('input[aria-label="SECRET 낙관 누적 등락률"]').inputValue(),'');
  assert.equal(await panel.locator('select').inputValue(),'');
  assert.equal(await panel.evaluate(el=>el.open),false);
  await panel.locator('summary').click();
@@ -55,6 +73,7 @@ for(const width of [1280,390,320])test('885 basic path fee panel '+width,async()
  assert.equal(await panel.locator('select').inputValue(),'');
  assert.ok(await save.isDisabled());
  await page.evaluate(()=>window.showExport(false));
+ assert.equal(await holding.textContent(),'');assert.ok(await holding.isHidden());
  assert.equal(await panel.textContent(),'');
  const upload=page.locator('#ppTransfer');
  const load=buffer=>upload.setInputFiles({name:'input.csv',mimeType:'text/csv',buffer});
