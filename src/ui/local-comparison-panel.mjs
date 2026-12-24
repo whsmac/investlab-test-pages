@@ -2,7 +2,7 @@ import {MARKET_INDEX_NAMES} from '../analysis/market-overview.mjs';
 import {researchModelDefinition} from '../analysis/phase2-model-definitions.mjs';
 const displayModel=id=>{const d=researchModelDefinition(id);return d?d.label+' ('+d.id+')':id+' (명칭 확인 필요)';};
 import {prepareLocalComparison,runLocalComparison,sampleComparisonInput} from '../analysis/local-comparison.mjs';
-import {drawTrackerChart} from './pilot-tracker-chart.mjs';
+import {mountEventRange} from './phase2-event-range-chart.mjs';
 import {readResearchBundle,MAX_BUNDLE_BYTES} from '../analysis/local-research-bundle.mjs';
 const $=id=>document.getElementById(id);
 let prepared=null,mode=null,generation=0;
@@ -35,7 +35,7 @@ $('lcRun').onclick=()=>{if(!prepared)return;const out=$('lcOutput');out.replaceC
   const rows=[{date:'기준',...Object.fromEntries(ids.map(id=>[id,0]))},...Array.from({length:horizon},(_,i)=>({date:'D+'+(i+1),...Object.fromEntries(ids.map(id=>[id,f.models[id].medianPath[i]]))}))];
   const chart=document.createElement('div');chart.id='lcPathChart';out.append(chart);
   const colors={A:'#80b6ff',B:'#61d7a8',C:'#e9b66e',D:'#c5a2f5'};
-  drawTrackerChart(chart,rows,ids.map(id=>({key:id,label:displayModel(id)+' (%)',color:colors[id]})),{title:'과거 사례 중앙 경로 비교',digits:1});
+  mountEventRange(chart,rows,ids.map(id=>({key:id,label:displayModel(id)+' (%)',color:colors[id]})),{title:'과거 사례 중앙 경로 비교',digits:1},{coordinateMode:'ordered',coordinateLabel:'경로 관측점',description:'표시 구간만 바뀝니다. 원래 사례와 기준 종가, 종료 중앙값은 유지됩니다.'});
   out.append(node('p','0%는 각 과거 사례의 기준 종가입니다. 표시된 경로는 역사적 중앙값이지 미래 수익률 예측이 아닙니다.'));
  }
  if(r.short)out.append(node('p','별도 단기 기술/거시 비교: '+r.short.status+' (공통 파동 조건 없는 별도 표본, 위 4개 연구모델과 직접 비교 금지)'));

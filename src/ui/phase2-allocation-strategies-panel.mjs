@@ -1,7 +1,7 @@
 import {researchIndexLabel} from './phase2-research-display.mjs';
 import {instruments,compareStressWindows,publishedFx,attachSessionCoverage} from '../analysis/phase2-history-stress.mjs';
 import {setAllocationPreview} from './phase2-quarter-alternatives.mjs';
-import {drawTrackerChart} from './pilot-tracker-chart.mjs';
+import {mountEventRange} from './phase2-event-range-chart.mjs';
 import {rankStrategyOutcomes} from '../simulator/strategy-outcome-ranking.mjs';
 import {replayAllocationBlocks,replayAllocation,replayAllocationPeriods,allocationTradeoff} from '../analysis/phase2-allocation-replay.mjs';
 import {compareAllocationThresholds,describeMixedAllocation,describeCashReserveFormation,RISK_STATES} from '../analysis/phase2-allocation-strategies.mjs';
@@ -184,7 +184,7 @@ async function calculateReplay(all){
    add(breakdownRows,'p','시작일 비용 '+fmt(a.initialFee,4)+'원은 전체 비용에 포함됩니다. 아래 구간은 종료일 조정 비용만 차감합니다.');
    for(const p of a.periods)explain(p.from+' ~ '+p.through,p.assets,p.fee,p.delta);
    const points=selected.daily.map((x,i)=>({date:x.date,active:x.returnPct,hold:r.strategies[0].daily[i].returnPct}));
-   drawTrackerChart(chart,points,[{key:'hold',label:'장기보유 %'},{key:'active',label:labels[selected.strategy]+' %'}],{title:'장기보유와 전략별 누적 수익률',researchDates:true,digits:2});
+   mountEventRange(chart,points,[{key:'hold',label:'장기보유 %'},{key:'active',label:labels[selected.strategy]+' %'}],{title:'장기보유와 전략별 누적 수익률',researchDates:true,digits:2},{description:'화면에서 보는 구간만 바뀝니다. 수익률은 최초 시작일 기준이며 전략별 거래·비용·순차액은 그대로입니다.'});
   }
   draw();choice.onchange=draw;
   add(out,'p','낙폭 완화가 음수이면 장기보유보다 더 크게 하락했습니다. 상승 포기액은 장기보유 이익 중 얻지 못한 부분입니다. 시작일과 조정일은 가상 비용 차감 후 평가합니다.');

@@ -77,6 +77,15 @@ for(const width of [1280,390,320])test('991 strategy replay '+width,async()=>{
  assert.doesNotMatch(attribution,/일정 현금비율 전체/);
  assert.equal(await page.locator('#arChart svg').count(),1);
  assert.match(await page.locator('#arChart').innerText(),/정기 리밸런싱/);
+ const strategyGraph=page.locator('#arChart .event-range');
+ const bounds=strategyGraph.locator('input[type=date]');
+ const dates=()=>bounds.evaluateAll(xs=>xs.map(x=>x.value));
+ const fullDates=await dates();
+ await strategyGraph.getByRole('button',{name:'확대 +',exact:true}).click();
+ assert.notDeepEqual(await dates(),fullDates);
+ assert.equal(await page.locator('#arAttribution').innerText(),attribution);
+ await strategyGraph.getByRole('button',{name:'구간 되돌리기'}).click();
+ assert.deepEqual(await dates(),fullDates);
  await page.locator('#arAllPeriods').click();
  await page.locator('#arPeriodStrategy').waitFor();
  assert.equal(await page.locator('#arOutput tbody tr').count(),1);
