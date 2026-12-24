@@ -167,3 +167,26 @@ test('comparison identifies both changed settings and effective factors',()=>{
  b.config.volumeUsed=!a.config.volumeUsed;
  assert.throws(()=>comparePatternSnapshots(a,b),e=>e.message.includes('검색기간')&&e.message.includes('거래량 적용'));
 });
+function savedDistances(values){
+ const base=freezePatternSnapshot(r,config);
+ const history=values.map((currentDistance,i)=>({queryEnd:'2026-0'+(i+2)+'-07',rows:[{
+  start:m.start,end:m.end,baselineRank:1,currentRank:null,currentDistance,status:currentDistance===null?'missing-features':'rescored'
+ }]}));
+ return (i=0)=>fixedCohortInterval(base,history,i?history[i-1].queryEnd:base.queryEnd,history.at(-1).queryEnd);
+}
+test('20-5 unchanged endpoints preserve reversals, plateaus and exact limit crossings',()=>{
+ const read=savedDistances([8,10,10,8,1,2]);
+ const x=read(),[path]=x.paths;
+ assert.deepEqual(x.sameRanks,[1]);
+ assert.deepEqual([path.closer,path.farther,path.flat],[2,3,1]);
+ assert.deepEqual(path.turns.map(t=>[t.to,t.closer]),[['2026-05-07',true],['2026-07-07',false]]);
+ assert.deepEqual(path.crossings.map(t=>[t.to,t.outside]),[['2026-03-07',true],['2026-05-07',false]]);
+ assert.equal(read(3).paths[0].turns.length,1);
+ assert.equal(read(4).paths[0].crossings.length,0);
+});
+test('20-5 no reversal inferred across a measurement gap or outside selected dates',()=>{
+ const read=savedDistances([10,null,1,0,3]);
+ assert.deepEqual(read().paths,[]);
+ assert.equal(read(3).paths[0].turns.length,1);
+ assert.equal(read(4).paths[0].turns.length,0);
+});

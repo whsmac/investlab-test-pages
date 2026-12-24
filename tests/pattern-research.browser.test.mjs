@@ -218,6 +218,20 @@ test('research page loads public fixture, changes horizons, suppresses unavailab
  await intervalStart.selectOption({index:1});
  assert.match(await page.locator('#fixedCohort').innerText(),/저장 기록 3개/);
  assert.equal(await page.locator('#fixedCohort button[data-rank]').count(),fixedCount);
+ const distancePaths=page.locator('#fixedDistancePaths');
+ await distancePaths.locator(':scope > summary').click();
+ assert.match(await distancePaths.innerText(),/방향 전환.*거리 한도/);
+ const firstPath=distancePaths.locator('[data-path-rank]').first();
+ if(await firstPath.count()){
+  await firstPath.locator('summary').click();
+  assert.match(await firstPath.innerText(),/거리 감소.*증가.*동일/);
+  const point=firstPath.locator('button').first();
+  if(await point.count()){
+   const date=await point.getAttribute('data-checkpoint');
+   await point.click();
+   assert.equal(await page.locator('#fixedCaseRows tr:focus td').first().innerText(),date);
+  }
+ }
  const originalButton=page.locator('#fixedCohort button[data-rank="'+fixedCount+'"]');
  assert.ok(await originalButton.evaluate(n=>n.getBoundingClientRect().height>=48));
  await originalButton.click();

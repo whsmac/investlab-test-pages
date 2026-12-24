@@ -238,26 +238,44 @@ function caseTimeline(a,history,rank){
 
 // Compare the original cohort, including cases that no longer rank in the search.
 export function fixedCohortChanges(baseline,history){
- const {dates,timelines}=cohortSeries(baseline,history);
- return history.map((_,i)=>cohortInterval(dates,timelines,i,i+1));
+ const {dates,timelines,limit}=cohortSeries(baseline,history);
+ return history.map((_,i)=>cohortInterval(dates,timelines,i,i+1,limit));
 }
 function cohortSeries(baseline,history){
  const source=validatePatternSnapshot(baseline);
  req(Array.isArray(history)&&history.length<=PATTERN_CHECKPOINT_LIMIT,'비교 이력 건수 오류');
  return {dates:[source.queryEnd,...history.map(e=>e.queryEnd)],
-  timelines:source.cases.map(c=>caseTimeline(source,history,c.rank).rows)};
+  limit:source.config.distanceLimit,timelines:source.cases.map(c=>caseTimeline(source,history,c.rank).rows)};
 }
 
 // Require an unbroken sequence of saved measurements, including both endpoints.
 export function fixedCohortInterval(baseline,history,from,to){
- const {dates,timelines}=cohortSeries(baseline,history);
+ const {dates,timelines,limit}=cohortSeries(baseline,history);
  const start=dates.indexOf(from),end=dates.indexOf(to);
  req(start>=0&&end>start,'저장된 시작일과 이후 종료일을 선택하세요.');
- return cohortInterval(dates,timelines,start,end);
+ return cohortInterval(dates,timelines,start,end,limit);
 }
-function cohortInterval(dates,timelines,start,end){
+// Use saved observations only. A plateau does not establish a new direction.
+function distancePath(segment,limit){
+ let direction=0;
+ const turns=[],crossings=[];
+ let closer=0,farther=0,flat=0;
+ for(let i=1;i<segment.length;i++){
+  const a=segment[i-1],b=segment[i];
+  const delta=b.distance-a.distance;
+  const step={from:a.date,to:b.date,before:a.distance,after:b.distance};
+  if((a.distance>limit)!==(b.distance>limit))crossings.push({...step,outside:b.distance>limit});
+  if(Math.abs(delta)<1e-9){flat++;continue;}
+  const sign=Math.sign(delta);
+  if(direction&&sign!==direction)turns.push({...step,closer:sign<0});
+  if(sign<0)closer++;else farther++;
+  direction=sign;
+ }
+ return {turns,crossings,closer,farther,flat};
+}
+function cohortInterval(dates,timelines,start,end,limit){
   const counts={closer:0,farther:0,same:0,missing:0,left:0,returned:0};
-  const measured=[],gaps=[],sameRanks=[];
+  const measured=[],gaps=[],sameRanks=[],paths=[];
   for(const [j,series] of timelines.entries()){
    const rank=j+1;
    const segment=series.slice(start,end+1);
@@ -271,6 +289,7 @@ function cohortInterval(dates,timelines,start,end){
     continue;
    }
    req(segment.every(x=>Number.isFinite(x.distance)&&x.distance>=0),'거리 변화 오류');
+   paths.push({rank,...distancePath(segment,limit)});
    const delta=series[end].distance-series[start].distance;
    if(Math.abs(delta)<1e-9){counts.same++;sameRanks.push(rank);}
    else if(delta<0)counts.closer++;
@@ -280,7 +299,7 @@ function cohortInterval(dates,timelines,start,end){
   measured.sort((a,b)=>a.delta-b.delta||a.rank-b.rank);
   const n=measured.length;
   const median=n?(measured[Math.floor((n-1)/2)].delta+measured[Math.floor(n/2)].delta)/2:null;
-  return {date:dates[end],previous:dates[start],counts,median,gaps,sameRanks,steps:end-start,
+  return {date:dates[end],previous:dates[start],counts,median,gaps,sameRanks,paths,steps:end-start,
    closerRanks:measured.filter(x=>x.delta<=-1e-9).map(x=>x.rank),
    fartherRanks:measured.filter(x=>x.delta>=1e-9).reverse().map(x=>x.rank)};
 

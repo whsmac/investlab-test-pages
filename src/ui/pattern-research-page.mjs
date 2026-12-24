@@ -958,6 +958,30 @@ function renderCohortChanges(){
   const x=fixedCohortInterval(baseline,fixedTrackingHistory,from,select.value),c=x.counts;
   add(output,'p',x.previous+' → '+x.date+' · 저장 기록 '+(x.steps+1)+'개 · 더 유사 '+c.closer+'건 · 덜 유사 '+c.farther+'건 · 동일 '+c.same+'건 · 비교 불가 '+c.missing+'건');
   add(output,'p','종료일 거리에서 시작일 거리를 뺀 값의 중앙값 '+(x.median===null?'산출 보류':fmt(x.median,3))+' · 검색 제외 '+c.left+'회 · 재선택 '+c.returned+'회 (비교 불가 포함, 반복 집계)');
+  const paths=add(output,'details','');
+  paths.id='fixedDistancePaths';
+  add(paths,'summary','거리 변화 방향 전환 '+x.paths.filter(p=>p.turns.length).length+'건 · 거리 한도 경계 이동 '+x.paths.filter(p=>p.crossings.length).length+'건');
+  add(paths,'p','사례 수 기준입니다. 저장된 거리 값이 빠진 사례는 제외합니다. 같은 거리가 이어지면 이전 방향을 유지합니다. 한도 '+baseline.config.distanceLimit+' 이하는 한도 이내이며 검색 순위와 별개입니다.');
+  if(!x.paths.length)add(paths,'p','비교 구간 전체의 거리가 확인된 사례가 없습니다.');
+  for(const path of x.paths){
+   const item=add(paths,'details','');
+   item.dataset.pathRank=path.rank;
+   add(item,'summary','최초 '+path.rank+'위 · 거리 감소 '+path.closer+'회 · 증가 '+path.farther+'회 · 동일 '+path.flat+'회');
+   const jump=(label,step)=>{
+    const button=add(item,'button',label+' · '+step.from+' → '+step.to+' · 거리 '+fmt(step.before,3)+' → '+fmt(step.after,3));
+    button.type='button';button.style.minHeight='48px';button.style.whiteSpace='normal';button.style.overflowWrap='anywhere';
+    button.dataset.checkpoint=step.to;
+    button.onclick=()=>{
+     $('fixedCaseSelect').value=String(path.rank);
+     renderCaseTimeline();
+     focusFixedDate(step.to);
+    };
+   };
+   if(!path.turns.length)add(item,'p','방향 전환 없음');
+   for(const turn of path.turns)jump(turn.closer?'더 유사해지기 시작':'덜 유사해지기 시작',turn);
+   if(!path.crossings.length)add(item,'p','거리 한도 경계 이동 없음');
+   for(const step of path.crossings)jump(step.outside?'한도 초과':'한도 이내 복귀',step);
+  }
   for(const [label,ranks] of [['더 유사',x.closerRanks],['덜 유사',x.fartherRanks],['동일',x.sameRanks],['비교 불가',x.gaps.map(g=>g.rank)]]){
    if(!ranks.length)continue;
    const group=add(output,'div',label+(label==='동일'||label==='비교 불가'?' ':' · 변화가 큰 순서 '));
