@@ -53,3 +53,48 @@ test('hypothesis bridge is reset with source and requires explicit plan and expo
  await p.locator('#fvClear').click();assert.equal(await p.locator('#hcbFile').isDisabled(),true);assert.equal(await p.locator('#hcbConsent').isChecked(),false);assert.deepEqual(errors,[]);
  }finally{await b.close();}
 });
+
+test('15 failed report retry preserves the selected comparison and never reads source prices',async()=>{
+ const b=await chromium.launch();
+ try{
+  const p=await b.newPage({viewport:{width:320,height:800}});
+  const root=path.resolve('.'),origin='https://research.invalid',calls=[],errors=[];
+  const model='/research/model-review.json',macro='/research/macro-research-summary.json',forward='/research/forward-review.json';
+  p.on('pageerror',e=>errors.push(e.message));
+  await p.route('**/*',async r=>{
+   const u=new URL(r.request().url()),file=path.resolve(root,u.pathname.slice(1));
+   if(u.origin!==origin||!file.startsWith(root+path.sep))return r.abort();
+   if(u.pathname.startsWith('/research/')){
+    calls.push(u.pathname);
+    const n=calls.filter(x=>x===u.pathname).length;
+    if(u.pathname===forward||n===1)return r.fulfill({status:404,body:'missing'});
+    if(u.pathname===macro&&n===2){
+     const d=JSON.parse(await readFile(file,'utf8'));d.sourceRun++;
+     return r.fulfill({json:d});
+    }
+   }
+   try{return await r.fulfill({body:await readFile(file),contentType:file.endsWith('.html')?'text/html; charset=utf-8':file.endsWith('.css')?'text/css':file.endsWith('.json')?'application/json':'text/javascript'});}
+   catch{return r.fulfill({status:404,body:'missing'});}
+  });
+  await p.goto(origin+'/model-review.html');
+  const retry=p.getByRole('button',{name:'과거 성능 자료 다시 확인'});
+  await retry.waitFor({timeout:6000});
+  assert.equal(calls.includes(macro),false);
+  await retry.click();
+  const hist=p.getByRole('button',{name:'고정 연구 자료 다시 확인'});
+  await hist.waitFor({timeout:6000});
+  await p.locator('#pair').selectOption('V3_V4');
+  const before=await p.locator('#metrics').innerText();
+  await hist.click();
+  await p.locator('#historicalStatus').filter({hasText:'불일치'}).waitFor({timeout:6000});
+  assert.equal(await p.locator('#historyRows tr').count(),0);
+  await hist.evaluate(el=>{el.click();el.click();});
+  await p.locator('#historyRows tr').last().waitFor({timeout:6000});
+  assert.equal(await p.locator('#historyRows tr').count(),2);
+  assert.equal(await p.locator('#pair').inputValue(),'V3_V4');
+  assert.equal(await p.locator('#metrics').innerText(),before);
+  assert.deepEqual(calls.sort(),[model,model,macro,macro,macro,forward].sort());
+  assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);
+  assert.deepEqual(errors,[]);
+ }finally{await b.close();}
+});

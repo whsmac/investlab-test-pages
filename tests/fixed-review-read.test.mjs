@@ -33,3 +33,20 @@ test('timeout aborts a pending read',async()=>{
   o.signal.addEventListener('abort',()=>reject(o.signal.reason));
  })}),{name:'AbortError'});
 });
+test('deadline covers a hung response body even if transport ignores abort',async()=>{
+ await assert.rejects(readFixedReview(file,{timeout:20,fetcher:async()=>new Response(new ReadableStream({}))}),{name:'AbortError'});
+});
+test('oversized open stream cancelled before EOF and invalid UTF-8 refused',async()=>{
+ let cancelled=false;
+ const stream=new ReadableStream({start(c){c.enqueue(new Uint8Array(150001));},cancel(){cancelled=true;}});
+ await assert.rejects(readFixedReview(file,{fetcher:async()=>new Response(stream)}),{kind:'invalid'});
+ assert.equal(cancelled,true);
+ await assert.rejects(readFixedReview(file,{fetcher:async()=>new Response(Uint8Array.of(34,255,34))}),{kind:'invalid'});
+});
+test('split Korean codepoints survive streaming; retry-after is carried to the panel',async()=>{
+ const bytes=new TextEncoder().encode('"자료"');
+ const body=new ReadableStream({start(c){for(const b of bytes)c.enqueue(Uint8Array.of(b));c.close();}});
+ assert.equal(await readFixedReview(file,{fetcher:async()=>new Response(body)}),'자료');
+ const now=Date.now();
+ await assert.rejects(readFixedReview(file,{fetcher:async()=>new Response('',{status:503,headers:{'Retry-After':'10'}})}),e=>e.waitUntil>=now+10000);
+});
