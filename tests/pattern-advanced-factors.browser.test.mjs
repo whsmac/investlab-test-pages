@@ -23,9 +23,15 @@ test('822 advanced factor research on the actual screen changes search weights, 
  await p.locator('#sixExperiment > summary').click();
  await p.locator('#sixRun').click();
  const six=p.locator('#sixRows');
- assert.equal(await six.locator('details').count(),6);
+ assert.equal(await six.locator(':scope > details').count(),6);
  assert.match(await six.innerText(),/여섯 실험 공통 0구간/);
- await six.locator('summary').nth(5).click();
+ const sections=six.locator(':scope > details > summary');
+ await sections.nth(2).click();
+ const cycle=six.locator(':scope > details').nth(2);
+ await cycle.locator('details > summary').last().click();
+ assert.match(await cycle.innerText(),/달력상 경계.*주기 불일치/);
+ await sections.nth(2).click();
+ await sections.nth(5).click();
  assert.match(await six.innerText(),/지수 거래량 미제공.*경제지표 미연결.*기관 수급 미연결/);
  assert.equal(await p.locator('#topCases').textContent(),main);
  await p.locator('#sixExperiment > summary').click();

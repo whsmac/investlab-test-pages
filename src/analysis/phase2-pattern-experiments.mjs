@@ -24,16 +24,22 @@ function evaluate(features,options,extra){
   return {reason:'연결 자료 확인 필요 · '+error.message};
  }
  const count=r.matches.length;
+ const audit={
+  cycle:r.cycle?.kinds,otherCycle:r.otherCycle,excluded:r.excludedEvidence,
+  signals:r.evidence?.map(({label,from,to,fromAvailable,toAvailable,direction})=>({label,from,to,fromAvailable,toAvailable,direction})),
+  issue:r.detail?.issue,
+  selected:r.matches.map(m=>({start:m.start,end:m.end,outcomeEnd:m.outcomeEnd}))
+ };
  if(!r.statistics){
   const reasons={INSUFFICIENT_HISTORY:'검색 이력 부족',MISSING_QUERY_SESSIONS:'비교 구간 공백',
    MISSING_SELECTED_FEATURES:'이동평균선 또는 거래량 부족',NO_POINT_IN_TIME_EVIDENCE:'당시 사용 가능한 서로 다른 관측 부족',
    INSUFFICIENT_MATCHES:count?'유사 사례 부족':'유사 사례 없음'};
-  return {count,reason:reasons[r.status]??'조건 미충족'};
+  return {count,audit,reason:reasons[r.status]??'조건 미충족'};
  }
  const median=r.statistics.medianReturnPct;
  if(!Number.isFinite(median)||r.queryEnd!==options.asOf||r.matches.some(m=>m.outcomeEnd>=r.queryStart))
   throw Error('비교 기준일 또는 과거 사례 범위 오류');
- return {count,median};
+ return {count,median,audit};
 }
 
 // Never compare averages from two different sets of target dates.
@@ -42,7 +48,9 @@ export function pairedErrors(rows){
  const mean=(group,i)=>group.length?group.reduce((s,r)=>s+r.results[i].error,0)/group.length:null;
  return experiments.map(([label],i)=>{
   const paired=rows.filter(r=>Number.isFinite(r.results[0].error)&&Number.isFinite(r.results[i].error));
-  return {label,paired:paired.length,baseline:mean(paired,0),mae:mean(paired,i),common:common.length,commonMae:mean(common,i)};
+  const differences=paired.map(r=>r.results[i].error-r.results[0].error);
+  const lower=differences.filter(d=>d< -1e-9).length,higher=differences.filter(d=>d>1e-9).length;
+  return {label,lower,higher,equal:paired.length-lower-higher,paired:paired.length,baseline:mean(paired,0),mae:mean(paired,i),common:common.length,commonMae:mean(common,i)};
  });
 }
 
