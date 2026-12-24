@@ -38,9 +38,11 @@ function mountSessionReview(box,board,rows,through,onChange){
    if(!f||!consent.checked||f.size>MAX_SESSION_FILE_BYTES)throw Error();
    const packet=JSON.parse(await f.text());
    if(token!==version||!box.isConnected)return;
-   const options={consent:consent.checked,asOf:new Date().toISOString(),through};
+   // Compare both calendar versions at the same horizon without extending the price input.
+   const agendaThrough=packet.through>through?packet.through:through;
+   const options={consent:consent.checked,asOf:new Date().toISOString(),through,agendaThrough};
    const result=reviewEventSessions(board,rows,packet,options);
-   status.textContent=result.exchange+' · '+result.sourceRef+' · 확보 '+result.capturedAt+' · 선언 '+result.from+' ~ '+result.through+' · 대조 기준 '+result.limit+' · 공식 검증 전';
+   status.textContent=result.exchange+' · '+result.sourceRef+' · 확보 '+result.capturedAt+' · 선언 '+result.from+' ~ '+result.through+' · 종가 기준 '+result.priceLimit+' · 대조 기준 '+result.limit+' · 공식 검증 전';
    onChange(result,options);
   }catch{
    if(token===version){file.value='';status.textContent='대조 보류 · 거래소, 파일 형식, 날짜와 크기(512KB 이하)를 확인하세요.';}
@@ -248,6 +250,13 @@ export function mountFollowupBoard(root,events,rows,options,{indexLabel,typeLabe
     });
     const s=calendar.schedule;
     add(agenda,'p','6개 기간 합계 · 사건별로 기간마다 한 번씩 집계 · 거래일 일치 '+s.aligned+'건 · 관측 예정 '+s.scheduled+'건 · 확인 필요 '+s.held+'건');
+    if(calendar.limit>calendar.priceLimit){
+     const elapsed=followupSince(board,calendar,samples,calendar.priceLimit);
+     if(elapsed?.heldWindows){
+      const text=add(agenda,'p','종가 기준일 이후 '+calendar.limit+'까지 목표일이 지난 사건 '+elapsed.dueEvents+'건 · 기간별 확인 필요 '+elapsed.heldWindows+'건. 거래일 목록과 종가를 확인하기 전에는 성과에 포함하지 않습니다.');
+      text.dataset.elapsedHolds='';
+     }
+    }
     if(s.next)add(agenda,'p','대조 기준일 이후 첫 목표일 '+s.next+' · '+s.nextCount+'건 · 입력 목록 기준이며 자동 실행되지 않습니다.');
     if(calendar.targets.length){
      const dates=add(agenda,'details');

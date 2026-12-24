@@ -902,3 +902,30 @@ test('23-45 calendar order reversal explains entry due to removal of a competing
  const short=compare(now,prior,dates[10]);
  assert.ok(Object.values(short.membership).every(x=>x.changes.size===0));
 });
+
+test('23-177 elapsed targets past the final input close are held, never scheduled as the next observation',()=>{
+ const d=rows([100,101,102,103,104,105,106]);
+ const dates=d.map(r=>r.date),opts={through:dates[1],agendaThrough:dates[6],asOf:dates[4]+'T00:00:00Z'};
+ const result=reviewDates(d.slice(0,2),dates,opts);
+ assert.equal(result.periods[0].aligned,1);
+ assert.deepEqual(result.periods[1].checks[0],{state:'missing',date:dates[2],target:dates[3]});
+ assert.equal(result.schedule.next,null);
+ assert.equal(result.limit,dates[3]);
+ assert.equal(result.priceLimit,dates[1]);
+ assert.equal(result.schedule.held,5);
+ assert.equal(result.periods[2].checks[0].state,'missing');
+ // Even when a caller supplies later prices, the price cutoff is binding.
+ assert.deepEqual(reviewDates(d,dates,opts).periods,result.periods);
+ assert.equal(reviewDates(d,dates,{through:dates[1]}).schedule.next,dates[3]);
+});
+test('23-177 elapsed checks use declared sessions only and preserve UTC day boundaries',()=>{
+ const d=rows([100,101,102,103,104,105,106]),dates=d.map(r=>r.date);
+ const opts={through:dates[1],agendaThrough:dates[6]};
+ const read=asOf=>reviewDates(d.slice(0,2),dates,{...opts,asOf});
+ assert.equal(read(dates[2]+'T23:59:59Z').schedule.next,dates[3]);
+ assert.equal(read(dates[3]+'T00:00:00Z').periods[1].checks[0].date,dates[2]);
+ const short=reviewDates(d.slice(0,2),dates.slice(0,2),{...opts,agendaThrough:dates[1]});
+ assert.equal(short.periods[1].checks[0].state,'incomplete');
+ assert.throws(()=>reviewDates(d,dates,{...opts,agendaThrough:'2020-02-30'}));
+ assert.throws(()=>reviewDates(d,dates,{...opts,agendaThrough:dates[0]}));
+});

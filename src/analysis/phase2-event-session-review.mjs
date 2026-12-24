@@ -8,23 +8,29 @@ export function isScheduled(check,limit){
 
 // Compare dates only. An input row has no publication timestamp, so it must never
 // be promoted to an independently verified point-in-time observation.
-export function reviewEventSessions(board,rows,packet,{consent=false,asOf,through}={}){
+export function reviewEventSessions(board,rows,packet,{consent=false,asOf,through,agendaThrough=through}={}){
  const p=readLocalSessionPacket(packet,{consent,asOf});
  if(!['NDX','SPX'].includes(board.ticker)||p.exchange!==(board.ticker==='NDX'?'NASDAQ':'NYSE'))
   throw Error('선택 지수와 입력 거래소 대조 대상 불일치');
  if(!/^\d{4}-\d{2}-\d{2}$/.test(through)||!Number.isFinite(Date.parse(through))||new Date(through).toISOString().slice(0,10)!==through)
   throw Error('사후 관측 기준일 확인');
  const cutoff=new Date(parseResearchInstant(asOf)-86400000).toISOString().slice(0,10);
- const limit=through<cutoff?through:cutoff;
+ // A later schedule boundary may reveal absent closes. It never admits
+ // later prices or events into a historical study.
+ if(typeof agendaThrough!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(agendaThrough)||agendaThrough<through||
+    !Number.isFinite(Date.parse(agendaThrough))||new Date(agendaThrough).toISOString().slice(0,10)!==agendaThrough)
+  throw Error('후속 일정 대조일 확인');
+ const priceLimit=through<cutoff?through:cutoff;
+ const limit=agendaThrough<cutoff?agendaThrough:cutoff;
  const index=new Map(p.sessions.map((d,i)=>[d,i]));
- const observed=rows.filter(r=>r.date<=limit&&Number.isFinite(r.close)&&r.close>0).map(r=>r.date);
+ const observed=rows.filter(r=>r.date<=priceLimit&&Number.isFinite(r.close)&&r.close>0).map(r=>r.date);
  const positions=new Map(observed.map((d,i)=>[d,i]));
  const conflicts=LOCAL_SESSION_CHECKPOINTS.filter(c=>c.exchange===p.exchange&&c.date>=p.from&&c.date<=p.through&&c.date<=limit&&
   (c.expected==='session')!==index.has(c.date));
  function check(record,n){
   const start=record.event.date;
   if(record.ambiguous)return {state:'conflict'};
-  if(start>limit)return {state:'pending'};
+  if(start>priceLimit)return {state:'pending'};
   if(start<p.from||start>p.through)return {state:'outside'};
   if(conflicts.some(c=>c.date===start))return {state:'checkpoint',date:start};
   const a=index.get(start),b=positions.get(start);
@@ -85,7 +91,7 @@ export function reviewEventSessions(board,rows,packet,{consent=false,asOf,throug
  }
  const blockers=Array.from(issues.values(),g=>({...g,events:g.events.size}))
   .sort((a,b)=>a.date.localeCompare(b.date)||a.state.localeCompare(b.state));
- return {periods,schedule,targets,blockers,limit,sessions:p.sessions,exchange:p.exchange,sourceRef:p.sourceRef,from:p.from,through:p.through,
+ return {periods,schedule,targets,blockers,limit,priceLimit,sessions:p.sessions,exchange:p.exchange,sourceRef:p.sourceRef,from:p.from,through:p.through,
   capturedAt:p.capturedAt,calendarVerified:false,modelEligible:false};
 }
 
@@ -169,7 +175,7 @@ export function followupSince(board,calendar,samples,after){
 // Hold prices, events and observation cutoff fixed; only the submitted calendar changes.
 export function compareEventCalendars(board,rows,current,priorPacket,options){
  const prior=reviewEventSessions(board,rows,priorPacket,options);
- if(prior.exchange!==current.exchange||prior.limit!==current.limit||
+ if(prior.exchange!==current.exchange||prior.limit!==current.limit||prior.priceLimit!==current.priceLimit||
     parseResearchInstant(prior.capturedAt)>=parseResearchInstant(current.capturedAt))
   throw Error('동일 거래소·기준일의 이전 확보 자료 필요');
  const from=prior.from>current.from?prior.from:current.from;
