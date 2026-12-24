@@ -189,3 +189,25 @@ for(const direction of ['up','down']){
   assert.equal(reviewDirectionalWarningCohort(p,opts).audit[0].coverage.baseline,'missing');
  });
 }
+
+test('25-53/54 one excluded pair lists conflicts without copying values or changing inclusion',()=>{
+ const up=directional(),down=directional('down');
+ down.issues[1].recordedAt=d(0)+'T23:00:00Z';
+ down.issues[1].inputHash='c'.repeat(64);
+ down.observations[2].sourceRef='private';
+ down.observations[2].close=96;
+ down.observations[3].availableAt=d(3)+'T22:00:00Z';
+ const a=compareWarningDirections(up,down,opt),b=compareWarningDirections(down,up,opt);
+ assert.equal(a.all.n,3);assert.deepEqual(a.excluded,b.excluded);
+ assert.deepEqual(a.excluded[0].conflicts,[
+  {modelId:'B',fields:['recordedAt','inputHash']},
+  {date:d(2),fields:['close','sourceRef']},{date:d(3),fields:['availableAt']}
+ ]);
+ assert.doesNotMatch(JSON.stringify(a.excluded),/private|cccccc|probability/);
+});
+test('25-53/54 different session dates cannot be compared by ordinal alone',()=>{
+ const up=directional(),down=directional('down');
+ down.plan.windows[0].sessions[4]=d(6);
+ const r=compareWarningDirections(up,down,opt);
+ assert.deepEqual(r.excluded[0].conflicts,[{session:5,up:d(5),down:d(6)}]);
+});

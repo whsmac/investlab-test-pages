@@ -1,3 +1,4 @@
+import {showWindowEvidence} from './warning-window-evidence.mjs';
 import {researchModelLabel} from './phase2-research-display.mjs';
 import {extendTrackingObservations,TRACKING_OBSERVATION_FORMAT,reviewDirectionalTracking,readTrackingObservationPacket} from '../analysis/shared-directional-tracking.mjs';
 import {researchPeriodLabel} from '../analysis/phase2-common-contracts.mjs';
@@ -85,6 +86,9 @@ $('dtRun').onclick=async()=>{clear();const g=epoch;try{
   line(root,'p','기간 중 급등·급락 판정과 분리하며 모델 성과에 합산하지 않습니다.');
  }
  const a=r.cohort.audit[0];
+ const dates=line(root,'details','');dates.id='dtPlanCoverage';
+ line(dates,'summary','원래 관측 계획과 미확보 날짜 확인');
+ showWindowEvidence(dates,a,r.direction==='up'?'급등':'급락');
  line(root,'h4','원래 계획 기간의 모델별 판정');
  if(!r.decisions.length)line(root,'p','전체 기간 판정 보류');
  else{

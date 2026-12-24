@@ -277,6 +277,17 @@ test('warning cohort UI, missing data, simulation, clear and privacy',async()=>{
  await byDate.getByRole('button',{name:'조회일 해제'}).click();
  assert.equal(await byDate.locator('section').count(),0);
  assert.match(await opposite.locator('[data-direction-summary="급등"]').textContent(),/평균 선행 관측일 2.00/);
+ if(width===390){
+  const conflict=structuredClone(down);
+  conflict.issues[0].inputHash='b'.repeat(64);
+  conflict.observations[1].sourceRef='other';
+  await p.locator('#dwOppositeFile').setInputFiles(file(conflict));
+  await opposite.filter({hasText:'입력 또는 발행·기록 시점 불일치'}).waitFor({state:'attached',timeout:5000});
+  await byDate.locator('summary').click();
+  await byDate.locator('input').fill(anchor);
+  assert.match(await byDate.innerText(),/입력 식별값 불일치.*2024-01-03 · 출처 불일치.*급등 관측 계획.*급락 관측 계획/s);
+  assert.doesNotMatch(await byDate.innerText(),/bbbbbbbb|other/);
+ }
  await p.locator('#dwOppositeFile').setInputFiles(file(upward));
  await opposite.filter({hasText:'양방향 비교 보류'}).waitFor({state:'attached',timeout:6000});
  assert.equal(await opposite.locator('[data-direction-summary]').count(),0);
@@ -335,6 +346,15 @@ test('warning cohort UI, missing data, simulation, clear and privacy',async()=>{
  await p.locator('#dwUncertainty').fill('fixture range');
  await p.locator('#dwPreview').click();
  assert.match(await p.locator('#dwCandidate').innerText(),/직접 입력.*-2% ~ 4%.*fixture range/s);
+ assert.match(await p.locator('#dwCandidate').innerText(),/환산한 기간 말 범위 98.00 ~ 104.00/);
+ await p.locator('#dwAnchor').fill(future[0]);
+ for(const id of ['dwRationale','dwCounter','dwInvalidation','dwLow','dwHigh','dwUncertainty'])assert.equal(await p.locator('#'+id).inputValue(),'');
+ assert.equal(await p.locator('#dwTrackSave').isDisabled(),true);
+ await p.locator('#dwAnchor').fill(today);
+ assert.equal(await p.locator('#dwRationale').inputValue(),'합성 지지');
+ assert.equal(await p.locator('#dwLow').inputValue(),'-2');
+ assert.equal(await p.locator('#dwTrackSave').isDisabled(),true);
+ await p.locator('#dwPreview').click();
  await p.locator('#dwOpenReview').click();
  const candidate=p.locator('#caDirectionalReview');
  assert.match(await candidate.innerText(),/나스닥100.*급등 연구.*판정 경계 110.*-2% ~ 4%.*fixture range.*모델별 판단 엇갈림.*합성 지지.*합성 반대.*별도 확인/s);
@@ -347,7 +367,10 @@ test('warning cohort UI, missing data, simulation, clear and privacy',async()=>{
  await p.locator('#commonAlertDialog').waitFor({state:'detached'});
  const dl=p.waitForEvent('download');await p.locator('#dwTrackSave').click();const saved=JSON.parse(await readFile(await (await dl).path(),'utf8'));assert.deepEqual(saved.context.expectedMove,{lowPct:-2,highPct:4,uncertainty:'fixture range'});assert.equal(saved.anchor,today);assert.equal(saved.packet.plan.ticker,'NDX');assert.equal(saved.packet.observations.length,1);await p.locator('#dwRationale').fill('근거 변경');
  assert.equal(await p.locator('#dwCandidate').innerText(),'');assert.equal(await p.locator('#dwTrackSave').isDisabled(),true);
- await p.locator('#dwClear').click();assert.equal(await opposite.textContent(),'');assert.equal(await p.locator('#dwOppositeFile').isDisabled(),true);assert.equal(await p.locator('#dwMetrics article').count(),0);assert.equal(await p.locator('#dwFile').isDisabled(),true);
+ await p.locator('#dwClear').click();
+ assert.equal(await p.locator('#dwRationale').inputValue(),'');
+ assert.equal(await p.locator('#dwUncertainty').inputValue(),'');
+ assert.equal(await opposite.textContent(),'');assert.equal(await p.locator('#dwOppositeFile').isDisabled(),true);assert.equal(await p.locator('#dwMetrics article').count(),0);assert.equal(await p.locator('#dwFile').isDisabled(),true);
  assert.equal(await p.evaluate(()=>localStorage.length+sessionStorage.length),0);
  assert.ok(requests.every(u=>u.startsWith(origin+'/')));assert.deepEqual(errors,[]);
  }finally{await c.close();}

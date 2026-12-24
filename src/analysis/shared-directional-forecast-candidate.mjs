@@ -15,10 +15,12 @@ export function reviewDirectionalForecastCandidate(packet,{asOf,anchor,consent=f
  const base={ticker:r.ticker,direction:r.direction,mode:r.mode,anchor,reviewedAt:asOf,issuedAt:w.issuedAt,horizon:r.horizon,targetFrom:w.sessions[0],targetTo:w.sessions.at(-1),eventMovePct:r.movePct,decisionThreshold:r.decisionThreshold,context:structuredClone(context),declaredModelResults:[],comparison:null,actualProbability:null,actualRange:null,sourceVerified:false,independentlyVerified:false,actualAlertsEnabled:false,popupEligible:false,emailEligible:false,modelEligible:false,notice:null};
  if(r.mode!=='declared-issued')return {...base,status:'insufficient',reason:'historical-simulation'};
  const audit=r.audit.find(x=>x.anchor===anchor);
+ if(audit?.status==='overlap')return {...base,status:'insufficient',reason:'overlap'};
+ if(audit?.status==='baseline-unavailable')return {...base,status:'insufficient',reason:'incomplete-model-or-baseline',coverage:audit.coverage};
  if(!audit||audit.status!=='pending'||new Date(instant(asOf)).toISOString().slice(0,10)>=w.sessions[0])return {...base,status:'insufficient',reason:'not-pre-window'};
  if((instant(asOf)-instant(w.issuedAt))/86400000>maxAgeDays)return {...base,status:'insufficient',reason:'stale-issue'};
  const observed=packet.observations.find(x=>x.date===anchor),issues=packet.issues.filter(x=>x.anchor===anchor);
- if(!observed||instant(observed.availableAt)>instant(w.inputAvailableThrough)||issues.length!==packet.plan.models.length||issues.some(x=>x.referenceClose!==observed.close||instant(x.recordedAt)>instant(asOf)))return {...base,status:'insufficient',reason:'incomplete-model-or-baseline'};
+ if(!observed||instant(observed.availableAt)>instant(w.inputAvailableThrough)||issues.length!==packet.plan.models.length||issues.some(x=>x.referenceClose!==observed.close||instant(x.recordedAt)>instant(asOf)))return {...base,status:'insufficient',reason:'incomplete-model-or-baseline',coverage:audit.coverage};
  // The event boundary is fixed by the plan. It is not an estimated target.
  const boundary=observed.close*(1+(r.direction==='up'?1:-1)*r.movePct/100);
  const range=context.expectedMove;

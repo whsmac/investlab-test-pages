@@ -27,3 +27,15 @@ test('25-59 late or different inputs withhold agreement and incomplete records h
  assert.equal(r.declaredModelResults.length,2);assert.equal(r.actualAlertsEnabled,false);
  p.issues.pop();assert.equal(run().comparison,null);
 });
+
+test('25-53/54 distinguish unavailable baseline from elapsed window and list missing models',()=>{
+ for(const direction of ['up','down']){
+  const p=fixture();p.plan.direction=direction;
+  p.issues.shift();p.observations[0].availableAt=issuedAt;
+  const r=reviewDirectionalForecastCandidate(p,opt);
+  assert.equal(r.reason,'incomplete-model-or-baseline');
+  assert.equal(r.coverage.baseline,'late');
+  assert.deepEqual(r.coverage.missingModels,['A']);
+  assert.deepEqual(r.declaredModelResults,[]);assert.equal(r.notice,null);
+ }
+});

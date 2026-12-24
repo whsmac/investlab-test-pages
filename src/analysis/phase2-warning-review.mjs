@@ -163,18 +163,31 @@ export function compareWarningDirections(first,second,options){
  const included=[],excluded=[];
  for(const anchor of anchors){
   const x=u.audit.get(anchor),y=d.audit.get(anchor);
-  const omit=reason=>excluded.push({anchor,reason,up:x?.status??null,down:y?.status??null});
+  const evidence=row=>row?{end:row.end,status:row.status,coverage:row.coverage}:null;
+  const omit=(reason,conflicts=[])=>excluded.push({anchor,reason,up:x?.status??null,down:y?.status??null,
+   plans:{up:evidence(x),down:evidence(y)},conflicts});
   if(x?.status!=='paired'||y?.status!=='paired'){omit('평가 가능 기간 불일치');continue;}
   const left=u.windows.get(anchor),right=d.windows.get(anchor);
-  if(left.sessions.some((s,i)=>s!==right.sessions[i])){omit('계획 관측일 불일치');continue;}
-  if(models.some(m=>{
-   const k=anchor+'|'+m.id,l=u.issues.get(k),r=d.issues.get(k);
-   return l.inputHash!==r.inputHash||['inputAvailableThrough','issuedAt','recordedAt'].some(f=>instant(l[f])!==instant(r[f]));
-  })){omit('입력 또는 발행·기록 시점 불일치');continue;}
-  if([anchor,...left.sessions].some(date=>{
+  const differentDates=left.sessions.flatMap((date,i)=>date===right.sessions[i]?[]:[{session:i+1,up:date,down:right.sessions[i]}]);
+  if(differentDates.length){omit('계획 관측일 불일치',differentDates);continue;}
+  const forecasts=[];
+  for(const {id} of models){
+   const k=anchor+'|'+id,l=u.issues.get(k),r=d.issues.get(k);
+   const fields=['inputAvailableThrough','issuedAt','recordedAt'].filter(f=>instant(l[f])!==instant(r[f]));
+   if(l.inputHash!==r.inputHash)fields.push('inputHash');
+   if(fields.length)forecasts.push({modelId:id,fields});
+  }
+  const prices=[];
+  for(const date of [anchor,...left.sessions]){
    const l=u.prices.get(date),r=d.prices.get(date);
-   return l.close!==r.close||l.sourceRef!==r.sourceRef||instant(l.availableAt)!==instant(r.availableAt);
-  })){omit('종가·출처·가용시각 불일치');continue;}
+   const fields=['close','sourceRef'].filter(f=>l[f]!==r[f]);
+   if(instant(l.availableAt)!==instant(r.availableAt))fields.push('availableAt');
+   if(fields.length)prices.push({date,fields});
+  }
+  if(forecasts.length||prices.length){
+   omit(forecasts.length?'입력 또는 발행·기록 시점 불일치':'종가·출처·가용시각 불일치',[...forecasts,...prices]);
+   continue;
+  }
   included.push({up:x,down:y});
  }
  const category=(u,d)=>u?(d?'both':'up'):(d?'down':'neither');
