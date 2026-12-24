@@ -1,3 +1,5 @@
+import {makePrivateLongReference} from '../analysis/private-report-market-reference.mjs';
+import {downloadPrivateMarketReference} from './private-report-reference-download.mjs';
 import {mountPublicResearchReturn} from './public-research-return.mjs';
 import {setMarketResult} from './phase2-market-path-comparison.mjs';
 import {annualStructure,structuralPace,structuralBreadth} from '../analysis/phase2-structural-period-compare.mjs';
@@ -30,6 +32,7 @@ function render(){clearResults();try{
  const body=add(table,'tbody','');for(const x of r.rows){const tr=add(body,'tr','');for(const v of [labels[x.scenario],fmt(x.indexReturnPct),fmt(x.indexEndpoint),fmt(x.assetReturnPct),fmt(x.portfolio?.originalEnd,0),fmt(x.portfolio?.newEnd,0),fmt(x.portfolio?.profitDifference,0)])add(tr,'td',v);}
  const p=r.rows.find(x=>x.portfolio)?.portfolio;if(p){add(root,'p','현금 '+fmt(p.originalCash,0)+' → '+fmt(p.targetCash,0)+'원 · 변경 '+fmt(p.cashChange,0)+'원 (가상 계산)');for(const x of r.rows){if(x.portfolio)add(root,'p',labels[x.scenario]+' 총자산 수익률: 현재 구성 '+fmt(x.portfolio.originalReturnPct)+'% / 변경 구성 '+fmt(x.portfolio.newReturnPct)+'% · 목표일 평가액 가정');}}
  add(root,'p','손익 차이가 양수이면 해당 가정에서 변경 구성의 평가액이 더 높고, 음수이면 더 낮습니다. 수익률 경로·낙폭·거래비용·세금·환율·현금 이자·종목별 특성은 계산하지 않습니다.');
+ const exportButton=add(root,'button','개인 브리핑용 10번 지수 가정 저장');exportButton.id='lsPrivateMarketExport';exportButton.type='button';exportButton.disabled=!r.rows.some(x=>x.indexReturnPct!==null);const exportStatus=add(root,'p','');exportStatus.setAttribute('role','status');exportButton.onclick=()=>{try{if(!root.contains(exportButton))return;if(!confirm('지수 가정과 기준 지수만 개인 브리핑용으로 저장할까요? 실제 자산금액·현금·위험자산 가정은 포함하지 않습니다.'))return;downloadPrivateMarketReference(makePrivateLongReference(r,{recordedAt:new Date().toISOString(),consent:true}));exportStatus.textContent='개인 기기 저장 요청 · 지식센터 개인 브리핑에 연결하세요.';}catch(e){exportStatus.textContent=e.message;}};
  setMarketResult(r);rememberBalance(r);outlook.show(r);setHorizonResearchScenario(r);setLongHistoryScenario(r);setForecastScenario(r);setRiskContext({ticker:r.ticker,baseDate:r.baseDate,months:r.months});institutionLocalContext.setContexts([{ticker:r.ticker,date:r.baseDate}]);root.hidden=false;$('lsStatus').textContent='사용자 입력 가정 계산 · 기관 전망 또는 실제 예측 아님 · 자동 주문 없음';setResearchComposeSelection('10',{ticker:r.ticker,base:r.baseDate,target:r.targetDate,months:r.months});
  }catch(e){$('lsStatus').textContent='계산 보류: '+e.message;}}
 function resetAssumptions(){for(const s of SCENARIOS)for(const f of ['index','asset'])$('ls-'+s+'-'+f).value='';}

@@ -1,0 +1,3 @@
+export function fixture(recent=[{date:'2026-12-22',close:95},{date:'2026-12-23',close:100}]){
+ return {ticker:'NDX',asOf:recent.at(-1).date,close:recent.at(-1).close,recent,regime:'post_break',changes:{1:null,5:null,20:null},missingPrices:0,evidence:[],wave:null,technical:{count:0,terminal:null,frequency:null},periods:[['short',20,20,10],['long',60,63,15],['half',120,126,20],['year',252,252,30]].map(([id,window,horizon,thresholdPct])=>({id,window,horizon,thresholdPct,status:'UNPAIRED_INSUFFICIENT_MATCHES',models:[{id:'A',count:id==='short'?20:null,medianPath:id==='short'?Array(horizon).fill(10):null,terminal:id==='short'?10:null,frequency:id==='short'?.2:null}]}))};
+}

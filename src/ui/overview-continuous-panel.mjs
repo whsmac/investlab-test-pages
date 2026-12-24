@@ -11,6 +11,8 @@ import {currentOverviewEvents,subscribeOverviewEvents} from './overview-event-st
 import {showEventReferencePopup} from './phase2-event-reference-popup.mjs';
 import {mountEventRange} from './phase2-event-range-chart.mjs';
 import {drawTrackerChart,updateTrackerHistoricalEvents} from './pilot-tracker-chart.mjs';
+import {makePrivateOverviewReference} from '../analysis/private-report-market-reference.mjs';
+import {downloadPrivateMarketReference} from './private-report-reference-download.mjs';
 import {makeReportOverviewReference} from '../analysis/shared-report-overview-reference.mjs';
 const el=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e;};
 const colors={A:'#80b6ff',B:'#61d7a8',C:'#e9b66e',D:'#c5a2f5'};
@@ -50,6 +52,7 @@ export function appendContinuousOverview(root,snapshot,{sample=false,signal,onRe
  const cases=el('details');cases.id='moCaseChooser';
  area.append(controls,status,chart,detail,comparison,eventList,table,stats,cases,el('p','실선: 관측 종가 · 점선: 동일 기준 종가에 환산한 과거 유사사례 중앙 경로. D+n은 미래 후보 관측 순번이며 실제 거래일 날짜가 아닙니다. 모델 간 과거 표본은 다를 수 있고, 중앙 경로는 검증된 예측 또는 목표가가 아닙니다.'));
  if(sample){const save=el('button','보고서용 합성 전망 JSON 저장');save.type='button';save.id='moReportOverviewExport';const note=el('p','');save.onclick=()=>{try{const p=makeReportOverviewReference(snapshot,{sample:true,recordedAt:new Date().toISOString(),consent:true}),url=URL.createObjectURL(new Blob([JSON.stringify(p)],{type:'application/json'})),a=el('a');a.href=url;a.download='INVESTLAB-report-overview-'+p.snapshot.ticker+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);note.textContent='합성 보고서용 전망 파일 저장 요청 완료';}catch(e){note.textContent=e.message;}};area.append(save,note);}
+ if(!sample){const save=el('button','개인 브리핑용 08번 연구 경로 저장');save.type='button';save.id='moPrivateMarketExport';const notice=el('p','');notice.setAttribute('role','status');save.onclick=()=>{try{if(signal?.aborted)return;if(!confirm('표시된 과거 관측 종가와 연구 중앙 경로를 개인 브리핑용 JSON으로 저장할 이용권을 확인했습니까? 원본 가격 일부를 포함하며 공유·전송하지 않습니다.'))return;downloadPrivateMarketReference(makePrivateOverviewReference(snapshot,{sample:false,recordedAt:new Date().toISOString(),consent:true}));notice.textContent='개인 기기 저장 요청 · 지식센터 개인 브리핑에 연결하세요.';}catch(e){notice.textContent=e.message;}};area.append(save,notice);}
  root.append(area);
  const selections=new Set(['A','B','C','D']);let currentPath=null,currentSurface=null,visibleMarkers=[],selectMarker=()=>{};
  const applyMarkers=()=>{

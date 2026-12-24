@@ -1,3 +1,4 @@
+import {mountPrivateReportMarketReferences} from './private-report-market-reference-panel.mjs';
 import {researchIndexLabel} from './phase2-research-display.mjs';
 import {readVault,decryptKnowledge} from '../analysis/knowledge-vault.mjs';
 import {restoreBackup,MAX_BACKUP_BYTES} from '../analysis/knowledge-backup.mjs';
@@ -5,11 +6,12 @@ import {TOPICS,TICKERS} from '../analysis/knowledge-drafts.mjs';
 import {buildBriefing,exportBriefing} from '../analysis/knowledge-briefing.mjs';
 import {setEvidenceReport,setEvidenceArchiveSource} from './briefing-evidence-panel.mjs';
 const $=id=>document.getElementById('brief-'+id),names={liquidity:'통화량·유동성',rates:'금리',credit:'신용·부채',earnings:'기업실적·CAPEX',market:'시장',technology:'기술',other:'기타',news:'뉴스',video:'영상',post:'게시물',question:'질문',idea:'아이디어',ai_response:'AI 답변',research_note:'연구노트'};
+const privateMarket=mountPrivateReportMarketReferences($('summary').parentElement);
 let records=null,report=null,token=0,loading=false;
 let source=null,currentSourceChanged=false;
 const sourceLabels={backup:'본인 JSON 백업 기반',vault:'암호화 보관함 기반',current:'현재 탭 기록 연결본'};
 function setRecords(next,kind=null){
- records=next;source=kind;currentSourceChanged=false;
+ privateMarket.reset();records=next;source=kind;currentSourceChanged=false;
  setEvidenceArchiveSource(next);
 }
 function showSourceStatus(){
@@ -22,7 +24,7 @@ function revoke(){++token;loading=false;setRecords(null);$('briefVaultPass').val
 function opt(id,k,label){const o=document.createElement('option');o.value=k;o.textContent=label;$(id).append(o);}
 for(const t of TOPICS)opt('topic',t,names[t]);for(const t of TICKERS)opt('ticker',t,researchIndexLabel(t));
 $('end').value=new Date(Date.now()+9*3600000).toISOString().slice(0,10);
-function clear(){setEvidenceReport(null);report=null;$('output').hidden=true;$('download').disabled=true;$('exportConsent').checked=false;for(const id of ['news','research','undated','expired','futurePublication','agenda','duplicates','topicCounts'])$(id).replaceChildren();}
+function clear(){setEvidenceReport(null);privateMarket.setReport(null);report=null;$('output').hidden=true;$('download').disabled=true;$('exportConsent').checked=false;for(const id of ['news','research','undated','expired','futurePublication','agenda','duplicates','topicCounts'])$(id).replaceChildren();}
 function para(root,s){const p=document.createElement('p');p.textContent=s;root.append(p);}
 function renderEntries(id,rows){const root=$(id);if(!rows.length){para(root,'선택 조건의 해당 자료 없음');return;}for(const r of rows){const a=document.createElement('article');a.className='claim';const h=document.createElement('h3');h.textContent=r.title;const d=document.createElement('details'),s=document.createElement('summary');s.textContent='원문·근거·반론 (비공개 미검증)';d.append(s);para(d,[r.body,'출처: '+(r.sourceUrl||'미입력'),'작성자: '+(r.author||'미입력'),'관측일: '+(r.observedDate||'미확인'),'근거: '+(r.evidence||'미입력'),'반론: '+(r.counterargument||'미입력'),r.relatedTitle?'관련 원본: '+r.relatedTitle:''].filter(Boolean).join('\n'));d.className='kc-detail';a.append(h);para(a,[names[r.kind],names[r.topic],r.tickers.map(researchIndexLabel).join(', '),'v'+r.version,'발표 '+(r.publishedDate||'미확인'),'등록/수정 '+r.registeredDate,'미검증'].filter(Boolean).join(' · '));a.append(d);root.append(a);}}
 function render(){clear();if(records===null){$('status').textContent='개인 자료 미연결 · 실제 뉴스 검색 결과가 0건이라는 뜻이 아닙니다.';return;}
@@ -32,7 +34,7 @@ function render(){clear();if(records===null){$('status').textContent='개인 자
  for(const r of report.topicCounts)para($('topicCounts'),names[r.topic]+' '+r.count+'개');
  for(const a of report.agenda)para($('agenda'),a.title+' · v'+a.version+'\n'+[a.question?'질문: '+a.question:'',a.verification?'검증과제: '+a.verification:'',a.counterargument?'반론: '+a.counterargument:''].filter(Boolean).join('\n'));if(!report.agenda.length)para($('agenda'),'선택 기간의 검증과제 없음');
  for(const d of report.duplicateSourceCandidates)para($('duplicates'),d.sourceUrl+' · '+d.items.length+'개 자료 (중복 후보, 삭제하지 않음)');if(!report.duplicateSourceCandidates.length)para($('duplicates'),'동일 URL 중복 후보 없음');
- setEvidenceReport(report);$('output').hidden=false;
+ setEvidenceReport(report);$('output').hidden=false;privateMarket.setReport(report);
  }catch(e){$('status').textContent=e.message;}
 }
 $('ownConsent').onchange=()=>{if(!$('ownConsent').checked)revoke();else controls();};
@@ -48,7 +50,7 @@ $('briefVaultOpen').onclick=async()=>{
 };
 for(const id of ['end','period','basis','topic','ticker'])$(id).onchange=render;
 $('exportConsent').onchange=()=>{$('download').disabled=!report||!$('exportConsent').checked;};
-$('download').onclick=()=>{try{const raw=exportBriefing(report,{consent:$('exportConsent').checked}),url=URL.createObjectURL(new Blob([raw],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='INVESTLAB-private-briefing-'+report.end+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}catch(e){$('status').textContent=e.message;}};
+$('download').onclick=()=>{try{const raw=exportBriefing(report,{consent:$('exportConsent').checked,marketReferences:privateMarket.exportSelection(),referenceConsent:true,asOf:new Date().toISOString()}),url=URL.createObjectURL(new Blob([raw],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='INVESTLAB-private-briefing-'+report.end+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}catch(e){$('status').textContent=e.message;}};
 render();
 
 // Explicitly connect current private draft records; no cross-page copy, network or storage.

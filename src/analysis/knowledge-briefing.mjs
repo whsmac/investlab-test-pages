@@ -1,3 +1,4 @@
+import {selectPrivateMarketReferences} from './private-report-market-reference.mjs';
 // Local research digest, not a live news feed, prediction or shared publication.
 import {restoreBackup,exportBackup} from './knowledge-backup.mjs';
 import {TOPICS,TICKERS,latestDrafts} from './knowledge-drafts.mjs';
@@ -36,7 +37,10 @@ export function buildBriefing(records,{end,period='daily',basis='registered',top
  agenda:active.filter(e=>e.kind==='question'||e.evidence||e.counterargument).map(e=>({id:e.id,version:e.version,title:e.title,question:e.kind==='question'?e.body:'',verification:e.evidence,counterargument:e.counterargument})),
  futureVersionCount:valid.length-before.length,sourceVerified:false,firstAvailableVerified:false,modelEligible:false,automaticCollection:false,automaticDelivery:false};
 }
-export function exportBriefing(report,{consent=false}={}){
+export function exportBriefing(report,{consent=false,marketReferences=null,referenceConsent=false,asOf}={}){
  if(consent!==true||report?.format!=='INVESTLAB_LOCAL_BRIEFING_V1')throw Error('개인 브리핑 원문 저장 확인 필요');
- return JSON.stringify(report,null,2);
+ if(marketReferences===null)return JSON.stringify(report,null,2);
+ const r=selectPrivateMarketReferences(marketReferences,{consent:referenceConsent,asOf,start:report.start,end:report.end,ticker:report.ticker});
+ if(r.selected.length!==marketReferences.length||r.conflicts.length||r.excluded.length)throw Error('표시된 개인 전망만 저장할 수 있습니다.');
+ return JSON.stringify({...report,marketReferences:r.selected.map(x=>x.packet),marketReferencesVerified:false},null,2);
 }
