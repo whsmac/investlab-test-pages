@@ -774,3 +774,30 @@ test('23-45/177 longest horizon locks the same disjoint rows even when shorter s
  }
  assert.notEqual(r.periods[0].disjointPrices.medianReturn,r.periods[0].disjointReturns.medianReturn);
 });
+
+import {followupPath} from '../src/analysis/phase2-event-discovery.mjs';
+test('23-177 first equal drawdown and recovery stay inside the chosen horizon',()=>{
+ const d=rows([100,120,90,95,120,90,130]);
+ const read=n=>{
+  const observation=makeFollow(d,0).find(x=>x.sessions===n);
+  return followupPath(d,{event:d[0],state:'completed',observation},{state:'aligned',target:d[n].date});
+ };
+ assert.equal(read(1).peak,null);
+ assert.equal(read(3).recovery,null);
+ const full=read(5);
+ assert.deepEqual(full.peak,d[1]);
+ assert.deepEqual(full.trough,d[2]);
+ assert.deepEqual(full.recovery,d[4]);
+ assert.equal(full.recoverySteps,2);
+ assert.deepEqual(full.end,d[5]);
+});
+test('23-177 session conflict, intervening missing close and stale path all withhold detail',()=>{
+ const d=rows([100,90,110,120]);
+ const record={event:d[0],state:'completed',observation:makeFollow(d,0)[1]};
+ const check={state:'aligned',target:d[3].date};
+ assert.equal(followupPath(d,record,{...check,state:'closed'}),null);
+ d[1].close=80;
+ assert.equal(followupPath(d,record,check),null);
+ d[1].close=null;
+ assert.equal(followupPath(d,record,check),null);
+});

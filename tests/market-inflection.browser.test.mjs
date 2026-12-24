@@ -259,6 +259,10 @@ test('608 custom event period and retrospective observation cutoff remain separa
  assert.equal(await board.locator('[data-interval-selection]').filter({hasText:'수익률 구간 겹침'}).count(),2);
  assert.equal(await board.locator('select').last().inputValue(),'commonOnly');
  assert.equal(await board.locator('article').count(),3);
+ const observationPath=board.locator('[data-followup-path]').first();
+ await observationPath.locator('summary').click();
+ await observationPath.locator('p').first().waitFor();
+ assert.match(await observationPath.innerText(),/사건일 .*종가 .*목표일 .*종가 /);
  const horizons=board.locator('[data-event-horizons]').first();
  await horizons.locator('summary').click();
  await horizons.locator('[data-horizon="60"]').waitFor();
@@ -276,6 +280,7 @@ test('608 custom event period and retrospective observation cutoff remain separa
  await board.locator('select:not([data-target-date])').first().selectOption('60');
  await loadSessions('NASDAQ',declared.filter(d=>d!==declared[25]));
  assert.match(await samples.textContent(),/공통 0건/);
+ assert.equal(await board.locator('[data-followup-path]').count(),0);
  assert.doesNotMatch(await lastSample.textContent(),/중앙값/);
  assert.equal(await board.locator('article').filter({hasText:'목록상 휴장일에 종가 존재'}).count(),3);
  await horizons.locator('summary').click();

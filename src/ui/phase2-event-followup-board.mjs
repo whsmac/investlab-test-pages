@@ -1,3 +1,4 @@
+import {followupPath} from '../analysis/phase2-event-discovery.mjs';
 import {reviewEventSessions,isScheduled,alignedEventSamples,followupSince} from '../analysis/phase2-event-session-review.mjs';
 import {MAX_SESSION_FILE_BYTES} from '../analysis/phase2-forecast-local-sessions.mjs';
 import {researchObservationPeriod} from './phase2-research-display.mjs';
@@ -321,6 +322,22 @@ export function mountFollowupBoard(root,events,rows,options,{indexLabel,typeLabe
      }
      add(line,'p',f?(check?'입력 관측 기준 · ':'')+f.date+' · 수익률 '+fmt(f.returnPct)+'% · 최대 낙폭 '+fmt(f.maxDrawdownPct)+'%'+(f.date>board.scopeEnd?' · 탐색 종료 후':''):
       titles[state]+(remaining===null?'':' · 추가 관측 '+remaining+'개 필요'));
+     if(check&&f){
+      const path=add(line,'details');path.dataset.followupPath='';
+      add(path,'summary','기준 종가와 낙폭·회복 경로');
+      const record=items[i].record;
+      path.ontoggle=()=>{
+       if(!path.open||path.childElementCount>1||!path.isConnected)return;
+       const a=followupPath(rows,record,check);
+       if(!a){add(path,'p','관측 경로 대조 보류');return;}
+       const point=x=>x.date+' 종가 '+fmt(x.close);
+       add(path,'p','사건일 '+point(a.base)+' → 목표일 '+point(a.end));
+       if(!a.peak){add(path,'p','구간 내 종가 하락 없음');return;}
+       add(path,'p','최대 낙폭 구간 · 고점 '+point(a.peak)+' → 저점 '+point(a.trough));
+       add(path,'p',a.recovery?'고점 회복 '+point(a.recovery)+' · 저점 이후 '+a.recoverySteps+'번째 관측':'목표일까지 해당 고점 미회복');
+       add(path,'p','같은 최대 낙폭은 첫 구간을 표시합니다. 회복은 저점 이후 처음으로 해당 고점 이상이 된 종가 기준입니다.');
+      };
+     }
     }
     more.hidden=i>=items.length;
    };

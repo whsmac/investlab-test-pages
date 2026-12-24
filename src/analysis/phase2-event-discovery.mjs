@@ -59,15 +59,8 @@ export function describeEventResearchCoverage(rows,{from,to}={}){
  const firstObservation=observations[0]?.date??null,lastObservation=observations.at(-1)?.date??null;
  return {from,to,firstObservation,lastObservation,observations:observations.length,missingOrBoundaryMarkers:rows.filter(r=>r.date>=from&&r.date<=to&&r.close===null).length,fromBeforeFirst:firstObservation===null?null:from<firstObservation,toAfterLast:lastObservation===null?null:to>lastObservation,calendarVerified:false,sourceVerified:false};
 }
- // A user's exact observed anchor and period, not a discovered event or verified cause.
-export function createManualEventCandidate(rows,{ticker,from,date,to}={}){
- req(['NDX','SPX'].includes(ticker)&&[from,date,to].every(day)&&from>=RESEARCH_START&&from<=date&&date<=to,'사용자 사건일·시작일·종료일 조건 오류');
- const g=splitEventRows(rows).find(group=>group.some(r=>r.date===date));
- const first=g?.findIndex(r=>r.date===from)??-1,last=g?.findIndex(r=>r.date===to)??-1;
- req(g&&first>=0&&last>=first,'세 날짜 모두 동일 연속 입력구간의 관측일이어야 합니다. 미확보 날짜를 이동하지 않습니다.');
- const i=g.findIndex(r=>r.date===date);
  // Reset the running high at each boundary. A single point is not a measured return.
- const span=(start,end)=>{
+function observedSpan(g,start,end){
   const result={intervals:end-start,returnPct:null,maxDrawdownPct:null,peakDate:null,troughDate:null};
   if(start===end)return result;
   result.returnPct=pct(g[end].close,g[start].close);
@@ -82,7 +75,33 @@ export function createManualEventCandidate(rows,{ticker,from,date,to}={}){
    }
   }
   return result;
- };
+}
+
+// A drill-down cannot include any recovery after the selected target.
+export function followupPath(rows,record,check){
+ const f=record.observation;
+ if(record.state!=='completed'||record.ambiguous||check?.state!=='aligned'||!f||f.date!==check.target||!FOLLOW_WINDOWS.includes(f.sessions))return null;
+ const start=rows.findIndex(x=>x.date===record.event.date);
+ if(start<0)return null;
+ const window=rows.slice(start,start+f.sessions+1);
+ if(window.length!==f.sessions+1||window.at(-1).date!==f.date||splitEventRows(window)[0]?.length!==window.length)return null;
+ const span=observedSpan(window,0,f.sessions);
+ if(span.returnPct!==f.returnPct||span.maxDrawdownPct!==f.maxDrawdownPct)return null;
+ const point=r=>r?{date:r.date,close:r.close}:null;
+ const peak=window.find(r=>r.date===span.peakDate);
+ const trough=window.findIndex(r=>r.date===span.troughDate);
+ const recovery=peak?window.findIndex((r,i)=>i>trough&&r.close>=peak.close):-1;
+ return {base:point(window[0]),end:point(window.at(-1)),peak:point(peak),trough:point(window[trough]),
+  recovery:point(window[recovery]),recoverySteps:recovery<0?null:recovery-trough};
+}
+ // A user's exact observed anchor and period, not a discovered event or verified cause.
+export function createManualEventCandidate(rows,{ticker,from,date,to}={}){
+ req(['NDX','SPX'].includes(ticker)&&[from,date,to].every(day)&&from>=RESEARCH_START&&from<=date&&date<=to,'사용자 사건일·시작일·종료일 조건 오류');
+ const g=splitEventRows(rows).find(group=>group.some(r=>r.date===date));
+ const first=g?.findIndex(r=>r.date===from)??-1,last=g?.findIndex(r=>r.date===to)??-1;
+ req(g&&first>=0&&last>=first,'세 날짜 모두 동일 연속 입력구간의 관측일이어야 합니다. 미확보 날짜를 이동하지 않습니다.');
+ const i=g.findIndex(r=>r.date===date);
+ const span=(start,end)=>observedSpan(g,start,end);
  const spans={before:span(first,i),after:span(i,last),whole:span(first,last)};
  return {id:'MANUAL-'+ticker+'-'+from+'-'+date+'-'+to,ticker,kind:'manual-event',from,date,to,observedCount:last-first+1,spans,periodReturnPct:pct(g[last].close,g[first].close),close:g[i].close,follow:followEvent(g,i),direction:null,calendarVerified:false,sourceVerified:false,modelEligible:false,operationalAlert:false};
 }
