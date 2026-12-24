@@ -436,7 +436,7 @@ function renderSensitivity(parent,x){
 function renderAttemptEvidence(parent,a){
  const box=line(parent,'details','');box.dataset.attemptEvidence=a.id;
  box.style.overflowWrap='anywhere';
- const labels={'late-registration':'설계 고정 후 등록','late-development':'고정 시점 개발 결과 미확보',
+ const labels={'delayed-record':'발행 시각보다 늦은 예측 또는 경보 기록 포함','late-registration':'설계 고정 후 등록','late-development':'고정 시점 개발 결과 미확보',
   'previously-known-outcome':'이전 평가에서 제외됐으나 급락 여부가 확인된 구간과 중첩',
   reuse:'앞선 검토의 관측일 재사용','open-holdout':'검증 기간 미종료',
   'development-missing':'개발 기간 누락','holdout-missing':'검증 기간 누락',
@@ -450,6 +450,20 @@ function renderAttemptEvidence(parent,a){
  for(const x of a.effects){
   const format=v=>v===null?'미산출':x.key==='brierImprovement'?num(v):num(v*(x.key==='maeImprovement'?1:100))+'%p';
   line(box,'p',metrics[x.key]+' · '+format(x.before)+' → '+format(x.after)+' · '+state[x.direction]+(x.reversal?' · 방향 반전':''));
+ }
+ if(a.mode==='declared-issued'){
+  const section=line(box,'details','');section.dataset.atIssueComparison=a.id;
+  line(section,'summary','예측과 경보가 모두 발행 시각에 기록된 구간 · 지연 제외 '+a.timing.delayed.length+'건');
+  line(section,'p','기준·후보 양쪽의 발행 시각과 기록 시각이 일치한 구간만 따로 봅니다. 입력한 시각의 진위는 미확인입니다.');
+  const metric=(v,scale=1,suffix='')=>v===null?'미산출':num(v*scale)+suffix;
+  for(const [i,s] of a.atIssue.entries()){
+   const title=i===0?'개발':'검증',all=i===0?a.development:a.holdout;
+   line(section,'p',title+' · 시각 일치 '+s.n+'/'+all.n+'건 · 급락 '+s.eventCount+'건 · 비급락 '+s.nonEventCount+'건');
+   line(section,'p','평균 절대오차 감소 '+metric(s.maeImprovement,1,'%p')+' · 방향 일치율 증가 '+metric(s.directionRateImprovement,100,'%p')+' · Brier 감소 '+metric(s.brierImprovement));
+   line(section,'p','포착률 변화 '+metric(s.recallChange,100,'%p')+' · 오경보율 변화 '+metric(s.falsePositiveRateChange,100,'%p'));
+   const dates=a.timing.delayed.filter(x=>x.split===s.split).map(x=>x.anchor);
+   if(dates.length)line(section,'p',title+' 지연 기준일 '+dates.join(', '));
+  }
  }
  const fresh=a.timing.untouched;
  line(box,'p','이 검토 이력에서 성과 계산에 처음 사용한 검증 구간 '+fresh.n+'건 · 급락 '+fresh.events+'건 · 재사용 '+a.timing.reuse.length+'건');

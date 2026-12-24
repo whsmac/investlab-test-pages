@@ -70,6 +70,10 @@ export function reviewSignalHoldoutContribution(p,{consent=false,asOf}={}){
  };
  const summaries=Object.entries(paired).map(summarize);
  const atLock=summarize(['development',paired.development.filter(x=>x.z.lockStatus==='ready')]);
+ // Keep the original rows and reservations. A late record on either side
+ // removes the pair from the simultaneous subset, without admitting replacements.
+ const atIssue=Object.entries(paired).map(([split,rows])=>
+  summarize([split,rows.filter(x=>x.z.timing==='at-issue')]));
  const validation=summaries[1];
  const comparisons=['maeImprovement','directionRateImprovement','brierImprovement','recallChange','falsePositiveRateChange'].map(key=>{
   const scale=key==='falsePositiveRateChange'?-1:1;
@@ -77,7 +81,7 @@ export function reviewSignalHoldoutContribution(p,{consent=false,asOf}={}){
   const before=normalize(atLock[key]),after=normalize(validation[key]);
   return {key,before,after,reversal:before===null||after===null?null:before*after<0};
  });
- return {atLock,comparisons,format:'INVESTLAB_SIGNAL_HOLDOUT_REVIEW_V1',classification:p.classification,visibility:'private-local-only',asOf,ticker:w.ticker,mode:w.mode,horizonSessions:w.horizon,registryCount:core.length,domainCount:domains.length,signalId:p.ablation.signal.id,designHash:d.designHash,plannedCount:audit.length,summaries,audit,commonForecastWarningCohort:true,declaredSplitNotIndependentAttestation:true,trainingEquivalenceVerified:false,designLockVerified:false,calendarVerified:false,firstAvailableVerified:false,sourceIdentityVerified:false,statisticalSufficiencyVerified:false,actualEvaluatedWindows:0,modelPromotionAllowed:false,modelEligible:false,alertEligible:false,sharedPublicationAllowed:false,requests:0,databaseWrites:0}
+ return {atLock,atIssue,comparisons,format:'INVESTLAB_SIGNAL_HOLDOUT_REVIEW_V1',classification:p.classification,visibility:'private-local-only',asOf,ticker:w.ticker,mode:w.mode,horizonSessions:w.horizon,registryCount:core.length,domainCount:domains.length,signalId:p.ablation.signal.id,designHash:d.designHash,plannedCount:audit.length,summaries,audit,commonForecastWarningCohort:true,declaredSplitNotIndependentAttestation:true,trainingEquivalenceVerified:false,designLockVerified:false,calendarVerified:false,firstAvailableVerified:false,sourceIdentityVerified:false,statisticalSufficiencyVerified:false,actualEvaluatedWindows:0,modelPromotionAllowed:false,modelEligible:false,alertEligible:false,sharedPublicationAllowed:false,requests:0,databaseWrites:0}
 }
 
 // Leave one admitted window out without admitting overlapping replacements.

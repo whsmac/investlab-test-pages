@@ -88,15 +88,17 @@ export function reviewResearchAdoptionLedger(p,{consent=false,asOf}={}){
    recallChange:average(fresh.filter(z=>z.actualWarningEvent),z=>z.warningChange),
    falsePositiveRateReduction:average(fresh.filter(z=>!z.actualWarningEvent),z=>-z.warningChange)
   };
-  const timing={priorOutcomes,noPriorOutcome,untouched,firstUseEffects,registeredByLock:instant(c.registeredAt)<=instant(e.design.lockedAt),
+  const delayed=current.filter(x=>x.timing==='delayed').map(x=>({anchor:x.anchor,split:x.split}));
+  const timing={delayed,priorOutcomes,noPriorOutcome,untouched,firstUseEffects,registeredByLock:instant(c.registeredAt)<=instant(e.design.lockedAt),
    developmentKnown:result.atLock.n,reuse,holdoutReused:reuse.map(z=>z.anchor)};
   const closed=Date.parse(e.design.holdoutTo+'T00:00:00Z')+86400000<=instant(a.reviewedAt);
-  const timingChecksPassed=timing.registeredByLock&&timing.developmentKnown===development.n&&!reuse.length&&!priorOutcomes.length;
+  const timingChecksPassed=timing.registeredByLock&&timing.developmentKnown===development.n&&!reuse.length&&!priorOutcomes.length&&!delayed.length;
   const reasons=[];
   if(!timing.registeredByLock)reasons.push('late-registration');
   if(timing.developmentKnown!==development.n)reasons.push('late-development');
   if(reuse.length)reasons.push('reuse');
   if(priorOutcomes.length)reasons.push('previously-known-outcome');
+  if(delayed.length)reasons.push('delayed-record');
   if(!closed)reasons.push('open-holdout');
   for(const s of [development,holdout]){
    if(s.n<s.planned)reasons.push(s.split+'-missing');
@@ -106,7 +108,7 @@ export function reviewResearchAdoptionLedger(p,{consent=false,asOf}={}){
   const outcome=!timingChecksPassed||!coverage||!closed||reasons.length?'insufficient':
    effects.some(x=>x.direction==='worse')?'tradeoff-or-worse':
    effects.some(x=>x.direction==='better')?'descriptive-improvement':'no-improvement';
-  attempts.set(a.id,{id:a.id,reviewedAt:a.reviewedAt,designHash:result.designHash,mode:result.mode,ticker:result.ticker,timing,timingChecksPassed,effects,reasons,development,holdout,outcome,coverage,closed,actualVerified:false})
+  attempts.set(a.id,{id:a.id,reviewedAt:a.reviewedAt,designHash:result.designHash,mode:result.mode,ticker:result.ticker,timing,timingChecksPassed,atIssue:result.atIssue,effects,reasons,development,holdout,outcome,coverage,closed,actualVerified:false})
  }
  const events=[],reviewed=new Set();let last=instant(c.registeredAt),latest=null,state='registered',request=null;
  for(const e of p.history){

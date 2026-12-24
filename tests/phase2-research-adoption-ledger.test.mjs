@@ -156,3 +156,27 @@ test('23-84 changed baseline or hypothesis and backdated extension cannot claim 
   target.approvalGranted=true;assert.throws(()=>continuity(a,b));delete target.approvalGranted;
  }
 });
+
+test('23-84 a delayed issue on either side keeps descriptive metrics but blocks timing readiness',()=>{
+ const p=ledger(),e=p.attempts[0].evidence;
+ e.warning.plan.mode='declared-issued';
+ for(const f of e.forecast.forecasts)f.mode='declared-issued';
+ const before=run(p).attempts[0];
+ assert.equal(before.timingChecksPassed,true);
+ assert.equal(before.atIssue[1].maeImprovement,before.holdout.maeImprovement);
+ e.forecast.forecasts[4].recordedAt='2024-01-16T22:00:00.001Z';
+ const a=run(p).attempts[0];
+ assert.equal(a.holdout.n,2);assert.equal(a.atIssue[1].n,1);
+ assert.equal(a.atIssue[1].recallChange,null);assert.equal(a.atIssue[1].maeImprovement,0);
+ assert.equal(a.timingChecksPassed,false);assert.ok(a.reasons.includes('delayed-record'));
+ e.warning.issues[7].recordedAt='2024-01-23T22:00:01Z';
+ const b=run(p).attempts[0];
+ assert.equal(b.atIssue[1].n,0);assert.equal(b.atIssue[1].maeImprovement,null);
+ assert.equal(b.atIssue[1].brierImprovement,null);assert.equal(b.atIssue[0].n,2);
+ assert.deepEqual(b.timing.delayed.map(x=>x.anchor),['2024-01-16','2024-01-23']);
+ assert.equal(b.outcome,'insufficient');
+});
+test('23-218 historical simulations do not populate the issued subset',()=>{
+ const a=run().attempts[0];assert.deepEqual(a.timing.delayed,[]);
+ assert.ok(a.atIssue.every(s=>s.n===0&&s.directionRateImprovement===null));
+});

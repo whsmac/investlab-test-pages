@@ -259,6 +259,20 @@ test('warning cohort UI, missing data, simulation, clear and privacy',async()=>{
   await panel.locator('button').click();
   assert.equal(await panel.locator('[role=status]').textContent(),'');
   assert.equal(await second.isVisible(),true);
+ {
+  const issued=ledger(),e=issued.attempts[0].evidence;
+  e.warning.plan.mode='declared-issued';
+  for(const f of e.forecast.forecasts)f.mode='declared-issued';
+  e.forecast.forecasts[4].recordedAt='2024-01-16T22:00:00.001Z';
+  await p.locator('#wrFile').setInputFiles(file(issued));
+  const timingPanel=p.locator('[data-at-issue-comparison=attempt]');
+  await timingPanel.waitFor({state:'attached',timeout:6000});
+  await attempt.locator(':scope > summary').click();
+  await basis.locator(':scope > summary').click();
+  await timingPanel.locator('summary').click();
+  assert.match(await timingPanel.innerText(),/지연 제외 1건.*개발 · 시각 일치 2.2건.*검증 · 시각 일치 1.2건.*포착률 변화 미산출.*검증 지연 기준일 2024-01-16/s);
+  assert.match(await basis.innerText(),/발행 시각보다 늦은 예측 또는 경보/);
+ }
   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);
  }
  assert.equal(await split.count(),0);

@@ -14,7 +14,7 @@ ADDITIONS = {
     "15": ["fixed-review-read", "market-inflection-history", "market-overview.browser", "model-review.browser"],
     "16": ["phase2-forecast-paired", "forecast-view.browser", "phase2-derivative-evidence", "pattern-research.browser"],
     "19": ["phase2-pattern-experiments", "pattern-advanced-factors.browser", "phase2-pattern-performance", "forecast-view.browser", "forecast-knowledge-case", "pattern-reopen-context", "shared-hypothesis-history-review", "shared-hypothesis-verification-review", "shared-knowledge-demo.browser"],
-    "23-84": ["shared-knowledge-demo.browser", "shared-hypothesis-contribution"],
+    "23-84": ["shared-knowledge-demo.browser", "shared-hypothesis-contribution", "phase2-research-adoption-ledger", "phase2-signal-holdout-contribution", "warning-review.browser"],
     "20-5": ["phase2-pattern-replay"],
     "23-45": ["phase2-move-cluster-audit"],
     "25-50": ["shared-event-research-candidates", "common-alert-review", "institution-publication-events.browser"],
