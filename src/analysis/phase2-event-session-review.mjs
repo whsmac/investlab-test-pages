@@ -137,17 +137,26 @@ export function alignedEventSamples(board,calendar){
 export function followupSince(board,calendar,samples,after){
  if(typeof after!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(after)||after<calendar.from||after>=calendar.limit||
     !Number.isFinite(Date.parse(after))||new Date(after).toISOString().slice(0,10)!==after)return null;
- const events={existing:new Set(),recent:new Set()};
+ const events={existing:new Set(),recent:new Set()},held=new Set(),ready=new Set();
  const periods=board.periods.map(({records,sessions},j)=>{
-  const result={sessions,existing:new Set(),recent:new Set()};
+  const result={sessions,existing:new Set(),recent:new Set(),dueHeld:new Set()};
+  // Unknown targets and blocked future windows cannot be assigned to a past interval.
+  calendar.periods[j].checks.forEach((c,i)=>{
+   if(!c.target||c.target<=after||c.target>calendar.limit||c.state==='aligned'||c.state==='pending')return;
+   result.dueHeld.add(i);
+   held.add(i);
+  });
   for(const i of samples.ready[j]){
    const r=records[i];
    if(r.observation.date<=after)continue;
    const key=r.event.date<=after?'existing':'recent';
    result[key].add(i);
-   events[key].add(i);
+   events[key].add(i);ready.add(i);
   }
   return result;
  });
- return {after,through:calendar.limit,periods,existing:events.existing.size,recent:events.recent.size};
+ const mixed=[...held].filter(i=>ready.has(i)).length;
+ return {after,through:calendar.limit,periods,existing:events.existing.size,recent:events.recent.size,
+  readyOnly:ready.size-mixed,mixed,heldOnly:held.size-mixed,dueEvents:ready.size+held.size-mixed,
+  heldWindows:periods.reduce((n,p)=>n+p.dueHeld.size,0)};
 }

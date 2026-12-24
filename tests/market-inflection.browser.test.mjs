@@ -304,6 +304,17 @@ test('608 custom event period and retrospective observation cutoff remain separa
  await agenda.locator('button').filter({hasText:'확인 필요'}).last().click();
  assert.equal(await board.locator('select').last().inputValue(),'held');
  assert.equal(await board.locator('article').count(),3);
+ await sincePanel.locator('summary').click();
+ await priorDate.fill(declared[20]);
+ assert.match(await sincePanel.locator('[data-due-events]').innerText(),/목표일 도래 사건 3건.*일치와 보류 모두 3건/);
+ await sincePanel.locator('[data-since-group=dueHeld][data-since-period="60"]').click();
+ assert.equal(await board.locator('select').last().inputValue(),'dueHeld');
+ assert.equal(await board.locator('article').count(),3);
+ assert.equal(await board.locator('[data-followup-path]').count(),0);
+ await priorDate.fill(declared[81]);
+ assert.equal(await board.locator('article').count(),2);
+ await priorDate.fill(declared[83]);
+ assert.equal(await board.locator('article').count(),0);
  await loadSessions('NYSE',declared);
  assert.equal(await agenda.textContent(),'');
  assert.equal(await samples.count(),0);

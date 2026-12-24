@@ -801,3 +801,28 @@ test('23-177 session conflict, intervening missing close and stale path all with
  d[1].close=null;
  assert.equal(followupPath(d,record,check),null);
 });
+
+test('23-177 due holds count each event once across horizons and retain only known targets',()=>{
+ const {board,review,dates}=followupSampleFixture();
+ const c=review(dates[10],dates.filter((_,i)=>i!==4));
+ const samples=alignedEventSamples(board,c);
+ const x=followupSince(board,c,samples,dates[0]);
+ assert.deepEqual([x.readyOnly,x.mixed,x.heldOnly,x.dueEvents],[0,3,0,3]);
+ assert.deepEqual(x.periods.map(p=>p.dueHeld.size),[0,2,3,0,0,0]);
+ assert.equal(x.heldWindows,5);
+ const later=followupSince(board,c,samples,dates[3]);
+ assert.deepEqual([later.readyOnly,later.mixed,later.heldOnly,later.dueEvents],[0,0,3,3]);
+ assert.equal(followupSince(board,c,samples,dates[8]).dueEvents,0);
+});
+test('23-177 target at cutoff included once, prior-day targets excluded, unresolved dates remain outside',()=>{
+ const {board,review,dates}=followupSampleFixture();
+ const c=review(dates[5],dates.filter((_,i)=>i!==4));
+ const x=followupSince(board,c,alignedEventSamples(board,c),dates[3]);
+ assert.deepEqual([...x.periods[1].dueHeld],[1]);
+ assert.equal(x.heldWindows,1);
+ assert.equal(x.heldOnly,1);
+ assert.equal(x.dueEvents,1);
+ const short=review(dates[10],dates.slice(0,4));
+ const empty=followupSince(board,short,alignedEventSamples(board,short),dates[3]);
+ assert.equal(empty.dueEvents,0);
+});
