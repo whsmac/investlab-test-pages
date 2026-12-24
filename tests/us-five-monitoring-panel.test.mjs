@@ -143,3 +143,72 @@ test('private display exact row texts are local and clear invalidates a pending 
   f.files=[{size:100,text:async()=>'{broken'}];await f.onchange();assert.equal(out.children.length,0);assert.match(nodes['#storedReleaseStatus'].textContent,/표시할 수 없습니다/);
  }finally{if(previous===undefined)delete globalThis.document;else globalThis.document=previous;}
 });
+
+import {existingReleaseClient,readStoredReleaseDocuments,AUTH_STORAGE,CONFIG_STORAGE} from '../src/ui/phase2-stored-release-server-read.mjs';
+const serverFixture=()=>storedReleaseFixture().map((d,i)=>({...d,document_key:['board_h6_releases_202312_202611','board_h6_releases_20261222_fixture','tff_release_20261216_fixture','tff_release_20261221_fixture'][i]}));
+function serverStub({docs=serverFixture(),users=[{id:'synthetic-owner'},{id:'synthetic-owner'}],errorAt=-1,onQuery=()=>{}}={}){
+ const calls=[];let auth=0,index=0;
+ const client={auth:{getUser:async()=>({data:{user:users[Math.min(auth++,users.length-1)]},error:null})},from(table){
+  calls.push(['from',table]);
+  const q={select(value){calls.push(['select',value]);return q},eq(...args){calls.push(['eq',...args]);return q},like(...args){calls.push(['like',...args]);return q},async limit(n){calls.push(['limit',n]);const position=index++;onQuery(position);return {data:docs[position]===undefined?[]:Array.isArray(docs[position])?docs[position]:[docs[position]],error:position===errorAt?Error('denied'):null}}};
+  return q;
+ }};
+ return {client,calls,authCalls:()=>auth};
+}
+test('authenticated private release reader only queries four existing TEST owner-scoped keys',async()=>{
+ const stub=serverStub();let owner;
+ const model=await readStoredReleaseDocuments(stub.client,{onOwner:id=>{owner=id;}});
+ assert.equal(owner,'synthetic-owner');assert.equal(model.ownerAuthenticated,true);assert.equal(model.modelEligible,false);
+ assert.equal(model.m2.rows.length,17);assert.equal(model.tff.rows.length,8);assert.equal(stub.authCalls(),2);
+ assert.deepEqual(stub.calls.filter(c=>c[0]==='from'),Array(4).fill(['from','investlab_phase2_documents']));
+ assert.deepEqual(stub.calls.filter(c=>c[0]==='eq'&&c[1]==='user_id'),Array(4).fill(['eq','user_id','synthetic-owner']));
+ assert.deepEqual(stub.calls.filter(c=>c[0]==='eq'&&c[1]==='module'),Array(4).fill(['eq','module','research_reference']));
+ assert.deepEqual(stub.calls.filter(c=>c[0]==='eq'&&c[1]==='document_key'),[['eq','document_key','board_h6_releases_202312_202611']]);
+ assert.deepEqual(stub.calls.filter(c=>c[0]==='like').map(c=>c[2]),['board_h6_releases_20261222_','tff_release_20261216_','tff_release_20261221_'].map(p=>p.replaceAll('_','\\_')+'%'));
+ assert.deepEqual(stub.calls.filter(c=>c[0]==='limit'),Array(4).fill(['limit',2]));
+});
+test('server read is fail-closed on anonymous, denied, missing, duplicate, wrong owner/key and changed session',async()=>{
+ for(const user of [null,{id:'synthetic-owner',is_anonymous:true}]){
+  const stub=serverStub({users:[user]});
+  await assert.rejects(readStoredReleaseDocuments(stub.client));assert.equal(stub.calls.length,0);
+ }
+ const changed=serverStub({users:[{id:'synthetic-owner'},{id:'other'}]});
+ await assert.rejects(readStoredReleaseDocuments(changed.client));
+ const blocked=serverStub({errorAt:0});await assert.rejects(readStoredReleaseDocuments(blocked.client));
+ for(const docs of [[],[serverFixture().slice(0,2)],[{...serverFixture()[0],user_id:'other'}],[{...serverFixture()[0],document_key:'unrelated'}],[{...serverFixture()[0],revision:2}]]){
+  const stub=serverStub({docs});await assert.rejects(readStoredReleaseDocuments(stub.client));assert.equal(stub.calls.filter(c=>c[0]==='from').length,1);
+ }
+ let current=true;const stale=serverStub({onQuery:()=>{current=false;}});
+ await assert.rejects(readStoredReleaseDocuments(stale.client,{isCurrent:()=>current}));
+ assert.equal(stale.calls.filter(c=>c[0]==='from').length,1);
+});
+test('existing TEST client requires existing session and publishable key without sign-in or new credentials',async()=>{
+ const good={url:'https://gopofxyezhwpfxbecrxd.supabase.co',key:'sb_publishable_synthetic'};
+ let called=0;
+ const scope=(cfg,session=true)=>({localStorage:{getItem:k=>k===CONFIG_STORAGE?JSON.stringify(cfg):k===AUTH_STORAGE&&session?'synthetic-session':null},
+ supabase:{createClient:(url,key,opts)=>{called++;assert.equal(url,good.url);assert.equal(key,good.key);assert.deepEqual(opts.auth,{storageKey:AUTH_STORAGE,persistSession:true,autoRefreshToken:false,detectSessionInUrl:false});return {synthetic:true};}}});
+ for(const [cfg,session] of [[good,false],[{...good,url:'https://example.invalid'},true],[{...good,key:'sb_secret_fixture'},true]]){
+  await assert.rejects(existingReleaseClient(scope(cfg,session)));
+ }
+ assert.equal(called,0);assert.deepEqual(await existingReleaseClient(scope(good)),{synthetic:true});assert.equal(called,1);
+});
+test('server display clears asynchronously on account change, hidden tab and consent revocation',async()=>{
+ const previous=globalThis.document;globalThis.document={createElement:fakeEl};
+ try{
+  const nodes=Object.fromEntries(['Consent','File','Clear','Status','Result','Server'].map(k=>['#storedRelease'+k,fakeEl(k)]));
+  const events={},scope={addEventListener:(k,fn)=>events[k]=fn,document:{hidden:false,addEventListener:(k,fn)=>events[k]=fn}};
+  let authChange,unsubscribed=0;
+  const model=await reviewStoredReleaseDisplay(storedReleaseFixture());
+  let wait=false,resolve;
+  mountStoredReleaseDisplay({querySelector:k=>nodes[k],open:true,addEventListener:(k,fn)=>events[k]=fn},{scope,
+   loadClient:async()=>({auth:{onAuthStateChange:fn=>{authChange=fn;return {data:{subscription:{unsubscribe(){unsubscribed++;}}}};}}}),
+   readServer:async(_,opts)=>{opts.onOwner('synthetic-owner');if(wait)await new Promise(r=>resolve=r);return {...model,ownerAuthenticated:true};}
+  });
+  const c=nodes['#storedReleaseConsent'],b=nodes['#storedReleaseServer'],out=nodes['#storedReleaseResult'];
+  assert.equal(b.disabled,true);c.checked=true;c.onchange();assert.equal(b.disabled,false);
+  await b.onclick();assert.equal(out.children.length,2);authChange('SIGNED_OUT',null);assert.equal(out.children.length,0);assert.equal(unsubscribed,1);
+  await b.onclick();scope.document.hidden=true;events.visibilitychange();assert.equal(out.children.length,0);scope.document.hidden=false;
+  wait=true;const pending=b.onclick();await Promise.resolve();await Promise.resolve();
+  c.checked=false;c.onchange();resolve();await pending;assert.equal(out.children.length,0);assert.equal(b.disabled,true);
+ }finally{if(previous===undefined)delete globalThis.document;else globalThis.document=previous;}
+});

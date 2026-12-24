@@ -31,6 +31,28 @@ test('overview distinguishes real fixed research from optional fixture prices an
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);
   await page.locator('#storedReleaseConsent').uncheck();
   assert.equal(await page.locator('#storedReleaseResult > section').count(),0);
+  assert.equal(await page.locator('#storedReleaseServer').isDisabled(),true);
+  const synthetic=storedReleaseFixture().map((doc,i)=>({...doc,document_key:['board_h6_releases_202312_202611','board_h6_releases_20261222_fixture','tff_release_20261216_fixture','tff_release_20261221_fixture'][i]}));
+  await page.evaluate(docs=>{
+   localStorage.setItem('investlab_shared_data_connection_v1',JSON.stringify({url:'https://gopofxyezhwpfxbecrxd.supabase.co',key:'sb_publishable_synthetic'}));
+   localStorage.setItem('investlab_shared_data_auth_v1','synthetic');
+   window.syntheticReleaseReads=0;
+   window.supabase={createClient:()=>({
+    auth:{getUser:async()=>({data:{user:{id:'synthetic-owner'}},error:null}),onAuthStateChange:fn=>{window.syntheticReleaseAuth=fn;return {data:{subscription:{unsubscribe(){}}}};}},
+    from:()=>{const query={select:()=>query,eq:()=>query,like:()=>query,limit:async()=>({data:[docs[window.syntheticReleaseReads++]],error:null})};return query;}
+   })};
+  },synthetic);
+  await page.locator('#storedReleaseConsent').check();
+  await page.locator('#storedReleaseServer').click();
+  await page.waitForFunction(()=>document.querySelector('#storedReleaseStatus').textContent.includes('본인 TEST 계정 보관값 대조'));
+  assert.equal(await page.locator('#storedReleaseResult [data-m2-month]').count(),17);
+  assert.equal(await page.locator('#storedReleaseResult [data-tff-contract]').count(),8);
+  assert.equal(await page.evaluate(()=>window.syntheticReleaseReads),4);
+  await page.evaluate(()=>window.syntheticReleaseAuth('SIGNED_OUT',null));
+  assert.equal(await page.locator('#storedReleaseResult > section').count(),0);
+  await page.locator('#storedReleaseConsent').uncheck();
+  await page.evaluate(()=>{localStorage.removeItem('investlab_shared_data_connection_v1');localStorage.removeItem('investlab_shared_data_auth_v1');delete window.supabase;});
+
   await page.locator('#storedReleaseReview summary').click();
  }
  assert.equal(await page.locator('#usFiveRows .us-five-policy').count(),5);
