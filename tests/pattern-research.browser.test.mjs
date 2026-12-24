@@ -3,6 +3,45 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import path from 'node:path';
 import {chromium} from 'playwright';
+import {INDEXES,WINDOWS,HORIZONS,METHODS} from '../src/analysis/index-forward-summary.mjs';
+function syntheticForwardHistory(){
+ const map=(keys,fn)=>Object.fromEntries(keys.map(key=>[key,fn(key)]));
+ const records=Array.from({length:8},(_,i)=>{
+  const day=d=>new Date(Date.UTC(2024,i,1+d)).toISOString().slice(0,10);
+  return {session:day(0),nextSession:day(1),recordedAt:day(0)+'T22:00:00.000Z',macroAvailable:true,
+   series:map(INDEXES,()=>({
+    referenceClose:100+i,
+    forecasts:map(WINDOWS,()=>map(METHODS,()=>map(HORIZONS,h=>({
+     n:24,medianPath:Array.from({length:h},(_,j)=>j/10),frequency:{3:.3,5:.2,10:.1}
+    })))),
+    outcomes:map(HORIZONS,h=>({end:day(h),actualPath:Array.from({length:h},(_,j)=>j/10-i)}))
+   }))};
+ });
+ return {format:'INVESTLAB_INDEX_FORWARD_HISTORY_V1',notificationsEnabled:false,totalRecords:records.length,records};
+}
+async function verifyHistoryCharts(page){
+ await page.locator('#indexHistoryPanelDetails > summary').click({timeout:5000});
+ const path=page.locator('#historyPathChart .event-range');
+ const mae=page.locator('#historyMaeChart .event-range'),risk=page.locator('#historyRiskChart .event-range');
+ const state=()=>page.evaluate(()=>['historyCaseRows','historyCaseInfo','historyTrendInfo'].map(id=>document.getElementById(id).textContent));
+ await path.locator('svg').waitFor({timeout:5000});
+ const before=await state();
+ const bounds=graph=>graph.locator('.event-range-controls input').evaluateAll(ns=>ns.map(n=>n.value));
+ const span=await bounds(risk);
+ assert.deepEqual(span,['2024-01-01','2024-08-01']);
+ await path.getByRole('button',{name:'확대 +',exact:true}).click();
+ assert.ok(await path.getByRole('button',{name:'구간 되돌리기'}).isEnabled());
+ await mae.getByRole('button',{name:'확대 +',exact:true}).click();
+ assert.notDeepEqual(await bounds(mae),span);
+ assert.deepEqual(await bounds(risk),span);
+ assert.deepEqual(await state(),before);
+ await risk.getByRole('button',{name:'확대 +',exact:true}).click();
+ await risk.getByRole('button',{name:'초기 기간'}).click();
+ assert.deepEqual(await bounds(risk),span);
+ await page.locator('#historyIndex').selectOption('SPX');
+ for(const graph of [path,mae,risk])assert.ok(await graph.getByRole('button',{name:'구간 되돌리기'}).isDisabled());
+ await page.locator('#indexHistoryPanelDetails > summary').click();
+}
 const root='https://research.invalid/',site=path.resolve('.');
 const rows=[];let p=100,d=new Date('2018-01-01T00:00:00Z');
 for(let i=0;i<2400;i++){while([0,6].includes(d.getUTCDay()))d.setUTCDate(d.getUTCDate()+1);p*=1+[.01,-.005,.02,-.01,.005,-.04,.02,.01,.003,-.01][i%10];rows.push({date:d.toISOString().slice(0,10),close:p,open:p*.99,high:p*1.01,low:p*.98});d.setUTCDate(d.getUTCDate()+1);}
@@ -11,9 +50,11 @@ test('research page loads public fixture, changes horizons, suppresses unavailab
  const b=await chromium.launch();try{for(const width of [1280,390,320]){
  const c=await b.newContext({viewport:{width,height:850}});try{
  await c.route('**/*',async r=>{const u=new URL(r.request().url());if(u.origin!==new URL(root).origin)return r.abort();const f=path.resolve(site,u.pathname.slice(1));if(!f.startsWith(site+path.sep))return r.abort();try{return r.fulfill({body:await readFile(f),contentType:f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8'});}catch{return r.fulfill({status:404,body:'not found'});}});
+ if(width===390)await c.route('**/research/index-forward-history.json',r=>r.fulfill({json:syntheticForwardHistory()}));
  const page=await c.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto(root+'pattern-research.html');await page.waitForFunction(()=>document.getElementById('researchPanel-formation').hasAttribute('data-research-inactive'));assert.equal(await page.locator('#researchTab-explore').getAttribute('aria-selected'),'true');assert.equal(await page.locator('#researchPanel-explore').isVisible(),true);assert.equal(await page.locator('#researchPanel-formation').isHidden(),true);assert.match(await page.locator('#researchRoleDistinction').textContent(),/패턴 발견·형성 원인·이후 흐름·이탈 원인/);assert.equal(await page.locator('#researchRoleDistinction a').getAttribute('href'),'market-research-overview.html');
  if(width===390){
   await page.locator('#researchOpsView').click();
+  await verifyHistoryCharts(page);
   await page.locator('#lcSample').click({timeout:5000});
   await page.locator('#lcProfile').selectOption('20/20/10');
   await page.locator('#lcRun').click();
