@@ -114,13 +114,13 @@ async function inlineEntry(p,width,page){
  assert.equal(await body.inputValue(),value);
  await body.dispatchEvent('compositionend');await add.tap();
  assert.equal(await body.inputValue(),'');
- assert.equal(await dialog.locator('section details p').textContent(),value);
+ assert.equal(await dialog.locator('[data-records-section] details p').textContent(),value);
  assert.equal(await dialog.locator('svg').count(),0);
  assert.equal(await save.isDisabled(),true);
  assert.ok(await dialog.evaluate(d=>d.scrollWidth<=d.clientWidth+1));
  const guard=()=>p.evaluate(()=>{const e=new Event('beforeunload',{cancelable:true});window.dispatchEvent(e);return e.defaultPrevented;});
  assert.equal(await guard(),true);
- await dialog.locator('section input').check();
+ await dialog.locator('[data-records-consent]').check();
  if(width===390&&page==='market-research-overview.html'){
   const [download]=await Promise.all([p.waitForEvent('download'),save.tap()]);
   const raw=await readFile(await download.path());
@@ -240,7 +240,7 @@ test('inline research attaches local photos after consent and never places pixel
   await body.fill('사진 없는 다른 글');await dialog.locator('[data-add]').tap();
   assert.equal(await dialog.locator('[data-list] details').count(),2);
   assert.equal(await dialog.locator('[data-list] details').first().locator('canvas').count(),0);
-  await dialog.locator('section input').check();
+  await dialog.locator('[data-records-consent]').check();
   const [dl]=await Promise.all([p.waitForEvent('download'),dialog.locator('[data-download]').tap()]);
   const raw=(await readFile(await dl.path())).toString();
   assert.doesNotMatch(raw,/local-only\.png|delayed\.png|data:image|base64|사진 2장/);

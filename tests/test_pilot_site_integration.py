@@ -74,6 +74,53 @@ class PilotSiteIntegrationTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "Unsupported"):
                 check_transitive_modules(root, "a.mjs")
 
+    def test_pdf_directory_url_is_specific_optional_resource_not_a_missing_module(self):
+        from scripts.validate_yahoo_test_site_preview import check_transitive_modules, pdf_runtime_assets
+        with tempfile.TemporaryDirectory() as work:
+            root = Path(work)
+            loader = root / "src/ledger/pilot-pdf-reader.mjs"
+            loader.parent.mkdir(parents=True)
+            loader.write_text("const root=new URL('../../vendor/pdfjs/',import.meta.url);")
+            self.assertEqual(check_transitive_modules(root, "src/ledger/pilot-pdf-reader.mjs"), 1)
+            self.assertEqual(pdf_runtime_assets(root), "not-staged")
+            with self.assertRaisesRegex(ValueError, "required but not staged"):
+                pdf_runtime_assets(root, required=True)
+            # A static import of the same directory is still invalid.
+            loader.write_text("import {x} from '../../vendor/pdfjs/';")
+            with self.assertRaisesRegex(ValueError, "Broken transitive"):
+                check_transitive_modules(root, "src/ledger/pilot-pdf-reader.mjs")
+            # Other source URLs are not exempted.
+            other = loader.with_name("other.mjs")
+            other.write_text("const root=new URL('../../vendor/pdfjs/',import.meta.url);")
+            with self.assertRaisesRegex(ValueError, "Broken transitive"):
+                check_transitive_modules(root, "src/ledger/other.mjs")
+            loader.write_text("const root=new URL('../../vendor/pdfjs/',import.meta.url); import {x} from './missing.mjs';")
+            with self.assertRaisesRegex(ValueError, "Broken transitive"):
+                check_transitive_modules(root, "src/ledger/pilot-pdf-reader.mjs")
+
+    def test_pdf_runtime_partial_and_unsafe_staging_fails_closed(self):
+        from scripts.validate_yahoo_test_site_preview import pdf_runtime_assets
+        with tempfile.TemporaryDirectory() as work:
+            root = Path(work)
+            runtime = root / "vendor/pdfjs"
+            runtime.mkdir(parents=True)
+            with self.assertRaisesRegex(ValueError, "Incomplete PDF runtime"):
+                pdf_runtime_assets(root)
+            # Dummy bytes are completeness-only fixtures; actual engine runs in browser CI.
+            for filename in ("pdf.mjs", "pdf.worker.mjs", "LICENSE"):
+                (runtime / filename).write_bytes(b"x" * (100001 if filename.endswith(".mjs") else 1))
+            for name, filename in (("cmaps", "test.bcmap"), ("standard_fonts", "test.pfb"), ("wasm", "test.wasm")):
+                folder = runtime / name
+                folder.mkdir()
+                (folder / filename).write_bytes(b"x")
+            self.assertEqual(pdf_runtime_assets(root, required=True), "assets-staged")
+            (runtime / "wasm/test.wasm").unlink()
+            with self.assertRaisesRegex(ValueError, "Incomplete PDF runtime asset directory"):
+                pdf_runtime_assets(root)
+            (runtime / "wasm/test.wasm").symlink_to(runtime / "LICENSE")
+            with self.assertRaisesRegex(ValueError, "Unsafe PDF runtime asset"):
+                pdf_runtime_assets(root)
+
 
 if __name__ == "__main__":
     unittest.main()

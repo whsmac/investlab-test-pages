@@ -30,6 +30,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Stage existing pinned same-origin PDF runtime for disposable candidate
+        run: |
+          npm install --no-save --no-package-lock playwright@1.56.1 pdfjs-dist@6.5.438
+          python scripts/stage_pdf_runtime.py node_modules/pdfjs-dist vendor/pdfjs
+          python -m unittest tests.test_pilot_site_integration tests.test_price_yahoo_preview_validation
       - name: Assemble disposable site using synthetic price fixtures and actual reviewed SEC asset
         run: |
           python - <<'PY'
@@ -48,12 +53,11 @@ jobs:
           PY
           python -m scripts.stage_yahoo_test_pages_asset --source "$RUNNER_TEMP/synthetic-browser-only-prices.json" --directory "$RUNNER_TEMP/pilot-staged"
           python -m scripts.assemble_yahoo_test_site_preview --repo . --staging "$RUNNER_TEMP/pilot-staged" --output "$RUNNER_TEMP/pilot-site"
-          python -m scripts.validate_yahoo_test_site_preview --site "$RUNNER_TEMP/pilot-site"
+          python -m scripts.validate_yahoo_test_site_preview --site "$RUNNER_TEMP/pilot-site" --require-pdf-runtime
       - name: Install browser test dependency
         run: |
-          npm install --no-save --no-package-lock playwright@1.56.1
           npx playwright install --with-deps chromium
       - name: Offline desktop and mobile browser smoke (network blocked)
         env:
           INVESTLAB_TEST_SITE: ${{ runner.temp }}/pilot-site
-        run: node --test tests/test-pilot-browser-smoke.mjs
+        run: node --test tests/test-pilot-browser-smoke.mjs tests/knowledge-pdf-excerpt.browser.test.mjs

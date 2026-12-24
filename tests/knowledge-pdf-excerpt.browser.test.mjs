@@ -15,7 +15,7 @@ function fixture(){
  return Buffer.from(s);
 }
 test('390px attached PDF explicit page excerpt, blank-page refusal and no upload or automatic storage',async()=>{
- const root=process.cwd(),requests=[];
+ const root=path.resolve(process.env.INVESTLAB_TEST_SITE??process.cwd()),requests=[];
  const contentType={'.html':'text/html; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json','.wasm':'application/wasm'};
  const server=createServer(async(req,res)=>{
   const url=new URL(req.url,'http://localhost');requests.push({method:req.method,url:req.url});
@@ -37,7 +37,7 @@ test('390px attached PDF explicit page excerpt, blank-page refusal and no upload
    await picker.getByRole('button',{name:'선택 페이지 읽기'}).click();await p.waitForFunction(()=>document.getElementById('privatePdfExcerptStatus').textContent.includes('선택 텍스트 확인'),null,{timeout:30000});
    assert.match(await preview.inputValue(),/SECOND PAGE SYNTHETIC/);assert.doesNotMatch(await preview.inputValue(),/FIRST PAGE/);assert.equal(await body.inputValue(),original);
    await picker.getByLabel('PDF 페이지',{exact:true}).fill('3');await picker.getByRole('button',{name:'선택 페이지 읽기'}).click();await p.waitForFunction(()=>document.getElementById('privatePdfExcerptStatus').textContent.includes('텍스트층 없음'),null,{timeout:30000});
-   assert.equal(await body.inputValue(),original);assert.equal(await picker.getByRole('button',{name:'선택 발췌문 본문에 추가'}).isDisabled(),true);
+   assert.equal(await body.inputValue(),original);assert.equal(await picker.locator('#privatePdfExcerptMove').isHidden(),true);assert.equal(await picker.locator('#privatePdfExcerptMove').isDisabled(),true);
    await picker.getByLabel('PDF 페이지',{exact:true}).fill('1');await picker.getByRole('button',{name:'선택 페이지 읽기'}).click();await p.waitForFunction(()=>document.getElementById('privatePdfExcerptStatus').textContent.includes('선택 텍스트 확인'),null,{timeout:30000});
    await picker.getByRole('button',{name:'선택 발췌문 본문에 추가'}).click();assert.match(await body.inputValue(),/1페이지 · 1~1행/);assert.match(await body.inputValue(),/PDF \| FIRST PAGE SYNTHETIC/);assert.doesNotMatch(await body.inputValue(),/SECOND PAGE/);
    assert.equal(await p.locator('#results article').count(),0);

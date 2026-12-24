@@ -13,10 +13,10 @@ export function mountKnowledgePdf(body,detail,isBusy,onChange=()=>{}){
  const list=el('div'),forget=btn('등록 전 PDF 선택 해제');
  box.append(label,file,status,list,forget);body.after(box);
  const saved=new Map();let pending=[],generation=0,loading=false,detailEpoch=0;
- const excerpt=el('section');excerpt.id='privatePdfExcerpt';excerpt.hidden=true;
+ const excerpt=el('div');excerpt.id='privatePdfExcerpt';excerpt.setAttribute('role','group');excerpt.setAttribute('aria-label','PDF 페이지 발췌');excerpt.hidden=true;
  const numbered=(name,max)=>{const n=el('input');n.type='number';n.min='1';n.max=String(max);n.step='1';n.value='1';n.setAttribute('aria-label',name);n.style.maxWidth='120px';const label=el('label',name+' ');label.append(n);return [label,n];};
  const [pageLabel,page]=numbered('PDF 페이지',PDF_EXCERPT_MAX_PAGE),[fromLabel,from]=numbered('발췌 시작 행',10000),[toLabel,to]=numbered('발췌 종료 행',10000);
- const read=btn('선택 페이지 읽기'),move=btn('선택 발췌문 본문에 추가'),close=btn('발췌 닫기');
+ const read=btn('선택 페이지 읽기'),move=btn('선택 발췌문 본문에 추가'),close=btn('발췌 닫기');move.id='privatePdfExcerptMove';move.disabled=true;
  const desc=el('p'),preview=el('textarea');preview.readOnly=true;preview.rows=7;preview.style.width='100%';preview.style.boxSizing='border-box';preview.setAttribute('aria-label','PDF 선택 발췌 미리보기');
  const message=el('p'),range=el('div');message.id='privatePdfExcerptStatus';message.setAttribute('role','status');range.append(fromLabel,toLabel,preview,move);range.hidden=true;
  excerpt.append(desc,pageLabel,read,message,range,close);box.append(excerpt);
@@ -29,7 +29,7 @@ export function mountKnowledgePdf(body,detail,isBusy,onChange=()=>{}){
   try{const part=researchPdfExcerpt(body.value,selected.meta,result,from.valueAsNumber,to.valueAsNumber);preview.value=part.excerpt;move.disabled=false;message.textContent='선택 텍스트 확인 · 아직 미등록';}catch(e){message.textContent=e.message;}
  }
  page.oninput=()=>{cancelRead();reading=false;result=null;range.hidden=true;preview.value='';move.disabled=true;read.disabled=false;message.textContent='페이지를 다시 읽으세요.';};
- read.onclick=async()=>{if(!validExcerpt(selected)||reading)return;const p=selected,token=++readEpoch,chosen=page.valueAsNumber;controller=new AbortController();const signal=controller.signal;reading=true;read.disabled=true;range.hidden=true;preview.value='';result=null;message.textContent='로컬 PDF 판독 중';
+ read.onclick=async()=>{if(!validExcerpt(selected)||reading)return;const p=selected,token=++readEpoch,chosen=page.valueAsNumber;controller=new AbortController();const signal=controller.signal;reading=true;read.disabled=true;range.hidden=true;preview.value='';move.disabled=true;result=null;message.textContent='로컬 PDF 판독 중';
   const active=()=>token===readEpoch&&validExcerpt(p)&&page.valueAsNumber===chosen;
   try{const next=await readResearchPdfPage(p.file,chosen,{active,signal});if(!active())return;result=next;from.max=to.max=String(next.lines.length);from.value='1';to.value=String(Math.min(5,next.lines.length));range.hidden=false;refreshRange();}
   catch(e){if(active())message.textContent=e.message||'PDF 페이지를 읽지 못했습니다.';}

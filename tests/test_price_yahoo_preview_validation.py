@@ -16,7 +16,11 @@ class TestYahooPreviewValidation(unittest.TestCase):
             "src/market/yahoo-chart-freshness.mjs",
             "src/market/read-yahoo-test-company-map.mjs",
             "src/market/read-test-price-snapshot.mjs",
-            "src/market/review-yahoo-test-browser.mjs",
+            "src/market/review-yahoo-test-browser.mjs", "investment-strategy-tracker.html",
+            "src/ui/pilot-strategy-tracker-page.mjs", "src/strategy/strategy-tracker-storage.mjs",
+            "src/ui/pilot-strategy-start-panel.mjs", "src/ui/pilot-investment-performance-page.mjs",
+            "my-portfolio.html", "investment-performance.html", "virtual-trade-simulator.html",
+            "company-investment-analysis.html", "pilot-ledger.html", "data-management.html",
         ):
             file = root / path
             file.parent.mkdir(parents=True, exist_ok=True)
@@ -29,6 +33,18 @@ class TestYahooPreviewValidation(unittest.TestCase):
         (root / "market-trends.html").write_text(
             'import {read} from "./src/market/load-published-yahoo-review.mjs";',
             encoding="utf-8")
+        # Restore the current tracker/simulator navigation contract in this minimal fixture.
+        for name in ("index.html", "my-portfolio.html", "investment-performance.html",
+                     "virtual-trade-simulator.html", "company-investment-analysis.html",
+                     "market-trends.html", "pilot-ledger.html", "data-management.html"):
+            page = root / name
+            page.write_text(page.read_text(encoding="utf-8") +
+                            ' <a href="./investment-strategy-tracker.html">전략 추적</a>', encoding="utf-8")
+        (root / "virtual-trade-simulator.html").write_text(
+            (root / "virtual-trade-simulator.html").read_text(encoding="utf-8") +
+            ' <button id="startTrackOpen">시작</button> wireStrategyStart(', encoding="utf-8")
+        (root / "investment-strategy-tracker.html").write_text(
+            '<script type="module" src="./src/ui/pilot-strategy-tracker-page.mjs"></script>', encoding="utf-8")
         (root / "test-yahoo-price-review.html").write_text(
             'import {a} from "./src/market/load-published-yahoo-review.mjs"; '
             'loadPublishedYahooReview({origin:location.href}); '
@@ -61,7 +77,7 @@ class TestYahooPreviewValidation(unittest.TestCase):
             today=date.today()
             sources={ticker:{"status":"ok","currency":"USD","price_basis":"unadjusted_close",
                 "observations":[{"trading_date":today.isoformat(),"close_price":"50.25"}]}
-                for ticker in ("BITU","TQQQ","USD")}
+                for ticker in ("BITU","TQQQ","USD","QLD")}
             asset=root / "data/portfolio-etf-quotes.json"
             asset.write_text(json.dumps(build_snapshot(sources,today=today)))
             self.assertTrue(validate_preview(root)["checks_passed"])
@@ -75,7 +91,7 @@ class TestYahooPreviewValidation(unittest.TestCase):
             today=date.today()
             sources={ticker:{"status":"ok","currency":"USD","price_basis":"unadjusted_close",
                 "observations":[{"trading_date":today.isoformat(),"close_price":"50"}]}
-                for ticker in ("BITU","TQQQ","USD")}
+                for ticker in ("BITU","TQQQ","USD","QLD")}
             payload=build_snapshot(sources,today=today)
             payload["quotes"][0]["owner_id"]="private-account-id"
             (root / "data/portfolio-etf-quotes.json").write_text(json.dumps(payload))
@@ -86,7 +102,11 @@ class TestYahooPreviewValidation(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             self.prepare(root)
-            self.assertTrue(validate_preview(root)["checks_passed"])
+            result = validate_preview(root)
+            self.assertTrue(result["checks_passed"])
+            self.assertEqual(result["pdf_runtime_assets"], "not-staged")
+            with self.assertRaisesRegex(ValueError, "required but not staged"):
+                validate_preview(root, require_pdf_runtime=True)
 
     def test_unsorted_tickers_are_accepted_without_changing_data(self):
         with tempfile.TemporaryDirectory() as tmp:

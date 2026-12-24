@@ -27,17 +27,17 @@ export function attachInlineResearch(trigger){
    <label>빈 입력란에 작성내용 복원<input type="file" accept=".json,application/json" disabled></label>
    <p role="status"></p>
   </details>
-  <section hidden>
+  <section data-records-section hidden>
    <h3>이 화면에서 등록한 글</h3>
    <div data-list></div>
    <p>등록한 글 전체를 암호화하지 않은 파일로 저장합니다. 사진과 PDF 원본은 제외됩니다. 지식센터의 비어 있는 탭에서 복원할 수 있습니다.</p>
-   <label><input type="checkbox" autocomplete="off"> 원문 전체 저장에 동의합니다</label>
+   <label><input type="checkbox" data-records-consent autocomplete="off"> 원문 전체 저장에 동의합니다</label>
    <button type="button" data-download disabled>등록한 글 저장</button>
   </section>
   <button type="button" data-clear>작성 중인 글과 등록한 글 모두 지우기</button>`;
  const get=s=>dialog.querySelector(s);
  const body=get('textarea'),status=get('[role=status]'),list=get('[data-list]');
- const consent=get('section input'),download=get('[data-download]');
+ const recordsSection=get('[data-records-section]'),consent=get('[data-records-consent]'),download=get('[data-download]');
  function downloadFile(raw,name){
    const url=URL.createObjectURL(new Blob([raw],{type:'application/json'}));
    const link=document.createElement('a');
@@ -95,7 +95,7 @@ export function attachInlineResearch(trigger){
  const clear=(discard=true)=>{
   records=[];body.value='';photos.clear();pdf.clear();
   const erased=!discard||session.discard();composing=false;status.textContent='';
-  list.replaceChildren();get('section').hidden=true;reset();return erased;
+  list.replaceChildren();recordsSection.hidden=true;reset();return erased;
  };
  trigger.setAttribute('aria-haspopup','dialog');
  trigger.onclick=()=>{
@@ -114,7 +114,7 @@ export function attachInlineResearch(trigger){
    const record=records.at(-1),entry=document.createElement('details');
    const title=document.createElement('summary'),text=document.createElement('p');
    title.textContent=record.title;text.textContent=record.body;
-   entry.append(title,text);if(photos.register(record)){const area=document.createElement('div');area.dataset.researchPhotos='';entry.append(area);photos.renderFor(record,area);}pdf.register(record);const pdfArea=document.createElement('div');entry.append(pdfArea);pdf.renderFor(record,pdfArea,()=>dialog.open&&entry.isConnected);list.prepend(entry);get('section').hidden=false;
+   entry.append(title,text);if(photos.register(record)){const area=document.createElement('div');area.dataset.researchPhotos='';entry.append(area);photos.renderFor(record,area);}pdf.register(record);const pdfArea=document.createElement('div');entry.append(pdfArea);pdf.renderFor(record,pdfArea,()=>dialog.open&&entry.isConnected);list.prepend(entry);recordsSection.hidden=false;
    body.value='';const erased=session.finish();reset();status.textContent=records.length+'건 등록 · 미검증 · 서버 전송 없음'+(erased?'':' · 임시 저장본 삭제 실패');
   }catch(error){status.textContent=error.message;}
  };

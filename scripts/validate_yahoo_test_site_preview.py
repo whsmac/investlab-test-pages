@@ -27,6 +27,36 @@ REQUIRED = (
 EXPECTED = {"MSFT", "GOOGL", "AMZN", "META", "TSLA"}
 
 
+def pdf_runtime_assets(site: Path, *, required=False):
+    """PDF.js is a separately staged, optional same-origin runtime, not a JS module directory.
+    A completely absent runtime is allowed for ordinary previews (the UI reports unavailable);
+    a partial or unsafe runtime is never allowed. Candidate PDF checks require the real staging.
+    This is an asset completeness check, not proof of executable correctness or version.
+    """
+    root = site / "vendor" / "pdfjs"
+    if root.is_symlink() or root.parent.is_symlink():
+        raise ValueError("Unsafe PDF runtime path")
+    if not root.exists():
+        if required:
+            raise ValueError("PDF runtime assets required but not staged")
+        return "not-staged"
+    if not root.is_dir():
+        raise ValueError("PDF runtime path must be a directory")
+    for name, minimum in (("pdf.mjs", 100001), ("pdf.worker.mjs", 100001), ("LICENSE", 1)):
+        f = root / name
+        if f.is_symlink() or not f.is_file() or f.stat().st_size < minimum:
+            raise ValueError("Incomplete PDF runtime asset: " + name)
+    for name, extensions in (("cmaps", {".bcmap"}), ("standard_fonts", {".pfb", ".ttf", ".otf"}), ("wasm", {".wasm"})):
+        folder = root / name
+        if folder.is_symlink() or not folder.is_dir():
+            raise ValueError("Incomplete PDF runtime asset directory: " + name)
+        if any(item.is_symlink() for item in folder.iterdir()):
+            raise ValueError("Unsafe PDF runtime asset: " + name)
+        if not any(item.is_file() and item.suffix in extensions and item.stat().st_size > 0 for item in folder.iterdir()):
+            raise ValueError("Incomplete PDF runtime asset directory: " + name)
+    return "assets-staged"
+
+
 def check_transitive_modules(site: Path, entry: str):
     """Reject missing or out-of-bundle dependencies imported by TEST ES modules."""
     visited = set()
@@ -42,13 +72,13 @@ def check_transitive_modules(site: Path, entry: str):
         if source.suffix not in {".html", ".js", ".mjs"}:
             continue
         content = source.read_text(encoding="utf-8")
-        specifiers = re.findall(r"""from\s+["'](\.{1,2}/[^"']+)["']""", content)
-        specifiers += re.findall(r"""new\s+URL\(\s*["'](\.{1,2}/[^"']+)["']\s*,\s*import\.meta\.url\s*\)""", content)
+        specifiers = [(p, False) for p in re.findall(r"""from\s+["'](\.{1,2}/[^"']+)["']""", content)]
+        specifiers += [(p, True) for p in re.findall(r"""new\s+URL\(\s*["'](\.{1,2}/[^"']+)["']\s*,\s*import\.meta\.url\s*\)""", content)]
         if source.suffix == ".html":
             for script_src in re.findall(r"""<script\b[^>]*\bsrc=["']([^"']+)["']""", content, flags=re.IGNORECASE):
                 if not re.match(r"^(?:https?:)?//", script_src):
-                    specifiers.append(script_src if script_src.startswith(("./", "../")) else "./" + script_src)
-        for specifier in specifiers:
+                    specifiers.append((script_src if script_src.startswith(("./", "../")) else "./" + script_src, False))
+        for specifier, is_url in specifiers:
             # Only an explicit safe cache-version query is supported.
             import_path, separator, query = specifier.partition("?")
             if separator and not re.fullmatch(r"v=[A-Za-z0-9._-]{1,80}", query):
@@ -60,13 +90,19 @@ def check_transitive_modules(site: Path, entry: str):
                 target_relative = target.relative_to(site.resolve())
             except ValueError as error:
                 raise ValueError("Module import escapes TEST site: " + specifier) from error
+            # Exactly this existing loader's directory URL resolves additional runtime files
+            # only on explicit PDF reading; it is not a general allowance for missing imports.
+            if (is_url and relative.as_posix() == "src/ledger/pilot-pdf-reader.mjs"
+                    and specifier == "../../vendor/pdfjs/" and target_relative.as_posix() == "vendor/pdfjs"):
+                pdf_runtime_assets(site)
+                continue
             if not target.is_file():
                 raise ValueError("Broken transitive module import: " + relative.as_posix() + " -> " + specifier)
             pending.append(target_relative)
     return len(visited)
 
 
-def validate_preview(site: Path):
+def validate_preview(site: Path, *, require_pdf_runtime=False):
     missing = [name for name in REQUIRED if not (site / name).is_file()]
     if missing:
         raise ValueError("Missing preview files: " + ", ".join(missing))
@@ -81,6 +117,7 @@ def validate_preview(site: Path):
             continue
         if not public_asset(relative):
             raise ValueError("Unexpected non-public preview file: " + relative.as_posix())
+    pdf_assets = pdf_runtime_assets(site, required=require_pdf_runtime)
     history = site / "data/portfolio-public-history.json"
     if history.exists():
         if history.is_symlink() or history.stat().st_size > 2_000_000:
@@ -318,14 +355,16 @@ def validate_preview(site: Path):
             "published": False, "database_writes": 0,
             "rows": data["row_count"], "tickers": sorted(tickers),
             "json_sha256": hashlib.sha256((site / "data/yahoo-public-review.json").read_bytes()).hexdigest(),
-            "local_module_imports_checked": checked_modules}
+            "local_module_imports_checked": checked_modules,
+            "pdf_runtime_assets": pdf_assets}
 
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--site", type=Path, required=True)
+    parser.add_argument("--require-pdf-runtime", action="store_true", help="Require separately staged PDF.js assets")
     args = parser.parse_args()
-    print(json.dumps(validate_preview(args.site), ensure_ascii=False))
+    print(json.dumps(validate_preview(args.site, require_pdf_runtime=args.require_pdf_runtime), ensure_ascii=False))
 
 
 if __name__ == "__main__":
