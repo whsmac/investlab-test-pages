@@ -172,3 +172,7 @@ dialog.phase2-inline-research{
 #fixedCohort button{margin:4px}
 #fixedCohort select{display:block;width:100%}
 #fixedCaseRows tr:focus{outline:2px solid currentColor;outline-offset:-2px}
+.phase2-finder .phase2-fields-only{grid-column:1/-1}
+.phase2-finder .phase2-fields-only[aria-pressed=true]{background:#b8e2ff;color:#102234}
+.phase2-finder .phase2-finder-list button[data-field]{border-left:4px solid #92c8ff}
+.phase2-finder .phase2-fields-only[hidden]{display:none}

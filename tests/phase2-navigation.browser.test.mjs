@@ -145,6 +145,40 @@ test('seven actual navigation destinations, active label, touch size and legacy 
  await finder.waitFor({state:'detached'});
  assert.ok(await openFinder.evaluate(n=>n===document.activeElement));
  assert.deepEqual(await navState(),prior);
+ // Input navigation must not click, change selections, or expose typed values.
+ const inputs=()=>content.locator('select,input,textarea').evaluateAll(ns=>ns.map(n=>n.value));
+ const originalValues=await inputs();
+ await openFinder.click();
+ const only=finder.locator('.phase2-fields-only');
+ if(await only.isVisible()){
+  await only.click();
+  assert.equal(await only.getAttribute('aria-pressed'),'true');
+  assert.ok(await hits.count()>0,file);
+  assert.ok(await hits.evaluateAll(ns=>ns.every(n=>{
+   const el=document.getElementById(n.dataset.field);
+   return el?.matches('select,textarea,input[type=date],input[type=search]')&&!el.matches(':disabled,[readonly]')&&el.getClientRects().length;
+  })),file);
+  await field.press('ArrowDown');await hits.first().press('End');
+  assert.ok(await hits.last().evaluate(n=>n===document.activeElement));
+  await hits.last().press('Home');await hits.first().press('ArrowUp');
+  assert.ok(await field.evaluate(n=>n===document.activeElement));
+  const firstId=await hits.first().getAttribute('data-field');
+  if(file==='knowledge-center.html'){
+   await field.fill('간편등록 연구내용');
+   assert.equal(await hits.count(),1);
+   await field.press('Enter');
+   assert.equal(await p.evaluate(()=>document.activeElement.id),'quickDraftBody');
+  }else{
+   if(width===320)await hits.first().tap();else await hits.first().click();
+   assert.equal(await p.evaluate(()=>document.activeElement.id),firstId);
+  }
+  assert.equal(await finder.count(),0);
+ }else{
+  assert.equal(await finder.locator('button[data-field]').count(),0);
+  await field.press('Escape');await finder.waitFor({state:'detached'});
+ }
+ assert.deepEqual(await inputs(),originalValues,file);
+ assert.deepEqual(await navState(),prior,file);
  // Common alert entry uses the same synthetic controller on every actual module.
  const before=await p.evaluate(()=>JSON.stringify([Object.entries(localStorage).sort(),Object.entries(sessionStorage).sort()]));
  const destinationsByPage={
