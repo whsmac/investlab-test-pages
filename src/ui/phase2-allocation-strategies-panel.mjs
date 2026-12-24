@@ -6,6 +6,7 @@ import {drawTrackerChart,updateTrackerHistoricalEvents} from './pilot-tracker-ch
 import {readLongHistoricalEvents,openLongHistoricalEvent,subscribeLongHistoricalEvents} from './phase2-long-price-context.mjs';
 import {rankStrategyOutcomes} from '../simulator/strategy-outcome-ranking.mjs';
 import {replayAllocationBlocks,replayAllocation,replayAllocationPeriods,allocationTradeoff,replayReferenceIndexRows} from '../analysis/phase2-allocation-replay.mjs';
+import {replayPriceCycles} from '../analysis/phase2-price-cycle-allocation.mjs';
 import {compareAllocationThresholds,describeMixedAllocation,describeCashReserveFormation,RISK_STATES} from '../analysis/phase2-allocation-strategies.mjs';
 import {PATH_ASSETS,PATH_SCENARIOS,portfolioPathMonths} from '../analysis/phase2-portfolio-paths.mjs';
 import {readPortfolioPathInputs} from './phase2-portfolio-paths-panel.mjs';
@@ -131,17 +132,19 @@ const out=add(replay,'div');out.id='arOutput';out.setAttribute('role','status');
 let generation=0,refreshReplayEventOverlay=null;
 subscribeLongHistoricalEvents(()=>refreshReplayEventOverlay?.());
 function invalidateReplay(event){
- if(event&&!sharedAllocationInputs.has(event.target.id)&&![file,date,term].includes(event.target))return;
+ if(event&&!sharedAllocationInputs.has(event.target.id)&&![file,date,term,cycleEvery].includes(event.target))return;
  generation++;refreshReplayEventOverlay=null;out.replaceChildren();
 }
 for(const event of ['input','change'])$('portfolioPaths').addEventListener(event,invalidateReplay);
-for(const id of ['lsClear','ppClear','asClear'])$(id).addEventListener('click',()=>{invalidateReplay();file.value='';date.value='';term.value='3';});
+for(const id of ['lsClear','ppClear','asClear'])$(id).addEventListener('click',()=>{invalidateReplay();file.value='';date.value='';term.value='3';cycleEvery.value='60';});
 run.onclick=()=>calculateReplay(false);
 allPeriods.onclick=()=>calculateReplay(true);
 const blocksButton=document.createElement('button');
 blocksButton.id='arBlocks';blocksButton.type='button';blocksButton.textContent='선택 기간을 반복해 비교';
 allPeriods.after(blocksButton);
 blocksButton.onclick=()=>calculateReplay('blocks');
+const cycleSettings=add(replay,'div');out.before(cycleSettings);const cycleEvery=add(add(cycleSettings,'label','장기 연속 전략 재배분 주기 '),'select');cycleEvery.id='arCycleEvery';for(const n of [20,60,120,240])add(cycleEvery,'option',n+'관측일').value=String(n);cycleEvery.value='60';const cyclesButton=add(cycleSettings,'button','실제 가격 주기 연속 비교');cyclesButton.type='button';cyclesButton.id='arCycles';cyclesButton.onclick=()=>calculateReplay('cycles');
+add(cycleSettings,'p','시작 관측일부터 게시 기준일까지 연속 운용합니다. 비교 기간 선택과 별개입니다. 나스닥100 고점 대비 20% 이상 하락 후 같은 고점 회복 여부를 사후 구분합니다. 실제 거래시점·경제 국면·예측 성과를 뜻하지 않습니다.');
 async function calculateReplay(all){
  invalidateReplay();
  const current=generation;
@@ -155,6 +158,7 @@ async function calculateReplay(all){
   const content=await f.text();
   if(current!==generation)return;
   const history=JSON.parse(content);
+  if(all==='cycles')return renderPriceCycles(out,replayPriceCycles(history,input,settings,fee,Number(cycleEvery.value)),history,current);
   if(all==='blocks')return renderBlocks(out,replayAllocationBlocks(history,input,settings,fee),input);
   if(all)return renderPeriods(out,replayAllocationPeriods(history,input,settings,fee),input,fee);
   const r=replayAllocation(history,input,settings,fee);
@@ -408,6 +412,25 @@ mountCycles();
 function benchmarkLabel(b){
  return b.trend==='unbroken'?'하락 없이 상승':b.trend==='rebounded'?'하락 후 최종 상승':'최종 보합·하락';
 }
+function renderPriceCycles(root,r,history,current){
+ const heading=add(root,'h4','실제 가격 주기 연속 비교 · 완료 '+r.completed+'개 / 관측 '+r.cycles.length+'개');heading.id='arCycleStatus';
+ add(root,'p',r.baseDate+' ~ '+r.through+' · 공통 종가 '+r.observations+'개 · 게시 기준 '+r.sourceThrough+' · 2000년 이후 확보 범위만 사용');
+ add(root,'p','필요 종목의 확보 시작일: '+Object.entries(r.actualStart).map(([k,v])=>k+' '+(v??'미확보')).join(' / ')+' · 그 이전 기간은 미확보 또는 선택 범위 밖. 사용하지 않는 자산 가격은 대체하지 않습니다.');
+ add(root,'p','가상 비용 '+fmt(r.feePct,4)+'% · 일정 현금과 위험 상태 연동은 매 관측일 조정 · 정기 재배분 '+r.rebalanceEvery+'관측일마다 · 비축현금 분할매수 두 단계는 전 구간에서 한 번씩만 사용. 현금 이자·환율변화·세금·배당 제외. 가격수익률 기반 모의 연구이며 실제 투자성과·경제 국면 또는 예측력 아님.');
+ add(root,'p','위험 상태 및 분할매수 판단은 매수 대상의 이전 관측일까지의 고점 대비 하락률을 사용합니다. 가격 주기 분류는 거래 조건을 변경하지 않으며 각 주기에서 자산을 다시 초기화하지 않습니다.');
+ const full=table(root,['전략','연속 수익률','최대 낙폭','최종 평가액','장기보유 대비','가상 비용','남은 현금','목표/낙폭']);full.id='arCycleFull';
+ for(const s of r.strategies)row(full,[labels[s.strategy],fmt(s.returnPct)+'%',fmt(s.maxDrawdownPct)+'%',fmt(s.finalValue,4),fmt(s.delta,4),fmt(s.cost,4),fmt(s.remainingCash,4),(s.goalMet?'목표 달성':'목표 미달')+' / '+(s.lossExceeded?'초과':'이내')]);
+ const choice=add(add(root,'label','장기보유와 비교할 연속 전략 '),'select');choice.id='arCycleCompare';for(const s of r.strategies.slice(1))add(choice,'option',labels[s.strategy]).value=s.strategy;
+ const chart=add(root,'div');chart.id='arCycleChart';const points=r.strategies[0].path.map((p,i)=>({date:p.date,...Object.fromEntries(r.strategies.map(s=>[s.strategy,s.path[i].returnPct]))}));const dates=new Set(points.map(p=>p.date));const reference=history.series.NDX.rows.filter(p=>dates.has(p.date));
+ const eventStatus=add(root,'p');eventStatus.id='arCycleEventStatus';let context={markers:[]};const openEvent=(e,group)=>openLongHistoricalEvent(e,group);
+ function refresh(){if(current!==generation||!chart.isConnected)return;context=readLongHistoricalEvents('NDX',reference,r.through);eventStatus.textContent=context.packetCount?'기존 NDX 사건 참고 '+context.total+'건 · 표시 '+context.markers.length+'건 (원인 미검증)':'기존 시장 이벤트 연구자료 미연결';updateTrackerHistoricalEvents(chart.querySelector('.event-range-surface'),context.markers,openEvent);}
+ refreshReplayEventOverlay=refresh;refresh();const selected=()=>[{key:'hold',label:'장기보유 %'},{key:choice.value,label:labels[choice.value]+' %'}];const range=mountEventRange(chart,points,selected(),{title:'다주기 연속 누적 수익률',researchDates:true,digits:2},{description:'표시 구간과 전략 선만 바뀝니다. 처음부터 이어진 전체 전략 계산 및 주기별 평가액은 변경하지 않습니다.',renderChart:(target,visible,series,options)=>drawTrackerChart(target,visible,series,{...options,historicalEvents:context.markers,onHistoricalEventSelect:openEvent})});choice.onchange=()=>range.setVisibleSeries(selected());
+ if(!r.cycles.length)add(root,'p','20% 하락 기준을 충족한 주기 미관측. 복수 주기 비교 보류.');
+ else if(r.completed<2)add(root,'p','완료 주기 두 개 미만. 복수 주기 결과 해석 보류.');
+ for(const c of r.cycles){const d=add(root,'details');d.dataset.priceCycle=c.from;add(d,'summary',c.from+' ~ '+c.through+' · '+(c.complete?'회복 완료':'미회복 · 미완료'));add(d,'p','20% 기준 첫 충족 '+c.qualified+' · 최저 종가 '+c.troughDate+' ('+fmt(c.declinePct)+'%) · '+(c.complete?'고점 종가 회복':'마지막 확보 관측일까지 미회복'));
+ const body=table(d,['전략','시작 평가액','종료 평가액','구간 수익률','구간 최대 낙폭','구간 비용(시작일 제외)']);for(const s of c.strategies)row(body,[labels[s.strategy],fmt(s.startValue,4),fmt(s.endValue,4),s.returnPct===null?'보류':fmt(s.returnPct)+'%',fmt(s.drawdownPct)+'%',fmt(s.cost,4)]);}
+}
+
 function renderBlocks(root,r,input){
  add(root,'h4',input.months+'개월씩 공통 비교 '+r.included+' / '+r.blocks.length+'구간');
  add(root,'p','목표일 다음 나스닥100 관측일부터 같은 초기 자산으로 다시 시작합니다. 연속 운용 수익률과 실제 경기 국면을 뜻하지 않습니다.');

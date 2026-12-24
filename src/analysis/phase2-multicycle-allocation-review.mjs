@@ -10,7 +10,9 @@ const day=x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x)&&instant(x+'T00:
 const sum=a=>a.reduce((s,x)=>s+x,0),mean=a=>a.length?sum(a)/a.length:null;
 const assets=PATH_ASSETS;
 const cycleKinds=['expansion','contraction','recovery','mixed'];
-function simulate(rows,q,id){
+// Also reused by the existing price-close research lane, with validated active roles.
+export function simulateMulticyclePath(rows,q,id,activeAssets=assets){
+ const assets=activeAssets;
  const start=rows[0],total=q.cash+sum(Object.values(q.assets)),fee=q.costBps/10000;
  let units=Object.fromEntries(assets.map(k=>[k,q.assets[k]/start.levels[k]])),cash=q.cash,peak=total,mdd=0,assetPeak=start.levels[q.buyAsset],previousDrawdown=0,turnover=0,cost=0,triggered=new Set(),path=[];
  const values=r=>Object.fromEntries(assets.map(k=>[k,units[k]*r.levels[k]]));
@@ -63,7 +65,7 @@ export function reviewMulticycleAllocation(p,{consent=false,asOf}={}){
   const row={id:c.id,kind:c.kind,startDate:c.startDate,endDate:c.endDate,status:'pending',missing:[],late:[],strategies:[]};
   if(sessions[j].t<=now){
    const path=sessions.slice(i,j+1).map((s,k)=>{const roles=k===0?assets:[...assets,'cash'];const levels={};for(const role of roles){const o=records.get(s.date+'|'+role);if(!o||o.value===null)row.missing.push(s.date+'|'+role);else if(i+k<j&&o.a>=sessions[i+k+1].t)row.late.push(s.date+'|'+role);levels[role]=o?.value??null}const r=risk.get(s.date);return {date:s.date,levels,cashReturnPct:k===0?0:levels.cash,riskState:r&&r.a!==null&&r.a<=s.t?r.state:'unknown'}});
-   if(row.missing.length)row.status='incomplete-path';else if(row.late.length)row.status='late-prior-observation';else{row.status='included';row.unknownRiskCount=path.slice(0,-1).filter(r=>r.riskState==='unknown').length;row.strategies=STRATEGY_IDS.map(id=>simulate(path,q,id));const hold=row.strategies[0];row.strategies.forEach(s=>{s.returnDifferenceVsHold=s.returnPct-hold.returnPct})}
+   if(row.missing.length)row.status='incomplete-path';else if(row.late.length)row.status='late-prior-observation';else{row.status='included';row.unknownRiskCount=path.slice(0,-1).filter(r=>r.riskState==='unknown').length;row.strategies=STRATEGY_IDS.map(id=>simulateMulticyclePath(path,q,id));const hold=row.strategies[0];row.strategies.forEach(s=>{s.returnDifferenceVsHold=s.returnPct-hold.returnPct})}
   }
   audit.push(row)
  }
