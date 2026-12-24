@@ -258,3 +258,29 @@ test('two forecasts must both strictly lose on the same target, worst ties use e
  assert.equal(a.modelLosses.worst.excess,2);
  assert.equal(a.institutionLosses.worst.targetDate,day(11));
 });
+
+test('same-day recording delay can reverse a contribution estimate without changing the original cohort',()=>{
+ const p=contributionFixture();
+ p[0].forecasts[1].recordedAt=day(1)+'T22:00:01Z';
+ p[0].forecasts[3].points[0].value=103;
+ const r=reviewInstitutionContribution(...p,opts);
+ assert.equal(r.n,2);
+ assert.deepEqual(r.audit[0].delayedModels,['B']);
+ assert.deepEqual(r.audit[0].delayedRoles,['augmented']);
+ assert.deepEqual(r.recordingTiming,{included:1,delayed:1,improvementPctPoints:-1,reversed:true});
+ assert.equal(r.improvementPctPoints,1);
+ assert.equal(r.modelPromotionAllowed,false);
+});
+test('each horizon handles both models delayed, empty samples and time-zone equivalents',()=>{
+ const p=contributionFixture();
+ for(const f of p[0].forecasts)f.recordedAt=f.baseDate+'T22:00:01Z';
+ const {horizonDays,...common}=opts;
+ const [short,long]=reviewInstitutionContributionHorizons(...p,{...common,horizonsDays:[horizonDays,30]}).results;
+ assert.deepEqual(short.audit[0].delayedModels,['A','B']);
+ assert.deepEqual(short.recordingTiming,{included:0,delayed:2,improvementPctPoints:null,reversed:null});
+ assert.equal(long.recordingTiming.delayed,0);
+ for(const f of p[0].forecasts)f.recordedAt=f.baseDate+'T17:00:00-05:00';
+ p[2].evidence.pop();
+ const r=reviewInstitutionContribution(...p,opts);
+ assert.deepEqual(r.recordingTiming,{included:1,delayed:0,improvementPctPoints:3,reversed:false});
+});

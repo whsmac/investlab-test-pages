@@ -178,6 +178,8 @@ export function reviewInstitutionContribution(forecast,institution,plan,opts){
    else{
     const l=p.rows.find(r=>r.modelId===a.id),r=p.rows.find(r=>r.modelId===b.id);
     Object.assign(item,{status:'included',recordId:p.recordId,statementPublishedAt:statement.publishedAt,statementAvailableAt:e.availableAt,inputAvailableThrough:f.inputAvailableThrough,baselineSeriesId:f.seriesId,baselineForecastVersion:f.version,augmentedSeriesId:g.seriesId,augmentedForecastVersion:g.version,baselineAbsoluteError:Math.abs(l.modelErrorPctPoints),augmentedAbsoluteError:Math.abs(r.modelErrorPctPoints),baselineDirectionMatch:l.modelDirectionMatch,augmentedDirectionMatch:r.modelDirectionMatch});
+    item.delayedModels=[...x.timing.delayed];
+    item.delayedRoles=item.delayedModels.map(id=>id===a.id?'baseline':'augmented');
     item.improvementPctPoints=item.baselineAbsoluteError-item.augmentedAbsoluteError;included.push(item);
    }
   }
@@ -185,7 +187,17 @@ export function reviewInstitutionContribution(forecast,institution,plan,opts){
  }
  const n=included.length,baselineMae=mean(included.map(x=>x.baselineAbsoluteError)),augmentedMae=mean(included.map(x=>x.augmentedAbsoluteError));
  const outcomeCounts={improved:included.filter(x=>x.improvementPctPoints>0).length,tied:included.filter(x=>x.improvementPctPoints===0).length,worsened:included.filter(x=>x.improvementPctPoints<0).length,bothHit:included.filter(x=>x.baselineDirectionMatch&&x.augmentedDirectionMatch).length,baselineOnly:included.filter(x=>x.baselineDirectionMatch&&!x.augmentedDirectionMatch).length,augmentedOnly:included.filter(x=>!x.baselineDirectionMatch&&x.augmentedDirectionMatch).length,neitherHit:included.filter(x=>!x.baselineDirectionMatch&&!x.augmentedDirectionMatch).length};
- return {outcomeCounts,n,candidates:cohort.candidateCount,cohortPairs:cohort.n,selectedMaxAgeDays:opts.maxAgeDays,audit,baselineMaePctPoints:baselineMae,augmentedMaePctPoints:augmentedMae,improvementPctPoints:mean(included.map(x=>x.improvementPctPoints)),baselineDirectionRate:mean(included.map(x=>Number(x.baselineDirectionMatch))),augmentedDirectionRate:mean(included.map(x=>Number(x.augmentedDirectionMatch))),minimumSampleMet:n>=50&&n===cohort.candidateCount,independentlyVerified:false,trainingEquivalenceVerified:false,commonInputEquivalenceVerified:false,actualEvaluatedPairs:0,causalityVerified:false,modelPromotionAllowed:false};
+ // Subset only after eligibility and chronology have been fixed. Never replace a delayed pair.
+ const simultaneous=included.filter(x=>!x.delayedModels.length);
+ const improvementPctPoints=mean(included.map(x=>x.improvementPctPoints));
+ const strictGain=mean(simultaneous.map(x=>x.improvementPctPoints));
+ const recordingTiming={
+  included:simultaneous.length,delayed:n-simultaneous.length,
+  improvementPctPoints:strictGain,
+  reversed:strictGain===null||improvementPctPoints===null?null:
+   Math.abs(strictGain)>1e-9&&Math.abs(improvementPctPoints)>1e-9&&Math.sign(strictGain)!==Math.sign(improvementPctPoints)
+ };
+ return {recordingTiming,outcomeCounts,n,candidates:cohort.candidateCount,cohortPairs:cohort.n,selectedMaxAgeDays:opts.maxAgeDays,audit,baselineMaePctPoints:baselineMae,augmentedMaePctPoints:augmentedMae,improvementPctPoints,baselineDirectionRate:mean(included.map(x=>Number(x.baselineDirectionMatch))),augmentedDirectionRate:mean(included.map(x=>Number(x.augmentedDirectionMatch))),minimumSampleMet:n>=50&&n===cohort.candidateCount,independentlyVerified:false,trainingEquivalenceVerified:false,commonInputEquivalenceVerified:false,actualEvaluatedPairs:0,causalityVerified:false,modelPromotionAllowed:false};
 }
 
 // Exact calendar-day horizons, independently evaluated. No pooled score,
