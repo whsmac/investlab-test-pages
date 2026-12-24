@@ -18,7 +18,7 @@ try{
   await page.goto(url+'/long-risk-research.html');
   await page.locator('#waveSample').waitFor();
 assert.match(await page.locator('#rgStatus').textContent(),/판단 보류/);
-await page.locator('#regimeReview details summary').click();
+await page.locator('#regimeReview summary').first().click();
 await page.locator('#rgConsent').check();
 const rg={id:'rg1',ticker:'NDX',asOf:'2024-01-01T12:00:00Z',methodVersion:'fixture-v1',candidate:'growth',riskScore:25,evidence:[]};
 const evidence=(ground,direction)=>({ground,direction,publishedAt:'2024-01-02T12:00:00Z',availableAt:'2024-01-03T12:00:00Z',source:'synthetic',note:'fixture'});

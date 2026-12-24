@@ -1,3 +1,5 @@
+import './phase2-institution-original-list.browser.test.mjs';
+import './institution-publication-events.browser.test.mjs';
 import './phase2-institution-collection-privacy.browser.test.mjs';
 import './phase2-institution-fed-panel.browser.test.mjs';
 import test from 'node:test';import assert from 'node:assert/strict';import {readFile} from 'node:fs/promises';import path from 'node:path';import {chromium} from 'playwright';
