@@ -1,3 +1,4 @@
+import {mountEventRange} from './phase2-event-range-chart.mjs';
 import {researchIndexLabel} from './phase2-research-display.mjs';
 import {regimeTransitionLeads,regimePublicationTrail,regimeUpdateContrast,regimeMonthlyContext,regimeAgeReview,compareJointReleases,regimeSourceSensitivity,regimeCaseContext,compareRegimeUpdates,regimeCheckpoints,inspectRegimeCheckpoint,regimeAfterPrices,regimeOutcomeComparison} from '../analysis/phase2-regime-checkpoints.mjs';
 import {selectOutlookSource} from './phase2-outlook-grounds.mjs';
@@ -57,17 +58,26 @@ function renderRegimePositions(root,r){
  const before=REGIME_LABELS[v.previousCandidate]??'미확인',now=REGIME_LABELS[v.latestCandidate]??'미확인';
  add(section,'p','직전 → 마지막 입력 후보: '+before+' → '+now+' · '+({'unknown':'비교 보류','same-recorded-candidate':'동일 후보 관측','changed-recorded-candidate':'후보 변경 관측'}[v.comparison])+' · 주가 진행방향·미래 전환 미확정');
  const ns='http://www.w3.org/2000/svg',svg=(tag,attrs={},t)=>{const n=document.createElementNS(ns,tag);for(const [k,val] of Object.entries(attrs))n.setAttribute(k,String(val));if(t!==undefined)n.textContent=t;return n;};
- const points=v.points,lanes=[...Object.entries(REGIME_LABELS),['missing','미확인']];
- const first=Date.parse(points[0].asOf),last=Date.parse(points.at(-1).asOf),x=t=>first===last?194:74+254*(Date.parse(t)-first)/(last-first);
- const y=id=>22+lanes.findIndex(([key])=>key===(id??'missing'))*23;
- const chart=svg('svg',{viewBox:'0 0 350 170',role:'img','aria-label':'최근 2년 입력 국면 후보의 관측일별 분류 위치, 실제 주가나 시장 주기 순서 아님'});
- for(const [id,label] of lanes)chart.append(svg('text',{x:63,y:y(id)+4,'text-anchor':'end',fill:'#d3dfed','font-size':13},label),svg('line',{x1:74,x2:328,y1:y(id),y2:y(id),stroke:'#35425c'}));
- for(const [j,point] of points.entries()){
-  const newest=j===points.length-1,attrs={cx:x(point.asOf),cy:y(point.candidate),r:newest?6:3.5,fill:point.candidate===null?'#b3bbcb':'#80b6ff',stroke:newest?'#f6f9fe':'none','stroke-width':newest?2.5:0,'data-regime-position':point.id,'data-regime-candidate':point.candidate??'missing','data-regime-latest':newest?'true':'false'};
-  const dot=svg('circle',attrs);dot.append(svg('title',{},point.asOf+' · '+(REGIME_LABELS[point.candidate]??'미확인')+(newest?' · 마지막 입력':' · 입력 기록')));chart.append(dot);
- }
- chart.append(svg('text',{x:74,y:161,fill:'#bac8df','font-size':11},points[0].asOf.slice(0,10)));if(first!==last)chart.append(svg('text',{x:328,y:161,'text-anchor':'end',fill:'#bac8df','font-size':11},points.at(-1).asOf.slice(0,10)));
- const wrap=add(section,'div','');wrap.className='regime-chart';wrap.append(chart);
+ const lanes=[...Object.entries(REGIME_LABELS),['missing','미확인']];
+ const host=add(section,'div','');
+ mountEventRange(host,v.points.map(point=>({...point,date:point.asOf})),[],{},{
+  coordinateMode:'ordered',coordinateLabel:'국면 기록',
+  description:'표시 구간과 관계없이 큰 테두리는 전체 기록의 마지막 입력에만 표시합니다.',
+  renderChart(surface,points){
+   surface.replaceChildren();surface.classList.add('regime-chart');
+   const first=Date.parse(points[0].asOf),last=Date.parse(points.at(-1).asOf),x=t=>first===last?194:74+254*(Date.parse(t)-first)/(last-first);
+   const y=id=>22+lanes.findIndex(([key])=>key===(id??'missing'))*23;
+   const chart=svg('svg',{viewBox:'0 0 350 170',role:'img','aria-label':'최근 2년 입력 국면 후보의 관측일별 분류 위치, 실제 주가나 시장 주기 순서 아님'});
+   for(const [id,label] of lanes)chart.append(svg('text',{x:63,y:y(id)+4,'text-anchor':'end',fill:'#d3dfed','font-size':13},label),svg('line',{x1:74,x2:328,y1:y(id),y2:y(id),stroke:'#35425c'}));
+   for(const point of points){
+    const newest=point.asOf===v.points.at(-1).asOf,attrs={cx:x(point.asOf),cy:y(point.candidate),r:newest?6:3.5,fill:point.candidate===null?'#b3bbcb':'#80b6ff',stroke:newest?'#f6f9fe':'none','stroke-width':newest?2.5:0,'data-regime-position':point.id,'data-regime-candidate':point.candidate??'missing','data-regime-latest':newest?'true':'false'};
+    const dot=svg('circle',attrs);dot.append(svg('title',{},point.asOf+' · '+(REGIME_LABELS[point.candidate]??'미확인')+(newest?' · 마지막 입력':' · 입력 기록')));chart.append(dot);
+   }
+   chart.append(svg('text',{x:74,y:161,fill:'#bac8df','font-size':11},points[0].asOf.slice(0,10)));if(first!==last)chart.append(svg('text',{x:328,y:161,'text-anchor':'end',fill:'#bac8df','font-size':11},points.at(-1).asOf.slice(0,10)));
+   surface.append(chart);
+  }
+ });
+
  add(section,'p','큰 테두리 점: 마지막 입력. 분류 행은 순서나 높낮이의 의미가 없고 관측 사이 경과를 이어 그리지 않습니다. 미확인도 별도 행에 표시합니다. 실제 지수·위험점수 그래프와 별개입니다.');
 }
  const marketReasons={'assessment-pair-missing':'직전 판단 미확보','assessment-score-missing':'판단 점수 미확보','price-source-missing':'아래 과거 지수 CSV 미연결','ticker-mismatch':'지수 불일치','date-scope-mismatch':'연구 기준일 또는 2000년 이후 범위 불일치','same-assessment-day':'같은 UTC 날짜 판단','previous-close-missing':'직전 기준 종가 미확보','current-close-missing':'현재 기준 종가 미확보','previous-close-gap':'직전 기준 결측','current-close-gap':'현재 기준 결측','previous-close-stale':'직전 기준 종가 7일 초과','current-close-stale':'현재 기준 종가 7일 초과','same-price-observation':'동일 종가 관측일','nonfinite':'수치 범위 오류'};
@@ -336,12 +346,22 @@ function render(){
  add(root,'h3','최근 2년 입력 위험점수 변화');
  if(recent.some(x=>x.riskScore!==null)){
   const ns='http://www.w3.org/2000/svg',svg=(tag,attrs={},t)=>{const n=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));if(t!==undefined)n.textContent=t;return n;};
-  const a=Date.parse(recent[0].asOf),b=Date.parse(recent.at(-1).asOf),x=t=>a===b?180:38+296*(Date.parse(t)-a)/(b-a),y=v=>148-1.2*v;
-  const graph=svg('svg',{viewBox:'0 0 350 178',role:'img','aria-label':'입력 위험점수 관측점, 0~100 고정축'});
-  for(const v of [0,25,50,75,100])graph.append(svg('line',{x1:38,x2:334,y1:y(v),y2:y(v),stroke:'#35425c'}),svg('text',{x:31,y:y(v)+3,'text-anchor':'end',fill:'#bac8df','font-size':10},v));
-  for(const item of recent){if(item.riskScore===null)continue;const dot=svg('circle',{cx:x(item.asOf),cy:y(item.riskScore),r:3.8,fill:'#80b6ff','data-regime-score':item.id});dot.append(svg('title',{},item.asOf+' · '+fmt(item.riskScore)+'점 (입력 판단)'));graph.append(dot);}
-  graph.append(svg('text',{x:38,y:165,fill:'#bac8df','font-size':10},recent[0].asOf.slice(0,10)),svg('text',{x:334,y:165,'text-anchor':'end',fill:'#bac8df','font-size':10},recent.at(-1).asOf.slice(0,10)));
-  const chart=add(root,'div','');chart.className='regime-chart';chart.append(graph);
+  const host=add(root,'div','');host.id='rgScoreHistory';
+  mountEventRange(host,recent.map(row=>({...row,date:row.asOf})),[],{},{
+   coordinateMode:'ordered',coordinateLabel:'판단 기록',
+   description:'위험점수는 0~100점 축에 고정됩니다. 점수가 없는 기록은 채우지 않습니다.',
+   renderChart(surface,recent){
+    surface.replaceChildren();surface.classList.add('regime-chart');
+    if(!recent.some(r=>r.riskScore!==null)){surface.textContent='표시 구간의 입력 위험점수 없음';return;}
+    const a=Date.parse(recent[0].asOf),b=Date.parse(recent.at(-1).asOf),x=t=>a===b?180:38+296*(Date.parse(t)-a)/(b-a),y=v=>148-1.2*v;
+    const graph=svg('svg',{viewBox:'0 0 350 178',role:'img','aria-label':'입력 위험점수 관측점, 0~100 고정축'});
+    for(const v of [0,25,50,75,100])graph.append(svg('line',{x1:38,x2:334,y1:y(v),y2:y(v),stroke:'#35425c'}),svg('text',{x:31,y:y(v)+3,'text-anchor':'end',fill:'#bac8df','font-size':10},v));
+    for(const item of recent){if(item.riskScore===null)continue;const dot=svg('circle',{cx:x(item.asOf),cy:y(item.riskScore),r:3.8,fill:'#80b6ff','data-regime-score':item.id});dot.append(svg('title',{},item.asOf+' · '+fmt(item.riskScore)+'점 (입력 판단)'));graph.append(dot);}
+    graph.append(svg('text',{x:38,y:165,fill:'#bac8df','font-size':10},recent[0].asOf.slice(0,10)));if(a!==b)graph.append(svg('text',{x:334,y:165,'text-anchor':'end',fill:'#bac8df','font-size':10},recent.at(-1).asOf.slice(0,10)));
+    surface.append(graph);
+   }
+  });
+
   add(root,'p','점: 입력 연구판단 위험점수 (0~100 고정축). 중간 미관측 시점의 값이나 실제 위험도를 의미하지 않습니다.');
  }else add(root,'p','표시할 입력 위험점수 없음');
  const history=add(root,'details','');add(history,'summary','최근 2년 입력 판단 기록');

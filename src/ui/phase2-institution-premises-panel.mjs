@@ -1,3 +1,4 @@
+import {calendarRangeRows,mountEventRange} from './phase2-event-range-chart.mjs';
 import {researchIndexLabel} from './phase2-research-display.mjs';
 import {boundedSessions} from '../analysis/phase2-bounded-sessions.mjs';
 import {DROP_FORMAT,reviewInstitutionWarnings,reviewInstitutionPremises,reviewInstitutionDirections,DIRECTION_FORMAT,reviewInstitutionPublishedPaths,PUBLISHED_PATH_FORMAT,reviewInstitutionAvailability,AVAILABILITY_FORMAT} from '../analysis/phase2-evidence-crosschecks.mjs';
@@ -208,15 +209,47 @@ function drawPublishedPaths(r){
  add(a,'h4',d?d.institution+' · '+researchIndexLabel(d.ticker)+' · '+d.target+' · '+d.scenario:x.statementId);
  if(!e){add(a,'p','표시 보류 · '+reasons[x.status]);continue;}
  add(a,'p','발표 '+d.publishedAt+' · 원문 가용 '+e.availableAt);add(a,'p','원문 발췌: '+e.sourceQuote);
- const dates=[...e.points.map(p=>p.date),...e.ranges.flatMap(p=>[p.start,p.end])].map(t=>Date.parse(t+'T00:00:00Z')),vs=[...e.points.map(p=>p.value),...e.ranges.flatMap(p=>[p.low,p.high])],loT=Math.min(...dates),hiT=Math.max(...dates),lo=Math.min(...vs),hi=Math.max(...vs);
- const xx=t=>loT===hiT?240:55+365*(Date.parse(t+'T00:00:00Z')-loT)/(hiT-loT),yy=v=>lo===hi?100:165-125*((v-lo)/(hi-lo));
- const chart=add(a,'div');chart.className='institution-history-chart institution-revision-chart';chart.tabIndex=0;chart.setAttribute('role','region');chart.setAttribute('aria-label','원문 발표 점 및 수치 범위 그래프');
- const g=svg('svg',{viewBox:'0 0 480 205',role:'img','aria-label':'원문 발표 수치만 표시, 연결선 없음'});
- for(const [v,i] of [[lo,0],[hi,1]]){if(i&&lo===hi)continue;g.append(svg('text',{x:50,y:yy(v)+4,'text-anchor':'end',fill:'#bac8df','font-size':12},v));}
- for(const p of e.ranges){const x1=xx(p.start),x2=xx(p.end),y1=yy(p.high),y2=yy(p.low),node=svg('g',{'data-published-range':p.start});node.append(svg('rect',{x:x1,y:y1,width:Math.max(2,x2-x1),height:Math.max(2,y2-y1),fill:'#74d5b4','fill-opacity':.24,stroke:'#74d5b4'}),svg('title',{},p.start+' ~ '+p.end+' · '+p.low+' ~ '+p.high+' 포인트'));g.append(node);add(a,'p','원문 범위 '+p.start+' ~ '+p.end+' · '+p.low+' ~ '+p.high+' 포인트');}
- for(const p of e.points){const node=svg('circle',{cx:xx(p.date),cy:yy(p.value),r:5,fill:'#80b6ff','data-published-point':p.date});node.append(svg('title',{},p.date+' · '+p.value+' 포인트'));g.append(node);add(a,'p','원문 점 '+p.date+' · '+p.value+' 포인트');}
- for(const [t,anchor,xv] of [[loT,'start',55],[hiT,'end',420]]){if(loT===hiT&&anchor==='end')continue;g.append(svg('text',{x:xv,y:190,'text-anchor':anchor,fill:'#bac8df','font-size':12},new Date(t).toISOString().slice(0,10)));}
- chart.append(g);const link=add(a,'a','발표 원문: '+d.sourceTitle);link.href=e.sourceUrl;link.target='_blank';link.rel='noopener noreferrer';link.referrerPolicy='no-referrer';
+ const dates=[...new Set([...e.points.map(p=>p.date),...e.ranges.flatMap(p=>[p.start,p.end])])].sort();
+ const vs=[...e.points.map(p=>p.value),...e.ranges.flatMap(p=>[p.low,p.high])],lo=Math.min(...vs),hi=Math.max(...vs);
+ const start=dates[0],end=dates.at(-1);
+ const sparse=Date.parse(end)-Date.parse(start)>=12000*86400000;
+ const host=add(a,'div');
+ mountEventRange(host,sparse?dates.map(date=>({date})):calendarRangeRows(start,end),[],{},{
+  coordinateLabel:sparse?'원문 경계일':'달력 일수',
+  description:'그래프만 선택 기간에 맞춥니다. 아래 원문 수치와 기간은 그대로이며 점 사이 값을 추정하지 않습니다.',
+  renderChart(surface,visible){
+   surface.replaceChildren();
+   const from=visible[0].date,to=visible.at(-1).date,loT=Date.parse(from),hiT=Date.parse(to);
+   const xx=t=>loT===hiT?240:55+365*(Date.parse(t)-loT)/(hiT-loT),yy=v=>lo===hi?100:165-125*((v-lo)/(hi-lo));
+   const chart=add(surface,'div');chart.className='institution-history-chart institution-revision-chart';chart.tabIndex=0;chart.setAttribute('role','region');chart.setAttribute('aria-label','원문 발표 점 및 수치 범위 그래프');
+   const g=svg('svg',{viewBox:'0 0 480 205',role:'img','aria-label':'원문 발표 수치만 표시, 연결선 없음'});
+   for(const [v,i] of [[lo,0],[hi,1]]){if(i&&lo===hi)continue;g.append(svg('text',{x:50,y:yy(v)+4,'text-anchor':'end',fill:'#bac8df','font-size':12},v));}
+   let count=0;
+   for(const p of e.ranges){
+    if(p.start>to||p.end<from)continue;
+    const left=p.start<from?from:p.start,right=p.end>to?to:p.end;
+    const x1=xx(left),x2=xx(right),y1=yy(p.high),y2=yy(p.low);
+    const node=svg('g',{'data-published-range':p.start,'data-visible-start':left,'data-visible-end':right});
+    node.append(svg('rect',{x:x1,y:y1,width:Math.max(2,x2-x1),height:Math.max(2,y2-y1),fill:'#74d5b4','fill-opacity':.24,stroke:'#74d5b4'}),
+     svg('title',{},'원문 '+p.start+' ~ '+p.end+' · '+p.low+' ~ '+p.high+' 포인트'));
+    g.append(node);count++;
+   }
+   for(const p of e.points){
+    if(p.date<from||p.date>to)continue;
+    const node=svg('circle',{cx:xx(p.date),cy:yy(p.value),r:5,fill:'#80b6ff','data-published-point':p.date});
+    node.append(svg('title',{},p.date+' · '+p.value+' 포인트'));g.append(node);count++;
+   }
+   if(!count){chart.textContent='표시 구간에 원문 발표 점이나 수치 범위가 없습니다.';return;}
+   for(const [date,anchor,xv] of [[from,'start',55],[to,'end',420]]){
+    if(from===to&&anchor==='end')continue;
+    g.append(svg('text',{x:xv,y:190,'text-anchor':anchor,fill:'#bac8df','font-size':12},date));
+   }
+   chart.append(g);
+  }
+ });
+ for(const p of e.ranges)add(a,'p','원문 범위 '+p.start+' ~ '+p.end+' · '+p.low+' ~ '+p.high+' 포인트');
+ for(const p of e.points)add(a,'p','원문 점 '+p.date+' · '+p.value+' 포인트');
+ const link=add(a,'a','발표 원문: '+d.sourceTitle);link.href=e.sourceUrl;link.target='_blank';link.rel='noopener noreferrer';link.referrerPolicy='no-referrer';
  }
  $('ipStatus').textContent='입력 원문 경로·범위 조회 · 독립 검증 전 · 자동 전망 변경 없음';
 }

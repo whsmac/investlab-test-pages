@@ -150,6 +150,23 @@ test('institution group summary on actual page, unit filter and consent reset at
  const pathPacket={format:'INVESTLAB_INSTITUTION_PUBLISHED_PATH_LOCAL_V1',notes:[pathNote,{...pathNote,statementId:'b',sourceUrl:'https://example.org/wrong'}]};
  await p.locator('#ipFile').setInputFiles({name:'synthetic-path.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(pathPacket))});await p.waitForFunction(()=>document.querySelector('#ipStatus').textContent.includes('입력 원문 경로·범위 조회'));
  const pathCard=p.locator('[data-published-path-id="a"]');assert.equal(await pathCard.locator('[data-published-point]').count(),2);assert.equal(await pathCard.locator('[data-published-range]').count(),1);assert.equal(await pathCard.locator('svg polyline,svg path').count(),0);assert.match(await pathCard.innerText(),/2024-05-01 ~ 2024-05-31 · 90 ~ 110 포인트/);assert.match(await pathCard.innerText(),/2024-06-28 · 100 포인트/);assert.equal(await pathCard.locator('a').getAttribute('href'),a.sourceUrl);
+ const pathGraph=pathCard.locator('.event-range'),dateInputs=pathGraph.locator('input[type=date]');
+ async function cropPublished(from,to){
+  await dateInputs.first().fill(from);await dateInputs.last().fill(to);
+  await pathGraph.getByRole('button',{name:'기간 적용'}).click();
+ }
+ await cropPublished('2024-05-12','2024-05-18');
+ const band=pathGraph.locator('[data-published-range]');
+ assert.equal(await band.getAttribute('data-visible-start'),'2024-05-12');
+ assert.equal(await band.getAttribute('data-visible-end'),'2024-05-18');
+ assert.equal(await band.getAttribute('data-published-range'),'2024-05-01');
+ assert.equal(await pathGraph.locator('circle').count(),0);
+ await cropPublished('2024-04-07','2024-04-07');
+ assert.equal(await pathGraph.locator('svg').count(),0);
+ assert.match(await pathGraph.innerText(),/원문 발표 점이나 수치 범위가 없습니다/);
+ await pathGraph.getByRole('button',{name:'초기 기간'}).click();
+ assert.equal(await pathCard.locator('[data-published-point]').count(),2);
+ assert.equal(await pathCard.locator('a').getAttribute('href'),a.sourceUrl);
  const rejectedPath=p.locator('[data-published-path-id="b"]');assert.match(await rejectedPath.innerText(),/원문 주소 불일치/);assert.equal(await rejectedPath.locator('svg').count(),0);assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);
  await p.locator('#ipConsent').uncheck();assert.equal(await p.locator('[data-published-path-id]').count(),0);await p.locator('#ipConsent').check();
  await p.locator('#ipFile').setInputFiles({name:'premise.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(premise))});await p.waitForFunction(()=>document.querySelector('#ipStatus').textContent.includes('입력 전망 전제 비교'));
