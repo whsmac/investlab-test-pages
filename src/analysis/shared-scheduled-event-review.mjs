@@ -117,5 +117,28 @@ export function compareScheduledDates(packet,market,{consent=false,scheduleAsOf=
   observed:0,confirmed:0,both:0
  };
  for(const x of matches)counts[x.observed&&x.confirmed?'both':x.observed?'observed':'confirmed']++;
- return {recordedThrough,disposition,audit,matches,counts,priorMatches,priorVersions:new Set(priorMatches.map(x=>x.id+":"+x.version)).size,unknown:disposition.unknown,late:disposition.late,actualAlertsEnabled:false,modelEligible:false,notices:[]};
+ const events=eventScheduleAudit(market.rows,matches,priorMatches);
+ return {recordedThrough,disposition,audit,events,matches,counts,priorMatches,priorVersions:new Set(priorMatches.map(x=>x.id+":"+x.version)).size,unknown:disposition.unknown,late:disposition.late,actualAlertsEnabled:false,modelEligible:false,notices:[]};
+}
+
+// One entry per displayed market candidate. Keep multiple earlier versions under one schedule.
+function eventScheduleAudit(rows,matches,priorMatches){
+ const key=x=>JSON.stringify([x.ticker,x.key]);
+ const byEvent=new Map(rows.map(x=>[key(x),new Map()]));
+ for(const [pairs,current] of [[matches,true],[priorMatches,false]]){
+  for(const x of pairs){
+   const group=byEvent.get(key(x));
+   if(!group.has(x.id))group.set(x.id,{id:x.id,current:null,prior:[]});
+   const entry=group.get(x.id);
+   const link={version:x.version,date:x.date,title:x.title,observed:x.observed,confirmed:x.confirmed};
+   if(current)entry.current=link;else entry.prior.push(link);
+  }
+ }
+ return rows.map(({key:id,ticker,title,observationDate,confirmationDate})=>{
+  const schedules=[...byEvent.get(key({ticker,key:id})).values()];
+  const current=schedules.filter(x=>x.current).length,prior=schedules.filter(x=>x.prior.length).length;
+  const shared=schedules.filter(x=>x.current&&x.prior.length).length;
+  const state=current?(prior?'both':'current'):(prior?'prior':'none');
+  return {key:id,ticker,title,observationDate,confirmationDate,schedules,current,prior,shared,state};
+ });
 }

@@ -89,6 +89,12 @@ test('opt-in fixture popups, same day changes, next day, weekly reservation and 
  assert.match(await dateResults.locator('#ceDateAudit').innerText(),/전체 1건 중 일치 0건.*일정 기록 마감.*취소 1건/s);
  await scheduleAudit.locator('#ceScheduleReason').selectOption('cancelled');
  assert.match(await scheduleAudit.innerText(),/v2 · 취소/);
+ const eventDates=p.locator('#ceEventDates');
+ await eventDates.locator(':scope > summary').click();
+ await eventDates.locator('select').selectOption('prior');
+ await eventDates.locator('[data-market-state="prior"] > summary').click();
+ await eventDates.getByText(/일정 ID 1개/).waitFor({timeout:4000});
+ assert.match(await eventDates.innerText(),/최신 0개 · 이전 1개.*이전 v1.*관측일/s);
  await dateResults.locator('#cePriorDates summary').click();
  assert.match(await dateResults.innerText(),/이전 버전 1건 · 1쌍.*v2 취소/s);
  assert.equal(await p.locator('#caDailyPopup').count(),0);

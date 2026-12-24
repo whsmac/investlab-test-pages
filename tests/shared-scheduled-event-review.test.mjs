@@ -151,3 +151,21 @@ test('25-50 comparison freezes versions at both reads and counts each latest sch
  assert.deepEqual(later.disposition,at.disposition);
  assert.throws(()=>run('invalid'));
 });
+
+test('25-50 candidate review separates identical IDs across tickers, prior-only and latest links',()=>{
+ const v2={...row,version:2,recordedAt:'2024-01-10T04:00:00Z',scheduledDate:'2024-01-12',scheduledAt:'2024-01-12T03:00:00Z'};
+ const market={...retrospective,rows:[...retrospective.rows,
+  {...retrospective.rows[0],key:'other',observationDate:'2024-01-08',confirmationDate:'2024-01-08'}]};
+ const r=compareScheduledDates(packet([v2,row]),market,{consent:true});
+ assert.deepEqual(r.events.map(x=>x.state),['both','both','none']);
+ const [a,b]=r.events;
+ assert.notEqual(a.ticker,b.ticker);
+ assert.deepEqual([a.current,a.prior,a.shared,a.schedules.length],[1,1,1,1]);
+ assert.equal(a.schedules[0].current.confirmed,true);
+ assert.equal(a.schedules[0].prior[0].observed,true);
+ const v3={...v2,version:3,status:'cancelled',recordedAt:'2024-01-13T00:00:00Z'};
+ const [c]=reviewVersions([row,v3,v2]).events;
+ assert.deepEqual([c.state,c.prior,c.schedules[0].prior.length],['prior',1,2]);
+ const [d]=reviewVersions([row,{...v2,status:'cancelled'},{...v2,id:'other',version:1}]).events;
+ assert.deepEqual([d.state,d.shared,d.schedules.length],['both',0,2]);
+});

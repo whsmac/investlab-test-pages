@@ -52,6 +52,7 @@ export function attachMarketEventReview(dialog){
    el('p','마감 시각에 확인된 최신 버전만 일정별로 한 번 셉니다. 이전 버전 대조는 별도입니다.'));
   dates.append(audit);
   if(r.audit.length)showScheduleAudit(audit,r.audit);
+  showEventScheduleAudit(dates,r.events);
   const stats=r.counts;
   dates.append(el('p','일치 일정 '+stats.schedules+'건 · 시장 후보 '+stats.events+'건 · 같은 일정이 여러 후보와 연결될 수 있습니다.'),
    el('p','관측일만 '+stats.observed+'쌍 · 확인일만 '+stats.confirmed+'쌍 · 양쪽 일치 '+stats.both+'쌍'));
@@ -180,4 +181,41 @@ function showScheduleAudit(root,records){
   },{field:'한국 예정일',value:x=>x.scheduledDate});
  }
  reason.onchange=draw;draw();
+}
+
+function showEventScheduleAudit(parent,events){
+ if(!events.length)return;
+ const root=el('details');root.id='ceEventDates';root.style.overflowWrap='anywhere';
+ const states={current:'최신만 일치',prior:'이전만 일치',both:'최신·이전 모두 일치',none:'일치 없음'};
+ const label=el('label','시장 후보별 일정 일치 구분 '),filter=el('select');
+ filter.append(new Option('전체 후보',''));
+ for(const [key,name] of Object.entries(states)){
+  const n=events.filter(x=>x.state===key).length;
+  if(n)filter.append(new Option(name+' '+n+'건',key));
+ }
+ label.append(filter);
+ const output=el('div');
+ root.append(el('summary','시장 후보별 일정 대조 · 현재 페이지 '+events.length+'건'),
+  el('p','예정 직전의 이전 버전과 최신 버전을 분리합니다. 같은 일정의 이전 버전이 여럿이어도 일정 ID는 한 번만 셉니다. 날짜 일치로 실제 발표나 영향을 판단할 수 없습니다.'),label,output);
+ parent.append(root);
+ function draw(){
+  output.replaceChildren();
+  for(const e of events){
+   if(filter.value&&filter.value!==e.state)continue;
+   const item=el('details');item.dataset.marketState=e.state;
+   item.append(el('summary',researchIndexLabel(e.ticker)+' · '+e.title+' · 관측 '+e.observationDate+' · 확인 '+e.confirmationDate+' · '+states[e.state]));
+   item.ontoggle=()=>{
+    if(!item.open||item.childElementCount>1)return;
+    item.append(el('p','일정 ID '+e.schedules.length+'개 · 최신 '+e.current+'개 · 이전 '+e.prior+'개 · 양쪽 공통 '+e.shared+'개'));
+    const line=(label,x)=>label+' v'+x.version+' · '+x.title+' · 뉴욕 '+x.date+' · '+(x.observed&&x.confirmed?'관측일·확인일':x.observed?'관측일':'확인일');
+    showAuditRows(item,e.schedules,'일치 일정',(panel,s)=>{
+     panel.append(el('h4',s.id));
+     if(s.current)panel.append(el('p',line('최신',s.current)));
+     for(const x of s.prior)panel.append(el('p',line('이전',x)));
+    },{field:'일정 ID',value:s=>s.id,search:true});
+   };
+   output.append(item);
+  }
+ }
+ filter.onchange=draw;draw();
 }
