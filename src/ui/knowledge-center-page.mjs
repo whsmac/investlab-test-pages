@@ -258,6 +258,7 @@ $('quickRecoveryFile').onchange=async()=>{clearClip();const f=$('quickRecoveryFi
  if(replyParent)throw Error('기존 원본 연결을 취소한 뒤 복원 파일을 다시 선택하세요. 현재 입력은 유지됩니다.');
  if(vaultBusy||quickComposing||!$('quickRecoveryConsent').checked||$('quickDraftBody').value!==''||!f||f.size>MAX_QUICK_RECOVERY_BYTES)throw Error('빈 입력란·본인 파일·저장/복원 확인 필요');
  let raw;try{raw=new TextDecoder('utf-8',{fatal:true}).decode(await f.arrayBuffer());}catch{throw Error('작성내용 파일을 읽을 수 없습니다. UTF-8 JSON 파일을 확인하고 다시 선택하세요.');}if(token!==quickEpoch||vaultBusy||quickComposing||replyParent||!$('quickRecoveryConsent').checked)return;
+ if(photos.pending()||routeChoice.value)throw Error('파일을 읽는 동안 사진 또는 수집 경로가 변경되었습니다. 정리 후 다시 선택하세요.');
  $('quickDraftBody').value=restoreQuickRecovery(raw,$('quickDraftBody').value,{consent:true});refreshQuickSources();
  $('quickRecoveryStatus').textContent='작성내용 복원 · 아직 등록하지 않음 · 출처와 연결 원본은 필요하면 다시 선택하세요.';
  $('quickDraftStatus').textContent='본문만 복원했습니다. 이어 쓰려면 원본의 해당 버전에서 이어 쓰기를 선택하세요.';

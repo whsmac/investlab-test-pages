@@ -158,3 +158,8 @@ dialog.phase2-inline-research{
 .phase2-inline-research input[type=checkbox]{width:24px;height:24px;vertical-align:middle}
 .phase2-inline-research button:disabled{opacity:.6}
 .phase2-inline-research :focus-visible{outline:3px solid #ffd085;outline-offset:2px}
+.phase2-inline-research [data-recovery] input[type=file]{
+ display:block;width:100%;max-width:100%;min-height:48px;font:inherit
+}
+.phase2-inline-research [data-recovery] input::file-selector-button{font:inherit;min-height:44px}
+.phase2-inline-research [data-recovery] summary{cursor:pointer;text-decoration:underline}

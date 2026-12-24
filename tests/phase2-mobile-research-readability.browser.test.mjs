@@ -76,18 +76,37 @@ async function inlineEntry(p,width,page){
  await measure(dialog.locator('button:visible'),17,48,page);
  const value='합성 메모 <svg onload="alert(1)">\n'+page;
  await body.fill(' '.repeat(4));await add.tap();
- assert.equal(await dialog.locator('details').count(),0);
+ assert.equal(await dialog.locator('section details').count(),0);
+ if(width===390&&page==='market-research-overview.html'){
+  const panel=dialog.locator('[data-recovery]'),file=panel.locator('input[type=file]'),allow=panel.locator('input[type=checkbox]');
+  await panel.locator('summary').tap();
+  assert.equal(await file.isDisabled(),true);
+  await body.fill(value);await allow.check();
+  const [dl]=await Promise.all([p.waitForEvent('download'),panel.locator('button').tap()]);
+  const own={name:'draft.json',mimeType:'application/json',buffer:await readFile(await dl.path())};
+  await allow.check();await file.setInputFiles(own);
+  assert.match(await panel.innerText(),/빈 입력란에서 다시/);
+  assert.equal(await body.inputValue(),value);
+  await body.fill('');await file.setInputFiles({...own,buffer:Buffer.from('{')});
+  await panel.getByText(/열 수 없습니다/).waitFor();
+  await file.setInputFiles(own);
+  await panel.getByText(/본문 복원 완료/).waitFor();
+  assert.equal(await body.inputValue(),value);
+  assert.equal(await allow.isChecked(),false);
+  assert.equal(await dialog.locator('section details').count(),0);
+  await panel.locator('summary').tap();
+ }
  await body.fill(value);await body.dispatchEvent('compositionstart');await add.tap();
  assert.equal(await body.inputValue(),value);
  await body.dispatchEvent('compositionend');await add.tap();
  assert.equal(await body.inputValue(),'');
- assert.equal(await dialog.locator('details p').textContent(),value);
+ assert.equal(await dialog.locator('section details p').textContent(),value);
  assert.equal(await dialog.locator('svg').count(),0);
  assert.equal(await save.isDisabled(),true);
  assert.ok(await dialog.evaluate(d=>d.scrollWidth<=d.clientWidth+1));
  const guard=()=>p.evaluate(()=>{const e=new Event('beforeunload',{cancelable:true});window.dispatchEvent(e);return e.defaultPrevented;});
  assert.equal(await guard(),true);
- await dialog.locator('input').check();
+ await dialog.locator('section input').check();
  if(width===390&&page==='market-research-overview.html'){
   const [download]=await Promise.all([p.waitForEvent('download'),save.tap()]);
   const raw=await readFile(await download.path());
@@ -107,12 +126,12 @@ async function inlineEntry(p,width,page){
  await dialog.waitFor({state:'detached'});
  await trigger.tap();
  assert.equal(await save.isDisabled(),true);
- assert.equal(await dialog.locator('details').count(),1);
+ assert.equal(await dialog.locator('section details').count(),1);
  const clear=dialog.locator('[data-clear]');
  p.once('dialog',d=>d.dismiss());await clear.tap();
- assert.equal(await dialog.locator('details').count(),1);
+ assert.equal(await dialog.locator('section details').count(),1);
  p.once('dialog',d=>d.accept());await clear.tap();
- assert.equal(await dialog.locator('details').count(),0);
+ assert.equal(await dialog.locator('section details').count(),0);
  assert.equal(await guard(),false);
  await dialog.locator('[data-close]').tap();
  await dialog.waitFor({state:'detached'});

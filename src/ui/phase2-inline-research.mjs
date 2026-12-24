@@ -1,6 +1,6 @@
 // Same local record and backup format as the knowledge center. No automatic persistence.
 import {saveQuickDraft} from '../analysis/knowledge-drafts.mjs';
-import {exportBackup} from '../analysis/knowledge-backup.mjs';
+import {exportBackup,exportQuickRecovery,restoreQuickRecovery,MAX_QUICK_RECOVERY_BYTES} from '../analysis/knowledge-backup.mjs';
 
 export function attachInlineResearch(trigger){
  let records=[],composing=false;
@@ -15,6 +15,14 @@ export function attachInlineResearch(trigger){
   <textarea id="inlineResearchBody" autocomplete="off" spellcheck="false" rows="5"></textarea>
   <button type="button" data-add>비공개 초안 등록</button>
   <p role="status"></p>
+  <details data-recovery>
+   <summary>작성 중인 글 저장·복원</summary>
+   <p>등록 전 본문만 저장합니다. 암호화되지 않으므로 본인 기기에서만 이용하세요.</p>
+   <label><input type="checkbox" autocomplete="off"> 본인 작성내용 파일 저장·복원 확인</label>
+   <button type="button" data-save-body disabled>작성 중인 글 저장</button>
+   <label>빈 입력란에 작성내용 복원<input type="file" accept=".json,application/json" disabled></label>
+   <p role="status"></p>
+  </details>
   <section hidden>
    <h3>이 화면에서 등록한 글</h3>
    <div data-list></div>
@@ -25,8 +33,50 @@ export function attachInlineResearch(trigger){
   <button type="button" data-clear>작성 중인 글과 등록한 글 모두 지우기</button>`;
  const get=s=>dialog.querySelector(s);
  const body=get('textarea'),status=get('[role=status]'),list=get('[data-list]');
- const consent=get('input'),download=get('[data-download]');
- const reset=()=>{consent.checked=false;download.disabled=true;};
+ const consent=get('section input'),download=get('[data-download]');
+ function downloadFile(raw,name){
+   const url=URL.createObjectURL(new Blob([raw],{type:'application/json'}));
+   const link=document.createElement('a');
+   link.href=url;link.download=name;
+   dialog.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ }
+ const panel=get('[data-recovery]'),allow=get('[data-recovery] input[type=checkbox]');
+ const save=get('[data-save-body]'),file=get('input[type=file]'),note=get('[data-recovery] p[role=status]');
+ let epoch=0;
+ function cancelRead(){
+  epoch++;file.value='';note.textContent='';
+  save.disabled=file.disabled=!allow.checked;
+ }
+ const reset=()=>{
+  consent.checked=false;download.disabled=true;
+  allow.checked=false;cancelRead();panel.open=false;
+ };
+ allow.onchange=cancelRead;
+ body.addEventListener('input',cancelRead);
+ panel.addEventListener('toggle',()=>{if(!panel.open){allow.checked=false;cancelRead();}});
+ save.onclick=()=>{
+  if(!allow.checked||composing)return;
+  try{
+   downloadFile(exportQuickRecovery(body.value,{consent:true}),'INVESTLAB-quick-entry.json');
+   allow.checked=false;cancelRead();note.textContent='본문 파일 저장 요청 · 기기에서 저장 여부를 확인하세요.';
+  }catch{note.textContent='작성 중인 글을 확인하고 다시 저장하세요. 본문은 1~5,000자까지 가능합니다.';}
+ };
+ file.onchange=async()=>{
+  const selected=file.files[0],token=++epoch;
+  file.value='';
+  if(!selected)return;
+  if(!allow.checked||body.value!==''||composing){note.textContent='작성 중인 글을 먼저 보관하고 빈 입력란에서 다시 선택하세요.';return;}
+  try{
+   if(selected.size>MAX_QUICK_RECOVERY_BYTES)throw Error();
+   const raw=new TextDecoder('utf-8',{fatal:true}).decode(await selected.arrayBuffer());
+   if(token!==epoch||!dialog.open||!panel.open||!allow.checked||composing)return;
+   body.value=restoreQuickRecovery(raw,body.value,{consent:true});
+   allow.checked=false;cancelRead();note.textContent='본문 복원 완료 · 아직 등록하지 않았습니다.';
+   body.focus();
+  }catch{
+   if(token===epoch)note.textContent='작성내용 파일을 열 수 없습니다. 임시 저장한 JSON 파일을 다시 선택하세요.';
+  }
+ };
  const clear=()=>{
   records=[];body.value='';composing=false;status.textContent='';
   list.replaceChildren();get('section').hidden=true;reset();
@@ -57,10 +107,7 @@ export function attachInlineResearch(trigger){
   if(!consent.checked||!records.length)return;
   try{
    const raw=exportBackup(records,{consent:consent.checked});
-   const url=URL.createObjectURL(new Blob([raw],{type:'application/json'}));
-   const link=document.createElement('a');
-   link.href=url;link.download='INVESTLAB-private-knowledge-backup.json';
-   dialog.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+   downloadFile(raw,'INVESTLAB-private-knowledge-backup.json');
    status.textContent='등록한 글 '+records.length+'건의 파일을 만들었습니다. 기기에서 저장 여부를 확인하세요.';
   }catch(error){status.textContent=error.message;}finally{reset();}
  };
