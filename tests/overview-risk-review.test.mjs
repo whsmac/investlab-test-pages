@@ -258,3 +258,29 @@ test('confidence separates late declarations and missing assessments without los
  assert.deepEqual(reviewOverviewRisk(p,opts).confidenceEvidence.assessmentTiming,{onTime:2,late:0,missing:2,latest:'missing'});
  assert.deepEqual(reviewOverviewRisk(sampleOverviewRisk(),opts).confidenceEvidence.assessmentTiming,{onTime:3,late:0,missing:1,latest:'on-time'});
 });
+
+test('14-1/6 independent rank movements and dual-role evidence counted only once',()=>{
+ const pair=declarationPair();
+ pair[1].componentReview.domains[0].components.level=0;
+ const r=comparePair(pair),entrant=r.rows.find(x=>x.id==='R06');
+ assert.equal(entrant.rankOnly,true);
+ assert.equal(r.rows.find(x=>x.id==='R01').rankOnly,false);
+ const evidence=r.rows.flatMap(x=>x.evidence);
+ assert.equal(new Set(evidence.map(x=>x.id)).size,CORE_INDICATORS.length);
+ assert.equal(evidence.length,CORE_INDICATORS.length);
+ assert.ok(evidence.every(x=>x.status==='new-date'));
+ assert.ok(entrant.evidence.some(x=>x.toRole==='both'));
+});
+test('14-1/6 revised version and unchanged observation never count as fresh dates',()=>{
+ const pair=declarationPair(),[a,b]=pair;
+ const previous=a.componentReview.asOf,latest=b.componentReview.asOf;
+ b.records=b.records.filter(x=>x.availableAt!==latest);
+ const old=a.records.find(x=>x.availableAt===previous);
+ b.records.push({...old,versionId:'changed',value:50,publishedAt:latest,availableAt:latest});
+ const rows=comparePair(pair).rows.flatMap(x=>x.evidence);
+ assert.equal(rows.filter(x=>x.status==='same').length,CORE_INDICATORS.length-1);
+ const edit=rows.find(x=>x.id===old.seriesId);
+ assert.equal(edit.status,'revision');
+ assert.equal(edit.before.date,edit.after.date);
+ assert.equal(edit.after.version,'changed');
+});

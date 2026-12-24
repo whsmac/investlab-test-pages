@@ -10,6 +10,7 @@ from phase2_test_review import BASE, candidate_scope
 # Additional coverage since the historical 2866 matrix. Retain previous mappings.
 ADDITIONS = {
     "10": ["phase2-chart-coverage", "phase2-regime-direction.browser"],
+    "14": ["overview-risk-review", "overview-risk-review.browser"],
     "15": ["fixed-review-read", "market-inflection-history", "market-overview.browser", "model-review.browser"],
     "19": ["phase2-pattern-experiments", "pattern-advanced-factors.browser", "phase2-pattern-performance", "forecast-view.browser", "forecast-knowledge-case", "pattern-reopen-context", "shared-hypothesis-history-review", "shared-hypothesis-verification-review", "shared-knowledge-demo.browser"],
     "23-84": ["shared-knowledge-demo.browser", "shared-hypothesis-contribution"],

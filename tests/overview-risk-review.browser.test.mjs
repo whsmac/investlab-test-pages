@@ -114,8 +114,14 @@ await p.locator('#orFile').setInputFiles({name:'synthetic-coverage.json',mimeTyp
  assert.equal(await transitions.locator('[data-change-domain]').count(),16);
  assert.match(await left.innerText(),/이탈 · 1위 → 16위/);
  assert.match(await transitions.locator('[data-change-domain="R12"]').innerText(),/진입/);
- await left.locator('summary').click();assert.match(await left.innerText(),/현재 수준 30% · 100 → 0 · 30점 하락/);
+ await left.locator(':scope > summary').click();assert.match(await left.innerText(),/현재 수준 30% · 100 → 0 · 30점 하락/);
  assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);
+ const rankProof=left.locator('[data-rank-evidence]');
+ await rankProof.locator('summary').click();
+ assert.match(await rankProof.innerText(),/새 관측일.*가용/s);
+ const entrant=transitions.locator('[data-change-domain="R12"]');
+ await entrant.locator(':scope > summary').click();
+ assert.match(await entrant.innerText(),/자체 점수는 동일/);
  await inputPrior.setInputFiles(previousFile(ranked));
  await p.waitForFunction(()=>document.querySelector('#orDomainChanges [role=status]').textContent.includes('비교 보류'),null,{timeout:7000});
  assert.equal(await left.count(),0);

@@ -206,6 +206,25 @@ export function reviewIndexRiskPair(packets,{consent=false,now}={}){
  return {pairedHistory:aligned?pairedRiskHistory(ndx,spx):null,aligned,asOf:aligned?ndx.asOf:null,reviews,shared,domainEvidence:comparePairDomains(ndx,spx,aligned,shared),sourceIndependenceVerified:false,actualCombinedScore:null,actualCombinedLevel:'판단 보류',actualConfidence:null,modelEligible:false,actualAlertsEnabled:false};
 }
 
+// Describe the two selected observations only. A changed version ID is not a new observation.
+function compareDomainEvidence(was,current,indicators,old,priorAsOf){
+ const role=(domain,id)=>{
+  const used=key=>domain[key].some(x=>x.indicatorId===id);
+  return used('support')?(used('counter')?'both':'support'):used('counter')?'counter':'unused';
+ };
+ const stamp=x=>({date:x.observationDate,version:x.versionId,availableAt:x.availableAt});
+ return indicators.filter(i=>i.domainId===current.id).map(i=>{
+  const prior=old.get(i.id),a=prior.latest,b=i.latest;
+  const status=a.observationDate!==b.observationDate
+   ?instant(b.availableAt)<=instant(priorAsOf)?'previously-available':'new-date'
+   :a.versionId!==b.versionId?'revision':'same';
+  const baseline=prior.prior.observationDate!==i.prior.observationDate?'different-date':
+   prior.prior.versionId!==i.prior.versionId?'revision':'same';
+  return {id:i.id,label:i.label,status,baseline,before:stamp(a),after:stamp(b),
+   priorBefore:stamp(prior.prior),priorAfter:stamp(i.prior),fromRole:role(was,i.id),toRole:role(current,i.id)};
+ });
+}
+
 // Compare two reviewed local declarations. Never infer actual alert levels or rank incomplete domains.
 export function compareDomainDeclarations(previous,current){
  const a=previous.componentReview,b=current.componentReview;
@@ -234,7 +253,9 @@ export function compareDomainDeclarations(previous,current){
    key,weight,before:was.components[key],after:d.components[key],
    delta:(d.components[key]-was.components[key])*weight/100
   }));
-  return {id:d.id,label:d.label,first,last,before:was.researchScore,after:d.researchScore,
+  const evidence=compareDomainEvidence(was,d,current.latest.indicators,old,a.asOf);
+  const rankOnly=first!==last&&Math.abs(d.researchScore-was.researchScore)<1e-9;
+  return {id:d.id,label:d.label,first,last,before:was.researchScore,after:d.researchScore,rankOnly,evidence,
    delta:d.researchScore-was.researchScore,components,
    membership:tie?'withheld':first<=5?(last<=5?'retained':'left'):(last<=5?'entered':'outside')};
  }).sort((x,y)=>x.last-y.last||x.id.localeCompare(y.id));

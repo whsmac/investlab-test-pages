@@ -446,11 +446,27 @@ function mountDomainComparison(root,current){
    if(x.tie)result.append(el('p','5위 경계 동점 · 두 시점의 상위 5개 진입·이탈 판정 보류'));
    else for(const key of ['entered','left','retained'])result.append(el('p',membership[key]+' · '+members(key)));
    result.append(el('p','현재 연구점수 순서입니다. 동점은 같은 순위이며 세부 항목은 가중치 적용 후 점수 차이입니다.'));
+   const sameScore=x.rows.filter(d=>d.rankOnly);
+   result.append(el('p','자체 점수 변화 없이 순위가 바뀐 분야 '+sameScore.length+'개'+(sameScore.length?' · '+sameScore.map(d=>d.label).join(', '):'')));
+   const role={support:'지지',counter:'반대',both:'지지·반대',unused:'직접 인용 없음'};
+   const state={'new-date':'새 관측일','previously-available':'이전 기준시각에도 가용했던 관측일',revision:'같은 관측일의 다른 버전',same:'같은 관측일·버전'};
+   const stamp=x=>x.date+' ('+x.version+' · 가용 '+x.availableAt+')';
    for(const d of x.rows){
-    const card=el('details');card.dataset.changeDomain=d.id;
+    const card=el('details');card.dataset.changeDomain=d.id;card.style.overflowWrap='anywhere';
     card.append(el('summary',d.label+' · '+membership[d.membership]+' · '+d.first+'위 → '+d.last+'위 · '+change(d.delta)),
      el('p','선언 가중점수 '+num(d.before)+' → '+num(d.after)));
     for(const c of d.components)card.append(el('p',names[c.key]+' '+c.weight+'% · '+num(c.before)+' → '+num(c.after)+' · '+change(c.delta)));
+    if(d.rankOnly)card.append(el('p','자체 점수는 동일합니다. 순위 이동만으로 위험의 악화나 완화를 판단할 수 없습니다.'));
+    const proof=el('details');proof.dataset.rankEvidence=d.id;
+    const count=key=>d.evidence.filter(i=>i.status===key).length;
+    proof.append(el('summary','지표 '+d.evidence.length+'개 · 새 관측일 '+count('new-date')+' · 같은 관측일의 다른 버전 '+count('revision')+' · 이전에도 가용 '+count('previously-available')+' · 동일 '+count('same')));
+    proof.append(el('p','두 기록의 최신·직전 관측과 인용 구분입니다. 지지와 반대에 함께 쓰인 지표도 한 번만 셉니다.'));
+    for(const i of d.evidence){
+     proof.append(el('p',i.label+' · '+state[i.status]+' · '+role[i.fromRole]+' → '+role[i.toRole]),
+      el('p',stamp(i.before)+' → '+stamp(i.after)));
+     if(i.baseline!=='same')proof.append(el('p',(i.baseline==='revision'?'직전값 버전 변경':'직전 관측일 변경')+' · '+stamp(i.priorBefore)+' → '+stamp(i.priorAfter)));
+    }
+    card.append(proof);
     result.append(card);
    }
   }catch{if(active()){result.replaceChildren();status.textContent='이전 자료의 형식과 근거를 확인하세요.';}}
