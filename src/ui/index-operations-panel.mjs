@@ -1,3 +1,4 @@
+import {readFixedReview,reportReader} from './fixed-review-read.mjs';
 import {researchObservationPeriod} from './phase2-research-display.mjs';
 import {validateOperations,readiness} from '../analysis/index-operations.mjs';
 const $=id=>document.getElementById(id);
@@ -5,9 +6,12 @@ const names={historical:'단순 과거 통계',price:'가격형',technical:'기�
 const state={success:'성공',failure:'실패',skipped:'미실행',cancelled:'취소',unknown:'미확인',ok:'확보',unavailable:'미확보'};
 const coverage={VERIFIED:'동일 거래일 자료 확인',SOURCE_UNAVAILABLE:'양 지수 시세 미확보/불일치',ARCHIVE_OUTSIDE_CHART:'기록이 시세 조회 범위를 벗어남',NO_RECORDS:'연구 기록 없음',DATE_MISMATCH:'기록 날짜 불일치'};
 const row=(root,vals)=>{const tr=document.createElement('tr');for(const v of vals){const td=document.createElement('td');td.textContent=v??'—';tr.append(td);}root.append(tr);};
-export async function initIndexOperations(){
+export async function initIndexOperations(report=()=>{}){
  const status=$('opsStatus');
- try{const res=await fetch('./research/index-operations.json',{credentials:'omit',cache:'no-store',redirect:'error'});if(!res.ok)throw Error('missing');const raw=await res.text();if(raw.length>20000)throw Error('size');const d=validateOperations(JSON.parse(raw));
+ return reportReader(status,'운영 상태',async()=>{
+ const d=validateOperations(await readFixedReview('./research/index-operations.json'));
+ report('operations',d);
+
  status.textContent='게시용 점검 '+d.snapshotAt.slice(0,16).replace('T',' ')+' UTC · '+coverage[d.coverage]+' · 실제 경보 비활성';
  const counts=$('opsCounts');for(const [label,value] of [['최신 공개 종가일',d.chartSession],['최초 기록일',d.archiveFirst],['최근 기록일',d.archiveLast],['과거 미기록 거래일',d.coverage==='VERIFIED'?d.missingTotal+'일':'미확인']]){const box=document.createElement('div'),a=document.createElement('span'),b=document.createElement('strong');box.className='metric';a.textContent=label;b.textContent=value??'—';box.append(a,b);counts.append(box);}
  $('opsGaps').textContent=d.coverage!=='VERIFIED'?'누락 여부 확인 보류':d.missingTotal?'미기록 날짜 (최근 최대 30일): '+d.missingDates.join(', '):'확인된 과거 미기록 거래일 없음';
@@ -15,7 +19,10 @@ export async function initIndexOperations(){
  for(const k of ['NDX','SPX','VIX','TNX'])row($('opsRows'),[k,state[a?.sources[k].status??'unknown'],a?.sources[k].last??'—']);
  for(const [k,label] of [['prices','주가 수집'],['legacy','기존 연구 저장'],['pattern','패턴 연구 저장'],['macro','시장환경 수집'],['indexFreeze','핵심지수 연구 계산'],['indexAppend','핵심지수 기록 저장']])row($('opsRows'),[label,state[a?.steps[k]??'unknown'],'—']);
  for(const h of [5,10,20]){const x=d.evaluation[h];row($('opsEvaluation'),[researchObservationPeriod(h),x.due,x.completed,x.pending,x.overdue]);}
- }catch{status.textContent='운영 상태 미게시 또는 자료 검증 실패 · 실제 상태 미확인';}
+ },()=>{
+  for(const id of ['opsCounts','opsGaps','opsRun','opsRows','opsEvaluation'])$(id).replaceChildren();
+ })();
+
 }
 export function renderReadiness(summary,k,w,h,t,macro){
  const root=$('forwardReadiness');root.replaceChildren();

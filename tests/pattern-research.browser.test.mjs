@@ -53,10 +53,29 @@ test('research page loads public fixture, changes horizons, suppresses unavailab
  const c=await b.newContext({viewport:{width,height:850}});try{
  await c.route('**/*',async r=>{const u=new URL(r.request().url());if(u.origin!==new URL(root).origin)return r.abort();const f=path.resolve(site,u.pathname.slice(1));if(!f.startsWith(site+path.sep))return r.abort();try{return r.fulfill({body:await readFile(f),contentType:f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8'});}catch{return r.fulfill({status:404,body:'not found'});}});
  if(width===390)await c.route('**/research/index-forward-history.json',r=>r.fulfill({json:syntheticForwardHistory()}));
+ let opsReads=0;
+ if(width===390)await c.route('**/research/index-operations.json',r=>{
+  if(++opsReads===1)return r.fulfill({status:404,body:'missing'});
+  return r.fulfill({json:{
+   format:'INVESTLAB_INDEX_OPERATIONS_V1',notificationsEnabled:false,snapshotAt:'2024-08-02T00:00:00.000Z',
+   chartSession:null,archiveFirst:'2024-01-01',archiveLast:'2024-07-01',coverage:'SOURCE_UNAVAILABLE',
+   missingDates:[],missingTotal:0,latestAttempt:null,
+   evaluation:Object.fromEntries(HORIZONS.map(h=>[h,{due:null,completed:7,pending:0,overdue:null}]))
+  }});
+ });
  const page=await c.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto(root+'pattern-research.html');await page.waitForFunction(()=>document.getElementById('researchPanel-formation').hasAttribute('data-research-inactive'));assert.equal(await page.locator('#researchTab-explore').getAttribute('aria-selected'),'true');assert.equal(await page.locator('#researchPanel-explore').isVisible(),true);assert.equal(await page.locator('#researchPanel-formation').isHidden(),true);assert.match(await page.locator('#researchRoleDistinction').textContent(),/패턴 발견·형성 원인·이후 흐름·이탈 원인/);assert.equal(await page.locator('#researchRoleDistinction a').getAttribute('href'),'market-research-overview.html');
  if(width===390){
   await page.locator('#researchOpsView').click();
   await verifyHistoryCharts(page);
+  const selectedDate=await page.locator('#historyDate').inputValue();
+  await page.getByRole('button',{name:'운영 상태 다시 확인'}).click({timeout:6000});
+  const gap=page.locator('#indexPublicationGap');
+  await gap.waitFor({timeout:6000});
+  assert.match(await gap.innerText(),/최근 기록일.*전체 기록 수.*운영 상태.*2024-07-01.*예측 이력.*2024-08-01/s);
+  assert.equal(opsReads,2);
+  assert.equal(await page.locator('#historyDate').inputValue(),selectedDate);
+  assert.equal(await page.locator('#opsEvaluation tr').count(),3);
+
   await page.locator('#lcSample').click({timeout:5000});
   await page.locator('#lcProfile').selectOption('20/20/10');
   await page.locator('#lcRun').click();

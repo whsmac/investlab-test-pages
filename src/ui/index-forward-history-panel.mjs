@@ -1,13 +1,17 @@
+import {readFixedReview,reportReader} from './fixed-review-read.mjs';
 import {researchObservationPeriod} from './phase2-research-display.mjs';
 import {validateIndexForwardHistory,caseComparison,cumulativeHistory} from '../analysis/index-forward-history.mjs';
 import {METHODS} from '../analysis/index-forward-summary.mjs';
 import {mountEventRange} from './phase2-event-range-chart.mjs';
 const $=id=>document.getElementById(id),names={historical:'단순 과거 통계',price:'가격형',technical:'기술형',joint:'지수 연계형',jointRestricted:'연계형 공통후보',jointMacro:'시장환경형'},colors=['#aebbd2','#80b6ff','#61d7a8','#e9b66e','#c5a2f5','#79d8ec'],statuses={NO_FORECAST:'자료 부족',PENDING:'평가 대기',TP:'하락 발견',FP:'오경보',FN:'하락 미발견',TN:'경보 없음'};
 const fmt=(v,d=2)=>Number.isFinite(v)?v.toFixed(d):'—';
-export async function initIndexForwardHistory(){
+export async function initIndexForwardHistory(report=()=>{}){
  const ids=['historyDate','historyIndex','historyWindow','historyHorizon','historyThreshold','historyCohort'],controls=ids.map($),status=$('indexHistoryStatus');
  controls.forEach(c=>c.disabled=true);
- try{const res=await fetch('./research/index-forward-history.json',{credentials:'omit',cache:'no-store',redirect:'error'});if(!res.ok)throw Error('missing');const raw=await res.text();if(raw.length>5e6)throw Error('size');const d=validateIndexForwardHistory(JSON.parse(raw));status.textContent='전체 '+d.totalRecords+'회 · 조회 가능 최근 '+d.records.length+'회 · 실제 경보 비활성';
+ return reportReader(status,'예측 이력',async()=>{
+ const d=validateIndexForwardHistory(await readFixedReview('./research/index-forward-history.json'));
+ report('history',d);
+ status.textContent='전체 '+d.totalRecords+'회 · 조회 가능 최근 '+d.records.length+'회 · 실제 경보 비활성';
  if(!d.records.length){$('historyCaseInfo').textContent='저장된 기록 없음';return;}
  for(const r of d.records.slice().reverse()){const o=document.createElement('option');o.value=r.session;o.textContent=r.session;$('historyDate').append(o);}
  const draw=()=>{const [date,k,w,hs,ts,cohort]=controls.map(c=>c.value),h=Number(hs),t=Number(ts),r=d.records.find(x=>x.session===date),c=caseComparison(r,k,w,h,t),s=r.series[k],actual=c.actual;
@@ -20,5 +24,9 @@ export async function initIndexForwardHistory(){
  $('historyTrendInfo').textContent=cum.length?'공통 비중복 '+cum.length+'건 · 최근 120기록 범위에서 누적 평균 · 우수 모델 선정 보류':'평가 완료 공통 표본 없음 · 누적 그래프 표시 보류';
  for(const [id,suffix,title] of [['historyMaeChart','','누적 주가 경로 오차 (%p)'],['historyRiskChart','Risk','누적 하락 위험 오차 (Brier)']]){const el=$(id);if(!cum.length){el.replaceChildren();continue;}mountEventRange(el,cum,methods.map(m=>({key:m+suffix,label:names[m],color:colors[METHODS.indexOf(m)]})),{title,digits:suffix?3:2},{description:'표시 기간만 바뀝니다. 누적 평균은 표시 시작일 이전의 공통 표본도 포함합니다.'});}
  };controls.forEach(c=>{c.disabled=false;c.onchange=draw;});draw();
- }catch{status.textContent='예측 이력 미게시 또는 조회 실패 · 기존 기능은 정상 사용 가능';}
+ },()=>{
+  $('historyDate').replaceChildren();
+  controls.forEach(x=>{x.disabled=true;x.onchange=null;});
+  for(const id of ['historyCaseInfo','historyCaseRows','historyTrendInfo','historyPathChart','historyMaeChart','historyRiskChart'])$(id).replaceChildren();
+ })();
 }

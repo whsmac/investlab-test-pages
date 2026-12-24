@@ -40,3 +40,34 @@ export function readiness(summary,k,w,h,t,macro=false){
  const pass=method!=='historical'&&enough&&['brier','precision','recall','fpr'].every(x=>criteria[x]);
  return {method,n,events,nonEvents:n-events,precision,recall,fpr,criteria,state:method==='historical'?'BASELINE':!enough?'INSUFFICIENT':pass?'REVIEW_ONLY':'NOT_MET',notificationsEnabled:false};});
 }
+
+// Compare only publication metadata from already validated research reports.
+// A capped history contains a suffix, so it cannot prove full-cohort equality.
+export function compareIndexPublications({summary,history,operations}){
+ const reports=[],differences=[];
+ if(summary)reports.push({id:'summary',last:summary.latestSession,total:summary.recordCount,
+  completed:HORIZONS.map(h=>summary.horizons[h].matured)});
+ if(operations){
+  const totals=HORIZONS.map(h=>operations.evaluation[h].completed+operations.evaluation[h].pending);
+  if(new Set(totals).size!==1||totals.some(n=>!integer(n)))differences.push('operations-totals');
+  reports.push({id:'operations',last:operations.archiveLast,total:totals[0],
+   completed:HORIZONS.map(h=>operations.evaluation[h].completed)});
+ }
+ if(history){
+  const truncated=history.totalRecords>history.records.length;
+  reports.push({id:'history',last:history.records.at(-1)?.session??null,total:history.totalRecords,
+   completed:truncated?null:HORIZONS.map(h=>history.records.filter(r=>INDEXES.every(k=>r.series[k].outcomes[h])).length)});
+  if(!truncated&&operations&&(history.records[0]?.session??null)!==operations.archiveFirst)differences.push('first');
+  for(const h of HORIZONS){
+   if(history.records.some(r=>new Set(INDEXES.map(k=>r.series[k].outcomes[h]?.end??null)).size>1))
+    differences.push('end-'+h);
+  }
+ }
+ if(new Set(reports.map(r=>r.last)).size>1)differences.push('last');
+ if(new Set(reports.map(r=>r.total)).size>1)differences.push('count');
+ for(const [i,h] of HORIZONS.entries()){
+  const values=reports.filter(r=>r.completed).map(r=>r.completed[i]);
+  if(new Set(values).size>1)differences.push('completed-'+h);
+ }
+ return {reports,differences};
+}

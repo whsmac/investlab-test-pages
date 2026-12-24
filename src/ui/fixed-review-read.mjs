@@ -2,7 +2,10 @@
 const limits=new Map([
  ['./research/model-review.json',150000],
  ['./research/macro-research-summary.json',150000],
- ['./research/forward-review.json',30000]
+ ['./research/forward-review.json',30000],
+ ['./research/index-forward-history.json',5000000],
+ ['./research/index-forward-summary.json',150000],
+ ['./research/index-operations.json',20000]
 ]);
 function failure(kind,waitUntil=0){
  return Object.assign(new Error('연구 결과 확인 불가'),{kind,waitUntil});
