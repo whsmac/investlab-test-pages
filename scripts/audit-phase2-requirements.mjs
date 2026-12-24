@@ -56,14 +56,23 @@ export function auditCompletionLedger(trace,triage,ledger){
  }
  for(const id of partial)if(!routes.has(id))issues.push('missing triage '+id);
  const exactEvidence=e=>Array.isArray(e.evidence)&&e.evidence.length>0&&e.evidence.every(x=>typeof x?.path==='string'&&x.path&&!x.path.startsWith('/')&&!x.path.split('/').includes('..')&&typeof x.blob==='string'&&/^[a-f0-9]{40}$/.test(x.blob))&&Number.isSafeInteger(e.ci?.runId)&&e.ci.runId>0&&Number.isSafeInteger(e.ci?.jobId)&&e.ci.jobId>0&&e.ci.result==='success'&&e.ci.allJobsSuccess===true;
- const seen=new Set();
+ const seen=new Set(),unconfirmed=new Map(rows.filter(r=>r[7]==='미확인').map(r=>[r[0],r]));
+ let verifiedFromUnconfirmed=0;
  for(const e of ledger.verified){
-  const route=routes.get(e.id);
+  const prior=unconfirmed.get(e.id),c=e.sourceConfirmation;
+  // The historical 535-row triage stays frozen. Promote a previously unconfirmed
+  // row only with explicit original-source/criterion confirmation and real evidence.
+  const fromUnconfirmed=!!prior&&e.previousRoute==='unconfirmed'&&e.original===prior[2]&&
+   c?.criterion===prior[8]&&typeof c.path==='string'&&prior[10].split(';').some(x=>x.trim()===c.path)&&
+   /^[a-f0-9]{40}$/.test(c.commit)&&/^[a-f0-9]{40}$/.test(c.blob)&&
+   typeof c.actualEvidence==='string'&&c.actualEvidence.startsWith('docs/phase2/research/')&&
+   !c.actualEvidence.split('/').includes('..')&&c.readOnly===true;
+  const route=routes.get(e.id)??(fromUnconfirmed?'unconfirmed':null);
   if(!route||seen.has(e.id)){issues.push('unknown or duplicate verified ID '+e.id);continue;}
   seen.add(e.id);
   if(e.previousRoute!==route)issues.push('previous route mismatch '+e.id+' (baseline '+route+', recorded '+e.previousRoute+')');
   if(e.currentRoute!=='A'||e.developmentCompletion!=='verified'||e.operationalAcceptance!=='pending'||!exactEvidence(e))issues.push('invalid local verification evidence '+e.id);
-  adjustedTriage[route]--;adjustedTriage.A++;
+  if(fromUnconfirmed)verifiedFromUnconfirmed++;else{adjustedTriage[route]--;adjustedTriage.A++;}
  }
  for(const e of ledger.verifiedSubcriteria){
   if(!Array.isArray(e.ids)||!e.ids.length||new Set(e.ids).size!==e.ids.length||!e.ids.every(id=>ids.has(id))||e.developmentCompletion!=='partial-evidence-only'||e.operationalAcceptance!=='pending'||!exactEvidence(e))issues.push('invalid partial evidence '+JSON.stringify(e.ids));
@@ -71,9 +80,10 @@ export function auditCompletionLedger(trace,triage,ledger){
  const counts=ledger.counts??{};
  for(const [k,v] of Object.entries(canonical))if(counts.canonical?.[k]!==v)issues.push('canonical count mismatch '+k);
  for(const [k,v] of Object.entries(adjustedTriage))if(counts.adjustedTriage?.[k]!==v)issues.push('adjusted triage mismatch '+k+' (derived '+v+')');
+ if((counts.verifiedFromUnconfirmed??0)!==verifiedFromUnconfirmed)issues.push('verified-from-unconfirmed count mismatch');
  if(counts.developmentCompletionVerified!==seen.size)issues.push('development completion count mismatch');
  if(counts.operationalAcceptanceVerified!==canonical.accepted||canonical.accepted!==0)issues.push('operational acceptance outside local-only scope');
- return {canonical,adjustedTriage,developmentCompletionVerified:seen.size,partialEvidenceRecords:ledger.verifiedSubcriteria.length,operationalAcceptanceVerified:0,issues,actualCompletionVerified:false,recordedEvidenceMetadataOnly:true};
+ return {canonical,adjustedTriage,verifiedFromUnconfirmed,developmentCompletionVerified:seen.size,partialEvidenceRecords:ledger.verifiedSubcriteria.length,operationalAcceptanceVerified:0,issues,actualCompletionVerified:false,recordedEvidenceMetadataOnly:true};
 }
 
 

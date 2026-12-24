@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-25",
-  "verifiedDevHead": "00fbd63d14a69bf1d4821ae5f3f7c4c973df21d1",
+  "verifiedDevHead": "ad2cbe6775f79f1b5a128652466ef75eb919eea2",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -18121,6 +18121,69 @@
       "operationalAcceptance": "pending",
       "previousRoute": "C",
       "currentRoute": "A"
+    },
+    {
+      "id": "22-21",
+      "stage": "D5",
+      "original": "실제 사용자 포트폴리오 미래 평가액 전망; 기존 보존 요지: 실제 포트폴리오 미래 평가액 전망; 원문 상세조건: 내 투자현황의 실제 보유종목·수량·현금잔고 조회, 현재 구성 유지 시 낙관/기준/비관 미래 평가액; 시뮬레이션으로 실제 거래기록·보유수량 변경 금지",
+      "scope": "기존 인증 원장과 1단계 게시 시세·환율 재사용의 동일 기준일/계좌 완전평가를 기반으로 종목별 직접 입력한 낙관/기준/비관 원화 누적 등락률을 적용해 보유 수량 및 현금 불변의 5개 기간 가상 평가액 비교. 실제 원장 읽기 전용 3개 범위에서 45/45 독립 산술 대조. 실제 시장 전망·예측/모델 적용 아님.",
+      "remaining": [
+        "실제 운영 계정 인증 브라우저·실기기 인수 및 운영수용 별도.",
+        "정교한 일별 경로·환율/비용/세금, 실제 전망 자료와 모델 및 예측력은 별도 요구·승인 경계."
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-holdings-scenarios.mjs",
+          "blob": "8b177972a77bf76d38224f7b4fe86f3ae39ddac9"
+        },
+        {
+          "path": "src/ui/phase2-holdings-scenarios-panel.mjs",
+          "blob": "49f975b35a34f7498cc9e7dee68c3547e17027d5"
+        },
+        {
+          "path": "src/ui/pilot-portfolio-dashboard.mjs",
+          "blob": "1fdf9df25bebf00437eb4dd7cbe489b4eaf6389b"
+        },
+        {
+          "path": "my-portfolio.html",
+          "blob": "ad3f92e914f5a2f7d1285eaf7f706611712b872e"
+        },
+        {
+          "path": "tests/phase2-holdings-scenarios.test.mjs",
+          "blob": "13f49f265b1d50a7a1d01d0706aaa895cfb6fb5d"
+        },
+        {
+          "path": "tests/phase2-portfolio-path-fees.browser.test.mjs",
+          "blob": "2995d70065b99b15113c12871c94c29768a95c8b"
+        },
+        {
+          "path": "tests/portfolio-display-currency.test.mjs",
+          "blob": "8f9e243438e6adc47281fdd24ab51bd2826fba4a"
+        },
+        {
+          "path": "docs/phase2/research/candidate-bundle-20261225-holdings-scenarios.md",
+          "blob": "2b753ad48d2538e87ed4b6a7f018f0eeec69fefa"
+        }
+      ],
+      "ci": {
+        "runId": 51654869426,
+        "jobId": 159669642260,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact ad2cbe6775f79f1b5a128652466ef75eb919eea2 · 관련 로컬 43/43, 실제 읽기 전용 계산 45/45, UI Chromium 및 Pilot 51654869435 성공; 실제 인증 브라우저·실기기 인수 별도."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "unconfirmed",
+      "currentRoute": "A",
+      "sourceConfirmation": {
+        "path": "docs/phase2/requirements/source-22-21-32-response.md",
+        "blob": "a42ee6f207c31824edcda3aa3566eacceb3c0600",
+        "commit": "e9a64837146ea4385b7c68bc13b6221446610b2e",
+        "criterion": "원문 확인: 실제 보유/현금 읽기 전용 연계 및 개인정보 분리, 낙관/기준/비관 동일 기준 평가액, 거래·보유량 변경 금지; 운영 계정 및 실제 기기 인수 별도",
+        "actualEvidence": "docs/phase2/research/decision-20261225-holdings-22-21.md",
+        "readOnly": true
+      }
     }
   ],
   "pending": [
@@ -18153,14 +18216,15 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 358,
+    "developmentCompletionVerified": 359,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
       "A": 358,
       "B": 87,
       "C": 60,
       "D": 30
-    }
+    },
+    "verifiedFromUnconfirmed": 1
   },
   "authorization": {
     "model": false,

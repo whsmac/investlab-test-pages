@@ -272,8 +272,8 @@ test('current queue matches verified development IDs and preserves the 854 P4 an
  assert.ok(ledger.verified.every(x=>x.ci.result==='success'&&x.operationalAcceptance==='pending'));
  assert.deepEqual(counts,{
   'P0-verified':verified.length,'P4-approval-dependent':76,
-  'P3-empirical-research':587-verified.length-76-80,
-  'P5-preserve-collaboration':28,'P5-preserve-superseded':1,'P5-preserve-unconfirmed':51
+  'P3-empirical-research':587-verified.length-76-(80-ledger.counts.verifiedFromUnconfirmed),
+  'P5-preserve-collaboration':28,'P5-preserve-superseded':1,'P5-preserve-unconfirmed':51-ledger.counts.verifiedFromUnconfirmed
  });
  assert.equal(ledger.counts.operationalAcceptanceVerified,0);
 });

@@ -5,8 +5,8 @@ import {auditCompletionLedger,auditApprovedSupersessions,buildRequirementCorresp
 const read=name=>readFileSync(new URL('../docs/phase2/'+name,import.meta.url),'utf8');
 const trace=read('requirements-traceability.csv'),triage=read('completion-first-initial-triage-20261215.csv'),ledger=JSON.parse(read('completion-first-verified-local-20261215.json'));
 const audit=(l=ledger,t=triage)=>auditCompletionLedger(trace,t,l);
-test('derive all completion routes from existing partial IDs and successful local evidence',()=>{
- const a=audit();assert.deepEqual(a.issues,[]);assert.equal(a.canonical.total,587);assert.equal(a.canonical.partial,535);assert.equal(Object.values(a.adjustedTriage).reduce((x,y)=>x+y,0),535);assert.equal(a.adjustedTriage.A,ledger.verified.length);assert.equal(a.operationalAcceptanceVerified,0);assert.equal(a.actualCompletionVerified,false);assert.equal(a.recordedEvidenceMetadataOnly,true);
+test('derive all completion routes from the frozen baseline and successful local evidence',()=>{
+ const a=audit();assert.deepEqual(a.issues,[]);assert.equal(a.canonical.total,587);assert.equal(a.canonical.partial,535);assert.equal(Object.values(a.adjustedTriage).reduce((x,y)=>x+y,0),535);assert.equal(a.adjustedTriage.A+a.verifiedFromUnconfirmed,ledger.verified.length);assert.equal(a.operationalAcceptanceVerified,0);assert.equal(a.actualCompletionVerified,false);assert.equal(a.recordedEvidenceMetadataOnly,true);
 });
 test('reject a wrong initial route and wrong aggregate despite unchanged A and total',()=>{
  const l=structuredClone(ledger);l.verified.find(e=>e.id==='08').previousRoute='B';l.counts.adjustedTriage.B--;l.counts.adjustedTriage.C++;const r=audit(l);assert.ok(r.issues.some(s=>s.includes('previous route mismatch 08')));assert.ok(r.issues.some(s=>s.includes('adjusted triage mismatch B')));assert.ok(r.issues.some(s=>s.includes('adjusted triage mismatch C')));
@@ -16,6 +16,14 @@ test('reject missing and duplicate triage IDs and duplicated verified IDs',()=>{
 });
 test('reject unverified local evidence, unknown partial-evidence scope, and operational promotion',()=>{
  const l=structuredClone(ledger);l.verified[0].ci.result='failure';l.verified[0].operationalAcceptance='accepted';l.verifiedSubcriteria[0].ids=['99-999'];l.counts.operationalAcceptanceVerified=1;const r=audit(l);assert.ok(r.issues.some(s=>s.includes('invalid local verification evidence')));assert.ok(r.issues.some(s=>s.includes('invalid partial evidence')));assert.ok(r.issues.some(s=>s.includes('operational acceptance outside local-only scope')));
+});
+test('unconfirmed promotion requires exact approved source and criterion, verified evidence, and separate tally',()=>{
+ const e=ledger.verified.find(e=>e.id==='22-21');assert.ok(e);assert.equal(e.previousRoute,'unconfirmed');
+ const r=audit();assert.equal(r.verifiedFromUnconfirmed,1);assert.equal(r.canonical.unconfirmed,51);
+ for(const mutate of [e=>{delete e.sourceConfirmation;},e=>{e.sourceConfirmation.criterion+=' changed';},e=>{e.original+=' changed';},e=>{e.sourceConfirmation.path='unrelated.md';},e=>{e.sourceConfirmation.readOnly=false;},e=>{e.previousRoute='B';}]){
+  const l=structuredClone(ledger);mutate(l.verified.find(e=>e.id==='22-21'));assert.ok(audit(l).issues.some(s=>s.includes('unknown or duplicate verified ID 22-21')));
+ }
+ const l=structuredClone(ledger);l.counts.verifiedFromUnconfirmed=0;assert.ok(audit(l).issues.includes('verified-from-unconfirmed count mismatch'));
 });
 test('partial evidence cannot inflate development count',()=>{
  const l=structuredClone(ledger);l.counts.developmentCompletionVerified++;assert.ok(audit(l).issues.includes('development completion count mismatch'));
@@ -28,7 +36,7 @@ test('23-186 exact original, stage, implementation, CI and route can be retrieve
 });
 test('23-186 unverified and partial evidence remain distinct from actual completed records',()=>{
  const replaced=lookup('23-107');assert.equal(replaced.developmentCompletion,'superseded');assert.equal(replaced.currentRoute,null);assert.equal(replaced.verifiedLocalEvidence,null);
- const pending=lookup(parseQuotedCsv(trace).slice(1).find(r=>r[7]==='미확인')[0]);assert.equal(pending.verifiedLocalEvidence,null);assert.notEqual(pending.developmentCompletion,'verified-local');
+ const pending=lookup(parseQuotedCsv(trace).slice(1).find(r=>r[7]==='미확인'&&!ledger.verified.some(e=>e.id===r[0]))[0]);assert.equal(pending.verifiedLocalEvidence,null);assert.notEqual(pending.developmentCompletion,'verified-local');
  const anyPartial=ledger.verifiedSubcriteria.flatMap(e=>e.ids).find(id=>!ledger.verified.some(e=>e.id===id)&&id!=='23-107');const partial=lookup(anyPartial);assert.equal(partial.developmentCompletion,'partial-evidence-only');assert.equal(partial.verifiedLocalEvidence,null);assert.ok(partial.partialEvidence.length);assert.throws(()=>lookup('99-999'),/unknown or ambiguous/);
 });
 test('23-185 replacement history 23-107 -> 23-136 is preserved and status contradictions fail closed',()=>{
