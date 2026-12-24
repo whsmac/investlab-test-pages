@@ -69,7 +69,8 @@ function reviewCohort(p,{consent=false,asOf}={},direction){
   // Never infer a non-event or a first-hit day from a partial path.
   const crosses=o=>{const pct=100*(o.close/base.close-1);return direction==='up'?pct>=q.dropPct-1e-10:pct<=-q.dropPct+1e-10;};
   if(baseline==='ready'){
-   const known=observed.filter(o=>o&&o.date<today);
+   // availableAt was checked above, including observations received today.
+   const known=observed.filter(Boolean);
    if(known.some(crosses)||(end<today&&known.length===observed.length))
     row.outcomeExposureDates=known.map(o=>o.date);
   }

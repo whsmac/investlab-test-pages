@@ -211,3 +211,33 @@ test('25-53/54 different session dates cannot be compared by ordinal alone',()=>
  const r=compareWarningDirections(up,down,opt);
  assert.deepEqual(r.excluded[0].conflicts,[{session:5,up:d(5),down:d(6)}]);
 });
+
+for(const direction of ['up','down']){
+ test('23-84 '+direction+' crossing already available today stays exposed without scoring a pending plan',()=>{
+  const p=directional(direction);
+  p.plan.windows=p.plan.windows.slice(0,1);
+  p.issues=p.issues.slice(0,2);
+  p.observations=p.observations.slice(0,3);
+  p.observations[2].close=direction==='up'?110:90;
+  const now={consent:true,asOf:d(3)+'T06:00:00+09:00'};
+  const run=()=>reviewDirectionalWarningCohort(p,now).audit[0];
+  const a=run();
+  assert.equal(a.status,'pending');
+  assert.equal(a.firstHitDate,null);
+  assert.equal(a.actual,null);
+  assert.deepEqual(a.outcomeExposureDates,[d(1),d(2)]);
+  p.observations[2].close=100;
+  assert.equal(run().outcomeExposureDates,undefined);
+  p.observations[2].availableAt=d(2)+'T21:00:01Z';
+  assert.throws(run,/종가 자료/);
+ });
+}
+test('23-84 an overlap may expose its unscored tail without reserving a new period',()=>{
+ const p=fixture();
+ p.plan.windows.splice(1,0,{anchor:d(3),issuedAt:d(3)+'T22:00:00Z',inputAvailableThrough:d(3)+'T21:00:00Z',sessions:[4,5,6,7,8].map(d)});
+ const r=reviewWarningCohort(p,opt);
+ assert.equal(r.audit[1].status,'overlap');
+ assert.equal(r.audit[1].actual,null);
+ assert.deepEqual(r.audit[1].outcomeExposureDates,[4,5,6,7,8].map(d));
+ assert.equal(r.pairedCount,4);
+});
