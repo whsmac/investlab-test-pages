@@ -1,3 +1,4 @@
+import {mountTrackerClosurePanel} from './phase2-tracker-closure-panel.mjs';
 import {researchIndexLabel} from './phase2-research-display.mjs';
 import {mountPlanComparison} from './phase2-plan-comparison-panel.mjs';
 import {mountPlanCycle,mountPeriodEvidence} from './phase2-plan-cycle.mjs';
@@ -7,6 +8,7 @@ import {LINKED_PLAN_FORMAT,PLAN_VIEWS,linkedStepReview,PLAN_FORMAT,REVIEW_FORMAT
 import {STRATEGY_IDS} from '../analysis/phase2-allocation-strategies.mjs';
 const $=id=>document.getElementById(id),add=(p,t,s='')=>{const n=document.createElement(t);n.textContent=s;p.append(n);return n;};
 const labels={hold:'장기보유','fixed-cash':'일정 현금','risk-cash':'위험 상태 연동','dip-staged':'분할매수',periodic:'리밸런싱',earnings:'기업 실적',liquidity:'유동성',credit:'신용위험',unknown:'미확인',tightening:'긴축 지속 가설',easing:'완화·회복 가설',mixed:'혼합·기타 가설',met:'충족','not-met':'미충족'};
+mountTrackerClosurePanel($('quarterlyPlan'));
 const fmt=n=>Number.isFinite(n)?n.toLocaleString('ko-KR',{maximumFractionDigits:6}):'미확인';
 let current=null,epoch=0;
 function clear(){++epoch;current=null;$('qpOutput').replaceChildren();$('qpReviewOutput').replaceChildren();$('qpFile').value='';$('qpReviewFile').value='';$('qpExport').disabled=true;$('qpReviewFile').disabled=true;$('qpStatus').textContent='개인 계획 미등록';}

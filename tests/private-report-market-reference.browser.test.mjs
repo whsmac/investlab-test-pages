@@ -21,6 +21,7 @@ test('08 non-sample and 10 index-only producer files connect to private briefing
    const download=async locator=>{const pending=p.waitForEvent('download');await locator.click();return JSON.parse(await readFile(await (await pending).path(),'utf8'));};
    await p.goto(origin+'/market-research-overview.html');
    await p.locator('#moSample').click();await p.locator('#moContinuousChart svg').waitFor();assert.equal(await p.locator('#moPrivateMarketExport').count(),0);
+   if(!await p.locator('#moConsent').isVisible())await p.locator('#moConsent').locator('xpath=ancestor::details[1]/summary').click();
    await p.locator('#moConsent').check();await p.locator('#moFile').setInputFiles(file('worker-fixture.json',{}));await p.locator('#moRun').click();await p.locator('#moPrivateMarketExport').waitFor();
    assert.equal(await p.locator('#moReportOverviewExport').count(),0);
    const graph=await p.locator('#moContinuousChart [data-series="A"]').getAttribute('d');
