@@ -1,0 +1,23 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {recognizeCloseTopPatterns,reviewPublishedCloseTopPatterns,PRICE_TOP_RULES} from '../src/analysis/phase2-price-top-pattern-review.mjs';
+const poly=points=>Array.from({length:60},(_,i)=>{const a=points.findLast(p=>p[0]<=i),b=points.find(p=>p[0]>=i);return a[0]===b[0]?a[1]:a[1]+(b[1]-a[1])*(i-a[0])/(b[0]-a[0]);});
+const blocks=(values,last)=>[...Array(55-values.length*5).fill(85),...values.flatMap(v=>Array(5).fill(v)),...last];
+const fixtures={
+ 'single-top':poly([[0,80],[20,90],[35,110],[41,100],[49,130],[55,105],[59,95]]),
+ 'double-top':poly([[0,80],[30,100],[40,130],[45,110],[50,129],[55,115],[59,100]]),
+ 'head-shoulders':poly([[0,80],[33,120],[39,100],[44,140],[47,100],[51,122],[55,105],[59,90]]),
+ 'rounded-top':blocks([90,95,110,100,95],[96,92,89,88,87]),
+ 'inverse-cup-handle':blocks([90,100,115,100,90,98],[98,96,89,88,87]),
+ 'rising-wedge':poly([[0,70],[20,100],[25,140],[30,100],[35,145],[40,120],[45,150],[50,140],[51,143],[55,151],[59,152]]),
+ 'broadening-rising-wedge':poly([[0,70],[20,90],[25,130],[30,100],[35,150],[40,105],[45,170],[50,110],[51,112],[54,112],[59,111]])
+};
+const date=i=>new Date(Date.UTC(2024,0,1+i)).toISOString().slice(0,10);
+const packet=(closes,offset=0)=>({asOf:date(offset+closes.length-1),series:{NDX:{rows:closes.map((close,i)=>({date:date(i+offset),close}))}}});
+const review=p=>reviewPublishedCloseTopPatterns(p,'NDX',{consent:true});
+for(const [key,a] of Object.entries(fixtures))test('fixed close recognition '+key,()=>assert.equal(recognizeCloseTopPatterns(a)[key],true));
+test('flat prices and invalid observations',()=>{assert.equal(Object.values(recognizeCloseTopPatterns(Array(60).fill(100))).some(Boolean),false);assert.throws(()=>recognizeCloseTopPatterns(Array(59).fill(1)));assert.throws(()=>recognizeCloseTopPatterns([...Array(59).fill(1),NaN]));assert.throws(()=>reviewPublishedCloseTopPatterns(packet([1]),'NDX'));assert.throws(()=>review({asOf:date(9),series:{NDX:{rows:[{date:'invalid',close:5}]}}}));});
+test('forward outcome and stable earlier rows; signal is not a forward label',()=>{const a=[...fixtures['single-top'],100,100,91,90,...Array(16).fill(88)],r=review(packet(a)),x=r.daily.rows[0];assert.equal(x.patterns['single-top'],true);assert.equal(x.anchor,date(59));assert.equal(x.event,true);assert.equal(x.firstHitSession,4);assert.equal(x.firstPeakLead,1);assert.equal(x.lastPeakLead,2);assert.equal(x.firstPeak,date(60));assert.equal(x.lastPeak,date(61));assert.equal(x.end,date(79));assert.equal(x.maxDrawdownPct,-12);const longer=review(packet([...a,...Array(30).fill(125)]));assert.deepEqual(longer.daily.rows.slice(0,r.daily.count),r.daily.rows);assert.equal(longer.nonoverlap.count,2);assert.equal(longer.actualIssuedSignals,false);assert.equal(longer.modelEligible,false);});
+test('calendar gaps/nulls split windows and all population denominators reconcile',()=>{const a=packet(Array(100).fill(100)),b=packet(Array(100).fill(110),115);const r=review({asOf:b.asOf,series:{NDX:{rows:[...a.series.NDX.rows,{date:date(100),close:null},...b.series.NDX.rows]}}});assert.equal(r.groups,2);assert.equal(r.warmup,118);assert.equal(r.unfinished,40);assert.equal(r.daily.count,42);assert.equal(r.nonoverlap.count,4);for(const p of [r.daily,r.nonoverlap])for(const s of p.summaries){assert.equal(s.tp+s.fp+s.fn+s.tn,p.count);assert.equal(s.tp+s.fn,p.events);assert.equal(s.present.count+s.absent.count,p.count);assert.equal(s.present.returnPct,null);}assert.equal(r.pointInTimeVerified,false);assert.equal(r.calendarVerified,false);});
+test('published close actual input retained without importing new source', {skip:!process.env.INVESTLAB_TOP_PRICE_FILE},()=>{const h=JSON.parse(readFileSync(process.env.INVESTLAB_TOP_PRICE_FILE,'utf8'));for(const [ticker,events,independentEvents] of [['NDX',1207,62],['SPX',890,48]]){const r=reviewPublishedCloseTopPatterns(h,ticker,{consent:true});assert.equal(r.daily.count,4951);assert.equal(r.nonoverlap.count,248);assert.equal(r.daily.events,events);assert.equal(r.nonoverlap.events,independentEvents);assert.equal(r.warmup,59);assert.equal(r.unfinished,20);assert.equal(r.from,'2006-12-26');assert.equal(r.through,'2026-12-23');assert.equal(r.daily.summaries.length,7);assert.ok(r.daily.summaries.every(s=>s.tp+s.fp>0));assert.equal(r.nonoverlap.summaries.find(s=>s.pattern==='broadening-rising-wedge').present.count,0);for(const p of [r.daily,r.nonoverlap])for(const s of p.summaries){assert.equal(s.tp+s.fp+s.fn+s.tn,p.count);assert.equal(s.tp+s.fn,p.events);}}assert.equal(PRICE_TOP_RULES.version,'close-only-v1');});

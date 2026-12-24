@@ -154,3 +154,30 @@ function drawFeatures(r){
   for(const x of excluded)add(detail,'p',[x.anchor+' ~ '+x.end,reasons[x.status]??'평가 보류',...x.excludedFeatures.map(f=>f.feature+' '+missing[f.status])].join(' · '));
  }
 }
+
+// Independent, retrospective close-rule review. No claims are registered or model changed.
+import {reviewPublishedCloseTopPatterns,PRICE_TOP_DESCRIPTIONS,PRICE_TOP_RULES} from '../analysis/phase2-price-top-pattern-review.mjs';
+const closeStudy=add($('pclCatalog'),'details');closeStudy.id='pclCloseStudy';add(closeStudy,'summary','기존 지수 종가의 고점 패턴 사후 모의연구');
+add(closeStudy,'p','기존 1단계 게시 public-price-history.json 사용. 일곱 패턴은 종가 근사 규칙 v1이며 외부 분석가의 실제 판독과 다릅니다. 직전 60개 관측만 판독, 후속 20개 관측의 기준 종가 대비 5% 하락 확인. 겹치는 매일 표본과 후속 수익률 구간이 겹치지 않는 20관측 간격 표본을 분리합니다. 매매 신호·검증된 예측력·투자 권고가 아닙니다.');
+const closeConsent=add(add(closeStudy,'label','기존 자료의 개인 연구 이용 확인 '),'input');closeConsent.type='checkbox';closeConsent.id='pclCloseConsent';
+const closeFile=add(add(closeStudy,'label','기존 게시 이력 '),'input');closeFile.type='file';closeFile.accept='.json';closeFile.id='pclCloseFile';
+const closeTicker=add(add(closeStudy,'label','지수 '),'select');closeTicker.id='pclCloseTicker';for(const k of ['NDX','SPX'])closeTicker.add(new Option(researchIndexLabel(k),k));
+const closeRun=add(closeStudy,'button','종가 패턴 검증');closeRun.type='button';closeRun.id='pclCloseRun';
+const closeReset=add(closeStudy,'button','연구 닫기 및 자료 해제');closeReset.type='button';
+const closeOut=add(closeStudy,'div');closeOut.id='pclCloseOutput';closeOut.setAttribute('role','status');let closeEpoch=0;
+function closeInvalidate({release=false}={}){closeEpoch++;closeOut.replaceChildren();if(release)closeFile.value='';closeFile.disabled=!closeConsent.checked;closeTicker.disabled=!closeConsent.checked;closeRun.disabled=!closeConsent.checked||!closeFile.files.length;}
+closeConsent.onchange=()=>closeInvalidate({release:true});closeFile.onchange=closeTicker.onchange=()=>closeInvalidate();closeReset.onclick=()=>{closeConsent.checked=false;closeInvalidate({release:true});closeStudy.open=false;};closeInvalidate();
+closeRun.onclick=async()=>{closeInvalidate();const n=closeEpoch,f=closeFile.files[0],ticker=closeTicker.value;if(!closeConsent.checked||!f)return;closeRun.disabled=true;
+ try{if(f.size>32*1024*1024)throw Error('32MB 이내 기존 게시 이력을 선택하세요.');const history=JSON.parse(await f.text());if(n!==closeEpoch||!closeConsent.checked)return;const r=reviewPublishedCloseTopPatterns(history,ticker,{consent:true});drawCloseStudy(r);}
+ catch(e){if(n===closeEpoch)closeOut.textContent='검토 보류: '+e.message;}finally{if(n===closeEpoch)closeRun.disabled=!closeConsent.checked||!closeFile.files.length;}};
+function drawCloseStudy(r){
+ add(closeOut,'h4',researchIndexLabel(r.ticker)+' · 확보 '+(r.from??'없음')+' ~ '+(r.through??'없음')+' · 게시 '+r.sourceThrough+' · '+r.version);
+ add(closeOut,'p','2000년 이후 확보 범위만 · 확보 시작일 이전 미확보 · 연속 구간 '+r.groups+'개 · 판독용 초기 '+r.warmup+'개 및 후속 관측 부족 '+r.unfinished+'개 평가 제외. 실제 발표/가용 시각과 거래일은 독립 검증하지 않습니다.');
+ const rules=add(closeOut,'details');add(rules,'summary','고정 판독 기준');for(const [id,label] of TOP_PATTERNS)add(rules,'p',label+' · '+PRICE_TOP_DESCRIPTIONS[id]);
+ add(closeOut,'p','오경보는 패턴 있음 중 20관측 안에 5% 하락이 없었던 경우입니다. 비하락 중 오경보와 패턴 신호 중 오경보의 분모는 다릅니다. 적중 고점은 기준일부터 첫 하락 전까지 최고 종가(동률 최초~마지막), 0은 기준일. 표본이 없으면 산출 불가, 표본 수가 적으면 일반화 금지.');
+ const pick=add(add(closeOut,'label','평가 표본 '),'select');pick.id='pclClosePopulation';pick.add(new Option('20관측 간격 · 후속 구간 비중복','nonoverlap'));pick.add(new Option('일별 · 후속 구간 중복','daily'));
+ const summary=add(closeOut,'section');summary.id='pclCloseSummary';const pattern=add(add(closeOut,'label','신호 사례 패턴 '),'select');pattern.id='pclClosePattern';for(const [id,label] of TOP_PATTERNS)pattern.add(new Option(label,id));const status=add(closeOut,'p');const detail=add(closeOut,'section');detail.id='pclCloseCases';const prev=add(closeOut,'button','이전 50건'),next=add(closeOut,'button','다음 50건');prev.type=next.type='button';let page=0;
+ function renderCases(){const s=r[pick.value],list=s.rows.filter(row=>row.patterns[pattern.value]).slice().reverse(),start=page*50;detail.replaceChildren();status.textContent='해당 신호 '+list.length+'건 · '+(list.length?start+1+'~'+Math.min(start+50,list.length):'평가 표본 없음');prev.disabled=page===0;next.disabled=start+50>=list.length;const t=table(detail,['기준일','평가 종료','판정','최초 고점','마지막 고점','하락일','수익률','최대낙폭']);for(const x of list.slice(start,start+50))row(t,[x.anchor,x.end,x.event?'포착':'오경보',x.firstPeak??'—',x.lastPeak??'—',x.firstHitDate??'—',pct(x.returnPct),pct(x.maxDrawdownPct)]);}
+ function renderSummary(){summary.replaceChildren();const s=r[pick.value];add(summary,'p','평가 '+s.count+'건 · 하락 '+s.events+'건 · '+(pick.value==='daily'?'일별 중복 표본, 독립 사건 수 아님':'후속 수익률 구간 비중복(경계 종가 공유), 원인 독립성을 뜻하지 않음'));const body=table(summary,['패턴','포착/하락','오경보/비하락','오경보/신호','미탐/하락','최초~마지막 고점(관측수)','선행 고점 적중','하락까지(관측수)','신호 평균 수익률','신호 평균 낙폭','미신호 평균 수익률','미신호 평균 낙폭']);for(const m of s.summaries)row(body,[name({kind:'top',pattern:m.pattern}),fraction(m.tp,m.tp+m.fn),fraction(m.fp,m.fp+m.tn),fraction(m.fp,m.tp+m.fp),fraction(m.fn,m.tp+m.fn),m.tp?fmt(m.firstPeakLead)+' ~ '+fmt(m.lastPeakLead):'산출 불가',fraction(m.positivePeakLeadCount,m.tp),fmt(m.firstHitLead),pct(m.present.returnPct),pct(m.present.drawdownPct),pct(m.absent.returnPct),pct(m.absent.drawdownPct)]);page=0;renderCases();}
+ pick.onchange=renderSummary;pattern.onchange=()=>{page=0;renderCases();};prev.onclick=()=>{page--;renderCases();};next.onclick=()=>{page++;renderCases();};renderSummary();
+}
