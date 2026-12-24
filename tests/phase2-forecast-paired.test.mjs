@@ -472,3 +472,29 @@ test('16-9 duplicate and absent models can coexist without scoring partial forec
  assert.equal(r.n,1);assert.equal(r.audit[1].status,'duplicate');
  assert.deepEqual(r.audit[1].issues,[{modelId:'F',reason:'missing-model'},{modelId:'A',reason:'duplicate'}]);
 });
+
+import {sixModelHorizons} from '../src/analysis/phase2-forecast-paired.mjs';
+test('16-9 six model horizon cohorts reserve dates independently, including incomplete horizons',()=>{
+ const p=six();
+ for(const id of 'ABCDEF')p.forecasts.push(f(id,'2024-01-02','2024-01-25',100,{seriesId:'long'+id}));
+ p.forecasts.push(f('E','2024-01-12','2024-01-15',104,{seriesId:'shortE',baseClose:105}));
+ const report=sixModelHorizons(p,opt);
+ assert.deepEqual(report.map(x=>[x.horizonDays,x.n,x.candidateCount]),[[3,0,1],[10,2,2],[23,1,1]]);
+ assert.deepEqual(report[0].audit[0].issues.map(x=>x.modelId),['A','B','C','D','F']);
+ for(const x of report)assert.deepEqual(x,allSix(p,{horizonDays:x.horizonDays,models:[...'ABCDEF']}));
+ assert.deepEqual(sixModelHorizons(p,{...opt,from:'2024-01-25'}).map(r=>r.n),[1,1]);
+ assert.deepEqual(sixModelHorizons(p,{...opt,ticker:'SPX'}),[]);
+ for(const patch of [{version:'all'},{consent:false},{to:'2023-12-12'}])assert.throws(()=>sixModelHorizons(p,{...opt,...patch}));
+});
+test('16-9 separate recording scope, simulation and late target data',()=>{
+ const p=six();
+ p.forecasts[0].recordedAt='2024-01-02T23:00:00Z';
+ const [all]=sixModelHorizons(p,opt);
+ assert.equal(all.timing.atIssue,1);
+ assert.equal(derivativePairs(all,{atIssueOnly:true})[0].n,1);
+ p.forecasts.forEach(x=>x.mode='historical-simulation');
+ assert.deepEqual(sixModelHorizons(p,opt),[]);
+ const [simulation]=sixModelHorizons(p,{...opt,mode:'historical-simulation'});
+ assert.equal(simulation.timing.simulation,2);
+ assert.equal(simulation.timing.atIssue,0);
+});

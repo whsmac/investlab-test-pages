@@ -1,4 +1,4 @@
-import {showDerivativePairs,forecastIssues} from './forecast-derivative-pairs.mjs';
+import {showDerivativePairs,forecastIssues,mountSixHorizons} from './forecast-derivative-pairs.mjs';
 import {showAuditList,showAuditRows} from './directional-audit-list.mjs';
 const byTarget={field:'목표일',value:r=>r.targetDate};
 const byInstitution={field:'기관명',value:r=>r.institution,search:true};
@@ -794,6 +794,10 @@ function paired(){
   const version={'first':'최초','latest':'최신','all':'전체'}[$('fvVersion').value];
   scope.textContent=($('fvTicker').value==='NDX'?'나스닥100':'S&P500')+' · '+($('fvMode').value==='declared-issued'?'발행 입력 기록 (미검증)':'과거 모의예측')+' · '+version+' 버전 · 선택 기준 '+base+' ~ '+target+' ('+days+' 달력일) · 평가 목표일 '+($('fpFrom').value||'미선택')+' ~ '+($('fpTo').value||'미선택')+' · 모델 '+([...chosen].sort().map(model).join(', ')||'없음');
  }
+  const status={'paired':'포함','duplicate':'중복 예측','missing-model':'일부 모델 누락','different-cutoff':'기준/발행/자료 시점 불일치','late-recording':'발행일 이후 기록 (공통 발행 성과 제외)','incomplete':'결과 미확정','overlap':'기간 중복'};
+ if(packet&&$('fvVersion').value!=='all'&&subset().some(a=>['E','F'].includes(a[0].modelId))){
+  mountSixHorizons(root,packet,{asOf,ticker:$('fvTicker').value,mode:$('fvMode').value,from:$('fpFrom').value,to:$('fpTo').value,version:$('fvVersion').value},fmt,status);
+ }
  if(!packet||!$('fvBase').value||!$('fvTarget').value||chosen.size<2||$('fvVersion').value==='all'){
   $('fpStatus').textContent='비교 모델 2개 이상 및 최초 또는 최신 버전 선택 필요';return;
  }
@@ -804,7 +808,7 @@ function paired(){
   pairedSessionRows=r.paired.map(({baseDate,targetDate})=>({baseDate,targetDate}));
   $('fpStatus').textContent='동일 표본 '+r.n+'/'+r.candidateCount+'건 · '+r.horizonDays+' 달력일 · '+(r.minimumSampleMet?'로컬 기술통계':'표본 부족 (임시 기준 50건)')+' · 독립 검증 0건';
   line(root,'p','제공된 후보 중 시간순 최초 기간을 먼저 고정합니다. 자료 누락 시 겹치는 후속 기간으로 대체하지 않습니다. 전체 후보 확보·사전 등록은 미검증입니다.');
-  const status={'paired':'포함','duplicate':'중복 예측','missing-model':'일부 모델 누락','different-cutoff':'기준/발행/자료 시점 불일치','late-recording':'발행일 이후 기록 (공통 발행 성과 제외)','incomplete':'결과 미확정','overlap':'기간 중복'};
+
   showSelectedPerformance(root,r,$('fvBase').value,$('fvTarget').value,status,openPairedPeriod,model,fmt);
   linkedWarning.sync({review:r,packet,options:{consent:true,asOf,ticker:$('fvTicker').value,mode:$('fvMode').value}});
   commonPerformancePanel.setReview(r,packet,asOf);

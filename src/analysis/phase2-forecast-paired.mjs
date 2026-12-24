@@ -11,19 +11,49 @@ export function annualAssumptionReturn(annualGrowthPct,horizonDays){
  req(Number.isInteger(horizonDays)&&horizonDays>0&&horizonDays<=3660,'비교 기간 확인');
  return 100*Math.expm1(Math.log1p(annualGrowthPct/100)*horizonDays/365);
 }
-export function pairedForecastReview(packet,opts){
- const {models,horizonDays,from,to,version,annualGrowthPct=null}=opts;
- req(annualGrowthPct===null||Number.isFinite(annualGrowthPct)&&annualGrowthPct>=0&&annualGrowthPct<=100,'가상 연간 상승률 0~100% 확인');
- req(Array.isArray(models)&&models.length>=2&&models.length<=6&&new Set(models).size===models.length&&models.every(x=>typeof x==='string'),'비교 모델 2~6개 선택');
- req(Number.isInteger(horizonDays)&&horizonDays>0&&horizonDays<=3660&&day(from)&&day(to)&&from<=to&&['first','latest'].includes(version),'동일 기간 및 버전 선택 필요');
- // Fixed exogenous assumption, never fitted to the evaluated sample.
- const growthReturnPct=annualGrowthPct===null?null:annualAssumptionReturn(annualGrowthPct,horizonDays);
+function prepareComparison(packet,opts){
  const data=readForecastReview(packet,opts);
  const result=reviewForecasts(packet,{...opts,baseDate:null});
  const raw=new Map(data.series.flatMap(a=>a.map(r=>[r.seriesId+'|'+r.version,r])));
  const observations=data.observations.filter(o=>o.ticker===opts.ticker&&o.date>='2000-01-01').sort((a,b)=>a.date.localeCompare(b.date));
+ return {observations,raw,rows:result.rows};
+}
+export function pairedForecastReview(packet,opts){
+ validateScope(opts);
+ return comparePrepared(prepareComparison(packet,opts),opts);
+}
+
+// Keep horizon reservations and sample denominators independent, including empty cohorts.
+export function sixModelHorizons(packet,{consent=false,asOf,ticker,mode,from,to,version}={}){
+ const models=['A','B','C','D','E','F'];
+ const opts={consent,asOf,ticker,mode,from,to,version,models};
+ req(day(from)&&day(to)&&from<=to&&['first','latest'].includes(version),'평가 기간 및 버전 선택 필요');
+ const data=prepareComparison(packet,opts);
+ const buckets=new Map();
+ for(const row of data.rows){
+  if(!models.includes(row.modelId)||row.targetDate<from||row.targetDate>to)continue;
+  const days=span(row.baseDate,row.targetDate);
+  if(!buckets.has(days))buckets.set(days,[]);
+  buckets.get(days).push(row);
+ }
+ return [...buckets].sort(([a],[b])=>a-b).map(([horizonDays,rows])=>{
+  const scope={...opts,horizonDays};
+  validateScope(scope);
+  return comparePrepared({...data,rows},scope);
+ });
+}
+function validateScope(opts){
+ const {models,horizonDays,from,to,version,annualGrowthPct=null}=opts;
+ req(annualGrowthPct===null||Number.isFinite(annualGrowthPct)&&annualGrowthPct>=0&&annualGrowthPct<=100,'가상 연간 상승률 0~100% 확인');
+ req(Array.isArray(models)&&models.length>=2&&models.length<=6&&new Set(models).size===models.length&&models.every(x=>typeof x==='string'),'비교 모델 2~6개 선택');
+ req(Number.isInteger(horizonDays)&&horizonDays>0&&horizonDays<=3660&&day(from)&&day(to)&&from<=to&&['first','latest'].includes(version),'동일 기간 및 버전 선택 필요');
+}
+function comparePrepared({observations,raw,rows:forecasts},opts){
+ const {models,horizonDays,from,to,version,annualGrowthPct=null}=opts;
+ // Fixed exogenous assumption, never fitted to the evaluated sample.
+ const growthReturnPct=annualGrowthPct===null?null:annualAssumptionReturn(annualGrowthPct,horizonDays);
  const groups=new Map();
- for(const r of result.rows){
+ for(const r of forecasts){
   if(!models.includes(r.modelId)||span(r.baseDate,r.targetDate)!==horizonDays||r.targetDate<from||r.targetDate>to)continue;
   const key=r.baseDate+'|'+r.targetDate,a=groups.get(key)??[];a.push(r);groups.set(key,a);
  }

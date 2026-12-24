@@ -53,6 +53,12 @@ test('D7 chart local import, filters, revision, date detail and privacy across f
     assert.match(await pairs.textContent(),/A → E.*40%.*감소폭 5%p.*D → F.*25%/s);
     await pairs.locator('input').evaluate(el=>el.click());
     assert.match(await pairs.textContent(),/공통 기간 없음/);
+    const horizons=p.locator('#fpSixHorizons');
+    await horizons.locator('button').evaluate(el=>el.click());
+    assert.match(await horizons.textContent(),/10 달력일 · 공통 1.1건.*A → E.*5%p/s);
+    await horizons.locator('input').evaluate(el=>el.click());
+    assert.match(await horizons.textContent(),/공통 0.1건.*당일 지연 기록 제외/s);
+    assert.match(await p.locator('#fpStatus').textContent(),/동일 표본 1.1건/);
     await p.locator('#fvConsent').uncheck();
     assert.equal(await pairs.count(),0);
    }

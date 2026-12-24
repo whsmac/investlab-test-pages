@@ -39,3 +39,43 @@ export function showDerivativePairs(root,r,fmt){
  }
  strict.onchange=draw;draw();
 }
+
+import {sixModelHorizons} from '../analysis/phase2-forecast-paired.mjs';
+export function mountSixHorizons(root,packet,scope,fmt,status){
+ const panel=add(root,'details','');panel.id='fpSixHorizons';panel.style.overflowWrap='anywhere';
+ add(panel,'summary','A~F 전체 모델 · 예측 기간별 비교');
+ add(panel,'p','모델 선택과 관계없이 A~F가 모두 있는 동일 기간만 비교합니다. 평가 목표일 '+scope.from+' ~ '+scope.to+' · '+(scope.version==='first'?'최초':'최신')+' 버전');
+ add(panel,'p','같은 길이 안에서 먼저 시작한 기간을 우선합니다. 기간 길이가 다르면 같은 날짜가 포함될 수 있어 건수와 오차를 합산하지 않습니다. 실제 파생 수급 기여도는 검증 전입니다.');
+ const button=add(panel,'button','기간별 공통 표본 확인');button.type='button';
+ const result=add(panel,'div','');result.setAttribute('aria-live','polite');
+ button.onclick=()=>{
+  result.replaceChildren();
+  try{
+   const groups=sixModelHorizons(packet,{...scope,consent:true});
+   if(!groups.length){add(result,'p','평가 범위에 A~F 예측 기록이 없습니다.');return;}
+   const label=add(result,'label','발행·기록 시각 일치 기간만 보기 ');
+   const strict=add(label,'input','');strict.type='checkbox';label.hidden=scope.mode!=='declared-issued';
+   const body=add(result,'div','');
+   function draw(){
+    body.replaceChildren();
+    showAuditRows(body,groups,'예측 기간', (parent,r)=>{
+     const box=add(parent,'details','');box.dataset.calendarDays=String(r.horizonDays);
+     const paired=strict.checked?r.timing.atIssue:r.n;
+     add(box,'summary',r.horizonDays+' 달력일 · 공통 '+paired+'/'+r.candidateCount+'건');
+     for(const x of derivativePairs(r,{atIssueOnly:strict.checked})){
+      const text=x.status==='local'?'평균 절대오차 감소폭 '+fmt(x.meanGain)+'%p · 감소 '+x.improved+'건 · 동일 '+x.equal+'건 · 증가 '+x.worse+'건':
+       x.status==='mixed'?'모델 버전 또는 설정 혼합 · 평균 보류':x.status==='invalid'?'계산 범위 초과':'공통 기간 없음';
+      add(box,'p',x.reference+' → '+x.candidate+' · '+text);
+     }
+     const delayed=new Set(strict.checked?r.paired.filter(x=>x.timing!=='at-issue').map(x=>x.targetDate):[]);
+     const audit=add(box,'details','');add(audit,'summary','목표일별 포함·제외 근거');
+     showAuditRows(audit,r.audit,'여섯 모델 목표일',(page,x)=>{
+      const state=x.status==='paired'&&delayed.has(x.targetDate)?'당일 지연 기록 제외':status[x.status];
+      add(page,'p',x.baseDate+' → '+x.targetDate+' · '+state+forecastIssues(x));
+     },{field:'목표일',value:x=>x.targetDate});
+    },{field:'달력일 수',value:x=>String(x.horizonDays),search:true});
+   }
+   strict.onchange=draw;draw();
+  }catch(e){result.replaceChildren();add(result,'p','기간 대조 보류 · '+e.message);}
+ };
+}
