@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
-  "asOf": "2026-12-24",
-  "verifiedDevHead": "dfc1f0948d8f2b7d056a471738712aad1f681ac6",
+  "asOf": "2026-12-25",
+  "verifiedDevHead": "00fbd63d14a69bf1d4821ae5f3f7c4c973df21d1",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -18058,6 +18058,69 @@
       "operationalAcceptance": "pending",
       "previousRoute": "B",
       "currentRoute": "A"
+    },
+    {
+      "id": "16-3",
+      "stage": "D3",
+      "original": "투자주체별 선물 포지션 분석 (우선순위: 최우선); 기존 보존 요지: 투자주체별 포지션 분석; 원문 상세조건: CFTC TFF의 자산운용사·레버리지 펀드·딜러·기타 포지션; 헤지 목적 가능성 구분",
+      "scope": "공개된 CFTC ES(13874A)·NQ(209742) Futures Only의 2026-12-16/21 인접 실제 관측을 동일 시장·출처·범위로 연결. 5개 분류 롱·숏·스프레드·순포지션 및 변화 분석, 미공표 비보고 스프레드 구분, OI·공식 증감 대조, 역할 분류와 헤지 가능성/거래 의도 미단정. 2026-12-25 원문 열람 후 사후 조회 전용; 기존 과거 시점 분석의 검증된 가용 시각 요건은 그대로 유지.",
+      "remaining": [
+        "실제 최초 게시·가용 시각은 미확인. 예정 시각은 실제 PIT 근거가 아니며 historicalPointInTimeEligible=false 유지. 실제 최초 가용 시각 확인 전 해당 자료를 과거 예측에 사용 금지.",
+        "개별 거래 의도, 장기 5개 분류 전체 이력 및 권리 범위 내 반복 수집 확장, 실제 예측력 실증·모델 적용 및 운영수용 별도. 상위 핵심 16·23-23·23-221 등 판정 승격 없음. 실제 인증 실기기/RLS 확인은 별도."
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-tff-category-supplement.mjs",
+          "blob": "c1726dead9e9534d4a6df5a1366693d2cff03a00"
+        },
+        {
+          "path": "src/analysis/phase2-stored-release-display.mjs",
+          "blob": "329774ea0da13af53a60c5b150349eb1951c3d51"
+        },
+        {
+          "path": "src/ui/phase2-stored-release-display-panel.mjs",
+          "blob": "7a41540e8ce27f1b383d2d72f448ebe6883b17e3"
+        },
+        {
+          "path": "src/ui/phase2-stored-release-server-read.mjs",
+          "blob": "38419093ea2a3bacbe22f77bd4dced4f7630dc47"
+        },
+        {
+          "path": "src/ui/us-five-monitoring-panel.mjs",
+          "blob": "ad48bf4e404b446985ee499012773fabe969a03f"
+        },
+        {
+          "path": "src/analysis/phase2-derivative-evidence.mjs",
+          "blob": "4d8c65807884f9e1cbe247c02e7ff19f017e74e9"
+        },
+        {
+          "path": "tests/us-five-monitoring-panel.test.mjs",
+          "blob": "c1db54daa96613042c951ad2f2b9cee90f5162f9"
+        },
+        {
+          "path": "tests/market-overview.browser.test.mjs",
+          "blob": "48c59a52647b2c61c27cd7f971335efd6bc6c518"
+        },
+        {
+          "path": "tests/phase2-derivative-evidence.test.mjs",
+          "blob": "f310ee3c356479ff037c5fc4a687722038280352"
+        },
+        {
+          "path": "docs/phase2/research/candidate-bundle-20261225-tff-five-categories.md",
+          "blob": "2f3c13f1c05f5a09b6a1a9a2c03272b6e9fc6515"
+        }
+      ],
+      "ci": {
+        "runId": 51640805197,
+        "jobId": 159622732325,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact 00fbd63d14a69bf1d4821ae5f3f7c4c973df21d1 · 관련 단위/회귀 84/84, 실제 원문 OI 8/8·공식 증감 30/30·TEST 재조회 및 실제 렌더 40/40, UI Chromium 및 Pilot 51640805145 성공. 실기기 운영수용은 별도."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "C",
+      "currentRoute": "A"
     }
   ],
   "pending": [
@@ -18090,12 +18153,12 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 357,
+    "developmentCompletionVerified": 358,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 357,
+      "A": 358,
       "B": 87,
-      "C": 61,
+      "C": 60,
       "D": 30
     }
   },
