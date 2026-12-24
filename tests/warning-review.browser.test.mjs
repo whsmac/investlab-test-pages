@@ -13,6 +13,25 @@ test('warning cohort UI, missing data, simulation, clear and privacy',async()=>{
  const requests=[],errors=[];
  await c.route('**/*',async r=>{const u=new URL(r.request().url());requests.push(u.href);if(u.origin!==origin||r.request().method()!=='GET')return r.abort();const f=path.resolve(root,u.pathname.slice(1));if(!f.startsWith(root+path.sep))return r.abort();try{return r.fulfill({body:await readFile(f),contentType:f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.json')?'application/json':f.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8'});}catch{return r.fulfill({status:404,body:'missing'});}});
  const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto(origin+'/model-review.html');
+ const paging=await p.evaluate(async()=>{
+  const {showAuditList}=await import('./src/ui/directional-audit-list.mjs');
+  const host=document.createElement('div');
+  const data=Object.freeze(Array.from({length:102},(_,i)=>Object.freeze({anchor:new Date(Date.UTC(2025,0,1+Math.min(i,100))).toISOString().slice(0,10),id:i+1})));
+  showAuditList(host,data,'판정 변경',x=>String(x.id));
+  const [clear,prev,next]=host.querySelectorAll('button'),date=host.querySelector('input');
+  const ids=()=>Array.from(host.querySelectorAll('[data-audit-list] > div > p'),p=>Number(p.textContent));
+  const all=ids();
+  for(let i=0;i<5;i++){next.click();all.push(...ids());}
+  const end=next.disabled;
+  prev.click();const back=ids()[0];
+  date.value=data.at(-1).anchor;date.onchange();const same=ids();
+  date.value='2024-01-01';date.onchange();
+  const empty=!ids().length&&prev.disabled&&next.disabled&&host.textContent.includes('해당 기준일 없음');
+  clear.click();
+  return {all,end,back,same,empty,reset:ids()[0]===1&&prev.disabled&&!next.disabled&&clear.disabled};
+ });
+ assert.deepEqual(paging,{all:Array.from({length:102},(_,i)=>i+1),end:true,back:81,same:[101,102],empty:true,reset:true});
+
  await p.locator('#warningLocalReview > summary').click();assert.equal(await p.locator('#wrFile').isDisabled(),true);
  await p.locator('#wrConsent').check();await p.locator('#wrFile').setInputFiles(file(fixture));
  await p.waitForFunction(()=>document.querySelector('#wrStatus').textContent.includes('공통 1/1건'));
@@ -158,6 +177,7 @@ test('warning cohort UI, missing data, simulation, clear and privacy',async()=>{
  assert.equal(await p.locator('#wrAudit').textContent(),'');assert.equal(await p.locator('#wuRun').isDisabled(),true);assert.equal(await p.locator('#wuResult').textContent(),'');assert.equal(await p.locator('#wu-cashPct').inputValue(),'');assert.equal(await p.locator('#rgSegments tr').count(),0);assert.equal(await p.locator('#scLocalFile').isDisabled(),true);
  await p.locator('#directionalLocalReview > summary').click();await p.locator('#dwConsent').check();
  const {dropPct,...directionPlan}=fixture.plan;const upward={...fixture,format:'INVESTLAB_DIRECTIONAL_WARNING_LOCAL_V1',plan:{...directionPlan,direction:'up',movePct:dropPct},observations:fixture.observations.map(o=>({...o,close:o.close===89?111:o.close}))};await p.locator('#dwFile').setInputFiles(file(upward));await p.waitForFunction(()=>document.querySelector('#dwStatus').textContent.includes('공통 1/1건'));assert.match(await p.locator('#dwStatus').innerText(),/나스닥100 \(NDX\).*급등.*1주 \(5 관측일\).*실제 평가 0건/);assert.match(await p.locator('#dwMetrics article').first().innerText(),/기술적 분석 \(A\)/);assert.match(await p.locator('#dwMetrics article').last().innerText(),/거시경제 결합 \(B\)/);assert.match(await p.locator('#dwMetrics article').first().innerText(),/포착 1 \/ 미탐 0/);assert.match(await p.locator('#dwMetrics article').last().innerText(),/포착 0 \/ 미탐 1/);
+ assert.match(await p.locator("#dwAudit").textContent(),/2024-01-02/);
  assert.match(await p.locator("#dwPairs").textContent(),/급등 1건/);assert.match(await p.locator("#dwMetrics article").first().innerText(),/급등 포착률 100.0% · 1[/]1건/);
  const opposite=p.locator('#dwOppositeResult');
  await p.locator('#dwOpposite > summary').click();

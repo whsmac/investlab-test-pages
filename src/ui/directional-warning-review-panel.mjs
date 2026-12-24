@@ -1,3 +1,4 @@
+import {showAuditList} from './directional-audit-list.mjs';
 import {openDirectionalReview} from './common-alert-review-panel.mjs';
 import {showRates,showPairs} from './phase2-warning-summary.mjs';
 import {researchModelLabel,researchIndexLabel,researchObservationPeriod} from './phase2-research-display.mjs';
@@ -155,8 +156,7 @@ $('dwFile').onchange=async()=>{clear(true);const g=epoch;try{const f=$('dwFile')
    showRates(strict,r.timing.metrics[i],event);
   }
  }
- for(const a of r.audit.slice(0,100))line($('dwAudit'),'p',a.anchor+' → '+a.end+' · '+statuses[a.status]+(a.firstHitDate?' · 최초 충족 '+a.firstHitDate:''));
- if(r.audit.length>100)line($('dwAudit'),'p','최초 100개 계획 표시');
+ showAuditList($('dwAudit'),r.audit,'계획 표본',a=>a.anchor+' → '+a.end+' · '+statuses[a.status]+(a.firstHitDate?' · 최초 충족 '+a.firstHitDate:''));
  $('dwAnchor').value=p.plan.windows.at(-1)?.anchor??'';$('dwPreview').disabled=false;
  }catch(e){if(g===epoch){versionHistory.reset();$('dwStatus').textContent='등록 보류: '+e.message;}}};
 $('dwAnchor').addEventListener('input',clearRange);
@@ -188,7 +188,7 @@ $('drRun').onclick=async()=>{resetRule(false);const g=ruleEpoch;try{const f=$('d
   for(const [name,k] of [['포착률','recall'],['미탐률','missRate'],['오경보율','falsePositiveRate']])line(el,'p',name+' '+pct(v.before[k])+' → '+pct(v.after[k]));
   showChanges(el,v.changes);
   line(el,'p','Brier '+num(v.before.brier)+' → '+num(v.after.brier)+' · 동일 선언 입력 해시가 아닌 표본 제외');
-  for(const a of v.audit.slice(0,100))line(el,'p',a.anchor+' · '+(statuses[a.status]??(a.status==='different-input'?'입력 해시 불일치':a.status)));
+  showAuditList(el,v.audit,'모델 버전 대조',a=>a.anchor+' · '+(statuses[a.status]??(a.status==='different-input'?'입력 해시 불일치':a.status)));
  }
  line(root,'p','개선 가설: '+p.rationale);line(root,'p','원본/후보 해시 및 검증 기간은 선언값입니다. 독립 표본·실제 성능·승인 미검증 · 자동 적용 금지');
  const append=line(root,'button','현재 검토 이력 추가');append.type='button';append.onclick=()=>{try{versionHistory.append(packet,p,{asOf:new Date().toISOString(),consent:true});root.querySelector('#drHistory')?.remove();renderHistory(root);renderReadiness(root,p);append.disabled=true;}catch(e){line(root,'p',e.message);}};renderHistory(root);renderReadiness(root,p);
@@ -213,9 +213,9 @@ function showChanges(root,c){
  }
  if(!c.examples.length)return;
  const box=line(root,'details','');
- line(box,'summary','판정이 바뀐 기준일 '+c.examples.length+'건'+(c.examples.length>100?' 중 처음 100건':''));
+ line(box,'summary','판정이 바뀐 기준일 '+c.examples.length+'건');
  const labels={recovered:'미탐 해소',lost:'새 미탐',removed:'오경보 해소',added:'새 오경보'};
- for(const x of c.examples.slice(0,100))line(box,'p',x.anchor+' · '+labels[x.kind]+(x.session?' · 제'+x.session+' 관측일 충족':'')+' · '+times[x.timing]);
+ showAuditList(box,c.examples,'판정 변경',x=>x.anchor+' · '+labels[x.kind]+(x.session?' · 제'+x.session+' 관측일 충족':'')+' · '+times[x.timing]);
 }
 
 
