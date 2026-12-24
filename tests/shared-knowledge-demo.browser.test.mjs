@@ -70,7 +70,7 @@ test('synthetic shared workspace register search reply copy combine and privacy 
  await p.locator('#skQuery').fill('합성 반론');assert.equal(await p.locator('#skResults article').count(),1);await p.locator('#skQuery').fill('');await p.locator('#skResults article input').nth(0).check();await p.locator('#skResults article input').nth(1).check();await p.locator('#skCombine').click();assert.match(await p.locator('#skSynthesisSummary').innerText(),/선택 자료 2건.*독립 증거 미확인/);assert.equal(await p.locator('#skSynthesisSources article').count(),2);const stanceSummary=p.locator('[data-synthesis-stances]'),stances=p.locator('[data-synthesis-stance]'),notes=p.locator('[data-synthesis-note]');assert.match(await stanceSummary.innerText(),/미분류 2/);assert.match(await stanceSummary.innerText(),/미분류는 합의 또는 반론 없음이 아닙니다/);await stances.nth(0).selectOption('support');await notes.nth(0).fill('합성 지지 근거');await stances.nth(1).selectOption('challenge');await notes.nth(1).fill('합성 반증 근거');assert.match(await stanceSummary.innerText(),/지지 1 · 반대 1 · 혼합 0 · 미분류 0/);assert.match(await stanceSummary.innerText(),/지지·반대 함께 검토 필요/);const taskBox=p.locator('#skSynthesisSources [data-synthesis-tasks]');assert.match(await taskBox.innerText(),/검토 과제 제안/);await p.locator('#skSynIssues').fill('합성 미해결 쟁점');assert.match(await taskBox.innerText(),/입력 쟁점 「합성 미해결 쟁점」/);await p.locator('#skSynIssues').fill('');assert.ok(!(await taskBox.innerText()).includes('합성 미해결 쟁점'));await p.locator('#skSynHypothesis').fill('종합 가설');assert.match(await taskBox.innerText(),/입력 가설 「종합 가설」/);await p.locator('#skSynApply').click();assert.match(await p.locator('#skSynStatus').innerText(),/가설과 검증 계획/);await p.locator('#skSynPlan').fill('합성 지표와 반증 기준 확인');await p.locator('#skSynDifferences').fill('상반된 근거 검토');await p.locator('#skSynApply').click();assert.match(await p.locator('#skBody').inputValue(),/미검증 연구가설/);assert.match(await p.locator('#skBody').inputValue(),/합성 지지 근거/);assert.match(await p.locator('#skBody').inputValue(),/합성 반증 근거/);await p.locator('#skPreview').click();await p.locator('#skConsent').check();await notes.nth(1).fill('수정된 합성 반증 근거');assert.equal(await p.locator('#skPublish').isDisabled(),true);await p.locator('#skPreview').click();assert.match(await p.locator('#skStatus').innerText(),/본문에 반영/);await p.locator('#skSynPlan').fill('수정된 합성 검증 계획');assert.equal(await p.locator('#skPublish').isDisabled(),true);await p.locator('#skPreview').click();assert.match(await p.locator('#skStatus').innerText(),/본문에 반영/);await p.locator('#skSynApply').click();await p.locator('#skPreview').click();await p.locator('#skConsent').check();await p.locator('#skPublish').click();assert.match(await p.locator('#skLinks').innerText(),/직접 원본 2건/);assert.match(await p.locator('#skDetailBody').innerText(),/합성 지지 근거/);assert.match(await p.locator('#skDetailBody').innerText(),/수정된 합성 반증 근거/);
 
 
- await p.locator('#skHypothesisReview summary').click();
+ await p.locator('#skHypothesisReview > summary').click();
  await p.locator('#skHvText').fill('종합 가설 검증');
  await p.locator('#skHvModel').fill('A');await p.locator('#skHvVersion').fill('v1');
  await p.locator('#skHvFrom').fill('2024-01-10');await p.locator('#skHvTo').fill('2024-01-20');await p.locator('#skHvMin').fill('2');
@@ -148,6 +148,15 @@ test('synthetic shared workspace register search reply copy combine and privacy 
  assert.equal(await p.locator('#skHvPlans option').count(),2);
  await p.locator('#skHvMetric').selectOption('direction');
  assert.equal(await p.locator('#skHvError').isDisabled(),true);
+ await p.locator('#skHvTransfer > summary').click();
+ await p.locator('#skHvTransferConsent').check();
+ const hvDownload=p.waitForEvent('download');
+ await p.locator('#skHvExport').click();
+ const hvArchive=JSON.parse(await readFile(await (await hvDownload).path(),'utf8'));
+ assert.equal(hvArchive.records.length,2);
+ assert.equal(hvArchive.records[0].evaluations.length,2);
+ assert.equal('result' in hvArchive.records[0].evaluations[0],false);
+ assert.equal(await p.locator('#skHvTransferConsent').isChecked(),false);
  await p.locator('#skReply').click();await p.locator('#skBody').fill('첨부 근거 합성 의견');
  await p.locator('#skEvidence summary').click();
  await p.locator('#skEvidenceUrl').fill('https://youtu.be/abcdefghijk?si=synthetic');
@@ -173,6 +182,21 @@ test('synthetic shared workspace register search reply copy combine and privacy 
  evidenceBackup.evidenceGroups.push({entryId:otherSource.id,items:[{...evidenceBackup.evidenceGroups[0].items[0],id:id(813),observedDate:'2024-01-01'}]});
  await p.locator('#skCrRestoreFile').setInputFiles({name:'evidence-backup.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(evidenceBackup))});
  await p.waitForFunction(()=>document.querySelector('#skStatus').textContent.includes('근거 3건'));
+ await p.locator('#skResults [data-reading-entry="'+hvArchive.source.id+'"]').getByRole('button',{name:'상세 열람'}).click({timeout:5000});
+ await p.locator('#skHypothesisReview > summary').click();
+ await p.locator('#skHvTransfer > summary').click();
+ const hvRestore=async raw=>{
+  await p.locator('#skHvTransferConsent').check();
+  await p.locator('#skHvRestore').setInputFiles({name:'reviews.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(raw))});
+ };
+ await hvRestore({...hvArchive,approved:true});
+ await p.locator('#skHvTransferStatus').filter({hasText:'복원 보류'}).waitFor({timeout:5000});
+ assert.equal(await p.locator('#skHvPlans option').count(),0);
+ await hvRestore(hvArchive);
+ await p.locator('#skHvTransferStatus').filter({hasText:'계획 2건 복원 · 평가 3회 재계산'}).waitFor({timeout:5000});
+ assert.equal(await p.locator('#skHvPlans option').count(),2);
+ assert.match(await p.locator('#skHvHistory').innerText(),/평가 v2.*모델 반영 불가/s);
+ await p.locator('#skQuery').fill('');
  await p.locator('#skQuery').fill('합성 AI 답변');
  assert.equal(await p.locator('#skResults article').count(),1);
  assert.match(await p.locator('#skResults').innerText(),/첨부 문답·출처·파일 정보 일치/);

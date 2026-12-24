@@ -16,16 +16,30 @@ function requireConsistentCases(list,packets){
   }
  }
 }
+export const REVIEW_ARCHIVE_LIMIT=8000000;
+const format='INVESTLAB_HYPOTHESIS_REVIEW_LOCAL_V1';
+const exact=(x,keys)=>x&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).length===keys.length&&keys.every(k=>Object.hasOwn(x,k));
+const bytes=x=>new TextEncoder().encode(x).length;
+const sourceFields=['id','created_at','entry_kind','title','body','topic','ticker','source_module','published_date','parent_ids'];
+function sourceOf(entry){
+ req(entry?.entry_kind==='derived','파생 연구 선택 필요');
+ return Object.fromEntries(sourceFields.filter(k=>Object.hasOwn(entry,k)).map(k=>[k,entry[k]]));
+}
+function requireSize(raw){
+ req(bytes(raw)<=REVIEW_ARCHIVE_LIMIT,'검증 이력 파일 8MB 한도 초과');
+}
 export function createHypothesisReviewHistory(){
- const plans=new Map(),runs=new Map();
+ const plans=new Map(),runs=new Map(),sources=new Map();
  return {
   register(entry,plan,{asOf,consent=false}={}){
    req(consent===true&&entry?.entry_kind==='derived'&&entry.id===plan?.hypothesisId&&instant(entry.created_at)!==null&&instant(entry.created_at)<=instant(plan.recordedAt),'파생 연구 연결 및 합성 자료 확인 필요');
    const p=prepareHypothesisPlan(plan,{asOf});
+   const source=sourceOf(entry);
+   req(!sources.has(entry.id)||JSON.stringify(sources.get(entry.id))===JSON.stringify(source),'원본 연구 내용 불일치');
    const previous=plans.get(p.planId);
    if(previous){req(JSON.stringify(previous)===JSON.stringify(p),'동일 계획 ID의 변경 금지');return structuredClone(previous);}
    req(plans.size<100,'계획 보존 한도');
-   plans.set(p.planId,structuredClone(p));return structuredClone(p);
+   sources.set(entry.id,structuredClone(source));plans.set(p.planId,structuredClone(p));return structuredClone(p);
   },
   evaluate(planId,packets,{asOf,consent=false}={}){
    req(consent===true&&plans.has(planId),'등록 계획과 합성 사례 확인 필요');
@@ -38,7 +52,44 @@ export function createHypothesisReviewHistory(){
    return structuredClone(snapshot);
   },
   list(entryId){return [...plans.values()].filter(p=>p.hypothesisId===entryId).map(plan=>({plan:structuredClone(plan),runs:structuredClone(runs.get(plan.planId)||[])}));},
-  reset(){plans.clear();runs.clear();}
+  export(entry,{consent=false,asOf}={}){
+   req(consent===true&&instant(asOf)!==null,'합성 검증 이력 저장 확인 필요');
+   const source=sourceOf(entry);
+   req(JSON.stringify(sources.get(entry.id))===JSON.stringify(source),'기존 계획과 같은 원본 연구 필요');
+   const records=[];
+   for(const plan of plans.values()){
+    if(plan.hypothesisId!==entry.id)continue;
+    const evaluations=(runs.get(plan.planId)??[]).map(({asOf,packets})=>({asOf,packets}));
+    req(plan.studyMode==='retrospective'&&instant(plan.recordedAt)<=instant(asOf)&&evaluations.every(r=>instant(r.asOf)<=instant(asOf)),'사후 검증계획 및 보존 시점 확인 필요');
+    records.push({plan,evaluations});
+   }
+   const raw=JSON.stringify({format,source,records});requireSize(raw);return raw;
+  },
+  restore(entry,archive,{consent=false,asOf}={}){
+   req(consent===true&&instant(asOf)!==null&&exact(archive,['format','source','records'])&&archive.format===format,'합성 검증 이력 형식과 동의 확인 필요');
+   const source=sourceOf(entry),keys=Object.keys(source);
+   req(exact(archive.source,keys)&&keys.every(k=>JSON.stringify(archive.source[k])===JSON.stringify(source[k])),'선택한 원본 연구와 내용 불일치');
+   const records=archive.records;
+   req(!sources.has(entry.id)&&Array.isArray(records)&&records.length>0&&plans.size+records.length<=100,'선택 연구의 빈 이력과 계획 한도 확인 필요');
+   requireSize(JSON.stringify(archive));
+   // Validate every input and reconstruct every result before touching live history.
+   const staged=createHypothesisReviewHistory(),seen=new Set();
+   for(const record of records){
+    req(exact(record,['plan','evaluations'])&&record.plan?.studyMode==='retrospective'&&Array.isArray(record.evaluations)&&record.evaluations.length<=20,'사후 계획과 평가 이력만 복원 가능');
+    const id=record.plan.planId;
+    req(!plans.has(id)&&!seen.has(id),'검증계획 ID 중복');
+    seen.add(id);staged.register(entry,record.plan,{consent:true,asOf});
+    for(const run of record.evaluations){
+     req(exact(run,['asOf','packets'])&&instant(run.asOf)!==null&&instant(run.asOf)<=instant(asOf)&&Array.isArray(run.packets),'평가 시점과 사례 확인 필요');
+     staged.evaluate(id,run.packets,{asOf:run.asOf,consent:true});
+    }
+   }
+   const list=staged.list(entry.id);
+   sources.set(entry.id,structuredClone(source));
+   for(const item of list){plans.set(item.plan.planId,item.plan);runs.set(item.plan.planId,item.runs);}
+   return {restoredCount:list.length,evaluationCount:list.reduce((n,x)=>n+x.runs.length,0),modelEligible:false};
+  },
+  reset(){plans.clear();runs.clear();sources.clear();}
  };
 }
 

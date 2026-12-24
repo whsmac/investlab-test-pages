@@ -68,3 +68,39 @@ test('19 distinguish case revisions and replacements from additions and exclusio
  assert.throws(()=>compareHypothesisRuns(after,before));
  after.result.plan.planId=id(8);assert.throws(()=>compareHypothesisRuns(before,after));
 });
+test('19/23-84 archive restores plans and recalculates at original cutoffs without imported decisions',()=>{
+ const h=createHypothesisReviewHistory(),source={...entry,title:'original',parent_ids:[id(9)]};
+ h.register(source,plan(),opts);
+ h.evaluate(id(2),[packet()],opts);
+ h.evaluate(id(2),[packet(),packet('2024-01-15')],opts);
+ h.register(source,{...plan(),planId:id(3)},opts);
+ const raw=JSON.parse(h.export(source,opts));
+ assert.deepEqual(Object.keys(raw.records[0].evaluations[0]),['asOf','packets']);
+ const restored=createHypothesisReviewHistory();
+ assert.deepEqual(restored.restore(source,raw,opts),{restoredCount:2,evaluationCount:2,modelEligible:false});
+ assert.deepEqual(restored.list(entry.id),h.list(entry.id));
+ assert.throws(()=>restored.restore(source,raw,opts));
+ assert.throws(()=>h.export(source,{asOf}));
+ restored.reset();
+ assert.throws(()=>restored.restore(source,raw,{asOf}));
+ assert.throws(()=>restored.restore({...source,title:'changed'},raw,opts));
+ assert.deepEqual(restored.list(entry.id),[]);
+});
+test('23-84 invalid last run, approval claims and changed source cannot partially restore history',()=>{
+ const h=createHypothesisReviewHistory();
+ h.register(entry,plan(),opts);
+ h.evaluate(id(2),[packet()],opts);h.evaluate(id(2),[packet()],opts);
+ const raw=JSON.parse(h.export(entry,opts));
+ for(const change of [
+  x=>x.modelEligible=true,x=>x.records[0].plan.approved=true,
+  x=>x.records[0].evaluations[1].result={modelEligible:true},
+  x=>x.records[0].evaluations[1].packets[0].case.observedClose=99,
+  x=>x.records[0].evaluations[1].asOf='2025-01-01T00:00:00Z',
+  x=>x.records[0].evaluations[1].asOf='2024-01-31T01:00:00Z',
+  x=>x.records.push(x.records[0])
+ ]){
+  const copy=structuredClone(raw),target=createHypothesisReviewHistory();change(copy);
+  assert.throws(()=>target.restore(entry,copy,opts));
+  assert.deepEqual(target.list(entry.id),[]);
+ }
+});

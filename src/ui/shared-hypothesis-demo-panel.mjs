@@ -1,6 +1,6 @@
 import {researchIndexLabel,researchModelLabel} from './phase2-research-display.mjs';
 // Local synthetic review only; no network or persistent storage.
-import {createHypothesisReviewHistory,compareHypothesisRuns} from '../analysis/shared-hypothesis-history-review.mjs';
+import {createHypothesisReviewHistory,compareHypothesisRuns,REVIEW_ARCHIVE_LIMIT} from '../analysis/shared-hypothesis-history-review.mjs';
 export function attachHypothesisReview({get}){
  const history=createHypothesisReviewHistory(),root=get('skHypothesisReview'),status=get('skHvStatus'),files=get('skHvFiles'),plans=get('skHvPlans');
  let entry=null,generation=0,busy=false,available=[];
@@ -54,6 +54,44 @@ export function attachHypothesisReview({get}){
    for(const r of rows)text(pane,'p',r.date+' · '+names[r.kind]+' · '+show(r.previous)+' → '+show(r.current));
   };
  }
+ const transfer=get('skHvTransferConsent'),restore=get('skHvRestore'),save=get('skHvExport'),message=get('skHvTransferStatus');
+ let transferId=0,reading=false;
+ function syncTransfer(){
+  const off=!entry||!transfer.checked||reading||busy;
+  restore.disabled=off||!!available.length;save.disabled=off||!available.length;
+ }
+ function resetTransfer(){
+  transferId++;reading=false;transfer.checked=false;restore.value='';message.textContent='';syncTransfer();
+ }
+ transfer.onchange=()=>{
+  transferId++;reading=false;restore.value='';message.textContent='';syncTransfer();
+ };
+ save.onclick=()=>{
+  try{
+   const raw=history.export(entry,{consent:transfer.checked,asOf:new Date().toISOString()});
+   const link=document.createElement('a');
+   link.href=URL.createObjectURL(new Blob([raw],{type:'application/json'}));
+   link.download='investlab-hypothesis-reviews.json';
+   document.body.append(link);link.click();link.remove();
+   setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+   message.textContent='검증 이력 다운로드 요청 · 개인 파일 보관 여부를 확인하세요.';
+  }catch(e){message.textContent=e.message;}
+  finally{transfer.checked=false;syncTransfer();}
+ };
+ restore.onchange=async()=>{
+  const token=++transferId,file=restore.files[0],target=entry;
+  reading=true;syncTransfer();
+  try{
+   if(!target||!transfer.checked||!file||file.size>REVIEW_ARCHIVE_LIMIT)throw Error('선택한 연구와 8MB 이하 파일 확인 필요');
+   const bytes=await file.arrayBuffer();
+   if(token!==transferId||target!==entry||!transfer.checked)return;
+   const archive=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
+   const r=history.restore(entry,archive,{asOf:new Date().toISOString(),consent:true});
+   files.value='';get('skHvConsent').checked=false;status.textContent='';render();
+   message.textContent='계획 '+r.restoredCount+'건 복원 · 평가 '+r.evaluationCount+'회 재계산 · 미검증 · 모델 반영 불가';
+  }catch(e){if(token===transferId)message.textContent='복원 보류 · '+e.message;}
+  finally{if(token===transferId){reading=false;transfer.checked=false;restore.value='';syncTransfer();}}
+ };
  function render(selectedPlan){
   const rows=entry?history.list(entry.id):[],out=get('skHvHistory');available=rows;out.replaceChildren();plans.replaceChildren();
   for(const {plan,runs} of rows){
@@ -71,16 +109,16 @@ export function attachHypothesisReview({get}){
    text(a,'p','미검증 · 모델 반영 불가');
   }
   if(selectedPlan&&rows.some(x=>x.plan.planId===selectedPlan))plans.value=selectedPlan;
-  get('skHvEvaluate').disabled=busy||!rows.length;describeSelection();
+  get('skHvEvaluate').disabled=busy||!rows.length;describeSelection();syncTransfer();
  }
- function open(r){generation++;busy=false;entry=r?.entry_kind==='derived'?r:null;clearFields();root.hidden=!entry;root.open=false;render();}
+ function open(r){generation++;busy=false;entry=r?.entry_kind==='derived'?r:null;clearFields();resetTransfer();get('skHvTransfer').open=false;root.hidden=!entry;root.open=false;render();}
  function reset(){history.reset();open(null);}
  get('skHvRegister').onclick=()=>{
   try{
    if(!entry||busy)throw Error('파생 연구자료 선택 필요');
    const metric=get('skHvMetric').value,raw=get('skHvError').value;if(metric==='absolute-error'&&(!raw||!Number.isFinite(Number(raw))))throw Error('허용 절대오차 입력 필요');
    const asOf=new Date().toISOString(),plan={hypothesisId:entry.id,planId:crypto.randomUUID(),...draft(),recordedAt:asOf,studyMode:'retrospective',criterion:{metric,maxAbsErrorPctPoints:metric==='direction'?null:Number(raw)}};
-   history.register(entry,plan,{asOf,consent:get('skHvConsent').checked});render(plan.planId);files.value='';get('skHvConsent').checked=false;status.textContent='현재 탭에 검증계획 보존 · 영구 저장 없음';
+   history.register(entry,plan,{asOf,consent:get('skHvConsent').checked});resetTransfer();render(plan.planId);files.value='';get('skHvConsent').checked=false;status.textContent='현재 탭에 검증계획 보존 · 영구 저장 없음';
   }catch(e){status.textContent=e.message;}
  };
  function invalidateRead(){
@@ -102,7 +140,7 @@ export function attachHypothesisReview({get}){
   try{
    if(!entry||!planId||!get('skHvConsent').checked)throw Error('등록 계획과 합성 사례 확인 필요');
    if(!selected.length||selected.length>100||selected.some(f=>f.size>65536)||selected.reduce((n,f)=>n+f.size,0)>2097152)throw Error('사례 파일 수 또는 용량 한도 초과');
-   busy=true;get('skHvEvaluate').disabled=true;const packets=[];
+   busy=true;resetTransfer();get('skHvEvaluate').disabled=true;const packets=[];
    for(const f of selected){
     const bytes=await f.arrayBuffer();
     if(g!==generation)return;
