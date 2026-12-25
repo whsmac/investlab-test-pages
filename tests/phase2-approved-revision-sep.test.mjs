@@ -105,3 +105,14 @@ test('23-47 established outside-window research is retained in full with the ind
  state.rows=rows.slice(0,11);await assert.rejects(store.read(id,{...opts,checkpoint:existingResearchCheckpoint(id)}));
  state.rows=[];await assert.rejects(store.read(id,{...opts,checkpoint:existingResearchCheckpoint(id)}));assert.equal(state.writes,0);
 });
+
+test('approved event archive CSP pins only the existing TEST host and SDK, with no general network or script permission',()=>{
+ const html=readFileSync(new URL('../market-inflection-research.html',import.meta.url),'utf8');
+ const csp=html.match(/<meta http-equiv="Content-Security-Policy" content="([^"]+)"/)?.[1];
+ assert.ok(csp);
+ const rules=Object.fromEntries(csp.split(';').map(x=>{const [name,...args]=x.trim().split(/ +/);return [name,args];}));
+ assert.deepEqual(rules['default-src'],["'none'"]);
+ assert.deepEqual(rules['script-src'],["'self'",'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0']);
+ assert.deepEqual(rules['connect-src'],["'self'",'https://gopofxyezhwpfxbecrxd.supabase.co']);
+ assert.deepEqual(rules['base-uri'],["'none'"]);assert.deepEqual(rules['form-action'],["'none'"]);
+});

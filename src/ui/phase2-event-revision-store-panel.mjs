@@ -41,7 +41,7 @@ export function mountEventRevisionStore(anchor,{getPacket,restorePacket,localCon
    const client=await existingReleaseClient();if(!current())return;
    subscription?.unsubscribe();subscription=null;
    const auth=client.auth.onAuthStateChange((event)=>{if(['SIGNED_OUT','SIGNED_IN','USER_UPDATED','PASSWORD_RECOVERY'].includes(event)){consent.checked=false;reset();}});
-   subscription=auth.data.subscription;if(!current())return;
+   const nextSubscription=auth.data.subscription;if(!current()){nextSubscription.unsubscribe();return;}subscription=nextSubscription;
    const store=createEventRevisionStore(client,{isCurrent:current});
    const opts={consent:true,asOf:new Date().toISOString(),...(checkpoint?{checkpoint}:{})};
    const result=action==='save'?await store.append(id,packet,opts):await store.read(id,opts);

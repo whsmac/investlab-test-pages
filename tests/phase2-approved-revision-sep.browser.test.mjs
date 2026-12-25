@@ -52,10 +52,10 @@ test('23-47 default archive on a fresh page preserves all earlier research, reje
  const browser=await chromium.launch();
  try{
   const c=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});try{
-   const outside=[],errors=[];
+   const outside=[],errors=[],violations=[];let sdkLoads=0;
    await c.route('**/*',async q=>{
     const u=new URL(q.request().url());
-    if(u.href==='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0'&&q.request().method()==='GET')return q.fulfill({body:'window.supabase=window.__archiveMockSdk;',contentType:'text/javascript',headers:{'access-control-allow-origin':'*'}});
+    if(u.href==='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0'&&q.request().method()==='GET'){sdkLoads++;return q.fulfill({body:'window.supabase=window.__archiveMockSdk;',contentType:'text/javascript',headers:{'access-control-allow-origin':'*'}});}
     if(u.origin!==origin||q.request().method()!=='GET'){outside.push(u.href);return q.abort();}
     const file=path.resolve(root,u.pathname.slice(1));if(!file.startsWith(root+path.sep))return q.abort();try{return q.fulfill({body:await readFile(file),contentType:file.endsWith('.html')?'text/html; charset=utf-8':file.endsWith('.css')?'text/css; charset=utf-8':file.endsWith('.json')?'application/json':'text/javascript; charset=utf-8'});}catch{return q.fulfill({status:404,body:'missing'});}
    });
@@ -70,15 +70,15 @@ test('23-47 default archive on a fresh page preserves all earlier research, reje
       window.__archiveReads++;return {data:window.__archiveTruncated?rows.slice(0,11):rows};
      },insert(){window.__archiveWrites++;throw Error('unexpected write');}};}})};
    },{rows});
-   const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto(origin+'/market-inflection-research.html');
+   const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));p.on('console',msg=>{if(msg.text().includes('Content Security Policy'))violations.push(msg.text());});await p.goto(origin+'/market-inflection-research.html');
    await p.locator('#evtTab2').click();await p.locator('#nbStudy > details > summary').click();await p.locator('#nbConsent').check();
    const panel=p.locator('#nbServerArchive');await panel.locator('summary').click();const allow=panel.locator('input[type=checkbox]'),read=panel.getByRole('button',{name:'보관함 조회'});
-   assert.equal(await p.evaluate(()=>window.__archiveReads),0);await allow.check();await read.click();await panel.getByText(/처리 보류/).waitFor();assert.equal(await panel.locator('#nbStoredResearchCoverage').isHidden(),true);assert.equal(await panel.getByRole('button',{name:'빈 연구노트로 복원'}).isDisabled(),true);
-   await p.evaluate(()=>window.__archiveTruncated=false);await read.click();await panel.getByText(/보존 판본 12개/).waitFor();
+   assert.equal(await p.evaluate(()=>window.__archiveReads),0);assert.equal(sdkLoads,0);await allow.check();await read.click();await panel.getByText(/처리 보류/).waitFor();assert.equal(sdkLoads,1,'approved SDK must load under the actual page CSP');assert.equal(await p.evaluate(()=>window.__archiveReads),1,'must reject after an actual truncated archive read, not a blocked SDK');assert.equal(await panel.locator('#nbStoredResearchCoverage').isHidden(),true);assert.equal(await panel.getByRole('button',{name:'빈 연구노트로 복원'}).isDisabled(),true);
+   await p.evaluate(()=>window.__archiveTruncated=false);await read.click();await panel.getByText(/보존 판본 12개/).waitFor({timeout:10000});assert.equal(await p.evaluate(()=>window.__archiveReads),2);
    assert.match(await panel.locator('#nbStoredResearchCoverage').innerText(),/보존 연구 6건 · 전체 판본 12개 복원 대상.*기존 12판본 독립 기준점 확인/s);
-   assert.equal(await panel.getByRole('button',{name:'빈 연구노트로 복원'}).isDisabled(),false);
+   const restore=panel.getByRole('button',{name:'빈 연구노트로 복원'});assert.equal(await restore.isDisabled(),false);await restore.click();await panel.getByText(/복원 완료/).waitFor({timeout:10000});assert.equal(await p.evaluate(()=>window.__archiveReads),3);assert.match(await p.locator('#nbSummary').innerText(),/연구 6건.*변경 12개/);
    await p.evaluate(()=>window.__archiveAuth('SIGNED_OUT',null));assert.equal(await allow.isChecked(),false);assert.equal(await panel.locator('#nbStoredResearchCoverage').isHidden(),true);assert.equal(await read.isDisabled(),true);assert.equal(await p.evaluate(()=>window.__archiveWrites),0);
-   assert.deepEqual(errors,[]);assert.deepEqual(outside,[]);
+   assert.deepEqual(errors,[]);assert.deepEqual(outside,[]);assert.deepEqual(violations,[]);
   }finally{await c.close();}
  }finally{await browser.close();}
 });
