@@ -56,3 +56,23 @@ test('independently recorded exact actual TEST checkpoint restores three edition
  assert.equal((await restoreRevisionRows(p.rows,options)).count,3);
  await assert.rejects(restoreRevisionRows(p.rows.slice(0,2),options));
 });
+
+import {reviewPrivateSepEventReference,privateSepEventReferenceLink,parsePrivateSepEventReferenceLink,SEP_EVENT_ARCHIVE_ID,SEP_EVENT_RESEARCH_NUMBER} from '../src/analysis/phase2-private-sep-event-reference.mjs';
+test('actual retained SEP checkpoint offers the same exact private number, not a pre-existing historical forecast',async()=>{
+ const now='2026-12-25T02:02:18.753Z',p=await buildSepEventStudy(now),checkpoint=existingResearchCheckpoint(SEP_EVENT_ARCHIVE_ID);
+ const restored=await restoreRevisionRows(p.rows,{archiveId:SEP_EVENT_ARCHIVE_ID,owner:'owner-placeholder',checkpoint,consent:true,asOf:now});
+ const r=reviewPrivateSepEventReference(restored,{asOf:now,now});
+ assert.equal(r.record.number,SEP_EVENT_RESEARCH_NUMBER);assert.equal(r.versions.length,3);
+ assert.equal(r.source.url,'https://www.federalreserve.gov/monetarypolicy/fomcprojtabl20260916.htm');
+ assert.deepEqual(r.versions.map(v=>v.hash),p.rows.map(v=>v.row_hash));
+ assert.equal(r.globalRegistryVerified,false);assert.equal(r.modelEligible,false);
+ const old=reviewPrivateSepEventReference(restored,{asOf:'2026-12-09T19:00:00Z',now});
+ assert.equal(old.status,'not-yet-recorded');assert.equal(old.record,null);assert.deepEqual(old.versions,[]);
+ assert.throws(()=>reviewPrivateSepEventReference(restored,{asOf:'2026-12-26T00:00:00Z',now}));
+ const wrong=structuredClone(restored);wrong.archive.rows[2].hash='0'.repeat(64);
+ assert.throws(()=>reviewPrivateSepEventReference(wrong,{asOf:now,now}));
+ assert.equal(parsePrivateSepEventReferenceLink(privateSepEventReferenceLink(now).split('#')[1]),now);
+ assert.equal(parsePrivateSepEventReferenceLink('#ticker=NDX'),null);
+ assert.throws(()=>parsePrivateSepEventReferenceLink('#privateSepResearch=2026-02-30T00%3A00%3A00Z'));
+ assert.throws(()=>parsePrivateSepEventReferenceLink('#privateSepResearch='+encodeURIComponent(now)+'&privateSepResearch='+encodeURIComponent(now)));
+});

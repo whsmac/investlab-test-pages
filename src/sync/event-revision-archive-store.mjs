@@ -21,7 +21,7 @@ export async function restoreRevisionRows(rows,{archiveId,owner,checkpoint,...op
  const restored=await verifyEventRevisionArchive(archive,{...opts,...(checkpoint===undefined?{}:{checkpoint})});
  return {archive,...restored};
 }
-export function createEventRevisionStore(client,{isCurrent=()=>true}={}){
+export function createEventRevisionStore(client,{isCurrent=()=>true,onOwner=()=>{}}={}){
  let busy=false;
  async function owner(expected){
   req(isCurrent());
@@ -29,7 +29,7 @@ export function createEventRevisionStore(client,{isCurrent=()=>true}={}){
   req(!a.error&&u?.id&&u.is_anonymous!==true&&(!expected||u.id===expected)&&isCurrent());
   const {data,error}=await client.from('investlab_phase2_pilot_owner').select('user_id').eq('user_id',u.id).limit(2);
   req(!error&&Array.isArray(data)&&data.length===1&&data[0].user_id===u.id&&isCurrent());
-  return u.id;
+  onOwner(u.id);return u.id;
  }
  async function rows(user,archiveId){
   req(idOK(archiveId)&&isCurrent());

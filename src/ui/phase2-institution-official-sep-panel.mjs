@@ -1,3 +1,4 @@
+import {mountPrivateSepEventReference} from './phase2-private-sep-event-reference-panel.mjs';
 import {renderSepHistoricalErrorRanges} from './phase2-sep-historical-error-ranges-panel.mjs';
 import {renderSepInflationPolicy} from './phase2-sep-inflation-policy-panel.mjs';
 import {renderInvestmentVintageStudy} from './phase2-weo-investment-vintage-panel.mjs';
@@ -15,6 +16,7 @@ export function mountOfficialSep(tab,anchor){
  const label=add(panel,'label','연구 기준시각 (UTC ISO) '),cutoff=add(label,'input');cutoff.type='text';cutoff.value=new Date().toISOString();cutoff.autocomplete='off';
  const root=add(panel,'div');root.setAttribute('aria-live','polite');
  mountSepRevisionHistory(panel,tab,cutoff);
+ mountPrivateSepEventReference(panel,{cutoff,tab,active:()=>!panel.hidden});
  const fmt=v=>v===null?'미제공':Array.isArray(v)?v.map(x=>x.toFixed(1)).join('~'):v.toFixed(1);
  function render(){
   panel.hidden=!['comparison','monetary','collection','performance'].includes(tab.value);

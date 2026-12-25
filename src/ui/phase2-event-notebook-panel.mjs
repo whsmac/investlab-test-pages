@@ -1,3 +1,6 @@
+import {mountPrivateSepEventReference} from './phase2-private-sep-event-reference-panel.mjs';
+import {parsePrivateSepEventReferenceLink} from '../analysis/phase2-private-sep-event-reference.mjs';
+import {activateEventTab} from './phase2-event-tabs.mjs';
 import {renderLinkedSepFollowup} from './phase2-event-sep-followup-panel.mjs';
 import {reviewLinkedOfficialSep,canRecordSepEventReview,sepEventReviewNote} from '../analysis/phase2-event-sep-followup.mjs';
 import {mountEventDraftContinuation} from './phase2-event-draft-continuation-panel.mjs';
@@ -25,6 +28,13 @@ const summaryListeners=new Set();
 export function onNotebookSummaryChange(listener){summaryListeners.add(listener);return ()=>summaryListeners.delete(listener);}
 function emitSummaryChange(){serverArchive.refresh();evidenceReview.update(view?.records??[], $('nbConsent').checked);renderFollowOverview();renderHistoricalArchive();renderNotebookMeeting();for(const listener of summaryListeners)listener();}
 const opts=()=>({consent:$('nbConsent').checked,asOf:new Date().toISOString()});
+const privateSepSection=add($('evtPanel2'),'section');
+privateSepSection.id='privateSepResearchSection';privateSepSection.style.overflowWrap='anywhere';
+const privateSepLabel=add(privateSepSection,'label','보존 연구 조회 기준시각 (UTC ISO) ');
+const privateSepCutoff=add(privateSepLabel,'input');privateSepCutoff.type='text';privateSepCutoff.value=new Date().toISOString();
+const privateSepReference=mountPrivateSepEventReference(privateSepSection,{cutoff:privateSepCutoff,view:'event',active:()=>!$('evtPanel2').hidden});
+new MutationObserver(()=>{if($('evtPanel2').hidden)privateSepReference.reset('화면 변경 · 보존 연구 연결 해제',true);}).observe($('evtPanel2'),{attributes:true,attributeFilter:['hidden']});
+try{const ref=parsePrivateSepEventReferenceLink(location.hash);if(ref!==null){privateSepCutoff.value=ref;activateEventTab(2);privateSepReference.box.open=true;privateSepSection.scrollIntoView({block:'start'});}}catch{privateSepReference.reset('보존 연구 연결 기준시각 오류',true);}
 const serverArchive=mountEventRevisionStore($('nbSummary'),{getPacket:()=>structuredClone(packet),restorePacket:p=>{reviewNotebook(p,opts());packet=p;++epoch;wipeDraft();refresh();},localConsent:()=>$('nbConsent').checked,localEpoch:()=>epoch,hasDraft:()=>manualDraftPending(),getAnchors:()=>archiveAnchors});
 $('nbConsent').addEventListener('change',()=>serverArchive.refresh());
 let marketInputs=()=>[];
