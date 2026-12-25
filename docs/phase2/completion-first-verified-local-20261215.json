@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-25",
-  "verifiedDevHead": "f3b6ee4d37a897f4d6085eae0e74e763ea08d3c7",
+  "verifiedDevHead": "cd968f60e497836f4e5e8c19000684498bc19ff8",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -18791,6 +18791,65 @@
         "actualEvidence": "docs/phase2/research/decision-20261225-archive-preservation-and-reuse.md",
         "readOnly": true
       }
+    },
+    {
+      "id": "23-126",
+      "stage": "D4",
+      "original": "연구기록 임시저장 및 기기 간 이어서 작성",
+      "scope": "11번 상세 연구 등록 전 초안의 명시 임시저장 및 다른 기기 환경에서 이어쓰기. 동일 사건·작업·기본 연구판본 및 본인 계정의 빈 작성란에 정확히 복원하며 25 입력·출처 선언을 보존. 기존 승인 TEST append-only 테이블의 별도 초안 범위에서 실제 연구 질문 2판본 신규 저장 및 별도 읽기 전용 owner-role exact 2/2 복원, 기존 연구18·SEP2 유지. 서로 다른 desktop/mobile browser context의 합성 인증·동일 저장 API를 통한 복원, 추가, stale 쓰기 차단, 로그아웃, 사용 종료 및 기존 연구 미등록 확인. 기존 수동 파일 복원 및 등록 연구 보존 기능 보완.",
+      "remaining": [
+        "명시 저장하지 않은 입력의 무조건적인 서버 자동 저장, 실기기/실제 로그인 인수 및 모든 모듈 확대·첨부 원본·회원 공유는 별도. 개발용 실제 연구 질문이며 사용자 직접 작성/실제 브라우저 로그인 및 검증결과 인증 아님.",
+        "새 환경 독립 외부 기준점 없는 경우 정상 체인 검증만 가능; 관리자 DDL/백업·무기한 가용성, 운영수용 별도. 23-128/129 별도."
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-event-draft-continuation.mjs",
+          "blob": "6c11f8bf58ebb4029ec5eb923ba329ccbcad9f1c"
+        },
+        {
+          "path": "src/sync/event-draft-continuation-store.mjs",
+          "blob": "f18a613a6c64f34c5667707d179ccd80031491e1"
+        },
+        {
+          "path": "src/ui/phase2-event-draft-continuation-panel.mjs",
+          "blob": "14a5dd019ae83cdd73b1a1e28e28fcdf51717996"
+        },
+        {
+          "path": "src/ui/phase2-event-notebook-panel.mjs",
+          "blob": "9c82d8ab67de81c3162399770cf086949d8865ff"
+        },
+        {
+          "path": "tests/phase2-event-draft-continuation.test.mjs",
+          "blob": "7fac38963a6cb6e30120089565b8d71c2d933c35"
+        },
+        {
+          "path": "tests/phase2-event-draft-continuation.browser.test.mjs",
+          "blob": "19c34aae62afbafc3a749bf792053b6b0ef81bde"
+        },
+        {
+          "path": "docs/phase2/research/candidate-bundle-20261225-event-draft-continuation.md",
+          "blob": "347a0fc35bf1484ad8c066e7198ec75ff1ebee2e"
+        }
+      ],
+      "ci": {
+        "runId": 51701952304,
+        "jobId": 159825251137,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact cd968f60e497836f4e5e8c19000684498bc19ff8 · 관련 단위 84/84, 추가 메뉴·수용성 21/21(3건 중복), Chromium 178/178 실패0/skip0, Pilot 51701952317 성공. 실제 TEST owner-role 2/2 exact 초안 보존 및 별도 조회; 기기 간 브라우저 test 합성 인증."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "unconfirmed",
+      "currentRoute": "A",
+      "sourceConfirmation": {
+        "path": "docs/phase2/requirements/source-23-117-130-response.md",
+        "blob": "3c000359647e25579a68272c37e90e1440b94af9",
+        "commit": "e9a64837146ea4385b7c68bc13b6221446610b2e",
+        "criterion": "요구사항별 실제 동작 검증 기준 정의 필요; 잔여137 6단계 동일 사건의 1~10 연속 연구 버전 개인기기 수동 JSON 백업/빈 기록 복원, 원본 ID 불변·기존 근거 누락·시각 역전·미래 기록·무변경 버전 거부, 검증결과 재계산·복원 선언시각 구분·동의 철회 초기화, 서버 저장/자동 백업/실증 승인 별도",
+        "actualEvidence": "docs/phase2/research/decision-20261225-event-draft-continuation.md",
+        "readOnly": true
+      }
     }
   ],
   "pending": [
@@ -18823,7 +18882,7 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 368,
+    "developmentCompletionVerified": 369,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
       "A": 362,
@@ -18831,7 +18890,7 @@
       "C": 60,
       "D": 29
     },
-    "verifiedFromUnconfirmed": 6
+    "verifiedFromUnconfirmed": 7
   },
   "authorization": {
     "model": false,
