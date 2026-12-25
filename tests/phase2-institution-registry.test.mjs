@@ -124,3 +124,33 @@ test('Muse 20 attachments retain 19 exact duplicates, full ING and 23 report gro
   const v=structuredClone(HANSUK_REPORT_MUSE);mutate(v);assert.throws(()=>run(v));
  }
 });
+
+import {PRIVATE_PUBLICATION_METADATA} from '../src/analysis/phase2-institution-publication-metadata-20261225.mjs';
+import {reviewPrivatePublicationRegister} from '../src/analysis/phase2-institution-publication-register.mjs';
+test('all 29 current and historical private document editions carry exact source, date and receipt status without inferring first availability',()=>{
+ const muse=reviewMuseReportConfirmation(HANSUK_REPORT_MUSE,HANSUK_REPORT_COMPLETE,HANSUK_REPORT_CAPTURE,{consent:true});
+ const review=x=>reviewPrivatePublicationRegister(x,HANSUK_REPORT_COMPLETE,muse,{consent:true});
+ const r=review(PRIVATE_PUBLICATION_METADATA),find=(n,part='main',version='current')=>r.rows.find(x=>x.number===n&&x.part===part&&x.version===version);
+ assert.deepEqual([r.rows.length,r.mainCount,r.attachmentCount,r.historicalCount,r.days,r.months,r.unknown],[29,26,2,1,8,7,14]);
+ assert.deepEqual([r.independentMatches,r.archiveOnly,r.museOnly,r.sourceUrlUnknown,r.firstAvailableVerified],[19,9,1,1,0]);
+ assert.equal(find(2).date,'2026-11-16');assert.equal(find(2).publisherTimestamp,null);
+ assert.equal(find(13).sourceUrl,null);assert.equal(find(13).date,'2026-11-03');assert.equal(find(13,'main','historical-summary').date,'2026-11-10');assert.ok(find(13,'main','historical-summary').sourceUrl);
+ assert.equal(find(1).date,null);assert.equal(find(1,'attachment').date,'2026-12');
+ assert.equal(find(12).date,'2026-11');assert.equal(find(12).firstUseDate,'2026-11-30');assert.equal(find(24).date,null);assert.equal(find(24).nonPublication.date,'2026-10');
+ assert.equal(find(20).date,null);assert.equal(find(20,'attachment').date,'2026-10');
+ assert.ok(r.rows.every(x=>x.firstAvailableAt===null&&!x.rightsVerified&&!x.forecastValuesExtracted&&x.privateOnly&&x.originalRetained));
+ assert.ok(!r.modelEligible&&!r.operationalAccepted&&!r.sourceRightsVerified);
+ assert.throws(()=>reviewPrivatePublicationRegister(PRIVATE_PUBLICATION_METADATA,HANSUK_REPORT_COMPLETE,muse));
+ for(const mutate of [
+  x=>x.rows.pop(),x=>x.rows[0].sha256='0'.repeat(64),
+  x=>x.rows.find(f=>f.number===20&&f.part==='main').date='2026-10',
+  x=>x.rows.find(f=>f.number===13&&f.version==='current').version='historical-summary',
+  x=>x.rows.find(f=>f.number===2).publisherTimestamp='2026-11-16T00:00:00Z',
+  x=>x.rows.find(f=>f.number===19).date='2026-02-30',
+  x=>x.rows.find(f=>f.number===19).page=999,
+  x=>x.rows.find(f=>f.number===12).firstUsePage=99,
+  x=>x.rows.find(f=>f.number===24).date='2026-10',
+  x=>x.rows.find(f=>f.number===6).date='2026-11-19',
+  x=>x.rows.find(f=>f.number===13&&f.version==='current').sourceUrl='https://example.invalid/summary',
+ ]){const a=structuredClone(PRIVATE_PUBLICATION_METADATA);mutate(a);assert.throws(()=>review(a));}
+});

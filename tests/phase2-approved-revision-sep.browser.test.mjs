@@ -43,3 +43,42 @@ test('approved official SEP comparison and collection, cutoff and private archiv
   }finally{await c.close();}
  }}finally{await browser.close();}
 });
+
+import {buildEventRevisionArchive} from '../src/analysis/phase2-event-revision-archive.mjs';
+test('23-47 default archive on a fresh page preserves all earlier research, rejects a truncated first read and clears on logout',async()=>{
+ const packet=JSON.parse(await readFile(path.resolve(root,'docs/phase2/research/policy-alternatives-notebook-20261223.json'),'utf8'));
+ const approved=await buildEventRevisionArchive(packet,{consent:true,asOf:'2026-12-25T00:00:00Z'});
+ const rows=revisionInsertRows(approved.rows,'owner','policy-alternatives-20261223');
+ const browser=await chromium.launch();
+ try{
+  const c=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});try{
+   const outside=[],errors=[];
+   await c.route('**/*',async q=>{
+    const u=new URL(q.request().url());
+    if(u.href==='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0'&&q.request().method()==='GET')return q.fulfill({body:'window.supabase=window.__archiveMockSdk;',contentType:'text/javascript',headers:{'access-control-allow-origin':'*'}});
+    if(u.origin!==origin||q.request().method()!=='GET'){outside.push(u.href);return q.abort();}
+    const file=path.resolve(root,u.pathname.slice(1));if(!file.startsWith(root+path.sep))return q.abort();try{return q.fulfill({body:await readFile(file),contentType:file.endsWith('.html')?'text/html; charset=utf-8':file.endsWith('.css')?'text/css; charset=utf-8':file.endsWith('.json')?'application/json':'text/javascript; charset=utf-8'});}catch{return q.fulfill({status:404,body:'missing'});}
+   });
+   await c.addInitScript(({rows})=>{
+    localStorage.setItem('investlab_shared_data_connection_v1',JSON.stringify({url:'https://gopofxyezhwpfxbecrxd.supabase.co',key:'sb_publishable_fixture_only'}));
+    localStorage.setItem('investlab_shared_data_auth_v1','fixture-only');window.__archiveReads=0;window.__archiveTruncated=true;window.__archiveWrites=0;
+    window.__archiveMockSdk={createClient:()=>({auth:{getUser:async()=>({data:{user:{id:'owner',is_anonymous:false}}}),
+     onAuthStateChange(cb){window.__archiveAuth=cb;return {data:{subscription:{unsubscribe(){if(window.__archiveAuth===cb)window.__archiveAuth=null;}}}};}},
+     from(table){const filters={};return {select(){return this;},eq(k,v){filters[k]=v;return this;},order(){return this;},async limit(n){
+      if(table==='investlab_phase2_pilot_owner'&&filters.user_id==='owner'&&n===2)return {data:[{user_id:'owner'}]};
+      if(table!=='investlab_phase2_event_revision_archive'||filters.user_id!=='owner'||filters.archive_id!=='policy-alternatives-20261223'||n!==501)throw Error('unexpected query');
+      window.__archiveReads++;return {data:window.__archiveTruncated?rows.slice(0,11):rows};
+     },insert(){window.__archiveWrites++;throw Error('unexpected write');}};}})};
+   },{rows});
+   const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto(origin+'/market-inflection-research.html');
+   await p.locator('#evtTab2').click();await p.locator('#nbStudy > details > summary').click();await p.locator('#nbConsent').check();
+   const panel=p.locator('#nbServerArchive');await panel.locator('summary').click();const allow=panel.locator('input[type=checkbox]'),read=panel.getByRole('button',{name:'보관함 조회'});
+   assert.equal(await p.evaluate(()=>window.__archiveReads),0);await allow.check();await read.click();await panel.getByText(/처리 보류/).waitFor();assert.equal(await panel.locator('#nbStoredResearchCoverage').isHidden(),true);assert.equal(await panel.getByRole('button',{name:'빈 연구노트로 복원'}).isDisabled(),true);
+   await p.evaluate(()=>window.__archiveTruncated=false);await read.click();await panel.getByText(/보존 판본 12개/).waitFor();
+   assert.match(await panel.locator('#nbStoredResearchCoverage').innerText(),/보존 연구 6건 · 전체 판본 12개 복원 대상.*기존 12판본 독립 기준점 확인/s);
+   assert.equal(await panel.getByRole('button',{name:'빈 연구노트로 복원'}).isDisabled(),false);
+   await p.evaluate(()=>window.__archiveAuth('SIGNED_OUT',null));assert.equal(await allow.isChecked(),false);assert.equal(await panel.locator('#nbStoredResearchCoverage').isHidden(),true);assert.equal(await read.isDisabled(),true);assert.equal(await p.evaluate(()=>window.__archiveWrites),0);
+   assert.deepEqual(errors,[]);assert.deepEqual(outside,[]);
+  }finally{await c.close();}
+ }finally{await browser.close();}
+});

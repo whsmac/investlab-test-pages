@@ -21,7 +21,7 @@ const summaryListeners=new Set();
 export function onNotebookSummaryChange(listener){summaryListeners.add(listener);return ()=>summaryListeners.delete(listener);}
 function emitSummaryChange(){serverArchive.refresh();evidenceReview.update(view?.records??[], $('nbConsent').checked);renderFollowOverview();renderHistoricalArchive();renderNotebookMeeting();for(const listener of summaryListeners)listener();}
 const opts=()=>({consent:$('nbConsent').checked,asOf:new Date().toISOString()});
-const serverArchive=mountEventRevisionStore($('nbSummary'),{getPacket:()=>structuredClone(packet),restorePacket:p=>{reviewNotebook(p,opts());packet=p;++epoch;wipeDraft();refresh();},localConsent:()=>$('nbConsent').checked,localEpoch:()=>epoch,hasDraft:()=>manualDraftPending()});
+const serverArchive=mountEventRevisionStore($('nbSummary'),{getPacket:()=>structuredClone(packet),restorePacket:p=>{reviewNotebook(p,opts());packet=p;++epoch;wipeDraft();refresh();},localConsent:()=>$('nbConsent').checked,localEpoch:()=>epoch,hasDraft:()=>manualDraftPending(),getAnchors:()=>archiveAnchors});
 $('nbConsent').addEventListener('change',()=>serverArchive.refresh());
 let marketInputs=()=>[];
 const overview=document.createElement('details');
@@ -55,7 +55,7 @@ function renderFollowOverview(limit=25){
   if(items.length>limit){const more=add(overview,'button','25건 더 보기');more.type='button';more.onclick=()=>renderFollowOverview(limit+25);}
  }catch(e){add(overview,'p','후속 관측 보류 · '+e.message);}
 }
-export function setNotebookArchiveAnchors(anchors,readInputs=()=>[]){marketInputs=readInputs;renderFollowOverview();archiveAnchors=anchors.map(a=>({...a}));renderHistoricalArchive();}
+export function setNotebookArchiveAnchors(anchors,readInputs=()=>[]){marketInputs=readInputs;renderFollowOverview();archiveAnchors=anchors.map(a=>({...a}));renderHistoricalArchive();serverArchive.refresh();}
 function renderHistoricalArchive(limit=25){
  const root=$('nbHistoricalArchiveRows'),state=$('nbHistoricalArchiveStatus'),save=$('nbHistoricalArchiveExport');root.replaceChildren();save.disabled=true;
  if(!$('nbConsent').checked||!view){state.textContent='로컬 연구노트 이용 동의 및 기록 연결 필요';return;}

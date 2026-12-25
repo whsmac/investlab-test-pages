@@ -41,9 +41,17 @@ test('original list import stays separate, exact missing positions and consent c
   assert.equal(await captured.locator('[data-report-acquisition=retained-private]').count(),5);
   assert.equal(await captured.locator('[data-report-acquisition=rights-limited]').count(),11);
   assert.match(await captured.innerText(),/공식 대상 주소 25\/26/);
-  assert.equal(await captured.locator('[data-publication-evidence]').count(),6);
-  assert.equal(await captured.locator('[data-publication-precision=day]').count(),3);
-  assert.equal(await captured.locator('[data-publication-precision=month]').count(),2);
+  assert.equal(await captured.locator('[data-publication-evidence]').count(),29);
+  assert.equal(await captured.locator('[data-publication-precision=day]').count(),8);
+  assert.equal(await captured.locator('[data-publication-precision=month]').count(),7);
+  assert.equal(await captured.locator('[data-publication-precision=unknown]').count(),14);
+  assert.equal(await captured.locator('[data-publication-receipt=independent-byte-match]').count(),19);
+  assert.match(await captured.locator('[data-original-report="13"] [data-publication-version=current]').innerText(),/PDF 문서 일자 2026-11-03.*정확 다운로드 URL 미확인/s);
+  assert.match(await captured.locator('[data-original-report="13"] [data-publication-version=historical-summary]').innerText(),/PDF 문서 일자 2026-11-10/);
+  assert.match(await captured.locator('[data-original-report="2"] [data-publication-evidence]').innerText(),/웹 발행일 표기 2026-11-16/);
+  assert.match(await captured.locator('[data-original-report="12"] [data-publication-evidence]').innerText(),/PDF 표지 월 2026-11.*최초 사용일 표기 2026-11-30 \(공개시각 아님\)/s);
+  assert.match(await captured.locator('[data-original-report="24"] [data-publication-evidence]').innerText(),/발행일 미확인.*통계 마감 월 2026-10 \(발행일 아님\)/s);
+
   assert.match(await captured.locator('[data-original-report="20"] [data-publication-evidence=main]').innerText(),/발행일 미확인/);
   assert.match(await captured.locator('[data-original-report="20"] [data-publication-evidence=attachment]').innerText(),/PDF 표지 월 2026-10/);
   assert.match(await captured.locator('[data-original-report="2"]').innerText(),/후보 허브 \(원문 아님\)/);

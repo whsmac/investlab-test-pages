@@ -82,3 +82,26 @@ test('SEP read only exact owner and archive; rejects missing, extra, stale, anon
  changed=true;await assert.rejects(read());
  assert.equal(queried,4);
 });
+
+import {existingResearchCheckpoint,APPROVED_EXISTING_RESEARCH_ARCHIVE,EXISTING_RESEARCH_CHECKPOINT,summarizeStoredResearchCoverage} from '../src/analysis/phase2-event-archive-preservation.mjs';
+test('23-47 established outside-window research is retained in full with the independently recorded default archive checkpoint',async()=>{
+ const original=structuredClone(packet),a=await buildEventRevisionArchive(packet,opts);
+ assert.deepEqual(a.checkpoint,EXISTING_RESEARCH_CHECKPOINT);
+ assert.equal(existingResearchCheckpoint(APPROVED_EXISTING_RESEARCH_ARCHIVE),EXISTING_RESEARCH_CHECKPOINT);
+ assert.equal(existingResearchCheckpoint('other-archive'),undefined);
+ const rows=revisionInsertRows(a.rows,owner,id);
+ const anchors=through=>['NDX','SPX'].map(ticker=>({ticker,through}));
+ const oldDate=summarizeStoredResearchCoverage(packet,anchors('2025-12-23'),opts),newDate=summarizeStoredResearchCoverage(packet,anchors('2026-12-23'),opts),unlinked=summarizeStoredResearchCoverage(packet,[],opts);
+ assert.deepEqual([oldDate.historicalCount,oldDate.recentCount,newDate.historicalCount,newDate.recentCount,unlinked.unclassifiedCount],[4,2,6,0,6]);
+ for(const v of [oldDate,newDate,unlinked]){
+  assert.equal(v.caseCount,6);assert.equal(v.revisionCount,12);assert.equal(v.restoreIncludesAll,true);
+  assert.ok(!v.operationalAccepted&&!v.modelEligible);
+  assert.deepEqual(v.items.map(x=>x.id),oldDate.items.map(x=>x.id));
+ }
+ assert.deepEqual(packet,original);
+ const {state,store}=mock();state.rows=rows;
+ const first=await store.read(id,{...opts,checkpoint:existingResearchCheckpoint(id)});assert.deepEqual(first.packet,original);assert.equal(first.retainedPrefixComplete,true);
+ // Simulate a new page: only the separately recorded default anchor is known.
+ state.rows=rows.slice(0,11);await assert.rejects(store.read(id,{...opts,checkpoint:existingResearchCheckpoint(id)}));
+ state.rows=[];await assert.rejects(store.read(id,{...opts,checkpoint:existingResearchCheckpoint(id)}));assert.equal(state.writes,0);
+});
