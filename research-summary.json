@@ -1,16 +1,16 @@
 {
   "format": "INVESTLAB_RESEARCH_DASHBOARD_V1",
-  "asOf": "2026-12-18",
-  "observedThrough": "2026-12-18",
-  "sourceRun": 50507574218,
+  "asOf": "2026-12-24",
+  "observedThrough": "2026-12-24",
+  "sourceRun": 51823609616,
   "modelCommit": "081c11c9eae6dfb17b66a304787e727d1e465084",
   "notificationsEnabled": false,
   "retrospective": true,
   "series": {
     "NDX": {
-      "observedThrough": "2026-12-18",
+      "observedThrough": "2026-12-24",
       "v2": 6.666666666666667,
-      "v3": 13.683633483067027,
+      "v3": 16.374725649472293,
       "matches": 30,
       "training": 245,
       "v2Status": "RESEARCH_BLOCKED",
@@ -40,9 +40,9 @@
       }
     },
     "SPX": {
-      "observedThrough": "2026-12-18",
-      "v2": 3.3333333333333335,
-      "v3": 10.697294012137593,
+      "observedThrough": "2026-12-24",
+      "v2": 6.666666666666667,
+      "v3": 11.610592293291008,
       "matches": 30,
       "training": 245,
       "v2Status": "RESEARCH_BLOCKED",
@@ -72,9 +72,9 @@
       }
     },
     "TSLA": {
-      "observedThrough": "2026-12-18",
-      "v2": 46.666666666666664,
-      "v3": 55.21253074908662,
+      "observedThrough": "2026-12-24",
+      "v2": 33.333333333333336,
+      "v3": 40.93464927455987,
       "matches": 30,
       "training": 201,
       "v2Status": "RESEARCH_BLOCKED",
@@ -134,9 +134,9 @@
       }
     },
     "QLD": {
-      "observedThrough": "2026-12-18",
-      "v2": 30,
-      "v3": 39.985816691515225,
+      "observedThrough": "2026-12-24",
+      "v2": 23.333333333333332,
+      "v3": 33.87715827209565,
       "matches": 30,
       "training": 245,
       "v2Status": "RESEARCH_BLOCKED",
@@ -166,9 +166,9 @@
       }
     },
     "USD": {
-      "observedThrough": "2026-12-18",
-      "v2": 40,
-      "v3": 71.27051291759872,
+      "observedThrough": "2026-12-24",
+      "v2": 33.333333333333336,
+      "v3": 52.417699208645615,
       "matches": 30,
       "training": 244,
       "v2Status": "RESEARCH_BLOCKED",
@@ -235,42 +235,42 @@
   },
   "returnResearch": {
     "format": "INVESTLAB_RETURN_RESEARCH_V1",
-    "asOf": "2026-12-18",
-    "observedThrough": "2026-12-18",
-    "sourceRun": 50507574218,
+    "asOf": "2026-12-24",
+    "observedThrough": "2026-12-24",
+    "sourceRun": 51823609616,
     "retrospective": true,
     "notificationsEnabled": false,
     "series": {
       "NDX": {
         "status": "RESEARCH_ONLY",
-        "observedThrough": "2026-12-18",
+        "observedThrough": "2026-12-24",
         "matches": 30,
         "horizons": {
           "5": {
             "n": 30,
-            "median": 0.5627544690430364,
-            "p10": -2.864177410676015,
-            "p90": 3.9392159943107283,
-            "positiveFrequency": 60,
+            "median": 1.150888149033713,
+            "p10": -3.9737224831691473,
+            "p90": 3.875247317931757,
+            "positiveFrequency": 63.333333333333336,
             "upsideTouchFrequency": 0,
             "downsideTouchFrequency": 0
           },
           "10": {
             "n": 30,
-            "median": 1.8965063288083783,
-            "p10": -1.9442013994777718,
-            "p90": 6.457850357294708,
-            "positiveFrequency": 70,
+            "median": 1.70996569431483,
+            "p10": -5.395134524021319,
+            "p90": 5.833712767797158,
+            "positiveFrequency": 73.33333333333333,
             "upsideTouchFrequency": 0,
             "downsideTouchFrequency": 0
           },
           "20": {
             "n": 30,
-            "median": 3.496051955582302,
-            "p10": -2.8556000533498005,
-            "p90": 9.231012350141476,
+            "median": 2.5640323310683444,
+            "p10": -2.2573914597933267,
+            "p90": 8.054271359679564,
             "positiveFrequency": 70,
-            "upsideTouchFrequency": 10,
+            "upsideTouchFrequency": 6.666666666666667,
             "downsideTouchFrequency": 6.666666666666667
           }
         },
@@ -331,35 +331,35 @@
       },
       "SPX": {
         "status": "RESEARCH_ONLY",
-        "observedThrough": "2026-12-18",
+        "observedThrough": "2026-12-24",
         "matches": 30,
         "horizons": {
           "5": {
             "n": 30,
-            "median": 1.1751940304685071,
-            "p10": -4.335940672758008,
-            "p90": 3.5962574639196903,
-            "positiveFrequency": 70,
+            "median": 0.7562101538130972,
+            "p10": -2.478416269416425,
+            "p90": 2.894959963032893,
+            "positiveFrequency": 66.66666666666667,
             "upsideTouchFrequency": 0,
             "downsideTouchFrequency": 0
           },
           "10": {
             "n": 30,
-            "median": 2.0750281165235918,
-            "p10": -0.8774995903623339,
-            "p90": 4.273755841737468,
-            "positiveFrequency": 86.66666666666667,
+            "median": 1.9202654577789469,
+            "p10": -1.4616415636299604,
+            "p90": 4.165659399151232,
+            "positiveFrequency": 83.33333333333333,
             "upsideTouchFrequency": 0,
-            "downsideTouchFrequency": 3.3333333333333335
+            "downsideTouchFrequency": 0
           },
           "20": {
             "n": 30,
-            "median": 2.8224719412495713,
-            "p10": -3.1207215583247327,
-            "p90": 6.270462334927084,
-            "positiveFrequency": 76.66666666666667,
+            "median": 2.674754888498865,
+            "p10": -5.1656911795890945,
+            "p90": 5.56047394935769,
+            "positiveFrequency": 70,
             "upsideTouchFrequency": 0,
-            "downsideTouchFrequency": 3.3333333333333335
+            "downsideTouchFrequency": 6.666666666666667
           }
         },
         "notificationsEnabled": false,
@@ -419,35 +419,35 @@
       },
       "TSLA": {
         "status": "RESEARCH_ONLY",
-        "observedThrough": "2026-12-18",
+        "observedThrough": "2026-12-24",
         "matches": 30,
         "horizons": {
           "5": {
             "n": 30,
-            "median": 0.6895175943526288,
-            "p10": -7.811604478200449,
-            "p90": 10.239509104870635,
-            "positiveFrequency": 60,
-            "upsideTouchFrequency": 20,
+            "median": -0.2600710363413472,
+            "p10": -6.298187932106313,
+            "p90": 11.59950045901447,
+            "positiveFrequency": 50,
+            "upsideTouchFrequency": 16.666666666666668,
             "downsideTouchFrequency": 6.666666666666667
           },
           "10": {
             "n": 30,
-            "median": -3.012191583871809,
-            "p10": -12.155218200660336,
-            "p90": 14.0976927742153,
-            "positiveFrequency": 43.333333333333336,
-            "upsideTouchFrequency": 26.666666666666668,
-            "downsideTouchFrequency": 23.333333333333332
+            "median": -0.046550387606286714,
+            "p10": -9.03566964252378,
+            "p90": 15.183265212368568,
+            "positiveFrequency": 50,
+            "upsideTouchFrequency": 36.666666666666664,
+            "downsideTouchFrequency": 16.666666666666668
           },
           "20": {
             "n": 30,
-            "median": -4.215661331467773,
-            "p10": -20.14486683139937,
-            "p90": 20.30434872523739,
-            "positiveFrequency": 40,
-            "upsideTouchFrequency": 40,
-            "downsideTouchFrequency": 46.666666666666664
+            "median": 4.415748096317785,
+            "p10": -16.737039394913037,
+            "p90": 21.38867486813908,
+            "positiveFrequency": 66.66666666666667,
+            "upsideTouchFrequency": 46.666666666666664,
+            "downsideTouchFrequency": 33.333333333333336
           }
         },
         "notificationsEnabled": false,
@@ -507,7 +507,7 @@
       },
       "TQQQ": {
         "status": "EXCLUDED",
-        "observedThrough": "2026-12-18",
+        "observedThrough": "2026-12-24",
         "matches": 0,
         "horizons": null,
         "notificationsEnabled": false,
@@ -567,35 +567,35 @@
       },
       "QLD": {
         "status": "RESEARCH_ONLY",
-        "observedThrough": "2026-12-18",
+        "observedThrough": "2026-12-24",
         "matches": 30,
         "horizons": {
           "5": {
             "n": 30,
-            "median": 0.6871177360103564,
-            "p10": -8.891063317474966,
-            "p90": 7.843337037379322,
-            "positiveFrequency": 60,
+            "median": 2.927090575145719,
+            "p10": -7.575712112148519,
+            "p90": 8.336328326586314,
+            "positiveFrequency": 66.66666666666667,
             "upsideTouchFrequency": 6.666666666666667,
-            "downsideTouchFrequency": 10
+            "downsideTouchFrequency": 6.666666666666667
           },
           "10": {
             "n": 30,
-            "median": 3.3307108379205808,
-            "p10": -7.981596833225753,
+            "median": 2.9261441642772223,
+            "p10": -3.626516191485072,
             "p90": 12.589605378360252,
-            "positiveFrequency": 66.66666666666667,
-            "upsideTouchFrequency": 23.333333333333332,
-            "downsideTouchFrequency": 20
+            "positiveFrequency": 73.33333333333333,
+            "upsideTouchFrequency": 26.666666666666668,
+            "downsideTouchFrequency": 16.666666666666668
           },
           "20": {
             "n": 30,
-            "median": 6.172401065815358,
-            "p10": -11.185382448462834,
-            "p90": 16.190776496567604,
+            "median": 7.935751179776718,
+            "p10": -10.195168280156423,
+            "p90": 18.980532568614517,
             "positiveFrequency": 70,
-            "upsideTouchFrequency": 43.333333333333336,
-            "downsideTouchFrequency": 30
+            "upsideTouchFrequency": 50,
+            "downsideTouchFrequency": 23.333333333333332
           }
         },
         "notificationsEnabled": false,
@@ -655,35 +655,35 @@
       },
       "USD": {
         "status": "RESEARCH_ONLY",
-        "observedThrough": "2026-12-18",
+        "observedThrough": "2026-12-24",
         "matches": 30,
         "horizons": {
           "5": {
             "n": 30,
-            "median": -1.5820411955614122,
-            "p10": -10.45905954651014,
-            "p90": 7.246419094183506,
-            "positiveFrequency": 43.333333333333336,
-            "upsideTouchFrequency": 16.666666666666668,
-            "downsideTouchFrequency": 16.666666666666668
+            "median": 2.554169618421076,
+            "p10": -9.964668546640755,
+            "p90": 12.135185243729836,
+            "positiveFrequency": 60,
+            "upsideTouchFrequency": 30,
+            "downsideTouchFrequency": 13.333333333333334
           },
           "10": {
             "n": 30,
-            "median": 3.2432090391212864,
-            "p10": -8.606710267380748,
-            "p90": 12.489919779475823,
-            "positiveFrequency": 56.666666666666664,
-            "upsideTouchFrequency": 33.333333333333336,
-            "downsideTouchFrequency": 26.666666666666668
+            "median": 5.8020665932182585,
+            "p10": -8.20726185145186,
+            "p90": 16.126218700472315,
+            "positiveFrequency": 60,
+            "upsideTouchFrequency": 46.666666666666664,
+            "downsideTouchFrequency": 23.333333333333332
           },
           "20": {
             "n": 30,
-            "median": 5.802512040752816,
-            "p10": -13.669256306218518,
-            "p90": 23.454630997296736,
-            "positiveFrequency": 63.333333333333336,
-            "upsideTouchFrequency": 50,
-            "downsideTouchFrequency": 40
+            "median": 4.536124033091015,
+            "p10": -6.818639713530419,
+            "p90": 22.988677283405043,
+            "positiveFrequency": 66.66666666666667,
+            "upsideTouchFrequency": 53.333333333333336,
+            "downsideTouchFrequency": 33.333333333333336
           }
         },
         "notificationsEnabled": false,
@@ -743,7 +743,7 @@
       },
       "BITU": {
         "status": "EXCLUDED",
-        "observedThrough": "2026-12-18",
+        "observedThrough": "2026-12-24",
         "matches": 0,
         "horizons": null,
         "notificationsEnabled": false,
@@ -804,7 +804,7 @@
     },
     "performanceAsOf": "2026-12-04"
   },
-  "recordedAt": "2026-12-19T15:54:11.434Z",
+  "recordedAt": "2026-12-25T17:42:23.068Z",
   "historicalMetricSourceRun": 47607409680,
   "historicalMetricAsOf": "2026-12-04"
 }
