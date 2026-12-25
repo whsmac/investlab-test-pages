@@ -298,3 +298,31 @@ test('imported SHA reuse distinguishes revisions, unknown labels, future and rej
  assert.equal(r.results.find(x=>x.id==='job').duplicateReference.referenceJobId,'same');
  for(const id of ['same','revision','unknown','rejected','future'])assert.equal(r.results.find(x=>x.id===id).duplicateReference,null);
 });
+
+import {confirmedReportWatchTargets,isExactApprovedReportInline} from '../src/analysis/phase2-confirmed-report-watch-targets.mjs';
+test('27-24 approved report targets available to personal monitoring without replacing the historical registry',()=>{
+ assert.throws(()=>confirmedReportWatchTargets(),/이용 확인/);
+ const rows=confirmedReportWatchTargets({consent:true});
+ assert.deepEqual(rows.map(x=>x.number),Array.from({length:26},(_,i)=>i+1));
+ assert.equal(new Set(rows.map(x=>x.groupId)).size,23);assert.equal(new Set(rows.map(x=>x.id)).size,26);
+ assert.equal(rows[16].groupId,'columbia-threadneedle');
+ assert.equal(rows[2].groupId,rows[9].groupId);assert.equal(rows[2].groupId,rows[15].groupId);
+ assert.equal(rows[1].groupId,rows[8].groupId);assert.notEqual(rows[1].id,rows[8].id);
+ assert.equal(rows[12].currentOriginalUrl,null);assert.equal(rows[12].sourceKind,'historical-summary');
+ assert.equal(rows[19].sourceKind,'official-landing');assert.notEqual(rows[19].sourceUrl,rows[19].currentOriginalUrl);
+ assert.ok(rows.every(r=>r.originalXUrl===null&&r.visibleUrlPrefix.endsWith('...')&&!r.automatic&&!r.rightsVerified&&!r.modelEligible));
+ const list=readWatchlist(watch(rows.map(r=>({id:r.id,groupId:r.groupId,name:r.name,sourceUrl:r.sourceUrl,cadence:'on-release',paid:false,fields:['글로벌 투자전망'],enabled:true}))));
+ assert.equal(list.items.length,26);assert.equal(readWatchlist(JSON.parse(JSON.stringify(list))).items.length,26);
+ assert.ok(watchRows(list,view()).every(r=>!r.automatic&&r.requests===0&&!automaticGate(watchSource(r)).allowed));
+});
+test('27-24 only exact approved public inline addresses are allowed; edited query and unrelated IDs remain blocked',()=>{
+ const rows=confirmedReportWatchTargets({consent:true});
+ for(const n of [12,17]){
+  const {id,groupId,name,sourceUrl}=rows[n-1],item={id,groupId,name,sourceUrl,cadence:'on-release',paid:false,fields:['경제전망'],enabled:true};
+  assert.equal(isExactApprovedReportInline(item),true);assert.equal(readWatchlist(watch([item])).items[0].sourceUrl,sourceUrl);
+  for(const patch of [{sourceUrl:sourceUrl+'&token=fixture'},{sourceUrl:sourceUrl+'#fragment'},{sourceUrl:sourceUrl.replace('inline','session')},{id:'other'},{groupId:'other'},{name:'other'}]){
+   assert.equal(isExactApprovedReportInline({...item,...patch}),false);assert.throws(()=>readWatchlist(watch([{...item,...patch}])));
+  }
+ }
+ assert.throws(()=>readWatchlist(watch([{...watchItem,sourceUrl:'https://example.org/?inline=true'}])));
+});

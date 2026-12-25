@@ -1,3 +1,4 @@
+import {confirmedReportWatchTargets} from '../analysis/phase2-confirmed-report-watch-targets.mjs';
 import {RECOVERED_INSTITUTIONS,PRIORITY_DISCOVERY_LINKS} from '../analysis/phase2-institution-registry.mjs';
 import {watchFormat,watchFields,readWatchlist,watchRows,watchFileLimit} from '../analysis/institution-watchlist.mjs';
 
@@ -28,6 +29,10 @@ export function mountWatchlist(section,cadence){
  add(form,'p','수집 상태에서 직접 추가한 출처 정보는 개인 목록에 복사됩니다. 입력 자료를 지워도 개인 목록은 남고 실패 내역만 해제됩니다.');
  const provider=select(form,'기존 기관에서 선택',[['','별도 선택 안 함'],...RECOVERED_INSTITUTIONS.map(s=>[s.id,s.name])]);
  add(form,'p','기존 기관은 등록된 그룹 ID를 사용합니다. 출처 주소가 있으면 입력란에만 채웁니다. 이용권과 비용은 별도로 확인하세요.');
+ const reportConsent=input(form,'Hansuk 보존 목록을 개인 출처 선택에 사용','checkbox');
+ const reportPick=select(form,'보존 보고서에서 선택',[['','별도 선택 안 함']]);
+ const reportStatus=add(form,'p');reportStatus.setAttribute('role','status');
+ let reportTargets=[];
  const name=input(form,'기관 또는 부문명'),url=input(form,'공개 HTTPS 주소','url');
  name.maxLength=300;url.maxLength=2048;
  const cycle=select(form,'확인 주기',Object.entries(cadence));cycle.value='on-release';
@@ -41,7 +46,7 @@ export function mountWatchlist(section,cadence){
  function blank(){
   for(const n of [name,url,id,group])n.value='';
   for(const n of [paid,...flags])n.checked=false;
-  cycle.value='on-release';pick.value=provider.value='';advanced.open=false;
+  cycle.value='on-release';pick.value=provider.value=reportPick.value='';reportStatus.textContent='';advanced.open=false;
  }
  pick.onchange=()=>{
   const s=review.sources.find(x=>x.id===pick.value);
@@ -53,6 +58,20 @@ export function mountWatchlist(section,cadence){
   blank();if(!s)return;
   provider.value=id.value=s.id;group.value=s.groupId;name.value=s.name;
   url.value=PRIORITY_DISCOVERY_LINKS.find(x=>x.providerId===s.id)?.url??'';
+ };
+ function updateReportConsent(){
+  reportTargets=reportConsent.checked?confirmedReportWatchTargets({consent:true}):[];
+  reportPick.replaceChildren(new Option('별도 선택 안 함',''));
+  for(const r of reportTargets)reportPick.add(new Option(r.number+'번 '+r.name,r.id));
+  reportPick.disabled=!reportConsent.checked;
+  reportStatus.textContent=reportConsent.checked?'보존 대상 '+reportTargets.length+'개 · 기관 그룹 '+new Set(reportTargets.map(r=>r.groupId)).size+'개 · 선택만으로 자동 등록/수집하지 않음.':'';
+ }
+ reportConsent.onchange=()=>{if(reportPick.value)blank();updateReportConsent();};
+ reportPick.onchange=()=>{
+  const r=reportTargets.find(x=>x.id===reportPick.value);
+  blank();if(!r)return;
+  reportPick.value=id.value=r.id;group.value=r.groupId;name.value=r.name;url.value=r.sourceUrl??'';
+  reportStatus.textContent='원래 X 주소 전체 미확인 · '+(r.sourceKind==='historical-summary'?'전체판 정확 URL 미확인; 기존 요약 공식 출처만 입력.':r.sourceKind==='official-landing'?'공식 대상 페이지 주소 입력; 보존 PDF 주소와 구분.':r.sourceKind==='retained-source'?'기존 보존판 공식 출처 입력.':'공개 주소 직접 확인 필요.')+' 이용권·자동 수집 미승인.';
  };
  button(form,'개인 목록에 추가',()=>{
   try{
@@ -106,6 +125,7 @@ export function mountWatchlist(section,cadence){
    add(a,'h4',x.name+' · '+(!x.enabled?'제외':x.paid?'유료 보류':'무료 우선'));
    add(a,'p',x.fields.join(' · ')+' · '+cadence[x.cadence]);
    add(a,'p',x.sourceUrl);
+   if(/^captured-report-2027-\d{2}$/.test(x.id))add(a,'p','개인 출처 계획 · 이용권 및 자동수집 미확인');
    add(a,'p','출처 '+x.id+' · 그룹 '+x.groupId);
    if(x.conflict)add(a,'p','같은 ID의 출처 정보가 달라 연결 보류');
    else if(x.enabled&&!x.paid)add(a,'p','연결된 수집 요청 '+x.requests+'건 · 실제 수집 미실행');
@@ -119,7 +139,7 @@ export function mountWatchlist(section,cadence){
  }
  filter.onchange=search.oninput=excluded.onchange=()=>{page=0;draw();};
  function reset(){
-  epoch++;list={format:watchFormat,items:[]};blank();clearFilters();file.value='';status.textContent='';panel.open=false;draw();
+  epoch++;list={format:watchFormat,items:[]};blank();reportConsent.checked=false;updateReportConsent();clearFilters();file.value='';status.textContent='';panel.open=false;draw();
  }
  function update(data){
   if(pick.value)blank();

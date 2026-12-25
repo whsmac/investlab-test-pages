@@ -1,6 +1,7 @@
 // Personal planning metadata only. No transport, credentials or access grants.
 import {normalizePublicEvidenceUrl} from './shared-evidence-review.mjs';
 import {validateSource} from './phase2-institution-collection.mjs';
+import {isExactApprovedReportInline} from './phase2-confirmed-report-watch-targets.mjs';
 
 export const watchFields=Object.freeze(['글로벌 투자전망','경제전망','통화정책','금융위험','기업실적·투자계획','기업신용','기관동향','파생상품','산업전망']);
 export const watchFormat='INVESTLAB_PERSONAL_SOURCES_V1';
@@ -20,8 +21,9 @@ export function readWatchlist(raw){
    new Set(item.fields).size!==item.fields.length||item.fields.some(x=>!watchFields.includes(x)))
    throw Error('분야를 하나 이상 선택하고 개인 목록 형식을 확인하세요.');
   const {id,groupId,name,cadence,paid}=watchSource(item);
-  if(/[\x00-\x1f\x7f]/.test(name)||/[?#]/.test(item.sourceUrl))throw Error('기관명과 공개 주소를 확인하세요. 주소에 추가 매개변수를 넣지 마세요.');
-  const sourceUrl=normalizePublicEvidenceUrl(item.sourceUrl);
+  const exactInline=isExactApprovedReportInline(item);
+  if(/[\x00-\x1f\x7f]/.test(name)||(/[?#]/.test(item.sourceUrl)&&!exactInline))throw Error('기관명과 공개 주소를 확인하세요. 주소에 추가 매개변수를 넣지 마세요.');
+  const sourceUrl=exactInline?item.sourceUrl:normalizePublicEvidenceUrl(item.sourceUrl);
   const identity=JSON.stringify([groupId,sourceUrl,name.normalize('NFC').toLowerCase()]);
   if(ids.has(id)||entries.has(identity))throw Error('이미 등록한 출처입니다. 제외된 목록도 확인하세요.');
   ids.add(id);entries.add(identity);
