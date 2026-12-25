@@ -90,3 +90,18 @@ test('private retained publication metadata is bound to every exact original, no
  assert.throws(()=>reviewRetainedPublicationEvidence(a,{consent:true,evidence:bad}));
  assert.throws(()=>reviewRetainedPublicationEvidence(a,{consent:true,evidence:RETAINED_PUBLICATION_EVIDENCE.slice(1)}));
 });
+
+import {HANSUK_REPORT_COMPLETE} from '../src/analysis/phase2-hansuk-report-complete-20261225.mjs';
+import {reviewCompleteReportAcquisition} from '../src/analysis/phase2-institution-complete-acquisition.mjs';
+test('Hansuk renewed scope retains exact 26 requested originals and 2 attachments; optional GS research is separate',()=>{
+ const review=raw=>reviewCompleteReportAcquisition(raw,HANSUK_REPORT_ACQUISITION,HANSUK_REPORT_CAPTURE,{consent:true});
+ const r=review(HANSUK_REPORT_COMPLETE);
+ assert.deepEqual([r.mainCount,r.attachmentCount,r.pdfCount,r.webCount],[26,2,24,4]);
+ assert.equal(r.files.filter(f=>f.sourceBasis==='existing-private-archive-exact').length,6);
+ assert.equal(r.files.find(f=>f.number===13).priorShaMatches,false);
+ assert.equal(r.optionalFullReport.http,503);assert.equal(r.optionalFullReport.status,'not-acquired');
+ assert.ok(!r.sourceRightsVerified&&!r.xOriginalHrefExactVerified&&!r.automaticTransportEnabled&&!r.modelEligible&&!r.operationalAccepted);
+ for(const mutate of [x=>x.files.pop(),x=>x.files[0].number=2,x=>x.files.find(f=>f.number===2).url='https://www.goldmansachs.com/insights/outlooks/2027-outlooks',x=>x.files[0].url='https://example.org/a?token=x',x=>x.privateArchive.saved=false,x=>x.files.find(f=>f.number===6).sha256='0'.repeat(64),x=>x.optionalFullReport.status='acquired']){
+  const a=structuredClone(HANSUK_REPORT_COMPLETE);mutate(a);assert.throws(()=>review(a));
+ }
+});
