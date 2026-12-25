@@ -1,6 +1,7 @@
 // Stable issuer document identifiers from the stored FOMC and SEP samples.
 // No fetching. Date precision of the SEP tables is intentional.
 import {parseResearchInstant as instant} from './phase2-common-contracts.mjs';
+import {OFFICIAL_SEP_DATA} from './phase2-official-sep-data.mjs';
 const known=[
  ['monetary20181219a','2018-12-19T14:00:00-05:00'],
  ['monetary20190130a','2019-01-30T14:00:00-05:00'],
@@ -18,6 +19,12 @@ const known=[
  return Object.freeze({sourceId:'FRB/'+id,sourceUrl:'https://www.federalreserve.gov/'+path+'/'+id+'.htm',
   label:table?'연준 경제전망표':'연준 통화정책 성명',date:release.slice(0,10),publishedAt:table?null:release});
 });
+// The two approved, preserved official releases have exact stated release times.
+// Their observed first availability and market causality remain unverified.
+for(const release of OFFICIAL_SEP_DATA.releases){
+ const id='fomcprojtabl'+release.releaseDate.replaceAll('-','');
+ known.push(Object.freeze({sourceId:'FRB/'+id,sourceUrl:release.sourceUrl,label:'연준 경제전망표',date:release.releaseDate,publishedAt:release.publisherReleaseAt}));
+}
 export function eventSources(record){
  const sources=known.filter(s=>s.date===record.event.date);
  // Explicit declarations only. A local source never becomes an authenticated registry entry.

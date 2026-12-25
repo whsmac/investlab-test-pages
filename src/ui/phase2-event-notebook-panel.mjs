@@ -1,3 +1,5 @@
+import {renderLinkedSepFollowup} from './phase2-event-sep-followup-panel.mjs';
+import {reviewLinkedOfficialSep,canRecordSepEventReview,sepEventReviewNote} from '../analysis/phase2-event-sep-followup.mjs';
 import {mountEventDraftContinuation} from './phase2-event-draft-continuation-panel.mjs';
 import {EVENT_DRAFT_FIELDS,validateEventDraft,eventDraftEqual} from '../analysis/phase2-event-draft-continuation.mjs';
 import {mountEventRevisionStore} from './phase2-event-revision-store-panel.mjs';
@@ -562,6 +564,16 @@ function showRecord(){
  const identity=add(root,'section');identity.dataset.recordEventId=r.event.id;identity.style.overflowWrap='anywhere';
  add(identity,'p','기록에 연결된 사건일 '+r.event.date+' · '+researchIndexLabel(r.event.ticker)+' · 후보 ID '+r.event.id);
  drawEventSources(identity,r);
+ renderLinkedSepFollowup(identity,r,{consent:$('nbConsent').checked,asOf:opts().asOf,onRecord:review=>{
+  try{
+   if(!$('nbConsent').checked||$('nbRecord').value!==r.id||manualDraftPending())throw Error('현재 연구 및 작성 중 초안을 확인하세요.');
+   const now=opts(),fresh=view.records.find(x=>x.id===r.id),current=reviewLinkedOfficialSep(fresh,now);
+   if(fresh.versions.length!==r.versions.length||!canRecordSepEventReview(fresh,current)||sepEventReviewNote(current)!==sepEventReviewNote(review))throw Error('최신 연결 판본을 다시 확인하세요.');
+   const next=appendNotebook(packet,{researchId:fresh.id,version:fresh.versions.length+1,action:'annotate',recordedAt:now.asOf,event:null,title:null,reason:'공식 SEP 추가 발표본의 자동 사후 분석을 별도 판본으로 보존',evidence:[],relatedId:null,noteRef:{kind:'analysis-opinion',text:sepEventReviewNote(current),domainId:'R02'}},now);
+   if(new Blob([JSON.stringify(next,null,2)]).size>4000000)throw Error('4MB 로컬 백업 한도 초과');
+   packet=next;++epoch;refresh();$('nbStatus').textContent='별도 사후 분석 판본 추가 · 기존 판본과 연구 완료 상태 유지 · 내보내기/본인 저장은 직접 선택';
+  }catch(e){$('nbStatus').textContent=e.message;}
+ }});
  const peers=notebookExistingEvent(view.records,r.event).nearby;
  if(peers.length){
   const panel=add(identity,'details');
