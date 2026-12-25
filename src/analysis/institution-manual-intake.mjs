@@ -1,3 +1,4 @@
+import {retainedReportIdentity} from './phase2-retained-report-identity.mjs';
 import {reviewCollectionPacket} from './phase2-institution-collection.mjs';
 import {inspectEvidenceBytes,REVIEW_FILE_MAX} from './shared-evidence-review.mjs';
 import {parseResearchInstant as instant} from './phase2-common-contracts.mjs';
@@ -20,6 +21,8 @@ export async function stageManualSource(packet,jobId,file,{consent=false,asOf}={
  const prior=packet.events.find(e=>instant(e.at)<=instant(asOf)&&['auto-acquired','manual-submitted'].includes(e.kind)&&
   [versionRef,evidence.sha256].includes(e.versionRef?.toLowerCase()));
  if(prior)throw Error('같은 파일 지문이 이미 있습니다. 기존 요청 REQ-'+prior.jobId+'의 검토 결과를 확인하세요.');
+ const retained=retainedReportIdentity(evidence.sha256);
+ if(retained)throw Error('개인 보존 기관 보고서 '+retained.number+'번 '+(retained.part==='attachment'?'별첨':retained.edition==='historical-summary'?'기존 요약판':'본편')+'과 동일 지문입니다. 기존 판본을 재사용하고 신규 등록·평가는 보류하세요.');
  const next=structuredClone(packet);
  next.events.push({id:crypto.randomUUID(),jobId,kind:'manual-submitted',versionRef,at:asOf,
   reason:'개인 기기 파일 지문 등록 · '+evidence.mime+' · '+evidence.size+' bytes · 원문 미전송·미검증'});

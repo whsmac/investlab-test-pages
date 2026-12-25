@@ -1,3 +1,4 @@
+import {retainedReportIdentitySummary} from '../analysis/phase2-retained-report-identity.mjs';
 import {HANSUK_REPORT_MUSE} from '../analysis/phase2-hansuk-report-muse-20261225.mjs';
 import {reviewMuseReportConfirmation} from '../analysis/phase2-institution-muse-confirmation.mjs';
 import {HANSUK_REPORT_COMPLETE} from '../analysis/phase2-hansuk-report-complete-20261225.mjs';
@@ -29,6 +30,7 @@ function show(){
  line(root,'p','입력 자료 검토 완료 '+r.localReviewCompleteCount+'건 · 독립 검증 0건 · 수동 확보 요청 후보 '+r.manualRequests.length+'건');
  if(r.missingReports.length)renderMissingReports(line(root,'section',''),r.missingReports);
  const sum=r.collectionSummary,summary=line(root,'section','');summary.id='icAcquisitionSummary';
+ if($('icConsent').checked){const d=retainedReportIdentitySummary();const n=line(summary,'p','개인 보존 자료 중복 등록 방지: 수신 기록 '+d.receipts+'건 · 서로 다른 지문 '+d.uniqueFiles+'개 · 동일 지문 수신 '+d.duplicateReceipts+'건 · 원래 목록 '+d.originalListNumbers+'개. 원문 수와 독립 평가 건수는 별개입니다.');n.dataset.retainedReportIdentity='true';}
  line(summary,'h3','자료 확보 현황 (입력 기록)');
  line(summary,'p','자동 확보 '+sum.automaticCount+'건 · 수동 확보 '+sum.manualCount+'건 · 최근 7일 신규 '+sum.recentCount+'건 · 검토 대기 '+sum.reviewPendingCount+'건');
  const recent=line(summary,'p','최근 7일 등록 '+sum.recentSubmissions+'건 중 기존 버전 재제출 '+sum.priorVersionResubmitted+'건 · 같은 요청·버전 최초 등록일로 신규 구분');

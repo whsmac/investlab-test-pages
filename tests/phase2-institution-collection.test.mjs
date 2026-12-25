@@ -244,3 +244,25 @@ test('21-8 no consent, blocked, future record, or incorrect bytes cannot resolve
  await assert.rejects(stageManualSource(data,job.id,new File(['invalid'],'photo.png',{type:'image/png'}),opts),/불일치/);
  assert.equal(data.events.length,2);
 });
+
+import {retainedReportIdentity,retainedReportUrlCandidates,retainedReportIdentitySummary} from '../src/analysis/phase2-retained-report-identity.mjs';
+import {HANSUK_REPORT_COMPLETE} from '../src/analysis/phase2-hansuk-report-complete-20261225.mjs';
+import {HANSUK_REPORT_MUSE} from '../src/analysis/phase2-hansuk-report-muse-20261225.mjs';
+test('23-182 actual retained report receipts canonicalize exact hashes, without counting duplicate receipt as new evidence',()=>{
+ assert.deepEqual(retainedReportIdentitySummary(),{receipts:48,uniqueFiles:29,duplicateReceipts:19,originalListNumbers:26,rightsVerified:false,modelEligible:false});
+ for(const f of HANSUK_REPORT_COMPLETE.files){
+  assert.equal(retainedReportIdentity(f.sha256).number,f.number);
+  assert.equal(retainedReportIdentity(f.sha256).part,f.part);
+  assert.ok(retainedReportUrlCandidates(f.url).some(d=>d.number===f.number&&d.part===f.part));
+ }
+ for(const f of HANSUK_REPORT_MUSE.files){
+  assert.equal(retainedReportIdentity(f.sha256).receipts,f.priorShaMatches?2:1);
+ }
+ const ing=HANSUK_REPORT_COMPLETE.files.find(f=>f.number===13),full=HANSUK_REPORT_MUSE.files.find(f=>f.number===13);
+ assert.equal(retainedReportIdentity(ing.sha256).edition,'historical-summary');
+ assert.equal(retainedReportIdentity(full.sha256).edition,'current');
+ assert.ok(retainedReportUrlCandidates(ing.url).every(d=>d.edition==='historical-summary'));
+ assert.equal(retainedReportIdentity('0'.repeat(64)),null);
+ assert.deepEqual(retainedReportUrlCandidates(ing.url+'?unverified=1'),[]);
+ assert.deepEqual(retainedReportUrlCandidates(null),[]);
+});

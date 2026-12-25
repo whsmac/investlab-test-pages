@@ -1,3 +1,4 @@
+import {retainedReportUrlCandidates} from '../analysis/phase2-retained-report-identity.mjs';
 import {stageManualSource} from '../analysis/institution-manual-intake.mjs';
 
 export function mountManualIntake(root,packet,requests,current,apply){
@@ -8,7 +9,7 @@ export function mountManualIntake(root,packet,requests,current,apply){
  if(!available.length)return;
  const box=add(root,'details');box.id='icIntake';
  add(box,'summary','수동 확보 자료와 요청 연결');
- add(box,'p','원본은 직접 보관하세요. PDF·사진의 파일 지문만 수집 상태에 추가합니다. 같은 지문이 있는 경우 이전 요청을 먼저 확인하세요. 자료의 진위와 사용 권한은 자동으로 확인되지 않습니다.');
+ add(box,'p','원본은 직접 보관하세요. PDF·사진의 파일 지문만 수집 상태에 추가합니다. 기존 수집 상태와 개인 보존 기관 보고서의 지문을 함께 대조합니다. 자료의 진위와 사용 권한은 자동으로 확인되지 않습니다.');
  const select=add(add(box,'label','확보 요청 '),'select');select.style.maxWidth='100%';
  for(const j of available)select.add(new Option(j.manualRequest.requestId+' · '+j.title,j.id));
  const note=add(box,'p');
@@ -21,7 +22,8 @@ export function mountManualIntake(root,packet,requests,current,apply){
  function clear(){
   revision++;file.value='';file.disabled=!consent.checked;button.disabled=true;status.textContent='';
   const job=available[select.selectedIndex];
-  note.textContent=job.sourceName+' · '+job.title+' · '+job.needed;
+  const retained=retainedReportUrlCandidates(job.sourceUrl);
+  note.textContent=job.sourceName+' · '+job.title+' · '+job.needed+(retained.length?' · 보존 원문과 같은 URL: '+retained.map(d=>d.number+'번').join(', ')+' (동일 판본 단정 불가, 기존 원문부터 확인)':'');
  }
  select.onchange=()=>{consent.checked=false;clear();};
  consent.onchange=clear;
