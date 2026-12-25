@@ -58,6 +58,16 @@ test('approved official SEP comparison and collection, cutoff and private archiv
    assert.equal(await w24.locator('[data-weo-forecast]').count(),3);
    assert.match(await w24.locator('[data-weo-forecast="2023-10-10"]').innerText(),/-0.2%p/);
    assert.match(await w25.innerText(),/후속 과거 값 확인 전 · 오차 평가 보류/);
+   const gdp=sep.locator('#institutionHistoricalGdp'),g24=gdp.locator('[data-institution-gdp-year="2024"]'),g25=gdp.locator('[data-institution-gdp-year="2025"]');
+   assert.match(await gdp.innerText(),/공통 결과 대조 가능 2개 목표연도 · 선택 발표쌍 7개/);
+   assert.equal(await g24.locator('[data-institution-gdp-pair]').count(),3);assert.equal(await g25.locator('[data-institution-gdp-pair]').count(),4);
+   assert.match(await g24.locator('[data-institution-gdp-pair="2024-10-23"]').innerText(),/차이 34일.*SEP.*2024-09-18.*2.0%.*-0.4%p.*WEO.*2024-10-22.*2.5%.*\+0.1%p/s);
+   assert.match(await g25.innerText(),/연준 후속 발표 실제값 2.0%/);
+   assert.match(await g24.innerText(),/IMF 후속 과거 값 2.4%.*표시 정밀도 일치/);
+   await sep.locator('input[type=text]').fill('2025-04-23T06:00:00Z');assert.match(await g24.innerText(),/IMF 후속 과거 값 2.5%/);assert.match(await g24.innerText(),/공통 기준 후속 연준 실제값 미확인/);
+   await sep.locator('input[type=text]').fill('2025-12-11T05:59:59Z');assert.match(await g24.innerText(),/공통 기준 후속 연준 실제값 미확인/);
+   await sep.locator('input[type=text]').fill('2025-12-11T06:00:00Z');assert.match(await g24.innerText(),/공통 기준: 연준 후속 발표 실제값 2.4%/);
+   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
    await sep.locator('input[type=text]').fill('2025-10-15T05:59:59Z');assert.match(await w24.innerText(),/후속 과거 값 확인 전/);assert.doesNotMatch(await w24.innerText(),/IMF 후속값 대비 오차/);
    await sep.locator('input[type=text]').fill('2025-10-15T06:00:00Z');assert.match(await w24.innerText(),/IMF 후속 발표의 과거 값 4.0%/);
    await sep.locator('input[type=text]').fill('2025-01-11T05:59:59Z');assert.match(await y24.innerText(),/월별 발표 대기/);assert.doesNotMatch(await y24.innerText(),/4\.133/);

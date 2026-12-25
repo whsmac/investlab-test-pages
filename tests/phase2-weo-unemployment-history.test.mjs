@@ -21,3 +21,34 @@ test('existing BLS release rows are reused exactly, not a newly collected series
  assert.equal(WEO_BLS_2024_ROWS.length,12);
  for(const r of WEO_BLS_2024_ROWS){const row=d.rows.find(x=>x.month===r.month);assert.equal(r.value,row.headlineTenthsPercent);assert.equal(r.url,row.archiveUrl);assert.equal(r.releaseDate,row.embargoDate);}
 });
+
+import {historicalInstitutionGdp} from '../src/analysis/phase2-institution-gdp-history.mjs';
+test('selected SEP/WEO actual Q4-over-Q4 GDP pairs preserve both dates and two shared outcomes',()=>{
+ const r=historicalInstitutionGdp('2026-12-25T00:00:00Z'),[a,b]=r.targets;
+ assert.equal(r.period,'Q4-over-prior-Q4');assert.equal(r.evaluatedTargets,2);assert.equal(r.matchedSnapshots,7);
+ assert.deepEqual([a.benchmark.value,b.benchmark.value],[24,20]);assert.equal(a.agreeAtDisplayPrecision,true);assert.equal(b.agreeAtDisplayPrecision,true);
+ assert.deepEqual(a.outcomeVintages.map(x=>x.value),[25,24,24,24]);
+ assert.deepEqual(a.matched.map(x=>[x.fed.value,x.imf.value,x.fed.errorTenths,x.imf.errorTenths]),[[14,14,-10,-10],[21,21,-3,-3],[20,25,-4,1]]);
+ assert.deepEqual(b.matched.map(x=>[x.fed.errorTenths,x.imf.errorTenths]),[[0,-2],[0,-1],[-3,-5],[-4,-1]]);
+ assert.equal(a.matched[2].publicationGapDays,34);
+ assert.equal(a.matched[2].fed.date,'2024-09-18');assert.equal(a.matched[2].imf.date,'2024-10-22');
+ assert.ok(r.targets.flatMap(t=>[...t.forecasts,...t.outcomeVintages]).every(v=>/^https:\/\//.test(v.url)&&v.date));
+ for(const k of ['firstAvailableVerified','completeReleaseCalendar','independentCohort','investlabComparison','modelEligible'])assert.equal(r[k],false);
+});
+test('GDP early historical IMF vintage preserved; no use as Fed benchmark or visible before cutoff',()=>{
+ let a=historicalInstitutionGdp('2025-04-23T05:59:59Z').targets[0];
+ assert.equal(a.outcomeVintages.length,0);assert.equal(a.benchmark,null);
+ a=historicalInstitutionGdp('2025-04-23T06:00:00Z').targets[0];
+ assert.equal(a.imfHistorical.value,25);assert.equal(a.benchmark,null);assert.ok(a.forecasts.every(f=>f.errorTenths===null));
+ a=historicalInstitutionGdp('2025-10-15T06:00:00Z').targets[0];assert.equal(a.imfHistorical.value,24);assert.deepEqual(a.outcomeVintages.map(x=>x.value),[25,24]);
+ a=historicalInstitutionGdp('2025-12-11T05:59:59Z').targets[0];assert.equal(a.benchmark,null);
+ a=historicalInstitutionGdp('2025-12-11T06:00:00Z').targets[0];assert.equal(a.benchmark.value,24);assert.equal(a.agreeAtDisplayPrecision,true);
+ const b=historicalInstitutionGdp('2026-09-17T06:00:00Z').targets[1];assert.equal(b.benchmark.value,20);assert.equal(b.imfHistorical,null);
+ assert.equal(historicalInstitutionGdp('2026-10-14T06:00:00Z').targets[1].agreeAtDisplayPrecision,true);
+});
+test('GDP same target not same publication: pair only after both editions visible',()=>{
+ const a=historicalInstitutionGdp('2024-04-17T05:59:59Z').targets[0];assert.equal(a.matched.length,1);
+ const b=historicalInstitutionGdp('2024-04-17T06:00:00Z').targets[0];assert.equal(b.matched.length,2);assert.equal(b.matched[1].cutoff,'2024-04-17T06:00:00.000Z');
+ assert.equal(historicalInstitutionGdp('2023-10-11T05:59:59Z').matchedSnapshots,0);
+ assert.throws(()=>historicalInstitutionGdp('invalid'));
+});
