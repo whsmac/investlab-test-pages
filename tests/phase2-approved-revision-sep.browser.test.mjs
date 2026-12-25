@@ -64,6 +64,15 @@ test('approved official SEP comparison and collection, cutoff and private archiv
    assert.match(await g24.locator('[data-institution-gdp-pair="2024-10-23"]').innerText(),/차이 34일.*SEP.*2024-09-18.*2.0%.*-0.4%p.*WEO.*2024-10-22.*2.5%.*\+0.1%p/s);
    assert.match(await g25.innerText(),/연준 후속 발표 실제값 2.0%/);
    assert.match(await g24.innerText(),/IMF 후속 과거 값 2.4%.*표시 정밀도 일치/);
+   const inflation=sep.locator('#sepInflationPolicyHistory'),p24=inflation.locator('[data-sep-inflation-policy-year="2024"]'),p25=inflation.locator('[data-sep-inflation-policy-year="2025"]');
+   assert.match(await inflation.innerText(),/2개 목표연도 · 10개 선택 발표/);
+   assert.match(await p24.innerText(),/실제 PCE 2.6% · 실제 연말 정책금리 4.4%/);
+   assert.match(await p24.locator('[data-sep-inflation-policy-release="2024-09-18"]').innerText(),/PCE 2.3% \(오차 -0.3%p\).*적정 정책금리 4.4% \(실제와 차이 0.0%p\)/);
+   assert.match(await p25.innerText(),/실제 PCE 2.8% · 실제 연말 정책금리 3.6%/);
+   assert.match(await p25.locator('[data-sep-inflation-policy-revision]').innerText(),/GDP 절대오차 변화 \+0.2%p · PCE 절대오차 변화 -0.5%p/);
+   assert.match(await inflation.innerText(),/금리 차이는 예측오차 점수에 합산하지 않습니다/);
+   await sep.locator('input[type=text]').fill('2026-09-17T05:59:59Z');assert.match(await p25.innerText(),/후속 PCE·정책금리 결과 미확인/);assert.doesNotMatch(await p25.innerText(),/실제 연말 정책금리/);
+   await sep.locator('input[type=text]').fill('2026-12-09T19:00:00Z');
    const investment=sep.locator('#institutionInvestmentVintage'),i22=investment.locator('[data-investment-vintage-year="2022"]'),i23=investment.locator('[data-investment-vintage-year="2023"]'),i24=investment.locator('[data-investment-vintage-year="2024"]');
    assert.match(await investment.innerText(),/3개 사례/);
    assert.match(await i22.innerText(),/고정자본형성 증가\/감소 방향 수정/);

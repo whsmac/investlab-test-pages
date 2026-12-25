@@ -78,3 +78,30 @@ test('selected historical values are hidden before each conservative publication
  }
  assert.throws(()=>reviewInvestmentVintageStudy('invalid'));
 });
+
+import {historicalSepInflationPolicy} from '../src/analysis/phase2-sep-inflation-policy-history.mjs';
+test('SEP selected GDP/PCE/appropriate policy observations share release and target; no rate score',()=>{
+ const r=historicalSepInflationPolicy('2026-12-25T00:00:00Z'),[a,b]=r.targets;
+ assert.equal(r.completedTargets,2);assert.equal(r.snapshotCount,10);
+ assert.deepEqual([a.actual.pce,a.actual.rate,a.gdpBenchmark.value,b.actual.pce,b.actual.rate,b.gdpBenchmark.value],[26,44,24,28,36,20]);
+ assert.deepEqual(a.observations.map(o=>[o.pce,o.rate,o.pceErrorTenths,o.policyDifferenceTenths]),[[24,46,-2,2],[24,46,-2,2],[26,51,0,7],[23,44,-3,0]]);
+ assert.deepEqual(b.observations.map(o=>[o.pce,o.rate,o.pceErrorTenths,o.policyDifferenceTenths]),[[21,36,-7,0],[22,39,-6,3],[23,41,-5,5],[21,34,-7,-2],[27,39,-1,3],[30,36,2,0]]);
+ assert.equal(a.revision.pceAbsoluteErrorChangeTenths,1);assert.equal(a.revision.gdpAbsoluteErrorChangeTenths,-6);
+ assert.equal(b.revision.pceAbsoluteErrorChangeTenths,-5);assert.equal(b.revision.gdpAbsoluteErrorChangeTenths,2);
+ assert.equal(a.observations[3].pceCentralHit,false);assert.equal(a.observations[3].pceRangeHit,true);
+ assert.equal(b.observations.at(-1).pceCentralHit,false);assert.equal(b.observations.at(-1).pceRangeHit,true);
+ assert.ok(r.targets.every(t=>t.observations.every(f=>f.corePceErrorTenths===null&&!Object.hasOwn(f,'rateErrorTenths'))));
+ for(const k of ['firstAvailableVerified','corePceOutcomeVerified','policyIsForecast','independentCohort','investlabComparison','modelEligible'])assert.equal(r[k],false);
+});
+test('SEP inflation policy outcome vintage cutoff prevents future outcome and core substitution',()=>{
+ const early=historicalSepInflationPolicy('2025-12-11T05:59:59Z');
+ assert.equal(early.completedTargets,0);assert.equal(early.targets[0].actual,null);assert.equal(early.targets[0].revision.pceAbsoluteErrorChangeTenths,null);
+ assert.ok(early.targets.every(t=>t.observations.every(f=>f.pceErrorTenths===null&&f.policyDifferenceTenths===null&&f.pceCentralHit===null)));
+ const after=historicalSepInflationPolicy('2025-12-11T06:00:00Z');
+ assert.equal(after.completedTargets,1);assert.equal(after.targets[0].actual.date,'2025-12-10');
+ const before25=historicalSepInflationPolicy('2026-09-17T05:59:59Z');assert.equal(before25.targets[1].actual,null);
+ const after25=historicalSepInflationPolicy('2026-09-17T06:00:00Z');assert.equal(after25.completedTargets,2);assert.equal(after25.targets[0].outcomeVintages.length,2);
+ assert.equal(historicalSepInflationPolicy('2023-12-14T05:59:59Z').snapshotCount,0);
+ assert.equal(historicalSepInflationPolicy('2023-12-14T06:00:00Z').snapshotCount,2);
+ assert.throws(()=>historicalSepInflationPolicy('invalid'));
+});
