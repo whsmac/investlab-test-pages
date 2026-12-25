@@ -88,3 +88,10 @@
 #icWatchlist button{margin:4px 6px 4px 0;white-space:normal}
 #icWatchlist article{border-top:1px solid currentColor;padding-block:10px}
 #icWatchlist :focus-visible{outline:2px solid currentColor;outline-offset:2px}
+
+/* Private existing CFTC archive: bounded mobile controls and separately readable rows. */
+#institutionTffReview{min-width:0;max-width:100%;overflow-wrap:anywhere}
+#institutionTffReview button,#institutionTffReview summary{min-height:44px;box-sizing:border-box}
+#institutionTffReview .stored-release-row{padding:12px 0;border-bottom:1px solid #536785}
+#institutionTffReview .stored-release-row h4{margin:0 0 6px}
+#institutionTffReview .stored-release-row p{margin:4px 0}

@@ -77,11 +77,13 @@ export function renderStoredReleaseDisplay(root,model){
  }
  root.replaceChildren(...nodes);
 }
-export function mountStoredReleaseDisplay(root,{scope=typeof window==='undefined'?null:window,loadClient=async()=>{const api=await import('./phase2-stored-release-server-read.mjs');return api.existingReleaseClient(scope);},readServer=async(client,options)=>{const api=await import('./phase2-stored-release-server-read.mjs');return api.readStoredReleaseDocuments(client,options);}}={}){
+export function mountStoredReleaseDisplay(root,{scope=typeof window==='undefined'?null:window,family="all",isActive=()=>true,loadClient=async()=>{const api=await import('./phase2-stored-release-server-read.mjs');return api.existingReleaseClient(scope);},readServer=async(client,options)=>{const api=await import('./phase2-stored-release-server-read.mjs');return api.readStoredReleaseDocuments(client,options);}}={}){
  const consent=root.querySelector('#storedReleaseConsent'),file=root.querySelector('#storedReleaseFile'),clear=root.querySelector('#storedReleaseClear'),
   status=root.querySelector('#storedReleaseStatus'),out=root.querySelector('#storedReleaseResult');
  const server=root.querySelector('#storedReleaseServer');
  let epoch=0,subscription;
+ const active=()=>isActive()&&root.open!==false&&!scope?.document?.hidden;
+ const scoped=model=>{if(family==='tff'&&(!model.tff||model.m2))throw Error('scope');return model;};
  function cancel(){++epoch;subscription?.unsubscribe();subscription=undefined;out.replaceChildren();if(server)server.disabled=!consent.checked;}
  function reset(message){
   cancel();file.value='';file.disabled=!consent.checked;status.textContent=message;
@@ -90,36 +92,36 @@ export function mountStoredReleaseDisplay(root,{scope=typeof window==='undefined
  clear.onclick=()=>reset('자료를 지웠습니다.');
  file.onchange=async()=>{
   cancel();const sequence=epoch;
-  if(!consent.checked){reset('개인 자료 연결 해제');return;}
+  if(!consent.checked||!active()){reset('개인 자료 연결 해제');return;}
   const selected=file.files?.[0];
   if(!selected){status.textContent='자료 없음';return;}
   status.textContent='보관 문서 확인 중';
   try{
    if(selected.size<=0||selected.size>1000000)throw Error('size');
    const docs=JSON.parse(await selected.text());
-   const model=await reviewStoredReleaseDisplay(docs);
-   if(sequence!==epoch||!consent.checked)return;
+   const model=scoped(await reviewStoredReleaseDisplay(docs,{family}));
+   if(sequence!==epoch||!consent.checked||!active())return;
    renderStoredReleaseDisplay(out,model);
    status.textContent='로컬 보관값 대조 · 인증 및 원문 진위·최초 공개 시각 미확인 · 위험판단·예측·모델 연결 없음';
   }catch{
    if(sequence!==epoch)return;
-   out.replaceChildren();status.textContent='자료를 표시할 수 없습니다. 승인된 M2 및 ES·NQ 보관 발표본 JSON의 범위와 형식을 확인하세요.';
+   out.replaceChildren();status.textContent='자료를 표시할 수 없습니다. 승인된 '+(family==='tff'?'ES·NQ':'M2 및 ES·NQ')+' 보관 발표본 JSON의 범위와 형식을 확인하세요.';
   }
  };
  if(server)server.onclick=async()=>{
-  if(!consent.checked)return;
+  if(!consent.checked||!active())return;
   reset('현재 TEST 계정의 보관 발표본 조회 중');
   const sequence=epoch;
   server.disabled=true;
   let owner=null;
-  const isCurrent=()=>sequence===epoch&&consent.checked&&root.open!==false&&!scope?.document?.hidden;
+  const isCurrent=()=>sequence===epoch&&consent.checked&&active();
   try{
    const client=await loadClient();
    if(!isCurrent())return;
    subscription=client.auth.onAuthStateChange((event,session)=>{
     if(sequence===epoch&&(event==='SIGNED_OUT'||(owner&&session?.user?.id!==owner)))reset('계정 변경 · 개인 자료 연결 해제');
    }).data.subscription;
-   const model=await readServer(client,{isCurrent,onOwner:id=>{owner=id;}});
+   const model=scoped(await readServer(client,{family,isCurrent,onOwner:id=>{owner=id;}}));
    if(!isCurrent())return;
    renderStoredReleaseDisplay(out,model);
    status.textContent='본인 TEST 계정 보관값 대조 · 실제 최초 공개 시각 및 원문 진위 미확인 · 위험판단·예측·모델 연결 없음';
@@ -137,6 +139,7 @@ export function mountStoredReleaseDisplay(root,{scope=typeof window==='undefined
   root.addEventListener('toggle',()=>{if(!root.open)reset('개인 보관 자료 미연결');});
  }
  reset('개인 보관 자료 미연결');
+ return {deactivate(){consent.checked=false;reset('개인 보관 자료 미연결');}};
 }
 const root=typeof document==='undefined'?null:document.getElementById('storedReleaseReview');
 if(root)mountStoredReleaseDisplay(root);

@@ -205,3 +205,54 @@ test('investor local file review, search, comparison and clearing across desktop
   }finally{await c.close();}
  }}finally{await browser.close();}
 });
+
+import {storedReleaseFixture,storedReleaseCategoryFixture} from './fixtures/stored-release-display-fixture.mjs';
+test('institution flows reuses only private TFF documents; no automatic read, no M2, clear on tab/account change',async()=>{
+ const browser=await chromium.launch();
+ try{for(const width of [1280,320]){
+  const c=await browser.newContext({viewport:{width,height:850},serviceWorkers:'block'});
+  try{
+   const errors=[],external=[];
+   await c.route('**/*',async r=>{const u=new URL(r.request().url());if(u.origin!==origin||r.request().method()!=='GET'){external.push(u.origin);return r.abort();}const f=path.resolve(site,u.pathname.slice(1));if(!f.startsWith(site+path.sep))return r.abort();try{return r.fulfill({body:await readFile(f),contentType:f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.css')?'text/css; charset=utf-8':f.endsWith('.json')?'application/json':'text/javascript; charset=utf-8'});}catch{return r.fulfill({status:404,body:'missing'});}});
+   const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));
+   await p.goto(origin+'/institution-outlook.html');
+   const root=p.locator('#institutionTffReview'),tab=p.locator('#institutionTab'),consent=root.locator('#storedReleaseConsent'),server=root.locator('#storedReleaseServer'),result=root.locator('#storedReleaseResult');
+   assert.equal(await root.isHidden(),true);
+   const all=storedReleaseFixture().map((d,i)=>({...d,document_key:['board_h6_releases_202312_202611','board_h6_releases_20261222_fixture','tff_release_20261216_fixture','tff_release_20261221_fixture'][i]}));
+   all.push(storedReleaseCategoryFixture(all));
+   await p.evaluate(docs=>{
+    localStorage.setItem('investlab_shared_data_connection_v1',JSON.stringify({url:'https://gopofxyezhwpfxbecrxd.supabase.co',key:'sb_publishable_synthetic'}));
+    localStorage.setItem('investlab_shared_data_auth_v1','synthetic');
+    window.tffReads=[];
+    window.supabase={createClient:()=>({
+     auth:{getUser:async()=>({data:{user:{id:'synthetic-owner'}},error:null}),onAuthStateChange:fn=>{window.tffAuth=fn;return {data:{subscription:{unsubscribe(){}}}};}},
+     from:table=>{let key;const filters={};const q={select:()=>q,eq:(k,v)=>{filters[k]=v;if(k==='document_key')key=v;return q;},like:(k,v)=>{key=v;return q;},limit:async n=>{const i=window.tffReads.length%3;window.tffReads.push({table,filters,key,n});return {data:[docs[i]],error:null};}};return q;}
+    })};
+   },all.slice(2));
+   await tab.selectOption('flows');await root.locator('summary').click();
+   assert.equal(await server.isDisabled(),true);assert.equal(await p.evaluate(()=>window.tffReads.length),0);
+   await consent.check();await server.click();
+   await p.waitForFunction(()=>document.querySelector('#storedReleaseStatus').textContent.includes('본인 TEST 계정 보관값 대조'));
+   assert.equal(await result.locator('[data-tff-category]').count(),10);
+   assert.equal(await result.locator('[data-tff-contract]').count(),8);
+   assert.equal(await result.locator('[data-m2-month]').count(),0);
+   assert.match(await result.textContent(),/실제 게시·최초 가용 시각 미확인/);
+   assert.match(await result.textContent(),/현물 순매수는 다릅니다/);
+   const reads=await p.evaluate(()=>window.tffReads);
+   assert.equal(reads.length,3);assert.ok(reads.every(r=>r.table==='investlab_phase2_documents'&&r.filters.user_id==='synthetic-owner'&&r.filters.module==='research_reference'&&r.n===2&&!r.key.includes('board')));
+   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+4),false);
+   await tab.selectOption('comparison');
+   assert.equal(await root.isHidden(),true);assert.equal(await result.locator('section').count(),0);
+   await tab.selectOption('flows');await root.locator('summary').click();
+   assert.equal(await consent.isChecked(),false);assert.equal(await server.isDisabled(),true);
+   assert.equal(await p.evaluate(()=>window.tffReads.length),3);
+   await consent.check();await root.locator('#storedReleaseFile').setInputFiles(file('existing-bundle',all));
+   await p.waitForFunction(()=>document.querySelector('#storedReleaseStatus').textContent.includes('로컬 보관값 대조'));
+   assert.equal(await result.locator('[data-tff-category]').count(),10);assert.equal(await result.locator('[data-m2-month]').count(),0);
+   assert.equal(await p.evaluate(()=>window.tffReads.length),3);
+   await server.click();await p.waitForFunction(()=>document.querySelector('#storedReleaseStatus').textContent.includes('본인 TEST 계정 보관값 대조'));
+   await p.evaluate(()=>window.tffAuth('SIGNED_OUT',null));assert.equal(await result.locator('section').count(),0);
+   assert.deepEqual(external,[]);assert.deepEqual(errors,[]);
+  }finally{await c.close();}
+ }}finally{await browser.close();}
+});

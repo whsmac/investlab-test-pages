@@ -281,3 +281,27 @@ test('recomputed supplemental hash cannot conceal a wrong official delta or imba
   await assert.rejects(reviewStoredReleaseDisplay([...docs,supp]));
  }
 });
+
+test('institution TFF-only read reuses three exact owner-scoped families without M2 lookup',async()=>{
+ const docs=serverFixture(),supp=storedReleaseCategoryFixture(docs),tff=docs.slice(2);
+ const stub=serverStub({docs:[...tff,supp]});
+ const model=await readStoredReleaseDocuments(stub.client,{family:'tff'});
+ assert.equal(model.m2,null);assert.equal(model.tff.categories.rows.length,10);
+ assert.equal(model.ownerAuthenticated,true);assert.equal(model.modelEligible,false);
+ assert.equal(stub.authCalls(),2);
+ assert.deepEqual(stub.calls.filter(c=>c[0]==='from'),Array(3).fill(['from','investlab_phase2_documents']));
+ assert.deepEqual(stub.calls.filter(c=>c[0]==='eq'&&c[1]==='user_id'),Array(3).fill(['eq','user_id','synthetic-owner']));
+ assert.deepEqual(stub.calls.filter(c=>c[0]==='like').map(c=>c[2]),['tff_release_20261216_','tff_release_20261221_'].map(p=>p.replaceAll('_','\\_')+'%'));
+ assert.deepEqual(stub.calls.filter(c=>c[0]==='eq'&&c[1]==='document_key'),[['eq','document_key','tff_categories_20261216_20261221']]);
+ assert.equal((await readStoredReleaseDocuments(serverStub({docs:tff}).client,{family:'tff'})).tff.categories,undefined);
+ await assert.rejects(readStoredReleaseDocuments(serverStub({docs:[docs[0],tff[1],supp]}).client,{family:'tff'}));
+ const invalid=serverStub();await assert.rejects(readStoredReleaseDocuments(invalid.client,{family:'other'}));assert.equal(invalid.calls.length,0);
+});
+test('TFF-only local reuse strips M2 without rendering it; missing TFF and inconsistent owners fail closed',async()=>{
+ const docs=storedReleaseFixture(),supp=storedReleaseCategoryFixture(docs);
+ const model=await reviewStoredReleaseDisplay([...docs,supp],{family:'tff'});
+ assert.equal(model.m2,null);assert.equal(model.tff.categories.rows.length,10);assert.equal(model.ownerAuthenticated,false);
+ await assert.rejects(reviewStoredReleaseDisplay(docs.slice(0,2),{family:'tff'}));
+ await assert.rejects(reviewStoredReleaseDisplay([{...docs[0],user_id:'other'},...docs.slice(1),supp],{family:'tff'}));
+ await assert.rejects(reviewStoredReleaseDisplay([...docs,{document_key:'unapproved'}],{family:'tff'}));
+});

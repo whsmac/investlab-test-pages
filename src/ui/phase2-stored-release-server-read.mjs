@@ -40,8 +40,8 @@ export async function existingReleaseClient(scope=window){
  return library.createClient(c.url,c.key,{auth:{storageKey:AUTH_STORAGE,persistSession:true,autoRefreshToken:false,detectSessionInUrl:false}});
 }
 const validUser=user=>typeof user?.id==='string'&&user.id.length>0&&user.is_anonymous!==true;
-export async function readStoredReleaseDocuments(client,{isCurrent=()=>true,onOwner=()=>{}}={}){
- requireMatch(!!client&&isCurrent());
+export async function readStoredReleaseDocuments(client,{isCurrent=()=>true,onOwner=()=>{},family="all"}={}){
+ requireMatch(!!client&&isCurrent()&&(family==="all"||family==="tff"));
  const first=await client.auth.getUser();
  const user=first.data?.user;
  requireMatch(!first.error&&validUser(user)&&isCurrent());
@@ -49,7 +49,7 @@ export async function readStoredReleaseDocuments(client,{isCurrent=()=>true,onOw
  onOwner(owner);
  const docs=[];
  // Narrow queries to five expected document families; never list all personal documents.
- for(const key of keys){
+ for(const key of (family==="tff"?keys.slice(2):keys)){
   requireMatch(isCurrent());
   let query=client.from('investlab_phase2_documents').select('user_id,module,document_key,revision,payload')
    .eq('user_id',owner).eq('module','research_reference');
@@ -63,7 +63,7 @@ export async function readStoredReleaseDocuments(client,{isCurrent=()=>true,onOw
    (key.exact?d.document_key===key.exact:d.document_key.startsWith(key.prefix)));
   docs.push(d);
  }
- const model=await reviewStoredReleaseDisplay(docs);
+ const model=await reviewStoredReleaseDisplay(docs,{family});
  const after=await client.auth.getUser();
  requireMatch(!after.error&&validUser(after.data?.user)&&after.data.user.id===owner&&isCurrent());
  // This flag certifies getUser consistency, not DB-policy operational acceptance.

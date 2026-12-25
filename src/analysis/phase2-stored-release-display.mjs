@@ -9,9 +9,15 @@ const check=ok=>{if(!ok)throw Error('보관 발표본의 범위·형식·중복�
 const board='INVESTLAB_BOARD_H6_RELEASES_V1';
 const isM2=d=>d?.document_key?.startsWith('board_h6_releases_')&&d.payload?.format===board;
 const isTff=d=>d?.document_key?.startsWith('tff_release_')&&d.payload?.sourceProvider==='CFTC';
-export async function reviewStoredReleaseDisplay(docs){
+export async function reviewStoredReleaseDisplay(docs,{family="all"}={}){
  check(Array.isArray(docs)&&docs.length>0&&docs.length<=8&&docs.every(d=>isM2(d)||isTff(d)||d?.document_key===TFF_CATEGORY_KEY));
+ check(family==="all"||family==="tff");
  const ownerId=docs[0].user_id;
+ if(family==="tff"){
+  check(docs.every(d=>d.user_id===ownerId));
+  docs=docs.filter(d=>isTff(d)||d.document_key===TFF_CATEGORY_KEY);
+  check(docs.some(isTff));
+ }
  // Existing provenance, scope, immutable revision and consistency checks.
  const base=docs.filter(d=>isM2(d)||isTff(d)),supplements=docs.filter(d=>d?.document_key===TFF_CATEGORY_KEY);
  check(base.length>0&&supplements.length<=1);

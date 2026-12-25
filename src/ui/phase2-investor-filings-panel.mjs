@@ -1,3 +1,4 @@
+import {mountStoredReleaseDisplay} from './phase2-stored-release-display-panel.mjs';
 import {researchIndexLabel} from './phase2-research-display.mjs';
 import {readInvestorPacket,compareInvestorQuarters,reviewStatementHoldings} from '../analysis/phase2-investor-filings.mjs';
 const $=id=>document.getElementById(id);
@@ -95,3 +96,15 @@ function tab(){section.hidden=$('institutionTab').value!=='flows';if(section.hid
 $('institutionTab').addEventListener('change',tab);
 new MutationObserver(records=>{if(section.hidden||records.some(r=>r.oldValue===null))reset();}).observe(section,{attributes:true,attributeFilter:['hidden'],attributeOldValue:true});
 window.addEventListener('pagehide',reset);tab();
+
+// Existing owner-scoped TFF archive, completely separate from manually supplied SEC filings.
+const tffRoot=$('institutionTffReview');
+if(tffRoot){
+ const tff=mountStoredReleaseDisplay(tffRoot,{family:'tff',isActive:()=>!tffRoot.hidden&&$('institutionTab').value==='flows'});
+ function tffTab(){
+  tffRoot.hidden=$('institutionTab').value!=='flows';
+  if(tffRoot.hidden){tff.deactivate();tffRoot.open=false;}
+ }
+ $('institutionTab').addEventListener('change',tffTab);
+ tffTab();
+}
