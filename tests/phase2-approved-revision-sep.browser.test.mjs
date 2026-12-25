@@ -47,6 +47,16 @@ test('approved official SEP comparison and collection, cutoff and private archiv
    await sep.locator('input[type=text]').fill('2026-12-09T19:00:00Z');
    await p.locator('#institutionTab').selectOption('collection');assert.equal(await sep.locator('[data-sep-dot-release]').count(),0);assert.match(await sep.innerText(),/확보 2개 SEP 공식 발표/);
    await p.locator('#institutionTab').selectOption('performance');assert.match(await sep.innerText(),/실제 결과·동일 기준 평가표/);
+   const history=sep.locator('#sepHistoricalUnemployment');
+   const y24=history.locator('[data-sep-historical-year="2024"]'),y25=history.locator('[data-sep-historical-year="2025"]');
+   assert.equal(await y24.locator('[data-sep-historical-forecast]').count(),4);
+   assert.match(await y24.innerText(),/평균 약 4.133% · 전망 표기 정밀도로 4.1%/);
+   assert.match(await y24.locator('[data-sep-historical-forecast="2024-09-18"]').innerText(),/\+0.3%p · 중앙경향 벗어남 · 범위 벗어남/);
+   assert.match(await y25.innerText(),/공식 미발표 월 포함 · 분기 평균·오차 평가 보류/);
+   await sep.locator('input[type=text]').fill('2025-01-11T05:59:59Z');assert.match(await y24.innerText(),/월별 발표 대기/);assert.doesNotMatch(await y24.innerText(),/4\.133/);
+   await sep.locator('input[type=text]').fill('2025-01-11T06:00:00Z');assert.match(await y24.innerText(),/4\.133/);
+   assert.doesNotMatch(await y25.innerText(),/공식 미발표 월 포함/);
+   await sep.locator('input[type=text]').fill('2026-12-09T19:00:00Z');
    await p.locator('#institutionTab').selectOption('flows');assert.equal(await sep.isHidden(),true);
    await p.goto(origin+'/market-inflection-research.html');const archive=p.locator('#nbServerArchive');assert.equal(await archive.count(),1);assert.equal(await archive.locator('button').first().isDisabled(),true);assert.equal(await archive.locator('input[type=checkbox]').isChecked(),false);
    assert.deepEqual(errors,[]);assert.deepEqual(outside,[]);

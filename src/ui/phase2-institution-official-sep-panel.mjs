@@ -1,3 +1,4 @@
+import {historicalSepUnemployment} from '../analysis/phase2-sep-unemployment-history.mjs';
 import {mountSepRevisionHistory} from './phase2-sep-revision-history-panel.mjs';
 import {officialSepDots} from '../analysis/phase2-official-sep-dots.mjs';
 import {officialSepTable1,SEP_METRICS} from '../analysis/phase2-official-sep-table1.mjs';
@@ -16,7 +17,26 @@ export function mountOfficialSep(tab,anchor){
   try{
    const releases=officialSepTable1(cutoff.value.trim());
    if(tab.value==='collection'){add(root,'p','확보 '+releases.length+'개 SEP 공식 발표 · IMF WEO 미수집 · 다른 기관 미확보는 전망 미발표를 뜻하지 않습니다.');return;}
-   if(tab.value==='performance'){add(root,'p','SEP 확보 '+releases.length+'개 발표 · 실제 결과·동일 기준 평가표 및 복수 기관 성과 미검증. 전망 수정은 예측성과가 아닙니다.');return;}
+   if(tab.value==='performance'){
+    add(root,'p','2026년 확보 SEP '+releases.length+'개 발표 · 실제 결과·동일 기준 평가표 및 복수 기관 성과 미검증. 전망 수정은 예측성과가 아닙니다.');
+    const history=historicalSepUnemployment(cutoff.value.trim()),box=add(root,'section');box.id='sepHistoricalUnemployment';
+    add(box,'h3','과거 SEP 실업률 전망 · 실제 Q4 평균 대조');
+    add(box,'p','공식 표 1의 선택 전망과 기존 BLS 월별 발표값으로 현재 사후 연구. 발표일 다음 UTC일 06:00 이후만 표시(실측 최초 가용 시각 아님). 같은 목표연도의 여러 수정 발표는 독립 성과 표본이 아닙니다.');
+    const link=(parent,label,url)=>{const a=add(parent,'a',label);a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.referrerPolicy='no-referrer';};
+    const value=n=>(n/10).toFixed(1);
+    add(box,'p','표시 전망 '+history.releaseCount+'개 발표 · 실제 결과 대조 가능 목표연도 '+history.evaluatedTargets+'개 · 자체 및 다기관 성과 미검증');
+    for(const t of history.targets){
+     const d=add(box,'article');d.dataset.sepHistoricalYear=t.year;
+     add(d,'h4',t.year+'년 Q4');
+     add(d,'p',t.status==='retrospective-complete'?'실제 월별 발표값 평균 약 '+t.meanPercent.toFixed(3)+'% · 전망 표기 정밀도로 '+value(t.actualTenths)+'%':t.status==='missing-month'?'공식 미발표 월 포함 · 분기 평균·오차 평가 보류':'월별 발표 대기 · 분기 평균·오차 평가 보류');
+     for(const m of t.months){const p=add(d,'p',m.month+' · '+(m.state==='published-headline'?value(m.value)+'%':m.state==='not-published'?'미발표':'기준시각 이전 확인 불가'));if(m.url)link(p,' · BLS '+m.releaseDate,m.url);}
+     for(const f of t.forecasts){
+      const p=add(d,'p',f.date+' · 중앙값 '+value(f.median)+'% · 중앙경향 '+f.central.map(value).join('~')+'% · 범위 '+f.range.map(value).join('~')+'%'+(f.errorTenths===null?' · 오차 평가 보류':' · 오차(전망−실제) '+(f.errorTenths>0?'+':'')+value(f.errorTenths)+'%p · 중앙경향 '+(f.centralHit?'포함':'벗어남')+' · 범위 '+(f.rangeHit?'포함':'벗어남')+(f.precisionSensitive?' · 반올림 경계 민감':'')));
+      p.dataset.sepHistoricalForecast=f.date;link(p,' · 연준 표 1',f.url);
+     }
+    }
+    return;
+   }
    if(!releases.length){add(root,'p','기준시각 전에 확인 가능한 공식 SEP 없음');return;}
    const dots=tab.value==='monetary'?officialSepDots(cutoff.value.trim()):[];
    for(const r of releases.slice().reverse()){

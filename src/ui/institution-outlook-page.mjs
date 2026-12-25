@@ -29,7 +29,7 @@ const messages={
  comparison:'확보된 검증 주가지수 기관 전망 없음 · 목표일 및 수치 비교 준비 중. 미확보는 미발표를 의미하지 않습니다.',
  monetary:'연준 공식 발표·위원 발언·선물시장 기대 자료 미연결. 서로 다른 자료 유형을 구분할 예정입니다.',
  flows:'기관 공시 로컬 검토 · 자동수집 미연결. 공시 접수일과 보유 기준일을 구분합니다.',
- performance:'독립 검증된 기관 전망 및 실제 결과 비교자료 없음. 로컬 입력자료 비교만 별도 표시.',
+ performance:'독립 검증된 기관 전망 및 실제 결과 비교자료 없음. 기존 공식 자료의 제한적 사후 대조와 로컬 입력자료 비교는 아래에 별도 표시합니다.',
  collection:'수집대상 목록 원문 대조 및 이용조건 확인 필요. 자동 수집 미연결 · 수동 연구자료 등록 가능.'
 };
 const select=document.getElementById('institutionTab'),panel=document.getElementById('institutionPanel');
