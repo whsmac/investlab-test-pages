@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-25",
-  "verifiedDevHead": "cd968f60e497836f4e5e8c19000684498bc19ff8",
+  "verifiedDevHead": "e99c06efe0fe68572849e66da2fd533a59be4c0e",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -18850,6 +18850,77 @@
         "actualEvidence": "docs/phase2/research/decision-20261225-event-draft-continuation.md",
         "readOnly": true
       }
+    },
+    {
+      "id": "23-178",
+      "stage": "D4",
+      "original": "신규 자료 발견 시 기존 이벤트 분석 자동 재검토",
+      "scope": "기존 사건의 새 자료 선언 범용 자동 대조·재검토 후보에 실제 공식 SEP 후속 발표본의 자동 계량 재분석을 추가. 명시 동일 원문·사건·연구 연결이 있는 경우 발표문 기준 시각에 확보된 최신 동일 표1을 지표·목표기간별로 비교하고 원래 사건 분석과 다른 새 자료 기반 결과를 자동 갱신. 공식 9월/12월 원문 실측 재사용, 실제 본인 TEST 초기 연구·연결 2판본 및 신규 자동 분석 1판본 추가/별도 읽기 3/3 exact, 독립 보존 기준점. 비교 이전에는 기준판본만, 연결해제·동의 철회·다른 연구 제외, 동일 분석 중복 및 과거 원본/완료 상태 변경 금지. 사용자가 추가 판본 저장 직접 선택. 등록된 자료에 대한 자동 재검토 개발 범위.",
+      "remaining": [
+        "실제 최초 자료 게시시각 실측·상시 신규 자료 자동수집 및 정기 서버 운영, 미구조화/미연결 원문의 자동 내용·인과 재분석, 지수 반응/예측 기여 검증·모델 반영 및 실제 사용자 로그인·실기기·운영수용은 별도. 실제 공개 원문을 현재 작성한 연구이며 당시 실사용 기록 아님.",
+        "새 원문 유형은 권리와 정확한 구조화 근거 확보 후 추가; 기존 원문/판본 변경 없음."
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/notebook-event-sources.mjs",
+          "blob": "01c2705f0d44d03ced877f88d5503ed83c09ae86"
+        },
+        {
+          "path": "src/analysis/phase2-event-sep-followup.mjs",
+          "blob": "d689a5cd74ebf958c29f95ee88618086e7fc01ec"
+        },
+        {
+          "path": "src/analysis/phase2-event-archive-preservation.mjs",
+          "blob": "df2e307c57a258f4038771cac24c14d721094388"
+        },
+        {
+          "path": "src/ui/phase2-event-sep-followup-panel.mjs",
+          "blob": "8b50e16c50d16e7b1c07744d98d9a34b5ffc99c9"
+        },
+        {
+          "path": "src/ui/phase2-event-notebook-panel.mjs",
+          "blob": "74868c80e04725525ece5f39377248248b826f7e"
+        },
+        {
+          "path": "scripts/build-sep-event-followup-editions.mjs",
+          "blob": "cdddb159acd2d6ac91d7a4abfd5d4b18f30652fd"
+        },
+        {
+          "path": "tests/phase2-event-sep-followup.test.mjs",
+          "blob": "e7e842701bc04a38b96fecbc27f2e667b5424f29"
+        },
+        {
+          "path": "tests/phase2-event-sep-followup.browser.test.mjs",
+          "blob": "d4cd38ef072a733001ed288314ed381a77478f84"
+        },
+        {
+          "path": "src/analysis/phase2-notebook-evidence-review.mjs",
+          "blob": "6f6b539a21100748dbf3695e7091c8bcb8e5f835"
+        },
+        {
+          "path": "docs/phase2/research/candidate-bundle-20261225-sep-event-followup.md",
+          "blob": "d2890d92b385bf120f97c9e05794716626cf48d5"
+        }
+      ],
+      "ci": {
+        "runId": 51706555355,
+        "jobId": 159840233906,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact e99c06efe0fe68572849e66da2fd533a59be4c0e · 관련 단위 89/89, Chromium 179/179 실패0/skip0, Pilot 51706555256 성공. 승인 TEST 실제 기존 공식 원문2 및 신규 연구3/3 exact 복원, 기록 2026-12-25 KST. 23-178 기존 일반 선언 자동 대조 검사 유지."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "unconfirmed",
+      "currentRoute": "A",
+      "sourceConfirmation": {
+        "path": "docs/phase2/requirements/source-23-175-186-prior-proposal.md",
+        "blob": "bf37b4b85de0aca5f68fbdfa0323cbb107a7dab0",
+        "commit": "e9a64837146ea4385b7c68bc13b6221446610b2e",
+        "criterion": "동일 사건 기존·신규 입력의 원본 ID 불변·추가 근거·반론·단계 변화 비교, 명시적 기록 추가/이전 버전 조회, 사건 변경·동의 철회 시 초기화, 사후 입력을 기존 예측으로 간주 금지; 실제 자동 재검토/서버 이력 별도; 잔여137 6단계 동일 사건의 1~10 연속 연구 버전 개인기기 수동 JSON 백업/빈 기록 복원, 원본 ID 불변·기존 근거 누락·시각 역전·미래 기록·무변경 버전 거부, 검증결과 재계산·복원 선언시각 구분·동의 철회 초기화, 서버 저장/자동 백업/실증 승인 별도; 잔여138 동일 사건 근거 선언의 ID 제외 정확 중복·동일 출처/분야/지표/관측일의 동일 버전 상이 기록·다른 버전 개정 후보·단계 미연결 구분, 신규 중복은 이전 ID 우선 연결, 반론/기존 집계 불변 및 실제 원본 동일성·개정순서·독립성 미검증; 잔여139 기존/신규 사건 자료의 가설·단계·연결 반론/반론 해제·개정 후보와 동일 선언 중복/미연결을 자동 재검토 후보 또는 자료 정리 후보로 구분, 원본/기존 기록 보존 및 실제 재분석·상태·경보·모델 변경 차단; 잔여140 연구ID별 연결 심층연구의 정확한 노트 버전·선언 시각·이전 연결 대비 재검토 후보·후속 관측 기록을 원본 재검증 후 파생 조회, 신규 버전으로 이전 관측 자동 이전 금지, 기여도 평가창의 연구/심층/후속 연결 버전 표시, 실제 실증/영구 보존/경보 이력 별도; 잔여141 합성 사건 탐색 기준일 절단→심층연구 변경/백업 복원→정확 노트 버전 연결→후속 관측→기존 기여도 비교 불변 및 사후 버전 재연결 차단 통합 회귀, 원본 변조/동의 철회 거부, 실제 실증/자동수집·모델/경보 별도; 잔여161 충족일까지의 로컬 관측값·후보 조건·선언 출처 SHA-256 연구 ID 분리, 미래 후속값 제외·과거 변경 구분·비동기 선택 무효화·기존 ID 자동 병합 금지; 잔여162 실제 기존 로컬 모듈의 합성 통합시험: 발굴→충족일 해시 ID→심층연구 이력→명시적 노트·후속 관측 연장→개정 버전 구분, 다른 ID 및 기존 관측/출처 변조 거부·동의 조건",
+        "actualEvidence": "docs/phase2/research/decision-20261225-sep-event-followup.md",
+        "readOnly": true
+      }
     }
   ],
   "pending": [
@@ -18882,7 +18953,7 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 369,
+    "developmentCompletionVerified": 370,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
       "A": 362,
@@ -18890,7 +18961,7 @@
       "C": 60,
       "D": 29
     },
-    "verifiedFromUnconfirmed": 7
+    "verifiedFromUnconfirmed": 8
   },
   "authorization": {
     "model": false,

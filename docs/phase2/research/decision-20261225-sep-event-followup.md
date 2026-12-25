@@ -1,0 +1,11 @@
+# 23-178 개발 완료 판정 · 신규 승인 SEP 원문에 따른 사건 분석 자동 재검토
+2026-12-25 KST. [상세 원문 §2](https://github.com/whsmac/investlab-test-pages/blob/e9a64837146ea4385b7c68bc13b6221446610b2e/docs/phase2/requirements/source-23-175-186-prior-proposal.md#L65-L84), [186개 확정 그룹](https://github.com/whsmac/investlab-test-pages/blob/e9a64837146ea4385b7c68bc13b6221446610b2e/docs/phase2/requirements/source-23-1-186-confirmed-response.md#L67-L86). 원래 587개·판정 기준 보존. [신규 실제 자료·저장·검사](candidate-bundle-20261225-sep-event-followup.md), [정확 후보 e99c06e](https://github.com/whsmac/investlab-test-pages/commit/e99c06efe0fe68572849e66da2fd533a59be4c0e).
+
+|증거|수치·결과|출처 및 기준일|
+|---|---|---|
+|실제 원문 및 자동 후속 분석|SEP 2026-09-16 → 2026-12-09; 중앙값 상승 14·하락 1·동일 9·미제공 1, 중앙경향 변경 19·범위 변경 20|[9월 표 1](https://www.federalreserve.gov/monetarypolicy/fomcprojtabl20260916.htm), [12월 표 1](https://www.federalreserve.gov/monetarypolicy/fomcprojtabl20261209.htm), [후보 근거](candidate-bundle-20261225-sep-event-followup.md) · 원문 발표 각 지정일, 재분석 2026-12-25 KST|
+|실제 TEST 본인 전용 저장·복원|2+1판본, 별도 owner-role 조회 exact 3/3, 기존 SEP2·연구18·초안2 유지|[승인 TEST](https://supabase.com/dashboard/project/gopofxyezhwpfxbecrxd), [판본 해시와 독립 저장 검증 기록](candidate-bundle-20261225-sep-event-followup.md) · 2026-12-25 KST; 연구 작성시각 02:02:18.753Z|
+|관련 로컬 및 Chromium/Pilot|단위 89/89; Chromium 179/179 실패0/skip0; Pilot 성공|[후보 로컬 근거](candidate-bundle-20261225-sep-event-followup.md), [UI 51706555355 job 159840233906](https://github.com/whsmac/investlab-test-pages/actions/runs/51706555355/job/159840233906), [Pilot 51706555256](https://github.com/whsmac/investlab-test-pages/actions/runs/51706555256) · 2026-12-25 KST|
+|판정 변화|369→370/587, +1, 미판정 217, 핵심 57/73, 운영수용0|[직전 장부](https://github.com/whsmac/investlab-test-pages/blob/e99c06efe0fe68572849e66da2fd533a59be4c0e/docs/phase2/completion-first-verified-local-20261215.json), [갱신 장부](../completion-first-verified-local-20261215.json), [검토 기준](../TEST-REVIEW.md) · 2026-12-25 KST|
+
+기존 일반 신규 선언 자동 대조와 실제 공식 후속 발표본의 구조화 자동 재분석을 함께 검증. 현재 승인 원문·명시 연결 범위에서 자동으로 분석을 갱신하고 원래 기록 보존·사용자 명시 판본 추가 가능. 실제 저장된 세 판본은 개발자가 현재 사후 연구로 작성한 것이며 과거 작성 또는 계정 실제 로그인으로 수용하지 않는다. 최초 가용 시각 실측, 새로운 비정형 원문 자동 구조화·인과/실제 시장 반응과 예측 기여, 상시 자료 수집 및 정기 서버 실행운영·실기기, 자동 모델 적용 별도. 사용자 보류 및 기존 핵심 테스트 재고정은 현 상태 유지, 400건·실사용 TEST 미충족. P0 370·P3 73·P4 72·P5 72=587. 사용량 실측 불가. 기존 기록의 source 경로 표기를 정확한 기계 판정 경로로 추가 연결(기존 표현·원문·판정 기준 불변).
