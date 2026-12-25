@@ -1,8 +1,8 @@
 {
   "format": "INVESTLAB_INDEX_FORWARD_SUMMARY_V1",
   "notificationsEnabled": false,
-  "recordCount": 3,
-  "latestSession": "2026-12-18",
+  "recordCount": 4,
+  "latestSession": "2026-12-24",
   "horizons": {
     "5": {
       "matured": 2,
