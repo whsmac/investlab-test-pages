@@ -1,7 +1,9 @@
+import {mountOfficialSepContext} from './phase2-official-sep-context-panel.mjs';
 import {researchIndexLabel} from './phase2-research-display.mjs';
 import {reviewInstitutionLocalContext} from '../analysis/phase2-institution-local-context.mjs';
 export function mountInstitutionLocalContext(root){
  if(!root)return {setContexts(){}};
+ const official=mountOfficialSepContext(root);
  const add=(p,t,txt='')=>{const n=document.createElement(t);n.textContent=txt;p.append(n);return n;};
  const panel=add(root,'details'),summary=add(panel,'summary','기관 전망 연구 참조 (로컬)');panel.style.overflowWrap='anywhere';
  add(panel,'p','기관 전망 이력에서 내보낸 비공개 사례 파일만 연결합니다. 화면의 동일 지수와 기준일 UTC 시작 이전의 발표·보존 기록만 표시합니다. 실제 당시 최초 가용성·출처·권리 독립 검증 및 모델 반영은 하지 않습니다.');
@@ -17,5 +19,5 @@ export function mountInstitutionLocalContext(root){
  }catch(e){status.textContent='기관 사례 검토 보류: '+e.message;}}
  consent.onchange=()=>{++epoch;packet=null;file.value='';file.disabled=!consent.checked;render();};
  file.onchange=async()=>{const n=++epoch;packet=null;render();try{const f=file.files[0];if(!consent.checked||!f||f.size>20000)throw Error('개인 사례 파일 및 이용조건 확인');const candidate=JSON.parse(await f.text());if(n!==epoch||!consent.checked)return;packet=candidate;render();}catch(e){if(n===epoch)status.textContent='기관 사례 검토 보류: '+e.message;}finally{if(n===epoch)file.value='';}};
- return {setContexts(next){contexts=next.map(x=>({...x}));render();}};
+ return {setContexts(next){contexts=next.map(x=>({...x}));official.setContexts(contexts);render();}};
 }

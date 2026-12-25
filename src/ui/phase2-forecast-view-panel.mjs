@@ -1,3 +1,4 @@
+import {mountOfficialSepContext} from './phase2-official-sep-context-panel.mjs';
 import {attachExactKnowledgeLookup} from './knowledge-exact-lookup.mjs';
 import {appendEventOpinionLink} from './phase2-event-opinion-link.mjs';
 import {marketEventResearchLink,eventResearchNumber,findVisibleEventResearchNumber} from '../analysis/phase2-event-research-identity.mjs';
@@ -42,6 +43,7 @@ import {mountForecastParametersPanel} from './phase2-forecast-parameters-panel.m
 import {mountForecastDetailNotesPanel} from './phase2-forecast-detail-notes-panel.mjs';
 import {forecastView,forecastDateDetail,forecastPointContext,commonInterimErrors,interimByRecording} from '../analysis/phase2-forecast-view.mjs';
 const $=id=>document.getElementById(id);
+const officialSepContext=mountOfficialSepContext($('fvStatus'));
 const reopenForecast=parseSharedCompose(location.hash)?.forecast??null;
 let packet=null,data=null,epoch=0,asOf=null,chosen=new Set(),view=null,anchors=[],eventView=null,eventEpoch=0,eventWarning='';
 // Keep the imported forecast/evaluation asOf immutable. Only event visibility advances.
@@ -104,7 +106,7 @@ const caseRecall=mountForecastCaseRecall($('fvReopen'),{getSource:()=>packet&&$(
  if(!row)return false;if(view?.dates.includes(r.targetDate)){$('fvDate').value=r.targetDate;details();}
  row.open=true;row.scrollIntoView({block:'nearest'});return true;
 }});
- function clear(){commonPerformancePanel.setReview(null);linkedWarning.clear();clearReferenceNotebook(true);$('fvReopenApply').disabled=true;if(reopenForecast)$('fvReopenStatus').textContent='연결된 연구 조건 · 원본 자료를 직접 불러온 뒤 적용하세요';$('fvComposeConsent').checked=false;updateForecastCompose();++epoch;clearContributionBridge();clearInstitution();clearEvents();packet=null;data=null;view=null;stopEventClock();snapshotPanel.sourceChanged();caseRecall.sourceChanged();pairedSessionRows=null;parametersPanel.clear();detailNotesPanel.clear();sessionsPanel.clear();expandedForecast.clear();clearIndexContribution();clearPriceRegime();$('fkcConsent').checked=false;$('fkcStatus').textContent='';chosen.clear();$('fvFile').value='';$('fvStatus').textContent='자료 미연결 · 검증된 실제 예측 0건';$('fvControls').hidden=true;$('fpFrom').value='';$('fpTo').value='';$('fpGrowth').value='';$('fpStatus').textContent='';$('fpScope').textContent='';for(const id of ['fvChart','fvLegend','fvRows','fvDetail','fvModels','fpMetrics','fpTrend','fpAudit'])$(id).replaceChildren();}
+ function clear(){officialSepContext.setContexts([]);commonPerformancePanel.setReview(null);linkedWarning.clear();clearReferenceNotebook(true);$('fvReopenApply').disabled=true;if(reopenForecast)$('fvReopenStatus').textContent='연결된 연구 조건 · 원본 자료를 직접 불러온 뒤 적용하세요';$('fvComposeConsent').checked=false;updateForecastCompose();++epoch;clearContributionBridge();clearInstitution();clearEvents();packet=null;data=null;view=null;stopEventClock();snapshotPanel.sourceChanged();caseRecall.sourceChanged();pairedSessionRows=null;parametersPanel.clear();detailNotesPanel.clear();sessionsPanel.clear();expandedForecast.clear();clearIndexContribution();clearPriceRegime();$('fkcConsent').checked=false;$('fkcStatus').textContent='';chosen.clear();$('fvFile').value='';$('fvStatus').textContent='자료 미연결 · 검증된 실제 예측 0건';$('fvControls').hidden=true;$('fpFrom').value='';$('fpTo').value='';$('fpGrowth').value='';$('fpStatus').textContent='';$('fpScope').textContent='';for(const id of ['fvChart','fvLegend','fvRows','fvDetail','fvModels','fpMetrics','fpTrend','fpAudit'])$(id).replaceChildren();}
 function subset(){return data?.series.filter(a=>a[0].ticker===$('fvTicker').value&&a[0].mode===$('fvMode').value)??[];}
 function applyReopenForecast(){
  const x=reopenForecast,status=$('fvReopenStatus');if(!x||!data||!packet)return;
@@ -938,7 +940,7 @@ function paired(){
 }
 
 function render(){
- caseRecall.viewChanged();resetExpandedForecast();$('fvComposeConsent').checked=false;updateForecastCompose();
+ officialSepContext.setContexts([]);caseRecall.viewChanged();resetExpandedForecast();$('fvComposeConsent').checked=false;updateForecastCompose();
  $('fkcConsent').checked=false;$('fkcStatus').textContent='';
  $('fvChart').replaceChildren();$('fvLegend').replaceChildren();$('fvRows').replaceChildren();$('fvDetail').replaceChildren();parametersPanel.sync([]);detailNotesPanel.sync([]);view=null;sessionsPanel.sync();eventView=null;$('feDetail').replaceChildren();$('feErrors').replaceChildren();refreshReferenceNotebook();$('feStatus').textContent=anchors.length?'예측 조회 범위 선택 필요':eventWarning||'이벤트 자료 미연결';
  paired();institutionCompare();
@@ -1027,6 +1029,7 @@ function render(){
    }
   }
   parametersPanel.sync(v.series);detailNotesPanel.sync(v.series);
+  if(v.series.length)officialSepContext.setContexts([{ticker:opts.ticker,date:opts.baseDate}],{asOf});
  }catch(e){$('fvStatus').textContent='조회 보류: '+e.message;options('fvDate',[]);}
 }
 $('fvConsent').onchange=()=>{clear();$('fvFile').disabled=!$('fvConsent').checked;};
