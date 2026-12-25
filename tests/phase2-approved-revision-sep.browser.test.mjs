@@ -45,7 +45,7 @@ test('approved official SEP comparison and collection, cutoff and private archiv
    await sep.locator('input[type=text]').fill('2026-12-09T18:59:59Z');
    assert.equal(await latestDots.count(),0);assert.equal(await sep.locator('[data-sep-dot-release]').count(),1);
    await sep.locator('input[type=text]').fill('2026-12-09T19:00:00Z');
-   await p.locator('#institutionTab').selectOption('collection');assert.equal(await sep.locator('[data-sep-dot-release]').count(),0);assert.match(await sep.innerText(),/확보 2개 SEP 공식 발표/);
+   await p.locator('#institutionTab').selectOption('collection');assert.equal(await sep.locator('[data-sep-dot-release]').count(),0);assert.match(await sep.innerText(),/확보 2개 SEP 공식 발표/);assert.match(await sep.innerText(),/IMF WEO 과거 연간 실업률 표 B1 선택 셀 4개 발표/);
    await p.locator('#institutionTab').selectOption('performance');assert.match(await sep.innerText(),/실제 결과·동일 기준 평가표/);
    const history=sep.locator('#sepHistoricalUnemployment');
    const y24=history.locator('[data-sep-historical-year="2024"]'),y25=history.locator('[data-sep-historical-year="2025"]');
@@ -53,6 +53,13 @@ test('approved official SEP comparison and collection, cutoff and private archiv
    assert.match(await y24.innerText(),/평균 약 4.133% · 전망 표기 정밀도로 4.1%/);
    assert.match(await y24.locator('[data-sep-historical-forecast="2024-09-18"]').innerText(),/\+0.3%p · 중앙경향 벗어남 · 범위 벗어남/);
    assert.match(await y25.innerText(),/공식 미발표 월 포함 · 분기 평균·오차 평가 보류/);
+   const weo=sep.locator('#weoHistoricalUnemployment'),w24=weo.locator('[data-weo-historical-year="2024"]'),w25=weo.locator('[data-weo-historical-year="2025"]');
+   assert.match(await weo.innerText(),/연간 기준이며 위 SEP 4분기 평균과 동일 표본으로 비교하지 않습니다/);
+   assert.equal(await w24.locator('[data-weo-forecast]').count(),3);
+   assert.match(await w24.locator('[data-weo-forecast="2023-10-10"]').innerText(),/-0.2%p/);
+   assert.match(await w25.innerText(),/후속 과거 값 확인 전 · 오차 평가 보류/);
+   await sep.locator('input[type=text]').fill('2025-10-15T05:59:59Z');assert.match(await w24.innerText(),/후속 과거 값 확인 전/);assert.doesNotMatch(await w24.innerText(),/IMF 후속값 대비 오차/);
+   await sep.locator('input[type=text]').fill('2025-10-15T06:00:00Z');assert.match(await w24.innerText(),/IMF 후속 발표의 과거 값 4.0%/);
    await sep.locator('input[type=text]').fill('2025-01-11T05:59:59Z');assert.match(await y24.innerText(),/월별 발표 대기/);assert.doesNotMatch(await y24.innerText(),/4\.133/);
    await sep.locator('input[type=text]').fill('2025-01-11T06:00:00Z');assert.match(await y24.innerText(),/4\.133/);
    assert.doesNotMatch(await y25.innerText(),/공식 미발표 월 포함/);

@@ -1,3 +1,4 @@
+import {historicalWeoUnemployment} from '../analysis/phase2-weo-unemployment-history.mjs';
 import {historicalSepUnemployment} from '../analysis/phase2-sep-unemployment-history.mjs';
 import {mountSepRevisionHistory} from './phase2-sep-revision-history-panel.mjs';
 import {officialSepDots} from '../analysis/phase2-official-sep-dots.mjs';
@@ -16,7 +17,7 @@ export function mountOfficialSep(tab,anchor){
   root.replaceChildren();if(panel.hidden)return;
   try{
    const releases=officialSepTable1(cutoff.value.trim());
-   if(tab.value==='collection'){add(root,'p','확보 '+releases.length+'개 SEP 공식 발표 · IMF WEO 미수집 · 다른 기관 미확보는 전망 미발표를 뜻하지 않습니다.');return;}
+   if(tab.value==='collection'){const w=historicalWeoUnemployment(cutoff.value.trim());add(root,'p','확보 '+releases.length+'개 SEP 공식 발표 · IMF WEO 과거 연간 실업률 표 B1 선택 셀 '+w.releaseCount+'개 발표 · 다른 기관 미확보는 전망 미발표를 뜻하지 않습니다.');return;}
    if(tab.value==='performance'){
     add(root,'p','2026년 확보 SEP '+releases.length+'개 발표 · 실제 결과·동일 기준 평가표 및 복수 기관 성과 미검증. 전망 수정은 예측성과가 아닙니다.');
     const history=historicalSepUnemployment(cutoff.value.trim()),box=add(root,'section');box.id='sepHistoricalUnemployment';
@@ -35,6 +36,18 @@ export function mountOfficialSep(tab,anchor){
       p.dataset.sepHistoricalForecast=f.date;link(p,' · 연준 표 1',f.url);
      }
     }
+    const w=historicalWeoUnemployment(cutoff.value.trim()),weo=add(root,'section');weo.id='weoHistoricalUnemployment';
+    add(weo,'h3','IMF WEO · 미국 연간 실업률 전망');
+    add(weo,'p','IMF 공식 WEO 표 B1 1쪽의 선택 자료. 연간 기준이며 위 SEP 4분기 평균과 동일 표본으로 비교하지 않습니다. 당시 최초 가용시각 및 독립적 예측 기여도 미검증. 발표일 다음 UTC일 06:00 이후 표시.');
+    for(const t of w.targets){
+     const d=add(weo,'article');d.dataset.weoHistoricalYear=t.year;add(d,'h4',t.year+'년 연간');
+     if(t.historical){const p=add(d,'p','IMF 후속 발표의 과거 값 '+value(t.historical.value)+'%');link(p,' · IMF '+t.historical.date+' 표 B1',t.historical.url);}
+     else add(d,'p','후속 과거 값 확인 전 · 오차 평가 보류');
+     for(const f of t.forecasts){const p=add(d,'p',f.date+' · 전망 '+value(f.value)+'%'+(f.errorTenths===null?' · 오차 평가 보류':' · IMF 후속값 대비 오차 '+(f.errorTenths>0?'+':'')+value(f.errorTenths)+'%p'));p.dataset.weoForecast=f.date;link(p,' · IMF 표 B1',f.url);}
+    }
+    const b=add(weo,'details');add(b,'summary','기존 BLS 2024년 월별 자료 대조');
+    add(b,'p',w.blsMeanPercent===null?'12개월 전체 발표 대기':'월별 발표치 단순 평균 약 '+w.blsMeanPercent.toFixed(3)+'% · 0.1% 단위 '+value(w.blsRoundedTenths)+'%'+(w.roundedMatch===null?'':w.roundedMatch?' · IMF 후속 연간 값과 표시 정밀도 일치':' · IMF 후속 연간 값과 표시 정밀도 불일치')+' · 별도 공식 연간 통계값은 아님');
+    for(const m of w.blsMonths){const p=add(b,'p',m.month+' · '+value(m.value)+'%');link(p,' · BLS '+m.releaseDate,m.url);}
     return;
    }
    if(!releases.length){add(root,'p','기준시각 전에 확인 가능한 공식 SEP 없음');return;}
