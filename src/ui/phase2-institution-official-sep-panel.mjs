@@ -1,3 +1,4 @@
+import {renderInvestmentVintageStudy} from './phase2-weo-investment-vintage-panel.mjs';
 import {historicalInstitutionGdp} from '../analysis/phase2-institution-gdp-history.mjs';
 import {historicalWeoUnemployment} from '../analysis/phase2-weo-unemployment-history.mjs';
 import {historicalSepUnemployment} from '../analysis/phase2-sep-unemployment-history.mjs';
@@ -69,6 +70,7 @@ export function mountOfficialSep(tab,anchor){
      if(t.forecasts.length){const d=add(a,'details');add(d,'summary','선택 전망 전체 (발표쌍 외 판본 포함)');for(const f of t.forecasts){const p=add(d,'p',f.source+' '+f.date+' · '+value(f.value)+'% · '+err(f.errorTenths));link(p,' · 출처',f.url);}}
     }
     add(g,'p','오차=전망−연준 후속 발표값. IMF 과거 값의 수정 이력과 대조하며 원통계의 최초 발표값·독립 성과 검증·자체 전망 발행/모델 반영은 별개입니다.');
+    renderInvestmentVintageStudy(root,cutoff.value.trim());
     return;
    }
    if(!releases.length){add(root,'p','기준시각 전에 확인 가능한 공식 SEP 없음');return;}

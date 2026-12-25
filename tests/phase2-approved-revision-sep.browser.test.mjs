@@ -64,6 +64,14 @@ test('approved official SEP comparison and collection, cutoff and private archiv
    assert.match(await g24.locator('[data-institution-gdp-pair="2024-10-23"]').innerText(),/차이 34일.*SEP.*2024-09-18.*2.0%.*-0.4%p.*WEO.*2024-10-22.*2.5%.*\+0.1%p/s);
    assert.match(await g25.innerText(),/연준 후속 발표 실제값 2.0%/);
    assert.match(await g24.innerText(),/IMF 후속 과거 값 2.4%.*표시 정밀도 일치/);
+   const investment=sep.locator('#institutionInvestmentVintage'),i22=investment.locator('[data-investment-vintage-year="2022"]'),i23=investment.locator('[data-investment-vintage-year="2023"]'),i24=investment.locator('[data-investment-vintage-year="2024"]');
+   assert.match(await investment.innerText(),/3개 사례/);
+   assert.match(await i22.innerText(),/고정자본형성 증가\/감소 방향 수정/);
+   assert.match(await i23.innerText(),/초기값 대비 성장률 변화 \+0.3%p · 동일 후속 판본의 성장률 변화 -0.1%p/);
+   assert.match(await i24.innerText(),/지출 증가에도 성장 둔화/);
+   assert.equal(await i24.locator('a[href^="https://www.imf.org/"]').count(),6);
+   await sep.locator('input[type=text]').fill('2026-10-14T05:59:59Z');assert.match(await i24.innerText(),/후속 판본 대기/);assert.doesNotMatch(await i24.innerText(),/2025년 연간|성장 둔화/);
+   await sep.locator('input[type=text]').fill('2026-10-14T06:00:00Z');assert.match(await i24.innerText(),/2025년 연간.*실질 GDP 2.3%/);
    await sep.locator('input[type=text]').fill('2025-04-23T06:00:00Z');assert.match(await g24.innerText(),/IMF 후속 과거 값 2.5%/);assert.match(await g24.innerText(),/공통 기준 후속 연준 실제값 미확인/);
    await sep.locator('input[type=text]').fill('2025-12-11T05:59:59Z');assert.match(await g24.innerText(),/공통 기준 후속 연준 실제값 미확인/);
    await sep.locator('input[type=text]').fill('2025-12-11T06:00:00Z');assert.match(await g24.innerText(),/공통 기준: 연준 후속 발표 실제값 2.4%/);

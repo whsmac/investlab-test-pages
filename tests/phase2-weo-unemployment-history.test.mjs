@@ -52,3 +52,29 @@ test('GDP same target not same publication: pair only after both editions visibl
  assert.equal(historicalInstitutionGdp('2023-10-11T05:59:59Z').matchedSnapshots,0);
  assert.throws(()=>historicalInstitutionGdp('invalid'));
 });
+
+import {reviewInvestmentVintageStudy} from '../src/analysis/phase2-weo-investment-vintage-study.mjs';
+test('actual annual WEO investment and growth cases retain revisions and a robust descriptive counterexample',()=>{
+ const r=reviewInvestmentVintageStudy('2026-12-25T00:00:00Z'),[a,b,c]=r.cases;
+ assert.equal(r.completedCases,3);assert.equal(r.period,'calendar-year');
+ assert.deepEqual(r.cases.map(x=>[x.base.gdp,x.base.capital,x.base.publicConsumption,x.revised.gdp,x.revised.capital,x.revised.publicConsumption,x.next.gdp]),[[21,-5,-2,19,9,-9,25],[25,20,27,29,32,29,28],[28,43,25,30,40,42,23]]);
+ assert.deepEqual(r.cases.map(x=>[x.crossVintageChangeTenths,x.sameVintageChangeTenths]),[[4,6],[3,-1],[-5,-7]]);
+ assert.equal(a.capitalSignChanged,true);assert.equal(b.growthDirectionChanged,true);assert.equal(c.counterEvidenceStatus,'positive-spending-growth-slowdown');
+ assert.equal(a.counterEvidenceStatus,'revision-sensitive');assert.equal(b.counterEvidenceStatus,'revision-sensitive');
+ for(const k of ['firstAvailableVerified','independentCohort','causalVerified','energyRateSeparated','modelEligible'])assert.equal(r[k],false);
+ for(const x of r.cases)for(const row of [x.base,x.revised,x.next]){
+  assert.match(row.date,/^\d{4}-\d{2}-\d{2}$/);assert.match(row.gdpUrl,/^https:\/\/www.imf.org\/.+tablea.pdf#page=[12]$/);
+  assert.match(row.componentUrl,/^https:\/\/www.imf.org\/.+tablea.pdf#page=[34]$/);
+ }
+});
+test('selected historical values are hidden before each conservative publication cutoff',()=>{
+ assert.equal(reviewInvestmentVintageStudy('2023-10-11T05:59:59Z').cases.length,0);
+ for(const [year,cutoff,previous] of [[2022,'2024-04-17',0],[2023,'2025-04-23',1],[2024,'2026-10-14',2]]){
+  const before=reviewInvestmentVintageStudy(cutoff+'T05:59:59Z'),after=reviewInvestmentVintageStudy(cutoff+'T06:00:00Z');
+  assert.equal(before.completedCases,previous);assert.equal(after.completedCases,previous+1);
+  const pending=before.cases.find(x=>x.year===year);
+  for(const k of ['revised','next','crossVintageChangeTenths','sameVintageChangeTenths','capitalSignChanged','growthDirectionChanged'])assert.equal(pending[k],null);
+  assert.equal(pending.counterEvidenceStatus,'pending');
+ }
+ assert.throws(()=>reviewInvestmentVintageStudy('invalid'));
+});
