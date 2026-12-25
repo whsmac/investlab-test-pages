@@ -1,3 +1,5 @@
+import {mountEventDraftContinuation} from './phase2-event-draft-continuation-panel.mjs';
+import {EVENT_DRAFT_FIELDS,validateEventDraft,eventDraftEqual} from '../analysis/phase2-event-draft-continuation.mjs';
 import {mountEventRevisionStore} from './phase2-event-revision-store-panel.mjs';
 import {mountNotebookEvidenceReview} from './phase2-notebook-evidence-review.mjs';
 import {REGISTER_FORMAT,readNumberRegister} from '../analysis/notebook-number-register.mjs';
@@ -16,7 +18,7 @@ import {PROCESS_STAGES} from '../analysis/phase2-event-process.mjs';
 const $=id=>document.getElementById(id),add=(p,t,s='')=>{const n=document.createElement(t);n.textContent=s;p.append(n);return n;};
 const labels={create:'신규',append:'근거/연결 추가',annotate:'작성자 의견 추가',complete:'연구 완료 선언',reopen:'연구 재개',active:'연구 중',completed:'완료 선언',supports:'지지',contradicts:'반대',context:'맥락'};
 let packet=emptyNotebook(),event=null,observations=null,epoch=0,view=null,draftTargetKey=undefined,archiveAnchors=[];
-let attachmentDraft=null,attachmentEpoch=0;
+let attachmentDraft=null,attachmentEpoch=0,draftContinuation=null;
 const summaryListeners=new Set();
 export function onNotebookSummaryChange(listener){summaryListeners.add(listener);return ()=>summaryListeners.delete(listener);}
 function emitSummaryChange(){serverArchive.refresh();evidenceReview.update(view?.records??[], $('nbConsent').checked);renderFollowOverview();renderHistoricalArchive();renderNotebookMeeting();for(const listener of summaryListeners)listener();}
@@ -632,7 +634,7 @@ function syncExistingEvent(){
 }
 function targetKey(){const action=$('nbAction').value,r=view?.records.find(x=>x.id===$('nbRecord').value);return JSON.stringify(action==='create'?[action,eventKey(event)]:[action,r?.id??null,r?.versions.length??null,...(action==='annotate'?[eventKey(event)]:[])]);}
 function draftMismatch(){return manualDraftPending()&&draftTargetKey!==undefined&&draftTargetKey!==targetKey();}
-function syncDraftScope(){showFileMatches();syncExistingEvent();const p=$('nbDraftScope'),action=$('nbAction').value,r=view?.records.find(x=>x.id===$('nbRecord').value);p.textContent=draftMismatch()?'작성 중인 초안의 사건·연구 대상·작업 또는 버전이 변경되었습니다. 원래 대상과 작업을 다시 선택하거나 초안만 지우세요. 저장 보류.':action==='create'?(event?'신규 기록 대상: '+researchIndexLabel(event.ticker)+' · '+event.date:'신규 사건 선택 필요'):r?'변경 대상: '+r.id+' · '+researchIndexLabel(r.event.ticker)+' · '+r.event.date+' · '+labels[r.status]+' · v'+r.versions.length+' · '+labels[action] :'기존 연구 선택 필요';
+function syncDraftScope(){draftContinuation?.refresh();showFileMatches();syncExistingEvent();const p=$('nbDraftScope'),action=$('nbAction').value,r=view?.records.find(x=>x.id===$('nbRecord').value);p.textContent=draftMismatch()?'작성 중인 초안의 사건·연구 대상·작업 또는 버전이 변경되었습니다. 원래 대상과 작업을 다시 선택하거나 초안만 지우세요. 저장 보류.':action==='create'?(event?'신규 기록 대상: '+researchIndexLabel(event.ticker)+' · '+event.date:'신규 사건 선택 필요'):r?'변경 대상: '+r.id+' · '+researchIndexLabel(r.event.ticker)+' · '+r.event.date+' · '+labels[r.status]+' · v'+r.versions.length+' · '+labels[action] :'기존 연구 선택 필요';
  const target=action==='create'?event:r?.event;
  if(target&&!draftMismatch()){
   p.style.overflowWrap='anywhere';
@@ -649,6 +651,37 @@ for(const id of ['nbId','nbTitle','nbReason','nbEvidenceId','nbUrl','nbSourceVer
 $('nbNoteKind').addEventListener('change',bindDraftScope);$('nbNoteDomain').addEventListener('change',bindDraftScope);$('nbReferenceType').addEventListener('change',bindDraftScope);$('nbClaimType').addEventListener('change',bindDraftScope);$('nbDeclaredOrigin').addEventListener('change',bindDraftScope);$('nbOfficialRelease').addEventListener('change',bindDraftScope);$('nbAction').addEventListener('change',bindDraftScope);$('nbRelated').addEventListener('change',bindDraftScope);
 $('nbAttachmentFile').onchange=async()=>{const f=$('nbAttachmentFile').files[0],n=++attachmentEpoch;attachmentDraft=null;bindDraftScope();$('nbAttachmentStatus').textContent=f?'로컬 파일 형식 확인 중':'참고파일 미선택';if(!f)return;try{if(!$('nbConsent').checked||f.size>NOTEBOOK_ATTACHMENT_MAX)throw Error('이용 동의 및 파일당 1MB 이하 필요');const bytes=new Uint8Array(await f.arrayBuffer());if(n!==attachmentEpoch||!$('nbConsent').checked)return;attachmentDraft=createNotebookAttachment(f.name,f.type,bytes);showFileMatches();}catch(e){if(n===attachmentEpoch)$('nbAttachmentStatus').textContent='파일 연결 보류: '+e.message;}};
 $('nbDraftClear').onclick=()=>{wipeDraft();$('nbStatus').textContent='초안만 지움 · 기존 기록 유지';};
+// Cross-device draft continuation carries exact event, operation and registered base version, and never submits.
+function draftContext(action=$('nbAction').value){
+ const r=view?.records.find(x=>x.id===$('nbRecord').value);
+ if(!event||(action!=='create'&&(!r||eventKey(r.event)!==eventKey(event))))throw Error('동일 사건의 연구 선택 필요');
+ return {event:structuredClone(event),action,recordId:action==='create'?null:r.id,recordVersion:action==='create'?null:r.versions.length};
+}
+const draftFields=()=>Object.fromEntries(EVENT_DRAFT_FIELDS.map(id=>[id,$(id).value]));
+const draftViewToken=()=>JSON.stringify([epoch,eventKey(event),$('nbRecord').value,$('nbAction').value,draftFields(),$('nbOfficialRelease').checked,$('nbAttachmentFile').files.length]);
+function snapshotDraft(){
+ if(!manualDraftPending()||draftMismatch()||attachmentDraft||$('nbAttachmentFile').files.length)throw Error('초안 또는 첨부 범위 불일치');
+ return validateEventDraft({context:draftContext(),fields:draftFields(),officialRelease:$('nbOfficialRelease').checked});
+}
+function canRestoreDraft(draft){
+ try{
+  if(manualDraftPending()||$('nbEditorLabel').value||attachmentDraft||!eventDraftEqual(draft.context,draftContext(draft.context.action)))return false;
+  validateEventDraft(draft);
+  for(const id of EVENT_DRAFT_FIELDS){
+   const input=$(id),clone=input.cloneNode(true),value=draft.fields[id];
+   clone.value=value;if(clone.value!==value||(input.maxLength>=0&&value.length>input.maxLength))return false;
+  }
+  return true;
+ }catch{return false;}
+}
+function restoreDraft(draft){
+ if(!canRestoreDraft(draft))throw Error('초안 복원 대상 변경');
+ $('nbAction').value=draft.context.action;
+ for(const id of EVENT_DRAFT_FIELDS)$(id).value=draft.fields[id];
+ $('nbOfficialRelease').checked=draft.officialRelease;
+ if($('nbEditorLabel').value)editorTarget=editorKey();
+ bindDraftScope();$('nbStatus').textContent='미등록 연구 초안 복원 · 직접 검토 후 변경 추가';
+}
 function manualDraftPending(){return !!$('nbAttachmentFile').files.length||$('nbOfficialRelease').checked||$('nbClaimType').value!==''||$('nbDeclaredOrigin').value!==''||['nbId','nbTitle','nbReason','nbEvidenceId','nbUrl','nbSourceVersion','nbPublished','nbAvailable','nbEconomicTurningDate','nbPeriodFrom','nbPeriodTo','nbClaim','nbRelated','nbNoteKind','nbNoteText','nbNoteDomain','nbNoteRelatedDate','nbNoteAuthor','nbReferenceType','nbReferenceUrl'].some(id=>$(id).value.trim()!=='');}
 $('nbFollowKeep').onclick=()=>{try{if(manualDraftPending())throw Error('작성 중인 연구노트 변경을 먼저 처리하세요.');const id=$('nbRecord').value,r=view?.records.find(x=>x.id===id),ref=followRef(r),recordedAt=new Date().toISOString();packet=attachNotebookFollowup(packet,{...editorFields(),researchId:id,event,followRef:ref,recordedAt},{consent:$('nbConsent').checked,asOf:recordedAt});$('nbEditorLabel').value='';++epoch;refresh();selRecord(id);$('nbFollowStatus').textContent='후속 관측 기록 추가 · 서버 저장 없음';}catch(e){$('nbFollowStatus').textContent='기록 보류: '+e.message;}};
 function submit(){try{
@@ -663,7 +696,7 @@ function submit(){try{
  const next=appendNotebook(packet,entry,opts());if(attachmentDraft&&new Blob([JSON.stringify(next,null,2)]).size>4000000)throw Error('4MB 로컬 백업 한도 초과 · 첨부 추가 보류');packet=next;++epoch;wipeDraft();refresh();selRecord(id);$('nbAction').value=noteRef?'annotate':'append';syncDraftScope();$('nbStatus').textContent='로컬 변경 추가 · 서버 저장/작성시각 인증 없음';
  }catch(e){$('nbStatus').textContent='변경 보류: '+e.message;}}
 $('nbConsent').onchange=()=>{if(!$('nbConsent').checked){reset();return;}$('nbForm').disabled=false;$('nbFile').disabled=false;clearManualCollection();refresh();$('nbStatus').textContent='로컬 연구 입력 가능';};
-$('nbFile').onchange=async()=>{const f=$('nbFile').files[0],n=++epoch;$('nbFile').value='';try{if(!f||f.size>8000000||!$('nbConsent').checked)throw Error('파일 및 이용조건 확인');if(packet.entries.length)throw Error('기존 연구를 내보낸 후 초기화해야 다른 파일을 열 수 있습니다. 자동 병합 없음');const p=JSON.parse(await f.text());if(n!==epoch||!$('nbConsent').checked)return;const historical=p?.format===NOTEBOOK_HISTORICAL_ARCHIVE_FORMAT;
+$('nbFile').onchange=async()=>{const f=$('nbFile').files[0],n=++epoch;$('nbFile').value='';try{if(!f||f.size>8000000||!$('nbConsent').checked)throw Error('파일 및 이용조건 확인');if(packet.entries.length||manualDraftPending()||$('nbEditorLabel').value)throw Error('기존 연구 또는 작성 중 초안을 먼저 처리하세요. 자동 병합 없음');const p=JSON.parse(await f.text());if(n!==epoch||!$('nbConsent').checked)return;if(manualDraftPending()||$('nbEditorLabel').value)throw Error('파일을 읽는 동안 작성한 초안을 먼저 처리하세요.');const historical=p?.format===NOTEBOOK_HISTORICAL_ARCHIVE_FORMAT;
  if(p?.format===REGISTER_FORMAT){
   const next=readNumberRegister(p,opts()).packet;
   if(new Blob([JSON.stringify(next)]).size>4000000)throw Error('연구노트 용량 초과');
@@ -686,7 +719,9 @@ function drawAnalysisHistory(root,d){
 }
 for(const id of ['nbFrom','nbTo'])$(id).addEventListener('change',()=>$('nbDiff').replaceChildren());
 $('nbCompare').onclick=()=>{const root=$('nbDiff');root.replaceChildren();try{const r=view?.records.find(x=>x.id===$('nbRecord').value),d=compareNotebookVersions(r,Number($('nbFrom').value),Number($('nbTo').value));add(root,'p','v'+d.from+' → v'+d.to+' · '+labels[d.fromStatus]+' → '+labels[d.toStatus]+' · 추가 근거 '+d.addedEvidence.length+'건');drawAnalysisHistory(root,d);for(const x of d.eventLinks)add(root,'p','v'+x.version+' · '+x.date+' · '+x.label+' · '+x.sourceId+' · '+(x.operation==='link'?'연결':'해제'));for(const e of d.changes)add(root,'p','v'+e.version+' · '+e.recordedAt+' · '+labels[e.action]+' · '+e.reason);for(const n of d.addedAuthorNotes)drawAuthorNote(root,n,n.version);for(const q of d.addedResearchPeriods)add(root,'p','v'+q.version+' 사용자 선언 연구구간 '+q.from+' ~ '+q.to+' · 관측 검증 전');const summary=add(root,'p',Object.entries(d.addedClaimTypes.counts).map(([k,v])=>claimTypeLabels[k]+' '+v+'건').join(' · ')+' · 추가 기록의 독립 검증 0건');summary.dataset.notebookDiffClaimSummary='true';for(const e of d.addedEvidence){const type=e.claimType??'unclassified';const line=add(root,'p',labels[e.stance]+' · '+e.id+' · '+claimTypeLabels[type]+' (선언·미검증) · '+e.claim);line.dataset.notebookDiffClaimType=type;if(e.economicTurningDate||e.officialRelease)add(root,'p',e.id+' · 경기 변곡일 '+(e.economicTurningDate??'미확인')+' · 공식 발표시각 '+(e.officialRelease?e.publishedAt:'미확인')+' · 작성자 선언');}for(const id of d.addedRelatedIds)add(root,'p','추가 연결: '+id);}catch(e){add(root,'p','비교 보류: '+e.message);}};
-$('nbRecord').onchange=()=>{showRecord();syncDraftScope();};$('nbApply').onclick=submit;$('nbClear').onclick=reset;for(const d of RISK_DOMAINS){option($('nbDomain'),d.id,d.id+' '+d.label);option($('nbNoteDomain'),d.id,d.id+' '+d.label);}setNotebookEvent(null);reset();
+$('nbRecord').onchange=()=>{showRecord();syncDraftScope();};$('nbApply').onclick=submit;$('nbClear').onclick=reset;for(const d of RISK_DOMAINS){option($('nbDomain'),d.id,d.id+' '+d.label);option($('nbNoteDomain'),d.id,d.id+' '+d.label);}draftContinuation=mountEventDraftContinuation($('nbDraftScope'),{localConsent:()=>$('nbConsent').checked,viewToken:draftViewToken,snapshot:snapshotDraft,canRestore:canRestoreDraft,restore:restoreDraft});
+for(const id of [...EVENT_DRAFT_FIELDS,'nbOfficialRelease'])for(const event of ['input','change'])$(id).addEventListener(event,()=>draftContinuation.refresh());
+setNotebookEvent(null);reset();
 
 export function linkProcessSnapshot(selectedEvent,processRef){
  if(!$('nbConsent').checked)throw Error('연구성과 탭에서 연구노트 자료 이용 동의를 먼저 확인하세요.');
