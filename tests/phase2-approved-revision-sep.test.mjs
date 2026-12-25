@@ -138,3 +138,24 @@ test('23-36 actual 6 analysis editions extend the independent 12 baseline to 18,
  assert.equal(report.content.processEditions,0);assert.equal(report.content.followupEditions,0);assert.equal(report.content.attachmentNotes,0);
  assert.equal(a.packet.entries.slice(12).every(e=>e.noteRef.kind==='analysis-opinion'&&e.noteRef.text.includes('5관측일 후')&&e.noteRef.text.includes('20관측일 후')&&e.noteRef.text.includes('판단 보류')),true);
 });
+
+import {officialSepDots} from '../src/analysis/phase2-official-sep-dots.mjs';
+import {OFFICIAL_SEP_DOTS} from '../src/analysis/phase2-official-sep-dots-data.mjs';
+test('actual Figure 2 plotted dots; release cutoff, all targets and Table 1 precision',()=>{
+ assert.equal(officialSepDots('2026-09-16T17:59:59Z').length,0);
+ const old=officialSepDots('2026-12-09T18:59:59Z'),both=officialSepDots('2026-12-09T19:00:00Z');
+ assert.equal(old.length,1);assert.deepEqual(old[0],both[0]);assert.equal(both.length,2);
+ assert.deepEqual(both.map(r=>r.targets.map(t=>t.participantCount)),[[18,18,17,17,18],[18,18,17,17,18]]);
+ assert.deepEqual(both.map(r=>r.targets.map(t=>t.medianBp)),[[412.5,412.5,387.5,362.5,325],[412.5,462.5,412.5,362.5,343.75]]);
+ assert.equal(both[1].targets[0].populationVarianceBp2,0);
+ assert.equal(both[1].targets[1].change.medianBp,50);
+ assert.deepEqual(both[1].targets[1].distribution,[{rateBp:362.5,count:1},{rateBp:462.5,count:9},{rateBp:487.5,count:8}]);
+ assert.equal(both[1].targets[1].above,8);assert.equal(both[1].targets[1].below,1);
+ assert.ok(both.every(r=>!r.marketImpliedAvailable&&!r.firstAvailableVerified&&!r.modelEligible));
+ for(const row of both)for(const t of row.targets)assert.equal(t.below+t.at+t.above,t.participantCount);
+});
+test('Figure 2 rejects duplicated bins, wrong PDF, changed target, count, and distribution outside Table 1 precision',()=>{
+ for(const alter of [x=>x.releases[0].pdfSha256='0'.repeat(64),x=>x.releases[0].targets[0].dots.push(x.releases[0].targets[0].dots[0]),x=>x.releases[0].targets[0].target='2027',x=>x.releases[0].targets[0].participantCount=17,x=>x.releases[0].targets[0].dots[0][0]=0,x=>x.releases.reverse()]){
+  const bad=structuredClone(OFFICIAL_SEP_DOTS);alter(bad);assert.throws(()=>officialSepDots(opts.asOf,{packet:bad}));
+ }
+});

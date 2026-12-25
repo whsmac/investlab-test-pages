@@ -35,7 +35,17 @@ test('approved official SEP comparison and collection, cutoff and private archiv
    await accept.check();await p.evaluate(()=>window.__sepBad=true);await load.click();
    await stored.getByText(/보존 판본 확인 실패/).waitFor();assert.equal(await stored.locator('[data-sep-verified]').count(),0);
    await sep.locator('input[type=text]').fill('2026-12-09T19:00:00Z');
-   await p.locator('#institutionTab').selectOption('collection');assert.match(await sep.innerText(),/확보 2개 SEP 공식 발표/);
+   await p.locator('#institutionTab').selectOption('monetary');
+   assert.equal(await sep.locator('[data-sep-dot-release]').count(),2);
+   const latestDots=sep.locator('[data-sep-dot-release="2026-12-09"]');
+   const year=latestDots.locator('[data-sep-dot-target="2027"]');
+   assert.match(await year.innerText(),/2027년 말 · 18명.*표시 중앙값 462.5bp.*중앙값 아래 1명 \/ 동일 9명 \/ 위 8명.*2026-09-16 대비 중앙값 \+50bp/s);
+   assert.match(await latestDots.innerText(),/시장 내재금리 비교 불가/);
+   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+   await sep.locator('input[type=text]').fill('2026-12-09T18:59:59Z');
+   assert.equal(await latestDots.count(),0);assert.equal(await sep.locator('[data-sep-dot-release]').count(),1);
+   await sep.locator('input[type=text]').fill('2026-12-09T19:00:00Z');
+   await p.locator('#institutionTab').selectOption('collection');assert.equal(await sep.locator('[data-sep-dot-release]').count(),0);assert.match(await sep.innerText(),/확보 2개 SEP 공식 발표/);
    await p.locator('#institutionTab').selectOption('performance');assert.match(await sep.innerText(),/실제 결과·동일 기준 평가표/);
    await p.locator('#institutionTab').selectOption('flows');assert.equal(await sep.isHidden(),true);
    await p.goto(origin+'/market-inflection-research.html');const archive=p.locator('#nbServerArchive');assert.equal(await archive.count(),1);assert.equal(await archive.locator('button').first().isDisabled(),true);assert.equal(await archive.locator('input[type=checkbox]').isChecked(),false);
