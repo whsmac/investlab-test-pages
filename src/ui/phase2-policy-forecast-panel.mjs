@@ -1,3 +1,4 @@
+import {reviewPrivatePolicyTiming} from '../analysis/phase2-private-policy-timing.mjs';
 import {openRegisteredSchedule} from './common-alert-review-panel.mjs';
 import {researchIndexLabel} from './phase2-research-display.mjs';
 import {reviewPolicyRateSourceComparison} from '../analysis/phase2-policy-rate-source-comparison.mjs';
@@ -30,7 +31,11 @@ function drawTiming(r,v){add(root,'p','인상 후 동결은 인상 종료 확정
  x.initial?fmt(x.initial.intervalWidthDays)+' → '+fmt(x.latest.intervalWidthDays):'—',
  x.initial?fmt(x.initial.midpointDistanceDays)+' → '+fmt(x.latest.midpointDistanceDays):'—']);}}
 consent.addEventListener('change',()=>{clear();controls();});mode.addEventListener('change',reset);cutoff.addEventListener('input',()=>{clear();controls();});$('pfClear').addEventListener('click',reset);
-file.addEventListener('change',async()=>{const f=file.files[0],cut=cutoff.value.trim(),selected=mode.value;clear();const n=epoch;try{if(!consent.checked||section.hidden||!details.open||!valid()||!f||!f.size||f.size>4000000)throw Error('invalid');const p=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(await f.arrayBuffer()));if(n!==epoch||!consent.checked||cut!==cutoff.value.trim()||selected!==mode.value||section.hidden||!details.open)return;if(selected==='release'){
+file.addEventListener('change',async()=>{const f=file.files[0],cut=cutoff.value.trim(),selected=mode.value;clear();const n=epoch;try{if(!consent.checked||section.hidden||!details.open||!valid()||!f||!f.size||f.size>4000000)throw Error('invalid');const p=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(await f.arrayBuffer()));if(n!==epoch||!consent.checked||cut!==cutoff.value.trim()||selected!==mode.value||section.hidden||!details.open)return;if(selected==='private-timing'){
+ drawPrivateTiming(reviewPrivatePolicyTiming(p,{consent:true,asOf:cut}));
+ status.textContent='계산 검토 완료 · 개인 보존 원문 시기 기록 · 실제 결과 평가 없음';return;
+}
+if(selected==='release'){
  const {reviewPreregisteredRelease}=await import('../analysis/phase2-preregistered-release-review.mjs');
  if(n!==epoch||!consent.checked||section.hidden||!details.open)return;
  drawRelease(reviewPreregisteredRelease(p,{consent:true,asOf:cut}));
@@ -81,6 +86,28 @@ function drawMarketGaps(parent,changes){
 }
 
 mode.add(new Option('경제지표 사전 등록과 발표 결과','release'));
+mode.add(new Option('개인 보존 기관 금리 전환 예상 시기','private-timing'));
+function drawPrivateTiming(r){
+ const box=add(root,'section');box.id='pfPrivatePolicyTiming';
+ add(box,'h4','개인 보존 기관 금리 전환 예상 시기');
+ add(box,'p','개인 연구 기록 '+r.reviewedAt+' · 원문 판본 '+r.documentCount+'개 · 예상 시기 기록 '+r.expectationCount+'건 · 실제 결과 평가 0건');
+ add(box,'p','기관 전망 원래 정밀도만 표시합니다. 날짜 미명시는 미확인으로 유지하고, 연말 금리에서 회의일을 추론하지 않습니다. 예상 마지막 인상과 실제 인상 종료는 별개입니다. 실측 최초 공개시각·내용·권리 독립 인증 아님. 서버·공유·모델 전송 없음.');
+ const labels={'expected-last-hike':'예상 마지막 인상','hold-span':'예상 동결 기간','expected-first-cut':'예상 첫 인하','further-tightening':'추가 긴축 전망','easing-period':'완화 전망 기간','conditional-pause':'조건부 동결 전망'};
+ const scenarios={baseline:'기본 전망',conditional:'조건부 전망',unspecified:'시나리오 미명시'};
+ const precision={month:'월 단위',quarter:'분기 단위',year:'연 단위',unspecified:'시기 미확인'};
+ for(const doc of r.records){
+  const a=add(box,'article');a.dataset.privatePolicyNumber=doc.number;
+  add(a,'h4',doc.number+'번 '+doc.providerName+' · PDF '+doc.pages.join(', ')+'쪽');
+  add(a,'p','발행 표기 '+(doc.publicationDate??'미확인')+' ('+({day:'일',month:'월',unknown:'미확인'}[doc.publicationPrecision]??doc.publicationPrecision)+')');
+  const l=add(a,'a','공식 원문 출처');l.href=doc.sourceUrl;l.target='_blank';l.rel='noopener noreferrer';l.referrerPolicy='no-referrer';
+  for(const e of doc.expectations){
+   const item=add(a,'div');item.dataset.privatePolicyEvent=e.type;
+   const t=e.timing,range=t.from===null?'미확인':t.from===t.to?t.from:t.from+' ~ '+t.to;
+   add(item,'p',labels[e.type]+' · '+scenarios[e.scenario]+' · '+range+' ('+precision[t.precision]+') · 실제 결과 미평가');
+   add(item,'p',e.summary);if(e.condition!==null)add(item,'p','명시 조건: '+e.condition);
+  }
+ }
+}
 function drawRelease(r){
  const a=r.originalPlan,g=r.registration;
  const text=s=>{const el=add(root,'p',s);el.style.overflowWrap='anywhere';};

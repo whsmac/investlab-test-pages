@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-25",
-  "verifiedDevHead": "e99c06efe0fe68572849e66da2fd533a59be4c0e",
+  "verifiedDevHead": "1f2bdb848f2b0befbbed4320373eb94b84378e52",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -18921,6 +18921,72 @@
         "actualEvidence": "docs/phase2/research/decision-20261225-sep-event-followup.md",
         "readOnly": true
       }
+    },
+    {
+      "id": "23-171",
+      "stage": "D6",
+      "original": "기관 전망과 실제 경제지표 교차검증",
+      "scope": "실제 SEP Q4·WEO 연간 실업률과 기존 보관 BLS 실제 월별 헤드라인 및 동일 다음 1월 수정표의 기간별 교차검증. 수정 월·출처·미발표 공백·동일 목표기간 전망 오차·미도래 판본 차단, 기존 엄격 선언형 최초/수정판·단위·기간·중복 및 화면 검사 별도 유지. 실제 원문의 독립 개발범위, 사후 비교만.",
+      "remaining": [
+        "실측 최초 가용 시각 및 보관본 원본 바이트 인증·발표 이력 전수·엄격 PIT·독립 성과 연구와 실제 사용자 운영수용 별도. SEP Q4와 WEO 연간을 동일 표본으로 합치지 않음. 21-14/22-11 더 넓은 실증 및 시장예측 기여·모델 적용 별도."
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-institution-macro-review.mjs",
+          "blob": "34aaa361eb763615dc0ee078413b4998782d3379"
+        },
+        {
+          "path": "src/analysis/phase2-institution-bls-release-reconciliation.mjs",
+          "blob": "93acc176f139366f364555dfb433b0d66b515d67"
+        },
+        {
+          "path": "src/ui/phase2-institution-macro-panel.mjs",
+          "blob": "a7e639d7f9c80d7464d811584178d9a5dfa2341a"
+        },
+        {
+          "path": "src/analysis/phase2-bls-unemployment-vintage.mjs",
+          "blob": "6aa6486ffe5014c027dd9624aa7788228a091ea3"
+        },
+        {
+          "path": "src/ui/phase2-institution-bls-vintage-panel.mjs",
+          "blob": "a68e61cf8dcf2a264ac10e219ba7a2751198cf12"
+        },
+        {
+          "path": "src/ui/phase2-institution-official-sep-panel.mjs",
+          "blob": "0a28e861476186efdbee9ebc57b68dd18e15e490"
+        },
+        {
+          "path": "tests/phase2-weo-unemployment-history.test.mjs",
+          "blob": "90766696f99f2e37dbe4b92696b678a6a1da12dc"
+        },
+        {
+          "path": "tests/phase2-approved-revision-sep.browser.test.mjs",
+          "blob": "33ba9bdeeadc568733aca1b260f20fb61767f5ce"
+        },
+        {
+          "path": "docs/phase2/research/candidate-20261225-institution-bls-vintage-crosscheck.md",
+          "blob": "62d93e30c8b89f57170cf91acd58b14ae02605ec"
+        }
+      ],
+      "ci": {
+        "runId": 51729150492,
+        "jobId": 159913833135,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact 1f2bdb848f2b0befbbed4320373eb94b84378e52; 분석 56/56 판정 검사 41/41 로컬, Chromium 182/182 실패0 skip0, Pilot 51729150500 성공, 2026-12-25 KST."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "unconfirmed",
+      "currentRoute": "A",
+      "sourceConfirmation": {
+        "path": "docs/phase2/requirements/source-23-163-174-response.md",
+        "blob": "f8c06333d0a0b255a2d5b13b2be7af5f9331c842",
+        "commit": "e9a64837146ea4385b7c68bc13b6221446610b2e",
+        "criterion": "요구사항별 실제 동작 검증 기준 정의 필요; 잔여163 기관·시나리오·지표 정의·기간·발표 전 기준시각 일치, 가용 선언 최신 전망과 최초/수정 실측 발표본 분리, 최초본 누락·중복·늦은 가용 배제, 동일 표본 오차·수정폭 및 반복기간 분모, 실제 실증 별도; 잔여164 개인 로컬 읽기전용 화면, 명시 기준시각·파일 크기·동의·자료 분류·동일 단위 오차/발표본·제외 사유·초기화 및 모바일 회귀 후보; 잔여165 동일 UTC 비교창 중복 차단, 전망·최초/최신 출처와 버전 선언 보존, 최초본만/수정본/최신 가용 불가 구분, 로컬 파일 바이트 SHA-256 및 화면·단위 회귀 후보; 잔여166 기존 BLS 실업률 LNS14000000 명시 정의와 2020년 2·3월/2024년 8월 발표 메타데이터 대조, 시간대 동등성·URL·기간·정의 일치, 재발행/수정 및 정정 공지 불확실성 분리, 미래 발표 배제, 수치 비출력 및 합성 시험 후보; 잔여167 기관 전망 개인 로컬 화면에 BLS 메타데이터 대조 별도 표시, 기존 3개 카탈로그 문서의 최소 메타데이터 정적 연결 및 동일성 회귀, 기준시각 이후 재발행일·정정일 배제, 미검증 분류 및 초기화·모바일 후보",
+        "actualEvidence": "docs/phase2/research/decision-20261225-institution-bls-crosscheck-23-171.md",
+        "readOnly": true
+      }
     }
   ],
   "pending": [
@@ -18953,7 +19019,7 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 370,
+    "developmentCompletionVerified": 371,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
       "A": 362,
@@ -18961,7 +19027,7 @@
       "C": 60,
       "D": 29
     },
-    "verifiedFromUnconfirmed": 8
+    "verifiedFromUnconfirmed": 9
   },
   "authorization": {
     "model": false,

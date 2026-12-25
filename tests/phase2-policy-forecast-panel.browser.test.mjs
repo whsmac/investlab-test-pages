@@ -23,6 +23,21 @@ test('institution policy forecast views preserve chronology, comparable measures
  const movement=p.locator('[data-forecast-movement]');
  assert.match(await movement.innerText(),/비교 1곳 · 제외 1곳.*앞당김.*-1.5/s);
  await load(rate());await p.waitForFunction(()=>document.getElementById('pfStatus').textContent.includes('검토 보류'));assert.equal(await p.locator('#pfOutput').innerText(),'');// Same-task close/reopen must invalidate an in-flight read and clear consent.
+await p.locator('#pfMode').selectOption('private-timing');
+const {HANSUK_REPORT_COMPLETE}=await import('../src/analysis/phase2-hansuk-report-complete-20261225.mjs');
+const d=HANSUK_REPORT_COMPLETE.files.find(x=>x.number===19&&x.part==='main');
+const privateTiming={format:'INVESTLAB_PRIVATE_POLICY_TIMING_V1',purpose:'personal-research-only',reviewedAt:'2026-12-24T06:00:00Z',records:[{number:d.number,sha256:d.sha256,pages:[1],expectations:[{type:'expected-last-hike',scenario:'baseline',timing:{precision:'month',from:'2027-02',to:'2027-02'},summary:'PRIVATE_SYNTHETIC_TIMING',condition:null},{type:'conditional-pause',scenario:'conditional',timing:{precision:'unspecified',from:null,to:null},summary:'합성 조건부 시기',condition:'합성 조건'}]}]};
+await p.locator('#pfAsOf').fill('2026-12-25T00:00:00Z');await p.locator('#pfConsent').check();await load(privateTiming);await done();
+const timing=p.locator('#pfPrivatePolicyTiming');
+assert.match(await timing.innerText(),/PRIVATE_SYNTHETIC_TIMING/);
+assert.match(await timing.locator('[data-private-policy-event="expected-last-hike"]').innerText(),/2027-02 .*월 단위.*실제 결과 미평가/);
+assert.match(await timing.locator('[data-private-policy-event="conditional-pause"]').innerText(),/시기 미확인/);
+assert.match(await timing.innerText(),/실제 결과 평가 0건/);
+assert.equal(await timing.locator('a').getAttribute('href'),d.url);
+assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+await p.locator('#pfAsOf').fill('2026-12-24T05:59:59Z');await load(privateTiming);await p.waitForFunction(()=>document.getElementById('pfStatus').textContent.includes('검토 보류'));assert.equal(await timing.count(),0);
+await p.locator('#pfAsOf').fill('2026-12-25T00:00:00Z');await load(privateTiming);await done();
+await p.locator('#pfConsent').uncheck();assert.equal(await timing.count(),0);
 await p.locator('#pfMode').selectOption('release');
 const pre=(await import('./preregistered-release-fixture.mjs')).packet();
 await p.locator('#pfAsOf').fill('2024-01-20T00:00:00Z');
