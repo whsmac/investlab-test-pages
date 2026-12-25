@@ -1,3 +1,4 @@
+import {renderInstitutionBlsVintages} from './phase2-institution-bls-vintage-panel.mjs';
 import {mountPrivateSepEventReference} from './phase2-private-sep-event-reference-panel.mjs';
 import {renderSepHistoricalErrorRanges} from './phase2-sep-historical-error-ranges-panel.mjs';
 import {renderSepInflationPolicy} from './phase2-sep-inflation-policy-panel.mjs';
@@ -74,6 +75,7 @@ export function mountOfficialSep(tab,anchor){
      if(t.forecasts.length){const d=add(a,'details');add(d,'summary','선택 전망 전체 (발표쌍 외 판본 포함)');for(const f of t.forecasts){const p=add(d,'p',f.source+' '+f.date+' · '+value(f.value)+'% · '+err(f.errorTenths));link(p,' · 출처',f.url);}}
     }
     add(g,'p','오차=전망−연준 후속 발표값. IMF 과거 값의 수정 이력과 대조하며 원통계의 최초 발표값·독립 성과 검증·자체 전망 발행/모델 반영은 별개입니다.');
+    renderInstitutionBlsVintages(root,cutoff.value.trim());
     renderSepInflationPolicy(root,cutoff.value.trim());
     renderSepHistoricalErrorRanges(root,cutoff.value.trim());
     renderInvestmentVintageStudy(root,cutoff.value.trim());

@@ -141,3 +141,47 @@ test('SEP figure 4.A–C actual plotted count integrity and prior outline match;
  assert.equal(old.priorDistributionMatched,false);assert.equal(old.riskAssessments.length,1);
  assert.equal(old.riskAssessments[0].date,'2026-09-16');
 });
+
+import {reviewBlsUnemploymentVintage,compareBlsForecastVintage} from '../src/analysis/phase2-bls-unemployment-vintage.mjs';
+import {historicalSepUnemployment,SEP_UNEMPLOYMENT_OUTCOME_ROWS} from '../src/analysis/phase2-sep-unemployment-history.mjs';
+const now={asOf:'2026-12-25T00:00:00Z'};
+const archive=JSON.parse(readFileSync(new URL('../docs/phase2/bls-archive-vintage-review-20261215.json',import.meta.url),'utf8')).rows;
+test('2024 BLS same January edition cells match preserved archive, no manufactured December revision',()=>{
+ const r=reviewBlsUnemploymentVintage(2024,'calendar-year',WEO_BLS_2024_ROWS,now);
+ assert.equal(r.rows.length,12);assert.equal(r.status,'complete-retrospective');
+ for(const row of r.rows){
+  const a=archive.find(x=>x.month===row.month);
+  assert.equal(row.headlineValue,a.headlineTenthsPercent);assert.equal(row.headlineDate,a.embargoDate);assert.equal(row.headlineUrl,a.archiveUrl);
+  if(row.month.endsWith('-12')){assert.equal(row.basis,'same-edition-headline');assert.equal(row.value,a.headlineTenthsPercent);assert.equal(r.editionUrl,a.archiveUrl);}
+  else{assert.equal(row.basis,'revised-table');assert.equal(row.value,a.annualRevisionTenthsPercent);assert.equal(r.editionUrl,a.annualRevisionSource);}
+ }
+ assert.deepEqual(r.rows.filter(x=>x.changeTenths!==0).map(x=>[x.month,x.changeTenths]),[['2024-03',1],['2024-07',-1]]);
+ assert.equal(r.changedMonths,2);assert.deepEqual(r.headlineMean,r.editionMean);assert.equal(r.editionMean.tenths,40);assert.equal(r.editionMean.percent,484/120);
+ for(const k of ['measuredFirstAvailability','officialAggregate','independentCohort','modelEligible'])assert.equal(r[k],false);
+});
+test('SEP Q4 and WEO year remain separate, both forecast-error vintages match same period',()=>{
+ const q=reviewBlsUnemploymentVintage(2024,'Q4',SEP_UNEMPLOYMENT_OUTCOME_ROWS,now);
+ const y=reviewBlsUnemploymentVintage(2024,'calendar-year',WEO_BLS_2024_ROWS,now);
+ assert.equal(q.rows.length,3);assert.equal(q.editionMean.percent,124/30);assert.equal(q.editionMean.tenths,41);assert.equal(q.changedMonths,0);
+ const sep=historicalSepUnemployment(now.asOf).targets[0].forecasts;
+ const weo=historicalWeoUnemployment(now.asOf).targets[0].forecasts;
+ const errors=(v,f)=>f.map(x=>compareBlsForecastVintage(v,x));
+ assert.deepEqual(errors(q,sep.map(x=>x.median)),[0,-1,-1,3].map(e=>({headlineErrorTenths:e,editionErrorTenths:e,absoluteErrorChangeTenths:0})));
+ assert.deepEqual(errors(y,weo.map(x=>x.value)),[-2,0,1].map(e=>({headlineErrorTenths:e,editionErrorTenths:e,absoluteErrorChangeTenths:0})));
+});
+test('2025 Q4 missing October and November revision keep entire period unevaluable',()=>{
+ const r=reviewBlsUnemploymentVintage(2025,'Q4',SEP_UNEMPLOYMENT_OUTCOME_ROWS,now);
+ assert.deepEqual(r.rows.map(x=>[x.month,x.headlineValue,x.value]),[['2025-10',null,null],['2025-11',46,45],['2025-12',44,44]]);
+ assert.equal(r.editionUrl,archive.find(x=>x.month==='2025-11').annualRevisionSource);
+ assert.equal(r.changedMonths,1);assert.equal(r.status,'incomplete-period');assert.equal(r.headlineMean,null);assert.equal(r.editionMean,null);
+ assert.deepEqual(compareBlsForecastVintage(r,44),{headlineErrorTenths:null,editionErrorTenths:null,absoluteErrorChangeTenths:null});
+});
+test('edition cutoffs, omitted and duplicate rows and bad forecast units fail closed',()=>{
+ const review=(asOf,rows=WEO_BLS_2024_ROWS)=>reviewBlsUnemploymentVintage(2024,'calendar-year',rows,{asOf});
+ const early=review('2025-01-11T05:59:59Z');assert.equal(early.editionDate,null);assert.deepEqual(early.rows,[]);
+ const exact=review('2025-01-11T06:00:00Z');assert.equal(exact.editionMean.tenths,40);
+ const sparse=review(now.asOf,WEO_BLS_2024_ROWS.filter(x=>x.month!=='2024-03'));assert.equal(sparse.status,'incomplete-period');assert.equal(sparse.headlineMean,null);
+ assert.throws(()=>review(now.asOf,[...WEO_BLS_2024_ROWS,WEO_BLS_2024_ROWS[0]]));
+ assert.throws(()=>compareBlsForecastVintage(exact,4.1));
+ const delayed=reviewBlsUnemploymentVintage(2025,'Q4',SEP_UNEMPLOYMENT_OUTCOME_ROWS,{asOf:'2026-01-10T05:59:59Z'});assert.equal(delayed.editionDate,null);assert.deepEqual(delayed.rows,[]);
+});

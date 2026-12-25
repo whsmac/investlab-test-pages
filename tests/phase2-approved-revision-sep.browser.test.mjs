@@ -64,6 +64,24 @@ test('approved official SEP comparison and collection, cutoff and private archiv
    assert.match(await g24.locator('[data-institution-gdp-pair="2024-10-23"]').innerText(),/차이 34일.*SEP.*2024-09-18.*2.0%.*-0.4%p.*WEO.*2024-10-22.*2.5%.*\+0.1%p/s);
    assert.match(await g25.innerText(),/연준 후속 발표 실제값 2.0%/);
    assert.match(await g24.innerText(),/IMF 후속 과거 값 2.4%.*표시 정밀도 일치/);
+   const vintage=sep.locator('#institutionBlsVintageCrosscheck');
+   const b24=vintage.locator('[data-bls-crosscheck="SEP-2024"]'),b25=vintage.locator('[data-bls-crosscheck="SEP-2025"]'),bw=vintage.locator('[data-bls-crosscheck="WEO-2024"]');
+   for(const d of [b24,b25,bw])await d.locator('summary').click();
+   assert.equal(await b24.locator('[data-bls-vintage-month]').count(),3);
+   assert.match(await b24.innerText(),/4\.133% → 해당 발표판 월별 평균 4\.133%.*값 변경 월 0개/);
+   assert.equal(await bw.locator('[data-bls-vintage-month]').count(),12);
+   for(const [month,re] of [['2024-03',/3\.8%.*3\.9%/],['2024-07',/4\.3%.*4\.2%/]]){
+    const r=bw.locator('[data-bls-vintage-month="'+month+'"]');assert.match(await r.innerText(),re);assert.equal(await r.locator('a').count(),2);
+   }
+   assert.match(await bw.locator('[data-bls-vintage-forecast="2023-10-10"]').innerText(),/-0\.2%p.*-0\.2%p/);
+   assert.match(await b25.innerText(),/기간 평균 및 전망 오차 평가 보류/);
+   assert.match(await b25.locator('[data-bls-vintage-month="2025-10"]').innerText(),/미발표\/미확보.*미확보/);
+   assert.match(await b25.locator('[data-bls-vintage-month="2025-11"]').innerText(),/4\.6%.*4\.5%/);
+   assert.equal(await b25.locator('[data-bls-vintage-forecast]').count(),4);
+   assert.match(await b25.locator('[data-bls-vintage-forecast]').first().innerText(),/평가 보류.*평가 보류/);
+   await sep.locator('input[type=text]').fill('2025-01-11T05:59:59Z');
+   assert.equal(await vintage.locator('[data-bls-vintage-month]').count(),0);
+   await sep.locator('input[type=text]').fill('2026-12-09T19:00:00Z');
    const inflation=sep.locator('#sepInflationPolicyHistory'),p24=inflation.locator('[data-sep-inflation-policy-year="2024"]'),p25=inflation.locator('[data-sep-inflation-policy-year="2025"]');
    assert.match(await inflation.innerText(),/2개 목표연도 · 10개 선택 발표/);
    assert.match(await p24.innerText(),/실제 PCE 2.6% · 실제 연말 정책금리 4.4%/);
