@@ -52,6 +52,31 @@ function failureHistory(events){
  return runs;
 }
 
+// A declared hash is only metadata: do not infer identity from URL or an opaque
+// version label, merge requests, or treat a match as source/rights verification.
+function sameFileReferences(results){
+ const byHash=new Map();
+ let unidentifiedRequests=0;
+ for(const r of results){
+  r.duplicateReference=null;
+  if(r.acquiredAt===null)continue;
+  const sha=r.versionRef?.match(/^(?:sha256:)?([a-f0-9]{64})$/i)?.[1].toLowerCase();
+  if(!sha){unidentifiedRequests++;continue;}
+  if(!byHash.has(sha))byHash.set(sha,[]);
+  byHash.get(sha).push(r);
+ }
+ let duplicateRequests=0,reviewedDeclaredHashes=0;
+ for(const [sha256,rs] of byHash){
+  // Prefer a completed local input review, then stable chronological request
+  // order. This is a reference, not an authoritative or independent evaluation.
+  rs.sort((a,b)=>Number(b.state==='verified')-Number(a.state==='verified')||
+   instant(a.acquiredAt)-instant(b.acquiredAt)||a.id.localeCompare(b.id));
+  const reference=rs[0];if(reference.state==='verified')reviewedDeclaredHashes++;
+  for(const r of rs.slice(1)){r.duplicateReference={referenceJobId:reference.id,sha256};duplicateRequests++;}
+ }
+ return {declaredHashes:byHash.size,duplicateRequests,unidentifiedRequests,reviewedDeclaredHashes};
+}
+
 export function reviewCollectionPacket(packet,{consent=false,asOf}={}){
  req(consent===true&&instant(asOf)!==null&&exact(packet,['format','sources','jobs','events'])&&packet.format==='INVESTLAB_COLLECTION_LOCAL_V1'&&Array.isArray(packet.sources)&&packet.sources.length<=500&&Array.isArray(packet.jobs)&&packet.jobs.length<=2000&&Array.isArray(packet.events)&&packet.events.length<=10000,'로컬 자료 이용 확인 및 형식 필요');
  const custom=packet.sources.map(validateSource),ids=new Set(custom.map(s=>s.id));req(ids.size===custom.length,'수집처 ID 중복');
@@ -90,6 +115,7 @@ export function reviewCollectionPacket(packet,{consent=false,asOf}={}){
   const firstSubmittedAt=attemptsForVersion[0]?.at??null;
   return {...j,failureHistory:failureHistory(events),firstSubmittedAt,resubmissions:Math.max(0,attemptsForVersion.length-1),sourceName:s.name,groupId:s.groupId,state,nonpublicationEvidence,eventCount:events.length,eventCounts,attempts:failures,lastAttemptAt:events.at(-1)?.at??null,lastFailureReason:lastFailure?.reason??null,versionRef:version,origin,acquiredAt,manualRequest:needsManual?{requestId:'REQ-'+j.id,sourceUrl:j.sourceUrl,reason:lastFailure?.reason??null}:null,gate,independentlyVerified:false};
  });
+ const fileIdentitySummary=sameFileReferences(results);
  // Residual 93: counts are current supplied records only, not independent acquisitions.
  const recentFrom=instant(asOf)-7*86400000;
  const counts=rs=>{
@@ -109,7 +135,7 @@ export function reviewCollectionPacket(packet,{consent=false,asOf}={}){
  const groups=[...new Set(sources.map(s=>s.groupId))].map(groupId=>({groupId,sourceCount:sources.filter(s=>s.groupId===groupId).length,...counts(results.filter(r=>r.groupId===groupId))}));
  const collectionSummary={asOf,recentFrom:new Date(recentFrom).toISOString(),...counts(results),groups,independentlyVerified:false};
  const missingReports=importantMissingReports(packet,results,asOf);
- return {missingReports,collectionSummary,sources,results,registeredSourceCount:sources.length,registeredGroupCount:new Set(sources.map(s=>s.groupId)).size,registryComplete:false,manualRequests:results.filter(r=>r.manualRequest),localReviewCompleteCount:results.filter(r=>r.state==='verified').length,independentVerifiedCount:0,automaticTransportEnabled:false,notificationEnabled:false,modelEligible:false};
+ return {missingReports,collectionSummary,fileIdentitySummary,sources,results,registeredSourceCount:sources.length,registeredGroupCount:new Set(sources.map(s=>s.groupId)).size,registryComplete:false,manualRequests:results.filter(r=>r.manualRequest),localReviewCompleteCount:results.filter(r=>r.state==='verified').length,independentVerifiedCount:0,automaticTransportEnabled:false,notificationEnabled:false,modelEligible:false};
 }
 
 // Fed local status exchange: a user-supplied observation summary, not a verified acquisition.

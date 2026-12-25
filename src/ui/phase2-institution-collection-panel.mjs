@@ -28,7 +28,7 @@ function show(){
  const r=reviewCollectionPacket(packet,{consent:true,asOf:new Date().toISOString()});
  watchlist.update(r);
  $('icStatus').textContent='등록된 출처 '+r.registeredSourceCount+'개 · 상위 그룹 '+r.registeredGroupCount+'개 · 전체 대상 명단 대조 미완료 · 자동수집 및 알림 미가동';
- line(root,'p','입력 자료 검토 완료 '+r.localReviewCompleteCount+'건 · 독립 검증 0건 · 수동 확보 요청 후보 '+r.manualRequests.length+'건');
+ line(root,'p','입력 자료 검토 완료 '+r.localReviewCompleteCount+'건 (요청 기준) · 독립 검증 0건 · 수동 확보 요청 후보 '+r.manualRequests.length+'건');
  line(root,'p','수집상태 연구 JSON 불러오기에서는 기존 개인 보존 기관 보고서의 출처·판본이 연결된 개인 가설 JSON도 확인할 수 있습니다.');
  if(privateHypotheses&&$('icConsent').checked){
   const box=line(root,'details','');box.id='icPrivateInstitutionHypotheses';box.open=true;
@@ -51,7 +51,22 @@ function show(){
  const sum=r.collectionSummary,summary=line(root,'section','');summary.id='icAcquisitionSummary';
  if($('icConsent').checked){const d=retainedReportIdentitySummary();const n=line(summary,'p','개인 보존 자료 중복 등록 방지: 수신 기록 '+d.receipts+'건 · 서로 다른 지문 '+d.uniqueFiles+'개 · 동일 지문 수신 '+d.duplicateReceipts+'건 · 원래 목록 '+d.originalListNumbers+'개. 원문 수와 독립 평가 건수는 별개입니다.');n.dataset.retainedReportIdentity='true';}
  line(summary,'h3','자료 확보 현황 (입력 기록)');
- line(summary,'p','자동 확보 '+sum.automaticCount+'건 · 수동 확보 '+sum.manualCount+'건 · 최근 7일 신규 '+sum.recentCount+'건 · 검토 대기 '+sum.reviewPendingCount+'건');
+ if($('icConsent').checked&&sum.retainedRequestCount){
+  const f=r.fileIdentitySummary;
+  const identity=line(summary,'p','현재 요청의 선언 지문 '+f.declaredHashes+'개 · 동일 지문 추가 요청 '+f.duplicateRequests+'건 · 지문 미확인 '+f.unidentifiedRequests+'건 · 검토 완료 선언 지문 '+f.reviewedDeclaredHashes+'개. 요청 수와 별도이며 실제 파일·권리·독립 검증은 아님.');
+  identity.dataset.collectionFileIdentity='true';
+  if(f.duplicateRequests){
+   const d=line(summary,'details','');line(d,'summary','동일 지문 요청 재사용 대조');d.dataset.collectionDuplicateReferences='true';
+   line(d,'p','기존 요청 및 이력 보존 · 동일 지문은 별개 자료·평가 근거로 합산하지 않음. 출처와 판본 확인 전 자동 연결·모델 반영 금지.');
+   const byId=new Map(r.results.map(j=>[j.id,j]));
+   for(const x of r.results.filter(x=>x.duplicateReference)){
+    const ref=byId.get(x.duplicateReference.referenceJobId);
+    line(d,'p',x.title+' (REQ-'+x.id+') → '+ref.title+' (REQ-'+ref.id+') · 동일 선언 지문 · 별개 요청 유지');
+   }
+  }
+ }
+
+ line(summary,'p','요청별 자동 확보 '+sum.automaticCount+'건 · 수동 확보 '+sum.manualCount+'건 · 최근 7일 신규 '+sum.recentCount+'건 · 검토 대기 '+sum.reviewPendingCount+'건');
  const recent=line(summary,'p','최근 7일 등록 '+sum.recentSubmissions+'건 중 기존 버전 재제출 '+sum.priorVersionResubmitted+'건 · 같은 요청·버전 최초 등록일로 신규 구분');
  recent.dataset.collectionRecent='true';
  const coverage=line(summary,'p','요청 정의 '+sum.requestCount+'건 · 상태 입력 '+sum.checkedRequestCount+'건 · 현재 보존 버전 '+sum.retainedRequestCount+'건 · 미점검 '+sum.stateCounts['not-checked']+'건');coverage.dataset.collectionCoverage='true';

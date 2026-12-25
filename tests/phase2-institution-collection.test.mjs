@@ -266,3 +266,35 @@ test('23-182 actual retained report receipts canonicalize exact hashes, without 
  assert.deepEqual(retainedReportUrlCandidates(ing.url+'?unverified=1'),[]);
  assert.deepEqual(retainedReportUrlCandidates(null),[]);
 });
+
+test('cross-request imported equal SHA declarations preserve history without counting double evidence',()=>{
+ const hash=HANSUK_REPORT_COMPLETE.files[0].sha256;
+ const other={...job,id:'other',sourceId:'other-source',documentKey:'other-report'};
+ const jobs=[other,job],sources=[source,{...source,id:'other-source',groupId:'other-group'}];
+ const events=[e(25,'manual-submitted','sha256:'+hash),e(26,'verified','sha256:'+hash),{...e(27,'manual-submitted',hash.toUpperCase()),jobId:'other'},{...e(28,'verified',hash.toUpperCase()),jobId:'other'}];
+ const input={format:'INVESTLAB_COLLECTION_LOCAL_V1',sources,jobs,events};
+ const before=JSON.stringify(input);const r=reviewCollectionPacket(input,{consent:true,asOf:'2024-02-01T00:00:00Z'});
+ assert.equal(JSON.stringify(input),before);
+ assert.equal(r.localReviewCompleteCount,2); // request review declarations, not distinct files
+ assert.deepEqual(r.fileIdentitySummary,{declaredHashes:1,duplicateRequests:1,unidentifiedRequests:0,reviewedDeclaredHashes:1});
+ assert.deepEqual(r.results.find(x=>x.id==='other').duplicateReference,{referenceJobId:'job',sha256:hash});
+ assert.equal(r.results.find(x=>x.id==='job').duplicateReference,null);
+ assert.equal(r.collectionSummary.eventCount,4);
+ assert.equal(r.independentVerifiedCount,0);assert.equal(r.modelEligible,false);
+ const reordered=view([...events].reverse(),{sources,jobs:[job,other]});
+ assert.deepEqual(reordered.fileIdentitySummary,r.fileIdentitySummary);
+ assert.deepEqual(reordered.results.find(x=>x.id==='other').duplicateReference,r.results.find(x=>x.id==='other').duplicateReference);
+});
+test('imported SHA reuse distinguishes revisions, unknown labels, future and rejected versions',()=>{
+ const hash=HANSUK_REPORT_COMPLETE.files[0].sha256;
+ const h2=HANSUK_REPORT_COMPLETE.files.find(f=>f.sha256!==hash).sha256;
+ const others=['same','revision','unknown','rejected','future'].map(id=>({...job,id,documentKey:id}));
+ const events=[e(20,'manual-submitted','sha256:'+hash),{...e(21,'manual-submitted',hash),jobId:'same'},{...e(22,'verified',hash),jobId:'same'},
+  {...e(23,'manual-submitted','sha256:'+h2),jobId:'revision'},{...e(24,'manual-submitted','v1'),jobId:'unknown'},
+  {...e(25,'manual-submitted',hash),jobId:'rejected'},{...e(26,'rejected',hash),jobId:'rejected'},
+  {...e(27,'manual-submitted',hash),jobId:'future',at:'2024-02-02T00:00:00Z'}];
+ const r=view(events,{jobs:[job,...others]});
+ assert.deepEqual(r.fileIdentitySummary,{declaredHashes:2,duplicateRequests:1,unidentifiedRequests:1,reviewedDeclaredHashes:1});
+ assert.equal(r.results.find(x=>x.id==='job').duplicateReference.referenceJobId,'same');
+ for(const id of ['same','revision','unknown','rejected','future'])assert.equal(r.results.find(x=>x.id===id).duplicateReference,null);
+});
