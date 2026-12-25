@@ -29,6 +29,13 @@ test('original list import stays separate, exact missing positions and consent c
   assert.equal(await captured.locator('[data-report-acquisition]').count(),26);
   assert.equal(await captured.locator('[data-report-complete=main]').count(),26);
   assert.equal(await captured.locator('[data-report-complete=attachment]').count(),2);
+  assert.equal(await captured.locator('[data-muse-attachment]').count(),20);
+  assert.match(await captured.innerText(),/동일 19개 · ING 46쪽 전체본\/3쪽 요약 별도/);
+  assert.match(await captured.innerText(),/기관 그룹 23개 · 집중 8개/);
+  assert.match(await captured.locator('[data-original-report="13"] [data-muse-attachment]').innerText(),/우선 본편 · 46쪽 PDF/);
+  assert.match(await captured.locator('[data-original-report="17"]').innerText(),/후속 기관 그룹 대조: columbia-threadneedle/);
+  assert.match(await captured.locator('[data-original-report="5"]').innerText(),/Muse 이번 직접 PDF HTTP 403 · 다른 공식 경로 기존 68쪽 PDF 보존/);
+
   assert.match(await captured.innerText(),/요청 목록 26\/26 · 별첨 2 · 원문 파일 28개 개인 보존/);
   assert.match(await captured.innerText(),/별도 골드만삭스 전체 연구 원문 HTTP 503/);
   assert.equal(await captured.locator('[data-report-acquisition=retained-private]').count(),5);

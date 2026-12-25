@@ -105,3 +105,22 @@ test('Hansuk renewed scope retains exact 26 requested originals and 2 attachment
   const a=structuredClone(HANSUK_REPORT_COMPLETE);mutate(a);assert.throws(()=>review(a));
  }
 });
+
+import {HANSUK_REPORT_MUSE} from '../src/analysis/phase2-hansuk-report-muse-20261225.mjs';
+import {reviewMuseReportConfirmation} from '../src/analysis/phase2-institution-muse-confirmation.mjs';
+test('Muse 20 attachments retain 19 exact duplicates, full ING and 23 report groups without altering earlier archive or access failures',()=>{
+ const run=x=>reviewMuseReportConfirmation(x,HANSUK_REPORT_COMPLETE,HANSUK_REPORT_CAPTURE,{consent:true});
+ const r=run(HANSUK_REPORT_MUSE);
+ assert.deepEqual([r.files.length,r.matchedCount,r.differentCount,r.currentMainCount,r.currentAttachmentCount,r.uniqueDocumentFiles,r.groupCount],[20,19,1,26,2,29,23]);
+ assert.equal(r.currentIng.pages,46);assert.equal(r.historicalIng.pages,3);assert.notEqual(r.currentIng.sha256,r.historicalIng.sha256);
+ assert.equal(r.ingFullReport.exactDownloadUrl,null);
+ assert.deepEqual(r.groups.filter(g=>g.groupId==='jpmorgan').map(g=>g.number),[3,10,16]);
+ assert.equal(r.groups.find(g=>g.number===17).groupId,'columbia-threadneedle');
+ assert.equal(r.priorities.length,8);assert.deepEqual(r.priorities.filter(g=>!g.reportNumbers.length).map(g=>g.groupId),['deutsche-bank','citi']);
+ assert.equal(r.additionalProviderIds.length,4);assert.equal(r.additionalResearchCandidates.length,4);
+ assert.deepEqual(r.missing.map(f=>f.number),[2,5]);assert.equal(r.missing[1].reason,'direct-pdf-http-403');
+ assert.ok(!r.sourceRightsVerified&&!r.xOriginalHrefExactVerified&&!r.firstAvailableVerified&&!r.automaticTransportEnabled&&!r.operationalAccepted&&!r.modelEligible);
+ for(const mutate of [x=>x.files.pop(),x=>x.files[0].sha256='0'.repeat(64),x=>x.files.find(f=>f.number===13).pages=3,x=>x.files.find(f=>f.number===17).personalLibraryListed=false,x=>x.missing[1].reason='acquired',x=>x.ingFullReport.exactDownloadUrl='https://example.invalid',x=>x.rightsVerified=true]){
+  const v=structuredClone(HANSUK_REPORT_MUSE);mutate(v);assert.throws(()=>run(v));
+ }
+});

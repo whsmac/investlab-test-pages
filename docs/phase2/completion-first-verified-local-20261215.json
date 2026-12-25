@@ -1,7 +1,7 @@
 {
   "format": "INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1",
   "asOf": "2026-12-25",
-  "verifiedDevHead": "d62cf8a69475329047d2a7799378efe98a005547",
+  "verifiedDevHead": "7eab8489f9b0e5764d37f65fddffd171eb3393c1",
   "baselineTraceBlob": "c41176e221ea01c9652aaf6145fba58e603b1051",
   "baselineTriage": "docs/phase2/completion-first-initial-triage-20261215.csv",
   "verified": [
@@ -18511,6 +18511,61 @@
       "operationalAcceptance": "pending",
       "previousRoute": "B",
       "currentRoute": "A"
+    },
+    {
+      "id": "23-166",
+      "stage": "D4",
+      "original": "기관별 전망 변경 이력 영구 보존",
+      "scope": "기존 23-179 승인 추가형 보존함 및 27-29 승인 FOMC SEP 실제 2026-09-16/12-09 원문 판본 두 건 추가 저장 및 owner SELECT 2/2 exact SHA·원본 JSONB 대조, 기존 12 연구판본 유지. 기존 일반 기관별 로컬 수정이력·계보 및 공식 SEP 2판본 서버 읽기 전용 조회, 기준시각 경계 및 명시 동의, 계정 전환·로그아웃·탭 변경 시 초기화. 기존 RLS·트리거와 저장 구조 재사용, 신규 권한 또는 DDL 없음.",
+      "remaining": [
+        "다른 기관 신규 원문·미확보 자료 및 정기 수집/자동 저장은 별도 승인 및 근거 필요. 실제 사용자 로그인·장기 운영 보존기간/백업 및 운영수용 별도.",
+        "공표 표기와 실측 최초 가용 시각 분리; 예측성과, 실제 투자판단 및 모델 적용 아님."
+      ],
+      "evidence": [
+        {
+          "path": "src/analysis/phase2-sep-revision-archive.mjs",
+          "blob": "f18455b44e81c8293fda5ac448116d5c7f0f3652"
+        },
+        {
+          "path": "src/ui/phase2-sep-revision-history-panel.mjs",
+          "blob": "19bfcb3498c20b33d0ebd01d13c35b746df7314d"
+        },
+        {
+          "path": "src/ui/phase2-sep-revision-server-read.mjs",
+          "blob": "5da89cbaea0a6f68e7b939b0a6e8a32ccf09a573"
+        },
+        {
+          "path": "src/ui/phase2-institution-official-sep-panel.mjs",
+          "blob": "da7e8b29c5039d5f7c81382dd6b6d8b8ec4a2e1e"
+        },
+        {
+          "path": "institution-outlook.html",
+          "blob": "fb5608aa76368c9a766d78d7ace24a710135627e"
+        },
+        {
+          "path": "tests/phase2-approved-revision-sep.test.mjs",
+          "blob": "6118838a3b2db280da558557328878a9a8cf3944"
+        },
+        {
+          "path": "tests/phase2-approved-revision-sep.browser.test.mjs",
+          "blob": "eaa90f171ec1d4345fb1d2e0e1cac17a4e644cb1"
+        },
+        {
+          "path": "docs/phase2/research/candidate-bundle-20261225-sep-revision-archive.md",
+          "blob": "8223d83cb40d22f2b63e323369a5963362e4a513"
+        }
+      ],
+      "ci": {
+        "runId": 51689812709,
+        "jobId": 159785201756,
+        "result": "success",
+        "allJobsSuccess": true,
+        "test": "Exact 7eab8489f9b0e5764d37f65fddffd171eb3393c1; local 128/128; Chromium 175/175, fail 0 skipped 0; Pilot 51689812690 and D5 51689812802 success; actual owner-role archive SQL and retrieval in candidate-bundle-20261225-sep-revision-archive.md."
+      },
+      "developmentCompletion": "verified",
+      "operationalAcceptance": "pending",
+      "previousRoute": "B",
+      "currentRoute": "A"
     }
   ],
   "pending": [
@@ -18543,11 +18598,11 @@
       "superseded": 1,
       "accepted": 0
     },
-    "developmentCompletionVerified": 364,
+    "developmentCompletionVerified": 365,
     "operationalAcceptanceVerified": 0,
     "adjustedTriage": {
-      "A": 361,
-      "B": 85,
+      "A": 362,
+      "B": 84,
       "C": 60,
       "D": 29
     },
