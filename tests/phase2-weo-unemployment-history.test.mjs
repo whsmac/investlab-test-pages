@@ -105,3 +105,39 @@ test('SEP inflation policy outcome vintage cutoff prevents future outcome and co
  assert.equal(historicalSepInflationPolicy('2023-12-14T06:00:00Z').snapshotCount,2);
  assert.throws(()=>historicalSepInflationPolicy('invalid'));
 });
+
+import {reviewSepHistoricalErrorRanges} from '../src/analysis/phase2-sep-historical-error-ranges.mjs';
+test('SEP printed historical RMSE: exact 32 cells and integer tenths, no actual SEP forecast score',()=>{
+ const r=reviewSepHistoricalErrorRanges('2026-12-25T00:00:00Z');
+ assert.equal(r.cellCount,32);
+ assert.deepEqual(r.editions.map(e=>e.widths.map(m=>m.rows.map(x=>x.halfWidthTenths))),[
+  [[14,18,21,23],[5,13,19,21],[10,17,18,17],[5,17,23,28]],
+  [[9,18,21,23],[2,11,16,20],[3,15,15,17],[1,13,20,23]]
+ ]);
+ assert.deepEqual(r.comparisons.map(m=>m.rows.map(x=>x.differenceTenths)),[[-5,0,0,0],[-3,-2,-3,-1],[-7,-2,-3,0],[-4,-4,-3,-5]]);
+ assert.deepEqual(r.comparisons.map(m=>m.id),['real_gdp','unemployment','consumer_prices_cpi','short_term_rates']);
+ assert.ok(r.editions.every(e=>e.pdfUrl.endsWith('#page=16')&&e.pdfSha256.length===64));
+ for(const key of ['seasonsComparableAsAccuracy','individualAccuracyVerified','firstAvailableVerified','actualOutcomeVerified','modelEligible','alertEligible'])assert.equal(r[key],false);
+ assert.equal(r.conditionalCoveragePercent,70);
+});
+test('SEP table 2 uses only conservative edition cutoffs; absent later vintage never confused with zero',()=>{
+ assert.equal(reviewSepHistoricalErrorRanges('2026-09-17T05:59:59Z').cellCount,0);
+ const first=reviewSepHistoricalErrorRanges('2026-09-17T06:00:00Z');
+ assert.equal(first.cellCount,16);assert.ok(first.comparisons.every(m=>m.rows.every(row=>row.differenceTenths===null&&row.cells.length===1)));
+ assert.equal(reviewSepHistoricalErrorRanges('2026-12-10T05:59:59Z').cellCount,16);
+ assert.equal(reviewSepHistoricalErrorRanges('2026-12-10T06:00:00Z').cellCount,32);
+ assert.throws(()=>reviewSepHistoricalErrorRanges('2026-02-30T00:00:00Z'));
+ assert.throws(()=>reviewSepHistoricalErrorRanges(''));
+});
+test('SEP figure 4.A–C actual plotted count integrity and prior outline match; no lookahead',()=>{
+ const r=reviewSepHistoricalErrorRanges('2026-12-10T06:00:00Z');
+ assert.equal(r.priorDistributionMatched,true);
+ assert.deepEqual(r.riskAssessments.map(e=>e.rows.map(m=>[m.uncertainty,m.risks])),[
+  [[[0,10,8],[0,13,5]],[[1,10,7],[1,17,0]],[[0,1,17],[0,1,17]]],
+  [[[1,9,8],[0,13,5]],[[1,10,7],[1,16,1]],[[1,1,16],[1,0,17]]]
+ ]);
+ assert.ok(r.riskAssessments.every(e=>e.rows.every(m=>m.participants===18&&m.pdfUrl.endsWith('#page='+m.sourcePage))));
+ const old=reviewSepHistoricalErrorRanges('2026-12-10T05:59:59Z');
+ assert.equal(old.priorDistributionMatched,false);assert.equal(old.riskAssessments.length,1);
+ assert.equal(old.riskAssessments[0].date,'2026-09-16');
+});

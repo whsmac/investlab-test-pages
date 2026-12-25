@@ -1,3 +1,4 @@
+import {renderSepHistoricalErrorRanges} from './phase2-sep-historical-error-ranges-panel.mjs';
 import {renderSepInflationPolicy} from './phase2-sep-inflation-policy-panel.mjs';
 import {renderInvestmentVintageStudy} from './phase2-weo-investment-vintage-panel.mjs';
 import {historicalInstitutionGdp} from '../analysis/phase2-institution-gdp-history.mjs';
@@ -72,6 +73,7 @@ export function mountOfficialSep(tab,anchor){
     }
     add(g,'p','오차=전망−연준 후속 발표값. IMF 과거 값의 수정 이력과 대조하며 원통계의 최초 발표값·독립 성과 검증·자체 전망 발행/모델 반영은 별개입니다.');
     renderSepInflationPolicy(root,cutoff.value.trim());
+    renderSepHistoricalErrorRanges(root,cutoff.value.trim());
     renderInvestmentVintageStudy(root,cutoff.value.trim());
     return;
    }
