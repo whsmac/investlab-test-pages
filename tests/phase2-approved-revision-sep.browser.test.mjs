@@ -44,11 +44,11 @@ test('approved official SEP comparison and collection, cutoff and private archiv
  }}finally{await browser.close();}
 });
 
-import {buildEventRevisionArchive} from '../src/analysis/phase2-event-revision-archive.mjs';
-test('23-47 default archive on a fresh page preserves all earlier research, rejects a truncated first read and clears on logout',async()=>{
- const packet=JSON.parse(await readFile(path.resolve(root,'docs/phase2/research/policy-alternatives-notebook-20261223.json'),'utf8'));
- const approved=await buildEventRevisionArchive(packet,{consent:true,asOf:'2026-12-25T00:00:00Z'});
- const rows=revisionInsertRows(approved.rows,'owner','policy-alternatives-20261223');
+import {createAnalysisEdits} from '../scripts/build-policy-archive-analysis-editions.mjs';
+import {ANALYSIS_EDITIONS_RECORDED_AT} from '../src/analysis/phase2-event-archive-preservation.mjs';
+test('23-47 and 23-36 default archive on a fresh page retains actual original and analysis editions, rejects an old valid prefix and clears on logout',async()=>{
+ const approved=await createAnalysisEdits(ANALYSIS_EDITIONS_RECORDED_AT);
+ const rows=approved.rows.map(r=>({...r,user_id:'owner'}));
  const browser=await chromium.launch();
  try{
   const c=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});try{
@@ -67,17 +67,18 @@ test('23-47 default archive on a fresh page preserves all earlier research, reje
      from(table){const filters={};return {select(){return this;},eq(k,v){filters[k]=v;return this;},order(){return this;},async limit(n){
       if(table==='investlab_phase2_pilot_owner'&&filters.user_id==='owner'&&n===2)return {data:[{user_id:'owner'}]};
       if(table!=='investlab_phase2_event_revision_archive'||filters.user_id!=='owner'||filters.archive_id!=='policy-alternatives-20261223'||n!==501)throw Error('unexpected query');
-      window.__archiveReads++;return {data:window.__archiveTruncated?rows.slice(0,11):rows};
+      window.__archiveReads++;return {data:window.__archiveTruncated?rows.slice(0,12):rows};
      },insert(){window.__archiveWrites++;throw Error('unexpected write');}};}})};
    },{rows});
    const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));p.on('console',msg=>{if(msg.text().includes('Content Security Policy'))violations.push(msg.text());});await p.goto(origin+'/market-inflection-research.html');
    await p.locator('#evtTab2').click();await p.locator('#nbStudy > details > summary').click();await p.locator('#nbConsent').check();
    const panel=p.locator('#nbServerArchive');await panel.locator('summary').click();const allow=panel.locator('input[type=checkbox]'),read=panel.getByRole('button',{name:'보관함 조회'});
    assert.equal(await p.evaluate(()=>window.__archiveReads),0);assert.equal(sdkLoads,0);await allow.check();await read.click();await panel.getByText(/처리 보류/).waitFor();assert.equal(sdkLoads,1,'approved SDK must load under the actual page CSP');assert.equal(await p.evaluate(()=>window.__archiveReads),1,'must reject after an actual truncated archive read, not a blocked SDK');assert.equal(await panel.locator('#nbStoredResearchCoverage').isHidden(),true);assert.equal(await panel.getByRole('button',{name:'빈 연구노트로 복원'}).isDisabled(),true);
-   await p.evaluate(()=>window.__archiveTruncated=false);await read.click();await panel.getByText(/보존 판본 12개/).waitFor({timeout:10000});assert.equal(await p.evaluate(()=>window.__archiveReads),2);
-   assert.match(await panel.locator('#nbStoredResearchCoverage').innerText(),/보존 연구 6건 · 전체 판본 12개 복원 대상.*기존 12판본 독립 기준점 확인/s);
-   const restore=panel.getByRole('button',{name:'빈 연구노트로 복원'});assert.equal(await restore.isDisabled(),false);await restore.click();await panel.getByText(/복원 완료/).waitFor({timeout:10000});assert.equal(await p.evaluate(()=>window.__archiveReads),3);assert.match(await p.locator('#nbSummary').innerText(),/연구 6건.*변경 12개/);
-   await p.evaluate(()=>window.__archiveAuth('SIGNED_OUT',null));assert.equal(await allow.isChecked(),false);assert.equal(await panel.locator('#nbStoredResearchCoverage').isHidden(),true);assert.equal(await read.isDisabled(),true);assert.equal(await p.evaluate(()=>window.__archiveWrites),0);
+   await p.evaluate(()=>window.__archiveTruncated=false);await read.click();await panel.getByText(/보존 판본 18개/).waitFor({timeout:10000});assert.equal(await p.evaluate(()=>window.__archiveReads),2);
+   assert.match(await panel.locator('#nbStoredResearchCoverage').innerText(),/보존 연구 6건 · 전체 판본 18개 복원 대상.*기존 18판본 독립 기준점 확인/s);
+   assert.match(await panel.locator('#nbStoredResearchContent').innerText(),/출처 판본 4개 · 자료\/사실 선언 6건 · 분석 기록 6건 · 가설 선언 24건 · 검증결과 선언 24건/);
+   const restore=panel.getByRole('button',{name:'빈 연구노트로 복원'});assert.equal(await restore.isDisabled(),false);await restore.click();await panel.getByText(/복원 완료/).waitFor({timeout:10000});assert.equal(await p.evaluate(()=>window.__archiveReads),3);assert.match(await p.locator('#nbSummary').innerText(),/연구 6건.*변경 18개/);
+   await p.evaluate(()=>window.__archiveAuth('SIGNED_OUT',null));assert.equal(await allow.isChecked(),false);assert.equal(await panel.locator('#nbStoredResearchCoverage').isHidden(),true);assert.equal(await panel.locator('#nbStoredResearchContent').isHidden(),true);assert.equal(await read.isDisabled(),true);assert.equal(await p.evaluate(()=>window.__archiveWrites),0);
    assert.deepEqual(errors,[]);assert.deepEqual(outside,[]);assert.deepEqual(violations,[]);
   }finally{await c.close();}
  }finally{await browser.close();}

@@ -16,16 +16,20 @@ export function mountEventRevisionStore(anchor,{getPacket,restorePacket,localCon
  for(const b of [read,save,restore])b.type='button';
  const status=add(box,'p','서버 미연결');status.setAttribute('role','status');
  const coverage=add(box,'p');coverage.hidden=true;coverage.id='nbStoredResearchCoverage';
+ const content=add(box,'p');content.hidden=true;content.id='nbStoredResearchContent';
  let serial=0,known=undefined,busy=false,subscription=null;
  const allowed=()=>box.open&&box.closest('#nbStudy')?.querySelector(':scope > details')?.open&&consent.checked&&localConsent()&&/^[a-z0-9][a-z0-9_-]{0,79}$/.test(archive.value);
  function controls(){read.disabled=!allowed()||busy;save.disabled=!allowed()||busy||known===undefined;restore.disabled=!allowed()||busy||!known;}
- function clearCoverage(){coverage.textContent='';coverage.hidden=true;}
+ function clearCoverage(){coverage.textContent='';coverage.hidden=true;content.textContent='';content.hidden=true;}
  function renderCoverage(){
   clearCoverage();if(!known||!allowed())return;
   try{
    const r=summarizeStoredResearchCoverage(known.packet,getAnchors(),{consent:true,asOf:new Date().toISOString()});
-   coverage.textContent='보존 연구 '+r.caseCount+'건 · 전체 판본 '+r.revisionCount+'개 복원 대상 · '+(r.bounds.length?'역사 '+r.historicalCount+'건 / 최근 '+r.recentCount+'건 / 미분류 '+r.unclassifiedCount+'건':'역사·최근 분류 기준 미연결')+' · '+(existingResearchCheckpoint(archive.value)?'기존 12판본 독립 기준점 확인':'별도 독립 기준점 미등록')+' · 조회기간 변경으로 판본을 제거하지 않음';
+   coverage.textContent='보존 연구 '+r.caseCount+'건 · 전체 판본 '+r.revisionCount+'개 복원 대상 · '+(r.bounds.length?'역사 '+r.historicalCount+'건 / 최근 '+r.recentCount+'건 / 미분류 '+r.unclassifiedCount+'건':'역사·최근 분류 기준 미연결')+' · '+(existingResearchCheckpoint(archive.value)?'기존 '+existingResearchCheckpoint(archive.value).count+'판본 독립 기준점 확인':'별도 독립 기준점 미등록')+' · 조회기간 변경으로 판본을 제거하지 않음';
    coverage.hidden=false;
+   const c=r.content;
+   content.textContent='출처 판본 '+c.sourceEditions+'개 · 자료/사실 선언 '+c.declaredFacts+'건 · 분석 기록 '+c.recordedAnalysisNotes+'건 · 가설 선언 '+c.declaredHypotheses+'건 · 검증결과 선언 '+c.declaredVerificationResults+'건 · 의견 '+c.declaredOpinions+'건 · 미분류 '+c.unclassifiedClaims+'건 · 심층연구 연결 '+c.processEditions+'판본 · 후속 관측 '+c.followupEditions+'판본 · 원본 첨부 및 실제 검증 여부 별도';
+   content.hidden=false;
   }catch{coverage.textContent='전체 판본 보존 · 역사 분류 기준 확인 필요';coverage.hidden=false;}
  }
  function reset(){++serial;known=undefined;busy=false;subscription?.unsubscribe();subscription=null;clearCoverage();status.textContent='서버 미연결';controls();}

@@ -83,11 +83,11 @@ test('SEP read only exact owner and archive; rejects missing, extra, stale, anon
  assert.equal(queried,4);
 });
 
-import {existingResearchCheckpoint,APPROVED_EXISTING_RESEARCH_ARCHIVE,EXISTING_RESEARCH_CHECKPOINT,summarizeStoredResearchCoverage} from '../src/analysis/phase2-event-archive-preservation.mjs';
+import {existingResearchCheckpoint,APPROVED_EXISTING_RESEARCH_ARCHIVE,EXISTING_RESEARCH_CHECKPOINT,CURRENT_RESEARCH_CHECKPOINT,ANALYSIS_EDITIONS_RECORDED_AT,summarizeStoredResearchCoverage} from '../src/analysis/phase2-event-archive-preservation.mjs';
 test('23-47 established outside-window research is retained in full with the independently recorded default archive checkpoint',async()=>{
  const original=structuredClone(packet),a=await buildEventRevisionArchive(packet,opts);
  assert.deepEqual(a.checkpoint,EXISTING_RESEARCH_CHECKPOINT);
- assert.equal(existingResearchCheckpoint(APPROVED_EXISTING_RESEARCH_ARCHIVE),EXISTING_RESEARCH_CHECKPOINT);
+ assert.equal(existingResearchCheckpoint(APPROVED_EXISTING_RESEARCH_ARCHIVE),CURRENT_RESEARCH_CHECKPOINT);
  assert.equal(existingResearchCheckpoint('other-archive'),undefined);
  const rows=revisionInsertRows(a.rows,owner,id);
  const anchors=through=>['NDX','SPX'].map(ticker=>({ticker,through}));
@@ -100,10 +100,10 @@ test('23-47 established outside-window research is retained in full with the ind
  }
  assert.deepEqual(packet,original);
  const {state,store}=mock();state.rows=rows;
- const first=await store.read(id,{...opts,checkpoint:existingResearchCheckpoint(id)});assert.deepEqual(first.packet,original);assert.equal(first.retainedPrefixComplete,true);
+ const first=await store.read(id,{...opts,checkpoint:EXISTING_RESEARCH_CHECKPOINT});assert.deepEqual(first.packet,original);assert.equal(first.retainedPrefixComplete,true);
  // Simulate a new page: only the separately recorded default anchor is known.
- state.rows=rows.slice(0,11);await assert.rejects(store.read(id,{...opts,checkpoint:existingResearchCheckpoint(id)}));
- state.rows=[];await assert.rejects(store.read(id,{...opts,checkpoint:existingResearchCheckpoint(id)}));assert.equal(state.writes,0);
+ state.rows=rows.slice(0,11);await assert.rejects(store.read(id,{...opts,checkpoint:EXISTING_RESEARCH_CHECKPOINT}));
+ state.rows=[];await assert.rejects(store.read(id,{...opts,checkpoint:EXISTING_RESEARCH_CHECKPOINT}));assert.equal(state.writes,0);
 });
 
 test('approved event archive CSP pins only the existing TEST host and SDK, with no general network or script permission',()=>{
@@ -115,4 +115,26 @@ test('approved event archive CSP pins only the existing TEST host and SDK, with 
  assert.deepEqual(rules['script-src'],["'self'",'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0']);
  assert.deepEqual(rules['connect-src'],["'self'",'https://gopofxyezhwpfxbecrxd.supabase.co']);
  assert.deepEqual(rules['base-uri'],["'none'"]);assert.deepEqual(rules['form-action'],["'none'"]);
+});
+
+import {createAnalysisEdits} from '../scripts/build-policy-archive-analysis-editions.mjs';
+test('23-36 actual 6 analysis editions extend the independent 12 baseline to 18, alongside declared sources, hypotheses and validation results',async()=>{
+ const a=await createAnalysisEdits(ANALYSIS_EDITIONS_RECORDED_AT),clock={consent:true,asOf:ANALYSIS_EDITIONS_RECORDED_AT};
+ assert.deepEqual(a.priorCheckpoint,EXISTING_RESEARCH_CHECKPOINT);
+ assert.deepEqual(a.checkpoint,CURRENT_RESEARCH_CHECKPOINT);
+ assert.deepEqual(a.packet.entries.slice(0,12),packet.entries);
+ const rows=a.rows.map(r=>({...r,user_id:owner})),{state,store}=mock();
+ state.rows=rows.slice(0,12);
+ await assert.rejects(store.read(id,{...clock,checkpoint:existingResearchCheckpoint(id)}));
+ state.rows=rows.slice(0,17);
+ await assert.rejects(store.read(id,{...clock,checkpoint:existingResearchCheckpoint(id)}));
+ state.rows=rows;
+ const read=await store.read(id,{...clock,checkpoint:existingResearchCheckpoint(id)});
+ assert.deepEqual(read.packet,a.packet);assert.equal(read.retainedPrefixComplete,true);assert.equal(state.writes,0);
+ const report=summarizeStoredResearchCoverage(read.packet,['NDX','SPX'].map(ticker=>({ticker,through:'2026-12-23'})),clock);
+ assert.deepEqual([report.caseCount,report.revisionCount,report.historicalCount],[6,18,6]);
+ assert.deepEqual([report.content.sourceEditions,report.content.evidenceEntries,report.content.declaredFacts,report.content.recordedAnalysisNotes,report.content.declaredHypotheses,report.content.declaredVerificationResults],[4,54,6,6,24,24]);
+ assert.equal(report.content.rawOriginalsVerified,false);assert.equal(report.content.sourceVerified,false);
+ assert.equal(report.content.processEditions,0);assert.equal(report.content.followupEditions,0);assert.equal(report.content.attachmentNotes,0);
+ assert.equal(a.packet.entries.slice(12).every(e=>e.noteRef.kind==='analysis-opinion'&&e.noteRef.text.includes('5관측일 후')&&e.noteRef.text.includes('20관측일 후')&&e.noteRef.text.includes('판단 보류')),true);
 });
