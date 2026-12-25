@@ -1,4 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {readFile} from 'node:fs/promises';import path from 'node:path';import {chromium} from 'playwright';
+import {HANSUK_REPORT_COMPLETE} from '../src/analysis/phase2-hansuk-report-complete-20261225.mjs';
 const source={id:'fixture',groupId:'fixture-group',name:'PRIVATE_SYNTHETIC_COLLECTION',sourceUrl:'https://example.org/',cadence:'weekly',rights:'authorized',route:'official-feed',permissionRef:'synthetic permission',paid:false,paidApproved:false};
 const job={id:'job',sourceId:'fixture',documentKey:'report-v1',title:'PRIVATE_SYNTHETIC_REPORT',publishedAt:null,sourceUrl:'https://example.org/report',needed:'PDF',purpose:'market research',priority:'high'};
 const event=n=>({id:'e'+n,jobId:'job',at:'2024-01-0'+n+'T00:00:00Z',kind:'transient-failure',reason:'synthetic failure',versionRef:null});
@@ -34,7 +35,11 @@ test('collection view clears local input but preserves public registry, blocks d
  await p.getByText(/최근 7일 등록 1건 중 기존 버전 재제출 1건/).waitFor();
  assert.match(await p.locator('#icAcquisitionSummary').innerText(),/최근 7일 신규 0건/);
  await p.locator('#institutionCollectionReview > details > summary').click();assert.match(await p.locator('#icResults').textContent(),/PRIVATE_SYNTHETIC_REPORT/);await p.locator('#institutionCollectionReview > details > summary').click();
- await p.locator('#institutionTab').selectOption('comparison');await p.locator('#institutionTab').selectOption('collection');await clean();
+ const hypothesis={format:'INVESTLAB_PRIVATE_INSTITUTION_HYPOTHESIS_V1',purpose:'personal-research-only',reviewedDate:'2026-12-25',records:[{number:1,sha256:HANSUK_REPORT_COMPLETE.files.find(f=>f.number===1&&f.part==='main').sha256,pages:[2,3],methodBasis:'explicit-process',methodNote:'PRIVATE_SYNTHETIC_METHOD',sourceThesis:'PRIVATE_SYNTHETIC_THESIS',proposedTest:'PRIVATE_SYNTHETIC_TEST',counterEvidence:'PRIVATE_SYNTHETIC_COUNTER'}]};
+ await p.locator('#icFile').setInputFiles({name:'hypothesis.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(hypothesis))});
+ const hb=p.locator('#icPrivateInstitutionHypotheses');await hb.waitFor({state:'attached'});assert.match(await hb.textContent(),/PRIVATE_SYNTHETIC_THESIS/);assert.match(await hb.textContent(),/반증 시험 미실행/);
+ await p.locator('#institutionTab').selectOption('comparison');await p.locator('#institutionTab').selectOption('collection');await clean();assert.equal(await hb.count(),0);
+ await p.locator('#icConsent').check();await p.locator('#icFile').setInputFiles({name:'hypothesis.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(hypothesis))});await hb.waitFor({state:'attached'});await p.locator('#icConsent').uncheck();assert.equal(await hb.count(),0);await clean();
  await p.locator('#icConsent').check();await p.locator('#icFile').setInputFiles({name:'invalid.json',mimeType:'application/json',buffer:Buffer.from([0x7b,0x22,0xff,0x22,0x3a,0x31,0x7d])});await p.waitForFunction(()=>document.getElementById('icStatus').textContent.includes('등록 보류'));
  await p.evaluate(()=>{const original=File.prototype.arrayBuffer;window.restoreCollectionFixture=()=>{File.prototype.arrayBuffer=original;};File.prototype.arrayBuffer=function(){const f=this;return new Promise((resolve,reject)=>{window.releaseCollectionFixture=()=>original.call(f).then(resolve,reject);});};});await load();await p.waitForFunction(()=>typeof window.releaseCollectionFixture==='function');
  await p.evaluate(()=>{const s=document.getElementById('institutionCollectionReview');s.hidden=true;s.hidden=false;});await p.evaluate(async()=>{await window.releaseCollectionFixture();window.restoreCollectionFixture();await new Promise(r=>setTimeout(r,0));});await clean();
