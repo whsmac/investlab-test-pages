@@ -58,3 +58,12 @@ test('23-192 source, exact verified extract, calculations and each monthly requi
  assert.throws(()=>links('23-192',altered));
  assert.throws(()=>links('23-999'));
 });
+
+import {matchesCompletionSourceReference} from '../scripts/audit-phase2-requirements.mjs';
+test('frozen 23-36 source locator is accepted without altering source path or relaxing unrelated reference checks',()=>{
+ const path='docs/phase2/requirements/source-23-1-36-response.txt';
+ assert.equal(matchesCompletionSourceReference(path+' (468~503줄 번호표 및 본문 상세조건)',path),true);
+ assert.equal(matchesCompletionSourceReference('원문 대조 근거(구현 검증 아님): '+path,path),true);
+ assert.equal(matchesCompletionSourceReference(path,path),true);
+ for(const invalid of [path+'.fake',path+' (미확인)',path+' (468~503줄 번호표 및 본문 상세조건) extra','전체 승인 근거(구현 검증 아님): '+path,path.replace('1-36','1-35')+' (468~503줄 번호표 및 본문 상세조건)'])assert.equal(matchesCompletionSourceReference(invalid,path),false);
+});

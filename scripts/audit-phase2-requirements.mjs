@@ -45,6 +45,13 @@ export function auditRequirements(trace,mapping,{exists=()=>true}={}){
 }
 
  // Completion overlay: reconcile counts to individual IDs, never infer actual functional acceptance.
+// A frozen source reference can include its original numbered-line locator. Match the exact
+// path and only the recognized locator syntax; do not permit a different filename or arbitrary suffix.
+export function matchesCompletionSourceReference(ref,path){
+ if(typeof ref!=='string'||typeof path!=='string')return false;
+ if(ref===path||ref==='원문 대조 근거(구현 검증 아님): '+path)return true;
+ return ref.startsWith(path+' ')&&/^\(\d+~\d+줄 번호표 및 본문 상세조건\)$/.test(ref.slice(path.length+1));
+}
 export function auditCompletionLedger(trace,triage,ledger){
  const t=parseQuotedCsv(trace),u=parseQuotedCsv(triage),issues=[],rows=t.slice(1),partial=new Set(rows.filter(r=>r[7]==='부분 구현').map(r=>r[0])),ids=new Set(rows.map(r=>r[0]));
  if(t[0]?.[0]!=='수정번호'||u[0]?.[0]!=='requirement_id'||u[0]?.[2]!=='provisional_route'||ledger?.format!=='INVESTLAB_COMPLETION_FIRST_VERIFIED_LOCAL_V1'||!Array.isArray(ledger.verified)||!Array.isArray(ledger.verifiedSubcriteria))throw Error('completion ledger schema');
@@ -64,7 +71,7 @@ export function auditCompletionLedger(trace,triage,ledger){
   // row only with explicit original-source/criterion confirmation and real evidence.
   const fromUnconfirmed=!!prior&&e.previousRoute==='unconfirmed'&&e.original===prior[2]&&
    c?.criterion===prior[8]&&typeof c.path==='string'&&/^docs\/phase2\/requirements\/source-[a-zA-Z0-9-]+\.(?:md|txt)$/.test(c.path)&&
-   prior[10].split(';').some(x=>{const ref=x.trim();return ref===c.path||ref==='원문 대조 근거(구현 검증 아님): '+c.path;})&&
+   prior[10].split(';').some(x=>matchesCompletionSourceReference(x.trim(),c.path))&&
    /^[a-f0-9]{40}$/.test(c.commit)&&/^[a-f0-9]{40}$/.test(c.blob)&&
    typeof c.actualEvidence==='string'&&c.actualEvidence.startsWith('docs/phase2/research/')&&
    !c.actualEvidence.split('/').includes('..')&&c.readOnly===true;
