@@ -49,7 +49,7 @@ export function auditRequirements(trace,mapping,{exists=()=>true}={}){
 // path and only the recognized locator syntax; do not permit a different filename or arbitrary suffix.
 export function matchesCompletionSourceReference(ref,path){
  if(typeof ref!=='string'||typeof path!=='string')return false;
- if(ref===path||ref==='원문 대조 근거(구현 검증 아님): '+path)return true;
+ if(ref===path||ref==='원문 대조 근거(구현 검증 아님): '+path||ref==='번호별 상세 원문 대조 근거(구현 검증 아님): '+path)return true;
  return ref.startsWith(path+' ')&&/^\(\d+~\d+줄 번호표 및 본문 상세조건\)$/.test(ref.slice(path.length+1));
 }
 export function auditCompletionLedger(trace,triage,ledger){

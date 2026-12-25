@@ -67,3 +67,21 @@ test('frozen 23-36 source locator is accepted without altering source path or re
  assert.equal(matchesCompletionSourceReference(path,path),true);
  for(const invalid of [path+'.fake',path+' (미확인)',path+' (468~503줄 번호표 및 본문 상세조건) extra','전체 승인 근거(구현 검증 아님): '+path,path.replace('1-36','1-35')+' (468~503줄 번호표 및 본문 상세조건)'])assert.equal(matchesCompletionSourceReference(invalid,path),false);
 });
+
+import {auditCompletionLedger} from '../scripts/audit-phase2-requirements.mjs';
+test('23-171 numbered detailed source reference matches exact archived path only',()=>{
+ const path='docs/phase2/requirements/source-23-163-174-response.md';
+ const prefix='번호별 상세 원문 대조 근거(구현 검증 아님): ';
+ assert.equal(matchesCompletionSourceReference(prefix+path,path),true);
+ for(const bad of [prefix+path+'.fake',prefix+path+' extra',prefix+path.replace('163','162'),'유사 '+prefix+path,'전체 승인 근거(구현 검증 아님): '+path])assert.equal(matchesCompletionSourceReference(bad,path),false);
+});
+test('actual frozen 587-row completion ledger reconciles all verified overlays, including numbered source references',()=>{
+ const read=p=>readFileSync(new URL('../docs/phase2/'+p,import.meta.url),'utf8');
+ const ledger=JSON.parse(read('completion-first-verified-local-20261215.json'));
+ const review=auditCompletionLedger(read('requirements-traceability.csv'),read('completion-first-initial-triage-20261215.csv'),ledger);
+ assert.deepEqual(review.issues,[]);
+ assert.equal(review.canonical.total,587);
+ assert.equal(review.developmentCompletionVerified,ledger.counts.developmentCompletionVerified);
+ assert.equal(review.verifiedFromUnconfirmed,ledger.counts.verifiedFromUnconfirmed);
+ assert.equal(review.operationalAcceptanceVerified,0);
+});
