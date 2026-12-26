@@ -70,3 +70,24 @@ test('range samples render distinct upper/lower marks without interpolation and 
   for(const n of multi)for(const val of Object.values(n.attrs))assert.doesNotMatch(val,/NaN|Infinity/);
  }finally{globalThis.document=prior;}
 });
+
+test('group tiles present both structured changes without aggregation, stale/partial/forecast cannot be a current comparison',async()=>{
+ const {groupChanges}=await import('../src/market/phase15-analytics.mjs');
+ const {renderGroupChanges}=await import('../src/ui/phase15-overview-ui.mjs');
+ const range={...byId.get('fed_target_range'),status:'정상',effectiveCoverage:{start:'2026-01-01',end:'2026-12-15',complete:true},rows:[{date:'2026-06-15',value:{lower:2.25,upper:2.5}},{date:'2026-12-15',value:{lower:2.5,upper:3}}]};
+ const multi={...byId.get(id),status:'정상',rows:[{date:'2026-03-31',value:{growth:10,margin:15},basis:'fixture'},{date:'2026-06-30',value:{growth:11,margin:16},basis:'fixture'},{date:'2026-09-30',value:{growth:13,margin:14},basis:'fixture'}]};
+ const items=new Map([[range.id,range],[multi.id,multi]]);
+ const tiles=groupChanges(items,'6m').flatMap(g=>g.tiles);
+ assert.deepEqual(tiles.find(t=>t.id===range.id).changes,[{label:'하한',value:25,unit:'bp'},{label:'상한',value:50,unit:'bp'}]);
+ assert.deepEqual(tiles.find(t=>t.id===multi.id).changes,[{label:'성장률',value:3,unit:'%p'},{label:'이익률',value:-1,unit:'%p'}]);
+ assert.ok(tiles.every(t=>t.direction==='unknown'&&t.change===null));
+ const stale={...multi,status:'지연'},incomplete={...range,effectiveCoverage:{complete:false}};
+ assert.ok(groupChanges(new Map([[range.id,incomplete],[multi.id,stale]]),'6m').flatMap(g=>g.tiles).every(t=>t.changes===null));
+ const prior=globalThis.document;globalThis.document={createElement:t=>new Node(t)};
+ try{
+  const root=new Node('root');root.replaceChildren=(...v)=>root.children=v;
+  renderGroupChanges(root,items,'6m');const all=flatten(root);
+  assert.ok(all.some(n=>n.textContent==='하한 +25 bp · 상한 +50 bp'));
+  assert.ok(all.some(n=>n.textContent==='성장률 +3 %p · 이익률 -1 %p'));
+ }finally{globalThis.document=prior;}
+});

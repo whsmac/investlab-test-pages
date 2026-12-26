@@ -202,5 +202,10 @@ $('m2PrivateRead').onclick=async()=>{
 $('m2PrivateClear').onclick=()=>clearPrivateM2();
 window.addEventListener('storage',event=>{if(event.key===null||[AUTH_STORAGE,CONFIG_STORAGE].includes(event.key)){watchDraft.clear('연결 상태 변경 · 임시 목록 삭제');clearPrivateM2('연결 상태 변경 · 본인 자료 해제');}});
 window.addEventListener('pagehide',()=>{watchDraft.clear();clearPrivateM2();});
-// Clear current-tab personal draft on backgrounding; do not persist or query on visibility changes.
-document.addEventListener?.('visibilitychange',()=>{if(document.hidden)watchDraft.clear('탭 이탈 · 임시 목록 삭제');});
+// Personal data is current-tab only. Backgrounding cancels even a pending explicit read.
+document.addEventListener?.('visibilitychange',()=>{
+ if(document.hidden){
+  watchDraft.clear('탭 이탈 · 임시 목록 삭제');
+  if(privateItems.size||$('m2PrivateRead').disabled)clearPrivateM2('탭 이탈 · 본인 보관 자료 해제');
+ }
+});

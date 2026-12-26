@@ -29,7 +29,9 @@ export function closeBriefing(items){
 export function groupChanges(items,p){
  return GROUPS.map(([id,label])=>({id,label,tiles:[...items.values()].filter(x=>x.group===id).map(x=>{
   const v=periodView(x,x.rows,p),change=x.status==='정상'&&v.change?{...v.change,unit:v.change.unit==='금액'?x.unit:v.change.unit}:null;
-  return {id:x.id,label:x.label,change,flow:x.status==='정상'?v.flow||null:null,asOf:v.latest?(x.datePrecision==='month'?v.latest.date.slice(0,7):v.latest.date):null,baseline:v.baseline?(x.datePrecision==='month'?v.baseline.slice(0,7):v.baseline):null,status:x.status==='정상'?v.status:x.status,
+  const fields=x.kind==='range'?[['lower','하한'],['upper','상한']]:x.kind==='multi'?[['growth','성장률'],['margin','이익률']]:[];
+  const changes=x.status==='정상'&&fields.length&&v.changes&&fields.every(([k])=>good(v.changes[k]?.value))?fields.map(([k,label])=>({label,...v.changes[k]})):null;
+  return {id:x.id,label:x.label,change,changes,flow:x.status==='정상'?v.flow||null:null,asOf:v.latest?(x.datePrecision==='month'?v.latest.date.slice(0,7):v.latest.date):null,baseline:v.baseline?(x.datePrecision==='month'?v.baseline.slice(0,7):v.baseline):null,status:x.status==='정상'?v.status:x.status,
    direction:!change?'unknown':change.value>0?'up':change.value<0?'down':'flat'};
  })}));
 }

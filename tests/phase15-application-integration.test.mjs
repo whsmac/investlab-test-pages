@@ -3,6 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {AUTH_STORAGE,CONFIG_STORAGE} from '../src/market/phase15-private-m2.mjs';
 import {PENDING_OFFICIAL_IDS} from '../src/market/phase15-collection-policy.mjs';
 
 class Node{
@@ -47,7 +48,7 @@ const fixtures={
 };
 test('whole 1.5 module initial/refresh/period interactions, exact read-only fixture routes, no-auth fail closed',async()=>{
  const root=new Node('body');for(const m of html.matchAll(/id="([^"]+)"/g)){const n=new Node('fixture-container');n.id=m[1];root.append(n);}
- const document={body:root,createElement:t=>new Node(t),createElementNS:(_,t)=>new Node(t),getElementById:id=>by(root,n=>n.id===id)};
+ const documentEvents={},document={hidden:false,addEventListener:(k,f)=>documentEvents[k]=f,body:root,createElement:t=>new Node(t),createElementNS:(_,t)=>new Node(t),getElementById:id=>by(root,n=>n.id===id)};
  const listeners={},window={addEventListener:(k,f)=>listeners[k]=f,localStorage:{getItem:()=>null}};
  const calls=[],fetcher=async(url,opt)=>{
   assert.equal(typeof url,'string');assert.ok(url.startsWith(origin));assert.equal(opt?.credentials,'omit');assert.equal(opt?.redirect,'error');assert.ok(!opt?.method||opt.method==='GET');
@@ -84,6 +85,29 @@ test('whole 1.5 module initial/refresh/period interactions, exact read-only fixt
   await document.getElementById('m2PrivateRead').onclick();
   assert.match(document.getElementById('m2PrivateStatus').textContent,/실패/);assert.equal(by(card('m2'),n=>cls(n,'latest')).textContent,'—');assert.equal(calls.length,5);
   listeners.storage({key:null});assert.match(document.getElementById('m2PrivateStatus').textContent,/해제/);
+  // Existing SDK facade only; simulated owner / document reads. No credentials or external SDK.
+  const owner='11111111-1111-4111-8111-111111111111',identity={data:{user:{id:owner,is_anonymous:false}}};
+  const saved=(key,d,base)=>({user_id:owner,module:'research_reference',document_key:key,revision:1,payload:{format:'INVESTLAB_BOARD_H6_RELEASES_V1',scope:'private-descriptive-only',sourceProvider:'Federal Reserve Board',rightsUrl:'https://www.federalreserve.gov/disclaimer.htm',seriesId:'H6/H6_M2/M2.M',unit:'USD billions',seasonalAdjustment:'SA',sourceTable:'Table 1',datePrecision:'day',modelEligible:false,historicalPointInTimeEligible:false,firstAvailableVerified:false,reviewDate:d,releases:[{releaseDate:d,sourceUrl:'https://www.federalreserve.gov/releases/h6/'+d.replaceAll('-','')+'/',publishedAt:null,verifiedAvailableAt:null,rows:Array.from({length:17},(_,i)=>[new Date(Date.UTC(2026,Number(d.slice(5,7))-2-16+i,1)).toISOString().slice(0,7),(base+i).toFixed(1)])}]}});
+  const docs=[saved('board_h6_releases_202312_202611','2026-11-24',100),saved('board_h6_releases_20261222_fixture','2026-12-22',110)];
+  const readCalls=[],client={auth:{getUser:async()=>identity},from(table){readCalls.push(table);let kind='';const q={select(){return q;},eq(k,v){if(k==='document_key')kind='base';return q;},like(){kind='next';return q;},in(){kind='other';return q;},async limit(){return {data:kind==='base'?[docs[0]]:kind==='next'?[docs[1]]:[]};}};return q;}};
+  window.localStorage.getItem=k=>k===CONFIG_STORAGE?JSON.stringify({url:'https://gopofxyezhwpfxbecrxd.supabase.co',key:'sb_publishable_fixture'}):k===AUTH_STORAGE?'synthetic-session':null;
+  window.supabase={createClient:()=>client};
+  // Force a pending authentication and hide before it resolves.
+  let resolveAuth;client.auth.getUser=()=>new Promise(resolve=>resolveAuth=resolve);
+  const pending=document.getElementById('m2PrivateRead').onclick();
+  for(let i=0;i<15&&!resolveAuth;i++)await new Promise(r=>setImmediate(r));
+  assert.ok(resolveAuth);document.hidden=true;documentEvents.visibilitychange();resolveAuth(identity);await pending;
+  assert.equal(readCalls.length,0);assert.match(document.getElementById('m2PrivateStatus').textContent,/탭 이탈/);
+  assert.equal(by(card('m2'),n=>cls(n,'latest')).textContent,'—');
+  document.hidden=false;documentEvents.visibilitychange();client.auth.getUser=async()=>identity;
+  await document.getElementById('m2PrivateRead').onclick();
+  assert.equal(readCalls.length,6);assert.match(document.getElementById('m2PrivateStatus').textContent,/1\/5 연결/);
+  assert.match(by(card('m2'),n=>cls(n,'latest')).textContent,/126/);assert.match(card('m2').textContent,/보관 발표일·관측월 수정 이력/);
+  document.hidden=true;documentEvents.visibilitychange();
+  assert.equal(by(card('m2'),n=>cls(n,'latest')).textContent,'—');assert.doesNotMatch(card('m2').textContent,/보관 발표일·관측월 수정 이력/);
+  assert.doesNotMatch(document.getElementById('phase15Updates').textContent,/board_h6_releases_20261222_fixture/);
+  assert.equal(calls.length,5);assert.equal(readCalls.length,6);
+
   assert.equal(by(card('vix'),n=>cls(n,'latest')).textContent,'—');assert.equal(PENDING_OFFICIAL_IDS.filter(id=>card(id).textContent.includes('Hansuk 결정 대기')).length,10);
  }finally{
   for(const [k,d] of Object.entries(previous))if(d)Object.defineProperty(globalThis,k,d);else delete globalThis[k];
