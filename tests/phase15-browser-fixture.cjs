@@ -42,6 +42,12 @@ const indices={mode:'BENCHMARK_REVIEW_ONLY',source:'Yahoo Finance',database_writ
   for(const id of ['spy','qqq','dia','soxx'])assert.match(await page.locator('#heatmap_'+id).textContent(),/실제 비중/);
   for(const id of ['fed_briefing','inventory','glossary'])assert.match(await page.locator('#'+id).textContent(),/원문·이용조건/);
   assert.match(await page.locator('#watchlist').textContent(),/본인 인증/);
+  assert.match(await page.locator('#m2PrivateStatus').textContent(),/미연결/);
+  assert.equal(await page.locator('[data-indicator-id="m2"] .latest').textContent(),'—');
+  // No existing auth fixture: explicit read must fail closed, with no SDK/data calls.
+  await page.getByRole('button',{name:'본인 M2 보관본 열기',exact:true}).click();
+  await page.waitForFunction(()=>document.getElementById('m2PrivateStatus').textContent.includes('실패'));
+  assert.equal(await page.locator('[data-indicator-id="m2"] .latest').textContent(),'—');
   assert.equal(await page.locator('[data-indicator-id="vix"] .latest').textContent(),'—');
   assert.match(await page.locator('[data-indicator-id="us10y"] .phase15-change').textContent(),/bp/);
   await page.getByRole('button',{name:'3년',exact:true}).click();

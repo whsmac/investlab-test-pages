@@ -28,8 +28,8 @@ export function closeBriefing(items){
 // Unlike units cannot share a return/intensity scale. Use direction only across indicator types.
 export function groupChanges(items,p){
  return GROUPS.map(([id,label])=>({id,label,tiles:[...items.values()].filter(x=>x.group===id).map(x=>{
-  const v=periodView(x,x.rows,p),change=x.status==='정상'?v.change:null;
-  return {id:x.id,label:x.label,change,asOf:v.latest?.date||null,baseline:v.baseline||null,status:x.status==='정상'?v.status:x.status,
+  const v=periodView(x,x.rows,p),change=x.status==='정상'&&v.change?{...v.change,unit:v.change.unit==='금액'?x.unit:v.change.unit}:null;
+  return {id:x.id,label:x.label,change,asOf:v.latest?(x.datePrecision==='month'?v.latest.date.slice(0,7):v.latest.date):null,baseline:v.baseline?(x.datePrecision==='month'?v.baseline.slice(0,7):v.baseline):null,status:x.status==='정상'?v.status:x.status,
    direction:!change?'unknown':change.value>0?'up':change.value<0?'down':'flat'};
  })}));
 }
