@@ -45,9 +45,9 @@ test('owner/key/series/hash/row boundary/vintage/field order mismatches refuse t
  const mutate=[d=>{d.user_id='other';},d=>{d.document_key='other';},d=>{d.payload.seriesId='other';},d=>{d.payload.sourceSha256='wrong';},d=>{d.payload.rows.pop();},d=>{d.payload.modelEligible=true;},d=>{d.payload.rowFields=['rawValue','observationPeriod'];},d=>{d.payload.sourceUrl='https://example.invalid/';}];
  for(const fn of mutate){const a=docs('fed_assets');fn(a[0]);assert.throws(()=>projectPrivateArchive('fed_assets',a,{ownerId:owner,today}));}
 });
-function mock({changeOwner=false,badId=null}={}){
+function mock({changeOwner=false,badId=null,missingKey=null}={}){
  const calls=[];let user=0;
- return {calls,auth:{getUser:async()=>({data:{user:{id:changeOwner&&user++?'changed':owner,is_anonymous:false}}})},from(table){const query={select(s){calls.push(['select',table,s]);return query;},eq(k,v){calls.push(['eq',k,v]);return query;},in(k,keys){calls.push(['in',k,keys]);query.keys=keys;return query;},like(){return query;},async limit(n){calls.push(['limit',n]);const selected=ARCHIVE_KEYS.filter(k=>query.keys?.includes(k.key));return selected.some(k=>k.id===badId)?{error:'fixture'}:{data:selected.map(fixture)};}};return query;}};
+ return {calls,auth:{getUser:async()=>({data:{user:{id:changeOwner&&user++?'changed':owner,is_anonymous:false}}})},from(table){const query={select(s){calls.push(['select',table,s]);return query;},eq(k,v){calls.push(['eq',k,v]);return query;},in(k,keys){calls.push(['in',k,keys]);query.keys=keys;return query;},like(){return query;},async limit(n){calls.push(['limit',n]);const selected=ARCHIVE_KEYS.filter(k=>query.keys?.includes(k.key));return selected.some(k=>k.id===badId)?{error:'fixture'}:{data:selected.filter(k=>k.key!==missingKey).map(fixture)};}};return query;}};
 }
 test('owner checked before and after, exactly scoped keys only, one failed indicator does not discard independent sources',async()=>{
  const c=mock({badId:'tga'}),r=await readPrivateArchive(c,{consent:true,today});assert.equal(r.items.size,3);assert.deepEqual(r.failed,['tga']);
@@ -59,6 +59,20 @@ test('owner checked before and after, exactly scoped keys only, one failed indic
 });
 test('combined consent uses same owner scope and independent M2 error, never auto-fetches unrelated keys',async()=>{
  const c=mock(),r=await readPrivateArchive(c,{consent:true,includeM2:true,today});assert.equal(r.items.size,4);assert.deepEqual(r.failed,['m2']);
- const selected=c.calls.filter(a=>a[0]==='select');assert.equal(selected.length,5); // missing first M2 fixture fails before second
- assert.equal(c.calls.filter(a=>a[0]==='eq'&&a[1]==='user_id'&&a[2]===owner).length,5);
+ const selected=c.calls.filter(a=>a[0]==='select');assert.equal(selected.length,6); // successful empty first key permits only the second fixed key
+ assert.equal(c.calls.filter(a=>a[0]==='eq'&&a[1]==='user_id'&&a[2]===owner).length,6);
+});
+test('restore independently known partitions only: missing range explicitly marked, no cross-gap change, corrupt or foreign data rejected',async()=>{
+ const all=docs('us2y'),missing=all[3],partial=all.filter(d=>d!==missing);
+ assert.throws(()=>projectPrivateArchive('us2y',partial,{ownerId:owner,today}));
+ const result=projectPrivateArchive('us2y',partial,{ownerId:owner,today,allowMissingPartitions:true});
+ assert.equal(result.status,'부분 자료');assert.equal(result.archiveCoverage.restored,7);assert.equal(result.archiveCoverage.expected,8);
+ assert.deepEqual(result.archiveCoverage.missing,[{start:ARCHIVE_KEYS.find(k=>k.key===missing.document_key).first,end:ARCHIVE_KEYS.find(k=>k.key===missing.document_key).last}]);
+ assert.equal(result.rows.find(r=>r.date===all[4].payload.rows[0][0]).breakBefore,true);
+ assert.equal(result.lastAsOf,'2026-12-14');assert.match(result.detail,/최신 확인 아님/);
+ const early=projectPrivateArchive('bank_reserves',docs('bank_reserves').slice(0,1),{ownerId:owner,today,allowMissingPartitions:true});
+ assert.equal(early.status,'부분 자료');assert.equal(early.lastAsOf,'2014-12-31');assert.equal(early.archiveCoverage.complete,false);
+ for(const invalid of [[...partial,{...missing,user_id:'foreign'}],[...partial,partial[0]],[...partial,{...missing,document_key:'unknown'}]])assert.throws(()=>projectPrivateArchive('us2y',invalid,{ownerId:owner,today,allowMissingPartitions:true}));
+ const c=mock({missingKey:missing.document_key}),r=await readPrivateArchive(c,{consent:true,today});
+ assert.deepEqual(r.partial,['us2y']);assert.equal(r.items.size,4);assert.equal(c.calls.filter(x=>x[0]==='select').length,4);
 });

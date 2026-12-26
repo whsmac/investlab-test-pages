@@ -48,8 +48,8 @@ function indicatorCard(item,expanded=new Set()){
  header.append(name,value);card.append(header);
  card.append(el('p','muted',statusLabel(item)));
  if(item.collectionHold)card.append(el('p','warning',item.collectionHold.state+' · '+item.collectionHold.reason));
- const isFlow=item.kind==='flow',flow=view.flow;
- const c=el('p','phase15-change',PERIODS.find(p=>p.id===period).label+(isFlow?' 순수급 누적 ':' 변화 ')+(isFlow?(flow?num(flow.total)+' '+flow.unit:'—'):isStructured(item)?structuredChange(item,view):fmtChange(view.change,item)));
+ const isFlow=item.kind==='flow',flow=view.flow,partialArchive=item.archiveCoverage?.complete===false;
+ const c=el('p','phase15-change',(partialArchive?'복원 관측 기준 · ':'')+PERIODS.find(p=>p.id===period).label+(isFlow?' 순수급 누적 ':' 변화 ')+(isFlow?(flow?num(flow.total)+' '+flow.unit:'—'):isStructured(item)?structuredChange(item,view):fmtChange(view.change,item)));
  if(view.change)c.classList.add(view.change.value>0?'positive':view.change.value<0?'negative':'neutral');
  card.append(c,el('p','muted',view.status+(flow?' · 대상 '+flow.start+' → '+flow.end+(flow.estimated?' · 추정 포함':''):view.baseline?' · 비교 기준 '+displayDate(item,view.baseline):'')));
  if(item.cadence!=='일간'){const available=PERIODS.filter(p=>supportsPeriod(item,p.id));card.append(el('p','muted',available.length?'주기상 지원: '+available.map(p=>p.label).join(' · '):'공표 주기 확인 후 기간 선택 가능'));}
@@ -57,6 +57,7 @@ function indicatorCard(item,expanded=new Set()){
  if(view.change?.percent!==undefined&&view.change.percent!==null)card.append(el('p','muted','기간 변화율 '+num(view.change.percent)+'%'));
  if(item.estimated===true)card.append(el('p','warning','추정치 포함'));
  if(item.status!=='정상'||item.private)card.append(el('p','warning',item.detail));
+ if(partialArchive)card.append(el('p','muted','미복원 보관 범위: '+item.archiveCoverage.missing.map(r=>r.releaseDate?'발표 '+r.releaseDate:r.start+' ~ '+r.end).join(' / ')));
  if(item.references.length)card.append(el('p','muted',item.references.map(r=>Number.isFinite(r.value)?r.label+' '+num(r.value)+(r.asOf?' (기준 '+r.asOf+')':''):r.label+' (기준값 확인 대기)').join(' · ')));
  if(item.referencePending)card.append(el('p','muted','트래커 상세 참조선·구간 확인 대기'));
  const details=el('details','phase15-detail');details.dataset.detailKey='main';details.open=expanded.has('main');details.append(el('summary','','상세 그래프·자료 정보'),chart(item,view));
@@ -100,7 +101,7 @@ function renderCore(items){
  const root=$('phase15Core');root.replaceChildren();
  for(const id of CORE){const item=items.get(id),view=periodView(item,item.rows,period);
   const a=el('a','phase15-core-card');a.href='#indicator-'+item.id;
-  a.append(el('strong','',item.label),el('span','latest',view.latest?num(view.latest.value)+' '+item.unit:'—'),el('span','muted',fmtChange(view.change,item)+' · '+item.status+(item.private?' · 본인 자료':'')));root.append(a);}
+  a.append(el('strong','',item.label),el('span','latest',view.latest?num(view.latest.value)+' '+item.unit:'—'),el('span','muted',(item.archiveCoverage?.complete===false?'복원 기준 · ':'')+fmtChange(view.change,item)+' · '+item.status+(item.private?' · 본인 자료':'')));root.append(a);}
 }
 function renderIndicators(items){
  const root=$('indicatorGrid');
@@ -217,7 +218,7 @@ $('m2PrivateRead').onclick=async()=>{
   if(id!==privateRequest)return;
   const result=await readPrivateArchive(client,{consent:true,includeM2:true,isCurrent:()=>id===privateRequest});
   if(id!==privateRequest)return;
-  privateItems=result.items;for(const [key,item] of privateItems)state.items.set(key,item);$('m2PrivateStatus').textContent='본인 보관 지표 '+privateItems.size+'/5 연결'+(result.failed.length?' · 미연결 '+result.failed.map(k=>state.items.get(k).label).join(', '):'')+' · 현재 탭에만 표시';render();
+  privateItems=result.items;for(const [key,item] of privateItems)state.items.set(key,item);$('m2PrivateStatus').textContent='본인 보관 지표 '+privateItems.size+'/5 연결'+(result.partial.length?' · 일부 복원 '+result.partial.map(k=>state.items.get(k).label).join(', '):'')+(result.failed.length?' · 미연결 '+result.failed.map(k=>state.items.get(k).label).join(', '):'')+' · 현재 탭에만 표시';render();
  }catch{if(id===privateRequest)clearPrivateM2('본인 인증 또는 보관본 확인 실패 · 기존 설정 변경 없음');}
  finally{if(id===privateRequest)$('m2PrivateRead').disabled=false;}
 };

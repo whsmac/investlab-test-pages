@@ -18,13 +18,15 @@ const historical=nominal.filter(v=>v!=='1.5 Month');
 const scalar=v=>typeof v==='string'&&/^-?\d+(?:\.\d+)?$/.test(v)&&Number.isFinite(Number(v));
 const stamp=x=>x===null||typeof x==='string'&&validDay(x.slice(0,10))&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?(Z|[+-]\d{2}:\d{2})$/.test(x)&&Number.isFinite(Date.parse(x));
 // Date/value projection from known immutable document identities; not a proof of calendar completeness.
-export function projectPrivateArchive(id,docs,{ownerId,today=new Date()}={}){
+export function projectPrivateArchive(id,docs,{ownerId,today=new Date(),allowMissingPartitions=false}={}){
  const expected=ARCHIVE_KEYS.filter(x=>x.id===id),treasury=id==='us2y';
- check(expected.length&&typeof ownerId==='string'&&ownerId.length>0&&Array.isArray(docs)&&docs.length===expected.length&&Number.isFinite(today.getTime()));
- const seen=new Map(),rows=[];let missing=0,pendingGap=false,previousDate=null,previousObserved=null,gapCount=0;
+ check(expected.length&&typeof ownerId==='string'&&ownerId.length>0&&Array.isArray(docs)&&docs.length>0&&docs.length<=expected.length&&(allowMissingPartitions||docs.length===expected.length)&&Number.isFinite(today.getTime()));
+ const seen=new Map(),rows=[],missingPartitions=[];let missing=0,pendingGap=false,previousDate=null,previousObserved=null,gapCount=0;
  const todayDate=today.toISOString().slice(0,10);
  for(const key of expected){
-  const matches=docs.filter(d=>d?.document_key===key.key);check(matches.length===1);
+  const matches=docs.filter(d=>d?.document_key===key.key);
+  if(!matches.length&&allowMissingPartitions){missingPartitions.push({start:key.first,end:key.last});pendingGap=true;continue;}
+  check(matches.length===1);
   const d=matches[0],p=d.payload;
   check(d.user_id===ownerId&&d.module==='research_reference'&&d.revision===key.revision&&p?.format==='INVESTLAB_PRIVATE_SOURCE_SNAPSHOT_V1'&&p.scope==='private-descriptive-only'&&p.seriesId===key.series&&p.sourceSha256===key.sha&&p.historicalPointInTimeEligible===false&&p.modelEligible===false);
   check(p.sourceProvider===(treasury?'U.S. Department of the Treasury':'Federal Reserve Board')&&p.sourceUrl===(treasury?TREASURY:FED)&&p.rightsUrl===(treasury?'https://www.copyright.gov/title17/92chap1.html':'https://www.federalreserve.gov/disclaimer.htm')&&p.unit===(treasury?'percent':'USD millions')&&p.frequency===(treasury?'daily':'weekly'));
@@ -49,11 +51,11 @@ export function projectPrivateArchive(id,docs,{ownerId,today=new Date()}={}){
   }
   seen.set(key.key,true);
  }
- check(seen.size===expected.length&&rows.length>0);
+ check(seen.size===docs.length&&seen.size+missingPartitions.length===expected.length&&rows.length>0);
  const latest=rows.at(-1),def=byId.get(id),age=(ms(todayDate)-ms(latest.date))/DAY;
  // Not a verified collection or publication schedule. Age is explicitly observation age.
- const delayed=age>(treasury?7:14)||pendingGap,detail='본인 보관본 전용 · '+(treasury?'명목 2 Yr 열만 · 2024~2025 명목 기록 공백':'H.4.1 수요일 잔액')+' · 최초 가용시각·시장 달력 완전성 미확인 · 공유/모델 사용 금지'+(missing?' · 대상 열 결측 '+missing+'개':'')+(delayed?' · 최근 관측 지연 또는 결측':'');
- return {...def,rows,private:true,datePrecision:'day',status:delayed?'지연':'정상',detail,lastAsOf:latest.date,version:latest.version,sourcePublishedOn:null,collectedAt:latest.collectedAt,lastSuccessAt:null,estimated:false,modelEligible:false,missing,gapCount,
+ const partial=missingPartitions.length>0,delayed=age>(treasury?7:14)||pendingGap,detail='본인 보관본 전용 · '+(treasury?'명목 2 Yr 열만 · 2024~2025 명목 기록 공백':'H.4.1 수요일 잔액')+' · 최초 가용시각·시장 달력 완전성 미확인 · 공유/모델 사용 금지'+(missing?' · 대상 열 결측 '+missing+'개':'')+(delayed?' · 최근 관측 지연 또는 결측':'')+(partial?' · 보관 문서 일부 미복원 '+missingPartitions.length+'/'+expected.length+' · 마지막 복원 관측값(최신 확인 아님)':'');
+ return {...def,rows,private:true,datePrecision:'day',status:partial?'부분 자료':delayed?'지연':'정상',detail,archiveCoverage:{complete:!partial,expected:expected.length,restored:seen.size,missing:missingPartitions},lastAsOf:latest.date,version:latest.version,sourcePublishedOn:null,collectedAt:latest.collectedAt,lastSuccessAt:null,estimated:false,modelEligible:false,missing,gapCount,
   binding:{route:'private-research-reference-existing',source:latest.source,sourceUrl:latest.sourceUrl}};
 }
 // Only the fixed 12 identities, no broad document scan. Each indicator failure is isolated;
@@ -68,9 +70,9 @@ export async function readPrivateArchive(client,{isCurrent=()=>true,consent=fals
   const keys=ARCHIVE_KEYS.filter(k=>k.id===id).map(k=>k.key);
   try{
    const {data,error}=await client.from('investlab_phase2_documents').select('user_id,module,document_key,revision,payload').eq('user_id',owner).eq('module','research_reference').in('document_key',keys).limit(keys.length+1);
-   check(!error&&isCurrent());items.set(id,projectPrivateArchive(id,data,{ownerId:owner,today}));
+   check(!error&&isCurrent());items.set(id,projectPrivateArchive(id,data,{ownerId:owner,today,allowMissingPartitions:true}));
   }catch{check(isCurrent());failed.push(id);}
  }
  const after=await client.auth.getUser();check(!after.error&&validUser(after.data?.user)&&after.data.user.id===owner&&isCurrent());
- return {items,failed};
+ return {items,failed,partial:[...items].filter(([,item])=>item.archiveCoverage?.complete===false).map(([id])=>id)};
 }

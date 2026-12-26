@@ -54,3 +54,15 @@ test('synthetic reviewed future exact receipt, no additional wildcard or implici
  }
  const before=mock({result});await assert.rejects(readBoardM2ForOwner(before,{ownerId:owner,today,additionalReceipts:[receipt]}));assert.equal(before.calls.length,0);
 });
+test('empty known receipt preserves only decoded existing M2 editions, never claims latest; malformed or wrong owner still rejected',async()=>{
+ for(const [index,partial] of [[0,[null,docs[1]]],[1,[docs[0],null]]]){
+  assert.throws(()=>projectStoredBoardM2(partial,{ownerId:owner,today}));
+  const x=projectStoredBoardM2(partial,{ownerId:owner,today,allowMissingPartitions:true});
+  assert.equal(x.status,'부분 자료');assert.equal(x.archiveCoverage.restored,1);assert.equal(x.archiveCoverage.missing[0].releaseDate,docs[index].payload.reviewDate);
+  assert.equal(x.editionHistory.editions.length,1);assert.match(x.detail,/최신 확인 아님/);
+ }
+ assert.throws(()=>projectStoredBoardM2([null,null],{ownerId:owner,today,allowMissingPartitions:true}));
+ assert.throws(()=>projectStoredBoardM2([null,{...docs[1],user_id:'other'}],{ownerId:owner,today,allowMissingPartitions:true}));
+ const reads=[],client={auth:{getUser:async()=>({data:{user:{id:owner,is_anonymous:false}}})},from(){const q={select(){return q;},eq(){return q;},like(){return q;},async limit(){reads.push(true);return {data:reads.length===1?[docs[0]]:[]};}};return q;}};
+ const x=await readStoredBoardM2(client,{consent:true,today});assert.equal(reads.length,2);assert.equal(x.status,'부분 자료');assert.equal(x.sourcePublishedOn,'2026-11-24');
+});
