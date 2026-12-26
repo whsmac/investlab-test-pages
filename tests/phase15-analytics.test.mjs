@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {adaptPhase1} from '../src/market/phase15-model.mjs';
 import {byId} from '../src/market/phase15-registry.mjs';
-import {closeBriefing,groupChanges,balanceWindows,inflationRates,monthlyReference,flowWindow,etfHeatmap,weightRectangles,ETF_IDS} from '../src/market/phase15-analytics.mjs';
+import {closeBriefing,groupChanges,balanceWindows,monthlyBalanceWindows,inflationRates,monthlyReference,flowWindow,etfHeatmap,weightRectangles,ETF_IDS} from '../src/market/phase15-analytics.mjs';
 const rows=(...pairs)=>pairs.map(([date,close])=>({date,close}));
 const values=(...pairs)=>rows(...pairs).map(r=>({date:r.date,value:r.close}));
 const today=new Date('2026-12-26');
@@ -69,4 +69,16 @@ test('treemap rectangles preserve actual weights including residual without mini
  assert.equal(r.length,4);
  for(const t of r){assert.ok(Math.abs(t.w*t.h/600000*100-t.weight)<1e-9);assert.ok(t.x>=0&&t.y>=0&&t.x+t.w<=1000+1e-9&&t.y+t.h<=600+1e-9);}
  assert.ok(Math.abs(r.reduce((s,t)=>s+t.w*t.h,0)-600000)<1e-7);
+});
+
+test('monthly M2 amount and rate use exact contiguous 1/3/12 month comparisons, never weekly resampling',()=>{
+ const rows=Array.from({length:13},(_,i)=>({date:new Date(Date.UTC(2025,10+i,1)).toISOString().slice(0,10),value:100+i}));
+ const view=monthlyBalanceWindows(byId.get('m2'),rows);
+ assert.deepEqual(view.map(x=>x.months),[1,3,12]);assert.deepEqual(view.map(x=>x.amount),[1,3,12]);
+ assert.equal(view[2].baseline,'2025-11');assert.equal(view[2].asOf,'2026-11');assert.equal(view[2].percent,12);
+ assert.deepEqual(balanceWindows(byId.get('m2'),rows),[]);
+ const gap=rows.filter((_,i)=>i!==10);assert.equal(monthlyBalanceWindows(byId.get('m2'),gap)[1].amount,null);assert.equal(monthlyBalanceWindows(byId.get('m2'),gap)[0].amount,1);
+ const duplicate=[...rows.slice(0,-1),{date:'2026-10-15',value:1},rows.at(-1)];assert.deepEqual(monthlyBalanceWindows(byId.get('m2'),duplicate),[]);
+ assert.equal(monthlyBalanceWindows(byId.get('m2'),rows.map((r,i)=>i===11?{...r,breakBefore:true}:r))[1].amount,null);
+ assert.equal(monthlyBalanceWindows(byId.get('m2'),rows.map((r,i)=>i===0?{...r,value:0}:r))[2].percent,null);
 });

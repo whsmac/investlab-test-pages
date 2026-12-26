@@ -43,6 +43,20 @@ export function balanceWindows(def,rows){
   return {weeks,asOf:latest.date,baseline:valid?prior.date:null,amount,percent:valid&&prior.value>0?amount/prior.value*100:null};
  });
 }
+// Monthly balances are not weekly observations. Compare only exact calendar months,
+// with no interpolation, extrapolation or prior-month fallback.
+export function monthlyBalanceWindows(def,rows){
+ if(def.kind!=='balance'||def.cadence!=='월간'||!observed(rows)||!rows.length)return [];
+ const month=d=>Number(d.slice(0,4))*12+Number(d.slice(5,7))-1;
+ const lookup=new Map();for(const row of rows){const m=month(row.date);if(lookup.has(m))return [];lookup.set(m,row);}
+ const latest=rows.at(-1),end=month(latest.date);
+ return [1,3,12].map(months=>{
+  const prior=lookup.get(end-months);
+  const complete=!!prior&&Array.from({length:months+1},(_,i)=>lookup.get(end-months+i)).every((r,i)=>r&&(i===0||!r.breakBefore));
+  const amount=complete?latest.value-prior.value:null;
+  return {months,asOf:latest.date.slice(0,7),baseline:complete?prior.date.slice(0,7):null,amount,percent:complete&&prior.value>0?amount/prior.value*100:null};
+ });
+}
 // Only level series explicitly declared as such. Monthly dates must have exact calendar offsets.
 export function inflationRates(rows,{basis}={}){
  if(basis!=='monthly-index-level'||!priceRows(rows)||!rows.length)return null;

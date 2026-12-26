@@ -1,7 +1,7 @@
 import {GROUPS, PERIODS, SECTIONS} from '../market/phase15-registry.mjs';
 import {adaptPhase1,loadPhase15,periodView,supportsPeriod} from '../market/phase15-model.mjs';
 import {MARKET_SECTORS,heatColor} from '../market/market-trends-model.mjs';
-import {balanceWindows} from '../market/phase15-analytics.mjs';
+import {balanceWindows,monthlyBalanceWindows} from '../market/phase15-analytics.mjs';
 import {renderCloseBriefing,renderGroupChanges,renderEtfSections,renderSectorComparison} from './phase15-overview-ui.mjs';
 import {renderTextSections} from './phase15-editions-ui.mjs';
 import {createWatchlistDraft} from '../market/phase15-watchlist-draft.mjs';
@@ -75,6 +75,10 @@ function indicatorCard(item,expanded=new Set()){
  }
  for(const note of item.analysisNotes||[])details.append(el('p','muted',note));
  for(const w of balanceWindows(item,item.rows))details.append(el('p','muted',w.weeks+'주: '+(w.amount===null?'기준 관측 부족':num(w.amount)+' '+item.unit+' · '+num(w.percent)+'% · '+w.baseline+' → '+w.asOf)));
+ if(item.kind==='balance'&&item.cadence==='월간'){
+  details.append(el('p','muted','월간 공표 자료 · 4·13·52주 변화 산출 불가 (주간 수치 추정 금지). 월 단위 보조 비교:'));
+  for(const w of monthlyBalanceWindows(item,item.rows))details.append(el('p','muted',w.months+'개월: '+(w.amount===null?'연속 기준 관측 부족':num(w.amount)+' '+item.unit+' · '+(w.percent===null?'변화율 미확인':num(w.percent)+'%')+' · '+w.baseline+' → '+w.asOf)));
+ }
  details.append(el('p','muted','수집시각 '+(item.collectedAt||'미확인')+' · 마지막 성공시각 '+(item.lastSuccessAt||'미확인')+' · 판본 '+(item.version||'미확인')));
  if(item.sourcePublishedOn)details.append(el('p','muted',(item.private?'마지막 보관 발표일 ':item.binding.route==='existing-fomc-samples'?'마지막 선별 발표일 ':'기존 게시 파일 생성 기준일 ')+item.sourcePublishedOn));
  card.append(details);
@@ -131,7 +135,7 @@ function renderStatus(items,briefing,sectionViews){
   const li=el('li','');li.dataset.itemId=row.id;li.dataset.category=row.category;
   li.append(el('strong','',row.label),el('div','',row.readStatus+' · '+(row.asOf?'기준일 '+row.asOf:'기준일 미확인')+' · '+row.detail),
    el('div','muted',row.collectionStatus+' · 마지막 성공 '+(row.lastSuccessAt||'미확인')+' · 수집시각 '+(row.collectedAt||'미확인')+' · 판본 '+(row.version||'미확인')));
-  if(row.sourcePublishedOn)li.append(el('div','muted','보관 발표일 '+row.sourcePublishedOn));
+  if(row.sourcePublishedOn)li.append(el('div','muted','발표/게시 기준일 '+row.sourcePublishedOn));
   if(row.lastEventAt)li.append(el('div','muted','마지막 이벤트 '+row.lastEventAt+(row.reasonCode?' · '+row.reasonCode:'')));
   if(row.hold)li.append(el('div','warning',row.hold.state+' · '+row.hold.reason));
   list.append(li);
