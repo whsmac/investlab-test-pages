@@ -6,6 +6,7 @@ import {renderCloseBriefing,renderGroupChanges,renderEtfSections} from './phase1
 import {renderTextSections,renderPrivateWatchlist} from './phase15-editions-ui.mjs';
 import {existingM2Client,AUTH_STORAGE,CONFIG_STORAGE} from '../market/phase15-private-m2.mjs';
 import {readPrivateArchive,PRIVATE_ARCHIVE_IDS} from '../market/phase15-private-archive.mjs';
+import {prepareIndicatorDisplay} from '../market/phase15-presentation.mjs';
 import {structuredChart,structuredValue,structuredChange} from './phase15-structured-ui.mjs';
 import {mountContractSection} from './phase15-contracts-ui.mjs';
 import {createTickerChartButton} from './pilot-tradingview-chart.mjs';
@@ -70,10 +71,11 @@ function indicatorCard(item){
  if(view.change?.percent!==undefined&&view.change.percent!==null)card.append(el('p','muted','기간 변화율 '+num(view.change.percent)+'%'));
  if(item.estimated===true)card.append(el('p','warning','추정치 포함'));
  if(item.status!=='정상'||item.private)card.append(el('p','warning',item.detail));
- if(item.references.length)card.append(el('p','muted',item.references.map(r=>r.dynamic?r.label+' (기준값 확인 대기)':r.label+' '+num(r.value)).join(' · ')));
+ if(item.references.length)card.append(el('p','muted',item.references.map(r=>Number.isFinite(r.value)?r.label+' '+num(r.value)+(r.asOf?' (기준 '+r.asOf+')':''):r.label+' (기준값 확인 대기)').join(' · ')));
  if(item.referencePending)card.append(el('p','muted','트래커 상세 참조선·구간 확인 대기'));
  const details=el('details','phase15-detail');details.append(el('summary','','상세 그래프·자료 정보'),chart(item,view));
  details.append(el('p','muted',item.interpretation));
+ for(const note of item.analysisNotes||[])details.append(el('p','muted',note));
  for(const w of balanceWindows(item,item.rows))details.append(el('p','muted',w.weeks+'주: '+(w.amount===null?'기준 관측 부족':num(w.amount)+' '+item.unit+' · '+num(w.percent)+'% · '+w.baseline+' → '+w.asOf)));
  details.append(el('p','muted','수집시각 '+(item.collectedAt||'미확인')+' · 마지막 성공시각 '+(item.lastSuccessAt||'미확인')+' · 판본 '+(item.version||'미확인')));
  if(item.sourcePublishedOn)details.append(el('p','muted',(item.private?'마지막 보관 발표일 ':item.binding.route==='existing-fomc-samples'?'마지막 선별 발표일 ':'기존 게시 파일 생성 기준일 ')+item.sourcePublishedOn));
@@ -85,19 +87,19 @@ function indicatorCard(item){
  return card;
 }
 const CORE=['sp500','nasdaq100','us10y','vix','hy_spread','m2'];
-function renderCore(){
+function renderCore(items){
  const root=$('phase15Core');root.replaceChildren();
- for(const id of CORE){const item=state.items.get(id),view=periodView(item,item.rows,period);
+ for(const id of CORE){const item=items.get(id),view=periodView(item,item.rows,period);
   const a=el('a','phase15-core-card');a.href='#group-'+item.group;
   a.append(el('strong','',item.label),el('span','latest',view.latest?num(view.latest.value)+' '+item.unit:'—'),el('span','muted',fmtChange(view.change,item)+' · '+item.status+(item.private?' · 본인 자료':'')));root.append(a);}
 }
-function renderIndicators(){
+function renderIndicators(items){
  const root=$('indicatorGrid');root.replaceChildren();
  for(const [group,label] of GROUPS){
   const section=el('section','phase15-group');section.id='group-'+group;
   section.append(el('h3','',label));
   const grid=el('div','indicator-grid');
-  for(const item of state.items.values())if(item.group===group)grid.append(indicatorCard(item));
+  for(const item of items.values())if(item.group===group)grid.append(indicatorCard(item));
   section.append(grid);root.append(section);
  }
 }
@@ -120,10 +122,10 @@ function renderSectors(){
   box.append(region);root.append(box);
  }
 }
-function renderStatus(){
+function renderStatus(items){
  const list=$('phase15Updates');list.replaceChildren();
  const counts={};
- for(const item of state.items.values()){
+ for(const item of items.values()){
   counts[item.status]=(counts[item.status]||0)+1;
   const li=el('li','');li.dataset.itemId=item.id;li.textContent=item.label+' · '+statusLabel(item)+' · '+item.detail;list.append(li);
  }
@@ -134,8 +136,9 @@ function renderPeriods(){
  for(const p of PERIODS){const b=el('button','',p.label);b.type='button';b.setAttribute('aria-pressed',String(p.id===period));b.onclick=()=>{period=p.id;render();root.querySelector('[aria-pressed="true"]')?.focus();};root.append(b);}
 }
 function render(){
- renderPeriods();renderCore();renderIndicators();renderSectors();renderStatus();
- renderCloseBriefing($('market_summary'),state.items);renderGroupChanges($('phase15GroupChanges'),state.items,period);
+ const items=new Map([...state.items].map(([id,item])=>[id,prepareIndicatorDisplay(item,period)]));
+ renderPeriods();renderCore(items);renderIndicators(items);renderSectors();renderStatus(items);
+ renderCloseBriefing($('market_summary'),items);renderGroupChanges($('phase15GroupChanges'),items,period);
  renderTextSections(Object.fromEntries(['fed_briefing','inventory','glossary'].map(id=>[id,$(id)])));
  renderPrivateWatchlist($('watchlist'));
  renderEtfSections(Object.fromEntries(['SPY','QQQ','DIA','SOXX'].map(id=>[id,$('heatmap_'+id.toLowerCase())])),state,period);
