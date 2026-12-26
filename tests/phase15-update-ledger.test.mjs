@@ -3,6 +3,10 @@ import assert from 'node:assert/strict';
 import {PENDING_OFFICIAL_IDS,officialHold,assertNotPendingOfficialCollection} from '../src/market/phase15-collection-policy.mjs';
 import {INDICATORS,SECTIONS,byId} from '../src/market/phase15-registry.mjs';
 import {adaptPhase1} from '../src/market/phase15-model.mjs';
+import {appendCollectionEvent} from '../src/market/phase15-snapshots.mjs';
+import {sectionEditionView} from '../src/market/phase15-section-editions.mjs';
+import {contractEditionView} from '../src/market/phase15-contract-editions.mjs';
+import {contractLabel} from '../src/market/phase15-contracts.mjs';
 import {projectUpdateLedger} from '../src/market/phase15-update-ledger.mjs';
 const knownAt='2026-12-27T10:00:00Z';
 const now=new Date(knownAt);
@@ -43,4 +47,37 @@ test('conflicting same-timestamp states fail closed; offline cannot expose injec
  const rows=projectUpdateLedger(items,{knownAt,events,routes:new Map([['m2','existing'],['vix','x']])});
  const m=rows.find(r=>r.id==='m2');assert.equal(m.collectionStatus,'수집 기록 충돌');assert.equal(m.lastSuccessAt,null);
  const v=rows.find(r=>r.id==='vix');assert.equal(v.collectionStatus,'온라인 수집 제외');assert.equal(v.asOf,null);assert.equal(v.collectedAt,null);assert.equal(v.version,null);
+});
+
+test('monthly date precision preserved instead of invented observation day; publication date separate',()=>{
+ const items=adaptPhase1({today:now});
+ items.set('m2',{...items.get('m2'),datePrecision:'month',lastAsOf:'2026-11',sourcePublishedOn:'2026-12-22',version:'v1'});
+ let row=projectUpdateLedger(items,{knownAt}).find(r=>r.id==='m2');assert.equal(row.asOf,'2026-11');assert.equal(row.sourcePublishedOn,'2026-12-22');assert.equal(row.collectedAt,null);
+ items.set('m2',{...items.get('m2'),lastAsOf:'2026-13',sourcePublishedOn:'2027-01-26'});row=projectUpdateLedger(items,{knownAt}).find(r=>r.id==='m2');
+ assert.equal(row.asOf,null);assert.equal(row.sourcePublishedOn,null);
+});
+test('safe reason code never echoes error payload or credentials from existing/new event',()=>{
+ const routes=new Map([['m2','existing'],['vix','existing']]),items=adaptPhase1({today:now}),unsafe='fixture secret=do-not-expose';
+ const event=e('failed','2026-12-23T01:00:00Z','existing',unsafe);
+ const events=appendCollectionEvent([],event,routes,{asOfNow:now});
+ assert.equal(events[0].reasonCode,'UNKNOWN');assert.equal(JSON.stringify(events).includes(unsafe),false);
+ const row=projectUpdateLedger(items,{knownAt,routes,events:[event]}).find(r=>r.id==='m2');
+ assert.equal(row.reasonCode,'UNKNOWN');assert.equal(JSON.stringify(row).includes(unsafe),false);
+ assert.throws(()=>appendCollectionEvent([],{...event,itemId:'vix'},routes,{asOfNow:now}));
+});
+test('same verified source editions update section metadata, never infer collection success or private persistence',()=>{
+ const sectionRoutes=new Map([['market_summary','existing-text'],['fed_briefing','existing-text']]);
+ const text={sectionId:'market_summary',route:'existing-text',asOf:'2026-12-23',collectedAt:'2026-12-24T00:00:00Z',version:'fixture-text',source:'Fixture',sourceUrl:'https://example.invalid/text',method:'preserved',estimated:false,payload:{originalText:'fixture only'}};
+ const contract={...text,route:'existing-contract',version:'fixture-contract',originalTableText:'fixture only',records:[{series:'dram',quarter:'2026-Q1',label:contractLabel('dram','2026-Q1'),forecast:false,estimated:false,lower:5,upper:10,asOf:'2026-12-23',version:'cell-v1',source:'Fixture',sourceUrl:'https://example.invalid/cell'}]};
+ const cv=contractEditionView([contract],{route:'existing-contract',knownAt});
+ const sectionViews=new Map([['market_summary',sectionEditionView([text],'market_summary',{routes:sectionRoutes,knownAt})],['fed_briefing',sectionEditionView([text],'fed_briefing',{routes:sectionRoutes,knownAt})],['contracts_table',cv],['contracts_band',cv],['watchlist',{status:'본인 목록',version:'must-not-expose'}]]);
+ const items=adaptPhase1({today:now}),rows=projectUpdateLedger(items,{knownAt,sectionViews,briefing:{current:'2026-12-24'}});
+ const m=rows.find(r=>r.id==='market_summary');assert.equal(m.readStatus,'보존 원문 조회');assert.equal(m.asOf,text.asOf);assert.equal(m.version,text.version);assert.equal(m.collectionStatus,'수집 기록 미확인');assert.equal(m.lastSuccessAt,null);
+ const f=rows.find(r=>r.id==='fed_briefing');assert.equal(f.version,null);assert.equal(f.readStatus,'보류');
+ for(const id of ['contracts_table','contracts_band']){const r=rows.find(r=>r.id===id);assert.equal(r.version,'fixture-contract');assert.equal(r.readStatus,'부분 구현');}
+ assert.equal(rows.find(r=>r.id==='watchlist').version,null);
+ const e={itemId:'market_summary',route:'existing-text',at:'2026-12-25T00:00:00Z',status:'failed',reasonCode:'NO_DATA'};
+ const eventRow=projectUpdateLedger(items,{knownAt,sectionViews,events:[e],routes:sectionRoutes}).find(r=>r.id==='market_summary');
+ assert.equal(eventRow.readStatus,'보존 원문 조회');assert.equal(eventRow.collectionStatus,'수집 실패');
+ assert.equal(projectUpdateLedger(items,{knownAt:'2026-12-23T00:00:00Z',sectionViews}).find(r=>r.id==='market_summary').version,null);
 });

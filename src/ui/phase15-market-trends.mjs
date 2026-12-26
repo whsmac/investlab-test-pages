@@ -123,14 +123,15 @@ function renderSectors(items){
   box.append(region);root.append(box);
  }
 }
-function renderStatus(items,briefing){
+function renderStatus(items,briefing,sectionViews){
  const list=$('phase15Updates');list.replaceChildren();
- const rows=projectUpdateLedger(items,{briefing}),counts={};
+ const rows=projectUpdateLedger(items,{briefing,sectionViews}),counts={};
  for(const row of rows){
   counts[row.readStatus]=(counts[row.readStatus]||0)+1;
   const li=el('li','');li.dataset.itemId=row.id;li.dataset.category=row.category;
   li.append(el('strong','',row.label),el('div','',row.readStatus+' · '+(row.asOf?'기준일 '+row.asOf:'기준일 미확인')+' · '+row.detail),
    el('div','muted',row.collectionStatus+' · 마지막 성공 '+(row.lastSuccessAt||'미확인')+' · 수집시각 '+(row.collectedAt||'미확인')+' · 판본 '+(row.version||'미확인')));
+  if(row.sourcePublishedOn)li.append(el('div','muted','보관 발표일 '+row.sourcePublishedOn));
   if(row.lastEventAt)li.append(el('div','muted','마지막 이벤트 '+row.lastEventAt+(row.reasonCode?' · '+row.reasonCode:'')));
   if(row.hold)li.append(el('div','warning',row.hold.state+' · '+row.hold.reason));
   list.append(li);
@@ -144,11 +145,15 @@ function renderPeriods(){
 function render(){
  const items=new Map([...state.items].map(([id,item])=>[id,prepareIndicatorDisplay(item,period)]));
  renderPeriods();renderCore(items);renderIndicators(items);renderSectors(items);
- const briefing=renderCloseBriefing($('market_summary'),items);renderStatus(items,briefing);renderGroupChanges($('phase15GroupChanges'),items,period);
- renderTextSections(Object.fromEntries(['fed_briefing','inventory','glossary'].map(id=>[id,$(id)])),state.sectionArchive);
- if(state.contractArchive)renderContractArchive($('contracts_table'),$('contracts_band'),state.contractArchive);
+ const summary=$('market_summary'),close=el('div'),original=el('div');
+ summary.replaceChildren(close,original);
+ const briefing=renderCloseBriefing(close,items);
+ const sectionViews=renderTextSections({market_summary:original,...Object.fromEntries(['fed_briefing','inventory','glossary'].map(id=>[id,$(id)]))},state.sectionArchive);
+ const contracts=renderContractArchive($('contracts_table'),$('contracts_band'),state.contractArchive);
+ sectionViews.set('contracts_table',contracts);sectionViews.set('contracts_band',contracts);
  drawWatchDraft();
- renderEtfSections(Object.fromEntries(['SPY','QQQ','DIA','SOXX'].map(id=>[id,$('heatmap_'+id.toLowerCase())])),state,period);
+ for(const [id,view] of renderEtfSections(Object.fromEntries(['SPY','QQQ','DIA','SOXX'].map(id=>[id,$('heatmap_'+id.toLowerCase())])),state,period))sectionViews.set(id,view);
+ renderStatus(items,briefing,sectionViews);renderGroupChanges($('phase15GroupChanges'),items,period);
 }
 function renderReservedSections(){
  const slots={
@@ -171,7 +176,7 @@ async function refresh(){
  const loaded=await loadPhase15({origin:location.href});
  if(id!==request)return;state=loaded;for(const [id,item] of privateItems)state.items.set(id,item);render();
 }
-renderReservedSections();renderContractArchive($('contracts_table'),$('contracts_band'));render();
+renderReservedSections();render();
 window.addEventListener('pageshow',()=>void refresh());
 
 function clearPrivateM2(message='본인 보관본 미연결'){

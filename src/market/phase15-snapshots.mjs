@@ -41,12 +41,17 @@ export function latestSnapshot(log,itemId,knownAt){
  if(rows.length>1&&rows[0].asOf===rows[1].asOf&&Date.parse(rows[0].collectedAt)===Date.parse(rows[1].collectedAt)&&rows[0].version!==rows[1].version)return {status:'판본 충돌',row:null};
  return {status:rows.length?'조회 가능':'자료 없음',row:rows[0]?clone(rows[0]):null};
 }
+const reasonCodes=new Set(['NO_DATA','LATE','TIMEOUT','NETWORK','RATE_LIMIT','SCHEMA_MISMATCH','PARSE_ERROR','VALIDATION_ERROR','SOURCE_UNAVAILABLE','AUTH_REQUIRED','PERMISSION_DENIED','ERROR','UNKNOWN']);
+export function safeCollectionReason(status,code){
+ if(status==='success')return null;
+ return typeof code==='string'&&(reasonCodes.has(code)||/^HTTP_[45][0-9]{2}$/.test(code))?code:'UNKNOWN';
+}
 export function appendCollectionEvent(events,event,canonicalRouteById,{asOfNow=new Date()}={}){
  const {itemId,route,at,status}=event||{};
- if(!canonicalRouteById.has(itemId)||canonicalRouteById.get(itemId)!==route||!utc(at)||Date.parse(at)>asOfNow.getTime()||!['success','failed','delayed'].includes(status))throw Error('수집 이벤트 오류');
+ if(itemId==='vix'||itemId==='vxn'||!canonicalRouteById.has(itemId)||canonicalRouteById.get(itemId)!==route||!utc(at)||Date.parse(at)>asOfNow.getTime()||!['success','failed','delayed'].includes(status))throw Error('수집 이벤트 오류');
  if(status!=='success'&&!text(event.reasonCode))throw Error('실패·지연 원인 코드 필요');
  // Log status only; no response body, credentials, account or private data.
- return [...events,{itemId,route,at,status,reasonCode:status==='success'?null:event.reasonCode}];
+ return [...events,{itemId,route,at,status,reasonCode:safeCollectionReason(status,event.reasonCode)}];
 }
 export function collectionState(events,itemId,knownAt){
  if(!utc(knownAt))throw Error('가용 시각 오류');

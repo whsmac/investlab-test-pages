@@ -56,3 +56,14 @@ test('breadth renderer draws only measured proportions, no connection across mis
   for(const n of all)for(const v of Object.values(n.attrs))assert.doesNotMatch(v,/NaN|Infinity/);
  }finally{globalThis.document=prior;}
 });
+
+test('ETF status ledger uses same selected composition edition, but does not claim collection success',async()=>{
+ const {projectUpdateLedger}=await import('../src/market/phase15-update-ledger.mjs');
+ const {adaptPhase1}=await import('../src/market/phase15-model.mjs');
+ const view=etfArchiveView('SPY',[make(d1,[['A',100]]),make(d3,[['B',100]],'v2')],series,'1m',options);
+ const items=adaptPhase1({today:new Date(knownAt)}),sectionViews=new Map([['heatmap_spy',view]]);
+ const rows=projectUpdateLedger(items,{knownAt,sectionViews}),r=rows.find(x=>x.id==='heatmap_spy');
+ assert.equal(r.readStatus,'부분 구현');assert.equal(r.asOf,d3);assert.equal(r.version,'v2');assert.equal(r.collectedAt,d3+'T22:00:00Z');assert.equal(r.collectionStatus,'수집 기록 미확인');
+ assert.equal(rows.find(x=>x.id==='heatmap_qqq').version,null);
+ assert.equal(projectUpdateLedger(items,{knownAt:d2+'T00:00:00Z',sectionViews}).find(x=>x.id==='heatmap_spy').version,null);
+});

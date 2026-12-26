@@ -14,7 +14,9 @@ export function renderEdition(root,view){
  if(view.history.length>1){const details=el('details');details.append(el('summary','','보존 판본 기록'));for(const h of view.history)details.append(el('p','muted',h.asOf+' · '+h.collectedAt+' · '+h.version),source('출처',h.sourceUrl));root.append(details);}
 }
 export function renderTextSections(roots,{rows=[],routes=new Map(),knownAt=new Date().toISOString()}={}){
- for(const id of ['fed_briefing','inventory','glossary'])renderEdition(roots[id],sectionEditionView(rows,id,{routes,knownAt}));
+ const views=new Map();
+ for(const id of ['market_summary','fed_briefing','inventory','glossary'])if(roots[id]){const view=sectionEditionView(rows,id,{routes,knownAt});renderEdition(roots[id],view);views.set(id,view);}
+ return views;
 }
 export function renderWatchlist(root,view){
  root.replaceChildren();if(view.status!=='본인 목록'){root.append(el('p','warning',view.detail),el('p','muted','공용 화면 데이터 및 기존 공용 브라우저 저장 키에서 개인 목록을 읽지 않음.'));return;}

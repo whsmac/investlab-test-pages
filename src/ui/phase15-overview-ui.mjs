@@ -66,11 +66,13 @@ export function renderBreadthHistory(root,data){
 }
 // No external holdings loader until exact source, rights, date and canonical route are approved.
 export function renderEtfSections(roots,state,period){
+ const views=new Map();
  for(const id of ETF_IDS){const root=roots[id];if(!root)continue;
   const archive=state.etfArchive;
   const data=archive?etfArchiveView(id,archive.log,archive.priceSeries||state.trends?.series||new Map(),period,{routes:archive.routes,knownAt:archive.knownAt,stale:state.trends?.stale||new Set()}):etfHeatmap(id,null,state.trends?.series||new Map(),period);
-  renderEtfHeatmap(root,data);renderBreadthHistory(root,data);
+  renderEtfHeatmap(root,data);renderBreadthHistory(root,data);views.set('heatmap_'+id.toLowerCase(),data);
  }
+ return views;
 }
 
 // All bars share the same observed index comparison dates. Unknown remains explicit, never zero.
