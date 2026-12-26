@@ -77,6 +77,14 @@ function indicatorCard(item){
  if(item.referencePending)card.append(el('p','muted','트래커 상세 참조선·구간 확인 대기'));
  const details=el('details','phase15-detail');details.append(el('summary','','상세 그래프·자료 정보'),chart(item,view));
  details.append(el('p','muted',item.interpretation));
+ if(item.referenceHistory?.length){
+  const history=el('details','phase15-reference-history');history.append(el('summary','','참조선 설정·변경 이력'));
+  for(const edition of item.referenceHistory.slice().reverse()){
+   history.append(el('p','muted',edition.recordedOn+' · '+edition.version+' · '+(edition.scope==='offline-reference-only'?'오프라인 연구 기준':'확정 설계 참고선')+' · '+edition.lines.map(r=>Number.isFinite(r.value)?r.label+' '+num(r.value)+' '+r.unit:r.label+' (동적 산출 방법)').join(' / ')));
+   const link=el('a','muted','설정 근거');link.href=edition.sourceUrl;link.target='_blank';link.rel='noopener noreferrer';history.append(link);
+  }
+  details.append(history);
+ }
  for(const note of item.analysisNotes||[])details.append(el('p','muted',note));
  for(const w of balanceWindows(item,item.rows))details.append(el('p','muted',w.weeks+'주: '+(w.amount===null?'기준 관측 부족':num(w.amount)+' '+item.unit+' · '+num(w.percent)+'% · '+w.baseline+' → '+w.asOf)));
  details.append(el('p','muted','수집시각 '+(item.collectedAt||'미확인')+' · 마지막 성공시각 '+(item.lastSuccessAt||'미확인')+' · 판본 '+(item.version||'미확인')));

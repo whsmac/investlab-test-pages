@@ -1,6 +1,7 @@
 // Read-only derived display from the canonical input. Never persist a second series or infer a metric basis.
 import {calendarStart,supportsPeriod,validDay} from './phase15-model.mjs';
 import {byId} from './phase15-registry.mjs';
+import {referenceSettingsFor} from './phase15-reference-settings.mjs';
 import {inflationRates,monthlyReference,flowWindow} from './phase15-analytics.mjs';
 const finite=Number.isFinite;
 const month=d=>Number(d.slice(0,4))*12+Number(d.slice(5,7))-1;
@@ -37,13 +38,15 @@ export function observedPercentile(rows,spec){
 }
 export function prepareIndicatorDisplay(raw,period){
  // Even if an accidental caller supplied online VIX/VXN values, do not expose them.
- if(raw.id==='vix'||raw.id==='vxn')return {...(byId.get(raw.id)||raw),rows:[],status:'보류',lastAsOf:null,version:null,collectedAt:null,lastSuccessAt:null,sourcePublishedOn:null,estimated:null,detail:'개인·비상업·오프라인 연구 한정 — 웹 값·차트 제외',analysisNotes:[]};
+ if(raw.id==='vix'||raw.id==='vxn')return {...(byId.get(raw.id)||raw),rows:[],status:'보류',lastAsOf:null,version:null,collectedAt:null,lastSuccessAt:null,sourcePublishedOn:null,estimated:null,detail:'개인·비상업·오프라인 연구 한정 — 웹 값·차트 제외',referenceHistory:referenceSettingsFor(raw.id).history,analysisNotes:[]};
+ const settings=referenceSettingsFor(raw.id);
  let item=raw.kind==='inflation'?prepareInflation(raw):raw;
- const rows=item.rows||[],latest=rows.at(-1),notes=[...(item.analysisNotes||[])],references=(item.references||[]).map(r=>({...r}));
+ const rows=item.rows||[],latest=rows.at(-1),notes=[...(item.analysisNotes||[])],references=settings.lines;
  if(item.kind==='points'&&latest&&good(rows)){
   // Use recorded design cutoffs; only relative location is asserted, not additional tracker zone names.
-  const low=references.find(r=>r.value===25),high=references.find(r=>r.value===75);
-  if(low&&high)notes.push(latest.value<=low.value?'25 기준선 이하':latest.value>=high.value?'75 기준선 이상':'25~75 기준선 사이');
+  const low=references.find(r=>r.key==='lower'),high=references.find(r=>r.key==='upper');
+  if(low&&high){notes.push(latest.value<=low.value?low.value+' 기준선 이하':latest.value>=high.value?high.value+' 기준선 이상':low.value+'~'+high.value+' 기준선 사이');
+   if(latest.value<=low.value||latest.value>=high.value)notes.push('설계 구간: '+(latest.value<=low.value?low.label:high.label));}
   const percentile=observedPercentile(rows,item.percentileSpec);
   notes.push(percentile?'확인된 표본 백분위 '+n(percentile.value)+'% · '+percentile.baseline+'~'+percentile.asOf+' · '+percentile.observations+'개':'과거 백분위: 승인된 표본 기간·완전성 확인 대기');
  }
@@ -61,5 +64,5 @@ export function prepareIndicatorDisplay(raw,period){
    notes.push(f?'선택 기간 누적 '+n(f.total)+' '+f.unit+' · '+f.start+'~'+f.end+(f.estimated?' · 추정 포함':'')+' · 부호 전환 '+(f.crossings.length?f.crossings.join(', '):'없음'):'선택 기간 누적: 전체 연속 구간·일치 단위/정의 확인 부족');
   }else notes.push('수급 누적·부호 전환: 승인된 구간·단위·순매수 정의 확인 대기');
  }
- return {...item,references,analysisNotes:notes};
+ return {...item,references,referenceHistory:settings.history,analysisNotes:notes};
 }
