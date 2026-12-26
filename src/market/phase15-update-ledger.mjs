@@ -27,9 +27,9 @@ function statusFor(def,item,options){
  const {knownAt}=options,hold=officialHold(def.id);
  const precision=item?.datePrecision==='month'?'month':'day',asOf=precision==='month'&&month(item?.lastAsOf)||precision==='day'&&validDay(item?.lastAsOf)?item.lastAsOf:null;
  const future=!!asOf&&asOf>knownAt.slice(0,precision==='month'?7:10);
- const base={id:def.id,label:def.label,category:'indicator',readStatus:item?.status||'미연결',detail:item?.detail||'자료 확인 대기',asOf,version:label(item?.version),collectedAt:atOrBefore(item?.collectedAt,knownAt),sourcePublishedOn:validDay(item?.sourcePublishedOn)&&item.sourcePublishedOn<=knownAt.slice(0,10)?item.sourcePublishedOn:null,hold,...collectionDefaults};
- if(future&&!offline(def.id))return collectionFields({...base,readStatus:'보류',detail:'조회 기준 이후 관측일 · 판본 표시 보류',asOf:null,version:null,collectedAt:null,sourcePublishedOn:null},options);
- if(offline(def.id))return {...base,readStatus:'보류',detail:'개인·비상업·오프라인 연구 한정',asOf:null,version:null,collectedAt:null,sourcePublishedOn:null,collectionStatus:'온라인 수집 제외'};
+ const base={id:def.id,label:def.label,category:'indicator',readStatus:item?.status||'미연결',detail:item?.detail||'자료 확인 대기',asOf,version:label(item?.version),collectedAt:atOrBefore(item?.collectedAt,knownAt),sourcePublishedOn:validDay(item?.sourcePublishedOn)&&item.sourcePublishedOn<=knownAt.slice(0,10)?item.sourcePublishedOn:null,sourceReportGeneratedOn:!!asOf&&['market-trends','market-indices'].includes(item?.binding?.route)&&validDay(item?.sourceReportGeneratedOn)&&item.sourceReportGeneratedOn>=asOf&&item.sourceReportGeneratedOn<=knownAt.slice(0,10)?item.sourceReportGeneratedOn:null,hold,...collectionDefaults};
+ if(future&&!offline(def.id))return collectionFields({...base,readStatus:'보류',detail:'조회 기준 이후 관측일 · 판본 표시 보류',asOf:null,version:null,collectedAt:null,sourcePublishedOn:null,sourceReportGeneratedOn:null},options);
+ if(offline(def.id))return {...base,readStatus:'보류',detail:'개인·비상업·오프라인 연구 한정',asOf:null,version:null,collectedAt:null,sourcePublishedOn:null,sourceReportGeneratedOn:null,collectionStatus:'온라인 수집 제외'};
  return collectionFields(base,options);
 }
 const sectionDefaults=Object.freeze({
@@ -68,7 +68,7 @@ export function projectUpdateLedger(items,{briefing=null,sectionViews=new Map(),
  for(const def of SECTIONS){
   const [readStatus,detail]=sectionDefaults[def.id];
   const summary=def.id==='market_summary'&&validDay(briefing?.current)&&briefing.current<=knownAt.slice(0,10);
-  const base={id:def.id,label:def.label,category:'section',readStatus,detail:summary?'기존 공통 종가 요약 · 뉴스 원문 아님':detail,asOf:summary?briefing.current:null,version:null,collectedAt:null,sourcePublishedOn:null,hold:null,...collectionDefaults,...sectionMetadata(def.id,sectionViews.get(def.id),knownAt)};
+  const base={id:def.id,label:def.label,category:'section',readStatus,detail:summary?'기존 공통 종가 요약 · 뉴스 원문 아님':detail,asOf:summary?briefing.current:null,version:null,collectedAt:null,sourcePublishedOn:null,sourceReportGeneratedOn:null,hold:null,...collectionDefaults,...sectionMetadata(def.id,sectionViews.get(def.id),knownAt)};
   rows.push(def.id==='update_status'?{...base,collectionStatus:'상태 집계 자체'}:collectionFields(base,options));
  }
  return rows;

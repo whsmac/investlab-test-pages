@@ -96,3 +96,13 @@ test('local filter separates real collection failure/approval/read status, uncha
  assert.equal(filterUpdateLedger(rows).matched.length,60);
  assert.equal(rows.find(r=>r.id==='sp500').collectionStatus,'수집 기록 미확인');
 });
+test('existing report date distinct from source release, observation and collection; unsupported or future metadata hidden',()=>{
+ const indices={series:new Map([['SPX',[{date:'2026-12-24',close:100}]]]),generatedOn:'2026-12-26'};
+ const items=adaptPhase1({today:now,indices});let x=projectUpdateLedger(items,{knownAt}).find(r=>r.id==='sp500');
+ assert.equal(x.asOf,'2026-12-24');assert.equal(x.sourceReportGeneratedOn,'2026-12-26');assert.equal(x.sourcePublishedOn,null);assert.equal(x.lastSuccessAt,null);assert.equal(x.collectionStatus,'수집 기록 미확인');
+ const old=items.get('sp500');for(const invalid of [{sourceReportGeneratedOn:'2026-12-23'},{sourceReportGeneratedOn:'2026-12-28'},{lastAsOf:'2026-12-28'},{binding:{route:'other'}}]){
+  items.set('sp500',{...old,...invalid});x=projectUpdateLedger(items,{knownAt}).find(r=>r.id==='sp500');assert.equal(x.sourceReportGeneratedOn,null);
+ }
+ items.set('vix',{...items.get('vix'),binding:{route:'market-indices'},lastAsOf:'2026-12-24',sourceReportGeneratedOn:'2026-12-26'});
+ assert.equal(projectUpdateLedger(items,{knownAt}).find(r=>r.id==='vix').sourceReportGeneratedOn,null);
+});

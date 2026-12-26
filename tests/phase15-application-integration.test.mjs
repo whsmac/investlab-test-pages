@@ -16,7 +16,7 @@ const benchmark=['SPX','NDX'].flatMap(ticker=>series.map(r=>({ticker,source_symb
 const origin='https://whsmac.github.io/investlab-test-pages/';
 const fixtures={
  'data/market-trends-public-review.json':{mode:'MARKET_TRENDS_REVIEW_ONLY',source:'Yahoo Finance',database_writes:0,writes_performed:0,generated_on:date(0),observations:prices,row_count:prices.length},
- 'data/market-index-benchmarks.json':{mode:'BENCHMARK_REVIEW_ONLY',source:'Yahoo Finance',database_writes:0,writes_performed:0,observations:benchmark,row_count:benchmark.length},
+ 'data/market-index-benchmarks.json':{mode:'BENCHMARK_REVIEW_ONLY',source:'Yahoo Finance',generated_on:date(0),database_writes:0,writes_performed:0,observations:benchmark,row_count:benchmark.length},
  'data/portfolio-public-history.json':{format:'PILOT_PUBLIC_HISTORY_V1',source:'Yahoo Finance / Federal Reserve H.10 DEXKOUS',database_writes:0,rows:[{ticker:'USDKRW',date:date(2),close:1400}]},
  'data/recent-usdkrw-history.json':{format:'PILOT_RECENT_FX_V1',source:'Yahoo Finance KRW=X',database_writes:0,rows:[{ticker:'USDKRW',date:date(1),close:1401}]},
  'docs/phase2/fomc-source-samples-20261215.json':sample
@@ -44,7 +44,7 @@ test('whole 1.5 module initial/refresh/period interactions, exact read-only fixt
   listeners.pageshow();
   for(let i=0;i<25&&!card('sp500').textContent.includes('정상');i++)await new Promise(resolve=>setImmediate(resolve));
   assert.deepEqual(calls.slice().sort(),Object.keys(fixtures).sort());
-  assert.match(card('sp500').textContent,/정상/);assert.match(card('us10y').textContent,/bp/);assert.match(card('fed_target_range').textContent,/선별 FOMC 발표 표본/);
+  assert.match(card('sp500').textContent,/정상/);assert.match(card('sp500').textContent,/기존 파일 생성 기준일/);assert.match(card('us10y').textContent,/기존 파일 생성 기준일/);assert.doesNotMatch(card('sp500').textContent,/원천 발표일/);assert.match(card('us10y').textContent,/bp/);assert.match(card('fed_target_range').textContent,/선별 FOMC 발표 표본/);
   assert.match(document.getElementById('market_summary').textContent,/두 지수 상승/);
   assert.match(document.getElementById('phase15Updates').textContent,/수집 기록 미확인/);
   const filter=document.getElementById('phase15UpdateFilter'),search=document.getElementById('phase15UpdateSearch'),list=document.getElementById('phase15Updates');

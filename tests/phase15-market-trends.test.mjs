@@ -57,7 +57,7 @@ test('single existing source per connected item; gaps remain missing; metadata n
  assert.equal(map.get('us10y').rows[0].value,4.25);
  assert.equal(map.get('gold').status,'지연');assert.equal(map.get('sp500').rows[0].value,5000);
  assert.equal(map.get('vix').rows.length,0);assert.equal(map.get('us2y').rows.length,0);
- assert.equal(map.get('us10y').collectedAt,null);assert.equal(map.get('us10y').sourcePublishedOn,'2026-12-24');
+ assert.equal(map.get('us10y').collectedAt,null);assert.equal(map.get('us10y').sourcePublishedOn,null);assert.equal(map.get('us10y').sourceReportGeneratedOn,'2026-12-24');
  assert.equal(map.get('us10y').version,null);assert.equal(map.get('usdkrw').status,'자료 없음');
 });
 test('independent existing readers invoked once per refresh; failure does not discard other source',async()=>{
@@ -92,4 +92,14 @@ test('weekly observations: exact 7-day base for one week and no bridging missing
  assert.equal(periodView(def,rows.filter(r=>r.date!=='2026-12-16'),'1w').change,null);
  const gap=periodView(def,rows.filter(r=>r.date!=='2026-12-09'),'1m');
  assert.equal(gap.change,null);assert.equal(gap.points.find(r=>r.date==='2026-12-16').breakBefore,true);
+});
+test('existing index report date carried through optional metadata without changing legacy loader Map or implying publication',async()=>{
+ const {loadPublishedMarketIndices}=await import('../src/market/load-published-market-indices.mjs');
+ const observations=['SPX','NDX'].flatMap(ticker=>Array.from({length:20},(_,i)=>({ticker,source_symbol:ticker==='SPX'?'^GSPC':'^NDX',date:new Date(Date.UTC(2026,11,4+i)).toISOString().slice(0,10),close:'100',unit:'index_points',currency:'USD',price_basis:'index_close'})));
+ const payload={mode:'BENCHMARK_REVIEW_ONLY',source:'Yahoo Finance',database_writes:0,writes_performed:0,generated_on:'2026-12-24',observations,row_count:observations.length};
+ const calls=[],opts={origin:'https://whsmac.github.io/investlab-test-pages/market-trends.html',today,fetcher:async(url,opt)=>{calls.push(url);return {ok:true,headers:{get:()=> 'application/json'},json:async()=>payload};}};
+ const legacy=await loadPublishedMarketIndices(opts);assert.ok(legacy instanceof Map);
+ const result=await loadPublishedMarketIndices({...opts,includeMetadata:true});assert.deepEqual(result.series,legacy);assert.equal(calls.length,2);
+ const sp=adaptPhase1({today,indices:result}).get('sp500');assert.equal(sp.sourceReportGeneratedOn,'2026-12-24');assert.equal(sp.sourcePublishedOn,null);assert.equal(sp.collectedAt,null);
+ for(const generatedOn of ['2026-12-22','2026-02-30','2027-01-01',null]){const item=adaptPhase1({today,indices:{...result,generatedOn}}).get('sp500');assert.equal(item.sourceReportGeneratedOn,null);assert.equal(item.rows.length,20);}
 });

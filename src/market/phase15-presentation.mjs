@@ -38,7 +38,7 @@ export function observedPercentile(rows,spec){
 }
 export function prepareIndicatorDisplay(raw,period){
  // Even if an accidental caller supplied online VIX/VXN values, do not expose them.
- if(raw.id==='vix'||raw.id==='vxn')return {...(byId.get(raw.id)||raw),rows:[],status:'보류',lastAsOf:null,version:null,collectedAt:null,lastSuccessAt:null,sourcePublishedOn:null,estimated:null,detail:'개인·비상업·오프라인 연구 한정 — 웹 값·차트 제외',referenceHistory:referenceSettingsFor(raw.id).history,analysisNotes:[]};
+ if(raw.id==='vix'||raw.id==='vxn')return {...(byId.get(raw.id)||raw),rows:[],status:'보류',lastAsOf:null,version:null,collectedAt:null,lastSuccessAt:null,sourcePublishedOn:null,sourceReportGeneratedOn:null,estimated:null,detail:'개인·비상업·오프라인 연구 한정 — 웹 값·차트 제외',referenceHistory:referenceSettingsFor(raw.id).history,analysisNotes:[]};
  const settings=referenceSettingsFor(raw.id);
  let item=raw.kind==='inflation'?prepareInflation(raw):raw;
  const rows=item.rows||[],latest=rows.at(-1),notes=[...(item.analysisNotes||[])],references=settings.lines;

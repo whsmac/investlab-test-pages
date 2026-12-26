@@ -88,7 +88,8 @@ function indicatorCard(item,expanded=new Set()){
   for(const w of monthlyBalanceWindows(item,item.rows))details.append(el('p','muted',w.months+'개월: '+(w.amount===null?'연속 기준 관측 부족':num(w.amount)+' '+item.unit+' · '+(w.percent===null?'변화율 미확인':num(w.percent)+'%')+' · '+w.baseline+' → '+w.asOf)));
  }
  details.append(el('p','muted','수집시각 '+(item.collectedAt||'미확인')+' · 마지막 성공시각 '+(item.lastSuccessAt||'미확인')+' · 판본 '+(item.version||'미확인')));
- if(item.sourcePublishedOn)details.append(el('p','muted',(item.private?'마지막 보관 발표일 ':item.binding.route==='existing-fomc-samples'?'마지막 선별 발표일 ':'기존 게시 파일 생성 기준일 ')+item.sourcePublishedOn));
+ if(item.sourceReportGeneratedOn)details.append(el('p','muted','기존 파일 생성 기준일 '+item.sourceReportGeneratedOn+' · 실제 수집/게시시각 미확인'));
+ if(item.sourcePublishedOn)details.append(el('p','muted',(item.private?'마지막 보관 발표일 ':item.binding.route==='existing-fomc-samples'?'마지막 선별 발표일 ':'원천 발표일 ')+item.sourcePublishedOn));
  card.append(details);
  // Keyboard/touch accessible quick view; visible sparkline for connected data only.
  if(view.points.length>=2&&!isStructured(item)){
@@ -147,7 +148,8 @@ function drawUpdateList(){
   if(row.id!=='update_status')title.href='#'+(row.category==='indicator'?'indicator-':'')+row.id;
   li.append(title,el('div','',row.readStatus+' · '+(row.asOf?'기준일 '+row.asOf:'기준일 미확인')+' · '+row.detail),
    el('div','muted',row.collectionStatus+' · 마지막 성공 '+(row.lastSuccessAt||'미확인')+' · 수집시각 '+(row.collectedAt||'미확인')+' · 판본 '+(row.version||'미확인')));
-  if(row.sourcePublishedOn)li.append(el('div','muted','발표/게시 기준일 '+row.sourcePublishedOn));
+  if(row.sourcePublishedOn)li.append(el('div','muted','원천 발표 기준일 '+row.sourcePublishedOn));
+  if(row.sourceReportGeneratedOn)li.append(el('div','muted','기존 파일 생성 기준일 '+row.sourceReportGeneratedOn+' · 실제 수집/게시시각 미확인'));
   if(row.lastEventAt)li.append(el('div','muted','마지막 이벤트 '+row.lastEventAt+(row.reasonCode?' · '+row.reasonCode:'')));
   if(row.hold)li.append(el('div','warning',row.hold.state+' · '+row.hold.reason));
   list.append(li);

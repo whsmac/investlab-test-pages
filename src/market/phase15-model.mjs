@@ -119,11 +119,11 @@ export function priceIndex(points){
 // No extra API, collection, write, or validation of source artifacts.
 // Existing readers perform their original normal input handling. Adapt only the returned series.
 export function adaptPhase1({trends=null,indices=null,fx=null,fomc=null,today=new Date(),errors={}}={}){
- const out=new Map(),date=today.toISOString().slice(0,10);
+ const out=new Map(),date=today.toISOString().slice(0,10),indexSeries=indices instanceof Map?indices:indices?.series;
  for(const def of INDICATORS){
   const {route,symbol,reason}=def.binding;
   const known=route==='market-trends'||route==='market-indices'||route==='portfolio-fx';
-  const source=route==='market-trends'?trends?.series:route==='market-indices'?indices:route==='portfolio-fx'?new Map([['USDKRW',fx?.rows||[]]]):null;
+  const source=route==='market-trends'?trends?.series:route==='market-indices'?indexSeries:route==='portfolio-fx'?new Map([['USDKRW',fx?.rows||[]]]):null;
   const rows=known?(source?.get(symbol)||[]).map(r=>({date:r.date,value:r.close,...(r.source?{source:r.source}:{})})):[]; 
   const latest=rows.at(-1);
   const stale=!!latest&&(dateMs(date)-dateMs(latest.date)>7*DAY||trends?.stale?.has(symbol)===true);
@@ -131,8 +131,11 @@ export function adaptPhase1({trends=null,indices=null,fx=null,fomc=null,today=ne
   if(known){status=errors[route]?'읽기 실패':!latest?'자료 없음':stale?'지연':'정상';
    detail=errors[route]?'기존 게시 파일 읽기 실패':stale?'마지막 관측일이 7일 초과':'기존 게시 이력 (신규 수집 없음)';}
   if(route==='portfolio-fx'&&latest){if(status==='정상'&&(fx.primaryFailed||fx.fallbackFailed))status='부분 자료';detail='기존 H.10 이력 및 이후 Yahoo 보조 관측만 사용 · 원천 전환 시 동일 기준 변화는 보류'+(fx.primaryFailed||fx.fallbackFailed?' · 일부 기존 게시 경로 읽기 실패':'');}
+  const generated=route==='market-trends'?trends?.generatedOn:route==='market-indices'?indices?.generatedOn:null;
+  // Report generation day is an existing file field, not publisher release or collection time.
+  const sourceReportGeneratedOn=!!latest&&validDay(generated)&&generated>=latest.date&&generated<=date?generated:null;
   out.set(def.id,{...def,rows,status,detail,lastAsOf:latest?.date??null,
-   sourcePublishedOn:route==='market-trends'?trends?.generatedOn||null:null,
+   sourcePublishedOn:null,sourceReportGeneratedOn,
    collectedAt:null,lastSuccessAt:null,version:null,estimated:known?false:def.estimate??null});
  }
  // Selected, incomplete company-independent official statements; never label as current.
@@ -145,7 +148,7 @@ export function adaptPhase1({trends=null,indices=null,fx=null,fomc=null,today=ne
 }
 export async function loadPhase15({origin,today=new Date(),fetcher,existingScalarArchive=null,loadTrends=loadPublishedMarketTrends,loadIndices=loadPublishedMarketIndices,loadFx=loadExistingFx,loadFomc=loadExistingFomcSamples}={}){
  const opts={origin,today,...(fetcher?{fetcher}:{})};
- const [a,b,c,d]=await Promise.allSettled([loadTrends(opts),loadIndices(opts),loadFx(opts),loadFomc(opts)]);
+ const [a,b,c,d]=await Promise.allSettled([loadTrends(opts),loadIndices({...opts,includeMetadata:true}),loadFx(opts),loadFomc(opts)]);
  const trends=a.status==='fulfilled'?a.value:null, indices=b.status==='fulfilled'?b.value:null;
  const fx=c.status==='fulfilled'?c.value:null;
  const errors={};if(!trends)errors['market-trends']=true;if(!indices)errors['market-indices']=true;if(!fx||(fx.primaryFailed&&fx.fallbackFailed))errors['portfolio-fx']=true;const fomc=d.status==='fulfilled'?d.value:null;if(!fomc)errors.fomc=true;
