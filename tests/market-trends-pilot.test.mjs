@@ -46,10 +46,13 @@ test("Pilot has new module not duplicate embedded dashboard charts",()=>{
  assert.match(home,/href="\.\/market-trends\.html"/);
  assert.match(page,/id="indicatorGrid"/);
  assert.match(page,/id="sectorGrid"/);
- assert.match(page,/MARKET_SECTORS/);
+ assert.match(page,/phase15-market-trends\.mjs/);
+ const ui=readFileSync(new URL("../src/ui/phase15-market-trends.mjs",import.meta.url),"utf8");
+ assert.match(ui,/MARKET_SECTORS/);
  assert.doesNotMatch(home,/id="sectorGrid"/);
  assert.doesNotMatch(home,/id="indicatorGrid"/);
  for(const filename of ["my-portfolio.html","virtual-trade-simulator.html","company-investment-analysis.html","pilot-ledger.html","data-management.html"]){
   assert.match(readFileSync(new URL("../"+filename,import.meta.url),"utf8"),/href="\.\/market-trends\.html"/);
  }
 });
+
