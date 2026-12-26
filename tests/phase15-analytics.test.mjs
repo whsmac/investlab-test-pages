@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {adaptPhase1} from '../src/market/phase15-model.mjs';
+import {adaptPhase1,periodView} from '../src/market/phase15-model.mjs';
 import {byId} from '../src/market/phase15-registry.mjs';
 import {closeBriefing,groupChanges,balanceWindows,monthlyBalanceWindows,inflationRates,monthlyReference,flowWindow,etfHeatmap,weightRectangles,ETF_IDS} from '../src/market/phase15-analytics.mjs';
 const rows=(...pairs)=>pairs.map(([date,close])=>({date,close}));
@@ -86,4 +86,33 @@ test('monthly M2 amount and rate use exact contiguous 1/3/12 month comparisons, 
  const duplicate=[...rows.slice(0,-1),{date:'2026-10-15',value:1},rows.at(-1)];assert.deepEqual(monthlyBalanceWindows(byId.get('m2'),duplicate),[]);
  assert.equal(monthlyBalanceWindows(byId.get('m2'),rows.map((r,i)=>i===11?{...r,breakBefore:true}:r))[1].amount,null);
  assert.equal(monthlyBalanceWindows(byId.get('m2'),rows.map((r,i)=>i===0?{...r,value:0}:r))[2].percent,null);
+});
+
+test('flow period totals separate from price changes, actual covered end distinct from later observation date',()=>{
+ const def={...byId.get('retail_buying'),cadence:'일간',unit:'USD m',flowSpec:{approved:true,unit:'USD m',basis:'net fixture'}};
+ const a={date:'2026-12-21',start:'2026-12-15',end:'2026-12-20',value:8,unit:def.unit,basis:def.flowSpec.basis,estimated:true};
+ const b={...a,date:'2026-12-23',start:'2026-12-21',end:'2026-12-21',value:-2,estimated:false};
+ const x=periodView(def,[a,b],'1w');assert.equal(x.flow.total,6);assert.equal(x.flow.start,'2026-12-15');assert.equal(x.flow.end,'2026-12-21');assert.equal(x.latest.date,'2026-12-23');
+ assert.equal(x.change,null);assert.equal(x.flow.estimated,true);assert.deepEqual(x.flow.crossings,['2026-12-21']);
+ assert.equal(periodView(def,[a,b],'1d').flow.total,-2);assert.equal(periodView(def,[a,b],'1d').flow.start,'2026-12-21');
+ assert.equal(periodView(def,[a,b],'1m').flow,null);
+ for(const r of [{...b,start:'2026-12-20'},{...b,unit:'KRW'},{...b,breakBefore:true},{...b,date:'2026-12-20'},{...b,estimated:undefined}])assert.equal(periodView(def,[a,r],'1w').flow,null);
+ assert.equal(periodView({...def,flowSpec:undefined},[a,b],'1w').flow,null);
+ const items=new Map([[def.id,{...def,rows:[a,b],status:'정상'}]]);
+ const tile=groupChanges(items,'1w').flatMap(g=>g.tiles).find(t=>t.id===def.id);
+ assert.equal(tile.flow.total,6);assert.equal(tile.change,null);assert.equal(tile.direction,'unknown');
+});
+
+test('group heatmap renders cumulative flow as neutral distinct label, not price return or trend',async()=>{
+ const {renderGroupChanges}=await import('../src/ui/phase15-overview-ui.mjs');
+ class Node{constructor(tag){this.tag=tag;this.children=[];this.textContent='';}append(...n){this.children.push(...n);}replaceChildren(...n){this.children=n;}}
+ const before=globalThis.document;globalThis.document={createElement:t=>new Node(t)};
+ try{
+  const root=new Node('div'),def={...byId.get('retail_buying'),cadence:'일간',unit:'USD m',flowSpec:{approved:true,unit:'USD m',basis:'net fixture'},status:'정상',rows:[{date:'2026-12-23',start:'2026-12-22',end:'2026-12-22',unit:'USD m',basis:'net fixture',value:3,estimated:true}]};
+  renderGroupChanges(root,new Map([[def.id,def]]),'1d');
+  const all=n=>[n,...n.children.flatMap(all)],nodes=all(root);
+  assert.ok(nodes.some(n=>n.textContent==='누적 3 USD m'));
+  assert.ok(nodes.some(n=>n.textContent==='2026-12-22 → 2026-12-22 · 추정'));
+  assert.ok(nodes.some(n=>n.className==='phase15-direction-tile direction-unknown'));
+ }finally{globalThis.document=before;}
 });

@@ -42,7 +42,7 @@ test('sentiment compares only recorded lines and rank requires complete explicit
  assert.ok(x.analysisNotes.includes('75 기준선 이상'));assert.ok(x.analysisNotes.some(s=>s.startsWith('확인된 표본 백분위')));
 });
 test('flow cumulative calculation only exact disjoint covered period and explicit unit/basis, no gap fill',()=>{
- const rows=[{date:'2026-12-01',start:'2026-11-15',end:'2026-12-01',value:10,unit:'USD m',basis:'net fixture',estimated:true},{date:'2026-12-15',start:'2026-12-02',end:'2026-12-15',value:-3,unit:'USD m',basis:'net fixture',estimated:true}];
+ const rows=[{date:'2026-12-01',start:'2026-11-16',end:'2026-12-01',value:10,unit:'USD m',basis:'net fixture',estimated:true},{date:'2026-12-15',start:'2026-12-02',end:'2026-12-15',value:-3,unit:'USD m',basis:'net fixture',estimated:true}];
  const raw=item('retail_buying',rows,{unit:'USD m',flowSpec:{approved:true,basis:'net fixture',unit:'USD m'}});
  const x=prepareIndicatorDisplay(raw,'1m');assert.match(x.analysisNotes.at(-1),/누적 7 USD m/);assert.match(x.analysisNotes.at(-1),/부호 전환 2026-12-15/);
  assert.match(prepareIndicatorDisplay({...raw,rows:[{...rows[0]}, {...rows[1],start:'2026-12-03'}]},'1m').analysisNotes.at(-1),/확인 부족/);

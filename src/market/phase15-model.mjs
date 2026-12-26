@@ -51,7 +51,35 @@ function monthlyPeriodView(def,rows,p,latest,start){
 // Weekly source has an explicit weekly cadence; a >10-day interval is not a continuous week.
 // For an exact 1-week comparison allow only the seven actual days (existing H.4.1 Wednesdays).
 function weeklyProjection(points){return points.map((r,i)=>({...r,breakBefore:r.breakBefore===true||i>0&&dateMs(r.date)-dateMs(points[i-1].date)>10*DAY}));}
+// Sum explicit disjoint coverage only. Observation date and covered interval are different fields.
+export function flowWindow(rows,{start,end,unit,basis}={}){
+ if(!validDay(start)||!validDay(end)||start>end||!unit||!basis||!Array.isArray(rows))return null;
+ // An intersecting interval may not be prorated or silently excluded.
+ if(rows.some(r=>!validDay(r.start)||!validDay(r.end)||r.start>r.end))return null;
+ const selected=rows.filter(r=>r.end>=start&&r.start<=end);
+ if(!selected.length||selected.some((r,i)=>!Number.isFinite(r.value)||typeof r.estimated!=='boolean'||r.unit!==unit||r.basis!==basis||r.start<start||r.end>end||(i&&(r.breakBefore===true||dateMs(r.start)!==dateMs(selected[i-1].end)+DAY)))||selected[0].start!==start||selected.at(-1).end!==end)return null;
+ const crossings=selected.slice(1).flatMap((r,i)=>selected[i].value*r.value<0?[r.end]:[]);
+ const total=selected.reduce((s,r)=>s+r.value,0);if(!Number.isFinite(total))return null;
+ return {start,end,unit,basis,total,estimated:selected.some(r=>r.estimated===true),crossings};
+}
+function flowPeriodView(def,rows,p){
+ const latest=rows.at(-1)||null,base={latest,points:[],change:null,flow:null};
+ if(!supportsPeriod(def,p))return {...base,status:'주기상 선택 불가'};
+ if(!latest)return {...base,status:'자료 없음'};
+ if(rows.some((r,i)=>!validDay(r.date)||!Number.isFinite(r.value)||i&&r.date<=rows[i-1].date))return {...base,latest:null,status:'수급 관측 좌표 확인 대기'};
+ const spec=def.flowSpec,observedStart=calendarStart(latest.date,p);
+ const points=rows.filter(r=>r.date>=observedStart);
+ if(spec?.approved!==true||typeof spec.basis!=='string'||!spec.basis.trim()||spec.unit!==def.unit)return {...base,points,status:'순수급 정의·단위 확인 대기'};
+ if(rows.some(r=>!validDay(r.start)||!validDay(r.end)||r.start>r.end||r.end>r.date))return {...base,points,status:'수급 관측일·대상 구간 확인 대기'};
+ // Period anchor is actual covered end, not publication/collection date.
+ // A period is (prior calendar boundary, covered end]; use inclusive dates in the flow contract.
+ // One day is exactly one covered calendar day, not two.
+ const end=latest.end,start=dateStr(dateMs(calendarStart(end,p))+DAY),flow=flowWindow(rows,{start,end,unit:spec.unit,basis:spec.basis});
+ const coveredPoints=rows.filter(r=>r.end>=start&&r.start<=end);
+ return {...base,points:coveredPoints,flow,baseline:flow?.start||null,status:flow?'순수급 누적 조회 · 기간 등락 아님':'선택 기간 전체 연속 구간·단위 확인 부족'};
+}
 export function periodView(def,rows,p){
+ if(def.kind==='flow')return flowPeriodView(def,rows,p);
  if(def.kind==='range'||def.kind==='multi')return structuredPeriodView(def,rows,p,{calendarStart,supportsPeriod});
  const latest=rows.at(-1)||null;
  if(!supportsPeriod(def,p))return {latest,points:[],change:null,status:'주기상 선택 불가'};

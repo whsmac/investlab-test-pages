@@ -29,7 +29,7 @@ export function closeBriefing(items){
 export function groupChanges(items,p){
  return GROUPS.map(([id,label])=>({id,label,tiles:[...items.values()].filter(x=>x.group===id).map(x=>{
   const v=periodView(x,x.rows,p),change=x.status==='정상'&&v.change?{...v.change,unit:v.change.unit==='금액'?x.unit:v.change.unit}:null;
-  return {id:x.id,label:x.label,change,asOf:v.latest?(x.datePrecision==='month'?v.latest.date.slice(0,7):v.latest.date):null,baseline:v.baseline?(x.datePrecision==='month'?v.baseline.slice(0,7):v.baseline):null,status:x.status==='정상'?v.status:x.status,
+  return {id:x.id,label:x.label,change,flow:x.status==='정상'?v.flow||null:null,asOf:v.latest?(x.datePrecision==='month'?v.latest.date.slice(0,7):v.latest.date):null,baseline:v.baseline?(x.datePrecision==='month'?v.baseline.slice(0,7):v.baseline):null,status:x.status==='정상'?v.status:x.status,
    direction:!change?'unknown':change.value>0?'up':change.value<0?'down':'flat'};
  })}));
 }
@@ -78,15 +78,8 @@ export function monthlyReference(rows,years){
  const less=window.filter(r=>r.value<latest.value).length,equal=window.filter(r=>r.value===latest.value).length;
  return {asOf:latest.date,baseline:window[0].date,observations:window.length,average:window.reduce((s,r)=>s+r.value,0)/window.length,percentile:(less+equal*.5)/window.length*100};
 }
-// Flows: sum only explicitly disjoint, complete contiguous observations with a common unit & basis.
-// No cumulative value from partial coverage, overlapping windows or inferred missing = zero.
-export function flowWindow(rows,{start,end,unit,basis}={}){
- if(!validDay(start)||!validDay(end)||start>end||!unit||!basis||!Array.isArray(rows))return null;
- const selected=rows.filter(r=>validDay(r.end)&&r.end>=start&&r.end<=end);
- if(!selected.length||selected.some((r,i)=>!validDay(r.start)||r.start>r.end||!good(r.value)||typeof r.estimated!=='boolean'||r.unit!==unit||r.basis!==basis||(i&&ms(r.start)!==ms(selected[i-1].end)+DAY))||selected[0].start!==start||selected.at(-1).end!==end)return null;
- const crossings=selected.slice(1).flatMap((r,i)=>selected[i].value*r.value<0?[r.end]:[]);
- return {start,end,unit,basis,total:selected.reduce((s,r)=>s+r.value,0),estimated:selected.some(r=>r.estimated===true),crossings};
-}
+// Re-export the common period-domain calculation; no second sum or persistence route.
+export {flowWindow} from './phase15-model.mjs';
 export const ETF_IDS=Object.freeze(['SPY','QQQ','DIA','SOXX']);
 const held=(detail)=>({status:'보류',detail,tiles:[],breadth:null});
 const https=s=>{try{const u=new URL(s);return u.protocol==='https:'&&!u.username&&!u.password;}catch{return false;}};

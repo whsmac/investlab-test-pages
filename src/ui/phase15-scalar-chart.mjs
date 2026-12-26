@@ -18,6 +18,7 @@ export function pointDetail(item,raw,display){
  }
  const parts=[displayDate(item,raw.date),num(raw.value)+' '+item.unit];
  if(item.kind==='price')parts.push('지수화 '+num(display.value));
+ if(item.kind==='flow'&&raw.start&&raw.end)parts.push('대상 '+raw.start+' → '+raw.end);
  if(raw.releaseDate)parts.push('발표일 '+raw.releaseDate);
  if(raw.comparisonDate)parts.push('비교월 '+displayDate(item,raw.comparisonDate));
  if(raw.version)parts.push('판본 '+raw.version);

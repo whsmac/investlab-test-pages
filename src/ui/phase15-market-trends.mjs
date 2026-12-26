@@ -46,9 +46,10 @@ function indicatorCard(item,expanded=new Set()){
  header.append(name,value);card.append(header);
  card.append(el('p','muted',statusLabel(item)));
  if(item.collectionHold)card.append(el('p','warning',item.collectionHold.state+' · '+item.collectionHold.reason));
- const c=el('p','phase15-change',PERIODS.find(p=>p.id===period).label+' 변화 '+(isStructured(item)?structuredChange(item,view):fmtChange(view.change,item)));
+ const isFlow=item.kind==='flow',flow=view.flow;
+ const c=el('p','phase15-change',PERIODS.find(p=>p.id===period).label+(isFlow?' 순수급 누적 ':' 변화 ')+(isFlow?(flow?num(flow.total)+' '+flow.unit:'—'):isStructured(item)?structuredChange(item,view):fmtChange(view.change,item)));
  if(view.change)c.classList.add(view.change.value>0?'positive':view.change.value<0?'negative':'neutral');
- card.append(c,el('p','muted',view.status+(view.baseline?' · 비교 기준 '+displayDate(item,view.baseline):'')));
+ card.append(c,el('p','muted',view.status+(flow?' · 대상 '+flow.start+' → '+flow.end+(flow.estimated?' · 추정 포함':''):view.baseline?' · 비교 기준 '+displayDate(item,view.baseline):'')));
  if(item.cadence!=='일간'){const available=PERIODS.filter(p=>supportsPeriod(item,p.id));card.append(el('p','muted',available.length?'주기상 지원: '+available.map(p=>p.label).join(' · '):'공표 주기 확인 후 기간 선택 가능'));}
  card.append(source(item,view.latest));
  if(view.change?.percent!==undefined&&view.change.percent!==null)card.append(el('p','muted','기간 변화율 '+num(view.change.percent)+'%'));

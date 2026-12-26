@@ -1,8 +1,8 @@
 // Read-only derived display from the canonical input. Never persist a second series or infer a metric basis.
-import {calendarStart,supportsPeriod,validDay} from './phase15-model.mjs';
+import {periodView,validDay} from './phase15-model.mjs';
 import {byId} from './phase15-registry.mjs';
 import {referenceSettingsFor} from './phase15-reference-settings.mjs';
-import {inflationRates,monthlyReference,flowWindow} from './phase15-analytics.mjs';
+import {inflationRates,monthlyReference} from './phase15-analytics.mjs';
 const finite=Number.isFinite;
 const month=d=>Number(d.slice(0,4))*12+Number(d.slice(5,7))-1;
 const good=rows=>Array.isArray(rows)&&rows.every((r,i)=>validDay(r.date)&&finite(r.value)&&(!i||r.date>rows[i-1].date));
@@ -58,11 +58,9 @@ export function prepareIndicatorDisplay(raw,period){
   else if(ref)notes.push('10년 평균: 원천 표본 정의와 실제 120개월 연속 관측 확인 대기');
  }
  if(item.kind==='flow'&&latest){
-  const spec=item.flowSpec;
-  if(spec?.approved===true&&typeof spec.basis==='string'&&spec.unit===item.unit&&supportsPeriod(item,period)){
-   const start=calendarStart(latest.date,period),f=flowWindow(rows,{start,end:latest.date,unit:spec.unit,basis:spec.basis});
-   notes.push(f?'선택 기간 누적 '+n(f.total)+' '+f.unit+' · '+f.start+'~'+f.end+(f.estimated?' · 추정 포함':'')+' · 부호 전환 '+(f.crossings.length?f.crossings.join(', '):'없음'):'선택 기간 누적: 전체 연속 구간·일치 단위/정의 확인 부족');
-  }else notes.push('수급 누적·부호 전환: 승인된 구간·단위·순매수 정의 확인 대기');
+  const v=periodView(item,rows,period),f=v.flow;
+  notes.push(f?'선택 기간 누적 '+n(f.total)+' '+f.unit+' · '+f.start+'~'+f.end+(f.estimated?' · 추정 포함':'')+' · 부호 전환 '+(f.crossings.length?f.crossings.join(', '):'없음'):'수급 누적·부호 전환: '+v.status);
  }
+
  return {...item,references,referenceHistory:settings.history,analysisNotes:notes};
 }
