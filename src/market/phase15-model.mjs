@@ -1,4 +1,6 @@
 import {INDICATORS, PERIODS, byId} from './phase15-registry.mjs';
+import {structuredPeriodView} from './phase15-structured.mjs';
+import {loadExistingFomcSamples} from './load-existing-fomc-samples.mjs';
 import {loadPublishedMarketTrends} from './load-published-market-trends.mjs';
 import {loadExistingFx} from './load-published-portfolio-history.mjs';
 import {loadPublishedMarketIndices} from './load-published-market-indices.mjs';
@@ -34,6 +36,7 @@ export function changeBetween(kind,first,last){
  return null; // flow / ranges / composite require their own definitions, not price returns.
 }
 export function periodView(def,rows,p){
+ if(def.kind==='range'||def.kind==='multi')return structuredPeriodView(def,rows,p,{calendarStart,supportsPeriod});
  const latest=rows.at(-1)||null;
  if(!supportsPeriod(def,p))return {latest,points:[],change:null,status:'주기상 선택 불가'};
  if(!latest)return {latest:null,points:[],change:null,status:'자료 없음'};
@@ -57,7 +60,7 @@ export function priceIndex(points){
 }
 // No extra API, collection, write, or validation of source artifacts.
 // Existing readers perform their original normal input handling. Adapt only the returned series.
-export function adaptPhase1({trends=null,indices=null,fx=null,today=new Date(),errors={}}={}){
+export function adaptPhase1({trends=null,indices=null,fx=null,fomc=null,today=new Date(),errors={}}={}){
  const out=new Map(),date=today.toISOString().slice(0,10);
  for(const def of INDICATORS){
   const {route,symbol,reason}=def.binding;
@@ -74,15 +77,21 @@ export function adaptPhase1({trends=null,indices=null,fx=null,today=new Date(),e
    sourcePublishedOn:route==='market-trends'?trends?.generatedOn||null:null,
    collectedAt:null,lastSuccessAt:null,version:null,estimated:known?false:def.estimate??null});
  }
+ // Selected, incomplete company-independent official statements; never label as current.
+ const f=out.get('fed_target_range');
+ if(fomc?.rows?.length){
+  const last=fomc.latest;
+  out.set('fed_target_range',{...f,rows:fomc.rows,status:'지연',detail:'기존 선별 FOMC 발표 표본 7건 · 최신 정책 수준/전체 이력 미확인 · 발표일 기준, 효력일 별도 · 기간 비교 보류',lastAsOf:last.date,sourcePublishedOn:last.date,version:fomc.version,estimated:false,effectiveCoverage:{complete:false},dateRule:'선별 발표일 · 실제 효력일 별도',modelEligible:false,binding:{route:'existing-fomc-samples',source:'Federal Reserve FOMC',sourceUrl:last.sourceUrl}});
+ }else if(errors.fomc)out.set('fed_target_range',{...f,status:'읽기 실패',detail:'기존 FOMC 표본 읽기 실패 · 신규 수집 없음'});
  return out;
 }
-export async function loadPhase15({origin,today=new Date(),fetcher,loadTrends=loadPublishedMarketTrends,loadIndices=loadPublishedMarketIndices,loadFx=loadExistingFx}={}){
+export async function loadPhase15({origin,today=new Date(),fetcher,loadTrends=loadPublishedMarketTrends,loadIndices=loadPublishedMarketIndices,loadFx=loadExistingFx,loadFomc=loadExistingFomcSamples}={}){
  const opts={origin,today,...(fetcher?{fetcher}:{})};
- const [a,b,c]=await Promise.allSettled([loadTrends(opts),loadIndices(opts),loadFx(opts)]);
+ const [a,b,c,d]=await Promise.allSettled([loadTrends(opts),loadIndices(opts),loadFx(opts),loadFomc(opts)]);
  const trends=a.status==='fulfilled'?a.value:null, indices=b.status==='fulfilled'?b.value:null;
  const fx=c.status==='fulfilled'?c.value:null;
- const errors={};if(!trends)errors['market-trends']=true;if(!indices)errors['market-indices']=true;if(!fx||(fx.primaryFailed&&fx.fallbackFailed))errors['portfolio-fx']=true;
- return {trends,items:adaptPhase1({trends,indices,fx,today,errors}),errors};
+ const errors={};if(!trends)errors['market-trends']=true;if(!indices)errors['market-indices']=true;if(!fx||(fx.primaryFailed&&fx.fallbackFailed))errors['portfolio-fx']=true;const fomc=d.status==='fulfilled'?d.value:null;if(!fomc)errors.fomc=true;
+ return {trends,items:adaptPhase1({trends,indices,fx,fomc,today,errors}),errors};
 }
 export function viewItem(items,id,p){
  const item=items.get(id)||byId.get(id);

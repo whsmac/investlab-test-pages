@@ -39,7 +39,7 @@ export const INDICATORS=Object.freeze([
  row('liquidity','fed_treasuries','연준 국채 보유','balance','금액',W,official('연준 H.4.1')),
  row('liquidity','bank_reserves','은행 지급준비금','balance','USD 백만',W,held('연준 H.4.1 RESH4R_N.WW · 기존 개인 보관본','기존 937~939차 H.4.1 수요일 잔액 저장; 본인 명시 조회 가능(실인증 검증 대기)')),
  row('liquidity','tga','재무부 TGA 잔고','balance','USD 백만',W,held('연준 H.4.1 RESPPLLDT_N.WW · 기존 개인 보관본','기존 937~939차 H.4.1 수요일 잔액 저장; 일간 TGA와 혼합 금지; 본인 명시 조회 가능(실인증 검증 대기)')),
- row('liquidity','fed_target_range','기준금리 목표범위','range','%',I,official('연준 FOMC'),{interpretation:'상한·하한 구분; 단일 수치로 대체하지 않음'}),
+ row('liquidity','fed_target_range','기준금리 목표범위','range','%',I,held('연준 FOMC · 기존 선별 발표 표본','기존 범위 표본 7건, 전체 이력·현재값 미확인'),{interpretation:'상한·하한 구분; 단일 수치로 대체하지 않음'}),
  row('liquidity','m2','미국 M2 통화량','balance','USD 십억',M,held('연준 H.6 · TEST research_reference 기존 개인 보관 발표본','기존 H.6 2문서 개인·동의 기반 저장본; 보관 판본/소유권/동의 읽기 경로 재사용 필요. 공용 게시 금지')),
  row('rates','us2y','미국 국채 2년물 금리','rate','%',D,held('미 재무부 명목 수익률 · 기존 TEST 개인 보관 이력','기존 2000~2023 및 2026 보관본 우선; 2024~2025 명목 자료 공백 기록. 본인 2 Yr 보관본 명시 조회 가능(실인증 검증 대기)')),
  row('rates','us10y','미국 국채 10년물 금리','rate','%',D,mt('^TNX'),{interpretation:'수익률 수준과 bp 변화; 기존 1단계 값 그대로'}),

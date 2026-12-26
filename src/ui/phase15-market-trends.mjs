@@ -6,19 +6,22 @@ import {renderCloseBriefing,renderGroupChanges,renderEtfSections} from './phase1
 import {renderTextSections,renderPrivateWatchlist} from './phase15-editions-ui.mjs';
 import {existingM2Client,AUTH_STORAGE,CONFIG_STORAGE} from '../market/phase15-private-m2.mjs';
 import {readPrivateArchive,PRIVATE_ARCHIVE_IDS} from '../market/phase15-private-archive.mjs';
+import {structuredChart,structuredValue,structuredChange} from './phase15-structured-ui.mjs';
 import {mountContractSection} from './phase15-contracts-ui.mjs';
 import {createTickerChartButton} from './pilot-tradingview-chart.mjs';
 const $=id=>document.getElementById(id);
 const num=(n,d=2)=>Number.isFinite(n)?n.toLocaleString('ko-KR',{maximumFractionDigits:d}):'—';
+const isStructured=item=>['range','multi'].includes(item.kind);
 const fmtChange=(c,item)=>c?(c.value>0?'+':'')+num(c.value)+' '+(c.unit==='금액'&&item?item.unit:c.unit):'—';
 const displayDate=(item,d)=>item.datePrecision==='month'?d.slice(0,7):d;
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
-function source(item){
+function source(item,latest){
  const b=item.binding;
  if(!b.sourceUrl||!item.rows.length)return el('span','muted',b.source?b.source+' (연결/관측 대기)':(b.candidate||'원천 미확인')+' (후보)');
- const a=el('a','muted',item.rows.at(-1)?.source||b.source);a.href=item.binding.route==='portfolio-fx'?(item.rows.at(-1)?.source==='Yahoo Finance KRW=X'?'https://whsmac.github.io/investlab-test-pages/data/recent-usdkrw-history.json':'https://whsmac.github.io/investlab-test-pages/data/portfolio-public-history.json'):b.sourceUrl;a.target='_blank';a.rel='noopener noreferrer';return a;
+ const a=el('a','muted',latest?.source||item.rows.at(-1)?.source||b.source);a.href=item.binding.route==='portfolio-fx'?(item.rows.at(-1)?.source==='Yahoo Finance KRW=X'?'https://whsmac.github.io/investlab-test-pages/data/recent-usdkrw-history.json':'https://whsmac.github.io/investlab-test-pages/data/portfolio-public-history.json'):(latest?.sourceUrl||b.sourceUrl);a.target='_blank';a.rel='noopener noreferrer';return a;
 }
 function chart(item,view){
+ if(isStructured(item))return structuredChart(item,view);
  const points=item.kind==='price'?priceIndex(view.points):view.points;
  if(points.length<2){return el('p','muted',points.length?'관측점 1개 · 추세 미확정':'그래프를 표시할 관측값 없음');}
  const ns='http://www.w3.org/2000/svg',W=400,H=170,L=52,R=10,T=15,B=28;
@@ -51,19 +54,19 @@ function chart(item,view){
 }
 let period='1m',state={items:adaptPhase1(),trends:null},request=0,privateRequest=0,privateItems=new Map();
 function statusLabel(item){
- const parts=[item.status,item.lastAsOf?'기준일 '+item.lastAsOf:'기준일 미확인',item.cadence+' · 공표 주기'+((item.binding.route?.startsWith('market-')||item.binding.route==='portfolio-fx')?' (기존 일별 종가)':item.private?' (기존 본인 보관본)':' 후보')];
+ const parts=[item.status,item.lastAsOf?'기준일 '+item.lastAsOf:'기준일 미확인',item.cadence+' · 공표 주기'+((item.binding.route?.startsWith('market-')||item.binding.route==='portfolio-fx')?' (기존 일별 종가)':item.private?' (기존 본인 보관본)':item.binding.route==='existing-fomc-samples'?' (선별 발표 표본)':' 후보')];
  return parts.join(' · ');
 }
 function indicatorCard(item){
  const view=periodView(item,item.rows,period),card=el('article','indicator-card');
  card.dataset.indicatorId=item.id;card.id='indicator-'+item.id;
- const header=el('header'),name=el('strong','',item.label),value=el('div','latest',view.latest?num(view.latest.value)+' '+item.unit:'—');
+ const header=el('header'),name=el('strong','',item.label),value=el('div','latest',isStructured(item)?structuredValue(item,view.latest):view.latest?num(view.latest.value)+' '+item.unit:'—');
  header.append(name,value);card.append(header);
  card.append(el('p','muted',statusLabel(item)));
- const c=el('p','phase15-change',PERIODS.find(p=>p.id===period).label+' 변화 '+fmtChange(view.change,item));
+ const c=el('p','phase15-change',PERIODS.find(p=>p.id===period).label+' 변화 '+(isStructured(item)?structuredChange(item,view):fmtChange(view.change,item)));
  if(view.change)c.classList.add(view.change.value>0?'positive':view.change.value<0?'negative':'neutral');
  card.append(c,el('p','muted',view.status+(view.baseline?' · 비교 기준 '+displayDate(item,view.baseline):'')));
- card.append(source(item));
+ card.append(source(item,view.latest));
  if(view.change?.percent!==undefined&&view.change.percent!==null)card.append(el('p','muted','기간 변화율 '+num(view.change.percent)+'%'));
  if(item.estimated===true)card.append(el('p','warning','추정치 포함'));
  if(item.status!=='정상'||item.private)card.append(el('p','warning',item.detail));
@@ -73,10 +76,10 @@ function indicatorCard(item){
  details.append(el('p','muted',item.interpretation));
  for(const w of balanceWindows(item,item.rows))details.append(el('p','muted',w.weeks+'주: '+(w.amount===null?'기준 관측 부족':num(w.amount)+' '+item.unit+' · '+num(w.percent)+'% · '+w.baseline+' → '+w.asOf)));
  details.append(el('p','muted','수집시각 '+(item.collectedAt||'미확인')+' · 마지막 성공시각 '+(item.lastSuccessAt||'미확인')+' · 판본 '+(item.version||'미확인')));
- if(item.sourcePublishedOn)details.append(el('p','muted',(item.private?'마지막 보관 발표일 ':'기존 게시 파일 생성 기준일 ')+item.sourcePublishedOn));
+ if(item.sourcePublishedOn)details.append(el('p','muted',(item.private?'마지막 보관 발표일 ':item.binding.route==='existing-fomc-samples'?'마지막 선별 발표일 ':'기존 게시 파일 생성 기준일 ')+item.sourcePublishedOn));
  card.append(details);
  // Keyboard/touch accessible quick view; visible sparkline for connected data only.
- if(view.points.length>=2){
+ if(view.points.length>=2&&!isStructured(item)){
   const spark=chart(item,view);spark.className='phase15-chart phase15-spark';spark.querySelector('.chart-detail')?.remove();card.insertBefore(spark,details);
  }
  return card;

@@ -29,7 +29,7 @@ const indices={mode:'BENCHMARK_REVIEW_ONLY',source:'Yahoo Finance',database_writ
    if(rel==='data/portfolio-public-history.json')return route.fulfill({json:{format:'PILOT_PUBLIC_HISTORY_V1',source:'Yahoo Finance / Federal Reserve H.10 DEXKOUS',database_writes:0,rows:[{ticker:'USDKRW',date:date(2),close:1400}]}});
    if(rel==='data/recent-usdkrw-history.json')return route.fulfill({json:{format:'PILOT_RECENT_FX_V1',source:'Yahoo Finance KRW=X',database_writes:0,rows:[{ticker:'USDKRW',date:date(1),close:1401}]}});
    const file=path.join(root,rel);if(!file.startsWith(root+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile())return route.fulfill({status:404,body:''});
-   return route.fulfill({path:file,contentType:rel.endsWith('.mjs')?'application/javascript':rel.endsWith('.css')?'text/css':'text/html'});
+   return route.fulfill({path:file,contentType:rel.endsWith('.mjs')?'application/javascript':rel.endsWith('.css')?'text/css':rel.endsWith('.json')?'application/json':'text/html'});
   });
   await page.goto(origin+'market-trends.html');
   await page.waitForFunction(()=>document.querySelector('[data-indicator-id="sp500"]')?.textContent.includes('정상'));
@@ -67,6 +67,8 @@ const indices={mode:'BENCHMARK_REVIEW_ONLY',source:'Yahoo Finance',database_writ
   assert.equal(requests.filter(x=>x==='data/market-index-benchmarks.json').length,1);
   assert.equal(requests.filter(x=>x==='data/portfolio-public-history.json').length,1);
   assert.equal(requests.filter(x=>x==='data/recent-usdkrw-history.json').length,1);
+  assert.equal(requests.filter(x=>x==='docs/phase2/fomc-source-samples-20261215.json').length,1);
+  assert.match(await page.locator('[data-indicator-id="fed_target_range"]').textContent(),/선별 FOMC 발표 표본/);
   assert.equal(await page.locator('#contracts_table tbody tr').count(),6);
   assert.match(await page.locator('#contracts_table').textContent(),/발표된 범위 없음/);
   console.log('PASS: mobile/desktop fixture, 47+1 cards, 12 section/status slots, 6 periods, charts, reference holds, legacy 11 sectors, one read per source; no live data.');
