@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {projectStoredBoardM2,readStoredBoardM2,existingM2Client,AUTH_STORAGE,CONFIG_STORAGE} from '../src/market/phase15-private-m2.mjs';
+import {projectStoredBoardM2,readStoredBoardM2,readBoardM2ForOwner,existingM2Client,AUTH_STORAGE,CONFIG_STORAGE} from '../src/market/phase15-private-m2.mjs';
 import {periodView} from '../src/market/phase15-model.mjs';
 const owner='fixture-owner',today=new Date('2026-12-26T00:00:00Z');
-const release=(date,base)=>({releaseDate:date,sourceUrl:'https://www.federalreserve.gov/releases/h6/'+date.replaceAll('-','')+'/',publishedAt:null,verifiedAvailableAt:null,rows:Array.from({length:17},(_,i)=>[new Date(Date.UTC(2026,date==='2026-12-22'?10-16+i:9-16+i,1)).toISOString().slice(0,7),(base+i).toFixed(1)])});
+const release=(date,base)=>({releaseDate:date,sourceUrl:'https://www.federalreserve.gov/releases/h6/'+date.replaceAll('-','')+'/',publishedAt:null,verifiedAvailableAt:null,rows:Array.from({length:17},(_,i)=>[new Date(Date.UTC(Number(date.slice(0,4)),Number(date.slice(5,7))-2-16+i,1)).toISOString().slice(0,7),(base+i).toFixed(1)])});
 const make=(document_key,date,base)=>({user_id:owner,module:'research_reference',document_key,revision:1,payload:{format:'INVESTLAB_BOARD_H6_RELEASES_V1',scope:'private-descriptive-only',sourceProvider:'Federal Reserve Board',rightsUrl:'https://www.federalreserve.gov/disclaimer.htm',seriesId:'H6/H6_M2/M2.M',unit:'USD billions',seasonalAdjustment:'SA',sourceTable:'Table 1',datePrecision:'day',modelEligible:false,historicalPointInTimeEligible:false,firstAvailableVerified:false,reviewDate:date,releases:[release(date,base)]}});
 const docs=[make('board_h6_releases_202312_202611','2026-11-24',100),make('board_h6_releases_20261222_fixture','2026-12-22',110)];
 test('M2 exact existing dated Board releases, monthly precision and latest revision preserved',()=>{
@@ -38,4 +38,19 @@ test('existing connection exclusively permits present TEST publishable key/sessi
  for(const config of [{...good,key:'sb_secret_fixture'},{...good,url:'https://example.invalid'}]){
   await assert.rejects(existingM2Client({...scope,localStorage:{getItem:k=>k===CONFIG_STORAGE?JSON.stringify(config):'fixture'}}));
  }
+});
+
+test('synthetic reviewed future exact receipt, no additional wildcard or implicit permission',async()=>{
+ const date='2027-01-26',future=make('board_h6_releases_20270126_fixture',date,120);
+ const receipt={exact:future.document_key,releaseDate:date,receipt:'https://github.com/whsmac/investlab-test-pages/blob/1234567/docs/fixture.md'};
+ const nextToday=new Date('2027-01-27T00:00:00Z'),result=[...docs,future];
+ assert.throws(()=>projectStoredBoardM2(result,{ownerId:owner,today:nextToday}));
+ const client=mock({result}),x=await readBoardM2ForOwner(client,{ownerId:owner,today:nextToday,additionalReceipts:[receipt]});
+ assert.equal(x.lastAsOf,'2026-12');assert.equal(x.editionHistory.editions.length,3);
+ assert.deepEqual(client.calls.filter(c=>c[0]==='eq'&&c[1]==='document_key').map(c=>c[2]),[docs[0].document_key,future.document_key]);
+ assert.equal(client.calls.filter(c=>c[0]==='like').length,1);
+ for(const r of [{...receipt,releaseDate:'2027-02-26'},{...receipt,prefix:'board_'},{...receipt,receipt:'https://example.invalid/'},{...receipt,releaseDate:'2026-12-22'}]){
+  const rejected=mock({result});await assert.rejects(readBoardM2ForOwner(rejected,{ownerId:owner,today:nextToday,additionalReceipts:[r]}));assert.equal(rejected.calls.length,0);
+ }
+ const before=mock({result});await assert.rejects(readBoardM2ForOwner(before,{ownerId:owner,today,additionalReceipts:[receipt]}));assert.equal(before.calls.length,0);
 });

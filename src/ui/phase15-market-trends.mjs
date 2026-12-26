@@ -5,6 +5,7 @@ import {balanceWindows} from '../market/phase15-analytics.mjs';
 import {renderCloseBriefing,renderGroupChanges,renderEtfSections,renderSectorComparison} from './phase15-overview-ui.mjs';
 import {renderTextSections} from './phase15-editions-ui.mjs';
 import {createWatchlistDraft} from '../market/phase15-watchlist-draft.mjs';
+import {renderM2History} from './phase15-m2-history-ui.mjs';
 import {renderWatchlistDraft} from './phase15-watchlist-draft-ui.mjs';
 import {existingM2Client,AUTH_STORAGE,CONFIG_STORAGE} from '../market/phase15-private-m2.mjs';
 import {readPrivateArchive,PRIVATE_ARCHIVE_IDS} from '../market/phase15-private-archive.mjs';
@@ -28,7 +29,7 @@ function source(item,latest){
 function chart(item,view,{interactive=true}={}){
  return isStructured(item)?structuredChart(item,view):renderScalarChart(item,view,{interactive});
 }
-let period='1m',state={items:adaptPhase1(),trends:null},request=0,privateRequest=0,privateItems=new Map();
+let period='1m',state={items:adaptPhase1(),trends:null},request=0,privateRequest=0,privateItems=new Map(),m2Selection={};
 const watchDraft=createWatchlistDraft({getClient:()=>existingM2Client(),onChange:()=>drawWatchDraft()});
 function drawWatchDraft(){
  const root=$('watchlist');if(!root)return;
@@ -57,6 +58,13 @@ function indicatorCard(item,expanded=new Set()){
  if(item.referencePending)card.append(el('p','muted','트래커 상세 참조선·구간 확인 대기'));
  const details=el('details','phase15-detail');details.dataset.detailKey='main';details.open=expanded.has('main');details.append(el('summary','','상세 그래프·자료 정보'),chart(item,view));
  details.append(el('p','muted',item.interpretation));
+ if(item.id==='m2'&&item.private&&item.editionHistory){
+  const history=el('details','phase15-m2-history');history.dataset.detailKey='m2-editions';history.open=expanded.has('m2-editions');
+  history.append(el('summary','','보관 발표일·관측월 수정 이력'));
+  const body=el('div'),draw=()=>renderM2History(body,item.editionHistory,m2Selection,next=>{m2Selection=next;draw();});
+  draw();history.append(body);details.append(history);
+ }
+
  if(item.referenceHistory?.length){
   const history=el('details','phase15-reference-history');history.dataset.detailKey='references';history.open=expanded.has('references');history.append(el('summary','','참조선 설정·변경 이력'));
   for(const edition of item.referenceHistory.slice().reverse()){
@@ -167,7 +175,7 @@ renderReservedSections();renderContractArchive($('contracts_table'),$('contracts
 window.addEventListener('pageshow',()=>void refresh());
 
 function clearPrivateM2(message='본인 보관본 미연결'){
- ++privateRequest;privateItems=new Map();const empty=adaptPhase1();for(const id of ['m2',...PRIVATE_ARCHIVE_IDS])state.items.set(id,empty.get(id));
+ ++privateRequest;privateItems=new Map();m2Selection={};const empty=adaptPhase1();for(const id of ['m2',...PRIVATE_ARCHIVE_IDS])state.items.set(id,empty.get(id));
  $('m2PrivateStatus').textContent=message;$('m2PrivateRead').disabled=false;render();
 }
 $('m2PrivateRead').onclick=async()=>{
