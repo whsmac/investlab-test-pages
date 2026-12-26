@@ -1,3 +1,4 @@
+import {contractEditionView} from '../market/phase15-contract-editions.mjs';
 import {contractTable,bandSegments,SERIES,QUARTERS} from '../market/phase15-contracts.mjs';
 const el=(tag,cls,t)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(t!==undefined)n.textContent=t;return n;};
 const num=n=>n.toLocaleString('ko-KR',{maximumFractionDigits:2});
@@ -55,4 +56,21 @@ export function mountContractSection(tableTarget,bandTarget,records=[]){
  const table=contractTable(records);
  renderContractTable(tableTarget,table);
  renderContractBand(bandTarget,table);
+}
+
+// No source acquisition here. Render a single selected approved table edition, not per-cell latest.
+export function renderContractArchive(tableTarget,bandTarget,archive){
+ const view=archive?contractEditionView(archive.log,{route:archive.route,knownAt:archive.knownAt}):contractEditionView([]);
+ renderContractTable(tableTarget,view.table);renderContractBand(bandTarget,view.table);
+ if(!view.edition){tableTarget.append(el('p','muted',view.detail));return view;}
+ const edition=view.edition,raw=el('details');raw.append(el('summary','','보존한 원본 표·판본'));
+ const info=el('p','muted','기준일 '+edition.asOf+' · 수집 '+edition.collectedAt+' · 판본 '+edition.version+(edition.estimated?' · 추정 포함':''));
+ const link=el('a','muted',edition.source);link.href=edition.sourceUrl;link.target='_blank';link.rel='noopener noreferrer';
+ raw.append(info,link,el('p','phase15-original',edition.originalTableText));
+ if(view.history.length>1){
+  const history=el('details');history.append(el('summary','','기존 판본 기록'));
+  for(const h of view.history){const a=el('a','muted','출처');a.href=h.sourceUrl;a.target='_blank';a.rel='noopener noreferrer';history.append(el('p','muted',h.asOf+' · '+h.collectedAt+' · '+h.version),a);}
+  raw.append(history);
+ }
+ tableTarget.append(raw);return view;
 }

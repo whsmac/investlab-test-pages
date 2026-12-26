@@ -10,7 +10,7 @@ import {projectUpdateLedger} from '../market/phase15-update-ledger.mjs';
 import {prepareIndicatorDisplay} from '../market/phase15-presentation.mjs';
 import {renderScalarChart} from './phase15-scalar-chart.mjs';
 import {structuredChart,structuredValue,structuredChange} from './phase15-structured-ui.mjs';
-import {mountContractSection} from './phase15-contracts-ui.mjs';
+import {renderContractArchive} from './phase15-contracts-ui.mjs';
 import {createTickerChartButton} from './pilot-tradingview-chart.mjs';
 const $=id=>document.getElementById(id);
 const num=(n,d=2)=>Number.isFinite(n)?n.toLocaleString('ko-KR',{maximumFractionDigits:d}):'—';
@@ -130,7 +130,8 @@ function render(){
  const items=new Map([...state.items].map(([id,item])=>[id,prepareIndicatorDisplay(item,period)]));
  renderPeriods();renderCore(items);renderIndicators(items);renderSectors(items);
  const briefing=renderCloseBriefing($('market_summary'),items);renderStatus(items,briefing);renderGroupChanges($('phase15GroupChanges'),items,period);
- renderTextSections(Object.fromEntries(['fed_briefing','inventory','glossary'].map(id=>[id,$(id)])));
+ renderTextSections(Object.fromEntries(['fed_briefing','inventory','glossary'].map(id=>[id,$(id)])),state.sectionArchive);
+ if(state.contractArchive)renderContractArchive($('contracts_table'),$('contracts_band'),state.contractArchive);
  renderPrivateWatchlist($('watchlist'));
  renderEtfSections(Object.fromEntries(['SPY','QQQ','DIA','SOXX'].map(id=>[id,$('heatmap_'+id.toLowerCase())])),state,period);
 }
@@ -155,7 +156,7 @@ async function refresh(){
  const loaded=await loadPhase15({origin:location.href});
  if(id!==request)return;state=loaded;for(const [id,item] of privateItems)state.items.set(id,item);render();
 }
-renderReservedSections();mountContractSection($('contracts_table'),$('contracts_band'));render();
+renderReservedSections();renderContractArchive($('contracts_table'),$('contracts_band'));render();
 window.addEventListener('pageshow',()=>void refresh());
 
 function clearPrivateM2(message='본인 보관본 미연결'){
