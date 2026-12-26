@@ -1,0 +1,75 @@
+import {priceIndex,observationSegments} from '../market/phase15-model.mjs';
+const num=(n,d=2)=>Number.isFinite(n)?n.toLocaleString('ko-KR',{maximumFractionDigits:d}):'—';
+const displayDate=(item,d)=>item.datePrecision==='month'?d.slice(0,7):d;
+const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
+const safeUrl=x=>{try{const u=new URL(x);return u.protocol==='https:'&&!u.username&&!u.password?u.href:null;}catch{return null;}};
+export function nearestPointIndex(points,px,x){
+ if(!points.length||!Number.isFinite(px))return -1;
+ return points.reduce((best,p,i)=>Math.abs(x(p.date)-px)<Math.abs(x(points[best].date)-px)?i:best,0);
+}
+export function pointDetail(item,raw,display){
+ if(!raw||!display)return {text:'관측값 없음',source:null,sourceUrl:null};
+ const b=item.binding||{},source=raw.source||(b.route&&b.source)||null;
+ let sourceUrl=raw.sourceUrl?safeUrl(raw.sourceUrl):safeUrl(b.sourceUrl);
+ if(b.route==='portfolio-fx'){
+  // Source-specific original existing published reader, never assign the latest point's source to history.
+  sourceUrl=raw.source==='Yahoo Finance KRW=X'?'https://whsmac.github.io/investlab-test-pages/data/recent-usdkrw-history.json':
+   raw.source==='Federal Reserve H.10 DEXKOUS'?'https://whsmac.github.io/investlab-test-pages/data/portfolio-public-history.json':null;
+ }
+ const parts=[displayDate(item,raw.date),num(raw.value)+' '+item.unit];
+ if(item.kind==='price')parts.push('지수화 '+num(display.value));
+ if(raw.releaseDate)parts.push('발표일 '+raw.releaseDate);
+ if(raw.comparisonDate)parts.push('비교월 '+displayDate(item,raw.comparisonDate));
+ if(raw.version)parts.push('판본 '+raw.version);
+ if(raw.estimated===true)parts.push('추정');
+ return {text:parts.join(' · '),source,sourceUrl:source?sourceUrl:null};
+}
+export function renderScalarChart(item,view,{interactive=true}={}){
+ const points=item.kind==='price'?priceIndex(view.points):view.points;
+ if(points.length<2){return el('p','muted',points.length?'관측점 1개 · 추세 미확정':'그래프를 표시할 관측값 없음');}
+ const ns='http://www.w3.org/2000/svg',W=400,H=170,L=52,R=10,T=15,B=28;
+ const svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.setAttribute('role','img');
+ const chartUnit=item.kind==='price'?'시작값=100':item.unit;
+ svg.setAttribute('aria-label',item.label+' '+chartUnit+' · '+displayDate(item,points[0].date)+' ~ '+displayDate(item,points.at(-1).date));
+ const add=(tag,attrs,label)=>{const n=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));if(label!==undefined)n.textContent=label;svg.append(n);return n;};
+ const refs=item.kind==='price'?[]:item.references.filter(r=>Number.isFinite(r.value));
+ const values=[...points.map(p=>p.value),...refs.map(r=>r.value)];
+ const lo=Math.min(...values),hi=Math.max(...values),pad=(hi-lo)*.12||Math.max(Math.abs(lo)*.03,.1),min=lo-pad,max=hi+pad;
+ const y=v=>T+(max-v)/(max-min)*(H-T-B);
+ const ms=d=>Date.parse(d+'T00:00:00Z');
+ const x=d=>L+(ms(d)-ms(points[0].date))/(ms(points.at(-1).date)-ms(points[0].date))*(W-L-R);
+ for(let i=0;i<4;i++){const v=max-i*(max-min)/3,yy=y(v);add('line',{x1:L,x2:W-R,y1:yy,y2:yy,stroke:'#34415b'});add('text',{x:L-5,y:yy+4,'text-anchor':'end',fill:'#b4c1d6','font-size':10},num(v));}
+ for(const r of refs){add('line',{x1:L,x2:W-R,y1:y(r.value),y2:y(r.value),stroke:'#eccd84','stroke-dasharray':'4 4'});}
+ const color=points.at(-1).value>=points[0].value?'#40d6ac':'#fc8a9d';
+ if(item.kind!=='flow'&&item.cadence!=='비정기'){
+  // Dates are real observation dates; do not interpolate non-continuous estimates.
+  for(const segment of observationSegments(points)){if(segment.length===1){const p=segment[0];add('circle',{cx:x(p.date),cy:y(p.value),r:2.5,fill:color});}else add('polyline',{points:segment.map(p=>x(p.date)+','+y(p.value)).join(' '),fill:'none',stroke:color,'stroke-width':2,'stroke-linejoin':'round'});}
+ }else for(const p of points)add('circle',{cx:x(p.date),cy:y(p.value),r:2.5,fill:color});
+ add('text',{x:L,y:H-9,fill:'#b4c1d6','font-size':10},displayDate(item,points[0].date));
+ add('text',{x:W-R,y:H-9,fill:'#b4c1d6','font-size':10,'text-anchor':'end'},displayDate(item,points.at(-1).date));
+ const wrap=el('div','phase15-chart');wrap.append(el('p','muted',chartUnit),svg);
+ if(!interactive)return wrap;
+ const info=el('p','chart-detail'),instruction=el('p','muted','그래프를 터치하거나 방향키로 관측점을 확인할 수 있습니다.');
+ const sourceLink=el('a','muted');sourceLink.target='_blank';sourceLink.rel='noopener noreferrer';
+ svg.setAttribute('tabindex','0');svg.setAttribute('aria-label',item.label+' 차트 · '+chartUnit+' · 좌우 방향키로 관측점 이동');
+ let selected=points.length-1;
+ const marker=add('circle',{r:4,fill:'#101b2e',stroke:'#e2e8f0','stroke-width':2,'pointer-events':'none'});
+ const select=i=>{
+  selected=Math.max(0,Math.min(points.length-1,i));
+  const p=points[selected],raw=view.points[selected],detail=pointDetail(item,raw,p);
+  marker.setAttribute('cx',x(p.date));marker.setAttribute('cy',y(p.value));
+  info.textContent=detail.text;sourceLink.textContent=detail.source||'';
+  if(detail.sourceUrl){sourceLink.href=detail.sourceUrl;sourceLink.hidden=false;}
+  else{sourceLink.removeAttribute('href');sourceLink.hidden=true;}
+ };
+ select(selected);
+ const inspect=e=>{const rect=svg.getBoundingClientRect();if(!rect.width)return;const px=(e.clientX-rect.left)/rect.width*W;
+  const i=nearestPointIndex(points,px,x);if(i<0)return;info.setAttribute('aria-live','off');select(i);};
+ svg.addEventListener('pointermove',inspect);svg.addEventListener('pointerdown',inspect);
+ svg.addEventListener('keydown',e=>{
+  const next=new Map([['ArrowLeft',selected-1],['ArrowRight',selected+1],['Home',0],['End',points.length-1]]).get(e.key);if(next===undefined)return;
+  e.preventDefault();info.setAttribute('aria-live','polite');select(next);
+ });
+ // A persistent output with pointer and keyboard parity. Source links change with the selected observation.
+ wrap.append(instruction,info,sourceLink);return wrap;
+}

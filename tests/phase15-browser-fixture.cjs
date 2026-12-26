@@ -56,7 +56,12 @@ const indices={mode:'BENCHMARK_REVIEW_ONLY',source:'Yahoo Finance',database_writ
   assert.match(await page.locator('[data-indicator-id="sp500"] .phase15-change').textContent(),/3년 변화 \+/);
   await page.locator('[data-indicator-id="sp500"] summary').click();
   assert.equal(await page.locator('[data-indicator-id="sp500"] details[open] svg').count(),1);
+  const detail=page.locator('[data-indicator-id="sp500"] .phase15-detail');
+  await detail.locator('svg').focus();await page.keyboard.press('Home');
+  const firstDetail=await detail.locator('.chart-detail').textContent();
+  await page.keyboard.press('End');assert.notEqual(await detail.locator('.chart-detail').textContent(),firstDetail);
   await page.getByRole('button',{name:'1일',exact:true}).click();
+  assert.equal(await page.locator('[data-indicator-id="sp500"] .phase15-detail[open]').count(),1);
   assert.match(await page.locator('[data-indicator-id="m2"]').textContent(),/주기상 선택 불가/);
   await page.getByText('기존 11개 업종 ETF·대표기업 (보조)',{exact:true}).click();
   assert.equal(await page.locator('#sectorGrid .sector').count(),11);
