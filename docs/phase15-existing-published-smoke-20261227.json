@@ -1,0 +1,354 @@
+{
+  "format": "INVESTLAB_PHASE15_EXISTING_PUBLISHED_SMOKE_V1",
+  "evidenceDateKst": "2026-12-27",
+  "implementationBase": "a5112f17d0947490f4ce8d1610d4e3c219d6d394",
+  "existingPublishedArtifact": {
+    "runId": 51914047398,
+    "artifactId": 17897879247,
+    "name": "github-pages",
+    "createdAt": "2026-12-26T07:16:00Z",
+    "runUrl": "https://github.com/whsmac/investlab-test-pages/actions/runs/51914047398",
+    "artifactUrl": "https://github.com/whsmac/investlab-test-pages/actions/runs/51914047398/artifacts/17897879247",
+    "digest": "sha256:944bd5eddd0ceaf8e72f957d3ae26807a7984186408d72b691af9e06000c5741",
+    "note": "GitHub API artifact metadata, not individual observation collection timestamps"
+  },
+  "checkedAt": "2026-12-26T16:23:04.617Z",
+  "inputReads": {
+    "data/market-trends-public-review.json": 1,
+    "data/market-index-benchmarks.json": 1,
+    "data/portfolio-public-history.json": 1,
+    "data/recent-usdkrw-history.json": 1,
+    "docs/phase2/fomc-source-samples-20261215.json": 1
+  },
+  "indicatorCount": 48,
+  "sectionCount": 11,
+  "statusCount": 60,
+  "officialHolds": 10,
+  "sectorRows": 11,
+  "partialMarketSummary": {
+    "current": "2026-12-24",
+    "baseline": "2026-12-23"
+  },
+  "records": [
+    {
+      "id": "sp500",
+      "periods": [
+        {
+          "period": "1d",
+          "changeDisplayed": true,
+          "chartDisplayed": true,
+          "baseline": "2026-12-23"
+        },
+        {
+          "period": "1w",
+          "changeDisplayed": true,
+          "chartDisplayed": true,
+          "baseline": "2026-12-17"
+        },
+        {
+          "period": "1m",
+          "changeDisplayed": true,
+          "chartDisplayed": true,
+          "baseline": "2026-11-24"
+        },
+        {
+          "period": "6m",
+          "changeDisplayed": true,
+          "chartDisplayed": true,
+          "baseline": "2026-06-24"
+        },
+        {
+          "period": "1y",
+          "changeDisplayed": true,
+          "chartDisplayed": true,
+          "baseline": "2025-12-24"
+        },
+        {
+          "period": "3y",
+          "changeDisplayed": true,
+          "chartDisplayed": true,
+          "baseline": "2023-12-22"
+        }
+      ],
+      "readStatus": "정상",
+      "asOf": "2026-12-24",
+      "displayed": true,
+      "sourceUrl": "https://whsmac.github.io/investlab-test-pages/data/market-index-benchmarks.json"
+    },
+    {
+      "id": "nasdaq100",
+      "periods": [
+        {
+          "period": "1d",
+          "changeDisplayed": true,
+          "chartDisplayed": true,
+          "baseline": "2026-12-23"
+        },
+        {
+          "period": "1w",
+          "changeDisplayed": true,
+          "chartDisplayed": true,
+          "baseline": "2026-12-17"
+        },
+        {
+          "period": "1m",
+          "changeDisplayed": true,
+          "chartDisplayed": true,
+          "baseline": "2026-11-24"
+        },
+        {
+          "period": "6m",
+          "changeDisplayed": true,
+          "chartDisplayed": true,
+          "baseline": "2026-06-24"
+        },
+        {
+          "period": "1y",
+          "changeDisplayed": true,
+          "chartDisplayed": true,
+          "baseline": "2025-12-24"
+        },
+        {
+          "period": "3y",
+          "changeDisplayed": true,
+          "chartDisplayed": true,
+          "baseline": "2023-12-22"
+        }
+      ],
+      "readStatus": "정상",
+      "asOf": "2026-12-24",
+      "displayed": true,
+      "sourceUrl": "https://whsmac.github.io/investlab-test-pages/data/market-index-benchmarks.json"
+    },
+    {
+      "id": "us10y",
+      "periods": [
+        {
+          "period": "1d",
+          "changeDisplayed": true,
+          "chartDisplayed": true,
+          "baseline": "2026-12-23"
+        },
+        {
+          "period": "1w",
+          "changeDisplayed": true,
+          "chartDisplayed": true,
+          "baseline": "2026-12-17"
+        },
+        {
+          "period": "1m",
+          "changeDisplayed": true,
+          "chartDisplayed": true,
+          "baseline": "2026-11-24"
+        },
+        {
+          "period": "6m",
+          "changeDisplayed": true,
+          "chartDisplayed": true,
+          "baseline": "2026-06-24"
+        },
+        {
+          "period": "1y",
+          "changeDisplayed": true,
+          "chartDisplayed": true,
+          "baseline": "2025-12-24"
+        },
+        {
+          "period": "3y",
+          "changeDisplayed": true,
+          "chartDisplayed": true,
+          "baseline": "2023-12-22"
+        }
+      ],
+      "readStatus": "정상",
+      "asOf": "2026-12-24",
+      "displayed": true,
+      "sourceUrl": "https://whsmac.github.io/investlab-test-pages/data/market-trends-public-review.json"
+    },
+    {
+      "id": "wti",
+      "periods": [
+        {
+          "period": "1d",
+          "changeDisplayed": true,
+          "chartDisplayed": true,
+          "baseline": "2026-12-23"
+        },
+        {
+          "period": "1w",
+          "changeDisplayed": true,
+          "chartDisplayed": true,
+          "baseline": "2026-12-17"
+        },
+        {
+          "period": "1m",
+          "changeDisplayed": true,
+          "chartDisplayed": true,
+          "baseline": "2026-11-24"
+        },
+        {
+          "period": "6m",
+          "changeDisplayed": true,
+          "chartDisplayed": true,
+          "baseline": "2026-06-24"
+        },
+        {
+          "period": "1y",
+          "changeDisplayed": true,
+          "chartDisplayed": true,
+          "baseline": "2025-12-24"
+        },
+        {
+          "period": "3y",
+          "changeDisplayed": true,
+          "chartDisplayed": true,
+          "baseline": "2023-12-22"
+        }
+      ],
+      "readStatus": "정상",
+      "asOf": "2026-12-24",
+      "displayed": true,
+      "sourceUrl": "https://whsmac.github.io/investlab-test-pages/data/market-trends-public-review.json"
+    },
+    {
+      "id": "usdkrw",
+      "periods": [
+        {
+          "period": "1d",
+          "changeDisplayed": true,
+          "chartDisplayed": true,
+          "baseline": "2026-12-23"
+        },
+        {
+          "period": "1w",
+          "changeDisplayed": false,
+          "chartDisplayed": true,
+          "baseline": "2026-12-17"
+        },
+        {
+          "period": "1m",
+          "changeDisplayed": false,
+          "chartDisplayed": true,
+          "baseline": "2026-11-24"
+        },
+        {
+          "period": "6m",
+          "changeDisplayed": false,
+          "chartDisplayed": true,
+          "baseline": "2026-06-24"
+        },
+        {
+          "period": "1y",
+          "changeDisplayed": false,
+          "chartDisplayed": true,
+          "baseline": "2025-12-24"
+        },
+        {
+          "period": "3y",
+          "changeDisplayed": false,
+          "chartDisplayed": true,
+          "baseline": "2023-12-22"
+        }
+      ],
+      "readStatus": "정상",
+      "asOf": "2026-12-24",
+      "displayed": true,
+      "sourceUrl": "https://whsmac.github.io/investlab-test-pages/data/recent-usdkrw-history.json"
+    },
+    {
+      "id": "gold",
+      "periods": [
+        {
+          "period": "1d",
+          "changeDisplayed": true,
+          "chartDisplayed": true,
+          "baseline": "2026-12-23"
+        },
+        {
+          "period": "1w",
+          "changeDisplayed": true,
+          "chartDisplayed": true,
+          "baseline": "2026-12-17"
+        },
+        {
+          "period": "1m",
+          "changeDisplayed": true,
+          "chartDisplayed": true,
+          "baseline": "2026-11-24"
+        },
+        {
+          "period": "6m",
+          "changeDisplayed": true,
+          "chartDisplayed": true,
+          "baseline": "2026-06-24"
+        },
+        {
+          "period": "1y",
+          "changeDisplayed": true,
+          "chartDisplayed": true,
+          "baseline": "2025-12-24"
+        },
+        {
+          "period": "3y",
+          "changeDisplayed": true,
+          "chartDisplayed": true,
+          "baseline": "2023-12-22"
+        }
+      ],
+      "readStatus": "정상",
+      "asOf": "2026-12-24",
+      "displayed": true,
+      "sourceUrl": "https://whsmac.github.io/investlab-test-pages/data/market-trends-public-review.json"
+    },
+    {
+      "id": "fed_target_range",
+      "periods": [
+        {
+          "period": "1d",
+          "changeDisplayed": false,
+          "chartDisplayed": false,
+          "baseline": null
+        },
+        {
+          "period": "1w",
+          "changeDisplayed": false,
+          "chartDisplayed": false,
+          "baseline": null
+        },
+        {
+          "period": "1m",
+          "changeDisplayed": false,
+          "chartDisplayed": true,
+          "baseline": null
+        },
+        {
+          "period": "6m",
+          "changeDisplayed": false,
+          "chartDisplayed": true,
+          "baseline": null
+        },
+        {
+          "period": "1y",
+          "changeDisplayed": false,
+          "chartDisplayed": true,
+          "baseline": null
+        },
+        {
+          "period": "3y",
+          "changeDisplayed": false,
+          "chartDisplayed": true,
+          "baseline": null
+        }
+      ],
+      "readStatus": "지연",
+      "asOf": "2023-09-20",
+      "displayed": true,
+      "sourceUrl": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20230920a.htm"
+    }
+  ],
+  "validationScope": "기존 게시판의 정상 읽기·합성 DOM 화면 연결, 실제 브라우저/RLS/원천 재검증/트래커 수용 아님",
+  "marketObservationValuesStored": false,
+  "newCollection": false,
+  "databaseWrites": 0,
+  "finalParityAccepted": 0
+}
