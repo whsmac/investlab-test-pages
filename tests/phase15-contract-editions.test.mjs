@@ -21,3 +21,28 @@ test('contract snapshot requires rights-approved route, observation and collecti
  assert.equal(contractEditionView([a,{...a,version:'v2'}],opts).edition,null);
  assert.equal(contractEditionView([],opts).table[5].cells[0].lower,null);
 });
+
+test('exact prior contract edition switches whole original, cells, band and status without filling gaps',async()=>{
+ const {editionKey}=await import('../src/market/phase15-edition-selection.mjs');
+ const {renderContractArchive}=await import('../src/ui/phase15-contracts-ui.mjs');
+ const {projectUpdateLedger}=await import('../src/market/phase15-update-ledger.mjs');
+ const {adaptPhase1}=await import('../src/market/phase15-model.mjs');
+ const a=edition(first,'v1',[cell('dram','2026-Q1'),cell('ssd_nand','2026-Q1')],{originalTableText:'SYNTHETIC old table'});
+ const b=edition(second,'v2',[cell('dram','2026-Q1',{lower:6})],{originalTableText:'SYNTHETIC new table'});
+ const log=[a,b],old=contractEditionView(log,{...opts,selection:editionKey(a)});
+ assert.equal(old.historical,true);assert.equal(old.table[0].cells[1].lower,5);
+ assert.equal(contractEditionView(log,{...opts,selection:editionKey(b),knownAt:'2026-12-25T00:00:00Z'}).edition,null);
+ assert.equal(contractEditionView([a,{...a,version:'conflict'},b],opts).edition,null);
+ const ledger=projectUpdateLedger(adaptPhase1({today:new Date(knownAt)}),{knownAt,sectionViews:new Map([['contracts_table',old],['contracts_band',old]])});
+ for(const id of ['contracts_table','contracts_band']){const r=ledger.find(x=>x.id===id);assert.equal(r.readStatus,'과거 보존판 조회');assert.equal(r.version,'v1');assert.equal(r.collectionStatus,'수집 기록 미확인');}
+ class Node{constructor(tag){this.tag=tag;this.children=[];this.attrs={};this.textContent='';}append(...n){this.children.push(...n);}replaceChildren(...n){this.children=n;}setAttribute(k,v){this.attrs[k]=String(v);}}
+ const before=globalThis.document;globalThis.document={createElement:t=>new Node(t),createElementNS:(_,t)=>new Node(t)};
+ try{
+  const table=new Node('div'),band=new Node('div'),flat=n=>[n,...n.children.flatMap(flat)],archive={log,...opts};
+  let chosen='latest';const render=()=>renderContractArchive(table,band,archive,{selection:chosen,onSelect:key=>{chosen=key;render();}});
+  render();assert.ok(flat(table).some(n=>n.textContent==='SYNTHETIC new table'));assert.ok(flat(band).some(n=>String(n.textContent).includes('v2')));
+  const select=flat(table).find(n=>n.tag==='select');select.value=editionKey(a);select.onchange();
+  assert.ok(flat(table).some(n=>n.textContent==='SYNTHETIC old table'));assert.ok(flat(band).some(n=>String(n.textContent).includes('과거 보존판')&&String(n.textContent).includes('v1')));
+  assert.ok(!flat(table).some(n=>n.textContent==='SYNTHETIC new table'));
+ }finally{globalThis.document=before;}
+});

@@ -60,7 +60,7 @@ function sectionMetadata(id,view,knownAt){
   detail='보존 구성판본 · 기간 비교 가격 및 과거 구성 커버리지 별도';
  }else return null;
  if(!validDay(row.asOf)||!atOrBefore(row.collectedAt,knownAt)||row.asOf>row.collectedAt.slice(0,10)||!label(row.version))return null;
- return {readStatus:status,detail,asOf:row.asOf,version:row.version,collectedAt:row.collectedAt};
+ return {readStatus:view.historical?'과거 보존판 조회':status,detail:view.historical?'선택 과거판 · 최신 원천 상태 아님 · '+detail:detail,asOf:row.asOf,version:row.version,collectedAt:row.collectedAt};
 }
 export function projectUpdateLedger(items,{briefing=null,sectionViews=new Map(),events=[],routes=new Map(),knownAt=new Date().toISOString()}={}){
  if(!utc(knownAt)||!(routes instanceof Map)||!(sectionViews instanceof Map)||!Array.isArray(events))throw Error('상태 조회 기준 오류');

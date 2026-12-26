@@ -50,3 +50,24 @@ test('watchlist blocks offline-only index and malformed/duplicate symbols',()=>{
  for(const tickers of [['AAPL','^VIX'],['VXN'],['AAPL','AAPL'],['<script>']])assert.equal(personalWatchlistView({...doc,tickers},opt).status,'보류');
  assert.equal(personalWatchlistView({...doc,tickers:[]},opt).status,'본인 목록');
 });
+
+test('original text edition selector is exact and historical, no later original or ambiguous prior history',async()=>{
+ const {editionKey}=await import('../src/market/phase15-edition-selection.mjs');
+ const {renderTextSections}=await import('../src/ui/phase15-editions-ui.mjs');
+ const next={...fed,version:'fixture-v2',collectedAt:'2026-12-24T12:00:00Z',payload:{originalText:'Synthetic later original'}};
+ const log=[fed,next];
+ assert.equal(sectionEditionView(log,'fed_briefing',{...options,selection:editionKey(fed)}).historical,true);
+ assert.equal(sectionEditionView(log,'fed_briefing',{...options,selection:editionKey(next),knownAt:'2026-12-23T13:00:00Z'}).edition,null);
+ assert.equal(sectionEditionView([...log,{...fed,version:'other'}],'fed_briefing',options).edition,null);
+ assert.equal(sectionEditionView([...log,{...fed,collectedAt:'invalid'}],'fed_briefing',options).edition,null);
+ class Node{constructor(tag){this.tag=tag;this.children=[];this.textContent='';}append(...n){this.children.push(...n);}replaceChildren(...n){this.children=n;}}
+ const old=globalThis.document;globalThis.document={createElement:t=>new Node(t)};
+ try{
+  const root=new Node('div'),selections=new Map(),flat=n=>[n,...n.children.flatMap(flat)];
+  const draw=()=>renderTextSections({fed_briefing:root},{rows:log,...options},{selections,onSelect:(id,key)=>{selections.set(id,key);draw();}});
+  draw();assert.ok(flat(root).some(n=>n.textContent===next.payload.originalText));
+  const input=flat(root).find(n=>n.tag==='select');input.value=editionKey(fed);input.onchange();
+  assert.ok(flat(root).some(n=>n.textContent===fed.payload.originalText));assert.ok(!flat(root).some(n=>n.textContent===next.payload.originalText));
+  assert.ok(flat(root).some(n=>String(n.textContent).includes('과거 보존판')));
+ }finally{globalThis.document=old;}
+});

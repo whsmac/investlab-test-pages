@@ -1,5 +1,6 @@
 // Append-only source-table snapshot contract. Existing approved reader only; no retrieval, upload or DB writes.
 import {contractTable,validateContractCell} from './phase15-contracts.mjs';
+import {selectKnownEdition,LATEST_EDITION} from './phase15-edition-selection.mjs';
 import {validDay} from './phase15-model.mjs';
 const text=s=>typeof s==='string'&&s.trim().length>0;
 const utc=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?Z$/.test(s)&&validDay(s.slice(0,10))&&Number(s.slice(11,13))<24&&Number(s.slice(14,16))<60&&Number(s.slice(17,19))<60&&Number.isFinite(Date.parse(s));
@@ -23,14 +24,12 @@ export function appendContractEdition(log,edition,options){
  return [...log,next];
 }
 const held=detail=>({status:'보류',detail,edition:null,table:contractTable(),history:[]});
-export function contractEditionView(log,{route,knownAt}={}){
+export function contractEditionView(log,{route,knownAt,selection=LATEST_EDITION}={}){
  if(!text(route)||!utc(knownAt)||!Array.isArray(log))return held('원본 표·승인 경로 확인 대기');
  if(log.some(r=>!utc(r?.collectedAt)))return held('계약가격 판본 가용시각 확인 실패');
  let valid=[];
  try{for(const row of log.filter(r=>Date.parse(r.collectedAt)<=Date.parse(knownAt)))valid=appendContractEdition(valid,row,{route,knownAt});}catch{return held('원본 표·판본 확인 실패');}
- valid.sort((a,b)=>b.asOf.localeCompare(a.asOf)||Date.parse(b.collectedAt)-Date.parse(a.collectedAt));
- if(!valid.length)return held('보존 원본 표 없음');
- if(valid.length>1&&valid[0].asOf===valid[1].asOf&&Date.parse(valid[0].collectedAt)===Date.parse(valid[1].collectedAt))return held('계약가격 가용시각 동일판본 충돌');
- const edition=valid[0],table=contractTable(edition.records);
- return {status:'보존 원본 조회',edition,table,history:valid.map(({asOf,collectedAt,version,sourceUrl})=>({asOf,collectedAt,version,sourceUrl}))};
+ const selected=selectKnownEdition(valid,selection);
+ if(!selected.edition)return {...held(selected.detail),history:selected.history,selection};
+ return {status:'보존 원본 조회',...selected,table:contractTable(selected.edition.records)};
 }

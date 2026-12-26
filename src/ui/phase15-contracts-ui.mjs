@@ -1,3 +1,4 @@
+import {editionSelect} from './phase15-edition-select-ui.mjs';
 import {contractEditionView} from '../market/phase15-contract-editions.mjs';
 import {contractTable,bandSegments,SERIES,QUARTERS} from '../market/phase15-contracts.mjs';
 const el=(tag,cls,t)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(t!==undefined)n.textContent=t;return n;};
@@ -59,9 +60,15 @@ export function mountContractSection(tableTarget,bandTarget,records=[]){
 }
 
 // No source acquisition here. Render a single selected approved table edition, not per-cell latest.
-export function renderContractArchive(tableTarget,bandTarget,archive){
- const view=archive?contractEditionView(archive.log,{route:archive.route,knownAt:archive.knownAt}):contractEditionView([]);
+export function renderContractArchive(tableTarget,bandTarget,archive,{selection,onSelect}={}){
+ const view=archive?contractEditionView(archive.log,{route:archive.route,knownAt:archive.knownAt,selection}):contractEditionView([]);
  renderContractTable(tableTarget,view.table);renderContractBand(bandTarget,view.table);
+ const selector=editionSelect(view,{id:'phase15-contract-edition',onSelect});
+ if(selector)tableTarget.append(selector);
+ if(view.edition){
+  const mark=(view.historical?'과거 보존판':'최신 보존판')+' · '+view.edition.asOf+' · '+view.edition.version;
+  tableTarget.append(el('p','muted',mark));bandTarget.append(el('p','muted',mark));
+ }
  if(!view.edition){tableTarget.append(el('p','muted',view.detail));return view;}
  const edition=view.edition,raw=el('details');raw.append(el('summary','','보존한 원본 표·판본'));
  const info=el('p','muted','기준일 '+edition.asOf+' · 수집 '+edition.collectedAt+' · 판본 '+edition.version+(edition.estimated?' · 추정 포함':''));

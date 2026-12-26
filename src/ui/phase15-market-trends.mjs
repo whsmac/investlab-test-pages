@@ -161,14 +161,16 @@ function renderPeriods(){
  const root=$('indicatorPeriod');root.replaceChildren();
  for(const p of PERIODS){const b=el('button','',p.label);b.type='button';b.setAttribute('aria-pressed',String(p.id===period));b.onclick=()=>{period=p.id;render();root.querySelector('[aria-pressed="true"]')?.focus();};root.append(b);}
 }
+const editionSelections=new Map();
+function selectEdition(id,key){editionSelections.set(id,key);render();$(id==='contracts_table'?'phase15-contract-edition':'phase15-edition-'+id)?.focus();}
 function render(){
  const items=new Map([...state.items].map(([id,item])=>[id,prepareIndicatorDisplay(item,period)]));
  renderPeriods();renderCore(items);renderIndicators(items);renderSectors(items);
  const summary=$('market_summary'),close=el('div'),original=el('div');
  summary.replaceChildren(close,original);
  const briefing=renderCloseBriefing(close,items);
- const sectionViews=renderTextSections({market_summary:original,...Object.fromEntries(['fed_briefing','inventory','glossary'].map(id=>[id,$(id)]))},state.sectionArchive);
- const contracts=renderContractArchive($('contracts_table'),$('contracts_band'),state.contractArchive);
+ const sectionViews=renderTextSections({market_summary:original,...Object.fromEntries(['fed_briefing','inventory','glossary'].map(id=>[id,$(id)]))},state.sectionArchive,{selections:editionSelections,onSelect:selectEdition});
+ const contracts=renderContractArchive($('contracts_table'),$('contracts_band'),state.contractArchive,{selection:editionSelections.get('contracts_table'),onSelect:key=>selectEdition('contracts_table',key)});
  sectionViews.set('contracts_table',contracts);sectionViews.set('contracts_band',contracts);
  drawWatchDraft();
  for(const [id,view] of renderEtfSections(Object.fromEntries(['SPY','QQQ','DIA','SOXX'].map(id=>[id,$('heatmap_'+id.toLowerCase())])),state,period))sectionViews.set(id,view);

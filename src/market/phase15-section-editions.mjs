@@ -1,5 +1,6 @@
 // Source-neutral projections for already approved, versioned text and personal documents.
 // No queries, credential handling, private-data storage, network or cross-user sharing here.
+import {selectKnownEdition,LATEST_EDITION} from './phase15-edition-selection.mjs';
 import {validDay,periodView} from './phase15-model.mjs';
 const text=x=>typeof x==='string'&&x.trim().length>0;
 const utc=x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?Z$/.test(x)&&validDay(x.slice(0,10))&&Number.isFinite(Date.parse(x))&&Number(x.slice(11,13))<24&&Number(x.slice(14,16))<60&&Number(x.slice(17,19))<60;
@@ -25,16 +26,18 @@ export function appendSectionEdition(log,row,options){
  if(prev){if(JSON.stringify(canonical(prev))!==JSON.stringify(canonical(next)))throw Error('동일 판본 충돌');return log.slice();}
  return [...log,next];
 }
-export function sectionEditionView(rows,id,{routes,knownAt}={}){
+export function sectionEditionView(rows,id,{routes,knownAt,selection=LATEST_EDITION}={}){
  if(!(routes instanceof Map)||!routes.has(id)||!utc(knownAt))return held('원문·이용조건·공통 경로 확인 대기');
- const candidates=(rows||[]).filter(r=>r.sectionId===id&&utc(r.collectedAt)&&Date.parse(r.collectedAt)<=Date.parse(knownAt));
+ if(!Array.isArray(rows))return held('원문 판본 목록 확인 실패');
+ const matching=rows.filter(r=>r?.sectionId===id);
+ if(matching.some(r=>!utc(r.collectedAt)))return held('원문 판본 가용시각 확인 실패');
+ const candidates=matching.filter(r=>Date.parse(r.collectedAt)<=Date.parse(knownAt));
  let valid;try{valid=candidates.map(r=>validateSectionEdition(r,{routes,knownAt}));}catch{return held('원문·출처·판본 확인 실패');}
  // No silent replacement of an immutable identity.
  const unique=[];try{for(const r of valid){const next=appendSectionEdition(unique,r,{routes,knownAt});unique.splice(0,unique.length,...next);}}catch{return held('동일 판본 충돌');}
- unique.sort((a,b)=>b.asOf.localeCompare(a.asOf)||Date.parse(b.collectedAt)-Date.parse(a.collectedAt));
- if(!unique.length)return held('보존된 원문 없음');
- if(unique.length>1&&unique[0].asOf===unique[1].asOf&&Date.parse(unique[0].collectedAt)===Date.parse(unique[1].collectedAt))return held('가용시각 동일 판본 충돌');
- return {status:'보존 원문 조회',edition:unique[0],history:unique.map(r=>({asOf:r.asOf,collectedAt:r.collectedAt,version:r.version,sourceUrl:r.sourceUrl}))};
+ const selected=selectKnownEdition(unique,selection);
+ if(!selected.edition)return {...held(selected.detail),history:selected.history,selection};
+ return {status:'보존 원문 조회',...selected};
 }
 // Only an already verified owner-scoped reader may supply this envelope. Never read the legacy shared key.
 const uid=x=>typeof x==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(x);

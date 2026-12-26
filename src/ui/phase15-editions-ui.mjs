@@ -1,10 +1,11 @@
+import {editionSelect} from './phase15-edition-select-ui.mjs';
 import {sectionEditionView,personalWatchlistView} from '../market/phase15-section-editions.mjs';
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
 function source(label,url){const a=el('a','muted',label);a.href=url;a.target='_blank';a.rel='noopener noreferrer';return a;}
-export function renderEdition(root,view){
- root.replaceChildren();if(!view.edition){root.append(el('p','warning',view.detail));return;}
+export function renderEdition(root,view,{id,onSelect}={}){
+ root.replaceChildren();const selector=editionSelect(view,{id,onSelect});if(selector)root.append(selector);if(!view.edition){root.append(el('p','warning',view.detail));return;}
  const r=view.edition;
- root.append(el('p','muted','기준일 '+r.asOf+' · 수집 '+r.collectedAt+' · 판본 '+r.version),source(r.source,r.sourceUrl));
+ root.append(el('p','muted',(view.historical?'과거 보존판 · ':'최신 보존판 · ')+'기준일 '+r.asOf+' · 수집 '+r.collectedAt+' · 판본 '+r.version),source(r.source,r.sourceUrl));
  if(r.estimated)root.append(el('p','warning','추정 내용 포함'));
  if(r.sectionId==='inventory'){
   const list=el('ul','phase15-original');for(const b of r.payload.bullets)list.append(el('li','',b.originalText+(b.estimated?' (추정)':'')));root.append(list,el('p','phase15-original',r.payload.summary));
@@ -13,9 +14,9 @@ export function renderEdition(root,view){
  }else root.append(el('p','phase15-original',r.payload.originalText));
  if(view.history.length>1){const details=el('details');details.append(el('summary','','보존 판본 기록'));for(const h of view.history)details.append(el('p','muted',h.asOf+' · '+h.collectedAt+' · '+h.version),source('출처',h.sourceUrl));root.append(details);}
 }
-export function renderTextSections(roots,{rows=[],routes=new Map(),knownAt=new Date().toISOString()}={}){
+export function renderTextSections(roots,{rows=[],routes=new Map(),knownAt=new Date().toISOString()}={}, {selections=new Map(),onSelect}={}){
  const views=new Map();
- for(const id of ['market_summary','fed_briefing','inventory','glossary'])if(roots[id]){const view=sectionEditionView(rows,id,{routes,knownAt});renderEdition(roots[id],view);views.set(id,view);}
+ for(const id of ['market_summary','fed_briefing','inventory','glossary'])if(roots[id]){const view=sectionEditionView(rows,id,{routes,knownAt,selection:selections.get(id)});renderEdition(roots[id],view,{id:'phase15-edition-'+id,onSelect:onSelect?key=>onSelect(id,key):undefined});views.set(id,view);}
  return views;
 }
 export function renderWatchlist(root,view){
