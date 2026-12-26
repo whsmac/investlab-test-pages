@@ -91,3 +91,26 @@ test('group tiles present both structured changes without aggregation, stale/par
   assert.ok(all.some(n=>n.textContent==='성장률 +3 %p · 이익률 -1 %p'));
  }finally{globalThis.document=prior;}
 });
+
+test('known-at history rejects hidden older conflicts, source-definition changes and split forecast editions; returns original revisions',()=>{
+ const at='2026-12-26T00:00:00Z';
+ const a=row('2026-06-30','2026-08-01',10,15),b={...a,value:{growth:11,margin:16},version:'corrected',collectedAt:'2026-08-02T12:00:00Z'};
+ const f1=row('2026-12-31','2026-12-15',14,19,true,'dec'),f2=row('2027-03-31','2026-12-15',15,20,true,'dec');
+ const rekey={...f1,value:{margin:19,growth:14}};
+ const view=structuredSnapshotRows([a,b,f1,f2,rekey],id,at,routes);
+ assert.equal(view.revisions.length,4);assert.equal(view.latestActual.value.growth,11);assert.equal(view.revisions[0].value.growth,10);
+ assert.equal(view.revisions[0].method,'fixture only');assert.equal(view.forecastEdition,'dec');
+ assert.equal(appendSnapshot([f1],rekey,routes,options).length,1);
+ assert.equal(structuredSnapshotRows([a,b,f1,f2],id,'2026-08-01T13:00:00Z',routes).latestActual.value.growth,10);
+ const invalids=[
+  [a,b,{...a,collectedAt:'2026-08-03T12:00:00Z',value:{growth:99,margin:15}}],
+  [a,b,{...a,version:'ambiguous'}],
+  [a,b,{...f1,method:'different method'}],
+  [a,b,{...f1,source:'unconfirmed source'}],
+  [a,b,{...a,collectedAt:'invalid'}],
+  [a,b,f1,{...f2,collectedAt:'2026-12-16T12:00:00Z'}],
+  [a,b,f1,{...f2,version:'other'}],
+  [a,b,f1,f2,{...f1,value:{growth:99,margin:19},collectedAt:'2026-12-17T12:00:00Z'}]
+ ];
+ for(const log of invalids)assert.throws(()=>structuredSnapshotRows(log,id,at,routes));
+});

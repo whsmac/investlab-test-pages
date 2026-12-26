@@ -28,19 +28,46 @@ export function validateSnapshot(row,canonicalRouteById,{asOfNow=new Date(),sche
  if(def.kind==='range'&&(row.estimated||row.forecast===true))throw Error('목표범위 실제 효력일만 허용');
  return clone(row);
 }
-const same=(a,b)=>JSON.stringify(Object.keys(a).sort().map(k=>[k,a[k]]))===JSON.stringify(Object.keys(b).sort().map(k=>[k,b[k]]));
+const canonical=x=>Array.isArray(x)?x.map(canonical):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canonical(x[k])])):x;
+const same=(a,b)=>JSON.stringify(canonical(a))===JSON.stringify(canonical(b));
+const identity=r=>JSON.stringify([r.itemId,r.asOf,r.version,kindOf(r.itemId)==='multi'?r.targetDate:null]);
+const instant=r=>JSON.stringify([r.itemId,kindOf(r.itemId)==='multi'?r.targetDate:r.asOf,Date.parse(r.collectedAt)]);
+// Check all known versions, not just the winning revision. Exact duplicates are idempotent.
+function uniqueHistory(rows){
+ const versions=new Map(),instants=new Map();
+ for(const r of rows){
+  const key=identity(r),time=instant(r),v=versions.get(key),t=instants.get(time);
+  if(v&&!same(v,r)||t&&!same(t,r))throw Error('동일 판본 또는 동시 가용 판본 충돌');
+  versions.set(key,r);instants.set(time,r);
+ }
+ return [...versions.values()];
+}
+function knownRows(log,itemId,knownAt){
+ if(!Array.isArray(log))throw Error('보존판 목록 오류');
+ const rows=log.filter(r=>r?.itemId===itemId);
+ if(rows.some(r=>!utc(r.collectedAt)))throw Error('판본 가용시각 확인 실패');
+ return rows.filter(r=>Date.parse(r.collectedAt)<=Date.parse(knownAt));
+}
 export function appendSnapshot(log,row,canonicalRouteById,options){
  const next=validateSnapshot(row,canonicalRouteById,options);
- const prior=log.find(r=>r.itemId===next.itemId&&r.asOf===next.asOf&&r.version===next.version&&(kindOf(next.itemId)!=='multi'||r.targetDate===next.targetDate));
- if(prior){if(!same(prior,next))throw Error('동일 판본 충돌 — 정정은 새 판본');return log.slice();}
+ const prior=log.filter(r=>identity(r)===identity(next));
+ if(prior.length){if(prior.some(r=>!same(r,next)))throw Error('동일 판본 충돌 — 정정은 새 판본');return log.slice();}
  return [...log, next];
 }
 export function latestSnapshot(log,itemId,knownAt){
  if(!utc(knownAt))throw Error('가용 시각 오류');
  if(kindOf(itemId)==='multi')return {status:'복합형 판본별 투영 필요',row:null};
- const rows=log.filter(r=>r.itemId===itemId&&Date.parse(r.collectedAt)<=Date.parse(knownAt)).sort((a,b)=>b.asOf.localeCompare(a.asOf)||Date.parse(b.collectedAt)-Date.parse(a.collectedAt));
- if(rows.length>1&&rows[0].asOf===rows[1].asOf&&Date.parse(rows[0].collectedAt)===Date.parse(rows[1].collectedAt)&&rows[0].version!==rows[1].version)return {status:'판본 충돌',row:null};
- return {status:rows.length?'조회 가능':'자료 없음',row:rows[0]?clone(rows[0]):null};
+ if(!kindOf(itemId)||['vix','vxn','hy_spread','margin_debt'].includes(itemId))return {status:'보류',row:null};
+ try{
+  const candidates=knownRows(log,itemId,knownAt);
+  if(!candidates.length)return {status:'자료 없음',row:null};
+  const routes=new Set(candidates.map(r=>r.route));
+  if(routes.size!==1)throw Error('원천 경로 충돌');
+  // Legacy internal projection only, not a source authorization or active read route.
+  const rows=uniqueHistory(candidates.map(r=>validateSnapshot(r,new Map([[itemId,r.route]]),{asOfNow:new Date(knownAt)})))
+   .sort((a,b)=>b.asOf.localeCompare(a.asOf)||Date.parse(b.collectedAt)-Date.parse(a.collectedAt));
+  return {status:'조회 가능',row:clone(rows[0])};
+ }catch{return {status:'판본 충돌',row:null};}
 }
 const reasonCodes=new Set(['NO_DATA','LATE','TIMEOUT','NETWORK','RATE_LIMIT','SCHEMA_MISMATCH','PARSE_ERROR','VALIDATION_ERROR','SOURCE_UNAVAILABLE','AUTH_REQUIRED','PERMISSION_DENIED','ERROR','UNKNOWN']);
 export function safeCollectionReason(status,code){
@@ -65,8 +92,11 @@ export function collectionState(events,itemId,knownAt){
 // Never expose future collection or mix distinct method/basis/forecast editions.
 export function structuredSnapshotRows(log,itemId,knownAt,canonicalRouteById){
  if(!utc(knownAt)||!['range','multi'].includes(kindOf(itemId)))throw Error('구조형 조회 기준 오류');
- const candidates=log.filter(r=>r.itemId===itemId&&utc(r.collectedAt)&&Date.parse(r.collectedAt)<=Date.parse(knownAt));
- const verified=candidates.map(r=>validateSnapshot(r,canonicalRouteById,{asOfNow:new Date(knownAt)}));
+ const candidates=knownRows(log,itemId,knownAt);
+ const verified=uniqueHistory(candidates.map(r=>validateSnapshot(r,canonicalRouteById,{asOfNow:new Date(knownAt)})));
+ // A canonical route alone is not proof of uninterrupted source definition.
+ const definition=r=>JSON.stringify([r.source,r.sourceUrl,r.unit,r.method,r.basis??null]);
+ if(new Set(verified.map(definition)).size>1)throw Error('원천·정의 혼합 금지');
  const def=byId.get(itemId),kind=def.kind;
  const choose=(rows,key)=>{
   const grouped=new Map();
@@ -81,6 +111,14 @@ export function structuredSnapshotRows(log,itemId,knownAt,canonicalRouteById){
  if(kind==='multi'){
   const forecasts=verified.filter(r=>r.forecast===true);
   if(forecasts.length){
+   // A version represents one immutable issue vintage. Mixed collection stamps cannot
+   // establish a complete atomic vintage; do not silently merge cumulative fragments.
+   const vintageTimes=new Map(),issueTimes=new Map();
+   for(const r of forecasts){
+    const key=JSON.stringify([r.asOf,r.version]),t=Date.parse(r.collectedAt),issueKey=JSON.stringify([r.asOf,t]);
+    if(vintageTimes.has(key)&&vintageTimes.get(key)!==t||issueTimes.has(issueKey)&&issueTimes.get(issueKey)!==r.version)throw Error('전망 판본·가용시각 충돌');
+    vintageTimes.set(key,t);issueTimes.set(issueKey,r.version);
+   }
    const newest=forecasts.map(r=>r.asOf).sort().at(-1),issues=forecasts.filter(r=>r.asOf===newest);
    // One issue/version only; if multiple editions at same issue date, pick a single latest collected edition.
    const last=issues.slice().sort((a,b)=>Date.parse(b.collectedAt)-Date.parse(a.collectedAt))[0];
@@ -88,9 +126,9 @@ export function structuredSnapshotRows(log,itemId,knownAt,canonicalRouteById){
    forecast=choose(issues.filter(r=>r.version===last.version),r=>r.targetDate);
   }
  }
- const project=r=>({date:kind==='range'?r.asOf:r.targetDate,value:clone(r.value),asOf:r.asOf,collectedAt:r.collectedAt,source:r.source,sourceUrl:r.sourceUrl,version:r.version,estimated:r.estimated,forecast:r.forecast===true,basis:r.basis||null});
+ const project=r=>({date:kind==='range'?r.asOf:r.targetDate,value:clone(r.value),asOf:r.asOf,collectedAt:r.collectedAt,source:r.source,sourceUrl:r.sourceUrl,version:r.version,estimated:r.estimated,forecast:r.forecast===true,basis:r.basis||null,method:r.method,unit:r.unit});
  const rows=actual.map(project).sort((a,b)=>a.date.localeCompare(b.date)),last=rows.at(-1);
  const forward=forecast.map(project).sort((a,b)=>a.date.localeCompare(b.date));
  if(kind==='multi'&&new Set([...rows,...forward].map(r=>r.basis)).size>1)throw Error('실적·전망 정의 혼합 금지');
- return {rows:[...rows,...forward],latestActual:last||null,forecastEdition:forward[0]?.version??null};
+ return {rows:[...rows,...forward],latestActual:last||null,forecastEdition:forward[0]?.version??null,revisions:verified.map(project).sort((a,b)=>a.date.localeCompare(b.date)||Date.parse(a.collectedAt)-Date.parse(b.collectedAt))};
 }

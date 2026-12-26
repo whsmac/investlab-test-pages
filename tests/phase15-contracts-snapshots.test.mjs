@@ -54,3 +54,12 @@ test('failure and delayed event leaves last successful time; only status event f
  assert.equal(collectionState(events,'us10y','2026-12-24T01:00:00Z').latest,null);
  assert.throws(()=>appendCollectionEvent(events,{itemId:'us10y',route:'test-existing',at:'2026-12-25T01:00:00Z',status:'delayed'},route,{asOfNow:now}));
 });
+
+test('scalar legacy projection refuses hidden old identity conflicts, malformed known-at and restricted source',()=>{
+ const at='2026-12-26T10:00:00Z',later={...record,version:'v2',value:4.3,collectedAt:'2026-12-25T01:00:00Z'};
+ for(const invalid of [{...record,value:9},{...record,collectedAt:'2026-12-24T02:00:00Z',value:9},{...record,version:'other'},{...record,collectedAt:'invalid'},{...record,route:'second'}]){
+  assert.equal(latestSnapshot([record,later,invalid],record.itemId,at).row,null);
+ }
+ assert.equal(latestSnapshot([{...record,itemId:'vix'}],'vix',at).row,null);
+ assert.equal(latestSnapshot([record,later],record.itemId,'2026-12-24T10:00:00Z').row.value,4.2);
+});
