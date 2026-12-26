@@ -45,7 +45,7 @@ const indices={mode:'BENCHMARK_REVIEW_ONLY',source:'Yahoo Finance',database_writ
   assert.match(await page.locator('#m2PrivateStatus').textContent(),/미연결/);
   assert.equal(await page.locator('[data-indicator-id="m2"] .latest').textContent(),'—');
   // No existing auth fixture: explicit read must fail closed, with no SDK/data calls.
-  await page.getByRole('button',{name:'본인 M2 보관본 열기',exact:true}).click();
+  await page.getByRole('button',{name:'본인 저장 지표 5개 열기',exact:true}).click();
   await page.waitForFunction(()=>document.getElementById('m2PrivateStatus').textContent.includes('실패'));
   assert.equal(await page.locator('[data-indicator-id="m2"] .latest').textContent(),'—');
   assert.equal(await page.locator('[data-indicator-id="vix"] .latest').textContent(),'—');

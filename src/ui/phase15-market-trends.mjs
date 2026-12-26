@@ -1,10 +1,11 @@
 import {GROUPS, PERIODS, SECTIONS} from '../market/phase15-registry.mjs';
-import {adaptPhase1,loadPhase15,periodView,priceIndex} from '../market/phase15-model.mjs';
+import {adaptPhase1,loadPhase15,periodView,priceIndex,observationSegments} from '../market/phase15-model.mjs';
 import {MARKET_SECTORS,heatColor} from '../market/market-trends-model.mjs';
 import {balanceWindows} from '../market/phase15-analytics.mjs';
 import {renderCloseBriefing,renderGroupChanges,renderEtfSections} from './phase15-overview-ui.mjs';
 import {renderTextSections,renderPrivateWatchlist} from './phase15-editions-ui.mjs';
-import {existingM2Client,readStoredBoardM2,AUTH_STORAGE,CONFIG_STORAGE} from '../market/phase15-private-m2.mjs';
+import {existingM2Client,AUTH_STORAGE,CONFIG_STORAGE} from '../market/phase15-private-m2.mjs';
+import {readPrivateArchive,PRIVATE_ARCHIVE_IDS} from '../market/phase15-private-archive.mjs';
 import {mountContractSection} from './phase15-contracts-ui.mjs';
 import {createTickerChartButton} from './pilot-tradingview-chart.mjs';
 const $=id=>document.getElementById(id);
@@ -36,7 +37,7 @@ function chart(item,view){
  const color=points.at(-1).value>=points[0].value?'#40d6ac':'#fc8a9d';
  if(item.kind!=='flow'&&item.cadence!=='비정기'){
   // Dates are real observation dates; do not interpolate non-continuous estimates.
-  add('polyline',{points:points.map(p=>x(p.date)+','+y(p.value)).join(' '),fill:'none',stroke:color,'stroke-width':2,'stroke-linejoin':'round'});
+  for(const segment of observationSegments(points)){if(segment.length===1){const p=segment[0];add('circle',{cx:x(p.date),cy:y(p.value),r:2.5,fill:color});}else add('polyline',{points:segment.map(p=>x(p.date)+','+y(p.value)).join(' '),fill:'none',stroke:color,'stroke-width':2,'stroke-linejoin':'round'});}
  }else for(const p of points)add('circle',{cx:x(p.date),cy:y(p.value),r:2.5,fill:color});
  add('text',{x:L,y:H-9,fill:'#b4c1d6','font-size':10},displayDate(item,points[0].date));
  add('text',{x:W-R,y:H-9,fill:'#b4c1d6','font-size':10,'text-anchor':'end'},displayDate(item,points.at(-1).date));
@@ -48,9 +49,9 @@ function chart(item,view){
  info.textContent=displayDate(item,nearest.date)+' · '+num(raw?.value)+' '+item.unit+(raw?.source?' · '+raw.source:'')+(raw?.releaseDate?' · 발표일 '+raw.releaseDate:'')+(item.kind==='price'?' · 지수화 '+num(nearest.value):'');};
  svg.addEventListener('pointermove',inspect);svg.addEventListener('pointerdown',inspect);wrap.append(info);return wrap;
 }
-let period='1m',state={items:adaptPhase1(),trends:null},request=0,privateRequest=0,privateItem=null;
+let period='1m',state={items:adaptPhase1(),trends:null},request=0,privateRequest=0,privateItems=new Map();
 function statusLabel(item){
- const parts=[item.status,item.lastAsOf?'기준일 '+item.lastAsOf:'기준일 미확인',item.cadence+' · 공표 주기'+((item.binding.route?.startsWith('market-')||item.binding.route==='portfolio-fx')?' (기존 일별 종가)':item.private?' (기존 월별 발표본)':' 후보')];
+ const parts=[item.status,item.lastAsOf?'기준일 '+item.lastAsOf:'기준일 미확인',item.cadence+' · 공표 주기'+((item.binding.route?.startsWith('market-')||item.binding.route==='portfolio-fx')?' (기존 일별 종가)':item.private?' (기존 본인 보관본)':' 후보')];
  return parts.join(' · ');
 }
 function indicatorCard(item){
@@ -155,13 +156,13 @@ function renderReservedSections(){
 async function refresh(){
  const id=++request;$('marketStatus').textContent='기존 게시 자료 읽는 중…';
  const loaded=await loadPhase15({origin:location.href});
- if(id!==request)return;state=loaded;if(privateItem)state.items.set('m2',privateItem);render();
+ if(id!==request)return;state=loaded;for(const [id,item] of privateItems)state.items.set(id,item);render();
 }
 renderReservedSections();mountContractSection($('contracts_table'),$('contracts_band'));render();
 window.addEventListener('pageshow',()=>void refresh());
 
 function clearPrivateM2(message='본인 보관본 미연결'){
- ++privateRequest;privateItem=null;state.items.set('m2',adaptPhase1().get('m2'));
+ ++privateRequest;privateItems=new Map();const empty=adaptPhase1();for(const id of ['m2',...PRIVATE_ARCHIVE_IDS])state.items.set(id,empty.get(id));
  $('m2PrivateStatus').textContent=message;$('m2PrivateRead').disabled=false;render();
 }
 $('m2PrivateRead').onclick=async()=>{
@@ -169,9 +170,9 @@ $('m2PrivateRead').onclick=async()=>{
  try{
   const client=await existingM2Client();
   if(id!==privateRequest)return;
-  const item=await readStoredBoardM2(client,{consent:true,isCurrent:()=>id===privateRequest});
+  const result=await readPrivateArchive(client,{consent:true,includeM2:true,isCurrent:()=>id===privateRequest});
   if(id!==privateRequest)return;
-  privateItem=item;state.items.set('m2',item);$('m2PrivateStatus').textContent='본인 보관 발표본 연결 · 현재 탭에만 표시';render();
+  privateItems=result.items;for(const [key,item] of privateItems)state.items.set(key,item);$('m2PrivateStatus').textContent='본인 보관 지표 '+privateItems.size+'/5 연결'+(result.failed.length?' · 미연결 '+result.failed.map(k=>state.items.get(k).label).join(', '):'')+' · 현재 탭에만 표시';render();
  }catch{if(id===privateRequest)clearPrivateM2('본인 인증 또는 보관본 확인 실패 · 기존 설정 변경 없음');}
  finally{if(id===privateRequest)$('m2PrivateRead').disabled=false;}
 };

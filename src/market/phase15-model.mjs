@@ -47,6 +47,8 @@ export function periodView(def,rows,p){
  const actual=rows.filter(r=>r.date>=start);
  if(!first||beyond||first.date===latest.date)return {latest,points:actual,change:null,status:'기간 시작 관측값 부족'};
  const points=rows.filter(r=>r.date>=first.date);
+ // A documented interior gap is not silently bridged or compared as a complete period.
+ if(points.slice(1).some(r=>r.breakBefore===true))return {latest,points,baseline:first.date,change:null,status:'기간 중 관측 공백'};
  return {latest,points,baseline:first.date,change:changeBetween(def.kind,first.value,latest.value),status:'조회 가능'};
 }
 export function priceIndex(points){
@@ -85,4 +87,9 @@ export async function loadPhase15({origin,today=new Date(),fetcher,loadTrends=lo
 export function viewItem(items,id,p){
  const item=items.get(id)||byId.get(id);
  return item?periodView(item,item.rows||[],p):null;
+}
+
+// Explicit breaks come only from the selected existing data route. Start of a selected window is not a gap.
+export function observationSegments(points){
+ const result=[];for(const p of points){if(!result.length||p.breakBefore===true)result.push([]);result.at(-1).push(p);}return result;
 }

@@ -1,0 +1,64 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {ARCHIVE_KEYS} from '../src/market/phase15-private-archive-keys.mjs';
+import {PRIVATE_ARCHIVE_IDS,projectPrivateArchive,readPrivateArchive} from '../src/market/phase15-private-archive.mjs';
+import {periodView,observationSegments} from '../src/market/phase15-model.mjs';
+const owner='fixture-owner',today=new Date('2026-12-26T00:00:00Z'),DAY=86400000;
+const nominal=['observationDate','1 Mo','1.5 Month','2 Mo','3 Mo','4 Mo','6 Mo','1 Yr','2 Yr','3 Yr','5 Yr','7 Yr','10 Yr','20 Yr','30 Yr'];
+const historical=nominal.filter(x=>x!=='1.5 Month');
+const day=n=>new Date(n).toISOString().slice(0,10);
+// Synthetic values, with source identity/size/date boundaries from the verified metadata only.
+function fixture(k){
+ const treasury=k.id==='us2y',hist=treasury&&k.first<'2024';
+ const fields=treasury?(hist?historical:nominal):['observationPeriod','rawValue'];
+ const a=Date.parse(k.first),b=Date.parse(k.last),days=(b-a)/DAY;
+ const rows=Array.from({length:k.count},(_,i)=>[day(a+Math.floor(days*i/(k.count-1))*DAY),...fields.slice(1).map((f,j)=>treasury?(f==='2 Yr'?(2+i/10000).toFixed(4):(1+j/10).toFixed(2)):String(100+i))]);
+ return {user_id:owner,module:'research_reference',document_key:k.key,revision:k.revision,payload:{format:'INVESTLAB_PRIVATE_SOURCE_SNAPSHOT_V1',scope:'private-descriptive-only',seriesId:k.series,sourceSha256:k.sha,sourceProvider:treasury?'U.S. Department of the Treasury':'Federal Reserve Board',sourceUrl:treasury?'https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?type=daily_treasury_yield_curve':'https://www.federalreserve.gov/releases/h41/',rightsUrl:treasury?'https://www.copyright.gov/title17/92chap1.html':'https://www.federalreserve.gov/disclaimer.htm',unit:treasury?'percent':'USD millions',frequency:treasury?'daily':'weekly',historicalPointInTimeEligible:false,modelEligible:false,publishedAt:null,verifiedAvailableAt:null,collectedAt:null,rightsBasis:'synthetic fixture',vintageClass:'fixture',rowFields:fields,rows,...(hist?{missingPolicy:'original-empty-string-to-null',partitionFirst:k.first,partitionLast:k.last}:{})}};
+}
+const docs=id=>ARCHIVE_KEYS.filter(k=>k.id===id).map(fixture);
+test('fixed 12 identity manifest only: exact four approved existing series with date/size metadata',()=>{
+ assert.deepEqual([...new Set(ARCHIVE_KEYS.map(k=>k.id))].sort(),[...PRIVATE_ARCHIVE_IDS].sort());assert.equal(ARCHIVE_KEYS.length,12);
+ assert.equal(ARCHIVE_KEYS.filter(k=>k.id==='us2y').reduce((a,k)=>a+k.count,0),6242);
+ assert.equal(ARCHIVE_KEYS.filter(k=>k.id==='bank_reserves').reduce((a,k)=>a+k.count,0),1252);
+});
+test('weekly three H4.1 existing series projection preserves cadence, unit, owner boundary and observation age',()=>{
+ for(const id of ['fed_assets','bank_reserves','tga']){
+  const x=projectPrivateArchive(id,docs(id),{ownerId:owner,today});
+  assert.equal(x.lastAsOf,'2026-12-09');assert.equal(x.rows.length,1252);assert.equal(x.unit,'USD 백만');assert.equal(x.status,'지연');assert.equal(x.cadence,'주간');assert.equal(x.private,true);assert.equal(x.modelEligible,false);assert.equal(x.collectedAt,null);assert.equal(x.gapCount,0);assert.equal(periodView(x,x.rows,'1d').status,'주기상 선택 불가');assert.equal(JSON.stringify(x).includes(owner),false);
+ }
+});
+test('Treasury picks exact named 2 Yr across historical schema differences; known 2024–25 gap breaks chart and period comparison',()=>{
+ const x=projectPrivateArchive('us2y',docs('us2y'),{ownerId:owner,today});
+ assert.equal(x.rows.length,6242);assert.equal(x.lastAsOf,'2026-12-14');assert.equal(x.unit,'%');assert.equal(x.rows[0].value,2);assert.equal(x.status,'지연');
+ assert.equal(x.rows.find(r=>r.date==='2026-01-02').breakBefore,true);
+ const v=periodView(x,x.rows,'3y');assert.equal(v.change,null);assert.equal(v.status,'기간 중 관측 공백');assert.equal(observationSegments(v.points).length,2);
+ assert.equal(periodView(x,x.rows,'1m').change.unit,'bp');
+});
+test('historical null in exact maturity never becomes zero; segment breaks, current nominal null rejected under recorded contract',()=>{
+ const a=docs('us2y'),p=a[0].payload;p.rows[1][p.rowFields.indexOf('2 Yr')]=null;
+ const x=projectPrivateArchive('us2y',a,{ownerId:owner,today});
+ assert.equal(x.missing,1);assert.equal(x.rows.length,6241);assert.equal(x.rows[1].breakBefore,true);
+ const b=a.at(-1).payload;b.rows[1][b.rowFields.indexOf('2 Yr')]=null;
+ assert.throws(()=>projectPrivateArchive('us2y',a,{ownerId:owner,today}));
+});
+test('owner/key/series/hash/row boundary/vintage/field order mismatches refuse the affected source',()=>{
+ const mutate=[d=>{d.user_id='other';},d=>{d.document_key='other';},d=>{d.payload.seriesId='other';},d=>{d.payload.sourceSha256='wrong';},d=>{d.payload.rows.pop();},d=>{d.payload.modelEligible=true;},d=>{d.payload.rowFields=['rawValue','observationPeriod'];},d=>{d.payload.sourceUrl='https://example.invalid/';}];
+ for(const fn of mutate){const a=docs('fed_assets');fn(a[0]);assert.throws(()=>projectPrivateArchive('fed_assets',a,{ownerId:owner,today}));}
+});
+function mock({changeOwner=false,badId=null}={}){
+ const calls=[];let user=0;
+ return {calls,auth:{getUser:async()=>({data:{user:{id:changeOwner&&user++?'changed':owner,is_anonymous:false}}})},from(table){const query={select(s){calls.push(['select',table,s]);return query;},eq(k,v){calls.push(['eq',k,v]);return query;},in(k,keys){calls.push(['in',k,keys]);query.keys=keys;return query;},like(){return query;},async limit(n){calls.push(['limit',n]);const selected=ARCHIVE_KEYS.filter(k=>query.keys?.includes(k.key));return selected.some(k=>k.id===badId)?{error:'fixture'}:{data:selected.map(fixture)};}};return query;}};
+}
+test('owner checked before and after, exactly scoped keys only, one failed indicator does not discard independent sources',async()=>{
+ const c=mock({badId:'tga'}),r=await readPrivateArchive(c,{consent:true,today});assert.equal(r.items.size,3);assert.deepEqual(r.failed,['tga']);
+ assert.equal(c.calls.filter(a=>a[0]==='select').length,4);assert.deepEqual(c.calls.filter(a=>a[0]==='in').flatMap(a=>a[2]).sort(),ARCHIVE_KEYS.map(k=>k.key).sort());
+ assert.equal(c.calls.filter(a=>a[0]==='eq'&&a[1]==='user_id'&&a[2]===owner).length,4);
+ const no=mock();await assert.rejects(readPrivateArchive(no,{consent:false,today}));assert.equal(no.calls.length,0);
+ await assert.rejects(readPrivateArchive(mock({changeOwner:true}),{consent:true,today}));
+ await assert.rejects(readPrivateArchive(mock(),{consent:true,today,isCurrent:()=>false}));
+});
+test('combined consent uses same owner scope and independent M2 error, never auto-fetches unrelated keys',async()=>{
+ const c=mock(),r=await readPrivateArchive(c,{consent:true,includeM2:true,today});assert.equal(r.items.size,4);assert.deepEqual(r.failed,['m2']);
+ const selected=c.calls.filter(a=>a[0]==='select');assert.equal(selected.length,5); // missing first M2 fixture fails before second
+ assert.equal(c.calls.filter(a=>a[0]==='eq'&&a[1]==='user_id'&&a[2]===owner).length,5);
+});

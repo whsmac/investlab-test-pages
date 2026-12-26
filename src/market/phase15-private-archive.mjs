@@ -1,0 +1,76 @@
+// Read-only projection of exact, already stored, owner-scoped research_reference documents.
+// Source shape from phase2-private-source-snapshot.mjs @7f086949. No fresh collection,
+// raw-source validation, writes, public publishing, credentials or permission adjustment.
+import {ARCHIVE_KEYS} from './phase15-private-archive-keys.mjs';
+import {byId} from './phase15-registry.mjs';
+import {validDay} from './phase15-model.mjs';
+import {readBoardM2ForOwner} from './phase15-private-m2.mjs';
+export const PRIVATE_ARCHIVE_IDS=Object.freeze(['fed_assets','bank_reserves','tga','us2y']);
+const DAY=86400000,ms=d=>Date.parse(d+'T00:00:00Z');
+const fail=()=>Error('본인 보관 자료의 범위·판본·접근 상태 확인 실패');
+const check=ok=>{if(!ok)throw fail();};
+const validUser=u=>typeof u?.id==='string'&&u.id.length>0&&u.is_anonymous!==true;
+const FED='https://www.federalreserve.gov/releases/h41/';
+const TREASURY='https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?type=daily_treasury_yield_curve';
+const same=(a,b)=>Array.isArray(a)&&a.length===b.length&&a.every((v,i)=>v===b[i]);
+const nominal=['observationDate','1 Mo','1.5 Month','2 Mo','3 Mo','4 Mo','6 Mo','1 Yr','2 Yr','3 Yr','5 Yr','7 Yr','10 Yr','20 Yr','30 Yr'];
+const historical=nominal.filter(v=>v!=='1.5 Month');
+const scalar=v=>typeof v==='string'&&/^-?\d+(?:\.\d+)?$/.test(v)&&Number.isFinite(Number(v));
+const stamp=x=>x===null||typeof x==='string'&&validDay(x.slice(0,10))&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?(Z|[+-]\d{2}:\d{2})$/.test(x)&&Number.isFinite(Date.parse(x));
+// Date/value projection from known immutable document identities; not a proof of calendar completeness.
+export function projectPrivateArchive(id,docs,{ownerId,today=new Date()}={}){
+ const expected=ARCHIVE_KEYS.filter(x=>x.id===id),treasury=id==='us2y';
+ check(expected.length&&typeof ownerId==='string'&&ownerId.length>0&&Array.isArray(docs)&&docs.length===expected.length&&Number.isFinite(today.getTime()));
+ const seen=new Map(),rows=[];let missing=0,pendingGap=false,previousDate=null,previousObserved=null,gapCount=0;
+ const todayDate=today.toISOString().slice(0,10);
+ for(const key of expected){
+  const matches=docs.filter(d=>d?.document_key===key.key);check(matches.length===1);
+  const d=matches[0],p=d.payload;
+  check(d.user_id===ownerId&&d.module==='research_reference'&&d.revision===key.revision&&p?.format==='INVESTLAB_PRIVATE_SOURCE_SNAPSHOT_V1'&&p.scope==='private-descriptive-only'&&p.seriesId===key.series&&p.sourceSha256===key.sha&&p.historicalPointInTimeEligible===false&&p.modelEligible===false);
+  check(p.sourceProvider===(treasury?'U.S. Department of the Treasury':'Federal Reserve Board')&&p.sourceUrl===(treasury?TREASURY:FED)&&p.rightsUrl===(treasury?'https://www.copyright.gov/title17/92chap1.html':'https://www.federalreserve.gov/disclaimer.htm')&&p.unit===(treasury?'percent':'USD millions')&&p.frequency===(treasury?'daily':'weekly'));
+  check(['publishedAt','verifiedAvailableAt','collectedAt'].every(k=>Object.hasOwn(p,k)&&stamp(p[k]))&&typeof p.rightsBasis==='string'&&p.rightsBasis.trim()&&typeof p.vintageClass==='string'&&p.vintageClass.trim());
+  const hist=treasury&&p.missingPolicy==='original-empty-string-to-null';
+  const fields=treasury?(hist?historical:nominal):['observationPeriod','rawValue'];
+  check(same(p.rowFields,fields)&&Array.isArray(p.rows)&&p.rows.length===key.count&&p.rows[0]?.[0]===key.first&&p.rows.at(-1)?.[0]===key.last);
+  if(hist)check(p.partitionFirst===key.first&&p.partitionLast===key.last);
+  if(treasury&&!hist)check(p.missingPolicy===undefined);
+  const target=treasury?fields.indexOf('2 Yr'):1;
+  for(const r of p.rows){
+   check(Array.isArray(r)&&r.length===fields.length&&validDay(r[0])&&r[0]<=todayDate&&(!previousDate||r[0]>previousDate));
+   const date=r[0],v=r[target];previousDate=date;
+   check(treasury||new Date(date+'T00:00:00Z').getUTCDay()===3);
+   if(v===null){check(treasury&&hist);missing++;pendingGap=true;continue;}
+   check(scalar(v)&&(treasury?Number(v)>-100&&Number(v)<100:Number(v)>0));
+   // Never connect across a missing stored value or an unobserved interval >7 days.
+   const breakBefore=!!previousObserved&&(pendingGap||ms(date)-ms(previousObserved)>7*DAY);
+   if(breakBefore)gapCount++;
+   rows.push({date,value:Number(v),source:p.sourceProvider,sourceUrl:p.sourceUrl,version:key.key,publishedAt:p.publishedAt,collectedAt:p.collectedAt,breakBefore});
+   previousObserved=date;pendingGap=false;
+  }
+  seen.set(key.key,true);
+ }
+ check(seen.size===expected.length&&rows.length>0);
+ const latest=rows.at(-1),def=byId.get(id),age=(ms(todayDate)-ms(latest.date))/DAY;
+ // Not a verified collection or publication schedule. Age is explicitly observation age.
+ const delayed=age>(treasury?7:14)||pendingGap,detail='본인 보관본 전용 · '+(treasury?'명목 2 Yr 열만 · 2024~2025 명목 기록 공백':'H.4.1 수요일 잔액')+' · 최초 가용시각·시장 달력 완전성 미확인 · 공유/모델 사용 금지'+(missing?' · 대상 열 결측 '+missing+'개':'')+(delayed?' · 최근 관측 지연 또는 결측':'');
+ return {...def,rows,private:true,datePrecision:'day',status:delayed?'지연':'정상',detail,lastAsOf:latest.date,version:latest.version,sourcePublishedOn:null,collectedAt:latest.collectedAt,lastSuccessAt:null,estimated:false,modelEligible:false,missing,gapCount,
+  binding:{route:'private-research-reference-existing',source:latest.source,sourceUrl:latest.sourceUrl}};
+}
+// Only the fixed 12 identities, no broad document scan. Each indicator failure is isolated;
+// no part may escape if actor/consent/cancellation changes at the final boundary.
+export async function readPrivateArchive(client,{isCurrent=()=>true,consent=false,today=new Date(),includeM2=false}={}){
+ check(client&&consent&&isCurrent());
+ const first=await client.auth.getUser(),u=first.data?.user;check(!first.error&&validUser(u)&&isCurrent());
+ const owner=u.id,items=new Map(),failed=[];
+ if(includeM2){try{items.set('m2',await readBoardM2ForOwner(client,{ownerId:owner,today,isCurrent}));}catch{check(isCurrent());failed.push('m2');}}
+ for(const id of PRIVATE_ARCHIVE_IDS){
+  check(isCurrent());
+  const keys=ARCHIVE_KEYS.filter(k=>k.id===id).map(k=>k.key);
+  try{
+   const {data,error}=await client.from('investlab_phase2_documents').select('user_id,module,document_key,revision,payload').eq('user_id',owner).eq('module','research_reference').in('document_key',keys).limit(keys.length+1);
+   check(!error&&isCurrent());items.set(id,projectPrivateArchive(id,data,{ownerId:owner,today}));
+  }catch{check(isCurrent());failed.push(id);}
+ }
+ const after=await client.auth.getUser();check(!after.error&&validUser(after.data?.user)&&after.data.user.id===owner&&isCurrent());
+ return {items,failed};
+}

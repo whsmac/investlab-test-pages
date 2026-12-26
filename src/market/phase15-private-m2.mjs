@@ -46,18 +46,23 @@ export function projectStoredBoardM2(docs,{ownerId,today=new Date()}={}){
  return {...def,unit:'USD 십억',rows,private:true,datePrecision:'month',status:delayed?'지연':'정상',detail:'본인 보관 발표본 전용 · 월 단위 · 실제 최초 가용시각 미확인 · 공유/모델 사용 금지'+(delayed?' · 최근 보관 발표 후 45일 초과':''),
   binding:{route:'private-board-h6-existing',source:'Federal Reserve Board H.6',sourceUrl:last.sourceUrl},lastAsOf:last.month,sourcePublishedOn:release.releaseDate,collectedAt:null,lastSuccessAt:null,version:last.version,estimated:false,modelEligible:false};
 }
-export async function readStoredBoardM2(client,{isCurrent=()=>true,consent=false,today=new Date()}={}){
- requireMatch(client&&consent&&isCurrent());
- const first=await client.auth.getUser(),user=first.data?.user;
- requireMatch(!first.error&&validUser(user)&&isCurrent());const owner=user.id,docs=[];
+// Caller must have already verified the authenticated owner and recheck before display.
+export async function readBoardM2ForOwner(client,{ownerId,today=new Date(),isCurrent=()=>true}={}){
+ requireMatch(client&&typeof ownerId==='string'&&ownerId.length>0&&isCurrent());const docs=[];
  for(const key of keys){
   requireMatch(isCurrent());
-  let q=client.from('investlab_phase2_documents').select('user_id,module,document_key,revision,payload').eq('user_id',owner).eq('module','research_reference');
+  let q=client.from('investlab_phase2_documents').select('user_id,module,document_key,revision,payload').eq('user_id',ownerId).eq('module','research_reference');
   q=key.exact?q.eq('document_key',key.exact):q.like('document_key',key.prefix.replaceAll('_','\\_')+'%');
   const {data,error}=await q.limit(2);
   requireMatch(!error&&isCurrent()&&Array.isArray(data)&&data.length===1);docs.push(data[0]);
  }
- const model=projectStoredBoardM2(docs,{ownerId:owner,today});
+ return projectStoredBoardM2(docs,{ownerId,today});
+}
+export async function readStoredBoardM2(client,{isCurrent=()=>true,consent=false,today=new Date()}={}){
+ requireMatch(client&&consent&&isCurrent());
+ const first=await client.auth.getUser(),user=first.data?.user;
+ requireMatch(!first.error&&validUser(user)&&isCurrent());const owner=user.id;
+ const model=await readBoardM2ForOwner(client,{ownerId:owner,today,isCurrent});
  const after=await client.auth.getUser();requireMatch(!after.error&&validUser(after.data?.user)&&after.data.user.id===owner&&isCurrent());
- return model; // no raw source JSON or owner ID returned to the public page state
+ return model;
 }
