@@ -25,3 +25,17 @@ test('missing or duplicate parity row fails closed: never silently omits an offi
  const changed=reviewPlan(ledger.replace(line,line.replace(/미완료(?=\s*\|\s*$)/,'검토 기록 예시'))).items.find(x=>x.id==='sp500');
  assert.equal(changed.recordedVerdict,'검토 기록 예시');assert.equal(changed.sideBySide.review,'미실시');assert.ok(changed.checks.every(c=>c.review==='실대조 미실시'));
 });
+const actual=JSON.parse(readFileSync(new URL('../docs/phase15-existing-published-smoke-20261227.json',import.meta.url),'utf8'));
+test('actual existing artifact metadata enriches only observed prechecks without passing any formal criterion or implying collection success',()=>{
+ const p=reviewPlan(ledger,{publishedSmoke:actual});assert.equal(p.total,59);assert.equal(p.existingPublishedPrechecks,8);
+ const sp=p.items.find(x=>x.id==='sp500'),fx=p.items.find(x=>x.id==='usdkrw'),fed=p.items.find(x=>x.id==='fed_target_range');
+ assert.equal(sp.precheck.asOf,'2026-12-24');assert.match(sp.precheck.checks.history_reference,/차트 6\/6 · 변화 6\/6/);assert.equal(sp.precheck.collectionTimeVerified,false);
+ assert.match(fx.precheck.checks.history_reference,/변화 1\/6/);assert.equal(fed.precheck.asOf,'2023-09-20');assert.equal(fed.collectionHold,true);assert.equal(fed.precheck.readStatus,'지연');
+ for(const id of ['vix','fed_assets','cpi_core','m2','heatmap_spy'])assert.equal(p.items.find(x=>x.id===id).precheck,null);
+ assert.equal(p.items.find(x=>x.id==='market_summary').precheck.asOf,'2026-12-24');
+ assert.ok(p.items.every(x=>x.sideBySide.review==='미실시'&&x.checks.every(c=>c.review==='실대조 미실시'&&c.investlabEvidence===null&&c.trackerEvidence===null)));
+ assert.match(markdownPlan(p),/사전 근거: 차트 6\/6/);
+});
+test('unapproved id, wrong source, duplicate read or source evidence conflict refuses enrichment',()=>{
+ for(const mutate of [e=>{e.records[0].id='vix';},e=>{e.records[0].sourceUrl='https://other.invalid';},e=>{e.inputReads['data/market-index-benchmarks.json']=2;},e=>{e.records[0].asOf='2027-12-24';},e=>{e.finalParityAccepted=1;},e=>{e.records[1].id=e.records[0].id;}]){const e=structuredClone(actual);mutate(e);assert.throws(()=>reviewPlan(ledger,{publishedSmoke:e}),/증거 계약 오류|표시 근거 오류/);}
+});

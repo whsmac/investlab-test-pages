@@ -350,5 +350,26 @@
   "marketObservationValuesStored": false,
   "newCollection": false,
   "databaseWrites": 0,
-  "finalParityAccepted": 0
+  "finalParityAccepted": 0,
+  "existingWorkflowEvidence": {
+    "jobId": 160505712639,
+    "jobUrl": "https://github.com/whsmac/investlab-test-pages/actions/runs/51914047398/job/160505712639",
+    "stepConclusions": {
+      "14": "success",
+      "15": "success",
+      "16": "success",
+      "22": "success",
+      "23": "success",
+      "25": "success",
+      "26": "success",
+      "30": "success",
+      "32": "success"
+    },
+    "note": "Job and optional collection/staging steps concluded success, existing artifact contained expected files. Optional step success does not prove per-indicator collection or individual observation availability. No step timestamps returned."
+  },
+  "relatedEvidenceArtifact": {
+    "artifactId": 17898937097,
+    "artifactUrl": "https://github.com/whsmac/investlab-test-pages/actions/runs/51914047398/artifacts/17898937097",
+    "note": "Existing evidence archive names and report metadata checked only. yahoo-public-review.json publication timestamp pertains to a different price report, not to the four market/index/FX files. No per-indicator collectedAt inferred."
+  }
 }
