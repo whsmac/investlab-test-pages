@@ -18,7 +18,7 @@ export function renderGroupChanges(root,items,period){
  root.replaceChildren();
  root.append(el('p','muted','색은 각 항목의 변화 방향만 의미합니다. 수급 누적과 복수 지표는 합산하지 않고 회색으로 구분합니다. 단위·기준일이 다른 항목으로 투자판단 점수나 합산 수익률을 계산하지 않습니다.'));
  for(const g of groupChanges(items,period)){const group=el('section','phase15-direction-group');group.append(el('h3','',g.label));const grid=el('div','phase15-direction-grid');
-  for(const t of g.tiles){const a=el('a','phase15-direction-tile direction-'+t.direction);a.href='#indicator-'+t.id;a.append(el('strong','',t.label),el('span','',t.flow?'누적 '+num(t.flow.total)+' '+t.flow.unit:t.changes?t.changes.map(c=>c.label+' '+ch(c)).join(' · '):ch(t.change)),el('small','',t.flow?t.flow.start+' → '+t.flow.end+(t.flow.estimated?' · 추정':''):(t.change||t.changes)?t.baseline+' → '+t.asOf:t.status));grid.append(a);}
+  for(const t of g.tiles){const a=el('a','phase15-direction-tile direction-'+t.direction);a.href='#indicator-'+t.id;a.append(el('strong','',t.label),el('span','',t.flow?'누적 '+num(t.flow.total)+' '+t.flow.unit:t.changes?t.changes.map(c=>c.label+' '+ch(c)).join(' · '):ch(t.change)),el('small','',(t.flow?t.flow.start+' → '+t.flow.end+(t.flow.estimated?' · 추정':''):(t.change||t.changes)?t.baseline+' → '+t.asOf:t.status)+(t.archived?' · 보존판 기준':'')));grid.append(a);}
   group.append(grid);root.append(group);
  }
 }

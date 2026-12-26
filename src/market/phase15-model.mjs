@@ -1,4 +1,5 @@
 import {INDICATORS, PERIODS, byId} from './phase15-registry.mjs';
+import {applyScalarArchive} from './phase15-scalar-archive.mjs';
 import {structuredPeriodView} from './phase15-structured.mjs';
 import {loadExistingFomcSamples} from './load-existing-fomc-samples.mjs';
 import {loadPublishedMarketTrends} from './load-published-market-trends.mjs';
@@ -132,13 +133,15 @@ export function adaptPhase1({trends=null,indices=null,fx=null,fomc=null,today=ne
  }else if(errors.fomc)out.set('fed_target_range',{...f,status:'읽기 실패',detail:'기존 FOMC 표본 읽기 실패 · 신규 수집 없음'});
  return out;
 }
-export async function loadPhase15({origin,today=new Date(),fetcher,loadTrends=loadPublishedMarketTrends,loadIndices=loadPublishedMarketIndices,loadFx=loadExistingFx,loadFomc=loadExistingFomcSamples}={}){
+export async function loadPhase15({origin,today=new Date(),fetcher,existingScalarArchive=null,loadTrends=loadPublishedMarketTrends,loadIndices=loadPublishedMarketIndices,loadFx=loadExistingFx,loadFomc=loadExistingFomcSamples}={}){
  const opts={origin,today,...(fetcher?{fetcher}:{})};
  const [a,b,c,d]=await Promise.allSettled([loadTrends(opts),loadIndices(opts),loadFx(opts),loadFomc(opts)]);
  const trends=a.status==='fulfilled'?a.value:null, indices=b.status==='fulfilled'?b.value:null;
  const fx=c.status==='fulfilled'?c.value:null;
  const errors={};if(!trends)errors['market-trends']=true;if(!indices)errors['market-indices']=true;if(!fx||(fx.primaryFailed&&fx.fallbackFailed))errors['portfolio-fx']=true;const fomc=d.status==='fulfilled'?d.value:null;if(!fomc)errors.fomc=true;
- return {trends,items:adaptPhase1({trends,indices,fx,fomc,today,errors}),errors};
+ const existing=adaptPhase1({trends,indices,fx,fomc,today,errors});
+ const items=existingScalarArchive?applyScalarArchive(existing,{log:existingScalarArchive.log,knownAt:today.toISOString()}):existing;
+ return {trends,items,errors};
 }
 export function viewItem(items,id,p){
  const item=items.get(id)||byId.get(id);

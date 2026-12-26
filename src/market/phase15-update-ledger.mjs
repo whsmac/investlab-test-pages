@@ -79,7 +79,7 @@ export const UPDATE_FILTERS=Object.freeze([
  {id:'all',label:'전체'},{id:'hold',label:'Hansuk 결정 대기'},{id:'attention',label:'자료 확인 필요'},
  {id:'readable',label:'기준일 확인·조회 가능'},{id:'collection-issue',label:'수집 실패·지연·충돌'}
 ].map(Object.freeze));
-const verifiedRead=r=>!!r.asOf&&['정상','보존 원문 조회'].includes(r.readStatus);
+const verifiedRead=r=>!!r.asOf&&['정상','보존 원문 조회','보존 자료 조회'].includes(r.readStatus);
 export function filterUpdateLedger(rows,{filter='all',query=''}={}){
  if(!Array.isArray(rows)||!UPDATE_FILTERS.some(f=>f.id===filter))throw Error('상태 필터 오류');
  const term=typeof query==='string'?query.trim().toLowerCase():'';

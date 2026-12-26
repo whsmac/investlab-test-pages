@@ -12,12 +12,13 @@ function validValue(kind,v){
  if(kind==='multi')return v&&Number.isFinite(v.growth)&&Number.isFinite(v.margin);
  return Number.isFinite(v)&&(!(kind==='price'||kind==='multiple')||v>0);
 }
-export function validateSnapshot(row,canonicalRouteById,{asOfNow=new Date()}={}){
+export function validateSnapshot(row,canonicalRouteById,{asOfNow=new Date(),schema=null}={}){
  const id=row?.itemId,def=byId.get(id);
  if(!def||id==='vix'||id==='vxn')throw Error('미등록 또는 오프라인 한정 항목');
  const allowed=canonicalRouteById.get(id);
  if(!allowed||row.route!==allowed)throw Error('허용된 단일 경로 없음 또는 불일치');
- if(!validValue(kindOf(id),row.value)||!text(row.unit)||row.unit!==def.unit||!validDay(row.asOf)||!utc(row.collectedAt)||!text(row.source)||!safeUrl(row.sourceUrl)||typeof row.estimated!=='boolean'||!text(row.method)||!text(row.version))throw Error('관측값/필수 출처·판본·시각 필드 오류');
+ if(!validValue(kindOf(id),row.value)||!text(row.unit)||row.unit!==(schema?.unit??def.unit)||!validDay(row.asOf)||!utc(row.collectedAt)||!text(row.source)||!safeUrl(row.sourceUrl)||typeof row.estimated!=='boolean'||!text(row.method)||!text(row.version))throw Error('관측값/필수 출처·판본·시각 필드 오류');
+ if(schema&&(row.itemId!==schema.id||row.route!==schema.route||row.source!==schema.source||row.sourceUrl!==schema.sourceUrl||row.method!==schema.method||row.basis!==schema.basis))throw Error('확정 원천·단위·산식 계약 불일치');
  const collected=Date.parse(row.collectedAt);
  if(!Number.isFinite(asOfNow.getTime())||collected>asOfNow.getTime()||row.asOf>row.collectedAt.slice(0,10))throw Error('미래 관측/수집 금지');
  if(def.kind==='multi'){

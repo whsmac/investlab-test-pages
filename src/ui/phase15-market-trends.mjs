@@ -11,6 +11,7 @@ import {existingM2Client,AUTH_STORAGE,CONFIG_STORAGE} from '../market/phase15-pr
 import {readPrivateArchive,PRIVATE_ARCHIVE_IDS} from '../market/phase15-private-archive.mjs';
 import {projectUpdateLedger,filterUpdateLedger,UPDATE_FILTERS} from '../market/phase15-update-ledger.mjs';
 import {prepareIndicatorDisplay} from '../market/phase15-presentation.mjs';
+import {renderScalarRevisions} from './phase15-scalar-revision-ui.mjs';
 import {renderScalarChart} from './phase15-scalar-chart.mjs';
 import {structuredChart,structuredValue,structuredChange} from './phase15-structured-ui.mjs';
 import {renderContractArchive} from './phase15-contracts-ui.mjs';
@@ -39,6 +40,7 @@ function statusLabel(item){
  const parts=[item.status,item.lastAsOf?'기준일 '+item.lastAsOf:'기준일 미확인',item.cadence+' · 공표 주기'+((item.binding.route?.startsWith('market-')||item.binding.route==='portfolio-fx')?' (기존 일별 종가)':item.private?' (기존 본인 보관본)':item.binding.route==='existing-fomc-samples'?' (선별 발표 표본)':' 후보')];
  return parts.join(' · ');
 }
+const scalarRevisionSelection=new Map();
 function indicatorCard(item,expanded=new Set()){
  const view=periodView(item,item.rows,period),card=el('article','indicator-card');
  card.dataset.indicatorId=item.id;card.id='indicator-'+item.id;
@@ -66,6 +68,10 @@ function indicatorCard(item,expanded=new Set()){
   draw();history.append(body);details.append(history);
  }
 
+ if(item.revisions?.length){
+  const history=el('details','phase15-reference-history');history.dataset.detailKey='scalar-revisions';history.open=expanded.has('scalar-revisions');
+  history.append(el('summary','','원천 보존 관측값·판본'));const body=el('div');renderScalarRevisions(body,item,scalarRevisionSelection.get(item.id),d=>scalarRevisionSelection.set(item.id,d));history.append(body);details.append(history);
+ }
  if(item.referenceHistory?.length){
   const history=el('details','phase15-reference-history');history.dataset.detailKey='references';history.open=expanded.has('references');history.append(el('summary','','참조선 설정·변경 이력'));
   for(const edition of item.referenceHistory.slice().reverse()){
