@@ -3,7 +3,9 @@ import {adaptPhase1,loadPhase15,periodView,supportsPeriod} from '../market/phase
 import {MARKET_SECTORS,heatColor} from '../market/market-trends-model.mjs';
 import {balanceWindows} from '../market/phase15-analytics.mjs';
 import {renderCloseBriefing,renderGroupChanges,renderEtfSections,renderSectorComparison} from './phase15-overview-ui.mjs';
-import {renderTextSections,renderPrivateWatchlist} from './phase15-editions-ui.mjs';
+import {renderTextSections} from './phase15-editions-ui.mjs';
+import {createWatchlistDraft} from '../market/phase15-watchlist-draft.mjs';
+import {renderWatchlistDraft} from './phase15-watchlist-draft-ui.mjs';
 import {existingM2Client,AUTH_STORAGE,CONFIG_STORAGE} from '../market/phase15-private-m2.mjs';
 import {readPrivateArchive,PRIVATE_ARCHIVE_IDS} from '../market/phase15-private-archive.mjs';
 import {projectUpdateLedger} from '../market/phase15-update-ledger.mjs';
@@ -27,6 +29,11 @@ function chart(item,view,{interactive=true}={}){
  return isStructured(item)?structuredChart(item,view):renderScalarChart(item,view,{interactive});
 }
 let period='1m',state={items:adaptPhase1(),trends:null},request=0,privateRequest=0,privateItems=new Map();
+const watchDraft=createWatchlistDraft({getClient:()=>existingM2Client(),onChange:()=>drawWatchDraft()});
+function drawWatchDraft(){
+ const root=$('watchlist');if(!root)return;
+ renderWatchlistDraft(root,watchDraft,{prices:state.trends?.series||new Map(),stale:state.trends?.stale||new Set(),priceSource:{label:'기존 게시 종가',url:'https://whsmac.github.io/investlab-test-pages/data/market-trends-public-review.json'},period});
+}
 function statusLabel(item){
  const parts=[item.status,item.lastAsOf?'기준일 '+item.lastAsOf:'기준일 미확인',item.cadence+' · 공표 주기'+((item.binding.route?.startsWith('market-')||item.binding.route==='portfolio-fx')?' (기존 일별 종가)':item.private?' (기존 본인 보관본)':item.binding.route==='existing-fomc-samples'?' (선별 발표 표본)':' 후보')];
  return parts.join(' · ');
@@ -132,7 +139,7 @@ function render(){
  const briefing=renderCloseBriefing($('market_summary'),items);renderStatus(items,briefing);renderGroupChanges($('phase15GroupChanges'),items,period);
  renderTextSections(Object.fromEntries(['fed_briefing','inventory','glossary'].map(id=>[id,$(id)])),state.sectionArchive);
  if(state.contractArchive)renderContractArchive($('contracts_table'),$('contracts_band'),state.contractArchive);
- renderPrivateWatchlist($('watchlist'));
+ drawWatchDraft();
  renderEtfSections(Object.fromEntries(['SPY','QQQ','DIA','SOXX'].map(id=>[id,$('heatmap_'+id.toLowerCase())])),state,period);
 }
 function renderReservedSections(){
@@ -175,5 +182,7 @@ $('m2PrivateRead').onclick=async()=>{
  finally{if(id===privateRequest)$('m2PrivateRead').disabled=false;}
 };
 $('m2PrivateClear').onclick=()=>clearPrivateM2();
-window.addEventListener('storage',event=>{if(event.key===null||[AUTH_STORAGE,CONFIG_STORAGE].includes(event.key))clearPrivateM2('연결 상태 변경 · 본인 자료 해제');});
-window.addEventListener('pagehide',()=>clearPrivateM2());
+window.addEventListener('storage',event=>{if(event.key===null||[AUTH_STORAGE,CONFIG_STORAGE].includes(event.key)){watchDraft.clear('연결 상태 변경 · 임시 목록 삭제');clearPrivateM2('연결 상태 변경 · 본인 자료 해제');}});
+window.addEventListener('pagehide',()=>{watchDraft.clear();clearPrivateM2();});
+// Clear current-tab personal draft on backgrounding; do not persist or query on visibility changes.
+document.addEventListener?.('visibilitychange',()=>{if(document.hidden)watchDraft.clear('탭 이탈 · 임시 목록 삭제');});

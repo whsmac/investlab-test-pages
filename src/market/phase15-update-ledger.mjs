@@ -29,7 +29,7 @@ const sectionDefaults=Object.freeze({
  heatmap_qqq:['보류','실제 구성 비중·가격·이용조건 대기'],
  heatmap_dia:['보류','실제 구성 비중·가격·이용조건 대기'],
  heatmap_soxx:['보류','실제 구성 비중·가격·이용조건 대기'],
- watchlist:['보류','본인 인증·소유권/접근 범위 검증 대기'],
+ watchlist:['부분 구현','본인 인증 후 현재 탭 임시 편집 · 서버 저장/복원 및 소유권 검증 대기'],
  contracts_table:['부분 구현','분기 표 구조, 실제 계약가격 원표 대기'],
  contracts_band:['부분 구현','밴드 그래프 구조, 실제 계약가격 원표 대기'],
  inventory:['보류','재고 원문·추정·판본 대기'],

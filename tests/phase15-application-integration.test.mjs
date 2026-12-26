@@ -78,6 +78,9 @@ test('whole 1.5 module initial/refresh/period interactions, exact read-only fixt
   select('1일');assert.equal(detail('sp500').open,true);assert.equal(detail('cpi_core').open,true);assert.equal(by(detail('cpi_core'),n=>n.dataset.detailKey==='references').open,true);
   const svg=by(detail('sp500'),n=>n.tag==='svg'),info=by(detail('sp500'),n=>cls(n,'chart-detail'));svg.events.keydown({key:'Home',preventDefault(){}});assert.match(info.textContent,new RegExp(date(2)));
   select('3년');assert.match(card('sp500').textContent,/기간 시작 관측값 부족/);assert.equal(calls.length,5);
+  const watch=document.getElementById('watchlist');by(watch,n=>n.tag==='button'&&n.textContent==='본인 인증 후 임시 편집').onclick();
+  for(let i=0;i<10&&!watch.textContent.includes('본인 인증 실패');i++)await new Promise(resolve=>setImmediate(resolve));
+  assert.match(watch.textContent,/본인 인증 실패/);assert.equal(calls.length,5);
   await document.getElementById('m2PrivateRead').onclick();
   assert.match(document.getElementById('m2PrivateStatus').textContent,/실패/);assert.equal(by(card('m2'),n=>cls(n,'latest')).textContent,'—');assert.equal(calls.length,5);
   listeners.storage({key:null});assert.match(document.getElementById('m2PrivateStatus').textContent,/해제/);

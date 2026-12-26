@@ -38,20 +38,27 @@ export function sectionEditionView(rows,id,{routes,knownAt}={}){
 }
 // Only an already verified owner-scoped reader may supply this envelope. Never read the legacy shared key.
 const uid=x=>typeof x==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(x);
-export function personalWatchlistView(document,{actorId,consent=false,serverVerified=false,rlsVerified=false,prices=new Map(),priceSource=null,stale=new Set(),period='1d'}={}){
- const empty=(detail)=>({status:'보류',detail,items:[]});
- if(!uid(actorId)||!consent||!serverVerified||!rlsVerified||!document||document.ownerId!==actorId)return empty('본인 인증·서버 소유권/접근 범위 확인 대기');
- if(!Array.isArray(document.tickers)||!text(document.version)||!utc(document.updatedAt))return empty('개인 목록 판본·형식 확인 실패');
+export function validWatchTicker(ticker){
+ return typeof ticker==='string'&&/^[A-Z0-9.^=\-]{1,25}$/.test(ticker)&&!/^(\^?VIX|\^?VXN)(?:$|[.=-])/.test(ticker);
+}
+// Shared pure price projection. No network, storage, or implication that the supplied list is persisted.
+export function projectWatchlistTickers(tickers,{prices=new Map(),priceSource=null,stale=new Set(),period='1d'}={}){
+ if(!Array.isArray(tickers)||!(prices instanceof Map)||!(stale instanceof Set))throw Error('관심종목 데이터 형식 오류');
  const seen=new Set(),items=[];
- for(const ticker of document.tickers){
-  if(typeof ticker!=='string'||!/^[A-Z0-9.^=\-]{1,25}$/.test(ticker)||seen.has(ticker))return empty('관심종목 형식 또는 중복 확인 실패');
-  // Offline-only data may not be exposed through this secondary path either.
-  if(/^(\^?VIX|\^?VXN)(?:$|[.=-])/.test(ticker))return empty('오프라인 한정 지표는 관심종목 웹 조회 제외');
+ for(const ticker of tickers){
+  if(!validWatchTicker(ticker)||seen.has(ticker))throw Error('관심종목 형식·중복 또는 오프라인 한정 지표 확인 실패');
   seen.add(ticker);
   const rows=(prices.get(ticker)||[]).map(r=>({date:r.date,value:r.close}));
   const valid=rows.every((r,i)=>validDay(r.date)&&Number.isFinite(r.value)&&r.value>0&&(!i||r.date>rows[i-1].date));
   const v=valid&&text(priceSource?.label)&&safe(priceSource?.url)&&!stale.has(ticker)?periodView({kind:'price',cadence:'일간'},rows,period):null;
   items.push({ticker,latest:v?.latest||null,change:v?.change||null,baseline:v?.baseline||null,source:v?.latest?{label:priceSource.label,url:priceSource.url}:null,status:v?.status||'가격 자료 확인 대기'});
  }
- return {status:'본인 목록',items,version:document.version,updatedAt:document.updatedAt};
+ return items;
+}
+export function personalWatchlistView(document,{actorId,consent=false,serverVerified=false,rlsVerified=false,...options}={}){
+ const empty=(detail)=>({status:'보류',detail,items:[]});
+ if(!uid(actorId)||!consent||!serverVerified||!rlsVerified||!document||document.ownerId!==actorId)return empty('본인 인증·서버 소유권/접근 범위 확인 대기');
+ if(!Array.isArray(document.tickers)||!text(document.version)||!utc(document.updatedAt))return empty('개인 목록 판본·형식 확인 실패');
+ try{return {status:'본인 목록',items:projectWatchlistTickers(document.tickers,options),version:document.version,updatedAt:document.updatedAt};}
+ catch{return empty('관심종목 형식·중복 또는 오프라인 한정 지표 확인 실패');}
 }
