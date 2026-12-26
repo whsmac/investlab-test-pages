@@ -1,6 +1,8 @@
 import {GROUPS, PERIODS, SECTIONS} from '../market/phase15-registry.mjs';
 import {adaptPhase1,loadPhase15,periodView,priceIndex} from '../market/phase15-model.mjs';
 import {MARKET_SECTORS,heatColor} from '../market/market-trends-model.mjs';
+import {balanceWindows} from '../market/phase15-analytics.mjs';
+import {renderCloseBriefing,renderGroupChanges,renderEtfSections} from './phase15-overview-ui.mjs';
 import {mountContractSection} from './phase15-contracts-ui.mjs';
 import {createTickerChartButton} from './pilot-tradingview-chart.mjs';
 const $=id=>document.getElementById(id);
@@ -50,7 +52,7 @@ function statusLabel(item){
 }
 function indicatorCard(item){
  const view=periodView(item,item.rows,period),card=el('article','indicator-card');
- card.dataset.indicatorId=item.id;
+ card.dataset.indicatorId=item.id;card.id='indicator-'+item.id;
  const header=el('header'),name=el('strong','',item.label),value=el('div','latest',view.latest?num(view.latest.value)+' '+item.unit:'—');
  header.append(name,value);card.append(header);
  card.append(el('p','muted',statusLabel(item)));
@@ -58,12 +60,14 @@ function indicatorCard(item){
  if(view.change)c.classList.add(view.change.value>0?'positive':view.change.value<0?'negative':'neutral');
  card.append(c,el('p','muted',view.status+(view.baseline?' · 비교 기준 '+view.baseline:'')));
  card.append(source(item));
+ if(view.change?.percent!==undefined&&view.change.percent!==null)card.append(el('p','muted','기간 변화율 '+num(view.change.percent)+'%'));
  if(item.estimated===true)card.append(el('p','warning','추정치 포함'));
  if(item.status!=='정상')card.append(el('p','warning',item.detail));
  if(item.references.length)card.append(el('p','muted',item.references.map(r=>r.dynamic?r.label+' (기준값 확인 대기)':r.label+' '+num(r.value)).join(' · ')));
  if(item.referencePending)card.append(el('p','muted','트래커 상세 참조선·구간 확인 대기'));
  const details=el('details','phase15-detail');details.append(el('summary','','상세 그래프·자료 정보'),chart(item,view));
  details.append(el('p','muted',item.interpretation));
+ for(const w of balanceWindows(item,item.rows))details.append(el('p','muted',w.weeks+'주: '+(w.amount===null?'기준 관측 부족':num(w.amount)+' '+item.unit+' · '+num(w.percent)+'% · '+w.baseline+' → '+w.asOf)));
  details.append(el('p','muted','수집시각·마지막 성공시각·원본 버전: 기존 게시 파일에 해당 필드 없음 / 미확인'));
  if(item.sourcePublishedOn)details.append(el('p','muted','기존 게시 파일 생성 기준일 '+item.sourcePublishedOn));
  card.append(details);
@@ -124,6 +128,8 @@ function renderPeriods(){
 }
 function render(){
  renderPeriods();renderCore();renderIndicators();renderSectors();renderStatus();
+ renderCloseBriefing($('market_summary'),state.items);renderGroupChanges($('phase15GroupChanges'),state.items,period);
+ renderEtfSections(Object.fromEntries(['SPY','QQQ','DIA','SOXX'].map(id=>[id,$('heatmap_'+id.toLowerCase())])),state,period);
 }
 function renderReservedSections(){
  const slots={
@@ -136,6 +142,7 @@ function renderReservedSections(){
   const card=el('article','indicator-card');card.dataset.sectionId=section.id;
   card.append(el('h3','',section.label));
   if(['contracts_table','contracts_band'].includes(section.id)){card.classList.add('phase15-contract-card');const body=el('div');body.id=section.id;card.append(body,el('p','muted','설계의 분기·라벨 경계만 반영. 실제 원표·원출처 이용권 확인 대기.'));}
+  else if(section.id==='market_summary'||section.id.startsWith('heatmap_')){const body=el('div');body.id=section.id;card.append(body);}
   else card.append(el('p','muted',section.id==='watchlist'?'사용자별 저장 경로 확인 대기 · 공용 자료에 포함하지 않음':'자료 및 이용조건·원천 범위 확인 대기 · 미구현'));
   $(slot).append(card);
  }

@@ -47,6 +47,12 @@ details summary{cursor:pointer;min-height:44px;align-content:center}
 #phase15Updates{padding-left:22px}
 #phase15Updates li{margin:9px 0;line-height:1.5;font-size:13px;color:#adbed7}
 @media(max-width:680px){.phase15-period{position:static}.phase15-group{scroll-margin-top:14px}.phase15-core-card .latest{font-size:19px}.indicator-card .muted{font-size:14px}}
+
+.phase15-summary-line{display:flex;flex-direction:column;gap:4px;border-top:1px solid #334460;padding:9px 0}
+.phase15-direction-group h3{margin:12px 0 8px;font-size:14px}.phase15-direction-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(142px,1fr));gap:6px}
+.phase15-direction-tile{display:flex;flex-direction:column;gap:5px;padding:9px;border-radius:6px;min-width:0;text-decoration:none;color:#f2f6ff;font-size:13px}
+.phase15-direction-tile small{font-size:11px;color:#d7e0ef;overflow-wrap:anywhere}.direction-up{background:#175e49}.direction-down{background:#803147}.direction-flat,.direction-unknown{background:#354158}
+.phase15-direction-tile:focus-visible{outline:2px solid #b5d0ff}.indicator-card[id]{scroll-margin-top:150px}.phase15-members{font-size:13px;line-height:1.7;padding-left:20px}.phase15-direction-group{margin-top:10px}
 </style>
 </head>
 <body>
@@ -57,6 +63,7 @@ details summary{cursor:pointer;min-height:44px;align-content:center}
 <div class="panel phase15-period"><div class="head"><h2>공통 조회 기간</h2><div id="indicatorPeriod" class="btns" aria-label="전체 지표 조회 기간"></div></div><p class="muted">지표별 공표 주기·이력 부족에 따라 변화값을 표시하지 않을 수 있습니다. 일간은 직전 관측일 기준입니다.</p></div>
 <section class="panel"><h2>시장·연준 브리핑</h2><div id="phase15Briefings" class="indicator-grid"></div></section>
 <section class="panel"><h2>핵심 국면 지표</h2><div id="phase15Core" class="indicator-grid"></div></section>
+<section class="panel"><h2>축별 변화 히트맵</h2><div id="phase15GroupChanges"></div></section>
 <section class="panel"><h2>시장 지표 전 항목</h2><div id="indicatorGrid"></div></section>
 <section class="panel"><h2>서버 DRAM · 기업용 SSD 계약가격과 재고</h2><div id="phase15Chips" class="indicator-grid"></div></section>
 <section class="panel"><h2>구성종목 히트맵</h2><div id="phase15Heatmaps" class="indicator-grid"></div>
