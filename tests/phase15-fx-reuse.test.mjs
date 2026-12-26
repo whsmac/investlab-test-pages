@@ -13,7 +13,7 @@ test('same existing public loader paths; retain FRED on overlap and only add lat
  assert.deepEqual(result.rows,[{date:'2026-12-22',close:1400,source:'Federal Reserve H.10 DEXKOUS'},{date:'2026-12-23',close:1420,source:'Yahoo Finance KRW=X'}]);
  assert.equal(fred.length,2);
  const item=adaptPhase1({fx:result,today}).get('usdkrw');assert.equal(item.status,'정상');assert.equal(item.rows.at(-1).source,'Yahoo Finance KRW=X');
- assert.ok(Math.abs(periodView(item,item.rows,'1d').change.value-20/1400*100)<1e-9);
+ const crossing=periodView(item,item.rows,'1d');assert.equal(crossing.change,null);assert.equal(crossing.fxSourceTransition,true);assert.match(crossing.status,/원천 전환/);assert.equal(crossing.points[1].breakBefore,true);
 });
 test('existing fallback parse failure retains original; origin restriction prevents foreign reads',async()=>{
  const result=await loadExistingFx({origin,today,fetcher:async url=>({ok:true,json:async()=>url.endsWith('portfolio-public-history.json')?portfolio:{...recent,database_writes:1}})});
@@ -26,4 +26,13 @@ test('legacy extracted reader and FX merge keep exact semantics and no write',as
  const merged=mergeRecentFx(fred,recent,'2026-12-26');
  assert.equal(merged.length,3);assert.equal(merged[0].close,1400);assert.equal(merged[2].close,1420);
  assert.throws(()=>mergeRecentFx(fred,{...recent,rows:[{ticker:'USDKRW',date:'2026-12-26',close:1400}]},'2026-12-26'),/관측값/);
+});
+test('period crossing source boundary is not a return; same-source observation pairs still compare and raw history unchanged',()=>{
+ const rows=[{date:'2026-11-24',close:1390,source:'Federal Reserve H.10 DEXKOUS'},{date:'2026-12-17',close:1398,source:'Federal Reserve H.10 DEXKOUS'},{date:'2026-12-22',close:1400,source:'Federal Reserve H.10 DEXKOUS'},{date:'2026-12-23',close:1420,source:'Yahoo Finance KRW=X'},{date:'2026-12-24',close:1425,source:'Yahoo Finance KRW=X'}];
+ const raw=structuredClone(rows),item=adaptPhase1({fx:{rows},today}).get('usdkrw');
+ const one=periodView(item,item.rows,'1d');assert.equal(one.latest.date,'2026-12-24');assert.ok(Math.abs(one.change.value-5/1420*100)<1e-9);
+ for(const period of ['1w','1m']){const v=periodView(item,item.rows,period);assert.equal(v.change,null);assert.equal(v.fxSourceTransition,true);assert.match(v.status,/동일 기준 변화 보류/);}
+ assert.deepEqual(rows,raw);assert.equal(item.rows[3].breakBefore,undefined);
+ const missing=periodView(item,[{date:'2026-12-23',value:1410},{date:'2026-12-24',value:1420,source:'Yahoo Finance KRW=X'}],'1d');
+ assert.equal(missing.change,null);assert.equal(missing.fxSourceTransition,true);
 });

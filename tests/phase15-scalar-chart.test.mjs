@@ -49,3 +49,16 @@ test('documented gap splits scalar paths and leaves no fake interpolation; sourc
   assert.equal(chart.find(n=>n.tag==='a').hidden,true);
  }finally{globalThis.document=previous;}
 });
+test('FX mixed-source window uses raw unit and neutral separated observations, same-source uses index',()=>{
+ const previous=globalThis.document;globalThis.document={createElement:t=>new Node(t),createElementNS:(ns,t)=>new Node(t)};
+ try{
+  const item=byId.get('usdkrw');
+  const mixed=periodView(item,[a,b],'1d'),all=flatten(renderScalarChart(item,mixed));
+  assert.ok(all.some(n=>String(n.textContent).includes('KRW/USD · 원천 전환')));
+  assert.equal(all.filter(n=>n.tag==='polyline').length,0);
+  assert.doesNotMatch(all.find(n=>n.className==='chart-detail').textContent,/지수화/);
+  assert.equal(all.find(n=>n.className==='chart-detail').textContent.includes('원천 전환'),true);
+  const same=periodView(item,[b,{...b,date:'2026-12-24',value:1420}],'1d'),chart=flatten(renderScalarChart(item,same));
+  assert.ok(chart.some(n=>n.textContent==='시작값=100'));assert.equal(chart.filter(n=>n.tag==='polyline').length,1);
+ }finally{globalThis.document=previous;}
+});

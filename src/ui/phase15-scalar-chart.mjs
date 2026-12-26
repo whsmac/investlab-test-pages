@@ -7,7 +7,7 @@ export function nearestPointIndex(points,px,x){
  if(!points.length||!Number.isFinite(px))return -1;
  return points.reduce((best,p,i)=>Math.abs(x(p.date)-px)<Math.abs(x(points[best].date)-px)?i:best,0);
 }
-export function pointDetail(item,raw,display){
+export function pointDetail(item,raw,display,{indexed=item.kind==='price'}={}){
  if(!raw||!display)return {text:'관측값 없음',source:null,sourceUrl:null};
  const b=item.binding||{},source=raw.source||(b.route&&b.source)||null;
  let sourceUrl=raw.sourceUrl?safeUrl(raw.sourceUrl):safeUrl(b.sourceUrl);
@@ -17,7 +17,8 @@ export function pointDetail(item,raw,display){
    raw.source==='Federal Reserve H.10 DEXKOUS'?'https://whsmac.github.io/investlab-test-pages/data/portfolio-public-history.json':null;
  }
  const parts=[displayDate(item,raw.date),num(raw.value)+' '+item.unit];
- if(item.kind==='price')parts.push('지수화 '+num(display.value));
+ if(indexed)parts.push('지수화 '+num(display.value));
+ if(raw.sourceBreakBefore)parts.push('원천 전환/정의 미확인');
  if(item.kind==='flow'&&raw.start&&raw.end)parts.push('대상 '+raw.start+' → '+raw.end);
  if(raw.releaseDate)parts.push('발표일 '+raw.releaseDate);
  if(raw.comparisonDate)parts.push('비교월 '+displayDate(item,raw.comparisonDate));
@@ -26,11 +27,12 @@ export function pointDetail(item,raw,display){
  return {text:parts.join(' · '),source,sourceUrl:source?sourceUrl:null};
 }
 export function renderScalarChart(item,view,{interactive=true}={}){
- const points=item.kind==='price'?priceIndex(view.points):view.points;
+ const indexed=item.kind==='price'&&!view.fxSourceTransition;
+ const points=indexed?priceIndex(view.points):view.points;
  if(points.length<2){return el('p','muted',points.length?'관측점 1개 · 추세 미확정':'그래프를 표시할 관측값 없음');}
  const ns='http://www.w3.org/2000/svg',W=400,H=170,L=52,R=10,T=15,B=28;
  const svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.setAttribute('role','img');
- const chartUnit=item.kind==='price'?'시작값=100':item.unit;
+ const chartUnit=indexed?'시작값=100':item.unit+(view.fxSourceTransition?' · 원천 전환/정의 미확인 (지수화 보류)':'');
  svg.setAttribute('aria-label',item.label+' '+chartUnit+' · '+displayDate(item,points[0].date)+' ~ '+displayDate(item,points.at(-1).date));
  const add=(tag,attrs,label)=>{const n=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));if(label!==undefined)n.textContent=label;svg.append(n);return n;};
  const refs=item.kind==='price'?[]:item.references.filter(r=>Number.isFinite(r.value));
@@ -41,7 +43,7 @@ export function renderScalarChart(item,view,{interactive=true}={}){
  const x=d=>L+(ms(d)-ms(points[0].date))/(ms(points.at(-1).date)-ms(points[0].date))*(W-L-R);
  for(let i=0;i<4;i++){const v=max-i*(max-min)/3,yy=y(v);add('line',{x1:L,x2:W-R,y1:yy,y2:yy,stroke:'#34415b'});add('text',{x:L-5,y:yy+4,'text-anchor':'end',fill:'#b4c1d6','font-size':10},num(v));}
  for(const r of refs){add('line',{x1:L,x2:W-R,y1:y(r.value),y2:y(r.value),stroke:'#eccd84','stroke-dasharray':'4 4'});}
- const color=points.at(-1).value>=points[0].value?'#40d6ac':'#fc8a9d';
+ const color=view.fxSourceTransition?'#b4c1d6':points.at(-1).value>=points[0].value?'#40d6ac':'#fc8a9d';
  if(item.kind!=='flow'&&item.cadence!=='비정기'){
   // Dates are real observation dates; do not interpolate non-continuous estimates.
   for(const segment of observationSegments(points)){if(segment.length===1){const p=segment[0];add('circle',{cx:x(p.date),cy:y(p.value),r:2.5,fill:color});}else add('polyline',{points:segment.map(p=>x(p.date)+','+y(p.value)).join(' '),fill:'none',stroke:color,'stroke-width':2,'stroke-linejoin':'round'});}
@@ -57,7 +59,7 @@ export function renderScalarChart(item,view,{interactive=true}={}){
  const marker=add('circle',{r:4,fill:'#101b2e',stroke:'#e2e8f0','stroke-width':2,'pointer-events':'none'});
  const select=i=>{
   selected=Math.max(0,Math.min(points.length-1,i));
-  const p=points[selected],raw=view.points[selected],detail=pointDetail(item,raw,p);
+  const p=points[selected],raw=view.points[selected],detail=pointDetail(item,raw,p,{indexed});
   marker.setAttribute('cx',x(p.date));marker.setAttribute('cy',y(p.value));
   info.textContent=detail.text;sourceLink.textContent=detail.source||'';
   if(detail.sourceUrl){sourceLink.href=detail.sourceUrl;sourceLink.hidden=false;}

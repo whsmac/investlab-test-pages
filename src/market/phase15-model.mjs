@@ -79,9 +79,18 @@ function flowPeriodView(def,rows,p){
  const coveredPoints=rows.filter(r=>r.end>=start&&r.start<=end);
  return {...base,points:coveredPoints,flow,baseline:flow?.start||null,status:flow?'순수급 누적 조회 · 기간 등락 아님':'선택 기간 전체 연속 구간·단위 확인 부족'};
 }
+const knownFxSource=r=>['Federal Reserve H.10 DEXKOUS','Yahoo Finance KRW=X'].includes(r?.source);
+// Existing raw rows remain untouched. No equality of observation definitions is inferred
+// merely because both stored routes use KRW/USD. Same-source intervals remain comparable.
+function fxProjection(rows){
+ return rows.map((r,i)=>({...r,sourceBreakBefore:i>0&&(!knownFxSource(r)||!knownFxSource(rows[i-1])||r.source!==rows[i-1].source),
+  breakBefore:r.breakBefore===true||i>0&&(!knownFxSource(r)||!knownFxSource(rows[i-1])||r.source!==rows[i-1].source)}));
+}
+const mixedFx=points=>points.some((r,i)=>!knownFxSource(r)||i>0&&r.sourceBreakBefore===true);
 export function periodView(def,rows,p){
  if(def.kind==='flow')return flowPeriodView(def,rows,p);
  if(def.kind==='range'||def.kind==='multi')return structuredPeriodView(def,rows,p,{calendarStart,supportsPeriod});
+ const fx=def.id==='usdkrw';if(fx)rows=fxProjection(rows);
  const latest=rows.at(-1)||null;
  if(!supportsPeriod(def,p))return {latest,points:[],change:null,status:'주기상 선택 불가'};
  if(!latest)return {latest:null,points:[],change:null,status:'자료 없음'};
@@ -96,8 +105,9 @@ export function periodView(def,rows,p){
  const select=from=>{const selected=rows.filter(r=>r.date>=from);return def.cadence==='주간'?weeklyProjection(selected):selected;};
  const actual=select(start);
  const weeklyMismatch=def.cadence==='주간'&&p==='1w'&&first?.date!==start;
- if(!first||beyond||weeklyMismatch||first.date===latest.date)return {latest,points:actual,change:null,status:'기간 시작 관측값 부족'};
+ if(!first||beyond||weeklyMismatch||first.date===latest.date)return {latest,points:actual,change:null,status:'기간 시작 관측값 부족'+(fx&&mixedFx(actual)?' · 환율 원천 전환/정의 미확인':''),...(fx?{fxSourceTransition:mixedFx(actual)}:{})};
  const points=select(first.date);
+ if(fx&&mixedFx(points))return {latest,points,baseline:first.date,change:null,fxSourceTransition:true,status:'기간 중 환율 원천 전환/정의 미확인 · 동일 기준 변화 보류'};
  // A documented interior gap is not silently bridged or compared as a complete period.
  if(points.slice(1).some(r=>r.breakBefore===true))return {latest,points,baseline:first.date,change:null,status:'기간 중 관측 공백'};
  return {latest,points,baseline:first.date,change:changeBetween(def.kind,first.value,latest.value),status:'조회 가능'};
@@ -120,7 +130,7 @@ export function adaptPhase1({trends=null,indices=null,fx=null,fomc=null,today=ne
   let status='보류',detail=reason||'기존 FX 저장본 공통 경로 연결 대기';
   if(known){status=errors[route]?'읽기 실패':!latest?'자료 없음':stale?'지연':'정상';
    detail=errors[route]?'기존 게시 파일 읽기 실패':stale?'마지막 관측일이 7일 초과':'기존 게시 이력 (신규 수집 없음)';}
-  if(route==='portfolio-fx'&&latest){if(status==='정상'&&(fx.primaryFailed||fx.fallbackFailed))status='부분 자료';detail='기존 H.10 이력 및 이후 Yahoo 보조 관측만 사용'+(fx.primaryFailed||fx.fallbackFailed?' · 일부 기존 게시 경로 읽기 실패':'');}
+  if(route==='portfolio-fx'&&latest){if(status==='정상'&&(fx.primaryFailed||fx.fallbackFailed))status='부분 자료';detail='기존 H.10 이력 및 이후 Yahoo 보조 관측만 사용 · 원천 전환 시 동일 기준 변화는 보류'+(fx.primaryFailed||fx.fallbackFailed?' · 일부 기존 게시 경로 읽기 실패':'');}
   out.set(def.id,{...def,rows,status,detail,lastAsOf:latest?.date??null,
    sourcePublishedOn:route==='market-trends'?trends?.generatedOn||null:null,
    collectedAt:null,lastSuccessAt:null,version:null,estimated:known?false:def.estimate??null});
