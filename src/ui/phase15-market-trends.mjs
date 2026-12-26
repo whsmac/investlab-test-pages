@@ -6,6 +6,7 @@ import {renderCloseBriefing,renderGroupChanges,renderEtfSections} from './phase1
 import {renderTextSections,renderPrivateWatchlist} from './phase15-editions-ui.mjs';
 import {existingM2Client,AUTH_STORAGE,CONFIG_STORAGE} from '../market/phase15-private-m2.mjs';
 import {readPrivateArchive,PRIVATE_ARCHIVE_IDS} from '../market/phase15-private-archive.mjs';
+import {projectUpdateLedger} from '../market/phase15-update-ledger.mjs';
 import {prepareIndicatorDisplay} from '../market/phase15-presentation.mjs';
 import {structuredChart,structuredValue,structuredChange} from './phase15-structured-ui.mjs';
 import {mountContractSection} from './phase15-contracts-ui.mjs';
@@ -64,6 +65,7 @@ function indicatorCard(item){
  const header=el('header'),name=el('strong','',item.label),value=el('div','latest',isStructured(item)?structuredValue(item,view.latest):view.latest?num(view.latest.value)+' '+item.unit:'—');
  header.append(name,value);card.append(header);
  card.append(el('p','muted',statusLabel(item)));
+ if(item.collectionHold)card.append(el('p','warning',item.collectionHold.state+' · '+item.collectionHold.reason));
  const c=el('p','phase15-change',PERIODS.find(p=>p.id===period).label+' 변화 '+(isStructured(item)?structuredChange(item,view):fmtChange(view.change,item)));
  if(view.change)c.classList.add(view.change.value>0?'positive':view.change.value<0?'negative':'neutral');
  card.append(c,el('p','muted',view.status+(view.baseline?' · 비교 기준 '+displayDate(item,view.baseline):'')));
@@ -122,14 +124,19 @@ function renderSectors(){
   box.append(region);root.append(box);
  }
 }
-function renderStatus(items){
+function renderStatus(items,briefing){
  const list=$('phase15Updates');list.replaceChildren();
- const counts={};
- for(const item of items.values()){
-  counts[item.status]=(counts[item.status]||0)+1;
-  const li=el('li','');li.dataset.itemId=item.id;li.textContent=item.label+' · '+statusLabel(item)+' · '+item.detail;list.append(li);
+ const rows=projectUpdateLedger(items,{briefing}),counts={};
+ for(const row of rows){
+  counts[row.readStatus]=(counts[row.readStatus]||0)+1;
+  const li=el('li','');li.dataset.itemId=row.id;li.dataset.category=row.category;
+  li.append(el('strong','',row.label),el('div','',row.readStatus+' · '+(row.asOf?'기준일 '+row.asOf:'기준일 미확인')+' · '+row.detail),
+   el('div','muted',row.collectionStatus+' · 마지막 성공 '+(row.lastSuccessAt||'미확인')+' · 수집시각 '+(row.collectedAt||'미확인')+' · 판본 '+(row.version||'미확인')));
+  if(row.lastEventAt)li.append(el('div','muted','마지막 이벤트 '+row.lastEventAt+(row.reasonCode?' · '+row.reasonCode:'')));
+  if(row.hold)li.append(el('div','warning',row.hold.state+' · '+row.hold.reason));
+  list.append(li);
  }
- $('marketStatus').textContent=Object.entries(counts).map(([k,v])=>k+' '+v+'개').join(' · ')+' (보조 금 포함) · 기존 게시 자료 읽기 전용';
+ $('marketStatus').textContent='지표 47개 + 보조 금 1개 + 화면 항목 12개 · '+Object.entries(counts).map(([k,v])=>k+' '+v+'개').join(' · ')+' · 읽기 상태와 수집 기록 별도';
 }
 function renderPeriods(){
  const root=$('indicatorPeriod');root.replaceChildren();
@@ -137,8 +144,8 @@ function renderPeriods(){
 }
 function render(){
  const items=new Map([...state.items].map(([id,item])=>[id,prepareIndicatorDisplay(item,period)]));
- renderPeriods();renderCore(items);renderIndicators(items);renderSectors();renderStatus(items);
- renderCloseBriefing($('market_summary'),items);renderGroupChanges($('phase15GroupChanges'),items,period);
+ renderPeriods();renderCore(items);renderIndicators(items);renderSectors();
+ const briefing=renderCloseBriefing($('market_summary'),items);renderStatus(items,briefing);renderGroupChanges($('phase15GroupChanges'),items,period);
  renderTextSections(Object.fromEntries(['fed_briefing','inventory','glossary'].map(id=>[id,$(id)])));
  renderPrivateWatchlist($('watchlist'));
  renderEtfSections(Object.fromEntries(['SPY','QQQ','DIA','SOXX'].map(id=>[id,$('heatmap_'+id.toLowerCase())])),state,period);

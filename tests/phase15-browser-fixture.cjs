@@ -35,7 +35,9 @@ const indices={mode:'BENCHMARK_REVIEW_ONLY',source:'Yahoo Finance',database_writ
   await page.waitForFunction(()=>document.querySelector('[data-indicator-id="sp500"]')?.textContent.includes('정상'));
   assert.equal(await page.locator('[data-indicator-id]').count(),48);
   assert.equal(await page.locator('[data-section-id]').count(),11);
-  assert.equal(await page.locator('#phase15Updates [data-item-id]').count(),48);
+  assert.equal(await page.locator('#phase15Updates [data-item-id]').count(),60);
+  assert.match(await page.locator('#phase15Updates [data-item-id="fed_target_range"]').textContent(),/Hansuk 결정 대기/);
+  assert.match(await page.locator('#phase15Updates [data-item-id="sp500"]').textContent(),/수집 기록 미확인/);
   assert.equal(await page.locator('#indicatorPeriod button').count(),6);
   assert.equal(await page.locator('#phase15GroupChanges .phase15-direction-tile').count(),48);
   assert.match(await page.locator('#market_summary').textContent(),/두 지수 상승/);

@@ -1,5 +1,6 @@
 // Phase 1.5 inventory. Design: b576ad7; no provider connection here.
 // "candidate" is NOT a verified feed, permission, or observed publication schedule.
+import {officialHold} from "./phase15-collection-policy.mjs";
 export const PERIODS=Object.freeze([
  {id:'1d',label:'1일'},{id:'1w',label:'1주'},{id:'1m',label:'1개월'},
  {id:'6m',label:'6개월'},{id:'1y',label:'1년'},{id:'3y',label:'3년'}
@@ -29,7 +30,7 @@ const row=(group,id,label,kind,unit,cadence,binding,extra={})=>Object.freeze({
  group,id,label,kind,unit,cadence,binding,tracker:group!=='supplement',
  display:'market-trends.html',requiredFields:SNAPSHOT_FIELDS,
  dateRule:'실제 원천 관측 기준일; 수집일과 구분',historyPolicy:'기존 저장 우선; 트래커 필요 기간은 확인 후 진짜 누락분만',
- references:[],interpretation:'원천 관측값·기준일 및 실제 변화만 표시',...extra
+ collectionHold:officialHold(id),references:[],interpretation:'원천 관측값·기준일 및 실제 변화만 표시',...extra
 });
 export const INDICATORS=Object.freeze([
  row('liquidity','on_rrp','ON RRP 잔액','balance','금액',D,official('뉴욕연준')),

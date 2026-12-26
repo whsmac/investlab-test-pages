@@ -7,10 +7,10 @@ const link=(label,url)=>{const a=el('a','muted',label);a.href=url;a.target='_bla
 export function renderCloseBriefing(root,items){
  const data=closeBriefing(items);root.replaceChildren();
  root.append(el('p','muted','기존 종가 기반 부분 요약 · 뉴스/시장 원인 분석 아님'));
- if(!data.current){root.append(el('p','warning',data.status+' · S&P 500과 나스닥100의 동일 관측일·비교일 자료 필요'));return;}
+ if(!data.current){root.append(el('p','warning',data.status+' · S&P 500과 나스닥100의 동일 관측일·비교일 자료 필요'));return data;}
  root.append(el('strong','',data.direction),el('p','muted','공통 관측일 '+data.current+' · 직전 '+data.baseline+' · 거래소 캘린더 확인 전'));
  for(const l of data.lines){const row=el('div','phase15-summary-line');row.append(el('span','',l.label),el('span','',num(l.value)+' '+l.unit+' / '+ch(l.change)),link(l.source,l.sourceUrl));root.append(row);}
- root.append(el('p','muted','다우·나스닥종합·시장 뉴스, 연준 발언, 상승·하락 원인 미확인. 종가 변동은 배당 미포함.'));
+ root.append(el('p','muted','다우·나스닥종합·시장 뉴스, 연준 발언, 상승·하락 원인 미확인. 종가 변동은 배당 미포함.'));return data;
 }
 export function renderGroupChanges(root,items,period){
  root.replaceChildren();
