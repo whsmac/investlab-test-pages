@@ -58,12 +58,12 @@ test('single existing source per connected item; gaps remain missing; metadata n
  assert.equal(map.get('gold').status,'지연');assert.equal(map.get('sp500').rows[0].value,5000);
  assert.equal(map.get('vix').rows.length,0);assert.equal(map.get('us2y').rows.length,0);
  assert.equal(map.get('us10y').collectedAt,null);assert.equal(map.get('us10y').sourcePublishedOn,'2026-12-24');
- assert.equal(map.get('us10y').version,null);assert.equal(map.get('usdkrw').status,'보류');
+ assert.equal(map.get('us10y').version,null);assert.equal(map.get('usdkrw').status,'자료 없음');
 });
 test('independent existing readers invoked once per refresh; failure does not discard other source',async()=>{
  const calls=[];
- const result=await loadPhase15({today,loadTrends:async()=>{calls.push('trends');throw Error('fixture');},loadIndices:async()=>{calls.push('indices');return new Map([['SPX',[{date:'2026-12-23',close:5000}]]]);}});
- assert.deepEqual(calls.sort(),['indices','trends']);assert.equal(result.items.get('us10y').status,'읽기 실패');assert.equal(result.items.get('sp500').status,'정상');
+ const result=await loadPhase15({today,loadTrends:async()=>{calls.push('trends');throw Error('fixture');},loadIndices:async()=>{calls.push('indices');return new Map([['SPX',[{date:'2026-12-23',close:5000}]]]);},loadFx:async()=>{calls.push('fx');return {rows:[]};}});
+ assert.deepEqual(calls.sort(),['fx','indices','trends']);assert.equal(result.items.get('us10y').status,'읽기 실패');assert.equal(result.items.get('sp500').status,'정상');
  assert.equal(result.items.get('nasdaq100').status,'자료 없음');
 });
 test('market page links only own UI; no duplicated legacy tiles or acquisition paths',()=>{

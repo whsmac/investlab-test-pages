@@ -1,5 +1,6 @@
 import {INDICATORS, PERIODS, byId} from './phase15-registry.mjs';
 import {loadPublishedMarketTrends} from './load-published-market-trends.mjs';
+import {loadExistingFx} from './load-published-portfolio-history.mjs';
 import {loadPublishedMarketIndices} from './load-published-market-indices.mjs';
 const DAY=86400000;
 export const validDay=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(Date.parse(d+'T00:00:00Z'))&&new Date(d+'T00:00:00Z').toISOString().slice(0,10)===d;
@@ -54,30 +55,32 @@ export function priceIndex(points){
 }
 // No extra API, collection, write, or validation of source artifacts.
 // Existing readers perform their original normal input handling. Adapt only the returned series.
-export function adaptPhase1({trends=null,indices=null,today=new Date(),errors={}}={}){
+export function adaptPhase1({trends=null,indices=null,fx=null,today=new Date(),errors={}}={}){
  const out=new Map(),date=today.toISOString().slice(0,10);
  for(const def of INDICATORS){
   const {route,symbol,reason}=def.binding;
-  const known=route==='market-trends'||route==='market-indices';
-  const source=route==='market-trends'?trends?.series:route==='market-indices'?indices:null;
-  const rows=known?(source?.get(symbol)||[]).map(r=>({date:r.date,value:r.close})):[]; 
+  const known=route==='market-trends'||route==='market-indices'||route==='portfolio-fx';
+  const source=route==='market-trends'?trends?.series:route==='market-indices'?indices:route==='portfolio-fx'?new Map([['USDKRW',fx?.rows||[]]]):null;
+  const rows=known?(source?.get(symbol)||[]).map(r=>({date:r.date,value:r.close,...(r.source?{source:r.source}:{})})):[]; 
   const latest=rows.at(-1);
   const stale=!!latest&&(dateMs(date)-dateMs(latest.date)>7*DAY||trends?.stale?.has(symbol)===true);
   let status='보류',detail=reason||'기존 FX 저장본 공통 경로 연결 대기';
   if(known){status=errors[route]?'읽기 실패':!latest?'자료 없음':stale?'지연':'정상';
    detail=errors[route]?'기존 게시 파일 읽기 실패':stale?'마지막 관측일이 7일 초과':'기존 게시 이력 (신규 수집 없음)';}
+  if(route==='portfolio-fx'&&latest){if(status==='정상'&&(fx.primaryFailed||fx.fallbackFailed))status='부분 자료';detail='기존 H.10 이력 및 이후 Yahoo 보조 관측만 사용'+(fx.primaryFailed||fx.fallbackFailed?' · 일부 기존 게시 경로 읽기 실패':'');}
   out.set(def.id,{...def,rows,status,detail,lastAsOf:latest?.date??null,
    sourcePublishedOn:route==='market-trends'?trends?.generatedOn||null:null,
    collectedAt:null,lastSuccessAt:null,version:null,estimated:known?false:def.estimate??null});
  }
  return out;
 }
-export async function loadPhase15({origin,today=new Date(),fetcher,loadTrends=loadPublishedMarketTrends,loadIndices=loadPublishedMarketIndices}={}){
+export async function loadPhase15({origin,today=new Date(),fetcher,loadTrends=loadPublishedMarketTrends,loadIndices=loadPublishedMarketIndices,loadFx=loadExistingFx}={}){
  const opts={origin,today,...(fetcher?{fetcher}:{})};
- const [a,b]=await Promise.allSettled([loadTrends(opts),loadIndices(opts)]);
+ const [a,b,c]=await Promise.allSettled([loadTrends(opts),loadIndices(opts),loadFx(opts)]);
  const trends=a.status==='fulfilled'?a.value:null, indices=b.status==='fulfilled'?b.value:null;
- const errors={};if(!trends)errors['market-trends']=true;if(!indices)errors['market-indices']=true;
- return {trends,items:adaptPhase1({trends,indices,today,errors}),errors};
+ const fx=c.status==='fulfilled'?c.value:null;
+ const errors={};if(!trends)errors['market-trends']=true;if(!indices)errors['market-indices']=true;if(!fx||(fx.primaryFailed&&fx.fallbackFailed))errors['portfolio-fx']=true;
+ return {trends,items:adaptPhase1({trends,indices,fx,today,errors}),errors};
 }
 export function viewItem(items,id,p){
  const item=items.get(id)||byId.get(id);

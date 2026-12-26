@@ -1,0 +1,29 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {loadExistingFx,mergeRecentFx,loadPublishedPortfolioRows,loadPublishedRecentFx} from '../src/market/load-published-portfolio-history.mjs';
+import {adaptPhase1,periodView} from '../src/market/phase15-model.mjs';
+const origin='https://whsmac.github.io/investlab-test-pages/market-trends.html',today=new Date('2026-12-26T00:00:00Z');
+const fred=[{ticker:'USDKRW',date:'2026-12-22',close:1400},{ticker:'BITU',date:'2026-12-22',close:10}];
+const portfolio={format:'PILOT_PUBLIC_HISTORY_V1',source:'Yahoo Finance / Federal Reserve H.10 DEXKOUS',database_writes:0,rows:fred};
+const recent={format:'PILOT_RECENT_FX_V1',source:'Yahoo Finance KRW=X',database_writes:0,rows:[{ticker:'USDKRW',date:'2026-12-22',close:1410},{ticker:'USDKRW',date:'2026-12-23',close:1420}]};
+test('same existing public loader paths; retain FRED on overlap and only add later FX',async()=>{
+ const calls=[];
+ const result=await loadExistingFx({origin,today,fetcher:async(url,options)=>{calls.push([url,options.credentials]);return {ok:true,json:async()=>url.endsWith('portfolio-public-history.json')?portfolio:recent};}});
+ assert.deepEqual(calls,[[new URL('./data/portfolio-public-history.json',origin).href,'omit'],[new URL('./data/recent-usdkrw-history.json',origin).href,'omit']]);
+ assert.deepEqual(result.rows,[{date:'2026-12-22',close:1400,source:'Federal Reserve H.10 DEXKOUS'},{date:'2026-12-23',close:1420,source:'Yahoo Finance KRW=X'}]);
+ assert.equal(fred.length,2);
+ const item=adaptPhase1({fx:result,today}).get('usdkrw');assert.equal(item.status,'정상');assert.equal(item.rows.at(-1).source,'Yahoo Finance KRW=X');
+ assert.ok(Math.abs(periodView(item,item.rows,'1d').change.value-20/1400*100)<1e-9);
+});
+test('existing fallback parse failure retains original; origin restriction prevents foreign reads',async()=>{
+ const result=await loadExistingFx({origin,today,fetcher:async url=>({ok:true,json:async()=>url.endsWith('portfolio-public-history.json')?portfolio:{...recent,database_writes:1}})});
+ assert.equal(result.fallbackFailed,true);assert.equal(result.rows.length,1);assert.equal(result.rows[0].close,1400);
+ await assert.rejects(loadExistingFx({origin:'https://evil.invalid/market-trends.html',today,fetcher:()=>{throw Error('must not read');}}),/허용되지/);
+});
+test('legacy extracted reader and FX merge keep exact semantics and no write',async()=>{
+ assert.equal((await loadPublishedPortfolioRows({fetcher:async()=>({ok:true,json:async()=>portfolio})})).length,2);
+ assert.deepEqual(await loadPublishedRecentFx({fetcher:async()=>({ok:true,json:async()=>recent})}),recent);
+ const merged=mergeRecentFx(fred,recent,'2026-12-26');
+ assert.equal(merged.length,3);assert.equal(merged[0].close,1400);assert.equal(merged[2].close,1420);
+ assert.throws(()=>mergeRecentFx(fred,{...recent,rows:[{ticker:'USDKRW',date:'2026-12-26',close:1400}]},'2026-12-26'),/관측값/);
+});

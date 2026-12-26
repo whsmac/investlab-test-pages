@@ -1,6 +1,7 @@
 import {GROUPS, PERIODS, SECTIONS} from '../market/phase15-registry.mjs';
 import {adaptPhase1,loadPhase15,periodView,priceIndex} from '../market/phase15-model.mjs';
 import {MARKET_SECTORS,heatColor} from '../market/market-trends-model.mjs';
+import {mountContractSection} from './phase15-contracts-ui.mjs';
 import {createTickerChartButton} from './pilot-tradingview-chart.mjs';
 const $=id=>document.getElementById(id);
 const num=(n,d=2)=>Number.isFinite(n)?n.toLocaleString('ko-KR',{maximumFractionDigits:d}):'—';
@@ -9,7 +10,7 @@ const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className
 function source(item){
  const b=item.binding;
  if(!b.sourceUrl||!item.rows.length)return el('span','muted',b.source?b.source+' (연결/관측 대기)':(b.candidate||'원천 미확인')+' (후보)');
- const a=el('a','muted',b.source);a.href=b.sourceUrl;a.target='_blank';a.rel='noopener noreferrer';return a;
+ const a=el('a','muted',item.rows.at(-1)?.source||b.source);a.href=item.binding.route==='portfolio-fx'?(item.rows.at(-1)?.source==='Yahoo Finance KRW=X'?'https://whsmac.github.io/investlab-test-pages/data/recent-usdkrw-history.json':'https://whsmac.github.io/investlab-test-pages/data/portfolio-public-history.json'):b.sourceUrl;a.target='_blank';a.rel='noopener noreferrer';return a;
 }
 function chart(item,view){
  const points=item.kind==='price'?priceIndex(view.points):view.points;
@@ -39,12 +40,12 @@ function chart(item,view){
  const inspect=e=>{const rect=svg.getBoundingClientRect();if(!rect.width)return;const px=(e.clientX-rect.left)/rect.width*W;
  const nearest=points.reduce((best,p)=>Math.abs(x(p.date)-px)<Math.abs(x(best.date)-px)?p:best,points[0]);
  const raw=view.points.find(p=>p.date===nearest.date);
- info.textContent=nearest.date+' · '+num(raw?.value)+' '+item.unit+(item.kind==='price'?' · 지수화 '+num(nearest.value):'');};
+ info.textContent=nearest.date+' · '+num(raw?.value)+' '+item.unit+(raw?.source?' · '+raw.source:'')+(item.kind==='price'?' · 지수화 '+num(nearest.value):'');};
  svg.addEventListener('pointermove',inspect);svg.addEventListener('pointerdown',inspect);wrap.append(info);return wrap;
 }
 let period='1m',state={items:adaptPhase1(),trends:null},request=0;
 function statusLabel(item){
- const parts=[item.status,item.lastAsOf?'기준일 '+item.lastAsOf:'기준일 미확인',item.cadence+' · 공표 주기'+(item.binding.route?.startsWith('market-')?' (기존 일별 종가)':' 후보')];
+ const parts=[item.status,item.lastAsOf?'기준일 '+item.lastAsOf:'기준일 미확인',item.cadence+' · 공표 주기'+((item.binding.route?.startsWith('market-')||item.binding.route==='portfolio-fx')?' (기존 일별 종가)':' 후보')];
  return parts.join(' · ');
 }
 function indicatorCard(item){
@@ -133,7 +134,9 @@ function renderReservedSections(){
  };
  for(const section of SECTIONS){const slot=slots[section.id];if(!slot)continue;
   const card=el('article','indicator-card');card.dataset.sectionId=section.id;
-  card.append(el('h3','',section.label),el('p','muted',section.id==='watchlist'?'사용자별 저장 경로 확인 대기 · 공용 자료에 포함하지 않음':'자료 및 이용조건·원천 범위 확인 대기 · 미구현'));
+  card.append(el('h3','',section.label));
+  if(['contracts_table','contracts_band'].includes(section.id)){card.classList.add('phase15-contract-card');const body=el('div');body.id=section.id;card.append(body,el('p','muted','설계의 분기·라벨 경계만 반영. 실제 원표·원출처 이용권 확인 대기.'));}
+  else card.append(el('p','muted',section.id==='watchlist'?'사용자별 저장 경로 확인 대기 · 공용 자료에 포함하지 않음':'자료 및 이용조건·원천 범위 확인 대기 · 미구현'));
   $(slot).append(card);
  }
 }
@@ -142,5 +145,5 @@ async function refresh(){
  const loaded=await loadPhase15({origin:location.href});
  if(id!==request)return;state=loaded;render();
 }
-renderReservedSections();render();
+renderReservedSections();mountContractSection($('contracts_table'),$('contracts_band'));render();
 window.addEventListener('pageshow',()=>void refresh());

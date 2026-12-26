@@ -1,0 +1,58 @@
+import {contractTable,bandSegments,SERIES,QUARTERS} from '../market/phase15-contracts.mjs';
+const el=(tag,cls,t)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(t!==undefined)n.textContent=t;return n;};
+const num=n=>n.toLocaleString('ko-KR',{maximumFractionDigits:2});
+export function renderContractTable(target,rows){
+ const scroll=el('div','phase15-table-scroll'),table=el('table','phase15-table'),head=el('thead'),tr=el('tr');
+ for(const name of ['분기','DRAM (전분기 대비)','SSD / NAND (전분기 대비)']){const th=el('th','',name);th.scope='col';tr.append(th);}
+ head.append(tr);table.append(head);
+ const body=el('tbody');
+ for(const row of rows){
+  const line=el('tr',row.forecast?'phase15-forecast':''),q=el('th','',row.quarter+(row.forecast?' 전망':''));q.scope='row';line.append(q);
+  for(const c of row.cells){const cell=el('td');cell.append(el('strong','',c.label),el('div','',c.lower===null?c.status:num(c.lower)+'% ~ '+num(c.upper)+'%'));
+   if(c.asOf){const link=el('a','muted',c.source+' · '+c.asOf+' · '+c.version+(c.estimated?' · 추정':''));link.href=c.sourceUrl;link.target='_blank';link.rel='noopener noreferrer';cell.append(link);}
+   line.append(cell);
+  }body.append(line);
+ }table.append(body);scroll.append(table);target.replaceChildren(scroll);
+}
+export function renderContractBand(target,rows){
+ const ns='http://www.w3.org/2000/svg',W=640,H=264,L=48,R=12,T=25,B=50;
+ const svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.setAttribute('role','img');svg.setAttribute('aria-label','DRAM 및 SSD/NAND 분기 계약가격 변동 범위와 중앙선, 2027 전망');
+ const add=(tag,attrs,t)=>{const n=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);if(t!==undefined)n.textContent=t;svg.append(n);return n;};
+ const w=(W-L-R)/QUARTERS.length,x=q=>L+w*(QUARTERS.indexOf(q)+.5);
+ const data=rows.flatMap(r=>r.cells).filter(c=>c.lower!==null),vals=data.flatMap(c=>[c.lower,c.upper]);
+ // With no observations, show only zero reference and horizon, no invented scale.
+ const lo=Math.min(0,...vals),hi=Math.max(0,...vals),span=hi-lo||1;
+ const pad=span*.1,y=v=>T+(hi+pad-v)/(span+2*pad)*(H-T-B);
+ const zeroY=data.length?y(0):T+(H-T-B)/2;
+ const forecastStart=L+w*4;
+ add('rect',{x:forecastStart,y:T,width:2*w,height:H-T-B,fill:'#64748b',opacity:.18});
+ add('text',{x:forecastStart+6,y:T-6,fill:'#bbc7dc','font-size':12},'전망');
+ add('line',{x1:L,x2:W-R,y1:zeroY,y2:zeroY,stroke:'#cbd5e1','stroke-dasharray':'4 4'});
+ add('text',{x:L-5,y:zeroY+4,'text-anchor':'end',fill:'#d5dff0','font-size':11},'0%');
+ if(data.length&&hi!==0)add('text',{x:L-5,y:y(hi)+4,'text-anchor':'end',fill:'#d5dff0','font-size':10},num(hi)+'%');
+ if(data.length&&lo!==0)add('text',{x:L-5,y:y(lo)+4,'text-anchor':'end',fill:'#d5dff0','font-size':10},num(lo)+'%');
+ for(const q of QUARTERS)add('text',{x:x(q),y:H-23,'text-anchor':'middle',fill:'#adbed7','font-size':10},q.replace('202','’2'));
+ for(const [i,series] of SERIES.entries()){
+  const color=['#58d6c3','#e9b96e'][i];
+  const boundary=L+w*(series==='dram'?3:1);
+  add('line',{x1:boundary,x2:boundary,y1:T,y2:H-B,stroke:color,'stroke-dasharray':'2 4',opacity:.8});
+  for(const segment of bandSegments(rows,series)){
+   const points=segment.points;
+   if(points.length===1){const c=points[0],xx=x(c.quarter);
+    add('line',{x1:xx,x2:xx,y1:y(c.lower),y2:y(c.upper),stroke:color,'stroke-width':9,opacity:.28});
+    add('circle',{cx:xx,cy:y(c.midpoint),r:3,fill:color});
+   }else {
+    const area=[...points.map(c=>[x(c.quarter),y(c.upper)]),...points.slice().reverse().map(c=>[x(c.quarter),y(c.lower)])];
+    add('polygon',{points:area.map(p=>p.join(',')).join(' '),fill:color,opacity:segment.forecast?.16:.28});
+    add('polyline',{points:points.map(c=>[x(c.quarter),y(c.midpoint)].join(',')).join(' '),fill:'none',stroke:color,'stroke-width':2,'stroke-dasharray':segment.forecast?'5 4':'none'});
+   }
+  }
+ }
+ if(!data.length)add('text',{x:(W+L-R)/2,y:zeroY-12,'text-anchor':'middle',fill:'#c5d5ee','font-size':13},'원문 수치 미확보 · 밴드 표시 대기');
+ target.replaceChildren(svg,el('p','muted','DRAM (청록) · SSD/NAND (황색) · 2026 Q4 DRAM 대상 전환, 2026 Q2 SSD→NAND 대상 전환 · 2027 전망 · 0% 기준선.'));
+}
+export function mountContractSection(tableTarget,bandTarget,records=[]){
+ const table=contractTable(records);
+ renderContractTable(tableTarget,table);
+ renderContractBand(bandTarget,table);
+}

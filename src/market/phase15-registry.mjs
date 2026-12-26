@@ -14,7 +14,7 @@ const reuse=(route,symbol,source,sourceUrl)=>({route,symbol,source,sourceUrl});
 const published='https://whsmac.github.io/investlab-test-pages/data/';
 const mt=(symbol)=>reuse('market-trends',symbol,'Yahoo Finance 일별 종가 (기존 게시 파일)',published+'market-trends-public-review.json');
 const idx=(symbol)=>reuse('market-indices',symbol,'Yahoo Finance 지수 종가 (기존 게시 파일)',published+'market-index-benchmarks.json');
-const fx=reuse('pending-fx-reuse','USDKRW','Federal Reserve H.10 / Yahoo Finance 보조','https://www.federalreserve.gov/releases/h10/');
+const fx=reuse('portfolio-fx','USDKRW','Federal Reserve H.10 / Yahoo Finance 보조','https://www.federalreserve.gov/releases/h10/');
 const held=(candidate,reason='공동 사용 이용조건·수집 범위 및 원천 판본 확인 전')=>({candidate,reason});
 const official=(candidate)=>held(candidate,'기존 저장 범위·정확한 시리즈·공표 주기 확인 전; 승인 범위 밖 수집 금지');
 const offline=held('Cboe','개인·비상업·오프라인 연구 한정 — 웹 값·차트·수집 제외');

@@ -3,21 +3,14 @@ import {renderVisualPerformance,renderReview,selectedVisualDate,setVisualDate} f
 import {indexRows,portfolioHistory,priorObservation,firstLedgerDay} from '../ledger/pilot-portfolio-history.mjs';
 import {loadPublishedYahooReview} from '../market/load-published-yahoo-review.mjs';
 import {loadPublishedMarketIndices} from '../market/load-published-market-indices.mjs';
-// Preserve the original FRED observations. Only supplement later missing dates.
-export function mergeRecentFx(rows,p,today=new Date().toISOString().slice(0,10)){
- if(p?.format!=='PILOT_RECENT_FX_V1'||p.source!=='Yahoo Finance KRW=X'||p.database_writes!==0||!Array.isArray(p.rows)||p.rows.length>40)throw Error('보조 환율 형식 오류');
- const last=rows.filter(r=>r.ticker==='USDKRW').map(r=>r.date).sort().at(-1)||'',seen=new Set();
- const extra=[];
- for(const r of p.rows){if(r.ticker!=='USDKRW'||!/^\d{4}-\d{2}-\d{2}$/.test(r.date)||!Number.isFinite(Date.parse(r.date+'T00:00:00Z'))||new Date(r.date+'T00:00:00Z').toISOString().slice(0,10)!==r.date||r.date>=today||!Number.isFinite(r.close)||r.close<=100||r.close>=10000||seen.has(r.date))throw Error('보조 환율 관측값 오류');seen.add(r.date);if(r.date>last)extra.push({...r,source:'Yahoo Finance KRW=X'});}
- return [...rows,...extra];
-}
+import {loadPublishedPortfolioRows,loadPublishedRecentFx,mergeRecentFx} from '../market/load-published-portfolio-history.mjs';
+export {mergeRecentFx} from '../market/load-published-portfolio-history.mjs';
 export async function loadPortfolioHistoryMarket(){
  const results=await Promise.allSettled([
   loadPublishedYahooReview({origin:location.href}),
   loadPublishedMarketIndices({origin:location.href}),
-  (async()=>{const r=await fetch('./data/portfolio-public-history.json',{credentials:'omit',cache:'no-store',redirect:'error'});if(!r.ok)throw Error('ETF·환율 이력 미게시');const p=await r.json();
-   if(p.format!=='PILOT_PUBLIC_HISTORY_V1'||p.source!=='Yahoo Finance / Federal Reserve H.10 DEXKOUS'||p.database_writes!==0||!Array.isArray(p.rows)||p.rows.length>12000||p.rows.some(x=>!['BITU','TQQQ','USD','QLD','SOXL','TSLL','PLTR','TSLA','USDKRW'].includes(x.ticker)))throw Error('과거 시세 형식 오류');return p.rows;})(),
-  (async()=>{const r=await fetch('./data/recent-usdkrw-history.json',{credentials:'omit',cache:'no-store',redirect:'error'});if(!r.ok)throw Error('보조 환율 미게시');return r.json()})()
+  loadPublishedPortfolioRows(),
+  loadPublishedRecentFx()
  ]);
  const rows=[];
  if(results[0].status==='fulfilled')for(const r of results[0].value.observations)if(r.currency==='USD'&&r.price_basis==='unadjusted_close')rows.push({ticker:r.ticker,date:r.trading_date,close:Number(r.close_price)});
@@ -69,3 +62,4 @@ export function renderPortfolioHistory(data,market,start,end,selected,currency,p
  for(const r of rows)for(const trade of r.trades){const tr=document.createElement('tr');for(const value of [r.date,trade.symbol,trade.type==='BUY'?'매수':'매도',num(trade.qty,6),num(quotedPrice(market,trade.symbol,r.date,priceCurrency,trade.price),priceCurrency==='USD'?2:0)]){const td=document.createElement('td');td.textContent=value;tr.append(td);}tradeRoot.append(tr);}
  if(!tradeRoot.children.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=5;td.textContent='기간 내 매수·매도 기록 없음';tr.append(td);tradeRoot.append(tr);}
 }
+
