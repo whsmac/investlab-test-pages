@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
 import {INDICATORS,SECTIONS,PERIODS} from '../src/market/phase15-registry.mjs';
 import {officialHold} from '../src/market/phase15-collection-policy.mjs';
+import {ARCHIVE_KEYS} from '../src/market/phase15-private-archive-keys.mjs';
 import {BOARD_M2_RECEIPTS} from '../src/market/phase15-m2-receipts.mjs';
 import {validDay} from '../src/market/phase15-model.mjs';
 
@@ -81,8 +82,29 @@ function existingM2Storage(e){
     actualOwnerRlsVerified:false,actualPhase15DisplayVerified:false,
     note:'기존 저장 문서 2건 식별 확인 · 이전 저장 검증 발표판 '+v.releaseCount+'개 / 관측월 '+v.observationMonths+'개 / 행 '+v.storedRows+'개 · 본인 RLS 및 1.5 실화면 미검증'};
 }
-export function reviewPlan(markdown,{publishedSmoke=null,m2Storage=null}={}){
- const prechecks=existingPrechecks(publishedSmoke),privateStorage=existingM2Storage(m2Storage);
+// Batch 06's already verified identity manifest; only metadata, not a fresh read of TEST.
+const recordedStorageProof=Object.freeze({
+ h41:'https://github.com/whsmac/investlab-test-pages/blob/7f08694971afc20c2d5c7272f63cec567514375a/docs/phase2/research/residual-937-939-fed-observations-20261221.md',
+ treasury:'https://github.com/whsmac/investlab-test-pages/blob/7f08694971afc20c2d5c7272f63cec567514375a/docs/phase2/research/residual-926-927-treasury-history-private-intake-20261221.md'
+});
+function earlierArchiveStorage(){
+ const result=new Map();
+ for(const id of ['fed_assets','bank_reserves','tga','us2y']){
+  const k=ARCHIVE_KEYS.filter(x=>x.id===id).sort((a,b)=>a.first.localeCompare(b.first));
+  const treasury=id==='us2y',count=k.reduce((n,x)=>n+x.count,0);
+  if(k.length!==(treasury?8:id==='bank_reserves'?2:1)||count!==(treasury?6242:1252)||
+   k.some((x,i)=>x.revision!==1||!validDay(x.first)||!validDay(x.last)||x.first>x.last||i&&x.first<=k[i-1].last))throw Error('기존 개인 보관 식별 근거 불일치');
+  const gaps=treasury?[{after:k[6].last,before:k[7].first,reason:'2024~2025 명목 원천 저장 공백'}]:[];
+  result.set(id,{metadataCheckedOn:'2026-12-26',priorVerifiedOn:'2026-12-21',sourceUrl:treasury?recordedStorageProof.treasury:recordedStorageProof.h41,
+   documentCount:k.length,sourceRowCount:count,sourceCoverage:{first:k[0].first,last:k.at(-1).last,gaps},
+   actualOwnerRlsVerified:false,actualPhase15DisplayVerified:false,
+   note:'기존 '+k.length+'문서 / '+count.toLocaleString('ko-KR')+' 원천 행 · '+(treasury?'2 Yr 유효값·최종 유효일 미확인, 2024~2025 보관 공백':'수요일 USD 백만 잔액')+' · 본인 RLS 및 1.5 실화면 미검증'});
+ }
+ return result;
+}
+export function reviewPlan(markdown,{publishedSmoke=null,m2Storage=null,includeEarlierPrivateStorage=false}={}){
+ const prechecks=existingPrechecks(publishedSmoke),privateStorage=includeEarlierPrivateStorage?earlierArchiveStorage():new Map(),m2=existingM2Storage(m2Storage);
+ if(m2)privateStorage.set('m2',m2);
  if(typeof markdown!=='string')throw Error('패리티 진행 대장 필요');
  const records=new Map();
  for(const line of markdown.split(/\r?\n/)){
@@ -98,7 +120,7 @@ export function reviewPlan(markdown,{publishedSmoke=null,m2Storage=null}={}){
  const items=inventory.map(x=>{
   const row=records.get(x.id),hold=officialHold(x.id),priority=row.state==='기존 공용 읽기'?1:row.state==='과거 표본 읽기'||row.state.startsWith('본인 조건부 읽기')?2:3;
   return {id:x.id,label:x.label,anchor:x.anchor,priority,recordedState:row.state,recordedVerdict:row.verdict,remaining:row.blocker,scope:scope(x.id),
-   collectionHold:!!hold,precheck:prechecks.get(x.id)||null,privateStoragePrecheck:x.id==='m2'?privateStorage:null,
+   collectionHold:!!hold,precheck:prechecks.get(x.id)||null,privateStoragePrecheck:privateStorage.get(x.id)||null,
    // These start blank on every generated plan. No synthetic or inferred result is carried
    // into acceptance, even though every item is registered in the source inventory.
    checks:CHECKS.map(c=>({id:c.id,label:c.label,review:'실대조 미실시',asOf:null,trackerEvidence:null,investlabEvidence:null,source:null,notes:null})),
@@ -117,6 +139,6 @@ export function markdownPlan(plan){
  return out.join('\n')+'\n';
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
- const plan=reviewPlan(readFileSync(new URL('../docs/phase15-parity-progress-20261226.md',import.meta.url),'utf8'),{publishedSmoke:JSON.parse(readFileSync(new URL('../docs/phase15-existing-published-smoke-20261227.json',import.meta.url),'utf8')),m2Storage:JSON.parse(readFileSync(new URL('../docs/phase15-existing-m2-storage-20261227.json',import.meta.url),'utf8'))});
+ const plan=reviewPlan(readFileSync(new URL('../docs/phase15-parity-progress-20261226.md',import.meta.url),'utf8'),{publishedSmoke:JSON.parse(readFileSync(new URL('../docs/phase15-existing-published-smoke-20261227.json',import.meta.url),'utf8')),m2Storage:JSON.parse(readFileSync(new URL('../docs/phase15-existing-m2-storage-20261227.json',import.meta.url),'utf8')),includeEarlierPrivateStorage:true});
  process.stdout.write(process.argv.includes('--json')?JSON.stringify(plan,null,2)+'\n':markdownPlan(plan));
 }

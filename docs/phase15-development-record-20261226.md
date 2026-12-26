@@ -336,3 +336,16 @@
 - [M2 별도 저장 증거](./phase15-existing-m2-storage-20261227.json)를 [실대조 검토표](../tools/phase15-review-plan.mjs)에 별도 저장 사전 근거 1건으로 연결(기존 실제 1.5 공개/선별 자료·섹션 합성 DOM 사전근거 8/59와 합산하지 않음). 354 정식 수용 칸 및 실제 1.5 개인 계정 표시·본인 RLS 모두 미검증 유지. 숫자는 위 기존 2026-12-25 검증 및 2026-12-27 TEST 메타데이터 근거이며 시장 관측값 아님.
 - [개인 M2 테스트](../tests/phase15-private-m2.test.mjs), [전체 화면 합성 테스트](../tests/phase15-application-integration.test.mjs) 정확 키·동일 접두어 거부·추가 wildcard 0 검증으로 수정; [검토표 신규 1건](../tests/phase15-review-plan.test.mjs). 관련 전체 **125/125 통과 실패 0**(2026-12-27 KST Node 24.24.0). 실제 개인 계정 표시 및 실브라우저 패리티는 아직 미확인. 
 - 47+12 등록·공용 5(+금) 실제 보관본 합성 DOM 표시·선별 1·본인 조건부 5·미연결 36, 사전 표시 근거 8/59와 별도 M2 저장 근거 1, 완전 패리티 0/59. 2단계 371/587 핵심 57/73 운영수용 0 유지. 공식 10개 신규 수집 Hansuk 결정 대기, 기존 승인 5개 미국 지표/Supabase 저장 범위 유지. 실제 수집·DB 쓰기·2.5·TEST·main·발송·권한·계정·결제 변경 없음. 후속은 남은 본인 보관자료 기존 식별 근거 및 정식 브라우저/트래커 대조 준비; 권한·자료 승인 없이 실제 수용 전환 금지.
+
+# 배치 33 · 기존 H.4.1/2년물 보관 범위를 실대조 워크시트에 분리 연결
+- 기준일 2026-12-27 KST, 시작 HEAD [6923414](https://github.com/whsmac/investlab-test-pages/commit/6923414497be4305fbf95e9a6befa21a79ec225b). [배치 06 기존 2026-12-26 식별 메타데이터](../src/market/phase15-private-archive-keys.mjs)만 재사용하여 [로컬 실대조 검토표](../tools/phase15-review-plan.mjs)의 별도 개인 저장 사전근거를 5개로 확장. 새 DB SELECT/관측값 재검증 없음. 기존 공개 8/59 표시 사전근거와 별도이며, 354개 정식 비교칸은 모두 미실시, 완전 패리티 0/59.
+  | 지표 | 기존 식별 문서/원천 행 | 보관 원천 행 범위(실제 현재값 아님) | 기존 근거 |
+  |---|---:|---|---|
+  | 연준 총자산 | 1 / 1,252 | 2002-12-18~2026-12-09 수요일 | [2026-12-21 기존 H.4.1 보관 기록](https://github.com/whsmac/investlab-test-pages/blob/7f08694971afc20c2d5c7272f63cec567514375a/docs/phase2/research/residual-937-939-fed-observations-20261221.md) |
+  | 지급준비금 | 2 / 1,252 | 동일 | [2026-12-21 H.4.1 기록](https://github.com/whsmac/investlab-test-pages/blob/7f08694971afc20c2d5c7272f63cec567514375a/docs/phase2/research/residual-937-939-fed-observations-20261221.md) |
+  | TGA | 1 / 1,252 | 동일, 주간 잔액·일간 정의와 별도 | [2026-12-21 H.4.1 기록](https://github.com/whsmac/investlab-test-pages/blob/7f08694971afc20c2d5c7272f63cec567514375a/docs/phase2/research/residual-937-939-fed-observations-20261221.md) |
+  | 2년물 | 8 / 6,242 | 2000-01-03~2023-12-29 및 2026-01-02~12-14 명목 원천행 | [2026-12-21 Treasury 보관 기록](https://github.com/whsmac/investlab-test-pages/blob/7f08694971afc20c2d5c7272f63cec567514375a/docs/phase2/research/residual-926-927-treasury-history-private-intake-20261221.md) |
+  | M2 | 2 / 629(이전 검증) | 마지막 저장 발표일 2026-12-22 | [2026-12-25 기존 M2 검증](https://github.com/whsmac/investlab-test-pages/blob/7f08694971afc20c2d5c7272f63cec567514375a/docs/phase2/research/candidate-bundle-20261225-m2-edition-history.md) 및 [배치 32 저장 증거](./phase15-existing-m2-storage-20261227.json) |
+- 원천행 수를 2 Yr 유효값 수로 간주하지 않음. 마지막 원천행을 마지막 유효 관측/수집일로 간주하지 않음. 2년물 2024~2025 보관 공백과 H.4.1 주간 정의 명시. 기록 날짜·출처 링크·본인 RLS/실제 1.5화면 미검증 상태 표시. 표준 CLI에서만 기존 기록을 자동 장착(옵션 없이 호출한 순수 reviewPlan은 기존 증거 미부착). 증거가 승인이나 저장 완료 판정을 만들지 않음.
+- [검토표 신규 1건](../tests/phase15-review-plan.test.mjs) 5개 보관 증거/8개 별도 표시 근거/예상 원천 행/공백/실대조 미실시 구분 확인. 관련 전체 **126/126 통과, 실패 0**(2026-12-27 KST Node 24.24.0). 47+12 등록, 공용 5(+금)·선별 1·본인 조건부 5·미연결 36. 2단계 371/587 핵심 57/73 운영수용 0 불변. 공식 10개 신규 수집 결정 대기, 기존 미국 5종/Supabase 승인 유지. 신규 수집/DB 쓰기/2.5/TEST/main/발송/권한·자격증명·결제 변경 없음.
+- 실수용 다음 경계: 실제 비배포 브라우저/본인 세션에서 5개 개인 보관 복원 및 59개 항목의 형님 실제 나란히 대조, 출처/참조 기준/누락 원천 확인 필요. 이미 확인된 기존 자료의 반복 검증과 합성 검토표 숫자 증가를 신규 실제 수용으로 삼지 않음.

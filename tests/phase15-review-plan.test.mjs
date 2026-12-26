@@ -53,3 +53,20 @@ test('prior actual M2 storage metadata is distinct from 1.5 screen evidence and 
   const e=structuredClone(storage);change(e);assert.throws(()=>reviewPlan(ledger,{m2Storage:e}),/M2 저장 근거 계약 오류/);
  }
 });
+test('existing identity metadata for four other personal series retains Treasury source-coverage gap, never an accepted screen or observation count',()=>{
+ const p=reviewPlan(ledger,{publishedSmoke:actual,m2Storage:storage,includeEarlierPrivateStorage:true});
+ assert.equal(p.existingPrivateStoragePrechecks,5);assert.equal(p.existingPublishedPrechecks,8);
+ assert.deepEqual(p.items.filter(x=>x.privateStoragePrecheck).map(x=>x.id).sort(),['bank_reserves','fed_assets','m2','tga','us2y']);
+ for(const id of ['bank_reserves','fed_assets','tga']){
+  const m=p.items.find(x=>x.id===id).privateStoragePrecheck;
+  assert.equal(m.sourceRowCount,1252);assert.equal(m.sourceCoverage.first,'2002-12-18');assert.equal(m.sourceCoverage.last,'2026-12-09');
+  assert.equal(m.documentCount,id==='bank_reserves'?2:1);
+ }
+ const t=p.items.find(x=>x.id==='us2y').privateStoragePrecheck;
+ assert.equal(t.documentCount,8);assert.equal(t.sourceRowCount,6242);
+ assert.deepEqual(t.sourceCoverage.gaps,[{after:'2023-12-29',before:'2026-01-02',reason:'2024~2025 명목 원천 저장 공백'}]);
+ assert.match(t.note,/2 Yr 유효값·최종 유효일 미확인/);
+ assert.equal(t.actualOwnerRlsVerified,false);assert.equal(t.actualPhase15DisplayVerified,false);
+ assert.ok(p.items.every(x=>x.checks.every(c=>c.review==='실대조 미실시')));
+ assert.match(markdownPlan(p),/2024~2025 보관 공백/);
+});
