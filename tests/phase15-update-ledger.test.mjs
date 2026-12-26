@@ -81,3 +81,18 @@ test('same verified source editions update section metadata, never infer collect
  assert.equal(eventRow.readStatus,'보존 원문 조회');assert.equal(eventRow.collectionStatus,'수집 실패');
  assert.equal(projectUpdateLedger(items,{knownAt:'2026-12-23T00:00:00Z',sectionViews}).find(r=>r.id==='market_summary').version,null);
 });
+
+test('local filter separates real collection failure/approval/read status, unchanged total and safe future observation',async()=>{
+ const {filterUpdateLedger}=await import('../src/market/phase15-update-ledger.mjs');
+ const items=adaptPhase1({today:now,indices:new Map([['SPX',[{date:'2026-12-24',close:100}]]])});
+ items.set('m2',{...items.get('m2'),status:'정상',datePrecision:'month',lastAsOf:'2027-01',version:'future-fixture'});
+ const rows=projectUpdateLedger(items,{knownAt,events:[e('failed','2026-12-25T01:00:00Z','existing','NO_DATA')],routes:new Map([['m2','existing']])});
+ assert.equal(filterUpdateLedger(rows,{filter:'hold'}).matched.length,10);
+ assert.deepEqual(filterUpdateLedger(rows,{filter:'readable'}).matched.map(r=>r.id),['sp500']);
+ assert.deepEqual(filterUpdateLedger(rows,{filter:'collection-issue'}).matched.map(r=>r.id),['m2']);
+ assert.equal(filterUpdateLedger(rows,{filter:'attention',query:'M2'}).matched[0].version,null);
+ assert.equal(filterUpdateLedger(rows,{query:'  CPI '}).matched.length,2);
+ assert.deepEqual(filterUpdateLedger(rows,{filter:'hold',query:'VIX'}),{total:60,matched:[]});
+ assert.equal(filterUpdateLedger(rows).matched.length,60);
+ assert.equal(rows.find(r=>r.id==='sp500').collectionStatus,'수집 기록 미확인');
+});

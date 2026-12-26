@@ -25,8 +25,10 @@ const collectionDefaults={collectionStatus:noEvent,lastSuccessAt:null,lastEventA
 const atOrBefore=(s,at)=>utc(s)&&Date.parse(s)<=Date.parse(at)?s:null;
 function statusFor(def,item,options){
  const {knownAt}=options,hold=officialHold(def.id);
- const asOf=validDay(item?.lastAsOf)||item?.datePrecision==='month'&&month(item?.lastAsOf)?item.lastAsOf:null;
+ const precision=item?.datePrecision==='month'?'month':'day',asOf=precision==='month'&&month(item?.lastAsOf)||precision==='day'&&validDay(item?.lastAsOf)?item.lastAsOf:null;
+ const future=!!asOf&&asOf>knownAt.slice(0,precision==='month'?7:10);
  const base={id:def.id,label:def.label,category:'indicator',readStatus:item?.status||'미연결',detail:item?.detail||'자료 확인 대기',asOf,version:label(item?.version),collectedAt:atOrBefore(item?.collectedAt,knownAt),sourcePublishedOn:validDay(item?.sourcePublishedOn)&&item.sourcePublishedOn<=knownAt.slice(0,10)?item.sourcePublishedOn:null,hold,...collectionDefaults};
+ if(future&&!offline(def.id))return collectionFields({...base,readStatus:'보류',detail:'조회 기준 이후 관측일 · 판본 표시 보류',asOf:null,version:null,collectedAt:null,sourcePublishedOn:null},options);
  if(offline(def.id))return {...base,readStatus:'보류',detail:'개인·비상업·오프라인 연구 한정',asOf:null,version:null,collectedAt:null,sourcePublishedOn:null,collectionStatus:'온라인 수집 제외'};
  return collectionFields(base,options);
 }
@@ -70,4 +72,20 @@ export function projectUpdateLedger(items,{briefing=null,sectionViews=new Map(),
   rows.push(def.id==='update_status'?{...base,collectionStatus:'상태 집계 자체'}:collectionFields(base,options));
  }
  return rows;
+}
+
+// Local status navigation only; never mutate source rows or erase the unfiltered count.
+export const UPDATE_FILTERS=Object.freeze([
+ {id:'all',label:'전체'},{id:'hold',label:'Hansuk 결정 대기'},{id:'attention',label:'자료 확인 필요'},
+ {id:'readable',label:'기준일 확인·조회 가능'},{id:'collection-issue',label:'수집 실패·지연·충돌'}
+].map(Object.freeze));
+const verifiedRead=r=>!!r.asOf&&['정상','보존 원문 조회'].includes(r.readStatus);
+export function filterUpdateLedger(rows,{filter='all',query=''}={}){
+ if(!Array.isArray(rows)||!UPDATE_FILTERS.some(f=>f.id===filter))throw Error('상태 필터 오류');
+ const term=typeof query==='string'?query.trim().toLowerCase():'';
+ const matched=rows.filter(r=>{
+  const selected=filter==='all'||filter==='hold'&&r.hold?.state==='Hansuk 결정 대기'||filter==='attention'&&!verifiedRead(r)||filter==='readable'&&verifiedRead(r)||filter==='collection-issue'&&['수집 실패','수집 지연','수집 기록 충돌'].includes(r.collectionStatus);
+  return selected&&(!term||r.label.toLowerCase().includes(term)||r.id.toLowerCase().includes(term));
+ });
+ return {total:rows.length,matched};
 }

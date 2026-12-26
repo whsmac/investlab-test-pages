@@ -9,7 +9,7 @@ import {renderM2History} from './phase15-m2-history-ui.mjs';
 import {renderWatchlistDraft} from './phase15-watchlist-draft-ui.mjs';
 import {existingM2Client,AUTH_STORAGE,CONFIG_STORAGE} from '../market/phase15-private-m2.mjs';
 import {readPrivateArchive,PRIVATE_ARCHIVE_IDS} from '../market/phase15-private-archive.mjs';
-import {projectUpdateLedger} from '../market/phase15-update-ledger.mjs';
+import {projectUpdateLedger,filterUpdateLedger,UPDATE_FILTERS} from '../market/phase15-update-ledger.mjs';
 import {prepareIndicatorDisplay} from '../market/phase15-presentation.mjs';
 import {renderScalarChart} from './phase15-scalar-chart.mjs';
 import {structuredChart,structuredValue,structuredChange} from './phase15-structured-ui.mjs';
@@ -128,20 +128,34 @@ function renderSectors(items){
   box.append(region);root.append(box);
  }
 }
-function renderStatus(items,briefing,sectionViews){
+let updateRows=[];
+function drawUpdateList(){
  const list=$('phase15Updates');list.replaceChildren();
- const rows=projectUpdateLedger(items,{briefing,sectionViews}),counts={};
- for(const row of rows){
-  counts[row.readStatus]=(counts[row.readStatus]||0)+1;
+ const {total,matched}=filterUpdateLedger(updateRows,{filter:$('phase15UpdateFilter').value||'all',query:$('phase15UpdateSearch').value||''});
+ $('phase15UpdateCount').textContent='표시 '+matched.length+' / 전체 '+total+'개';
+ if(!matched.length){list.append(el('li','muted','조건에 맞는 항목이 없습니다.'));return;}
+ for(const row of matched){
   const li=el('li','');li.dataset.itemId=row.id;li.dataset.category=row.category;
-  li.append(el('strong','',row.label),el('div','',row.readStatus+' · '+(row.asOf?'기준일 '+row.asOf:'기준일 미확인')+' · '+row.detail),
+  const title=el(row.id==='update_status'?'strong':'a','',row.label);
+  if(row.id!=='update_status')title.href='#'+(row.category==='indicator'?'indicator-':'')+row.id;
+  li.append(title,el('div','',row.readStatus+' · '+(row.asOf?'기준일 '+row.asOf:'기준일 미확인')+' · '+row.detail),
    el('div','muted',row.collectionStatus+' · 마지막 성공 '+(row.lastSuccessAt||'미확인')+' · 수집시각 '+(row.collectedAt||'미확인')+' · 판본 '+(row.version||'미확인')));
   if(row.sourcePublishedOn)li.append(el('div','muted','발표/게시 기준일 '+row.sourcePublishedOn));
   if(row.lastEventAt)li.append(el('div','muted','마지막 이벤트 '+row.lastEventAt+(row.reasonCode?' · '+row.reasonCode:'')));
   if(row.hold)li.append(el('div','warning',row.hold.state+' · '+row.hold.reason));
   list.append(li);
  }
+}
+function renderStatus(items,briefing,sectionViews){
+ updateRows=projectUpdateLedger(items,{briefing,sectionViews});const counts={};
+ for(const row of updateRows)counts[row.readStatus]=(counts[row.readStatus]||0)+1;
  $('marketStatus').textContent='지표 47개 + 보조 금 1개 + 화면 항목 12개 · '+Object.entries(counts).map(([k,v])=>k+' '+v+'개').join(' · ')+' · 읽기 상태와 수집 기록 별도';
+ drawUpdateList();
+}
+function initializeUpdateFilters(){
+ const select=$('phase15UpdateFilter');
+ for(const f of UPDATE_FILTERS){const option=el('option','',f.label);option.value=f.id;select.append(option);}
+ select.value='all';select.onchange=drawUpdateList;$('phase15UpdateSearch').oninput=drawUpdateList;
 }
 function renderPeriods(){
  const root=$('indicatorPeriod');root.replaceChildren();
@@ -181,7 +195,7 @@ async function refresh(){
  const loaded=await loadPhase15({origin:location.href});
  if(id!==request)return;state=loaded;for(const [id,item] of privateItems)state.items.set(id,item);render();
 }
-renderReservedSections();render();
+renderReservedSections();initializeUpdateFilters();render();
 window.addEventListener('pageshow',()=>void refresh());
 
 function clearPrivateM2(message='본인 보관본 미연결'){

@@ -72,6 +72,15 @@ test('whole 1.5 module initial/refresh/period interactions, exact read-only fixt
   assert.match(card('sp500').textContent,/정상/);assert.match(card('us10y').textContent,/bp/);assert.match(card('fed_target_range').textContent,/선별 FOMC 발표 표본/);
   assert.match(document.getElementById('market_summary').textContent,/두 지수 상승/);
   assert.match(document.getElementById('phase15Updates').textContent,/수집 기록 미확인/);
+  const filter=document.getElementById('phase15UpdateFilter'),search=document.getElementById('phase15UpdateSearch'),list=document.getElementById('phase15Updates');
+  filter.value='hold';filter.onchange();assert.equal(list.children.length,10);assert.match(document.getElementById('phase15UpdateCount').textContent,/10 \/ 전체 60/);
+  assert.equal(by(list,n=>n.tag==='a'&&n.href==='#indicator-us2y').textContent,'미국 국채 2년물 금리');
+  search.value='cpi';search.oninput();assert.equal(list.children.length,2);assert.equal(calls.length,5);
+  select('6개월');assert.equal(list.children.length,2);
+  search.value='VIX';search.oninput();assert.match(list.textContent,/조건에 맞는 항목이 없습니다/);
+  filter.value='all';filter.onchange();assert.equal(list.children.length,1);assert.equal(list.children[0].dataset.itemId,'vix');
+  search.value='';search.oninput();assert.equal(list.children.length,60);assert.equal(calls.length,5);
+
   assert.equal(descendants(document.getElementById('sectorComparison')).filter(n=>cls(n,'phase15-sector-compare-row')).length,11);
   for(const id of ['spy','qqq','dia','soxx'])assert.match(document.getElementById('heatmap_'+id).textContent,/과거 구성 판본/);
   assert.equal(document.getElementById('contracts_table').textContent.includes('발표된 범위 없음'),true);
