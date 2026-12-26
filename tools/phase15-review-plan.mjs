@@ -1,0 +1,56 @@
+// Local developer-only worksheet generator. Reads the official-progress ledger and registry;
+// never loads market observations, touches an account, changes a verdict or publishes a site.
+import {readFileSync} from 'node:fs';
+import {pathToFileURL} from 'node:url';
+import {INDICATORS,SECTIONS} from '../src/market/phase15-registry.mjs';
+import {officialHold} from '../src/market/phase15-collection-policy.mjs';
+
+export const CHECKS=Object.freeze([
+ ['presence','화면에 항목 존재'],
+ ['value_source','현재값·기준일·출처'],
+ ['history_reference','이력·지원 기간·그래프·참조선·구간 (원본에 이력 존재 시)'],
+ ['interpretation','해석 문구·브리핑'],
+ ['update','갱신 주기·실패·지연'],
+ ['storage','단일 수집/저장 경로·기존 저장본 재사용·이력 복원']
+].map(([id,label])=>Object.freeze({id,label})));
+const checklist='https://github.com/whsmac/investlab-test-pages/blob/b576ad7/docs/phase15-25-tracker-parity-checklist-20261225.md';
+const inventory=[...INDICATORS.filter(x=>x.group!=='supplement').map(x=>({...x,anchor:'indicator-'+x.id})),...SECTIONS.map(x=>({...x,anchor:x.id==='update_status'?'phase15Updates':x.id}))];
+const scope=id=>['vix','vxn'].includes(id)?'오프라인 연구 한정':(id==='hy_spread'||id==='margin_debt')?'자동수집·DB 저장 권리 제한':officialHold(id)?'신규 누락자료 수집 Hansuk 결정 대기':'기존 승인·원천 권리 범위만';
+export function reviewPlan(markdown){
+ if(typeof markdown!=='string')throw Error('패리티 진행 대장 필요');
+ const records=new Map();
+ for(const line of markdown.split(/\r?\n/)){
+  if(!line.startsWith('|'))continue;
+  const match=line.match(/^\|\s*(.*?)\s*\(`([a-z0-9_]+)`\)\s*\|\s*(.*?)\s*\|\s*(.*?)\s*\|\s*(.*?)\s*\|\s*$/);
+  if(!match)continue;
+  const [,label,id,state,blocker,verdict]=match;
+  if(records.has(id))throw Error('대장 항목 중복 '+id);
+  if(!state||!blocker||!verdict)throw Error('대장 필드 누락 '+id);
+  records.set(id,{label,state,blocker,verdict});
+ }
+ if(records.size!==inventory.length||inventory.some(x=>!records.has(x.id)))throw Error('확정 59개와 대장 불일치');
+ const items=inventory.map(x=>{
+  const row=records.get(x.id),hold=officialHold(x.id),priority=row.state==='기존 공용 읽기'?1:row.state==='과거 표본 읽기'||row.state.startsWith('본인 조건부 읽기')?2:3;
+  return {id:x.id,label:x.label,anchor:x.anchor,priority,recordedState:row.state,recordedVerdict:row.verdict,remaining:row.blocker,scope:scope(x.id),
+   collectionHold:!!hold,
+   // These start blank on every generated plan. No synthetic or inferred result is carried
+   // into acceptance, even though every item is registered in the source inventory.
+   checks:CHECKS.map(c=>({id:c.id,label:c.label,review:'실대조 미실시',asOf:null,trackerEvidence:null,investlabEvidence:null,source:null,notes:null})),
+   sideBySide:{review:'미실시',date:null,reviewer:null}};
+ }).sort((a,b)=>a.priority-b.priority);
+ return {checklist,total:items.length,officialCollectionHold:items.filter(i=>i.collectionHold).length,criteria:CHECKS.length,comparisonFields:items.length*CHECKS.length,
+  warning:'대장 현재 상태를 읽는 검토표. 합성 테스트·등록·권리 제한·후보 자료는 수용 판정이 아니다. 실제 트래커와 InvestLab 대조 및 원천·저장 증거 전 완료로 표시하지 않는다. 제한 원천 신규 수집 금지. 개인 정보·원문·자격증명을 GitHub에 저장하지 않는다.',items};
+}
+export function markdownPlan(plan){
+ const escape=s=>String(s).replaceAll('|','\\|').replaceAll('\n',' ');
+ const headings=CHECKS.map(c=>c.label);
+ const out=['# 1.5단계 실대조 검토표 (로컬 생성)','',plan.warning,'','확정 체크리스트: '+plan.checklist,'',
+  '| 항목 (화면 위치) | 대장 상태·판정 | '+headings.join(' | ')+' | 나란히 검토 | 권리/잔여 |',
+  '|---|---|'+headings.map(()=>'---|').join('')+'---|---|'];
+ for(const x of plan.items)out.push('| '+escape(x.label)+' (`'+x.anchor+'`) | '+escape(x.recordedState+' / '+x.recordedVerdict)+' | '+CHECKS.map(()=> '미실시').join(' | ')+' | 미실시 | '+escape(x.scope+' · '+x.remaining)+' |');
+ return out.join('\n')+'\n';
+}
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
+ const plan=reviewPlan(readFileSync(new URL('../docs/phase15-parity-progress-20261226.md',import.meta.url),'utf8'));
+ process.stdout.write(process.argv.includes('--json')?JSON.stringify(plan,null,2)+'\n':markdownPlan(plan));
+}
