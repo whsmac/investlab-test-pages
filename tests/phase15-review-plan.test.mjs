@@ -70,3 +70,14 @@ test('existing identity metadata for four other personal series retains Treasury
  assert.ok(p.items.every(x=>x.checks.every(c=>c.review==='실대조 미실시')));
  assert.match(markdownPlan(p),/2024~2025 보관 공백/);
 });
+test('Hansuk execution holds are explicit and separate from earlier evidence, approval, and unperformed acceptance',()=>{
+ const p=reviewPlan(ledger,{publishedSmoke:actual,m2Storage:storage,includeEarlierPrivateStorage:true});
+ assert.equal(p.officialCollectionHold,10);assert.equal(p.personalAccountVerificationHold,6);assert.equal(p.realEnvironmentVerificationHold,59);
+ const held=id=>p.items.filter(x=>x.executionHolds.some(h=>h.id===id)).map(x=>x.id).sort();
+ assert.deepEqual(held('official_collection'),[...PENDING_OFFICIAL_IDS].sort());
+ assert.deepEqual(held('personal_account'),['bank_reserves','fed_assets','m2','tga','us2y','watchlist']);
+ assert.equal(held('real_environment').length,59);
+ assert.ok(p.items.every(x=>x.executionHolds.every(h=>['보류','Hansuk 결정 대기'].includes(h.state))&&x.sideBySide.review==='미실시'&&x.checks.every(c=>c.review==='실대조 미실시')));
+ assert.equal(p.existingPublishedPrechecks,8);assert.equal(p.existingPrivateStoragePrechecks,5);
+ const md=markdownPlan(p);assert.match(md,/공식 신규 수집 10개 Hansuk 결정 대기/);assert.match(md,/실제 개인 계정 6개/);assert.match(md,/보류 · 실대조 미실시/);
+});
