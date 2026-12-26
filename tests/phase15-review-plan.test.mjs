@@ -39,3 +39,17 @@ test('actual existing artifact metadata enriches only observed prechecks without
 test('unapproved id, wrong source, duplicate read or source evidence conflict refuses enrichment',()=>{
  for(const mutate of [e=>{e.records[0].id='vix';},e=>{e.records[0].sourceUrl='https://other.invalid';},e=>{e.inputReads['data/market-index-benchmarks.json']=2;},e=>{e.records[0].asOf='2027-12-24';},e=>{e.finalParityAccepted=1;},e=>{e.records[1].id=e.records[0].id;}]){const e=structuredClone(actual);mutate(e);assert.throws(()=>reviewPlan(ledger,{publishedSmoke:e}),/증거 계약 오류|표시 근거 오류/);}
 });
+
+const storage=JSON.parse(readFileSync(new URL('../docs/phase15-existing-m2-storage-20261227.json',import.meta.url),'utf8'));
+test('prior actual M2 storage metadata is distinct from 1.5 screen evidence and full parity',()=>{
+ const p=reviewPlan(ledger,{publishedSmoke:actual,m2Storage:storage}),m=p.items.find(x=>x.id==='m2');
+ assert.equal(p.existingPublishedPrechecks,8);assert.equal(p.existingPrivateStoragePrechecks,1);assert.equal(m.precheck,null);
+ assert.equal(m.privateStoragePrecheck.documentCount,2);assert.equal(m.privateStoragePrecheck.actualOwnerRlsVerified,false);
+ assert.equal(m.privateStoragePrecheck.actualPhase15DisplayVerified,false);
+ assert.equal(p.items.filter(x=>x.privateStoragePrecheck).length,1);
+ assert.ok(m.checks.every(c=>c.review==='실대조 미실시'&&c.investlabEvidence===null));
+ assert.match(markdownPlan(p),/별도 저장 근거: 기존 저장 문서 2건/);
+ for(const change of [e=>e.actualOwnerRlsVerified=true,e=>e.actualPhase15DisplayVerified=true,e=>e.finalParityAccepted=1,e=>e.documentCount=3,e=>e.lastStoredReleaseDate='2026-12-23',e=>e.previousEvidence.revised=424]){
+  const e=structuredClone(storage);change(e);assert.throws(()=>reviewPlan(ledger,{m2Storage:e}),/M2 저장 근거 계약 오류/);
+ }
+});

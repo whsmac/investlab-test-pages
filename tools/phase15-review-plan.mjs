@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
 import {INDICATORS,SECTIONS,PERIODS} from '../src/market/phase15-registry.mjs';
 import {officialHold} from '../src/market/phase15-collection-policy.mjs';
+import {BOARD_M2_RECEIPTS} from '../src/market/phase15-m2-receipts.mjs';
 import {validDay} from '../src/market/phase15-model.mjs';
 
 export const CHECKS=Object.freeze([
@@ -61,8 +62,27 @@ function existingPrechecks(evidence){
  byId.set('update_status',{...meta,checks:{presence:'60개 상태 행 표시(보조 금 포함)',update:'10개 공식 보류 및 읽기/수집 기록 분리 표시 · 실제 이벤트 미확인'}});
  return byId;
 }
-export function reviewPlan(markdown,{publishedSmoke=null}={}){
- const prechecks=existingPrechecks(publishedSmoke);
+// Prior storage validation is neither a displayed value nor the current user's RLS test.
+function existingM2Storage(e){
+ if(e===null)return null;
+ const v=e?.previousEvidence;
+ if(e?.format!=='INVESTLAB_PHASE15_EXISTING_M2_STORAGE_V1'||e.id!=='m2'||
+    !validDay(e.metadataCheckedOn)||!validDay(e.priorVerifiedOn)||e.priorVerifiedOn>e.metadataCheckedOn||
+    e.priorVerificationUrl!==BOARD_M2_RECEIPTS[0].receipt||
+    e.metadataMatched!==true||e.documentCount!==BOARD_M2_RECEIPTS.length||e.ownerCount!==1||e.revision!==1||
+    e.lastStoredReleaseDate!==BOARD_M2_RECEIPTS.at(-1).releaseDate||e.lastStoredReleaseDate>e.priorVerifiedOn||
+    e.newCollection!==false||e.databaseWrites!==0||e.ownerIdentifiersStored!==false||e.observationValuesStored!==false||
+    e.actualOwnerRlsVerified!==false||e.actualPhase15DisplayVerified!==false||e.finalParityAccepted!==0||
+    !v||Object.values(v).some(n=>!Number.isSafeInteger(n)||n<0)||
+    v.releaseCount!==37||v.observationMonths!==53||v.storedRows!==629||v.firstOccurrences!==v.observationMonths||
+    v.revised+v.unchanged+v.firstOccurrences!==v.storedRows)throw Error('기존 M2 저장 근거 계약 오류');
+ return {metadataCheckedOn:e.metadataCheckedOn,priorVerifiedOn:e.priorVerifiedOn,sourceUrl:e.priorVerificationUrl,
+    lastStoredReleaseDate:e.lastStoredReleaseDate,documentCount:e.documentCount,
+    actualOwnerRlsVerified:false,actualPhase15DisplayVerified:false,
+    note:'기존 저장 문서 2건 식별 확인 · 이전 저장 검증 발표판 '+v.releaseCount+'개 / 관측월 '+v.observationMonths+'개 / 행 '+v.storedRows+'개 · 본인 RLS 및 1.5 실화면 미검증'};
+}
+export function reviewPlan(markdown,{publishedSmoke=null,m2Storage=null}={}){
+ const prechecks=existingPrechecks(publishedSmoke),privateStorage=existingM2Storage(m2Storage);
  if(typeof markdown!=='string')throw Error('패리티 진행 대장 필요');
  const records=new Map();
  for(const line of markdown.split(/\r?\n/)){
@@ -78,13 +98,13 @@ export function reviewPlan(markdown,{publishedSmoke=null}={}){
  const items=inventory.map(x=>{
   const row=records.get(x.id),hold=officialHold(x.id),priority=row.state==='기존 공용 읽기'?1:row.state==='과거 표본 읽기'||row.state.startsWith('본인 조건부 읽기')?2:3;
   return {id:x.id,label:x.label,anchor:x.anchor,priority,recordedState:row.state,recordedVerdict:row.verdict,remaining:row.blocker,scope:scope(x.id),
-   collectionHold:!!hold,precheck:prechecks.get(x.id)||null,
+   collectionHold:!!hold,precheck:prechecks.get(x.id)||null,privateStoragePrecheck:x.id==='m2'?privateStorage:null,
    // These start blank on every generated plan. No synthetic or inferred result is carried
    // into acceptance, even though every item is registered in the source inventory.
    checks:CHECKS.map(c=>({id:c.id,label:c.label,review:'실대조 미실시',asOf:null,trackerEvidence:null,investlabEvidence:null,source:null,notes:null})),
    sideBySide:{review:'미실시',date:null,reviewer:null}};
  }).sort((a,b)=>a.priority-b.priority);
- return {checklist,total:items.length,officialCollectionHold:items.filter(i=>i.collectionHold).length,criteria:CHECKS.length,comparisonFields:items.length*CHECKS.length,existingPublishedPrechecks:items.filter(i=>i.precheck).length,
+ return {checklist,total:items.length,officialCollectionHold:items.filter(i=>i.collectionHold).length,criteria:CHECKS.length,comparisonFields:items.length*CHECKS.length,existingPublishedPrechecks:items.filter(i=>i.precheck).length,existingPrivateStoragePrechecks:items.filter(i=>i.privateStoragePrecheck).length,
   warning:'대장 현재 상태를 읽는 검토표. 합성 테스트·등록·권리 제한·후보 자료는 수용 판정이 아니다. 실제 트래커와 InvestLab 대조 및 원천·저장 증거 전 완료로 표시하지 않는다. 제한 원천 신규 수집 금지. 개인 정보·원문·자격증명을 GitHub에 저장하지 않는다.',items};
 }
 export function markdownPlan(plan){
@@ -93,10 +113,10 @@ export function markdownPlan(plan){
  const out=['# 1.5단계 실대조 검토표 (로컬 생성)','',plan.warning,'','확정 체크리스트: '+plan.checklist,'',
   '| 항목 (화면 위치) | 대장 상태·판정 | '+headings.join(' | ')+' | 나란히 검토 | 권리/잔여 |',
   '|---|---|'+headings.map(()=>'---|').join('')+'---|---|'];
- for(const x of plan.items)out.push('| '+escape(x.label)+' (`'+x.anchor+'`) | '+escape(x.recordedState+' / '+x.recordedVerdict)+' | '+CHECKS.map(c=>escape('미실시'+(x.precheck?.checks[c.id]?' · 사전 근거: '+x.precheck.checks[c.id]:''))).join(' | ')+' | 미실시 | '+escape(x.scope+' · '+x.remaining+(x.precheck?' · 사전 근거 '+x.precheck.evidenceDateKst+(x.precheck.asOf?' / 관측 '+x.precheck.asOf:'')+' / '+(x.precheck.sourceUrl||x.precheck.artifactUrl):''))+' |');
+ for(const x of plan.items)out.push('| '+escape(x.label)+' (`'+x.anchor+'`) | '+escape(x.recordedState+' / '+x.recordedVerdict)+' | '+CHECKS.map(c=>escape('미실시'+(x.precheck?.checks[c.id]?' · 사전 근거: '+x.precheck.checks[c.id]:'')+(c.id==='storage'&&x.privateStoragePrecheck?' · 별도 저장 근거: '+x.privateStoragePrecheck.note:''))).join(' | ')+' | 미실시 | '+escape(x.scope+' · '+x.remaining+(x.precheck?' · 사전 근거 '+x.precheck.evidenceDateKst+(x.precheck.asOf?' / 관측 '+x.precheck.asOf:'')+' / '+(x.precheck.sourceUrl||x.precheck.artifactUrl):'')+(x.privateStoragePrecheck?' · 저장 식별 확인 '+x.privateStoragePrecheck.metadataCheckedOn+' / 이전 검증 '+x.privateStoragePrecheck.priorVerifiedOn+' / '+x.privateStoragePrecheck.sourceUrl:''))+' |');
  return out.join('\n')+'\n';
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
- const plan=reviewPlan(readFileSync(new URL('../docs/phase15-parity-progress-20261226.md',import.meta.url),'utf8'),{publishedSmoke:JSON.parse(readFileSync(new URL('../docs/phase15-existing-published-smoke-20261227.json',import.meta.url),'utf8'))});
+ const plan=reviewPlan(readFileSync(new URL('../docs/phase15-parity-progress-20261226.md',import.meta.url),'utf8'),{publishedSmoke:JSON.parse(readFileSync(new URL('../docs/phase15-existing-published-smoke-20261227.json',import.meta.url),'utf8')),m2Storage:JSON.parse(readFileSync(new URL('../docs/phase15-existing-m2-storage-20261227.json',import.meta.url),'utf8'))});
  process.stdout.write(process.argv.includes('--json')?JSON.stringify(plan,null,2)+'\n':markdownPlan(plan));
 }

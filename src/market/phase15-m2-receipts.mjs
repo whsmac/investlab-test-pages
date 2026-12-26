@@ -1,10 +1,11 @@
-// Confirmed keys from the original stored-release reader and actual 2026-12-25 intake record.
+// Confirmed exact keys from the original stored-release reader, 2026-12-25 intake,
+// and 2026-12-27 TEST metadata-only identity check (development record batch 32).
 // Future data is readable only once a new exact key and corresponding receipt are recorded here;
 // no broad query or automatic data acquisition is introduced.
 const receipt='https://github.com/whsmac/investlab-test-pages/blob/7f08694971afc20c2d5c7272f63cec567514375a/docs/phase2/research/candidate-bundle-20261225-m2-edition-history.md';
 export const BOARD_M2_RECEIPTS=Object.freeze([
  Object.freeze({exact:'board_h6_releases_202312_202611',releaseDate:'2026-11-24',receipt}),
- Object.freeze({prefix:'board_h6_releases_20261222_',releaseDate:'2026-12-22',receipt})
+ Object.freeze({exact:'board_h6_releases_20261222_ab20eb9ba0c1027c',releaseDate:'2026-12-22',receipt})
 ]);
 // Structural check for reviewed repository configuration. A URL alone is not evidence of approval;
 // the caller must use the reviewed, checked-in exact receipt list.

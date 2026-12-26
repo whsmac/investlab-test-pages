@@ -1,4 +1,4 @@
-// Existing owner-scoped TEST research_reference reader, narrowed to M2's two recorded document families.
+// Existing owner-scoped TEST research_reference reader, narrowed to M2's recorded exact document keys.
 // Derived from phase2 src/ui/phase2-stored-release-server-read.mjs @7f086949. No other personal docs or data writes.
 import {buildBoardM2EditionHistory} from './phase15-m2-edition-history.mjs';
 import {ADDITIONAL_BOARD_M2_RECEIPTS,m2ReceiptPlan} from './phase15-m2-receipts.mjs';
@@ -36,7 +36,7 @@ export function projectStoredBoardM2(docs,{ownerId,today=new Date(),additionalRe
   const d=docs[i];
   // A successful, empty exact-key SELECT is distinct from a malformed/denied response.
   if(d===null&&allowMissingPartitions){missing.push({releaseDate:key.releaseDate});continue;}
-  requireMatch(d?.user_id===ownerId&&d.module==='research_reference'&&d.revision===1&&typeof d.document_key==='string'&&(key.exact?d.document_key===key.exact:d.document_key.startsWith(key.prefix)));
+  requireMatch(d?.user_id===ownerId&&d.module==='research_reference'&&d.revision===1&&typeof d.document_key==='string'&&d.document_key===key.exact);
   // Reuse the original material's existing decoder, not a new collection or source validation.
   const model=reviewBoardM2(d.payload,d.payload.reviewDate);
   requireMatch(d.payload.releases.at(-1)?.releaseDate===key.releaseDate&&(i===0||d.payload.releases.length===1));
@@ -77,8 +77,7 @@ export async function readBoardM2ForOwner(client,{ownerId,today=new Date(),isCur
  requireMatch(Number.isFinite(today.getTime())&&keys.at(-1).releaseDate<=today.toISOString().slice(0,10));
  for(const key of keys){
   requireMatch(isCurrent());
-  let q=client.from('investlab_phase2_documents').select('user_id,module,document_key,revision,payload').eq('user_id',ownerId).eq('module','research_reference');
-  q=key.exact?q.eq('document_key',key.exact):q.like('document_key',key.prefix.replaceAll('_','\\_')+'%');
+  const q=client.from('investlab_phase2_documents').select('user_id,module,document_key,revision,payload').eq('user_id',ownerId).eq('module','research_reference').eq('document_key',key.exact);
   const {data,error}=await q.limit(2);
   requireMatch(!error&&isCurrent()&&Array.isArray(data)&&data.length<=1);docs.push(data.length?data[0]:null);
  }

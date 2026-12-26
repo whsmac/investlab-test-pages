@@ -1,0 +1,27 @@
+{
+  "format": "INVESTLAB_PHASE15_EXISTING_M2_STORAGE_V1",
+  "id": "m2",
+  "metadataCheckedOn": "2026-12-27",
+  "priorVerifiedOn": "2026-12-25",
+  "priorVerificationUrl": "https://github.com/whsmac/investlab-test-pages/blob/7f08694971afc20c2d5c7272f63cec567514375a/docs/phase2/research/candidate-bundle-20261225-m2-edition-history.md",
+  "metadataMatched": true,
+  "documentCount": 2,
+  "ownerCount": 1,
+  "revision": 1,
+  "lastStoredReleaseDate": "2026-12-22",
+  "previousEvidence": {
+    "releaseCount": 37,
+    "observationMonths": 53,
+    "storedRows": 629,
+    "firstOccurrences": 53,
+    "revised": 423,
+    "unchanged": 153
+  },
+  "newCollection": false,
+  "databaseWrites": 0,
+  "ownerIdentifiersStored": false,
+  "observationValuesStored": false,
+  "actualOwnerRlsVerified": false,
+  "actualPhase15DisplayVerified": false,
+  "finalParityAccepted": 0
+}
