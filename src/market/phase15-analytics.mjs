@@ -80,7 +80,7 @@ export function etfHeatmap(etf,holdings,series,period,{approved=false,asOf,stale
  const {date,source,sourceUrl,version,members,complete}=holdings;
  if(holdings.etf!==etf||!validDay(date)||!validDay(asOf)||date!==asOf||!source||!https(sourceUrl)||!version||complete!==true||!Array.isArray(members)||!members.length)return held('구성비 기준일·완전성·출처 불충분');
  const seen=new Set();let weight=0;
- for(const m of members){if(typeof m.ticker!=='string'||!m.ticker.trim()||seen.has(m.ticker)||typeof m.name!=='string'||!m.name.trim()||!good(m.weight)||m.weight<=0)return held('구성종목·실제 비중 오류');seen.add(m.ticker);weight+=m.weight;}
+ for(const m of members){if(typeof m.ticker!=='string'||!/^[A-Z0-9.^=\-]{1,25}$/.test(m.ticker)||/^(\^?VIX|\^?VXN)(?:$|[.=-])/.test(m.ticker)||seen.has(m.ticker)||typeof m.name!=='string'||!m.name.trim()||!good(m.weight)||m.weight<=0)return held('구성종목·실제 비중 오류');seen.add(m.ticker);weight+=m.weight;}
  if(weight>100+1e-8)return held('합계 100% 초과 — 비중 원본 확인 필요');
  const def={kind:'price',cadence:'일간'};
  const etfRows=(series.get(etf)||[]).map(r=>({date:r.date,value:r.close}));

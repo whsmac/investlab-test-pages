@@ -39,6 +39,7 @@ button:focus-visible{outline:2px solid #b5d0ff;outline-offset:2px}
 .phase15-table{width:100%;border-collapse:collapse;min-width:310px;font-size:14px}
 .phase15-table th,.phase15-table td{padding:9px 6px;border:1px solid #344660;text-align:left;vertical-align:top;overflow-wrap:anywhere}
 .phase15-forecast{background:#29364c}
+.phase15-sector-comparison{margin:12px 0 20px;max-width:720px}.phase15-sector-compare-row{display:grid;grid-template-columns:minmax(95px,1fr) minmax(55px,1fr) minmax(85px,1fr);gap:8px;align-items:center;min-height:30px;font-size:13px}.phase15-sector-compare-track{height:12px;position:relative;background:linear-gradient(90deg,transparent calc(50% - .5px),#8295ad calc(50% - .5px),#8295ad calc(50% + .5px),transparent calc(50% + .5px));border-radius:4px}.phase15-sector-compare-track>div{position:absolute;height:100%;border-radius:2px}.phase15-sector-compare-positive{background:#40d6ac}.phase15-sector-compare-negative{background:#fc8a9d}.phase15-sector-compare-row>span:last-child{text-align:right;overflow-wrap:anywhere}
 .phase15-chart p{margin:6px 0}.phase15-chart svg:focus-visible{outline:2px solid #b5d0ff;outline-offset:3px;border-radius:3px}.phase15-chart .chart-detail{overflow-wrap:anywhere}.phase15-chart a{display:inline-block;max-width:100%;overflow-wrap:anywhere}
 .phase15-spark svg{max-height:116px}
 .phase15-change{font-weight:700}
@@ -69,7 +70,7 @@ details summary{cursor:pointer;min-height:44px;align-content:center}
 <section class="panel"><h2>시장 지표 전 항목</h2><div id="indicatorGrid"></div></section>
 <section class="panel"><h2>서버 DRAM · 기업용 SSD 계약가격과 재고</h2><div id="phase15Chips" class="indicator-grid"></div></section>
 <section class="panel"><h2>구성종목 히트맵</h2><div id="phase15Heatmaps" class="indicator-grid"></div>
-<details><summary>기존 11개 업종 ETF·대표기업 (보조)</summary><p class="muted">타일 크기는 기존 참고값이며 정확한 구성 비중이 아닙니다. 가격 변화에는 배당이 포함되지 않습니다.</p><div id="sectorGrid" class="sector-grid" aria-label="11개 산업 분야별 주가 히트맵"></div></details></section>
+<details><summary>기존 11개 업종 ETF·대표기업 (보조)</summary><p class="muted">타일 크기는 기존 참고값이며 정확한 구성 비중이 아닙니다. 가격 변화에는 배당이 포함되지 않습니다.</p><div id="sectorComparison" class="phase15-sector-comparison"></div><div id="sectorGrid" class="sector-grid" aria-label="11개 산업 분야별 주가 히트맵"></div></details></section>
 <section class="panel"><h2>관심종목</h2><div id="phase15Watch" class="indicator-grid"></div></section>
 <section class="panel"><h2>항목별 업데이트 상태</h2><p id="marketStatus" class="muted" role="status" aria-live="polite">기존 게시 자료를 확인 중…</p><details><summary>전체 업데이트 상태</summary><ul id="phase15Updates"></ul></details></section>
 </main>

@@ -2,7 +2,7 @@ import {GROUPS, PERIODS, SECTIONS} from '../market/phase15-registry.mjs';
 import {adaptPhase1,loadPhase15,periodView,supportsPeriod} from '../market/phase15-model.mjs';
 import {MARKET_SECTORS,heatColor} from '../market/market-trends-model.mjs';
 import {balanceWindows} from '../market/phase15-analytics.mjs';
-import {renderCloseBriefing,renderGroupChanges,renderEtfSections} from './phase15-overview-ui.mjs';
+import {renderCloseBriefing,renderGroupChanges,renderEtfSections,renderSectorComparison} from './phase15-overview-ui.mjs';
 import {renderTextSections,renderPrivateWatchlist} from './phase15-editions-ui.mjs';
 import {existingM2Client,AUTH_STORAGE,CONFIG_STORAGE} from '../market/phase15-private-m2.mjs';
 import {readPrivateArchive,PRIVATE_ARCHIVE_IDS} from '../market/phase15-private-archive.mjs';
@@ -95,7 +95,8 @@ function sectorTile(ticker,name,rows,weight){
  const title=el('strong');title.append(createTickerChartButton(ticker));
  div.append(title,el('small','',name),el('span','change',fmtChange(view.change)),el('small','',view.latest?.date||'자료 없음'));return div;
 }
-function renderSectors(){
+function renderSectors(items){
+ renderSectorComparison($('sectorComparison'),items,state.trends,period);
  const root=$('sectorGrid');root.replaceChildren();
  for(const sector of MARKET_SECTORS){
   const box=el('section','sector');box.append(el('h3','',sector.name+' · '+sector.ticker));
@@ -127,7 +128,7 @@ function renderPeriods(){
 }
 function render(){
  const items=new Map([...state.items].map(([id,item])=>[id,prepareIndicatorDisplay(item,period)]));
- renderPeriods();renderCore(items);renderIndicators(items);renderSectors();
+ renderPeriods();renderCore(items);renderIndicators(items);renderSectors(items);
  const briefing=renderCloseBriefing($('market_summary'),items);renderStatus(items,briefing);renderGroupChanges($('phase15GroupChanges'),items,period);
  renderTextSections(Object.fromEntries(['fed_briefing','inventory','glossary'].map(id=>[id,$(id)])));
  renderPrivateWatchlist($('watchlist'));

@@ -1,4 +1,6 @@
 import {closeBriefing,groupChanges,etfHeatmap,weightRectangles,ETF_IDS} from '../market/phase15-analytics.mjs';
+import {sectorComparison} from '../market/phase15-sector-returns.mjs';
+import {etfArchiveView} from '../market/phase15-etf-history.mjs';
 import {heatColor} from '../market/market-trends-model.mjs';
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
 const num=v=>Number.isFinite(v)?v.toLocaleString('ko-KR',{maximumFractionDigits:2}):'—';
@@ -40,7 +42,48 @@ export function renderEtfHeatmap(root,data){
  const details=el('details');details.append(el('summary','','구성종목별 비중·등락'));const list=el('ul','phase15-members');
  for(const t of data.tiles){const li=el('li');li.textContent=t.ticker+' '+t.name+' · '+num(t.weight)+'% · '+(t.change===null?'—':num(t.change)+'%');list.append(li);}details.append(list);root.append(details);
 }
-// There is deliberately no external holdings loader until exact source, rights, date and canonical route are approved.
+// Historical membership must be supplied by the canonical rights-approved data layer.
+export function renderBreadthHistory(root,data){
+ const wrap=el('section','phase15-breadth');
+ wrap.append(el('h4','','상승 종목 비율 추이'),el('p','muted','해당일 보존 구성종목 기준 · 직전 종가 대비 방향 · 배당·분할 조정 없음 · 과거 구성 미보존일은 공백'));
+ const rows=data.history||[],valid=rows.filter(r=>Number.isFinite(r.ratio));
+ if(!valid.length)wrap.append(el('p','warning','과거 구성 판본·같은 날짜의 비교 가격 확인 대기'));
+ if(!rows.length){root.append(wrap);return;}
+ if(valid.length){
+ const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),W=440,H=170,L=42,R=10,T=12,B=28;
+ svg.setAttribute('viewBox','0 0 '+W+' '+H);svg.setAttribute('role','img');svg.setAttribute('aria-label','실제 관측일별 상승 종목 비율. 공백은 연결하지 않음.');
+ const add=(tag,attrs,text,parent=svg)=>{const n=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));if(text!==undefined)n.textContent=text;parent.append(n);return n;};
+ const first=Date.parse(rows[0].date),last=Date.parse(rows.at(-1).date),x=d=>first===last?(W+L-R)/2:L+(Date.parse(d)-first)/(last-first)*(W-L-R),y=v=>T+(100-v)/100*(H-T-B);
+ for(const v of [0,50,100]){add('line',{x1:L,x2:W-R,y1:y(v),y2:y(v),stroke:'#34415b'});add('text',{x:L-4,y:y(v)+3,'text-anchor':'end',fill:'#b4c1d6','font-size':11},v+'%');}
+ for(const r of valid){const c=add('circle',{cx:x(r.date),cy:y(r.ratio),r:3,fill:'#58d6c3'});add('title',{},r.date+' · '+num(r.ratio)+'% · '+r.up+'/'+r.total+' · '+r.version,c);}
+ add('text',{x:L,y:H-7,fill:'#b4c1d6','font-size':10},rows[0].date);
+ if(first!==last)add('text',{x:W-R,y:H-7,'text-anchor':'end',fill:'#b4c1d6','font-size':10},rows.at(-1).date);
+ wrap.append(svg,el('p','muted','비율 표시 '+valid.length+'/'+rows.length+'개 보존 관측일 · 공백 연결 없음'));}
+ const details=el('details');details.append(el('summary','','관측일·구성 판본·가격 확인'));
+ for(const r of rows.slice(-30).reverse())details.append(el('p','muted',r.date+' · '+(r.ratio===null?r.status:num(r.ratio)+'%')+' · 상승 '+r.up+' / 가격 확인 '+r.known+'/'+r.total+' · '+r.version),link('구성 출처',r.sourceUrl));
+ if(rows.length>30)details.append(el('p','muted','최근 30개 관측 상세 표시'));
+ wrap.append(details);root.append(wrap);
+}
+// No external holdings loader until exact source, rights, date and canonical route are approved.
 export function renderEtfSections(roots,state,period){
- for(const id of ETF_IDS){const root=roots[id];if(root)renderEtfHeatmap(root,etfHeatmap(id,null,state.trends?.series||new Map(),period));}
+ for(const id of ETF_IDS){const root=roots[id];if(!root)continue;
+  const archive=state.etfArchive;
+  const data=archive?etfArchiveView(id,archive.log,archive.priceSeries||state.trends?.series||new Map(),period,{routes:archive.routes,knownAt:archive.knownAt,stale:state.trends?.stale||new Set()}):etfHeatmap(id,null,state.trends?.series||new Map(),period);
+  renderEtfHeatmap(root,data);renderBreadthHistory(root,data);
+ }
+}
+
+// All bars share the same observed index comparison dates. Unknown remains explicit, never zero.
+export function renderSectorComparison(root,items,trends,period){
+ root.replaceChildren();const data=sectorComparison(items,trends,period);
+ root.append(el('h3','','11개 대표 ETF 기간별 종가 변화'),el('p','muted',data.asOf?'공통 비교일 '+data.baseline+' → '+data.asOf+' · 비교 가능 '+data.known+'/11':'동일 비교일 확인 대기 · 11개 개별 히트맵은 아래에 유지'),link('기존 게시자료',data.sourceUrl));
+ const max=Math.max(1,...data.rows.filter(r=>Number.isFinite(r.change)).map(r=>Math.abs(r.change)));
+ for(const row of data.rows){
+  const line=el('div','phase15-sector-compare-row');line.append(el('span','',row.label+' '+row.ticker));
+  const track=el('div','phase15-sector-compare-track');
+  if(row.change!==null){const bar=el('div',row.change<0?'phase15-sector-compare-negative':'phase15-sector-compare-positive');
+   const width=Math.abs(row.change)/max*50;bar.style.width=width+'%';bar.style.left=(row.change<0?50-width:50)+'%';track.append(bar);}
+  line.append(track,el('span','',row.change===null?row.status:(row.change>0?'+':'')+num(row.change)+'%'));root.append(line);
+ }
+ root.append(el('p','muted','대표 ETF 종가 변화 비교 · 업종 지수/총수익률/투자 권고 아님 · 배당·분할 조정 없음'));
 }

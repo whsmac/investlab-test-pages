@@ -65,6 +65,8 @@ const indices={mode:'BENCHMARK_REVIEW_ONLY',source:'Yahoo Finance',database_writ
   assert.match(await page.locator('[data-indicator-id="m2"]').textContent(),/주기상 선택 불가/);
   await page.getByText('기존 11개 업종 ETF·대표기업 (보조)',{exact:true}).click();
   assert.equal(await page.locator('#sectorGrid .sector').count(),11);
+  assert.equal(await page.locator('#sectorComparison .phase15-sector-compare-row').count(),11);
+  for(const id of ['spy','qqq','dia','soxx'])assert.match(await page.locator('#heatmap_'+id+' .phase15-breadth').textContent(),/과거 구성 판본/);
   for(const width of [390,1280]){
    await page.setViewportSize({width,height:850});
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'overflow '+width);
