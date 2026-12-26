@@ -3,6 +3,7 @@ import {adaptPhase1,loadPhase15,periodView,priceIndex} from '../market/phase15-m
 import {MARKET_SECTORS,heatColor} from '../market/market-trends-model.mjs';
 import {balanceWindows} from '../market/phase15-analytics.mjs';
 import {renderCloseBriefing,renderGroupChanges,renderEtfSections} from './phase15-overview-ui.mjs';
+import {renderTextSections,renderPrivateWatchlist} from './phase15-editions-ui.mjs';
 import {mountContractSection} from './phase15-contracts-ui.mjs';
 import {createTickerChartButton} from './pilot-tradingview-chart.mjs';
 const $=id=>document.getElementById(id);
@@ -129,6 +130,8 @@ function renderPeriods(){
 function render(){
  renderPeriods();renderCore();renderIndicators();renderSectors();renderStatus();
  renderCloseBriefing($('market_summary'),state.items);renderGroupChanges($('phase15GroupChanges'),state.items,period);
+ renderTextSections(Object.fromEntries(['fed_briefing','inventory','glossary'].map(id=>[id,$(id)])));
+ renderPrivateWatchlist($('watchlist'));
  renderEtfSections(Object.fromEntries(['SPY','QQQ','DIA','SOXX'].map(id=>[id,$('heatmap_'+id.toLowerCase())])),state,period);
 }
 function renderReservedSections(){
@@ -142,7 +145,7 @@ function renderReservedSections(){
   const card=el('article','indicator-card');card.dataset.sectionId=section.id;
   card.append(el('h3','',section.label));
   if(['contracts_table','contracts_band'].includes(section.id)){card.classList.add('phase15-contract-card');const body=el('div');body.id=section.id;card.append(body,el('p','muted','설계의 분기·라벨 경계만 반영. 실제 원표·원출처 이용권 확인 대기.'));}
-  else if(section.id==='market_summary'||section.id.startsWith('heatmap_')){const body=el('div');body.id=section.id;card.append(body);}
+  else if(['market_summary','fed_briefing','inventory','glossary','watchlist'].includes(section.id)||section.id.startsWith('heatmap_')){const body=el('div');body.id=section.id;card.append(body);}
   else card.append(el('p','muted',section.id==='watchlist'?'사용자별 저장 경로 확인 대기 · 공용 자료에 포함하지 않음':'자료 및 이용조건·원천 범위 확인 대기 · 미구현'));
   $(slot).append(card);
  }

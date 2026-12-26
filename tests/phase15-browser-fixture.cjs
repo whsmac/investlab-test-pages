@@ -40,6 +40,8 @@ const indices={mode:'BENCHMARK_REVIEW_ONLY',source:'Yahoo Finance',database_writ
   assert.equal(await page.locator('#phase15GroupChanges .phase15-direction-tile').count(),48);
   assert.match(await page.locator('#market_summary').textContent(),/두 지수 상승/);
   for(const id of ['spy','qqq','dia','soxx'])assert.match(await page.locator('#heatmap_'+id).textContent(),/실제 비중/);
+  for(const id of ['fed_briefing','inventory','glossary'])assert.match(await page.locator('#'+id).textContent(),/원문·이용조건/);
+  assert.match(await page.locator('#watchlist').textContent(),/본인 인증/);
   assert.equal(await page.locator('[data-indicator-id="vix"] .latest').textContent(),'—');
   assert.match(await page.locator('[data-indicator-id="us10y"] .phase15-change').textContent(),/bp/);
   await page.getByRole('button',{name:'3년',exact:true}).click();

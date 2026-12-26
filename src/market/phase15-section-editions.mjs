@@ -1,0 +1,57 @@
+// Source-neutral projections for already approved, versioned text and personal documents.
+// No queries, credential handling, private-data storage, network or cross-user sharing here.
+import {validDay,periodView} from './phase15-model.mjs';
+const text=x=>typeof x==='string'&&x.trim().length>0;
+const utc=x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?Z$/.test(x)&&validDay(x.slice(0,10))&&Number.isFinite(Date.parse(x))&&Number(x.slice(11,13))<24&&Number(x.slice(14,16))<60&&Number(x.slice(17,19))<60;
+const safe=x=>{try{const u=new URL(x);return u.protocol==='https:'&&!u.username&&!u.password;}catch{return false;}};
+const copy=x=>structuredClone(x);
+const sections=new Set(['market_summary','fed_briefing','inventory','glossary']);
+const held=(detail)=>({status:'보류',detail,edition:null});
+function validPayload(id,p){
+ if(!p||typeof p!=='object')return false;
+ if(id==='glossary')return Array.isArray(p.terms)&&p.terms.length===14&&p.terms.every(t=>text(t.term)&&text(t.definition))&&new Set(p.terms.map(t=>t.term.trim())).size===14;
+ if(id==='inventory')return text(p.summary)&&Array.isArray(p.bullets)&&p.bullets.length>0&&p.bullets.every(t=>text(t.originalText)&&typeof t.estimated==='boolean');
+ return text(p.originalText); // no generated reconstruction of source briefing
+}
+export function validateSectionEdition(row,{routes,knownAt}={}){
+ if(!sections.has(row?.sectionId)||!(routes instanceof Map)||!routes.has(row.sectionId)||row.route!==routes.get(row.sectionId))throw Error('승인된 텍스트 원천 경로 없음');
+ if(!utc(knownAt)||!utc(row.collectedAt)||!validDay(row.asOf)||row.asOf>row.collectedAt.slice(0,10)||Date.parse(row.collectedAt)>Date.parse(knownAt)||!text(row.source)||!safe(row.sourceUrl)||!text(row.version)||!text(row.method)||typeof row.estimated!=='boolean'||!validPayload(row.sectionId,row.payload))throw Error('텍스트 원문·판본·기준일 필드 오류');
+ if(row.sectionId==='inventory'&&row.payload.bullets.some(b=>b.estimated)&&!row.estimated)throw Error('재고 추정 표시 누락');
+ return copy(row);
+}
+const canonical=x=>Array.isArray(x)?x.map(canonical):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canonical(x[k])])):x;
+export function appendSectionEdition(log,row,options){
+ const next=validateSectionEdition(row,options),prev=log.find(r=>r.sectionId===next.sectionId&&r.asOf===next.asOf&&r.version===next.version);
+ if(prev){if(JSON.stringify(canonical(prev))!==JSON.stringify(canonical(next)))throw Error('동일 판본 충돌');return log.slice();}
+ return [...log,next];
+}
+export function sectionEditionView(rows,id,{routes,knownAt}={}){
+ if(!(routes instanceof Map)||!routes.has(id)||!utc(knownAt))return held('원문·이용조건·공통 경로 확인 대기');
+ const candidates=(rows||[]).filter(r=>r.sectionId===id&&utc(r.collectedAt)&&Date.parse(r.collectedAt)<=Date.parse(knownAt));
+ let valid;try{valid=candidates.map(r=>validateSectionEdition(r,{routes,knownAt}));}catch{return held('원문·출처·판본 확인 실패');}
+ // No silent replacement of an immutable identity.
+ const unique=[];try{for(const r of valid){const next=appendSectionEdition(unique,r,{routes,knownAt});unique.splice(0,unique.length,...next);}}catch{return held('동일 판본 충돌');}
+ unique.sort((a,b)=>b.asOf.localeCompare(a.asOf)||Date.parse(b.collectedAt)-Date.parse(a.collectedAt));
+ if(!unique.length)return held('보존된 원문 없음');
+ if(unique.length>1&&unique[0].asOf===unique[1].asOf&&Date.parse(unique[0].collectedAt)===Date.parse(unique[1].collectedAt))return held('가용시각 동일 판본 충돌');
+ return {status:'보존 원문 조회',edition:unique[0],history:unique.map(r=>({asOf:r.asOf,collectedAt:r.collectedAt,version:r.version,sourceUrl:r.sourceUrl}))};
+}
+// Only an already verified owner-scoped reader may supply this envelope. Never read the legacy shared key.
+const uid=x=>typeof x==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(x);
+export function personalWatchlistView(document,{actorId,consent=false,serverVerified=false,rlsVerified=false,prices=new Map(),priceSource=null,stale=new Set(),period='1d'}={}){
+ const empty=(detail)=>({status:'보류',detail,items:[]});
+ if(!uid(actorId)||!consent||!serverVerified||!rlsVerified||!document||document.ownerId!==actorId)return empty('본인 인증·서버 소유권/접근 범위 확인 대기');
+ if(!Array.isArray(document.tickers)||!text(document.version)||!utc(document.updatedAt))return empty('개인 목록 판본·형식 확인 실패');
+ const seen=new Set(),items=[];
+ for(const ticker of document.tickers){
+  if(typeof ticker!=='string'||!/^[A-Z0-9.^=\-]{1,25}$/.test(ticker)||seen.has(ticker))return empty('관심종목 형식 또는 중복 확인 실패');
+  // Offline-only data may not be exposed through this secondary path either.
+  if(/^(\^?VIX|\^?VXN)(?:$|[.=-])/.test(ticker))return empty('오프라인 한정 지표는 관심종목 웹 조회 제외');
+  seen.add(ticker);
+  const rows=(prices.get(ticker)||[]).map(r=>({date:r.date,value:r.close}));
+  const valid=rows.every((r,i)=>validDay(r.date)&&Number.isFinite(r.value)&&r.value>0&&(!i||r.date>rows[i-1].date));
+  const v=valid&&text(priceSource?.label)&&safe(priceSource?.url)&&!stale.has(ticker)?periodView({kind:'price',cadence:'일간'},rows,period):null;
+  items.push({ticker,latest:v?.latest||null,change:v?.change||null,baseline:v?.baseline||null,source:v?.latest?{label:priceSource.label,url:priceSource.url}:null,status:v?.status||'가격 자료 확인 대기'});
+ }
+ return {status:'본인 목록',items,version:document.version,updatedAt:document.updatedAt};
+}
