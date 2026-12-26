@@ -38,7 +38,9 @@ export function balanceWindows(def,rows){
  if(def.kind!=='balance'||!observed(rows)||!rows.length||!['일간','주간'].includes(def.cadence))return [];
  const latest=rows.at(-1);return [4,13,52].map(weeks=>{
   const cutoff=ms(latest.date)-weeks*7*DAY,prior=rows.findLast(r=>ms(r.date)<=cutoff);
-  const valid=prior&&cutoff-ms(prior.date)<=7*DAY&&!rows.some(r=>r.date>prior.date&&r.breakBefore===true);
+  const span=prior?rows.filter(r=>r.date>=prior.date):[];
+  const exact=def.cadence==='주간'?prior&&ms(prior.date)===cutoff:prior&&cutoff-ms(prior.date)<=7*DAY;
+  const valid=exact&&!span.slice(1).some((r,i)=>r.breakBefore===true||def.cadence==='주간'&&ms(r.date)-ms(span[i].date)>10*DAY);
   const amount=valid?latest.value-prior.value:null;
   return {weeks,asOf:latest.date,baseline:valid?prior.date:null,amount,percent:valid&&prior.value>0?amount/prior.value*100:null};
  });

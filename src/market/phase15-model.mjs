@@ -35,6 +35,22 @@ export function changeBetween(kind,first,last){
  if(kind==='balance')return {value:delta,unit:'금액',percent:first>0?delta/first*100:null};
  return null; // flow / ranges / composite require their own definitions, not price returns.
 }
+// Calendar-month identity, not arbitrary day tolerance. Projection only: do not alter saved observations.
+const monthOrdinal=d=>Number(d.slice(0,4))*12+Number(d.slice(5,7))-1;
+function monthlyPeriodView(def,rows,p,latest,start){
+ const monthStart=monthOrdinal(start),end=monthOrdinal(latest.date),seen=new Set();
+ if(rows.some((r,i)=>!validDay(r.date)||!Number.isFinite(r.value)||i&&r.date<=rows[i-1].date))return {latest:null,points:[],change:null,status:'월별 관측 좌표 확인 대기'};
+ for(const r of rows){const key=monthOrdinal(r.date);if(seen.has(key))return {latest:null,points:[],change:null,status:'동일 기준월 판본 확인 대기'};seen.add(key);}
+ const points=rows.filter(r=>monthOrdinal(r.date)>=monthStart).map((r,i,selected)=>({...r,breakBefore:r.breakBefore===true||i>0&&monthOrdinal(r.date)!==monthOrdinal(selected[i-1].date)+1}));
+ const first=points[0];
+ if(!first||monthOrdinal(first.date)!==monthStart||first.date===latest.date)return {latest,points,change:null,status:'정확한 기간 시작 기준월 부족'};
+ if(points.length!==end-monthStart+1||points.slice(1).some(r=>r.breakBefore))return {latest,points,baseline:first.date,change:null,status:'기간 중 월별 관측 공백'};
+ const change=changeBetween(def.kind,first.value,latest.value);
+ return {latest,points,baseline:first.date,change,status:change?'조회 가능':'변화 산식 확인 대기'};
+}
+// Weekly source has an explicit weekly cadence; a >10-day interval is not a continuous week.
+// For an exact 1-week comparison allow only the seven actual days (existing H.4.1 Wednesdays).
+function weeklyProjection(points){return points.map((r,i)=>({...r,breakBefore:r.breakBefore===true||i>0&&dateMs(r.date)-dateMs(points[i-1].date)>10*DAY}));}
 export function periodView(def,rows,p){
  if(def.kind==='range'||def.kind==='multi')return structuredPeriodView(def,rows,p,{calendarStart,supportsPeriod});
  const latest=rows.at(-1)||null;
@@ -43,13 +59,16 @@ export function periodView(def,rows,p){
  if(!validDay(latest.date))throw Error('관측일 오류');
  if(rows.length<2)return {latest,points:[latest],change:null,status:'관측점 부족'};
  const start=calendarStart(latest.date,p);
+ if(def.cadence==='월간')return monthlyPeriodView(def,rows,p,latest,start);
  // 일간은 직전 관측(거래일), 그 외는 달력 경계 이전의 가장 가까운 관측.
  const tolerance={'일간':7,'주간':10,'월간':40,'분기':110,'비정기':0}[def.cadence];
  const first=p==='1d'?rows.at(-2):rows.findLast(r=>r.date<=start);
  const beyond=first&&(p==='1d'?dateMs(latest.date)-dateMs(first.date):dateMs(start)-dateMs(first.date))>tolerance*DAY;
- const actual=rows.filter(r=>r.date>=start);
- if(!first||beyond||first.date===latest.date)return {latest,points:actual,change:null,status:'기간 시작 관측값 부족'};
- const points=rows.filter(r=>r.date>=first.date);
+ const select=from=>{const selected=rows.filter(r=>r.date>=from);return def.cadence==='주간'?weeklyProjection(selected):selected;};
+ const actual=select(start);
+ const weeklyMismatch=def.cadence==='주간'&&p==='1w'&&first?.date!==start;
+ if(!first||beyond||weeklyMismatch||first.date===latest.date)return {latest,points:actual,change:null,status:'기간 시작 관측값 부족'};
+ const points=select(first.date);
  // A documented interior gap is not silently bridged or compared as a complete period.
  if(points.slice(1).some(r=>r.breakBefore===true))return {latest,points,baseline:first.date,change:null,status:'기간 중 관측 공백'};
  return {latest,points,baseline:first.date,change:changeBetween(def.kind,first.value,latest.value),status:'조회 가능'};

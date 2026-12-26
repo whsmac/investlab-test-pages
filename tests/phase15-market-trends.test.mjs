@@ -73,3 +73,23 @@ test('market page links only own UI; no duplicated legacy tiles or acquisition p
  assert.equal((page.match(/id="indicatorPeriod"/g)||[]).length,1);assert.doesNotMatch(page,/src="[^"]*phase2/);
  assert.match(ui,/MARKET_SECTORS/);assert.doesNotMatch(ui,/\bfetch\s*\(/);assert.doesNotMatch(ui,/localStorage|sessionStorage|supabase/i);
 });
+
+test('monthly global periods use exact calendar month, preserve month-end labels and break graph on missing interior month',()=>{
+ const def=byId.get('m2'),rows=[day('2026-09-30',100),day('2026-10-31',110),day('2026-11-30',120)];
+ const v=periodView(def,rows,'1m');assert.equal(v.baseline,'2026-10-31');assert.equal(v.change.value,10);
+ const missing=periodView(def,[rows[0],rows[2]],'1m');
+ assert.equal(missing.change,null);assert.equal(missing.status,'정확한 기간 시작 기준월 부족');
+ const six=Array.from({length:7},(_,i)=>day(new Date(Date.UTC(2026,4+i,1)).toISOString().slice(0,10),100+i));
+ const gap=periodView(def,six.filter((_,i)=>i!==3),'6m');
+ assert.equal(gap.change,null);assert.equal(gap.status,'기간 중 월별 관측 공백');
+ assert.equal(gap.points.find(r=>r.date==='2026-09-01').breakBefore,true);
+ assert.equal(six[4].breakBefore,undefined);
+ assert.equal(periodView(def,[...rows.slice(0,2),day('2026-11-01',119),rows[2]],'1m').latest,null);
+});
+test('weekly observations: exact 7-day base for one week and no bridging missing weekly observations',()=>{
+ const def=byId.get('fed_assets'),rows=[day('2026-11-25',100),day('2026-12-02',110),day('2026-12-09',120),day('2026-12-16',130),day('2026-12-23',140)];
+ assert.equal(periodView(def,rows,'1w').change.value,10);
+ assert.equal(periodView(def,rows.filter(r=>r.date!=='2026-12-16'),'1w').change,null);
+ const gap=periodView(def,rows.filter(r=>r.date!=='2026-12-09'),'1m');
+ assert.equal(gap.change,null);assert.equal(gap.points.find(r=>r.date==='2026-12-16').breakBefore,true);
+});

@@ -23,7 +23,12 @@ test('group heatmap uses only direction, never converts bp into percent or color
  assert.equal(Object.keys(tile).length,48);assert.equal(tile.sp500.direction,'up');assert.equal(tile.us10y.change.unit,'bp');assert.equal(tile.nasdaq100.direction,'unknown');assert.equal(tile.vix.change,null);
 });
 test('4/13/52 week balance comparisons use true observation date and preserve missing baseline',()=>{
- const r=balanceWindows(byId.get('fed_assets'),values(['2025-12-24',100],['2026-09-23',150],['2026-11-25',180],['2026-12-23',200]));
+ const rows=Array.from({length:53},(_,i)=>({date:new Date(Date.UTC(2025,11,24+i*7)).toISOString().slice(0,10),value:100+i}));
+ const overrides={'2026-09-23':150,'2026-11-25':180,'2026-12-23':200};
+ for(const r of rows)r.value=overrides[r.date]??r.value;
+ const r=balanceWindows(byId.get('fed_assets'),rows);
+ assert.equal(balanceWindows(byId.get('fed_assets'),rows.filter(r=>r.date!=='2026-12-09'))[0].amount,null);
+ assert.equal(balanceWindows(byId.get('fed_assets'),rows.filter(r=>r.date!=='2026-11-25'))[0].amount,null);
  assert.deepEqual(r.map(x=>x.baseline),['2026-11-25','2026-09-23','2025-12-24']);assert.deepEqual(r.map(x=>x.amount),[20,50,100]);
  assert.equal(balanceWindows(byId.get('fed_assets'),values(['2026-01-01',100],['2026-12-23',200]))[0].amount,null);
  assert.deepEqual(balanceWindows(byId.get('m2'),values(['2026-12-01',200])),[]);
