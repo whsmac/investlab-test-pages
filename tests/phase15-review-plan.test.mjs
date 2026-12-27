@@ -129,3 +129,11 @@ test('device/account readiness checklist provides blank future evidence, not a l
  assert.equal(p.personalAccountVerificationHold,13);assert.equal(p.realEnvironmentVerificationHold,59);assert.equal(p.comparisonFields,354);
  assert.match(markdownPlan(p),/실제 사용환경·계정 준비 체크/);assert.match(markdownPlan(p),/로그아웃·계정 변경/);
 });
+test('four issuer holdings candidates are separate from thirty indicator collection holds and never activated',()=>{
+ const p=reviewPlan(ledger),etfs=p.items.filter(i=>i.etfSourceReview);
+ assert.equal(p.sourceReviewCount,30);assert.equal(p.etfSourceReviewCount,4);
+ assert.deepEqual(etfs.map(x=>x.etfSourceReview.ticker).sort(),['DIA','QQQ','SOXX','SPY']);
+ for(const x of etfs){const e=x.etfSourceReview;assert.equal(e.status,'hold');assert.equal(e.checkedOn,'2026-12-27');assert.ok(e.url.startsWith('https://')&&e.terms.startsWith('https://'));assert.match(e.historyRestriction,/일간\/오늘 구성/);assert.equal(x.sourceReview,null);assert.equal(x.sideBySide.review,'미실시');}
+ assert.match(markdownPlan(p),/ETF 원천 후보 검토 2026-12-27/);
+ assert.equal(p.realEnvironmentVerificationHold,59);assert.equal(p.officialCollectionHold,30);
+});

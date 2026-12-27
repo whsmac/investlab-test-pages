@@ -50,3 +50,15 @@
 - [검토표 생성기](../tools/phase15-review-plan.mjs)에서 node tools/phase15-review-plan.mjs --json 또는 markdown 출력(로컬만). 59개 × 6 기준 = 354 미실시 칸, 30개 출처 검토와 12개 공통 준비 체크, 개인 계정 13개/실환경 59개 기존 보류. 신규 원천 검토 메타데이터는 수용 증거로 자동 전환하지 않는다.
 - 실제 트래커 원본의 접힌 상세, Mac/Windows/iPad/iPhone, 실계정 본인/비인증/타인 차단·해제 및 복원은 Hansuk이 실제 실행 가능 시에만 별도 확인한다. 자격증명·실제 개인 값·식별자·캡처는 GitHub/공유 기록 금지. 기존 저장 증거를 사용자 RLS로 대신하지 않는다.
 - 본 작업의 수용 기준은 기존 확정 체크리스트와 동일. 신규 수집/DB 쓰기/자동수집 범위 확대/운영배포/2.5 개발/main/실발송 없음.
+
+## 추가: 4개 ETF 히트맵(47개 지표의 30개 보류와 별도) 및 연준 브리핑
+2026-12-27 KST 공식 운용사 페이지/약관 확인. 새 holdings CSV/XLSX/ZIP·SEC filing·RSS 호출/저장 없음. 검색 결과의 부수 보유종목/비중을 사용하거나 저장하지 않는다.
+| 히트맵 | 공식 후보 | 권리·정확 기준 |
+|---|---|---|
+| SPY | [State Street SPY](https://www.ssga.com/us/en/individual/etfs/state-street-spdr-sp-500-etf-trust-spy?tab=overview) 일별 전체 펀드 holdings | [State Street 약관](https://www.ssga.com/us/en/footer/terms-and-conditions) 개인 출력·제한적 복제 예외를 자동수집·DB·파생 표시 허가로 보지 않음. Index holdings와 fund holdings 분리 |
+| DIA | [State Street DIA](https://www.ssga.com/us/en/individual/etfs/state-street-spdr-dow-jones-industrial-average-etf-trust-dia) 일별 전체 펀드 holdings | 동일 약관; DJIA 지수 구성과 펀드의 실제 보유/비중 구분 |
+| QQQ | [Invesco QQQ](https://www.invesco.com/qqq-etf/en/about.html?gclsrc=3p.ds) as-of/holdings/allocations | [Invesco 약관](https://www.invesco.com/us/en/resources/terms-of-use.html) data-mining/robots/extraction 및 파생 사용 제한; 별도 허용 근거 확인 |
+| SOXX | [iShares SOXX](https://www.ishares.com/us/products/239705/ishares-semiconductor-etf-soxx) holdings CSV 및 as-of | [BlackRock 일반 약관](https://www.blackrock.com/corporate/compliance/terms-and-conditions) 개인 비상업 다운로드 조건과 파생/공개 이용 제한; 구체 상품/지역·제3자 권리 및 자동 저장 허용 확인 필요 |
+- [SEC Form N-PORT 자료 설명](https://www.sec.gov/data-research/sec-markets-data/form-n-port-data-sets)·[명세](https://www.sec.gov/files/nport_readme.pdf) 월별 포트폴리오, 분기 단위 dataset 공개, 원래 제출/수정판 별도. [SEC ETF website disclosure guidance](https://www.sec.gov/about/divisions-offices/division-investment-management/accounting-disclosure-information/adi-2025-15-website-posting-requirements) 적용 대상의 전 영업일 마감 보유공시 원칙(모든 ETF/UIT에 동일 적용한다고 가정 금지). N-PORT는 허용된 정확 월별 보관판을 검토할 후보일 뿐 오늘/일별 holdings·종가·과거 구성 대체 금지. 새 경로·파일 다운로드/권리 승인 없음.
+- 연결 준비: 정확 ETF/클래스, 펀드의 실제 as-of/공표일/수집시각, 종목별 ID/비중 및 비주식/미확인 잔여 구분, 사용권과 기존 종가 동일 거래일·판본 확인. 구성 변경과 원천 부족 시 과거 구성 추정 또는 무근거 100% 정규화 금지. [기존 ETF archive view](../src/market/phase15-etf-history.mjs)와 [로컬 검토표의 후보 메타데이터](../tools/phase15-etf-source-review.mjs) 연계만, route 없음.
+- 연준 브리핑: [Federal Reserve Board RSS 공식 목록](https://www.federalreserve.gov/feeds/feeds.htm), [press releases](https://www.federalreserve.gov/newsevents/pressreleases.htm), [disclaimer](https://www.federalreserve.gov/disclaimer.htm) 공식 대상 범주/권리 참고. 트래커의 브리핑 범위(정책발표/연설/기타·발표 원문 vs 요약·날짜)를 확인 전 신규 RSS 수집/정기작업 추가하지 않음. 실제 공식 원문 저자/제3자 자료 여부와 권리 확인 및 기존 원문/이미 승인된 저장 경로 우선. 전날 시장 요약 역시 트래커 원문 대조 전 기존 공용 요약 부분만 유지.
