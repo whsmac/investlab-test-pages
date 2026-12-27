@@ -54,3 +54,66 @@ test('recurring BLS corrected observation selects later edition but refuses undo
  assert.equal(projected.rows.at(-1).value,120);assert.equal(projected.rows.length,14);assert.ok(projected.analysisNotes.some(n=>n.includes('정정판 1건')));
  const broken=structuredClone(revised);broken.d.payload.supersedes=[];await assert.rejects(run('cpi_core',[original,sa,broken],{today:new Date('2026-12-29')}));
 });
+
+test('before 09:00 KST a verified later edition is visible, but future UTC timestamps and stale/extra supersedes are rejected',async()=>{
+ const original=fixture('cpi_core','NSA',[['2026-10','100',[]],['2026-11','103',[]]]);
+ const sa=fixture('cpi_core','SA',[['2026-10','200',[]],['2026-11','206',[]]]);
+ // Legacy null timestamps are possible in the read/runner contract. The actual initial BLS receipts have collection time.
+ original.k.collectedAt=null;original.d.payload.collectedAt=null;
+ original.k.publishedOn='2026-12-10';original.d.payload.sourcePublishedOn='2026-12-10';
+ const revised=fixture('cpi_core','NSA',[['2026-10','101',[]]]);
+ Object.assign(revised.k,{key:'synthetic-revision-early-kst',recurring:true,retrievedOn:'2027-01-14',releaseId:'2027-01-13',collectedAt:'2027-01-13T22:00:00Z',publishedOn:'2027-01-13'});
+ revised.d.document_key=revised.k.key;
+ Object.assign(revised.d.payload,{approval:'HANSUK_PHASE15_TRACKER_RECURRING_20261227',retrievedOn:revised.k.retrievedOn,releaseId:revised.k.releaseId,collectedAt:revised.k.collectedAt,sourcePublishedOn:revised.k.publishedOn,supersedes:[['2026-10',original.k.key]]});
+ const asOf=new Date('2027-01-13T22:30:00Z'); // 2027-01-14 07:30 KST
+ const projected=await run('cpi_core',[original,sa,revised],{today:asOf});
+ assert.equal(projected.rows[0].value,101);
+ assert.equal(projected.lastAsOf,'2026-11');assert.equal(projected.collectedAt,null);
+ assert.equal(projected.lastSuccessAt,'2027-01-13T22:00:00.000Z');
+ await assert.rejects(run('cpi_core',[original,sa,revised],{today:new Date('2027-01-13T21:59:00Z')}));
+ for(const fn of [
+   x=>{x.k.publishedOn='2026-12-10';x.d.payload.sourcePublishedOn=x.k.publishedOn;},
+   x=>x.d.payload.supersedes.push(['2026-09',original.k.key]),
+   x=>x.d.payload.supersedes.push(['2026-10',original.k.key])
+ ]){const bad=structuredClone(revised);fn(bad);await assert.rejects(run('cpi_core',[original,sa,bad],{today:asOf}));}
+});
+
+test('new official missing month is labeled by the actual month, not the historic October 2025',async()=>{
+ const nsa=fixture('ppi_headline','NSA',[['2026-09','100',[]],['2026-10',null,[{code:'X',text:'missing'}]],['2026-11','101',[]]]);
+ const sa=fixture('ppi_headline','SA',[['2026-09','120',[]],['2026-10','121',[]],['2026-11','122',[]]]);
+ const r=await run('ppi_headline',[nsa,sa]);assert.match(r.analysisNotes.join(' '),/원천 결측 기준월 2026-10/);assert.doesNotMatch(r.analysisNotes.join(' '),/2025-10/);assert.equal(r.missing,1);
+});
+
+test('later missing receipt preserves the verified revision prefix; foreign/invalid results never cross the owner boundary',async()=>{
+ const {readOfficialReceiptArchive}=await import('../src/market/phase15-private-archive.mjs');
+ const original=fixture('cpi_core','NSA',[['2026-10','100',[]],['2026-11','103',[]]]);
+ const sa=fixture('cpi_core','SA',[['2026-10','200',[]],['2026-11','206',[]]]);
+ function revision(name,v,date,published,previous){
+  const x=fixture('cpi_core','NSA',[[date,String(v),[]]]);
+  Object.assign(x.k,{key:name,recurring:true,retrievedOn:published,releaseId:published,collectedAt:published+'T01:00:00Z',publishedOn:published});
+  x.d.document_key=name;
+  Object.assign(x.d.payload,{approval:'HANSUK_PHASE15_TRACKER_RECURRING_20261227',retrievedOn:x.k.retrievedOn,releaseId:x.k.releaseId,collectedAt:x.k.collectedAt,sourcePublishedOn:published,supersedes:[[date,previous.k.key]]});
+  return x;
+ }
+ const first=revision('fixture-first',101,'2026-10','2027-01-13',original);
+ const second=revision('fixture-second',102,'2026-10','2027-02-12',first);
+ const third=revision('fixture-third',104,'2026-10','2027-03-12',second);
+ const fixtures=[third,original,second,sa,first],calls=[];
+ let current=true;
+ function client({omit,foreign,fail,cancel}={}){
+  return {from(table){assert.equal(table,'investlab_phase2_documents');let requested=[];
+   const q={select(){return q;},eq(k,v){assert.equal(v,k==='user_id'?ownerId:'research_reference');return q;},in(k,keys){assert.equal(k,'document_key');requested=keys;calls.push(keys);return q;},
+    async limit(n){assert.equal(n,requested.length+1);if(cancel&&requested.includes(first.k.key)){current=false;return {data:[]};}if(fail&&requested.includes(first.k.key))return {error:'mock'};
+     return {data:fixtures.filter(x=>requested.includes(x.k.key)&&x.k.key!==omit).map(x=>x.k.key===foreign?{...x.d,user_id:'different-owner'}:x.d)};}
+   };return q;}};
+ }
+ const opts={ownerId,today:new Date('2027-03-15T00:00:00Z'),manifest:fixtures.map(x=>x.k),isCurrent:()=>current};
+ const all=await readOfficialReceiptArchive(client(),'cpi_core',opts);assert.equal(all.rows[0].value,104);
+ const partial=await readOfficialReceiptArchive(client({omit:second.k.key}),'cpi_core',opts);
+ assert.equal(partial.rows[0].value,101);assert.equal(partial.status,'부분 자료');assert.equal(partial.archiveCoverage.officialRestored,3);assert.match(partial.detail,/최신 확인 아님/);
+ for(const opts2 of [{foreign:second.k.key},{fail:true}]){
+  const old=await readOfficialReceiptArchive(client(opts2),'cpi_core',opts);assert.equal(old.rows[0].value,100);assert.equal(old.archiveCoverage.officialRestored,2);
+ }
+ await assert.rejects(readOfficialReceiptArchive(client({cancel:true}),'cpi_core',opts));
+ assert.ok(calls.every(keys=>keys.length<=20&&keys.every(k=>fixtures.some(x=>x.k.key===k))));
+});

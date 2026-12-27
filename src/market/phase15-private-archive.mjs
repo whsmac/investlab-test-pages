@@ -62,6 +62,48 @@ export function projectPrivateArchive(id,docs,{ownerId,today=new Date(),allowMis
  return {...def,rows,private:true,datePrecision:'day',status:partial?'부분 자료':delayed?'지연':'정상',detail,archiveCoverage:{complete:!partial,expected:expected.length,restored:seen.size,missing:missingPartitions},lastAsOf:latest.date,version:latest.version,sourcePublishedOn:null,collectedAt:latest.collectedAt,lastSuccessAt:null,estimated:false,modelEligible:false,missing,gapCount,
   binding:{route:'private-research-reference-existing',source:latest.source,sourceUrl:latest.sourceUrl}};
 }
+// Exact immutable receipts, bounded requests. A missing/invalid later batch must not erase
+// independently verified earlier editions. Stop at the first missing dependency; never
+// skip a revision chain link or display unverified newer observations.
+export async function readOfficialReceiptArchive(client,id,{ownerId,today,isCurrent=()=>true,base=null,publicPolicy=null,manifest}={}){
+ check(client&&typeof ownerId==='string'&&ownerId&&Array.isArray(manifest)&&manifest.length&&isCurrent());
+ const allKeys=manifest.filter(k=>k.id===id),keys=allKeys.map(k=>k.key);
+ check(allKeys.length===manifest.length&&new Set(keys).size===keys.length&&keys.every(k=>typeof k==='string'&&k.length>0));
+ const originals=allKeys.filter(k=>!k.recurring);
+ const future=allKeys.filter(k=>k.recurring).sort((a,b)=>Date.parse(a.collectedAt)-Date.parse(b.collectedAt)||a.key.localeCompare(b.key));
+ const stable=originals.length?originals:future.splice(0,1);
+ const received=[],verified=[];let item=null;
+ async function exactBatch(part){
+  check(isCurrent());
+  const requested=part.map(k=>k.key);
+  const {data,error}=await client.from('investlab_phase2_documents').select('user_id,module,document_key,revision,payload').eq('user_id',ownerId).eq('module','research_reference').in('document_key',requested).limit(requested.length+1);
+  check(!error&&isCurrent()&&Array.isArray(data)&&data.length<=requested.length&&new Set(data.map(d=>d?.document_key)).size===data.length&&data.every(d=>requested.includes(d?.document_key)&&d.user_id===ownerId&&d.module==='research_reference'));
+  const byKey=new Map(data.map(d=>[d.document_key,d]));
+  return part.map(k=>byKey.get(k.key)||null);
+ }
+ async function verify(part,docs){
+  const candidate=await projectOfficialGap(id,[...received,...docs],{ownerId,today,base,publicPolicy,manifest:[...verified,...part]});
+  check(isCurrent());received.push(...docs);verified.push(...part);item=candidate;
+ }
+ try{
+  // Initial BLS NSA/SA and old multi-partition sets are one required baseline.
+  const initial=[];
+  for(let i=0;i<stable.length;i+=20){const part=stable.slice(i,i+20),docs=await exactBatch(part);check(docs.every(Boolean));initial.push(...docs);}
+  await verify(stable,initial);
+  for(let i=0;i<future.length;i+=20){
+   const part=future.slice(i,i+20),docs=await exactBatch(part),gap=docs.indexOf(null);
+   if(gap<0)await verify(part,docs);
+   else{
+    if(gap)await verify(part.slice(0,gap),docs.slice(0,gap));
+    throw fail();
+   }
+  }
+  return item;
+ }catch{
+  check(isCurrent());const fallback=item||base;check(fallback);
+  return {...fallback,status:'부분 자료',detail:fallback.detail+' · 추가 보관판 미복원 '+(allKeys.length-verified.length)+'/'+allKeys.length+' · 마지막 검증된 복원본(최신 확인 아님)',archiveCoverage:{...fallback.archiveCoverage,complete:false,officialExpected:allKeys.length,officialRestored:verified.length}};
+ }
+}
 // Only the fixed 12 identities, no broad document scan. Each indicator failure is isolated;
 // no part may escape if actor/consent/cancellation changes at the final boundary.
 export async function readPrivateArchive(client,{isCurrent=()=>true,consent=false,today=new Date(),includeM2=false,includeOfficial=false,publicPolicy=null}={}){
@@ -78,14 +120,12 @@ export async function readPrivateArchive(client,{isCurrent=()=>true,consent=fals
   }catch{check(isCurrent());failed.push(id);}
  }
  if(includeOfficial)for(const id of RECURRING_PRIVATE_IDS){
-  check(isCurrent());const manifest=[...OFFICIAL_GAP_KEYS,...RECURRING_RECEIPTS].filter(k=>k.id===id),keys=manifest.map(k=>k.key);
+  check(isCurrent());const manifest=[...OFFICIAL_GAP_KEYS,...RECURRING_RECEIPTS].filter(k=>k.id===id);
   try{
-   check(new Set(keys).size===keys.length);const all=[],base=items.get(id);const originals=manifest.filter(k=>!k.recurring);const stable=originals.length?originals:manifest.slice(0,1);const originalKeys=stable.map(k=>k.key),futureKeys=manifest.filter(k=>!originalKeys.includes(k.key)).map(k=>k.key);
-   for(const batch of [originalKeys,futureKeys]){for(let i=0;i<batch.length;i+=20){check(isCurrent());const part=batch.slice(i,i+20);const {data,error}=await client.from('investlab_phase2_documents').select('user_id,module,document_key,revision,payload').eq('user_id',owner).eq('module','research_reference').in('document_key',part).limit(part.length+1);check(!error&&isCurrent()&&Array.isArray(data)&&data.length===part.length);all.push(...data);}
-   if(batch===originalKeys&&originalKeys.length&&futureKeys.length){const original=await projectOfficialGap(id,all,{ownerId:owner,today,base,publicPolicy,manifest:stable});check(isCurrent());items.set(id,original);}}
-   const item=await projectOfficialGap(id,all,{ownerId:owner,today,base,publicPolicy,manifest});check(isCurrent());items.set(id,item);
+   const item=await readOfficialReceiptArchive(client,id,{ownerId:owner,today,isCurrent,base:items.get(id),publicPolicy,manifest});check(isCurrent());items.set(id,item);
    const failedIndex=failed.indexOf(id);if(failedIndex>=0)failed.splice(failedIndex,1);
-  }catch{check(isCurrent());if(items.has(id)){const old=items.get(id);items.set(id,{...old,status:'부분 자료',detail:old.detail+' · 추가 보관판 미복원',archiveCoverage:{...old.archiveCoverage,complete:false}});}else if(!failed.includes(id))failed.push(id);}
+  }catch{check(isCurrent());if(!failed.includes(id))failed.push(id);}
+
  }
  const after=await client.auth.getUser();check(!after.error&&validUser(after.data?.user)&&after.data.user.id===owner&&isCurrent());
  return {items,failed,partial:[...items].filter(([,item])=>item.archiveCoverage?.complete===false).map(([id])=>id)};
