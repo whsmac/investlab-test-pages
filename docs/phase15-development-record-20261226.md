@@ -697,3 +697,7 @@
 
 - B92 [2eafc01](https://github.com/whsmac/investlab-test-pages/commit/2eafc0128617e5909de9d2924b7e6865694d59c4) 실제 branch 반영 확인. 기존 단일 task 조회에서 active true, next 12/28 07:30 KST 그대로, run scheduled_for 12/28 07:30 KST, recorded_status in_progress, started_at 12/28 07:21:01.987 KST, completed_at null. 예약 시각 전에 준비/실행 시작 상태가 보고되나 실제 데이터 입수·결과시각 증거 없음. 실행 중이므로 task 본문·스케줄·상태 수정 요청 일체 미실행(새 예약/강제 실행 0). 기존 task가 최신 branch 읽도록 이미 지시되어 있음.
 - [감사 모듈](../src/market/phase15-scheduled-audit.mjs) 시간 경계 강화: earlySchedulerStart 별도 표기, 증거 인정 창은 max(실제 시작, 예정 07:30). 예정 전 in_progress는 waiting-for-time-gate이고 예정 전 종료는 completed-before-time-gate(저장 판정 없음), 조기 시작이 있는 예정 후 종료는 attention. B92 07:21 개인 저장/07:23 수동 기록이 조기 시작 창에 겹쳐도 07:30 예약 결과 증거로 분류되지 않음. 이전 수동판·신규 날짜 미확인 메모 별도. 새 합성 회귀 1개 포함 전체 209/209 실패 0. 실제 실행·DB 신규 자동 결과 확인은 07:30 이후 실제 완료 증거가 있을 때만. 47/47 카드 값/메모, 기준일 확인 46/47, 17 직접 정기 원천 보류, 59/59 등록·실계정 44·실환경 59·실수용 0/59 유지. 2.5/TEST/main/실발송/권한·자격증명·비용·공유 변경 없음.
+
+## 배치 94 · NDX 2027 전망 전달값 보강 출처 확인 (2026-12-28 KST)
+
+- B93 [6cc07bc](https://github.com/whsmac/investlab-test-pages/commit/6cc07bcd633033e398451b647ed78699f579f29f). 12/28 별도 독립 [Longbridge 보도](https://longbridge.com/en/news/308283438)에서 12/4 기준 NDX CY2027 sell-side EPS 컨센서스 수치가 Muse 전달값과 일치(일회성 비영업 손익 제외 정의). ChartRow TTM 원문과 동일 출처/판본이 아니고 순이익률 근거는 아님. 기존 전달값·기존 원천 미확정 기준일·DB 문서 덮어쓰기/중복값 저장 없음. 카드에 별도 보강 기준일·정의·링크 추가(기존 private fact 해시/원천 기록 그대로). 독립 확인된 전망 근거이며 공식 tracker parity 또는 마진 확보로 세지 않음. 예약 시각/실행 횟수·진행 중인 예약 본문 변경 없이 유지.
