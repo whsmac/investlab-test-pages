@@ -102,3 +102,6 @@ Farside [원표](https://farside.co.uk/BTC/) 12/24 미국 현물 BTC ETF 일별 
 
 ### B72 (2026-12-27) · CDX 독립 집계/다른 후보 검토
 [irates.today Credit](https://irates.today/credit.html)와 [About/Downloads](https://irates.today/about.html): 공개 DTCC CFTC Part 43 거래 derived aggregates, 출처 표기 이용 허용. 실제 동적 화면 12/24 최신 관측: IG 5Y traded spread 중앙값 51건, HY 5Y 103건 가격 기반 등가 스프레드(두 지표 bp), 12/25 무거래. 각 1행 실제 개인 append와 독립 재조회 성공. HY 가격 포인트와 모델 등가 spread 별도; 공식 S&P DJI 원표 및 형님 기준선과 혼합 금지. source JSON derived series는 존재, 별도 역사 parser/정정판/roll 계약을 검증하기 전 대량 저장이나 공식 직접 정기 전환 금지. [S&P DJI 방법론](https://www.spglobal.com/spdji/en/documents/methodologies/sp-cdx-hy-ig-index-rules.pdf) 및 직접 이용권 미확인 그대로. 기존 CME NQ 정산가/last trade 구분 및 [Velocity 보고 후보](https://velocityfinancialbrokers.com/research/weekly/2026-12-26-weekly-market-report.pdf) private circulation, [ZX Capital 앱/정기 이용 허가 조건](https://zxcapitalgroup.com/license.html) 때문에 신규 값 보관 없음. 13 미수집, 직접 정기 원천 23 보류.
+
+### B75 · CDX 공개 집계 역사판 실제 연결
+[공개 집계 JSON](https://irates.today/cds_series.json) [출처 표기 이용권](https://irates.today/about.html) [방법론](https://irates.today/credit.html) 확인일 2026-12-27. IG/HY 각각 574 이전 실제 관측(2024-09-03~2026-12-23) 개인 저장·독립 exact readback, 기존 12/24 관측 포함 각 575. 동일 source/series/단위 정의, 독립 집계 historical archive 및 화면 반올림 관측 분리, 만기 roll/무자료 공백 유지. 형님 동일 정의 또는 S&P DJI 원표 라이선스로 확대하지 않음.

@@ -5,6 +5,8 @@ export const IRATES_CDX_SOURCE='https://irates.today/cds_series.json';
 export const IRATES_CDX_RIGHTS='https://irates.today/about.html';
 export const IRATES_CDX_METHOD='https://irates.today/credit.html';
 export const IRATES_CDX_PROVIDER='Open-Sourced Rates Observatory, irates.today';
+export const IRATES_CDX_ARCHIVE_NOTICE='공개 DTCC 미국 SDR 5년 거래 독립 집계 · IG 거래 spread 중앙값/HY 모델 등가 spread · bp · 계약 만기 전환/무관측 공백 · 최신 별도 화면 보도값(반올림)과 구분 · 출처 표기 조건 이용';
+export const IRATES_CDX_ARCHIVE_BASIS='Open-Sourced Rates Observatory About/Downloads derived series 출처 표기 허용; 2026-12-27 확인. CDS JSON idx CDX.NA.IG/HY 5y bp/exp/n/model, 최초 관측 2024-09-03. 기존 2026-12-24 화면 관측 전의 실제 누락 행만 보존.';
 export const IRATES_CDX_FIELDS=Object.freeze(['observationDate','spreadBp','expiration','printCount','quoteModel']);
 export const IRATES_CDX_KEYS=Object.freeze({cdx_ig:Object.freeze({family:'CDX.NA.IG',model:'field'}),cdx_hy:Object.freeze({family:'CDX.NA.HY',model:'price'})});
 const fail=()=>{throw Error('CDX 공개 집계 원천 정의/판본 확인 실패');};

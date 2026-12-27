@@ -159,3 +159,6 @@ B72 HEAD 7cff3d9를 기존 단일 예약 본문에 추가, 실제 별도 조회�
 
 ### B74 · CDX 공개 이력 preflight
 irates.today/cds_series.json 602 날짜 키 및 metadata 3종 실제 구조, 각 575 유효 관측·12/24 이전 574 누락 후보/만기 전환 5·26 무관측(각각), 기존 anchor 반올림 일치 확인. 기존 12/24 보존값 중복 저장 금지. parse-phase15-irates-cdx.mjs 오프라인 preflight만 준비, 원천 파일/값의 실제 archive append/reader 연결 및 정기 수집 계약은 다음 구현에서 검증. 기존 07:30 task는 B73 일일 웹 확인 계약 그대로.
+
+### B75 · CDX 공개 이력 실제 보관
+12/27 브라우저에서 확인한 허용 공개 source JSON 602 날짜에서 필요한 두 series fields만 작업공간 전달 및 parser 실행. 12/24 이전 각각 574행 실제 개인 append/독립 exact readback. 기존 마지막 화면 관측 12/24 유지, 각 575행 공통 읽기, 3년 이전 공백 및 만기 전환/휴장/정의 변경 가드. 기존 일일 웹 확인 후 same provider/series 정의 새 관측일만 append, 과거 574행 재수집/동일 anchor 재저장 금지. 직접 정기 원표 활성화 아님. B75 실제 app 보관 payload 합성 조회 1/1·표적 18/18.

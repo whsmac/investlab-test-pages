@@ -237,3 +237,26 @@ test('individually reviewed follow-up dates project append-only comparable repor
  await assert.rejects(projectOfficialGap(id,docs,{...opts,curatedFollowups:[]}));
  await assert.rejects(projectOfficialGap(id,[docs[0],{...docs[1],payload:{...v,reportReviewBasis:'unreviewed'}}],opts));
 });
+
+test('CDX licensed prior history uses same private CAS/receipt and retains existing rounded observation, expiry break, exact metadata',async()=>{
+ const {CURATED_REPORTS}=await import('../src/market/phase15-curated-report-policy.mjs');
+ const {CURATED_REPORT_RECEIPTS}=await import('../src/market/phase15-curated-report-receipts.mjs');
+ const {IRATES_CDX_SOURCE}=await import('../src/market/phase15-irates-cdx-policy.mjs');
+ const decode=plan=>JSON.parse(Buffer.from(plan.insertSQL.match(/decode\('([^']+)'/)[1],'base64').toString());
+ const at='2026-12-27T12:00:00Z',now=new Date('2026-12-27T13:00:00Z');
+ for(const [id,model] of [['cdx_ig','field'],['cdx_hy','price']]){
+  const base=CURATED_REPORTS[id],known=CURATED_REPORT_RECEIPTS.filter(k=>k.id===id).map(k=>[k.key,1,k.series,k.variant,hash]);
+  const draft=(rows,url)=>{const p=input(id,'primary',rows,url);return {...p,collectedAt:at,retrievedOn:'2026-12-27',sourceHashKind:'normalized-selected-rows',officialReportConfirmed:false,reportFactConfirmed:true,history:{...p.history,keys:known}};};
+  const a=prepareRecurring(draft([[base.observation,'50']],base.url));
+  const hist=[['2026-12-21','50.5','2031-06-20',10,model],['2026-12-22','51.5','2031-12-20',12,model],['2026-12-23','52.5','2031-12-20',15,model]],p=draft(hist,IRATES_CDX_SOURCE);
+  const plan=prepareRecurring(p);assert.equal(plan.receipt.cdxHistory,true);assert.equal(plan.receipt.count,3);assert.equal(plan.receipt.recurring,false);assert.match(plan.insertSQL,/isolation level serializable/);assert.match(plan.verifySQL,/exact_matches/);
+  const doc=plan=>({user_id:'fixture',module:'research_reference',document_key:plan.receipt.key,revision:1,payload:decode(plan)});
+  const opts={ownerId:'fixture',today:now,manifest:[a.receipt,plan.receipt]},docs=[doc(a),doc(plan)];
+  const item=await projectOfficialGap(id,docs,opts);
+  assert.equal(item.rows.length,4);assert.deepEqual(item.rows.map(x=>x.value),[50.5,51.5,52.5,50]);assert.deepEqual(item.rows.map(x=>x.breakBefore),[false,true,false,true]);assert.equal(item.rows.at(-1).date,base.observation);assert.equal(item.archiveCoverage.complete,false);assert.equal(item.estimated,true);assert.equal(item.modelEligible,false);assert.equal(item.unit,'bp');
+  for(const patch of [{sourceUrl:base.url},{sourceHashKind:'original-response-bytes'},{rows:[...hist,[base.observation,'50','2031-12-20',15,model]]},{rows:[{date:'2026-12-23'}]}])assert.throws(()=>prepareRecurring({...p,...patch}));
+  await assert.rejects(projectOfficialGap(id,[docs[1]],{...opts,manifest:[plan.receipt]}));
+  await assert.rejects(projectOfficialGap(id,[docs[0],{...docs[1],payload:{...docs[1].payload,unit:'price'}}],opts));
+  assert.throws(()=>historySQL(id,'primary','2026-12-21',base.observation));
+ }
+});
