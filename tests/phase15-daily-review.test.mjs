@@ -36,3 +36,8 @@ test('future separately reviewed report retains comparable provider, unit, serie
  for(const patch of [{unit:'USD'},{series:'other'},{provider:'other'},{observation:base.observation},{published:'2026-12-30'},{rightsCheckedOn:'2026-12-27'},{reviewMode:'bulk-scrape'},{url:'https://example.com/?api_key=x'}])assert.throws(()=>curatedEditions('dow',[{...follow,...patch}]));
  assert.equal(curatedReport('dow','2026-12-29',[follow]),null);
 });
+test('12/27 followup preserves initial run, records 46 actual online outcomes and excludes VIX',()=>{
+ const log=DAILY_REVIEW_LOG.slice(0,2),v=dailyReviewView({knownAt:'2026-12-28T00:00:00Z',log});
+ assert.equal(log.length,2);assert.equal(v.checked,46);assert.equal(v.offline,1);assert.equal(v.items.get('m2').outcome,'not-due');assert.equal(v.items.get('fed_assets').outcome,'failed');assert.equal(v.items.get('margin_debt').outcome,'rights-hold');assert.equal(v.items.get('vix').outcome,'offline-only');
+ assert.equal(v.items.get('fed_target_range').observedOn,'2026-12-10');assert.equal(v.items.get('cnn_fear_greed').observedOn,null);
+});
