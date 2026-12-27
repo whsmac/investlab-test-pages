@@ -18,3 +18,23 @@ test('D07 exact metadata only and real account access not implicit',async()=>{
  assert.equal(FED_BRIEF_RECEIPTS.filter(x=>x.collectedAt==='2026-12-27T06:41:16.857Z').length,2);assert.ok(FED_BRIEF_RECEIPTS.every(x=>!('summary' in x)&&!('owner' in x)));
  let calls=0;const r=createBoardBriefReader({getClient:()=>{calls++;throw Error('fixture');}});assert.equal(await r.open(),false);assert.equal(calls,0);assert.equal(await r.open({consent:true}),false);assert.equal(calls,1);assert.deepEqual(r.view().items,[]);
 });
+
+test('D07 briefing reuses already-restored private policy, labels partial and prior sample separately, no fetch',async()=>{
+ const {renderBoardBriefing}=await import('../src/ui/phase15-fed-briefing-ui.mjs');
+ const {Node,descendants}=await import('./helpers/phase15-dom-fixture.mjs');
+ const prior=Object.getOwnPropertyDescriptor(globalThis,'document');
+ Object.defineProperty(globalThis,'document',{value:{createElement:t=>new Node(t)},configurable:true});
+ try{
+  const reader={view:()=>({status:'inactive',items:[],message:'fixture'})};
+  const row={date:'2026-12-10',effectiveDate:'2026-12-10',value:{lower:3,upper:3.25},sourceUrl:'https://www.federalreserve.gov/monetarypolicy/openmarket.htm'};
+  const item={private:true,binding:{route:'private-research-reference-existing'},rows:[row],archiveCoverage:{complete:true},effectiveCoverage:{complete:true},collectedAt:'2026-12-27T00:00:00Z'};
+  const root=new Node('div');renderBoardBriefing(root,reader,item);
+  assert.match(root.textContent,/본인 정책금리 보관본 재사용 · 효력일 2026-12-10/);
+  assert.match(root.textContent,/마지막 복원 변경일 기준/);assert.match(root.textContent,/수집 2026-12-27/);
+  assert.ok(descendants(root).some(n=>n.href===row.sourceUrl));assert.doesNotMatch(root.textContent,/기존 선별 FOMC 정책 표본/);
+  root.replaceChildren();renderBoardBriefing(root,reader,{...item,archiveCoverage:{complete:false}});assert.match(root.textContent,/일부 복원/);
+  root.replaceChildren();renderBoardBriefing(root,reader,{rows:[{...row,date:'2023-07-26',effectiveDate:'2023-07-27',value:{lower:5,upper:5.25}}]});
+  assert.match(root.textContent,/기존 선별 FOMC 정책 표본 재사용 · 발표 2023-07-26/);assert.doesNotMatch(root.textContent,/본인 정책금리 보관본|2026-12-10/);
+  root.replaceChildren();renderBoardBriefing(root,reader,null);assert.doesNotMatch(root.textContent,/목표금리 범위/);
+ }finally{if(prior)Object.defineProperty(globalThis,'document',prior);else delete globalThis.document;}
+});
