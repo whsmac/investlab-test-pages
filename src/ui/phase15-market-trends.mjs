@@ -4,6 +4,8 @@ import {adaptPhase1,loadPhase15,periodView,supportsPeriod} from '../market/phase
 import {MARKET_SECTORS,heatColor} from '../market/market-trends-model.mjs';
 import {balanceWindows,monthlyBalanceWindows} from '../market/phase15-analytics.mjs';
 import {renderCloseBriefing,renderGroupChanges,renderEtfSections,renderSectorComparison} from './phase15-overview-ui.mjs';
+import {createBoardBriefReader} from '../market/phase15-fed-briefing.mjs';
+import {renderBoardBriefing} from './phase15-fed-briefing-ui.mjs';
 import {renderTextSections} from './phase15-editions-ui.mjs';
 import {createWatchlistRead} from '../market/phase15-watchlist-read.mjs';
 import {renderM2History} from './phase15-m2-history-ui.mjs';
@@ -32,6 +34,7 @@ function chart(item,view,{interactive=true}={}){
  return isStructured(item)?structuredChart(item,view):renderScalarChart(item,view,{interactive});
 }
 let period='1m',state={items:adaptPhase1(),trends:null},request=0,privateRequest=0,privateItems=new Map(),m2Selection={},publicPolicyItem=null;
+const boardBriefReader=createBoardBriefReader({getClient:()=>existingM2Client(),onChange:()=>render()});
 const watchReader=createWatchlistRead({getClient:()=>existingM2Client(),onChange:()=>drawWatchReader()});
 function drawWatchReader(){
  const root=$('watchlist');if(!root)return;
@@ -183,6 +186,8 @@ function render(){
  summary.replaceChildren(close,original);
  const briefing=renderCloseBriefing(close,items);
  const sectionViews=renderTextSections({market_summary:original,...Object.fromEntries(['fed_briefing','inventory','glossary'].map(id=>[id,$(id)]))},state.sectionArchive,{selections:editionSelections,onSelect:selectEdition});
+ renderBoardBriefing($('fed_briefing'),boardBriefReader,publicPolicyItem);
+ if(boardBriefReader.view().status==='ready')sectionViews.set('fed_briefing',boardBriefReader.view());
  const contracts=renderContractArchive($('contracts_table'),$('contracts_band'),state.contractArchive,{selection:editionSelections.get('contracts_table'),onSelect:key=>selectEdition('contracts_table',key)});
  sectionViews.set('contracts_table',contracts);sectionViews.set('contracts_band',contracts);
  drawWatchReader();
@@ -229,12 +234,12 @@ $('m2PrivateRead').onclick=async()=>{
  finally{if(id===privateRequest)$('m2PrivateRead').disabled=false;}
 };
 $('m2PrivateClear').onclick=()=>clearPrivateM2();
-window.addEventListener('storage',event=>{if(event.key===null||[AUTH_STORAGE,CONFIG_STORAGE].includes(event.key)){watchReader.clear('연결 상태 변경 · 본인 관심종목 해제');clearPrivateM2('연결 상태 변경 · 본인 자료 해제');}});
-window.addEventListener('pagehide',()=>{watchReader.clear();clearPrivateM2();});
+window.addEventListener('storage',event=>{if(event.key===null||[AUTH_STORAGE,CONFIG_STORAGE].includes(event.key)){watchReader.clear('연결 상태 변경 · 본인 관심종목 해제');boardBriefReader.clear('연결 상태 변경 · 본인 브리핑 해제');clearPrivateM2('연결 상태 변경 · 본인 자료 해제');}});
+window.addEventListener('pagehide',()=>{watchReader.clear();boardBriefReader.clear();clearPrivateM2();});
 // Personal data is current-tab only. Backgrounding cancels even a pending explicit read.
 document.addEventListener?.('visibilitychange',()=>{
  if(document.hidden){
-  watchReader.clear('탭 이탈 · 본인 관심종목 해제');
+  watchReader.clear('탭 이탈 · 본인 관심종목 해제');boardBriefReader.clear('탭 이탈 · 본인 브리핑 해제');
   if(privateItems.size||$('m2PrivateRead').disabled)clearPrivateM2('탭 이탈 · 본인 보관 자료 해제');
  }
 });

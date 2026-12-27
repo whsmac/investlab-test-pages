@@ -1,3 +1,4 @@
+import {FED_BRIEF_RECEIPTS} from './phase15-fed-briefing-receipts.mjs';
 // Read-only status projection. A read can succeed without a proven collection success.
 import {INDICATORS,SECTIONS} from './phase15-registry.mjs';
 import {collectionPlan} from './phase15-recurring-policy.mjs';
@@ -41,7 +42,7 @@ function statusFor(def,item,options){
 }
 const sectionDefaults=Object.freeze({
  market_summary:['부분 구현','기존 종가 요약의 공통 관측일 확인 대기'],
- fed_briefing:['보류','원문·출처·판본 확인 대기'],
+ fed_briefing:['부분 구현','공식 Board 원문 근거 한국어 요약 2건 보관 · 기존 FOMC 표본 재사용 · 본인 실조회/전체 범위 대조 대기'],
  heatmap_spy:['보류','실제 구성 비중·가격·이용조건 대기'],
  heatmap_qqq:['보류','실제 구성 비중·가격·이용조건 대기'],
  heatmap_dia:['보류','실제 구성 비중·가격·이용조건 대기'],
@@ -58,7 +59,8 @@ const sectionDefaults=Object.freeze({
 function sectionMetadata(id,view,knownAt){
  if(!view)return null;
  let row,status,detail;
- if(['market_summary','fed_briefing','inventory','glossary'].includes(id)&&view.status==='보존 원문 조회'&&view.edition?.sectionId===id){
+ if(id==='fed_briefing'&&view.status==='ready'&&view.items?.length){const latest=view.items[0];row={asOf:latest.publishedAt.slice(0,10),collectedAt:latest.collectedAt,version:latest.version};status='부분 구현';detail='본인 공식 Board 요약 읽기 · 선택 자료, 전체 트래커 원문 대조 별도';}
+ else if(['market_summary','fed_briefing','inventory','glossary'].includes(id)&&view.status==='보존 원문 조회'&&view.edition?.sectionId===id){
   row=view.edition;status='보존 원문 조회';detail='보존 원문/판본 조회 · 최신성 및 트래커 대조 별도';
  }else if(['contracts_table','contracts_band'].includes(id)&&view.status==='보존 원본 조회'&&view.edition){
   row=view.edition;status='부분 구현';detail='동일 보존 원표 판본 · 미발표/누락 칸과 트래커 대조 별도';
@@ -76,6 +78,7 @@ export function projectUpdateLedger(items,{briefing=null,sectionViews=new Map(),
   const [readStatus,detail]=sectionDefaults[def.id];
   const summary=def.id==='market_summary'&&validDay(briefing?.current)&&briefing.current<=knownAt.slice(0,10);
   const base={id:def.id,label:def.label,category:'section',readStatus,detail:summary?'기존 공통 종가 요약 · 뉴스 원문 아님':detail,asOf:summary?briefing.current:null,version:null,collectedAt:null,sourcePublishedOn:null,sourceReportGeneratedOn:null,hold:null,...collectionDefaults,...sectionMetadata(def.id,sectionViews.get(def.id),knownAt)};
+  if(def.id==='fed_briefing'){const verified=FED_BRIEF_RECEIPTS.filter(r=>atOrBefore(r.collectedAt,knownAt)&&atOrBefore(r.publishedAt,r.collectedAt)).sort((a,b)=>b.collectedAt.localeCompare(a.collectedAt));if(verified.length){rows.push({...base,collectionStatus:'수집 성공',lastSuccessAt:verified[0].collectedAt,detail:base.detail+' · 선택 공식 요약 '+verified.length+'건 exact 저장/재조회 근거(정기 실행·전체 자료 수용 아님)'});continue;}}
   rows.push(def.id==='update_status'?{...base,collectionStatus:'상태 집계 자체'}:collectionFields(base,options));
  }
  return rows;

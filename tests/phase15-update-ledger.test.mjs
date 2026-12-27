@@ -73,7 +73,7 @@ test('same verified source editions update section metadata, never infer collect
  const sectionViews=new Map([['market_summary',sectionEditionView([text],'market_summary',{routes:sectionRoutes,knownAt})],['fed_briefing',sectionEditionView([text],'fed_briefing',{routes:sectionRoutes,knownAt})],['contracts_table',cv],['contracts_band',cv],['watchlist',{status:'본인 목록',version:'must-not-expose'}]]);
  const items=adaptPhase1({today:now}),rows=projectUpdateLedger(items,{knownAt,sectionViews,briefing:{current:'2026-12-24'}});
  const m=rows.find(r=>r.id==='market_summary');assert.equal(m.readStatus,'보존 원문 조회');assert.equal(m.asOf,text.asOf);assert.equal(m.version,text.version);assert.equal(m.collectionStatus,'수집 기록 미확인');assert.equal(m.lastSuccessAt,null);
- const f=rows.find(r=>r.id==='fed_briefing');assert.equal(f.version,null);assert.equal(f.readStatus,'보류');
+ const f=rows.find(r=>r.id==='fed_briefing');assert.equal(f.version,null);assert.equal(f.readStatus,'부분 구현');assert.equal(f.collectionStatus,'수집 성공');
  for(const id of ['contracts_table','contracts_band']){const r=rows.find(r=>r.id===id);assert.equal(r.version,'fixture-contract');assert.equal(r.readStatus,'부분 구현');}
  assert.equal(rows.find(r=>r.id==='watchlist').version,null);
  const e={itemId:'market_summary',route:'existing-text',at:'2026-12-25T00:00:00Z',status:'failed',reasonCode:'NO_DATA'};
