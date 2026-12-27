@@ -1,3 +1,4 @@
+import {dailyReviewView} from './phase15-daily-review.mjs';
 import {boardBriefCollectionView} from './phase15-board-briefing-status.mjs';
 // Read-only status projection. A read can succeed without a proven collection success.
 import {INDICATORS,SECTIONS} from './phase15-registry.mjs';
@@ -78,9 +79,9 @@ function sectionMetadata(id,view,knownAt){
  if(!validDay(row.asOf)||!atOrBefore(row.collectedAt,knownAt)||row.asOf>row.collectedAt.slice(0,10)||!label(row.version))return null;
  return {readStatus:view.historical?'과거 보존판 조회':status,detail:view.historical?'선택 과거판 · 최신 원천 상태 아님 · '+detail:detail,asOf:row.asOf,version:row.version,collectedAt:row.collectedAt};
 }
-export function projectUpdateLedger(items,{briefing=null,sectionViews=new Map(),events=[],routes=new Map(),knownAt=new Date().toISOString(),boardEvents=undefined}={}){
+export function projectUpdateLedger(items,{briefing=null,sectionViews=new Map(),events=[],routes=new Map(),knownAt=new Date().toISOString(),boardEvents=undefined,dailyLog=undefined}={}){
  if(!utc(knownAt)||!(routes instanceof Map)||!(sectionViews instanceof Map)||!Array.isArray(events))throw Error('상태 조회 기준 오류');
- const options={events,routes,knownAt},rows=INDICATORS.map(def=>statusFor(def,items.get(def.id),options));
+ const daily=dailyReviewView({knownAt,log:dailyLog}),options={events,routes,knownAt},rows=INDICATORS.map(def=>({...statusFor(def,items.get(def.id),options),dailyReview:def.id==='gold'?null:daily.items.get(def.id)||null}));
  for(const def of SECTIONS){
   const [readStatus,detail]=sectionDefaults[def.id];
   const summary=def.id==='market_summary'&&validDay(briefing?.current)&&briefing.current<=knownAt.slice(0,10);

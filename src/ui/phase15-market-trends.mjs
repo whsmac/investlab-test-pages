@@ -1,3 +1,4 @@
+import {dailyReviewView} from '../market/phase15-daily-review.mjs';
 import {collectionPlan} from '../market/phase15-recurring-policy.mjs';
 import {holdSourceReview} from '../market/phase15-hold-source-review.mjs';
 import {GROUPS, PERIODS, SECTIONS} from '../market/phase15-registry.mjs';
@@ -168,6 +169,12 @@ function drawUpdateList(){
   if(row.id!=='update_status')title.href='#'+(row.category==='indicator'?'indicator-':'')+row.id;
   li.append(title,el('div','',row.readStatus+' · '+(row.asOf?'기준일 '+row.asOf:'기준일 미확인')+' · '+row.detail),
    el('div','muted',row.collectionStatus+' · 마지막 성공 '+(row.lastSuccessAt||'미확인')+' · 수집시각 '+(row.collectedAt||'미확인')+' · 판본 '+(row.version||'미확인')));
+  if(row.category==='indicator'&&row.id!=='gold'){
+   const d=row.dailyReview;
+   const meta=el('div','muted',d?'일일 점검 '+d.checkedOn+' · '+d.label+(d.observedOn?' · 관측 '+d.observedOn:''):'일일 점검 실행 근거 미확인');
+   if(d?.sourceUrl){const link=el('a','','점검 출처');link.href=d.sourceUrl;link.target='_blank';link.rel='noopener noreferrer';meta.append(el('span','',' · '),link);}
+   li.append(meta);
+  }
   if(row.sourcePublishedOn)li.append(el('div','muted','원천 발표 기준일 '+row.sourcePublishedOn));
   if(row.sourceReportGeneratedOn)li.append(el('div','muted','기존 파일 생성 기준일 '+row.sourceReportGeneratedOn+' · 실제 수집/게시시각 미확인'));
   if(row.lastEventAt)li.append(el('div','muted','마지막 이벤트 '+row.lastEventAt+(row.reasonCode?' · '+row.reasonCode:'')));
@@ -178,7 +185,8 @@ function drawUpdateList(){
 function renderStatus(items,briefing,sectionViews){
  updateRows=projectUpdateLedger(items,{briefing,sectionViews});const counts={};
  for(const row of updateRows)counts[row.readStatus]=(counts[row.readStatus]||0)+1;
- $('marketStatus').textContent='지표 47개 + 보조 금 1개 + 화면 항목 12개 · '+Object.entries(counts).map(([k,v])=>k+' '+v+'개').join(' · ')+' · 읽기 상태와 수집 기록 별도';
+ const daily=dailyReviewView();
+ $('marketStatus').textContent='지표 47개 + 보조 금 1개 + 화면 항목 12개 · '+Object.entries(counts).map(([k,v])=>k+' '+v+'개').join(' · ')+' · 읽기 상태와 수집 기록 별도 · '+(daily.checkedOn?'일일 점검 '+daily.checkedOn+' '+daily.checked+'/'+daily.total+'개 (온라인 제외 '+daily.offline+'개'+(daily.stale?' · 이전 일자':'')+')':'일일 점검 실행 근거 미확인');
  drawUpdateList();
 }
 function initializeUpdateFilters(){

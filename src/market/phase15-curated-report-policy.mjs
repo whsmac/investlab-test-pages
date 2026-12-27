@@ -1,9 +1,31 @@
-// Named single factual observations only; not an automated article scraper, market series, or data feed.
+// Individually reviewed factual observations only; not an automated article scraper, market series, or data feed.
+// New observations require checked-in edition-specific metadata before an exact append.
 export const CURATED_REPORTS=Object.freeze({
+ dow:Object.freeze({series:'CBC_DJIA_CLOSE_REPORTED',provider:'CBC뉴스',url:'https://cbci.co.kr/news/articleView.html?idxno=639181',original:'https://cbci.co.kr/news/articleView.html?idxno=639181',rights:'https://cbci.co.kr/com/service.html',observation:'2026-12-24',published:'2026-12-25',unit:'지수 포인트',notice:'12/24 미국 조기폐장 DJIA 가격지수 종가에 관한 개별 공개 보도 사실 · 기사 문장/표 복제 없음 · 개인 연구용 · 자동 집계/이력 권리 미확인'}),
+ nasdaq:Object.freeze({series:'CBC_NASDAQ_COMPOSITE_CLOSE_REPORTED',provider:'CBC뉴스',url:'https://cbci.co.kr/news/articleView.html?idxno=639181',original:'https://cbci.co.kr/news/articleView.html?idxno=639181',rights:'https://cbci.co.kr/com/service.html',observation:'2026-12-24',published:'2026-12-25',unit:'지수 포인트',notice:'12/24 미국 조기폐장 Nasdaq Composite 가격지수 종가에 관한 개별 공개 보도 사실 · NDX와 다름 · 기사 문장/표 복제 없음 · 개인 연구용 · 자동 집계/이력 권리 미확인'}),
+
  btc_etf:Object.freeze({series:'FARSIDE_US_SPOT_BTC_ETF_NET_FLOW_REPORTED',provider:'Farside Investors',url:'https://farside.co.uk/BTC/',original:'https://farside.co.uk/BTC/',rights:'https://farside.co.uk/BTC/',observation:'2026-12-24',published:null,unit:'USD 백만',flowBasis:'미국 현물 BTC ETF 일별 총 순유입',notice:'Farside 공개 집계 · 미국 현물 BTC ETF 전체 보고 순유입(USD 백만), 실제 자금흐름 공식 통계 아님 · 원표 기준일만 확인, 최초 게시시각 미확인 · 단일 사실 개인 연구 참고, 자동 추출/이력 권리 미확인'}),
  hbm_price:Object.freeze({series:'LUMINIX_HBM3E_36GB_12HI_REPORTED_CONVERSION',provider:'Luminix / 매일경제',url:'https://www.useluminix.com/reports/industry-analysis/memory-shortage-after-micron/source/1',original:'https://m.mk.co.kr/news/business/12167164',rights:'https://www.useluminix.com/terms',observation:'2026-10-02',published:'2026-12-18',unit:'USD/36GB 12-Hi stack',notice:'보도 기반 환산 추정 · HBM3E 36GB 스택, 원 언론 보도일 기준 · 실제 거래/계약가격 아님 · 보도보고서 발행 2026-12-18 · 대량 수집 금지'}),
  gpu_price:Object.freeze({series:'ALITEQ_H100_PCIE_80GB_EBAY_ASK_SAMPLE',provider:'Aliteq / GPU Poet',url:'https://aliteq.com/h100-price?v=dec27',original:'https://aliteq.com/h100-price?v=dec27',rights:'https://aliteq.com/editorial-policy',observation:'2026-12-25',published:'2026-12-27',unit:'USD/H100 PCIe 80GB card',notice:'eBay 매물 3건 평균 호가 추정 · 실제 체결가 아님 · 표본 관측일 2026-12-25 / 보도일 2026-12-27 · 자동 크롤링 권리 미확인'})
 });
 export const CURATED_APPROVAL='HANSUK_PHASE15_REPORT_FACT_20261227';
-export const curatedReport=id=>Object.hasOwn(CURATED_REPORTS,id)?CURATED_REPORTS[id]:null;
-export function validCuratedRow(id,r){const s=curatedReport(id);return !!s&&Array.isArray(r)&&r.length===2&&r[0]===s.observation&&typeof r[1]==='string'&&(s.flowBasis?/^-?\d+(\.\d+)?$/:/^\d+(\.\d+)?$/).test(r[1])&&Number.isFinite(+r[1])&&(!!s.flowBasis||+r[1]>0);}
+// Append only after source-specific verification. Exact dates, article and rights proof, no values.
+// Same source/basis only; incompatible definitions need separate reviewed route, never stitch them.
+export const CURATED_REPORT_FOLLOWUPS=Object.freeze([]);
+const validDay=d=>typeof d==='string'&&/^\d{4}-\d\d-\d\d$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().slice(0,10)===d;
+const https=s=>{try{const u=new URL(s);return u.protocol==='https:'&&!u.username&&!u.password&&!u.hash&&s.length<=600&&!/[<>\s]/.test(s)&&!Array.from(u.searchParams.keys()).some(k=>/token|api.?key|secret|auth|session|password/i.test(k));}catch{return false;}};
+export function curatedEditions(id,followups=CURATED_REPORT_FOLLOWUPS){
+ const base=Object.hasOwn(CURATED_REPORTS,id)?CURATED_REPORTS[id]:null;
+ if(!base)return [];
+ const editions=[base];
+ for(const e of followups.filter(e=>e.id===id)){
+  if(!validDay(e.observation)||e.observation<=editions.at(-1).observation||e.series!==base.series||e.provider!==base.provider||e.unit!==base.unit||(e.flowBasis||null)!==(base.flowBasis||null)||!https(e.url)||!https(e.original)||!https(e.rights)||!validDay(e.rightsCheckedOn)||e.rightsCheckedOn<e.observation||e.published!==null&&(!validDay(e.published)||e.published<e.observation||e.published>e.rightsCheckedOn)||!['single-independent-public-fact','explicit-series-license'].includes(e.reviewMode)||typeof e.reviewBasis!=='string'||!e.reviewBasis.trim()||e.reviewBasis.length>500||typeof e.notice!=='string'||!e.notice.trim()||e.notice.length>500)throw Error('보도 판본·원천 검증 오류');
+  editions.push(Object.freeze({...e}));
+ }
+ return editions;
+}
+export function curatedReport(id,observation=null,followups=CURATED_REPORT_FOLLOWUPS){
+ const editions=curatedEditions(id,followups);
+ return (observation===null?editions[0]:editions.find(e=>e.observation===observation))||null;
+}
+export function validCuratedRow(id,r,followups=CURATED_REPORT_FOLLOWUPS){const s=Array.isArray(r)&&curatedReport(id,r[0],followups);return !!s&&r.length===2&&typeof r[1]==='string'&&(s.flowBasis?/^-?\d+(\.\d+)?$/:/^\d+(\.\d+)?$/).test(r[1])&&Number.isFinite(+r[1])&&(!!s.flowBasis||+r[1]>0);}

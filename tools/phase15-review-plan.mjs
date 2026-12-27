@@ -3,6 +3,7 @@
 import {readFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
 import {INDICATORS,SECTIONS,PERIODS} from '../src/market/phase15-registry.mjs';
+import {CURATED_REPORT_RECEIPTS} from '../src/market/phase15-curated-report-receipts.mjs';
 import {RECURRING_RECEIPTS} from '../src/market/phase15-recurring-receipts.mjs';
 import {collectionPlan} from '../src/market/phase15-recurring-policy.mjs';
 import {officialHold} from '../src/market/phase15-collection-policy.mjs';
@@ -26,7 +27,7 @@ const inventory=[...INDICATORS.filter(x=>x.group!=='supplement').map(x=>({...x,a
 const scope=id=>['vix','vxn'].includes(id)?'오프라인 연구 한정':(id==='hy_spread'||id==='margin_debt')?'자동수집·DB 저장 권리 제한':officialHold(id)?officialHold(id).reason:collectionPlan(id).reason;
 // Hansuk's 2026-12-27 stop instruction: these are execution holds, not acceptance results.
 // The recorded acceptance cells stay blank; no collector, login or actual UI request is made.
-const privateAccountIds=new Set(['fed_assets','fed_treasuries','bank_reserves','tga','m2','us2y','fed_target_range','cpi_headline','cpi_core','ppi_headline','ppi_core','fear_greed','pce_headline','pce_core','sofr','on_rrp','srf','btc','btc_etf','nasdaq100_forward_pe','hbm_price','gpu_price','watchlist','fed_briefing']);
+const privateAccountIds=new Set(['fed_assets','fed_treasuries','bank_reserves','tga','m2','us2y','fed_target_range','cpi_headline','cpi_core','ppi_headline','ppi_core','fear_greed','pce_headline','pce_core','sofr','on_rrp','srf','btc','nasdaq100_forward_pe','watchlist','fed_briefing',...CURATED_REPORT_RECEIPTS.map(r=>r.id)]);
 function executionHolds(id){
  const holds=[{id:'real_environment',state:'보류',reason:'실제 사용환경·형님 트래커 나란히 대조'}];
  if(privateAccountIds.has(id))holds.push({id:'personal_account',state:'보류',reason:'실제 본인 인증·RLS·저장/복원 확인'});

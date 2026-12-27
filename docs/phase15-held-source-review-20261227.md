@@ -86,3 +86,6 @@ ON RRP/SRF 보류 중 정확 정규 정의와 별도로, 뉴욕연준 [운용 �
 
 ## 배치 65 추가 원천 (2026-12-27)
 Farside [원표](https://farside.co.uk/BTC/) 12/24 미국 현물 BTC ETF 일별 총 순유입, 단일 공개 사실을 보도성 집계로 개인 보존. 1일 기준 확인, 1주 이상 실이력 미확보. 원표 all rights reserved 및 정기 DB 권리 미확인, [Cointelegraph §3/10](https://cointelegraph.com/terms-of-service) AI/자동·파이프라인 제약, 뉴스 원문 및 대량 자료 미수집. TrendForce [12/23 spot 보고](https://www.trendforce.com/news/2026/12/23/insights-memory-spot-price-update-dram-selling-pressure-mounts-as-ddr5-2gx8-prices-slide-16-since-early-december) 공개 가격은 존재하나 [§6(2)](https://www.trendforce.com/about/terms) 사전 서면 동의 없이 복제·변형·표시·크롤러 수집 금지. GS/JPM 각 기사에는 월말/연말/분기말 전망만 있어 실제 일간 수급으로 오표시 금지; 세 출처 링크는 B65 개발 기록과 보류 카드에 있음. 자동수집 보류 23, 그중 개별값 보존 3, 미수집 20.
+
+### B66 (2026-12-27) · 보도 사실 및 일일 확인
+다우/Nasdaq Composite [CBC뉴스](https://cbci.co.kr/news/articleView.html?idxno=639181) 12/25 기사, 12/24 미국 종가 개별 사실 개인 저장 및 exact readback 각각 1. [서비스약관](https://cbci.co.kr/com/service.html) 원문/표/자동·일괄 재이용 허용으로 확대하지 않음. 공식 지수 시계열 권리 보류 유지. [SOX 공식 페이지](https://indexes.nasdaq.com/Index/History/SOX) 12/24 종가 기준일 확인, 공식 Nasdaq 데이터 entitlement·역사 DB 이용조건 및 독립 보도 미확보로 실제 저장 0. 23개 정기 원천 보류 중 개별 보도값 5종/미수집 18개. 웹 후보 22종 매일 실제 발견/확인 결과 기록하며, 독립 단일 공개 사실에 한해 기존 개인 연구 경로를 통해 append. 제한 있는 원표/웹사이트 대량 수집 및 간접 우회 금지. VIX는 온라인 확인 대상에서 제외. 초기 수동 기록에는 B64~66의 실제 같은 날 저장/권리·정의 근거만 반영, 미수집과 미점검을 구분.
