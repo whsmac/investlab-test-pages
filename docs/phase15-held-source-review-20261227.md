@@ -74,3 +74,6 @@ ON RRP/SRF 보류 중 정확 정규 정의와 별도로, 뉴욕연준 [운용 �
 
 ### 배치 62 · BTC 공식 공급자 대안
 2026-12-27 [Coin Metrics CC BY-NC 4.0](https://github.com/coinmetrics/data/blob/master/LICENSE), [PriceUSD 정의](https://github.com/coinmetrics/docs-website/blob/master/asset-metrics/market/priceusd.md), [Community API](https://github.com/coinmetrics/docs-website/blob/master/api.md) 확인. 기존 보관 0, 실제 1,096 UTC 관측일(2023-12-27~2026-12-26) 공식 산출 기준가격 1판 저장/정확 재조회. 개별 거래소 종가 또는 형님 원천으로 간주 금지. Coinbase의 명시적 타 사용자 앱 및 AI 관련 제한 경로 우회 안 함. 25→24. FINRA, ICE·FRED, TrendForce 및 수급 원천 제한/정의 불명 그대로.
+
+### 배치 63 · 보류 지표 원천 직접 확인 화면
+2026-12-27 KST, 기존 24개 검토 자료의 후보/정의/이용범위/검토일과 외부 원천·방법론·약관 링크를 보류 카드의 접이식 상세에 연결. 후보와 실제 트래커 동일 원천 미확인, InvestLab 미수집을 명기. 링크는 사용자가 명시적으로 열람하는 용도로만 제공하며 자동 요청·값 조회·DB 저장·우회 경로 아님. VIX는 Cboe 일반 이용조건 링크만 제공(온라인 지표 값/차트 경로 없음). 합성 전체 앱 통합시험 1/1 통과(24개 카드, 신규 수집 연결 항목 미노출, 외부 자동 fetch 0, 기간 변경 열림 보존). 원천 보류 24 불변, 신규 수집/DB 쓰기 0.

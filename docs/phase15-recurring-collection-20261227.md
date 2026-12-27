@@ -106,3 +106,7 @@ Hansuk 후속 승인: 공식 10개만 아니라 형님 트래커 전 지표의 �
 
 ## 배치 62 · Coin Metrics Community BTC PriceUSD (2026-12-27)
 6 기존/17 정기 경로/24 보류. 그룹 coinmetrics-btc, COINMETRICS_BTC_PRICEUSD_1D, UTC 일말 USD 산출 reference price, 공급자 공식 [PriceUSD 정의](https://github.com/coinmetrics/docs-website/blob/master/asset-metrics/market/priceusd.md) 및 [CC BY-NC 4.0](https://github.com/coinmetrics/data/blob/master/LICENSE). [Community API 정확 범위](https://community-api.coinmetrics.io/v4/timeseries/asset-metrics?assets=btc&metrics=PriceUSD&frequency=1d&start_time=2023-12-27&end_time=2026-12-26&page_size=2000) 1,096일 1판 개인 append/독립 exact readback 1. 다음 실제 완료 관측일만 요청, btcPublicationDates actual UTC 완료 관측일, same-day 미완료·다른 asset/metric·pagination·null·정의 변동 보류, 같은 저장판 duplicate skip, 모든 화면 값 인접 라이선스 및 대안 표기. 캔들·거래소/benchmark 동일성 주장 금지. 기존 07:30 단일 예약 확대 계획에 포함(실제 실행/예약 prompt 반영 미확인), 공유/모델 사용 금지.
+
+## 배치 63 · 단일 기존 예약 실행 계약 동기화 (2026-12-27 KST)
+- 실제 ChatGPT 작업 "INVESTLAB 공식 지표 수집"을 조회: 활성, 기존 매일 07:30 KST, 다음 실행 2026-12-28 07:30 KST. 같은 작업에만 B59 SOFR, B61 ON RRP/SRF 대안, B62 BTC 대안 실행 분기와 정확 parser/runner 등록 ID를 추가, 업데이트 성공 및 활성/다음 실행시각 확인. 13→17 정기 지표(6 재사용 별도), 기존 M2/CFTC 일정 및 1단계 경로 불변. 새 예약 생성 0. 최초 실행 성공/실환경 수용은 아직 미확인.
+- 남은 24 보류 지표(정의/이용조건 포함), Cboe VIX/VXN 오프라인 제한 및 ICE/FRED/FINRA 등 명시 제한 우회 금지를 최신 실행 계약과 동기화. 해당 값 요청 자동화 없음. 실제 원천 발표/신규 관측일/정정 및 정확 기존 보관 receipt를 확인하고 신규 범위만 기존 runner 사용. DB/권한/외부 발송 또는 배포 변경 없음.

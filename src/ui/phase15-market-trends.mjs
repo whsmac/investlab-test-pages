@@ -1,4 +1,5 @@
 import {collectionPlan} from '../market/phase15-recurring-policy.mjs';
+import {holdSourceReview} from '../market/phase15-hold-source-review.mjs';
 import {GROUPS, PERIODS, SECTIONS} from '../market/phase15-registry.mjs';
 import {adaptPhase1,loadPhase15,periodView,supportsPeriod} from '../market/phase15-model.mjs';
 import {MARKET_SECTORS,heatColor} from '../market/market-trends-model.mjs';
@@ -30,6 +31,17 @@ function source(item,latest){
  if(!b.sourceUrl||!item.rows.length)return el('span','muted',b.source?b.source+' (연결/관측 대기)':(b.candidate||'원천 미확인')+' (후보)');
  const a=el('a','muted',latest?.source||item.rows.at(-1)?.source||b.source);a.href=item.binding.route==='portfolio-fx'?(item.rows.at(-1)?.source==='Yahoo Finance KRW=X'?'https://whsmac.github.io/investlab-test-pages/data/recent-usdkrw-history.json':'https://whsmac.github.io/investlab-test-pages/data/portfolio-public-history.json'):(latest?.sourceUrl||b.sourceUrl);a.target='_blank';a.rel='noopener noreferrer';return a;
 }
+function holdSourceDetails(item,expanded){
+ if(!item.collectionHold)return null;
+ const review=holdSourceReview(item.id);if(!review)return null;
+ const details=el('details','phase15-detail');details.dataset.detailKey='hold-source';details.open=expanded.has('hold-source');
+ details.append(el('summary','','출처·보류 근거 직접 확인'),el('p','muted','검토일 '+review.checkedOn+' · InvestLab 미수집 · 트래커 동일 출처 미확인'),el('p','muted','원천 후보: '+review.candidate),el('p','muted','정의: '+review.definition),el('p','muted','이용조건·범위: '+review.rights));
+ // Human navigation only; never initiate a request or use a candidate as a data feed.
+ // VIX remains strictly offline: only its terms link, never a market-value or chart link.
+ const links=item.id==='vix'?review.links.filter(url=>url==='https://www.cboe.com/terms/'):review.links;
+ for(const url of links){const parsed=new URL(url);if(parsed.protocol!=='https:')continue;const a=el('a','muted',(item.id==='vix'?'이용조건':'원천·검토 근거')+' ('+parsed.hostname+')');a.href=url;a.target='_blank';a.rel='noopener noreferrer';const p=el('p');p.append(a);details.append(p);}
+ return details;
+}
 function chart(item,view,{interactive=true}={}){
  return isStructured(item)?structuredChart(item,view):renderScalarChart(item,view,{interactive});
 }
@@ -60,6 +72,7 @@ function indicatorCard(item,expanded=new Set()){
  card.append(c,el('p','muted',view.status+(flow?' · 대상 '+flow.start+' → '+flow.end+(flow.estimated?' · 추정 포함':''):view.baseline?' · 비교 기준 '+displayDate(item,view.baseline):'')));
  if(item.cadence!=='일간'){const available=PERIODS.filter(p=>supportsPeriod(item,p.id));card.append(el('p','muted',available.length?'주기상 지원: '+available.map(p=>p.label).join(' · '):'공표 주기 확인 후 기간 선택 가능'));}
  card.append(source(item,view.latest));
+ const sourceDetails=holdSourceDetails(item,expanded);if(sourceDetails)card.append(sourceDetails);
  if(view.change?.percent!==undefined&&view.change.percent!==null)card.append(el('p','muted','기간 변화율 '+num(view.change.percent)+'%'));
  if(item.estimated===true)card.append(el('p','warning','추정치 포함'));
  if(item.status!=='정상'||item.private)card.append(el('p','warning',item.detail));

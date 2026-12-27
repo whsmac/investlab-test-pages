@@ -49,6 +49,15 @@ test('whole 1.5 module initial/refresh/period interactions, exact read-only fixt
   assert.equal(descendants(root).filter(n=>n.dataset.sectionId).length,11);
   assert.equal(document.getElementById('phase15Updates').children.length,60);
   assert.equal(PENDING_OFFICIAL_IDS.filter(id=>card(id).textContent.includes('추가 수집 보류')).length,24);
+  const holdDetails=id=>by(card(id),n=>n.dataset.detailKey==='hold-source');
+  assert.equal(PENDING_OFFICIAL_IDS.filter(id=>holdDetails(id)).length,24);
+  assert.match(holdDetails('margin_debt').textContent,/InvestLab 미수집/);
+  assert.match(holdDetails('hy_spread').textContent,/트래커 동일 출처 미확인/);
+  assert.equal(by(holdDetails('margin_debt'),n=>n.tag==='a'&&n.href.includes('margin-statistics')).rel,'noopener noreferrer');
+  assert.equal(descendants(holdDetails('vix')).filter(n=>n.tag==='a').length,1);
+  assert.equal(by(holdDetails('vix'),n=>n.tag==='a').href,'https://www.cboe.com/terms/');
+  assert.equal(holdDetails('on_rrp'),undefined);
+  holdDetails('margin_debt').open=true;
   listeners.pageshow();
   for(let i=0;i<25&&!card('sp500').textContent.includes('정상');i++)await new Promise(resolve=>setImmediate(resolve));
   assert.deepEqual(calls.slice().sort(),Object.keys(fixtures).sort());
@@ -60,6 +69,7 @@ test('whole 1.5 module initial/refresh/period interactions, exact read-only fixt
   assert.equal(by(list,n=>n.tag==='a'&&n.href==='#indicator-nasdaq100_futures').textContent,'CME 나스닥100 선물');
   search.value='ppi';search.oninput();assert.equal(list.children.filter(n=>n.dataset.itemId).length,0);assert.equal(calls.length,5);
   select('6개월');assert.equal(list.children.filter(n=>n.dataset.itemId).length,0);
+  assert.equal(holdDetails('margin_debt').open,true);
   search.value='VIX';search.oninput();assert.equal(list.children.length,1);assert.equal(list.children[0].dataset.itemId,'vix');
   filter.value='all';filter.onchange();assert.equal(list.children.length,1);assert.equal(list.children[0].dataset.itemId,'vix');
   search.value='';search.oninput();assert.equal(list.children.length,60);assert.equal(calls.length,5);
