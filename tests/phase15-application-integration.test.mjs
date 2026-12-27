@@ -48,6 +48,10 @@ test('whole 1.5 module initial/refresh/period interactions, exact read-only fixt
  const select=label=>by(document.getElementById('indicatorPeriod'),n=>n.textContent===label).onclick();
  try{
   await import('../src/ui/phase15-market-trends.mjs');
+  assert.equal(document.getElementById('m2PrivateHeading').textContent,'본인 연구 보관본 ('+ALL_PRIVATE_IDS.length+'개 항목)');
+  assert.equal(document.getElementById('m2PrivateRead').textContent,'본인 저장 지표 '+ALL_PRIVATE_IDS.length+'개 열기');
+  assert.doesNotMatch(html,/본인 (?:연구 보관본 \(10개|저장 지표 10개)/);
+
   assert.equal(calls.length,0);assert.equal(descendants(root).filter(n=>n.dataset.indicatorId).length,48);
   assert.equal(descendants(root).filter(n=>n.dataset.sectionId).length,11);
   assert.equal(document.getElementById('phase15Updates').children.length,60);

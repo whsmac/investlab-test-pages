@@ -261,6 +261,8 @@ async function refresh(){
  const loaded=await loadPhase15({origin:location.href});
  if(id!==request)return;state=loaded;publicPolicyItem=loaded.items.get('fed_target_range');for(const [id,item] of privateItems)state.items.set(id,item);render();
 }
+$('m2PrivateHeading').textContent='본인 연구 보관본 ('+ALL_PRIVATE_IDS.length+'개 항목)';
+$('m2PrivateRead').textContent='본인 저장 지표 '+ALL_PRIVATE_IDS.length+'개 열기';
 renderReservedSections();initializeUpdateFilters();render();
 window.addEventListener('pageshow',()=>void refresh());
 

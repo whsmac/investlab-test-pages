@@ -26,12 +26,12 @@ export const CHECKS=Object.freeze([
 const checklist='https://github.com/whsmac/investlab-test-pages/blob/b576ad7/docs/phase15-25-tracker-parity-checklist-20261225.md';
 const inventory=[...INDICATORS.filter(x=>x.group!=='supplement').map(x=>({...x,anchor:'indicator-'+x.id})),...SECTIONS.map(x=>({...x,anchor:x.id==='update_status'?'phase15Updates':x.id}))];
 const scope=id=>id==='vxn'?'오프라인 연구 한정':id==='vix'?'개인 연구 온라인 승인 · 원천 이용조건 보류':(id==='hy_spread'||id==='margin_debt')?'자동수집·DB 저장 권리 제한':officialHold(id)?officialHold(id).reason:collectionPlan(id).reason;
-// Hansuk's 2026-12-27 stop instruction: these are execution holds, not acceptance results.
+// D08 2026-12-28 07:53 KST: approved scope, but these are outstanding evidence requirements, not acceptance results.
 // The recorded acceptance cells stay blank; no collector, login or actual UI request is made.
 const privateAccountIds=new Set(['fed_assets','fed_treasuries','bank_reserves','tga','m2','us2y','fed_target_range','cpi_headline','cpi_core','ppi_headline','ppi_core','fear_greed','pce_headline','pce_core','sofr','on_rrp','srf','btc','nasdaq100_forward_pe','margin_debt','dram_price','nand_price','watchlist','fed_briefing',...CURATED_REPORT_RECEIPTS.map(r=>r.id),...TRACKER_FACT_RECEIPTS.map(r=>r.id),...RECURRING_RECEIPTS.map(r=>r.id)]);
 function executionHolds(id){
- const holds=[{id:'real_environment',state:'보류',reason:'실제 사용환경·형님 트래커 나란히 대조'}];
- if(privateAccountIds.has(id))holds.push({id:'personal_account',state:'보류',reason:'실제 본인 인증·RLS·저장/복원 확인'});
+ const holds=[{id:'real_environment',state:'D08 승인 · 미검증',reason:'실제 사용환경·형님 트래커 나란히 대조'}];
+ if(privateAccountIds.has(id))holds.push({id:'personal_account',state:'D08 승인 · 미검증',reason:'실제 본인 인증·RLS·저장/복원 확인'});
  if(officialHold(id))holds.push({id:'official_collection',state:officialHold(id).state,reason:officialHold(id).reason});
  return holds;
 }
@@ -47,11 +47,11 @@ const readinessChecks=Object.freeze([
  ['owner_read','개인 보관 지표 본인 인증 뒤 exact-key 읽기/원본 이전판 복원/누락 보존; 관리자 SELECT 결과를 사용자 RLS로 대체 금지'],
  ['owner_isolation','별도 승인된 테스트 계정 또는 증거로 타인 읽기 차단 확인; 실제 계정 생성·권한 변경 금지, 환경 없으면 보류'],
  ['session_exit','로그아웃·계정 변경·비동기 조회 중 이탈·탭 이동 때 개인 자료 즉시 해제; 늦게 도착한 응답으로 재표시 금지'],
- ['watchlist','통합원장 기존 관심목록 편집/재진입 후 1.5 읽기 전용 표시 일치 · 본인 계정 실검증 보류'],
+ ['watchlist','통합원장 기존 관심목록 편집/재진입 후 1.5 읽기 전용 표시 일치 · 본인 계정 실검증 미실시'],
  ['sanitized_evidence','결과 기록은 항목 ID·기준일·출처 URL·판본 식별·성공/실패 사유만; 개인값/계정 ID/토큰/스크린샷은 GitHub 금지'],
  ['reviewer','실제 트래커·개인 사용환경에서 Hansuk 확인 전 수용 판정 금지; 금지 원천은 웹 값 대조/저장 시도 금지']
 ]);
-export const preflightPlan=()=>readinessChecks.map(([id,task])=>({id,task,state:'보류 · 실검증 미실시',result:null,evidence:null}));
+export const preflightPlan=()=>readinessChecks.map(([id,task])=>({id,task,state:'D08 승인 · 실검증 미실시',result:null,evidence:null}));
 const publicRoot='https://whsmac.github.io/investlab-test-pages/';
 const knownSources=new Map([
  ['sp500',[publicRoot+'data/market-index-benchmarks.json']],['nasdaq100',[publicRoot+'data/market-index-benchmarks.json']],
@@ -176,11 +176,11 @@ export function reviewPlan(markdown,{publishedSmoke=null,m2Storage=null,includeE
 export function markdownPlan(plan){
  const escape=s=>String(s).replaceAll('|','\\|').replaceAll('\n',' ');
  const headings=CHECKS.map(c=>c.label);
- const out=['# 1.5단계 실대조 검토표 (로컬 생성)','',plan.warning,'','실행 보류(중복 포함, 수용 결과 아님): 공식 신규 수집 '+plan.officialCollectionHold+'개 추가 수집 보류 / 실제 개인 계정 '+plan.personalAccountVerificationHold+'개 / 실제 환경·나란히 대조 '+plan.realEnvironmentVerificationHold+'개.','','확정 체크리스트: '+plan.checklist,'',
-  '## 실제 사용환경·계정 준비 체크(실행 보류)','',...plan.preflight.map(x=>'- [ ] '+x.task+' — '+x.state),'','## 항목별 나란히 비교','',
+ const out=['# 1.5단계 실대조 검토표 (로컬 생성)','',plan.warning,'','미검증/원천 보류(중복 포함, 수용 결과 아님): 공식 신규 수집 '+plan.officialCollectionHold+'개 추가 수집 보류 / 실제 개인 계정 '+plan.personalAccountVerificationHold+'개 / 실제 환경·나란히 대조 '+plan.realEnvironmentVerificationHold+'개.','','확정 체크리스트: '+plan.checklist,'',
+  '## 실제 사용환경·계정 준비 체크(D08 승인 · 실검증 미실시)','',...plan.preflight.map(x=>'- [ ] '+x.task+' — '+x.state),'','## 항목별 나란히 비교','',
   '| 항목 (화면 위치) | 대장 상태·판정 | '+headings.join(' | ')+' | 나란히 검토 | 권리/잔여 |',
   '|---|---|'+headings.map(()=>'---|').join('')+'---|---|'];
- for(const x of plan.items)out.push('| '+escape(x.label)+' (`'+x.anchor+'`) | '+escape(x.recordedState+' / '+x.recordedVerdict)+' | '+CHECKS.map(c=>escape('미실시'+(x.precheck?.checks[c.id]?' · 사전 근거: '+x.precheck.checks[c.id]:'')+(c.id==='storage'&&x.privateStoragePrecheck?' · 별도 저장 근거: '+x.privateStoragePrecheck.note:'')+(c.id==='storage'&&x.officialStoragePrecheck?' · 1회 저장 근거: '+x.officialStoragePrecheck.note:'')+(c.id==='storage'&&x.recurringStoragePrecheck?' · 정기 경로 저장 근거: '+x.recurringStoragePrecheck.note:''))).join(' | ')+' | 보류 · 실대조 미실시 | '+escape(x.executionHolds.map(h=>h.state+' — '+h.reason).join(' · ')+' · '+x.scope+' · '+x.remaining+(x.sourceReview?' · 원천 검토 '+x.sourceReview.checkedOn+' · '+x.sourceReview.candidate+' · '+x.sourceReview.definition+' · '+x.sourceReview.rights+' · 필요: '+x.sourceReview.needed+' · '+x.sourceReview.links.join(', '):'')+(x.etfSourceReview?' · ETF 원천 후보 검토 '+x.etfSourceReview.checkedOn+' · '+x.etfSourceReview.issuer+' · '+x.etfSourceReview.holdings+' · '+x.etfSourceReview.rights+' · '+x.etfSourceReview.needs+' · '+x.etfSourceReview.url+' · '+x.etfSourceReview.terms+' · '+x.etfSourceReview.historyRestriction+' · '+x.etfSourceReview.historicalCandidate:'')+(x.precheck?' · 사전 근거 '+x.precheck.evidenceDateKst+(x.precheck.asOf?' / 관측 '+x.precheck.asOf:'')+' / '+(x.precheck.sourceUrl||x.precheck.artifactUrl):'')+(x.privateStoragePrecheck?' · 저장 식별 확인 '+x.privateStoragePrecheck.metadataCheckedOn+' / 이전 검증 '+x.privateStoragePrecheck.priorVerifiedOn+' / '+x.privateStoragePrecheck.sourceUrl:'')+(x.officialStoragePrecheck?' · 1회 저장 '+x.officialStoragePrecheck.verifiedOn+' / '+x.officialStoragePrecheck.receipt+' / '+x.officialStoragePrecheck.sources.join(', '):'')+(x.recurringStoragePrecheck?' · 정기 경로 저장 '+x.recurringStoragePrecheck.verifiedOn+' / '+x.recurringStoragePrecheck.receipt+' / '+x.recurringStoragePrecheck.sources.join(', '):''))+' |');
+ for(const x of plan.items)out.push('| '+escape(x.label)+' (`'+x.anchor+'`) | '+escape(x.recordedState+' / '+x.recordedVerdict)+' | '+CHECKS.map(c=>escape('미실시'+(x.precheck?.checks[c.id]?' · 사전 근거: '+x.precheck.checks[c.id]:'')+(c.id==='storage'&&x.privateStoragePrecheck?' · 별도 저장 근거: '+x.privateStoragePrecheck.note:'')+(c.id==='storage'&&x.officialStoragePrecheck?' · 1회 저장 근거: '+x.officialStoragePrecheck.note:'')+(c.id==='storage'&&x.recurringStoragePrecheck?' · 정기 경로 저장 근거: '+x.recurringStoragePrecheck.note:''))).join(' | ')+' | 승인 · 실대조 미실시 | '+escape(x.executionHolds.map(h=>h.state+' — '+h.reason).join(' · ')+' · '+x.scope+' · '+x.remaining+(x.sourceReview?' · 원천 검토 '+x.sourceReview.checkedOn+' · '+x.sourceReview.candidate+' · '+x.sourceReview.definition+' · '+x.sourceReview.rights+' · 필요: '+x.sourceReview.needed+' · '+x.sourceReview.links.join(', '):'')+(x.etfSourceReview?' · ETF 원천 후보 검토 '+x.etfSourceReview.checkedOn+' · '+x.etfSourceReview.issuer+' · '+x.etfSourceReview.holdings+' · '+x.etfSourceReview.rights+' · '+x.etfSourceReview.needs+' · '+x.etfSourceReview.url+' · '+x.etfSourceReview.terms+' · '+x.etfSourceReview.historyRestriction+' · '+x.etfSourceReview.historicalCandidate:'')+(x.precheck?' · 사전 근거 '+x.precheck.evidenceDateKst+(x.precheck.asOf?' / 관측 '+x.precheck.asOf:'')+' / '+(x.precheck.sourceUrl||x.precheck.artifactUrl):'')+(x.privateStoragePrecheck?' · 저장 식별 확인 '+x.privateStoragePrecheck.metadataCheckedOn+' / 이전 검증 '+x.privateStoragePrecheck.priorVerifiedOn+' / '+x.privateStoragePrecheck.sourceUrl:'')+(x.officialStoragePrecheck?' · 1회 저장 '+x.officialStoragePrecheck.verifiedOn+' / '+x.officialStoragePrecheck.receipt+' / '+x.officialStoragePrecheck.sources.join(', '):'')+(x.recurringStoragePrecheck?' · 정기 경로 저장 '+x.recurringStoragePrecheck.verifiedOn+' / '+x.recurringStoragePrecheck.receipt+' / '+x.recurringStoragePrecheck.sources.join(', '):''))+' |');
  return out.join('\n')+'\n';
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){

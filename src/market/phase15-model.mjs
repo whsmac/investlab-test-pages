@@ -162,8 +162,15 @@ export function adaptPhase1({trends=null,indices=null,fx=null,fomc=null,today=ne
  }else if(errors.fomc)out.set('fed_target_range',{...f,status:'읽기 실패',detail:'기존 FOMC 표본 읽기 실패 · 신규 수집 없음'});
  return out;
 }
+// D08 private local review only: reuse the existing published public read paths.
+// The individual readers still enforce their canonical HTTPS host and exact path.
+// Do not forward local credentials, accept alternate URLs or add a data collector.
+export function phase15PublishedReadOrigin(origin){
+ return origin==='http://127.0.0.1:8765/market-trends.html'
+  ?'https://whsmac.github.io/investlab-test-pages/market-trends.html':origin;
+}
 export async function loadPhase15({origin,today=new Date(),fetcher,existingScalarArchive=null,loadTrends=loadPublishedMarketTrends,loadIndices=loadPublishedMarketIndices,loadFx=loadExistingFx,loadFomc=loadExistingFomcSamples}={}){
- const opts={origin,today,...(fetcher?{fetcher}:{})};
+ const opts={origin:phase15PublishedReadOrigin(origin),today,...(fetcher?{fetcher}:{})};
  const [a,b,c,d]=await Promise.allSettled([loadTrends(opts),loadIndices({...opts,includeMetadata:true}),loadFx(opts),loadFomc(opts)]);
  const trends=a.status==='fulfilled'?a.value:null, indices=b.status==='fulfilled'?b.value:null;
  const fx=c.status==='fulfilled'?c.value:null;

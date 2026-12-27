@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {INDICATORS,SECTIONS,PERIODS,byId,SNAPSHOT_FIELDS} from '../src/market/phase15-registry.mjs';
-import {calendarStart,supportsPeriod,periodView,priceIndex,changeBetween,adaptPhase1,loadPhase15} from '../src/market/phase15-model.mjs';
+import {calendarStart,supportsPeriod,periodView,priceIndex,changeBetween,adaptPhase1,loadPhase15,phase15PublishedReadOrigin} from '../src/market/phase15-model.mjs';
 const ids='on_rrp srf sofr fed_assets fed_treasuries bank_reserves tga fed_target_range m2 us2y us10y usdkrw wti btc nasdaq100_futures sp500 dow nasdaq nasdaq100 sox hy_spread cdx_ig cdx_hy vix cnn_fear_greed fear_greed margin_debt retail_buying algo_buying pension_buying institutional_buying btc_etf sp500_forward_pe nasdaq100_forward_pe sox_forward_pe sp500_growth_margin nasdaq100_growth_margin cpi_headline cpi_core ppi_headline ppi_core pce_headline pce_core dram_price nand_price hbm_price gpu_price'.split(' ');
 const day=(date,value)=>({date,value});
 const history=[day('2023-12-23',100),day('2025-12-23',120),day('2026-06-23',130),day('2026-11-23',150),day('2026-12-16',160),day('2026-12-22',170),day('2026-12-23',200)];
@@ -102,4 +102,19 @@ test('existing index report date carried through optional metadata without chang
  const result=await loadPublishedMarketIndices({...opts,includeMetadata:true});assert.deepEqual(result.series,legacy);assert.equal(calls.length,2);
  const sp=adaptPhase1({today,indices:result}).get('sp500');assert.equal(sp.sourceReportGeneratedOn,'2026-12-24');assert.equal(sp.sourcePublishedOn,null);assert.equal(sp.collectedAt,null);
  for(const generatedOn of ['2026-12-22','2026-02-30','2027-01-01',null]){const item=adaptPhase1({today,indices:{...result,generatedOn}}).get('sp500');assert.equal(item.sourceReportGeneratedOn,null);assert.equal(item.rows.length,20);}
+});
+
+test('D08 loopback preview uses only the canonical published origin; other origins cannot trigger reads',async()=>{
+ const canonical='https://whsmac.github.io/investlab-test-pages/market-trends.html';
+ const local='http://127.0.0.1:8765/market-trends.html';
+ assert.equal(phase15PublishedReadOrigin(canonical),canonical);
+ assert.equal(phase15PublishedReadOrigin(local),canonical);
+ const calls=[];
+ const fetcher=async(url,opts)=>{calls.push(url);assert.equal(opts.credentials,'omit');assert.equal(opts.redirect,'error');throw Error('fixture only');};
+ await loadPhase15({origin:local,fetcher});
+ assert.deepEqual(calls.sort(),['data/market-trends-public-review.json','data/market-index-benchmarks.json','data/portfolio-public-history.json','data/recent-usdkrw-history.json','docs/phase2/fomc-source-samples-20261215.json'].map(x=>new URL(x,canonical).href).sort());
+ for(const other of ['http://localhost:8765/market-trends.html','http://127.0.0.1:8766/market-trends.html','http://127.0.0.1:8765/market-trends.html?x=1','https://other.invalid/market-trends.html']){
+  calls.length=0;assert.equal(phase15PublishedReadOrigin(other),other);
+  await loadPhase15({origin:other,fetcher});assert.equal(calls.length,0);
+ }
 });
