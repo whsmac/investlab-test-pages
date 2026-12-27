@@ -12,7 +12,8 @@ import {BTC_GROUP,btcSourceWindow} from './phase15-coinmetrics-policy.mjs';
 import {REPO_GROUP,repoSourceWindow} from './phase15-nyfed-repo-policy.mjs';
 import {sofrSourceWindow} from './phase15-nyfed-sofr-policy.mjs';
 import {validDay} from './phase15-model.mjs';
-const utc=s=>typeof s==='string'&&/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,3})?Z$/.test(s)&&validDay(s.slice(0,10))&&Number(s.slice(11,13))<24&&Number(s.slice(14,16))<60&&Number(s.slice(17,19))<60&&Number.isFinite(Date.parse(s));
+export const validRecurringUtc=s=>typeof s==='string'&&/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,3})?Z$/.test(s)&&validDay(s.slice(0,10))&&Number(s.slice(11,13))<24&&Number(s.slice(14,16))<60&&Number(s.slice(17,19))<60&&Number.isFinite(Date.parse(s));
+const utc=validRecurringUtc;
 const kst=s=>new Date(Date.parse(s)+9*3600000).toISOString().slice(0,10);
 const when=s=>Date.parse(s);
 const statuses={'not-due':'미공표 확인','awaiting-release-check':'공표 확인 대기',success:'수집 성공',duplicate:'변경 없음 확인',failed:'수집 실패',delayed:'수집 지연','definition-changed':'정의 확인 보류',unverified:'수집 성공 근거 미확인',conflict:'수집 기록 충돌'};
@@ -47,6 +48,23 @@ export function officialUrl(group,source){
  if(group==='pce')return source==='https://apps.bea.gov/national/Release/XLS/Survey/Section2All_xls.xlsx';
  return false;
 }
+// Same identity contract for the append planner, stored receipts and checkpoints.
+const publicationGroups=new Set(['h41','cpi','ppi','pce',BOK_MEMORY_GROUP,Z1_MARGIN_GROUP]);
+const monthlyGroups=new Set(['cpi','ppi','pce',BOK_MEMORY_GROUP]);
+export function recurringReleaseIdentity(group,{releaseId,publishedOn,last,sourceUrl},{selectedOnly=false}={}){
+ if(!validDay(releaseId)||!officialUrl(group,sourceUrl))return false;
+ if(publicationGroups.has(group)){
+  if(publishedOn!==releaseId)return false;
+  if(monthlyGroups.has(group))return typeof last==='string'&&validDay(last+'-01')&&last<releaseId.slice(0,7);
+  return validDay(last)&&last<releaseId&&(group!=='h41'||sourceUrl.endsWith('/'+releaseId.replaceAll('-','')+'/'));
+ }
+ // The writer checks the actual compared latest coordinate; stored receipts may
+ // contain only changed/added rows, and thus their last stored coordinate can be older.
+ if(publishedOn!==null||!validDay(last)||(selectedOnly?last>releaseId:last!==releaseId))return false;
+ if(group==='treasury')return sourceUrl.endsWith('='+releaseId.slice(0,7).replace('-',''))&&last.slice(0,7)===releaseId.slice(0,7);
+ const window=group===BTC_GROUP?btcSourceWindow(sourceUrl):group===REPO_GROUP?repoSourceWindow(sourceUrl):group==='nyfed-sofr'?sofrSourceWindow(sourceUrl):null;
+ return !window||window.first<=last&&releaseId<=window.last;
+}
 const hex=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
 const releaseId=x=>typeof x==='string'&&/^[A-Za-z0-9_.:-]{1,60}$/.test(x);
 const newer=(a,b)=>!a||when(b)>when(a)?b:a;
@@ -68,7 +86,7 @@ export function verifiedRecurringReceipts(id,{knownAt,receipts=RECURRING_RECEIPT
  if(plan.state!=='recurring'||!utc(knownAt))return [];
  const spec=OFFICIAL_RECURRING[id],variants=Object.keys(spec.series);
  return receipts.filter(r=>r?.id===id&&r.recurring===true&&variants.includes(r.variant)&&r.series===spec.series[r.variant]&&
-  utc(r.collectedAt)&&when(r.collectedAt)<=when(knownAt)&&r.retrievedOn===kst(r.collectedAt)&&releaseId(r.releaseId)&&officialUrl(plan.route,r.url)&&
+  utc(r.collectedAt)&&when(r.collectedAt)<=when(knownAt)&&r.retrievedOn===kst(r.collectedAt)&&r.releaseId<=r.retrievedOn&&recurringReleaseIdentity(plan.route,{releaseId:r.releaseId,publishedOn:r.publishedOn,last:r.last,sourceUrl:r.url},{selectedOnly:true})&&
   hex(r.sha)&&hex(r.rowsSha)&&r.key==='phase15_rec_'+id+'_'+r.variant+'_'+r.retrievedOn.replaceAll('-','')+'_'+r.rowsSha.slice(0,16)&&Number.isInteger(r.count)&&r.count>0&&Number.isInteger(r.missing)&&r.missing>=0&&r.missing<=r.count);
 }
 export function recurringStatusView(id,{knownAt,events=RECURRING_EVENTS,receipts=RECURRING_RECEIPTS,privateSuccessAt=null}={}){

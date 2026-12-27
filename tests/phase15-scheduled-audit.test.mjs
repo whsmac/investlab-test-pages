@@ -8,7 +8,7 @@ const head='a'.repeat(40),task={scheduled_for:scheduled,started_at:start,complet
 const input={expectedScheduledFor:scheduled,knownAt:now,run:task,reportedLedgerCompletedAt:at,reportedHead:head,checkedHead:head};
 const receipt=(variant,when='2026-12-27T22:35:00Z')=>{
  const r=RECURRING_RECEIPTS.find(r=>r.id==='ppi_core'&&r.variant===variant);
- return {...r,rowsSha:variant==='SA'?'a'.repeat(64):'b'.repeat(64),key:'phase15_rec_ppi_core_'+variant+'_20261228_'+(variant==='SA'?'a':'b').repeat(16),collectedAt:when,retrievedOn:'2026-12-28',releaseId:'2026-12-28',publishedOn:'2026-12-28',first:'2026-12',last:'2026-12'};
+ return {...r,rowsSha:variant==='SA'?'a'.repeat(64):'b'.repeat(64),key:'phase15_rec_ppi_core_'+variant+'_20261228_'+(variant==='SA'?'a':'b').repeat(16),collectedAt:when,retrievedOn:'2026-12-28',releaseId:'2026-12-28',publishedOn:'2026-12-28',first:'2026-11',last:'2026-11'};
 };
 // All non-offline outcomes here are synthetic test inputs, not observed facts.
 function ledger(r=null){
@@ -49,7 +49,7 @@ test('receipt in run not reported in ledger flagged; both variants counted as di
 });
 test('one confirmed publication cannot be complete with partial variant coverage',()=>{
  const r=receipt('NSA');
- const c={group:'ppi',cycle:'2026-12-28',observation:'2026-12',basis:'publication',confirmed:true,confirmedAt:'2026-12-27T22:31:00Z',sourceUrl:r.url};
+ const c={group:'ppi',cycle:'2026-12-28',observation:'2026-11',basis:'publication',confirmed:true,confirmedAt:'2026-12-27T22:31:00Z',sourceUrl:r.url};
  const a=auditScheduledReview({...input,candidates:[c]},fixture([r],ledger(r)));
  assert.equal(a.confirmedGroupsReviewed,1);assert.equal(a.pendingLanes.length,3);assert.equal(a.evidenceStatus,'attention');
  assert.ok(!a.pendingLanes.some(l=>l.id==='ppi_core'&&l.variant==='NSA'));

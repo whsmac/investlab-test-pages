@@ -371,3 +371,27 @@ test('Z.1 flow alternatives preserve signed SAAR and use exact non-overlapping q
   for(const patch of [{sourceUrl:'https://example.com/'},{rows:[['2026-09-30','1.5']]},{sourceHashKind:'normalized-selected-rows'}])assert.throws(()=>prepareRecurring({...p,...patch}));
  }
 });
+
+test('recurring writer and receipt reader agree on canonical UTC, real release and latest coordinate',async()=>{
+ const {verifiedRecurringReceipts}=await import('../src/market/phase15-recurring-status.mjs');
+ const cases=[
+  input('cpi_core','NSA',[['2026-11','101',[]]],'https://api.bls.gov/publicAPI/v1/timeseries/data/','2026-12-27'),
+  input('us2y','primary',[['2026-12-24','3.50']],'https://home.treasury.gov/resource-center/data-chart-center/interest-rates/pages/xml?data=daily_treasury_yield_curve&field_tdr_date_value_month=202612'),
+  input('fed_target_range','primary',[['2026-12-10','3.5','3.75',-25],['2026-12-24','3.25','3.5',-25]],'https://www.federalreserve.gov/monetarypolicy/openmarket.htm')
+ ];
+ // Synthetic FOMC anchor and change; no actual new meeting or rate claimed.
+ cases[2].history.rows=[{document_key:cases[2].history.keys.at(-1)[0],row:cases[2].rows[0],collected_at:null,published_on:null}];cases[2].history.row_count=1;
+ for(const p of cases){
+  const plan=prepareRecurring(p);
+  assert.equal(plan.status,'new-content');
+  const opts={knownAt:new Date(Date.now()+1000).toISOString()};
+  const r=plan.receipt;
+  assert.equal(verifiedRecurringReceipts(p.id,{...opts,receipts:[r]}).length,1);
+  for(const invalid of ['fake-release','2027-01-01','2026-02-30']){
+   assert.throws(()=>prepareRecurring({...p,releaseId:invalid}));
+   assert.equal(verifiedRecurringReceipts(p.id,{...opts,receipts:[{...r,releaseId:invalid}]}).length,0);
+  }
+  assert.throws(()=>prepareRecurring({...p,collectedAt:p.collectedAt.replace('Z','+00:00')}));
+  assert.throws(()=>prepareRecurring({...p,collectedAt:'2026-12-26T24:00:00Z'}));
+ }
+});

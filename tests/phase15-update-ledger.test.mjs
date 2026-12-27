@@ -119,7 +119,7 @@ test('actual PCE exact-readback metadata is visible without private value access
 test('per-series recurring status refuses unrelated success, sorts by actual KST event time, and preserves verified earlier success',async()=>{
  const {recurringStatusView}=await import('../src/market/phase15-recurring-status.mjs');
  const url='https://api.bls.gov/publicAPI/v1/timeseries/data/',at='2027-01-13T22:00:00Z',checkedOn='2027-01-14',releaseId='2027-01-13';
- const hash='a'.repeat(64);const a={id:'cpi_core',variant:'NSA',series:'CUUR0000SA0L1E',recurring:true,collectedAt:at,retrievedOn:checkedOn,url,releaseId,key:'phase15_rec_cpi_core_NSA_20270114_'+hash.slice(0,16),sha:hash,rowsSha:hash,count:1,missing:0};
+ const hash='a'.repeat(64);const a={id:'cpi_core',variant:'NSA',series:'CUUR0000SA0L1E',recurring:true,collectedAt:at,retrievedOn:checkedOn,url,releaseId,publishedOn:releaseId,first:'2026-12',last:'2026-12',key:'phase15_rec_cpi_core_NSA_20270114_'+hash.slice(0,16),sha:hash,rowsSha:hash,count:1,missing:0};
  const b={...a,variant:'SA',series:'CUSR0000SA0L1E',key:'phase15_rec_cpi_core_SA_20270114_'+hash.slice(0,16)};
  const event={group:'cpi',status:'success',at:'2027-01-13T22:15:00Z',checkedOn,sourceUrl:url,releaseId,reason:'official-release-exact-readback'};
  const knownAt='2027-01-13T22:30:00Z';
@@ -143,8 +143,8 @@ test('per-series recurring status refuses unrelated success, sorts by actual KST
 test('multi-series success requires same release, not receipts from different months',async()=>{
  const {recurringStatusView}=await import('../src/market/phase15-recurring-status.mjs');
  const url='https://api.bls.gov/publicAPI/v1/timeseries/data/',hash='a'.repeat(64);
- const latest={id:'cpi_core',variant:'NSA',series:'CUUR0000SA0L1E',recurring:true,collectedAt:'2027-01-13T22:00:00Z',retrievedOn:'2027-01-14',url,releaseId:'2027-01-13',key:'phase15_rec_cpi_core_NSA_20270114_'+hash.slice(0,16),sha:hash,rowsSha:hash,count:1,missing:0};
- const older={...latest,variant:'SA',series:'CUSR0000SA0L1E',collectedAt:'2026-12-27T00:00:00Z',retrievedOn:'2026-12-27',releaseId:'2026-12-27',key:'phase15_rec_cpi_core_SA_20261227_'+hash.slice(0,16)};
+ const latest={id:'cpi_core',variant:'NSA',series:'CUUR0000SA0L1E',recurring:true,collectedAt:'2027-01-13T22:00:00Z',retrievedOn:'2027-01-14',url,releaseId:'2027-01-13',publishedOn:'2027-01-13',first:'2026-12',last:'2026-12',key:'phase15_rec_cpi_core_NSA_20270114_'+hash.slice(0,16),sha:hash,rowsSha:hash,count:1,missing:0};
+ const older={...latest,variant:'SA',series:'CUSR0000SA0L1E',collectedAt:'2026-12-27T00:00:00Z',retrievedOn:'2026-12-27',releaseId:'2026-12-27',publishedOn:'2026-12-27',first:'2026-11',last:'2026-11',key:'phase15_rec_cpi_core_SA_20261227_'+hash.slice(0,16)};
  const knownAt='2027-01-13T22:30:00Z',receipts=[latest,older];
  assert.equal(recurringStatusView('cpi_core',{knownAt,receipts,events:[]}).collectionStatus,'일부 수집 확인');
  const e={group:'cpi',itemId:'cpi_core',variant:'SA',status:'duplicate',checkedOn:'2027-01-14',at:'2027-01-13T22:20:00Z',releaseId:latest.releaseId,sourceUrl:url,reason:'official-release-unchanged'};

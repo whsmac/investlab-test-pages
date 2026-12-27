@@ -67,3 +67,16 @@ test('later failure or definition change blocks prior exact evidence; older unpr
  const old={...h41('2026-12-28'),cycle:'2026-12-21',observation:'2026-12-16',sourceUrl:h41('2026-12-21').sourceUrl};
  assert.equal(planConfirmedReleases(d,[old])[0].lanes[0].action,'historical-gap-review');
 });
+
+test('valid older-only correction receipt tracks compared cycle, not a new latest observation',()=>{
+ const r=RECURRING_RECEIPTS.find(x=>x.id==='sofr');
+ const correction={...r,first:'2026-12-22',last:'2026-12-22',releaseId:'2026-12-24',
+  collectedAt:'2026-12-27T22:15:00Z',retrievedOn:'2026-12-28',key:'phase15_rec_sofr_primary_20261228_'+r.rowsSha.slice(0,16)};
+ const c=checkpoint({receipts:[...RECURRING_RECEIPTS,correction]});
+ const lane=c.groups['nyfed-sofr'].lanes[0];
+ assert.equal(lane.latestCycle,'2026-12-24');assert.equal(lane.lastObservation,'2026-12-23');
+ const e={group:'nyfed-sofr',cycle:'2026-12-24',observation:'2026-12-24',basis:'observation',confirmed:true,confirmedAt:first,sourceUrl:r.url};
+ assert.equal(planConfirmedReleases(c,[e])[0].lanes[0].action,'coverage-review');
+ const malformed={...correction,releaseId:'2026-12-29'};
+ assert.equal(checkpoint({receipts:[...RECURRING_RECEIPTS,malformed]}).groups['nyfed-sofr'].lanes[0].latestCycle,'2026-12-23');
+});

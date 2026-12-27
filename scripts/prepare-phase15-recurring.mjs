@@ -19,6 +19,7 @@ import {ARCHIVE_KEYS} from '../src/market/phase15-private-archive-keys.mjs';
 import {BTC_GROUP,BTC_PROVIDER,BTC_RIGHTS,BTC_NOTICE,btcSourceWindow,validBtcRow} from '../src/market/phase15-coinmetrics-policy.mjs';
 import {REPO_GROUP,REPO_SOURCE,REPO_RIGHTS,repoNotice,REPO_FIELDS,repoSourceWindow,validRepoRow} from '../src/market/phase15-nyfed-repo-policy.mjs';
 import {SOFR_SOURCE,SOFR_RIGHTS,SOFR_NOTICE,sofrSourceWindow,validSofrRow} from '../src/market/phase15-nyfed-sofr-policy.mjs';
+import {validRecurringUtc,recurringReleaseIdentity} from '../src/market/phase15-recurring-status.mjs';
 import {RECURRING_RECEIPTS} from '../src/market/phase15-recurring-receipts.mjs';
 const check=x=>{if(!x)throw Error('Phase15 recurring validation blocked');};
 const sha=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
@@ -86,7 +87,7 @@ function validateSource(s,sourceUrl,publishedOn,releaseId){
 }
 export function prepareRecurring({id,variant,rows,sourceUrl,sourcePublishedOn,releaseId,collectedAt,retrievedOn,sourceSha256,sourceHashKind,rightsConfirmed,officialReportConfirmed,reportFactConfirmed,h41Snapshot,history}){
  const s=spec(id,variant,Array.isArray(rows)?rows[0]?.[0]:null);
- check(rightsConfirmed===true&&(s.report?reportFactConfirmed===true&&officialReportConfirmed!==true:officialReportConfirmed===true)&&validDay(retrievedOn)&&retrievedOn>='2026-12-27'&&typeof collectedAt==='string'&&Number.isFinite(Date.parse(collectedAt))&&Date.parse(collectedAt)<=Date.now()&&new Date(Date.parse(collectedAt)+9*3600000).toISOString().slice(0,10)===retrievedOn);
+ check(rightsConfirmed===true&&(s.report?reportFactConfirmed===true&&officialReportConfirmed!==true:officialReportConfirmed===true)&&validDay(retrievedOn)&&retrievedOn>='2026-12-27'&&validRecurringUtc(collectedAt)&&Date.parse(collectedAt)<=Date.now()&&new Date(Date.parse(collectedAt)+9*3600000).toISOString().slice(0,10)===retrievedOn);
  validateSource(s,sourceUrl,sourcePublishedOn,releaseId);check(sourcePublishedOn===null||sourcePublishedOn<=retrievedOn);check(hex(sourceSha256)&&['original-response-bytes','normalized-selected-rows'].includes(sourceHashKind));
  check(Array.isArray(rows)&&rows.length>0&&rows.length<=(s.fng||s.sofr||s.repo||s.btc||s.ndx||s.cdxHistory?1100:65));
  const candidates=rows.map(canon);
@@ -106,6 +107,7 @@ export function prepareRecurring({id,variant,rows,sourceUrl,sourcePublishedOn,re
   else if(s.policy)check(dec(r[1])&&dec(r[2])&&+r[1]>=0&&+r[2]<=100&&+r[1]<+r[2]&&Number.isInteger(r[3]));
   else check(dec(r[1])&&(s.treasury?+r[1]>-100&&+r[1]<100:+r[1]>0&&new Date(r[0]+'T00:00:00Z').getUTCDay()===3));
  }
+ if(!s.report)check(recurringReleaseIdentity(s.route,{releaseId,publishedOn:sourcePublishedOn,last:candidates.at(-1)[0],sourceUrl}));
  if(s.bok)check(bokMonthOrdinal(candidates.at(-1)[0])===bokMonthOrdinal(sourcePublishedOn.slice(0,7))-1);
  if(s.route==='h41'){const selected=h41SelectedRows(h41Snapshot);check(h41Snapshot.releaseDate===sourcePublishedOn&&h41Snapshot.sourceUrl===sourceUrl&&JSON.stringify(selected[id])===JSON.stringify(candidates)&&sourceHashKind==='normalized-selected-rows'&&sha(h41Snapshot)===sourceSha256&&h41KnownScheduleAllows(sourcePublishedOn,collectedAt));}
  if(s.fng||s.sofr||s.repo||s.btc||s.ndx||s.cdxHistory)check(candidates.at(-1)[0]===releaseId);

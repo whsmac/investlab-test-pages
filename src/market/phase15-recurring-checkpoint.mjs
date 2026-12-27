@@ -25,8 +25,12 @@ const exactSource=(g,url,cycle)=>{
 };
 const oldBls=(g,cycle)=>g==='cpi'&&cycle==='2026-12-10'||g==='ppi'&&cycle==='2026-12-15';
 function cycleOf(g,r){
- if(basis(g)==='publication')return validDay(r.publishedOn)&&(!r.recurring||r.releaseId===r.publishedOn)?r.publishedOn:null;
- return validDay(r.last)&&(!r.recurring||!validDay(r.releaseId)||r.releaseId===r.last)?r.last:null;
+ // Recurring rows enter here only from the now shared verified receipt contract.
+ // A correction-only edition can evidence a comparison through releaseId, without
+ // asserting a new observation: lastObservation is calculated separately.
+ if(r.recurring)return r.releaseId;
+ if(basis(g)==='publication')return validDay(r.publishedOn)?r.publishedOn:null;
+ return validDay(r.last)?r.last:null;
 }
 export function recurringCheckpoint({knownAt,receipts,oneTimeReceipts,events=RECURRING_EVENTS}={}){
  if(!iso(knownAt))throw Error('검증 기준 UTC 시각 필요');
