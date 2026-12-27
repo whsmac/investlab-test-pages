@@ -1,3 +1,4 @@
+import {H41_RESCHEDULE,H41_CALENDAR_SOURCE} from './phase15-h41-calendar.mjs';
 import {BOK_MEMORY_GROUP,BOK_MEMORY_SOURCE} from './phase15-bok-memory-policy.mjs';
 import {Z1_MARGIN_GROUP,Z1_MARGIN_SOURCE} from './phase15-z1-margin-policy.mjs';
 import {NDX_PE_GROUP,ndxPeSource} from './phase15-dollarliquidity-ndx-policy.mjs';
@@ -14,10 +15,11 @@ import {validDay} from './phase15-model.mjs';
 const utc=s=>typeof s==='string'&&/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,3})?Z$/.test(s)&&validDay(s.slice(0,10))&&Number(s.slice(11,13))<24&&Number(s.slice(14,16))<60&&Number(s.slice(17,19))<60&&Number.isFinite(Date.parse(s));
 const kst=s=>new Date(Date.parse(s)+9*3600000).toISOString().slice(0,10);
 const when=s=>Date.parse(s);
-const statuses={success:'수집 성공',duplicate:'변경 없음 확인',failed:'수집 실패',delayed:'수집 지연','definition-changed':'정의 확인 보류',unverified:'수집 성공 근거 미확인',conflict:'수집 기록 충돌'};
-const issues=['conflict','definition-changed','failed','delayed','unverified'];
+const statuses={'not-due':'미공표 확인','awaiting-release-check':'공표 확인 대기',success:'수집 성공',duplicate:'변경 없음 확인',failed:'수집 실패',delayed:'수집 지연','definition-changed':'정의 확인 보류',unverified:'수집 성공 근거 미확인',conflict:'수집 기록 충돌'};
+const issues=['conflict','awaiting-release-check','definition-changed','failed','delayed','unverified'];
 const reasons=Object.freeze({
  'official-release-unconfirmed':'공식 발표 미확인',
+ 'official-calendar-rescheduled':'연준 공식 휴일 일정 변경 · 12/29 06:30 KST 예정(실제 발표 미확인)',
  'official-release-exact-readback':'공식 보관판 재조회 일치',
  'official-release-unchanged':'공식 원천 확인 · 변경 없음',
  'official-source-unavailable':'공식 원천 접근 실패',
@@ -28,6 +30,7 @@ const reasons=Object.freeze({
  'missing-data':'원천 누락'
 });
 const safeReason=x=>Object.hasOwn(reasons,x)?reasons[x]:'기록된 사유 상세 미확인';
+function h41NotDueEvidence(e){return e.group==='h41'&&e.status==='not-due'&&e.reason==='official-calendar-rescheduled'&&e.sourceUrl===H41_CALENDAR_SOURCE&&e.releaseId===H41_RESCHEDULE.actualScheduled&&e.supersedesReleaseId===H41_RESCHEDULE.original&&e.scheduledAt===H41_RESCHEDULE.scheduledAt&&utc(e.at)&&when(e.at)<when(e.scheduledAt)&&e.checkedOn==='2026-12-27'&&!Object.hasOwn(e,'itemId')&&!Object.hasOwn(e,'variant');}
 function officialUrl(group,source){
  if(typeof source!=='string')return false;
  if(group===BOK_MEMORY_GROUP)return source===BOK_MEMORY_SOURCE;
@@ -67,12 +70,16 @@ export function recurringStatusView(id,{knownAt,events=RECURRING_EVENTS,receipts
  let lastSuccessAt=utc(privateSuccessAt)&&when(privateSuccessAt)<=when(knownAt)?privateSuccessAt:null;
  for(const r of verified)lastSuccessAt=newer(lastSuccessAt,r.collectedAt);
  const safeEvents=events.filter(e=>e?.group===plan.route&&(!Object.hasOwn(e,'itemId')||e.itemId===id)&&
-  (!Object.hasOwn(e,'variant')||(e.itemId===id&&variants.includes(e.variant)))&&Object.hasOwn(statuses,e.status)&&!['conflict','unverified'].includes(e.status)&&
+  (!Object.hasOwn(e,'variant')||(e.itemId===id&&variants.includes(e.variant)))&&Object.hasOwn(statuses,e.status)&&!['conflict','unverified','awaiting-release-check'].includes(e.status)&&
   validDay(e.checkedOn)&&e.checkedOn<=today&&(e.at===null||utc(e.at)&&when(e.at)<=when(knownAt)&&kst(e.at)===e.checkedOn)&&
-  releaseId(e.releaseId)&&officialUrl(plan.route,e.sourceUrl));
+  releaseId(e.releaseId)&&(e.status==='not-due'?h41NotDueEvidence(e):officialUrl(plan.route,e.sourceUrl)));
+ // Keep the original 404 event in the immutable ledger. Only its specific pre-publication
+ // misclassification is superseded by verified calendar evidence, never other failures.
+ const correction=safeEvents.find(h41NotDueEvidence);
+ const effectiveEvents=correction?safeEvents.filter(e=>!(e.group==='h41'&&e.status==='failed'&&e.reason==='official-release-unconfirmed'&&e.at===null&&e.checkedOn===correction.checkedOn&&e.releaseId===correction.supersedesReleaseId&&e.sourceUrl==='https://www.federalreserve.gov/releases/h41/20261224/'&&!Object.hasOwn(e,'itemId')&&!Object.hasOwn(e,'variant'))):safeEvents;
  const latestByVariant=variants.map(variant=>{
   const r=verified.filter(x=>x.variant===variant).sort((a,b)=>when(b.collectedAt)-when(a.collectedAt))[0];
-  const applicable=safeEvents.filter(e=>!Object.hasOwn(e,'variant')||e.variant===variant).map(e=>{
+  const applicable=effectiveEvents.filter(e=>!Object.hasOwn(e,'variant')||e.variant===variant).map(e=>{
    const matched=verified.some(x=>x.variant===variant&&x.releaseId===e.releaseId&&(!e.at||when(x.collectedAt)<=when(e.at)));
    // Success requires a receipt from this release. A verified exact unchanged comparison
    // needs prior storage evidence, which can be the original one-time readback rather than
@@ -80,9 +87,10 @@ export function recurringStatusView(id,{knownAt,events=RECURRING_EVENTS,receipts
    const earlierRecurring=verified.some(x=>x.variant===variant&&(e.at?when(x.collectedAt)<=when(e.at):x.retrievedOn<e.checkedOn));
    const earlierOneTime=e.checkedOn>ONE_TIME_READBACK_DAY&&hasOneTimeBaseline(id,variant,spec,plan.route);
    let status=e.status;
+   if(status==='not-due'&&when(knownAt)>=when(e.scheduledAt))status='awaiting-release-check';
    if(status==='success'&&!matched)status='unverified';
    if(status==='duplicate'&&(!(earlierRecurring||earlierOneTime)||e.reason!=='official-release-unchanged'||e.itemId!==id||variants.length>1&&e.variant!==variant))status='unverified';
-   return {status,checkedOn:e.checkedOn,at:e.at,releaseId:e.releaseId,reason:safeReason(e.reason)};
+   return {status,checkedOn:e.checkedOn,at:e.at,releaseId:e.releaseId,reason:status==='awaiting-release-check'?'공표 예정시각 경과 · 실제 발표/보관 확인 필요':safeReason(e.reason)};
   });
   if(r)applicable.push({status:'success',checkedOn:r.retrievedOn,at:r.collectedAt,releaseId:r.releaseId,reason:reasons['official-release-exact-readback']});
   if(!applicable.length)return null;
@@ -99,7 +107,7 @@ export function recurringStatusView(id,{knownAt,events=RECURRING_EVENTS,receipts
  const partial=existing.length<variants.length||new Set(existing.map(e=>e.releaseId)).size>1;
  const latest=[...existing].sort((a,b)=>b.checkedOn.localeCompare(a.checkedOn)||(when(b.at)||0)-(when(a.at)||0))[0];
  const chosen=issue||latest;
- return {collectionStatus:issue?statuses[issue.status]:partial?'일부 수집 확인':existing.every(e=>e.status==='duplicate')?statuses.duplicate:statuses.success,
+ return {collectionStatus:issue?statuses[issue.status]:partial?'일부 수집 확인':existing.every(e=>e.status==='duplicate')?statuses.duplicate:existing.every(e=>e.status==='not-due')?statuses['not-due']:statuses.success,
   lastSuccessAt,lastEventAt:chosen.at,reasonCode:null,checkedOn:chosen.checkedOn,
   detail:(partial?'일부 시리즈만 근거 확인 · ':'')+chosen.checkedOn+' 공식 수집 확인 · '+chosen.reason};
 }

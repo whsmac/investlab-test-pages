@@ -1,3 +1,4 @@
+import {h41MissingDec23Detail} from './phase15-h41-calendar.mjs';
 import {BOK_MEMORY_GROUP,BOK_MEMORY_SOURCE,BOK_MEMORY_RIGHTS,BOK_MEMORY_PROVIDER,BOK_MEMORY_TABLE,BOK_MEMORY_SERIES,BOK_MEMORY_FIELDS,BOK_MEMORY_ALTERNATIVE,BOK_MEMORY_NOTICE,validBokMemoryRow,bokMonthOrdinal} from './phase15-bok-memory-policy.mjs';
 import {Z1_MARGIN_SERIES,Z1_MARGIN_SOURCE,Z1_MARGIN_NOTICE,Z1_MARGIN_TABLE,Z1_MARGIN_ALTERNATIVE,quarterOrdinal,validZ1MarginRow} from './phase15-z1-margin-policy.mjs';
 import {IRATES_CDX_SOURCE,IRATES_CDX_FIELDS,IRATES_CDX_KEYS,validIratesCdxRow,IRATES_CDX_ARCHIVE_NOTICE,IRATES_CDX_ARCHIVE_BASIS} from './phase15-irates-cdx-policy.mjs';
@@ -157,7 +158,7 @@ export async function projectOfficialGap(id,docs,{ownerId,today=new Date(),base=
   // Preserve explicit existing missing-value breaks unless an actual intervening new observation filled the interval.
   const prior=new Map(old.map((r,i)=>[r.date,old[i-1]?.date])),oldRows=new Map(old.map(r=>[r.date,r]));
   rows=rows.map((r,i)=>({...r,breakBefore:r.breakBefore||!!(i&&oldRows.get(r.date)?.breakBefore&&prior.get(r.date)===rows[i-1].date)}));
-  detail+=treasury?' · 명목 2년물, 기존 보관본과 날짜 중복 없이 병합':' · H.4.1 수요일 잔액'+(rows.some(r=>r.date==='2026-12-23')?'':' · 12/23 관측 확인 실패(12/24 발표 미확인)');
+  detail+=treasury?' · 명목 2년물, 기존 보관본과 날짜 중복 없이 병합':' · H.4.1 수요일 잔액'+(rows.some(r=>r.date==='2026-12-23')?'':h41MissingDec23Detail(today));
   if(partial)detail+=' · 기존 보관 구간 일부 미복원';
  }
  check(rows.length);const latest=rows.at(-1),status=partial?'부분 자료':'보존 자료 조회';

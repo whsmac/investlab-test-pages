@@ -104,7 +104,7 @@ export function filterUpdateLedger(rows,{filter='all',query=''}={}){
  if(!Array.isArray(rows)||!UPDATE_FILTERS.some(f=>f.id===filter))throw Error('상태 필터 오류');
  const term=typeof query==='string'?query.trim().toLowerCase():'';
  const matched=rows.filter(r=>{
-  const selected=filter==='daily-attention'&&r.category==='indicator'&&r.id!=='gold'&&(!r.dailyReview||DAILY_ATTENTION_OUTCOMES.includes(r.dailyReview.outcome))||filter==='all'||filter==='hold'&&!!r.hold||filter==='attention'&&!verifiedRead(r)||filter==='readable'&&verifiedRead(r)||filter==='collection-issue'&&['수집 실패','수집 지연','수집 기록 충돌','정의 확인 보류','수집 성공 근거 미확인','일부 수집 확인'].includes(r.collectionStatus);
+  const selected=filter==='daily-attention'&&r.category==='indicator'&&r.id!=='gold'&&(!r.dailyReview||DAILY_ATTENTION_OUTCOMES.includes(r.dailyReview.outcome))||filter==='all'||filter==='hold'&&!!r.hold||filter==='attention'&&!verifiedRead(r)||filter==='readable'&&verifiedRead(r)||filter==='collection-issue'&&['수집 실패','수집 지연','수집 기록 충돌','정의 확인 보류','수집 성공 근거 미확인','일부 수집 확인','공표 확인 대기'].includes(r.collectionStatus);
   return selected&&(!term||r.label.toLowerCase().includes(term)||r.id.toLowerCase().includes(term));
  });
  return {total:rows.length,matched};

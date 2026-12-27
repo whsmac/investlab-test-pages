@@ -11,6 +11,12 @@ import {createHash} from 'node:crypto';
 const today=new Date(),collectedAt=today.toISOString(),retrievedOn=new Date(+today+9*3600000).toISOString().slice(0,10),hash='a'.repeat(64);
 const keys=(id,variant)=>[...ARCHIVE_KEYS.filter(x=>x.id===id),...OFFICIAL_GAP_KEYS.filter(x=>x.id===id&&x.variant===variant),...RECURRING_RECEIPTS.filter(x=>x.id===id&&x.variant===variant)].map(k=>[k.key,1,k.series,k.variant||null,hash]);
 const input=(id,variant,rows,url,publishedOn=null)=>({id,variant,rows,sourceUrl:url,sourcePublishedOn:publishedOn,releaseId:publishedOn||rows.at(-1)[0],collectedAt,retrievedOn,sourceSha256:hash,sourceHashKind:'original-response-bytes',rightsConfirmed:true,officialReportConfirmed:true,history:{protected:true,owner_token:hash,fingerprint:hash,keys:keys(id,variant),rows:[],item_id:id,variant,window_first:rows[0][0],window_last:rows.at(-1)[0],row_count:0,rows_fingerprint:hash}});
+const h41Fixture=(release='2026-12-17',obs='2026-12-16')=>{
+ const table=(rows)=>({unit:'Millions of dollars',column:'Wednesday',date:obs,rows});
+ return {releaseDate:release,sourceUrl:'https://www.federalreserve.gov/releases/h41/'+release.replaceAll('-','')+'/',observationDate:obs,table1:table([['U.S. Treasury securities','700'],['Reserve balances with Federal Reserve Banks','300'],['U.S. Treasury, General Account','200']]),table5:table([['Total assets','1234'],['U.S. Treasury securities','700'],['Other deposits held by depository institutions','300'],['U.S. Treasury, General Account','200']])};
+};
+const withH41=(p,snapshot)=>({...p,h41Snapshot:snapshot,sourceSha256:createHash('sha256').update(JSON.stringify(snapshot)).digest('hex'),sourceHashKind:'normalized-selected-rows'});
+
 test('all 47 tracker indicators classified once: 21 new routes, 6 reuse, 20 blocked; no VIX/FINRA/CFTC substitution',()=>{
  const ids=INDICATORS.filter(i=>i.tracker).map(i=>i.id);
  assert.equal(ids.length,47);assert.equal(ids.filter(id=>collectionPlan(id).state==='recurring').length,21);assert.equal(ids.filter(id=>collectionPlan(id).state==='reuse').length,6);assert.equal(ids.filter(id=>collectionPlan(id).state==='hold').length,20);
@@ -19,7 +25,7 @@ test('all 47 tracker indicators classified once: 21 new routes, 6 reuse, 20 bloc
 });
 test('due groups use ET calendar, not a claim of actual publication; no Saturday Treasury or monthly duplicate',()=>{
  assert.deepEqual(dueGroups({now:'2027-01-14T22:00:00Z',blsCpiDates:['2027-01-13'],blsPpiDates:['2027-01-14'],lastSeen:{cpi:'2027-01-13'},actualFomcNew:false}),['treasury','h41','ppi','crypto-fng']);
- assert.deepEqual(dueGroups({now:'2027-01-16T22:00:00Z',blsCpiDates:['2027-01-13'],lastSeen:{cpi:'2027-01-13','crypto-fng':'2027-01-16'}}),[]);
+ assert.deepEqual(dueGroups({now:'2027-01-16T22:00:00Z',blsCpiDates:['2027-01-13'],lastSeen:{cpi:'2027-01-13',h41:'2027-01-14','crypto-fng':'2027-01-16'}}),[]);
 });
 test('guarded exact history, unique new row, identical duplicate, CAS and exact readback',()=>{
  const url='https://home.treasury.gov/resource-center/data-chart-center/interest-rates/pages/xml?data=daily_treasury_yield_curve&field_tdr_date_value_month=202612',p=input('us2y','primary',[['2026-12-24','3.50']],url);
@@ -39,7 +45,7 @@ test('history scope, complete row inventory and exact CAS prevent mismatched pri
  }
 });
 test('no unrecorded stored key, incomplete old history, or undefined source scope allowed',()=>{
- const p=input('fed_assets','primary',[['2026-12-23','1234']],'https://www.federalreserve.gov/releases/h41/20261224/','2026-12-24');
+ const p=withH41(input('fed_assets','primary',[['2026-12-16','1234']],'https://www.federalreserve.gov/releases/h41/20261217/','2026-12-17'),h41Fixture());
  assert.equal(prepareRecurring(p).status,'new-content');
  const wrong=structuredClone(p);wrong.history.keys.pop();assert.throws(()=>prepareRecurring(wrong));
  const unseen=structuredClone(p);unseen.history.keys.push(['phase15_rec_fed_assets_primary_unrecorded',1,'H41/H41/RESPPMA_N.WW','primary',hash]);assert.throws(()=>prepareRecurring(unseen));
@@ -295,4 +301,42 @@ test('ECOS monthly price index alternative: original unit, provisional finalizat
   const invalid=structuredClone(doc);invalid.payload.indexBasis='USD';await assert.rejects(projectOfficialGap(id,[invalid],{ownerId:'fixture',today:new Date(Date.now()+1000),manifest:[plan.receipt]}));
  }
  assert.deepEqual(dueGroups({now:'2027-01-21T22:30:00Z',bokMemoryPublicationDates:['2027-01-22'],lastSeen:{treasury:'2027-01-21',h41:'2027-01-21','crypto-fng':'2027-01-21',[BOK_MEMORY_GROUP]:'2026-12-22'}}),[BOK_MEMORY_GROUP]);
+});
+
+test('H.4.1 official holiday calendar excludes Dec 24/25, Monday publication is due only at 16:30 ET and remains due until exact release receipt',async()=>{
+ const {H41_RELEASES,H41_CALENDAR_SOURCE,H41_JAN_CALENDAR_SOURCE,h41Due,h41DueReleases,h41KnownScheduleAllows}=await import('../src/market/phase15-h41-calendar.mjs');
+ assert.deepEqual(H41_RELEASES.filter(x=>x.sourceUrl===H41_CALENDAR_SOURCE).map(x=>x.date),['2026-12-03','2026-12-10','2026-12-17','2026-12-28','2026-12-31']);
+ assert.deepEqual(H41_RELEASES.filter(x=>x.sourceUrl===H41_JAN_CALENDAR_SOURCE).map(x=>x.date),['2027-01-07','2027-01-14','2027-01-21','2027-01-28']);
+ for(const now of ['2026-12-24T22:00:00Z','2026-12-25T22:00:00Z','2026-12-27T22:30:00Z','2026-12-28T21:29:59Z'])assert.ok(!dueGroups({now,lastSeen:{h41:'2026-12-17'}}).includes('h41'));
+ for(const now of ['2026-12-28T21:30:00Z','2026-12-28T22:30:00Z','2026-12-29T22:30:00Z']){assert.ok(dueGroups({now,lastSeen:{h41:'2026-12-17'}}).includes('h41'));assert.ok(!dueGroups({now,lastSeen:{h41:'2026-12-28'}}).includes('h41'));}
+ assert.equal(h41Due('2026-12-28T22:30:00Z','2026-12-17').date,'2026-12-28');
+ assert.deepEqual(h41DueReleases('2027-01-01T22:30:00Z','2026-12-17').map(x=>x.date),['2026-12-28','2026-12-31']);
+ assert.equal(h41Due('2027-02-04T22:30:00Z','2027-01-28'),null); // next unreviewed month requires official calendar
+ assert.equal(h41KnownScheduleAllows('2026-12-24','2026-12-27T12:00:00Z'),false);
+ assert.equal(h41KnownScheduleAllows('2026-12-28','2026-12-28T21:29:59Z'),false);
+ assert.equal(h41KnownScheduleAllows('2026-12-28','2026-12-28T21:30:00Z'),true);
+ const invalid=withH41(input('fed_assets','primary',[['2026-12-23','1234']],'https://www.federalreserve.gov/releases/h41/20261224/','2026-12-24'),h41Fixture('2026-12-24','2026-12-23'));
+ assert.throws(()=>prepareRecurring(invalid)); // date URL alone cannot prove a non-publication
+ const badWednesday=withH41(input('fed_assets','primary',[['2026-12-15','1234']],'https://www.federalreserve.gov/releases/h41/20261217/','2026-12-17'),h41Fixture('2026-12-17','2026-12-15'));
+ assert.throws(()=>prepareRecurring(badWednesday));
+});
+
+test('H.4.1 official selected-cell contract cross-validates Table 1 and 5 Wednesday observations before any CAS plan',async()=>{
+ const {h41SelectedRows}=await import('../src/market/phase15-h41-release.mjs');
+ const snapshot=h41Fixture(),selected=h41SelectedRows(snapshot);
+ for(const [id,rows] of Object.entries(selected)){
+  const p=withH41(input(id,'primary',rows,snapshot.sourceUrl,snapshot.releaseDate),snapshot);
+  assert.equal(prepareRecurring(p).status,'new-content');
+  assert.throws(()=>prepareRecurring({...p,sourceSha256:hash}));
+  assert.throws(()=>prepareRecurring({...p,releaseId:'2026-12-16'}));
+  assert.throws(()=>prepareRecurring({...p,h41Snapshot:undefined}));
+ }
+ for(const mutate of [
+  x=>x.table1.column='Averages of daily figures',x=>x.table5.column='Change since',
+  x=>x.table5.date='2026-12-09',x=>x.table1.unit='Billions of dollars',
+  x=>x.table5.rows.find(r=>r[0]==='U.S. Treasury, General Account')[1]='201',
+  x=>x.table1.rows[0][0]='Securities held outright',x=>x.table1.rows.pop(),
+  x=>x.table5.rows[0][1]='1,234',x=>x.table5.rows[0][1]='0',x=>x.table5.rows[0][1]='100',
+  x=>x.table5.rows[2][0]='Reserve balances with Federal Reserve Banks'
+ ]){const bad=structuredClone(snapshot);mutate(bad);assert.throws(()=>h41SelectedRows(bad));}
 });

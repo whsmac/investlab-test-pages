@@ -90,3 +90,14 @@ test('fourth actual same-day record retains past holds and records two exact rec
  assert.equal(curatedEditions('sp500_forward_pe',[next]).length,2);
  for(const patch of [{alternativeDefinition:'다른 기준'},{alternativeDefinition:base.alternativeDefinition},{estimateReleaseOn:'2026-12-17'},{estimateReleaseOn:'2026-12-29'},{alternativeBasis:'new-basis'}])assert.throws(()=>curatedEditions('sp500_forward_pe',[{...next,...patch}]));
 });
+
+test('calendar evidence appends eighth same-day correction, retains preceding 404 failures and all other evidence',()=>{
+ const prior=DAILY_REVIEW_LOG[6],corrected=DAILY_REVIEW_LOG[7];
+ assert.ok(corrected);validateDailyRun(corrected);
+ const four=new Set(['fed_assets','fed_treasuries','bank_reserves','tga']);
+ for(const old of prior.items){const next=corrected.items.find(e=>e.id===old.id);if(four.has(old.id)){assert.equal(old.outcome,'failed');assert.equal(next.outcome,'not-due');assert.equal(next.sourceUrl,'https://www.federalreserve.gov/newsevents/2026-december.htm');assert.equal(next.observedOn,null);assert.equal(next.receiptKey,null);}else assert.deepEqual(next,old);}
+ const h=dailyReviewHistory({knownAt:corrected.completedAt,log:DAILY_REVIEW_LOG.slice(0,8)});
+ assert.equal(h[0].counts.failed,0);assert.equal(h[0].counts['not-due'],5);assert.equal(h[0].attention,9);
+ assert.equal(h[1].counts.failed,4);assert.equal(h[1].attention,13);
+ assert.equal(h[0].counts['new-observation'],h[1].counts['new-observation']);
+});

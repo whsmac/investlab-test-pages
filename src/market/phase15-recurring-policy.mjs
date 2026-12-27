@@ -1,3 +1,4 @@
+import {h41Due} from './phase15-h41-calendar.mjs';
 import {BOK_MEMORY_GROUP,BOK_MEMORY_SERIES,BOK_MEMORY_ALTERNATIVE} from './phase15-bok-memory-policy.mjs';
 import {Z1_MARGIN_GROUP,Z1_MARGIN_SERIES,Z1_MARGIN_ALTERNATIVE} from './phase15-z1-margin-policy.mjs';
 import {NDX_PE_GROUP,NDX_PE_SERIES,NDX_PE_ALTERNATIVE} from './phase15-dollarliquidity-ndx-policy.mjs';
@@ -51,14 +52,14 @@ export function assertRecurringRoute(id,route){
  const p=collectionPlan(id);if(p.state!=='recurring'||p.route!==route)throw Error('수집 불가: 기존 경로 재사용 또는 원천/권리 보류');return p;
 }
 // Metadata-only due hints, not publication evidence. Use provider calendar/current publication.
-// Daily scheduler runs after NY end of previous local day; only Treasury weekdays and H41 Thu (Fri delayed) are due.
+// H.4.1 uses a verified calendar month and exact ET release time; publication still requires the dated official report.
 export function dueGroups({now,blsCpiDates=[],blsPpiDates=[],beaPceDates=[],sofrPublicationDates=[],repoPublicationDates=[],btcPublicationDates=[],ndxPePublicationDates=[],z1PublicationDates=[],bokMemoryPublicationDates=[],lastSeen={},actualFomcNew=false}){
  const et=new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit',weekday:'short'}).formatToParts(new Date(now));
  const p=Object.fromEntries(et.map(x=>[x.type,x.value])),date=p.year+'-'+p.month+'-'+p.day,w=p.weekday;
  const dates=(list)=>list.filter(x=>typeof x==='string'&&x<=date).sort().at(-1);
  const due=[];
  if(['Mon','Tue','Wed','Thu','Fri'].includes(w)&&lastSeen.treasury!==date)due.push('treasury');
- if(['Thu','Fri'].includes(w)&&lastSeen.h41!==date)due.push('h41');
+ if(h41Due(now,lastSeen.h41))due.push('h41');
  for(const [g,list] of [['cpi',blsCpiDates],['ppi',blsPpiDates],['pce',beaPceDates],[Z1_MARGIN_GROUP,z1PublicationDates]]){const d=dates(list);if(d&&(!lastSeen[g]||d>lastSeen[g]))due.push(g);}
  const kstDate=new Date(new Date(now).getTime()+9*3600000).toISOString().slice(0,10),bokDay=bokMemoryPublicationDates.filter(x=>typeof x==='string'&&x<=kstDate).sort().at(-1);if(bokDay&&(!lastSeen[BOK_MEMORY_GROUP]||bokDay>lastSeen[BOK_MEMORY_GROUP]))due.push(BOK_MEMORY_GROUP);
  if(actualFomcNew)due.push('fomc');

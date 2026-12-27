@@ -1,3 +1,5 @@
+import {h41SelectedRows} from '../src/market/phase15-h41-release.mjs';
+import {h41KnownScheduleAllows} from '../src/market/phase15-h41-calendar.mjs';
 import {BOK_MEMORY_GROUP,BOK_MEMORY_SOURCE,BOK_MEMORY_RIGHTS,BOK_MEMORY_PROVIDER,BOK_MEMORY_TABLE,BOK_MEMORY_SERIES,BOK_MEMORY_FIELDS,BOK_MEMORY_ALTERNATIVE,BOK_MEMORY_NOTICE,validBokMemoryRow,bokMonthOrdinal} from '../src/market/phase15-bok-memory-policy.mjs';
 import {Z1_MARGIN_GROUP,Z1_MARGIN_SOURCE,Z1_MARGIN_NOTICE,Z1_MARGIN_TABLE,quarterOrdinal,validZ1MarginRow} from '../src/market/phase15-z1-margin-policy.mjs';
 import {IRATES_CDX_SOURCE,IRATES_CDX_FIELDS,IRATES_CDX_KEYS,validIratesCdxRow,IRATES_CDX_ARCHIVE_NOTICE,IRATES_CDX_ARCHIVE_BASIS} from '../src/market/phase15-irates-cdx-policy.mjs';
@@ -68,7 +70,7 @@ function validateSource(s,sourceUrl,publishedOn,releaseId){
  check(typeof releaseId==='string'&&/^[A-Za-z0-9_.:-]{1,60}$/.test(releaseId));
  if(s.cdxHistory)check(sourceUrl===IRATES_CDX_SOURCE&&publishedOn===null&&validDay(releaseId)&&releaseId<s.report.observation);
  else if(s.report)check(sourceUrl===s.report.url&&publishedOn===s.report.published&&releaseId===s.report.observation);
- else if(s.route==='h41')check(validDay(publishedOn)&&sourceUrl==='https://www.federalreserve.gov/releases/h41/'+publishedOn.replaceAll('-','')+'/');
+ else if(s.route==='h41')check(validDay(publishedOn)&&releaseId===publishedOn&&sourceUrl==='https://www.federalreserve.gov/releases/h41/'+publishedOn.replaceAll('-','')+'/');
  else if(s.treasury)check(publishedOn===null&&/^https:\/\/home\.treasury\.gov\/resource-center\/data-chart-center\/interest-rates\/pages\/xml\?data=daily_treasury_yield_curve&field_tdr_date_value_month=\d{6}$/.test(sourceUrl));
  else if(s.bls)check(validDay(publishedOn)&&(publishedOn>(s.route==='cpi'?'2026-12-10':'2026-12-15')||s.bootstrap&&publishedOn==='2026-12-15')&&sourceUrl==='https://api.bls.gov/publicAPI/v1/timeseries/data/');
  else if(s.bok)check(validDay(publishedOn)&&publishedOn>='2026-12-22'&&releaseId===publishedOn&&sourceUrl===BOK_MEMORY_SOURCE);
@@ -81,7 +83,7 @@ function validateSource(s,sourceUrl,publishedOn,releaseId){
  else if(s.bea)check(validDay(publishedOn)&&publishedOn>='2026-12-23'&&sourceUrl==='https://apps.bea.gov/national/Release/XLS/Survey/Section2All_xls.xlsx'&&releaseId===publishedOn);
  else check(sourceUrl==='https://www.federalreserve.gov/monetarypolicy/openmarket.htm'&&publishedOn===null);
 }
-export function prepareRecurring({id,variant,rows,sourceUrl,sourcePublishedOn,releaseId,collectedAt,retrievedOn,sourceSha256,sourceHashKind,rightsConfirmed,officialReportConfirmed,reportFactConfirmed,history}){
+export function prepareRecurring({id,variant,rows,sourceUrl,sourcePublishedOn,releaseId,collectedAt,retrievedOn,sourceSha256,sourceHashKind,rightsConfirmed,officialReportConfirmed,reportFactConfirmed,h41Snapshot,history}){
  const s=spec(id,variant,Array.isArray(rows)?rows[0]?.[0]:null);
  check(rightsConfirmed===true&&(s.report?reportFactConfirmed===true&&officialReportConfirmed!==true:officialReportConfirmed===true)&&validDay(retrievedOn)&&retrievedOn>='2026-12-27'&&typeof collectedAt==='string'&&Number.isFinite(Date.parse(collectedAt))&&Date.parse(collectedAt)<=Date.now()&&new Date(Date.parse(collectedAt)+9*3600000).toISOString().slice(0,10)===retrievedOn);
  validateSource(s,sourceUrl,sourcePublishedOn,releaseId);check(sourcePublishedOn===null||sourcePublishedOn<=retrievedOn);check(hex(sourceSha256)&&['original-response-bytes','normalized-selected-rows'].includes(sourceHashKind));
@@ -104,7 +106,7 @@ export function prepareRecurring({id,variant,rows,sourceUrl,sourcePublishedOn,re
   else check(dec(r[1])&&(s.treasury?+r[1]>-100&&+r[1]<100:+r[1]>0&&new Date(r[0]+'T00:00:00Z').getUTCDay()===3));
  }
  if(s.bok)check(bokMonthOrdinal(candidates.at(-1)[0])===bokMonthOrdinal(sourcePublishedOn.slice(0,7))-1);
- if(s.route==='h41')check(candidates.length===1&&candidates[0][0]<sourcePublishedOn&&Date.parse(sourcePublishedOn)-Date.parse(candidates[0][0])<=7*86400000);
+ if(s.route==='h41'){const selected=h41SelectedRows(h41Snapshot);check(h41Snapshot.releaseDate===sourcePublishedOn&&h41Snapshot.sourceUrl===sourceUrl&&JSON.stringify(selected[id])===JSON.stringify(candidates)&&sourceHashKind==='normalized-selected-rows'&&sha(h41Snapshot)===sourceSha256&&h41KnownScheduleAllows(sourcePublishedOn,collectedAt));}
  if(s.fng||s.sofr||s.repo||s.btc||s.ndx||s.cdxHistory)check(candidates.at(-1)[0]===releaseId);
  if(s.sofr||s.repo||s.btc){const w=s.sofr?sofrSourceWindow(sourceUrl):s.repo?repoSourceWindow(sourceUrl):btcSourceWindow(sourceUrl);check(candidates.every(r=>r[0]>=w.first&&r[0]<=w.last));}
  if(s.treasury)check(candidates.every(r=>r[0].slice(0,7).replace('-','')===sourceUrl.slice(-6)));

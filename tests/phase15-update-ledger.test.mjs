@@ -231,3 +231,24 @@ test('D07 partial and SEP-only verified read metadata never invents a collection
  r=lookup({...view,items:[latest]});assert.equal(r.asOf,'2026-12-16');assert.equal(r.collectedAt,latest.collectedAt);assert.equal(r.version,latest.version);
  r=lookup({...view,sep:{...sep,publishedAt:'2027-01-01T00:00:00Z',releaseDate:'2027-01-01'}});assert.equal(r.asOf,null);assert.equal(r.version,null);
 });
+
+test('verified H.4.1 calendar correction supersedes only original dated 404 misclassification; later failures and last success remain distinct',async()=>{
+ const {RECURRING_EVENTS}=await import('../src/market/phase15-recurring-events.mjs');
+ const {recurringStatusView}=await import('../src/market/phase15-recurring-status.mjs');
+ const original=RECURRING_EVENTS.find(e=>e.group==='h41'&&e.status==='failed'),correction=RECURRING_EVENTS.find(e=>e.group==='h41'&&e.status==='not-due');
+ const prior=new Date(Date.parse(correction.at)-1).toISOString(),after=correction.at;
+ for(const id of ['fed_assets','fed_treasuries','bank_reserves','tga']){
+  const opts={events:[original,correction],receipts:[],privateSuccessAt:'2026-12-27T01:00:00Z'};
+  assert.equal(recurringStatusView(id,{...opts,knownAt:prior}).collectionStatus,'수집 실패');
+  const v=recurringStatusView(id,{...opts,knownAt:after});
+  assert.equal(v.collectionStatus,'미공표 확인');assert.equal(v.lastSuccessAt,opts.privateSuccessAt);assert.match(v.detail,/12\/29 06:30 KST/);
+  assert.equal(recurringStatusView(id,{...opts,knownAt:'2026-12-28T21:30:00Z'}).collectionStatus,'공표 확인 대기');
+  const later={...original,releaseId:'2026-12-28',sourceUrl:'https://www.federalreserve.gov/releases/h41/20261228/',checkedOn:'2026-12-29',at:'2026-12-28T22:30:00Z'};
+  assert.equal(recurringStatusView(id,{...opts,events:[original,correction,later],knownAt:later.at}).collectionStatus,'수집 실패');
+  for(const patch of [{sourceUrl:'https://example.com/'},{supersedesReleaseId:'2026-12-17'},{scheduledAt:'2026-12-28T00:00:00Z'},{releaseId:'2026-12-31'}]){
+   assert.equal(recurringStatusView(id,{...opts,knownAt:after,events:[original,{...correction,...patch}]}).collectionStatus,'수집 실패');
+  }
+ }
+ const rows=projectUpdateLedger(adaptPhase1({today:new Date(after)}),{knownAt:after});
+ assert.equal(rows.find(x=>x.id==='fed_assets').collectionStatus,'미공표 확인');
+});
