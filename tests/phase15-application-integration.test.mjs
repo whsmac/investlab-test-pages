@@ -17,7 +17,7 @@ import {Node,descendants,by,cls} from './helpers/phase15-dom-fixture.mjs';
 const html=readFileSync(new URL('../market-trends.html',import.meta.url),'utf8');
 const sample=JSON.parse(readFileSync(new URL('../docs/phase2/fomc-source-samples-20261215.json',import.meta.url),'utf8'));
 // Simulated clock only: tests must remain executable as verified metadata is appended.
-const m2Plan=m2ReceiptPlan(),fixtureNow=Math.max(Date.now(),Date.parse(m2Plan.at(-1).releaseDate+'T12:00:00Z'),...RECURRING_RECEIPTS.map(r=>Date.parse(r.collectedAt)+1));
+const m2Plan=m2ReceiptPlan(),fixtureNow=Math.max(Date.now(),Date.parse(m2Plan.at(-1).releaseDate+'T12:00:00Z'),...[...RECURRING_RECEIPTS,...CURATED_REPORT_RECEIPTS].map(r=>Date.parse(r.collectedAt)+1),Date.parse(DAILY_REVIEW_LOG.at(-1).completedAt)+1);
 const date=n=>new Date(fixtureNow-n*86400000).toISOString().slice(0,10);
 const series=Array.from({length:40},(_,i)=>({date:date(40-i),close:100+i}));
 const prices=['^TNX','CL=F','GC=F','XLK'].flatMap((ticker,j)=>series.map((r,i)=>({ticker,source_symbol:ticker,trading_date:r.date,close_price:String(j===0?4+i/100:r.close),currency:'USD',price_basis:'unadjusted_close'})));
@@ -81,7 +81,7 @@ test('whole 1.5 module initial/refresh/period interactions, exact read-only fixt
   dailySelect.value=DAILY_REVIEW_LOG[2].completedAt;dailySelect.onchange();
   assert.match(by(list,n=>n.dataset.itemId==='sox').textContent,/신규\/정정\/보강 관측 저장 확인/);
   assert.match(dailyStatus.textContent,/저장 확인 19/);filter.value='daily-attention';filter.onchange();assert.equal(list.children.length,20);
-  assert.ok(!list.children.some(n=>n.dataset.itemId==='sox'));assert.equal(calls.length,5);filter.value='all';filter.onchange();dailySelect.value=DAILY_REVIEW_LOG[3].completedAt;dailySelect.onchange();assert.match(dailyStatus.textContent,/저장 확인 21/);filter.value='daily-attention';filter.onchange();assert.equal(list.children.length,18);assert.ok(!list.children.some(n=>['cnn_fear_greed','sp500_forward_pe'].includes(n.dataset.itemId)));filter.value='all';filter.onchange();dailySelect.value='';dailySelect.onchange();
+  assert.ok(!list.children.some(n=>n.dataset.itemId==='sox'));assert.equal(calls.length,5);filter.value='all';filter.onchange();dailySelect.value=DAILY_REVIEW_LOG[3].completedAt;dailySelect.onchange();assert.match(dailyStatus.textContent,/저장 확인 21/);filter.value='daily-attention';filter.onchange();assert.equal(list.children.length,18);assert.ok(!list.children.some(n=>['cnn_fear_greed','sp500_forward_pe'].includes(n.dataset.itemId)));filter.value='all';filter.onchange();dailySelect.value=DAILY_REVIEW_LOG[4].completedAt;dailySelect.onchange();assert.match(dailyStatus.textContent,/저장 확인 23/);filter.value='daily-attention';filter.onchange();assert.equal(list.children.length,16);assert.ok(!list.children.some(n=>['cdx_ig','cdx_hy'].includes(n.dataset.itemId)));filter.value='all';filter.onchange();dailySelect.value='';dailySelect.onchange();
 
   assert.equal(descendants(document.getElementById('sectorComparison')).filter(n=>cls(n,'phase15-sector-compare-row')).length,11);
   for(const id of ['spy','qqq','dia','soxx'])assert.match(document.getElementById('heatmap_'+id).textContent,/과거 구성 판본/);
@@ -104,7 +104,7 @@ test('whole 1.5 module initial/refresh/period interactions, exact read-only fixt
   const receiptFile=process.env.PHASE15_PRIVATE_RECEIPT_FIXTURE;
   const receipts=receiptFile?JSON.parse(readFileSync(receiptFile,'utf8')).map(x=>({user_id:owner,module:'research_reference',document_key:x.key,revision:1,payload:x.payload})):[];
   const hasOld=receipts.some(x=>x.payload.itemId==='fed_assets'),hasPce=receipts.some(x=>x.payload.itemId==='pce_core');
-  const hasNew=['cnn_fear_greed','sp500_forward_pe'].filter(id=>receipts.some(x=>x.payload.itemId===id));
+  const hasNew=['cdx_ig','cdx_hy','cnn_fear_greed','sp500_forward_pe'].filter(id=>receipts.some(x=>x.payload.itemId===id));
   let omitNext=false;
   const readCalls=[],allowedArchiveKeys=new Set([...ARCHIVE_KEYS,...OFFICIAL_GAP_KEYS,...RECURRING_RECEIPTS,...CURATED_REPORT_RECEIPTS].map(k=>k.key));
   const client={auth:{getUser:async()=>identity},from(table){
@@ -136,7 +136,7 @@ test('whole 1.5 module initial/refresh/period interactions, exact read-only fixt
   const firstReadPlan=structuredClone(readCalls);
   assert.match(document.getElementById('m2PrivateStatus').textContent,new RegExp((1+(hasOld?9:0)+(hasPce?2:0)+hasNew.length)+'/'+ALL_PRIVATE_IDS.length+' 연결'));
   if(hasOld){for(const id of OFFICIAL_GAP_IDS)assert.notEqual(by(card(id),n=>cls(n,'latest')).textContent,'—');assert.match(card('cpi_headline').textContent,/BLS.gov cannot vouch/);assert.match(card('fed_target_range').textContent,/변경 효력일 2026-12-10/);assert.match(card('fed_assets').textContent,/1회 보강 보관본/);}if(hasPce){for(const id of ['pce_headline','pce_core']){assert.notEqual(by(card(id),n=>cls(n,'latest')).textContent,'—');assert.match(card(id).textContent,/Table 2.8.4/);}}
-  for(const id of hasNew){assert.notEqual(by(card(id),n=>cls(n,'latest')).textContent,'—');assert.match(card(id).textContent,/개별 보도\/추정값/);if(id==='sp500_forward_pe'){assert.match(card(id).textContent,/보도·추정 대안 지표/);assert.doesNotMatch(card(id).textContent,/공식 대안 지표/);}}
+  for(const id of hasNew){assert.notEqual(by(card(id),n=>cls(n,'latest')).textContent,'—');assert.match(card(id).textContent,/개별 보도\/추정값/);if(['cdx_ig','cdx_hy','sp500_forward_pe'].includes(id)){assert.match(card(id).textContent,/보도·추정 대안 지표/);assert.doesNotMatch(card(id).textContent,/공식 대안 지표/);}if(id.startsWith('cdx_')){assert.match(by(card(id),n=>cls(n,'latest')).textContent,/bp/);assert.match(card(id).textContent,/2026-12-24/);assert.match(card(id).textContent,/Open-Sourced Rates Observatory/);}}
   assert.match(by(card('m2'),n=>cls(n,'latest')).textContent,/126/);assert.match(card('m2').textContent,/보관 발표일·관측월 수정 이력/);
   document.hidden=true;documentEvents.visibilitychange();
   assert.equal(by(card('m2'),n=>cls(n,'latest')).textContent,'—');assert.doesNotMatch(card('m2').textContent,/보관 발표일·관측월 수정 이력/);

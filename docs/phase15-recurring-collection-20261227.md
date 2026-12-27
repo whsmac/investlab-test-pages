@@ -150,3 +150,6 @@ Grant Bishop 후속판은 동일 provider/series/unit/alternativeBasis(직전 Fa
 
 ### B71 · 예약 확인
 기존 단일 task에 B70 계약을 추가하고 별도 조회로 본문 exact 일치 및 12/28 07:30 KST 최초 실행 예정/active/last null 확인. 신규 task·강제 실행 없음.
+
+## B72 · CDX 대안 일일 확인
+47 대상 분류 6 기존/18 정기/22 웹 점검/1 offline 유지. CDX IG/HY는 irates.today 공개 거래 집계의 [Credit](https://irates.today/credit.html) (latest day with index prints 및 Index curves 날짜 열, 5Y IG traded spread median bp / HY equivalent spread bp) / [About](https://irates.today/about.html) 출처 표기 조건. 12/24 관측 각 1건 이미 개인 저장/readback; 재수집 금지. 이후 실제 더 새 거래일과 동일한 provider/series/unit/alternativeDefinition·권리 조건이 확인될 때만 CURATED_REPORT_FOLLOWUPS, 보호 exact history, CAS, 독립 readback 및 receipt append. 12/25 무거래이므로 값 carry-forward를 12/25 신규로 저장하지 않음. 당일 점검은 실제 unchanged/not-due/failed/hold 등 정확히 기록. 공식 원표 수집 권리 확대 아님. 07:35 ET 최종 tape 및 intraday provisional 공지 고려, 불확실 정의/판본/정정은 보류. 집계 JSON (cds_series.json) 별도 이력 parser/정정판/roll 검증 필요. B72 V2 수동 확인 23 저장(누적)/5 reuse/1 unchanged/1 not-due/1 no-report/7 rights/4 definition/4 failed/1 offline, 46 온라인 및 16 주의. 34 값 연결/13 미수집/23 직접 원천 보류. 
