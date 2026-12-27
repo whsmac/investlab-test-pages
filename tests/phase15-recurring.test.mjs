@@ -213,7 +213,14 @@ test('curated media facts separate from unattended routes; exact allowlist, owne
  for(const [id,s] of Object.entries(CURATED_REPORTS)){
   const rows=[[s.observation,id==='cnn_fear_greed'?'50':'123.45']],p=input(id,'primary',rows,s.url,s.published);
   p.releaseId=s.observation;p.sourceHashKind='normalized-selected-rows';p.officialReportConfirmed=false;p.reportFactConfirmed=true;
+  // Historical source-review fixtures must use their actual review date, not the
+  // wall clock after KST midnight. Keep the production same-day rights gate intact.
+  if(s.rightsCheckedOn){p.collectedAt=s.rightsCheckedOn+'T12:00:00Z';p.retrievedOn=s.rightsCheckedOn;}
   p.history.keys=CURATED_REPORT_RECEIPTS.filter(r=>r.id===id).map(r=>[r.key,1,r.series,r.variant,hash]);
+  if(s.rightsCheckedOn){
+   const nextCollection=new Date(Date.parse(s.rightsCheckedOn+'T15:00:00Z'));
+   if(+nextCollection<=Date.now())assert.throws(()=>prepareRecurring({...p,collectedAt:nextCollection.toISOString(),retrievedOn:new Date(+nextCollection+9*3600000).toISOString().slice(0,10)}));
+  }
   assert.equal(collectionPlan(id).state,'hold');assert.throws(()=>assertRecurringRoute(id,'curated-public-report'));
   const plan=prepareRecurring(p),payload=JSON.parse(Buffer.from(plan.insertSQL.match(/decode\('([^']+)'/)[1],'base64').toString());
   assert.equal(plan.receipt.recurring,false);assert.equal(plan.receipt.curatedReport,true);

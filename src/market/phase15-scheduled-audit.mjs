@@ -1,0 +1,68 @@
+// Read-only audit of caller-verified scheduling metadata and committed receipt/ledger
+// metadata. It neither contacts the scheduler/DB nor proves who performed a write.
+import {dailyReviewWorklist,validateDailyRun,DAILY_OUTCOMES} from './phase15-daily-review.mjs';
+import {DAILY_REVIEW_LOG} from './phase15-daily-review-events.mjs';
+import {OFFICIAL_GAP_KEYS} from './phase15-official-gap-keys.mjs';
+import {RECURRING_RECEIPTS} from './phase15-recurring-receipts.mjs';
+import {CURATED_REPORT_RECEIPTS} from './phase15-curated-report-receipts.mjs';
+import {RECURRING_EVENTS} from './phase15-recurring-events.mjs';
+import {verifiedRecurringReceipts} from './phase15-recurring-status.mjs';
+import {recurringCheckpoint,planConfirmedReleases} from './phase15-recurring-checkpoint.mjs';
+import {validDay} from './phase15-model.mjs';
+const check=(x)=>{if(!x)throw Error('예약 실행 검증 메타데이터 오류');};
+const sha=x=>typeof x==='string'&&/^[a-f0-9]{40}$/.test(x);
+const hex=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
+function time(s){
+ check(typeof s==='string'&&/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,6})?(?:Z|[+-]\d\d:\d\d)$/.test(s)&&validDay(s.slice(0,10))&&+s.slice(11,13)<24&&+s.slice(14,16)<60&&+s.slice(17,19)<60&&Number.isFinite(Date.parse(s)));
+ return Date.parse(s);
+}
+const kst=ms=>new Date(ms+9*3600000).toISOString().slice(0,10);
+const canonical=s=>new Date(time(s)).toISOString();
+const within=(s,start,end)=>{try{const t=time(s);return t>=start&&t<=end;}catch{return false;}};
+const usableCurated=r=>r?.curatedReport===true&&r.recurring===false&&r.variant==='primary'&&hex(r.sha)&&hex(r.rowsSha)&&Number.isInteger(r.count)&&r.count>0&&Number.isInteger(r.missing)&&r.missing>=0&&r.missing<=r.count&&validDay(r.retrievedOn)&&r.key==='phase15_report_'+r.id+'_primary_'+r.retrievedOn.replaceAll('-','')+'_'+r.rowsSha.slice(0,16)&&kst(time(r.collectedAt))===r.retrievedOn;
+export function auditScheduledReview({knownAt,expectedScheduledFor,run=null,reportedLedgerCompletedAt=null,reportedHead=null,checkedHead=null,candidates=[]}={},{
+ log=DAILY_REVIEW_LOG,oneTime=OFFICIAL_GAP_KEYS,recurring=RECURRING_RECEIPTS,curated=CURATED_REPORT_RECEIPTS,events=RECURRING_EVENTS
+}={}){
+ const now=time(knownAt),scheduled=time(expectedScheduledFor);
+ const result={scope:'scheduler and committed metadata only; not live DB, write attribution or tracker acceptance',scheduledFor:new Date(scheduled).toISOString()};
+ if(run===null)return {...result,schedulerStatus:now<scheduled?'waiting':'run-missing',evidenceStatus:'not-verified',ledger:null};
+ check(time(run.scheduled_for)===scheduled&&['in_progress','completed','failed','no_update'].includes(run.recorded_status));
+ const start=time(run.started_at);check(start>=scheduled&&start<=now);
+ result.schedulerStatus=run.recorded_status;result.startedAt=canonical(run.started_at);
+ if(run.recorded_status==='in_progress'){check(run.completed_at==null);return {...result,evidenceStatus:'in-progress',ledger:null};}
+ const end=time(run.completed_at);check(end>=start&&end<=now);
+ result.completedAt=canonical(run.completed_at);
+ // Do not automatically assign a same-day manual ledger or even a temporally
+ // overlapping ledger. Require exact ledger time and inspected commit from result.
+ if(!reportedLedgerCompletedAt||!sha(reportedHead)||reportedHead!==checkedHead)return {...result,evidenceStatus:'result-reference-required',ledger:null};
+ const ledgerTime=time(reportedLedgerCompletedAt);
+ if(ledgerTime<start||ledgerTime>end)return {...result,evidenceStatus:'ledger-outside-run',ledger:null};
+ const matches=log.filter(r=>r.completedAt===canonical(reportedLedgerCompletedAt)||r.completedAt===reportedLedgerCompletedAt);
+ if(matches.length!==1)return {...result,evidenceStatus:'ledger-reference-unverified',ledger:null};
+ const ledger=matches[0],manifest=[...oneTime,...recurring,...curated];
+ validateDailyRun(ledger,{manifest});
+ check(ledger.schemaVersion===2&&kst(ledgerTime)===ledger.checkedOn);
+ const work=dailyReviewWorklist(),counts=Object.fromEntries(Object.keys(DAILY_OUTCOMES).map(o=>[o,0]));
+ for(const e of ledger.items)counts[e.outcome]++;
+ const receiptWindow=work.flatMap(w=>w.mode==='recurring'?verifiedRecurringReceipts(w.id,{knownAt:canonical(reportedLedgerCompletedAt),receipts:recurring}):w.mode==='web-review'?curated.filter(r=>r.id===w.id&&usableCurated(r)):[]).filter(r=>within(r.collectedAt,start,ledgerTime));
+ const receiptKeys=new Set(receiptWindow.map(r=>r.key)),claimed=ledger.items.filter(e=>e.outcome==='new-observation');
+ const beforeOrInvalid=claimed.filter(e=>!receiptKeys.has(e.receiptKey)).map(e=>e.id);
+ const undocumented=[...new Set(receiptWindow.filter(r=>!claimed.some(e=>e.id===r.id)).map(r=>r.id))];
+ const checkpoint=recurringCheckpoint({knownAt:canonical(reportedLedgerCompletedAt),receipts:recurring,oneTimeReceipts:oneTime,events});
+ // Candidates must be actually confirmed during this run (not calendar hints).
+ check(Array.isArray(candidates)&&candidates.every(c=>within(c.confirmedAt,start,ledgerTime)));
+ const plan=planConfirmedReleases(checkpoint,candidates);
+ const pendingLanes=plan.flatMap(p=>p.lanes.filter(l=>l.action!=='already-evidenced').map(l=>({group:p.group,cycle:p.cycle,...l})));
+ const checked=ledger.items.length-counts['offline-only']-counts['not-checked'];
+ const auditIssues=[];
+ if(beforeOrInvalid.length)auditIssues.push('claimed-storage-outside-run-or-unverified');
+ if(undocumented.length)auditIssues.push('stored-items-not-matched-in-ledger');
+ if(pendingLanes.length)auditIssues.push('confirmed-release-lanes-need-review');
+ if(counts['not-checked'])auditIssues.push('online-items-not-checked');
+ if(counts.failed)auditIssues.push('collection-failures');
+ if(run.recorded_status!=='completed')auditIssues.push('scheduler-not-completed');
+ return {...result,checkedHead,evidenceStatus:auditIssues.length?'attention':'metadata-consistent',ledger:{checkedOn:ledger.checkedOn,completedAt:ledger.completedAt,
+  total:ledger.items.length,checked,offline:counts['offline-only'],counts,receiptDocumentsInWindow:receiptKeys.size,receiptItemsInWindow:new Set(receiptWindow.map(r=>r.id)).size,
+  claimedNewItems:claimed.length,matchedClaimedItems:claimed.length-beforeOrInvalid.length,claimedOutsideRunOrUnverified:beforeOrInvalid,storedItemsNotInLedger:undocumented},
+  confirmedGroupsReviewed:plan.length,pendingLanes,auditIssues};
+}
