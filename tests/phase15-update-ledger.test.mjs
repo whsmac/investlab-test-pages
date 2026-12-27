@@ -139,3 +139,15 @@ test('per-series recurring status refuses unrelated success, sorts by actual KST
  assert.equal(view([event],[a,b],'ppi_core'),null);
  assert.equal(view([event],[{...a,key:'unknown'},b]).collectionStatus,'수집 성공 근거 미확인');
 });
+
+test('multi-series success requires same release, not receipts from different months',async()=>{
+ const {recurringStatusView}=await import('../src/market/phase15-recurring-status.mjs');
+ const url='https://api.bls.gov/publicAPI/v1/timeseries/data/',hash='a'.repeat(64);
+ const latest={id:'cpi_core',variant:'NSA',series:'CUUR0000SA0L1E',recurring:true,collectedAt:'2027-01-13T22:00:00Z',retrievedOn:'2027-01-14',url,releaseId:'2027-01-13',key:'phase15_rec_cpi_core_NSA_20270114_'+hash.slice(0,16),sha:hash,rowsSha:hash,count:1,missing:0};
+ const older={...latest,variant:'SA',series:'CUSR0000SA0L1E',collectedAt:'2026-12-27T00:00:00Z',retrievedOn:'2026-12-27',releaseId:'2026-12-27',key:'phase15_rec_cpi_core_SA_20261227_'+hash.slice(0,16)};
+ const knownAt='2027-01-13T22:30:00Z',receipts=[latest,older];
+ assert.equal(recurringStatusView('cpi_core',{knownAt,receipts,events:[]}).collectionStatus,'일부 수집 확인');
+ const e={group:'cpi',itemId:'cpi_core',variant:'SA',status:'duplicate',checkedOn:'2027-01-14',at:'2027-01-13T22:20:00Z',releaseId:latest.releaseId,sourceUrl:url,reason:'official-release-unchanged'};
+ assert.equal(recurringStatusView('cpi_core',{knownAt,receipts,events:[e]}).collectionStatus,'수집 성공');
+ assert.equal(recurringStatusView('cpi_core',{knownAt,receipts,events:[e,{...e,releaseId:older.releaseId}]}).collectionStatus,'수집 기록 충돌');
+});

@@ -42,10 +42,13 @@ function historyQuery(id,variant,first,last){
  where d.module='research_reference' and ((${fixed.length?'d.document_key in ('+fixed.map(k=>"'"+k+"'").join(',')+')':'false'}) or starts_with(d.document_key,'${prefix}'))),
  rows as (select d.document_key, d.payload->>'collectedAt' as collected_at, d.payload->>'sourcePublishedOn' as published_on, ${val} as row
  from docs d cross join lateral jsonb_array_elements(d.payload->'rows') r(value) where r.value->>0 between '${first}' and '${last}'),
- inventory as (select coalesce(jsonb_agg(jsonb_build_array(document_key,revision,payload->>'seriesId',payload->>'variant',encode(sha256(convert_to(payload::text,'UTF8')),'hex')) order by document_key collate "C"),'[]'::jsonb) as keys from docs)
+ inventory as (select coalesce(jsonb_agg(jsonb_build_array(document_key,revision,payload->>'seriesId',payload->>'variant',encode(sha256(convert_to(payload::text,'UTF8')),'hex')) order by document_key collate "C"),'[]'::jsonb) as keys from docs),
+ row_inventory as (select coalesce(jsonb_agg(to_jsonb(rows) order by row->>0, collected_at nulls first,document_key collate "C"),'[]'::jsonb) as rows from rows)
  select (select token from owner) as owner_token,(select ok from protected) as protected,keys,
  encode(sha256(convert_to(keys::text,'UTF8')),'hex') as fingerprint,
- coalesce((select jsonb_agg(to_jsonb(rows) order by row->>0, collected_at nulls first,document_key collate "C") from rows),'[]'::jsonb) as rows from inventory`;
+ '${id}' as item_id,'${variant}' as variant,'${first}' as window_first,'${last}' as window_last,
+ jsonb_array_length(ri.rows) as row_count,encode(sha256(convert_to(ri.rows::text,'UTF8')),'hex') as rows_fingerprint,
+ ri.rows from inventory cross join row_inventory ri`;
 }
 export const historySQL=(id,variant,first,last)=>historyQuery(id,variant,first,last)+';';
 function validateSource(s,sourceUrl,publishedOn,releaseId){
@@ -64,20 +67,23 @@ export function prepareRecurring({id,variant,rows,sourceUrl,sourcePublishedOn,re
  const candidates=rows.map(canon);
  for(const [i,r] of candidates.entries()){
   check(r.length===s.fields.length&&dateOk(s,r[0])&&r[0]<=retrievedOn.slice(0,s.monthly?7:10)&&(!i||r[0]>candidates[i-1][0]));
-  if(s.bls)check(Array.isArray(r[2])&&r[2].every(n=>typeof n.code==='string'&&typeof n.text==='string')&&(r[1]===null?r[2].some(n=>n.code==='X'):dec(r[1])&&+r[1]>0));
+  if(s.bls)check(r[0]<sourcePublishedOn.slice(0,7)&&(!i||(Number(r[0].slice(0,4))-Number(candidates[i-1][0].slice(0,4)))*12+Number(r[0].slice(5))-Number(candidates[i-1][0].slice(5))===1)&&Array.isArray(r[2])&&r[2].every(n=>typeof n.code==='string'&&typeof n.text==='string')&&(r[1]===null?r[2].some(n=>n.code==='X'):dec(r[1])&&+r[1]>0));
   else if(s.bea)check(dec(r[1])&&+r[1]>0&&r[0]<sourcePublishedOn.slice(0,7));
   else if(s.policy)check(dec(r[1])&&dec(r[2])&&+r[1]>=0&&+r[2]<=100&&+r[1]<+r[2]&&Number.isInteger(r[3]));
   else check(dec(r[1])&&(s.treasury?+r[1]>-100&&+r[1]<100:+r[1]>0&&new Date(r[0]+'T00:00:00Z').getUTCDay()===3));
  }
  if(s.route==='h41')check(candidates.length===1&&candidates[0][0]<sourcePublishedOn&&Date.parse(sourcePublishedOn)-Date.parse(candidates[0][0])<=7*86400000);
  if(s.treasury)check(candidates.every(r=>r[0].slice(0,7).replace('-','')===sourceUrl.slice(-6)));
- check(history?.protected===true&&hex(history.owner_token)&&hex(history.fingerprint)&&Array.isArray(history.keys)&&Array.isArray(history.rows));
+ const first=candidates[0][0],last=candidates.at(-1)[0];
+ check(history?.protected===true&&hex(history.owner_token)&&hex(history.fingerprint)&&Array.isArray(history.keys)&&Array.isArray(history.rows)&&
+  history.item_id===id&&history.variant===variant&&history.window_first===first&&history.window_last===last&&
+  Number.isInteger(history.row_count)&&history.row_count===history.rows.length&&hex(history.rows_fingerprint));
  const fixed=knownKeys(id,variant),keys=new Set(history.keys.map(k=>k[0]));check(keys.size===history.keys.length&&fixed.every(k=>keys.has(k)));
  const prefix='phase15_rec_'+id+'_'+variant+'_';
  check(history.keys.every(k=>k[1]===1&&k[2]===s.series&&(k[3]===null||k[3]===variant)&&hex(k[4])&&(fixed.includes(k[0])||k[0].startsWith(prefix))));
  // Refuse a stored recurring key whose receipt was not yet committed. Reconcile it before a new write.
  check(history.keys.every(k=>fixed.includes(k[0])));
- const first=candidates[0][0],last=candidates.at(-1)[0],prior=new Map();
+ const prior=new Map();
  for(const h of history.rows){check(keys.has(h.document_key)&&Array.isArray(h.row)&&dateOk(s,h.row[0])&&h.row[0]>=first&&h.row[0]<=last);
   const r=canon(h.row);check(r.length===s.fields.length);const old=prior.get(r[0]);
   if(old)check(h.collected_at&&(!old.collected_at||Date.parse(h.collected_at)>Date.parse(old.collected_at)));
@@ -103,6 +109,8 @@ export function prepareRecurring({id,variant,rows,sourceUrl,sourcePublishedOn,re
  insert into public.investlab_phase2_documents(user_id,module,document_key,revision,payload)
  select o.user_id,'research_reference','${key}',1,${json(payload)} from public.investlab_phase2_pilot_owner o cross join current_history h
  where h.protected and h.owner_token='${history.owner_token}' and ${ownerToken}=h.owner_token and h.fingerprint='${history.fingerprint}'
+ and h.row_count=${history.row_count} and h.rows_fingerprint='${history.rows_fingerprint}'
+ and h.keys=${json(history.keys)} and h.rows=${json(history.rows)}
  on conflict do nothing returning 1) select count(*) as inserted from saved; commit;`;
  const verifySQL=`select count(*) as exact_matches from public.investlab_phase2_documents d join public.investlab_phase2_pilot_owner o using(user_id)
  where (select count(*) from public.investlab_phase2_pilot_owner)=1 and ${ownerToken}='${history.owner_token}' and d.module='research_reference' and d.document_key='${key}' and d.revision=1 and d.payload=${json(payload)};`;

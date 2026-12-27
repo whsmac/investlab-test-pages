@@ -10,7 +10,7 @@ import {projectOfficialGap} from '../src/market/phase15-official-gap.mjs';
 import {createHash} from 'node:crypto';
 const today=new Date(),collectedAt=today.toISOString(),retrievedOn=new Date(+today+9*3600000).toISOString().slice(0,10),hash='a'.repeat(64);
 const keys=(id,variant)=>[...ARCHIVE_KEYS.filter(x=>x.id===id),...OFFICIAL_GAP_KEYS.filter(x=>x.id===id&&x.variant===variant),...RECURRING_RECEIPTS.filter(x=>x.id===id&&x.variant===variant)].map(k=>[k.key,1,k.series,k.variant||null,hash]);
-const input=(id,variant,rows,url,publishedOn=null)=>({id,variant,rows,sourceUrl:url,sourcePublishedOn:publishedOn,releaseId:publishedOn||rows.at(-1)[0],collectedAt,retrievedOn,sourceSha256:hash,sourceHashKind:'original-response-bytes',rightsConfirmed:true,officialReportConfirmed:true,history:{protected:true,owner_token:hash,fingerprint:hash,keys:keys(id,variant),rows:[]}});
+const input=(id,variant,rows,url,publishedOn=null)=>({id,variant,rows,sourceUrl:url,sourcePublishedOn:publishedOn,releaseId:publishedOn||rows.at(-1)[0],collectedAt,retrievedOn,sourceSha256:hash,sourceHashKind:'original-response-bytes',rightsConfirmed:true,officialReportConfirmed:true,history:{protected:true,owner_token:hash,fingerprint:hash,keys:keys(id,variant),rows:[],item_id:id,variant,window_first:rows[0][0],window_last:rows.at(-1)[0],row_count:0,rows_fingerprint:hash}});
 test('all 47 tracker indicators classified once: 11 new routes, 6 reuse, 30 blocked; no VIX/FINRA/CFTC substitution',()=>{
  const ids=INDICATORS.filter(i=>i.tracker).map(i=>i.id);
  assert.equal(ids.length,47);assert.equal(ids.filter(id=>collectionPlan(id).state==='recurring').length,11);assert.equal(ids.filter(id=>collectionPlan(id).state==='reuse').length,6);assert.equal(ids.filter(id=>collectionPlan(id).state==='hold').length,30);
@@ -25,8 +25,18 @@ test('guarded exact history, unique new row, identical duplicate, CAS and exact 
  const url='https://home.treasury.gov/resource-center/data-chart-center/interest-rates/pages/xml?data=daily_treasury_yield_curve&field_tdr_date_value_month=202612',p=input('us2y','primary',[['2026-12-24','3.50']],url);
  const q=historySQL('us2y','primary','2026-12-24','2026-12-24');assert.match(q,/2 Yr/);assert.match(q,/has_table_privilege/);assert.match(q,/fingerprint/);
  const plan=prepareRecurring(p);assert.equal(plan.status,'new-content');assert.match(plan.insertSQL,/serializable/);assert.match(plan.insertSQL,/on conflict do nothing/);assert.match(plan.verifySQL,/exact_matches/);assert.equal(plan.receipt.count,1);assert.equal(plan.receipt.recurring,true);assert.ok(!Object.hasOwn(plan.receipt,'rows'));
- p.history.rows=[{document_key:p.history.keys.at(-1)[0],row:['2026-12-24','3.5'],collected_at:null,published_on:null}];assert.equal(prepareRecurring(p).status,'duplicate');
+ p.history.rows=[{document_key:p.history.keys.at(-1)[0],row:['2026-12-24','3.5'],collected_at:null,published_on:null}];p.history.row_count=1;assert.equal(prepareRecurring(p).status,'duplicate');
  p.rows[0][1]='3.51';assert.throws(()=>prepareRecurring(p));p.history.protected=false;assert.throws(()=>prepareRecurring(p));assert.throws(()=>historySQL('ppi_core','NSA','2026-12','2026-12'));
+});
+test('history scope, complete row inventory and exact CAS prevent mismatched private lookup',()=>{
+ const p=input('us2y','primary',[['2026-12-24','3.50']],'https://home.treasury.gov/resource-center/data-chart-center/interest-rates/pages/xml?data=daily_treasury_yield_curve&field_tdr_date_value_month=202612');
+ const q=historySQL('us2y','primary','2026-12-24','2026-12-24');
+ assert.match(q,/'us2y' as item_id,'primary' as variant,'2026-12-24' as window_first,'2026-12-24' as window_last/);
+ assert.match(q,/jsonb_array_length\(ri.rows\) as row_count/);assert.match(q,/as rows_fingerprint/);
+ const plan=prepareRecurring(p);assert.match(plan.insertSQL,/h.row_count=0 and h.rows_fingerprint=/);assert.match(plan.insertSQL,/and h.keys=convert_from\(decode\(/);assert.match(plan.insertSQL,/and h.rows=convert_from\(decode\(/);
+ for(const mismatch of [{item_id:'fed_assets'},{variant:'NSA'},{window_first:'2026-12-23'},{window_last:'2026-12-25'},{row_count:1},{rows_fingerprint:null}]){
+  assert.throws(()=>prepareRecurring({...p,history:{...p.history,...mismatch}}));
+ }
 });
 test('no unrecorded stored key, incomplete old history, or undefined source scope allowed',()=>{
  const p=input('fed_assets','primary',[['2026-12-23','1234']],'https://www.federalreserve.gov/releases/h41/20261224/','2026-12-24');
@@ -47,4 +57,25 @@ test('BEA SA exact table, revision-safe first intake, no same-release replacemen
  const item=await projectOfficialGap('pce_core',[{user_id:ownerId,module:'research_reference',document_key:plan.receipt.key,revision:1,payload}],{ownerId,today,manifest:[plan.receipt]});
  assert.equal(item.lastAsOf,'2022-11');assert.equal(item.valueBasis,'monthly-index-level');assert.equal(item.seasonallyAdjustedRows.length,2);assert.equal(item.rows.at(-1).value,121);
  assert.match(item.analysisNotes[0],/Table 2.8.4/);
+});
+
+test('BLS source parser and runner refuse silently omitted month, future-month publication and incomplete Treasury feed',async()=>{
+ const {spawnSync}=await import('node:child_process'),{mkdtempSync,writeFileSync,rmSync}=await import('node:fs'),{tmpdir}=await import('node:os'),{join}=await import('node:path');
+ const dir=mkdtempSync(join(tmpdir(),'phase15-synthetic-'));
+ try{
+  const path=join(dir,'response');const run=(group,data,first,last)=>{writeFileSync(path,data);return spawnSync('python',['scripts/parse-phase15-official-response.py',group,path,first,last],{encoding:'utf8'});};
+  const ids=['CUUR0000SA0','CUSR0000SA0','CUUR0000SA0L1E','CUSR0000SA0L1E'];
+  const data=['M09','M10','M11'].map(period=>({year:'2025',period,value:period==='M10'?'-':'100',footnotes:period==='M10'?[{code:'X',text:'Missing data'}]:[{}]}));
+  const source={status:'REQUEST_SUCCEEDED',Results:{series:ids.map(seriesID=>({seriesID,data}))}};
+  const good=run('cpi',JSON.stringify(source),'2025-09','2025-11');assert.equal(good.status,0);assert.equal(JSON.parse(good.stdout)[0].rows[1][1],null);
+  source.Results.series[0].data=data.filter(r=>r.period!=='M10');
+  assert.notEqual(run('cpi',JSON.stringify(source),'2025-09','2025-11').status,0);
+  const treas='<feed xmlns="http://www.w3.org/2005/Atom"><link rel="next" href="next"/></feed>';
+  assert.notEqual(run('treasury',treas,'2026-12-01','2026-12-24').status,0);
+  const url='https://api.bls.gov/publicAPI/v1/timeseries/data/';
+  const p=input('cpi_core','NSA',[['2026-10','100',[]],['2026-11','101',[]]],url,'2026-12-27');
+  assert.equal(prepareRecurring(p).status,'new-content');
+  assert.throws(()=>prepareRecurring(input('cpi_core','NSA',[['2026-09','100',[]],['2026-11','101',[]]],url,'2026-12-27')));
+  assert.throws(()=>prepareRecurring(input('cpi_core','NSA',[['2026-12','101',[]]],url,'2026-12-27')));
+ }finally{rmSync(dir,{recursive:true,force:true});}
 });

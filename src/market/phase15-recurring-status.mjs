@@ -57,21 +57,21 @@ export function recurringStatusView(id,{knownAt,events=RECURRING_EVENTS,receipts
    let status=e.status;
    if(status==='success'&&!matched)status='unverified';
    if(status==='duplicate'&&(!r||e.itemId!==id||variants.length>1&&e.variant!==variant))status='unverified';
-   return {status,checkedOn:e.checkedOn,at:e.at,reason:safeReason(e.reason)};
+   return {status,checkedOn:e.checkedOn,at:e.at,releaseId:e.releaseId,reason:safeReason(e.reason)};
   });
-  if(r)applicable.push({status:'success',checkedOn:r.retrievedOn,at:r.collectedAt,reason:reasons['official-release-exact-readback']});
+  if(r)applicable.push({status:'success',checkedOn:r.retrievedOn,at:r.collectedAt,releaseId:r.releaseId,reason:reasons['official-release-exact-readback']});
   if(!applicable.length)return null;
   const day=applicable.map(x=>x.checkedOn).sort().at(-1),onDay=applicable.filter(x=>x.checkedOn===day);
   const dated=onDay.filter(x=>x.at).sort((a,b)=>when(b.at)-when(a.at)),unknown=onDay.filter(x=>!x.at);
   const latest=dated[0]||unknown[0],ties=[...dated.filter(x=>when(x.at)===when(latest.at)),...unknown];
   // Date-only events cannot establish a chronological order within that day.
-  if(ties.some(x=>x.status!==latest.status))return {status:'conflict',checkedOn:day,at:null,reason:'동일일 이벤트 순서·상태 충돌'};
+  if(ties.some(x=>x.status!==latest.status||x.releaseId!==latest.releaseId))return {status:'conflict',checkedOn:day,at:null,reason:'동일일 이벤트 순서·상태 충돌'};
   return latest;
  });
  const existing=latestByVariant.filter(Boolean);
  if(!existing.length)return lastSuccessAt?{collectionStatus:'수집 성공',lastSuccessAt,lastEventAt:null,reasonCode:null,checkedOn:null,detail:null}:null;
  const issue=issues.map(s=>existing.find(e=>e.status===s)).find(Boolean);
- const partial=existing.length<variants.length;
+ const partial=existing.length<variants.length||new Set(existing.map(e=>e.releaseId)).size>1;
  const latest=[...existing].sort((a,b)=>b.checkedOn.localeCompare(a.checkedOn)||(when(b.at)||0)-(when(a.at)||0))[0];
  const chosen=issue||latest;
  return {collectionStatus:issue?statuses[issue.status]:partial?'일부 수집 확인':existing.every(e=>e.status==='duplicate')?statuses.duplicate:statuses.success,

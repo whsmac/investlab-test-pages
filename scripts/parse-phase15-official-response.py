@@ -2,7 +2,7 @@
 Private output must be supplied to guarded prepare-phase15-recurring.mjs, never GitHub.
 """
 import argparse, hashlib, json, re, sys
-from datetime import date, datetime
+from datetime import date
 from decimal import Decimal
 from xml.etree import ElementTree as ET
 BLS = {
@@ -15,7 +15,14 @@ def require(ok):
 def numerical(x):
     require(isinstance(x,str) and re.fullmatch(r"-?\d+(?:\.\d+)?",x) is not None and Decimal(x).is_finite())
     return x
+def months(first,last):
+    require(re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])",first) and re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])",last))
+    start=date.fromisoformat(first+"-01");end=date.fromisoformat(last+"-01")
+    count=(end.year-start.year)*12+end.month-start.month+1
+    require(1<=count<=65)
+    return [f"{(start.year*12+start.month-1+i)//12:04d}-{(start.month-1+i)%12+1:02d}" for i in range(count)]
 def parse_bls(raw,group,first,last):
+    expected=months(first,last)
     source=json.loads(raw)
     require(source.get("status")=="REQUEST_SUCCEEDED")
     series=source["Results"]["series"]
@@ -33,14 +40,16 @@ def parse_bls(raw,group,first,last):
             require(val is None or Decimal(val)>0)
             rows.append([d,val,footnotes])
         rows.sort()
-        require(rows and len({r[0] for r in rows})==len(rows) and rows[-1][0]==last)
+        require([r[0] for r in rows]==expected)
         id,variant=BLS[group][s["seriesID"]]
         out.append({"id":id,"variant":variant,"rows":rows})
     return out
 def parse_treasury(raw,first,last):
+    date.fromisoformat(first);date.fromisoformat(last)
+    require(re.fullmatch(r"\d{4}-\d{2}-\d{2}",first) and re.fullmatch(r"\d{4}-\d{2}-\d{2}",last) and first[:7]==last[:7])
     namespace={"a":"http://www.w3.org/2005/Atom","m":"http://schemas.microsoft.com/ado/2007/08/dataservices/metadata","d":"http://schemas.microsoft.com/ado/2007/08/dataservices"}
     root=ET.fromstring(raw)
-    require(root.tag=="{"+namespace["a"]+"}feed")
+    require(root.tag=="{"+namespace["a"]+"}feed" and not any(x.get("rel")=="next" for x in root.findall("a:link",namespace)))
     rows=[]
     for item in root.findall("a:entry/a:content/m:properties",namespace):
         ds=item.find("d:NEW_DATE",namespace);v=item.find("d:BC_2YEAR",namespace)
