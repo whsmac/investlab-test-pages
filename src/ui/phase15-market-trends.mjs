@@ -77,7 +77,7 @@ function indicatorCard(item,expanded=new Set()){
  if(item.estimated===true)card.append(el('p','warning','추정치 포함'));
  if(item.status!=='정상'||item.private)card.append(el('p','warning',item.detail));
  if(partialArchive&&item.archiveCoverage.missing?.length)card.append(el('p','muted','미복원 보관 범위: '+item.archiveCoverage.missing.map(r=>r.releaseDate?'발표 '+r.releaseDate:r.start+' ~ '+r.end).join(' / ')));
- if(item.sourceNotice){card.append(el('p','muted',item.sourceNotice+' (원천 조회 '+(item.sourceRetrievedOn||'미확인')+')'));if(item.sourceNoticeLink){const rights=el('a','muted','원천 이용조건');rights.href=item.sourceNoticeLink;rights.target='_blank';rights.rel='noopener noreferrer';card.append(rights);}}
+ if(item.sourceNotice){card.append(el('p','muted',item.sourceNotice+' (원천 조회 '+(item.sourceRetrievedOn||'미확인')+')'));if(item.sourceNoticeLink){const rights=el('a','muted','원천/이용조건 확인 근거');rights.href=item.sourceNoticeLink;rights.target='_blank';rights.rel='noopener noreferrer';card.append(rights);}}
  if(item.references.length)card.append(el('p','muted',item.references.map(r=>Number.isFinite(r.value)?r.label+' '+num(r.value)+(r.asOf?' (기준 '+r.asOf+')':''):r.label+' (기준값 확인 대기)').join(' · ')));
  if(item.referencePending)card.append(el('p','muted','트래커 상세 참조선·구간 확인 대기'));
  const details=el('details','phase15-detail');details.dataset.detailKey='main';details.open=expanded.has('main');details.append(el('summary','','상세 그래프·자료 정보'),chart(item,view));

@@ -39,5 +39,25 @@ export const CURATED_REPORT_RECEIPTS=Object.freeze([
     "curatedReport": true,
     "retrievedOn": "2026-12-27",
     "releaseId": "2026-12-25"
+  },
+  {
+    "id": "btc_etf",
+    "key": "phase15_report_btc_etf_primary_20261227_8e2acba5a1d19d6d",
+    "series": "FARSIDE_US_SPOT_BTC_ETF_NET_FLOW_REPORTED",
+    "variant": "primary",
+    "count": 1,
+    "missing": 0,
+    "first": "2026-12-24",
+    "last": "2026-12-24",
+    "sha": "8e2acba5a1d19d6ddc00ecb9f70f6ef56b14d4aef043a95e499c519f2a9e0679",
+    "rowsSha": "8e2acba5a1d19d6ddc00ecb9f70f6ef56b14d4aef043a95e499c519f2a9e0679",
+    "url": "https://farside.co.uk/BTC/",
+    "publishedOn": null,
+    "collectedAt": "2026-12-27T11:51:18.233Z",
+    "hashKind": "normalized-selected-rows",
+    "recurring": false,
+    "curatedReport": true,
+    "retrievedOn": "2026-12-27",
+    "releaseId": "2026-12-24"
   }
 ]);

@@ -15,7 +15,7 @@ function fixture(id,variant,rows){
 }
 const run=(id,fs,opts={})=>projectOfficialGap(id,fs.map(f=>f.d),{ownerId,today,manifest:fs.map(f=>f.k),...opts});
 test('one-time receipts: 18 docs 940 source rows, 9 ids, 4 explicit nulls, no core PPI or owner data',()=>{
- assert.equal(OFFICIAL_GAP_KEYS.length,18);assert.equal(OFFICIAL_GAP_IDS.length,9);assert.equal(ALL_PRIVATE_IDS.length,21);assert.equal(OFFICIAL_GAP_KEYS.reduce((n,k)=>n+k.count,0),940);assert.equal(OFFICIAL_GAP_KEYS.reduce((n,k)=>n+k.missing,0),4);assert.ok(!OFFICIAL_GAP_IDS.includes('ppi_core'));
+ assert.equal(OFFICIAL_GAP_KEYS.length,18);assert.equal(OFFICIAL_GAP_IDS.length,9);assert.equal(ALL_PRIVATE_IDS.length,22);assert.equal(OFFICIAL_GAP_KEYS.reduce((n,k)=>n+k.count,0),940);assert.equal(OFFICIAL_GAP_KEYS.reduce((n,k)=>n+k.missing,0),4);assert.ok(!OFFICIAL_GAP_IDS.includes('ppi_core'));
 });
 test('scalar gap fills matching dates without overwrite; explicit old missing values preserved; fails on corruption/owner mismatch',async()=>{
  const a=fixture('us2y','primary',[['2025-12-31','3'],['2026-01-02','4']]);

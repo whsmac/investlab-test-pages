@@ -213,6 +213,7 @@ test('curated media facts separate from unattended routes; exact allowlist, owne
   assert.equal(plan.receipt.recurring,false);assert.equal(plan.receipt.curatedReport,true);
   const doc={user_id:'fixture',module:'research_reference',document_key:plan.receipt.key,revision:1,payload},opts={ownerId:'fixture',today,manifest:[plan.receipt]};
   const item=await projectOfficialGap(id,[doc],opts);assert.equal(item.estimated,true);assert.equal(item.rows.length,1);assert.equal(item.unit,s.unit);assert.equal(item.archiveCoverage.complete,false);
+  if(s.flowBasis){const {periodView}=await import('../src/market/phase15-model.mjs');assert.equal(periodView(item,item.rows,'1d').flow.total,123.45);assert.equal(periodView(item,item.rows,'1w').flow,null);}
   await assert.rejects(projectOfficialGap(id,[{...doc,user_id:'other'}],opts));await assert.rejects(projectOfficialGap(id,[{...doc,payload:{...payload,estimated:false}}],opts));
   assert.throws(()=>prepareRecurring({...p,officialReportConfirmed:true}));assert.throws(()=>prepareRecurring({...p,sourceUrl:'https://example.com/'}));
  }

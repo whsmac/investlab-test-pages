@@ -115,3 +115,6 @@ Hansuk 후속 승인: 공식 10개만 아니라 형님 트래커 전 지표의 �
 - [권리](https://dollarliquidity.com/en/license) 2026-12-27 독립 산출 ndx-forward-pe API CC BY 4.0 예외만, /valuation 라이선스 자료 및 다른 series 금지. canonical https://dollarliquidity.com/api/series/ndx-forward-pe?days=N (1~1096). 초기 134일 2026-08-06~2026-12-27, 10개 내부 공백, 이전 기간 누락; 원자료 반복 요청/보간 금지. 다음 실제 API 공표일 이후 기존 최신 receipt 관측일보다 새로운 날짜만, 필요 시 최소 days, 기존 exact history CAS. parser dollarliquidity-ndx-pe rawfile first last, runner nasdaq100_forward_pe/primary. 원천 canonical, attribution, CC BY metadata, dates ascending, finite positive P/E, lastAvailableDate 확인. sourcePublishedOn=null, releaseId=최신 실제 제공 날짜, estimated=true, private-only/no model. 정의/동일날 변경 발견 시 해당 종목 보류/기록; 미확인 최초 가용일 추정 금지. 공급자 CC BY 조건/원천 링크 표시 유지. 10년 평균 표본 부족, 대체 자료 입력 금지.
 - HBM/GPU 개별 인용 보도 fact는 [별도 immutable receipt](../src/market/phase15-curated-report-receipts.mjs) 및 공통 개인 reader만. 정기 task에서 curated report runner 실행, 보도 사이트 자동 스크래핑/이력 DB화 금지. Muse 확인 Alternative.me 공급자는 기존과 일치, 기록 유지 및 실제 수치/기준일 대조 미실시.
 - 총 18 정기 신규 경로/6 기존 재사용/23 정기 보류(2건 개별 보도값 포함). 최초 예약 실행 미검증.
+
+## 배치 65 · 예약 실제 갱신 및 BTC ETF 일별 개별 집계
+기존 단일 예약에 B64 NDX 경로 실제 추가 성공 활성/첫 예정 2026-12-28 07:30 KST 유지, 새로운 예약 없음. Farside BTC ETF 단일 공개 집계는 curated receipt만 추가, 자동 정기 task 처리 대상 아님. 정기 18, 기존 재사용 6, 자동수집 보류 23(개별 보도값 3, 미수집 20). 실제 첫 자동 실행은 미검증.
