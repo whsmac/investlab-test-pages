@@ -5,7 +5,7 @@ import {reviewPlan,markdownPlan,CHECKS} from '../tools/phase15-review-plan.mjs';
 import {PENDING_OFFICIAL_IDS} from '../src/market/phase15-collection-policy.mjs';
 const ledger=readFileSync(new URL('../docs/phase15-parity-progress-20261226.md',import.meta.url),'utf8');
 test('review worksheet strictly reconciles 59 official items and six acceptance checks, no invented result or permission',()=>{
- const plan=reviewPlan(ledger);assert.equal(plan.total,59);assert.equal(plan.criteria,6);assert.equal(plan.comparisonFields,354);assert.equal(plan.officialCollectionHold,10);
+ const plan=reviewPlan(ledger);assert.equal(plan.total,59);assert.equal(plan.criteria,6);assert.equal(plan.comparisonFields,354);assert.equal(plan.officialCollectionHold,32);
  assert.deepEqual(plan.items.filter(x=>x.collectionHold).map(x=>x.id).sort(),[...PENDING_OFFICIAL_IDS].sort());
  assert.ok(plan.items.filter(x=>x.priority===1).every(x=>x.recordedState==='기존 공용 읽기'));
  assert.ok(plan.items.every((x,i)=>!i||x.priority>=plan.items[i-1].priority));
@@ -30,7 +30,7 @@ test('actual existing artifact metadata enriches only observed prechecks without
  const p=reviewPlan(ledger,{publishedSmoke:actual});assert.equal(p.total,59);assert.equal(p.existingPublishedPrechecks,8);
  const sp=p.items.find(x=>x.id==='sp500'),fx=p.items.find(x=>x.id==='usdkrw'),fed=p.items.find(x=>x.id==='fed_target_range');
  assert.equal(sp.precheck.asOf,'2026-12-24');assert.match(sp.precheck.checks.history_reference,/차트 6\/6 · 변화 6\/6/);assert.equal(sp.precheck.collectionTimeVerified,false);
- assert.match(fx.precheck.checks.history_reference,/변화 1\/6/);assert.equal(fed.precheck.asOf,'2023-09-20');assert.equal(fed.collectionHold,true);assert.equal(fed.precheck.readStatus,'지연');
+ assert.match(fx.precheck.checks.history_reference,/변화 1\/6/);assert.equal(fed.precheck.asOf,'2023-09-20');assert.equal(fed.collectionHold,false);assert.equal(fed.precheck.readStatus,'지연');
  for(const id of ['vix','fed_assets','cpi_core','m2','heatmap_spy'])assert.equal(p.items.find(x=>x.id===id).precheck,null);
  assert.equal(p.items.find(x=>x.id==='market_summary').precheck.asOf,'2026-12-24');
  assert.ok(p.items.every(x=>x.sideBySide.review==='미실시'&&x.checks.every(c=>c.review==='실대조 미실시'&&c.investlabEvidence===null&&c.trackerEvidence===null)));
@@ -72,14 +72,14 @@ test('existing identity metadata for four other personal series retains Treasury
 });
 test('Hansuk execution holds are explicit and separate from earlier evidence, approval, and unperformed acceptance',()=>{
  const p=reviewPlan(ledger,{publishedSmoke:actual,m2Storage:storage,includeEarlierPrivateStorage:true});
- assert.equal(p.officialCollectionHold,10);assert.equal(p.personalAccountVerificationHold,11);assert.equal(p.realEnvironmentVerificationHold,59);
+ assert.equal(p.officialCollectionHold,32);assert.equal(p.personalAccountVerificationHold,11);assert.equal(p.realEnvironmentVerificationHold,59);
  const held=id=>p.items.filter(x=>x.executionHolds.some(h=>h.id===id)).map(x=>x.id).sort();
  assert.deepEqual(held('official_collection'),[...PENDING_OFFICIAL_IDS].sort());
  assert.deepEqual(held('personal_account'),['bank_reserves','cpi_core','cpi_headline','fed_assets','fed_target_range','fed_treasuries','m2','ppi_headline','tga','us2y','watchlist']);
  assert.equal(held('real_environment').length,59);
  assert.ok(p.items.every(x=>x.executionHolds.every(h=>['보류','추가 수집 보류'].includes(h.state))&&x.sideBySide.review==='미실시'&&x.checks.every(c=>c.review==='실대조 미실시')));
  assert.equal(p.existingPublishedPrechecks,8);assert.equal(p.existingPrivateStoragePrechecks,5);
- const md=markdownPlan(p);assert.match(md,/공식 신규 수집 10개 추가 수집 보류/);assert.match(md,/실제 개인 계정 11개/);assert.match(md,/보류 · 실대조 미실시/);
+ const md=markdownPlan(p);assert.match(md,/공식 신규 수집 32개 추가 수집 보류/);assert.match(md,/실제 개인 계정 11개/);assert.match(md,/보류 · 실대조 미실시/);
 });
 
 test('one-time 9 item storage receipts stay separate from old evidence and formal acceptance',()=>{

@@ -47,13 +47,13 @@ for(const period of PERIODS){
 }
 const indicatorCount=descendants(root).filter(n=>n.dataset.indicatorId).length,sectionCount=descendants(root).filter(n=>n.dataset.sectionId).length,statusCount=document.getElementById('phase15Updates').children.length;
 assert.equal(indicatorCount,48);assert.equal(sectionCount,11);assert.equal(statusCount,60);
-assert.equal(PENDING_OFFICIAL_IDS.filter(id=>card(id).textContent.includes('추가 수집 보류')).length,10);
+assert.equal(PENDING_OFFICIAL_IDS.filter(id=>card(id).textContent.includes('추가 수집 보류')).length,PENDING_OFFICIAL_IDS.length);
 assert.equal(by(card('vix'),n=>cls(n,'latest')).textContent,'—');assert.equal(by(card('m2'),n=>cls(n,'latest')).textContent,'—');
 assert.ok([...calls.values()].every(n=>n===1));
 const marketSummary=document.getElementById('market_summary');
 const summaryDate=marketSummary.textContent.match(/공통 관측일 (\d{4}-\d{2}-\d{2}) · 직전 (\d{4}-\d{2}-\d{2})/);
 const sectorRows=descendants(document.getElementById('sectorComparison')).filter(n=>cls(n,'phase15-sector-compare-row')).length;
-const result={checkedAt:new Date().toISOString(),inputReads:Object.fromEntries(calls),indicatorCount,sectionCount,statusCount,officialHolds:10,sectorRows,
+const result={checkedAt:new Date().toISOString(),inputReads:Object.fromEntries(calls),indicatorCount,sectionCount,statusCount,officialHolds:PENDING_OFFICIAL_IDS.length,sectorRows,
  partialMarketSummary:summaryDate?{current:summaryDate[1],baseline:summaryDate[2]}:null,records:[...records.values()],
  validationScope:'기존 게시판의 정상 읽기·합성 DOM 화면 연결, 실제 브라우저/RLS/원천 재검증/트래커 수용 아님'};
 process.stdout.write(JSON.stringify(result,null,2)+'\n');

@@ -1,6 +1,7 @@
 // Read-only status projection. A read can succeed without a proven collection success.
 import {INDICATORS,SECTIONS} from './phase15-registry.mjs';
-import {OFFICIAL_GAP_IDS} from './phase15-official-gap-keys.mjs';
+import {collectionPlan} from './phase15-recurring-policy.mjs';
+import {RECURRING_EVENTS} from './phase15-recurring-events.mjs';
 import {officialHold} from './phase15-collection-policy.mjs';
 import {collectionState,safeCollectionReason} from './phase15-snapshots.mjs';
 import {validDay} from './phase15-model.mjs';
@@ -28,14 +29,19 @@ function statusFor(def,item,options){
  const {knownAt}=options,hold=officialHold(def.id);
  const precision=item?.datePrecision==='month'?'month':'day',asOf=precision==='month'&&month(item?.lastAsOf)||precision==='day'&&validDay(item?.lastAsOf)?item.lastAsOf:null;
  const future=!!asOf&&asOf>knownAt.slice(0,precision==='month'?7:10);
- const base={id:def.id,label:def.label,category:'indicator',readStatus:item?.status||'미연결',detail:item?.detail||'자료 확인 대기',asOf,version:label(item?.version),collectedAt:atOrBefore(item?.collectedAt,knownAt),sourcePublishedOn:validDay(item?.sourcePublishedOn)&&item.sourcePublishedOn<=knownAt.slice(0,10)?item.sourcePublishedOn:null,sourceReportGeneratedOn:!!asOf&&['market-trends','market-indices'].includes(item?.binding?.route)&&validDay(item?.sourceReportGeneratedOn)&&item.sourceReportGeneratedOn>=asOf&&item.sourceReportGeneratedOn<=knownAt.slice(0,10)?item.sourceReportGeneratedOn:null,hold,...collectionDefaults};
+ const base={id:def.id,label:def.label,category:'indicator',readStatus:item?.status||'미연결',detail:item?.detail||'자료 확인 대기',asOf,version:label(item?.version),collectedAt:atOrBefore(item?.collectedAt,knownAt),sourcePublishedOn:validDay(item?.sourcePublishedOn)&&item.sourcePublishedOn<=knownAt.slice(0,10)?item.sourcePublishedOn:null,collectionPlan:collectionPlan(def.id),sourceReportGeneratedOn:!!asOf&&['market-trends','market-indices'].includes(item?.binding?.route)&&validDay(item?.sourceReportGeneratedOn)&&item.sourceReportGeneratedOn>=asOf&&item.sourceReportGeneratedOn<=knownAt.slice(0,10)?item.sourceReportGeneratedOn:null,hold,...collectionDefaults};
  if(future&&!offline(def.id))return collectionFields({...base,readStatus:'보류',detail:'조회 기준 이후 관측일 · 판본 표시 보류',asOf:null,version:null,collectedAt:null,sourcePublishedOn:null,sourceReportGeneratedOn:null},options);
  if(offline(def.id))return {...base,readStatus:'보류',detail:'개인·비상업·오프라인 연구 한정',asOf:null,version:null,collectedAt:null,sourcePublishedOn:null,sourceReportGeneratedOn:null,collectionStatus:'온라인 수집 제외'};
- // One-time execution receipt (not a scheduled event; unknown exact timestamp remains null).
- if(knownAt.slice(0,10)>='2026-12-27'&&OFFICIAL_GAP_IDS.includes(def.id)){
-  if(['fed_assets','fed_treasuries','bank_reserves','tga'].includes(def.id))return collectionFields({...base,collectionStatus:'수집 실패',detail:base.detail+' · 2026-12-27 확인: H.4.1 12/24 발표 미확인, 12/23 관측 공백'},options);
-  if(item?.private&&atOrBefore(item.lastSuccessAt,knownAt))return collectionFields({...base,collectionStatus:'수집 성공',lastSuccessAt:item.lastSuccessAt,lastEventAt:item.lastSuccessAt},options);
+ // Metadata-only recurring execution evidence, separate from successful private observation read.
+ const plan=collectionPlan(def.id);
+ if(plan.state==='recurring'){
+  const current=RECURRING_EVENTS.filter(e=>e.group===plan.route&&e.checkedOn<=knownAt.slice(0,10)&&(!e.at||atOrBefore(e.at,knownAt))).at(-1);
+  const success=item?.private?atOrBefore(item.lastSuccessAt,knownAt):null;
+  if(current&&['failed','delayed','definition-changed'].includes(current.status)&&(!success||success.slice(0,10)<=current.checkedOn))
+   return collectionFields({...base,collectionStatus:current.status==='failed'?'수집 실패':current.status==='delayed'?'수집 지연':'정의 확인 보류',detail:base.detail+' · '+current.checkedOn+' 공식 수집 확인 '+current.reason,lastEventAt:current.at||null,lastSuccessAt:success},options);
+  if(success)return collectionFields({...base,collectionStatus:'수집 성공',lastSuccessAt:success,lastEventAt:success},options);
  }
+
  return collectionFields(base,options);
 }
 const sectionDefaults=Object.freeze({
@@ -90,7 +96,7 @@ export function filterUpdateLedger(rows,{filter='all',query=''}={}){
  if(!Array.isArray(rows)||!UPDATE_FILTERS.some(f=>f.id===filter))throw Error('상태 필터 오류');
  const term=typeof query==='string'?query.trim().toLowerCase():'';
  const matched=rows.filter(r=>{
-  const selected=filter==='all'||filter==='hold'&&!!r.hold||filter==='attention'&&!verifiedRead(r)||filter==='readable'&&verifiedRead(r)||filter==='collection-issue'&&['수집 실패','수집 지연','수집 기록 충돌'].includes(r.collectionStatus);
+  const selected=filter==='all'||filter==='hold'&&!!r.hold||filter==='attention'&&!verifiedRead(r)||filter==='readable'&&verifiedRead(r)||filter==='collection-issue'&&['수집 실패','수집 지연','수집 기록 충돌','정의 확인 보류'].includes(r.collectionStatus);
   return selected&&(!term||r.label.toLowerCase().includes(term)||r.id.toLowerCase().includes(term));
  });
  return {total:rows.length,matched};

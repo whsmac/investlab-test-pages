@@ -3,6 +3,7 @@
 import {readFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
 import {INDICATORS,SECTIONS,PERIODS} from '../src/market/phase15-registry.mjs';
+import {collectionPlan} from '../src/market/phase15-recurring-policy.mjs';
 import {officialHold} from '../src/market/phase15-collection-policy.mjs';
 import {OFFICIAL_GAP_KEYS,OFFICIAL_GAP_IDS} from '../src/market/phase15-official-gap-keys.mjs';
 import {ARCHIVE_KEYS} from '../src/market/phase15-private-archive-keys.mjs';
@@ -19,7 +20,7 @@ export const CHECKS=Object.freeze([
 ].map(([id,label])=>Object.freeze({id,label})));
 const checklist='https://github.com/whsmac/investlab-test-pages/blob/b576ad7/docs/phase15-25-tracker-parity-checklist-20261225.md';
 const inventory=[...INDICATORS.filter(x=>x.group!=='supplement').map(x=>({...x,anchor:'indicator-'+x.id})),...SECTIONS.map(x=>({...x,anchor:x.id==='update_status'?'phase15Updates':x.id}))];
-const scope=id=>['vix','vxn'].includes(id)?'오프라인 연구 한정':(id==='hy_spread'||id==='margin_debt')?'자동수집·DB 저장 권리 제한':officialHold(id)?officialHold(id).reason:'기존 승인·원천 권리 범위만';
+const scope=id=>['vix','vxn'].includes(id)?'오프라인 연구 한정':(id==='hy_spread'||id==='margin_debt')?'자동수집·DB 저장 권리 제한':officialHold(id)?officialHold(id).reason:collectionPlan(id).reason;
 // Hansuk's 2026-12-27 stop instruction: these are execution holds, not acceptance results.
 // The recorded acceptance cells stay blank; no collector, login or actual UI request is made.
 const privateAccountIds=new Set(['fed_assets','fed_treasuries','bank_reserves','tga','m2','us2y','fed_target_range','cpi_headline','cpi_core','ppi_headline','watchlist']);
@@ -47,7 +48,7 @@ function existingPrechecks(evidence){
  if(evidence?.format!=='INVESTLAB_PHASE15_EXISTING_PUBLISHED_SMOKE_V1'||!validDay(evidence.evidenceDateKst)||!Number.isFinite(checked)||
    !Number.isSafeInteger(a?.runId)||!Number.isSafeInteger(a?.artifactId)||a?.runUrl!==ref+a.runId||a?.artifactUrl!==ref+a.runId+'/artifacts/'+a.artifactId||
    !Number.isFinite(Date.parse(a.createdAt))||Date.parse(a.createdAt)>checked||evidence.marketObservationValuesStored!==false||evidence.newCollection!==false||evidence.databaseWrites!==0||evidence.finalParityAccepted!==0||
-   evidence.indicatorCount!==48||evidence.sectionCount!==11||evidence.statusCount!==60||evidence.officialHolds!==10||
+   evidence.indicatorCount!==48||evidence.sectionCount!==11||evidence.statusCount!==60||![10,32].includes(evidence.officialHolds)||
    !evidence.inputReads||Object.keys(evidence.inputReads).length!==requiredReads.length||requiredReads.some(p=>evidence.inputReads[p]!==1)||
    !Array.isArray(evidence.records)||evidence.records.length!==knownSources.size)throw Error('기존 게시본 표시 증거 계약 오류');
  const meta={checkedAt:evidence.checkedAt,evidenceDateKst:evidence.evidenceDateKst,artifactUrl:a.artifactUrl,kind:'실제 기존 게시판의 합성 DOM 표시 근거 · 실대조 미실시',collectionTimeVerified:false};
@@ -71,7 +72,7 @@ function existingPrechecks(evidence){
  if(summary&&validDay(summary.current)&&validDay(summary.baseline)&&summary.baseline<summary.current&&summary.current<=evidence.checkedAt.slice(0,10)){
   byId.set('market_summary',{...meta,asOf:summary.current,baseline:summary.baseline,checks:{presence:'기존 종가 요약 영역 확인',interpretation:'기존 지수 종가 부분 요약 표시 · 뉴스/원인 미대조'}});
  }
- byId.set('update_status',{...meta,checks:{presence:'60개 상태 행 표시(보조 금 포함)',update:'10개 공식 보류 및 읽기/수집 기록 분리 표시 · 실제 이벤트 미확인'}});
+ byId.set('update_status',{...meta,checks:{presence:'60개 상태 행 표시(보조 금 포함)',update:evidence.officialHolds+'개 당시 공식 보류 및 읽기/수집 기록 분리 표시 · 실제 이벤트 미확인'}});
  return byId;
 }
 // Prior storage validation is neither a displayed value nor the current user's RLS test.
@@ -136,7 +137,7 @@ export function reviewPlan(markdown,{publishedSmoke=null,m2Storage=null,includeE
  const items=inventory.map(x=>{
   const row=records.get(x.id),hold=officialHold(x.id),priority=row.state==='기존 공용 읽기'?1:row.state==='과거 표본 읽기'||row.state.startsWith('본인 조건부 읽기')?2:3;
   return {id:x.id,label:x.label,anchor:x.anchor,priority,recordedState:row.state,recordedVerdict:row.verdict,remaining:row.blocker,scope:scope(x.id),
-   collectionHold:!!hold,executionHolds:executionHolds(x.id),precheck:prechecks.get(x.id)||null,privateStoragePrecheck:privateStorage.get(x.id)||null,officialStoragePrecheck:officialStorage.get(x.id)||null,
+   collectionHold:!!hold,collectionPlan:x.group?collectionPlan(x.id):null,executionHolds:executionHolds(x.id),precheck:prechecks.get(x.id)||null,privateStoragePrecheck:privateStorage.get(x.id)||null,officialStoragePrecheck:officialStorage.get(x.id)||null,
    // These start blank on every generated plan. No synthetic or inferred result is carried
    // into acceptance, even though every item is registered in the source inventory.
    checks:CHECKS.map(c=>({id:c.id,label:c.label,review:'실대조 미실시',asOf:null,trackerEvidence:null,investlabEvidence:null,source:null,notes:null})),

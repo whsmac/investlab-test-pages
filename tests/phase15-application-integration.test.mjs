@@ -42,7 +42,7 @@ test('whole 1.5 module initial/refresh/period interactions, exact read-only fixt
   assert.equal(calls.length,0);assert.equal(descendants(root).filter(n=>n.dataset.indicatorId).length,48);
   assert.equal(descendants(root).filter(n=>n.dataset.sectionId).length,11);
   assert.equal(document.getElementById('phase15Updates').children.length,60);
-  assert.equal(PENDING_OFFICIAL_IDS.filter(id=>card(id).textContent.includes('추가 수집 보류')).length,10);
+  assert.equal(PENDING_OFFICIAL_IDS.filter(id=>card(id).textContent.includes('추가 수집 보류')).length,32);
   listeners.pageshow();
   for(let i=0;i<25&&!card('sp500').textContent.includes('정상');i++)await new Promise(resolve=>setImmediate(resolve));
   assert.deepEqual(calls.slice().sort(),Object.keys(fixtures).sort());
@@ -50,11 +50,11 @@ test('whole 1.5 module initial/refresh/period interactions, exact read-only fixt
   assert.match(document.getElementById('market_summary').textContent,/두 지수 상승/);
   assert.match(document.getElementById('phase15Updates').textContent,/수집 기록 미확인/);
   const filter=document.getElementById('phase15UpdateFilter'),search=document.getElementById('phase15UpdateSearch'),list=document.getElementById('phase15Updates');
-  filter.value='hold';filter.onchange();assert.equal(list.children.length,10);assert.match(document.getElementById('phase15UpdateCount').textContent,/10 \/ 전체 60/);
-  assert.equal(by(list,n=>n.tag==='a'&&n.href==='#indicator-us2y').textContent,'미국 국채 2년물 금리');
-  search.value='cpi';search.oninput();assert.equal(list.children.length,2);assert.equal(calls.length,5);
-  select('6개월');assert.equal(list.children.length,2);
-  search.value='VIX';search.oninput();assert.match(list.textContent,/조건에 맞는 항목이 없습니다/);
+  filter.value='hold';filter.onchange();assert.equal(list.children.length,32);assert.match(document.getElementById('phase15UpdateCount').textContent,/32 \/ 전체 60/);
+  assert.equal(by(list,n=>n.tag==='a'&&n.href==='#indicator-ppi_core').textContent,'근원 PPI');
+  search.value='ppi';search.oninput();assert.equal(list.children.length,1);assert.equal(calls.length,5);
+  select('6개월');assert.equal(list.children.length,1);
+  search.value='VIX';search.oninput();assert.equal(list.children.length,1);assert.equal(list.children[0].dataset.itemId,'vix');
   filter.value='all';filter.onchange();assert.equal(list.children.length,1);assert.equal(list.children[0].dataset.itemId,'vix');
   search.value='';search.oninput();assert.equal(list.children.length,60);assert.equal(calls.length,5);
 
@@ -107,7 +107,7 @@ test('whole 1.5 module initial/refresh/period interactions, exact read-only fixt
   listeners.storage({key:AUTH_STORAGE});assert.equal(by(card('m2'),n=>cls(n,'latest')).textContent,'—');
   assert.equal(readCalls.length,30);assert.equal(calls.length,5);
 
-  assert.equal(by(card('vix'),n=>cls(n,'latest')).textContent,'—');assert.equal(PENDING_OFFICIAL_IDS.filter(id=>card(id).textContent.includes('추가 수집 보류')).length,10);
+  assert.equal(by(card('vix'),n=>cls(n,'latest')).textContent,'—');assert.equal(PENDING_OFFICIAL_IDS.filter(id=>card(id).textContent.includes('추가 수집 보류')).length,32);
  }finally{
   for(const [k,d] of Object.entries(previous))if(d)Object.defineProperty(globalThis,k,d);else delete globalThis[k];
  }

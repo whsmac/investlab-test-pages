@@ -1,10 +1,7 @@
-// 2026-12-27 KST one-time Hansuk authorization has been executed, not a recurring grant.
-export const PENDING_OFFICIAL_IDS=Object.freeze([
- 'fed_assets','fed_treasuries','bank_reserves','tga','fed_target_range','us2y',
- 'cpi_headline','cpi_core','ppi_headline','ppi_core'
-]);
+import {collectionPlan,OFFICIAL_RECURRING} from './phase15-recurring-policy.mjs';
+// Preserve historic 10-id identity for older evidence, but current holds include all 32 rights/definition-blocked tracker ids.
+export const PREVIOUS_OFFICIAL_IDS=Object.freeze([...Object.keys(OFFICIAL_RECURRING),'ppi_core']);
+export const PENDING_OFFICIAL_IDS=Object.freeze(['on_rrp','srf','sofr','btc','nasdaq100_futures','dow','nasdaq','sox','hy_spread','cdx_ig','cdx_hy','vix','cnn_fear_greed','fear_greed','margin_debt','retail_buying','algo_buying','pension_buying','institutional_buying','btc_etf','sp500_forward_pe','nasdaq100_forward_pe','sox_forward_pe','sp500_growth_margin','nasdaq100_growth_margin','ppi_core','pce_headline','pce_core','dram_price','nand_price','hbm_price','gpu_price']);
 const pending=new Set(PENDING_OFFICIAL_IDS);
-export const OFFICIAL_HOLD=Object.freeze({state:'추가 수집 보류',since:'2026-12-27',reason:'1회 보강 저장 완료 · 보관본 재사용만 · 신규 정기수집/공유 금지'});
-const CORE_PPI_HOLD=Object.freeze({state:'추가 수집 보류',since:'2026-12-27',reason:'근원 PPI 제외 정의 확인 대기 · 신규 수집 미실시'});
-export function officialHold(id){return id==='ppi_core'?CORE_PPI_HOLD:pending.has(id)?OFFICIAL_HOLD:null;}
-export function assertNotPendingOfficialCollection(id){if(pending.has(id))throw Error('추가 수집 보류: 신규 수집 금지 ('+id+')');}
+export function officialHold(id){return pending.has(id)?Object.freeze({state:'추가 수집 보류',since:'2026-12-27',reason:collectionPlan(id).reason}):null;}
+export function assertNotPendingOfficialCollection(id){if(pending.has(id)||id==='vxn')throw Error('추가 수집 보류: 신규 수집 금지 ('+id+')');}

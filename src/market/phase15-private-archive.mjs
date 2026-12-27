@@ -2,6 +2,7 @@
 // Source shape from phase2-private-source-snapshot.mjs @7f086949. No fresh collection,
 // raw-source validation, writes, public publishing, credentials or permission adjustment.
 import {projectOfficialGap,OFFICIAL_GAP_IDS} from './phase15-official-gap.mjs';
+import {RECURRING_RECEIPTS} from './phase15-recurring-receipts.mjs';
 import {OFFICIAL_GAP_KEYS} from './phase15-official-gap-keys.mjs';
 export {ALL_PRIVATE_IDS} from './phase15-official-gap.mjs';
 import {ARCHIVE_KEYS} from './phase15-private-archive-keys.mjs';
@@ -77,10 +78,12 @@ export async function readPrivateArchive(client,{isCurrent=()=>true,consent=fals
   }catch{check(isCurrent());failed.push(id);}
  }
  if(includeOfficial)for(const id of OFFICIAL_GAP_IDS){
-  check(isCurrent());const keys=OFFICIAL_GAP_KEYS.filter(k=>k.id===id).map(k=>k.key);
+  check(isCurrent());const manifest=[...OFFICIAL_GAP_KEYS,...RECURRING_RECEIPTS].filter(k=>k.id===id),keys=manifest.map(k=>k.key);
   try{
-   const {data,error}=await client.from('investlab_phase2_documents').select('user_id,module,document_key,revision,payload').eq('user_id',owner).eq('module','research_reference').in('document_key',keys).limit(keys.length+1);
-   check(!error&&isCurrent());const item=await projectOfficialGap(id,data,{ownerId:owner,today,base:items.get(id),publicPolicy});check(isCurrent());items.set(id,item);
+   check(new Set(keys).size===keys.length);const all=[],base=items.get(id);const originalKeys=manifest.filter(k=>!k.recurring).map(k=>k.key),futureKeys=manifest.filter(k=>k.recurring).map(k=>k.key);
+   for(const batch of [originalKeys,futureKeys]){for(let i=0;i<batch.length;i+=20){check(isCurrent());const part=batch.slice(i,i+20);const {data,error}=await client.from('investlab_phase2_documents').select('user_id,module,document_key,revision,payload').eq('user_id',owner).eq('module','research_reference').in('document_key',part).limit(part.length+1);check(!error&&isCurrent()&&Array.isArray(data)&&data.length===part.length);all.push(...data);}
+   if(batch===originalKeys&&futureKeys.length){const original=await projectOfficialGap(id,all,{ownerId:owner,today,base,publicPolicy,manifest:manifest.filter(k=>!k.recurring)});check(isCurrent());items.set(id,original);}}
+   const item=await projectOfficialGap(id,all,{ownerId:owner,today,base,publicPolicy,manifest});check(isCurrent());items.set(id,item);
    const failedIndex=failed.indexOf(id);if(failedIndex>=0)failed.splice(failedIndex,1);
   }catch{check(isCurrent());if(items.has(id)){const old=items.get(id);items.set(id,{...old,status:'부분 자료',detail:old.detail+' · 1회 보강판 미복원',archiveCoverage:{...old.archiveCoverage,complete:false}});}else if(!failed.includes(id))failed.push(id);}
  }

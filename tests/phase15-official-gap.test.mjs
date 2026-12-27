@@ -43,3 +43,14 @@ test('policy effective dates use retained anchor only, range and changes consist
  assert.equal((await run('fed_target_range',[a])).effectiveCoverage.complete,false);
  await assert.rejects(run('fed_target_range',[a],{publicPolicy:{rows:[{...anchor.rows[0],value:{lower:1,upper:2}}]}}));
 });
+test('recurring BLS corrected observation selects later edition but refuses undocumented replacement',async()=>{
+ const dates=Array.from({length:14},(_,i)=>new Date(Date.UTC(2025,9+i,1)).toISOString().slice(0,7));
+ const original=fixture('cpi_core','NSA',dates.map((d,i)=>[d,String(100+i),[]]));
+ const sa=fixture('cpi_core','SA',dates.map((d,i)=>[d,String(200+i),[]]));
+ const revised=fixture('cpi_core','NSA',[['2026-11','120',[]]]);
+ revised.k.key='synthetic-revised';revised.d.document_key=revised.k.key;revised.k.recurring=true;revised.k.retrievedOn='2026-12-28';revised.k.releaseId='2026-12-28';revised.k.collectedAt='2026-12-28T01:00:00Z';revised.k.publishedOn='2026-12-28';
+ Object.assign(revised.d.payload,{approval:'HANSUK_PHASE15_TRACKER_RECURRING_20261227',retrievedOn:revised.k.retrievedOn,releaseId:revised.k.releaseId,collectedAt:revised.k.collectedAt,sourcePublishedOn:revised.k.publishedOn,supersedes:[['2026-11',original.k.key]]});
+ const projected=await run('cpi_core',[original,sa,revised],{today:new Date('2026-12-29')});
+ assert.equal(projected.rows.at(-1).value,120);assert.equal(projected.rows.length,14);assert.ok(projected.analysisNotes.some(n=>n.includes('정정판 1건')));
+ const broken=structuredClone(revised);broken.d.payload.supersedes=[];await assert.rejects(run('cpi_core',[original,sa,broken],{today:new Date('2026-12-29')}));
+});

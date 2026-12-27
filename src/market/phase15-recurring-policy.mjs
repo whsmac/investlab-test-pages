@@ -1,0 +1,49 @@
+// Hansuk 2026-12-27 recurring collection approval, constrained by rights and single source routes.
+export const RECURRING_APPROVAL='HANSUK_PHASE15_TRACKER_RECURRING_20261227';
+export const OFFICIAL_RECURRING=Object.freeze({
+ fed_assets:{group:'h41',series:{primary:'H41/H41/RESPPMA_N.WW'},cadence:'주간'},
+ fed_treasuries:{group:'h41',series:{primary:'H41/H41/RESPPALGUO_N.WW'},cadence:'주간'},
+ bank_reserves:{group:'h41',series:{primary:'H41/H41/RESH4R_N.WW'},cadence:'주간'},
+ tga:{group:'h41',series:{primary:'H41/H41/RESPPLLDT_N.WW'},cadence:'주간'},
+ fed_target_range:{group:'fomc',series:{primary:'FOMC_TARGET_RANGE'},cadence:'실제 변경 효력일'},
+ us2y:{group:'treasury',series:{primary:'TREASURY_NOMINAL'},cadence:'공식 거래일'},
+ cpi_headline:{group:'cpi',series:{NSA:'CUUR0000SA0',SA:'CUSR0000SA0'},cadence:'실제 월간 발표'},
+ cpi_core:{group:'cpi',series:{NSA:'CUUR0000SA0L1E',SA:'CUSR0000SA0L1E'},cadence:'실제 월간 발표'},
+ ppi_headline:{group:'ppi',series:{NSA:'WPUFD4',SA:'WPSFD4'},cadence:'실제 월간 발표'}
+});
+const reuse={sp500:'market-indices',nasdaq100:'market-indices',us10y:'market-trends',wti:'market-trends',usdkrw:'portfolio-fx',gold:'market-trends',m2:'existing-board-h6'};
+const reasons={
+ on_rrp:'NY Fed 시설별 실제 낙찰액 및 잔액 정의·API·이용조건 확인 대기',
+ srf:'NY Fed 실제 사용액·시설 정의·API·이용조건 확인 대기',
+ sofr:'NY Fed reference-rate 고지·제3자 라이선스·면책 조건 확인 대기',
+ ppi_core:'근원 PPI 식품·에너지 제외 vs 무역서비스 추가 제외 정의 확인 대기',
+ pce_headline:'BEA 월간 지수 원표·키 없는 다운로드 규격/수정판 확인 대기',
+ pce_core:'BEA 근원 월간 지수 원표·키 없는 다운로드 규격/수정판 확인 대기',
+ hy_spread:'ICE/FRED 자동수집·DB 저장 권리 미해결',
+ margin_debt:'FINRA 자동수집·DB 저장 권리 미해결',
+ vix:'Cboe 개인 비상업 오프라인 한정 · 웹 자동 수집/DB 저장 금지',
+ vxn:'Cboe 개인 비상업 오프라인 한정 · 웹 자동 수집/DB 저장 금지',
+ institutional_buying:'트래커 현물 매수 추정 정의·원천 권리 미확인 · CFTC TFF 기존 별도 경로 대체 금지',
+ cdx_ig:'CDX 투자등급 계약 지수 이용권 미확인',cdx_hy:'CDX 하이일드 계약 지수 이용권 미확인',
+};
+export function collectionPlan(id){
+ if(Object.hasOwn(OFFICIAL_RECURRING,id)){const x=OFFICIAL_RECURRING[id];return {state:'recurring',route:x.group,cadence:x.cadence,reason:'공식 발표 확인 후 기존 보관본과 대조하고 신규/정정판만 개인 저장'};}
+ if(Object.hasOwn(reuse,id))return {state:'reuse',route:reuse[id],reason:'기존 수집/저장 경로만 재사용 · 새 수집기 금지'};
+ return {state:'hold',route:null,reason:reasons[id]||'정확한 트래커 원천·정의·공표주기·개인 자동 저장 이용권 확인 대기'};
+}
+export function assertRecurringRoute(id,route){
+ const p=collectionPlan(id);if(p.state!=='recurring'||p.route!==route)throw Error('수집 불가: 기존 경로 재사용 또는 원천/권리 보류');return p;
+}
+// Metadata-only due hints, not publication evidence. Use provider calendar/current publication.
+// Daily scheduler runs after NY end of previous local day; only Treasury weekdays and H41 Thu (Fri delayed) are due.
+export function dueGroups({now,blsCpiDates=[],blsPpiDates=[],lastSeen={},actualFomcNew=false}){
+ const et=new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit',weekday:'short'}).formatToParts(new Date(now));
+ const p=Object.fromEntries(et.map(x=>[x.type,x.value])),date=p.year+'-'+p.month+'-'+p.day,w=p.weekday;
+ const dates=(list)=>list.filter(x=>typeof x==='string'&&x<=date).sort().at(-1);
+ const due=[];
+ if(['Mon','Tue','Wed','Thu','Fri'].includes(w)&&lastSeen.treasury!==date)due.push('treasury');
+ if(['Thu','Fri'].includes(w)&&lastSeen.h41!==date)due.push('h41');
+ for(const [g,list] of [['cpi',blsCpiDates],['ppi',blsPpiDates]]){const d=dates(list);if(d&&(!lastSeen[g]||d>lastSeen[g]))due.push(g);}
+ if(actualFomcNew)due.push('fomc');
+ return due;
+}
