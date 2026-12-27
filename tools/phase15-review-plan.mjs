@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
 import {INDICATORS,SECTIONS,PERIODS} from '../src/market/phase15-registry.mjs';
 import {officialHold} from '../src/market/phase15-collection-policy.mjs';
+import {OFFICIAL_GAP_KEYS,OFFICIAL_GAP_IDS} from '../src/market/phase15-official-gap-keys.mjs';
 import {ARCHIVE_KEYS} from '../src/market/phase15-private-archive-keys.mjs';
 import {BOARD_M2_RECEIPTS} from '../src/market/phase15-m2-receipts.mjs';
 import {validDay} from '../src/market/phase15-model.mjs';
@@ -18,14 +19,14 @@ export const CHECKS=Object.freeze([
 ].map(([id,label])=>Object.freeze({id,label})));
 const checklist='https://github.com/whsmac/investlab-test-pages/blob/b576ad7/docs/phase15-25-tracker-parity-checklist-20261225.md';
 const inventory=[...INDICATORS.filter(x=>x.group!=='supplement').map(x=>({...x,anchor:'indicator-'+x.id})),...SECTIONS.map(x=>({...x,anchor:x.id==='update_status'?'phase15Updates':x.id}))];
-const scope=id=>['vix','vxn'].includes(id)?'오프라인 연구 한정':(id==='hy_spread'||id==='margin_debt')?'자동수집·DB 저장 권리 제한':officialHold(id)?'신규 누락자료 수집 Hansuk 결정 대기':'기존 승인·원천 권리 범위만';
+const scope=id=>['vix','vxn'].includes(id)?'오프라인 연구 한정':(id==='hy_spread'||id==='margin_debt')?'자동수집·DB 저장 권리 제한':officialHold(id)?officialHold(id).reason:'기존 승인·원천 권리 범위만';
 // Hansuk's 2026-12-27 stop instruction: these are execution holds, not acceptance results.
 // The recorded acceptance cells stay blank; no collector, login or actual UI request is made.
-const privateAccountIds=new Set(['fed_assets','bank_reserves','tga','m2','us2y','watchlist']);
+const privateAccountIds=new Set(['fed_assets','fed_treasuries','bank_reserves','tga','m2','us2y','fed_target_range','cpi_headline','cpi_core','ppi_headline','watchlist']);
 function executionHolds(id){
  const holds=[{id:'real_environment',state:'보류',reason:'실제 사용환경·형님 트래커 나란히 대조'}];
  if(privateAccountIds.has(id))holds.push({id:'personal_account',state:'보류',reason:'실제 본인 인증·RLS·저장/복원 확인'});
- if(officialHold(id))holds.push({id:'official_collection',state:'Hansuk 결정 대기',reason:'신규 누락자료 수집 금지 · 기존 저장자료 재사용만'});
+ if(officialHold(id))holds.push({id:'official_collection',state:officialHold(id).state,reason:officialHold(id).reason});
  return holds;
 }
 
@@ -112,8 +113,13 @@ function earlierArchiveStorage(){
  }
  return result;
 }
-export function reviewPlan(markdown,{publishedSmoke=null,m2Storage=null,includeEarlierPrivateStorage=false}={}){
+export function reviewPlan(markdown,{publishedSmoke=null,m2Storage=null,includeEarlierPrivateStorage=false,includeOfficialGapStorage=false}={}){
  const prechecks=existingPrechecks(publishedSmoke),privateStorage=includeEarlierPrivateStorage?earlierArchiveStorage():new Map(),m2=existingM2Storage(m2Storage);
+ const officialStorage=new Map();
+ if(includeOfficialGapStorage){
+  if(OFFICIAL_GAP_KEYS.length!==18||OFFICIAL_GAP_IDS.length!==9||OFFICIAL_GAP_KEYS.reduce((n,k)=>n+k.count,0)!==940)throw Error('1회 저장 근거 불일치');
+  for(const id of OFFICIAL_GAP_IDS){const keys=OFFICIAL_GAP_KEYS.filter(k=>k.id===id);officialStorage.set(id,{verifiedOn:'2026-12-27',documentCount:keys.length,rows:keys.reduce((n,k)=>n+k.count,0),missing:keys.reduce((n,k)=>n+k.missing,0),sources:[...new Set(keys.map(k=>k.url))],actualOwnerRlsVerified:false,actualPhase15DisplayVerified:false,note:'1회 보강 실제 저장/readback '+keys.length+'문서 / '+keys.reduce((n,k)=>n+k.count,0)+'행 · 본인 실계정 대조 미실시',receipt:'docs/phase15-official-gap-intake-20261227.md'});}
+ }
  if(m2)privateStorage.set('m2',m2);
  if(typeof markdown!=='string')throw Error('패리티 진행 대장 필요');
  const records=new Map();
@@ -130,25 +136,25 @@ export function reviewPlan(markdown,{publishedSmoke=null,m2Storage=null,includeE
  const items=inventory.map(x=>{
   const row=records.get(x.id),hold=officialHold(x.id),priority=row.state==='기존 공용 읽기'?1:row.state==='과거 표본 읽기'||row.state.startsWith('본인 조건부 읽기')?2:3;
   return {id:x.id,label:x.label,anchor:x.anchor,priority,recordedState:row.state,recordedVerdict:row.verdict,remaining:row.blocker,scope:scope(x.id),
-   collectionHold:!!hold,executionHolds:executionHolds(x.id),precheck:prechecks.get(x.id)||null,privateStoragePrecheck:privateStorage.get(x.id)||null,
+   collectionHold:!!hold,executionHolds:executionHolds(x.id),precheck:prechecks.get(x.id)||null,privateStoragePrecheck:privateStorage.get(x.id)||null,officialStoragePrecheck:officialStorage.get(x.id)||null,
    // These start blank on every generated plan. No synthetic or inferred result is carried
    // into acceptance, even though every item is registered in the source inventory.
    checks:CHECKS.map(c=>({id:c.id,label:c.label,review:'실대조 미실시',asOf:null,trackerEvidence:null,investlabEvidence:null,source:null,notes:null})),
    sideBySide:{review:'미실시',date:null,reviewer:null}};
  }).sort((a,b)=>a.priority-b.priority);
- return {checklist,total:items.length,officialCollectionHold:items.filter(i=>i.collectionHold).length,personalAccountVerificationHold:items.filter(i=>i.executionHolds.some(h=>h.id==='personal_account')).length,realEnvironmentVerificationHold:items.filter(i=>i.executionHolds.some(h=>h.id==='real_environment')).length,criteria:CHECKS.length,comparisonFields:items.length*CHECKS.length,existingPublishedPrechecks:items.filter(i=>i.precheck).length,existingPrivateStoragePrechecks:items.filter(i=>i.privateStoragePrecheck).length,
+ return {checklist,total:items.length,officialCollectionHold:items.filter(i=>i.collectionHold).length,personalAccountVerificationHold:items.filter(i=>i.executionHolds.some(h=>h.id==='personal_account')).length,realEnvironmentVerificationHold:items.filter(i=>i.executionHolds.some(h=>h.id==='real_environment')).length,criteria:CHECKS.length,comparisonFields:items.length*CHECKS.length,officialStoragePrechecks:items.filter(i=>i.officialStoragePrecheck).length,existingPublishedPrechecks:items.filter(i=>i.precheck).length,existingPrivateStoragePrechecks:items.filter(i=>i.privateStoragePrecheck).length,
   warning:'대장 현재 상태를 읽는 검토표. 합성 테스트·등록·권리 제한·후보 자료는 수용 판정이 아니다. 실제 트래커와 InvestLab 대조 및 원천·저장 증거 전 완료로 표시하지 않는다. 제한 원천 신규 수집 금지. 개인 정보·원문·자격증명을 GitHub에 저장하지 않는다.',items};
 }
 export function markdownPlan(plan){
  const escape=s=>String(s).replaceAll('|','\\|').replaceAll('\n',' ');
  const headings=CHECKS.map(c=>c.label);
- const out=['# 1.5단계 실대조 검토표 (로컬 생성)','',plan.warning,'','실행 보류(중복 포함, 수용 결과 아님): 공식 신규 수집 '+plan.officialCollectionHold+'개 Hansuk 결정 대기 / 실제 개인 계정 '+plan.personalAccountVerificationHold+'개 / 실제 환경·나란히 대조 '+plan.realEnvironmentVerificationHold+'개.','','확정 체크리스트: '+plan.checklist,'',
+ const out=['# 1.5단계 실대조 검토표 (로컬 생성)','',plan.warning,'','실행 보류(중복 포함, 수용 결과 아님): 공식 신규 수집 '+plan.officialCollectionHold+'개 추가 수집 보류 / 실제 개인 계정 '+plan.personalAccountVerificationHold+'개 / 실제 환경·나란히 대조 '+plan.realEnvironmentVerificationHold+'개.','','확정 체크리스트: '+plan.checklist,'',
   '| 항목 (화면 위치) | 대장 상태·판정 | '+headings.join(' | ')+' | 나란히 검토 | 권리/잔여 |',
   '|---|---|'+headings.map(()=>'---|').join('')+'---|---|'];
- for(const x of plan.items)out.push('| '+escape(x.label)+' (`'+x.anchor+'`) | '+escape(x.recordedState+' / '+x.recordedVerdict)+' | '+CHECKS.map(c=>escape('미실시'+(x.precheck?.checks[c.id]?' · 사전 근거: '+x.precheck.checks[c.id]:'')+(c.id==='storage'&&x.privateStoragePrecheck?' · 별도 저장 근거: '+x.privateStoragePrecheck.note:''))).join(' | ')+' | 보류 · 실대조 미실시 | '+escape(x.executionHolds.map(h=>h.state+' — '+h.reason).join(' · ')+' · '+x.scope+' · '+x.remaining+(x.precheck?' · 사전 근거 '+x.precheck.evidenceDateKst+(x.precheck.asOf?' / 관측 '+x.precheck.asOf:'')+' / '+(x.precheck.sourceUrl||x.precheck.artifactUrl):'')+(x.privateStoragePrecheck?' · 저장 식별 확인 '+x.privateStoragePrecheck.metadataCheckedOn+' / 이전 검증 '+x.privateStoragePrecheck.priorVerifiedOn+' / '+x.privateStoragePrecheck.sourceUrl:''))+' |');
+ for(const x of plan.items)out.push('| '+escape(x.label)+' (`'+x.anchor+'`) | '+escape(x.recordedState+' / '+x.recordedVerdict)+' | '+CHECKS.map(c=>escape('미실시'+(x.precheck?.checks[c.id]?' · 사전 근거: '+x.precheck.checks[c.id]:'')+(c.id==='storage'&&x.privateStoragePrecheck?' · 별도 저장 근거: '+x.privateStoragePrecheck.note:'')+(c.id==='storage'&&x.officialStoragePrecheck?' · 1회 저장 근거: '+x.officialStoragePrecheck.note:''))).join(' | ')+' | 보류 · 실대조 미실시 | '+escape(x.executionHolds.map(h=>h.state+' — '+h.reason).join(' · ')+' · '+x.scope+' · '+x.remaining+(x.precheck?' · 사전 근거 '+x.precheck.evidenceDateKst+(x.precheck.asOf?' / 관측 '+x.precheck.asOf:'')+' / '+(x.precheck.sourceUrl||x.precheck.artifactUrl):'')+(x.privateStoragePrecheck?' · 저장 식별 확인 '+x.privateStoragePrecheck.metadataCheckedOn+' / 이전 검증 '+x.privateStoragePrecheck.priorVerifiedOn+' / '+x.privateStoragePrecheck.sourceUrl:'')+(x.officialStoragePrecheck?' · 1회 저장 '+x.officialStoragePrecheck.verifiedOn+' / '+x.officialStoragePrecheck.receipt+' / '+x.officialStoragePrecheck.sources.join(', '):''))+' |');
  return out.join('\n')+'\n';
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
- const plan=reviewPlan(readFileSync(new URL('../docs/phase15-parity-progress-20261226.md',import.meta.url),'utf8'),{publishedSmoke:JSON.parse(readFileSync(new URL('../docs/phase15-existing-published-smoke-20261227.json',import.meta.url),'utf8')),m2Storage:JSON.parse(readFileSync(new URL('../docs/phase15-existing-m2-storage-20261227.json',import.meta.url),'utf8')),includeEarlierPrivateStorage:true});
+ const plan=reviewPlan(readFileSync(new URL('../docs/phase15-parity-progress-20261226.md',import.meta.url),'utf8'),{publishedSmoke:JSON.parse(readFileSync(new URL('../docs/phase15-existing-published-smoke-20261227.json',import.meta.url),'utf8')),m2Storage:JSON.parse(readFileSync(new URL('../docs/phase15-existing-m2-storage-20261227.json',import.meta.url),'utf8')),includeEarlierPrivateStorage:true,includeOfficialGapStorage:true});
  process.stdout.write(process.argv.includes('--json')?JSON.stringify(plan,null,2)+'\n':markdownPlan(plan));
 }

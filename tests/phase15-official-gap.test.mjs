@@ -1,0 +1,45 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {projectOfficialGap,ALL_PRIVATE_IDS,BLS_NOTICE} from '../src/market/phase15-official-gap.mjs';
+import {OFFICIAL_GAP_KEYS,OFFICIAL_GAP_IDS} from '../src/market/phase15-official-gap-keys.mjs';
+import {prepareIndicatorDisplay} from '../src/market/phase15-presentation.mjs';
+import {periodView} from '../src/market/phase15-model.mjs';
+const ownerId='synthetic-owner',today=new Date('2026-12-27T12:00:00Z');
+function fixture(id,variant,rows){
+ const original=OFFICIAL_GAP_KEYS.find(k=>k.id===id&&k.variant===variant);
+ const sha=createHash('sha256').update(JSON.stringify(rows)).digest('hex'),k={...original,key:'synthetic-'+id+'-'+variant,rowsSha:sha,count:rows.length,missing:rows.filter(r=>r[1]===null).length,first:rows[0][0],last:rows.at(-1)[0]};
+ const bls=variant!=='primary',policy=id==='fed_target_range',treasury=id==='us2y';
+ const payload={format:'INVESTLAB_PHASE15_OFFICIAL_GAP_V1',scope:'private-descriptive-only',approval:'HANSUK_PHASE15_OFFICIAL_20261227_ONCE',itemId:id,seriesId:k.series,variant,sourceProvider:bls?'U.S. Bureau of Labor Statistics':treasury?'U.S. Department of the Treasury':'Federal Reserve Board',sourceUrl:k.url,rightsUrl:bls?'https://www.bls.gov/developers/termsOfService.htm':treasury?'https://www.copyright.gov/title17/92chap1.html':'https://www.federalreserve.gov/disclaimer.htm',unit:bls?'index level':treasury||policy?'percent':'USD millions',frequency:bls?'monthly':policy?'event':treasury?'daily':'weekly',sourceSha256:k.sha,sourceHashKind:k.hashKind,normalizedRowsSha256:sha,version:sha,rowFields:bls?['observationMonth','rawValue','footnotes']:policy?['effectiveDate','lowerPct','upperPct','changeBp']:['observationDate',treasury?'2 Yr':'rawValue'],rows,sourcePublishedOn:k.publishedOn,collectedAt:k.collectedAt,retrievedOn:'2026-12-27',publishedAt:null,verifiedAvailableAt:null,estimated:false,modelEligible:false,historicalPointInTimeEligible:false,...(bls?{sourceNotice:BLS_NOTICE}:policy?{priorSampleEffectiveDate:'2023-07-27',coverageEnd:'2026-12-10',priorSampleRef:'docs/phase2/fomc-source-samples-20261215.json'}:{})};
+ return {k,d:{user_id:ownerId,module:'research_reference',document_key:k.key,revision:1,payload}};
+}
+const run=(id,fs,opts={})=>projectOfficialGap(id,fs.map(f=>f.d),{ownerId,today,manifest:fs.map(f=>f.k),...opts});
+test('one-time receipts: 18 docs 940 source rows, 9 ids, 4 explicit nulls, no core PPI or owner data',()=>{
+ assert.equal(OFFICIAL_GAP_KEYS.length,18);assert.equal(OFFICIAL_GAP_IDS.length,9);assert.equal(ALL_PRIVATE_IDS.length,10);assert.equal(OFFICIAL_GAP_KEYS.reduce((n,k)=>n+k.count,0),940);assert.equal(OFFICIAL_GAP_KEYS.reduce((n,k)=>n+k.missing,0),4);assert.ok(!OFFICIAL_GAP_IDS.includes('ppi_core'));
+});
+test('scalar gap fills matching dates without overwrite; explicit old missing values preserved; fails on corruption/owner mismatch',async()=>{
+ const a=fixture('us2y','primary',[['2025-12-31','3'],['2026-01-02','4']]);
+ const base={rows:[{date:'2025-12-29',value:2},{date:'2026-01-05',value:5,breakBefore:true}],archiveCoverage:{complete:true}};
+ const r=await run('us2y',[a],{base});assert.equal(r.rows.length,4);assert.equal(r.rows.at(-1).breakBefore,false);assert.equal(r.rows[0].value,2);
+ assert.equal((await run('us2y',[a])).archiveCoverage.complete,false);
+ await assert.rejects(run('us2y',[a],{base:{rows:[{date:'2025-12-31',value:8}]}}));
+ const changed=structuredClone(a);changed.d.payload.rows[0][1]='9';await assert.rejects(run('us2y',[changed]));
+ await assert.rejects(run('us2y',[a],{ownerId:'foreign'}));
+ const wrong=structuredClone(a);wrong.d.payload.modelEligible=true;await assert.rejects(run('us2y',[wrong]));
+});
+test('BLS NSA YoY and SA monthly/annualized are different series; official null stays missing; notice and dates preserved',async()=>{
+ const dates=Array.from({length:16},(_,i)=>new Date(Date.UTC(2025,7+i,1)).toISOString().slice(0,7));
+ const nsa=fixture('cpi_headline','NSA',dates.map((d,i)=>[d,i===2?null:String(100+i),i===2?[{code:'X',text:'unavailable'}]:[]]));
+ const sa=fixture('cpi_headline','SA',dates.map((d,i)=>[d,String(200+i*3),[]]));
+ const r=await run('cpi_headline',[nsa,sa]);assert.equal(r.sourceNotice,BLS_NOTICE);assert.equal(r.missing,1);assert.equal(r.lastAsOf,'2026-11');assert.equal(r.rows.find(x=>x.date==='2025-11-01').breakBefore,true);
+ const p=prepareIndicatorDisplay(r,'3y');assert.equal(p.rows.length,3);assert.ok(!p.rows.some(x=>x.date==='2026-10-01'));assert.ok(Math.abs(p.rows.at(-1).value-(115/103-1)*100)<1e-9);
+ assert.ok(p.analysisNotes.some(n=>n.startsWith('계절조정 전월비')&&n.includes('1.24')));assert.equal(p.sourceNotice,BLS_NOTICE);
+ await assert.rejects(run('cpi_headline',[nsa,sa],{manifest:[nsa.k]})); 
+});
+test('policy effective dates use retained anchor only, range and changes consistent, no coverage after last effective date',async()=>{
+ const a=fixture('fed_target_range','primary',[['2024-09-19','4.75','5.00',-50]]);
+ const anchor={rows:[{date:'2023-07-26',effectiveDate:'2023-07-27',value:{lower:5.25,upper:5.5}}]};
+ const r=await run('fed_target_range',[a],{publicPolicy:anchor});assert.equal(r.rows[0].date,'2023-07-27');assert.equal(r.effectiveCoverage.end,'2024-09-19');assert.equal(r.sourcePublishedOn,null);assert.equal(r.archiveCoverage.complete,true);
+ assert.equal((await run('fed_target_range',[a])).effectiveCoverage.complete,false);
+ await assert.rejects(run('fed_target_range',[a],{publicPolicy:{rows:[{...anchor.rows[0],value:{lower:1,upper:2}}]}}));
+});

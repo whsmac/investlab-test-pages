@@ -1,6 +1,9 @@
 // Read-only projection of exact, already stored, owner-scoped research_reference documents.
 // Source shape from phase2-private-source-snapshot.mjs @7f086949. No fresh collection,
 // raw-source validation, writes, public publishing, credentials or permission adjustment.
+import {projectOfficialGap,OFFICIAL_GAP_IDS} from './phase15-official-gap.mjs';
+import {OFFICIAL_GAP_KEYS} from './phase15-official-gap-keys.mjs';
+export {ALL_PRIVATE_IDS} from './phase15-official-gap.mjs';
 import {ARCHIVE_KEYS} from './phase15-private-archive-keys.mjs';
 import {byId} from './phase15-registry.mjs';
 import {validDay} from './phase15-model.mjs';
@@ -60,7 +63,7 @@ export function projectPrivateArchive(id,docs,{ownerId,today=new Date(),allowMis
 }
 // Only the fixed 12 identities, no broad document scan. Each indicator failure is isolated;
 // no part may escape if actor/consent/cancellation changes at the final boundary.
-export async function readPrivateArchive(client,{isCurrent=()=>true,consent=false,today=new Date(),includeM2=false}={}){
+export async function readPrivateArchive(client,{isCurrent=()=>true,consent=false,today=new Date(),includeM2=false,includeOfficial=false,publicPolicy=null}={}){
  check(client&&consent&&isCurrent());
  const first=await client.auth.getUser(),u=first.data?.user;check(!first.error&&validUser(u)&&isCurrent());
  const owner=u.id,items=new Map(),failed=[];
@@ -72,6 +75,14 @@ export async function readPrivateArchive(client,{isCurrent=()=>true,consent=fals
    const {data,error}=await client.from('investlab_phase2_documents').select('user_id,module,document_key,revision,payload').eq('user_id',owner).eq('module','research_reference').in('document_key',keys).limit(keys.length+1);
    check(!error&&isCurrent());items.set(id,projectPrivateArchive(id,data,{ownerId:owner,today,allowMissingPartitions:true}));
   }catch{check(isCurrent());failed.push(id);}
+ }
+ if(includeOfficial)for(const id of OFFICIAL_GAP_IDS){
+  check(isCurrent());const keys=OFFICIAL_GAP_KEYS.filter(k=>k.id===id).map(k=>k.key);
+  try{
+   const {data,error}=await client.from('investlab_phase2_documents').select('user_id,module,document_key,revision,payload').eq('user_id',owner).eq('module','research_reference').in('document_key',keys).limit(keys.length+1);
+   check(!error&&isCurrent());const item=await projectOfficialGap(id,data,{ownerId:owner,today,base:items.get(id),publicPolicy});check(isCurrent());items.set(id,item);
+   const failedIndex=failed.indexOf(id);if(failedIndex>=0)failed.splice(failedIndex,1);
+  }catch{check(isCurrent());if(items.has(id)){const old=items.get(id);items.set(id,{...old,status:'부분 자료',detail:old.detail+' · 1회 보강판 미복원',archiveCoverage:{...old.archiveCoverage,complete:false}});}else if(!failed.includes(id))failed.push(id);}
  }
  const after=await client.auth.getUser();check(!after.error&&validUser(after.data?.user)&&after.data.user.id===owner&&isCurrent());
  return {items,failed,partial:[...items].filter(([,item])=>item.archiveCoverage?.complete===false).map(([id])=>id)};

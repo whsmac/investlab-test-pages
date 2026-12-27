@@ -16,14 +16,17 @@ function prepareInflation(item){
  if(basis==='yoy-percent')return {...item,unit:'%',analysisNotes:['원천 전년비(%)만 표시 · 전월비/3개월 연율은 지수 레벨 확인 전 산출하지 않음']};
  if(basis!=='monthly-index-level'||rows.some(r=>r.value<=0))return hold(item,'물가 원천의 레벨/전년비 정의 확인 전 현재값·2%선 비교 보류');
  const rates=inflationRates(rows,{basis}),byMonth=new Map();
+ const separate=Array.isArray(item.seasonallyAdjustedRows),sa=separate?inflationRates(item.seasonallyAdjustedRows,{basis}):rates;
+ const aligned=sa?.asOf===rates?.asOf?sa:null;
+ const derivedNotes=[...(item.analysisNotes||[]),rate('전년비',rates?.yoy),rate(separate?'계절조정 전월비':'전월비',aligned?.mom),rate(separate?'계절조정 3개월 연율':'3개월 연율',aligned?.annualized3m)];
  for(const r of rows){const m=month(r.date);if(byMonth.has(m))return hold(item,'동일 기준월 중복 · 판본 선택 대기');byMonth.set(m,r);}
  const annual=[];
  for(const r of rows){const prior=byMonth.get(month(r.date)-12);if(!prior)continue;
   annual.push({...r,value:(r.value/prior.value-1)*100,rawLevel:r.value,comparisonDate:prior.date,breakBefore:annual.length>0&&(month(r.date)!==month(annual.at(-1).date)+1||r.breakBefore===true)});
  }
  // Do not present earlier derived YoY as the latest month's value.
- if(!rates?.yoy||annual.at(-1)?.date!==rows.at(-1).date)return {...item,rows:[],status:'부분 자료',detail:'최신 기준월 전년비 비교값 없음',analysisNotes:rates?[rate('전월비',rates.mom),rate('3개월 연율',rates.annualized3m)]:['원천 월별 좌표 재확인 필요']};
- return {...item,rows:annual,unit:'%',analysisNotes:['원천 지수 레벨 → 전년비(%) 차트 · 원천 저장본 변경 없음',rate('전년비',rates.yoy),rate('전월비',rates.mom),rate('3개월 연율',rates.annualized3m)]};
+ if(!rates?.yoy||annual.at(-1)?.date!==rows.at(-1).date)return {...item,rows:[],status:'부분 자료',detail:'최신 기준월 전년비 비교값 없음',analysisNotes:derivedNotes};
+ return {...item,rows:annual,unit:'%',analysisNotes:['원천 지수 레벨 → 전년비(%) 차트 · 원천 저장본 변경 없음',...derivedNotes]};
 }
 // An explicitly registered sample method and complete dates are required for a sampled rank.
 // Calendar list is supplied by the already approved source contract, never generated here.

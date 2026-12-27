@@ -1,0 +1,77 @@
+// Read-only projection of the 2026-12-27 private one-time intake. No collectors or writes.
+import {OFFICIAL_GAP_KEYS,OFFICIAL_GAP_IDS} from './phase15-official-gap-keys.mjs';
+import {byId} from './phase15-registry.mjs';
+import {validDay} from './phase15-model.mjs';
+export {OFFICIAL_GAP_IDS};
+export const ALL_PRIVATE_IDS=Object.freeze(['m2',...OFFICIAL_GAP_IDS]);
+export const BLS_NOTICE='BLS.gov cannot vouch for the data or analyses derived from these data after the data have been retrieved from BLS.gov.';
+const check=v=>{if(!v)throw Error('1회 보강 보관판 범위·원천·무결성 확인 실패');};
+const decimal=v=>typeof v==='string'&&/^-?\d+(\.\d+)?$/.test(v)&&Number.isFinite(+v);
+const day=d=>Date.parse(d+'T00:00:00Z')/86400000;
+const month=d=>Number(d.slice(0,4))*12+Number(d.slice(5,7));
+const same=(a,b)=>Array.isArray(a)&&a.length===b.length&&a.every((x,i)=>x===b[i]);
+const fedRights='https://www.federalreserve.gov/disclaimer.htm';
+const isBls=id=>['cpi_headline','cpi_core','ppi_headline'].includes(id);
+const baseIds=new Set(['fed_assets','bank_reserves','tga','us2y']);
+async function digest(rows){
+ // JSONB may reorder object properties; restore the canonical footnote order before hashing.
+ const canonical=rows.map(r=>r.map(v=>Array.isArray(v)?v.map(n=>({code:n.code,text:n.text})):v));
+ const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(canonical)));
+ return Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('');
+}
+export async function projectOfficialGap(id,docs,{ownerId,today=new Date(),base=null,publicPolicy=null,manifest=OFFICIAL_GAP_KEYS}={}){
+ const keys=manifest.filter(k=>k.id===id),bls=isBls(id),policy=id==='fed_target_range',treasury=id==='us2y';
+ const fields=bls?['observationMonth','rawValue','footnotes']:policy?['effectiveDate','lowerPct','upperPct','changeBp']:['observationDate',treasury?'2 Yr':'rawValue'];
+ const provider=bls?'U.S. Bureau of Labor Statistics':treasury?'U.S. Department of the Treasury':'Federal Reserve Board';
+ const rights=bls?'https://www.bls.gov/developers/termsOfService.htm':treasury?'https://www.copyright.gov/title17/92chap1.html':fedRights;
+ const dateLimit=today.toISOString().slice(0,10),parts={primary:[],NSA:[],SA:[]};
+ check(keys.length&&typeof ownerId==='string'&&ownerId&&Array.isArray(docs)&&docs.length===keys.length);
+ for(const k of keys){
+  const matches=docs.filter(d=>d?.document_key===k.key);check(matches.length===1);const d=matches[0],p=d.payload;
+  check(d.user_id===ownerId&&d.module==='research_reference'&&d.revision===1&&p?.format==='INVESTLAB_PHASE15_OFFICIAL_GAP_V1'&&p.scope==='private-descriptive-only'&&p.approval==='HANSUK_PHASE15_OFFICIAL_20261227_ONCE'&&p.itemId===id&&p.seriesId===k.series&&p.variant===k.variant&&p.sourceProvider===provider&&p.sourceUrl===k.url&&p.rightsUrl===rights&&p.unit===(bls?'index level':treasury||policy?'percent':'USD millions')&&p.frequency===(bls?'monthly':policy?'event':treasury?'daily':'weekly')&&p.sourceSha256===k.sha&&p.sourceHashKind===k.hashKind&&p.normalizedRowsSha256===k.rowsSha&&p.version===k.rowsSha&&p.sourcePublishedOn===k.publishedOn&&p.collectedAt===k.collectedAt&&p.retrievedOn==='2026-12-27'&&p.publishedAt===null&&p.verifiedAvailableAt===null&&p.estimated===false&&p.modelEligible===false&&p.historicalPointInTimeEligible===false);
+  check(same(p.rowFields,fields)&&Array.isArray(p.rows)&&p.rows.length===k.count&&p.rows[0]?.[0]===k.first&&p.rows.at(-1)?.[0]===k.last&&p.rows.filter(r=>r[1]===null).length===k.missing);
+  if(bls)check(p.sourceNotice===BLS_NOTICE&&['NSA','SA'].includes(k.variant));else check(k.variant==='primary');
+  if(policy)check(p.priorSampleEffectiveDate==='2023-07-27'&&p.coverageEnd==='2026-12-10'&&p.priorSampleRef==='docs/phase2/fomc-source-samples-20261215.json');
+  let previous=null;
+  for(const r of p.rows){
+   check(Array.isArray(r)&&r.length===fields.length);const date=bls?r[0]+'-01':r[0];
+   check(validDay(date)&&date<=dateLimit&&(!previous||date>previous));previous=date;
+   if(bls){check(Array.isArray(r[2])&&r[2].every(n=>typeof n?.code==='string'&&typeof n.text==='string')&&(r[1]===null?r[2].some(n=>n.code==='X'):decimal(r[1])&&+r[1]>0));}
+   else if(policy)check(decimal(r[1])&&decimal(r[2])&&+r[1]>=0&&+r[2]<=100&&+r[1]<+r[2]&&Number.isInteger(r[3]));
+   else check(decimal(r[1])&&(treasury?+r[1]>-100&&+r[1]<100:+r[1]>0&&new Date(date+'T00:00:00Z').getUTCDay()===3));
+   const collectedAt=p.collectedAt?new Date(p.collectedAt).toISOString():null;
+   parts[k.variant].push({date,value:policy?{lower:+r[1],upper:+r[2]}:r[1]===null?null:+r[1],source:provider,sourceUrl:k.url,version:p.version,publishedAt:null,collectedAt,sourcePublishedOn:p.sourcePublishedOn,...(bls?{footnotes:r[2]}:policy?{effectiveDate:date,changeBp:r[3]}:{})});
+  }
+  check(await digest(p.rows)===k.rowsSha);
+ }
+ function ordered(rows){rows.sort((a,b)=>a.date.localeCompare(b.date));check(rows.every((r,i)=>!i||r.date>rows[i-1].date));return rows;}
+ for(const rows of Object.values(parts))ordered(rows);
+ function continuous(rows,monthly=false){
+  let prev=null,missing=false;const out=[];
+  for(const r of rows){if(r.value===null){missing=true;continue;}const breakBefore=!!prev&&(missing||(monthly?month(r.date)-month(prev.date)>1:day(r.date)-day(prev.date)>7));out.push({...r,breakBefore});prev=r;missing=false;}
+  return out;
+ }
+ let rows,extra={},partial=false,detail='본인 1회 보강 보관본 · 신규 수집/공유/모델 사용 금지 · 최초 가용시각 미확인';
+ if(bls){
+  rows=continuous(parts.NSA,true);const sa=continuous(parts.SA,true);check(rows.length&&sa.length);
+  partial=rows.at(-1).date!==sa.at(-1).date||parts.NSA.at(-1).value===null||parts.SA.at(-1).value===null;
+  extra={datePrecision:'month',valueBasis:'monthly-index-level',seasonallyAdjustedRows:sa,sourceNotice:BLS_NOTICE,analysisNotes:['BLS 원천 조회일 2026-12-27 · NSA 전년비 / SA 전월비·3개월 연율',...(parts.NSA.some(r=>r.value===null)||parts.SA.some(r=>r.value===null)?['2025-10 원천 결측 · 전년비 비교 불가 월 및 차트 공백 유지']:[]),...rows.at(-1).footnotes.map(n=>n.text)],missing:parts.NSA.concat(parts.SA).filter(r=>r.value===null).length};
+ }else if(policy){
+  rows=parts.primary;const anchor=publicPolicy?.rows?.find(r=>r.effectiveDate==='2023-07-27');
+  if(anchor){check(anchor.value&&Number.isFinite(anchor.value.lower)&&Number.isFinite(anchor.value.upper));rows=[{...anchor,date:anchor.effectiveDate},...rows];}
+  for(let i=1;i<rows.length;i++){const a=rows[i-1].value,b=rows[i].value;check(Math.abs((b.lower-a.lower)*100-rows[i].changeBp)<1e-6&&Math.abs((b.upper-a.upper)*100-rows[i].changeBp)<1e-6);}
+  partial=!anchor;extra={dateRule:'정책 효력일 · 발표시각 별도',effectiveCoverage:{complete:!!anchor,start:anchor?.effectiveDate||null,end:rows.at(-1).date}};
+  detail+=' · 변경 효력일 2026-12-10까지 · 이후 적용 여부 재확인 안 함'+(anchor?'':' · 기존 시작 표본 미복원');
+ }else{
+  const old=base?.rows||[];partial=baseIds.has(id)&&(!old.length||base.archiveCoverage?.complete===false);
+  const merged=ordered([...old,...parts.primary]);
+  rows=continuous(merged);
+  // Preserve explicit existing missing-value breaks unless an actual intervening new observation filled the interval.
+  const prior=new Map(old.map((r,i)=>[r.date,old[i-1]?.date])),oldRows=new Map(old.map(r=>[r.date,r]));
+  rows=rows.map((r,i)=>({...r,breakBefore:r.breakBefore||!!(i&&oldRows.get(r.date)?.breakBefore&&prior.get(r.date)===rows[i-1].date)}));
+  detail+=treasury?' · 명목 2년물, 기존 보관본과 날짜 중복 없이 병합':' · H.4.1 수요일 잔액 · 12/23 관측 확인 실패(12/24 발표 미확인)';
+  if(partial)detail+=' · 기존 보관 구간 일부 미복원';
+ }
+ check(rows.length);const latest=rows.at(-1),status=partial?'부분 자료':'보존 자료 조회';
+ return {...byId.get(id),rows,private:true,status,detail,datePrecision:'day',archiveCoverage:{complete:!partial,missing:base?.archiveCoverage?.missing||[]},lastAsOf:bls?latest.date.slice(0,7):latest.date,version:latest.version,sourcePublishedOn:latest.sourcePublishedOn||null,collectedAt:latest.collectedAt,lastSuccessAt:latest.collectedAt||null,estimated:false,modelEligible:false,binding:{route:'private-research-reference-existing',source:latest.source,sourceUrl:latest.sourceUrl},...extra};
+}

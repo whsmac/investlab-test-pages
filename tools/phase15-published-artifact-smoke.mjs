@@ -47,7 +47,7 @@ for(const period of PERIODS){
 }
 const indicatorCount=descendants(root).filter(n=>n.dataset.indicatorId).length,sectionCount=descendants(root).filter(n=>n.dataset.sectionId).length,statusCount=document.getElementById('phase15Updates').children.length;
 assert.equal(indicatorCount,48);assert.equal(sectionCount,11);assert.equal(statusCount,60);
-assert.equal(PENDING_OFFICIAL_IDS.filter(id=>card(id).textContent.includes('Hansuk 결정 대기')).length,10);
+assert.equal(PENDING_OFFICIAL_IDS.filter(id=>card(id).textContent.includes('추가 수집 보류')).length,10);
 assert.equal(by(card('vix'),n=>cls(n,'latest')).textContent,'—');assert.equal(by(card('m2'),n=>cls(n,'latest')).textContent,'—');
 assert.ok([...calls.values()].every(n=>n===1));
 const marketSummary=document.getElementById('market_summary');

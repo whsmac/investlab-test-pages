@@ -13,7 +13,7 @@ const now=new Date(knownAt);
 const exact='fed_assets fed_treasuries bank_reserves tga fed_target_range us2y cpi_headline cpi_core ppi_headline ppi_core'.split(' ');
 test('ten official holds exact by ID; no broader approval or change to established readers',()=>{
  assert.deepEqual([...PENDING_OFFICIAL_IDS].sort(),exact.sort());
- for(const id of exact){assert.equal(officialHold(id).state,'Hansuk 결정 대기');assert.throws(()=>assertNotPendingOfficialCollection(id),/신규 수집 금지/);assert.equal(byId.get(id).collectionHold.since,'2026-12-27');}
+ for(const id of exact){assert.equal(officialHold(id).state,'추가 수집 보류');assert.throws(()=>assertNotPendingOfficialCollection(id),/신규 수집 금지/);assert.equal(byId.get(id).collectionHold.since,'2026-12-27');}
  for(const id of ['m2','hy_spread','margin_debt','vix','on_rrp','gold','institutional_buying']){assert.equal(officialHold(id),null);assert.equal(assertNotPendingOfficialCollection(id),undefined);}
  assert.equal(byId.get('us10y').binding.route,'market-trends');
 });
@@ -24,7 +24,7 @@ test('60 unique update rows = 47 tracker + gold + 12 nonindicator; historic hold
  assert.equal(rows.length,60);assert.equal(new Set(rows.map(r=>r.id)).size,60);
  assert.deepEqual(rows.filter(r=>r.category==='section').map(r=>r.id),SECTIONS.map(r=>r.id));
  assert.equal(rows.filter(r=>r.hold).length,10);
- const r=rows.find(r=>r.id==='fed_target_range');assert.equal(r.readStatus,'지연');assert.equal(r.asOf,'2023-09-20');assert.equal(r.hold.state,'Hansuk 결정 대기');
+ const r=rows.find(r=>r.id==='fed_target_range');assert.equal(r.readStatus,'지연');assert.equal(r.asOf,'2023-09-20');assert.equal(r.hold.state,'추가 수집 보류');
  assert.equal(rows.find(r=>r.id==='market_summary').asOf,'2026-12-24');
  assert.equal(rows.find(r=>r.id==='watchlist').asOf,null);
 });
@@ -89,7 +89,7 @@ test('local filter separates real collection failure/approval/read status, uncha
  const rows=projectUpdateLedger(items,{knownAt,events:[e('failed','2026-12-25T01:00:00Z','existing','NO_DATA')],routes:new Map([['m2','existing']])});
  assert.equal(filterUpdateLedger(rows,{filter:'hold'}).matched.length,10);
  assert.deepEqual(filterUpdateLedger(rows,{filter:'readable'}).matched.map(r=>r.id),['sp500']);
- assert.deepEqual(filterUpdateLedger(rows,{filter:'collection-issue'}).matched.map(r=>r.id),['m2']);
+ assert.deepEqual(filterUpdateLedger(rows,{filter:'collection-issue'}).matched.map(r=>r.id),['fed_assets','fed_treasuries','bank_reserves','tga','m2']);
  assert.equal(filterUpdateLedger(rows,{filter:'attention',query:'M2'}).matched[0].version,null);
  assert.equal(filterUpdateLedger(rows,{query:'  CPI '}).matched.length,2);
  assert.deepEqual(filterUpdateLedger(rows,{filter:'hold',query:'VIX'}),{total:60,matched:[]});

@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {AUTH_STORAGE,CONFIG_STORAGE} from '../src/market/phase15-private-m2.mjs';
 import {BOARD_M2_RECEIPTS} from '../src/market/phase15-m2-receipts.mjs';
+import {OFFICIAL_GAP_IDS} from '../src/market/phase15-official-gap-keys.mjs';
 import {PENDING_OFFICIAL_IDS} from '../src/market/phase15-collection-policy.mjs';
 
 import {Node,descendants,by,cls} from './helpers/phase15-dom-fixture.mjs';
@@ -41,7 +42,7 @@ test('whole 1.5 module initial/refresh/period interactions, exact read-only fixt
   assert.equal(calls.length,0);assert.equal(descendants(root).filter(n=>n.dataset.indicatorId).length,48);
   assert.equal(descendants(root).filter(n=>n.dataset.sectionId).length,11);
   assert.equal(document.getElementById('phase15Updates').children.length,60);
-  assert.equal(PENDING_OFFICIAL_IDS.filter(id=>card(id).textContent.includes('Hansuk 결정 대기')).length,10);
+  assert.equal(PENDING_OFFICIAL_IDS.filter(id=>card(id).textContent.includes('추가 수집 보류')).length,10);
   listeners.pageshow();
   for(let i=0;i<25&&!card('sp500').textContent.includes('정상');i++)await new Promise(resolve=>setImmediate(resolve));
   assert.deepEqual(calls.slice().sort(),Object.keys(fixtures).sort());
@@ -74,7 +75,10 @@ test('whole 1.5 module initial/refresh/period interactions, exact read-only fixt
   const owner='11111111-1111-4111-8111-111111111111',identity={data:{user:{id:owner,is_anonymous:false}}};
   const saved=(key,d,base)=>({user_id:owner,module:'research_reference',document_key:key,revision:1,payload:{format:'INVESTLAB_BOARD_H6_RELEASES_V1',scope:'private-descriptive-only',sourceProvider:'Federal Reserve Board',rightsUrl:'https://www.federalreserve.gov/disclaimer.htm',seriesId:'H6/H6_M2/M2.M',unit:'USD billions',seasonalAdjustment:'SA',sourceTable:'Table 1',datePrecision:'day',modelEligible:false,historicalPointInTimeEligible:false,firstAvailableVerified:false,reviewDate:d,releases:[{releaseDate:d,sourceUrl:'https://www.federalreserve.gov/releases/h6/'+d.replaceAll('-','')+'/',publishedAt:null,verifiedAvailableAt:null,rows:Array.from({length:17},(_,i)=>[new Date(Date.UTC(2026,Number(d.slice(5,7))-2-16+i,1)).toISOString().slice(0,7),(base+i).toFixed(1)])}]}});
   const docs=[saved('board_h6_releases_202312_202611','2026-11-24',100),saved(BOARD_M2_RECEIPTS[1].exact,'2026-12-22',110)];
-  let omitNext=false;const readCalls=[],client={auth:{getUser:async()=>identity},from(table){readCalls.push(table);let kind='';const q={select(){return q;},eq(k,v){if(k==='document_key')kind=v===BOARD_M2_RECEIPTS[0].exact?'base':v===BOARD_M2_RECEIPTS[1].exact?'next':'invalid';return q;},like(){assert.fail('wildcard private read');},in(){kind='other';return q;},async limit(){return {data:kind==='base'?[docs[0]]:kind==='next'&&!omitNext?[docs[1]]:[]};}};return q;}};
+  // Optional local-only one-time readback fixture. Never committed or read by normal tests.
+  const receiptFile=process.env.PHASE15_PRIVATE_RECEIPT_FIXTURE;
+  const receipts=receiptFile?JSON.parse(readFileSync(receiptFile,'utf8')).map(x=>({user_id:owner,module:'research_reference',document_key:x.key,revision:1,payload:x.payload})):[];
+  let omitNext=false;const readCalls=[],client={auth:{getUser:async()=>identity},from(table){readCalls.push(table);let kind='',keys=[];const q={select(){return q;},eq(k,v){if(k==='document_key')kind=v===BOARD_M2_RECEIPTS[0].exact?'base':v===BOARD_M2_RECEIPTS[1].exact?'next':'invalid';return q;},like(){assert.fail('wildcard private read');},in(k,v){assert.equal(k,'document_key');keys=v;kind='other';return q;},async limit(){return {data:kind==='base'?[docs[0]]:kind==='next'&&!omitNext?[docs[1]]:kind==='other'?receipts.filter(d=>keys.includes(d.document_key)):[]};}};return q;}};
   window.localStorage.getItem=k=>k===CONFIG_STORAGE?JSON.stringify({url:'https://gopofxyezhwpfxbecrxd.supabase.co',key:'sb_publishable_fixture'}):k===AUTH_STORAGE?'synthetic-session':null;
   window.supabase={createClient:()=>client};
   // Force a pending authentication and hide before it resolves.
@@ -86,12 +90,14 @@ test('whole 1.5 module initial/refresh/period interactions, exact read-only fixt
   assert.equal(by(card('m2'),n=>cls(n,'latest')).textContent,'—');
   document.hidden=false;documentEvents.visibilitychange();client.auth.getUser=async()=>identity;
   await document.getElementById('m2PrivateRead').onclick();
-  assert.equal(readCalls.length,6);assert.match(document.getElementById('m2PrivateStatus').textContent,/1\/5 연결/);
+  assert.equal(readCalls.length,15);assert.match(document.getElementById('m2PrivateStatus').textContent,receiptFile?/10\/10 연결/:/1\/10 연결/);
+  if(receiptFile){for(const id of OFFICIAL_GAP_IDS)assert.notEqual(by(card(id),n=>cls(n,'latest')).textContent,'—');assert.match(card('cpi_headline').textContent,/BLS.gov cannot vouch/);assert.match(card('fed_target_range').textContent,/변경 효력일 2026-12-10/);assert.match(card('fed_assets').textContent,/1회 보강 보관본/);}
   assert.match(by(card('m2'),n=>cls(n,'latest')).textContent,/126/);assert.match(card('m2').textContent,/보관 발표일·관측월 수정 이력/);
   document.hidden=true;documentEvents.visibilitychange();
   assert.equal(by(card('m2'),n=>cls(n,'latest')).textContent,'—');assert.doesNotMatch(card('m2').textContent,/보관 발표일·관측월 수정 이력/);
+  if(receiptFile){for(const id of OFFICIAL_GAP_IDS.filter(x=>x!=='fed_target_range'))assert.equal(by(card(id),n=>cls(n,'latest')).textContent,'—');assert.match(card('fed_target_range').textContent,/선별 FOMC 발표 표본/);assert.doesNotMatch(card('cpi_headline').textContent,/BLS.gov cannot vouch/);}
   assert.doesNotMatch(document.getElementById('phase15Updates').textContent,new RegExp(BOARD_M2_RECEIPTS[1].exact));
-  assert.equal(calls.length,5);assert.equal(readCalls.length,6);
+  assert.equal(calls.length,5);assert.equal(readCalls.length,15);
   document.hidden=false;documentEvents.visibilitychange();omitNext=true;
   await document.getElementById('m2PrivateRead').onclick();
   assert.match(document.getElementById('m2PrivateStatus').textContent,/일부 복원/);
@@ -99,9 +105,9 @@ test('whole 1.5 module initial/refresh/period interactions, exact read-only fixt
   assert.match(card('m2').textContent,/복원 관측 기준/);assert.match(by(card('m2'),n=>cls(n,'latest')).textContent,/116/);
   assert.doesNotMatch(document.getElementById('phase15Updates').textContent,new RegExp(BOARD_M2_RECEIPTS[1].exact));
   listeners.storage({key:AUTH_STORAGE});assert.equal(by(card('m2'),n=>cls(n,'latest')).textContent,'—');
-  assert.equal(readCalls.length,12);assert.equal(calls.length,5);
+  assert.equal(readCalls.length,30);assert.equal(calls.length,5);
 
-  assert.equal(by(card('vix'),n=>cls(n,'latest')).textContent,'—');assert.equal(PENDING_OFFICIAL_IDS.filter(id=>card(id).textContent.includes('Hansuk 결정 대기')).length,10);
+  assert.equal(by(card('vix'),n=>cls(n,'latest')).textContent,'—');assert.equal(PENDING_OFFICIAL_IDS.filter(id=>card(id).textContent.includes('추가 수집 보류')).length,10);
  }finally{
   for(const [k,d] of Object.entries(previous))if(d)Object.defineProperty(globalThis,k,d);else delete globalThis[k];
  }

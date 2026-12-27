@@ -8,7 +8,7 @@ import {createWatchlistDraft} from '../market/phase15-watchlist-draft.mjs';
 import {renderM2History} from './phase15-m2-history-ui.mjs';
 import {renderWatchlistDraft} from './phase15-watchlist-draft-ui.mjs';
 import {existingM2Client,AUTH_STORAGE,CONFIG_STORAGE} from '../market/phase15-private-m2.mjs';
-import {readPrivateArchive,PRIVATE_ARCHIVE_IDS} from '../market/phase15-private-archive.mjs';
+import {readPrivateArchive,ALL_PRIVATE_IDS} from '../market/phase15-private-archive.mjs';
 import {projectUpdateLedger,filterUpdateLedger,UPDATE_FILTERS} from '../market/phase15-update-ledger.mjs';
 import {prepareIndicatorDisplay} from '../market/phase15-presentation.mjs';
 import {renderScalarRevisions} from './phase15-scalar-revision-ui.mjs';
@@ -30,7 +30,7 @@ function source(item,latest){
 function chart(item,view,{interactive=true}={}){
  return isStructured(item)?structuredChart(item,view):renderScalarChart(item,view,{interactive});
 }
-let period='1m',state={items:adaptPhase1(),trends:null},request=0,privateRequest=0,privateItems=new Map(),m2Selection={};
+let period='1m',state={items:adaptPhase1(),trends:null},request=0,privateRequest=0,privateItems=new Map(),m2Selection={},publicPolicyItem=null;
 const watchDraft=createWatchlistDraft({getClient:()=>existingM2Client(),onChange:()=>drawWatchDraft()});
 function drawWatchDraft(){
  const root=$('watchlist');if(!root)return;
@@ -57,7 +57,8 @@ function indicatorCard(item,expanded=new Set()){
  if(view.change?.percent!==undefined&&view.change.percent!==null)card.append(el('p','muted','기간 변화율 '+num(view.change.percent)+'%'));
  if(item.estimated===true)card.append(el('p','warning','추정치 포함'));
  if(item.status!=='정상'||item.private)card.append(el('p','warning',item.detail));
- if(partialArchive)card.append(el('p','muted','미복원 보관 범위: '+item.archiveCoverage.missing.map(r=>r.releaseDate?'발표 '+r.releaseDate:r.start+' ~ '+r.end).join(' / ')));
+ if(partialArchive&&item.archiveCoverage.missing?.length)card.append(el('p','muted','미복원 보관 범위: '+item.archiveCoverage.missing.map(r=>r.releaseDate?'발표 '+r.releaseDate:r.start+' ~ '+r.end).join(' / ')));
+ if(item.sourceNotice)card.append(el('p','muted',item.sourceNotice+' (원천 조회 2026-12-27)'));
  if(item.references.length)card.append(el('p','muted',item.references.map(r=>Number.isFinite(r.value)?r.label+' '+num(r.value)+(r.asOf?' (기준 '+r.asOf+')':''):r.label+' (기준값 확인 대기)').join(' · ')));
  if(item.referencePending)card.append(el('p','muted','트래커 상세 참조선·구간 확인 대기'));
  const details=el('details','phase15-detail');details.dataset.detailKey='main';details.open=expanded.has('main');details.append(el('summary','','상세 그래프·자료 정보'),chart(item,view));
@@ -204,13 +205,13 @@ function renderReservedSections(){
 async function refresh(){
  const id=++request;$('marketStatus').textContent='기존 게시 자료 읽는 중…';
  const loaded=await loadPhase15({origin:location.href});
- if(id!==request)return;state=loaded;for(const [id,item] of privateItems)state.items.set(id,item);render();
+ if(id!==request)return;state=loaded;publicPolicyItem=loaded.items.get('fed_target_range');for(const [id,item] of privateItems)state.items.set(id,item);render();
 }
 renderReservedSections();initializeUpdateFilters();render();
 window.addEventListener('pageshow',()=>void refresh());
 
 function clearPrivateM2(message='본인 보관본 미연결'){
- ++privateRequest;privateItems=new Map();m2Selection={};const empty=adaptPhase1();for(const id of ['m2',...PRIVATE_ARCHIVE_IDS])state.items.set(id,empty.get(id));
+ ++privateRequest;privateItems=new Map();m2Selection={};const empty=adaptPhase1();for(const id of ALL_PRIVATE_IDS)state.items.set(id,id==='fed_target_range'&&publicPolicyItem?publicPolicyItem:empty.get(id));
  $('m2PrivateStatus').textContent=message;$('m2PrivateRead').disabled=false;render();
 }
 $('m2PrivateRead').onclick=async()=>{
@@ -218,9 +219,9 @@ $('m2PrivateRead').onclick=async()=>{
  try{
   const client=await existingM2Client();
   if(id!==privateRequest)return;
-  const result=await readPrivateArchive(client,{consent:true,includeM2:true,isCurrent:()=>id===privateRequest});
+  const result=await readPrivateArchive(client,{consent:true,includeM2:true,includeOfficial:true,publicPolicy:publicPolicyItem,isCurrent:()=>id===privateRequest});
   if(id!==privateRequest)return;
-  privateItems=result.items;for(const [key,item] of privateItems)state.items.set(key,item);$('m2PrivateStatus').textContent='본인 보관 지표 '+privateItems.size+'/5 연결'+(result.partial.length?' · 일부 복원 '+result.partial.map(k=>state.items.get(k).label).join(', '):'')+(result.failed.length?' · 미연결 '+result.failed.map(k=>state.items.get(k).label).join(', '):'')+' · 현재 탭에만 표시';render();
+  privateItems=result.items;for(const [key,item] of privateItems)state.items.set(key,item);$('m2PrivateStatus').textContent='본인 보관 지표 '+privateItems.size+'/'+ALL_PRIVATE_IDS.length+' 연결'+(result.partial.length?' · 일부 복원 '+result.partial.map(k=>state.items.get(k).label).join(', '):'')+(result.failed.length?' · 미연결 '+result.failed.map(k=>state.items.get(k).label).join(', '):'')+' · 현재 탭에만 표시';render();
  }catch{if(id===privateRequest)clearPrivateM2('본인 인증 또는 보관본 확인 실패 · 기존 설정 변경 없음');}
  finally{if(id===privateRequest)$('m2PrivateRead').disabled=false;}
 };
