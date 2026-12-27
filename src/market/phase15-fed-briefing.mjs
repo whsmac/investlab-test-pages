@@ -28,19 +28,32 @@ export async function projectBoardBriefs(docs,{ownerId,manifest=FED_BRIEF_RECEIP
 }
 const getOwner=async c=>{const r=await c.auth.getUser();check(!r.error&&typeof r.data?.user?.id==='string'&&/^[a-f0-9-]{36}$/i.test(r.data.user.id)&&r.data.user.is_anonymous!==true);return r.data.user.id;};
 export function createBoardBriefReader({getClient,onChange=()=>{},manifest=FED_BRIEF_RECEIPTS,sepManifest=SEP_REUSE}={}){
- let epoch=0,items=[],sep=null,sepStatus='미조회',status='inactive',message='본인 연구 보관 브리핑 읽기 전용';
- function clear(reason='본인 브리핑 조회 해제'){++epoch;items=[];sep=null;sepStatus='미조회';status='inactive';message=reason;onChange();}
+ let epoch=0,items=[],sep=null,sepStatus='미조회',coverage=null,status='inactive',message='본인 연구 보관 브리핑 읽기 전용';
+ function clear(reason='본인 브리핑 조회 해제'){++epoch;items=[];sep=null;sepStatus='미조회';coverage=null;status='inactive';message=reason;onChange();}
  async function open({consent=false}={}){
   if(!consent)return false;clear('인증 확인 중');const token=epoch;status='checking';onChange();
   try{
    const c=await getClient();if(token!==epoch)return false;const owner=await getOwner(c);if(token!==epoch)return false;
-   const keys=[...manifest.map(k=>k.key),sepManifest.key],docs=[];
-   for(let i=0;i<keys.length;i+=20){const part=keys.slice(i,i+20);const r=await c.from('investlab_phase2_documents').select('user_id,module,document_key,revision,payload').eq('user_id',owner).eq('module','research_reference').in('document_key',part).limit(part.length+1);if(token!==epoch)return false;check(!r.error&&Array.isArray(r.data)&&r.data.length<=part.length&&new Set(r.data.map(d=>d.document_key)).size===r.data.length&&r.data.every(d=>part.includes(d.document_key)));docs.push(...r.data);}
-   const result=await projectBoardBriefs(docs.filter(d=>d.document_key!==sepManifest.key),{ownerId:owner,manifest});if(token!==epoch)return false;
+   const keys=[...manifest.map(k=>k.key),sepManifest.key],docs=[];check(new Set(keys).size===keys.length);
+   for(let i=0;i<keys.length;i+=20){const part=keys.slice(i,i+20);const r=await c.from('investlab_phase2_documents').select('user_id,module,document_key,revision,payload').eq('user_id',owner).eq('module','research_reference').in('document_key',part).limit(part.length+1);if(token!==epoch)return false;check(!r.error&&Array.isArray(r.data)&&r.data.length<=part.length&&new Set(r.data.map(d=>d.document_key)).size===r.data.length&&r.data.every(d=>part.includes(d?.document_key)&&d.user_id===owner&&d.module==='research_reference'));docs.push(...r.data);}
+   const result=[];
+   for(const entry of manifest){
+    const doc=docs.find(d=>d.document_key===entry.key);
+    if(!doc)continue;
+    try{result.push(...await projectBoardBriefs([doc],{ownerId:owner,manifest:[entry]}));}catch{/* Failed integrity check: never show that edition. */}
+    if(token!==epoch)return false;
+   }
+   result.sort((a,b)=>b.publishedAt.localeCompare(a.publishedAt));
    let existingSep=null;try{existingSep=await projectExistingSep(docs.find(d=>d.document_key===sepManifest.key),{ownerId:owner,manifest:sepManifest});}catch{/* Existing summaries still usable if SEP is missing or invalid. */}
    if(token!==epoch)return false;
-   check(await getOwner(c)===owner);if(token!==epoch)return false;items=result;sep=existingSep;sepStatus=sep?'기존 SEP 보관판 확인':'기존 SEP 보관판 미복원/검증 실패';status='ready';message='본인 보관 공식 Board 한국어 요약 · 선택 자료, 전체 브리핑 이력 아님';onChange();return true;
+   check(await getOwner(c)===owner);if(token!==epoch)return false;
+   check(result.length>0||existingSep!==null);
+   items=result;sep=existingSep;sepStatus=sep?'기존 SEP 보관판 확인':'기존 SEP 보관판 미복원/검증 실패';
+   coverage={expected:manifest.length,restored:result.length,sepRestored:!!sep};
+   status=result.length===manifest.length&&sep?'ready':'partial';
+   message='본인 공식 Board 보관 요약 '+result.length+'/'+manifest.length+'건 복원 · '+(status==='partial'?'일부 보관판 미복원/검증 실패 · ':'')+'선택 자료, 전체 브리핑 이력 아님';
+   onChange();return true;
   }catch{if(token===epoch)clear('본인 인증 또는 보관 요약 조회 실패');return false;}
  }
- return {open,clear,view:()=>({items:items.slice(),sep,sepStatus,status,message})};
+ return {open,clear,view:()=>({items:items.slice(),sep,sepStatus,coverage:coverage&&{...coverage},status,message})};
 }

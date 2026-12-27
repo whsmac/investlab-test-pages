@@ -187,7 +187,7 @@ function render(){
  const briefing=renderCloseBriefing(close,items);
  const sectionViews=renderTextSections({market_summary:original,...Object.fromEntries(['fed_briefing','inventory','glossary'].map(id=>[id,$(id)]))},state.sectionArchive,{selections:editionSelections,onSelect:selectEdition});
  renderBoardBriefing($('fed_briefing'),boardBriefReader,privateItems.get('fed_target_range')||publicPolicyItem);
- if(boardBriefReader.view().status==='ready')sectionViews.set('fed_briefing',boardBriefReader.view());
+ const boardView=boardBriefReader.view();if(['ready','partial'].includes(boardView.status))sectionViews.set('fed_briefing',boardView);
  const contracts=renderContractArchive($('contracts_table'),$('contracts_band'),state.contractArchive,{selection:editionSelections.get('contracts_table'),onSelect:key=>selectEdition('contracts_table',key)});
  sectionViews.set('contracts_table',contracts);sectionViews.set('contracts_band',contracts);
  drawWatchReader();

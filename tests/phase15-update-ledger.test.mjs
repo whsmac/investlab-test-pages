@@ -187,3 +187,47 @@ test('first recurring unchanged check may reuse exact one-time storage evidence 
   assert.equal(v.collectionStatus,'변경 없음 확인',itemId);assert.equal(v.lastSuccessAt,null);
  }
 });
+
+test('D07 collection history: exact receipt only, newer per-feed failure/delay, confirmed no new, and incomplete feed coverage',async()=>{
+ const {BOARD_BRIEF_GROUP,boardBriefCollectionView}=await import('../src/market/phase15-board-briefing-status.mjs');
+ const {BOARD_FEEDS}=await import('../src/market/phase15-fed-briefing.mjs');
+ const {FED_BRIEF_RECEIPTS}=await import('../src/market/phase15-fed-briefing-receipts.mjs');
+ const at='2026-12-27T22:30:00Z',later='2026-12-27T22:35:00Z',after='2026-12-27T23:00:00Z';
+ const historical=FED_BRIEF_RECEIPTS.filter(x=>x.collectedAt==='2026-12-27T06:41:16.857Z');
+ const version='a'.repeat(64),newReceipt={key:'phase15_fed_brief_20261227_'+version.slice(0,16),url:'https://www.federalreserve.gov/newsevents/pressreleases/monetary20261227a.htm',releaseUrl:'https://www.federalreserve.gov/newsevents/pressreleases/monetary20261227a.htm',publishedAt:'2026-12-27T20:00:00Z',collectedAt:'2026-12-27T22:29:00Z',version,category:'policy-release'};
+ const event=(feed,edit={})=>({group:BOARD_BRIEF_GROUP,itemId:'fed_briefing',feed,sourceUrl:BOARD_FEEDS[feed],checkedOn:'2026-12-28',at,status:'no-new-eligible',reason:'official-feed-reviewed-no-new-eligible',reviewedCount:15,eligiblePending:0,...edit});
+ const view=(events=[],receipts=historical,knownAt=after)=>boardBriefCollectionView({events,receipts,knownAt});
+ const old=view();assert.equal(old.collectionStatus,'수집 성공');assert.match(old.detail,/정기 실행·전체 자료 수용 아님/);assert.equal(old.lastEventAt,null);
+ assert.equal(view([event('policy')]).collectionStatus,'일부 수집 확인');
+ const unchanged=view([event('policy'),event('speech')]);assert.equal(unchanged.collectionStatus,'신규 대상 없음 확인');assert.equal(unchanged.lastSuccessAt,old.lastSuccessAt);
+ const failed=event('speech',{status:'failed',reason:'fixture secret=do-not-expose',at:later});
+ let result=view([event('policy'),failed]);assert.equal(result.collectionStatus,'수집 실패');assert.equal(result.lastSuccessAt,old.lastSuccessAt);assert.equal(result.lastEventAt,later);assert.doesNotMatch(JSON.stringify(result),/do-not-expose/);
+ assert.equal(view([event('policy'),event('speech',{status:'delayed',reason:'official-release-delayed'})]).collectionStatus,'수집 지연');
+ assert.equal(view([event('policy'),event('speech',{status:'definition-changed',reason:'definition-changed'})]).collectionStatus,'정의 확인 보류');
+ assert.equal(view([event('policy',{eligiblePending:1}),event('speech')]).collectionStatus,'수집 성공 근거 미확인');
+ assert.equal(view([event('policy'),event('speech',{sourceUrl:'https://example.invalid/rss'})]).collectionStatus,'일부 수집 확인');
+ assert.equal(view([event('policy'),failed],historical,'2026-12-27T22:32:00Z').collectionStatus,'일부 수집 확인');
+ assert.equal(view([event('speech'),{...failed,at}]).collectionStatus,'수집 기록 충돌');
+ assert.equal(view([event('speech'),{...failed,at:null}]).collectionStatus,'수집 기록 충돌');
+ const success=event('policy',{status:'success',reason:'official-release-exact-readback',receiptVersions:[version]});
+ assert.equal(view([success,event('speech')]).collectionStatus,'수집 성공 근거 미확인');
+ result=view([success,event('speech')],[...historical,newReceipt]);assert.equal(result.collectionStatus,'수집 성공');assert.equal(result.lastSuccessAt,newReceipt.collectedAt);
+ assert.equal(view([success,event('speech')],[...historical,{...newReceipt,category:'policy-speech'}]).collectionStatus,'수집 성공 근거 미확인');
+ assert.equal(view([success,event('speech')],[...historical,{...newReceipt,collectedAt:later}]).collectionStatus,'수집 성공 근거 미확인');
+ assert.equal(view([event('speech',{status:'success',reason:'official-release-exact-readback',receiptVersions:[historical.find(x=>x.category==='policy-speech').version]})]).collectionStatus,'수집 성공 근거 미확인');
+ const items=adaptPhase1({today:new Date(after)}),rows=projectUpdateLedger(items,{knownAt:after,boardEvents:[event('policy'),failed]});
+ const br=rows.find(x=>x.id==='fed_briefing');assert.equal(br.collectionStatus,'수집 실패');assert.equal(br.lastSuccessAt,old.lastSuccessAt);assert.equal(br.asOf,null);
+ const {filterUpdateLedger}=await import('../src/market/phase15-update-ledger.mjs');assert.ok(filterUpdateLedger(rows,{filter:'collection-issue'}).matched.some(x=>x.id==='fed_briefing'));
+});
+
+test('D07 partial and SEP-only verified read metadata never invents a collection time',async()=>{
+ const {SEP_REUSE}=await import('../src/market/phase15-sep-reuse.mjs');
+ const items=adaptPhase1({today:now}),sep={releaseDate:SEP_REUSE.releaseDate,publishedAt:SEP_REUSE.publisherReleaseAt,version:SEP_REUSE.rowsSha256};
+ const view={status:'partial',items:[],sep,coverage:{expected:2,restored:0,sepRestored:true}};
+ const lookup=v=>projectUpdateLedger(items,{knownAt,sectionViews:new Map([['fed_briefing',v]])}).find(x=>x.id==='fed_briefing');
+ let r=lookup(view);assert.equal(r.readStatus,'부분 자료');assert.equal(r.asOf,SEP_REUSE.releaseDate);assert.equal(r.sourcePublishedOn,SEP_REUSE.releaseDate);assert.equal(r.collectedAt,null);assert.equal(r.version,SEP_REUSE.rowsSha256);
+ assert.match(r.detail,/요약 0건 · 기존 SEP 보관판 확인 · 일부/);
+ const latest={publishedAt:'2026-12-16T14:00:00Z',collectedAt:'2026-12-27T06:41:16.857Z',version:'a'.repeat(64)};
+ r=lookup({...view,items:[latest]});assert.equal(r.asOf,'2026-12-16');assert.equal(r.collectedAt,latest.collectedAt);assert.equal(r.version,latest.version);
+ r=lookup({...view,sep:{...sep,publishedAt:'2027-01-01T00:00:00Z',releaseDate:'2027-01-01'}});assert.equal(r.asOf,null);assert.equal(r.version,null);
+});

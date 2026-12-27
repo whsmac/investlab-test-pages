@@ -21,7 +21,7 @@ export function renderBoardBriefing(root,reader,existingPolicy){
  else if(v.status==='checking')panel.append(button('조회 취소',()=>reader.clear()));
  else{
   for(const b of v.items){const detail=el('details','phase15-detail');detail.append(el('summary','',labels[b.category]+' · '+b.publishedAt.slice(0,10)),el('p','muted',b.title+' · 원천 발표 '+b.publishedAt+' · 요약 판본 '+b.version.slice(0,12)+' · 원문 검토 '+b.collectedAt),el('p','phase15-original',b.summary),link(b.sourceUrl,'Federal Reserve Board 공식 원문'));panel.append(detail);}
-  if(v.status==='ready'){
+  if(['ready','partial'].includes(v.status)){
    panel.append(el('p',v.sep?'muted':'warning',v.sepStatus||'기존 SEP 미조회'));
    if(v.sep){
     const d=el('details','phase15-detail');d.append(el('summary','','FOMC 경제전망(SEP) · '+v.sep.releaseDate+' · 기존 보관판 재사용'),el('p','muted','참가자 전망 중앙값(%) · 12월 / 직전 9월 · 실제 실적·위원회 결정 또는 InvestLab 예측 아님'),el('p','muted','공식 발표 '+v.sep.publishedAt+' · 최초 확인 시각 미확인. GDP/PCE는 4분기 전년 대비, 실업률은 연말 분기 평균, 금리는 연말 적정 목표범위 중간값.'),link(v.sep.sourceUrl,'Federal Reserve Table 1 원문'),link(v.sep.pdfUrl,'공식 PDF'));

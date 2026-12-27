@@ -32,5 +32,5 @@ export async function projectExistingSep(doc,{ownerId,manifest=SEP_REUSE}={}){
   }
  }
  check(await sepRowsHash(r.rows)===manifest.rowsSha256);
- return {releaseDate:r.releaseDate,publishedAt:r.publisherReleaseAt,sourceUrl:r.sourceUrl,pdfUrl:r.pdfUrl,priorLabel:r.priorLabel,rows:Object.keys(SEP_METRICS).map(metric=>({metric,current:by.get(metric+'|current').cells.slice(0,5),prior:by.get(metric+'|prior').cells.slice(0,5)}))};
+ return {releaseDate:r.releaseDate,publishedAt:r.publisherReleaseAt,version:manifest.rowsSha256,sourceUrl:r.sourceUrl,pdfUrl:r.pdfUrl,priorLabel:r.priorLabel,rows:Object.keys(SEP_METRICS).map(metric=>({metric,current:by.get(metric+'|current').cells.slice(0,5),prior:by.get(metric+'|prior').cells.slice(0,5)}))};
 }

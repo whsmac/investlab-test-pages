@@ -66,6 +66,9 @@ test('existing SEP exact edition reuses the same authenticated query, stored med
   reader.clear();root.replaceChildren();renderBoardBriefing(root,reader,null);assert.doesNotMatch(root.textContent,/참가자 전망 중앙값/);
  }finally{if(original)Object.defineProperty(globalThis,'document',original);else delete globalThis.document;}
  reader.clear();assert.equal(reader.view().sep,null);assert.deepEqual(reader.view().items,[]);
- docs=[boardDoc];assert.equal(await reader.open({consent:true}),true);assert.equal(reader.view().sep,null);assert.equal(reader.view().items.length,1);assert.match(reader.view().sepStatus,/미복원/);
- docs=[boardDoc,{...sepDoc,user_id:other}];assert.equal(await reader.open({consent:true}),true);assert.equal(reader.view().sep,null);
+ docs=[boardDoc];assert.equal(await reader.open({consent:true}),true);assert.equal(reader.view().status,'partial');assert.equal(reader.view().sep,null);assert.equal(reader.view().items.length,1);assert.match(reader.view().sepStatus,/미복원/);
+ docs=[sepDoc];assert.equal(await reader.open({consent:true}),true);assert.equal(reader.view().status,'partial');assert.deepEqual(reader.view().items,[]);assert.deepEqual(reader.view().sep,result);assert.deepEqual(reader.view().coverage,{expected:1,restored:0,sepRestored:true});
+ docs=[{...boardDoc,payload:{...boardDoc.payload,summary:'합성 변경'}},sepDoc];assert.equal(await reader.open({consent:true}),true);assert.deepEqual(reader.view().sep,result);assert.equal(reader.view().items.length,0);
+ docs=[boardDoc,{...sepDoc,user_id:other}];assert.equal(await reader.open({consent:true}),false);assert.equal(reader.view().sep,null);assert.deepEqual(reader.view().items,[]);assert.equal(reader.view().coverage,null);
+ docs=[];assert.equal(await reader.open({consent:true}),false);assert.equal(reader.view().status,'inactive');
 });
