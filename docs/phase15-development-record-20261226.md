@@ -716,3 +716,99 @@
 - [NYSE holiday](https://www.nyse.com/trade/hours-calendars) 및 [Nasdaq holiday](https://www.nasdaq.com/market-activity/stock-market-holiday-schedule) 12/24 조기폐장, 12/25 휴장+주말: 다우/COMP/SOX/BTC ETF 기존 관측 12/24 유지. [irates credit](https://irates.today/credit.html), [about](https://irates.today/about.html) 실제 12/25 no prints, 공개 독립 집계 attribution 유지; CDX 두 항목 최신 12/24 기존 보관, 574행 역사 JSON 및 동일 관측 재요청 0. CNN [AktienCheck 12/25](https://aktiencheck.de/artikel/angst-und-gier-index-heute-25-12-2026) 12/24 기존 보고 이후 적격 새 보고 없음; [Grant Bishop](https://grantbishop.com/answers/is-the-sp-500-overvalued) 최신 12/24 분석/12/23 종가 추정 그대로, [Aliteq](https://aliteq.com/gpu-prices) 12/27 보도도 12/25 기준, HBM 신규 검색 결과는 기존 동일 공급자/규격의 실제 새 관측 아닌 back-cast/제3자 원천 인용으로 보류. 기사/원표 내용 복제·저장 없음.
 - VIX [Cboe](https://www.cboe.com/terms/), [Yahoo](https://legal.yahoo.com/us/en/yahoo/terms/otos/index.html?.intl=us&.lang=en-US), [FRED](https://fred.stlouisfed.org/legal/terms/) 공식 이용조건 직접 확인: 사용자 온라인 개인 연구 승인과 신규 자동 원표/DB 권리 구분, B92 별도 단일 보도값 보존판 불변, VXN 범위 외 offline 유지. NQ [CME license](https://www.cmegroup.com/market-data/license-data.html) 및 B92 연속물/정산 정의 차이, ICE/FRED 제한, SOX valuation 라이선스 유지. CTA [Hedgeweek](https://hedgeweek.com/news/hedge-funds-and-ctas-support-s-p-500-rebound-goldman-sachs-says)는 조건부 전망이지 신규 실제 일일 순매수 아님. S&P500 12/26 [EPS 전망 보도](https://www.marketwatch.com/story/the-s-p-500s-earnings-growth-runs-through-nvidia-and-micron-for-now-4d483bc0)는 요청 복수 성장/마진 판형 아님. NDX B94 [Longbridge](https://longbridge.com/en/news/308283438) 12/4 별도 EPS 전망 보강, ChartRow 원판의 마진/정확 기준일 여전히 미확인. 기존 보호된 수치/전망 7판 수정/재조회 없음.
 - D07 Board 공식 [정책 RSS](https://www.federalreserve.gov/feeds/press_monetary.xml) / [연설 RSS](https://www.federalreserve.gov/feeds/speeches.xml) 각각 1회 실제 응답(07:22 KST 준비), Python parser 정상 15+15, 이전 12/27 discovery 최신 12/09 및 12/18 이후 신원 후보 0. 시간 게이트 이후 파싱된 metadata와 기존 discovery/receipt 다시 검토 완료, 2개 no-new-eligible 이벤트 append, 기존 원문/요약 재요청 0, 요약 신규 저장 0. 새 공식/M2/보도 receipt가 없어 사용자 요구대로 영향 원본/화면 연계 테스트 재실행하지 않음. V2 validator 및 B85 metadata checkpoint만 사용. 실제 사용자 계정/기기·트래커 나란히 대조 보류. 47/47 카드 값/전달 메모 연결, 그중 원천 날짜 확정 46/47(별도 NDX 보강 출처와 기존 미확인 마진 구별), 17 직접 정기 원천 보류, 59/59 등록, 실제 실수용 0/59; B92 실계정 44·실환경 59 대기. 2.5/TEST/main/실발송/권한·자격증명·비용·공유 변경 없음.
+
+
+## 배치 96 · 첫 예약 실제 실행의 독립 메타데이터 감사 및 공표 확인 시간 경계 (2026-12-28 KST)
+
+- 독립 task history 조회: 기존 단일 예약 active, 예정 UTC `2026-12-27T22:30:00Z` (12/28 07:30 KST), 실제 시작 `2026-12-27T22:21:01.986761Z`, 완료 `2026-12-27T22:33:09.905343Z`, recorded_status=completed; 차기 12/29 07:30 KST 유지. 예약/권한/실행 횟수 변경 없음. 독립 branch 및 GitHub commit 조회로 B95 [744cf0e](https://github.com/whsmac/investlab-test-pages/commit/744cf0e988cedbb4594a84950759f43280568aae) 확인, 그 SHA의 감사 CLI와 관련 local imports 원격 blob 일치 확인 후 실제 task 시간·B95 보고한 exact V2 completedAt/commit 및 실제 후보 5개를 투입. 감사 결과:
+```json
+{
+  "scope": "scheduler and committed metadata only; not live DB, write attribution or tracker acceptance",
+  "scheduledFor": "2026-12-27T22:30:00.000Z",
+  "schedulerStatus": "completed",
+  "startedAt": "2026-12-27T22:21:01.986Z",
+  "earlySchedulerStart": true,
+  "evidenceWindowStart": "2026-12-27T22:30:00.000Z",
+  "completedAt": "2026-12-27T22:33:09.905Z",
+  "checkedHead": "744cf0e988cedbb4594a84950759f43280568aae",
+  "evidenceStatus": "attention",
+  "ledger": {
+    "checkedOn": "2026-12-28",
+    "completedAt": "2026-12-27T22:30:46.933Z",
+    "total": 47,
+    "checked": 47,
+    "offline": 0,
+    "counts": {
+      "new-observation": 0,
+      "existing-reused": 5,
+      "unchanged": 0,
+      "not-due": 31,
+      "no-report": 3,
+      "rights-hold": 4,
+      "definition-hold": 4,
+      "failed": 0,
+      "offline-only": 0,
+      "not-checked": 0
+    },
+    "receiptDocumentsInWindow": 0,
+    "receiptItemsInWindow": 0,
+    "claimedNewItems": 0,
+    "matchedClaimedItems": 0,
+    "claimedOutsideRunOrUnverified": [],
+    "storedItemsNotInLedger": []
+  },
+  "confirmedGroupsReviewed": 5,
+  "pendingLanes": [
+    {
+      "group": "cpi",
+      "cycle": "2026-12-10",
+      "id": "cpi_headline",
+      "variant": "NSA",
+      "action": "baseline-review"
+    },
+    {
+      "group": "cpi",
+      "cycle": "2026-12-10",
+      "id": "cpi_headline",
+      "variant": "SA",
+      "action": "baseline-review"
+    },
+    {
+      "group": "cpi",
+      "cycle": "2026-12-10",
+      "id": "cpi_core",
+      "variant": "NSA",
+      "action": "baseline-review"
+    },
+    {
+      "group": "cpi",
+      "cycle": "2026-12-10",
+      "id": "cpi_core",
+      "variant": "SA",
+      "action": "baseline-review"
+    },
+    {
+      "group": "ppi",
+      "cycle": "2026-12-15",
+      "id": "ppi_headline",
+      "variant": "NSA",
+      "action": "baseline-review"
+    },
+    {
+      "group": "ppi",
+      "cycle": "2026-12-15",
+      "id": "ppi_headline",
+      "variant": "SA",
+      "action": "baseline-review"
+    }
+  ],
+  "auditIssues": [
+    "scheduler-start-before-gate",
+    "confirmed-release-lanes-need-review"
+  ]
+}
+```
+- 예약 증거 창은 07:30 KST부터. 07:30:46.933 KST의 V2 일일대장 정확 참조 47/47(새 관측 0·기존 재사용 5·미공표/휴장 등 31·적격 보도 없음 3·권리 보류 4·정의 보류 4·실패/미점검 0), 시간 창 신규 receipt 문서/항목 및 대장 신규 주장 각각 0, 불일치 0. B92 07:21~07:23 수동 7개 저장을 첫 자동 실행 성과에 포함하지 않음. 실제 task 완료와 committed metadata 일치 확인이지 새 DB 저장 또는 실사용 수용 검증이 아님.
+- 감사 판정은 `attention` 유지: `scheduler-start-before-gate` 및 `confirmed-release-lanes-need-review`. 정확한 기존 checkpoint 메타데이터로 CPI 전체/근원 NSA/SA 4 lane 및 PPI 전체 NSA/SA 2 lane 모두 2026-11 관측 존재, legacy publication cycle null/unresolved 0. PPI 근원 두 lane은 12/15 정확 판본 근거 존재. 구 6 lane은 실제 공식 과거 발표일을 알더라도 보관 원판의 발표일 소급 확정 불가하므로 baseline-review 그대로 유지; 원자료·보관자료 재조회/수집·새 duplicate/receipt/이벤트 0. 다음 실제 신규 공표/명시 정정에서 기존 B85 lane 계획과 CAS 절차만 사용.
+- B95 Board RSS 응답 자체는 07:22 준비 시간의 것이므로 07:30 이후 신규 공표 부재의 독립 증거로 확대하지 않음. 앞으로는 예정 전 시작 시 SHA/메타데이터/로컬 준비까지만 허용하고 실제 원천·보도/RSS 확인은 시간 게이트 이후로 제한([B96 후속 계약](./phase15-recurring-collection-20261227.md)). 이번 47개 대장 및 과거 discovery/receipt 불변; 재실행/반복 원천 요청 없음. 별도 감사의 코드 판정 및 시간 문제를 기록하며 누락한 신규 자료가 있다고 추정하지 않음.
+- 신규 DB/원자료 접근 0, 신규 저장 0, 새 공식/M2/브리핑 판 없음으로 신규 연계 회귀 재실행 0(직전 개발 로컬 회귀 209/209는 B93 근거). 현재 47/47 값/전달 메모 연결(기준일 식별 46/47), 직접 정기 원천 보류 17, 등록 59/59, D08 실계정 44/실환경 59 대기, 실수용 0/59. 추가 적격 자료/신규 실제 판 또는 Hansuk D08 승인 없이는 기존 자료 반복 확인으로 진전 판정하지 않는다. 차기 H.4.1 12/29 06:30 KST 예정은 실제 발표 확인 후 07:30 기존 예약에서 처리. 2.5/TEST/main/실발송/비용·권한·자격증명·공유 변경 금지 유지.
