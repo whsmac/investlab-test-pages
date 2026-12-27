@@ -2,6 +2,10 @@
 
 기준 HEAD [2e82203](https://github.com/whsmac/investlab-test-pages/commit/2e822036a1854969cf6bf08b843af6c4bb4d6aa4), 확정 [설계](https://github.com/whsmac/investlab-test-pages/blob/b576ad7/docs/phase15-market-trends-design-20261225.md) 및 [패리티 체크리스트](https://github.com/whsmac/investlab-test-pages/blob/b576ad7/docs/phase15-25-tracker-parity-checklist-20261225.md). Hansuk 후속 지시: 두 보류 없이 유의미하게 진행 가능한 작업이 남으면 수행, 그렇지 않으면 결정·확인 사항만 기록하고 중단.
 
+## 현재 재개 판단 · 배치 49 (2026-12-27 KST)
+
+아래 초기 판단 및 승인 대기는 역사 기록으로 보존하며, 현재는 배치 35~40의 Hansuk 후속 승인과 배치 46~49의 보완 기록을 따른다. 47개 지표는 **기존 6 / 신규 정기 11 / 권리·정의 보류 30**, 12개 화면 항목 별도. 개인계정 검증 13, 실제 환경·트래커 나란히 비교 59(354칸), 실제 수용 0/59. 30개 지표 및 ETF 4종 후보 원천 검토를 완료했지만 신규 수집 허용으로 해제된 보류는 0. [원천 검토](./phase15-held-source-review-20261227.md) 및 [자동 실행 계약](./phase15-recurring-collection-20261227.md). 단일 자동 작업은 활성·첫 예정 2026-12-28 07:30 KST, 아직 실제 실행 결과 없음. 배치 49는 합성 추가판으로 자동 후속시험 고정 fixture 결함을 재현·수정한 것뿐이며 새 수집 또는 실제 수용 증거 아님. 실제 추가 공표·정확한 저장 증거나 보류 원천의 정의/이용권리 또는 실환경 증거가 확보될 때 해당 범위를 재개. [개발 기록](./phase15-development-record-20261226.md).
+
 ## 지금의 완료/미완료 및 중단 판단
 
 - [항목별 진행 대장](./phase15-parity-progress-20261226.md)의 47 지표+12 화면 항목 등록. 기존 공용 5(+보조 금)·선별 표본 1·본인 보관 읽기 5(조건부), 실제 원천 미연결 36 지표. 기존 게시본 실제 값의 합성 DOM 표시 사전근거 8/59, 별도 개인 저장 근거 5; 합산하거나 수용으로 전환하지 않음.

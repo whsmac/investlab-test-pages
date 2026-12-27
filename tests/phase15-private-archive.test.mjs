@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {m2ReceiptPlan} from '../src/market/phase15-m2-receipts.mjs';
 import {ARCHIVE_KEYS} from '../src/market/phase15-private-archive-keys.mjs';
 import {PRIVATE_ARCHIVE_IDS,projectPrivateArchive,readPrivateArchive} from '../src/market/phase15-private-archive.mjs';
 import {periodView,observationSegments} from '../src/market/phase15-model.mjs';
@@ -58,9 +59,11 @@ test('owner checked before and after, exactly scoped keys only, one failed indic
  await assert.rejects(readPrivateArchive(mock(),{consent:true,today,isCurrent:()=>false}));
 });
 test('combined consent uses same owner scope and independent M2 error, never auto-fetches unrelated keys',async()=>{
- const c=mock(),r=await readPrivateArchive(c,{consent:true,includeM2:true,today});assert.equal(r.items.size,4);assert.deepEqual(r.failed,['m2']);
- const selected=c.calls.filter(a=>a[0]==='select');assert.equal(selected.length,6); // successful empty first key permits only the second fixed key
- assert.equal(c.calls.filter(a=>a[0]==='eq'&&a[1]==='user_id'&&a[2]===owner).length,6);
+ const plan=m2ReceiptPlan(),readToday=new Date(Math.max(+today,Date.parse(plan.at(-1).releaseDate+'T12:00:00Z')));
+ const c=mock(),r=await readPrivateArchive(c,{consent:true,includeM2:true,today:readToday});assert.equal(r.items.size,4);assert.deepEqual(r.failed,['m2']);
+ const selected=c.calls.filter(a=>a[0]==='select');assert.equal(selected.length,4+plan.length); // empty M2 documents: only reviewed exact keys, then four independent archives
+ assert.deepEqual(c.calls.filter(a=>a[0]==='eq'&&a[1]==='document_key').map(a=>a[2]),plan.map(x=>x.exact));
+ assert.equal(c.calls.filter(a=>a[0]==='eq'&&a[1]==='user_id'&&a[2]===owner).length,4+plan.length);
 });
 test('restore independently known partitions only: missing range explicitly marked, no cross-gap change, corrupt or foreign data rejected',async()=>{
  const all=docs('us2y'),missing=all[3],partial=all.filter(d=>d!==missing);

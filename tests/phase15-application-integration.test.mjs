@@ -4,14 +4,19 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {AUTH_STORAGE,CONFIG_STORAGE} from '../src/market/phase15-private-m2.mjs';
-import {BOARD_M2_RECEIPTS} from '../src/market/phase15-m2-receipts.mjs';
-import {OFFICIAL_GAP_IDS} from '../src/market/phase15-official-gap-keys.mjs';
+import {BOARD_M2_RECEIPTS,m2ReceiptPlan} from '../src/market/phase15-m2-receipts.mjs';
+import {OFFICIAL_GAP_IDS,OFFICIAL_GAP_KEYS} from '../src/market/phase15-official-gap-keys.mjs';
+import {ARCHIVE_KEYS} from '../src/market/phase15-private-archive-keys.mjs';
+import {RECURRING_RECEIPTS} from '../src/market/phase15-recurring-receipts.mjs';
+import {RECURRING_PRIVATE_IDS} from '../src/market/phase15-official-gap.mjs';
 import {PENDING_OFFICIAL_IDS} from '../src/market/phase15-collection-policy.mjs';
 
 import {Node,descendants,by,cls} from './helpers/phase15-dom-fixture.mjs';
 const html=readFileSync(new URL('../market-trends.html',import.meta.url),'utf8');
 const sample=JSON.parse(readFileSync(new URL('../docs/phase2/fomc-source-samples-20261215.json',import.meta.url),'utf8'));
-const date=n=>new Date(Date.now()-n*86400000).toISOString().slice(0,10);
+// Simulated clock only: tests must remain executable as verified metadata is appended.
+const m2Plan=m2ReceiptPlan(),fixtureNow=Math.max(Date.now(),Date.parse(m2Plan.at(-1).releaseDate+'T12:00:00Z'),...RECURRING_RECEIPTS.map(r=>Date.parse(r.collectedAt)+1));
+const date=n=>new Date(fixtureNow-n*86400000).toISOString().slice(0,10);
 const series=Array.from({length:40},(_,i)=>({date:date(40-i),close:100+i}));
 const prices=['^TNX','CL=F','GC=F','XLK'].flatMap((ticker,j)=>series.map((r,i)=>({ticker,source_symbol:ticker,trading_date:r.date,close_price:String(j===0?4+i/100:r.close),currency:'USD',price_basis:'unadjusted_close'})));
 const benchmark=['SPX','NDX'].flatMap(ticker=>series.map(r=>({ticker,source_symbol:ticker==='SPX'?'^GSPC':'^NDX',date:r.date,close:String(r.close),unit:'index_points',currency:'USD',price_basis:'index_close'})));
@@ -23,7 +28,8 @@ const fixtures={
  'data/recent-usdkrw-history.json':{format:'PILOT_RECENT_FX_V1',source:'Yahoo Finance KRW=X',database_writes:0,rows:[{ticker:'USDKRW',date:date(1),close:1401}]},
  'docs/phase2/fomc-source-samples-20261215.json':sample
 };
-test('whole 1.5 module initial/refresh/period interactions, exact read-only fixture routes, no-auth fail closed',async()=>{
+test('whole 1.5 module initial/refresh/period interactions, exact read-only fixture routes, no-auth fail closed',async t=>{
+ t.mock.timers.enable({apis:['Date'],now:fixtureNow});
  const root=new Node('body');for(const m of html.matchAll(/id="([^"]+)"/g)){const n=new Node('fixture-container');n.id=m[1];root.append(n);}
  const documentEvents={},document={hidden:false,addEventListener:(k,f)=>documentEvents[k]=f,body:root,createElement:t=>new Node(t),createElementNS:(_,t)=>new Node(t),getElementById:id=>by(root,n=>n.id===id)};
  const listeners={},window={addEventListener:(k,f)=>listeners[k]=f,localStorage:{getItem:()=>null}};
@@ -79,7 +85,20 @@ test('whole 1.5 module initial/refresh/period interactions, exact read-only fixt
   const receiptFile=process.env.PHASE15_PRIVATE_RECEIPT_FIXTURE;
   const receipts=receiptFile?JSON.parse(readFileSync(receiptFile,'utf8')).map(x=>({user_id:owner,module:'research_reference',document_key:x.key,revision:1,payload:x.payload})):[];
   const hasOld=receipts.some(x=>x.payload.itemId==='fed_assets'),hasPce=receipts.some(x=>x.payload.itemId==='pce_core');
-  let omitNext=false;const readCalls=[],client={auth:{getUser:async()=>identity},from(table){readCalls.push(table);let kind='',keys=[];const q={select(){return q;},eq(k,v){if(k==='document_key')kind=v===BOARD_M2_RECEIPTS[0].exact?'base':v===BOARD_M2_RECEIPTS[1].exact?'next':'invalid';return q;},like(){assert.fail('wildcard private read');},in(k,v){assert.equal(k,'document_key');keys=v;kind='other';return q;},async limit(){return {data:kind==='base'?[docs[0]]:kind==='next'&&!omitNext?[docs[1]]:kind==='other'?receipts.filter(d=>keys.includes(d.document_key)):[]};}};return q;}};
+  let omitNext=false;
+  const readCalls=[],allowedArchiveKeys=new Set([...ARCHIVE_KEYS,...OFFICIAL_GAP_KEYS,...RECURRING_RECEIPTS].map(k=>k.key));
+  const client={auth:{getUser:async()=>identity},from(table){
+   assert.equal(table,'investlab_phase2_documents');let kind='',keys=[],ownerScoped=false,moduleScoped=false;
+   const q={select(){return q;},eq(k,v){
+    if(k==='user_id'){assert.equal(v,owner);ownerScoped=true;}
+    if(k==='module'){assert.equal(v,'research_reference');moduleScoped=true;}
+    if(k==='document_key'){assert.ok(m2Plan.some(x=>x.exact===v));keys=[v];kind='m2';}
+    return q;
+   },like(){assert.fail('wildcard private read');},in(k,v){assert.equal(k,'document_key');assert.ok(v.length&&v.every(x=>allowedArchiveKeys.has(x)));keys=v;kind='other';return q;},
+   async limit(){assert.ok(ownerScoped&&moduleScoped&&keys.length);readCalls.push([...keys]);
+    return {data:kind==='m2'?docs.filter(d=>keys.includes(d.document_key)&&(!omitNext||d!==docs[1])):receipts.filter(d=>keys.includes(d.document_key))};
+   }};return q;
+  }};
   window.localStorage.getItem=k=>k===CONFIG_STORAGE?JSON.stringify({url:'https://gopofxyezhwpfxbecrxd.supabase.co',key:'sb_publishable_fixture'}):k===AUTH_STORAGE?'synthetic-session':null;
   window.supabase={createClient:()=>client};
   // Force a pending authentication and hide before it resolves.
@@ -91,14 +110,18 @@ test('whole 1.5 module initial/refresh/period interactions, exact read-only fixt
   assert.equal(by(card('m2'),n=>cls(n,'latest')).textContent,'—');
   document.hidden=false;documentEvents.visibilitychange();client.auth.getUser=async()=>identity;
   await document.getElementById('m2PrivateRead').onclick();
-  assert.equal(readCalls.length,17);assert.match(document.getElementById('m2PrivateStatus').textContent,new RegExp((1+(hasOld?9:0)+(hasPce?2:0))+'/12 연결'));
+  const initialReads=m2Plan.length+new Set(ARCHIVE_KEYS.map(k=>k.id)).size+RECURRING_PRIVATE_IDS.length;
+  if(!receiptFile)assert.equal(readCalls.length,initialReads);else assert.ok(readCalls.length>=initialReads);
+  assert.deepEqual(readCalls.slice(0,m2Plan.length),m2Plan.map(x=>[x.exact]));
+  const firstReadPlan=structuredClone(readCalls);
+  assert.match(document.getElementById('m2PrivateStatus').textContent,new RegExp((1+(hasOld?9:0)+(hasPce?2:0))+'/12 연결'));
   if(hasOld){for(const id of OFFICIAL_GAP_IDS)assert.notEqual(by(card(id),n=>cls(n,'latest')).textContent,'—');assert.match(card('cpi_headline').textContent,/BLS.gov cannot vouch/);assert.match(card('fed_target_range').textContent,/변경 효력일 2026-12-10/);assert.match(card('fed_assets').textContent,/1회 보강 보관본/);}if(hasPce){for(const id of ['pce_headline','pce_core']){assert.notEqual(by(card(id),n=>cls(n,'latest')).textContent,'—');assert.match(card(id).textContent,/Table 2.8.4/);}}
   assert.match(by(card('m2'),n=>cls(n,'latest')).textContent,/126/);assert.match(card('m2').textContent,/보관 발표일·관측월 수정 이력/);
   document.hidden=true;documentEvents.visibilitychange();
   assert.equal(by(card('m2'),n=>cls(n,'latest')).textContent,'—');assert.doesNotMatch(card('m2').textContent,/보관 발표일·관측월 수정 이력/);
   if(hasOld){for(const id of OFFICIAL_GAP_IDS.filter(x=>x!=='fed_target_range'))assert.equal(by(card(id),n=>cls(n,'latest')).textContent,'—');assert.match(card('fed_target_range').textContent,/선별 FOMC 발표 표본/);assert.doesNotMatch(card('cpi_headline').textContent,/BLS.gov cannot vouch/);}if(hasPce)for(const id of ['pce_headline','pce_core'])assert.equal(by(card(id),n=>cls(n,'latest')).textContent,'—');
   assert.doesNotMatch(document.getElementById('phase15Updates').textContent,new RegExp(BOARD_M2_RECEIPTS[1].exact));
-  assert.equal(calls.length,5);assert.equal(readCalls.length,17);
+  assert.equal(calls.length,5);assert.deepEqual(readCalls,firstReadPlan);
   document.hidden=false;documentEvents.visibilitychange();omitNext=true;
   await document.getElementById('m2PrivateRead').onclick();
   assert.match(document.getElementById('m2PrivateStatus').textContent,/일부 복원/);
@@ -106,7 +129,7 @@ test('whole 1.5 module initial/refresh/period interactions, exact read-only fixt
   assert.match(card('m2').textContent,/복원 관측 기준/);assert.match(by(card('m2'),n=>cls(n,'latest')).textContent,/116/);
   assert.doesNotMatch(document.getElementById('phase15Updates').textContent,new RegExp(BOARD_M2_RECEIPTS[1].exact));
   listeners.storage({key:AUTH_STORAGE});assert.equal(by(card('m2'),n=>cls(n,'latest')).textContent,'—');
-  assert.equal(readCalls.length,34);assert.equal(calls.length,5);
+  assert.deepEqual(readCalls,[...firstReadPlan,...firstReadPlan]);assert.equal(calls.length,5);
 
   assert.equal(by(card('vix'),n=>cls(n,'latest')).textContent,'—');assert.equal(PENDING_OFFICIAL_IDS.filter(id=>card(id).textContent.includes('추가 수집 보류')).length,30);
  }finally{

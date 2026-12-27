@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {reviewPlan,markdownPlan,CHECKS} from '../tools/phase15-review-plan.mjs';
+import {RECURRING_RECEIPTS} from '../src/market/phase15-recurring-receipts.mjs';
 import {PENDING_OFFICIAL_IDS} from '../src/market/phase15-collection-policy.mjs';
 const ledger=readFileSync(new URL('../docs/phase15-parity-progress-20261226.md',import.meta.url),'utf8');
 test('review worksheet strictly reconciles 59 official items and six acceptance checks, no invented result or permission',()=>{
@@ -93,7 +94,9 @@ test('one-time 9 item storage receipts stay separate from old evidence and forma
 
 test('BEA recurring receipts are separate evidence, not an acceptance or first scheduled run',()=>{
  const p=reviewPlan(ledger,{publishedSmoke:actual,m2Storage:storage,includeEarlierPrivateStorage:true,includeOfficialGapStorage:true,includeRecurringStorage:true});
- assert.equal(p.recurringStoragePrechecks,2);assert.equal(p.officialStoragePrechecks,9);assert.equal(p.items.reduce((n,x)=>n+(x.recurringStoragePrecheck?.rows||0),0),96);
+ const original=RECURRING_RECEIPTS.filter(x=>x.id.startsWith('pce_')&&x.retrievedOn==='2026-12-27'&&x.releaseId==='2026-12-23');
+ assert.equal(original.length,2);assert.equal(original.reduce((n,x)=>n+x.count,0),96);
+ assert.equal(p.recurringStoragePrechecks,new Set(RECURRING_RECEIPTS.map(x=>x.id)).size);assert.equal(p.officialStoragePrechecks,9);assert.equal(p.items.reduce((n,x)=>n+(x.recurringStoragePrecheck?.rows||0),0),RECURRING_RECEIPTS.reduce((n,x)=>n+x.count,0));
  assert.equal(p.items.find(x=>x.id==='pce_core').recurringStoragePrecheck.actualOwnerRlsVerified,false);
  assert.ok(p.items.every(x=>x.sideBySide.review==='미실시'));
  assert.match(markdownPlan(p),/정기 경로 저장 근거: 정기수집 경로 실제 저장/);
