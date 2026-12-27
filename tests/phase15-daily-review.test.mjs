@@ -105,7 +105,7 @@ test('calendar evidence appends eighth same-day correction, retains preceding 40
 });
 
 test('12/28 VIX scope change: current rights review, no unverified values; all 9 historical offline records persist',()=>{
- const log=DAILY_REVIEW_LOG;
+ const log=DAILY_REVIEW_LOG.filter(r=>r.checkedOn==='2026-12-27');
  assert.equal(log.length,9);for(const r of log){validateDailyRun(r);assert.equal(r.items.find(x=>x.id==='vix').outcome,'offline-only');}
  const source='https://www.cboe.com/terms/';
  const items=dailyReviewWorklist().map(w=>({id:w.id,outcome:w.id==='vix'?'rights-hold':'not-checked',observedOn:null,sourceUrl:w.id==='vix'?source:null,receiptKey:null}));

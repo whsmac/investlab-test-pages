@@ -1,3 +1,4 @@
+import {TRACKER_FACT_RECEIPTS} from '../src/market/phase15-tracker-fact-receipts.mjs';
 import {DAILY_REVIEW_LOG} from '../src/market/phase15-daily-review-events.mjs';
 import {CURATED_REPORT_RECEIPTS} from '../src/market/phase15-curated-report-receipts.mjs';
 // Full page module integration with synthetic DOM and intercepted fixture fetch only.
@@ -17,7 +18,7 @@ import {Node,descendants,by,cls} from './helpers/phase15-dom-fixture.mjs';
 const html=readFileSync(new URL('../market-trends.html',import.meta.url),'utf8');
 const sample=JSON.parse(readFileSync(new URL('../docs/phase2/fomc-source-samples-20261215.json',import.meta.url),'utf8'));
 // Simulated clock only: tests must remain executable as verified metadata is appended.
-const m2Plan=m2ReceiptPlan(),fixtureNow=Math.max(Date.now(),Date.parse(m2Plan.at(-1).releaseDate+'T12:00:00Z'),...[...RECURRING_RECEIPTS,...CURATED_REPORT_RECEIPTS].map(r=>Date.parse(r.collectedAt)+1),Date.parse(DAILY_REVIEW_LOG.at(-1).completedAt)+1);
+const m2Plan=m2ReceiptPlan(),fixtureNow=Math.max(Date.now(),Date.parse(m2Plan.at(-1).releaseDate+'T12:00:00Z'),...[...RECURRING_RECEIPTS,...CURATED_REPORT_RECEIPTS,...TRACKER_FACT_RECEIPTS].map(r=>Date.parse(r.collectedAt)+1),Date.parse(DAILY_REVIEW_LOG.at(-1).completedAt)+1);
 const date=n=>new Date(fixtureNow-n*86400000).toISOString().slice(0,10);
 const series=Array.from({length:40},(_,i)=>({date:date(40-i),close:100+i}));
 const prices=['^TNX','CL=F','GC=F','XLK'].flatMap((ticker,j)=>series.map((r,i)=>({ticker,source_symbol:ticker,trading_date:r.date,close_price:String(j===0?4+i/100:r.close),currency:'USD',price_basis:'unadjusted_close'})));
@@ -109,7 +110,7 @@ test('whole 1.5 module initial/refresh/period interactions, exact read-only fixt
   const hasOld=receipts.some(x=>x.payload.itemId==='fed_assets'),hasPce=receipts.some(x=>x.payload.itemId==='pce_core');
   const hasNew=['retail_buying','pension_buying','institutional_buying','dram_price','nand_price','margin_debt','cdx_ig','cdx_hy','cnn_fear_greed','sp500_forward_pe'].filter(id=>receipts.some(x=>x.payload.itemId===id));
   let omitNext=false;
-  const readCalls=[],allowedArchiveKeys=new Set([...ARCHIVE_KEYS,...OFFICIAL_GAP_KEYS,...RECURRING_RECEIPTS,...CURATED_REPORT_RECEIPTS].map(k=>k.key));
+  const readCalls=[],allowedArchiveKeys=new Set([...ARCHIVE_KEYS,...OFFICIAL_GAP_KEYS,...RECURRING_RECEIPTS,...CURATED_REPORT_RECEIPTS,...TRACKER_FACT_RECEIPTS].map(k=>k.key));
   const client={auth:{getUser:async()=>identity},from(table){
    assert.equal(table,'investlab_phase2_documents');let kind='',keys=[],ownerScoped=false,moduleScoped=false;
    const q={select(){return q;},eq(k,v){

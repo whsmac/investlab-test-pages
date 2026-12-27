@@ -1,3 +1,4 @@
+import {isVerifiedTrackerFact,inheritTrackerFact} from './phase15-tracker-facts.mjs';
 import {VIX_HOLD_DETAIL} from './phase15-vix-policy.mjs';
 // Read-only derived display from the canonical input. Never persist a second series or infer a metric basis.
 import {periodView,validDay} from './phase15-model.mjs';
@@ -42,7 +43,7 @@ export function observedPercentile(rows,spec){
 }
 export function prepareIndicatorDisplay(raw,period){
  // Source-rights hold for VIX; VXN remains offline-only. Never expose injected values.
- if(raw.id==='vix'||raw.id==='vxn')return {...(byId.get(raw.id)||raw),rows:[],status:'보류',lastAsOf:null,version:null,collectedAt:null,lastSuccessAt:null,sourcePublishedOn:null,sourceReportGeneratedOn:null,estimated:null,detail:raw.id==='vix'?VIX_HOLD_DETAIL:'개인·비상업·오프라인 연구 한정 — 웹 값·차트 제외',referenceHistory:referenceSettingsFor(raw.id).history,analysisNotes:[]};
+ if(raw.id==='vxn'||raw.id==='vix'&&!isVerifiedTrackerFact(raw))return {...(byId.get(raw.id)||raw),rows:[],status:'보류',lastAsOf:null,version:null,collectedAt:null,lastSuccessAt:null,sourcePublishedOn:null,sourceReportGeneratedOn:null,estimated:null,detail:raw.id==='vix'?VIX_HOLD_DETAIL:'개인·비상업·오프라인 연구 한정 — 웹 값·차트 제외',referenceHistory:referenceSettingsFor(raw.id).history,analysisNotes:[]};
  const settings=referenceSettingsFor(raw.id);
  let item=raw.kind==='inflation'?prepareInflation(raw):raw;
  const rows=item.rows||[],latest=rows.at(-1),notes=[...(item.analysisNotes||[])],references=settings.lines;
@@ -66,5 +67,5 @@ export function prepareIndicatorDisplay(raw,period){
   notes.push(f?'선택 기간 누적 '+n(f.total)+' '+f.unit+' · '+f.start+'~'+f.end+(f.estimated?' · 추정 포함':'')+' · 부호 전환 '+(f.crossings.length?f.crossings.join(', '):'없음'):'수급 누적·부호 전환: '+v.status);
  }
 
- return {...item,references,referenceHistory:settings.history,analysisNotes:notes};
+ return inheritTrackerFact(raw,{...item,references,referenceHistory:settings.history,analysisNotes:notes});
 }

@@ -48,3 +48,19 @@ Hansuk은 VIX에 관한 기존 개인 비상업 오프라인 제한을 해제하
 ## 상태
 
 40/47 값 연결(6 reuse, 24 recurring, 10 curated 대안), 7 미연결(6 실제 미확보, VIX 과거 보존본 권리·신규 관측/온라인 이용 보류), 17 직접 정기 원천 보류. 등록 59/59, 실계정 37, 실환경 59, 실제 패리티 0/59. 신규 원천 수집/DB 쓰기 0. 자동 첫 실행 예정 12/28 07:30 KST 별도 실행 기록 확인 필요. 2.5/TEST/main/실발송/권한·자격증명·결제·공유 변경 금지.
+
+## B92 최신 후속 · 07:30 이전 독립 단일 사실 보관/연결 (2026-12-28)
+
+Hansuk 재지시: 이용조건 확인 대기만으로 7개 카드의 개인 연구 활용을 중지하지 않음. 직접 원표 자동 접근/제한된 시계열 추출이 아닌, **Hansuk/Muse가 직접 전달한 단일 숫자 사실과 독립 보도 사실의 개인 보존**을 분리. 1단계 7종 운영 경로 없음 및 VIX 기존 FRED 파일의 권리 미확정/중복 수집 금지는 그대로 유지. 최신 카드에 해당 전달/보도 사실을 표시하되 원천 시계열/패리티는 미확정 그대로. 숫자값 자체는 개인 DB에만 저장(공개/공유 확대 없음).
+
+| 항목 | 보존/연결 분류 | 남은 확인 |
+|---|---|---|
+| NQ 선물 | Muse 12/24 전달값 + Yahoo NQ=F 12/24 일별 이력 단일 비교값; eSignal NQ #F old settle과 전달값 일치 확인 | Yahoo 일별 종가와 전달값 불일치(정산/계약월 및 roll), 데이터 혼합 금지 |
+| HY OAS | 12/23 Muse 제공 FRED ICE 단일 사실 | ICE/FRED 직접 원표 자동 이력·전체 기간 불가 |
+| VIX | 12/24 InsiderFinance 단일 시장 보도 종가 및 동일 Yahoo ^VIX 공개 검색 사실; 개인 보관, 카드 20/30 참고선 유지 | FRED 기존 9636 records 권리 플래그 불변. 해당 파일·직접 원천 과거 시계열 미연결 |
+| CTA | 12/21 GS 모델, 12/22 [Elebank](https://news.platform.elebank.com/en/post/1007982693/s-p-narrowly-holds-above-key-trigger-price-by-16) 보도, 12/23 JST [조건별 비교 보도](https://daytrading.monster/24hfeed/spx_gamma-x-1v1d3kh), 상승/횡보/하락 1주 시나리오 각각 보존 | 실제 일별 순매수 자료 아님, 합산/실적 누적·대상 기간 변경 금지 |
+| SOX forward PE | Muse 12/25 전달 반올림 단일 사실, 원천 링크 | 동일 원천 판본/NTM/FY1 확인 및 직접 시계열 권리 미확정; 원표 추출/재차트 없음 |
+| S&P500 성장·마진 | 12/18 FactSet 기반 12/20 SignalFresco 기사 제목의 CY2027 매출 성장 및 순이익률 전망 두 숫자 | 분기 이익 성장/실적 아님. 공식 정기 실적·전망 이력과 구별 |
+| NDX 성장·마진 | 사용자 제공 CY2027 이익 성장 전망 단일 사실, ChartRow 링크, 12/28 전달/보관일 별도 | ChartRow 페이지는 12/24 TTM 공시 실제. 전망 원천 기준일과 순이익률 미확인(null); 데이터 합성 금지 |
+
+12/28 07:21 KST 부근 새 개인 연구 문서 7개, 단일 기존 owner exact anchor 3문서/동일 owner 1, 대상 후보 0, 기존 RLS+FORCE RLS true. 한 SQL statement append 7개, 별도 readback exact payload/revision 7/7, owner 1; 기존 내용 수정 및 권한/공유 확대 0. 날짜가 확인된 6개 보도/전망 판과 미확인 NDX 전달 노트를 구별. 판본·출처·기준일/발표일/보관시각·대상연도·추정/보도 종류·결측을 보존. 사용자 실제 로그인/실기기/나란히 대조 미실시. [새 단일 사실 정책](../src/market/phase15-tracker-fact-policy.mjs)·[정확 receipt](../src/market/phase15-tracker-fact-receipts.mjs)·[개인 projection](../src/market/phase15-tracker-facts.mjs).

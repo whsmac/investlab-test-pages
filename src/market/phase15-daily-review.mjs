@@ -1,3 +1,4 @@
+import {TRACKER_FACT_RECEIPTS} from './phase15-tracker-fact-receipts.mjs';
 import {VIX_SCOPE_REVIEW_ON} from './phase15-vix-policy.mjs';
 import {BOK_MEMORY_SOURCE} from './phase15-bok-memory-policy.mjs';
 import {INDICATORS} from './phase15-registry.mjs';
@@ -27,7 +28,7 @@ const legacyGroups=Object.freeze({
 const legacyReuse=new Set(['market-indices','market-trends','portfolio-fx','existing-board-h6']);
 const legacyWeb=['nasdaq100_futures','dow','nasdaq','sox','hy_spread','cdx_ig','cdx_hy','cnn_fear_greed','margin_debt','retail_buying','algo_buying','pension_buying','institutional_buying','btc_etf','sp500_forward_pe','sox_forward_pe','sp500_growth_margin','nasdaq100_growth_margin','dram_price','nand_price','hbm_price','gpu_price'];
 const legacyModes=new Map([...Object.entries(legacyGroups).flatMap(([route,ids])=>ids.map(id=>[id,{mode:legacyReuse.has(route)?'reuse':'recurring',route}])),...legacyWeb.map(id=>[id,{mode:'web-review',route:null}]),['vix',{mode:'offline',route:null}]]);
-const receipts=[...OFFICIAL_GAP_KEYS,...RECURRING_RECEIPTS,...CURATED_REPORT_RECEIPTS];
+const receipts=[...OFFICIAL_GAP_KEYS,...RECURRING_RECEIPTS,...CURATED_REPORT_RECEIPTS,...TRACKER_FACT_RECEIPTS.filter(r=>r.last!==null)];
 const noEvidence=new Set(['offline-only','not-checked']);
 export const DAILY_ATTENTION_OUTCOMES=Object.freeze(['failed','rights-hold','definition-hold','no-report','not-checked']);
 const fields=['id','outcome','observedOn','sourceUrl','receiptKey'];
@@ -43,7 +44,7 @@ export function validateDailyRun(run,{manifest=receipts}={}){
   const w=v2?e:legacyModes.get(e.id),o=e.outcome;
   check(validMode(e.id,w.mode,w.route,run.checkedOn)&&(w.mode==='offline'?o==='offline-only':o!=='offline-only'));
   // A rights review is not a source route. Historical offline records remain unchanged.
-  if(e.id==='vix'&&w.mode==='web-review')check(['rights-hold','definition-hold','failed','not-checked'].includes(o));
+  if(e.id==='vix'&&w.mode==='web-review')check(['rights-hold','definition-hold','failed','not-checked','new-observation','unchanged'].includes(o));
   if(noEvidence.has(o)){check(e.observedOn===null&&e.sourceUrl===null&&e.receiptKey===null);continue;}
   if(o==='new-observation'){
    const m=manifest.filter(r=>r.id===e.id&&r.key===e.receiptKey);
@@ -53,7 +54,7 @@ export function validateDailyRun(run,{manifest=receipts}={}){
    if(o==='existing-reused')check(w.mode==='reuse'&&e.observedOn!==null);
    if(['no-report','rights-hold','definition-hold'].includes(o))check(w.mode==='web-review'&&e.observedOn===null);
    if(['not-due','failed'].includes(o))check(e.observedOn===null);
-   if(o==='unchanged')check(e.observedOn!==null);
+   if(o==='unchanged'){check(e.observedOn!==null);if(e.id==='vix')check(manifest.some(r=>r.id==='vix'&&r.trackerFact===true&&r.last===e.observedOn&&r.url===e.sourceUrl&&Date.parse(r.collectedAt)<=Date.parse(run.completedAt)));}
   }
  }
  return run;

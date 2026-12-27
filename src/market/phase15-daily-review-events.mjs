@@ -3681,5 +3681,435 @@ export const DAILY_REVIEW_LOG=Object.freeze([
       "route": null
     }
   ]
+},
+{
+  "schemaVersion": 2,
+  "checkedOn": "2026-12-28",
+  "completedAt": "2026-12-27T22:23:06.504Z",
+  "items": [
+    {
+      "id": "on_rrp",
+      "outcome": "not-checked",
+      "observedOn": null,
+      "sourceUrl": null,
+      "receiptKey": null,
+      "mode": "recurring",
+      "route": "nyfed-overnight-ops"
+    },
+    {
+      "id": "srf",
+      "outcome": "not-checked",
+      "observedOn": null,
+      "sourceUrl": null,
+      "receiptKey": null,
+      "mode": "recurring",
+      "route": "nyfed-overnight-ops"
+    },
+    {
+      "id": "sofr",
+      "outcome": "not-checked",
+      "observedOn": null,
+      "sourceUrl": null,
+      "receiptKey": null,
+      "mode": "recurring",
+      "route": "nyfed-sofr"
+    },
+    {
+      "id": "fed_assets",
+      "outcome": "not-checked",
+      "observedOn": null,
+      "sourceUrl": null,
+      "receiptKey": null,
+      "mode": "recurring",
+      "route": "h41"
+    },
+    {
+      "id": "fed_treasuries",
+      "outcome": "not-checked",
+      "observedOn": null,
+      "sourceUrl": null,
+      "receiptKey": null,
+      "mode": "recurring",
+      "route": "h41"
+    },
+    {
+      "id": "bank_reserves",
+      "outcome": "not-checked",
+      "observedOn": null,
+      "sourceUrl": null,
+      "receiptKey": null,
+      "mode": "recurring",
+      "route": "h41"
+    },
+    {
+      "id": "tga",
+      "outcome": "not-checked",
+      "observedOn": null,
+      "sourceUrl": null,
+      "receiptKey": null,
+      "mode": "recurring",
+      "route": "h41"
+    },
+    {
+      "id": "fed_target_range",
+      "outcome": "not-checked",
+      "observedOn": null,
+      "sourceUrl": null,
+      "receiptKey": null,
+      "mode": "recurring",
+      "route": "fomc"
+    },
+    {
+      "id": "m2",
+      "outcome": "not-checked",
+      "observedOn": null,
+      "sourceUrl": null,
+      "receiptKey": null,
+      "mode": "reuse",
+      "route": "existing-board-h6"
+    },
+    {
+      "id": "us2y",
+      "outcome": "not-checked",
+      "observedOn": null,
+      "sourceUrl": null,
+      "receiptKey": null,
+      "mode": "recurring",
+      "route": "treasury"
+    },
+    {
+      "id": "us10y",
+      "outcome": "not-checked",
+      "observedOn": null,
+      "sourceUrl": null,
+      "receiptKey": null,
+      "mode": "reuse",
+      "route": "market-trends"
+    },
+    {
+      "id": "usdkrw",
+      "outcome": "not-checked",
+      "observedOn": null,
+      "sourceUrl": null,
+      "receiptKey": null,
+      "mode": "reuse",
+      "route": "portfolio-fx"
+    },
+    {
+      "id": "wti",
+      "outcome": "not-checked",
+      "observedOn": null,
+      "sourceUrl": null,
+      "receiptKey": null,
+      "mode": "reuse",
+      "route": "market-trends"
+    },
+    {
+      "id": "btc",
+      "outcome": "not-checked",
+      "observedOn": null,
+      "sourceUrl": null,
+      "receiptKey": null,
+      "mode": "recurring",
+      "route": "coinmetrics-btc"
+    },
+    {
+      "id": "nasdaq100_futures",
+      "outcome": "new-observation",
+      "observedOn": "2026-12-24",
+      "sourceUrl": "https://finance.yahoo.com/quote/NQ%3DF/history/?p=NQ%3DF",
+      "receiptKey": "phase15_tracker_fact_nasdaq100_futures_20261228_2bde41b70c10ed8d",
+      "mode": "web-review",
+      "route": null
+    },
+    {
+      "id": "sp500",
+      "outcome": "not-checked",
+      "observedOn": null,
+      "sourceUrl": null,
+      "receiptKey": null,
+      "mode": "reuse",
+      "route": "market-indices"
+    },
+    {
+      "id": "dow",
+      "outcome": "not-checked",
+      "observedOn": null,
+      "sourceUrl": null,
+      "receiptKey": null,
+      "mode": "web-review",
+      "route": null
+    },
+    {
+      "id": "nasdaq",
+      "outcome": "not-checked",
+      "observedOn": null,
+      "sourceUrl": null,
+      "receiptKey": null,
+      "mode": "web-review",
+      "route": null
+    },
+    {
+      "id": "nasdaq100",
+      "outcome": "not-checked",
+      "observedOn": null,
+      "sourceUrl": null,
+      "receiptKey": null,
+      "mode": "reuse",
+      "route": "market-indices"
+    },
+    {
+      "id": "sox",
+      "outcome": "not-checked",
+      "observedOn": null,
+      "sourceUrl": null,
+      "receiptKey": null,
+      "mode": "web-review",
+      "route": null
+    },
+    {
+      "id": "hy_spread",
+      "outcome": "new-observation",
+      "observedOn": "2026-12-23",
+      "sourceUrl": "https://fred.stlouisfed.org/series/BAMLH0A0HYM2",
+      "receiptKey": "phase15_tracker_fact_hy_spread_20261228_7b71537077014864",
+      "mode": "web-review",
+      "route": null
+    },
+    {
+      "id": "cdx_ig",
+      "outcome": "not-checked",
+      "observedOn": null,
+      "sourceUrl": null,
+      "receiptKey": null,
+      "mode": "web-review",
+      "route": null
+    },
+    {
+      "id": "cdx_hy",
+      "outcome": "not-checked",
+      "observedOn": null,
+      "sourceUrl": null,
+      "receiptKey": null,
+      "mode": "web-review",
+      "route": null
+    },
+    {
+      "id": "vix",
+      "outcome": "new-observation",
+      "observedOn": "2026-12-24",
+      "sourceUrl": "https://www.insiderfinance.io/stock-market-today",
+      "receiptKey": "phase15_tracker_fact_vix_20261228_87e8c3b5553d41ff",
+      "mode": "web-review",
+      "route": null
+    },
+    {
+      "id": "cnn_fear_greed",
+      "outcome": "not-checked",
+      "observedOn": null,
+      "sourceUrl": null,
+      "receiptKey": null,
+      "mode": "web-review",
+      "route": null
+    },
+    {
+      "id": "fear_greed",
+      "outcome": "not-checked",
+      "observedOn": null,
+      "sourceUrl": null,
+      "receiptKey": null,
+      "mode": "recurring",
+      "route": "crypto-fng"
+    },
+    {
+      "id": "margin_debt",
+      "outcome": "not-checked",
+      "observedOn": null,
+      "sourceUrl": null,
+      "receiptKey": null,
+      "mode": "recurring",
+      "route": "z1-margin"
+    },
+    {
+      "id": "retail_buying",
+      "outcome": "not-checked",
+      "observedOn": null,
+      "sourceUrl": null,
+      "receiptKey": null,
+      "mode": "recurring",
+      "route": "z1-margin"
+    },
+    {
+      "id": "algo_buying",
+      "outcome": "new-observation",
+      "observedOn": "2026-12-21",
+      "sourceUrl": "https://news.platform.elebank.com/en/post/1007982693/s-p-narrowly-holds-above-key-trigger-price-by-16",
+      "receiptKey": "phase15_tracker_fact_algo_buying_20261228_8d23461d5be66240",
+      "mode": "web-review",
+      "route": null
+    },
+    {
+      "id": "pension_buying",
+      "outcome": "not-checked",
+      "observedOn": null,
+      "sourceUrl": null,
+      "receiptKey": null,
+      "mode": "recurring",
+      "route": "z1-margin"
+    },
+    {
+      "id": "institutional_buying",
+      "outcome": "not-checked",
+      "observedOn": null,
+      "sourceUrl": null,
+      "receiptKey": null,
+      "mode": "recurring",
+      "route": "z1-margin"
+    },
+    {
+      "id": "btc_etf",
+      "outcome": "not-checked",
+      "observedOn": null,
+      "sourceUrl": null,
+      "receiptKey": null,
+      "mode": "web-review",
+      "route": null
+    },
+    {
+      "id": "sp500_forward_pe",
+      "outcome": "not-checked",
+      "observedOn": null,
+      "sourceUrl": null,
+      "receiptKey": null,
+      "mode": "web-review",
+      "route": null
+    },
+    {
+      "id": "nasdaq100_forward_pe",
+      "outcome": "not-checked",
+      "observedOn": null,
+      "sourceUrl": null,
+      "receiptKey": null,
+      "mode": "recurring",
+      "route": "dollarliquidity-ndx-pe"
+    },
+    {
+      "id": "sox_forward_pe",
+      "outcome": "new-observation",
+      "observedOn": "2026-12-25",
+      "sourceUrl": "https://dollarliquidity.com/en/valuation/semiconductor-forward-pe",
+      "receiptKey": "phase15_tracker_fact_sox_forward_pe_20261228_df5a8b3eea69a3fd",
+      "mode": "web-review",
+      "route": null
+    },
+    {
+      "id": "sp500_growth_margin",
+      "outcome": "new-observation",
+      "observedOn": "2026-12-18",
+      "sourceUrl": "https://signalfresco.com/charts/sp500-revenue-and-margins-in-2027-record-16-4-pct-net-margin-on-9-9-pct-growth/",
+      "receiptKey": "phase15_tracker_fact_sp500_growth_margin_20261228_5c61d379f0b613ce",
+      "mode": "web-review",
+      "route": null
+    },
+    {
+      "id": "nasdaq100_growth_margin",
+      "outcome": "definition-hold",
+      "observedOn": null,
+      "sourceUrl": "https://chartrow.com/nasdaq-100/earnings",
+      "receiptKey": null,
+      "mode": "web-review",
+      "route": null
+    },
+    {
+      "id": "cpi_headline",
+      "outcome": "not-checked",
+      "observedOn": null,
+      "sourceUrl": null,
+      "receiptKey": null,
+      "mode": "recurring",
+      "route": "cpi"
+    },
+    {
+      "id": "cpi_core",
+      "outcome": "not-checked",
+      "observedOn": null,
+      "sourceUrl": null,
+      "receiptKey": null,
+      "mode": "recurring",
+      "route": "cpi"
+    },
+    {
+      "id": "ppi_headline",
+      "outcome": "not-checked",
+      "observedOn": null,
+      "sourceUrl": null,
+      "receiptKey": null,
+      "mode": "recurring",
+      "route": "ppi"
+    },
+    {
+      "id": "ppi_core",
+      "outcome": "not-checked",
+      "observedOn": null,
+      "sourceUrl": null,
+      "receiptKey": null,
+      "mode": "recurring",
+      "route": "ppi"
+    },
+    {
+      "id": "pce_headline",
+      "outcome": "not-checked",
+      "observedOn": null,
+      "sourceUrl": null,
+      "receiptKey": null,
+      "mode": "recurring",
+      "route": "pce"
+    },
+    {
+      "id": "pce_core",
+      "outcome": "not-checked",
+      "observedOn": null,
+      "sourceUrl": null,
+      "receiptKey": null,
+      "mode": "recurring",
+      "route": "pce"
+    },
+    {
+      "id": "dram_price",
+      "outcome": "not-checked",
+      "observedOn": null,
+      "sourceUrl": null,
+      "receiptKey": null,
+      "mode": "recurring",
+      "route": "bok-memory-ppi"
+    },
+    {
+      "id": "nand_price",
+      "outcome": "not-checked",
+      "observedOn": null,
+      "sourceUrl": null,
+      "receiptKey": null,
+      "mode": "recurring",
+      "route": "bok-memory-ppi"
+    },
+    {
+      "id": "hbm_price",
+      "outcome": "not-checked",
+      "observedOn": null,
+      "sourceUrl": null,
+      "receiptKey": null,
+      "mode": "web-review",
+      "route": null
+    },
+    {
+      "id": "gpu_price",
+      "outcome": "not-checked",
+      "observedOn": null,
+      "sourceUrl": null,
+      "receiptKey": null,
+      "mode": "web-review",
+      "route": null
+    }
+  ]
 }
 ]);

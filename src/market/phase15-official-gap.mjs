@@ -1,3 +1,5 @@
+import {TRACKER_FACT_RECEIPTS} from './phase15-tracker-fact-receipts.mjs';
+import {projectTrackerFact} from './phase15-tracker-facts.mjs';
 import {h41MissingDec23Detail} from './phase15-h41-calendar.mjs';
 import {BOK_MEMORY_GROUP,BOK_MEMORY_SOURCE,BOK_MEMORY_RIGHTS,BOK_MEMORY_PROVIDER,BOK_MEMORY_TABLE,BOK_MEMORY_SERIES,BOK_MEMORY_FIELDS,BOK_MEMORY_ALTERNATIVE,BOK_MEMORY_NOTICE,validBokMemoryRow,bokMonthOrdinal} from './phase15-bok-memory-policy.mjs';
 import {Z1_FLOWS,Z1_FLOW_UNIT,Z1_FLOW_DISPLAY_UNIT,validZ1FlowRow,quarterStart} from './phase15-z1-flow-policy.mjs';
@@ -16,7 +18,7 @@ import {REPO_SERIES,REPO_SOURCE,REPO_RIGHTS,repoNotice,REPO_FIELDS,REPO_ALTERNAT
 import {SOFR_SERIES,SOFR_SOURCE,SOFR_RIGHTS,SOFR_NOTICE,sofrSourceWindow,validSofrRow} from './phase15-nyfed-sofr-policy.mjs';
 import {validDay} from './phase15-model.mjs';
 export {OFFICIAL_GAP_IDS};
-export const RECURRING_PRIVATE_IDS=Object.freeze([...new Set([...OFFICIAL_GAP_IDS,...RECURRING_RECEIPTS.map(r=>r.id),...CURATED_REPORT_RECEIPTS.map(r=>r.id)])]);
+export const RECURRING_PRIVATE_IDS=Object.freeze([...new Set([...OFFICIAL_GAP_IDS,...RECURRING_RECEIPTS.map(r=>r.id),...CURATED_REPORT_RECEIPTS.map(r=>r.id),...TRACKER_FACT_RECEIPTS.map(r=>r.id)])]);
 export const ALL_PRIVATE_IDS=Object.freeze(['m2',...RECURRING_PRIVATE_IDS]);
 export const BLS_NOTICE='BLS.gov cannot vouch for the data or analyses derived from these data after the data have been retrieved from BLS.gov.';
 const check=v=>{if(!v)throw Error('1회 보강 보관판 범위·원천·무결성 확인 실패');};
@@ -34,6 +36,7 @@ async function digest(rows){
  return Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('');
 }
 export async function projectOfficialGap(id,docs,{ownerId,today=new Date(),base=null,publicPolicy=null,manifest=OFFICIAL_GAP_KEYS,curatedFollowups=undefined}={}){
+ if(manifest.some(k=>k.id===id&&k.trackerFact))return projectTrackerFact(id,docs,{ownerId,today,manifest});
  const baselineReport=curatedReport(id,null,curatedFollowups);
  if(baselineReport){
   const keys=manifest.filter(k=>k.id===id);check(keys.length&&docs.length===keys.length&&new Set(keys.map(k=>k.key)).size===keys.length&&typeof ownerId==='string'&&ownerId&&today instanceof Date&&byId.get(id)?.collectionHold&&byId.get(id).kind!=='multi'&&(byId.get(id).kind!=='flow'||baselineReport.flowBasis)&&!['vix','vxn'].includes(id));

@@ -1,3 +1,4 @@
+import {TRACKER_FACT_RECEIPTS} from './phase15-tracker-fact-receipts.mjs';
 import {CURATED_REPORT_RECEIPTS} from './phase15-curated-report-receipts.mjs';
 // Read-only projection of exact, already stored, owner-scoped research_reference documents.
 // Source shape from phase2-private-source-snapshot.mjs @7f086949. No fresh collection,
@@ -125,7 +126,7 @@ export async function readPrivateArchive(client,{isCurrent=()=>true,consent=fals
   }catch{check(isCurrent());failed.push(id);}
  }
  if(includeOfficial)for(const id of RECURRING_PRIVATE_IDS){
-  check(isCurrent());const manifest=[...OFFICIAL_GAP_KEYS,...RECURRING_RECEIPTS,...CURATED_REPORT_RECEIPTS].filter(k=>k.id===id);
+  check(isCurrent());const manifest=[...OFFICIAL_GAP_KEYS,...RECURRING_RECEIPTS,...CURATED_REPORT_RECEIPTS,...TRACKER_FACT_RECEIPTS].filter(k=>k.id===id);
   try{
    const item=await readOfficialReceiptArchive(client,id,{ownerId:owner,today,isCurrent,base:items.get(id),publicPolicy,manifest});check(isCurrent());items.set(id,item);
    const failedIndex=failed.indexOf(id);if(failedIndex>=0)failed.splice(failedIndex,1);

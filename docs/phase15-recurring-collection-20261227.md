@@ -194,3 +194,7 @@ irates.today/cds_series.json 602 날짜 키 및 metadata 3종 실제 구조, 각
 ## B90 · 2026-12-28 최우선 VIX 범위 정정 및 기존 수집 우선 확인
 
 Hansuk 최신 지시로 VIX 사용자 오프라인 제한 해제(온라인 개인 연구 승인, 공유 확대 없음); VXN은 오프라인 유지. 기존 1단계 운영 source/ticker/기간/필드 및 TEST 메타데이터 [재사용 대조 결과](./phase15-phase1-reuse-inventory-20261228.md) 참조. ^VIX와 NQ=F 모두 기존 1단계 정기 출처에 없음; 별도 VIXCLS 기존 파일 9636 record NOT_CLEARED, 재수집 금지. Yahoo 사전 허가 없는 자동 접근, Cboe 전자 저장/표시 조건, FRED 저장·DB 편입 조건 미해결. VIX는 새 일정에서 web-review/route null, 실제 이용조건 확인 시 rights-hold, 정의 미확인·실패·미점검은 각 대응 상태. 권리 있는 단일 원천 확인 전 신규 값/DB·차트/성공 receipt 금지. 이전 12/27 9개 V2/V1 판의 offline-only 불변. 현재 47개 worklist = 6 reuse + 24 recurring + 17 web-review, offline 0(범위 밖 VXN 제외). 이는 47개 실제 수집 또는 47개 성공이 아니라 점검 계획. 기존 40/47 연결·7 미연결·17 직접 정기 원천 보류. 07:30 첫 실행은 강제 실행/별도 일정 추가 없이 기존 1개 예약으로 수행.
+
+## B92 · 2026-12-28 단일 사실 저장 및 07:30 실행 중복 방지 (최신)
+
+7개 별도 최초 개인 보관판 exact readback 완료; 기준일 확인 6개, NDX 원천 기준일 미확인 전망 메모 1개. [receipt](../src/market/phase15-tracker-fact-receipts.mjs), [정의·출처](../src/market/phase15-tracker-fact-policy.mjs). 기존 40개 및 새 7개 보존판을 재수집/재저장하지 않는다. VIX Yahoo 일별 공개 결과와 독립 시장 보도 12/24 동일 단일 종가 확인; 보관판 권리 없는 자동 원표 수집/역사 자료 생성과 구분. VIX 이번 실제 같은 판/날짜 확인되면 기존 receipt와 URL로 unchanged, 미확인/권리/정의 문제는 대응 상태. 12/28 07:23 수동 일일판(6 dated +1 definition-hold +40 not-checked)은 07:30 이전 실행, 예약 저장 성공으로 세지 않음. NDX 전달값은 실제 기준일 미상, 12/28 저장일을 기준일로 바꾸지 말 것. CTA 시나리오 및 두 성장·마진 전망은 실적값과 분리. 새 실제 개별 보도 사실/정의 확인 시 별개 보존판 개발·검증 필요; 동일 원천/동일 기준일/정의 중복 추가 금지. 현재 47/47 카드에 데이터 또는 전달 노트 연결, 46/47 기준일 확인, 17 직접 정기 원천 보류, 59/59 등록, 실제 수용 0/59. 예약 일정 그대로.

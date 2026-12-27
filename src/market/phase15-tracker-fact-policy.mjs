@@ -1,0 +1,16 @@
+// Limited to individually supplied or independently reported numeric facts, not a feed,
+// licensed table reconstruction, vendor entitlement, or permission to redistribute.
+// Numeric values are stored only in the existing owner-scoped private research archive.
+const spec=(source,sourceUrl,asOf,publishedOn,kind,fields,note,extra={})=>Object.freeze({source,sourceUrl,asOf,publishedOn,kind,fields:Object.freeze(fields.map(Object.freeze)),note,...extra});
+const f=(key,label,unit)=>({key,label,unit});
+export const TRACKER_FACT_SPECS=Object.freeze({
+ nasdaq100_futures:spec('Muse 전달 · Yahoo Finance NQ=F / eSignal 대조','https://finance.yahoo.com/quote/NQ%3DF/history/?p=NQ%3DF','2026-12-24',null,'user-reported',[f('value','트래커 전달값','포인트'),f('comparison','Yahoo 일별 이력 비교값','포인트')],'Muse 제공 NQ=F 값과 Yahoo 일별 close 불일치; eSignal NQ #F의 old settlement 표기와 일치. 동일 종가/계약월로 합성 금지.',{scalar:true,unit:'포인트',comparisonUrl:'https://quotes.esignal.com/esignalprod/quote.action?symbol=NQ+%23F&types=future'}),
+ hy_spread:spec('Muse 전달 · ICE BofA OAS via FRED','https://fred.stlouisfed.org/series/BAMLH0A0HYM2','2026-12-23',null,'user-reported',[f('value','미국 HY OAS','%')],'사용자가 전달한 날짜·단일 숫자 사실 보존. ICE 원표의 자동 수집·저장 허용 또는 전체 이력 확보를 뜻하지 않음.',{scalar:true,unit:'%'}),
+ vix:spec('InsiderFinance 독립 시장 보도 · Yahoo Finance ^VIX 대조','https://www.insiderfinance.io/stock-market-today','2026-12-24',null,'reported-close',[f('value','VIX 종가','포인트')],'12/24 미국장 종가 보도와 Yahoo 공개 화면의 동일 숫자 확인. 단일 보도 사실이며 Cboe/FRED 기존 보존본 또는 직접 원천 시계열 이용권 변경 없음.',{scalar:true,unit:'포인트',comparisonUrl:'https://finance.yahoo.com/quote/%5EVIX/history/?frequency=1d'}),
+ algo_buying:spec('Goldman Sachs CTA 모델 · Elebank/WallStreetCN 보도','https://news.platform.elebank.com/en/post/1007982693/s-p-narrowly-holds-above-key-trigger-price-by-16','2026-12-21','2026-12-22','scenario',[f('up','향후 1주 상승 시','USD 십억'),f('flat','향후 1주 횡보 시','USD 십억'),f('down','향후 1주 하락 시 (반올림 보도)','USD 십억')],'조건부 예상 미국 주식 매수 규모. 시나리오 합산·실제 순매수·일일 누적 금지. 원 보도 12/22, 비교 보도는 12/23 JST.',{comparisonUrl:'https://daytrading.monster/24hfeed/spx_gamma-x-1v1d3kh'}),
+ sox_forward_pe:spec('Muse 전달 · DollarLiquidity SOX valuation','https://dollarliquidity.com/en/valuation/semiconductor-forward-pe','2026-12-25',null,'user-reported',[f('value','트래커 전달 선행 P/E','배')],'사용자가 전달한 특정 날짜의 반올림 숫자 보존. 직접 원표와 동일 판본·NTM/FY 기준 미대조; 라이선스 시계열 추출/재차트 없음.',{scalar:true,unit:'배'}),
+ sp500_growth_margin:spec('SignalFresco 보도 · FactSet 컨센서스','https://signalfresco.com/charts/sp500-revenue-and-margins-in-2027-record-16-4-pct-net-margin-on-9-9-pct-growth/','2026-12-18','2026-12-20','forecast',[f('growth','2027 매출 성장 전망','%'),f('margin','2027 순이익률 전망','%')],'CY2027 연간 전망. 12/18 추정 근거·12/20 기사; 이익 성장률/분기 실제 실적 아님. 기사 제목의 단일 숫자 사실만.',{target:'CY2027'}),
+ nasdaq100_growth_margin:spec('Muse 전달 · ChartRow 링크(전망 미확인)','https://chartrow.com/nasdaq-100/earnings',null,null,'user-forecast',[f('growth','2027 이익 성장 전망 (전달값)','%'),f('margin','2027 순이익률','%')],'전달받은 전망 수치만 보존. ChartRow 화면은 12/24 TTM 실제 공시 실적이며 전달된 CY2027 전망을 독립 확인하지 못함. 기준일 및 마진 미확인; 전달일 12/28을 원천 기준일로 사용하지 않음.',{target:'CY2027'})
+});
+export const TRACKER_FACT_APPROVAL='HANSUK_PHASE15_INDIVIDUAL_FACT_20261228';
+export const TRACKER_FACT_FORMAT='INVESTLAB_PHASE15_TRACKER_FACT_V1';

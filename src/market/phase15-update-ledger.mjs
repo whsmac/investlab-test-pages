@@ -1,3 +1,4 @@
+import {isVerifiedTrackerFact} from './phase15-tracker-facts.mjs';
 import {VIX_HOLD_REASON} from './phase15-vix-policy.mjs';
 import {dailyReviewView,DAILY_ATTENTION_OUTCOMES} from './phase15-daily-review.mjs';
 import {boardBriefCollectionView} from './phase15-board-briefing-status.mjs';
@@ -34,6 +35,7 @@ function statusFor(def,item,options){
  const future=!!asOf&&asOf>knownAt.slice(0,precision==='month'?7:10);
  const base={id:def.id,label:def.label,category:'indicator',readStatus:item?.status||'미연결',detail:item?.detail||'자료 확인 대기',asOf,version:label(item?.version),collectedAt:atOrBefore(item?.collectedAt,knownAt),sourcePublishedOn:validDay(item?.sourcePublishedOn)&&item.sourcePublishedOn<=knownAt.slice(0,10)?item.sourcePublishedOn:null,collectionPlan:collectionPlan(def.id),sourceReportGeneratedOn:!!asOf&&['market-trends','market-indices'].includes(item?.binding?.route)&&validDay(item?.sourceReportGeneratedOn)&&item.sourceReportGeneratedOn>=asOf&&item.sourceReportGeneratedOn<=knownAt.slice(0,10)?item.sourceReportGeneratedOn:null,hold,...collectionDefaults};
  if(future&&!restricted(def.id))return collectionFields({...base,readStatus:'보류',detail:'조회 기준 이후 관측일 · 판본 표시 보류',asOf:null,version:null,collectedAt:null,sourcePublishedOn:null,sourceReportGeneratedOn:null},options);
+ if(isVerifiedTrackerFact(item)&&atOrBefore(item.collectedAt,knownAt))return {...base,collectionStatus:'개별 전달/보도 사실 보관 · 정기 시계열 별도',lastSuccessAt:atOrBefore(item.lastSuccessAt,knownAt)};
  if(restricted(def.id))return {...base,readStatus:'보류',detail:def.id==='vix'?VIX_HOLD_REASON:'개인·비상업·오프라인 연구 한정',asOf:null,version:null,collectedAt:null,sourcePublishedOn:null,sourceReportGeneratedOn:null,collectionStatus:def.id==='vix'?'이용조건 보류':'온라인 수집 제외'};
  if(hold)return item?.private&&item?.estimated&&item.rows?.length?{...base,collectionStatus:'개별 보도값 보관 · 자동수집 보류',lastSuccessAt:atOrBefore(item.lastSuccessAt,knownAt)}:base; // A blocked route cannot be promoted by stray events.
  // Actual committed per-series receipt/event metadata is distinct from private value access.
