@@ -30,8 +30,8 @@ const reasons=Object.freeze({
  'missing-data':'원천 누락'
 });
 const safeReason=x=>Object.hasOwn(reasons,x)?reasons[x]:'기록된 사유 상세 미확인';
-function h41NotDueEvidence(e){return e.group==='h41'&&e.status==='not-due'&&e.reason==='official-calendar-rescheduled'&&e.sourceUrl===H41_CALENDAR_SOURCE&&e.releaseId===H41_RESCHEDULE.actualScheduled&&e.supersedesReleaseId===H41_RESCHEDULE.original&&e.scheduledAt===H41_RESCHEDULE.scheduledAt&&utc(e.at)&&when(e.at)<when(e.scheduledAt)&&e.checkedOn==='2026-12-27'&&!Object.hasOwn(e,'itemId')&&!Object.hasOwn(e,'variant');}
-function officialUrl(group,source){
+export function h41NotDueEvidence(e){return e.group==='h41'&&e.status==='not-due'&&e.reason==='official-calendar-rescheduled'&&e.sourceUrl===H41_CALENDAR_SOURCE&&e.releaseId===H41_RESCHEDULE.actualScheduled&&e.supersedesReleaseId===H41_RESCHEDULE.original&&e.scheduledAt===H41_RESCHEDULE.scheduledAt&&utc(e.at)&&when(e.at)<when(e.scheduledAt)&&e.checkedOn==='2026-12-27'&&!Object.hasOwn(e,'itemId')&&!Object.hasOwn(e,'variant');}
+export function officialUrl(group,source){
  if(typeof source!=='string')return false;
  if(group===BOK_MEMORY_GROUP)return source===BOK_MEMORY_SOURCE;
  if(group===Z1_MARGIN_GROUP)return source===Z1_MARGIN_SOURCE;
@@ -53,10 +53,23 @@ const newer=(a,b)=>!a||when(b)>when(a)?b:a;
 // Batch 35 recorded 18 exact readbacks on this KST date (not an unattended run).
 // Do not infer an intra-day readback time from the source's collection timestamp.
 const ONE_TIME_READBACK_DAY='2026-12-27';
-function hasOneTimeBaseline(id,variant,spec,route){
- return OFFICIAL_GAP_KEYS.some(r=>r.id===id&&r.variant===variant&&r.series===spec.series[variant]&&
+export function verifiedOneTimeReceipts(id,variant,{knownAt,receipts=OFFICIAL_GAP_KEYS}={}){
+ const plan=collectionPlan(id),spec=OFFICIAL_RECURRING[id];
+ if(plan.state!=='recurring'||!utc(knownAt)||kst(knownAt)<=ONE_TIME_READBACK_DAY||!Object.hasOwn(spec.series,variant))return [];
+ return receipts.filter(r=>r?.id===id&&r.variant===variant&&r.series===spec.series[variant]&&
   hex(r.sha)&&hex(r.rowsSha)&&r.key==='phase15_gap_'+ONE_TIME_READBACK_DAY.replaceAll('-','')+'_'+id+'_'+variant+'_'+r.rowsSha.slice(0,16)&&
-  officialUrl(route,r.url)&&Number.isInteger(r.count)&&r.count>0&&Number.isInteger(r.missing)&&r.missing>=0&&r.missing<=r.count);
+  officialUrl(plan.route,r.url)&&Number.isInteger(r.count)&&r.count>0&&Number.isInteger(r.missing)&&r.missing>=0&&r.missing<=r.count);
+}
+function hasOneTimeBaseline(id,variant,knownAt){
+ return verifiedOneTimeReceipts(id,variant,{knownAt}).length>0;
+}
+export function verifiedRecurringReceipts(id,{knownAt,receipts=RECURRING_RECEIPTS}={}){
+ const plan=collectionPlan(id);
+ if(plan.state!=='recurring'||!utc(knownAt))return [];
+ const spec=OFFICIAL_RECURRING[id],variants=Object.keys(spec.series);
+ return receipts.filter(r=>r?.id===id&&r.recurring===true&&variants.includes(r.variant)&&r.series===spec.series[r.variant]&&
+  utc(r.collectedAt)&&when(r.collectedAt)<=when(knownAt)&&r.retrievedOn===kst(r.collectedAt)&&releaseId(r.releaseId)&&officialUrl(plan.route,r.url)&&
+  hex(r.sha)&&hex(r.rowsSha)&&r.key==='phase15_rec_'+id+'_'+r.variant+'_'+r.retrievedOn.replaceAll('-','')+'_'+r.rowsSha.slice(0,16)&&Number.isInteger(r.count)&&r.count>0&&Number.isInteger(r.missing)&&r.missing>=0&&r.missing<=r.count);
 }
 export function recurringStatusView(id,{knownAt,events=RECURRING_EVENTS,receipts=RECURRING_RECEIPTS,privateSuccessAt=null}={}){
  const plan=collectionPlan(id);
@@ -64,9 +77,7 @@ export function recurringStatusView(id,{knownAt,events=RECURRING_EVENTS,receipts
  const spec=OFFICIAL_RECURRING[id],variants=Object.keys(spec.series),today=kst(knownAt);
  // A receipt is emitted only after exact JSONB readback. It proves a stored edition, not an
  // unattended run or the current user's RLS/observation visibility. Never infer a release from a schedule.
- const verified=receipts.filter(r=>r?.id===id&&r.recurring===true&&variants.includes(r.variant)&&r.series===spec.series[r.variant]&&
-  utc(r.collectedAt)&&when(r.collectedAt)<=when(knownAt)&&r.retrievedOn===kst(r.collectedAt)&&releaseId(r.releaseId)&&officialUrl(plan.route,r.url)&&
-  hex(r.sha)&&hex(r.rowsSha)&&r.key==='phase15_rec_'+id+'_'+r.variant+'_'+r.retrievedOn.replaceAll('-','')+'_'+r.rowsSha.slice(0,16)&&Number.isInteger(r.count)&&r.count>0&&Number.isInteger(r.missing)&&r.missing>=0&&r.missing<=r.count);
+ const verified=verifiedRecurringReceipts(id,{knownAt,receipts});
  let lastSuccessAt=utc(privateSuccessAt)&&when(privateSuccessAt)<=when(knownAt)?privateSuccessAt:null;
  for(const r of verified)lastSuccessAt=newer(lastSuccessAt,r.collectedAt);
  const safeEvents=events.filter(e=>e?.group===plan.route&&(!Object.hasOwn(e,'itemId')||e.itemId===id)&&
@@ -85,7 +96,7 @@ export function recurringStatusView(id,{knownAt,events=RECURRING_EVENTS,receipts
    // needs prior storage evidence, which can be the original one-time readback rather than
    // a new recurring receipt. Never create a synthetic success/collection timestamp.
    const earlierRecurring=verified.some(x=>x.variant===variant&&(e.at?when(x.collectedAt)<=when(e.at):x.retrievedOn<e.checkedOn));
-   const earlierOneTime=e.checkedOn>ONE_TIME_READBACK_DAY&&hasOneTimeBaseline(id,variant,spec,plan.route);
+   const earlierOneTime=e.checkedOn>ONE_TIME_READBACK_DAY&&hasOneTimeBaseline(id,variant,knownAt);
    let status=e.status;
    if(status==='not-due'&&when(knownAt)>=when(e.scheduledAt))status='awaiting-release-check';
    if(status==='success'&&!matched)status='unverified';
