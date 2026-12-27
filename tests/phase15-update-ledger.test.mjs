@@ -106,3 +106,36 @@ test('existing report date distinct from source release, observation and collect
  items.set('vix',{...items.get('vix'),binding:{route:'market-indices'},lastAsOf:'2026-12-24',sourceReportGeneratedOn:'2026-12-26'});
  assert.equal(projectUpdateLedger(items,{knownAt}).find(r=>r.id==='vix').sourceReportGeneratedOn,null);
 });
+
+test('actual PCE exact-readback metadata is visible without private value access; earlier timestamps and held routes remain separate',()=>{
+ const items=adaptPhase1({today:now});const rows=projectUpdateLedger(items,{knownAt});
+ for(const id of ['pce_headline','pce_core']){
+  const r=rows.find(x=>x.id===id);assert.equal(r.collectionStatus,'수집 성공');assert.equal(r.readStatus,'보류');assert.equal(r.asOf,null);assert.equal(r.version,null);assert.equal(r.collectedAt,null);assert.equal(r.lastSuccessAt,'2026-12-27T00:59:45.445Z');assert.equal(r.lastEventAt,'2026-12-27T01:04:58.720Z');assert.doesNotMatch(JSON.stringify(r),/phase15_rec_|rowsSha|user_id/);
+ }
+ assert.equal(rows.find(x=>x.id==='fed_assets').collectionStatus,'수집 실패');
+ assert.equal(rows.find(x=>x.id==='ppi_core').collectionStatus,'수집 기록 미확인');
+});
+
+test('per-series recurring status refuses unrelated success, sorts by actual KST event time, and preserves verified earlier success',async()=>{
+ const {recurringStatusView}=await import('../src/market/phase15-recurring-status.mjs');
+ const url='https://api.bls.gov/publicAPI/v1/timeseries/data/',at='2027-01-13T22:00:00Z',checkedOn='2027-01-14',releaseId='2027-01-13';
+ const hash='a'.repeat(64);const a={id:'cpi_core',variant:'NSA',series:'CUUR0000SA0L1E',recurring:true,collectedAt:at,retrievedOn:checkedOn,url,releaseId,key:'phase15_rec_cpi_core_NSA_20270114_'+hash.slice(0,16),sha:hash,rowsSha:hash,count:1,missing:0};
+ const b={...a,variant:'SA',series:'CUSR0000SA0L1E',key:'phase15_rec_cpi_core_SA_20270114_'+hash.slice(0,16)};
+ const event={group:'cpi',status:'success',at:'2027-01-13T22:15:00Z',checkedOn,sourceUrl:url,releaseId,reason:'official-release-exact-readback'};
+ const knownAt='2027-01-13T22:30:00Z';
+ const view=(events,receipts,id='cpi_core')=>recurringStatusView(id,{knownAt,events,receipts});
+ assert.equal(view([event],[a,b]).collectionStatus,'수집 성공');
+ assert.equal(view([event],[a]).collectionStatus,'수집 성공 근거 미확인');
+ assert.equal(view([event],[a,b],'cpi_headline').collectionStatus,'수집 성공 근거 미확인');
+ const fail={...event,itemId:'cpi_core',variant:'SA',status:'failed',at:'2027-01-13T22:20:00Z',reason:'raw secret MUST NOT surface'};
+ const latest=view([fail,event],[a,b]);assert.equal(latest.collectionStatus,'수집 실패');assert.equal(latest.lastSuccessAt,at);assert.equal(latest.lastEventAt,fail.at);assert.doesNotMatch(JSON.stringify(latest),/MUST NOT/);
+ const older={...fail,at:'2027-01-13T22:05:00Z'};
+ assert.equal(view([event,older],[a,b]).collectionStatus,'수집 성공');
+ assert.equal(view([{...fail,at:null},event],[a,b]).collectionStatus,'수집 기록 충돌');
+ assert.equal(view([{...fail,at:'2027-01-13T22:31:00Z'},event],[a,b]).collectionStatus,'수집 성공');
+ assert.equal(view([{...event,itemId:'cpi_core',variant:'NSA'}],[a]).collectionStatus,'일부 수집 확인');
+ assert.equal(view([{...event,itemId:'cpi_core',variant:'NSA',status:'duplicate'},{...event,itemId:'cpi_core',variant:'SA',status:'duplicate'}],[a,b]).collectionStatus,'변경 없음 확인');
+ assert.equal(view([{...event,sourceUrl:'https://untrusted.invalid/'}],[]),null);
+ assert.equal(view([event],[a,b],'ppi_core'),null);
+ assert.equal(view([event],[{...a,key:'unknown'},b]).collectionStatus,'수집 성공 근거 미확인');
+});

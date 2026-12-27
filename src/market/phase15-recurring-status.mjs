@@ -1,0 +1,80 @@
+// Read-only projection of already committed storage receipts and execution events.
+// Never expose document keys, source payloads, owner/session IDs, or raw diagnostic text.
+import {OFFICIAL_RECURRING,collectionPlan} from './phase15-recurring-policy.mjs';
+import {RECURRING_RECEIPTS} from './phase15-recurring-receipts.mjs';
+import {RECURRING_EVENTS} from './phase15-recurring-events.mjs';
+import {validDay} from './phase15-model.mjs';
+const utc=s=>typeof s==='string'&&/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,3})?Z$/.test(s)&&validDay(s.slice(0,10))&&Number(s.slice(11,13))<24&&Number(s.slice(14,16))<60&&Number(s.slice(17,19))<60&&Number.isFinite(Date.parse(s));
+const kst=s=>new Date(Date.parse(s)+9*3600000).toISOString().slice(0,10);
+const when=s=>Date.parse(s);
+const statuses={success:'수집 성공',duplicate:'변경 없음 확인',failed:'수집 실패',delayed:'수집 지연','definition-changed':'정의 확인 보류',unverified:'수집 성공 근거 미확인',conflict:'수집 기록 충돌'};
+const issues=['conflict','definition-changed','failed','delayed','unverified'];
+const reasons=Object.freeze({
+ 'official-release-unconfirmed':'공식 발표 미확인',
+ 'official-release-exact-readback':'공식 보관판 재조회 일치',
+ 'official-release-unchanged':'공식 원천 확인 · 변경 없음',
+ 'official-source-unavailable':'공식 원천 접근 실패',
+ 'official-release-delayed':'공식 발표 지연',
+ 'definition-changed':'정의 변경',
+ 'readback-failed':'보관판 재조회 실패',
+ 'receipt-missing':'보관 근거 확인 필요',
+ 'missing-data':'원천 누락'
+});
+const safeReason=x=>Object.hasOwn(reasons,x)?reasons[x]:'기록된 사유 상세 미확인';
+function officialUrl(group,source){
+ if(typeof source!=='string')return false;
+ if(group==='h41')return /^https:\/\/www\.federalreserve\.gov\/releases\/h41\/\d{8}\/$/.test(source);
+ if(group==='treasury')return /^https:\/\/home\.treasury\.gov\/resource-center\/data-chart-center\/interest-rates\/pages\/xml\?data=daily_treasury_yield_curve&field_tdr_date_value_month=\d{6}$/.test(source);
+ if(group==='fomc')return source==='https://www.federalreserve.gov/monetarypolicy/openmarket.htm';
+ if(group==='cpi'||group==='ppi')return source==='https://api.bls.gov/publicAPI/v1/timeseries/data/';
+ if(group==='pce')return source==='https://apps.bea.gov/national/Release/XLS/Survey/Section2All_xls.xlsx';
+ return false;
+}
+const hex=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
+const releaseId=x=>typeof x==='string'&&/^[A-Za-z0-9_.:-]{1,60}$/.test(x);
+const newer=(a,b)=>!a||when(b)>when(a)?b:a;
+export function recurringStatusView(id,{knownAt,events=RECURRING_EVENTS,receipts=RECURRING_RECEIPTS,privateSuccessAt=null}={}){
+ const plan=collectionPlan(id);
+ if(plan.state!=='recurring'||!utc(knownAt))return null;
+ const spec=OFFICIAL_RECURRING[id],variants=Object.keys(spec.series),today=kst(knownAt);
+ // A receipt is emitted only after exact JSONB readback. It proves a stored edition, not an
+ // unattended run or the current user's RLS/observation visibility. Never infer a release from a schedule.
+ const verified=receipts.filter(r=>r?.id===id&&r.recurring===true&&variants.includes(r.variant)&&r.series===spec.series[r.variant]&&
+  utc(r.collectedAt)&&when(r.collectedAt)<=when(knownAt)&&r.retrievedOn===kst(r.collectedAt)&&releaseId(r.releaseId)&&officialUrl(plan.route,r.url)&&
+  hex(r.sha)&&hex(r.rowsSha)&&r.key==='phase15_rec_'+id+'_'+r.variant+'_'+r.retrievedOn.replaceAll('-','')+'_'+r.rowsSha.slice(0,16)&&Number.isInteger(r.count)&&r.count>0&&Number.isInteger(r.missing)&&r.missing>=0&&r.missing<=r.count);
+ let lastSuccessAt=utc(privateSuccessAt)&&when(privateSuccessAt)<=when(knownAt)?privateSuccessAt:null;
+ for(const r of verified)lastSuccessAt=newer(lastSuccessAt,r.collectedAt);
+ const safeEvents=events.filter(e=>e?.group===plan.route&&(!Object.hasOwn(e,'itemId')||e.itemId===id)&&
+  (!Object.hasOwn(e,'variant')||(e.itemId===id&&variants.includes(e.variant)))&&Object.hasOwn(statuses,e.status)&&!['conflict','unverified'].includes(e.status)&&
+  validDay(e.checkedOn)&&e.checkedOn<=today&&(e.at===null||utc(e.at)&&when(e.at)<=when(knownAt)&&kst(e.at)===e.checkedOn)&&
+  releaseId(e.releaseId)&&officialUrl(plan.route,e.sourceUrl));
+ const latestByVariant=variants.map(variant=>{
+  const r=verified.filter(x=>x.variant===variant).sort((a,b)=>when(b.collectedAt)-when(a.collectedAt))[0];
+  const applicable=safeEvents.filter(e=>!Object.hasOwn(e,'variant')||e.variant===variant).map(e=>{
+   const matched=verified.some(x=>x.variant===variant&&x.releaseId===e.releaseId&&(!e.at||when(x.collectedAt)<=when(e.at)));
+   // Group/variant success requires its own exact receipt. A check with unchanged data
+   // may preserve existing receipt without creating a new one; only explicit item/variant scope.
+   let status=e.status;
+   if(status==='success'&&!matched)status='unverified';
+   if(status==='duplicate'&&(!r||e.itemId!==id||variants.length>1&&e.variant!==variant))status='unverified';
+   return {status,checkedOn:e.checkedOn,at:e.at,reason:safeReason(e.reason)};
+  });
+  if(r)applicable.push({status:'success',checkedOn:r.retrievedOn,at:r.collectedAt,reason:reasons['official-release-exact-readback']});
+  if(!applicable.length)return null;
+  const day=applicable.map(x=>x.checkedOn).sort().at(-1),onDay=applicable.filter(x=>x.checkedOn===day);
+  const dated=onDay.filter(x=>x.at).sort((a,b)=>when(b.at)-when(a.at)),unknown=onDay.filter(x=>!x.at);
+  const latest=dated[0]||unknown[0],ties=[...dated.filter(x=>when(x.at)===when(latest.at)),...unknown];
+  // Date-only events cannot establish a chronological order within that day.
+  if(ties.some(x=>x.status!==latest.status))return {status:'conflict',checkedOn:day,at:null,reason:'동일일 이벤트 순서·상태 충돌'};
+  return latest;
+ });
+ const existing=latestByVariant.filter(Boolean);
+ if(!existing.length)return lastSuccessAt?{collectionStatus:'수집 성공',lastSuccessAt,lastEventAt:null,reasonCode:null,checkedOn:null,detail:null}:null;
+ const issue=issues.map(s=>existing.find(e=>e.status===s)).find(Boolean);
+ const partial=existing.length<variants.length;
+ const latest=[...existing].sort((a,b)=>b.checkedOn.localeCompare(a.checkedOn)||(when(b.at)||0)-(when(a.at)||0))[0];
+ const chosen=issue||latest;
+ return {collectionStatus:issue?statuses[issue.status]:partial?'일부 수집 확인':existing.every(e=>e.status==='duplicate')?statuses.duplicate:statuses.success,
+  lastSuccessAt,lastEventAt:chosen.at,reasonCode:null,checkedOn:chosen.checkedOn,
+  detail:(partial?'일부 시리즈만 근거 확인 · ':'')+chosen.checkedOn+' 공식 수집 확인 · '+chosen.reason};
+}
