@@ -588,3 +588,8 @@
 
 ## 배치 73 · B72 기존 예약 반영 확인 (2026-12-27 KST)
 - B72 [7cff3d9](https://github.com/whsmac/investlab-test-pages/commit/7cff3d92edf549289140311982b4ba088a8d632f) 개발 branch 반영, 기존 단일 INVESTLAB 공식 지표 수집 task에 CDX 두 대안의 출처/정의·새 실제 관측일/중복·휴장 및 provisional/정정 보류 조건 추가 성공. 별도 조회로 본문 exact 일치, 일정 동일, active true, next 2026-12-28 07:30 KST, last null 확인. 신규 예약·강제 실행 0. 자동 실행 성공 아님.
+
+## 배치 74 · CDX 이력 전용 원천/정의 사전 판별 (2026-12-27 KST)
+- B73 HEAD 1263d0f. [공개 derived JSON](https://irates.today/cds_series.json) 실제 브라우저 표시 구조 확인(2024-09-02~2026-12-25 실제 일자 602개 및 _meta/_defs/_schedule_db, build label 2026-12-26T07:32:23 시각대 미상). [출처 표기 이용권](https://irates.today/about.html), [방법론](https://irates.today/credit.html). 각 CDX.NA.IG/HY idx 5y bp/exp/n/model 관측 데이터: 각각 575 valid dated records, 12/24 화면 반올림 값과 고정밀 JSON의 반올림 일치. 12/24보다 앞선 실제 누락 후보 각각 574(2024-09-03~2026-12-23), 날짜 키 중 무자료 26 및 만기 전환 각 5, 검토 대상 열의 잘못된 필드/표본수/만기 0. 12/25 무거래. 12/24 기존 귀속값 재저장하지 않고, 소수점 신규 필드/정정판 여부 별도 검토.
+- [parser](../src/market/phase15-irates-cdx-policy.mjs) 및 [offline CLI](../scripts/parse-phase15-irates-cdx.mjs): 특정 family/5Y/관측일/스프레드 bp·만기·printCount≥5·모델 검증, 메타 convention 변경 fail closed, 허용 메타 키 분리, build은 시간대 미상 label, 미래 날짜·중복 기준일·잘못된 가격 단위 거부, 기존 12/24 anchor와 반올림 일치 및 cutoff exclusive, 실제 무관측·roll break. API/브라우저 추가 자동 호출 없음. 검증 2/2 합성 parser; 실제 페이지 field 점검 별도. 저장·정기 feed·표시 archive 통합은 아직 구현/실행하지 않음. 실제 원본 전체 파일 실행 환경으로 전달되지 않아 parser에 실제 파일 입력하지 않았고, 기존 2문서 불변. 다음: 전용 archive 판본/범위 비교·append/readback 및 공통 reader에서 roll을 끊고 기존 최신 관측 보존 검증; 574×2 후보를 데이터 수집 성공으로 세지 않음.
+- B72/73 34/47 연결(6/18/10), 13 미수집, 직접 정기 원천 23, 31 실제 계정/59 실환경/0 실수용 유지. 최초 예약 12/28 07:30 그대로. 2.5/TEST/main/실발송/권한·결제·자격증명 변경 없음.

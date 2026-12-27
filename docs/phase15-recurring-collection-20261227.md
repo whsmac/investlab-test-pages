@@ -156,3 +156,6 @@ Grant Bishop 후속판은 동일 provider/series/unit/alternativeBasis(직전 Fa
 
 ### B73 · B72 예약 동기화
 B72 HEAD 7cff3d9를 기존 단일 예약 본문에 추가, 실제 별도 조회로 본문 exact 일치·일정 동일·활성·12/28 07:30 KST first·last null 확인. 신규 예약/강제 실행 없음.
+
+### B74 · CDX 공개 이력 preflight
+irates.today/cds_series.json 602 날짜 키 및 metadata 3종 실제 구조, 각 575 유효 관측·12/24 이전 574 누락 후보/만기 전환 5·26 무관측(각각), 기존 anchor 반올림 일치 확인. 기존 12/24 보존값 중복 저장 금지. parse-phase15-irates-cdx.mjs 오프라인 preflight만 준비, 원천 파일/값의 실제 archive append/reader 연결 및 정기 수집 계약은 다음 구현에서 검증. 기존 07:30 task는 B73 일일 웹 확인 계약 그대로.
