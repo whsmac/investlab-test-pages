@@ -21,7 +21,8 @@ test('pre-run, missing and in-progress scheduler never count old manual evidence
  assert.equal(auditScheduledReview({...input,knownAt:'2026-12-27T15:20:00Z',run:null}).schedulerStatus,'waiting');
  assert.equal(auditScheduledReview({...input,run:null}).schedulerStatus,'run-missing');
  assert.equal(auditScheduledReview({...input,run:{...task,recorded_status:'in_progress',completed_at:null}}).evidenceStatus,'in-progress');
- assert.throws(()=>auditScheduledReview({...input,run:{...task,started_at:'2026-12-27T22:29:59Z'}}));
+ const early=auditScheduledReview({...input,run:{...task,started_at:'2026-12-27T22:29:59Z'}},fixture());
+ assert.equal(early.earlySchedulerStart,true);assert.equal(early.evidenceStatus,'attention');assert.ok(early.auditIssues.includes('scheduler-start-before-gate'));
 });
 test('completed task alone not execution evidence; exact result ledger and inspected commit required',()=>{
  assert.equal(auditScheduledReview({...input,reportedLedgerCompletedAt:null},fixture()).evidenceStatus,'result-reference-required');
@@ -57,4 +58,15 @@ test('one confirmed publication cannot be complete with partial variant coverage
 test('failed task remains flagged even if matching ledger exists; credentials/raw text not emitted',()=>{
  const a=auditScheduledReview({...input,run:{...task,recorded_status:'failed',id:'private-id',error:'secret'}},fixture());
  assert.equal(a.evidenceStatus,'attention');assert.ok(a.auditIssues.includes('scheduler-not-completed'));assert.ok(!JSON.stringify(a).includes('private-id'));assert.ok(!JSON.stringify(a).includes('secret'));
+});
+
+test('early scheduler start before 07:30 does not turn pre-gate manual receipts into scheduled storage',()=>{
+ const earlyStart='2026-12-27T22:21:00Z',preGate='2026-12-27T22:25:00Z';
+ const waiting=auditScheduledReview({...input,knownAt:preGate,run:{...task,started_at:earlyStart,completed_at:null,recorded_status:'in_progress'}});
+ assert.equal(waiting.evidenceStatus,'waiting-for-time-gate');assert.equal(waiting.ledger,null);
+ const done=auditScheduledReview({...input,knownAt:preGate,run:{...task,started_at:earlyStart,completed_at:preGate}});
+ assert.equal(done.evidenceStatus,'completed-before-time-gate');assert.equal(done.ledger,null);
+ const r=receipt('NSA',preGate);
+ const a=auditScheduledReview({...input,run:{...task,started_at:earlyStart}},fixture([r],ledger(r)));
+ assert.equal(a.evidenceWindowStart,'2026-12-27T22:30:00.000Z');assert.equal(a.ledger.matchedClaimedItems,0);assert.ok(a.auditIssues.includes('scheduler-start-before-gate'));assert.deepEqual(a.ledger.claimedOutsideRunOrUnverified,['ppi_core']);
 });

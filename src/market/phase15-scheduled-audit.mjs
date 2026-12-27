@@ -29,10 +29,14 @@ export function auditScheduledReview({knownAt,expectedScheduledFor,run=null,repo
  const result={scope:'scheduler and committed metadata only; not live DB, write attribution or tracker acceptance',scheduledFor:new Date(scheduled).toISOString()};
  if(run===null)return {...result,schedulerStatus:now<scheduled?'waiting':'run-missing',evidenceStatus:'not-verified',ledger:null};
  check(time(run.scheduled_for)===scheduled&&['in_progress','completed','failed','no_update'].includes(run.recorded_status));
- const start=time(run.started_at);check(start>=scheduled&&start<=now);
- result.schedulerStatus=run.recorded_status;result.startedAt=canonical(run.started_at);
- if(run.recorded_status==='in_progress'){check(run.completed_at==null);return {...result,evidenceStatus:'in-progress',ledger:null};}
- const end=time(run.completed_at);check(end>=start&&end<=now);
+ const observedStart=time(run.started_at);check(observedStart<=now);
+ // Scheduler may report an early start/preparation. Never attribute pre-gate
+ // facts to the scheduled execution; retain the discrepancy as audit evidence.
+ const earlyStart=observedStart<scheduled,start=Math.max(observedStart,scheduled);
+ result.schedulerStatus=run.recorded_status;result.startedAt=canonical(run.started_at);result.earlySchedulerStart=earlyStart;result.evidenceWindowStart=new Date(start).toISOString();
+ if(run.recorded_status==='in_progress'){check(run.completed_at==null);return {...result,evidenceStatus:now<scheduled?'waiting-for-time-gate':'in-progress',ledger:null};}
+ const end=time(run.completed_at);check(end>=observedStart&&end<=now);
+ if(end<scheduled)return {...result,completedAt:canonical(run.completed_at),evidenceStatus:'completed-before-time-gate',ledger:null};
  result.completedAt=canonical(run.completed_at);
  // Do not automatically assign a same-day manual ledger or even a temporally
  // overlapping ledger. Require exact ledger time and inspected commit from result.
@@ -57,6 +61,7 @@ export function auditScheduledReview({knownAt,expectedScheduledFor,run=null,repo
  const pendingLanes=plan.flatMap(p=>p.lanes.filter(l=>l.action!=='already-evidenced').map(l=>({group:p.group,cycle:p.cycle,...l})));
  const checked=ledger.items.length-counts['offline-only']-counts['not-checked'];
  const auditIssues=[];
+ if(earlyStart)auditIssues.push('scheduler-start-before-gate');
  if(beforeOrInvalid.length)auditIssues.push('claimed-storage-outside-run-or-unverified');
  if(undocumented.length)auditIssues.push('stored-items-not-matched-in-ledger');
  if(pendingLanes.length)auditIssues.push('confirmed-release-lanes-need-review');
