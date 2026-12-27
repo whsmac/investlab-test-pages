@@ -172,5 +172,24 @@ export const RECURRING_RECEIPTS=Object.freeze([
     "recurring": true,
     "retrievedOn": "2026-12-27",
     "releaseId": "2026-12-26"
+  },
+  {
+    "id": "nasdaq100_forward_pe",
+    "key": "phase15_rec_nasdaq100_forward_pe_primary_20261227_f47ff7fc55e0ebbe",
+    "series": "DOLLARLIQUIDITY_NDX_FORWARD_PE_CALCULATED",
+    "variant": "primary",
+    "count": 134,
+    "missing": 0,
+    "first": "2026-08-06",
+    "last": "2026-12-27",
+    "sha": "b7f259a7c8fc550013b436d501037c614c11eb5d84fdcfd9e7510a7b24ffa955",
+    "rowsSha": "f47ff7fc55e0ebbeaed6cbcf088cbd69cd1a973b68091186489c1f4e5ce47304",
+    "url": "https://dollarliquidity.com/api/series/ndx-forward-pe?days=1096",
+    "publishedOn": null,
+    "collectedAt": "2026-12-27T11:37:17.737Z",
+    "hashKind": "original-response-bytes",
+    "recurring": true,
+    "retrievedOn": "2026-12-27",
+    "releaseId": "2026-12-27"
   }
 ]);

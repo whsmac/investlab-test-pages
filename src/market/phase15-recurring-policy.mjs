@@ -1,3 +1,4 @@
+import {NDX_PE_GROUP,NDX_PE_SERIES,NDX_PE_ALTERNATIVE} from './phase15-dollarliquidity-ndx-policy.mjs';
 import {BTC_GROUP,BTC_SERIES,BTC_ALTERNATIVE} from './phase15-coinmetrics-policy.mjs';
 import {REPO_GROUP,REPO_SERIES,REPO_ALTERNATIVE} from './phase15-nyfed-repo-policy.mjs';
 import {SOFR_SERIES} from './phase15-nyfed-sofr-policy.mjs';
@@ -21,6 +22,7 @@ export const OFFICIAL_RECURRING=Object.freeze({
  on_rrp:{group:REPO_GROUP,series:{primary:REPO_SERIES.on_rrp},cadence:'뉴욕연준 확정 운용 결과 발표일',alternative:REPO_ALTERNATIVE.on_rrp,bootstrap:true},
  srf:{group:REPO_GROUP,series:{primary:REPO_SERIES.srf},cadence:'뉴욕연준 확정 운용 결과 발표일',alternative:REPO_ALTERNATIVE.srf,bootstrap:true},
  btc:{group:BTC_GROUP,series:{primary:BTC_SERIES},cadence:'일간 UTC 완료 관측',alternative:BTC_ALTERNATIVE,bootstrap:true},
+ nasdaq100_forward_pe:{group:NDX_PE_GROUP,series:{primary:NDX_PE_SERIES},cadence:'일간 실제 API 공표 관측일',alternative:NDX_PE_ALTERNATIVE,bootstrap:true},
  sofr:{group:'nyfed-sofr',series:{primary:SOFR_SERIES},cadence:'뉴욕연준 실제 공표 영업일',bootstrap:true}
 });
 const reuse={sp500:'market-indices',nasdaq100:'market-indices',us10y:'market-trends',wti:'market-trends',usdkrw:'portfolio-fx',gold:'market-trends',m2:'existing-board-h6'};
@@ -45,7 +47,7 @@ export function assertRecurringRoute(id,route){
 }
 // Metadata-only due hints, not publication evidence. Use provider calendar/current publication.
 // Daily scheduler runs after NY end of previous local day; only Treasury weekdays and H41 Thu (Fri delayed) are due.
-export function dueGroups({now,blsCpiDates=[],blsPpiDates=[],beaPceDates=[],sofrPublicationDates=[],repoPublicationDates=[],btcPublicationDates=[],lastSeen={},actualFomcNew=false}){
+export function dueGroups({now,blsCpiDates=[],blsPpiDates=[],beaPceDates=[],sofrPublicationDates=[],repoPublicationDates=[],btcPublicationDates=[],ndxPePublicationDates=[],lastSeen={},actualFomcNew=false}){
  const et=new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit',weekday:'short'}).formatToParts(new Date(now));
  const p=Object.fromEntries(et.map(x=>[x.type,x.value])),date=p.year+'-'+p.month+'-'+p.day,w=p.weekday;
  const dates=(list)=>list.filter(x=>typeof x==='string'&&x<=date).sort().at(-1);
@@ -57,6 +59,6 @@ export function dueGroups({now,blsCpiDates=[],blsPpiDates=[],beaPceDates=[],sofr
  const sofrDay=dates(sofrPublicationDates);if(sofrDay&&(!lastSeen['nyfed-sofr']||sofrDay>lastSeen['nyfed-sofr']))due.push('nyfed-sofr');
  const repoDay=dates(repoPublicationDates);if(repoDay&&(!lastSeen[REPO_GROUP]||repoDay>lastSeen[REPO_GROUP]))due.push(REPO_GROUP);
  const btcDay=btcPublicationDates.filter(x=>typeof x==='string'&&x<new Date(now).toISOString().slice(0,10)).sort().at(-1);if(btcDay&&(!lastSeen[BTC_GROUP]||btcDay>lastSeen[BTC_GROUP]))due.push(BTC_GROUP);
- const utcDate=new Date(now).toISOString().slice(0,10);if(lastSeen['crypto-fng']!==utcDate)due.push('crypto-fng');
+ const utcDate=new Date(now).toISOString().slice(0,10);const ndxDay=ndxPePublicationDates.filter(x=>typeof x==='string'&&x<=utcDate).sort().at(-1);if(ndxDay&&(!lastSeen[NDX_PE_GROUP]||ndxDay>lastSeen[NDX_PE_GROUP]))due.push(NDX_PE_GROUP);if(lastSeen['crypto-fng']!==utcDate)due.push('crypto-fng');
  return due;
 }

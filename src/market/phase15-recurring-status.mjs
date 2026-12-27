@@ -1,3 +1,4 @@
+import {NDX_PE_GROUP,ndxPeSource} from './phase15-dollarliquidity-ndx-policy.mjs';
 // Read-only projection of already committed storage receipts and execution events.
 // Never expose document keys, source payloads, owner/session IDs, or raw diagnostic text.
 import {OFFICIAL_RECURRING,collectionPlan} from './phase15-recurring-policy.mjs';
@@ -27,6 +28,7 @@ const reasons=Object.freeze({
 const safeReason=x=>Object.hasOwn(reasons,x)?reasons[x]:'기록된 사유 상세 미확인';
 function officialUrl(group,source){
  if(typeof source!=='string')return false;
+ if(group===NDX_PE_GROUP)return ndxPeSource(source);
  if(group===BTC_GROUP)return !!btcSourceWindow(source);
  if(group===REPO_GROUP)return !!repoSourceWindow(source);
  if(group==='nyfed-sofr')return !!sofrSourceWindow(source);

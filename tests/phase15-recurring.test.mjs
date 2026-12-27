@@ -11,9 +11,9 @@ import {createHash} from 'node:crypto';
 const today=new Date(),collectedAt=today.toISOString(),retrievedOn=new Date(+today+9*3600000).toISOString().slice(0,10),hash='a'.repeat(64);
 const keys=(id,variant)=>[...ARCHIVE_KEYS.filter(x=>x.id===id),...OFFICIAL_GAP_KEYS.filter(x=>x.id===id&&x.variant===variant),...RECURRING_RECEIPTS.filter(x=>x.id===id&&x.variant===variant)].map(k=>[k.key,1,k.series,k.variant||null,hash]);
 const input=(id,variant,rows,url,publishedOn=null)=>({id,variant,rows,sourceUrl:url,sourcePublishedOn:publishedOn,releaseId:publishedOn||rows.at(-1)[0],collectedAt,retrievedOn,sourceSha256:hash,sourceHashKind:'original-response-bytes',rightsConfirmed:true,officialReportConfirmed:true,history:{protected:true,owner_token:hash,fingerprint:hash,keys:keys(id,variant),rows:[],item_id:id,variant,window_first:rows[0][0],window_last:rows.at(-1)[0],row_count:0,rows_fingerprint:hash}});
-test('all 47 tracker indicators classified once: 17 new routes, 6 reuse, 24 blocked; no VIX/FINRA/CFTC substitution',()=>{
+test('all 47 tracker indicators classified once: 18 new routes, 6 reuse, 23 blocked; no VIX/FINRA/CFTC substitution',()=>{
  const ids=INDICATORS.filter(i=>i.tracker).map(i=>i.id);
- assert.equal(ids.length,47);assert.equal(ids.filter(id=>collectionPlan(id).state==='recurring').length,17);assert.equal(ids.filter(id=>collectionPlan(id).state==='reuse').length,6);assert.equal(ids.filter(id=>collectionPlan(id).state==='hold').length,24);
+ assert.equal(ids.length,47);assert.equal(ids.filter(id=>collectionPlan(id).state==='recurring').length,18);assert.equal(ids.filter(id=>collectionPlan(id).state==='reuse').length,6);assert.equal(ids.filter(id=>collectionPlan(id).state==='hold').length,23);
  for(const id of ['vix','vxn','margin_debt','hy_spread','ppi_core','institutional_buying','on_rrp'])assert.throws(()=>assertRecurringRoute(id,'h41'));
  for(const [id,s] of Object.entries(OFFICIAL_RECURRING))assert.equal(assertRecurringRoute(id,s.group).route,s.group);
 });
@@ -96,7 +96,7 @@ test('D05 Alternative.me only, UTC timestamp and upstream classification, gaps n
  const payload=JSON.parse(Buffer.from(plan.insertSQL.match(/decode\('([^']+)'/)[1],'base64').toString());
  const ownerId='test-owner',doc={user_id:ownerId,module:'research_reference',document_key:plan.receipt.key,revision:1,payload};
  const item=await projectOfficialGap('fear_greed',[doc],{manifest:[plan.receipt],ownerId,today});
- assert.equal(item.rows.length,2);assert.equal(item.rows[1].breakBefore,true);assert.equal(item.missing,1);assert.equal(item.rows[1].classification,'Greed');assert.equal(item.status,'부분 자료');assert.match(item.alternativeDefinition,/일치 미확인/);assert.match(item.binding.source,/Alternative.me/);
+ assert.equal(item.rows.length,2);assert.equal(item.rows[1].breakBefore,true);assert.equal(item.missing,1);assert.equal(item.rows[1].classification,'Greed');assert.equal(item.status,'부분 자료');assert.match(item.alternativeDefinition,/공급자 동일/);assert.match(item.binding.source,/Alternative.me/);
  for(const change of [{sourceUrl:'https://example.com/'},{rows:[row('2026-12-24','101','Fear')]},{rows:[['2026-12-24','10','1234567890','Fear']]},{sourcePublishedOn:'2026-12-26'}])assert.throws(()=>prepareRecurring({...p,...change}));
 });
 
@@ -190,4 +190,30 @@ test('Coin Metrics Community BTC PriceUSD: exact UTC daily close, no partial day
   assert.ok(dueGroups({now:'2026-12-28T22:00:00Z',btcPublicationDates:['2026-12-27']}).includes(BTC_GROUP));
   assert.ok(!dueGroups({now:'2026-12-28T22:00:00Z',btcPublicationDates:['2026-12-28']}).includes(BTC_GROUP));
  }finally{rmSync(dir,{recursive:true,force:true});}
+});
+test('NDX licensed independent API only, estimated rows with no manufactured gap or 10-year history',async()=>{
+ const {NDX_PE_CANONICAL,ndxPeSource}=await import('../src/market/phase15-dollarliquidity-ndx-policy.mjs');
+ const rows=[['2026-12-23','20'],['2026-12-26','21']],p=input('nasdaq100_forward_pe','primary',rows,NDX_PE_CANONICAL+'?days=10');
+ assert.ok(ndxPeSource(p.sourceUrl));assert.ok(!ndxPeSource('https://dollarliquidity.com/valuation'));assert.ok(!ndxPeSource(NDX_PE_CANONICAL+'?days=4000'));
+ const plan=prepareRecurring(p),payload=JSON.parse(Buffer.from(plan.insertSQL.match(/decode\('([^']+)'/)[1],'base64').toString());
+ const item=await projectOfficialGap(p.id,[{user_id:'fixture',module:'research_reference',document_key:plan.receipt.key,revision:1,payload}],{ownerId:'fixture',today,manifest:[plan.receipt]});
+ assert.equal(item.estimated,true);assert.equal(item.rows[1].breakBefore,true);assert.equal(item.archiveCoverage.complete,false);assert.equal(item.rows.length,2);
+ assert.throws(()=>prepareRecurring({...p,sourceUrl:'https://dollarliquidity.com/valuation'}));assert.throws(()=>prepareRecurring({...p,rows:[['2026-12-23','0'],rows[1]]}));
+ assert.ok(dueGroups({now:'2026-12-27T22:00:00Z',ndxPePublicationDates:['2026-12-27']}).includes('dollarliquidity-ndx-pe'));
+});
+test('curated media facts separate from unattended routes; exact allowlist, owner, dates, estimate, no fake history',async()=>{
+ const {CURATED_REPORTS}=await import('../src/market/phase15-curated-report-policy.mjs');
+ const {CURATED_REPORT_RECEIPTS}=await import('../src/market/phase15-curated-report-receipts.mjs');
+ for(const [id,s] of Object.entries(CURATED_REPORTS)){
+  const rows=[[s.observation,'123.45']],p=input(id,'primary',rows,s.url,s.published);
+  p.releaseId=s.observation;p.sourceHashKind='normalized-selected-rows';p.officialReportConfirmed=false;p.reportFactConfirmed=true;
+  p.history.keys=CURATED_REPORT_RECEIPTS.filter(r=>r.id===id).map(r=>[r.key,1,r.series,r.variant,hash]);
+  assert.equal(collectionPlan(id).state,'hold');assert.throws(()=>assertRecurringRoute(id,'curated-public-report'));
+  const plan=prepareRecurring(p),payload=JSON.parse(Buffer.from(plan.insertSQL.match(/decode\('([^']+)'/)[1],'base64').toString());
+  assert.equal(plan.receipt.recurring,false);assert.equal(plan.receipt.curatedReport,true);
+  const doc={user_id:'fixture',module:'research_reference',document_key:plan.receipt.key,revision:1,payload},opts={ownerId:'fixture',today,manifest:[plan.receipt]};
+  const item=await projectOfficialGap(id,[doc],opts);assert.equal(item.estimated,true);assert.equal(item.rows.length,1);assert.equal(item.unit,s.unit);assert.equal(item.archiveCoverage.complete,false);
+  await assert.rejects(projectOfficialGap(id,[{...doc,user_id:'other'}],opts));await assert.rejects(projectOfficialGap(id,[{...doc,payload:{...payload,estimated:false}}],opts));
+  assert.throws(()=>prepareRecurring({...p,officialReportConfirmed:true}));assert.throws(()=>prepareRecurring({...p,sourceUrl:'https://example.com/'}));
+ }
 });

@@ -1,3 +1,4 @@
+import {CURATED_REPORT_RECEIPTS} from '../src/market/phase15-curated-report-receipts.mjs';
 // Full page module integration with synthetic DOM and intercepted fixture fetch only.
 // Not browser rendering, live data, auth/RLS verification, or deployment.
 import test from 'node:test';
@@ -48,11 +49,11 @@ test('whole 1.5 module initial/refresh/period interactions, exact read-only fixt
   assert.equal(calls.length,0);assert.equal(descendants(root).filter(n=>n.dataset.indicatorId).length,48);
   assert.equal(descendants(root).filter(n=>n.dataset.sectionId).length,11);
   assert.equal(document.getElementById('phase15Updates').children.length,60);
-  assert.equal(PENDING_OFFICIAL_IDS.filter(id=>card(id).textContent.includes('추가 수집 보류')).length,24);
+  assert.equal(PENDING_OFFICIAL_IDS.filter(id=>card(id).textContent.includes('추가 수집 보류')).length,23);
   const holdDetails=id=>by(card(id),n=>n.dataset.detailKey==='hold-source');
-  assert.equal(PENDING_OFFICIAL_IDS.filter(id=>holdDetails(id)).length,24);
+  assert.equal(PENDING_OFFICIAL_IDS.filter(id=>holdDetails(id)).length,23);
   assert.match(holdDetails('margin_debt').textContent,/InvestLab 미수집/);
-  assert.match(holdDetails('hy_spread').textContent,/트래커 동일 출처 미확인/);
+  assert.match(holdDetails('hy_spread').textContent,/트래커 값\/기준일 미대조/);
   assert.equal(by(holdDetails('margin_debt'),n=>n.tag==='a'&&n.href.includes('margin-statistics')).rel,'noopener noreferrer');
   assert.equal(descendants(holdDetails('vix')).filter(n=>n.tag==='a').length,1);
   assert.equal(by(holdDetails('vix'),n=>n.tag==='a').href,'https://www.cboe.com/terms/');
@@ -65,7 +66,7 @@ test('whole 1.5 module initial/refresh/period interactions, exact read-only fixt
   assert.match(document.getElementById('market_summary').textContent,/두 지수 상승/);
   assert.match(document.getElementById('phase15Updates').textContent,/수집 기록 미확인/);
   const filter=document.getElementById('phase15UpdateFilter'),search=document.getElementById('phase15UpdateSearch'),list=document.getElementById('phase15Updates');
-  filter.value='hold';filter.onchange();assert.equal(list.children.length,24);assert.match(document.getElementById('phase15UpdateCount').textContent,/24 \/ 전체 60/);
+  filter.value='hold';filter.onchange();assert.equal(list.children.length,23);assert.match(document.getElementById('phase15UpdateCount').textContent,/23 \/ 전체 60/);
   assert.equal(by(list,n=>n.tag==='a'&&n.href==='#indicator-nasdaq100_futures').textContent,'CME 나스닥100 선물');
   search.value='ppi';search.oninput();assert.equal(list.children.filter(n=>n.dataset.itemId).length,0);assert.equal(calls.length,5);
   select('6개월');assert.equal(list.children.filter(n=>n.dataset.itemId).length,0);
@@ -96,7 +97,7 @@ test('whole 1.5 module initial/refresh/period interactions, exact read-only fixt
   const receipts=receiptFile?JSON.parse(readFileSync(receiptFile,'utf8')).map(x=>({user_id:owner,module:'research_reference',document_key:x.key,revision:1,payload:x.payload})):[];
   const hasOld=receipts.some(x=>x.payload.itemId==='fed_assets'),hasPce=receipts.some(x=>x.payload.itemId==='pce_core');
   let omitNext=false;
-  const readCalls=[],allowedArchiveKeys=new Set([...ARCHIVE_KEYS,...OFFICIAL_GAP_KEYS,...RECURRING_RECEIPTS].map(k=>k.key));
+  const readCalls=[],allowedArchiveKeys=new Set([...ARCHIVE_KEYS,...OFFICIAL_GAP_KEYS,...RECURRING_RECEIPTS,...CURATED_REPORT_RECEIPTS].map(k=>k.key));
   const client={auth:{getUser:async()=>identity},from(table){
    assert.equal(table,'investlab_phase2_documents');let kind='',keys=[],ownerScoped=false,moduleScoped=false;
    const q={select(){return q;},eq(k,v){
@@ -141,7 +142,7 @@ test('whole 1.5 module initial/refresh/period interactions, exact read-only fixt
   listeners.storage({key:AUTH_STORAGE});assert.equal(by(card('m2'),n=>cls(n,'latest')).textContent,'—');
   assert.deepEqual(readCalls,[...firstReadPlan,...firstReadPlan]);assert.equal(calls.length,5);
 
-  assert.equal(by(card('vix'),n=>cls(n,'latest')).textContent,'—');assert.equal(PENDING_OFFICIAL_IDS.filter(id=>card(id).textContent.includes('추가 수집 보류')).length,24);
+  assert.equal(by(card('vix'),n=>cls(n,'latest')).textContent,'—');assert.equal(PENDING_OFFICIAL_IDS.filter(id=>card(id).textContent.includes('추가 수집 보류')).length,23);
  }finally{
   for(const [k,d] of Object.entries(previous))if(d)Object.defineProperty(globalThis,k,d);else delete globalThis[k];
  }

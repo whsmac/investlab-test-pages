@@ -141,12 +141,25 @@ def parse_coinmetrics_btc(raw,first,last):
         rows.append([d,v,x["time"]])
     rows.sort();require(len({r[0] for r in rows})==len(rows))
     return [{"id":"btc","variant":"primary","rows":rows}]
+def parse_ndx_pe(raw,first,last):
+    start=date.fromisoformat(first);end=date.fromisoformat(last)
+    require(start.isoformat()==first and end.isoformat()==last and 0<=(end-start).days<=1096)
+    source=json.loads(raw,parse_float=Decimal)
+    require(source.get("_canonical")=="https://dollarliquidity.com/api/series/ndx-forward-pe" and source.get("_terms")=="https://dollarliquidity.com/en/license" and source.get("_attribution")=="Dollar Liquidity (dollarliquidity.com)" and "CC BY 4.0" in source["_license"])
+    data=source["data"];require(isinstance(data,list) and 1<=len(data)<=1096)
+    rows=[]
+    for x in data:
+        d=x["date"];day=date.fromisoformat(d);v=x["value"]
+        require(day.isoformat()==d and start<=day<=end and type(v) in (Decimal,int) and Decimal(v).is_finite() and 0<Decimal(v)<1000 and (not rows or rows[-1][0]<d))
+        rows.append([d,numerical(format(v,"f"))])
+    require(source["meta"]["lastAvailableDate"]==rows[-1][0])
+    return [{"id":"nasdaq100_forward_pe","variant":"primary","rows":rows}]
 if __name__=="__main__":
-    p=argparse.ArgumentParser();p.add_argument("group",choices=["treasury","cpi","ppi","ppi-core-bootstrap","crypto-fng","nyfed-sofr","nyfed-overnight-ops","coinmetrics-btc"]);p.add_argument("rawfile");p.add_argument("first");p.add_argument("last");a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument("group",choices=["treasury","cpi","ppi","ppi-core-bootstrap","crypto-fng","nyfed-sofr","nyfed-overnight-ops","coinmetrics-btc","dollarliquidity-ndx-pe"]);p.add_argument("rawfile");p.add_argument("first");p.add_argument("last");a=p.parse_args()
     try:
         raw=open(a.rawfile,"rb").read()
         require(len(raw)<=20_000_000 and a.first<=a.last)
-        out=parse_treasury(raw,a.first,a.last) if a.group=="treasury" else parse_fng(raw,a.first,a.last) if a.group=="crypto-fng" else parse_sofr(raw,a.first,a.last) if a.group=="nyfed-sofr" else parse_repo(raw,a.first,a.last) if a.group=="nyfed-overnight-ops" else parse_coinmetrics_btc(raw,a.first,a.last) if a.group=="coinmetrics-btc" else parse_bls(raw,a.group,a.first,a.last)
+        out=parse_treasury(raw,a.first,a.last) if a.group=="treasury" else parse_fng(raw,a.first,a.last) if a.group=="crypto-fng" else parse_sofr(raw,a.first,a.last) if a.group=="nyfed-sofr" else parse_repo(raw,a.first,a.last) if a.group=="nyfed-overnight-ops" else parse_coinmetrics_btc(raw,a.first,a.last) if a.group=="coinmetrics-btc" else parse_ndx_pe(raw,a.first,a.last) if a.group=="dollarliquidity-ndx-pe" else parse_bls(raw,a.group,a.first,a.last)
         for x in out: x["sourceSha256"]=hashlib.sha256(raw).hexdigest();x["sourceHashKind"]="original-response-bytes"
         json.dump(out,sys.stdout,ensure_ascii=False,separators=(",",":"))
     except Exception:

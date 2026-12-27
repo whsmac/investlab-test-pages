@@ -110,3 +110,8 @@ Hansuk 후속 승인: 공식 10개만 아니라 형님 트래커 전 지표의 �
 ## 배치 63 · 단일 기존 예약 실행 계약 동기화 (2026-12-27 KST)
 - 실제 ChatGPT 작업 "INVESTLAB 공식 지표 수집"을 조회: 활성, 기존 매일 07:30 KST, 다음 실행 2026-12-28 07:30 KST. 같은 작업에만 B59 SOFR, B61 ON RRP/SRF 대안, B62 BTC 대안 실행 분기와 정확 parser/runner 등록 ID를 추가, 업데이트 성공 및 활성/다음 실행시각 확인. 13→17 정기 지표(6 재사용 별도), 기존 M2/CFTC 일정 및 1단계 경로 불변. 새 예약 생성 0. 최초 실행 성공/실환경 수용은 아직 미확인.
 - 남은 24 보류 지표(정의/이용조건 포함), Cboe VIX/VXN 오프라인 제한 및 ICE/FRED/FINRA 등 명시 제한 우회 금지를 최신 실행 계약과 동기화. 해당 값 요청 자동화 없음. 실제 원천 발표/신규 관측일/정정 및 정확 기존 보관 receipt를 확인하고 신규 범위만 기존 runner 사용. DB/권한/외부 발송 또는 배포 변경 없음.
+
+## 배치 64 · DollarLiquidity 독립 산출 NDX PE 전용 / 보도값과 정기 분리
+- [권리](https://dollarliquidity.com/en/license) 2026-12-27 독립 산출 ndx-forward-pe API CC BY 4.0 예외만, /valuation 라이선스 자료 및 다른 series 금지. canonical https://dollarliquidity.com/api/series/ndx-forward-pe?days=N (1~1096). 초기 134일 2026-08-06~2026-12-27, 10개 내부 공백, 이전 기간 누락; 원자료 반복 요청/보간 금지. 다음 실제 API 공표일 이후 기존 최신 receipt 관측일보다 새로운 날짜만, 필요 시 최소 days, 기존 exact history CAS. parser dollarliquidity-ndx-pe rawfile first last, runner nasdaq100_forward_pe/primary. 원천 canonical, attribution, CC BY metadata, dates ascending, finite positive P/E, lastAvailableDate 확인. sourcePublishedOn=null, releaseId=최신 실제 제공 날짜, estimated=true, private-only/no model. 정의/동일날 변경 발견 시 해당 종목 보류/기록; 미확인 최초 가용일 추정 금지. 공급자 CC BY 조건/원천 링크 표시 유지. 10년 평균 표본 부족, 대체 자료 입력 금지.
+- HBM/GPU 개별 인용 보도 fact는 [별도 immutable receipt](../src/market/phase15-curated-report-receipts.mjs) 및 공통 개인 reader만. 정기 task에서 curated report runner 실행, 보도 사이트 자동 스크래핑/이력 DB화 금지. Muse 확인 Alternative.me 공급자는 기존과 일치, 기록 유지 및 실제 수치/기준일 대조 미실시.
+- 총 18 정기 신규 경로/6 기존 재사용/23 정기 보류(2건 개별 보도값 포함). 최초 예약 실행 미검증.

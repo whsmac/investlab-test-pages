@@ -77,3 +77,9 @@ ON RRP/SRF 보류 중 정확 정규 정의와 별도로, 뉴욕연준 [운용 �
 
 ### 배치 63 · 보류 지표 원천 직접 확인 화면
 2026-12-27 KST, 기존 24개 검토 자료의 후보/정의/이용범위/검토일과 외부 원천·방법론·약관 링크를 보류 카드의 접이식 상세에 연결. 후보와 실제 트래커 동일 원천 미확인, InvestLab 미수집을 명기. 링크는 사용자가 명시적으로 열람하는 용도로만 제공하며 자동 요청·값 조회·DB 저장·우회 경로 아님. VIX는 Cboe 일반 이용조건 링크만 제공(온라인 지표 값/차트 경로 없음). 합성 전체 앱 통합시험 1/1 통과(24개 카드, 신규 수집 연결 항목 미노출, 외부 자동 fetch 0, 기간 변경 열림 보존). 원천 보류 24 불변, 신규 수집/DB 쓰기 0.
+
+## 배치 64 · Muse 실제 트래커 원천 확인 반영 (2026-12-27)
+- NDX: [license](https://dollarliquidity.com/en/license) 독립 계산 API 예외 CC BY 4.0 확인, 134 관측일 실제 보관 및 정기 허용. /valuation SOX 등 라이선스 자료 저장/재차트 금지. 동일 공급자여도 정확 판본/정의 실대조 대기.
+- HBM/GPU: [Luminix 12/18](https://www.useluminix.com/reports/industry-analysis/memory-shortage-after-micron/source/1)의 [원 보도 10/02](https://m.mk.co.kr/news/business/12167164) 환산, [Aliteq 12/27](https://aliteq.com/h100-price?v=dec27)의 12/25 eBay 3표본 평균 호가, 각각 개인 보도값 1행 보존. [Luminix terms](https://www.useluminix.com/terms) §6/8 인용/분석, 대량 수집·재판매·경쟁 데이터셋 금지. [Aliteq editorial](https://aliteq.com/editorial-policy) 자동 피드 권리 확인 아님. 자동수집 보류, 원문 전체/표본 원자료/시계열 대량 저장 없음.
+- 연준 FSR Figure 1.4 [2026-11](https://www.federalreserve.gov/publications/2026-november-financial-stability-report-asset-valuations.htm) 실제 공급 LSEG IBES, [연준 disclaimer](https://www.federalreserve.gov/disclaimer.htm) 비Board 소유 자료 별도 허용 필요. [SignalFresco](https://signalfresco.com/terms/) 각 차트 권리 적용, [ChartRow](https://chartrow.com/terms) 화면 열람 외 자동 접근/DB/제품 금지. SOX, 성장·순이익률 자료 보류. CNN Business 직접 페이지/약관 접근 미확인, Yahoo VIX 오프라인 제한 유지. DRAM/NAND TrendForce 확인, 정확 SKU·라이선스/구간 확인 대기. 매수 주체 및 BTC ETF는 GS/JPM 등 웹 추정 방식에 맞춰 개별 원보도·대상/기간·단위/추정·실제 구분 증거 필요, 출처 유형만으로 값 생성 금지. 관심목록 Finnhub는 기존 공통 시세 경로 재사용만, 실제 계정 D08 보류. Alternative.me source 일치 확인, 기존 보관본 재수집 없음.
+- 정기 보류 23 중 개별 보도값 확보 2, 아직 미수집 21. 보류 카드의 새 원천·조건은 phase15-hold-source-review.mjs.

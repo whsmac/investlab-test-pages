@@ -35,7 +35,7 @@ function holdSourceDetails(item,expanded){
  if(!item.collectionHold)return null;
  const review=holdSourceReview(item.id);if(!review)return null;
  const details=el('details','phase15-detail');details.dataset.detailKey='hold-source';details.open=expanded.has('hold-source');
- details.append(el('summary','','출처·보류 근거 직접 확인'),el('p','muted','검토일 '+review.checkedOn+' · InvestLab 미수집 · 트래커 동일 출처 미확인'),el('p','muted','원천 후보: '+review.candidate),el('p','muted','정의: '+review.definition),el('p','muted','이용조건·범위: '+review.rights));
+ details.append(el('summary','','출처·보류 근거 직접 확인'),el('p','muted','검토일 '+review.checkedOn+(item.private&&item.rows?.length?' · 개별 보도값 보관 · 자동수집 보류':' · InvestLab 미수집 · 트래커 값/기준일 미대조')),el('p','muted','원천 후보: '+review.candidate),el('p','muted','정의: '+review.definition),el('p','muted','이용조건·범위: '+review.rights));
  // Human navigation only; never initiate a request or use a candidate as a data feed.
  // VIX remains strictly offline: only its terms link, never a market-value or chart link.
  const links=item.id==='vix'?review.links.filter(url=>url==='https://www.cboe.com/terms/'):review.links;
