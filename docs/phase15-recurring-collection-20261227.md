@@ -63,3 +63,6 @@ Hansuk 후속 승인: 공식 10개만 아니라 형님 트래커 전 지표의 �
 - [BLS v1 signature](https://www.bls.gov/developers/api_signature.htm)와 [공식 결측 처리](https://www.bls.gov/bls/bls-handling-of-missing-data.htm) 2026-12-27 확인. BLS targeted 월 구간의 모든 월이 원천 응답에 존재해야 함(명시 X footnote + dash는 null 보존, 월 행 자체 누락은 실패/누락), 공표월 이후·당월 관측 차단. runner에서 실제 비교 창 연속성 재검사. M13 제외. [Treasury 공식 XML](https://home.treasury.gov/treasury-daily-interest-rate-xml-feed) 월별 단일 완전 응답만 처리, 일별 영업일 추정 금지, 다음 페이지 표식은 자동 저장 보류. 실제 새 공표의 데이터만, 원천 정의/공표 확인 불가 시 해당 그룹 실패·다른 그룹 계속. 
 - 다중 시리즈의 최종 성공/변경 없음은 동일 실제 releaseId에서 모두 확인됐을 때만 전체 성공. 과거 조정/비조정판의 서로 다른 공표를 혼용하지 않는다. 동시 상충 releaseId는 충돌, 최근 성공 저장시각은 별도 보존. 
 - 이번 배치의 SQL 실행/원자료/실DB 쓰기 0. 모의 SQL 생성·실행 전 계약/합성 원천 파서/상태 시험 20/20 통과. 실제 SQL 실행·정기 수집 여부는 첫 실제 새 공표 실행 결과로 별도 판단.
+
+## 배치 44 · 기존 정기 작업 실행 지시 동기화
+2026-12-27 KST 기존 11종 작업 prompt 실제 갱신 성공 및 동일 prompt 저장 확인. 배치 41~43 정확 history/저장 직전 검증/누락/시리즈 상태 적용. 활성 상태 true, 최초 2026-12-28 07:30 KST 변동 없음. 기존 M2/CFTC 작업 변경 0, 즉시 실행 0. 실제 새 공표·자동 저장 성공은 실행 후에만 판정한다.
