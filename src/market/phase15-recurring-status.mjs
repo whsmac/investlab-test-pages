@@ -1,6 +1,7 @@
 // Read-only projection of already committed storage receipts and execution events.
 // Never expose document keys, source payloads, owner/session IDs, or raw diagnostic text.
 import {OFFICIAL_RECURRING,collectionPlan} from './phase15-recurring-policy.mjs';
+import {OFFICIAL_GAP_KEYS} from './phase15-official-gap-keys.mjs';
 import {RECURRING_RECEIPTS} from './phase15-recurring-receipts.mjs';
 import {RECURRING_EVENTS} from './phase15-recurring-events.mjs';
 import {validDay} from './phase15-model.mjs';
@@ -33,6 +34,14 @@ function officialUrl(group,source){
 const hex=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
 const releaseId=x=>typeof x==='string'&&/^[A-Za-z0-9_.:-]{1,60}$/.test(x);
 const newer=(a,b)=>!a||when(b)>when(a)?b:a;
+// Batch 35 recorded 18 exact readbacks on this KST date (not an unattended run).
+// Do not infer an intra-day readback time from the source's collection timestamp.
+const ONE_TIME_READBACK_DAY='2026-12-27';
+function hasOneTimeBaseline(id,variant,spec,route){
+ return OFFICIAL_GAP_KEYS.some(r=>r.id===id&&r.variant===variant&&r.series===spec.series[variant]&&
+  hex(r.sha)&&hex(r.rowsSha)&&r.key==='phase15_gap_'+ONE_TIME_READBACK_DAY.replaceAll('-','')+'_'+id+'_'+variant+'_'+r.rowsSha.slice(0,16)&&
+  officialUrl(route,r.url)&&Number.isInteger(r.count)&&r.count>0&&Number.isInteger(r.missing)&&r.missing>=0&&r.missing<=r.count);
+}
 export function recurringStatusView(id,{knownAt,events=RECURRING_EVENTS,receipts=RECURRING_RECEIPTS,privateSuccessAt=null}={}){
  const plan=collectionPlan(id);
  if(plan.state!=='recurring'||!utc(knownAt))return null;
@@ -52,11 +61,14 @@ export function recurringStatusView(id,{knownAt,events=RECURRING_EVENTS,receipts
   const r=verified.filter(x=>x.variant===variant).sort((a,b)=>when(b.collectedAt)-when(a.collectedAt))[0];
   const applicable=safeEvents.filter(e=>!Object.hasOwn(e,'variant')||e.variant===variant).map(e=>{
    const matched=verified.some(x=>x.variant===variant&&x.releaseId===e.releaseId&&(!e.at||when(x.collectedAt)<=when(e.at)));
-   // Group/variant success requires its own exact receipt. A check with unchanged data
-   // may preserve existing receipt without creating a new one; only explicit item/variant scope.
+   // Success requires a receipt from this release. A verified exact unchanged comparison
+   // needs prior storage evidence, which can be the original one-time readback rather than
+   // a new recurring receipt. Never create a synthetic success/collection timestamp.
+   const earlierRecurring=verified.some(x=>x.variant===variant&&(e.at?when(x.collectedAt)<=when(e.at):x.retrievedOn<e.checkedOn));
+   const earlierOneTime=e.checkedOn>ONE_TIME_READBACK_DAY&&hasOneTimeBaseline(id,variant,spec,plan.route);
    let status=e.status;
    if(status==='success'&&!matched)status='unverified';
-   if(status==='duplicate'&&(!r||e.itemId!==id||variants.length>1&&e.variant!==variant))status='unverified';
+   if(status==='duplicate'&&(!(earlierRecurring||earlierOneTime)||e.reason!=='official-release-unchanged'||e.itemId!==id||variants.length>1&&e.variant!==variant))status='unverified';
    return {status,checkedOn:e.checkedOn,at:e.at,releaseId:e.releaseId,reason:safeReason(e.reason)};
   });
   if(r)applicable.push({status:'success',checkedOn:r.retrievedOn,at:r.collectedAt,releaseId:r.releaseId,reason:reasons['official-release-exact-readback']});

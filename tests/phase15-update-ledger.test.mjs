@@ -134,7 +134,7 @@ test('per-series recurring status refuses unrelated success, sorts by actual KST
  assert.equal(view([{...fail,at:null},event],[a,b]).collectionStatus,'수집 기록 충돌');
  assert.equal(view([{...fail,at:'2027-01-13T22:31:00Z'},event],[a,b]).collectionStatus,'수집 성공');
  assert.equal(view([{...event,itemId:'cpi_core',variant:'NSA'}],[a]).collectionStatus,'일부 수집 확인');
- assert.equal(view([{...event,itemId:'cpi_core',variant:'NSA',status:'duplicate'},{...event,itemId:'cpi_core',variant:'SA',status:'duplicate'}],[a,b]).collectionStatus,'변경 없음 확인');
+ assert.equal(view([{...event,itemId:'cpi_core',variant:'NSA',status:'duplicate',reason:'official-release-unchanged'},{...event,itemId:'cpi_core',variant:'SA',status:'duplicate',reason:'official-release-unchanged'}],[a,b]).collectionStatus,'변경 없음 확인');
  assert.equal(view([{...event,sourceUrl:'https://untrusted.invalid/'}],[]),null);
  assert.equal(view([event],[a,b],'ppi_core'),null);
  assert.equal(view([event],[{...a,key:'unknown'},b]).collectionStatus,'수집 성공 근거 미확인');
@@ -150,4 +150,40 @@ test('multi-series success requires same release, not receipts from different mo
  const e={group:'cpi',itemId:'cpi_core',variant:'SA',status:'duplicate',checkedOn:'2027-01-14',at:'2027-01-13T22:20:00Z',releaseId:latest.releaseId,sourceUrl:url,reason:'official-release-unchanged'};
  assert.equal(recurringStatusView('cpi_core',{knownAt,receipts,events:[e]}).collectionStatus,'수집 성공');
  assert.equal(recurringStatusView('cpi_core',{knownAt,receipts,events:[e,{...e,releaseId:older.releaseId}]}).collectionStatus,'수집 기록 충돌');
+});
+
+test('first recurring unchanged check may reuse exact one-time storage evidence without pretending a new storage or auto run',async()=>{
+ const {recurringStatusView}=await import('../src/market/phase15-recurring-status.mjs');
+ const sourceUrl='https://api.bls.gov/publicAPI/v1/timeseries/data/',knownAt='2026-12-27T23:00:00Z';
+ // Synthetic next-day check ONLY; the baseline is the already recorded 18-document readback, no values fetched.
+ const event={group:'cpi',itemId:'cpi_core',variant:'NSA',status:'duplicate',checkedOn:'2026-12-28',at:'2026-12-27T22:30:00Z',releaseId:'fixture-release',sourceUrl,reason:'official-release-unchanged'};
+ const view=(events,id='cpi_core')=>recurringStatusView(id,{knownAt,events,receipts:[]});
+ assert.equal(view([]),null);
+ const partial=view([event]);assert.equal(partial.collectionStatus,'일부 수집 확인');assert.equal(partial.lastSuccessAt,null);
+ const complete=view([event,{...event,variant:'SA'}]);assert.equal(complete.collectionStatus,'변경 없음 확인');assert.equal(complete.lastSuccessAt,null);assert.equal(complete.lastEventAt,event.at);
+ assert.doesNotMatch(JSON.stringify(complete),/phase15_gap_|rowsSha|user_id/);
+ assert.equal(view([{...event,variant:undefined}]),null);
+ const {itemId,variant,...groupOnly}=event;assert.equal(view([groupOnly]).collectionStatus,'수집 성공 근거 미확인');
+ assert.equal(view([{...event,reason:'wrong or raw data'}]).collectionStatus,'수집 성공 근거 미확인');
+ assert.equal(view([{...event,status:'success'}]).collectionStatus,'수집 성공 근거 미확인');
+ assert.equal(view([{...event,checkedOn:'2026-12-27',at:null}]).collectionStatus,'수집 성공 근거 미확인');
+ assert.equal(view([{...event,itemId:'cpi_headline'}]),null);
+ assert.equal(view([event],'ppi_core'),null);
+ const pce={...event,group:'pce',itemId:'pce_core',variant:'SA',sourceUrl:'https://apps.bea.gov/national/Release/XLS/Survey/Section2All_xls.xlsx'};
+ assert.equal(view([pce],'pce_core').collectionStatus,'수집 성공 근거 미확인'); // no prior exact receipt
+ const treasury={...event,group:'treasury',itemId:'us2y',variant:'primary',sourceUrl:'https://home.treasury.gov/resource-center/data-chart-center/interest-rates/pages/xml?data=daily_treasury_yield_curve&field_tdr_date_value_month=202612'};
+ assert.equal(view([treasury],'us2y').collectionStatus,'변경 없음 확인');
+ // All nine one-time intake identities, including both BLS variants, can confirm a
+ // checked unchanged release while retaining the distinction from a new storage.
+ const h41='https://www.federalreserve.gov/releases/h41/20261224/';
+ const candidates=[
+  ...['fed_assets','fed_treasuries','bank_reserves','tga'].map(itemId=>({itemId,group:'h41',sourceUrl:h41,variants:['primary']})),
+  {itemId:'fed_target_range',group:'fomc',sourceUrl:'https://www.federalreserve.gov/monetarypolicy/openmarket.htm',variants:['primary']},
+  {itemId:'us2y',group:'treasury',sourceUrl:treasury.sourceUrl,variants:['primary']},
+  ...['cpi_headline','cpi_core','ppi_headline'].map(itemId=>({itemId,group:itemId.split('_')[0],sourceUrl,variants:['SA','NSA']}))
+ ];
+ for(const {itemId,group,sourceUrl:source,variants} of candidates){
+  const v=view(variants.map(variant=>({...event,itemId,group,variant,sourceUrl:source})),itemId);
+  assert.equal(v.collectionStatus,'변경 없음 확인',itemId);assert.equal(v.lastSuccessAt,null);
+ }
 });
