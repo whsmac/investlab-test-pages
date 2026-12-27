@@ -115,5 +115,43 @@ export const RECURRING_RECEIPTS=Object.freeze([
     "recurring": true,
     "retrievedOn": "2026-12-27",
     "releaseId": "2026-12-23"
+  },
+  {
+    "id": "on_rrp",
+    "key": "phase15_rec_on_rrp_primary_20261227_e9b3e27b40f5b977",
+    "series": "NYFED_OVERNIGHT_RRP_TREASURY_ACCEPTED_ALL",
+    "variant": "primary",
+    "count": 747,
+    "missing": 0,
+    "first": "2023-12-27",
+    "last": "2026-12-24",
+    "sha": "3e48aba7f2470cd7d7fdebb12c951cd7f4100041067572dd1060f58d4990bbc3",
+    "rowsSha": "e9b3e27b40f5b977cef5dea27b877690ebc8f40ab73f8d1aa01a70c51915e992",
+    "url": "https://markets.newyorkfed.org/api/rp/results/search.json?startDate=2023-12-27&endDate=2026-12-27&operationTypes=Repo%2CReverse%20Repo&term=overnight",
+    "publishedOn": null,
+    "collectedAt": "2026-12-27T10:52:06.132Z",
+    "hashKind": "original-response-bytes",
+    "recurring": true,
+    "retrievedOn": "2026-12-27",
+    "releaseId": "2026-12-24"
+  },
+  {
+    "id": "srf",
+    "key": "phase15_rec_srf_primary_20261227_4b946201b6c98017",
+    "series": "NYFED_OVERNIGHT_REPO_ACCEPTED_ALL",
+    "variant": "primary",
+    "count": 747,
+    "missing": 0,
+    "first": "2023-12-27",
+    "last": "2026-12-24",
+    "sha": "3e48aba7f2470cd7d7fdebb12c951cd7f4100041067572dd1060f58d4990bbc3",
+    "rowsSha": "4b946201b6c98017f2e426439dc4df5a7526547eef9c9ba08d599d38496dc2ce",
+    "url": "https://markets.newyorkfed.org/api/rp/results/search.json?startDate=2023-12-27&endDate=2026-12-27&operationTypes=Repo%2CReverse%20Repo&term=overnight",
+    "publishedOn": null,
+    "collectedAt": "2026-12-27T10:52:06.132Z",
+    "hashKind": "original-response-bytes",
+    "recurring": true,
+    "retrievedOn": "2026-12-27",
+    "releaseId": "2026-12-24"
   }
 ]);

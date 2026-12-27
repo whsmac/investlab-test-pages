@@ -94,12 +94,45 @@ def parse_sofr(raw,first,last):
         rows.append([d,numerical(format(v,"f") if isinstance(v,Decimal) else str(v)),flag])
     rows.sort();require(len({r[0] for r in rows})==len(rows))
     return [{"id":"sofr","variant":"primary","rows":rows}]
+def parse_repo(raw,first,last):
+    # Explicitly include qualifying small value exercises; no guessed regular-only classification.
+    start=date.fromisoformat(first);end=date.fromisoformat(last)
+    require(start.isoformat()==first and end.isoformat()==last and 0<=(end-start).days<=1100)
+    source=json.loads(raw,parse_float=Decimal)
+    operations=source["repo"]["operations"];require(isinstance(operations,list) and 1<=len(operations)<=5000)
+    grouped={"on_rrp":{},"srf":{}};seen=set()
+    for x in operations:
+        d=x["operationDate"];day=date.fromisoformat(d);kind=x["operationType"];op=x["operationId"]
+        require(day.isoformat()==d and start<=day<=end and day.weekday()<5 and kind in ("Repo","Reverse Repo"))
+        require(x["auctionStatus"]=="Results" and x["term"]=="Overnight" and re.fullmatch(r"RP "+day.strftime("%m%d%y")+r" [1-9]\d*",op) and op not in seen)
+        seen.add(op)
+        settle=date.fromisoformat(x["settlementDate"]);maturity=date.fromisoformat(x["maturityDate"])
+        require(day<=settle<maturity and (maturity-settle).days==x["termCalenderDays"])
+        total=x["totalAmtAccepted"];submitted=x["totalAmtSubmitted"]
+        require(type(total) is int and type(submitted) is int and 0<=total<=submitted)
+        tranches=x["details"];require(isinstance(tranches,list) and tranches)
+        amounts={}
+        for t in tranches:
+            sec=t["securityType"];amount=t["amtAccepted"]
+            require(sec in ("Treasury","Agency","Mortgage-Backed") and sec not in amounts and type(amount) is int and amount>=0)
+            amounts[sec]=amount
+        require(sum(amounts.values())==total)
+        if kind=="Reverse Repo" and "Treasury" not in amounts: continue
+        id="srf" if kind=="Repo" else "on_rrp";value=total if kind=="Repo" else amounts["Treasury"]
+        grouped[id].setdefault(d,[]).append((op,value))
+    ret=[]
+    for id,days in grouped.items():
+        require(days)
+        rows=[[d,format(Decimal(sum(v for _,v in vals))/Decimal(1_000_000),"f"),";".join(sorted(op for op,_ in vals))] for d,vals in sorted(days.items())]
+        require(len(rows)<=1100)
+        ret.append({"id":id,"variant":"primary","rows":rows})
+    return ret
 if __name__=="__main__":
-    p=argparse.ArgumentParser();p.add_argument("group",choices=["treasury","cpi","ppi","ppi-core-bootstrap","crypto-fng","nyfed-sofr"]);p.add_argument("rawfile");p.add_argument("first");p.add_argument("last");a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument("group",choices=["treasury","cpi","ppi","ppi-core-bootstrap","crypto-fng","nyfed-sofr","nyfed-overnight-ops"]);p.add_argument("rawfile");p.add_argument("first");p.add_argument("last");a=p.parse_args()
     try:
         raw=open(a.rawfile,"rb").read()
         require(len(raw)<=20_000_000 and a.first<=a.last)
-        out=parse_treasury(raw,a.first,a.last) if a.group=="treasury" else parse_fng(raw,a.first,a.last) if a.group=="crypto-fng" else parse_sofr(raw,a.first,a.last) if a.group=="nyfed-sofr" else parse_bls(raw,a.group,a.first,a.last)
+        out=parse_treasury(raw,a.first,a.last) if a.group=="treasury" else parse_fng(raw,a.first,a.last) if a.group=="crypto-fng" else parse_sofr(raw,a.first,a.last) if a.group=="nyfed-sofr" else parse_repo(raw,a.first,a.last) if a.group=="nyfed-overnight-ops" else parse_bls(raw,a.group,a.first,a.last)
         for x in out: x["sourceSha256"]=hashlib.sha256(raw).hexdigest();x["sourceHashKind"]="original-response-bytes"
         json.dump(out,sys.stdout,ensure_ascii=False,separators=(",",":"))
     except Exception:

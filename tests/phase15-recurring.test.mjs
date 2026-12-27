@@ -11,9 +11,9 @@ import {createHash} from 'node:crypto';
 const today=new Date(),collectedAt=today.toISOString(),retrievedOn=new Date(+today+9*3600000).toISOString().slice(0,10),hash='a'.repeat(64);
 const keys=(id,variant)=>[...ARCHIVE_KEYS.filter(x=>x.id===id),...OFFICIAL_GAP_KEYS.filter(x=>x.id===id&&x.variant===variant),...RECURRING_RECEIPTS.filter(x=>x.id===id&&x.variant===variant)].map(k=>[k.key,1,k.series,k.variant||null,hash]);
 const input=(id,variant,rows,url,publishedOn=null)=>({id,variant,rows,sourceUrl:url,sourcePublishedOn:publishedOn,releaseId:publishedOn||rows.at(-1)[0],collectedAt,retrievedOn,sourceSha256:hash,sourceHashKind:'original-response-bytes',rightsConfirmed:true,officialReportConfirmed:true,history:{protected:true,owner_token:hash,fingerprint:hash,keys:keys(id,variant),rows:[],item_id:id,variant,window_first:rows[0][0],window_last:rows.at(-1)[0],row_count:0,rows_fingerprint:hash}});
-test('all 47 tracker indicators classified once: 14 new routes, 6 reuse, 27 blocked; no VIX/FINRA/CFTC substitution',()=>{
+test('all 47 tracker indicators classified once: 16 new routes, 6 reuse, 25 blocked; no VIX/FINRA/CFTC substitution',()=>{
  const ids=INDICATORS.filter(i=>i.tracker).map(i=>i.id);
- assert.equal(ids.length,47);assert.equal(ids.filter(id=>collectionPlan(id).state==='recurring').length,14);assert.equal(ids.filter(id=>collectionPlan(id).state==='reuse').length,6);assert.equal(ids.filter(id=>collectionPlan(id).state==='hold').length,27);
+ assert.equal(ids.length,47);assert.equal(ids.filter(id=>collectionPlan(id).state==='recurring').length,16);assert.equal(ids.filter(id=>collectionPlan(id).state==='reuse').length,6);assert.equal(ids.filter(id=>collectionPlan(id).state==='hold').length,25);
  for(const id of ['vix','vxn','margin_debt','hy_spread','ppi_core','institutional_buying','on_rrp'])assert.throws(()=>assertRecurringRoute(id,'h41'));
  for(const [id,s] of Object.entries(OFFICIAL_RECURRING))assert.equal(assertRecurringRoute(id,s.group).route,s.group);
 });
@@ -127,5 +127,39 @@ test('NY Fed direct daily SOFR: exact percentRate, effective date, rights notice
   assert.deepEqual(fixPayload.supersedes,[['2026-12-23',p.history.keys.at(-1)[0]]]);
   assert.ok(dueGroups({now:'2026-12-28T22:00:00Z',sofrPublicationDates:['2026-12-28']}).includes('nyfed-sofr'));
   assert.ok(!dueGroups({now:'2026-12-28T22:00:00Z',sofrPublicationDates:['2026-12-28'],lastSeen:{'nyfed-sofr':'2026-12-28'}}).includes('nyfed-sofr'));
+ }finally{rmSync(dir,{recursive:true,force:true});}
+});
+
+test('NY Fed overnight result alternative: Treasury-only reverse repo, all overnight repo, include tests and zero, no stock or regular-only substitution',async()=>{
+ const {spawnSync}=await import('node:child_process'),{mkdtempSync,writeFileSync,rmSync}=await import('node:fs'),{tmpdir}=await import('node:os'),{join}=await import('node:path');
+ const {REPO_SERIES,REPO_ALTERNATIVE,REPO_GROUP,repoNotice,validRepoRow}=await import('../src/market/phase15-nyfed-repo-policy.mjs');
+ const dir=mkdtempSync(join(tmpdir(),'phase15-repo-test-'));
+ const url='https://markets.newyorkfed.org/api/rp/results/search.json?startDate=2026-12-24&endDate=2026-12-27&operationTypes=Repo%2CReverse%20Repo&term=overnight';
+ const base={operationDate:'2026-12-24',settlementDate:'2026-12-24',maturityDate:'2026-12-28',termCalenderDays:4,term:'Overnight',auctionStatus:'Results'};
+ const op=(i,operationType,parts,note='')=>({...base,operationId:'RP 122426 '+i,operationType,note,totalAmtAccepted:parts.reduce((s,t)=>s+t[1],0),totalAmtSubmitted:parts.reduce((s,t)=>s+t[1],0),details:parts.map(t=>({securityType:t[0],amtAccepted:t[1]}))});
+ const source=[op(1,'Repo',[['Treasury',2000000],['Agency',1000000],['Mortgage-Backed',0]]),op(2,'Repo',[['Treasury',3000000]],'exercise'),op(3,'Reverse Repo',[['Treasury',5000000]]),op(4,'Reverse Repo',[['Mortgage-Backed',9000000]],'exercise'),op(5,'Reverse Repo',[['Treasury',0]],'exercise')];
+ try{
+  const file=join(dir,'response.json');
+  const parse=operations=>{writeFileSync(file,JSON.stringify({repo:{operations}}));return spawnSync('python',['scripts/parse-phase15-official-response.py',REPO_GROUP,file,'2026-12-24','2026-12-27'],{encoding:'utf8'});};
+  const result=parse(source);assert.equal(result.status,0);
+  const parsed=JSON.parse(result.stdout);assert.deepEqual(parsed.map(x=>x.rows),[[['2026-12-24','5','RP 122426 3;RP 122426 5']],[['2026-12-24','6','RP 122426 1;RP 122426 2']]]);
+  for(const bad of [[...source,source[0]],[{...source[0],totalAmtAccepted:1},...source.slice(1)],[{...source[0],term:'Term'},...source.slice(1)],[{...source[0],auctionStatus:'Released'},...source.slice(1)],[{...source[0],settlementDate:'2026-12-29'},...source.slice(1)],[{...source[0],details:[{securityType:'Unknown',amtAccepted:3000000}]},...source.slice(1)]])assert.notEqual(parse(bad).status,0);
+  assert.ok(validRepoRow(['2026-12-24','0','RP 122426 1']));assert.ok(!validRepoRow(['2026-12-24','1','RP 122426 1;RP 122426 1']));
+  for(const {id,variant,rows} of parsed){
+   const p=input(id,variant,rows,url);
+   const plan=prepareRecurring(p);assert.equal(plan.status,'new-content');assert.equal(plan.receipt.series,REPO_SERIES[id]);assert.equal(plan.receipt.publishedOn,null);
+   const ownerId='synthetic-owner',payload=JSON.parse(Buffer.from(plan.insertSQL.match(/decode\('([^']+)'/)[1],'base64').toString());
+   assert.equal(payload.sourceNotice,repoNotice(p.retrievedOn));assert.equal(payload.alternativeDefinition,REPO_ALTERNATIVE[id]);
+   assert.equal(payload.estimated,false);assert.equal(payload.modelEligible,false);
+   const item=await projectOfficialGap(id,[{user_id:ownerId,module:'research_reference',document_key:plan.receipt.key,revision:1,payload}],{ownerId,today,manifest:[plan.receipt]});
+   assert.equal(item.rows[0].value,+rows[0][1]);assert.equal(item.unit,'USD 백만');assert.equal(item.alternativeDefinition,REPO_ALTERNATIVE[id]);assert.equal(item.sourceNotice,repoNotice(p.retrievedOn));
+   assert.throws(()=>prepareRecurring({...p,sourceUrl:'https://fred.stlouisfed.org/series/RRPONTSYD'}));
+   assert.throws(()=>prepareRecurring({...p,sourcePublishedOn:'2026-12-24'}));
+   p.history.rows=[{document_key:p.history.keys.at(-1)[0],row:rows[0],collected_at:'2026-12-24T19:00:00Z',published_on:null}];p.history.row_count=1;
+   assert.equal(prepareRecurring(p).status,'duplicate');
+   assert.throws(()=>prepareRecurring({...p,rows:[[rows[0][0],'100',rows[0][2]]]})); // no undocumented correction
+  }
+  assert.ok(dueGroups({now:'2026-12-28T22:00:00Z',repoPublicationDates:['2026-12-28']}).includes(REPO_GROUP));
+  assert.ok(!dueGroups({now:'2026-12-28T22:00:00Z',repoPublicationDates:['2026-12-28'],lastSeen:{[REPO_GROUP]:'2026-12-28'}}).includes(REPO_GROUP));
  }finally{rmSync(dir,{recursive:true,force:true});}
 });

@@ -68,3 +68,6 @@ Hansuk의 형님 트래커 방식 및 보도·추정 허용을 반영. SOFR는 [
 
 ### 배치 60 보도/추정 및 FINRA 판정
 [FINRA Margin Statistics](https://www.finra.org/rules-guidance/key-topics/margin-accounts/margin-statistics) / [공식 Terms](https://www.finra.org/terms-of-use) 2026-12-27: 월말 마지막 영업일(결제일) 고객 증권 margin 차변 잔액, 단위 USD 백만, 통상 다음 달 제3주 공개, 외부 피드 없음. 일반 약관의 별도 허용 없는 DB 생성·자동 추출·SW/AI 사용 제한 명시. 권리자가 해당 개인 DB/자동수집을 허용하기 전 보류. NY Fed [repo operations](https://www.newyorkfed.org/markets/desk-operations/repo) 공식 원천 결과에 시험 거래 포함 명시; 동일 공식 운영 정의 불충분으로 ON RRP/SRF 보류. 보도·추정은 기존 승인 저장 계약의 선택 report 필드에 분류/기준일/보도일/원 제공자/정의/권리 검증을 추가했으며 활성 출처 없음. 수치 수집/저장 0.
+
+### 배치 61 후속 전환 (2026-12-27)
+ON RRP/SRF 보류 중 정확 정규 정의와 별도로, 뉴욕연준 [운용 결과](https://www.newyorkfed.org/markets/desk-operations/repo)의 시험 거래 포함 당일 낙찰 합계 공식 대안이 확정됨. 국채 reverse repo 752 운용/747일 및 모든 overnight repo 1,138 운용/747일, 2023-12-27~2026-12-24. 이용조건 지정 고지·개인 연구 저장/기존 단일 경로. 실정규/형님 정의 대조 미완료. 27→25 보류 전환, 나머지 명시 제한 및 원천 불명 항목 유지.

@@ -25,5 +25,5 @@ test('same day two types, morning exercise, weekend and forward start, never inf
   assert.deepEqual(exerciseNoticePreflight(row),{status:'unclassified',notices:[],regularVerified:false,collectionAllowed:false});
  }
  for(const row of [null,{...forward,operationDate:'2026-02-30'},{...forward,closeTime:'24:00'},{...forward,settlementDate:'2026-10-19'},{...forward,maturityDate:forward.settlementDate},{...forward,operationType:'repo'}])assert.equal(exerciseNoticePreflight(row).status,'invalid-metadata');
- for(const id of ['on_rrp','srf']){assert.equal(collectionPlan(id).state,'hold');assert.equal(collectionPlan(id).route,null);assert.throws(()=>assertRecurringRoute(id,'nyfed'));}
+ for(const id of ['on_rrp','srf']){assert.equal(collectionPlan(id).state,'recurring');assert.equal(collectionPlan(id).route,'nyfed-overnight-ops');assert.match(collectionPlan(id).reason,/시험 포함/);assert.throws(()=>assertRecurringRoute(id,'nyfed'));}
 });
