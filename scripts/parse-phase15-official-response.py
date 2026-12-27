@@ -2,7 +2,7 @@
 Private output must be supplied to guarded prepare-phase15-recurring.mjs, never GitHub.
 """
 import argparse, hashlib, json, re, sys
-from datetime import date
+from datetime import date, datetime, timezone
 from decimal import Decimal
 from xml.etree import ElementTree as ET
 BLS = {
@@ -64,12 +64,25 @@ def parse_treasury(raw,first,last):
             rows.append([d,val])
     rows.sort();require(len({r[0] for r in rows})==len(rows))
     return [{"id":"us2y","variant":"primary","rows":rows}]
+def parse_fng(raw,first,last):
+    date.fromisoformat(first);date.fromisoformat(last)
+    source=json.loads(raw)
+    require(source.get("name")=="Fear and Greed Index" and source.get("metadata",{}).get("error",True) is None)
+    data=source["data"];require(isinstance(data,list) and 1<=len(data)<=1100)
+    rows=[]
+    for x in data:
+        t=x["timestamp"];v=x["value"];c=x["value_classification"]
+        require(isinstance(t,str) and re.fullmatch(r"\d{10}",t) and isinstance(v,str) and re.fullmatch(r"\d{1,3}",v) and 0<=int(v)<=100 and c in ["Extreme Fear","Fear","Neutral","Greed","Extreme Greed"])
+        d=datetime.fromtimestamp(int(t),timezone.utc).date().isoformat()
+        if first<=d<=last: rows.append([d,v,t,c])
+    rows.sort();require(rows and len({r[0] for r in rows})==len(rows))
+    return [{"id":"fear_greed","variant":"primary","rows":rows}]
 if __name__=="__main__":
-    p=argparse.ArgumentParser();p.add_argument("group",choices=["treasury","cpi","ppi","ppi-core-bootstrap"]);p.add_argument("rawfile");p.add_argument("first");p.add_argument("last");a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument("group",choices=["treasury","cpi","ppi","ppi-core-bootstrap","crypto-fng"]);p.add_argument("rawfile");p.add_argument("first");p.add_argument("last");a=p.parse_args()
     try:
         raw=open(a.rawfile,"rb").read()
         require(len(raw)<=20_000_000 and a.first<=a.last)
-        out=parse_treasury(raw,a.first,a.last) if a.group=="treasury" else parse_bls(raw,a.group,a.first,a.last)
+        out=parse_treasury(raw,a.first,a.last) if a.group=="treasury" else parse_fng(raw,a.first,a.last) if a.group=="crypto-fng" else parse_bls(raw,a.group,a.first,a.last)
         for x in out: x["sourceSha256"]=hashlib.sha256(raw).hexdigest();x["sourceHashKind"]="original-response-bytes"
         json.dump(out,sys.stdout,ensure_ascii=False,separators=(",",":"))
     except Exception:

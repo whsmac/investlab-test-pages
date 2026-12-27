@@ -55,7 +55,7 @@ export const INDICATORS=Object.freeze([
  row('risk','cdx_hy','CDX 하이일드','spread_bp','단위 확인 필요',U,held('지수 제공처·가격/스프레드 정의 확인'),{referencePending:true}),
  row('risk','vix','VIX','points','포인트',D,offline,{interpretation:'위험선은 참고 기준; 온라인 수치는 표시하지 않음'}),
  row('risk','cnn_fear_greed','CNN 공포·탐욕 지수','points','포인트',D,held('CNN')),
- row('risk','fear_greed','가상자산 공포·탐욕 지수','points','포인트',D,held('원천 확인 필요')),
+ row('risk','fear_greed','가상자산 공포·탐욕 (Alternative.me 대안)','points','포인트',D,held('Alternative.me 비트코인 심리지수','본인 보관 읽기·트래커 공급자 대조 대기'),{alternativeDefinition:'Alternative.me 비트코인 심리지수 · 트래커 공급자 일치 미확인'}),
  row('flows','margin_debt','FINRA 신용잔고','balance','금액',M,finra,{referencePending:true}),
  row('flows','retail_buying','개인 매수','flow','금액',I,held('추정 원천 확인'),{estimate:true}),
  row('flows','algo_buying','알고리즘·CTA 매수','flow','금액',I,held('추정 원천 확인'),{estimate:true}),

@@ -11,15 +11,15 @@ import {createHash} from 'node:crypto';
 const today=new Date(),collectedAt=today.toISOString(),retrievedOn=new Date(+today+9*3600000).toISOString().slice(0,10),hash='a'.repeat(64);
 const keys=(id,variant)=>[...ARCHIVE_KEYS.filter(x=>x.id===id),...OFFICIAL_GAP_KEYS.filter(x=>x.id===id&&x.variant===variant),...RECURRING_RECEIPTS.filter(x=>x.id===id&&x.variant===variant)].map(k=>[k.key,1,k.series,k.variant||null,hash]);
 const input=(id,variant,rows,url,publishedOn=null)=>({id,variant,rows,sourceUrl:url,sourcePublishedOn:publishedOn,releaseId:publishedOn||rows.at(-1)[0],collectedAt,retrievedOn,sourceSha256:hash,sourceHashKind:'original-response-bytes',rightsConfirmed:true,officialReportConfirmed:true,history:{protected:true,owner_token:hash,fingerprint:hash,keys:keys(id,variant),rows:[],item_id:id,variant,window_first:rows[0][0],window_last:rows.at(-1)[0],row_count:0,rows_fingerprint:hash}});
-test('all 47 tracker indicators classified once: 12 new routes, 6 reuse, 29 blocked; no VIX/FINRA/CFTC substitution',()=>{
+test('all 47 tracker indicators classified once: 13 new routes, 6 reuse, 28 blocked; no VIX/FINRA/CFTC substitution',()=>{
  const ids=INDICATORS.filter(i=>i.tracker).map(i=>i.id);
- assert.equal(ids.length,47);assert.equal(ids.filter(id=>collectionPlan(id).state==='recurring').length,12);assert.equal(ids.filter(id=>collectionPlan(id).state==='reuse').length,6);assert.equal(ids.filter(id=>collectionPlan(id).state==='hold').length,29);
+ assert.equal(ids.length,47);assert.equal(ids.filter(id=>collectionPlan(id).state==='recurring').length,13);assert.equal(ids.filter(id=>collectionPlan(id).state==='reuse').length,6);assert.equal(ids.filter(id=>collectionPlan(id).state==='hold').length,28);
  for(const id of ['vix','vxn','margin_debt','hy_spread','ppi_core','institutional_buying','on_rrp'])assert.throws(()=>assertRecurringRoute(id,'h41'));
  for(const [id,s] of Object.entries(OFFICIAL_RECURRING))assert.equal(assertRecurringRoute(id,s.group).route,s.group);
 });
 test('due groups use ET calendar, not a claim of actual publication; no Saturday Treasury or monthly duplicate',()=>{
- assert.deepEqual(dueGroups({now:'2027-01-14T22:00:00Z',blsCpiDates:['2027-01-13'],blsPpiDates:['2027-01-14'],lastSeen:{cpi:'2027-01-13'},actualFomcNew:false}),['treasury','h41','ppi']);
- assert.deepEqual(dueGroups({now:'2027-01-16T22:00:00Z',blsCpiDates:['2027-01-13'],lastSeen:{cpi:'2027-01-13'}}),[]);
+ assert.deepEqual(dueGroups({now:'2027-01-14T22:00:00Z',blsCpiDates:['2027-01-13'],blsPpiDates:['2027-01-14'],lastSeen:{cpi:'2027-01-13'},actualFomcNew:false}),['treasury','h41','ppi','crypto-fng']);
+ assert.deepEqual(dueGroups({now:'2027-01-16T22:00:00Z',blsCpiDates:['2027-01-13'],lastSeen:{cpi:'2027-01-13','crypto-fng':'2027-01-16'}}),[]);
 });
 test('guarded exact history, unique new row, identical duplicate, CAS and exact readback',()=>{
  const url='https://home.treasury.gov/resource-center/data-chart-center/interest-rates/pages/xml?data=daily_treasury_yield_curve&field_tdr_date_value_month=202612',p=input('us2y','primary',[['2026-12-24','3.50']],url);
@@ -87,4 +87,15 @@ test('D01 exact FD49104 pair and independent readback metadata; original definit
   const plan=prepareRecurring(p);assert.equal(plan.status,'new-content');assert.match(historySQL('ppi_core',variant,'2026-11','2026-11'),new RegExp(route.series[variant]));
   const payload=JSON.parse(Buffer.from(plan.insertSQL.match(/decode\('([^']+)'/)[1],'base64').toString());assert.equal(payload.alternativeDefinition,route.alternative);
  }
+});
+test('D05 Alternative.me only, UTC timestamp and upstream classification, gaps not fabricated',async()=>{
+ const url='https://api.alternative.me/fng/?limit=3',row=(day,v,c)=>[day,v,String(Date.parse(day+'T00:00:00Z')/1000),c];
+ const p=input('fear_greed','primary',[row('2026-12-24','10','Extreme Fear'),row('2026-12-26','75','Greed')],url);
+ const plan=prepareRecurring(p);assert.equal(plan.status,'new-content');
+ assert.match(historySQL('fear_greed','primary','2026-12-24','2026-12-26'),/ALTERNATIVE_ME_BITCOIN_FNG/);
+ const payload=JSON.parse(Buffer.from(plan.insertSQL.match(/decode\('([^']+)'/)[1],'base64').toString());
+ const ownerId='test-owner',doc={user_id:ownerId,module:'research_reference',document_key:plan.receipt.key,revision:1,payload};
+ const item=await projectOfficialGap('fear_greed',[doc],{manifest:[plan.receipt],ownerId,today});
+ assert.equal(item.rows.length,2);assert.equal(item.rows[1].breakBefore,true);assert.equal(item.missing,1);assert.equal(item.rows[1].classification,'Greed');assert.equal(item.status,'부분 자료');assert.match(item.alternativeDefinition,/일치 미확인/);assert.match(item.binding.source,/Alternative.me/);
+ for(const change of [{sourceUrl:'https://example.com/'},{rows:[row('2026-12-24','101','Fear')]},{rows:[['2026-12-24','10','1234567890','Fear']]},{sourcePublishedOn:'2026-12-26'}])assert.throws(()=>prepareRecurring({...p,...change}));
 });

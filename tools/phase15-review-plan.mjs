@@ -26,7 +26,7 @@ const inventory=[...INDICATORS.filter(x=>x.group!=='supplement').map(x=>({...x,a
 const scope=id=>['vix','vxn'].includes(id)?'오프라인 연구 한정':(id==='hy_spread'||id==='margin_debt')?'자동수집·DB 저장 권리 제한':officialHold(id)?officialHold(id).reason:collectionPlan(id).reason;
 // Hansuk's 2026-12-27 stop instruction: these are execution holds, not acceptance results.
 // The recorded acceptance cells stay blank; no collector, login or actual UI request is made.
-const privateAccountIds=new Set(['fed_assets','fed_treasuries','bank_reserves','tga','m2','us2y','fed_target_range','cpi_headline','cpi_core','ppi_headline','ppi_core','pce_headline','pce_core','watchlist']);
+const privateAccountIds=new Set(['fed_assets','fed_treasuries','bank_reserves','tga','m2','us2y','fed_target_range','cpi_headline','cpi_core','ppi_headline','ppi_core','fear_greed','pce_headline','pce_core','watchlist']);
 function executionHolds(id){
  const holds=[{id:'real_environment',state:'보류',reason:'실제 사용환경·형님 트래커 나란히 대조'}];
  if(privateAccountIds.has(id))holds.push({id:'personal_account',state:'보류',reason:'실제 본인 인증·RLS·저장/복원 확인'});
@@ -42,7 +42,7 @@ const readinessChecks=Object.freeze([
  ['all_periods','1일/1주/1개월/6개월/1년/3년 중 가능한 기간만 쌍으로 비교; 비거래일·정정판·결측/짧은 이력에 근거 없는 값 표시 금지'],
  ['update_failure','기준일·수집시각·공표일 분리; 성공/변경 없음/실패/지연/정의 변경/일부 확인 및 마지막 정상 보존'],
  ['anonymous','로그인 전 개인 관측·판본·관심목록 미노출, 공개 데이터와 보류 안내만'],
- ['owner_read','13개 개인 지표 본인 인증 뒤 exact-key 읽기/원본 이전판 복원/누락 보존; 관리자 SELECT 결과를 사용자 RLS로 대체 금지'],
+ ['owner_read','14개 개인 지표 본인 인증 뒤 exact-key 읽기/원본 이전판 복원/누락 보존; 관리자 SELECT 결과를 사용자 RLS로 대체 금지'],
  ['owner_isolation','별도 승인된 테스트 계정 또는 증거로 타인 읽기 차단 확인; 실제 계정 생성·권한 변경 금지, 환경 없으면 보류'],
  ['session_exit','로그아웃·계정 변경·비동기 조회 중 이탈·탭 이동 때 개인 자료 즉시 해제; 늦게 도착한 응답으로 재표시 금지'],
  ['watchlist','통합원장 기존 관심목록 편집/재진입 후 1.5 읽기 전용 표시 일치 · 본인 계정 실검증 보류'],

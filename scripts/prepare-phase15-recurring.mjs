@@ -18,12 +18,12 @@ const canon=r=>r.map(v=>Array.isArray(v)?v.map(n=>({code:n.code,text:n.text})):v
 export const BLS_NOTICE='BLS.gov cannot vouch for the data or analyses derived from these data after the data have been retrieved from BLS.gov.';
 function spec(id,variant){
  const route=OFFICIAL_RECURRING[id];check(route&&Object.hasOwn(route.series,variant));assertRecurringRoute(id,route.group);
- const bls=['cpi','ppi'].includes(route.group),bea=route.group==='pce',monthly=bls||bea,treasury=route.group==='treasury',policy=route.group==='fomc';
- return {route:route.group,series:route.series[variant],bls,bea,monthly,treasury,policy,bootstrap:route.bootstrap===true,alternative:route.alternative||null,
- provider:bls?'U.S. Bureau of Labor Statistics':bea?'U.S. Bureau of Economic Analysis':treasury?'U.S. Department of the Treasury':'Federal Reserve Board',
- rights:bls?'https://www.bls.gov/developers/termsOfService.htm':bea?'https://www.bea.gov/help/faq/147':treasury?'https://www.copyright.gov/title17/92chap1.html':'https://www.federalreserve.gov/disclaimer.htm',
- unit:monthly?'index level':treasury||policy?'percent':'USD millions',frequency:monthly?'monthly':treasury?'daily':policy?'event':'weekly',
- fields:bls?['observationMonth','rawValue','footnotes']:bea?['observationMonth','rawValue']:policy?['effectiveDate','lowerPct','upperPct','changeBp']:['observationDate',treasury?'2 Yr':'rawValue']};
+ const bls=['cpi','ppi'].includes(route.group),bea=route.group==='pce',monthly=bls||bea,treasury=route.group==='treasury',policy=route.group==='fomc',fng=route.group==='crypto-fng';
+ return {route:route.group,series:route.series[variant],bls,bea,monthly,treasury,policy,fng,bootstrap:route.bootstrap===true,alternative:route.alternative||null,
+ provider:fng?'Alternative.me':bls?'U.S. Bureau of Labor Statistics':bea?'U.S. Bureau of Economic Analysis':treasury?'U.S. Department of the Treasury':'Federal Reserve Board',
+ rights:fng?'https://alternative.me/crypto/fear-and-greed-index/':bls?'https://www.bls.gov/developers/termsOfService.htm':bea?'https://www.bea.gov/help/faq/147':treasury?'https://www.copyright.gov/title17/92chap1.html':'https://www.federalreserve.gov/disclaimer.htm',
+ unit:fng?'index points':monthly?'index level':treasury||policy?'percent':'USD millions',frequency:fng?'daily':monthly?'monthly':treasury?'daily':policy?'event':'weekly',
+ fields:fng?['observationDate','rawValue','timestamp','classification']:bls?['observationMonth','rawValue','footnotes']:bea?['observationMonth','rawValue']:policy?['effectiveDate','lowerPct','upperPct','changeBp']:['observationDate',treasury?'2 Yr':'rawValue']};
 }
 function dateOk(s,d){return s.monthly?validDay(d+'-01'):validDay(d);}
 function knownKeys(id,variant){return [...ARCHIVE_KEYS.filter(k=>k.id===id).map(k=>k.key),...OFFICIAL_GAP_KEYS.filter(k=>k.id===id&&k.variant===variant).map(k=>k.key),...RECURRING_RECEIPTS.filter(k=>k.id===id&&k.variant===variant).map(k=>k.key)];}
@@ -56,6 +56,7 @@ function validateSource(s,sourceUrl,publishedOn,releaseId){
  if(s.route==='h41')check(validDay(publishedOn)&&sourceUrl==='https://www.federalreserve.gov/releases/h41/'+publishedOn.replaceAll('-','')+'/');
  else if(s.treasury)check(publishedOn===null&&/^https:\/\/home\.treasury\.gov\/resource-center\/data-chart-center\/interest-rates\/pages\/xml\?data=daily_treasury_yield_curve&field_tdr_date_value_month=\d{6}$/.test(sourceUrl));
  else if(s.bls)check(validDay(publishedOn)&&(publishedOn>(s.route==='cpi'?'2026-12-10':'2026-12-15')||s.bootstrap&&publishedOn==='2026-12-15')&&sourceUrl==='https://api.bls.gov/publicAPI/v1/timeseries/data/');
+ else if(s.fng)check(publishedOn===null&&/^https:\/\/api\.alternative\.me\/fng\/\?limit=(?:[1-9]|[1-9]\d{1,2}|10\d{2}|1100)$/.test(sourceUrl)&&validDay(releaseId));
  else if(s.bea)check(validDay(publishedOn)&&publishedOn>='2026-12-23'&&sourceUrl==='https://apps.bea.gov/national/Release/XLS/Survey/Section2All_xls.xlsx'&&releaseId===publishedOn);
  else check(sourceUrl==='https://www.federalreserve.gov/monetarypolicy/openmarket.htm'&&publishedOn===null);
 }
@@ -63,16 +64,18 @@ export function prepareRecurring({id,variant,rows,sourceUrl,sourcePublishedOn,re
  const s=spec(id,variant);
  check(rightsConfirmed===true&&officialReportConfirmed===true&&validDay(retrievedOn)&&retrievedOn>='2026-12-27'&&typeof collectedAt==='string'&&Number.isFinite(Date.parse(collectedAt))&&Date.parse(collectedAt)<=Date.now()&&new Date(Date.parse(collectedAt)+9*3600000).toISOString().slice(0,10)===retrievedOn);
  validateSource(s,sourceUrl,sourcePublishedOn,releaseId);check(sourcePublishedOn===null||sourcePublishedOn<=retrievedOn);check(hex(sourceSha256)&&['original-response-bytes','normalized-selected-rows'].includes(sourceHashKind));
- check(Array.isArray(rows)&&rows.length>0&&rows.length<=65);
+ check(Array.isArray(rows)&&rows.length>0&&rows.length<=(s.fng?1100:65));
  const candidates=rows.map(canon);
  for(const [i,r] of candidates.entries()){
   check(r.length===s.fields.length&&dateOk(s,r[0])&&r[0]<=retrievedOn.slice(0,s.monthly?7:10)&&(!i||r[0]>candidates[i-1][0]));
   if(s.bls)check(r[0]<sourcePublishedOn.slice(0,7)&&(!i||(Number(r[0].slice(0,4))-Number(candidates[i-1][0].slice(0,4)))*12+Number(r[0].slice(5))-Number(candidates[i-1][0].slice(5))===1)&&Array.isArray(r[2])&&r[2].every(n=>typeof n.code==='string'&&typeof n.text==='string')&&(r[1]===null?r[2].some(n=>n.code==='X'):dec(r[1])&&+r[1]>0));
   else if(s.bea)check(dec(r[1])&&+r[1]>0&&r[0]<sourcePublishedOn.slice(0,7));
+  else if(s.fng)check(typeof r[1]==='string'&&/^\d{1,3}$/.test(r[1])&&+r[1]<=100&&typeof r[2]==='string'&&/^\d{10}$/.test(r[2])&&Number(r[2])*1000<=Date.parse(collectedAt)&&new Date(Number(r[2])*1000).toISOString().slice(0,10)===r[0]&&['Extreme Fear','Fear','Neutral','Greed','Extreme Greed'].includes(r[3]));
   else if(s.policy)check(dec(r[1])&&dec(r[2])&&+r[1]>=0&&+r[2]<=100&&+r[1]<+r[2]&&Number.isInteger(r[3]));
   else check(dec(r[1])&&(s.treasury?+r[1]>-100&&+r[1]<100:+r[1]>0&&new Date(r[0]+'T00:00:00Z').getUTCDay()===3));
  }
  if(s.route==='h41')check(candidates.length===1&&candidates[0][0]<sourcePublishedOn&&Date.parse(sourcePublishedOn)-Date.parse(candidates[0][0])<=7*86400000);
+ if(s.fng)check(candidates.at(-1)[0]===releaseId);
  if(s.treasury)check(candidates.every(r=>r[0].slice(0,7).replace('-','')===sourceUrl.slice(-6)));
  const first=candidates[0][0],last=candidates.at(-1)[0];
  check(history?.protected===true&&hex(history.owner_token)&&hex(history.fingerprint)&&Array.isArray(history.keys)&&Array.isArray(history.rows)&&

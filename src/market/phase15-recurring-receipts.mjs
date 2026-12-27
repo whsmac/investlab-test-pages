@@ -77,5 +77,24 @@ export const RECURRING_RECEIPTS=Object.freeze([
     "recurring": true,
     "retrievedOn": "2026-12-27",
     "releaseId": "2026-12-15"
+  },
+  {
+    "id": "fear_greed",
+    "key": "phase15_rec_fear_greed_primary_20261227_f06cb470b6259aea",
+    "series": "ALTERNATIVE_ME_BITCOIN_FNG",
+    "variant": "primary",
+    "count": 1096,
+    "missing": 0,
+    "first": "2023-12-27",
+    "last": "2026-12-27",
+    "sha": "4ea62a6513c333ea9101be886be32fb643fdaab9fcd260bb71cc876c465d42a3",
+    "rowsSha": "f06cb470b6259aeaa9360bac3fc5d867ecd5321d0727fbb7882a2be8a5a98f88",
+    "url": "https://api.alternative.me/fng/?limit=1097",
+    "publishedOn": null,
+    "collectedAt": "2026-12-27T06:36:25.788Z",
+    "hashKind": "original-response-bytes",
+    "recurring": true,
+    "retrievedOn": "2026-12-27",
+    "releaseId": "2026-12-27"
   }
 ]);

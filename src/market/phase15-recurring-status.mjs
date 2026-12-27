@@ -28,6 +28,7 @@ function officialUrl(group,source){
  if(group==='treasury')return /^https:\/\/home\.treasury\.gov\/resource-center\/data-chart-center\/interest-rates\/pages\/xml\?data=daily_treasury_yield_curve&field_tdr_date_value_month=\d{6}$/.test(source);
  if(group==='fomc')return source==='https://www.federalreserve.gov/monetarypolicy/openmarket.htm';
  if(group==='cpi'||group==='ppi')return source==='https://api.bls.gov/publicAPI/v1/timeseries/data/';
+ if(group==='crypto-fng')return /^https:\/\/api\.alternative\.me\/fng\/\?limit=(?:[1-9]|[1-9]\d{1,2}|10\d{2}|1100)$/.test(source);
  if(group==='pce')return source==='https://apps.bea.gov/national/Release/XLS/Survey/Section2All_xls.xlsx';
  return false;
 }

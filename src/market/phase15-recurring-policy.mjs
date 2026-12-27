@@ -13,6 +13,7 @@ export const OFFICIAL_RECURRING=Object.freeze({
  ppi_headline:{group:'ppi',series:{NSA:'WPUFD4',SA:'WPSFD4'},cadence:'실제 월간 발표'},
  ppi_core:{group:'ppi',series:{NSA:'WPUFD49104',SA:'WPSFD49104'},cadence:'실제 월간 발표',alternative:'BLS FD49104 식품·에너지 제외 (트래커 정의 일치 미확인)',bootstrap:true},
  pce_headline:{group:'pce',series:{SA:'DPCERG'},cadence:'실제 월간 발표'},
+ fear_greed:{group:'crypto-fng',series:{primary:'ALTERNATIVE_ME_BITCOIN_FNG'},cadence:'일간 (UTC 원천 날짜)',alternative:'Alternative.me 비트코인 심리지수 (트래커 공급자 일치 미확인)',bootstrap:true},
  pce_core:{group:'pce',series:{SA:'DPCCRG'},cadence:'실제 월간 발표'}
 });
 const reuse={sp500:'market-indices',nasdaq100:'market-indices',us10y:'market-trends',wti:'market-trends',usdkrw:'portfolio-fx',gold:'market-trends',m2:'existing-board-h6'};
@@ -46,5 +47,6 @@ export function dueGroups({now,blsCpiDates=[],blsPpiDates=[],beaPceDates=[],last
  if(['Thu','Fri'].includes(w)&&lastSeen.h41!==date)due.push('h41');
  for(const [g,list] of [['cpi',blsCpiDates],['ppi',blsPpiDates],['pce',beaPceDates]]){const d=dates(list);if(d&&(!lastSeen[g]||d>lastSeen[g]))due.push(g);}
  if(actualFomcNew)due.push('fomc');
+ const utcDate=new Date(now).toISOString().slice(0,10);if(lastSeen['crypto-fng']!==utcDate)due.push('crypto-fng');
  return due;
 }
