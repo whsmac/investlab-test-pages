@@ -96,5 +96,24 @@ export const RECURRING_RECEIPTS=Object.freeze([
     "recurring": true,
     "retrievedOn": "2026-12-27",
     "releaseId": "2026-12-27"
+  },
+  {
+    "id": "sofr",
+    "key": "phase15_rec_sofr_primary_20261227_c739ae2a39c62c30",
+    "series": "NYFED_SOFR",
+    "variant": "primary",
+    "count": 746,
+    "missing": 0,
+    "first": "2023-12-27",
+    "last": "2026-12-23",
+    "sha": "da446da5edd6bd76048c9c9bd3e3b15b77ac4ebf4f42ca2febf74b7d7f08e11d",
+    "rowsSha": "c739ae2a39c62c309d0c67bc2e22dfedaf502a4d88c0f81786df287391bbd9a0",
+    "url": "https://markets.newyorkfed.org/api/rates/secured/sofr/search.json?startDate=2023-12-27&endDate=2026-12-27&type=rate",
+    "publishedOn": null,
+    "collectedAt": "2026-12-27T09:34:30.374Z",
+    "hashKind": "original-response-bytes",
+    "recurring": true,
+    "retrievedOn": "2026-12-27",
+    "releaseId": "2026-12-23"
   }
 ]);

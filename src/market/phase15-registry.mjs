@@ -32,7 +32,7 @@ const row=(group,id,label,kind,unit,cadence,binding,extra={})=>Object.freeze({
 export const INDICATORS=Object.freeze([
  row('liquidity','on_rrp','ON RRP 잔액','balance','금액',D,official('뉴욕연준')),
  row('liquidity','srf','스탠딩 레포(SRF) 사용액','balance','금액',D,official('뉴욕연준')),
- row('liquidity','sofr','SOFR','rate','%',D,official('뉴욕연준')),
+ row('liquidity','sofr','SOFR','rate','%',D,held('뉴욕연준 공식 일별 SOFR · 본인 연구 보관판','공식 effectiveDate·% 금리, SOFR Averages/Index와 구분 · 실제 계정 검증 대기')),
  row('liquidity','fed_assets','연준 총자산','balance','USD 백만',W,held('연준 H.4.1 RESPPMA_N.WW · 기존 개인 보관본','기존 937~939차 H.4.1 수요일 잔액 저장; 본인 명시 조회 가능(실인증 검증 대기)')),
  row('liquidity','fed_treasuries','연준 국채 보유','balance','USD 백만',W,held('연준 H.4.1 수요일 보유액 · 개인 보강판','1회 보강 저장 · 본인 명시 조회 가능, 실제 계정 검증 대기')),
  row('liquidity','bank_reserves','은행 지급준비금','balance','USD 백만',W,held('연준 H.4.1 RESH4R_N.WW · 기존 개인 보관본','기존 937~939차 H.4.1 수요일 잔액 저장; 본인 명시 조회 가능(실인증 검증 대기)')),

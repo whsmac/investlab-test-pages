@@ -1,3 +1,4 @@
+import {SOFR_SERIES} from './phase15-nyfed-sofr-policy.mjs';
 import {holdSourceReview} from './phase15-hold-source-review.mjs';
 // Hansuk 2026-12-27 recurring collection approval, constrained by rights and single source routes.
 export const RECURRING_APPROVAL='HANSUK_PHASE15_TRACKER_RECURRING_20261227';
@@ -14,7 +15,8 @@ export const OFFICIAL_RECURRING=Object.freeze({
  ppi_core:{group:'ppi',series:{NSA:'WPUFD49104',SA:'WPSFD49104'},cadence:'실제 월간 발표',alternative:'BLS FD49104 식품·에너지 제외 (트래커 정의 일치 미확인)',bootstrap:true},
  pce_headline:{group:'pce',series:{SA:'DPCERG'},cadence:'실제 월간 발표'},
  fear_greed:{group:'crypto-fng',series:{primary:'ALTERNATIVE_ME_BITCOIN_FNG'},cadence:'일간 (UTC 원천 날짜)',alternative:'Alternative.me 비트코인 심리지수 (트래커 공급자 일치 미확인)',bootstrap:true},
- pce_core:{group:'pce',series:{SA:'DPCCRG'},cadence:'실제 월간 발표'}
+ pce_core:{group:'pce',series:{SA:'DPCCRG'},cadence:'실제 월간 발표'},
+ sofr:{group:'nyfed-sofr',series:{primary:SOFR_SERIES},cadence:'뉴욕연준 실제 공표 영업일',bootstrap:true}
 });
 const reuse={sp500:'market-indices',nasdaq100:'market-indices',us10y:'market-trends',wti:'market-trends',usdkrw:'portfolio-fx',gold:'market-trends',m2:'existing-board-h6'};
 const reasons={
@@ -38,7 +40,7 @@ export function assertRecurringRoute(id,route){
 }
 // Metadata-only due hints, not publication evidence. Use provider calendar/current publication.
 // Daily scheduler runs after NY end of previous local day; only Treasury weekdays and H41 Thu (Fri delayed) are due.
-export function dueGroups({now,blsCpiDates=[],blsPpiDates=[],beaPceDates=[],lastSeen={},actualFomcNew=false}){
+export function dueGroups({now,blsCpiDates=[],blsPpiDates=[],beaPceDates=[],sofrPublicationDates=[],lastSeen={},actualFomcNew=false}){
  const et=new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit',weekday:'short'}).formatToParts(new Date(now));
  const p=Object.fromEntries(et.map(x=>[x.type,x.value])),date=p.year+'-'+p.month+'-'+p.day,w=p.weekday;
  const dates=(list)=>list.filter(x=>typeof x==='string'&&x<=date).sort().at(-1);
@@ -47,6 +49,7 @@ export function dueGroups({now,blsCpiDates=[],blsPpiDates=[],beaPceDates=[],last
  if(['Thu','Fri'].includes(w)&&lastSeen.h41!==date)due.push('h41');
  for(const [g,list] of [['cpi',blsCpiDates],['ppi',blsPpiDates],['pce',beaPceDates]]){const d=dates(list);if(d&&(!lastSeen[g]||d>lastSeen[g]))due.push(g);}
  if(actualFomcNew)due.push('fomc');
+ const sofrDay=dates(sofrPublicationDates);if(sofrDay&&(!lastSeen['nyfed-sofr']||sofrDay>lastSeen['nyfed-sofr']))due.push('nyfed-sofr');
  const utcDate=new Date(now).toISOString().slice(0,10);if(lastSeen['crypto-fng']!==utcDate)due.push('crypto-fng');
  return due;
 }

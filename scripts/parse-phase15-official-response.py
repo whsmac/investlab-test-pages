@@ -77,12 +77,29 @@ def parse_fng(raw,first,last):
         if first<=d<=last: rows.append([d,v,t,c])
     rows.sort();require(rows and len({r[0] for r in rows})==len(rows))
     return [{"id":"fear_greed","variant":"primary","rows":rows}]
+def parse_sofr(raw,first,last):
+    # NY Fed's live production response fields verified 2026-12-27.
+    # OpenAPI currently documents percent; observed production contract is percentRate.
+    # Refuse any changed/ambiguous primary field or nonempty unexplained footnote.
+    start=date.fromisoformat(first);end=date.fromisoformat(last)
+    require(start.isoformat()==first and end.isoformat()==last and 0<=(end-start).days<=1100)
+    source=json.loads(raw,parse_float=Decimal)
+    data=source["refRates"];require(isinstance(data,list) and 1<=len(data)<=1100)
+    rows=[]
+    for x in data:
+        require(x["type"]=="SOFR" and "percentRate" in x and "percent" not in x and x.get("footnoteId") is None)
+        d=x["effectiveDate"];day=date.fromisoformat(d);require(day.isoformat()==d and start<=day<=end and day.weekday()<5)
+        v=x["percentRate"];require(type(v) in (Decimal,int) and Decimal(v).is_finite() and -100<Decimal(v)<100)
+        flag=x["revisionIndicator"];require(flag in ("","Y"))
+        rows.append([d,numerical(format(v,"f") if isinstance(v,Decimal) else str(v)),flag])
+    rows.sort();require(len({r[0] for r in rows})==len(rows))
+    return [{"id":"sofr","variant":"primary","rows":rows}]
 if __name__=="__main__":
-    p=argparse.ArgumentParser();p.add_argument("group",choices=["treasury","cpi","ppi","ppi-core-bootstrap","crypto-fng"]);p.add_argument("rawfile");p.add_argument("first");p.add_argument("last");a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument("group",choices=["treasury","cpi","ppi","ppi-core-bootstrap","crypto-fng","nyfed-sofr"]);p.add_argument("rawfile");p.add_argument("first");p.add_argument("last");a=p.parse_args()
     try:
         raw=open(a.rawfile,"rb").read()
         require(len(raw)<=20_000_000 and a.first<=a.last)
-        out=parse_treasury(raw,a.first,a.last) if a.group=="treasury" else parse_fng(raw,a.first,a.last) if a.group=="crypto-fng" else parse_bls(raw,a.group,a.first,a.last)
+        out=parse_treasury(raw,a.first,a.last) if a.group=="treasury" else parse_fng(raw,a.first,a.last) if a.group=="crypto-fng" else parse_sofr(raw,a.first,a.last) if a.group=="nyfed-sofr" else parse_bls(raw,a.group,a.first,a.last)
         for x in out: x["sourceSha256"]=hashlib.sha256(raw).hexdigest();x["sourceHashKind"]="original-response-bytes"
         json.dump(out,sys.stdout,ensure_ascii=False,separators=(",",":"))
     except Exception:

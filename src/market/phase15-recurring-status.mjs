@@ -4,6 +4,7 @@ import {OFFICIAL_RECURRING,collectionPlan} from './phase15-recurring-policy.mjs'
 import {OFFICIAL_GAP_KEYS} from './phase15-official-gap-keys.mjs';
 import {RECURRING_RECEIPTS} from './phase15-recurring-receipts.mjs';
 import {RECURRING_EVENTS} from './phase15-recurring-events.mjs';
+import {sofrSourceWindow} from './phase15-nyfed-sofr-policy.mjs';
 import {validDay} from './phase15-model.mjs';
 const utc=s=>typeof s==='string'&&/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,3})?Z$/.test(s)&&validDay(s.slice(0,10))&&Number(s.slice(11,13))<24&&Number(s.slice(14,16))<60&&Number(s.slice(17,19))<60&&Number.isFinite(Date.parse(s));
 const kst=s=>new Date(Date.parse(s)+9*3600000).toISOString().slice(0,10);
@@ -24,6 +25,7 @@ const reasons=Object.freeze({
 const safeReason=x=>Object.hasOwn(reasons,x)?reasons[x]:'기록된 사유 상세 미확인';
 function officialUrl(group,source){
  if(typeof source!=='string')return false;
+ if(group==='nyfed-sofr')return !!sofrSourceWindow(source);
  if(group==='h41')return /^https:\/\/www\.federalreserve\.gov\/releases\/h41\/\d{8}\/$/.test(source);
  if(group==='treasury')return /^https:\/\/home\.treasury\.gov\/resource-center\/data-chart-center\/interest-rates\/pages\/xml\?data=daily_treasury_yield_curve&field_tdr_date_value_month=\d{6}$/.test(source);
  if(group==='fomc')return source==='https://www.federalreserve.gov/monetarypolicy/openmarket.htm';
