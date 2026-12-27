@@ -38,3 +38,34 @@ test('D07 briefing reuses already-restored private policy, labels partial and pr
   root.replaceChildren();renderBoardBriefing(root,reader,null);assert.doesNotMatch(root.textContent,/목표금리 범위/);
  }finally{if(prior)Object.defineProperty(globalThis,'document',prior);else delete globalThis.document;}
 });
+
+test('existing SEP exact edition reuses the same authenticated query, stored medians only, invalid or missing SEP is isolated',async()=>{
+ const {SEP_REUSE,SEP_METRICS,sepRowsHash,projectExistingSep}=await import('../src/market/phase15-sep-reuse.mjs');
+ const {briefSourceHistorySQL}=await import('../scripts/prepare-phase15-fed-briefing.mjs');
+ const rows=Object.keys(SEP_METRICS).flatMap((metric,n)=>['current','prior'].map((vintage,j)=>({metric,vintage,sourceLine:'synthetic',cells:Array.from({length:15},(_,i)=>metric==='core_pce'&&i%5===4?null:String(n+j+i/10))})));
+ const m={...SEP_REUSE,rowsSha256:await sepRowsHash(rows)};
+ const sepDoc={user_id:uid,module:'research_reference',document_key:m.key,revision:1,payload:{format:'INVESTLAB_OFFICIAL_SEP_TABLE1_V1',source:'Board of Governors of the Federal Reserve System, FOMC Summary of Economic Projections, Table 1',classification:'official-public-domain-source',unit:'percent',release:{releaseDate:m.releaseDate,publisherReleaseAt:m.publisherReleaseAt,observedFirstAvailableAt:null,sourceUrl:m.sourceUrl,pdfUrl:m.pdfUrl,pdfSha256:m.pdfSha256,pdfBytes:m.pdfBytes,priorLabel:m.priorLabel,rows}}};
+ const result=await projectExistingSep(sepDoc,{ownerId:uid,manifest:m});
+ assert.equal(result.rows.length,5);assert.deepEqual(result.rows[0].current,rows[0].cells.slice(0,5));assert.equal(result.rows[3].current[4],null);
+ for(const edit of [d=>d.user_id=other,d=>d.payload.release.rows[0].cells[0]='9.9',d=>d.payload.release.sourceUrl='https://other.invalid',d=>d.payload.release.rows[0].vintage='prior',d=>d.payload.release.rows[6].cells[4]='2.0']){
+  const d=structuredClone(sepDoc);edit(d);await assert.rejects(()=>projectExistingSep(d,{ownerId:uid,manifest:m}));
+ }
+ const sql=briefSourceHistorySQL({sourceUrl:m.releaseUrl});assert.ok([m.sourceUrl,m.pdfUrl,m.releaseUrl].every(x=>sql.includes(x)));assert.match(sql,/strpos\(d.payload::text,to_jsonb/);
+ const plan=prepareBoardBrief(p,h),boardDoc={user_id:uid,module:'research_reference',document_key:plan.receipt.key,revision:1,payload:{...p,version:plan.receipt.version}};
+ let docs=[boardDoc,sepDoc],calls=0,eq=[];
+ const client={auth:{getUser:async()=>({data:{user:{id:uid}}})},from(table){assert.equal(table,'investlab_phase2_documents');const q={select:()=>q,eq(k,v){eq.push([k,v]);return q;},in(k,keys){assert.equal(k,'document_key');assert.deepEqual(keys,[plan.receipt.key,m.key]);return q;},async limit(n){assert.equal(n,3);calls++;return {data:docs};}};return q;}};
+ const reader=createBoardBriefReader({getClient:()=>client,manifest:[plan.receipt],sepManifest:m});
+ assert.equal(await reader.open(),false);assert.equal(calls,0);assert.equal(await reader.open({consent:true}),true);assert.equal(calls,1);assert.deepEqual(eq,[['user_id',uid],['module','research_reference']]);assert.deepEqual(reader.view().sep,result);
+ const {renderBoardBriefing}=await import('../src/ui/phase15-fed-briefing-ui.mjs'),{Node,descendants}=await import('./helpers/phase15-dom-fixture.mjs');
+ const original=Object.getOwnPropertyDescriptor(globalThis,'document');Object.defineProperty(globalThis,'document',{value:{createElement:t=>new Node(t)},configurable:true});
+ try{
+  const root=new Node('div');renderBoardBriefing(root,reader,null);
+  assert.match(root.textContent,/참가자 전망 중앙값/);assert.match(root.textContent,/실제 실적·위원회 결정 또는 InvestLab 예측 아님/);
+  assert.equal(descendants(root).filter(n=>n.tag==='tr').length,6);assert.ok(descendants(root).some(n=>n.tag==='td'&&n.textContent==='—'));
+  assert.ok(descendants(root).some(n=>n.href===m.sourceUrl));assert.match(root.textContent,/0 \/ 1/);
+  reader.clear();root.replaceChildren();renderBoardBriefing(root,reader,null);assert.doesNotMatch(root.textContent,/참가자 전망 중앙값/);
+ }finally{if(original)Object.defineProperty(globalThis,'document',original);else delete globalThis.document;}
+ reader.clear();assert.equal(reader.view().sep,null);assert.deepEqual(reader.view().items,[]);
+ docs=[boardDoc];assert.equal(await reader.open({consent:true}),true);assert.equal(reader.view().sep,null);assert.equal(reader.view().items.length,1);assert.match(reader.view().sepStatus,/미복원/);
+ docs=[boardDoc,{...sepDoc,user_id:other}];assert.equal(await reader.open({consent:true}),true);assert.equal(reader.view().sep,null);
+});

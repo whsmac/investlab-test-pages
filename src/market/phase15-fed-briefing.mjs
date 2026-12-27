@@ -1,5 +1,6 @@
 // D07 Board-only summaries. Private research editions, never delivery or external UI fetch.
 import {FED_BRIEF_RECEIPTS} from './phase15-fed-briefing-receipts.mjs';
+import {SEP_REUSE,projectExistingSep} from './phase15-sep-reuse.mjs';
 const text=(x,n)=>typeof x==='string'&&x.trim()===x&&x.length>0&&x.length<=n;
 const utc=x=>typeof x==='string'&&/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{3})?Z$/.test(x)&&Number.isFinite(Date.parse(x));
 const check=x=>{if(!x)throw Error('연준 브리핑 판본·원천 확인 실패');};
@@ -26,18 +27,20 @@ export async function projectBoardBriefs(docs,{ownerId,manifest=FED_BRIEF_RECEIP
  return output.sort((a,b)=>b.publishedAt.localeCompare(a.publishedAt));
 }
 const getOwner=async c=>{const r=await c.auth.getUser();check(!r.error&&typeof r.data?.user?.id==='string'&&/^[a-f0-9-]{36}$/i.test(r.data.user.id)&&r.data.user.is_anonymous!==true);return r.data.user.id;};
-export function createBoardBriefReader({getClient,onChange=()=>{}}={}){
- let epoch=0,items=[],status='inactive',message='본인 연구 보관 브리핑 읽기 전용';
- function clear(reason='본인 브리핑 조회 해제'){++epoch;items=[];status='inactive';message=reason;onChange();}
+export function createBoardBriefReader({getClient,onChange=()=>{},manifest=FED_BRIEF_RECEIPTS,sepManifest=SEP_REUSE}={}){
+ let epoch=0,items=[],sep=null,sepStatus='미조회',status='inactive',message='본인 연구 보관 브리핑 읽기 전용';
+ function clear(reason='본인 브리핑 조회 해제'){++epoch;items=[];sep=null;sepStatus='미조회';status='inactive';message=reason;onChange();}
  async function open({consent=false}={}){
   if(!consent)return false;clear('인증 확인 중');const token=epoch;status='checking';onChange();
   try{
    const c=await getClient();if(token!==epoch)return false;const owner=await getOwner(c);if(token!==epoch)return false;
-   const keys=FED_BRIEF_RECEIPTS.map(k=>k.key),docs=[];
-   for(let i=0;i<keys.length;i+=20){const part=keys.slice(i,i+20);const r=await c.from('investlab_phase2_documents').select('user_id,module,document_key,revision,payload').eq('user_id',owner).eq('module','research_reference').in('document_key',part).limit(part.length+1);if(token!==epoch)return false;check(!r.error&&Array.isArray(r.data)&&r.data.length===part.length);docs.push(...r.data);}
-   const result=await projectBoardBriefs(docs,{ownerId:owner});if(token!==epoch)return false;
-   check(await getOwner(c)===owner);if(token!==epoch)return false;items=result;status='ready';message='본인 보관 공식 Board 한국어 요약 · 선택 자료, 전체 브리핑 이력 아님';onChange();return true;
+   const keys=[...manifest.map(k=>k.key),sepManifest.key],docs=[];
+   for(let i=0;i<keys.length;i+=20){const part=keys.slice(i,i+20);const r=await c.from('investlab_phase2_documents').select('user_id,module,document_key,revision,payload').eq('user_id',owner).eq('module','research_reference').in('document_key',part).limit(part.length+1);if(token!==epoch)return false;check(!r.error&&Array.isArray(r.data)&&r.data.length<=part.length&&new Set(r.data.map(d=>d.document_key)).size===r.data.length&&r.data.every(d=>part.includes(d.document_key)));docs.push(...r.data);}
+   const result=await projectBoardBriefs(docs.filter(d=>d.document_key!==sepManifest.key),{ownerId:owner,manifest});if(token!==epoch)return false;
+   let existingSep=null;try{existingSep=await projectExistingSep(docs.find(d=>d.document_key===sepManifest.key),{ownerId:owner,manifest:sepManifest});}catch{/* Existing summaries still usable if SEP is missing or invalid. */}
+   if(token!==epoch)return false;
+   check(await getOwner(c)===owner);if(token!==epoch)return false;items=result;sep=existingSep;sepStatus=sep?'기존 SEP 보관판 확인':'기존 SEP 보관판 미복원/검증 실패';status='ready';message='본인 보관 공식 Board 한국어 요약 · 선택 자료, 전체 브리핑 이력 아님';onChange();return true;
   }catch{if(token===epoch)clear('본인 인증 또는 보관 요약 조회 실패');return false;}
  }
- return {open,clear,view:()=>({items:items.slice(),status,message})};
+ return {open,clear,view:()=>({items:items.slice(),sep,sepStatus,status,message})};
 }
