@@ -143,3 +143,7 @@ Hansuk 지시: 실제 공표주기와 별도로 매일 트래커 전 지표 점�
 
 ### B69 · 예약 반영 확인
 기존 단일 task에 B68 V2 최신 계약 실제 추가 후 별도 조회로 본문과 일정 유지, 활성 true, 최초 2026-12-28 07:30 KST, last_run_time null 확인. 신규 예약 또는 수동 강제 실행 없음.
+
+## B70 · 신규 독립 보도/추정 두 지표 (2026-12-27)
+47 작업표 6 기존/18 정기/22 웹 점검/1 offline 그대로. CNN 공포·탐욕 12/24 미국 마감 후 독립 12/25 AktienCheck 보도 1건 및 S&P500 선행 P/E 12/23 종가 Grant Bishop 계산 대안 1건 모두 기존 개인 경로 저장/독립 exact readback. 동일 관측 재수집 금지. 32 값 연결(6/18/8), 15 미수집, 직접 정기 원천 23 보류. 4번째 V2 수동판은 21 저장 근거(신규 2 포함)·5 재사용·1 동일·1 미공표·1 no-report·7 rights-hold·6 definition-hold·4 failed·1 offline(46 온라인/18 주의). 자동 실행 성공 아님.
+Grant Bishop 후속판은 동일 provider/series/unit/alternativeBasis(직전 FactSet NTM 예상이익 고정 후 해당일 종가 산출), estimateReleaseOn(이전보다 이르지 않으며 실제 관측일 이하) 및 그 날짜들과 일치하는 출처별 alternativeDefinition을 명시. 정확 게시일 모르면 null. 다른 추정 방식/공식 구조는 별도 대안 검토; 원표 제한 우회 금지. CNN 개별 보도는 0~100 정수만, 공식 원표 직접 경로 아님. 새 독립 사실이 없으면 해당 날짜 결과만 기록. B68 V2 append 계약과 첫 자동실행/금지 경계 유지.

@@ -81,7 +81,7 @@ test('whole 1.5 module initial/refresh/period interactions, exact read-only fixt
   dailySelect.value=DAILY_REVIEW_LOG[2].completedAt;dailySelect.onchange();
   assert.match(by(list,n=>n.dataset.itemId==='sox').textContent,/신규\/정정\/보강 관측 저장 확인/);
   assert.match(dailyStatus.textContent,/저장 확인 19/);filter.value='daily-attention';filter.onchange();assert.equal(list.children.length,20);
-  assert.ok(!list.children.some(n=>n.dataset.itemId==='sox'));assert.equal(calls.length,5);filter.value='all';filter.onchange();dailySelect.value='';dailySelect.onchange();
+  assert.ok(!list.children.some(n=>n.dataset.itemId==='sox'));assert.equal(calls.length,5);filter.value='all';filter.onchange();dailySelect.value=DAILY_REVIEW_LOG[3].completedAt;dailySelect.onchange();assert.match(dailyStatus.textContent,/저장 확인 21/);filter.value='daily-attention';filter.onchange();assert.equal(list.children.length,18);assert.ok(!list.children.some(n=>['cnn_fear_greed','sp500_forward_pe'].includes(n.dataset.itemId)));filter.value='all';filter.onchange();dailySelect.value='';dailySelect.onchange();
 
   assert.equal(descendants(document.getElementById('sectorComparison')).filter(n=>cls(n,'phase15-sector-compare-row')).length,11);
   for(const id of ['spy','qqq','dia','soxx'])assert.match(document.getElementById('heatmap_'+id).textContent,/과거 구성 판본/);
@@ -104,6 +104,7 @@ test('whole 1.5 module initial/refresh/period interactions, exact read-only fixt
   const receiptFile=process.env.PHASE15_PRIVATE_RECEIPT_FIXTURE;
   const receipts=receiptFile?JSON.parse(readFileSync(receiptFile,'utf8')).map(x=>({user_id:owner,module:'research_reference',document_key:x.key,revision:1,payload:x.payload})):[];
   const hasOld=receipts.some(x=>x.payload.itemId==='fed_assets'),hasPce=receipts.some(x=>x.payload.itemId==='pce_core');
+  const hasNew=['cnn_fear_greed','sp500_forward_pe'].filter(id=>receipts.some(x=>x.payload.itemId===id));
   let omitNext=false;
   const readCalls=[],allowedArchiveKeys=new Set([...ARCHIVE_KEYS,...OFFICIAL_GAP_KEYS,...RECURRING_RECEIPTS,...CURATED_REPORT_RECEIPTS].map(k=>k.key));
   const client={auth:{getUser:async()=>identity},from(table){
@@ -133,12 +134,13 @@ test('whole 1.5 module initial/refresh/period interactions, exact read-only fixt
   if(!receiptFile)assert.equal(readCalls.length,initialReads);else assert.ok(readCalls.length>=initialReads);
   assert.deepEqual(readCalls.slice(0,m2Plan.length),m2Plan.map(x=>[x.exact]));
   const firstReadPlan=structuredClone(readCalls);
-  assert.match(document.getElementById('m2PrivateStatus').textContent,new RegExp((1+(hasOld?9:0)+(hasPce?2:0))+'/'+ALL_PRIVATE_IDS.length+' 연결'));
+  assert.match(document.getElementById('m2PrivateStatus').textContent,new RegExp((1+(hasOld?9:0)+(hasPce?2:0)+hasNew.length)+'/'+ALL_PRIVATE_IDS.length+' 연결'));
   if(hasOld){for(const id of OFFICIAL_GAP_IDS)assert.notEqual(by(card(id),n=>cls(n,'latest')).textContent,'—');assert.match(card('cpi_headline').textContent,/BLS.gov cannot vouch/);assert.match(card('fed_target_range').textContent,/변경 효력일 2026-12-10/);assert.match(card('fed_assets').textContent,/1회 보강 보관본/);}if(hasPce){for(const id of ['pce_headline','pce_core']){assert.notEqual(by(card(id),n=>cls(n,'latest')).textContent,'—');assert.match(card(id).textContent,/Table 2.8.4/);}}
+  for(const id of hasNew){assert.notEqual(by(card(id),n=>cls(n,'latest')).textContent,'—');assert.match(card(id).textContent,/개별 보도\/추정값/);if(id==='sp500_forward_pe'){assert.match(card(id).textContent,/보도·추정 대안 지표/);assert.doesNotMatch(card(id).textContent,/공식 대안 지표/);}}
   assert.match(by(card('m2'),n=>cls(n,'latest')).textContent,/126/);assert.match(card('m2').textContent,/보관 발표일·관측월 수정 이력/);
   document.hidden=true;documentEvents.visibilitychange();
   assert.equal(by(card('m2'),n=>cls(n,'latest')).textContent,'—');assert.doesNotMatch(card('m2').textContent,/보관 발표일·관측월 수정 이력/);
-  if(hasOld){for(const id of OFFICIAL_GAP_IDS.filter(x=>x!=='fed_target_range'))assert.equal(by(card(id),n=>cls(n,'latest')).textContent,'—');assert.match(card('fed_target_range').textContent,/선별 FOMC 발표 표본/);assert.doesNotMatch(card('cpi_headline').textContent,/BLS.gov cannot vouch/);}if(hasPce)for(const id of ['pce_headline','pce_core'])assert.equal(by(card(id),n=>cls(n,'latest')).textContent,'—');
+  if(hasOld){for(const id of OFFICIAL_GAP_IDS.filter(x=>x!=='fed_target_range'))assert.equal(by(card(id),n=>cls(n,'latest')).textContent,'—');assert.match(card('fed_target_range').textContent,/선별 FOMC 발표 표본/);assert.doesNotMatch(card('cpi_headline').textContent,/BLS.gov cannot vouch/);}if(hasPce)for(const id of ['pce_headline','pce_core'])assert.equal(by(card(id),n=>cls(n,'latest')).textContent,'—');for(const id of hasNew)assert.equal(by(card(id),n=>cls(n,'latest')).textContent,'—');
   assert.doesNotMatch(document.getElementById('phase15Updates').textContent,new RegExp(BOARD_M2_RECEIPTS[1].exact));
   assert.equal(calls.length,5);assert.deepEqual(readCalls,firstReadPlan);
   document.hidden=false;documentEvents.visibilitychange();omitNext=true;

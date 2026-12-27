@@ -77,3 +77,14 @@ test('invalid daily log fails closed without losing independent market row proje
  assert.equal(rows.length,60);assert.equal(rows.find(r=>r.id==='dow').dailyReview,null);
  assert.throws(()=>validateDailyRun({...DAILY_REVIEW_LOG[0],completedAt:'2026-12-27T24:00:00Z'}));
 });
+
+test('fourth actual same-day record retains past holds and records two exact receipt confirmations',()=>{
+ const h=dailyReviewHistory({knownAt:at,log:DAILY_REVIEW_LOG.slice(0,4)});
+ assert.equal(h.length,4);assert.equal(h[0].counts['new-observation'],21);assert.equal(h[0].attention,18);assert.equal(h[0].checked,46);
+ for(const id of ['cnn_fear_greed','sp500_forward_pe']){const r=CURATED_REPORT_RECEIPTS.find(x=>x.id===id);const e=h[0].items.get(id);assert.equal(e.receiptKey,r.key);assert.equal(e.observedOn,r.last);assert.match(h[1].items.get(id).outcome,/hold/);}
+ assert.ok(validCuratedRow('cnn_fear_greed',['2026-12-24','0']));assert.ok(validCuratedRow('cnn_fear_greed',['2026-12-24','100']));
+ for(const val of ['101','50.5','-1'])assert.equal(validCuratedRow('cnn_fear_greed',['2026-12-24',val]),false);
+ const base=curatedReport('sp500_forward_pe'),next={...base,id:'sp500_forward_pe',observation:'2026-12-28',rightsCheckedOn:'2026-12-28',url:'https://example.invalid/fixture',alternativeDefinition:base.alternativeDefinition.replace('12/23 S&P500','12/28 S&P500')};
+ assert.equal(curatedEditions('sp500_forward_pe',[next]).length,2);
+ for(const patch of [{alternativeDefinition:'다른 기준'},{alternativeDefinition:base.alternativeDefinition},{estimateReleaseOn:'2026-12-17'},{estimateReleaseOn:'2026-12-29'},{alternativeBasis:'new-basis'}])assert.throws(()=>curatedEditions('sp500_forward_pe',[{...next,...patch}]));
+});

@@ -64,7 +64,7 @@ function indicatorCard(item,expanded=new Set()){
  const header=el('header'),name=el('strong','',item.label),value=el('div','latest',isStructured(item)?structuredValue(item,view.latest):view.latest?num(view.latest.value)+' '+item.unit:'—');
  header.append(name,value);card.append(header);
  card.append(el('p','muted',statusLabel(item)));
- if(item.alternativeDefinition)card.append(el('p','warning','공식 대안 지표 · '+item.alternativeDefinition+' · 원본 패리티 미판정'));
+ if(item.alternativeDefinition)card.append(el('p','warning',(item.curatedReport?'보도·추정 대안 지표 · ':'공식 대안 지표 · ')+item.alternativeDefinition+' · 원본 패리티 미판정'));
  if(item.collectionHold)card.append(el('p','warning',item.collectionHold.state+' · '+item.collectionHold.reason));
  else {const plan=collectionPlan(item.id);card.append(el('p','muted',(plan.state==='recurring'?'정기 수집 대상 · '+plan.cadence: '기존 수집 경로 재사용')));}
  const isFlow=item.kind==='flow',flow=view.flow,partialArchive=item.archiveCoverage?.complete===false;

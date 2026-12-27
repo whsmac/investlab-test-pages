@@ -205,14 +205,16 @@ test('curated media facts separate from unattended routes; exact allowlist, owne
  const {CURATED_REPORTS}=await import('../src/market/phase15-curated-report-policy.mjs');
  const {CURATED_REPORT_RECEIPTS}=await import('../src/market/phase15-curated-report-receipts.mjs');
  for(const [id,s] of Object.entries(CURATED_REPORTS)){
-  const rows=[[s.observation,'123.45']],p=input(id,'primary',rows,s.url,s.published);
+  const rows=[[s.observation,id==='cnn_fear_greed'?'50':'123.45']],p=input(id,'primary',rows,s.url,s.published);
   p.releaseId=s.observation;p.sourceHashKind='normalized-selected-rows';p.officialReportConfirmed=false;p.reportFactConfirmed=true;
   p.history.keys=CURATED_REPORT_RECEIPTS.filter(r=>r.id===id).map(r=>[r.key,1,r.series,r.variant,hash]);
   assert.equal(collectionPlan(id).state,'hold');assert.throws(()=>assertRecurringRoute(id,'curated-public-report'));
   const plan=prepareRecurring(p),payload=JSON.parse(Buffer.from(plan.insertSQL.match(/decode\('([^']+)'/)[1],'base64').toString());
   assert.equal(plan.receipt.recurring,false);assert.equal(plan.receipt.curatedReport,true);
   const doc={user_id:'fixture',module:'research_reference',document_key:plan.receipt.key,revision:1,payload},opts={ownerId:'fixture',today,manifest:[plan.receipt]};
-  const item=await projectOfficialGap(id,[doc],opts);assert.equal(item.estimated,true);assert.equal(item.rows.length,1);assert.equal(item.unit,s.unit);assert.equal(item.archiveCoverage.complete,false);
+  const item=await projectOfficialGap(id,[doc],opts);assert.equal(item.estimated,true);assert.equal(item.rows.length,1);assert.equal(item.unit,s.unit);assert.equal(item.archiveCoverage.complete,false);assert.equal(item.curatedReport,true);
+  if(s.alternativeDefinition){assert.equal(item.alternativeDefinition,s.alternativeDefinition);await assert.rejects(projectOfficialGap(id,[{...doc,payload:{...payload,alternativeDefinition:'다른 정의'}}],opts));}
+  if(id==='cnn_fear_greed')for(const invalid of ['101','50.5','-1'])assert.throws(()=>prepareRecurring({...p,rows:[[s.observation,invalid]]}));
   if(s.flowBasis){const {periodView}=await import('../src/market/phase15-model.mjs');assert.equal(periodView(item,item.rows,'1d').flow.total,123.45);assert.equal(periodView(item,item.rows,'1w').flow,null);}
   await assert.rejects(projectOfficialGap(id,[{...doc,user_id:'other'}],opts));await assert.rejects(projectOfficialGap(id,[{...doc,payload:{...payload,estimated:false}}],opts));
   assert.throws(()=>prepareRecurring({...p,officialReportConfirmed:true}));assert.throws(()=>prepareRecurring({...p,sourceUrl:'https://example.com/'}));
