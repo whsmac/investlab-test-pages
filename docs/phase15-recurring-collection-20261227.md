@@ -66,3 +66,9 @@ Hansuk 후속 승인: 공식 10개만 아니라 형님 트래커 전 지표의 �
 
 ## 배치 44 · 기존 정기 작업 실행 지시 동기화
 2026-12-27 KST 기존 11종 작업 prompt 실제 갱신 성공 및 동일 prompt 저장 확인. 배치 41~43 정확 history/저장 직전 검증/누락/시리즈 상태 적용. 활성 상태 true, 최초 2026-12-28 07:30 KST 변동 없음. 기존 M2/CFTC 작업 변경 0, 즉시 실행 0. 실제 새 공표·자동 저장 성공은 실행 후에만 판정한다.
+
+## 배치 46 · 첫 새 보관판 이후 조건부 화면 연계 사전검증
+2026-12-27 KST 기존 단일 자동수집 작업 prompt 갱신 성공 및 내용 일치 확인(활성 true, 최초 2026-12-28 07:30 KST 그대로). 새 공식 보관판 또는 M2 새 보관판 메타데이터가 추가될 때만 다음 순서:
+1. 기존 append-only 보관 기록 보존, 새 receipt/event 정확 id/variant/series/releaseId/시간/출처와 실제 저장 readback 근거 일치, 중복 key 차단. 공식 신규 receipt 별 기존 recurringStatusView 메타데이터 투영으로 갱신 상태/시각 확인, 다중 variant 일부 확인은 전체 성공 아님. 원자료·private key·개인 식별값 미노출. M2는 m2ReceiptPlan으로 기존 저장 증거 연결 확인.
+2. 영향 테스트만 새 기록을 반영한 비공개 임시 로컬에서 한 번: phase15-official-gap, phase15-private-archive, phase15-recurring, phase15-update-ledger, phase15-application-integration 또는 M2의 phase15-private-m2/phase15-m2-edition-history. 날짜/자료 누락·실행환경 미확인 시 미검증으로 기록. 실제 사용자 계정·기기 확인 및 원천 재요청·기존 값 재검증 금지.
+3. 화면 연계 검증 실패에도 확인된 실제 저장 receipt/event와 실패를 보존하고 임의 재저장 금지; 화면 연계 완료/패리티 판정하지 않음. 허용된 1.5 범위의 독립 수정·검증만 진행, 권리·정의/실환경 보류 유지. 새 판 없는 경우 반복 시험/커밋 없이 종료. 이번에는 실행 지시 반영만 확인했으며 실제 후속 실행 증거 없음.
