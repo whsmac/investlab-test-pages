@@ -36,7 +36,7 @@ const indices={mode:'BENCHMARK_REVIEW_ONLY',source:'Yahoo Finance',database_writ
   assert.equal(await page.locator('[data-indicator-id]').count(),48);
   assert.equal(await page.locator('[data-section-id]').count(),11);
   assert.equal(await page.locator('#phase15Updates [data-item-id]').count(),60);
-  assert.match(await page.locator('#phase15Updates [data-item-id="ppi_core"]').textContent(),/추가 수집 보류/);
+  assert.match(await page.locator('#indicator-ppi_core').textContent(),/공식 대안/);
   assert.match(await page.locator('#phase15Updates [data-item-id="sp500"]').textContent(),/수집 기록 미확인/);
   assert.equal(await page.locator('#indicatorPeriod button').count(),6);
   assert.equal(await page.locator('#phase15GroupChanges .phase15-direction-tile').count(),48);

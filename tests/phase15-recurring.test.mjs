@@ -11,9 +11,9 @@ import {createHash} from 'node:crypto';
 const today=new Date(),collectedAt=today.toISOString(),retrievedOn=new Date(+today+9*3600000).toISOString().slice(0,10),hash='a'.repeat(64);
 const keys=(id,variant)=>[...ARCHIVE_KEYS.filter(x=>x.id===id),...OFFICIAL_GAP_KEYS.filter(x=>x.id===id&&x.variant===variant),...RECURRING_RECEIPTS.filter(x=>x.id===id&&x.variant===variant)].map(k=>[k.key,1,k.series,k.variant||null,hash]);
 const input=(id,variant,rows,url,publishedOn=null)=>({id,variant,rows,sourceUrl:url,sourcePublishedOn:publishedOn,releaseId:publishedOn||rows.at(-1)[0],collectedAt,retrievedOn,sourceSha256:hash,sourceHashKind:'original-response-bytes',rightsConfirmed:true,officialReportConfirmed:true,history:{protected:true,owner_token:hash,fingerprint:hash,keys:keys(id,variant),rows:[],item_id:id,variant,window_first:rows[0][0],window_last:rows.at(-1)[0],row_count:0,rows_fingerprint:hash}});
-test('all 47 tracker indicators classified once: 11 new routes, 6 reuse, 30 blocked; no VIX/FINRA/CFTC substitution',()=>{
+test('all 47 tracker indicators classified once: 12 new routes, 6 reuse, 29 blocked; no VIX/FINRA/CFTC substitution',()=>{
  const ids=INDICATORS.filter(i=>i.tracker).map(i=>i.id);
- assert.equal(ids.length,47);assert.equal(ids.filter(id=>collectionPlan(id).state==='recurring').length,11);assert.equal(ids.filter(id=>collectionPlan(id).state==='reuse').length,6);assert.equal(ids.filter(id=>collectionPlan(id).state==='hold').length,30);
+ assert.equal(ids.length,47);assert.equal(ids.filter(id=>collectionPlan(id).state==='recurring').length,12);assert.equal(ids.filter(id=>collectionPlan(id).state==='reuse').length,6);assert.equal(ids.filter(id=>collectionPlan(id).state==='hold').length,29);
  for(const id of ['vix','vxn','margin_debt','hy_spread','ppi_core','institutional_buying','on_rrp'])assert.throws(()=>assertRecurringRoute(id,'h41'));
  for(const [id,s] of Object.entries(OFFICIAL_RECURRING))assert.equal(assertRecurringRoute(id,s.group).route,s.group);
 });
@@ -26,7 +26,7 @@ test('guarded exact history, unique new row, identical duplicate, CAS and exact 
  const q=historySQL('us2y','primary','2026-12-24','2026-12-24');assert.match(q,/2 Yr/);assert.match(q,/has_table_privilege/);assert.match(q,/fingerprint/);
  const plan=prepareRecurring(p);assert.equal(plan.status,'new-content');assert.match(plan.insertSQL,/serializable/);assert.match(plan.insertSQL,/on conflict do nothing/);assert.match(plan.verifySQL,/exact_matches/);assert.equal(plan.receipt.count,1);assert.equal(plan.receipt.recurring,true);assert.ok(!Object.hasOwn(plan.receipt,'rows'));
  p.history.rows=[{document_key:p.history.keys.at(-1)[0],row:['2026-12-24','3.5'],collected_at:null,published_on:null}];p.history.row_count=1;assert.equal(prepareRecurring(p).status,'duplicate');
- p.rows[0][1]='3.51';assert.throws(()=>prepareRecurring(p));p.history.protected=false;assert.throws(()=>prepareRecurring(p));assert.throws(()=>historySQL('ppi_core','NSA','2026-12','2026-12'));
+ p.rows[0][1]='3.51';assert.throws(()=>prepareRecurring(p));p.history.protected=false;assert.throws(()=>prepareRecurring(p));assert.throws(()=>historySQL('sofr','primary','2026-12','2026-12'));
 });
 test('history scope, complete row inventory and exact CAS prevent mismatched private lookup',()=>{
  const p=input('us2y','primary',[['2026-12-24','3.50']],'https://home.treasury.gov/resource-center/data-chart-center/interest-rates/pages/xml?data=daily_treasury_yield_curve&field_tdr_date_value_month=202612');
@@ -78,4 +78,13 @@ test('BLS source parser and runner refuse silently omitted month, future-month p
   assert.throws(()=>prepareRecurring(input('cpi_core','NSA',[['2026-09','100',[]],['2026-11','101',[]]],url,'2026-12-27')));
   assert.throws(()=>prepareRecurring(input('cpi_core','NSA',[['2026-12','101',[]]],url,'2026-12-27')));
  }finally{rmSync(dir,{recursive:true,force:true});}
+});
+test('D01 exact FD49104 pair and independent readback metadata; original definition not assumed',async()=>{
+ const route=OFFICIAL_RECURRING.ppi_core;assert.deepEqual(route.series,{NSA:'WPUFD49104',SA:'WPSFD49104'});assert.match(route.alternative,/트래커 정의 일치 미확인/);
+ const actual=RECURRING_RECEIPTS.filter(x=>x.id==='ppi_core');assert.deepEqual(actual.map(x=>[x.variant,x.count,x.missing]),[['NSA',49,0],['SA',40,0]]);
+ for(const variant of ['NSA','SA']){
+  const p=input('ppi_core',variant,[['2026-11','101',[]]],'https://api.bls.gov/publicAPI/v1/timeseries/data/','2026-12-15');
+  const plan=prepareRecurring(p);assert.equal(plan.status,'new-content');assert.match(historySQL('ppi_core',variant,'2026-11','2026-11'),new RegExp(route.series[variant]));
+  const payload=JSON.parse(Buffer.from(plan.insertSQL.match(/decode\('([^']+)'/)[1],'base64').toString());assert.equal(payload.alternativeDefinition,route.alternative);
+ }
 });

@@ -70,7 +70,7 @@ export const INDICATORS=Object.freeze([
  row('inflation','cpi_headline','CPI 전체','inflation','%',M,held('BLS 개인 1회 보강판','NSA/SA 별도 보존 · 본인 조회 및 실제 계정 검증 대기')),
  row('inflation','cpi_core','근원 CPI','inflation','%',M,held('BLS 개인 1회 보강판','NSA/SA 별도 보존 · 본인 조회 및 실제 계정 검증 대기')),
  row('inflation','ppi_headline','PPI 최종수요 전체','inflation','%',M,held('BLS 개인 1회 보강판','NSA/SA 별도 보존 · 본인 조회 및 실제 계정 검증 대기')),
- row('inflation','ppi_core','근원 PPI','inflation','%',M,official('BLS; 근원 정의 확인')),
+ row('inflation','ppi_core','근원 PPI (공식 대안)','inflation','%',M,held('BLS FD49104 식품·에너지 제외','본인 보관 읽기·트래커 정의 대조 대기'),{alternativeDefinition:'BLS FD49104 식품·에너지 제외 · 형님 트래커 정의 일치 미확인'}),
  row('inflation','pce_headline','PCE 물가지수 전체','inflation','%',M,held('BEA 개인 정기 보관판','Table 2.8.4 · 2017=100 SA · 본인 조회 및 실계정 검증 대기')),
  row('inflation','pce_core','근원 PCE','inflation','%',M,held('BEA 개인 정기 보관판','Table 2.8.4 · 2017=100 SA · 본인 조회 및 실계정 검증 대기')),
  row('chips','dram_price','DRAM 가격','price','단위 확인 필요',U,held('TrendForce 등 원천·규격 확인')),

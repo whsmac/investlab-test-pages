@@ -5,9 +5,9 @@ import {MARKET_SECTORS,heatColor} from '../market/market-trends-model.mjs';
 import {balanceWindows,monthlyBalanceWindows} from '../market/phase15-analytics.mjs';
 import {renderCloseBriefing,renderGroupChanges,renderEtfSections,renderSectorComparison} from './phase15-overview-ui.mjs';
 import {renderTextSections} from './phase15-editions-ui.mjs';
-import {createWatchlistDraft} from '../market/phase15-watchlist-draft.mjs';
+import {createWatchlistRead} from '../market/phase15-watchlist-read.mjs';
 import {renderM2History} from './phase15-m2-history-ui.mjs';
-import {renderWatchlistDraft} from './phase15-watchlist-draft-ui.mjs';
+import {renderWatchlistRead} from './phase15-watchlist-read-ui.mjs';
 import {existingM2Client,AUTH_STORAGE,CONFIG_STORAGE} from '../market/phase15-private-m2.mjs';
 import {readPrivateArchive,ALL_PRIVATE_IDS} from '../market/phase15-private-archive.mjs';
 import {projectUpdateLedger,filterUpdateLedger,UPDATE_FILTERS} from '../market/phase15-update-ledger.mjs';
@@ -32,10 +32,10 @@ function chart(item,view,{interactive=true}={}){
  return isStructured(item)?structuredChart(item,view):renderScalarChart(item,view,{interactive});
 }
 let period='1m',state={items:adaptPhase1(),trends:null},request=0,privateRequest=0,privateItems=new Map(),m2Selection={},publicPolicyItem=null;
-const watchDraft=createWatchlistDraft({getClient:()=>existingM2Client(),onChange:()=>drawWatchDraft()});
-function drawWatchDraft(){
+const watchReader=createWatchlistRead({getClient:()=>existingM2Client(),onChange:()=>drawWatchReader()});
+function drawWatchReader(){
  const root=$('watchlist');if(!root)return;
- renderWatchlistDraft(root,watchDraft,{prices:state.trends?.series||new Map(),stale:state.trends?.stale||new Set(),priceSource:{label:'기존 게시 종가',url:'https://whsmac.github.io/investlab-test-pages/data/market-trends-public-review.json'},period});
+ renderWatchlistRead(root,watchReader,{prices:state.trends?.series||new Map(),stale:state.trends?.stale||new Set(),priceSource:{label:'기존 게시 종가',url:'https://whsmac.github.io/investlab-test-pages/data/market-trends-public-review.json'},period});
 }
 function statusLabel(item){
  const parts=[item.status,item.lastAsOf?'기준일 '+item.lastAsOf:'기준일 미확인',item.cadence+' · 공표 주기'+((item.binding.route?.startsWith('market-')||item.binding.route==='portfolio-fx')?' (기존 일별 종가)':item.private?' (기존 본인 보관본)':item.binding.route==='existing-fomc-samples'?' (선별 발표 표본)':' 후보')];
@@ -48,6 +48,7 @@ function indicatorCard(item,expanded=new Set()){
  const header=el('header'),name=el('strong','',item.label),value=el('div','latest',isStructured(item)?structuredValue(item,view.latest):view.latest?num(view.latest.value)+' '+item.unit:'—');
  header.append(name,value);card.append(header);
  card.append(el('p','muted',statusLabel(item)));
+ if(item.alternativeDefinition)card.append(el('p','warning','공식 대안 지표 · '+item.alternativeDefinition+' · 원본 패리티 미판정'));
  if(item.collectionHold)card.append(el('p','warning',item.collectionHold.state+' · '+item.collectionHold.reason));
  else {const plan=collectionPlan(item.id);card.append(el('p','muted',(plan.state==='recurring'?'정기 수집 대상 · '+plan.cadence: '기존 수집 경로 재사용')));}
  const isFlow=item.kind==='flow',flow=view.flow,partialArchive=item.archiveCoverage?.complete===false;
@@ -184,7 +185,7 @@ function render(){
  const sectionViews=renderTextSections({market_summary:original,...Object.fromEntries(['fed_briefing','inventory','glossary'].map(id=>[id,$(id)]))},state.sectionArchive,{selections:editionSelections,onSelect:selectEdition});
  const contracts=renderContractArchive($('contracts_table'),$('contracts_band'),state.contractArchive,{selection:editionSelections.get('contracts_table'),onSelect:key=>selectEdition('contracts_table',key)});
  sectionViews.set('contracts_table',contracts);sectionViews.set('contracts_band',contracts);
- drawWatchDraft();
+ drawWatchReader();
  for(const [id,view] of renderEtfSections(Object.fromEntries(['SPY','QQQ','DIA','SOXX'].map(id=>[id,$('heatmap_'+id.toLowerCase())])),state,period))sectionViews.set(id,view);
  renderStatus(items,briefing,sectionViews);renderGroupChanges($('phase15GroupChanges'),items,period);
 }
@@ -228,12 +229,12 @@ $('m2PrivateRead').onclick=async()=>{
  finally{if(id===privateRequest)$('m2PrivateRead').disabled=false;}
 };
 $('m2PrivateClear').onclick=()=>clearPrivateM2();
-window.addEventListener('storage',event=>{if(event.key===null||[AUTH_STORAGE,CONFIG_STORAGE].includes(event.key)){watchDraft.clear('연결 상태 변경 · 임시 목록 삭제');clearPrivateM2('연결 상태 변경 · 본인 자료 해제');}});
-window.addEventListener('pagehide',()=>{watchDraft.clear();clearPrivateM2();});
+window.addEventListener('storage',event=>{if(event.key===null||[AUTH_STORAGE,CONFIG_STORAGE].includes(event.key)){watchReader.clear('연결 상태 변경 · 본인 관심종목 해제');clearPrivateM2('연결 상태 변경 · 본인 자료 해제');}});
+window.addEventListener('pagehide',()=>{watchReader.clear();clearPrivateM2();});
 // Personal data is current-tab only. Backgrounding cancels even a pending explicit read.
 document.addEventListener?.('visibilitychange',()=>{
  if(document.hidden){
-  watchDraft.clear('탭 이탈 · 임시 목록 삭제');
+  watchReader.clear('탭 이탈 · 본인 관심종목 해제');
   if(privateItems.size||$('m2PrivateRead').disabled)clearPrivateM2('탭 이탈 · 본인 보관 자료 해제');
  }
 });

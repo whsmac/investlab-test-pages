@@ -39,5 +39,43 @@ export const RECURRING_RECEIPTS=Object.freeze([
     "recurring": true,
     "retrievedOn": "2026-12-27",
     "releaseId": "2026-12-23"
+  },
+  {
+    "id": "ppi_core",
+    "key": "phase15_rec_ppi_core_NSA_20261227_410317089d7eb8b3",
+    "series": "WPUFD49104",
+    "variant": "NSA",
+    "count": 49,
+    "missing": 0,
+    "first": "2022-11",
+    "last": "2026-11",
+    "sha": "84a6fdbd4213aa4a2f332aa845a7b3ee178567f7f9001d4ff447dd0b00cb54a4",
+    "rowsSha": "410317089d7eb8b319907144e006f4e0cd2901af9ab5146c27508934669b621f",
+    "url": "https://api.bls.gov/publicAPI/v1/timeseries/data/",
+    "publishedOn": "2026-12-15",
+    "collectedAt": "2026-12-27T06:27:49.223Z",
+    "hashKind": "original-response-bytes",
+    "recurring": true,
+    "retrievedOn": "2026-12-27",
+    "releaseId": "2026-12-15"
+  },
+  {
+    "id": "ppi_core",
+    "key": "phase15_rec_ppi_core_SA_20261227_a751ca98f5568f9a",
+    "series": "WPSFD49104",
+    "variant": "SA",
+    "count": 40,
+    "missing": 0,
+    "first": "2023-08",
+    "last": "2026-11",
+    "sha": "84a6fdbd4213aa4a2f332aa845a7b3ee178567f7f9001d4ff447dd0b00cb54a4",
+    "rowsSha": "a751ca98f5568f9ac16f0fcc4c9e6c2350db3de3e2f57813d7c34366076445e2",
+    "url": "https://api.bls.gov/publicAPI/v1/timeseries/data/",
+    "publishedOn": "2026-12-15",
+    "collectedAt": "2026-12-27T06:27:49.223Z",
+    "hashKind": "original-response-bytes",
+    "recurring": true,
+    "retrievedOn": "2026-12-27",
+    "releaseId": "2026-12-15"
   }
 ]);

@@ -71,7 +71,10 @@ export async function readOfficialReceiptArchive(client,id,{ownerId,today,isCurr
  check(allKeys.length===manifest.length&&new Set(keys).size===keys.length&&keys.every(k=>typeof k==='string'&&k.length>0));
  const originals=allKeys.filter(k=>!k.recurring);
  const future=allKeys.filter(k=>k.recurring).sort((a,b)=>Date.parse(a.collectedAt)-Date.parse(b.collectedAt)||a.key.localeCompare(b.key));
- const stable=originals.length?originals:future.splice(0,1);
+ // A new dual-series BLS baseline must restore NSA and SA together.
+ const baselineVariants=id==='ppi_core'?['NSA','SA']:null;
+ const firstComplete=baselineVariants?Math.max(...baselineVariants.map(v=>future.findIndex(k=>k.variant===v)))+1:1;
+ const stable=originals.length?originals:future.splice(0,Math.max(1,firstComplete));
  const received=[],verified=[];let item=null;
  async function exactBatch(part){
   check(isCurrent());

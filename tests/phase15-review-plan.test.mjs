@@ -6,7 +6,7 @@ import {RECURRING_RECEIPTS} from '../src/market/phase15-recurring-receipts.mjs';
 import {PENDING_OFFICIAL_IDS} from '../src/market/phase15-collection-policy.mjs';
 const ledger=readFileSync(new URL('../docs/phase15-parity-progress-20261226.md',import.meta.url),'utf8');
 test('review worksheet strictly reconciles 59 official items and six acceptance checks, no invented result or permission',()=>{
- const plan=reviewPlan(ledger);assert.equal(plan.total,59);assert.equal(plan.criteria,6);assert.equal(plan.comparisonFields,354);assert.equal(plan.officialCollectionHold,30);
+ const plan=reviewPlan(ledger);assert.equal(plan.total,59);assert.equal(plan.criteria,6);assert.equal(plan.comparisonFields,354);assert.equal(plan.officialCollectionHold,29);
  assert.deepEqual(plan.items.filter(x=>x.collectionHold).map(x=>x.id).sort(),[...PENDING_OFFICIAL_IDS].sort());
  assert.ok(plan.items.filter(x=>x.priority===1).every(x=>x.recordedState==='기존 공용 읽기'));
  assert.ok(plan.items.every((x,i)=>!i||x.priority>=plan.items[i-1].priority));
@@ -73,14 +73,14 @@ test('existing identity metadata for four other personal series retains Treasury
 });
 test('Hansuk execution holds are explicit and separate from earlier evidence, approval, and unperformed acceptance',()=>{
  const p=reviewPlan(ledger,{publishedSmoke:actual,m2Storage:storage,includeEarlierPrivateStorage:true});
- assert.equal(p.officialCollectionHold,30);assert.equal(p.personalAccountVerificationHold,13);assert.equal(p.realEnvironmentVerificationHold,59);
+ assert.equal(p.officialCollectionHold,29);assert.equal(p.personalAccountVerificationHold,14);assert.equal(p.realEnvironmentVerificationHold,59);
  const held=id=>p.items.filter(x=>x.executionHolds.some(h=>h.id===id)).map(x=>x.id).sort();
  assert.deepEqual(held('official_collection'),[...PENDING_OFFICIAL_IDS].sort());
- assert.deepEqual(held('personal_account'),['bank_reserves','cpi_core','cpi_headline','fed_assets','fed_target_range','fed_treasuries','m2','pce_core','pce_headline','ppi_headline','tga','us2y','watchlist']);
+ assert.deepEqual(held('personal_account'),['bank_reserves','cpi_core','cpi_headline','fed_assets','fed_target_range','fed_treasuries','m2','pce_core','pce_headline','ppi_core','ppi_headline','tga','us2y','watchlist']);
  assert.equal(held('real_environment').length,59);
  assert.ok(p.items.every(x=>x.executionHolds.every(h=>['보류','추가 수집 보류'].includes(h.state))&&x.sideBySide.review==='미실시'&&x.checks.every(c=>c.review==='실대조 미실시')));
  assert.equal(p.existingPublishedPrechecks,8);assert.equal(p.existingPrivateStoragePrechecks,5);
- const md=markdownPlan(p);assert.match(md,/공식 신규 수집 30개 추가 수집 보류/);assert.match(md,/실제 개인 계정 13개/);assert.match(md,/보류 · 실대조 미실시/);
+ const md=markdownPlan(p);assert.match(md,/공식 신규 수집 29개 추가 수집 보류/);assert.match(md,/실제 개인 계정 14개/);assert.match(md,/보류 · 실대조 미실시/);
 });
 
 test('one-time 9 item storage receipts stay separate from old evidence and formal acceptance',()=>{
@@ -102,12 +102,12 @@ test('BEA recurring receipts are separate evidence, not an acceptance or first s
  assert.match(markdownPlan(p),/정기 경로 저장 근거: 정기수집 경로 실제 저장/);
 });
 
-test('all thirty held items have reviewed source metadata, no activated source or acceptance result',async()=>{
+test('all twenty-nine held items have reviewed source metadata, no activated source or acceptance result',async()=>{
  const {HOLD_SOURCE_REVIEW,CORE_PPI_CANDIDATES}=await import('../src/market/phase15-hold-source-review.mjs');
  const {collectionPlan,assertRecurringRoute}=await import('../src/market/phase15-recurring-policy.mjs');
  const {assertNotPendingOfficialCollection}=await import('../src/market/phase15-collection-policy.mjs');
  const p=reviewPlan(ledger);
- assert.equal(p.sourceReviewCount,30);
+ assert.equal(p.sourceReviewCount,29);
  assert.deepEqual(Object.keys(HOLD_SOURCE_REVIEW).sort(),[...PENDING_OFFICIAL_IDS].sort());
  for(const id of PENDING_OFFICIAL_IDS){
   const x=p.items.find(x=>x.id===id),v=x.sourceReview;
@@ -129,14 +129,14 @@ test('device/account readiness checklist provides blank future evidence, not a l
  const p=reviewPlan(ledger);assert.equal(p.preflight.length,12);
  assert.equal(new Set(p.preflight.map(x=>x.id)).size,12);
  for(const x of p.preflight){assert.equal(x.state,'보류 · 실검증 미실시');assert.equal(x.result,null);assert.equal(x.evidence,null);}
- assert.equal(p.personalAccountVerificationHold,13);assert.equal(p.realEnvironmentVerificationHold,59);assert.equal(p.comparisonFields,354);
+ assert.equal(p.personalAccountVerificationHold,14);assert.equal(p.realEnvironmentVerificationHold,59);assert.equal(p.comparisonFields,354);
  assert.match(markdownPlan(p),/실제 사용환경·계정 준비 체크/);assert.match(markdownPlan(p),/로그아웃·계정 변경/);
 });
-test('four issuer holdings candidates are separate from thirty indicator collection holds and never activated',()=>{
+test('four issuer holdings candidates are separate from twenty-nine indicator collection holds and never activated',()=>{
  const p=reviewPlan(ledger),etfs=p.items.filter(i=>i.etfSourceReview);
- assert.equal(p.sourceReviewCount,30);assert.equal(p.etfSourceReviewCount,4);
+ assert.equal(p.sourceReviewCount,29);assert.equal(p.etfSourceReviewCount,4);
  assert.deepEqual(etfs.map(x=>x.etfSourceReview.ticker).sort(),['DIA','QQQ','SOXX','SPY']);
  for(const x of etfs){const e=x.etfSourceReview;assert.equal(e.status,'hold');assert.equal(e.checkedOn,'2026-12-27');assert.ok(e.url.startsWith('https://')&&e.terms.startsWith('https://'));assert.match(e.historyRestriction,/일간\/오늘 구성/);assert.equal(x.sourceReview,null);assert.equal(x.sideBySide.review,'미실시');}
  assert.match(markdownPlan(p),/ETF 원천 후보 검토 2026-12-27/);
- assert.equal(p.realEnvironmentVerificationHold,59);assert.equal(p.officialCollectionHold,30);
+ assert.equal(p.realEnvironmentVerificationHold,59);assert.equal(p.officialCollectionHold,29);
 });

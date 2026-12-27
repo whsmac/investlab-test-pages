@@ -2,5 +2,6 @@
 // 2026-12-27 direct dated H.4.1 URL returned HTTP 404; current page did not establish 12/23 observation.
 export const RECURRING_EVENTS=Object.freeze([
  Object.freeze({group:'h41',checkedOn:'2026-12-27',at:null,status:'failed',reason:'official-release-unconfirmed',releaseId:'2026-12-24',sourceUrl:'https://www.federalreserve.gov/releases/h41/20261224/'}),
- Object.freeze({group:'pce',checkedOn:'2026-12-27',at:'2026-12-27T01:04:58.720Z',status:'success',reason:'official-release-exact-readback',releaseId:'2026-12-23',sourceUrl:'https://apps.bea.gov/national/Release/XLS/Survey/Section2All_xls.xlsx'})
+ Object.freeze({group:'pce',checkedOn:'2026-12-27',at:'2026-12-27T01:04:58.720Z',status:'success',reason:'official-release-exact-readback',releaseId:'2026-12-23',sourceUrl:'https://apps.bea.gov/national/Release/XLS/Survey/Section2All_xls.xlsx'}),
+ Object.freeze({"group":"ppi","itemId":"ppi_core","checkedOn":"2026-12-27","at":"2026-12-27T06:31:50.956Z","status":"success","reason":"official-release-exact-readback","releaseId":"2026-12-15","sourceUrl":"https://api.bls.gov/publicAPI/v1/timeseries/data/"})
 ]);

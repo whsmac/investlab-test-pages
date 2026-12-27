@@ -11,6 +11,7 @@ export const OFFICIAL_RECURRING=Object.freeze({
  cpi_headline:{group:'cpi',series:{NSA:'CUUR0000SA0',SA:'CUSR0000SA0'},cadence:'실제 월간 발표'},
  cpi_core:{group:'cpi',series:{NSA:'CUUR0000SA0L1E',SA:'CUSR0000SA0L1E'},cadence:'실제 월간 발표'},
  ppi_headline:{group:'ppi',series:{NSA:'WPUFD4',SA:'WPSFD4'},cadence:'실제 월간 발표'},
+ ppi_core:{group:'ppi',series:{NSA:'WPUFD49104',SA:'WPSFD49104'},cadence:'실제 월간 발표',alternative:'BLS FD49104 식품·에너지 제외 (트래커 정의 일치 미확인)',bootstrap:true},
  pce_headline:{group:'pce',series:{SA:'DPCERG'},cadence:'실제 월간 발표'},
  pce_core:{group:'pce',series:{SA:'DPCCRG'},cadence:'실제 월간 발표'}
 });
@@ -19,7 +20,6 @@ const reasons={
  on_rrp:'NY Fed 일반 자동 접근/개인 저장 허용 확인 · 실제 ON RRP 잔액/운용 낙찰액 트래커 정의 일치 확인 대기',
  srf:'NY Fed 일반 자동 접근/개인 저장 허용 확인 · SRF 실제 사용액/동일일 복수 운용 합산·시험 배제 정의 확인 대기',
  sofr:'NY Fed 일별 SOFR 정의 확인 · reference-rate 고지·DTCC 라이선스 기반 데이터 면책/면책보상 특수조건 개인 사용 범위 확인 대기',
- ppi_core:'근원 PPI 식품·에너지 제외 vs 무역서비스 추가 제외 정의 확인 대기',
  hy_spread:'ICE/FRED 자동수집·DB 저장 권리 미해결',
  margin_debt:'FINRA 자동수집·DB 저장 권리 미해결',
  vix:'Cboe 개인 비상업 오프라인 한정 · 웹 자동 수집/DB 저장 금지',
@@ -28,7 +28,7 @@ const reasons={
  cdx_ig:'CDX 투자등급 계약 지수 이용권 미확인',cdx_hy:'CDX 하이일드 계약 지수 이용권 미확인',
 };
 export function collectionPlan(id){
- if(Object.hasOwn(OFFICIAL_RECURRING,id)){const x=OFFICIAL_RECURRING[id];return {state:'recurring',route:x.group,cadence:x.cadence,reason:'공식 발표 확인 후 기존 보관본과 대조하고 신규/정정판만 개인 저장'};}
+ if(Object.hasOwn(OFFICIAL_RECURRING,id)){const x=OFFICIAL_RECURRING[id];return {state:'recurring',route:x.group,cadence:x.cadence,reason:(x.alternative?'공식 대안 · '+x.alternative+' · ':'')+'공식 발표 확인 후 기존 보관본과 대조하고 신규/정정판만 개인 저장'};}
  if(Object.hasOwn(reuse,id))return {state:'reuse',route:reuse[id],reason:'기존 수집/저장 경로만 재사용 · 새 수집기 금지'};
  return {state:'hold',route:null,reason:holdSourceReview(id)?.reason||reasons[id]||'정확한 트래커 원천·정의·공표주기·개인 자동 저장 이용권 확인 대기'};
 }

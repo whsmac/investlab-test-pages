@@ -8,7 +8,10 @@ from xml.etree import ElementTree as ET
 BLS = {
  "cpi":{"CUUR0000SA0":("cpi_headline","NSA"),"CUSR0000SA0":("cpi_headline","SA"),
         "CUUR0000SA0L1E":("cpi_core","NSA"),"CUSR0000SA0L1E":("cpi_core","SA")},
- "ppi":{"WPUFD4":("ppi_headline","NSA"),"WPSFD4":("ppi_headline","SA")}
+ "ppi":{"WPUFD4":("ppi_headline","NSA"),"WPSFD4":("ppi_headline","SA"),
+        "WPUFD49104":("ppi_core","NSA"),"WPSFD49104":("ppi_core","SA")},
+ # One-time exact missing-series subset, same BLS endpoint and storage runner.
+ "ppi-core-bootstrap":{"WPUFD49104":("ppi_core","NSA"),"WPSFD49104":("ppi_core","SA")}
 }
 def require(ok):
     if not ok: raise ValueError("Official response shape/date/series mismatch")
@@ -62,7 +65,7 @@ def parse_treasury(raw,first,last):
     rows.sort();require(len({r[0] for r in rows})==len(rows))
     return [{"id":"us2y","variant":"primary","rows":rows}]
 if __name__=="__main__":
-    p=argparse.ArgumentParser();p.add_argument("group",choices=["treasury","cpi","ppi"]);p.add_argument("rawfile");p.add_argument("first");p.add_argument("last");a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument("group",choices=["treasury","cpi","ppi","ppi-core-bootstrap"]);p.add_argument("rawfile");p.add_argument("first");p.add_argument("last");a=p.parse_args()
     try:
         raw=open(a.rawfile,"rb").read()
         require(len(raw)<=20_000_000 and a.first<=a.last)

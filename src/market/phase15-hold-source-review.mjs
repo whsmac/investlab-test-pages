@@ -75,7 +75,6 @@ export const HOLD_SOURCE_REVIEW=Object.freeze({
  sox_forward_pe:entry('Nasdaq SOX 구성 방법론; 컨센서스 공급자 미확인','SOX forward P/E의 NTM/FY1·이익 음수 처리/역사 구성 미확정; SOXX PE 대체 금지','Nasdaq·컨센서스 제3자 권리 미확인',['source','definition','rights'],'실제 SOX 컨센서스 공급자/구성 시점·월말 120개·이용권',[link.sox,link.nasdaqLicense,link.spMath],'SOX 선행 P/E 실제 컨센서스·10년 평균·권리 대기'),
  sp500_growth_margin:entry('S&P DJI/FactSet 자료 후보','분기 매출·EPS 성장 및 순/영업이익률, GAAP/조정, 실제/예상 판본 구분','지수 집계 및 컨센서스 역사자료 권리 미확인',['source','definition','rights'],'공급자·집계/가중·회계 정의·실적/전망 분기 vintage 및 권리',[link.spMath,link.factset,link.spTerms],'S&P 분기 성장/이익률 회계·집계·전망 판본 및 권리 대기'),
  nasdaq100_growth_margin:entry('Nasdaq/FactSet 연구 후보','NDX 분기 매출·EPS 성장/순·영업이익률; 실제/전망 및 구성 시점 구분','Nasdaq 및 컨센서스 원천별 권리 미확인',['source','definition','rights'],'실제 공급자·분기/회계·구성 가중·판본·권리',[link.ndx,link.ndxResearch,link.nasdaqLicense],'NDX 성장/이익률 실제·예상 정의·컨센서스 권리 대기'),
- ppi_core:entry('BLS PPI 최종수요 특별분류 FD49104 또는 FD49116','FD49104 식품·에너지 제외, FD49116 식품·에너지·무역서비스 제외. NSA WPU / SA WPS 코드 규칙','BLS API 2차 활용 허용·조회일/필수 고지·로고 금지 조건 확인',['definition'],'트래커 제외 범위 및 SA/NSA·전년비/전월비 확정 시 기존 PPI 단일 수집 그룹에 해당 pair만 추가 (현재 금지)',[link.blsTable,link.blsCore3,link.blsGuide,link.blsFaq,link.blsTerms],'근원 PPI 두 공식 분류 확인 · tracker 제외 범위 및 SA/NSA 확인 대기'),
  dram_price:entry('TrendForce DRAMeXchange 후보','DDR 세대·용량·spot/contract·모듈/칩·서버/일반·통화/단위 미확정','별도 회원 역사·계약가격 상품; 자동 보존/표시 허용 근거 없음',['source','definition','rights'],'트래커 정확 품목/표본·현물/계약·주기·원표 라이선스',[link.trendforce,link.dramKit],'DRAM 규격·spot/contract·회원자료 권리 대기'),
  nand_price:entry('TrendForce DRAMeXchange 후보','NAND wafer/칩/기업 SSD, TLC/QLC·용량·단위·spot/contract 구분','별도 회원 역사 가격 상품; 자동 보존/표시 권리 미확정',['source','definition','rights'],'트래커 규격·원표·가격 종류·발표 단위·권리',[link.trendforce,link.dramKit],'NAND 규격·wafer/SSD·가격 종류·회원자료 권리 대기'),
  hbm_price:entry('TrendForce HBM 연구 후보','세대/층수/용량·ASP per Gb vs 계약 단가·추정/실제 구분','HBM datasheet/분기 자료 유료 상품; 가격 시계열 권리 미확정',['source','definition','rights'],'추정 출처·세대/단위/계약/ASP·공표 시점·이용권',[link.hbm,link.trendforce],'HBM 세대·ASP/계약·추정 출처 및 권리 대기'),
@@ -83,7 +82,7 @@ export const HOLD_SOURCE_REVIEW=Object.freeze({
 });
 export function holdSourceReview(id){return Object.hasOwn(HOLD_SOURCE_REVIEW,id)?HOLD_SOURCE_REVIEW[id]:null;}
 
-// Unselected, non-executable definitions. No endpoint, request builder or collector here.
+// Historical definition candidates; D01 selected FD49104 in recurring-policy, FD49116 remains unselected.
 export const CORE_PPI_CANDIDATES=Object.freeze([
  Object.freeze({group:'FD49104',exclusions:Object.freeze(['food','energy']),NSA:'WPUFD49104',SA:'WPSFD49104'}),
  Object.freeze({group:'FD49116',exclusions:Object.freeze(['food','energy','trade-services']),NSA:'WPUFD49116',SA:'WPSFD49116'})

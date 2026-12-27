@@ -19,7 +19,7 @@ export const BLS_NOTICE='BLS.gov cannot vouch for the data or analyses derived f
 function spec(id,variant){
  const route=OFFICIAL_RECURRING[id];check(route&&Object.hasOwn(route.series,variant));assertRecurringRoute(id,route.group);
  const bls=['cpi','ppi'].includes(route.group),bea=route.group==='pce',monthly=bls||bea,treasury=route.group==='treasury',policy=route.group==='fomc';
- return {route:route.group,series:route.series[variant],bls,bea,monthly,treasury,policy,
+ return {route:route.group,series:route.series[variant],bls,bea,monthly,treasury,policy,bootstrap:route.bootstrap===true,alternative:route.alternative||null,
  provider:bls?'U.S. Bureau of Labor Statistics':bea?'U.S. Bureau of Economic Analysis':treasury?'U.S. Department of the Treasury':'Federal Reserve Board',
  rights:bls?'https://www.bls.gov/developers/termsOfService.htm':bea?'https://www.bea.gov/help/faq/147':treasury?'https://www.copyright.gov/title17/92chap1.html':'https://www.federalreserve.gov/disclaimer.htm',
  unit:monthly?'index level':treasury||policy?'percent':'USD millions',frequency:monthly?'monthly':treasury?'daily':policy?'event':'weekly',
@@ -32,14 +32,14 @@ function knownKeys(id,variant){return [...ARCHIVE_KEYS.filter(k=>k.id===id).map(
 const ownerToken="encode(sha256(convert_to(o.user_id::text,'UTF8')),'hex')";
 function historyQuery(id,variant,first,last){
  const s=spec(id,variant);check(dateOk(s,first)&&dateOk(s,last)&&first<=last);
- const fixed=knownKeys(id,variant);check((fixed.length||s.bea)&&fixed.every(k=>/^[A-Za-z0-9_-]+$/.test(k)));
+ const fixed=knownKeys(id,variant);check((fixed.length||s.bea||s.bootstrap)&&fixed.every(k=>/^[A-Za-z0-9_-]+$/.test(k)));
  const prefix='phase15_rec_'+id+'_'+variant+'_';
  const val=s.treasury?"jsonb_build_array(r.value->0,r.value->((select ordinality::int-1 from jsonb_array_elements_text(d.payload->'rowFields') with ordinality where value='2 Yr')))":'r.value';
  return `with owner as (select o.user_id,${ownerToken} as token from public.investlab_phase2_pilot_owner o where (select count(*) from public.investlab_phase2_pilot_owner)=1),
  protected as (select (select relrowsecurity and relforcerowsecurity from pg_class where oid='public.investlab_phase2_documents'::regclass)
  and not has_table_privilege('anon','public.investlab_phase2_documents','SELECT') and not has_table_privilege('anon','public.investlab_phase2_documents','INSERT') as ok),
  docs as (select d.document_key,d.revision,d.payload from public.investlab_phase2_documents d join owner using(user_id)
- where d.module='research_reference' and ((${fixed.length?'d.document_key in ('+fixed.map(k=>"'"+k+"'").join(',')+')':'false'}) or starts_with(d.document_key,'${prefix}'))),
+ where d.module='research_reference' and ((${fixed.length?'d.document_key in ('+fixed.map(k=>"'"+k+"'").join(',')+')':'false'}) or starts_with(d.document_key,'${prefix}')${s.bootstrap?` or d.payload->>'seriesId'='${s.series}'`:''})),
  rows as (select d.document_key, d.payload->>'collectedAt' as collected_at, d.payload->>'sourcePublishedOn' as published_on, ${val} as row
  from docs d cross join lateral jsonb_array_elements(d.payload->'rows') r(value) where r.value->>0 between '${first}' and '${last}'),
  inventory as (select coalesce(jsonb_agg(jsonb_build_array(document_key,revision,payload->>'seriesId',payload->>'variant',encode(sha256(convert_to(payload::text,'UTF8')),'hex')) order by document_key collate "C"),'[]'::jsonb) as keys from docs),
@@ -55,7 +55,7 @@ function validateSource(s,sourceUrl,publishedOn,releaseId){
  check(typeof releaseId==='string'&&/^[A-Za-z0-9_.:-]{1,60}$/.test(releaseId));
  if(s.route==='h41')check(validDay(publishedOn)&&sourceUrl==='https://www.federalreserve.gov/releases/h41/'+publishedOn.replaceAll('-','')+'/');
  else if(s.treasury)check(publishedOn===null&&/^https:\/\/home\.treasury\.gov\/resource-center\/data-chart-center\/interest-rates\/pages\/xml\?data=daily_treasury_yield_curve&field_tdr_date_value_month=\d{6}$/.test(sourceUrl));
- else if(s.bls)check(validDay(publishedOn)&&publishedOn>(s.route==='cpi'?'2026-12-10':'2026-12-15')&&sourceUrl==='https://api.bls.gov/publicAPI/v1/timeseries/data/');
+ else if(s.bls)check(validDay(publishedOn)&&(publishedOn>(s.route==='cpi'?'2026-12-10':'2026-12-15')||s.bootstrap&&publishedOn==='2026-12-15')&&sourceUrl==='https://api.bls.gov/publicAPI/v1/timeseries/data/');
  else if(s.bea)check(validDay(publishedOn)&&publishedOn>='2026-12-23'&&sourceUrl==='https://apps.bea.gov/national/Release/XLS/Survey/Section2All_xls.xlsx'&&releaseId===publishedOn);
  else check(sourceUrl==='https://www.federalreserve.gov/monetarypolicy/openmarket.htm'&&publishedOn===null);
 }
@@ -102,7 +102,7 @@ export function prepareRecurring({id,variant,rows,sourceUrl,sourcePublishedOn,re
  }
  if(!selected.length)return {status:'duplicate'};
  const rowsSha=sha(selected),key=prefix+retrievedOn.replaceAll('-','')+'_'+rowsSha.slice(0,16);
- const payload={format:'INVESTLAB_PHASE15_OFFICIAL_GAP_V1',scope:'private-descriptive-only',approval:RECURRING_APPROVAL,itemId:id,seriesId:s.series,sourceProvider:s.provider,sourceUrl,rightsUrl:s.rights,unit:s.unit,frequency:s.frequency,variant,method:'official recurring release; changed/new rows only',sourceSha256:sourceHashKind==='normalized-selected-rows'?rowsSha:sourceSha256,sourceHashKind,normalizedRowsSha256:rowsSha,rowFields:s.fields,rows:selected,sourcePublishedOn,publishedAt:null,verifiedAvailableAt:null,collectedAt,retrievedOn,historicalPointInTimeEligible:false,modelEligible:false,estimated:false,version:rowsSha,releaseId,supersedes,...(s.bls?{sourceNotice:BLS_NOTICE}:s.bea?{indexBasis:'2017=100; seasonally adjusted',table:'2.8.4'}:s.policy?{priorSampleEffectiveDate:'2023-07-27',coverageEnd:selected.at(-1)[0],priorSampleRef:'docs/phase2/fomc-source-samples-20261215.json'}:{})};
+ const payload={format:'INVESTLAB_PHASE15_OFFICIAL_GAP_V1',scope:'private-descriptive-only',approval:RECURRING_APPROVAL,itemId:id,seriesId:s.series,sourceProvider:s.provider,sourceUrl,rightsUrl:s.rights,unit:s.unit,frequency:s.frequency,variant,method:'official recurring release; changed/new rows only',sourceSha256:sourceHashKind==='normalized-selected-rows'?rowsSha:sourceSha256,sourceHashKind,normalizedRowsSha256:rowsSha,rowFields:s.fields,rows:selected,sourcePublishedOn,publishedAt:null,verifiedAvailableAt:null,collectedAt,retrievedOn,historicalPointInTimeEligible:false,modelEligible:false,estimated:false,version:rowsSha,releaseId,supersedes,...(s.alternative?{alternativeDefinition:s.alternative}:{}),...(s.bls?{sourceNotice:BLS_NOTICE}:s.bea?{indexBasis:'2017=100; seasonally adjusted',table:'2.8.4'}:s.policy?{priorSampleEffectiveDate:'2023-07-27',coverageEnd:selected.at(-1)[0],priorSampleRef:'docs/phase2/fomc-source-samples-20261215.json'}:{})};
  const receipt={id,key,series:s.series,variant,count:selected.length,missing:selected.filter(r=>r[1]===null).length,first:selected[0][0],last:selected.at(-1)[0],sha:payload.sourceSha256,rowsSha,url:sourceUrl,publishedOn:sourcePublishedOn,collectedAt,hashKind:sourceHashKind,recurring:true,retrievedOn,releaseId};
  const priorQuery=historyQuery(id,variant,first,last);
  const insertSQL=`begin isolation level serializable; with current_history as (${priorQuery}), saved as (

@@ -8,7 +8,7 @@ import {BOARD_M2_RECEIPTS,m2ReceiptPlan} from '../src/market/phase15-m2-receipts
 import {OFFICIAL_GAP_IDS,OFFICIAL_GAP_KEYS} from '../src/market/phase15-official-gap-keys.mjs';
 import {ARCHIVE_KEYS} from '../src/market/phase15-private-archive-keys.mjs';
 import {RECURRING_RECEIPTS} from '../src/market/phase15-recurring-receipts.mjs';
-import {RECURRING_PRIVATE_IDS} from '../src/market/phase15-official-gap.mjs';
+import {RECURRING_PRIVATE_IDS,ALL_PRIVATE_IDS} from '../src/market/phase15-official-gap.mjs';
 import {PENDING_OFFICIAL_IDS} from '../src/market/phase15-collection-policy.mjs';
 
 import {Node,descendants,by,cls} from './helpers/phase15-dom-fixture.mjs';
@@ -48,7 +48,7 @@ test('whole 1.5 module initial/refresh/period interactions, exact read-only fixt
   assert.equal(calls.length,0);assert.equal(descendants(root).filter(n=>n.dataset.indicatorId).length,48);
   assert.equal(descendants(root).filter(n=>n.dataset.sectionId).length,11);
   assert.equal(document.getElementById('phase15Updates').children.length,60);
-  assert.equal(PENDING_OFFICIAL_IDS.filter(id=>card(id).textContent.includes('추가 수집 보류')).length,30);
+  assert.equal(PENDING_OFFICIAL_IDS.filter(id=>card(id).textContent.includes('추가 수집 보류')).length,29);
   listeners.pageshow();
   for(let i=0;i<25&&!card('sp500').textContent.includes('정상');i++)await new Promise(resolve=>setImmediate(resolve));
   assert.deepEqual(calls.slice().sort(),Object.keys(fixtures).sort());
@@ -56,10 +56,10 @@ test('whole 1.5 module initial/refresh/period interactions, exact read-only fixt
   assert.match(document.getElementById('market_summary').textContent,/두 지수 상승/);
   assert.match(document.getElementById('phase15Updates').textContent,/수집 기록 미확인/);
   const filter=document.getElementById('phase15UpdateFilter'),search=document.getElementById('phase15UpdateSearch'),list=document.getElementById('phase15Updates');
-  filter.value='hold';filter.onchange();assert.equal(list.children.length,30);assert.match(document.getElementById('phase15UpdateCount').textContent,/30 \/ 전체 60/);
-  assert.equal(by(list,n=>n.tag==='a'&&n.href==='#indicator-ppi_core').textContent,'근원 PPI');
-  search.value='ppi';search.oninput();assert.equal(list.children.length,1);assert.equal(calls.length,5);
-  select('6개월');assert.equal(list.children.length,1);
+  filter.value='hold';filter.onchange();assert.equal(list.children.length,29);assert.match(document.getElementById('phase15UpdateCount').textContent,/29 \/ 전체 60/);
+  assert.equal(by(list,n=>n.tag==='a'&&n.href==='#indicator-on_rrp').textContent,'ON RRP 잔액');
+  search.value='ppi';search.oninput();assert.equal(list.children.filter(n=>n.dataset.itemId).length,0);assert.equal(calls.length,5);
+  select('6개월');assert.equal(list.children.filter(n=>n.dataset.itemId).length,0);
   search.value='VIX';search.oninput();assert.equal(list.children.length,1);assert.equal(list.children[0].dataset.itemId,'vix');
   filter.value='all';filter.onchange();assert.equal(list.children.length,1);assert.equal(list.children[0].dataset.itemId,'vix');
   search.value='';search.oninput();assert.equal(list.children.length,60);assert.equal(calls.length,5);
@@ -71,7 +71,7 @@ test('whole 1.5 module initial/refresh/period interactions, exact read-only fixt
   select('1일');assert.equal(detail('sp500').open,true);assert.equal(detail('cpi_core').open,true);assert.equal(by(detail('cpi_core'),n=>n.dataset.detailKey==='references').open,true);
   const svg=by(detail('sp500'),n=>n.tag==='svg'),info=by(detail('sp500'),n=>cls(n,'chart-detail'));svg.events.keydown({key:'Home',preventDefault(){}});assert.match(info.textContent,new RegExp(date(2)));
   select('3년');assert.match(card('sp500').textContent,/기간 시작 관측값 부족/);assert.equal(calls.length,5);
-  const watch=document.getElementById('watchlist');by(watch,n=>n.tag==='button'&&n.textContent==='본인 인증 후 임시 편집').onclick();
+  const watch=document.getElementById('watchlist');by(watch,n=>n.tag==='button'&&n.textContent==='본인 인증 후 관심종목 불러오기').onclick();
   for(let i=0;i<10&&!watch.textContent.includes('본인 인증 실패');i++)await new Promise(resolve=>setImmediate(resolve));
   assert.match(watch.textContent,/본인 인증 실패/);assert.equal(calls.length,5);
   await document.getElementById('m2PrivateRead').onclick();
@@ -114,7 +114,7 @@ test('whole 1.5 module initial/refresh/period interactions, exact read-only fixt
   if(!receiptFile)assert.equal(readCalls.length,initialReads);else assert.ok(readCalls.length>=initialReads);
   assert.deepEqual(readCalls.slice(0,m2Plan.length),m2Plan.map(x=>[x.exact]));
   const firstReadPlan=structuredClone(readCalls);
-  assert.match(document.getElementById('m2PrivateStatus').textContent,new RegExp((1+(hasOld?9:0)+(hasPce?2:0))+'/12 연결'));
+  assert.match(document.getElementById('m2PrivateStatus').textContent,new RegExp((1+(hasOld?9:0)+(hasPce?2:0))+'/'+ALL_PRIVATE_IDS.length+' 연결'));
   if(hasOld){for(const id of OFFICIAL_GAP_IDS)assert.notEqual(by(card(id),n=>cls(n,'latest')).textContent,'—');assert.match(card('cpi_headline').textContent,/BLS.gov cannot vouch/);assert.match(card('fed_target_range').textContent,/변경 효력일 2026-12-10/);assert.match(card('fed_assets').textContent,/1회 보강 보관본/);}if(hasPce){for(const id of ['pce_headline','pce_core']){assert.notEqual(by(card(id),n=>cls(n,'latest')).textContent,'—');assert.match(card(id).textContent,/Table 2.8.4/);}}
   assert.match(by(card('m2'),n=>cls(n,'latest')).textContent,/126/);assert.match(card('m2').textContent,/보관 발표일·관측월 수정 이력/);
   document.hidden=true;documentEvents.visibilitychange();
@@ -131,7 +131,7 @@ test('whole 1.5 module initial/refresh/period interactions, exact read-only fixt
   listeners.storage({key:AUTH_STORAGE});assert.equal(by(card('m2'),n=>cls(n,'latest')).textContent,'—');
   assert.deepEqual(readCalls,[...firstReadPlan,...firstReadPlan]);assert.equal(calls.length,5);
 
-  assert.equal(by(card('vix'),n=>cls(n,'latest')).textContent,'—');assert.equal(PENDING_OFFICIAL_IDS.filter(id=>card(id).textContent.includes('추가 수집 보류')).length,30);
+  assert.equal(by(card('vix'),n=>cls(n,'latest')).textContent,'—');assert.equal(PENDING_OFFICIAL_IDS.filter(id=>card(id).textContent.includes('추가 수집 보류')).length,29);
  }finally{
   for(const [k,d] of Object.entries(previous))if(d)Object.defineProperty(globalThis,k,d);else delete globalThis[k];
  }
