@@ -65,3 +65,6 @@
 
 ## 배치 59 후속 결정 (2026-12-27)
 Hansuk의 형님 트래커 방식 및 보도·추정 허용을 반영. SOFR는 [뉴욕연준 일반/특수 약관](https://www.newyorkfed.org/privacy/termsofuse.html) 확인 및 필수 고지를 적용해 직접 공식 공표 금리 개인 경로로 전환(746행/정확 재조회). 28→27 보류. [FRED 이용조건](https://fred.stlouisfed.org/legal/terms/) API/MCP DB 저장·아카이브 제한: 동일 원 제공기관을 우선하며 M2 Board H.6 재사용. ON RRP/SRF의 [FRED RRPONTSYD](https://fred.stlouisfed.org/series/RRPONTSYD) / [RPONTSYD](https://fred.stlouisfed.org/series/RPONTSYD)는 Treasury-only 낙찰 집계; 정확 트래커 잔액/정규·시험 및 SRF 범위 모호함으로 보류 유지. ICE 원천/FINRA 권리 제한 유지. TrendForce 등 보도는 원문 출처의 실제 인용·저장 허용 근거 및 규격/정의 확인 후만 사용, 제3자 중계로 제한 우회 금지. 수치 대신 출처 및 근거만 확인. 기존 보도/범위·추정 분리 구조를 재사용한다.
+
+### 배치 60 보도/추정 및 FINRA 판정
+[FINRA Margin Statistics](https://www.finra.org/rules-guidance/key-topics/margin-accounts/margin-statistics) / [공식 Terms](https://www.finra.org/terms-of-use) 2026-12-27: 월말 마지막 영업일(결제일) 고객 증권 margin 차변 잔액, 단위 USD 백만, 통상 다음 달 제3주 공개, 외부 피드 없음. 일반 약관의 별도 허용 없는 DB 생성·자동 추출·SW/AI 사용 제한 명시. 권리자가 해당 개인 DB/자동수집을 허용하기 전 보류. NY Fed [repo operations](https://www.newyorkfed.org/markets/desk-operations/repo) 공식 원천 결과에 시험 거래 포함 명시; 동일 공식 운영 정의 불충분으로 ON RRP/SRF 보류. 보도·추정은 기존 승인 저장 계약의 선택 report 필드에 분류/기준일/보도일/원 제공자/정의/권리 검증을 추가했으며 활성 출처 없음. 수치 수집/저장 0.

@@ -1,3 +1,4 @@
+import {reportLabel} from '../market/phase15-report-provenance.mjs';
 import {editionSelect} from './phase15-edition-select-ui.mjs';
 import {sectionEditionView,personalWatchlistView} from '../market/phase15-section-editions.mjs';
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
@@ -6,6 +7,7 @@ export function renderEdition(root,view,{id,onSelect}={}){
  root.replaceChildren();const selector=editionSelect(view,{id,onSelect});if(selector)root.append(selector);if(!view.edition){root.append(el('p','warning',view.detail));return;}
  const r=view.edition;
  root.append(el('p','muted',(view.historical?'과거 보존판 · ':'최신 보존판 · ')+'기준일 '+r.asOf+' · 수집 '+r.collectedAt+' · 판본 '+r.version),source(r.source,r.sourceUrl));
+ if(r.report)root.append(el('p','warning',reportLabel(r.report)+' · 원 제공자 '+r.report.originator+' · 보도/발표일 '+r.report.publishedOn+' · '+r.report.definition),source('이용조건',r.report.rightsUrl));
  if(r.estimated)root.append(el('p','warning','추정 내용 포함'));
  if(r.sectionId==='inventory'){
   const list=el('ul','phase15-original');for(const b of r.payload.bullets)list.append(el('li','',b.originalText+(b.estimated?' (추정)':'')));root.append(list,el('p','phase15-original',r.payload.summary));

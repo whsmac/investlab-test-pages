@@ -1,5 +1,6 @@
 // Source-neutral projections for already approved, versioned text and personal documents.
 // No queries, credential handling, private-data storage, network or cross-user sharing here.
+import {validateReportProvenance} from './phase15-report-provenance.mjs';
 import {selectKnownEdition,LATEST_EDITION} from './phase15-edition-selection.mjs';
 import {validDay,periodView} from './phase15-model.mjs';
 const text=x=>typeof x==='string'&&x.trim().length>0;
@@ -14,10 +15,11 @@ function validPayload(id,p){
  if(id==='inventory')return text(p.summary)&&Array.isArray(p.bullets)&&p.bullets.length>0&&p.bullets.every(t=>text(t.originalText)&&typeof t.estimated==='boolean');
  return text(p.originalText); // no generated reconstruction of source briefing
 }
-export function validateSectionEdition(row,{routes,knownAt}={}){
+export function validateSectionEdition(row,{routes,knownAt,approvedReports}={}){
  if(!sections.has(row?.sectionId)||!(routes instanceof Map)||!routes.has(row.sectionId)||row.route!==routes.get(row.sectionId))throw Error('승인된 텍스트 원천 경로 없음');
  if(!utc(knownAt)||!utc(row.collectedAt)||!validDay(row.asOf)||row.asOf>row.collectedAt.slice(0,10)||Date.parse(row.collectedAt)>Date.parse(knownAt)||!text(row.source)||!safe(row.sourceUrl)||!text(row.version)||!text(row.method)||typeof row.estimated!=='boolean'||!validPayload(row.sectionId,row.payload))throw Error('텍스트 원문·판본·기준일 필드 오류');
  if(row.sectionId==='inventory'&&row.payload.bullets.some(b=>b.estimated)&&!row.estimated)throw Error('재고 추정 표시 누락');
+ validateReportProvenance(row,row.sectionId,{approvedReports});
  return copy(row);
 }
 const canonical=x=>Array.isArray(x)?x.map(canonical):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canonical(x[k])])):x;
@@ -26,15 +28,15 @@ export function appendSectionEdition(log,row,options){
  if(prev){if(JSON.stringify(canonical(prev))!==JSON.stringify(canonical(next)))throw Error('동일 판본 충돌');return log.slice();}
  return [...log,next];
 }
-export function sectionEditionView(rows,id,{routes,knownAt,selection=LATEST_EDITION}={}){
+export function sectionEditionView(rows,id,{routes,knownAt,selection=LATEST_EDITION,approvedReports}={}){
  if(!(routes instanceof Map)||!routes.has(id)||!utc(knownAt))return held('원문·이용조건·공통 경로 확인 대기');
  if(!Array.isArray(rows))return held('원문 판본 목록 확인 실패');
  const matching=rows.filter(r=>r?.sectionId===id);
  if(matching.some(r=>!utc(r.collectedAt)))return held('원문 판본 가용시각 확인 실패');
  const candidates=matching.filter(r=>Date.parse(r.collectedAt)<=Date.parse(knownAt));
- let valid;try{valid=candidates.map(r=>validateSectionEdition(r,{routes,knownAt}));}catch{return held('원문·출처·판본 확인 실패');}
+ let valid;try{valid=candidates.map(r=>validateSectionEdition(r,{routes,knownAt,approvedReports}));}catch{return held('원문·출처·판본 확인 실패');}
  // No silent replacement of an immutable identity.
- const unique=[];try{for(const r of valid){const next=appendSectionEdition(unique,r,{routes,knownAt});unique.splice(0,unique.length,...next);}}catch{return held('동일 판본 충돌');}
+ const unique=[];try{for(const r of valid){const next=appendSectionEdition(unique,r,{routes,knownAt,approvedReports});unique.splice(0,unique.length,...next);}}catch{return held('동일 판본 충돌');}
  const selected=selectKnownEdition(unique,selection);
  if(!selected.edition)return {...held(selected.detail),history:selected.history,selection};
  return {status:'보존 원문 조회',...selected};

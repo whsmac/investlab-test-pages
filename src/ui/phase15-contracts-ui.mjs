@@ -1,3 +1,4 @@
+import {reportLabel} from '../market/phase15-report-provenance.mjs';
 import {editionSelect} from './phase15-edition-select-ui.mjs';
 import {contractEditionView} from '../market/phase15-contract-editions.mjs';
 import {contractTable,bandSegments,SERIES,QUARTERS} from '../market/phase15-contracts.mjs';
@@ -73,7 +74,9 @@ export function renderContractArchive(tableTarget,bandTarget,archive,{selection,
  const edition=view.edition,raw=el('details');raw.append(el('summary','','보존한 원본 표·판본'));
  const info=el('p','muted','기준일 '+edition.asOf+' · 수집 '+edition.collectedAt+' · 판본 '+edition.version+(edition.estimated?' · 추정 포함':''));
  const link=el('a','muted',edition.source);link.href=edition.sourceUrl;link.target='_blank';link.rel='noopener noreferrer';
- raw.append(info,link,el('p','phase15-original',edition.originalTableText));
+ raw.append(info,link);
+ if(edition.report){const rights=el('a','muted','이용조건');rights.href=edition.report.rightsUrl;rights.target='_blank';rights.rel='noopener noreferrer';raw.append(el('p','warning',reportLabel(edition.report)+' · 원 제공자 '+edition.report.originator+' · 보도/발표일 '+edition.report.publishedOn+' · '+edition.report.definition),rights);}
+ raw.append(el('p','phase15-original',edition.originalTableText));
  if(view.history.length>1){
   const history=el('details');history.append(el('summary','','기존 판본 기록'));
   for(const h of view.history){const a=el('a','muted','출처');a.href=h.sourceUrl;a.target='_blank';a.rel='noopener noreferrer';history.append(el('p','muted',h.asOf+' · '+h.collectedAt+' · '+h.version),a);}

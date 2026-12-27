@@ -499,3 +499,8 @@
 - 첫 예약 2026-12-28 07:30 KST(기존 배치 55 기록), SOFR 소스 일정 계약 추가; 예약의 신규 SOFR 포함 여부와 실제 자동 실행 결과는 미확인. 정식 수용/D08/2.5/TEST/main/실제 발송/권한 변경 없음.
 
 - 전체 Node 회귀 165/165 통과, 실패 0 (합성/기존 회귀); 실제 계정/환경 실행 없음.
+
+# 배치 60 · 웹 보도/추정 출처 사전 계약 및 제한 확인
+- 시작 HEAD [1909903](https://github.com/whsmac/investlab-test-pages/commit/190990368b964414a5bcb4368c8b029b270f21c9). Hansuk의 보도·추정 허용을 기존 snapshot/section/contract append-only 검증에 공통 선택형 report provenance로 반영. 보도값/추정값/전망값 명시적 분리, 원 제공자, 정확 보도/발표일과 관측 기준일 별도, 원천 URL/권리 URL/정의/수집시각/판본 유지. 실제 개인 연구/자동수집/저장/표시 허용 원천별 명시 증거, 확인일 및 유효기한과 승인된 단일 경로 모두 일치해야 수용. 원천이 payload에 자체 기재한 승인만으로 허용 금지, 실 운영 허용 목록은 비어 있음. 기존 공식 관측은 변경하지 않으며 신규 reader/DB/table/공개 path 생성하지 않음. 승인된 섹션·계약판 보도 성격과 출처/발표일 표기 준비, scalar는 저장 전 검증만 준비(실 원천 및 기존 공통 private reader 연결 미완료). 복수 셀 가격 밴드/실적·전망 구분 기존 계약 유지; 원문 재생산 권리도 별도 허용 필요.
+- [FINRA 공식 Margin Statistics](https://www.finra.org/rules-guidance/key-topics/margin-accounts/margin-statistics) / [Terms](https://www.finra.org/terms-of-use) 2026-12-27 확인: 고객 margin 계좌 차변 잔액(결제일 기준 월말 마지막 영업일, USD 백만), 월 참조일 다음 달 제3주 통상 공표, 외부 data feed 없음; 별도 허용 없는 DB 구축/자동 추출/SW·AI 제한. 숫자 수집·저장/대체 0. NY Fed [Repo Operations](https://www.newyorkfed.org/markets/desk-operations/repo)는 시험 운용 포함 명시; 정규/시험 완전 구분 미확인 유지. [TrendForce Terms](https://www.trendforce.com/about/terms) 및 FRED Terms 링크를 보류 원천 메타데이터에 보강. ICE HY·FINRA·VIX/VXN 제약 유지, 보도형 자료 권리 우회 금지.
+- 합성/기존 전체 Node 회귀 168/168 통과, 실패 0. 실제 보도/추정 수치 수집/쓰기 0. 배치 59 저장 746행 그대로, 전체 6 기존/14 정기 경로/27 보류, 실계정 17·실환경 59·실수용 0/59. 기존 12/28 07:30 예약 조회 호출은 성공 응답만 반환하고 task 세부 정보/ID 미반환, 변경·신규 생성·실행하지 않음. SOFR 정기 실행 계약은 GitHub 반영됐으나 예약 prompt 변경/활성 포함 검증 미완료. 현재 확인된 조건에서 추가 원천 활성화는 신뢰할 수 있는 정의/라이선스 또는 실제 예약 결과 필요. 금지 범위 변경 없음.

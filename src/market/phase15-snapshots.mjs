@@ -1,5 +1,6 @@
 // Persistence boundary contract, not a database migration, collector or storage implementation.
 // Keep a chosen canonical route per item; allow versioned corrections, reject conflicting re-use of an identity.
+import {validateReportProvenance} from './phase15-report-provenance.mjs';
 import {byId} from './phase15-registry.mjs';
 import {validDay} from './phase15-model.mjs';
 const text=s=>typeof s==='string'&&s.trim().length>0;
@@ -12,7 +13,7 @@ function validValue(kind,v){
  if(kind==='multi')return v&&Number.isFinite(v.growth)&&Number.isFinite(v.margin);
  return Number.isFinite(v)&&(!(kind==='price'||kind==='multiple')||v>0);
 }
-export function validateSnapshot(row,canonicalRouteById,{asOfNow=new Date(),schema=null}={}){
+export function validateSnapshot(row,canonicalRouteById,{asOfNow=new Date(),schema=null,approvedReports}={}){
  const id=row?.itemId,def=byId.get(id);
  if(!def||id==='vix'||id==='vxn')throw Error('미등록 또는 오프라인 한정 항목');
  const allowed=canonicalRouteById.get(id);
@@ -26,6 +27,7 @@ export function validateSnapshot(row,canonicalRouteById,{asOfNow=new Date(),sche
   if(typeof row.forecast!=='boolean'||!validDay(row.targetDate)||!text(row.basis)||(!row.forecast&&row.targetDate>row.asOf)||row.forecast&&!row.estimated)throw Error('실적·전망 목표일/기준/추정 구분 오류');
  }else if(def.estimate===true&&!row.estimated)throw Error('추정 표시 누락');
  if(def.kind==='range'&&(row.estimated||row.forecast===true))throw Error('목표범위 실제 효력일만 허용');
+ validateReportProvenance(row,id,{approvedReports});
  return clone(row);
 }
 const canonical=x=>Array.isArray(x)?x.map(canonical):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canonical(x[k])])):x;
