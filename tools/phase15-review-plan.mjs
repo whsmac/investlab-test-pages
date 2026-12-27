@@ -3,6 +3,7 @@
 import {readFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
 import {INDICATORS,SECTIONS,PERIODS} from '../src/market/phase15-registry.mjs';
+import {RECURRING_RECEIPTS} from '../src/market/phase15-recurring-receipts.mjs';
 import {collectionPlan} from '../src/market/phase15-recurring-policy.mjs';
 import {officialHold} from '../src/market/phase15-collection-policy.mjs';
 import {OFFICIAL_GAP_KEYS,OFFICIAL_GAP_IDS} from '../src/market/phase15-official-gap-keys.mjs';
@@ -114,9 +115,15 @@ function earlierArchiveStorage(){
  }
  return result;
 }
-export function reviewPlan(markdown,{publishedSmoke=null,m2Storage=null,includeEarlierPrivateStorage=false,includeOfficialGapStorage=false}={}){
+export function reviewPlan(markdown,{publishedSmoke=null,m2Storage=null,includeEarlierPrivateStorage=false,includeOfficialGapStorage=false,includeRecurringStorage=false}={}){
  const prechecks=existingPrechecks(publishedSmoke),privateStorage=includeEarlierPrivateStorage?earlierArchiveStorage():new Map(),m2=existingM2Storage(m2Storage);
- const officialStorage=new Map();
+ const officialStorage=new Map(),recurringStorage=new Map();
+ if(includeRecurringStorage){
+  for(const id of new Set(RECURRING_RECEIPTS.map(k=>k.id))){
+   const keys=RECURRING_RECEIPTS.filter(k=>k.id===id);if(keys.some(k=>k.recurring!==true||!validDay(k.retrievedOn)||!Number.isInteger(k.count)||k.count<1||!Number.isInteger(k.missing)||k.missing<0||k.missing>k.count))throw Error('정기 저장 검증 기록 오류');
+   recurringStorage.set(id,{verifiedOn:keys.at(-1).retrievedOn,documentCount:keys.length,rows:keys.reduce((n,k)=>n+k.count,0),missing:keys.reduce((n,k)=>n+k.missing,0),sources:[...new Set(keys.map(k=>k.url))],actualOwnerRlsVerified:false,actualPhase15DisplayVerified:false,note:'정기수집 경로 실제 저장/readback '+keys.length+'문서 / '+keys.reduce((n,k)=>n+k.count,0)+' 보관행(수정판 포함) · 본인 실계정 대조 미실시',receipt:'docs/phase15-recurring-collection-20261227.md'});
+  }
+ }
  if(includeOfficialGapStorage){
   if(OFFICIAL_GAP_KEYS.length!==18||OFFICIAL_GAP_IDS.length!==9||OFFICIAL_GAP_KEYS.reduce((n,k)=>n+k.count,0)!==940)throw Error('1회 저장 근거 불일치');
   for(const id of OFFICIAL_GAP_IDS){const keys=OFFICIAL_GAP_KEYS.filter(k=>k.id===id);officialStorage.set(id,{verifiedOn:'2026-12-27',documentCount:keys.length,rows:keys.reduce((n,k)=>n+k.count,0),missing:keys.reduce((n,k)=>n+k.missing,0),sources:[...new Set(keys.map(k=>k.url))],actualOwnerRlsVerified:false,actualPhase15DisplayVerified:false,note:'1회 보강 실제 저장/readback '+keys.length+'문서 / '+keys.reduce((n,k)=>n+k.count,0)+'행 · 본인 실계정 대조 미실시',receipt:'docs/phase15-official-gap-intake-20261227.md'});}
@@ -137,13 +144,13 @@ export function reviewPlan(markdown,{publishedSmoke=null,m2Storage=null,includeE
  const items=inventory.map(x=>{
   const row=records.get(x.id),hold=officialHold(x.id),priority=row.state==='기존 공용 읽기'?1:row.state==='과거 표본 읽기'||row.state.startsWith('본인 조건부 읽기')?2:3;
   return {id:x.id,label:x.label,anchor:x.anchor,priority,recordedState:row.state,recordedVerdict:row.verdict,remaining:row.blocker,scope:scope(x.id),
-   collectionHold:!!hold,collectionPlan:x.group?collectionPlan(x.id):null,executionHolds:executionHolds(x.id),precheck:prechecks.get(x.id)||null,privateStoragePrecheck:privateStorage.get(x.id)||null,officialStoragePrecheck:officialStorage.get(x.id)||null,
+   collectionHold:!!hold,collectionPlan:x.group?collectionPlan(x.id):null,executionHolds:executionHolds(x.id),precheck:prechecks.get(x.id)||null,privateStoragePrecheck:privateStorage.get(x.id)||null,officialStoragePrecheck:officialStorage.get(x.id)||null,recurringStoragePrecheck:recurringStorage.get(x.id)||null,
    // These start blank on every generated plan. No synthetic or inferred result is carried
    // into acceptance, even though every item is registered in the source inventory.
    checks:CHECKS.map(c=>({id:c.id,label:c.label,review:'실대조 미실시',asOf:null,trackerEvidence:null,investlabEvidence:null,source:null,notes:null})),
    sideBySide:{review:'미실시',date:null,reviewer:null}};
  }).sort((a,b)=>a.priority-b.priority);
- return {checklist,total:items.length,officialCollectionHold:items.filter(i=>i.collectionHold).length,personalAccountVerificationHold:items.filter(i=>i.executionHolds.some(h=>h.id==='personal_account')).length,realEnvironmentVerificationHold:items.filter(i=>i.executionHolds.some(h=>h.id==='real_environment')).length,criteria:CHECKS.length,comparisonFields:items.length*CHECKS.length,officialStoragePrechecks:items.filter(i=>i.officialStoragePrecheck).length,existingPublishedPrechecks:items.filter(i=>i.precheck).length,existingPrivateStoragePrechecks:items.filter(i=>i.privateStoragePrecheck).length,
+ return {checklist,total:items.length,officialCollectionHold:items.filter(i=>i.collectionHold).length,personalAccountVerificationHold:items.filter(i=>i.executionHolds.some(h=>h.id==='personal_account')).length,realEnvironmentVerificationHold:items.filter(i=>i.executionHolds.some(h=>h.id==='real_environment')).length,criteria:CHECKS.length,comparisonFields:items.length*CHECKS.length,recurringStoragePrechecks:items.filter(i=>i.recurringStoragePrecheck).length,officialStoragePrechecks:items.filter(i=>i.officialStoragePrecheck).length,existingPublishedPrechecks:items.filter(i=>i.precheck).length,existingPrivateStoragePrechecks:items.filter(i=>i.privateStoragePrecheck).length,
   warning:'대장 현재 상태를 읽는 검토표. 합성 테스트·등록·권리 제한·후보 자료는 수용 판정이 아니다. 실제 트래커와 InvestLab 대조 및 원천·저장 증거 전 완료로 표시하지 않는다. 제한 원천 신규 수집 금지. 개인 정보·원문·자격증명을 GitHub에 저장하지 않는다.',items};
 }
 export function markdownPlan(plan){
@@ -152,10 +159,10 @@ export function markdownPlan(plan){
  const out=['# 1.5단계 실대조 검토표 (로컬 생성)','',plan.warning,'','실행 보류(중복 포함, 수용 결과 아님): 공식 신규 수집 '+plan.officialCollectionHold+'개 추가 수집 보류 / 실제 개인 계정 '+plan.personalAccountVerificationHold+'개 / 실제 환경·나란히 대조 '+plan.realEnvironmentVerificationHold+'개.','','확정 체크리스트: '+plan.checklist,'',
   '| 항목 (화면 위치) | 대장 상태·판정 | '+headings.join(' | ')+' | 나란히 검토 | 권리/잔여 |',
   '|---|---|'+headings.map(()=>'---|').join('')+'---|---|'];
- for(const x of plan.items)out.push('| '+escape(x.label)+' (`'+x.anchor+'`) | '+escape(x.recordedState+' / '+x.recordedVerdict)+' | '+CHECKS.map(c=>escape('미실시'+(x.precheck?.checks[c.id]?' · 사전 근거: '+x.precheck.checks[c.id]:'')+(c.id==='storage'&&x.privateStoragePrecheck?' · 별도 저장 근거: '+x.privateStoragePrecheck.note:'')+(c.id==='storage'&&x.officialStoragePrecheck?' · 1회 저장 근거: '+x.officialStoragePrecheck.note:''))).join(' | ')+' | 보류 · 실대조 미실시 | '+escape(x.executionHolds.map(h=>h.state+' — '+h.reason).join(' · ')+' · '+x.scope+' · '+x.remaining+(x.precheck?' · 사전 근거 '+x.precheck.evidenceDateKst+(x.precheck.asOf?' / 관측 '+x.precheck.asOf:'')+' / '+(x.precheck.sourceUrl||x.precheck.artifactUrl):'')+(x.privateStoragePrecheck?' · 저장 식별 확인 '+x.privateStoragePrecheck.metadataCheckedOn+' / 이전 검증 '+x.privateStoragePrecheck.priorVerifiedOn+' / '+x.privateStoragePrecheck.sourceUrl:'')+(x.officialStoragePrecheck?' · 1회 저장 '+x.officialStoragePrecheck.verifiedOn+' / '+x.officialStoragePrecheck.receipt+' / '+x.officialStoragePrecheck.sources.join(', '):''))+' |');
+ for(const x of plan.items)out.push('| '+escape(x.label)+' (`'+x.anchor+'`) | '+escape(x.recordedState+' / '+x.recordedVerdict)+' | '+CHECKS.map(c=>escape('미실시'+(x.precheck?.checks[c.id]?' · 사전 근거: '+x.precheck.checks[c.id]:'')+(c.id==='storage'&&x.privateStoragePrecheck?' · 별도 저장 근거: '+x.privateStoragePrecheck.note:'')+(c.id==='storage'&&x.officialStoragePrecheck?' · 1회 저장 근거: '+x.officialStoragePrecheck.note:'')+(c.id==='storage'&&x.recurringStoragePrecheck?' · 정기 경로 저장 근거: '+x.recurringStoragePrecheck.note:''))).join(' | ')+' | 보류 · 실대조 미실시 | '+escape(x.executionHolds.map(h=>h.state+' — '+h.reason).join(' · ')+' · '+x.scope+' · '+x.remaining+(x.precheck?' · 사전 근거 '+x.precheck.evidenceDateKst+(x.precheck.asOf?' / 관측 '+x.precheck.asOf:'')+' / '+(x.precheck.sourceUrl||x.precheck.artifactUrl):'')+(x.privateStoragePrecheck?' · 저장 식별 확인 '+x.privateStoragePrecheck.metadataCheckedOn+' / 이전 검증 '+x.privateStoragePrecheck.priorVerifiedOn+' / '+x.privateStoragePrecheck.sourceUrl:'')+(x.officialStoragePrecheck?' · 1회 저장 '+x.officialStoragePrecheck.verifiedOn+' / '+x.officialStoragePrecheck.receipt+' / '+x.officialStoragePrecheck.sources.join(', '):'')+(x.recurringStoragePrecheck?' · 정기 경로 저장 '+x.recurringStoragePrecheck.verifiedOn+' / '+x.recurringStoragePrecheck.receipt+' / '+x.recurringStoragePrecheck.sources.join(', '):''))+' |');
  return out.join('\n')+'\n';
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
- const plan=reviewPlan(readFileSync(new URL('../docs/phase15-parity-progress-20261226.md',import.meta.url),'utf8'),{publishedSmoke:JSON.parse(readFileSync(new URL('../docs/phase15-existing-published-smoke-20261227.json',import.meta.url),'utf8')),m2Storage:JSON.parse(readFileSync(new URL('../docs/phase15-existing-m2-storage-20261227.json',import.meta.url),'utf8')),includeEarlierPrivateStorage:true,includeOfficialGapStorage:true});
+ const plan=reviewPlan(readFileSync(new URL('../docs/phase15-parity-progress-20261226.md',import.meta.url),'utf8'),{publishedSmoke:JSON.parse(readFileSync(new URL('../docs/phase15-existing-published-smoke-20261227.json',import.meta.url),'utf8')),m2Storage:JSON.parse(readFileSync(new URL('../docs/phase15-existing-m2-storage-20261227.json',import.meta.url),'utf8')),includeEarlierPrivateStorage:true,includeOfficialGapStorage:true,includeRecurringStorage:true});
  process.stdout.write(process.argv.includes('--json')?JSON.stringify(plan,null,2)+'\n':markdownPlan(plan));
 }

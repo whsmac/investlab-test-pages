@@ -2,14 +2,14 @@
 기준 [691445e](https://github.com/whsmac/investlab-test-pages/commit/691445e1d53fff3df0342513a699eebdeaa8b7ea) · [설계 b576ad7](https://github.com/whsmac/investlab-test-pages/blob/b576ad7/docs/phase15-market-trends-design-20261225.md).
 Hansuk 후속 승인: 공식 10개만 아니라 형님 트래커 전 지표의 실제 공표 주기 기반 정기 자동 수집. 기존 저장/1단계 경로 우선, 중복 금지, 공식 원천 및 정확 정의/이용권리 우선, 불확실 보류, 기존 개인 연구 Supabase만, 공동/공유 확대 없음, 실패/누락/정의 변경 기록 및 보고. 이전 1회 한정 추가 수집 차단만 대체. 2.5/TEST/main/실발송/결제·자격증명·권한 변경 및 개인 실제 계정·기기 검증 보류 유지. VIX/VXN 개인 비상업 오프라인 한정, HY/FINRA 권리 제한 유지.
 
-## 전 47 지표 실행 분류
+## 배치 37 당시 전 47 지표 실행 분류 (후속 확장은 아래 배치 39~40 참조)
 [등록/권리 게이트](../src/market/phase15-recurring-policy.mjs) · [수집 차단](../src/market/phase15-collection-policy.mjs) · [실대조 검토표](../tools/phase15-review-plan.mjs), 2026-12-27:
 - 기존 경로 6/47: SP500, 나스닥100, 미국 10년물, WTI, 원/달러, M2. 보조 금은 기존 시장동향 경로. 이미 운영 중인 1단계 게시 파일/수집기 그대로, 별도 수집·저장하지 않는다. 기존 ChatGPT M2 작업과 CFTC TFF 작업 활성 확인(서로 다른 지표); CFTC TFF를 형님 기관 매수 추정으로 대체하지 않는다.
 - 신규 정기수집 9/47: H.4.1 네 지표, FOMC 목표범위, Treasury 명목 2 Yr, CPI 전체/근원, PPI 전체. 기존 18문서 940행 및 H.4.1/Treasury 보관 우선. 새 실제 발표·변경·누락만 append. BLS 원천 데이터는 NSA/SA 별도 6시리즈.
-- 현재 32/47 보류: 핵심 PPI 정확 제외 정의, PCE 두 종 공식 키 없는 원표/판본 계약, NY Fed ON RRP/SRF/SOFR 원천 정확 정의·이용권리(Reference Rates 제3자 라이선스·고지·조건) 확인; ICE/FRED·FINRA 자동 저장 권리, Cboe 오프라인 한정, 나머지 가격/지수/수급/추정/컨센서스/반도체 정확 원천·공표·개인 자동 저장 이용권리 미확인. 항목별 사유 코드에 명시. 자동 승인 자체는 권리 근거가 아님. 원천 확인 가능 시 다음 배치에서 기존 47 게이트 갱신, 임의 신규 요청 금지. 12 화면 항목은 지표와 다른 원문/구성/시세 권리와 사용자별 저장 확인까지 기존 미완료 유지(같은 원표/가격 데이터 중복 수집 금지).
+- 당시 32/47 보류: 핵심 PPI 정확 제외 정의, PCE 두 종 공식 키 없는 원표/판본 계약, NY Fed ON RRP/SRF/SOFR 원천 정확 정의·이용권리(Reference Rates 제3자 라이선스·고지·조건) 확인; ICE/FRED·FINRA 자동 저장 권리, Cboe 오프라인 한정, 나머지 가격/지수/수급/추정/컨센서스/반도체 정확 원천·공표·개인 자동 저장 이용권리 미확인. 항목별 사유 코드에 명시. 자동 승인 자체는 권리 근거가 아님. 원천 확인 가능 시 다음 배치에서 기존 47 게이트 갱신, 임의 신규 요청 금지. 12 화면 항목은 지표와 다른 원문/구성/시세 권리와 사용자별 저장 확인까지 기존 미완료 유지(같은 원표/가격 데이터 중복 수집 금지).
 - GitHub Actions [schedule](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule) 2026-12-27 확인: 기본 branch 실행 조건으로 main 변경 금지와 상충. 기존 M2/CFTC와 동일한 ChatGPT condition-watch 작업 1개로 9종을 다중 분기; 별도 앱 배포/새 서버/권한 불필요. 매일 KST 07:30 이후 확인, 실제 공표가 없는 그룹은 원자료 요청 금지. 최초 자동 실행 및 장기 운용 확인은 아직 별도.
 
-## 공식 근거와 실제 발표별 분기 (확인일 2026-12-27)
+## 배치 37 공식 근거와 실제 발표별 분기 (확인일 2026-12-27; BEA 추가 분기는 배치 39 참조)
 | 그룹 | 주기/조건 | 공식 원천 및 권리 |
 |---|---|---|
 | H.4.1 | 목 ET 통상 16:30, 휴일 조정; KST 금/토 아침 실제 새 발표 메타데이터 확인 | [release dates](https://www.federalreserve.gov/releases/h41/), [Fed disclaimer](https://www.federalreserve.gov/disclaimer.htm); 날짜별 release Table 1 Wednesday level 네 기존 series 정확 열; DDP 대형 ZIP 반복 금지. 2026-12-24 날짜 URL 404 재확인, current page 최신 12/23 근거 미확인, 저장 0. 같은 실패를 반복 보고하지 말고 원천 목록에 실제 해당 판이 나타날 때만 재확인. |
@@ -32,7 +32,7 @@ Hansuk 후속 승인: 공식 10개만 아니라 형님 트래커 전 지표의 �
 - 2026-12-27 Supabase 관리 메타데이터: 기존 두 대상 테이블 RLS/FORCE true, 신규 runner H4 총자산(2문서, 12/23 관측 0) 및 Treasury 2년물(11문서, 12/25 관측 0) history SELECT 정상, owner singleton 및 anon 차단/판본 fingerprint 정상. 실제 개인 인증/RLS 시험 아님. 신규 관측/DB 쓰기 없음.
 - 2026-12-27 H4 12/24 날짜 공식 요청 404(현재 공식 index 12/17 최신), 실제 새 값 확인 안 됨. BLS 11월판 이미 보존, 현재 12월판 예정일 전. Treasury 12/24 이후 현재 주말·연휴 확인, 기존 관측 재수집 없음.
 
-## 실제 활성화 (배치 38, 2026-12-27 KST)
+## 최초 실제 활성화 (배치 38, 2026-12-27 KST)
 - 기존 1단계 경로와 M2/CFTC 정기작업을 중복 생성하지 않고 신규 공식 9종용 단일 ChatGPT condition-watch "INVESTLAB 공식 지표 수집" 실제 생성 및 활성 확인. 매일 07:30 KST 확인, 최초 예정 2026-12-28 07:30 KST. 실제 발표가 있는 그룹만 수치 요청하며 이전 ET 공표/휴일/공식 정정 여부를 기준으로 한다. 기존 M2/CFTC 활성 상태 변경 없음. 실제 최초 수집·저장 자동 실행은 아직 미실시, 검증 완료 아님. TEST/main/외부 발송 또는 신규 권한 변경 없음.
 
 ## 배치 39 · BEA 개인 정기수집 2종 확대 및 첫 보관판
@@ -44,3 +44,11 @@ Hansuk 후속 승인: 공식 10개만 아니라 형님 트래커 전 지표의 �
 
 ## M2 기존 수집판 메타데이터 연계
 기존 M2 수집 일정/수집기/DB 저장은 변경하지 않는다. 1.5 공통 작업은 기존 단계2 저장 성공 기록(공식 1회/자동 수집 readback 및 정확 고정 key) 확인 후 그 **기록 메타데이터만** 1.5 `ADDITIONAL_BOARD_M2_RECEIPTS`에 append. 특히 기존 M2 공표일 이후 또는 새 record receipt 등장 시 검토. 단일 소유자 및 기존 private research_reference 형식/정확 키/최신 releaseDate/저장판 readback 근거 일치 확인. 정확한 원래 저장 성공 기록 commit/path가 없거나 metadata가 모호하면 hold event 및 추가 수집 없이 독립 작업 진행. 이미 같은 key/date 등록되었으면 변경 없음. 원천 M2 H6/FRED 요청 및 M2 데이터 저장·재검증 금지; 직접 M2 source 수집하지 않는다. CFTC TFF는 트래커 기관 매수로 치환하지 않음. 1.5 본인 탭 exact key 조회 계약 유지.
+
+## 배치 40 실제 작업 업데이트 및 검토표
+- 2026-12-27 KST 기존 신규 공식 지표용 condition-watch의 실행 지시를 **11종** 및 위 M2 메타데이터 연계로 실제 업데이트 성공(활성 true, 최초 예정 2026-12-28 07:30 KST 변동 없음). 기존 M2/CFTC 작업 일정을 변경하거나 새로운 작업을 추가하지 않았다. 최초 자동 실행 성공은 아직 검증 전이다.
+- [실대조 검토표](../tools/phase15-review-plan.mjs)는 PCE 2개 실제 저장 근거(정기 경로 최초 2문서/96행)를 이전 9개 1회 저장/5개 기존 개인 보관/8개 기존 표시 근거와 분리한다. 수용판정은 0/59, 354칸 모두 미실시. 기존 6/정기 11/보류 30, 실계정 검증 13/실환경 59 보류.
+
+### 남은 NY Fed 3종의 추가 판정 근거 (2026-12-27)
+- [NY Fed Terms of Use, Permissible Use](https://www.newyorkfed.org/privacy/termsofuse.html): 일반 원천 Content의 방해 없는 자동 접근/개인 저장 사용은 명시적으로 허용(조건·원천 표기 적용), 따라서 뉴욕연준 원천 전체를 자동수집 금지로 해석하지 않는다. [Repo & Reverse Repo Agreements](https://www.newyorkfed.org/markets/domestic-market-operations/monetary-policy-implementation/repo-reverse-repo-agreements) 공식 운용/결과가 있지만 트래커 ON RRP의 잔액 vs 운용 낙찰액 및 SRF 동일일 복수 오퍼레이션 합산/실제 사용액·소액 시험 배제 규칙 일치 확인 전 수집하지 않는다.
+- [SOFR 공식 설명](https://www.newyorkfed.org/markets/reference-rates/sofr/), [공표/정정 방법론](https://www.newyorkfed.org/markets/reference-rates/additional-information-about-reference-rates), [API 2026-06-12 갱신](https://markets.newyorkfed.org/static/docs/markets-api.html): 일별 국채담보 익일물 거래량 가중 중앙값, 영업일 다음 날 약 08:00 ET 발표(관측일·실제 발표일 분리 필요). 일반 이용 허용이나 reference rate 별도 고지, DTCC 라이선스 기반 계산 데이터의 면책/면책보상 의무 등 특수 조건 명시. 일반 이용 허용만으로 특수 조건 확인/사용자 부담을 확정하지 않고 실제 접근/저장 보류. Hansuk에게 해당 특수 조건의 개인 연구 사용 범위 확인 필요; 권리·정의가 확정되면 그 항목만 재개. 신규 데이터 요청·저장 0.

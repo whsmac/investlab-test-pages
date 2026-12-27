@@ -15,9 +15,9 @@ export const OFFICIAL_RECURRING=Object.freeze({
 });
 const reuse={sp500:'market-indices',nasdaq100:'market-indices',us10y:'market-trends',wti:'market-trends',usdkrw:'portfolio-fx',gold:'market-trends',m2:'existing-board-h6'};
 const reasons={
- on_rrp:'NY Fed 시설별 실제 낙찰액 및 잔액 정의·API·이용조건 확인 대기',
- srf:'NY Fed 실제 사용액·시설 정의·API·이용조건 확인 대기',
- sofr:'NY Fed reference-rate 고지·제3자 라이선스·면책 조건 확인 대기',
+ on_rrp:'NY Fed 일반 자동 접근/개인 저장 허용 확인 · 실제 ON RRP 잔액/운용 낙찰액 트래커 정의 일치 확인 대기',
+ srf:'NY Fed 일반 자동 접근/개인 저장 허용 확인 · SRF 실제 사용액/동일일 복수 운용 합산·시험 배제 정의 확인 대기',
+ sofr:'NY Fed 일별 SOFR 정의 확인 · reference-rate 고지·DTCC 라이선스 기반 데이터 면책/면책보상 특수조건 개인 사용 범위 확인 대기',
  ppi_core:'근원 PPI 식품·에너지 제외 vs 무역서비스 추가 제외 정의 확인 대기',
  hy_spread:'ICE/FRED 자동수집·DB 저장 권리 미해결',
  margin_debt:'FINRA 자동수집·DB 저장 권리 미해결',

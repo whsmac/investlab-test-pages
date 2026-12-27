@@ -90,3 +90,11 @@ test('one-time 9 item storage receipts stay separate from old evidence and forma
  assert.ok(p.items.every(x=>x.sideBySide.review==='미실시'&&x.checks.every(c=>c.review==='실대조 미실시')));
  assert.match(markdownPlan(p),/1회 저장 근거: 1회 보강 실제 저장/);
 });
+
+test('BEA recurring receipts are separate evidence, not an acceptance or first scheduled run',()=>{
+ const p=reviewPlan(ledger,{publishedSmoke:actual,m2Storage:storage,includeEarlierPrivateStorage:true,includeOfficialGapStorage:true,includeRecurringStorage:true});
+ assert.equal(p.recurringStoragePrechecks,2);assert.equal(p.officialStoragePrechecks,9);assert.equal(p.items.reduce((n,x)=>n+(x.recurringStoragePrecheck?.rows||0),0),96);
+ assert.equal(p.items.find(x=>x.id==='pce_core').recurringStoragePrecheck.actualOwnerRlsVerified,false);
+ assert.ok(p.items.every(x=>x.sideBySide.review==='미실시'));
+ assert.match(markdownPlan(p),/정기 경로 저장 근거: 정기수집 경로 실제 저장/);
+});
