@@ -23,7 +23,7 @@ const inventory=[...INDICATORS.filter(x=>x.group!=='supplement').map(x=>({...x,a
 const scope=id=>['vix','vxn'].includes(id)?'오프라인 연구 한정':(id==='hy_spread'||id==='margin_debt')?'자동수집·DB 저장 권리 제한':officialHold(id)?officialHold(id).reason:collectionPlan(id).reason;
 // Hansuk's 2026-12-27 stop instruction: these are execution holds, not acceptance results.
 // The recorded acceptance cells stay blank; no collector, login or actual UI request is made.
-const privateAccountIds=new Set(['fed_assets','fed_treasuries','bank_reserves','tga','m2','us2y','fed_target_range','cpi_headline','cpi_core','ppi_headline','watchlist']);
+const privateAccountIds=new Set(['fed_assets','fed_treasuries','bank_reserves','tga','m2','us2y','fed_target_range','cpi_headline','cpi_core','ppi_headline','pce_headline','pce_core','watchlist']);
 function executionHolds(id){
  const holds=[{id:'real_environment',state:'보류',reason:'실제 사용환경·형님 트래커 나란히 대조'}];
  if(privateAccountIds.has(id))holds.push({id:'personal_account',state:'보류',reason:'실제 본인 인증·RLS·저장/복원 확인'});
@@ -48,7 +48,7 @@ function existingPrechecks(evidence){
  if(evidence?.format!=='INVESTLAB_PHASE15_EXISTING_PUBLISHED_SMOKE_V1'||!validDay(evidence.evidenceDateKst)||!Number.isFinite(checked)||
    !Number.isSafeInteger(a?.runId)||!Number.isSafeInteger(a?.artifactId)||a?.runUrl!==ref+a.runId||a?.artifactUrl!==ref+a.runId+'/artifacts/'+a.artifactId||
    !Number.isFinite(Date.parse(a.createdAt))||Date.parse(a.createdAt)>checked||evidence.marketObservationValuesStored!==false||evidence.newCollection!==false||evidence.databaseWrites!==0||evidence.finalParityAccepted!==0||
-   evidence.indicatorCount!==48||evidence.sectionCount!==11||evidence.statusCount!==60||![10,32].includes(evidence.officialHolds)||
+   evidence.indicatorCount!==48||evidence.sectionCount!==11||evidence.statusCount!==60||![10,30,32].includes(evidence.officialHolds)||
    !evidence.inputReads||Object.keys(evidence.inputReads).length!==requiredReads.length||requiredReads.some(p=>evidence.inputReads[p]!==1)||
    !Array.isArray(evidence.records)||evidence.records.length!==knownSources.size)throw Error('기존 게시본 표시 증거 계약 오류');
  const meta={checkedAt:evidence.checkedAt,evidenceDateKst:evidence.evidenceDateKst,artifactUrl:a.artifactUrl,kind:'실제 기존 게시판의 합성 DOM 표시 근거 · 실대조 미실시',collectionTimeVerified:false};

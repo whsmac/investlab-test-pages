@@ -5,7 +5,7 @@ import {reviewPlan,markdownPlan,CHECKS} from '../tools/phase15-review-plan.mjs';
 import {PENDING_OFFICIAL_IDS} from '../src/market/phase15-collection-policy.mjs';
 const ledger=readFileSync(new URL('../docs/phase15-parity-progress-20261226.md',import.meta.url),'utf8');
 test('review worksheet strictly reconciles 59 official items and six acceptance checks, no invented result or permission',()=>{
- const plan=reviewPlan(ledger);assert.equal(plan.total,59);assert.equal(plan.criteria,6);assert.equal(plan.comparisonFields,354);assert.equal(plan.officialCollectionHold,32);
+ const plan=reviewPlan(ledger);assert.equal(plan.total,59);assert.equal(plan.criteria,6);assert.equal(plan.comparisonFields,354);assert.equal(plan.officialCollectionHold,30);
  assert.deepEqual(plan.items.filter(x=>x.collectionHold).map(x=>x.id).sort(),[...PENDING_OFFICIAL_IDS].sort());
  assert.ok(plan.items.filter(x=>x.priority===1).every(x=>x.recordedState==='기존 공용 읽기'));
  assert.ok(plan.items.every((x,i)=>!i||x.priority>=plan.items[i-1].priority));
@@ -72,14 +72,14 @@ test('existing identity metadata for four other personal series retains Treasury
 });
 test('Hansuk execution holds are explicit and separate from earlier evidence, approval, and unperformed acceptance',()=>{
  const p=reviewPlan(ledger,{publishedSmoke:actual,m2Storage:storage,includeEarlierPrivateStorage:true});
- assert.equal(p.officialCollectionHold,32);assert.equal(p.personalAccountVerificationHold,11);assert.equal(p.realEnvironmentVerificationHold,59);
+ assert.equal(p.officialCollectionHold,30);assert.equal(p.personalAccountVerificationHold,13);assert.equal(p.realEnvironmentVerificationHold,59);
  const held=id=>p.items.filter(x=>x.executionHolds.some(h=>h.id===id)).map(x=>x.id).sort();
  assert.deepEqual(held('official_collection'),[...PENDING_OFFICIAL_IDS].sort());
- assert.deepEqual(held('personal_account'),['bank_reserves','cpi_core','cpi_headline','fed_assets','fed_target_range','fed_treasuries','m2','ppi_headline','tga','us2y','watchlist']);
+ assert.deepEqual(held('personal_account'),['bank_reserves','cpi_core','cpi_headline','fed_assets','fed_target_range','fed_treasuries','m2','pce_core','pce_headline','ppi_headline','tga','us2y','watchlist']);
  assert.equal(held('real_environment').length,59);
  assert.ok(p.items.every(x=>x.executionHolds.every(h=>['보류','추가 수집 보류'].includes(h.state))&&x.sideBySide.review==='미실시'&&x.checks.every(c=>c.review==='실대조 미실시')));
  assert.equal(p.existingPublishedPrechecks,8);assert.equal(p.existingPrivateStoragePrechecks,5);
- const md=markdownPlan(p);assert.match(md,/공식 신규 수집 32개 추가 수집 보류/);assert.match(md,/실제 개인 계정 11개/);assert.match(md,/보류 · 실대조 미실시/);
+ const md=markdownPlan(p);assert.match(md,/공식 신규 수집 30개 추가 수집 보류/);assert.match(md,/실제 개인 계정 13개/);assert.match(md,/보류 · 실대조 미실시/);
 });
 
 test('one-time 9 item storage receipts stay separate from old evidence and formal acceptance',()=>{

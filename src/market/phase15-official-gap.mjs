@@ -1,10 +1,12 @@
 // Read-only projection of the 2026-12-27 private one-time intake. No collectors or writes.
 import {OFFICIAL_GAP_KEYS,OFFICIAL_GAP_IDS} from './phase15-official-gap-keys.mjs';
+import {RECURRING_RECEIPTS} from './phase15-recurring-receipts.mjs';
 import {RECURRING_APPROVAL} from './phase15-recurring-policy.mjs';
 import {byId} from './phase15-registry.mjs';
 import {validDay} from './phase15-model.mjs';
 export {OFFICIAL_GAP_IDS};
-export const ALL_PRIVATE_IDS=Object.freeze(['m2',...OFFICIAL_GAP_IDS]);
+export const RECURRING_PRIVATE_IDS=Object.freeze([...new Set([...OFFICIAL_GAP_IDS,...RECURRING_RECEIPTS.map(r=>r.id)])]);
+export const ALL_PRIVATE_IDS=Object.freeze(['m2',...RECURRING_PRIVATE_IDS]);
 export const BLS_NOTICE='BLS.gov cannot vouch for the data or analyses derived from these data after the data have been retrieved from BLS.gov.';
 const check=v=>{if(!v)throw Error('1회 보강 보관판 범위·원천·무결성 확인 실패');};
 const decimal=v=>typeof v==='string'&&/^-?\d+(\.\d+)?$/.test(v)&&Number.isFinite(+v);
@@ -21,31 +23,32 @@ async function digest(rows){
  return Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('');
 }
 export async function projectOfficialGap(id,docs,{ownerId,today=new Date(),base=null,publicPolicy=null,manifest=OFFICIAL_GAP_KEYS}={}){
- const keys=manifest.filter(k=>k.id===id),bls=isBls(id),policy=id==='fed_target_range',treasury=id==='us2y';
- const fields=bls?['observationMonth','rawValue','footnotes']:policy?['effectiveDate','lowerPct','upperPct','changeBp']:['observationDate',treasury?'2 Yr':'rawValue'];
- const provider=bls?'U.S. Bureau of Labor Statistics':treasury?'U.S. Department of the Treasury':'Federal Reserve Board';
- const rights=bls?'https://www.bls.gov/developers/termsOfService.htm':treasury?'https://www.copyright.gov/title17/92chap1.html':fedRights;
+ const keys=manifest.filter(k=>k.id===id),bls=isBls(id),bea=['pce_headline','pce_core'].includes(id),monthly=bls||bea,policy=id==='fed_target_range',treasury=id==='us2y';
+ const fields=bls?['observationMonth','rawValue','footnotes']:bea?['observationMonth','rawValue']:policy?['effectiveDate','lowerPct','upperPct','changeBp']:['observationDate',treasury?'2 Yr':'rawValue'];
+ const provider=bls?'U.S. Bureau of Labor Statistics':bea?'U.S. Bureau of Economic Analysis':treasury?'U.S. Department of the Treasury':'Federal Reserve Board';
+ const rights=bls?'https://www.bls.gov/developers/termsOfService.htm':bea?'https://www.bea.gov/help/faq/147':treasury?'https://www.copyright.gov/title17/92chap1.html':fedRights;
  const dateLimit=today.toISOString().slice(0,10),parts={primary:[],NSA:[],SA:[]};
  const documents=new Map(),editionRows=[];
  check(keys.length&&typeof ownerId==='string'&&ownerId&&Array.isArray(docs)&&docs.length===keys.length);
  for(const k of [...keys].sort((a,b)=>(a.recurring?1:0)-(b.recurring?1:0)||String(a.collectedAt||'').localeCompare(String(b.collectedAt||'')))){
   const matches=docs.filter(d=>d?.document_key===k.key);check(matches.length===1);const d=matches[0],p=d.payload;
-  check(d.user_id===ownerId&&d.module==='research_reference'&&d.revision===1&&p?.format==='INVESTLAB_PHASE15_OFFICIAL_GAP_V1'&&p.scope==='private-descriptive-only'&&p.approval===(k.recurring?RECURRING_APPROVAL:'HANSUK_PHASE15_OFFICIAL_20261227_ONCE')&&p.itemId===id&&p.seriesId===k.series&&p.variant===k.variant&&p.sourceProvider===provider&&p.sourceUrl===k.url&&p.rightsUrl===rights&&p.unit===(bls?'index level':treasury||policy?'percent':'USD millions')&&p.frequency===(bls?'monthly':policy?'event':treasury?'daily':'weekly')&&p.sourceSha256===k.sha&&p.sourceHashKind===k.hashKind&&p.normalizedRowsSha256===k.rowsSha&&p.version===k.rowsSha&&p.sourcePublishedOn===k.publishedOn&&p.collectedAt===k.collectedAt&&p.retrievedOn===(k.recurring?k.retrievedOn:'2026-12-27')&&p.publishedAt===null&&p.verifiedAvailableAt===null&&p.estimated===false&&p.modelEligible===false&&p.historicalPointInTimeEligible===false);
+  check(d.user_id===ownerId&&d.module==='research_reference'&&d.revision===1&&p?.format==='INVESTLAB_PHASE15_OFFICIAL_GAP_V1'&&p.scope==='private-descriptive-only'&&p.approval===(k.recurring?RECURRING_APPROVAL:'HANSUK_PHASE15_OFFICIAL_20261227_ONCE')&&p.itemId===id&&p.seriesId===k.series&&p.variant===k.variant&&p.sourceProvider===provider&&p.sourceUrl===k.url&&p.rightsUrl===rights&&p.unit===(monthly?'index level':treasury||policy?'percent':'USD millions')&&p.frequency===(monthly?'monthly':policy?'event':treasury?'daily':'weekly')&&p.sourceSha256===k.sha&&p.sourceHashKind===k.hashKind&&p.normalizedRowsSha256===k.rowsSha&&p.version===k.rowsSha&&p.sourcePublishedOn===k.publishedOn&&p.collectedAt===k.collectedAt&&p.retrievedOn===(k.recurring?k.retrievedOn:'2026-12-27')&&p.publishedAt===null&&p.verifiedAvailableAt===null&&p.estimated===false&&p.modelEligible===false&&p.historicalPointInTimeEligible===false);
   check(same(p.rowFields,fields)&&Array.isArray(p.rows)&&p.rows.length===k.count&&p.rows[0]?.[0]===k.first&&p.rows.at(-1)?.[0]===k.last&&p.rows.filter(r=>r[1]===null).length===k.missing);
-  if(bls)check(p.sourceNotice===BLS_NOTICE&&['NSA','SA'].includes(k.variant));else check(k.variant==='primary');
+  if(bls)check(p.sourceNotice===BLS_NOTICE&&['NSA','SA'].includes(k.variant));else if(bea)check(k.recurring&&k.variant==='SA'&&p.indexBasis==='2017=100; seasonally adjusted'&&p.table==='2.8.4'&&k.series===(id==='pce_core'?'DPCCRG':'DPCERG')&&p.sourceUrl==='https://apps.bea.gov/national/Release/XLS/Survey/Section2All_xls.xlsx');else check(k.variant==='primary');
   if(k.recurring)check(validDay(k.retrievedOn)&&k.retrievedOn<=dateLimit&&typeof k.releaseId==='string'&&p.releaseId===k.releaseId&&Array.isArray(p.supersedes)&&p.supersedes.every(x=>Array.isArray(x)&&x.length===2)&&typeof p.collectedAt==='string'&&Number.isFinite(Date.parse(p.collectedAt))&&new Date(Date.parse(p.collectedAt)+9*3600000).toISOString().slice(0,10)===p.retrievedOn);
   if(policy)check(p.priorSampleEffectiveDate==='2023-07-27'&&p.coverageEnd===(k.recurring?k.last:'2026-12-10')&&p.priorSampleRef==='docs/phase2/fomc-source-samples-20261215.json');
   let previous=null;
   for(const r of p.rows){
-   check(Array.isArray(r)&&r.length===fields.length);const date=bls?r[0]+'-01':r[0];
+   check(Array.isArray(r)&&r.length===fields.length);const date=monthly?r[0]+'-01':r[0];
    check(validDay(date)&&date<=dateLimit&&(!previous||date>previous));previous=date;
    if(bls){check(Array.isArray(r[2])&&r[2].every(n=>typeof n?.code==='string'&&typeof n.text==='string')&&(r[1]===null?r[2].some(n=>n.code==='X'):decimal(r[1])&&+r[1]>0));}
+   else if(bea)check(decimal(r[1])&&+r[1]>0);
    else if(policy)check(decimal(r[1])&&decimal(r[2])&&+r[1]>=0&&+r[2]<=100&&+r[1]<+r[2]&&Number.isInteger(r[3]));
    else check(decimal(r[1])&&(treasury?+r[1]>-100&&+r[1]<100:+r[1]>0&&new Date(date+'T00:00:00Z').getUTCDay()===3));
    const collectedAt=p.collectedAt?new Date(p.collectedAt).toISOString():null;
    const entry={date,value:policy?{lower:+r[1],upper:+r[2]}:r[1]===null?null:+r[1],source:provider,sourceUrl:k.url,version:p.version,publishedAt:null,collectedAt,sourcePublishedOn:p.sourcePublishedOn,retrievedOn:p.retrievedOn,...(bls?{footnotes:r[2]}:policy?{effectiveDate:date,changeBp:r[3]}:{})};
    const coordinate=k.variant+'|'+date,previousDoc=documents.get(coordinate);
-   if(previousDoc){check(k.recurring&&bls&&p.supersedes.some(x=>x[0]===r[0]&&x[1]===previousDoc.key)&&Date.parse(collectedAt)>Date.parse(previousDoc.entry.collectedAt));editionRows.push(previousDoc.entry);parts[k.variant]=parts[k.variant].filter(x=>x.date!==date);}
+   if(previousDoc){check(k.recurring&&monthly&&p.supersedes.some(x=>x[0]===r[0]&&x[1]===previousDoc.key)&&Date.parse(collectedAt)>Date.parse(previousDoc.entry.collectedAt));editionRows.push(previousDoc.entry);parts[k.variant]=parts[k.variant].filter(x=>x.date!==date);}
    else if(k.recurring)check(!p.supersedes.some(x=>x[0]===r[0]));
    documents.set(coordinate,{key:k.key,entry});parts[k.variant].push(entry);
   }
@@ -64,6 +67,9 @@ export async function projectOfficialGap(id,docs,{ownerId,today=new Date(),base=
   rows=continuous(parts.NSA,true);const sa=continuous(parts.SA,true);check(rows.length&&sa.length);
   partial=rows.at(-1).date!==sa.at(-1).date||parts.NSA.at(-1).value===null||parts.SA.at(-1).value===null;
   extra={datePrecision:'month',valueBasis:'monthly-index-level',seasonallyAdjustedRows:sa,sourceNotice:BLS_NOTICE,analysisNotes:['BLS 원천 조회일 '+rows.at(-1).retrievedOn+' · NSA 전년비 / SA 전월비·3개월 연율',...(editionRows.length?['보관 정정판 '+editionRows.length+'건 · 원판 불변 보존']:[]),...(parts.NSA.some(r=>r.value===null)||parts.SA.some(r=>r.value===null)?['2025-10 원천 결측 · 전년비 비교 불가 월 및 차트 공백 유지']:[]),...rows.at(-1).footnotes.map(n=>n.text)],missing:parts.NSA.concat(parts.SA).filter(r=>r.value===null).length};
+ }else if(bea){
+  rows=continuous(parts.SA,true);check(rows.length);
+  extra={datePrecision:'month',valueBasis:'monthly-index-level',seasonallyAdjustedRows:rows,analysisNotes:['BEA Table 2.8.4 · 2017=100 계절조정 지수 · 전년비/전월비/3개월 연율 동일 SA 원표 산출',...(editionRows.length?['보관 정정판 '+editionRows.length+'건 · 원판 불변 보존']:[])],missing:0};
  }else if(policy){
   rows=parts.primary;const anchor=publicPolicy?.rows?.find(r=>r.effectiveDate==='2023-07-27');
   if(anchor){check(anchor.value&&Number.isFinite(anchor.value.lower)&&Number.isFinite(anchor.value.upper));rows=[{...anchor,date:anchor.effectiveDate},...rows];}
@@ -81,5 +87,5 @@ export async function projectOfficialGap(id,docs,{ownerId,today=new Date(),base=
   if(partial)detail+=' · 기존 보관 구간 일부 미복원';
  }
  check(rows.length);const latest=rows.at(-1),status=partial?'부분 자료':'보존 자료 조회';
- return {...byId.get(id),rows,private:true,status,detail,datePrecision:'day',archiveCoverage:{complete:!partial,missing:base?.archiveCoverage?.missing||[]},lastAsOf:bls?latest.date.slice(0,7):latest.date,version:latest.version,sourceRetrievedOn:latest.retrievedOn||null,sourcePublishedOn:latest.sourcePublishedOn||null,collectedAt:latest.collectedAt,lastSuccessAt:latest.collectedAt||null,estimated:false,modelEligible:false,binding:{route:'private-research-reference-existing',source:latest.source,sourceUrl:latest.sourceUrl},...extra};
+ return {...byId.get(id),rows,private:true,status,detail,datePrecision:'day',archiveCoverage:{complete:!partial,missing:base?.archiveCoverage?.missing||[]},lastAsOf:monthly?latest.date.slice(0,7):latest.date,version:latest.version,sourceRetrievedOn:latest.retrievedOn||null,sourcePublishedOn:latest.sourcePublishedOn||null,collectedAt:latest.collectedAt,lastSuccessAt:latest.collectedAt||null,estimated:false,modelEligible:false,binding:{route:'private-research-reference-existing',source:latest.source,sourceUrl:latest.sourceUrl},...extra};
 }

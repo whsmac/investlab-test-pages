@@ -1,7 +1,7 @@
 // Read-only projection of exact, already stored, owner-scoped research_reference documents.
 // Source shape from phase2-private-source-snapshot.mjs @7f086949. No fresh collection,
 // raw-source validation, writes, public publishing, credentials or permission adjustment.
-import {projectOfficialGap,OFFICIAL_GAP_IDS} from './phase15-official-gap.mjs';
+import {projectOfficialGap,RECURRING_PRIVATE_IDS} from './phase15-official-gap.mjs';
 import {RECURRING_RECEIPTS} from './phase15-recurring-receipts.mjs';
 import {OFFICIAL_GAP_KEYS} from './phase15-official-gap-keys.mjs';
 export {ALL_PRIVATE_IDS} from './phase15-official-gap.mjs';
@@ -77,15 +77,15 @@ export async function readPrivateArchive(client,{isCurrent=()=>true,consent=fals
    check(!error&&isCurrent());items.set(id,projectPrivateArchive(id,data,{ownerId:owner,today,allowMissingPartitions:true}));
   }catch{check(isCurrent());failed.push(id);}
  }
- if(includeOfficial)for(const id of OFFICIAL_GAP_IDS){
+ if(includeOfficial)for(const id of RECURRING_PRIVATE_IDS){
   check(isCurrent());const manifest=[...OFFICIAL_GAP_KEYS,...RECURRING_RECEIPTS].filter(k=>k.id===id),keys=manifest.map(k=>k.key);
   try{
-   check(new Set(keys).size===keys.length);const all=[],base=items.get(id);const originalKeys=manifest.filter(k=>!k.recurring).map(k=>k.key),futureKeys=manifest.filter(k=>k.recurring).map(k=>k.key);
+   check(new Set(keys).size===keys.length);const all=[],base=items.get(id);const originals=manifest.filter(k=>!k.recurring);const stable=originals.length?originals:manifest.slice(0,1);const originalKeys=stable.map(k=>k.key),futureKeys=manifest.filter(k=>!originalKeys.includes(k.key)).map(k=>k.key);
    for(const batch of [originalKeys,futureKeys]){for(let i=0;i<batch.length;i+=20){check(isCurrent());const part=batch.slice(i,i+20);const {data,error}=await client.from('investlab_phase2_documents').select('user_id,module,document_key,revision,payload').eq('user_id',owner).eq('module','research_reference').in('document_key',part).limit(part.length+1);check(!error&&isCurrent()&&Array.isArray(data)&&data.length===part.length);all.push(...data);}
-   if(batch===originalKeys&&futureKeys.length){const original=await projectOfficialGap(id,all,{ownerId:owner,today,base,publicPolicy,manifest:manifest.filter(k=>!k.recurring)});check(isCurrent());items.set(id,original);}}
+   if(batch===originalKeys&&originalKeys.length&&futureKeys.length){const original=await projectOfficialGap(id,all,{ownerId:owner,today,base,publicPolicy,manifest:stable});check(isCurrent());items.set(id,original);}}
    const item=await projectOfficialGap(id,all,{ownerId:owner,today,base,publicPolicy,manifest});check(isCurrent());items.set(id,item);
    const failedIndex=failed.indexOf(id);if(failedIndex>=0)failed.splice(failedIndex,1);
-  }catch{check(isCurrent());if(items.has(id)){const old=items.get(id);items.set(id,{...old,status:'부분 자료',detail:old.detail+' · 1회 보강판 미복원',archiveCoverage:{...old.archiveCoverage,complete:false}});}else if(!failed.includes(id))failed.push(id);}
+  }catch{check(isCurrent());if(items.has(id)){const old=items.get(id);items.set(id,{...old,status:'부분 자료',detail:old.detail+' · 추가 보관판 미복원',archiveCoverage:{...old.archiveCoverage,complete:false}});}else if(!failed.includes(id))failed.push(id);}
  }
  const after=await client.auth.getUser();check(!after.error&&validUser(after.data?.user)&&after.data.user.id===owner&&isCurrent());
  return {items,failed,partial:[...items].filter(([,item])=>item.archiveCoverage?.complete===false).map(([id])=>id)};

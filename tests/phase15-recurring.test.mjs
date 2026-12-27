@@ -3,16 +3,17 @@ import assert from 'node:assert/strict';
 import {collectionPlan,OFFICIAL_RECURRING,assertRecurringRoute,dueGroups} from '../src/market/phase15-recurring-policy.mjs';
 import {INDICATORS} from '../src/market/phase15-registry.mjs';
 import {OFFICIAL_GAP_KEYS} from '../src/market/phase15-official-gap-keys.mjs';
+import {RECURRING_RECEIPTS} from '../src/market/phase15-recurring-receipts.mjs';
 import {ARCHIVE_KEYS} from '../src/market/phase15-private-archive-keys.mjs';
 import {historySQL,prepareRecurring} from '../scripts/prepare-phase15-recurring.mjs';
 import {projectOfficialGap} from '../src/market/phase15-official-gap.mjs';
 import {createHash} from 'node:crypto';
 const today=new Date(),collectedAt=today.toISOString(),retrievedOn=new Date(+today+9*3600000).toISOString().slice(0,10),hash='a'.repeat(64);
-const keys=(id,variant)=>[...ARCHIVE_KEYS.filter(x=>x.id===id),...OFFICIAL_GAP_KEYS.filter(x=>x.id===id&&x.variant===variant)].map(k=>[k.key,1,k.series,k.variant||null,hash]);
+const keys=(id,variant)=>[...ARCHIVE_KEYS.filter(x=>x.id===id),...OFFICIAL_GAP_KEYS.filter(x=>x.id===id&&x.variant===variant),...RECURRING_RECEIPTS.filter(x=>x.id===id&&x.variant===variant)].map(k=>[k.key,1,k.series,k.variant||null,hash]);
 const input=(id,variant,rows,url,publishedOn=null)=>({id,variant,rows,sourceUrl:url,sourcePublishedOn:publishedOn,releaseId:publishedOn||rows.at(-1)[0],collectedAt,retrievedOn,sourceSha256:hash,sourceHashKind:'original-response-bytes',rightsConfirmed:true,officialReportConfirmed:true,history:{protected:true,owner_token:hash,fingerprint:hash,keys:keys(id,variant),rows:[]}});
-test('all 47 tracker indicators classified once: 9 new routes, 6 reuse, 32 blocked; no VIX/FINRA/CFTC substitution',()=>{
+test('all 47 tracker indicators classified once: 11 new routes, 6 reuse, 30 blocked; no VIX/FINRA/CFTC substitution',()=>{
  const ids=INDICATORS.filter(i=>i.tracker).map(i=>i.id);
- assert.equal(ids.length,47);assert.equal(ids.filter(id=>collectionPlan(id).state==='recurring').length,9);assert.equal(ids.filter(id=>collectionPlan(id).state==='reuse').length,6);assert.equal(ids.filter(id=>collectionPlan(id).state==='hold').length,32);
+ assert.equal(ids.length,47);assert.equal(ids.filter(id=>collectionPlan(id).state==='recurring').length,11);assert.equal(ids.filter(id=>collectionPlan(id).state==='reuse').length,6);assert.equal(ids.filter(id=>collectionPlan(id).state==='hold').length,30);
  for(const id of ['vix','vxn','margin_debt','hy_spread','ppi_core','institutional_buying','on_rrp'])assert.throws(()=>assertRecurringRoute(id,'h41'));
  for(const [id,s] of Object.entries(OFFICIAL_RECURRING))assert.equal(assertRecurringRoute(id,s.group).route,s.group);
 });
@@ -33,4 +34,17 @@ test('no unrecorded stored key, incomplete old history, or undefined source scop
  const wrong=structuredClone(p);wrong.history.keys.pop();assert.throws(()=>prepareRecurring(wrong));
  const unseen=structuredClone(p);unseen.history.keys.push(['phase15_rec_fed_assets_primary_unrecorded',1,'H41/H41/RESPPMA_N.WW','primary',hash]);assert.throws(()=>prepareRecurring(unseen));
  assert.throws(()=>prepareRecurring({...p,officialReportConfirmed:false}));assert.throws(()=>prepareRecurring({...p,sourceUrl:'https://example.invalid/'}));
+});
+
+test('BEA SA exact table, revision-safe first intake, no same-release replacement',async()=>{
+ const p=input('pce_core','SA',[['2022-10','120'],['2022-11','121']],'https://apps.bea.gov/national/Release/XLS/Survey/Section2All_xls.xlsx','2026-12-23');
+ const plan=prepareRecurring(p);assert.equal(plan.status,'new-content');assert.equal(plan.receipt.series,'DPCCRG');assert.equal(plan.receipt.count,2);
+ assert.ok(historySQL('pce_core','SA','2026-10','2026-11').includes('phase15_rec_pce_core_SA_'));
+ assert.throws(()=>prepareRecurring({...p,variant:'NSA'}));
+ assert.throws(()=>prepareRecurring({...p,rows:[['2026-12','123']]}));
+ const payload=JSON.parse(Buffer.from(plan.insertSQL.match(/decode\('([^']+)'/)[1],'base64').toString());
+ const ownerId='synthetic-owner';
+ const item=await projectOfficialGap('pce_core',[{user_id:ownerId,module:'research_reference',document_key:plan.receipt.key,revision:1,payload}],{ownerId,today,manifest:[plan.receipt]});
+ assert.equal(item.lastAsOf,'2022-11');assert.equal(item.valueBasis,'monthly-index-level');assert.equal(item.seasonallyAdjustedRows.length,2);assert.equal(item.rows.at(-1).value,121);
+ assert.match(item.analysisNotes[0],/Table 2.8.4/);
 });

@@ -9,7 +9,9 @@ export const OFFICIAL_RECURRING=Object.freeze({
  us2y:{group:'treasury',series:{primary:'TREASURY_NOMINAL'},cadence:'공식 거래일'},
  cpi_headline:{group:'cpi',series:{NSA:'CUUR0000SA0',SA:'CUSR0000SA0'},cadence:'실제 월간 발표'},
  cpi_core:{group:'cpi',series:{NSA:'CUUR0000SA0L1E',SA:'CUSR0000SA0L1E'},cadence:'실제 월간 발표'},
- ppi_headline:{group:'ppi',series:{NSA:'WPUFD4',SA:'WPSFD4'},cadence:'실제 월간 발표'}
+ ppi_headline:{group:'ppi',series:{NSA:'WPUFD4',SA:'WPSFD4'},cadence:'실제 월간 발표'},
+ pce_headline:{group:'pce',series:{SA:'DPCERG'},cadence:'실제 월간 발표'},
+ pce_core:{group:'pce',series:{SA:'DPCCRG'},cadence:'실제 월간 발표'}
 });
 const reuse={sp500:'market-indices',nasdaq100:'market-indices',us10y:'market-trends',wti:'market-trends',usdkrw:'portfolio-fx',gold:'market-trends',m2:'existing-board-h6'};
 const reasons={
@@ -17,8 +19,6 @@ const reasons={
  srf:'NY Fed 실제 사용액·시설 정의·API·이용조건 확인 대기',
  sofr:'NY Fed reference-rate 고지·제3자 라이선스·면책 조건 확인 대기',
  ppi_core:'근원 PPI 식품·에너지 제외 vs 무역서비스 추가 제외 정의 확인 대기',
- pce_headline:'BEA 월간 지수 원표·키 없는 다운로드 규격/수정판 확인 대기',
- pce_core:'BEA 근원 월간 지수 원표·키 없는 다운로드 규격/수정판 확인 대기',
  hy_spread:'ICE/FRED 자동수집·DB 저장 권리 미해결',
  margin_debt:'FINRA 자동수집·DB 저장 권리 미해결',
  vix:'Cboe 개인 비상업 오프라인 한정 · 웹 자동 수집/DB 저장 금지',
@@ -36,14 +36,14 @@ export function assertRecurringRoute(id,route){
 }
 // Metadata-only due hints, not publication evidence. Use provider calendar/current publication.
 // Daily scheduler runs after NY end of previous local day; only Treasury weekdays and H41 Thu (Fri delayed) are due.
-export function dueGroups({now,blsCpiDates=[],blsPpiDates=[],lastSeen={},actualFomcNew=false}){
+export function dueGroups({now,blsCpiDates=[],blsPpiDates=[],beaPceDates=[],lastSeen={},actualFomcNew=false}){
  const et=new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit',weekday:'short'}).formatToParts(new Date(now));
  const p=Object.fromEntries(et.map(x=>[x.type,x.value])),date=p.year+'-'+p.month+'-'+p.day,w=p.weekday;
  const dates=(list)=>list.filter(x=>typeof x==='string'&&x<=date).sort().at(-1);
  const due=[];
  if(['Mon','Tue','Wed','Thu','Fri'].includes(w)&&lastSeen.treasury!==date)due.push('treasury');
  if(['Thu','Fri'].includes(w)&&lastSeen.h41!==date)due.push('h41');
- for(const [g,list] of [['cpi',blsCpiDates],['ppi',blsPpiDates]]){const d=dates(list);if(d&&(!lastSeen[g]||d>lastSeen[g]))due.push(g);}
+ for(const [g,list] of [['cpi',blsCpiDates],['ppi',blsPpiDates],['pce',beaPceDates]]){const d=dates(list);if(d&&(!lastSeen[g]||d>lastSeen[g]))due.push(g);}
  if(actualFomcNew)due.push('fomc');
  return due;
 }

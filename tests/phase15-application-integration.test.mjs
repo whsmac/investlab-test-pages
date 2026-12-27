@@ -42,7 +42,7 @@ test('whole 1.5 module initial/refresh/period interactions, exact read-only fixt
   assert.equal(calls.length,0);assert.equal(descendants(root).filter(n=>n.dataset.indicatorId).length,48);
   assert.equal(descendants(root).filter(n=>n.dataset.sectionId).length,11);
   assert.equal(document.getElementById('phase15Updates').children.length,60);
-  assert.equal(PENDING_OFFICIAL_IDS.filter(id=>card(id).textContent.includes('추가 수집 보류')).length,32);
+  assert.equal(PENDING_OFFICIAL_IDS.filter(id=>card(id).textContent.includes('추가 수집 보류')).length,30);
   listeners.pageshow();
   for(let i=0;i<25&&!card('sp500').textContent.includes('정상');i++)await new Promise(resolve=>setImmediate(resolve));
   assert.deepEqual(calls.slice().sort(),Object.keys(fixtures).sort());
@@ -50,7 +50,7 @@ test('whole 1.5 module initial/refresh/period interactions, exact read-only fixt
   assert.match(document.getElementById('market_summary').textContent,/두 지수 상승/);
   assert.match(document.getElementById('phase15Updates').textContent,/수집 기록 미확인/);
   const filter=document.getElementById('phase15UpdateFilter'),search=document.getElementById('phase15UpdateSearch'),list=document.getElementById('phase15Updates');
-  filter.value='hold';filter.onchange();assert.equal(list.children.length,32);assert.match(document.getElementById('phase15UpdateCount').textContent,/32 \/ 전체 60/);
+  filter.value='hold';filter.onchange();assert.equal(list.children.length,30);assert.match(document.getElementById('phase15UpdateCount').textContent,/30 \/ 전체 60/);
   assert.equal(by(list,n=>n.tag==='a'&&n.href==='#indicator-ppi_core').textContent,'근원 PPI');
   search.value='ppi';search.oninput();assert.equal(list.children.length,1);assert.equal(calls.length,5);
   select('6개월');assert.equal(list.children.length,1);
@@ -78,6 +78,7 @@ test('whole 1.5 module initial/refresh/period interactions, exact read-only fixt
   // Optional local-only one-time readback fixture. Never committed or read by normal tests.
   const receiptFile=process.env.PHASE15_PRIVATE_RECEIPT_FIXTURE;
   const receipts=receiptFile?JSON.parse(readFileSync(receiptFile,'utf8')).map(x=>({user_id:owner,module:'research_reference',document_key:x.key,revision:1,payload:x.payload})):[];
+  const hasOld=receipts.some(x=>x.payload.itemId==='fed_assets'),hasPce=receipts.some(x=>x.payload.itemId==='pce_core');
   let omitNext=false;const readCalls=[],client={auth:{getUser:async()=>identity},from(table){readCalls.push(table);let kind='',keys=[];const q={select(){return q;},eq(k,v){if(k==='document_key')kind=v===BOARD_M2_RECEIPTS[0].exact?'base':v===BOARD_M2_RECEIPTS[1].exact?'next':'invalid';return q;},like(){assert.fail('wildcard private read');},in(k,v){assert.equal(k,'document_key');keys=v;kind='other';return q;},async limit(){return {data:kind==='base'?[docs[0]]:kind==='next'&&!omitNext?[docs[1]]:kind==='other'?receipts.filter(d=>keys.includes(d.document_key)):[]};}};return q;}};
   window.localStorage.getItem=k=>k===CONFIG_STORAGE?JSON.stringify({url:'https://gopofxyezhwpfxbecrxd.supabase.co',key:'sb_publishable_fixture'}):k===AUTH_STORAGE?'synthetic-session':null;
   window.supabase={createClient:()=>client};
@@ -90,14 +91,14 @@ test('whole 1.5 module initial/refresh/period interactions, exact read-only fixt
   assert.equal(by(card('m2'),n=>cls(n,'latest')).textContent,'—');
   document.hidden=false;documentEvents.visibilitychange();client.auth.getUser=async()=>identity;
   await document.getElementById('m2PrivateRead').onclick();
-  assert.equal(readCalls.length,15);assert.match(document.getElementById('m2PrivateStatus').textContent,receiptFile?/10\/10 연결/:/1\/10 연결/);
-  if(receiptFile){for(const id of OFFICIAL_GAP_IDS)assert.notEqual(by(card(id),n=>cls(n,'latest')).textContent,'—');assert.match(card('cpi_headline').textContent,/BLS.gov cannot vouch/);assert.match(card('fed_target_range').textContent,/변경 효력일 2026-12-10/);assert.match(card('fed_assets').textContent,/1회 보강 보관본/);}
+  assert.equal(readCalls.length,17);assert.match(document.getElementById('m2PrivateStatus').textContent,new RegExp((1+(hasOld?9:0)+(hasPce?2:0))+'/12 연결'));
+  if(hasOld){for(const id of OFFICIAL_GAP_IDS)assert.notEqual(by(card(id),n=>cls(n,'latest')).textContent,'—');assert.match(card('cpi_headline').textContent,/BLS.gov cannot vouch/);assert.match(card('fed_target_range').textContent,/변경 효력일 2026-12-10/);assert.match(card('fed_assets').textContent,/1회 보강 보관본/);}if(hasPce){for(const id of ['pce_headline','pce_core']){assert.notEqual(by(card(id),n=>cls(n,'latest')).textContent,'—');assert.match(card(id).textContent,/Table 2.8.4/);}}
   assert.match(by(card('m2'),n=>cls(n,'latest')).textContent,/126/);assert.match(card('m2').textContent,/보관 발표일·관측월 수정 이력/);
   document.hidden=true;documentEvents.visibilitychange();
   assert.equal(by(card('m2'),n=>cls(n,'latest')).textContent,'—');assert.doesNotMatch(card('m2').textContent,/보관 발표일·관측월 수정 이력/);
-  if(receiptFile){for(const id of OFFICIAL_GAP_IDS.filter(x=>x!=='fed_target_range'))assert.equal(by(card(id),n=>cls(n,'latest')).textContent,'—');assert.match(card('fed_target_range').textContent,/선별 FOMC 발표 표본/);assert.doesNotMatch(card('cpi_headline').textContent,/BLS.gov cannot vouch/);}
+  if(hasOld){for(const id of OFFICIAL_GAP_IDS.filter(x=>x!=='fed_target_range'))assert.equal(by(card(id),n=>cls(n,'latest')).textContent,'—');assert.match(card('fed_target_range').textContent,/선별 FOMC 발표 표본/);assert.doesNotMatch(card('cpi_headline').textContent,/BLS.gov cannot vouch/);}if(hasPce)for(const id of ['pce_headline','pce_core'])assert.equal(by(card(id),n=>cls(n,'latest')).textContent,'—');
   assert.doesNotMatch(document.getElementById('phase15Updates').textContent,new RegExp(BOARD_M2_RECEIPTS[1].exact));
-  assert.equal(calls.length,5);assert.equal(readCalls.length,15);
+  assert.equal(calls.length,5);assert.equal(readCalls.length,17);
   document.hidden=false;documentEvents.visibilitychange();omitNext=true;
   await document.getElementById('m2PrivateRead').onclick();
   assert.match(document.getElementById('m2PrivateStatus').textContent,/일부 복원/);
@@ -105,9 +106,9 @@ test('whole 1.5 module initial/refresh/period interactions, exact read-only fixt
   assert.match(card('m2').textContent,/복원 관측 기준/);assert.match(by(card('m2'),n=>cls(n,'latest')).textContent,/116/);
   assert.doesNotMatch(document.getElementById('phase15Updates').textContent,new RegExp(BOARD_M2_RECEIPTS[1].exact));
   listeners.storage({key:AUTH_STORAGE});assert.equal(by(card('m2'),n=>cls(n,'latest')).textContent,'—');
-  assert.equal(readCalls.length,30);assert.equal(calls.length,5);
+  assert.equal(readCalls.length,34);assert.equal(calls.length,5);
 
-  assert.equal(by(card('vix'),n=>cls(n,'latest')).textContent,'—');assert.equal(PENDING_OFFICIAL_IDS.filter(id=>card(id).textContent.includes('추가 수집 보류')).length,32);
+  assert.equal(by(card('vix'),n=>cls(n,'latest')).textContent,'—');assert.equal(PENDING_OFFICIAL_IDS.filter(id=>card(id).textContent.includes('추가 수집 보류')).length,30);
  }finally{
   for(const [k,d] of Object.entries(previous))if(d)Object.defineProperty(globalThis,k,d);else delete globalThis[k];
  }
