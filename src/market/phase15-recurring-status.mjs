@@ -4,6 +4,7 @@ import {OFFICIAL_RECURRING,collectionPlan} from './phase15-recurring-policy.mjs'
 import {OFFICIAL_GAP_KEYS} from './phase15-official-gap-keys.mjs';
 import {RECURRING_RECEIPTS} from './phase15-recurring-receipts.mjs';
 import {RECURRING_EVENTS} from './phase15-recurring-events.mjs';
+import {BTC_GROUP,btcSourceWindow} from './phase15-coinmetrics-policy.mjs';
 import {REPO_GROUP,repoSourceWindow} from './phase15-nyfed-repo-policy.mjs';
 import {sofrSourceWindow} from './phase15-nyfed-sofr-policy.mjs';
 import {validDay} from './phase15-model.mjs';
@@ -26,6 +27,7 @@ const reasons=Object.freeze({
 const safeReason=x=>Object.hasOwn(reasons,x)?reasons[x]:'기록된 사유 상세 미확인';
 function officialUrl(group,source){
  if(typeof source!=='string')return false;
+ if(group===BTC_GROUP)return !!btcSourceWindow(source);
  if(group===REPO_GROUP)return !!repoSourceWindow(source);
  if(group==='nyfed-sofr')return !!sofrSourceWindow(source);
  if(group==='h41')return /^https:\/\/www\.federalreserve\.gov\/releases\/h41\/\d{8}\/$/.test(source);

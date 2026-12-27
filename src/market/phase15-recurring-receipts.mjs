@@ -153,5 +153,24 @@ export const RECURRING_RECEIPTS=Object.freeze([
     "recurring": true,
     "retrievedOn": "2026-12-27",
     "releaseId": "2026-12-24"
+  },
+  {
+    "id": "btc",
+    "key": "phase15_rec_btc_primary_20261227_f1cbcb543a1c52dc",
+    "series": "COINMETRICS_BTC_PRICEUSD_1D",
+    "variant": "primary",
+    "count": 1096,
+    "missing": 0,
+    "first": "2023-12-27",
+    "last": "2026-12-26",
+    "sha": "0258bb8181cf67fe8e92e6e82b01a9e3e129fba4319b52f819401e39375a426d",
+    "rowsSha": "f1cbcb543a1c52dca88bec0ed348b615b773e398d056c3650510819879f2f1cd",
+    "url": "https://community-api.coinmetrics.io/v4/timeseries/asset-metrics?assets=btc&metrics=PriceUSD&frequency=1d&start_time=2023-12-27&end_time=2026-12-26&page_size=2000",
+    "publishedOn": null,
+    "collectedAt": "2026-12-27T11:01:42.318Z",
+    "hashKind": "original-response-bytes",
+    "recurring": true,
+    "retrievedOn": "2026-12-27",
+    "releaseId": "2026-12-26"
   }
 ]);

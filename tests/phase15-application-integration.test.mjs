@@ -48,7 +48,7 @@ test('whole 1.5 module initial/refresh/period interactions, exact read-only fixt
   assert.equal(calls.length,0);assert.equal(descendants(root).filter(n=>n.dataset.indicatorId).length,48);
   assert.equal(descendants(root).filter(n=>n.dataset.sectionId).length,11);
   assert.equal(document.getElementById('phase15Updates').children.length,60);
-  assert.equal(PENDING_OFFICIAL_IDS.filter(id=>card(id).textContent.includes('추가 수집 보류')).length,25);
+  assert.equal(PENDING_OFFICIAL_IDS.filter(id=>card(id).textContent.includes('추가 수집 보류')).length,24);
   listeners.pageshow();
   for(let i=0;i<25&&!card('sp500').textContent.includes('정상');i++)await new Promise(resolve=>setImmediate(resolve));
   assert.deepEqual(calls.slice().sort(),Object.keys(fixtures).sort());
@@ -56,8 +56,8 @@ test('whole 1.5 module initial/refresh/period interactions, exact read-only fixt
   assert.match(document.getElementById('market_summary').textContent,/두 지수 상승/);
   assert.match(document.getElementById('phase15Updates').textContent,/수집 기록 미확인/);
   const filter=document.getElementById('phase15UpdateFilter'),search=document.getElementById('phase15UpdateSearch'),list=document.getElementById('phase15Updates');
-  filter.value='hold';filter.onchange();assert.equal(list.children.length,25);assert.match(document.getElementById('phase15UpdateCount').textContent,/25 \/ 전체 60/);
-  assert.equal(by(list,n=>n.tag==='a'&&n.href==='#indicator-btc').textContent,'비트코인');
+  filter.value='hold';filter.onchange();assert.equal(list.children.length,24);assert.match(document.getElementById('phase15UpdateCount').textContent,/24 \/ 전체 60/);
+  assert.equal(by(list,n=>n.tag==='a'&&n.href==='#indicator-nasdaq100_futures').textContent,'CME 나스닥100 선물');
   search.value='ppi';search.oninput();assert.equal(list.children.filter(n=>n.dataset.itemId).length,0);assert.equal(calls.length,5);
   select('6개월');assert.equal(list.children.filter(n=>n.dataset.itemId).length,0);
   search.value='VIX';search.oninput();assert.equal(list.children.length,1);assert.equal(list.children[0].dataset.itemId,'vix');
@@ -131,7 +131,7 @@ test('whole 1.5 module initial/refresh/period interactions, exact read-only fixt
   listeners.storage({key:AUTH_STORAGE});assert.equal(by(card('m2'),n=>cls(n,'latest')).textContent,'—');
   assert.deepEqual(readCalls,[...firstReadPlan,...firstReadPlan]);assert.equal(calls.length,5);
 
-  assert.equal(by(card('vix'),n=>cls(n,'latest')).textContent,'—');assert.equal(PENDING_OFFICIAL_IDS.filter(id=>card(id).textContent.includes('추가 수집 보류')).length,25);
+  assert.equal(by(card('vix'),n=>cls(n,'latest')).textContent,'—');assert.equal(PENDING_OFFICIAL_IDS.filter(id=>card(id).textContent.includes('추가 수집 보류')).length,24);
  }finally{
   for(const [k,d] of Object.entries(previous))if(d)Object.defineProperty(globalThis,k,d);else delete globalThis[k];
  }

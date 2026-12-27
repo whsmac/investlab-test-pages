@@ -43,7 +43,7 @@ export const INDICATORS=Object.freeze([
  row('rates','us10y','미국 국채 10년물 금리','rate','%',D,mt('^TNX'),{interpretation:'수익률 수준과 bp 변화; 기존 1단계 값 그대로'}),
  row('rates','usdkrw','원/달러 환율','price','KRW/USD',D,fx),
  row('rates','wti','WTI 원유 선물','price','USD/배럴',D,mt('CL=F')),
- row('rates','btc','비트코인','price','통화 확인 필요',D,held('원천 확인 필요')),
+ row('rates','btc','비트코인','price','USD/BTC',D,held('Coin Metrics Community PriceUSD 공식 대안','UTC 일말 산출 기준가격 · 개별 거래소 종가 아님 · 형님 공급자 미대조')),
  row('rates','nasdaq100_futures','CME 나스닥100 선물','price','지수 포인트',D,held('CME; 만기·연속물 기준 확인')),
  row('indices','sp500','S&P 500','price','지수 포인트',D,idx('SPX')),
  row('indices','dow','다우존스','price','지수 포인트',D,held('지수 제공처 확인')),

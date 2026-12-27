@@ -11,9 +11,9 @@ import {createHash} from 'node:crypto';
 const today=new Date(),collectedAt=today.toISOString(),retrievedOn=new Date(+today+9*3600000).toISOString().slice(0,10),hash='a'.repeat(64);
 const keys=(id,variant)=>[...ARCHIVE_KEYS.filter(x=>x.id===id),...OFFICIAL_GAP_KEYS.filter(x=>x.id===id&&x.variant===variant),...RECURRING_RECEIPTS.filter(x=>x.id===id&&x.variant===variant)].map(k=>[k.key,1,k.series,k.variant||null,hash]);
 const input=(id,variant,rows,url,publishedOn=null)=>({id,variant,rows,sourceUrl:url,sourcePublishedOn:publishedOn,releaseId:publishedOn||rows.at(-1)[0],collectedAt,retrievedOn,sourceSha256:hash,sourceHashKind:'original-response-bytes',rightsConfirmed:true,officialReportConfirmed:true,history:{protected:true,owner_token:hash,fingerprint:hash,keys:keys(id,variant),rows:[],item_id:id,variant,window_first:rows[0][0],window_last:rows.at(-1)[0],row_count:0,rows_fingerprint:hash}});
-test('all 47 tracker indicators classified once: 16 new routes, 6 reuse, 25 blocked; no VIX/FINRA/CFTC substitution',()=>{
+test('all 47 tracker indicators classified once: 17 new routes, 6 reuse, 24 blocked; no VIX/FINRA/CFTC substitution',()=>{
  const ids=INDICATORS.filter(i=>i.tracker).map(i=>i.id);
- assert.equal(ids.length,47);assert.equal(ids.filter(id=>collectionPlan(id).state==='recurring').length,16);assert.equal(ids.filter(id=>collectionPlan(id).state==='reuse').length,6);assert.equal(ids.filter(id=>collectionPlan(id).state==='hold').length,25);
+ assert.equal(ids.length,47);assert.equal(ids.filter(id=>collectionPlan(id).state==='recurring').length,17);assert.equal(ids.filter(id=>collectionPlan(id).state==='reuse').length,6);assert.equal(ids.filter(id=>collectionPlan(id).state==='hold').length,24);
  for(const id of ['vix','vxn','margin_debt','hy_spread','ppi_core','institutional_buying','on_rrp'])assert.throws(()=>assertRecurringRoute(id,'h41'));
  for(const [id,s] of Object.entries(OFFICIAL_RECURRING))assert.equal(assertRecurringRoute(id,s.group).route,s.group);
 });
@@ -161,5 +161,33 @@ test('NY Fed overnight result alternative: Treasury-only reverse repo, all overn
   }
   assert.ok(dueGroups({now:'2026-12-28T22:00:00Z',repoPublicationDates:['2026-12-28']}).includes(REPO_GROUP));
   assert.ok(!dueGroups({now:'2026-12-28T22:00:00Z',repoPublicationDates:['2026-12-28'],lastSeen:{[REPO_GROUP]:'2026-12-28'}}).includes(REPO_GROUP));
+ }finally{rmSync(dir,{recursive:true,force:true});}
+});
+
+test('Coin Metrics Community BTC PriceUSD: exact UTC daily close, no partial day/paging/other asset or benchmark masquerade',async()=>{
+ const {spawnSync}=await import('node:child_process'),{mkdtempSync,writeFileSync,rmSync}=await import('node:fs'),{tmpdir}=await import('node:os'),{join}=await import('node:path');
+ const {BTC_GROUP,BTC_SERIES,BTC_ALTERNATIVE,BTC_NOTICE,validBtcRow}=await import('../src/market/phase15-coinmetrics-policy.mjs');
+ const dir=mkdtempSync(join(tmpdir(),'phase15-btc-test-'));
+ const url='https://community-api.coinmetrics.io/v4/timeseries/asset-metrics?assets=btc&metrics=PriceUSD&frequency=1d&start_time=2026-12-24&end_time=2026-12-26&page_size=2000';
+ const row={asset:'btc',time:'2026-12-24T00:00:00.000000000Z',PriceUSD:'100.123456789'};
+ try{
+  const file=join(dir,'response.json');
+  const parse=x=>{writeFileSync(file,JSON.stringify(x));return spawnSync('python',['scripts/parse-phase15-official-response.py',BTC_GROUP,file,'2026-12-24','2026-12-26'],{encoding:'utf8'});};
+  assert.equal(parse({data:[row]}).status,0);
+  for(const invalid of [{data:[row,row]},{data:[{...row,asset:'eth'}]},{data:[{...row,PriceUSD:null}]},{data:[{...row,time:'2026-12-24T12:00:00.000000000Z'}]},{data:[row],next_page_token:'more'}])assert.notEqual(parse(invalid).status,0);
+  const rows=[['2026-12-24','100.123456789',row.time]],p=input('btc','primary',rows,url);
+  assert.ok(!validBtcRow(rows[0],'2026-12-24T23:59:59Z'));
+  const plan=prepareRecurring(p);assert.equal(plan.receipt.series,BTC_SERIES);assert.equal(plan.receipt.publishedOn,null);
+  const ownerId='synthetic-owner',payload=JSON.parse(Buffer.from(plan.insertSQL.match(/decode\('([^']+)'/)[1],'base64').toString());
+  assert.equal(payload.sourceNotice,BTC_NOTICE);assert.equal(payload.alternativeDefinition,BTC_ALTERNATIVE);assert.equal(payload.modelEligible,false);assert.equal(payload.estimated,false);
+  const item=await projectOfficialGap('btc',[{user_id:ownerId,module:'research_reference',document_key:plan.receipt.key,revision:1,payload}],{ownerId,today,manifest:[plan.receipt]});
+  assert.equal(item.rows[0].value,+rows[0][1]);assert.equal(item.unit,'USD/BTC');assert.equal(item.sourceNotice,BTC_NOTICE);assert.equal(item.alternativeDefinition,BTC_ALTERNATIVE);
+  assert.throws(()=>prepareRecurring({...p,sourceUrl:url.replace('assets=btc','assets=eth')}));
+  assert.throws(()=>prepareRecurring({...p,sourcePublishedOn:'2026-12-24'}));
+  p.history.rows=[{document_key:p.history.keys.at(-1)[0],row:rows[0],collected_at:'2026-12-25T19:00:00Z',published_on:null}];p.history.row_count=1;
+  assert.equal(prepareRecurring(p).status,'duplicate');
+  assert.throws(()=>prepareRecurring({...p,rows:[['2026-12-24','999',row.time]]}));
+  assert.ok(dueGroups({now:'2026-12-28T22:00:00Z',btcPublicationDates:['2026-12-27']}).includes(BTC_GROUP));
+  assert.ok(!dueGroups({now:'2026-12-28T22:00:00Z',btcPublicationDates:['2026-12-28']}).includes(BTC_GROUP));
  }finally{rmSync(dir,{recursive:true,force:true});}
 });

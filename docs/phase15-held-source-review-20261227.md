@@ -71,3 +71,6 @@ Hansuk의 형님 트래커 방식 및 보도·추정 허용을 반영. SOFR는 [
 
 ### 배치 61 후속 전환 (2026-12-27)
 ON RRP/SRF 보류 중 정확 정규 정의와 별도로, 뉴욕연준 [운용 결과](https://www.newyorkfed.org/markets/desk-operations/repo)의 시험 거래 포함 당일 낙찰 합계 공식 대안이 확정됨. 국채 reverse repo 752 운용/747일 및 모든 overnight repo 1,138 운용/747일, 2023-12-27~2026-12-24. 이용조건 지정 고지·개인 연구 저장/기존 단일 경로. 실정규/형님 정의 대조 미완료. 27→25 보류 전환, 나머지 명시 제한 및 원천 불명 항목 유지.
+
+### 배치 62 · BTC 공식 공급자 대안
+2026-12-27 [Coin Metrics CC BY-NC 4.0](https://github.com/coinmetrics/data/blob/master/LICENSE), [PriceUSD 정의](https://github.com/coinmetrics/docs-website/blob/master/asset-metrics/market/priceusd.md), [Community API](https://github.com/coinmetrics/docs-website/blob/master/api.md) 확인. 기존 보관 0, 실제 1,096 UTC 관측일(2023-12-27~2026-12-26) 공식 산출 기준가격 1판 저장/정확 재조회. 개별 거래소 종가 또는 형님 원천으로 간주 금지. Coinbase의 명시적 타 사용자 앱 및 AI 관련 제한 경로 우회 안 함. 25→24. FINRA, ICE·FRED, TrendForce 및 수급 원천 제한/정의 불명 그대로.

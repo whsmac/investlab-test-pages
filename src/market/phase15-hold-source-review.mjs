@@ -52,7 +52,6 @@ const entry=(candidate,definition,rights,blockers,needed,links,reason)=>Object.f
  needed,links:Object.freeze(links),reason
 });
 export const HOLD_SOURCE_REVIEW=Object.freeze({
- btc:entry('Coinbase 현물 등 후보(트래커 원천 미확인)','BTC/USD 거래소 현물 종가 vs 복합 기준가격, KRW/USD/UTC/ET 마감 구분','Coinbase 개인 연구 조건부 허용이나 제공 경로별 조건·파생 기준가격 등 제한; 실제 트래커 경로 미확인',['source','definition','rights'],'거래소/벤치마크·통화·일자 마감·조정 방식·개인 API/저장 허용 범위',[link.coinbase],'비트코인 거래소/복합지수·통화·마감·원천 권리 확인 대기'),
  nasdaq100_futures:entry('CME E-mini Nasdaq-100 (NQ)','개별 선물 정산가 vs 최종 거래가/연속물, 계약월·roll 및 back-adjustment 미확정','CME 정보 라이선스 필요; 비표시 연구·계산도 별도 조건. 표시 허용을 DB 허용으로 보지 않음',['definition','rights'],'NQ/MNQ·연속물 산식·정산시각·이용계약 확인',[link.cme,link.cmeLicense],'CME NQ 정의 후보 확인 · 정산/연속물 및 데이터 라이선스 대기'),
  dow:entry('S&P DJI Dow Jones Industrial Average','30종 주가가중 DJIA; price/total return 판형 분리','S&P DJI 비상업 개인 열람과 역사 DB/파생자료는 별개; 후자 별도 허용 필요',['definition','rights'],'DJIA price 종가 ticker·통화·트래커 일치와 DB/계산 권리',[link.dow,link.spTerms],'DJIA 공식 정의 확인 · 역사 DB/파생 이용권 및 판형 대기'),
  nasdaq:entry('Nasdaq COMP','Nasdaq 상장 보통주 계열 광범위 지수; NDX와 다름. 가격/총수익 버전 구분','Nasdaq 데이터 entitlement·보안 웹서비스 등 라이선스 경로 명시, 개인 자동 저장 허용 미확정',['definition','rights'],'COMP price 판형·공식 종가 시각·데이터권리 확인',[link.nasdaq,link.nasdaqLicense,link.nasdaqNotice],'Nasdaq COMP 확인 · 원천 entitlement·종가 판형 대기'),

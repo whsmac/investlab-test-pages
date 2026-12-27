@@ -6,6 +6,7 @@ import {pathToFileURL} from 'node:url';
 import {OFFICIAL_RECURRING,RECURRING_APPROVAL,assertRecurringRoute} from '../src/market/phase15-recurring-policy.mjs';
 import {OFFICIAL_GAP_KEYS} from '../src/market/phase15-official-gap-keys.mjs';
 import {ARCHIVE_KEYS} from '../src/market/phase15-private-archive-keys.mjs';
+import {BTC_GROUP,BTC_PROVIDER,BTC_RIGHTS,BTC_NOTICE,btcSourceWindow,validBtcRow} from '../src/market/phase15-coinmetrics-policy.mjs';
 import {REPO_GROUP,REPO_SOURCE,REPO_RIGHTS,repoNotice,REPO_FIELDS,repoSourceWindow,validRepoRow} from '../src/market/phase15-nyfed-repo-policy.mjs';
 import {SOFR_SOURCE,SOFR_RIGHTS,SOFR_NOTICE,sofrSourceWindow,validSofrRow} from '../src/market/phase15-nyfed-sofr-policy.mjs';
 import {RECURRING_RECEIPTS} from '../src/market/phase15-recurring-receipts.mjs';
@@ -20,12 +21,12 @@ const canon=r=>r.map(v=>Array.isArray(v)?v.map(n=>({code:n.code,text:n.text})):v
 export const BLS_NOTICE='BLS.gov cannot vouch for the data or analyses derived from these data after the data have been retrieved from BLS.gov.';
 function spec(id,variant){
  const route=OFFICIAL_RECURRING[id];check(route&&Object.hasOwn(route.series,variant));assertRecurringRoute(id,route.group);
- const bls=['cpi','ppi'].includes(route.group),bea=route.group==='pce',monthly=bls||bea,treasury=route.group==='treasury',policy=route.group==='fomc',fng=route.group==='crypto-fng',sofr=route.group==='nyfed-sofr',repo=route.group===REPO_GROUP;
- return {route:route.group,series:route.series[variant],bls,bea,monthly,treasury,policy,fng,sofr,repo,bootstrap:route.bootstrap===true,alternative:route.alternative||null,
- provider:repo?REPO_SOURCE:sofr?SOFR_SOURCE:fng?'Alternative.me':bls?'U.S. Bureau of Labor Statistics':bea?'U.S. Bureau of Economic Analysis':treasury?'U.S. Department of the Treasury':'Federal Reserve Board',
- rights:repo?REPO_RIGHTS:sofr?SOFR_RIGHTS:fng?'https://alternative.me/crypto/fear-and-greed-index/':bls?'https://www.bls.gov/developers/termsOfService.htm':bea?'https://www.bea.gov/help/faq/147':treasury?'https://www.copyright.gov/title17/92chap1.html':'https://www.federalreserve.gov/disclaimer.htm',
- unit:fng?'index points':monthly?'index level':treasury||policy||sofr?'percent':'USD millions',frequency:fng||sofr||repo?'daily':monthly?'monthly':treasury?'daily':policy?'event':'weekly',
- fields:repo?REPO_FIELDS:sofr?['observationDate','rawValue','revisionIndicator']:fng?['observationDate','rawValue','timestamp','classification']:bls?['observationMonth','rawValue','footnotes']:bea?['observationMonth','rawValue']:policy?['effectiveDate','lowerPct','upperPct','changeBp']:['observationDate',treasury?'2 Yr':'rawValue']};
+ const bls=['cpi','ppi'].includes(route.group),bea=route.group==='pce',monthly=bls||bea,treasury=route.group==='treasury',policy=route.group==='fomc',fng=route.group==='crypto-fng',sofr=route.group==='nyfed-sofr',repo=route.group===REPO_GROUP,btc=route.group===BTC_GROUP;
+ return {route:route.group,series:route.series[variant],bls,bea,monthly,treasury,policy,fng,sofr,repo,btc,bootstrap:route.bootstrap===true,alternative:route.alternative||null,
+ provider:btc?BTC_PROVIDER:repo?REPO_SOURCE:sofr?SOFR_SOURCE:fng?'Alternative.me':bls?'U.S. Bureau of Labor Statistics':bea?'U.S. Bureau of Economic Analysis':treasury?'U.S. Department of the Treasury':'Federal Reserve Board',
+ rights:btc?BTC_RIGHTS:repo?REPO_RIGHTS:sofr?SOFR_RIGHTS:fng?'https://alternative.me/crypto/fear-and-greed-index/':bls?'https://www.bls.gov/developers/termsOfService.htm':bea?'https://www.bea.gov/help/faq/147':treasury?'https://www.copyright.gov/title17/92chap1.html':'https://www.federalreserve.gov/disclaimer.htm',
+ unit:btc?'USD':fng?'index points':monthly?'index level':treasury||policy||sofr?'percent':'USD millions',frequency:fng||sofr||repo||btc?'daily':monthly?'monthly':treasury?'daily':policy?'event':'weekly',
+ fields:btc?['observationDate','PriceUSD','sourceTime']:repo?REPO_FIELDS:sofr?['observationDate','rawValue','revisionIndicator']:fng?['observationDate','rawValue','timestamp','classification']:bls?['observationMonth','rawValue','footnotes']:bea?['observationMonth','rawValue']:policy?['effectiveDate','lowerPct','upperPct','changeBp']:['observationDate',treasury?'2 Yr':'rawValue']};
 }
 function dateOk(s,d){return s.monthly?validDay(d+'-01'):validDay(d);}
 function knownKeys(id,variant){return [...ARCHIVE_KEYS.filter(k=>k.id===id).map(k=>k.key),...OFFICIAL_GAP_KEYS.filter(k=>k.id===id&&k.variant===variant).map(k=>k.key),...RECURRING_RECEIPTS.filter(k=>k.id===id&&k.variant===variant).map(k=>k.key)];}
@@ -58,6 +59,7 @@ function validateSource(s,sourceUrl,publishedOn,releaseId){
  if(s.route==='h41')check(validDay(publishedOn)&&sourceUrl==='https://www.federalreserve.gov/releases/h41/'+publishedOn.replaceAll('-','')+'/');
  else if(s.treasury)check(publishedOn===null&&/^https:\/\/home\.treasury\.gov\/resource-center\/data-chart-center\/interest-rates\/pages\/xml\?data=daily_treasury_yield_curve&field_tdr_date_value_month=\d{6}$/.test(sourceUrl));
  else if(s.bls)check(validDay(publishedOn)&&(publishedOn>(s.route==='cpi'?'2026-12-10':'2026-12-15')||s.bootstrap&&publishedOn==='2026-12-15')&&sourceUrl==='https://api.bls.gov/publicAPI/v1/timeseries/data/');
+ else if(s.btc)check(publishedOn===null&&btcSourceWindow(sourceUrl)&&validDay(releaseId));
  else if(s.repo)check(publishedOn===null&&repoSourceWindow(sourceUrl)&&validDay(releaseId));
  else if(s.sofr)check(publishedOn===null&&sofrSourceWindow(sourceUrl)&&validDay(releaseId));
  else if(s.fng)check(publishedOn===null&&/^https:\/\/api\.alternative\.me\/fng\/\?limit=(?:[1-9]|[1-9]\d{1,2}|10\d{2}|1100)$/.test(sourceUrl)&&validDay(releaseId));
@@ -68,7 +70,7 @@ export function prepareRecurring({id,variant,rows,sourceUrl,sourcePublishedOn,re
  const s=spec(id,variant);
  check(rightsConfirmed===true&&officialReportConfirmed===true&&validDay(retrievedOn)&&retrievedOn>='2026-12-27'&&typeof collectedAt==='string'&&Number.isFinite(Date.parse(collectedAt))&&Date.parse(collectedAt)<=Date.now()&&new Date(Date.parse(collectedAt)+9*3600000).toISOString().slice(0,10)===retrievedOn);
  validateSource(s,sourceUrl,sourcePublishedOn,releaseId);check(sourcePublishedOn===null||sourcePublishedOn<=retrievedOn);check(hex(sourceSha256)&&['original-response-bytes','normalized-selected-rows'].includes(sourceHashKind));
- check(Array.isArray(rows)&&rows.length>0&&rows.length<=(s.fng||s.sofr||s.repo?1100:65));
+ check(Array.isArray(rows)&&rows.length>0&&rows.length<=(s.fng||s.sofr||s.repo||s.btc?1100:65));
  const candidates=rows.map(canon);
  for(const [i,r] of candidates.entries()){
   check(r.length===s.fields.length&&dateOk(s,r[0])&&r[0]<=retrievedOn.slice(0,s.monthly?7:10)&&(!i||r[0]>candidates[i-1][0]));
@@ -76,13 +78,14 @@ export function prepareRecurring({id,variant,rows,sourceUrl,sourcePublishedOn,re
   else if(s.bea)check(dec(r[1])&&+r[1]>0&&r[0]<sourcePublishedOn.slice(0,7));
   else if(s.sofr)check(validSofrRow(r));
   else if(s.repo)check(validRepoRow(r));
+  else if(s.btc)check(validBtcRow(r,collectedAt));
   else if(s.fng)check(typeof r[1]==='string'&&/^\d{1,3}$/.test(r[1])&&+r[1]<=100&&typeof r[2]==='string'&&/^\d{10}$/.test(r[2])&&Number(r[2])*1000<=Date.parse(collectedAt)&&new Date(Number(r[2])*1000).toISOString().slice(0,10)===r[0]&&['Extreme Fear','Fear','Neutral','Greed','Extreme Greed'].includes(r[3]));
   else if(s.policy)check(dec(r[1])&&dec(r[2])&&+r[1]>=0&&+r[2]<=100&&+r[1]<+r[2]&&Number.isInteger(r[3]));
   else check(dec(r[1])&&(s.treasury?+r[1]>-100&&+r[1]<100:+r[1]>0&&new Date(r[0]+'T00:00:00Z').getUTCDay()===3));
  }
  if(s.route==='h41')check(candidates.length===1&&candidates[0][0]<sourcePublishedOn&&Date.parse(sourcePublishedOn)-Date.parse(candidates[0][0])<=7*86400000);
- if(s.fng||s.sofr||s.repo)check(candidates.at(-1)[0]===releaseId);
- if(s.sofr||s.repo){const w=s.sofr?sofrSourceWindow(sourceUrl):repoSourceWindow(sourceUrl);check(candidates.every(r=>r[0]>=w.first&&r[0]<=w.last));}
+ if(s.fng||s.sofr||s.repo||s.btc)check(candidates.at(-1)[0]===releaseId);
+ if(s.sofr||s.repo||s.btc){const w=s.sofr?sofrSourceWindow(sourceUrl):s.repo?repoSourceWindow(sourceUrl):btcSourceWindow(sourceUrl);check(candidates.every(r=>r[0]>=w.first&&r[0]<=w.last));}
  if(s.treasury)check(candidates.every(r=>r[0].slice(0,7).replace('-','')===sourceUrl.slice(-6)));
  const first=candidates[0][0],last=candidates.at(-1)[0];
  check(history?.protected===true&&hex(history.owner_token)&&hex(history.fingerprint)&&Array.isArray(history.keys)&&Array.isArray(history.rows)&&
@@ -112,7 +115,7 @@ export function prepareRecurring({id,variant,rows,sourceUrl,sourcePublishedOn,re
  }
  if(!selected.length)return {status:'duplicate'};
  const rowsSha=sha(selected),key=prefix+retrievedOn.replaceAll('-','')+'_'+rowsSha.slice(0,16);
- const payload={format:'INVESTLAB_PHASE15_OFFICIAL_GAP_V1',scope:'private-descriptive-only',approval:RECURRING_APPROVAL,itemId:id,seriesId:s.series,sourceProvider:s.provider,sourceUrl,rightsUrl:s.rights,unit:s.unit,frequency:s.frequency,variant,method:'official recurring release; changed/new rows only',sourceSha256:sourceHashKind==='normalized-selected-rows'?rowsSha:sourceSha256,sourceHashKind,normalizedRowsSha256:rowsSha,rowFields:s.fields,rows:selected,sourcePublishedOn,publishedAt:null,verifiedAvailableAt:null,collectedAt,retrievedOn,historicalPointInTimeEligible:false,modelEligible:false,estimated:false,version:rowsSha,releaseId,supersedes,...(s.alternative?{alternativeDefinition:s.alternative}:{}),...(s.repo?{sourceNotice:repoNotice(retrievedOn)}:s.sofr?{sourceNotice:SOFR_NOTICE}:s.bls?{sourceNotice:BLS_NOTICE}:s.bea?{indexBasis:'2017=100; seasonally adjusted',table:'2.8.4'}:s.policy?{priorSampleEffectiveDate:'2023-07-27',coverageEnd:selected.at(-1)[0],priorSampleRef:'docs/phase2/fomc-source-samples-20261215.json'}:{})};
+ const payload={format:'INVESTLAB_PHASE15_OFFICIAL_GAP_V1',scope:'private-descriptive-only',approval:RECURRING_APPROVAL,itemId:id,seriesId:s.series,sourceProvider:s.provider,sourceUrl,rightsUrl:s.rights,unit:s.unit,frequency:s.frequency,variant,method:'official recurring release; changed/new rows only',sourceSha256:sourceHashKind==='normalized-selected-rows'?rowsSha:sourceSha256,sourceHashKind,normalizedRowsSha256:rowsSha,rowFields:s.fields,rows:selected,sourcePublishedOn,publishedAt:null,verifiedAvailableAt:null,collectedAt,retrievedOn,historicalPointInTimeEligible:false,modelEligible:false,estimated:false,version:rowsSha,releaseId,supersedes,...(s.alternative?{alternativeDefinition:s.alternative}:{}),...(s.btc?{sourceNotice:BTC_NOTICE}:s.repo?{sourceNotice:repoNotice(retrievedOn)}:s.sofr?{sourceNotice:SOFR_NOTICE}:s.bls?{sourceNotice:BLS_NOTICE}:s.bea?{indexBasis:'2017=100; seasonally adjusted',table:'2.8.4'}:s.policy?{priorSampleEffectiveDate:'2023-07-27',coverageEnd:selected.at(-1)[0],priorSampleRef:'docs/phase2/fomc-source-samples-20261215.json'}:{})};
  const receipt={id,key,series:s.series,variant,count:selected.length,missing:selected.filter(r=>r[1]===null).length,first:selected[0][0],last:selected.at(-1)[0],sha:payload.sourceSha256,rowsSha,url:sourceUrl,publishedOn:sourcePublishedOn,collectedAt,hashKind:sourceHashKind,recurring:true,retrievedOn,releaseId};
  const priorQuery=historyQuery(id,variant,first,last);
  const insertSQL=`begin isolation level serializable; with current_history as (${priorQuery}), saved as (
