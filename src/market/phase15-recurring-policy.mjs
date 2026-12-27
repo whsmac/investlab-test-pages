@@ -1,5 +1,6 @@
 import {h41Due} from './phase15-h41-calendar.mjs';
 import {BOK_MEMORY_GROUP,BOK_MEMORY_SERIES,BOK_MEMORY_ALTERNATIVE} from './phase15-bok-memory-policy.mjs';
+import {Z1_FLOWS} from './phase15-z1-flow-policy.mjs';
 import {Z1_MARGIN_GROUP,Z1_MARGIN_SERIES,Z1_MARGIN_ALTERNATIVE} from './phase15-z1-margin-policy.mjs';
 import {NDX_PE_GROUP,NDX_PE_SERIES,NDX_PE_ALTERNATIVE} from './phase15-dollarliquidity-ndx-policy.mjs';
 import {BTC_GROUP,BTC_SERIES,BTC_ALTERNATIVE} from './phase15-coinmetrics-policy.mjs';
@@ -28,6 +29,7 @@ export const OFFICIAL_RECURRING=Object.freeze({
  nasdaq100_forward_pe:{group:NDX_PE_GROUP,series:{primary:NDX_PE_SERIES},cadence:'일간 실제 API 공표 관측일',alternative:NDX_PE_ALTERNATIVE,bootstrap:true},
  dram_price:{group:BOK_MEMORY_GROUP,series:{primary:BOK_MEMORY_SERIES.dram_price},cadence:'한국은행 실제 월간 발표',alternative:BOK_MEMORY_ALTERNATIVE.dram_price,bootstrap:true},
  nand_price:{group:BOK_MEMORY_GROUP,series:{primary:BOK_MEMORY_SERIES.nand_price},cadence:'한국은행 실제 월간 발표',alternative:BOK_MEMORY_ALTERNATIVE.nand_price,bootstrap:true},
+ ...Object.fromEntries(Object.entries(Z1_FLOWS).map(([id,s])=>[id,{group:Z1_MARGIN_GROUP,series:{primary:s.series},cadence:'실제 분기 발표',alternative:s.alternative,bootstrap:true}])),
  margin_debt:{group:Z1_MARGIN_GROUP,series:{primary:Z1_MARGIN_SERIES},cadence:'실제 분기 발표',alternative:Z1_MARGIN_ALTERNATIVE,bootstrap:true},
  sofr:{group:'nyfed-sofr',series:{primary:SOFR_SERIES},cadence:'뉴욕연준 실제 공표 영업일',bootstrap:true}
 });

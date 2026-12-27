@@ -76,7 +76,14 @@ function flowPeriodView(def,rows,p){
  // Period anchor is actual covered end, not publication/collection date.
  // A period is (prior calendar boundary, covered end]; use inclusive dates in the flow contract.
  // One day is exactly one covered calendar day, not two.
- const end=latest.end,start=dateStr(dateMs(calendarStart(end,p))+DAY),flow=flowWindow(rows,{start,end,unit:spec.unit,basis:spec.basis});
+ const end=latest.end;
+ // Quarter-aligned inclusive windows: never use clamped September/June day-of-month arithmetic.
+ let start;
+ if(def.cadence==='분기'){
+  if(!Number.isFinite(quarterOrdinal(end)))return {...base,points,status:'분기 좌표 확인 대기'};
+  const q=new Date(dateMs(end));q.setUTCDate(1);q.setUTCMonth(q.getUTCMonth()-({'6m':6,'1y':12,'3y':36}[p]-1));start=dateStr(q.getTime());
+ }else start=dateStr(dateMs(calendarStart(end,p))+DAY);
+ const flow=flowWindow(rows,{start,end,unit:spec.unit,basis:spec.basis});
  const coveredPoints=rows.filter(r=>r.end>=start&&r.start<=end);
  return {...base,points:coveredPoints,flow,baseline:flow?.start||null,status:flow?'순수급 누적 조회 · 기간 등락 아님':'선택 기간 전체 연속 구간·단위 확인 부족'};
 }

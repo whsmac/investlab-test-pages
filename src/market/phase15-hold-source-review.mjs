@@ -73,7 +73,7 @@ export const HOLD_SOURCE_REVIEW=Object.freeze({
  hbm_price:entry('Luminix / 매일경제 (Muse 확인)','HBM3E 36GB 12-Hi 스택 · 한국 보도 기반 환산값; 정확한 트래커 규격 미대조','Luminix §6/8 단일 인용/자체 분석 가능, 대량 스크래핑·재판매/경쟁 데이터셋 금지; 개별 보도값 보관과 정기 수집 분리',['rights','definition'],'추가 보도마다 규격·기준일/원문 검증; 자동 수집 근거 별도 확인',[ 'https://www.useluminix.com/reports/industry-analysis/memory-shortage-after-micron/source/1','https://m.mk.co.kr/news/business/12167164','https://www.useluminix.com/terms'],'개별 추정 보도값 보관 가능, 자동수집·과거 이력 보류'),
  gpu_price:entry('Aliteq / GPU Poet eBay 매물 표본 (Muse 확인)','H100 PCIe 80GB 3건 호가 평균, 체결·공식 계약가격 아님; 트래커 SKU 미대조','단일 공개 보도 사실만 개인 연구 저장; 사이트 자동 추출/역사 DB 허용 근거 없음',['rights','definition'],'새 표본·동일 SKU·관측일·공표일 확인, 자동 수집 근거 별도 확인',[ 'https://aliteq.com/h100-price?v=dec27','https://aliteq.com/editorial-policy'],'개별 추정 보도값 보관 가능, 자동수집·과거 이력 보류')
 });
-export function holdSourceReview(id){return Object.hasOwn(HOLD_SOURCE_REVIEW,id)?HOLD_SOURCE_REVIEW[id]:null;}
+export function holdSourceReview(id){if(['retail_buying','pension_buying','institutional_buying'].includes(id))return null;return Object.hasOwn(HOLD_SOURCE_REVIEW,id)?HOLD_SOURCE_REVIEW[id]:null;}
 
 // Historical definition candidates; D01 selected FD49104 in recurring-policy, FD49116 remains unselected.
 export const CORE_PPI_CANDIDATES=Object.freeze([

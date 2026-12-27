@@ -17,9 +17,9 @@ const h41Fixture=(release='2026-12-17',obs='2026-12-16')=>{
 };
 const withH41=(p,snapshot)=>({...p,h41Snapshot:snapshot,sourceSha256:createHash('sha256').update(JSON.stringify(snapshot)).digest('hex'),sourceHashKind:'normalized-selected-rows'});
 
-test('all 47 tracker indicators classified once: 21 new routes, 6 reuse, 20 blocked; no VIX/FINRA/CFTC substitution',()=>{
+test('all 47 tracker indicators classified once: 24 new routes, 6 reuse, 17 blocked; no VIX/FINRA/CFTC substitution',()=>{
  const ids=INDICATORS.filter(i=>i.tracker).map(i=>i.id);
- assert.equal(ids.length,47);assert.equal(ids.filter(id=>collectionPlan(id).state==='recurring').length,21);assert.equal(ids.filter(id=>collectionPlan(id).state==='reuse').length,6);assert.equal(ids.filter(id=>collectionPlan(id).state==='hold').length,20);
+ assert.equal(ids.length,47);assert.equal(ids.filter(id=>collectionPlan(id).state==='recurring').length,24);assert.equal(ids.filter(id=>collectionPlan(id).state==='reuse').length,6);assert.equal(ids.filter(id=>collectionPlan(id).state==='hold').length,17);
  for(const id of ['vix','vxn','margin_debt','hy_spread','ppi_core','institutional_buying','on_rrp'])assert.throws(()=>assertRecurringRoute(id,'h41'));
  for(const [id,s] of Object.entries(OFFICIAL_RECURRING))assert.equal(assertRecurringRoute(id,s.group).route,s.group);
 });
@@ -339,4 +339,28 @@ test('H.4.1 official selected-cell contract cross-validates Table 1 and 5 Wednes
   x=>x.table5.rows[0][1]='1,234',x=>x.table5.rows[0][1]='0',x=>x.table5.rows[0][1]='100',
   x=>x.table5.rows[2][0]='Reserve balances with Federal Reserve Banks'
  ]){const bad=structuredClone(snapshot);mutate(bad);assert.throws(()=>h41SelectedRows(bad));}
+});
+
+test('Z.1 flow alternatives preserve signed SAAR and use exact non-overlapping quarter sums only',async()=>{
+ const {Z1_FLOWS,Z1_FLOW_UNIT,Z1_FLOW_DISPLAY_UNIT}=await import('../src/market/phase15-z1-flow-policy.mjs');
+ const {Z1_MARGIN_SOURCE}=await import('../src/market/phase15-z1-margin-policy.mjs');
+ const {periodView}=await import('../src/market/phase15-model.mjs');
+ for(const [id,s] of Object.entries(Z1_FLOWS)){
+  const rows=[['2025-12-31','-400'],['2026-03-31','0'],['2026-06-30','800'],['2026-09-30','-200']];
+  const p=input(id,'primary',rows,Z1_MARGIN_SOURCE,'2026-12-10'),plan=prepareRecurring(p);
+  const payload=JSON.parse(Buffer.from(plan.insertSQL.match(/convert_from\(decode\('([^']+)'/)[1],'base64'));
+  assert.equal(payload.unit,Z1_FLOW_UNIT);assert.equal(payload.seriesId,s.series);
+  const doc={user_id:'fixture',module:'research_reference',document_key:plan.receipt.key,revision:1,payload};
+  const opts={ownerId:'fixture',today:new Date(Date.now()+1000),manifest:[plan.receipt]};
+  const item=await projectOfficialGap(id,[doc],opts);
+  assert.equal(item.unit,Z1_FLOW_DISPLAY_UNIT);assert.equal(item.cadence,'분기');
+  assert.deepEqual(item.rows.map(r=>r.rawSaar),[-400,0,800,-200]);
+  assert.deepEqual(item.rows.map(r=>r.value),[-100,0,200,-50]);
+  assert.equal(periodView(item,item.rows,'6m').flow.total,150);assert.equal(periodView(item,item.rows,'6m').flow.start,'2026-04-01');
+  assert.equal(periodView(item,item.rows,'1y').flow.total,50);assert.equal(periodView(item,item.rows,'1d').flow,null);
+  assert.equal(periodView(item,item.rows.filter(r=>r.date!=='2026-06-30'),'6m').flow,null);
+  assert.equal(periodView(item,item.rows,'3y').flow,null);
+  for(const patch of [{unit:'USD millions'},{table:'wrong'},{estimated:false}])await assert.rejects(projectOfficialGap(id,[{...doc,payload:{...payload,...patch}}],opts));
+  for(const patch of [{sourceUrl:'https://example.com/'},{rows:[['2026-09-30','1.5']]},{sourceHashKind:'normalized-selected-rows'}])assert.throws(()=>prepareRecurring({...p,...patch}));
+ }
 });
