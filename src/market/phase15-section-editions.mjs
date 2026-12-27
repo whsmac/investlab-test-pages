@@ -51,7 +51,7 @@ export function projectWatchlistTickers(tickers,{prices=new Map(),priceSource=nu
  if(!Array.isArray(tickers)||!(prices instanceof Map)||!(stale instanceof Set))throw Error('관심종목 데이터 형식 오류');
  const seen=new Set(),items=[];
  for(const ticker of tickers){
-  if(!validWatchTicker(ticker)||seen.has(ticker))throw Error('관심종목 형식·중복 또는 오프라인 한정 지표 확인 실패');
+  if(!validWatchTicker(ticker)||seen.has(ticker))throw Error('관심종목 형식·중복 또는 이용조건·범위 보류 확인 실패');
   seen.add(ticker);
   const rows=(prices.get(ticker)||[]).map(r=>({date:r.date,value:r.close}));
   const valid=rows.every((r,i)=>validDay(r.date)&&Number.isFinite(r.value)&&r.value>0&&(!i||r.date>rows[i-1].date));
@@ -65,5 +65,5 @@ export function personalWatchlistView(document,{actorId,consent=false,serverVeri
  if(!uid(actorId)||!consent||!serverVerified||!rlsVerified||!document||document.ownerId!==actorId)return empty('본인 인증·서버 소유권/접근 범위 확인 대기');
  if(!Array.isArray(document.tickers)||!text(document.version)||!utc(document.updatedAt))return empty('개인 목록 판본·형식 확인 실패');
  try{return {status:'본인 목록',items:projectWatchlistTickers(document.tickers,options),version:document.version,updatedAt:document.updatedAt};}
- catch{return empty('관심종목 형식·중복 또는 오프라인 한정 지표 확인 실패');}
+ catch{return empty('관심종목 형식·중복 또는 이용조건·범위 보류 확인 실패');}
 }

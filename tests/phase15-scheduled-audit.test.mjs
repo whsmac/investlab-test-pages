@@ -12,7 +12,7 @@ const receipt=(variant,when='2026-12-27T22:35:00Z')=>{
 };
 // All non-offline outcomes here are synthetic test inputs, not observed facts.
 function ledger(r=null){
- const items=dailyReviewWorklist().map(w=>({id:w.id,outcome:w.mode==='offline'?'offline-only':'not-due',observedOn:null,sourceUrl:w.mode==='offline'?null:'https://example.invalid/fixture',receiptKey:null}));
+ const items=dailyReviewWorklist().map(w=>({id:w.id,outcome:w.id==='vix'?'rights-hold':w.mode==='offline'?'offline-only':'not-due',observedOn:null,sourceUrl:w.mode==='offline'?null:'https://example.invalid/fixture',receiptKey:null}));
  if(r)Object.assign(items.find(e=>e.id===r.id),{outcome:'new-observation',observedOn:r.last,sourceUrl:r.url,receiptKey:r.key});
  return prepareDailyRun({checkedOn:'2026-12-28',completedAt:at,items},{manifest:r?[r]:[]});
 }
@@ -36,7 +36,7 @@ test('same-day pre-run receipt cannot count as receipt collected during run',()=
 });
 test('completed all-online non-collection day can match without claiming new data',()=>{
  const a=auditScheduledReview(input,fixture());
- assert.equal(a.evidenceStatus,'metadata-consistent');assert.equal(a.ledger.checked,46);assert.equal(a.ledger.offline,1);
+ assert.equal(a.evidenceStatus,'metadata-consistent');assert.equal(a.ledger.checked,47);assert.equal(a.ledger.offline,0);
  assert.equal(a.ledger.receiptDocumentsInWindow,0);assert.equal(a.ledger.matchedClaimedItems,0);
  assert.match(a.scope,/not live DB/);
 });

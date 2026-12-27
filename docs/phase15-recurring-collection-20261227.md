@@ -190,3 +190,7 @@ irates.today/cds_series.json 602 날짜 키 및 metadata 3종 실제 구조, 각
 ### B89 · 공표 식별자·시각의 수집/읽기 공통 계약
 - [공통 helper](../src/market/phase15-recurring-status.mjs) validRecurringUtc(collectedAt): 실제 UTC ISO Z, 정상 달력 및 시각. writer는 KST retrievedOn·실제 현재시각 검증 유지.
 - recurringReleaseIdentity(group, {releaseId,publishedOn,last,sourceUrl}): 실제 월/주/분기 공표 기반은 releaseId=publishedOn(YYYY-MM-DD), 관측기간은 공표 전 날짜/월, 공식 canonical URL. Treasury/FOMC 및 다른 관측 기반은 releaseId=실제 비교 후보 마지막 날짜, publishedOn=null, 승인 source의 요청 월/기간 일치. 이미 저장된 판은 selectedOnly 모드로 last<=releaseId(선택된 변경행만 저장) 허용하며 checkpoint의 실제 최신관측과 비교공표를 분리; 새 관측 없는 경우 coverage-review, 기존 관측/판본 추정 금지. 이 규칙 이전의 actual 16 recurring receipts metadata 검사 모두 일치. 기존 1회판의 nullable publication/UTC offset 역사 메타데이터는 수정하지 않는다.
+
+## B90 · 2026-12-28 최우선 VIX 범위 정정 및 기존 수집 우선 확인
+
+Hansuk 최신 지시로 VIX 사용자 오프라인 제한 해제(온라인 개인 연구 승인, 공유 확대 없음); VXN은 오프라인 유지. 기존 1단계 운영 source/ticker/기간/필드 및 TEST 메타데이터 [재사용 대조 결과](./phase15-phase1-reuse-inventory-20261228.md) 참조. ^VIX와 NQ=F 모두 기존 1단계 정기 출처에 없음; 별도 VIXCLS 기존 파일 9636 record NOT_CLEARED, 재수집 금지. Yahoo 사전 허가 없는 자동 접근, Cboe 전자 저장/표시 조건, FRED 저장·DB 편입 조건 미해결. VIX는 새 일정에서 web-review/route null, 실제 이용조건 확인 시 rights-hold, 정의 미확인·실패·미점검은 각 대응 상태. 권리 있는 단일 원천 확인 전 신규 값/DB·차트/성공 receipt 금지. 이전 12/27 9개 V2/V1 판의 offline-only 불변. 현재 47개 worklist = 6 reuse + 24 recurring + 17 web-review, offline 0(범위 밖 VXN 제외). 이는 47개 실제 수집 또는 47개 성공이 아니라 점검 계획. 기존 40/47 연결·7 미연결·17 직접 정기 원천 보류. 07:30 첫 실행은 강제 실행/별도 일정 추가 없이 기존 1개 예약으로 수행.

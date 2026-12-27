@@ -5,10 +5,10 @@ import {DAILY_REVIEW_LOG} from '../src/market/phase15-daily-review-events.mjs';
 import {projectUpdateLedger,filterUpdateLedger} from '../src/market/phase15-update-ledger.mjs';
 import {CURATED_REPORT_RECEIPTS} from '../src/market/phase15-curated-report-receipts.mjs';
 import {curatedEditions,curatedReport,validCuratedRow} from '../src/market/phase15-curated-report-policy.mjs';
-test('daily exact 47 tracker ids: no redundant gold/reuse, 16 web-review, VIX offline',()=>{
+test('daily exact 47 tracker ids: no redundant gold/reuse, 17 web-review, VIX rights review',()=>{
  const work=dailyReviewWorklist();assert.equal(work.length,47);assert.equal(new Set(work.map(w=>w.id)).size,47);
  const counts=Object.fromEntries(['reuse','recurring','web-review','offline'].map(m=>[m,work.filter(w=>w.mode===m).length]));
- assert.deepEqual(counts,{reuse:6,recurring:24,'web-review':16,offline:1});assert.equal(work.find(w=>w.mode==='offline').id,'vix');
+ assert.deepEqual(counts,{reuse:6,recurring:24,'web-review':17,offline:0});assert.equal(work.find(w=>w.id==='vix').mode,'web-review');
 });
 const at='2026-12-28T00:00:00Z';
 test('partial actual manual run and stale vs no execution, without inventing observations',()=>{
@@ -65,6 +65,7 @@ test('historical route snapshot survives future route promotion; invalid current
  Object.assign(draft.items.find(e=>e.id==='margin_debt'),{outcome:'not-due',observedOn:null,sourceUrl:'https://www.federalreserve.gov/releases/z1/'});
  for(const id of ['retail_buying','pension_buying','institutional_buying'])Object.assign(draft.items.find(e=>e.id===id),{outcome:'not-due',observedOn:null,sourceUrl:'https://www.federalreserve.gov/releases/z1/default.htm'});
  for(const id of ['dram_price','nand_price'])Object.assign(draft.items.find(e=>e.id===id),{outcome:'not-due',observedOn:null,sourceUrl:'https://ecos.bok.or.kr/'});
+ Object.assign(draft.items.find(e=>e.id==='vix'),{outcome:'rights-hold',sourceUrl:'https://www.cboe.com/terms/'});
  const v2=prepareDailyRun(draft,{worklist:modes});
  assert.equal(v2.schemaVersion,2);assert.equal(v2.items.find(e=>e.id==='sox').route,'future-reviewed-sox');
  assert.throws(()=>prepareDailyRun(v2)); // writer cannot supply a made-up route
@@ -101,4 +102,21 @@ test('calendar evidence appends eighth same-day correction, retains preceding 40
  assert.equal(h[0].counts.failed,0);assert.equal(h[0].counts['not-due'],5);assert.equal(h[0].attention,9);
  assert.equal(h[1].counts.failed,4);assert.equal(h[1].attention,13);
  assert.equal(h[0].counts['new-observation'],h[1].counts['new-observation']);
+});
+
+test('12/28 VIX scope change: current rights review, no unverified values; all 9 historical offline records persist',()=>{
+ const log=DAILY_REVIEW_LOG;
+ assert.equal(log.length,9);for(const r of log){validateDailyRun(r);assert.equal(r.items.find(x=>x.id==='vix').outcome,'offline-only');}
+ const source='https://www.cboe.com/terms/';
+ const items=dailyReviewWorklist().map(w=>({id:w.id,outcome:w.id==='vix'?'rights-hold':'not-checked',observedOn:null,sourceUrl:w.id==='vix'?source:null,receiptKey:null}));
+ const draft={checkedOn:'2026-12-28',completedAt:'2026-12-28T00:30:00Z',items};
+ const r=prepareDailyRun(draft);const e=r.items.find(x=>x.id==='vix');
+ assert.equal(e.mode,'web-review');assert.equal(e.route,null);assert.equal(e.observedOn,null);
+ const view=dailyReviewView({knownAt:r.completedAt,log:[...log,r]});
+ assert.equal(view.offline,0);assert.equal(view.checked,1);assert.equal(view.counts['rights-hold'],1);
+ for(const patch of [{outcome:'offline-only',sourceUrl:null},{outcome:'unchanged',observedOn:'2026-12-24'},{outcome:'new-observation',observedOn:'2026-12-24',receiptKey:'fake'},{outcome:'not-due'},{outcome:'rights-hold',observedOn:'2026-12-24'}]){
+  const bad=structuredClone(draft);Object.assign(bad.items.find(x=>x.id==='vix'),patch);assert.throws(()=>prepareDailyRun(bad));
+ }
+ const {collectionStatus,asOf,detail}=projectUpdateLedger(new Map(),{knownAt:r.completedAt,dailyLog:[...log,r]}).find(x=>x.id==='vix');
+ assert.equal(collectionStatus,'이용조건 보류');assert.equal(asOf,null);assert.match(detail,/온라인 개인 연구 승인/);
 });

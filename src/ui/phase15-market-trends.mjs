@@ -38,9 +38,9 @@ function holdSourceDetails(item,expanded){
  const details=el('details','phase15-detail');details.dataset.detailKey='hold-source';details.open=expanded.has('hold-source');
  details.append(el('summary','','출처·보류 근거 직접 확인'),el('p','muted','검토일 '+review.checkedOn+(item.private&&item.rows?.length?' · 개별 보도값 보관 · 자동수집 보류':' · InvestLab 미수집 · 트래커 값/기준일 미대조')),el('p','muted','원천 후보: '+review.candidate),el('p','muted','정의: '+review.definition),el('p','muted','이용조건·범위: '+review.rights));
  // Human navigation only; never initiate a request or use a candidate as a data feed.
- // VIX remains strictly offline: only its terms link, never a market-value or chart link.
- const links=item.id==='vix'?review.links.filter(url=>url==='https://www.cboe.com/terms/'):review.links;
- for(const url of links){const parsed=new URL(url);if(parsed.protocol!=='https:')continue;const a=el('a','muted',(item.id==='vix'?'이용조건':'원천·검토 근거')+' ('+parsed.hostname+')');a.href=url;a.target='_blank';a.rel='noopener noreferrer';const p=el('p');p.append(a);details.append(p);}
+ // VIX user scope expanded; rights remain on hold. Human source navigation only.
+ const links=review.links;
+ for(const url of links){const parsed=new URL(url);if(parsed.protocol!=='https:')continue;const a=el('a','muted','원천·검토 근거'+' ('+parsed.hostname+')');a.href=url;a.target='_blank';a.rel='noopener noreferrer';const p=el('p');p.append(a);details.append(p);}
  return details;
 }
 function chart(item,view,{interactive=true}={}){
@@ -97,7 +97,7 @@ function indicatorCard(item,expanded=new Set()){
  if(item.referenceHistory?.length){
   const history=el('details','phase15-reference-history');history.dataset.detailKey='references';history.open=expanded.has('references');history.append(el('summary','','참조선 설정·변경 이력'));
   for(const edition of item.referenceHistory.slice().reverse()){
-   history.append(el('p','muted',edition.recordedOn+' · '+edition.version+' · '+(edition.scope==='offline-reference-only'?'오프라인 연구 기준':'확정 설계 참고선')+' · '+edition.lines.map(r=>Number.isFinite(r.value)?r.label+' '+num(r.value)+' '+r.unit:r.label+' (동적 산출 방법)').join(' / ')));
+   history.append(el('p','muted',edition.recordedOn+' · '+edition.version+' · '+(edition.scope==='offline-reference-only'?'당시 오프라인 연구 기준':'확정 설계 참고선')+' · '+edition.lines.map(r=>Number.isFinite(r.value)?r.label+' '+num(r.value)+' '+r.unit:r.label+' (동적 산출 방법)').join(' / ')));
    const link=el('a','muted','설정 근거');link.href=edition.sourceUrl;link.target='_blank';link.rel='noopener noreferrer';history.append(link);
   }
   details.append(history);

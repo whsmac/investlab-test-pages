@@ -41,12 +41,12 @@ test('last success survives failed/delayed events, route mismatch/future do not 
  assert.equal(row.collectionStatus,'수집 지연');assert.equal(row.lastEventAt,'2026-12-25T01:00:00Z');assert.equal(row.lastSuccessAt,'2026-12-23T01:00:00Z');assert.equal(row.reasonCode,'LATE');assert.equal(row.readStatus,'보류');
  assert.equal(projectUpdateLedger(items,{knownAt,events}).find(r=>r.id==='m2').collectionStatus,'수집 기록 미확인');
 });
-test('conflicting same-timestamp states fail closed; offline cannot expose injected times or editions',()=>{
+test('conflicting same-timestamp states fail closed; rights-held VIX cannot expose injected times or editions',()=>{
  const items=adaptPhase1({today:now});items.set('vix',{...items.get('vix'),status:'정상',lastAsOf:'2026-12-25',version:'bad',collectedAt:'2026-12-25T00:00:00Z'});
  const events=[e('success','2026-12-23T01:00:00Z'),e('failed','2026-12-23T01:00:00Z','existing','ERROR'),{itemId:'vix',route:'x',status:'success',at:'2026-12-23T01:00:00Z'}];
  const rows=projectUpdateLedger(items,{knownAt,events,routes:new Map([['m2','existing'],['vix','x']])});
  const m=rows.find(r=>r.id==='m2');assert.equal(m.collectionStatus,'수집 기록 충돌');assert.equal(m.lastSuccessAt,null);
- const v=rows.find(r=>r.id==='vix');assert.equal(v.collectionStatus,'온라인 수집 제외');assert.equal(v.asOf,null);assert.equal(v.collectedAt,null);assert.equal(v.version,null);
+ const v=rows.find(r=>r.id==='vix');assert.equal(v.collectionStatus,'이용조건 보류');assert.equal(v.asOf,null);assert.equal(v.collectedAt,null);assert.equal(v.version,null);
 });
 
 test('monthly date precision preserved instead of invented observation day; publication date separate',()=>{

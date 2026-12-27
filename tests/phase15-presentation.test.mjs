@@ -48,9 +48,9 @@ test('flow cumulative calculation only exact disjoint covered period and explici
  assert.match(prepareIndicatorDisplay({...raw,rows:[{...rows[0]}, {...rows[1],start:'2026-12-03'}]},'1m').analysisNotes.at(-1),/확인 부족/);
  assert.match(prepareIndicatorDisplay({...raw,flowSpec:undefined},'1m').analysisNotes.at(-1),/확인 대기/);
 });
-test('offline-only VIX cannot leak online values, metadata or derived reference through display preparation',()=>{
+test('rights-held VIX cannot leak unapproved online values, metadata or derived reference through display preparation',()=>{
  const raw=item('vix',[{date:'2026-12-26',value:999}],{version:'injected',sourcePublishedOn:'2026-12-26',references:[{value:999,label:'injected'}]});
- const x=prepareIndicatorDisplay(raw,'1m');assert.equal(x.rows.length,0);assert.equal(x.version,null);assert.equal(x.lastAsOf,null);assert.deepEqual(x.references.map(r=>r.value),[20,30]);assert.match(x.detail,/오프라인/);
+ const x=prepareIndicatorDisplay(raw,'1m');assert.equal(x.rows.length,0);assert.equal(x.version,null);assert.equal(x.lastAsOf,null);assert.deepEqual(x.references.map(r=>r.value),[20,30]);assert.match(x.detail,/온라인 개인 연구 승인.*이용조건 확인 대기/);
 });
 
 test('parity progress register lists every 47+12 item once and never confuses source connection with final parity',async()=>{

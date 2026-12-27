@@ -56,8 +56,11 @@ test('whole 1.5 module initial/refresh/period interactions, exact read-only fixt
   assert.match(holdDetails('hy_spread').textContent,/InvestLab 미수집/);
   assert.match(holdDetails('hy_spread').textContent,/트래커 값\/기준일 미대조/);
   assert.equal(by(holdDetails('hy_spread'),n=>n.tag==='a'&&n.href.includes('fred.stlouisfed.org')).rel,'noopener noreferrer');
-  assert.equal(descendants(holdDetails('vix')).filter(n=>n.tag==='a').length,1);
-  assert.equal(by(holdDetails('vix'),n=>n.tag==='a').href,'https://www.cboe.com/terms/');
+  assert.equal(descendants(holdDetails('vix')).filter(n=>n.tag==='a').length,7);
+  assert.ok(by(holdDetails('vix'),n=>n.tag==='a'&&n.href==='https://www.cboe.com/terms/'));
+  assert.ok(by(holdDetails('vix'),n=>n.tag==='a'&&n.href==='https://finance.yahoo.com/quote/%5EVIX/'));
+  assert.match(holdDetails('vix').textContent,/Hansuk 12\/28 개인 연구 온라인 이용 승인/);
+  assert.equal(calls.length,0);
   assert.equal(holdDetails('on_rrp'),undefined);
   holdDetails('hy_spread').open=true;
   listeners.pageshow();

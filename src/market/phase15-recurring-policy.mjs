@@ -1,3 +1,4 @@
+import {VIX_HOLD_REASON} from './phase15-vix-policy.mjs';
 import {h41Due} from './phase15-h41-calendar.mjs';
 import {BOK_MEMORY_GROUP,BOK_MEMORY_SERIES,BOK_MEMORY_ALTERNATIVE} from './phase15-bok-memory-policy.mjs';
 import {Z1_FLOWS} from './phase15-z1-flow-policy.mjs';
@@ -40,7 +41,7 @@ const reasons={
  sofr:'NY Fed 일별 SOFR 정의 확인 · reference-rate 고지·DTCC 라이선스 기반 데이터 면책/면책보상 특수조건 개인 사용 범위 확인 대기',
  hy_spread:'ICE/FRED 자동수집·DB 저장 권리 미해결',
  margin_debt:'FINRA 자동수집·DB 저장 권리 미해결',
- vix:'Cboe 개인 비상업 오프라인 한정 · 웹 자동 수집/DB 저장 금지',
+ vix:VIX_HOLD_REASON,
  vxn:'Cboe 개인 비상업 오프라인 한정 · 웹 자동 수집/DB 저장 금지',
  institutional_buying:'트래커 현물 매수 추정 정의·원천 권리 미확인 · CFTC TFF 기존 별도 경로 대체 금지',
  cdx_ig:'CDX 투자등급 계약 지수 이용권 미확인',cdx_hy:'CDX 하이일드 계약 지수 이용권 미확인',

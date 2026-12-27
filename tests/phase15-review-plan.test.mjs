@@ -10,7 +10,7 @@ test('review worksheet strictly reconciles 59 official items and six acceptance 
  assert.deepEqual(plan.items.filter(x=>x.collectionHold).map(x=>x.id).sort(),[...PENDING_OFFICIAL_IDS].sort());
  assert.ok(plan.items.filter(x=>x.priority===1).every(x=>x.recordedState==='기존 공용 읽기'));
  assert.ok(plan.items.every((x,i)=>!i||x.priority>=plan.items[i-1].priority));
- assert.equal(plan.items.some(x=>x.id==='gold'),false);assert.equal(plan.items.find(x=>x.id==='vix').scope,'오프라인 연구 한정');
+ assert.equal(plan.items.some(x=>x.id==='gold'),false);assert.equal(plan.items.find(x=>x.id==='vix').scope,'개인 연구 온라인 승인 · 원천 이용조건 보류');
  for(const x of plan.items){
   assert.equal(x.recordedVerdict,ledger.split('\n').find(l=>l.startsWith('|')&&l.includes('(`'+x.id+'`)')).split('|').at(-2).trim());
   assert.deepEqual(x.checks.map(c=>c.id),CHECKS.map(c=>c.id));
@@ -111,7 +111,7 @@ test('all seventeen held items have reviewed source metadata, no activated sourc
  assert.deepEqual(Object.keys(HOLD_SOURCE_REVIEW).filter(id=>!['retail_buying','pension_buying','institutional_buying'].includes(id)).sort(),[...PENDING_OFFICIAL_IDS].sort());
  for(const id of PENDING_OFFICIAL_IDS){
   const x=p.items.find(x=>x.id===id),v=x.sourceReview;
-  assert.equal(v.status,'hold');assert.equal(v.checkedOn,'2026-12-27');
+  assert.equal(v.status,'hold');assert.equal(v.checkedOn,['nasdaq100_futures','hy_spread','vix','algo_buying','sox_forward_pe','sp500_growth_margin','nasdaq100_growth_margin'].includes(id)?'2026-12-28':'2026-12-27');
   assert.ok(v.candidate&&v.definition&&v.rights&&v.needed&&v.reason&&v.blockers.length&&v.links.length);
   assert.ok(v.links.every(x=>new URL(x).protocol==='https:'));
   assert.equal(collectionPlan(id).state,'hold');assert.equal(collectionPlan(id).route,null);

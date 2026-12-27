@@ -1,3 +1,4 @@
+import {VIX_HOLD_REASON} from './phase15-vix-policy.mjs';
 // Phase 1.5 inventory. Design: b576ad7; no provider connection here.
 // "candidate" is NOT a verified feed, permission, or observed publication schedule.
 import {officialHold} from "./phase15-collection-policy.mjs";
@@ -19,7 +20,7 @@ const idx=(symbol)=>reuse('market-indices',symbol,'Yahoo Finance 지수 종가 (
 const fx=reuse('portfolio-fx','USDKRW','Federal Reserve H.10 / Yahoo Finance 보조','https://www.federalreserve.gov/releases/h10/');
 const held=(candidate,reason='공동 사용 이용조건·수집 범위 및 원천 판본 확인 전')=>({candidate,reason});
 const official=(candidate)=>held(candidate,'기존 저장 범위·정확한 시리즈·공표 주기 확인 전; 승인 범위 밖 수집 금지');
-const offline=held('Cboe','개인·비상업·오프라인 연구 한정 — 웹 값·차트·수집 제외');
+const vixHeld=held('Yahoo Finance ^VIX / Cboe / 기존 FRED VIXCLS',VIX_HOLD_REASON);
 const hy=held('ICE/FRED','기존 권리 확인 결과 자동수집·DB 저장 불가; 별도 허용 근거 필요');
 const finra=held('FINRA','기존 권리 확인 결과 자동수집·DB 저장 불가; 별도 허용 근거 필요');
 const D='일간',W='주간',M='월간',Q='분기',I='비정기',U='확인 필요';
@@ -53,7 +54,7 @@ export const INDICATORS=Object.freeze([
  row('risk','hy_spread','하이일드 스프레드','rate','%',D,hy,{referencePending:true}),
  row('risk','cdx_ig','CDX 투자등급','spread_bp','bp',U,held('지수 제공처·계약 단위 확인'),{referencePending:true}),
  row('risk','cdx_hy','CDX 하이일드','spread_bp','단위 확인 필요',U,held('지수 제공처·가격/스프레드 정의 확인'),{referencePending:true}),
- row('risk','vix','VIX','points','포인트',D,offline,{interpretation:'위험선은 참고 기준; 온라인 수치는 표시하지 않음'}),
+ row('risk','vix','VIX','points','포인트',D,vixHeld,{interpretation:'위험선은 참고 기준; 이용조건 확인 전 온라인 관측값 표시 보류'}),
  row('risk','cnn_fear_greed','CNN 공포·탐욕 지수','points','포인트',D,held('CNN')),
  row('risk','fear_greed','가상자산 공포·탐욕 (Alternative.me 대안)','points','포인트',D,held('Alternative.me 비트코인 심리지수','본인 보관 읽기·트래커 공급자 대조 대기'),{alternativeDefinition:'Alternative.me 비트코인 심리지수 · Muse 확인: 트래커 공급자 동일 · 값/기준일 미대조'}),
  row('flows','margin_debt','FINRA 신용잔고','balance','금액',M,finra,{referencePending:true}),

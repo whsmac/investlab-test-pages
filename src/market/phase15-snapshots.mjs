@@ -15,7 +15,7 @@ function validValue(kind,v){
 }
 export function validateSnapshot(row,canonicalRouteById,{asOfNow=new Date(),schema=null,approvedReports}={}){
  const id=row?.itemId,def=byId.get(id);
- if(!def||id==='vix'||id==='vxn')throw Error('미등록 또는 오프라인 한정 항목');
+ if(!def||id==='vix'||id==='vxn')throw Error('미등록 또는 이용조건·범위 보류 항목');
  const allowed=canonicalRouteById.get(id);
  if(!allowed||row.route!==allowed)throw Error('허용된 단일 경로 없음 또는 불일치');
  if(!validValue(kindOf(id),row.value)||!text(row.unit)||row.unit!==(schema?.unit??def.unit)||!validDay(row.asOf)||!utc(row.collectedAt)||!text(row.source)||!safeUrl(row.sourceUrl)||typeof row.estimated!=='boolean'||!text(row.method)||!text(row.version))throw Error('관측값/필수 출처·판본·시각 필드 오류');

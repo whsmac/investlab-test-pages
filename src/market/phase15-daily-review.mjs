@@ -1,3 +1,4 @@
+import {VIX_SCOPE_REVIEW_ON} from './phase15-vix-policy.mjs';
 import {BOK_MEMORY_SOURCE} from './phase15-bok-memory-policy.mjs';
 import {INDICATORS} from './phase15-registry.mjs';
 import {collectionPlan} from './phase15-recurring-policy.mjs';
@@ -15,7 +16,7 @@ const utc=s=>typeof s==='string'&&/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,3})?
 const kst=s=>new Date(Date.parse(s)+9*3600000).toISOString().slice(0,10);
 const date=(d,day)=>typeof d==='string'&&(validDay(d)||/^\d{4}-(0[1-9]|1[0-2])$/.test(d))&&d<=day.slice(0,d.length);
 const url=s=>{try{const u=new URL(s);return typeof s==='string'&&s.length<=800&&u.protocol==='https:'&&!u.username&&!u.password&&(!u.hash||s===BOK_MEMORY_SOURCE)&&!/[<>\s]/.test(s)&&!Array.from(u.searchParams.keys()).some(k=>/token|api.?key|secret|auth|session|password|signature|credential|^key$|^sig$/i.test(k));}catch{return false;}};
-export function dailyReviewWorklist(){return INDICATORS.filter(d=>d.group!=='supplement'&&d.id!=='gold').map(d=>{const p=collectionPlan(d.id);return Object.freeze({id:d.id,label:d.label,mode:['vix','vxn'].includes(d.id)?'offline':p.state==='hold'?'web-review':p.state,route:p.route});});}
+export function dailyReviewWorklist(){return INDICATORS.filter(d=>d.group!=='supplement'&&d.id!=='gold').map(d=>{const p=collectionPlan(d.id);return Object.freeze({id:d.id,label:d.label,mode:d.id==='vxn'?'offline':p.state==='hold'?'web-review':p.state,route:p.route});});}
 // V1 historical mode snapshot: only the two 2026-12-27 B66/B67 records used this shape.
 // A future source authorization must never invalidate a historical hold or reinterpret its result.
 const legacyGroups=Object.freeze({
@@ -30,7 +31,8 @@ const receipts=[...OFFICIAL_GAP_KEYS,...RECURRING_RECEIPTS,...CURATED_REPORT_REC
 const noEvidence=new Set(['offline-only','not-checked']);
 export const DAILY_ATTENTION_OUTCOMES=Object.freeze(['failed','rights-hold','definition-hold','no-report','not-checked']);
 const fields=['id','outcome','observedOn','sourceUrl','receiptKey'];
-const validMode=(id,mode,route)=>['vix','vxn'].includes(id)?mode==='offline'&&route===null:
+const validMode=(id,mode,route,checkedOn)=>id==='vxn'?mode==='offline'&&route===null:
+ id==='vix'?route===null&&mode===(checkedOn<VIX_SCOPE_REVIEW_ON?'offline':'web-review'):
  (['reuse','recurring'].includes(mode)&&typeof route==='string'&&/^[a-z0-9][a-z0-9-]{0,79}$/.test(route))||(mode==='web-review'&&route===null);
 export function validateDailyRun(run,{manifest=receipts}={}){
  const v2=run?.schemaVersion===2,work=dailyReviewWorklist(),ids=new Set(work.map(x=>x.id));
@@ -39,7 +41,9 @@ export function validateDailyRun(run,{manifest=receipts}={}){
  for(const e of run.items){
   check(exact(e,v2?[...fields,'mode','route']:fields)&&ids.has(e.id)&&Object.hasOwn(DAILY_OUTCOMES,e.outcome)&&(e.observedOn===null||date(e.observedOn,run.checkedOn))&&(e.sourceUrl===null||url(e.sourceUrl)));
   const w=v2?e:legacyModes.get(e.id),o=e.outcome;
-  check(validMode(e.id,w.mode,w.route)&&(w.mode==='offline'?o==='offline-only':o!=='offline-only'));
+  check(validMode(e.id,w.mode,w.route,run.checkedOn)&&(w.mode==='offline'?o==='offline-only':o!=='offline-only'));
+  // A rights review is not a source route. Historical offline records remain unchanged.
+  if(e.id==='vix'&&w.mode==='web-review')check(['rights-hold','definition-hold','failed','not-checked'].includes(o));
   if(noEvidence.has(o)){check(e.observedOn===null&&e.sourceUrl===null&&e.receiptKey===null);continue;}
   if(o==='new-observation'){
    const m=manifest.filter(r=>r.id===e.id&&r.key===e.receiptKey);
