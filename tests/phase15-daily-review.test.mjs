@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {dailyReviewWorklist,validateDailyRun,dailyReviewView} from '../src/market/phase15-daily-review.mjs';
+import {dailyReviewWorklist,validateDailyRun,prepareDailyRun,dailyReviewView,dailyReviewHistory} from '../src/market/phase15-daily-review.mjs';
 import {DAILY_REVIEW_LOG} from '../src/market/phase15-daily-review-events.mjs';
-import {projectUpdateLedger} from '../src/market/phase15-update-ledger.mjs';
+import {projectUpdateLedger,filterUpdateLedger} from '../src/market/phase15-update-ledger.mjs';
 import {CURATED_REPORT_RECEIPTS} from '../src/market/phase15-curated-report-receipts.mjs';
 import {curatedEditions,curatedReport,validCuratedRow} from '../src/market/phase15-curated-report-policy.mjs';
 test('daily exact 47 tracker ids: no redundant gold/reuse, 22 web-review, VIX offline',()=>{
@@ -40,4 +40,40 @@ test('12/27 followup preserves initial run, records 46 actual online outcomes an
  const log=DAILY_REVIEW_LOG.slice(0,2),v=dailyReviewView({knownAt:'2026-12-28T00:00:00Z',log});
  assert.equal(log.length,2);assert.equal(v.checked,46);assert.equal(v.offline,1);assert.equal(v.items.get('m2').outcome,'not-due');assert.equal(v.items.get('fed_assets').outcome,'failed');assert.equal(v.items.get('margin_debt').outcome,'rights-hold');assert.equal(v.items.get('vix').outcome,'offline-only');
  assert.equal(v.items.get('fed_target_range').observedOn,'2026-12-10');assert.equal(v.items.get('cnn_fear_greed').observedOn,null);
+});
+test('V2 actual third edition preserves V1 rights hold and exposes new SOX receipt on selection only',()=>{
+ const history=dailyReviewHistory({knownAt:at,log:DAILY_REVIEW_LOG.slice(0,3)});
+ assert.equal(history.length,3);assert.equal(history[0].counts['new-observation'],19);assert.equal(history[0].counts['rights-hold'],8);
+ assert.equal(history[0].items.get('sox').observedOn,'2026-12-24');assert.equal(history[0].items.get('sox').mode,'web-review');
+ assert.equal(history[1].items.get('sox').outcome,'rights-hold');assert.equal(history[1].items.get('sox').observedOn,null);
+ const old=dailyReviewView({knownAt:at,log:DAILY_REVIEW_LOG.slice(0,3),completedAt:history[1].completedAt});
+ assert.equal(old.items.get('sox').outcome,'rights-hold');assert.equal(old.attention,21);
+ assert.equal(dailyReviewView({knownAt:'2026-12-26T00:00:00Z',completedAt:history[0].completedAt}).items.size,0);
+ assert.equal(dailyReviewView({knownAt:at,log:DAILY_REVIEW_LOG.slice(0,3)}).attention,20);
+ const rows=projectUpdateLedger(new Map(),{knownAt:at,dailyLog:DAILY_REVIEW_LOG.slice(0,3)});
+ assert.equal(filterUpdateLedger(rows,{filter:'daily-attention'}).matched.length,20);
+ assert.ok(!filterUpdateLedger(rows,{filter:'daily-attention'}).matched.some(r=>['sox','gold','vix'].includes(r.id)));
+});
+test('historical route snapshot survives future route promotion; invalid current snapshot rejected',()=>{
+ const original=DAILY_REVIEW_LOG[1],draft=structuredClone(original);
+ // Simulate next day with a previously held route now approved. No actual source or real values used.
+ draft.checkedOn='2026-12-28';draft.completedAt='2026-12-28T00:01:00Z';
+ for(const e of draft.items)if(e.outcome==='new-observation'){e.outcome='unchanged';e.receiptKey=null;}
+ const modes=dailyReviewWorklist().map(w=>w.id==='sox'?{...w,mode:'recurring',route:'future-reviewed-sox'}:w);
+ assert.throws(()=>prepareDailyRun(draft,{worklist:modes})); // previous rights hold cannot be claimed under current newly approved route
+ Object.assign(draft.items.find(e=>e.id==='sox'),{outcome:'unchanged',observedOn:'2026-12-24',sourceUrl:'https://example.com/fixture'});
+ const v2=prepareDailyRun(draft,{worklist:modes});
+ assert.equal(v2.schemaVersion,2);assert.equal(v2.items.find(e=>e.id==='sox').route,'future-reviewed-sox');
+ assert.throws(()=>prepareDailyRun(v2)); // writer cannot supply a made-up route
+ const history=dailyReviewHistory({knownAt:'2026-12-28T01:00:00Z',log:[original,v2]});
+ assert.equal(history[0].items.get('sox').mode,'recurring');assert.equal(history[1].items.get('sox').mode,'web-review');
+ assert.equal(history[1].items.get('sox').outcome,'rights-hold');
+ assert.throws(()=>validateDailyRun(draft)); // unsnapshotted future record cannot enter historical log
+});
+test('invalid daily log fails closed without losing independent market row projection',()=>{
+ const bad=structuredClone(DAILY_REVIEW_LOG[0]);bad.items[0].sourceUrl='https://example.com/?signature=private';
+ assert.throws(()=>dailyReviewHistory({knownAt:at,log:[bad]}));
+ const rows=projectUpdateLedger(new Map(),{knownAt:at,dailyLog:[bad]});
+ assert.equal(rows.length,60);assert.equal(rows.find(r=>r.id==='dow').dailyReview,null);
+ assert.throws(()=>validateDailyRun({...DAILY_REVIEW_LOG[0],completedAt:'2026-12-27T24:00:00Z'}));
 });

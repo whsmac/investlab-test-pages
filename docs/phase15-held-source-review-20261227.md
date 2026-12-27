@@ -89,3 +89,9 @@ Farside [원표](https://farside.co.uk/BTC/) 12/24 미국 현물 BTC ETF 일별 
 
 ### B66 (2026-12-27) · 보도 사실 및 일일 확인
 다우/Nasdaq Composite [CBC뉴스](https://cbci.co.kr/news/articleView.html?idxno=639181) 12/25 기사, 12/24 미국 종가 개별 사실 개인 저장 및 exact readback 각각 1. [서비스약관](https://cbci.co.kr/com/service.html) 원문/표/자동·일괄 재이용 허용으로 확대하지 않음. 공식 지수 시계열 권리 보류 유지. [SOX 공식 페이지](https://indexes.nasdaq.com/Index/History/SOX) 12/24 종가 기준일 확인, 공식 Nasdaq 데이터 entitlement·역사 DB 이용조건 및 독립 보도 미확보로 실제 저장 0. 23개 정기 원천 보류 중 개별 보도값 5종/미수집 18개. 웹 후보 22종 매일 실제 발견/확인 결과 기록하며, 독립 단일 공개 사실에 한해 기존 개인 연구 경로를 통해 append. 제한 있는 원표/웹사이트 대량 수집 및 간접 우회 금지. VIX는 온라인 확인 대상에서 제외. 초기 수동 기록에는 B64~66의 실제 같은 날 저장/권리·정의 근거만 반영, 미수집과 미점검을 구분.
+
+### B68 추가 원천 판정 (2026-12-27)
+- SOX: [마켓타임스 12/25 독립 시장 마감 보도](https://markettimes.co.kr/2026/12/25/뉴욕증시-마감-12월-24일-미중-무역휴전에도-ai칩-규제-강/)의 12/24 PHLX SOX 가격지수 종가 개별 공개 사실. [§7 이용조건](https://www.markettimes.co.kr/terms-of-service/) 영리·제3자 제공 및 전재 제한. 개인 연구에 단일 값/출처/기준일만 append/readback 성공, Nasdaq 공식 시계열 정기수집 보류 유지. 미수집 18→17.
+- NQ 12/24 3월물 last trade 인용 후보는 Yahoo quote table 전재 및 delayed quote/roll 문제로 실제 settlement와 불일치. 기존 AlgoIndex·CME 조건 유지. FINRA [The Margin Report](https://themarginreport.com/)의 월별 FINRA 표 재구성, AI 보조 보도는 독립 신규 관측이 아님; FINRA 및 VettaFi 기존 제한을 간접 우회하지 않음.
+- S&P 500 [StreetStats market valuation](https://streetstats.finance/valuation/market) NTM bottom-up 12/24 후보 존재, [약관](https://streetstats.finance/tos) 및 기초 추정 데이터 권리·정확한 산식이 확인되지 않아 대안 후보만. 연준 FSR LSEG 원천 제한 그대로. CNN 동일 날짜 종가 적합 보도 추가 미발견.
+- DRAM/NAND: 한국경제 12/24 기사 spot DDR5 16Gb 12/22, NAND 512Gb 12/21 서로 날짜/규격 상이; [한국경제](https://www.hankyung.com/) 콘텐츠 이용안내는 개인/기업 앱·사이트·인트라넷 등 정보 제공 이용에 허락 요구. VLSI Korea 12/24 보도 역시 TrendForce 주간 자료 인용으로 명시 제한 원표를 재구성하지 않음. 해당 수치 신규 저장 없음. 23 정기 원천 보류(6 단일 보도값, 17 미수집).

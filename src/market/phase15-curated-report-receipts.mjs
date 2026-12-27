@@ -99,5 +99,25 @@ export const CURATED_REPORT_RECEIPTS=Object.freeze([
     "curatedReport": true,
     "retrievedOn": "2026-12-27",
     "releaseId": "2026-12-24"
+  },
+  {
+    "id": "sox",
+    "key": "phase15_report_sox_primary_20261227_ac8a393782def9ed",
+    "series": "MARKETTIMES_PHLX_SOX_CLOSE_REPORTED",
+    "variant": "primary",
+    "count": 1,
+    "missing": 0,
+    "first": "2026-12-24",
+    "last": "2026-12-24",
+    "sha": "ac8a393782def9ede1b27e28d8ba15d30653cbb1f7e719a6436ea72cfcd5f93f",
+    "rowsSha": "ac8a393782def9ede1b27e28d8ba15d30653cbb1f7e719a6436ea72cfcd5f93f",
+    "url": "https://markettimes.co.kr/2026/12/25/%EB%89%B4%EC%9A%95%EC%A6%9D%EC%8B%9C-%EB%A7%88%EA%B0%90-12%EC%9B%94-24%EC%9D%BC-%EB%AF%B8%EC%A4%91-%EB%AC%B4%EC%97%AD%ED%9C%B4%EC%A0%84%EC%97%90%EB%8F%84-ai%EC%B9%A9-%EA%B7%9C%EC%A0%9C-%EA%B0%95/",
+    "publishedOn": "2026-12-25",
+    "collectedAt": "2026-12-27T12:23:29.858Z",
+    "hashKind": "normalized-selected-rows",
+    "recurring": false,
+    "curatedReport": true,
+    "retrievedOn": "2026-12-27",
+    "releaseId": "2026-12-24"
   }
 ]);

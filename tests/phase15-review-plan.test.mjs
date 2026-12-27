@@ -73,14 +73,14 @@ test('existing identity metadata for four other personal series retains Treasury
 });
 test('Hansuk execution holds are explicit and separate from earlier evidence, approval, and unperformed acceptance',()=>{
  const p=reviewPlan(ledger,{publishedSmoke:actual,m2Storage:storage,includeEarlierPrivateStorage:true});
- assert.equal(p.officialCollectionHold,23);assert.equal(p.personalAccountVerificationHold,26);assert.equal(p.realEnvironmentVerificationHold,59);
+ assert.equal(p.officialCollectionHold,23);assert.equal(p.personalAccountVerificationHold,27);assert.equal(p.realEnvironmentVerificationHold,59);
  const held=id=>p.items.filter(x=>x.executionHolds.some(h=>h.id===id)).map(x=>x.id).sort();
  assert.deepEqual(held('official_collection'),[...PENDING_OFFICIAL_IDS].sort());
- assert.deepEqual(held('personal_account'),['bank_reserves','btc','btc_etf','cpi_core','cpi_headline','dow','fear_greed','fed_assets','fed_briefing','fed_target_range','fed_treasuries','gpu_price','hbm_price','m2','nasdaq','nasdaq100_forward_pe','on_rrp','pce_core','pce_headline','ppi_core','ppi_headline','sofr','srf','tga','us2y','watchlist']);
+ assert.deepEqual(held('personal_account'),['bank_reserves','btc','btc_etf','cpi_core','cpi_headline','dow','fear_greed','fed_assets','fed_briefing','fed_target_range','fed_treasuries','gpu_price','hbm_price','m2','nasdaq','nasdaq100_forward_pe','on_rrp','pce_core','pce_headline','ppi_core','ppi_headline','sofr','sox','srf','tga','us2y','watchlist']);
  assert.equal(held('real_environment').length,59);
  assert.ok(p.items.every(x=>x.executionHolds.every(h=>['보류','추가 수집 보류'].includes(h.state))&&x.sideBySide.review==='미실시'&&x.checks.every(c=>c.review==='실대조 미실시')));
  assert.equal(p.existingPublishedPrechecks,8);assert.equal(p.existingPrivateStoragePrechecks,5);
- const md=markdownPlan(p);assert.match(md,/공식 신규 수집 23개 추가 수집 보류/);assert.match(md,/실제 개인 계정 26개/);assert.match(md,/보류 · 실대조 미실시/);
+ const md=markdownPlan(p);assert.match(md,/공식 신규 수집 23개 추가 수집 보류/);assert.match(md,/실제 개인 계정 27개/);assert.match(md,/보류 · 실대조 미실시/);
 });
 
 test('one-time 9 item storage receipts stay separate from old evidence and formal acceptance',()=>{
@@ -129,7 +129,7 @@ test('device/account readiness checklist provides blank future evidence, not a l
  const p=reviewPlan(ledger);assert.equal(p.preflight.length,12);
  assert.equal(new Set(p.preflight.map(x=>x.id)).size,12);
  for(const x of p.preflight){assert.equal(x.state,'보류 · 실검증 미실시');assert.equal(x.result,null);assert.equal(x.evidence,null);}
- assert.equal(p.personalAccountVerificationHold,26);assert.equal(p.realEnvironmentVerificationHold,59);assert.equal(p.comparisonFields,354);
+ assert.equal(p.personalAccountVerificationHold,27);assert.equal(p.realEnvironmentVerificationHold,59);assert.equal(p.comparisonFields,354);
  assert.match(markdownPlan(p),/실제 사용환경·계정 준비 체크/);assert.match(markdownPlan(p),/로그아웃·계정 변경/);
 });
 test('four issuer holdings candidates are separate from twenty-three indicator collection holds and never activated',()=>{

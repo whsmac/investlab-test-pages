@@ -1,3 +1,4 @@
+import {DAILY_REVIEW_LOG} from '../src/market/phase15-daily-review-events.mjs';
 import {CURATED_REPORT_RECEIPTS} from '../src/market/phase15-curated-report-receipts.mjs';
 // Full page module integration with synthetic DOM and intercepted fixture fetch only.
 // Not browser rendering, live data, auth/RLS verification, or deployment.
@@ -74,6 +75,13 @@ test('whole 1.5 module initial/refresh/period interactions, exact read-only fixt
   search.value='VIX';search.oninput();assert.equal(list.children.length,1);assert.equal(list.children[0].dataset.itemId,'vix');
   filter.value='all';filter.onchange();assert.equal(list.children.length,1);assert.equal(list.children[0].dataset.itemId,'vix');
   search.value='';search.oninput();assert.equal(list.children.length,60);assert.equal(calls.length,5);
+  const dailySelect=document.getElementById('phase15DailyRun'),dailyStatus=document.getElementById('phase15DailyStatus');
+  assert.ok(dailySelect.children.length>=4);dailySelect.value=DAILY_REVIEW_LOG[1].completedAt;dailySelect.onchange();
+  assert.match(dailyStatus.textContent,/읽기\/관측값은 현재 기준/);assert.match(by(list,n=>n.dataset.itemId==='sox').textContent,/웹 보도 확인 · 이용조건 보류/);
+  dailySelect.value=DAILY_REVIEW_LOG[2].completedAt;dailySelect.onchange();
+  assert.match(by(list,n=>n.dataset.itemId==='sox').textContent,/신규\/정정\/보강 관측 저장 확인/);
+  assert.match(dailyStatus.textContent,/저장 확인 19/);filter.value='daily-attention';filter.onchange();assert.equal(list.children.length,20);
+  assert.ok(!list.children.some(n=>n.dataset.itemId==='sox'));assert.equal(calls.length,5);filter.value='all';filter.onchange();dailySelect.value='';dailySelect.onchange();
 
   assert.equal(descendants(document.getElementById('sectorComparison')).filter(n=>cls(n,'phase15-sector-compare-row')).length,11);
   for(const id of ['spy','qqq','dia','soxx'])assert.match(document.getElementById('heatmap_'+id).textContent,/과거 구성 판본/);

@@ -1,4 +1,4 @@
-import {dailyReviewView} from '../market/phase15-daily-review.mjs';
+import {dailyReviewHistory} from '../market/phase15-daily-review.mjs';
 import {collectionPlan} from '../market/phase15-recurring-policy.mjs';
 import {holdSourceReview} from '../market/phase15-hold-source-review.mjs';
 import {GROUPS, PERIODS, SECTIONS} from '../market/phase15-registry.mjs';
@@ -157,10 +157,30 @@ function renderSectors(items){
   box.append(region);root.append(box);
  }
 }
-let updateRows=[];
+let updateRows=[],dailyHistory=[],selectedDailyRun='',dailyHistoryInvalid=false;
+const selectedDailyView=()=>selectedDailyRun?dailyHistory.find(r=>r.completedAt===selectedDailyRun)||null:dailyHistory[0]||null;
+function dailyRunLabel(r){
+ const kst=new Date(Date.parse(r.completedAt)+9*3600000).toISOString().slice(0,16).replace('T',' ');
+ return kst+' KST · 점검 '+r.checked+'/'+r.total;
+}
+function renderDailyRunOptions(){
+ const select=$('phase15DailyRun');select.replaceChildren();
+ const latest=el('option','','최신 일일 점검');latest.value='';select.append(latest);
+ for(const r of dailyHistory){const option=el('option','',dailyRunLabel(r));option.value=r.completedAt;select.append(option);}
+ if(selectedDailyRun&&!dailyHistory.some(r=>r.completedAt===selectedDailyRun))selectedDailyRun='';
+ select.value=selectedDailyRun;
+}
+function showDailyStatus(d){
+ const status=$('phase15DailyStatus');
+ if(!d){status.textContent=(dailyHistoryInvalid?'일일 점검 판본 검증 실패 · 점검 이력 표시 보류':'일일 점검 실행 근거 미확인')+' · 아래 읽기 상태는 현재 기준';return;}
+ status.textContent=(d.stale?'이전 날짜 · ':selectedDailyRun?'선택 보존판 · ':'최신 점검 · ')+dailyRunLabel(d)+' · 저장 확인 '+d.counts['new-observation']+' · 실패 '+d.counts.failed+' · 권리/정의 보류 '+(d.counts['rights-hold']+d.counts['definition-hold'])+' · 적합 보도 없음 '+d.counts['no-report']+' · 미점검 '+d.counts['not-checked']+' · 온라인 제외 '+d.offline+' · 읽기/관측값은 현재 기준';
+}
+const dailyModeLabels={reuse:'기존 경로',recurring:'정기 경로','web-review':'웹 보도 확인',offline:'온라인 제외'};
 function drawUpdateList(){
  const list=$('phase15Updates');list.replaceChildren();
- const {total,matched}=filterUpdateLedger(updateRows,{filter:$('phase15UpdateFilter').value||'all',query:$('phase15UpdateSearch').value||''});
+ const daily=selectedDailyView();showDailyStatus(daily);
+ const selectedRows=updateRows.map(r=>r.category==='indicator'&&r.id!=='gold'?{...r,dailyReview:daily?.items.get(r.id)||null}:r);
+ const {total,matched}=filterUpdateLedger(selectedRows,{filter:$('phase15UpdateFilter').value||'all',query:$('phase15UpdateSearch').value||''});
  $('phase15UpdateCount').textContent='표시 '+matched.length+' / 전체 '+total+'개';
  if(!matched.length){list.append(el('li','muted','조건에 맞는 항목이 없습니다.'));return;}
  for(const row of matched){
@@ -171,7 +191,7 @@ function drawUpdateList(){
    el('div','muted',row.collectionStatus+' · 마지막 성공 '+(row.lastSuccessAt||'미확인')+' · 수집시각 '+(row.collectedAt||'미확인')+' · 판본 '+(row.version||'미확인')));
   if(row.category==='indicator'&&row.id!=='gold'){
    const d=row.dailyReview;
-   const meta=el('div','muted',d?'일일 점검 '+d.checkedOn+' · '+d.label+(d.observedOn?' · 관측 '+d.observedOn:''):'일일 점검 실행 근거 미확인');
+   const meta=el('div','muted',d?'일일 점검 '+d.checkedOn+' · '+dailyModeLabels[d.mode]+' · '+d.label+(d.observedOn?' · 관측 '+d.observedOn:''):dailyHistoryInvalid?'일일 점검 판본 검증 실패':'일일 점검 실행 근거 미확인');
    if(d?.sourceUrl){const link=el('a','','점검 출처');link.href=d.sourceUrl;link.target='_blank';link.rel='noopener noreferrer';meta.append(el('span','',' · '),link);}
    li.append(meta);
   }
@@ -185,14 +205,14 @@ function drawUpdateList(){
 function renderStatus(items,briefing,sectionViews){
  updateRows=projectUpdateLedger(items,{briefing,sectionViews});const counts={};
  for(const row of updateRows)counts[row.readStatus]=(counts[row.readStatus]||0)+1;
- const daily=dailyReviewView();
- $('marketStatus').textContent='지표 47개 + 보조 금 1개 + 화면 항목 12개 · '+Object.entries(counts).map(([k,v])=>k+' '+v+'개').join(' · ')+' · 읽기 상태와 수집 기록 별도 · '+(daily.checkedOn?'일일 점검 '+daily.checkedOn+' '+daily.checked+'/'+daily.total+'개 (온라인 제외 '+daily.offline+'개'+(daily.stale?' · 이전 일자':'')+')':'일일 점검 실행 근거 미확인');
+ try{dailyHistory=dailyReviewHistory();dailyHistoryInvalid=false;}catch{dailyHistory=[];dailyHistoryInvalid=true;}renderDailyRunOptions();const daily=dailyHistory[0];
+ $('marketStatus').textContent='지표 47개 + 보조 금 1개 + 화면 항목 12개 · '+Object.entries(counts).map(([k,v])=>k+' '+v+'개').join(' · ')+' · 읽기 상태와 수집 기록 별도 · '+(daily?.checkedOn?'일일 점검 '+daily.checkedOn+' '+daily.checked+'/'+daily.total+'개 (온라인 제외 '+daily.offline+'개'+(daily.stale?' · 이전 일자':'')+')':dailyHistoryInvalid?'일일 점검 판본 검증 실패':'일일 점검 실행 근거 미확인');
  drawUpdateList();
 }
 function initializeUpdateFilters(){
  const select=$('phase15UpdateFilter');
  for(const f of UPDATE_FILTERS){const option=el('option','',f.label);option.value=f.id;select.append(option);}
- select.value='all';select.onchange=drawUpdateList;$('phase15UpdateSearch').oninput=drawUpdateList;
+ select.value='all';select.onchange=drawUpdateList;$('phase15DailyRun').onchange=()=>{selectedDailyRun=$('phase15DailyRun').value;drawUpdateList();};$('phase15UpdateSearch').oninput=drawUpdateList;
 }
 function renderPeriods(){
  const root=$('indicatorPeriod');root.replaceChildren();

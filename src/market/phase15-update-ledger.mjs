@@ -1,4 +1,4 @@
-import {dailyReviewView} from './phase15-daily-review.mjs';
+import {dailyReviewView,DAILY_ATTENTION_OUTCOMES} from './phase15-daily-review.mjs';
 import {boardBriefCollectionView} from './phase15-board-briefing-status.mjs';
 // Read-only status projection. A read can succeed without a proven collection success.
 import {INDICATORS,SECTIONS} from './phase15-registry.mjs';
@@ -81,7 +81,8 @@ function sectionMetadata(id,view,knownAt){
 }
 export function projectUpdateLedger(items,{briefing=null,sectionViews=new Map(),events=[],routes=new Map(),knownAt=new Date().toISOString(),boardEvents=undefined,dailyLog=undefined}={}){
  if(!utc(knownAt)||!(routes instanceof Map)||!(sectionViews instanceof Map)||!Array.isArray(events))throw Error('상태 조회 기준 오류');
- const daily=dailyReviewView({knownAt,log:dailyLog}),options={events,routes,knownAt},rows=INDICATORS.map(def=>({...statusFor(def,items.get(def.id),options),dailyReview:def.id==='gold'?null:daily.items.get(def.id)||null}));
+ let daily=null;try{daily=dailyReviewView({knownAt,log:dailyLog});}catch{/* A damaged daily log cannot invalidate the independent market read. */}
+ const options={events,routes,knownAt},rows=INDICATORS.map(def=>({...statusFor(def,items.get(def.id),options),dailyReview:def.id==='gold'?null:daily?.items.get(def.id)||null}));
  for(const def of SECTIONS){
   const [readStatus,detail]=sectionDefaults[def.id];
   const summary=def.id==='market_summary'&&validDay(briefing?.current)&&briefing.current<=knownAt.slice(0,10);
@@ -95,14 +96,15 @@ export function projectUpdateLedger(items,{briefing=null,sectionViews=new Map(),
 // Local status navigation only; never mutate source rows or erase the unfiltered count.
 export const UPDATE_FILTERS=Object.freeze([
  {id:'all',label:'전체'},{id:'hold',label:'추가 수집 보류'},{id:'attention',label:'자료 확인 필요'},
- {id:'readable',label:'기준일 확인·조회 가능'},{id:'collection-issue',label:'수집 실패·지연·충돌'}
+ {id:'readable',label:'기준일 확인·조회 가능'},{id:'collection-issue',label:'수집 실패·지연·충돌'},
+ {id:'daily-attention',label:'일일 점검 보류·실패·미점검'}
 ].map(Object.freeze));
 const verifiedRead=r=>!!r.asOf&&['정상','보존 원문 조회','보존 자료 조회'].includes(r.readStatus);
 export function filterUpdateLedger(rows,{filter='all',query=''}={}){
  if(!Array.isArray(rows)||!UPDATE_FILTERS.some(f=>f.id===filter))throw Error('상태 필터 오류');
  const term=typeof query==='string'?query.trim().toLowerCase():'';
  const matched=rows.filter(r=>{
-  const selected=filter==='all'||filter==='hold'&&!!r.hold||filter==='attention'&&!verifiedRead(r)||filter==='readable'&&verifiedRead(r)||filter==='collection-issue'&&['수집 실패','수집 지연','수집 기록 충돌','정의 확인 보류','수집 성공 근거 미확인','일부 수집 확인'].includes(r.collectionStatus);
+  const selected=filter==='daily-attention'&&r.category==='indicator'&&r.id!=='gold'&&(!r.dailyReview||DAILY_ATTENTION_OUTCOMES.includes(r.dailyReview.outcome))||filter==='all'||filter==='hold'&&!!r.hold||filter==='attention'&&!verifiedRead(r)||filter==='readable'&&verifiedRead(r)||filter==='collection-issue'&&['수집 실패','수집 지연','수집 기록 충돌','정의 확인 보류','수집 성공 근거 미확인','일부 수집 확인'].includes(r.collectionStatus);
   return selected&&(!term||r.label.toLowerCase().includes(term)||r.id.toLowerCase().includes(term));
  });
  return {total:rows.length,matched};

@@ -10,20 +10,35 @@ export const DAILY_OUTCOMES=Object.freeze({
 });
 const check=x=>{if(!x)throw Error('일일 점검 근거 오류');};
 const exact=(o,keys)=>o&&typeof o==='object'&&Object.keys(o).length===keys.length&&keys.every(k=>Object.hasOwn(o,k));
-const utc=s=>typeof s==='string'&&/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,3})?Z$/.test(s)&&validDay(s.slice(0,10))&&Number.isFinite(Date.parse(s));
+const utc=s=>typeof s==='string'&&/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,3})?Z$/.test(s)&&validDay(s.slice(0,10))&&Number(s.slice(11,13))<24&&Number(s.slice(14,16))<60&&Number(s.slice(17,19))<60&&Number.isFinite(Date.parse(s));
 const kst=s=>new Date(Date.parse(s)+9*3600000).toISOString().slice(0,10);
 const date=(d,day)=>typeof d==='string'&&(validDay(d)||/^\d{4}-(0[1-9]|1[0-2])$/.test(d))&&d<=day.slice(0,d.length);
-const url=s=>{try{const u=new URL(s);return typeof s==='string'&&s.length<=800&&u.protocol==='https:'&&!u.username&&!u.password&&!u.hash&&!/[<>\s]/.test(s)&&!Array.from(u.searchParams.keys()).some(k=>/token|api.?key|secret|auth|session|password/i.test(k));}catch{return false;}};
+const url=s=>{try{const u=new URL(s);return typeof s==='string'&&s.length<=800&&u.protocol==='https:'&&!u.username&&!u.password&&!u.hash&&!/[<>\s]/.test(s)&&!Array.from(u.searchParams.keys()).some(k=>/token|api.?key|secret|auth|session|password|signature|credential|^key$|^sig$/i.test(k));}catch{return false;}};
 export function dailyReviewWorklist(){return INDICATORS.filter(d=>d.group!=='supplement'&&d.id!=='gold').map(d=>{const p=collectionPlan(d.id);return Object.freeze({id:d.id,label:d.label,mode:['vix','vxn'].includes(d.id)?'offline':p.state==='hold'?'web-review':p.state,route:p.route});});}
+// V1 historical mode snapshot: only the two 2026-12-27 B66/B67 records used this shape.
+// A future source authorization must never invalidate a historical hold or reinterpret its result.
+const legacyGroups=Object.freeze({
+ 'market-indices':['sp500','nasdaq100'],'market-trends':['us10y','wti'],'portfolio-fx':['usdkrw'],'existing-board-h6':['m2'],
+ 'nyfed-overnight-ops':['on_rrp','srf'],'nyfed-sofr':['sofr'],'h41':['fed_assets','fed_treasuries','bank_reserves','tga'],'fomc':['fed_target_range'],'treasury':['us2y'],
+ 'coinmetrics-btc':['btc'],'crypto-fng':['fear_greed'],'dollarliquidity-ndx-pe':['nasdaq100_forward_pe'],'cpi':['cpi_headline','cpi_core'],'ppi':['ppi_headline','ppi_core'],'pce':['pce_headline','pce_core'],
+});
+const legacyReuse=new Set(['market-indices','market-trends','portfolio-fx','existing-board-h6']);
+const legacyWeb=['nasdaq100_futures','dow','nasdaq','sox','hy_spread','cdx_ig','cdx_hy','cnn_fear_greed','margin_debt','retail_buying','algo_buying','pension_buying','institutional_buying','btc_etf','sp500_forward_pe','sox_forward_pe','sp500_growth_margin','nasdaq100_growth_margin','dram_price','nand_price','hbm_price','gpu_price'];
+const legacyModes=new Map([...Object.entries(legacyGroups).flatMap(([route,ids])=>ids.map(id=>[id,{mode:legacyReuse.has(route)?'reuse':'recurring',route}])),...legacyWeb.map(id=>[id,{mode:'web-review',route:null}]),['vix',{mode:'offline',route:null}]]);
 const receipts=[...OFFICIAL_GAP_KEYS,...RECURRING_RECEIPTS,...CURATED_REPORT_RECEIPTS];
 const noEvidence=new Set(['offline-only','not-checked']);
+export const DAILY_ATTENTION_OUTCOMES=Object.freeze(['failed','rights-hold','definition-hold','no-report','not-checked']);
+const fields=['id','outcome','observedOn','sourceUrl','receiptKey'];
+const validMode=(id,mode,route)=>['vix','vxn'].includes(id)?mode==='offline'&&route===null:
+ (['reuse','recurring'].includes(mode)&&typeof route==='string'&&/^[a-z0-9][a-z0-9-]{0,79}$/.test(route))||(mode==='web-review'&&route===null);
 export function validateDailyRun(run,{manifest=receipts}={}){
- const work=dailyReviewWorklist(),items=new Map(work.map(x=>[x.id,x]));
- check(exact(run,['checkedOn','completedAt','items'])&&validDay(run.checkedOn)&&utc(run.completedAt)&&kst(run.completedAt)===run.checkedOn&&Array.isArray(run.items)&&run.items.length===work.length&&new Set(run.items.map(x=>x?.id)).size===work.length);
+ const v2=run?.schemaVersion===2,work=dailyReviewWorklist(),ids=new Set(work.map(x=>x.id));
+ check(exact(run,v2?['schemaVersion','checkedOn','completedAt','items']:['checkedOn','completedAt','items'])&&validDay(run.checkedOn)&&utc(run.completedAt)&&kst(run.completedAt)===run.checkedOn&&Array.isArray(run.items)&&run.items.length===ids.size&&new Set(run.items.map(x=>x?.id)).size===ids.size);
+ if(!v2)check(run.checkedOn==='2026-12-27'&&legacyModes.size===ids.size&&[...ids].every(id=>legacyModes.has(id)));
  for(const e of run.items){
-  check(exact(e,['id','outcome','observedOn','sourceUrl','receiptKey'])&&items.has(e.id)&&Object.hasOwn(DAILY_OUTCOMES,e.outcome)&&(e.observedOn===null||date(e.observedOn,run.checkedOn))&&(e.sourceUrl===null||url(e.sourceUrl)));
-  const w=items.get(e.id),o=e.outcome;
-  check(w.mode==='offline'?o==='offline-only':o!=='offline-only');
+  check(exact(e,v2?[...fields,'mode','route']:fields)&&ids.has(e.id)&&Object.hasOwn(DAILY_OUTCOMES,e.outcome)&&(e.observedOn===null||date(e.observedOn,run.checkedOn))&&(e.sourceUrl===null||url(e.sourceUrl)));
+  const w=v2?e:legacyModes.get(e.id),o=e.outcome;
+  check(validMode(e.id,w.mode,w.route)&&(w.mode==='offline'?o==='offline-only':o!=='offline-only'));
   if(noEvidence.has(o)){check(e.observedOn===null&&e.sourceUrl===null&&e.receiptKey===null);continue;}
   if(o==='new-observation'){
    const m=manifest.filter(r=>r.id===e.id&&r.key===e.receiptKey);
@@ -38,11 +53,31 @@ export function validateDailyRun(run,{manifest=receipts}={}){
  }
  return run;
 }
-export function dailyReviewView({knownAt=new Date().toISOString(),log=DAILY_REVIEW_LOG,manifest=receipts}={}){
- check(utc(knownAt)&&Array.isArray(log));let latest=null,previous=null;
- for(const run of log){validateDailyRun(run,{manifest});check(!previous||Date.parse(run.completedAt)>Date.parse(previous));previous=run.completedAt;if(Date.parse(run.completedAt)<=Date.parse(knownAt))latest=run;}
- const total=dailyReviewWorklist().length;
- if(!latest)return {total,checked:0,checkedOn:null,completedAt:null,stale:false,items:new Map()};
- const checked=latest.items.filter(e=>!noEvidence.has(e.outcome)).length;
- return {total,checked,offline:latest.items.filter(e=>e.outcome==='offline-only').length,checkedOn:latest.checkedOn,completedAt:latest.completedAt,stale:latest.checkedOn!==kst(knownAt),items:new Map(latest.items.map(e=>[e.id,{...e,label:DAILY_OUTCOMES[e.outcome],checkedOn:latest.checkedOn}]))};
+// Accept raw runner input (original 5-field draft) and persist explicit mode/route at the time
+// of execution. A supplied snapshot must match the actual current worklist before publication.
+export function prepareDailyRun(draft,{manifest=receipts,worklist=dailyReviewWorklist()}={}){
+ const current=new Map(worklist.map(w=>[w.id,w])),v2=draft?.schemaVersion===2;
+ check(exact(draft,v2?['schemaVersion','checkedOn','completedAt','items']:['checkedOn','completedAt','items'])&&Array.isArray(draft.items)&&current.size===dailyReviewWorklist().length);
+ const items=draft.items.map(e=>{
+  check(exact(e,v2?[...fields,'mode','route']:fields)&&current.has(e.id));
+  const w=current.get(e.id);if(v2)check(e.mode===w.mode&&e.route===w.route);
+  return {...e,mode:w.mode,route:w.route};
+ });
+ return validateDailyRun({schemaVersion:2,checkedOn:draft.checkedOn,completedAt:draft.completedAt,items},{manifest});
+}
+function summary(run,at,total){
+ if(!run)return {total,checked:0,offline:0,counts:{},attention:0,checkedOn:null,completedAt:null,stale:false,items:new Map()};
+ const counts=Object.fromEntries(Object.keys(DAILY_OUTCOMES).map(o=>[o,0]));for(const e of run.items)counts[e.outcome]++;
+ const checked=total-counts['offline-only']-counts['not-checked'];
+ return {total,checked,offline:counts['offline-only'],counts,attention:DAILY_ATTENTION_OUTCOMES.reduce((n,o)=>n+counts[o],0),checkedOn:run.checkedOn,completedAt:run.completedAt,stale:run.checkedOn!==kst(at),items:new Map(run.items.map(e=>[e.id,{...e,...(run.schemaVersion===2?{}:legacyModes.get(e.id)),label:DAILY_OUTCOMES[e.outcome],checkedOn:run.checkedOn,completedAt:run.completedAt}]))};
+}
+export function dailyReviewHistory({knownAt=new Date().toISOString(),log=DAILY_REVIEW_LOG,manifest=receipts}={}){
+ check(utc(knownAt)&&Array.isArray(log));let previous=null;const total=dailyReviewWorklist().length,visible=[];
+ for(const run of log){validateDailyRun(run,{manifest});check(!previous||Date.parse(run.completedAt)>Date.parse(previous));previous=run.completedAt;if(Date.parse(run.completedAt)<=Date.parse(knownAt))visible.push(summary(run,knownAt,total));}
+ return visible.reverse();
+}
+export function dailyReviewView({knownAt=new Date().toISOString(),log=DAILY_REVIEW_LOG,manifest=receipts,completedAt=null}={}){
+ const history=dailyReviewHistory({knownAt,log,manifest});
+ if(completedAt!==null){check(utc(completedAt));return history.find(r=>r.completedAt===completedAt)||summary(null,knownAt,dailyReviewWorklist().length);}
+ return history[0]||summary(null,knownAt,dailyReviewWorklist().length);
 }
