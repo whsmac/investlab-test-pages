@@ -11,9 +11,9 @@ import {createHash} from 'node:crypto';
 const today=new Date(),collectedAt=today.toISOString(),retrievedOn=new Date(+today+9*3600000).toISOString().slice(0,10),hash='a'.repeat(64);
 const keys=(id,variant)=>[...ARCHIVE_KEYS.filter(x=>x.id===id),...OFFICIAL_GAP_KEYS.filter(x=>x.id===id&&x.variant===variant),...RECURRING_RECEIPTS.filter(x=>x.id===id&&x.variant===variant)].map(k=>[k.key,1,k.series,k.variant||null,hash]);
 const input=(id,variant,rows,url,publishedOn=null)=>({id,variant,rows,sourceUrl:url,sourcePublishedOn:publishedOn,releaseId:publishedOn||rows.at(-1)[0],collectedAt,retrievedOn,sourceSha256:hash,sourceHashKind:'original-response-bytes',rightsConfirmed:true,officialReportConfirmed:true,history:{protected:true,owner_token:hash,fingerprint:hash,keys:keys(id,variant),rows:[],item_id:id,variant,window_first:rows[0][0],window_last:rows.at(-1)[0],row_count:0,rows_fingerprint:hash}});
-test('all 47 tracker indicators classified once: 18 new routes, 6 reuse, 23 blocked; no VIX/FINRA/CFTC substitution',()=>{
+test('all 47 tracker indicators classified once: 19 new routes, 6 reuse, 22 blocked; no VIX/FINRA/CFTC substitution',()=>{
  const ids=INDICATORS.filter(i=>i.tracker).map(i=>i.id);
- assert.equal(ids.length,47);assert.equal(ids.filter(id=>collectionPlan(id).state==='recurring').length,18);assert.equal(ids.filter(id=>collectionPlan(id).state==='reuse').length,6);assert.equal(ids.filter(id=>collectionPlan(id).state==='hold').length,23);
+ assert.equal(ids.length,47);assert.equal(ids.filter(id=>collectionPlan(id).state==='recurring').length,19);assert.equal(ids.filter(id=>collectionPlan(id).state==='reuse').length,6);assert.equal(ids.filter(id=>collectionPlan(id).state==='hold').length,22);
  for(const id of ['vix','vxn','margin_debt','hy_spread','ppi_core','institutional_buying','on_rrp'])assert.throws(()=>assertRecurringRoute(id,'h41'));
  for(const [id,s] of Object.entries(OFFICIAL_RECURRING))assert.equal(assertRecurringRoute(id,s.group).route,s.group);
 });
@@ -259,4 +259,21 @@ test('CDX licensed prior history uses same private CAS/receipt and retains exist
   await assert.rejects(projectOfficialGap(id,[docs[0],{...docs[1],payload:{...docs[1].payload,unit:'price'}}],opts));
   assert.throws(()=>historySQL(id,'primary','2026-12-21',base.observation));
  }
+});
+
+test('Board Z.1 quarterly margin liabilities are estimated official alternative; exact quarters and revisions only',async()=>{
+ const {Z1_MARGIN_SOURCE,Z1_MARGIN_GROUP}=await import('../src/market/phase15-z1-margin-policy.mjs');
+ const {periodView}=await import('../src/market/phase15-model.mjs');
+ const rows=[['2025-12-31','100'],['2026-03-31','110'],['2026-06-30','120'],['2026-09-30','130']];
+ const p=input('margin_debt','primary',rows,Z1_MARGIN_SOURCE,'2026-12-10');
+ const plan=prepareRecurring(p);assert.equal(plan.receipt.count,4);
+ const payload=JSON.parse(Buffer.from(plan.insertSQL.match(/convert_from\(decode\('([^']+)'/)[1],'base64').toString());
+ const doc={user_id:'fixture',module:'research_reference',document_key:plan.receipt.key,revision:1,payload};
+ const result=await projectOfficialGap('margin_debt',[doc],{ownerId:'fixture',today:new Date(Date.now()+1000),manifest:[plan.receipt]});
+ assert.equal(result.cadence,'분기');assert.equal(result.unit,'USD 백만');assert.equal(result.estimated,true);assert.equal(result.archiveCoverage.complete,false);
+ assert.equal(periodView(result,result.rows,'6m').baseline,'2026-03-31');assert.equal(periodView(result,result.rows,'1m').change,null);assert.equal(periodView(result,result.rows,'6m').change.value,20);
+ assert.equal(periodView(result,result.rows.filter(r=>r.date!=='2026-06-30'),'6m').change,null);
+ for(const patch of [{sourceUrl:'https://www.finra.org/'},{sourcePublishedOn:null},{sourceHashKind:'normalized-selected-rows'},{rows:[rows[0],rows[2]]},{rows:[['2026-09-29','130']]}])assert.throws(()=>prepareRecurring({...p,...patch}));
+ assert.deepEqual(dueGroups({now:'2027-03-11T22:30:00Z',z1PublicationDates:['2027-03-11'],lastSeen:{treasury:'2027-03-11',h41:'2027-03-11','crypto-fng':'2027-03-11',[Z1_MARGIN_GROUP]:'2026-12-10'}}),[Z1_MARGIN_GROUP]);
+ const invalid=structuredClone(doc);invalid.payload.estimated=false;await assert.rejects(projectOfficialGap('margin_debt',[invalid],{ownerId:'fixture',today:new Date(Date.now()+1000),manifest:[plan.receipt]}));
 });

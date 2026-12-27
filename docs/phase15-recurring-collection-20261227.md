@@ -162,3 +162,6 @@ irates.today/cds_series.json 602 날짜 키 및 metadata 3종 실제 구조, 각
 
 ### B75 · CDX 공개 이력 실제 보관
 12/27 브라우저에서 확인한 허용 공개 source JSON 602 날짜에서 필요한 두 series fields만 작업공간 전달 및 parser 실행. 12/24 이전 각각 574행 실제 개인 append/독립 exact readback. 기존 마지막 화면 관측 12/24 유지, 각 575행 공통 읽기, 3년 이전 공백 및 만기 전환/휴장/정의 변경 가드. 기존 일일 웹 확인 후 same provider/series 정의 새 관측일만 append, 과거 574행 재수집/동일 anchor 재저장 금지. 직접 정기 원표 활성화 아님. B75 실제 app 보관 payload 합성 조회 1/1·표적 18/18.
+
+### B77 Z.1 분기 대안
+19번째 정기 경로 z1-margin: [공표 일정](https://www.federalreserve.gov/releases/z1/) 확인 후 실제 발표된 새로운 판만 [current ZIP](https://www.federalreserve.gov/releases/z1/current/z1_csv_files.zip)에서 `scripts/parse-phase15-z1-margin.py ZIP FIRST LAST RELEASE`로 지정 열/구간 검증. 첫 판 2026-12-10 발표, 2023-09-30~2026-09-30 13행 exact personal append/readback. 다음 공표 예정 2027-03-11 12:00 ET, 일정은 실제 발표 근거 아님. 실제 신규 발표일에만 z1PublicationDates 공급, 기존 3년 이력 반복 다운로드 금지. 신규·공식 정정 후보만 기존 history CAS·append-only 검증, 동일값 skip, 정의/권리/발표판 불명 실패·보류. FINRA 직접 수집·저장 불가. [자료 정의/기준일](https://www.federalreserve.gov/releases/z1/20261210/html/F4_6_s.htm), [Board 이용조건](https://www.federalreserve.gov/disclaimer.htm) 2026-12-27 확인. 대안은 분기말 USD 백만 비계절조정이며 FINRA 월말 잔고와 혼용 또는 일간 보간 금지.

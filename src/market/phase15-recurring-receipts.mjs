@@ -191,5 +191,24 @@ export const RECURRING_RECEIPTS=Object.freeze([
     "recurring": true,
     "retrievedOn": "2026-12-27",
     "releaseId": "2026-12-27"
-  }
+  },
+{
+  "id": "margin_debt",
+  "key": "phase15_rec_margin_debt_primary_20261227_bab899313c1dbea0",
+  "series": "FL153167005.Q",
+  "variant": "primary",
+  "count": 13,
+  "missing": 0,
+  "first": "2023-09-30",
+  "last": "2026-09-30",
+  "sha": "4e203bd1e3140a190fd4f27ce583b5167fc2e051a021e963c9c6ad34df5f1878",
+  "rowsSha": "bab899313c1dbea09bd9e250813f569352c7d3a217539673371503d0b8909697",
+  "url": "https://www.federalreserve.gov/releases/z1/current/z1_csv_files.zip",
+  "publishedOn": "2026-12-10",
+  "collectedAt": "2026-12-27T13:18:55.817Z",
+  "hashKind": "original-response-bytes",
+  "recurring": true,
+  "retrievedOn": "2026-12-27",
+  "releaseId": "2026-12-10"
+}
 ]);

@@ -1,3 +1,4 @@
+import {quarterOrdinal} from './phase15-z1-margin-policy.mjs';
 import {INDICATORS, PERIODS, byId} from './phase15-registry.mjs';
 import {applyScalarArchive} from './phase15-scalar-archive.mjs';
 import {structuredPeriodView} from './phase15-structured.mjs';
@@ -97,6 +98,14 @@ export function periodView(def,rows,p){
  if(!validDay(latest.date))throw Error('관측일 오류');
  if(rows.length<2)return {latest,points:[latest],change:null,status:'관측점 부족'};
  const start=calendarStart(latest.date,p);
+ if(def.id==='margin_debt'&&def.cadence==='분기'){
+  if(rows.some((r,i)=>!Number.isFinite(quarterOrdinal(r.date))||!Number.isFinite(r.value)||i&&r.date<=rows[i-1].date))return {latest:null,points:[],change:null,status:'분기별 관측 좌표 확인 대기'};
+  const end=quarterOrdinal(latest.date),firstQ=end-({'6m':2,'1y':4,'3y':12}[p]);
+  const points=rows.filter(r=>quarterOrdinal(r.date)>=firstQ).map((r,i,a)=>({...r,breakBefore:r.breakBefore===true||i>0&&quarterOrdinal(r.date)!==quarterOrdinal(a[i-1].date)+1}));
+  if(!points.length||quarterOrdinal(points[0].date)!==firstQ)return {latest,points,change:null,status:'정확한 기간 시작 기준분기 부족'};
+  if(points.length!==end-firstQ+1||points.slice(1).some(r=>r.breakBefore))return {latest,points,change:null,status:'기간 중 분기별 관측 공백'};
+  return {latest,points,baseline:points[0].date,change:changeBetween(def.kind,points[0].value,latest.value),status:'조회 가능'};
+ }
  if(def.cadence==='월간')return monthlyPeriodView(def,rows,p,latest,start);
  // 일간은 직전 관측(거래일), 그 외는 달력 경계 이전의 가장 가까운 관측.
  const tolerance={'일간':7,'주간':10,'월간':40,'분기':110,'비정기':0}[def.cadence];

@@ -105,3 +105,6 @@ Farside [원표](https://farside.co.uk/BTC/) 12/24 미국 현물 BTC ETF 일별 
 
 ### B75 · CDX 공개 집계 역사판 실제 연결
 [공개 집계 JSON](https://irates.today/cds_series.json) [출처 표기 이용권](https://irates.today/about.html) [방법론](https://irates.today/credit.html) 확인일 2026-12-27. IG/HY 각각 574 이전 실제 관측(2024-09-03~2026-12-23) 개인 저장·독립 exact readback, 기존 12/24 관측 포함 각 575. 동일 source/series/단위 정의, 독립 집계 historical archive 및 화면 반올림 관측 분리, 만기 roll/무자료 공백 유지. 형님 동일 정의 또는 S&P DJI 원표 라이선스로 확대하지 않음.
+
+### B77 FINRA 직접 원천 보류 유지 / 공식 대안 활성
+2026-12-27 [연준 Z.1 FL153167005.Q 정의](https://www.federalreserve.gov/apps/fof/SeriesAnalyzer.aspx?bc=%3AFV153167005&s=FL153167005&suf=Q&t=), [F4.6.s line36 12/10 발표판](https://www.federalreserve.gov/releases/z1/20261210/html/F4_6_s.htm), [Board 이용조건](https://www.federalreserve.gov/disclaimer.htm) 확인. 가계·비영리기관 증권사 마진계좌 부채에서 헤지펀드 분리한 Board 추정 통계, 분기말 USD 백만 NSA. 실제 13행(2023-09-30~2026-09-30) 신규 개인 저장/정확 재조회, 직접 FINRA 권리 제한 그대로. 새 공식 대안 경로만 hold에서 recurring으로 전환(23→22), 원래 트래커 정의/수치/기준선 동일성 미확인.
