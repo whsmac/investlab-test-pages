@@ -108,3 +108,6 @@ Farside [원표](https://farside.co.uk/BTC/) 12/24 미국 현물 BTC ETF 일별 
 
 ### B77 FINRA 직접 원천 보류 유지 / 공식 대안 활성
 2026-12-27 [연준 Z.1 FL153167005.Q 정의](https://www.federalreserve.gov/apps/fof/SeriesAnalyzer.aspx?bc=%3AFV153167005&s=FL153167005&suf=Q&t=), [F4.6.s line36 12/10 발표판](https://www.federalreserve.gov/releases/z1/20261210/html/F4_6_s.htm), [Board 이용조건](https://www.federalreserve.gov/disclaimer.htm) 확인. 가계·비영리기관 증권사 마진계좌 부채에서 헤지펀드 분리한 Board 추정 통계, 분기말 USD 백만 NSA. 실제 13행(2023-09-30~2026-09-30) 신규 개인 저장/정확 재조회, 직접 FINRA 권리 제한 그대로. 새 공식 대안 경로만 hold에서 recurring으로 전환(23→22), 원래 트래커 정의/수치/기준선 동일성 미확인.
+
+### B79 메모리 공식 대안
+2026-12-27 [한국은행 ECOS 이용지침](https://ecos.bok.or.kr/mobile/index.html) 및 [공식 발표](https://www.bok.or.kr/portal/bbs/B0000501/view.do?menuNo=201263&nttId=11068050), [ECOS 4.1.1.3 원표](https://ecos.bok.or.kr/#/SearchStat) 실제 확인. DRAM 및 플래시메모리 국내 생산자물가지수 2020=100, 2023-11~2026-11 각각 37행, 12/22 발표 최신월 잠정, 개인 저장/정확 재조회. 공식 대안으로 22→20 정기 원천 보류; TrendForce 직접 원천/제3자 전재·크롤러/유료 DB 권리 제한, 품목/단가 및 현물·계약가격, 서버 DRAM·SSD 계약가격 및 재고 원표, 트래커 패리티 미확인 그대로. API credential 생성/변경 없음.

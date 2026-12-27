@@ -59,7 +59,7 @@ export function appendSnapshot(log,row,canonicalRouteById,options){
 export function latestSnapshot(log,itemId,knownAt){
  if(!utc(knownAt))throw Error('가용 시각 오류');
  if(kindOf(itemId)==='multi')return {status:'복합형 판본별 투영 필요',row:null};
- if(!kindOf(itemId)||['vix','vxn','hy_spread','margin_debt'].includes(itemId))return {status:'보류',row:null};
+ if(!kindOf(itemId)||['vix','vxn','hy_spread','margin_debt','dram_price','nand_price'].includes(itemId))return {status:'보류',row:null};
  try{
   const candidates=knownRows(log,itemId,knownAt);
   if(!candidates.length)return {status:'자료 없음',row:null};

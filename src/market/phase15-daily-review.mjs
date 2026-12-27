@@ -1,3 +1,4 @@
+import {BOK_MEMORY_SOURCE} from './phase15-bok-memory-policy.mjs';
 import {INDICATORS} from './phase15-registry.mjs';
 import {collectionPlan} from './phase15-recurring-policy.mjs';
 import {validDay} from './phase15-model.mjs';
@@ -13,7 +14,7 @@ const exact=(o,keys)=>o&&typeof o==='object'&&Object.keys(o).length===keys.lengt
 const utc=s=>typeof s==='string'&&/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,3})?Z$/.test(s)&&validDay(s.slice(0,10))&&Number(s.slice(11,13))<24&&Number(s.slice(14,16))<60&&Number(s.slice(17,19))<60&&Number.isFinite(Date.parse(s));
 const kst=s=>new Date(Date.parse(s)+9*3600000).toISOString().slice(0,10);
 const date=(d,day)=>typeof d==='string'&&(validDay(d)||/^\d{4}-(0[1-9]|1[0-2])$/.test(d))&&d<=day.slice(0,d.length);
-const url=s=>{try{const u=new URL(s);return typeof s==='string'&&s.length<=800&&u.protocol==='https:'&&!u.username&&!u.password&&!u.hash&&!/[<>\s]/.test(s)&&!Array.from(u.searchParams.keys()).some(k=>/token|api.?key|secret|auth|session|password|signature|credential|^key$|^sig$/i.test(k));}catch{return false;}};
+const url=s=>{try{const u=new URL(s);return typeof s==='string'&&s.length<=800&&u.protocol==='https:'&&!u.username&&!u.password&&(!u.hash||s===BOK_MEMORY_SOURCE)&&!/[<>\s]/.test(s)&&!Array.from(u.searchParams.keys()).some(k=>/token|api.?key|secret|auth|session|password|signature|credential|^key$|^sig$/i.test(k));}catch{return false;}};
 export function dailyReviewWorklist(){return INDICATORS.filter(d=>d.group!=='supplement'&&d.id!=='gold').map(d=>{const p=collectionPlan(d.id);return Object.freeze({id:d.id,label:d.label,mode:['vix','vxn'].includes(d.id)?'offline':p.state==='hold'?'web-review':p.state,route:p.route});});}
 // V1 historical mode snapshot: only the two 2026-12-27 B66/B67 records used this shape.
 // A future source authorization must never invalidate a historical hold or reinterpret its result.

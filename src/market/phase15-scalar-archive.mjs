@@ -4,7 +4,7 @@ import {byId} from './phase15-registry.mjs';
 import {validDay} from './phase15-model.mjs';
 import {validateSnapshot} from './phase15-snapshots.mjs';
 export const APPROVED_SCALAR_READ_SPECS=Object.freeze([]);
-const reserved=new Set(['m2','fed_assets','bank_reserves','tga','us2y','fed_target_range','vix','vxn','hy_spread','margin_debt']);
+const reserved=new Set(['m2','fed_assets','bank_reserves','tga','us2y','fed_target_range','vix','vxn','hy_spread','margin_debt','dram_price','nand_price']);
 const text=x=>typeof x==='string'&&x.trim()===x&&x.length>0;
 const utc=x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?Z$/.test(x)&&validDay(x.slice(0,10))&&Number(x.slice(11,13))<24&&Number(x.slice(14,16))<60&&Number(x.slice(17,19))<60&&Number.isFinite(Date.parse(x));
 const safe=x=>{try{const u=new URL(x);return u.protocol==='https:'&&!u.username&&!u.password;}catch{return false;}};

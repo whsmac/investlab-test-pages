@@ -1,3 +1,4 @@
+import {BOK_MEMORY_GROUP,BOK_MEMORY_SERIES,BOK_MEMORY_ALTERNATIVE} from './phase15-bok-memory-policy.mjs';
 import {Z1_MARGIN_GROUP,Z1_MARGIN_SERIES,Z1_MARGIN_ALTERNATIVE} from './phase15-z1-margin-policy.mjs';
 import {NDX_PE_GROUP,NDX_PE_SERIES,NDX_PE_ALTERNATIVE} from './phase15-dollarliquidity-ndx-policy.mjs';
 import {BTC_GROUP,BTC_SERIES,BTC_ALTERNATIVE} from './phase15-coinmetrics-policy.mjs';
@@ -24,6 +25,8 @@ export const OFFICIAL_RECURRING=Object.freeze({
  srf:{group:REPO_GROUP,series:{primary:REPO_SERIES.srf},cadence:'뉴욕연준 확정 운용 결과 발표일',alternative:REPO_ALTERNATIVE.srf,bootstrap:true},
  btc:{group:BTC_GROUP,series:{primary:BTC_SERIES},cadence:'일간 UTC 완료 관측',alternative:BTC_ALTERNATIVE,bootstrap:true},
  nasdaq100_forward_pe:{group:NDX_PE_GROUP,series:{primary:NDX_PE_SERIES},cadence:'일간 실제 API 공표 관측일',alternative:NDX_PE_ALTERNATIVE,bootstrap:true},
+ dram_price:{group:BOK_MEMORY_GROUP,series:{primary:BOK_MEMORY_SERIES.dram_price},cadence:'한국은행 실제 월간 발표',alternative:BOK_MEMORY_ALTERNATIVE.dram_price,bootstrap:true},
+ nand_price:{group:BOK_MEMORY_GROUP,series:{primary:BOK_MEMORY_SERIES.nand_price},cadence:'한국은행 실제 월간 발표',alternative:BOK_MEMORY_ALTERNATIVE.nand_price,bootstrap:true},
  margin_debt:{group:Z1_MARGIN_GROUP,series:{primary:Z1_MARGIN_SERIES},cadence:'실제 분기 발표',alternative:Z1_MARGIN_ALTERNATIVE,bootstrap:true},
  sofr:{group:'nyfed-sofr',series:{primary:SOFR_SERIES},cadence:'뉴욕연준 실제 공표 영업일',bootstrap:true}
 });
@@ -49,7 +52,7 @@ export function assertRecurringRoute(id,route){
 }
 // Metadata-only due hints, not publication evidence. Use provider calendar/current publication.
 // Daily scheduler runs after NY end of previous local day; only Treasury weekdays and H41 Thu (Fri delayed) are due.
-export function dueGroups({now,blsCpiDates=[],blsPpiDates=[],beaPceDates=[],sofrPublicationDates=[],repoPublicationDates=[],btcPublicationDates=[],ndxPePublicationDates=[],z1PublicationDates=[],lastSeen={},actualFomcNew=false}){
+export function dueGroups({now,blsCpiDates=[],blsPpiDates=[],beaPceDates=[],sofrPublicationDates=[],repoPublicationDates=[],btcPublicationDates=[],ndxPePublicationDates=[],z1PublicationDates=[],bokMemoryPublicationDates=[],lastSeen={},actualFomcNew=false}){
  const et=new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit',weekday:'short'}).formatToParts(new Date(now));
  const p=Object.fromEntries(et.map(x=>[x.type,x.value])),date=p.year+'-'+p.month+'-'+p.day,w=p.weekday;
  const dates=(list)=>list.filter(x=>typeof x==='string'&&x<=date).sort().at(-1);
@@ -57,6 +60,7 @@ export function dueGroups({now,blsCpiDates=[],blsPpiDates=[],beaPceDates=[],sofr
  if(['Mon','Tue','Wed','Thu','Fri'].includes(w)&&lastSeen.treasury!==date)due.push('treasury');
  if(['Thu','Fri'].includes(w)&&lastSeen.h41!==date)due.push('h41');
  for(const [g,list] of [['cpi',blsCpiDates],['ppi',blsPpiDates],['pce',beaPceDates],[Z1_MARGIN_GROUP,z1PublicationDates]]){const d=dates(list);if(d&&(!lastSeen[g]||d>lastSeen[g]))due.push(g);}
+ const kstDate=new Date(new Date(now).getTime()+9*3600000).toISOString().slice(0,10),bokDay=bokMemoryPublicationDates.filter(x=>typeof x==='string'&&x<=kstDate).sort().at(-1);if(bokDay&&(!lastSeen[BOK_MEMORY_GROUP]||bokDay>lastSeen[BOK_MEMORY_GROUP]))due.push(BOK_MEMORY_GROUP);
  if(actualFomcNew)due.push('fomc');
  const sofrDay=dates(sofrPublicationDates);if(sofrDay&&(!lastSeen['nyfed-sofr']||sofrDay>lastSeen['nyfed-sofr']))due.push('nyfed-sofr');
  const repoDay=dates(repoPublicationDates);if(repoDay&&(!lastSeen[REPO_GROUP]||repoDay>lastSeen[REPO_GROUP]))due.push(REPO_GROUP);

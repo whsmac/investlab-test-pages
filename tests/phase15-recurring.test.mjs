@@ -11,9 +11,9 @@ import {createHash} from 'node:crypto';
 const today=new Date(),collectedAt=today.toISOString(),retrievedOn=new Date(+today+9*3600000).toISOString().slice(0,10),hash='a'.repeat(64);
 const keys=(id,variant)=>[...ARCHIVE_KEYS.filter(x=>x.id===id),...OFFICIAL_GAP_KEYS.filter(x=>x.id===id&&x.variant===variant),...RECURRING_RECEIPTS.filter(x=>x.id===id&&x.variant===variant)].map(k=>[k.key,1,k.series,k.variant||null,hash]);
 const input=(id,variant,rows,url,publishedOn=null)=>({id,variant,rows,sourceUrl:url,sourcePublishedOn:publishedOn,releaseId:publishedOn||rows.at(-1)[0],collectedAt,retrievedOn,sourceSha256:hash,sourceHashKind:'original-response-bytes',rightsConfirmed:true,officialReportConfirmed:true,history:{protected:true,owner_token:hash,fingerprint:hash,keys:keys(id,variant),rows:[],item_id:id,variant,window_first:rows[0][0],window_last:rows.at(-1)[0],row_count:0,rows_fingerprint:hash}});
-test('all 47 tracker indicators classified once: 19 new routes, 6 reuse, 22 blocked; no VIX/FINRA/CFTC substitution',()=>{
+test('all 47 tracker indicators classified once: 21 new routes, 6 reuse, 20 blocked; no VIX/FINRA/CFTC substitution',()=>{
  const ids=INDICATORS.filter(i=>i.tracker).map(i=>i.id);
- assert.equal(ids.length,47);assert.equal(ids.filter(id=>collectionPlan(id).state==='recurring').length,19);assert.equal(ids.filter(id=>collectionPlan(id).state==='reuse').length,6);assert.equal(ids.filter(id=>collectionPlan(id).state==='hold').length,22);
+ assert.equal(ids.length,47);assert.equal(ids.filter(id=>collectionPlan(id).state==='recurring').length,21);assert.equal(ids.filter(id=>collectionPlan(id).state==='reuse').length,6);assert.equal(ids.filter(id=>collectionPlan(id).state==='hold').length,20);
  for(const id of ['vix','vxn','margin_debt','hy_spread','ppi_core','institutional_buying','on_rrp'])assert.throws(()=>assertRecurringRoute(id,'h41'));
  for(const [id,s] of Object.entries(OFFICIAL_RECURRING))assert.equal(assertRecurringRoute(id,s.group).route,s.group);
 });
@@ -276,4 +276,23 @@ test('Board Z.1 quarterly margin liabilities are estimated official alternative;
  for(const patch of [{sourceUrl:'https://www.finra.org/'},{sourcePublishedOn:null},{sourceHashKind:'normalized-selected-rows'},{rows:[rows[0],rows[2]]},{rows:[['2026-09-29','130']]}])assert.throws(()=>prepareRecurring({...p,...patch}));
  assert.deepEqual(dueGroups({now:'2027-03-11T22:30:00Z',z1PublicationDates:['2027-03-11'],lastSeen:{treasury:'2027-03-11',h41:'2027-03-11','crypto-fng':'2027-03-11',[Z1_MARGIN_GROUP]:'2026-12-10'}}),[Z1_MARGIN_GROUP]);
  const invalid=structuredClone(doc);invalid.payload.estimated=false;await assert.rejects(projectOfficialGap('margin_debt',[invalid],{ownerId:'fixture',today:new Date(Date.now()+1000),manifest:[plan.receipt]}));
+});
+
+test('ECOS monthly price index alternative: original unit, provisional finalization, missing months and exact source',async()=>{
+ const {BOK_MEMORY_SOURCE,BOK_MEMORY_GROUP}=await import('../src/market/phase15-bok-memory-policy.mjs');
+ const {periodView}=await import('../src/market/phase15-model.mjs');
+ for(const id of ['dram_price','nand_price']){
+  const rows=[['2026-10','100','final'],['2026-11','120','provisional']],p=input(id,'primary',rows,BOK_MEMORY_SOURCE,'2026-12-22');
+  const plan=prepareRecurring(p),payload=JSON.parse(Buffer.from(plan.insertSQL.match(/decode\('([^']+)'/)[1],'base64').toString());
+  const doc={user_id:'fixture',module:'research_reference',document_key:plan.receipt.key,revision:1,payload};
+  const item=await projectOfficialGap(id,[doc],{ownerId:'fixture',today:new Date(Date.now()+1000),manifest:[plan.receipt]});
+  assert.equal(item.cadence,'월간');assert.equal(item.unit,'지수 (2020=100)');assert.equal(item.estimated,false);assert.equal(item.rows.at(-1).provisional,true);assert.equal(item.lastAsOf,'2026-11');
+  assert.equal(periodView(item,item.rows,'1m').change.value,20);assert.equal(periodView(item,item.rows,'1d').change,null);
+  for(const patch of [{sourceUrl:'https://trendforce.com/'},{rows:[['2026-10','100','final'],['2026-11','120','final']]},{rows:[['2026-09','100','final'],rows[1]]},{rows:[['2026-10','100','provisional']]},{sourceHashKind:'normalized-selected-rows'}])assert.throws(()=>prepareRecurring({...p,...patch}));
+  const prior=p.history.keys.at(-1)[0],priorRow={document_key:prior,row:['2026-10','100','provisional'],collected_at:'2026-11-20T01:00:00Z',published_on:'2026-11-20'};
+  const finalized=prepareRecurring({...p,history:{...p.history,rows:[priorRow],row_count:1}});
+  const revision=JSON.parse(Buffer.from(finalized.insertSQL.match(/decode\('([^']+)'/)[1],'base64').toString());assert.deepEqual(revision.supersedes,[['2026-10',prior]]);assert.equal(revision.rows[0][2],'final');
+  const invalid=structuredClone(doc);invalid.payload.indexBasis='USD';await assert.rejects(projectOfficialGap(id,[invalid],{ownerId:'fixture',today:new Date(Date.now()+1000),manifest:[plan.receipt]}));
+ }
+ assert.deepEqual(dueGroups({now:'2027-01-21T22:30:00Z',bokMemoryPublicationDates:['2027-01-22'],lastSeen:{treasury:'2027-01-21',h41:'2027-01-21','crypto-fng':'2027-01-21',[BOK_MEMORY_GROUP]:'2026-12-22'}}),[BOK_MEMORY_GROUP]);
 });

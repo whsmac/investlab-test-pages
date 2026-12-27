@@ -24,7 +24,7 @@ test('consumer refuses unapproved unit, second route, private scope, ambiguous h
  }
  assert.equal(scalarArchiveView([a,b,c,{...b,value:900}],spec,knownAt).rows.length,0);
  assert.equal(scalarArchiveView([a,b,c,{...b,version:'ambiguous'}],spec,knownAt).rows.length,0);
- for(const invalid of [{...spec,unit:'금액'},{...spec,receipt:'https://example.invalid/'},{...spec,id:'us10y'},{...spec,id:'vix'},{...spec,id:'m2'}])assert.equal(scalarArchiveView([a],invalid,knownAt).rows.length,0);
+ for(const invalid of [{...spec,unit:'금액'},{...spec,receipt:'https://example.invalid/'},{...spec,id:'us10y'},{...spec,id:'vix'},{...spec,id:'m2'},{...spec,id:'dram_price'},{...spec,id:'nand_price'}])assert.equal(scalarArchiveView([a],invalid,knownAt).rows.length,0);
  const baseline=adaptPhase1({today,indices:new Map([['SPX',[{date:'2026-12-23',close:100}]]])});
  assert.equal(applyScalarArchive(baseline,{log:[a,b],knownAt,specs:[spec,spec]}).get(spec.id),baseline.get(spec.id));
  assert.equal(applyScalarArchive(baseline,{log:[a,b],knownAt,specs:[{...spec,id:'sp500'}]}).get('sp500'),baseline.get('sp500'));

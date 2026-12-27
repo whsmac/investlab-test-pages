@@ -1,3 +1,4 @@
+import {BOK_MEMORY_GROUP,BOK_MEMORY_SOURCE} from './phase15-bok-memory-policy.mjs';
 import {Z1_MARGIN_GROUP,Z1_MARGIN_SOURCE} from './phase15-z1-margin-policy.mjs';
 import {NDX_PE_GROUP,ndxPeSource} from './phase15-dollarliquidity-ndx-policy.mjs';
 // Read-only projection of already committed storage receipts and execution events.
@@ -29,6 +30,7 @@ const reasons=Object.freeze({
 const safeReason=x=>Object.hasOwn(reasons,x)?reasons[x]:'기록된 사유 상세 미확인';
 function officialUrl(group,source){
  if(typeof source!=='string')return false;
+ if(group===BOK_MEMORY_GROUP)return source===BOK_MEMORY_SOURCE;
  if(group===Z1_MARGIN_GROUP)return source===Z1_MARGIN_SOURCE;
  if(group===NDX_PE_GROUP)return ndxPeSource(source);
  if(group===BTC_GROUP)return !!btcSourceWindow(source);

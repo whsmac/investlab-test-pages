@@ -5,10 +5,10 @@ import {DAILY_REVIEW_LOG} from '../src/market/phase15-daily-review-events.mjs';
 import {projectUpdateLedger,filterUpdateLedger} from '../src/market/phase15-update-ledger.mjs';
 import {CURATED_REPORT_RECEIPTS} from '../src/market/phase15-curated-report-receipts.mjs';
 import {curatedEditions,curatedReport,validCuratedRow} from '../src/market/phase15-curated-report-policy.mjs';
-test('daily exact 47 tracker ids: no redundant gold/reuse, 21 web-review, VIX offline',()=>{
+test('daily exact 47 tracker ids: no redundant gold/reuse, 19 web-review, VIX offline',()=>{
  const work=dailyReviewWorklist();assert.equal(work.length,47);assert.equal(new Set(work.map(w=>w.id)).size,47);
  const counts=Object.fromEntries(['reuse','recurring','web-review','offline'].map(m=>[m,work.filter(w=>w.mode===m).length]));
- assert.deepEqual(counts,{reuse:6,recurring:19,'web-review':21,offline:1});assert.equal(work.find(w=>w.mode==='offline').id,'vix');
+ assert.deepEqual(counts,{reuse:6,recurring:21,'web-review':19,offline:1});assert.equal(work.find(w=>w.mode==='offline').id,'vix');
 });
 const at='2026-12-28T00:00:00Z';
 test('partial actual manual run and stale vs no execution, without inventing observations',()=>{
@@ -63,6 +63,7 @@ test('historical route snapshot survives future route promotion; invalid current
  assert.throws(()=>prepareDailyRun(draft,{worklist:modes})); // previous rights hold cannot be claimed under current newly approved route
  Object.assign(draft.items.find(e=>e.id==='sox'),{outcome:'unchanged',observedOn:'2026-12-24',sourceUrl:'https://example.com/fixture'});
  Object.assign(draft.items.find(e=>e.id==='margin_debt'),{outcome:'not-due',observedOn:null,sourceUrl:'https://www.federalreserve.gov/releases/z1/'});
+ for(const id of ['dram_price','nand_price'])Object.assign(draft.items.find(e=>e.id===id),{outcome:'not-due',observedOn:null,sourceUrl:'https://ecos.bok.or.kr/'});
  const v2=prepareDailyRun(draft,{worklist:modes});
  assert.equal(v2.schemaVersion,2);assert.equal(v2.items.find(e=>e.id==='sox').route,'future-reviewed-sox');
  assert.throws(()=>prepareDailyRun(v2)); // writer cannot supply a made-up route

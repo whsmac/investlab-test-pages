@@ -210,5 +210,43 @@ export const RECURRING_RECEIPTS=Object.freeze([
   "recurring": true,
   "retrievedOn": "2026-12-27",
   "releaseId": "2026-12-10"
+},
+{
+  "id": "dram_price",
+  "key": "phase15_rec_dram_price_primary_20261227_e7f72dda8b38ff86",
+  "series": "ECOS/404Y016/DRAM",
+  "variant": "primary",
+  "count": 37,
+  "missing": 0,
+  "first": "2023-11",
+  "last": "2026-11",
+  "sha": "d989d0fb36e8f25f524273cb0b4e4ec2ed3f5990d4057b5435b3bb824f14a5e1",
+  "rowsSha": "e7f72dda8b38ff86da19e3aa5a27656f5b4700dc578196ca567c03e0d0ac9848",
+  "url": "https://ecos.bok.or.kr/#/SearchStat",
+  "publishedOn": "2026-12-22",
+  "collectedAt": "2026-12-27T13:32:13.416Z",
+  "hashKind": "original-response-bytes",
+  "recurring": true,
+  "retrievedOn": "2026-12-27",
+  "releaseId": "2026-12-22"
+},
+{
+  "id": "nand_price",
+  "key": "phase15_rec_nand_price_primary_20261227_3a97aa7c237c16cd",
+  "series": "ECOS/404Y016/FLASH_MEMORY",
+  "variant": "primary",
+  "count": 37,
+  "missing": 0,
+  "first": "2023-11",
+  "last": "2026-11",
+  "sha": "d989d0fb36e8f25f524273cb0b4e4ec2ed3f5990d4057b5435b3bb824f14a5e1",
+  "rowsSha": "3a97aa7c237c16cd87102f01316454db6097851894fe9252a1111dc7755d4bc7",
+  "url": "https://ecos.bok.or.kr/#/SearchStat",
+  "publishedOn": "2026-12-22",
+  "collectedAt": "2026-12-27T13:32:15.675Z",
+  "hashKind": "original-response-bytes",
+  "recurring": true,
+  "retrievedOn": "2026-12-27",
+  "releaseId": "2026-12-22"
 }
 ]);
