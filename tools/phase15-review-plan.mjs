@@ -9,6 +9,7 @@ import {officialHold} from '../src/market/phase15-collection-policy.mjs';
 import {OFFICIAL_GAP_KEYS,OFFICIAL_GAP_IDS} from '../src/market/phase15-official-gap-keys.mjs';
 import {ARCHIVE_KEYS} from '../src/market/phase15-private-archive-keys.mjs';
 import {BOARD_M2_RECEIPTS} from '../src/market/phase15-m2-receipts.mjs';
+import {holdSourceReview} from '../src/market/phase15-hold-source-review.mjs';
 import {validDay} from '../src/market/phase15-model.mjs';
 
 export const CHECKS=Object.freeze([
@@ -32,6 +33,22 @@ function executionHolds(id){
  return holds;
 }
 
+// Future sessions only; no actual browser, login, DB or user interaction here.
+const readinessChecks=Object.freeze([
+ ['capture_context','공통 기준일·KST/ET/거래일, 동일 판본, 브랜치 SHA와 실제 실행 URL(비배포 승인 환경)을 먼저 고정'],
+ ['desktop_mobile','Mac/Windows 및 iPad/iPhone에서 화면 폭·글자·터치·스크롤·회전·6개 기간 버튼·탭 이동 점검'],
+ ['tracker_identity','트래커 실제 원천 제공자·정확 시리즈/단위/산식·공표 주기·접힌 기준선을 확인; 다른 원천/판본은 불일치로 기록'],
+ ['all_periods','1일/1주/1개월/6개월/1년/3년 중 가능한 기간만 쌍으로 비교; 비거래일·정정판·결측/짧은 이력에 근거 없는 값 표시 금지'],
+ ['update_failure','기준일·수집시각·공표일 분리; 성공/변경 없음/실패/지연/정의 변경/일부 확인 및 마지막 정상 보존'],
+ ['anonymous','로그인 전 개인 관측·판본·관심목록 미노출, 공개 데이터와 보류 안내만'],
+ ['owner_read','12개 개인 지표 본인 인증 뒤 exact-key 읽기/원본 이전판 복원/누락 보존; 관리자 SELECT 결과를 사용자 RLS로 대체 금지'],
+ ['owner_isolation','별도 승인된 테스트 계정 또는 증거로 타인 읽기 차단 확인; 실제 계정 생성·권한 변경 금지, 환경 없으면 보류'],
+ ['session_exit','로그아웃·계정 변경·비동기 조회 중 이탈·탭 이동 때 개인 자료 즉시 해제; 늦게 도착한 응답으로 재표시 금지'],
+ ['watchlist','본인 관심목록 추가/제거/정렬·재진입; 현재 탭 임시와 영구 저장 구분, 기존 승인 저장 경로 없으면 보류'],
+ ['sanitized_evidence','결과 기록은 항목 ID·기준일·출처 URL·판본 식별·성공/실패 사유만; 개인값/계정 ID/토큰/스크린샷은 GitHub 금지'],
+ ['reviewer','실제 트래커·개인 사용환경에서 Hansuk 확인 전 수용 판정 금지; 금지 원천은 웹 값 대조/저장 시도 금지']
+]);
+export const preflightPlan=()=>readinessChecks.map(([id,task])=>({id,task,state:'보류 · 실검증 미실시',result:null,evidence:null}));
 const publicRoot='https://whsmac.github.io/investlab-test-pages/';
 const knownSources=new Map([
  ['sp500',[publicRoot+'data/market-index-benchmarks.json']],['nasdaq100',[publicRoot+'data/market-index-benchmarks.json']],
@@ -144,22 +161,23 @@ export function reviewPlan(markdown,{publishedSmoke=null,m2Storage=null,includeE
  const items=inventory.map(x=>{
   const row=records.get(x.id),hold=officialHold(x.id),priority=row.state==='기존 공용 읽기'?1:row.state==='과거 표본 읽기'||row.state.startsWith('본인 조건부 읽기')?2:3;
   return {id:x.id,label:x.label,anchor:x.anchor,priority,recordedState:row.state,recordedVerdict:row.verdict,remaining:row.blocker,scope:scope(x.id),
-   collectionHold:!!hold,collectionPlan:x.group?collectionPlan(x.id):null,executionHolds:executionHolds(x.id),precheck:prechecks.get(x.id)||null,privateStoragePrecheck:privateStorage.get(x.id)||null,officialStoragePrecheck:officialStorage.get(x.id)||null,recurringStoragePrecheck:recurringStorage.get(x.id)||null,
+   collectionHold:!!hold,collectionPlan:x.group?collectionPlan(x.id):null,sourceReview:holdSourceReview(x.id),executionHolds:executionHolds(x.id),precheck:prechecks.get(x.id)||null,privateStoragePrecheck:privateStorage.get(x.id)||null,officialStoragePrecheck:officialStorage.get(x.id)||null,recurringStoragePrecheck:recurringStorage.get(x.id)||null,
    // These start blank on every generated plan. No synthetic or inferred result is carried
    // into acceptance, even though every item is registered in the source inventory.
    checks:CHECKS.map(c=>({id:c.id,label:c.label,review:'실대조 미실시',asOf:null,trackerEvidence:null,investlabEvidence:null,source:null,notes:null})),
    sideBySide:{review:'미실시',date:null,reviewer:null}};
  }).sort((a,b)=>a.priority-b.priority);
- return {checklist,total:items.length,officialCollectionHold:items.filter(i=>i.collectionHold).length,personalAccountVerificationHold:items.filter(i=>i.executionHolds.some(h=>h.id==='personal_account')).length,realEnvironmentVerificationHold:items.filter(i=>i.executionHolds.some(h=>h.id==='real_environment')).length,criteria:CHECKS.length,comparisonFields:items.length*CHECKS.length,recurringStoragePrechecks:items.filter(i=>i.recurringStoragePrecheck).length,officialStoragePrechecks:items.filter(i=>i.officialStoragePrecheck).length,existingPublishedPrechecks:items.filter(i=>i.precheck).length,existingPrivateStoragePrechecks:items.filter(i=>i.privateStoragePrecheck).length,
+ return {checklist,total:items.length,officialCollectionHold:items.filter(i=>i.collectionHold).length,personalAccountVerificationHold:items.filter(i=>i.executionHolds.some(h=>h.id==='personal_account')).length,realEnvironmentVerificationHold:items.filter(i=>i.executionHolds.some(h=>h.id==='real_environment')).length,criteria:CHECKS.length,comparisonFields:items.length*CHECKS.length,sourceReviewCount:items.filter(i=>i.sourceReview).length,preflight:preflightPlan(),recurringStoragePrechecks:items.filter(i=>i.recurringStoragePrecheck).length,officialStoragePrechecks:items.filter(i=>i.officialStoragePrecheck).length,existingPublishedPrechecks:items.filter(i=>i.precheck).length,existingPrivateStoragePrechecks:items.filter(i=>i.privateStoragePrecheck).length,
   warning:'대장 현재 상태를 읽는 검토표. 합성 테스트·등록·권리 제한·후보 자료는 수용 판정이 아니다. 실제 트래커와 InvestLab 대조 및 원천·저장 증거 전 완료로 표시하지 않는다. 제한 원천 신규 수집 금지. 개인 정보·원문·자격증명을 GitHub에 저장하지 않는다.',items};
 }
 export function markdownPlan(plan){
  const escape=s=>String(s).replaceAll('|','\\|').replaceAll('\n',' ');
  const headings=CHECKS.map(c=>c.label);
  const out=['# 1.5단계 실대조 검토표 (로컬 생성)','',plan.warning,'','실행 보류(중복 포함, 수용 결과 아님): 공식 신규 수집 '+plan.officialCollectionHold+'개 추가 수집 보류 / 실제 개인 계정 '+plan.personalAccountVerificationHold+'개 / 실제 환경·나란히 대조 '+plan.realEnvironmentVerificationHold+'개.','','확정 체크리스트: '+plan.checklist,'',
+  '## 실제 사용환경·계정 준비 체크(실행 보류)','',...plan.preflight.map(x=>'- [ ] '+x.task+' — '+x.state),'','## 항목별 나란히 비교','',
   '| 항목 (화면 위치) | 대장 상태·판정 | '+headings.join(' | ')+' | 나란히 검토 | 권리/잔여 |',
   '|---|---|'+headings.map(()=>'---|').join('')+'---|---|'];
- for(const x of plan.items)out.push('| '+escape(x.label)+' (`'+x.anchor+'`) | '+escape(x.recordedState+' / '+x.recordedVerdict)+' | '+CHECKS.map(c=>escape('미실시'+(x.precheck?.checks[c.id]?' · 사전 근거: '+x.precheck.checks[c.id]:'')+(c.id==='storage'&&x.privateStoragePrecheck?' · 별도 저장 근거: '+x.privateStoragePrecheck.note:'')+(c.id==='storage'&&x.officialStoragePrecheck?' · 1회 저장 근거: '+x.officialStoragePrecheck.note:'')+(c.id==='storage'&&x.recurringStoragePrecheck?' · 정기 경로 저장 근거: '+x.recurringStoragePrecheck.note:''))).join(' | ')+' | 보류 · 실대조 미실시 | '+escape(x.executionHolds.map(h=>h.state+' — '+h.reason).join(' · ')+' · '+x.scope+' · '+x.remaining+(x.precheck?' · 사전 근거 '+x.precheck.evidenceDateKst+(x.precheck.asOf?' / 관측 '+x.precheck.asOf:'')+' / '+(x.precheck.sourceUrl||x.precheck.artifactUrl):'')+(x.privateStoragePrecheck?' · 저장 식별 확인 '+x.privateStoragePrecheck.metadataCheckedOn+' / 이전 검증 '+x.privateStoragePrecheck.priorVerifiedOn+' / '+x.privateStoragePrecheck.sourceUrl:'')+(x.officialStoragePrecheck?' · 1회 저장 '+x.officialStoragePrecheck.verifiedOn+' / '+x.officialStoragePrecheck.receipt+' / '+x.officialStoragePrecheck.sources.join(', '):'')+(x.recurringStoragePrecheck?' · 정기 경로 저장 '+x.recurringStoragePrecheck.verifiedOn+' / '+x.recurringStoragePrecheck.receipt+' / '+x.recurringStoragePrecheck.sources.join(', '):''))+' |');
+ for(const x of plan.items)out.push('| '+escape(x.label)+' (`'+x.anchor+'`) | '+escape(x.recordedState+' / '+x.recordedVerdict)+' | '+CHECKS.map(c=>escape('미실시'+(x.precheck?.checks[c.id]?' · 사전 근거: '+x.precheck.checks[c.id]:'')+(c.id==='storage'&&x.privateStoragePrecheck?' · 별도 저장 근거: '+x.privateStoragePrecheck.note:'')+(c.id==='storage'&&x.officialStoragePrecheck?' · 1회 저장 근거: '+x.officialStoragePrecheck.note:'')+(c.id==='storage'&&x.recurringStoragePrecheck?' · 정기 경로 저장 근거: '+x.recurringStoragePrecheck.note:''))).join(' | ')+' | 보류 · 실대조 미실시 | '+escape(x.executionHolds.map(h=>h.state+' — '+h.reason).join(' · ')+' · '+x.scope+' · '+x.remaining+(x.sourceReview?' · 원천 검토 '+x.sourceReview.checkedOn+' · '+x.sourceReview.candidate+' · '+x.sourceReview.definition+' · '+x.sourceReview.rights+' · 필요: '+x.sourceReview.needed+' · '+x.sourceReview.links.join(', '):'')+(x.precheck?' · 사전 근거 '+x.precheck.evidenceDateKst+(x.precheck.asOf?' / 관측 '+x.precheck.asOf:'')+' / '+(x.precheck.sourceUrl||x.precheck.artifactUrl):'')+(x.privateStoragePrecheck?' · 저장 식별 확인 '+x.privateStoragePrecheck.metadataCheckedOn+' / 이전 검증 '+x.privateStoragePrecheck.priorVerifiedOn+' / '+x.privateStoragePrecheck.sourceUrl:'')+(x.officialStoragePrecheck?' · 1회 저장 '+x.officialStoragePrecheck.verifiedOn+' / '+x.officialStoragePrecheck.receipt+' / '+x.officialStoragePrecheck.sources.join(', '):'')+(x.recurringStoragePrecheck?' · 정기 경로 저장 '+x.recurringStoragePrecheck.verifiedOn+' / '+x.recurringStoragePrecheck.receipt+' / '+x.recurringStoragePrecheck.sources.join(', '):''))+' |');
  return out.join('\n')+'\n';
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){

@@ -72,3 +72,6 @@ Hansuk 후속 승인: 공식 10개만 아니라 형님 트래커 전 지표의 �
 1. 기존 append-only 보관 기록 보존, 새 receipt/event 정확 id/variant/series/releaseId/시간/출처와 실제 저장 readback 근거 일치, 중복 key 차단. 공식 신규 receipt 별 기존 recurringStatusView 메타데이터 투영으로 갱신 상태/시각 확인, 다중 variant 일부 확인은 전체 성공 아님. 원자료·private key·개인 식별값 미노출. M2는 m2ReceiptPlan으로 기존 저장 증거 연결 확인.
 2. 영향 테스트만 새 기록을 반영한 비공개 임시 로컬에서 한 번: phase15-official-gap, phase15-private-archive, phase15-recurring, phase15-update-ledger, phase15-application-integration 또는 M2의 phase15-private-m2/phase15-m2-edition-history. 날짜/자료 누락·실행환경 미확인 시 미검증으로 기록. 실제 사용자 계정·기기 확인 및 원천 재요청·기존 값 재검증 금지.
 3. 화면 연계 검증 실패에도 확인된 실제 저장 receipt/event와 실패를 보존하고 임의 재저장 금지; 화면 연계 완료/패리티 판정하지 않음. 허용된 1.5 범위의 독립 수정·검증만 진행, 권리·정의/실환경 보류 유지. 새 판 없는 경우 반복 시험/커밋 없이 종료. 이번에는 실행 지시 반영만 확인했으며 실제 후속 실행 증거 없음.
+
+## 배치 47 · 수집 보류 항목 검토를 실행 정책과 연결
+[보류 원천 검토](./phase15-held-source-review-20261227.md)의 메타데이터 모듈이 phase15-recurring-policy.mjs의 로컬 import에 추가됨. 새 실행의 로컬 runner는 최신 SHA의 모든 transitive import를 함께 사용. 이는 문서/보류 이유만이며 30개 hold ID 및 11개 정기 경로에 변경 없음; CORE_PPI_CANDIDATES는 비실행 후보 식별자로 실제 BLS 그룹/허용 route에 추가되지 않음. 새로운 권리/정의가 없으면 기존 승인되지 않은 수집 금지.

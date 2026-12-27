@@ -98,3 +98,34 @@ test('BEA recurring receipts are separate evidence, not an acceptance or first s
  assert.ok(p.items.every(x=>x.sideBySide.review==='미실시'));
  assert.match(markdownPlan(p),/정기 경로 저장 근거: 정기수집 경로 실제 저장/);
 });
+
+test('all thirty held items have reviewed source metadata, no activated source or acceptance result',async()=>{
+ const {HOLD_SOURCE_REVIEW,CORE_PPI_CANDIDATES}=await import('../src/market/phase15-hold-source-review.mjs');
+ const {collectionPlan,assertRecurringRoute}=await import('../src/market/phase15-recurring-policy.mjs');
+ const {assertNotPendingOfficialCollection}=await import('../src/market/phase15-collection-policy.mjs');
+ const p=reviewPlan(ledger);
+ assert.equal(p.sourceReviewCount,30);
+ assert.deepEqual(Object.keys(HOLD_SOURCE_REVIEW).sort(),[...PENDING_OFFICIAL_IDS].sort());
+ for(const id of PENDING_OFFICIAL_IDS){
+  const x=p.items.find(x=>x.id===id),v=x.sourceReview;
+  assert.equal(v.status,'hold');assert.equal(v.checkedOn,'2026-12-27');
+  assert.ok(v.candidate&&v.definition&&v.rights&&v.needed&&v.reason&&v.blockers.length&&v.links.length);
+  assert.ok(v.links.every(x=>new URL(x).protocol==='https:'));
+  assert.equal(collectionPlan(id).state,'hold');assert.equal(collectionPlan(id).route,null);
+  assert.equal(collectionPlan(id).reason,v.reason);assert.throws(()=>assertRecurringRoute(id,'ppi'));assert.throws(()=>assertNotPendingOfficialCollection(id));
+  assert.ok(x.checks.every(c=>c.review==='실대조 미실시'));
+ }
+ assert.deepEqual(CORE_PPI_CANDIDATES.map(x=>[x.group,x.NSA,x.SA]),[['FD49104','WPUFD49104','WPSFD49104'],['FD49116','WPUFD49116','WPSFD49116']]);
+ assert.equal(p.items.find(x=>x.id==='pce_core').sourceReview,null);
+ assert.equal(p.items.find(x=>x.id==='cnn_fear_greed').sourceReview.blockers.includes('rights'),true);
+ assert.equal(p.items.find(x=>x.id==='institutional_buying').sourceReview.blockers.includes('definition'),true);
+ assert.throws(()=>assertNotPendingOfficialCollection('vxn'));
+ assert.match(markdownPlan(p),/원천 검토 2026-12-27/);
+});
+test('device/account readiness checklist provides blank future evidence, not a live run or completed review',()=>{
+ const p=reviewPlan(ledger);assert.equal(p.preflight.length,12);
+ assert.equal(new Set(p.preflight.map(x=>x.id)).size,12);
+ for(const x of p.preflight){assert.equal(x.state,'보류 · 실검증 미실시');assert.equal(x.result,null);assert.equal(x.evidence,null);}
+ assert.equal(p.personalAccountVerificationHold,13);assert.equal(p.realEnvironmentVerificationHold,59);assert.equal(p.comparisonFields,354);
+ assert.match(markdownPlan(p),/실제 사용환경·계정 준비 체크/);assert.match(markdownPlan(p),/로그아웃·계정 변경/);
+});

@@ -1,3 +1,4 @@
+import {holdSourceReview} from './phase15-hold-source-review.mjs';
 // Hansuk 2026-12-27 recurring collection approval, constrained by rights and single source routes.
 export const RECURRING_APPROVAL='HANSUK_PHASE15_TRACKER_RECURRING_20261227';
 export const OFFICIAL_RECURRING=Object.freeze({
@@ -29,7 +30,7 @@ const reasons={
 export function collectionPlan(id){
  if(Object.hasOwn(OFFICIAL_RECURRING,id)){const x=OFFICIAL_RECURRING[id];return {state:'recurring',route:x.group,cadence:x.cadence,reason:'공식 발표 확인 후 기존 보관본과 대조하고 신규/정정판만 개인 저장'};}
  if(Object.hasOwn(reuse,id))return {state:'reuse',route:reuse[id],reason:'기존 수집/저장 경로만 재사용 · 새 수집기 금지'};
- return {state:'hold',route:null,reason:reasons[id]||'정확한 트래커 원천·정의·공표주기·개인 자동 저장 이용권 확인 대기'};
+ return {state:'hold',route:null,reason:holdSourceReview(id)?.reason||reasons[id]||'정확한 트래커 원천·정의·공표주기·개인 자동 저장 이용권 확인 대기'};
 }
 export function assertRecurringRoute(id,route){
  const p=collectionPlan(id);if(p.state!=='recurring'||p.route!==route)throw Error('수집 불가: 기존 경로 재사용 또는 원천/권리 보류');return p;
