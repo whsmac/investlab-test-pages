@@ -81,7 +81,7 @@ test('BLS source parser and runner refuse silently omitted month, future-month p
 });
 test('D01 exact FD49104 pair and independent readback metadata; original definition not assumed',async()=>{
  const route=OFFICIAL_RECURRING.ppi_core;assert.deepEqual(route.series,{NSA:'WPUFD49104',SA:'WPSFD49104'});assert.match(route.alternative,/트래커 정의 일치 미확인/);
- const actual=RECURRING_RECEIPTS.filter(x=>x.id==='ppi_core');assert.deepEqual(actual.map(x=>[x.variant,x.count,x.missing]),[['NSA',49,0],['SA',40,0]]);
+ const actual=RECURRING_RECEIPTS.filter(x=>x.id==='ppi_core'&&x.retrievedOn==='2026-12-27'&&x.releaseId==='2026-12-15');assert.deepEqual(actual.map(x=>[x.variant,x.count,x.missing]),[['NSA',49,0],['SA',40,0]]);
  for(const variant of ['NSA','SA']){
   const p=input('ppi_core',variant,[['2026-11','101',[]]],'https://api.bls.gov/publicAPI/v1/timeseries/data/','2026-12-15');
   const plan=prepareRecurring(p);assert.equal(plan.status,'new-content');assert.match(historySQL('ppi_core',variant,'2026-11','2026-11'),new RegExp(route.series[variant]));

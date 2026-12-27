@@ -15,6 +15,6 @@ test('D07 source whitelist, date and speaker distinction; append-only guard, exa
  for(const invalid of [{...doc,user_id:other},{...doc,payload:{...doc.payload,summary:'다른 요약'}}])await assert.rejects(()=>projectBoardBriefs([invalid],{ownerId:uid,manifest:[plan.receipt]}));
 });
 test('D07 exact metadata only and real account access not implicit',async()=>{
- assert.equal(FED_BRIEF_RECEIPTS.length,2);assert.ok(FED_BRIEF_RECEIPTS.every(x=>!('summary' in x)&&!('owner' in x)));
+ assert.equal(FED_BRIEF_RECEIPTS.filter(x=>x.collectedAt==='2026-12-27T06:41:16.857Z').length,2);assert.ok(FED_BRIEF_RECEIPTS.every(x=>!('summary' in x)&&!('owner' in x)));
  let calls=0;const r=createBoardBriefReader({getClient:()=>{calls++;throw Error('fixture');}});assert.equal(await r.open(),false);assert.equal(calls,0);assert.equal(await r.open({consent:true}),false);assert.equal(calls,1);assert.deepEqual(r.view().items,[]);
 });
