@@ -22,7 +22,7 @@ function localEditionRows(view){
  if(!view.rows.every((r,i)=>r&&Object.entries(CTA_PRIOR_SOURCES[i]).every(([k,v])=>r[k]===v)&&Array.isArray(r.scenarios)&&r.scenarios.length===3&&r.scenarios.every((v,k)=>v?.scenario===scenarios[k]&&Number.isFinite(v.valueUsdBillion)&&v.reportedDecimalPlaces===(i===0&&k===2?3:2)&&Number(v.valueUsdBillion.toFixed(v.reportedDecimalPlaces))===v.valueUsdBillion)))return null;
  return view.rows;
 }
-export function compareLocalReportEditions(tracker,{ctaPrior,ctaMonthly,ssdPostquarter}={}){
+export function compareLocalReportEditions(tracker,{ctaPrior,ctaMonthly,ssdPostquarter,ddr5Public}={}){
  if(!Array.isArray(tracker))throw Error('개인 보도판 누적 대조 형식');
  const groups=[],rows=localEditionRows(ctaPrior);
  if(rows){
@@ -45,5 +45,6 @@ export function compareLocalReportEditions(tracker,{ctaPrior,ctaMonthly,ssdPostq
  // approximate comparators, product mismatches or absent rates bar numeric matches.
  if(ctaMonthly?.status==='ready'&&Array.isArray(ctaMonthly.rows)&&ctaMonthly.rows.length===3)groups.push({id:'cta-monthly-b155',label:'CTA 미국 1개월 보도판',sourceRows:3,eligibleRows:0,numericCompared:false,reason:'횡보 문맥 및 상승·하락 가정 폭/원메모 미확인 · 정확한 동일 조건 수치 대조 보류'});
  if(ssdPostquarter?.status==='ready'&&Array.isArray(ssdPostquarter.rows)&&ssdPostquarter.rows.length===3)groups.push({id:'ssd-postquarter-b164',label:'기업용 SSD 사후 보도판',sourceRows:3,eligibleRows:0,numericCompared:false,reason:'Q1 비교 기준 미명시 근사값 · Q2 방향만 · Q3 근사값이며 Q2/3 NAND 전체와 다른 품목 · 정식 계약 범위와 숫자 대조 금지'});
+ if(ddr5Public?.status==='ready'&&Array.isArray(ddr5Public.rows)&&ddr5Public.rows.length===4)groups.push({id:'ddr5-public-b170',label:'서버 DDR5 공개표',sourceRows:4,eligibleRows:0,numericCompared:false,reason:'혼합 서버 DRAM과 품목 불일치 · 보고/추정/전망 별도 · 동일 11칸 수치 대조 금지'});
  return {groups,sourceRows:groups.reduce((n,g)=>n+g.sourceRows,0),eligibleRows:groups.reduce((n,g)=>n+g.eligibleRows,0),numericComparedGroups:groups.filter(g=>g.numericCompared).length,formalAccepted:0,formalResult:null,merged:false};
 }
