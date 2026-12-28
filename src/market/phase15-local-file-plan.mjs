@@ -15,6 +15,7 @@ import {NQ_ANNUAL_RECEIPT,NQ_ANNUAL_URL} from './phase15-nq-annual-local-history
 import {SOX_PE_REPORT_RECEIPT,SOX_PE_REPORT_SOURCES} from './phase15-sox-public-pe-reference.mjs';
 import {HBM_SKU_RECEIPT,HBM_SKU_PAGE} from './phase15-hbm-sku-local-report.mjs';
 import {SSD_POSTQUARTER_RECEIPT,SSD_POSTQUARTER_SOURCES} from './phase15-ssd-postquarter-local-report.mjs';
+import {CTA_PRIOR_RECEIPT,CTA_PRIOR_SOURCES} from './phase15-cta-prior-editions-local-report.mjs';
 const row=(name,ids,storage,receipt,source,reader)=>Object.freeze({name,ids:Object.freeze(ids),storage,
  sha:receipt?(receipt.jsonSha??receipt.sha):null,bytes:receipt?(receipt.jsonBytes??receipt.bytes):null,source,reader});
 const saved=(name,ids,receipt,source,reader)=>row(name,ids,'library-saved',receipt,source,reader);
@@ -38,5 +39,6 @@ export const LOCAL_FILE_PLAN=Object.freeze([
  temp('Yahoo_NQ_daily_20261224.csv','nasdaq100_futures',NQ_YAHOO_SOURCE.receipt,NQ_YAHOO_SOURCE.url,'Yahoo NQ 일별 2차 CSV'),
  saved('SOX_forward_PE_public_reports_20261229.json',['sox_forward_pe'],SOX_PE_REPORT_RECEIPT,SOX_PE_REPORT_SOURCES.corgi.url,'SOX 선행 PER 개별 보고'),
  saved('HBM3E_SEMIX_SKU_display_audit_20261229.json',['hbm_price'],HBM_SKU_RECEIPT,HBM_SKU_PAGE,'HBM SKU 표시·갱신 참고'),
- saved('TrendForce_enterprise_SSD_postquarter_20261229.json',['contracts_table','contracts_band'],SSD_POSTQUARTER_RECEIPT,SSD_POSTQUARTER_SOURCES[0].url,'기업용 SSD 사후 보고')
+ saved('TrendForce_enterprise_SSD_postquarter_20261229.json',['contracts_table','contracts_band'],SSD_POSTQUARTER_RECEIPT,SSD_POSTQUARTER_SOURCES[0].url,'기업용 SSD 사후 보고'),
+ saved('Goldman_CTA_US_weekly_prior_reports_20261229.json',['algo_buying'],CTA_PRIOR_RECEIPT,CTA_PRIOR_SOURCES[0].url,'CTA 미국 1주 이전 조건부 전망')
 ]);

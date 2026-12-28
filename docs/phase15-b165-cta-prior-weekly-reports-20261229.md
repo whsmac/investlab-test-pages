@@ -1,0 +1,10 @@
+# B165 — Goldman Sachs CTA 이전 미국 1주 조건부 전망 보도판
+기준 B164 `a3a4f3fb4fd5b9a6242808c5dd79084a8d506470`. 2026-12-29 KST. 실제 원자료 입수 우선, 동일 원천·처리 묶음. B142/B143 기존 저장 자료 및 B155 후속 1개월 보도 재저장하지 않음.
+
+## 신규 공개 보도 확인/개인 저장
+- Tickmill / Patrick Munnelly, Goldman Sachs 모델로 보고된 미국 주식(US equities), 향후 1주, 횡보/상승/하락 조건 세 가지. [10/13 보도](https://www.tickmill.com/blog/institutional-insights-goldman-sachs-sp500-flows-positioning-update-131026), [11/17 보도](https://www.tickmill.com/blog/institutional-insights-goldman-sachs-us-equity-positioning-levels-171126), [12/01 보도](https://www.tickmill.com/blog/institutional-insights-goldman-sachs-sp500-positioning-key-levels-11226/). 실제 공개 본문 3건 확인(다운로드 응답 bytes 및 SHA 고정), 미국 좌표만 9건 선택. 10/13 하락 보도의 million 단위를 billion USD로 정확 환산하고 소수 자릿수 보존. 12/01만 1 표준편차 상승/하락 가정 폭 명기; 앞 두 판 폭 미기재. 상승/하락 조건간 정량 비교 동등성 미확인.
+- Goldman 원메모의 발행일/모델 기준일 미확인(null). 날짜는 Tickmill 보도일이며 관측일·매매일·정기 수집일 아님. Goldman Sachs 모델 추정·조건부 전망(보고), 실제 순매수 아님. 글로벌, S&P 500 선물 단독, 1개월, Nomura 모델 등 다른 좌표 제외. 12/09 [다른 언론 보도](https://news.cnyes.com/news/id/6686058)는 '이번 주' 표현 및 모델 원메모 기준일 미확인으로 이번 동일 1주 배치에 미포함. 기존 12/18·12/21 B142 및 B155 12/22 월간 판본과 별도.
+- 개인 Library `Goldman_CTA_US_weekly_prior_reports_20261229.json` 2,804 bytes, SHA-256 `2411daa7082b740710c0fcc2643584b35dbedd52f283c7921ffcf072bea4a550` 저장 완료, UTC 파일 기록시각 2026-12-28T17:13:21Z. 보고 좌표에 필요한 선별 수치와 원천·보도일·추정/보고·가정 폭·자료 입수/기록시각만 저장; 수치 배열/원문/표 전체 GitHub·DB 저장 없음.
+- CTA 항목 안에서 개인 파일 선택/일괄열기 → SHA·대상·단위·기간·조건·판본 확인 → 보도일 순서별 별도 표기·원천 링크 및 갱신대장 참고 요약. 모델 실제 기준일 미확인 및 시나리오 폭 차이 때문에 연속선 차트나 일별 실측으로 변환하지 않음. 기존 현재값·기존 보도판·장기 연결 카운트·자동 대조·수집 완료·수용 필드 불변. 기기 읽기 후 해제 및 잘못된 판본/조건 거부. 기존 자료 새 판본 opt-in 규칙 유지.
+- 개인 파일 계획 23개/20경로, Library 정확 보관 15/15, 이전 임시 자료 6개/기존 VIX 2개는 작업공간 미존재(실제 PC 미확인). 실제 새 파일로 batch → reader → 합성 DOM → clear PASS. 로컬 회귀 399/399(신규 3·실패 0). 등록 59/59, 지표 연결 47/47, 온라인 장기 32/47·참고 원천 15/15·장기/대안 10/15, 반도체 공개 참고 11/11·정확 트래커 계약 원표 0/11. 59×6=354칸, 현 근거 수용 불가 41칸, 정식 수용 0/59. 실제 화면·트래커 누적 대조/실환경 수용 미실시.
+- 다음 남은 원천: 정확한 NDX 순이익률 전망(실적·EPS 성장 대체 금지), CTA 정확 모델 메모 판본/형님 누적 기록, 계약 원표와 품목별 정의. Muse 읽기 전용 분담 가능; 기존 원천/수치 재조사 금지. TEST/main/DB·정기 수집/실발송/2.5/결제·권한·자격증명 변경 없음.
