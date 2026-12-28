@@ -89,14 +89,14 @@ export function contractReportBand(facts){
   const candidates=group.filter(f=>f.sourceDate===latest);
   // Same publication date can belong to different forecast/actual editions.
   // Even numerically identical ranges do not justify selecting arbitrary nature.
-  if(new Set(candidates.map(f=>JSON.stringify([f.kind,f.dateKind,f.values]))).size!==1)continue;
+  if(new Set(candidates.map(f=>JSON.stringify([f.kind,f.dateKind,f.url,f.values]))).size!==1)continue;
   selected.set(key,candidates[0]);
  }
  return contractTable().map(row=>({...row,cells:row.cells.map(cell=>{
   const f=selected.get(cell.series+'@'+cell.quarter);
   if(!f||!['forecast-range','reported-range'].includes(f.kind))return cell;
   const [lower,upper]=f.values;
-  return {...cell,lower,upper,midpoint:(lower+upper)/2,publicationKind:f.kind,forecast:f.kind==='forecast-range'};
+  return {...cell,lower,upper,midpoint:(lower+upper)/2,publicationKind:f.kind,forecast:f.kind==='forecast-range',referenceEdition:{source:f.source,sourceDate:f.sourceDate,dateKind:f.dateKind,url:f.url}};
  })}));
 }
 // Tracker records can be compared only with the exact same named definition,

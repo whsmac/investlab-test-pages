@@ -30,8 +30,9 @@ export function publicTableEvidence(facts){
  }
  const table=contractTable().map(row=>({...row,cells:row.cells.map(cell=>{
   const f=picked.get(cell.series+'@'+cell.quarter);if(!f)return cell;
+  const e=coordinates.find(c=>c.series===cell.series&&c.quarter===cell.quarter);
   const [lower,upper]=f.values;
-  return {...cell,lower,upper,midpoint:(lower+upper)/2,publicationKind:f.kind,forecast:f.kind==='forecast-range'};
+  return {...cell,lower,upper,midpoint:(lower+upper)/2,publicationKind:f.kind,forecast:f.kind==='forecast-range',referenceEdition:{source:e.source,sourceDate:e.sourceDate,dateKind:e.dateKind,url:e.article,printed:e.printed}};
  })}));
  return {coordinates,table,coverage:contractCoverage(table),exactTrackerTable:false};
 }

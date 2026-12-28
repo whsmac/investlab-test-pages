@@ -70,6 +70,7 @@ const b156Nq=Object.freeze({scope:'B156 offline public NQ annual ratio-adjusted 
 const b156Summary=Object.freeze({newAnnualAlternativeIds:1,totalOfflineOrAlternativeIds:10,totalSourceOrSupplementIds:14,annualRows:19,rawDailyRows:0,actualUserBrowserVerified:0,historyWebConnected:0});
 const b157Sox=Object.freeze({scope:'B157 offline individual public SOX consensus reports',sources:SOX_PE_REPORT_SOURCES,receipt:SOX_PE_REPORT_RECEIPT,count:9,points:8,averages:1,sourceDisagreement:true,periodsAvailable:0,exactDayScatterOnly:true,longHistoryComplete:false,webConnected:false,actualLocalDomChecked:true,actualUserBrowserVerified:false});
 const b157Summary=Object.freeze({newSupplementIds:1,totalOfflineOrAlternativeIds:10,totalSourceOrSupplementIds:15,reportPoints:8,periodAverages:1,sourceDisagreements:1,nqLatestRowsRead:1,nqNewUniqueDates:0,actualUserBrowserVerified:0,historyWebConnected:0});
+const b158ContractDisplay=Object.freeze({publicTableCells:11,reportPlotsIndependent:true,referenceProvenance:true,midpointDerived:true,sameDateUrlConflictHeld:true,officialBandUnchanged:true,syntheticDomChecked:true,actualUserBrowserVerified:0,formalContractTableConnected:0});
 const fields=['presence','value_source','history_reference','interpretation','update','storage'];
 const labels={
  dow:'개별 종가 보도',nasdaq:'개별 종가 보도',sox:'개별 종가 보도',
@@ -182,7 +183,7 @@ export function priorityBatch(plan){
    laterEvidence,independentFollowup:['value_source','history_reference','update','storage'].includes(criterion)?(contracts.includes(id)?{batch:'B134',status:'개별 보도 13건/11칸, 참고 범위 8칸 · 정식 원표 0/11 · 본인 실제 화면 미확인'}:indicatorFollowup(id)):null,required:requirements[criterion],formalResult:null,evidenceRefs:[]};
  }));
  if(matrix.length!==354)fail();
- return {format:'INVESTLAB_PHASE15_PRIORITY_BATCH_V1',scope:'B157까지 독립 개발·실제 저장 근거 및 기존 실환경 증거 재사용 · 새로운 실제 환경 판정 아님',
+ return {format:'INVESTLAB_PHASE15_PRIORITY_BATCH_V1',scope:'B158까지 독립 개발·실제 저장 근거 및 기존 실환경 증거 재사용 · 새로운 실제 환경 판정 아님',
   policy:{quality:'59개 × 6기준 유지; N/A 제외 금지; 모든 기준 실제 검증 후에만 수용',
    etaStrategy:'같은 원천/처리 배치 한번, 끝에 한번 기록; 기존 증거 재사용, 미해결만 재조회',
    deferred:'ETF 구성종목 추가 연결/비중 비교 등 세부 확장 후순위; ETF 자체 4개 수용 검증은 유지'},
@@ -195,7 +196,7 @@ export function priorityBatch(plan){
    {id:'value-date',task:'16 수치/정의/전망 + 16 기준일 중복 좌표 통합 후 동일 원천/기준 비교'},
    {id:'all-items',task:'59개 전 항목, 6기준 전부 검증; ETF 4개도 포함, 해석과 갱신 독립, 계정 분리 및 복원·기기 확인'},
    {id:'acceptance',task:'각 셀 개별 증거 연결 및 Hansuk 판단. 불일치/미확보와 미검증은 불합격 또는 보류로 명시, 자동 수용 없음'}],
-  summary:{items:59,criteria:6,slots:354,b140PublicEvidence:b140Summary,b141PublicEvidence:b141Summary,b142PublicEvidence:b142Summary,b143PublicEvidence:b143Summary,b146LocalSourceEvidence:b146Summary,b147LocalAlternativeEvidence:b147Summary,b148MonthlyReportEvidence:b148Summary,b149SupplementEvidence:b149Summary,b150ReadOnlyResearch:SOX_PE_READONLY_AUDIT,b151SourceEvidence:b151Summary,b152RecentEdition:b152Research,b153MemberHistory:b153Summary,b154HbmRanges:b154Summary,b155MusePublicReference:b155Summary,b156NqAnnual:b156Summary,b157PublicReports:b157Summary,historyWebMissing:history.length,vixOfflineVerified:1,contractsMissing:11,contractsUnannounced:1,
+  summary:{items:59,criteria:6,slots:354,b140PublicEvidence:b140Summary,b141PublicEvidence:b141Summary,b142PublicEvidence:b142Summary,b143PublicEvidence:b143Summary,b146LocalSourceEvidence:b146Summary,b147LocalAlternativeEvidence:b147Summary,b148MonthlyReportEvidence:b148Summary,b149SupplementEvidence:b149Summary,b150ReadOnlyResearch:SOX_PE_READONLY_AUDIT,b151SourceEvidence:b151Summary,b152RecentEdition:b152Research,b153MemberHistory:b153Summary,b154HbmRanges:b154Summary,b155MusePublicReference:b155Summary,b156NqAnnual:b156Summary,b157PublicReports:b157Summary,b158ContractDisplay,historyWebMissing:history.length,vixOfflineVerified:1,contractsMissing:11,contractsUnannounced:1,
    valueDateUnion:new Set([...n.ids,...d.ids]).size,preBlockedSlots:matrix.filter(c=>c.blockers.length).length,
    formalAccepted:0,formalReviewed:0,independentFollowup:independentFollowupSummary()},matrix};
 }
@@ -223,6 +224,7 @@ export function priorityBatchMarkdown(batch){
   'B155 Muse 분담 인수: CTA 1개월 신규 사실 '+s.b155MusePublicReference.ctaMonthlyReports+'건·HBM 자체 모델 '+s.b155MusePublicReference.hbmModelEstimates+'건 · 이전 B142/B143 재저장 0 · 개인 원자료/보조판 '+s.b155MusePublicReference.totalSourceOrSupplementIds+'/15 · 정확한 원표/실제 흐름/수용과 별도.',
   'B156 NQ 비율조정 연도별 마지막 종가 '+s.b156NqAnnual.annualRows+'개(일별 0행, 2026 부분연도) · 장기/대안 '+s.b156NqAnnual.totalOfflineOrAlternativeIds+'/15(연간 요약 포함) · 보조판 '+s.b156NqAnnual.totalSourceOrSupplementIds+'/15 · 정식 일별/온라인 이력 별도.',
   'B157 SOX 공개 보고 '+s.b157PublicReports.reportPoints+'점·기간평균 '+s.b157PublicReports.periodAverages+'개(판본 차이 분리) · 미연결 지표 원자료/보조판 '+s.b157PublicReports.totalSourceOrSupplementIds+'/15 · NQ 최신 일봉 기존 기준일 일치, 신규 일별 관측 0 · 정식 원표/온라인/수용 아님.',
+  'B158 반도체 공개 원천·개별 보도 범위 모두 독립점 표시 · 출처/발표일 및 중앙점 산술평균 구분 · 동일 날짜 다른 URL의 개별 보도 선택 보류 · 정식 원표 0/11 및 단일 승인판 밴드 유지.',
   '',batch.policy.deferred,'','## 원천/처리 묶음 (Muse 읽기 전용 분담 가능)'];
  for(const g of batch.sourceBatches)out.push('- '+g.id+' — '+(g.cellKeys||g.ids).join(', ')+': '+g.task);
  out.push('','## 현 근거로 수용 불가 (좌표 단위)');

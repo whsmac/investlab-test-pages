@@ -223,3 +223,11 @@ test('B157 public report supplement completes 15/15 evidence coverage without fo
  assert.equal(nq.offlineProof.count,15);assert.equal(nq.annualAlternative.count,19);assert.equal(nq.latestPublicAudit.newUniqueDates,0);assert.equal(nq.latestPublicAudit.cmeHttpStatus,503);assert.equal(nq.latestPublicAudit.officialSettlementVerified,false);
  assert.equal(p.summary.historyWebMissing,15);assert.equal(p.summary.contractsMissing,11);assert.equal(p.summary.preBlockedSlots,41);assert.equal(p.matrix.length,354);assert.ok(p.matrix.every(c=>c.formalResult===null));assert.equal(p.summary.formalAccepted,0);
 });
+
+
+test('B158 presentation refinement does not promote contract source or acceptance disposition',()=>{
+ const p=priorityBatch(plan()),s=p.summary.b158ContractDisplay;
+ assert.deepEqual(s,{publicTableCells:11,reportPlotsIndependent:true,referenceProvenance:true,midpointDerived:true,sameDateUrlConflictHeld:true,officialBandUnchanged:true,syntheticDomChecked:true,actualUserBrowserVerified:0,formalContractTableConnected:0});
+ assert.equal(p.summary.b157PublicReports.totalSourceOrSupplementIds,15);assert.equal(p.summary.contractsMissing,11);assert.equal(p.summary.historyWebMissing,15);
+ assert.equal(p.matrix.length,354);assert.equal(p.summary.preBlockedSlots,41);assert.equal(p.summary.formalAccepted,0);assert.ok(p.matrix.every(c=>c.formalResult===null));
+});

@@ -154,3 +154,45 @@ test('B142 same-basis ask snapshots and CTA scenario editions remain separate, w
   const r=structuredClone(original);mutate(r);await assert.rejects(project([make([r])]));
  }
 });
+
+test('B158 both public release and legacy per-cell report charts isolate every source edition and show provenance',async()=>{
+ const {PUBLIC_TABLE_EDITIONS,publicTableEvidence}=await import('../src/market/phase15-contract-public-editions.mjs');
+ const {Node,descendants}=await import('./helpers/phase15-dom-fixture.mjs');
+ const {renderContractReportSupplement}=await import('../src/ui/phase15-daily-report-facts-ui.mjs');
+ const inputs=PUBLIC_TABLE_EDITIONS.map((e,i)=>[e.series,e.quarter,e.label,e.kind,[i+1,i+2],'% QoQ',null,e.sourceDate,e.dateKind,e.source,e.article,'합성 원천 좌표 검증']);
+ const facts=await project([make(inputs)]),prior=JSON.stringify(facts),oldBand=contractReportBand(facts),exact=publicTableEvidence(facts);
+ assert.equal(contractCoverage(oldBand).connected,11);assert.equal(exact.coverage.connected,11);
+ assert.ok(oldBand.flatMap(r=>r.cells).filter(c=>c.lower!==null).every(c=>c.referenceEdition?.sourceDate&&c.referenceEdition.url));
+ assert.ok(exact.table.flatMap(r=>r.cells).filter(c=>c.lower!==null).every(c=>c.referenceEdition?.printed));
+ const old=globalThis.document;globalThis.document={createElement:t=>new Node(t),createElementNS:(_,t)=>new Node(t)};
+ try{
+  const table=new Node('div'),band=new Node('div');renderContractReportSupplement(table,band,facts);
+  const charts=descendants(band).filter(x=>x.tag==='svg');assert.equal(charts.length,2);
+  for(const c of charts){
+   const all=descendants(c);assert.equal(all.filter(x=>['polygon','polyline'].includes(x.tag)).length,0);
+   assert.equal(all.filter(x=>x.tag==='circle').length,11);assert.equal(all.filter(x=>x.tag==='title').length,11);
+   assert.ok(all.filter(x=>x.tag==='title').every(t=>/TrendForce/.test(t.textContent)&&/발표일 2026-/.test(t.textContent)&&/산술평균/.test(t.textContent)));
+  }
+  assert.match(band.textContent,/발표판 사이 연결 없음/);
+  assert.equal(JSON.stringify(facts),prior);assert.equal(contractCoverage(contractTable()).connected,0);
+ }finally{globalThis.document=old;}
+});
+test('B158 legacy reference range cannot silently pick a same-day different URL; all facts and exact public table rules stay separate',async()=>{
+ const a=structuredClone(d2),b=structuredClone(d2);b[10]='https://example.test/other-edition';
+ const facts=await project([make([a,b])]);assert.equal(facts.length,2);
+ assert.equal(contractCoverage(contractReportBand(facts)).connected,0);
+ assert.equal(contractCoverage(contractTable()).connected,0);
+});
+test('B158 approved single table still supports comparable bands, reportOnly cannot recreate them',async()=>{
+ const {Node,descendants}=await import('./helpers/phase15-dom-fixture.mjs');
+ const {renderContractBand}=await import('../src/ui/phase15-contracts-ui.mjs');
+ const {contractLabel}=await import('../src/market/phase15-contracts.mjs');
+ const rows=contractTable(['2026-Q1','2026-Q2'].map(q=>({series:'dram',quarter:q,label:contractLabel('dram',q),forecast:false,lower:1,upper:2,source:'합성 승인판',sourceUrl:'https://example.test/one-table',asOf:'2026-12-24',version:'fixture',estimated:false})));
+ const old=globalThis.document;globalThis.document={createElement:t=>new Node(t),createElementNS:(_,t)=>new Node(t)};
+ try{
+  const formal=new Node('div'),report=new Node('div');renderContractBand(formal,rows);renderContractBand(report,rows,{reportOnly:true,pointsOnly:false});
+  assert.equal(descendants(formal).filter(x=>x.tag==='polygon').length,1);assert.equal(descendants(formal).filter(x=>x.tag==='polyline').length,1);
+  assert.equal(descendants(report).filter(x=>['polygon','polyline'].includes(x.tag)).length,0);assert.equal(descendants(report).filter(x=>x.tag==='circle').length,2);
+  assert.equal(contractCoverage(rows).connected,2);
+ }finally{globalThis.document=old;}
+});

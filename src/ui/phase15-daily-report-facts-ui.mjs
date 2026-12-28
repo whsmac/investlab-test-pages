@@ -21,8 +21,8 @@ export function renderDailyReportFacts(target,facts,{contracts=false,expanded=ne
 export function renderContractReportSupplement(tableTarget,bandTarget,facts){
  const reportFacts=contractReportFacts(facts);if(!reportFacts.length)return;
  renderDailyReportFacts(tableTarget,reportFacts,{contracts:true});
- const context=el('div');context.append(el('h4','','공개 보도 범위 (참고 · 원표 아님)'));
- const band=el('div');renderContractBand(band,contractReportBand(reportFacts),{reportOnly:true});context.append(band);
+ const context=el('div');context.append(el('h4','','공개 보도 범위 (참고 · 원표 아님)'),el('p','muted','분기별 선택된 개별 발표판 범위 · 서로 다른 발표판 사이 보간/연속 밴드 없음. 원본 출처·발표일은 표에서 확인.'));
+ const band=el('div');renderContractBand(band,contractReportBand(reportFacts),{reportOnly:true,pointsOnly:true});context.append(band);
  const publicReview=publicTableEvidence(reportFacts),coverage=publicReview.coverage;
  if(coverage.connected){
   const details=el('details','phase15-detail');details.open=true;
