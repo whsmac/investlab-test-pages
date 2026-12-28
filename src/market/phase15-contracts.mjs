@@ -17,10 +17,13 @@ const safeUrl=s=>{try{const u=new URL(s);return u.protocol==='https:'&&!u.userna
 export function validateContractCell(raw){
  const cell=emptyContractCell(raw.series,raw.quarter);
  if(unavailable(raw.series,raw.quarter))throw Error('설계상 발표 범위 없음 — 변경 근거 확인 필요');
- if(raw.label!==cell.label||raw.forecast!==cell.forecast)throw Error('라벨/전망 구분 오류');
+ // Calendar horizon is not proof of actual settlement. A published estimate for
+ // a 2026 quarter remains a forecast, even if that quarter later ends.
+ const publicationKind=raw.publicationKind??(raw.forecast?'forecast-range':'reported-range');
+ if(raw.label!==cell.label||typeof raw.forecast!=='boolean'||!['reported-range','forecast-range'].includes(publicationKind)||raw.forecast!==(publicationKind==='forecast-range')||cell.forecast&&!raw.forecast||raw.forecast&&raw.estimated!==true)throw Error('라벨/전망 구분 오류');
  if(!Number.isFinite(raw.lower)||!Number.isFinite(raw.upper)||raw.lower>raw.upper||raw.lower < -100)throw Error('전분기 대비 범위 오류');
  if(!isDate(raw.asOf)||!nonempty(raw.source)||!safeUrl(raw.sourceUrl)||!nonempty(raw.version)||typeof raw.estimated!=='boolean')throw Error('원천/기준일/판본/추정 여부 필요');
- return {...cell,lower:raw.lower,upper:raw.upper,midpoint:(raw.lower+raw.upper)/2,status:'관측 범위',source:raw.source,sourceUrl:raw.sourceUrl,asOf:raw.asOf,version:raw.version,estimated:raw.estimated};
+ return {...cell,forecast:raw.forecast,publicationKind,lower:raw.lower,upper:raw.upper,midpoint:(raw.lower+raw.upper)/2,status:raw.forecast?'발표 전망 범위':'관측 범위',source:raw.source,sourceUrl:raw.sourceUrl,asOf:raw.asOf,version:raw.version,estimated:raw.estimated};
 }
 // Inputs must be a chosen single publication version per cell. Do not select by
 // array ordering or overwrite a historical version with a newer one here.
@@ -47,3 +50,4 @@ export function bandSegments(table,series){
  }
  return groups;
 }
+

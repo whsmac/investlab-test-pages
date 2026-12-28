@@ -83,6 +83,9 @@ function sectionMetadata(id,view,knownAt){
   row=view.edition;status='보존 원문 조회';detail='보존 원문/판본 조회 · 최신성 및 트래커 대조 별도';
  }else if(['contracts_table','contracts_band'].includes(id)&&view.status==='보존 원본 조회'&&view.edition){
   row=view.edition;status='부분 구현';detail='동일 보존 원표 판본 · 미발표/누락 칸과 트래커 대조 별도';
+ }else if(id.startsWith('heatmap_')&&view.status==='SEC 공시 구성 조회'&&view.tiles?.length){
+  if(!validDay(view.date)||!validDay(view.checkedOn)||view.checkedOn>knownAt.slice(0,10)||!atOrBefore(view.acceptedAt,knownAt)||view.date>view.acceptedAt.slice(0,10)||!label(view.version))return null;
+  return {readStatus:'부분 자료',detail:'SEC 공시 기준 실제 비중 '+view.tiles.length+'종목 · 공시 접수 '+view.acceptedAt+' · 확인일 '+view.checkedOn+' · 현재 구성/가격/장기 상승비율 미확인',asOf:view.date,version:view.version,collectedAt:null};
  }else if(id.startsWith('heatmap_')&&['조회 가능','부분 자료'].includes(view.status)&&view.tiles?.length){
   row={asOf:view.date,collectedAt:view.collectionAt,version:view.version};status='부분 구현';
   detail='보존 구성판본 · 가격 관측일 '+(validDay(view.priceDate)&&view.priceDate<=knownAt.slice(0,10)?view.priceDate:'미확인')+' · 기간 비교 가격 및 과거 구성 커버리지 별도'+(view.compositionScope==='top'?' · 상위 구성 일부 표시':'');

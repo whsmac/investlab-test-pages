@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {QUARTERS,contractTable,contractLabel,bandSegments} from '../src/market/phase15-contracts.mjs';
 import {appendSnapshot,latestSnapshot,appendCollectionEvent,collectionState,validateSnapshot} from '../src/market/phase15-snapshots.mjs';
 const date='2026-12-26',now=new Date(date+'T12:00:00Z'),route=new Map([['us10y','test-existing'],['vix','test-existing'],['retail_buying','test-existing']]);
-const cell=(series,quarter,other={})=>({series,quarter,label:contractLabel(series,quarter),forecast:quarter.startsWith('2027'),lower:-5,upper:10,source:'synthetic fixture',sourceUrl:'https://example.invalid/fixture',asOf:date,version:'fixture-v1',estimated:false,...other});
+const cell=(series,quarter,other={})=>({series,quarter,label:contractLabel(series,quarter),forecast:quarter.startsWith('2027'),lower:-5,upper:10,source:'synthetic fixture',sourceUrl:'https://example.invalid/fixture',asOf:date,version:'fixture-v1',estimated:quarter.startsWith('2027'),...other});
 test('design horizon/label transitions and blank cells; no invented original ranges',()=>{
  const rows=contractTable();
  assert.deepEqual(rows.map(r=>r.quarter),QUARTERS);
@@ -63,3 +63,4 @@ test('scalar legacy projection refuses hidden old identity conflicts, malformed 
  assert.equal(latestSnapshot([{...record,itemId:'vix'}],'vix',at).row,null);
  assert.equal(latestSnapshot([record,later],record.itemId,'2026-12-24T10:00:00Z').row.value,4.2);
 });
+

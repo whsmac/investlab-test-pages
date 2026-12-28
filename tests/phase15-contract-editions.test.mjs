@@ -46,3 +46,22 @@ test('exact prior contract edition switches whole original, cells, band and stat
   assert.ok(!flat(table).some(n=>n.textContent==='SYNTHETIC new table'));
  }finally{globalThis.document=before;}
 });
+
+
+test('current-year publication forecasts remain forecasts and cannot be treated as actual contract prices',()=>{
+ const r=cell('dram','2026-Q2',{forecast:true,estimated:true,publicationKind:'forecast-range'});
+ const e=edition(first,'current-year-forecast',[r]);
+ const v=contractEditionView([e],opts);
+ assert.equal(v.table[1].cells[0].forecast,true);
+ assert.equal(v.table[1].cells[0].status,'발표 전망 범위');
+ assert.equal(v.table[1].cells[0].publicationKind,'forecast-range');
+ assert.equal(contractEditionView([{...e,records:[{...r,forecast:false}]}],opts).edition,null);
+ assert.equal(contractEditionView([{...e,records:[{...r,estimated:false}]}],opts).edition,null);
+});
+
+test('official source candidates add navigation only: no numerical range is created from a forecast or unverified source',async()=>{
+ const {CONTRACT_SOURCE_CANDIDATES}=await import('../src/market/phase15-contract-source-candidates.mjs');
+ assert.equal(CONTRACT_SOURCE_CANDIDATES.length,6);
+ assert.ok(CONTRACT_SOURCE_CANDIDATES.every(r=>r.url.startsWith('https://www.trendforce.com/')&&!Object.hasOwn(r,'lower')&&!Object.hasOwn(r,'upper')));
+ assert.equal(contractEditionView([]).table.flatMap(r=>r.cells).filter(c=>c.lower!==null).length,0);
+});
