@@ -19,3 +19,11 @@ test('B169 separate six-point chart and median summary, no inactive header point
  const prev=globalThis.document;globalThis.document={createElement:t=>new Node(t),createElementNS:(_,t)=>new Node(t)};
  try{const d=parseGpuPublicReports(JSON.stringify(sample())),root=renderGpuPublicReports({view:()=>({status:'ready',data:d,readAt:'2026-12-29T00:00:00Z',message:'참고'})},'3y');assert.match(root.textContent,/모니터링 중단 → 신규 관측\/현재가격 아님/);assert.match(root.textContent,/거래 중앙값 19,000 USD/);assert.match(root.textContent,/게시 호가 중앙값 22,000 USD/);assert.equal(descendants(root).filter(x=>x.tag==='svg').length,1);assert.equal(descendants(root).filter(x=>x.tag==='polyline').length,0);}finally{globalThis.document=prev;}
 });
+test('B176 CCIR same-edition 180-day window metadata, no copied monthly series',async()=>{
+ const {CCIR_B176:c,ccirRecentWindow}=await import('../src/market/phase15-gpu-public-reports.mjs');
+ const d=parseGpuPublicReports(JSON.stringify(sample()));assert.equal(ccirRecentWindow(d.executed),180);assert.equal(d.executed.recentWindowDays,null);
+ assert.equal(ccirRecentWindow({...d.executed,asOf:'2026-12-28'}),null);assert.equal(ccirRecentWindow({...d.executed,executedSample:9}),null);
+ assert.equal(c.saleMonths+c.noSaleTrailingMonths+c.absentMonths,c.spanMonths);assert.equal(c.monthlySaleCount,15);assert.equal(c.seriesStored,false);assert.equal(c.thirtyDayWithheld,true);
+ const prev=globalThis.document;globalThis.document={createElement:t=>new Node(t),createElementNS:(_,t)=>new Node(t)};
+ try{const root=renderGpuPublicReports({view:()=>({status:'ready',data:d,readAt:'2026-12-29T00:00:00Z',message:'참고'})},'3y');assert.match(root.textContent,/최근 180일 집계/);assert.match(root.textContent,/시계열 저장·복제하지 않고/);assert.equal(descendants(root).filter(x=>x.tag==='svg').length,1);}finally{globalThis.document=prev;}
+});

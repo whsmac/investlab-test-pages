@@ -8,13 +8,13 @@ const asOf='2026-12-29';
 const temp=fn=>{const d=mkdtempSync(join(tmpdir(),'phase15-preflight-'));try{return fn(d);}finally{rmSync(d,{recursive:true,force:true});}};
 test('B171 exact manifest covers all 15 history gaps and contract references, distinguishes actual saved vs temporary and user-held files',()=>{
  const plan=LOCAL_FILE_PLAN,ids=[...new Set(plan.flatMap(x=>x.ids))].sort(),expected=[...priorityBatch(loadCurrentReviewPlan()).history.map(x=>x.id),'contracts_table','contracts_band'].sort();
- assert.equal(plan.length,31);assert.equal(new Set(plan.map(x=>x.name)).size,31);assert.deepEqual(ids,expected);
- assert.equal(plan.filter(x=>x.storage==='library-saved').length,22);assert.equal(plan.filter(x=>x.storage==='prior-temporary-read').length,7);assert.equal(plan.filter(x=>x.storage==='existing-user-file').length,2);
+ assert.equal(plan.length,32);assert.equal(new Set(plan.map(x=>x.name)).size,32);assert.deepEqual(ids,expected);
+ assert.equal(plan.filter(x=>x.storage==='library-saved').length,23);assert.equal(plan.filter(x=>x.storage==='prior-temporary-read').length,7);assert.equal(plan.filter(x=>x.storage==='existing-user-file').length,2);
  assert.ok(plan.filter(x=>x.storage!=='existing-user-file').every(x=>/^[a-f0-9]{64}$/.test(x.sha)&&x.bytes>0));
  assert.ok(plan.filter(x=>x.storage==='existing-user-file').every(x=>x.sha===null&&x.bytes===null));
 });
 test('B159 missing, size/hash mismatch and directory are explicit; no unrelated file output',()=>temp(d=>{
- const r0=filePreflight(d,{asOf});assert.equal(r0.counts.missing,31);assert.equal(r0.libraryExact,0);
+ const r0=filePreflight(d,{asOf});assert.equal(r0.counts.missing,32);assert.equal(r0.libraryExact,0);
  const [a,b,c]=LOCAL_FILE_PLAN.filter(r=>r.storage==='library-saved');
  writeFileSync(join(d,a.name),'wrong-size');writeFileSync(join(d,b.name),Buffer.alloc(b.bytes));mkdirSync(join(d,c.name));
  writeFileSync(join(d,'unrelated-user-secret.txt'),'do not read');

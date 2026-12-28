@@ -12,6 +12,7 @@ import {renderCtaPriorReport} from './phase15-cta-prior-editions-local-report-ui
 import {renderMemorySameProduct} from './phase15-memory-same-product-ui.mjs';
 import {renderServerDdr5Report} from './phase15-server-ddr5-contract-local-report-ui.mjs';
 import {renderSsdPostquarterReport} from './phase15-ssd-postquarter-local-report-ui.mjs';
+import {renderHbmVendorReport} from './phase15-hbm-vendor-per-gb-local-report-ui.mjs';
 import {renderHbmSkuAudit} from './phase15-hbm-sku-local-report-ui.mjs';
 import {renderHbmRangeReport} from './phase15-hbm-range-local-report-ui.mjs';
 import {renderNdxMemberLocalHistory} from './phase15-ndx-member-local-history-ui.mjs';
@@ -89,7 +90,7 @@ const compareEvidence=()=>({ready:(privateItems.size>0||privateReportFacts.lengt
 const cumulativeReader=createLocalCumulativeCompare({getExisting:compareEvidence,onChange:()=>drawCumulativeCompare()});
 function drawCumulativeCompare(){const root=$('phase15CumulativeCompare');if(root)renderLocalCumulativeCompare(root,cumulativeReader,{ready:compareEvidence().ready});}
 const onLocalFileChange=()=>{localHistoryEpoch++;cumulativeReader.clear({notify:false});if(localBatch.view().status!=='loading')render();};
-const {readers,localMemorySameProductReader,localDjiaReader,localGiwReaders,localServerDdr5Reader,localGpuPublicReader,localHyBoundaryReader,localFredReaders,localNqSentimentReaders,localGpuOfferReader,localSoxPublicPeReader,localNqYahooReader,localNqAnnualReader,localMusePublicReader,localCtaPriorReader,localSsdPostquarterReader,localHbmSkuReader,localHbmRangeReader,localNdxMemberReader,localFactSetAnnualReader,localFactSetQuarterlyReader,localFedPeReader,localBtcEtfReader,localNasdaqReader,localVixReader}=createPhase15LocalReaders({onChange:onLocalFileChange});
+const {readers,localMemorySameProductReader,localDjiaReader,localGiwReaders,localServerDdr5Reader,localGpuPublicReader,localHyBoundaryReader,localFredReaders,localNqSentimentReaders,localGpuOfferReader,localSoxPublicPeReader,localNqYahooReader,localNqAnnualReader,localMusePublicReader,localCtaPriorReader,localSsdPostquarterReader,localHbmVendorReader,localHbmSkuReader,localHbmRangeReader,localNdxMemberReader,localFactSetAnnualReader,localFactSetQuarterlyReader,localFedPeReader,localBtcEtfReader,localNasdaqReader,localVixReader}=createPhase15LocalReaders({onChange:onLocalFileChange});
 function collectLocalReports(){return {ctaPrior:localCtaPriorReader.view(),ctaMonthly:localMusePublicReader.view('algo_buying'),ssdPostquarter:localSsdPostquarterReader.view(),ddr5Public:localServerDdr5Reader.view()};}
 function collectLocalHistory(){return [localDjiaReader,...localGiwReaders.values(),...localFredReaders.values(),...localNqSentimentReaders.values(),localNqYahooReader,localBtcEtfReader,localNasdaqReader,localVixReader].flatMap(r=>r.nativeHistory());}
 
@@ -190,7 +191,7 @@ function indicatorCard(item,expanded=new Set()){
  if(item.id==='gpu_price')card.append(renderGpuOfferLocalHistory(localGpuOfferReader,period,expanded.has('gpu-offer-local')));
  if(['algo_buying','hbm_price'].includes(item.id))card.append(renderMusePublicReference(item.id,localMusePublicReader,expanded.has('muse-reference-'+item.id)));
  if(item.id==='algo_buying')card.append(renderCtaPriorReport(localCtaPriorReader,expanded.has('cta-prior-local')));
- if(item.id==='hbm_price')card.append(renderHbmRangeReport(localHbmRangeReader,expanded.has('hbm-range-local')),renderHbmSkuAudit(localHbmSkuReader,expanded.has('hbm-sku-local')));
+ if(item.id==='hbm_price')card.append(renderHbmRangeReport(localHbmRangeReader,expanded.has('hbm-range-local')),renderHbmSkuAudit(localHbmSkuReader,expanded.has('hbm-sku-local')),renderHbmVendorReport(localHbmVendorReader,expanded.has('hbm-vendor-local')));
  if(item.id==='nasdaq100_growth_margin')card.append(renderNdxMemberLocalHistory(localNdxMemberReader,period,expanded.has('ndx-member-local')));
  if(item.id==='sp500_growth_margin')card.append(renderFactSetAnnualLocalReport(localFactSetAnnualReader,expanded.has('factset-annual-local')),renderFactSetQuarterlyLocalReport(localFactSetQuarterlyReader,localFactSetAnnualReader,period,expanded.has('factset-quarterly-local')));
  if(item.id==='sp500_forward_pe')card.append(renderFedPeLocalHistory(localFedPeReader,period,expanded.has('fed-pe-local')));
@@ -305,6 +306,7 @@ function drawUpdateList(){
   if(row.id==='algo_buying'&&localCtaPriorReader.summary())li.append(el('div','muted',localCtaPriorReader.summary()));
   if(row.id==='hbm_price'&&localHbmRangeReader.summary())li.append(el('div','muted',localHbmRangeReader.summary()));
   if(row.id==='hbm_price'&&localHbmSkuReader.summary())li.append(el('div','muted',localHbmSkuReader.summary()));
+  if(row.id==='hbm_price'&&localHbmVendorReader.summary())li.append(el('div','muted',localHbmVendorReader.summary()));
   if(['contracts_table','contracts_band'].includes(row.id)&&localMemorySameProductReader.summary())li.append(el('div','muted',localMemorySameProductReader.summary()));
   if(['contracts_table','contracts_band'].includes(row.id)&&localServerDdr5Reader.summary())li.append(el('div','muted',localServerDdr5Reader.summary()));
   if(['contracts_table','contracts_band'].includes(row.id)&&localSsdPostquarterReader.summary())li.append(el('div','muted',localSsdPostquarterReader.summary()));
@@ -345,6 +347,7 @@ function renderStatus(items,briefing,sectionViews){
   if(row.id==='algo_buying'&&localCtaPriorReader.summary())p.append(el('span','',' · '+localCtaPriorReader.summary()));
   if(row.id==='hbm_price'&&localHbmRangeReader.summary())p.append(el('span','',' · '+localHbmRangeReader.summary()));
   if(row.id==='hbm_price'&&localHbmSkuReader.summary())p.append(el('span','',' · '+localHbmSkuReader.summary()));
+  if(row.id==='hbm_price'&&localHbmVendorReader.summary())p.append(el('span','',' · '+localHbmVendorReader.summary()));
   if(['contracts_table','contracts_band'].includes(row.id)&&localMemorySameProductReader.summary())p.append(el('span','',' · '+localMemorySameProductReader.summary()));
   if(['contracts_table','contracts_band'].includes(row.id)&&localServerDdr5Reader.summary())p.append(el('span','',' · '+localServerDdr5Reader.summary()));
   if(['contracts_table','contracts_band'].includes(row.id)&&localSsdPostquarterReader.summary())p.append(el('span','',' · '+localSsdPostquarterReader.summary()));

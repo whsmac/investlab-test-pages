@@ -23,6 +23,7 @@ const names={
  nq_annual:['MarketParquet_NQ_annual_adjusted_closes_20261224.json'],
  nq_yahoo:['Yahoo_NQ_daily_20261224.csv'],
  sox_pe:['SOX_forward_PE_public_reports_20261229.json'],
+ hbm_vendor:['HBM3E_vendor_and_per_gb_reports_20261229.json'],
  hbm_sku:['HBM3E_SEMIX_SKU_display_audit_20261229.json'],
  ddr5_public:['TrendForce_server_DDR5_contract_public_editions_20261229.json'],
  ssd_postquarter:['TrendForce_enterprise_SSD_postquarter_20261229.json'],

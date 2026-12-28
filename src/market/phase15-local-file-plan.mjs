@@ -20,6 +20,7 @@ import {HBM_RANGE_RECEIPT,HBM_RANGE_SOURCES} from './phase15-hbm-range-local-rep
 import {MUSE_PUBLIC_RECEIPT,MUSE_PUBLIC_SOURCES} from './phase15-muse-public-reference.mjs';
 import {NQ_ANNUAL_RECEIPT,NQ_ANNUAL_URL} from './phase15-nq-annual-local-history.mjs';
 import {SOX_PE_REPORT_RECEIPT,SOX_PE_REPORT_SOURCES} from './phase15-sox-public-pe-reference.mjs';
+import {HBM_VENDOR_RECEIPT,HBM_VENDOR_COORDS} from './phase15-hbm-vendor-per-gb-local-report.mjs';
 import {HBM_SKU_RECEIPT,HBM_SKU_PAGE} from './phase15-hbm-sku-local-report.mjs';
 import {SSD_POSTQUARTER_RECEIPT,SSD_POSTQUARTER_SOURCES} from './phase15-ssd-postquarter-local-report.mjs';
 import {CTA_PRIOR_RECEIPT,CTA_PRIOR_SOURCES} from './phase15-cta-prior-editions-local-report.mjs';
@@ -49,6 +50,7 @@ export const LOCAL_FILE_PLAN=Object.freeze([
  saved('MarketParquet_NQ_annual_adjusted_closes_20261224.json',['nasdaq100_futures'],NQ_ANNUAL_RECEIPT,NQ_ANNUAL_URL,'NQ 비율조정 연도 집계'),
  temp('Yahoo_NQ_daily_20261224.csv','nasdaq100_futures',NQ_YAHOO_SOURCE.receipt,NQ_YAHOO_SOURCE.url,'Yahoo NQ 일별 2차 CSV'),
  saved('SOX_forward_PE_public_reports_20261229.json',['sox_forward_pe'],SOX_PE_REPORT_RECEIPT,SOX_PE_REPORT_SOURCES.corgi.url,'SOX 선행 PER 개별 보고'),
+ saved('HBM3E_vendor_and_per_gb_reports_20261229.json',['hbm_price'],HBM_VENDOR_RECEIPT,HBM_VENDOR_COORDS[0].source,'HBM 공급사·Gb 분리 보고'),
  saved('HBM3E_SEMIX_SKU_display_audit_20261229.json',['hbm_price'],HBM_SKU_RECEIPT,HBM_SKU_PAGE,'HBM SKU 표시·갱신 참고'),
  saved('TrendForce_enterprise_SSD_postquarter_20261229.json',['contracts_table','contracts_band'],SSD_POSTQUARTER_RECEIPT,SSD_POSTQUARTER_SOURCES[0].url,'기업용 SSD 사후 보고'),
  saved('H100_PCIe_retail_and_executed_public_reports_20261229.json',['gpu_price'],GPU_PUBLIC_RECEIPT,GPU_PUBLIC_SOURCES.retail,'H100 과거 소매 공개 설명 / 중고 거래 집계'),

@@ -3,6 +3,9 @@
 import {calendarStart} from './phase15-model.mjs';
 export const GPU_PUBLIC_RECEIPT=Object.freeze({sha:'06491943075e6f87c3a9af8b1702c94d2f70602383a30bd304cec830332ad80b',bytes:1883,retrievedOn:'2026-12-29',recordedAt:'2026-12-28T17:51:40Z'});
 export const GPU_PUBLIC_SOURCES=Object.freeze({retail:'https://glassit.co/price-history/newegg/nvidia-h100-80gb-hbm2e-pcie-express-gpu-graphics-card-new/1695946793',product:'https://www.newegg.com/p/1VK-0066-00022',executed:'https://ccir.io/hardware'});
+// Same CCIR edition: read-only metadata, no price time series copied.
+export const CCIR_B176=Object.freeze({source:GPU_PUBLIC_SOURCES.executed,terms:'https://ccir.io/documents/data-terms',asOf:'2026-12-27',checkedOn:'2026-12-29',firstMonth:'2025-06',lastMonth:'2026-12',spanMonths:19,saleMonths:12,noSaleTrailingMonths:4,absentMonths:3,monthlySaleCount:15,recentWindowDays:180,recentSample:8,thirtyDayWithheld:true,trailingMedianWindows:Object.freeze([90,180]),seriesStored:false});
+export const ccirRecentWindow=e=>e?.asOf===CCIR_B176.asOf&&e.executedSample===CCIR_B176.recentSample?CCIR_B176.recentWindowDays:e?.recentWindowDays??null;
 const dates=Object.freeze(['2023-10-25','2024-09-17','2024-10-03','2025-12-30','2026-06-24','2026-09-02']);
 const check=c=>{if(!c)throw Error('GPU 공개 참고판 확인 실패');};
 const price=x=>Number.isFinite(x)&&x>0&&Number(x.toFixed(2))===x;
