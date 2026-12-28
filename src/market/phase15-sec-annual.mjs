@@ -19,7 +19,7 @@ export function spyAnnualView({filing=SEC_SPY_ANNUAL_REPORT,now=new Date()}={}){
  if(!(now instanceof Date)||!Number.isFinite(now.getTime())||now.toISOString().slice(0,10)<SEC_NPORT_CHECKED_ON)return hold('공시 자료 실제 확인일 이전 조회 불가');
  let f;try{f=validateSpyAnnual(filing);if(!validDay(f.date)||Date.parse(f.acceptedAt)>now.getTime())throw Error();}catch{return hold('SPY 공시판 검증 실패');}
  // No verified CUSIP/ISIN on the schedule; exact line / name identifies the report position only.
- const tiles=f.rows.map(r=>({...r,category:'equity',securityId:null,ticker:null,weight:r.value/f.netAssets*100,change:null}));
+ const tiles=f.rows.map(r=>({...r,category:'equity',securityId:null,ticker:null,weight:r.value/f.netAssets*100,filingValuationPerShare:r.value/r.shares,change:null}));
  const weight=f.totalInvestments/f.netAssets*100;
  return {status:'SEC 공시 구성 조회',compositionScope:'sec-filing',source:'SEC EDGAR Form N-30D',sourceUrl:f.sourceUrl,indexUrl:f.indexUrl,version:f.accession,date:f.date,acceptedAt:f.acceptedAt,checkedOn:SEC_NPORT_CHECKED_ON,collectionAt:null,priceDate:null,baseline:null,tiles,other:[],weight,total:weight,unallocated:weight<=100?100-weight:null,recordCount:f.recordCount,history:[],breadth:null,pointInTimeEligible:false,weightBasis:'calculated-nav',detail:'공시 평가액과 순자산으로 산출한 당시 구성. CUSIP/ISIN 원표 미제공; 티커·가격 별도 확인; 일별 수익률/상승비율 미산출'};
 }
@@ -38,7 +38,7 @@ export function diaAnnualView({filing=SEC_DIA_ANNUAL_REPORT,now=new Date()}={}){
  const hold=detail=>({status:'보류',detail,tiles:[],history:[]});
  if(!(now instanceof Date)||!Number.isFinite(now.getTime())||now.toISOString().slice(0,10)<SEC_NPORT_CHECKED_ON)return hold('공시 자료 실제 확인일 이전 조회 불가');
  let f;try{f=validateDiaAnnual(filing);}catch{return hold('DIA 공시판 검증 실패');}
- const tiles=f.rows.map(r=>({...r,category:'equity',securityId:null,ticker:null,weight:r.value/f.netAssets*100,change:null})),weight=f.totalInvestments/f.netAssets*100;
+ const tiles=f.rows.map(r=>({...r,category:'equity',securityId:null,ticker:null,weight:r.value/f.netAssets*100,filingValuationPerShare:r.value/r.shares,change:null})),weight=f.totalInvestments/f.netAssets*100;
  return {status:'SEC 공시 구성 조회',compositionScope:'sec-filing',source:'SEC EDGAR Form N-30D',sourceUrl:f.sourceUrl,indexUrl:null,version:f.accession,date:f.date,acceptedAt:null,checkedOn:SEC_NPORT_CHECKED_ON,collectionAt:null,priceDate:null,baseline:null,tiles,other:[],weight,total:weight,unallocated:100-weight,recordCount:f.recordCount,history:[],breadth:null,pointInTimeEligible:false,weightBasis:'calculated-nav',detail:'공시 당시 구성; SEC 접수시각·CUSIP/ISIN 원표 미확인, 현재 일별 구성 아님'};
 }
 export function secFilingView(id,options){

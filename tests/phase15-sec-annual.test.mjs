@@ -33,6 +33,9 @@ test('SPY render labels calculated weights, missing ticker and dated public fili
   assert.ok(all.some(n=>String(n.textContent).includes('공시 개별 비중 직접 제공 아님')));
   assert.ok(all.some(n=>String(n.textContent).includes('증권 ID 미확인')));
   assert.ok(all.some(n=>n.href===v.sourceUrl));
+  assert.ok(all.some(n=>String(n.textContent).includes('공시 주당 평가액 =')));
+  assert.equal(all.filter(n=>String(n.textContent).includes('주당 평가액 USD')).length,504);
+  assert.ok(all.some(n=>String(n.textContent).includes('종가 대조 0/504')));
  }finally{globalThis.document=previous;}
 });
 
@@ -66,4 +69,15 @@ test('DIA public filing without acceptance time is explicitly partial and is not
  assert.ok(r.detail.includes('정확 시각 미확인'));
  assert.equal(lookup({...v,sourceUrl:'https://example.org'}).version,null);
  assert.equal(lookup(v,'2026-12-27T23:59:59Z').version,null);
+});
+
+test('all annual schedule per-share valuations are actual arithmetic, not price series',()=>{
+ for(const [id,count] of [['SPY',504],['DIA',30]]){
+  const v=secFilingView(id,{now});assert.equal(v.tiles.length,count);
+  for(const t of v.tiles){
+   assert.equal(t.filingValuationPerShare,t.value/t.shares);
+   assert.equal(t.change,null);assert.equal(t.ticker,null);
+  }
+ }
+ assert.ok(secFilingView('QQQ',{now}).tiles.every(t=>t.filingValuationPerShare===undefined));
 });

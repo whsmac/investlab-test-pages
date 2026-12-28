@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {secNportView} from '../src/market/phase15-sec-nport.mjs';
-import {spyAnnualView} from '../src/market/phase15-sec-annual.mjs';
+import {spyAnnualView,secFilingView} from '../src/market/phase15-sec-annual.mjs';
 import {referenceSecPrices,SEC_SECURITY_PRICE_LINKS,SPY_ANNUAL_TICKER_LINKS} from '../src/market/phase15-sec-price-reference.mjs';
 const now=new Date('2026-12-28T09:00:00Z');
 const prices=(extra={})=>({source:'Yahoo Finance',series:new Map([['AAPL',[{date:'2026-12-23',close:100},{date:'2026-12-24',close:110}]],['NVDA',[{date:'2026-12-23',close:100},{date:'2026-12-24',close:90}]]]),stale:new Set(),...extra});
@@ -109,4 +109,33 @@ test('B120 historic prior filing compares exact filing-date observations separat
  p.series.get('NVDA').splice(3,1); // no actual same-day price; don't calculate from a stale prior day
  v=referenceSecPrices(older,p,'1d',{now,priceAtFilingDate:true});
  assert.equal(v.priceCount,1);assert.equal(v.tiles.find(t=>t.ticker==='NVDA').change,null);
+});
+
+test('annual valuation reconciliation uses exact reporting date only; separate from return coverage and rejects fabricated joins',()=>{
+ const p=prices({generatedOn:'2026-12-26'});
+ const spy=spyAnnualView({now}),a=spy.tiles.find(x=>x.line===99),d=secFilingView('DIA',{now});
+ p.series.set('AAPL',[{date:'2026-09-30',close:a.value/a.shares+0.001},{date:'2026-10-30',close:350}]);
+ p.series.set('NVDA',[{date:'2026-09-30',close:1},{date:'2026-10-30',close:2}]);
+ let v=referenceSecPrices(spy,p,'1d',{now});
+ assert.equal(v.filingQuoteCount,2);assert.equal(v.filingQuoteWithinCent,1);assert.equal(v.priceCount,0);assert.equal(v.breadth,null);
+ assert.equal(v.tiles.find(t=>t.ticker==='AAPL').filingQuote.withinCent,true);
+ assert.equal(v.tiles.find(t=>t.ticker==='NVDA').filingQuote.withinCent,false);
+ assert.equal(v.tiles.find(t=>t.ticker==='AAPL').priceClose,null);
+ assert.equal(referenceSecPrices(d,p,'1d',{now}).filingQuoteCount,0);
+ assert.equal(referenceSecPrices(spy,{...p,generatedOn:'2026-12-29'},'1d',{now}).filingQuoteCount,0);
+ assert.equal(referenceSecPrices(spy,{...p,source:'other'},'1d',{now}).filingQuoteCount,0);
+ assert.equal(referenceSecPrices({...spy,version:'wrong'},p,'1d',{now}).filingQuoteCount,0);
+ const modified={...spy,tiles:spy.tiles.map(t=>t.line===99?{...t,shares:t.shares+1}:t)};
+ assert.equal(referenceSecPrices(modified,p,'1d',{now}).filingQuoteCount,1);
+});
+
+test('source endpoints and descriptive direction counts never include unknown holdings or create breadth',()=>{
+ const p=prices(),v=referenceSecPrices(spyAnnualView({now}),p,'1d',{now});
+ const a=v.tiles.find(t=>t.ticker==='AAPL'),n=v.tiles.find(t=>t.ticker==='NVDA');
+ assert.equal(a.baselineClose,100);assert.equal(a.priceClose,110);
+ assert.equal(n.baselineClose,100);assert.equal(n.priceClose,90);
+ assert.deepEqual(v.priceDirections,{up:1,down:1,flat:0,missing:502});
+ assert.equal(v.breadth,null);assert.ok(v.tiles.filter(t=>t.change===null).every(t=>t.priceClose===null&&t.baselineClose===null));
+ p.series.get('NVDA')[1].close=100;
+ assert.deepEqual(referenceSecPrices(spyAnnualView({now}),p,'1d',{now}).priceDirections,{up:1,down:0,flat:1,missing:502});
 });

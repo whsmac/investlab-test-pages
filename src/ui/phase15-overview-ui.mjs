@@ -78,7 +78,12 @@ export function renderSecFiling(root,data){
  root.append(el('p','muted','검증된 티커 연결 '+(data.mappedCount||0)+'/'+data.tiles.length+' · 기존 가격 확인 '+(data.priceCount||0)+'/'+data.tiles.length+' · 확인 비중 '+num(data.knownWeight||0)+'%'));
  if(data.priceCount){
   root.append(el('p','warning',(data.priceMode==='filing-date'?'공시일 기준 과거 참고 종가 · 사후 확인 (당시 가용자료 아님) · ':'참고 종가 비교일 ')+data.baseline+' → '+data.priceDate+' · Yahoo 종가 (주식분할 반영·배당 제외) · 구성 기준일과 별도 · 확인된 종목만 색 표시, 펀드 수익률/전체 상승 비율 아님'));
+  if(data.priceDirections){const d=data.priceDirections;root.append(el('p','muted','확인된 종목만: 상승 '+d.up+' · 하락 '+d.down+' · 보합 '+d.flat+' · 가격 미확인 '+d.missing+' (전체 상승 비율 아님)'));}
   for(const s of data.priceSources||[])root.append(el('p','muted',s.count+'종목 · 게시판 생성일 '+(s.generatedOn||'미확인')),link(s.label,s.url));
+ }
+ if(data.weightBasis==='calculated-nav'){
+  root.append(el('p','muted','공시 주당 평가액 = 공시 USD 평가액 ÷ 보유수량, 거래 종가 아님. 공시 기준일과 같은 날짜의 기존 Yahoo 종가만 별도 대조하며 1센트 이내 차이는 근사 일치로 표시합니다.'));
+  root.append(el('p','muted','공시일 동일 날짜 종가 대조 '+(data.filingQuoteCount||0)+'/'+data.tiles.length+' · 1센트 이내 '+(data.filingQuoteWithinCent||0)+' · 1센트 초과 '+((data.filingQuoteCount||0)-(data.filingQuoteWithinCent||0))+' (날짜·가격기준의 동일성 확정 아님)'));
  }
  // Only a valid 100% NAV area with the actual equity weights and an explicit net residual.
  if(data.unallocated!==null){
@@ -93,10 +98,13 @@ export function renderSecFiling(root,data){
   }
   root.append(svg,el('p','muted','회색: 가격 확인 전 · 나머지 순액은 기타 자산·부채를 반영할 수 있어 다른 종목 비중으로 간주하지 않음.'));
  }
- const details=el('details');details.append(el('summary','','공시 주식별 실제 비중·식별자'));const list=el('ul','phase15-members');
+ const details=el('details');details.append(el('summary','','공시 주식별 비중·식별자·가격 근거'));const list=el('ul','phase15-members');
  for(const t of data.tiles.slice().sort((a,b)=>b.weight-a.weight)){
   const li=el('li','',t.name+' · '+(t.securityId||'공시 명세 '+t.line+'행 · 증권 ID 미확인')+' · '+num(t.weight)+'% · '+(Number.isFinite(t.change)?num(t.change)+'%':'등락 미확인'));
   if(t.ticker&&t.mappingSourceUrl)li.append(el('span','',' · '+t.ticker+' '),link(t.mappingKind==='issuer-share-class'?'공시 상장 주식 종류 근거':'증권 식별 근거',t.mappingSourceUrl));
+  if(Number.isFinite(t.filingValuationPerShare))li.append(el('span','',' · 공시 '+data.date+' 보유 '+num(t.shares)+'주 / 평가액 USD '+num(t.value)+' / 주당 평가액 USD '+num(t.filingValuationPerShare)));
+  if(t.filingQuote){const q=t.filingQuote;li.append(el('span','',' · 공시일 '+q.date+' Yahoo 종가 USD '+num(q.close)+' · '+(q.withinCent?'1센트 이내 차이':'1센트 초과 차이')+' · 게시 생성일 '+q.generatedOn+' '),link('공시일 종가 원천',q.sourceUrl));}
+  if(Number.isFinite(t.baselineClose)&&Number.isFinite(t.priceClose))li.append(el('span','',' · '+data.baseline+' USD '+num(t.baselineClose)+' → '+data.priceDate+' USD '+num(t.priceClose)));
   if(t.priceSourceUrl)li.append(el('span','',' · '),link('참고 종가 원천',t.priceSourceUrl));
   if(t.transitionSourceUrl)li.append(el('span','',' · '+t.notBefore+' 이후 기준가격만 비교 '),link('법인 변경 근거',t.transitionSourceUrl));list.append(li);
  }
