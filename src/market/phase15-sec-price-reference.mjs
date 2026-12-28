@@ -1,6 +1,7 @@
 // Exact NPORT security identifiers and filing-specific annual-report equity rows.
 // No general name matching; no new Yahoo collection. Reuse the validated Phase 1 market trends reader.
 import {periodView,validDay} from './phase15-model.mjs';
+import {SEC_NPORT_FILINGS} from './phase15-sec-nport-data.mjs';
 import {PORTFOLIO_PRICE_URL,portfolioRowsFor,sameSplitWindow,matchingPortfolioOverlap} from './load-published-portfolio-history.mjs';
 const sec='https://www.sec.gov/Archives/edgar/data/';
 export const SEC_SECURITY_PRICE_LINKS=Object.freeze([
@@ -72,19 +73,26 @@ const annualMatch=(v,r)=>{
 };
 const links=new Map(SEC_SECURITY_PRICE_LINKS.map(x=>[x.securityId,x]));
 const PRICE_URL='https://whsmac.github.io/investlab-test-pages/data/market-trends-public-review.json';
-export function referenceSecPrices(view,trends,period,{now=new Date(),portfolioPrices=null}={}){
+export function referenceSecPrices(view,trends,period,{now=new Date(),portfolioPrices=null,priceAtFilingDate=false}={}){
+ // Historical reference is descriptive hindsight, never a PIT backtest or daily breadth.
+ const historical=priceAtFilingDate===true;
  if(view?.status!=='SEC 공시 구성 조회'||!Array.isArray(view.tiles))return view;
  const tiles=view.tiles.map(r=>{
   const idMatch=view.compositionScope==='sec-filing'&&view.weightBasis!=='calculated-nav'&&r.category==='equity'?links.get(r.securityId):null,match=idMatch||annualMatch(view,r);
   return {...r,ticker:match?.ticker??null,mappingSourceUrl:match?.sourceUrl??null,mappingKind:idMatch?'cusip':match?'issuer-share-class':null,shareClass:match?.shareClass??null,notBefore:match?.notBefore??null,transitionSourceUrl:match?.transitionSourceUrl??null,change:null,priceSourceUrl:null,priceGeneratedOn:null};
  });
- const mapped=tiles.filter(r=>r.ticker),result={...view,tiles,mappedCount:mapped.length,priceCount:0,knownWeight:0,priceDate:null,baseline:null,priceSourceUrl:null,priceSources:[],priceGeneratedOn:null,priceBasis:null,priceReferenceOnly:true};
+ const mapped=tiles.filter(r=>r.ticker),result={...view,tiles,mappedCount:mapped.length,priceCount:0,knownWeight:0,priceDate:null,baseline:null,priceSourceUrl:null,priceSources:[],priceGeneratedOn:null,priceBasis:null,priceReferenceOnly:true,priceMode:historical?'filing-date':'latest-common'};
  if(!(now instanceof Date)||!Number.isFinite(now.getTime()))return result;
  const today=now.toISOString().slice(0,10);
+ // Historical price reference is deliberately exact: only the actual N-PORT
+ // filing date and validated existing generated-day evidence. Never infer a date
+ // on a weekend/holiday or treat a later publication as then-known.
+ if(historical&&(view.source!=='SEC EDGAR Form NPORT-P'||view.pointInTimeEligible!==false||!validDay(view.date)||view.date>today||!validDay(trends?.generatedOn)||trends.generatedOn<view.date||trends.generatedOn>today||
+ !SEC_NPORT_FILINGS.some(f=>f.date===view.date&&f.accession===view.version&&f.sourceUrl===view.sourceUrl&&f.acceptedAt===view.acceptedAt)))return result;
  const good=rows=>Array.isArray(rows)&&rows.length>=2&&rows.every((r,i)=>validDay(r.date)&&r.date<=today&&Number.isFinite(r.close)&&r.close>0&&(!i||r.date>rows[i-1].date));
  const primaryOk=trends?.source==='Yahoo Finance'&&trends.series instanceof Map&&trends.stale instanceof Set;
- const primary=mapped.map(r=>({ticker:r.ticker,notBefore:r.notBefore,rows:primaryOk?trends.series.get(r.ticker):null})).filter(({ticker,rows})=>primaryOk&&!trends.stale.has(ticker)&&good(rows));
- const extra=mapped.filter(r=>['PLTR','TSLA'].includes(r.ticker)).map(r=>({ticker:r.ticker,notBefore:r.notBefore,rows:portfolioRowsFor(portfolioPrices,r.ticker)})).filter(x=>{
+ const primary=mapped.map(r=>({ticker:r.ticker,notBefore:r.notBefore,rows:primaryOk?trends.series.get(r.ticker):null})).filter(({ticker,rows})=>primaryOk&&(historical||!trends.stale.has(ticker))&&good(rows));
+ const extra=(historical?[]:mapped).filter(r=>['PLTR','TSLA'].includes(r.ticker)).map(r=>({ticker:r.ticker,notBefore:r.notBefore,rows:portfolioRowsFor(portfolioPrices,r.ticker)})).filter(x=>{
   if(!good(x.rows))return false;
   const p=primaryOk?trends.series.get(x.ticker):null;
   return (!p||good(p)&&matchingPortfolioOverlap(p,x.rows));
@@ -95,8 +103,9 @@ export function referenceSecPrices(view,trends,period,{now=new Date(),portfolioP
   return inputs[0].rows.findLast(r=>r.date>=view.date&&common.every(s=>s.has(r.date)))?.date??null;
  };
  // Preserve primary common price day. Supplementary prices may not shift it.
- const current=commonLatest(primary.length?primary:extra);
- if(!current||(Date.parse(today)-Date.parse(current))/86400000>7)return result;
+ const current=historical?view.date:commonLatest(primary.length?primary:extra);
+ if(!current||(!historical&&(Date.parse(today)-Date.parse(current))/86400000>7))return result;
+ if(historical&&!primary.some(x=>x.rows.some(r=>r.date===current)))return result;
  const calculated=(x,url)=>({ticker:x.ticker,notBefore:x.notBefore,rows:x.rows,url,v:periodView({kind:'price',cadence:'일간'},x.rows.filter(r=>r.date<=current).map(r=>({date:r.date,value:r.close})),period)});
  const comparable=x=>x.v.change&&x.v.latest?.date===current&&(!x.notBefore||x.v.baseline>=x.notBefore)&&validDay(x.v.baseline);
  const primaryChanges=primary.map(x=>calculated(x,PRICE_URL)).filter(comparable);

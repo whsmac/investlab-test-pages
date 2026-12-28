@@ -89,3 +89,24 @@ test('existing public portfolio PLTR and TSLA support exact separately sourced 3
  const older=projectExistingPortfolioPrices(original.filter(r=>r.ticker!=='PLTR'||r.date!=='2026-12-23').concat(row('PLTR','2026-12-22',90)),{today:now});
  assert.equal(referenceSecPrices(spy,p,'1d',{now,portfolioPrices:older}).tiles.find(r=>r.ticker==='PLTR').change,null);
 });
+
+test('B120 historic prior filing compares exact filing-date observations separately, not latest, never PIT or aggregate breadth',()=>{
+ const older=secNportView('DIA',{now,date:'2026-07-31'}),soxx=secNportView('SOXX',{now,date:'2026-06-30'});
+ const p=prices({generatedOn:'2026-12-26',stale:new Set(['AAPL'])});
+ p.series.set('AAPL',[{date:'2026-07-30',close:100},{date:'2026-07-31',close:110},{date:'2026-12-23',close:130},{date:'2026-12-24',close:135}]);
+ p.series.set('NVDA',[{date:'2026-06-29',close:100},{date:'2026-06-30',close:102},{date:'2026-07-30',close:110},{date:'2026-07-31',close:111},{date:'2026-12-24',close:120}]);
+ let v=referenceSecPrices(older,p,'1d',{now,priceAtFilingDate:true});
+ assert.equal(v.priceMode,'filing-date');assert.equal(v.priceDate,'2026-07-31');assert.equal(v.baseline,'2026-07-30');
+ assert.equal(v.priceCount,2);assert.equal(v.tiles.find(t=>t.ticker==='AAPL').change,10);assert.equal(v.pointInTimeEligible,false);assert.equal(v.breadth,null);assert.equal(v.history.length,0);
+ v=referenceSecPrices(soxx,p,'1d',{now,priceAtFilingDate:true});
+ assert.equal(v.priceDate,'2026-06-30');assert.equal(v.baseline,'2026-06-29');assert.equal(v.priceCount,1);
+ assert.equal(referenceSecPrices(older,p,'1d',{now}).priceMode,'latest-common');
+ assert.equal(referenceSecPrices(older,p,'1m',{now,priceAtFilingDate:true}).priceCount,1); // NVDA exact June 30 baseline only
+ assert.equal(referenceSecPrices(older,p,'3y',{now,priceAtFilingDate:true}).priceCount,0);
+ assert.equal(referenceSecPrices(older,{...p,generatedOn:null},'1d',{now,priceAtFilingDate:true}).priceCount,0);
+ assert.equal(referenceSecPrices(older,{...p,generatedOn:'2026-12-29'},'1d',{now,priceAtFilingDate:true}).priceCount,0);
+ assert.equal(referenceSecPrices({...older,date:'2026-08-01'},p,'1d',{now,priceAtFilingDate:true}).priceCount,0);
+ p.series.get('NVDA').splice(3,1); // no actual same-day price; don't calculate from a stale prior day
+ v=referenceSecPrices(older,p,'1d',{now,priceAtFilingDate:true});
+ assert.equal(v.priceCount,1);assert.equal(v.tiles.find(t=>t.ticker==='NVDA').change,null);
+});
