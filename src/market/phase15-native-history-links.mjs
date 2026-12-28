@@ -1,6 +1,6 @@
 // Human navigation to verified provider-hosted history only. No fetching, embedding,
 // extraction, data re-use, permission change, observation or collection receipt.
-const row=(label,url,detail)=>Object.freeze({label,url,detail,checkedOn:'2026-12-28'});
+const row=(label,url,detail,checkedOn='2026-12-28')=>Object.freeze({label,url,detail,checkedOn});
 export const NATIVE_HISTORY_LINKS=Object.freeze({
  dow:Object.freeze([row('DJIA 원천 그래프 (FRED)','https://fred.stlouisfed.org/series/DJIA','S&P DJI 일별 가격지수 종가 · DIA ETF 대체 아님')]),
  nasdaq:Object.freeze([row('NASDAQ Composite 원천 그래프 (FRED)','https://fred.stlouisfed.org/series/NASDAQCOM','COMP 일별 종가 · Nasdaq-100/NDX 대체 아님'),row('Nasdaq Trader 공식 연초 이후 일별 통계','https://nasdaqtrader.com/Trader.aspx?id=DailyMarketFiles','COMP 종가 필드 공식 정의 및 2026 TXT 245거래일 실제 확인 · 개인 장치 파일 연결 · 온라인 자동 수집 아님')]),
@@ -8,6 +8,7 @@ export const NATIVE_HISTORY_LINKS=Object.freeze({
  vix:Object.freeze([row('VIX 원천 그래프 (FRED)','https://fred.stlouisfed.org/graph/?id=VIXCLS','Cboe VIXCLS 일별 종가 · VXN 제외'),row('Cboe VIX 원본 역사자료','https://www.cboe.com/tradable-products/vix/vix-historical-data','제공자 직접 열람·다운로드 안내 · InvestLab 내부 수집 아님')]),
  hy_spread:Object.freeze([row('ICE BofA 미국 HY OAS 원천 그래프 (FRED)','https://fred.stlouisfed.org/series/BAMLH0A0HYM2','일별 OAS, 원천 단위 % · bp 혼동 금지 · 2026년 4월부터 최근 3년 제공 안내')]),
  gpu_price:Object.freeze([row('GPUDojo H100 PCIe 80GB 판매처별 호가표','https://gpudojo.com/h100-pcie','B149 실제 17관측일·판매처별 22개 호가 · 배송/세금 별도·신품/중고 혼합 · 체결가 아님')]),
+ nasdaq100_growth_margin:Object.freeze([row('Filings Report 현재 Nasdaq-100 구성종목 분기 공시 그래프','https://www.filings.report/indices/nasdaq-100','B153 69분기 공개 원천 표시 사실 · 현재 구성 소급/90 of 99 · 공식 NDX 및 CY2027 전망 아님 · 개인 파일만','2026-12-29')]),
  sp500_growth_margin:Object.freeze([row('FactSet CY2027 Earnings Insight 공개 원본','https://advantage.factset.com/hubfs/Website/Resources%20Section/Research%20Desk/Earnings%20Insight/EarningsInsight_121826A.pdf?mod=article_inline','B149 실제 보고판 2016~2025 순이익률 실적 / 2026~2027 순이익률 및 매출 성장률 추정 · 대상연도 기준')]),
  nasdaq100_futures:Object.freeze([row('Trading-Commodity NQ 근월물 원천 표 및 CSV 안내','https://trading-commodity.com/download/nq/','B151 공개 15거래일 Close 표 확인 · 장기 CSV 실제 미확보 · 원천 정산/롤 미대조')]),
  cnn_fear_greed:Object.freeze([row('Darthh 공포·탐욕지수 2차 공개 자료','https://github.com/Darthh/fear-and-greed-index-data','B151 실제 1,296행 · 2026-08-14 종료 과거 파일 · 공식 최신값 아님'),row('Feargreedflow 무료 일별 CSV','https://feargreedflow.com/data','B152 실제 752행 · 12/28 마지막 행 장중값 별도 · 두 판본의 47개 수치 차이, 합치지 않음')]),
