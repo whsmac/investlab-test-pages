@@ -208,3 +208,10 @@ test('B155 Muse new monthly CTA / separate HBM model reference do not replace pr
  assert.equal(ndx.b142IndividualReports,4);assert.equal(ndx.museFollowup.forecastMarginConfirmed,false);
  assert.equal(p.summary.historyWebMissing,15);assert.equal(p.summary.contractsMissing,11);assert.equal(p.summary.preBlockedSlots,41);assert.equal(p.matrix.length,354);assert.ok(p.matrix.every(c=>c.formalResult===null));
 });
+
+test('B156 NQ annual ratio-adjusted summary is a separate alternative, not full daily rows or formal acceptance',()=>{
+ const p=priorityBatch(plan()),h=p.history.find(x=>x.id==='nasdaq100_futures'),b=h.annualAlternative;
+ assert.deepEqual(p.summary.b156NqAnnual,{newAnnualAlternativeIds:1,totalOfflineOrAlternativeIds:10,totalSourceOrSupplementIds:14,annualRows:19,rawDailyRows:0,actualUserBrowserVerified:0,historyWebConnected:0});
+ assert.equal(h.offlineProof.count,15);assert.equal(b.count,19);assert.equal(b.rawSettlementEquivalent,false);assert.equal(b.annualGraphOnly,true);assert.equal(b.actualDailyRows,0);assert.equal(b.receipt.advertisedDailyBars,4787);
+ assert.equal(p.summary.historyWebMissing,15);assert.equal(p.summary.contractsMissing,11);assert.equal(p.summary.preBlockedSlots,41);assert.equal(p.matrix.length,354);assert.ok(p.matrix.every(c=>c.formalResult===null));
+});

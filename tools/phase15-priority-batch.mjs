@@ -1,3 +1,4 @@
+import {NQ_ANNUAL_RECEIPT,NQ_ANNUAL_URL,NQ_ANNUAL_METHOD} from '../src/market/phase15-nq-annual-local-history.mjs';
 import {MUSE_PUBLIC_RECEIPT,MUSE_PUBLIC_SOURCES} from '../src/market/phase15-muse-public-reference.mjs';
 import {HBM_RANGE_RECEIPT,HBM_RANGE_SOURCES} from '../src/market/phase15-hbm-range-local-report.mjs';
 import {NDX_MEMBER_RECEIPT,NDX_MEMBER_URL} from '../src/market/phase15-ndx-member-local-history.mjs';
@@ -64,10 +65,12 @@ const b154Summary=Object.freeze({newSupplementIds:1,totalOfflineOrAlternativeIds
 const b155Offline=Object.freeze({scope:'B155 offline public monthly conditional CTA report reference',sources:MUSE_PUBLIC_SOURCES.algo_buying,receipt:MUSE_PUBLIC_RECEIPT,count:3,horizon:'1m',periodsAvailable:0,memoExactDateVerified:false,actualFlowEquivalent:false,reportOnly:true,longHistoryComplete:false,webConnected:false,actualLocalDomChecked:true,actualUserBrowserVerified:false});
 const b155Hbm=Object.freeze({scope:'B155 offline public HBM model estimates separate from B154 ranges',sources:MUSE_PUBLIC_SOURCES.hbm_price,receipt:MUSE_PUBLIC_RECEIPT,count:2,modelOnly:true,unit:'USD/GB',bases:['revenue-implied','contract-per-stack'],paidHistoryAccessed:false,exactContractEquivalent:false,webConnected:false,actualLocalDomChecked:true,actualUserBrowserVerified:false});
 const b155Summary=Object.freeze({newSupplementIds:1,totalOfflineOrAlternativeIds:9,totalSourceOrSupplementIds:14,ctaMonthlyReports:3,hbmModelEstimates:2,priorReceiptRowsResaved:0,actualUserBrowserVerified:0,historyWebConnected:0});
+const b156Nq=Object.freeze({scope:'B156 offline public NQ annual ratio-adjusted close summary',source:NQ_ANNUAL_URL,method:NQ_ANNUAL_METHOD,receipt:NQ_ANNUAL_RECEIPT,count:19,cadence:'annual',periodsAvailable:0,annualGraphOnly:true,actualDailyRows:0,completeYears:18,partialYear:2026,rawSettlementEquivalent:false,webConnected:false,actualLocalDomChecked:true,actualUserBrowserVerified:false});
+const b156Summary=Object.freeze({newAnnualAlternativeIds:1,totalOfflineOrAlternativeIds:10,totalSourceOrSupplementIds:14,annualRows:19,rawDailyRows:0,actualUserBrowserVerified:0,historyWebConnected:0});
 const fields=['presence','value_source','history_reference','interpretation','update','storage'];
 const labels={
  dow:'개별 종가 보도',nasdaq:'개별 종가 보도',sox:'개별 종가 보도',
- nasdaq100_futures:'전달된 단일 연속선물 값 · 롤/정산 정의 미확정',
+ nasdaq100_futures:'B151 근월물 표본 · B156 롤 비율조정 연도별 집계 별도 · 정확 일별 정의 미확정',
  hy_spread:'개별 OAS 사실 · B146 원천 CSV 개인 장치 이력 별도',
  vix:'개별 종가 보도 · 기존 오프라인 이력 별도',
  cnn_fear_greed:'개별 주식 심리지수 보도',
@@ -122,13 +125,14 @@ export function priorityBatch(plan){
   return {id,label:row.label,batch:g.id,classification:labels[id],
    // These are existing receipt metadata, not the current observation or a new download.
    existingReceipt:{sourceUrl:receipt.url,asOf:receipt.first,publishedOn:receipt.publishedOn??null},
-   priorEvidence:'B108 / B109 / B112 / B121'+(id==='vix'?' / B125':b146Offline[id]?' / B146':id==='btc_etf'?' / B147':id==='sp500_forward_pe'?' / B148':b149Offline[id]?' / B149':id==='sox_forward_pe'?' / B150':b151Offline[id]?(id==='cnn_fear_greed'?' / B151 / B152':' / B151'):id==='nasdaq100_growth_margin'?' / B153':id==='hbm_price'?' / B154 / B155':id==='algo_buying'?' / B155':''),
+   priorEvidence:'B108 / B109 / B112 / B121'+(id==='vix'?' / B125':b146Offline[id]?' / B146':id==='btc_etf'?' / B147':id==='sp500_forward_pe'?' / B148':b149Offline[id]?' / B149':id==='sox_forward_pe'?' / B150':b151Offline[id]?(id==='cnn_fear_greed'?' / B151 / B152':' / B151 / B156'):id==='nasdaq100_growth_margin'?' / B153':id==='hbm_price'?' / B154 / B155':id==='algo_buying'?' / B155':''),
    nativeLinks:(NATIVE_HISTORY_LINKS[id]||[]).map(x=>({url:x.url,detail:x.detail})),
    sourceReview:{candidate:row.sourceReview.candidate,definition:row.sourceReview.definition,
     rights:row.sourceReview.rights,needed:row.sourceReview.needed,links:row.sourceReview.links,checkedOn:row.sourceReview.checkedOn},
    offlineProof:id==='vix'?{...VIX_OFFLINE_FILE_CHECK}:b146Offline[id]||(id==='btc_etf'?b147Offline:id==='sp500_forward_pe'?b148Offline:b149Offline[id]||b151Offline[id]||(id==='nasdaq100_growth_margin'?b153Offline:id==='hbm_price'?b154Offline:id==='algo_buying'?b155Offline:null)),
    readOnlyResearch:id==='sox_forward_pe'?SOX_PE_READONLY_AUDIT:null,
    separateRecentEdition:id==='cnn_fear_greed'?b152Research:null,
+   annualAlternative:id==='nasdaq100_futures'?b156Nq:null,
    museFollowup:id==='hbm_price'?b155Hbm:id==='algo_buying'?b155Offline:id==='nasdaq100_growth_margin'?{sources:MUSE_PUBLIC_SOURCES.nasdaq100_growth_margin,forecastMarginConfirmed:false,priorReportRowsResaved:0,actualUserBrowserVerified:false,disposition:'ChartRow 실제 실적/계산과 CY2027 전망 분리; B142/B153 재사용'}:null,
    independentFollowup:indicatorFollowup(id),newIndividualReports:b140Counts[id]||0,b141IndividualReports:b141Counts[id]||0,b142IndividualReports:b142Counts[id]||0,b143IndividualReports:b143Counts[id]||0,
    trackerObservation:row.d08TrackerRecheck.history.note,
@@ -173,7 +177,7 @@ export function priorityBatch(plan){
    laterEvidence,independentFollowup:['value_source','history_reference','update','storage'].includes(criterion)?(contracts.includes(id)?{batch:'B134',status:'개별 보도 13건/11칸, 참고 범위 8칸 · 정식 원표 0/11 · 본인 실제 화면 미확인'}:indicatorFollowup(id)):null,required:requirements[criterion],formalResult:null,evidenceRefs:[]};
  }));
  if(matrix.length!==354)fail();
- return {format:'INVESTLAB_PHASE15_PRIORITY_BATCH_V1',scope:'B155까지 독립 개발·실제 저장 근거 및 기존 실환경 증거 재사용 · 새로운 실제 환경 판정 아님',
+ return {format:'INVESTLAB_PHASE15_PRIORITY_BATCH_V1',scope:'B156까지 독립 개발·실제 저장 근거 및 기존 실환경 증거 재사용 · 새로운 실제 환경 판정 아님',
   policy:{quality:'59개 × 6기준 유지; N/A 제외 금지; 모든 기준 실제 검증 후에만 수용',
    etaStrategy:'같은 원천/처리 배치 한번, 끝에 한번 기록; 기존 증거 재사용, 미해결만 재조회',
    deferred:'ETF 구성종목 추가 연결/비중 비교 등 세부 확장 후순위; ETF 자체 4개 수용 검증은 유지'},
@@ -186,7 +190,7 @@ export function priorityBatch(plan){
    {id:'value-date',task:'16 수치/정의/전망 + 16 기준일 중복 좌표 통합 후 동일 원천/기준 비교'},
    {id:'all-items',task:'59개 전 항목, 6기준 전부 검증; ETF 4개도 포함, 해석과 갱신 독립, 계정 분리 및 복원·기기 확인'},
    {id:'acceptance',task:'각 셀 개별 증거 연결 및 Hansuk 판단. 불일치/미확보와 미검증은 불합격 또는 보류로 명시, 자동 수용 없음'}],
-  summary:{items:59,criteria:6,slots:354,b140PublicEvidence:b140Summary,b141PublicEvidence:b141Summary,b142PublicEvidence:b142Summary,b143PublicEvidence:b143Summary,b146LocalSourceEvidence:b146Summary,b147LocalAlternativeEvidence:b147Summary,b148MonthlyReportEvidence:b148Summary,b149SupplementEvidence:b149Summary,b150ReadOnlyResearch:SOX_PE_READONLY_AUDIT,b151SourceEvidence:b151Summary,b152RecentEdition:b152Research,b153MemberHistory:b153Summary,b154HbmRanges:b154Summary,b155MusePublicReference:b155Summary,historyWebMissing:history.length,vixOfflineVerified:1,contractsMissing:11,contractsUnannounced:1,
+  summary:{items:59,criteria:6,slots:354,b140PublicEvidence:b140Summary,b141PublicEvidence:b141Summary,b142PublicEvidence:b142Summary,b143PublicEvidence:b143Summary,b146LocalSourceEvidence:b146Summary,b147LocalAlternativeEvidence:b147Summary,b148MonthlyReportEvidence:b148Summary,b149SupplementEvidence:b149Summary,b150ReadOnlyResearch:SOX_PE_READONLY_AUDIT,b151SourceEvidence:b151Summary,b152RecentEdition:b152Research,b153MemberHistory:b153Summary,b154HbmRanges:b154Summary,b155MusePublicReference:b155Summary,b156NqAnnual:b156Summary,historyWebMissing:history.length,vixOfflineVerified:1,contractsMissing:11,contractsUnannounced:1,
    valueDateUnion:new Set([...n.ids,...d.ids]).size,preBlockedSlots:matrix.filter(c=>c.blockers.length).length,
    formalAccepted:0,formalReviewed:0,independentFollowup:independentFollowupSummary()},matrix};
 }
@@ -212,6 +216,7 @@ export function priorityBatchMarkdown(batch){
   'B153 Nasdaq-100 현재 구성 소급 공시 이력 '+s.b153MemberHistory.quarters+'분기 · 138개 표시 사실 · 장기/대안 '+s.b153MemberHistory.totalOfflineOrAlternativeIds+'/15 · 원자료/보조 '+s.b153MemberHistory.totalSourceOrSupplementIds+'/15 · 공식 지수/전망 및 정식 수용 별도.',
   'B154 HBM 원통화 보도 범위 '+s.b154HbmRanges.pressRanges+'건 · 원자료/보조판 '+s.b154HbmRanges.totalSourceOrSupplementIds+'/15 · 장기/대안 9/15 유지 · 품목/통화 차이, 실제 계약 원표/정식 수용 별도.',
   'B155 Muse 분담 인수: CTA 1개월 신규 사실 '+s.b155MusePublicReference.ctaMonthlyReports+'건·HBM 자체 모델 '+s.b155MusePublicReference.hbmModelEstimates+'건 · 이전 B142/B143 재저장 0 · 개인 원자료/보조판 '+s.b155MusePublicReference.totalSourceOrSupplementIds+'/15 · 정확한 원표/실제 흐름/수용과 별도.',
+  'B156 NQ 비율조정 연도별 마지막 종가 '+s.b156NqAnnual.annualRows+'개(일별 0행, 2026 부분연도) · 장기/대안 '+s.b156NqAnnual.totalOfflineOrAlternativeIds+'/15(연간 요약 포함) · 보조판 '+s.b156NqAnnual.totalSourceOrSupplementIds+'/15 · 정식 일별/온라인 이력 별도.',
   '',batch.policy.deferred,'','## 원천/처리 묶음 (Muse 읽기 전용 분담 가능)'];
  for(const g of batch.sourceBatches)out.push('- '+g.id+' — '+(g.cellKeys||g.ids).join(', ')+': '+g.task);
  out.push('','## 현 근거로 수용 불가 (좌표 단위)');
