@@ -196,3 +196,51 @@ test('B158 approved single table still supports comparable bands, reportOnly can
   assert.equal(contractCoverage(rows).connected,2);
  }finally{globalThis.document=old;}
 });
+
+test('B189 same product, period, date kind and report class only; adjacent editions differ without replacing anchor',async()=>{
+ const {PUBLIC_TABLE_EDITIONS,publicTableEvidence}=await import('../src/market/phase15-contract-public-editions.mjs');
+ const e=PUBLIC_TABLE_EDITIONS.find(e=>e.series==='ssd_nand'&&e.quarter==='2026-Q4'),base={id:e.series,target:e.quarter,label:e.label,kind:e.kind,unit:'% QoQ',asOf:null,sourceDate:e.sourceDate,dateKind:e.dateKind,source:e.source,url:e.article,values:[10,20]};
+ const prev={...base,sourceDate:'2026-09-30',url:'https://www.trendforce.com/presscenter/news/20260930-13258.html',values:[7,12]};
+ const next={...base,sourceDate:'2026-12-01',url:'https://www.trendforce.com/presscenter/news/fixture-dec.html',values:[11,18]};
+ const later={...base,kind:'forecast-direction',values:[],sourceDate:'2026-12-23',dateKind:'보고서 수정일',url:'https://www.trendforce.com/research/download/fixture'};
+ const wrong=[{...later,sourceDate:'2026-12-24',label:'기업용 SSD'},{...later,sourceDate:'2026-12-25',unit:'USD'},{...later,sourceDate:'2026-12-26',source:'other'},{...later,sourceDate:'2026-12-27',url:'https://example.test'},{...later,sourceDate:'2026-12-30',asOf:'2026-12-29'},{...later,sourceDate:'2026-99-99'}];
+ const otherKind={...next,sourceDate:'2026-11-25',kind:'reported-range',values:[3,4]};
+ const otherDateKind={...next,sourceDate:'2026-11-26',dateKind:'보고서 수정일',values:[4,5]};
+ const r=publicTableEvidence([base,prev,prev,next,later,otherKind,otherDateKind,...wrong]),c=r.coordinates.find(c=>c.series===e.series&&c.quarter===e.quarter);
+ assert.equal(c.newer,'2026-12-23');assert.deepEqual(c.review.latestEvidence.kinds,['forecast-direction']);
+ assert.deepEqual(c.review.priorRange.delta,[3,8]);assert.deepEqual(c.review.nextRange.delta,[1,-2]);
+ assert.deepEqual(c.fact.values,[10,20]);assert.equal(r.coverage.connected,1);assert.equal(r.exactTrackerTable,false);
+ assert.equal(contractCoverage(contractTable()).connected,0);
+});
+test('B189 conflicting or unverified original and adjacent dates are held; different date kind is not numeric revision',async()=>{
+ const {PUBLIC_TABLE_EDITIONS,publicTableEvidence}=await import('../src/market/phase15-contract-public-editions.mjs');
+ const e=PUBLIC_TABLE_EDITIONS.find(e=>e.series==='dram'&&e.quarter==='2026-Q4'),a={id:e.series,target:e.quarter,label:e.label,kind:e.kind,unit:'% QoQ',asOf:null,sourceDate:e.sourceDate,dateKind:e.dateKind,source:e.source,url:e.article,values:[5,6]};
+ const prev={...a,sourceDate:'2026-09-30',url:'https://www.trendforce.com/presscenter/news/20260930-13258.html',values:[2,3]};
+ const get=rows=>publicTableEvidence(rows).coordinates.find(c=>c.series===e.series&&c.quarter===e.quarter);
+ assert.equal(get([prev]).review.priorRange.state,'anchor-missing');assert.equal(get([prev]).review.priorRange.delta,null);
+ for(const extra of [{...prev,values:[3,4]},{...prev,url:'https://www.trendforce.com/presscenter/news/other.html'},{...prev,values:[3,2]}]){
+  const c=get([a,prev,extra]);assert.equal(c.review.priorRange.state,'conflict');assert.equal(c.review.priorRange.delta,null);assert.ok(c.fact);
+ }
+ const c=get([a,{...a,values:[6,7]},prev]);assert.equal(c.fact,null);assert.equal(c.review.priorRange.delta,null);
+ assert.equal(get([a,{...prev,dateKind:'보고서 수정일'}]).review.priorRange,null);
+ assert.equal(get([a,{...prev,kind:'reported-range'}]).review.priorRange,null);
+});
+test('B189 public source UI labels forecast direction, early range change and missing anchor without promoting reference',async()=>{
+ const {PUBLIC_TABLE_EDITIONS}=await import('../src/market/phase15-contract-public-editions.mjs');
+ const {Node}=await import('./helpers/phase15-dom-fixture.mjs');
+ const {renderContractReportSupplement}=await import('../src/ui/phase15-daily-report-facts-ui.mjs');
+ const e=PUBLIC_TABLE_EDITIONS.find(e=>e.series==='ssd_nand'&&e.quarter==='2026-Q4');
+ const a=[e.series,e.quarter,e.label,e.kind,[10,20],'% QoQ',null,e.sourceDate,e.dateKind,e.source,e.article,'합성 기준'];
+ const p=[...a];p[4]=[7,12];p[7]='2026-09-30';p[10]='https://www.trendforce.com/presscenter/news/20260930-13258.html';
+ const d=[...a];d[3]='forecast-direction';d[4]=[];d[7]='2026-12-23';d[8]='보고서 수정일';d[10]='https://www.trendforce.com/research/download/fixture';
+ const original=globalThis.document;globalThis.document={createElement:t=>new Node(t),createElementNS:(_,t)=>new Node(t)};
+ try{
+  let table=new Node('div'),band=new Node('div');
+  renderContractReportSupplement(table,band,await project([make([a,p,d])]));
+  assert.match(table.textContent,/직전 동일 보고구분 범위/);assert.match(table.textContent,/시간순 양끝 차이 \+3 \/ \+8 pp/);
+  assert.match(table.textContent,/보고서 수정일 · 방향 전망/);assert.match(table.textContent,/원표 대체 아님/);
+  table=new Node('div');band=new Node('div');renderContractReportSupplement(table,band,await project([make([p,d])]));
+  assert.match(table.textContent,/공개 원천 발표표 확인 · 0\/11/);assert.match(table.textContent,/기준 공개 발표표 미복원 · 차이 미계산/);
+  assert.doesNotMatch(band.textContent,/공개 원천 발표표의 개별 범위/);
+ }finally{globalThis.document=original;}
+});

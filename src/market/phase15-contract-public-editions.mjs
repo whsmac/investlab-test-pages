@@ -1,6 +1,7 @@
 // Verified public TrendForce release-table locations only. No price values in
 // repository, no image replication, no automatic feed or tracker acceptance.
 import {contractTable,contractLabel,contractCoverage} from './phase15-contracts.mjs';
+import {validDay} from './phase15-model.mjs';
 const base='https://www.trendforce.com/presscenter/news/',imageBase='https://img.trendforce.com/EDM/2026/';
 const edition=(series,quarter,page,date,image,kind,printed)=>Object.freeze({
  series,quarter,label:contractLabel(series,quarter),source:'TrendForce',sourceDate:date,dateKind:'발표일',
@@ -19,13 +20,42 @@ export const PUBLIC_TABLE_EDITIONS=Object.freeze([
  edition('ssd_nand','2027-Q1','20261119-13314','2026-11-19','11/20261119_115353_3.jpg','forecast-range','1Q27F · Total NAND Flash'),
  edition('ssd_nand','2027-Q2','20261119-13314','2026-11-19','11/20261119_115353_3.jpg','forecast-range','2Q27F · Total NAND Flash')
 ]);
+const range=f=>Array.isArray(f.values)&&f.values.length===2&&f.values.every(Number.isFinite)&&f.values[0]>=-100&&f.values[0]<=f.values[1];
+const officialLink=url=>{try{const u=new URL(url);return u.protocol==='https:'&&u.hostname==='www.trendforce.com'&&!u.username&&!u.password;}catch{return false;}};
+const reportKinds=new Set(['forecast-range','reported-range','forecast-estimate','forecast-direction','forecast-one-sided']);
+const sameProduct=(f,e)=>f&&f.id===e.series&&f.target===e.quarter&&f.label===e.label&&f.source===e.source&&f.unit==='% QoQ'&&f.asOf===null&&validDay(f.sourceDate)&&typeof f.dateKind==='string'&&f.dateKind.trim().length>0&&officialLink(f.url)&&reportKinds.has(f.kind);
+function editionContext(facts,e,anchor){
+ const reports=facts.filter(f=>sameProduct(f,e));
+ const after=reports.filter(f=>f.sourceDate>e.sourceDate);
+ const newestDate=after.map(f=>f.sourceDate).sort().at(-1)||null;
+ // A newer publication is not necessarily a numeric revision. Expose its
+ // nature and date kind(s); never use a directional / partial fact as a range.
+ const latest=after.filter(f=>f.sourceDate===newestDate);
+ const latestEvidence=newestDate?{
+  date:newestDate,
+  kinds:[...new Set(latest.map(f=>f.kind))].sort(),
+  dateKinds:[...new Set(latest.map(f=>f.dateKind))].sort(),
+  links:[...new Set(latest.map(f=>f.url))].sort()
+ }:null;
+ const comparable=reports.filter(f=>f.kind===e.kind&&f.dateKind===e.dateKind&&f.sourceDate!==e.sourceDate);
+ const choose=(rows,direction)=>{
+  if(!rows.length)return null;
+  const dates=rows.map(f=>f.sourceDate).sort(),date=direction==='prior'?dates.at(-1):dates[0];
+  const group=rows.filter(f=>f.sourceDate===date),proofs=new Set(group.map(f=>JSON.stringify([f.url,f.values])));
+  if(proofs.size!==1||!group.every(range))return {date,state:'conflict',delta:null,link:null};
+  const candidate=group[0],state=anchor?'comparable':'anchor-missing';
+  const delta=anchor?(direction==='prior'?anchor.values.map((v,i)=>v-candidate.values[i]):candidate.values.map((v,i)=>v-anchor.values[i])):null;
+  return {date,state,delta,link:candidate.url,values:candidate.values.slice()};
+ };
+ return {latestEvidence,priorRange:choose(comparable.filter(f=>f.sourceDate<e.sourceDate),'prior'),nextRange:choose(comparable.filter(f=>f.sourceDate>e.sourceDate),'next')};
+}
 export function publicTableEvidence(facts){
  const picked=new Map(),coordinates=[];
  for(const e of PUBLIC_TABLE_EDITIONS){
-  const candidates=facts.filter(f=>f.id===e.series&&f.target===e.quarter&&f.label===e.label&&f.source===e.source&&f.kind===e.kind&&f.asOf===null&&f.sourceDate===e.sourceDate&&f.dateKind===e.dateKind&&f.url===e.article&&f.unit==='% QoQ'&&Array.isArray(f.values)&&f.values.length===2&&f.values.every(Number.isFinite)&&f.values[0]>=-100&&f.values[0]<=f.values[1]);
-  const fact=candidates.length&&new Set(candidates.map(f=>JSON.stringify(f.values))).size===1?candidates[0]:null;
-  const newer=facts.filter(f=>f.id===e.series&&f.target===e.quarter&&f.source===e.source&&f.sourceDate>e.sourceDate).map(f=>f.sourceDate).sort().at(-1)||null;
-  const entry={...e,fact,newer,status:fact?'공개 발표표 수치 보관':candidates.length?'동일 판본 충돌':'보관 수치 미복원'};
+  const candidates=facts.filter(f=>sameProduct(f,e)&&f.kind===e.kind&&f.sourceDate===e.sourceDate&&f.dateKind===e.dateKind&&f.url===e.article);
+  const fact=candidates.length&&candidates.every(range)&&new Set(candidates.map(f=>JSON.stringify(f.values))).size===1?candidates[0]:null;
+  const review=editionContext(facts,e,fact);
+  const entry={...e,fact,newer:review.latestEvidence?.date??null,review,status:fact?'공개 발표표 수치 보관':candidates.length?'동일 판본 충돌':'보관 수치 미복원'};
   coordinates.push(entry);if(fact)picked.set(e.series+'@'+e.quarter,fact);
  }
  const table=contractTable().map(row=>({...row,cells:row.cells.map(cell=>{

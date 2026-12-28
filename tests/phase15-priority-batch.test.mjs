@@ -277,3 +277,11 @@ test('B188 new provider receipt does not expand verified history or formal accep
  assert.equal(b.manifestFiles,39);assert.equal(b.librarySaved,30);assert.equal(b.actualTrackerCompared,0);assert.equal(p.summary.preBlockedSlots,41);
  assert.equal(p.summary.historyWebMissing,15);assert.equal(p.matrix.length,354);assert.equal(p.summary.formalAccepted,0);
 });
+
+test('B189 existing public edition context does not alter coordinates, stored receipts or acceptance',()=>{
+ const p=priorityBatch(plan()),b=p.summary.b189ContractEditionReview;
+ assert.equal(b.coordinates,11);assert.equal(b.newNumericFacts,0);assert.equal(b.newExactTrackerRanges,0);
+ assert.equal(b.actualTrackerCompared,0);assert.equal(b.formalAccepted,0);
+ assert.equal(p.matrix.length,354);assert.equal(p.summary.preBlockedSlots,41);
+ assert.equal(p.summary.formalAccepted,0);assert.equal(p.summary.contractsMissing,11);assert.equal(p.summary.historyWebMissing,15);
+});
