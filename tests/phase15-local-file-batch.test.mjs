@@ -9,9 +9,9 @@ const fakeReaders=()=>{
 };
 const file=(name,data)=>{const b=new Blob([data]);return {name,size:b.size,arrayBuffer:()=>b.arrayBuffer(),text:()=>b.text()};};
 test('B171 browser manifest maps every current file exactly once',()=>{
- const names=Object.values(LOCAL_BATCH_GROUPS).flat();assert.equal(names.length,38);assert.equal(new Set(names).size,38);
+ const names=Object.values(LOCAL_BATCH_GROUPS).flat();assert.equal(names.length,39);assert.equal(new Set(names).size,39);
  assert.deepEqual(names.sort(),LOCAL_FILE_PLAN.map(r=>r.name).sort());assert.equal(Object.keys(LOCAL_BATCH_GROUPS).length,35);
- assert.deepEqual(LOCAL_BATCH_GROUPS.cnn,['FearGreedFlow_daily_20261228.csv','CNN_FearGreed_Darthh_archive_20260814.csv']);
+ assert.deepEqual(LOCAL_BATCH_GROUPS.cnn,['FearGreedFlow_daily_20261229_postclose.csv','FearGreedFlow_daily_20261228.csv','CNN_FearGreed_Darthh_archive_20260814.csv']);
 });
 test('B161 unrelated file with nonreceipt size not read; exact filename mismatched size/hash not routed',async()=>{
  const {readers,calls}=fakeReaders(),b=createLocalFileBatch({readers});let read=0;
@@ -35,7 +35,7 @@ test('B161 reader refusal, cancellation during route and clear all cannot allow 
 });
 test('B161 batch status contains only receipt names and dispositions; separate official acceptance',async()=>{
  const {readers}=fakeReaders(),b=createLocalFileBatch({readers});await b.open([file('VIX_History.csv','secret')]);
- const old=globalThis.document;globalThis.document={createElement:t=>new Node(t)};try{const root=new Node('div');drawLocalFileBatch(root,b.view());assert.match(root.textContent,/공식 수용\/온라인 갱신 아님/);assert.match(root.textContent,/두 파일 필요/);assert.equal(descendants(root).filter(n=>n.tag==='li').length,38);assert.doesNotMatch(root.textContent,/secret/);}finally{globalThis.document=old;}
+ const old=globalThis.document;globalThis.document={createElement:t=>new Node(t)};try{const root=new Node('div');drawLocalFileBatch(root,b.view());assert.match(root.textContent,/공식 수용\/온라인 갱신 아님/);assert.match(root.textContent,/두 파일 필요/);assert.equal(descendants(root).filter(n=>n.tag==='li').length,39);assert.doesNotMatch(root.textContent,/secret/);}finally{globalThis.document=old;}
 });
 test('B161 selected bytes are immutable snapshots; cancel during a receipt read cannot reopen any data',async()=>{
  const {readers,calls}=fakeReaders();let finish,reads=0;

@@ -19,7 +19,7 @@ import {FED_PE_REPORT_RECEIPT,FED_PE_REPORT_URL} from './phase15-fed-pe-local-hi
 import {BTC_ETF_HISTORY_RECEIPT,BTC_ETF_HISTORY_DOC} from './phase15-btc-etf-local-history.mjs';
 import {FACTSET_ANNUAL_RECEIPT,FACTSET_ANNUAL_URL} from './phase15-factset-annual-local-report.mjs';
 import {GPU_OFFER_RECEIPT,GPU_OFFER_URL} from './phase15-gpu-offer-local-history.mjs';
-import {NQ_SENTIMENT_SOURCES,FEARGREEDFLOW_SOURCE} from './phase15-nq-sentiment-local-history.mjs';
+import {NQ_SENTIMENT_SOURCES,FEARGREEDFLOW_SOURCE,FEARGREEDFLOW_POSTCLOSE} from './phase15-nq-sentiment-local-history.mjs';
 import {NDX_MEMBER_RECEIPT,NDX_MEMBER_URL} from './phase15-ndx-member-local-history.mjs';
 import {HBM_RANGE_RECEIPT,HBM_RANGE_SOURCES} from './phase15-hbm-range-local-report.mjs';
 import {MUSE_PUBLIC_RECEIPT,MUSE_PUBLIC_SOURCES} from './phase15-muse-public-reference.mjs';
@@ -51,6 +51,7 @@ export const LOCAL_FILE_PLAN=Object.freeze([
  saved('GPUDojo_H100_PCIE_80GB_offers_20261228.json',['gpu_price'],GPU_OFFER_RECEIPT,GPU_OFFER_URL,'GPU 호가'),
  saved('CNN_FearGreed_Darthh_archive_20260814.csv',['cnn_fear_greed'],NQ_SENTIMENT_SOURCES.cnn_fear_greed.receipt,NQ_SENTIMENT_SOURCES.cnn_fear_greed.page,'CNN 2차 과거 판본'),
  saved('FearGreedFlow_daily_20261228.csv',['cnn_fear_greed'],FEARGREEDFLOW_SOURCE.receipt,FEARGREEDFLOW_SOURCE.page,'CNN 2차 후속 판본'),
+ saved('FearGreedFlow_daily_20261229_postclose.csv',['cnn_fear_greed'],FEARGREEDFLOW_POSTCLOSE.receipt,FEARGREEDFLOW_POSTCLOSE.page,'CNN 2차 장 마감 이후 후속 판본'),
  saved('TradingCommodity_NQ_public_close_20261224.json',['nasdaq100_futures'],NQ_SENTIMENT_SOURCES.nasdaq100_futures.receipt,NQ_SENTIMENT_SOURCES.nasdaq100_futures.page,'NQ 근월물 15일'),
  saved('FilingsReport_NDX_member_quarterly_20261223.json',['nasdaq100_growth_margin'],NDX_MEMBER_RECEIPT,NDX_MEMBER_URL,'NDX 구성 공시 분기 실적'),
  saved('HBM3E_original_currency_report_ranges_20261229.json',['hbm_price'],HBM_RANGE_RECEIPT,HBM_RANGE_SOURCES[0].url,'HBM 원통화 보고'),

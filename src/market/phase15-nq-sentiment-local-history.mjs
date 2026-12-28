@@ -13,6 +13,9 @@ export const NQ_SENTIMENT_SOURCES=Object.freeze({
 });
 // B152 direct upstream's documented free CSV, distinct historical edition.
 export const FEARGREEDFLOW_SOURCE=Object.freeze({page:'https://feargreedflow.com/data',url:'https://feargreedflow.com/api/fear-greed/csv',terms:'https://feargreedflow.com/terms',receipt:Object.freeze({sha:'24e98fb8130b4aa0a042543da7683c9514162c341b6dadf8f607bc993e6d5375',bytes:17354,count:752,first:'2023-12-28',last:'2026-12-28',retrievedAt:'2026-12-28T15:08:45.423Z',partialDay:'2026-12-28',historyCount:751,historyLast:'2026-12-24'})});
+// B188 after US market close: provider asOf is a snapshot timestamp, not a final-close flag.
+export const FEARGREEDFLOW_POSTCLOSE=Object.freeze({page:FEARGREEDFLOW_SOURCE.page,url:FEARGREEDFLOW_SOURCE.url,api:'https://feargreedflow.com/api/fear-greed',receipt:Object.freeze({sha:'0491294362fddbcd38227a157ebeae661608917221918fce4c30f41061f04e6c',bytes:17354,count:752,first:'2023-12-28',last:'2026-12-28',retrievedAt:'2026-12-28T21:42:14.586Z',providerAsOf:'2026-12-28T21:19:58+00:00',partialDay:'2026-12-28',historyCount:751,historyLast:'2026-12-24',jsonCsvMatched:752,finalCloseConfirmed:false})});
+export const FEARGREEDFLOW_POSTCLOSE_COMPARE=Object.freeze({shared:752,matched:751,different:1,ratingMatched:752,newDatesAfterArchive:0,missingOldWithinOverlap:0,maxAbsDifference:0.8,merged:false});
 export const FEARGREEDFLOW_COMPARE=Object.freeze({shared:657,matched:610,different:47,ratingMatched:656,newDatesAfterArchive:94,missingOldWithinOverlap:1,maxAbsDifference:9.1,merged:false});
 const MAX=2_000_000,DAY=86400000;
 const check=ok=>{if(!ok)throw Error('개인 원천 파일 형식 확인 실패');};
@@ -71,8 +74,9 @@ export function createNqSentimentReader(id,{now=()=>new Date(),onChange=()=>{}}=
    const parsed=(id==='cnn_fear_greed'?parseSentimentArchive:parseNqPublicClose)(text,day);
    const sha=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),n=>n.toString(16).padStart(2,'0')).join('');if(g!==generation)return;
    const matches=r=>sha===r.sha&&file.size===r.bytes&&parsed.length===r.count&&parsed[0].date===r.first&&parsed.at(-1).date===r.last;
-   const upstream=id==='cnn_fear_greed'&&matches(FEARGREEDFLOW_SOURCE.receipt);
-   const verified=upstream||matches(source.receipt),edition=upstream?'B152':verified?'B151':null;
+   const postclose=id==='cnn_fear_greed'&&matches(FEARGREEDFLOW_POSTCLOSE.receipt);
+   const upstream=postclose||id==='cnn_fear_greed'&&matches(FEARGREEDFLOW_SOURCE.receipt);
+   const verified=upstream||matches(source.receipt),edition=postclose?'B188':upstream?'B152':verified?'B151':null;
    const reported=upstream?parsed.map(x=>({...x,source:'Feargreedflow · 공개 2차 일별 집계',sourceUrl:FEARGREEDFLOW_SOURCE.page})):verified?parsed:parsed.map(x=>({...x,source:'선택 개인 파일 형식 확인 · 원천 판본 미대조',sourceUrl:null}));
    // Latest provider row is potentially intraday; an unknown file cannot establish a final close either.
    const partial=id==='cnn_fear_greed'&&(upstream||!verified)?reported.at(-1):null,rows=partial?reported.slice(0,-1):reported;
@@ -80,7 +84,7 @@ export function createNqSentimentReader(id,{now=()=>new Date(),onChange=()=>{}}=
    publish({status:'ready',message:verified?edition+' 원천 보관판 해시 일치':'형식 확인 · 원천 판본 미대조',data:{rows,partial,edition,verified,readAt:d.toISOString(),day}});
   }catch{if(g===generation)publish({status:'error',message:'개인 파일 형식·날짜·값 확인 실패',data:null});}
  }
- return {open,clear,nativeHistory(){const d=state.data;return d?[historyChunk(id==='cnn_fear_greed'?(d.edition==='B152'?'cnn-b152':'cnn-b151'):'nq-b151',d.verified?'exact-receipt':'unverified',d.rows)]:[];},view(p){
+ return {open,clear,nativeHistory(){const d=state.data;return d?[historyChunk(id==='cnn_fear_greed'?(d.edition==='B188'?'cnn-b188':d.edition==='B152'?'cnn-b152':'cnn-b151'):'nq-b151',d.verified?'exact-receipt':'unverified',d.rows)]:[];},view(p){
   if(state.status!=='ready')return {status:state.status,message:state.message,summary:null,view:null};
   const {rows,partial,edition,verified,readAt,day}=state.data,latest=rows.at(-1),age=Math.floor((ms(day)-ms(latest.date))/DAY);
   return {status:state.status,message:state.message,summary:{count:rows.length,totalFileRows:rows.length+(partial?1:0),partial,edition,first:rows[0].date,last:latest.date,readAt,verified,ageDays:age,olderEdition:age>7,

@@ -16,6 +16,7 @@ export const LOCAL_HISTORY_SPECS=Object.freeze({
  'vix-pair':spec('vix','VIX · 두 보관 CSV 일치 종가','본인 보유 Cboe/FRED 형식 CSV 일치 종가','포인트','reported-close',null,'B125/B135'),
  'cnn-b151':spec('cnn_fear_greed','CNN 공포·탐욕 · Darthh 2차 일별 관측','Darthh · Fear and Greed 공개 2차 아카이브','포인트','reported-index','https://github.com/Darthh/fear-and-greed-index-data','B151'),
  'cnn-b152':spec('cnn_fear_greed','CNN 공포·탐욕 · Feargreedflow 마감 미확인 행 제외','Feargreedflow · 공개 2차 일별 집계','포인트','reported-index','https://feargreedflow.com/data','B152'),
+ 'cnn-b188':spec('cnn_fear_greed','CNN 공포·탐욕 · Feargreedflow 마감 미확인 행 제외','Feargreedflow · 공개 2차 일별 집계','포인트','reported-index','https://feargreedflow.com/data','B188'),
  'nq-b151':spec('nasdaq100_futures','NQ 근월물 Close · 월물/정산 기준 미확인','Trading-Commodity 공개 표 · 근월물 Close (보도)','지수 포인트','reported-close','https://trading-commodity.com/download/nq/','B151'),
  'nq-b160':spec('nasdaq100_futures','NQ=F 2차 일별 Close · 월물/정산 기준 미확인','Yahoo NQ=F · Chief-rich 2차 아카이브 제공 Close','지수 포인트','reported-close','https://github.com/Chief-rich/nasdaq100-data','B160'),
  'btc-b147':spec('btc_etf','US spot BTC ETF · 일별 순유입','CoinBoss 공개 API · US spot BTC ETF 순유입 집계','million_usd','reported-flow','https://www.coinboss.com/api-docs/reference/etf-flows','B147')
@@ -71,7 +72,12 @@ export function compareLocalHistory(tracker,chunks){
    else if(v?.size===1){if(v.has(row.value))counts.same++;else{counts.different++;push(date,'different');}}
    else if(basisDates.has(date)){counts.basisGap++;}else counts.localOnly++;
   }
-  for(const date of exact.keys())if(!m.has(date))counts.trackerOnly++;
+  for(const date of exact.keys())if(!m.has(date)){
+   // Exact Feargreedflow receipts intentionally exclude the provider's unsettled
+   // final row from charts and native history. Do not mislabel it as missing.
+   if(chunk.proof==='exact-receipt'&&['cnn-b152','cnn-b188'].includes(chunk.key)&&date==='2026-12-28'){sourceHeld++;push(date,'source-unconfirmed');}
+   else counts.trackerOnly++;
+  }
   groups.push({...meta,numericEligible:true,numericCompared:counts.same+counts.different>0,trackerSameIdRows:trackerRows.length,exactTrackerDates:exact.size,counts,exceptions,sourceHeld,exceptionTotal:counts.different+counts.conflict+counts.invalid+sourceHeld,reason:null});
  }
  return {groups,sourceGroups:groups.length,numericEligibleGroups:groups.filter(g=>g.numericEligible).length,numericComparedGroups:groups.filter(g=>g.numericCompared).length,formalResult:null,formalAccepted:0,merged:false};

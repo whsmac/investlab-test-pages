@@ -270,3 +270,10 @@ test('B187 four earlier source editions add comparison coordinates but never rep
  const p=priorityBatch(plan()),b=p.summary.b187MemoryPrior;
  assert.equal(b.newRanges,4);assert.equal(b.eligibleRows,103);assert.equal(b.manifestFiles,38);assert.equal(b.exactTrackerRangesAdded,0);assert.equal(p.matrix.length,354);assert.equal(p.summary.preBlockedSlots,41);assert.equal(p.summary.formalAccepted,0);
 });
+
+test('B188 new provider receipt does not expand verified history or formal acceptance',()=>{
+ const p=priorityBatch(plan()),b=p.summary.b188SourceRefresh;
+ assert.equal(b.sentimentComparison.different,1);assert.equal(b.sentimentReceipt.finalCloseConfirmed,false);assert.equal(b.giwNewValidRows,0);
+ assert.equal(b.manifestFiles,39);assert.equal(b.librarySaved,30);assert.equal(b.actualTrackerCompared,0);assert.equal(p.summary.preBlockedSlots,41);
+ assert.equal(p.summary.historyWebMissing,15);assert.equal(p.matrix.length,354);assert.equal(p.summary.formalAccepted,0);
+});

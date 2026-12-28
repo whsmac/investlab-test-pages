@@ -11,7 +11,7 @@ const names={
  giw_sox:['Nasdaq_GIW_SOX_EOD_20231215_20261224.xlsx'],
  nasdaq:['NasdaqTrader_daily2026_20261228.txt','NASDAQCOM.csv'],
  vix:['VIX_History.csv','VIXCLS.csv'],
- cnn:['FearGreedFlow_daily_20261228.csv','CNN_FearGreed_Darthh_archive_20260814.csv'],
+ cnn:['FearGreedFlow_daily_20261229_postclose.csv','FearGreedFlow_daily_20261228.csv','CNN_FearGreed_Darthh_archive_20260814.csv'],
  dow:['DJIA.csv'],sox:['NASDAQSOX.csv'],hy_spread:['BAMLH0A0HYM2.csv'],
  fed_pe:['2026-november-financial-stability-report-accessibility-tables.htm'],
  btc_etf:['CoinBoss_BTC_ETF_daily_20261228.json'],

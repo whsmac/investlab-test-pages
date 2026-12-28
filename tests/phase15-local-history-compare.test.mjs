@@ -60,3 +60,13 @@ test('B186 direct API last zero is retained as held coordinate rather than numer
  const result=compareLocalHistory([{...s,asOf:'2026-12-28',values:[0]}],[chunk]).groups[0];
  assert.equal(result.sourceHeld,1);assert.equal(result.counts.same,0);assert.equal(result.counts.trackerOnly,0);assert.equal(result.sourceRows,2);
 });
+
+test('B188 and B152 exact receipt withheld last date is not a numerical match or missing history',()=>{
+ for(const key of ['cnn-b188','cnn-b152']){
+  const a=chunk(key,'exact-receipt',['2026-12-24'],50),g=compareLocalHistory([track(key,'2026-12-24',50),track(key,'2026-12-28',52)], [a]).groups[0];
+  assert.equal(g.counts.same,1);assert.equal(g.counts.different,0);assert.equal(g.counts.trackerOnly,0);assert.equal(g.sourceHeld,1);
+  assert.deepEqual(g.exceptions,[{date:'2026-12-28',status:'source-unconfirmed'}]);
+  const old=globalThis.document;globalThis.document={createElement:t=>new Node(t)};
+  try{const ui=renderLocalHistoryCompare({sourceGroups:1,groups:[g]});assert.match(ui.textContent,/마감 미확인으로 수치 대조 보류 1일/);assert.doesNotMatch(ui.textContent,/ETF 칸/);}finally{globalThis.document=old;}
+ }
+});

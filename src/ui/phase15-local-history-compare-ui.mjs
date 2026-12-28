@@ -13,8 +13,9 @@ export function renderLocalHistoryCompare(r){
    const c=g.counts;
    card.append(el('p',c.different||c.conflict||c.invalid?'warning':'muted','동일 기준 일치 '+c.same+' · 차이 '+c.different+' · 충돌 '+c.conflict+' · 숫자 미확인 '+c.invalid),
     el('p','muted','같은 날짜 다른 기준 '+c.basisGap+' · 개인 자료만 '+c.localOnly+' · 트래커 동일 기준만 '+c.trackerOnly+' · '+(g.numericCompared?'수치 대조 근거 있음':'공통 수치 대조 근거 없음')));
-   if(g.sourceHeld)card.append(el('p','warning','원천 공란으로 수치 대조 보류 '+g.sourceHeld+'일 · 원본 행 보존'));
-   if(g.exceptions.length){const details=el('details');details.append(el('summary','','차이·충돌·수치/원천 미확인 날짜 ('+g.exceptions.length+'/'+g.exceptionTotal+')'));for(const e of g.exceptions)details.append(el('p','warning',e.date+' · '+exceptionLabels[e.status]));card.append(details);}
+   const sentimentHeld=g.key==='cnn-b188'||g.key==='cnn-b152';
+   if(g.sourceHeld)card.append(el('p','warning',(sentimentHeld?'마감 미확인으로 수치 대조 보류 ':'원천 공란으로 수치 대조 보류 ')+g.sourceHeld+'일 · 원본 행 보존'));
+   if(g.exceptions.length){const details=el('details');details.append(el('summary','','차이·충돌·수치/원천 미확인 날짜 ('+g.exceptions.length+'/'+g.exceptionTotal+')'));for(const e of g.exceptions)details.append(el('p','warning',e.date+' · '+(sentimentHeld&&e.status==='source-unconfirmed'?'제공자 마지막 행 마감 미확인 · 수치 대조 제외':exceptionLabels[e.status])));card.append(details);}
   }else card.append(el('p','warning',g.reason));
   root.append(card);
  }

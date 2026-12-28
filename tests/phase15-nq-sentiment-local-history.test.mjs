@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {parseNqPublicClose,parseSentimentArchive,compareSentimentEditions,createNqSentimentReader} from '../src/market/phase15-nq-sentiment-local-history.mjs';
+import {parseNqPublicClose,parseSentimentArchive,compareSentimentEditions,createNqSentimentReader,FEARGREEDFLOW_POSTCLOSE,FEARGREEDFLOW_POSTCLOSE_COMPARE} from '../src/market/phase15-nq-sentiment-local-history.mjs';
 import {renderNqSentimentHistory} from '../src/ui/phase15-nq-sentiment-local-history-ui.mjs';
 import {Node,descendants} from './helpers/phase15-dom-fixture.mjs';
 const now=()=>new Date('2026-12-28T15:03:20Z'),day='2026-12-29';
@@ -34,4 +34,11 @@ test('B152 overlapping secondary-edition comparison does not splice mismatches o
  const old=parseSentimentArchive(fixture,day),fresh=parseSentimentArchive(fixture.replace('75,Extreme Greed','73,Greed'),day);
  const r=compareSentimentEditions(old,fresh);
  assert.deepEqual(r,{shared:3,matched:2,different:1,ratingMatched:2,newDatesAfterArchive:0,missingOldWithinOverlap:0,maxAbsDifference:2,merged:false});
+});
+
+test('B188 post-close receipt establishes provider snapshot, not final close; no new historical date',()=>{
+ const r=FEARGREEDFLOW_POSTCLOSE.receipt,c=FEARGREEDFLOW_POSTCLOSE_COMPARE;
+ assert.equal(r.jsonCsvMatched,752);assert.equal(c.shared,752);assert.equal(c.matched,751);assert.equal(c.different,1);assert.equal(c.newDatesAfterArchive,0);
+ assert.equal(r.historyCount,751);assert.equal(r.historyLast,'2026-12-24');assert.equal(r.partialDay,'2026-12-28');assert.equal(r.finalCloseConfirmed,false);
+ assert.ok(Date.parse(r.providerAsOf)<Date.parse(r.retrievedAt));assert.equal(c.merged,false);
 });

@@ -14,7 +14,7 @@ test('B167 shared real adapter covers all 35 browser routes; no network needed f
 });
 test('B167 only exact named files in selected folder, missing and nonregular distinguished',()=>temp(async d=>{
  writeFileSync(join(d,'unrelated-private.csv'),'secret');mkdirSync(join(d,dow));
- let r=await fileReadiness(d,{asOf});assert.equal(r.status,'no-files');assert.equal(r.counts.missing,37);assert.equal(disposition(r,dow),'not-regular-file');
+ let r=await fileReadiness(d,{asOf});assert.equal(r.status,'no-files');assert.equal(r.counts.missing,38);assert.equal(disposition(r,dow),'not-regular-file');
  assert.doesNotMatch(JSON.stringify(r),/unrelated-private|secret/);assert.ok(!JSON.stringify(r).includes(d));
  // Symlink test only where permitted by the host.
  try{symlinkSync(join(d,'unrelated-private.csv'),join(d,'NASDAQCOM.csv'));}catch(e){if(!['EPERM','EACCES','ENOSYS'].includes(e.code))throw e;return;}
