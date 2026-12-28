@@ -1,3 +1,4 @@
+import {AP_CLOSE_SPECS} from '../src/market/phase15-ap-close-local-report.mjs';
 import {MEMORY_PRIOR_COMPARE_SPECS} from '../src/market/phase15-memory-prior-local-report.mjs';
 import {CTA_ADDITIONAL_COMPARE_SPECS} from '../src/market/phase15-cta-additional-local-report.mjs';
 import {B181_REPORT_COMPARE_SPECS} from '../src/market/phase15-local-report-existing-editions.mjs';
@@ -22,7 +23,7 @@ if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
  if(trackerPath==='--local-history-schema'&&!investlabPath){
   console.log(JSON.stringify({format:'INVESTLAB_PHASE15_CUMULATIVE_COMPARISON_V1',series:LOCAL_HISTORY_SPECS,rule:'실제로 관측·확인된 필드만 사용. 각 row에 asOf와 values(동일 정의 단일 숫자) 필요. 확인되지 않은 메타데이터를 일치시키기 위해 변경하지 말 것. VIX 쌍은 숫자 대조 제외.'},null,2));
  }else if(trackerPath==='--local-report-schema'&&!investlabPath){
-  console.log(JSON.stringify({format:'INVESTLAB_PHASE15_CUMULATIVE_COMPARISON_V1',coordinates:[...CTA_PRIOR_COMPARE_SPECS,...CTA_MONTHLY_PRIOR_COMPARE_SPECS,...B177_REPORT_COMPARE_SPECS,...FACTSET_GROWTH_PRIOR_COMPARE_SPECS,...B181_REPORT_COMPARE_SPECS,...CTA_ADDITIONAL_COMPARE_SPECS,...MEMORY_PRIOR_COMPARE_SPECS],rule:'실제 같은 보도판의 확인된 출처·보도일·대상·조건만 사용. 모델 메모일/실제 거래일/정식 계약 원표로 변환 금지. values 배열은 동일 단위의 단일 값 또는 보고 범위 양끝 2개. 미확인 조건, 과거 실적과 전망, 근사 보고와 원표의 메타를 임의로 맞추지 말 것. 별도 보고판 결과는 기본 트래커 대조/정식 수용에 합산하지 않음.'},null,2));
+  console.log(JSON.stringify({format:'INVESTLAB_PHASE15_CUMULATIVE_COMPARISON_V1',coordinates:[...CTA_PRIOR_COMPARE_SPECS,...CTA_MONTHLY_PRIOR_COMPARE_SPECS,...B177_REPORT_COMPARE_SPECS,...FACTSET_GROWTH_PRIOR_COMPARE_SPECS,...B181_REPORT_COMPARE_SPECS,...CTA_ADDITIONAL_COMPARE_SPECS,...MEMORY_PRIOR_COMPARE_SPECS,...AP_CLOSE_SPECS],rule:'실제 같은 보도판의 확인된 출처·보도일·대상·조건만 사용. 모델 메모일/실제 거래일/정식 계약 원표로 변환 금지. values 배열은 동일 단위의 단일 값 또는 보고 범위 양끝 2개. 미확인 조건, 과거 실적과 전망, 근사 보고와 원표의 메타를 임의로 맞추지 말 것. 별도 보고판 결과는 기본 트래커 대조/정식 수용에 합산하지 않음.'},null,2));
  }else{
   if(!trackerPath||!investlabPath)throw Error('Usage: node tools/phase15-compare-cumulative-reports.mjs TRACKER_NORMALIZED_JSON INVESTLAB_NORMALIZED_JSON | --local-history-schema | --local-report-schema');
   // Only status counts and source/date coordinates are printed: no value array.

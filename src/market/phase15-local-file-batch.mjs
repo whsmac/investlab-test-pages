@@ -3,6 +3,7 @@
 import {LOCAL_FILE_PLAN} from './phase15-local-file-plan.mjs';
 const byName=new Map(LOCAL_FILE_PLAN.map(s=>[s.name,s]));
 const names={
+ ap_close:['AP_DJIA_COMP_reported_closes_20261228.json'],
  citi_memory:['Citi_memory_contract_ASP_2027_forecast_revisions_20261229.json'],
  memory_prior:['TrendForce_2026Q1_memory_prior_forecast_editions_20261229.json'],
  memory_same_product:['TrendForce_memory_same_product_quarters_20261229.json'],

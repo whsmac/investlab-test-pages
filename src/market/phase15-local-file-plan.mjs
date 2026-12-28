@@ -1,3 +1,4 @@
+import {AP_CLOSE_RECEIPT,AP_CLOSE_BASIS} from './phase15-ap-close-local-report.mjs';
 import {MEMORY_PRIOR_RECEIPT,MEMORY_PRIOR_SOURCES} from './phase15-memory-prior-local-report.mjs';
 import {CTA_ADDITIONAL_RECEIPT,CTA_ADDITIONAL_SOURCES} from './phase15-cta-additional-local-report.mjs';
 import {CITI_MEMORY_RECEIPT,CITI_MEMORY_BASIS} from './phase15-citi-memory-local-report.mjs';
@@ -35,6 +36,7 @@ const row=(name,ids,storage,receipt,source,reader)=>Object.freeze({name,ids:Obje
 const saved=(name,ids,receipt,source,reader)=>row(name,ids,'library-saved',receipt,source,reader);
 const temp=(name,id,receipt,source,reader)=>row(name,[id],'prior-temporary-read',receipt,source,reader);
 export const LOCAL_FILE_PLAN=Object.freeze([
+ saved('AP_DJIA_COMP_reported_closes_20261228.json',['dow','nasdaq'],AP_CLOSE_RECEIPT,AP_CLOSE_BASIS.sourceUrl,'AP 종가 보도 개인 파일'),
  temp('SPDJI_DJIA_Performance_Graph.xls','dow',DJIA_RECEIPT,DJIA_RECEIPT.sourceUrl,'S&P DJI DJIA 개인 원본 XLS'),
  saved('Nasdaq_GIW_COMP_EOD_20231215_20261224.xlsx',['nasdaq'],GIW_RECEIPTS.nasdaq,GIW_RECEIPTS.nasdaq.sourceUrl,'Nasdaq GIW COMP EOD 원본 XLSX'),
  saved('Nasdaq_GIW_SOX_EOD_20231215_20261224.xlsx',['sox'],GIW_RECEIPTS.sox,GIW_RECEIPTS.sox.sourceUrl,'Nasdaq GIW SOX EOD 원본 XLSX'),

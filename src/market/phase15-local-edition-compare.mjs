@@ -1,3 +1,4 @@
+import {apCloseComparisonRows} from './phase15-ap-close-local-report.mjs';
 import {memoryPriorRows,memoryPriorSpec} from './phase15-memory-prior-local-report.mjs';
 import {existingReportGroups} from './phase15-local-report-existing-editions.mjs';
 // B177: compare only the SAME public report edition; not actual contracts,
@@ -62,12 +63,13 @@ function hbmRows(s){
 const key=f=>JSON.stringify([f.id,f.sourceDate]);
 const equal=(a,b)=>fields.every(k=>a[k]===b[k]);
 const valid=(v,n)=>Array.isArray(v)&&v.length===n&&v.every(Number.isFinite)&&(n!==2||v[0]<=v[1]);
-export function compareExpandedReportEditions(tracker,{memoryPrior,memorySameProduct,factsetQuarterly,factsetGrowthPrior,hbmVendor,...existing}={}){
+export function compareExpandedReportEditions(tracker,{apClose,memoryPrior,memorySameProduct,factsetQuarterly,factsetGrowthPrior,hbmVendor,...existing}={}){
  if(!Array.isArray(tracker))throw Error('개인 보도판 대조 형식 오류');
  const byDay=new Map();
  for(const f of tracker){if(!f||typeof f.id!=='string'||typeof f.sourceDate!=='string')continue;const k=key(f),a=byDay.get(k)||[];a.push(f);byDay.set(k,a);}
  const groups=[];
  for(const [id,label,rows] of [
+ ['ap-close-b190','AP 다우·나스닥 12/28 종가 보도(공식 원표 아님)',apCloseComparisonRows(apClose)],
  ['memory-prior-b187','일반 DRAM·전체 NAND Q1 초기/수정 전망(같은 판본만)',memoryPriorRows(memoryPrior)?.map(v=>({c:memoryPriorSpec(v),values:[v.lowPct,v.highPct]}))],
  ['memory-b173','일반 DRAM·전체 NAND 동일 품목 공개판(계약 원표 아님)',memoryRows(memorySameProduct)],
  ['factset-b175','FactSet 분기 순이익률·CY2027 매출 전망 보고판',factsetRows(factsetQuarterly)],
