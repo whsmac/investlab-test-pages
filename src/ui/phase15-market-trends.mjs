@@ -20,6 +20,7 @@ import {prepareIndicatorDisplay} from '../market/phase15-presentation.mjs';
 import {indicatorInterpretation,SECTION_GUIDANCE} from '../market/phase15-interpretation.mjs';
 import {renderScalarRevisions} from './phase15-scalar-revision-ui.mjs';
 import {renderScalarChart} from './phase15-scalar-chart.mjs';
+import {renderNativeHistoryLinks} from './phase15-native-history-ui.mjs';
 import {structuredChart,structuredValue,structuredChange} from './phase15-structured-ui.mjs';
 import {renderContractArchive} from './phase15-contracts-ui.mjs';
 import {createTickerChartButton} from './pilot-tradingview-chart.mjs';
@@ -92,6 +93,7 @@ function indicatorCard(item,expanded=new Set()){
  if(item.references.length)card.append(el('p','muted',item.references.map(r=>Number.isFinite(r.value)?r.label+' '+num(r.value)+(r.asOf?' (기준 '+r.asOf+')':''):r.label+' (기준값 확인 대기)').join(' · ')));
  if(item.referencePending)card.append(el('p','muted','트래커 상세 참조선·구간 확인 대기'));
  const details=el('details','phase15-detail');details.dataset.detailKey='main';details.open=expanded.has('main');details.append(el('summary','','상세 그래프·자료 정보'),chart(item,view));
+ const nativeHistory=renderNativeHistoryLinks(item.id,view);if(nativeHistory)details.append(nativeHistory);
  const interpretation=indicatorInterpretation(item,view,period);
  details.append(el('h4','','지표 해석·브리핑'),el('p','muted',interpretation.explanation),el('p','muted',interpretation.observation));
  if(item.interpretation&&item.interpretation!=='원천 관측값·기준일 및 실제 변화만 표시')details.append(el('p','muted',item.interpretation));

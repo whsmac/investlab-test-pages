@@ -1,4 +1,4 @@
-import {CONTRACT_SOURCE_CANDIDATES,CONTRACT_SOURCE_TERMS} from '../market/phase15-contract-source-candidates.mjs';
+import {CONTRACT_SOURCE_CANDIDATES,CONTRACT_SOURCE_TERMS,CONTRACT_SOURCE_CONTEXT} from '../market/phase15-contract-source-candidates.mjs';
 import {reportLabel} from '../market/phase15-report-provenance.mjs';
 import {editionSelect} from './phase15-edition-select-ui.mjs';
 import {contractEditionView} from '../market/phase15-contract-editions.mjs';
@@ -75,6 +75,8 @@ export function renderContractArchive(tableTarget,bandTarget,archive,{selection,
   tableTarget.append(el('p','muted',view.detail));
   const candidates=el('details');candidates.append(el('summary','','공표 전망 원천 후보 (계약 원표 미연결)'),el('p','muted','전망은 실제 관측값과 별도입니다. 공개 발표 링크만 제공하고 원표 수치·이용 범위 미확인으로 표 및 밴드에 채우지 않습니다.'));
   for(const c of CONTRACT_SOURCE_CANDIDATES){const a=el('a','muted',c.publishedOn+' · '+c.quarter+' 공표자료');a.href=c.url;a.target='_blank';a.rel='noopener noreferrer';const row=el('p');row.append(a,el('span','muted',' · '+c.scope));candidates.append(row);}
+  candidates.append(el('p','muted','원천 정의·실제 실적 참고 (계약가격 수치 대체 불가)'));
+  for(const c of CONTRACT_SOURCE_CONTEXT){const a=el('a','muted',c.label);a.href=c.url;a.target='_blank';a.rel='noopener noreferrer';const row=el('p');row.append(a,el('span','muted',' · '+c.scope));candidates.append(row);}
   const terms=el('a','muted','원천 이용조건');terms.href=CONTRACT_SOURCE_TERMS;terms.target='_blank';terms.rel='noopener noreferrer';candidates.append(terms);tableTarget.append(candidates);return view;
  }
  const edition=view.edition,raw=el('details');raw.append(el('summary','','보존한 원본 표·판본'));
