@@ -44,3 +44,13 @@ test('B162 existing report results remain independent; changed epoch invalidates
  try{const n=renderLocalHistoryCompare(r.localHistory);assert.match(n.textContent,/동일 기준 일치 1/);assert.match(n.textContent,/공식 354칸과 별도/);assert.doesNotMatch(n.textContent,/123456/);assert.equal(descendants(n).filter(x=>x.tag==='section').length,1);}finally{globalThis.document=old;}
  let finish;const pending=reader.open({size:raw.length,text:()=>new Promise(res=>finish=res)});existing={...existing,epoch:'1:2',localHistory:()=>[]};finish(raw);await pending;assert.equal(reader.view().status,'idle');
 });
+
+test('B174 exact B147 all-blank public source dates are held, not numeric matches or source-only gaps',()=>{
+ const k='btc-b147',date='2024-01-15',rows=[track(k,date,0)];
+ const a=chunk(k,'exact-receipt',[date],0),g=compareLocalHistory(rows,[a]).groups[0];
+ assert.equal(g.sourceHeld,1);assert.equal(g.counts.same,0);assert.equal(g.counts.different,0);assert.equal(g.counts.localOnly,0);assert.equal(g.counts.trackerOnly,0);assert.equal(g.numericCompared,false);assert.equal(g.exceptionTotal,1);
+ const direct=compareLocalHistory(rows,[chunk(k,'direct-api',[date],0)]).groups[0];
+ assert.equal(direct.sourceHeld,0);assert.equal(direct.counts.same,1);
+ const old=globalThis.document;globalThis.document={createElement:t=>new Node(t)};
+ try{assert.match(renderLocalHistoryCompare(compareLocalHistory(rows,[a])).textContent,/원천 공란으로 수치 대조 보류 1일/);}finally{globalThis.document=old;}
+});

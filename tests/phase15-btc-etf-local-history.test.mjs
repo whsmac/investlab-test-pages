@@ -28,3 +28,13 @@ test('device chart observes sign, source caveat, no complete 3y aggregate, clear
  try{let ui=renderBtcEtfHistory(reader,'3y');assert.match(ui.textContent,/전체 누적 합계는 다름/);assert.match(ui.textContent,/전체 기간 합계 없음/);assert.match(ui.textContent,/원천\/판본 미대조/);assert.ok(descendants(ui).some(n=>n.tag==='svg'));reader.clear();ui=renderBtcEtfHistory(reader,'3y');assert.ok(!descendants(ui).some(n=>n.tag==='svg'));}
  finally{globalThis.document=old;}
 });
+
+test('B174 exact B147 receipt holds all-blank dates, never converts a new edition or modifies raw values',()=>{
+ const rows=[{date:'2024-01-11',value:5},{date:'2024-01-15',value:0},{date:'2024-01-16',value:-3}];
+ const v=btcEtfObservedWindow(rows,'1w',{exactReceipt:true});
+ assert.equal(v.sourceHeld,1);assert.equal(v.sourceRowCount,3);assert.deepEqual(v.points.map(r=>r.date),['2024-01-11','2024-01-16']);
+ assert.equal(rows.length,3);assert.equal(rows[1].value,0);
+ const unverified=btcEtfObservedWindow(rows,'1w');assert.equal(unverified.points.length,3);assert.equal(unverified.sourceHeld,0);
+ const diff=btcEtfObservedWindow([{date:'2026-07-03',value:5},{date:'2026-07-06',value:7},{date:'2026-07-07',value:-3}],'1w',{exactReceipt:true});
+ assert.equal(diff.differentProvider,2);assert.equal(diff.points.length,3);
+});

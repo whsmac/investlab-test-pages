@@ -1,5 +1,6 @@
 // B162: separate, source-specific native history audit. No original values in
 // result; no source aliases, unit conversion, mixed series or formal decision.
+import {farsideB174Disposition} from './phase15-btc-farside-audit.mjs';
 import {validDay} from './phase15-model.mjs';
 const spec=(id,label,source,unit,kind,url,edition)=>Object.freeze({id,label,source,unit,kind,url,edition,target:null,sourceDate:null,dateKind:'발표일 미확인'});
 const fred=(id,symbol,source,unit,kind='reported-close')=>spec(id,symbol+' · 일별 '+(kind==='reported-spread'?'OAS':'종가'),source+' · '+symbol,unit,kind,'https://fred.stlouisfed.org/series/'+symbol,'B146');
@@ -55,11 +56,14 @@ export function compareLocalHistory(tracker,chunks){
    if(!Array.isArray(f.values)||f.values.length!==1||!Number.isFinite(f.values[0])){if(m.has(f.asOf))invalidDates.add(f.asOf);continue;}
    const set=exact.get(f.asOf)||new Set();set.add(f.values[0]);exact.set(f.asOf,set);
   }
-  const counts={same:0,different:0,conflict:0,invalid:0,basisGap:0,localOnly:0,trackerOnly:0},exceptions=[];
+  const counts={same:0,different:0,conflict:0,invalid:0,basisGap:0,localOnly:0,trackerOnly:0},exceptions=[];let sourceHeld=0;
   const push=(date,status)=>{if(exceptions.length<detailLimit)exceptions.push({date,status});};
   // Each date has one disposition per source. Exact duplicate facts are one
   // coordinate; contradictory same-basis values cannot be picked arbitrarily.
   for(const [date,row] of m){
+   // A known all-blank Farside coordinate in the exact B147 edition is
+   // not a confirmed zero observation even if a tracker repeats the 0.
+   if(chunk.key==='btc-b147'&&chunk.proof==='exact-receipt'&&farsideB174Disposition(date)==='source-unconfirmed'){sourceHeld++;push(date,'source-unconfirmed');continue;}
    const v=exact.get(date);
    if(invalidDates.has(date)){counts.invalid++;push(date,'invalid');}
    else if(v?.size>1){counts.conflict++;push(date,'conflict');}
@@ -67,7 +71,7 @@ export function compareLocalHistory(tracker,chunks){
    else if(basisDates.has(date)){counts.basisGap++;}else counts.localOnly++;
   }
   for(const date of exact.keys())if(!m.has(date))counts.trackerOnly++;
-  groups.push({...meta,numericEligible:true,numericCompared:counts.same+counts.different>0,trackerSameIdRows:trackerRows.length,exactTrackerDates:exact.size,counts,exceptions,exceptionTotal:counts.different+counts.conflict+counts.invalid,reason:null});
+  groups.push({...meta,numericEligible:true,numericCompared:counts.same+counts.different>0,trackerSameIdRows:trackerRows.length,exactTrackerDates:exact.size,counts,exceptions,sourceHeld,exceptionTotal:counts.different+counts.conflict+counts.invalid+sourceHeld,reason:null});
  }
  return {groups,sourceGroups:groups.length,numericEligibleGroups:groups.filter(g=>g.numericEligible).length,numericComparedGroups:groups.filter(g=>g.numericCompared).length,formalResult:null,formalAccepted:0,merged:false};
 }

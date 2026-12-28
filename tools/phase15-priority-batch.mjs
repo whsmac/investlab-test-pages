@@ -1,3 +1,4 @@
+import {FARSIDE_B174} from '../src/market/phase15-btc-farside-audit.mjs';
 import {MEMORY_RECEIPT,MEMORY_NEW_COORDS} from '../src/market/phase15-memory-same-product-local-report.mjs';
 import {DJIA_RECEIPT} from '../src/market/phase15-djia-local-history.mjs';
 import {GIW_RECEIPTS,GIW_COMP_TRADER_AUDIT} from '../src/market/phase15-giw-local-history.mjs';
@@ -90,7 +91,7 @@ const labels={
  hy_spread:'개별 OAS 사실 · B146 원천 CSV 개인 장치 이력 별도',
  vix:'개별 종가 보도 · 기존 오프라인 이력 별도',
  cnn_fear_greed:'개별 주식 심리지수 보도',
- btc_etf:'개별 현물 ETF 순유입 집계 보도 · B147 CoinBoss 대안 원자료 이력',
+ btc_etf:'개별 현물 ETF 순유입 집계 보도 · B147 CoinBoss 대안 원자료 이력 · B174 Farside 전체 공통일 대조',
  algo_buying:'B142·B165 1주 / B155 1개월 조건부 GS 전망 보도 · B166 동일 보도판 비교 준비 · 실제 매수 아님',
  sp500_forward_pe:'독립 NTM 대체 추정 · B148 연준 FSR 월별 보고 원판 별도',
  sox_forward_pe:'B157 예상이익 배수 공개 보고 8점·평균 1개 · 판본 차이 분리, 원표 미확정',
@@ -107,7 +108,7 @@ const groups=[
  group('futures',['nasdaq100_futures'],'NQ=F 기존 제공판/계약월/롤/정산 정의; 등가 연속물 임의 생성 금지.'),
  group('risk-history',['vix','hy_spread'],'FRED/원 제공자 직접조회 및 기존 보관판만 확인; VIX B125 오프라인 6기간 근거 재사용, B146 HY 5/6기간 실제 CSV 근거 재사용(3년 시작값 부족); ICE HY OAS·VIX의 별도 이용조건 유지.'),
  group('sentiment',['cnn_fear_greed'],'CNN 주식시장 지수의 실제 공식 이력/판본 확인; 가상자산 심리 대체 금지.'),
- group('fund-flow',['btc_etf'],'B147 CoinBoss 공개 API 758행·Farside 15개 표본 일치 / 전체 누적 차이 재사용; 동일 집계 범위·판본 대조. AUM/NAV 변화 대체 금지.'),
+ group('fund-flow',['btc_etf'],'B147 CoinBoss 공개 API 758행 재사용 · B174 Farside 전체 공통 758일: 표시 합계 706일 일치(공란 16 포함)·52일 차이; 동일 집계 범위·판본 대조. AUM/NAV 변화 대체 금지.'),
  group('forecast',['algo_buying','sp500_forward_pe','sox_forward_pe','sp500_growth_margin','nasdaq100_growth_margin'],'B148 연준 FSR 선행 P/E 442월 원판 재사용; 제공자별 전망 연도/시나리오/NTM·FY1·TTM 및 작성일과 발표일 구분; 실제 실적/매수와 혼용 금지.'),
  group('memory-and-gpu',['hbm_price','gpu_price'],'보도 추정의 동일 세대/용량/SKU·호가/실제 계약 정의; 업체 실적·다른 규격·보간 대체 금지.')
 ];
@@ -141,10 +142,11 @@ export function priorityBatch(plan){
   return {id,label:row.label,batch:g.id,classification:labels[id],
    // These are existing receipt metadata, not the current observation or a new download.
    existingReceipt:{sourceUrl:receipt.url,asOf:receipt.first,publishedOn:receipt.publishedOn??null},
-   priorEvidence:'B108 / B109 / B112 / B121'+(id==='vix'?' / B125':b146Offline[id]?' / B146':id==='btc_etf'?' / B147':id==='sp500_forward_pe'?' / B148':b149Offline[id]?' / B149':id==='sox_forward_pe'?' / B150 / B157':b151Offline[id]?(id==='cnn_fear_greed'?' / B151 / B152':' / B151 / B156 / B157 / B160'):id==='nasdaq100_growth_margin'?' / B153':id==='hbm_price'?' / B154 / B155':id==='algo_buying'?' / B155 / B165 / B166':''),
+   priorEvidence:'B108 / B109 / B112 / B121'+(id==='vix'?' / B125':b146Offline[id]?' / B146':id==='btc_etf'?' / B147 / B174':id==='sp500_forward_pe'?' / B148':b149Offline[id]?' / B149':id==='sox_forward_pe'?' / B150 / B157':b151Offline[id]?(id==='cnn_fear_greed'?' / B151 / B152':' / B151 / B156 / B157 / B160'):id==='nasdaq100_growth_margin'?' / B153':id==='hbm_price'?' / B154 / B155':id==='algo_buying'?' / B155 / B165 / B166':''),
    nativeLinks:(NATIVE_HISTORY_LINKS[id]||[]).map(x=>({url:x.url,detail:x.detail})),
    sourceReview:{candidate:row.sourceReview.candidate,definition:row.sourceReview.definition,
     rights:row.sourceReview.rights,needed:row.sourceReview.needed,links:row.sourceReview.links,checkedOn:row.sourceReview.checkedOn},
+   farsideFullAudit:id==='btc_etf'?FARSIDE_B174:null,
    offlineProof:id==='vix'?{...VIX_OFFLINE_FILE_CHECK}:b146Offline[id]||(id==='btc_etf'?b147Offline:id==='sp500_forward_pe'?b148Offline:b149Offline[id]||b151Offline[id]||(id==='nasdaq100_growth_margin'?b153Offline:id==='hbm_price'?b154Offline:id==='algo_buying'?b155Offline:null)),
    djiaOfficialHistory:id==='dow'?{receipt:DJIA_RECEIPT,threeYearOverlap:753,matching:753,actualLocalDomChecked:true,webConnected:false,actualUserBrowserVerified:false}:null,
    giwOfficialHistory:GIW_RECEIPTS[id]?{receipt:GIW_RECEIPTS[id],previouslyVerifiedDates:id==='nasdaq'?GIW_COMP_TRADER_AUDIT:null,actualLocalDomChecked:true,webConnected:false,actualUserBrowserVerified:false}:null,
@@ -211,7 +213,7 @@ export function priorityBatch(plan){
    {id:'value-date',task:'16 수치/정의/전망 + 16 기준일 중복 좌표 통합 후 동일 원천/기준 비교'},
    {id:'all-items',task:'59개 전 항목, 6기준 전부 검증; ETF 4개도 포함, 해석과 갱신 독립, 계정 분리 및 복원·기기 확인'},
    {id:'acceptance',task:'각 셀 개별 증거 연결 및 Hansuk 판단. 불일치/미확보와 미검증은 불합격 또는 보류로 명시, 자동 수용 없음'}],
-  summary:{items:59,criteria:6,slots:354,b140PublicEvidence:b140Summary,b141PublicEvidence:b141Summary,b142PublicEvidence:b142Summary,b143PublicEvidence:b143Summary,b146LocalSourceEvidence:b146Summary,b147LocalAlternativeEvidence:b147Summary,b148MonthlyReportEvidence:b148Summary,b149SupplementEvidence:b149Summary,b150ReadOnlyResearch:SOX_PE_READONLY_AUDIT,b151SourceEvidence:b151Summary,b152RecentEdition:b152Research,b153MemberHistory:b153Summary,b154HbmRanges:b154Summary,b155MusePublicReference:b155Summary,b156NqAnnual:b156Summary,b157PublicReports:b157Summary,b158ContractDisplay,b159LocalFiles,b160NqDaily:b160Nq,b161LocalBatch,b162LocalHistory,b163HbmSku,b164SsdPostquarter,b165CtaPrior,b166ReportCompare,b170Ddr5Public:{publicTables:1,reportedRanges:2,estimateRanges:1,forecastRanges:1,trackerExactRangesAdded:0,manifestFiles:26,readerGroups:23,librarySaved:18,formalAccepted:0},b171GiwOfficial:{officialFiles:2,sourceRows:1518,compTraderRoundedMatches:245,compEarlierDirectRows:512,actualUserBrowserVerified:0,manifestFiles:28,readerGroups:25,librarySaved:20,formalAccepted:0},b172DjiaOfficial:{officialFilesRead:2,fiveYearRows:1255,threeYearRows:753,overlapMatched:753,periodsAvailable:6,actualUserBrowserVerified:0,manifestFiles:29,readerGroups:26,librarySaved:20,formalAccepted:0},b173MemorySameProduct:{newRangeFacts:4,reported:2,estimated:2,reusedPrivateCoordinates:7,expectedReferenceCoordinates:11,exactTrackerRangesAdded:0,receipt:MEMORY_RECEIPT,coordinates:MEMORY_NEW_COORDS,manifestFiles:30,readerGroups:27,librarySaved:21,formalAccepted:0},historyWebMissing:history.length,vixOfflineVerified:1,contractsMissing:11,contractsUnannounced:1,
+  summary:{items:59,criteria:6,slots:354,b140PublicEvidence:b140Summary,b141PublicEvidence:b141Summary,b142PublicEvidence:b142Summary,b143PublicEvidence:b143Summary,b146LocalSourceEvidence:b146Summary,b147LocalAlternativeEvidence:b147Summary,b148MonthlyReportEvidence:b148Summary,b149SupplementEvidence:b149Summary,b150ReadOnlyResearch:SOX_PE_READONLY_AUDIT,b151SourceEvidence:b151Summary,b152RecentEdition:b152Research,b153MemberHistory:b153Summary,b154HbmRanges:b154Summary,b155MusePublicReference:b155Summary,b156NqAnnual:b156Summary,b157PublicReports:b157Summary,b158ContractDisplay,b159LocalFiles,b160NqDaily:b160Nq,b161LocalBatch,b162LocalHistory,b163HbmSku,b164SsdPostquarter,b165CtaPrior,b166ReportCompare,b170Ddr5Public:{publicTables:1,reportedRanges:2,estimateRanges:1,forecastRanges:1,trackerExactRangesAdded:0,manifestFiles:26,readerGroups:23,librarySaved:18,formalAccepted:0},b171GiwOfficial:{officialFiles:2,sourceRows:1518,compTraderRoundedMatches:245,compEarlierDirectRows:512,actualUserBrowserVerified:0,manifestFiles:28,readerGroups:25,librarySaved:20,formalAccepted:0},b172DjiaOfficial:{officialFilesRead:2,fiveYearRows:1255,threeYearRows:753,overlapMatched:753,periodsAvailable:6,actualUserBrowserVerified:0,manifestFiles:29,readerGroups:26,librarySaved:20,formalAccepted:0},b173MemorySameProduct:{newRangeFacts:4,reported:2,estimated:2,reusedPrivateCoordinates:7,expectedReferenceCoordinates:11,exactTrackerRangesAdded:0,receipt:MEMORY_RECEIPT,coordinates:MEMORY_NEW_COORDS,manifestFiles:30,readerGroups:27,librarySaved:21,formalAccepted:0},b174FarsideAudit:FARSIDE_B174,historyWebMissing:history.length,vixOfflineVerified:1,contractsMissing:11,contractsUnannounced:1,
    valueDateUnion:new Set([...n.ids,...d.ids]).size,preBlockedSlots:matrix.filter(c=>c.blockers.length).length,
    formalAccepted:0,formalReviewed:0,independentFollowup:independentFollowupSummary()},matrix};
 }
@@ -249,6 +251,7 @@ export function priorityBatchMarkdown(batch){
   'B165 Goldman CTA 이전 미국 1주 조건부 전망 3보도판/9건 · 상승/하락 폭 명시 1판·미기재 2판 · 원메모 발행·모델 기준일 미확인 · 실제 거래/장기 연속 이력/정식 수용 아님.',
   'B166 서버 DRAM Q3 사후 상승 방향 1건(수치 미공개) · 개인 CTA/SSD 보도 15건 중 정확 조건/보도판 대조 가능 5개, 미확인 10개 별도 · 트래커 실제 대조/정식 수용 0.',
   'B167 실제 화면과 같은 로컬 reader 사전 처리 CLI · B168 HY OAS 3년 비교용 공개 기준점 2개(이전 2차·최신 ALFRED) · 개인 자료 24개/21경로 · 정식 3년 원표/온라인/수용 아님.',
+  'B174 BTC ETF B147 원판과 Farside 전체 공개표 공통 758일 대조: 표시 합계 706일 일치(개별 ETF 공란 16일 포함)·52일 차이. 해당 공란 16일은 원판 그래프/수치 대조 보류, 원본 보존 · 트래커 동일성 및 정식 판정 보류.',
   'B173 일반 DRAM/전체 NAND 품목 고정 분기 참고 신규 4개(보고2·추정2), 기존 B140 7개 복원 시 동일 품목 비교 · 다른 발표판/정식 트래커 원표 별도.',
   'B172 S&P DJI DJIA USD Price Return 5년 공식 XLS 1,255거래일 · 개인 장치 원본 직접 열기 · 3년 export 겹침 753/753 · 온라인·수용 승격 없음.',
   'B171 Nasdaq GIW COMP/SOX 공식 EOD 각 759거래일 · 기존 COMP Trader 245일 소수 둘째 자리 일치/원시 정밀도 별도 · 온라인·수용 승격 없음 · 개인 자료 28개/25경로.',
