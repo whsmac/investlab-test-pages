@@ -1,3 +1,4 @@
+import {historyChunk} from './phase15-local-history-compare.mjs';
 // B146 personal-device source-file viewing. No fetch, persistence, current quote
 // replacement or formal parity/collection flag. The source audit is metadata.
 import {byId,PERIODS} from './phase15-registry.mjs';
@@ -70,11 +71,11 @@ export function createNasdaqLocalReader({onChange=()=>{},now=()=>new Date()}={})
    }else{
     check(native.verified);crosscheck=NASDAQ_CROSSCHECK;validation='B146 실제 확인 원파일 해시 일치';
    }
-   const data=graphData(native,validation,crosscheck);
+   const data={...graphData(native,validation,crosscheck),nativeSources:[a,b].filter(Boolean)};
    publish({status:'ready',message:validation+' · 개인 장치 그래프 (정기 수집·트래커 대조 아님)',readAt:at.toISOString(),data});
   }catch{if(id===request)publish({status:'error',message:'원파일 판본/형식 또는 두 파일의 종가 일치 확인 실패. 새 판본은 TXT와 CSV를 함께 선택해 주세요.',readAt:null,data:null});}
  }
- return {open,clear,view(period){
+ return {open,clear,nativeHistory(){return (state.data?.nativeSources||[]).map(x=>historyChunk(x.mode==='fred'?'fred-nasdaq':'nasdaq-trader',x.verified?'exact-receipt':'unverified',x.rows));},view(period){
   if(state.status!=='ready')return {status:state.status,message:state.message,readAt:null,summary:null,view:null};
   return {status:state.status,message:state.message,readAt:state.readAt,summary:state.data.summary,view:periodView(byId.get('nasdaq'),state.data.rows,period)};
  },summary(){const s=state.data?.summary;return state.status==='ready'&&s?'개인 장치 '+s.count+'거래일 · '+s.last+' 종료 · '+s.validation+' · 정기 수집 아님':null;}};

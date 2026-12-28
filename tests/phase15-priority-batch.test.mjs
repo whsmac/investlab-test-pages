@@ -239,3 +239,9 @@ test('B159 file readiness describes scratch audit, not Hansuk device verificatio
  assert.deepEqual(r.workspaceAudit,{checkedOn:'2026-12-29',exactSavedFiles:12,missingInScratch:7,scope:'development-scratch-only'});
  assert.equal(r.actualUserBrowserVerified,0);assert.equal(r.formalAccepted,0);assert.equal(p.matrix.length,354);assert.equal(p.summary.preBlockedSlots,41);assert.ok(p.matrix.every(c=>c.formalResult===null));
 });
+
+test('B162 native-source comparison preparation is separate from official history, tracker data and acceptance',()=>{
+ const p=priorityBatch(plan()),b=p.summary.b162LocalHistory;
+ assert.deepEqual(b,{readerIds:8,sourceVariants:11,numericEligibleVariants:10,vixMetadataOnly:true,actualScratchFiles:5,actualLocalVariants:5,actualTrackerRows:0,actualTrackerCompared:0,formalAccepted:0,merged:false,actualUserBrowserVerified:0});
+ assert.equal(p.summary.historyWebMissing,15);assert.equal(p.summary.contractsMissing,11);assert.equal(p.summary.preBlockedSlots,41);assert.equal(p.matrix.length,354);assert.ok(p.matrix.every(x=>x.formalResult===null));assert.equal(p.summary.formalAccepted,0);
+});

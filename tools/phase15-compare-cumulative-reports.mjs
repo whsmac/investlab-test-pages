@@ -1,3 +1,4 @@
+import {LOCAL_HISTORY_SPECS} from '../src/market/phase15-local-history-compare.mjs';
 // Offline review helper, not an importer. Use only authorized local reference
 // exports, in the exact documented normalized shape. No network or DB actions.
 import {readFileSync,statSync} from 'node:fs';
@@ -12,7 +13,11 @@ function read(path){
 export function compareFiles(trackerPath,investlabPath){return compareCumulativeReportFacts(read(trackerPath),read(investlabPath));}
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
  const [trackerPath,investlabPath]=process.argv.slice(2);
- if(!trackerPath||!investlabPath)throw Error('Usage: node tools/phase15-compare-cumulative-reports.mjs TRACKER_NORMALIZED_JSON INVESTLAB_NORMALIZED_JSON');
- // Only status counts and source/date coordinates are printed: no value array.
- console.log(JSON.stringify(compareFiles(trackerPath,investlabPath),null,2));
+ if(trackerPath==='--local-history-schema'&&!investlabPath){
+  console.log(JSON.stringify({format:'INVESTLAB_PHASE15_CUMULATIVE_COMPARISON_V1',series:LOCAL_HISTORY_SPECS,rule:'실제로 관측·확인된 필드만 사용. 각 row에 asOf와 values(동일 정의 단일 숫자) 필요. 확인되지 않은 메타데이터를 일치시키기 위해 변경하지 말 것. VIX 쌍은 숫자 대조 제외.'},null,2));
+ }else{
+  if(!trackerPath||!investlabPath)throw Error('Usage: node tools/phase15-compare-cumulative-reports.mjs TRACKER_NORMALIZED_JSON INVESTLAB_NORMALIZED_JSON | --local-history-schema');
+  // Only status counts and source/date coordinates are printed: no value array.
+  console.log(JSON.stringify(compareFiles(trackerPath,investlabPath),null,2));
+ }
 }

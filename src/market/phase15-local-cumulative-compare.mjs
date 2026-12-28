@@ -1,3 +1,4 @@
+import {compareLocalHistory} from './phase15-local-history-compare.mjs';
 // Only prior verified limited evidence restored in the authenticated current tab.
 // This is not an import path into InvestLab's displayed official series.
 import {isVerifiedTrackerFact} from './phase15-tracker-facts.mjs';
@@ -62,9 +63,10 @@ export function createLocalCumulativeCompare({getExisting,onChange=()=>{},now=()
    const rows=p.rows.map(f=>f&&((validDay(f.asOf)&&f.asOf>day)||(validDay(f.sourceDate)&&f.sourceDate>day))?{...f,asOf:null,sourceDate:null}:f);
    const existing=normalizedExistingLimitedFacts(current.items,current.supplemental);
    const result=compareCumulativeReportFacts(rows,existing),coverage=cumulativeCoverage(rows,existing,CUMULATIVE_PRIORITY_IDS);
+   const localHistory=compareLocalHistory(rows,current.localHistory?.()||[]);
    // Keep only result metadata; raw tracker records and private values are not retained.
    if(request!==counter||getExisting()?.epoch!==epoch)return;
-   publish({status:'ready',message:'동일 정의·날짜·출처의 누적 대조 완료 (부분 근거, 정식 수용 아님)',result:{...result,coverage,trackerTotal:rows.length,existingTotal:existing.length}});
+   publish({status:'ready',message:'동일 정의·날짜·출처의 누적 대조 완료 (부분 근거, 정식 수용 아님)',result:{...result,coverage,localHistory,trackerTotal:rows.length,existingTotal:existing.length}});
   }catch{if(request===counter)publish({status:'error',message:'누적 JSON 파일 형식 또는 대조 실패. 저장/전송 없음.',result:null});}
  }
  return {open,clear,view:()=>state};

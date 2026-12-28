@@ -1,3 +1,4 @@
+import {renderLocalHistoryCompare} from './phase15-local-history-compare-ui.mjs';
 import {renderCumulativeCoverage} from './phase15-cumulative-coverage-ui.mjs';
 const el=(tag,cls,t)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(t!==undefined)n.textContent=t;return n;};
 const labels={'same-value':'동일 기준값 일치','different-value':'동일 기준값 차이','same-date-conflict':'동일 날짜 충돌','tracker-only':'트래커만','investlab-only':'InvestLab만'};
@@ -40,7 +41,7 @@ function exceptionPanel(target,r){
 export function renderLocalCumulativeCompare(target,reader,{ready=false}={}){
  const state=reader.view(),prior=target.querySelector?.('details[open][data-detail-key]'),details=el('details','phase15-detail');
  details.dataset.detailKey='cumulative-compare';details.open=!!prior||state.status!=='idle';
- details.append(el('summary','','누적 기록 일괄 대조 (실환경 검증용)'),el('p','muted','본인 보관 지표를 먼저 열고 형님 트래커의 정규화된 누적 JSON을 선택합니다. 장치 안에서만 비교하며 원값을 저장/전송하거나 공식 검증 결과로 바꾸지 않습니다.'));
+ details.append(el('summary','','누적 기록 일괄 대조 (실환경 검증용)'),el('p','muted','본인 보관 지표 및 선택한 개인 장기 자료를 열고 형님 트래커의 정규화된 누적 JSON을 선택합니다. 장치 안에서만 비교하며 원값을 저장/전송하거나 공식 검증 결과로 바꾸지 않습니다.'));
  const label=el('label','','누적 JSON 파일 '),input=el('input');input.type='file';input.accept='.json,application/json';input.id='phase15-cumulative-local-file';label.htmlFor=input.id;label.append(input);
  const open=el('button','','일괄 대조'),clear=el('button','','대조 파일 해제');open.type=clear.type='button';open.disabled=!ready||state.status==='loading';clear.disabled=state.status==='idle';
  open.onclick=()=>void reader.open(input.files?.[0]);clear.onclick=()=>reader.clear();
@@ -57,6 +58,7 @@ export function renderLocalCumulativeCompare(target,reader,{ready=false}={}){
   for(const [id,g] of byId)table.append(el('p','muted',id+' · '+Object.entries(g).map(([key,count])=>(labels[key]||'미확인')+' '+count).join(' / ')));
   details.append(table,exceptionPanel(target,r));
   const coverage=renderCumulativeCoverage(target,r.coverage);if(coverage)details.append(coverage);
+  const localHistory=renderLocalHistoryCompare(r.localHistory);if(localHistory)details.append(localHistory);
  }
  if(state.status!=='ready'){reviewView.delete(target);renderCumulativeCoverage(target,null);}
  target.replaceChildren(details);

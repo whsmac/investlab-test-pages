@@ -1,0 +1,46 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {LOCAL_HISTORY_SPECS as S,historyChunk,compareLocalHistory} from '../src/market/phase15-local-history-compare.mjs';
+import {createLocalCumulativeCompare,CUMULATIVE_COMPARE_FORMAT} from '../src/market/phase15-local-cumulative-compare.mjs';
+import {renderLocalHistoryCompare} from '../src/ui/phase15-local-history-compare-ui.mjs';
+import {Node,descendants} from './helpers/phase15-dom-fixture.mjs';
+const key='nq-b160',days=['2026-12-21','2026-12-22','2026-12-23','2026-12-24','2026-12-25','2026-12-28'];
+const point=(k,date,value)=>({date,value,source:S[k].source,sourceUrl:S[k].url});
+const track=(k,asOf,value,change={})=>({...S[k],asOf,values:[value],...change});
+const chunk=(k,proof='exact-receipt',dates=days,base=123456)=>historyChunk(k,proof,dates.map((d,i)=>point(k,d,base+i)));
+test('B162 specific source observation comparisons separate exact dates, duplicates/conflicts, invalid data and other definitions',()=>{
+ const a=chunk(key),tracker=[track(key,days[0],123456),track(key,days[0],123456),track(key,days[1],999999),
+  track(key,days[2],123458),track(key,days[2],999999),track(key,days[3],123459,{source:'different'}),
+  track(key,days[4],123460,{values:[]}),track(key,'2026-12-18',999999)];
+ const r=compareLocalHistory(tracker,[a]),g=r.groups[0];assert.deepEqual(g.counts,{same:1,different:1,conflict:1,invalid:1,basisGap:1,localOnly:1,trackerOnly:1});
+ assert.equal(g.numericCompared,true);assert.equal(g.numericEligible,true);assert.equal(g.sourceRows,6);assert.equal(g.exceptionTotal,3);
+ assert.ok(!JSON.stringify(r).includes('123456'));assert.ok(!JSON.stringify(r).includes('999999'));assert.equal(r.formalAccepted,0);assert.equal(r.merged,false);
+});
+test('B162 same date with different source, label, unit, type, target, report date, date kind or source link is never numerically compared',()=>{
+ const a=chunk(key),changes=[{source:'provider 2'},{label:'other definition'},{unit:'USD'},{kind:'forecast-estimate'},{target:'CY2027'},{sourceDate:'2026-12-24'},{dateKind:'보도일'},{url:'https://example.test'}];
+ for(const bad of changes){const r=compareLocalHistory([track(key,days[0],123456,bad)],[a]),g=r.groups[0];assert.equal(g.counts.same+g.counts.different,0);assert.equal(g.counts.basisGap,1);assert.equal(g.numericCompared,false);}
+ const e=compareLocalHistory([track(key,days[0],123456,{asOf:null,sourceDate:days[0]})],[a]).groups[0];assert.equal(e.counts.same,0);assert.equal(e.counts.basisGap,0);
+});
+test('B162 alternative NQ editions remain independent; VIX pair/unverified or wrong source file cannot produce numeric matches',()=>{
+ const a=chunk(key),b=chunk('nq-b151','exact-receipt',days,222222),vix=chunk('vix-pair','paired-unverified'),unknown=chunk('fred-dow','unverified');
+ const r=compareLocalHistory([track(key,days[0],123456),track('nq-b151',days[0],222222),track('vix-pair',days[0],123456),track('fred-dow',days[0],123456)],[a,b,vix,unknown]);
+ assert.equal(r.groups.length,4);assert.equal(r.groups[0].counts.same,1);assert.equal(r.groups[1].counts.same,1);assert.equal(r.groups[2].numericEligible,false);assert.equal(r.groups[3].numericEligible,false);
+ const malformed={...a,rows:a.rows.map(x=>({...x,source:'unknown'}))};assert.equal(compareLocalHistory([], [malformed]).groups[0].numericEligible,false);
+ const duplicate=compareLocalHistory([track(key,days[0],123456)],[a,a]);assert.equal(duplicate.sourceGroups,1);assert.equal(duplicate.groups[0].numericEligible,false);
+});
+test('B162 no tracker input yields source coverage only, no comparison; bounded exception detail and direct API basis restricted',()=>{
+ const r=compareLocalHistory([], [chunk(key)]);assert.equal(r.groups[0].numericEligible,true);assert.equal(r.numericComparedGroups,0);assert.equal(r.groups[0].counts.localOnly,days.length);
+ const dates=Array.from({length:50},(_,i)=>new Date(Date.UTC(2026,9,1+i)).toISOString().slice(0,10));
+ const out=compareLocalHistory(dates.map(d=>track(key,d,-1)),[chunk(key,'exact-receipt',dates)]).groups[0];assert.equal(out.counts.different,50);assert.equal(out.exceptions.length,30);
+ assert.equal(compareLocalHistory([], [chunk('nq-b160','direct-api')]).groups[0].numericEligible,false);
+ assert.equal(compareLocalHistory([], [chunk('btc-b147','direct-api')]).groups[0].numericEligible,true);
+});
+test('B162 existing report results remain independent; changed epoch invalidates pending comparison; UI no values',async()=>{
+ const d=days[0],tracker=track(key,d,123456),raw=JSON.stringify({format:CUMULATIVE_COMPARE_FORMAT,rows:[tracker]});
+ let existing={ready:true,epoch:'1:1',items:new Map(),supplemental:[],localHistory:()=>[chunk(key)]};
+ const reader=createLocalCumulativeCompare({getExisting:()=>existing,now:()=>new Date('2026-12-29T01:00:00Z')});
+ await reader.open({size:raw.length,text:async()=>raw});const r=reader.view().result;
+ assert.equal(r.counts['tracker-only'],1);assert.equal(r.existingTotal,0);assert.equal(r.localHistory.groups[0].counts.same,1);assert.equal(r.formalAccepted,0);
+ const old=globalThis.document;globalThis.document={createElement:t=>new Node(t)};
+ try{const n=renderLocalHistoryCompare(r.localHistory);assert.match(n.textContent,/동일 기준 일치 1/);assert.match(n.textContent,/공식 354칸과 별도/);assert.doesNotMatch(n.textContent,/123456/);assert.equal(descendants(n).filter(x=>x.tag==='section').length,1);}finally{globalThis.document=old;}
+ let finish;const pending=reader.open({size:raw.length,text:()=>new Promise(res=>finish=res)});existing={...existing,epoch:'1:2',localHistory:()=>[]};finish(raw);await pending;assert.equal(reader.view().status,'idle');
+});

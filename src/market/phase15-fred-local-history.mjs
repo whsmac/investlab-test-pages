@@ -1,3 +1,4 @@
+import {historyChunk} from './phase15-local-history-compare.mjs';
 // Personal device CSV reader: exact FRED series headers, no network, no DB,
 // no publication of source data and no online collection/acceptance inference.
 import {byId,PERIODS} from './phase15-registry.mjs';
@@ -49,7 +50,7 @@ export function createFredLocalReader(id,{onChange=()=>{},now=()=>new Date()}={}
    publish({status:'ready',message,readAt:at.toISOString(),data});
   }catch{if(g===generation)publish({status:'error',message:'해당 지표 원자료 CSV 형식 또는 날짜/값 확인 실패',readAt:null,data:null});}
  }
- return {open,clear,view(period){
+ return {open,clear,nativeHistory(){return state.data?[historyChunk('fred-'+id,state.data.verified?'exact-receipt':'unverified',state.data.rows)]:[];},view(period){
   if(state.status!=='ready')return {status:state.status,message:state.message,readAt:null,summary:null,view:null};
   const {rows,missing,weekend,verified,receipt}=state.data,def=byId.get(id);
   const periods=Object.fromEntries(PERIODS.map(({id:p})=>[p,!!periodView(def,rows,p).change]));

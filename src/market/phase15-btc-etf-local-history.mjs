@@ -1,3 +1,4 @@
+import {historyChunk} from './phase15-local-history-compare.mjs';
 // B147: documented public API, explicit one-time/personal device read only.
 // Never promote the reported alternative to the tracker or recurring data feed.
 import {PERIODS} from './phase15-registry.mjs';
@@ -76,7 +77,7 @@ export function createBtcEtfHistoryReader({onChange=()=>{},now=()=>new Date(),fe
   }catch{if(g===generation)publish({status:'error',message:'원천 응답 또는 파일 확인 실패 · 값 표시하지 않음',readAt:null,data:null});}
   finally{if(g===generation)controller=null;}
  }
- return {open:file=>run('file',file),load:()=>run('api'),clear,view(p){
+ return {open:file=>run('file',file),load:()=>run('api'),clear,nativeHistory(){const d=state.data;return d?[historyChunk('btc-b147',d.same?'exact-receipt':d.mode==='api'&&d.verified?'direct-api':'unverified',d.rows)]:[];},view(p){
   if(state.status!=='ready')return {...state,data:null,summary:null,view:null};
   const d=state.data,rows=d.rows;
   return {status:state.status,message:state.message,readAt:state.readAt,summary:{count:rows.length,first:rows[0].date,last:rows.at(-1).date,

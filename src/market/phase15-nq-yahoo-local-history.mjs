@@ -1,3 +1,4 @@
+import {historyChunk} from './phase15-local-history-compare.mjs';
 // B160: read-only secondary Yahoo archive; user-selected personal file only.
 // No persisted price series, automatic requests, official settlement or roll claim.
 import {byId,PERIODS} from './phase15-registry.mjs';
@@ -49,7 +50,7 @@ export function createNqYahooReader({now=()=>new Date(),onChange=()=>{}}={}){
    publish({status:'ready',message:'B160 원천 입수판 SHA 일치',data:{rows:rows.map(x=>({date:x.date,value:x.value,estimated:false,source:'Yahoo NQ=F · Chief-rich 2차 아카이브 제공 Close',sourceUrl:NQ_YAHOO_SOURCE.page})),readAt:d.toISOString(),day}});
   }catch{if(g===generation)publish({status:'error',message:'개인 CSV 형식 또는 B160 판본 불일치 · 새 판본 원천/마감 미대조',data:null});}
  }
- return {open,clear,view(p){if(!state.data)return {status:state.status,message:state.message,summary:null,view:null};
+ return {open,clear,nativeHistory(){return state.data?[historyChunk('nq-b160','exact-receipt',state.data.rows)]:[];},view(p){if(!state.data)return {status:state.status,message:state.message,summary:null,view:null};
   const {rows,day,readAt}=state.data,last=rows.at(-1).date;
   return {status:state.status,message:state.message,summary:{count:rows.length,first:rows[0].date,last,readAt,ageDays:Math.floor((ms(day)-ms(last))/DAY),officialSettlement:false,verifiedEdition:true},view:nqYahooView(rows,p)};
  },summary(){return state.data?'개인 2차 NQ 일별 Close '+state.data.rows.length+'행 · '+state.data.rows.at(-1).date+' 종료 · B160 해시 일치 · 온라인/공식 정산 아님':null;}};

@@ -1,3 +1,4 @@
+import {historyChunk} from './phase15-local-history-compare.mjs';
 // Shared B125 parser — matching user-held closes only, no external I/O.
 import {byId,PERIODS} from './phase15-registry.mjs';
 import {periodView,validDay} from './phase15-model.mjs';
@@ -92,7 +93,7 @@ export function createLocalVixReader({onChange=()=>{},now=()=>new Date()}={}){
    publish({status:'ready',message:'두 보관 CSV의 일치 종가만 복원 · 현재 탭의 장치 파일',readAt:at.toISOString(),data});
   }catch{if(id===request)publish({status:'error',message:'VIX CSV 형식 또는 관측 데이터 확인 실패 · 저장/전송 없음.',readAt:null,data:null});}
  }
- return {open,clear,view(period){
+ return {open,clear,nativeHistory(){return state.data?[historyChunk('vix-pair','paired-unverified',state.data.rows)]:[];},view(period){
   const {status,message,readAt,data}=state;
   if(status!=='ready')return {status,message,readAt:null,audit:null,view:null};
   return {status,message,readAt,audit:data.audit,view:periodView(byId.get('vix'),data.rows,period)};

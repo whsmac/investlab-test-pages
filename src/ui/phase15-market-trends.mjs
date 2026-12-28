@@ -86,11 +86,12 @@ function chart(item,view,{interactive=true}={}){
  if(isVerifiedTrackerFact(item)&&!item.rows.length)return el('p','muted','개별 전망/전달값은 위에 표시했습니다. 실적 또는 비교 가능한 시계열 자료가 부족하여 기간 변화 그래프는 표시하지 않습니다.');
  return isStructured(item)?structuredChart(item,view):renderScalarChart(item,view,{interactive});
 }
+let localHistoryEpoch=0;
 let period='1m',state={items:adaptPhase1(),trends:null},request=0,privateRequest=0,privateItems=new Map(),privateReportFacts=[],privateReferenceCoverage=null,m2Selection={},publicPolicyItem=null;
-const compareEvidence=()=>({ready:privateItems.size>0||privateReportFacts.length>0,epoch:privateRequest,items:privateItems,supplemental:privateReportFacts});
+const compareEvidence=()=>({ready:(privateItems.size>0||privateReportFacts.length>0)&&localBatch.view().status!=='loading',epoch:privateRequest+':'+localHistoryEpoch,items:privateItems,supplemental:privateReportFacts,localHistory:collectLocalHistory});
 const cumulativeReader=createLocalCumulativeCompare({getExisting:compareEvidence,onChange:()=>drawCumulativeCompare()});
 function drawCumulativeCompare(){const root=$('phase15CumulativeCompare');if(root)renderLocalCumulativeCompare(root,cumulativeReader,{ready:compareEvidence().ready});}
-const onLocalFileChange=()=>{if(localBatch.view().status!=='loading')render();};
+const onLocalFileChange=()=>{localHistoryEpoch++;cumulativeReader.clear({notify:false});if(localBatch.view().status!=='loading')render();};
 const localFredReaders=new Map(['dow','sox','hy_spread'].map(id=>[id,createFredLocalReader(id,{onChange:onLocalFileChange})]));
 const localNqSentimentReaders=new Map(['cnn_fear_greed','nasdaq100_futures'].map(id=>[id,createNqSentimentReader(id,{onChange:onLocalFileChange})]));
 const localGpuOfferReader=createGpuOfferLocalReader({onChange:onLocalFileChange});
@@ -105,6 +106,7 @@ const localFedPeReader=createFedPeLocalReader({onChange:onLocalFileChange});
 const localBtcEtfReader=createBtcEtfHistoryReader({onChange:onLocalFileChange});
 const localNasdaqReader=createNasdaqLocalReader({onChange:onLocalFileChange});
 const localVixReader=createLocalVixReader({onChange:onLocalFileChange});
+function collectLocalHistory(){return [...localFredReaders.values(),...localNqSentimentReaders.values(),localNqYahooReader,localBtcEtfReader,localNasdaqReader,localVixReader].flatMap(r=>r.nativeHistory());}
 
 const batchAdapter=(reader,p='1m')=>({open:(...args)=>reader.open(...args),clear:()=>reader.clear(),status:()=>reader.view(p).status});
 const localBatch=createLocalFileBatch({readers:{
@@ -113,7 +115,7 @@ const localBatch=createLocalFileBatch({readers:{
  fed_pe:batchAdapter(localFedPeReader),btc_etf:batchAdapter(localBtcEtfReader),factset:batchAdapter(localFactSetAnnualReader),gpu:batchAdapter(localGpuOfferReader),
  nq_sample:batchAdapter(localNqSentimentReaders.get('nasdaq100_futures')),ndx_member:batchAdapter(localNdxMemberReader),hbm:batchAdapter(localHbmRangeReader),
  muse:batchAdapter(localMusePublicReader,'algo_buying'),nq_annual:batchAdapter(localNqAnnualReader),nq_yahoo:batchAdapter(localNqYahooReader),sox_pe:batchAdapter(localSoxPublicPeReader)
-},onChange:()=>{drawBatch();if(localBatch.view().status!=='loading')render();}});
+},onChange:()=>{drawBatch();if(localBatch.view().status==='loading'){cumulativeReader.clear({notify:false});drawCumulativeCompare();}else render();}});
 function drawBatch(){
  const busy=localBatch.view().status==='loading';
  $('phase15LocalBatchOpen').disabled=busy;$('phase15LocalBatchFiles').disabled=busy;

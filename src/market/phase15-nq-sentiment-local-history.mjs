@@ -1,3 +1,4 @@
+import {historyChunk} from './phase15-local-history-compare.mjs';
 // B151 personal-file-only chart sources. No network, quote substitution,
 // source freshness promotion, automated collection or acceptance.
 import {byId,PERIODS} from './phase15-registry.mjs';
@@ -79,7 +80,7 @@ export function createNqSentimentReader(id,{now=()=>new Date(),onChange=()=>{}}=
    publish({status:'ready',message:verified?edition+' 원천 보관판 해시 일치':'형식 확인 · 원천 판본 미대조',data:{rows,partial,edition,verified,readAt:d.toISOString(),day}});
   }catch{if(g===generation)publish({status:'error',message:'개인 파일 형식·날짜·값 확인 실패',data:null});}
  }
- return {open,clear,view(p){
+ return {open,clear,nativeHistory(){const d=state.data;return d?[historyChunk(id==='cnn_fear_greed'?(d.edition==='B152'?'cnn-b152':'cnn-b151'):'nq-b151',d.verified?'exact-receipt':'unverified',d.rows)]:[];},view(p){
   if(state.status!=='ready')return {status:state.status,message:state.message,summary:null,view:null};
   const {rows,partial,edition,verified,readAt,day}=state.data,latest=rows.at(-1),age=Math.floor((ms(day)-ms(latest.date))/DAY);
   return {status:state.status,message:state.message,summary:{count:rows.length,totalFileRows:rows.length+(partial?1:0),partial,edition,first:rows[0].date,last:latest.date,readAt,verified,ageDays:age,olderEdition:age>7,

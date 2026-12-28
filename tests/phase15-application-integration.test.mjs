@@ -182,6 +182,17 @@ test('whole 1.5 module initial/refresh/period interactions, exact read-only fixt
    assert.match(referenceStatus.textContent,/우선 지표 다점 보조 이력 0\/15/);
    assert.match(referenceStatus.textContent,/일부 보관판 미복원/);
   }
+  // B162: synthetic tracker data only. Local file lifecycle invalidates a
+  // completed comparison; actual private/archive and tracker are not contacted.
+  const cumulative=document.getElementById('phase15CumulativeCompare');
+  const compareSample=JSON.stringify({format:'INVESTLAB_PHASE15_CUMULATIVE_COMPARISON_V1',rows:[{id:'vix',label:'합성 검증',source:'합성 보도',unit:'포인트',kind:'reported-close',target:null,asOf:'2026-12-08',sourceDate:null,dateKind:'발표일 미확인',url:'https://example.test/fixture',values:[876543]}]});
+  const openCompare=async()=>{by(cumulative,n=>n.id==='phase15-cumulative-local-file').files=[selected('synthetic.json',compareSample)];by(cumulative,n=>n.tag==='button'&&n.textContent==='일괄 대조').onclick();for(let i=0;i<15&&!cumulative.textContent.includes('누적 대조 완료');i++)await new Promise(r=>setImmediate(r));assert.match(cumulative.textContent,/누적 대조 완료/);};
+  await openCompare();assert.match(cumulative.textContent,/장기 이력 별도 대조 \(0개/);
+  batchFiles.files=[selected('VIX_History.csv','DATE,OPEN,HIGH,LOW,CLOSE\n12/07/2026,12,16,11,14\n12/08/2026,13,17,12,15\n'),selected('VIXCLS.csv','observation_date,VIXCLS\n2026-12-07,14\n2026-12-08,15\n')];
+  await document.getElementById('phase15LocalBatchOpen').onclick();assert.doesNotMatch(cumulative.textContent,/누적 대조 완료/);
+  await openCompare();assert.match(cumulative.textContent,/장기 이력 별도 대조 \(1개/);assert.match(cumulative.textContent,/고정 SHA\/원천 판본 미확인/);assert.doesNotMatch(cumulative.textContent,/876543/);
+  document.getElementById('phase15LocalBatchClear').onclick();assert.doesNotMatch(cumulative.textContent,/누적 대조 완료/);
+  assert.equal(calls.length,5);assert.deepEqual(readCalls,firstReadPlan);
   assert.match(by(card('m2'),n=>cls(n,'latest')).textContent,/126/);assert.match(card('m2').textContent,/보관 발표일·관측월 수정 이력/);
   document.hidden=true;documentEvents.visibilitychange();
   assert.equal(referenceStatus.textContent,'');assert.doesNotMatch(card('hbm_price').textContent,/보조 이력 .*건/);
