@@ -212,7 +212,7 @@ export async function loadPhase15({origin,today=new Date(),fetcher,existingScala
  }
  const existing=adaptPhase1({trends,indices,fx,fomc,today,errors,diagnostics});
  const items=existingScalarArchive?applyScalarArchive(existing,{log:existingScalarArchive.log,knownAt:today.toISOString()}):existing;
- return {trends,items,errors,diagnostics};
+ return {trends,portfolioPrices:fx?.portfolioPrices??null,items,errors,diagnostics};
 }
 export function viewItem(items,id,p){
  const item=items.get(id)||byId.get(id);

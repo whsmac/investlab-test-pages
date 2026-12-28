@@ -36,3 +36,18 @@ test('period crossing source boundary is not a return; same-source observation p
  const missing=periodView(item,[{date:'2026-12-23',value:1410},{date:'2026-12-24',value:1420,source:'Yahoo Finance KRW=X'}],'1d');
  assert.equal(missing.change,null);assert.equal(missing.fxSourceTransition,true);
 });
+
+
+test('same existing FX fetch also projects validated public portfolio prices only, without additional reads',async()=>{
+ const calls=[];
+ const row=(ticker,date,close,split_factor=1)=>({ticker,date,close,as_traded_close:close*split_factor,split_factor});
+ const data={...portfolio,rows:[...fred,row('PLTR','2026-12-23',100),row('PLTR','2026-12-24',110),row('TSLA','2026-12-23',20),{...row('TSLA','2026-12-24',21),as_traded_close:999},row('BITU','2026-12-23',4),row('BITU','2026-12-23',5)]};
+ const result=await loadExistingFx({origin,today,fetcher:async(url,options)=>{calls.push([url,options.credentials]);return {ok:true,json:async()=>url.endsWith('portfolio-public-history.json')?data:recent};}});
+ assert.equal(calls.length,2);assert.equal(result.rows.length,2);
+ assert.deepEqual([...result.portfolioPrices.series.keys()],['PLTR']);
+ assert.deepEqual(result.portfolioPrices.series.get('PLTR'),[{date:'2026-12-23',close:100,splitFactor:1},{date:'2026-12-24',close:110,splitFactor:1}]);
+ assert.equal(result.portfolioPrices.sourceUrl,new URL('./data/portfolio-public-history.json',origin).href);
+ const {loadPhase15}=await import('../src/market/phase15-model.mjs');
+ const app=await loadPhase15({today,loadTrends:async()=>null,loadIndices:async()=>null,loadFx:async()=>result,loadFomc:async()=>null});
+ assert.equal(app.portfolioPrices,result.portfolioPrices);
+});

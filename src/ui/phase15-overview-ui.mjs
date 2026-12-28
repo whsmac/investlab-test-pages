@@ -76,7 +76,10 @@ export function renderSecFiling(root,data){
  if(data.indexUrl)root.append(link('접수 정보 '+data.version,data.indexUrl));else root.append(el('p','muted','공시 번호 '+data.version+' · 접수 정보 원문 미확보'));
  root.append(el('p','muted',data.weightBasis==='calculated-nav'?'공시 명세 평가액 ÷ 공시 순자산으로 계산한 비중 (공시 개별 비중 직접 제공 아님)':'공시 원표의 개별 순자산 대비 비중'),el('p','', '공시 주식 '+data.tiles.length+'개 · 순자산 대비 '+num(data.weight)+'% · 기타 공시 항목 '+data.other.length+'개'),el('p','muted','전체 공시 항목 '+data.recordCount+'개 · 순자산 대비 합계 '+num(data.total)+'% · 자산/부채로 100% 초과 가능. 비중을 재조정하지 않음.'));
  root.append(el('p','muted','검증된 티커 연결 '+(data.mappedCount||0)+'/'+data.tiles.length+' · 기존 가격 확인 '+(data.priceCount||0)+'/'+data.tiles.length+' · 확인 비중 '+num(data.knownWeight||0)+'%'));
- if(data.priceCount)root.append(el('p','warning','참고 종가 비교일 '+data.baseline+' → '+data.priceDate+' · 기존 게시판 생성일 '+(data.priceGeneratedOn||'미확인')+' · 미조정 종가 (배당 포함 아님) · 구성 기준일과 별도 · 확인된 종목만 색 표시, 펀드 수익률/전체 상승 비율 아님'),link('1단계 기존 종가',data.priceSourceUrl));
+ if(data.priceCount){
+  root.append(el('p','warning','참고 종가 비교일 '+data.baseline+' → '+data.priceDate+' · 미조정 종가 (배당 포함 아님) · 구성 기준일과 별도 · 확인된 종목만 색 표시, 펀드 수익률/전체 상승 비율 아님'));
+  for(const s of data.priceSources||[])root.append(el('p','muted',s.count+'종목 · 게시판 생성일 '+(s.generatedOn||'미확인')),link(s.label,s.url));
+ }
  // Only a valid 100% NAV area with the actual equity weights and an explicit net residual.
  if(data.unallocated!==null){
   const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 1000 600');svg.setAttribute('role','img');svg.setAttribute('aria-label',data.priceCount?'공시 당시 주식 비중 및 확인된 참고 가격 변화':'공시 당시 주식 비중, 가격 미확인');
@@ -94,6 +97,7 @@ export function renderSecFiling(root,data){
  for(const t of data.tiles.slice().sort((a,b)=>b.weight-a.weight)){
   const li=el('li','',t.name+' · '+(t.securityId||'공시 명세 '+t.line+'행 · 증권 ID 미확인')+' · '+num(t.weight)+'% · '+(Number.isFinite(t.change)?num(t.change)+'%':'등락 미확인'));
   if(t.ticker&&t.mappingSourceUrl)li.append(el('span','',' · '+t.ticker+' '),link(t.mappingKind==='issuer-share-class'?'공시 상장 주식 종류 근거':'증권 식별 근거',t.mappingSourceUrl));
+  if(t.priceSourceUrl)li.append(el('span','',' · '),link('참고 종가 원천',t.priceSourceUrl));
   if(t.transitionSourceUrl)li.append(el('span','',' · '+t.notBefore+' 이후 기준가격만 비교 '),link('법인 변경 근거',t.transitionSourceUrl));list.append(li);
  }
  details.append(list);root.append(details);
@@ -104,7 +108,7 @@ export function renderEtfSections(roots,state,period){
  for(const id of ETF_IDS){const root=roots[id];if(!root)continue;
   const archive=state.etfArchive;
   const data=archive?etfArchiveView(id,archive.log,archive.priceSeries||state.trends?.series||new Map(),period,{routes:archive.routes,knownAt:archive.knownAt,priceAsOf:archive.priceAsOf?.[id]??null,stale:state.trends?.stale||new Set()}):etfHeatmap(id,null,state.trends?.series||new Map(),period);
-  const filing=!data.tiles.length?referenceSecPrices(secFilingView(id),state.trends,period):null;
+  const filing=!data.tiles.length?referenceSecPrices(secFilingView(id),state.trends,period,{portfolioPrices:state.portfolioPrices}):null;
   if(filing?.tiles.length){
    renderSecFiling(root,filing);renderBreadthHistory(root,filing);
    for(const older of filing.previousFilings||[]){

@@ -1,5 +1,5 @@
 // Offline read-only audit: use only an existing Phase 1 published JSON file.
-// No download, database or source values in output. Usage: node scripts/audit-phase15-etf-existing-prices.mjs PATH YYYY-MM-DD
+// No download, database or source values in output. Usage: node scripts/audit-phase15-etf-existing-prices.mjs PATH YYYY-MM-DD [PORTFOLIO_PATH]
 import {readFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
 import {parseMarketTrendsReport} from '../src/market/market-trends-model.mjs';
@@ -7,23 +7,25 @@ import {PERIODS} from '../src/market/phase15-registry.mjs';
 import {validDay} from '../src/market/phase15-model.mjs';
 import {secFilingView} from '../src/market/phase15-sec-annual.mjs';
 import {referenceSecPrices} from '../src/market/phase15-sec-price-reference.mjs';
-export function auditExistingEtfPrices(payload,asOf){
+import {validatePublishedPortfolioReport,projectExistingPortfolioPrices} from '../src/market/load-published-portfolio-history.mjs';
+export function auditExistingEtfPrices(payload,asOf,portfolioPayload=null){
  if(!validDay(asOf)||!validDay(payload?.generated_on)||payload.generated_on>asOf)throw Error('원본 게시 생성일/조회일 검증 실패');
  const today=new Date(asOf+'T12:00:00Z'),trends=parseMarketTrendsReport(payload,{today});
+ const portfolioPrices=portfolioPayload?projectExistingPortfolioPrices(validatePublishedPortfolioReport(portfolioPayload),{today}):null;
  const groups={};
  for(const id of ['SPY','DIA','QQQ','SOXX']){
   const filing=secFilingView(id,{now:today}),periods={};
   for(const {id:period} of PERIODS){
-   const v=referenceSecPrices(filing,trends,period,{now:today});
-   periods[period]={mapped:v.mappedCount||0,priceCount:v.priceCount||0,priceDate:v.priceDate??null,baseline:v.baseline??null,weight:v.knownWeight??0};
+   const v=referenceSecPrices(filing,trends,period,{now:today,portfolioPrices});
+   periods[period]={mapped:v.mappedCount||0,priceCount:v.priceCount||0,priceDate:v.priceDate??null,baseline:v.baseline??null,weight:v.knownWeight??0,priceSources:(v.priceSources||[]).map(s=>({url:s.url,count:s.count}))};
   }
   groups[id]={date:filing.date??null,version:filing.version??null,positions:filing.tiles.length,periods};
  }
  return {purpose:'existing-published-price-reference-only',generatedOn:trends.generatedOn,asOf,observations:payload.row_count,tickers:trends.series.size,stale:[...trends.stale].sort(),groups,acceptance:false};
 }
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
- const [path,asOf]=process.argv.slice(2);
- if(!path||!asOf)throw Error('Usage: node scripts/audit-phase15-etf-existing-prices.mjs PATH YYYY-MM-DD');
+ const [path,asOf,portfolioPath]=process.argv.slice(2);
+ if(!path||!asOf)throw Error('Usage: node scripts/audit-phase15-etf-existing-prices.mjs PATH YYYY-MM-DD [PORTFOLIO_PATH]');
  const payload=JSON.parse(await readFile(path,'utf8'));
- console.log(JSON.stringify(auditExistingEtfPrices(payload,asOf),null,2));
+ console.log(JSON.stringify(auditExistingEtfPrices(payload,asOf,portfolioPath?JSON.parse(await readFile(portfolioPath,'utf8')):null),null,2));
 }

@@ -11,14 +11,14 @@ test('real newer SOXX public filing supersedes older only in the selected displa
  assert.deepEqual(d.filingDates,['2026-06-30','2026-09-30']);assert.ok(d.total>100);
 });
 test('SEC identity crosswalk only maps exact CUSIP, existing price dates and same comparison baseline; no aggregate return',()=>{
- assert.equal(SEC_SECURITY_PRICE_LINKS.length,16);
+ assert.equal(SEC_SECURITY_PRICE_LINKS.length,17);
  const d=secNportView('DIA',{now}),r=referenceSecPrices(d,prices(),'1d',{now});
  assert.equal(r.mappedCount,11);assert.equal(r.priceCount,2);
  assert.equal(r.priceDate,'2026-12-24');assert.equal(r.baseline,'2026-12-23');
  assert.ok(Math.abs(r.tiles.find(t=>t.ticker==='AAPL').change-10)<1e-8);
  assert.ok(Math.abs(r.tiles.find(t=>t.ticker==='NVDA').change+10)<1e-8);
  assert.equal(r.breadth,null);assert.equal(r.history.length,0);assert.equal(r.tiles.filter(t=>t.change===null).length,28);
- assert.equal(referenceSecPrices(spyAnnualView({now}),prices(),'1d',{now}).mappedCount,24);
+ assert.equal(referenceSecPrices(spyAnnualView({now}),prices(),'1d',{now}).mappedCount,25);
 });
 test('prices remain missing for stale, wrong-provider, no shared date or conflicting baseline; unlinked holdings stay grey',()=>{
  const d=secNportView('DIA',{now});
@@ -30,14 +30,14 @@ test('prices remain missing for stale, wrong-provider, no shared date or conflic
 
 test('annual holdings map only the exact reporting edition and row facts, not similar names or other share classes',()=>{
  const d=spyAnnualView({now}),r=referenceSecPrices(d,prices(),'1d',{now});
- assert.equal(SPY_ANNUAL_TICKER_LINKS.length,24);assert.equal(r.mappedCount,24);assert.equal(r.priceCount,2);
+ assert.equal(SPY_ANNUAL_TICKER_LINKS.length,25);assert.equal(r.mappedCount,25);assert.equal(r.priceCount,2);
  assert.equal(r.tiles.find(x=>x.line===79).ticker,'GOOGL');assert.equal(r.tiles.find(x=>x.line===80).ticker,null);
  assert.ok(r.tiles.every(t=>t.securityId===null));assert.equal(r.tiles.find(x=>x.line===432).shareClass,'class-a-common');
  for(const patch of [{version:'other'},{date:'2026-09-29'},{sourceUrl:'https://example.org'},{weightBasis:'other'}])
   assert.equal(referenceSecPrices({...d,...patch},prices(),'1d',{now}).mappedCount,0);
  const modified={...d,tiles:d.tiles.map(x=>x.line===99?{...x,shares:x.shares+1}:x)};
- assert.equal(referenceSecPrices(modified,prices(),'1d',{now}).mappedCount,23);
- assert.equal(referenceSecPrices(secNportView('QQQ',{now}),null,'1d',{now}).mappedCount,11);
+ assert.equal(referenceSecPrices(modified,prices(),'1d',{now}).mappedCount,24);
+ assert.equal(referenceSecPrices(secNportView('QQQ',{now}),null,'1d',{now}).mappedCount,12);
  assert.equal(referenceSecPrices(secNportView('SOXX',{now}),null,'1d',{now}).mappedCount,2);
 });
 test('XOM report row excludes price comparisons crossing the documented issuer change',()=>{
@@ -60,4 +60,32 @@ test('offline existing price audit uses established parser, reports partial cove
  const v=referenceSecPrices(spyAnnualView({now}),prices({generatedOn:'2026-12-26'}),'1d',{now});
  assert.equal(v.priceGeneratedOn,'2026-12-26');assert.equal(v.priceBasis,'unadjusted_close');
  assert.equal(referenceSecPrices(spyAnnualView({now}),prices({generatedOn:'2026-12-29'}),'1d',{now}).priceGeneratedOn,null);
+});
+
+test('existing public portfolio PLTR and TSLA support exact separately sourced 3-year observations; no split bridge or duplicate ticker',async()=>{
+ const {projectExistingPortfolioPrices,PORTFOLIO_PRICE_URL}=await import('../src/market/load-published-portfolio-history.mjs');
+ const row=(ticker,date,close,split_factor=1)=>({ticker,date,close,as_traded_close:close*split_factor,split_factor});
+ const original=[row('PLTR','2023-12-22',10),row('PLTR','2026-12-23',100),row('PLTR','2026-12-24',120),row('TSLA','2022-01-03',10,3),row('TSLA','2023-12-22',20),row('TSLA','2026-12-23',100),row('TSLA','2026-12-24',99)];
+ const pp=projectExistingPortfolioPrices(original,{today:now}),p=prices();p.series.set('TSLA',[{date:'2026-12-23',close:100},{date:'2026-12-24',close:99}]);
+ const spy=spyAnnualView({now}),qqq=secNportView('QQQ',{now});
+ for(const view of [spy,qqq]){
+  const one=referenceSecPrices(view,p,'1d',{now,portfolioPrices:pp});
+  assert.equal(one.priceCount,4);assert.equal(one.priceSources.length,2);assert.equal(one.priceSourceUrl,null);
+  assert.equal(one.tiles.find(r=>r.ticker==='PLTR').priceSourceUrl,PORTFOLIO_PRICE_URL);
+  assert.ok(one.tiles.find(r=>r.ticker==='TSLA').priceSourceUrl.endsWith('market-trends-public-review.json'));
+  assert.equal(one.priceSources.find(s=>s.url===PORTFOLIO_PRICE_URL).generatedOn,null);
+  const three=referenceSecPrices(view,p,'3y',{now,portfolioPrices:pp});
+  assert.equal(three.priceCount,2);assert.equal(three.baseline,'2023-12-22');assert.equal(three.priceSourceUrl,PORTFOLIO_PRICE_URL);
+  assert.equal(three.breadth,null);assert.equal(three.tiles.find(r=>r.ticker==='TSLA').change,395);
+ }
+ // conflicting TSLA overlap doesn't override primary or extend it.
+ p.series.get('TSLA')[1].close=98;
+ let v=referenceSecPrices(spy,p,'3y',{now,portfolioPrices:pp});
+ assert.equal(v.priceCount,1);assert.equal(v.tiles.find(r=>r.ticker==='TSLA').change,null);
+ // mismatched split factor within comparison window, stale or bad source only disqualify supplemental data.
+ const split=projectExistingPortfolioPrices(original.map(r=>r.ticker==='PLTR'&&r.date==='2023-12-22'?{...r,split_factor:2,as_traded_close:2*r.close}:r),{today:now});
+ assert.equal(referenceSecPrices(spy,prices(),'3y',{now,portfolioPrices:split}).priceCount,1);
+ assert.equal(referenceSecPrices(spy,p,'3y',{now,portfolioPrices:{...pp,sourceUrl:'https://example.invalid'}}).priceCount,0);
+ const older=projectExistingPortfolioPrices(original.filter(r=>r.ticker!=='PLTR'||r.date!=='2026-12-23').concat(row('PLTR','2026-12-22',90)),{today:now});
+ assert.equal(referenceSecPrices(spy,p,'1d',{now,portfolioPrices:older}).tiles.find(r=>r.ticker==='PLTR').change,null);
 });

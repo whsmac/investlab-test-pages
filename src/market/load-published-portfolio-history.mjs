@@ -1,10 +1,47 @@
 // Reuse the original published Phase 1 public history/FX readers and merge semantics.
+export const PORTFOLIO_PRICE_URL='https://whsmac.github.io/investlab-test-pages/data/portfolio-public-history.json';
+const PUBLIC_TICKERS=Object.freeze(['BITU','TQQQ','USD','QLD','SOXL','TSLL','PLTR','TSLA']);
+const validDay=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(Date.parse(d+'T00:00:00Z'))&&new Date(d+'T00:00:00Z').toISOString().slice(0,10)===d;
+const positive=v=>typeof v==='number'&&Number.isFinite(v)&&v>0;
+// Exact existing public reader envelope. No separate source acquisition.
+export function projectExistingPortfolioPrices(rows,{today=new Date()}={}){
+ const series=new Map(),stale=new Set();
+ if(!(today instanceof Date)||!Number.isFinite(today.getTime())||!Array.isArray(rows))return {series,stale,source:'Yahoo Finance',sourceUrl:PORTFOLIO_PRICE_URL};
+ const day=today.toISOString().slice(0,10);
+ for(const ticker of PUBLIC_TICKERS){
+  const raw=rows.filter(r=>r?.ticker===ticker).slice().sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+  if(!raw.length||raw.some((r,i)=>!validDay(r.date)||r.date>day||i>0&&r.date===raw[i-1].date||!positive(r.close)||!positive(r.as_traded_close)||!positive(r.split_factor)||Math.abs(r.close*r.split_factor-r.as_traded_close)>1e-8*Math.max(1,r.as_traded_close)))continue;
+  series.set(ticker,raw.map(r=>({date:r.date,close:r.as_traded_close,splitFactor:r.split_factor})));
+  if(Date.parse(day)-Date.parse(raw.at(-1).date)>7*86400000)stale.add(ticker);
+ }
+ return {series,stale,source:'Yahoo Finance',sourceUrl:PORTFOLIO_PRICE_URL};
+}
+// Portfolio rows are as-traded closes. Never silently bridge a split.
+export function sameSplitWindow(rows,baseline,current){
+ const window=rows.filter(r=>r.date>=baseline&&r.date<=current);
+ return !!window.length&&window[0].date===baseline&&window.at(-1).date===current&&window.every(r=>r.splitFactor===1);
+}
+export function portfolioRowsFor(prices,ticker){
+ if(prices?.source!=='Yahoo Finance'||prices.sourceUrl!==PORTFOLIO_PRICE_URL||!(prices.series instanceof Map)||!(prices.stale instanceof Set)||prices.stale.has(ticker)||!PUBLIC_TICKERS.includes(ticker))return null;
+ const rows=prices.series.get(ticker);
+ return Array.isArray(rows)&&rows.length>0&&rows.every((r,i)=>validDay(r.date)&&positive(r.close)&&positive(r.splitFactor)&&(!i||r.date>rows[i-1].date))?rows:null;
+}
+// Never concatenate primary and portfolio history; require exact overlapping
+// actual closes before extending a ticker already read from the primary route.
+export function matchingPortfolioOverlap(primary,portfolio){
+ if(!Array.isArray(primary)||!primary.length)return true;
+ const byDate=new Map(portfolio.map(r=>[r.date,r]));
+ const overlap=primary.filter(r=>byDate.has(r.date));
+ return overlap.length>=2&&overlap.every(r=>byDate.get(r.date).splitFactor===1&&Math.abs(r.close-byDate.get(r.date).close)<=1e-8);
+}
+export function validatePublishedPortfolioReport(p){
+ if(p?.format!=='PILOT_PUBLIC_HISTORY_V1'||p.source!=='Yahoo Finance / Federal Reserve H.10 DEXKOUS'||p.database_writes!==0||!Array.isArray(p.rows)||p.rows.length>12000||p.rows.some(x=>!['USDKRW',...PUBLIC_TICKERS].includes(x?.ticker)))throw Error('과거 시세 형식 오류');
+ return p.rows;
+}
 export async function loadPublishedPortfolioRows({fetcher=fetch}={}){
  const r=await fetcher('./data/portfolio-public-history.json',{credentials:'omit',cache:'no-store',redirect:'error'});
  if(!r.ok)throw Error('ETF·환율 이력 미게시');
- const p=await r.json();
- if(p.format!=='PILOT_PUBLIC_HISTORY_V1'||p.source!=='Yahoo Finance / Federal Reserve H.10 DEXKOUS'||p.database_writes!==0||!Array.isArray(p.rows)||p.rows.length>12000||p.rows.some(x=>!['BITU','TQQQ','USD','QLD','SOXL','TSLL','PLTR','TSLA','USDKRW'].includes(x.ticker)))throw Error('과거 시세 형식 오류');
- return p.rows;
+ return validatePublishedPortfolioReport(await r.json());
 }
 export async function loadPublishedRecentFx({fetcher=fetch}={}){
  const r=await fetcher('./data/recent-usdkrw-history.json',{credentials:'omit',cache:'no-store',redirect:'error'});
@@ -29,5 +66,6 @@ export async function loadExistingFx({origin,fetcher=fetch,today=new Date()}={})
  if(!fallbackFailed){try{rows=mergeRecentFx(raw,fallback.value,today.toISOString().slice(0,10));}catch{fallbackFailed=true;}}
  // Map existing observations, keeping H.10 and later Yahoo fallback separate.
  return {rows:rows.map(r=>({date:r.date,close:r.close,source:r.source==='Yahoo Finance KRW=X'?'Yahoo Finance KRW=X':'Federal Reserve H.10 DEXKOUS'})).sort((a,b)=>a.date.localeCompare(b.date)),
-  primaryFailed:primary.status!=='fulfilled',fallbackFailed};
+  primaryFailed:primary.status!=='fulfilled',fallbackFailed,portfolioPrices:projectExistingPortfolioPrices(primary.status==='fulfilled'?primary.value:[],{today})};
 }
+

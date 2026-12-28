@@ -1,6 +1,7 @@
 // Exact NPORT security identifiers and filing-specific annual-report equity rows.
 // No general name matching; no new Yahoo collection. Reuse the validated Phase 1 market trends reader.
 import {periodView,validDay} from './phase15-model.mjs';
+import {PORTFOLIO_PRICE_URL,portfolioRowsFor,sameSplitWindow,matchingPortfolioOverlap} from './load-published-portfolio-history.mjs';
 const sec='https://www.sec.gov/Archives/edgar/data/';
 export const SEC_SECURITY_PRICE_LINKS=Object.freeze([
  ['037833100','AAPL','1976517/000089418926023602'],
@@ -19,6 +20,7 @@ export const SEC_SECURITY_PRICE_LINKS=Object.freeze([
  ['22160K105','COST','1848758/000089418926030677'],
  ['G54950103','LIN','2025933/000119312526374153'],
  ['30303M102','META','51931/000119312526475033'],
+ ['69608A108','PLTR','1018593/000094040026048261'],
 ].map(([cusip,ticker,path])=>Object.freeze({securityId:'CUSIP:'+cusip,ticker,sourceUrl:sec+path+'/primary_doc.xml'})));
 // SPY schedule is common-stock holdings, without CUSIPs. Each link is anchored
 // to the exact as-filed row (line, name, shares and USD value), and the issuer's
@@ -44,6 +46,7 @@ export const SPY_ANNUAL_TICKER_LINKS=Object.freeze([
  [438,'Microsoft Corp.',91869088,47119655235,'MSFT','common','789019/000119312526323660/msft-20260630.htm'],
  [469,'NextEra Energy, Inc.',25838109,1956978376,'NEE','common','753308/000075330826000081/nee-20260930.htm'],
  [479,'NVIDIA Corp.',299406184,68378384302,'NVDA','common','1045810/000104581026000060/nvda-20260628.htm'],
+ [492,'Palantir Technologies, Inc. Class A (a)',28465562,5324483372,'PLTR','class-a-common','1321655/000132165526000048/R1.htm'],
  [512,'Prologis, Inc. REIT',11757702,1526620028,'PLD','common','1045609/000119312526051453/pld-20251231.htm'],
  [560,'Sherwin-Williams Co.',2818521,911143284,'SHW','common','89800/000119312526405960/d147868d8k.htm'],
  [588,'Tesla, Inc. (a)',34864565,12370296308,'TSLA','common','1318605/000162828026003952/tsla-20251231.htm'],
@@ -69,25 +72,45 @@ const annualMatch=(v,r)=>{
 };
 const links=new Map(SEC_SECURITY_PRICE_LINKS.map(x=>[x.securityId,x]));
 const PRICE_URL='https://whsmac.github.io/investlab-test-pages/data/market-trends-public-review.json';
-export function referenceSecPrices(view,trends,period,{now=new Date()}={}){
+export function referenceSecPrices(view,trends,period,{now=new Date(),portfolioPrices=null}={}){
  if(view?.status!=='SEC 공시 구성 조회'||!Array.isArray(view.tiles))return view;
  const tiles=view.tiles.map(r=>{
   const idMatch=view.compositionScope==='sec-filing'&&view.weightBasis!=='calculated-nav'&&r.category==='equity'?links.get(r.securityId):null,match=idMatch||annualMatch(view,r);
-  return {...r,ticker:match?.ticker??null,mappingSourceUrl:match?.sourceUrl??null,mappingKind:idMatch?'cusip':match?'issuer-share-class':null,shareClass:match?.shareClass??null,notBefore:match?.notBefore??null,transitionSourceUrl:match?.transitionSourceUrl??null,change:null};
+  return {...r,ticker:match?.ticker??null,mappingSourceUrl:match?.sourceUrl??null,mappingKind:idMatch?'cusip':match?'issuer-share-class':null,shareClass:match?.shareClass??null,notBefore:match?.notBefore??null,transitionSourceUrl:match?.transitionSourceUrl??null,change:null,priceSourceUrl:null,priceGeneratedOn:null};
  });
- const mapped=tiles.filter(r=>r.ticker),result={...view,tiles,mappedCount:mapped.length,priceCount:0,knownWeight:0,priceDate:null,baseline:null,priceSourceUrl:null,priceGeneratedOn:null,priceBasis:null,priceReferenceOnly:true};
- if(!(now instanceof Date)||!Number.isFinite(now.getTime())||trends?.source!=='Yahoo Finance'||!(trends.series instanceof Map)||!(trends.stale instanceof Set))return result;
+ const mapped=tiles.filter(r=>r.ticker),result={...view,tiles,mappedCount:mapped.length,priceCount:0,knownWeight:0,priceDate:null,baseline:null,priceSourceUrl:null,priceSources:[],priceGeneratedOn:null,priceBasis:null,priceReferenceOnly:true};
+ if(!(now instanceof Date)||!Number.isFinite(now.getTime()))return result;
  const today=now.toISOString().slice(0,10);
- const inputs=mapped.map(r=>({ticker:r.ticker,notBefore:r.notBefore,rows:trends.series.get(r.ticker)})).filter(({ticker,rows})=>!trends.stale.has(ticker)&&Array.isArray(rows)&&rows.length>=2&&rows.every((r,i)=>validDay(r.date)&&r.date<=today&&Number.isFinite(r.close)&&r.close>0&&(!i||r.date>rows[i-1].date)));
- if(!inputs.length)return result;
- // One common actually observed latest price day. Do not fill absent dates or derive ETF performance.
- const common=inputs.slice(1).map(x=>new Set(x.rows.map(r=>r.date)));
- const current=inputs[0].rows.findLast(r=>r.date>=view.date&&common.every(s=>s.has(r.date)))?.date;
+ const good=rows=>Array.isArray(rows)&&rows.length>=2&&rows.every((r,i)=>validDay(r.date)&&r.date<=today&&Number.isFinite(r.close)&&r.close>0&&(!i||r.date>rows[i-1].date));
+ const primaryOk=trends?.source==='Yahoo Finance'&&trends.series instanceof Map&&trends.stale instanceof Set;
+ const primary=mapped.map(r=>({ticker:r.ticker,notBefore:r.notBefore,rows:primaryOk?trends.series.get(r.ticker):null})).filter(({ticker,rows})=>primaryOk&&!trends.stale.has(ticker)&&good(rows));
+ const extra=mapped.filter(r=>['PLTR','TSLA'].includes(r.ticker)).map(r=>({ticker:r.ticker,notBefore:r.notBefore,rows:portfolioRowsFor(portfolioPrices,r.ticker)})).filter(x=>{
+  if(!good(x.rows))return false;
+  const p=primaryOk?trends.series.get(x.ticker):null;
+  return (!p||good(p)&&matchingPortfolioOverlap(p,x.rows));
+ });
+ const commonLatest=inputs=>{
+  if(!inputs.length)return null;
+  const common=inputs.slice(1).map(x=>new Set(x.rows.map(r=>r.date)));
+  return inputs[0].rows.findLast(r=>r.date>=view.date&&common.every(s=>s.has(r.date)))?.date??null;
+ };
+ // Preserve primary common price day. Supplementary prices may not shift it.
+ const current=commonLatest(primary.length?primary:extra);
  if(!current||(Date.parse(today)-Date.parse(current))/86400000>7)return result;
- const changes=inputs.map(x=>({ticker:x.ticker,notBefore:x.notBefore,v:periodView({kind:'price',cadence:'일간'},x.rows.filter(r=>r.date<=current).map(r=>({date:r.date,value:r.close})),period)})).filter(x=>x.v.change&&x.v.latest?.date===current&&(!x.notBefore||x.v.baseline>=x.notBefore));
- if(!changes.length||changes.some(x=>x.v.baseline!==changes[0].v.baseline)||!validDay(changes[0].v.baseline))return result;
- const byTicker=new Map(changes.map(x=>[x.ticker,x.v.change.value]));
- for(const tile of tiles)if(byTicker.has(tile.ticker))tile.change=byTicker.get(tile.ticker);
+ const calculated=(x,url)=>({ticker:x.ticker,notBefore:x.notBefore,rows:x.rows,url,v:periodView({kind:'price',cadence:'일간'},x.rows.filter(r=>r.date<=current).map(r=>({date:r.date,value:r.close})),period)});
+ const comparable=x=>x.v.change&&x.v.latest?.date===current&&(!x.notBefore||x.v.baseline>=x.notBefore)&&validDay(x.v.baseline);
+ const primaryChanges=primary.map(x=>calculated(x,PRICE_URL)).filter(comparable);
+ if(primaryChanges.some(x=>x.v.baseline!==primaryChanges[0].v.baseline))return result;
+ const used=new Set(primaryChanges.map(x=>x.ticker));
+ let extraChanges=extra.filter(x=>!used.has(x.ticker)&&x.rows.some(r=>r.date===current)).map(x=>calculated(x,PORTFOLIO_PRICE_URL)).filter(x=>comparable(x)&&sameSplitWindow(x.rows,x.v.baseline,current));
+ if(primaryChanges.length)extraChanges=extraChanges.filter(x=>x.v.baseline===primaryChanges[0].v.baseline);
+ else if(extraChanges.some(x=>x.v.baseline!==extraChanges[0].v.baseline))return result;
+ const changes=[...primaryChanges,...extraChanges];
+ if(!changes.length)return result;
+ const primaryGeneratedOn=validDay(trends?.generatedOn)&&trends.generatedOn>=current&&trends.generatedOn<=today?trends.generatedOn:null;
+ const byTicker=new Map(changes.map(x=>[x.ticker,x]));
+ for(const tile of tiles){const x=byTicker.get(tile.ticker);if(x){tile.change=x.v.change.value;tile.priceSourceUrl=x.url;tile.priceGeneratedOn=x.url===PRICE_URL?primaryGeneratedOn:null;}}
  const observed=tiles.filter(r=>Number.isFinite(r.change));
- return {...result,priceCount:observed.length,knownWeight:observed.reduce((s,r)=>s+r.weight,0),priceDate:current,baseline:changes[0].v.baseline,priceSourceUrl:PRICE_URL,priceGeneratedOn:validDay(trends.generatedOn)&&trends.generatedOn>=current&&trends.generatedOn<=today?trends.generatedOn:null,priceBasis:'unadjusted_close'};
+ const priceSources=[PRICE_URL,PORTFOLIO_PRICE_URL].map(url=>({url,count:observed.filter(r=>r.priceSourceUrl===url).length,generatedOn:url===PRICE_URL?primaryGeneratedOn:null,label:url===PRICE_URL?'1단계 시장동향 기존 종가':'1단계 공개 포트폴리오 실제거래 종가 (비교구간 분할계수 1)'})).filter(x=>x.count);
+ return {...result,priceCount:observed.length,knownWeight:observed.reduce((s,r)=>s+r.weight,0),priceDate:current,baseline:changes[0].v.baseline,priceSourceUrl:priceSources.length===1?priceSources[0].url:null,priceSources,priceGeneratedOn:priceSources.length===1?priceSources[0].generatedOn:null,priceBasis:'unadjusted_close'};
 }
