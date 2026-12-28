@@ -1,5 +1,6 @@
 // B177: compare only the SAME public report edition; not actual contracts,
 // actual trade data or the official 354 cells. No private values in results.
+import {FACTSET_GROWTH_PRIOR_RECEIPT,parseFactSetGrowthPrior,growthPriorSpec} from './phase15-factset-growth-prior-local-report.mjs';
 import {MEMORY_NEW_COORDS,MEMORY_RECEIPT,parseMemorySameProduct} from './phase15-memory-same-product-local-report.mjs';
 import {FACTSET_QUARTERLY_RECEIPT,FACTSET_QUARTERLY_SOURCES,parseFactSetQuarterlyFacts} from './phase15-factset-quarterly-local-report.mjs';
 import {HBM_VENDOR_COORDS,HBM_VENDOR_RECEIPT,parseHbmVendorReport} from './phase15-hbm-vendor-per-gb-local-report.mjs';
@@ -48,6 +49,10 @@ function factsetRows(s){
  ...d.revenueForecasts.map(v=>({c:revenueSpec(v.asOf,v.reportDate,v.source,v.basis),values:[v.revenueGrowthPct]}))
  ];}catch{return null;}
 }
+function growthRows(s){
+ if(s?.status!=='ready')return null;
+ try{const r=FACTSET_GROWTH_PRIOR_RECEIPT;return parseFactSetGrowthPrior(JSON.stringify({format:'INVESTLAB_FACTSET_SP500_CY2027_PRIOR_GROWTH_V1',publisher:'FactSet Research Systems Inc.',index:'S&P 500',unit:'percent',retrievedOn:r.retrievedOn,recordedAt:r.recordedAt,rows:s.rows}),r.retrievedOn).map(v=>({c:growthPriorSpec(v),values:[v.valuePct]}));}catch{return null;}
+}
 function hbmRows(s){
  if(s?.status!=='ready')return null;
  try{return parseHbmVendorReport(JSON.stringify({format:'INVESTLAB_HBM3E_VENDOR_PER_GB_V1',recordedAt:HBM_VENDOR_RECEIPT.recordedAt,series:'HBM3E',actualContractDate:null,rows:s.data})).map(v=>({c:hbmSpec(v),values:[v.low,v.high]}));}catch{return null;}
@@ -55,7 +60,7 @@ function hbmRows(s){
 const key=f=>JSON.stringify([f.id,f.sourceDate]);
 const equal=(a,b)=>fields.every(k=>a[k]===b[k]);
 const valid=(v,n)=>Array.isArray(v)&&v.length===n&&v.every(Number.isFinite)&&(n!==2||v[0]<=v[1]);
-export function compareExpandedReportEditions(tracker,{memorySameProduct,factsetQuarterly,hbmVendor}={}){
+export function compareExpandedReportEditions(tracker,{memorySameProduct,factsetQuarterly,factsetGrowthPrior,hbmVendor}={}){
  if(!Array.isArray(tracker))throw Error('개인 보도판 대조 형식 오류');
  const byDay=new Map();
  for(const f of tracker){if(!f||typeof f.id!=='string'||typeof f.sourceDate!=='string')continue;const k=key(f),a=byDay.get(k)||[];a.push(f);byDay.set(k,a);}
@@ -63,6 +68,7 @@ export function compareExpandedReportEditions(tracker,{memorySameProduct,factset
  for(const [id,label,rows] of [
  ['memory-b173','일반 DRAM·전체 NAND 동일 품목 공개판(계약 원표 아님)',memoryRows(memorySameProduct)],
  ['factset-b175','FactSet 분기 순이익률·CY2027 매출 전망 보고판',factsetRows(factsetQuarterly)],
+ ['factset-growth-b179','FactSet CY2027 이익·매출 이전 전망 판본',growthRows(factsetGrowthPrior)],
  ['hbm-b176','HBM3E 공급사·Gb 별도 보고 범위(실제 계약 아님)',hbmRows(hbmVendor)]
  ]){
   if(!rows)continue;

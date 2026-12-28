@@ -1,3 +1,4 @@
+import {FACTSET_GROWTH_PRIOR_RECEIPT,FACTSET_GROWTH_PRIOR_COORDS} from './phase15-factset-growth-prior-local-report.mjs';
 import {FACTSET_QUARTERLY_RECEIPT,FACTSET_QUARTERLY_SOURCES} from './phase15-factset-quarterly-local-report.mjs';
 import {MEMORY_RECEIPT,MEMORY_NEW_COORDS} from './phase15-memory-same-product-local-report.mjs';
 import {DJIA_RECEIPT} from './phase15-djia-local-history.mjs';
@@ -40,6 +41,7 @@ export const LOCAL_FILE_PLAN=Object.freeze([
  temp('2026-november-financial-stability-report-accessibility-tables.htm','sp500_forward_pe',FED_PE_REPORT_RECEIPT,FED_PE_REPORT_URL,'연준 FSR 공개 HTML'),
  saved('CoinBoss_BTC_ETF_daily_20261228.json',['btc_etf'],BTC_ETF_HISTORY_RECEIPT,BTC_ETF_HISTORY_DOC,'BTC ETF 대안 원자료'),
  saved('FactSet_SP500_annual_margin_growth_20261218.json',['sp500_growth_margin'],FACTSET_ANNUAL_RECEIPT,FACTSET_ANNUAL_URL,'FactSet 대상연도 보고'),
+ saved('FactSet_SP500_CY2027_growth_prior_editions_20261229.json',['sp500_growth_margin'],FACTSET_GROWTH_PRIOR_RECEIPT,FACTSET_GROWTH_PRIOR_COORDS[0].url,'FactSet CY2027 성장 전망 이전 판본'),
  saved('FactSet_SP500_quarterly_margin_revisions_20261229.json',['sp500_growth_margin'],FACTSET_QUARTERLY_RECEIPT,FACTSET_QUARTERLY_SOURCES.oct,'FactSet 분기 보고판 및 CY2027 매출 전망 수정'),
  saved('GPUDojo_H100_PCIE_80GB_offers_20261228.json',['gpu_price'],GPU_OFFER_RECEIPT,GPU_OFFER_URL,'GPU 호가'),
  saved('CNN_FearGreed_Darthh_archive_20260814.csv',['cnn_fear_greed'],NQ_SENTIMENT_SOURCES.cnn_fear_greed.receipt,NQ_SENTIMENT_SOURCES.cnn_fear_greed.page,'CNN 2차 과거 판본'),
