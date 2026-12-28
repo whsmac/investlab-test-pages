@@ -174,3 +174,13 @@ test('B151 stale archive and short NQ close sample are separate from live and ac
  assert.equal(a.receipt.last,'2026-08-14');assert.equal(a.olderEdition,true);assert.equal(a.currentValueVerified,false);assert.equal(a.periodsAvailable,6);assert.equal(b.receipt.csvDownloaded,false);assert.equal(b.periodsAvailable,0);assert.equal(b.graphOnly,true);
  assert.equal(p.summary.historyWebMissing,15);assert.equal(p.summary.contractsMissing,11);assert.equal(p.summary.preBlockedSlots,41);assert.equal(p.matrix.length,354);assert.ok(p.matrix.every(c=>c.formalResult===null));
 });
+
+
+test('B152 newer secondary edition is isolated from prior historical file, latest unsettled row and formal checks',()=>{
+ const p=priorityBatch(plan()),r=p.history.find(x=>x.id==='cnn_fear_greed').separateRecentEdition;
+ assert.equal(r.receipt.count,752);assert.equal(r.receipt.historyCount,751);assert.equal(r.receipt.partialDay,'2026-12-28');
+ assert.equal(r.comparison.shared,657);assert.equal(r.comparison.matched,610);assert.equal(r.comparison.different,47);assert.equal(r.comparison.merged,false);
+ assert.equal(r.currentCloseVerified,false);assert.equal(r.historyPeriodsAvailable,5);assert.equal(r.chartPeriodsAvailable,6);
+ assert.equal(p.history.filter(x=>x.offlineProof).length,11);assert.equal(p.summary.historyWebMissing,15);
+ assert.equal(p.matrix.length,354);assert.equal(p.summary.preBlockedSlots,41);assert.ok(p.matrix.every(c=>c.formalResult===null));
+});

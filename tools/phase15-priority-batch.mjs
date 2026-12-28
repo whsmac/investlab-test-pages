@@ -1,4 +1,4 @@
-import {NQ_SENTIMENT_SOURCES} from '../src/market/phase15-nq-sentiment-local-history.mjs';
+import {NQ_SENTIMENT_SOURCES,FEARGREEDFLOW_SOURCE,FEARGREEDFLOW_COMPARE} from '../src/market/phase15-nq-sentiment-local-history.mjs';
 import {SOX_PE_READONLY_AUDIT} from '../src/market/phase15-sox-pe-source-audit.mjs';
 import {GPU_OFFER_RECEIPT,GPU_OFFER_URL} from '../src/market/phase15-gpu-offer-local-history.mjs';
 import {FACTSET_ANNUAL_RECEIPT,FACTSET_ANNUAL_URL} from '../src/market/phase15-factset-annual-local-report.mjs';
@@ -53,6 +53,7 @@ const b149Offline=Object.freeze({gpu_price:Object.freeze({scope:'B149 short alte
 const b149Summary=Object.freeze({newSupplementIds:2,totalSourceOrSupplementIds:9,priorLongOrAlternativeHistoryIds:7,fileFacts:36,gpuOfferDates:17,factsetTargetYears:12,actualUserBrowserVerified:0,historyWebConnected:0});
 const b151Offline=Object.freeze({cnn_fear_greed:Object.freeze({scope:'B151 stale secondary source archive',source:NQ_SENTIMENT_SOURCES.cnn_fear_greed.url,receipt:NQ_SENTIMENT_SOURCES.cnn_fear_greed.receipt,count:1296,periodsAvailable:6,olderEdition:true,currentValueVerified:false,webConnected:false,actualLocalDomChecked:true,actualUserBrowserVerified:false}),nasdaq100_futures:Object.freeze({scope:'B151 public front-month close sample',source:NQ_SENTIMENT_SOURCES.nasdaq100_futures.page,receipt:NQ_SENTIMENT_SOURCES.nasdaq100_futures.receipt,count:15,periodsAvailable:0,graphOnly:true,longHistoryComplete:false,webConnected:false,actualLocalDomChecked:true,actualUserBrowserVerified:false})});
 const b151Summary=Object.freeze({newLongAlternativeIds:1,newSupplementIds:1,totalOfflineOrAlternativeIds:8,totalSourceOrSupplementIds:11,sentimentArchiveRows:1296,frontMonthCloseFacts:15,actualUserBrowserVerified:0,historyWebConnected:0});
+const b152Research=Object.freeze({source:FEARGREEDFLOW_SOURCE.url,receipt:FEARGREEDFLOW_SOURCE.receipt,comparison:FEARGREEDFLOW_COMPARE,historyPeriodsAvailable:5,chartPeriodsAvailable:6,currentCloseVerified:false,webConnected:false,actualLocalDomChecked:true,actualUserBrowserVerified:false});
 const fields=['presence','value_source','history_reference','interpretation','update','storage'];
 const labels={
  dow:'개별 종가 보도',nasdaq:'개별 종가 보도',sox:'개별 종가 보도',
@@ -111,12 +112,13 @@ export function priorityBatch(plan){
   return {id,label:row.label,batch:g.id,classification:labels[id],
    // These are existing receipt metadata, not the current observation or a new download.
    existingReceipt:{sourceUrl:receipt.url,asOf:receipt.first,publishedOn:receipt.publishedOn??null},
-   priorEvidence:'B108 / B109 / B112 / B121'+(id==='vix'?' / B125':b146Offline[id]?' / B146':id==='btc_etf'?' / B147':id==='sp500_forward_pe'?' / B148':b149Offline[id]?' / B149':id==='sox_forward_pe'?' / B150':b151Offline[id]?' / B151':''),
+   priorEvidence:'B108 / B109 / B112 / B121'+(id==='vix'?' / B125':b146Offline[id]?' / B146':id==='btc_etf'?' / B147':id==='sp500_forward_pe'?' / B148':b149Offline[id]?' / B149':id==='sox_forward_pe'?' / B150':b151Offline[id]?(id==='cnn_fear_greed'?' / B151 / B152':' / B151'):''),
    nativeLinks:(NATIVE_HISTORY_LINKS[id]||[]).map(x=>({url:x.url,detail:x.detail})),
    sourceReview:{candidate:row.sourceReview.candidate,definition:row.sourceReview.definition,
     rights:row.sourceReview.rights,needed:row.sourceReview.needed,links:row.sourceReview.links,checkedOn:row.sourceReview.checkedOn},
    offlineProof:id==='vix'?{...VIX_OFFLINE_FILE_CHECK}:b146Offline[id]||(id==='btc_etf'?b147Offline:id==='sp500_forward_pe'?b148Offline:b149Offline[id]||b151Offline[id]||null),
    readOnlyResearch:id==='sox_forward_pe'?SOX_PE_READONLY_AUDIT:null,
+   separateRecentEdition:id==='cnn_fear_greed'?b152Research:null,
    independentFollowup:indicatorFollowup(id),newIndividualReports:b140Counts[id]||0,b141IndividualReports:b141Counts[id]||0,b142IndividualReports:b142Counts[id]||0,b143IndividualReports:b143Counts[id]||0,
    trackerObservation:row.d08TrackerRecheck.history.note,
    historyWebConnected:false,preAssessment:noAccept,required:'정확한 동일 정의 원자료/판본·기간과 최신 실제 화면 검증; 해당 자료 없으면 수용하지 않음.'};
@@ -173,7 +175,7 @@ export function priorityBatch(plan){
    {id:'value-date',task:'16 수치/정의/전망 + 16 기준일 중복 좌표 통합 후 동일 원천/기준 비교'},
    {id:'all-items',task:'59개 전 항목, 6기준 전부 검증; ETF 4개도 포함, 해석과 갱신 독립, 계정 분리 및 복원·기기 확인'},
    {id:'acceptance',task:'각 셀 개별 증거 연결 및 Hansuk 판단. 불일치/미확보와 미검증은 불합격 또는 보류로 명시, 자동 수용 없음'}],
-  summary:{items:59,criteria:6,slots:354,b140PublicEvidence:b140Summary,b141PublicEvidence:b141Summary,b142PublicEvidence:b142Summary,b143PublicEvidence:b143Summary,b146LocalSourceEvidence:b146Summary,b147LocalAlternativeEvidence:b147Summary,b148MonthlyReportEvidence:b148Summary,b149SupplementEvidence:b149Summary,b150ReadOnlyResearch:SOX_PE_READONLY_AUDIT,b151SourceEvidence:b151Summary,historyWebMissing:history.length,vixOfflineVerified:1,contractsMissing:11,contractsUnannounced:1,
+  summary:{items:59,criteria:6,slots:354,b140PublicEvidence:b140Summary,b141PublicEvidence:b141Summary,b142PublicEvidence:b142Summary,b143PublicEvidence:b143Summary,b146LocalSourceEvidence:b146Summary,b147LocalAlternativeEvidence:b147Summary,b148MonthlyReportEvidence:b148Summary,b149SupplementEvidence:b149Summary,b150ReadOnlyResearch:SOX_PE_READONLY_AUDIT,b151SourceEvidence:b151Summary,b152RecentEdition:b152Research,historyWebMissing:history.length,vixOfflineVerified:1,contractsMissing:11,contractsUnannounced:1,
    valueDateUnion:new Set([...n.ids,...d.ids]).size,preBlockedSlots:matrix.filter(c=>c.blockers.length).length,
    formalAccepted:0,formalReviewed:0,independentFollowup:independentFollowupSummary()},matrix};
 }
@@ -195,6 +197,7 @@ export function priorityBatchMarkdown(batch){
   'B149 GPU 판매처별 호가 22개/17관측일 및 FactSet 연간 보고·전망 14개/12대상연도 · 원자료/대안·보조 판본 확인 '+s.b149SupplementEvidence.totalSourceOrSupplementIds+'/15 · 기존 장기/대안 이력 7/15와 별도(새 자료 단기 호가/대상연도).',
   'B150 SOX 선행 P/E 원천 실제 조회: 주별 '+s.b150ReadOnlyResearch.weekly.count+'행·별도 일별 '+s.b150ReadOnlyResearch.daily.count+'행; 별도 산식/이용조건 · 원천 링크만, 수치 저장/내부 그래프/수용 아님.',
   'B151 CNN 2차 과거 아카이브 '+s.b151SourceEvidence.sentimentArchiveRows+'행(2026-08-14 종료)·NQ 공개 근월물 표본 '+s.b151SourceEvidence.frontMonthCloseFacts+'개 · 장기/대안 원자료 8/15, 원자료/보조판 11/15 · 최신/온라인 원표 및 정식 수용 별도.',
+  'B152 Feargreedflow 별도 최신 공개 CSV '+s.b152RecentEdition.receipt.count+'행(마지막 날짜 장중행 별도) · 이전 판형 겹침 '+s.b152RecentEdition.comparison.shared+'행 중 '+s.b152RecentEdition.comparison.different+'행 차이 · 합성/공식 현재값/정식 수용 아님.',
   '',batch.policy.deferred,'','## 원천/처리 묶음 (Muse 읽기 전용 분담 가능)'];
  for(const g of batch.sourceBatches)out.push('- '+g.id+' — '+(g.cellKeys||g.ids).join(', ')+': '+g.task);
  out.push('','## 현 근거로 수용 불가 (좌표 단위)');

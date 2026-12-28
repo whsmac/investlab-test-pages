@@ -10,6 +10,9 @@ export const NQ_SENTIMENT_SOURCES=Object.freeze({
  cnn_fear_greed:Object.freeze({page:CNN_PAGE,url:CNN_CSV,receipt:Object.freeze({sha:'7db1cca5e19dbeb2323a0a9c7b7ad54202b2a8bb82809272c0ae0ce54e3da897',bytes:30226,count:1296,first:'2021-06-15',last:'2026-08-14',retrievedAt:'2026-12-28T15:02:27.134Z',rawRepositoryMatched:true})}),
  nasdaq100_futures:Object.freeze({page:NQ_PAGE,terms:TERMS,receipt:Object.freeze({sha:'6dc83d4fb190c9067b8845c74e8279e14e4db268e8ea2236261f41f389dc97e7',bytes:1089,count:15,first:'2026-12-04',last:'2026-12-24',retrievedOn:'2026-12-28',retrievalTime:null,csvDownloaded:false,advertisedRows:6961})})
 });
+// B152 direct upstream's documented free CSV, distinct historical edition.
+export const FEARGREEDFLOW_SOURCE=Object.freeze({page:'https://feargreedflow.com/data',url:'https://feargreedflow.com/api/fear-greed/csv',terms:'https://feargreedflow.com/terms',receipt:Object.freeze({sha:'24e98fb8130b4aa0a042543da7683c9514162c341b6dadf8f607bc993e6d5375',bytes:17354,count:752,first:'2023-12-28',last:'2026-12-28',retrievedAt:'2026-12-28T15:08:45.423Z',partialDay:'2026-12-28',historyCount:751,historyLast:'2026-12-24'})});
+export const FEARGREEDFLOW_COMPARE=Object.freeze({shared:657,matched:610,different:47,ratingMatched:656,newDatesAfterArchive:94,missingOldWithinOverlap:1,maxAbsDifference:9.1,merged:false});
 const MAX=2_000_000,DAY=86400000;
 const check=ok=>{if(!ok)throw Error('개인 원천 파일 형식 확인 실패');};
 const ms=d=>Date.parse(d+'T00:00:00Z');
@@ -28,6 +31,10 @@ export function parseSentimentArchive(text,asOf){
   rows.push({date,value,rating,breakBefore:!!prev&&ms(date)-ms(prev)>4*DAY,estimated:false,source:'Darthh · Fear and Greed 공개 2차 아카이브',sourceUrl:CNN_PAGE});prev=date;
  }
  return rows;
+}
+export function compareSentimentEditions(archive,flow){
+ const old=new Map(archive.map(x=>[x.date,x])),common=flow.filter(x=>old.has(x.date)),last=archive.at(-1)?.date;
+ return {shared:common.length,matched:common.filter(x=>x.value===old.get(x.date).value).length,different:common.filter(x=>x.value!==old.get(x.date).value).length,ratingMatched:common.filter(x=>x.rating===old.get(x.date).rating).length,newDatesAfterArchive:flow.filter(x=>x.date>last).length,missingOldWithinOverlap:flow.filter(x=>x.date<=last&&!old.has(x.date)).length,maxAbsDifference:common.length?Math.round(Math.max(...common.map(x=>Math.abs(x.value-old.get(x.date).value)))*10)/10:null,merged:false};
 }
 export function parseNqPublicClose(text,asOf){
  check(typeof text==='string'&&text.length>0&&text.length<=MAX&&validDay(asOf));
@@ -62,15 +69,20 @@ export function createNqSentimentReader(id,{now=()=>new Date(),onChange=()=>{}}=
    const text=new TextDecoder('utf-8',{fatal:true}).decode(bytes);
    const parsed=(id==='cnn_fear_greed'?parseSentimentArchive:parseNqPublicClose)(text,day);
    const sha=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),n=>n.toString(16).padStart(2,'0')).join('');if(g!==generation)return;
-   const r=source.receipt,verified=sha===r.sha&&file.size===r.bytes&&parsed.length===r.count&&parsed[0].date===r.first&&parsed.at(-1).date===r.last;
-   const rows=verified?parsed:parsed.map(x=>({...x,source:'선택 개인 파일 형식 확인 · 원천 판본 미대조',sourceUrl:null}));
-   publish({status:'ready',message:verified?'B151 원천 보관판 해시 일치':'형식 확인 · 원천 판본 미대조',data:{rows,verified,readAt:d.toISOString(),day}});
+   const matches=r=>sha===r.sha&&file.size===r.bytes&&parsed.length===r.count&&parsed[0].date===r.first&&parsed.at(-1).date===r.last;
+   const upstream=id==='cnn_fear_greed'&&matches(FEARGREEDFLOW_SOURCE.receipt);
+   const verified=upstream||matches(source.receipt),edition=upstream?'B152':verified?'B151':null;
+   const reported=upstream?parsed.map(x=>({...x,source:'Feargreedflow · 공개 2차 일별 집계',sourceUrl:FEARGREEDFLOW_SOURCE.page})):verified?parsed:parsed.map(x=>({...x,source:'선택 개인 파일 형식 확인 · 원천 판본 미대조',sourceUrl:null}));
+   // Latest provider row is potentially intraday; an unknown file cannot establish a final close either.
+   const partial=id==='cnn_fear_greed'&&(upstream||!verified)?reported.at(-1):null,rows=partial?reported.slice(0,-1):reported;
+   check(rows.length>0);
+   publish({status:'ready',message:verified?edition+' 원천 보관판 해시 일치':'형식 확인 · 원천 판본 미대조',data:{rows,partial,edition,verified,readAt:d.toISOString(),day}});
   }catch{if(g===generation)publish({status:'error',message:'개인 파일 형식·날짜·값 확인 실패',data:null});}
  }
  return {open,clear,view(p){
   if(state.status!=='ready')return {status:state.status,message:state.message,summary:null,view:null};
-  const {rows,verified,readAt,day}=state.data,latest=rows.at(-1),age=Math.floor((ms(day)-ms(latest.date))/DAY);
-  return {status:state.status,message:state.message,summary:{count:rows.length,first:rows[0].date,last:latest.date,readAt,verified,ageDays:age,olderEdition:age>7,
+  const {rows,partial,edition,verified,readAt,day}=state.data,latest=rows.at(-1),age=Math.floor((ms(day)-ms(latest.date))/DAY);
+  return {status:state.status,message:state.message,summary:{count:rows.length,totalFileRows:rows.length+(partial?1:0),partial,edition,first:rows[0].date,last:latest.date,readAt,verified,ageDays:age,olderEdition:age>7,
    periods:Object.fromEntries(PERIODS.map(({id:p})=>[p,!!viewFor(id,rows,p).change]))},view:viewFor(id,rows,p)};
- },summary(){const d=state.data;return d?'개인 '+(id==='cnn_fear_greed'?'2차 아카이브 ':'공개 표본 ')+d.rows.length+'행 · '+d.rows.at(-1).date+' 종료 · '+state.message+' · 온라인 수집 아님':null;}};
+ },summary(){const d=state.data;return d?'개인 '+(id==='cnn_fear_greed'?'2차 아카이브 ':'공개 표본 ')+d.rows.length+' 과거행 · '+d.rows.at(-1).date+' 종료'+(d.partial?' · 마지막 행 별도(마감 미확인)':'')+' · '+state.message+' · 온라인 수집 아님':null;}};
 }

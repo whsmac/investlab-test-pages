@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {parseNqPublicClose,parseSentimentArchive,createNqSentimentReader} from '../src/market/phase15-nq-sentiment-local-history.mjs';
+import {parseNqPublicClose,parseSentimentArchive,compareSentimentEditions,createNqSentimentReader} from '../src/market/phase15-nq-sentiment-local-history.mjs';
 import {renderNqSentimentHistory} from '../src/ui/phase15-nq-sentiment-local-history-ui.mjs';
 import {Node,descendants} from './helpers/phase15-dom-fixture.mjs';
 const now=()=>new Date('2026-12-28T15:03:20Z'),day='2026-12-29';
@@ -18,7 +18,7 @@ test('B151 source table NQ remains raw point-only and rejects exact-contract, se
 });
 test('B151 private reader separates stale archive, unverified source, NQ point-only and cancelled read',async()=>{
  const cnn=createNqSentimentReader('cnn_fear_greed',{now}),n=createNqSentimentReader('nasdaq100_futures',{now});
- await cnn.open(file(fixture));let c=cnn.view('1d');assert.equal(c.summary.verified,false);assert.equal(c.summary.olderEdition,true);assert.equal(c.view.change.value,20);assert.equal(c.view.latest.sourceUrl,null);
+ await cnn.open(file(fixture));let c=cnn.view('1d');assert.equal(c.summary.verified,false);assert.equal(c.summary.olderEdition,true);assert.equal(c.view.change.value,5);assert.equal(c.summary.partial.value,75);assert.equal(c.view.latest.sourceUrl,null);
  await n.open(file(JSON.stringify(nq())));assert.equal(n.view('3y').view.change,null);assert.equal(n.view('3y').view.points.length,2);
  const original=globalThis.document;globalThis.document={createElement:t=>new Node(t),createElementNS:(_,t)=>new Node(t)};
  try{
@@ -27,4 +27,11 @@ test('B151 private reader separates stale archive, unverified source, NQ point-o
   assert.ok(descendants(nu).some(x=>x.tag==='circle'));n.clear();assert.ok(!descendants(renderNqSentimentHistory('nasdaq100_futures',n,'3y')).some(x=>x.tag==='svg'));
  }finally{globalThis.document=original;}
  let done;const pending=cnn.open({size:1,arrayBuffer:()=>new Promise(r=>done=r)});cnn.clear();done(new ArrayBuffer(1));await pending;assert.equal(cnn.view('1d').status,'idle');
+});
+
+
+test('B152 overlapping secondary-edition comparison does not splice mismatches or treat final row as historical close',()=>{
+ const old=parseSentimentArchive(fixture,day),fresh=parseSentimentArchive(fixture.replace('75,Extreme Greed','73,Greed'),day);
+ const r=compareSentimentEditions(old,fresh);
+ assert.deepEqual(r,{shared:3,matched:2,different:1,ratingMatched:2,newDatesAfterArchive:0,missingOldWithinOverlap:0,maxAbsDifference:2,merged:false});
 });
