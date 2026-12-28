@@ -14,7 +14,7 @@ test('B132 covers all 15 exact history gaps once in source batches, with real pr
  assert.equal(history.length,15);
  assert.equal(new Set(history.map(r=>r.id)).size,15);
  assert.equal(history.filter(r=>r.nativeLinks.length).length,6);
- assert.equal(history.filter(r=>r.offlineProof).length,5);
+ assert.equal(history.filter(r=>r.offlineProof).length,6);
  assert.equal(history.find(r=>r.id==='vix').offlineProof.periodsAvailable,6);
  assert.equal(history.find(r=>r.id==='vix').offlineProof.webConnected,false);
  assert.equal(history.find(r=>r.id==='nasdaq100_growth_margin').existingReceipt.asOf,null);
@@ -125,4 +125,11 @@ test('B146 actual personal-source file evidence does not promote online connecti
  assert.equal(p.summary.historyWebMissing,15);assert.equal(p.summary.preBlockedSlots,41);assert.equal(p.matrix.length,354);
  assert.ok(p.matrix.every(c=>c.formalResult===null&&c.evidenceRefs.length===0));
  assert.match(priorityBatchMarkdown(p),/오프라인 확인 5\/15/);
+});
+
+test('B147 ETF alternative receipt and sampled comparisons do not assert source equality or formal acceptance',()=>{
+ const p=priorityBatch(plan()),s=p.summary.b147LocalAlternativeEvidence;
+ assert.deepEqual(s,{newAlternativeIds:1,totalOfflineOrAlternativeIds:6,observations:758,periodsAvailable:5,periodsTotal:6,sampleMatched:15,fullSeriesEqual:false,actualUserBrowserVerified:0,historyWebConnected:0});
+ const h=p.history.find(x=>x.id==='btc_etf');assert.equal(h.offlineProof.sample.aggregateMismatch,true);assert.equal(h.offlineProof.missingPeriod,'3y');
+ assert.equal(p.summary.historyWebMissing,15);assert.equal(p.summary.preBlockedSlots,41);assert.equal(p.matrix.length,354);assert.ok(p.matrix.every(c=>c.formalResult===null));
 });

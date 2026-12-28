@@ -7,7 +7,7 @@ export const NATIVE_HISTORY_LINKS=Object.freeze({
  sox:Object.freeze([row('SOX 원지수 기간 조회 (Nasdaq)','https://indexes.nasdaq.com/Index/Overview/sox','공식 SOX 기간 선택 화면 · 개별 역사 행/다운로드 권한은 미확인 · SOXX/ESOX 대체 아님'),row('SOX 원천 일별 이력 (FRED NASDAQSOX)','https://fred.stlouisfed.org/series/NASDAQSOX','Nasdaq, Inc. 일별 SOX 지수 · B146 실제 759개 원천 관측 확인 · 개인 장치 파일 연결')]),
  vix:Object.freeze([row('VIX 원천 그래프 (FRED)','https://fred.stlouisfed.org/graph/?id=VIXCLS','Cboe VIXCLS 일별 종가 · VXN 제외'),row('Cboe VIX 원본 역사자료','https://www.cboe.com/tradable-products/vix/vix-historical-data','제공자 직접 열람·다운로드 안내 · InvestLab 내부 수집 아님')]),
  hy_spread:Object.freeze([row('ICE BofA 미국 HY OAS 원천 그래프 (FRED)','https://fred.stlouisfed.org/series/BAMLH0A0HYM2','일별 OAS, 원천 단위 % · bp 혼동 금지 · 2026년 4월부터 최근 3년 제공 안내')]),
- btc_etf:Object.freeze([row('미국 현물 BTC ETF 순유입 원천 차트 (Farside)','https://farside.co.uk/BTC/','일별 순유입·유출 US$ million · AUM 변화 아님'),row('Farside 전체 일별 순유입 표','https://farside.co.uk/bitcoin-etf-flow-all-data/','2024-01-11부터 공개 표 확인 · 종목 범위/누락/보고판은 원천 확인 · 트래커 동일 정의 미판정')])
+ btc_etf:Object.freeze([row('미국 현물 BTC ETF 순유입 원천 차트 (Farside)','https://farside.co.uk/BTC/','일별 순유입·유출 US$ million · AUM 변화 아님'),row('Farside 전체 일별 순유입 표','https://farside.co.uk/bitcoin-etf-flow-all-data/','2024-01-11부터 공개 표 확인 · 종목 범위/누락/보고판은 원천 확인 · 트래커 동일 정의 미판정'),row('CoinBoss 공개 BTC ETF 순유입 API 문서','https://www.coinboss.com/api-docs/reference/etf-flows','B147 실제 일별 보고 집계 758행 · Farside 15개 날짜 값 일치/전체 누적 차이 · AUM 별도 · 원천 대안')])
 });
 export function nativeHistoryLinks(id,view){
  if(!Object.hasOwn(NATIVE_HISTORY_LINKS,id)||!view||!Array.isArray(view.points))return [];
