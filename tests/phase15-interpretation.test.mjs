@@ -37,3 +37,13 @@ test('card updates distinguish latest daily check, historic storage, source publ
  assert.equal(rows.length,60);
  for(const row of rows){const summary=itemUpdateSummary(row);assert.ok(summary.check&&summary.read&&summary.collection);assert.doesNotMatch(JSON.stringify(summary),/해당 없음/);}
 });
+
+
+test('B108 guidance prevents equivalence across changed product categories, partial holdings, forecast years and tracker update labels',()=>{
+ const def=id=>INDICATORS.find(x=>x.id===id);
+ assert.match(SECTION_GUIDANCE.contracts_table,/서버 DRAM과 일반 DRAM, 기업용 SSD와 NAND 전체/);
+ assert.match(SECTION_GUIDANCE.heatmap_soxx,/상위 종목만 표시.*전체 구성/);
+ assert.match(SECTION_GUIDANCE.update_status,/전체 갱신 시각.*각 지표/);
+ assert.match(indicatorInterpretation(def('fear_greed'),{},'1m').explanation,/제공자 표시가 같더라도 UTC 관측일·발표판/);
+ assert.match(indicatorInterpretation(def('nasdaq100_growth_margin'),{},'1m').explanation,/대상 연도와 출처 제목의 연도/);
+});

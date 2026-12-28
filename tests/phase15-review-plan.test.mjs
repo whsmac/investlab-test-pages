@@ -245,3 +245,21 @@ test('B107 residual lanes carry exact item-specific actionable coordinates witho
  assert.equal(p.comparisonFields,354);assert.equal(p.d08RuntimeSummary.fullParityAccepted,0);
  assert.ok(p.items.every(x=>x.checks.every(c=>c.review==='실대조 미실시'&&c.trackerEvidence===null&&c.investlabEvidence===null)));
 });
+
+test('B108 read-only display recheck is separate evidence, covers all residual lanes and preserves 354 undecided fields',()=>{
+ const p=reviewPlan(ledger,{d08Evidence:d08,d08Comparison:b104,d08Runtime:b105}),s=p.d08TrackerRecheckSummary;
+ assert.equal(s.numeric,16);assert.equal(s.dates,16);assert.equal(s.history,15);assert.equal(s.sections,12);
+ assert.equal(s.etfTabs,4);assert.equal(s.contractRangeCells,11);assert.equal(s.contractUnannouncedCells,1);
+ assert.deepEqual(s.chartCounts,{'expanded-only':7,'chart-visible':7,placeholder:1});
+ assert.equal(s.formalSlots,354);assert.equal(s.formalAcceptance,0);assert.equal(s.newObservationsStored,0);
+ assert.equal(s.independentFetchSuccessVerified,false);assert.equal(s.sourceRawCopied,false);
+ const get=id=>p.items.find(x=>x.id===id).d08TrackerRecheck;
+ assert.equal(get('bank_reserves').numeric.code,'different-same-label-date');
+ assert.equal(get('srf').numeric.code,'definition-gap');assert.match(get('fear_greed').date,/관측일 다름/);
+ assert.equal(get('hbm_price').history.code,'placeholder');assert.match(get('heatmap_soxx').section,/33 중 상위 25/);
+ assert.match(get('contracts_table').section,/11 수치 범위와 1 미공표/);
+ assert.equal(p.items.filter(x=>x.d08TrackerRecheck).length,42);
+ assert.ok(p.items.every(x=>x.checks.length===6&&x.checks.every(c=>c.review==='실대조 미실시'&&c.trackerEvidence===null&&c.investlabEvidence===null)));
+ assert.equal(p.d08RuntimeSummary.slotsWithEvidence,328);assert.equal(p.d08RuntimeSummary.fullParityAccepted,0);
+ assert.match(markdownPlan(p),/B108 실제 트래커 읽기 전용 재대조/);
+});
