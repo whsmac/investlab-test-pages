@@ -38,9 +38,9 @@ test('B166 separate local report results in existing cumulative session; private
 });
 test('B166 Q3 post-quarter server DRAM direction source is separate from forecast/no contractual range or band',()=>{
  const rows=contractTable(),cells=rows.flatMap(r=>r.cells),post=cells.filter(c=>contractPostquarterSource(c));
- assert.equal(post.length,1);assert.equal(post[0].quarter,'2026-Q3');assert.equal(contractPostquarterSource(post[0]).kind,'reported-direction');assert.equal(contractPostquarterSource(post[0]).dateKind,'보고서 수정일');
+ assert.deepEqual(post.map(c=>c.quarter),['2026-Q1','2026-Q3']);assert.ok(post.every(c=>contractPostquarterSource(c).lower===null&&contractPostquarterSource(c).upper===null));assert.equal(contractPostquarterSource(post[0]).kind,'reported-direction');assert.equal(contractPostquarterSource(post[0]).dateKind,'보고서 수정일');
  assert.equal(contractPostquarterSource({...post[0],label:'일반 DRAM'}),null);assert.equal(contractPostquarterSource(post[0]).lower,null);assert.equal(contractPostquarterSource(post[0]).upper,null);
  assert.equal(contractCoverage(rows).connected,0);
  const old=globalThis.document;globalThis.document={createElement:t=>new Node(t),createElementNS:(_,t)=>new Node(t)};
- try{const table=new Node('div'),band=new Node('div');renderContractTable(table,rows);renderContractBand(band,rows);assert.match(table.textContent,/분기 종료 후 서버 DRAM 계약가 상승 방향 보고/);assert.ok(descendants(table).some(n=>n.href===contractPostquarterSource(post[0]).url));assert.ok(!descendants(band).some(n=>['polyline','polygon','circle'].includes(n.tag)));}finally{globalThis.document=old;}
+ try{const table=new Node('div'),band=new Node('div');renderContractTable(table,rows);renderContractBand(band,rows);assert.match(table.textContent,/분기 종료 후 서버 DRAM 계약가 상승 방향 보고/);assert.ok(post.every(c=>descendants(table).some(n=>n.href===contractPostquarterSource(c).url)));assert.ok(!descendants(band).some(n=>['polyline','polygon','circle'].includes(n.tag)));}finally{globalThis.document=old;}
 });

@@ -51,7 +51,7 @@ test('B127 missing contract cells have individual exact source context, not synt
   const table=new Node('div'),band=new Node('div');
   renderContractTable(table,rows);renderContractBand(band,rows);
   const links=descendants(table).filter(n=>n.tag==='a');
-  assert.equal(links.filter(a=>a.textContent.includes('원천 참고')).length,11);assert.equal(links.filter(a=>a.textContent.includes('사후 보고')).length,1);assert.ok(links.every(a=>a.target==='_blank'&&a.rel==='noopener noreferrer'));
+  assert.equal(links.filter(a=>a.textContent.includes('원천 참고')).length,11);assert.equal(links.filter(a=>a.textContent.includes('사후 보고')).length,2);assert.ok(links.every(a=>a.target==='_blank'&&a.rel==='noopener noreferrer'));
   assert.ok(!descendants(band).some(n=>['polyline','polygon','circle'].includes(n.tag)));
  }finally{globalThis.document=old}
 });

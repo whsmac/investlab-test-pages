@@ -1,3 +1,4 @@
+import {existingReportGroups} from './phase15-local-report-existing-editions.mjs';
 // B177: compare only the SAME public report edition; not actual contracts,
 // actual trade data or the official 354 cells. No private values in results.
 import {FACTSET_GROWTH_PRIOR_RECEIPT,parseFactSetGrowthPrior,growthPriorSpec} from './phase15-factset-growth-prior-local-report.mjs';
@@ -60,7 +61,7 @@ function hbmRows(s){
 const key=f=>JSON.stringify([f.id,f.sourceDate]);
 const equal=(a,b)=>fields.every(k=>a[k]===b[k]);
 const valid=(v,n)=>Array.isArray(v)&&v.length===n&&v.every(Number.isFinite)&&(n!==2||v[0]<=v[1]);
-export function compareExpandedReportEditions(tracker,{memorySameProduct,factsetQuarterly,factsetGrowthPrior,hbmVendor}={}){
+export function compareExpandedReportEditions(tracker,{memorySameProduct,factsetQuarterly,factsetGrowthPrior,hbmVendor,...existing}={}){
  if(!Array.isArray(tracker))throw Error('개인 보도판 대조 형식 오류');
  const byDay=new Map();
  for(const f of tracker){if(!f||typeof f.id!=='string'||typeof f.sourceDate!=='string')continue;const k=key(f),a=byDay.get(k)||[];a.push(f);byDay.set(k,a);}
@@ -69,11 +70,13 @@ export function compareExpandedReportEditions(tracker,{memorySameProduct,factset
  ['memory-b173','일반 DRAM·전체 NAND 동일 품목 공개판(계약 원표 아님)',memoryRows(memorySameProduct)],
  ['factset-b175','FactSet 분기 순이익률·CY2027 매출 전망 보고판',factsetRows(factsetQuarterly)],
  ['factset-growth-b179','FactSet CY2027 이익·매출 이전 전망 판본',growthRows(factsetGrowthPrior)],
- ['hbm-b176','HBM3E 공급사·Gb 별도 보고 범위(실제 계약 아님)',hbmRows(hbmVendor)]
+ ['hbm-b176','HBM3E 공급사·Gb 별도 보고 범위(실제 계약 아님)',hbmRows(hbmVendor)],
+ ...existingReportGroups(existing)
  ]){
   if(!rows)continue;
   const counts={same:0,different:0,conflict:0,invalid:0,basisGap:0,localOnly:0,withheld:0},coordinates=[];
-  for(const {c,values} of rows){
+  for(const {c,values,held} of rows){
+   if(held){counts.withheld++;coordinates.push({...held,status:'withheld'});continue;}
    const candidates=byDay.get(key(c))||[],exact=candidates.filter(x=>equal(x,c));
    let status;
    if(!exact.length)status=candidates.length?'basisGap':'localOnly';
@@ -81,7 +84,7 @@ export function compareExpandedReportEditions(tracker,{memorySameProduct,factset
    else{const vals=new Set(exact.map(f=>JSON.stringify(f.values)));status=vals.size>1?'conflict':vals.has(JSON.stringify(values))?'same':'different';}
    counts[status]++;coordinates.push({date:c.sourceDate,label:c.label+' · '+(c.target||c.unit)+(c.asOf&&c.asOf!==c.sourceDate?' · 기준일 '+c.asOf:''),status,reason:null});
   }
-  groups.push({id,label,sourceRows:rows.length,eligibleRows:rows.length,counts,coordinates,numericCompared:counts.same+counts.different>0});
+  groups.push({id,label,sourceRows:rows.length,eligibleRows:rows.length-counts.withheld,counts,coordinates,numericCompared:counts.same+counts.different>0});
  }
  return groups;
 }

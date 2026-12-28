@@ -248,8 +248,8 @@ test('B162 native-source comparison preparation is separate from official histor
 
 test('B166 post-quarter direction and local report preparation never promote contract range or formal acceptance',()=>{
  const p=priorityBatch(plan()),post=p.contractCells.filter(c=>c.postquarterEvidence);
- assert.deepEqual(post.map(c=>c.key),['dram@2026-Q3']);assert.equal(post[0].postquarterEvidence.kind,'reported-direction');assert.equal(post[0].postquarterEvidence.lower,null);assert.equal(post[0].postquarterEvidence.upper,null);
- assert.equal(post[0].classification,'forecast-range');assert.equal(post[0].exactRangeConnected,false);
+ assert.deepEqual(post.map(c=>c.key),['dram@2026-Q1','dram@2026-Q3']);assert.equal(post[0].postquarterEvidence.kind,'reported-direction');assert.equal(post[0].postquarterEvidence.lower,null);assert.equal(post[0].postquarterEvidence.upper,null);
+ assert.equal(post[0].classification,'forecast-one-sided');assert.equal(post[1].classification,'forecast-range');assert.ok(post.every(x=>x.exactRangeConnected===false&&x.postquarterEvidence.lower===null&&x.postquarterEvidence.upper===null));
  assert.equal(p.summary.b166ReportCompare.numericEligibleRows,5);assert.equal(p.summary.b166ReportCompare.withheldRows,10);assert.equal(p.summary.b166ReportCompare.actualTrackerCompared,0);
  assert.equal(p.summary.contractsMissing,11);assert.equal(p.summary.historyWebMissing,15);assert.equal(p.summary.preBlockedSlots,41);assert.equal(p.matrix.length,354);assert.equal(p.summary.formalAccepted,0);
 });

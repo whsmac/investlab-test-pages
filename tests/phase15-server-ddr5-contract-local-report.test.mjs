@@ -22,7 +22,7 @@ test('B170 separate original range rows on both panels retain report and forecas
  try{for(const band of [false,true]){const root=renderServerDdr5Report(reader,{band});assert.match(root.textContent,/1Q26.*보고 \(분기 종료\).*\+1~\+2%/);assert.match(root.textContent,/3Q26E.*추정\(E\)/);assert.match(root.textContent,/4Q26F.*전망\(F\)/);assert.match(root.textContent,/혼합 서버 DRAM 및 기존 11칸과 대체\/합산 금지/);assert.equal(descendants(root).filter(n=>n.tag==='input').length,band?0:1);}}
  finally{globalThis.document=old;}
 });
-test('B170 narrower SKU ranges explicitly withheld from same-definition tracker numeric comparison',()=>{
+test('B181 narrower SKU ranges eligible only for separate exact DDR5 report, not same-definition tracker contract',()=>{
  const rows=parseServerDdr5Report(JSON.stringify(fixture()));const result=compareLocalReportEditions([],{ddr5Public:{status:'ready',rows}});
- assert.equal(result.sourceRows,4);assert.equal(result.eligibleRows,0);assert.equal(result.formalAccepted,0);assert.equal(result.groups[0].numericCompared,false);assert.match(result.groups[0].reason,/품목 불일치/);
+ assert.equal(result.sourceRows,4);assert.equal(result.eligibleRows,4);assert.equal(result.formalAccepted,0);assert.equal(result.groups[0].numericCompared,false);assert.match(result.groups[0].label,/혼합 서버 DRAM과 품목 다름/);assert.equal(result.groups[0].counts.localOnly,4);
 });

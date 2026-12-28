@@ -36,6 +36,7 @@ export const CONTRACT_CELL_SOURCES=Object.freeze({
 });
 // B166: quarter-end report, not another forecast or a quantitative range.
 export const CONTRACT_POSTQUARTER_EVIDENCE=Object.freeze({
+ 'dram@2026-Q1':Object.freeze({label:'서버 DRAM',kind:'reported-direction',direction:'up',lower:null,upper:null,date:'2026-06-05',dateKind:'보고서 수정일',url:'https://www.trendforce.com/research/download/RP260604NU',note:'1Q26 서버 DRAM 공급사 순위 분기 종료 후 공개 소개: 계약가격 상승세 설명. 6월 보고 문맥이며 Q1 실제 전분기 대비 수치·양끝 범위·정확 관측일은 미공개. Q1 전망과 분리.'}),
  'dram@2026-Q3':Object.freeze({label:'서버 DRAM',kind:'reported-direction',direction:'up',lower:null,upper:null,date:'2026-12-03',dateKind:'보고서 수정일',url:'https://www.trendforce.com/research/download/RP261203VO',corroboratingUrl:'https://www.trendforce.com/research/download/RP261202YC',corroboratingDate:'2026-12-02',note:'분기 종료 후 서버 DRAM 계약가 상승 방향 보고 · 정확한 QoQ 상승률·양끝 범위·실측 체결일 미공개 · 7월 전망 범위와 별도'})
 });
 export function contractPostquarterSource(cell){
