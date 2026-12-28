@@ -13,6 +13,7 @@ import {HBM_RANGE_RECEIPT,HBM_RANGE_SOURCES} from './phase15-hbm-range-local-rep
 import {MUSE_PUBLIC_RECEIPT,MUSE_PUBLIC_SOURCES} from './phase15-muse-public-reference.mjs';
 import {NQ_ANNUAL_RECEIPT,NQ_ANNUAL_URL} from './phase15-nq-annual-local-history.mjs';
 import {SOX_PE_REPORT_RECEIPT,SOX_PE_REPORT_SOURCES} from './phase15-sox-public-pe-reference.mjs';
+import {HBM_SKU_RECEIPT,HBM_SKU_PAGE} from './phase15-hbm-sku-local-report.mjs';
 const row=(name,ids,storage,receipt,source,reader)=>Object.freeze({name,ids:Object.freeze(ids),storage,
  sha:receipt?(receipt.jsonSha??receipt.sha):null,bytes:receipt?(receipt.jsonBytes??receipt.bytes):null,source,reader});
 const saved=(name,ids,receipt,source,reader)=>row(name,ids,'library-saved',receipt,source,reader);
@@ -34,5 +35,6 @@ export const LOCAL_FILE_PLAN=Object.freeze([
  saved('Muse_CTA_HBM_public_reference_20261229.json',['algo_buying','hbm_price'],MUSE_PUBLIC_RECEIPT,MUSE_PUBLIC_SOURCES.algo_buying[0],'CTA 1개월 / HBM 모델 한 파일'),
  saved('MarketParquet_NQ_annual_adjusted_closes_20261224.json',['nasdaq100_futures'],NQ_ANNUAL_RECEIPT,NQ_ANNUAL_URL,'NQ 비율조정 연도 집계'),
  temp('Yahoo_NQ_daily_20261224.csv','nasdaq100_futures',NQ_YAHOO_SOURCE.receipt,NQ_YAHOO_SOURCE.url,'Yahoo NQ 일별 2차 CSV'),
- saved('SOX_forward_PE_public_reports_20261229.json',['sox_forward_pe'],SOX_PE_REPORT_RECEIPT,SOX_PE_REPORT_SOURCES.corgi.url,'SOX 선행 PER 개별 보고')
+ saved('SOX_forward_PE_public_reports_20261229.json',['sox_forward_pe'],SOX_PE_REPORT_RECEIPT,SOX_PE_REPORT_SOURCES.corgi.url,'SOX 선행 PER 개별 보고'),
+ saved('HBM3E_SEMIX_SKU_display_audit_20261229.json',['hbm_price'],HBM_SKU_RECEIPT,HBM_SKU_PAGE,'HBM SKU 표시·갱신 참고')
 ]);

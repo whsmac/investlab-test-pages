@@ -17,7 +17,8 @@ const names={
  muse:['Muse_CTA_HBM_public_reference_20261229.json'],
  nq_annual:['MarketParquet_NQ_annual_adjusted_closes_20261224.json'],
  nq_yahoo:['Yahoo_NQ_daily_20261224.csv'],
- sox_pe:['SOX_forward_PE_public_reports_20261229.json']
+ sox_pe:['SOX_forward_PE_public_reports_20261229.json'],
+ hbm_sku:['HBM3E_SEMIX_SKU_display_audit_20261229.json']
 };
 export const LOCAL_BATCH_GROUPS=Object.freeze(Object.fromEntries(Object.entries(names).map(([key,files])=>[key,Object.freeze(files)])));
 const manifest=Object.values(LOCAL_BATCH_GROUPS).flat();
