@@ -1,3 +1,4 @@
+import {createFactSetQuarterlyLocalReader} from './phase15-factset-quarterly-local-report.mjs';
 import {createMemorySameProductReader} from './phase15-memory-same-product-local-report.mjs';
 import {createDjiaLocalReader} from './phase15-djia-local-history.mjs';
 import {createGiwLocalReader} from './phase15-giw-local-history.mjs';
@@ -44,6 +45,7 @@ const localHbmSkuReader=createHbmSkuReader(options);
 const localHbmRangeReader=createHbmRangeReader(options);
 const localNdxMemberReader=createNdxMemberLocalReader(options);
 const localFactSetAnnualReader=createFactSetAnnualLocalReader(options);
+const localFactSetQuarterlyReader=createFactSetQuarterlyLocalReader(options);
 const localFedPeReader=createFedPeLocalReader(options);
 const localBtcEtfReader=createBtcEtfHistoryReader(options);
 const localNasdaqReader=createNasdaqLocalReader(options);
@@ -58,9 +60,9 @@ const readers={
  hy_boundary:batchAdapter(localHyBoundaryReader),
  nasdaq:batchAdapter(localNasdaqReader),vix:batchAdapter(localVixReader),cnn:batchAdapter(localNqSentimentReaders.get('cnn_fear_greed')),
  dow:batchAdapter(localFredReaders.get('dow')),sox:batchAdapter(localFredReaders.get('sox')),hy_spread:batchAdapter(localFredReaders.get('hy_spread')),
- fed_pe:batchAdapter(localFedPeReader),btc_etf:batchAdapter(localBtcEtfReader),factset:batchAdapter(localFactSetAnnualReader),gpu:batchAdapter(localGpuOfferReader),
+ fed_pe:batchAdapter(localFedPeReader),btc_etf:batchAdapter(localBtcEtfReader),factset:batchAdapter(localFactSetAnnualReader),factset_quarterly:batchAdapter(localFactSetQuarterlyReader),gpu:batchAdapter(localGpuOfferReader),
  nq_sample:batchAdapter(localNqSentimentReaders.get('nasdaq100_futures')),ndx_member:batchAdapter(localNdxMemberReader),hbm:batchAdapter(localHbmRangeReader),hbm_sku:batchAdapter(localHbmSkuReader),ssd_postquarter:batchAdapter(localSsdPostquarterReader),cta_prior:batchAdapter(localCtaPriorReader),
  muse:batchAdapter(localMusePublicReader,'algo_buying'),nq_annual:batchAdapter(localNqAnnualReader),nq_yahoo:batchAdapter(localNqYahooReader),sox_pe:batchAdapter(localSoxPublicPeReader)
 };
- return {readers,localMemorySameProductReader,localDjiaReader,localGiwReaders,localServerDdr5Reader,localGpuPublicReader,localHyBoundaryReader,localFredReaders,localNqSentimentReaders,localGpuOfferReader,localSoxPublicPeReader,localNqYahooReader,localNqAnnualReader,localMusePublicReader,localCtaPriorReader,localSsdPostquarterReader,localHbmSkuReader,localHbmRangeReader,localNdxMemberReader,localFactSetAnnualReader,localFedPeReader,localBtcEtfReader,localNasdaqReader,localVixReader};
+ return {readers,localMemorySameProductReader,localDjiaReader,localGiwReaders,localServerDdr5Reader,localGpuPublicReader,localHyBoundaryReader,localFredReaders,localNqSentimentReaders,localGpuOfferReader,localSoxPublicPeReader,localNqYahooReader,localNqAnnualReader,localMusePublicReader,localCtaPriorReader,localSsdPostquarterReader,localHbmSkuReader,localHbmRangeReader,localNdxMemberReader,localFactSetAnnualReader,localFactSetQuarterlyReader,localFedPeReader,localBtcEtfReader,localNasdaqReader,localVixReader};
 }

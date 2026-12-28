@@ -14,6 +14,7 @@ const names={
  fed_pe:['2026-november-financial-stability-report-accessibility-tables.htm'],
  btc_etf:['CoinBoss_BTC_ETF_daily_20261228.json'],
  factset:['FactSet_SP500_annual_margin_growth_20261218.json'],
+ factset_quarterly:['FactSet_SP500_quarterly_margin_revisions_20261229.json'],
  gpu:['GPUDojo_H100_PCIE_80GB_offers_20261228.json'],
  nq_sample:['TradingCommodity_NQ_public_close_20261224.json'],
  ndx_member:['FilingsReport_NDX_member_quarterly_20261223.json'],
