@@ -2,7 +2,7 @@ import {quarterOrdinal} from './phase15-z1-margin-policy.mjs';
 import {INDICATORS, PERIODS, byId} from './phase15-registry.mjs';
 import {applyScalarArchive} from './phase15-scalar-archive.mjs';
 import {structuredPeriodView} from './phase15-structured.mjs';
-import {loadExistingFomcSamples} from './load-existing-fomc-samples.mjs';
+import {loadExistingFomcSamples,loadD08PinnedFomcSamples} from './load-existing-fomc-samples.mjs';
 import {loadPublishedMarketTrends} from './load-published-market-trends.mjs';
 import {loadExistingFx} from './load-published-portfolio-history.mjs';
 import {loadPublishedMarketIndices} from './load-published-market-indices.mjs';
@@ -158,7 +158,7 @@ export function adaptPhase1({trends=null,indices=null,fx=null,fomc=null,today=ne
  const f=out.get('fed_target_range');
  if(fomc?.rows?.length){
   const last=fomc.latest;
-  out.set('fed_target_range',{...f,rows:fomc.rows,status:'지연',detail:'기존 선별 FOMC 발표 표본 7건 · 최신 정책 수준/전체 이력 미확인 · 발표일 기준, 효력일 별도 · 기간 비교 보류',lastAsOf:last.date,sourcePublishedOn:last.date,version:fomc.version,estimated:false,effectiveCoverage:{complete:false},dateRule:'선별 발표일 · 실제 효력일 별도',modelEligible:false,binding:{route:'existing-fomc-samples',source:'Federal Reserve FOMC',sourceUrl:last.sourceUrl}});
+  out.set('fed_target_range',{...f,rows:fomc.rows,status:'지연',detail:(fomc.localPinned?'로컬 고정 판본 · ':'')+'기존 선별 FOMC 발표 표본 7건 · 최신 정책 수준/전체 이력 미확인 · 발표일 기준, 효력일 별도 · 기간 비교 보류',lastAsOf:last.date,sourcePublishedOn:last.date,version:fomc.version,estimated:false,effectiveCoverage:{complete:false},dateRule:'선별 발표일 · 실제 효력일 별도',modelEligible:false,binding:{route:'existing-fomc-samples',source:'Federal Reserve FOMC',sourceUrl:last.sourceUrl}});
  }else if(errors.fomc)out.set('fed_target_range',{...f,status:'읽기 실패',detail:'기존 FOMC 표본 읽기 실패 · 신규 수집 없음'});
  return out;
 }
@@ -171,7 +171,11 @@ export function phase15PublishedReadOrigin(origin){
 }
 export async function loadPhase15({origin,today=new Date(),fetcher,existingScalarArchive=null,loadTrends=loadPublishedMarketTrends,loadIndices=loadPublishedMarketIndices,loadFx=loadExistingFx,loadFomc=loadExistingFomcSamples}={}){
  const opts={origin:phase15PublishedReadOrigin(origin),today,...(fetcher?{fetcher}:{})};
- const [a,b,c,d]=await Promise.allSettled([loadTrends(opts),loadIndices({...opts,includeMetadata:true}),loadFx(opts),loadFomc(opts)]);
+ const readFomc=async()=>{try{return await loadFomc(opts);}catch(error){
+  if(origin!=='http://127.0.0.1:8765/market-trends.html'||loadFomc!==loadExistingFomcSamples)throw error;
+  return loadD08PinnedFomcSamples({...opts,origin});
+ }};
+ const [a,b,c,d]=await Promise.allSettled([loadTrends(opts),loadIndices({...opts,includeMetadata:true}),loadFx(opts),readFomc()]);
  const trends=a.status==='fulfilled'?a.value:null, indices=b.status==='fulfilled'?b.value:null;
  const fx=c.status==='fulfilled'?c.value:null;
  const errors={};if(!trends)errors['market-trends']=true;if(!indices)errors['market-indices']=true;if(!fx||(fx.primaryFailed&&fx.fallbackFailed))errors['portfolio-fx']=true;const fomc=d.status==='fulfilled'?d.value:null;if(!fomc)errors.fomc=true;

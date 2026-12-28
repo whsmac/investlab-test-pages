@@ -25,3 +25,18 @@ export async function loadExistingFomcSamples({fetcher=fetch,origin,today=new Da
  if(!response.ok||!String(response.headers?.get?.('content-type')||'').toLowerCase().includes('json'))throw Error('기존 FOMC 표본 읽기 실패');
  return adaptExistingFomcSamples(await response.json(),{today});
 }
+
+// D08 only: the same already-approved immutable seven-record blob in the exact
+// loopback checkout. Never substitute a new source or relax the published reader.
+const D08_ORIGIN='http://127.0.0.1:8765/market-trends.html';
+const D08_SHA256='6a1d2406166586da47a38743168a67b08ddcd91fb3561bd2f35a7d12b38c74c3';
+export async function loadD08PinnedFomcSamples({fetcher=fetch,origin,today=new Date()}={}){
+ if(origin!==D08_ORIGIN)throw Error('허용되지 않은 로컬 검증 경로');
+ const url=new URL(PATH,origin);
+ const response=await fetcher(url.href,{cache:'no-store',credentials:'omit',redirect:'error'});
+ if(!response.ok||!String(response.headers?.get?.('content-type')||'').toLowerCase().includes('json'))throw Error('기존 로컬 FOMC 표본 읽기 실패');
+ const bytes=await response.arrayBuffer();
+ const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
+ if(hash!==D08_SHA256)throw Error('기존 로컬 FOMC 표본 판본 불일치');
+ return {...adaptExistingFomcSamples(JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes)),{today}),localPinned:true};
+}

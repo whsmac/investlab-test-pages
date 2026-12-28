@@ -104,7 +104,7 @@ test('existing index report date carried through optional metadata without chang
  for(const generatedOn of ['2026-12-22','2026-02-30','2027-01-01',null]){const item=adaptPhase1({today,indices:{...result,generatedOn}}).get('sp500');assert.equal(item.sourceReportGeneratedOn,null);assert.equal(item.rows.length,20);}
 });
 
-test('D08 loopback preview uses only the canonical published origin; other origins cannot trigger reads',async()=>{
+test('D08 loopback uses canonical published reads with the exact pinned FOMC fallback only; other origins cannot trigger reads',async()=>{
  const canonical='https://whsmac.github.io/investlab-test-pages/market-trends.html';
  const local='http://127.0.0.1:8765/market-trends.html';
  assert.equal(phase15PublishedReadOrigin(canonical),canonical);
@@ -112,9 +112,25 @@ test('D08 loopback preview uses only the canonical published origin; other origi
  const calls=[];
  const fetcher=async(url,opts)=>{calls.push(url);assert.equal(opts.credentials,'omit');assert.equal(opts.redirect,'error');throw Error('fixture only');};
  await loadPhase15({origin:local,fetcher});
- assert.deepEqual(calls.sort(),['data/market-trends-public-review.json','data/market-index-benchmarks.json','data/portfolio-public-history.json','data/recent-usdkrw-history.json','docs/phase2/fomc-source-samples-20261215.json'].map(x=>new URL(x,canonical).href).sort());
+ assert.deepEqual(calls.sort(),['data/market-trends-public-review.json','data/market-index-benchmarks.json','data/portfolio-public-history.json','data/recent-usdkrw-history.json','docs/phase2/fomc-source-samples-20261215.json'].map(x=>new URL(x,canonical).href).concat(new URL('docs/phase2/fomc-source-samples-20261215.json',local).href).sort());
  for(const other of ['http://localhost:8765/market-trends.html','http://127.0.0.1:8766/market-trends.html','http://127.0.0.1:8765/market-trends.html?x=1','https://other.invalid/market-trends.html']){
   calls.length=0;assert.equal(phase15PublishedReadOrigin(other),other);
   await loadPhase15({origin:other,fetcher});assert.equal(calls.length,0);
  }
+});
+
+test('D08 FOMC local fallback accepts only exact already approved bytes; published and other origins never use it',async()=>{
+ const local='http://127.0.0.1:8765/market-trends.html',canonical='https://whsmac.github.io/investlab-test-pages/market-trends.html';
+ const file=new URL('../docs/phase2/fomc-source-samples-20261215.json',import.meta.url);
+ const original=readFileSync(file),calls=[];
+ const fetcher=async(url,opts)=>{calls.push(url);assert.equal(opts.credentials,'omit');assert.equal(opts.redirect,'error');if(!url.startsWith('http://127.0.0.1:8765/'))throw Error('fixture public read failed');return new Response(original,{headers:{'content-type':'application/json'}});};
+ const result=await loadPhase15({origin:local,today,fetcher});
+ assert.equal(result.errors.fomc,undefined);assert.equal(result.items.get('fed_target_range').rows.length,7);
+ assert.match(result.items.get('fed_target_range').detail,/로컬 고정 판본/);
+ assert.equal(result.items.get('fed_target_range').effectiveCoverage.complete,false);
+ assert.equal(result.items.get('fed_target_range').modelEligible,false);
+ assert.equal(calls.filter(x=>x.startsWith('http://127.0.0.1:8765/')).length,1);
+ const corrupt=await loadPhase15({origin:local,today,fetcher:async(url)=>{if(!url.startsWith('http://127.0.0.1:8765/'))throw Error('fixture');return new Response(Buffer.concat([original,Buffer.from(' ')]),{headers:{'content-type':'application/json'}});}});
+ assert.equal(corrupt.errors.fomc,true);assert.equal(corrupt.items.get('fed_target_range').rows.length,0);
+ calls.length=0;const published=await loadPhase15({origin:canonical,today,fetcher});assert.equal(published.errors.fomc,true);assert.ok(calls.every(x=>x.startsWith('https://whsmac.github.io/')));
 });

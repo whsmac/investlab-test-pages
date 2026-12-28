@@ -117,3 +117,32 @@ test('later missing receipt preserves the verified revision prefix; foreign/inva
  await assert.rejects(readOfficialReceiptArchive(client({cancel:true}),'cpi_core',opts));
  assert.ok(calls.every(keys=>keys.length<=20&&keys.every(k=>fixtures.some(x=>x.k.key===k))));
 });
+
+test('verified CDX daily derived history enables segmented charts, not a continuous comparison or official-source parity',async()=>{
+ const {CURATED_REPORT_RECEIPTS}=await import('../src/market/phase15-curated-report-receipts.mjs');
+ const {curatedReport,CURATED_APPROVAL}=await import('../src/market/phase15-curated-report-policy.mjs');
+ const {IRATES_CDX_SOURCE,IRATES_CDX_FIELDS,IRATES_CDX_ARCHIVE_NOTICE,IRATES_CDX_ARCHIVE_BASIS,IRATES_CDX_KEYS}=await import('../src/market/phase15-irates-cdx-policy.mjs');
+ const {observationSegments}=await import('../src/market/phase15-model.mjs');
+ for(const id of ['cdx_ig','cdx_hy']){
+  const report=curatedReport(id),model=IRATES_CDX_KEYS[id].model;
+  const historical=[['2025-12-24','10.1','2030-12-20',8,model],['2025-12-25','10.2','2030-12-20',9,model],['2026-12-21','12.1','2031-12-20',10,model],['2026-12-22','12.2','2031-12-20',10,model],['2026-12-23','12.3','2031-12-20',11,model]];
+  const latest=[[report.observation,'12']];
+  function doc(rows,history){
+   const sha=createHash('sha256').update(JSON.stringify(rows)).digest('hex');
+   const orig=CURATED_REPORT_RECEIPTS.find(k=>k.id===id&&Boolean(k.cdxHistory)===history);
+   const k={...orig,key:'synthetic-'+id+(history?'-history':'-latest'),sha,rowsSha:sha,count:rows.length,first:rows[0][0],last:rows.at(-1)[0],releaseId:rows.at(-1)[0],collectedAt:'2026-12-27T01:00:00Z'};
+   const payload={format:'INVESTLAB_PHASE15_OFFICIAL_GAP_V1',approval:CURATED_APPROVAL,scope:'private-descriptive-only',itemId:id,seriesId:report.series,variant:'primary',sourceProvider:report.provider,sourceUrl:k.url,sourceOrigin:history?IRATES_CDX_SOURCE:report.original,rightsUrl:report.rights,sourceNotice:history?IRATES_CDX_ARCHIVE_NOTICE:report.notice,alternativeDefinition:report.alternativeDefinition,unit:'bp',frequency:history?'daily':'irregular',curatedReport:true,...(history?{cdxHistory:true}:{}),estimated:true,modelEligible:false,historicalPointInTimeEligible:false,sourcePublishedOn:report.published,publishedAt:null,verifiedAvailableAt:null,reportReviewMode:report.reviewMode,reportReviewBasis:history?IRATES_CDX_ARCHIVE_BASIS:report.reviewBasis,rightsCheckedOn:report.rightsCheckedOn,retrievedOn:k.retrievedOn,collectedAt:k.collectedAt,releaseId:k.releaseId,sourceHashKind:k.hashKind,version:sha,normalizedRowsSha256:sha,sourceSha256:sha,supersedes:[],rowFields:history?IRATES_CDX_FIELDS:['observationDate','rawValue'],rows};
+   return {k,d:{document_key:k.key,user_id:ownerId,module:'research_reference',revision:1,payload}};
+  }
+  const a=doc(historical,true),b=doc(latest,false);
+  const item=await run(id,[a,b]);assert.equal(item.cadence,'일간');assert.equal(item.status,'부분 자료');assert.equal(item.collectionHold.state,'추가 수집 보류');assert.equal(item.archiveCoverage.complete,false);assert.equal(item.modelEligible,false);assert.equal(item.rows.length,6);
+  for(const p of ['1y','3y']){
+   const prepared=prepareIndicatorDisplay(item,p),v=periodView(prepared,prepared.rows,p);
+   assert.ok(v.points.length>=5);assert.equal(v.change,null);assert.ok(v.points.at(-1).breakBefore);assert.ok(v.points.find(r=>r.date==='2026-12-21').breakBefore);assert.ok(observationSegments(v.points).length>=3);
+  }
+  assert.equal(periodView(item,item.rows,'1d').change,null);
+  // A single individually reported rounded observation alone must not imply daily history.
+  const single=await run(id,[b]);assert.notEqual(single.cadence,'일간');assert.equal(single.rows.length,1);
+  const bad=structuredClone(a);bad.d.payload.rows[0][1]='99';await assert.rejects(run(id,[bad,b]));
+ }
+});
