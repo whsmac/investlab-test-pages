@@ -39,3 +39,18 @@ test('comparison panel is disabled before owner restore, result counts separate 
   assert.equal(descendants(target).filter(x=>x.type==='file').length,1);
  }finally{globalThis.document=old;}
 });
+test('B138 only exception coordinates, date/metadata and bounded page; filter and clear do not emit prices',async()=>{
+ const tracker=Array.from({length:35},(_,i)=>({...fact,asOf:'2026-11-'+String(i%28+1).padStart(2,'0'),source:'합성-'+i,values:[876543]}));
+ const counterpart={...tracker[0],source:'별도 합성 제공처'};
+ const reader=createLocalCumulativeCompare({getExisting:()=>({ready:true,epoch:1,items:new Map(),supplemental:[counterpart]}),now});
+ const old=globalThis.document;globalThis.document={createElement:t=>new Node(t)};
+ try{
+  await reader.open(file(json(tracker)));const target=new Node('div');renderLocalCumulativeCompare(target,reader,{ready:true});
+  assert.match(target.textContent,/동일 날짜·기준 차이 후보/);assert.match(target.textContent,/대조 후보의 기준 차이: 출처/);
+  assert.match(target.textContent,/1 \/ 2쪽/);assert.ok(!target.textContent.includes('876543'));
+  const next=descendants(target).find(x=>x.textContent==='다음');next.onclick();assert.match(target.textContent,/2 \/ 2쪽/);
+  const status=descendants(target).filter(x=>x.tag==='select')[1];status.value='basis-gap';status.onchange();
+  assert.match(target.textContent,/1 \/ 1쪽 · 1기록/);
+  reader.clear();renderLocalCumulativeCompare(target,reader,{ready:true});assert.ok(!target.textContent.includes('대조 후보의 기준 차이'));
+ }finally{globalThis.document=old;}
+});

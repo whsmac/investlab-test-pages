@@ -36,3 +36,23 @@ test('range revision chart uses announced dates, dots/ranges only and retains so
   assert.ok(nodes.filter(x=>x.tag==='a').every(x=>x.target==='_blank'&&x.rel==='noopener noreferrer'));
  }finally{globalThis.document=old;}
 });
+test('B138 unmatched coordinates on same date identify basis dimension sets only; different dates/axes remain separate',()=>{
+ const tracker=[{...spot,source:'공급자 A',unit:'USD',sourceDate:'2026-12-03'},forecast,{...next,values:[18]},
+  {...spot,id:'private-unrecognized'}, {...spot,asOf:null}, {...forecast,kind:'forecast-direction',values:[]}];
+ const investlab=[{...spot,source:'공급자 B',unit:'KRW',sourceDate:'2026-12-04'},{...forecast,url:'https://example.test/different'},{...next,values:[19]},{...spot,asOf:null,sourceDate:spot.asOf}];
+ const r=compareCumulativeReportFacts(tracker,investlab);
+ assert.deepEqual(r.counts,{'same-value':0,'different-value':1,'same-date-conflict':0,'tracker-only':2,'investlab-only':3});
+ assert.equal(r.basisGaps.length,2);
+ assert.deepEqual(r.basisGaps.find(x=>x.id===spot.id).dimensions,['source','unit','sourceDate']);
+ assert.deepEqual(r.basisGaps.find(x=>x.id==='ssd_nand').dimensions,['publication-link']);
+ assert.equal(r.uncomparable[0].id,null);
+ assert.deepEqual(r.uncomparable.map(x=>x.reason),['지표/품목 식별 불가','관측일·발표판 날짜 미확인','방향 또는 단측 보고: 숫자 범위 대조 불가']);
+ assert.equal(r.formalResult,null);assert.ok(!JSON.stringify(r).includes('https://'));
+});
+test('B138 same metadata sets with different combinations are not treated as equivalent; no pair cross-product',()=>{
+ const tracker=[{...spot,source:'A',unit:'USD'},{...spot,source:'B',unit:'KRW'}];
+ const investlab=[{...spot,source:'B',unit:'USD'},{...spot,source:'A',unit:'KRW'}];
+ const r=compareCumulativeReportFacts(tracker,investlab);
+ assert.deepEqual(r.basisGaps,[{id:spot.id,axis:'observation-reference',date:spot.asOf,trackerCoordinates:2,investlabCoordinates:2,dimensions:['combined-basis']}]);
+ assert.equal(r.counts['same-value'],0);assert.equal(r.counts['different-value'],0);
+});

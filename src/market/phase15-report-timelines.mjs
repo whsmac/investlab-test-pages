@@ -29,6 +29,14 @@ function numeric(f){
  return rangeKinds.has(f.kind)&&f.values.length===2&&f.values.every(Number.isFinite)&&f.values[0]<=f.values[1];
 }
 const valueKey=f=>JSON.stringify(f.values);
+const knownId=id=>id==='dram'||id==='ssd_nand'||byId.get(id)?.tracker;
+function uncomparableReason(f){
+ if(!f||!knownId(f.id))return '지표/품목 식별 불가';
+ if(!(f.asOf===null||day(f.asOf))||!(f.sourceDate===null||day(f.sourceDate))||!f.asOf&&!f.sourceDate)return '관측일·발표판 날짜 미확인';
+ if(!reportCoordinate(f))return '정의·단위·출처·대상·판본 확인 필요';
+ if(['forecast-direction','forecast-one-sided'].includes(f.kind))return '방향 또는 단측 보고: 숫자 범위 대조 불가';
+ return '유효한 숫자 또는 범위 미확인';
+}
 function groupFacts(facts,{numericOnly=false}={}){
  const groups=new Map();
  for(const f of facts){
@@ -66,17 +74,37 @@ export function compareCumulativeReportFacts(tracker,investlab){
  for(const [side,rows] of [['tracker',tracker],['investlab',investlab]]){
   for(const f of rows){
    const c=comparisonCoordinate(f);
-   if(!c){uncomparable.push({side,id:typeof f?.id==='string'?f.id:null,reason:'기준·정의·판본 또는 숫자 범위 미확인'});continue;}
+   if(!c){uncomparable.push({side,id:knownId(f?.id)?f.id:null,reason:uncomparableReason(f)});continue;}
    const pair=index.get(c)||{tracker:[],investlab:[]};pair[side].push(f);index.set(c,pair);
   }
  }
- const results=[];
+ const results=[],unmatchedByDay=new Map();
  for(const pair of index.values()){
   const f=pair.tracker[0]||pair.investlab[0],c=reportCoordinate(f);
   const a=new Set(pair.tracker.map(valueKey)),b=new Set(pair.investlab.map(valueKey));
   const status=a.size>1||b.size>1?'same-date-conflict':!a.size?'investlab-only':!b.size?'tracker-only':a.values().next().value===b.values().next().value?'same-value':'different-value';
   results.push({id:f.id,label:f.label,kind:f.kind,source:f.source,unit:f.unit,target:f.target,axis:c.axis,date:c.date,sourceDate:f.sourceDate,dateKind:f.dateKind,status,trackerRows:pair.tracker.length,investlabRows:pair.investlab.length});
+  // Diagnostic candidates only: never pair or compare numbers across distinct
+  // exact coordinates, even when one field appears to explain the gap.
+  if(status==='tracker-only'||status==='investlab-only'){
+   const key=JSON.stringify([f.id,c.axis,c.date]),g=unmatchedByDay.get(key)||{id:f.id,axis:c.axis,date:c.date,tracker:[],investlab:[]};
+   g[status==='tracker-only'?'tracker':'investlab'].push(f);unmatchedByDay.set(key,g);
+  }
  }
  const counts=Object.fromEntries(['same-value','different-value','same-date-conflict','tracker-only','investlab-only'].map(status=>[status,results.filter(r=>r.status===status).length]));
- return {results,uncomparable,counts,formalResult:null,formalAccepted:0};
+ // Compare metadata sets, not every cross-product of rows. This remains
+ // bounded by input size and does not identify unproven equivalent pairs.
+ const basisGaps=[];
+ const fields=['label','source','unit','kind','target','sourceDate','dateKind'];
+ for(const {tracker,investlab,...g} of unmatchedByDay.values()){
+  if(!tracker.length||!investlab.length)continue;
+  const dimensions=[...fields,...(g.axis==='report-edition'?['url']:[])].filter(k=>{
+   const a=new Set(tracker.map(f=>f[k])),b=new Set(investlab.map(f=>f[k]));
+   return a.size!==b.size||[...a].some(x=>!b.has(x));
+  }).map(k=>k==='url'?'publication-link':k);
+  // When metadata sets are identical in isolation, the combinations can
+  // still differ. Explicitly report that rather than assuming a match.
+  basisGaps.push({...g,trackerCoordinates:tracker.length,investlabCoordinates:investlab.length,dimensions:dimensions.length?dimensions:['combined-basis']});
+ }
+ return {results,uncomparable,counts,basisGaps,formalResult:null,formalAccepted:0};
 }
