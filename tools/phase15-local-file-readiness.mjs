@@ -1,11 +1,11 @@
-// B167: same 20 reader adapters as the browser, on explicit named local files.
+// B167: same reader adapters as the browser, on explicit named local files.
 // No HTTP, DB, persistence, source values or acceptance output.
 import {constants,lstatSync,openSync,closeSync,fstatSync,readFileSync} from 'node:fs';
 import {resolve,join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {validDay} from '../src/market/phase15-model.mjs';
 import {LOCAL_FILE_PLAN} from '../src/market/phase15-local-file-plan.mjs';
-import {createLocalFileBatch} from '../src/market/phase15-local-file-batch.mjs';
+import {createLocalFileBatch,LOCAL_BATCH_LIMITS} from '../src/market/phase15-local-file-batch.mjs';
 import {createPhase15LocalReaders} from '../src/market/phase15-local-readers.mjs';
 const kstDay=()=>new Date(Date.now()+9*3600000).toISOString().slice(0,10);
 const regular=s=>s.isFile()&&!s.isSymbolicLink();
@@ -26,6 +26,21 @@ function candidate(root,spec){
   }finally{closeSync(fd);}
  }}};
 }
+// Group by affected indicator, not by file count. A ready report reference
+// is NOT proof of a long graph or same-definition data. Retain every source
+// disposition so missing alternatives and incomplete required pairs stay visible.
+function byIndicator(files){
+ const ids=[...new Set(files.flatMap(f=>f.ids))];
+ return ids.map(id=>{
+  const relevant=files.filter(f=>f.ids.includes(id));
+  const names=state=>relevant.filter(f=>f.state===state).map(f=>f.name);
+  const exactOpened=names('exact-opened'),pairOpened=names('pair-opened'),newEditionOpened=names('new-edition-opened');
+  const opened=new Set([...exactOpened,...pairOpened,...newEditionOpened]);
+  return {id,hasOpenedReference:opened.size>0,exactOpened,pairOpened,newEditionOpened,
+   alternatesNotOpened:names('alternate-not-opened'),
+   otherNotOpened:relevant.filter(f=>!opened.has(f.name)&&f.state!=='alternate-not-opened').map(f=>({name:f.name,state:f.state}))};
+ });
+}
 export async function fileReadiness(directory,{asOf=kstDay(),allowNewEditions=false}={}){
  if(typeof directory!=='string'||!directory.trim()||!validDay(asOf)||typeof allowNewEditions!=='boolean')throw Error('개인 폴더·기준일·판본 선택 확인 필요');
  const root=resolve(directory);let rootStat;
@@ -38,9 +53,10 @@ export async function fileReadiness(directory,{asOf=kstDay(),allowNewEditions=fa
   if(selection.length)await batch.open(selection,{allowNewEditions});
   const result=batch.view(),states=new Map(result.files.map(f=>[f.name,f.state]));
   const files=entries.map(({spec,state})=>({name:spec.name,ids:spec.ids,storage:spec.storage,state:state??states.get(spec.name)??'batch-not-processed'}));
+  const indicators=byIndicator(files);
   const counts=Object.fromEntries([...new Set(files.map(f=>f.state))].sort().map(s=>[s,files.filter(f=>f.state===s).length]));
-  return {format:'INVESTLAB_PHASE15_LOCAL_READER_READINESS_V1',asOf,allowNewEditions,status:selection.length?result.status:'no-files',expectedFiles:LOCAL_FILE_PLAN.length,selectedFiles:selection.length,openedFiles:result.openedFiles,openedGroups:result.openedGroups,counts,files,
-    warning:'개인 선택 폴더의 권장 파일명만 실제 브라우저와 동일 reader로 확인. 새 판본·VIX 쌍은 원천 미대조; 대체 판본은 중복 열지 않음. 서버·실제 화면·트래커·수용 판정 아님. 원값·파일 경로·저장 없음.'};
+  return {format:'INVESTLAB_PHASE15_LOCAL_READER_READINESS_V1',asOf,allowNewEditions,status:selection.length?result.status:'no-files',expectedFiles:LOCAL_FILE_PLAN.length,selectedFiles:selection.length,openedFiles:result.openedFiles,openedGroups:result.openedGroups,counts,files,selectionLimit:LOCAL_BATCH_LIMITS.maxCount,indicators,indicatorCounts:{listed:indicators.length,withOpenedReference:indicators.filter(i=>i.hasOpenedReference).length,withoutOpenedReference:indicators.filter(i=>!i.hasOpenedReference).length},
+    warning:'개인 선택 폴더의 권장 파일명만 실제 브라우저와 동일 reader로 확인. 새 판본·VIX 쌍은 원천 미대조; 대체 판본은 중복 열지 않음. 지표별 열린 참고 자료는 장기 이력·동일 정의·필수 자료 충족을 보장하지 않음. 서버·실제 화면·트래커·수용 판정 아님. 원값·파일 경로·저장 없음.'};
  }finally{batch.clear();}
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){

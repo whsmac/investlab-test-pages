@@ -38,3 +38,13 @@ test('B167 paired valid VIX uses live parser but never exact or formal status',(
  writeFileSync(join(d,'VIXCLS.csv'),'observation_date,VIXCLS\n2026-12-07,11\n2026-12-08,12\n');
  const r=await fileReadiness(d,{asOf});assert.equal(r.counts['pair-opened'],2);assert.equal(r.openedGroups,1);assert.match(r.warning,/수용 판정 아님/);
 }));
+
+test('B191 indicator readiness reports new editions and incomplete pairs separately, not graph or acceptance',()=>temp(async d=>{
+ writeFileSync(join(d,dow),valid);
+ writeFileSync(join(d,'VIX_History.csv'),'DATE,OPEN,HIGH,LOW,CLOSE\n12/07/2026,10,12,9,11\n');
+ const r=await fileReadiness(d,{asOf,allowNewEditions:true}),g=id=>r.indicators.find(i=>i.id===id);
+ assert.deepEqual(g('dow').newEditionOpened,[dow]);assert.equal(g('dow').hasOpenedReference,true);assert.equal(g('dow').exactOpened.length,0);
+ assert.equal(g('vix').hasOpenedReference,false);assert.deepEqual(g('vix').otherNotOpened,[{name:'VIX_History.csv',state:'pair-required'},{name:'VIXCLS.csv',state:'missing'}]);
+ assert.equal(r.indicatorCounts.withOpenedReference,1);assert.equal(r.indicatorCounts.listed,r.indicatorCounts.withOpenedReference+r.indicatorCounts.withoutOpenedReference);
+ assert.equal(g('contracts_table').hasOpenedReference,false);assert.equal(g('contracts_band').hasOpenedReference,false);assert.match(r.warning,/장기 이력·동일 정의·필수 자료 충족을 보장하지 않음/);
+}));

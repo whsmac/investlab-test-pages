@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {LOCAL_FILE_PLAN} from '../src/market/phase15-local-file-plan.mjs';
-import {createLocalFileBatch,LOCAL_BATCH_GROUPS} from '../src/market/phase15-local-file-batch.mjs';
+import {createLocalFileBatch,LOCAL_BATCH_GROUPS,LOCAL_BATCH_LIMITS} from '../src/market/phase15-local-file-batch.mjs';
 import {drawLocalFileBatch} from '../src/ui/phase15-local-file-batch-ui.mjs';
 import {Node,descendants} from './helpers/phase15-dom-fixture.mjs';
 const fakeReaders=()=>{
@@ -61,4 +61,18 @@ test('B164 newer duplicate named files fail closed, Nasdaq needs true pair, arbi
  const {readers,calls}=fakeReaders(),b=createLocalFileBatch({readers});let unread=0;
  await b.open([file('DJIA.csv','a'),file('DJIA.csv','b'),file('NASDAQCOM.csv','x'),{name:'private-unrelated.csv',size:3,arrayBuffer:async()=>{unread++;return new ArrayBuffer(3);}}],{allowNewEditions:true});
  assert.equal(b.view().files.find(f=>f.name==='DJIA.csv').state,'ambiguous-pair');assert.equal(b.view().files.find(f=>f.name==='NASDAQCOM.csv').state,'nasdaq-pair-required');assert.equal(unread,0);assert.equal(calls.length,0);
+});
+
+test('B191 full manifest selection with bounded extra downloads opens permitted pair and refuses excess before reads',async()=>{
+ const {readers,calls}=fakeReaders(),b=createLocalFileBatch({readers});let reads=0;
+ const irrelevant=Array.from({length:LOCAL_BATCH_LIMITS.maxCount-2},(_,i)=>({name:'extra-'+i,size:1,arrayBuffer:async()=>{reads++;throw Error('must not read');}}));
+ const pair=[file('VIX_History.csv','a'),file('VIXCLS.csv','b')];
+ assert.ok(LOCAL_BATCH_LIMITS.maxCount>LOCAL_FILE_PLAN.length);
+ await b.open([...irrelevant,...pair]);
+ assert.equal(b.view().status,'complete');assert.equal(b.view().openedFiles,2);assert.equal(b.view().openedGroups,1);assert.equal(reads,0);assert.equal(b.view().unknownCount,irrelevant.length);
+ await b.open([...irrelevant,...pair,irrelevant[0]]);
+ assert.equal(b.view().status,'error');assert.match(b.view().message,new RegExp('1~'+LOCAL_BATCH_LIMITS.maxCount));assert.equal(reads,0);assert.equal(calls.length,1);
+ await b.open([{name:'too-big',size:LOCAL_BATCH_LIMITS.maxFile+1,arrayBuffer:async()=>{reads++;}}]);assert.equal(b.view().status,'error');assert.equal(reads,0);
+ const huge={name:'bounded',size:LOCAL_BATCH_LIMITS.maxFile,arrayBuffer:async()=>{reads++;}};
+ await b.open(Array.from({length:Math.floor(LOCAL_BATCH_LIMITS.maxBytes/huge.size)+1},()=>huge));assert.equal(b.view().status,'error');assert.equal(reads,0);
 });

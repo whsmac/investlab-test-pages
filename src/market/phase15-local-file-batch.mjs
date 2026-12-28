@@ -44,7 +44,10 @@ if(manifest.length!==byName.size||new Set(manifest).size!==byName.size||manifest
 // Explicitly opt in to previously temporary, structure-validatable files.
 // NQ and every saved receipt remain exact-only.
 export const NEW_EDITION_NAMES=Object.freeze(['SPDJI_DJIA_Performance_Graph.xls','NASDAQCOM.csv','DJIA.csv','NASDAQSOX.csv','BAMLH0A0HYM2.csv','2026-november-financial-stability-report-accessibility-tables.htm']);
-const MAX_COUNT=40,MAX_BYTES=24_000_000,MAX_FILE=4_000_000;
+// Leave bounded selection headroom for duplicate/irrelevant downloads as the
+// receipt manifest grows. Byte limits and exact routing remain unchanged.
+export const LOCAL_BATCH_LIMITS=Object.freeze({maxCount:Math.max(40,manifest.length+8),maxBytes:24_000_000,maxFile:4_000_000});
+const {maxCount:MAX_COUNT,maxBytes:MAX_BYTES,maxFile:MAX_FILE}=LOCAL_BATCH_LIMITS;
 const valid=f=>f&&typeof f.name==='string'&&typeof f.arrayBuffer==='function'&&Number.isSafeInteger(f.size)&&f.size>0&&f.size<=MAX_FILE;
 const snapshot=(name,bytes)=>Object.assign(new Blob([bytes]),{name});
 const digest=async b=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),x=>x.toString(16).padStart(2,'0')).join('');
@@ -63,7 +66,7 @@ export function createLocalFileBatch({readers,onChange=()=>{}}){
   if(state.status==='loading')return;
   const files=Array.from(selection||[]),g=++gen;
   if(!files.length||files.length>MAX_COUNT||files.some(f=>!valid(f))||files.reduce((n,f)=>n+f.size,0)>MAX_BYTES){
-   publish({...idle(),status:'error',message:'1~40개 일반 파일, 파일당 4MB·전체 24MB 이하에서 선택해 주세요.'});return;
+   publish({...idle(),status:'error',message:'1~'+MAX_COUNT+'개 일반 파일, 파일당 4MB·전체 24MB 이하에서 선택해 주세요.'});return;
   }
   publish({...idle(),status:'loading',message:'개인 파일 판본 확인 및 일괄 열기 중…'});
   const results=blank(),status=new Map(results.map(r=>[r.name,r])),matched=new Map(),ambiguous=new Set(),fresh=new Map(),freshAmbiguous=new Set(),freshUsed=new Set();let unknownCount=0,duplicateCount=0,openedGroups=0;
