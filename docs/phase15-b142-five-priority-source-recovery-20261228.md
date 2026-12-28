@@ -1,0 +1,19 @@
+# B142 — 우선 15개 개별 보완 자료 확보, 전체 실제 보관판 통합 투영
+2026-12-28 KST. 기준 B141 e654469442bed775d6dcf987bd0e9e4a93be9b5a. 서버 실행 및 실화면·트래커 누적 기록 실대조·정식 수용 판정은 Hansuk 실제 검증 시점까지 분리. 이전 배치의 마지막 5개 지표에 집중하고 같은 자료의 반복 확보 제외.
+
+## 신규 실제 개별 사실 16건
+- SOX 선행 P/E (1건): [DollarLiquidity](https://dollarliquidity.com/en/valuation/semiconductor-forward-pe)의 12/27 표시값 직접 확인. Blended NTM, 전체 예상이익/시가 비율 및 추적 ETF 가중치 방법. 주말 기준일을 이전 거래일로 추정하지 않음. 12/25 전달값은 반올림 및 원천 정의 미대조 때문에 동일 검증된 시계열로 합성 금지. 이전 세션 변화 0.00 표시로 과거 정확 값 역산 금지.
+- CTA (6건): Goldman Sachs 미국 주식 향후 1주 상승/횡보/하락 순매수 모델의 12/18 및 12/21 메모를 각각 [Neil K Sethi 인용 보도](https://daytrading.monster/24hfeed/spx_gamma-x-1v1d3kh), [TheStreet 12/22 기사](https://pro.thestreet.com/market-commentary/semiconductors-hold-back-the-rally-for-a-second-day)로 확인. 이전 메모 상승/횡보는 [12/27 후속 기사](https://pro.thestreet.com/market-commentary/the-week-ahead-santas-window-is-open-will-the-next-buyers-please-step-up)와도 일치, 하락은 인용 보도만. 12/21 기존 전달판과 직접 보도의 자릿수/출처 구분. 메모 날짜와 기사 게시일/실제 흐름 관측일 구분; 시나리오 합산이나 실현값 사용 금지. 3개 시나리오별 2개 메모 좌표.
+- Nasdaq100 EPS 성장률 (4건): [GSAM 1/30 보고판](https://am.gs.com/cms-assets/gsam-app/documents/insights/en/2026/market_monitor_013026.pdf#page=2), 1/23 명시 기준일; [Sterling Capital 12/07 보고판](https://sterlingcapital.com/cdn/Weekly-Market-Recap-12-07-26.pdf#page=2), 보고서 공통 12/04 기준일(별도 표시 없을 경우). 두 곳 모두 FactSet/Goldman Sachs 관련 원천, Sterling은 The Daily Shot도 명시; 별도 출판 경로 유지. [Signal Fresco 11/24 게시판](https://signalfresco.com/charts/earnings-growth-forecasts-diverge-across-u-s-equity-indices/)과 [12/07 게시·12/20 수정판](https://signalfresco.com/ko/charts/us-earnings-outlook-nasdaq-100-eps-growth-forecast-at-49-for-2026/)에서 FactSet/Goldman Sachs GIR CY2027 EPS 성장 전망 각각 1점. 페이지 판본 날짜이지 과거 컨센서스 원천 관측일이 아니며, 과거 PIT 복원/원래 게시일 수치 검증이라고 주장하지 않음. XTB 12/16 관련 보도는 독립 뒷받침(별도 중복 수치 저장 제외). CY2027 순이익률 동일 전망판은 미확보, TTM 이익률 대체 금지.
+- GPU 호가 (3건): [GPUDojo H100 PCIe 80GB](https://gpudojo.com/h100-pcie)의 미국 eBay 최저 추적 호가 8/21, 10/30, 12/28 공개 관측값. 이 자료는 저가 매물 선택, 배송/세금 제외, 신품·중고·미기록 상태가 섞일 수 있음. 원래 Aliteq/GPU Poet 3개 매물 평균과 절대 합성하지 않음. 전체 역사 표 복제 대신 개별 사실 세 점, 공백 보간/실제 체결가 해석 금지.
+- HBM (2건): [9/01 TrendForce 서울경제 인용](https://www.trendforce.com/news/2026/09/01/news-hbm3e-spot-prices-said-to-be-4-5x-lta-levels-with-samsung-reportedly-locking-70-of-memory-capacity-through-2031/)의 36GB HBM3E 희소물량 공개 보도 가격, [9/29 TrendForce 공식 발표](https://www.trendforce.com/presscenter/news/20260929-13255.html)의 CY2027 제품 혼합 ASP YoY 전망. 12/22 동일 ASP 전망 재인용은 새 관측으로 기록하지 않음; 기존 10/02 LTA 보도 환산, 희소 물량 및 제품 믹스 전망은 서로 비교 불가. MemoryIndex 재구성 과거 일별가격은 실제 원표가 아니므로 미입수.
+
+## 실제 TEST 비공개 보관 및 전체 복원 투영
+- 기존 개인 research_reference append-only 경로, 동일 소유 앵커 3/3·RLS/FORCE 조건. 사용자 식별값·개별 수치·원문/표 전체는 GitHub에 저장하지 않음. 신규 문서 1개 16행, 별도 SQL 재조회 exact_payload=true, total_rows=71, total_receipts=4, owners=1.
+- Receipt `phase15_daily_report_facts_20261228_f2ced684bf486925`; SHA-256 `f2ced684bf4869254b44aaaa0a13c216c0ce1e6da78861875c0928625b510225`; 수집 2026-12-28T13:23:25.062Z.
+- 이전 B140의 다수 payload 반환 파싱 문제 해결: 정확히 알려진 네 receipt 각각 읽어 base64로 반환(도구 결과 경계는 줄 단위 파싱), 전체 4개 저장 payload를 로컬 projector로 변환하여 71/71행 해시 및 판본 검증 성공. 검증된 동일 소유 집계 외 로컬 projector용 대체 owner label만 사용하였으므로 실제 사용자 로그인/RLS 앱 세션과 UI 복원 검증은 아님. 복사본 임시 보관 후 제거.
+- 실제 71행 투영 결과 우선 15개 전체에 supplemental 기록 존재, 동일 그룹 2점 이상 13/15 (SOX P/E 및 HBM은 동일 정의 다점 부족), 공개 계약표 11/11 (보고2/E/F9), 동일 좌표 충돌 0. 이는 실제 원표/연속 장기 이력/트래커 일치나 수용 완료를 의미하지 않음.
+- 사용자 요청 기준 59×6=354칸, 정식 수용0/59, 지표 연결47/47, 정식 온라인 장기32/47, 현 근거 수용 불가 41칸, 동일 트래커 계약 원표0/11 유지. VIX 기존 장치 자료 근거와 실제 장치 검증 별도.
+- 실제 전체 일일 수집을 구축/완료한 것이 아님. 기존 1단계 6개 공개 경로 및 B112/B125 이전 확인 자료 재사용; 새로운 정기수집·권한·DB 구조·실발송·TEST/main·2.5 미실시. 남은 우선 실제 자료: SOX/ HBM 동일 정의 다점 및 15개 전체 장기 연속 원천, NDX 전망 순이익률. 기존 Tracker 누적 자료 활용 시점까지 보류; 해당 항목은 Muse 읽기 전용 출처·원자료 판본 확인 분담 후보. 
+
+- 전체 회귀시험 316/316, 실패 0. 신규 2개 시험은 호가/조건부 전망 그룹·부호·단위 거부 및 15개 사실 보완/13개 다점과 정식 354칸을 구별.

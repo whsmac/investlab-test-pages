@@ -4,7 +4,7 @@
 import {validDay} from './phase15-model.mjs';
 import {byId} from './phase15-registry.mjs';
 import {contractLabel} from './phase15-contracts.mjs';
-const scalarKinds=new Set(['reported-spot','reported-estimate','forecast-estimate','reported-close','reported-flow','reported-spread','reported-index','user-reported','user-forecast','scenario-estimate']);
+const scalarKinds=new Set(['reported-spot','reported-estimate','forecast-estimate','reported-close','reported-flow','reported-spread','reported-ask','reported-index','user-reported','user-forecast','scenario-estimate']);
 const rangeKinds=new Set(['reported-range','forecast-range']);
 const factKinds=new Set([...scalarKinds,...rangeKinds,'forecast-direction','forecast-one-sided']);
 const text=x=>typeof x==='string'&&x.trim().length>0;

@@ -94,3 +94,13 @@ test('B141 eleven individually stored public facts increase short-history eviden
  assert.equal(p.matrix.length,354);assert.equal(p.summary.preBlockedSlots,41);assert.equal(p.summary.formalAccepted,0);
  assert.match(priorityBatchMarkdown(p),/단기 개별 이력 10\/15/);
 });
+test('B142 all 15 priority ids have added public facts but only 13 have same-group multipoint references and none are formal long-history acceptances',()=>{
+ const p=priorityBatch(plan());const s=p.summary.b142PublicEvidence;
+ assert.equal(s.privateNewFacts,16);assert.equal(s.combinedFacts,71);assert.equal(s.additionalCoveredIds,5);
+ assert.equal(s.combinedCoveredIds,15);assert.equal(s.combinedShortHistoryIds,13);
+ assert.equal(p.history.reduce((n,h)=>n+h.b142IndividualReports,0),16);
+ assert.equal(p.history.filter(h=>h.b142IndividualReports).length,5);
+ assert.equal(p.history.filter(h=>h.newIndividualReports||h.b141IndividualReports||h.b142IndividualReports).length,15);
+ assert.equal(p.summary.historyWebMissing,15);assert.equal(p.summary.formalAccepted,0);assert.equal(p.matrix.length,354);assert.equal(p.summary.preBlockedSlots,41);
+ assert.match(priorityBatchMarkdown(p),/다점 보조 이력 13\/15/);
+});

@@ -137,3 +137,20 @@ test('B141 specific maturity, HY OAS and publication-edition forecasts stay dist
   const r=structuredClone(original);mutate(r);await assert.rejects(project([make([r])]));
  }
 });
+test('B142 same-basis ask snapshots and CTA scenario editions remain separate, with signed forecasts and no synthetic market history',async()=>{
+ const {reportTimelines}=await import('../src/market/phase15-report-timelines.mjs');
+ const ask=row('gpu_price',null,'H100 PCIe 80GB eBay 최저 추적 호가 (GPUDojo)','reported-ask',[10],'USD/H100 PCIe 80GB card','2026-12-21',null);ask[9]='GPUDojo';
+ const ask2=structuredClone(ask);ask2[4]=[13];ask2[6]='2026-12-24';
+ const cta=row('algo_buying',null,'미국 주식 향후 1주 CTA 순매수 전망 · 하락','scenario-estimate',[-3],'USD 십억',null,'2026-12-18');cta[9]='Goldman Sachs CTA 모델 · Neil K Sethi 보도';
+ const cta2=structuredClone(cta);cta2[4]=[2];cta2[7]='2026-12-21';
+ const up=structuredClone(cta2);up[2]='미국 주식 향후 1주 CTA 순매수 전망 · 상승';
+ const facts=await project([make([ask,ask2,cta,cta2,up])]),groups=reportTimelines(facts);
+ assert.equal(groups.length,3);assert.ok(groups.every(g=>!g.continuous));
+ const a=groups.find(g=>g.id==='gpu_price'),c=groups.find(g=>g.label===cta[2]);
+ assert.equal(a.points.length,2);assert.equal(a.axis,'observation-reference');assert.equal(a.forecast,false);
+ assert.equal(c.points.length,2);assert.equal(c.axis,'report-edition');assert.equal(c.forecast,true);
+ assert.equal(c.points[0].values[0],-3);
+ for(const [original,mutate] of [[ask,r=>{r[5]='USD';}],[ask,r=>{r[4]=[0];}],[ask,r=>{r[2]='체결가';}],[ask,r=>{r[9]='Aliteq';}],[cta,r=>{r[6]='2026-12-18';}],[cta,r=>{r[2]='실제 순매수';}],[cta,r=>{r[5]='USD 백만';}],[cta,r=>{r[0]='btc_etf';}]]){
+  const r=structuredClone(original);mutate(r);await assert.rejects(project([make([r])]));
+ }
+});

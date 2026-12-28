@@ -20,6 +20,10 @@ const b141=DAILY_REPORT_RECEIPTS.find(r=>r.key==='phase15_daily_report_facts_202
 if(b141?.count!==11)throw Error('B141 receipt/evidence coordinates');
 const b141Counts={sp500_forward_pe:2,sp500_growth_margin:5,nasdaq100_futures:2,hy_spread:2};
 const b141Summary=Object.freeze({receiptKey:b141.key,privateNewFacts:11,combinedFacts:55,additionalShortHistoryIds:4,combinedShortHistoryIds:10,formalHistoryWebConnected:0});
+const b142=DAILY_REPORT_RECEIPTS.find(r=>r.key==='phase15_daily_report_facts_20261228_f2ced684bf486925');
+if(b142?.count!==16)throw Error('B142 receipt/evidence coordinates');
+const b142Counts={sox_forward_pe:1,algo_buying:6,nasdaq100_growth_margin:4,gpu_price:3,hbm_price:2};
+const b142Summary=Object.freeze({receiptKey:b142.key,privateNewFacts:16,combinedFacts:71,additionalCoveredIds:5,combinedCoveredIds:15,additionalShortHistoryIds:3,combinedShortHistoryIds:13,formalHistoryWebConnected:0});
 const fields=['presence','value_source','history_reference','interpretation','update','storage'];
 const labels={
  dow:'개별 종가 보도',nasdaq:'개별 종가 보도',sox:'개별 종가 보도',
@@ -83,7 +87,7 @@ export function priorityBatch(plan){
    sourceReview:{candidate:row.sourceReview.candidate,definition:row.sourceReview.definition,
     rights:row.sourceReview.rights,needed:row.sourceReview.needed,links:row.sourceReview.links,checkedOn:row.sourceReview.checkedOn},
    offlineProof:id==='vix'?{...VIX_OFFLINE_FILE_CHECK}:null,
-   independentFollowup:indicatorFollowup(id),newIndividualReports:b140Counts[id]||0,b141IndividualReports:b141Counts[id]||0,
+   independentFollowup:indicatorFollowup(id),newIndividualReports:b140Counts[id]||0,b141IndividualReports:b141Counts[id]||0,b142IndividualReports:b142Counts[id]||0,
    trackerObservation:row.d08TrackerRecheck.history.note,
    historyWebConnected:false,preAssessment:noAccept,required:'정확한 동일 정의 원자료/판본·기간과 최신 실제 화면 검증; 해당 자료 없으면 수용하지 않음.'};
  }));
@@ -126,7 +130,7 @@ export function priorityBatch(plan){
    laterEvidence,independentFollowup:['value_source','history_reference','update','storage'].includes(criterion)?(contracts.includes(id)?{batch:'B134',status:'개별 보도 13건/11칸, 참고 범위 8칸 · 정식 원표 0/11 · 본인 실제 화면 미확인'}:indicatorFollowup(id)):null,required:requirements[criterion],formalResult:null,evidenceRefs:[]};
  }));
  if(matrix.length!==354)fail();
- return {format:'INVESTLAB_PHASE15_PRIORITY_BATCH_V1',scope:'B141까지 독립 개발·실제 저장 근거 및 기존 실환경 증거 재사용 · 새로운 실제 환경 판정 아님',
+ return {format:'INVESTLAB_PHASE15_PRIORITY_BATCH_V1',scope:'B142까지 독립 개발·실제 저장 근거 및 기존 실환경 증거 재사용 · 새로운 실제 환경 판정 아님',
   policy:{quality:'59개 × 6기준 유지; N/A 제외 금지; 모든 기준 실제 검증 후에만 수용',
    etaStrategy:'같은 원천/처리 배치 한번, 끝에 한번 기록; 기존 증거 재사용, 미해결만 재조회',
    deferred:'ETF 구성종목 추가 연결/비중 비교 등 세부 확장 후순위; ETF 자체 4개 수용 검증은 유지'},
@@ -135,11 +139,11 @@ export function priorityBatch(plan){
    {id:'contracts',ids:contracts,cellKeys:contractCells.filter(c=>c.sourceUrl).map(c=>c.key),task:'TrendForce/DRAMeXchange 동일 분기·품목·원판 11칸 묶음 대조; 실측, 발표 전망, 방향 및 미공표 구별',assignee:'Muse 분담 가능 (읽기 전용)',deliverable:'B127/B134 개별 보도 판본·참고 범위 재사용; 정확한 트래커 누적 기록/분기 원판과 정의/품목/관측·보고/추정 판본의 차이만 확인'}],
   runtimePasses:[
    {id:'preflight',task:'Hansuk 실제 검증 시 최종 개발 SHA·비배포 실행 URL·기준일·기기/세션 고정; 기존 개인 자료는 읽기 전용'},
-   {id:'source-history',task:'15 장기 그래프 + 계약 11 범위/밴드; B140 공개 발표표와 B141 포함 개별 보도판·B135 장치 파일 절차 우선 재사용; 숫자·단위·기간·판본, 원표 미확보는 수용 불가'},
+   {id:'source-history',task:'15 장기 그래프 + 계약 11 범위/밴드; B140 공개 발표표와 B142 포함 개별 보도판·B135 장치 파일 절차 우선 재사용; 숫자·단위·기간·판본, 원표 미확보는 수용 불가'},
    {id:'value-date',task:'16 수치/정의/전망 + 16 기준일 중복 좌표 통합 후 동일 원천/기준 비교'},
    {id:'all-items',task:'59개 전 항목, 6기준 전부 검증; ETF 4개도 포함, 해석과 갱신 독립, 계정 분리 및 복원·기기 확인'},
    {id:'acceptance',task:'각 셀 개별 증거 연결 및 Hansuk 판단. 불일치/미확보와 미검증은 불합격 또는 보류로 명시, 자동 수용 없음'}],
-  summary:{items:59,criteria:6,slots:354,b140PublicEvidence:b140Summary,b141PublicEvidence:b141Summary,historyWebMissing:history.length,vixOfflineVerified:1,contractsMissing:11,contractsUnannounced:1,
+  summary:{items:59,criteria:6,slots:354,b140PublicEvidence:b140Summary,b141PublicEvidence:b141Summary,b142PublicEvidence:b142Summary,historyWebMissing:history.length,vixOfflineVerified:1,contractsMissing:11,contractsUnannounced:1,
    valueDateUnion:new Set([...n.ids,...d.ids]).size,preBlockedSlots:matrix.filter(c=>c.blockers.length).length,
    formalAccepted:0,formalReviewed:0,independentFollowup:independentFollowupSummary()},matrix};
 }
@@ -153,6 +157,7 @@ export function priorityBatchMarkdown(batch){
   'B134 기존 보관 개별 보도 '+s.independentFollowup.privateFacts+'건 · 반도체 참고 범위 '+s.independentFollowup.reportRanges+'/11 (실적 보도 '+s.independentFollowup.reportedRanges+' · 발표 전망 '+s.independentFollowup.forecastRanges+') · VIX 장치 그래프 개발 완료/실환경 미검증 (온라인 완료와 별도).',
   'B140 공개 원천 발표표 '+s.b140PublicEvidence.publicSourceTableCells+'/11 (보고 2·E/F 9) · 개인 추가 보도 27건/누적 44건 · 장기 미연결 중 6개 단기 개별 기록 추가. 정확한 트래커 원표/장기 온라인 이력 및 수용은 별도.',
   'B141 신규 11건 · 누적 '+s.b141PublicEvidence.combinedFacts+'건 · 단기 개별 이력 10/15 (별도 장기 이력 아님; 특정 선물 월물 및 발표판 포함).',
+  'B142 신규 16건 · 누적 '+s.b142PublicEvidence.combinedFacts+'건 · 우선 15개 전부 개별 보완, 다점 보조 이력 13/15 (조건부/호가/발표판 포함, 장기 연속 이력 아님).',
   '',batch.policy.deferred,'','## 원천/처리 묶음 (Muse 읽기 전용 분담 가능)'];
  for(const g of batch.sourceBatches)out.push('- '+g.id+' — '+(g.cellKeys||g.ids).join(', ')+': '+g.task);
  out.push('','## 현 근거로 수용 불가 (좌표 단위)');

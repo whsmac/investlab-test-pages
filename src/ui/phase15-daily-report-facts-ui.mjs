@@ -3,7 +3,7 @@ import {renderReportTimelines} from './phase15-report-timelines-ui.mjs';
 import {renderContractBand} from './phase15-contracts-ui.mjs';
 import {publicTableEvidence} from '../market/phase15-contract-public-editions.mjs';
 const el=(tag,cls,t)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(t!==undefined)n.textContent=t;return n;};
-const kinds={'forecast-range':'발표 전망','reported-range':'실적 보도','forecast-estimate':'전망/근사값','reported-estimate':'보도 추정','reported-spot':'현물 보도','reported-close':'종가 보도','reported-index':'지수 보도','reported-flow':'순유입 보도','reported-spread':'OAS 관측 보도','forecast-direction':'방향 전망','forecast-one-sided':'한쪽 경계 전망'};
+const kinds={'forecast-range':'발표 전망','reported-range':'실적 보도','forecast-estimate':'전망/근사값','reported-estimate':'보도 추정','reported-spot':'현물 보도','reported-close':'종가 보도','reported-index':'지수 보도','reported-flow':'순유입 보도','reported-spread':'OAS 관측 보도','reported-ask':'매물 호가 표본','scenario-estimate':'조건부 모델 전망','forecast-direction':'방향 전망','forecast-one-sided':'한쪽 경계 전망'};
 const num=n=>n.toLocaleString('ko-KR',{maximumFractionDigits:3});
 export function renderDailyReportFacts(target,facts,{contracts=false}={}){
  if(!facts.length)return;
