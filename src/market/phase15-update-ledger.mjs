@@ -69,7 +69,12 @@ function sectionMetadata(id,view,knownAt){
   // The server document update is a save timestamp, not a price observation or collection time.
   const t=typeof view.updatedAt==='string'&&validDay(view.updatedAt.slice(0,10))&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(view.updatedAt)?Date.parse(view.updatedAt):NaN;
   const savedAt=Number.isFinite(t)&&t<=Date.parse(knownAt)?new Date(t).toISOString():null;
-  return {readStatus:'부분 구현',detail:savedAt?'본인 기존 원장 조회 · 저장시각과 종목 가격 기준일 별도':'본인 기존 원장 조회 · 저장시각 미확인',savedAt};
+  const ready=Array.isArray(view.items)&&Number.isSafeInteger(view.count)&&view.count===view.items.length&&view.count>=0;
+  const sources=new Set(['https://whsmac.github.io/investlab-test-pages/data/market-trends-public-review.json','https://whsmac.github.io/investlab-test-pages/data/portfolio-public-history.json']);
+  const priced=ready?view.items.filter(x=>sources.has(x?.source?.url)&&validDay(x.latest?.date)&&x.latest.date<=knownAt.slice(0,10)&&Number.isFinite(x.latest.value)&&x.latest.value>0):[];
+  const comparable=priced.filter(x=>Number.isFinite(x.change?.value)&&validDay(x.baseline)&&x.baseline<x.latest.date);
+  const coverage=ready?' · 기존 종가 확인 '+priced.length+'/'+view.count+' · 선택 기간 비교 '+comparable.length+'/'+view.count:'';
+  return {readStatus:'부분 구현',detail:(savedAt?'본인 기존 원장 조회 · 저장시각과 종목 가격 기준일 별도':'본인 기존 원장 조회 · 저장시각 미확인')+coverage,savedAt};
  }
  let row,status,detail;
  if(id==='fed_briefing'&&['ready','partial'].includes(view.status)){

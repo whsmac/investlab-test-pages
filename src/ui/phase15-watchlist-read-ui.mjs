@@ -8,6 +8,8 @@ export function renderWatchlistRead(root,controller,options={}){
  if(view.status==='inactive'){root.append(button('본인 인증 후 관심종목 불러오기',()=>void controller.open({consent:true})));return;}
  if(view.status==='checking'){root.append(button('조회 취소',()=>controller.clear()));return;}
  if(view.updatedAt)root.append(el('p','muted','원장 저장 시각 '+view.updatedAt+' · '+view.count+'개'));
+ const known=view.items.filter(x=>x.latest&&x.source).length,comparable=view.items.filter(x=>x.change&&x.source).length;
+ root.append(el('p','muted','기존 종가 확인 '+known+'/'+view.count+' · 선택 기간 비교 '+comparable+'/'+view.count+' · 종목별 가격 기준일·원천 아래 표시'));
  const list=el('ul','phase15-members');
  for(const x of view.items){
   const li=el('li','phase15-watch-row'),value=el('div');
@@ -18,3 +20,4 @@ export function renderWatchlistRead(root,controller,options={}){
  }
  root.append(list,button('다시 조회',()=>void controller.open({consent:true})),button('본인 목록 해제',()=>controller.clear()));
 }
+

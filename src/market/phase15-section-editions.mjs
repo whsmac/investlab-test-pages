@@ -3,6 +3,7 @@
 import {validateReportProvenance} from './phase15-report-provenance.mjs';
 import {selectKnownEdition,LATEST_EDITION} from './phase15-edition-selection.mjs';
 import {validDay,periodView} from './phase15-model.mjs';
+import {PORTFOLIO_PRICE_URL,portfolioRowsFor,sameSplitWindow,matchingPortfolioOverlap} from './load-published-portfolio-history.mjs';
 const text=x=>typeof x==='string'&&x.trim().length>0;
 const utc=x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?Z$/.test(x)&&validDay(x.slice(0,10))&&Number.isFinite(Date.parse(x))&&Number(x.slice(11,13))<24&&Number(x.slice(14,16))<60&&Number(x.slice(17,19))<60;
 const safe=x=>{try{const u=new URL(x);return u.protocol==='https:'&&!u.username&&!u.password;}catch{return false;}};
@@ -47,16 +48,30 @@ export function validWatchTicker(ticker){
  return typeof ticker==='string'&&/^[A-Z0-9.^=\-]{1,25}$/.test(ticker)&&!/^(\^?VIX|\^?VXN)(?:$|[.=-])/.test(ticker);
 }
 // Shared pure price projection. No network, storage, or implication that the supplied list is persisted.
-export function projectWatchlistTickers(tickers,{prices=new Map(),priceSource=null,stale=new Set(),period='1d'}={}){
+export function projectWatchlistTickers(tickers,{prices=new Map(),priceSource=null,stale=new Set(),period='1d',portfolioPrices=null}={}){
  if(!Array.isArray(tickers)||!(prices instanceof Map)||!(stale instanceof Set))throw Error('관심종목 데이터 형식 오류');
  const seen=new Set(),items=[];
  for(const ticker of tickers){
   if(!validWatchTicker(ticker)||seen.has(ticker))throw Error('관심종목 형식·중복 또는 이용조건·범위 보류 확인 실패');
   seen.add(ticker);
-  const rows=(prices.get(ticker)||[]).map(r=>({date:r.date,value:r.close}));
-  const valid=rows.every((r,i)=>validDay(r.date)&&Number.isFinite(r.value)&&r.value>0&&(!i||r.date>rows[i-1].date));
-  const v=valid&&text(priceSource?.label)&&safe(priceSource?.url)&&!stale.has(ticker)?periodView({kind:'price',cadence:'일간'},rows,period):null;
-  items.push({ticker,latest:v?.latest||null,change:v?.change||null,baseline:v?.baseline||null,source:v?.latest?{label:priceSource.label,url:priceSource.url}:null,status:v?.status||'가격 자료 확인 대기'});
+  const raw=prices.get(ticker)||[];
+  const rows=Array.isArray(raw)?raw.map(r=>({date:r?.date,value:r?.close})):[];
+  const valid=Array.isArray(raw)&&rows.every((r,i)=>validDay(r.date)&&Number.isFinite(r.value)&&r.value>0&&(!i||r.date>rows[i-1].date));
+  let v=valid&&text(priceSource?.label)&&safe(priceSource?.url)&&!stale.has(ticker)?periodView({kind:'price',cadence:'일간'},rows,period):null;
+  let source=v?.latest?{label:priceSource.label,url:priceSource.url}:null;
+  // Don’t concatenate price sources or override a valid current primary comparison.
+  if(!v?.change&&valid){
+   const alternate=portfolioRowsFor(portfolioPrices,ticker);
+   if(alternate&&matchingPortfolioOverlap(raw,alternate)){
+    let p=periodView({kind:'price',cadence:'일간'},alternate.map(r=>({date:r.date,value:r.close})),period);
+    if(p.change&&!sameSplitWindow(alternate,p.baseline,p.latest.date))p={...p,change:null,baseline:null,status:'기간 중 분할계수 1 기준 아님 · 변화 비교 보류'};
+    // A primary quote cannot move back to an older date to gain a longer return.
+    if(p.latest&&(!v?.latest||p.change&&p.latest.date===v.latest.date)){
+     v=p;source={label:'1단계 공개 포트폴리오 실제거래 종가 (배당 제외)',url:PORTFOLIO_PRICE_URL};
+    }
+   }
+  }
+  items.push({ticker,latest:v?.latest||null,change:v?.change||null,baseline:v?.baseline||null,source,status:v?.status||'가격 자료 확인 대기'});
  }
  return items;
 }
@@ -67,3 +82,4 @@ export function personalWatchlistView(document,{actorId,consent=false,serverVeri
  try{return {status:'본인 목록',items:projectWatchlistTickers(document.tickers,options),version:document.version,updatedAt:document.updatedAt};}
  catch{return empty('관심종목 형식·중복 또는 이용조건·범위 보류 확인 실패');}
 }
+

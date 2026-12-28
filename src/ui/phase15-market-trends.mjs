@@ -52,9 +52,12 @@ function chart(item,view,{interactive=true}={}){
 let period='1m',state={items:adaptPhase1(),trends:null},request=0,privateRequest=0,privateItems=new Map(),m2Selection={},publicPolicyItem=null;
 const boardBriefReader=createBoardBriefReader({getClient:()=>existingM2Client(),onChange:()=>render()});
 const watchReader=createWatchlistRead({getClient:()=>existingM2Client(),onChange:()=>{drawWatchReader();refreshWatchStatus();}});
+function watchPriceOptions(){
+ return {prices:state.trends?.series||new Map(),stale:state.trends?.stale||new Set(),priceSource:{label:'1단계 시장동향 기존 종가',url:'https://whsmac.github.io/investlab-test-pages/data/market-trends-public-review.json'},portfolioPrices:state.portfolioPrices,period};
+}
 function drawWatchReader(){
  const root=$('watchlist');if(!root)return;
- renderWatchlistRead(root,watchReader,{prices:state.trends?.series||new Map(),stale:state.trends?.stale||new Set(),priceSource:{label:'기존 게시 종가',url:'https://whsmac.github.io/investlab-test-pages/data/market-trends-public-review.json'},period});
+ renderWatchlistRead(root,watchReader,watchPriceOptions());
 }
 function statusLabel(item){
  const parts=[item.status,item.lastAsOf?'기준일 '+item.lastAsOf:'기준일 미확인',item.cadence+' · 공표 주기'+((item.binding.route?.startsWith('market-')||item.binding.route==='portfolio-fx')?' (기존 일별 종가)':item.private?' (기존 본인 보관본)':item.binding.route==='existing-fomc-samples'?' (선별 발표 표본)':' 후보')];
@@ -170,7 +173,7 @@ let updateRows=[],dailyHistory=[],selectedDailyRun='',dailyHistoryInvalid=false,
 function refreshWatchStatus(){
  if(!lastStatusContext)return;
  const {items,briefing,sectionViews}=lastStatusContext;
- sectionViews.set('watchlist',watchReader.view());renderStatus(items,briefing,sectionViews);
+ sectionViews.set('watchlist',watchReader.view(watchPriceOptions()));renderStatus(items,briefing,sectionViews);
 }
 const selectedDailyView=()=>selectedDailyRun?dailyHistory.find(r=>r.completedAt===selectedDailyRun)||null:dailyHistory[0]||null;
 function dailyRunLabel(r){
@@ -255,7 +258,7 @@ function render(){
  const contracts=renderContractArchive($('contracts_table'),$('contracts_band'),state.contractArchive,{selection:editionSelections.get('contracts_table'),onSelect:key=>selectEdition('contracts_table',key)});
  sectionViews.set('contracts_table',contracts);sectionViews.set('contracts_band',contracts);
  drawWatchReader();
- sectionViews.set('watchlist',watchReader.view());
+ sectionViews.set('watchlist',watchReader.view(watchPriceOptions()));
  for(const [id,view] of renderEtfSections(Object.fromEntries(['SPY','QQQ','DIA','SOXX'].map(id=>[id,$('heatmap_'+id.toLowerCase())])),state,period))sectionViews.set(id,view);
  renderStatus(items,briefing,sectionViews);renderGroupChanges($('phase15GroupChanges'),items,period);
 }
