@@ -75,7 +75,7 @@ export function referenceSecPrices(view,trends,period,{now=new Date()}={}){
   const idMatch=view.compositionScope==='sec-filing'&&view.weightBasis!=='calculated-nav'&&r.category==='equity'?links.get(r.securityId):null,match=idMatch||annualMatch(view,r);
   return {...r,ticker:match?.ticker??null,mappingSourceUrl:match?.sourceUrl??null,mappingKind:idMatch?'cusip':match?'issuer-share-class':null,shareClass:match?.shareClass??null,notBefore:match?.notBefore??null,transitionSourceUrl:match?.transitionSourceUrl??null,change:null};
  });
- const mapped=tiles.filter(r=>r.ticker),result={...view,tiles,mappedCount:mapped.length,priceCount:0,knownWeight:0,priceDate:null,baseline:null,priceSourceUrl:null,priceReferenceOnly:true};
+ const mapped=tiles.filter(r=>r.ticker),result={...view,tiles,mappedCount:mapped.length,priceCount:0,knownWeight:0,priceDate:null,baseline:null,priceSourceUrl:null,priceGeneratedOn:null,priceBasis:null,priceReferenceOnly:true};
  if(!(now instanceof Date)||!Number.isFinite(now.getTime())||trends?.source!=='Yahoo Finance'||!(trends.series instanceof Map)||!(trends.stale instanceof Set))return result;
  const today=now.toISOString().slice(0,10);
  const inputs=mapped.map(r=>({ticker:r.ticker,notBefore:r.notBefore,rows:trends.series.get(r.ticker)})).filter(({ticker,rows})=>!trends.stale.has(ticker)&&Array.isArray(rows)&&rows.length>=2&&rows.every((r,i)=>validDay(r.date)&&r.date<=today&&Number.isFinite(r.close)&&r.close>0&&(!i||r.date>rows[i-1].date)));
@@ -89,5 +89,5 @@ export function referenceSecPrices(view,trends,period,{now=new Date()}={}){
  const byTicker=new Map(changes.map(x=>[x.ticker,x.v.change.value]));
  for(const tile of tiles)if(byTicker.has(tile.ticker))tile.change=byTicker.get(tile.ticker);
  const observed=tiles.filter(r=>Number.isFinite(r.change));
- return {...result,priceCount:observed.length,knownWeight:observed.reduce((s,r)=>s+r.weight,0),priceDate:current,baseline:changes[0].v.baseline,priceSourceUrl:PRICE_URL};
+ return {...result,priceCount:observed.length,knownWeight:observed.reduce((s,r)=>s+r.weight,0),priceDate:current,baseline:changes[0].v.baseline,priceSourceUrl:PRICE_URL,priceGeneratedOn:validDay(trends.generatedOn)&&trends.generatedOn>=current&&trends.generatedOn<=today?trends.generatedOn:null,priceBasis:'unadjusted_close'};
 }

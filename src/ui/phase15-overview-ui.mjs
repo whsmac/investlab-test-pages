@@ -76,7 +76,7 @@ export function renderSecFiling(root,data){
  if(data.indexUrl)root.append(link('접수 정보 '+data.version,data.indexUrl));else root.append(el('p','muted','공시 번호 '+data.version+' · 접수 정보 원문 미확보'));
  root.append(el('p','muted',data.weightBasis==='calculated-nav'?'공시 명세 평가액 ÷ 공시 순자산으로 계산한 비중 (공시 개별 비중 직접 제공 아님)':'공시 원표의 개별 순자산 대비 비중'),el('p','', '공시 주식 '+data.tiles.length+'개 · 순자산 대비 '+num(data.weight)+'% · 기타 공시 항목 '+data.other.length+'개'),el('p','muted','전체 공시 항목 '+data.recordCount+'개 · 순자산 대비 합계 '+num(data.total)+'% · 자산/부채로 100% 초과 가능. 비중을 재조정하지 않음.'));
  root.append(el('p','muted','검증된 티커 연결 '+(data.mappedCount||0)+'/'+data.tiles.length+' · 기존 가격 확인 '+(data.priceCount||0)+'/'+data.tiles.length+' · 확인 비중 '+num(data.knownWeight||0)+'%'));
- if(data.priceCount)root.append(el('p','warning','참고 종가 비교일 '+data.baseline+' → '+data.priceDate+' · 구성 기준일과 별도 · 확인된 종목만 색 표시, 펀드 수익률/전체 상승 비율 아님'),link('1단계 기존 종가',data.priceSourceUrl));
+ if(data.priceCount)root.append(el('p','warning','참고 종가 비교일 '+data.baseline+' → '+data.priceDate+' · 기존 게시판 생성일 '+(data.priceGeneratedOn||'미확인')+' · 미조정 종가 (배당 포함 아님) · 구성 기준일과 별도 · 확인된 종목만 색 표시, 펀드 수익률/전체 상승 비율 아님'),link('1단계 기존 종가',data.priceSourceUrl));
  // Only a valid 100% NAV area with the actual equity weights and an explicit net residual.
  if(data.unallocated!==null){
   const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 1000 600');svg.setAttribute('role','img');svg.setAttribute('aria-label',data.priceCount?'공시 당시 주식 비중 및 확인된 참고 가격 변화':'공시 당시 주식 비중, 가격 미확인');

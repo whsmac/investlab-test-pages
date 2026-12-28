@@ -46,3 +46,18 @@ test('XOM report row excludes price comparisons crossing the documented issuer c
  assert.equal(long.priceCount,0);assert.equal(day.priceCount,1);
  const x=day.tiles.find(t=>t.ticker==='XOM');assert.equal(x.notBefore,'2026-07-01');assert.ok(x.transitionSourceUrl.startsWith('https://www.sec.gov/'));
 });
+
+test('offline existing price audit uses established parser, reports partial coverage only and never creates acceptance',async()=>{
+ const {auditExistingEtfPrices}=await import('../scripts/audit-phase15-etf-existing-prices.mjs');
+ const rows=[['AAPL','2026-12-23',100],['AAPL','2026-12-24',110]].map(([ticker,trading_date,close_price])=>({ticker,source_symbol:ticker,trading_date,close_price,currency:'USD',price_basis:'unadjusted_close'}));
+ const payload={mode:'MARKET_TRENDS_REVIEW_ONLY',source:'Yahoo Finance',generated_on:'2026-12-26',database_writes:0,writes_performed:0,observations:rows,row_count:rows.length};
+ const result=auditExistingEtfPrices(payload,'2026-12-28');
+ assert.equal(result.acceptance,false);assert.equal(result.observations,2);
+ assert.equal(result.groups.SPY.periods['1d'].priceCount,1);assert.equal(result.groups.DIA.periods['1d'].priceCount,1);
+ assert.equal(result.groups.SPY.periods['1y'].priceCount,0);
+ assert.throws(()=>auditExistingEtfPrices({...payload,generated_on:'2026-12-29'},'2026-12-28'));
+ assert.throws(()=>auditExistingEtfPrices({...payload,database_writes:1},'2026-12-28'));
+ const v=referenceSecPrices(spyAnnualView({now}),prices({generatedOn:'2026-12-26'}),'1d',{now});
+ assert.equal(v.priceGeneratedOn,'2026-12-26');assert.equal(v.priceBasis,'unadjusted_close');
+ assert.equal(referenceSecPrices(spyAnnualView({now}),prices({generatedOn:'2026-12-29'}),'1d',{now}).priceGeneratedOn,null);
+});
