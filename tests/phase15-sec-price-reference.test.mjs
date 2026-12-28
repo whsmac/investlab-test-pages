@@ -139,3 +139,18 @@ test('source endpoints and descriptive direction counts never include unknown ho
  p.series.get('NVDA')[1].close=100;
  assert.deepEqual(referenceSecPrices(spyAnnualView({now}),p,'1d',{now}).priceDirections,{up:1,down:0,flat:1,missing:502});
 });
+
+test('B124 current filing historical prices on exact reporting date are independent from latest references and require a verified edition',()=>{
+ const p=prices({generatedOn:'2026-12-26'});
+ for(const [t,close] of [['AAPL',111],['NVDA',90],['AVGO',100]])p.series.set(t,[{date:'2026-09-29',close:100},{date:'2026-09-30',close},{date:'2026-12-23',close:100},{date:'2026-12-24',close:120}]);
+ for(const [id,count] of [['SPY',3],['QQQ',3],['SOXX',2]]){
+  const f=secFilingView(id,{now}),v=referenceSecPrices(f,p,'1d',{now,priceAtFilingDate:true});
+  assert.equal(v.priceCount,count);assert.equal(v.priceDate,'2026-09-30');assert.equal(v.baseline,'2026-09-29');
+  assert.equal(v.pointInTimeEligible,false);assert.equal(v.breadth,null);assert.equal(v.history.length,0);
+  assert.equal(referenceSecPrices(f,p,'1d',{now}).priceDate,'2026-12-24');
+  assert.equal(referenceSecPrices({...f,acceptedAt:null},p,'1d',{now,priceAtFilingDate:true}).priceCount,0);
+  assert.equal(referenceSecPrices(f,p,'3y',{now,priceAtFilingDate:true}).priceCount,0);
+ }
+ const d=secFilingView('DIA',{now});
+ assert.equal(referenceSecPrices(d,p,'1d',{now,priceAtFilingDate:true}).priceCount,0);
+});

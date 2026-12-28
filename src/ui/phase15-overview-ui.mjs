@@ -111,6 +111,23 @@ export function renderSecFiling(root,data){
  details.append(list);root.append(details);
  if(data.other.length){const rest=el('details');rest.append(el('summary','','기타 공시 항목 (주식 수에서 제외)'));for(const t of data.other)rest.append(el('p','muted',t.name+' · '+t.category+' · '+num(t.weight)+'%'));root.append(rest);}
 }
+
+// Separate exact reporting-date observations for the selected filing; not the
+// current return and not a historical series built from today's holdings.
+export function renderFilingDatePrices(root,data){
+ const details=el('details');
+ details.append(el('summary','','선택 공시판 기준일 종가 비교 '+data.date+' · '+(data.priceCount||0)+'/'+data.tiles.length+'개'));
+ details.append(el('p','muted','공시 기준일과 같은 날짜의 기존 종가만 사후 참조. 당시 공개 가능 자료·펀드 수익률·전체 상승비율 아님.'));
+ if(!data.priceCount){details.append(el('p','warning','동일 공시일 가격·선택 기간 기준가 또는 공시 접수 근거 확인 대기. 다른 날짜로 대체하지 않음.'));root.append(details);return;}
+ details.append(el('p','muted',data.baseline+' → '+data.priceDate+' · 확인 비중 '+num(data.knownWeight)+'% · 상승 '+data.priceDirections.up+' / 하락 '+data.priceDirections.down+' / 보합 '+data.priceDirections.flat+' / 미확인 '+data.priceDirections.missing));
+ for(const source of data.priceSources||[])details.append(link(source.label,source.url),el('p','muted','게시 생성일 '+(source.generatedOn||'미확인')));
+ const rows=el('ul','phase15-members');
+ for(const t of data.tiles.filter(t=>Number.isFinite(t.change)).sort((a,b)=>b.weight-a.weight)){
+  const li=el('li','',t.ticker+' '+t.name+' · 공시 비중 '+num(t.weight)+'% · USD '+num(t.baselineClose)+' → '+num(t.priceClose)+' · '+num(t.change)+'%');
+  if(t.mappingSourceUrl)li.append(el('span','',' · '),link('증권 식별 근거',t.mappingSourceUrl));rows.append(li);
+ }
+ details.append(rows);root.append(details);
+}
 export function renderEtfSections(roots,state,period){
  const views=new Map();
  for(const id of ETF_IDS){const root=roots[id];if(!root)continue;
@@ -118,7 +135,7 @@ export function renderEtfSections(roots,state,period){
   const data=archive?etfArchiveView(id,archive.log,archive.priceSeries||state.trends?.series||new Map(),period,{routes:archive.routes,knownAt:archive.knownAt,priceAsOf:archive.priceAsOf?.[id]??null,stale:state.trends?.stale||new Set()}):etfHeatmap(id,null,state.trends?.series||new Map(),period);
   const filing=!data.tiles.length?referenceSecPrices(secFilingView(id),state.trends,period,{portfolioPrices:state.portfolioPrices}):null;
   if(filing?.tiles.length){
-   renderSecFiling(root,filing);renderBreadthHistory(root,filing);
+   renderSecFiling(root,filing);renderFilingDatePrices(root,referenceSecPrices(filing,state.trends,period,{priceAtFilingDate:true}));renderBreadthHistory(root,filing);
    for(const older of filing.previousFilings||[]){
     const historic=referenceSecPrices(older,state.trends,period,{priceAtFilingDate:true});
     const section=el('details');section.append(el('summary','','이전 공시 구성 '+older.date+' (당시 비중 · '+(historic.priceCount?'공시일 가격 '+historic.priceCount+'/'+historic.tiles.length+'개 참고':'가격 비교 없음')+')'));
@@ -143,6 +160,6 @@ export function renderSectorComparison(root,items,trends,period){
    const width=Math.abs(row.change)/max*50;bar.style.width=width+'%';bar.style.left=(row.change<0?50-width:50)+'%';track.append(bar);}
   line.append(track,el('span','',row.change===null?row.status:(row.change>0?'+':'')+num(row.change)+'%'));root.append(line);
  }
- root.append(el('p','muted','대표 ETF 종가 변화 비교 · 업종 지수/총수익률/투자 권고 아님 · 배당·분할 조정 없음'));
+ root.append(el('p','muted','대표 ETF 종가 변화 비교 · 업종 지수/총수익률/투자 권고 아님 · Yahoo 종가 (주식분할 반영·배당 제외)'));
 }
 

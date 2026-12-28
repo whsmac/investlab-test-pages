@@ -84,11 +84,12 @@ export function referenceSecPrices(view,trends,period,{now=new Date(),portfolioP
  const mapped=tiles.filter(r=>r.ticker),result={...view,tiles,mappedCount:mapped.length,priceCount:0,knownWeight:0,priceDirections:{up:0,down:0,flat:0,missing:tiles.length},filingQuoteCount:0,filingQuoteWithinCent:0,priceDate:null,baseline:null,priceSourceUrl:null,priceSources:[],priceGeneratedOn:null,priceBasis:null,priceReferenceOnly:true,priceMode:historical?'filing-date':'latest-common'};
  if(!(now instanceof Date)||!Number.isFinite(now.getTime()))return result;
  const today=now.toISOString().slice(0,10);
- // Historical price reference is deliberately exact: only the actual N-PORT
- // filing date and validated existing generated-day evidence. Never infer a date
- // on a weekend/holiday or treat a later publication as then-known.
- if(historical&&(view.source!=='SEC EDGAR Form NPORT-P'||view.pointInTimeEligible!==false||!validDay(view.date)||view.date>today||!validDay(trends?.generatedOn)||trends.generatedOn<view.date||trends.generatedOn>today||
- !SEC_NPORT_FILINGS.some(f=>f.date===view.date&&f.accession===view.version&&f.sourceUrl===view.sourceUrl&&f.acceptedAt===view.acceptedAt)))return result;
+ // Exact known filing edition, not a PIT backtest. Annual SPY has an
+ // exact acceptance record and observed date; DIA has neither matching daily
+ // observation nor verified acceptance clock, so it remains unavailable.
+ const nportEdition=view.source==='SEC EDGAR Form NPORT-P'&&SEC_NPORT_FILINGS.some(f=>f.date===view.date&&f.accession===view.version&&f.sourceUrl===view.sourceUrl&&f.acceptedAt===view.acceptedAt);
+ const spyEdition=view.source==='SEC EDGAR Form N-30D'&&annualScope(view)&&view.acceptedAt==='2026-11-27T20:59:48Z';
+ if(historical&&(!(nportEdition||spyEdition)||view.pointInTimeEligible!==false||!validDay(view.date)||view.date>today||Date.parse(view.acceptedAt)>now.getTime()||!validDay(trends?.generatedOn)||trends.generatedOn<view.date||trends.generatedOn>today))return result;
  const validPriceRows=rows=>Array.isArray(rows)&&rows.length>=1&&rows.every((r,i)=>validDay(r.date)&&r.date<=today&&Number.isFinite(r.close)&&r.close>0&&(!i||r.date>rows[i-1].date));
  const good=rows=>validPriceRows(rows)&&rows.length>=2;
  const primaryOk=trends?.source==='Yahoo Finance'&&trends.series instanceof Map&&trends.stale instanceof Set;

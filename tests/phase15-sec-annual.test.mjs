@@ -81,3 +81,23 @@ test('all annual schedule per-share valuations are actual arithmetic, not price 
  }
  assert.ok(secFilingView('QQQ',{now}).tiles.every(t=>t.filingValuationPerShare===undefined));
 });
+
+test('B124 date-specific comparison renders only verified prices without duplicating complete filing list',async()=>{
+ const {renderFilingDatePrices}=await import('../src/ui/phase15-overview-ui.mjs');
+ const {referenceSecPrices}=await import('../src/market/phase15-sec-price-reference.mjs');
+ class Node{constructor(tag){this.tag=tag;this.children=[];this.textContent='';}append(...nodes){this.children.push(...nodes);}}
+ const old=globalThis.document;globalThis.document={createElement:t=>new Node(t)};
+ try{
+  const root=new Node('div'),flat=n=>[n,...n.children.flatMap(flat)];
+  const p={source:'Yahoo Finance',generatedOn:'2026-12-26',stale:new Set(),series:new Map([['AAPL',[{date:'2026-09-29',close:100},{date:'2026-09-30',close:105}]]])};
+  const v=referenceSecPrices(secFilingView('SPY',{now}),p,'1d',{now,priceAtFilingDate:true});
+  renderFilingDatePrices(root,v);const all=flat(root);
+  assert.equal(all.filter(n=>n.tag==='li').length,1);
+  assert.ok(all.some(n=>n.textContent.includes('2026-09-29 → 2026-09-30')));
+  assert.ok(all.some(n=>n.textContent.includes('전체 상승비율 아님')));
+  assert.ok(all.some(n=>n.textContent.includes('USD 100 → 105')));
+  const empty=new Node('div');renderFilingDatePrices(empty,referenceSecPrices(secFilingView('DIA',{now}),p,'1d',{now,priceAtFilingDate:true}));
+  assert.ok(flat(empty).some(n=>n.textContent.includes('다른 날짜로 대체하지 않음')));
+  assert.equal(flat(empty).filter(n=>n.tag==='li').length,0);
+ }finally{globalThis.document=old;}
+});
