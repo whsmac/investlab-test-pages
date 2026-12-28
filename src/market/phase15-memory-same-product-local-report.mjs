@@ -28,6 +28,8 @@ export function createMemorySameProductReader({onChange=()=>{},now=()=>new Date(
  }
  return {open,clear,view:()=>state,summary:()=>state.status==='ready'?'동일 품목 신규 참고 4범위 · 보고 2/추정 2 · 기존 자료와 별도 · 장치 읽기 '+state.readAt:null};
 }
+// B177: later public summary only; no numerical revision of the Q3E range.
+export const MEMORY_Q3_DIRECTION=Object.freeze({product:'conventional_dram',quarter:'2026-Q3',kind:'reported-direction',source:'TrendForce',sourceDate:'2026-12-01',dateKind:'기사 발표일',url:'https://www.trendforce.com/presscenter/news/20261201-13333.html',corroboration:'https://www.trendforce.com/research/download/RP261204YG',corroborationDate:'2026-12-04',corroborationDateKind:'보고서 수정일',lowPct:null,highPct:null});
 export const MEMORY_PRODUCTS=Object.freeze([{id:'conventional_dram',label:'일반 DRAM (Conventional DRAM)'},{id:'total_nand',label:'전체 NAND Flash'}].map(Object.freeze));
 export const MEMORY_QUARTERS=Object.freeze(['2026-Q1','2026-Q2','2026-Q3','2026-Q4','2027-Q1','2027-Q2']);
 // Only B140 confirmed public coordinates, never the mixed tracker row labels for

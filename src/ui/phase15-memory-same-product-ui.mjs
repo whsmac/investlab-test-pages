@@ -1,4 +1,4 @@
-import {MEMORY_RECEIPT,MEMORY_QUARTERS,sameProductReferences} from '../market/phase15-memory-same-product-local-report.mjs';
+import {MEMORY_RECEIPT,MEMORY_QUARTERS,MEMORY_Q3_DIRECTION,sameProductReferences} from '../market/phase15-memory-same-product-local-report.mjs';
 const el=(t,c,x)=>{const n=document.createElement(t);if(c)n.className=c;if(x!==undefined)n.textContent=x;return n;};
 const link=(label,url)=>{const a=el('a','muted',label);a.href=url;a.target='_blank';a.rel='noopener noreferrer';return a;};
 const kinds={reported:'보고',estimate:'추정(E)',forecast:'전망(F)'};
@@ -34,6 +34,8 @@ export function renderMemorySameProduct(reader,privateFacts,{band=false}={}){
  else for(const p of v.rows){root.append(el('h4','',p.label));const table=el('table','phase15-table'),head=el('thead'),tr=el('tr');for(const n of ['대상분기','범위 / 성격','발표판'])tr.append(el('th','',n));head.append(tr);table.append(head);const tbody=el('tbody');
   for(const c of p.cells){const tr=el('tr'),date=el('td','',c.quarter),value=el('td','',c.state==='available'?range(c)+' · '+kinds[c.kind]:c.state),src=el('td');if(c.articleUrl){src.append(link(c.sourceDate+' · '+c.printed,c.articleUrl));if(c.tableUrl)src.append(el('span','',' · '),link('공개 원표',c.tableUrl));}if(c.newer)src.append(el('p','warning','후속 보도 '+c.newer+' · 재판정 필요'));tr.append(date,value,src);tbody.append(tr);}
   table.append(tbody);const scroll=el('div','phase15-table-scroll');scroll.append(table);root.append(scroll);}
+ const direction=el('p','muted','일반 DRAM 2026-Q3 사후 상승 방향 보고 · 정확 범위 미공개. 9/30 추정 범위는 수정하지 않음. ');
+ direction.append(link(MEMORY_Q3_DIRECTION.sourceDate+' 기사',MEMORY_Q3_DIRECTION.url),el('span','',' · '),link(MEMORY_Q3_DIRECTION.corroborationDate+' 보고서 수정판 소개',MEMORY_Q3_DIRECTION.corroboration));root.append(direction);
  root.append(el('p','warning','서버 DRAM·기업용 SSD 대체 금지 · 일반 DRAM 2027-Q2 확인값 없음 · 정식 11칸 및 실제 갱신/수용에 합산하지 않음. 파일 선택 없이 신규 수치 미표시.'));
  return root;
 }
