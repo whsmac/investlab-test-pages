@@ -1,3 +1,4 @@
+import {renderGpuPoetMonthly} from './phase15-gpu-poet-monthly-local-report-ui.mjs';
 import {renderFactSetGrowthPriorReport} from './phase15-factset-growth-prior-local-report-ui.mjs';
 import {renderFactSetQuarterlyLocalReport} from './phase15-factset-quarterly-local-report-ui.mjs';
 import {renderGpuPublicReports} from './phase15-gpu-public-reports-ui.mjs';
@@ -91,7 +92,7 @@ const compareEvidence=()=>({ready:(privateItems.size>0||privateReportFacts.lengt
 const cumulativeReader=createLocalCumulativeCompare({getExisting:compareEvidence,onChange:()=>drawCumulativeCompare()});
 function drawCumulativeCompare(){const root=$('phase15CumulativeCompare');if(root)renderLocalCumulativeCompare(root,cumulativeReader,{ready:compareEvidence().ready});}
 const onLocalFileChange=()=>{localHistoryEpoch++;cumulativeReader.clear({notify:false});if(localBatch.view().status!=='loading')render();};
-const {readers,localMemorySameProductReader,localDjiaReader,localGiwReaders,localServerDdr5Reader,localGpuPublicReader,localHyBoundaryReader,localFredReaders,localNqSentimentReaders,localGpuOfferReader,localSoxPublicPeReader,localNqYahooReader,localNqAnnualReader,localMusePublicReader,localCtaPriorReader,localCtaMonthlyPriorReader,localSsdPostquarterReader,localHbmVendorReader,localHbmSkuReader,localHbmRangeReader,localNdxMemberReader,localFactSetAnnualReader,localFactSetQuarterlyReader,localFactSetGrowthPriorReader,localFedPeReader,localBtcEtfReader,localNasdaqReader,localVixReader}=createPhase15LocalReaders({onChange:onLocalFileChange});
+const {readers,localGpuPoetMonthlyReader,localMemorySameProductReader,localDjiaReader,localGiwReaders,localServerDdr5Reader,localGpuPublicReader,localHyBoundaryReader,localFredReaders,localNqSentimentReaders,localGpuOfferReader,localSoxPublicPeReader,localNqYahooReader,localNqAnnualReader,localMusePublicReader,localCtaPriorReader,localCtaMonthlyPriorReader,localSsdPostquarterReader,localHbmVendorReader,localHbmSkuReader,localHbmRangeReader,localNdxMemberReader,localFactSetAnnualReader,localFactSetQuarterlyReader,localFactSetGrowthPriorReader,localFedPeReader,localBtcEtfReader,localNasdaqReader,localVixReader}=createPhase15LocalReaders({onChange:onLocalFileChange});
 function collectLocalReports(){return {ctaPrior:localCtaPriorReader.view(),ctaMonthlyPrior:localCtaMonthlyPriorReader.view(),ctaMonthly:localMusePublicReader.view('algo_buying'),ssdPostquarter:localSsdPostquarterReader.view(),ddr5Public:localServerDdr5Reader.view(),memorySameProduct:localMemorySameProductReader.view(),factsetQuarterly:localFactSetQuarterlyReader.view(),factsetGrowthPrior:localFactSetGrowthPriorReader.view(),hbmVendor:localHbmVendorReader.view(),factsetAnnual:localFactSetAnnualReader.view(),hbmRange:localHbmRangeReader.view(),soxPe:localSoxPublicPeReader.view(),hyBoundary:localHyBoundaryReader.view()};}
 function collectLocalHistory(){return [localDjiaReader,...localGiwReaders.values(),...localFredReaders.values(),...localNqSentimentReaders.values(),localNqYahooReader,localBtcEtfReader,localNasdaqReader,localVixReader].flatMap(r=>r.nativeHistory());}
 
@@ -188,6 +189,7 @@ function indicatorCard(item,expanded=new Set()){
  if(item.id==='nasdaq100_futures')card.append(renderNqYahooHistory(localNqYahooReader,period,expanded.has('nq-yahoo-local')));
  if(item.id==='nasdaq100_futures')card.append(renderNqAnnualHistory(localNqAnnualReader,expanded.has('nq-annual-local')));
  if(localNqSentimentReaders.has(item.id))card.append(renderNqSentimentHistory(item.id,localNqSentimentReaders.get(item.id),period,expanded.has('nq-sentiment-local')));
+ if(item.id==='gpu_price')card.append(renderGpuPoetMonthly(localGpuPoetMonthlyReader,period,expanded.has('gpu-poet-monthly')));
  if(item.id==='gpu_price')card.append(renderGpuPublicReports(localGpuPublicReader,period,expanded.has('gpu-public-local')));
  if(item.id==='gpu_price')card.append(renderGpuOfferLocalHistory(localGpuOfferReader,period,expanded.has('gpu-offer-local')));
  if(['algo_buying','hbm_price'].includes(item.id))card.append(renderMusePublicReference(item.id,localMusePublicReader,expanded.has('muse-reference-'+item.id)));
@@ -298,6 +300,7 @@ function drawUpdateList(){
   const giwSummary=localGiwReaders.get(row.id)?.summary();if(giwSummary)li.append(el('div','muted',giwSummary));
   const fredSummary=localFredReaders.get(row.id)?.summary();if(fredSummary)li.append(el('div','muted',fredSummary));
   const nqSentimentSummary=localNqSentimentReaders.get(row.id)?.summary();if(nqSentimentSummary)li.append(el('div','muted',nqSentimentSummary));
+  if(row.id==='gpu_price'&&localGpuPoetMonthlyReader.summary())li.append(el('div','muted',localGpuPoetMonthlyReader.summary()));
   if(row.id==='gpu_price'&&localGpuPublicReader.summary())li.append(el('div','muted',localGpuPublicReader.summary()));
   if(row.id==='gpu_price'&&localGpuOfferReader.summary())li.append(el('div','muted',localGpuOfferReader.summary()));
   if(row.id==='sox_forward_pe'&&localSoxPublicPeReader.summary())li.append(el('div','muted',localSoxPublicPeReader.summary()));
@@ -341,6 +344,7 @@ function renderStatus(items,briefing,sectionViews){
   const giwSummary=localGiwReaders.get(row.id)?.summary();if(giwSummary)p.append(el('span','',' · '+giwSummary));
   const fredSummary=localFredReaders.get(row.id)?.summary();if(fredSummary)p.append(el('span','',' · '+fredSummary));
   const nqSentimentSummary=localNqSentimentReaders.get(row.id)?.summary();if(nqSentimentSummary)p.append(el('span','',' · '+nqSentimentSummary));
+  if(row.id==='gpu_price'&&localGpuPoetMonthlyReader.summary())p.append(el('span','',' · '+localGpuPoetMonthlyReader.summary()));
   if(row.id==='gpu_price'&&localGpuPublicReader.summary())p.append(el('span','',' · '+localGpuPublicReader.summary()));
   if(row.id==='gpu_price'&&localGpuOfferReader.summary())p.append(el('span','',' · '+localGpuOfferReader.summary()));
   if(row.id==='sox_forward_pe'&&localSoxPublicPeReader.summary())p.append(el('span','',' · '+localSoxPublicPeReader.summary()));

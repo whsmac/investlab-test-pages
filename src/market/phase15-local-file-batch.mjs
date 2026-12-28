@@ -16,6 +16,7 @@ const names={
  factset:['FactSet_SP500_annual_margin_growth_20261218.json'],
  factset_quarterly:['FactSet_SP500_quarterly_margin_revisions_20261229.json'],
  factset_growth_prior:['FactSet_SP500_CY2027_growth_prior_editions_20261229.json'],
+ gpu_poet:['GPU_Poet_H100_PCIe_monthly_public_reports_20261229.json'],
  gpu:['GPUDojo_H100_PCIE_80GB_offers_20261228.json'],
  nq_sample:['TradingCommodity_NQ_public_close_20261224.json'],
  ndx_member:['FilingsReport_NDX_member_quarterly_20261223.json'],

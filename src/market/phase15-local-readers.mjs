@@ -1,3 +1,4 @@
+import {createGpuPoetMonthlyReader} from './phase15-gpu-poet-monthly-local-report.mjs';
 import {createFactSetGrowthPriorReader} from './phase15-factset-growth-prior-local-report.mjs';
 import {createFactSetQuarterlyLocalReader} from './phase15-factset-quarterly-local-report.mjs';
 import {createMemorySameProductReader} from './phase15-memory-same-product-local-report.mjs';
@@ -32,6 +33,7 @@ export function createPhase15LocalReaders({onChange=()=>{},now=()=>new Date(),fe
 const localMemorySameProductReader=createMemorySameProductReader(options);
 const localServerDdr5Reader=createServerDdr5Reader(options);
 const localGpuPublicReader=createGpuPublicReader(options);
+const localGpuPoetMonthlyReader=createGpuPoetMonthlyReader(options);
 const localHyBoundaryReader=createHyBoundaryReader(options);
 const localDjiaReader=createDjiaLocalReader(options);
 const localGiwReaders=new Map(['nasdaq','sox'].map(id=>[id,createGiwLocalReader(id,options)]));
@@ -62,7 +64,7 @@ const readers={
  spdjia:batchAdapter(localDjiaReader),
  giw_nasdaq:batchAdapter(localGiwReaders.get('nasdaq')),giw_sox:batchAdapter(localGiwReaders.get('sox')),
  ddr5_public:batchAdapter(localServerDdr5Reader),
- gpu_public:batchAdapter(localGpuPublicReader),
+ gpu_public:batchAdapter(localGpuPublicReader),gpu_poet:batchAdapter(localGpuPoetMonthlyReader),
  hy_boundary:batchAdapter(localHyBoundaryReader),
  nasdaq:batchAdapter(localNasdaqReader),vix:batchAdapter(localVixReader),cnn:batchAdapter(localNqSentimentReaders.get('cnn_fear_greed')),
  dow:batchAdapter(localFredReaders.get('dow')),sox:batchAdapter(localFredReaders.get('sox')),hy_spread:batchAdapter(localFredReaders.get('hy_spread')),
@@ -70,5 +72,5 @@ const readers={
  nq_sample:batchAdapter(localNqSentimentReaders.get('nasdaq100_futures')),ndx_member:batchAdapter(localNdxMemberReader),hbm:batchAdapter(localHbmRangeReader),hbm_sku:batchAdapter(localHbmSkuReader),hbm_vendor:batchAdapter(localHbmVendorReader),ssd_postquarter:batchAdapter(localSsdPostquarterReader),cta_prior:batchAdapter(localCtaPriorReader),cta_monthly_prior:batchAdapter(localCtaMonthlyPriorReader),
  muse:batchAdapter(localMusePublicReader,'algo_buying'),nq_annual:batchAdapter(localNqAnnualReader),nq_yahoo:batchAdapter(localNqYahooReader),sox_pe:batchAdapter(localSoxPublicPeReader)
 };
- return {readers,localMemorySameProductReader,localDjiaReader,localGiwReaders,localServerDdr5Reader,localGpuPublicReader,localHyBoundaryReader,localFredReaders,localNqSentimentReaders,localGpuOfferReader,localSoxPublicPeReader,localNqYahooReader,localNqAnnualReader,localMusePublicReader,localCtaPriorReader,localCtaMonthlyPriorReader,localSsdPostquarterReader,localHbmVendorReader,localHbmSkuReader,localHbmRangeReader,localNdxMemberReader,localFactSetAnnualReader,localFactSetQuarterlyReader,localFactSetGrowthPriorReader,localFedPeReader,localBtcEtfReader,localNasdaqReader,localVixReader};
+ return {readers,localGpuPoetMonthlyReader,localMemorySameProductReader,localDjiaReader,localGiwReaders,localServerDdr5Reader,localGpuPublicReader,localHyBoundaryReader,localFredReaders,localNqSentimentReaders,localGpuOfferReader,localSoxPublicPeReader,localNqYahooReader,localNqAnnualReader,localMusePublicReader,localCtaPriorReader,localCtaMonthlyPriorReader,localSsdPostquarterReader,localHbmVendorReader,localHbmSkuReader,localHbmRangeReader,localNdxMemberReader,localFactSetAnnualReader,localFactSetQuarterlyReader,localFactSetGrowthPriorReader,localFedPeReader,localBtcEtfReader,localNasdaqReader,localVixReader};
 }
