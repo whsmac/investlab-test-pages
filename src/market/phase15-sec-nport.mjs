@@ -29,10 +29,15 @@ export function secNportView(etf,{filings=SEC_NPORT_FILINGS,now=new Date()}={}){
  const hold=detail=>({status:'보류',detail,tiles:[],history:[]});
  if(!(now instanceof Date)||!Number.isFinite(now.getTime())||now.toISOString().slice(0,10)<SEC_NPORT_CHECKED_ON)return hold('공시 자료 실제 확인일 이전 조회 불가');
  const matches=filings.filter(f=>f?.etf===etf);
- if(matches.length!==1)return hold('검증된 SEC 공시판 없음');
- let f;try{f=validateNportFiling(matches[0]);if(Date.parse(f.acceptedAt)>now.getTime())throw Error();}catch{return hold('SEC 공시판 검증 실패');}
+ if(!matches.length)return hold('검증된 SEC 공시판 없음');
+ let f;try{
+  const editions=matches.map(validateNportFiling);
+  if(new Set(editions.map(r=>r.date)).size!==editions.length||new Set(editions.map(r=>r.accession)).size!==editions.length)throw Error();
+  f=editions.filter(r=>Date.parse(r.acceptedAt)<=now.getTime()).sort((a,b)=>a.date.localeCompare(b.date)).at(-1);
+  if(!f)throw Error();
+ }catch{return hold('SEC 공시판 검증 실패');}
  const tiles=f.rows.filter(r=>r.category==='equity').map(r=>({...r,ticker:null,change:null}));
  const other=f.rows.filter(r=>r.category!=='equity'),weight=tiles.reduce((s,r)=>s+r.weight,0),total=f.rows.reduce((s,r)=>s+r.weight,0);
  // Do not clip / normalize exposures to force 100%: some filings exceed NAV.
- return {status:'SEC 공시 구성 조회',compositionScope:'sec-filing',source:'SEC EDGAR Form NPORT-P',sourceUrl:f.sourceUrl,indexUrl:f.indexUrl,version:f.accession,date:f.date,acceptedAt:f.acceptedAt,checkedOn:SEC_NPORT_CHECKED_ON,collectionAt:null,priceDate:null,baseline:null,tiles,other,weight,total,unallocated:weight<=100?100-weight:null,recordCount:f.recordCount,history:[],breadth:null,pointInTimeEligible:false,detail:'공시 당시 순자산 대비 주식 구성 · 현재/일별 구성, 종가 등락, 과거 상승비율 미확인'};
+ return {status:'SEC 공시 구성 조회',compositionScope:'sec-filing',source:'SEC EDGAR Form NPORT-P',sourceUrl:f.sourceUrl,indexUrl:f.indexUrl,version:f.accession,date:f.date,acceptedAt:f.acceptedAt,checkedOn:SEC_NPORT_CHECKED_ON,collectionAt:null,priceDate:null,baseline:null,tiles,other,weight,total,unallocated:weight<=100?100-weight:null,recordCount:f.recordCount,filingDates:matches.map(r=>r.date).sort(),history:[],breadth:null,pointInTimeEligible:false,detail:'공시 당시 순자산 대비 주식 구성 · 현재/일별 구성, 종가 등락, 과거 상승비율 미확인'};
 }

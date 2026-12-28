@@ -1381,5 +1381,292 @@ export const SEC_NPORT_FILINGS=[
         "line": 3535
       }
     ]
+  },
+  {
+    "etf": "SOXX",
+    "cik": "1100663",
+    "series": "S000004354",
+    "accession": "0002071691-26-029080",
+    "date": "2026-09-30",
+    "acceptedAt": "2026-11-27T18:42:54Z",
+    "netAssets": 48434554020.05,
+    "miscAssets": 0,
+    "recordCount": 34,
+    "indexUrl": "https://www.sec.gov/Archives/edgar/data/1100663/000207169126029080/0002071691-26-029080-index.html",
+    "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1100663/000207169126029080/xslFormNPORT-P_X01/primary_doc.xml",
+    "rows": [
+      {
+        "name": "ASE Technology Holding Co. Ltd.",
+        "securityId": "CUSIP:00215W100",
+        "category": "equity",
+        "weight": 0.8908104514,
+        "value": 431460069.3,
+        "line": 586
+      },
+      {
+        "name": "Advanced Micro Devices, Inc.",
+        "securityId": "CUSIP:007903107",
+        "category": "equity",
+        "weight": 9.279961112348,
+        "value": 4494707778,
+        "line": 678
+      },
+      {
+        "name": "Analog Devices, Inc.",
+        "securityId": "CUSIP:032654105",
+        "category": "equity",
+        "weight": 3.911060130285,
+        "value": 1894304531.56,
+        "line": 770
+      },
+      {
+        "name": "Applied Materials, Inc.",
+        "securityId": "CUSIP:038222105",
+        "category": "equity",
+        "weight": 3.982965230445,
+        "value": 1929131446.14,
+        "line": 862
+      },
+      {
+        "name": "ARM Holdings plc",
+        "securityId": "CUSIP:042068205",
+        "category": "equity",
+        "weight": 0.496450773017,
+        "value": 240453717.84,
+        "line": 954
+      },
+      {
+        "name": "Astera Labs, Inc.",
+        "securityId": "CUSIP:04626A103",
+        "category": "equity",
+        "weight": 2.498462776304,
+        "value": 1210119303.06,
+        "line": 1047
+      },
+      {
+        "name": "BlackRock Funds III",
+        "securityId": "CUSIP:066922477",
+        "category": "cash-vehicle",
+        "weight": 0.128036928851,
+        "value": 62014115.47,
+        "line": 1139
+      },
+      {
+        "name": "Broadcom, Inc.",
+        "securityId": "CUSIP:11135F101",
+        "category": "equity",
+        "weight": 6.77125569921,
+        "value": 3279627499.47,
+        "line": 1231
+      },
+      {
+        "name": "Cerebras Systems, Inc.",
+        "securityId": "CUSIP:15675D103",
+        "category": "equity",
+        "weight": 0.842249211133,
+        "value": 407939649.15,
+        "line": 1323
+      },
+      {
+        "name": "Entegris, Inc.",
+        "securityId": "CUSIP:29362U104",
+        "category": "equity",
+        "weight": 1.155171187636,
+        "value": 559502012.9,
+        "line": 1416
+      },
+      {
+        "name": "Intel Corp.",
+        "securityId": "CUSIP:458140100",
+        "category": "equity",
+        "weight": 9.591113306105,
+        "value": 4645412955.37,
+        "line": 1509
+      },
+      {
+        "name": "KLA Corp.",
+        "securityId": "CUSIP:482480100",
+        "category": "equity",
+        "weight": 3.966642886284,
+        "value": 1921225791.54,
+        "line": 1601
+      },
+      {
+        "name": "Lam Research Corp.",
+        "securityId": "CUSIP:512807306",
+        "category": "equity",
+        "weight": 3.890213461839,
+        "value": 1884207540.67,
+        "line": 1693
+      },
+      {
+        "name": "MACOM Technology Solutions Holdings, Inc.",
+        "securityId": "CUSIP:55405Y100",
+        "category": "equity",
+        "weight": 1.000169913858,
+        "value": 484427837.22,
+        "line": 1785
+      },
+      {
+        "name": "Marvell Technology, Inc.",
+        "securityId": "CUSIP:573874104",
+        "category": "equity",
+        "weight": 4.456647055006,
+        "value": 2158557125.34,
+        "line": 1877
+      },
+      {
+        "name": "Microchip Technology, Inc.",
+        "securityId": "CUSIP:595017104",
+        "category": "equity",
+        "weight": 2.047808206635,
+        "value": 991846772.07,
+        "line": 1969
+      },
+      {
+        "name": "Micron Technology, Inc.",
+        "securityId": "CUSIP:595112103",
+        "category": "equity",
+        "weight": 7.932790659307,
+        "value": 3842211777.18,
+        "line": 2061
+      },
+      {
+        "name": "Monolithic Power Systems, Inc.",
+        "securityId": "CUSIP:609839105",
+        "category": "equity",
+        "weight": 3.152674030255,
+        "value": 1526983606.26,
+        "line": 2154
+      },
+      {
+        "name": "NVIDIA Corp.",
+        "securityId": "CUSIP:67066G104",
+        "category": "equity",
+        "weight": 7.386286018033,
+        "value": 3577514691.48,
+        "line": 2246
+      },
+      {
+        "name": "ON Semiconductor Corp.",
+        "securityId": "CUSIP:682189105",
+        "category": "equity",
+        "weight": 1.467537754359,
+        "value": 710795366.4,
+        "line": 2338
+      },
+      {
+        "name": "QUALCOMM, Inc.",
+        "securityId": "CUSIP:747525103",
+        "category": "equity",
+        "weight": 3.854220281551,
+        "value": 1866774404.32,
+        "line": 2430
+      },
+      {
+        "name": "SK hynix, Inc.",
+        "securityId": "CUSIP:78392B206",
+        "category": "equity",
+        "weight": 3.056940959726,
+        "value": 1480615720.5,
+        "line": 2522
+      },
+      {
+        "name": "BlackRock Funds III",
+        "securityId": "CUSIP:066922519",
+        "category": "cash-vehicle",
+        "weight": 3.445885570473,
+        "value": 1668999308.1,
+        "line": 2615
+      },
+      {
+        "name": "STMicroelectronics NV",
+        "securityId": "CUSIP:861012102",
+        "category": "equity",
+        "weight": 0.416204010377,
+        "value": 201586556.24,
+        "line": 2708
+      },
+      {
+        "name": "Taiwan Semiconductor Manufacturing Co. Ltd.",
+        "securityId": "CUSIP:874039100",
+        "category": "equity",
+        "weight": 3.000926169358,
+        "value": 1453485206.6,
+        "line": 2801
+      },
+      {
+        "name": "Teradyne, Inc.",
+        "securityId": "CUSIP:880770102",
+        "category": "equity",
+        "weight": 3.071464892242,
+        "value": 1487650322.44,
+        "line": 2894
+      },
+      {
+        "name": "Texas Instruments, Inc.",
+        "securityId": "CUSIP:882508104",
+        "category": "equity",
+        "weight": 3.832698142552,
+        "value": 1856350252.28,
+        "line": 2986
+      },
+      {
+        "name": "United Microelectronics Corp.",
+        "securityId": "CUSIP:910873405",
+        "category": "equity",
+        "weight": 0.676783829669,
+        "value": 327797229.58,
+        "line": 3078
+      },
+      {
+        "name": "Credo Technology Group Holding Ltd.",
+        "securityId": "ISIN:KYG254571055",
+        "category": "equity",
+        "weight": 1.624469048345,
+        "value": 786804338.76,
+        "line": 3171
+      },
+      {
+        "name": "Xak Technology Equity Index",
+        "securityId": null,
+        "category": "derivative",
+        "weight": 0.003701240542,
+        "value": 1792679.35,
+        "line": 3264
+      },
+      {
+        "name": "Nova Ltd.",
+        "securityId": "ISIN:IL0010845571",
+        "category": "equity",
+        "weight": 0.000477179989,
+        "value": 231120,
+        "line": 3386
+      },
+      {
+        "name": "Tower Semiconductor Ltd.",
+        "securityId": "ISIN:IL0010823792",
+        "category": "equity",
+        "weight": 1.178724642687,
+        "value": 570910023.81,
+        "line": 3478
+      },
+      {
+        "name": "ASML Holding NV",
+        "securityId": "ISIN:USN070592100",
+        "category": "equity",
+        "weight": 1.459197948674,
+        "value": 706756018.71,
+        "line": 3571
+      },
+      {
+        "name": "NXP Semiconductors NV",
+        "securityId": "ISIN:NL0009538784",
+        "category": "equity",
+        "weight": 2.953327649342,
+        "value": 1430431075.71,
+        "line": 3663
+      }
+    ]
   }
 ];

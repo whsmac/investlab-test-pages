@@ -14,7 +14,7 @@ test('SPY actual complete 504 position values reconcile exactly to the disclosed
  assert.ok(Math.abs(v.tiles.reduce((s,r)=>s+r.weight,0)-v.weight)<1e-10);
  assert.equal(v.tiles.every(r=>r.ticker===null&&r.securityId===null&&r.change===null),true);
  assert.equal(v.breadth,null);assert.equal(v.pointInTimeEligible,false);assert.equal(v.collectionAt,null);
- assert.deepEqual(['SPY','QQQ','DIA','SOXX'].map(id=>secFilingView(id,{now}).tiles.length),[504,101,30,30]);
+ assert.deepEqual(['SPY','QQQ','DIA','SOXX'].map(id=>secFilingView(id,{now}).tiles.length),[504,101,30,31]);
 });
 test('SPY annual report row order, source and NAV mismatch reject incomplete or fabricated holdings',()=>{
  const f=SEC_SPY_ANNUAL_REPORT;
