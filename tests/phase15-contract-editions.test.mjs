@@ -65,3 +65,26 @@ test('official source candidates add navigation only: no numerical range is crea
  assert.ok(CONTRACT_SOURCE_CANDIDATES.every(r=>r.url.startsWith('https://www.trendforce.com/')&&!Object.hasOwn(r,'lower')&&!Object.hasOwn(r,'upper')));
  assert.equal(contractEditionView([]).table.flatMap(r=>r.cells).filter(c=>c.lower!==null).length,0);
 });
+
+test('B133 table and band share selected-edition coverage; missing 11 and structural 1 never imply accepted values',async()=>{
+ const {contractCoverage,contractCoverageLabel}=await import('../src/market/phase15-contracts.mjs');
+ const {projectUpdateLedger}=await import('../src/market/phase15-update-ledger.mjs');
+ const {renderContractArchive}=await import('../src/ui/phase15-contracts-ui.mjs');
+ const {Node,descendants}=await import('./helpers/phase15-dom-fixture.mjs');
+ const empty=contractEditionView([]);
+ assert.deepEqual(contractCoverage(empty.table),{expected:11,connected:0,reported:0,forecast:0,missing:11,unannounced:1});
+ const forecast=cell('ssd_nand','2026-Q1',{forecast:true,estimated:true,publicationKind:'forecast-range'});
+ const mixed=contractEditionView([edition(first,'mixed',[cell('dram','2026-Q1'),forecast])],opts);
+ assert.deepEqual(contractCoverage(mixed.table),{expected:11,connected:2,reported:1,forecast:1,missing:9,unannounced:1});
+ for(const view of [empty,mixed]){
+  const rows=projectUpdateLedger(new Map(),{knownAt,sectionViews:new Map([['contracts_table',view],['contracts_band',view]])});
+  const expected=contractCoverageLabel(contractCoverage(view.table));
+  for(const id of ['contracts_table','contracts_band']){const r=rows.find(x=>x.id===id);assert.ok(r.detail.includes(expected));assert.equal(r.lastSuccessAt,null);}
+ }
+ const before=globalThis.document;globalThis.document={createElement:t=>new Node(t),createElementNS:(_,t)=>new Node(t)};
+ try{const table=new Node('div'),band=new Node('div');renderContractArchive(table,band,null);
+  const expected=contractCoverageLabel(contractCoverage(empty.table));
+  assert.ok(table.textContent.includes(expected));assert.ok(band.textContent.includes(expected));
+  assert.ok(!descendants(band).some(n=>['polygon','polyline','circle'].includes(n.tag)));
+ }finally{globalThis.document=before}
+});

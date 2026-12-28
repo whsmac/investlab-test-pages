@@ -51,3 +51,15 @@ export function bandSegments(table,series){
  return groups;
 }
 
+
+// One selected table only. Forecast range coverage is never an actual settled-price count.
+export function contractCoverage(rows){
+ if(!Array.isArray(rows)||rows.length!==QUARTERS.length||rows.some((r,i)=>r?.quarter!==QUARTERS[i]||!Array.isArray(r.cells)||r.cells.length!==SERIES.length||r.cells.some((c,j)=>c?.series!==SERIES[j]||c.quarter!==r.quarter||c.label!==contractLabel(c.series,c.quarter))))throw Error('계약 범위 좌표 오류');
+ const cells=rows.flatMap(r=>r.cells),reported=cells.filter(c=>Number.isFinite(c.lower)&&Number.isFinite(c.upper)&&c.publicationKind==='reported-range'&&c.forecast===false),forecasts=cells.filter(c=>Number.isFinite(c.lower)&&Number.isFinite(c.upper)&&c.publicationKind==='forecast-range'&&c.forecast===true);
+ const missing=cells.filter(c=>!unavailable(c.series,c.quarter)&&c.lower===null&&c.upper===null),structural=cells.filter(c=>unavailable(c.series,c.quarter)&&c.lower===null&&c.upper===null);
+ if(structural.length!==1||reported.length+forecasts.length+missing.length!==11)throw Error('계약 범위 분류 오류');
+ return {expected:11,connected:reported.length+forecasts.length,reported:reported.length,forecast:forecasts.length,missing:missing.length,unannounced:structural.length};
+}
+export function contractCoverageLabel(coverage){
+ return '원표 범위 연결 '+coverage.connected+'/'+coverage.expected+'칸 (보고 관측 '+coverage.reported+' · 전망 '+coverage.forecast+') · 미확보 '+coverage.missing+' · 설계상 미공표 '+coverage.unannounced+'칸 별도';
+}

@@ -143,6 +143,36 @@ test('verified CDX daily derived history enables segmented charts, not a continu
   assert.equal(periodView(item,item.rows,'1d').change,null);
   // A single individually reported rounded observation alone must not imply daily history.
   const single=await run(id,[b]);assert.notEqual(single.cadence,'일간');assert.equal(single.rows.length,1);
+  const {limitedSourceLabel}=await import('../src/market/phase15-limited-source.mjs');
+  const {projectUpdateLedger}=await import('../src/market/phase15-update-ledger.mjs');
+  const displayed=prepareIndicatorDisplay(item,'3y');
+  assert.match(limitedSourceLabel(displayed),/대안/);
+  const ledger=projectUpdateLedger(new Map([[id,displayed]]),{knownAt:'2026-12-28T00:00:00Z'}).find(r=>r.id===id);
+  assert.equal(ledger.lastSuccessAt,null);assert.equal(ledger.lastPreservationAt,b.k.collectedAt);
   const bad=structuredClone(a);bad.d.payload.rows[0][1]='99';await assert.rejects(run(id,[bad,b]));
+ }
+});
+
+
+test('B133 all eight limited single-report projections distinguish report/estimate and fact preservation from regular acquisition',async()=>{
+ const {CURATED_REPORTS,CURATED_APPROVAL}=await import('../src/market/phase15-curated-report-policy.mjs');
+ const {CURATED_REPORT_RECEIPTS}=await import('../src/market/phase15-curated-report-receipts.mjs');
+ const {limitedSourceLabel}=await import('../src/market/phase15-limited-source.mjs');
+ const {projectUpdateLedger,collectionSummary}=await import('../src/market/phase15-update-ledger.mjs');
+ for(const [id,report] of Object.entries(CURATED_REPORTS).filter(([id])=>!id.startsWith('cdx_'))){
+  const rows=[[report.observation,'12']],sha=createHash('sha256').update(JSON.stringify(rows)).digest('hex');
+  const orig=CURATED_REPORT_RECEIPTS.find(k=>k.id===id),k={...orig,key:'synthetic-'+id,sha,rowsSha:sha};
+  const payload={format:'INVESTLAB_PHASE15_OFFICIAL_GAP_V1',approval:CURATED_APPROVAL,scope:'private-descriptive-only',itemId:id,seriesId:report.series,variant:'primary',sourceProvider:report.provider,sourceUrl:k.url,sourceOrigin:report.original,rightsUrl:report.rights,sourceNotice:report.notice,alternativeDefinition:report.alternativeDefinition,unit:report.unit,frequency:'irregular',curatedReport:true,estimated:true,modelEligible:false,historicalPointInTimeEligible:false,sourcePublishedOn:report.published,publishedAt:null,verifiedAvailableAt:null,reportReviewMode:report.reviewMode,reportReviewBasis:report.reviewBasis,rightsCheckedOn:report.rightsCheckedOn,retrievedOn:k.retrievedOn,collectedAt:k.collectedAt,releaseId:k.releaseId,sourceHashKind:k.hashKind,version:sha,normalizedRowsSha256:sha,sourceSha256:sha,supersedes:[],rowFields:['observationDate','rawValue'],rows};
+  const item=prepareIndicatorDisplay(await run(id,[{k,d:{document_key:k.key,user_id:ownerId,module:'research_reference',revision:1,payload}}],{today:new Date('2026-12-28')}),'3y');
+  const label=limitedSourceLabel(item);assert.ok(label);assert.equal(label.includes('추정'),['hbm_price','gpu_price','sp500_forward_pe'].includes(id));
+  assert.equal(item.lastSuccessAt,null);assert.equal(item.lastPreservationAt,k.collectedAt);
+  assert.equal(item.sourcePublishedOn,report.published);assert.equal(item.lastAsOf,report.observation);
+  const view=projectUpdateLedger(new Map([[id,item]]),{knownAt:'2026-12-28T00:00:00Z'}).find(r=>r.id===id);
+  assert.equal(view.lastSuccessAt,null);assert.equal(view.lastPreservationAt,k.collectedAt);
+  assert.match(collectionSummary(view),/정기 수집 성공 미확인.*마지막 사실\/보도 보관/);
+  const prior=projectUpdateLedger(new Map([[id,item]]),{knownAt:'2026-12-26T00:00:00Z'}).find(r=>r.id===id);
+  assert.equal(prior.lastPreservationAt,null);assert.equal(prior.asOf,null);assert.equal(prior.version,null);
+  assert.equal(limitedSourceLabel({...item}),null);
+  assert.equal(projectUpdateLedger(new Map([[id,{...item}]]),{knownAt:'2026-12-28T00:00:00Z'}).find(r=>r.id===id).lastPreservationAt,null);
  }
 });

@@ -1,3 +1,5 @@
+import {inheritCuratedEvidence} from './phase15-limited-source.mjs';
+import {inheritTrackerFact} from './phase15-tracker-facts.mjs';
 import {TRACKER_FACT_RECEIPTS} from './phase15-tracker-fact-receipts.mjs';
 import {CURATED_REPORT_RECEIPTS} from './phase15-curated-report-receipts.mjs';
 // Read-only projection of exact, already stored, owner-scoped research_reference documents.
@@ -107,7 +109,7 @@ export async function readOfficialReceiptArchive(client,id,{ownerId,today,isCurr
   return item;
  }catch{
   check(isCurrent());const fallback=item||base;check(fallback);
-  return {...fallback,status:'부분 자료',detail:fallback.detail+' · 추가 보관판 미복원 '+(allKeys.length-verified.length)+'/'+allKeys.length+' · 마지막 검증된 복원본(최신 확인 아님)',archiveCoverage:{...fallback.archiveCoverage,complete:false,officialExpected:allKeys.length,officialRestored:verified.length}};
+  return inheritCuratedEvidence(fallback,inheritTrackerFact(fallback,{...fallback,status:'부분 자료',detail:fallback.detail+' · 추가 보관판 미복원 '+(allKeys.length-verified.length)+'/'+allKeys.length+' · 마지막 검증된 복원본(최신 확인 아님)',archiveCoverage:{...fallback.archiveCoverage,complete:false,officialExpected:allKeys.length,officialRestored:verified.length}}));
  }
 }
 // Only the fixed 12 identities, no broad document scan. Each indicator failure is isolated;
@@ -136,3 +138,4 @@ export async function readPrivateArchive(client,{isCurrent=()=>true,consent=fals
  const after=await client.auth.getUser();check(!after.error&&validUser(after.data?.user)&&after.data.user.id===owner&&isCurrent());
  return {items,failed,partial:[...items].filter(([,item])=>item.archiveCoverage?.complete===false).map(([id])=>id)};
 }
+

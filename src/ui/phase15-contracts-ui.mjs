@@ -2,7 +2,7 @@ import {CONTRACT_SOURCE_CANDIDATES,CONTRACT_SOURCE_TERMS,CONTRACT_SOURCE_CONTEXT
 import {reportLabel} from '../market/phase15-report-provenance.mjs';
 import {editionSelect} from './phase15-edition-select-ui.mjs';
 import {contractEditionView} from '../market/phase15-contract-editions.mjs';
-import {contractTable,bandSegments,SERIES,QUARTERS} from '../market/phase15-contracts.mjs';
+import {contractTable,bandSegments,SERIES,QUARTERS,contractCoverage,contractCoverageLabel} from '../market/phase15-contracts.mjs';
 const el=(tag,cls,t)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(t!==undefined)n.textContent=t;return n;};
 const num=n=>n.toLocaleString('ko-KR',{maximumFractionDigits:2});
 export function renderContractTable(target,rows){
@@ -21,7 +21,7 @@ export function renderContractTable(target,rows){
    }
    line.append(cell);
   }body.append(line);
- }table.append(body);scroll.append(table);target.replaceChildren(scroll);
+ }table.append(body);scroll.append(table);target.replaceChildren(scroll,el('p','muted',contractCoverageLabel(contractCoverage(rows))));
 }
 export function renderContractBand(target,rows){
  const ns='http://www.w3.org/2000/svg',W=640,H=264,L=48,R=12,T=25,B=50;
@@ -58,7 +58,7 @@ export function renderContractBand(target,rows){
   }
  }
  if(!data.length)add('text',{x:(W+L-R)/2,y:zeroY-12,'text-anchor':'middle',fill:'#c5d5ee','font-size':13},'원문 수치 미확보 · 밴드 표시 대기');
- target.replaceChildren(svg,el('p','muted','DRAM (청록) · SSD/NAND (황색) · 2026 Q4 DRAM 대상 전환, 2026 Q2 SSD→NAND 대상 전환 · 2027 전망 · 0% 기준선.'));
+ target.replaceChildren(svg,el('p','muted',contractCoverageLabel(contractCoverage(rows))),el('p','muted','DRAM (청록) · SSD/NAND (황색) · 2026 Q4 DRAM 대상 전환, 2026 Q2 SSD→NAND 대상 전환 · 2027 전망 · 0% 기준선.'));
 }
 export function mountContractSection(tableTarget,bandTarget,records=[]){
  const table=contractTable(records);

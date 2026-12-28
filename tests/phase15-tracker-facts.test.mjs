@@ -6,7 +6,8 @@ import {TRACKER_FACT_RECEIPTS} from '../src/market/phase15-tracker-fact-receipts
 import {projectTrackerFact,isVerifiedTrackerFact} from '../src/market/phase15-tracker-facts.mjs';
 import {prepareIndicatorDisplay} from '../src/market/phase15-presentation.mjs';
 import {periodView} from '../src/market/phase15-model.mjs';
-import {projectUpdateLedger} from '../src/market/phase15-update-ledger.mjs';
+import {limitedSourceLabel} from '../src/market/phase15-limited-source.mjs';
+import {projectUpdateLedger,collectionSummary} from '../src/market/phase15-update-ledger.mjs';
 import {readOfficialReceiptArchive} from '../src/market/phase15-private-archive.mjs';
 const collectedAt='2026-12-27T23:00:00.000Z',retrievedOn='2026-12-28',today=new Date('2026-12-28T00:00:00Z');
 function fixture(id){
@@ -24,6 +25,13 @@ test('7 individually stored packet identities, typed private projection, no fabr
   assert.equal(periodView(shown,shown.rows,'1m').change,null);
   const r=projectUpdateLedger(new Map([[id,shown]]),{knownAt:today.toISOString()}).find(r=>r.id===id);
   assert.match(r.collectionStatus,/보도 사실 보관/);
+  assert.ok(limitedSourceLabel(shown));assert.equal(r.lastSuccessAt,null);assert.equal(r.lastPreservationAt,collectedAt);
+  assert.match(collectionSummary(r),/정기 수집 성공 미확인.*마지막 사실\/보도 보관/);
+  assert.equal(limitedSourceLabel({...shown}),null);
+  const prior=projectUpdateLedger(new Map([[id,shown]]),{knownAt:'2026-12-27T22:00:00Z'}).find(x=>x.id===id);
+  assert.equal(prior.lastPreservationAt,null);assert.equal(prior.asOf,null);assert.equal(prior.version,null);
+  if(id==='algo_buying'||id.endsWith('growth_margin'))assert.match(limitedSourceLabel(shown),/전망/);
+
   if(id==='vix')assert.deepEqual(shown.references.map(x=>x.value),[20,30]);
   if(id==='nasdaq100_growth_margin'){assert.equal(shown.lastAsOf,null);assert.equal(shown.reportedFields.at(-1).value,null);}
  }
@@ -42,3 +50,4 @@ test('same existing private archive exact-key reader restores the new route only
  const item=await readOfficialReceiptArchive(client,'algo_buying',{ownerId:'owner',today,manifest:[receipt]});
  assert.equal(reads,1);assert.ok(isVerifiedTrackerFact(item));assert.equal(item.rows.length,0);assert.equal(item.reportedFields.length,3);
 });
+

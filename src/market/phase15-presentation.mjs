@@ -1,3 +1,4 @@
+import {inheritCuratedEvidence} from './phase15-limited-source.mjs';
 import {isVerifiedTrackerFact,inheritTrackerFact} from './phase15-tracker-facts.mjs';
 import {VIX_HOLD_DETAIL} from './phase15-vix-policy.mjs';
 // Read-only derived display from the canonical input. Never persist a second series or infer a metric basis.
@@ -67,5 +68,6 @@ export function prepareIndicatorDisplay(raw,period){
   notes.push(f?'선택 기간 누적 '+n(f.total)+' '+f.unit+' · '+f.start+'~'+f.end+(f.estimated?' · 추정 포함':'')+' · 부호 전환 '+(f.crossings.length?f.crossings.join(', '):'없음'):'수급 누적·부호 전환: '+v.status);
  }
 
- return inheritTrackerFact(raw,{...item,references,referenceHistory:settings.history,analysisNotes:notes});
+ return inheritCuratedEvidence(raw,inheritTrackerFact(raw,{...item,references,referenceHistory:settings.history,analysisNotes:notes}));
 }
+

@@ -1,3 +1,4 @@
+import {limitedSourceLabel} from '../market/phase15-limited-source.mjs';
 import {isVerifiedTrackerFact} from '../market/phase15-tracker-facts.mjs';
 import {dailyReviewHistory} from '../market/phase15-daily-review.mjs';
 import {collectionPlan} from '../market/phase15-recurring-policy.mjs';
@@ -15,7 +16,7 @@ import {renderM2History} from './phase15-m2-history-ui.mjs';
 import {renderWatchlistRead} from './phase15-watchlist-read-ui.mjs';
 import {existingM2Client,AUTH_STORAGE,CONFIG_STORAGE} from '../market/phase15-private-m2.mjs';
 import {readPrivateArchive,ALL_PRIVATE_IDS} from '../market/phase15-private-archive.mjs';
-import {projectUpdateLedger,filterUpdateLedger,UPDATE_FILTERS,itemUpdateSummary} from '../market/phase15-update-ledger.mjs';
+import {projectUpdateLedger,filterUpdateLedger,UPDATE_FILTERS,itemUpdateSummary,collectionSummary} from '../market/phase15-update-ledger.mjs';
 import {prepareIndicatorDisplay} from '../market/phase15-presentation.mjs';
 import {indicatorInterpretation,SECTION_GUIDANCE} from '../market/phase15-interpretation.mjs';
 import {renderScalarRevisions} from './phase15-scalar-revision-ui.mjs';
@@ -68,13 +69,13 @@ const scalarRevisionSelection=new Map();
 function indicatorCard(item,expanded=new Set()){
  const view=periodView(item,item.rows,period),card=el('article','indicator-card');
  card.dataset.indicatorId=item.id;card.id='indicator-'+item.id;
- const fact=isVerifiedTrackerFact(item);
+ const fact=isVerifiedTrackerFact(item),limited=limitedSourceLabel(item);
  const header=el('header'),name=el('strong','',item.label),value=el('div','latest',fact?item.reportedFields.map(f=>f.label+' '+(f.value===null?'미확인':num(f.value)+' '+f.unit)).join(' · '):isStructured(item)?structuredValue(item,view.latest):view.latest?num(view.latest.value)+' '+item.unit:'—');
  if(fact&&item.reportedFields.length>1){value.textContent='';for(const f of item.reportedFields)value.append(el('div','',f.label+' '+(f.value===null?'미확인':num(f.value)+' '+f.unit)));}
  header.append(name,value);card.append(header);
  card.append(el('p','muted',statusLabel(item)));
  const update=el('p','muted');update.id='phase15-update-'+item.id;card.append(update);
- if(fact)card.append(el('p','warning','개별 전달/보도 사실'+(item.reportTarget?' · 대상 '+item.reportTarget:'')+' · 기준일 '+(item.lastAsOf||'미확인')+' · 실제 정기 시계열 아님'));
+ if(limited)card.append(el('p','warning',limited+(item.reportTarget?' · 대상 '+item.reportTarget:'')+' · 기준일 '+(item.lastAsOf||'미확인')+' · 원천 발표일 '+(item.sourcePublishedOn||'미확인')+' · 공식 원표/정기 시계열 별도'));
  if(item.alternativeDefinition)card.append(el('p','warning',(item.curatedReport?'보도·추정 대안 지표 · ':'공식 대안 지표 · ')+item.alternativeDefinition+' · 원본 패리티 미판정'));
  if(item.collectionHold)card.append(el('p','warning',item.collectionHold.state+' · '+item.collectionHold.reason));
  else {const plan=collectionPlan(item.id);card.append(el('p','muted',(plan.state==='recurring'?'정기 수집 대상 · '+plan.cadence: '기존 수집 경로 재사용')));}
@@ -86,7 +87,7 @@ function indicatorCard(item,expanded=new Set()){
  card.append(source(item,view.latest));
  const sourceDetails=holdSourceDetails(item,expanded);if(sourceDetails)card.append(sourceDetails);
  if(view.change?.percent!==undefined&&view.change.percent!==null)card.append(el('p','muted','기간 변화율 '+num(view.change.percent)+'%'));
- if(item.estimated===true)card.append(el('p','warning',fact?'전달·보도·추정값 (공식 원표 아님)':'추정치 포함'));
+ if(item.estimated===true&&!limited)card.append(el('p','warning','추정치 포함'));
  if(item.status!=='정상'||item.private)card.append(el('p','warning',item.detail));
  if(partialArchive&&item.archiveCoverage.missing?.length)card.append(el('p','muted','미복원 보관 범위: '+item.archiveCoverage.missing.map(r=>r.releaseDate?'발표 '+r.releaseDate:r.start+' ~ '+r.end).join(' / ')));
  if(item.sourceNotice){card.append(el('p','muted',item.sourceNotice+' (원천 조회 '+(item.sourceRetrievedOn||'미확인')+')'));if(item.sourceNoticeLink){const rights=el('a','muted','원천/이용조건 확인 근거');rights.href=item.sourceNoticeLink;rights.target='_blank';rights.rel='noopener noreferrer';card.append(rights);}}
@@ -122,7 +123,7 @@ function indicatorCard(item,expanded=new Set()){
   details.append(el('p','muted','월간 공표 자료 · 4·13·52주 변화 산출 불가 (주간 수치 추정 금지). 월 단위 보조 비교:'));
   for(const w of monthlyBalanceWindows(item,item.rows))details.append(el('p','muted',w.months+'개월: '+(w.amount===null?'연속 기준 관측 부족':num(w.amount)+' '+item.unit+' · '+(w.percent===null?'변화율 미확인':num(w.percent)+'%')+' · '+w.baseline+' → '+w.asOf)));
  }
- details.append(el('p','muted','수집시각 '+(item.collectedAt||'미확인')+' · 마지막 성공시각 '+(item.lastSuccessAt||'미확인')+' · 판본 '+(item.version||'미확인')));
+ details.append(el('p','muted',(limited?'선택판 보관시각 '+(item.collectedAt||'미확인')+' · 마지막 사실/보도 보관 '+(item.lastPreservationAt||'미확인')+' · 정기 수집 성공 미확인':'수집시각 '+(item.collectedAt||'미확인')+' · 마지막 성공시각 '+(item.lastSuccessAt||'미확인'))+' · 판본 '+(item.version||'미확인')));
  if(item.sourceReportGeneratedOn)details.append(el('p','muted','기존 파일 생성 기준일 '+item.sourceReportGeneratedOn+' · 실제 수집/게시시각 미확인'));
  if(item.sourcePublishedOn)details.append(el('p','muted',(item.private?'마지막 보관 발표일 ':item.binding.route==='existing-fomc-samples'?'마지막 선별 발표일 ':'원천 발표일 ')+item.sourcePublishedOn));
  card.append(details);
@@ -135,9 +136,9 @@ function indicatorCard(item,expanded=new Set()){
 const CORE=['sp500','nasdaq100','us10y','vix','hy_spread','m2'];
 function renderCore(items){
  const root=$('phase15Core');root.replaceChildren();
- for(const id of CORE){const item=items.get(id),view=periodView(item,item.rows,period);
+ for(const id of CORE){const item=items.get(id),view=periodView(item,item.rows,period),limited=limitedSourceLabel(item);
   const a=el('a','phase15-core-card');a.href='#indicator-'+item.id;
-  a.append(el('strong','',item.label),el('span','latest',view.latest?num(view.latest.value)+' '+item.unit:'—'),el('span','muted',(item.archiveCoverage?.complete===false?'복원 기준 · ':'')+fmtChange(view.change,item)+' · '+item.status+(item.private?' · 본인 자료':'')));root.append(a);}
+  a.append(el('strong','',item.label),el('span','latest',view.latest?num(view.latest.value)+' '+item.unit:'—'),el('span','muted',(item.archiveCoverage?.complete===false?'복원 기준 · ':'')+fmtChange(view.change,item)+' · '+item.status+(item.private?' · 본인 자료':'')+(limited?' · '+limited+' · 기준일 '+(item.lastAsOf||'미확인'):'')));root.append(a);}
 }
 function renderIndicators(items){
  const root=$('indicatorGrid');
@@ -207,7 +208,7 @@ function drawUpdateList(){
   const title=el(row.id==='update_status'?'strong':'a','',row.label);
   if(row.id!=='update_status')title.href='#'+(row.category==='indicator'?'indicator-':'')+row.id;
   li.append(title,el('div','',row.readStatus+' · '+(row.asOf?'기준일 '+row.asOf:'기준일 미확인')+' · '+row.detail),
-   el('div','muted',row.collectionStatus+' · 마지막 성공 '+(row.lastSuccessAt||'미확인')+' · 수집시각 '+(row.collectedAt||'미확인')+' · 판본 '+(row.version||'미확인')));
+   el('div','muted',collectionSummary(row,{list:true})+' · 판본 '+(row.version||'미확인')));
   if(row.category==='indicator'&&row.id!=='gold'){
    const d=row.dailyReview;
    const meta=el('div','muted',d?'일일 점검 '+d.checkedOn+' · '+dailyModeLabels[d.mode]+' · '+d.label+(d.observedOn?' · 관측 '+d.observedOn:''):dailyHistoryInvalid?'일일 점검 판본 검증 실패':'일일 점검 실행 근거 미확인');

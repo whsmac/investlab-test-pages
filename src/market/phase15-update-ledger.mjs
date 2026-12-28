@@ -1,4 +1,5 @@
-import {isVerifiedTrackerFact} from './phase15-tracker-facts.mjs';
+import {contractCoverage,contractCoverageLabel} from './phase15-contracts.mjs';
+import {limitedSourceLabel} from './phase15-limited-source.mjs';
 import {VIX_HOLD_REASON} from './phase15-vix-policy.mjs';
 import {dailyReviewView,DAILY_ATTENTION_OUTCOMES} from './phase15-daily-review.mjs';
 import {boardBriefCollectionView} from './phase15-board-briefing-status.mjs';
@@ -28,17 +29,23 @@ function collectionFields(base,{events,routes,knownAt}){
  if(!view.latest)return base;
  return {...base,collectionStatus:statusNames[view.latest.status],lastSuccessAt:view.lastSuccessAt,lastEventAt:view.latest.at,reasonCode:safeCollectionReason(view.latest.status,view.latest.reasonCode)};
 }
-const collectionDefaults={collectionStatus:noEvent,lastSuccessAt:null,lastEventAt:null,reasonCode:null};
+const collectionDefaults={collectionStatus:noEvent,lastSuccessAt:null,lastPreservationAt:null,lastEventAt:null,reasonCode:null};
 const atOrBefore=(s,at)=>utc(s)&&Date.parse(s)<=Date.parse(at)?s:null;
 function statusFor(def,item,options){
  const {knownAt}=options,hold=officialHold(def.id);
  const precision=item?.datePrecision==='month'?'month':'day',asOf=precision==='month'&&month(item?.lastAsOf)||precision==='day'&&validDay(item?.lastAsOf)?item.lastAsOf:null;
  const future=!!asOf&&asOf>knownAt.slice(0,precision==='month'?7:10);
  const base={id:def.id,label:def.label,category:'indicator',readStatus:item?.status||'미연결',detail:item?.detail||'자료 확인 대기',asOf,version:label(item?.version),collectedAt:atOrBefore(item?.collectedAt,knownAt),sourcePublishedOn:validDay(item?.sourcePublishedOn)&&item.sourcePublishedOn<=knownAt.slice(0,10)?item.sourcePublishedOn:null,collectionPlan:collectionPlan(def.id),sourceReportGeneratedOn:!!asOf&&['market-trends','market-indices'].includes(item?.binding?.route)&&validDay(item?.sourceReportGeneratedOn)&&item.sourceReportGeneratedOn>=asOf&&item.sourceReportGeneratedOn<=knownAt.slice(0,10)?item.sourceReportGeneratedOn:null,hold,...collectionDefaults};
+ const limited=limitedSourceLabel(item);
+ if(limited){
+  // One-time fact/report storage is not evidence of a regular source collection.
+  const preserved=atOrBefore(item.lastPreservationAt,knownAt);
+  if(!future&&atOrBefore(item.collectedAt,knownAt)&&preserved)return {...base,collectionStatus:limited+' · 개별 전달/보도 사실 보관 · 정기 수집 보류',lastPreservationAt:preserved};
+  return {...base,readStatus:'보류',detail:'조회 기준 내 개별 보관 확인 불가',asOf:null,version:null,collectedAt:null,sourcePublishedOn:null,sourceReportGeneratedOn:null};
+ }
  if(future&&!restricted(def.id))return collectionFields({...base,readStatus:'보류',detail:'조회 기준 이후 관측일 · 판본 표시 보류',asOf:null,version:null,collectedAt:null,sourcePublishedOn:null,sourceReportGeneratedOn:null},options);
- if(isVerifiedTrackerFact(item)&&atOrBefore(item.collectedAt,knownAt))return {...base,collectionStatus:'개별 전달/보도 사실 보관 · 정기 시계열 별도',lastSuccessAt:atOrBefore(item.lastSuccessAt,knownAt)};
  if(restricted(def.id))return {...base,readStatus:'보류',detail:def.id==='vix'?VIX_HOLD_REASON:'개인·비상업·오프라인 연구 한정',asOf:null,version:null,collectedAt:null,sourcePublishedOn:null,sourceReportGeneratedOn:null,collectionStatus:def.id==='vix'?'이용조건 보류':'온라인 수집 제외'};
- if(hold)return item?.private&&item?.estimated&&item.rows?.length?{...base,collectionStatus:'개별 보도값 보관 · 자동수집 보류',lastSuccessAt:atOrBefore(item.lastSuccessAt,knownAt)}:base; // A blocked route cannot be promoted by stray events.
+ if(hold)return base; // A blocked route cannot be promoted by stray events.
  // Actual committed per-series receipt/event metadata is distinct from private value access.
  const current=recurringStatusView(def.id,{knownAt,privateSuccessAt:item?.private?item.lastSuccessAt:null});
  if(current)return {...base,collectionStatus:current.collectionStatus,lastSuccessAt:current.lastSuccessAt,lastEventAt:current.lastEventAt,reasonCode:current.reasonCode,collectionCheckedOn:current.checkedOn,detail:base.detail+(current.detail?' · '+current.detail:'')};
@@ -87,8 +94,11 @@ function sectionMetadata(id,view,knownAt){
  }
  else if(['market_summary','fed_briefing','inventory','glossary'].includes(id)&&view.status==='보존 원문 조회'&&view.edition?.sectionId===id){
   row=view.edition;status='보존 원문 조회';detail='보존 원문/판본 조회 · 최신성 및 트래커 대조 별도';
- }else if(['contracts_table','contracts_band'].includes(id)&&view.status==='보존 원본 조회'&&view.edition){
-  row=view.edition;status='부분 구현';detail='동일 보존 원표 판본 · 미발표/누락 칸과 트래커 대조 별도';
+ }else if(['contracts_table','contracts_band'].includes(id)){
+  let coverage;try{coverage=contractCoverageLabel(contractCoverage(view.table));}catch{return null;}
+  if(view.status==='보류'&&!view.edition)return {readStatus:'부분 구현',detail:'원표 미확보 · '+coverage+' · 트래커 대조 별도'};
+  if(view.status!=='보존 원본 조회'||!view.edition)return null;
+  row=view.edition;status='부분 구현';detail='동일 보존 원표 판본 · '+coverage+' · 트래커 대조 별도';
  }else if(id.startsWith('heatmap_')&&view.status==='SEC 공시 구성 조회'&&view.tiles?.length){
   const verifiedUntimed=id==='heatmap_dia'&&view.acceptedAt===null&&view.indexUrl===null&&view.version===DIA_ANNUAL.accession&&view.sourceUrl===DIA_ANNUAL.sourceUrl&&view.date===DIA_ANNUAL.date&&view.checkedOn==='2026-12-28'&&view.tiles.length===30&&view.pointInTimeEligible===false;
   if(!validDay(view.date)||!validDay(view.checkedOn)||view.checkedOn>knownAt.slice(0,10)||view.date>view.checkedOn||(!verifiedUntimed&&(!atOrBefore(view.acceptedAt,knownAt)||view.date>view.acceptedAt.slice(0,10)))||!label(view.version))return null;
@@ -133,6 +143,11 @@ export function filterUpdateLedger(rows,{filter='all',query=''}={}){
 
 // The same canonical ledger row drives cards and the full list. Do not promote an
 // earlier storage receipt, a calendar date, or a daily check into today's success.
+export function collectionSummary(row,{list=false}={}){
+ const last=row.lastSuccessAt||'미확인',stored=row.collectedAt||'미확인';
+ if(row.lastPreservationAt)return row.collectionStatus+' · 정기 수집 성공 '+last+' · 마지막 사실/보도 보관 '+row.lastPreservationAt+' · 선택판 보관시각 '+stored;
+ return row.collectionStatus+' · '+(list?'마지막 성공 ':'이전 성공 ')+last+' · '+(list?'수집시각 ':'보관 수집시각 ')+stored;
+}
 export function itemUpdateSummary(row,{dailyStale=false,dailyInvalid=false}={}){
  if(!row)return null;
  const daily=row.dailyReview;
@@ -142,7 +157,7 @@ export function itemUpdateSummary(row,{dailyStale=false,dailyInvalid=false}={}){
   :row.collectionCheckedOn?'원천 점검 '+row.collectionCheckedOn:'별도 일일 점검 근거 미확인';
  return {
   read:row.readStatus+' · 관측/자료 기준일 '+(row.asOf||'미확인')+' · 원천 발표일 '+(row.sourcePublishedOn||'미확인'),
-  collection:row.collectionStatus+' · 이전 성공 '+(row.lastSuccessAt||'미확인')+' · 보관 수집시각 '+(row.collectedAt||'미확인')+(row.savedAt?' · 본인 원장 저장시각 '+row.savedAt:''),
+  collection:collectionSummary(row)+(row.savedAt?' · 본인 원장 저장시각 '+row.savedAt:''),
   check
  };
 }
