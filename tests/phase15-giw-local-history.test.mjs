@@ -36,7 +36,7 @@ test('B171 raw GIW rows are compared only against exact same report coordinate, 
  result=compareLocalHistory([{...base,values:[100.12]}],[c]);assert.equal(result.groups[0].counts.different,1);assert.equal(result.merged,false);
 });
 
-import {verifyGiwNextOverlap,giwLatestCandidateDay} from '../src/market/phase15-giw-local-history.mjs';
+import {verifyGiwNextOverlap,giwLatestCandidateDay,parseGiwNextHistorySheet} from '../src/market/phase15-giw-local-history.mjs';
 import {inspectGiwZip,readGiwNextSheet} from '../src/market/phase15-giw-next-zip.mjs';
 const syntheticBase=()=>Array.from({length:45},(_,i)=>({date:new Date(Date.UTC(2026,9,1+i)).toISOString().slice(0,10),value:100+i/17})).filter(x=>![0,6].includes(new Date(x.date).getUTCDay()));
 test('B180 candidate requires full raw overlap including last old date, 20 common days and newer observations',()=>{
@@ -63,5 +63,34 @@ test('B180 separate candidate UI does not promote source, preserves base and sep
   const rows=parseGiwHistorySheet(fixture(),'nasdaq',day),view=periodView(byId.get('nasdaq'),rows,'1d');
   const root=renderGiwLocalHistory('nasdaq',{view:()=>({status:'ready',message:'base',summary:{periods:1},readAt:'base',view,newer:{status:'ready',message:'원천 미대조',overlap:{common:20,first:'2026-11-01',last:'2026-12-23',newRows:1},view,readAt:'candidate'}})},'1d');
   assert.match(root.textContent,/신규 1행/);assert.match(root.textContent,/원천 미대조/);assert.match(root.textContent,/새 판본만 해제/);assert.equal(descendants(root).filter(n=>n.tag==='input').length,2);assert.equal(descendants(root).filter(n=>n.tag==='svg').length,2);
+ }finally{globalThis.document=old;}
+});
+const pendingFixture=(date='2026-12-28',prices=[0,0,0,0])=>'<worksheet><sheetData>'+row(1,cells(1,[0,1,2,3,4],true))+row(2,cells(2,[serial(date),...prices]))+row(3,cells(3,[serial('2026-12-24'),101.123456789,1,105,99]))+row(4,cells(4,[serial('2026-12-23'),100.123456789,1,110,90]))+row(5,['A','B','C','D','E'].map((c,i)=>'<c r="'+c+'5" s="'+(i?2:1)+'"/>').join(''))+'</sheetData></worksheet>';
+test('B185 newest complete zero EOD row is pending, never a price; strict original and all malformed variants fail closed',()=>{
+ for(const id of ['nasdaq','sox']){
+  const p=parseGiwNextHistorySheet(pendingFixture(),id,day);
+  assert.equal(p.pendingDate,'2026-12-28');assert.deepEqual(p.rows,parseGiwHistorySheet(fixture(),id,day));
+  assert.throws(()=>parseGiwHistorySheet(pendingFixture(),id,day));
+  for(const bad of [pendingFixture('2026-12-28',[0,1,0,0]),pendingFixture('2026-12-26'),pendingFixture('2026-12-30'),pendingFixture('2026-12-24'),pendingFixture().replace('101.123456789','0'),pendingFixture().replace(cells(3,[serial('2026-12-24'),101.123456789,1,105,99]),cells(3,[serial('2026-12-24'),0,0,0,0]))])assert.throws(()=>parseGiwNextHistorySheet(bad,id,day));
+  assert.throws(()=>parseGiwNextHistorySheet(pendingFixture(),id,'2026-12-27'));
+  assert.equal(parseGiwNextHistorySheet(fixture(),id,day).pendingDate,null);
+ }
+});
+test('B185 identical history can report pending without new values, but no mismatch or short overlap is waived',()=>{
+ const base=syntheticBase();
+ assert.equal(verifyGiwNextOverlap(base,base,{allowNoNew:true}).newRows,0);
+ assert.equal(verifyGiwNextOverlap(base,base,{allowNoNew:true}).common,base.length);
+ assert.throws(()=>verifyGiwNextOverlap(base,base));
+ for(const bad of [base.slice(-19),base.slice(0,-1),base.map((x,i)=>i===4?{...x,value:x.value+0.01}:x)])assert.throws(()=>verifyGiwNextOverlap(base,bad,{allowNoNew:true}));
+});
+test('B185 pending UI shows missing date and keeps base chart, never plots a zero or marks update success',()=>{
+ const old=globalThis.document;globalThis.document={createElement:t=>new Node(t),createElementNS:(_,t)=>new Node(t)};
+ try{
+  for(const id of ['nasdaq','sox']){
+   const view=periodView(byId.get(id),parseGiwHistorySheet(fixture(),id,day),'1d');
+   const root=renderGiwLocalHistory(id,{view:()=>({status:'ready',message:'base',summary:{periods:1,last:'2026-12-24'},readAt:'base',view,newer:{status:'pending',message:'확정 종가 미확보',overlap:{common:759,newRows:0},pendingDate:'2026-12-28',readAt:'candidate',view:null}})},'1d');
+   assert.match(root.textContent,/미확정 파일 날짜 2026-12-28/);assert.match(root.textContent,/신규 유효 관측 0행/);assert.match(root.textContent,/기존 원본 종료 2026-12-24/);assert.match(root.textContent,/갱신 성공 아님/);
+   assert.equal(descendants(root).filter(n=>n.tag==='svg').length,1);
+  }
  }finally{globalThis.document=old;}
 });

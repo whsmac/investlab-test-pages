@@ -253,3 +253,10 @@ test('B166 post-quarter direction and local report preparation never promote con
  assert.equal(p.summary.b166ReportCompare.numericEligibleRows,5);assert.equal(p.summary.b166ReportCompare.withheldRows,10);assert.equal(p.summary.b166ReportCompare.actualTrackerCompared,0);
  assert.equal(p.summary.contractsMissing,11);assert.equal(p.summary.historyWebMissing,15);assert.equal(p.summary.preBlockedSlots,41);assert.equal(p.matrix.length,354);assert.equal(p.summary.formalAccepted,0);
 });
+test('B185 live-source file inspection does not overwrite the B125 user-held VIX evidence or formal acceptance',()=>{
+ const p=priorityBatch(plan()),v=p.summary.b185VixSourceAudit,g=p.summary.b185GiwPending;
+ assert.equal(v.matchingCloses,9345);assert.equal(v.commonThrough,'2026-12-24');assert.equal(v.additionalMatchingDatesVsB125,12);assert.equal(v.rawRetained,false);
+ assert.equal(p.history.find(h=>h.id==='vix').offlineProof.commonThrough,'2026-12-08');
+ assert.equal(g.pendingDate,'2026-12-28');assert.equal(g.newValidRows,0);assert.equal(g.matchingOverlapRows,1518);assert.equal(g.rawRetained,false);
+ assert.equal(p.matrix.length,354);assert.equal(p.summary.preBlockedSlots,41);assert.equal(p.summary.formalAccepted,0);
+});

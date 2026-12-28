@@ -20,7 +20,9 @@ export function renderGiwLocalHistory(id,reader,period){
  if(s.status==='ready'&&s.newer){
   const n=s.newer,label=el('label','','새 '+r.symbol+' EOD 개인 XLSX (별도 참고) '),file=el('input');file.type='file';file.accept=input.accept;file.id='phase15-giw-next-'+id;label.htmlFor=file.id;label.append(file);
   const add=el('button','','새 판본 열기'),remove=el('button','','새 판본만 해제');add.type=remove.type='button';add.disabled=n.status==='loading';remove.disabled=n.status==='idle';add.onclick=()=>void reader.openNext(file.files?.[0]);remove.onclick=()=>reader.clearNext();
-  root.append(el('p','muted','기존 원본과 공통 20거래일 이상 원시 종가·날짜 전부 일치하고 이후 관측이 있을 때만 별도 표시합니다. 원천/발표시각 확인 전에는 기존 판본이나 정식 비교를 대체하지 않습니다.'),label,add,remove,el('p',n.status==='error'?'warning':'muted',n.message));
+  root.append(el('p','muted','기존 원본과 공통 20거래일 이상 원시 종가·날짜 전부 일치하고 이후 유효 관측이 있을 때만 별도 그래프를 표시합니다. 최신 날짜 모든 수치가 0인 행은 확정 종가 미확보로 표시하며 수치로 사용하지 않습니다. 원천/발표시각 확인 전에는 기존 판본이나 정식 비교를 대체하지 않습니다.'),label,add,remove,el('p',['error','pending'].includes(n.status)?'warning':'muted',n.message));
+  if(n.pendingDate)root.append(el('p','warning','미확정 파일 날짜 '+n.pendingDate+' · 가격 관측 제외 · 원천 공표·갱신 성공 아님 · 장치 읽기 '+n.readAt));
+  if(n.status==='pending'&&n.overlap)root.append(el('p','muted','공통 '+n.overlap.common+'일 일치 · 신규 유효 관측 0행 · 기존 원본 종료 '+s.summary.last));
   if(n.status==='ready')root.append(el('p','muted','공통 '+n.overlap.common+'일 ('+n.overlap.first+'~'+n.overlap.last+') · 신규 '+n.overlap.newRows+'행 · 파일 관측 종료 '+n.view.latest?.date+' · 장치 읽기 '+n.readAt),renderScalarChart({...byId.get(id),label:r.symbol+' · 선택 새 판본 (원천 미대조)',binding:{}},n.view));
  }
  root.append(el('p','warning','개인 비상업 원본 열람만 · 확정 원본은 고정 SHA 판본만 읽음 · 신규 선택 파일 별도 참고 · 원천 정밀도 보존, 장중·다른 원천 병합/현재값 대체·서버 저장/전송·수용 없음.'));

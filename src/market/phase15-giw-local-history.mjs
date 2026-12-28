@@ -20,24 +20,30 @@ const rowRe=/<row r="(\d+)">([\s\S]*?)<\/row>/g;
 const cellRe=/<c r="([A-E])(\d+)" s="(\d+)"(?: t="s")?><v>(-?\d+(?:\.\d+)?)<\/v><\/c>/g;
 // This intentionally recognizes only the verified GIW History worksheet
 // layout, after original workbook SHA verification. Not a generic XML parser.
-export function parseGiwHistorySheet(xml,id,asOf){
+function parseSheet(xml,id,asOf,{allowPending=false}={}){
  const rec=GIW_RECEIPTS[id];check(rec&&validDay(asOf)&&typeof xml==='string'&&xml.length<=250000);
  const data=/<sheetData>([\s\S]*?)<\/sheetData>/.exec(xml);check(data);
  const rowStrings=Array.from(data[1].matchAll(rowRe));check(rowStrings.length>=3&&rowStrings.map(m=>m[0]).join('')===data[1]);
- const rows=[];let prev=null;
+ const rows=[];let prev=null,pendingDate=null;
  for(let i=0;i<rowStrings.length;i++){
   const [,r,body]=rowStrings[i];check(Number(r)===i+1);
   if(i===rowStrings.length-1){check(body===['A','B','C','D','E'].map((c,j)=>'<c r="'+c+r+'" s="'+(j===0?1:2)+'"/>').join(''));continue;}
   const cells=Array.from(body.matchAll(cellRe));check(cells.length===5&&cells.map(c=>c[0]).join('')===body&&cells.every((c,j)=>c[1]===String.fromCharCode(65+j)&&c[2]===r));
   if(i===0){check(cells.every((c,j)=>c[3]==='3'&&c[4]===String(j)&&c[0].includes(' t="s"')));continue;}
   check(cells.every((c,j)=>c[3]===(j===0?'1':'2')&&!c[0].includes(' t="s"')));
-  const [serial,value,change,high,low]=cells.map(c=>num(c[4]));check(Number.isInteger(serial)&&serial>=36526&&serial<100000&&value>0&&low>0&&low<=value&&value<=high&&Number.isFinite(change));
+  const [serial,value,change,high,low]=cells.map(c=>num(c[4]));check(Number.isInteger(serial)&&serial>=36526&&serial<100000);
   const date=new Date(epoch+serial*msDay).toISOString().slice(0,10),day=new Date(date+'T00:00:00Z').getUTCDay();
   check(validDay(date)&&day!==0&&day!==6&&date<=asOf&&(!prev||date<prev));prev=date;
+  // B185: only the exact newest all-zero EOD row can be classified as pending.
+  // It is never a price observation; any older or partially zero/malformed row fails closed.
+  if(allowPending&&i===1&&[value,change,high,low].every(v=>v===0)){pendingDate=date;continue;}
+  check(value>0&&low>0&&low<=value&&value<=high&&Number.isFinite(change));
   rows.push({date,value,estimated:false,source:rec.source,sourceUrl:rec.sourceUrl});
  }
- return rows.reverse();
+ return {rows:rows.reverse(),pendingDate};
 }
+export function parseGiwHistorySheet(xml,id,asOf){return parseSheet(xml,id,asOf).rows;}
+export function parseGiwNextHistorySheet(xml,id,asOf){return parseSheet(xml,id,asOf,{allowPending:true});}
 export async function readGiwWorkbook(file,id,asOf){
  const r=GIW_RECEIPTS[id];check(r&&file&&typeof file.arrayBuffer==='function'&&file.size===r.bytes);
  const b=await file.arrayBuffer();check(b.byteLength===r.bytes&&await digest(b)===r.sha);
@@ -55,10 +61,10 @@ export function giwLatestCandidateDay(now){
  const day=fields.year+'-'+fields.month+'-'+fields.day;
  return Number(fields.hour)>=16?day:new Date(Date.parse(day+'T00:00:00Z')-msDay).toISOString().slice(0,10);
 }
-export function verifyGiwNextOverlap(base,next){
- check(Array.isArray(base)&&Array.isArray(next)&&base.length>=20&&next.length>=21);
+export function verifyGiwNextOverlap(base,next,{allowNoNew=false}={}){
+ check(Array.isArray(base)&&Array.isArray(next)&&base.length>=20&&next.length>=(allowNoNew?20:21));
  const last=base.at(-1).date,first=base[0].date;
- check(next.at(-1).date>last&&next[0].date<=last);
+ check((allowNoNew?next.at(-1).date>=last:next.at(-1).date>last)&&next[0].date<=last);
  const start=next[0].date>first?next[0].date:first;
  const a=base.filter(r=>r.date>=start),b=next.filter(r=>r.date>=start&&r.date<=last);
  // No partial intersections, rounding, guessed trading days, or replacement on disagreement.
@@ -67,7 +73,7 @@ export function verifyGiwNextOverlap(base,next){
 }
 export function createGiwLocalReader(id,{onChange=()=>{},now=()=>new Date()}={}){
  const r=GIW_RECEIPTS[id];check(r);let gen=0,nextGen=0,state={status:'idle',message:'GIW 개인 EOD 원본 미선택',readAt:null,rows:null};
- const emptyNext=()=>({status:'idle',message:'새 판본 미선택',readAt:null,rows:null,overlap:null});
+ const emptyNext=()=>({status:'idle',message:'새 판본 미선택',readAt:null,rows:null,overlap:null,pendingDate:null});
  let next=emptyNext();
  const publish=s=>{state=s;onChange();};
  const publishNext=s=>{next=s;onChange();};
@@ -83,15 +89,19 @@ export function createGiwLocalReader(id,{onChange=()=>{},now=()=>new Date()}={})
   const g=++nextGen,base=state.rows,at=now();
   publishNext({...emptyNext(),status:'loading',message:'새 개인 판본 형식·기존 원본 겹침 확인 중…'});
   try{
-   const rows=parseGiwHistorySheet(await readGiwNextSheet(file),id,giwLatestCandidateDay(at));
-   const overlap=verifyGiwNextOverlap(base,rows);
+   const {rows,pendingDate}=parseGiwNextHistorySheet(await readGiwNextSheet(file),id,giwLatestCandidateDay(at));
+   check(!pendingDate||pendingDate>base.at(-1).date);
+   const overlap=verifyGiwNextOverlap(base,rows,{allowNoNew:!!pendingDate});
    // Only a separate candidate display: verified base is never overwritten.
-   if(g===nextGen)publishNext({status:'ready',message:'구판 공통일 일치 · 신규 구간 출처·장마감 공표·거래일 미대조 (선택 파일 참고)',readAt:at.toISOString(),rows:rows.map(x=>({...x,source:r.symbol+' 선택 파일 (공식 신규 판본 미대조)',sourceUrl:''})),overlap});
+   if(g===nextGen){
+    if(pendingDate&&!overlap.newRows)publishNext({status:'pending',message:'최신 날짜 전부 0 표시 · 확정 종가 미확보 · 기존 원본 유지',readAt:at.toISOString(),rows:null,overlap,pendingDate});
+    else publishNext({status:'ready',message:'구판 공통일 일치 · 신규 구간 출처·장마감 공표·거래일 미대조 (선택 파일 참고)'+(pendingDate?' · 최신 날짜 0 표시 제외':''),readAt:at.toISOString(),rows:rows.map(x=>({...x,source:r.symbol+' 선택 파일 (공식 신규 판본 미대조)',sourceUrl:''})),overlap,pendingDate});
+   }
   }catch{if(g===nextGen)publishNext({...emptyNext(),status:'error',message:'새 판본 형식·기존 원본 공통일/정밀도·신규 기간 확인 실패 · 기존 원본 유지'});}
  }
  return {open,clear,openNext,clearNext,nativeHistory(){return state.status==='ready'?[historyChunk('giw-'+id+'-b171','exact-receipt',state.rows)]:[];},
   view(period){if(state.status!=='ready')return {...state,summary:null,view:null};const def=byId.get(id),v=periodView(def,state.rows,period);
-   const newer={status:next.status,message:next.message,readAt:next.readAt,overlap:next.overlap,view:next.status==='ready'?periodView(def,next.rows,period):null};
+   const newer={status:next.status,message:next.message,readAt:next.readAt,overlap:next.overlap,pendingDate:next.pendingDate,view:next.status==='ready'?periodView(def,next.rows,period):null};
    return {status:state.status,message:state.message,readAt:state.readAt,summary:{count:r.count,first:r.first,last:r.last,periods:PERIODS.filter(p=>!!periodView(def,state.rows,p.id).change).length},view:v,newer};},
   summary:()=>state.status==='ready'?'GIW 공식 EOD 개인 원본 '+r.count+'거래일 · '+r.last+' 종료 · 정기 수집 아님 · 장치 읽기 '+state.readAt:null};
 }
