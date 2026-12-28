@@ -1,40 +1,24 @@
+import {createPhase15LocalReaders} from '../market/phase15-local-readers.mjs';
 import {createLocalFileBatch} from '../market/phase15-local-file-batch.mjs';
 import {drawLocalFileBatch} from './phase15-local-file-batch-ui.mjs';
-import {createNqYahooReader} from '../market/phase15-nq-yahoo-local-history.mjs';
 import {renderNqYahooHistory} from './phase15-nq-yahoo-local-history-ui.mjs';
-import {createSoxPublicPeReader} from '../market/phase15-sox-public-pe-reference.mjs';
 import {renderSoxPublicPeReference} from './phase15-sox-public-pe-reference-ui.mjs';
-import {createNqAnnualReader} from '../market/phase15-nq-annual-local-history.mjs';
 import {renderNqAnnualHistory} from './phase15-nq-annual-local-history-ui.mjs';
-import {createMusePublicReferenceReader} from '../market/phase15-muse-public-reference.mjs';
 import {renderMusePublicReference} from './phase15-muse-public-reference-ui.mjs';
-import {createCtaPriorReader} from '../market/phase15-cta-prior-editions-local-report.mjs';
 import {renderCtaPriorReport} from './phase15-cta-prior-editions-local-report-ui.mjs';
-import {createSsdPostquarterReader} from '../market/phase15-ssd-postquarter-local-report.mjs';
 import {renderSsdPostquarterReport} from './phase15-ssd-postquarter-local-report-ui.mjs';
-import {createHbmSkuReader} from '../market/phase15-hbm-sku-local-report.mjs';
 import {renderHbmSkuAudit} from './phase15-hbm-sku-local-report-ui.mjs';
-import {createHbmRangeReader} from '../market/phase15-hbm-range-local-report.mjs';
 import {renderHbmRangeReport} from './phase15-hbm-range-local-report-ui.mjs';
-import {createNdxMemberLocalReader} from '../market/phase15-ndx-member-local-history.mjs';
 import {renderNdxMemberLocalHistory} from './phase15-ndx-member-local-history-ui.mjs';
-import {createNqSentimentReader} from '../market/phase15-nq-sentiment-local-history.mjs';
 import {renderNqSentimentHistory} from './phase15-nq-sentiment-local-history-ui.mjs';
-import {createGpuOfferLocalReader} from '../market/phase15-gpu-offer-local-history.mjs';
 import {renderGpuOfferLocalHistory} from './phase15-gpu-offer-local-history-ui.mjs';
-import {createFactSetAnnualLocalReader} from '../market/phase15-factset-annual-local-report.mjs';
 import {renderFactSetAnnualLocalReport} from './phase15-factset-annual-local-report-ui.mjs';
-import {createFedPeLocalReader} from '../market/phase15-fed-pe-local-history.mjs';
 import {renderFedPeLocalHistory} from './phase15-fed-pe-local-history-ui.mjs';
-import {createBtcEtfHistoryReader} from '../market/phase15-btc-etf-local-history.mjs';
 import {renderBtcEtfHistory} from './phase15-btc-etf-local-history-ui.mjs';
 import {createLocalCumulativeCompare} from '../market/phase15-local-cumulative-compare.mjs';
 import {renderLocalCumulativeCompare} from './phase15-local-cumulative-compare-ui.mjs';
-import {createFredLocalReader} from '../market/phase15-fred-local-history.mjs';
 import {renderFredLocalHistory} from './phase15-fred-local-history-ui.mjs';
-import {createNasdaqLocalReader} from '../market/phase15-nasdaq-local-history.mjs';
 import {renderNasdaqLocalHistory} from './phase15-nasdaq-local-history-ui.mjs';
-import {createLocalVixReader} from '../market/phase15-vix-local-files.mjs';
 import {renderVixLocalFiles} from './phase15-vix-local-files-ui.mjs';
 import {referenceCoverage,referenceCoverageSummary,referenceIndicatorSummary} from '../market/phase15-reference-coverage.mjs';
 import {dailyReportSupplementSummary} from '../market/phase15-daily-report-facts.mjs';
@@ -98,34 +82,11 @@ const compareEvidence=()=>({ready:(privateItems.size>0||privateReportFacts.lengt
 const cumulativeReader=createLocalCumulativeCompare({getExisting:compareEvidence,onChange:()=>drawCumulativeCompare()});
 function drawCumulativeCompare(){const root=$('phase15CumulativeCompare');if(root)renderLocalCumulativeCompare(root,cumulativeReader,{ready:compareEvidence().ready});}
 const onLocalFileChange=()=>{localHistoryEpoch++;cumulativeReader.clear({notify:false});if(localBatch.view().status!=='loading')render();};
-const localFredReaders=new Map(['dow','sox','hy_spread'].map(id=>[id,createFredLocalReader(id,{onChange:onLocalFileChange})]));
-const localNqSentimentReaders=new Map(['cnn_fear_greed','nasdaq100_futures'].map(id=>[id,createNqSentimentReader(id,{onChange:onLocalFileChange})]));
-const localGpuOfferReader=createGpuOfferLocalReader({onChange:onLocalFileChange});
-const localSoxPublicPeReader=createSoxPublicPeReader({onChange:onLocalFileChange});
-const localNqYahooReader=createNqYahooReader({onChange:onLocalFileChange});
-const localNqAnnualReader=createNqAnnualReader({onChange:onLocalFileChange});
-const localMusePublicReader=createMusePublicReferenceReader({onChange:onLocalFileChange});
-const localCtaPriorReader=createCtaPriorReader({onChange:onLocalFileChange});
-const localSsdPostquarterReader=createSsdPostquarterReader({onChange:onLocalFileChange});
-const localHbmSkuReader=createHbmSkuReader({onChange:onLocalFileChange});
-const localHbmRangeReader=createHbmRangeReader({onChange:onLocalFileChange});
-const localNdxMemberReader=createNdxMemberLocalReader({onChange:onLocalFileChange});
-const localFactSetAnnualReader=createFactSetAnnualLocalReader({onChange:onLocalFileChange});
-const localFedPeReader=createFedPeLocalReader({onChange:onLocalFileChange});
-const localBtcEtfReader=createBtcEtfHistoryReader({onChange:onLocalFileChange});
-const localNasdaqReader=createNasdaqLocalReader({onChange:onLocalFileChange});
-const localVixReader=createLocalVixReader({onChange:onLocalFileChange});
+const {readers,localFredReaders,localNqSentimentReaders,localGpuOfferReader,localSoxPublicPeReader,localNqYahooReader,localNqAnnualReader,localMusePublicReader,localCtaPriorReader,localSsdPostquarterReader,localHbmSkuReader,localHbmRangeReader,localNdxMemberReader,localFactSetAnnualReader,localFedPeReader,localBtcEtfReader,localNasdaqReader,localVixReader}=createPhase15LocalReaders({onChange:onLocalFileChange});
 function collectLocalReports(){return {ctaPrior:localCtaPriorReader.view(),ctaMonthly:localMusePublicReader.view('algo_buying'),ssdPostquarter:localSsdPostquarterReader.view()};}
 function collectLocalHistory(){return [...localFredReaders.values(),...localNqSentimentReaders.values(),localNqYahooReader,localBtcEtfReader,localNasdaqReader,localVixReader].flatMap(r=>r.nativeHistory());}
 
-const batchAdapter=(reader,p='1m')=>({open:(...args)=>reader.open(...args),clear:()=>reader.clear(),status:()=>reader.view(p).status});
-const localBatch=createLocalFileBatch({readers:{
- nasdaq:batchAdapter(localNasdaqReader),vix:batchAdapter(localVixReader),cnn:batchAdapter(localNqSentimentReaders.get('cnn_fear_greed')),
- dow:batchAdapter(localFredReaders.get('dow')),sox:batchAdapter(localFredReaders.get('sox')),hy_spread:batchAdapter(localFredReaders.get('hy_spread')),
- fed_pe:batchAdapter(localFedPeReader),btc_etf:batchAdapter(localBtcEtfReader),factset:batchAdapter(localFactSetAnnualReader),gpu:batchAdapter(localGpuOfferReader),
- nq_sample:batchAdapter(localNqSentimentReaders.get('nasdaq100_futures')),ndx_member:batchAdapter(localNdxMemberReader),hbm:batchAdapter(localHbmRangeReader),hbm_sku:batchAdapter(localHbmSkuReader),ssd_postquarter:batchAdapter(localSsdPostquarterReader),cta_prior:batchAdapter(localCtaPriorReader),
- muse:batchAdapter(localMusePublicReader,'algo_buying'),nq_annual:batchAdapter(localNqAnnualReader),nq_yahoo:batchAdapter(localNqYahooReader),sox_pe:batchAdapter(localSoxPublicPeReader)
-},onChange:()=>{drawBatch();if(localBatch.view().status==='loading'){cumulativeReader.clear({notify:false});drawCumulativeCompare();}else render();}});
+const localBatch=createLocalFileBatch({readers,onChange:()=>{drawBatch();if(localBatch.view().status==='loading'){cumulativeReader.clear({notify:false});drawCumulativeCompare();}else render();}});
 function drawBatch(){
  const busy=localBatch.view().status==='loading';
  $('phase15LocalBatchOpen').disabled=busy;$('phase15LocalBatchFiles').disabled=busy;$('phase15LocalBatchNewEditions').disabled=busy;

@@ -1,0 +1,48 @@
+// Shared real reader wiring for browser and offline readiness; no data collection.
+import {createNqYahooReader} from './phase15-nq-yahoo-local-history.mjs';
+import {createSoxPublicPeReader} from './phase15-sox-public-pe-reference.mjs';
+import {createNqAnnualReader} from './phase15-nq-annual-local-history.mjs';
+import {createMusePublicReferenceReader} from './phase15-muse-public-reference.mjs';
+import {createCtaPriorReader} from './phase15-cta-prior-editions-local-report.mjs';
+import {createSsdPostquarterReader} from './phase15-ssd-postquarter-local-report.mjs';
+import {createHbmSkuReader} from './phase15-hbm-sku-local-report.mjs';
+import {createHbmRangeReader} from './phase15-hbm-range-local-report.mjs';
+import {createNdxMemberLocalReader} from './phase15-ndx-member-local-history.mjs';
+import {createNqSentimentReader} from './phase15-nq-sentiment-local-history.mjs';
+import {createGpuOfferLocalReader} from './phase15-gpu-offer-local-history.mjs';
+import {createFactSetAnnualLocalReader} from './phase15-factset-annual-local-report.mjs';
+import {createFedPeLocalReader} from './phase15-fed-pe-local-history.mjs';
+import {createBtcEtfHistoryReader} from './phase15-btc-etf-local-history.mjs';
+import {createFredLocalReader} from './phase15-fred-local-history.mjs';
+import {createNasdaqLocalReader} from './phase15-nasdaq-local-history.mjs';
+import {createLocalVixReader} from './phase15-vix-local-files.mjs';
+
+export function createPhase15LocalReaders({onChange=()=>{},now=()=>new Date(),fetcher}={}){
+ const options={onChange,now,...(fetcher?{fetcher}:{})};
+const localFredReaders=new Map(['dow','sox','hy_spread'].map(id=>[id,createFredLocalReader(id,options)]));
+const localNqSentimentReaders=new Map(['cnn_fear_greed','nasdaq100_futures'].map(id=>[id,createNqSentimentReader(id,options)]));
+const localGpuOfferReader=createGpuOfferLocalReader(options);
+const localSoxPublicPeReader=createSoxPublicPeReader(options);
+const localNqYahooReader=createNqYahooReader(options);
+const localNqAnnualReader=createNqAnnualReader(options);
+const localMusePublicReader=createMusePublicReferenceReader(options);
+const localCtaPriorReader=createCtaPriorReader(options);
+const localSsdPostquarterReader=createSsdPostquarterReader(options);
+const localHbmSkuReader=createHbmSkuReader(options);
+const localHbmRangeReader=createHbmRangeReader(options);
+const localNdxMemberReader=createNdxMemberLocalReader(options);
+const localFactSetAnnualReader=createFactSetAnnualLocalReader(options);
+const localFedPeReader=createFedPeLocalReader(options);
+const localBtcEtfReader=createBtcEtfHistoryReader(options);
+const localNasdaqReader=createNasdaqLocalReader(options);
+const localVixReader=createLocalVixReader(options);
+const batchAdapter=(reader,p='1m')=>({open:(...args)=>reader.open(...args),clear:()=>reader.clear(),status:()=>reader.view(p).status});
+const readers={
+ nasdaq:batchAdapter(localNasdaqReader),vix:batchAdapter(localVixReader),cnn:batchAdapter(localNqSentimentReaders.get('cnn_fear_greed')),
+ dow:batchAdapter(localFredReaders.get('dow')),sox:batchAdapter(localFredReaders.get('sox')),hy_spread:batchAdapter(localFredReaders.get('hy_spread')),
+ fed_pe:batchAdapter(localFedPeReader),btc_etf:batchAdapter(localBtcEtfReader),factset:batchAdapter(localFactSetAnnualReader),gpu:batchAdapter(localGpuOfferReader),
+ nq_sample:batchAdapter(localNqSentimentReaders.get('nasdaq100_futures')),ndx_member:batchAdapter(localNdxMemberReader),hbm:batchAdapter(localHbmRangeReader),hbm_sku:batchAdapter(localHbmSkuReader),ssd_postquarter:batchAdapter(localSsdPostquarterReader),cta_prior:batchAdapter(localCtaPriorReader),
+ muse:batchAdapter(localMusePublicReader,'algo_buying'),nq_annual:batchAdapter(localNqAnnualReader),nq_yahoo:batchAdapter(localNqYahooReader),sox_pe:batchAdapter(localSoxPublicPeReader)
+};
+ return {readers,localFredReaders,localNqSentimentReaders,localGpuOfferReader,localSoxPublicPeReader,localNqYahooReader,localNqAnnualReader,localMusePublicReader,localCtaPriorReader,localSsdPostquarterReader,localHbmSkuReader,localHbmRangeReader,localNdxMemberReader,localFactSetAnnualReader,localFedPeReader,localBtcEtfReader,localNasdaqReader,localVixReader};
+}
