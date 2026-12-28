@@ -1,4 +1,4 @@
-import {CONTRACT_SOURCE_CANDIDATES,CONTRACT_SOURCE_TERMS,CONTRACT_SOURCE_CONTEXT} from '../market/phase15-contract-source-candidates.mjs';
+import {CONTRACT_SOURCE_CANDIDATES,CONTRACT_SOURCE_TERMS,CONTRACT_SOURCE_CONTEXT,contractCellSource} from '../market/phase15-contract-source-candidates.mjs';
 import {reportLabel} from '../market/phase15-report-provenance.mjs';
 import {editionSelect} from './phase15-edition-select-ui.mjs';
 import {contractEditionView} from '../market/phase15-contract-editions.mjs';
@@ -14,6 +14,11 @@ export function renderContractTable(target,rows){
   const line=el('tr',row.forecast?'phase15-forecast':''),q=el('th','',row.quarter+(row.forecast?' 전망':''));q.scope='row';line.append(q);
   for(const c of row.cells){const cell=el('td');cell.append(el('strong','',c.label),el('div','',c.lower===null?c.status:num(c.lower)+'% ~ '+num(c.upper)+'%'));if(c.lower!==null&&c.forecast)cell.append(el('p','warning','발표 전망 · 실제 관측 아님'));
    if(c.asOf){const link=el('a','muted',c.source+' · '+c.asOf+' · '+c.version+(c.estimated?' · 추정':''));link.href=c.sourceUrl;link.target='_blank';link.rel='noopener noreferrer';cell.append(link);}
+   const candidate=contractCellSource(c);
+   if(candidate){
+    const a=el('a','muted',candidate.date+' '+candidate.dateKind+' · 원천 참고');a.href=candidate.url;a.target='_blank';a.rel='noopener noreferrer';
+    cell.append(a,el('p','muted',candidate.note));
+   }
    line.append(cell);
   }body.append(line);
  }table.append(body);scroll.append(table);target.replaceChildren(scroll);
