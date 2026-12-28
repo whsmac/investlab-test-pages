@@ -14,7 +14,7 @@ test('B132 covers all 15 exact history gaps once in source batches, with real pr
  assert.equal(history.length,15);
  assert.equal(new Set(history.map(r=>r.id)).size,15);
  assert.equal(history.filter(r=>r.nativeLinks.length).length,13);
- assert.equal(history.filter(r=>r.offlineProof).length,12);
+ assert.equal(history.filter(r=>r.offlineProof).length,13);
  assert.equal(history.find(r=>r.id==='vix').offlineProof.periodsAvailable,6);
  assert.equal(history.find(r=>r.id==='vix').offlineProof.webConnected,false);
  assert.equal(history.find(r=>r.id==='nasdaq100_growth_margin').existingReceipt.asOf,null);
@@ -160,7 +160,7 @@ test('B150 exact read-only SOX source audit stays out of observations, offline p
  assert.ok(!Object.hasOwn(r.weekly,'value')&&!Object.hasOwn(r.daily,'value'));
  assert.equal(h.offlineProof,null);assert.equal(h.historyWebConnected,false);
  assert.ok(h.nativeLinks.some(l=>l.url==='https://historyofmarket.com/semi/semi-fwdpe/'));
- assert.equal(p.history.filter(x=>x.offlineProof).length,12);
+ assert.equal(p.history.filter(x=>x.offlineProof).length,13);
  assert.equal(p.history.filter(x=>x.readOnlyResearch).length,1);
  assert.equal(p.summary.historyWebMissing,15);assert.equal(p.summary.preBlockedSlots,41);
  assert.equal(p.matrix.length,354);assert.ok(p.matrix.every(c=>c.formalResult===null));
@@ -181,7 +181,7 @@ test('B152 newer secondary edition is isolated from prior historical file, lates
  assert.equal(r.receipt.count,752);assert.equal(r.receipt.historyCount,751);assert.equal(r.receipt.partialDay,'2026-12-28');
  assert.equal(r.comparison.shared,657);assert.equal(r.comparison.matched,610);assert.equal(r.comparison.different,47);assert.equal(r.comparison.merged,false);
  assert.equal(r.currentCloseVerified,false);assert.equal(r.historyPeriodsAvailable,5);assert.equal(r.chartPeriodsAvailable,6);
- assert.equal(p.history.filter(x=>x.offlineProof).length,12);assert.equal(p.summary.historyWebMissing,15);
+ assert.equal(p.history.filter(x=>x.offlineProof).length,13);assert.equal(p.summary.historyWebMissing,15);
  assert.equal(p.matrix.length,354);assert.equal(p.summary.preBlockedSlots,41);assert.ok(p.matrix.every(c=>c.formalResult===null));
 });
 
@@ -190,5 +190,12 @@ test('B153 69-quarter present-member backcast is separate from official NDX and 
  assert.deepEqual(p.summary.b153MemberHistory,{newLongAlternativeIds:1,totalOfflineOrAlternativeIds:9,totalSourceOrSupplementIds:12,quarters:69,values:138,actualUserBrowserVerified:0,historyWebConnected:0});
  assert.equal(r.receipt.first,'2009-Q3');assert.equal(r.receipt.last,'2026-Q3');assert.equal(r.receipt.coveredCompanies,90);
  assert.equal(r.currentMembershipBackcast,true);assert.equal(r.forecastEquivalent,false);assert.equal(r.officialIndexEquivalent,false);assert.deepEqual(r.unsupportedPeriods,['1d','1w','1m']);
+ assert.equal(p.summary.historyWebMissing,15);assert.equal(p.summary.contractsMissing,11);assert.equal(p.summary.preBlockedSlots,41);assert.equal(p.matrix.length,354);assert.ok(p.matrix.every(c=>c.formalResult===null));
+});
+
+test('B154 HBM range supplement does not connect official contract or currency-combined history',()=>{
+ const p=priorityBatch(plan()),h=p.history.find(x=>x.id==='hbm_price'),r=h.offlineProof;
+ assert.deepEqual(p.summary.b154HbmRanges,{newSupplementIds:1,totalOfflineOrAlternativeIds:9,totalSourceOrSupplementIds:13,pressRanges:2,actualUserBrowserVerified:0,historyWebConnected:0});
+ assert.equal(r.count,2);assert.equal(r.mixedCurrency,true);assert.equal(r.exactContractEquivalent,false);assert.equal(r.periodsAvailable,0);assert.equal(r.longHistoryComplete,false);
  assert.equal(p.summary.historyWebMissing,15);assert.equal(p.summary.contractsMissing,11);assert.equal(p.summary.preBlockedSlots,41);assert.equal(p.matrix.length,354);assert.ok(p.matrix.every(c=>c.formalResult===null));
 });

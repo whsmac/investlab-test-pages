@@ -1,3 +1,4 @@
+import {HBM_RANGE_RECEIPT,HBM_RANGE_SOURCES} from '../src/market/phase15-hbm-range-local-report.mjs';
 import {NDX_MEMBER_RECEIPT,NDX_MEMBER_URL} from '../src/market/phase15-ndx-member-local-history.mjs';
 import {NQ_SENTIMENT_SOURCES,FEARGREEDFLOW_SOURCE,FEARGREEDFLOW_COMPARE} from '../src/market/phase15-nq-sentiment-local-history.mjs';
 import {SOX_PE_READONLY_AUDIT} from '../src/market/phase15-sox-pe-source-audit.mjs';
@@ -57,6 +58,8 @@ const b151Summary=Object.freeze({newLongAlternativeIds:1,newSupplementIds:1,tota
 const b152Research=Object.freeze({source:FEARGREEDFLOW_SOURCE.url,receipt:FEARGREEDFLOW_SOURCE.receipt,comparison:FEARGREEDFLOW_COMPARE,historyPeriodsAvailable:5,chartPeriodsAvailable:6,currentCloseVerified:false,webConnected:false,actualLocalDomChecked:true,actualUserBrowserVerified:false});
 const b153Offline=Object.freeze({scope:'B153 offline reported-derived member-backcast reference',source:NDX_MEMBER_URL,receipt:NDX_MEMBER_RECEIPT,count:69,values:138,periodsAvailable:3,unsupportedPeriods:['1d','1w','1m'],cadence:'quarterly',currentMembershipBackcast:true,forecastEquivalent:false,officialIndexEquivalent:false,currentValueVerified:false,webConnected:false,actualLocalDomChecked:true,actualUserBrowserVerified:false});
 const b153Summary=Object.freeze({newLongAlternativeIds:1,totalOfflineOrAlternativeIds:9,totalSourceOrSupplementIds:12,quarters:69,values:138,actualUserBrowserVerified:0,historyWebConnected:0});
+const b154Offline=Object.freeze({scope:'B154 offline original-currency HBM press range reference',sources:HBM_RANGE_SOURCES,receipt:HBM_RANGE_RECEIPT,count:2,periodsAvailable:0,reportOnly:true,mixedCurrency:true,exactContractEquivalent:false,longHistoryComplete:false,webConnected:false,actualLocalDomChecked:true,actualUserBrowserVerified:false});
+const b154Summary=Object.freeze({newSupplementIds:1,totalOfflineOrAlternativeIds:9,totalSourceOrSupplementIds:13,pressRanges:2,actualUserBrowserVerified:0,historyWebConnected:0});
 const fields=['presence','value_source','history_reference','interpretation','update','storage'];
 const labels={
  dow:'개별 종가 보도',nasdaq:'개별 종가 보도',sox:'개별 종가 보도',
@@ -70,7 +73,7 @@ const labels={
  sox_forward_pe:'단일 예상이익 배수 · 판형 미확정',
  sp500_growth_margin:'CY2027 전망 일부 · 실제 실적 아님',
  nasdaq100_growth_margin:'CY2027 전망 일부 · 기준일 미확인 / B153 현재 구성 공시 분기 실적 별도',
- hbm_price:'특정 HBM 보도 환산 추정 · 계약가 아님',
+ hbm_price:'HBM 개별 보도 환산 및 B154 원통화 범위 · 정확한 동일 계약가 아님',
  gpu_price:'특정 GPU 매물 호가 표본 추정 · 체결가 아님'
 };
 // One shared research pass for common source/processing. No request to
@@ -115,11 +118,11 @@ export function priorityBatch(plan){
   return {id,label:row.label,batch:g.id,classification:labels[id],
    // These are existing receipt metadata, not the current observation or a new download.
    existingReceipt:{sourceUrl:receipt.url,asOf:receipt.first,publishedOn:receipt.publishedOn??null},
-   priorEvidence:'B108 / B109 / B112 / B121'+(id==='vix'?' / B125':b146Offline[id]?' / B146':id==='btc_etf'?' / B147':id==='sp500_forward_pe'?' / B148':b149Offline[id]?' / B149':id==='sox_forward_pe'?' / B150':b151Offline[id]?(id==='cnn_fear_greed'?' / B151 / B152':' / B151'):id==='nasdaq100_growth_margin'?' / B153':''),
+   priorEvidence:'B108 / B109 / B112 / B121'+(id==='vix'?' / B125':b146Offline[id]?' / B146':id==='btc_etf'?' / B147':id==='sp500_forward_pe'?' / B148':b149Offline[id]?' / B149':id==='sox_forward_pe'?' / B150':b151Offline[id]?(id==='cnn_fear_greed'?' / B151 / B152':' / B151'):id==='nasdaq100_growth_margin'?' / B153':id==='hbm_price'?' / B154':''),
    nativeLinks:(NATIVE_HISTORY_LINKS[id]||[]).map(x=>({url:x.url,detail:x.detail})),
    sourceReview:{candidate:row.sourceReview.candidate,definition:row.sourceReview.definition,
     rights:row.sourceReview.rights,needed:row.sourceReview.needed,links:row.sourceReview.links,checkedOn:row.sourceReview.checkedOn},
-   offlineProof:id==='vix'?{...VIX_OFFLINE_FILE_CHECK}:b146Offline[id]||(id==='btc_etf'?b147Offline:id==='sp500_forward_pe'?b148Offline:b149Offline[id]||b151Offline[id]||(id==='nasdaq100_growth_margin'?b153Offline:null)),
+   offlineProof:id==='vix'?{...VIX_OFFLINE_FILE_CHECK}:b146Offline[id]||(id==='btc_etf'?b147Offline:id==='sp500_forward_pe'?b148Offline:b149Offline[id]||b151Offline[id]||(id==='nasdaq100_growth_margin'?b153Offline:id==='hbm_price'?b154Offline:null)),
    readOnlyResearch:id==='sox_forward_pe'?SOX_PE_READONLY_AUDIT:null,
    separateRecentEdition:id==='cnn_fear_greed'?b152Research:null,
    independentFollowup:indicatorFollowup(id),newIndividualReports:b140Counts[id]||0,b141IndividualReports:b141Counts[id]||0,b142IndividualReports:b142Counts[id]||0,b143IndividualReports:b143Counts[id]||0,
@@ -165,7 +168,7 @@ export function priorityBatch(plan){
    laterEvidence,independentFollowup:['value_source','history_reference','update','storage'].includes(criterion)?(contracts.includes(id)?{batch:'B134',status:'개별 보도 13건/11칸, 참고 범위 8칸 · 정식 원표 0/11 · 본인 실제 화면 미확인'}:indicatorFollowup(id)):null,required:requirements[criterion],formalResult:null,evidenceRefs:[]};
  }));
  if(matrix.length!==354)fail();
- return {format:'INVESTLAB_PHASE15_PRIORITY_BATCH_V1',scope:'B153까지 독립 개발·실제 저장 근거 및 기존 실환경 증거 재사용 · 새로운 실제 환경 판정 아님',
+ return {format:'INVESTLAB_PHASE15_PRIORITY_BATCH_V1',scope:'B154까지 독립 개발·실제 저장 근거 및 기존 실환경 증거 재사용 · 새로운 실제 환경 판정 아님',
   policy:{quality:'59개 × 6기준 유지; N/A 제외 금지; 모든 기준 실제 검증 후에만 수용',
    etaStrategy:'같은 원천/처리 배치 한번, 끝에 한번 기록; 기존 증거 재사용, 미해결만 재조회',
    deferred:'ETF 구성종목 추가 연결/비중 비교 등 세부 확장 후순위; ETF 자체 4개 수용 검증은 유지'},
@@ -178,7 +181,7 @@ export function priorityBatch(plan){
    {id:'value-date',task:'16 수치/정의/전망 + 16 기준일 중복 좌표 통합 후 동일 원천/기준 비교'},
    {id:'all-items',task:'59개 전 항목, 6기준 전부 검증; ETF 4개도 포함, 해석과 갱신 독립, 계정 분리 및 복원·기기 확인'},
    {id:'acceptance',task:'각 셀 개별 증거 연결 및 Hansuk 판단. 불일치/미확보와 미검증은 불합격 또는 보류로 명시, 자동 수용 없음'}],
-  summary:{items:59,criteria:6,slots:354,b140PublicEvidence:b140Summary,b141PublicEvidence:b141Summary,b142PublicEvidence:b142Summary,b143PublicEvidence:b143Summary,b146LocalSourceEvidence:b146Summary,b147LocalAlternativeEvidence:b147Summary,b148MonthlyReportEvidence:b148Summary,b149SupplementEvidence:b149Summary,b150ReadOnlyResearch:SOX_PE_READONLY_AUDIT,b151SourceEvidence:b151Summary,b152RecentEdition:b152Research,b153MemberHistory:b153Summary,historyWebMissing:history.length,vixOfflineVerified:1,contractsMissing:11,contractsUnannounced:1,
+  summary:{items:59,criteria:6,slots:354,b140PublicEvidence:b140Summary,b141PublicEvidence:b141Summary,b142PublicEvidence:b142Summary,b143PublicEvidence:b143Summary,b146LocalSourceEvidence:b146Summary,b147LocalAlternativeEvidence:b147Summary,b148MonthlyReportEvidence:b148Summary,b149SupplementEvidence:b149Summary,b150ReadOnlyResearch:SOX_PE_READONLY_AUDIT,b151SourceEvidence:b151Summary,b152RecentEdition:b152Research,b153MemberHistory:b153Summary,b154HbmRanges:b154Summary,historyWebMissing:history.length,vixOfflineVerified:1,contractsMissing:11,contractsUnannounced:1,
    valueDateUnion:new Set([...n.ids,...d.ids]).size,preBlockedSlots:matrix.filter(c=>c.blockers.length).length,
    formalAccepted:0,formalReviewed:0,independentFollowup:independentFollowupSummary()},matrix};
 }
@@ -202,6 +205,7 @@ export function priorityBatchMarkdown(batch){
   'B151 CNN 2차 과거 아카이브 '+s.b151SourceEvidence.sentimentArchiveRows+'행(2026-08-14 종료)·NQ 공개 근월물 표본 '+s.b151SourceEvidence.frontMonthCloseFacts+'개 · 장기/대안 원자료 8/15, 원자료/보조판 11/15 · 최신/온라인 원표 및 정식 수용 별도.',
   'B152 Feargreedflow 별도 최신 공개 CSV '+s.b152RecentEdition.receipt.count+'행(마지막 날짜 장중행 별도) · 이전 판형 겹침 '+s.b152RecentEdition.comparison.shared+'행 중 '+s.b152RecentEdition.comparison.different+'행 차이 · 합성/공식 현재값/정식 수용 아님.',
   'B153 Nasdaq-100 현재 구성 소급 공시 이력 '+s.b153MemberHistory.quarters+'분기 · 138개 표시 사실 · 장기/대안 '+s.b153MemberHistory.totalOfflineOrAlternativeIds+'/15 · 원자료/보조 '+s.b153MemberHistory.totalSourceOrSupplementIds+'/15 · 공식 지수/전망 및 정식 수용 별도.',
+  'B154 HBM 원통화 보도 범위 '+s.b154HbmRanges.pressRanges+'건 · 원자료/보조판 '+s.b154HbmRanges.totalSourceOrSupplementIds+'/15 · 장기/대안 9/15 유지 · 품목/통화 차이, 실제 계약 원표/정식 수용 별도.',
   '',batch.policy.deferred,'','## 원천/처리 묶음 (Muse 읽기 전용 분담 가능)'];
  for(const g of batch.sourceBatches)out.push('- '+g.id+' — '+(g.cellKeys||g.ids).join(', ')+': '+g.task);
  out.push('','## 현 근거로 수용 불가 (좌표 단위)');
