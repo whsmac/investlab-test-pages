@@ -122,3 +122,18 @@ test('B140 source-linked public range chart does not generate continuous band ac
   assert.match(dailyReportSupplementSummary('contracts_table',facts),/공개 원천 발표표 11\/11/);
  }finally{globalThis.document=old;}
 });
+test('B141 specific maturity, HY OAS and publication-edition forecasts stay distinct from continuous or actual series',async()=>{
+ const {reportTimelines}=await import('../src/market/phase15-report-timelines.mjs');
+ const nq=row('nasdaq100_futures','2027-03','NQH27 2027년 3월물 Yahoo 일별 Close','reported-close',[100],'지수 포인트','2026-12-23',null);nq[9]='Yahoo Finance · NQH27.CME';
+ const hy=row('hy_spread',null,'합성 OAS','reported-spread',[3],'%', '2026-12-23',null);
+ const pe=row('sp500_forward_pe',null,'합성 NTM P/E','reported-estimate',[10],'배',null,'2026-12-18');
+ const earn=row('sp500_growth_margin','CY2027','합성 이익 성장','forecast-estimate',[10],'%',null,'2026-12-18');
+ const facts=await project([make([nq,hy,pe,earn])]);
+ const groups=reportTimelines(facts);assert.equal(groups.length,4);assert.ok(groups.every(g=>!g.continuous));
+ assert.equal(groups.find(g=>g.id==='nasdaq100_futures').target,'2027-03');
+ assert.equal(groups.find(g=>g.id==='sp500_forward_pe').axis,'report-edition');
+ assert.equal(groups.find(g=>g.id==='sp500_growth_margin').forecast,true);
+ for(const [original,mutate] of [[nq,r=>{r[1]=null;}],[nq,r=>{r[1]='2027-06';}],[nq,r=>{r[2]='연속선물';}],[nq,r=>{r[5]='USD';}],[hy,r=>{r[5]='bp';}],[hy,r=>{r[0]='gold';}],[hy,r=>{r[6]=null;r[7]='2026-12-24';}]]){
+  const r=structuredClone(original);mutate(r);await assert.rejects(project([make([r])]));
+ }
+});

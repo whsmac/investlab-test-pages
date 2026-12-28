@@ -86,3 +86,11 @@ test('B140 actual source-table coverage and short individual report history evid
  assert.equal(p.history.filter(h=>h.newIndividualReports).length,6);assert.equal(p.history.reduce((n,h)=>n+h.newIndividualReports,0),20);
  assert.equal(p.matrix.length,354);assert.equal(p.summary.preBlockedSlots,41);assert.equal(p.summary.formalAccepted,0);
 });
+test('B141 eleven individually stored public facts increase short-history evidence only, not formal accepted or online historical counts',()=>{
+ const p=priorityBatch(plan());assert.equal(p.summary.b141PublicEvidence.privateNewFacts,11);assert.equal(p.summary.b141PublicEvidence.combinedFacts,55);
+ assert.equal(p.history.filter(h=>h.b141IndividualReports).length,4);assert.equal(p.history.reduce((n,h)=>n+h.b141IndividualReports,0),11);
+ assert.equal(p.history.filter(h=>h.b141IndividualReports||h.newIndividualReports).length,10);
+ assert.equal(p.summary.historyWebMissing,15);assert.equal(p.summary.contractsMissing,11);
+ assert.equal(p.matrix.length,354);assert.equal(p.summary.preBlockedSlots,41);assert.equal(p.summary.formalAccepted,0);
+ assert.match(priorityBatchMarkdown(p),/단기 개별 이력 10\/15/);
+});
