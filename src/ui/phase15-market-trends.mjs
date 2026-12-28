@@ -94,7 +94,7 @@ function chart(item,view,{interactive=true}={}){
 }
 let localHistoryEpoch=0;
 let period='1m',state={items:adaptPhase1(),trends:null},request=0,privateRequest=0,privateItems=new Map(),privateReportFacts=[],privateReferenceCoverage=null,m2Selection={},publicPolicyItem=null;
-const compareEvidence=()=>({ready:(privateItems.size>0||privateReportFacts.length>0)&&localBatch.view().status!=='loading',epoch:privateRequest+':'+localHistoryEpoch,items:privateItems,supplemental:privateReportFacts,localHistory:collectLocalHistory});
+const compareEvidence=()=>({ready:(privateItems.size>0||privateReportFacts.length>0)&&localBatch.view().status!=='loading',epoch:privateRequest+':'+localHistoryEpoch,items:privateItems,supplemental:privateReportFacts,localHistory:collectLocalHistory,localReports:collectLocalReports});
 const cumulativeReader=createLocalCumulativeCompare({getExisting:compareEvidence,onChange:()=>drawCumulativeCompare()});
 function drawCumulativeCompare(){const root=$('phase15CumulativeCompare');if(root)renderLocalCumulativeCompare(root,cumulativeReader,{ready:compareEvidence().ready});}
 const onLocalFileChange=()=>{localHistoryEpoch++;cumulativeReader.clear({notify:false});if(localBatch.view().status!=='loading')render();};
@@ -115,6 +115,7 @@ const localFedPeReader=createFedPeLocalReader({onChange:onLocalFileChange});
 const localBtcEtfReader=createBtcEtfHistoryReader({onChange:onLocalFileChange});
 const localNasdaqReader=createNasdaqLocalReader({onChange:onLocalFileChange});
 const localVixReader=createLocalVixReader({onChange:onLocalFileChange});
+function collectLocalReports(){return {ctaPrior:localCtaPriorReader.view(),ctaMonthly:localMusePublicReader.view('algo_buying'),ssdPostquarter:localSsdPostquarterReader.view()};}
 function collectLocalHistory(){return [...localFredReaders.values(),...localNqSentimentReaders.values(),localNqYahooReader,localBtcEtfReader,localNasdaqReader,localVixReader].flatMap(r=>r.nativeHistory());}
 
 const batchAdapter=(reader,p='1m')=>({open:(...args)=>reader.open(...args),clear:()=>reader.clear(),status:()=>reader.view(p).status});

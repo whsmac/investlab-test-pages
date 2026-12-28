@@ -1,3 +1,4 @@
+import {renderLocalReportCompare} from './phase15-local-report-compare-ui.mjs';
 import {renderLocalHistoryCompare} from './phase15-local-history-compare-ui.mjs';
 import {renderCumulativeCoverage} from './phase15-cumulative-coverage-ui.mjs';
 const el=(tag,cls,t)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(t!==undefined)n.textContent=t;return n;};
@@ -59,6 +60,7 @@ export function renderLocalCumulativeCompare(target,reader,{ready=false}={}){
   details.append(table,exceptionPanel(target,r));
   const coverage=renderCumulativeCoverage(target,r.coverage);if(coverage)details.append(coverage);
   const localHistory=renderLocalHistoryCompare(r.localHistory);if(localHistory)details.append(localHistory);
+  const localReports=renderLocalReportCompare(r.localReports);if(localReports)details.append(localReports);
  }
  if(state.status!=='ready'){reviewView.delete(target);renderCumulativeCoverage(target,null);}
  target.replaceChildren(details);

@@ -34,6 +34,13 @@ export const CONTRACT_CELL_SOURCES=Object.freeze({
  'ssd_nand@2027-Q1':cellSource('NAND 전체','forecast-range','2026-11-19','발표일','https://www.trendforce.com/presscenter/news/20261119-13314.html','NAND 전체 1분기 하락 전망 양쪽 범위 공개 · 실제 계약 원표 아님'),
  'ssd_nand@2027-Q2':cellSource('NAND 전체','later-quarters-direction','2026-11-19','발표일','https://www.trendforce.com/presscenter/news/20261119-13314.html','2027년 후속 분기 하락 확대 가능성 · 2분기 특정 전망 및 양쪽 범위 미확보')
 });
+// B166: quarter-end report, not another forecast or a quantitative range.
+export const CONTRACT_POSTQUARTER_EVIDENCE=Object.freeze({
+ 'dram@2026-Q3':Object.freeze({label:'서버 DRAM',kind:'reported-direction',direction:'up',lower:null,upper:null,date:'2026-12-03',dateKind:'보고서 수정일',url:'https://www.trendforce.com/research/download/RP261203VO',corroboratingUrl:'https://www.trendforce.com/research/download/RP261202YC',corroboratingDate:'2026-12-02',note:'분기 종료 후 서버 DRAM 계약가 상승 방향 보고 · 정확한 QoQ 상승률·양끝 범위·실측 체결일 미공개 · 7월 전망 범위와 별도'})
+});
+export function contractPostquarterSource(cell){
+ if(!cell)return null;const key=cell.series+'@'+cell.quarter,e=Object.hasOwn(CONTRACT_POSTQUARTER_EVIDENCE,key)?CONTRACT_POSTQUARTER_EVIDENCE[key]:null;return e&&e.label===cell.label?e:null;
+}
 export function contractCellSource(cell){
  if(!cell||cell.lower!==null||cell.upper!==null)return null;
  const key=cell.series+'@'+cell.quarter;

@@ -1,4 +1,4 @@
-import {CONTRACT_SOURCE_CANDIDATES,CONTRACT_SOURCE_TERMS,CONTRACT_SOURCE_CONTEXT,contractCellSource} from '../market/phase15-contract-source-candidates.mjs';
+import {CONTRACT_SOURCE_CANDIDATES,CONTRACT_SOURCE_TERMS,CONTRACT_SOURCE_CONTEXT,contractCellSource,contractPostquarterSource} from '../market/phase15-contract-source-candidates.mjs';
 import {reportLabel} from '../market/phase15-report-provenance.mjs';
 import {editionSelect} from './phase15-edition-select-ui.mjs';
 import {contractEditionView} from '../market/phase15-contract-editions.mjs';
@@ -19,6 +19,8 @@ export function renderContractTable(target,rows){
     const a=el('a','muted',candidate.date+' '+candidate.dateKind+' · 원천 참고');a.href=candidate.url;a.target='_blank';a.rel='noopener noreferrer';
     cell.append(a,el('p','muted',candidate.note));
    }
+   const post=contractPostquarterSource(c);
+   if(post){const a=el('a','muted',post.date+' '+post.dateKind+' · 사후 보고');a.href=post.url;a.target='_blank';a.rel='noopener noreferrer';cell.append(a,el('p','muted',post.note));}
    line.append(cell);
   }body.append(line);
  }table.append(body);scroll.append(table);target.replaceChildren(scroll,el('p','muted',contractCoverageLabel(contractCoverage(rows))));

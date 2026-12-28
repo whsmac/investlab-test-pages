@@ -22,7 +22,7 @@ import {VIX_OFFLINE_FILE_CHECK} from '../src/market/phase15-vix-policy.mjs';
 import {contractTable} from '../src/market/phase15-contracts.mjs';
 import {PUBLIC_TABLE_EDITIONS} from '../src/market/phase15-contract-public-editions.mjs';
 import {DAILY_REPORT_RECEIPTS} from '../src/market/phase15-daily-report-facts.mjs';
-import {contractCellSource,CONTRACT_SOURCE_TERMS} from '../src/market/phase15-contract-source-candidates.mjs';
+import {contractCellSource,contractPostquarterSource,CONTRACT_SOURCE_TERMS} from '../src/market/phase15-contract-source-candidates.mjs';
 import {INDICATORS,SECTIONS} from '../src/market/phase15-registry.mjs';
 
 // B140 actual independent readback, not a formal tracker/source-rights verdict.
@@ -77,6 +77,7 @@ const b160Nq=Object.freeze({source:NQ_YAHOO_SOURCE,actualDailyRows:2010,periodGr
 const b161LocalBatch=Object.freeze({manifestFiles:20,readerGroups:17,actualScratchFiles:12,actualExactReceipts:12,actualOpenedFiles:11,actualOpenedGroups:11,alternateNotMerged:1,unavailableInScratch:8,actualUserBrowserVerified:0,formalAccepted:0,network:false});
 const b162LocalHistory=Object.freeze({readerIds:8,sourceVariants:11,numericEligibleVariants:10,vixMetadataOnly:true,actualScratchFiles:5,actualLocalVariants:5,actualTrackerRows:0,actualTrackerCompared:0,formalAccepted:0,merged:false,actualUserBrowserVerified:0});
 const b163HbmSku=Object.freeze({displayEntries:2,distinctDisplayedLevels:1,confirmedNewObservations:0,dailyStatusChecks:2,actualPublicPages:3,manifestFiles:21,readerGroups:18,librarySaved:13,actualUserBrowserVerified:0,formalAccepted:0,webConnected:false,formalContractTableConnected:0});
+const b166ReportCompare=Object.freeze({localReportGroups:3,sourceRows:15,numericEligibleRows:5,withheldRows:10,contractSameProductDirectionReports:1,exactContractRangesAdded:0,actualTrackerCompared:0,formalAccepted:0});
 const b165CtaPrior=Object.freeze({publicReportEditions:3,scenarios:9,explicitShockEditions:1,unknownShockEditions:2,originalMemoDatesVerified:0,actualTradingValues:0,manifestFiles:23,readerGroups:20,librarySaved:15,formalAccepted:0});
 const b164SsdPostquarter=Object.freeze({publicPages:3,approximateReports:2,directionReports:1,sameProductQuarterReferences:1,otherProductQuarterReferences:2,formalContractTableConnected:0,manifestFiles:22,readerGroups:19,librarySaved:14,nasdaqPriorYearUnavailable:3,optionalNewEditionPaths:5,actualUserBrowserVerified:0,formalAccepted:0});
 const fields=['presence','value_source','history_reference','interpretation','update','storage'];
@@ -87,7 +88,7 @@ const labels={
  vix:'개별 종가 보도 · 기존 오프라인 이력 별도',
  cnn_fear_greed:'개별 주식 심리지수 보도',
  btc_etf:'개별 현물 ETF 순유입 집계 보도 · B147 CoinBoss 대안 원자료 이력',
- algo_buying:'B142 1주·B155 1개월 조건부 GS 전망 보도 · 실제 매수 아님',
+ algo_buying:'B142·B165 1주 / B155 1개월 조건부 GS 전망 보도 · B166 동일 보도판 비교 준비 · 실제 매수 아님',
  sp500_forward_pe:'독립 NTM 대체 추정 · B148 연준 FSR 월별 보고 원판 별도',
  sox_forward_pe:'B157 예상이익 배수 공개 보고 8점·평균 1개 · 판본 차이 분리, 원표 미확정',
  sp500_growth_margin:'CY2027 전망 일부 · 실제 실적 아님',
@@ -137,7 +138,7 @@ export function priorityBatch(plan){
   return {id,label:row.label,batch:g.id,classification:labels[id],
    // These are existing receipt metadata, not the current observation or a new download.
    existingReceipt:{sourceUrl:receipt.url,asOf:receipt.first,publishedOn:receipt.publishedOn??null},
-   priorEvidence:'B108 / B109 / B112 / B121'+(id==='vix'?' / B125':b146Offline[id]?' / B146':id==='btc_etf'?' / B147':id==='sp500_forward_pe'?' / B148':b149Offline[id]?' / B149':id==='sox_forward_pe'?' / B150 / B157':b151Offline[id]?(id==='cnn_fear_greed'?' / B151 / B152':' / B151 / B156 / B157 / B160'):id==='nasdaq100_growth_margin'?' / B153':id==='hbm_price'?' / B154 / B155':id==='algo_buying'?' / B155':''),
+   priorEvidence:'B108 / B109 / B112 / B121'+(id==='vix'?' / B125':b146Offline[id]?' / B146':id==='btc_etf'?' / B147':id==='sp500_forward_pe'?' / B148':b149Offline[id]?' / B149':id==='sox_forward_pe'?' / B150 / B157':b151Offline[id]?(id==='cnn_fear_greed'?' / B151 / B152':' / B151 / B156 / B157 / B160'):id==='nasdaq100_growth_margin'?' / B153':id==='hbm_price'?' / B154 / B155':id==='algo_buying'?' / B155 / B165 / B166':''),
    nativeLinks:(NATIVE_HISTORY_LINKS[id]||[]).map(x=>({url:x.url,detail:x.detail})),
    sourceReview:{candidate:row.sourceReview.candidate,definition:row.sourceReview.definition,
     rights:row.sourceReview.rights,needed:row.sourceReview.needed,links:row.sourceReview.links,checkedOn:row.sourceReview.checkedOn},
@@ -161,7 +162,7 @@ export function priorityBatch(plan){
    publicationKind:excluded?null:isForecast(candidate)?'forecast':'reported-summary',
    // Dates of candidate publications are not observations. No numeric values are returned.
    candidateDate:candidate?.date??null,candidateDateKind:candidate?.dateKind??null,sourceUrl:candidate?.url??null,
-   note:candidate?.note??'미공표 구조를 확인하되 354개 기준에서 제외하지 않음.',
+   note:candidate?.note??'미공표 구조를 확인하되 354개 기준에서 제외하지 않음.',postquarterEvidence:contractPostquarterSource(cell),
    sourceTerms:CONTRACT_SOURCE_TERMS,exactRangeConnected:false,independentFollowup:contractFollowup(cell.series+'@'+cell.quarter),publicSourceTable:PUBLIC_TABLE_EDITIONS.find(e=>e.series===cell.series&&e.quarter===cell.quarter)||null,
    preAssessment:excluded?'미공표 표기 검증 대기':noAccept};
  });
@@ -192,7 +193,7 @@ export function priorityBatch(plan){
    laterEvidence,independentFollowup:['value_source','history_reference','update','storage'].includes(criterion)?(contracts.includes(id)?{batch:'B134',status:'개별 보도 13건/11칸, 참고 범위 8칸 · 정식 원표 0/11 · 본인 실제 화면 미확인'}:indicatorFollowup(id)):null,required:requirements[criterion],formalResult:null,evidenceRefs:[]};
  }));
  if(matrix.length!==354)fail();
- return {format:'INVESTLAB_PHASE15_PRIORITY_BATCH_V1',scope:'B165까지 독립 개발·실제 저장 근거 및 기존 실환경 증거 재사용 · 새로운 실제 환경 판정 아님',
+ return {format:'INVESTLAB_PHASE15_PRIORITY_BATCH_V1',scope:'B166까지 독립 개발·실제 저장 근거 및 기존 실환경 증거 재사용 · 새로운 실제 환경 판정 아님',
   policy:{quality:'59개 × 6기준 유지; N/A 제외 금지; 모든 기준 실제 검증 후에만 수용',
    etaStrategy:'같은 원천/처리 배치 한번, 끝에 한번 기록; 기존 증거 재사용, 미해결만 재조회',
    deferred:'ETF 구성종목 추가 연결/비중 비교 등 세부 확장 후순위; ETF 자체 4개 수용 검증은 유지'},
@@ -201,11 +202,11 @@ export function priorityBatch(plan){
    {id:'contracts',ids:contracts,cellKeys:contractCells.filter(c=>c.sourceUrl).map(c=>c.key),task:'TrendForce/DRAMeXchange 동일 분기·품목·원판 11칸 묶음 대조; 실측, 발표 전망, 방향 및 미공표 구별',assignee:'Muse 분담 가능 (읽기 전용)',deliverable:'B127/B134 개별 보도 판본·참고 범위 재사용; 정확한 트래커 누적 기록/분기 원판과 정의/품목/관측·보고/추정 판본의 차이만 확인'}],
   runtimePasses:[
    {id:'preflight',task:'Hansuk 실제 검증 시 최종 개발 SHA·비배포 실행 URL·기준일·기기/세션 고정; 기존 개인 자료는 읽기 전용. B165 파일 준비 도구로 Library 저장본 15개/이전 임시 자료 6개/기존 VIX 2개 구분; 23개 파일/20개 경로 일괄 파일 선택으로 개별 reader 연결, 최신 CNN 판본 우선·이전 판본 별도; 새 FRED 4개와 연준 HTML 1개는 명시 선택 시 구조 확인(나스닥 새 CSV는 검증 TXT 필수), 원천 미대조; 실제 기기 확인 후 사용'},
-   {id:'source-history',task:'15 장기 그래프 + 계약 11 범위/밴드; B140 공개 발표표와 B143 포함 개별 보도판·B135/B146 실제 장치 파일 원천·기간 확인 근거 우선 재사용; B162 개인 장기 자료의 독립 대조 결과도 확인; 숫자·단위·기간·판본, 원표 미확보는 수용 불가'},
+   {id:'source-history',task:'15 장기 그래프 + 계약 11 범위/밴드; B140 공개 발표표와 B143 포함 개별 보도판·B135/B146 실제 장치 파일 원천·기간 확인 근거 우선 재사용; B162 개인 장기 자료와 B166 개인 CTA 보도판의 별도 대조 결과도 확인; B166 Q3 서버 DRAM 사후 보고는 방향만, 범위 없음; 숫자·단위·기간·판본, 원표 미확보는 수용 불가'},
    {id:'value-date',task:'16 수치/정의/전망 + 16 기준일 중복 좌표 통합 후 동일 원천/기준 비교'},
    {id:'all-items',task:'59개 전 항목, 6기준 전부 검증; ETF 4개도 포함, 해석과 갱신 독립, 계정 분리 및 복원·기기 확인'},
    {id:'acceptance',task:'각 셀 개별 증거 연결 및 Hansuk 판단. 불일치/미확보와 미검증은 불합격 또는 보류로 명시, 자동 수용 없음'}],
-  summary:{items:59,criteria:6,slots:354,b140PublicEvidence:b140Summary,b141PublicEvidence:b141Summary,b142PublicEvidence:b142Summary,b143PublicEvidence:b143Summary,b146LocalSourceEvidence:b146Summary,b147LocalAlternativeEvidence:b147Summary,b148MonthlyReportEvidence:b148Summary,b149SupplementEvidence:b149Summary,b150ReadOnlyResearch:SOX_PE_READONLY_AUDIT,b151SourceEvidence:b151Summary,b152RecentEdition:b152Research,b153MemberHistory:b153Summary,b154HbmRanges:b154Summary,b155MusePublicReference:b155Summary,b156NqAnnual:b156Summary,b157PublicReports:b157Summary,b158ContractDisplay,b159LocalFiles,b160NqDaily:b160Nq,b161LocalBatch,b162LocalHistory,b163HbmSku,b164SsdPostquarter,b165CtaPrior,historyWebMissing:history.length,vixOfflineVerified:1,contractsMissing:11,contractsUnannounced:1,
+  summary:{items:59,criteria:6,slots:354,b140PublicEvidence:b140Summary,b141PublicEvidence:b141Summary,b142PublicEvidence:b142Summary,b143PublicEvidence:b143Summary,b146LocalSourceEvidence:b146Summary,b147LocalAlternativeEvidence:b147Summary,b148MonthlyReportEvidence:b148Summary,b149SupplementEvidence:b149Summary,b150ReadOnlyResearch:SOX_PE_READONLY_AUDIT,b151SourceEvidence:b151Summary,b152RecentEdition:b152Research,b153MemberHistory:b153Summary,b154HbmRanges:b154Summary,b155MusePublicReference:b155Summary,b156NqAnnual:b156Summary,b157PublicReports:b157Summary,b158ContractDisplay,b159LocalFiles,b160NqDaily:b160Nq,b161LocalBatch,b162LocalHistory,b163HbmSku,b164SsdPostquarter,b165CtaPrior,b166ReportCompare,historyWebMissing:history.length,vixOfflineVerified:1,contractsMissing:11,contractsUnannounced:1,
    valueDateUnion:new Set([...n.ids,...d.ids]).size,preBlockedSlots:matrix.filter(c=>c.blockers.length).length,
    formalAccepted:0,formalReviewed:0,independentFollowup:independentFollowupSummary()},matrix};
 }
@@ -241,6 +242,7 @@ export function priorityBatchMarkdown(batch){
   'B163 HBM SKU 공개 표시가격 2행(한 가격 수준)·일반 HBM 갱신 미확인 2건 · 정확 개인 파일 연결 · 실측/계약/공식 갱신으로 승격하지 않음.',
   'B164 기업용 SSD 분기 후 공개 보고 3건(근사 수치 2·방향 1) · Q1 동일 품목, Q2/Q3 NAND 전체로 대체 금지 · 기존 원표/밴드/정식 수용 불변.',
   'B165 Goldman CTA 이전 미국 1주 조건부 전망 3보도판/9건 · 상승/하락 폭 명시 1판·미기재 2판 · 원메모 발행·모델 기준일 미확인 · 실제 거래/장기 연속 이력/정식 수용 아님.',
+  'B166 서버 DRAM Q3 사후 상승 방향 1건(수치 미공개) · 개인 CTA/SSD 보도 15건 중 정확 조건/보도판 대조 가능 5개, 미확인 10개 별도 · 트래커 실제 대조/정식 수용 0.',
   '',batch.policy.deferred,'','## 원천/처리 묶음 (Muse 읽기 전용 분담 가능)'];
  for(const g of batch.sourceBatches)out.push('- '+g.id+' — '+(g.cellKeys||g.ids).join(', ')+': '+g.task);
  out.push('','## 현 근거로 수용 불가 (좌표 단위)');
