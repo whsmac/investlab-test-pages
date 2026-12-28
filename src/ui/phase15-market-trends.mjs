@@ -1,3 +1,4 @@
+import {renderMemoryPrior} from './phase15-memory-prior-ui.mjs';
 import {renderCtaAdditional} from './phase15-cta-additional-local-report-ui.mjs';
 import {renderCitiMemory} from './phase15-citi-memory-local-report-ui.mjs';
 import {renderGpuPoetMonthly} from './phase15-gpu-poet-monthly-local-report-ui.mjs';
@@ -94,8 +95,8 @@ const compareEvidence=()=>({ready:(privateItems.size>0||privateReportFacts.lengt
 const cumulativeReader=createLocalCumulativeCompare({getExisting:compareEvidence,onChange:()=>drawCumulativeCompare()});
 function drawCumulativeCompare(){const root=$('phase15CumulativeCompare');if(root)renderLocalCumulativeCompare(root,cumulativeReader,{ready:compareEvidence().ready});}
 const onLocalFileChange=()=>{localHistoryEpoch++;cumulativeReader.clear({notify:false});if(localBatch.view().status!=='loading')render();};
-const {readers,localCtaAdditionalReader,localCitiMemoryReader,localGpuPoetMonthlyReader,localMemorySameProductReader,localDjiaReader,localGiwReaders,localServerDdr5Reader,localGpuPublicReader,localHyBoundaryReader,localFredReaders,localNqSentimentReaders,localGpuOfferReader,localSoxPublicPeReader,localNqYahooReader,localNqAnnualReader,localMusePublicReader,localCtaPriorReader,localCtaMonthlyPriorReader,localSsdPostquarterReader,localHbmVendorReader,localHbmSkuReader,localHbmRangeReader,localNdxMemberReader,localFactSetAnnualReader,localFactSetQuarterlyReader,localFactSetGrowthPriorReader,localFedPeReader,localBtcEtfReader,localNasdaqReader,localVixReader}=createPhase15LocalReaders({onChange:onLocalFileChange});
-function collectLocalReports(){return {ctaAdditional:localCtaAdditionalReader.view(),ctaPrior:localCtaPriorReader.view(),ctaMonthlyPrior:localCtaMonthlyPriorReader.view(),ctaMonthly:localMusePublicReader.view('algo_buying'),ssdPostquarter:localSsdPostquarterReader.view(),ddr5Public:localServerDdr5Reader.view(),memorySameProduct:localMemorySameProductReader.view(),factsetQuarterly:localFactSetQuarterlyReader.view(),factsetGrowthPrior:localFactSetGrowthPriorReader.view(),hbmVendor:localHbmVendorReader.view(),factsetAnnual:localFactSetAnnualReader.view(),hbmRange:localHbmRangeReader.view(),soxPe:localSoxPublicPeReader.view(),hyBoundary:localHyBoundaryReader.view()};}
+const {readers,localCtaAdditionalReader,localCitiMemoryReader,localGpuPoetMonthlyReader,localMemoryPriorReader,localMemorySameProductReader,localDjiaReader,localGiwReaders,localServerDdr5Reader,localGpuPublicReader,localHyBoundaryReader,localFredReaders,localNqSentimentReaders,localGpuOfferReader,localSoxPublicPeReader,localNqYahooReader,localNqAnnualReader,localMusePublicReader,localCtaPriorReader,localCtaMonthlyPriorReader,localSsdPostquarterReader,localHbmVendorReader,localHbmSkuReader,localHbmRangeReader,localNdxMemberReader,localFactSetAnnualReader,localFactSetQuarterlyReader,localFactSetGrowthPriorReader,localFedPeReader,localBtcEtfReader,localNasdaqReader,localVixReader}=createPhase15LocalReaders({onChange:onLocalFileChange});
+function collectLocalReports(){return {ctaAdditional:localCtaAdditionalReader.view(),ctaPrior:localCtaPriorReader.view(),ctaMonthlyPrior:localCtaMonthlyPriorReader.view(),ctaMonthly:localMusePublicReader.view('algo_buying'),ssdPostquarter:localSsdPostquarterReader.view(),ddr5Public:localServerDdr5Reader.view(),memoryPrior:localMemoryPriorReader.view(),memorySameProduct:localMemorySameProductReader.view(),factsetQuarterly:localFactSetQuarterlyReader.view(),factsetGrowthPrior:localFactSetGrowthPriorReader.view(),hbmVendor:localHbmVendorReader.view(),factsetAnnual:localFactSetAnnualReader.view(),hbmRange:localHbmRangeReader.view(),soxPe:localSoxPublicPeReader.view(),hyBoundary:localHyBoundaryReader.view()};}
 function collectLocalHistory(){return [localDjiaReader,...localGiwReaders.values(),...localFredReaders.values(),...localNqSentimentReaders.values(),localNqYahooReader,localBtcEtfReader,localNasdaqReader,localVixReader].flatMap(r=>r.nativeHistory());}
 
 const localBatch=createLocalFileBatch({readers,onChange:()=>{drawBatch();if(localBatch.view().status==='loading'){cumulativeReader.clear({notify:false});drawCumulativeCompare();}else render();}});
@@ -316,6 +317,7 @@ function drawUpdateList(){
   if(row.id==='hbm_price'&&localHbmSkuReader.summary())li.append(el('div','muted',localHbmSkuReader.summary()));
   if(row.id==='hbm_price'&&localHbmVendorReader.summary())li.append(el('div','muted',localHbmVendorReader.summary()));
   if(['contracts_table','contracts_band'].includes(row.id)&&localCitiMemoryReader.summary())li.append(el('div','muted',localCitiMemoryReader.summary()));
+  if(['contracts_table','contracts_band'].includes(row.id)&&localMemoryPriorReader.summary())li.append(el('div','muted',localMemoryPriorReader.summary()));
   if(['contracts_table','contracts_band'].includes(row.id)&&localMemorySameProductReader.summary())li.append(el('div','muted',localMemorySameProductReader.summary()));
   if(['contracts_table','contracts_band'].includes(row.id)&&localServerDdr5Reader.summary())li.append(el('div','muted',localServerDdr5Reader.summary()));
   if(['contracts_table','contracts_band'].includes(row.id)&&localSsdPostquarterReader.summary())li.append(el('div','muted',localSsdPostquarterReader.summary()));
@@ -362,6 +364,7 @@ function renderStatus(items,briefing,sectionViews){
   if(row.id==='hbm_price'&&localHbmSkuReader.summary())p.append(el('span','',' · '+localHbmSkuReader.summary()));
   if(row.id==='hbm_price'&&localHbmVendorReader.summary())p.append(el('span','',' · '+localHbmVendorReader.summary()));
   if(['contracts_table','contracts_band'].includes(row.id)&&localCitiMemoryReader.summary())p.append(el('span','',' · '+localCitiMemoryReader.summary()));
+  if(['contracts_table','contracts_band'].includes(row.id)&&localMemoryPriorReader.summary())p.append(el('span','',' · '+localMemoryPriorReader.summary()));
   if(['contracts_table','contracts_band'].includes(row.id)&&localMemorySameProductReader.summary())p.append(el('span','',' · '+localMemorySameProductReader.summary()));
   if(['contracts_table','contracts_band'].includes(row.id)&&localServerDdr5Reader.summary())p.append(el('span','',' · '+localServerDdr5Reader.summary()));
   if(['contracts_table','contracts_band'].includes(row.id)&&localSsdPostquarterReader.summary())p.append(el('span','',' · '+localSsdPostquarterReader.summary()));
@@ -399,7 +402,7 @@ function render(){
  const boardView=boardBriefReader.view();if(['ready','partial'].includes(boardView.status))sectionViews.set('fed_briefing',boardView);
  const contracts=renderContractArchive($('contracts_table'),$('contracts_band'),state.contractArchive,{selection:editionSelections.get('contracts_table'),onSelect:key=>selectEdition('contracts_table',key)});
  renderContractReportSupplement($('contracts_table'),$('contracts_band'),privateReportFacts);
- $('contracts_table').append(renderSsdPostquarterReport(localSsdPostquarterReader),renderServerDdr5Report(localServerDdr5Reader),renderMemorySameProduct(localMemorySameProductReader,privateReportFacts),renderCitiMemory(localCitiMemoryReader));
+ $('contracts_table').append(renderSsdPostquarterReport(localSsdPostquarterReader),renderServerDdr5Report(localServerDdr5Reader),renderMemorySameProduct(localMemorySameProductReader,privateReportFacts),renderMemoryPrior(localMemoryPriorReader,localMemorySameProductReader),renderCitiMemory(localCitiMemoryReader));
  $('contracts_band').append(renderServerDdr5Report(localServerDdr5Reader,{band:true}),renderMemorySameProduct(localMemorySameProductReader,privateReportFacts,{band:true}),renderCitiMemory(localCitiMemoryReader,{band:true}));
  sectionViews.set('contracts_table',contracts);sectionViews.set('contracts_band',contracts);
  drawWatchReader();

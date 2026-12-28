@@ -266,3 +266,7 @@ test('B186 read-only source snapshot and alternate NDX revenue reference preserv
  assert.equal(n.revenueForecastVisible,true);assert.equal(n.netMarginForecastVisible,false);assert.equal(n.rawNumericFactsSaved,0);
  assert.equal(p.matrix.length,354);assert.equal(p.summary.preBlockedSlots,41);assert.equal(p.summary.formalAccepted,0);
 });
+test('B187 four earlier source editions add comparison coordinates but never replace formal contract ranges',()=>{
+ const p=priorityBatch(plan()),b=p.summary.b187MemoryPrior;
+ assert.equal(b.newRanges,4);assert.equal(b.eligibleRows,103);assert.equal(b.manifestFiles,38);assert.equal(b.exactTrackerRangesAdded,0);assert.equal(p.matrix.length,354);assert.equal(p.summary.preBlockedSlots,41);assert.equal(p.summary.formalAccepted,0);
+});

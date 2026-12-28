@@ -45,7 +45,7 @@ function compareCta(tracker,view,sources,horizon,id,label){
  const sourceRows=rows.reduce((n,r)=>n+r.scenarios.length,0);
  return {id,label,sourceRows,eligibleRows:sourceRows-counts.withheld,counts,coordinates,numericCompared:counts.same+counts.different>0};
 }
-export function compareLocalReportEditions(tracker,{ctaAdditional,ctaPrior,ctaMonthlyPrior,ctaMonthly,ssdPostquarter,ddr5Public,memorySameProduct,factsetQuarterly,factsetGrowthPrior,hbmVendor,factsetAnnual,hbmRange,soxPe,hyBoundary}={}){
+export function compareLocalReportEditions(tracker,{ctaAdditional,ctaPrior,ctaMonthlyPrior,ctaMonthly,ssdPostquarter,ddr5Public,memoryPrior,memorySameProduct,factsetQuarterly,factsetGrowthPrior,hbmVendor,factsetAnnual,hbmRange,soxPe,hyBoundary}={}){
  if(!Array.isArray(tracker))throw Error('개인 보도판 누적 대조 형식');
  const groups=[
   compareCta(tracker,ctaPrior,CTA_PRIOR_SOURCES,'1w','cta-prior-b165','CTA 미국 1주 이전 보도판'),
@@ -55,6 +55,6 @@ export function compareLocalReportEditions(tracker,{ctaAdditional,ctaPrior,ctaMo
  // approximate comparators, product mismatches or absent rates bar numeric matches.
  if(ctaMonthly?.status==='ready'&&Array.isArray(ctaMonthly.rows)&&ctaMonthly.rows.length===3)groups.push({id:'cta-monthly-b155',label:'CTA 미국 1개월 보도판',sourceRows:3,eligibleRows:0,numericCompared:false,reason:'횡보 문맥 및 상승·하락 가정 폭/원메모 미확인 · 정확한 동일 조건 수치 대조 보류'});
  if(ssdPostquarter?.status==='ready'&&Array.isArray(ssdPostquarter.rows)&&ssdPostquarter.rows.length===3)groups.push({id:'ssd-postquarter-b164',label:'기업용 SSD 사후 보도판',sourceRows:3,eligibleRows:0,numericCompared:false,reason:'Q1 비교 기준 미명시 근사값 · Q2 방향만 · Q3 근사값이며 Q2/3 NAND 전체와 다른 품목 · 정식 계약 범위와 숫자 대조 금지'});
- groups.push(...compareExpandedReportEditions(tracker,{ctaAdditional,memorySameProduct,factsetQuarterly,factsetGrowthPrior,hbmVendor,factsetAnnual,ddr5Public,hbmRange,soxPe,hyBoundary}));
+ groups.push(...compareExpandedReportEditions(tracker,{ctaAdditional,memoryPrior,memorySameProduct,factsetQuarterly,factsetGrowthPrior,hbmVendor,factsetAnnual,ddr5Public,hbmRange,soxPe,hyBoundary}));
  return {groups,sourceRows:groups.reduce((n,g)=>n+g.sourceRows,0),eligibleRows:groups.reduce((n,g)=>n+g.eligibleRows,0),numericComparedGroups:groups.filter(g=>g.numericCompared).length,formalAccepted:0,formalResult:null,merged:false};
 }

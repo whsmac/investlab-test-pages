@@ -1,3 +1,4 @@
+import {memoryPriorRows,memoryPriorSpec} from './phase15-memory-prior-local-report.mjs';
 import {existingReportGroups} from './phase15-local-report-existing-editions.mjs';
 // B177: compare only the SAME public report edition; not actual contracts,
 // actual trade data or the official 354 cells. No private values in results.
@@ -61,12 +62,13 @@ function hbmRows(s){
 const key=f=>JSON.stringify([f.id,f.sourceDate]);
 const equal=(a,b)=>fields.every(k=>a[k]===b[k]);
 const valid=(v,n)=>Array.isArray(v)&&v.length===n&&v.every(Number.isFinite)&&(n!==2||v[0]<=v[1]);
-export function compareExpandedReportEditions(tracker,{memorySameProduct,factsetQuarterly,factsetGrowthPrior,hbmVendor,...existing}={}){
+export function compareExpandedReportEditions(tracker,{memoryPrior,memorySameProduct,factsetQuarterly,factsetGrowthPrior,hbmVendor,...existing}={}){
  if(!Array.isArray(tracker))throw Error('개인 보도판 대조 형식 오류');
  const byDay=new Map();
  for(const f of tracker){if(!f||typeof f.id!=='string'||typeof f.sourceDate!=='string')continue;const k=key(f),a=byDay.get(k)||[];a.push(f);byDay.set(k,a);}
  const groups=[];
  for(const [id,label,rows] of [
+ ['memory-prior-b187','일반 DRAM·전체 NAND Q1 초기/수정 전망(같은 판본만)',memoryPriorRows(memoryPrior)?.map(v=>({c:memoryPriorSpec(v),values:[v.lowPct,v.highPct]}))],
  ['memory-b173','일반 DRAM·전체 NAND 동일 품목 공개판(계약 원표 아님)',memoryRows(memorySameProduct)],
  ['factset-b175','FactSet 분기 순이익률·CY2027 매출 전망 보고판',factsetRows(factsetQuarterly)],
  ['factset-growth-b179','FactSet CY2027 이익·매출 이전 전망 판본',growthRows(factsetGrowthPrior)],
