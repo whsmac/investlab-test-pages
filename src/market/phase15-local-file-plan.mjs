@@ -1,3 +1,4 @@
+import {MEMORY_RECEIPT,MEMORY_NEW_COORDS} from './phase15-memory-same-product-local-report.mjs';
 import {DJIA_RECEIPT} from './phase15-djia-local-history.mjs';
 import {GIW_RECEIPTS} from './phase15-giw-local-history.mjs';
 import {DDR5_RECEIPT,DDR5_SOURCE} from './phase15-server-ddr5-contract-local-report.mjs';
@@ -50,6 +51,7 @@ export const LOCAL_FILE_PLAN=Object.freeze([
  saved('TrendForce_enterprise_SSD_postquarter_20261229.json',['contracts_table','contracts_band'],SSD_POSTQUARTER_RECEIPT,SSD_POSTQUARTER_SOURCES[0].url,'기업용 SSD 사후 보고'),
  saved('H100_PCIe_retail_and_executed_public_reports_20261229.json',['gpu_price'],GPU_PUBLIC_RECEIPT,GPU_PUBLIC_SOURCES.retail,'H100 과거 소매 공개 설명 / 중고 거래 집계'),
  saved('ICE_HY_OAS_boundary_public_reports_20261229.json',['hy_spread'],HY_BOUNDARY_RECEIPT,HY_BOUNDARY_SOURCES[0].url,'HY 3년 비교 기준점 공개 관측'),
+ saved('TrendForce_memory_same_product_quarters_20261229.json',['contracts_table','contracts_band'],MEMORY_RECEIPT,MEMORY_NEW_COORDS[0].articleUrl,'일반 DRAM·전체 NAND 동일 품목 신규 참고'),
  saved('TrendForce_server_DDR5_contract_public_editions_20261229.json',['contracts_table','contracts_band'],DDR5_RECEIPT,DDR5_SOURCE.tableUrl,'서버 DDR5 공개 분기 보고·추정/전망'),
  saved('Goldman_CTA_US_weekly_prior_reports_20261229.json',['algo_buying'],CTA_PRIOR_RECEIPT,CTA_PRIOR_SOURCES[0].url,'CTA 미국 1주 이전 조건부 전망')
 ]);
