@@ -54,3 +54,9 @@ test('B174 exact B147 all-blank public source dates are held, not numeric matche
  const old=globalThis.document;globalThis.document={createElement:t=>new Node(t)};
  try{assert.match(renderLocalHistoryCompare(compareLocalHistory(rows,[a])).textContent,/원천 공란으로 수치 대조 보류 1일/);}finally{globalThis.document=old;}
 });
+test('B186 direct API last zero is retained as held coordinate rather than numeric match or tracker-only',()=>{
+ const key='btc-b147',s=S[key],row=d=>({date:d,value:d==='2026-12-24'?10:0,source:s.source,sourceUrl:s.url});
+ const chunk=historyChunk(key,'direct-api',[row('2026-12-24'),row('2026-12-28')]);
+ const result=compareLocalHistory([{...s,asOf:'2026-12-28',values:[0]}],[chunk]).groups[0];
+ assert.equal(result.sourceHeld,1);assert.equal(result.counts.same,0);assert.equal(result.counts.trackerOnly,0);assert.equal(result.sourceRows,2);
+});

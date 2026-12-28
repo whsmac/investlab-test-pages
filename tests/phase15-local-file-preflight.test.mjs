@@ -30,3 +30,12 @@ test('B159 VIX pair uses existing parser, partial pair and newer/different aggre
  assert.ok(r.files.filter(x=>x.ids.includes('vix')).every(x=>x.state==='different-or-partial-pair'));
  writeFileSync(join(d,'VIXCLS.csv'),'bad');r=filePreflight(d,{asOf});assert.equal(r.vixPair.state,'pair-format-or-date-failed');
 }));
+test('B186 B125 and B185 aggregate receipts are separately labelled, never hash or formal acceptance',async()=>{
+ const {classifyVixPair}=await import('../tools/phase15-local-file-preflight.mjs');
+ const periods=Object.fromEntries(['1d','1w','1m','6m','1y','3y'].map(x=>[x,{available:true}]));
+ const a={overlap:{first:'1990-01-02',last:'2026-12-24',matchingCloses:9345,differentCloses:0,cboeOnly:0,fredOnly:1},periods};
+ assert.equal(classifyVixPair(a),'b185-source-aggregate-match-not-hash');
+ assert.equal(classifyVixPair({...a,overlap:{...a.overlap,last:'2026-12-08',matchingCloses:9333}}),'prior-aggregate-match-not-hash');
+ assert.equal(classifyVixPair({...a,overlap:{...a.overlap,differentCloses:1}}),'different-or-partial-pair');
+ assert.equal(classifyVixPair({...a,overlap:{...a.overlap,fredOnly:2}}),'different-or-partial-pair');
+});

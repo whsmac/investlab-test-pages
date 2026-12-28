@@ -14,6 +14,8 @@ export function renderVixLocalFiles(reader,period,expanded=false){
  if(state.status==='ready'){
   const {audit,view}=state,periods=Object.values(audit.periods).filter(x=>x.available).length;
   root.append(el('p','muted','일치 종가 '+audit.overlap.matchingCloses.toLocaleString('ko-KR')+'일 · '+audit.overlap.first+' ~ '+audit.overlap.last+' · '+periods+'/6 기간 비교 가능 · 현재 시장 종가가 아닌 보관 종료일'),el('p','muted','선택 기간 '+(view.change?(view.change.value>0?'+':'')+n(view.change.value)+' pt · '+view.baseline+' → '+view.latest.date:view.status)));
+  root.append(el('p','muted','Cboe 종가 종료 '+(audit.cboeFormat.lastObserved??'없음')+' · FRED 종가 종료 '+(audit.fredFormat.lastObserved??'없음')+' · 공통 종가 종료 '+audit.overlap.last));
+  if(audit.overlap.tailCboeOnly||audit.overlap.tailFredOnly)root.append(el('p','warning','공통 종료 이후 Cboe만 '+audit.overlap.tailCboeOnly+'일 / FRED만 '+audit.overlap.tailFredOnly+'일 · 그래프·기간 계산 제외 · 최신 갱신 성공 아님'));
   root.append(renderScalarChart({...byId.get('vix'),label:'VIX 장치 보관 일치 종가',unit:'포인트',references:referenceSettingsFor('vix').lines,binding:{}},view));
   root.append(el('p','muted','관측 차이 '+audit.overlap.differentCloses+' · 구간 중 불일치/한쪽 관측 '+audit.overlap.interiorUnmatched+' · 보관 파일 읽기 '+state.readAt+' · 공급자 원천 수집시각 미확인'));
  }

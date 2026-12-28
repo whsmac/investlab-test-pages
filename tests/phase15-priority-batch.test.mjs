@@ -260,3 +260,9 @@ test('B185 live-source file inspection does not overwrite the B125 user-held VIX
  assert.equal(g.pendingDate,'2026-12-28');assert.equal(g.newValidRows,0);assert.equal(g.matchingOverlapRows,1518);assert.equal(g.rawRetained,false);
  assert.equal(p.matrix.length,354);assert.equal(p.summary.preBlockedSlots,41);assert.equal(p.summary.formalAccepted,0);
 });
+test('B186 read-only source snapshot and alternate NDX revenue reference preserve evidence and all 354 formal slots',()=>{
+ const p=priorityBatch(plan()),b=p.summary.b186BtcSource,n=p.summary.b186NdxRevenueReference;
+ assert.equal(b.exactReceiptUnchanged,true);assert.equal(b.pendingDate,'2026-12-28');assert.equal(b.newRows,0);
+ assert.equal(n.revenueForecastVisible,true);assert.equal(n.netMarginForecastVisible,false);assert.equal(n.rawNumericFactsSaved,0);
+ assert.equal(p.matrix.length,354);assert.equal(p.summary.preBlockedSlots,41);assert.equal(p.summary.formalAccepted,0);
+});

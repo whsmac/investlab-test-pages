@@ -6,7 +6,7 @@ import {resolve,join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {validDay} from '../src/market/phase15-model.mjs';
 import {projectExistingVixFiles} from '../src/market/phase15-vix-local-files.mjs';
-import {VIX_OFFLINE_FILE_CHECK} from '../src/market/phase15-vix-policy.mjs';
+import {VIX_OFFLINE_FILE_CHECK,VIX_B185_SOURCE_AUDIT} from '../src/market/phase15-vix-policy.mjs';
 import {LOCAL_FILE_PLAN} from '../src/market/phase15-local-file-plan.mjs';
 export {LOCAL_FILE_PLAN};
 const check=(ok,msg)=>{if(!ok)throw Error(msg);};
@@ -25,6 +25,14 @@ function localFile(root,spec){
   return {state:'pair-comparison-required',bytes};
  }catch{return {state:'unreadable'};}
 }
+// Aggregate resemblance must never be described as a hash-confirmed original.
+export function classifyVixPair(audit){
+ const o=audit.overlap,periods=Object.values(audit.periods).filter(p=>p.available).length;
+ const matches=ref=>o.first===ref.first&&o.last===ref.commonThrough&&o.matchingCloses===ref.matchingCloses&&o.differentCloses===0&&periods===6;
+ if(matches(VIX_OFFLINE_FILE_CHECK))return 'prior-aggregate-match-not-hash';
+ if(matches(VIX_B185_SOURCE_AUDIT)&&o.cboeOnly===0&&o.fredOnly===1)return 'b185-source-aggregate-match-not-hash';
+ return 'different-or-partial-pair';
+}
 export function filePreflight(directory,{asOf=kstDay()}={}){
  check(typeof directory==='string'&&directory.trim()&&validDay(asOf),'검사할 개인 폴더 및 기준일 필요');
  const root=resolve(directory),stat=lstatSync(root);check(stat.isDirectory()&&!stat.isSymbolicLink(),'개인 일반 폴더를 선택해 주세요');
@@ -34,8 +42,7 @@ export function filePreflight(directory,{asOf=kstDay()}={}){
  if(a.bytes&&b.bytes)try{
   const decode=v=>new TextDecoder('utf-8',{fatal:true}).decode(v);
   const {audit}=projectExistingVixFiles(decode(a.bytes),decode(b.bytes),asOf),o=audit.overlap;
-  const prior=o.first===VIX_OFFLINE_FILE_CHECK.first&&o.last===VIX_OFFLINE_FILE_CHECK.commonThrough&&o.matchingCloses===VIX_OFFLINE_FILE_CHECK.matchingCloses&&o.differentCloses===0&&Object.values(audit.periods).filter(p=>p.available).length===6;
-  vixPair={state:prior?'prior-aggregate-match-not-hash':'different-or-partial-pair',matchingCloses:o.matchingCloses,differentCloses:o.differentCloses,first:o.first,last:o.last,periodsAvailable:Object.values(audit.periods).filter(p=>p.available).length};
+  vixPair={state:classifyVixPair(audit),cboeLastObserved:audit.cboeFormat.lastObserved,fredLastObserved:audit.fredFormat.lastObserved,tailCboeOnly:o.tailCboeOnly,tailFredOnly:o.tailFredOnly,matchingCloses:o.matchingCloses,differentCloses:o.differentCloses,first:o.first,last:o.last,periodsAvailable:Object.values(audit.periods).filter(p=>p.available).length};
   a.state=b.state=vixPair.state;
  }catch{vixPair={state:'pair-format-or-date-failed'};a.state=b.state=vixPair.state;}
  const files=results.map(r=>({name:r.spec.name,ids:r.spec.ids,storage:r.spec.storage,state:r.state,reader:r.spec.reader}));

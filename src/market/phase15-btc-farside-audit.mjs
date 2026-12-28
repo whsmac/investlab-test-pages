@@ -25,3 +25,13 @@ export function b147FarsideWindowFlags(rows,exactReceipt){
  for(const row of rows){const status=farsideB174Disposition(row.date);if(status==='source-unconfirmed')sourceHeld.push(row.date);if(status==='different-provider-total')differentProvider.push(row.date);}
  return {sourceHeld,differentProvider};
 }
+
+// B186: the one-time source check found the same CoinBoss receipt and a
+// still-empty Farside 12/28 row. Never infer a completed zero from a new
+// edition's trailing zero rows; older zero rows remain source-reported.
+export const FARSIDE_B186=Object.freeze({reviewedOn:'2026-12-29',readAtKst:'2026-12-29T06:21:00+09:00',coinBossSha:FARSIDE_B174.coinBossSha,coinBossBytes:47959,coinBossRows:758,lastValidDate:'2026-12-24',pendingDate:'2026-12-28',newRows:0,exactReceiptUnchanged:true,rawRetained:false});
+export function btcTrailingUnconfirmedDates(rows){
+ const dates=[];
+ for(let i=rows.length-1;i>=0;i--){const r=rows[i];if(r.date<=FARSIDE_B186.lastValidDate||r.value!==0)break;dates.unshift(r.date);}
+ return dates;
+}

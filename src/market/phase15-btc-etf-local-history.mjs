@@ -1,4 +1,4 @@
-import {FARSIDE_B174,b147FarsideWindowFlags} from './phase15-btc-farside-audit.mjs';
+import {FARSIDE_B174,b147FarsideWindowFlags,btcTrailingUnconfirmedDates} from './phase15-btc-farside-audit.mjs';
 import {historyChunk} from './phase15-local-history-compare.mjs';
 // B147: documented public API, explicit one-time/personal device read only.
 // Never promote the reported alternative to the tracker or recurring data feed.
@@ -46,13 +46,13 @@ export function btcEtfObservedWindow(rows,p,{exactReceipt=false}={}){
  check(Array.isArray(rows)&&PERIODS.some(v=>v.id===p)&&rows.length>=2);
  const last=rows.at(-1),boundary=calendarStart(last.date,p),start=date(ms(boundary)+DAY);
  const sourceRows=rows.filter(r=>r.date>=start),coversStart=start>=rows[0].date;
- const flags=b147FarsideWindowFlags(sourceRows,exactReceipt),held=new Set(flags.sourceHeld);
+ const flags=b147FarsideWindowFlags(sourceRows,exactReceipt),pending=btcTrailingUnconfirmedDates(rows),held=new Set([...flags.sourceHeld,...pending]);
  // Keep the immutable CoinBoss receipt intact. Do not draw all-blank Farside
  // cross-check dates as observed zero-flow points; no fill or interpolation.
  const points=sourceRows.filter(r=>!held.has(r.date)),missing=countGap(sourceRows,start,last.date);
- return {latest:last,points,change:null,flow:null,start,end:last.date,coversStart,missing,sourceRowCount:sourceRows.length,sourceHeld:flags.sourceHeld.length,differentProvider:flags.differentProvider.length,
-  observedTotal:coversStart?points.reduce((n,r)=>n+r.value,0):null,
-  status:coversStart?'표시 관측행 합계 · 전체 기간 완전성 미판정':'상장 시작 이전 원자료 없음 · 전체 기간 합계 미표시'};
+ return {latest:last,latestPending:pending.includes(last.date),pendingDates:pending,points,change:null,flow:null,start,end:last.date,coversStart,missing,sourceRowCount:sourceRows.length,sourceHeld:sourceRows.filter(r=>held.has(r.date)).length,differentProvider:flags.differentProvider.length,
+  observedTotal:coversStart&&points.length?points.reduce((n,r)=>n+r.value,0):null,
+  status:!points.length?'유효 관측행 없음 · 합계 미표시':coversStart?'표시 관측행 합계 · 전체 기간 완전성 미판정':'상장 시작 이전 원자료 없음 · 전체 기간 합계 미표시'};
 }
 export function createBtcEtfHistoryReader({onChange=()=>{},now=()=>new Date(),fetcher=(...args)=>fetch(...args)}={}){
  let generation=0,controller=null,state={status:'idle',message:'개인 조회 미실행',data:null,readAt:null};
@@ -87,5 +87,5 @@ export function createBtcEtfHistoryReader({onChange=()=>{},now=()=>new Date(),fe
   return {status:state.status,message:state.message,readAt:state.readAt,summary:{count:rows.length,first:rows[0].date,last:rows.at(-1).date,
    zeroRows:d.zeroRows,weekdayMissing:d.weekdayMissing,same:d.same,verified:d.verified,mode:d.mode,farsideAudit:d.same?FARSIDE_B174:null,sourceHeld:d.same?FARSIDE_B174.allBlankCommonRows:0,periods:Object.fromEntries(PERIODS.map(({id})=>[id,btcEtfObservedWindow(rows,id).coversStart]))},
    view:btcEtfObservedWindow(rows,p,{exactReceipt:d.same})};
- },summary(){return state.status==='ready'?'개인 장치 BTC ETF '+state.data.rows.length+'관측일 · '+state.data.rows.at(-1).date+' 종료 · '+state.message+' · 정기 수집 아님':null;}};
+ },summary(){return state.status==='ready'?'개인 장치 BTC ETF '+state.data.rows.length+'관측일 · '+state.data.rows.at(-1).date+' 원천 행 종료'+(btcTrailingUnconfirmedDates(state.data.rows).length?' (최신 0행 확인 보류)':'')+' · '+state.message+' · 정기 수집 아님':null;}};
 }

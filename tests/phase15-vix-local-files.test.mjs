@@ -32,3 +32,11 @@ test('local VIX chart renders separate actual dates and file status, no external
   reader.clear();assert.ok(!descendants(renderVixLocalFiles(reader,'1d')).some(x=>x.tag==='svg'));
  }finally{globalThis.document=old;}
 });
+test('B186 separate last actual observations, not trailing missing FRED date or unilateral Cboe as common current close',async()=>{
+ const newerFred=f+'2026-12-09,\n2026-12-10,\n';
+ const reader=createLocalVixReader({now});await reader.open(file(c),file(newerFred));
+ const {audit,view}=reader.view('1d');assert.equal(audit.fredFormat.last,'2026-12-10');assert.equal(audit.fredFormat.lastObserved,'2026-12-08');assert.equal(audit.cboeFormat.lastObserved,'2026-12-09');
+ assert.equal(audit.overlap.tailCboeOnly,1);assert.equal(audit.overlap.tailFredOnly,0);assert.equal(view.latest.date,'2026-12-08');
+ const old=globalThis.document;globalThis.document={createElement:t=>new Node(t),createElementNS:(_,t)=>new Node(t)};
+ try{const root=renderVixLocalFiles(reader,'1d');assert.match(root.textContent,/Cboe 종가 종료 2026-12-09 · FRED 종가 종료 2026-12-08/);assert.match(root.textContent,/공통 종료 이후 Cboe만 1일/);assert.doesNotMatch(root.textContent,/2026-12-10/);}finally{globalThis.document=old;}
+});

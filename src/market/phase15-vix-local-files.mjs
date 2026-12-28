@@ -36,7 +36,7 @@ function parse(text,type,asOf){
  }
  return {rows,missing,ohlcRangeExceptions};
 }
-const extent=rows=>({records:rows.size,observed:[...rows.values()].filter(v=>v!==null).length,first:[...rows.keys()][0],last:[...rows.keys()].at(-1)});
+const extent=rows=>({records:rows.size,observed:[...rows.values()].filter(v=>v!==null).length,first:[...rows.keys()][0],last:[...rows.keys()].at(-1),lastObserved:[...rows].filter(([,v])=>v!==null).at(-1)?.[0]??null});
 export function projectExistingVixFiles(cboeCsv,fredCsv,asOf){
  if(!validDay(asOf)||typeof cboeCsv!=='string'||typeof fredCsv!=='string'||cboeCsv.length>2_000_000||fredCsv.length>2_000_000)throw Error('오프라인 검토 기준일/파일 크기 오류');
  const cboe=parse(cboeCsv,'cboe',asOf),fred=parse(fredCsv,'fred',asOf);
@@ -63,7 +63,7 @@ export function projectExistingVixFiles(cboeCsv,fredCsv,asOf){
   const v=last&&common.at(-1)?.date===last?periodView(byId.get('vix'),common,id):null;
   periods[id]={available:!!v?.change&&v.change.unit==='pt',baseline:v?.baseline??null,asOf:v?.latest?.date??null,points:v?.points.length??0,unit:v?.change?.unit??null,status:v?.status??'공통 최종 관측 검증 불가'};
  }
- const audit={scope:'offline-personal-file-audit-only',reviewOn:asOf,cboeFormat:{...extent(cboe.rows),ohlcRangeExceptions:cboe.ohlcRangeExceptions},fredFormat:{...extent(fred.rows),missing:fred.missing},overlap:{first,last,dates:joint.length,matchingCloses:matched,differentCloses:different.length,cboeOnly:onlyCboe.length,fredOnly:onlyFred.length,interiorUnmatched:gaps.size},periods,webConnected:false,collectionPerformed:false,acceptance:false};
+ const audit={scope:'offline-personal-file-audit-only',reviewOn:asOf,cboeFormat:{...extent(cboe.rows),ohlcRangeExceptions:cboe.ohlcRangeExceptions},fredFormat:{...extent(fred.rows),missing:fred.missing},overlap:{first,last,dates:joint.length,matchingCloses:matched,differentCloses:different.length,cboeOnly:onlyCboe.length,fredOnly:onlyFred.length,interiorUnmatched:gaps.size,tailCboeOnly:onlyCboe.filter(d=>last&&d>last).length,tailFredOnly:onlyFred.filter(d=>last&&d>last).length},periods,webConnected:false,collectionPerformed:false,acceptance:false};
  return {audit,rows:common};
 }
 

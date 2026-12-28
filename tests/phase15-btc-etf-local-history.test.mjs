@@ -38,3 +38,16 @@ test('B174 exact B147 receipt holds all-blank dates, never converts a new editio
  const diff=btcEtfObservedWindow([{date:'2026-07-03',value:5},{date:'2026-07-06',value:7},{date:'2026-07-07',value:-3}],'1w',{exactReceipt:true});
  assert.equal(diff.differentProvider,2);assert.equal(diff.points.length,3);
 });
+test('B186 new edition trailing zero is held, not confirmed zero or generated zero aggregate; later nonzero resumes reported rows',()=>{
+ const rows=[{date:'2026-12-24',value:10},{date:'2026-12-28',value:0},{date:'2026-12-29',value:0}];
+ const one=btcEtfObservedWindow(rows,'1d');assert.equal(one.latestPending,true);assert.equal(one.observedTotal,null);assert.equal(one.points.length,0);
+ const week=btcEtfObservedWindow(rows,'1w');assert.equal(week.sourceHeld,2);assert.deepEqual(week.pendingDates,['2026-12-28','2026-12-29']);assert.deepEqual(week.points.map(r=>r.date),['2026-12-24']);
+ assert.equal(rows.length,3);assert.equal(rows[2].value,0);
+ const next=btcEtfObservedWindow([...rows,{date:'2026-12-30',value:5}],'1w');assert.equal(next.latestPending,false);assert.equal(next.pendingDates.length,0);assert.equal(next.points.length,4);
+});
+test('B186 candidate latest 0 is visibly pending, no numeric daily aggregate',async()=>{
+ const j=fixture();j.data.push({date:'2026-12-28',flow:0,cum:2});j.count=j.days=4;j.latest={date:'2026-12-28',flow:0,cum_total:2};
+ const rd=createBtcEtfHistoryReader({now});await rd.open(file(j));assert.equal(rd.view('1d').view.observedTotal,null);
+ const old=globalThis.document;globalThis.document={createElement:t=>new Node(t),createElementNS:(_,t)=>new Node(t)};
+ try{const root=renderBtcEtfHistory(rd,'1d');assert.match(root.textContent,/보고 완료 미확인/);assert.match(root.textContent,/그래프\/합계\/수치 대조 보류/);assert.match(root.textContent,/관측값 없음/);assert.doesNotMatch(root.textContent,/관측행 합계 0 USD/);}finally{globalThis.document=old;}
+});
