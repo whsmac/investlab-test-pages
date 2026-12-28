@@ -30,8 +30,8 @@ export const CONTRACT_CELL_SOURCES=Object.freeze({
  'ssd_nand@2026-Q1':cellSource('기업용 SSD','forecast-range','2026-02-02','발표일','https://www.trendforce.com/presscenter/news/20260202-12911.html','기업용 SSD 전분기 대비 수정 전망 범위 · 실제 계약 원표 아님'),
  'ssd_nand@2026-Q2':cellSource('NAND 전체','forecast-range','2026-03-31','발표일','https://www.trendforce.com/presscenter/news/20260331-12995.html','NAND 전체 전분기 대비 전망 범위 · 실제 계약 원표 아님'),
  'ssd_nand@2026-Q3':cellSource('NAND 전체','forecast-range','2026-07-03','발표일','https://www.trendforce.com/presscenter/news/20260703-13134.html','NAND 전체 전분기 대비 전망 범위 · 실제 계약 원표 아님'),
- 'ssd_nand@2026-Q4':cellSource('NAND 전체','forecast-range','2026-09-30','발표일','https://www.trendforce.com/presscenter/news/20260930-13258.html','NAND 전체 전분기 대비 전망 범위 · 실제 계약 원표 아님'),
- 'ssd_nand@2027-Q1':cellSource('NAND 전체','forecast-direction','2026-11-19','발표일','https://www.trendforce.com/presscenter/news/20261119-13314.html','NAND 전체 1분기 하락 방향 전망 · 양쪽 범위 미공개'),
+ 'ssd_nand@2026-Q4':cellSource('NAND 전체','forecast-range','2026-11-19','발표일','https://www.trendforce.com/presscenter/news/20261119-13314.html','NAND 전체 수정 전망 범위 · 9/30 기존 전망과 분리 · 실제 계약 원표 아님'),
+ 'ssd_nand@2027-Q1':cellSource('NAND 전체','forecast-range','2026-11-19','발표일','https://www.trendforce.com/presscenter/news/20261119-13314.html','NAND 전체 1분기 하락 전망 양쪽 범위 공개 · 실제 계약 원표 아님'),
  'ssd_nand@2027-Q2':cellSource('NAND 전체','later-quarters-direction','2026-11-19','발표일','https://www.trendforce.com/presscenter/news/20261119-13314.html','2027년 후속 분기 하락 확대 가능성 · 2분기 특정 전망 및 양쪽 범위 미확보')
 });
 export function contractCellSource(cell){

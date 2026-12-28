@@ -1,0 +1,74 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {projectDailyReportFacts,readDailyReportFacts,contractReportBand,compareDailyReportFact} from '../src/market/phase15-daily-report-facts.mjs';
+import {contractCoverage,contractTable} from '../src/market/phase15-contracts.mjs';
+const today=new Date('2026-12-28T23:00:00Z');
+const owner='fixture-only',url='https://example.test/forecast',stamp='2026-12-27T23:00:00.000Z';
+const row=(id,target,label,kind,values,unit,asOf,sourceDate)=>[id,target,label,kind,values,unit,asOf,sourceDate,'발표일','합성 시험 출처',url,'합성 시험 자료 – 실제 값 아님'];
+const d1=row('dram','2026-Q2','서버 DRAM','reported-range',[1,2],'% QoQ',null,'2026-08-01');
+const d2=row('ssd_nand','2026-Q4','NAND 전체','forecast-range',[3,4],'% QoQ',null,'2026-09-01');
+const d3=row('ssd_nand','2026-Q4','NAND 전체','forecast-range',[5,6],'% QoQ',null,'2026-10-01');
+const direction=row('dram','2027-Q1','일반 DRAM','forecast-direction',[],'% QoQ',null,'2026-12-01');
+const spot=row('dram_price',null,'합성 현물','reported-spot',[7],'USD','2026-12-24',null);
+function make(rows,collectedAt=stamp){
+ const version=createHash('sha256').update(JSON.stringify(rows)).digest('hex'),retrievedOn=new Date(Date.parse(collectedAt)+9*3600000).toISOString().slice(0,10);
+ const receipt={key:'phase15_daily_report_facts_'+retrievedOn.replaceAll('-','')+'_'+version.slice(0,16),count:rows.length,version,collectedAt,retrievedOn};
+ const doc={user_id:owner,module:'research_reference',document_key:receipt.key,revision:1,payload:{format:'INVESTLAB_PHASE15_DAILY_REPORT_FACTS_V1',scope:'private-descriptive-only',modelEligible:false,historicalPointInTimeEligible:false,rows,version,collectedAt,retrievedOn}};
+ return {receipt,doc};
+}
+const project=async batches=>projectDailyReportFacts(batches.map(b=>b.doc),{ownerId:owner,today,manifest:batches.map(b=>b.receipt)});
+test('accumulated independent reports preserve prior edition, deduplicate repeated facts, do not manufacture raw ranges or observation dates',async()=>{
+ const b1=make([d1,d2,spot]),b2=make([d2,d3,direction],'2026-12-28T00:00:00.000Z');
+ const f=await project([b1,b2]);assert.equal(f.length,5);assert.equal(f.filter(x=>x.id==='ssd_nand').length,2);
+ const band=contractReportBand(f),coverage=contractCoverage(band);
+ assert.deepEqual(coverage,{expected:11,connected:2,reported:1,forecast:1,missing:9,unannounced:1});
+ assert.equal(band[3].cells[1].lower,5);assert.equal(band[4].cells[0].lower,null);
+ assert.equal(contractCoverage(contractTable()).connected,0);
+ assert.equal(f.find(x=>x.id==='dram').asOf,null);
+});
+test('rejects wrong owner, tampered payload, false source date, and fabricated structural cell',async()=>{
+ const b=make([d1]);await assert.rejects(projectDailyReportFacts([{...b.doc,user_id:'other'}],{ownerId:owner,today,manifest:[b.receipt]}));
+ const tampered=structuredClone(b);tampered.doc.payload.rows[0][4][0]=999;await assert.rejects(project([tampered]));
+ const bad=row('dram','2027-Q2','일반 DRAM','forecast-range',[1,2],'% QoQ',null,'2026-12-01');await assert.rejects(project([make([bad])]));
+ await assert.rejects(project([make([row('dram_price',null,'합성 현물','reported-spot',[7],'USD',null,'2026-12-24')])]));
+ await assert.rejects(project([make([d1],'2026-12-29T00:00:00.000Z')]));
+});
+test('one grouped owner-scoped read retains valid batch when another missing; cancellation fails closed',async()=>{
+ const b1=make([d1]),b2=make([d2],'2026-12-28T00:00:00.000Z'),calls=[];
+ const chain={select(){return this;},eq(k,v){calls.push([k,v]);return this;},in(k,v){calls.push([k,v]);return this;},limit(n){calls.push(['limit',n]);return Promise.resolve({data:[b1.doc]});}};
+ const client={from(t){calls.push(['table',t]);return chain;}};
+ const r=await readDailyReportFacts(client,{ownerId:owner,today,manifest:[b1.receipt,b2.receipt]});
+ assert.equal(r.facts.length,1);assert.equal(r.failed,1);assert.deepEqual(calls,[['table','investlab_phase2_documents'],['user_id',owner],['module','research_reference'],['document_key',[b1.receipt.key,b2.receipt.key]],['limit',3]]);
+ await assert.rejects(readDailyReportFacts(client,{ownerId:owner,today,manifest:[b1.receipt],isCurrent:()=>false}));
+});
+test('compare only same date/definition/unit/target and distinguish latest same-date conflict',async()=>{
+ const [f]=await project([make([spot])]);
+ assert.equal(compareDailyReportFact({...f},f),'값 일치');
+ assert.equal(compareDailyReportFact({...f,values:[9]},f),'값 차이');
+ assert.equal(compareDailyReportFact({...f,asOf:'2026-12-25'},f),'기준/정의 대조 대기');
+ assert.equal(compareDailyReportFact({...f,unit:'KRW'},f),'기준/정의 대조 대기');
+ const [forecast]=await project([make([d2])]);assert.equal(compareDailyReportFact(forecast,forecast),'기준/정의 대조 대기');
+ const conflicting=structuredClone(d3);conflicting[7]=d2[7];const rows=await project([make([d2,conflicting])]);
+ assert.equal(contractCoverage(contractReportBand(rows)).connected,0);
+});
+test('separate supplemental display and update summary retain raw range coverage, link and revision trace',async()=>{
+ const {Node,descendants}=await import('./helpers/phase15-dom-fixture.mjs');
+ const {renderContractReportSupplement}=await import('../src/ui/phase15-daily-report-facts-ui.mjs');
+ const {dailyReportSupplementSummary}=await import('../src/market/phase15-daily-report-facts.mjs');
+ const facts=await project([make([d1,d2,d3,direction,spot])]);
+ const old=globalThis.document;globalThis.document={createElement:t=>new Node(t),createElementNS:(_,t)=>new Node(t)};
+ try{
+  const table=new Node('div'),band=new Node('div');
+  renderContractReportSupplement(table,band,facts);
+  assert.match(table.textContent,/개별 보도 누적 기록 \(4건\)/);
+  assert.match(table.textContent,/수치 미공개/);assert.match(table.textContent,/실적 보도/);assert.match(table.textContent,/발표 전망/);
+  assert.equal(descendants(table).filter(e=>e.tag==='a').length,4);
+  assert.match(band.textContent,/공개 보도 범위 \(참고 · 원표 아님\)/);
+  assert.match(band.textContent,/개별 보도 양쪽 범위 2\/11/);
+  assert.equal(contractCoverage(contractTable()).connected,0);
+  assert.match(dailyReportSupplementSummary('contracts_table',facts),/보도 양쪽 범위 2\/11/);
+  assert.match(dailyReportSupplementSummary('dram_price',facts),/개별 보도 1건/);
+  assert.equal(dailyReportSupplementSummary('gold',facts),null);
+ }finally{globalThis.document=old;}
+});

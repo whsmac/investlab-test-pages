@@ -33,7 +33,7 @@ test('B127 missing contract cells have individual exact source context, not synt
  const {renderContractTable,renderContractBand}=await import('../src/ui/phase15-contracts-ui.mjs');
  const rows=contractEditionView([]).table,cells=rows.flatMap(r=>r.cells),mapped=cells.map(contractCellSource).filter(Boolean);
  assert.equal(cells.length,12);assert.equal(mapped.length,11);
- assert.equal(mapped.filter(x=>x.kind==='forecast-range').length,6);
+ assert.equal(mapped.filter(x=>x.kind==='forecast-range').length,7);
  assert.equal(mapped.filter(x=>x.kind==='actual-summary-range').length,1);
  const q2=cells.find(c=>c.series==='dram'&&c.quarter==='2026-Q2');
  const q3=cells.find(c=>c.series==='dram'&&c.quarter==='2026-Q3');

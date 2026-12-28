@@ -23,9 +23,9 @@ export function renderContractTable(target,rows){
   }body.append(line);
  }table.append(body);scroll.append(table);target.replaceChildren(scroll,el('p','muted',contractCoverageLabel(contractCoverage(rows))));
 }
-export function renderContractBand(target,rows){
+export function renderContractBand(target,rows,{reportOnly=false}={}){
  const ns='http://www.w3.org/2000/svg',W=640,H=264,L=48,R=12,T=25,B=50;
- const svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.setAttribute('role','img');svg.setAttribute('aria-label','DRAM 및 SSD/NAND 분기 계약가격 변동 범위와 중앙선, 2027 전망');
+ const svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.setAttribute('role','img');svg.setAttribute('aria-label',reportOnly?'공개 보도 기준 DRAM 및 SSD/NAND 분기 전망 또는 실적 보도 범위':'DRAM 및 SSD/NAND 분기 계약가격 변동 범위와 중앙선, 2027 전망');
  const add=(tag,attrs,t)=>{const n=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);if(t!==undefined)n.textContent=t;svg.append(n);return n;};
  const w=(W-L-R)/QUARTERS.length,x=q=>L+w*(QUARTERS.indexOf(q)+.5);
  const data=rows.flatMap(r=>r.cells).filter(c=>c.lower!==null),vals=data.flatMap(c=>[c.lower,c.upper]);
@@ -58,7 +58,8 @@ export function renderContractBand(target,rows){
   }
  }
  if(!data.length)add('text',{x:(W+L-R)/2,y:zeroY-12,'text-anchor':'middle',fill:'#c5d5ee','font-size':13},'원문 수치 미확보 · 밴드 표시 대기');
- target.replaceChildren(svg,el('p','muted',contractCoverageLabel(contractCoverage(rows))),el('p','muted','DRAM (청록) · SSD/NAND (황색) · 2026 Q4 DRAM 대상 전환, 2026 Q2 SSD→NAND 대상 전환 · 2027 전망 · 0% 기준선.'));
+ const coverage=contractCoverage(rows);
+ target.replaceChildren(svg,el('p','muted',reportOnly?'개별 보도 양쪽 범위 '+coverage.connected+'/'+coverage.expected+' (실적 보도 '+coverage.reported+' · 발표 전망 '+coverage.forecast+') · 공식 원표 범위와 별도':contractCoverageLabel(coverage)),el('p','muted','DRAM (청록) · SSD/NAND (황색) · 2026 Q4 DRAM 대상 전환, 2026 Q2 SSD→NAND 대상 전환 · 2027 전망 · 0% 기준선.'));
 }
 export function mountContractSection(tableTarget,bandTarget,records=[]){
  const table=contractTable(records);
@@ -78,7 +79,7 @@ export function renderContractArchive(tableTarget,bandTarget,archive,{selection,
  }
  if(!view.edition){
   tableTarget.append(el('p','muted',view.detail));
-  const candidates=el('details');candidates.append(el('summary','','공표 전망 원천 후보 (계약 원표 미연결)'),el('p','muted','전망은 실제 관측값과 별도입니다. 공개 발표 링크만 제공하고 원표 수치·이용 범위 미확인으로 표 및 밴드에 채우지 않습니다.'));
+  const candidates=el('details');candidates.append(el('summary','','공표 전망 원천 후보 (계약 원표 미연결)'),el('p','muted','전망은 실제 관측값과 별도입니다. 본인 보관 공개 보도는 독립된 참고 표와 밴드로 표시되며 원표 범위에 채우지 않습니다.'));
   for(const c of CONTRACT_SOURCE_CANDIDATES){const a=el('a','muted',c.publishedOn+' · '+c.quarter+' 공표자료');a.href=c.url;a.target='_blank';a.rel='noopener noreferrer';const row=el('p');row.append(a,el('span','muted',' · '+c.scope));candidates.append(row);}
   candidates.append(el('p','muted','원천 정의·실제 실적 참고 (계약가격 수치 대체 불가)'));
   for(const c of CONTRACT_SOURCE_CONTEXT){const a=el('a','muted',c.label);a.href=c.url;a.target='_blank';a.rel='noopener noreferrer';const row=el('p');row.append(a,el('span','muted',' · '+c.scope));candidates.append(row);}

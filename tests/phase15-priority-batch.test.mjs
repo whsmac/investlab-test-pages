@@ -26,10 +26,10 @@ test('B132 covers all 15 exact history gaps once in source batches, with real pr
  assert.deepEqual(p.sourceBatches.slice(0,-1).flatMap(g=>g.ids),history.map(r=>r.id));
  assert.equal(p.sourceBatches.at(-1).cellKeys.length,11);
 });
-test('B132 contract findings separate reported summary, forecasts and structurally unpublished without manufactured prices',()=>{
+test('B132 contract findings (B134 corrected source classification) separate reported summary, forecasts and structurally unpublished without manufactured prices',()=>{
  const p=priorityBatch(plan()),cells=p.contractCells;
  assert.equal(cells.length,12);assert.equal(cells.filter(c=>c.sourceUrl).length,11);
- assert.equal(cells.filter(c=>c.classification==='forecast-range').length,6);
+ assert.equal(cells.filter(c=>c.classification==='forecast-range').length,7);
  assert.equal(cells.filter(c=>c.publicationKind==='forecast').length,10);
  const q2=cells.find(c=>c.key==='dram@2026-Q2');
  assert.equal(q2.publicationKind,'reported-summary');assert.equal(q2.candidateDateKind,'보고서 수정일');

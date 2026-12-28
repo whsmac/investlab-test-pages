@@ -1,3 +1,4 @@
+import {readDailyReportFacts} from './phase15-daily-report-facts.mjs';
 import {inheritCuratedEvidence} from './phase15-limited-source.mjs';
 import {inheritTrackerFact} from './phase15-tracker-facts.mjs';
 import {TRACKER_FACT_RECEIPTS} from './phase15-tracker-fact-receipts.mjs';
@@ -135,7 +136,8 @@ export async function readPrivateArchive(client,{isCurrent=()=>true,consent=fals
   }catch{check(isCurrent());if(!failed.includes(id))failed.push(id);}
 
  }
+ const supplemental=includeOfficial?await readDailyReportFacts(client,{ownerId:owner,today,isCurrent}):{facts:[],failed:0};
  const after=await client.auth.getUser();check(!after.error&&validUser(after.data?.user)&&after.data.user.id===owner&&isCurrent());
- return {items,failed,partial:[...items].filter(([,item])=>item.archiveCoverage?.complete===false).map(([id])=>id)};
+ return {items,failed,supplemental,partial:[...items].filter(([,item])=>item.archiveCoverage?.complete===false).map(([id])=>id)};
 }
 

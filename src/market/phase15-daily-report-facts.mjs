@@ -1,0 +1,99 @@
+// Append-only individual public report facts. No source feed, raw table,
+// or automatic promotion to model inputs / tracker acceptance.
+import {contractLabel,contractTable,contractCoverage} from './phase15-contracts.mjs';
+import {byId} from './phase15-registry.mjs';
+import {validDay} from './phase15-model.mjs';
+export const DAILY_REPORT_RECEIPTS=Object.freeze([
+ Object.freeze({key:'phase15_daily_report_facts_20261228_82e46af8a6f1ebf1',count:17,version:'82e46af8a6f1ebf15beef862eafcd971696d020072102769a8f867ce82776b58',collectedAt:'2026-12-28T12:14:21.000Z',retrievedOn:'2026-12-28'})
+]);
+const check=ok=>{if(!ok)throw Error('개별 보도 보관판 복원 실패');};
+const validDate=d=>d===null||validDay(d);
+const text=s=>typeof s==='string'&&s.length>0;
+const isContract=id=>id==='dram'||id==='ssd_nand';
+const safeUrl=s=>{try{const u=new URL(s);return u.protocol==='https:'&&!u.username&&!u.password;}catch{return false;}};
+const arity={'forecast-range':2,'reported-range':2,'forecast-estimate':1,'reported-estimate':1,'reported-spot':1,'forecast-direction':0,'forecast-one-sided':2};
+function reportRow(raw,receipt){
+ check(Array.isArray(raw)&&raw.length===12);
+ const [id,target,label,kind,values,unit,asOf,sourceDate,dateKind,source,url,note]=raw;
+ check(text(label)&&Object.hasOwn(arity,kind)&&Array.isArray(values)&&values.length===arity[kind]&&text(unit)&&validDate(asOf)&&validDate(sourceDate)&&(asOf||sourceDate)&&(!asOf||asOf<=receipt.retrievedOn)&&(!sourceDate||sourceDate<=receipt.retrievedOn)&&text(dateKind)&&text(source)&&safeUrl(url)&&text(note));
+ check(values.every((n,i)=>Number.isFinite(n)||kind==='forecast-one-sided'&&i===1&&n===null));
+ if(kind.endsWith('-range'))check(values[0]<=values[1]);
+ if(isContract(id))check(label===contractLabel(id,target)&&!(id==='dram'&&target==='2027-Q2')&&unit==='% QoQ'&&sourceDate&&asOf===null&&kind!=='reported-spot'&&kind!=='reported-estimate'&&values.filter(Number.isFinite).every(v=>v>=-100));
+ else check(byId.has(id)&&!kind.endsWith('-range')&&kind!=='forecast-one-sided'&&(target===null||/^CY\d{4}$/.test(target)));
+ if(kind==='reported-spot')check(asOf!==null);
+ return {id,target,label,kind,values:values.slice(),unit,asOf,sourceDate,dateKind,source,url,note,collectedAt:receipt.collectedAt,retrievedOn:receipt.retrievedOn,version:receipt.version};
+}
+async function digest(rows){
+ const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(rows)));
+ return Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,'0')).join('');
+}
+export async function projectDailyReportFacts(docs,{ownerId,today=new Date(),manifest=DAILY_REPORT_RECEIPTS}={}){
+ check(text(ownerId)&&Array.isArray(docs)&&docs.length===manifest.length&&new Set(manifest.map(r=>r.key)).size===manifest.length&&new Set(docs.map(d=>d?.document_key)).size===docs.length);
+ const all=[];
+ for(const r of manifest){
+  const d=docs.find(x=>x.document_key===r.key),p=d?.payload;
+  check(d?.user_id===ownerId&&d.module==='research_reference'&&d.revision===1&&p?.format==='INVESTLAB_PHASE15_DAILY_REPORT_FACTS_V1'&&p.scope==='private-descriptive-only'&&p.modelEligible===false&&p.historicalPointInTimeEligible===false&&p.collectedAt===r.collectedAt&&p.retrievedOn===r.retrievedOn&&Date.parse(r.collectedAt)<=today.getTime()&&new Date(Date.parse(r.collectedAt)+9*3600000).toISOString().slice(0,10)===r.retrievedOn&&p.version===r.version&&r.key==='phase15_daily_report_facts_'+r.retrievedOn.replaceAll('-','')+'_'+r.version.slice(0,16)&&Array.isArray(p.rows)&&p.rows.length===r.count&&await digest(p.rows)===r.version);
+  all.push(...p.rows.map(raw=>reportRow(raw,r)));
+ }
+ // Daily rechecks of the same fact do not become new observations. Retain revisions
+ // with a distinct source date or fact, and never collapse different definitions.
+ const unique=new Map();
+ for(const fact of all.sort((a,b)=>a.collectedAt.localeCompare(b.collectedAt))){
+  const key=JSON.stringify([fact.id,fact.target,fact.label,fact.kind,fact.values,fact.unit,fact.asOf,fact.sourceDate,fact.source,fact.url]);
+  if(!unique.has(key))unique.set(key,fact);
+ }
+ return [...unique.values()];
+}
+export async function readDailyReportFacts(client,{ownerId,today,isCurrent=()=>true,manifest=DAILY_REPORT_RECEIPTS}={}){
+ const result=[];let failed=0;
+ // One grouped read per up-to-20 exact immutable receipt keys. A missing new
+ // batch must not hide already restored earlier batches.
+ for(let i=0;i<manifest.length;i+=20){
+  check(isCurrent());const part=manifest.slice(i,i+20),keys=part.map(r=>r.key);
+  try{
+   const {data,error}=await client.from('investlab_phase2_documents').select('user_id,module,document_key,revision,payload').eq('user_id',ownerId).eq('module','research_reference').in('document_key',keys).limit(keys.length+1);
+   check(!error&&isCurrent()&&Array.isArray(data)&&data.length<=keys.length&&new Set(data.map(d=>d?.document_key)).size===data.length&&data.every(d=>d.user_id===ownerId&&d.module==='research_reference'&&keys.includes(d.document_key)));
+   for(const receipt of part){
+    try{result.push(...await projectDailyReportFacts(data.filter(d=>d.document_key===receipt.key),{ownerId,today,manifest:[receipt]}));}catch{failed++;}
+   }
+  }catch{check(isCurrent());failed+=part.length;}
+ }
+ const unique=new Map();for(const f of result.sort((a,b)=>a.collectedAt.localeCompare(b.collectedAt))){const k=JSON.stringify([f.id,f.target,f.label,f.kind,f.values,f.unit,f.asOf,f.sourceDate,f.source,f.url]);if(!unique.has(k))unique.set(k,f);}
+ check(isCurrent());return {facts:[...unique.values()],failed};
+}
+export function contractReportFacts(facts){return facts.filter(f=>isContract(f.id));}
+// Select explicitly latest known publication for each cell from the supplementary
+// reports only. This is not a contract table edition and cannot change its coverage.
+export function contractReportBand(facts){
+ const selected=new Map();
+ for(const f of contractReportFacts(facts).sort((a,b)=>a.sourceDate.localeCompare(b.sourceDate))){
+  const k=f.id+'@'+f.target,prior=selected.get(k);
+  // Same-date disagreement: do not choose arbitrary array order.
+  if(prior&&prior.sourceDate===f.sourceDate&&JSON.stringify(prior.values)!==JSON.stringify(f.values)){selected.set(k,{sourceDate:f.sourceDate,kind:'conflict'});continue;}
+  if(prior?.kind==='conflict'&&prior.sourceDate===f.sourceDate)continue;
+  selected.set(k,f);
+ }
+ return contractTable().map(row=>({...row,cells:row.cells.map(cell=>{
+  const f=selected.get(cell.series+'@'+cell.quarter);
+  if(!f||!['forecast-range','reported-range'].includes(f.kind))return cell;
+  const [lower,upper]=f.values;
+  return {...cell,lower,upper,midpoint:(lower+upper)/2,publicationKind:f.kind,forecast:f.kind==='forecast-range'};
+ })}));
+}
+// Tracker records can be compared only with the exact same named definition,
+// unit, nature and date/target; missing observation dates are not imputed.
+export function compareDailyReportFact(tracker,stored){
+ if(!tracker||!stored||!stored.asOf||tracker.asOf!==stored.asOf||
+  ['id','target','label','kind','unit'].some(k=>tracker[k]!==stored[k])||
+  !Array.isArray(tracker.values)||!Array.isArray(stored.values)||!stored.values.length||tracker.values.length!==stored.values.length)return '기준/정의 대조 대기';
+ return tracker.values.every((v,i)=>v===stored.values[i])?'값 일치':'값 차이';
+}
+
+export function dailyReportSupplementSummary(id,facts){
+ const contracts=['contracts_table','contracts_band'].includes(id);
+ const matched=contracts?contractReportFacts(facts):facts.filter(f=>f.id===id);
+ if(!matched.length)return null;
+ const last=matched.reduce((a,b)=>a.collectedAt>b.collectedAt?a:b);
+ const coverage=contracts?contractCoverage(contractReportBand(matched)):null;
+ return '개별 보도 '+matched.length+'건 · 마지막 보관 '+last.collectedAt+(coverage?' · 보도 양쪽 범위 '+coverage.connected+'/'+coverage.expected+' (실적 보도 '+coverage.reported+' · 전망 '+coverage.forecast+')':'')+' · 정기 수집/원표 별도';
+}
