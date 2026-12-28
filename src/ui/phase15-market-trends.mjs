@@ -1,3 +1,4 @@
+import {h41BasisReference} from '../market/phase15-h41-basis-reference.mjs';
 import {renderApCloseReport} from './phase15-ap-close-local-report-ui.mjs';
 import {renderMemoryPrior} from './phase15-memory-prior-ui.mjs';
 import {renderCtaAdditional} from './phase15-cta-additional-local-report-ui.mjs';
@@ -129,6 +130,11 @@ function indicatorCard(item,expanded=new Set()){
  if(fact&&item.reportedFields.length>1){value.textContent='';for(const f of item.reportedFields)value.append(el('div','',f.label+' '+(f.value===null?'미확인':num(f.value)+' '+f.unit)));}
  header.append(name,value);card.append(header);
  card.append(el('p','muted',statusLabel(item)));
+ const basis=h41BasisReference(item.id,item.lastAsOf);
+ if(basis){
+  const line=el('p','muted','동일 공식 H.4.1 원표 · 주간 일평균 '+num(basis.average)+' USD 백만 · 전주 '+(basis.averageWeeklyChange>0?'+':'')+num(basis.averageWeeklyChange)+' USD 백만 · 수요일 시점 '+num(basis.wednesday)+' USD 백만 · 관측 '+basis.observation+' · 발표 '+basis.publication+' · 별도 참고, 정기 이력과 혼합하지 않음');
+  const a=el('a','','공식 원표 (Table 1)');a.href=basis.sourceUrl;a.target='_blank';a.rel='noopener noreferrer';line.append(el('span','',' · '),a);card.append(line);
+ }
  const update=el('p','muted');update.id='phase15-update-'+item.id;card.append(update);
  if(limited)card.append(el('p','warning',limited+(item.reportTarget?' · 대상 '+item.reportTarget:'')+' · 기준일 '+(item.lastAsOf||'미확인')+' · 원천 발표일 '+(item.sourcePublishedOn||'미확인')+' · 공식 원표/정기 시계열 별도'));
  if(item.alternativeDefinition)card.append(el('p','warning',(item.curatedReport?'보도·추정 대안 지표 · ':'공식 대안 지표 · ')+item.alternativeDefinition+' · 원본 패리티 미판정'));

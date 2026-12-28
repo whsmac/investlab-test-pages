@@ -1,10 +1,19 @@
+import {INDEPENDENT_CHIP_GLOSSARY,CHIP_GLOSSARY_REFERENCE_LINKS} from '../market/phase15-independent-glossary.mjs';
 import {reportLabel} from '../market/phase15-report-provenance.mjs';
 import {editionSelect} from './phase15-edition-select-ui.mjs';
 import {sectionEditionView,personalWatchlistView} from '../market/phase15-section-editions.mjs';
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
 function source(label,url){const a=el('a','muted',label);a.href=url;a.target='_blank';a.rel='noopener noreferrer';return a;}
 export function renderEdition(root,view,{id,onSelect}={}){
- root.replaceChildren();const selector=editionSelect(view,{id,onSelect});if(selector)root.append(selector);if(!view.edition){root.append(el('p','warning',view.detail));return;}
+ root.replaceChildren();const selector=editionSelect(view,{id,onSelect});if(selector)root.append(selector);if(!view.edition){
+  root.append(el('p','warning',view.detail));
+  if(view.status==='독립 참고 풀이'){
+   const dl=el('dl','phase15-original');
+   for(const t of INDEPENDENT_CHIP_GLOSSARY)dl.append(el('dt','',t.term),el('dd','',t.definition));
+   root.append(dl,el('p','muted','기술 참고 출처 (시장 가격·갱신 증거 아님)'));
+   for(const r of CHIP_GLOSSARY_REFERENCE_LINKS){const p=el('p','muted');p.append(source(r.label,r.url));root.append(p);}
+  }return;
+ }
  const r=view.edition;
  root.append(el('p','muted',(view.historical?'과거 보존판 · ':'최신 보존판 · ')+'기준일 '+r.asOf+' · 수집 '+r.collectedAt+' · 판본 '+r.version),source(r.source,r.sourceUrl));
  if(r.report)root.append(el('p','warning',reportLabel(r.report)+' · 원 제공자 '+r.report.originator+' · 보도/발표일 '+r.report.publishedOn+' · '+r.report.definition),source('이용조건',r.report.rightsUrl));
@@ -18,7 +27,7 @@ export function renderEdition(root,view,{id,onSelect}={}){
 }
 export function renderTextSections(roots,{rows=[],routes=new Map(),knownAt=new Date().toISOString()}={}, {selections=new Map(),onSelect}={}){
  const views=new Map();
- for(const id of ['market_summary','fed_briefing','inventory','glossary'])if(roots[id]){const view=sectionEditionView(rows,id,{routes,knownAt,selection:selections.get(id)});renderEdition(roots[id],view,{id:'phase15-edition-'+id,onSelect:onSelect?key=>onSelect(id,key):undefined});views.set(id,view);}
+ for(const id of ['market_summary','fed_briefing','inventory','glossary'])if(roots[id]){let view=sectionEditionView(rows,id,{routes,knownAt,selection:selections.get(id)});if(id==='glossary'&&!view.edition)view={...view,status:'독립 참고 풀이',detail:'InvestLab 독립 용어 풀이 14개 · 형님 트래커 원문·판본 복제 아님 · 자료 갱신과 별도'};renderEdition(roots[id],view,{id:'phase15-edition-'+id,onSelect:onSelect?key=>onSelect(id,key):undefined});views.set(id,view);}
  return views;
 }
 export function renderWatchlist(root,view){
@@ -33,3 +42,4 @@ export function renderWatchlist(root,view){
 export function renderPrivateWatchlist(root,options={}){
  renderWatchlist(root,personalWatchlistView(options.document,options));
 }
+

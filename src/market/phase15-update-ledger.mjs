@@ -70,6 +70,7 @@ const sectionDefaults=Object.freeze({
 // Status metadata is never a claim of acceptance, real collection success or personal list persistence.
 function sectionMetadata(id,view,knownAt){
  if(!view)return null;
+ if(id==='glossary'&&view.status==='독립 참고 풀이')return {readStatus:'부분 구현',detail:'독립 용어 풀이 14개 · 원문 판본 및 실제 화면 확인 별도 · 정기 수집 기록 아님'};
  if(id==='watchlist'){
   if(view.status==='checking')return {readStatus:'본인 확인 중',detail:'현재 본인 원장 조회 중 · 가격 갱신 별도'};
   if(view.status!=='ready')return null;

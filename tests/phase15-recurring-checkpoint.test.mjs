@@ -2,10 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {recurringCheckpoint,planConfirmedReleases} from '../src/market/phase15-recurring-checkpoint.mjs';
 import {OFFICIAL_GAP_KEYS} from '../src/market/phase15-official-gap-keys.mjs';
-import {RECURRING_RECEIPTS} from '../src/market/phase15-recurring-receipts.mjs';
-import {RECURRING_EVENTS} from '../src/market/phase15-recurring-events.mjs';
+import {RECURRING_RECEIPTS as LIVE_RECEIPTS} from '../src/market/phase15-recurring-receipts.mjs';
+import {RECURRING_EVENTS as LIVE_EVENTS} from '../src/market/phase15-recurring-events.mjs';
 const first='2026-12-27T22:30:00Z',later='2026-12-29T00:00:00Z';
-const checkpoint=(opts={})=>recurringCheckpoint({knownAt:first,...opts});
+// Freeze the pre-daily baseline for synthetic release scenarios. The append-only
+// daily receipt and event ledgers must not pre-answer the simulated scenarios.
+const RECURRING_RECEIPTS=LIVE_RECEIPTS.filter(r=>r.collectedAt<=first);
+const RECURRING_EVENTS=LIVE_EVENTS.filter(e=>e.at<=first);
+const checkpoint=(opts={})=>recurringCheckpoint({knownAt:first,receipts:RECURRING_RECEIPTS,events:RECURRING_EVENTS,...opts});
 const h41=cycle=>({group:'h41',cycle,observation:cycle==='2026-12-17'?'2026-12-16':'2026-12-23',basis:'publication',confirmed:true,confirmedAt:later,sourceUrl:'https://www.federalreserve.gov/releases/h41/'+cycle.replaceAll('-','')+'/'});
 const laterReceipt=(id='fed_assets')=>{
  const seed=OFFICIAL_GAP_KEYS.find(r=>r.id===id&&r.publishedOn==='2026-12-17');
@@ -79,4 +83,13 @@ test('valid older-only correction receipt tracks compared cycle, not a new lates
  assert.equal(planConfirmedReleases(c,[e])[0].lanes[0].action,'coverage-review');
  const malformed={...correction,releaseId:'2026-12-29'};
  assert.equal(checkpoint({receipts:[...RECURRING_RECEIPTS,malformed]}).groups['nyfed-sofr'].lanes[0].latestCycle,'2026-12-23');
+});
+
+
+test('2026-12-29 real daily receipts advance H.4.1 and SOFR independently',()=>{
+ const c=recurringCheckpoint({knownAt:later});
+ assert.equal(c.lastSeen.h41,'2026-12-28');
+ assert.ok(c.groups.h41.lanes.every(l=>l.lastObservation==='2026-12-23'));
+ assert.equal(c.lastSeen['nyfed-sofr'],'2026-12-24');
+ assert.ok(planConfirmedReleases(c,[h41('2026-12-28')])[0].lanes.every(l=>l.action==='already-evidenced'));
 });
