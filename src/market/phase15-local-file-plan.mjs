@@ -1,3 +1,4 @@
+import {GIW_RECEIPTS} from './phase15-giw-local-history.mjs';
 import {DDR5_RECEIPT,DDR5_SOURCE} from './phase15-server-ddr5-contract-local-report.mjs';
 import {GPU_PUBLIC_RECEIPT,GPU_PUBLIC_SOURCES} from './phase15-gpu-public-reports.mjs';
 import {HY_BOUNDARY_RECEIPT,HY_BOUNDARY_SOURCES} from './phase15-hy-boundary-local-report.mjs';
@@ -24,6 +25,8 @@ const row=(name,ids,storage,receipt,source,reader)=>Object.freeze({name,ids:Obje
 const saved=(name,ids,receipt,source,reader)=>row(name,ids,'library-saved',receipt,source,reader);
 const temp=(name,id,receipt,source,reader)=>row(name,[id],'prior-temporary-read',receipt,source,reader);
 export const LOCAL_FILE_PLAN=Object.freeze([
+ saved('Nasdaq_GIW_COMP_EOD_20231215_20261224.xlsx',['nasdaq'],GIW_RECEIPTS.nasdaq,GIW_RECEIPTS.nasdaq.sourceUrl,'Nasdaq GIW COMP EOD 원본 XLSX'),
+ saved('Nasdaq_GIW_SOX_EOD_20231215_20261224.xlsx',['sox'],GIW_RECEIPTS.sox,GIW_RECEIPTS.sox.sourceUrl,'Nasdaq GIW SOX EOD 원본 XLSX'),
  saved('NasdaqTrader_daily2026_20261228.txt',['nasdaq'],NASDAQ_LOCAL_RECEIPTS.trader,NASDAQ_TRADER_URL,'나스닥 공식 TXT'),
  ...Object.entries(FRED_LOCAL_SOURCES).map(([id,s])=>temp(s.symbol+'.csv',id,s.receipt,s.fileUrl,id==='nasdaq'?'나스닥 FRED CSV (TXT와 대조)':'FRED 개인 CSV')),
  row('VIX_History.csv',['vix'],'existing-user-file',null,VIX_CBOE_HISTORY,'VIX 보관 CSV 두 개 함께'),

@@ -1,0 +1,63 @@
+// B171: fixed, user-selected public GIW end-of-day export. No fetch, upload,
+// third-party ZIP runtime, arbitrary XLSX parser, persistence or quote replacement.
+import {byId,PERIODS} from './phase15-registry.mjs';
+import {validDay,periodView} from './phase15-model.mjs';
+import {historyChunk} from './phase15-local-history-compare.mjs';
+const receipt=(id,symbol,sha,bytes,at,compressed,expanded,sheetSha)=>Object.freeze({id,symbol,sha,bytes,retrievedAt:at,count:759,first:'2023-12-15',last:'2026-12-24',
+ sourceUrl:'https://indexes.nasdaqomx.com/Index/History/'+symbol,downloadUrl:'https://indexes.nasdaqomx.com/Index/ExportHistory/'+symbol+'?startDate=2023-12-15T00:00:00.000&endDate=2026-12-24T00:00:00.000&timeOfDay=EOD',
+ source:'Nasdaq GIW · '+symbol+' EOD (원시 정밀도)',sheetOffset:833,compressed,expanded,sheetSha,asOf:'2026-12-24'});
+export const GIW_RECEIPTS=Object.freeze({
+ nasdaq:receipt('nasdaq','COMP','a190ec96f09d2f0a01883d210d0a8a7aa2d5d0cbf773cd1c73165535f95cf739',52352,'2026-12-28T18:11:57.080Z',45514,178568,'5e4f35da78d7f035bebed7a075441bbae4cfe7f150519b7f26a96f1f2bc03030'),
+ sox:receipt('sox','SOX','5a1cc53f13bc119a72010fdaf95ad5ba6ae00524b1fe18ba22695edc70308613',52134,'2026-12-28T18:14:20.721Z',45296,176578,'2ba1258da6ab4ce8c9ed21f2fa2e88b80fbf4a865d91fd5bc76954d6ab1b9ea9')
+});
+export const GIW_COMP_TRADER_AUDIT=Object.freeze({common:245,matchingAtTwoDecimals:245,differentAtTwoDecimals:0,identicalRaw:0,first:'2026-01-02',last:'2026-12-22',directEarlier:512});
+const check=ok=>{if(!ok)throw Error('GIW EOD 원본 판본/형식 오류');};
+const digest=async b=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),x=>x.toString(16).padStart(2,'0')).join('');
+const msDay=86400000,epoch=Date.UTC(1899,11,30),numeric=/^-?\d+(?:\.\d+)?$/;
+const num=s=>{check(numeric.test(s)&&Number.isFinite(Number(s)));return Number(s);};
+const rowRe=/<row r="(\d+)">([\s\S]*?)<\/row>/g;
+const cellRe=/<c r="([A-E])(\d+)" s="(\d+)"(?: t="s")?><v>(-?\d+(?:\.\d+)?)<\/v><\/c>/g;
+// This intentionally recognizes only the verified GIW History worksheet
+// layout, after original workbook SHA verification. Not a generic XML parser.
+export function parseGiwHistorySheet(xml,id,asOf){
+ const rec=GIW_RECEIPTS[id];check(rec&&validDay(asOf)&&typeof xml==='string'&&xml.length<=250000);
+ const data=/<sheetData>([\s\S]*?)<\/sheetData>/.exec(xml);check(data);
+ const rowStrings=Array.from(data[1].matchAll(rowRe));check(rowStrings.length>=3&&rowStrings.map(m=>m[0]).join('')===data[1]);
+ const rows=[];let prev=null;
+ for(let i=0;i<rowStrings.length;i++){
+  const [,r,body]=rowStrings[i];check(Number(r)===i+1);
+  if(i===rowStrings.length-1){check(body===['A','B','C','D','E'].map((c,j)=>'<c r="'+c+r+'" s="'+(j===0?1:2)+'"/>').join(''));continue;}
+  const cells=Array.from(body.matchAll(cellRe));check(cells.length===5&&cells.map(c=>c[0]).join('')===body&&cells.every((c,j)=>c[1]===String.fromCharCode(65+j)&&c[2]===r));
+  if(i===0){check(cells.every((c,j)=>c[3]==='3'&&c[4]===String(j)&&c[0].includes(' t="s"')));continue;}
+  check(cells.every((c,j)=>c[3]===(j===0?'1':'2')&&!c[0].includes(' t="s"')));
+  const [serial,value,change,high,low]=cells.map(c=>num(c[4]));check(Number.isInteger(serial)&&serial>=36526&&serial<100000&&value>0&&low>0&&low<=value&&value<=high&&Number.isFinite(change));
+  const date=new Date(epoch+serial*msDay).toISOString().slice(0,10),day=new Date(date+'T00:00:00Z').getUTCDay();
+  check(validDay(date)&&day!==0&&day!==6&&date<=asOf&&(!prev||date<prev));prev=date;
+  rows.push({date,value,estimated:false,source:rec.source,sourceUrl:rec.sourceUrl});
+ }
+ return rows.reverse();
+}
+export async function readGiwWorkbook(file,id,asOf){
+ const r=GIW_RECEIPTS[id];check(r&&file&&typeof file.arrayBuffer==='function'&&file.size===r.bytes);
+ const b=await file.arrayBuffer();check(b.byteLength===r.bytes&&await digest(b)===r.sha);
+ // Exact known byte offset/length from validated original ZIP directory:
+ // only decompress this small sheet. No untrusted ZIP traversal or external links.
+ const stream=new Blob([b.slice(r.sheetOffset,r.sheetOffset+r.compressed)]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+ const xmlBytes=await new Response(stream).arrayBuffer();check(xmlBytes.byteLength===r.expanded&&await digest(xmlBytes)===r.sheetSha);
+ const rows=parseGiwHistorySheet(new TextDecoder('utf-8',{fatal:true}).decode(xmlBytes),id,asOf);
+ check(rows.length===r.count&&rows[0].date===r.first&&rows.at(-1).date===r.last);return rows;
+}
+export function createGiwLocalReader(id,{onChange=()=>{},now=()=>new Date()}={}){
+ const r=GIW_RECEIPTS[id];check(r);let gen=0,state={status:'idle',message:'GIW 개인 EOD 원본 미선택',readAt:null,rows:null};
+ const publish=s=>{state=s;onChange();};
+ const clear=()=>{gen++;if(state.status!=='idle')publish({status:'idle',message:'GIW 개인 원본 해제',readAt:null,rows:null});};
+ async function open(file){const g=++gen;publish({status:'loading',message:'GIW 개인 원본 확인 중…',readAt:null,rows:null});
+  try{const at=now(),day=new Date(at.getTime()+9*3600000).toISOString().slice(0,10);const rows=await readGiwWorkbook(file,id,day);
+   if(g===gen)publish({status:'ready',message:'B171 장마감 원본의 SHA·종목·기간 일치 · 다른 출처와 병합하지 않음',readAt:at.toISOString(),rows});
+  }catch{if(g===gen)publish({status:'error',message:'확인된 GIW 원본 판본/종목 또는 브라우저 압축 해제 확인 실패 · 표시하지 않음',readAt:null,rows:null});}
+ }
+ return {open,clear,nativeHistory(){return state.status==='ready'?[historyChunk('giw-'+id+'-b171','exact-receipt',state.rows)]:[];},
+  view(period){if(state.status!=='ready')return {...state,summary:null,view:null};const def=byId.get(id),v=periodView(def,state.rows,period);
+   return {status:state.status,message:state.message,readAt:state.readAt,summary:{count:r.count,first:r.first,last:r.last,periods:PERIODS.filter(p=>!!periodView(def,state.rows,p.id).change).length},view:v};},
+  summary:()=>state.status==='ready'?'GIW 공식 EOD 개인 원본 '+r.count+'거래일 · '+r.last+' 종료 · 정기 수집 아님 · 장치 읽기 '+state.readAt:null};
+}

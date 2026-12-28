@@ -4,6 +4,8 @@ import {validDay} from './phase15-model.mjs';
 const spec=(id,label,source,unit,kind,url,edition)=>Object.freeze({id,label,source,unit,kind,url,edition,target:null,sourceDate:null,dateKind:'발표일 미확인'});
 const fred=(id,symbol,source,unit,kind='reported-close')=>spec(id,symbol+' · 일별 '+(kind==='reported-spread'?'OAS':'종가'),source+' · '+symbol,unit,kind,'https://fred.stlouisfed.org/series/'+symbol,'B146');
 export const LOCAL_HISTORY_SPECS=Object.freeze({
+ 'giw-nasdaq-b171':spec('nasdaq','COMP · GIW EOD 원시 정밀도','Nasdaq GIW · COMP EOD (원시 정밀도)','지수 포인트','reported-close','https://indexes.nasdaqomx.com/Index/History/COMP','B171'),
+ 'giw-sox-b171':spec('sox','SOX · GIW EOD 원시 정밀도','Nasdaq GIW · SOX EOD (원시 정밀도)','지수 포인트','reported-close','https://indexes.nasdaqomx.com/Index/History/SOX','B171'),
  'nasdaq-trader':spec('nasdaq','NASDAQ Composite · 일별 종가','Nasdaq Trader · Composite 종가','지수 포인트','reported-close','https://www.nasdaqtrader.com/dynamic/dailyfiles/daily2026.txt','B146'),
  'fred-nasdaq':fred('nasdaq','NASDAQCOM','Nasdaq, Inc. via FRED','지수 포인트'),
  'fred-dow':fred('dow','DJIA','S&P Dow Jones Indices LLC via FRED','지수 포인트'),

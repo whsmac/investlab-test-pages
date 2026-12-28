@@ -8,9 +8,9 @@ const fakeReaders=()=>{
  return {calls,clears,readers};
 };
 const file=(name,data)=>{const b=new Blob([data]);return {name,size:b.size,arrayBuffer:()=>b.arrayBuffer(),text:()=>b.text()};};
-test('B170 browser manifest maps every current file exactly once',()=>{
- const names=Object.values(LOCAL_BATCH_GROUPS).flat();assert.equal(names.length,26);assert.equal(new Set(names).size,26);
- assert.deepEqual(names.sort(),LOCAL_FILE_PLAN.map(r=>r.name).sort());assert.equal(Object.keys(LOCAL_BATCH_GROUPS).length,23);
+test('B171 browser manifest maps every current file exactly once',()=>{
+ const names=Object.values(LOCAL_BATCH_GROUPS).flat();assert.equal(names.length,28);assert.equal(new Set(names).size,28);
+ assert.deepEqual(names.sort(),LOCAL_FILE_PLAN.map(r=>r.name).sort());assert.equal(Object.keys(LOCAL_BATCH_GROUPS).length,25);
  assert.deepEqual(LOCAL_BATCH_GROUPS.cnn,['FearGreedFlow_daily_20261228.csv','CNN_FearGreed_Darthh_archive_20260814.csv']);
 });
 test('B161 unrelated file with nonreceipt size not read; exact filename mismatched size/hash not routed',async()=>{
@@ -30,12 +30,12 @@ test('B161 VIX only paired, duplicate name rejected; pair never described as fix
 });
 test('B161 reader refusal, cancellation during route and clear all cannot allow later routing',async()=>{
  let finish;const {readers,calls,clears}=fakeReaders();readers.vix.open=()=>new Promise(r=>finish=r);const b=createLocalFileBatch({readers});
- const a=file('VIX_History.csv','a'),f=file('VIXCLS.csv','b');const open=b.open([a,f]);while(!finish)await Promise.resolve();b.clear();finish();await open;assert.equal(b.view().status,'idle');assert.equal(clears.length,23);assert.equal(calls.length,0);
+ const a=file('VIX_History.csv','a'),f=file('VIXCLS.csv','b');const open=b.open([a,f]);while(!finish)await Promise.resolve();b.clear();finish();await open;assert.equal(b.view().status,'idle');assert.equal(clears.length,25);assert.equal(calls.length,0);
  readers.vix.open=async()=>{};readers.vix.status=()=> 'error';await b.open([a,f]);assert.equal(b.view().openedFiles,0);assert.ok(b.view().files.filter(x=>x.ids.includes('vix')).every(x=>x.state==='reader-rejected'));
 });
 test('B161 batch status contains only receipt names and dispositions; separate official acceptance',async()=>{
  const {readers}=fakeReaders(),b=createLocalFileBatch({readers});await b.open([file('VIX_History.csv','secret')]);
- const old=globalThis.document;globalThis.document={createElement:t=>new Node(t)};try{const root=new Node('div');drawLocalFileBatch(root,b.view());assert.match(root.textContent,/공식 수용\/온라인 갱신 아님/);assert.match(root.textContent,/두 파일 필요/);assert.equal(descendants(root).filter(n=>n.tag==='li').length,26);assert.doesNotMatch(root.textContent,/secret/);}finally{globalThis.document=old;}
+ const old=globalThis.document;globalThis.document={createElement:t=>new Node(t)};try{const root=new Node('div');drawLocalFileBatch(root,b.view());assert.match(root.textContent,/공식 수용\/온라인 갱신 아님/);assert.match(root.textContent,/두 파일 필요/);assert.equal(descendants(root).filter(n=>n.tag==='li').length,28);assert.doesNotMatch(root.textContent,/secret/);}finally{globalThis.document=old;}
 });
 test('B161 selected bytes are immutable snapshots; cancel during a receipt read cannot reopen any data',async()=>{
  const {readers,calls}=fakeReaders();let finish,reads=0;

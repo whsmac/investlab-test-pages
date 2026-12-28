@@ -9,9 +9,9 @@ test('B121 source-native history navigation only: six exact indicators, no provi
  assert.deepEqual(Object.keys(NATIVE_HISTORY_LINKS).sort(),['btc_etf','cnn_fear_greed','dow','gpu_price','hy_spread','nasdaq','nasdaq100_futures','nasdaq100_growth_margin','sox','sox_forward_pe','sp500_forward_pe','sp500_growth_margin','vix']);
  const held={points:[],change:null},compared={points:[{},{}],change:{value:1}};
  const all=Object.values(NATIVE_HISTORY_LINKS).flat();
- assert.equal(all.length,20);
+ assert.equal(all.length,21);
  assert.ok(NATIVE_HISTORY_LINKS.nasdaq.some(r=>r.url.includes("DailyMarketFiles")&&r.detail.includes("245거래일 실제 확인")));
- assert.ok(all.every(r=>(r.checkedOn===((r.url.includes('filings.report')||r.url.includes('marketparquet.com'))?'2026-12-29':'2026-12-28'))&&Object.isFrozen(r)&&new URL(r.url).protocol==='https:'&&!Object.hasOwn(r,'value')&&!Object.hasOwn(r,'collectedAt')));
+ assert.ok(all.every(r=>(r.checkedOn===((r.url.includes('filings.report')||r.url.includes('marketparquet.com')||r.url.includes('indexes.nasdaqomx.com/Index/History/'))?'2026-12-29':'2026-12-28'))&&Object.isFrozen(r)&&new URL(r.url).protocol==='https:'&&!Object.hasOwn(r,'value')&&!Object.hasOwn(r,'collectedAt')));
  for(const id of Object.keys(NATIVE_HISTORY_LINKS)){assert.ok(nativeHistoryLinks(id,held).length);assert.equal(nativeHistoryLinks(id,compared).length,0)}
  for(const id of ['vxn','sp500','__proto__','toString'])assert.equal(nativeHistoryLinks(id,held).length,0);
  const original=globalThis.document;

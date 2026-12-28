@@ -3,6 +3,8 @@
 import {LOCAL_FILE_PLAN} from './phase15-local-file-plan.mjs';
 const byName=new Map(LOCAL_FILE_PLAN.map(s=>[s.name,s]));
 const names={
+ giw_nasdaq:['Nasdaq_GIW_COMP_EOD_20231215_20261224.xlsx'],
+ giw_sox:['Nasdaq_GIW_SOX_EOD_20231215_20261224.xlsx'],
  nasdaq:['NasdaqTrader_daily2026_20261228.txt','NASDAQCOM.csv'],
  vix:['VIX_History.csv','VIXCLS.csv'],
  cnn:['FearGreedFlow_daily_20261228.csv','CNN_FearGreed_Darthh_archive_20260814.csv'],
