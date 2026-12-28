@@ -201,7 +201,7 @@ export function priorityBatch(plan){
   sourceBatches:[...groups.map(g=>({...g,assignee:'Muse 분담 가능 (읽기 전용)',deliverable:'정확 시리즈/판본·기간·관측 및 발표일·원천 URL·실측/전망/대체 구분·이용범위 또는 미확보 사유; 원시 수치 복제 불필요'})),
    {id:'contracts',ids:contracts,cellKeys:contractCells.filter(c=>c.sourceUrl).map(c=>c.key),task:'TrendForce/DRAMeXchange 동일 분기·품목·원판 11칸 묶음 대조; 실측, 발표 전망, 방향 및 미공표 구별',assignee:'Muse 분담 가능 (읽기 전용)',deliverable:'B127/B134 개별 보도 판본·참고 범위 재사용; 정확한 트래커 누적 기록/분기 원판과 정의/품목/관측·보고/추정 판본의 차이만 확인'}],
   runtimePasses:[
-   {id:'preflight',task:'Hansuk 실제 검증 시 최종 개발 SHA·비배포 실행 URL·기준일·기기/세션 고정; 기존 개인 자료는 읽기 전용. B165 파일 준비 도구로 Library 저장본 15개/이전 임시 자료 6개/기존 VIX 2개 구분; 23개 파일/20개 경로 일괄 파일 선택으로 개별 reader 연결, 최신 CNN 판본 우선·이전 판본 별도; 새 FRED 4개와 연준 HTML 1개는 명시 선택 시 구조 확인(나스닥 새 CSV는 검증 TXT 필수), 원천 미대조; 실제 기기 확인 후 사용'},
+   {id:'preflight',task:'Hansuk 실제 검증 시 최종 개발 SHA·비배포 실행 URL·기준일·기기/세션 고정; 기존 개인 자료는 읽기 전용. B168 파일 준비 도구로 Library 저장본 16개/이전 임시 자료 6개/기존 VIX 2개 구분; 24개 파일/21개 경로 일괄 파일 선택으로 개별 reader 연결, 최신 CNN 판본 우선·이전 판본 별도; 새 FRED 4개와 연준 HTML 1개는 명시 선택 시 구조 확인(나스닥 새 CSV는 검증 TXT 필수), 원천 미대조; 실제 기기 확인 후 사용'},
    {id:'source-history',task:'15 장기 그래프 + 계약 11 범위/밴드; B140 공개 발표표와 B143 포함 개별 보도판·B135/B146 실제 장치 파일 원천·기간 확인 근거 우선 재사용; B162 개인 장기 자료와 B166 개인 CTA 보도판의 별도 대조 결과도 확인; B166 Q3 서버 DRAM 사후 보고는 방향만, 범위 없음; 숫자·단위·기간·판본, 원표 미확보는 수용 불가'},
    {id:'value-date',task:'16 수치/정의/전망 + 16 기준일 중복 좌표 통합 후 동일 원천/기준 비교'},
    {id:'all-items',task:'59개 전 항목, 6기준 전부 검증; ETF 4개도 포함, 해석과 갱신 독립, 계정 분리 및 복원·기기 확인'},
@@ -243,6 +243,7 @@ export function priorityBatchMarkdown(batch){
   'B164 기업용 SSD 분기 후 공개 보고 3건(근사 수치 2·방향 1) · Q1 동일 품목, Q2/Q3 NAND 전체로 대체 금지 · 기존 원표/밴드/정식 수용 불변.',
   'B165 Goldman CTA 이전 미국 1주 조건부 전망 3보도판/9건 · 상승/하락 폭 명시 1판·미기재 2판 · 원메모 발행·모델 기준일 미확인 · 실제 거래/장기 연속 이력/정식 수용 아님.',
   'B166 서버 DRAM Q3 사후 상승 방향 1건(수치 미공개) · 개인 CTA/SSD 보도 15건 중 정확 조건/보도판 대조 가능 5개, 미확인 10개 별도 · 트래커 실제 대조/정식 수용 0.',
+  'B167 실제 화면과 같은 로컬 reader 사전 처리 CLI · B168 HY OAS 3년 비교용 공개 기준점 2개(이전 2차·최신 ALFRED) · 개인 자료 24개/21경로 · 정식 3년 원표/온라인/수용 아님.',
   '',batch.policy.deferred,'','## 원천/처리 묶음 (Muse 읽기 전용 분담 가능)'];
  for(const g of batch.sourceBatches)out.push('- '+g.id+' — '+(g.cellKeys||g.ids).join(', ')+': '+g.task);
  out.push('','## 현 근거로 수용 불가 (좌표 단위)');

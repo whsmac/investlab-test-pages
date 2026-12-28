@@ -111,7 +111,7 @@ test('all seventeen held items have reviewed source metadata, no activated sourc
  assert.deepEqual(Object.keys(HOLD_SOURCE_REVIEW).filter(id=>!['retail_buying','pension_buying','institutional_buying'].includes(id)).sort(),[...PENDING_OFFICIAL_IDS].sort());
  for(const id of PENDING_OFFICIAL_IDS){
   const x=p.items.find(x=>x.id===id),v=x.sourceReview;
-  assert.equal(v.status,'hold');assert.equal(v.checkedOn,['nasdaq100_growth_margin','hbm_price','algo_buying','nasdaq100_futures','sox_forward_pe'].includes(id)?'2026-12-29':['nasdaq100_futures','hy_spread','vix','cnn_fear_greed','algo_buying','sox_forward_pe','sp500_growth_margin','nasdaq100_growth_margin'].includes(id)?'2026-12-28':'2026-12-27');
+  assert.equal(v.status,'hold');assert.equal(v.checkedOn,['nasdaq100_growth_margin','hbm_price','algo_buying','nasdaq100_futures','sox_forward_pe','hy_spread'].includes(id)?'2026-12-29':['nasdaq100_futures','hy_spread','vix','cnn_fear_greed','algo_buying','sox_forward_pe','sp500_growth_margin','nasdaq100_growth_margin'].includes(id)?'2026-12-28':'2026-12-27');
   assert.ok(v.candidate&&v.definition&&v.rights&&v.needed&&v.reason&&v.blockers.length&&v.links.length);
   assert.ok(v.links.every(x=>new URL(x).protocol==='https:'));
   assert.equal(collectionPlan(id).state,'hold');assert.equal(collectionPlan(id).route,null);

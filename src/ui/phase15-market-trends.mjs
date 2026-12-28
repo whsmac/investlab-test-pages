@@ -1,3 +1,4 @@
+import {renderHyBoundaryReport} from './phase15-hy-boundary-local-report-ui.mjs';
 import {createPhase15LocalReaders} from '../market/phase15-local-readers.mjs';
 import {createLocalFileBatch} from '../market/phase15-local-file-batch.mjs';
 import {drawLocalFileBatch} from './phase15-local-file-batch-ui.mjs';
@@ -82,7 +83,7 @@ const compareEvidence=()=>({ready:(privateItems.size>0||privateReportFacts.lengt
 const cumulativeReader=createLocalCumulativeCompare({getExisting:compareEvidence,onChange:()=>drawCumulativeCompare()});
 function drawCumulativeCompare(){const root=$('phase15CumulativeCompare');if(root)renderLocalCumulativeCompare(root,cumulativeReader,{ready:compareEvidence().ready});}
 const onLocalFileChange=()=>{localHistoryEpoch++;cumulativeReader.clear({notify:false});if(localBatch.view().status!=='loading')render();};
-const {readers,localFredReaders,localNqSentimentReaders,localGpuOfferReader,localSoxPublicPeReader,localNqYahooReader,localNqAnnualReader,localMusePublicReader,localCtaPriorReader,localSsdPostquarterReader,localHbmSkuReader,localHbmRangeReader,localNdxMemberReader,localFactSetAnnualReader,localFedPeReader,localBtcEtfReader,localNasdaqReader,localVixReader}=createPhase15LocalReaders({onChange:onLocalFileChange});
+const {readers,localHyBoundaryReader,localFredReaders,localNqSentimentReaders,localGpuOfferReader,localSoxPublicPeReader,localNqYahooReader,localNqAnnualReader,localMusePublicReader,localCtaPriorReader,localSsdPostquarterReader,localHbmSkuReader,localHbmRangeReader,localNdxMemberReader,localFactSetAnnualReader,localFedPeReader,localBtcEtfReader,localNasdaqReader,localVixReader}=createPhase15LocalReaders({onChange:onLocalFileChange});
 function collectLocalReports(){return {ctaPrior:localCtaPriorReader.view(),ctaMonthly:localMusePublicReader.view('algo_buying'),ssdPostquarter:localSsdPostquarterReader.view()};}
 function collectLocalHistory(){return [...localFredReaders.values(),...localNqSentimentReaders.values(),localNqYahooReader,localBtcEtfReader,localNasdaqReader,localVixReader].flatMap(r=>r.nativeHistory());}
 
@@ -171,6 +172,7 @@ function indicatorCard(item,expanded=new Set()){
  const reference=referenceIndicatorSummary(privateReferenceCoverage?.priority.get(item.id));
  if(reference)card.append(el('p','muted',reference));
  renderDailyReportFacts(card,privateReportFacts.filter(f=>f.id===item.id),{expanded});
+ if(item.id==='hy_spread')card.append(renderHyBoundaryReport(localHyBoundaryReader,expanded.has('hy-boundary-local')));
  if(localFredReaders.has(item.id))card.append(renderFredLocalHistory(item.id,localFredReaders.get(item.id),period,expanded.has('fred-local')));
  if(item.id==='sox_forward_pe')card.append(renderSoxPublicPeReference(localSoxPublicPeReader,expanded.has('sox-public-pe-reference')));
  if(item.id==='nasdaq100_futures')card.append(renderNqYahooHistory(localNqYahooReader,period,expanded.has('nq-yahoo-local')));
@@ -280,6 +282,7 @@ function drawUpdateList(){
   if(row.sourceReportGeneratedOn)li.append(el('div','muted','기존 파일 생성 기준일 '+row.sourceReportGeneratedOn+' · 실제 수집/게시시각 미확인'));
   if(row.lastEventAt)li.append(el('div','muted','마지막 이벤트 '+row.lastEventAt+(row.reasonCode?' · '+row.reasonCode:'')));
   const supplement=dailyReportSupplementSummary(row.id,privateReportFacts);if(supplement)li.append(el('div','muted',supplement));
+  if(row.id==='hy_spread'&&localHyBoundaryReader.summary())li.append(el('div','muted',localHyBoundaryReader.summary()));
   const fredSummary=localFredReaders.get(row.id)?.summary();if(fredSummary)li.append(el('div','muted',fredSummary));
   const nqSentimentSummary=localNqSentimentReaders.get(row.id)?.summary();if(nqSentimentSummary)li.append(el('div','muted',nqSentimentSummary));
   if(row.id==='gpu_price'&&localGpuOfferReader.summary())li.append(el('div','muted',localGpuOfferReader.summary()));
@@ -313,6 +316,7 @@ function renderStatus(items,briefing,sectionViews){
   const summary=itemUpdateSummary(row,{dailyStale:daily?.stale===true,dailyInvalid:dailyHistoryInvalid});
   p.replaceChildren(el('strong','','갱신 확인'),el('span','', ' · '+summary.check),el('span','', ' · '+summary.read),el('span','', ' · '+summary.collection));
   const supplement=dailyReportSupplementSummary(row.id,privateReportFacts);if(supplement)p.append(el('span','',' · '+supplement));
+  if(row.id==='hy_spread'&&localHyBoundaryReader.summary())p.append(el('span','',' · '+localHyBoundaryReader.summary()));
   const fredSummary=localFredReaders.get(row.id)?.summary();if(fredSummary)p.append(el('span','',' · '+fredSummary));
   const nqSentimentSummary=localNqSentimentReaders.get(row.id)?.summary();if(nqSentimentSummary)p.append(el('span','',' · '+nqSentimentSummary));
   if(row.id==='gpu_price'&&localGpuOfferReader.summary())p.append(el('span','',' · '+localGpuOfferReader.summary()));
