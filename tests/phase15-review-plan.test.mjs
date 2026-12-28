@@ -226,3 +226,22 @@ test('B105 exact runtime metadata is immutable; mutation, wrong evidence edition
  }
  assert.throws(()=>reviewPlan(ledger,{d08Evidence:d08,d08Runtime:b105}),/D08 실제 기록 전사 계약 불일치/);
 });
+
+test('B107 residual lanes carry exact item-specific actionable coordinates without changing evidence or acceptance',()=>{
+ const p=reviewPlan(ledger,{d08Evidence:d08,d08Comparison:b104,d08Runtime:b105});
+ const lane=id=>p.d08Residual.lanes.find(x=>x.id===id);
+ for(const [id,count] of [['display-basis',16],['date-basis',16],['long-history-gap',15],['section-comparison',12]]){
+  const l=lane(id);assert.equal(l.itemActions.length,count);
+  assert.deepEqual(l.itemActions.map(a=>a.id),l.ids);
+  assert.ok(l.itemActions.every(a=>a.basis&&a.next&&a.state==='미해결 · 신규 원천/수용 승인 아님'));
+ }
+ assert.equal(lane('display-basis').itemActions.find(x=>x.id==='tga').basis,'h41-weekly-source-lineage');
+ assert.match(lane('display-basis').itemActions.find(x=>x.id==='dram_price').next,/USD 칩 현물/);
+ assert.match(lane('date-basis').itemActions.find(x=>x.id==='nasdaq100_growth_margin').next,/TTM/);
+ assert.match(lane('long-history-gap').itemActions.find(x=>x.id==='vix').next,/전체 재수집 금지/);
+ assert.match(lane('section-comparison').itemActions.find(x=>x.id==='contracts_table').next,/11개 미연결/);
+ assert.match(lane('section-comparison').itemActions.find(x=>x.id==='heatmap_soxx').next,/SOX와 구별/);
+ assert.match(markdownPlan(p),/\x60tga\x60: h41-weekly-source-lineage/);
+ assert.equal(p.comparisonFields,354);assert.equal(p.d08RuntimeSummary.fullParityAccepted,0);
+ assert.ok(p.items.every(x=>x.checks.every(c=>c.review==='실대조 미실시'&&c.trackerEvidence===null&&c.investlabEvidence===null)));
+});

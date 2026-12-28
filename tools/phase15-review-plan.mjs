@@ -207,7 +207,7 @@ export function markdownPlan(plan){
   '신규 원천 수집, 실제 갱신 성공 또는 원본 해석/정의 일치로 환산하지 않는다. 실제 다른 기기·계정 및 권리 문제 별도.','',
   '## 남은 실행 의존성 (중복 가능 · 새 권리/수용 아님)','',
   '장기 차트 미표시와 직접 정기 보류 교집합 '+plan.d08Residual.longHistoryRightsOverlap.length+'개 · 보류 중 기존 장기 차트 존재 '+plan.d08Residual.heldWithExistingLongChart.length+'개(별도 승인 대안·공백/제한 보존). 원천 확보 전 화면 결함으로 간주하지 않는다.',
-  ...plan.d08Residual.lanes.map(l=>'- '+escape(l.id)+' '+l.count+'개 ['+escape(l.gate)+']: '+escape(l.task)+' — '+l.ids.map(id=>'`'+id+'`').join(', ')),'']:[];
+  ...plan.d08Residual.lanes.flatMap(l=>['- '+escape(l.id)+' '+l.count+'개 ['+escape(l.gate)+']: '+escape(l.task)+' — '+l.ids.map(id=>'`'+id+'`').join(', '),...(l.itemActions||[]).map(a=>'  - `'+a.id+'`: '+escape(a.basis)+' — '+escape(a.next))]),'']:[];
  const out=['# 1.5단계 실대조 검토표 (로컬 생성)','',plan.warning,'','미검증/원천 보류(중복 포함, 수용 결과 아님): 공식 신규 수집 '+plan.officialCollectionHold+'개 추가 수집 보류 / 실제 개인 계정 '+plan.personalAccountVerificationHold+'개 / 실제 환경·나란히 대조 '+plan.realEnvironmentVerificationHold+'개.','','확정 체크리스트: '+plan.checklist,'',
   ...observed,...supplement,...runtime,r?'## 실제 사용환경·계정 공식 수용 체크(D08 승인 · 미판정)':'## 실제 사용환경·계정 준비 체크(D08 승인 · 실검증 미실시)','',...plan.preflight.map(x=>'- [ ] '+x.task+' — '+(r?'공식 수용 미판정 · 위 부분 실증 및 잔여 근거 참조':x.state)),'','## 항목별 나란히 비교','',
   '| 항목 (화면 위치) | 대장 상태·판정 | '+headings.join(' | ')+' | 나란히 검토 | 권리/잔여 |',
