@@ -2,6 +2,7 @@ import {closeBriefing,groupChanges,etfHeatmap,weightRectangles,ETF_IDS} from '..
 import {sectorComparison} from '../market/phase15-sector-returns.mjs';
 import {etfArchiveView} from '../market/phase15-etf-history.mjs';
 import {secFilingView} from '../market/phase15-sec-annual.mjs';
+import {compareSecComposition} from '../market/phase15-sec-composition-compare.mjs';
 import {referenceSecPrices} from '../market/phase15-sec-price-reference.mjs';
 import {heatColor} from '../market/market-trends-model.mjs';
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
@@ -134,6 +135,31 @@ export function renderFilingDatePrices(root,data){
  }
  details.append(rows);root.append(details);
 }
+// Compare actual reported weights, not prices or investor order flow.
+export function renderSecCompositionComparison(root,data){
+ const partial=data.status==='부분 공시 구성 비교',comparable=partial||data.status==='공시 구성 비교';
+ const details=el('details');details.append(el('summary','','두 공시판 주식 구성 비교'+(comparable?' · '+data.matched.length+'개 식별 일치'+(partial?' (부분)':''):'')));
+ if(!comparable){details.append(el('p','muted',data.detail+' · 이름으로 추정하지 않음'));root.append(details);return;}
+ details.append(el('p','muted',data.previous.date+' ('+data.previous.count+'개) → '+data.current.date+' ('+data.current.count+'개) · 동일 원표 ID '+data.exactIdCount+' / ISIN·CUSIP 교차확인 '+data.verifiedAliasCount+(partial?' / 이전 보유 ID·후속 상장 주식 종류 확인 '+data.verifiedShareClassCount:'')),
+  link('이전 SEC 원표',data.previous.sourceUrl),el('span','',' · '),link('후속 SEC 원표',data.current.sourceUrl),
+  el('p','muted','비중 변화는 두 공시의 순자산 대비 비중 차이(%p). 동일 종목의 실제 수익률·매매·자금흐름·전체 상승비율이 아닙니다. 한 판에만 나타난 식별자는 편입·매도·상장폐지를 단정하지 않습니다.'));
+ if(partial)details.append(el('p','warning','후속 연차보고서 증권 ID·접수 정확 시각 미확인. 이전 '+data.previousUnresolved+'개 / 후속 '+data.currentUnresolved+'개 식별 미확인; 한 판에만 존재하는지 판정하지 않음.'));
+ const list=el('ul','phase15-members');
+ for(const row of data.matched){
+  const before=row.previous,after=row.current;
+  const item=el('li','',after.name+' · '+(before.securityId||'원표 ID 미제공')+(before.securityId===after.securityId?'':' → '+(after.securityId||'후속 원표 ID 미제공'))+' · '+num(before.weight)+'% → '+num(after.weight)+'% · '+(row.weightChangePp>0?'+':'')+num(row.weightChangePp)+'%p');
+  if(row.identitySource){item.append(el('span','',' · '),link(partial?'상장 주식 종류 확인':'ISIN·CUSIP 동일 증권 확인',row.identitySource.sourceUrl));if(row.identitySource.previousSourceUrl)item.append(el('span','',' · '),link('이전 원표 ID 확인',row.identitySource.previousSourceUrl));}
+  list.append(item);
+ }
+ details.append(list);
+ if(!partial)for(const [label,rows] of [['이전 판에만 있는 식별자',data.previousOnly],['후속 판에만 있는 식별자',data.currentOnly]]){
+  details.append(el('h4','',label+' '+rows.length+'개'));
+  const entries=el('ul','phase15-members');
+  for(const row of rows)entries.append(el('li','',row.name+' · '+row.securityId+' · 해당 공시 비중 '+num(row.weight)+'%'));
+  if(rows.length)details.append(entries);
+ }
+ root.append(details);
+}
 export function renderEtfSections(roots,state,period){
  const views=new Map();
  for(const id of ETF_IDS){const root=roots[id];if(!root)continue;
@@ -146,6 +172,7 @@ export function renderEtfSections(roots,state,period){
     const historic=referenceSecPrices(older,state.trends,period,{priceAtFilingDate:true,portfolioPrices:state.portfolioPrices});
     const section=el('details');section.append(el('summary','','이전 공시 구성 '+older.date+' (당시 비중 · '+(historic.priceCount?'공시일 가격 '+historic.priceCount+'/'+historic.tiles.length+'개 참고':'가격 비교 없음')+')'));
     const body=el('div');renderSecFiling(body,historic);section.append(body);root.append(section);
+    renderSecCompositionComparison(root,compareSecComposition(filing,older));
    }
    views.set('heatmap_'+id.toLowerCase(),filing);
   }

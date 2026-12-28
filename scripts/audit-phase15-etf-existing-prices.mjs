@@ -6,6 +6,7 @@ import {parseMarketTrendsReport} from '../src/market/market-trends-model.mjs';
 import {PERIODS} from '../src/market/phase15-registry.mjs';
 import {validDay} from '../src/market/phase15-model.mjs';
 import {secFilingView} from '../src/market/phase15-sec-annual.mjs';
+import {compareSecComposition} from '../src/market/phase15-sec-composition-compare.mjs';
 import {referenceSecPrices} from '../src/market/phase15-sec-price-reference.mjs';
 import {validatePublishedPortfolioReport,projectExistingPortfolioPrices} from '../src/market/load-published-portfolio-history.mjs';
 export function auditExistingEtfPrices(payload,asOf,portfolioPayload=null){
@@ -27,7 +28,9 @@ export function auditExistingEtfPrices(payload,asOf,portfolioPayload=null){
     const h=referenceSecPrices(previous,trends,period,{now:today,priceAtFilingDate:true,portfolioPrices});
     periods[period]={mapped:h.mappedCount??0,priceCount:h.priceCount??0,priceDate:h.priceDate??null,baseline:h.baseline??null,priceDirections:h.priceDirections??null,filingValuationCount:h.filingValuationCount??0,filingQuoteCount:h.filingQuoteCount??0,filingQuoteWithinCent:h.filingQuoteWithinCent??0,priceSources:(h.priceSources||[]).map(s=>({url:s.url,count:s.count,generatedOn:s.generatedOn}))};
    }
-   return {date:previous.date,version:previous.version,positions:previous.tiles.length,periods};
+   const c=compareSecComposition(filing,previous);
+   const composition=['공시 구성 비교','부분 공시 구성 비교'].includes(c.status)?{status:c.status,matched:c.matched.length,exactIdCount:c.exactIdCount,verifiedAliasCount:c.verifiedAliasCount,verifiedShareClassCount:c.verifiedShareClassCount??0,previousOnly:c.status==='부분 공시 구성 비교'?null:c.previousOnly.length,currentOnly:c.status==='부분 공시 구성 비교'?null:c.currentOnly.length,previousUnresolved:c.previousUnresolved??0,currentUnresolved:c.currentUnresolved??0,pointInTimeEligible:false}: {status:c.status,pointInTimeEligible:false};
+   return {date:previous.date,version:previous.version,positions:previous.tiles.length,periods,composition};
   });
   groups[id]={date:filing.date??null,version:filing.version??null,positions:filing.tiles.length,periods,filingDatePeriods,previousFilings};
  }
