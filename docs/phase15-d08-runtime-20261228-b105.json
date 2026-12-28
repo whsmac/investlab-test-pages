@@ -1,0 +1,1038 @@
+{
+  "format": "INVESTLAB_PHASE15_D08_RUNTIME_EVIDENCE_V1",
+  "batch": 105,
+  "checkedOn": "2026-12-28",
+  "testedCommit": "a6791d097b3fa7a6b5c0383fbee024f1c394a5fc",
+  "environment": "company-windows-chrome-loopback",
+  "runtimeIdentity": "user-reported pinned ZIP/no-cache server and exact changed visible strings; not full runtime hash",
+  "scope": "actual InvestLab UI verification only; independent tracker source parity and acceptance not established",
+  "ownerRestore": {
+    "connected": 42,
+    "expected": 42,
+    "boardRestored": 2,
+    "boardExpected": 2,
+    "watchlistCount": 4,
+    "watchlistReadOnly": true,
+    "watchlistSavedAtSeparate": true
+  },
+  "interpretations": [
+    {
+      "category": "other",
+      "guide": true,
+      "id": "on_rrp",
+      "observation": true,
+      "exactGuidance": true
+    },
+    {
+      "category": "other",
+      "guide": true,
+      "id": "srf",
+      "observation": true,
+      "exactGuidance": true
+    },
+    {
+      "category": "other",
+      "guide": true,
+      "id": "sofr",
+      "observation": true,
+      "exactGuidance": true
+    },
+    {
+      "category": "other",
+      "guide": true,
+      "id": "fed_assets",
+      "observation": true,
+      "exactGuidance": true
+    },
+    {
+      "category": "other",
+      "guide": true,
+      "id": "fed_treasuries",
+      "observation": true,
+      "exactGuidance": true
+    },
+    {
+      "category": "other",
+      "guide": true,
+      "id": "bank_reserves",
+      "observation": true,
+      "exactGuidance": true
+    },
+    {
+      "category": "other",
+      "guide": true,
+      "id": "tga",
+      "observation": true,
+      "exactGuidance": true
+    },
+    {
+      "category": "range",
+      "guide": true,
+      "id": "fed_target_range",
+      "observation": true,
+      "exactGuidance": true
+    },
+    {
+      "category": "other",
+      "guide": true,
+      "id": "m2",
+      "observation": true,
+      "exactGuidance": true
+    },
+    {
+      "category": "other",
+      "guide": true,
+      "id": "us2y",
+      "observation": true,
+      "exactGuidance": true
+    },
+    {
+      "category": "other",
+      "guide": true,
+      "id": "us10y",
+      "observation": true,
+      "exactGuidance": true
+    },
+    {
+      "category": "insufficient",
+      "guide": true,
+      "id": "usdkrw",
+      "observation": true,
+      "exactGuidance": true
+    },
+    {
+      "category": "other",
+      "guide": true,
+      "id": "wti",
+      "observation": true,
+      "exactGuidance": true
+    },
+    {
+      "category": "other",
+      "guide": true,
+      "id": "btc",
+      "observation": true,
+      "exactGuidance": true
+    },
+    {
+      "category": "insufficient",
+      "guide": true,
+      "id": "nasdaq100_futures",
+      "observation": true,
+      "exactGuidance": true
+    },
+    {
+      "category": "other",
+      "guide": true,
+      "id": "sp500",
+      "observation": true,
+      "exactGuidance": true
+    },
+    {
+      "category": "insufficient",
+      "guide": true,
+      "id": "dow",
+      "observation": true,
+      "exactGuidance": true
+    },
+    {
+      "category": "insufficient",
+      "guide": true,
+      "id": "nasdaq",
+      "observation": true,
+      "exactGuidance": true
+    },
+    {
+      "category": "other",
+      "guide": true,
+      "id": "nasdaq100",
+      "observation": true,
+      "exactGuidance": true
+    },
+    {
+      "category": "insufficient",
+      "guide": true,
+      "id": "sox",
+      "observation": true,
+      "exactGuidance": true
+    },
+    {
+      "category": "insufficient",
+      "guide": true,
+      "id": "hy_spread",
+      "observation": true,
+      "exactGuidance": true
+    },
+    {
+      "category": "insufficient",
+      "guide": true,
+      "id": "cdx_ig",
+      "observation": true,
+      "exactGuidance": true
+    },
+    {
+      "category": "insufficient",
+      "guide": true,
+      "id": "cdx_hy",
+      "observation": true,
+      "exactGuidance": true
+    },
+    {
+      "category": "insufficient",
+      "guide": true,
+      "id": "vix",
+      "observation": true,
+      "exactGuidance": true
+    },
+    {
+      "category": "insufficient",
+      "guide": true,
+      "id": "cnn_fear_greed",
+      "observation": true,
+      "exactGuidance": true
+    },
+    {
+      "category": "other",
+      "guide": true,
+      "id": "fear_greed",
+      "observation": true,
+      "exactGuidance": true
+    },
+    {
+      "category": "insufficient",
+      "guide": true,
+      "id": "margin_debt",
+      "observation": true,
+      "exactGuidance": true
+    },
+    {
+      "category": "insufficient",
+      "guide": true,
+      "id": "retail_buying",
+      "observation": true,
+      "exactGuidance": true
+    },
+    {
+      "category": "forecast",
+      "guide": true,
+      "id": "algo_buying",
+      "observation": true,
+      "exactGuidance": true
+    },
+    {
+      "category": "insufficient",
+      "guide": true,
+      "id": "pension_buying",
+      "observation": true,
+      "exactGuidance": true
+    },
+    {
+      "category": "insufficient",
+      "guide": true,
+      "id": "institutional_buying",
+      "observation": true,
+      "exactGuidance": true
+    },
+    {
+      "category": "insufficient",
+      "guide": true,
+      "id": "btc_etf",
+      "observation": true,
+      "exactGuidance": true
+    },
+    {
+      "category": "insufficient",
+      "guide": true,
+      "id": "sp500_forward_pe",
+      "observation": true,
+      "exactGuidance": true
+    },
+    {
+      "category": "other",
+      "guide": true,
+      "id": "nasdaq100_forward_pe",
+      "observation": true,
+      "exactGuidance": true
+    },
+    {
+      "category": "insufficient",
+      "guide": true,
+      "id": "sox_forward_pe",
+      "observation": true,
+      "exactGuidance": true
+    },
+    {
+      "category": "forecast",
+      "guide": true,
+      "id": "sp500_growth_margin",
+      "observation": true,
+      "exactGuidance": true
+    },
+    {
+      "category": "forecast",
+      "guide": true,
+      "id": "nasdaq100_growth_margin",
+      "observation": true,
+      "exactGuidance": true
+    },
+    {
+      "category": "insufficient",
+      "guide": true,
+      "id": "cpi_headline",
+      "observation": true,
+      "exactGuidance": true
+    },
+    {
+      "category": "insufficient",
+      "guide": true,
+      "id": "cpi_core",
+      "observation": true,
+      "exactGuidance": true
+    },
+    {
+      "category": "other",
+      "guide": true,
+      "id": "ppi_headline",
+      "observation": true,
+      "exactGuidance": true
+    },
+    {
+      "category": "other",
+      "guide": true,
+      "id": "ppi_core",
+      "observation": true,
+      "exactGuidance": true
+    },
+    {
+      "category": "other",
+      "guide": true,
+      "id": "pce_headline",
+      "observation": true,
+      "exactGuidance": true
+    },
+    {
+      "category": "other",
+      "guide": true,
+      "id": "pce_core",
+      "observation": true,
+      "exactGuidance": true
+    },
+    {
+      "category": "other",
+      "guide": true,
+      "id": "dram_price",
+      "observation": true,
+      "exactGuidance": true
+    },
+    {
+      "category": "other",
+      "guide": true,
+      "id": "nand_price",
+      "observation": true,
+      "exactGuidance": true
+    },
+    {
+      "category": "insufficient",
+      "guide": true,
+      "id": "hbm_price",
+      "observation": true,
+      "exactGuidance": true
+    },
+    {
+      "category": "insufficient",
+      "guide": true,
+      "id": "gpu_price",
+      "observation": true,
+      "exactGuidance": true
+    },
+    {
+      "category": "other",
+      "guide": true,
+      "id": "gold",
+      "observation": true,
+      "exactGuidance": true
+    }
+  ],
+  "sectionGuidance": [
+    {
+      "id": "market_summary",
+      "exact": true,
+      "source": "phase15-interpretation.mjs"
+    },
+    {
+      "id": "fed_briefing",
+      "exact": true,
+      "source": "phase15-interpretation.mjs"
+    },
+    {
+      "id": "heatmap_spy",
+      "exact": true,
+      "source": "phase15-interpretation.mjs"
+    },
+    {
+      "id": "heatmap_qqq",
+      "exact": true,
+      "source": "phase15-interpretation.mjs"
+    },
+    {
+      "id": "heatmap_dia",
+      "exact": true,
+      "source": "phase15-interpretation.mjs"
+    },
+    {
+      "id": "heatmap_soxx",
+      "exact": true,
+      "source": "phase15-interpretation.mjs"
+    },
+    {
+      "id": "watchlist",
+      "exact": true,
+      "source": "phase15-interpretation.mjs"
+    },
+    {
+      "id": "update_status",
+      "exact": true,
+      "source": "market-trends.html"
+    },
+    {
+      "id": "contracts_table",
+      "exact": true,
+      "source": "phase15-interpretation.mjs"
+    },
+    {
+      "id": "contracts_band",
+      "exact": true,
+      "source": "phase15-interpretation.mjs"
+    },
+    {
+      "id": "inventory",
+      "exact": true,
+      "source": "phase15-interpretation.mjs"
+    },
+    {
+      "id": "glossary",
+      "exact": true,
+      "source": "phase15-interpretation.mjs"
+    }
+  ],
+  "updates": [
+    {
+      "collected": true,
+      "daily": true,
+      "id": "on_rrp",
+      "publication": true,
+      "read": true,
+      "safe": true,
+      "sectionCheck": null
+    },
+    {
+      "collected": true,
+      "daily": true,
+      "id": "srf",
+      "publication": true,
+      "read": true,
+      "safe": true,
+      "sectionCheck": null
+    },
+    {
+      "collected": true,
+      "daily": true,
+      "id": "sofr",
+      "publication": true,
+      "read": true,
+      "safe": true,
+      "sectionCheck": null
+    },
+    {
+      "collected": true,
+      "daily": true,
+      "id": "fed_assets",
+      "publication": true,
+      "read": true,
+      "safe": true,
+      "sectionCheck": null
+    },
+    {
+      "collected": true,
+      "daily": true,
+      "id": "fed_treasuries",
+      "publication": true,
+      "read": true,
+      "safe": true,
+      "sectionCheck": null
+    },
+    {
+      "collected": true,
+      "daily": true,
+      "id": "bank_reserves",
+      "publication": true,
+      "read": true,
+      "safe": true,
+      "sectionCheck": null
+    },
+    {
+      "collected": true,
+      "daily": true,
+      "id": "tga",
+      "publication": true,
+      "read": true,
+      "safe": true,
+      "sectionCheck": null
+    },
+    {
+      "collected": true,
+      "daily": true,
+      "id": "fed_target_range",
+      "publication": true,
+      "read": true,
+      "safe": true,
+      "sectionCheck": null
+    },
+    {
+      "collected": true,
+      "daily": true,
+      "id": "m2",
+      "publication": true,
+      "read": true,
+      "safe": true,
+      "sectionCheck": null
+    },
+    {
+      "collected": true,
+      "daily": true,
+      "id": "us2y",
+      "publication": true,
+      "read": true,
+      "safe": true,
+      "sectionCheck": null
+    },
+    {
+      "collected": true,
+      "daily": true,
+      "id": "us10y",
+      "publication": true,
+      "read": true,
+      "safe": true,
+      "sectionCheck": null
+    },
+    {
+      "collected": true,
+      "daily": true,
+      "id": "usdkrw",
+      "publication": true,
+      "read": true,
+      "safe": true,
+      "sectionCheck": null
+    },
+    {
+      "collected": true,
+      "daily": true,
+      "id": "wti",
+      "publication": true,
+      "read": true,
+      "safe": true,
+      "sectionCheck": null
+    },
+    {
+      "collected": true,
+      "daily": true,
+      "id": "btc",
+      "publication": true,
+      "read": true,
+      "safe": true,
+      "sectionCheck": null
+    },
+    {
+      "collected": true,
+      "daily": true,
+      "id": "nasdaq100_futures",
+      "publication": true,
+      "read": true,
+      "safe": true,
+      "sectionCheck": null
+    },
+    {
+      "collected": true,
+      "daily": true,
+      "id": "sp500",
+      "publication": true,
+      "read": true,
+      "safe": true,
+      "sectionCheck": null
+    },
+    {
+      "collected": true,
+      "daily": true,
+      "id": "dow",
+      "publication": true,
+      "read": true,
+      "safe": true,
+      "sectionCheck": null
+    },
+    {
+      "collected": true,
+      "daily": true,
+      "id": "nasdaq",
+      "publication": true,
+      "read": true,
+      "safe": true,
+      "sectionCheck": null
+    },
+    {
+      "collected": true,
+      "daily": true,
+      "id": "nasdaq100",
+      "publication": true,
+      "read": true,
+      "safe": true,
+      "sectionCheck": null
+    },
+    {
+      "collected": true,
+      "daily": true,
+      "id": "sox",
+      "publication": true,
+      "read": true,
+      "safe": true,
+      "sectionCheck": null
+    },
+    {
+      "collected": true,
+      "daily": true,
+      "id": "hy_spread",
+      "publication": true,
+      "read": true,
+      "safe": true,
+      "sectionCheck": null
+    },
+    {
+      "collected": true,
+      "daily": true,
+      "id": "cdx_ig",
+      "publication": true,
+      "read": true,
+      "safe": true,
+      "sectionCheck": null
+    },
+    {
+      "collected": true,
+      "daily": true,
+      "id": "cdx_hy",
+      "publication": true,
+      "read": true,
+      "safe": true,
+      "sectionCheck": null
+    },
+    {
+      "collected": true,
+      "daily": true,
+      "id": "vix",
+      "publication": true,
+      "read": true,
+      "safe": true,
+      "sectionCheck": null
+    },
+    {
+      "collected": true,
+      "daily": true,
+      "id": "cnn_fear_greed",
+      "publication": true,
+      "read": true,
+      "safe": true,
+      "sectionCheck": null
+    },
+    {
+      "collected": true,
+      "daily": true,
+      "id": "fear_greed",
+      "publication": true,
+      "read": true,
+      "safe": true,
+      "sectionCheck": null
+    },
+    {
+      "collected": true,
+      "daily": true,
+      "id": "margin_debt",
+      "publication": true,
+      "read": true,
+      "safe": true,
+      "sectionCheck": null
+    },
+    {
+      "collected": true,
+      "daily": true,
+      "id": "retail_buying",
+      "publication": true,
+      "read": true,
+      "safe": true,
+      "sectionCheck": null
+    },
+    {
+      "collected": true,
+      "daily": true,
+      "id": "algo_buying",
+      "publication": true,
+      "read": true,
+      "safe": true,
+      "sectionCheck": null
+    },
+    {
+      "collected": true,
+      "daily": true,
+      "id": "pension_buying",
+      "publication": true,
+      "read": true,
+      "safe": true,
+      "sectionCheck": null
+    },
+    {
+      "collected": true,
+      "daily": true,
+      "id": "institutional_buying",
+      "publication": true,
+      "read": true,
+      "safe": true,
+      "sectionCheck": null
+    },
+    {
+      "collected": true,
+      "daily": true,
+      "id": "btc_etf",
+      "publication": true,
+      "read": true,
+      "safe": true,
+      "sectionCheck": null
+    },
+    {
+      "collected": true,
+      "daily": true,
+      "id": "sp500_forward_pe",
+      "publication": true,
+      "read": true,
+      "safe": true,
+      "sectionCheck": null
+    },
+    {
+      "collected": true,
+      "daily": true,
+      "id": "nasdaq100_forward_pe",
+      "publication": true,
+      "read": true,
+      "safe": true,
+      "sectionCheck": null
+    },
+    {
+      "collected": true,
+      "daily": true,
+      "id": "sox_forward_pe",
+      "publication": true,
+      "read": true,
+      "safe": true,
+      "sectionCheck": null
+    },
+    {
+      "collected": true,
+      "daily": true,
+      "id": "sp500_growth_margin",
+      "publication": true,
+      "read": true,
+      "safe": true,
+      "sectionCheck": null
+    },
+    {
+      "collected": true,
+      "daily": true,
+      "id": "nasdaq100_growth_margin",
+      "publication": true,
+      "read": true,
+      "safe": true,
+      "sectionCheck": null
+    },
+    {
+      "collected": true,
+      "daily": true,
+      "id": "cpi_headline",
+      "publication": true,
+      "read": true,
+      "safe": true,
+      "sectionCheck": null
+    },
+    {
+      "collected": true,
+      "daily": true,
+      "id": "cpi_core",
+      "publication": true,
+      "read": true,
+      "safe": true,
+      "sectionCheck": null
+    },
+    {
+      "collected": true,
+      "daily": true,
+      "id": "ppi_headline",
+      "publication": true,
+      "read": true,
+      "safe": true,
+      "sectionCheck": null
+    },
+    {
+      "collected": true,
+      "daily": true,
+      "id": "ppi_core",
+      "publication": true,
+      "read": true,
+      "safe": true,
+      "sectionCheck": null
+    },
+    {
+      "collected": true,
+      "daily": true,
+      "id": "pce_headline",
+      "publication": true,
+      "read": true,
+      "safe": true,
+      "sectionCheck": null
+    },
+    {
+      "collected": true,
+      "daily": true,
+      "id": "pce_core",
+      "publication": true,
+      "read": true,
+      "safe": true,
+      "sectionCheck": null
+    },
+    {
+      "collected": true,
+      "daily": true,
+      "id": "dram_price",
+      "publication": true,
+      "read": true,
+      "safe": true,
+      "sectionCheck": null
+    },
+    {
+      "collected": true,
+      "daily": true,
+      "id": "nand_price",
+      "publication": true,
+      "read": true,
+      "safe": true,
+      "sectionCheck": null
+    },
+    {
+      "collected": true,
+      "daily": true,
+      "id": "hbm_price",
+      "publication": true,
+      "read": true,
+      "safe": true,
+      "sectionCheck": null
+    },
+    {
+      "collected": true,
+      "daily": true,
+      "id": "gpu_price",
+      "publication": true,
+      "read": true,
+      "safe": true,
+      "sectionCheck": null
+    },
+    {
+      "collected": true,
+      "daily": null,
+      "id": "gold",
+      "publication": true,
+      "read": true,
+      "safe": true,
+      "sectionCheck": true
+    },
+    {
+      "collected": true,
+      "daily": null,
+      "id": "market_summary",
+      "publication": true,
+      "read": true,
+      "safe": true,
+      "sectionCheck": true
+    },
+    {
+      "collected": true,
+      "daily": null,
+      "id": "fed_briefing",
+      "publication": true,
+      "read": true,
+      "safe": true,
+      "sectionCheck": true
+    },
+    {
+      "collected": true,
+      "daily": null,
+      "id": "heatmap_spy",
+      "publication": true,
+      "read": true,
+      "safe": true,
+      "sectionCheck": true
+    },
+    {
+      "collected": true,
+      "daily": null,
+      "id": "heatmap_qqq",
+      "publication": true,
+      "read": true,
+      "safe": true,
+      "sectionCheck": true
+    },
+    {
+      "collected": true,
+      "daily": null,
+      "id": "heatmap_dia",
+      "publication": true,
+      "read": true,
+      "safe": true,
+      "sectionCheck": true
+    },
+    {
+      "collected": true,
+      "daily": null,
+      "id": "heatmap_soxx",
+      "publication": true,
+      "read": true,
+      "safe": true,
+      "sectionCheck": true
+    },
+    {
+      "collected": true,
+      "daily": null,
+      "id": "watchlist",
+      "publication": true,
+      "read": true,
+      "safe": true,
+      "sectionCheck": true
+    },
+    {
+      "collected": true,
+      "daily": null,
+      "id": "update_status",
+      "publication": true,
+      "read": true,
+      "safe": true,
+      "sectionCheck": true
+    },
+    {
+      "collected": true,
+      "daily": null,
+      "id": "contracts_table",
+      "publication": true,
+      "read": true,
+      "safe": true,
+      "sectionCheck": true
+    },
+    {
+      "collected": true,
+      "daily": null,
+      "id": "contracts_band",
+      "publication": true,
+      "read": true,
+      "safe": true,
+      "sectionCheck": true
+    },
+    {
+      "collected": true,
+      "daily": null,
+      "id": "inventory",
+      "publication": true,
+      "read": true,
+      "safe": true,
+      "sectionCheck": true
+    },
+    {
+      "collected": true,
+      "daily": null,
+      "id": "glossary",
+      "publication": true,
+      "read": true,
+      "safe": true,
+      "sectionCheck": true
+    }
+  ],
+  "representativeOpened": [
+    {
+      "id": "on_rrp",
+      "visible": true
+    },
+    {
+      "id": "sp500",
+      "visible": true
+    },
+    {
+      "id": "fear_greed",
+      "visible": true
+    },
+    {
+      "id": "dram_price",
+      "visible": true
+    },
+    {
+      "id": "nasdaq100_growth_margin",
+      "visible": true
+    }
+  ],
+  "threeYear": {
+    "count": 48,
+    "graphs": 33,
+    "guides": 48,
+    "owner": "42/42 연결",
+    "threeYearInterpretations": 19,
+    "update": 60
+  },
+  "latestVsPrior": {
+    "historicSelected": true,
+    "ledgerPrior": true,
+    "cardLatest": true,
+    "notice": true
+  },
+  "holdFilter": {
+    "rows": 17,
+    "total": 60
+  },
+  "clear": {
+    "watchlist": {
+      "ledgerSaveTime": false,
+      "rows": 0,
+      "saveTime": false
+    },
+    "briefing": {
+      "restored": false,
+      "update": true
+    },
+    "owner": {
+      "cards": 60,
+      "connected": false,
+      "ledger": 60,
+      "privateExamples": [
+        {
+          "empty": true,
+          "id": "m2"
+        },
+        {
+          "empty": true,
+          "id": "on_rrp"
+        },
+        {
+          "empty": true,
+          "id": "fear_greed"
+        },
+        {
+          "empty": true,
+          "id": "nasdaq100_growth_margin"
+        }
+      ],
+      "publicVisible": 7
+    }
+  },
+  "actualNewDataWrites": 0,
+  "actualWatchlistWrites": 0,
+  "formalAcceptance": 0
+}
