@@ -209,10 +209,10 @@ test('B128 SPY additional valuation quote has separate unknown-generation proven
  assert.equal(call({...s,tiles:s.tiles.map(t=>t.line===492?{...t,shares:t.shares+1}:t)}).filingQuoteCount,0);
 });
 
-test('B129 exact NPORT share balances are 27 original positions; unknown and modified rows never receive inferred valuations',async()=>{
+test('B129–B130 exact NPORT share balances are 39 original positions; unknown and modified rows never receive inferred valuations',async()=>{
  const {NPORT_SHARE_FACTS}=await import('../src/market/phase15-sec-nport-shares.mjs');
- assert.equal(NPORT_SHARE_FACTS.length,27);
- for(const [id,date,count] of [['DIA','2026-07-31',11],['QQQ','2026-09-30',12],['SOXX','2026-06-30',2],['SOXX','2026-09-30',2]]){
+ assert.equal(NPORT_SHARE_FACTS.length,39);
+ for(const [id,date,count] of [['DIA','2026-07-31',11],['QQQ','2026-09-30',12],['QQQ','2026-06-30',12],['SOXX','2026-06-30',2],['SOXX','2026-09-30',2]]){
   const f=secNportView(id,{now,date}),v=referenceSecPrices(f,null,'1d',{now});
   assert.equal(v.filingValuationCount,count);assert.equal(v.filingQuoteCount,0);assert.equal(v.priceCount,0);
   const valued=v.tiles.filter(t=>Number.isFinite(t.filingValuationPerShare));
@@ -240,4 +240,28 @@ test('B129 NPORT valuation comparison exact filing date, not movement, with sepa
  assert.equal(referenceSecPrices({...f,version:'wrong'},price,'1d',{now,portfolioPrices:pp}).filingQuoteCount,0);
  price.series.set('AAPL',[{date:'2026-09-29',close:100}]);
  assert.equal(referenceSecPrices(f,price,'1d',{now,portfolioPrices:pp}).filingQuoteCount,1);
+});
+
+test('B130 historical QQQ uses exact report date and separate PLTR portfolio source, and audit enumerates previous filings',async()=>{
+ const {projectExistingPortfolioPrices}=await import('../src/market/load-published-portfolio-history.mjs');
+ const {auditExistingEtfPrices}=await import('../scripts/audit-phase15-etf-existing-prices.mjs');
+ const f=secFilingView('QQQ',{now}),older=f.previousFilings[0],q=referenceSecPrices(older,null,'1d',{now});
+ const a=q.tiles.find(t=>t.ticker==='AAPL'),b=q.tiles.find(t=>t.ticker==='PLTR');
+ const p={source:'Yahoo Finance',generatedOn:'2026-12-26',stale:new Set(),series:new Map([['AAPL',[{date:'2026-06-29',close:100},{date:'2026-06-30',close:a.filingValuationPerShare}]]])};
+ const portfolioRows=[['2026-06-29',100],['2026-06-30',b.filingValuationPerShare],['2026-12-24',105]].map(([date,close])=>({ticker:'PLTR',date,close,as_traded_close:close,split_factor:1}));
+ const portfolioPrices=projectExistingPortfolioPrices(portfolioRows,{today:now});
+ const r=referenceSecPrices(older,p,'1d',{now,portfolioPrices,priceAtFilingDate:true});
+ assert.equal(r.mappedCount,12);assert.equal(r.priceCount,2);assert.equal(r.filingValuationCount,12);
+ assert.equal(r.filingQuoteCount,2);assert.equal(r.filingQuoteWithinCent,2);
+ assert.equal(r.priceDate,'2026-06-30');assert.equal(r.baseline,'2026-06-29');
+ assert.equal(r.priceSources.length,2);assert.equal(r.breadth,null);assert.equal(r.pointInTimeEligible,false);
+ assert.equal(r.priceDirections.missing,100);
+ assert.equal(referenceSecPrices(f,p,'1d',{now,portfolioPrices,priceAtFilingDate:true}).priceCount,0);
+ assert.equal(referenceSecPrices({...older,acceptedAt:null},p,'1d',{now,portfolioPrices,priceAtFilingDate:true}).priceCount,0);
+ const observations=p.series.get('AAPL').map(x=>({ticker:'AAPL',source_symbol:'AAPL',trading_date:x.date,close_price:x.close,currency:'USD',price_basis:'unadjusted_close'}));
+ const audit=auditExistingEtfPrices({mode:'MARKET_TRENDS_REVIEW_ONLY',source:'Yahoo Finance',generated_on:'2026-12-26',database_writes:0,writes_performed:0,observations,row_count:observations.length},'2026-12-28');
+ assert.equal(audit.groups.QQQ.filingDatePeriods['1d'].priceCount,0);
+ assert.equal(audit.groups.QQQ.previousFilings[0].periods['1d'].priceCount,1);
+ assert.equal(audit.groups.QQQ.previousFilings[0].periods['1d'].filingQuoteWithinCent,1);
+ assert.equal(audit.acceptance,false);
 });

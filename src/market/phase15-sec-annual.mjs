@@ -49,6 +49,6 @@ export function secFilingView(id,options){
   return latest;
  }
  const latest=secNportView(id,options);
- if(id==='SOXX'&&latest.tiles.length){return {...latest,previousFilings:(latest.filingDates||[]).filter(d=>d<latest.date).map(date=>secNportView(id,{...options,date})).filter(v=>v.tiles.length)};}
+ if(['SOXX','QQQ'].includes(id)&&latest.tiles.length){return {...latest,previousFilings:(latest.filingDates||[]).filter(d=>d<latest.date).map(date=>secNportView(id,{...options,date})).filter(v=>v.tiles.length)};}
  return latest;
 }

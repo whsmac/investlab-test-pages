@@ -11,7 +11,7 @@ test('actual SEC complete filed positions reconcile to reported NAV, including n
  for(const f of SEC_NPORT_FILINGS){
   assert.equal(validateNportFiling(f),f);
   const d=secNportView(f.etf,{now,filings:[f]});
-  assert.deepEqual([d.recordCount,d.tiles.length],f.accession==='0002071691-26-029080'?[34,31]:expected[f.etf]);
+  assert.deepEqual([d.recordCount,d.tiles.length],f.accession==='0002071691-26-029080'?[34,31]:f.accession==='0001067839-26-000030'?[105,102]:expected[f.etf]);
   assert.equal(d.tiles.every(t=>t.ticker===null&&t.change===null),true);
   assert.equal(d.breadth,null);assert.equal(d.history.length,0);assert.equal(d.collectionAt,null);
   assert.equal(d.pointInTimeEligible,false);

@@ -115,3 +115,38 @@ test('DIA report valuation method and preceding observation label make date and 
   assert.ok(all.some(n=>n.textContent.includes('공시 평가일 2026-10-31 기준일과 다름')));
  }finally{globalThis.document=old;}
 });
+
+test('B130 QQQ retains separate June and September complete SEC reports, without latest/current or PIT promotion',()=>{
+ const latest=secFilingView('QQQ',{now}),older=latest.previousFilings[0];
+ assert.equal(latest.date,'2026-09-30');
+ assert.equal(latest.tiles.length,101);
+ assert.deepEqual(latest.filingDates,['2026-06-30','2026-09-30']);
+ assert.equal(older.version,'0001067839-26-000030');
+ assert.equal(older.date,'2026-06-30');
+ assert.equal(older.acceptedAt,'2026-08-28T13:26:52Z');
+ assert.equal(older.tiles.length,102);
+ assert.equal(new Set(older.tiles.map(t=>t.securityId)).size,102);
+ assert.equal(older.tiles.filter(t=>t.securityId.startsWith('ISIN:')).length,1);
+ assert.equal(older.recordCount,105);
+ assert.deepEqual(older.other.map(t=>t.category).sort(),['cash-vehicle','cash-vehicle','derivative']);
+ assert.ok(Math.abs(older.total-100.282107353626)<1e-9);
+ assert.ok(Math.abs(older.weight-99.926877505611)<1e-9);
+ assert.equal(older.pointInTimeEligible,false);
+ assert.equal(older.collectionAt,null);assert.equal(older.breadth,null);
+ assert.equal(secFilingView('QQQ',{now,date:'2026-06-30'}).previousFilings.length,0);
+ assert.equal(secFilingView('QQQ',{now,date:'2026-07-01'}).tiles.length,0);
+});
+
+test('B130 separate June QQQ composition renders 102 original equity rows and no false current price',()=>{
+ class Node{constructor(tag){this.tag=tag;this.children=[];this.attrs={};this.textContent='';}append(...n){this.children.push(...n);}replaceChildren(...n){this.children=n;}setAttribute(k,v){this.attrs[k]=String(v);}}
+ const previous=globalThis.document;globalThis.document={createElement:t=>new Node(t),createElementNS:(_,t)=>new Node(t)};
+ try{
+  const v=secFilingView('QQQ',{now}).previousFilings[0],root=new Node('div'),flat=n=>[n,...n.children.flatMap(flat)];
+  renderSecFiling(root,v);const all=flat(root);
+  assert.equal(all.filter(n=>n.tag==='li').length,102);
+  assert.ok(all.some(n=>n.href===v.sourceUrl));
+  assert.ok(all.some(n=>String(n.textContent).includes('2026-06-30')));
+  assert.ok(all.some(n=>String(n.textContent).includes('최신 일별 구성 아님')));
+  assert.ok(all.some(n=>String(n.textContent).includes('등락 미확인')));
+ }finally{globalThis.document=previous;}
+});

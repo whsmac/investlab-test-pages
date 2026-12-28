@@ -1,3 +1,4 @@
+import {SEC_QQQ_JUNE_FILING} from './phase15-sec-qqq-june-data.mjs';
 // Public SEC NPORT-P as-filed factual fields only; extracted 2026-12-28 KST.
 // Not an issuer daily feed, price quote, backtest, private tracker copy or current composition.
 export const SEC_NPORT_FILINGS=[
@@ -1668,5 +1669,6 @@ export const SEC_NPORT_FILINGS=[
         "line": 3663
       }
     ]
-  }
+  },
+  SEC_QQQ_JUNE_FILING
 ];

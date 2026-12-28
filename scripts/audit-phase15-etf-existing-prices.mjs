@@ -21,7 +21,15 @@ export function auditExistingEtfPrices(payload,asOf,portfolioPayload=null){
    const h=referenceSecPrices(filing,trends,period,{now:today,priceAtFilingDate:true,portfolioPrices});
    filingDatePeriods[period]={priceCount:h.priceCount||0,priceDate:h.priceDate??null,baseline:h.baseline??null,priceDirections:h.priceDirections??null,filingValuationCount:h.filingValuationCount??0,filingQuoteCount:h.filingQuoteCount??0,filingQuoteWithinCent:h.filingQuoteWithinCent??0,priceSources:(h.priceSources||[]).map(s=>({url:s.url,count:s.count,generatedOn:s.generatedOn}))};
   }
-  groups[id]={date:filing.date??null,version:filing.version??null,positions:filing.tiles.length,periods,filingDatePeriods};
+  const previousFilings=(filing.previousFilings||[]).map(previous=>{
+   const periods={};
+   for(const {id:period} of PERIODS){
+    const h=referenceSecPrices(previous,trends,period,{now:today,priceAtFilingDate:true,portfolioPrices});
+    periods[period]={mapped:h.mappedCount??0,priceCount:h.priceCount??0,priceDate:h.priceDate??null,baseline:h.baseline??null,priceDirections:h.priceDirections??null,filingValuationCount:h.filingValuationCount??0,filingQuoteCount:h.filingQuoteCount??0,filingQuoteWithinCent:h.filingQuoteWithinCent??0,priceSources:(h.priceSources||[]).map(s=>({url:s.url,count:s.count,generatedOn:s.generatedOn}))};
+   }
+   return {date:previous.date,version:previous.version,positions:previous.tiles.length,periods};
+  });
+  groups[id]={date:filing.date??null,version:filing.version??null,positions:filing.tiles.length,periods,filingDatePeriods,previousFilings};
  }
  return {purpose:'existing-published-price-reference-only',generatedOn:trends.generatedOn,asOf,observations:payload.row_count,tickers:trends.series.size,stale:[...trends.stale].sort(),groups,acceptance:false};
 }
