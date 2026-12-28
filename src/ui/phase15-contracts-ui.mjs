@@ -23,7 +23,7 @@ export function renderContractTable(target,rows){
   }body.append(line);
  }table.append(body);scroll.append(table);target.replaceChildren(scroll,el('p','muted',contractCoverageLabel(contractCoverage(rows))));
 }
-export function renderContractBand(target,rows,{reportOnly=false}={}){
+export function renderContractBand(target,rows,{reportOnly=false,pointsOnly=false}={}){
  const ns='http://www.w3.org/2000/svg',W=640,H=264,L=48,R=12,T=25,B=50;
  const svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.setAttribute('role','img');svg.setAttribute('aria-label',reportOnly?'공개 보도 기준 DRAM 및 SSD/NAND 분기 전망 또는 실적 보도 범위':'DRAM 및 SSD/NAND 분기 계약가격 변동 범위와 중앙선, 2027 전망');
  const add=(tag,attrs,t)=>{const n=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);if(t!==undefined)n.textContent=t;svg.append(n);return n;};
@@ -45,7 +45,7 @@ export function renderContractBand(target,rows,{reportOnly=false}={}){
   const color=['#58d6c3','#e9b96e'][i];
   const boundary=L+w*(series==='dram'?3:1);
   add('line',{x1:boundary,x2:boundary,y1:T,y2:H-B,stroke:color,'stroke-dasharray':'2 4',opacity:.8});
-  for(const segment of bandSegments(rows,series)){
+  for(const segment of bandSegments(rows,series).flatMap(segment=>pointsOnly?segment.points.map(point=>({...segment,points:[point]})):[segment])){
    const points=segment.points;
    if(points.length===1){const c=points[0],xx=x(c.quarter);
     add('line',{x1:xx,x2:xx,y1:y(c.lower),y2:y(c.upper),stroke:color,'stroke-width':9,opacity:segment.forecast?.16:.28,'stroke-dasharray':segment.forecast?'3 3':'none'});

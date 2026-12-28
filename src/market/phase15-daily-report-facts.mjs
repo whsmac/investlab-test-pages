@@ -3,15 +3,17 @@
 import {contractLabel,contractTable,contractCoverage} from './phase15-contracts.mjs';
 import {byId} from './phase15-registry.mjs';
 import {validDay} from './phase15-model.mjs';
+import {publicTableEvidence} from './phase15-contract-public-editions.mjs';
 export const DAILY_REPORT_RECEIPTS=Object.freeze([
- Object.freeze({key:'phase15_daily_report_facts_20261228_82e46af8a6f1ebf1',count:17,version:'82e46af8a6f1ebf15beef862eafcd971696d020072102769a8f867ce82776b58',collectedAt:'2026-12-28T12:14:21.000Z',retrievedOn:'2026-12-28'})
+ Object.freeze({key:'phase15_daily_report_facts_20261228_82e46af8a6f1ebf1',count:17,version:'82e46af8a6f1ebf15beef862eafcd971696d020072102769a8f867ce82776b58',collectedAt:'2026-12-28T12:14:21.000Z',retrievedOn:'2026-12-28'}),
+ Object.freeze({"key":"phase15_daily_report_facts_20261228_de02c9c035b77559","count":27,"version":"de02c9c035b77559a49439a9259719a259dbcf0ce26f0bb8a72ea111d58f8619","collectedAt":"2026-12-28T13:06:02.013Z","retrievedOn":"2026-12-28"})
 ]);
 const check=ok=>{if(!ok)throw Error('개별 보도 보관판 복원 실패');};
 const validDate=d=>d===null||validDay(d);
 const text=s=>typeof s==='string'&&s.length>0;
 const isContract=id=>id==='dram'||id==='ssd_nand';
 const safeUrl=s=>{try{const u=new URL(s);return u.protocol==='https:'&&!u.username&&!u.password;}catch{return false;}};
-const arity={'forecast-range':2,'reported-range':2,'forecast-estimate':1,'reported-estimate':1,'reported-spot':1,'forecast-direction':0,'forecast-one-sided':2};
+const arity={'forecast-range':2,'reported-range':2,'forecast-estimate':1,'reported-estimate':1,'reported-spot':1,'reported-close':1,'reported-index':1,'reported-flow':1,'forecast-direction':0,'forecast-one-sided':2};
 function reportRow(raw,receipt){
  check(Array.isArray(raw)&&raw.length===12);
  const [id,target,label,kind,values,unit,asOf,sourceDate,dateKind,source,url,note]=raw;
@@ -21,6 +23,9 @@ function reportRow(raw,receipt){
  if(isContract(id))check(label===contractLabel(id,target)&&!(id==='dram'&&target==='2027-Q2')&&unit==='% QoQ'&&sourceDate&&asOf===null&&kind!=='reported-spot'&&kind!=='reported-estimate'&&values.filter(Number.isFinite).every(v=>v>=-100));
  else check(byId.has(id)&&!kind.endsWith('-range')&&kind!=='forecast-one-sided'&&(target===null||/^CY\d{4}$/.test(target)));
  if(kind==='reported-spot')check(asOf!==null);
+ if(kind==='reported-close')check(!isContract(id)&&['dow','nasdaq','sox','vix'].includes(id)&&target===null&&asOf&&values[0]>0&&unit===(id==='vix'?'포인트':'지수 포인트'));
+ if(kind==='reported-index')check(id==='cnn_fear_greed'&&target===null&&asOf&&unit==='포인트'&&Number.isInteger(values[0])&&values[0]>=0&&values[0]<=100);
+ if(kind==='reported-flow')check(id==='btc_etf'&&target===null&&asOf&&unit==='USD 백만');
  return {id,target,label,kind,values:values.slice(),unit,asOf,sourceDate,dateKind,source,url,note,collectedAt:receipt.collectedAt,retrievedOn:receipt.retrievedOn,version:receipt.version};
 }
 async function digest(rows){
@@ -101,6 +106,6 @@ export function dailyReportSupplementSummary(id,facts){
  const matched=contracts?contractReportFacts(facts):facts.filter(f=>f.id===id);
  if(!matched.length)return null;
  const last=matched.reduce((a,b)=>a.collectedAt>b.collectedAt?a:b);
- const coverage=contracts?contractCoverage(contractReportBand(matched)):null;
- return '개별 보도 '+matched.length+'건 · 마지막 보관 '+last.collectedAt+(coverage?' · 보도 양쪽 범위 '+coverage.connected+'/'+coverage.expected+' (실적 보도 '+coverage.reported+' · 전망 '+coverage.forecast+')':'')+' · 정기 수집/원표 별도';
+ const coverage=contracts?contractCoverage(contractReportBand(matched)):null,publicCoverage=contracts?publicTableEvidence(matched).coverage:null;
+ return '개별 보도 '+matched.length+'건 · 마지막 보관 '+last.collectedAt+(coverage?' · 보도 양쪽 범위 '+coverage.connected+'/'+coverage.expected+' (실적 보도 '+coverage.reported+' · 전망 '+coverage.forecast+')':'')+(publicCoverage?.connected?' · 공개 원천 발표표 '+publicCoverage.connected+'/11 (보고 '+publicCoverage.reported+' · E/F '+publicCoverage.forecast+')':'')+' · 정기 수집/공식 원표 별도';
 }

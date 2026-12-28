@@ -82,3 +82,43 @@ test('contract band with different provider or same-date forecast/realized natur
  const c=structuredClone(d2);c[3]='reported-range';
  assert.equal(contractCoverage(contractReportBand(await project([make([d2,c])]))).connected,0);
 });
+test('B140 reported close, index & signed flow are typed and dated; invalid definition fails closed',async()=>{
+ const close=row('vix',null,'합성 종가','reported-close',[10],'포인트','2026-12-23','2026-12-24');
+ const index=row('cnn_fear_greed',null,'합성 지수','reported-index',[48],'포인트','2026-12-23','2026-12-24');
+ const flow=row('btc_etf',null,'합성 순유입','reported-flow',[-12],'USD 백만','2026-12-23','2026-12-24');
+ assert.equal((await project([make([close,index,flow])])).length,3);
+ for(const [original,mutate] of [[close,r=>{r[6]=null;}],[close,r=>{r[4]=[-2];}],[index,r=>{r[4]=[101];}],[flow,r=>{r[5]='USD';}],[flow,r=>{r[0]='gold';}]]){
+  const r=structuredClone(original);mutate(r);await assert.rejects(project([make([r])]));
+ }
+});
+test('B140 explicit published table ranges use only exact source edition; later direction does not overwrite prior published table',async()=>{
+ const {PUBLIC_TABLE_EDITIONS,publicTableEvidence}=await import('../src/market/phase15-contract-public-editions.mjs');
+ const inputs=PUBLIC_TABLE_EDITIONS.map((e,i)=>[e.series,e.quarter,e.label,e.kind,[i+1,i+2],'% QoQ',null,e.sourceDate,e.dateKind,e.source,e.article,'합성 원천 좌표 검증']);
+ const facts=await project([make(inputs)]);
+ const out=publicTableEvidence(facts);
+ assert.deepEqual(out.coverage,{expected:11,connected:11,reported:2,forecast:9,missing:0,unannounced:1});
+ assert.equal(out.exactTrackerTable,false);assert.ok(out.coordinates.every(c=>c.fact&&c.image.startsWith('https://img.trendforce.com/')));
+ const latest={...facts.find(f=>f.id==='dram'&&f.target==='2027-Q1'),kind:'forecast-direction',values:[],sourceDate:'2026-12-23'};
+ const delayed=publicTableEvidence([...facts,latest]);assert.equal(delayed.coverage.connected,11);assert.equal(delayed.coordinates.find(c=>c.series==='dram'&&c.quarter==='2027-Q1').newer,'2026-12-23');
+ const bad={...facts[0],values:[777,888]};
+ assert.equal(publicTableEvidence([...facts,bad]).coverage.connected,10);
+ assert.equal(publicTableEvidence(facts.slice(1)).coverage.connected,10);
+ assert.equal(publicTableEvidence(facts.map(f=>({...f,source:'unverified'}))).coverage.connected,0);
+});
+test('B140 source-linked public range chart does not generate continuous band across editions or change formal table',async()=>{
+ const {PUBLIC_TABLE_EDITIONS}=await import('../src/market/phase15-contract-public-editions.mjs');
+ const {Node,descendants}=await import('./helpers/phase15-dom-fixture.mjs');
+ const {renderContractReportSupplement}=await import('../src/ui/phase15-daily-report-facts-ui.mjs');
+ const {dailyReportSupplementSummary}=await import('../src/market/phase15-daily-report-facts.mjs');
+ const facts=await project([make(PUBLIC_TABLE_EDITIONS.map((e,i)=>[e.series,e.quarter,e.label,e.kind,[i+1,i+2],'% QoQ',null,e.sourceDate,e.dateKind,e.source,e.article,'합성 원천 좌표 검증']))]);
+ const old=globalThis.document;globalThis.document={createElement:t=>new Node(t),createElementNS:(_,t)=>new Node(t)};
+ try{
+  const table=new Node('div'),band=new Node('div');renderContractReportSupplement(table,band,facts);
+  assert.match(table.textContent,/공개 원천 발표표 확인 · 11\/11/);
+  assert.equal(descendants(table).filter(x=>x.href?.startsWith('https://img.trendforce.com/')).length,11);
+  assert.match(band.textContent,/판본 사이 보간·연속 밴드/);
+  assert.equal(descendants(band.children[0]).filter(x=>['polygon','polyline'].includes(x.tag)).length,0);
+  assert.equal(contractCoverage(contractTable()).connected,0);
+  assert.match(dailyReportSupplementSummary('contracts_table',facts),/공개 원천 발표표 11\/11/);
+ }finally{globalThis.document=old;}
+});

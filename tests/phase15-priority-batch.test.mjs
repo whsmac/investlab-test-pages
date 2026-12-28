@@ -79,3 +79,10 @@ test('current review worksheet carries B134/B135 independent evidence without re
  assert.ok(p.contractCells.every(c=>!c.exactRangeConnected));
  assert.match(priorityBatchMarkdown(p),/반도체 참고 범위 8\/11/);
 });
+test('B140 actual source-table coverage and short individual report history evidence are separate from 354 formal coordinates',()=>{
+ const p=priorityBatch(plan());
+ assert.equal(p.summary.b140PublicEvidence.publicSourceTableCells,11);assert.equal(p.summary.b140PublicEvidence.reported,2);assert.equal(p.summary.b140PublicEvidence.estimatedOrForecast,9);
+ assert.equal(p.contractCells.filter(c=>c.publicSourceTable).length,11);assert.equal(p.contractCells.filter(c=>c.exactRangeConnected).length,0);
+ assert.equal(p.history.filter(h=>h.newIndividualReports).length,6);assert.equal(p.history.reduce((n,h)=>n+h.newIndividualReports,0),20);
+ assert.equal(p.matrix.length,354);assert.equal(p.summary.preBlockedSlots,41);assert.equal(p.summary.formalAccepted,0);
+});
