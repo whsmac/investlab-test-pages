@@ -1,0 +1,41 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createLocalCumulativeCompare,CUMULATIVE_COMPARE_FORMAT} from '../src/market/phase15-local-cumulative-compare.mjs';
+import {renderLocalCumulativeCompare} from '../src/ui/phase15-local-cumulative-compare-ui.mjs';
+import {Node,descendants} from './helpers/phase15-dom-fixture.mjs';
+const fact={id:'dram_price',label:'합성 현물',source:'합성 보도',unit:'USD',kind:'reported-spot',target:null,asOf:'2026-12-24',sourceDate:null,dateKind:'발표일 미확인',url:'https://example.test/report',values:[123]};
+const now=()=>new Date('2026-12-28T12:00:00Z');
+const json=rows=>JSON.stringify({format:CUMULATIVE_COMPARE_FORMAT,rows});
+const file=s=>({size:s.length,text:async()=>s});
+test('local compare requires private restore, reads file once, shows only statuses and no raw prices',async()=>{
+ let state={ready:false,epoch:1,items:new Map(),supplemental:[]},reads=0;
+ const reader=createLocalCumulativeCompare({getExisting:()=>state,now});
+ const raw=json([fact]);const selected={size:raw.length,text:async()=>{reads++;return raw;}};
+ await reader.open(selected);assert.equal(reads,0);assert.equal(reader.view().status,'error');
+ state={...state,ready:true,supplemental:[fact]};await reader.open(selected);
+ const view=reader.view();assert.equal(reads,1);assert.equal(view.status,'ready');assert.equal(view.result.counts['same-value'],1);
+ assert.equal(view.result.formalResult,null);assert.equal(view.result.formalAccepted,0);assert.ok(!JSON.stringify(view).includes('"values"'));
+ reader.clear();assert.equal(reader.view().result,null);
+});
+test('session changes and pending cancel prevent late comparison results; invalid/future files fail safely',async()=>{
+ let state={ready:true,epoch:1,items:new Map(),supplemental:[fact]},resolve;
+ const reader=createLocalCumulativeCompare({getExisting:()=>state,now});
+ const pending=new Promise(r=>resolve=r),result=reader.open({size:20,text:()=>pending});
+ state={...state,epoch:2};reader.clear({notify:false});resolve(json([fact]));await result;
+ assert.equal(reader.view().status,'idle');
+ await reader.open(file('{"rows":[]}'));assert.equal(reader.view().status,'error');
+ await reader.open(file(json([{...fact,asOf:'2026-12-29'}])));assert.equal(reader.view().result.uncomparable.length,1);
+ assert.equal(reader.view().result.counts['same-value'],0);
+});
+test('comparison panel is disabled before owner restore, result counts separate from 354, no values or upload control',async()=>{
+ const reader=createLocalCumulativeCompare({getExisting:()=>({ready:true,epoch:1,items:new Map(),supplemental:[fact]}),now});
+ const old=globalThis.document;globalThis.document={createElement:t=>new Node(t)};
+ try{
+  const target=new Node('div');renderLocalCumulativeCompare(target,reader);
+  assert.equal(descendants(target).find(x=>x.textContent==='일괄 대조').disabled,true);
+  await reader.open(file(json([fact])));renderLocalCumulativeCompare(target,reader,{ready:true});
+  assert.match(target.textContent,/동일 기준값 일치 1좌표/);assert.match(target.textContent,/공식 354칸과 별도/);
+  assert.ok(!target.textContent.includes('123 USD'));assert.ok(!descendants(target).some(x=>x.tag==='form'));
+  assert.equal(descendants(target).filter(x=>x.type==='file').length,1);
+ }finally{globalThis.document=old;}
+});

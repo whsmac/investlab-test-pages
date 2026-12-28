@@ -1,3 +1,5 @@
+import {createLocalCumulativeCompare} from '../market/phase15-local-cumulative-compare.mjs';
+import {renderLocalCumulativeCompare} from './phase15-local-cumulative-compare-ui.mjs';
 import {createLocalVixReader} from '../market/phase15-vix-local-files.mjs';
 import {renderVixLocalFiles} from './phase15-vix-local-files-ui.mjs';
 import {dailyReportSupplementSummary} from '../market/phase15-daily-report-facts.mjs';
@@ -56,6 +58,9 @@ function chart(item,view,{interactive=true}={}){
  return isStructured(item)?structuredChart(item,view):renderScalarChart(item,view,{interactive});
 }
 let period='1m',state={items:adaptPhase1(),trends:null},request=0,privateRequest=0,privateItems=new Map(),privateReportFacts=[],m2Selection={},publicPolicyItem=null;
+const compareEvidence=()=>({ready:privateItems.size>0||privateReportFacts.length>0,epoch:privateRequest,items:privateItems,supplemental:privateReportFacts});
+const cumulativeReader=createLocalCumulativeCompare({getExisting:compareEvidence,onChange:()=>drawCumulativeCompare()});
+function drawCumulativeCompare(){const root=$('phase15CumulativeCompare');if(root)renderLocalCumulativeCompare(root,cumulativeReader,{ready:compareEvidence().ready});}
 const localVixReader=createLocalVixReader({onChange:()=>render()});
 const boardBriefReader=createBoardBriefReader({getClient:()=>existingM2Client(),onChange:()=>render()});
 const watchReader=createWatchlistRead({getClient:()=>existingM2Client(),onChange:()=>{drawWatchReader();refreshWatchStatus();}});
@@ -275,7 +280,7 @@ function render(){
  drawWatchReader();
  sectionViews.set('watchlist',watchReader.view(watchPriceOptions()));
  for(const [id,view] of renderEtfSections(Object.fromEntries(['SPY','QQQ','DIA','SOXX'].map(id=>[id,$('heatmap_'+id.toLowerCase())])),state,period))sectionViews.set(id,view);
- renderStatus(items,briefing,sectionViews);renderGroupChanges($('phase15GroupChanges'),items,period);
+ renderStatus(items,briefing,sectionViews);drawCumulativeCompare();renderGroupChanges($('phase15GroupChanges'),items,period);
 }
 function renderReservedSections(){
  // The update status is a static HTML panel, not one of the eleven generated cards.
@@ -308,7 +313,7 @@ renderReservedSections();initializeUpdateFilters();render();
 window.addEventListener('pageshow',()=>void refresh());
 
 function clearPrivateM2(message='본인 보관본 미연결'){
- ++privateRequest;privateItems=new Map();privateReportFacts=[];m2Selection={};const empty=adaptPhase1();for(const id of ALL_PRIVATE_IDS)state.items.set(id,id==='fed_target_range'&&publicPolicyItem?publicPolicyItem:empty.get(id));
+ ++privateRequest;cumulativeReader.clear({notify:false});privateItems=new Map();privateReportFacts=[];m2Selection={};const empty=adaptPhase1();for(const id of ALL_PRIVATE_IDS)state.items.set(id,id==='fed_target_range'&&publicPolicyItem?publicPolicyItem:empty.get(id));
  $('m2PrivateStatus').textContent=message;$('m2PrivateRead').disabled=false;render();
 }
 $('m2PrivateRead').onclick=async()=>{
@@ -328,8 +333,9 @@ window.addEventListener('pagehide',()=>{localVixReader.clear();watchReader.clear
 // Personal data is current-tab only. Backgrounding cancels even a pending explicit read.
 document.addEventListener?.('visibilitychange',()=>{
  if(document.hidden){
+  cumulativeReader.clear({notify:false});
   localVixReader.clear();watchReader.clear('탭 이탈 · 본인 관심종목 해제');boardBriefReader.clear('탭 이탈 · 본인 브리핑 해제');
-  if(privateItems.size||privateReportFacts.length||$('m2PrivateRead').disabled)clearPrivateM2('탭 이탈 · 본인 보관 자료 해제');
+  if(privateItems.size||privateReportFacts.length||$('m2PrivateRead').disabled)clearPrivateM2('탭 이탈 · 본인 보관 자료 해제');else drawCumulativeCompare();
  }
 });
 

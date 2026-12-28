@@ -51,3 +51,22 @@ test('same existing private archive exact-key reader restores the new route only
  assert.equal(reads,1);assert.ok(isVerifiedTrackerFact(item));assert.equal(item.rows.length,0);assert.equal(item.reportedFields.length,3);
 });
 
+test('B137 current-tab normalized comparison covers 15 priority IDs without forged markers, NQ comparison alias or fabricated missing dates',async()=>{
+ const {normalizedExistingLimitedFacts,CUMULATIVE_PRIORITY_IDS}=await import('../src/market/phase15-local-cumulative-compare.mjs');
+ const {CURATED_REPORTS}=await import('../src/market/phase15-curated-report-policy.mjs');
+ const {markCuratedEvidence}=await import('../src/market/phase15-limited-source.mjs');
+ const items=new Map();
+ for(const id of Object.keys(TRACKER_FACT_SPECS)){const {receipt,doc}=fixture(id);items.set(id,await projectTrackerFact(id,[doc],{ownerId:'owner',today,manifest:[receipt]}));}
+ for(const id of CUMULATIVE_PRIORITY_IDS.filter(id=>!items.has(id))){
+  const s=CURATED_REPORTS[id];items.set(id,markCuratedEvidence({id,private:true,curatedReport:true,unit:s.unit,rows:[{date:s.observation,source:s.provider,sourceUrl:s.url,sourcePublishedOn:s.published,value:123}]}));
+ }
+ const facts=normalizedExistingLimitedFacts(items);
+ assert.equal(CUMULATIVE_PRIORITY_IDS.length,15);assert.equal(new Set(facts.map(x=>x.id)).size,15);
+ assert.equal(facts.length,18);assert.equal(facts.filter(x=>x.id==='nasdaq100_futures').length,1);
+ assert.equal(facts.filter(x=>x.id==='algo_buying').length,3);
+ assert.equal(facts.find(x=>x.id==='nasdaq100_growth_margin').asOf,null);
+ assert.equal(facts.find(x=>x.id==='nasdaq100_growth_margin').sourceDate,null);
+ assert.match(facts.find(x=>x.id==='sp500_forward_pe').label,/@EPS:2026-12-18$/);
+ const fake=new Map([...items].map(([id,item])=>[id,structuredClone(item)]));
+ assert.deepEqual(normalizedExistingLimitedFacts(fake),[]);
+});
