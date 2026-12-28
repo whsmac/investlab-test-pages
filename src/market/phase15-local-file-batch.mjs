@@ -1,0 +1,92 @@
+// B161: explicit personal file selection, exact receipt routing and existing
+// reader calls only. No upload, fetch, storage, new values, or formal verdict.
+import {LOCAL_FILE_PLAN} from './phase15-local-file-plan.mjs';
+const byName=new Map(LOCAL_FILE_PLAN.map(s=>[s.name,s]));
+const names={
+ nasdaq:['NasdaqTrader_daily2026_20261228.txt','NASDAQCOM.csv'],
+ vix:['VIX_History.csv','VIXCLS.csv'],
+ cnn:['FearGreedFlow_daily_20261228.csv','CNN_FearGreed_Darthh_archive_20260814.csv'],
+ dow:['DJIA.csv'],sox:['NASDAQSOX.csv'],hy_spread:['BAMLH0A0HYM2.csv'],
+ fed_pe:['2026-november-financial-stability-report-accessibility-tables.htm'],
+ btc_etf:['CoinBoss_BTC_ETF_daily_20261228.json'],
+ factset:['FactSet_SP500_annual_margin_growth_20261218.json'],
+ gpu:['GPUDojo_H100_PCIE_80GB_offers_20261228.json'],
+ nq_sample:['TradingCommodity_NQ_public_close_20261224.json'],
+ ndx_member:['FilingsReport_NDX_member_quarterly_20261223.json'],
+ hbm:['HBM3E_original_currency_report_ranges_20261229.json'],
+ muse:['Muse_CTA_HBM_public_reference_20261229.json'],
+ nq_annual:['MarketParquet_NQ_annual_adjusted_closes_20261224.json'],
+ nq_yahoo:['Yahoo_NQ_daily_20261224.csv'],
+ sox_pe:['SOX_forward_PE_public_reports_20261229.json']
+};
+export const LOCAL_BATCH_GROUPS=Object.freeze(Object.fromEntries(Object.entries(names).map(([key,files])=>[key,Object.freeze(files)])));
+const manifest=Object.values(LOCAL_BATCH_GROUPS).flat();
+if(manifest.length!==byName.size||new Set(manifest).size!==byName.size||manifest.some(n=>!byName.has(n)))throw Error('개인 파일 일괄 경로 불일치');
+const MAX_COUNT=40,MAX_BYTES=24_000_000,MAX_FILE=4_000_000;
+const valid=f=>f&&typeof f.name==='string'&&typeof f.arrayBuffer==='function'&&Number.isSafeInteger(f.size)&&f.size>0&&f.size<=MAX_FILE;
+const snapshot=(name,bytes)=>Object.assign(new Blob([bytes]),{name});
+const digest=async b=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),x=>x.toString(16).padStart(2,'0')).join('');
+const blank=()=>LOCAL_FILE_PLAN.map(s=>({name:s.name,ids:s.ids,state:'not-selected'}));
+const idle=()=>({status:'idle',message:'개인 자료 미선택',files:[],unknownCount:0,duplicateCount:0,openedFiles:0,openedGroups:0});
+export function createLocalFileBatch({readers,onChange=()=>{}}){
+ if(Object.keys(readers).length!==Object.keys(LOCAL_BATCH_GROUPS).length||Object.keys(LOCAL_BATCH_GROUPS).some(k=>typeof readers[k]?.open!=='function'||typeof readers[k]?.clear!=='function'||typeof readers[k]?.status!=='function'))throw Error('개인 파일 reader 경로 누락');
+ let gen=0,state=idle();
+ const publish=s=>{state=s;onChange();};
+ function clear(){
+  gen++;state={...idle(),status:'loading'};
+  for(const r of Object.values(readers))r.clear();
+  publish({...idle(),message:'개인 자료 및 일괄 열기 결과 해제'});
+ }
+ async function open(selection){
+  if(state.status==='loading')return;
+  const files=Array.from(selection||[]),g=++gen;
+  if(!files.length||files.length>MAX_COUNT||files.some(f=>!valid(f))||files.reduce((n,f)=>n+f.size,0)>MAX_BYTES){
+   publish({...idle(),status:'error',message:'1~40개 일반 파일, 파일당 4MB·전체 24MB 이하에서 선택해 주세요.'});return;
+  }
+  publish({...idle(),status:'loading',message:'개인 파일 판본 확인 및 일괄 열기 중…'});
+  const results=blank(),status=new Map(results.map(r=>[r.name,r])),matched=new Map(),ambiguous=new Set();let unknownCount=0,duplicateCount=0,openedGroups=0;
+  try{
+   // Only explicit selection. Unknown sizes/names are not read. Renamed exact
+   // receipts may match via size + SHA; VIX has no fixed SHA, so exact names only.
+   for(const file of files){
+    if(g!==gen)return;
+    const named=byName.get(file.name);
+    if(named&&!named.sha){
+     if(file.size>2_000_000){status.get(named.name).state='size-mismatch';continue;}
+     if(matched.has(named.name)){matched.delete(named.name);ambiguous.add(named.name);status.get(named.name).state='ambiguous-pair';duplicateCount++;continue;}
+     if(ambiguous.has(named.name)){duplicateCount++;continue;}
+     try{const bytes=await file.arrayBuffer();if(g!==gen)return;if(bytes.byteLength!==file.size)throw Error('size');
+      matched.set(named.name,snapshot(named.name,bytes));status.get(named.name).state='pair-unverified';
+     }catch{if(g!==gen)return;status.get(named.name).state='read-error';}
+     continue;
+    }
+    const candidates=LOCAL_FILE_PLAN.filter(s=>s.sha&&s.bytes===file.size);
+    if(!candidates.length){if(named&&status.get(named.name).state==='not-selected')status.get(named.name).state='size-mismatch';else unknownCount++;continue;}
+    let sha,bytes;try{bytes=await file.arrayBuffer();if(g!==gen)return;if(bytes.byteLength!==file.size)throw Error('size');sha=await digest(bytes);}catch{if(g!==gen)return;if(named&&status.get(named.name).state==='not-selected')status.get(named.name).state='read-error';else unknownCount++;continue;}
+    if(g!==gen)return;
+    const spec=candidates.find(s=>s.sha===sha);
+    if(!spec){if(named&&status.get(named.name).state==='not-selected')status.get(named.name).state='hash-mismatch';else unknownCount++;continue;}
+    if(matched.has(spec.name)){duplicateCount++;continue;}
+    matched.set(spec.name,snapshot(spec.name,bytes));status.get(spec.name).state='exact-receipt';
+   }
+   for(const [group,keys] of Object.entries(LOCAL_BATCH_GROUPS)){
+    if(g!==gen)return;
+    const selected=keys.filter(n=>matched.has(n));
+    if(!selected.length)continue;
+    if(group==='vix'&&selected.length!==2){for(const n of selected)status.get(n).state='pair-required';continue;}
+    let used=selected,args=keys.map(n=>matched.get(n));
+    if(group==='cnn'){
+     used=[selected[0]];args=[matched.get(used[0])];for(const n of selected.slice(1))status.get(n).state='alternate-not-opened';
+    }
+    let ok=false;
+    try{await readers[group].open(...args);if(g!==gen)return;ok=readers[group].status()==='ready';}catch{if(g!==gen)return;}
+    if(ok)openedGroups++;
+    for(const n of used)status.get(n).state=ok?(group==='vix'?'pair-opened':'exact-opened'):'reader-rejected';
+   }
+   if(g!==gen)return;
+   const openedFiles=results.filter(r=>['exact-opened','pair-opened'].includes(r.state)).length;
+   publish({status:'complete',message:'최근 일괄 열기 결과 · '+openedFiles+'개 파일 / '+openedGroups+'개 조회 경로 · 공식 수용/온라인 갱신 아님',files:results,openedFiles,openedGroups,unknownCount,duplicateCount});
+  }catch{if(g===gen)publish({...idle(),status:'error',message:'일괄 판본 확인 실패 · 개별 자료 카드를 확인해 주세요.'});}
+ }
+ return {open,clear,view:()=>state};
+}

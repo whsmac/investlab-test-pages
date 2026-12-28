@@ -110,6 +110,15 @@ test('whole 1.5 module initial/refresh/period interactions, exact read-only fixt
   select('1일');assert.equal(detail('sp500').open,true);assert.equal(detail('cpi_core').open,true);assert.equal(by(detail('cpi_core'),n=>n.dataset.detailKey==='references').open,true);
   const svg=by(detail('sp500'),n=>n.tag==='svg'),info=by(detail('sp500'),n=>cls(n,'chart-detail'));svg.events.keydown({key:'Home',preventDefault(){}});assert.match(info.textContent,new RegExp(date(2)));
   select('3년');assert.match(card('sp500').textContent,/기간 시작 관측값 부족/);assert.equal(calls.length,5);
+  // B161 actual application wiring using synthetic VIX pair, no extra request.
+  const selected=(name,text)=>{const blob=new Blob([text]);return {name,size:blob.size,text:()=>blob.text(),arrayBuffer:()=>blob.arrayBuffer()};};
+  const batchFiles=document.getElementById('phase15LocalBatchFiles'),batchStatus=document.getElementById('phase15LocalBatchStatus');
+  batchFiles.files=[selected('VIX_History.csv','DATE,OPEN,HIGH,LOW,CLOSE\n12/07/2026,12,16,11,14\n12/08/2026,13,17,12,15\n'),selected('VIXCLS.csv','observation_date,VIXCLS\n2026-12-07,14\n2026-12-08,15\n')];
+  await document.getElementById('phase15LocalBatchOpen').onclick();
+  assert.match(batchStatus.textContent,/2개 파일 \/ 1개 조회 경로/);
+  assert.match(card('vix').textContent,/두 보관 CSV의 일치 종가만 복원/);assert.equal(calls.length,5);
+  document.getElementById('phase15LocalBatchClear').onclick();
+  assert.match(batchStatus.textContent,/해제/);assert.doesNotMatch(card('vix').textContent,/두 보관 CSV의 일치 종가만 복원/);assert.equal(calls.length,5);
   const watch=document.getElementById('watchlist');by(watch,n=>n.tag==='button'&&n.textContent==='본인 인증 후 관심종목 불러오기').onclick();
   for(let i=0;i<10&&!watch.textContent.includes('본인 인증 실패');i++)await new Promise(resolve=>setImmediate(resolve));
   assert.match(watch.textContent,/본인 인증 실패/);assert.equal(calls.length,5);

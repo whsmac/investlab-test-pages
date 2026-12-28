@@ -1,0 +1,48 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {LOCAL_FILE_PLAN} from '../src/market/phase15-local-file-plan.mjs';
+import {createLocalFileBatch,LOCAL_BATCH_GROUPS} from '../src/market/phase15-local-file-batch.mjs';
+import {drawLocalFileBatch} from '../src/ui/phase15-local-file-batch-ui.mjs';
+import {Node,descendants} from './helpers/phase15-dom-fixture.mjs';
+const fakeReaders=()=>{
+ const calls=[],clears=[],readers=Object.fromEntries(Object.keys(LOCAL_BATCH_GROUPS).map(k=>[k,{open:async(...a)=>{calls.push([k,a.map(f=>f?.name)]);},status:()=> 'ready',clear:()=>clears.push(k)}]));
+ return {calls,clears,readers};
+};
+const file=(name,data)=>{const b=new Blob([data]);return {name,size:b.size,arrayBuffer:()=>b.arrayBuffer(),text:()=>b.text()};};
+test('B161 browser manifest maps every existing file exactly once, no additional source or group',()=>{
+ const names=Object.values(LOCAL_BATCH_GROUPS).flat();assert.equal(names.length,20);assert.equal(new Set(names).size,20);
+ assert.deepEqual(names.sort(),LOCAL_FILE_PLAN.map(r=>r.name).sort());assert.equal(Object.keys(LOCAL_BATCH_GROUPS).length,17);
+ assert.deepEqual(LOCAL_BATCH_GROUPS.cnn,['FearGreedFlow_daily_20261228.csv','CNN_FearGreed_Darthh_archive_20260814.csv']);
+});
+test('B161 unrelated file with nonreceipt size not read; exact filename mismatched size/hash not routed',async()=>{
+ const {readers,calls}=fakeReaders(),b=createLocalFileBatch({readers});let read=0;
+ const spec=LOCAL_FILE_PLAN.find(s=>s.sha);
+ await b.open([{name:'personal-unrelated.txt',size:1,arrayBuffer:async()=>{read++;throw Error('must not read');}},file(spec.name,'bad')]);
+ assert.equal(read,0);assert.equal(calls.length,0);assert.equal(b.view().unknownCount,1);assert.equal(b.view().files.find(x=>x.name===spec.name).state,'size-mismatch');
+ await b.open([file(spec.name,new Uint8Array(spec.bytes))]);assert.equal(calls.length,0);assert.equal(b.view().files.find(x=>x.name===spec.name).state,'hash-mismatch');
+ assert.ok(!JSON.stringify(b.view()).includes('personal-unrelated'));
+});
+test('B161 VIX only paired, duplicate name rejected; pair never described as fixed receipt',async()=>{
+ const {readers,calls}=fakeReaders(),b=createLocalFileBatch({readers});const a=file('VIX_History.csv','a'),f=file('VIXCLS.csv','b');
+ await b.open([a]);assert.equal(b.view().files.find(x=>x.name===a.name).state,'pair-required');assert.equal(calls.length,0);
+ await b.open([a,a,f]);assert.equal(b.view().files.find(x=>x.name===a.name).state,'ambiguous-pair');assert.equal(calls.length,0);
+ await b.open([f,a]);assert.deepEqual(calls,[['vix',[a.name,f.name]]]);assert.equal(b.view().openedFiles,2);assert.equal(b.view().openedGroups,1);
+ assert.ok(b.view().files.filter(x=>x.ids.includes('vix')).every(x=>x.state==='pair-opened'));
+});
+test('B161 reader refusal, cancellation during route and clear all cannot allow later routing',async()=>{
+ let finish;const {readers,calls,clears}=fakeReaders();readers.vix.open=()=>new Promise(r=>finish=r);const b=createLocalFileBatch({readers});
+ const a=file('VIX_History.csv','a'),f=file('VIXCLS.csv','b');const open=b.open([a,f]);while(!finish)await Promise.resolve();b.clear();finish();await open;assert.equal(b.view().status,'idle');assert.equal(clears.length,17);assert.equal(calls.length,0);
+ readers.vix.open=async()=>{};readers.vix.status=()=> 'error';await b.open([a,f]);assert.equal(b.view().openedFiles,0);assert.ok(b.view().files.filter(x=>x.ids.includes('vix')).every(x=>x.state==='reader-rejected'));
+});
+test('B161 batch status contains only receipt names and dispositions; separate official acceptance',async()=>{
+ const {readers}=fakeReaders(),b=createLocalFileBatch({readers});await b.open([file('VIX_History.csv','secret')]);
+ const old=globalThis.document;globalThis.document={createElement:t=>new Node(t)};try{const root=new Node('div');drawLocalFileBatch(root,b.view());assert.match(root.textContent,/공식 수용\/온라인 갱신 아님/);assert.match(root.textContent,/두 파일 필요/);assert.equal(descendants(root).filter(n=>n.tag==='li').length,20);assert.doesNotMatch(root.textContent,/secret/);}finally{globalThis.document=old;}
+});
+test('B161 selected bytes are immutable snapshots; cancel during a receipt read cannot reopen any data',async()=>{
+ const {readers,calls}=fakeReaders();let finish,reads=0;
+ const b=createLocalFileBatch({readers}),r=LOCAL_FILE_PLAN.find(x=>x.sha);
+ const run=b.open([{name:r.name,size:r.bytes,arrayBuffer:()=>new Promise(res=>{finish=res;})}]);
+ b.clear();finish(new ArrayBuffer(r.bytes));await run;assert.equal(b.view().status,'idle');assert.equal(calls.length,0);
+ const orig=(name,data)=>{const f=file(name,data);return {...f,arrayBuffer:()=>{reads++;return f.arrayBuffer();},text:()=>{throw Error('must use snapshot');}};};
+ readers.vix.open=async(a,f)=>{assert.equal(await a.text(),'first');assert.equal(await f.text(),'second');};
+ await b.open([orig('VIX_History.csv','first'),orig('VIXCLS.csv','second')]);assert.equal(reads,2);assert.equal(b.view().openedFiles,2);
+});

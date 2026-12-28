@@ -1,3 +1,5 @@
+import {createLocalFileBatch} from '../market/phase15-local-file-batch.mjs';
+import {drawLocalFileBatch} from './phase15-local-file-batch-ui.mjs';
 import {createNqYahooReader} from '../market/phase15-nq-yahoo-local-history.mjs';
 import {renderNqYahooHistory} from './phase15-nq-yahoo-local-history-ui.mjs';
 import {createSoxPublicPeReader} from '../market/phase15-sox-public-pe-reference.mjs';
@@ -88,22 +90,36 @@ let period='1m',state={items:adaptPhase1(),trends:null},request=0,privateRequest
 const compareEvidence=()=>({ready:privateItems.size>0||privateReportFacts.length>0,epoch:privateRequest,items:privateItems,supplemental:privateReportFacts});
 const cumulativeReader=createLocalCumulativeCompare({getExisting:compareEvidence,onChange:()=>drawCumulativeCompare()});
 function drawCumulativeCompare(){const root=$('phase15CumulativeCompare');if(root)renderLocalCumulativeCompare(root,cumulativeReader,{ready:compareEvidence().ready});}
-const localFredReaders=new Map(['dow','sox','hy_spread'].map(id=>[id,createFredLocalReader(id,{onChange:()=>render()})]));
-const clearLocalFred=()=>{for(const r of localFredReaders.values())r.clear();};
-const localNqSentimentReaders=new Map(['cnn_fear_greed','nasdaq100_futures'].map(id=>[id,createNqSentimentReader(id,{onChange:()=>render()})]));
-const clearLocalNqSentiment=()=>{for(const r of localNqSentimentReaders.values())r.clear();};
-const localGpuOfferReader=createGpuOfferLocalReader({onChange:()=>render()});
-const localSoxPublicPeReader=createSoxPublicPeReader({onChange:()=>render()});
-const localNqYahooReader=createNqYahooReader({onChange:()=>render()});
-const localNqAnnualReader=createNqAnnualReader({onChange:()=>render()});
-const localMusePublicReader=createMusePublicReferenceReader({onChange:()=>render()});
-const localHbmRangeReader=createHbmRangeReader({onChange:()=>render()});
-const localNdxMemberReader=createNdxMemberLocalReader({onChange:()=>render()});
-const localFactSetAnnualReader=createFactSetAnnualLocalReader({onChange:()=>render()});
-const localFedPeReader=createFedPeLocalReader({onChange:()=>render()});
-const localBtcEtfReader=createBtcEtfHistoryReader({onChange:()=>render()});
-const localNasdaqReader=createNasdaqLocalReader({onChange:()=>render()});
-const localVixReader=createLocalVixReader({onChange:()=>render()});
+const onLocalFileChange=()=>{if(localBatch.view().status!=='loading')render();};
+const localFredReaders=new Map(['dow','sox','hy_spread'].map(id=>[id,createFredLocalReader(id,{onChange:onLocalFileChange})]));
+const localNqSentimentReaders=new Map(['cnn_fear_greed','nasdaq100_futures'].map(id=>[id,createNqSentimentReader(id,{onChange:onLocalFileChange})]));
+const localGpuOfferReader=createGpuOfferLocalReader({onChange:onLocalFileChange});
+const localSoxPublicPeReader=createSoxPublicPeReader({onChange:onLocalFileChange});
+const localNqYahooReader=createNqYahooReader({onChange:onLocalFileChange});
+const localNqAnnualReader=createNqAnnualReader({onChange:onLocalFileChange});
+const localMusePublicReader=createMusePublicReferenceReader({onChange:onLocalFileChange});
+const localHbmRangeReader=createHbmRangeReader({onChange:onLocalFileChange});
+const localNdxMemberReader=createNdxMemberLocalReader({onChange:onLocalFileChange});
+const localFactSetAnnualReader=createFactSetAnnualLocalReader({onChange:onLocalFileChange});
+const localFedPeReader=createFedPeLocalReader({onChange:onLocalFileChange});
+const localBtcEtfReader=createBtcEtfHistoryReader({onChange:onLocalFileChange});
+const localNasdaqReader=createNasdaqLocalReader({onChange:onLocalFileChange});
+const localVixReader=createLocalVixReader({onChange:onLocalFileChange});
+
+const batchAdapter=(reader,p='1m')=>({open:(...args)=>reader.open(...args),clear:()=>reader.clear(),status:()=>reader.view(p).status});
+const localBatch=createLocalFileBatch({readers:{
+ nasdaq:batchAdapter(localNasdaqReader),vix:batchAdapter(localVixReader),cnn:batchAdapter(localNqSentimentReaders.get('cnn_fear_greed')),
+ dow:batchAdapter(localFredReaders.get('dow')),sox:batchAdapter(localFredReaders.get('sox')),hy_spread:batchAdapter(localFredReaders.get('hy_spread')),
+ fed_pe:batchAdapter(localFedPeReader),btc_etf:batchAdapter(localBtcEtfReader),factset:batchAdapter(localFactSetAnnualReader),gpu:batchAdapter(localGpuOfferReader),
+ nq_sample:batchAdapter(localNqSentimentReaders.get('nasdaq100_futures')),ndx_member:batchAdapter(localNdxMemberReader),hbm:batchAdapter(localHbmRangeReader),
+ muse:batchAdapter(localMusePublicReader,'algo_buying'),nq_annual:batchAdapter(localNqAnnualReader),nq_yahoo:batchAdapter(localNqYahooReader),sox_pe:batchAdapter(localSoxPublicPeReader)
+},onChange:()=>{drawBatch();if(localBatch.view().status!=='loading')render();}});
+function drawBatch(){
+ const busy=localBatch.view().status==='loading';
+ $('phase15LocalBatchOpen').disabled=busy;$('phase15LocalBatchFiles').disabled=busy;
+ $('indicatorGrid').inert=busy;drawLocalFileBatch($('phase15LocalBatchStatus'),localBatch.view());
+}
+function clearLocalFiles(){localBatch.clear();$('phase15LocalBatchFiles').value='';}
 const boardBriefReader=createBoardBriefReader({getClient:()=>existingM2Client(),onChange:()=>render()});
 const watchReader=createWatchlistRead({getClient:()=>existingM2Client(),onChange:()=>{drawWatchReader();refreshWatchStatus();}});
 function watchPriceOptions(){
@@ -393,7 +409,9 @@ async function refresh(){
 }
 $('m2PrivateHeading').textContent='본인 연구 보관본 ('+ALL_PRIVATE_IDS.length+'개 항목)';
 $('m2PrivateRead').textContent='본인 저장 지표 '+ALL_PRIVATE_IDS.length+'개 열기';
-renderReservedSections();initializeUpdateFilters();render();
+renderReservedSections();initializeUpdateFilters();drawBatch();render();
+$('phase15LocalBatchOpen').onclick=()=>localBatch.open($('phase15LocalBatchFiles').files);
+$('phase15LocalBatchClear').onclick=()=>clearLocalFiles();
 window.addEventListener('pageshow',()=>void refresh());
 
 function clearPrivateM2(message='본인 보관본 미연결'){
@@ -412,13 +430,13 @@ $('m2PrivateRead').onclick=async()=>{
  finally{if(id===privateRequest)$('m2PrivateRead').disabled=false;}
 };
 $('m2PrivateClear').onclick=()=>clearPrivateM2();
-window.addEventListener('storage',event=>{if(event.key===null||[AUTH_STORAGE,CONFIG_STORAGE].includes(event.key)){clearLocalFred();clearLocalNqSentiment();localGpuOfferReader.clear();localSoxPublicPeReader.clear();localNqYahooReader.clear();localNqAnnualReader.clear();localMusePublicReader.clear();localHbmRangeReader.clear();localNdxMemberReader.clear();localFactSetAnnualReader.clear();localFedPeReader.clear();localBtcEtfReader.clear();localNasdaqReader.clear();localVixReader.clear();watchReader.clear('연결 상태 변경 · 본인 관심종목 해제');boardBriefReader.clear('연결 상태 변경 · 본인 브리핑 해제');clearPrivateM2('연결 상태 변경 · 본인 자료 해제');}});
-window.addEventListener('pagehide',()=>{clearLocalFred();clearLocalNqSentiment();localGpuOfferReader.clear();localSoxPublicPeReader.clear();localNqYahooReader.clear();localNqAnnualReader.clear();localMusePublicReader.clear();localHbmRangeReader.clear();localNdxMemberReader.clear();localFactSetAnnualReader.clear();localFedPeReader.clear();localBtcEtfReader.clear();localNasdaqReader.clear();localVixReader.clear();watchReader.clear();boardBriefReader.clear();clearPrivateM2();});
+window.addEventListener('storage',event=>{if(event.key===null||[AUTH_STORAGE,CONFIG_STORAGE].includes(event.key)){clearLocalFiles();watchReader.clear('연결 상태 변경 · 본인 관심종목 해제');boardBriefReader.clear('연결 상태 변경 · 본인 브리핑 해제');clearPrivateM2('연결 상태 변경 · 본인 자료 해제');}});
+window.addEventListener('pagehide',()=>{clearLocalFiles();watchReader.clear();boardBriefReader.clear();clearPrivateM2();});
 // Personal data is current-tab only. Backgrounding cancels even a pending explicit read.
 document.addEventListener?.('visibilitychange',()=>{
  if(document.hidden){
   cumulativeReader.clear({notify:false});
-  clearLocalFred();clearLocalNqSentiment();localGpuOfferReader.clear();localSoxPublicPeReader.clear();localNqYahooReader.clear();localNqAnnualReader.clear();localMusePublicReader.clear();localHbmRangeReader.clear();localNdxMemberReader.clear();localFactSetAnnualReader.clear();localFedPeReader.clear();localBtcEtfReader.clear();localNasdaqReader.clear();localVixReader.clear();watchReader.clear('탭 이탈 · 본인 관심종목 해제');boardBriefReader.clear('탭 이탈 · 본인 브리핑 해제');
+  clearLocalFiles();watchReader.clear('탭 이탈 · 본인 관심종목 해제');boardBriefReader.clear('탭 이탈 · 본인 브리핑 해제');
   if(privateItems.size||privateReferenceCoverage||$('m2PrivateRead').disabled)clearPrivateM2('탭 이탈 · 본인 보관 자료 해제');else drawCumulativeCompare();
  }
 });
