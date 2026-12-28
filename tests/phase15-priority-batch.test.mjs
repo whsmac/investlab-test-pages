@@ -14,7 +14,7 @@ test('B132 covers all 15 exact history gaps once in source batches, with real pr
  assert.equal(history.length,15);
  assert.equal(new Set(history.map(r=>r.id)).size,15);
  assert.equal(history.filter(r=>r.nativeLinks.length).length,6);
- assert.equal(history.filter(r=>r.offlineProof).length,1);
+ assert.equal(history.filter(r=>r.offlineProof).length,5);
  assert.equal(history.find(r=>r.id==='vix').offlineProof.periodsAvailable,6);
  assert.equal(history.find(r=>r.id==='vix').offlineProof.webConnected,false);
  assert.equal(history.find(r=>r.id==='nasdaq100_growth_margin').existingReceipt.asOf,null);
@@ -111,4 +111,18 @@ test('B143 remaining two indicators gain multipoint alternative reference groups
  assert.deepEqual(p.history.filter(h=>h.b143IndividualReports).map(h=>h.id).sort(),['hbm_price','sox_forward_pe']);
  assert.equal(p.summary.historyWebMissing,15);assert.equal(p.summary.contractsMissing,11);assert.equal(p.summary.formalAccepted,0);assert.equal(p.matrix.length,354);assert.equal(p.summary.preBlockedSlots,41);
  assert.match(priorityBatchMarkdown(p),/15\/15 다점 참고 이력/);
+});
+
+test('B146 actual personal-source file evidence does not promote online connection or any formal cell',()=>{
+ const p=priorityBatch(plan()),s=p.summary.b146LocalSourceEvidence;
+ assert.deepEqual(s,{newIds:4,totalOfflineIds:5,observations:3063,periodsAvailable:23,periodsTotal:24,actualUserBrowserVerified:0,historyWebConnected:0});
+ const rows=p.history.filter(h=>h.offlineProof?.scope==='B146 offline personal-source-file check');
+ assert.equal(rows.length,4);assert.equal(rows.reduce((n,h)=>n+h.offlineProof.count,0),3063);
+ assert.equal(rows.reduce((n,h)=>n+h.offlineProof.periodsAvailable,0),23);
+ assert.equal(rows.find(h=>h.id==='hy_spread').offlineProof.missingPeriod,'3y');
+ assert.equal(rows.find(h=>h.id==='nasdaq').offlineProof.crosscheck.matched,245);
+ assert.ok(rows.every(h=>h.offlineProof.actualLocalDomChecked&&!h.offlineProof.actualUserBrowserVerified&&!h.historyWebConnected));
+ assert.equal(p.summary.historyWebMissing,15);assert.equal(p.summary.preBlockedSlots,41);assert.equal(p.matrix.length,354);
+ assert.ok(p.matrix.every(c=>c.formalResult===null&&c.evidenceRefs.length===0));
+ assert.match(priorityBatchMarkdown(p),/오프라인 확인 5\/15/);
 });

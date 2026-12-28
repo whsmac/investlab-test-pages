@@ -1,5 +1,9 @@
 import {createLocalCumulativeCompare} from '../market/phase15-local-cumulative-compare.mjs';
 import {renderLocalCumulativeCompare} from './phase15-local-cumulative-compare-ui.mjs';
+import {createFredLocalReader} from '../market/phase15-fred-local-history.mjs';
+import {renderFredLocalHistory} from './phase15-fred-local-history-ui.mjs';
+import {createNasdaqLocalReader} from '../market/phase15-nasdaq-local-history.mjs';
+import {renderNasdaqLocalHistory} from './phase15-nasdaq-local-history-ui.mjs';
 import {createLocalVixReader} from '../market/phase15-vix-local-files.mjs';
 import {renderVixLocalFiles} from './phase15-vix-local-files-ui.mjs';
 import {referenceCoverage,referenceCoverageSummary,referenceIndicatorSummary} from '../market/phase15-reference-coverage.mjs';
@@ -62,6 +66,9 @@ let period='1m',state={items:adaptPhase1(),trends:null},request=0,privateRequest
 const compareEvidence=()=>({ready:privateItems.size>0||privateReportFacts.length>0,epoch:privateRequest,items:privateItems,supplemental:privateReportFacts});
 const cumulativeReader=createLocalCumulativeCompare({getExisting:compareEvidence,onChange:()=>drawCumulativeCompare()});
 function drawCumulativeCompare(){const root=$('phase15CumulativeCompare');if(root)renderLocalCumulativeCompare(root,cumulativeReader,{ready:compareEvidence().ready});}
+const localFredReaders=new Map(['dow','sox','hy_spread'].map(id=>[id,createFredLocalReader(id,{onChange:()=>render()})]));
+const clearLocalFred=()=>{for(const r of localFredReaders.values())r.clear();};
+const localNasdaqReader=createNasdaqLocalReader({onChange:()=>render()});
 const localVixReader=createLocalVixReader({onChange:()=>render()});
 const boardBriefReader=createBoardBriefReader({getClient:()=>existingM2Client(),onChange:()=>render()});
 const watchReader=createWatchlistRead({getClient:()=>existingM2Client(),onChange:()=>{drawWatchReader();refreshWatchStatus();}});
@@ -141,6 +148,8 @@ function indicatorCard(item,expanded=new Set()){
  const reference=referenceIndicatorSummary(privateReferenceCoverage?.priority.get(item.id));
  if(reference)card.append(el('p','muted',reference));
  renderDailyReportFacts(card,privateReportFacts.filter(f=>f.id===item.id),{expanded});
+ if(localFredReaders.has(item.id))card.append(renderFredLocalHistory(item.id,localFredReaders.get(item.id),period,expanded.has('fred-local')));
+ if(item.id==='nasdaq')card.append(renderNasdaqLocalHistory(localNasdaqReader,period,expanded.has('nasdaq-local')));
  if(item.id==='vix')card.append(renderVixLocalFiles(localVixReader,period,expanded.has('vix-local')));
  // Keyboard/touch accessible quick view; visible sparkline for connected data only.
  if(view.points.length>=2&&!isStructured(item)){
@@ -236,6 +245,8 @@ function drawUpdateList(){
   if(row.sourceReportGeneratedOn)li.append(el('div','muted','기존 파일 생성 기준일 '+row.sourceReportGeneratedOn+' · 실제 수집/게시시각 미확인'));
   if(row.lastEventAt)li.append(el('div','muted','마지막 이벤트 '+row.lastEventAt+(row.reasonCode?' · '+row.reasonCode:'')));
   const supplement=dailyReportSupplementSummary(row.id,privateReportFacts);if(supplement)li.append(el('div','muted',supplement));
+  const fredSummary=localFredReaders.get(row.id)?.summary();if(fredSummary)li.append(el('div','muted',fredSummary));
+  if(row.id==='nasdaq'&&localNasdaqReader.summary())li.append(el('div','muted',localNasdaqReader.summary()));
   if(row.id==='vix'&&localVixReader.summary())li.append(el('div','muted',localVixReader.summary()));
   if(row.hold)li.append(el('div','warning',row.hold.state+' · '+row.hold.reason));
   list.append(li);
@@ -253,6 +264,8 @@ function renderStatus(items,briefing,sectionViews){
   const summary=itemUpdateSummary(row,{dailyStale:daily?.stale===true,dailyInvalid:dailyHistoryInvalid});
   p.replaceChildren(el('strong','','갱신 확인'),el('span','', ' · '+summary.check),el('span','', ' · '+summary.read),el('span','', ' · '+summary.collection));
   const supplement=dailyReportSupplementSummary(row.id,privateReportFacts);if(supplement)p.append(el('span','',' · '+supplement));
+  const fredSummary=localFredReaders.get(row.id)?.summary();if(fredSummary)p.append(el('span','',' · '+fredSummary));
+  if(row.id==='nasdaq'&&localNasdaqReader.summary())p.append(el('span','',' · '+localNasdaqReader.summary()));
   if(row.id==='vix'&&localVixReader.summary())p.append(el('span','',' · '+localVixReader.summary()));
  }
  drawUpdateList();
@@ -332,13 +345,13 @@ $('m2PrivateRead').onclick=async()=>{
  finally{if(id===privateRequest)$('m2PrivateRead').disabled=false;}
 };
 $('m2PrivateClear').onclick=()=>clearPrivateM2();
-window.addEventListener('storage',event=>{if(event.key===null||[AUTH_STORAGE,CONFIG_STORAGE].includes(event.key)){localVixReader.clear();watchReader.clear('연결 상태 변경 · 본인 관심종목 해제');boardBriefReader.clear('연결 상태 변경 · 본인 브리핑 해제');clearPrivateM2('연결 상태 변경 · 본인 자료 해제');}});
-window.addEventListener('pagehide',()=>{localVixReader.clear();watchReader.clear();boardBriefReader.clear();clearPrivateM2();});
+window.addEventListener('storage',event=>{if(event.key===null||[AUTH_STORAGE,CONFIG_STORAGE].includes(event.key)){clearLocalFred();localNasdaqReader.clear();localVixReader.clear();watchReader.clear('연결 상태 변경 · 본인 관심종목 해제');boardBriefReader.clear('연결 상태 변경 · 본인 브리핑 해제');clearPrivateM2('연결 상태 변경 · 본인 자료 해제');}});
+window.addEventListener('pagehide',()=>{clearLocalFred();localNasdaqReader.clear();localVixReader.clear();watchReader.clear();boardBriefReader.clear();clearPrivateM2();});
 // Personal data is current-tab only. Backgrounding cancels even a pending explicit read.
 document.addEventListener?.('visibilitychange',()=>{
  if(document.hidden){
   cumulativeReader.clear({notify:false});
-  localVixReader.clear();watchReader.clear('탭 이탈 · 본인 관심종목 해제');boardBriefReader.clear('탭 이탈 · 본인 브리핑 해제');
+  clearLocalFred();localNasdaqReader.clear();localVixReader.clear();watchReader.clear('탭 이탈 · 본인 관심종목 해제');boardBriefReader.clear('탭 이탈 · 본인 브리핑 해제');
   if(privateItems.size||privateReferenceCoverage||$('m2PrivateRead').disabled)clearPrivateM2('탭 이탈 · 본인 보관 자료 해제');else drawCumulativeCompare();
  }
 });

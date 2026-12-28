@@ -4,6 +4,8 @@ import {contractFollowup,indicatorFollowup,independentFollowupSummary} from './p
 import {CURATED_REPORT_RECEIPTS} from '../src/market/phase15-curated-report-receipts.mjs';
 import {TRACKER_FACT_RECEIPTS} from '../src/market/phase15-tracker-fact-receipts.mjs';
 import {NATIVE_HISTORY_LINKS} from '../src/market/phase15-native-history-links.mjs';
+import {FRED_LOCAL_SOURCES} from '../src/market/phase15-fred-local-history.mjs';
+import {NASDAQ_CROSSCHECK} from '../src/market/phase15-nasdaq-local-history.mjs';
 import {VIX_OFFLINE_FILE_CHECK} from '../src/market/phase15-vix-policy.mjs';
 import {contractTable} from '../src/market/phase15-contracts.mjs';
 import {PUBLIC_TABLE_EDITIONS} from '../src/market/phase15-contract-public-editions.mjs';
@@ -28,11 +30,20 @@ const b143=DAILY_REPORT_RECEIPTS.find(r=>r.key==='phase15_daily_report_facts_202
 if(b143?.count!==5)throw Error('B143 receipt/evidence coordinates');
 const b143Counts={sox_forward_pe:2,hbm_price:3};
 const b143Summary=Object.freeze({receiptKey:b143.key,privateNewFacts:5,combinedFacts:76,additionalShortHistoryIds:2,combinedShortHistoryIds:15,formalHistoryWebConnected:0});
+// B146: actual source bytes read, parsed and rendered in an offline test DOM.
+const b146Offline=Object.freeze(Object.fromEntries(Object.entries(FRED_LOCAL_SOURCES).map(([id,source])=>[id,Object.freeze({
+ scope:'B146 offline personal-source-file check',source:source.url,receipt:source.receipt,
+ count:source.receipt.count,first:source.receipt.first,last:source.receipt.last,
+ periodsAvailable:id==='hy_spread'?5:6,missingPeriod:id==='hy_spread'?'3y':null,
+ crosscheck:id==='nasdaq'?NASDAQ_CROSSCHECK:null,
+ webConnected:false,actualLocalDomChecked:true,actualUserBrowserVerified:false
+})])));
+const b146Summary=Object.freeze({newIds:4,totalOfflineIds:5,observations:3063,periodsAvailable:23,periodsTotal:24,actualUserBrowserVerified:0,historyWebConnected:0});
 const fields=['presence','value_source','history_reference','interpretation','update','storage'];
 const labels={
  dow:'개별 종가 보도',nasdaq:'개별 종가 보도',sox:'개별 종가 보도',
  nasdaq100_futures:'전달된 단일 연속선물 값 · 롤/정산 정의 미확정',
- hy_spread:'전달된 단일 OAS 사실 · 원표 이력 없음',
+ hy_spread:'개별 OAS 사실 · B146 원천 CSV 개인 장치 이력 별도',
  vix:'개별 종가 보도 · 기존 오프라인 이력 별도',
  cnn_fear_greed:'개별 주식 심리지수 보도',
  btc_etf:'개별 현물 ETF 순유입 집계 보도',
@@ -48,9 +59,9 @@ const labels={
 // extract restricted histories; report an exact existing useable edition or stop.
 const group=(id,ids,task)=>({id,ids,task});
 const groups=[
- group('price-index',['dow','nasdaq','sox'],'DJIA/COMP/SOX 정확 가격지수·종가·기간; FRED/Nasdaq 원천과 기존 보관판만. ETF·NDX 대체 금지.'),
+ group('price-index',['dow','nasdaq','sox'],'B146 DJIA/COMP/SOX 실제 원천 개인 파일 6/6기간 검증 재사용. 최신 장치 판본·실제 최종 화면 확인. ETF·NDX 대체 금지.'),
  group('futures',['nasdaq100_futures'],'NQ=F 기존 제공판/계약월/롤/정산 정의; 등가 연속물 임의 생성 금지.'),
- group('risk-history',['vix','hy_spread'],'FRED/원 제공자 직접조회 및 기존 보관판만 확인; VIX B125 오프라인 6기간 근거 재사용, ICE HY OAS·VIX의 별도 이용조건 유지.'),
+ group('risk-history',['vix','hy_spread'],'FRED/원 제공자 직접조회 및 기존 보관판만 확인; VIX B125 오프라인 6기간 근거 재사용, B146 HY 5/6기간 실제 CSV 근거 재사용(3년 시작값 부족); ICE HY OAS·VIX의 별도 이용조건 유지.'),
  group('sentiment',['cnn_fear_greed'],'CNN 주식시장 지수의 실제 공식 이력/판본 확인; 가상자산 심리 대체 금지.'),
  group('fund-flow',['btc_etf'],'Farside 일별 미국 현물 ETF 순유입 동일 집계 범위·판본; AUM/NAV 변화 대체 금지.'),
  group('forecast',['algo_buying','sp500_forward_pe','sox_forward_pe','sp500_growth_margin','nasdaq100_growth_margin'],'제공자별 전망 연도/시나리오/NTM·FY1·TTM 및 작성일과 발표일 구분; 실제 실적/매수와 혼용 금지.'),
@@ -86,11 +97,11 @@ export function priorityBatch(plan){
   return {id,label:row.label,batch:g.id,classification:labels[id],
    // These are existing receipt metadata, not the current observation or a new download.
    existingReceipt:{sourceUrl:receipt.url,asOf:receipt.first,publishedOn:receipt.publishedOn??null},
-   priorEvidence:'B108 / B109 / B112 / B121'+(id==='vix'?' / B125':''),
+   priorEvidence:'B108 / B109 / B112 / B121'+(id==='vix'?' / B125':b146Offline[id]?' / B146':''),
    nativeLinks:(NATIVE_HISTORY_LINKS[id]||[]).map(x=>({url:x.url,detail:x.detail})),
    sourceReview:{candidate:row.sourceReview.candidate,definition:row.sourceReview.definition,
     rights:row.sourceReview.rights,needed:row.sourceReview.needed,links:row.sourceReview.links,checkedOn:row.sourceReview.checkedOn},
-   offlineProof:id==='vix'?{...VIX_OFFLINE_FILE_CHECK}:null,
+   offlineProof:id==='vix'?{...VIX_OFFLINE_FILE_CHECK}:b146Offline[id]||null,
    independentFollowup:indicatorFollowup(id),newIndividualReports:b140Counts[id]||0,b141IndividualReports:b141Counts[id]||0,b142IndividualReports:b142Counts[id]||0,b143IndividualReports:b143Counts[id]||0,
    trackerObservation:row.d08TrackerRecheck.history.note,
    historyWebConnected:false,preAssessment:noAccept,required:'정확한 동일 정의 원자료/판본·기간과 최신 실제 화면 검증; 해당 자료 없으면 수용하지 않음.'};
@@ -134,7 +145,7 @@ export function priorityBatch(plan){
    laterEvidence,independentFollowup:['value_source','history_reference','update','storage'].includes(criterion)?(contracts.includes(id)?{batch:'B134',status:'개별 보도 13건/11칸, 참고 범위 8칸 · 정식 원표 0/11 · 본인 실제 화면 미확인'}:indicatorFollowup(id)):null,required:requirements[criterion],formalResult:null,evidenceRefs:[]};
  }));
  if(matrix.length!==354)fail();
- return {format:'INVESTLAB_PHASE15_PRIORITY_BATCH_V1',scope:'B143까지 독립 개발·실제 저장 근거 및 기존 실환경 증거 재사용 · 새로운 실제 환경 판정 아님',
+ return {format:'INVESTLAB_PHASE15_PRIORITY_BATCH_V1',scope:'B146까지 독립 개발·실제 저장 근거 및 기존 실환경 증거 재사용 · 새로운 실제 환경 판정 아님',
   policy:{quality:'59개 × 6기준 유지; N/A 제외 금지; 모든 기준 실제 검증 후에만 수용',
    etaStrategy:'같은 원천/처리 배치 한번, 끝에 한번 기록; 기존 증거 재사용, 미해결만 재조회',
    deferred:'ETF 구성종목 추가 연결/비중 비교 등 세부 확장 후순위; ETF 자체 4개 수용 검증은 유지'},
@@ -143,11 +154,11 @@ export function priorityBatch(plan){
    {id:'contracts',ids:contracts,cellKeys:contractCells.filter(c=>c.sourceUrl).map(c=>c.key),task:'TrendForce/DRAMeXchange 동일 분기·품목·원판 11칸 묶음 대조; 실측, 발표 전망, 방향 및 미공표 구별',assignee:'Muse 분담 가능 (읽기 전용)',deliverable:'B127/B134 개별 보도 판본·참고 범위 재사용; 정확한 트래커 누적 기록/분기 원판과 정의/품목/관측·보고/추정 판본의 차이만 확인'}],
   runtimePasses:[
    {id:'preflight',task:'Hansuk 실제 검증 시 최종 개발 SHA·비배포 실행 URL·기준일·기기/세션 고정; 기존 개인 자료는 읽기 전용'},
-   {id:'source-history',task:'15 장기 그래프 + 계약 11 범위/밴드; B140 공개 발표표와 B143 포함 개별 보도판·B135 장치 파일 절차 우선 재사용; 숫자·단위·기간·판본, 원표 미확보는 수용 불가'},
+   {id:'source-history',task:'15 장기 그래프 + 계약 11 범위/밴드; B140 공개 발표표와 B143 포함 개별 보도판·B135/B146 실제 장치 파일 원천·기간 확인 근거 우선 재사용; 숫자·단위·기간·판본, 원표 미확보는 수용 불가'},
    {id:'value-date',task:'16 수치/정의/전망 + 16 기준일 중복 좌표 통합 후 동일 원천/기준 비교'},
    {id:'all-items',task:'59개 전 항목, 6기준 전부 검증; ETF 4개도 포함, 해석과 갱신 독립, 계정 분리 및 복원·기기 확인'},
    {id:'acceptance',task:'각 셀 개별 증거 연결 및 Hansuk 판단. 불일치/미확보와 미검증은 불합격 또는 보류로 명시, 자동 수용 없음'}],
-  summary:{items:59,criteria:6,slots:354,b140PublicEvidence:b140Summary,b141PublicEvidence:b141Summary,b142PublicEvidence:b142Summary,b143PublicEvidence:b143Summary,historyWebMissing:history.length,vixOfflineVerified:1,contractsMissing:11,contractsUnannounced:1,
+  summary:{items:59,criteria:6,slots:354,b140PublicEvidence:b140Summary,b141PublicEvidence:b141Summary,b142PublicEvidence:b142Summary,b143PublicEvidence:b143Summary,b146LocalSourceEvidence:b146Summary,historyWebMissing:history.length,vixOfflineVerified:1,contractsMissing:11,contractsUnannounced:1,
    valueDateUnion:new Set([...n.ids,...d.ids]).size,preBlockedSlots:matrix.filter(c=>c.blockers.length).length,
    formalAccepted:0,formalReviewed:0,independentFollowup:independentFollowupSummary()},matrix};
 }
@@ -163,6 +174,7 @@ export function priorityBatchMarkdown(batch){
   'B141 신규 11건 · 누적 '+s.b141PublicEvidence.combinedFacts+'건 · 단기 개별 이력 10/15 (별도 장기 이력 아님; 특정 선물 월물 및 발표판 포함).',
   'B142 신규 16건 · 누적 '+s.b142PublicEvidence.combinedFacts+'건 · 우선 15개 전부 개별 보완, 다점 보조 이력 13/15 (조건부/호가/발표판 포함, 장기 연속 이력 아님).',
   'B143 신규 보관행 5건(기존 HBM 환산과 동일 날짜의 독립 출처 확인 1건 포함) · 누적 '+s.b143PublicEvidence.combinedFacts+'건 · 15/15 다점 참고 이력(시장 표본·발표판·조건부 전망 포함, 정식 장기 원표 아님).',
+  'B146 실제 FRED CSV 원천 4개 추가 · 개인 장치 원자료 오프라인 확인 '+s.b146LocalSourceEvidence.totalOfflineIds+'/15 (VIX 포함) · 신규 3,063관측행 · 23/24기간 · 사용자 실제 화면 및 온라인 장기 이력과 별도. HY 3년 시작값 미확보.',
   '',batch.policy.deferred,'','## 원천/처리 묶음 (Muse 읽기 전용 분담 가능)'];
  for(const g of batch.sourceBatches)out.push('- '+g.id+' — '+(g.cellKeys||g.ids).join(', ')+': '+g.task);
  out.push('','## 현 근거로 수용 불가 (좌표 단위)');
