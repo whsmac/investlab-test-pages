@@ -189,3 +189,40 @@ test('B104 supplemental evidence covers exactly 47 numeric candidates and 59 upd
   const copy=structuredClone(b104);mutate(copy);assert.throws(()=>reviewPlan(ledger,{d08Evidence:d08,d08Comparison:copy}),/D08 실제 기록 전사 계약 불일치/);
  }
 });
+const b105=JSON.parse(readFileSync(new URL('../docs/phase15-d08-runtime-20261228-b105.json',import.meta.url),'utf8'));
+test('B105 runtime covers all own interpretation/update rows without modifying earlier evidence or acceptance, and emits traceable residual lanes',()=>{
+ const p=reviewPlan(ledger,{d08Evidence:d08,d08Comparison:b104,d08Runtime:b105});
+ assert.equal(p.total,59);assert.equal(p.comparisonFields,354);assert.equal(p.officialCollectionHold,17);
+ assert.equal(p.d08ObservedSummary.slotsWithEvidence,213);
+ assert.deepEqual(p.d08RuntimeSummary.coverage,{presence:59,value_source:49,history_reference:53,interpretation:59,update:59,storage:49});
+ assert.equal(p.d08RuntimeSummary.slotsWithEvidence,328);assert.equal(p.d08RuntimeSummary.slotsWithoutEvidence,26);
+ assert.equal(p.d08RuntimeSummary.fullParityAccepted,0);assert.deepEqual(p.d08RuntimeSummary.supplementGold,{interpretation:true,update:true});
+ assert.equal(p.d08RuntimeSummary.ownerRestore,42);assert.equal(p.d08RuntimeSummary.boardRestore,2);assert.equal(p.d08RuntimeSummary.watchlistCount,4);
+ assert.ok(p.items.every(x=>x.d08Runtime.interpretation.verifiedOwnDisplay&&x.d08Runtime.update.crossCheck&&x.d08Runtime.formalAcceptance===false&&x.sideBySide.review==='미실시'&&x.checks.every(c=>c.review==='실대조 미실시'&&c.trackerEvidence===null&&c.investlabEvidence===null)));
+ assert.equal(p.items.filter(x=>x.d08Runtime.update.dailyReview).length,47);
+ assert.equal(p.items.filter(x=>x.d08Runtime.update.separateEvidence).length,12);
+ const lane=id=>p.d08Residual.lanes.find(x=>x.id===id);
+ assert.equal(lane('display-basis').count,16);assert.equal(lane('date-basis').count,16);
+ assert.equal(lane('definition-confirmation').count,47);
+ assert.equal(lane('long-history-gap').count,15);assert.equal(lane('direct-source-hold').count,17);
+ assert.deepEqual(p.d08Residual.longHistoryRightsOverlap,lane('long-history-gap').ids);
+ assert.deepEqual(p.d08Residual.heldWithExistingLongChart,['cdx_hy','cdx_ig']);
+ assert.equal(lane('section-comparison').count,12);
+ assert.deepEqual(['missing-value-evidence','missing-history-evidence','missing-storage-evidence'].map(id=>lane(id).count),[10,6,10]);
+ assert.equal(lane('other-device-owner').count,44);
+ assert.match(markdownPlan(p),/부분\/한쪽 화면 관찰 포함 328칸, 부분 근거 미기록 26칸/);
+ assert.match(markdownPlan(p),/장기 차트 미표시와 직접 정기 보류 교집합 15개/);
+ assert.match(markdownPlan(p),/완전 수용 0\/59/);
+});
+test('B105 exact runtime metadata is immutable; mutation, wrong evidence edition or acceptance injection fails closed',()=>{
+ for(const mutate of [
+  x=>x.interpretations.pop(),x=>x.updates[0].id='gold',x=>x.sectionGuidance[0].exact=false,
+  x=>x.updates[0].safe=false,x=>x.updates[0].rawValue='123',
+  x=>x.ownerRestore.connected=43,x=>x.formalAcceptance=59,x=>x.testedCommit='0'.repeat(40),
+  x=>{const a=x.updates[0],b=x.updates[1];[a.id,b.id]=[b.id,a.id];}
+ ]){
+  const copy=structuredClone(b105);mutate(copy);
+  assert.throws(()=>reviewPlan(ledger,{d08Evidence:d08,d08Comparison:b104,d08Runtime:copy}),/D08 실제 기록 전사 계약 불일치/);
+ }
+ assert.throws(()=>reviewPlan(ledger,{d08Evidence:d08,d08Runtime:b105}),/D08 실제 기록 전사 계약 불일치/);
+});

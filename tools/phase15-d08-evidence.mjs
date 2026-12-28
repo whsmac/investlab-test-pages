@@ -126,3 +126,36 @@ export function validateD08Comparison(raw,baseline){
   byId:new Map([...ids].filter(id=>id!=='gold').map(id=>[id,{edition:'B104',numeric:numbers.get(id)||null,date:dates.get(id)||null,interpretation:details.get(id)||null,update:updates.get(id)||null}]))
  };
 }
+
+// B105 records an actual independent InvestLab runtime check, not new observations,
+// tracker equivalence, a complete security audit, or formal acceptance.
+export function validateD08Runtime(raw,baseline,comparison){
+ const base=validateD08Evidence(baseline);
+ validateD08Comparison(comparison,baseline);
+ if(!raw||createHash('sha256').update(JSON.stringify(raw)).digest('hex')!=='bf277bed1f64df5ee0af6be9731a6b63ffc87fa64d13696730d10d89c3130483')err();
+ const allIndicators=new Set([...indicatorIds,'gold']),allIds=new Set([...allIndicators,...sectionIds]);
+ const exact=(rows,ids)=>Array.isArray(rows)&&rows.length===ids.size&&new Set(rows.map(x=>x.id)).size===ids.size&&rows.every(x=>ids.has(x.id));
+ if(!exact(raw.interpretations,allIndicators)||!exact(raw.sectionGuidance,sectionIds)||!exact(raw.updates,allIds)||
+  raw.interpretations.some(x=>!x.guide||!x.observation||!x.exactGuidance)||raw.sectionGuidance.some(x=>!x.exact)||
+  raw.updates.some(x=>!x.read||!x.collected||!x.publication||!x.safe||
+   (indicatorIds.has(x.id)?x.daily!==true||x.sectionCheck!==null:x.daily!==null||x.sectionCheck!==true))||
+  raw.formalAcceptance!==0||raw.actualNewDataWrites!==0||raw.actualWatchlistWrites!==0)err();
+ const guides=new Map([...raw.interpretations,...raw.sectionGuidance].map(x=>[x.id,x]));
+ const updates=new Map(raw.updates.map(x=>[x.id,x]));
+ const byId=new Map(baseline.items.map(x=>[x.id,{
+  edition:'B105',testedCommit:raw.testedCommit,checkedOn:raw.checkedOn,
+  interpretation:{verifiedOwnDisplay:true,exactGuidance:true,scope:'InvestLab 자체 표시 확인 · 원본 해석 동등성 미판정'},
+  update:{verifiedOwnDisplay:true,crossCheck:true,dailyReview:updates.get(x.id).daily===true,
+   separateEvidence:updates.get(x.id).sectionCheck===true,scope:'카드/대장 연결 확인 · 원천 실제 수집 및 갱신 동등성 미판정'},
+  formalAcceptance:false
+ }]));
+ // Union of partial/one-sided observations, never a checklist pass. B105
+ // fills interpretation/update evidence columns only, with no N/A reduction.
+ const coverage=Object.fromEntries(D08_FIELDS.map(k=>[k,baseline.items.filter(x=>x[k]!=='not-checked'||k==='interpretation'&&guides.has(x.id)||k==='update'&&updates.has(x.id)).length]));
+ const slotsWithEvidence=Object.values(coverage).reduce((n,v)=>n+v,0);
+ return {summary:{total:59,criteria:6,slots:354,coverage,slotsWithEvidence,slotsWithoutEvidence:354-slotsWithEvidence,
+  previousSlotsWithEvidence:base.summary.slotsWithEvidence,ownInterpretation:59,ownUpdate:59,
+  supplementGold:{interpretation:guides.has('gold'),update:updates.has('gold')},
+  ownerRestore:raw.ownerRestore.connected,boardRestore:raw.ownerRestore.boardRestored,watchlistCount:raw.ownerRestore.watchlistCount,
+  fullParityAccepted:0,scope:'부분/한쪽 화면 관찰 포함 · 완전 실대조/수용 아님'},byId};
+}
