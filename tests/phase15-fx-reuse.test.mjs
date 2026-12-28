@@ -45,7 +45,7 @@ test('same existing FX fetch also projects validated public portfolio prices onl
  const result=await loadExistingFx({origin,today,fetcher:async(url,options)=>{calls.push([url,options.credentials]);return {ok:true,json:async()=>url.endsWith('portfolio-public-history.json')?data:recent};}});
  assert.equal(calls.length,2);assert.equal(result.rows.length,2);
  assert.deepEqual([...result.portfolioPrices.series.keys()],['PLTR']);
- assert.deepEqual(result.portfolioPrices.series.get('PLTR'),[{date:'2026-12-23',close:100,splitFactor:1},{date:'2026-12-24',close:110,splitFactor:1}]);
+ assert.deepEqual(result.portfolioPrices.series.get('PLTR'),[{date:'2026-12-23',close:100,adjustedClose:100,splitFactor:1},{date:'2026-12-24',close:110,adjustedClose:110,splitFactor:1}]);
  assert.equal(result.portfolioPrices.sourceUrl,new URL('./data/portfolio-public-history.json',origin).href);
  const {loadPhase15}=await import('../src/market/phase15-model.mjs');
  const app=await loadPhase15({today,loadTrends:async()=>null,loadIndices:async()=>null,loadFx:async()=>result,loadFomc:async()=>null});

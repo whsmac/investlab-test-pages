@@ -1,4 +1,5 @@
 // Reuse the original published Phase 1 public history/FX readers and merge semantics.
+export const MARKET_TRENDS_PRICE_URL='https://whsmac.github.io/investlab-test-pages/data/market-trends-public-review.json';
 export const PORTFOLIO_PRICE_URL='https://whsmac.github.io/investlab-test-pages/data/portfolio-public-history.json';
 const PUBLIC_TICKERS=Object.freeze(['BITU','TQQQ','USD','QLD','SOXL','TSLL','PLTR','TSLA']);
 const validDay=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(Date.parse(d+'T00:00:00Z'))&&new Date(d+'T00:00:00Z').toISOString().slice(0,10)===d;
@@ -11,12 +12,13 @@ export function projectExistingPortfolioPrices(rows,{today=new Date()}={}){
  for(const ticker of PUBLIC_TICKERS){
   const raw=rows.filter(r=>r?.ticker===ticker).slice().sort((a,b)=>String(a.date).localeCompare(String(b.date)));
   if(!raw.length||raw.some((r,i)=>!validDay(r.date)||r.date>day||i>0&&r.date===raw[i-1].date||!positive(r.close)||!positive(r.as_traded_close)||!positive(r.split_factor)||Math.abs(r.close*r.split_factor-r.as_traded_close)>1e-8*Math.max(1,r.as_traded_close)))continue;
-  series.set(ticker,raw.map(r=>({date:r.date,close:r.as_traded_close,splitFactor:r.split_factor})));
+  series.set(ticker,raw.map(r=>({date:r.date,close:r.as_traded_close,adjustedClose:r.close,splitFactor:r.split_factor})));
   if(Date.parse(day)-Date.parse(raw.at(-1).date)>7*86400000)stale.add(ticker);
  }
  return {series,stale,source:'Yahoo Finance',sourceUrl:PORTFOLIO_PRICE_URL};
 }
-// Portfolio rows are as-traded closes. Never silently bridge a split.
+// The Phase-1 generator reconstructs the then-share-basis close from Yahoo's
+// split-adjusted, non-dividend-adjusted close. Never silently bridge a split on that reconstructed basis.
 export function sameSplitWindow(rows,baseline,current){
  const window=rows.filter(r=>r.date>=baseline&&r.date<=current);
  return !!window.length&&window[0].date===baseline&&window.at(-1).date===current&&window.every(r=>r.splitFactor===1);
@@ -24,7 +26,7 @@ export function sameSplitWindow(rows,baseline,current){
 export function portfolioRowsFor(prices,ticker){
  if(prices?.source!=='Yahoo Finance'||prices.sourceUrl!==PORTFOLIO_PRICE_URL||!(prices.series instanceof Map)||!(prices.stale instanceof Set)||prices.stale.has(ticker)||!PUBLIC_TICKERS.includes(ticker))return null;
  const rows=prices.series.get(ticker);
- return Array.isArray(rows)&&rows.length>0&&rows.every((r,i)=>validDay(r.date)&&positive(r.close)&&positive(r.splitFactor)&&(!i||r.date>rows[i-1].date))?rows:null;
+ return Array.isArray(rows)&&rows.length>0&&rows.every((r,i)=>validDay(r.date)&&positive(r.close)&&positive(r.adjustedClose)&&positive(r.splitFactor)&&Math.abs(r.adjustedClose*r.splitFactor-r.close)<=1e-8*Math.max(1,r.close)&&(!i||r.date>rows[i-1].date))?rows:null;
 }
 // Never concatenate primary and portfolio history; require exact overlapping
 // actual closes before extending a ticker already read from the primary route.
@@ -33,6 +35,15 @@ export function matchingPortfolioOverlap(primary,portfolio){
  const byDate=new Map(portfolio.map(r=>[r.date,r]));
  const overlap=primary.filter(r=>byDate.has(r.date));
  return overlap.length>=2&&overlap.every(r=>byDate.get(r.date).splitFactor===1&&Math.abs(r.close-byDate.get(r.date).close)<=1e-8);
+}
+// Both canonical Phase-1 scripts use Yahoo quote.close (split-adjusted, not
+// dividend-adjusted). Only compare the identical source basis; no splicing.
+export function matchingPortfolioAdjustedOverlap(primary,portfolio,primaryUrl){
+ if(!Array.isArray(primary)||!primary.length)return true;
+ if(primaryUrl!==MARKET_TRENDS_PRICE_URL)return false;
+ const byDate=new Map(portfolio.map(r=>[r.date,r]));
+ const overlap=primary.filter(r=>byDate.has(r.date));
+ return overlap.length>=2&&overlap.every(r=>Math.abs(r.close-byDate.get(r.date).adjustedClose)<=1e-8);
 }
 export function validatePublishedPortfolioReport(p){
  if(p?.format!=='PILOT_PUBLIC_HISTORY_V1'||p.source!=='Yahoo Finance / Federal Reserve H.10 DEXKOUS'||p.database_writes!==0||!Array.isArray(p.rows)||p.rows.length>12000||p.rows.some(x=>!['USDKRW',...PUBLIC_TICKERS].includes(x?.ticker)))throw Error('과거 시세 형식 오류');

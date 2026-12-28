@@ -1,0 +1,12 @@
+# B122 — 기존 1단계 실제 가격 원천의 분할 기준 정정 및 재사용 (2026-12-28 KST)
+
+기준 B121 0fd4aeeec320694630430bb6b3a0b0b46e25f80d. 실제 운영 main의 [workflow](https://github.com/whsmac/investlab-test-pages/blob/main/.github/workflows/test-yahoo-pages-deploy.yml) checkout pinned SHA `2930ace63b03f22d2b69fe176af2472a719b2f53` (94–96행), 164/175행의 두 기존 공개 가격 생성명령. 직접 SHA 파일 확인:
+- [yahoo_price_probe_test.py](https://github.com/whsmac/investlab-test-pages/blob/2930ace63b03f22d2b69fe176af2472a719b2f53/scripts/yahoo_price_probe_test.py#L64-L69): Yahoo quote.close는 split-adjusted, not dividend-adjusted; 기존 파일 price_basis enum `unadjusted_close`는 그대로지만 의미는 배당 미조정, 분할 반영.
+- [portfolio_split_basis.py](https://github.com/whsmac/investlab-test-pages/blob/2930ace63b03f22d2b69fe176af2472a719b2f53/scripts/portfolio_split_basis.py): 분할 이벤트 날짜 이후 factor를 적용해 원래 Yahoo close로부터 당시 주식수 기준 가격(as_traded_close)을 산출한다. 따라서 B118/B119의 '실제거래 종가' 표현은 부정확하며 해당 필드는 실제 거래 원표가 아니라 제공자 종가와 분할계수로 환산한 값이다.
+- [portfolio_history_public.py](https://github.com/whsmac/investlab-test-pages/blob/2930ace63b03f22d2b69fe176af2472a719b2f53/scripts/portfolio_history_public.py)와 [yahoo_market_trends_test.py](https://github.com/whsmac/investlab-test-pages/blob/2930ace63b03f22d2b69fe176af2472a719b2f53/scripts/yahoo_market_trends_test.py): 각각 기존 row.close_price의 provider basis를 close와 close_price로 그대로 게시하며 portfolio에는 검증된 split_factor·as_traded_close도 함께 보존.
+
+수정: 기존 FX reader 제공 행 투영에서 원래 close(분할 반영)를 adjustedClose로 보존하고 as_traded_close의 계수 곱 검증을 유지. 관심목록은 기존 두 공개 시세 경로에서 Yahoo 원래 분할 반영·배당 제외 종가만 동일 출처 기간 비교. 양쪽 동일 티커 연장시 최소 2 공통 관측에서 동일 adjustedClose 대조, canonical source exact URL, 서로 다른 원천 시계열 연결하지 않음, 기존 최신 가격의 날짜 후퇴 없음. 불일치/future/stale/이력 부족 거부. owner scope, 원장 query/보존/해제 및 갱신시각 경계 그대로. B118/B120 SEC ETF 참고 가격의 비교구간 factor=1 규칙은 유지, 분할 반영/배당 제외 의미를 명시(원래 enum·금융 원장/거래 데이터 변경 없음).
+
+B119 때 실제 공개 파일 https://whsmac.github.io/investlab-test-pages/data/portfolio-public-history.json 의 8종목 원천 검증 결과 확인한 24개 경계 관측(2023-12-22 또는 BITU 최초 2024-04-02, 12/23·12/24)을 새로운 모듈에 임시 입력 재계산: 1일 8/8 그대로, 3년 7/8(B119 4/8보다 QLD·TQQQ·USD 3개 확장), BITU 시작값 미확보. 원시 가격 파일 복제/게시/DB 쓰기 없음. 이것은 공개 후보 8개 범위이며 실제 본인 관심목록 4개/UI 복원 신규 검증 아님. 주식 분할/배당 처리 규칙을 조사해 가격·수익률 기준 표시 정정, 배당 포함 총수익 아님.
+
+`node --test tests/phase15-*.test.mjs` 252/252. 기존 B119 분할 사유 보류 기대치의 원천 근거 변경에 따른 보완 및 잘못된 필드/다른 URL/환산종가 대조 거부. 59×6=354·정식0/59·B105 부분근거328·B109 장기32/47 역사판·15 미연결, 반도체 계약11·직접정기17 보류. 최신 ETF 가격 50 위치·이전 공시 13 위치 유지. B110~122 실제 Windows 및 형님 트래커 대조/수용 대기. DB·일정·자격증명·권한·결제·TEST/main·실발송·2.5 변경 없음.

@@ -23,7 +23,7 @@ test('D06 missing saved ledger separate from empty list; late read is discarded'
 });
 
 
-test('B119 exact own list uses two existing public price routes; no extra owner query, no new ticker or split crossing',async()=>{
+test('B119/B122 exact own list uses two existing public price routes; no extra owner query, no new ticker or mixed share basis',async()=>{
  const {PORTFOLIO_PRICE_URL,projectExistingPortfolioPrices}=await import('../src/market/load-published-portfolio-history.mjs');
  const {projectUpdateLedger}=await import('../src/market/phase15-update-ledger.mjs');
  const {adaptPhase1}=await import('../src/market/phase15-model.mjs');
@@ -37,13 +37,33 @@ test('B119 exact own list uses two existing public price routes; no extra owner 
  await r.open({consent:true});
  const v=r.view(opt);assert.equal(v.count,4);assert.equal(v.omitted,1);assert.deepEqual(v.items.map(x=>x.ticker),['TSLA','QLD','PLTR','QQQ']);
  const [tsla,qld,pltr,qqq]=v.items;
- assert.equal(tsla.source.url,priceSource.url);assert.equal(qld.source.url,PORTFOLIO_PRICE_URL);assert.equal(qld.latest.value,41);assert.equal(qld.change,null);assert.match(qld.status,/분할계수/);
+ assert.equal(tsla.source.url,priceSource.url);assert.equal(qld.source.url,PORTFOLIO_PRICE_URL);assert.equal(qld.latest.value,41);assert.equal(qld.change.value,2.5);assert.match(qld.source.label,/분할 반영·배당 제외/);
  assert.equal(pltr.source.url,PORTFOLIO_PRICE_URL);assert.equal(pltr.change.value,10);assert.equal(qqq.latest,null);
  const long=r.view({...opt,period:'3y'});assert.equal(long.items[0].source.url,PORTFOLIO_PRICE_URL);assert.equal(long.items[0].baseline,'2023-12-22');
  assert.equal(long.items[2].baseline,'2023-12-22');
  prices.get('TSLA')[1].close=98;
  assert.equal(r.view({...opt,period:'3y'}).items[0].change,null);
  const ledger=projectUpdateLedger(adaptPhase1({today}),{knownAt:today.toISOString(),sectionViews:new Map([['watchlist',v]])}).find(x=>x.id==='watchlist');
- assert.match(ledger.detail,/기존 종가 확인 3\/4 · 선택 기간 비교 2\/4/);assert.equal(ledger.asOf,null);assert.equal(ledger.collectedAt,null);assert.equal(ledger.lastSuccessAt,null);
+ assert.match(ledger.detail,/기존 종가 확인 3\/4 · 선택 기간 비교 3\/4/);assert.equal(ledger.asOf,null);assert.equal(ledger.collectedAt,null);assert.equal(ledger.lastSuccessAt,null);
  assert.equal(m.calls.length,3);r.clear();assert.equal(r.view(opt).items.length,0);
+});
+
+test('B122 exact original adjusted close, reconstructed share price never used for split-crossing return; invalid source/basis rejected',async()=>{
+ const {projectWatchlistTickers}=await import('../src/market/phase15-section-editions.mjs');
+ const {projectExistingPortfolioPrices,MARKET_TRENDS_PRICE_URL}=await import('../src/market/load-published-portfolio-history.mjs');
+ const row=(date,close,factor)=>({ticker:'QLD',date,close,as_traded_close:close*factor,split_factor:factor});
+ const today=new Date('2026-12-28T09:00:00Z');
+ const data=[row('2023-12-22',20,2),row('2026-12-23',39,2),row('2026-12-24',40,1)];
+ const pp=projectExistingPortfolioPrices(data,{today});
+ let x=projectWatchlistTickers(['QLD'],{portfolioPrices:pp,period:'3y'})[0];
+ assert.equal(x.change.value,100);assert.equal(x.latest.value,40);assert.equal(x.baseline,'2023-12-22');assert.match(x.source.label,/분할 반영·배당 제외/);
+ const prices=new Map([['QLD',[{date:'2026-12-23',close:39},{date:'2026-12-24',close:40}]]]);
+ const priceSource={url:MARKET_TRENDS_PRICE_URL,label:'canonical'};
+ x=projectWatchlistTickers(['QLD'],{prices,priceSource,portfolioPrices:pp,period:'3y'})[0];
+ assert.equal(x.change.value,100);
+ assert.equal(projectWatchlistTickers(['QLD'],{prices,priceSource:{...priceSource,url:'https://example.com/'},portfolioPrices:pp,period:'3y'})[0].change,null);
+ prices.get('QLD')[0].close=78; // then-share reconstructed close conflicts with Yahoo split-adjusted close
+ assert.equal(projectWatchlistTickers(['QLD'],{prices,priceSource,portfolioPrices:pp,period:'3y'})[0].change,null);
+ pp.series.get('QLD')[0].adjustedClose=999; // reject inconsistent projected raw fields
+ assert.equal(projectWatchlistTickers(['QLD'],{portfolioPrices:pp,period:'3y'})[0].latest,null);
 });

@@ -120,6 +120,6 @@ export function referenceSecPrices(view,trends,period,{now=new Date(),portfolioP
  const byTicker=new Map(changes.map(x=>[x.ticker,x]));
  for(const tile of tiles){const x=byTicker.get(tile.ticker);if(x){tile.change=x.v.change.value;tile.priceSourceUrl=x.url;tile.priceGeneratedOn=x.url===PRICE_URL?primaryGeneratedOn:null;}}
  const observed=tiles.filter(r=>Number.isFinite(r.change));
- const priceSources=[PRICE_URL,PORTFOLIO_PRICE_URL].map(url=>({url,count:observed.filter(r=>r.priceSourceUrl===url).length,generatedOn:url===PRICE_URL?primaryGeneratedOn:null,label:url===PRICE_URL?'1단계 시장동향 기존 종가':'1단계 공개 포트폴리오 실제거래 종가 (비교구간 분할계수 1)'})).filter(x=>x.count);
+ const priceSources=[PRICE_URL,PORTFOLIO_PRICE_URL].map(url=>({url,count:observed.filter(r=>r.priceSourceUrl===url).length,generatedOn:url===PRICE_URL?primaryGeneratedOn:null,label:url===PRICE_URL?'1단계 시장동향 Yahoo 종가 (분할 반영·배당 제외)':'1단계 공개 포트폴리오 Yahoo 종가 (비교구간 분할계수 1·배당 제외)'})).filter(x=>x.count);
  return {...result,priceCount:observed.length,knownWeight:observed.reduce((s,r)=>s+r.weight,0),priceDate:current,baseline:changes[0].v.baseline,priceSourceUrl:priceSources.length===1?priceSources[0].url:null,priceSources,priceGeneratedOn:priceSources.length===1?priceSources[0].generatedOn:null,priceBasis:'unadjusted_close'};
 }

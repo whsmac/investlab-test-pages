@@ -54,7 +54,7 @@ let period='1m',state={items:adaptPhase1(),trends:null},request=0,privateRequest
 const boardBriefReader=createBoardBriefReader({getClient:()=>existingM2Client(),onChange:()=>render()});
 const watchReader=createWatchlistRead({getClient:()=>existingM2Client(),onChange:()=>{drawWatchReader();refreshWatchStatus();}});
 function watchPriceOptions(){
- return {prices:state.trends?.series||new Map(),stale:state.trends?.stale||new Set(),priceSource:{label:'1단계 시장동향 기존 종가',url:'https://whsmac.github.io/investlab-test-pages/data/market-trends-public-review.json'},portfolioPrices:state.portfolioPrices,period};
+ return {prices:state.trends?.series||new Map(),stale:state.trends?.stale||new Set(),priceSource:{label:'1단계 시장동향 Yahoo 종가 (분할 반영·배당 제외)',url:'https://whsmac.github.io/investlab-test-pages/data/market-trends-public-review.json'},portfolioPrices:state.portfolioPrices,period};
 }
 function drawWatchReader(){
  const root=$('watchlist');if(!root)return;

@@ -3,7 +3,7 @@
 import {validateReportProvenance} from './phase15-report-provenance.mjs';
 import {selectKnownEdition,LATEST_EDITION} from './phase15-edition-selection.mjs';
 import {validDay,periodView} from './phase15-model.mjs';
-import {PORTFOLIO_PRICE_URL,portfolioRowsFor,sameSplitWindow,matchingPortfolioOverlap} from './load-published-portfolio-history.mjs';
+import {PORTFOLIO_PRICE_URL,portfolioRowsFor,matchingPortfolioAdjustedOverlap} from './load-published-portfolio-history.mjs';
 const text=x=>typeof x==='string'&&x.trim().length>0;
 const utc=x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?Z$/.test(x)&&validDay(x.slice(0,10))&&Number.isFinite(Date.parse(x))&&Number(x.slice(11,13))<24&&Number(x.slice(14,16))<60&&Number(x.slice(17,19))<60;
 const safe=x=>{try{const u=new URL(x);return u.protocol==='https:'&&!u.username&&!u.password;}catch{return false;}};
@@ -62,12 +62,11 @@ export function projectWatchlistTickers(tickers,{prices=new Map(),priceSource=nu
   // Don’t concatenate price sources or override a valid current primary comparison.
   if(!v?.change&&valid){
    const alternate=portfolioRowsFor(portfolioPrices,ticker);
-   if(alternate&&matchingPortfolioOverlap(raw,alternate)){
-    let p=periodView({kind:'price',cadence:'일간'},alternate.map(r=>({date:r.date,value:r.close})),period);
-    if(p.change&&!sameSplitWindow(alternate,p.baseline,p.latest.date))p={...p,change:null,baseline:null,status:'기간 중 분할계수 1 기준 아님 · 변화 비교 보류'};
+   if(alternate&&matchingPortfolioAdjustedOverlap(raw,alternate,priceSource?.url)){
+    const p=periodView({kind:'price',cadence:'일간'},alternate.map(r=>({date:r.date,value:r.adjustedClose})),period);
     // A primary quote cannot move back to an older date to gain a longer return.
     if(p.latest&&(!v?.latest||p.change&&p.latest.date===v.latest.date)){
-     v=p;source={label:'1단계 공개 포트폴리오 실제거래 종가 (배당 제외)',url:PORTFOLIO_PRICE_URL};
+     v=p;source={label:'1단계 공개 포트폴리오 Yahoo 종가 (분할 반영·배당 제외)',url:PORTFOLIO_PRICE_URL};
     }
    }
   }
