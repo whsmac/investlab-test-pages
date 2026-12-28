@@ -73,15 +73,19 @@ const annualMatch=(v,r)=>{
 };
 const links=new Map(SEC_SECURITY_PRICE_LINKS.map(x=>[x.securityId,x]));
 const PRICE_URL='https://whsmac.github.io/investlab-test-pages/data/market-trends-public-review.json';
+// DIA N-30D Note 3: fair value is measured on the report date even when
+// NYSE is closed. Last sale/official close and fair-value alternatives
+// are defined in the report; this does NOT identify a different measurement day.
+const DIA_PRIOR_QUOTE_DATE='2026-10-30';
 export function referenceSecPrices(view,trends,period,{now=new Date(),portfolioPrices=null,priceAtFilingDate=false}={}){
  // Historical reference is descriptive hindsight, never a PIT backtest or daily breadth.
  const historical=priceAtFilingDate===true;
  if(view?.status!=='SEC 공시 구성 조회'||!Array.isArray(view.tiles))return view;
  const tiles=view.tiles.map(r=>{
   const idMatch=view.compositionScope==='sec-filing'&&view.weightBasis!=='calculated-nav'&&r.category==='equity'?links.get(r.securityId):null,match=idMatch||annualMatch(view,r);
-  return {...r,ticker:match?.ticker??null,mappingSourceUrl:match?.sourceUrl??null,mappingKind:idMatch?'cusip':match?'issuer-share-class':null,shareClass:match?.shareClass??null,notBefore:match?.notBefore??null,transitionSourceUrl:match?.transitionSourceUrl??null,change:null,priceSourceUrl:null,priceGeneratedOn:null,baselineClose:null,priceClose:null,filingQuote:null};
+  return {...r,ticker:match?.ticker??null,mappingSourceUrl:match?.sourceUrl??null,mappingKind:idMatch?'cusip':match?'issuer-share-class':null,shareClass:match?.shareClass??null,notBefore:match?.notBefore??null,transitionSourceUrl:match?.transitionSourceUrl??null,change:null,priceSourceUrl:null,priceGeneratedOn:null,baselineClose:null,priceClose:null,filingQuote:null,filingPriorQuote:null};
  });
- const mapped=tiles.filter(r=>r.ticker),result={...view,tiles,mappedCount:mapped.length,priceCount:0,knownWeight:0,priceDirections:{up:0,down:0,flat:0,missing:tiles.length},filingQuoteCount:0,filingQuoteWithinCent:0,priceDate:null,baseline:null,priceSourceUrl:null,priceSources:[],priceGeneratedOn:null,priceBasis:null,priceReferenceOnly:true,priceMode:historical?'filing-date':'latest-common'};
+ const mapped=tiles.filter(r=>r.ticker),result={...view,tiles,mappedCount:mapped.length,priceCount:0,knownWeight:0,priceDirections:{up:0,down:0,flat:0,missing:tiles.length},filingQuoteCount:0,filingQuoteWithinCent:0,filingPriorQuoteCount:0,filingPriorQuoteWithinCent:0,priceDate:null,baseline:null,priceSourceUrl:null,priceSources:[],priceGeneratedOn:null,priceBasis:null,priceReferenceOnly:true,priceMode:historical?'filing-date':'latest-common'};
  if(!(now instanceof Date)||!Number.isFinite(now.getTime()))return result;
  const today=now.toISOString().slice(0,10);
  // Exact known filing edition, not a PIT backtest. Annual SPY has an
@@ -99,12 +103,25 @@ export function referenceSecPrices(view,trends,period,{now=new Date(),portfolioP
   for(const tile of mapped){
    if(!annualMatch(view,tile)||!Number.isSafeInteger(tile.shares)||tile.shares<=0||!Number.isSafeInteger(tile.value)||tile.value<=0||tile.notBefore&&view.date<tile.notBefore)continue;
    const rows=trends.series.get(tile.ticker);if(!validPriceRows(rows))continue;
-   const quote=rows.find(r=>r.date===view.date);if(!quote)continue;
-   const valuation=tile.value/tile.shares,difference=valuation-quote.close;
-   tile.filingQuote={date:quote.date,close:quote.close,valuation,difference,withinCent:Math.abs(difference)<=0.01,sourceUrl:PRICE_URL,generatedOn:trends.generatedOn};
+   const quote=rows.find(r=>r.date===view.date);
+   const valuation=tile.value/tile.shares;
+   if(quote){
+    const difference=valuation-quote.close;
+    tile.filingQuote={date:quote.date,close:quote.close,valuation,difference,withinCent:Math.abs(difference)<=0.01,sourceUrl:PRICE_URL,generatedOn:trends.generatedOn};
+   }else if(diaScope(view)){
+    // Only this independently observed original date, no generic fallback,
+    // no date substitution, no same-date check or return-count increment.
+    const earlier=rows.find(r=>r.date===DIA_PRIOR_QUOTE_DATE);
+    if(earlier){
+     const difference=valuation-earlier.close;
+     tile.filingPriorQuote={reportDate:view.date,date:earlier.date,close:earlier.close,valuation,difference,withinCent:Math.abs(difference)<=0.01,sourceUrl:PRICE_URL,generatedOn:trends.generatedOn};
+    }
+   }
   }
   result.filingQuoteCount=tiles.filter(t=>t.filingQuote!==null).length;
   result.filingQuoteWithinCent=tiles.filter(t=>t.filingQuote?.withinCent).length;
+  result.filingPriorQuoteCount=tiles.filter(t=>t.filingPriorQuote!==null).length;
+  result.filingPriorQuoteWithinCent=tiles.filter(t=>t.filingPriorQuote?.withinCent).length;
  }
  const primary=mapped.map(r=>({ticker:r.ticker,notBefore:r.notBefore,rows:primaryOk?trends.series.get(r.ticker):null})).filter(({ticker,rows})=>primaryOk&&(historical||!trends.stale.has(ticker))&&good(rows));
  const extra=(historical?[]:mapped).filter(r=>['PLTR','TSLA'].includes(r.ticker)).map(r=>({ticker:r.ticker,notBefore:r.notBefore,rows:portfolioRowsFor(portfolioPrices,r.ticker)})).filter(x=>{

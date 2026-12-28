@@ -101,3 +101,17 @@ test('B124 date-specific comparison renders only verified prices without duplica
   assert.equal(flat(empty).filter(n=>n.tag==='li').length,0);
  }finally{globalThis.document=old;}
 });
+
+test('DIA report valuation method and preceding observation label make date and accounting distinction explicit',async()=>{
+ const {referenceSecPrices}=await import('../src/market/phase15-sec-price-reference.mjs');
+ class Node{constructor(tag){this.tag=tag;this.children=[];this.attrs={};this.textContent='';}append(...n){this.children.push(...n);}replaceChildren(...n){this.children=n;}setAttribute(k,v){this.attrs[k]=String(v);}}
+ const old=globalThis.document;globalThis.document={createElement:t=>new Node(t),createElementNS:(_,t)=>new Node(t)};
+ try{
+  const v=referenceSecPrices(secFilingView('DIA',{now}),{source:'Yahoo Finance',generatedOn:'2026-12-26',stale:new Set(),series:new Map([['AAPL',[{date:'2026-10-30',close:300}]]])},'1d',{now});
+  const r=new Node('div'),flat=n=>[n,...n.children.flatMap(flat)];renderSecFiling(r,v);const all=flat(r);
+  assert.ok(all.some(n=>n.textContent.includes('공정가치 평가')));
+  assert.ok(all.some(n=>n.textContent.includes('별도 날짜 2026-10-30 기존 종가 참고 1/30')));
+  assert.ok(all.some(n=>n.textContent.includes('공시일 동일 날짜 종가 대조 0/30')));
+  assert.ok(all.some(n=>n.textContent.includes('공시 평가일 2026-10-31 기준일과 다름')));
+ }finally{globalThis.document=old;}
+});

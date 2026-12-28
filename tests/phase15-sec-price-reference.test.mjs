@@ -154,3 +154,17 @@ test('B124 current filing historical prices on exact reporting date are independ
  const d=secFilingView('DIA',{now});
  assert.equal(referenceSecPrices(d,p,'1d',{now,priceAtFilingDate:true}).priceCount,0);
 });
+
+test('B126 DIA exact separate 10/30 observed close is only a fair-value reference, never report-day or return coverage',()=>{
+ const f=secFilingView('DIA',{now}),a=f.tiles.find(t=>t.line===68);
+ const p=prices({generatedOn:'2026-12-26'});
+ p.series.set('AAPL',[{date:'2026-10-29',close:1},{date:'2026-10-30',close:a.value/a.shares+0.001}]);
+ const v=referenceSecPrices(f,p,'1d',{now}),t=v.tiles.find(t=>t.ticker==='AAPL');
+ assert.equal(v.filingQuoteCount,0);assert.equal(v.filingPriorQuoteCount,1);assert.equal(v.filingPriorQuoteWithinCent,1);
+ assert.equal(t.filingPriorQuote.date,'2026-10-30');assert.equal(t.filingPriorQuote.reportDate,'2026-10-31');
+ assert.equal(t.filingQuote,null);assert.equal(v.priceCount,0);assert.equal(v.breadth,null);assert.equal(v.priceDate,null);assert.equal(v.acceptedAt,null);
+ assert.equal(referenceSecPrices(f,p,'1d',{now,priceAtFilingDate:true}).filingPriorQuoteCount,0);
+ assert.equal(referenceSecPrices({...f,version:'other'},p,'1d',{now}).filingPriorQuoteCount,0);
+ assert.equal(referenceSecPrices(f,{...p,generatedOn:'2026-12-29'},'1d',{now}).filingPriorQuoteCount,0);
+ p.series.set('AAPL',[{date:'2026-10-29',close:1}]);assert.equal(referenceSecPrices(f,p,'1d',{now}).filingPriorQuoteCount,0);
+});

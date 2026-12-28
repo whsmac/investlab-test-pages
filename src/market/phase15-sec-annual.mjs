@@ -39,7 +39,7 @@ export function diaAnnualView({filing=SEC_DIA_ANNUAL_REPORT,now=new Date()}={}){
  if(!(now instanceof Date)||!Number.isFinite(now.getTime())||now.toISOString().slice(0,10)<SEC_NPORT_CHECKED_ON)return hold('공시 자료 실제 확인일 이전 조회 불가');
  let f;try{f=validateDiaAnnual(filing);}catch{return hold('DIA 공시판 검증 실패');}
  const tiles=f.rows.map(r=>({...r,category:'equity',securityId:null,ticker:null,weight:r.value/f.netAssets*100,filingValuationPerShare:r.value/r.shares,change:null})),weight=f.totalInvestments/f.netAssets*100;
- return {status:'SEC 공시 구성 조회',compositionScope:'sec-filing',source:'SEC EDGAR Form N-30D',sourceUrl:f.sourceUrl,indexUrl:null,version:f.accession,date:f.date,acceptedAt:null,checkedOn:SEC_NPORT_CHECKED_ON,collectionAt:null,priceDate:null,baseline:null,tiles,other:[],weight,total:weight,unallocated:100-weight,recordCount:f.recordCount,history:[],breadth:null,pointInTimeEligible:false,weightBasis:'calculated-nav',detail:'공시 당시 구성; SEC 접수시각·CUSIP/ISIN 원표 미확인, 현재 일별 구성 아님'};
+ return {status:'SEC 공시 구성 조회',compositionScope:'sec-filing',source:'SEC EDGAR Form N-30D',sourceUrl:f.sourceUrl,indexUrl:null,version:f.accession,date:f.date,acceptedAt:null,checkedOn:SEC_NPORT_CHECKED_ON,collectionAt:null,priceDate:null,baseline:null,tiles,other:[],weight,total:weight,unallocated:100-weight,recordCount:f.recordCount,history:[],breadth:null,pointInTimeEligible:false,weightBasis:'calculated-nav',filingValuationMethod:'DIA 공시 Note 3: 거래소가 닫힌 보고일에도 공정가치 평가. 시장 최종 체결가 또는 공식 종가를 기본으로 하나 다른 공정가치 평가 가능; 실제 평가일과 인접 거래일을 동일시하지 않음.',detail:'공시 당시 구성; SEC 접수시각·CUSIP/ISIN 원표 미확인, 현재 일별 구성 아님'};
 }
 export function secFilingView(id,options){
  if(id==='SPY')return spyAnnualView(options);

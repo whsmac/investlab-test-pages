@@ -84,6 +84,10 @@ export function renderSecFiling(root,data){
  if(data.weightBasis==='calculated-nav'){
   root.append(el('p','muted','공시 주당 평가액 = 공시 USD 평가액 ÷ 보유수량, 거래 종가 아님. 공시 기준일과 같은 날짜의 기존 Yahoo 종가만 별도 대조하며 1센트 이내 차이는 근사 일치로 표시합니다.'));
   root.append(el('p','muted','공시일 동일 날짜 종가 대조 '+(data.filingQuoteCount||0)+'/'+data.tiles.length+' · 1센트 이내 '+(data.filingQuoteWithinCent||0)+' · 1센트 초과 '+((data.filingQuoteCount||0)-(data.filingQuoteWithinCent||0))+' (날짜·가격기준의 동일성 확정 아님)'));
+  if(data.filingValuationMethod){
+   root.append(el('p','muted',data.filingValuationMethod),link('공시 평가방법 Note 3 원문',data.sourceUrl));
+   root.append(el('p','muted','별도 날짜 2026-10-30 기존 종가 참고 '+(data.filingPriorQuoteCount||0)+'/'+data.tiles.length+' · 1센트 이내 '+(data.filingPriorQuoteWithinCent||0)+' (공시일 2026-10-31 종가 아님 · 등락 또는 동일일 검증으로 집계하지 않음)'));
+  }
  }
  // Only a valid 100% NAV area with the actual equity weights and an explicit net residual.
  if(data.unallocated!==null){
@@ -104,6 +108,7 @@ export function renderSecFiling(root,data){
   if(t.ticker&&t.mappingSourceUrl)li.append(el('span','',' · '+t.ticker+' '),link(t.mappingKind==='issuer-share-class'?'공시 상장 주식 종류 근거':'증권 식별 근거',t.mappingSourceUrl));
   if(Number.isFinite(t.filingValuationPerShare))li.append(el('span','',' · 공시 '+data.date+' 보유 '+num(t.shares)+'주 / 평가액 USD '+num(t.value)+' / 주당 평가액 USD '+num(t.filingValuationPerShare)));
   if(t.filingQuote){const q=t.filingQuote;li.append(el('span','',' · 공시일 '+q.date+' Yahoo 종가 USD '+num(q.close)+' · '+(q.withinCent?'1센트 이내 차이':'1센트 초과 차이')+' · 게시 생성일 '+q.generatedOn+' '),link('공시일 종가 원천',q.sourceUrl));}
+  if(t.filingPriorQuote){const q=t.filingPriorQuote;li.append(el('span','',' · 별도 날짜 '+q.date+' Yahoo 종가 USD '+num(q.close)+' · 공시 평가일 '+q.reportDate+' 기준일과 다름 · '+(q.withinCent?'1센트 이내 차이':'1센트 초과 차이')+' · 게시 생성일 '+q.generatedOn+' '),link('별도 날짜 종가 원천',q.sourceUrl));}
   if(Number.isFinite(t.baselineClose)&&Number.isFinite(t.priceClose))li.append(el('span','',' · '+data.baseline+' USD '+num(t.baselineClose)+' → '+data.priceDate+' USD '+num(t.priceClose)));
   if(t.priceSourceUrl)li.append(el('span','',' · '),link('참고 종가 원천',t.priceSourceUrl));
   if(t.transitionSourceUrl)li.append(el('span','',' · '+t.notBefore+' 이후 기준가격만 비교 '),link('법인 변경 근거',t.transitionSourceUrl));list.append(li);
