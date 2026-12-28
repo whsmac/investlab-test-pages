@@ -35,3 +35,33 @@ test('B171 raw GIW rows are compared only against exact same report coordinate, 
  result=compareLocalHistory([{...base,source:'Nasdaq, Inc. via FRED'}],[c]);assert.equal(result.groups[0].counts.basisGap,1);
  result=compareLocalHistory([{...base,values:[100.12]}],[c]);assert.equal(result.groups[0].counts.different,1);assert.equal(result.merged,false);
 });
+
+import {verifyGiwNextOverlap,giwLatestCandidateDay} from '../src/market/phase15-giw-local-history.mjs';
+import {inspectGiwZip,readGiwNextSheet} from '../src/market/phase15-giw-next-zip.mjs';
+const syntheticBase=()=>Array.from({length:45},(_,i)=>({date:new Date(Date.UTC(2026,9,1+i)).toISOString().slice(0,10),value:100+i/17})).filter(x=>![0,6].includes(new Date(x.date).getUTCDay()));
+test('B180 candidate requires full raw overlap including last old date, 20 common days and newer observations',()=>{
+ const base=syntheticBase(),extension={date:'2026-11-16',value:110},next=[...base.slice(-20),extension];
+ assert.equal(verifyGiwNextOverlap(base,next).common,20);assert.equal(verifyGiwNextOverlap(base,next).newRows,1);
+ for(const bad of [[...base.slice(-19),extension],base,[...next.slice(1),extension],
+  next.filter((_,i)=>i!==4),next.map((x,i)=>i===3?{...x,value:x.value+0.000001}:x),
+  [...next.slice(0,-2),extension],next.map((x,i)=>i===4?{...x,date:'2026-10-09'}:x)])assert.throws(()=>verifyGiwNextOverlap(base,bad));
+});
+test('B180 candidate date boundary is New York time rather than KST or browser timezone',()=>{
+ assert.equal(giwLatestCandidateDay(new Date('2026-12-28T20:59:59Z')),'2026-12-27');
+ assert.equal(giwLatestCandidateDay(new Date('2026-12-28T21:00:00Z')),'2026-12-28');
+ assert.equal(giwLatestCandidateDay(new Date('2026-07-06T19:59:59Z')),'2026-07-05');
+ assert.equal(giwLatestCandidateDay(new Date('2026-07-06T20:00:00Z')),'2026-07-06');
+});
+test('B180 bounded parser rejects arbitrary zip and oversize before reading',async()=>{
+ for(const bytes of [new ArrayBuffer(22),new ArrayBuffer(524289),new ArrayBuffer(10)])assert.throws(()=>inspectGiwZip(bytes));
+ await assert.rejects(readGiwNextSheet({size:524289,arrayBuffer:()=>{assert.fail('oversize');}}));
+ const reader=createGiwLocalReader('nasdaq');await reader.openNext({size:2,arrayBuffer:()=>{assert.fail('no exact base');}});assert.equal(reader.view('3y').status,'idle');assert.deepEqual(reader.nativeHistory(),[]);
+});
+test('B180 separate candidate UI does not promote source, preserves base and separate release',()=>{
+ const old=globalThis.document;globalThis.document={createElement:t=>new Node(t),createElementNS:(_,t)=>new Node(t)};
+ try{
+  const rows=parseGiwHistorySheet(fixture(),'nasdaq',day),view=periodView(byId.get('nasdaq'),rows,'1d');
+  const root=renderGiwLocalHistory('nasdaq',{view:()=>({status:'ready',message:'base',summary:{periods:1},readAt:'base',view,newer:{status:'ready',message:'원천 미대조',overlap:{common:20,first:'2026-11-01',last:'2026-12-23',newRows:1},view,readAt:'candidate'}})},'1d');
+  assert.match(root.textContent,/신규 1행/);assert.match(root.textContent,/원천 미대조/);assert.match(root.textContent,/새 판본만 해제/);assert.equal(descendants(root).filter(n=>n.tag==='input').length,2);assert.equal(descendants(root).filter(n=>n.tag==='svg').length,2);
+ }finally{globalThis.document=old;}
+});

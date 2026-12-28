@@ -2,6 +2,7 @@
 // third-party ZIP runtime, arbitrary XLSX parser, persistence or quote replacement.
 import {byId,PERIODS} from './phase15-registry.mjs';
 import {validDay,periodView} from './phase15-model.mjs';
+import {readGiwNextSheet} from './phase15-giw-next-zip.mjs';
 import {historyChunk} from './phase15-local-history-compare.mjs';
 const receipt=(id,symbol,sha,bytes,at,compressed,expanded,sheetSha)=>Object.freeze({id,symbol,sha,bytes,retrievedAt:at,count:759,first:'2023-12-15',last:'2026-12-24',
  sourceUrl:'https://indexes.nasdaqomx.com/Index/History/'+symbol,downloadUrl:'https://indexes.nasdaqomx.com/Index/ExportHistory/'+symbol+'?startDate=2023-12-15T00:00:00.000&endDate=2026-12-24T00:00:00.000&timeOfDay=EOD',
@@ -47,17 +48,50 @@ export async function readGiwWorkbook(file,id,asOf){
  const rows=parseGiwHistorySheet(new TextDecoder('utf-8',{fatal:true}).decode(xmlBytes),id,asOf);
  check(rows.length===r.count&&rows[0].date===r.first&&rows.at(-1).date===r.last);return rows;
 }
+// No same-day value before 16:00 ET even if a downloaded file is labelled EOD.
+// After that time the selected new edition still has no verified publication timestamp.
+export function giwLatestCandidateDay(now){
+ const fields=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',hourCycle:'h23'}).formatToParts(now).map(x=>[x.type,x.value]));
+ const day=fields.year+'-'+fields.month+'-'+fields.day;
+ return Number(fields.hour)>=16?day:new Date(Date.parse(day+'T00:00:00Z')-msDay).toISOString().slice(0,10);
+}
+export function verifyGiwNextOverlap(base,next){
+ check(Array.isArray(base)&&Array.isArray(next)&&base.length>=20&&next.length>=21);
+ const last=base.at(-1).date,first=base[0].date;
+ check(next.at(-1).date>last&&next[0].date<=last);
+ const start=next[0].date>first?next[0].date:first;
+ const a=base.filter(r=>r.date>=start),b=next.filter(r=>r.date>=start&&r.date<=last);
+ // No partial intersections, rounding, guessed trading days, or replacement on disagreement.
+ check(a.length>=20&&a.length===b.length&&a.every((r,i)=>r.date===b[i].date&&r.value===b[i].value));
+ return {common:a.length,first:start,last,newRows:next.filter(r=>r.date>last).length};
+}
 export function createGiwLocalReader(id,{onChange=()=>{},now=()=>new Date()}={}){
- const r=GIW_RECEIPTS[id];check(r);let gen=0,state={status:'idle',message:'GIW 개인 EOD 원본 미선택',readAt:null,rows:null};
+ const r=GIW_RECEIPTS[id];check(r);let gen=0,nextGen=0,state={status:'idle',message:'GIW 개인 EOD 원본 미선택',readAt:null,rows:null};
+ const emptyNext=()=>({status:'idle',message:'새 판본 미선택',readAt:null,rows:null,overlap:null});
+ let next=emptyNext();
  const publish=s=>{state=s;onChange();};
- const clear=()=>{gen++;if(state.status!=='idle')publish({status:'idle',message:'GIW 개인 원본 해제',readAt:null,rows:null});};
- async function open(file){const g=++gen;publish({status:'loading',message:'GIW 개인 원본 확인 중…',readAt:null,rows:null});
+ const publishNext=s=>{next=s;onChange();};
+ const clearNext=()=>{nextGen++;if(next.status!=='idle')publishNext(emptyNext());};
+ const clear=()=>{gen++;nextGen++;next=emptyNext();if(state.status!=='idle')publish({status:'idle',message:'GIW 개인 원본 해제',readAt:null,rows:null});};
+ async function open(file){const g=++gen;nextGen++;next=emptyNext();publish({status:'loading',message:'GIW 개인 원본 확인 중…',readAt:null,rows:null});
   try{const at=now(),day=new Date(at.getTime()+9*3600000).toISOString().slice(0,10);const rows=await readGiwWorkbook(file,id,day);
    if(g===gen)publish({status:'ready',message:'B171 장마감 원본의 SHA·종목·기간 일치 · 다른 출처와 병합하지 않음',readAt:at.toISOString(),rows});
   }catch{if(g===gen)publish({status:'error',message:'확인된 GIW 원본 판본/종목 또는 브라우저 압축 해제 확인 실패 · 표시하지 않음',readAt:null,rows:null});}
  }
- return {open,clear,nativeHistory(){return state.status==='ready'?[historyChunk('giw-'+id+'-b171','exact-receipt',state.rows)]:[];},
+ async function openNext(file){
+  if(state.status!=='ready')return;
+  const g=++nextGen,base=state.rows,at=now();
+  publishNext({...emptyNext(),status:'loading',message:'새 개인 판본 형식·기존 원본 겹침 확인 중…'});
+  try{
+   const rows=parseGiwHistorySheet(await readGiwNextSheet(file),id,giwLatestCandidateDay(at));
+   const overlap=verifyGiwNextOverlap(base,rows);
+   // Only a separate candidate display: verified base is never overwritten.
+   if(g===nextGen)publishNext({status:'ready',message:'구판 공통일 일치 · 신규 구간 출처·장마감 공표·거래일 미대조 (선택 파일 참고)',readAt:at.toISOString(),rows:rows.map(x=>({...x,source:r.symbol+' 선택 파일 (공식 신규 판본 미대조)',sourceUrl:''})),overlap});
+  }catch{if(g===nextGen)publishNext({...emptyNext(),status:'error',message:'새 판본 형식·기존 원본 공통일/정밀도·신규 기간 확인 실패 · 기존 원본 유지'});}
+ }
+ return {open,clear,openNext,clearNext,nativeHistory(){return state.status==='ready'?[historyChunk('giw-'+id+'-b171','exact-receipt',state.rows)]:[];},
   view(period){if(state.status!=='ready')return {...state,summary:null,view:null};const def=byId.get(id),v=periodView(def,state.rows,period);
-   return {status:state.status,message:state.message,readAt:state.readAt,summary:{count:r.count,first:r.first,last:r.last,periods:PERIODS.filter(p=>!!periodView(def,state.rows,p.id).change).length},view:v};},
+   const newer={status:next.status,message:next.message,readAt:next.readAt,overlap:next.overlap,view:next.status==='ready'?periodView(def,next.rows,period):null};
+   return {status:state.status,message:state.message,readAt:state.readAt,summary:{count:r.count,first:r.first,last:r.last,periods:PERIODS.filter(p=>!!periodView(def,state.rows,p.id).change).length},view:v,newer};},
   summary:()=>state.status==='ready'?'GIW 공식 EOD 개인 원본 '+r.count+'거래일 · '+r.last+' 종료 · 정기 수집 아님 · 장치 읽기 '+state.readAt:null};
 }
