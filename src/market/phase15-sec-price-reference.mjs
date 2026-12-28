@@ -1,6 +1,7 @@
 // Exact NPORT security identifiers and filing-specific annual-report equity rows.
 // No general name matching; no new Yahoo collection. Reuse the validated Phase 1 market trends reader.
 import {periodView,validDay} from './phase15-model.mjs';
+import {NPORT_SHARE_FACTS} from './phase15-sec-nport-shares.mjs';
 import {SEC_NPORT_FILINGS} from './phase15-sec-nport-data.mjs';
 import {PORTFOLIO_PRICE_URL,portfolioRowsFor,sameSplitWindow,matchingPortfolioOverlap} from './load-published-portfolio-history.mjs';
 const sec='https://www.sec.gov/Archives/edgar/data/';
@@ -72,6 +73,14 @@ const annualMatch=(v,r)=>{
  return x&&x.name===r.name&&x.shares===r.shares&&x.value===r.value?x:null;
 };
 const links=new Map(SEC_SECURITY_PRICE_LINKS.map(x=>[x.securityId,x]));
+// Only exact, already-verified original C.2 share-count rows. No names,
+// inferred quantities, other CUSIPs, filings, currency or derivatives.
+const exactNportEdition=view=>view.source==='SEC EDGAR Form NPORT-P'&&view.compositionScope==='sec-filing'&&view.weightBasis!=='calculated-nav'&&view.pointInTimeEligible===false&&SEC_NPORT_FILINGS.find(f=>f.date===view.date&&f.accession===view.version&&f.sourceUrl===view.sourceUrl&&f.acceptedAt===view.acceptedAt);
+const nportShareFact=(edition,r)=>{
+ if(!edition||r.category!=='equity')return null;
+ const original=edition.rows.find(x=>x.line===r.line&&x.securityId===r.securityId&&x.category==='equity'&&x.value===r.value&&x.weight===r.weight&&x.name===r.name);
+ return original?NPORT_SHARE_FACTS.find(x=>x.accession===edition.accession&&x.line===r.line&&x.securityId===r.securityId&&x.value===r.value)??null:null;
+};
 const PRICE_URL='https://whsmac.github.io/investlab-test-pages/data/market-trends-public-review.json';
 // DIA N-30D Note 3: fair value is measured on the report date even when
 // NYSE is closed. Last sale/official close and fair-value alternatives
@@ -81,32 +90,34 @@ export function referenceSecPrices(view,trends,period,{now=new Date(),portfolioP
  // Historical reference is descriptive hindsight, never a PIT backtest or daily breadth.
  const historical=priceAtFilingDate===true;
  if(view?.status!=='SEC 공시 구성 조회'||!Array.isArray(view.tiles))return view;
+ const nportEdition=exactNportEdition(view);
  const tiles=view.tiles.map(r=>{
   const idMatch=view.compositionScope==='sec-filing'&&view.weightBasis!=='calculated-nav'&&r.category==='equity'?links.get(r.securityId):null,match=idMatch||annualMatch(view,r);
-  return {...r,ticker:match?.ticker??null,mappingSourceUrl:match?.sourceUrl??null,mappingKind:idMatch?'cusip':match?'issuer-share-class':null,shareClass:match?.shareClass??null,notBefore:match?.notBefore??null,transitionSourceUrl:match?.transitionSourceUrl??null,change:null,priceSourceUrl:null,priceGeneratedOn:null,baselineClose:null,priceClose:null,filingQuote:null,filingPriorQuote:null};
+  const share=nportShareFact(nportEdition,r);
+  const valuation=view.source==='SEC EDGAR Form NPORT-P'?{shares:share?.shares??null,filingValuationPerShare:share?r.value/share.shares:null}:{};
+  return {...r,...valuation,ticker:match?.ticker??null,mappingSourceUrl:match?.sourceUrl??null,mappingKind:idMatch?'cusip':match?'issuer-share-class':null,shareClass:match?.shareClass??null,notBefore:match?.notBefore??null,transitionSourceUrl:match?.transitionSourceUrl??null,change:null,priceSourceUrl:null,priceGeneratedOn:null,baselineClose:null,priceClose:null,filingQuote:null,filingPriorQuote:null};
  });
- const mapped=tiles.filter(r=>r.ticker),result={...view,tiles,mappedCount:mapped.length,priceCount:0,knownWeight:0,priceDirections:{up:0,down:0,flat:0,missing:tiles.length},filingQuoteCount:0,filingQuoteWithinCent:0,filingPriorQuoteCount:0,filingPriorQuoteWithinCent:0,priceDate:null,baseline:null,priceSourceUrl:null,priceSources:[],priceGeneratedOn:null,priceBasis:null,priceReferenceOnly:true,priceMode:historical?'filing-date':'latest-common'};
+ const mapped=tiles.filter(r=>r.ticker),result={...view,tiles,mappedCount:mapped.length,priceCount:0,knownWeight:0,priceDirections:{up:0,down:0,flat:0,missing:tiles.length},filingValuationCount:tiles.filter(t=>Number.isFinite(t.filingValuationPerShare)&&t.category==='equity').length,filingQuoteCount:0,filingQuoteWithinCent:0,filingPriorQuoteCount:0,filingPriorQuoteWithinCent:0,priceDate:null,baseline:null,priceSourceUrl:null,priceSources:[],priceGeneratedOn:null,priceBasis:null,priceReferenceOnly:true,priceMode:historical?'filing-date':'latest-common'};
  if(!(now instanceof Date)||!Number.isFinite(now.getTime()))return result;
  const today=now.toISOString().slice(0,10);
  // Exact known filing edition, not a PIT backtest. Annual SPY has an
  // exact acceptance record and observed date; DIA has neither matching daily
  // observation nor verified acceptance clock, so it remains unavailable.
- const nportEdition=view.source==='SEC EDGAR Form NPORT-P'&&SEC_NPORT_FILINGS.some(f=>f.date===view.date&&f.accession===view.version&&f.sourceUrl===view.sourceUrl&&f.acceptedAt===view.acceptedAt);
  const spyEdition=view.source==='SEC EDGAR Form N-30D'&&annualScope(view)&&view.acceptedAt==='2026-11-27T20:59:48Z';
  if(historical&&(!(nportEdition||spyEdition)||view.pointInTimeEligible!==false||!validDay(view.date)||view.date>today||Date.parse(view.acceptedAt)>now.getTime()||!validDay(trends?.generatedOn)||trends.generatedOn<view.date||trends.generatedOn>today))return result;
  const validPriceRows=rows=>Array.isArray(rows)&&rows.length>=1&&rows.every((r,i)=>validDay(r.date)&&r.date<=today&&Number.isFinite(r.close)&&r.close>0&&(!i||r.date>rows[i-1].date));
  const good=rows=>validPriceRows(rows)&&rows.length>=2;
  const primaryOk=trends?.source==='Yahoo Finance'&&trends.series instanceof Map&&trends.stale instanceof Set;
  // Independent arithmetic cross-check, not a source substitution or a price-series point.
- // Exact annual reporting date only; do not backfill a weekend from Friday.
- if(!historical&&primaryOk&&(annualScope(view)||diaScope(view))&&validDay(trends.generatedOn)&&trends.generatedOn>=view.date&&trends.generatedOn<=today){
+ // Exact reporting date only; DIA separately labels its earlier date.
+ if(primaryOk&&((!historical&&(annualScope(view)||diaScope(view)))||nportEdition&&Date.parse(view.acceptedAt)<=now.getTime())&&validDay(trends.generatedOn)&&trends.generatedOn>=view.date&&trends.generatedOn<=today){
   for(const tile of mapped){
-   if(!annualMatch(view,tile)||!Number.isSafeInteger(tile.shares)||tile.shares<=0||!Number.isSafeInteger(tile.value)||tile.value<=0||tile.notBefore&&view.date<tile.notBefore)continue;
+   if(!(annualMatch(view,tile)||nportShareFact(nportEdition,tile))||!Number.isSafeInteger(tile.shares)||tile.shares<=0||!Number.isFinite(tile.value)||tile.value<=0||tile.notBefore&&view.date<tile.notBefore)continue;
    const rows=trends.series.get(tile.ticker);
    // A missing primary ticker is eligible for the separately validated,
-   // exact-date PLTR portfolio quote only on the verified SPY edition.
+   // exact-date PLTR portfolio quote only on the verified SPY/QQQ edition.
    // Never use it to conceal a malformed or conflicting primary series.
-   const supplementary=spyEdition&&tile.ticker==='PLTR'&&!trends.series.has(tile.ticker)?portfolioRowsFor(portfolioPrices,tile.ticker):null;
+   const supplementary=(spyEdition||nportEdition&&nportEdition.etf==='QQQ')&&tile.ticker==='PLTR'&&!trends.series.has(tile.ticker)?portfolioRowsFor(portfolioPrices,tile.ticker):null;
    const fromPortfolio=validPriceRows(supplementary);
    if(!validPriceRows(rows)&&!fromPortfolio)continue;
    const quote=(fromPortfolio?supplementary:rows).find(r=>r.date===view.date&&(!fromPortfolio||r.splitFactor===1));

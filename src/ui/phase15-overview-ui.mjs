@@ -81,7 +81,8 @@ export function renderSecFiling(root,data){
   if(data.priceDirections){const d=data.priceDirections;root.append(el('p','muted','확인된 종목만: 상승 '+d.up+' · 하락 '+d.down+' · 보합 '+d.flat+' · 가격 미확인 '+d.missing+' (전체 상승 비율 아님)'));}
   for(const s of data.priceSources||[])root.append(el('p','muted',s.count+'종목 · 게시판 생성일 '+(s.generatedOn||'미확인')),link(s.label,s.url));
  }
- if(data.weightBasis==='calculated-nav'){
+ if(data.weightBasis==='calculated-nav'||data.filingValuationCount>0){
+  if(data.weightBasis!=='calculated-nav')root.append(el('p','muted','공시 실제 보유수량 확인 '+data.filingValuationCount+'/'+data.tiles.length+' (나머지 미확인)'));
   root.append(el('p','muted','공시 주당 평가액 = 공시 USD 평가액 ÷ 보유수량, 거래 종가 아님. 공시 기준일과 같은 날짜의 기존 Yahoo 종가만 별도 대조하며 1센트 이내 차이는 근사 일치로 표시합니다.'));
   root.append(el('p','muted','공시일 동일 날짜 종가 대조 '+(data.filingQuoteCount||0)+'/'+data.tiles.length+' · 1센트 이내 '+(data.filingQuoteWithinCent||0)+' · 1센트 초과 '+((data.filingQuoteCount||0)-(data.filingQuoteWithinCent||0))+' (날짜·가격기준의 동일성 확정 아님)'));
   if(data.filingValuationMethod){
