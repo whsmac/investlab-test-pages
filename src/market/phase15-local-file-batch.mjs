@@ -20,6 +20,7 @@ const names={
  sox_pe:['SOX_forward_PE_public_reports_20261229.json'],
  hbm_sku:['HBM3E_SEMIX_SKU_display_audit_20261229.json'],
  ssd_postquarter:['TrendForce_enterprise_SSD_postquarter_20261229.json'],
+ gpu_public:['H100_PCIe_retail_and_executed_public_reports_20261229.json'],
  hy_boundary:['ICE_HY_OAS_boundary_public_reports_20261229.json'],
  cta_prior:['Goldman_CTA_US_weekly_prior_reports_20261229.json']
 };
