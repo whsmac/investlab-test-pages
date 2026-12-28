@@ -140,3 +140,38 @@ test('four issuer holdings candidates are separate from seventeen indicator coll
  assert.match(markdownPlan(p),/ETF 원천 후보 검토 2026-12-27/);
  assert.equal(p.realEnvironmentVerificationHold,59);assert.equal(p.officialCollectionHold,17);
 });
+
+const d08=JSON.parse(readFileSync(new URL('../docs/phase15-d08-evidence-20261228.json',import.meta.url),'utf8'));
+test('B101 actual evidence transcription exposes 59 exact partial-evidence rows while all 354 acceptance fields stay blank',()=>{
+ const p=reviewPlan(ledger,{d08Evidence:d08});
+ assert.equal(p.total,59);assert.equal(p.comparisonFields,354);assert.equal(p.officialCollectionHold,17);
+ assert.deepEqual(p.d08ObservedSummary,{total:59,criteria:6,slots:354,slotsWithEvidence:213,bothPresence:57,investlabPresence:59,dateLabels:{match:32,different:14,notComparable:1},numberDisplay:{match:9,different:3,notComparable:2,notChecked:33},longCharts:{present:32,absent:15},ownerIndicators:{partial:19,nonpartial:23,public:5},finalParityAccepted:0,slotsWithoutEvidence:141});
+ const observed=id=>p.items.find(x=>x.id===id).d08Observed;
+ assert.equal(observed('cdx_ig').checks.history_reference.code,'investlab-segmented-cdx-long-chart');
+ assert.equal(observed('cdx_hy').numericDisplay.code,'display-different');
+ assert.equal(observed('fed_target_range').checks.storage.code,'owner-nonpartial-restore');
+ assert.equal(observed('fed_target_range').dateLabel.code,'different');
+ assert.equal(observed('watchlist').checks.storage.code,'watchlist-reversible-save-restore');
+ assert.equal(observed('contracts_table').checks.value_source.code,'contract-quarter-labels-price-cells-missing');
+ assert.equal(observed('heatmap_qqq').checks.history_reference.code,'tracker-tabs-present-composition-unchecked');
+ assert.equal(observed('update_status').checks.presence.code,'investlab-present-tracker-unconfirmed');
+ assert.equal(observed('nasdaq100_growth_margin').dateLabel.code,'not-comparable');
+ assert.ok(p.items.every(x=>x.d08Observed.status==='부분 실증 근거 · 수용 미판정'&&x.sideBySide.review==='미실시'&&x.checks.every(c=>c.review==='실대조 미실시'&&c.trackerEvidence===null&&c.investlabEvidence===null)));
+ assert.match(markdownPlan(p),/부분 근거 포함 213칸, 근거 없음 141칸 · 완전 수용 0\/59/);
+ assert.match(markdownPlan(p),/원본 가격 숫자 11셀 미연결/);
+ assert.match(markdownPlan(p),/수용 점수나 354칸 실대조 완료 수가 아니다/);
+});
+test('B101 immutable transcription rejects omitted/foreign IDs, injected data, count-preserving coordinate swaps and acceptance claims',()=>{
+ for(const mutate of [
+  e=>e.items.pop(),
+  e=>e.items[0].id=e.items[1].id,
+  e=>e.items[0].id='gold',
+  e=>e.items[0].rawValue='123',
+  e=>e.items[0].storage='owner-verified-rls',
+  e=>e.items.find(x=>x.id==='cdx_ig').history_reference='investlab-long-chart-present',
+  e=>{const a=e.items.find(x=>x.id==='sp500'),b=e.items.find(x=>x.id==='btc');[a.numericDisplay,b.numericDisplay]=[b.numericDisplay,a.numericDisplay];},
+  e=>e.finalParityAccepted=59,
+  e=>e.transcriptionOnly=false,
+  e=>e.testedSha='0'.repeat(40)
+ ]){const data=structuredClone(d08);mutate(data);assert.throws(()=>reviewPlan(ledger,{d08Evidence:data}),/D08 실제 기록 전사 계약 불일치/);}
+});
