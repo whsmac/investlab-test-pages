@@ -55,6 +55,13 @@ test('whole 1.5 module initial/refresh/period interactions, exact read-only fixt
   assert.equal(calls.length,0);assert.equal(descendants(root).filter(n=>n.dataset.indicatorId).length,48);
   assert.equal(descendants(root).filter(n=>n.dataset.sectionId).length,11);
   assert.equal(document.getElementById('phase15Updates').children.length,60);
+  for(const n of descendants(root).filter(n=>n.dataset.indicatorId)){
+   assert.match(n.textContent,/지표 해석/);
+   assert.match(document.getElementById('phase15-update-'+n.dataset.indicatorId).textContent,/갱신 확인.*일일 점검/);
+  }
+  for(const n of descendants(root).filter(n=>n.dataset.sectionId))assert.match(document.getElementById('phase15-update-'+n.dataset.sectionId).textContent,/갱신 확인/);
+  assert.match(document.getElementById('phase15-update-update_status').textContent,/갱신 확인/);
+
   assert.equal(PENDING_OFFICIAL_IDS.filter(id=>card(id).textContent.includes('추가 수집 보류')).length,17);
   const holdDetails=id=>by(card(id),n=>n.dataset.detailKey==='hold-source');
   assert.equal(PENDING_OFFICIAL_IDS.filter(id=>holdDetails(id)).length,17);
@@ -71,7 +78,7 @@ test('whole 1.5 module initial/refresh/period interactions, exact read-only fixt
   listeners.pageshow();
   for(let i=0;i<25&&!card('sp500').textContent.includes('정상');i++)await new Promise(resolve=>setImmediate(resolve));
   assert.deepEqual(calls.slice().sort(),Object.keys(fixtures).sort());
-  assert.match(card('sp500').textContent,/정상/);assert.match(card('sp500').textContent,/기존 파일 생성 기준일/);assert.match(card('us10y').textContent,/기존 파일 생성 기준일/);assert.doesNotMatch(card('sp500').textContent,/원천 발표일/);assert.match(card('us10y').textContent,/bp/);assert.match(card('fed_target_range').textContent,/선별 FOMC 발표 표본/);
+  assert.match(card('sp500').textContent,/정상/);assert.match(card('sp500').textContent,/기존 파일 생성 기준일/);assert.match(card('us10y').textContent,/기존 파일 생성 기준일/);assert.match(card('sp500').textContent,/원천 발표일 미확인/);assert.doesNotMatch(card('sp500').textContent,/원천 발표일 \d{4}-/);assert.match(card('us10y').textContent,/bp/);assert.match(card('fed_target_range').textContent,/선별 FOMC 발표 표본/);
   assert.match(document.getElementById('market_summary').textContent,/두 지수 상승/);
   assert.match(document.getElementById('phase15Updates').textContent,/수집 기록 미확인/);
   const filter=document.getElementById('phase15UpdateFilter'),search=document.getElementById('phase15UpdateSearch'),list=document.getElementById('phase15Updates');

@@ -102,3 +102,27 @@ export function validateD08Evidence(raw){
   numericDisplay:x.numericDisplay===null?null:{code:x.numericDisplay,note:picked(x,'numericDisplay')}
  }]))};
 }
+
+// B104 is an independent immutable supplement. It records actual displayed
+// comparisons only; B101's immutable transcription and acceptance fields are untouched.
+export function validateD08Comparison(raw,baseline){
+ const base=validateD08Evidence(baseline);
+ if(!raw||createHash('sha256').update(JSON.stringify(raw)).digest('hex')!=='712b172b70855018694c544f3f12eca798235f6143383aa2ca39a46fe5adfc23')err();
+ const ids=new Set([...indicatorIds,...sectionIds,'gold']);
+ const seq=(rows,expected)=>Array.isArray(rows)&&rows.length===expected.size&&new Set(rows.map(x=>x.id)).size===expected.size&&rows.every(x=>expected.has(x.id));
+ const outstanding=new Set(baseline.items.filter(x=>x.numericDisplay==='not-checked').map(x=>x.id));
+ const revised=[...raw.numeric,...raw.existing],revisedIds=new Set(revised.map(x=>x.id));
+ if(!seq(raw.numeric,outstanding)||!seq(revised,revisedIds)||revisedIds.size!==38||!seq(raw.date,revisedIds)||!seq(raw.details,indicatorIds)||!seq(raw.update,ids)||raw.acceptance!==0)err();
+ const numbers=new Map(revised.map(x=>[x.id,{comparison:x.comparison,basis:x.basis,edition:'B104'}]));
+ const dates=new Map(raw.date.map(x=>[x.id,{result:x.result,precision:x.precision,edition:'B104'}]));
+ for(const x of baseline.items.filter(x=>indicatorIds.has(x.id))){
+  if(!numbers.has(x.id))numbers.set(x.id,{comparison:x.numericDisplay,basis:'historical-display-only',edition:'B99-B101'});
+  if(!dates.has(x.id))dates.set(x.id,{result:x.dateLabel,precision:null,edition:'B99-B101'});
+ }
+ const counts=(rows,key)=>Object.fromEntries([...new Set(rows.map(r=>r[key]))].map(k=>[k,rows.filter(r=>r[key]===k).length]));
+ const details=new Map(raw.details.map(x=>[x.id,x])),updates=new Map(raw.update.map(x=>[x.id,x]));
+ return {
+  summary:{newNumeric:counts(raw.numeric,'comparison'),recheckedNumeric:counts(raw.existing,'comparison'),allNumeric:counts([...numbers.values()],'comparison'),allDates:counts([...dates.values()],'result'),genericInterpretation:raw.details.filter(x=>x.hasGeneric).length,indicatorDetails:raw.details.length,ledgerRows:raw.update.length,dailyRows:raw.update.filter(x=>x.daily).length,briefingRestored:raw.briefing.restored,finalParityAccepted:0},
+  byId:new Map([...ids].filter(id=>id!=='gold').map(id=>[id,{edition:'B104',numeric:numbers.get(id)||null,date:dates.get(id)||null,interpretation:details.get(id)||null,update:updates.get(id)||null}]))
+ };
+}

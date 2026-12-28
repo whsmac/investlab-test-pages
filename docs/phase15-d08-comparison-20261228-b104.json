@@ -1,0 +1,1182 @@
+{
+  "schemaVersion": 1,
+  "batch": 104,
+  "checkedOn": "2026-12-28",
+  "environment": "hansuk-company-windows-chrome-d08-loopback",
+  "basedOn": "B99/B101 actual served version; B103 decision and comparison; exact runtime build hash not independently reverified",
+  "scope": "visible metadata comparisons only; no source equivalence, rights or acceptance",
+  "numeric": [
+    {
+      "id": "algo_buying",
+      "comparison": "exact-display-match",
+      "basis": "scenario-horizon-asof-not-equivalent"
+    },
+    {
+      "id": "bank_reserves",
+      "comparison": "display-different",
+      "basis": "h41-weekly-source-lineage"
+    },
+    {
+      "id": "btc",
+      "comparison": "display-different",
+      "basis": "utc-price-vs-us-close"
+    },
+    {
+      "id": "btc_etf",
+      "comparison": "exact-display-match",
+      "basis": "same-us-spot-etf-flow-date-source-edition-unverified"
+    },
+    {
+      "id": "cnn_fear_greed",
+      "comparison": "exact-display-match",
+      "basis": "individual-report-vs-original-index"
+    },
+    {
+      "id": "cpi_core",
+      "comparison": "rounded-display-compatible",
+      "basis": "yoy-same-type-series-edition-unverified"
+    },
+    {
+      "id": "cpi_headline",
+      "comparison": "rounded-display-compatible",
+      "basis": "yoy-same-type-series-edition-unverified"
+    },
+    {
+      "id": "dram_price",
+      "comparison": "not-comparable",
+      "basis": "domestic-price-index-vs-usd-spot-chip"
+    },
+    {
+      "id": "fear_greed",
+      "comparison": "display-different",
+      "basis": "same-provider-display-source-edition-unverified"
+    },
+    {
+      "id": "fed_assets",
+      "comparison": "rounded-display-compatible",
+      "basis": "h41-weekly-source-lineage"
+    },
+    {
+      "id": "fed_target_range",
+      "comparison": "exact-display-match",
+      "basis": "effective-date-vs-reference-date"
+    },
+    {
+      "id": "fed_treasuries",
+      "comparison": "rounded-display-compatible",
+      "basis": "h41-weekly-source-lineage"
+    },
+    {
+      "id": "gpu_price",
+      "comparison": "exact-display-match",
+      "basis": "same-sample-report-observation-vs-report-date"
+    },
+    {
+      "id": "hbm_price",
+      "comparison": "exact-display-match",
+      "basis": "same-reported-spec-date-basis-different"
+    },
+    {
+      "id": "institutional_buying",
+      "comparison": "not-comparable",
+      "basis": "quarterly-z1-vs-etf-flow-estimate"
+    },
+    {
+      "id": "m2",
+      "comparison": "rounded-display-compatible",
+      "basis": "monthly-same-type-source-edition-unverified"
+    },
+    {
+      "id": "margin_debt",
+      "comparison": "not-comparable",
+      "basis": "quarterly-z1-vs-finra-monthly"
+    },
+    {
+      "id": "nand_price",
+      "comparison": "not-comparable",
+      "basis": "domestic-price-index-vs-usd-spot-wafer"
+    },
+    {
+      "id": "nasdaq100_forward_pe",
+      "comparison": "rounded-display-compatible",
+      "basis": "independent-estimate-vs-original-provider"
+    },
+    {
+      "id": "nasdaq100_futures",
+      "comparison": "exact-display-match",
+      "basis": "delivered-comparison-only-contract-unverified"
+    },
+    {
+      "id": "nasdaq100_growth_margin",
+      "comparison": "partial-forecast-fields-compared",
+      "basis": "forecast-year-aligned-earnings-only-source-date-unknown",
+      "fields": [
+        {
+          "field": "이익",
+          "comparison": "display-different"
+        },
+        {
+          "field": "매출",
+          "comparison": "not-comparable"
+        },
+        {
+          "field": "순이익률",
+          "comparison": "not-comparable"
+        }
+      ]
+    },
+    {
+      "id": "on_rrp",
+      "comparison": "exact-display-match",
+      "basis": "different-measure-accepted-vs-balance"
+    },
+    {
+      "id": "pce_core",
+      "comparison": "rounded-display-compatible",
+      "basis": "yoy-same-type-series-edition-unverified"
+    },
+    {
+      "id": "pce_headline",
+      "comparison": "rounded-display-compatible",
+      "basis": "yoy-same-type-series-edition-unverified"
+    },
+    {
+      "id": "pension_buying",
+      "comparison": "not-comparable",
+      "basis": "quarterly-z1-vs-rebalance-estimate"
+    },
+    {
+      "id": "ppi_core",
+      "comparison": "rounded-display-compatible",
+      "basis": "yoy-fd49104-core-definition-unconfirmed"
+    },
+    {
+      "id": "ppi_headline",
+      "comparison": "rounded-display-compatible",
+      "basis": "yoy-same-type-series-edition-unverified"
+    },
+    {
+      "id": "retail_buying",
+      "comparison": "not-comparable",
+      "basis": "quarterly-z1-vs-weekly-retail-estimate"
+    },
+    {
+      "id": "sox_forward_pe",
+      "comparison": "exact-display-match",
+      "basis": "delivered-comparison-only-series-unverified"
+    },
+    {
+      "id": "sp500_forward_pe",
+      "comparison": "display-different",
+      "basis": "ntm-independent-estimate-vs-fed-monthly"
+    },
+    {
+      "id": "sp500_growth_margin",
+      "comparison": "partial-forecast-fields-compared",
+      "basis": "forecast-year-aligned-missing-earnings-and-definition",
+      "fields": [
+        {
+          "field": "이익",
+          "comparison": "not-comparable"
+        },
+        {
+          "field": "매출",
+          "comparison": "exact-display-match"
+        },
+        {
+          "field": "순이익률",
+          "comparison": "exact-display-match"
+        }
+      ]
+    },
+    {
+      "id": "srf",
+      "comparison": "not-comparable",
+      "basis": "operation-scope-different-and-text-only"
+    },
+    {
+      "id": "tga",
+      "comparison": "display-different",
+      "basis": "h41-weekly-source-lineage"
+    }
+  ],
+  "existing": [
+    {
+      "id": "usdkrw",
+      "comparison": "display-different",
+      "basis": "fx-source-observation-basis-different"
+    },
+    {
+      "id": "cdx_ig",
+      "comparison": "rounded-display-compatible",
+      "basis": "independent-transaction-median-not-official-index"
+    },
+    {
+      "id": "cdx_hy",
+      "comparison": "display-different",
+      "basis": "equivalent-spread-estimate-not-official-index"
+    },
+    {
+      "id": "vix",
+      "comparison": "exact-display-match",
+      "basis": "individual-close-report-vs-yahoo-direct-rights-held"
+    },
+    {
+      "id": "hy_spread",
+      "comparison": "exact-display-match",
+      "basis": "delivered-ice-oas-fact-not-direct-series-rights-held"
+    }
+  ],
+  "date": [
+    {
+      "id": "on_rrp",
+      "result": "label-match",
+      "precision": "month-day"
+    },
+    {
+      "id": "srf",
+      "result": "label-match",
+      "precision": "month-day"
+    },
+    {
+      "id": "fed_assets",
+      "result": "label-match",
+      "precision": "month-day"
+    },
+    {
+      "id": "fed_treasuries",
+      "result": "label-match",
+      "precision": "month-day"
+    },
+    {
+      "id": "bank_reserves",
+      "result": "label-match",
+      "precision": "month-day"
+    },
+    {
+      "id": "tga",
+      "result": "label-match",
+      "precision": "month-day"
+    },
+    {
+      "id": "fed_target_range",
+      "result": "different",
+      "precision": "month-day"
+    },
+    {
+      "id": "m2",
+      "result": "label-match",
+      "precision": "year-month"
+    },
+    {
+      "id": "btc",
+      "result": "different",
+      "precision": "month-day"
+    },
+    {
+      "id": "nasdaq100_futures",
+      "result": "label-match",
+      "precision": "month-day"
+    },
+    {
+      "id": "cnn_fear_greed",
+      "result": "label-match",
+      "precision": "month-day"
+    },
+    {
+      "id": "fear_greed",
+      "result": "different",
+      "precision": "month-day"
+    },
+    {
+      "id": "margin_debt",
+      "result": "different",
+      "precision": "year-month"
+    },
+    {
+      "id": "btc_etf",
+      "result": "label-match",
+      "precision": "month-day"
+    },
+    {
+      "id": "sp500_forward_pe",
+      "result": "different",
+      "precision": "year-month"
+    },
+    {
+      "id": "nasdaq100_forward_pe",
+      "result": "different",
+      "precision": "month-day"
+    },
+    {
+      "id": "sox_forward_pe",
+      "result": "different",
+      "precision": "month-day"
+    },
+    {
+      "id": "sp500_growth_margin",
+      "result": "label-match",
+      "precision": "month-day"
+    },
+    {
+      "id": "nasdaq100_growth_margin",
+      "result": "not-comparable",
+      "precision": "month-day"
+    },
+    {
+      "id": "dram_price",
+      "result": "different",
+      "precision": "month-day"
+    },
+    {
+      "id": "nand_price",
+      "result": "different",
+      "precision": "month-day"
+    },
+    {
+      "id": "hbm_price",
+      "result": "different",
+      "precision": "month-day"
+    },
+    {
+      "id": "gpu_price",
+      "result": "different",
+      "precision": "month-day"
+    },
+    {
+      "id": "usdkrw",
+      "result": "label-match",
+      "precision": "month-day"
+    },
+    {
+      "id": "cdx_ig",
+      "result": "label-match",
+      "precision": "month-day"
+    },
+    {
+      "id": "cdx_hy",
+      "result": "label-match",
+      "precision": "month-day"
+    },
+    {
+      "id": "vix",
+      "result": "label-match",
+      "precision": "month-day"
+    },
+    {
+      "id": "hy_spread",
+      "result": "label-match",
+      "precision": "month-day"
+    },
+    {
+      "id": "cpi_headline",
+      "result": "label-match",
+      "precision": "year-month"
+    },
+    {
+      "id": "cpi_core",
+      "result": "label-match",
+      "precision": "year-month"
+    },
+    {
+      "id": "ppi_headline",
+      "result": "label-match",
+      "precision": "year-month"
+    },
+    {
+      "id": "ppi_core",
+      "result": "label-match",
+      "precision": "year-month"
+    },
+    {
+      "id": "pce_headline",
+      "result": "label-match",
+      "precision": "year-month"
+    },
+    {
+      "id": "pce_core",
+      "result": "label-match",
+      "precision": "year-month"
+    },
+    {
+      "id": "retail_buying",
+      "result": "different",
+      "precision": "month-day"
+    },
+    {
+      "id": "pension_buying",
+      "result": "different",
+      "precision": "month-day"
+    },
+    {
+      "id": "institutional_buying",
+      "result": "different",
+      "precision": "month-day"
+    },
+    {
+      "id": "algo_buying",
+      "result": "different",
+      "precision": "month-day"
+    }
+  ],
+  "details": [
+    {
+      "id": "on_rrp",
+      "hasGeneric": true
+    },
+    {
+      "id": "srf",
+      "hasGeneric": true
+    },
+    {
+      "id": "sofr",
+      "hasGeneric": true
+    },
+    {
+      "id": "fed_assets",
+      "hasGeneric": true
+    },
+    {
+      "id": "fed_treasuries",
+      "hasGeneric": true
+    },
+    {
+      "id": "bank_reserves",
+      "hasGeneric": true
+    },
+    {
+      "id": "tga",
+      "hasGeneric": true
+    },
+    {
+      "id": "fed_target_range",
+      "hasGeneric": false
+    },
+    {
+      "id": "m2",
+      "hasGeneric": true
+    },
+    {
+      "id": "us2y",
+      "hasGeneric": true
+    },
+    {
+      "id": "us10y",
+      "hasGeneric": false
+    },
+    {
+      "id": "usdkrw",
+      "hasGeneric": true
+    },
+    {
+      "id": "wti",
+      "hasGeneric": true
+    },
+    {
+      "id": "btc",
+      "hasGeneric": true
+    },
+    {
+      "id": "nasdaq100_futures",
+      "hasGeneric": false
+    },
+    {
+      "id": "sp500",
+      "hasGeneric": true
+    },
+    {
+      "id": "dow",
+      "hasGeneric": true
+    },
+    {
+      "id": "nasdaq",
+      "hasGeneric": true
+    },
+    {
+      "id": "nasdaq100",
+      "hasGeneric": true
+    },
+    {
+      "id": "sox",
+      "hasGeneric": true
+    },
+    {
+      "id": "hy_spread",
+      "hasGeneric": false
+    },
+    {
+      "id": "cdx_ig",
+      "hasGeneric": true
+    },
+    {
+      "id": "cdx_hy",
+      "hasGeneric": true
+    },
+    {
+      "id": "vix",
+      "hasGeneric": false
+    },
+    {
+      "id": "cnn_fear_greed",
+      "hasGeneric": true
+    },
+    {
+      "id": "fear_greed",
+      "hasGeneric": true
+    },
+    {
+      "id": "margin_debt",
+      "hasGeneric": true
+    },
+    {
+      "id": "retail_buying",
+      "hasGeneric": true
+    },
+    {
+      "id": "algo_buying",
+      "hasGeneric": false
+    },
+    {
+      "id": "pension_buying",
+      "hasGeneric": true
+    },
+    {
+      "id": "institutional_buying",
+      "hasGeneric": true
+    },
+    {
+      "id": "btc_etf",
+      "hasGeneric": true
+    },
+    {
+      "id": "sp500_forward_pe",
+      "hasGeneric": true
+    },
+    {
+      "id": "nasdaq100_forward_pe",
+      "hasGeneric": true
+    },
+    {
+      "id": "sox_forward_pe",
+      "hasGeneric": false
+    },
+    {
+      "id": "sp500_growth_margin",
+      "hasGeneric": false
+    },
+    {
+      "id": "nasdaq100_growth_margin",
+      "hasGeneric": false
+    },
+    {
+      "id": "cpi_headline",
+      "hasGeneric": true
+    },
+    {
+      "id": "cpi_core",
+      "hasGeneric": true
+    },
+    {
+      "id": "ppi_headline",
+      "hasGeneric": true
+    },
+    {
+      "id": "ppi_core",
+      "hasGeneric": true
+    },
+    {
+      "id": "pce_headline",
+      "hasGeneric": true
+    },
+    {
+      "id": "pce_core",
+      "hasGeneric": true
+    },
+    {
+      "id": "dram_price",
+      "hasGeneric": true
+    },
+    {
+      "id": "nand_price",
+      "hasGeneric": true
+    },
+    {
+      "id": "hbm_price",
+      "hasGeneric": true
+    },
+    {
+      "id": "gpu_price",
+      "hasGeneric": true
+    }
+  ],
+  "update": [
+    {
+      "id": "on_rrp",
+      "basis": true,
+      "basisUnknown": false,
+      "collection": true,
+      "lastSuccess": true,
+      "daily": true,
+      "event": true
+    },
+    {
+      "id": "srf",
+      "basis": true,
+      "basisUnknown": false,
+      "collection": true,
+      "lastSuccess": true,
+      "daily": true,
+      "event": true
+    },
+    {
+      "id": "sofr",
+      "basis": true,
+      "basisUnknown": false,
+      "collection": true,
+      "lastSuccess": true,
+      "daily": true,
+      "event": true
+    },
+    {
+      "id": "fed_assets",
+      "basis": true,
+      "basisUnknown": false,
+      "collection": false,
+      "lastSuccess": false,
+      "daily": true,
+      "event": true
+    },
+    {
+      "id": "fed_treasuries",
+      "basis": true,
+      "basisUnknown": false,
+      "collection": false,
+      "lastSuccess": false,
+      "daily": true,
+      "event": true
+    },
+    {
+      "id": "bank_reserves",
+      "basis": true,
+      "basisUnknown": false,
+      "collection": false,
+      "lastSuccess": false,
+      "daily": true,
+      "event": true
+    },
+    {
+      "id": "tga",
+      "basis": true,
+      "basisUnknown": false,
+      "collection": false,
+      "lastSuccess": false,
+      "daily": true,
+      "event": true
+    },
+    {
+      "id": "fed_target_range",
+      "basis": true,
+      "basisUnknown": false,
+      "collection": false,
+      "lastSuccess": false,
+      "daily": true,
+      "event": false
+    },
+    {
+      "id": "m2",
+      "basis": true,
+      "basisUnknown": false,
+      "collection": false,
+      "lastSuccess": false,
+      "daily": true,
+      "event": false
+    },
+    {
+      "id": "us2y",
+      "basis": true,
+      "basisUnknown": false,
+      "collection": true,
+      "lastSuccess": true,
+      "daily": true,
+      "event": false
+    },
+    {
+      "id": "us10y",
+      "basis": true,
+      "basisUnknown": false,
+      "collection": false,
+      "lastSuccess": false,
+      "daily": true,
+      "event": false
+    },
+    {
+      "id": "usdkrw",
+      "basis": true,
+      "basisUnknown": false,
+      "collection": false,
+      "lastSuccess": false,
+      "daily": true,
+      "event": false
+    },
+    {
+      "id": "wti",
+      "basis": true,
+      "basisUnknown": false,
+      "collection": false,
+      "lastSuccess": false,
+      "daily": true,
+      "event": false
+    },
+    {
+      "id": "btc",
+      "basis": true,
+      "basisUnknown": false,
+      "collection": true,
+      "lastSuccess": true,
+      "daily": true,
+      "event": true
+    },
+    {
+      "id": "nasdaq100_futures",
+      "basis": true,
+      "basisUnknown": false,
+      "collection": true,
+      "lastSuccess": true,
+      "daily": true,
+      "event": false
+    },
+    {
+      "id": "sp500",
+      "basis": true,
+      "basisUnknown": false,
+      "collection": false,
+      "lastSuccess": false,
+      "daily": true,
+      "event": false
+    },
+    {
+      "id": "dow",
+      "basis": true,
+      "basisUnknown": false,
+      "collection": true,
+      "lastSuccess": true,
+      "daily": true,
+      "event": false
+    },
+    {
+      "id": "nasdaq",
+      "basis": true,
+      "basisUnknown": false,
+      "collection": true,
+      "lastSuccess": true,
+      "daily": true,
+      "event": false
+    },
+    {
+      "id": "nasdaq100",
+      "basis": true,
+      "basisUnknown": false,
+      "collection": false,
+      "lastSuccess": false,
+      "daily": true,
+      "event": false
+    },
+    {
+      "id": "sox",
+      "basis": true,
+      "basisUnknown": false,
+      "collection": true,
+      "lastSuccess": true,
+      "daily": true,
+      "event": false
+    },
+    {
+      "id": "hy_spread",
+      "basis": true,
+      "basisUnknown": false,
+      "collection": true,
+      "lastSuccess": true,
+      "daily": true,
+      "event": false
+    },
+    {
+      "id": "cdx_ig",
+      "basis": true,
+      "basisUnknown": false,
+      "collection": true,
+      "lastSuccess": true,
+      "daily": true,
+      "event": false
+    },
+    {
+      "id": "cdx_hy",
+      "basis": true,
+      "basisUnknown": false,
+      "collection": true,
+      "lastSuccess": true,
+      "daily": true,
+      "event": false
+    },
+    {
+      "id": "vix",
+      "basis": true,
+      "basisUnknown": false,
+      "collection": true,
+      "lastSuccess": true,
+      "daily": true,
+      "event": false
+    },
+    {
+      "id": "cnn_fear_greed",
+      "basis": true,
+      "basisUnknown": false,
+      "collection": true,
+      "lastSuccess": true,
+      "daily": true,
+      "event": false
+    },
+    {
+      "id": "fear_greed",
+      "basis": true,
+      "basisUnknown": false,
+      "collection": true,
+      "lastSuccess": true,
+      "daily": true,
+      "event": true
+    },
+    {
+      "id": "margin_debt",
+      "basis": true,
+      "basisUnknown": false,
+      "collection": true,
+      "lastSuccess": true,
+      "daily": true,
+      "event": true
+    },
+    {
+      "id": "retail_buying",
+      "basis": true,
+      "basisUnknown": false,
+      "collection": true,
+      "lastSuccess": true,
+      "daily": true,
+      "event": true
+    },
+    {
+      "id": "algo_buying",
+      "basis": true,
+      "basisUnknown": false,
+      "collection": true,
+      "lastSuccess": true,
+      "daily": true,
+      "event": false
+    },
+    {
+      "id": "pension_buying",
+      "basis": true,
+      "basisUnknown": false,
+      "collection": true,
+      "lastSuccess": true,
+      "daily": true,
+      "event": true
+    },
+    {
+      "id": "institutional_buying",
+      "basis": true,
+      "basisUnknown": false,
+      "collection": true,
+      "lastSuccess": true,
+      "daily": true,
+      "event": true
+    },
+    {
+      "id": "btc_etf",
+      "basis": true,
+      "basisUnknown": false,
+      "collection": true,
+      "lastSuccess": true,
+      "daily": true,
+      "event": false
+    },
+    {
+      "id": "sp500_forward_pe",
+      "basis": true,
+      "basisUnknown": false,
+      "collection": true,
+      "lastSuccess": true,
+      "daily": true,
+      "event": false
+    },
+    {
+      "id": "nasdaq100_forward_pe",
+      "basis": true,
+      "basisUnknown": false,
+      "collection": true,
+      "lastSuccess": true,
+      "daily": true,
+      "event": true
+    },
+    {
+      "id": "sox_forward_pe",
+      "basis": true,
+      "basisUnknown": false,
+      "collection": true,
+      "lastSuccess": true,
+      "daily": true,
+      "event": false
+    },
+    {
+      "id": "sp500_growth_margin",
+      "basis": true,
+      "basisUnknown": false,
+      "collection": true,
+      "lastSuccess": true,
+      "daily": true,
+      "event": false
+    },
+    {
+      "id": "nasdaq100_growth_margin",
+      "basis": false,
+      "basisUnknown": true,
+      "collection": true,
+      "lastSuccess": true,
+      "daily": true,
+      "event": false
+    },
+    {
+      "id": "cpi_headline",
+      "basis": true,
+      "basisUnknown": false,
+      "collection": true,
+      "lastSuccess": true,
+      "daily": true,
+      "event": false
+    },
+    {
+      "id": "cpi_core",
+      "basis": true,
+      "basisUnknown": false,
+      "collection": true,
+      "lastSuccess": true,
+      "daily": true,
+      "event": false
+    },
+    {
+      "id": "ppi_headline",
+      "basis": true,
+      "basisUnknown": false,
+      "collection": true,
+      "lastSuccess": true,
+      "daily": true,
+      "event": false
+    },
+    {
+      "id": "ppi_core",
+      "basis": true,
+      "basisUnknown": false,
+      "collection": true,
+      "lastSuccess": true,
+      "daily": true,
+      "event": true
+    },
+    {
+      "id": "pce_headline",
+      "basis": true,
+      "basisUnknown": false,
+      "collection": true,
+      "lastSuccess": true,
+      "daily": true,
+      "event": true
+    },
+    {
+      "id": "pce_core",
+      "basis": true,
+      "basisUnknown": false,
+      "collection": true,
+      "lastSuccess": true,
+      "daily": true,
+      "event": true
+    },
+    {
+      "id": "dram_price",
+      "basis": true,
+      "basisUnknown": false,
+      "collection": true,
+      "lastSuccess": true,
+      "daily": true,
+      "event": true
+    },
+    {
+      "id": "nand_price",
+      "basis": true,
+      "basisUnknown": false,
+      "collection": true,
+      "lastSuccess": true,
+      "daily": true,
+      "event": true
+    },
+    {
+      "id": "hbm_price",
+      "basis": true,
+      "basisUnknown": false,
+      "collection": true,
+      "lastSuccess": true,
+      "daily": true,
+      "event": false
+    },
+    {
+      "id": "gpu_price",
+      "basis": true,
+      "basisUnknown": false,
+      "collection": true,
+      "lastSuccess": true,
+      "daily": true,
+      "event": false
+    },
+    {
+      "id": "gold",
+      "basis": true,
+      "basisUnknown": false,
+      "collection": false,
+      "lastSuccess": false,
+      "daily": false,
+      "event": false
+    },
+    {
+      "id": "market_summary",
+      "basis": true,
+      "basisUnknown": false,
+      "collection": false,
+      "lastSuccess": false,
+      "daily": false,
+      "event": false
+    },
+    {
+      "id": "fed_briefing",
+      "basis": false,
+      "basisUnknown": true,
+      "collection": false,
+      "lastSuccess": true,
+      "daily": false,
+      "event": true
+    },
+    {
+      "id": "heatmap_spy",
+      "basis": false,
+      "basisUnknown": true,
+      "collection": false,
+      "lastSuccess": false,
+      "daily": false,
+      "event": false
+    },
+    {
+      "id": "heatmap_qqq",
+      "basis": false,
+      "basisUnknown": true,
+      "collection": false,
+      "lastSuccess": false,
+      "daily": false,
+      "event": false
+    },
+    {
+      "id": "heatmap_dia",
+      "basis": false,
+      "basisUnknown": true,
+      "collection": false,
+      "lastSuccess": false,
+      "daily": false,
+      "event": false
+    },
+    {
+      "id": "heatmap_soxx",
+      "basis": false,
+      "basisUnknown": true,
+      "collection": false,
+      "lastSuccess": false,
+      "daily": false,
+      "event": false
+    },
+    {
+      "id": "watchlist",
+      "basis": false,
+      "basisUnknown": true,
+      "collection": false,
+      "lastSuccess": false,
+      "daily": false,
+      "event": false
+    },
+    {
+      "id": "update_status",
+      "basis": false,
+      "basisUnknown": true,
+      "collection": false,
+      "lastSuccess": false,
+      "daily": false,
+      "event": false
+    },
+    {
+      "id": "contracts_table",
+      "basis": false,
+      "basisUnknown": true,
+      "collection": false,
+      "lastSuccess": false,
+      "daily": false,
+      "event": false
+    },
+    {
+      "id": "contracts_band",
+      "basis": false,
+      "basisUnknown": true,
+      "collection": false,
+      "lastSuccess": false,
+      "daily": false,
+      "event": false
+    },
+    {
+      "id": "inventory",
+      "basis": false,
+      "basisUnknown": true,
+      "collection": false,
+      "lastSuccess": false,
+      "daily": false,
+      "event": false
+    },
+    {
+      "id": "glossary",
+      "basis": false,
+      "basisUnknown": true,
+      "collection": false,
+      "lastSuccess": false,
+      "daily": false,
+      "event": false
+    }
+  ],
+  "briefing": {
+    "restored": 2,
+    "expected": 2,
+    "scope": "selected-board-briefs-only"
+  },
+  "forecast": {
+    "sp500_growth_margin": {
+      "target": "CY2027",
+      "matchingFields": [
+        "revenue growth",
+        "margin"
+      ],
+      "uncomparedFields": [
+        "earnings growth"
+      ]
+    },
+    "nasdaq100_growth_margin": {
+      "target": "CY2027",
+      "differentFields": [
+        "earnings growth"
+      ],
+      "uncomparedFields": [
+        "revenue growth",
+        "margin"
+      ]
+    }
+  },
+  "acceptance": 0
+}

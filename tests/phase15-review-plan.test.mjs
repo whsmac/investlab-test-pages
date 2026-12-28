@@ -175,3 +175,17 @@ test('B101 immutable transcription rejects omitted/foreign IDs, injected data, c
   e=>e.testedSha='0'.repeat(40)
  ]){const data=structuredClone(d08);mutate(data);assert.throws(()=>reviewPlan(ledger,{d08Evidence:data}),/D08 실제 기록 전사 계약 불일치/);}
 });
+const b104=JSON.parse(readFileSync(new URL('../docs/phase15-d08-comparison-20261228-b104.json',import.meta.url),'utf8'));
+test('B104 supplemental evidence covers exactly 47 numeric candidates and 59 update rows without acceptance promotion',()=>{
+ const p=reviewPlan(ledger,{d08Evidence:d08,d08Comparison:b104});
+ assert.equal(p.d08ObservedSummary.slotsWithEvidence,213);assert.equal(p.d08ComparisonSummary.finalParityAccepted,0);
+ assert.deepEqual(p.d08ComparisonSummary.newNumeric,{'exact-display-match':9,'display-different':5,'rounded-display-compatible':10,'not-comparable':7,'partial-forecast-fields-compared':2});
+ assert.deepEqual(p.d08ComparisonSummary.allNumeric,{'exact-display-match':11,'display-different':7,'rounded-display-compatible':11,'not-comparable':7,'partial-forecast-fields-compared':2,'display-match':9});
+ assert.deepEqual(p.d08ComparisonSummary.allDates,{'label-match':31,different:15,'not-comparable':1});
+ assert.ok(p.items.every(x=>x.d08Comparison.update&&x.checks.every(c=>c.review==='실대조 미실시')&&x.sideBySide.review==='미실시'));
+ assert.equal(p.items.find(x=>x.id==='fear_greed').d08Comparison.date.result,'different');
+ assert.match(markdownPlan(p),/추가 실제 부분 근거 \(B104/);
+ for(const mutate of [x=>x.numeric.pop(),x=>x.numeric[0].rawValue=1,x=>x.acceptance=59,x=>x.update[0].daily=false]){
+  const copy=structuredClone(b104);mutate(copy);assert.throws(()=>reviewPlan(ledger,{d08Evidence:d08,d08Comparison:copy}),/D08 실제 기록 전사 계약 불일치/);
+ }
+});

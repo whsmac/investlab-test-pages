@@ -1,4 +1,4 @@
-import {validateD08Evidence} from './phase15-d08-evidence.mjs';
+import {validateD08Evidence,validateD08Comparison} from './phase15-d08-evidence.mjs';
 import {TRACKER_FACT_RECEIPTS} from '../src/market/phase15-tracker-fact-receipts.mjs';
 // Local developer-only worksheet generator. Reads the official-progress ledger and registry;
 // never loads market observations, touches an account, changes a verdict or publishes a site.
@@ -136,7 +136,8 @@ function earlierArchiveStorage(){
  }
  return result;
 }
-export function reviewPlan(markdown,{publishedSmoke=null,m2Storage=null,includeEarlierPrivateStorage=false,includeOfficialGapStorage=false,includeRecurringStorage=false,d08Evidence=null}={}){
+export function reviewPlan(markdown,{publishedSmoke=null,m2Storage=null,includeEarlierPrivateStorage=false,includeOfficialGapStorage=false,includeRecurringStorage=false,d08Evidence=null,d08Comparison=null}={}){
+ const comparison=d08Comparison===null?null:validateD08Comparison(d08Comparison,d08Evidence);
  const d08=d08Evidence===null?null:validateD08Evidence(d08Evidence);
  const prechecks=existingPrechecks(publishedSmoke),privateStorage=includeEarlierPrivateStorage?earlierArchiveStorage():new Map(),m2=existingM2Storage(m2Storage);
  const officialStorage=new Map(),recurringStorage=new Map();
@@ -170,9 +171,9 @@ export function reviewPlan(markdown,{publishedSmoke=null,m2Storage=null,includeE
    // These start blank on every generated plan. No synthetic or inferred result is carried
    // into acceptance, even though every item is registered in the source inventory.
    checks:CHECKS.map(c=>({id:c.id,label:c.label,review:'실대조 미실시',asOf:null,trackerEvidence:null,investlabEvidence:null,source:null,notes:null})),
-   sideBySide:{review:'미실시',date:null,reviewer:null},d08Observed:d08?.byId.get(x.id)||null};
+   sideBySide:{review:'미실시',date:null,reviewer:null},d08Observed:d08?.byId.get(x.id)||null,d08Comparison:comparison?.byId.get(x.id)||null};
  }).sort((a,b)=>a.priority-b.priority);
- return {checklist,d08ObservedSummary:d08?.summary||null,total:items.length,officialCollectionHold:items.filter(i=>i.collectionHold).length,personalAccountVerificationHold:items.filter(i=>i.executionHolds.some(h=>h.id==='personal_account')).length,realEnvironmentVerificationHold:items.filter(i=>i.executionHolds.some(h=>h.id==='real_environment')).length,criteria:CHECKS.length,comparisonFields:items.length*CHECKS.length,sourceReviewCount:items.filter(i=>i.sourceReview).length,etfSourceReviewCount:items.filter(i=>i.etfSourceReview).length,preflight:preflightPlan(),recurringStoragePrechecks:items.filter(i=>i.recurringStoragePrecheck).length,officialStoragePrechecks:items.filter(i=>i.officialStoragePrecheck).length,existingPublishedPrechecks:items.filter(i=>i.precheck).length,existingPrivateStoragePrechecks:items.filter(i=>i.privateStoragePrecheck).length,
+ return {checklist,d08ObservedSummary:d08?.summary||null,d08ComparisonSummary:comparison?.summary||null,total:items.length,officialCollectionHold:items.filter(i=>i.collectionHold).length,personalAccountVerificationHold:items.filter(i=>i.executionHolds.some(h=>h.id==='personal_account')).length,realEnvironmentVerificationHold:items.filter(i=>i.executionHolds.some(h=>h.id==='real_environment')).length,criteria:CHECKS.length,comparisonFields:items.length*CHECKS.length,sourceReviewCount:items.filter(i=>i.sourceReview).length,etfSourceReviewCount:items.filter(i=>i.etfSourceReview).length,preflight:preflightPlan(),recurringStoragePrechecks:items.filter(i=>i.recurringStoragePrecheck).length,officialStoragePrechecks:items.filter(i=>i.officialStoragePrecheck).length,existingPublishedPrechecks:items.filter(i=>i.precheck).length,existingPrivateStoragePrechecks:items.filter(i=>i.privateStoragePrecheck).length,
   warning:'대장 현재 상태를 읽는 검토표. 합성 테스트·등록·권리 제한·후보 자료는 수용 판정이 아니다. 실제 트래커와 InvestLab 대조 및 원천·저장 증거 전 완료로 표시하지 않는다. 제한 원천 신규 수집 금지. 개인 정보·원문·자격증명을 GitHub에 저장하지 않는다.',items};
 }
 function D08ObservedLine(e,escape){
@@ -190,14 +191,20 @@ export function markdownPlan(plan){
   '실제 1년·3년 차트 '+d08.longCharts.present+'/47 · 본인 연결 '+(d08.ownerIndicators.partial+d08.ownerIndicators.nonpartial)+'/42 (일부 '+d08.ownerIndicators.partial+').',
   '다음 표의 부분 근거에는 불일치·관측 부재·부분복원도 포함된다. 수용 점수나 354칸 실대조 완료 수가 아니다.','',
   ...plan.items.map(x=>'- '+escape(x.label)+' (`'+x.id+'`): '+D08ObservedLine(x.d08Observed,escape)),'']:[];
+ const c=plan.d08ComparisonSummary;
+ const supplement=c?['## 추가 실제 부분 근거 (B104 · 수용 아님)','',
+  '미대조 33개 및 기존 5개 재확인. 이전 9개 포함 47개 표시 후보 기록, 원천·정의 동일성 미판정.',
+  '수치 후보 '+Object.entries(c.allNumeric).map(([k,v])=>k+' '+v).join(' / ')+' · 날짜 '+Object.entries(c.allDates).map(([k,v])=>k+' '+v).join(' / ')+'.',
+  '지표 상세 '+c.indicatorDetails+'개 (일반 설명 '+c.genericInterpretation+'개) · 갱신 대장 '+c.ledgerRows+'행 (일일점검 '+c.dailyRows+'행) · Board 선택 보관 '+c.briefingRestored+'건 · 수용 0/59.',
+  ...plan.items.map(x=>{const e=x.d08Comparison;return '- '+escape(x.label)+' (`'+x.id+'`): '+escape([e.numeric?e.numeric.comparison+' · '+e.numeric.basis+' · '+e.numeric.edition:null,e.date?e.date.result+' · '+e.date.edition:null,e.interpretation?(e.interpretation.hasGeneric?'일반 설명 관찰':'개별 설명 관찰'):null,e.update?'갱신 대장 행 관찰 · '+(e.update.daily?'일일 점검 근거 표시':'일일 점검 근거 미표시'):null].filter(Boolean).join(' · '));}), '']:[];
  const out=['# 1.5단계 실대조 검토표 (로컬 생성)','',plan.warning,'','미검증/원천 보류(중복 포함, 수용 결과 아님): 공식 신규 수집 '+plan.officialCollectionHold+'개 추가 수집 보류 / 실제 개인 계정 '+plan.personalAccountVerificationHold+'개 / 실제 환경·나란히 대조 '+plan.realEnvironmentVerificationHold+'개.','','확정 체크리스트: '+plan.checklist,'',
-  ...observed,'## 실제 사용환경·계정 준비 체크(D08 승인 · 실검증 미실시)','',...plan.preflight.map(x=>'- [ ] '+x.task+' — '+x.state),'','## 항목별 나란히 비교','',
+  ...observed,...supplement,'## 실제 사용환경·계정 준비 체크(D08 승인 · 실검증 미실시)','',...plan.preflight.map(x=>'- [ ] '+x.task+' — '+x.state),'','## 항목별 나란히 비교','',
   '| 항목 (화면 위치) | 대장 상태·판정 | '+headings.join(' | ')+' | 나란히 검토 | 권리/잔여 |',
   '|---|---|'+headings.map(()=>'---|').join('')+'---|---|'];
  for(const x of plan.items)out.push('| '+escape(x.label)+' (`'+x.anchor+'`) | '+escape(x.recordedState+' / '+x.recordedVerdict)+' | '+CHECKS.map(c=>escape('미실시'+(x.precheck?.checks[c.id]?' · 사전 근거: '+x.precheck.checks[c.id]:'')+(c.id==='storage'&&x.privateStoragePrecheck?' · 별도 저장 근거: '+x.privateStoragePrecheck.note:'')+(c.id==='storage'&&x.officialStoragePrecheck?' · 1회 저장 근거: '+x.officialStoragePrecheck.note:'')+(c.id==='storage'&&x.recurringStoragePrecheck?' · 정기 경로 저장 근거: '+x.recurringStoragePrecheck.note:''))).join(' | ')+' | 승인 · 실대조 미실시 | '+escape(x.executionHolds.map(h=>h.state+' — '+h.reason).join(' · ')+' · '+x.scope+' · '+x.remaining+(x.sourceReview?' · 원천 검토 '+x.sourceReview.checkedOn+' · '+x.sourceReview.candidate+' · '+x.sourceReview.definition+' · '+x.sourceReview.rights+' · 필요: '+x.sourceReview.needed+' · '+x.sourceReview.links.join(', '):'')+(x.etfSourceReview?' · ETF 원천 후보 검토 '+x.etfSourceReview.checkedOn+' · '+x.etfSourceReview.issuer+' · '+x.etfSourceReview.holdings+' · '+x.etfSourceReview.rights+' · '+x.etfSourceReview.needs+' · '+x.etfSourceReview.url+' · '+x.etfSourceReview.terms+' · '+x.etfSourceReview.historyRestriction+' · '+x.etfSourceReview.historicalCandidate:'')+(x.precheck?' · 사전 근거 '+x.precheck.evidenceDateKst+(x.precheck.asOf?' / 관측 '+x.precheck.asOf:'')+' / '+(x.precheck.sourceUrl||x.precheck.artifactUrl):'')+(x.privateStoragePrecheck?' · 저장 식별 확인 '+x.privateStoragePrecheck.metadataCheckedOn+' / 이전 검증 '+x.privateStoragePrecheck.priorVerifiedOn+' / '+x.privateStoragePrecheck.sourceUrl:'')+(x.officialStoragePrecheck?' · 1회 저장 '+x.officialStoragePrecheck.verifiedOn+' / '+x.officialStoragePrecheck.receipt+' / '+x.officialStoragePrecheck.sources.join(', '):'')+(x.recurringStoragePrecheck?' · 정기 경로 저장 '+x.recurringStoragePrecheck.verifiedOn+' / '+x.recurringStoragePrecheck.receipt+' / '+x.recurringStoragePrecheck.sources.join(', '):''))+' |');
  return out.join('\n')+'\n';
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
- const plan=reviewPlan(readFileSync(new URL('../docs/phase15-parity-progress-20261226.md',import.meta.url),'utf8'),{publishedSmoke:JSON.parse(readFileSync(new URL('../docs/phase15-existing-published-smoke-20261227.json',import.meta.url),'utf8')),m2Storage:JSON.parse(readFileSync(new URL('../docs/phase15-existing-m2-storage-20261227.json',import.meta.url),'utf8')),includeEarlierPrivateStorage:true,includeOfficialGapStorage:true,includeRecurringStorage:true,d08Evidence:JSON.parse(readFileSync(new URL('../docs/phase15-d08-evidence-20261228.json',import.meta.url),'utf8'))});
+ const plan=reviewPlan(readFileSync(new URL('../docs/phase15-parity-progress-20261226.md',import.meta.url),'utf8'),{publishedSmoke:JSON.parse(readFileSync(new URL('../docs/phase15-existing-published-smoke-20261227.json',import.meta.url),'utf8')),m2Storage:JSON.parse(readFileSync(new URL('../docs/phase15-existing-m2-storage-20261227.json',import.meta.url),'utf8')),includeEarlierPrivateStorage:true,includeOfficialGapStorage:true,includeRecurringStorage:true,d08Evidence:JSON.parse(readFileSync(new URL('../docs/phase15-d08-evidence-20261228.json',import.meta.url),'utf8')),d08Comparison:JSON.parse(readFileSync(new URL('../docs/phase15-d08-comparison-20261228-b104.json',import.meta.url),'utf8'))});
  process.stdout.write(process.argv.includes('--json')?JSON.stringify(plan,null,2)+'\n':markdownPlan(plan));
 }

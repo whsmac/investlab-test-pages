@@ -46,22 +46,30 @@ function statusFor(def,item,options){
 }
 const sectionDefaults=Object.freeze({
  market_summary:['부분 구현','기존 종가 요약의 공통 관측일 확인 대기'],
- fed_briefing:['부분 구현','공식 Board 요약 보관 · 기존 FOMC 정책금리/SEP 재사용 · 본인 실조회/전체 범위 대조 대기'],
+ fed_briefing:['부분 구현','공식 Board 요약 보관 · 기존 FOMC 정책금리/SEP 재사용 · 본인 표시 연결 필요 · 전체 범위 대조 별도'],
  heatmap_spy:['보류','실제 구성 비중·가격·이용조건 대기'],
  heatmap_qqq:['보류','실제 구성 비중·가격·이용조건 대기'],
  heatmap_dia:['보류','실제 구성 비중·가격·이용조건 대기'],
  heatmap_soxx:['보류','실제 구성 비중·가격·이용조건 대기'],
- watchlist:['부분 구현','본인 인증 후 기존 통합원장 서버 목록 읽기 전용 · 실제 계정/D08 검증 대기'],
+ watchlist:['부분 구현','본인 인증 후 기존 통합원장 서버 목록 읽기 전용 · 현재 연결 필요'],
  contracts_table:['부분 구현','분기 표 구조, 실제 계약가격 원표 대기'],
  contracts_band:['부분 구현','밴드 그래프 구조, 실제 계약가격 원표 대기'],
  inventory:['보류','재고 원문·추정·판본 대기'],
  glossary:['보류','14개 용어 원문·판본 대기'],
- update_status:['부분 구현','전체 항목 읽기 상태 표시; 실제 수집 이력 연결 대기']
+ update_status:['부분 구현','항목별 읽기·수집·일일 점검 기록 집계 · 실행 감사 및 실수용 별도']
 });
 // Use the same already-approved edition/heatmap view rendered in the cards; no second reader.
 // Status metadata is never a claim of acceptance, real collection success or personal list persistence.
 function sectionMetadata(id,view,knownAt){
  if(!view)return null;
+ if(id==='watchlist'){
+  if(view.status==='checking')return {readStatus:'본인 확인 중',detail:'현재 본인 원장 조회 중 · 가격 갱신 별도'};
+  if(view.status!=='ready')return null;
+  // The server document update is a save timestamp, not a price observation or collection time.
+  const t=typeof view.updatedAt==='string'&&validDay(view.updatedAt.slice(0,10))&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(view.updatedAt)?Date.parse(view.updatedAt):NaN;
+  const savedAt=Number.isFinite(t)&&t<=Date.parse(knownAt)?new Date(t).toISOString():null;
+  return {readStatus:'부분 구현',detail:savedAt?'본인 기존 원장 조회 · 저장시각과 종목 가격 기준일 별도':'본인 기존 원장 조회 · 저장시각 미확인',savedAt};
+ }
  let row,status,detail;
  if(id==='fed_briefing'&&['ready','partial'].includes(view.status)){
   const summaries=(Array.isArray(view.items)?view.items:[]).filter(b=>atOrBefore(b?.publishedAt,knownAt)&&atOrBefore(b?.collectedAt,knownAt)&&Date.parse(b.publishedAt)<=Date.parse(b.collectedAt)&&/^[a-f0-9]{64}$/.test(b.version));
@@ -89,7 +97,7 @@ export function projectUpdateLedger(items,{briefing=null,sectionViews=new Map(),
  for(const def of SECTIONS){
   const [readStatus,detail]=sectionDefaults[def.id];
   const summary=def.id==='market_summary'&&validDay(briefing?.current)&&briefing.current<=knownAt.slice(0,10);
-  const base={id:def.id,label:def.label,category:'section',readStatus,detail:summary?'기존 공통 종가 요약 · 뉴스 원문 아님':detail,asOf:summary?briefing.current:null,version:null,collectedAt:null,sourcePublishedOn:null,sourceReportGeneratedOn:null,hold:null,...collectionDefaults,...sectionMetadata(def.id,sectionViews.get(def.id),knownAt)};
+  const base={id:def.id,label:def.label,category:'section',readStatus,detail:summary?'기존 공통 종가 요약 · 뉴스 원문 아님':detail,asOf:summary?briefing.current:null,version:null,collectedAt:null,sourcePublishedOn:null,sourceReportGeneratedOn:null,savedAt:null,hold:null,...collectionDefaults,...sectionMetadata(def.id,sectionViews.get(def.id),knownAt)};
   if(def.id==='fed_briefing'){const view=boardBriefCollectionView({knownAt,events:boardEvents});if(view){rows.push({...base,collectionStatus:view.collectionStatus,lastSuccessAt:view.lastSuccessAt,lastEventAt:view.lastEventAt,reasonCode:view.reasonCode,collectionCheckedOn:view.checkedOn,detail:base.detail+' · '+view.detail});continue;}}
   rows.push(def.id==='update_status'?{...base,collectionStatus:'상태 집계 자체'}:collectionFields(base,options));
  }
@@ -111,4 +119,20 @@ export function filterUpdateLedger(rows,{filter='all',query=''}={}){
   return selected&&(!term||r.label.toLowerCase().includes(term)||r.id.toLowerCase().includes(term));
  });
  return {total:rows.length,matched};
+}
+
+// The same canonical ledger row drives cards and the full list. Do not promote an
+// earlier storage receipt, a calendar date, or a daily check into today's success.
+export function itemUpdateSummary(row,{dailyStale=false,dailyInvalid=false}={}){
+ if(!row)return null;
+ const daily=row.dailyReview;
+ const check=row.category==='indicator'&&row.id!=='gold'
+  ?daily?'일일 점검 '+daily.checkedOn+' · '+daily.label+(dailyStale?' · 이전 일자':'')
+    :dailyInvalid?'일일 점검 판본 검증 실패':'일일 점검 실행 근거 미확인'
+  :row.collectionCheckedOn?'원천 점검 '+row.collectionCheckedOn:'별도 일일 점검 근거 미확인';
+ return {
+  read:row.readStatus+' · 관측/자료 기준일 '+(row.asOf||'미확인')+' · 원천 발표일 '+(row.sourcePublishedOn||'미확인'),
+  collection:row.collectionStatus+' · 이전 성공 '+(row.lastSuccessAt||'미확인')+' · 보관 수집시각 '+(row.collectedAt||'미확인')+(row.savedAt?' · 본인 원장 저장시각 '+row.savedAt:''),
+  check
+ };
 }
