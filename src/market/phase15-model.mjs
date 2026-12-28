@@ -165,15 +165,18 @@ export function adaptPhase1({trends=null,indices=null,fx=null,fomc=null,today=ne
 // D08 private local review only: reuse the existing published public read paths.
 // The individual readers still enforce their canonical HTTPS host and exact path.
 // Do not forward local credentials, accept alternate URLs or add a data collector.
+const D08_LOCAL='http://127.0.0.1:8765/market-trends.html';
+// Browser links opened from ChatGPT may carry this exact attribution suffix.
+// Keep the rest of the loopback allowlist strict; never forward its query.
+const d08LocalOrigin=origin=>origin===D08_LOCAL||origin===D08_LOCAL+'?utm_source=chatgpt.com';
 export function phase15PublishedReadOrigin(origin){
- return origin==='http://127.0.0.1:8765/market-trends.html'
-  ?'https://whsmac.github.io/investlab-test-pages/market-trends.html':origin;
+ return d08LocalOrigin(origin)?'https://whsmac.github.io/investlab-test-pages/market-trends.html':origin;
 }
 export async function loadPhase15({origin,today=new Date(),fetcher,existingScalarArchive=null,loadTrends=loadPublishedMarketTrends,loadIndices=loadPublishedMarketIndices,loadFx=loadExistingFx,loadFomc=loadExistingFomcSamples}={}){
  const opts={origin:phase15PublishedReadOrigin(origin),today,...(fetcher?{fetcher}:{})};
  const readFomc=async()=>{try{return await loadFomc(opts);}catch(error){
-  if(origin!=='http://127.0.0.1:8765/market-trends.html'||loadFomc!==loadExistingFomcSamples)throw error;
-  return loadD08PinnedFomcSamples({...opts,origin});
+  if(!d08LocalOrigin(origin)||loadFomc!==loadExistingFomcSamples)throw error;
+  return loadD08PinnedFomcSamples({...opts,origin:D08_LOCAL});
  }};
  const [a,b,c,d]=await Promise.allSettled([loadTrends(opts),loadIndices({...opts,includeMetadata:true}),loadFx(opts),readFomc()]);
  const trends=a.status==='fulfilled'?a.value:null, indices=b.status==='fulfilled'?b.value:null;
@@ -192,3 +195,4 @@ export function viewItem(items,id,p){
 export function observationSegments(points){
  const result=[];for(const p of points){if(!result.length||p.breakBefore===true)result.push([]);result.at(-1).push(p);}return result;
 }
+

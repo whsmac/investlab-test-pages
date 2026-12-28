@@ -13,6 +13,7 @@ import {ARCHIVE_KEYS} from '../src/market/phase15-private-archive-keys.mjs';
 import {RECURRING_RECEIPTS} from '../src/market/phase15-recurring-receipts.mjs';
 import {RECURRING_PRIVATE_IDS,ALL_PRIVATE_IDS} from '../src/market/phase15-official-gap.mjs';
 import {PENDING_OFFICIAL_IDS} from '../src/market/phase15-collection-policy.mjs';
+import {SECTION_GUIDANCE} from '../src/market/phase15-interpretation.mjs';
 
 import {Node,descendants,by,cls} from './helpers/phase15-dom-fixture.mjs';
 const html=readFileSync(new URL('../market-trends.html',import.meta.url),'utf8');
@@ -61,6 +62,8 @@ test('whole 1.5 module initial/refresh/period interactions, exact read-only fixt
   }
   for(const n of descendants(root).filter(n=>n.dataset.sectionId))assert.match(document.getElementById('phase15-update-'+n.dataset.sectionId).textContent,/갱신 확인/);
   assert.match(document.getElementById('phase15-update-update_status').textContent,/갱신 확인/);
+  assert.equal(document.getElementById('phase15UpdateGuidance').textContent,SECTION_GUIDANCE.update_status);
+  assert.match(html,/id="phase15UpdateGuidance"/);assert.ok(html.includes(SECTION_GUIDANCE.update_status));
 
   assert.equal(PENDING_OFFICIAL_IDS.filter(id=>card(id).textContent.includes('추가 수집 보류')).length,17);
   const holdDetails=id=>by(card(id),n=>n.dataset.detailKey==='hold-source');
@@ -172,3 +175,4 @@ test('whole 1.5 module initial/refresh/period interactions, exact read-only fixt
   for(const [k,d] of Object.entries(previous))if(d)Object.defineProperty(globalThis,k,d);else delete globalThis[k];
  }
 });
+

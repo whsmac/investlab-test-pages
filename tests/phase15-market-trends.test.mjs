@@ -109,11 +109,15 @@ test('D08 loopback uses canonical published reads with the exact pinned FOMC fal
  const local='http://127.0.0.1:8765/market-trends.html';
  assert.equal(phase15PublishedReadOrigin(canonical),canonical);
  assert.equal(phase15PublishedReadOrigin(local),canonical);
+ assert.equal(phase15PublishedReadOrigin(local+'?utm_source=chatgpt.com'),canonical);
  const calls=[];
  const fetcher=async(url,opts)=>{calls.push(url);assert.equal(opts.credentials,'omit');assert.equal(opts.redirect,'error');throw Error('fixture only');};
  await loadPhase15({origin:local,fetcher});
  assert.deepEqual(calls.sort(),['data/market-trends-public-review.json','data/market-index-benchmarks.json','data/portfolio-public-history.json','data/recent-usdkrw-history.json','docs/phase2/fomc-source-samples-20261215.json'].map(x=>new URL(x,canonical).href).concat(new URL('docs/phase2/fomc-source-samples-20261215.json',local).href).sort());
- for(const other of ['http://localhost:8765/market-trends.html','http://127.0.0.1:8766/market-trends.html','http://127.0.0.1:8765/market-trends.html?x=1','https://other.invalid/market-trends.html']){
+ const expected=[...calls];calls.length=0;
+ await loadPhase15({origin:local+'?utm_source=chatgpt.com',fetcher});
+ assert.deepEqual(calls.sort(),expected);
+ for(const other of ['http://localhost:8765/market-trends.html','http://127.0.0.1:8766/market-trends.html','http://127.0.0.1:8765/market-trends.html?x=1',local+'?utm_source=chatgpt.com&x=1',local+'?utm_source=other',local+'?utm_source=chatgpt.com#fragment',local+'?utm_source=chatgpt.com&utm_source=chatgpt.com','https://other.invalid/market-trends.html']){
   calls.length=0;assert.equal(phase15PublishedReadOrigin(other),other);
   await loadPhase15({origin:other,fetcher});assert.equal(calls.length,0);
  }
@@ -130,7 +134,10 @@ test('D08 FOMC local fallback accepts only exact already approved bytes; publish
  assert.equal(result.items.get('fed_target_range').effectiveCoverage.complete,false);
  assert.equal(result.items.get('fed_target_range').modelEligible,false);
  assert.equal(calls.filter(x=>x.startsWith('http://127.0.0.1:8765/')).length,1);
+ calls.length=0;const linkResult=await loadPhase15({origin:local+'?utm_source=chatgpt.com',today,fetcher});
+ assert.equal(linkResult.errors.fomc,undefined);assert.equal(linkResult.items.get('fed_target_range').rows.length,7);assert.ok(calls.every(url=>!url.includes('utm_source')));
  const corrupt=await loadPhase15({origin:local,today,fetcher:async(url)=>{if(!url.startsWith('http://127.0.0.1:8765/'))throw Error('fixture');return new Response(Buffer.concat([original,Buffer.from(' ')]),{headers:{'content-type':'application/json'}});}});
  assert.equal(corrupt.errors.fomc,true);assert.equal(corrupt.items.get('fed_target_range').rows.length,0);
  calls.length=0;const published=await loadPhase15({origin:canonical,today,fetcher});assert.equal(published.errors.fomc,true);assert.ok(calls.every(x=>x.startsWith('https://whsmac.github.io/')));
 });
+

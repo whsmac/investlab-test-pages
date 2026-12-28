@@ -260,6 +260,8 @@ function render(){
  renderStatus(items,briefing,sectionViews);renderGroupChanges($('phase15GroupChanges'),items,period);
 }
 function renderReservedSections(){
+ // The update status is a static HTML panel, not one of the eleven generated cards.
+ $('phase15UpdateGuidance').textContent=SECTION_GUIDANCE.update_status;
  const slots={
   market_summary:'phase15Briefings',fed_briefing:'phase15Briefings',
   heatmap_spy:'phase15Heatmaps',heatmap_qqq:'phase15Heatmaps',heatmap_dia:'phase15Heatmaps',heatmap_soxx:'phase15Heatmaps',
@@ -312,3 +314,4 @@ document.addEventListener?.('visibilitychange',()=>{
   if(privateItems.size||$('m2PrivateRead').disabled)clearPrivateM2('탭 이탈 · 본인 보관 자료 해제');
  }
 });
+
