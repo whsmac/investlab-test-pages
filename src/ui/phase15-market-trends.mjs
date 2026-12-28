@@ -1,3 +1,4 @@
+import {renderCtaAdditional} from './phase15-cta-additional-local-report-ui.mjs';
 import {renderCitiMemory} from './phase15-citi-memory-local-report-ui.mjs';
 import {renderGpuPoetMonthly} from './phase15-gpu-poet-monthly-local-report-ui.mjs';
 import {renderFactSetGrowthPriorReport} from './phase15-factset-growth-prior-local-report-ui.mjs';
@@ -93,8 +94,8 @@ const compareEvidence=()=>({ready:(privateItems.size>0||privateReportFacts.lengt
 const cumulativeReader=createLocalCumulativeCompare({getExisting:compareEvidence,onChange:()=>drawCumulativeCompare()});
 function drawCumulativeCompare(){const root=$('phase15CumulativeCompare');if(root)renderLocalCumulativeCompare(root,cumulativeReader,{ready:compareEvidence().ready});}
 const onLocalFileChange=()=>{localHistoryEpoch++;cumulativeReader.clear({notify:false});if(localBatch.view().status!=='loading')render();};
-const {readers,localCitiMemoryReader,localGpuPoetMonthlyReader,localMemorySameProductReader,localDjiaReader,localGiwReaders,localServerDdr5Reader,localGpuPublicReader,localHyBoundaryReader,localFredReaders,localNqSentimentReaders,localGpuOfferReader,localSoxPublicPeReader,localNqYahooReader,localNqAnnualReader,localMusePublicReader,localCtaPriorReader,localCtaMonthlyPriorReader,localSsdPostquarterReader,localHbmVendorReader,localHbmSkuReader,localHbmRangeReader,localNdxMemberReader,localFactSetAnnualReader,localFactSetQuarterlyReader,localFactSetGrowthPriorReader,localFedPeReader,localBtcEtfReader,localNasdaqReader,localVixReader}=createPhase15LocalReaders({onChange:onLocalFileChange});
-function collectLocalReports(){return {ctaPrior:localCtaPriorReader.view(),ctaMonthlyPrior:localCtaMonthlyPriorReader.view(),ctaMonthly:localMusePublicReader.view('algo_buying'),ssdPostquarter:localSsdPostquarterReader.view(),ddr5Public:localServerDdr5Reader.view(),memorySameProduct:localMemorySameProductReader.view(),factsetQuarterly:localFactSetQuarterlyReader.view(),factsetGrowthPrior:localFactSetGrowthPriorReader.view(),hbmVendor:localHbmVendorReader.view(),factsetAnnual:localFactSetAnnualReader.view(),hbmRange:localHbmRangeReader.view(),soxPe:localSoxPublicPeReader.view(),hyBoundary:localHyBoundaryReader.view()};}
+const {readers,localCtaAdditionalReader,localCitiMemoryReader,localGpuPoetMonthlyReader,localMemorySameProductReader,localDjiaReader,localGiwReaders,localServerDdr5Reader,localGpuPublicReader,localHyBoundaryReader,localFredReaders,localNqSentimentReaders,localGpuOfferReader,localSoxPublicPeReader,localNqYahooReader,localNqAnnualReader,localMusePublicReader,localCtaPriorReader,localCtaMonthlyPriorReader,localSsdPostquarterReader,localHbmVendorReader,localHbmSkuReader,localHbmRangeReader,localNdxMemberReader,localFactSetAnnualReader,localFactSetQuarterlyReader,localFactSetGrowthPriorReader,localFedPeReader,localBtcEtfReader,localNasdaqReader,localVixReader}=createPhase15LocalReaders({onChange:onLocalFileChange});
+function collectLocalReports(){return {ctaAdditional:localCtaAdditionalReader.view(),ctaPrior:localCtaPriorReader.view(),ctaMonthlyPrior:localCtaMonthlyPriorReader.view(),ctaMonthly:localMusePublicReader.view('algo_buying'),ssdPostquarter:localSsdPostquarterReader.view(),ddr5Public:localServerDdr5Reader.view(),memorySameProduct:localMemorySameProductReader.view(),factsetQuarterly:localFactSetQuarterlyReader.view(),factsetGrowthPrior:localFactSetGrowthPriorReader.view(),hbmVendor:localHbmVendorReader.view(),factsetAnnual:localFactSetAnnualReader.view(),hbmRange:localHbmRangeReader.view(),soxPe:localSoxPublicPeReader.view(),hyBoundary:localHyBoundaryReader.view()};}
 function collectLocalHistory(){return [localDjiaReader,...localGiwReaders.values(),...localFredReaders.values(),...localNqSentimentReaders.values(),localNqYahooReader,localBtcEtfReader,localNasdaqReader,localVixReader].flatMap(r=>r.nativeHistory());}
 
 const localBatch=createLocalFileBatch({readers,onChange:()=>{drawBatch();if(localBatch.view().status==='loading'){cumulativeReader.clear({notify:false});drawCumulativeCompare();}else render();}});
@@ -194,7 +195,7 @@ function indicatorCard(item,expanded=new Set()){
  if(item.id==='gpu_price')card.append(renderGpuPublicReports(localGpuPublicReader,period,expanded.has('gpu-public-local')));
  if(item.id==='gpu_price')card.append(renderGpuOfferLocalHistory(localGpuOfferReader,period,expanded.has('gpu-offer-local')));
  if(['algo_buying','hbm_price'].includes(item.id))card.append(renderMusePublicReference(item.id,localMusePublicReader,expanded.has('muse-reference-'+item.id)));
- if(item.id==='algo_buying')card.append(renderCtaPriorReport(localCtaPriorReader,expanded.has('cta-prior-local')),renderCtaPriorReport(localCtaMonthlyPriorReader,expanded.has('cta-monthly-prior-local'),'1m'));
+ if(item.id==='algo_buying')card.append(renderCtaPriorReport(localCtaPriorReader,expanded.has('cta-prior-local')),renderCtaPriorReport(localCtaMonthlyPriorReader,expanded.has('cta-monthly-prior-local'),'1m'),renderCtaAdditional(localCtaAdditionalReader,expanded.has('cta-additional-local')));
  if(item.id==='hbm_price')card.append(renderHbmRangeReport(localHbmRangeReader,expanded.has('hbm-range-local')),renderHbmSkuAudit(localHbmSkuReader,expanded.has('hbm-sku-local')),renderHbmVendorReport(localHbmVendorReader,expanded.has('hbm-vendor-local')));
  if(item.id==='nasdaq100_growth_margin')card.append(renderNdxMemberLocalHistory(localNdxMemberReader,period,expanded.has('ndx-member-local')));
  if(item.id==='sp500_growth_margin')card.append(renderFactSetAnnualLocalReport(localFactSetAnnualReader,expanded.has('factset-annual-local')),renderFactSetQuarterlyLocalReport(localFactSetQuarterlyReader,localFactSetAnnualReader,period,expanded.has('factset-quarterly-local')),renderFactSetGrowthPriorReport(localFactSetGrowthPriorReader,localFactSetQuarterlyReader,localFactSetAnnualReader,expanded.has('factset-growth-prior-local')));
@@ -308,6 +309,7 @@ function drawUpdateList(){
   if(row.id==='nasdaq100_futures'&&localNqYahooReader.summary())li.append(el('div','muted',localNqYahooReader.summary()));
   if(row.id==='nasdaq100_futures'&&localNqAnnualReader.summary())li.append(el('div','muted',localNqAnnualReader.summary()));
   if(localMusePublicReader.summary(row.id))li.append(el('div','muted',localMusePublicReader.summary(row.id)));
+  if(row.id==='algo_buying'&&localCtaAdditionalReader.summary())li.append(el('div','muted',localCtaAdditionalReader.summary()));
   if(row.id==='algo_buying'&&localCtaPriorReader.summary())li.append(el('div','muted',localCtaPriorReader.summary()));
   if(row.id==='algo_buying'&&localCtaMonthlyPriorReader.summary())li.append(el('div','muted',localCtaMonthlyPriorReader.summary()));
   if(row.id==='hbm_price'&&localHbmRangeReader.summary())li.append(el('div','muted',localHbmRangeReader.summary()));
@@ -353,6 +355,7 @@ function renderStatus(items,briefing,sectionViews){
   if(row.id==='nasdaq100_futures'&&localNqYahooReader.summary())p.append(el('span','',' · '+localNqYahooReader.summary()));
   if(row.id==='nasdaq100_futures'&&localNqAnnualReader.summary())p.append(el('span','',' · '+localNqAnnualReader.summary()));
   if(localMusePublicReader.summary(row.id))p.append(el('span','',' · '+localMusePublicReader.summary(row.id)));
+  if(row.id==='algo_buying'&&localCtaAdditionalReader.summary())p.append(el('span','',' · '+localCtaAdditionalReader.summary()));
   if(row.id==='algo_buying'&&localCtaPriorReader.summary())p.append(el('span','',' · '+localCtaPriorReader.summary()));
   if(row.id==='algo_buying'&&localCtaMonthlyPriorReader.summary())p.append(el('span','',' · '+localCtaMonthlyPriorReader.summary()));
   if(row.id==='hbm_price'&&localHbmRangeReader.summary())p.append(el('span','',' · '+localHbmRangeReader.summary()));

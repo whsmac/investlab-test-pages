@@ -1,3 +1,4 @@
+import {CTA_ADDITIONAL_RECEIPT,CTA_ADDITIONAL_SOURCES} from './phase15-cta-additional-local-report.mjs';
 import {CITI_MEMORY_RECEIPT,CITI_MEMORY_BASIS} from './phase15-citi-memory-local-report.mjs';
 import {GPU_POET_MONTHLY_RECEIPT,GPU_POET_MONTHLY_COORDS} from './phase15-gpu-poet-monthly-local-report.mjs';
 import {FACTSET_GROWTH_PRIOR_RECEIPT,FACTSET_GROWTH_PRIOR_COORDS} from './phase15-factset-growth-prior-local-report.mjs';
@@ -64,6 +65,7 @@ export const LOCAL_FILE_PLAN=Object.freeze([
  saved('Citi_memory_contract_ASP_2027_forecast_revisions_20261229.json',['contracts_table','contracts_band'],CITI_MEMORY_RECEIPT,CITI_MEMORY_BASIS.source,'Citi DRAM/NAND 계약 ASP 전망 수정 보도'),
  saved('TrendForce_memory_same_product_quarters_20261229.json',['contracts_table','contracts_band'],MEMORY_RECEIPT,MEMORY_NEW_COORDS[0].articleUrl,'일반 DRAM·전체 NAND 동일 품목 신규 참고'),
  saved('TrendForce_server_DDR5_contract_public_editions_20261229.json',['contracts_table','contracts_band'],DDR5_RECEIPT,DDR5_SOURCE.tableUrl,'서버 DDR5 공개 분기 보고·추정/전망'),
+ saved('Goldman_CTA_US_Nov03_Dec04_reported_forecasts_20261229.json',['algo_buying'],CTA_ADDITIONAL_RECEIPT,CTA_ADDITIONAL_SOURCES[0].url,'CTA 미국 1주·1개월 추가 보도'),
  saved('Goldman_CTA_US_weekly_prior_reports_20261229.json',['algo_buying'],CTA_PRIOR_RECEIPT,CTA_PRIOR_SOURCES[0].url,'CTA 미국 1주 이전 조건부 전망'),
  saved('Goldman_CTA_US_monthly_prior_reports_20261229.json',['algo_buying'],CTA_MONTHLY_PRIOR_RECEIPT,CTA_MONTHLY_PRIOR_SOURCES[0].url,'CTA 미국 1개월 이전 조건부 전망')
 ]);

@@ -1,4 +1,5 @@
 // B181: reuse already acquired report facts, never compare unlike editions or promote acceptance.
+import {CTA_ADDITIONAL_RECEIPT,CTA_ADDITIONAL_BASIS,CTA_ADDITIONAL_SOURCES,parseCtaAdditional,ctaAdditionalSpec} from './phase15-cta-additional-local-report.mjs';
 import {FACTSET_ANNUAL_RECEIPT,FACTSET_ANNUAL_URL,parseFactSetAnnualFacts} from './phase15-factset-annual-local-report.mjs';
 import {DDR5_RECEIPT,DDR5_SOURCE,DDR5_COORDINATES,parseServerDdr5Report} from './phase15-server-ddr5-contract-local-report.mjs';
 import {HBM_RANGE_RECEIPT,HBM_RANGE_SOURCES,parseHbmRangeReport} from './phase15-hbm-range-local-report.mjs';
@@ -44,8 +45,13 @@ function hyRows(s){
  try{const rr=parseHyBoundaryReport(JSON.stringify({format:'INVESTLAB_HY_OAS_BOUNDARY_REPORTS_V1',retrievedOn:HY_BOUNDARY_RECEIPT.retrievedOn,recordedAt:HY_BOUNDARY_RECEIPT.recordedAt,series:'BAMLH0A0HYM2',unit:'%',classification:'reported-observation',rows:s.data?.rows})).rows;
  return [held(rr[0].asOf,'HY OAS · Equibles 2차 관측','공표일/공식 발표판 미확인'),row(hy(rr[1]),[rr[1].value])];}catch{return null;}
 }
-export function existingReportGroups({factsetAnnual,ddr5Public,hbmRange,soxPe,hyBoundary}={}){
+function ctaAdditionalRows(s){
+ if(s?.status!=='ready')return null;
+ try{const r=CTA_ADDITIONAL_RECEIPT;return parseCtaAdditional(JSON.stringify({...CTA_ADDITIONAL_BASIS,retrievedOn:r.retrievedOn,recordedAt:r.recordedAt,sources:CTA_ADDITIONAL_SOURCES,rows:s.rows})).map(v=>{const c=ctaAdditionalSpec(v);return c?row(c,[v.valueUsdBillion]):held(CTA_ADDITIONAL_SOURCES.find(x=>x.id===v.sourceId).publishedOn,'미국 주식 '+v.horizon+' · '+v.scenario,'상승·하락 가정 폭 미기재');});}catch{return null;}
+}
+export function existingReportGroups({ctaAdditional,factsetAnnual,ddr5Public,hbmRange,soxPe,hyBoundary}={}){
  return [
+ ['cta-additional-b184','CTA 미국 1주·1개월 추가 보도 (횡보만 동일 조건 대조)',ctaAdditionalRows(ctaAdditional)],
  ['factset-annual-b149','FactSet 연간 대상연도 실적/전망 (같은 보고판만)',annualRows(factsetAnnual)],
  ['ddr5-public-b170','서버 DDR5 별도 원표 (혼합 서버 DRAM과 품목 다름)',ddr5Rows(ddr5Public)],
  ['hbm-range-b154','HBM 원통화 근사 보도 (계약 원표 아님)',hbmRows(hbmRange)],
