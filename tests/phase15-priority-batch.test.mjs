@@ -231,3 +231,11 @@ test('B158 presentation refinement does not promote contract source or acceptanc
  assert.equal(p.summary.b157PublicReports.totalSourceOrSupplementIds,15);assert.equal(p.summary.contractsMissing,11);assert.equal(p.summary.historyWebMissing,15);
  assert.equal(p.matrix.length,354);assert.equal(p.summary.preBlockedSlots,41);assert.equal(p.summary.formalAccepted,0);assert.ok(p.matrix.every(c=>c.formalResult===null));
 });
+
+
+test('B159 file readiness describes scratch audit, not Hansuk device verification or acceptance',()=>{
+ const p=priorityBatch(plan()),r=p.summary.b159LocalFiles;
+ assert.equal(r.expectedFiles,19);assert.equal(r.librarySaved,12);assert.equal(r.priorTemporary,5);assert.equal(r.existingUserFiles,2);
+ assert.deepEqual(r.workspaceAudit,{checkedOn:'2026-12-29',exactSavedFiles:12,missingInScratch:7,scope:'development-scratch-only'});
+ assert.equal(r.actualUserBrowserVerified,0);assert.equal(r.formalAccepted,0);assert.equal(p.matrix.length,354);assert.equal(p.summary.preBlockedSlots,41);assert.ok(p.matrix.every(c=>c.formalResult===null));
+});
