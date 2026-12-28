@@ -168,3 +168,43 @@ test('B126 DIA exact separate 10/30 observed close is only a fair-value referenc
  assert.equal(referenceSecPrices(f,{...p,generatedOn:'2026-12-29'},'1d',{now}).filingPriorQuoteCount,0);
  p.series.set('AAPL',[{date:'2026-10-29',close:1}]);assert.equal(referenceSecPrices(f,p,'1d',{now}).filingPriorQuoteCount,0);
 });
+
+test('B128 selected filing reference supplements exact dates only, no baseline shift or standalone historical anchor',async()=>{
+ const {projectExistingPortfolioPrices,PORTFOLIO_PRICE_URL}=await import('../src/market/load-published-portfolio-history.mjs');
+ const row=(ticker,date,close,split_factor=1)=>({ticker,date,close,as_traded_close:close*split_factor,split_factor});
+ const observations=[row('PLTR','2026-09-29',50),row('PLTR','2026-09-30',51),row('PLTR','2026-12-24',60)];
+ const pp=(rows=observations)=>projectExistingPortfolioPrices(rows,{today:now});
+ const p=prices({generatedOn:'2026-12-26'});p.series=new Map([['AAPL',[{date:'2026-09-29',close:100},{date:'2026-09-30',close:110}]]]);
+ const call=(view,trends=p,portfolioPrices=pp())=>referenceSecPrices(view,trends,'1d',{now,portfolioPrices,priceAtFilingDate:true});
+ for(const id of ['SPY','QQQ']){
+  const view=secFilingView(id,{now}),v=call(view),pltr=v.tiles.find(t=>t.ticker==='PLTR');
+  assert.equal(v.priceCount,2);assert.equal(v.priceDate,'2026-09-30');assert.equal(v.baseline,'2026-09-29');
+  assert.equal(pltr.priceClose,51);assert.equal(pltr.baselineClose,50);assert.equal(pltr.priceSourceUrl,PORTFOLIO_PRICE_URL);assert.equal(pltr.priceGeneratedOn,null);
+  assert.equal(v.breadth,null);assert.equal(v.pointInTimeEligible,false);
+  assert.equal(call(view,{...p,series:new Map()}).priceCount,0);
+  assert.equal(call(view,{...p,series:new Map([['AAPL',[{date:'2026-09-30',close:110},{date:'2026-12-24',close:120}]]])}).priceCount,0);
+  assert.equal(call(view,p,pp(observations.map(r=>r.date==='2026-09-29'?row('PLTR','2026-09-28',50):r))).priceCount,1);
+  assert.equal(call(view,p,pp(observations.map(r=>r.date==='2026-09-29'?row('PLTR',r.date,50,2):r))).priceCount,1);
+  assert.equal(call(view,p,pp(observations.filter(r=>r.date!=='2026-09-30'))).priceCount,1);
+  assert.equal(call(view,p,{...pp(),stale:new Set(['PLTR'])}).priceCount,1);
+  assert.equal(call(view,p,pp([...observations,row('PLTR','2026-12-29',999)])).priceCount,1);
+  assert.equal(call({...view,acceptedAt:null}).priceCount,0);
+  assert.equal(call(view,{...p,generatedOn:null}).priceCount,0);
+  const conflict={...p,series:new Map([...p.series,['PLTR',[{date:'2026-09-30',close:52},{date:'2026-12-24',close:60}]]])};
+  assert.equal(call(view,conflict).tiles.find(t=>t.ticker==='PLTR').change,null);
+ }
+});
+test('B128 SPY additional valuation quote has separate unknown-generation provenance and cannot cover bad primary data',async()=>{
+ const {projectExistingPortfolioPrices,PORTFOLIO_PRICE_URL}=await import('../src/market/load-published-portfolio-history.mjs');
+ const s=spyAnnualView({now}),pltr=s.tiles.find(t=>t.line===492),q=pltr.value/pltr.shares;
+ const rows=[{ticker:'PLTR',date:'2026-09-30',close:q,as_traded_close:q,split_factor:1},{ticker:'PLTR',date:'2026-12-24',close:60,as_traded_close:60,split_factor:1}];
+ const p=prices({generatedOn:'2026-12-26'}),call=(view=s,trends=p,portfolioPrices=projectExistingPortfolioPrices(rows,{today:now}))=>referenceSecPrices(view,trends,'1d',{now,portfolioPrices});
+ const v=call(),quote=v.tiles.find(t=>t.ticker==='PLTR').filingQuote;
+ assert.equal(v.filingQuoteCount,1);assert.equal(v.filingQuoteWithinCent,1);
+ assert.equal(quote.sourceUrl,PORTFOLIO_PRICE_URL);assert.equal(quote.generatedOn,null);assert.equal(quote.date,'2026-09-30');
+ assert.equal(call({...s,acceptedAt:null}).filingQuoteCount,0);
+ assert.equal(call(s,{...p,series:new Map([...p.series,['PLTR',[]]])}).filingQuoteCount,0);
+ assert.equal(call(s,p,projectExistingPortfolioPrices(rows.map((r,i)=>i?r:{...r,as_traded_close:2*q,split_factor:2}),{today:now})).filingQuoteCount,0);
+ assert.equal(call(s,p,projectExistingPortfolioPrices(rows.map((r,i)=>i?r:{...r,date:'2026-09-29'}),{today:now})).filingQuoteCount,0);
+ assert.equal(call({...s,tiles:s.tiles.map(t=>t.line===492?{...t,shares:t.shares+1}:t)}).filingQuoteCount,0);
+});

@@ -102,12 +102,18 @@ export function referenceSecPrices(view,trends,period,{now=new Date(),portfolioP
  if(!historical&&primaryOk&&(annualScope(view)||diaScope(view))&&validDay(trends.generatedOn)&&trends.generatedOn>=view.date&&trends.generatedOn<=today){
   for(const tile of mapped){
    if(!annualMatch(view,tile)||!Number.isSafeInteger(tile.shares)||tile.shares<=0||!Number.isSafeInteger(tile.value)||tile.value<=0||tile.notBefore&&view.date<tile.notBefore)continue;
-   const rows=trends.series.get(tile.ticker);if(!validPriceRows(rows))continue;
-   const quote=rows.find(r=>r.date===view.date);
+   const rows=trends.series.get(tile.ticker);
+   // A missing primary ticker is eligible for the separately validated,
+   // exact-date PLTR portfolio quote only on the verified SPY edition.
+   // Never use it to conceal a malformed or conflicting primary series.
+   const supplementary=spyEdition&&tile.ticker==='PLTR'&&!trends.series.has(tile.ticker)?portfolioRowsFor(portfolioPrices,tile.ticker):null;
+   const fromPortfolio=validPriceRows(supplementary);
+   if(!validPriceRows(rows)&&!fromPortfolio)continue;
+   const quote=(fromPortfolio?supplementary:rows).find(r=>r.date===view.date&&(!fromPortfolio||r.splitFactor===1));
    const valuation=tile.value/tile.shares;
    if(quote){
     const difference=valuation-quote.close;
-    tile.filingQuote={date:quote.date,close:quote.close,valuation,difference,withinCent:Math.abs(difference)<=0.01,sourceUrl:PRICE_URL,generatedOn:trends.generatedOn};
+    tile.filingQuote={date:quote.date,close:quote.close,valuation,difference,withinCent:Math.abs(difference)<=0.01,sourceUrl:fromPortfolio?PORTFOLIO_PRICE_URL:PRICE_URL,generatedOn:fromPortfolio?null:trends.generatedOn};
    }else if(diaScope(view)){
     // Only this independently observed original date, no generic fallback,
     // no date substitution, no same-date check or return-count increment.
@@ -124,10 +130,10 @@ export function referenceSecPrices(view,trends,period,{now=new Date(),portfolioP
   result.filingPriorQuoteWithinCent=tiles.filter(t=>t.filingPriorQuote?.withinCent).length;
  }
  const primary=mapped.map(r=>({ticker:r.ticker,notBefore:r.notBefore,rows:primaryOk?trends.series.get(r.ticker):null})).filter(({ticker,rows})=>primaryOk&&(historical||!trends.stale.has(ticker))&&good(rows));
- const extra=(historical?[]:mapped).filter(r=>['PLTR','TSLA'].includes(r.ticker)).map(r=>({ticker:r.ticker,notBefore:r.notBefore,rows:portfolioRowsFor(portfolioPrices,r.ticker)})).filter(x=>{
+ const extra=mapped.filter(r=>['PLTR','TSLA'].includes(r.ticker)).map(r=>({ticker:r.ticker,notBefore:r.notBefore,rows:portfolioRowsFor(portfolioPrices,r.ticker)})).filter(x=>{
   if(!good(x.rows))return false;
   const p=primaryOk?trends.series.get(x.ticker):null;
-  return (!p||good(p)&&matchingPortfolioOverlap(p,x.rows));
+  return ((!primaryOk||!trends.series.has(x.ticker))||good(p)&&matchingPortfolioOverlap(p,x.rows));
  });
  const commonLatest=inputs=>{
   if(!inputs.length)return null;
@@ -141,6 +147,7 @@ export function referenceSecPrices(view,trends,period,{now=new Date(),portfolioP
  const calculated=(x,url)=>({ticker:x.ticker,notBefore:x.notBefore,rows:x.rows,url,v:periodView({kind:'price',cadence:'일간'},x.rows.filter(r=>r.date<=current).map(r=>({date:r.date,value:r.close})),period)});
  const comparable=x=>x.v.change&&x.v.latest?.date===current&&(!x.notBefore||x.v.baseline>=x.notBefore)&&validDay(x.v.baseline);
  const primaryChanges=primary.map(x=>calculated(x,PRICE_URL)).filter(comparable);
+ if(historical&&!primaryChanges.length)return result; // Supplement never establishes the historical date or baseline.
  if(primaryChanges.some(x=>x.v.baseline!==primaryChanges[0].v.baseline))return result;
  const used=new Set(primaryChanges.map(x=>x.ticker));
  let extraChanges=extra.filter(x=>!used.has(x.ticker)&&x.rows.some(r=>r.date===current)).map(x=>calculated(x,PORTFOLIO_PRICE_URL)).filter(x=>comparable(x)&&sameSplitWindow(x.rows,x.v.baseline,current));

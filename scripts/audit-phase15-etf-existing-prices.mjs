@@ -18,8 +18,8 @@ export function auditExistingEtfPrices(payload,asOf,portfolioPayload=null){
   for(const {id:period} of PERIODS){
    const v=referenceSecPrices(filing,trends,period,{now:today,portfolioPrices});
    periods[period]={mapped:v.mappedCount||0,priceCount:v.priceCount||0,priceDate:v.priceDate??null,baseline:v.baseline??null,weight:v.knownWeight??0,priceDirections:v.priceDirections??null,filingQuoteCount:v.filingQuoteCount??0,filingQuoteWithinCent:v.filingQuoteWithinCent??0,filingPriorQuoteCount:v.filingPriorQuoteCount??0,filingPriorQuoteWithinCent:v.filingPriorQuoteWithinCent??0,priceSources:(v.priceSources||[]).map(s=>({url:s.url,count:s.count}))};
-   const h=referenceSecPrices(filing,trends,period,{now:today,priceAtFilingDate:true});
-   filingDatePeriods[period]={priceCount:h.priceCount||0,priceDate:h.priceDate??null,baseline:h.baseline??null,priceDirections:h.priceDirections??null};
+   const h=referenceSecPrices(filing,trends,period,{now:today,priceAtFilingDate:true,portfolioPrices});
+   filingDatePeriods[period]={priceCount:h.priceCount||0,priceDate:h.priceDate??null,baseline:h.baseline??null,priceDirections:h.priceDirections??null,priceSources:(h.priceSources||[]).map(s=>({url:s.url,count:s.count,generatedOn:s.generatedOn}))};
   }
   groups[id]={date:filing.date??null,version:filing.version??null,positions:filing.tiles.length,periods,filingDatePeriods};
  }

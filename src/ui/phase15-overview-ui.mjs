@@ -107,8 +107,8 @@ export function renderSecFiling(root,data){
   const li=el('li','',t.name+' · '+(t.securityId||'공시 명세 '+t.line+'행 · 증권 ID 미확인')+' · '+num(t.weight)+'% · '+(Number.isFinite(t.change)?num(t.change)+'%':'등락 미확인'));
   if(t.ticker&&t.mappingSourceUrl)li.append(el('span','',' · '+t.ticker+' '),link(t.mappingKind==='issuer-share-class'?'공시 상장 주식 종류 근거':'증권 식별 근거',t.mappingSourceUrl));
   if(Number.isFinite(t.filingValuationPerShare))li.append(el('span','',' · 공시 '+data.date+' 보유 '+num(t.shares)+'주 / 평가액 USD '+num(t.value)+' / 주당 평가액 USD '+num(t.filingValuationPerShare)));
-  if(t.filingQuote){const q=t.filingQuote;li.append(el('span','',' · 공시일 '+q.date+' Yahoo 종가 USD '+num(q.close)+' · '+(q.withinCent?'1센트 이내 차이':'1센트 초과 차이')+' · 게시 생성일 '+q.generatedOn+' '),link('공시일 종가 원천',q.sourceUrl));}
-  if(t.filingPriorQuote){const q=t.filingPriorQuote;li.append(el('span','',' · 별도 날짜 '+q.date+' Yahoo 종가 USD '+num(q.close)+' · 공시 평가일 '+q.reportDate+' 기준일과 다름 · '+(q.withinCent?'1센트 이내 차이':'1센트 초과 차이')+' · 게시 생성일 '+q.generatedOn+' '),link('별도 날짜 종가 원천',q.sourceUrl));}
+  if(t.filingQuote){const q=t.filingQuote;li.append(el('span','',' · 공시일 '+q.date+' Yahoo 종가 USD '+num(q.close)+' · '+(q.withinCent?'1센트 이내 차이':'1센트 초과 차이')+' · 게시 생성일 '+ (q.generatedOn||'미확인')+' '),link('공시일 종가 원천',q.sourceUrl));}
+  if(t.filingPriorQuote){const q=t.filingPriorQuote;li.append(el('span','',' · 별도 날짜 '+q.date+' Yahoo 종가 USD '+num(q.close)+' · 공시 평가일 '+q.reportDate+' 기준일과 다름 · '+(q.withinCent?'1센트 이내 차이':'1센트 초과 차이')+' · 게시 생성일 '+ (q.generatedOn||'미확인')+' '),link('별도 날짜 종가 원천',q.sourceUrl));}
   if(Number.isFinite(t.baselineClose)&&Number.isFinite(t.priceClose))li.append(el('span','',' · '+data.baseline+' USD '+num(t.baselineClose)+' → '+data.priceDate+' USD '+num(t.priceClose)));
   if(t.priceSourceUrl)li.append(el('span','',' · '),link('참고 종가 원천',t.priceSourceUrl));
   if(t.transitionSourceUrl)li.append(el('span','',' · '+t.notBefore+' 이후 기준가격만 비교 '),link('법인 변경 근거',t.transitionSourceUrl));list.append(li);
@@ -129,7 +129,7 @@ export function renderFilingDatePrices(root,data){
  const rows=el('ul','phase15-members');
  for(const t of data.tiles.filter(t=>Number.isFinite(t.change)).sort((a,b)=>b.weight-a.weight)){
   const li=el('li','',t.ticker+' '+t.name+' · 공시 비중 '+num(t.weight)+'% · USD '+num(t.baselineClose)+' → '+num(t.priceClose)+' · '+num(t.change)+'%');
-  if(t.mappingSourceUrl)li.append(el('span','',' · '),link('증권 식별 근거',t.mappingSourceUrl));rows.append(li);
+  if(t.mappingSourceUrl)li.append(el('span','',' · '),link('증권 식별 근거',t.mappingSourceUrl));if(t.priceSourceUrl)li.append(el('span','',' · 게시 생성일 '+(t.priceGeneratedOn||'미확인')+' '),link('참고 종가 원천',t.priceSourceUrl));rows.append(li);
  }
  details.append(rows);root.append(details);
 }
@@ -140,9 +140,9 @@ export function renderEtfSections(roots,state,period){
   const data=archive?etfArchiveView(id,archive.log,archive.priceSeries||state.trends?.series||new Map(),period,{routes:archive.routes,knownAt:archive.knownAt,priceAsOf:archive.priceAsOf?.[id]??null,stale:state.trends?.stale||new Set()}):etfHeatmap(id,null,state.trends?.series||new Map(),period);
   const filing=!data.tiles.length?referenceSecPrices(secFilingView(id),state.trends,period,{portfolioPrices:state.portfolioPrices}):null;
   if(filing?.tiles.length){
-   renderSecFiling(root,filing);renderFilingDatePrices(root,referenceSecPrices(filing,state.trends,period,{priceAtFilingDate:true}));renderBreadthHistory(root,filing);
+   renderSecFiling(root,filing);renderFilingDatePrices(root,referenceSecPrices(filing,state.trends,period,{priceAtFilingDate:true,portfolioPrices:state.portfolioPrices}));renderBreadthHistory(root,filing);
    for(const older of filing.previousFilings||[]){
-    const historic=referenceSecPrices(older,state.trends,period,{priceAtFilingDate:true});
+    const historic=referenceSecPrices(older,state.trends,period,{priceAtFilingDate:true,portfolioPrices:state.portfolioPrices});
     const section=el('details');section.append(el('summary','','이전 공시 구성 '+older.date+' (당시 비중 · '+(historic.priceCount?'공시일 가격 '+historic.priceCount+'/'+historic.tiles.length+'개 참고':'가격 비교 없음')+')'));
     const body=el('div');renderSecFiling(body,historic);section.append(body);root.append(section);
    }
