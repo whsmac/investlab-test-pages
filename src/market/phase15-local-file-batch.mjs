@@ -3,6 +3,7 @@
 import {LOCAL_FILE_PLAN} from './phase15-local-file-plan.mjs';
 const byName=new Map(LOCAL_FILE_PLAN.map(s=>[s.name,s]));
 const names={
+ spdjia:['SPDJI_DJIA_Performance_Graph.xls'],
  giw_nasdaq:['Nasdaq_GIW_COMP_EOD_20231215_20261224.xlsx'],
  giw_sox:['Nasdaq_GIW_SOX_EOD_20231215_20261224.xlsx'],
  nasdaq:['NasdaqTrader_daily2026_20261228.txt','NASDAQCOM.csv'],
@@ -32,7 +33,7 @@ const manifest=Object.values(LOCAL_BATCH_GROUPS).flat();
 if(manifest.length!==byName.size||new Set(manifest).size!==byName.size||manifest.some(n=>!byName.has(n)))throw Error('개인 파일 일괄 경로 불일치');
 // Explicitly opt in to previously temporary, structure-validatable files.
 // NQ and every saved receipt remain exact-only.
-export const NEW_EDITION_NAMES=Object.freeze(['NASDAQCOM.csv','DJIA.csv','NASDAQSOX.csv','BAMLH0A0HYM2.csv','2026-november-financial-stability-report-accessibility-tables.htm']);
+export const NEW_EDITION_NAMES=Object.freeze(['SPDJI_DJIA_Performance_Graph.xls','NASDAQCOM.csv','DJIA.csv','NASDAQSOX.csv','BAMLH0A0HYM2.csv','2026-november-financial-stability-report-accessibility-tables.htm']);
 const MAX_COUNT=40,MAX_BYTES=24_000_000,MAX_FILE=4_000_000;
 const valid=f=>f&&typeof f.name==='string'&&typeof f.arrayBuffer==='function'&&Number.isSafeInteger(f.size)&&f.size>0&&f.size<=MAX_FILE;
 const snapshot=(name,bytes)=>Object.assign(new Blob([bytes]),{name});
@@ -59,7 +60,7 @@ export function createLocalFileBatch({readers,onChange=()=>{}}){
   try{
    // Only explicit selection. Unknown sizes/names are not read. Renamed exact
    // receipts may match via size + SHA; VIX has no fixed SHA, so exact names only.
-   // Only explicit opt-in allows the five named prior-temporary candidates to be read without a fixed SHA.
+   // Only explicit opt-in allows the explicitly named prior-temporary candidates to be read without a fixed SHA.
    for(const file of files){
     if(g!==gen)return;
     const named=byName.get(file.name);

@@ -1,3 +1,4 @@
+import {DJIA_RECEIPT} from './phase15-djia-local-history.mjs';
 import {GIW_RECEIPTS} from './phase15-giw-local-history.mjs';
 import {DDR5_RECEIPT,DDR5_SOURCE} from './phase15-server-ddr5-contract-local-report.mjs';
 import {GPU_PUBLIC_RECEIPT,GPU_PUBLIC_SOURCES} from './phase15-gpu-public-reports.mjs';
@@ -25,6 +26,7 @@ const row=(name,ids,storage,receipt,source,reader)=>Object.freeze({name,ids:Obje
 const saved=(name,ids,receipt,source,reader)=>row(name,ids,'library-saved',receipt,source,reader);
 const temp=(name,id,receipt,source,reader)=>row(name,[id],'prior-temporary-read',receipt,source,reader);
 export const LOCAL_FILE_PLAN=Object.freeze([
+ temp('SPDJI_DJIA_Performance_Graph.xls','dow',DJIA_RECEIPT,DJIA_RECEIPT.sourceUrl,'S&P DJI DJIA 개인 원본 XLS'),
  saved('Nasdaq_GIW_COMP_EOD_20231215_20261224.xlsx',['nasdaq'],GIW_RECEIPTS.nasdaq,GIW_RECEIPTS.nasdaq.sourceUrl,'Nasdaq GIW COMP EOD 원본 XLSX'),
  saved('Nasdaq_GIW_SOX_EOD_20231215_20261224.xlsx',['sox'],GIW_RECEIPTS.sox,GIW_RECEIPTS.sox.sourceUrl,'Nasdaq GIW SOX EOD 원본 XLSX'),
  saved('NasdaqTrader_daily2026_20261228.txt',['nasdaq'],NASDAQ_LOCAL_RECEIPTS.trader,NASDAQ_TRADER_URL,'나스닥 공식 TXT'),

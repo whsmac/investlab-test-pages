@@ -2,7 +2,7 @@
 // extraction, data re-use, permission change, observation or collection receipt.
 const row=(label,url,detail,checkedOn='2026-12-28')=>Object.freeze({label,url,detail,checkedOn});
 export const NATIVE_HISTORY_LINKS=Object.freeze({
- dow:Object.freeze([row('DJIA 원천 그래프 (FRED)','https://fred.stlouisfed.org/series/DJIA','S&P DJI 일별 가격지수 종가 · DIA ETF 대체 아님')]),
+ dow:Object.freeze([row('S&P DJI 공식 DJIA 기간 조회 및 Export','https://www.spglobal.com/spdji/en/indices/equity/dow-jones-industrial-average/','B172 USD Price Return 5년 XLS 1,255거래일 실제 확인 · 개인 장치 원본 직접 열기','2026-12-29'),row('DJIA 원천 그래프 (FRED)','https://fred.stlouisfed.org/series/DJIA','S&P DJI 일별 가격지수 종가 · DIA ETF 대체 아님')]),
  nasdaq:Object.freeze([row('Nasdaq GIW COMP 장마감 직접 조회','https://indexes.nasdaqomx.com/Index/History/COMP','B171 공식 EOD 759거래일 XLSX 직접 확보 · 2023-12-15~2026-12-24 · 개인 원본','2026-12-29'),row('NASDAQ Composite 원천 그래프 (FRED)','https://fred.stlouisfed.org/series/NASDAQCOM','COMP 일별 종가 · Nasdaq-100/NDX 대체 아님'),row('Nasdaq Trader 공식 연초 이후 일별 통계','https://nasdaqtrader.com/Trader.aspx?id=DailyMarketFiles','COMP 종가 필드 공식 정의 및 2026 TXT 245거래일 실제 확인 · 개인 장치 파일 연결 · 온라인 자동 수집 아님')]),
  sox:Object.freeze([row('SOX 원지수 기간 조회 (Nasdaq GIW)','https://indexes.nasdaqomx.com/Index/History/SOX','B171 공식 EOD 759거래일 XLSX 직접 확보 · SOXX/ESOX 대체 아님','2026-12-29'),row('SOX 원천 일별 이력 (FRED NASDAQSOX)','https://fred.stlouisfed.org/series/NASDAQSOX','Nasdaq, Inc. 일별 SOX 지수 · B146 실제 759개 원천 관측 확인 · 개인 장치 파일 연결')]),
  vix:Object.freeze([row('VIX 원천 그래프 (FRED)','https://fred.stlouisfed.org/graph/?id=VIXCLS','Cboe VIXCLS 일별 종가 · VXN 제외'),row('Cboe VIX 원본 역사자료','https://www.cboe.com/tradable-products/vix/vix-historical-data','제공자 직접 열람·다운로드 안내 · InvestLab 내부 수집 아님')]),
