@@ -1,3 +1,4 @@
+import {NQ_YAHOO_SOURCE} from '../src/market/phase15-nq-yahoo-local-history.mjs';
 // B159: user-selected directory only. No network, DB, upload, market values,
 // file writes, recursive search, or actual browser/acceptance claim.
 import {createHash} from 'node:crypto';
@@ -39,12 +40,13 @@ export const LOCAL_FILE_PLAN=Object.freeze([
  saved('HBM3E_original_currency_report_ranges_20261229.json',['hbm_price'],HBM_RANGE_RECEIPT,HBM_RANGE_SOURCES[0].url,'HBM 원통화 보고'),
  saved('Muse_CTA_HBM_public_reference_20261229.json',['algo_buying','hbm_price'],MUSE_PUBLIC_RECEIPT,MUSE_PUBLIC_SOURCES.algo_buying[0],'CTA 1개월 / HBM 모델 한 파일'),
  saved('MarketParquet_NQ_annual_adjusted_closes_20261224.json',['nasdaq100_futures'],NQ_ANNUAL_RECEIPT,NQ_ANNUAL_URL,'NQ 비율조정 연도 집계'),
+ temp('Yahoo_NQ_daily_20261224.csv','nasdaq100_futures',NQ_YAHOO_SOURCE.receipt,NQ_YAHOO_SOURCE.url,'Yahoo NQ 일별 2차 CSV'),
  saved('SOX_forward_PE_public_reports_20261229.json',['sox_forward_pe'],SOX_PE_REPORT_RECEIPT,SOX_PE_REPORT_SOURCES.corgi.url,'SOX 선행 PER 개별 보고')
 ]);
 const check=(ok,msg)=>{if(!ok)throw Error(msg);};
 const kstDay=()=>new Date(Date.now()+9*3600000).toISOString().slice(0,10);
 function localFile(root,spec){
- // Only the 19 named files are inspected. Symlinks/directories/oversize rejected;
+ // Only the named files are inspected. Symlinks/directories/oversize rejected;
  // no reading arbitrary rename candidates, no recursive listing, no path output.
  const p=join(root,spec.name);let stat;
  try{stat=lstatSync(p);}catch(e){return {state:e.code==='ENOENT'?'missing':'unreadable'};}
@@ -72,12 +74,12 @@ export function filePreflight(directory,{asOf=kstDay()}={}){
  }catch{vixPair={state:'pair-format-or-date-failed'};a.state=b.state=vixPair.state;}
  const files=results.map(r=>({name:r.spec.name,ids:r.spec.ids,storage:r.spec.storage,state:r.state,reader:r.spec.reader}));
  const counts=Object.fromEntries([...new Set(files.map(r=>r.state))].sort().map(state=>[state,files.filter(r=>r.state===state).length]));
- return {format:'INVESTLAB_PHASE15_LOCAL_FILE_PREFLIGHT_V1',asOf,files,counts,expectedFiles:LOCAL_FILE_PLAN.length,librarySaved:LOCAL_FILE_PLAN.filter(r=>r.storage==='library-saved').length,libraryExact:files.filter(r=>r.storage==='library-saved'&&r.state==='exact-receipt').length,priorTemporary:5,existingUserFiles:2,vixPair,
- warning:'선택 폴더 파일 준비 상태만 검사. 원천 미재조회/실환경 또는 정식 수용 아님. 임시 입수 자료는 저장본 아님; 새 판본은 별도 구조 확인 및 원천 미대조 표시. 파일명은 임시 입수 5개에 대한 권장명.'};
+ return {format:'INVESTLAB_PHASE15_LOCAL_FILE_PREFLIGHT_V1',asOf,files,counts,expectedFiles:LOCAL_FILE_PLAN.length,librarySaved:LOCAL_FILE_PLAN.filter(r=>r.storage==='library-saved').length,libraryExact:files.filter(r=>r.storage==='library-saved'&&r.state==='exact-receipt').length,priorTemporary:LOCAL_FILE_PLAN.filter(r=>r.storage==='prior-temporary-read').length,existingUserFiles:2,vixPair,
+ warning:'선택 폴더 파일 준비 상태만 검사. 원천 미재조회/실환경 또는 정식 수용 아님. 임시 입수 자료는 저장본 아님; 새 판본은 별도 구조 확인 및 원천 미대조 표시. 파일명은 임시 입수 6개에 대한 권장명.'};
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const [mode,directory,asOf]=process.argv.slice(2);
- const output=mode==='--plan'?{files:LOCAL_FILE_PLAN,warning:'임시 입수 5개 권장 파일명, VIX 사용자 기존 파일 2개는 SHA 미고정. 네트워크·저장·수용 없음.'}:mode==='--check'&&directory?filePreflight(directory,asOf?{asOf}:{}):null;
+ const output=mode==='--plan'?{files:LOCAL_FILE_PLAN,warning:'임시 입수 6개 권장 파일명, VIX 사용자 기존 파일 2개는 SHA 미고정. 네트워크·저장·수용 없음.'}:mode==='--check'&&directory?filePreflight(directory,asOf?{asOf}:{}):null;
  if(!output)throw Error('Usage: node tools/phase15-local-file-preflight.mjs --plan | --check DIRECTORY [YYYY-MM-DD]');
  process.stdout.write(JSON.stringify(output,null,2)+'\n');
 }
