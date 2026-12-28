@@ -77,6 +77,7 @@ const b160Nq=Object.freeze({source:NQ_YAHOO_SOURCE,actualDailyRows:2010,periodGr
 const b161LocalBatch=Object.freeze({manifestFiles:20,readerGroups:17,actualScratchFiles:12,actualExactReceipts:12,actualOpenedFiles:11,actualOpenedGroups:11,alternateNotMerged:1,unavailableInScratch:8,actualUserBrowserVerified:0,formalAccepted:0,network:false});
 const b162LocalHistory=Object.freeze({readerIds:8,sourceVariants:11,numericEligibleVariants:10,vixMetadataOnly:true,actualScratchFiles:5,actualLocalVariants:5,actualTrackerRows:0,actualTrackerCompared:0,formalAccepted:0,merged:false,actualUserBrowserVerified:0});
 const b163HbmSku=Object.freeze({displayEntries:2,distinctDisplayedLevels:1,confirmedNewObservations:0,dailyStatusChecks:2,actualPublicPages:3,manifestFiles:21,readerGroups:18,librarySaved:13,actualUserBrowserVerified:0,formalAccepted:0,webConnected:false,formalContractTableConnected:0});
+const b164SsdPostquarter=Object.freeze({publicPages:3,approximateReports:2,directionReports:1,sameProductQuarterReferences:1,otherProductQuarterReferences:2,formalContractTableConnected:0,manifestFiles:22,readerGroups:19,librarySaved:14,nasdaqPriorYearUnavailable:3,optionalNewEditionPaths:5,actualUserBrowserVerified:0,formalAccepted:0});
 const fields=['presence','value_source','history_reference','interpretation','update','storage'];
 const labels={
  dow:'개별 종가 보도',nasdaq:'개별 종가 보도',sox:'개별 종가 보도',
@@ -190,7 +191,7 @@ export function priorityBatch(plan){
    laterEvidence,independentFollowup:['value_source','history_reference','update','storage'].includes(criterion)?(contracts.includes(id)?{batch:'B134',status:'개별 보도 13건/11칸, 참고 범위 8칸 · 정식 원표 0/11 · 본인 실제 화면 미확인'}:indicatorFollowup(id)):null,required:requirements[criterion],formalResult:null,evidenceRefs:[]};
  }));
  if(matrix.length!==354)fail();
- return {format:'INVESTLAB_PHASE15_PRIORITY_BATCH_V1',scope:'B163까지 독립 개발·실제 저장 근거 및 기존 실환경 증거 재사용 · 새로운 실제 환경 판정 아님',
+ return {format:'INVESTLAB_PHASE15_PRIORITY_BATCH_V1',scope:'B164까지 독립 개발·실제 저장 근거 및 기존 실환경 증거 재사용 · 새로운 실제 환경 판정 아님',
   policy:{quality:'59개 × 6기준 유지; N/A 제외 금지; 모든 기준 실제 검증 후에만 수용',
    etaStrategy:'같은 원천/처리 배치 한번, 끝에 한번 기록; 기존 증거 재사용, 미해결만 재조회',
    deferred:'ETF 구성종목 추가 연결/비중 비교 등 세부 확장 후순위; ETF 자체 4개 수용 검증은 유지'},
@@ -198,12 +199,12 @@ export function priorityBatch(plan){
   sourceBatches:[...groups.map(g=>({...g,assignee:'Muse 분담 가능 (읽기 전용)',deliverable:'정확 시리즈/판본·기간·관측 및 발표일·원천 URL·실측/전망/대체 구분·이용범위 또는 미확보 사유; 원시 수치 복제 불필요'})),
    {id:'contracts',ids:contracts,cellKeys:contractCells.filter(c=>c.sourceUrl).map(c=>c.key),task:'TrendForce/DRAMeXchange 동일 분기·품목·원판 11칸 묶음 대조; 실측, 발표 전망, 방향 및 미공표 구별',assignee:'Muse 분담 가능 (읽기 전용)',deliverable:'B127/B134 개별 보도 판본·참고 범위 재사용; 정확한 트래커 누적 기록/분기 원판과 정의/품목/관측·보고/추정 판본의 차이만 확인'}],
   runtimePasses:[
-   {id:'preflight',task:'Hansuk 실제 검증 시 최종 개발 SHA·비배포 실행 URL·기준일·기기/세션 고정; 기존 개인 자료는 읽기 전용. B163 파일 준비 도구로 Library 저장본 13개/이전 임시 자료 6개/기존 VIX 2개 구분; 21개 파일/18개 경로 일괄 파일 선택으로 개별 reader 연결, 최신 CNN 판본 우선·이전 판본 별도; 실제 기기 확인 후 사용'},
+   {id:'preflight',task:'Hansuk 실제 검증 시 최종 개발 SHA·비배포 실행 URL·기준일·기기/세션 고정; 기존 개인 자료는 읽기 전용. B164 파일 준비 도구로 Library 저장본 14개/이전 임시 자료 6개/기존 VIX 2개 구분; 22개 파일/19개 경로 일괄 파일 선택으로 개별 reader 연결, 최신 CNN 판본 우선·이전 판본 별도; 새 FRED 4개와 연준 HTML 1개는 명시 선택 시 구조 확인(나스닥 새 CSV는 검증 TXT 필수), 원천 미대조; 실제 기기 확인 후 사용'},
    {id:'source-history',task:'15 장기 그래프 + 계약 11 범위/밴드; B140 공개 발표표와 B143 포함 개별 보도판·B135/B146 실제 장치 파일 원천·기간 확인 근거 우선 재사용; B162 개인 장기 자료의 독립 대조 결과도 확인; 숫자·단위·기간·판본, 원표 미확보는 수용 불가'},
    {id:'value-date',task:'16 수치/정의/전망 + 16 기준일 중복 좌표 통합 후 동일 원천/기준 비교'},
    {id:'all-items',task:'59개 전 항목, 6기준 전부 검증; ETF 4개도 포함, 해석과 갱신 독립, 계정 분리 및 복원·기기 확인'},
    {id:'acceptance',task:'각 셀 개별 증거 연결 및 Hansuk 판단. 불일치/미확보와 미검증은 불합격 또는 보류로 명시, 자동 수용 없음'}],
-  summary:{items:59,criteria:6,slots:354,b140PublicEvidence:b140Summary,b141PublicEvidence:b141Summary,b142PublicEvidence:b142Summary,b143PublicEvidence:b143Summary,b146LocalSourceEvidence:b146Summary,b147LocalAlternativeEvidence:b147Summary,b148MonthlyReportEvidence:b148Summary,b149SupplementEvidence:b149Summary,b150ReadOnlyResearch:SOX_PE_READONLY_AUDIT,b151SourceEvidence:b151Summary,b152RecentEdition:b152Research,b153MemberHistory:b153Summary,b154HbmRanges:b154Summary,b155MusePublicReference:b155Summary,b156NqAnnual:b156Summary,b157PublicReports:b157Summary,b158ContractDisplay,b159LocalFiles,b160NqDaily:b160Nq,b161LocalBatch,b162LocalHistory,b163HbmSku,historyWebMissing:history.length,vixOfflineVerified:1,contractsMissing:11,contractsUnannounced:1,
+  summary:{items:59,criteria:6,slots:354,b140PublicEvidence:b140Summary,b141PublicEvidence:b141Summary,b142PublicEvidence:b142Summary,b143PublicEvidence:b143Summary,b146LocalSourceEvidence:b146Summary,b147LocalAlternativeEvidence:b147Summary,b148MonthlyReportEvidence:b148Summary,b149SupplementEvidence:b149Summary,b150ReadOnlyResearch:SOX_PE_READONLY_AUDIT,b151SourceEvidence:b151Summary,b152RecentEdition:b152Research,b153MemberHistory:b153Summary,b154HbmRanges:b154Summary,b155MusePublicReference:b155Summary,b156NqAnnual:b156Summary,b157PublicReports:b157Summary,b158ContractDisplay,b159LocalFiles,b160NqDaily:b160Nq,b161LocalBatch,b162LocalHistory,b163HbmSku,b164SsdPostquarter,historyWebMissing:history.length,vixOfflineVerified:1,contractsMissing:11,contractsUnannounced:1,
    valueDateUnion:new Set([...n.ids,...d.ids]).size,preBlockedSlots:matrix.filter(c=>c.blockers.length).length,
    formalAccepted:0,formalReviewed:0,independentFollowup:independentFollowupSummary()},matrix};
 }
@@ -237,6 +238,7 @@ export function priorityBatchMarkdown(batch){
   'B161 20개 파일/17개 reader 일괄 열기 · 작업공간 실제 12개 중 11개 파일 확인·열기, CNN 이전 판본은 의도적으로 미병합 · 실제 기기/수용 아님.',
   'B162 장치 장기 자료 8지표/11 원천 판본 유형 별도 대조 · 실제 개인 파일 5개로 대조 경로 준비 확인 · 트래커 실제 입력/수용0 · VIX 고정 SHA 미확인 숫자 대조 제외.',
   'B163 HBM SKU 공개 표시가격 2행(한 가격 수준)·일반 HBM 갱신 미확인 2건 · 정확 개인 파일 연결 · 실측/계약/공식 갱신으로 승격하지 않음.',
+  'B164 기업용 SSD 분기 후 공개 보고 3건(근사 수치 2·방향 1) · Q1 동일 품목, Q2/Q3 NAND 전체로 대체 금지 · 기존 원표/밴드/정식 수용 불변.',
   '',batch.policy.deferred,'','## 원천/처리 묶음 (Muse 읽기 전용 분담 가능)'];
  for(const g of batch.sourceBatches)out.push('- '+g.id+' — '+(g.cellKeys||g.ids).join(', ')+': '+g.task);
  out.push('','## 현 근거로 수용 불가 (좌표 단위)');
