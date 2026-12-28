@@ -141,3 +141,45 @@ test('D08 FOMC local fallback accepts only exact already approved bytes; publish
  calls.length=0;const published=await loadPhase15({origin:canonical,today,fetcher});assert.equal(published.errors.fomc,true);assert.ok(calls.every(x=>x.startsWith('https://whsmac.github.io/')));
 });
 
+
+test('B111 existing reader failure categories remain independent, safe, and non-fabricating',async()=>{
+ const calls=[];
+ const result=await loadPhase15({today,
+  loadTrends:async()=>{calls.push('trends');throw Error('시장 동향 자동수집 파일 미게시');},
+  loadIndices:async()=>{calls.push('indices');throw Error('시장지수 HTTP 403');},
+  loadFx:async()=>{calls.push('fx');return {rows:[],primaryFailed:true,fallbackFailed:true};},
+  loadFomc:async()=>{calls.push('fomc');throw Error('https://example.invalid/?private=redacted');}
+ });
+ assert.deepEqual(calls.sort(),['fomc','fx','indices','trends']);
+ assert.deepEqual(result.diagnostics,{'market-trends':'not-published','market-indices':'http-response','portfolio-fx':'fx-both',fomc:'unknown'});
+ for(const id of ['us10y','wti','gold','sp500','nasdaq100','usdkrw','fed_target_range']){
+  const item=result.items.get(id);assert.equal(item.status,'읽기 실패');assert.equal(item.rows.length,0);
+  assert.equal(item.lastAsOf,null);assert.equal(item.collectedAt,null);assert.doesNotMatch(item.detail,/example.invalid|private=|redacted/);
+ }
+ assert.match(result.items.get('us10y').detail,/미게시 \(404 응답\)/);
+ assert.match(result.items.get('sp500').detail,/HTTP 응답 오류/);
+ assert.match(result.items.get('usdkrw').detail,/기본·보조 환율 경로 모두/);
+ assert.match(result.items.get('fed_target_range').detail,/상세 원인 미확인/);
+ const {projectUpdateLedger,itemUpdateSummary}=await import('../src/market/phase15-update-ledger.mjs');
+ const ledger=projectUpdateLedger(result.items,{knownAt:today.toISOString()});
+ const row=ledger.find(r=>r.id==='us10y');
+ assert.equal(row.readStatus,'읽기 실패');assert.match(row.detail,/404 응답/);
+ assert.match(itemUpdateSummary(row).read,/관측\/자료 기준일 미확인/);
+ assert.doesNotMatch(JSON.stringify(row),/private=|example.invalid/);
+
+});
+test('B111 empty source, stale observations, rejected address and request failure are not interchangeable',async()=>{
+ const result=await loadPhase15({today,
+  loadTrends:async()=>{throw Error('허용되지 않은 TEST 페이지');},
+  loadIndices:async()=>new Map([['NDX',[{date:'2026-12-01',close:100}]]]),
+  loadFx:async()=>{throw new TypeError('private example never displayed');},
+  loadFomc:async()=>{throw new SyntaxError('private malformed content');}
+ });
+ assert.deepEqual(result.diagnostics,{'market-trends':'address-rejected','portfolio-fx':'request-or-processing',fomc:'response-format'});
+ assert.match(result.items.get('us10y').detail,/허용된 기존 주소/);
+ assert.match(result.items.get('usdkrw').detail,/네트워크\/접근 원인 미확정/);
+ assert.match(result.items.get('fed_target_range').detail,/형식 또는 판본 확인 실패/);
+ assert.equal(result.items.get('sp500').status,'자료 없음');assert.match(result.items.get('sp500').detail,/관측값 미확인/);
+ assert.equal(result.items.get('nasdaq100').status,'지연');assert.match(result.items.get('nasdaq100').detail,/7일 초과/);
+ assert.doesNotMatch(JSON.stringify(result.diagnostics),/private/);
+});

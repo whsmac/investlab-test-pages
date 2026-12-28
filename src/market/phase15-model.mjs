@@ -132,9 +132,32 @@ export function priceIndex(points){
  const first=points[0]?.value;
  return Number.isFinite(first)&&first>0?points.map(r=>({...r,value:r.value/first*100})):[];
 }
+// Report only fixed, non-sensitive outcomes of existing readers. Never
+// expose arbitrary exception messages/stacks or infer a provider outage.
+const readFailureLabels=Object.freeze({
+ 'address-rejected':'허용된 기존 주소/자료 경로 확인 필요',
+ 'not-published':'기존 게시 파일 미게시 (404 응답)',
+ 'http-response':'기존 게시 파일 HTTP 응답 오류',
+ 'response-format':'기존 게시 파일 형식 또는 판본 확인 실패',
+ 'request-or-processing':'요청 또는 응답 처리 실패 · 네트워크/접근 원인 미확정',
+ 'fx-both':'기본·보조 환율 경로 모두 읽기 실패 · 개별 원인 미확인',
+ 'unknown':'상세 원인 미확인'
+});
+const knownRefusals=new Set(['허용되지 않은 TEST 호스트','허용되지 않은 TEST 페이지','허용되지 않은 지수 데이터 경로','허용되지 않은 데이터 경로','허용되지 않은 TEST FX 페이지','허용되지 않은 FX 자료 경로','허용되지 않은 FOMC 보관 경로','허용되지 않은 로컬 검증 경로']);
+const knownAbsent=new Set(['시장지수 자동수집 파일 미게시','시장 동향 자동수집 파일 미게시']);
+export function phase15PublicReadFailure(reason){
+ const message=reason instanceof Error?reason.message:'';
+ if(knownRefusals.has(message))return 'address-rejected';
+ if(knownAbsent.has(message))return 'not-published';
+ if(/^(시장지수 HTTP |시장 동향 HTTP )[1-5][0-9]{2}$/.test(message))return 'http-response';
+ if(reason instanceof SyntaxError||['시장지수 파일은 JSON이어야 합니다.','시장 동향 자료 JSON 형식 오류','기존 FOMC 표본 판본 확인 실패','기존 로컬 FOMC 표본 판본 불일치'].includes(message))return 'response-format';
+ if(reason instanceof TypeError||reason?.name==='AbortError')return 'request-or-processing';
+ return 'unknown';
+}
+const failureDetail=code=>readFailureLabels[code]||readFailureLabels.unknown;
 // No extra API, collection, write, or validation of source artifacts.
 // Existing readers perform their original normal input handling. Adapt only the returned series.
-export function adaptPhase1({trends=null,indices=null,fx=null,fomc=null,today=new Date(),errors={}}={}){
+export function adaptPhase1({trends=null,indices=null,fx=null,fomc=null,today=new Date(),errors={},diagnostics={}}={}){
  const out=new Map(),date=today.toISOString().slice(0,10),indexSeries=indices instanceof Map?indices:indices?.series;
  for(const def of INDICATORS){
   const {route,symbol,reason}=def.binding;
@@ -145,7 +168,8 @@ export function adaptPhase1({trends=null,indices=null,fx=null,fomc=null,today=ne
   const stale=!!latest&&(dateMs(date)-dateMs(latest.date)>7*DAY||trends?.stale?.has(symbol)===true);
   let status='보류',detail=reason||'기존 FX 저장본 공통 경로 연결 대기';
   if(known){status=errors[route]?'읽기 실패':!latest?'자료 없음':stale?'지연':'정상';
-   detail=errors[route]?'기존 게시 파일 읽기 실패':stale?'마지막 관측일이 7일 초과':'기존 게시 이력 (신규 수집 없음)';}
+   const hasResponse=route==='market-trends'?!!trends:route==='market-indices'?!!indices:!!fx;
+   detail=errors[route]?'기존 게시 파일 읽기 실패 · '+failureDetail(diagnostics[route]):!latest?(hasResponse?'기존 게시 자료에서 해당 지표 관측값 미확인':'기존 게시 자료 확인 대기'):stale?'마지막 관측일이 7일 초과':'기존 게시 이력 (신규 수집 없음)';}
   if(route==='portfolio-fx'&&latest){if(status==='정상'&&(fx.primaryFailed||fx.fallbackFailed))status='부분 자료';detail='기존 H.10 이력 및 이후 Yahoo 보조 관측만 사용 · 원천 전환 시 동일 기준 변화는 보류'+(fx.primaryFailed||fx.fallbackFailed?' · 일부 기존 게시 경로 읽기 실패':'');}
   const generated=route==='market-trends'?trends?.generatedOn:route==='market-indices'?indices?.generatedOn:null;
   // Report generation day is an existing file field, not publisher release or collection time.
@@ -159,7 +183,7 @@ export function adaptPhase1({trends=null,indices=null,fx=null,fomc=null,today=ne
  if(fomc?.rows?.length){
   const last=fomc.latest;
   out.set('fed_target_range',{...f,rows:fomc.rows,status:'지연',detail:(fomc.localPinned?'로컬 고정 판본 · ':'')+'기존 선별 FOMC 발표 표본 7건 · 최신 정책 수준/전체 이력 미확인 · 발표일 기준, 효력일 별도 · 기간 비교 보류',lastAsOf:last.date,sourcePublishedOn:last.date,version:fomc.version,estimated:false,effectiveCoverage:{complete:false},dateRule:'선별 발표일 · 실제 효력일 별도',modelEligible:false,binding:{route:'existing-fomc-samples',source:'Federal Reserve FOMC',sourceUrl:last.sourceUrl}});
- }else if(errors.fomc)out.set('fed_target_range',{...f,status:'읽기 실패',detail:'기존 FOMC 표본 읽기 실패 · 신규 수집 없음'});
+ }else if(errors.fomc)out.set('fed_target_range',{...f,status:'읽기 실패',detail:'기존 FOMC 표본 읽기 실패 · '+failureDetail(diagnostics.fomc)+' · 신규 수집 없음'});
  return out;
 }
 // D08 private local review only: reuse the existing published public read paths.
@@ -182,9 +206,13 @@ export async function loadPhase15({origin,today=new Date(),fetcher,existingScala
  const trends=a.status==='fulfilled'?a.value:null, indices=b.status==='fulfilled'?b.value:null;
  const fx=c.status==='fulfilled'?c.value:null;
  const errors={};if(!trends)errors['market-trends']=true;if(!indices)errors['market-indices']=true;if(!fx||(fx.primaryFailed&&fx.fallbackFailed))errors['portfolio-fx']=true;const fomc=d.status==='fulfilled'?d.value:null;if(!fomc)errors.fomc=true;
- const existing=adaptPhase1({trends,indices,fx,fomc,today,errors});
+ const diagnostics={};
+ for(const [route,result] of [['market-trends',a],['market-indices',b],['portfolio-fx',c],['fomc',d]]){
+  if(errors[route])diagnostics[route]=route==='portfolio-fx'&&fx?.primaryFailed&&fx?.fallbackFailed?'fx-both':result.status==='rejected'?phase15PublicReadFailure(result.reason):'unknown';
+ }
+ const existing=adaptPhase1({trends,indices,fx,fomc,today,errors,diagnostics});
  const items=existingScalarArchive?applyScalarArchive(existing,{log:existingScalarArchive.log,knownAt:today.toISOString()}):existing;
- return {trends,items,errors};
+ return {trends,items,errors,diagnostics};
 }
 export function viewItem(items,id,p){
  const item=items.get(id)||byId.get(id);
