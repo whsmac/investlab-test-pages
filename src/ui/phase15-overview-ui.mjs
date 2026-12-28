@@ -92,7 +92,8 @@ export function renderSecFiling(root,data){
  const details=el('details');details.append(el('summary','','공시 주식별 실제 비중·식별자'));const list=el('ul','phase15-members');
  for(const t of data.tiles.slice().sort((a,b)=>b.weight-a.weight)){
   const li=el('li','',t.name+' · '+(t.securityId||'공시 명세 '+t.line+'행 · 증권 ID 미확인')+' · '+num(t.weight)+'% · '+(Number.isFinite(t.change)?num(t.change)+'%':'등락 미확인'));
-  if(t.ticker&&t.mappingSourceUrl)li.append(el('span','',' · '+t.ticker+' '),link('증권 식별 근거',t.mappingSourceUrl));list.append(li);
+  if(t.ticker&&t.mappingSourceUrl)li.append(el('span','',' · '+t.ticker+' '),link(t.mappingKind==='issuer-share-class'?'공시 상장 주식 종류 근거':'증권 식별 근거',t.mappingSourceUrl));
+  if(t.transitionSourceUrl)li.append(el('span','',' · '+t.notBefore+' 이후 기준가격만 비교 '),link('법인 변경 근거',t.transitionSourceUrl));list.append(li);
  }
  details.append(list);root.append(details);
  if(data.other.length){const rest=el('details');rest.append(el('summary','','기타 공시 항목 (주식 수에서 제외)'));for(const t of data.other)rest.append(el('p','muted',t.name+' · '+t.category+' · '+num(t.weight)+'%'));root.append(rest);}
