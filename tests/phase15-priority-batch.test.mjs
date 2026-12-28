@@ -13,8 +13,8 @@ test('B132 covers all 15 exact history gaps once in source batches, with real pr
  const p=priorityBatch(plan()),history=p.history;
  assert.equal(history.length,15);
  assert.equal(new Set(history.map(r=>r.id)).size,15);
- assert.equal(history.filter(r=>r.nativeLinks.length).length,10);
- assert.equal(history.filter(r=>r.offlineProof).length,9);
+ assert.equal(history.filter(r=>r.nativeLinks.length).length,12);
+ assert.equal(history.filter(r=>r.offlineProof).length,11);
  assert.equal(history.find(r=>r.id==='vix').offlineProof.periodsAvailable,6);
  assert.equal(history.find(r=>r.id==='vix').offlineProof.webConnected,false);
  assert.equal(history.find(r=>r.id==='nasdaq100_growth_margin').existingReceipt.asOf,null);
@@ -160,9 +160,17 @@ test('B150 exact read-only SOX source audit stays out of observations, offline p
  assert.ok(!Object.hasOwn(r.weekly,'value')&&!Object.hasOwn(r.daily,'value'));
  assert.equal(h.offlineProof,null);assert.equal(h.historyWebConnected,false);
  assert.ok(h.nativeLinks.some(l=>l.url==='https://historyofmarket.com/semi/semi-fwdpe/'));
- assert.equal(p.history.filter(x=>x.offlineProof).length,9);
+ assert.equal(p.history.filter(x=>x.offlineProof).length,11);
  assert.equal(p.history.filter(x=>x.readOnlyResearch).length,1);
  assert.equal(p.summary.historyWebMissing,15);assert.equal(p.summary.preBlockedSlots,41);
  assert.equal(p.matrix.length,354);assert.ok(p.matrix.every(c=>c.formalResult===null));
  assert.match(priorityBatchMarkdown(p),/원천 링크만, 수치 저장\/내부 그래프\/수용 아님/);
+});
+
+
+test('B151 stale archive and short NQ close sample are separate from live and acceptance',()=>{
+ const p=priorityBatch(plan()),a=p.history.find(x=>x.id==='cnn_fear_greed').offlineProof,b=p.history.find(x=>x.id==='nasdaq100_futures').offlineProof;
+ assert.deepEqual(p.summary.b151SourceEvidence,{newLongAlternativeIds:1,newSupplementIds:1,totalOfflineOrAlternativeIds:8,totalSourceOrSupplementIds:11,sentimentArchiveRows:1296,frontMonthCloseFacts:15,actualUserBrowserVerified:0,historyWebConnected:0});
+ assert.equal(a.receipt.last,'2026-08-14');assert.equal(a.olderEdition,true);assert.equal(a.currentValueVerified,false);assert.equal(a.periodsAvailable,6);assert.equal(b.receipt.csvDownloaded,false);assert.equal(b.periodsAvailable,0);assert.equal(b.graphOnly,true);
+ assert.equal(p.summary.historyWebMissing,15);assert.equal(p.summary.contractsMissing,11);assert.equal(p.summary.preBlockedSlots,41);assert.equal(p.matrix.length,354);assert.ok(p.matrix.every(c=>c.formalResult===null));
 });
