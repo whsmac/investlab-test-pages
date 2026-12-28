@@ -1,3 +1,5 @@
+import {createLocalVixReader} from '../market/phase15-vix-local-files.mjs';
+import {renderVixLocalFiles} from './phase15-vix-local-files-ui.mjs';
 import {dailyReportSupplementSummary} from '../market/phase15-daily-report-facts.mjs';
 import {renderDailyReportFacts,renderContractReportSupplement} from './phase15-daily-report-facts-ui.mjs';
 import {limitedSourceLabel} from '../market/phase15-limited-source.mjs';
@@ -54,6 +56,7 @@ function chart(item,view,{interactive=true}={}){
  return isStructured(item)?structuredChart(item,view):renderScalarChart(item,view,{interactive});
 }
 let period='1m',state={items:adaptPhase1(),trends:null},request=0,privateRequest=0,privateItems=new Map(),privateReportFacts=[],m2Selection={},publicPolicyItem=null;
+const localVixReader=createLocalVixReader({onChange:()=>render()});
 const boardBriefReader=createBoardBriefReader({getClient:()=>existingM2Client(),onChange:()=>render()});
 const watchReader=createWatchlistRead({getClient:()=>existingM2Client(),onChange:()=>{drawWatchReader();refreshWatchStatus();}});
 function watchPriceOptions(){
@@ -130,6 +133,7 @@ function indicatorCard(item,expanded=new Set()){
  if(item.sourcePublishedOn)details.append(el('p','muted',(item.private?'마지막 보관 발표일 ':item.binding.route==='existing-fomc-samples'?'마지막 선별 발표일 ':'원천 발표일 ')+item.sourcePublishedOn));
  card.append(details);
  renderDailyReportFacts(card,privateReportFacts.filter(f=>f.id===item.id));
+ if(item.id==='vix')card.append(renderVixLocalFiles(localVixReader,period,expanded.has('vix-local')));
  // Keyboard/touch accessible quick view; visible sparkline for connected data only.
  if(view.points.length>=2&&!isStructured(item)){
   const spark=chart(item,view,{interactive:false});spark.className='phase15-chart phase15-spark';card.insertBefore(spark,details);
@@ -224,6 +228,7 @@ function drawUpdateList(){
   if(row.sourceReportGeneratedOn)li.append(el('div','muted','기존 파일 생성 기준일 '+row.sourceReportGeneratedOn+' · 실제 수집/게시시각 미확인'));
   if(row.lastEventAt)li.append(el('div','muted','마지막 이벤트 '+row.lastEventAt+(row.reasonCode?' · '+row.reasonCode:'')));
   const supplement=dailyReportSupplementSummary(row.id,privateReportFacts);if(supplement)li.append(el('div','muted',supplement));
+  if(row.id==='vix'&&localVixReader.summary())li.append(el('div','muted',localVixReader.summary()));
   if(row.hold)li.append(el('div','warning',row.hold.state+' · '+row.hold.reason));
   list.append(li);
  }
@@ -240,6 +245,7 @@ function renderStatus(items,briefing,sectionViews){
   const summary=itemUpdateSummary(row,{dailyStale:daily?.stale===true,dailyInvalid:dailyHistoryInvalid});
   p.replaceChildren(el('strong','','갱신 확인'),el('span','', ' · '+summary.check),el('span','', ' · '+summary.read),el('span','', ' · '+summary.collection));
   const supplement=dailyReportSupplementSummary(row.id,privateReportFacts);if(supplement)p.append(el('span','',' · '+supplement));
+  if(row.id==='vix'&&localVixReader.summary())p.append(el('span','',' · '+localVixReader.summary()));
  }
  drawUpdateList();
 }
@@ -317,12 +323,12 @@ $('m2PrivateRead').onclick=async()=>{
  finally{if(id===privateRequest)$('m2PrivateRead').disabled=false;}
 };
 $('m2PrivateClear').onclick=()=>clearPrivateM2();
-window.addEventListener('storage',event=>{if(event.key===null||[AUTH_STORAGE,CONFIG_STORAGE].includes(event.key)){watchReader.clear('연결 상태 변경 · 본인 관심종목 해제');boardBriefReader.clear('연결 상태 변경 · 본인 브리핑 해제');clearPrivateM2('연결 상태 변경 · 본인 자료 해제');}});
-window.addEventListener('pagehide',()=>{watchReader.clear();boardBriefReader.clear();clearPrivateM2();});
+window.addEventListener('storage',event=>{if(event.key===null||[AUTH_STORAGE,CONFIG_STORAGE].includes(event.key)){localVixReader.clear();watchReader.clear('연결 상태 변경 · 본인 관심종목 해제');boardBriefReader.clear('연결 상태 변경 · 본인 브리핑 해제');clearPrivateM2('연결 상태 변경 · 본인 자료 해제');}});
+window.addEventListener('pagehide',()=>{localVixReader.clear();watchReader.clear();boardBriefReader.clear();clearPrivateM2();});
 // Personal data is current-tab only. Backgrounding cancels even a pending explicit read.
 document.addEventListener?.('visibilitychange',()=>{
  if(document.hidden){
-  watchReader.clear('탭 이탈 · 본인 관심종목 해제');boardBriefReader.clear('탭 이탈 · 본인 브리핑 해제');
+  localVixReader.clear();watchReader.clear('탭 이탈 · 본인 관심종목 해제');boardBriefReader.clear('탭 이탈 · 본인 브리핑 해제');
   if(privateItems.size||privateReportFacts.length||$('m2PrivateRead').disabled)clearPrivateM2('탭 이탈 · 본인 보관 자료 해제');
  }
 });
