@@ -104,3 +104,11 @@ test('B142 all 15 priority ids have added public facts but only 13 have same-gro
  assert.equal(p.summary.historyWebMissing,15);assert.equal(p.summary.formalAccepted,0);assert.equal(p.matrix.length,354);assert.equal(p.summary.preBlockedSlots,41);
  assert.match(priorityBatchMarkdown(p),/다점 보조 이력 13\/15/);
 });
+test('B143 remaining two indicators gain multipoint alternative reference groups, preserving all formal criteria and gaps',()=>{
+ const p=priorityBatch(plan());const s=p.summary.b143PublicEvidence;
+ assert.equal(s.privateNewFacts,5);assert.equal(s.combinedFacts,76);assert.equal(s.combinedShortHistoryIds,15);
+ assert.equal(p.history.reduce((n,h)=>n+h.b143IndividualReports,0),5);
+ assert.deepEqual(p.history.filter(h=>h.b143IndividualReports).map(h=>h.id).sort(),['hbm_price','sox_forward_pe']);
+ assert.equal(p.summary.historyWebMissing,15);assert.equal(p.summary.contractsMissing,11);assert.equal(p.summary.formalAccepted,0);assert.equal(p.matrix.length,354);assert.equal(p.summary.preBlockedSlots,41);
+ assert.match(priorityBatchMarkdown(p),/15\/15 다점 참고 이력/);
+});

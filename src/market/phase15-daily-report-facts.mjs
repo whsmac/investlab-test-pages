@@ -8,7 +8,8 @@ export const DAILY_REPORT_RECEIPTS=Object.freeze([
  Object.freeze({key:'phase15_daily_report_facts_20261228_82e46af8a6f1ebf1',count:17,version:'82e46af8a6f1ebf15beef862eafcd971696d020072102769a8f867ce82776b58',collectedAt:'2026-12-28T12:14:21.000Z',retrievedOn:'2026-12-28'}),
  Object.freeze({"key":"phase15_daily_report_facts_20261228_de02c9c035b77559","count":27,"version":"de02c9c035b77559a49439a9259719a259dbcf0ce26f0bb8a72ea111d58f8619","collectedAt":"2026-12-28T13:06:02.013Z","retrievedOn":"2026-12-28"}),
  Object.freeze({"key":"phase15_daily_report_facts_20261228_11475eac6063ab9d","count":11,"version":"11475eac6063ab9d06b56c46bbe6ec98e989abaf3dec17acb9ab23ea8b606382","collectedAt":"2026-12-28T13:16:14.192Z","retrievedOn":"2026-12-28"}),
- Object.freeze({"key":"phase15_daily_report_facts_20261228_f2ced684bf486925","count":16,"version":"f2ced684bf4869254b44aaaa0a13c216c0ce1e6da78861875c0928625b510225","collectedAt":"2026-12-28T13:23:25.062Z","retrievedOn":"2026-12-28"})
+ Object.freeze({"key":"phase15_daily_report_facts_20261228_f2ced684bf486925","count":16,"version":"f2ced684bf4869254b44aaaa0a13c216c0ce1e6da78861875c0928625b510225","collectedAt":"2026-12-28T13:23:25.062Z","retrievedOn":"2026-12-28"}),
+ Object.freeze({"key":"phase15_daily_report_facts_20261228_d0d4fa5fd200d994","count":5,"version":"d0d4fa5fd200d9941e76ae864d76b1a793c09616c8f2b1abf4f246cbfc300219","collectedAt":"2026-12-28T13:28:24.823Z","retrievedOn":"2026-12-28"})
 ]);
 const check=ok=>{if(!ok)throw Error('개별 보도 보관판 복원 실패');};
 const validDate=d=>d===null||validDay(d);
