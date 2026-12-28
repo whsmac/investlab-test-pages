@@ -13,8 +13,8 @@ test('B132 covers all 15 exact history gaps once in source batches, with real pr
  const p=priorityBatch(plan()),history=p.history;
  assert.equal(history.length,15);
  assert.equal(new Set(history.map(r=>r.id)).size,15);
- assert.equal(history.filter(r=>r.nativeLinks.length).length,7);
- assert.equal(history.filter(r=>r.offlineProof).length,7);
+ assert.equal(history.filter(r=>r.nativeLinks.length).length,9);
+ assert.equal(history.filter(r=>r.offlineProof).length,9);
  assert.equal(history.find(r=>r.id==='vix').offlineProof.periodsAvailable,6);
  assert.equal(history.find(r=>r.id==='vix').offlineProof.webConnected,false);
  assert.equal(history.find(r=>r.id==='nasdaq100_growth_margin').existingReceipt.asOf,null);
@@ -138,5 +138,14 @@ test('B148 FSR P/E monthly exact report evidence cannot become daily or formal o
  const p=priorityBatch(plan()),s=p.summary.b148MonthlyReportEvidence;
  assert.deepEqual(s,{newIds:1,totalOfflineOrAlternativeIds:7,observations:442,periodsAvailable:4,periodsTotal:4,actualUserBrowserVerified:0,historyWebConnected:0});
  const h=p.history.find(x=>x.id==='sp500_forward_pe');assert.deepEqual(h.offlineProof.unsupportedPeriods,['1d','1w']);assert.equal(h.offlineProof.receipt.dataClose,'2026-10-28');
+ assert.equal(p.summary.historyWebMissing,15);assert.equal(p.summary.preBlockedSlots,41);assert.equal(p.matrix.length,354);assert.ok(p.matrix.every(c=>c.formalResult===null));
+});
+
+test('B149 short offers and target-year facts remain supplemental, not long history or formal acceptance',()=>{
+ const p=priorityBatch(plan()),s=p.summary.b149SupplementEvidence;
+ assert.deepEqual(s,{newSupplementIds:2,totalSourceOrSupplementIds:9,priorLongOrAlternativeHistoryIds:7,fileFacts:36,gpuOfferDates:17,factsetTargetYears:12,actualUserBrowserVerified:0,historyWebConnected:0});
+ const gpu=p.history.find(x=>x.id==='gpu_price'),sp=p.history.find(x=>x.id==='sp500_growth_margin');
+ assert.equal(gpu.offlineProof.graphOnly,true);assert.equal(sp.offlineProof.targetYearChartOnly,true);
+ assert.ok([gpu,sp].every(x=>!x.offlineProof.longHistoryComplete&&!x.historyWebConnected));
  assert.equal(p.summary.historyWebMissing,15);assert.equal(p.summary.preBlockedSlots,41);assert.equal(p.matrix.length,354);assert.ok(p.matrix.every(c=>c.formalResult===null));
 });

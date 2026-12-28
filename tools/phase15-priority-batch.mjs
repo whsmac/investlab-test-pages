@@ -1,3 +1,5 @@
+import {GPU_OFFER_RECEIPT,GPU_OFFER_URL} from '../src/market/phase15-gpu-offer-local-history.mjs';
+import {FACTSET_ANNUAL_RECEIPT,FACTSET_ANNUAL_URL} from '../src/market/phase15-factset-annual-local-report.mjs';
 import {contractFollowup,indicatorFollowup,independentFollowupSummary} from './phase15-independent-followup.mjs';
 // B132: server-independent prioritization from immutable prior evidence.
 // No data fetching, new values, access grants, or formal acceptance decisions.
@@ -45,6 +47,8 @@ const b147Offline=Object.freeze({scope:'B147 offline alternative-source-file che
 const b147Summary=Object.freeze({newAlternativeIds:1,totalOfflineOrAlternativeIds:6,observations:758,periodsAvailable:5,periodsTotal:6,sampleMatched:15,fullSeriesEqual:false,actualUserBrowserVerified:0,historyWebConnected:0});
 const b148Offline=Object.freeze({scope:'B148 offline report-source-file check',source:FED_PE_REPORT_URL,receipt:FED_PE_REPORT_RECEIPT,count:442,first:FED_PE_REPORT_RECEIPT.first,last:FED_PE_REPORT_RECEIPT.last,periodsAvailable:4,unsupportedPeriods:['1d','1w'],cadence:'monthly',webConnected:false,actualLocalDomChecked:true,actualUserBrowserVerified:false});
 const b148Summary=Object.freeze({newIds:1,totalOfflineOrAlternativeIds:7,observations:442,periodsAvailable:4,periodsTotal:4,actualUserBrowserVerified:0,historyWebConnected:0});
+const b149Offline=Object.freeze({gpu_price:Object.freeze({scope:'B149 short alternative offer-source check',source:GPU_OFFER_URL,receipt:GPU_OFFER_RECEIPT,count:22,dates:17,first:GPU_OFFER_RECEIPT.first,last:GPU_OFFER_RECEIPT.last,periodsAvailable:0,graphOnly:true,longHistoryComplete:false,webConnected:false,actualLocalDomChecked:true,actualUserBrowserVerified:false}),sp500_growth_margin:Object.freeze({scope:'B149 reported annual target-year report check',source:FACTSET_ANNUAL_URL,receipt:FACTSET_ANNUAL_RECEIPT,count:14,years:12,periodsAvailable:0,targetYearChartOnly:true,longHistoryComplete:false,webConnected:false,actualLocalDomChecked:true,actualUserBrowserVerified:false})});
+const b149Summary=Object.freeze({newSupplementIds:2,totalSourceOrSupplementIds:9,priorLongOrAlternativeHistoryIds:7,fileFacts:36,gpuOfferDates:17,factsetTargetYears:12,actualUserBrowserVerified:0,historyWebConnected:0});
 const fields=['presence','value_source','history_reference','interpretation','update','storage'];
 const labels={
  dow:'개별 종가 보도',nasdaq:'개별 종가 보도',sox:'개별 종가 보도',
@@ -103,11 +107,11 @@ export function priorityBatch(plan){
   return {id,label:row.label,batch:g.id,classification:labels[id],
    // These are existing receipt metadata, not the current observation or a new download.
    existingReceipt:{sourceUrl:receipt.url,asOf:receipt.first,publishedOn:receipt.publishedOn??null},
-   priorEvidence:'B108 / B109 / B112 / B121'+(id==='vix'?' / B125':b146Offline[id]?' / B146':id==='btc_etf'?' / B147':id==='sp500_forward_pe'?' / B148':''),
+   priorEvidence:'B108 / B109 / B112 / B121'+(id==='vix'?' / B125':b146Offline[id]?' / B146':id==='btc_etf'?' / B147':id==='sp500_forward_pe'?' / B148':b149Offline[id]?' / B149':''),
    nativeLinks:(NATIVE_HISTORY_LINKS[id]||[]).map(x=>({url:x.url,detail:x.detail})),
    sourceReview:{candidate:row.sourceReview.candidate,definition:row.sourceReview.definition,
     rights:row.sourceReview.rights,needed:row.sourceReview.needed,links:row.sourceReview.links,checkedOn:row.sourceReview.checkedOn},
-   offlineProof:id==='vix'?{...VIX_OFFLINE_FILE_CHECK}:b146Offline[id]||(id==='btc_etf'?b147Offline:id==='sp500_forward_pe'?b148Offline:null),
+   offlineProof:id==='vix'?{...VIX_OFFLINE_FILE_CHECK}:b146Offline[id]||(id==='btc_etf'?b147Offline:id==='sp500_forward_pe'?b148Offline:b149Offline[id]||null),
    independentFollowup:indicatorFollowup(id),newIndividualReports:b140Counts[id]||0,b141IndividualReports:b141Counts[id]||0,b142IndividualReports:b142Counts[id]||0,b143IndividualReports:b143Counts[id]||0,
    trackerObservation:row.d08TrackerRecheck.history.note,
    historyWebConnected:false,preAssessment:noAccept,required:'정확한 동일 정의 원자료/판본·기간과 최신 실제 화면 검증; 해당 자료 없으면 수용하지 않음.'};
@@ -151,7 +155,7 @@ export function priorityBatch(plan){
    laterEvidence,independentFollowup:['value_source','history_reference','update','storage'].includes(criterion)?(contracts.includes(id)?{batch:'B134',status:'개별 보도 13건/11칸, 참고 범위 8칸 · 정식 원표 0/11 · 본인 실제 화면 미확인'}:indicatorFollowup(id)):null,required:requirements[criterion],formalResult:null,evidenceRefs:[]};
  }));
  if(matrix.length!==354)fail();
- return {format:'INVESTLAB_PHASE15_PRIORITY_BATCH_V1',scope:'B148까지 독립 개발·실제 저장 근거 및 기존 실환경 증거 재사용 · 새로운 실제 환경 판정 아님',
+ return {format:'INVESTLAB_PHASE15_PRIORITY_BATCH_V1',scope:'B149까지 독립 개발·실제 저장 근거 및 기존 실환경 증거 재사용 · 새로운 실제 환경 판정 아님',
   policy:{quality:'59개 × 6기준 유지; N/A 제외 금지; 모든 기준 실제 검증 후에만 수용',
    etaStrategy:'같은 원천/처리 배치 한번, 끝에 한번 기록; 기존 증거 재사용, 미해결만 재조회',
    deferred:'ETF 구성종목 추가 연결/비중 비교 등 세부 확장 후순위; ETF 자체 4개 수용 검증은 유지'},
@@ -164,7 +168,7 @@ export function priorityBatch(plan){
    {id:'value-date',task:'16 수치/정의/전망 + 16 기준일 중복 좌표 통합 후 동일 원천/기준 비교'},
    {id:'all-items',task:'59개 전 항목, 6기준 전부 검증; ETF 4개도 포함, 해석과 갱신 독립, 계정 분리 및 복원·기기 확인'},
    {id:'acceptance',task:'각 셀 개별 증거 연결 및 Hansuk 판단. 불일치/미확보와 미검증은 불합격 또는 보류로 명시, 자동 수용 없음'}],
-  summary:{items:59,criteria:6,slots:354,b140PublicEvidence:b140Summary,b141PublicEvidence:b141Summary,b142PublicEvidence:b142Summary,b143PublicEvidence:b143Summary,b146LocalSourceEvidence:b146Summary,b147LocalAlternativeEvidence:b147Summary,b148MonthlyReportEvidence:b148Summary,historyWebMissing:history.length,vixOfflineVerified:1,contractsMissing:11,contractsUnannounced:1,
+  summary:{items:59,criteria:6,slots:354,b140PublicEvidence:b140Summary,b141PublicEvidence:b141Summary,b142PublicEvidence:b142Summary,b143PublicEvidence:b143Summary,b146LocalSourceEvidence:b146Summary,b147LocalAlternativeEvidence:b147Summary,b148MonthlyReportEvidence:b148Summary,b149SupplementEvidence:b149Summary,historyWebMissing:history.length,vixOfflineVerified:1,contractsMissing:11,contractsUnannounced:1,
    valueDateUnion:new Set([...n.ids,...d.ids]).size,preBlockedSlots:matrix.filter(c=>c.blockers.length).length,
    formalAccepted:0,formalReviewed:0,independentFollowup:independentFollowupSummary()},matrix};
 }
@@ -183,6 +187,7 @@ export function priorityBatchMarkdown(batch){
   'B146 실제 FRED CSV 원천 4개 추가 · 개인 장치 원자료 오프라인 확인 '+s.b146LocalSourceEvidence.totalOfflineIds+'/15 (VIX 포함) · 신규 3,063관측행 · 23/24기간 · 사용자 실제 화면 및 온라인 장기 이력과 별도. HY 3년 시작값 미확보.',
   'B147 공개 CoinBoss ETF 대안 원자료 758행·Farside 표본 15/15 일치/전체 누적 차이 · 개인 원자료/대안 오프라인 확인 '+s.b147LocalAlternativeEvidence.totalOfflineOrAlternativeIds+'/15 · 3년 합계 미지원 · 정식 원표/온라인 연결 아님.',
   'B148 연준 FSR/LSEG 선행 P/E 실제 월별 공개 원표 442개월·4/4 지원기간 · 개인 원자료/대안 확인 '+s.b148MonthlyReportEvidence.totalOfflineOrAlternativeIds+'/15 · 1일/1주 원천 미지원 · 정식 온라인 수용 별도.',
+  'B149 GPU 판매처별 호가 22개/17관측일 및 FactSet 연간 보고·전망 14개/12대상연도 · 원자료/대안·보조 판본 확인 '+s.b149SupplementEvidence.totalSourceOrSupplementIds+'/15 · 기존 장기/대안 이력 7/15와 별도(새 자료 단기 호가/대상연도).',
   '',batch.policy.deferred,'','## 원천/처리 묶음 (Muse 읽기 전용 분담 가능)'];
  for(const g of batch.sourceBatches)out.push('- '+g.id+' — '+(g.cellKeys||g.ids).join(', ')+': '+g.task);
  out.push('','## 현 근거로 수용 불가 (좌표 단위)');

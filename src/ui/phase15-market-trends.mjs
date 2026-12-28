@@ -1,3 +1,7 @@
+import {createGpuOfferLocalReader} from '../market/phase15-gpu-offer-local-history.mjs';
+import {renderGpuOfferLocalHistory} from './phase15-gpu-offer-local-history-ui.mjs';
+import {createFactSetAnnualLocalReader} from '../market/phase15-factset-annual-local-report.mjs';
+import {renderFactSetAnnualLocalReport} from './phase15-factset-annual-local-report-ui.mjs';
 import {createFedPeLocalReader} from '../market/phase15-fed-pe-local-history.mjs';
 import {renderFedPeLocalHistory} from './phase15-fed-pe-local-history-ui.mjs';
 import {createBtcEtfHistoryReader} from '../market/phase15-btc-etf-local-history.mjs';
@@ -72,6 +76,8 @@ const cumulativeReader=createLocalCumulativeCompare({getExisting:compareEvidence
 function drawCumulativeCompare(){const root=$('phase15CumulativeCompare');if(root)renderLocalCumulativeCompare(root,cumulativeReader,{ready:compareEvidence().ready});}
 const localFredReaders=new Map(['dow','sox','hy_spread'].map(id=>[id,createFredLocalReader(id,{onChange:()=>render()})]));
 const clearLocalFred=()=>{for(const r of localFredReaders.values())r.clear();};
+const localGpuOfferReader=createGpuOfferLocalReader({onChange:()=>render()});
+const localFactSetAnnualReader=createFactSetAnnualLocalReader({onChange:()=>render()});
 const localFedPeReader=createFedPeLocalReader({onChange:()=>render()});
 const localBtcEtfReader=createBtcEtfHistoryReader({onChange:()=>render()});
 const localNasdaqReader=createNasdaqLocalReader({onChange:()=>render()});
@@ -155,6 +161,8 @@ function indicatorCard(item,expanded=new Set()){
  if(reference)card.append(el('p','muted',reference));
  renderDailyReportFacts(card,privateReportFacts.filter(f=>f.id===item.id),{expanded});
  if(localFredReaders.has(item.id))card.append(renderFredLocalHistory(item.id,localFredReaders.get(item.id),period,expanded.has('fred-local')));
+ if(item.id==='gpu_price')card.append(renderGpuOfferLocalHistory(localGpuOfferReader,period,expanded.has('gpu-offer-local')));
+ if(item.id==='sp500_growth_margin')card.append(renderFactSetAnnualLocalReport(localFactSetAnnualReader,expanded.has('factset-annual-local')));
  if(item.id==='sp500_forward_pe')card.append(renderFedPeLocalHistory(localFedPeReader,period,expanded.has('fed-pe-local')));
  if(item.id==='btc_etf')card.append(renderBtcEtfHistory(localBtcEtfReader,period,expanded.has('btc-etf-local')));
  if(item.id==='nasdaq')card.append(renderNasdaqLocalHistory(localNasdaqReader,period,expanded.has('nasdaq-local')));
@@ -254,6 +262,8 @@ function drawUpdateList(){
   if(row.lastEventAt)li.append(el('div','muted','마지막 이벤트 '+row.lastEventAt+(row.reasonCode?' · '+row.reasonCode:'')));
   const supplement=dailyReportSupplementSummary(row.id,privateReportFacts);if(supplement)li.append(el('div','muted',supplement));
   const fredSummary=localFredReaders.get(row.id)?.summary();if(fredSummary)li.append(el('div','muted',fredSummary));
+  if(row.id==='gpu_price'&&localGpuOfferReader.summary())li.append(el('div','muted',localGpuOfferReader.summary()));
+  if(row.id==='sp500_growth_margin'&&localFactSetAnnualReader.summary())li.append(el('div','muted',localFactSetAnnualReader.summary()));
   if(row.id==='sp500_forward_pe'&&localFedPeReader.summary())li.append(el('div','muted',localFedPeReader.summary()));
   if(row.id==='btc_etf'&&localBtcEtfReader.summary())li.append(el('div','muted',localBtcEtfReader.summary()));
   if(row.id==='nasdaq'&&localNasdaqReader.summary())li.append(el('div','muted',localNasdaqReader.summary()));
@@ -275,6 +285,8 @@ function renderStatus(items,briefing,sectionViews){
   p.replaceChildren(el('strong','','갱신 확인'),el('span','', ' · '+summary.check),el('span','', ' · '+summary.read),el('span','', ' · '+summary.collection));
   const supplement=dailyReportSupplementSummary(row.id,privateReportFacts);if(supplement)p.append(el('span','',' · '+supplement));
   const fredSummary=localFredReaders.get(row.id)?.summary();if(fredSummary)p.append(el('span','',' · '+fredSummary));
+  if(row.id==='gpu_price'&&localGpuOfferReader.summary())p.append(el('span','',' · '+localGpuOfferReader.summary()));
+  if(row.id==='sp500_growth_margin'&&localFactSetAnnualReader.summary())p.append(el('span','',' · '+localFactSetAnnualReader.summary()));
   if(row.id==='sp500_forward_pe'&&localFedPeReader.summary())p.append(el('span','',' · '+localFedPeReader.summary()));
   if(row.id==='btc_etf'&&localBtcEtfReader.summary())p.append(el('span','',' · '+localBtcEtfReader.summary()));
   if(row.id==='nasdaq'&&localNasdaqReader.summary())p.append(el('span','',' · '+localNasdaqReader.summary()));
@@ -357,13 +369,13 @@ $('m2PrivateRead').onclick=async()=>{
  finally{if(id===privateRequest)$('m2PrivateRead').disabled=false;}
 };
 $('m2PrivateClear').onclick=()=>clearPrivateM2();
-window.addEventListener('storage',event=>{if(event.key===null||[AUTH_STORAGE,CONFIG_STORAGE].includes(event.key)){clearLocalFred();localFedPeReader.clear();localBtcEtfReader.clear();localNasdaqReader.clear();localVixReader.clear();watchReader.clear('연결 상태 변경 · 본인 관심종목 해제');boardBriefReader.clear('연결 상태 변경 · 본인 브리핑 해제');clearPrivateM2('연결 상태 변경 · 본인 자료 해제');}});
-window.addEventListener('pagehide',()=>{clearLocalFred();localFedPeReader.clear();localBtcEtfReader.clear();localNasdaqReader.clear();localVixReader.clear();watchReader.clear();boardBriefReader.clear();clearPrivateM2();});
+window.addEventListener('storage',event=>{if(event.key===null||[AUTH_STORAGE,CONFIG_STORAGE].includes(event.key)){clearLocalFred();localGpuOfferReader.clear();localFactSetAnnualReader.clear();localFedPeReader.clear();localBtcEtfReader.clear();localNasdaqReader.clear();localVixReader.clear();watchReader.clear('연결 상태 변경 · 본인 관심종목 해제');boardBriefReader.clear('연결 상태 변경 · 본인 브리핑 해제');clearPrivateM2('연결 상태 변경 · 본인 자료 해제');}});
+window.addEventListener('pagehide',()=>{clearLocalFred();localGpuOfferReader.clear();localFactSetAnnualReader.clear();localFedPeReader.clear();localBtcEtfReader.clear();localNasdaqReader.clear();localVixReader.clear();watchReader.clear();boardBriefReader.clear();clearPrivateM2();});
 // Personal data is current-tab only. Backgrounding cancels even a pending explicit read.
 document.addEventListener?.('visibilitychange',()=>{
  if(document.hidden){
   cumulativeReader.clear({notify:false});
-  clearLocalFred();localFedPeReader.clear();localBtcEtfReader.clear();localNasdaqReader.clear();localVixReader.clear();watchReader.clear('탭 이탈 · 본인 관심종목 해제');boardBriefReader.clear('탭 이탈 · 본인 브리핑 해제');
+  clearLocalFred();localGpuOfferReader.clear();localFactSetAnnualReader.clear();localFedPeReader.clear();localBtcEtfReader.clear();localNasdaqReader.clear();localVixReader.clear();watchReader.clear('탭 이탈 · 본인 관심종목 해제');boardBriefReader.clear('탭 이탈 · 본인 브리핑 해제');
   if(privateItems.size||privateReferenceCoverage||$('m2PrivateRead').disabled)clearPrivateM2('탭 이탈 · 본인 보관 자료 해제');else drawCumulativeCompare();
  }
 });
