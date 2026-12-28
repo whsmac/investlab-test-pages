@@ -25,7 +25,7 @@ export function validateNportFiling(f){
 }
 // Only the public snapshot whose existence was actually checked, no backdating its availability
 // to the SEC acceptance timestamp; acceptance and first public dissemination are not identical.
-export function secNportView(etf,{filings=SEC_NPORT_FILINGS,now=new Date()}={}){
+export function secNportView(etf,{filings=SEC_NPORT_FILINGS,now=new Date(),date=null}={}){
  const hold=detail=>({status:'보류',detail,tiles:[],history:[]});
  if(!(now instanceof Date)||!Number.isFinite(now.getTime())||now.toISOString().slice(0,10)<SEC_NPORT_CHECKED_ON)return hold('공시 자료 실제 확인일 이전 조회 불가');
  const matches=filings.filter(f=>f?.etf===etf);
@@ -33,7 +33,7 @@ export function secNportView(etf,{filings=SEC_NPORT_FILINGS,now=new Date()}={}){
  let f;try{
   const editions=matches.map(validateNportFiling);
   if(new Set(editions.map(r=>r.date)).size!==editions.length||new Set(editions.map(r=>r.accession)).size!==editions.length)throw Error();
-  f=editions.filter(r=>Date.parse(r.acceptedAt)<=now.getTime()).sort((a,b)=>a.date.localeCompare(b.date)).at(-1);
+  f=editions.filter(r=>(date===null||r.date===date)&&Date.parse(r.acceptedAt)<=now.getTime()).sort((a,b)=>a.date.localeCompare(b.date)).at(-1);
   if(!f)throw Error();
  }catch{return hold('SEC 공시판 검증 실패');}
  const tiles=f.rows.filter(r=>r.category==='equity').map(r=>({...r,ticker:null,change:null}));

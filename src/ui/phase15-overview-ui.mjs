@@ -72,13 +72,14 @@ export function renderBreadthHistory(root,data){
 // Public filing fallback is a separate dated descriptive view. Never treat CUSIP/ISIN as a ticker.
 export function renderSecFiling(root,data){
  root.replaceChildren();
- root.append(el('p','warning','SEC 공시 기준 구성 · 최신 일별 구성 아님 · '+(data.priceCount?'기존 가격 일부 참고':'가격/등락 미연결')),el('p','muted','보유 기준일 '+data.date+' · SEC 접수 '+data.acceptedAt+' · 확인일 '+data.checkedOn+' (정확 수집시각 미기록)'),link(data.source+' 원문',data.sourceUrl),link('접수 정보 '+data.version,data.indexUrl));
+ root.append(el('p','warning','SEC 공시 기준 구성 · 최신 일별 구성 아님 · '+(data.priceCount?'기존 가격 일부 참고':'가격/등락 미연결')),el('p','muted','보유 기준일 '+data.date+' · SEC 접수 '+(data.acceptedAt||'정확 시각 미확인')+' · 확인일 '+data.checkedOn+' (정확 수집시각 미기록)'),link(data.source+' 원문',data.sourceUrl));
+ if(data.indexUrl)root.append(link('접수 정보 '+data.version,data.indexUrl));else root.append(el('p','muted','공시 번호 '+data.version+' · 접수 정보 원문 미확보'));
  root.append(el('p','muted',data.weightBasis==='calculated-nav'?'공시 명세 평가액 ÷ 공시 순자산으로 계산한 비중 (공시 개별 비중 직접 제공 아님)':'공시 원표의 개별 순자산 대비 비중'),el('p','', '공시 주식 '+data.tiles.length+'개 · 순자산 대비 '+num(data.weight)+'% · 기타 공시 항목 '+data.other.length+'개'),el('p','muted','전체 공시 항목 '+data.recordCount+'개 · 순자산 대비 합계 '+num(data.total)+'% · 자산/부채로 100% 초과 가능. 비중을 재조정하지 않음.'));
  root.append(el('p','muted','검증된 티커 연결 '+(data.mappedCount||0)+'/'+data.tiles.length+' · 기존 가격 확인 '+(data.priceCount||0)+'/'+data.tiles.length+' · 확인 비중 '+num(data.knownWeight||0)+'%'));
  if(data.priceCount)root.append(el('p','warning','참고 종가 비교일 '+data.baseline+' → '+data.priceDate+' · 구성 기준일과 별도 · 확인된 종목만 색 표시, 펀드 수익률/전체 상승 비율 아님'),link('1단계 기존 종가',data.priceSourceUrl));
  // Only a valid 100% NAV area with the actual equity weights and an explicit net residual.
  if(data.unallocated!==null){
-  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 1000 600');svg.setAttribute('role','img');svg.setAttribute('aria-label','공시 당시 주식 비중, 가격 미확인');
+  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 1000 600');svg.setAttribute('role','img');svg.setAttribute('aria-label',data.priceCount?'공시 당시 주식 비중 및 확인된 참고 가격 변화':'공시 당시 주식 비중, 가격 미확인');
   const tiles=[...data.tiles,...(data.unallocated>0?[{name:'나머지 순액',weight:data.unallocated,change:null}]:[])];
   for(const r of weightRectangles(tiles)){
    const g=document.createElementNS(ns,'g'),rect=document.createElementNS(ns,'rect'),title=document.createElementNS(ns,'title');
@@ -104,7 +105,14 @@ export function renderEtfSections(roots,state,period){
   const archive=state.etfArchive;
   const data=archive?etfArchiveView(id,archive.log,archive.priceSeries||state.trends?.series||new Map(),period,{routes:archive.routes,knownAt:archive.knownAt,priceAsOf:archive.priceAsOf?.[id]??null,stale:state.trends?.stale||new Set()}):etfHeatmap(id,null,state.trends?.series||new Map(),period);
   const filing=!data.tiles.length?referenceSecPrices(secFilingView(id),state.trends,period):null;
-  if(filing?.tiles.length){renderSecFiling(root,filing);renderBreadthHistory(root,filing);views.set('heatmap_'+id.toLowerCase(),filing);}
+  if(filing?.tiles.length){
+   renderSecFiling(root,filing);renderBreadthHistory(root,filing);
+   for(const older of filing.previousFilings||[]){
+    const section=el('details');section.append(el('summary','','이전 공시 구성 '+older.date+' (당시 비중 · 가격 비교 없음)'));
+    const body=el('div');renderSecFiling(body,referenceSecPrices(older,null,period));section.append(body);root.append(section);
+   }
+   views.set('heatmap_'+id.toLowerCase(),filing);
+  }
   else {renderEtfHeatmap(root,data);renderBreadthHistory(root,data);views.set('heatmap_'+id.toLowerCase(),data);}
  }
  return views;

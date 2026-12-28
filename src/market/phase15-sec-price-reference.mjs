@@ -49,11 +49,22 @@ export const SPY_ANNUAL_TICKER_LINKS=Object.freeze([
  [588,'Tesla, Inc. (a)',34864565,12370296308,'TSLA','common','1318605/000162828026003952/tsla-20251231.htm'],
  [645,'Walmart, Inc.',55138367,5729979099,'WMT','common','104169/000010416926000055/wmt-20260131.htm'],
 ].map(([line,name,shares,value,ticker,shareClass,path,notBefore,transitionPath])=>Object.freeze({line,name,shares,value,ticker,shareClass,sourceUrl:sec+path,notBefore:notBefore??null,transitionSourceUrl:transitionPath?sec+transitionPath:null})));
+// Explicit DIA N-30D row anchors with B115 issuer share-class evidence, no CUSIP inference.
+export const DIA_ANNUAL_TICKER_LINKS=Object.freeze([
+ [64,'Alphabet, Inc. Class A',1441007816,'GOOGL'],[65,'Amazon.com, Inc. (a)',1237658050,'AMZN'],
+ [68,'Apple, Inc.',1774637377,'AAPL'],[70,'Caterpillar, Inc.',3206788227,'CAT'],
+ [71,'Chevron Corp.',1212786453,'CVX'],[78,'Johnson & Johnson',1406815807,'JNJ'],
+ [79,'JPMorgan Chase & Co.',1735553439,'JPM'],[82,'Microsoft Corp.',2687522832,'MSFT'],
+ [84,'NVIDIA Corp.',1053773011,'NVDA'],[87,'Sherwin-Williams Co.',1712741601,'SHW'],
+ [91,'Walmart, Inc.',636002271,'WMT'],
+].map(([line,name,value,ticker])=>{const issuer=SPY_ANNUAL_TICKER_LINKS.find(x=>x.ticker===ticker&&x.name===name);if(!issuer)throw Error('DIA issuer link');return Object.freeze({...issuer,line,name,value,shares:5149399});}));
+const diaLinks=new Map(DIA_ANNUAL_TICKER_LINKS.map(x=>[x.line,x]));
+const diaScope=v=>v.compositionScope==='sec-filing'&&v.weightBasis==='calculated-nav'&&v.version==='0001193125-26-505820'&&v.date==='2026-10-31'&&v.sourceUrl===sec+'1041130/000119312526505820/d81546dn30d.htm';
 const annualLinks=new Map(SPY_ANNUAL_TICKER_LINKS.map(x=>[x.line,x]));
 const annualScope=v=>v.compositionScope==='sec-filing'&&v.weightBasis==='calculated-nav'&&v.version==='0001193125-26-480231'&&v.date==='2026-09-30'&&v.sourceUrl===sec+'884394/000119312526480231/d149828dn30d.htm';
 const annualMatch=(v,r)=>{
- if(!annualScope(v)||r.securityId!==null||r.category!=='equity')return null;
- const x=annualLinks.get(r.line);
+ if(r.securityId!==null||r.category!=='equity')return null;
+ const x=annualScope(v)?annualLinks.get(r.line):diaScope(v)?diaLinks.get(r.line):null;
  return x&&x.name===r.name&&x.shares===r.shares&&x.value===r.value?x:null;
 };
 const links=new Map(SEC_SECURITY_PRICE_LINKS.map(x=>[x.securityId,x]));

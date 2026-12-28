@@ -35,3 +35,35 @@ test('SPY render labels calculated weights, missing ticker and dated public fili
   assert.ok(all.some(n=>n.href===v.sourceUrl));
  }finally{globalThis.document=previous;}
 });
+
+test('DIA October annual report exact reconciliation, publication clock unknown and old July NPORT retained',async()=>{
+ const {SEC_DIA_ANNUAL_REPORT:f}=await import('../src/market/phase15-sec-dia-annual-data.mjs');
+ const {validateDiaAnnual,diaAnnualView}=await import('../src/market/phase15-sec-annual.mjs');
+ const {referenceSecPrices}=await import('../src/market/phase15-sec-price-reference.mjs');
+ assert.equal(validateDiaAnnual(f),f);
+ assert.equal(f.rows.reduce((sum,r)=>sum+r.value,0),44852604134);
+ const v=secFilingView('DIA',{now});
+ assert.equal(v.date,'2026-10-31');assert.equal(v.acceptedAt,null);assert.equal(v.indexUrl,null);assert.equal(v.pointInTimeEligible,false);
+ assert.deepEqual(v.filingDates,['2026-07-31','2026-10-31']);
+ assert.equal(v.previousFilings[0].date,'2026-07-31');
+ assert.equal(v.previousFilings[0].tiles.length,30);
+ assert.equal(secFilingView('SOXX',{now}).previousFilings[0].date,'2026-06-30');
+ for(const mod of [{acceptedAt:'2026-12-27T10:00:00Z'},{indexUrl:'https://example.org'},{netAssets:1},{rows:f.rows.slice(1)},{rows:[{...f.rows[0],value:f.rows[0].value+1},...f.rows.slice(1)]}])
+  assert.equal(diaAnnualView({now,filing:{...f,...mod}}).tiles.length,0);
+ assert.equal(diaAnnualView({now:new Date('2026-12-27T12:00:00Z')}).tiles.length,0);
+ const projected=referenceSecPrices(v,null,'1d',{now});
+ assert.equal(projected.mappedCount,11);assert.equal(projected.priceCount,0);
+ assert.ok(projected.tiles.every(t=>t.securityId===null));
+ assert.equal(referenceSecPrices({...v,version:'incorrect'},null,'1d',{now}).mappedCount,0);
+});
+test('DIA public filing without acceptance time is explicitly partial and is not a collection success',async()=>{
+ const {projectUpdateLedger}=await import('../src/market/phase15-update-ledger.mjs');
+ const {adaptPhase1}=await import('../src/market/phase15-model.mjs');
+ const v=secFilingView('DIA',{now}),id='heatmap_dia',items=adaptPhase1({today:now});
+ const lookup=(view,knownAt=now.toISOString())=>projectUpdateLedger(items,{knownAt,sectionViews:new Map([[id,view]])}).find(r=>r.id===id);
+ const r=lookup(v);
+ assert.equal(r.readStatus,'부분 자료');assert.equal(r.asOf,'2026-10-31');assert.equal(r.collectedAt,null);assert.equal(r.lastSuccessAt,null);
+ assert.ok(r.detail.includes('정확 시각 미확인'));
+ assert.equal(lookup({...v,sourceUrl:'https://example.org'}).version,null);
+ assert.equal(lookup(v,'2026-12-27T23:59:59Z').version,null);
+});

@@ -9,6 +9,7 @@ import {recurringStatusView} from './phase15-recurring-status.mjs';
 import {officialHold} from './phase15-collection-policy.mjs';
 import {collectionState,safeCollectionReason} from './phase15-snapshots.mjs';
 import {validDay} from './phase15-model.mjs';
+import {SEC_DIA_ANNUAL_REPORT as DIA_ANNUAL} from './phase15-sec-dia-annual-data.mjs';
 
 const utc=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?Z$/.test(s)&&validDay(s.slice(0,10))&&Number(s.slice(11,13))<24&&Number(s.slice(14,16))<60&&Number(s.slice(17,19))<60&&Number.isFinite(Date.parse(s));
 const label=s=>typeof s==='string'&&s.trim()?s:null;
@@ -84,8 +85,9 @@ function sectionMetadata(id,view,knownAt){
  }else if(['contracts_table','contracts_band'].includes(id)&&view.status==='보존 원본 조회'&&view.edition){
   row=view.edition;status='부분 구현';detail='동일 보존 원표 판본 · 미발표/누락 칸과 트래커 대조 별도';
  }else if(id.startsWith('heatmap_')&&view.status==='SEC 공시 구성 조회'&&view.tiles?.length){
-  if(!validDay(view.date)||!validDay(view.checkedOn)||view.checkedOn>knownAt.slice(0,10)||!atOrBefore(view.acceptedAt,knownAt)||view.date>view.acceptedAt.slice(0,10)||!label(view.version))return null;
-  return {readStatus:'부분 자료',detail:'SEC 공시 기준 실제 비중 '+view.tiles.length+'종목 · 공시 접수 '+view.acceptedAt+' · 확인일 '+view.checkedOn+' · '+(view.priceCount?'기존 참고 가격 '+view.priceCount+'/'+view.tiles.length+' · 비교일 '+view.baseline+' → '+view.priceDate+' · 현재 구성/전체 상승비율 미확인':'현재 구성/가격/장기 상승비율 미확인'),asOf:view.date,version:view.version,collectedAt:null};
+  const verifiedUntimed=id==='heatmap_dia'&&view.acceptedAt===null&&view.indexUrl===null&&view.version===DIA_ANNUAL.accession&&view.sourceUrl===DIA_ANNUAL.sourceUrl&&view.date===DIA_ANNUAL.date&&view.checkedOn==='2026-12-28'&&view.tiles.length===30&&view.pointInTimeEligible===false;
+  if(!validDay(view.date)||!validDay(view.checkedOn)||view.checkedOn>knownAt.slice(0,10)||view.date>view.checkedOn||(!verifiedUntimed&&(!atOrBefore(view.acceptedAt,knownAt)||view.date>view.acceptedAt.slice(0,10)))||!label(view.version))return null;
+  return {readStatus:'부분 자료',detail:'SEC 공시 기준 실제 비중 '+view.tiles.length+'종목 · 공시 접수 '+(view.acceptedAt||'정확 시각 미확인')+' · 확인일 '+view.checkedOn+' · '+(view.priceCount?'기존 참고 가격 '+view.priceCount+'/'+view.tiles.length+' · 비교일 '+view.baseline+' → '+view.priceDate+' · 현재 구성/전체 상승비율 미확인':'현재 구성/가격/장기 상승비율 미확인'),asOf:view.date,version:view.version,collectedAt:null};
  }else if(id.startsWith('heatmap_')&&['조회 가능','부분 자료'].includes(view.status)&&view.tiles?.length){
   row={asOf:view.date,collectedAt:view.collectionAt,version:view.version};status='부분 구현';
   detail='보존 구성판본 · 가격 관측일 '+(validDay(view.priceDate)&&view.priceDate<=knownAt.slice(0,10)?view.priceDate:'미확인')+' · 기간 비교 가격 및 과거 구성 커버리지 별도'+(view.compositionScope==='top'?' · 상위 구성 일부 표시':'');
