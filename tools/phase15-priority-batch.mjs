@@ -1,3 +1,4 @@
+import {contractFollowup,indicatorFollowup,independentFollowupSummary} from './phase15-independent-followup.mjs';
 // B132: server-independent prioritization from immutable prior evidence.
 // No data fetching, new values, access grants, or formal acceptance decisions.
 import {CURATED_REPORT_RECEIPTS} from '../src/market/phase15-curated-report-receipts.mjs';
@@ -71,6 +72,7 @@ export function priorityBatch(plan){
    sourceReview:{candidate:row.sourceReview.candidate,definition:row.sourceReview.definition,
     rights:row.sourceReview.rights,needed:row.sourceReview.needed,links:row.sourceReview.links,checkedOn:row.sourceReview.checkedOn},
    offlineProof:id==='vix'?{...VIX_OFFLINE_FILE_CHECK}:null,
+   independentFollowup:indicatorFollowup(id),
    trackerObservation:row.d08TrackerRecheck.history.note,
    historyWebConnected:false,preAssessment:noAccept,required:'정확한 동일 정의 원자료/판본·기간과 최신 실제 화면 검증; 해당 자료 없으면 수용하지 않음.'};
  }));
@@ -83,7 +85,7 @@ export function priorityBatch(plan){
    // Dates of candidate publications are not observations. No numeric values are returned.
    candidateDate:candidate?.date??null,candidateDateKind:candidate?.dateKind??null,sourceUrl:candidate?.url??null,
    note:candidate?.note??'미공표 구조를 확인하되 354개 기준에서 제외하지 않음.',
-   sourceTerms:CONTRACT_SOURCE_TERMS,exactRangeConnected:false,
+   sourceTerms:CONTRACT_SOURCE_TERMS,exactRangeConnected:false,independentFollowup:contractFollowup(cell.series+'@'+cell.quarter),
    preAssessment:excluded?'미공표 표기 검증 대기':noAccept};
  });
  if(contractCells.length!==12||contractCells.filter(c=>c.sourceUrl).length!==11)fail();
@@ -98,8 +100,8 @@ export function priorityBatch(plan){
  // A missing candidate must not hold unrelated checks hostage; each cell stays independent.
  const matrix=ids.flatMap(id=>fields.map(criterion=>{
   const blockers=[];
-  if(criterion==='history_reference'&&hist.has(id))blockers.push('정확한 온라인 장기 이력 미연결 (B109/B112'+(id==='vix'?'; B125 개인 오프라인만':'')+')');
-  if(['value_source','history_reference'].includes(criterion)&&contracts.includes(id))blockers.push('계약 원표 11칸 미확보 (B127); 후보 발표/실적 소개만 존재');
+  if(criterion==='history_reference'&&hist.has(id))blockers.push('정확한 온라인 장기 이력 미연결 (B109/B112'+(id==='vix'?'; B125 보유 CSV 확인, B135 장치 그래프 개발/실사용 미검증':'')+')');
+  if(['value_source','history_reference'].includes(criterion)&&contracts.includes(id))blockers.push('계약 원표 11칸 미확보; B134 공개 보도 11칸·참고 범위 8칸은 원표와 별도');
   if(criterion==='value_source'&&numeric.has(id))blockers.push(numeric.get(id).next);
   if(criterion==='value_source'&&dates.has(id))blockers.push(dates.get(id).next);
   const item=items.get(id),prev=item.d08Observed?.checks?.[criterion],tracker=item.d08TrackerRecheck,runtime=item.d08Runtime;
@@ -110,25 +112,25 @@ export function priorityBatch(plan){
    criterion==='update'?runtime?.update??null:null;
   return {itemId:id,criterion,preAssessment:blockers.length?noAccept:'정식 실대조 대기',blockers,
    previousEvidence:prev?.code&&prev.code!=='not-checked'?{code:prev.code,note:prev.note}:null,
-   laterEvidence,required:requirements[criterion],formalResult:null,evidenceRefs:[]};
+   laterEvidence,independentFollowup:['value_source','history_reference','update','storage'].includes(criterion)?(contracts.includes(id)?{batch:'B134',status:'개별 보도 13건/11칸, 참고 범위 8칸 · 정식 원표 0/11 · 본인 실제 화면 미확인'}:indicatorFollowup(id)):null,required:requirements[criterion],formalResult:null,evidenceRefs:[]};
  }));
  if(matrix.length!==354)fail();
- return {format:'INVESTLAB_PHASE15_PRIORITY_BATCH_V1',scope:'B131까지 기존 근거 기반 · 새로운 실제 환경 판정 아님',
+ return {format:'INVESTLAB_PHASE15_PRIORITY_BATCH_V1',scope:'B135까지 독립 개발·실제 저장 근거 및 기존 실환경 증거 재사용 · 새로운 실제 환경 판정 아님',
   policy:{quality:'59개 × 6기준 유지; N/A 제외 금지; 모든 기준 실제 검증 후에만 수용',
    etaStrategy:'같은 원천/처리 배치 한번, 끝에 한번 기록; 기존 증거 재사용, 미해결만 재조회',
    deferred:'ETF 구성종목 추가 연결/비중 비교 등 세부 확장 후순위; ETF 자체 4개 수용 검증은 유지'},
   history,contractCells,
   sourceBatches:[...groups.map(g=>({...g,assignee:'Muse 분담 가능 (읽기 전용)',deliverable:'정확 시리즈/판본·기간·관측 및 발표일·원천 URL·실측/전망/대체 구분·이용범위 또는 미확보 사유; 원시 수치 복제 불필요'})),
-   {id:'contracts',ids:contracts,cellKeys:contractCells.filter(c=>c.sourceUrl).map(c=>c.key),task:'TrendForce/DRAMeXchange 동일 분기·품목·원판 11칸 묶음 대조; 실측, 발표 전망, 방향 및 미공표 구별',assignee:'Muse 분담 가능 (읽기 전용)',deliverable:'B127 개별 링크 재사용; 동일 정의 허용된 원판의 존재 또는 미확보 사유만 반환'}],
+   {id:'contracts',ids:contracts,cellKeys:contractCells.filter(c=>c.sourceUrl).map(c=>c.key),task:'TrendForce/DRAMeXchange 동일 분기·품목·원판 11칸 묶음 대조; 실측, 발표 전망, 방향 및 미공표 구별',assignee:'Muse 분담 가능 (읽기 전용)',deliverable:'B127/B134 개별 보도 판본·참고 범위 재사용; 정확한 트래커 누적 기록/분기 원판과 정의/품목/관측·보고/추정 판본의 차이만 확인'}],
   runtimePasses:[
    {id:'preflight',task:'Hansuk 실제 검증 시 최종 개발 SHA·비배포 실행 URL·기준일·기기/세션 고정; 기존 개인 자료는 읽기 전용'},
-   {id:'source-history',task:'15 장기 그래프 + 계약 11 범위/밴드; 숫자·단위·기간·판본, 미확보는 수용 불가'},
+   {id:'source-history',task:'15 장기 그래프 + 계약 11 범위/밴드; B134 참고 보도판·B135 장치 파일 절차 우선 재사용; 숫자·단위·기간·판본, 원표 미확보는 수용 불가'},
    {id:'value-date',task:'16 수치/정의/전망 + 16 기준일 중복 좌표 통합 후 동일 원천/기준 비교'},
    {id:'all-items',task:'59개 전 항목, 6기준 전부 검증; ETF 4개도 포함, 해석과 갱신 독립, 계정 분리 및 복원·기기 확인'},
    {id:'acceptance',task:'각 셀 개별 증거 연결 및 Hansuk 판단. 불일치/미확보와 미검증은 불합격 또는 보류로 명시, 자동 수용 없음'}],
   summary:{items:59,criteria:6,slots:354,historyWebMissing:history.length,vixOfflineVerified:1,contractsMissing:11,contractsUnannounced:1,
    valueDateUnion:new Set([...n.ids,...d.ids]).size,preBlockedSlots:matrix.filter(c=>c.blockers.length).length,
-   formalAccepted:0,formalReviewed:0},matrix};
+   formalAccepted:0,formalReviewed:0,independentFollowup:independentFollowupSummary()},matrix};
 }
 
 // Compact batch-end report; the JSON remains the full item/cell worksheet.
@@ -137,6 +139,7 @@ export function priorityBatchMarkdown(batch){
  const out=['# 1.5단계 우선 검증 배치','',batch.scope,
   '검증 기준 '+s.items+' × '+s.criteria+' = '+s.slots+'칸 · 정식 수용 '+s.formalAccepted+'/59 · 현 근거 수용 불가 '+s.preBlockedSlots+'칸 (정식 판정 아님).',
   '온라인 장기 이력 미연결 '+s.historyWebMissing+'개 · 계약 원표 '+s.contractsMissing+'칸 미확보 / 설계상 미공표 '+s.contractsUnannounced+'칸 별도 · 수치·기준일 중복 제거 '+s.valueDateUnion+'개.',
+  'B134 기존 보관 개별 보도 '+s.independentFollowup.privateFacts+'건 · 반도체 참고 범위 '+s.independentFollowup.reportRanges+'/11 (실적 보도 '+s.independentFollowup.reportedRanges+' · 발표 전망 '+s.independentFollowup.forecastRanges+') · VIX 장치 그래프 개발 완료/실환경 미검증 (온라인 완료와 별도).',
   '',batch.policy.deferred,'','## 원천/처리 묶음 (Muse 읽기 전용 분담 가능)'];
  for(const g of batch.sourceBatches)out.push('- '+g.id+' — '+(g.cellKeys||g.ids).join(', ')+': '+g.task);
  out.push('','## 현 근거로 수용 불가 (좌표 단위)');

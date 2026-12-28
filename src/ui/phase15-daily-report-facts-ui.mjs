@@ -1,4 +1,5 @@
 import {contractReportFacts,contractReportBand} from '../market/phase15-daily-report-facts.mjs';
+import {renderReportTimelines} from './phase15-report-timelines-ui.mjs';
 import {renderContractBand} from './phase15-contracts-ui.mjs';
 const el=(tag,cls,t)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(t!==undefined)n.textContent=t;return n;};
 const kinds={'forecast-range':'발표 전망','reported-range':'실적 보도','forecast-estimate':'전망/근사값','reported-estimate':'보도 추정','reported-spot':'현물 보도','forecast-direction':'방향 전망','forecast-one-sided':'한쪽 경계 전망'};
@@ -14,6 +15,7 @@ export function renderDailyReportFacts(target,facts,{contracts=false}={}){
   detail.append(row);
  }
  target.append(detail);
+ renderReportTimelines(target,facts);
 }
 export function renderContractReportSupplement(tableTarget,bandTarget,facts){
  const reportFacts=contractReportFacts(facts);if(!reportFacts.length)return;

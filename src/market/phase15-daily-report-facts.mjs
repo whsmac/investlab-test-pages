@@ -65,13 +65,20 @@ export function contractReportFacts(facts){return facts.filter(f=>isContract(f.i
 // Select explicitly latest known publication for each cell from the supplementary
 // reports only. This is not a contract table edition and cannot change its coverage.
 export function contractReportBand(facts){
- const selected=new Map();
- for(const f of contractReportFacts(facts).sort((a,b)=>a.sourceDate.localeCompare(b.sourceDate))){
-  const k=f.id+'@'+f.target,prior=selected.get(k);
-  // Same-date disagreement: do not choose arbitrary array order.
-  if(prior&&prior.sourceDate===f.sourceDate&&JSON.stringify(prior.values)!==JSON.stringify(f.values)){selected.set(k,{sourceDate:f.sourceDate,kind:'conflict'});continue;}
-  if(prior?.kind==='conflict'&&prior.sourceDate===f.sourceDate)continue;
-  selected.set(k,f);
+ const byCell=new Map(),selected=new Map();
+ for(const f of contractReportFacts(facts)){
+  const key=f.id+'@'+f.target,group=byCell.get(key)||[];group.push(f);byCell.set(key,group);
+ }
+ for(const [key,group] of byCell){
+  // Different providers or definitions are not replacement editions. The
+  // original report list remains visible even if no common band can be chosen.
+  if(new Set(group.map(f=>JSON.stringify([f.source,f.label,f.unit]))).size!==1)continue;
+  const latest=group.reduce((d,f)=>f.sourceDate>d?f.sourceDate:d,'');
+  const candidates=group.filter(f=>f.sourceDate===latest);
+  // Same publication date can belong to different forecast/actual editions.
+  // Even numerically identical ranges do not justify selecting arbitrary nature.
+  if(new Set(candidates.map(f=>JSON.stringify([f.kind,f.dateKind,f.values]))).size!==1)continue;
+  selected.set(key,candidates[0]);
  }
  return contractTable().map(row=>({...row,cells:row.cells.map(cell=>{
   const f=selected.get(cell.series+'@'+cell.quarter);
@@ -84,8 +91,8 @@ export function contractReportBand(facts){
 // unit, nature and date/target; missing observation dates are not imputed.
 export function compareDailyReportFact(tracker,stored){
  if(!tracker||!stored||!stored.asOf||tracker.asOf!==stored.asOf||
-  ['id','target','label','kind','unit'].some(k=>tracker[k]!==stored[k])||
-  !Array.isArray(tracker.values)||!Array.isArray(stored.values)||!stored.values.length||tracker.values.length!==stored.values.length)return '기준/정의 대조 대기';
+  ['id','target','label','kind','unit','source','sourceDate','dateKind'].some(k=>tracker[k]!==stored[k])||
+  !Array.isArray(tracker.values)||!Array.isArray(stored.values)||!stored.values.length||tracker.values.length!==stored.values.length||!stored.values.every(Number.isFinite)||!tracker.values.every(Number.isFinite))return '기준/정의 대조 대기';
  return tracker.values.every((v,i)=>v===stored.values[i])?'값 일치':'값 차이';
 }
 

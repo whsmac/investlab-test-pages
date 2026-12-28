@@ -48,6 +48,8 @@ test('compare only same date/definition/unit/target and distinguish latest same-
  assert.equal(compareDailyReportFact({...f,values:[9]},f),'값 차이');
  assert.equal(compareDailyReportFact({...f,asOf:'2026-12-25'},f),'기준/정의 대조 대기');
  assert.equal(compareDailyReportFact({...f,unit:'KRW'},f),'기준/정의 대조 대기');
+ assert.equal(compareDailyReportFact({...f,source:'다른 제공처'},f),'기준/정의 대조 대기');
+ assert.equal(compareDailyReportFact({...f,sourceDate:'2026-12-25'},f),'기준/정의 대조 대기');
  const [forecast]=await project([make([d2])]);assert.equal(compareDailyReportFact(forecast,forecast),'기준/정의 대조 대기');
  const conflicting=structuredClone(d3);conflicting[7]=d2[7];const rows=await project([make([d2,conflicting])]);
  assert.equal(contractCoverage(contractReportBand(rows)).connected,0);
@@ -63,7 +65,9 @@ test('separate supplemental display and update summary retain raw range coverage
   renderContractReportSupplement(table,band,facts);
   assert.match(table.textContent,/개별 보도 누적 기록 \(4건\)/);
   assert.match(table.textContent,/수치 미공개/);assert.match(table.textContent,/실적 보도/);assert.match(table.textContent,/발표 전망/);
-  assert.equal(descendants(table).filter(e=>e.tag==='a').length,4);
+  assert.equal(descendants(table.children[0]).filter(e=>e.tag==='a').length,4);
+  assert.match(table.textContent,/동일 정의 개별 보도·전망판 이력/);
+  assert.equal(descendants(table.children[1]).filter(e=>e.tag==='a').length,2);
   assert.match(band.textContent,/공개 보도 범위 \(참고 · 원표 아님\)/);
   assert.match(band.textContent,/개별 보도 양쪽 범위 2\/11/);
   assert.equal(contractCoverage(contractTable()).connected,0);
@@ -71,4 +75,10 @@ test('separate supplemental display and update summary retain raw range coverage
   assert.match(dailyReportSupplementSummary('dram_price',facts),/개별 보도 1건/);
   assert.equal(dailyReportSupplementSummary('gold',facts),null);
  }finally{globalThis.document=old;}
+});
+test('contract band with different provider or same-date forecast/realized nature does not silently select a source',async()=>{
+ const a=structuredClone(d2),b=structuredClone(d3);b[9]='다른 시험 제공처';
+ assert.equal(contractCoverage(contractReportBand(await project([make([a,b])]))).connected,0);
+ const c=structuredClone(d2);c[3]='reported-range';
+ assert.equal(contractCoverage(contractReportBand(await project([make([d2,c])]))).connected,0);
 });

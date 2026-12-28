@@ -66,3 +66,16 @@ test('compact end-of-batch report preserves disposition counts and explicit form
  assert.match(md,/Muse 읽기 전용/);assert.match(md,/--priority-json/);
  assert.equal(md.split('\n').filter(l=>/^-[ ]+[a-z0-9_]+ \/ [a-z_]+:/.test(l)).length,41);
 });
+test('current review worksheet carries B134/B135 independent evidence without reclassifying any of the 354 formal slots',()=>{
+ const p=priorityBatch(plan()),s=p.summary.independentFollowup;
+ assert.deepEqual(s,{privateFacts:17,contractFacts:13,indicatorFacts:4,contractCells:11,reportRanges:8,reportedRanges:1,forecastRanges:7,numericCells:9,directionCells:2,vixLocalViewerBuilt:true,vixActualLocalViewerVerified:false,contractExactRanges:0});
+ assert.equal(p.contractCells.filter(c=>c.independentFollowup).length,11);
+ assert.equal(p.contractCells.reduce((n,c)=>n+(c.independentFollowup?.recordCount||0),0),13);
+ assert.equal(p.history.find(h=>h.id==='vix').independentFollowup.batch,'B135');
+ assert.equal(p.history.find(h=>h.id==='sp500_forward_pe').independentFollowup.batch,'B134');
+ assert.equal(p.matrix.find(c=>c.itemId==='dram_price'&&c.criterion==='value_source').independentFollowup.batch,'B134');
+ assert.equal(p.matrix.length,354);assert.equal(p.summary.preBlockedSlots,41);
+ assert.ok(p.matrix.every(c=>c.formalResult===null&&c.evidenceRefs.length===0));
+ assert.ok(p.contractCells.every(c=>!c.exactRangeConnected));
+ assert.match(priorityBatchMarkdown(p),/반도체 참고 범위 8\/11/);
+});
