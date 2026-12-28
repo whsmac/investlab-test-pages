@@ -215,3 +215,11 @@ test('B156 NQ annual ratio-adjusted summary is a separate alternative, not full 
  assert.equal(h.offlineProof.count,15);assert.equal(b.count,19);assert.equal(b.rawSettlementEquivalent,false);assert.equal(b.annualGraphOnly,true);assert.equal(b.actualDailyRows,0);assert.equal(b.receipt.advertisedDailyBars,4787);
  assert.equal(p.summary.historyWebMissing,15);assert.equal(p.summary.contractsMissing,11);assert.equal(p.summary.preBlockedSlots,41);assert.equal(p.matrix.length,354);assert.ok(p.matrix.every(c=>c.formalResult===null));
 });
+
+test('B157 public report supplement completes 15/15 evidence coverage without formal history or duplicate NQ observation',()=>{
+ const p=priorityBatch(plan()),sox=p.history.find(x=>x.id==='sox_forward_pe'),nq=p.history.find(x=>x.id==='nasdaq100_futures');
+ assert.deepEqual(p.summary.b157PublicReports,{newSupplementIds:1,totalOfflineOrAlternativeIds:10,totalSourceOrSupplementIds:15,reportPoints:8,periodAverages:1,sourceDisagreements:1,nqLatestRowsRead:1,nqNewUniqueDates:0,actualUserBrowserVerified:0,historyWebConnected:0});
+ assert.equal(sox.readOnlyResearch.dataPersisted,false);assert.equal(sox.reportReference.count,9);assert.equal(sox.reportReference.exactDayScatterOnly,true);assert.equal(sox.reportReference.longHistoryComplete,false);assert.equal(sox.offlineProof,null);
+ assert.equal(nq.offlineProof.count,15);assert.equal(nq.annualAlternative.count,19);assert.equal(nq.latestPublicAudit.newUniqueDates,0);assert.equal(nq.latestPublicAudit.cmeHttpStatus,503);assert.equal(nq.latestPublicAudit.officialSettlementVerified,false);
+ assert.equal(p.summary.historyWebMissing,15);assert.equal(p.summary.contractsMissing,11);assert.equal(p.summary.preBlockedSlots,41);assert.equal(p.matrix.length,354);assert.ok(p.matrix.every(c=>c.formalResult===null));assert.equal(p.summary.formalAccepted,0);
+});
