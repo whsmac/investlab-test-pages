@@ -53,7 +53,7 @@ export function reportTimelines(facts){
   const points=[],conflicts=[];
   for(const [date,rows] of [...dates].sort(([a],[b])=>a.localeCompare(b))){
    if(new Set(rows.map(valueKey)).size!==1){conflicts.push(date);continue;}
-   points.push({date,values:rows[0].values.slice(),evidence:rows.map(f=>({url:f.url,asOf:f.asOf,sourceDate:f.sourceDate,dateKind:f.dateKind})).filter((v,i,a)=>a.findIndex(x=>JSON.stringify(x)===JSON.stringify(v))===i)});
+   points.push({date,values:rows[0].values.slice(),evidence:rows.map(f=>({url:f.url,asOf:f.asOf,sourceDate:f.sourceDate,dateKind:f.dateKind,note:text(f.note)?f.note:null})).filter((v,i,a)=>a.findIndex(x=>JSON.stringify(x)===JSON.stringify(v))===i)});
   }
   return {...group,points,conflicts,forecast:group.kind.startsWith('forecast')||['user-forecast','scenario-estimate'].includes(group.kind),continuous:false};
  });

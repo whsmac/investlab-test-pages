@@ -23,17 +23,17 @@ function chart(t){
  add('text',{x:W-R,y:H-9,fill:'#b4c1d6','font-size':10,'text-anchor':'end'},t.points.at(-1).date);
  return svg;
 }
-export function renderReportTimelines(target,facts){
+export function renderReportTimelines(target,facts,{expanded=new Set()}={}){
  const timelines=reportTimelines(facts).filter(t=>t.points.length>=2||t.conflicts.length);
  if(!timelines.length)return;
- const details=el('details','phase15-detail');details.append(el('summary','','동일 정의 개별 보도·전망판 이력'),el('p','muted','개별 기록만 표시 · 발표판 날짜는 실제 관측일이 아님 · 연속 원표 및 기간 수익률과 별도'));
+ const details=el('details','phase15-detail');details.dataset.detailKey='daily-timelines';details.open=expanded.has('daily-timelines');details.append(el('summary','','동일 정의 개별 보도·전망판 이력'),el('p','muted','개별 기록만 표시 · 발표판 날짜는 실제 관측일이 아님 · 연속 원표 및 기간 수익률과 별도'));
  for(const t of timelines){
-  const part=el('div');part.append(el('h4','',[t.label,t.target,t.source,t.unit].filter(Boolean).join(' · ')),el('p','muted',(t.forecast?'전망/추정':'보고/추정')+' · '+(t.axis==='report-edition'?t.dateKind+' 기준 발표판 이력':'원천 기준일 개별 기록')+' · '+t.points.length+'개 비교 가능 기록'));
+  const part=el('div');part.append(el('h4','',[t.label,t.target,t.source,t.unit].filter(Boolean).join(' · ')),el('p','muted',(t.forecast?'전망/추정':'보고/추정')+' · '+(t.axis==='report-edition'?t.dateKind+' 기준 발표판 이력':'원천 기준일 개별 기록')+' · '+t.points.length+'개 비교 가능 기록'+(t.points.length>=2?' · '+t.points[0].date+' ~ '+t.points.at(-1).date:'')));
   if(t.conflicts.length)part.append(el('p','warning','동일 날짜 충돌로 그래프 제외: '+t.conflicts.join(', ')));
   if(t.points.length>=2)part.append(chart(t));
   for(const p of t.points){
    const line=el('p','muted',p.date+' · '+p.values.map(fmt).join(' ~ ')+' '+t.unit);
-   for(const e of p.evidence){const a=el('a','muted',' · 원문');a.href=e.url;a.target='_blank';a.rel='noopener noreferrer';line.append(a);}
+   for(const e of p.evidence){const a=el('a','muted',' · 원문');a.href=e.url;a.target='_blank';a.rel='noopener noreferrer';line.append(a);if(e.asOf&&e.sourceDate)line.append(el('span','',' · '+e.dateKind+' '+e.sourceDate));if(e.note)line.append(el('span','',' · '+e.note));}
    part.append(line);
   }
   details.append(part);

@@ -1,3 +1,4 @@
+import {DAILY_REPORT_RECEIPTS} from '../src/market/phase15-daily-report-facts.mjs';
 import {TRACKER_FACT_RECEIPTS} from '../src/market/phase15-tracker-fact-receipts.mjs';
 import {DAILY_REVIEW_LOG} from '../src/market/phase15-daily-review-events.mjs';
 import {CURATED_REPORT_RECEIPTS} from '../src/market/phase15-curated-report-receipts.mjs';
@@ -19,7 +20,7 @@ import {Node,descendants,by,cls} from './helpers/phase15-dom-fixture.mjs';
 const html=readFileSync(new URL('../market-trends.html',import.meta.url),'utf8');
 const sample=JSON.parse(readFileSync(new URL('../docs/phase2/fomc-source-samples-20261215.json',import.meta.url),'utf8'));
 // Simulated clock only: tests must remain executable as verified metadata is appended.
-const m2Plan=m2ReceiptPlan(),fixtureNow=Math.max(Date.now(),Date.parse(m2Plan.at(-1).releaseDate+'T12:00:00Z'),...[...RECURRING_RECEIPTS,...CURATED_REPORT_RECEIPTS,...TRACKER_FACT_RECEIPTS].map(r=>Date.parse(r.collectedAt)+1),Date.parse(DAILY_REVIEW_LOG.at(-1).completedAt)+1);
+const m2Plan=m2ReceiptPlan(),fixtureNow=Math.max(Date.now(),Date.parse(m2Plan.at(-1).releaseDate+'T12:00:00Z'),...[...RECURRING_RECEIPTS,...CURATED_REPORT_RECEIPTS,...TRACKER_FACT_RECEIPTS,...DAILY_REPORT_RECEIPTS].map(r=>Date.parse(r.collectedAt)+1),Date.parse(DAILY_REVIEW_LOG.at(-1).completedAt)+1);
 const date=n=>new Date(fixtureNow-n*86400000).toISOString().slice(0,10);
 const series=Array.from({length:40},(_,i)=>({date:date(40-i),close:100+i}));
 const prices=['^TNX','CL=F','GC=F','XLK'].flatMap((ticker,j)=>series.map((r,i)=>({ticker,source_symbol:ticker,trading_date:r.date,close_price:String(j===0?4+i/100:r.close),currency:'USD',price_basis:'unadjusted_close'})));
@@ -53,6 +54,7 @@ test('whole 1.5 module initial/refresh/period interactions, exact read-only fixt
   assert.equal(document.getElementById('m2PrivateRead').textContent,'본인 저장 지표 '+ALL_PRIVATE_IDS.length+'개 열기');
   assert.doesNotMatch(html,/본인 (?:연구 보관본 \(10개|저장 지표 10개)/);
 
+  assert.equal(document.getElementById('phase15ReferenceCoverage').textContent,'');
   assert.equal(calls.length,0);assert.equal(descendants(root).filter(n=>n.dataset.indicatorId).length,48);
   assert.equal(descendants(root).filter(n=>n.dataset.sectionId).length,11);
   assert.equal(document.getElementById('phase15Updates').children.length,60);
@@ -124,7 +126,7 @@ test('whole 1.5 module initial/refresh/period interactions, exact read-only fixt
   const hasOld=receipts.some(x=>x.payload.itemId==='fed_assets'),hasPce=receipts.some(x=>x.payload.itemId==='pce_core');
   const hasNew=['retail_buying','pension_buying','institutional_buying','dram_price','nand_price','margin_debt','cdx_ig','cdx_hy','cnn_fear_greed','sp500_forward_pe'].filter(id=>receipts.some(x=>x.payload.itemId===id));
   let omitNext=false;
-  const readCalls=[],allowedArchiveKeys=new Set([...ARCHIVE_KEYS,...OFFICIAL_GAP_KEYS,...RECURRING_RECEIPTS,...CURATED_REPORT_RECEIPTS,...TRACKER_FACT_RECEIPTS].map(k=>k.key));
+  const readCalls=[],allowedArchiveKeys=new Set([...ARCHIVE_KEYS,...OFFICIAL_GAP_KEYS,...RECURRING_RECEIPTS,...CURATED_REPORT_RECEIPTS,...TRACKER_FACT_RECEIPTS,...DAILY_REPORT_RECEIPTS].map(k=>k.key));
   const client={auth:{getUser:async()=>identity},from(table){
    assert.equal(table,'investlab_phase2_documents');let kind='',keys=[],ownerScoped=false,moduleScoped=false;
    const q={select(){return q;},eq(k,v){
@@ -149,14 +151,31 @@ test('whole 1.5 module initial/refresh/period interactions, exact read-only fixt
   document.hidden=false;documentEvents.visibilitychange();client.auth.getUser=async()=>identity;
   await document.getElementById('m2PrivateRead').onclick();
   const initialReads=m2Plan.length+new Set(ARCHIVE_KEYS.map(k=>k.id)).size+RECURRING_PRIVATE_IDS.length;
-  if(!receiptFile)assert.equal(readCalls.length,initialReads);else assert.ok(readCalls.length>=initialReads);
+  if(!receiptFile)assert.equal(readCalls.length,initialReads+1);else assert.ok(readCalls.length>=initialReads);
   assert.deepEqual(readCalls.slice(0,m2Plan.length),m2Plan.map(x=>[x.exact]));
   const firstReadPlan=structuredClone(readCalls);
   assert.match(document.getElementById('m2PrivateStatus').textContent,new RegExp((1+(hasOld?9:0)+(hasPce?2:0)+hasNew.length)+'/'+ALL_PRIVATE_IDS.length+' 연결'));
   if(hasOld){for(const id of OFFICIAL_GAP_IDS)assert.notEqual(by(card(id),n=>cls(n,'latest')).textContent,'—');assert.match(card('cpi_headline').textContent,/BLS.gov cannot vouch/);assert.match(card('fed_target_range').textContent,/변경 효력일 2026-12-10/);assert.match(card('fed_assets').textContent,/1회 보강 보관본/);}if(hasPce){for(const id of ['pce_headline','pce_core']){assert.notEqual(by(card(id),n=>cls(n,'latest')).textContent,'—');assert.match(card(id).textContent,/Table 2.8.4/);}}
   for(const id of hasNew){assert.notEqual(by(card(id),n=>cls(n,'latest')).textContent,'—');if(['retail_buying','pension_buying','institutional_buying'].includes(id)){assert.match(card(id).textContent,/공식 대안 지표/);assert.match(card(id).textContent,/트래커 일간 매수 추정과 다름/);assert.match(card(id).textContent,/2026-09-30/);assert.match(card(id).textContent,/2026-12-10/);assert.match(card(id).textContent,/6개월 순수급 누적|3년 순수급 누적/);assert.match(card(id).textContent,/연기금과 기관을 합산하지 않음/);}else if(id==='margin_debt'){assert.match(card(id).textContent,/공식 대안 지표/);assert.match(card(id).textContent,/FINRA 월말 고객 차변잔고 아님/);assert.match(card(id).textContent,/2026-09-30/);assert.match(card(id).textContent,/2026-12-10/);}else if(['dram_price','nand_price'].includes(id)){assert.match(card(id).textContent,/공식 대안 지표/);assert.match(card(id).textContent,/잠정치/);assert.match(card(id).textContent,/2020=100/);assert.match(card(id).textContent,/2026-11/);}else assert.match(card(id).textContent,/개별 보도\/추정값/);if(['cdx_ig','cdx_hy','sp500_forward_pe'].includes(id)){assert.match(card(id).textContent,/보도·추정 대안 지표/);assert.doesNotMatch(card(id).textContent,/공식 대안 지표/);}if(id.startsWith('cdx_')){assert.match(by(card(id),n=>cls(n,'latest')).textContent,/bp/);assert.match(card(id).textContent,/2026-12-24/);assert.match(card(id).textContent,/Open-Sourced Rates Observatory/);}}
+  const referenceStatus=document.getElementById('phase15ReferenceCoverage');
+  const expectedSupplemental=receipts.filter(r=>DAILY_REPORT_RECEIPTS.some(m=>m.key===r.document_key)).length;
+  assert.match(referenceStatus.textContent,new RegExp('보관판 '+expectedSupplemental+'/'+DAILY_REPORT_RECEIPTS.length+' 복원'));
+  assert.match(referenceStatus.textContent,/수용 판정과 별도/);
+  if(expectedSupplemental===DAILY_REPORT_RECEIPTS.length){
+   assert.match(referenceStatus.textContent,/우선 지표 다점 보조 이력 15\/15/);
+   assert.match(referenceStatus.textContent,/공개 발표표 11\/11/);
+   const supplement=key=>by(card('hbm_price'),n=>n.dataset.detailKey===key);
+   assert.match(card('hbm_price').textContent,/발표판 다점/);
+   supplement('daily-facts').open=true;supplement('daily-timelines').open=true;
+   select('6개월');
+   assert.equal(supplement('daily-facts').open,true);assert.equal(supplement('daily-timelines').open,true);
+  }else if(expectedSupplemental===0){
+   assert.match(referenceStatus.textContent,/우선 지표 다점 보조 이력 0\/15/);
+   assert.match(referenceStatus.textContent,/일부 보관판 미복원/);
+  }
   assert.match(by(card('m2'),n=>cls(n,'latest')).textContent,/126/);assert.match(card('m2').textContent,/보관 발표일·관측월 수정 이력/);
   document.hidden=true;documentEvents.visibilitychange();
+  assert.equal(referenceStatus.textContent,'');assert.doesNotMatch(card('hbm_price').textContent,/보조 이력 .*건/);
   assert.equal(by(card('m2'),n=>cls(n,'latest')).textContent,'—');assert.doesNotMatch(card('m2').textContent,/보관 발표일·관측월 수정 이력/);
   if(hasOld){for(const id of OFFICIAL_GAP_IDS.filter(x=>x!=='fed_target_range'))assert.equal(by(card(id),n=>cls(n,'latest')).textContent,'—');assert.match(card('fed_target_range').textContent,/선별 FOMC 발표 표본/);assert.doesNotMatch(card('cpi_headline').textContent,/BLS.gov cannot vouch/);}if(hasPce)for(const id of ['pce_headline','pce_core'])assert.equal(by(card(id),n=>cls(n,'latest')).textContent,'—');for(const id of hasNew)assert.equal(by(card(id),n=>cls(n,'latest')).textContent,'—');
   assert.doesNotMatch(document.getElementById('phase15Updates').textContent,new RegExp(BOARD_M2_RECEIPTS[1].exact));
@@ -167,7 +186,7 @@ test('whole 1.5 module initial/refresh/period interactions, exact read-only fixt
   assert.match(card('m2').textContent,/부분 자료/);assert.match(card('m2').textContent,/발표 2026-12-22/);
   assert.match(card('m2').textContent,/복원 관측 기준/);assert.match(by(card('m2'),n=>cls(n,'latest')).textContent,/116/);
   assert.doesNotMatch(document.getElementById('phase15Updates').textContent,new RegExp(BOARD_M2_RECEIPTS[1].exact));
-  listeners.storage({key:AUTH_STORAGE});assert.equal(by(card('m2'),n=>cls(n,'latest')).textContent,'—');
+  listeners.storage({key:AUTH_STORAGE});assert.equal(referenceStatus.textContent,'');assert.equal(by(card('m2'),n=>cls(n,'latest')).textContent,'—');
   assert.deepEqual(readCalls,[...firstReadPlan,...firstReadPlan]);assert.equal(calls.length,5);
 
   assert.equal(by(card('vix'),n=>cls(n,'latest')).textContent,'—');assert.equal(PENDING_OFFICIAL_IDS.filter(id=>card(id).textContent.includes('추가 수집 보류')).length,17);

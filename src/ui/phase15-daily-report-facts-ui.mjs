@@ -5,9 +5,9 @@ import {publicTableEvidence} from '../market/phase15-contract-public-editions.mj
 const el=(tag,cls,t)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(t!==undefined)n.textContent=t;return n;};
 const kinds={'forecast-range':'발표 전망','reported-range':'실적 보도','forecast-estimate':'전망/근사값','reported-estimate':'보도 추정','reported-spot':'현물 보도','reported-close':'종가 보도','reported-index':'지수 보도','reported-flow':'순유입 보도','reported-spread':'OAS 관측 보도','reported-ask':'매물 호가 표본','scenario-estimate':'조건부 모델 전망','forecast-direction':'방향 전망','forecast-one-sided':'한쪽 경계 전망'};
 const num=n=>n.toLocaleString('ko-KR',{maximumFractionDigits:3});
-export function renderDailyReportFacts(target,facts,{contracts=false}={}){
+export function renderDailyReportFacts(target,facts,{contracts=false,expanded=new Set()}={}){
  if(!facts.length)return;
- const detail=el('details','phase15-detail');detail.open=contracts;
+ const detail=el('details','phase15-detail');detail.dataset.detailKey='daily-facts';detail.open=contracts||expanded.has('daily-facts');
  detail.append(el('summary','','개별 보도 누적 기록 ('+facts.length+'건) – 본인 자료'),el('p','muted','출처·관측/발표일·전망/보도 구분 · 기존 원표 및 정기 수집 결과와 별도'));
  for(const f of facts.slice().sort((a,b)=>(b.sourceDate||b.asOf).localeCompare(a.sourceDate||a.asOf))){
   const value=f.kind==='forecast-direction'?'수치 미공개':f.kind==='forecast-one-sided'?num(f.values[0])+' '+f.unit+' 초과 (상한 미공개)':f.values.map(num).join(' ~ ')+' '+f.unit;
@@ -16,7 +16,7 @@ export function renderDailyReportFacts(target,facts,{contracts=false}={}){
   detail.append(row);
  }
  target.append(detail);
- renderReportTimelines(target,facts);
+ renderReportTimelines(target,facts,{expanded});
 }
 export function renderContractReportSupplement(tableTarget,bandTarget,facts){
  const reportFacts=contractReportFacts(facts);if(!reportFacts.length)return;
