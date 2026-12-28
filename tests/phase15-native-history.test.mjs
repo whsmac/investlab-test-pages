@@ -9,7 +9,8 @@ test('B121 source-native history navigation only: six exact indicators, no provi
  assert.deepEqual(Object.keys(NATIVE_HISTORY_LINKS).sort(),['btc_etf','dow','hy_spread','nasdaq','sox','vix']);
  const held={points:[],change:null},compared={points:[{},{}],change:{value:1}};
  const all=Object.values(NATIVE_HISTORY_LINKS).flat();
- assert.equal(all.length,8);
+ assert.equal(all.length,9);
+ assert.ok(NATIVE_HISTORY_LINKS.nasdaq.some(r=>r.url.includes("DailyMarketFiles")&&r.detail.includes("실제 접근 미확인")));
  assert.ok(all.every(r=>r.checkedOn==='2026-12-28'&&Object.isFrozen(r)&&new URL(r.url).protocol==='https:'&&!Object.hasOwn(r,'value')&&!Object.hasOwn(r,'collectedAt')));
  for(const id of Object.keys(NATIVE_HISTORY_LINKS)){assert.ok(nativeHistoryLinks(id,held).length);assert.equal(nativeHistoryLinks(id,compared).length,0)}
  for(const id of ['vxn','sp500','__proto__','toString','cnn_fear_greed'])assert.equal(nativeHistoryLinks(id,held).length,0);

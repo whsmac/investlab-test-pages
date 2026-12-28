@@ -1,3 +1,4 @@
+import {renderCumulativeCoverage} from './phase15-cumulative-coverage-ui.mjs';
 const el=(tag,cls,t)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(t!==undefined)n.textContent=t;return n;};
 const labels={'same-value':'동일 기준값 일치','different-value':'동일 기준값 차이','same-date-conflict':'동일 날짜 충돌','tracker-only':'트래커만','investlab-only':'InvestLab만'};
 const dimensionLabels={label:'정의/규격',source:'출처',unit:'단위',kind:'보고/추정/전망',target:'대상기간',sourceDate:'공표일',dateKind:'날짜 성격','publication-link':'발표판 원천 링크','combined-basis':'복합 기준'};
@@ -55,7 +56,8 @@ export function renderLocalCumulativeCompare(target,reader,{ready=false}={}){
   const table=el('details');table.append(el('summary','','지표별 대조 상태'));
   for(const [id,g] of byId)table.append(el('p','muted',id+' · '+Object.entries(g).map(([key,count])=>(labels[key]||'미확인')+' '+count).join(' / ')));
   details.append(table,exceptionPanel(target,r));
+  const coverage=renderCumulativeCoverage(target,r.coverage);if(coverage)details.append(coverage);
  }
- if(state.status!=='ready')reviewView.delete(target);
+ if(state.status!=='ready'){reviewView.delete(target);renderCumulativeCoverage(target,null);}
  target.replaceChildren(details);
 }

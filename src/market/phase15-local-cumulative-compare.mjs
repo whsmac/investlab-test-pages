@@ -5,6 +5,7 @@ import {limitedSourceLabel} from './phase15-limited-source.mjs';
 import {TRACKER_FACT_SPECS} from './phase15-tracker-fact-policy.mjs';
 import {curatedReport} from './phase15-curated-report-policy.mjs';
 import {compareCumulativeReportFacts} from './phase15-report-timelines.mjs';
+import {cumulativeCoverage} from './phase15-cumulative-coverage.mjs';
 import {validDay} from './phase15-model.mjs';
 export const CUMULATIVE_COMPARE_FORMAT='INVESTLAB_PHASE15_CUMULATIVE_COMPARISON_V1';
 const curatedKinds=Object.freeze({dow:'reported-close',nasdaq:'reported-close',sox:'reported-close',cnn_fear_greed:'reported-index',btc_etf:'reported-flow',sp500_forward_pe:'reported-estimate',hbm_price:'reported-estimate',gpu_price:'reported-estimate'});
@@ -60,10 +61,10 @@ export function createLocalCumulativeCompare({getExisting,onChange=()=>{},now=()
    // Reject future dates before comparisons, don't convert them to today's day.
    const rows=p.rows.map(f=>f&&((validDay(f.asOf)&&f.asOf>day)||(validDay(f.sourceDate)&&f.sourceDate>day))?{...f,asOf:null,sourceDate:null}:f);
    const existing=normalizedExistingLimitedFacts(current.items,current.supplemental);
-   const result=compareCumulativeReportFacts(rows,existing);
+   const result=compareCumulativeReportFacts(rows,existing),coverage=cumulativeCoverage(rows,existing,CUMULATIVE_PRIORITY_IDS);
    // Keep only result metadata; raw tracker records and private values are not retained.
    if(request!==counter||getExisting()?.epoch!==epoch)return;
-   publish({status:'ready',message:'동일 정의·날짜·출처의 누적 대조 완료 (부분 근거, 정식 수용 아님)',result:{...result,trackerTotal:rows.length,existingTotal:existing.length}});
+   publish({status:'ready',message:'동일 정의·날짜·출처의 누적 대조 완료 (부분 근거, 정식 수용 아님)',result:{...result,coverage,trackerTotal:rows.length,existingTotal:existing.length}});
   }catch{if(request===counter)publish({status:'error',message:'누적 JSON 파일 형식 또는 대조 실패. 저장/전송 없음.',result:null});}
  }
  return {open,clear,view:()=>state};

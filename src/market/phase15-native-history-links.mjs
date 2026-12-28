@@ -3,7 +3,7 @@
 const row=(label,url,detail)=>Object.freeze({label,url,detail,checkedOn:'2026-12-28'});
 export const NATIVE_HISTORY_LINKS=Object.freeze({
  dow:Object.freeze([row('DJIA 원천 그래프 (FRED)','https://fred.stlouisfed.org/series/DJIA','S&P DJI 일별 가격지수 종가 · DIA ETF 대체 아님')]),
- nasdaq:Object.freeze([row('NASDAQ Composite 원천 그래프 (FRED)','https://fred.stlouisfed.org/series/NASDAQCOM','COMP 일별 종가 · Nasdaq-100/NDX 대체 아님')]),
+ nasdaq:Object.freeze([row('NASDAQ Composite 원천 그래프 (FRED)','https://fred.stlouisfed.org/series/NASDAQCOM','COMP 일별 종가 · Nasdaq-100/NDX 대체 아님'),row('Nasdaq Trader 공식 연초 이후 일별 통계','https://nasdaqtrader.com/Trader.aspx?id=DailyMarketFiles','COMP 종가 필드 공식 정의 확인 · 2026 CSV 실제 접근 미확인 · 원천 자료 연결/자동 수집 아님')]),
  sox:Object.freeze([row('SOX 원지수 기간 조회 (Nasdaq)','https://indexes.nasdaq.com/Index/Overview/sox','공식 SOX 기간 선택 화면 · 개별 역사 행/다운로드 권한은 미확인 · SOXX/ESOX 대체 아님')]),
  vix:Object.freeze([row('VIX 원천 그래프 (FRED)','https://fred.stlouisfed.org/graph/?id=VIXCLS','Cboe VIXCLS 일별 종가 · VXN 제외'),row('Cboe VIX 원본 역사자료','https://www.cboe.com/tradable-products/vix/vix-historical-data','제공자 직접 열람·다운로드 안내 · InvestLab 내부 수집 아님')]),
  hy_spread:Object.freeze([row('ICE BofA 미국 HY OAS 원천 그래프 (FRED)','https://fred.stlouisfed.org/series/BAMLH0A0HYM2','일별 OAS, 원천 단위 % · bp 혼동 금지 · 2026년 4월부터 최근 3년 제공 안내')]),
