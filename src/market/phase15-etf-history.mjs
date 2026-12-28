@@ -22,7 +22,7 @@ export function appendHoldingsEdition(log,row,{routes,knownAt}={}){
 }
 const hold=detail=>({status:'보류',detail,tiles:[],breadth:null,history:[]});
 // This function never projects today's constituent list onto prior dates.
-export function etfArchiveView(etf,log,priceSeries,period,{routes=new Map(),knownAt,stale=new Set()}={}){
+export function etfArchiveView(etf,log,priceSeries,period,{routes=new Map(),knownAt,priceAsOf=null,stale=new Set()}={}){
  if(!ETF_IDS.includes(etf)||!(routes instanceof Map)||!routes.get(etf)||!utc(knownAt)||!(priceSeries instanceof Map)||!Array.isArray(log)||!PERIODS.some(p=>p.id===period))return hold('검증된 구성종목·실제 비중 및 이용조건 확인 대기');
  const matching=log.filter(r=>r?.etf===etf);
  if(matching.some(r=>!utc(r.collectedAt)))return hold('구성판본 가용시각 확인 실패');
@@ -37,6 +37,10 @@ export function etfArchiveView(etf,log,priceSeries,period,{routes=new Map(),know
  const dates=[...latestByDate.keys()].sort(),end=dates.at(-1);
  if(!end)return hold('보존된 구성자료 없음');
  const start=calendarStart(end,period),latest=latestByDate.get(end);
+ // A current approved snapshot may explicitly pair different dates. Never use
+ // that pair in the historical breadth calculation below. No inferred date.
+ const priceDate=priceAsOf??end;
+ if(!validDay(priceDate)||priceDate>knownAt.slice(0,10))return hold('가격 관측일 확인 실패');
  // No O(sessions × full price history) copies: one current view, then indexed pairs.
  const priceIndex=new Map();
  const seriesFor=ticker=>{
@@ -47,7 +51,7 @@ export function etfArchiveView(etf,log,priceSeries,period,{routes=new Map(),know
  };
  const truncated=new Map();
  for(const ticker of [etf,...latest.members.map(m=>m.ticker)]){
-  const index=seriesFor(ticker);if(index)truncated.set(ticker,index.rows.filter(r=>r.date<=end));
+  const index=seriesFor(ticker);if(index)truncated.set(ticker,index.rows.filter(r=>r.date<=priceDate));
  }
  const pairs=(row,date)=>{
   const result=new Map();
@@ -57,14 +61,15 @@ export function etfArchiveView(etf,log,priceSeries,period,{routes=new Map(),know
   }
   return result;
  };
- const current=etfHeatmap(etf,latest,truncated,period,{approved:true,asOf:end,stale});
+ const current=etfHeatmap(etf,latest,truncated,period,{approved:true,asOf:end,priceAsOf:priceDate,snapshot:true,stale});
  if(!current.tiles.length)return hold(current.detail);
  const history=dates.filter(d=>d>=start).map(date=>{
   const row=latestByDate.get(date),daily=etfHeatmap(etf,row,pairs(row,date),'1d',{approved:true,asOf:date});
-  const b=daily.breadth,complete=!!(b?.total&&b.known===b.total&&(daily.unallocated<=1e-8||row.residualKind==='non-equity'));
+  const b=daily.breadth,complete=!!(row.complete===true&&b?.total&&b.known===b.total&&(daily.unallocated<=1e-8||row.residualKind==='non-equity'));
   return {date,baseline:daily.baseline||null,source:row.source,sourceUrl:row.sourceUrl,version:row.version,collectedAt:row.collectedAt,
-   known:b?.known??0,total:b?.total??row.members.length,up:b?.up??0,down:b?.down??0,flat:b?.flat??0,ratio:complete?b.up/b.total*100:null,
-   status:complete?'일치 관측':b?.known?'부분 가격/잔여 구성':'비교 가격 없음'};
+   known:b?.known??0,total:row.complete===false?row.totalMembers:(b?.total??row.members.length),up:b?.up??0,down:b?.down??0,flat:b?.flat??0,ratio:complete?b.up/b.total*100:null,
+   status:complete?'일치 관측':row.complete===false?'상위 구성 일부만 보존':b?.known?'부분 가격/잔여 구성':'비교 가격 없음'};
  });
  return {...current,history,start,end,historyDefinition:'각 관측일 당시 보관 구성종목의 동일 직전 종가 대비 상승 종목 비율; 미확인 종목·잔여 주식이 있으면 비율 보류',collectionAt:latest.collectedAt};
 }
+

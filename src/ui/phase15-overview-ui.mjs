@@ -26,9 +26,11 @@ export function renderEtfHeatmap(root,data){
  root.replaceChildren();
  if(!data.tiles.length){root.append(el('p','warning',data.detail),el('p','muted','구성 비중·가격 관측일·등락 종목 수를 확보한 뒤 표시합니다. 기존 11업종은 대체하지 않습니다.'));return;}
  const b=data.breadth;
- root.append(el('p','muted','구성비 '+data.date+' · 비교일 '+(data.baseline||'미확인')+' · 판본 '+data.version),link(data.source,data.sourceUrl),
- el('p','', '상승 '+b.up+' · 하락 '+b.down+' · 보합 '+b.flat+' · 미확인 '+(b.total-b.known)),
+ root.append(el('p','muted','구성비 '+data.date+' · 가격 관측일 '+(data.priceDate||'미확인')+' · 비교일 '+(data.baseline||'미확인')+' · 판본 '+data.version),link(data.source,data.sourceUrl),
+ el('p','', (data.compositionScope==='top'?'상위 구성 표시 · ':'')+'상승 '+b.up+' · 하락 '+b.down+' · 보합 '+b.flat+' · 미확인 '+(b.total-b.known)),
  el('p','muted','가격 확인 '+b.known+'/'+b.total+'종목 · '+num(b.knownWeight)+'% 비중 · 기타/미배정 '+num(data.unallocated)+'%'));
+ if(data.compositionScope==='top')root.append(el('p','warning','상위 '+b.total+'/'+data.totalMembers+'종목 표시 · 전체 상승/하락 종목 수 아님 · 미표시 비중은 재배분하지 않음'));
+ if(data.priceDate&&data.priceDate!==data.date)root.append(el('p','muted','구성비와 가격 기준일이 다릅니다. 현재 참고 표시만, 과거 구성/수익률 실증 아님.'));
  const tiles=[...data.tiles,...(data.unallocated>0?[{ticker:'',name:'기타/미배정',weight:data.unallocated,change:null}]:[])];
  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 1000 600');svg.setAttribute('role','img');svg.setAttribute('aria-label','실제 ETF 비중 면적별 등락 히트맵');
  const add=(tag,attrs,text,parent=svg)=>{const n=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));if(text!==undefined)n.textContent=text;parent.append(n);return n;};
@@ -69,7 +71,7 @@ export function renderEtfSections(roots,state,period){
  const views=new Map();
  for(const id of ETF_IDS){const root=roots[id];if(!root)continue;
   const archive=state.etfArchive;
-  const data=archive?etfArchiveView(id,archive.log,archive.priceSeries||state.trends?.series||new Map(),period,{routes:archive.routes,knownAt:archive.knownAt,stale:state.trends?.stale||new Set()}):etfHeatmap(id,null,state.trends?.series||new Map(),period);
+  const data=archive?etfArchiveView(id,archive.log,archive.priceSeries||state.trends?.series||new Map(),period,{routes:archive.routes,knownAt:archive.knownAt,priceAsOf:archive.priceAsOf?.[id]??null,stale:state.trends?.stale||new Set()}):etfHeatmap(id,null,state.trends?.series||new Map(),period);
   renderEtfHeatmap(root,data);renderBreadthHistory(root,data);views.set('heatmap_'+id.toLowerCase(),data);
  }
  return views;
@@ -89,3 +91,4 @@ export function renderSectorComparison(root,items,trends,period){
  }
  root.append(el('p','muted','대표 ETF 종가 변화 비교 · 업종 지수/총수익률/투자 권고 아님 · 배당·분할 조정 없음'));
 }
+

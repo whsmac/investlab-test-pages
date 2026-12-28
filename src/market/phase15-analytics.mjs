@@ -86,24 +86,26 @@ export const ETF_IDS=Object.freeze(['SPY','QQQ','DIA','SOXX']);
 const held=(detail)=>({status:'보류',detail,tiles:[],breadth:null});
 const https=s=>{try{const u=new URL(s);return u.protocol==='https:'&&!u.username&&!u.password;}catch{return false;}};
 // approved is caller-side eligibility supplied by the existing data layer, not an authorization system.
-export function etfHeatmap(etf,holdings,series,period,{approved=false,asOf,stale=new Set()}={}){
+export function etfHeatmap(etf,holdings,series,period,{approved=false,asOf,priceAsOf=asOf,snapshot=false,stale=new Set()}={}){
  if(!ETF_IDS.includes(etf)||!approved||!holdings)return held('검증된 구성종목·실제 비중 및 이용조건 확인 대기');
  const {date,source,sourceUrl,version,members,complete}=holdings;
- if(holdings.etf!==etf||!validDay(date)||!validDay(asOf)||date!==asOf||!source||!https(sourceUrl)||!version||complete!==true||!Array.isArray(members)||!members.length)return held('구성비 기준일·완전성·출처 불충분');
+ const subset=complete===false&&holdings.displayScope==='top'&&Number.isSafeInteger(holdings.totalMembers)&&Array.isArray(members)&&holdings.totalMembers>members.length&&holdings.residualKind==='unknown';
+ if(holdings.etf!==etf||!validDay(date)||!validDay(asOf)||date!==asOf||!validDay(priceAsOf)||(priceAsOf!==date&&!snapshot)||!source||!https(sourceUrl)||!version||(!subset&&complete!==true)||!Array.isArray(members)||!members.length||(complete===true&&(holdings.displayScope==='top'||(holdings.totalMembers!==undefined&&holdings.totalMembers!==members.length))))return held('구성비 기준일·완전성·출처 불충분');
  const seen=new Set();let weight=0;
  for(const m of members){if(typeof m.ticker!=='string'||!/^[A-Z0-9.^=\-]{1,25}$/.test(m.ticker)||/^(\^?VIX|\^?VXN)(?:$|[.=-])/.test(m.ticker)||seen.has(m.ticker)||typeof m.name!=='string'||!m.name.trim()||!good(m.weight)||m.weight<=0)return held('구성종목·실제 비중 오류');seen.add(m.ticker);weight+=m.weight;}
  if(weight>100+1e-8)return held('합계 100% 초과 — 비중 원본 확인 필요');
+ if(subset&&weight>=100-1e-8)return held('일부 구성의 실제 비중·미표시 잔여 확인 필요');
  const def={kind:'price',cadence:'일간'};
  const etfRows=(series.get(etf)||[]).map(r=>({date:r.date,value:r.close}));
- const base=!stale.has(etf)&&priceRows(etfRows)&&etfRows.at(-1)?.date===asOf?periodView(def,etfRows,period):null;
+ const base=!stale.has(etf)&&priceRows(etfRows)&&etfRows.at(-1)?.date===priceAsOf?periodView(def,etfRows,period):null;
  const baseline=base?.change?base.baseline:null;
  const tiles=members.map(m=>{
   const rows=(series.get(m.ticker)||[]).map(r=>({date:r.date,value:r.close})),v=priceRows(rows)&&!stale.has(m.ticker)?periodView(def,rows,period):null;
-  const change=baseline&&v?.latest?.date===asOf&&v.baseline===baseline?v.change:null;
+  const change=baseline&&v?.latest?.date===priceAsOf&&v.baseline===baseline?v.change:null;
   return {...m,change:change?.value??null};
  });
  const known=tiles.filter(t=>good(t.change)),up=known.filter(t=>t.change>0).length,down=known.filter(t=>t.change<0).length;
- return {status:known.length===tiles.length?'조회 가능':'부분 자료',date,source,sourceUrl,version,period,baseline,tiles,weight,unallocated:Math.max(0,100-weight),breadth:{up,down,flat:known.length-up-down,known:known.length,total:tiles.length,knownWeight:known.reduce((s,t)=>s+t.weight,0)}};
+ return {status:known.length===tiles.length&&!subset&&date===priceAsOf?'조회 가능':'부분 자료',date,priceDate:base?.latest?.date??null,compositionScope:subset?'top':'complete',totalMembers:subset?holdings.totalMembers:tiles.length,source,sourceUrl,version,period,baseline,tiles,weight,unallocated:Math.max(0,100-weight),breadth:{up,down,flat:known.length-up-down,known:known.length,total:tiles.length,knownWeight:known.reduce((s,t)=>s+t.weight,0)}};
 }
 // Each rectangle has exactly its fund weight's area, including a neutral residual.
 // Recursive bisection avoids fixed minimum-area distortion; accessible table preserves tiny labels.
@@ -119,3 +121,4 @@ export function weightRectangles(tiles,width=1000,height=600){
  }
  return split(sorted,0,0,width,height);
 }
+

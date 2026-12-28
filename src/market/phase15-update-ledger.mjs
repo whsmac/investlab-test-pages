@@ -85,7 +85,7 @@ function sectionMetadata(id,view,knownAt){
   row=view.edition;status='부분 구현';detail='동일 보존 원표 판본 · 미발표/누락 칸과 트래커 대조 별도';
  }else if(id.startsWith('heatmap_')&&['조회 가능','부분 자료'].includes(view.status)&&view.tiles?.length){
   row={asOf:view.date,collectedAt:view.collectionAt,version:view.version};status='부분 구현';
-  detail='보존 구성판본 · 기간 비교 가격 및 과거 구성 커버리지 별도';
+  detail='보존 구성판본 · 가격 관측일 '+(validDay(view.priceDate)&&view.priceDate<=knownAt.slice(0,10)?view.priceDate:'미확인')+' · 기간 비교 가격 및 과거 구성 커버리지 별도'+(view.compositionScope==='top'?' · 상위 구성 일부 표시':'');
  }else return null;
  if(!validDay(row.asOf)||!atOrBefore(row.collectedAt,knownAt)||row.asOf>row.collectedAt.slice(0,10)||!label(row.version))return null;
  return {readStatus:view.historical?'과거 보존판 조회':status,detail:view.historical?'선택 과거판 · 최신 원천 상태 아님 · '+detail:detail,asOf:row.asOf,version:row.version,collectedAt:row.collectedAt};
@@ -136,3 +136,4 @@ export function itemUpdateSummary(row,{dailyStale=false,dailyInvalid=false}={}){
   check
  };
 }
+

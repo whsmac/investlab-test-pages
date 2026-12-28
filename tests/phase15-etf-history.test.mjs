@@ -67,3 +67,48 @@ test('ETF status ledger uses same selected composition edition, but does not cla
  assert.equal(rows.find(x=>x.id==='heatmap_qqq').version,null);
  assert.equal(projectUpdateLedger(items,{knownAt:d2+'T00:00:00Z',sectionViews}).find(x=>x.id==='heatmap_spy').version,null);
 });
+
+
+test('B109 explicitly approved current snapshot can separate composition and price dates, without future-price or historical look-ahead',()=>{
+ const row=make(d2,[['B',100]]);
+ const result=etfArchiveView('SPY',[row],series,'1d',{...options,priceAsOf:d3});
+ assert.equal(result.date,d2);assert.equal(result.priceDate,d3);assert.equal(result.status,'부분 자료');
+ assert.equal(result.baseline,d2);assert.ok(result.tiles[0].change>0);
+ // Historical row still compares d2 to d1, not the current snapshot's d3.
+ assert.equal(result.history[0].date,d2);assert.equal(result.history[0].baseline,d1);
+ assert.equal(result.history[0].ratio,100);
+ const back=etfArchiveView('SPY',[row],series,'1d',{...options,priceAsOf:d1});
+ assert.equal(back.date,d2);assert.equal(back.priceDate,d1);assert.equal(back.history[0].date,d2);
+ assert.equal(etfArchiveView('SPY',[row],series,'1d',{...options,priceAsOf:'2026-12-29'}).status,'보류');
+ assert.equal(etfArchiveView('SPY',[row],series,'1d',{...options,priceAsOf:'2026-12-25'}).priceDate,null);
+ assert.equal(etfHeatmap('SPY',row,series,'1d',{approved:true,asOf:d2,priceAsOf:d3}).status,'보류');
+});
+test('B109 explicit top subset keeps original weights and full member count separate, never yields historical breadth ratio',()=>{
+ const top=make(d3,[['B',40]],'top',undefined,{complete:false,displayScope:'top',totalMembers:3,residualKind:'unknown'});
+ const v=etfArchiveView('SPY',[top],series,'1d',options);
+ assert.equal(v.status,'부분 자료');assert.equal(v.compositionScope,'top');assert.equal(v.totalMembers,3);
+ assert.equal(v.breadth.total,1);assert.equal(v.tiles[0].weight,40);assert.equal(v.unallocated,60);
+ assert.equal(v.history[0].ratio,null);assert.equal(v.history[0].total,3);assert.equal(v.history[0].status,'상위 구성 일부만 보존');
+ for(const bad of [{...top,totalMembers:1},{...top,complete:true},{...top,residualKind:'non-equity'},{...top,members:[{ticker:'B',name:'B',weight:100}]},{...top,displayScope:null}]){
+  assert.throws(()=>appendHoldingsEdition([],bad,options),/구성비/);
+ }
+});
+test('B109 render and update ledger distinguish current partial composition and latest verified price date',async()=>{
+ const {renderEtfHeatmap}=await import('../src/ui/phase15-overview-ui.mjs');
+ const {projectUpdateLedger}=await import('../src/market/phase15-update-ledger.mjs');
+ const {adaptPhase1}=await import('../src/market/phase15-model.mjs');
+ class Node{constructor(tag){this.tag=tag;this.attrs={};this.children=[];this.textContent='';}setAttribute(k,v){this.attrs[k]=String(v);}append(...v){this.children.push(...v);}replaceChildren(){this.children=[];}}
+ const flatten=n=>[n,...n.children.flatMap(flatten)],prior=globalThis.document;
+ globalThis.document={createElement:t=>new Node(t),createElementNS:(_,t)=>new Node(t)};
+ try{
+  const top=make(d2,[['B',40]],'top',undefined,{complete:false,displayScope:'top',totalMembers:3,residualKind:'unknown'});
+  const view=etfArchiveView('SPY',[top],series,'1d',{...options,priceAsOf:d3}),root=new Node('root');
+  renderEtfHeatmap(root,view);
+  const text=flatten(root).map(n=>n.textContent).join(' ');
+  assert.match(text,/구성비 2026-12-23 · 가격 관측일 2026-12-24/);
+  assert.match(text,/상위 1\/3종목 표시 · 전체 상승\/하락 종목 수 아님/);
+  assert.match(text,/기준일이 다릅니다/);
+  const row=projectUpdateLedger(adaptPhase1({today:new Date(knownAt)}),{knownAt,sectionViews:new Map([['heatmap_spy',view]])}).find(r=>r.id==='heatmap_spy');
+  assert.equal(row.asOf,d2);assert.match(row.detail,/가격 관측일 2026-12-24.*상위 구성 일부 표시/);assert.equal(row.collectionStatus,'수집 기록 미확인');
+ }finally{globalThis.document=prior;}
+});
