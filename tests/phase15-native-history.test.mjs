@@ -6,10 +6,10 @@ import {CONTRACT_SOURCE_CONTEXT} from '../src/market/phase15-contract-source-can
 import {contractEditionView} from '../src/market/phase15-contract-editions.mjs';
 import {Node,descendants} from './helpers/phase15-dom-fixture.mjs';
 test('B121 source-native history navigation only: six exact indicators, no provider observations or VXN leakage',()=>{
- assert.deepEqual(Object.keys(NATIVE_HISTORY_LINKS).sort(),['btc_etf','dow','hy_spread','nasdaq','sox','vix']);
+ assert.deepEqual(Object.keys(NATIVE_HISTORY_LINKS).sort(),['btc_etf','dow','hy_spread','nasdaq','sox','sp500_forward_pe','vix']);
  const held={points:[],change:null},compared={points:[{},{}],change:{value:1}};
  const all=Object.values(NATIVE_HISTORY_LINKS).flat();
- assert.equal(all.length,11);
+ assert.equal(all.length,12);
  assert.ok(NATIVE_HISTORY_LINKS.nasdaq.some(r=>r.url.includes("DailyMarketFiles")&&r.detail.includes("245거래일 실제 확인")));
  assert.ok(all.every(r=>r.checkedOn==='2026-12-28'&&Object.isFrozen(r)&&new URL(r.url).protocol==='https:'&&!Object.hasOwn(r,'value')&&!Object.hasOwn(r,'collectedAt')));
  for(const id of Object.keys(NATIVE_HISTORY_LINKS)){assert.ok(nativeHistoryLinks(id,held).length);assert.equal(nativeHistoryLinks(id,compared).length,0)}
