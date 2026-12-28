@@ -1,6 +1,7 @@
 import {validateD08Evidence,validateD08Comparison,validateD08Runtime} from './phase15-d08-evidence.mjs';
 import {d08ResidualQueue} from './phase15-d08-residual.mjs';
 import {trackerRecheck} from './phase15-d08-tracker-recheck.mjs';
+import {priorityBatch,priorityBatchMarkdown} from './phase15-priority-batch.mjs';
 import {TRACKER_FACT_RECEIPTS} from '../src/market/phase15-tracker-fact-receipts.mjs';
 // Local developer-only worksheet generator. Reads the official-progress ledger and registry;
 // never loads market observations, touches an account, changes a verdict or publishes a site.
@@ -225,5 +226,5 @@ export function markdownPlan(plan){
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const plan=reviewPlan(readFileSync(new URL('../docs/phase15-parity-progress-20261226.md',import.meta.url),'utf8'),{publishedSmoke:JSON.parse(readFileSync(new URL('../docs/phase15-existing-published-smoke-20261227.json',import.meta.url),'utf8')),m2Storage:JSON.parse(readFileSync(new URL('../docs/phase15-existing-m2-storage-20261227.json',import.meta.url),'utf8')),includeEarlierPrivateStorage:true,includeOfficialGapStorage:true,includeRecurringStorage:true,d08Evidence:JSON.parse(readFileSync(new URL('../docs/phase15-d08-evidence-20261228.json',import.meta.url),'utf8')),d08Comparison:JSON.parse(readFileSync(new URL('../docs/phase15-d08-comparison-20261228-b104.json',import.meta.url),'utf8')),d08Runtime:JSON.parse(readFileSync(new URL('../docs/phase15-d08-runtime-20261228-b105.json',import.meta.url),'utf8'))});
- process.stdout.write(process.argv.includes('--json')?JSON.stringify(plan,null,2)+'\n':markdownPlan(plan));
+ process.stdout.write(process.argv.includes('--priority-json')?JSON.stringify(priorityBatch(plan),null,2)+'\n':process.argv.includes('--priority')?priorityBatchMarkdown(priorityBatch(plan)):process.argv.includes('--json')?JSON.stringify(plan,null,2)+'\n':markdownPlan(plan));
 }

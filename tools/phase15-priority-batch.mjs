@@ -1,0 +1,148 @@
+// B132: server-independent prioritization from immutable prior evidence.
+// No data fetching, new values, access grants, or formal acceptance decisions.
+import {CURATED_REPORT_RECEIPTS} from '../src/market/phase15-curated-report-receipts.mjs';
+import {TRACKER_FACT_RECEIPTS} from '../src/market/phase15-tracker-fact-receipts.mjs';
+import {NATIVE_HISTORY_LINKS} from '../src/market/phase15-native-history-links.mjs';
+import {VIX_OFFLINE_FILE_CHECK} from '../src/market/phase15-vix-policy.mjs';
+import {contractTable} from '../src/market/phase15-contracts.mjs';
+import {contractCellSource,CONTRACT_SOURCE_TERMS} from '../src/market/phase15-contract-source-candidates.mjs';
+import {INDICATORS,SECTIONS} from '../src/market/phase15-registry.mjs';
+
+const fields=['presence','value_source','history_reference','interpretation','update','storage'];
+const labels={
+ dow:'개별 종가 보도',nasdaq:'개별 종가 보도',sox:'개별 종가 보도',
+ nasdaq100_futures:'전달된 단일 연속선물 값 · 롤/정산 정의 미확정',
+ hy_spread:'전달된 단일 OAS 사실 · 원표 이력 없음',
+ vix:'개별 종가 보도 · 기존 오프라인 이력 별도',
+ cnn_fear_greed:'개별 주식 심리지수 보도',
+ btc_etf:'개별 현물 ETF 순유입 집계 보도',
+ algo_buying:'조건부 모델 전망 · 실제 매수 아님',
+ sp500_forward_pe:'독립 NTM 대체 추정 · 원본 월별 판형 아님',
+ sox_forward_pe:'단일 예상이익 배수 · 판형 미확정',
+ sp500_growth_margin:'CY2027 전망 일부 · 실제 실적 아님',
+ nasdaq100_growth_margin:'전망 일부 · 기준일 미확인 / 링크의 TTM 실적은 비동등',
+ hbm_price:'특정 HBM 보도 환산 추정 · 계약가 아님',
+ gpu_price:'특정 GPU 매물 호가 표본 추정 · 체결가 아님'
+};
+// One shared research pass for common source/processing. No request to
+// extract restricted histories; report an exact existing useable edition or stop.
+const group=(id,ids,task)=>({id,ids,task});
+const groups=[
+ group('price-index',['dow','nasdaq','sox'],'DJIA/COMP/SOX 정확 가격지수·종가·기간; FRED/Nasdaq 원천과 기존 보관판만. ETF·NDX 대체 금지.'),
+ group('futures',['nasdaq100_futures'],'NQ=F 기존 제공판/계약월/롤/정산 정의; 등가 연속물 임의 생성 금지.'),
+ group('risk-history',['vix','hy_spread'],'FRED/원 제공자 직접조회 및 기존 보관판만 확인; VIX B125 오프라인 6기간 근거 재사용, ICE HY OAS·VIX의 별도 이용조건 유지.'),
+ group('sentiment',['cnn_fear_greed'],'CNN 주식시장 지수의 실제 공식 이력/판본 확인; 가상자산 심리 대체 금지.'),
+ group('fund-flow',['btc_etf'],'Farside 일별 미국 현물 ETF 순유입 동일 집계 범위·판본; AUM/NAV 변화 대체 금지.'),
+ group('forecast',['algo_buying','sp500_forward_pe','sox_forward_pe','sp500_growth_margin','nasdaq100_growth_margin'],'제공자별 전망 연도/시나리오/NTM·FY1·TTM 및 작성일과 발표일 구분; 실제 실적/매수와 혼용 금지.'),
+ group('memory-and-gpu',['hbm_price','gpu_price'],'보도 추정의 동일 세대/용량/SKU·호가/실제 계약 정의; 업체 실적·다른 규격·보간 대체 금지.')
+];
+const byKey=(rows,field)=>new Map(rows.map(r=>[r[field],r]));
+const exact=(a,b)=>a.length===b.length&&new Set(a).size===a.length&&a.every(x=>b.includes(x));
+const fail=()=>{throw Error('B132 우선 검증 좌표 또는 근거 불일치');};
+const noAccept='현 근거로 수용 불가 · 정식 실대조 전';
+const requirements={
+ presence:'실제 최종판 항목/탭/레이아웃 읽기·조작 및 트래커 대응 확인',
+ value_source:'동일 정의·단위·기준일/기간·판본·출처·실측/추정/대체 구분을 실환경에서 대조; 미확보 수치 생성 금지',
+ history_reference:'실제 이력/지원 기간/그래프/참조선·구간 및 관측점·결측 대조; 없는 원표나 차트는 자동 통과 금지',
+ interpretation:'원본 미제공인 경우에도 InvestLab 독립 해석의 출처·근거·불확실성 확인',
+ update:'원본 미제공인 경우에도 InvestLab 독립 실제 공표·수집·실패·이전 정상 증거 확인',
+ storage:'기존 단일 수집·보존판의 실제 본인 조회/이력 복원, 공용/개인/RLS 및 타계정 차단 확인; 실제 수집/복원과 화면 표기 구별'
+};
+const isForecast=k=>k?.kind?.startsWith('forecast')||k?.kind==='later-quarters-direction';
+
+export function priorityBatch(plan){
+ const official=[...INDICATORS.filter(x=>x.tracker),...SECTIONS].map(x=>x.id);
+ if(plan?.total!==59||plan.criteria!==6||plan.comparisonFields!==354||plan.d08Residual?.formalAcceptance!==0||
+  !exact(plan.items.map(x=>x.id),official)||plan.items.some(x=>!exact(x.checks.map(c=>c.id),fields)))fail();
+ const lane=id=>plan.d08Residual.lanes.find(x=>x.id===id);
+ const h=lane('long-history-gap'),n=lane('display-basis'),d=lane('date-basis');
+ if(!h||!n||!d||h.ids.length!==15||n.ids.length!==16||d.ids.length!==16||
+  !exact(groups.flatMap(g=>g.ids),h.ids)||!exact(Object.keys(labels),h.ids))fail();
+ const items=byKey(plan.items,'id'),receipts=[...CURATED_REPORT_RECEIPTS,...TRACKER_FACT_RECEIPTS];
+ const history=groups.flatMap(g=>g.ids.map(id=>{
+  const row=items.get(id),matches=receipts.filter(r=>r.id===id);
+  if(matches.length!==1||matches[0].count!==1||!row.sourceReview||!row.d08TrackerRecheck?.history)fail();
+  const receipt=matches[0];
+  return {id,label:row.label,batch:g.id,classification:labels[id],
+   // These are existing receipt metadata, not the current observation or a new download.
+   existingReceipt:{sourceUrl:receipt.url,asOf:receipt.first,publishedOn:receipt.publishedOn??null},
+   priorEvidence:'B108 / B109 / B112 / B121'+(id==='vix'?' / B125':''),
+   nativeLinks:(NATIVE_HISTORY_LINKS[id]||[]).map(x=>({url:x.url,detail:x.detail})),
+   sourceReview:{candidate:row.sourceReview.candidate,definition:row.sourceReview.definition,
+    rights:row.sourceReview.rights,needed:row.sourceReview.needed,links:row.sourceReview.links,checkedOn:row.sourceReview.checkedOn},
+   offlineProof:id==='vix'?{...VIX_OFFLINE_FILE_CHECK}:null,
+   trackerObservation:row.d08TrackerRecheck.history.note,
+   historyWebConnected:false,preAssessment:noAccept,required:'정확한 동일 정의 원자료/판본·기간과 최신 실제 화면 검증; 해당 자료 없으면 수용하지 않음.'};
+ }));
+ const contractCells=contractTable([]).flatMap(row=>row.cells).map(cell=>{
+  const candidate=contractCellSource(cell),excluded=cell.series==='dram'&&cell.quarter==='2027-Q2';
+  if(!!candidate===excluded)fail();
+  return {key:cell.series+'@'+cell.quarter,label:cell.label,quarter:cell.quarter,
+   classification:excluded?'설계상 미공표 · 실제 재확인 필요':candidate.kind,
+   publicationKind:excluded?null:isForecast(candidate)?'forecast':'reported-summary',
+   // Dates of candidate publications are not observations. No numeric values are returned.
+   candidateDate:candidate?.date??null,candidateDateKind:candidate?.dateKind??null,sourceUrl:candidate?.url??null,
+   note:candidate?.note??'미공표 구조를 확인하되 354개 기준에서 제외하지 않음.',
+   sourceTerms:CONTRACT_SOURCE_TERMS,exactRangeConnected:false,
+   preAssessment:excluded?'미공표 표기 검증 대기':noAccept};
+ });
+ if(contractCells.length!==12||contractCells.filter(c=>c.sourceUrl).length!==11)fail();
+ const contracts=['contracts_table','contracts_band'];
+ const numeric=byKey(n.itemActions,'id'),dates=byKey(d.itemActions,'id'),hist=byKey(history,'id');
+ if(numeric.size!==16||dates.size!==16)fail();
+ const etf=new Set(['heatmap_spy','heatmap_qqq','heatmap_dia','heatmap_soxx']);
+ const order=[...history.map(x=>x.id),...contracts,...n.ids,...d.ids,...official.filter(id=>!etf.has(id)),...etf];
+ const ids=[...new Set(order)];
+ if(!exact(ids,official))fail();
+ // All original cells remain; source disposition does NOT count as a formal verdict.
+ // A missing candidate must not hold unrelated checks hostage; each cell stays independent.
+ const matrix=ids.flatMap(id=>fields.map(criterion=>{
+  const blockers=[];
+  if(criterion==='history_reference'&&hist.has(id))blockers.push('정확한 온라인 장기 이력 미연결 (B109/B112'+(id==='vix'?'; B125 개인 오프라인만':'')+')');
+  if(['value_source','history_reference'].includes(criterion)&&contracts.includes(id))blockers.push('계약 원표 11칸 미확보 (B127); 후보 발표/실적 소개만 존재');
+  if(criterion==='value_source'&&numeric.has(id))blockers.push(numeric.get(id).next);
+  if(criterion==='value_source'&&dates.has(id))blockers.push(dates.get(id).next);
+  const item=items.get(id),prev=item.d08Observed?.checks?.[criterion],tracker=item.d08TrackerRecheck,runtime=item.d08Runtime;
+  // Reuse later partial evidence alongside the original B101 coordinate: not a completed check.
+  const laterEvidence=criterion==='value_source'?{numeric:tracker?.numeric??null,date:tracker?.date??null}:
+   criterion==='history_reference'?tracker?.history??null:
+   criterion==='interpretation'?runtime?.interpretation??null:
+   criterion==='update'?runtime?.update??null:null;
+  return {itemId:id,criterion,preAssessment:blockers.length?noAccept:'정식 실대조 대기',blockers,
+   previousEvidence:prev?.code&&prev.code!=='not-checked'?{code:prev.code,note:prev.note}:null,
+   laterEvidence,required:requirements[criterion],formalResult:null,evidenceRefs:[]};
+ }));
+ if(matrix.length!==354)fail();
+ return {format:'INVESTLAB_PHASE15_PRIORITY_BATCH_V1',scope:'B131까지 기존 근거 기반 · 새로운 실제 환경 판정 아님',
+  policy:{quality:'59개 × 6기준 유지; N/A 제외 금지; 모든 기준 실제 검증 후에만 수용',
+   etaStrategy:'같은 원천/처리 배치 한번, 끝에 한번 기록; 기존 증거 재사용, 미해결만 재조회',
+   deferred:'ETF 구성종목 추가 연결/비중 비교 등 세부 확장 후순위; ETF 자체 4개 수용 검증은 유지'},
+  history,contractCells,
+  sourceBatches:[...groups.map(g=>({...g,assignee:'Muse 분담 가능 (읽기 전용)',deliverable:'정확 시리즈/판본·기간·관측 및 발표일·원천 URL·실측/전망/대체 구분·이용범위 또는 미확보 사유; 원시 수치 복제 불필요'})),
+   {id:'contracts',ids:contracts,cellKeys:contractCells.filter(c=>c.sourceUrl).map(c=>c.key),task:'TrendForce/DRAMeXchange 동일 분기·품목·원판 11칸 묶음 대조; 실측, 발표 전망, 방향 및 미공표 구별',assignee:'Muse 분담 가능 (읽기 전용)',deliverable:'B127 개별 링크 재사용; 동일 정의 허용된 원판의 존재 또는 미확보 사유만 반환'}],
+  runtimePasses:[
+   {id:'preflight',task:'Hansuk 실제 검증 시 최종 개발 SHA·비배포 실행 URL·기준일·기기/세션 고정; 기존 개인 자료는 읽기 전용'},
+   {id:'source-history',task:'15 장기 그래프 + 계약 11 범위/밴드; 숫자·단위·기간·판본, 미확보는 수용 불가'},
+   {id:'value-date',task:'16 수치/정의/전망 + 16 기준일 중복 좌표 통합 후 동일 원천/기준 비교'},
+   {id:'all-items',task:'59개 전 항목, 6기준 전부 검증; ETF 4개도 포함, 해석과 갱신 독립, 계정 분리 및 복원·기기 확인'},
+   {id:'acceptance',task:'각 셀 개별 증거 연결 및 Hansuk 판단. 불일치/미확보와 미검증은 불합격 또는 보류로 명시, 자동 수용 없음'}],
+  summary:{items:59,criteria:6,slots:354,historyWebMissing:history.length,vixOfflineVerified:1,contractsMissing:11,contractsUnannounced:1,
+   valueDateUnion:new Set([...n.ids,...d.ids]).size,preBlockedSlots:matrix.filter(c=>c.blockers.length).length,
+   formalAccepted:0,formalReviewed:0},matrix};
+}
+
+// Compact batch-end report; the JSON remains the full item/cell worksheet.
+export function priorityBatchMarkdown(batch){
+ const s=batch.summary;
+ const out=['# 1.5단계 우선 검증 배치','',batch.scope,
+  '검증 기준 '+s.items+' × '+s.criteria+' = '+s.slots+'칸 · 정식 수용 '+s.formalAccepted+'/59 · 현 근거 수용 불가 '+s.preBlockedSlots+'칸 (정식 판정 아님).',
+  '온라인 장기 이력 미연결 '+s.historyWebMissing+'개 · 계약 원표 '+s.contractsMissing+'칸 미확보 / 설계상 미공표 '+s.contractsUnannounced+'칸 별도 · 수치·기준일 중복 제거 '+s.valueDateUnion+'개.',
+  '',batch.policy.deferred,'','## 원천/처리 묶음 (Muse 읽기 전용 분담 가능)'];
+ for(const g of batch.sourceBatches)out.push('- '+g.id+' — '+(g.cellKeys||g.ids).join(', ')+': '+g.task);
+ out.push('','## 현 근거로 수용 불가 (좌표 단위)');
+ for(const c of batch.matrix.filter(c=>c.blockers.length))out.push('- '+c.itemId+' / '+c.criterion+': '+c.blockers.join(' · '));
+ out.push('','## 실제 검증 순서');
+ for(const step of batch.runtimePasses)out.push('- '+step.task);
+ out.push('','전체 354개 검증칸과 개별 출처/기준일/분류는 --priority-json. 실제 검증 없이 수용 판정으로 승격하지 않음.');
+ return out.join('\n')+'\n';
+}

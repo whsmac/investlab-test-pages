@@ -1,0 +1,68 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {reviewPlan,CHECKS} from '../tools/phase15-review-plan.mjs';
+import {priorityBatch,priorityBatchMarkdown} from '../tools/phase15-priority-batch.mjs';
+const read=f=>readFileSync(new URL('../docs/'+f,import.meta.url),'utf8');
+const parse=f=>JSON.parse(read(f));
+const plan=()=>reviewPlan(read('phase15-parity-progress-20261226.md'),{
+ d08Evidence:parse('phase15-d08-evidence-20261228.json'),
+ d08Comparison:parse('phase15-d08-comparison-20261228-b104.json'),
+ d08Runtime:parse('phase15-d08-runtime-20261228-b105.json')});
+test('B132 covers all 15 exact history gaps once in source batches, with real prior receipt metadata only',()=>{
+ const p=priorityBatch(plan()),history=p.history;
+ assert.equal(history.length,15);
+ assert.equal(new Set(history.map(r=>r.id)).size,15);
+ assert.equal(history.filter(r=>r.nativeLinks.length).length,6);
+ assert.equal(history.filter(r=>r.offlineProof).length,1);
+ assert.equal(history.find(r=>r.id==='vix').offlineProof.periodsAvailable,6);
+ assert.equal(history.find(r=>r.id==='vix').offlineProof.webConnected,false);
+ assert.equal(history.find(r=>r.id==='nasdaq100_growth_margin').existingReceipt.asOf,null);
+ assert.equal(history.find(r=>r.id==='nasdaq100_growth_margin').existingReceipt.publishedOn,null);
+ assert.equal(history.find(r=>r.id==='hbm_price').existingReceipt.asOf,'2026-10-02');
+ assert.equal(history.find(r=>r.id==='hbm_price').existingReceipt.publishedOn,'2026-12-18');
+ assert.ok(history.every(r=>!r.historyWebConnected&&r.preAssessment.includes('수용 불가')&&
+  r.classification&&r.existingReceipt.sourceUrl&&r.sourceReview.needed&&!Object.hasOwn(r.existingReceipt,'value')));
+ assert.deepEqual(p.sourceBatches.slice(0,-1).flatMap(g=>g.ids),history.map(r=>r.id));
+ assert.equal(p.sourceBatches.at(-1).cellKeys.length,11);
+});
+test('B132 contract findings separate reported summary, forecasts and structurally unpublished without manufactured prices',()=>{
+ const p=priorityBatch(plan()),cells=p.contractCells;
+ assert.equal(cells.length,12);assert.equal(cells.filter(c=>c.sourceUrl).length,11);
+ assert.equal(cells.filter(c=>c.classification==='forecast-range').length,6);
+ assert.equal(cells.filter(c=>c.publicationKind==='forecast').length,10);
+ const q2=cells.find(c=>c.key==='dram@2026-Q2');
+ assert.equal(q2.publicationKind,'reported-summary');assert.equal(q2.candidateDateKind,'보고서 수정일');
+ const none=cells.find(c=>c.key==='dram@2027-Q2');
+ assert.equal(none.sourceUrl,null);assert.equal(none.candidateDate,null);
+ assert.ok(cells.every(c=>!c.exactRangeConnected&&!Object.hasOwn(c,'lower')&&!Object.hasOwn(c,'upper')&&!Object.hasOwn(c,'value')));
+ assert.ok(cells.filter(c=>c.sourceUrl).every(c=>c.preAssessment.includes('수용 불가')));
+});
+test('B132 priority reuses overlapping numeric/date decisions without omitting formal criteria or ETF acceptance',()=>{
+ const original=plan(),p=priorityBatch(original);
+ assert.equal(p.matrix.length,354);assert.equal(new Set(p.matrix.map(c=>c.itemId+'@'+c.criterion)).size,354);
+ assert.equal(p.summary.valueDateUnion,22);assert.equal(p.summary.preBlockedSlots,41);
+ assert.equal(p.summary.formalAccepted,0);assert.equal(p.summary.formalReviewed,0);
+ assert.ok(p.matrix.every(c=>c.formalResult===null&&c.evidenceRefs.length===0));
+ for(const row of original.items)assert.deepEqual(p.matrix.filter(c=>c.itemId===row.id).map(c=>c.criterion),CHECKS.map(c=>c.id));
+ assert.equal(p.matrix.filter(c=>c.criterion==='history_reference'&&c.blockers.length).length,17);
+ assert.equal(p.matrix.filter(c=>c.criterion==='value_source'&&c.blockers.length).length,24);
+ assert.ok(p.matrix.filter(c=>['interpretation','update'].includes(c.criterion)).every(c=>c.required.includes('원본 미제공')&&c.formalResult===null));
+ assert.deepEqual([...new Set(p.matrix.slice(-24).map(c=>c.itemId))].sort(),['heatmap_dia','heatmap_qqq','heatmap_soxx','heatmap_spy']);
+ assert.ok(original.items.every(x=>x.checks.every(c=>c.review==='실대조 미실시')));
+});
+test('B132 fails closed if an original criterion, item or designated history gap disappears',()=>{
+ for(const mutate of [
+  p=>p.items.pop(),p=>p.items[0].checks.pop(),p=>p.d08Residual.lanes.find(l=>l.id==='long-history-gap').ids[0]='sp500',
+  p=>p.d08Residual.formalAcceptance=1,
+  p=>p.items.find(x=>x.id==='vix').d08TrackerRecheck.history=null
+ ]){const p=plan();mutate(p);assert.throws(()=>priorityBatch(p),/불일치/);}
+});
+
+test('compact end-of-batch report preserves disposition counts and explicit formal boundary',()=>{
+ const md=priorityBatchMarkdown(priorityBatch(plan()));
+ assert.match(md,/59 × 6 = 354칸/);assert.match(md,/현 근거 수용 불가 41칸/);
+ assert.match(md,/정식 수용 0\/59/);assert.match(md,/미공표 1칸 별도/);
+ assert.match(md,/Muse 읽기 전용/);assert.match(md,/--priority-json/);
+ assert.equal(md.split('\n').filter(l=>/^-[ ]+[a-z0-9_]+ \/ [a-z_]+:/.test(l)).length,41);
+});
