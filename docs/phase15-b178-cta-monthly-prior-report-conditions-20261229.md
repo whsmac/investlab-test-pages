@@ -1,0 +1,14 @@
+# B178 — CTA 이전 1개월 보도 3판 및 동일 조건 대조 보완
+2026-12-29 KST. B177 `c7384b45351f22d15d752f63afed12475cbc25ef` 기준. 실서버·실화면·형님 누적 기록 실제 대조·수용은 Hansuk 실제 검증 시점까지 보류.
+
+## 같은 보도 출처 일괄 자료 입수
+- Tickmill / Patrick Munnelly의 Goldman Sachs 미국 전체 주식 1개월 조건부 모델 전망 2026-10-13, 11-17, 12-01 각 3개(횡보/상승/하락), 총 **신규 9건**. [10/13](https://www.tickmill.com/blog/institutional-insights-goldman-sachs-sp500-flows-positioning-update-131026), [11/17](https://www.tickmill.com/blog/institutional-insights-goldman-sachs-us-equity-positioning-levels-171126), [12/01](https://www.tickmill.com/blog/institutional-insights-goldman-sachs-sp500-positioning-key-levels-11226/). 1개월은 1주와 별도, 글로벌/선물 단일 지수 합계와 구별, 십억 USD 보도 표시 정밀도 보존. 실제 순매수/거래량 아님. 수치 본문 전재/그림 자체 저장하지 않음.
+- 10/13·11/17 공개 기사에 포함된 시나리오별 표 이미지 직접 확인: 양 판본의 1주·1개월 모두 가격 횡보, 상승 2 표준편차, 하락 2.5 표준편차로 비대칭. 미국 S&P500/Nasdaq100/Russell2000 3행 합계와 기사 표시 정밀도 비교 각 6/6 (총 12/12, 1주·1개월×3조건); % 충격은 미기재, 계산/환산 금지. 표 출처 링크와 확인 조건만 코드에 기록. B165 기존 개인 1주 9행 파일 SHA 불변, 조건 미확인 4개만 별도 보완. 12/01은 1주 ±1.62%와 1개월 ±3.78% (각각 1 표준편차) 구분. 게시자 그림의 11/30 종가 기준 표기는 게시자 표기만 보존, Goldman 원메모 발행일·원본 모델 관측일은 전부 미확인(null). 원본 메모 전체 확보 아님.
+- 개인 연구 파일 `Goldman_CTA_US_monthly_prior_reports_20261229.json` 3,559 bytes, SHA-256 `41640caa336ae4cb2c0068438c0c4b1a32fc2ddb4cd484d8c5eee5f5290b3d2f`, 보관 ID `libfile_bdb8e622c6b48191a7bef569f5fdcec8` v0, 입수 2026-12-29 KST/실제 기록 UTC 2026-12-28T19:53:05Z. 개인 Library만 저장, GitHub에는 수치 파일/원본 이미지/표 복제 없음. B142·B143·B155·B165 기존 보관값 재저장 0. 개인 파일 읽기(고정 SHA·크기·출처/보도일/기간/조건), 실제 조회 시각 및 해제/계정 전환 경계 유지.
+- 별도 보도 대조 준비: 1주 9좌표(5→9), 신규 1개월 9좌표. 1개월 B155의 3개 조건 미확인 보도는 기존 보류. 8개 그룹 62행/52개 조건 확인 가능/10개 보류, 이전 53/39/14. SD 가정은 같은 보도판에서만 비교, %로 대체 금지. CLI `node tools/phase15-compare-cumulative-reports.mjs --local-report-schema` 52개 고유 좌표, 정확 조건 확인 전 임의 일치 금지. 기본 대조와 별도로 유지. 트래커 실제 입력 0건, 실제 대조 및 정식 판정 0건.
+- 나스닥100 CY2027 전망 순이익률 좁은 추가 확인: [Nasdaq 2026년 10월 공식 Investment Insights](https://www.nasdaq.com/docs/global-indexes/biweekly-investment-insights/earnings-show-me-moment#page=1)의 Bloomberg 출처 예상/실제 EPS YoY 그래프와 [Longbridge 보도](https://longbridge.com/en/news/308283438)의 일회성 영업외손익 제외 주가 내재 EPS 성장 전망은 순이익률이 아님. 동일 연간 순이익률 전망 공개 원표는 이번에도 미확인. ChartRow 실적/기존 B142 EPS 전망/B153 현재 구성 소급 실적과 혼용·재저장 0. Hansuk 실대조 때 트래커의 정확 출처 및 누적 판본 확인 필요. 공개 불가로 단정하지 않음.
+
+## 검증·경계
+- 실제 기존/신규 개인 파일 8개를 일괄 선택으로 모두 읽기 성공. 트래커 입력 없는 모의 DOM/52조건·62행/8그룹, 해제 후 0행. 공식 수용/장기 온라인 승격 없음. 신규 3개 자동시험(기간 및 시나리오·날짜/출처, 같은 보도판 비교 및 충돌, 해제/고정 hash/DOM). 전체 1.5 로컬 회귀 **449/449 통과**, 실패 0.
+- 파일 준비 33/30경로(개인 저장24·이전 임시7·기존 VIX2). 연결47/47, 등록59/59, 354칸, 근거 차단41, 정식 수용0/59. 온라인 장기32/47(미연결15), 개인 장기/대안11/15 부분, 공개 참고15/15, 반도체 공개 참고11/11·정확 트래커 원표0/11 유지. CTA 보도판 추가는 장기 연속 이력이나 실제 매매 기록이 아님.
+- TEST 배포/main/실서버·실화면/실제 트래커 조회·대조/DB·정기수집·실발송/결제·권한·자격증명/2.5 변경 없음. 원출처 확보가 지연되는 것만으로 나머지 작업을 중단하지 않되, 동일 정의/원표 미확보는 수용으로 승격하지 않는다.

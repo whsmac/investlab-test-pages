@@ -23,6 +23,7 @@ import {SOX_PE_REPORT_RECEIPT,SOX_PE_REPORT_SOURCES} from './phase15-sox-public-
 import {HBM_VENDOR_RECEIPT,HBM_VENDOR_COORDS} from './phase15-hbm-vendor-per-gb-local-report.mjs';
 import {HBM_SKU_RECEIPT,HBM_SKU_PAGE} from './phase15-hbm-sku-local-report.mjs';
 import {SSD_POSTQUARTER_RECEIPT,SSD_POSTQUARTER_SOURCES} from './phase15-ssd-postquarter-local-report.mjs';
+import {CTA_MONTHLY_PRIOR_RECEIPT,CTA_MONTHLY_PRIOR_SOURCES} from './phase15-cta-monthly-local-report.mjs';
 import {CTA_PRIOR_RECEIPT,CTA_PRIOR_SOURCES} from './phase15-cta-prior-editions-local-report.mjs';
 const row=(name,ids,storage,receipt,source,reader)=>Object.freeze({name,ids:Object.freeze(ids),storage,
  sha:receipt?(receipt.jsonSha??receipt.sha):null,bytes:receipt?(receipt.jsonBytes??receipt.bytes):null,source,reader});
@@ -57,5 +58,6 @@ export const LOCAL_FILE_PLAN=Object.freeze([
  saved('ICE_HY_OAS_boundary_public_reports_20261229.json',['hy_spread'],HY_BOUNDARY_RECEIPT,HY_BOUNDARY_SOURCES[0].url,'HY 3년 비교 기준점 공개 관측'),
  saved('TrendForce_memory_same_product_quarters_20261229.json',['contracts_table','contracts_band'],MEMORY_RECEIPT,MEMORY_NEW_COORDS[0].articleUrl,'일반 DRAM·전체 NAND 동일 품목 신규 참고'),
  saved('TrendForce_server_DDR5_contract_public_editions_20261229.json',['contracts_table','contracts_band'],DDR5_RECEIPT,DDR5_SOURCE.tableUrl,'서버 DDR5 공개 분기 보고·추정/전망'),
- saved('Goldman_CTA_US_weekly_prior_reports_20261229.json',['algo_buying'],CTA_PRIOR_RECEIPT,CTA_PRIOR_SOURCES[0].url,'CTA 미국 1주 이전 조건부 전망')
+ saved('Goldman_CTA_US_weekly_prior_reports_20261229.json',['algo_buying'],CTA_PRIOR_RECEIPT,CTA_PRIOR_SOURCES[0].url,'CTA 미국 1주 이전 조건부 전망'),
+ saved('Goldman_CTA_US_monthly_prior_reports_20261229.json',['algo_buying'],CTA_MONTHLY_PRIOR_RECEIPT,CTA_MONTHLY_PRIOR_SOURCES[0].url,'CTA 미국 1개월 이전 조건부 전망')
 ]);

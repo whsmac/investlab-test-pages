@@ -10,18 +10,18 @@ import {Node,descendants} from './helpers/phase15-dom-fixture.mjs';
 // Numeric examples are synthetic. Actual exact receipts checked separately.
 const v=123456,view=()=>({status:'ready',rows:CTA_PRIOR_SOURCES.map((s,i)=>({...s,scenarios:['flat','up','down'].map((scenario,k)=>({scenario,valueUsdBillion:v,reportedDecimalPlaces:i===0&&k===2?3:2}))}))});
 const ancillary={status:'ready',rows:[{},{},{}]},track=(i,value=v,extra={})=>({...S[i],values:[value],...extra});
-test('B166 CTA known conditions only: exact report equality, difference, conflict, malformed and unmatched; 4 unknown shocks held',()=>{
+test('B166 CTA known conditions only: exact report equality, difference, conflict, malformed and unmatched; B178 exact SD conditions recovered',()=>{
  const t=[track(0),track(0),track(1,-1),track(2),track(2,-1),track(3,v,{values:[null]})];
  const r=compareLocalReportEditions(t,{ctaPrior:view(),ctaMonthly:ancillary,ssdPostquarter:ancillary});
- assert.equal(S.length,5);assert.equal(r.sourceRows,15);assert.equal(r.eligibleRows,5);assert.equal(r.groups.length,3);
- assert.deepEqual(r.groups[0].counts,{same:1,different:1,conflict:1,invalid:1,basisGap:1,localOnly:0,withheld:4});
+ assert.equal(S.length,9);assert.equal(r.sourceRows,15);assert.equal(r.eligibleRows,9);assert.equal(r.groups.length,3);
+ assert.deepEqual(r.groups[0].counts,{same:1,different:1,conflict:1,invalid:1,basisGap:2,localOnly:3,withheld:0});
  assert.equal(r.numericComparedGroups,1);assert.ok(r.groups.slice(1).every(g=>!g.numericCompared&&g.eligibleRows===0));assert.equal(r.formalAccepted,0);assert.equal(r.merged,false);
  assert.doesNotMatch(JSON.stringify(r),/123456|"values"/);
 });
 test('B166 same report date alone cannot compare different provider, target, horizon, unit, URL, scenario, date kind or model observation date',()=>{
  for(const bad of [{source:'Goldman Sachs'},{target:'global · 1w'},{target:'US equities · 1m'},{unit:'USD million'},{url:'https://example.test/x'},{label:'미국 주식 1주 · 상승'},{dateKind:'메모 발행일'},{asOf:S[0].sourceDate},{kind:'reported-flow'}]){
   const c=compareLocalReportEditions([track(0,v,bad)],{ctaPrior:view()}).groups[0].counts;
-  assert.equal(c.same+c.different,0);assert.equal(c.withheld,4);
+  assert.equal(c.same+c.different,0);assert.equal(c.withheld,0);
  }
  const malformed=view();malformed.rows[0].shockPct=1;assert.equal(compareLocalReportEditions([track(0)],{ctaPrior:malformed}).groups.length,0);
  assert.equal(compareLocalReportEditions([track(0)],{ctaPrior:{status:'idle',rows:view().rows}}).sourceRows,0);
@@ -32,7 +32,7 @@ test('B166 separate local report results in existing cumulative session; private
  const raw=JSON.stringify({format:CUMULATIVE_COMPARE_FORMAT,rows:[track(0)]});await reader.open({size:raw.length,text:async()=>raw});
  assert.equal(reader.view().result.counts['tracker-only'],1);assert.equal(reader.view().result.localReports.groups[0].counts.same,1);
  const old=globalThis.document;globalThis.document={createElement:t=>new Node(t)};
- try{const root=renderLocalReportCompare(reader.view().result.localReports);assert.match(root.textContent,/조건 확인 가능 5건/);assert.match(root.textContent,/동일 보도판 수치 일치 1건/);assert.match(root.textContent,/공식 354칸/);assert.doesNotMatch(root.textContent,/123456/);}finally{globalThis.document=old;}
+ try{const root=renderLocalReportCompare(reader.view().result.localReports);assert.match(root.textContent,/조건 확인 가능 9건/);assert.match(root.textContent,/동일 보도판 수치 일치 1건/);assert.match(root.textContent,/공식 354칸/);assert.doesNotMatch(root.textContent,/123456/);}finally{globalThis.document=old;}
  let finish;const pending=reader.open({size:raw.length,text:()=>new Promise(r=>finish=r)});existing={...existing,epoch:2,localReports:()=>({})};finish(raw);await pending;assert.equal(reader.view().status,'idle');
  existing={...existing,ready:false};await reader.open({size:raw.length,text:async()=>{throw Error('must not read');}});assert.equal(reader.view().status,'error');
 });

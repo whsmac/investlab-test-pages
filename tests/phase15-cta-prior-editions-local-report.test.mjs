@@ -17,6 +17,6 @@ test('B165 exact private report required and clear cancels pending file selectio
 test('B165 display preserves US 1w, signed amount precision, report vs model dates and no daily line graph',()=>{
  const rows=parseCtaPriorReport(JSON.stringify(fixture())),reader={view:()=>({status:'ready',rows,readAt:'test',message:'synthetic'})},old=globalThis.document;
  globalThis.document={createElement:t=>new Node(t),createElementNS:(_,t)=>new Node(t)};
- try{const root=renderCtaPriorReport(reader);assert.match(root.textContent,/미국 주식 전체, 1주/);assert.match(root.textContent,/하락 -1\.000 십억 USD/);assert.match(root.textContent,/상승·하락 가정 폭 미기재/);assert.match(root.textContent,/1 표준편차/);assert.match(root.textContent,/원메모\/기준 관측일 미확인/);assert.match(root.textContent,/연속선\/실제 순매수\/공식 갱신\/수용 반영 없음/);assert.equal(descendants(root).filter(n=>n.tag==='svg').length,0);}
+ try{const root=renderCtaPriorReport(reader);assert.match(root.textContent,/미국 주식 전체, 1주/);assert.match(root.textContent,/하락 -1\.000 십억 USD/);assert.match(root.textContent,/상승 \+2 표준편차 \/ 하락 -2.5 표준편차 \(% 미기재\)/);assert.match(root.textContent,/1 표준편차/);assert.match(root.textContent,/원메모\/기준 관측일 미확인/);assert.match(root.textContent,/연속선\/실제 순매수\/공식 갱신\/수용 반영 없음/);assert.equal(descendants(root).filter(n=>n.tag==='svg').length,0);}
  finally{globalThis.document=old;}
 });

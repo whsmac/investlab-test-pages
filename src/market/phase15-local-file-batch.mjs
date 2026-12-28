@@ -29,7 +29,8 @@ const names={
  ssd_postquarter:['TrendForce_enterprise_SSD_postquarter_20261229.json'],
  gpu_public:['H100_PCIe_retail_and_executed_public_reports_20261229.json'],
  hy_boundary:['ICE_HY_OAS_boundary_public_reports_20261229.json'],
- cta_prior:['Goldman_CTA_US_weekly_prior_reports_20261229.json']
+ cta_prior:['Goldman_CTA_US_weekly_prior_reports_20261229.json'],
+ cta_monthly_prior:['Goldman_CTA_US_monthly_prior_reports_20261229.json']
 };
 export const LOCAL_BATCH_GROUPS=Object.freeze(Object.fromEntries(Object.entries(names).map(([key,files])=>[key,Object.freeze(files)])));
 const manifest=Object.values(LOCAL_BATCH_GROUPS).flat();
