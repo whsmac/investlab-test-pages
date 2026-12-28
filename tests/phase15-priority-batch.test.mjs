@@ -13,7 +13,7 @@ test('B132 covers all 15 exact history gaps once in source batches, with real pr
  const p=priorityBatch(plan()),history=p.history;
  assert.equal(history.length,15);
  assert.equal(new Set(history.map(r=>r.id)).size,15);
- assert.equal(history.filter(r=>r.nativeLinks.length).length,9);
+ assert.equal(history.filter(r=>r.nativeLinks.length).length,10);
  assert.equal(history.filter(r=>r.offlineProof).length,9);
  assert.equal(history.find(r=>r.id==='vix').offlineProof.periodsAvailable,6);
  assert.equal(history.find(r=>r.id==='vix').offlineProof.webConnected,false);
@@ -148,4 +148,21 @@ test('B149 short offers and target-year facts remain supplemental, not long hist
  assert.equal(gpu.offlineProof.graphOnly,true);assert.equal(sp.offlineProof.targetYearChartOnly,true);
  assert.ok([gpu,sp].every(x=>!x.offlineProof.longHistoryComplete&&!x.historyWebConnected));
  assert.equal(p.summary.historyWebMissing,15);assert.equal(p.summary.preBlockedSlots,41);assert.equal(p.matrix.length,354);assert.ok(p.matrix.every(c=>c.formalResult===null));
+});
+
+
+test('B150 exact read-only SOX source audit stays out of observations, offline proof and acceptance',()=>{
+ const p=priorityBatch(plan()),h=p.history.find(x=>x.id==='sox_forward_pe'),r=h.readOnlyResearch;
+ assert.equal(r.httpStatus,200);assert.equal(r.bytes,292092);assert.equal(r.weekly.count,1237);assert.equal(r.weekly.cleanStatsCount,814);assert.equal(r.daily.count,98);
+ assert.equal(r.weekly.last,r.daily.first);assert.notEqual(r.weekly.method,r.daily.method);
+ assert.equal(r.daily.weekendDates,2);
+ assert.equal(r.dataPersisted,false);assert.equal(r.productUseLicensed,false);assert.equal(r.webConnected,false);
+ assert.ok(!Object.hasOwn(r.weekly,'value')&&!Object.hasOwn(r.daily,'value'));
+ assert.equal(h.offlineProof,null);assert.equal(h.historyWebConnected,false);
+ assert.ok(h.nativeLinks.some(l=>l.url==='https://historyofmarket.com/semi/semi-fwdpe/'));
+ assert.equal(p.history.filter(x=>x.offlineProof).length,9);
+ assert.equal(p.history.filter(x=>x.readOnlyResearch).length,1);
+ assert.equal(p.summary.historyWebMissing,15);assert.equal(p.summary.preBlockedSlots,41);
+ assert.equal(p.matrix.length,354);assert.ok(p.matrix.every(c=>c.formalResult===null));
+ assert.match(priorityBatchMarkdown(p),/원천 링크만, 수치 저장\/내부 그래프\/수용 아님/);
 });
