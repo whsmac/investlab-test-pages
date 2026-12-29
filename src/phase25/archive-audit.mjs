@@ -39,7 +39,7 @@ async function history(client,current,id){
 }
 
 // Keep original editions separate. Return only aggregates, never prices or model inputs.
-export async function archiveAudit(client,current,market){
+export async function archiveAudit(client,current,market,showSources){
  const id=await owner(client,current);
  // Pin both readers to the same verified session, including intermediate checks.
  const scoped={from:table=>client.from(table),auth:{getUser:async()=>{
@@ -54,6 +54,7 @@ export async function archiveAudit(client,current,market){
  ]);
  if(await owner(client,current)!==id)throw Error('계정 변경');
  const archive=stored.value;
+ if(current())showSources?.(archive?.items.get('hbm_price'),native.value?.reports.fed);
  const counts=archive&&{total:archive.items.size,partial:archive.partial.length,failed:archive.failed.length,
   limited:[...archive.items.values()].filter(x=>x.modelEligible===false).length};
  const facts=archive?normalizedExistingLimitedFacts(archive.items,archive.supplemental.facts):[];

@@ -1,3 +1,4 @@
+import {sourceNotes} from './source-notes.mjs';
 import {releaseSessions} from './release-calendar.mjs';
 import {releasePanel,calendarPanel} from './release-panel.mjs';
 import {epsReferences} from './reference-evidence.mjs';
@@ -46,6 +47,7 @@ export function render(root,market){
   }
   picker.onchange=draw;draw();
  }
+ sourceNotes(section);
  const eps=fold(section,'나스닥100 EPS 성장률 전망 · 1.5 참고 자료');
  el(eps,'p','연간 전망의 조정 기준이 서로 달라 직접 비교하지 않습니다. 분기 전망은 연간 성장률로 환산하지 않습니다. 2027년 순이익률은 확인되지 않았습니다.');
  for(const r of epsReferences){

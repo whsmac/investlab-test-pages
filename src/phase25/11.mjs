@@ -1,3 +1,4 @@
+import {ownerCitations} from './source-notes.mjs';
 import {releasePanel,calendarPanel} from './release-panel.mjs';
 import {heldPanel} from './held-scenario.mjs';
 import {macroPanel} from './macro-panel.mjs';
@@ -135,9 +136,11 @@ function archivePanel(root,market){
   try{
    const client=await existingM2Client();
    const {archiveAudit}=await import('./archive-audit.mjs');
-   const {counts:c,groups,comparison,coverage,references,updates,risk,session,heldReview}=await archiveAudit(client,current,market);
+   const citations=document.createDocumentFragment();
+   const {counts:c,groups,comparison,coverage,references,updates,risk,session,heldReview}=await archiveAudit(client,current,market,(hbm,fed)=>ownerCitations(citations,hbm,fed));
    if(!current())return;
    output.textContent=c?'복원 '+c.total+'개 · 부분 '+c.partial+'개 · 실패 '+c.failed+'개 · 모델 제한 '+c.limited+'개':'저장 지표 확인 불가';
+   output.append(citations);
    for(const r of coverage){
     const matched=session.find(v=>v.symbol===r.symbol);
     const counts=matched?' · 개인 비교 전용 '+matched.personal+'개 · 양쪽 보류 '+matched.held+'개':' · 별도 과거 비교 '+r.personal+'개 · 보류 '+r.held+'개';
