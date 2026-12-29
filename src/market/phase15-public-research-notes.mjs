@@ -21,6 +21,7 @@ import {trackerDefinitionFollowups} from './phase15-tracker-followup.mjs';
 import {TRACKER_SOURCE_ROUTES} from './phase15-tracker-source-routes.mjs';
 import {isoDay} from './phase15-account-daily.mjs';
 const MEMORY_CONTRACT_REPORT='https://biz.chosun.com/en/en-it/2026/12/01/VIDL5QWOSRBLJI2ZURELB5DEDU/';
+const SAMSUNG_DS_INVENTORY='https://images.samsung.com/is/content/samsung/assets/global/ir/docs/2026_3Q_Interim_Report.pdf';
 const SK_INVENTORY_FILING='https://www.sec.gov/Archives/edgar/data/2120882/000119312526461909/d166755d6k.htm';
 const HISTORICAL_INVENTORY_REPORT='https://iandeeptech.com/en/memory-inventory-price-indicators/';
 const NDX_NOV_NASDAQ='https://www.nasdaq.com/articles/global-indexes/beyond-the-headlines-of-20-percent-drawdown';
@@ -50,7 +51,7 @@ const links={
  hbm_price:['https://memoryindex.io/hbm-price',HBM_SKU_PAGE,'https://market.vlsi.kr/reports/hbm-intelligence-memo-2026-12/',...HBM_RANGE_SOURCES.map(r=>r.url),...HBM_VENDOR_COORDS.map(r=>r.source)],
  dram_price:[CITI_MEMORY_BASIS.source,DRAM_SPOT_PRIOR_REPORT.url,MEMORY_CONTRACT_REPORT],
  nand_price:[CITI_MEMORY_BASIS.source,MEMORY_CONTRACT_REPORT],
- inventory:[SK_INVENTORY_FILING,HISTORICAL_INVENTORY_REPORT,'https://en.infomaxai.com/news/articleView.html?idxno=153590',...inventoryReferences.map(r=>r.url),pcCorroboration.url,leadTimeSource]
+ inventory:[SAMSUNG_DS_INVENTORY,SK_INVENTORY_FILING,HISTORICAL_INVENTORY_REPORT,'https://en.infomaxai.com/news/articleView.html?idxno=153590',...inventoryReferences.map(r=>r.url),pcCorroboration.url,leadTimeSource]
 };
 export const RESEARCH_OUTCOMES=Object.freeze({
  'existing-reference':'기존 확보판 재사용','different-definition':'대상/정의 불일치',
@@ -118,6 +119,7 @@ export function parsePublicResearchNotes(raw,now=Date.now()){
 // Publication dates only from previously identified editions. Shared live
 // landing pages and URL-encoded dates alone do not establish publication.
 const reportDateRows=[
+ ['inventory',SAMSUNG_DS_INVENTORY,'2026-11-30'],
  ['inventory',SK_INVENTORY_FILING,'2026-11-16'],
  ['sox_forward_pe',SOX_BERNSTEIN_SUMMARY,'2026-11-30'],
  ['sp500_forward_pe',SPX_FACTSET_DEC18,'2026-12-18'],

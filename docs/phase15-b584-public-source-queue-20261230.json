@@ -1,0 +1,2838 @@
+{
+  "format": "P15_PUBLIC_SOURCE_QUEUE_1",
+  "checkedOn": "2026-12-30",
+  "preparedAt": "2026-12-29T21:48:24.699Z",
+  "tracked": 47,
+  "explicitGapCount": 14,
+  "targetsWithLinks": 15,
+  "uniqueSourceTasks": 86,
+  "tasks": [
+    {
+      "sourceUrl": "https://irates.today/credit.html",
+      "targets": [
+        {
+          "id": "cdx_ig",
+          "definition": "IG47V1 북미 5Y 동일 시각 원호가",
+          "reason": "공개 DTCC 중앙값/청산가격과 딜러 원호가 다름. 무료 원호가 미확인; 유료 필수 여부 불확정",
+          "referenceAsOf": "2026-12-28",
+          "kind": "보고",
+          "method": "DTCC 공개 거래 스프레드 집계",
+          "access": "기존 보관/공개 대안",
+          "publicToday": false,
+          "archiveToday": true,
+          "paid": false,
+          "reviewedReferences": [
+            {
+              "asOf": "2026-12-28",
+              "kind": "보고",
+              "outcome": "existing-reference",
+              "reason": "prior-edition",
+              "origin": "archive-review",
+              "checkedAt": "2026-12-29T15:58:35.547Z"
+            }
+          ],
+          "omittedReferences": 0
+        },
+        {
+          "id": "cdx_hy",
+          "definition": "HY47V2 북미 5Y 동일 시각 원호가",
+          "reason": "가격 pt와 등가 스프레드 bp 분리. 무료 원호가 미확인; 유료 필수 여부 불확정",
+          "referenceAsOf": "2026-12-28",
+          "kind": "보고/환산 추정",
+          "method": "DTCC 거래 가격·등가 스프레드 집계",
+          "access": "기존 보관/공개 대안",
+          "publicToday": false,
+          "archiveToday": true,
+          "paid": false,
+          "reviewedReferences": [
+            {
+              "asOf": "2026-12-28",
+              "kind": "보고/환산 추정",
+              "outcome": "existing-reference",
+              "reason": "prior-edition",
+              "origin": "archive-review",
+              "checkedAt": "2026-12-29T15:58:35.547Z"
+            }
+          ],
+          "omittedReferences": 0
+        }
+      ],
+      "action": "reuse-collector-output-first"
+    },
+    {
+      "sourceUrl": "https://irates.today/cds_series.json",
+      "targets": [
+        {
+          "id": "cdx_ig",
+          "definition": "IG47V1 북미 5Y 동일 시각 원호가",
+          "reason": "공개 DTCC 중앙값/청산가격과 딜러 원호가 다름. 무료 원호가 미확인; 유료 필수 여부 불확정",
+          "referenceAsOf": "2026-12-28",
+          "kind": "보고",
+          "method": "기존 수집기 DTCC 집계 일별 원응답, 딜러 원호가 아님",
+          "access": "기존 수집 경로",
+          "publicToday": false,
+          "archiveToday": false,
+          "paid": false
+        },
+        {
+          "id": "cdx_hy",
+          "definition": "HY47V2 북미 5Y 동일 시각 원호가",
+          "reason": "가격 pt와 등가 스프레드 bp 분리. 무료 원호가 미확인; 유료 필수 여부 불확정",
+          "referenceAsOf": "2026-12-28",
+          "kind": "보고/환산 추정",
+          "method": "기존 수집기 DTCC 집계 일별 원응답, 가격 포인트와 등가 bp 분리",
+          "access": "기존 수집 경로",
+          "publicToday": false,
+          "archiveToday": false,
+          "paid": false
+        }
+      ],
+      "action": "reuse-collector-output-first"
+    },
+    {
+      "sourceUrl": "https://www.spglobal.com/spdji/en/landing/topic/cdx-tradable-cds-indices/",
+      "targets": [
+        {
+          "id": "cdx_ig",
+          "definition": "IG47V1 북미 5Y 동일 시각 원호가",
+          "reason": "공개 DTCC 중앙값/청산가격과 딜러 원호가 다름. 무료 원호가 미확인; 유료 필수 여부 불확정",
+          "referenceAsOf": "2026-12-28",
+          "kind": "보고",
+          "method": "공식 시리즈/지수 정의",
+          "access": "공개 안내",
+          "publicToday": false,
+          "archiveToday": false,
+          "paid": false
+        },
+        {
+          "id": "cdx_hy",
+          "definition": "HY47V2 북미 5Y 동일 시각 원호가",
+          "reason": "가격 pt와 등가 스프레드 bp 분리. 무료 원호가 미확인; 유료 필수 여부 불확정",
+          "referenceAsOf": "2026-12-28",
+          "kind": "보고/환산 추정",
+          "method": "공식 시리즈/지수 정의",
+          "access": "공개 안내",
+          "publicToday": false,
+          "archiveToday": false,
+          "paid": false
+        }
+      ],
+      "action": "review-free-public-reference"
+    },
+    {
+      "sourceUrl": "https://www.lseg.com/en/post-trade/clearing/lch-services/cdsclear/essentials/pricing-data",
+      "targets": [
+        {
+          "id": "cdx_ig",
+          "definition": "IG47V1 북미 5Y 동일 시각 원호가",
+          "reason": "공개 DTCC 중앙값/청산가격과 딜러 원호가 다름. 무료 원호가 미확인; 유료 필수 여부 불확정",
+          "referenceAsOf": "2026-12-28",
+          "kind": "보고",
+          "method": "청산 가격 별도 보도",
+          "access": "공개 참고",
+          "publicToday": false,
+          "archiveToday": false,
+          "paid": false
+        },
+        {
+          "id": "cdx_hy",
+          "definition": "HY47V2 북미 5Y 동일 시각 원호가",
+          "reason": "가격 pt와 등가 스프레드 bp 분리. 무료 원호가 미확인; 유료 필수 여부 불확정",
+          "referenceAsOf": "2026-12-28",
+          "kind": "보고/환산 추정",
+          "method": "청산가격 별도 보도",
+          "access": "공개 참고",
+          "publicToday": false,
+          "archiveToday": true,
+          "paid": false,
+          "reviewedReferences": [
+            {
+              "asOf": "2026-12-24",
+              "kind": "보고",
+              "outcome": "different-definition",
+              "reason": "wrong-metric",
+              "origin": "archive-review",
+              "checkedAt": "2026-12-29T18:28:16.226Z"
+            }
+          ],
+          "omittedReferences": 0
+        }
+      ],
+      "action": "review-existing-before-new-check"
+    },
+    {
+      "sourceUrl": "https://www.finra.org/rules-guidance/key-topics/margin-accounts/margin-statistics",
+      "targets": [
+        {
+          "id": "margin_debt",
+          "definition": "FINRA 월말 차변잔고 동일 트래커 원행",
+          "reason": "공식 무료 월말 표 기존 확보; 분기 Z.1과 구분. 원본 미대조",
+          "referenceAsOf": "2026-11",
+          "kind": "보고",
+          "method": "FINRA 월말 차변잔고",
+          "access": null,
+          "publicToday": false,
+          "archiveToday": true,
+          "paid": false,
+          "reviewedReferences": [
+            {
+              "asOf": "2026-11",
+              "kind": "보고",
+              "outcome": "existing-reference",
+              "reason": "prior-edition",
+              "origin": "archive-review",
+              "checkedAt": "2026-12-29T17:56:44.227Z"
+            }
+          ],
+          "omittedReferences": 0
+        }
+      ],
+      "action": "reuse-collector-output-first"
+    },
+    {
+      "sourceUrl": "https://www.fa-mag.com/news/goldman-traders-see-pension-funds--ctas-supporting-s-p-rebound-89688.html",
+      "targets": [
+        {
+          "id": "retail_buying",
+          "definition": "동일 개인 현물 순매수 추정",
+          "reason": "공개 주간/기간 보도 및 분기 Z.1과 동일 일별 모집단 불일치",
+          "referenceAsOf": null,
+          "kind": "추정",
+          "method": "동일 시장·대상·기간의 개인 순매수 추정",
+          "access": null,
+          "publicToday": false,
+          "archiveToday": false,
+          "paid": false
+        }
+      ],
+      "action": "review-free-public-reference"
+    },
+    {
+      "sourceUrl": "https://news.platform.elebank.com/en/post/1007982693/s-p-narrowly-holds-above-key-trigger-price-by-16",
+      "targets": [
+        {
+          "id": "algo_buying",
+          "definition": "동일 Goldman Sachs CTA 모델 일별 추정 원표",
+          "reason": "공개 조건부 1주·1개월 전망은 실제 순매수 또는 같은 일별 추정 원표 아님",
+          "referenceAsOf": "2026-12-21",
+          "kind": "전망 추정",
+          "method": "기존 조건부 전망 보도",
+          "access": null,
+          "publicToday": false,
+          "archiveToday": false,
+          "paid": false
+        }
+      ],
+      "action": "review-free-public-reference"
+    },
+    {
+      "sourceUrl": "https://www.tokenpost.com/news/investing/78680",
+      "targets": [
+        {
+          "id": "pension_buying",
+          "definition": "동일 연기금 실제 또는 예상 매수",
+          "reason": "공개 연말/월말 추정·실적 정의 다름; 분기 대안 별도",
+          "referenceAsOf": null,
+          "kind": "추정",
+          "method": "동일 기간 연기금 매수 추정 또는 실적",
+          "access": null,
+          "publicToday": false,
+          "archiveToday": false,
+          "paid": false
+        }
+      ],
+      "action": "review-free-public-reference"
+    },
+    {
+      "sourceUrl": "https://www.moneycontrol.com/news/business/markets/jpmorgan-strategists-see-140-billion-stock-buying-into-year-end-14106200.html",
+      "targets": [
+        {
+          "id": "institutional_buying",
+          "definition": "동일 기관 현물 순매수 추정",
+          "reason": "글로벌 리밸런싱 전망·펀드 유입·CFTC 파생 포지션 별도",
+          "referenceAsOf": null,
+          "kind": "추정",
+          "method": "기관 현물 순매수 동일 모집단·기간",
+          "access": null,
+          "publicToday": false,
+          "archiveToday": false,
+          "paid": false
+        }
+      ],
+      "action": "review-free-public-reference"
+    },
+    {
+      "sourceUrl": "https://dollarliquidity.com/en/valuation/sp-500-forward-pe",
+      "targets": [
+        {
+          "id": "sp500_forward_pe",
+          "definition": "동일 NTM 상세 장기 원표 및 제품형 데이터",
+          "reason": "공개 표시 및 FSR 대안은 사용 가능, 상세 원표·제품용 데이터 별도 조건",
+          "referenceAsOf": "2026-12-28",
+          "kind": "추정",
+          "method": "일별 NTM 집계 추정",
+          "access": "공개 열람",
+          "publicToday": false,
+          "archiveToday": true,
+          "paid": false,
+          "reviewedReferences": [
+            {
+              "asOf": "2026-12-28",
+              "kind": "추정",
+              "outcome": "existing-reference",
+              "reason": "prior-edition",
+              "origin": "archive-review",
+              "checkedAt": "2026-12-29T15:58:35.547Z"
+            }
+          ],
+          "omittedReferences": 0
+        }
+      ],
+      "action": "review-existing-before-new-check"
+    },
+    {
+      "sourceUrl": "https://www.federalreserve.gov/publications/2026-november-financial-stability-report-accessibility-tables.htm#xfig1-4",
+      "targets": [
+        {
+          "id": "sp500_forward_pe",
+          "definition": "동일 NTM 상세 장기 원표 및 제품형 데이터",
+          "reason": "공개 표시 및 FSR 대안은 사용 가능, 상세 원표·제품용 데이터 별도 조건",
+          "referenceAsOf": "2026-12-28",
+          "kind": "추정",
+          "method": "월말 장기 대안, 기존 저장 자료",
+          "access": "기존 보관",
+          "publicToday": false,
+          "archiveToday": false,
+          "paid": false
+        }
+      ],
+      "action": "reuse-collector-output-first"
+    },
+    {
+      "sourceUrl": "https://dollarliquidity.com/en/valuation/nasdaq-100-forward-pe",
+      "targets": [
+        {
+          "id": "nasdaq100_forward_pe",
+          "definition": "동일 NTM 산식·판본",
+          "reason": "공개 표시 및 저장 API 이력의 산식/기준일 트래커 원본 미대조",
+          "referenceAsOf": "2026-12-28",
+          "kind": "추정",
+          "method": "공개 NTM 표시·기존 계정 API 이력 별도",
+          "access": "공개 열람",
+          "publicToday": false,
+          "archiveToday": true,
+          "paid": false,
+          "reviewedReferences": [
+            {
+              "asOf": "2026-12-28",
+              "kind": "추정",
+              "outcome": "existing-reference",
+              "reason": "prior-edition",
+              "origin": "archive-review",
+              "checkedAt": "2026-12-29T15:58:35.547Z"
+            }
+          ],
+          "omittedReferences": 0
+        }
+      ],
+      "action": "review-existing-before-new-check"
+    },
+    {
+      "sourceUrl": "https://dollarliquidity.com/en/valuation/semiconductor-forward-pe",
+      "targets": [
+        {
+          "id": "sox_forward_pe",
+          "definition": "동일 SOX NTM 상세 장기 원표 및 제품형 데이터",
+          "reason": "공개 표시값 및 중앙값/추정판과 지수 원표 정의 다름; 별도 원표 조건",
+          "referenceAsOf": "2026-12-28",
+          "kind": "추정",
+          "method": "일별 공개 표시",
+          "access": "공개 열람",
+          "publicToday": false,
+          "archiveToday": true,
+          "paid": false,
+          "reviewedReferences": [
+            {
+              "asOf": "2026-12-28",
+              "kind": "추정",
+              "outcome": "existing-reference",
+              "reason": "prior-edition",
+              "origin": "archive-review",
+              "checkedAt": "2026-12-29T15:58:35.547Z"
+            }
+          ],
+          "omittedReferences": 0
+        }
+      ],
+      "action": "review-existing-before-new-check"
+    },
+    {
+      "sourceUrl": "https://historyofmarket.com/semi/semi-fwdpe/",
+      "targets": [
+        {
+          "id": "sox_forward_pe",
+          "definition": "동일 SOX NTM 상세 장기 원표 및 제품형 데이터",
+          "reason": "공개 표시값 및 중앙값/추정판과 지수 원표 정의 다름; 별도 원표 조건",
+          "referenceAsOf": "2026-12-28",
+          "kind": "추정",
+          "method": "독립 공개 이력 표시",
+          "access": "공개 열람",
+          "publicToday": false,
+          "archiveToday": false,
+          "paid": false
+        }
+      ],
+      "action": "review-free-public-reference"
+    },
+    {
+      "sourceUrl": "https://chartrow.com/nasdaq-100/earnings",
+      "targets": [
+        {
+          "id": "nasdaq100_growth_margin",
+          "definition": "Nasdaq-100 CY2027 순이익률 전망",
+          "reason": "같은 지수/기간/순이익·매출 정의의 공개 전망 미확인. EPS/TTM 대체 불가",
+          "referenceAsOf": null,
+          "kind": "전망 추정",
+          "method": "SEC 합산 과거 실적, 전망 아님",
+          "access": "공개 열람",
+          "publicToday": false,
+          "archiveToday": false,
+          "paid": false
+        }
+      ],
+      "action": "review-free-public-reference"
+    },
+    {
+      "sourceUrl": "https://www.filings.report/indices/nasdaq-100",
+      "targets": [
+        {
+          "id": "nasdaq100_growth_margin",
+          "definition": "Nasdaq-100 CY2027 순이익률 전망",
+          "reason": "같은 지수/기간/순이익·매출 정의의 공개 전망 미확인. EPS/TTM 대체 불가",
+          "referenceAsOf": null,
+          "kind": "전망 추정",
+          "method": "기존 보관 구성종목 실적",
+          "access": "기존 보관",
+          "publicToday": false,
+          "archiveToday": false,
+          "paid": false
+        }
+      ],
+      "action": "review-free-public-reference"
+    },
+    {
+      "sourceUrl": "https://www.nasdaq.com/articles/global-indexes/biweekly-investment-insights/a-market-in-transition",
+      "targets": [
+        {
+          "id": "nasdaq100_growth_margin",
+          "definition": "Nasdaq-100 CY2027 순이익률 전망",
+          "reason": "같은 지수/기간/순이익·매출 정의의 공개 전망 미확인. EPS/TTM 대체 불가",
+          "referenceAsOf": null,
+          "kind": "전망 추정",
+          "method": "지수 전망·정의 공개 보고, EPS와 순이익률 구분",
+          "access": "공개 참고",
+          "publicToday": false,
+          "archiveToday": false,
+          "paid": false
+        }
+      ],
+      "action": "review-free-public-reference"
+    },
+    {
+      "sourceUrl": "https://chartinmotion.com/markets/nasdaq-100-pe/",
+      "targets": [
+        {
+          "id": "nasdaq100_growth_margin",
+          "definition": "Nasdaq-100 CY2027 순이익률 전망",
+          "reason": "같은 지수/기간/순이익·매출 정의의 공개 전망 미확인. EPS/TTM 대체 불가",
+          "referenceAsOf": null,
+          "kind": "전망 추정",
+          "method": "P/E 표시 12/28로 갱신; CY2027/CY2026 EPS 및 매출 성장 전망, 순이익률 미제공; 성장 전망 독립 기준일 미확인",
+          "access": "공개 링크만",
+          "publicToday": false,
+          "archiveToday": true,
+          "paid": false,
+          "reviewedReferences": [
+            {
+              "asOf": null,
+              "kind": "전망 추정",
+              "outcome": "different-definition",
+              "reason": "wrong-metric",
+              "origin": "archive-review",
+              "checkedAt": "2026-12-29T15:58:35.547Z"
+            }
+          ],
+          "omittedReferences": 0
+        }
+      ],
+      "action": "review-existing-before-new-check"
+    },
+    {
+      "sourceUrl": "https://www.dramexchange.com/",
+      "targets": [
+        {
+          "id": "dram_price",
+          "definition": "동일 DRAM 규격 및 현물/계약 단위",
+          "reason": "제품별 공개 현물 호가 및 PPI 대안은 동일 트래커 원행 아님",
+          "referenceAsOf": "2026-12-29",
+          "kind": "보고",
+          "method": "동일 DRAM 규격·거래 방식의 달러 가격",
+          "access": null,
+          "publicToday": false,
+          "archiveToday": true,
+          "paid": false,
+          "reviewedReferences": [
+            {
+              "asOf": "2026-12-29",
+              "kind": "보고",
+              "outcome": "existing-reference",
+              "reason": "prior-edition",
+              "origin": "archive-review",
+              "checkedAt": "2026-12-29T17:56:44.227Z"
+            }
+          ],
+          "omittedReferences": 0
+        },
+        {
+          "id": "nand_price",
+          "definition": "동일 NAND 규격 및 현물/계약 단위",
+          "reason": "제품별 공개 현물 호가 및 PPI 대안은 동일 트래커 원행 아님",
+          "referenceAsOf": "2026-12-21",
+          "kind": "보고",
+          "method": "동일 NAND 규격·거래 방식의 달러 가격",
+          "access": null,
+          "publicToday": false,
+          "archiveToday": true,
+          "paid": false,
+          "reviewedReferences": [
+            {
+              "asOf": "2026-12-21",
+              "kind": "보고",
+              "outcome": "existing-reference",
+              "reason": "prior-edition",
+              "origin": "archive-review",
+              "checkedAt": "2026-12-29T17:56:44.227Z"
+            }
+          ],
+          "omittedReferences": 0
+        }
+      ],
+      "action": "reuse-collector-output-first"
+    },
+    {
+      "sourceUrl": "https://market.vlsi.kr/markets/memory/hbm/",
+      "targets": [
+        {
+          "id": "hbm_price",
+          "definition": "동일 HBM 규격·계약일·단위 실제 계약가격",
+          "reason": "모델/혼합 ASP·LTA 보도와 실제 계약가 별도. 공개 연속 원장 미확인",
+          "referenceAsOf": null,
+          "kind": "보고/추정",
+          "method": "HBM 보도·추정",
+          "access": "공개 참고",
+          "publicToday": false,
+          "archiveToday": true,
+          "paid": false,
+          "reviewedReferences": [
+            {
+              "asOf": null,
+              "kind": "보고/추정",
+              "outcome": "different-definition",
+              "reason": "same-series-missing",
+              "origin": "archive-review",
+              "checkedAt": "2026-12-29T18:03:14.137Z"
+            },
+            {
+              "asOf": null,
+              "kind": "보고/추정",
+              "outcome": "different-definition",
+              "reason": "wrong-unit",
+              "origin": "archive-review",
+              "checkedAt": "2026-12-29T18:03:14.137Z"
+            }
+          ],
+          "omittedReferences": 0
+        }
+      ],
+      "action": "review-existing-before-new-check"
+    },
+    {
+      "sourceUrl": "https://www.trendforce.com/presscenter/news/Semiconductors",
+      "targets": [
+        {
+          "id": "hbm_price",
+          "definition": "동일 HBM 규격·계약일·단위 실제 계약가격",
+          "reason": "모델/혼합 ASP·LTA 보도와 실제 계약가 별도. 공개 연속 원장 미확인",
+          "referenceAsOf": null,
+          "kind": "보고/추정",
+          "method": "시장 ASP/계약 전망 공개판",
+          "access": "공개 참고",
+          "publicToday": false,
+          "archiveToday": false,
+          "paid": false
+        },
+        {
+          "id": "inventory",
+          "definition": "서버 DRAM/eSSD 공급사별 정량 재고",
+          "reason": "TrendForce 12/16 상세 DRAM 표 기존 조회 결제 요구; 공개 정성/회사 회계 재고/리드타임은 별도. eSSD 동일 재고량 공개 미확인",
+          "referenceAsOf": null,
+          "kind": "보고/추정",
+          "method": "공급사·수요처 별 재고 공개 보도",
+          "access": "공개 참고",
+          "publicToday": false,
+          "archiveToday": false,
+          "paid": false
+        }
+      ],
+      "action": "review-free-public-reference"
+    },
+    {
+      "sourceUrl": "https://siliconanalysts.com/data/hbm-pricing",
+      "targets": [
+        {
+          "id": "hbm_price",
+          "definition": "동일 HBM 규격·계약일·단위 실제 계약가격",
+          "reason": "모델/혼합 ASP·LTA 보도와 실제 계약가 별도. 공개 연속 원장 미확인",
+          "referenceAsOf": null,
+          "kind": "보고/추정",
+          "method": "자체 모델 추정/공개판, 유료 원장 제외",
+          "access": "공개 참고",
+          "publicToday": false,
+          "archiveToday": false,
+          "paid": false
+        }
+      ],
+      "action": "review-free-public-reference"
+    },
+    {
+      "sourceUrl": "https://en.sedaily.com/business/2026/12/02/memory-inventories-fall-below-10-days-samsung-hbm-prices",
+      "targets": [
+        {
+          "id": "hbm_price",
+          "definition": "동일 HBM 규격·계약일·단위 실제 계약가격",
+          "reason": "모델/혼합 ASP·LTA 보도와 실제 계약가 별도. 공개 연속 원장 미확인",
+          "referenceAsOf": null,
+          "kind": "보고/추정",
+          "method": "12/01 추정·12/02 보도, 삼성 CY2027 혼합 ASP 전망; 실제 HBM4 계약단가 없음",
+          "access": "공개 참고",
+          "publicToday": false,
+          "archiveToday": false,
+          "paid": false
+        }
+      ],
+      "action": "review-free-public-reference"
+    },
+    {
+      "sourceUrl": "https://www.vlsi.kr/en/samsung-hbm-asp-150-forecast-en/",
+      "targets": [
+        {
+          "id": "hbm_price",
+          "definition": "동일 HBM 규격·계약일·단위 실제 계약가격",
+          "reason": "모델/혼합 ASP·LTA 보도와 실제 계약가 별도. 공개 연속 원장 미확인",
+          "referenceAsOf": null,
+          "kind": "보고/추정",
+          "method": "12/03 보도, 회사 혼합 ASP 전망과 산업 전망/실제 계약가격 구분",
+          "access": "공개 참고",
+          "publicToday": false,
+          "archiveToday": false,
+          "paid": false
+        }
+      ],
+      "action": "review-free-public-reference"
+    },
+    {
+      "sourceUrl": "https://memoryindex.io/methodology",
+      "targets": [
+        {
+          "id": "hbm_price",
+          "definition": "동일 HBM 규격·계약일·단위 실제 계약가격",
+          "reason": "모델/혼합 ASP·LTA 보도와 실제 계약가 별도. 공개 연속 원장 미확인",
+          "referenceAsOf": null,
+          "kind": "보고/추정",
+          "method": "12/29 표시판의 HBM 원천일은 7월/9월; 과거 차트는 재구성 모형, 새 실측으로 미등록",
+          "access": "정의 확인만",
+          "publicToday": false,
+          "archiveToday": false,
+          "paid": false
+        }
+      ],
+      "action": "review-free-public-reference"
+    },
+    {
+      "sourceUrl": "https://www.trendforce.com/research/download/RP261216WI",
+      "targets": [
+        {
+          "id": "inventory",
+          "definition": "서버 DRAM/eSSD 공급사별 정량 재고",
+          "reason": "TrendForce 12/16 상세 DRAM 표 기존 조회 결제 요구; 공개 정성/회사 회계 재고/리드타임은 별도. eSSD 동일 재고량 공개 미확인",
+          "referenceAsOf": null,
+          "kind": "보고/추정",
+          "method": "공급사·고객사 재고 표 목차 및 정성 요약",
+          "access": "유료 원표 제외 (USD 18,000 표시)",
+          "publicToday": false,
+          "archiveToday": true,
+          "paid": true,
+          "reviewedReferences": [
+            {
+              "asOf": null,
+              "kind": "보고",
+              "outcome": "payment-required",
+              "reason": "detail-paywall",
+              "origin": "archive-review",
+              "checkedAt": "2026-12-29T15:58:35.547Z"
+            }
+          ],
+          "omittedReferences": 0
+        }
+      ],
+      "action": "skip-paid-detail"
+    },
+    {
+      "sourceUrl": "https://www.trendforce.com/research/download/RP160412RH",
+      "targets": [
+        {
+          "id": "inventory",
+          "definition": "서버 DRAM/eSSD 공급사별 정량 재고",
+          "reason": "TrendForce 12/16 상세 DRAM 표 기존 조회 결제 요구; 공개 정성/회사 회계 재고/리드타임은 별도. eSSD 동일 재고량 공개 미확인",
+          "referenceAsOf": null,
+          "kind": "보고/추정",
+          "method": "2026-11-26 출하량·ASP·수요 전망 목차, 재고량 아님",
+          "access": "공개 목차 확인만",
+          "publicToday": false,
+          "archiveToday": false,
+          "paid": false
+        }
+      ],
+      "action": "review-free-public-reference"
+    },
+    {
+      "sourceUrl": "https://tech-insider.org/hbm4-memory-shortage-dram-inventory-2026/",
+      "targets": [
+        {
+          "id": "inventory",
+          "definition": "서버 DRAM/eSSD 공급사별 정량 재고",
+          "reason": "TrendForce 12/16 상세 DRAM 표 기존 조회 결제 요구; 공개 정성/회사 회계 재고/리드타임은 별도. eSSD 동일 재고량 공개 미확인",
+          "referenceAsOf": null,
+          "kind": "보고/추정",
+          "method": "완제품 메모리 공급사 합산·클라우드 구매처 추정",
+          "access": "기존 보고",
+          "publicToday": false,
+          "archiveToday": true,
+          "paid": false,
+          "reviewedReferences": [
+            {
+              "asOf": null,
+              "kind": "추정",
+              "outcome": "different-definition",
+              "reason": "wrong-metric",
+              "origin": "archive-review",
+              "checkedAt": "2026-12-29T18:28:16.226Z"
+            }
+          ],
+          "omittedReferences": 0
+        }
+      ],
+      "action": "review-existing-before-new-check"
+    },
+    {
+      "sourceUrl": "https://www.useluminix.com/reports/industry-analysis/memory-shortage-after-micron/source/2",
+      "targets": [
+        {
+          "id": "inventory",
+          "definition": "서버 DRAM/eSSD 공급사별 정량 재고",
+          "reason": "TrendForce 12/16 상세 DRAM 표 기존 조회 결제 요구; 공개 정성/회사 회계 재고/리드타임은 별도. eSSD 동일 재고량 공개 미확인",
+          "referenceAsOf": null,
+          "kind": "보고/추정",
+          "method": "회사 회계 재고 및 채널 보도 구분",
+          "access": "기존 보고",
+          "publicToday": false,
+          "archiveToday": true,
+          "paid": false,
+          "reviewedReferences": [
+            {
+              "asOf": "2026-09-30",
+              "kind": "보고",
+              "outcome": "different-definition",
+              "reason": "wrong-metric",
+              "origin": "archive-review",
+              "checkedAt": "2026-12-29T18:28:16.226Z"
+            },
+            {
+              "asOf": "2026-09",
+              "kind": "추정",
+              "outcome": "different-definition",
+              "reason": "wrong-metric",
+              "origin": "archive-review",
+              "checkedAt": "2026-12-29T18:28:16.226Z"
+            },
+            {
+              "asOf": null,
+              "kind": "추정",
+              "outcome": "different-definition",
+              "reason": "wrong-metric",
+              "origin": "archive-review",
+              "checkedAt": "2026-12-29T18:28:16.226Z"
+            },
+            {
+              "asOf": null,
+              "kind": "보고/추정",
+              "outcome": "existing-reference",
+              "reason": "prior-edition",
+              "origin": "archive-review",
+              "checkedAt": "2026-12-29T15:58:35.547Z"
+            }
+          ],
+          "omittedReferences": 0
+        }
+      ],
+      "action": "review-existing-before-new-check"
+    },
+    {
+      "sourceUrl": "https://images.samsung.com/is/content/samsung/assets/global/ir/docs/2026_3Q_Interim_Report.pdf",
+      "targets": [
+        {
+          "id": "inventory",
+          "definition": "서버 DRAM/eSSD 공급사별 정량 재고",
+          "reason": "TrendForce 12/16 상세 DRAM 표 기존 조회 결제 요구; 공개 정성/회사 회계 재고/리드타임은 별도. eSSD 동일 재고량 공개 미확인",
+          "referenceAsOf": "2026-09-30",
+          "kind": "보고",
+          "method": "별도 확보/점검한 공개 기사 참고",
+          "access": "개인 참고 · 정의 미대조",
+          "publicToday": true,
+          "archiveToday": false,
+          "paid": false,
+          "reviewedReferences": [
+            {
+              "asOf": "2026-09-30",
+              "kind": "보고",
+              "outcome": "different-definition",
+              "reason": "wrong-metric",
+              "origin": "public-check",
+              "checkedAt": "2026-12-29T21:48:24.699Z"
+            }
+          ],
+          "omittedReferences": 0,
+          "recordedArticle": true
+        }
+      ],
+      "action": "reuse-today-public-evidence-first"
+    },
+    {
+      "sourceUrl": "https://www.sec.gov/Archives/edgar/data/2120882/000119312526461909/d166755d6k.htm",
+      "targets": [
+        {
+          "id": "inventory",
+          "definition": "서버 DRAM/eSSD 공급사별 정량 재고",
+          "reason": "TrendForce 12/16 상세 DRAM 표 기존 조회 결제 요구; 공개 정성/회사 회계 재고/리드타임은 별도. eSSD 동일 재고량 공개 미확인",
+          "referenceAsOf": "2026-09-30",
+          "kind": "보고",
+          "method": "별도 확보/점검한 공개 기사 참고",
+          "access": "개인 참고 · 정의 미대조",
+          "publicToday": true,
+          "archiveToday": false,
+          "paid": false,
+          "reviewedReferences": [
+            {
+              "asOf": "2026-09-30",
+              "kind": "보고",
+              "outcome": "different-definition",
+              "reason": "wrong-metric",
+              "origin": "public-check",
+              "checkedAt": "2026-12-29T21:41:30.776Z"
+            }
+          ],
+          "omittedReferences": 0,
+          "recordedArticle": true
+        }
+      ],
+      "action": "reuse-today-public-evidence-first"
+    },
+    {
+      "sourceUrl": "https://advantage.factset.com/hubfs/Website/Resources%20Section/Research%20Desk/Earnings%20Insight/EarningsInsight_121826.pdf",
+      "targets": [
+        {
+          "id": "sp500_forward_pe",
+          "definition": "동일 NTM 상세 장기 원표 및 제품형 데이터",
+          "reason": "공개 표시 및 FSR 대안은 사용 가능, 상세 원표·제품용 데이터 별도 조건",
+          "referenceAsOf": null,
+          "kind": "보고/추정",
+          "method": "별도 확보/점검한 공개 기사 참고",
+          "access": "개인 참고 · 정의 미대조",
+          "publicToday": true,
+          "archiveToday": false,
+          "paid": false,
+          "reviewedReferences": [
+            {
+              "asOf": null,
+              "kind": "보고/추정",
+              "outcome": "public-reference",
+              "reason": "candidate-reference",
+              "origin": "public-check",
+              "checkedAt": "2026-12-29T21:25:37.731Z"
+            }
+          ],
+          "omittedReferences": 0,
+          "recordedArticle": true
+        }
+      ],
+      "action": "reuse-today-public-evidence-first"
+    },
+    {
+      "sourceUrl": "https://chartinmotion.com/markets/sp-500-pe/",
+      "targets": [
+        {
+          "id": "sp500_forward_pe",
+          "definition": "동일 NTM 상세 장기 원표 및 제품형 데이터",
+          "reason": "공개 표시 및 FSR 대안은 사용 가능, 상세 원표·제품용 데이터 별도 조건",
+          "referenceAsOf": "2026-12-28",
+          "kind": "보고/추정",
+          "method": "별도 확보/점검한 공개 기사 참고",
+          "access": "개인 참고 · 정의 미대조",
+          "publicToday": true,
+          "archiveToday": false,
+          "paid": false,
+          "reviewedReferences": [
+            {
+              "asOf": "2026-12-28",
+              "kind": "보고/추정",
+              "outcome": "no-public-value",
+              "reason": "same-series-missing",
+              "origin": "public-check",
+              "checkedAt": "2026-12-29T21:25:37.731Z"
+            }
+          ],
+          "omittedReferences": 0,
+          "recordedArticle": true
+        }
+      ],
+      "action": "reuse-today-public-evidence-first"
+    },
+    {
+      "sourceUrl": "https://www.pnc.com/insights/corporate-institutional/gain-market-insight/markets-in-focus-december-2026.html",
+      "targets": [
+        {
+          "id": "sp500_forward_pe",
+          "definition": "동일 NTM 상세 장기 원표 및 제품형 데이터",
+          "reason": "공개 표시 및 FSR 대안은 사용 가능, 상세 원표·제품용 데이터 별도 조건",
+          "referenceAsOf": "2026-11-30",
+          "kind": "보고/추정",
+          "method": "별도 확보/점검한 공개 기사 참고",
+          "access": "개인 참고 · 정의 미대조",
+          "publicToday": true,
+          "archiveToday": false,
+          "paid": false,
+          "reviewedReferences": [
+            {
+              "asOf": "2026-11-30",
+              "kind": "보고/추정",
+              "outcome": "public-reference",
+              "reason": "candidate-reference",
+              "origin": "public-check",
+              "checkedAt": "2026-12-29T21:25:37.731Z"
+            }
+          ],
+          "omittedReferences": 0,
+          "recordedArticle": true
+        }
+      ],
+      "action": "reuse-today-public-evidence-first"
+    },
+    {
+      "sourceUrl": "https://www.xxquant.com/en/institution/institutional-research/0d21a6ebf65baa9cdc65d028b0ca1141",
+      "targets": [
+        {
+          "id": "sox_forward_pe",
+          "definition": "동일 SOX NTM 상세 장기 원표 및 제품형 데이터",
+          "reason": "공개 표시값 및 중앙값/추정판과 지수 원표 정의 다름; 별도 원표 조건",
+          "referenceAsOf": "2026-11-27",
+          "kind": "보고/추정",
+          "method": "별도 확보/점검한 공개 기사 참고",
+          "access": "개인 참고 · 정의 미대조",
+          "publicToday": true,
+          "archiveToday": false,
+          "paid": false,
+          "reviewedReferences": [
+            {
+              "asOf": "2026-11-27",
+              "kind": "보고/추정",
+              "outcome": "public-reference",
+              "reason": "candidate-reference",
+              "origin": "public-check",
+              "checkedAt": "2026-12-29T21:25:37.731Z"
+            }
+          ],
+          "omittedReferences": 0,
+          "recordedArticle": true
+        }
+      ],
+      "action": "reuse-today-public-evidence-first"
+    },
+    {
+      "sourceUrl": "https://siblisresearch.com/data/nasdaq-100-pe-ratio/",
+      "targets": [
+        {
+          "id": "nasdaq100_forward_pe",
+          "definition": "동일 NTM 산식·판본",
+          "reason": "공개 표시 및 저장 API 이력의 산식/기준일 트래커 원본 미대조",
+          "referenceAsOf": "2026-11-30",
+          "kind": "보고/추정",
+          "method": "별도 확보/점검한 공개 기사 참고",
+          "access": "개인 참고 · 정의 미대조",
+          "publicToday": true,
+          "archiveToday": false,
+          "paid": false,
+          "reviewedReferences": [
+            {
+              "asOf": "2026-11-30",
+              "kind": "보고/추정",
+              "outcome": "public-reference",
+              "reason": "candidate-reference",
+              "origin": "public-check",
+              "checkedAt": "2026-12-29T21:17:51.847Z"
+            }
+          ],
+          "omittedReferences": 0,
+          "recordedArticle": true
+        }
+      ],
+      "action": "reuse-today-public-evidence-first"
+    },
+    {
+      "sourceUrl": "https://www.boycewealth.com/thought-leadership/the-nasdaq-100-s-p-e-fell-to-17-3x-charts-and-chat-nov-29-2026",
+      "targets": [
+        {
+          "id": "nasdaq100_forward_pe",
+          "definition": "동일 NTM 산식·판본",
+          "reason": "공개 표시 및 저장 API 이력의 산식/기준일 트래커 원본 미대조",
+          "referenceAsOf": null,
+          "kind": "보고/추정",
+          "method": "별도 확보/점검한 공개 기사 참고",
+          "access": "개인 참고 · 정의 미대조",
+          "publicToday": true,
+          "archiveToday": false,
+          "paid": false,
+          "reviewedReferences": [
+            {
+              "asOf": "2026-10-06",
+              "kind": "보고/추정",
+              "outcome": "public-reference",
+              "reason": "candidate-reference",
+              "origin": "public-check",
+              "checkedAt": "2026-12-29T21:17:51.847Z"
+            },
+            {
+              "asOf": "2026-11",
+              "kind": "보고/추정",
+              "outcome": "public-reference",
+              "reason": "candidate-reference",
+              "origin": "public-check",
+              "checkedAt": "2026-12-29T21:17:51.847Z"
+            }
+          ],
+          "omittedReferences": 0,
+          "recordedArticle": true
+        },
+        {
+          "id": "sp500_forward_pe",
+          "definition": "동일 NTM 상세 장기 원표 및 제품형 데이터",
+          "reason": "공개 표시 및 FSR 대안은 사용 가능, 상세 원표·제품용 데이터 별도 조건",
+          "referenceAsOf": "2026-11",
+          "kind": "보고/추정",
+          "method": "별도 확보/점검한 공개 기사 참고",
+          "access": "개인 참고 · 정의 미대조",
+          "publicToday": true,
+          "archiveToday": false,
+          "paid": false,
+          "reviewedReferences": [
+            {
+              "asOf": "2026-11",
+              "kind": "보고/추정",
+              "outcome": "public-reference",
+              "reason": "candidate-reference",
+              "origin": "public-check",
+              "checkedAt": "2026-12-29T21:17:51.847Z"
+            }
+          ],
+          "omittedReferences": 0,
+          "recordedArticle": true
+        }
+      ],
+      "action": "reuse-today-public-evidence-first"
+    },
+    {
+      "sourceUrl": "https://www.nasdaq.com/articles/global-indexes/beyond-the-headlines-of-20-percent-drawdown",
+      "targets": [
+        {
+          "id": "nasdaq100_forward_pe",
+          "definition": "동일 NTM 산식·판본",
+          "reason": "공개 표시 및 저장 API 이력의 산식/기준일 트래커 원본 미대조",
+          "referenceAsOf": "2026-11-20",
+          "kind": "보고/추정",
+          "method": "별도 확보/점검한 공개 기사 참고",
+          "access": "개인 참고 · 정의 미대조",
+          "publicToday": true,
+          "archiveToday": false,
+          "paid": false,
+          "reviewedReferences": [
+            {
+              "asOf": "2026-11-20",
+              "kind": "보고/추정",
+              "outcome": "public-reference",
+              "reason": "candidate-reference",
+              "origin": "public-check",
+              "checkedAt": "2026-12-29T21:17:51.847Z"
+            }
+          ],
+          "omittedReferences": 0,
+          "recordedArticle": true
+        }
+      ],
+      "action": "reuse-today-public-evidence-first"
+    },
+    {
+      "sourceUrl": "https://biz.chosun.com/en/en-it/2026/12/01/VIDL5QWOSRBLJI2ZURELB5DEDU/",
+      "targets": [
+        {
+          "id": "dram_price",
+          "definition": "동일 DRAM 규격 및 현물/계약 단위",
+          "reason": "제품별 공개 현물 호가 및 PPI 대안은 동일 트래커 원행 아님",
+          "referenceAsOf": "2026-11-30",
+          "kind": "보고",
+          "method": "별도 확보/점검한 공개 기사 참고",
+          "access": "개인 참고 · 정의 미대조",
+          "publicToday": true,
+          "archiveToday": false,
+          "paid": false,
+          "reviewedReferences": [
+            {
+              "asOf": "2026-11-30",
+              "kind": "보고",
+              "outcome": "public-reference",
+              "reason": "candidate-reference",
+              "origin": "public-check",
+              "checkedAt": "2026-12-29T21:09:53.582Z"
+            }
+          ],
+          "omittedReferences": 0,
+          "recordedArticle": true
+        },
+        {
+          "id": "nand_price",
+          "definition": "동일 NAND 규격 및 현물/계약 단위",
+          "reason": "제품별 공개 현물 호가 및 PPI 대안은 동일 트래커 원행 아님",
+          "referenceAsOf": "2026-11-30",
+          "kind": "보고",
+          "method": "별도 확보/점검한 공개 기사 참고",
+          "access": "개인 참고 · 정의 미대조",
+          "publicToday": true,
+          "archiveToday": false,
+          "paid": false,
+          "reviewedReferences": [
+            {
+              "asOf": "2026-11-30",
+              "kind": "보고",
+              "outcome": "public-reference",
+              "reason": "candidate-reference",
+              "origin": "public-check",
+              "checkedAt": "2026-12-29T21:09:53.582Z"
+            }
+          ],
+          "omittedReferences": 0,
+          "recordedArticle": true
+        }
+      ],
+      "action": "reuse-today-public-evidence-first"
+    },
+    {
+      "sourceUrl": "https://iandeeptech.com/en/memory-inventory-price-indicators/",
+      "targets": [
+        {
+          "id": "inventory",
+          "definition": "서버 DRAM/eSSD 공급사별 정량 재고",
+          "reason": "TrendForce 12/16 상세 DRAM 표 기존 조회 결제 요구; 공개 정성/회사 회계 재고/리드타임은 별도. eSSD 동일 재고량 공개 미확인",
+          "referenceAsOf": null,
+          "kind": "보고",
+          "method": "별도 확보/점검한 공개 기사 참고",
+          "access": "개인 참고 · 정의 미대조",
+          "publicToday": true,
+          "archiveToday": false,
+          "paid": false,
+          "reviewedReferences": [
+            {
+              "asOf": null,
+              "kind": "보고",
+              "outcome": "different-definition",
+              "reason": "wrong-period",
+              "origin": "public-check",
+              "checkedAt": "2026-12-29T21:09:53.582Z"
+            }
+          ],
+          "omittedReferences": 0,
+          "recordedArticle": true
+        }
+      ],
+      "action": "reuse-today-public-evidence-first"
+    },
+    {
+      "sourceUrl": "https://docs.vanda-analytics.com/snowflake/us-equities-daily",
+      "targets": [
+        {
+          "id": "retail_buying",
+          "definition": "동일 개인 현물 순매수 추정",
+          "reason": "공개 주간/기간 보도 및 분기 Z.1과 동일 일별 모집단 불일치",
+          "referenceAsOf": null,
+          "kind": "추정",
+          "method": "별도 확보/점검한 공개 기사 참고",
+          "access": "개인 참고 · 정의 미대조",
+          "publicToday": true,
+          "archiveToday": false,
+          "paid": false,
+          "reviewedReferences": [
+            {
+              "asOf": null,
+              "kind": "추정",
+              "outcome": "no-public-value",
+              "reason": "summary-only",
+              "origin": "public-check",
+              "checkedAt": "2026-12-29T21:00:53.914Z"
+            }
+          ],
+          "omittedReferences": 0,
+          "recordedArticle": true
+        }
+      ],
+      "action": "reuse-today-public-evidence-first"
+    },
+    {
+      "sourceUrl": "https://www.nasdaq.com/articles/global-indexes/biweekly-investment-insights/a-look-back-and-a-look-ahead",
+      "targets": [
+        {
+          "id": "nasdaq100_forward_pe",
+          "definition": "동일 NTM 산식·판본",
+          "reason": "공개 표시 및 저장 API 이력의 산식/기준일 트래커 원본 미대조",
+          "referenceAsOf": null,
+          "kind": "보고/추정",
+          "method": "별도 확보/점검한 공개 기사 참고",
+          "access": "개인 참고 · 정의 미대조",
+          "publicToday": true,
+          "archiveToday": false,
+          "paid": false,
+          "reviewedReferences": [
+            {
+              "asOf": null,
+              "kind": "보고/추정",
+              "outcome": "public-reference",
+              "reason": "candidate-reference",
+              "origin": "public-check",
+              "checkedAt": "2026-12-29T20:45:24.416Z"
+            }
+          ],
+          "omittedReferences": 0,
+          "recordedArticle": true
+        },
+        {
+          "id": "sp500_forward_pe",
+          "definition": "동일 NTM 상세 장기 원표 및 제품형 데이터",
+          "reason": "공개 표시 및 FSR 대안은 사용 가능, 상세 원표·제품용 데이터 별도 조건",
+          "referenceAsOf": null,
+          "kind": "보고/추정",
+          "method": "별도 확보/점검한 공개 기사 참고",
+          "access": "개인 참고 · 정의 미대조",
+          "publicToday": true,
+          "archiveToday": false,
+          "paid": false,
+          "reviewedReferences": [
+            {
+              "asOf": null,
+              "kind": "보고/추정",
+              "outcome": "public-reference",
+              "reason": "candidate-reference",
+              "origin": "public-check",
+              "checkedAt": "2026-12-29T20:45:24.416Z"
+            }
+          ],
+          "omittedReferences": 0,
+          "recordedArticle": true
+        }
+      ],
+      "action": "reuse-today-public-evidence-first"
+    },
+    {
+      "sourceUrl": "https://www.xtb.com/en/market-analysis/chart-of-the-day-what-s-next-for-us100-nasdaq-100-down-18-valuations-near-2018-lows-16-12-2026",
+      "targets": [
+        {
+          "id": "nasdaq100_forward_pe",
+          "definition": "동일 NTM 산식·판본",
+          "reason": "공개 표시 및 저장 API 이력의 산식/기준일 트래커 원본 미대조",
+          "referenceAsOf": null,
+          "kind": "보고/추정",
+          "method": "별도 확보/점검한 공개 기사 참고",
+          "access": "개인 참고 · 정의 미대조",
+          "publicToday": true,
+          "archiveToday": false,
+          "paid": false,
+          "reviewedReferences": [
+            {
+              "asOf": null,
+              "kind": "보고/추정",
+              "outcome": "public-reference",
+              "reason": "candidate-reference",
+              "origin": "public-check",
+              "checkedAt": "2026-12-29T20:15:27.441Z"
+            }
+          ],
+          "omittedReferences": 0,
+          "recordedArticle": true
+        }
+      ],
+      "action": "reuse-today-public-evidence-first"
+    },
+    {
+      "sourceUrl": "https://chipdispatch.com/articles/chip-stocks-face-export-bill-pressure-as-sox-valuation-falls-below-12x",
+      "targets": [
+        {
+          "id": "sox_forward_pe",
+          "definition": "동일 SOX NTM 상세 장기 원표 및 제품형 데이터",
+          "reason": "공개 표시값 및 중앙값/추정판과 지수 원표 정의 다름; 별도 원표 조건",
+          "referenceAsOf": null,
+          "kind": "보고/추정",
+          "method": "별도 확보/점검한 공개 기사 참고",
+          "access": "개인 참고 · 정의 미대조",
+          "publicToday": true,
+          "archiveToday": false,
+          "paid": false,
+          "reviewedReferences": [
+            {
+              "asOf": "2026-06",
+              "kind": "보고/추정",
+              "outcome": "public-reference",
+              "reason": "candidate-reference",
+              "origin": "public-check",
+              "checkedAt": "2026-12-29T20:07:42.997Z"
+            },
+            {
+              "asOf": "2026-12-04",
+              "kind": "보고/추정",
+              "outcome": "public-reference",
+              "reason": "candidate-reference",
+              "origin": "public-check",
+              "checkedAt": "2026-12-29T20:07:42.997Z"
+            }
+          ],
+          "omittedReferences": 0,
+          "recordedArticle": true
+        }
+      ],
+      "action": "reuse-today-public-evidence-first"
+    },
+    {
+      "sourceUrl": "https://www.gdm.or.jp/pressrelease/2026/1214/664822",
+      "targets": [
+        {
+          "id": "dram_price",
+          "definition": "동일 DRAM 규격 및 현물/계약 단위",
+          "reason": "제품별 공개 현물 호가 및 PPI 대안은 동일 트래커 원행 아님",
+          "referenceAsOf": null,
+          "kind": "보고",
+          "method": "별도 확보/점검한 공개 기사 참고",
+          "access": "개인 참고 · 정의 미대조",
+          "publicToday": true,
+          "archiveToday": false,
+          "paid": false,
+          "reviewedReferences": [
+            {
+              "asOf": "2026-12-02",
+              "kind": "보고",
+              "outcome": "public-reference",
+              "reason": "candidate-reference",
+              "origin": "public-check",
+              "checkedAt": "2026-12-29T19:35:17.229Z"
+            },
+            {
+              "asOf": "2026-12-08",
+              "kind": "보고",
+              "outcome": "public-reference",
+              "reason": "candidate-reference",
+              "origin": "public-check",
+              "checkedAt": "2026-12-29T19:35:17.229Z"
+            },
+            {
+              "asOf": "2026-12-14",
+              "kind": "보고",
+              "outcome": "public-reference",
+              "reason": "candidate-reference",
+              "origin": "public-check",
+              "checkedAt": "2026-12-29T19:35:17.229Z"
+            }
+          ],
+          "omittedReferences": 0,
+          "recordedArticle": true
+        }
+      ],
+      "action": "reuse-today-public-evidence-first"
+    },
+    {
+      "sourceUrl": "https://uk.investing.com/news/stock-market-news/hedge-funds-cut-us-market-exposure-while-buying-single-stocks-93CH-5052393",
+      "targets": [
+        {
+          "id": "institutional_buying",
+          "definition": "동일 기관 현물 순매수 추정",
+          "reason": "글로벌 리밸런싱 전망·펀드 유입·CFTC 파생 포지션 별도",
+          "referenceAsOf": "2026-12-24",
+          "kind": "보고",
+          "method": "별도 확보/점검한 공개 기사 참고",
+          "access": "개인 참고 · 정의 미대조",
+          "publicToday": true,
+          "archiveToday": false,
+          "paid": false,
+          "reviewedReferences": [
+            {
+              "asOf": "2026-12-24",
+              "kind": "보고",
+              "outcome": "different-definition",
+              "reason": "wrong-metric",
+              "origin": "public-check",
+              "checkedAt": "2026-12-29T19:24:36.279Z"
+            }
+          ],
+          "omittedReferences": 0,
+          "recordedArticle": true
+        }
+      ],
+      "action": "reuse-today-public-evidence-first"
+    },
+    {
+      "sourceUrl": "https://www.spglobal.com/spdji/en/index-family/fixed-income/tradables/cdx-north-america/",
+      "targets": [
+        {
+          "id": "cdx_hy",
+          "definition": "HY47V2 북미 5Y 동일 시각 원호가",
+          "reason": "가격 pt와 등가 스프레드 bp 분리. 무료 원호가 미확인; 유료 필수 여부 불확정",
+          "referenceAsOf": null,
+          "kind": "보고",
+          "method": "별도 확보/점검한 공개 기사 참고",
+          "access": "개인 참고 · 정의 미대조",
+          "publicToday": true,
+          "archiveToday": false,
+          "paid": false,
+          "reviewedReferences": [
+            {
+              "asOf": null,
+              "kind": "보고",
+              "outcome": "different-definition",
+              "reason": "wrong-metric",
+              "origin": "public-check",
+              "checkedAt": "2026-12-29T18:43:41.868Z"
+            }
+          ],
+          "omittedReferences": 0,
+          "recordedArticle": true
+        },
+        {
+          "id": "cdx_ig",
+          "definition": "IG47V1 북미 5Y 동일 시각 원호가",
+          "reason": "공개 DTCC 중앙값/청산가격과 딜러 원호가 다름. 무료 원호가 미확인; 유료 필수 여부 불확정",
+          "referenceAsOf": null,
+          "kind": "보고",
+          "method": "별도 확보/점검한 공개 기사 참고",
+          "access": "개인 참고 · 정의 미대조",
+          "publicToday": true,
+          "archiveToday": false,
+          "paid": false,
+          "reviewedReferences": [
+            {
+              "asOf": null,
+              "kind": "보고",
+              "outcome": "different-definition",
+              "reason": "wrong-metric",
+              "origin": "public-check",
+              "checkedAt": "2026-12-29T18:43:41.868Z"
+            }
+          ],
+          "omittedReferences": 0,
+          "recordedArticle": true
+        }
+      ],
+      "action": "reuse-today-public-evidence-first"
+    },
+    {
+      "sourceUrl": "https://www.xtb.com/en/market-analysis/it-s-happened-analysts-have-just-cut-their-earnings-forecasts-for-the-nasdaq-100-for-the-first-time-in-months",
+      "targets": [
+        {
+          "id": "nasdaq100_forward_pe",
+          "definition": "동일 NTM 산식·판본",
+          "reason": "공개 표시 및 저장 API 이력의 산식/기준일 트래커 원본 미대조",
+          "referenceAsOf": null,
+          "kind": "보고/추정",
+          "method": "별도 확보/점검한 공개 기사 참고",
+          "access": "개인 참고 · 정의 미대조",
+          "publicToday": true,
+          "archiveToday": false,
+          "paid": false,
+          "reviewedReferences": [
+            {
+              "asOf": null,
+              "kind": "보고/추정",
+              "outcome": "public-reference",
+              "reason": "candidate-reference",
+              "origin": "public-check",
+              "checkedAt": "2026-12-29T18:43:41.868Z"
+            },
+            {
+              "asOf": "2026-12-15",
+              "kind": "보고/추정",
+              "outcome": "public-reference",
+              "reason": "candidate-reference",
+              "origin": "public-check",
+              "checkedAt": "2026-12-29T18:43:41.868Z"
+            },
+            {
+              "asOf": "2026-12-21",
+              "kind": "보고/추정",
+              "outcome": "public-reference",
+              "reason": "candidate-reference",
+              "origin": "public-check",
+              "checkedAt": "2026-12-29T18:43:41.868Z"
+            }
+          ],
+          "omittedReferences": 0,
+          "recordedArticle": true
+        },
+        {
+          "id": "nasdaq100_growth_margin",
+          "definition": "Nasdaq-100 CY2027 순이익률 전망",
+          "reason": "같은 지수/기간/순이익·매출 정의의 공개 전망 미확인. EPS/TTM 대체 불가",
+          "referenceAsOf": null,
+          "kind": "전망",
+          "method": "별도 확보/점검한 공개 기사 참고",
+          "access": "개인 참고 · 정의 미대조",
+          "publicToday": true,
+          "archiveToday": false,
+          "paid": false,
+          "reviewedReferences": [
+            {
+              "asOf": null,
+              "kind": "전망",
+              "outcome": "different-definition",
+              "reason": "wrong-metric",
+              "origin": "public-check",
+              "checkedAt": "2026-12-29T18:43:41.868Z"
+            }
+          ],
+          "omittedReferences": 0,
+          "recordedArticle": true
+        }
+      ],
+      "action": "reuse-today-public-evidence-first"
+    },
+    {
+      "sourceUrl": "https://market.vlsi.kr/reports/hbm-intelligence-memo-2026-12/",
+      "targets": [
+        {
+          "id": "hbm_price",
+          "definition": "동일 HBM 규격·계약일·단위 실제 계약가격",
+          "reason": "모델/혼합 ASP·LTA 보도와 실제 계약가 별도. 공개 연속 원장 미확인",
+          "referenceAsOf": null,
+          "kind": "보고",
+          "method": "별도 확보/점검한 공개 기사 참고",
+          "access": "개인 참고 · 정의 미대조",
+          "publicToday": true,
+          "archiveToday": false,
+          "paid": false,
+          "reviewedReferences": [
+            {
+              "asOf": null,
+              "kind": "보고",
+              "outcome": "access-failed",
+              "reason": "source-error",
+              "origin": "public-check",
+              "checkedAt": "2026-12-29T18:37:05.144Z"
+            }
+          ],
+          "omittedReferences": 0,
+          "recordedArticle": true
+        }
+      ],
+      "action": "reuse-today-public-evidence-first"
+    },
+    {
+      "sourceUrl": "https://www.getstockcheck.com/en/index/SOX.GI/",
+      "targets": [
+        {
+          "id": "sox_forward_pe",
+          "definition": "동일 SOX NTM 상세 장기 원표 및 제품형 데이터",
+          "reason": "공개 표시값 및 중앙값/추정판과 지수 원표 정의 다름; 별도 원표 조건",
+          "referenceAsOf": null,
+          "kind": "보고",
+          "method": "별도 확보/점검한 공개 기사 참고",
+          "access": "개인 참고 · 정의 미대조",
+          "publicToday": true,
+          "archiveToday": false,
+          "paid": false,
+          "reviewedReferences": [
+            {
+              "asOf": null,
+              "kind": "보고",
+              "outcome": "no-public-value",
+              "reason": "same-series-missing",
+              "origin": "public-check",
+              "checkedAt": "2026-12-29T18:37:05.144Z"
+            }
+          ],
+          "omittedReferences": 0,
+          "recordedArticle": true
+        }
+      ],
+      "action": "reuse-today-public-evidence-first"
+    },
+    {
+      "sourceUrl": "https://fool.com/earnings/call-transcripts/2026/12/18/micron-mu-q1-2027-earnings-call-transcript",
+      "targets": [
+        {
+          "id": "inventory",
+          "definition": "서버 DRAM/eSSD 공급사별 정량 재고",
+          "reason": "TrendForce 12/16 상세 DRAM 표 기존 조회 결제 요구; 공개 정성/회사 회계 재고/리드타임은 별도. eSSD 동일 재고량 공개 미확인",
+          "referenceAsOf": "2026-12-03",
+          "kind": "보고",
+          "method": "별도 확보/점검한 공개 기사 참고",
+          "access": "개인 참고 · 정의 미대조",
+          "publicToday": false,
+          "archiveToday": true,
+          "paid": false,
+          "reviewedReferences": [
+            {
+              "asOf": "2026-12-03",
+              "kind": "보고",
+              "outcome": "different-definition",
+              "reason": "wrong-metric",
+              "origin": "archive-review",
+              "checkedAt": "2026-12-29T18:28:16.226Z"
+            }
+          ],
+          "omittedReferences": 0,
+          "recordedArticle": true
+        }
+      ],
+      "action": "review-existing-before-new-check"
+    },
+    {
+      "sourceUrl": "https://longbridge.com/en/news/308283438",
+      "targets": [
+        {
+          "id": "nasdaq100_growth_margin",
+          "definition": "Nasdaq-100 CY2027 순이익률 전망",
+          "reason": "같은 지수/기간/순이익·매출 정의의 공개 전망 미확인. EPS/TTM 대체 불가",
+          "referenceAsOf": null,
+          "kind": "전망 추정",
+          "method": "별도 확보/점검한 공개 기사 참고",
+          "access": "개인 참고 · 정의 미대조",
+          "publicToday": false,
+          "archiveToday": true,
+          "paid": false,
+          "reviewedReferences": [
+            {
+              "asOf": null,
+              "kind": "전망 추정",
+              "outcome": "different-definition",
+              "reason": "wrong-metric",
+              "origin": "archive-review",
+              "checkedAt": "2026-12-29T18:28:16.226Z"
+            }
+          ],
+          "omittedReferences": 0,
+          "recordedArticle": true
+        }
+      ],
+      "action": "review-existing-before-new-check"
+    },
+    {
+      "sourceUrl": "https://money.udn.com/money/story/5607/9953589",
+      "targets": [
+        {
+          "id": "inventory",
+          "definition": "서버 DRAM/eSSD 공급사별 정량 재고",
+          "reason": "TrendForce 12/16 상세 DRAM 표 기존 조회 결제 요구; 공개 정성/회사 회계 재고/리드타임은 별도. eSSD 동일 재고량 공개 미확인",
+          "referenceAsOf": null,
+          "kind": "추정",
+          "method": "별도 확보/점검한 공개 기사 참고",
+          "access": "개인 참고 · 정의 미대조",
+          "publicToday": false,
+          "archiveToday": true,
+          "paid": false,
+          "reviewedReferences": [
+            {
+              "asOf": null,
+              "kind": "추정",
+              "outcome": "different-definition",
+              "reason": "wrong-metric",
+              "origin": "archive-review",
+              "checkedAt": "2026-12-29T18:28:16.226Z"
+            }
+          ],
+          "omittedReferences": 0,
+          "recordedArticle": true
+        }
+      ],
+      "action": "review-existing-before-new-check"
+    },
+    {
+      "sourceUrl": "https://procurement-spectrum.com/reports/2026_Memory_Crunch_Report.pdf",
+      "targets": [
+        {
+          "id": "inventory",
+          "definition": "서버 DRAM/eSSD 공급사별 정량 재고",
+          "reason": "TrendForce 12/16 상세 DRAM 표 기존 조회 결제 요구; 공개 정성/회사 회계 재고/리드타임은 별도. eSSD 동일 재고량 공개 미확인",
+          "referenceAsOf": "2026-04",
+          "kind": "보고",
+          "method": "별도 확보/점검한 공개 기사 참고",
+          "access": "개인 참고 · 정의 미대조",
+          "publicToday": false,
+          "archiveToday": true,
+          "paid": false,
+          "reviewedReferences": [
+            {
+              "asOf": "2026-04",
+              "kind": "보고",
+              "outcome": "different-definition",
+              "reason": "wrong-metric",
+              "origin": "archive-review",
+              "checkedAt": "2026-12-29T18:28:16.226Z"
+            }
+          ],
+          "omittedReferences": 0,
+          "recordedArticle": true
+        }
+      ],
+      "action": "review-existing-before-new-check"
+    },
+    {
+      "sourceUrl": "https://slicast.com/zh/article/gh91bx",
+      "targets": [
+        {
+          "id": "inventory",
+          "definition": "서버 DRAM/eSSD 공급사별 정량 재고",
+          "reason": "TrendForce 12/16 상세 DRAM 표 기존 조회 결제 요구; 공개 정성/회사 회계 재고/리드타임은 별도. eSSD 동일 재고량 공개 미확인",
+          "referenceAsOf": null,
+          "kind": "보고/추정",
+          "method": "별도 확보/점검한 공개 기사 참고",
+          "access": "개인 참고 · 정의 미대조",
+          "publicToday": false,
+          "archiveToday": true,
+          "paid": false,
+          "reviewedReferences": [
+            {
+              "asOf": null,
+              "kind": "보고/추정",
+              "outcome": "existing-reference",
+              "reason": "prior-edition",
+              "origin": "archive-review",
+              "checkedAt": "2026-12-29T18:28:16.226Z"
+            }
+          ],
+          "omittedReferences": 0,
+          "recordedArticle": true
+        }
+      ],
+      "action": "review-existing-before-new-check"
+    },
+    {
+      "sourceUrl": "https://sterlingcapital.com/cdn/Weekly-Market-Recap-12-07-26.pdf#page=2",
+      "targets": [
+        {
+          "id": "nasdaq100_growth_margin",
+          "definition": "Nasdaq-100 CY2027 순이익률 전망",
+          "reason": "같은 지수/기간/순이익·매출 정의의 공개 전망 미확인. EPS/TTM 대체 불가",
+          "referenceAsOf": null,
+          "kind": "전망 추정",
+          "method": "별도 확보/점검한 공개 기사 참고",
+          "access": "개인 참고 · 정의 미대조",
+          "publicToday": false,
+          "archiveToday": true,
+          "paid": false,
+          "reviewedReferences": [
+            {
+              "asOf": null,
+              "kind": "전망 추정",
+              "outcome": "different-definition",
+              "reason": "wrong-metric",
+              "origin": "archive-review",
+              "checkedAt": "2026-12-29T18:28:16.226Z"
+            }
+          ],
+          "omittedReferences": 0,
+          "recordedArticle": true
+        }
+      ],
+      "action": "review-existing-before-new-check"
+    },
+    {
+      "sourceUrl": "https://www.nasdaq.com/docs/global-indexes/biweekly-investment-insights/earnings-show-me-moment#page=1",
+      "targets": [
+        {
+          "id": "nasdaq100_growth_margin",
+          "definition": "Nasdaq-100 CY2027 순이익률 전망",
+          "reason": "같은 지수/기간/순이익·매출 정의의 공개 전망 미확인. EPS/TTM 대체 불가",
+          "referenceAsOf": null,
+          "kind": "전망 추정",
+          "method": "별도 확보/점검한 공개 기사 참고",
+          "access": "개인 참고 · 정의 미대조",
+          "publicToday": false,
+          "archiveToday": true,
+          "paid": false,
+          "reviewedReferences": [
+            {
+              "asOf": null,
+              "kind": "전망 추정",
+              "outcome": "different-definition",
+              "reason": "wrong-metric",
+              "origin": "archive-review",
+              "checkedAt": "2026-12-29T18:28:16.226Z"
+            }
+          ],
+          "omittedReferences": 0,
+          "recordedArticle": true
+        }
+      ],
+      "action": "review-existing-before-new-check"
+    },
+    {
+      "sourceUrl": "https://www.vlsi.kr/en/trendforce-dram-essd-lead-time-export-controls-en/",
+      "targets": [
+        {
+          "id": "inventory",
+          "definition": "서버 DRAM/eSSD 공급사별 정량 재고",
+          "reason": "TrendForce 12/16 상세 DRAM 표 기존 조회 결제 요구; 공개 정성/회사 회계 재고/리드타임은 별도. eSSD 동일 재고량 공개 미확인",
+          "referenceAsOf": null,
+          "kind": "보고",
+          "method": "별도 확보/점검한 공개 기사 참고",
+          "access": "개인 참고 · 정의 미대조",
+          "publicToday": false,
+          "archiveToday": true,
+          "paid": false,
+          "reviewedReferences": [
+            {
+              "asOf": null,
+              "kind": "보고",
+              "outcome": "different-definition",
+              "reason": "wrong-metric",
+              "origin": "archive-review",
+              "checkedAt": "2026-12-29T18:28:16.226Z"
+            }
+          ],
+          "omittedReferences": 0,
+          "recordedArticle": true
+        }
+      ],
+      "action": "review-existing-before-new-check"
+    },
+    {
+      "sourceUrl": "https://www.ice.com/cds-settlement-prices/icc/index-instruments",
+      "targets": [
+        {
+          "id": "cdx_hy",
+          "definition": "HY47V2 북미 5Y 동일 시각 원호가",
+          "reason": "가격 pt와 등가 스프레드 bp 분리. 무료 원호가 미확인; 유료 필수 여부 불확정",
+          "referenceAsOf": null,
+          "kind": "보고",
+          "method": "별도 확보/점검한 공개 기사 참고",
+          "access": "개인 참고 · 정의 미대조",
+          "publicToday": true,
+          "archiveToday": false,
+          "paid": false,
+          "reviewedReferences": [
+            {
+              "asOf": null,
+              "kind": "보고",
+              "outcome": "different-definition",
+              "reason": "wrong-metric",
+              "origin": "public-check",
+              "checkedAt": "2026-12-29T18:19:20.427Z"
+            }
+          ],
+          "omittedReferences": 0,
+          "recordedArticle": true
+        },
+        {
+          "id": "cdx_ig",
+          "definition": "IG47V1 북미 5Y 동일 시각 원호가",
+          "reason": "공개 DTCC 중앙값/청산가격과 딜러 원호가 다름. 무료 원호가 미확인; 유료 필수 여부 불확정",
+          "referenceAsOf": null,
+          "kind": "보고",
+          "method": "별도 확보/점검한 공개 기사 참고",
+          "access": "개인 참고 · 정의 미대조",
+          "publicToday": true,
+          "archiveToday": false,
+          "paid": false,
+          "reviewedReferences": [
+            {
+              "asOf": null,
+              "kind": "보고",
+              "outcome": "different-definition",
+              "reason": "wrong-metric",
+              "origin": "public-check",
+              "checkedAt": "2026-12-29T18:19:20.427Z"
+            }
+          ],
+          "omittedReferences": 0,
+          "recordedArticle": true
+        }
+      ],
+      "action": "reuse-today-public-evidence-first"
+    },
+    {
+      "sourceUrl": "https://www.markets.com/ae/analysis/nasdaq-100-forecast-2027",
+      "targets": [
+        {
+          "id": "nasdaq100_growth_margin",
+          "definition": "Nasdaq-100 CY2027 순이익률 전망",
+          "reason": "같은 지수/기간/순이익·매출 정의의 공개 전망 미확인. EPS/TTM 대체 불가",
+          "referenceAsOf": null,
+          "kind": "전망",
+          "method": "별도 확보/점검한 공개 기사 참고",
+          "access": "개인 참고 · 정의 미대조",
+          "publicToday": true,
+          "archiveToday": false,
+          "paid": false,
+          "reviewedReferences": [
+            {
+              "asOf": null,
+              "kind": "전망",
+              "outcome": "no-public-value",
+              "reason": "summary-only",
+              "origin": "public-check",
+              "checkedAt": "2026-12-29T18:19:20.427Z"
+            }
+          ],
+          "omittedReferences": 0,
+          "recordedArticle": true
+        }
+      ],
+      "action": "reuse-today-public-evidence-first"
+    },
+    {
+      "sourceUrl": "https://en.sedaily.com/market/2026/07/12/hbm4-prices-to-double-next-year-as-samsung-sk-hynix-keep",
+      "targets": [
+        {
+          "id": "hbm_price",
+          "definition": "동일 HBM 규격·계약일·단위 실제 계약가격",
+          "reason": "모델/혼합 ASP·LTA 보도와 실제 계약가 별도. 공개 연속 원장 미확인",
+          "referenceAsOf": null,
+          "kind": "보고/추정",
+          "method": "별도 확보/점검한 공개 기사 참고",
+          "access": "개인 참고 · 정의 미대조",
+          "publicToday": false,
+          "archiveToday": true,
+          "paid": false,
+          "reviewedReferences": [
+            {
+              "asOf": null,
+              "kind": "보고/추정",
+              "outcome": "different-definition",
+              "reason": "wrong-unit",
+              "origin": "archive-review",
+              "checkedAt": "2026-12-29T18:03:14.137Z"
+            }
+          ],
+          "omittedReferences": 0,
+          "recordedArticle": true
+        }
+      ],
+      "action": "review-existing-before-new-check"
+    },
+    {
+      "sourceUrl": "https://news.nate.com/view/20260831n28333",
+      "targets": [
+        {
+          "id": "hbm_price",
+          "definition": "동일 HBM 규격·계약일·단위 실제 계약가격",
+          "reason": "모델/혼합 ASP·LTA 보도와 실제 계약가 별도. 공개 연속 원장 미확인",
+          "referenceAsOf": null,
+          "kind": "보고/추정",
+          "method": "별도 확보/점검한 공개 기사 참고",
+          "access": "개인 참고 · 정의 미대조",
+          "publicToday": false,
+          "archiveToday": true,
+          "paid": false,
+          "reviewedReferences": [
+            {
+              "asOf": null,
+              "kind": "보고/추정",
+              "outcome": "different-definition",
+              "reason": "same-series-missing",
+              "origin": "archive-review",
+              "checkedAt": "2026-12-29T18:03:14.137Z"
+            }
+          ],
+          "omittedReferences": 0,
+          "recordedArticle": true
+        }
+      ],
+      "action": "review-existing-before-new-check"
+    },
+    {
+      "sourceUrl": "https://ng.investing.com/news/stock-market-news/citi-expects-memory-market-conditions-to-soften-in-1h27-93CH-2865685",
+      "targets": [
+        {
+          "id": "dram_price",
+          "definition": "동일 DRAM 규격 및 현물/계약 단위",
+          "reason": "제품별 공개 현물 호가 및 PPI 대안은 동일 트래커 원행 아님",
+          "referenceAsOf": null,
+          "kind": "전망 추정",
+          "method": "별도 확보/점검한 공개 기사 참고",
+          "access": "개인 참고 · 정의 미대조",
+          "publicToday": false,
+          "archiveToday": true,
+          "paid": false,
+          "reviewedReferences": [
+            {
+              "asOf": null,
+              "kind": "전망 추정",
+              "outcome": "different-definition",
+              "reason": "wrong-metric",
+              "origin": "archive-review",
+              "checkedAt": "2026-12-29T18:03:14.137Z"
+            }
+          ],
+          "omittedReferences": 0,
+          "recordedArticle": true
+        },
+        {
+          "id": "nand_price",
+          "definition": "동일 NAND 규격 및 현물/계약 단위",
+          "reason": "제품별 공개 현물 호가 및 PPI 대안은 동일 트래커 원행 아님",
+          "referenceAsOf": null,
+          "kind": "전망 추정",
+          "method": "별도 확보/점검한 공개 기사 참고",
+          "access": "개인 참고 · 정의 미대조",
+          "publicToday": false,
+          "archiveToday": true,
+          "paid": false,
+          "reviewedReferences": [
+            {
+              "asOf": null,
+              "kind": "전망 추정",
+              "outcome": "different-definition",
+              "reason": "wrong-metric",
+              "origin": "archive-review",
+              "checkedAt": "2026-12-29T18:03:14.137Z"
+            }
+          ],
+          "omittedReferences": 0,
+          "recordedArticle": true
+        }
+      ],
+      "action": "review-existing-before-new-check"
+    },
+    {
+      "sourceUrl": "https://view.asiae.co.kr/article/2025122909401938862",
+      "targets": [
+        {
+          "id": "hbm_price",
+          "definition": "동일 HBM 규격·계약일·단위 실제 계약가격",
+          "reason": "모델/혼합 ASP·LTA 보도와 실제 계약가 별도. 공개 연속 원장 미확인",
+          "referenceAsOf": null,
+          "kind": "보고/추정",
+          "method": "별도 확보/점검한 공개 기사 참고",
+          "access": "개인 참고 · 정의 미대조",
+          "publicToday": false,
+          "archiveToday": true,
+          "paid": false,
+          "reviewedReferences": [
+            {
+              "asOf": null,
+              "kind": "보고/추정",
+              "outcome": "different-definition",
+              "reason": "same-series-missing",
+              "origin": "archive-review",
+              "checkedAt": "2026-12-29T18:03:14.137Z"
+            }
+          ],
+          "omittedReferences": 0,
+          "recordedArticle": true
+        }
+      ],
+      "action": "review-existing-before-new-check"
+    },
+    {
+      "sourceUrl": "https://www.btcc.com/en-CA/news/deep-article/15983",
+      "targets": [
+        {
+          "id": "algo_buying",
+          "definition": "동일 Goldman Sachs CTA 모델 일별 추정 원표",
+          "reason": "공개 조건부 1주·1개월 전망은 실제 순매수 또는 같은 일별 추정 원표 아님",
+          "referenceAsOf": null,
+          "kind": "전망 추정",
+          "method": "별도 확보/점검한 공개 기사 참고",
+          "access": "개인 참고 · 정의 미대조",
+          "publicToday": false,
+          "archiveToday": true,
+          "paid": false,
+          "reviewedReferences": [
+            {
+              "asOf": null,
+              "kind": "전망 추정",
+              "outcome": "different-definition",
+              "reason": "wrong-period",
+              "origin": "archive-review",
+              "checkedAt": "2026-12-29T18:03:14.137Z"
+            }
+          ],
+          "omittedReferences": 0,
+          "recordedArticle": true
+        }
+      ],
+      "action": "review-existing-before-new-check"
+    },
+    {
+      "sourceUrl": "https://www.tickmill.com/blog/institutional-insights-goldman-sachs-sp500-flows-positioning-update-31126",
+      "targets": [
+        {
+          "id": "algo_buying",
+          "definition": "동일 Goldman Sachs CTA 모델 일별 추정 원표",
+          "reason": "공개 조건부 1주·1개월 전망은 실제 순매수 또는 같은 일별 추정 원표 아님",
+          "referenceAsOf": null,
+          "kind": "전망 추정",
+          "method": "별도 확보/점검한 공개 기사 참고",
+          "access": "개인 참고 · 정의 미대조",
+          "publicToday": false,
+          "archiveToday": true,
+          "paid": false,
+          "reviewedReferences": [
+            {
+              "asOf": null,
+              "kind": "전망 추정",
+              "outcome": "different-definition",
+              "reason": "wrong-period",
+              "origin": "archive-review",
+              "checkedAt": "2026-12-29T18:03:14.137Z"
+            },
+            {
+              "asOf": null,
+              "kind": "전망 추정",
+              "outcome": "existing-reference",
+              "reason": "prior-edition",
+              "origin": "archive-review",
+              "checkedAt": "2026-12-29T15:58:35.547Z"
+            }
+          ],
+          "omittedReferences": 0,
+          "recordedArticle": true
+        }
+      ],
+      "action": "review-existing-before-new-check"
+    },
+    {
+      "sourceUrl": "https://www.trendforce.com/presscenter/news/20260105-12860.html",
+      "targets": [
+        {
+          "id": "dram_price",
+          "definition": "동일 DRAM 규격 및 현물/계약 단위",
+          "reason": "제품별 공개 현물 호가 및 PPI 대안은 동일 트래커 원행 아님",
+          "referenceAsOf": null,
+          "kind": "전망 추정",
+          "method": "별도 확보/점검한 공개 기사 참고",
+          "access": "개인 참고 · 정의 미대조",
+          "publicToday": false,
+          "archiveToday": true,
+          "paid": false,
+          "reviewedReferences": [
+            {
+              "asOf": null,
+              "kind": "전망 추정",
+              "outcome": "different-definition",
+              "reason": "wrong-metric",
+              "origin": "archive-review",
+              "checkedAt": "2026-12-29T18:03:14.137Z"
+            }
+          ],
+          "omittedReferences": 0,
+          "recordedArticle": true
+        },
+        {
+          "id": "nand_price",
+          "definition": "동일 NAND 규격 및 현물/계약 단위",
+          "reason": "제품별 공개 현물 호가 및 PPI 대안은 동일 트래커 원행 아님",
+          "referenceAsOf": null,
+          "kind": "전망 추정",
+          "method": "별도 확보/점검한 공개 기사 참고",
+          "access": "개인 참고 · 정의 미대조",
+          "publicToday": false,
+          "archiveToday": true,
+          "paid": false,
+          "reviewedReferences": [
+            {
+              "asOf": null,
+              "kind": "전망 추정",
+              "outcome": "different-definition",
+              "reason": "wrong-metric",
+              "origin": "archive-review",
+              "checkedAt": "2026-12-29T18:03:14.137Z"
+            }
+          ],
+          "omittedReferences": 0,
+          "recordedArticle": true
+        }
+      ],
+      "action": "review-existing-before-new-check"
+    },
+    {
+      "sourceUrl": "https://www.trendforce.com/presscenter/news/20260202-12911.html",
+      "targets": [
+        {
+          "id": "dram_price",
+          "definition": "동일 DRAM 규격 및 현물/계약 단위",
+          "reason": "제품별 공개 현물 호가 및 PPI 대안은 동일 트래커 원행 아님",
+          "referenceAsOf": null,
+          "kind": "전망 추정",
+          "method": "별도 확보/점검한 공개 기사 참고",
+          "access": "개인 참고 · 정의 미대조",
+          "publicToday": false,
+          "archiveToday": true,
+          "paid": false,
+          "reviewedReferences": [
+            {
+              "asOf": null,
+              "kind": "전망 추정",
+              "outcome": "different-definition",
+              "reason": "wrong-metric",
+              "origin": "archive-review",
+              "checkedAt": "2026-12-29T18:03:14.137Z"
+            }
+          ],
+          "omittedReferences": 0,
+          "recordedArticle": true
+        },
+        {
+          "id": "nand_price",
+          "definition": "동일 NAND 규격 및 현물/계약 단위",
+          "reason": "제품별 공개 현물 호가 및 PPI 대안은 동일 트래커 원행 아님",
+          "referenceAsOf": null,
+          "kind": "전망 추정",
+          "method": "별도 확보/점검한 공개 기사 참고",
+          "access": "개인 참고 · 정의 미대조",
+          "publicToday": false,
+          "archiveToday": true,
+          "paid": false,
+          "reviewedReferences": [
+            {
+              "asOf": null,
+              "kind": "전망 추정",
+              "outcome": "different-definition",
+              "reason": "wrong-metric",
+              "origin": "archive-review",
+              "checkedAt": "2026-12-29T18:03:14.137Z"
+            }
+          ],
+          "omittedReferences": 0,
+          "recordedArticle": true
+        }
+      ],
+      "action": "review-existing-before-new-check"
+    },
+    {
+      "sourceUrl": "https://www.trendforce.com/presscenter/news/20260331-12995.html",
+      "targets": [
+        {
+          "id": "nand_price",
+          "definition": "동일 NAND 규격 및 현물/계약 단위",
+          "reason": "제품별 공개 현물 호가 및 PPI 대안은 동일 트래커 원행 아님",
+          "referenceAsOf": null,
+          "kind": "추정",
+          "method": "별도 확보/점검한 공개 기사 참고",
+          "access": "개인 참고 · 정의 미대조",
+          "publicToday": false,
+          "archiveToday": true,
+          "paid": false,
+          "reviewedReferences": [
+            {
+              "asOf": null,
+              "kind": "추정",
+              "outcome": "different-definition",
+              "reason": "wrong-metric",
+              "origin": "archive-review",
+              "checkedAt": "2026-12-29T18:03:14.137Z"
+            }
+          ],
+          "omittedReferences": 0,
+          "recordedArticle": true
+        }
+      ],
+      "action": "review-existing-before-new-check"
+    },
+    {
+      "sourceUrl": "https://www.trendforce.com/presscenter/news/20260601-13070.html",
+      "targets": [
+        {
+          "id": "dram_price",
+          "definition": "동일 DRAM 규격 및 현물/계약 단위",
+          "reason": "제품별 공개 현물 호가 및 PPI 대안은 동일 트래커 원행 아님",
+          "referenceAsOf": null,
+          "kind": "보고",
+          "method": "별도 확보/점검한 공개 기사 참고",
+          "access": "개인 참고 · 정의 미대조",
+          "publicToday": false,
+          "archiveToday": true,
+          "paid": false,
+          "reviewedReferences": [
+            {
+              "asOf": null,
+              "kind": "보고",
+              "outcome": "different-definition",
+              "reason": "wrong-metric",
+              "origin": "archive-review",
+              "checkedAt": "2026-12-29T18:03:14.137Z"
+            }
+          ],
+          "omittedReferences": 0,
+          "recordedArticle": true
+        }
+      ],
+      "action": "review-existing-before-new-check"
+    },
+    {
+      "sourceUrl": "https://www.trendforce.com/presscenter/news/20260703-13134.html",
+      "targets": [
+        {
+          "id": "dram_price",
+          "definition": "동일 DRAM 규격 및 현물/계약 단위",
+          "reason": "제품별 공개 현물 호가 및 PPI 대안은 동일 트래커 원행 아님",
+          "referenceAsOf": null,
+          "kind": "보고",
+          "method": "별도 확보/점검한 공개 기사 참고",
+          "access": "개인 참고 · 정의 미대조",
+          "publicToday": false,
+          "archiveToday": true,
+          "paid": false,
+          "reviewedReferences": [
+            {
+              "asOf": null,
+              "kind": "보고",
+              "outcome": "different-definition",
+              "reason": "wrong-metric",
+              "origin": "archive-review",
+              "checkedAt": "2026-12-29T18:03:14.137Z"
+            }
+          ],
+          "omittedReferences": 0,
+          "recordedArticle": true
+        }
+      ],
+      "action": "review-existing-before-new-check"
+    },
+    {
+      "sourceUrl": "https://www.trendforce.com/presscenter/news/20260825-13198.html",
+      "targets": [
+        {
+          "id": "dram_price",
+          "definition": "동일 DRAM 규격 및 현물/계약 단위",
+          "reason": "제품별 공개 현물 호가 및 PPI 대안은 동일 트래커 원행 아님",
+          "referenceAsOf": null,
+          "kind": null,
+          "method": "별도 확보/점검한 공개 기사 참고",
+          "access": "개인 참고 · 정의 미대조",
+          "publicToday": false,
+          "archiveToday": true,
+          "paid": false,
+          "reviewedReferences": [
+            {
+              "asOf": null,
+              "kind": "보고",
+              "outcome": "different-definition",
+              "reason": "wrong-metric",
+              "origin": "archive-review",
+              "checkedAt": "2026-12-29T18:03:14.137Z"
+            },
+            {
+              "asOf": null,
+              "kind": "추정",
+              "outcome": "different-definition",
+              "reason": "wrong-metric",
+              "origin": "archive-review",
+              "checkedAt": "2026-12-29T18:03:14.137Z"
+            },
+            {
+              "asOf": null,
+              "kind": "전망",
+              "outcome": "different-definition",
+              "reason": "wrong-metric",
+              "origin": "archive-review",
+              "checkedAt": "2026-12-29T18:03:14.137Z"
+            }
+          ],
+          "omittedReferences": 0,
+          "recordedArticle": true
+        }
+      ],
+      "action": "review-existing-before-new-check"
+    },
+    {
+      "sourceUrl": "https://www.trendforce.com/presscenter/news/20260930-13258.html",
+      "targets": [
+        {
+          "id": "dram_price",
+          "definition": "동일 DRAM 규격 및 현물/계약 단위",
+          "reason": "제품별 공개 현물 호가 및 PPI 대안은 동일 트래커 원행 아님",
+          "referenceAsOf": null,
+          "kind": "추정",
+          "method": "별도 확보/점검한 공개 기사 참고",
+          "access": "개인 참고 · 정의 미대조",
+          "publicToday": false,
+          "archiveToday": true,
+          "paid": false,
+          "reviewedReferences": [
+            {
+              "asOf": null,
+              "kind": "추정",
+              "outcome": "different-definition",
+              "reason": "wrong-metric",
+              "origin": "archive-review",
+              "checkedAt": "2026-12-29T18:03:14.137Z"
+            }
+          ],
+          "omittedReferences": 0,
+          "recordedArticle": true
+        }
+      ],
+      "action": "review-existing-before-new-check"
+    },
+    {
+      "sourceUrl": "https://corgiam.com/blog/chip-sell-off-lithography-ai-photonics",
+      "targets": [
+        {
+          "id": "sox_forward_pe",
+          "definition": "동일 SOX NTM 상세 장기 원표 및 제품형 데이터",
+          "reason": "공개 표시값 및 중앙값/추정판과 지수 원표 정의 다름; 별도 원표 조건",
+          "referenceAsOf": null,
+          "kind": "보고/추정",
+          "method": "별도 확보/점검한 공개 기사 참고",
+          "access": "개인 참고 · 정의 미대조",
+          "publicToday": false,
+          "archiveToday": true,
+          "paid": false,
+          "reviewedReferences": [
+            {
+              "asOf": "2025-04",
+              "kind": "보고/추정",
+              "outcome": "public-reference",
+              "reason": "candidate-reference",
+              "origin": "archive-review",
+              "checkedAt": "2026-12-29T17:56:44.227Z"
+            },
+            {
+              "asOf": "2026-06-22",
+              "kind": "보고/추정",
+              "outcome": "public-reference",
+              "reason": "candidate-reference",
+              "origin": "archive-review",
+              "checkedAt": "2026-12-29T17:56:44.227Z"
+            },
+            {
+              "asOf": "2026-11",
+              "kind": "보고/추정",
+              "outcome": "public-reference",
+              "reason": "candidate-reference",
+              "origin": "archive-review",
+              "checkedAt": "2026-12-29T17:56:44.227Z"
+            },
+            {
+              "asOf": "2026-12-07",
+              "kind": "보고/추정",
+              "outcome": "public-reference",
+              "reason": "candidate-reference",
+              "origin": "archive-review",
+              "checkedAt": "2026-12-29T17:56:44.227Z"
+            }
+          ],
+          "omittedReferences": 0,
+          "recordedArticle": true
+        }
+      ],
+      "action": "review-existing-before-new-check"
+    },
+    {
+      "sourceUrl": "https://semixclub.com/prices/hbm3e-khbbc4b03c-mc1k-samsung",
+      "targets": [
+        {
+          "id": "hbm_price",
+          "definition": "동일 HBM 규격·계약일·단위 실제 계약가격",
+          "reason": "모델/혼합 ASP·LTA 보도와 실제 계약가 별도. 공개 연속 원장 미확인",
+          "referenceAsOf": null,
+          "kind": "보고",
+          "method": "별도 확보/점검한 공개 기사 참고",
+          "access": "개인 참고 · 정의 미대조",
+          "publicToday": false,
+          "archiveToday": true,
+          "paid": false,
+          "reviewedReferences": [
+            {
+              "asOf": null,
+              "kind": "보고",
+              "outcome": "different-definition",
+              "reason": "wrong-unit",
+              "origin": "archive-review",
+              "checkedAt": "2026-12-29T17:56:44.227Z"
+            }
+          ],
+          "omittedReferences": 0,
+          "recordedArticle": true
+        }
+      ],
+      "action": "review-existing-before-new-check"
+    },
+    {
+      "sourceUrl": "https://semixclub.com/report/2026-12-26",
+      "targets": [
+        {
+          "id": "hbm_price",
+          "definition": "동일 HBM 규격·계약일·단위 실제 계약가격",
+          "reason": "모델/혼합 ASP·LTA 보도와 실제 계약가 별도. 공개 연속 원장 미확인",
+          "referenceAsOf": null,
+          "kind": "보고",
+          "method": "별도 확보/점검한 공개 기사 참고",
+          "access": "개인 참고 · 정의 미대조",
+          "publicToday": false,
+          "archiveToday": true,
+          "paid": false,
+          "reviewedReferences": [
+            {
+              "asOf": null,
+              "kind": "보고",
+              "outcome": "no-public-value",
+              "reason": "missing-time",
+              "origin": "archive-review",
+              "checkedAt": "2026-12-29T17:56:44.227Z"
+            }
+          ],
+          "omittedReferences": 0,
+          "recordedArticle": true
+        }
+      ],
+      "action": "review-existing-before-new-check"
+    },
+    {
+      "sourceUrl": "https://semixclub.com/report/2026-12-28",
+      "targets": [
+        {
+          "id": "hbm_price",
+          "definition": "동일 HBM 규격·계약일·단위 실제 계약가격",
+          "reason": "모델/혼합 ASP·LTA 보도와 실제 계약가 별도. 공개 연속 원장 미확인",
+          "referenceAsOf": null,
+          "kind": "보고",
+          "method": "별도 확보/점검한 공개 기사 참고",
+          "access": "개인 참고 · 정의 미대조",
+          "publicToday": false,
+          "archiveToday": true,
+          "paid": false,
+          "reviewedReferences": [
+            {
+              "asOf": null,
+              "kind": "보고",
+              "outcome": "no-public-value",
+              "reason": "missing-time",
+              "origin": "archive-review",
+              "checkedAt": "2026-12-29T17:56:44.227Z"
+            }
+          ],
+          "omittedReferences": 0,
+          "recordedArticle": true
+        }
+      ],
+      "action": "review-existing-before-new-check"
+    },
+    {
+      "sourceUrl": "https://www.alger.com/Pages/OnTheMoney.aspx?pageLabel=AOM-When-the-Chips-Are-Down",
+      "targets": [
+        {
+          "id": "sox_forward_pe",
+          "definition": "동일 SOX NTM 상세 장기 원표 및 제품형 데이터",
+          "reason": "공개 표시값 및 중앙값/추정판과 지수 원표 정의 다름; 별도 원표 조건",
+          "referenceAsOf": "2026-11-05",
+          "kind": "보고/추정",
+          "method": "별도 확보/점검한 공개 기사 참고",
+          "access": "개인 참고 · 정의 미대조",
+          "publicToday": false,
+          "archiveToday": true,
+          "paid": false,
+          "reviewedReferences": [
+            {
+              "asOf": "2026-11-05",
+              "kind": "보고/추정",
+              "outcome": "public-reference",
+              "reason": "candidate-reference",
+              "origin": "archive-review",
+              "checkedAt": "2026-12-29T17:56:44.227Z"
+            }
+          ],
+          "omittedReferences": 0,
+          "recordedArticle": true
+        }
+      ],
+      "action": "review-existing-before-new-check"
+    },
+    {
+      "sourceUrl": "https://www.marketwatch.com/story/chip-stocks-are-the-cheapest-theyve-been-in-nearly-seven-years-how-low-is-too-low-7edd732d",
+      "targets": [
+        {
+          "id": "sox_forward_pe",
+          "definition": "동일 SOX NTM 상세 장기 원표 및 제품형 데이터",
+          "reason": "공개 표시값 및 중앙값/추정판과 지수 원표 정의 다름; 별도 원표 조건",
+          "referenceAsOf": null,
+          "kind": "보고/추정",
+          "method": "별도 확보/점검한 공개 기사 참고",
+          "access": "개인 참고 · 정의 미대조",
+          "publicToday": false,
+          "archiveToday": true,
+          "paid": false,
+          "reviewedReferences": [
+            {
+              "asOf": "2022-10-14",
+              "kind": "보고/추정",
+              "outcome": "public-reference",
+              "reason": "candidate-reference",
+              "origin": "archive-review",
+              "checkedAt": "2026-12-29T17:56:44.227Z"
+            },
+            {
+              "asOf": null,
+              "kind": "보고/추정",
+              "outcome": "public-reference",
+              "reason": "candidate-reference",
+              "origin": "archive-review",
+              "checkedAt": "2026-12-29T17:56:44.227Z"
+            },
+            {
+              "asOf": "2026-11-05",
+              "kind": "보고/추정",
+              "outcome": "public-reference",
+              "reason": "candidate-reference",
+              "origin": "archive-review",
+              "checkedAt": "2026-12-29T17:56:44.227Z"
+            }
+          ],
+          "omittedReferences": 0,
+          "recordedArticle": true
+        }
+      ],
+      "action": "review-existing-before-new-check"
+    },
+    {
+      "sourceUrl": "https://www.tickmill.com/blog/institutional-insights-goldman-sachs-sp500-flows-positioning-update-131026",
+      "targets": [
+        {
+          "id": "algo_buying",
+          "definition": "동일 Goldman Sachs CTA 모델 일별 추정 원표",
+          "reason": "공개 조건부 1주·1개월 전망은 실제 순매수 또는 같은 일별 추정 원표 아님",
+          "referenceAsOf": null,
+          "kind": "전망 추정",
+          "method": "별도 확보/점검한 공개 기사 참고",
+          "access": "개인 참고 · 정의 미대조",
+          "publicToday": false,
+          "archiveToday": true,
+          "paid": false,
+          "reviewedReferences": [
+            {
+              "asOf": null,
+              "kind": "전망 추정",
+              "outcome": "different-definition",
+              "reason": "wrong-period",
+              "origin": "archive-review",
+              "checkedAt": "2026-12-29T17:56:44.227Z"
+            }
+          ],
+          "omittedReferences": 0,
+          "recordedArticle": true
+        }
+      ],
+      "action": "review-existing-before-new-check"
+    },
+    {
+      "sourceUrl": "https://www.tickmill.com/blog/institutional-insights-goldman-sachs-sp500-positioning-key-levels-11226/",
+      "targets": [
+        {
+          "id": "algo_buying",
+          "definition": "동일 Goldman Sachs CTA 모델 일별 추정 원표",
+          "reason": "공개 조건부 1주·1개월 전망은 실제 순매수 또는 같은 일별 추정 원표 아님",
+          "referenceAsOf": null,
+          "kind": "전망 추정",
+          "method": "별도 확보/점검한 공개 기사 참고",
+          "access": "개인 참고 · 정의 미대조",
+          "publicToday": false,
+          "archiveToday": true,
+          "paid": false,
+          "reviewedReferences": [
+            {
+              "asOf": null,
+              "kind": "전망 추정",
+              "outcome": "different-definition",
+              "reason": "wrong-period",
+              "origin": "archive-review",
+              "checkedAt": "2026-12-29T17:56:44.227Z"
+            }
+          ],
+          "omittedReferences": 0,
+          "recordedArticle": true
+        }
+      ],
+      "action": "review-existing-before-new-check"
+    },
+    {
+      "sourceUrl": "https://www.tickmill.com/blog/institutional-insights-goldman-sachs-us-equity-positioning-levels-171126",
+      "targets": [
+        {
+          "id": "algo_buying",
+          "definition": "동일 Goldman Sachs CTA 모델 일별 추정 원표",
+          "reason": "공개 조건부 1주·1개월 전망은 실제 순매수 또는 같은 일별 추정 원표 아님",
+          "referenceAsOf": null,
+          "kind": "전망 추정",
+          "method": "별도 확보/점검한 공개 기사 참고",
+          "access": "개인 참고 · 정의 미대조",
+          "publicToday": false,
+          "archiveToday": true,
+          "paid": false,
+          "reviewedReferences": [
+            {
+              "asOf": null,
+              "kind": "전망 추정",
+              "outcome": "different-definition",
+              "reason": "wrong-period",
+              "origin": "archive-review",
+              "checkedAt": "2026-12-29T17:56:44.227Z"
+            }
+          ],
+          "omittedReferences": 0,
+          "recordedArticle": true
+        }
+      ],
+      "action": "review-existing-before-new-check"
+    },
+    {
+      "sourceUrl": "https://www.trendforce.com/presscenter/news/20260611-13092.html",
+      "targets": [
+        {
+          "id": "inventory",
+          "definition": "서버 DRAM/eSSD 공급사별 정량 재고",
+          "reason": "TrendForce 12/16 상세 DRAM 표 기존 조회 결제 요구; 공개 정성/회사 회계 재고/리드타임은 별도. eSSD 동일 재고량 공개 미확인",
+          "referenceAsOf": null,
+          "kind": "보고",
+          "method": "별도 확보/점검한 공개 기사 참고",
+          "access": "개인 참고 · 정의 미대조",
+          "publicToday": false,
+          "archiveToday": true,
+          "paid": false,
+          "reviewedReferences": [
+            {
+              "asOf": null,
+              "kind": "보고",
+              "outcome": "different-definition",
+              "reason": "wrong-metric",
+              "origin": "archive-review",
+              "checkedAt": "2026-12-29T17:56:44.227Z"
+            }
+          ],
+          "omittedReferences": 0,
+          "recordedArticle": true
+        }
+      ],
+      "action": "review-existing-before-new-check"
+    },
+    {
+      "sourceUrl": "https://www.trendforce.com/presscenter/news/20260901-13210.html",
+      "targets": [
+        {
+          "id": "inventory",
+          "definition": "서버 DRAM/eSSD 공급사별 정량 재고",
+          "reason": "TrendForce 12/16 상세 DRAM 표 기존 조회 결제 요구; 공개 정성/회사 회계 재고/리드타임은 별도. eSSD 동일 재고량 공개 미확인",
+          "referenceAsOf": null,
+          "kind": "보고",
+          "method": "별도 확보/점검한 공개 기사 참고",
+          "access": "개인 참고 · 정의 미대조",
+          "publicToday": false,
+          "archiveToday": true,
+          "paid": false,
+          "reviewedReferences": [
+            {
+              "asOf": null,
+              "kind": "보고",
+              "outcome": "different-definition",
+              "reason": "wrong-metric",
+              "origin": "archive-review",
+              "checkedAt": "2026-12-29T17:56:44.227Z"
+            }
+          ],
+          "omittedReferences": 0,
+          "recordedArticle": true
+        }
+      ],
+      "action": "review-existing-before-new-check"
+    },
+    {
+      "sourceUrl": "https://www.trendforce.com/presscenter/news/20261207-13341.html",
+      "targets": [
+        {
+          "id": "inventory",
+          "definition": "서버 DRAM/eSSD 공급사별 정량 재고",
+          "reason": "TrendForce 12/16 상세 DRAM 표 기존 조회 결제 요구; 공개 정성/회사 회계 재고/리드타임은 별도. eSSD 동일 재고량 공개 미확인",
+          "referenceAsOf": null,
+          "kind": "보고",
+          "method": "별도 확보/점검한 공개 기사 참고",
+          "access": "개인 참고 · 정의 미대조",
+          "publicToday": false,
+          "archiveToday": true,
+          "paid": false,
+          "reviewedReferences": [
+            {
+              "asOf": null,
+              "kind": "보고",
+              "outcome": "different-definition",
+              "reason": "wrong-metric",
+              "origin": "archive-review",
+              "checkedAt": "2026-12-29T17:56:44.227Z"
+            }
+          ],
+          "omittedReferences": 0,
+          "recordedArticle": true
+        }
+      ],
+      "action": "review-existing-before-new-check"
+    },
+    {
+      "sourceUrl": "https://memoryindex.io/hbm-price",
+      "targets": [
+        {
+          "id": "hbm_price",
+          "definition": "동일 HBM 규격·계약일·단위 실제 계약가격",
+          "reason": "모델/혼합 ASP·LTA 보도와 실제 계약가 별도. 공개 연속 원장 미확인",
+          "referenceAsOf": null,
+          "kind": "추정",
+          "method": "별도 확보/점검한 공개 기사 참고",
+          "access": "개인 참고 · 정의 미대조",
+          "publicToday": false,
+          "archiveToday": true,
+          "paid": false,
+          "reviewedReferences": [
+            {
+              "asOf": null,
+              "kind": "추정",
+              "outcome": "different-definition",
+              "reason": "wrong-metric",
+              "origin": "archive-review",
+              "checkedAt": "2026-12-29T15:58:35.547Z"
+            }
+          ],
+          "omittedReferences": 0,
+          "recordedArticle": true
+        }
+      ],
+      "action": "review-existing-before-new-check"
+    }
+  ],
+  "vix": {
+    "source": "Yahoo Finance",
+    "url": "https://finance.yahoo.com/quote/%5EVIX/history/",
+    "asOf": "2026-12-28",
+    "kind": "보고"
+  },
+  "collectionExecuted": false,
+  "stored": false,
+  "formalOutcome": null
+}
