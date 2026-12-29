@@ -96,3 +96,10 @@ export function guardedLoader(gate,load){
   return r;
  };
 }
+// Actual phase 1.5 scheduled CLI default under Hansuk's tracker-mode directive.
+// A configured review manifest or explicit reviewed mode remains binding.
+export function scheduledIntakeMode(env={}){
+ const requested=env.PHASE15_INTAKE_MODE;
+ if(requested!==undefined&&requested!=='tracker'&&requested!=='reviewed')throw Error('invalid-intake-mode');
+ return env.PHASE15_SOURCE_GATE!==undefined?'reviewed':requested??'tracker';
+}

@@ -114,7 +114,7 @@ function drawBatch(){
  $('indicatorGrid').inert=busy;drawLocalFileBatch($('phase15LocalBatchStatus'),localBatch.view());
 }
 let releases=[];
-import {createRestoreTask,readAccountBundle} from '../market/phase15-account-restore.mjs';
+import {createRestoreTask,readAccountBundle,restoreCompletion} from '../market/phase15-account-restore.mjs';
 import {preview2027,previewText} from '../market/phase15-annual-preview.mjs';
 import {liquidityBrief,hyAnnex,hySettlement,hyOriginal,hyRedUrl} from '../market/phase15-source-brief.mjs';
 import {hasAccountSession,observationGroups} from '../market/phase15-account-history.mjs';
@@ -142,7 +142,7 @@ async function restoreHistoryNow(current,resume,defer){
   if(!current())return;
   const retry=unavailable.length&&defer(bundle);
   const v=localBatch.view();
-  historyStatus('계정 장기 이력 '+(v.openedGroups===37&&v.openedFiles===39?'복원 완료':'일부 미복원')+' · '+(v.openedGroups||0)+'/37 경로 · 기준 자료 41개 중 이전 판본 2개 제외 · 최신 발표일은 지표별 확인 · '+(ok?'추가 기록 '+releases.length+'건'+(rejected?' · 형식 보류 '+rejected+'건':'')+(unavailable.length?' · 일부 미복원 '+unavailable.map(k=>({history:'기준 파일',p15obs:'일별',p15week:'주간',p15inventory:'재고',p15release:'발표',p15gpu:'GPU',p15fsr:'연준 보고서',p15pair:'분기·비교'})[k]).join(', ')+(retry?' · 미복원 경로 자동 재시도 예정':' · 탭 복귀 시 재시도'):''):'추가 기록 조회 실패'));
+  historyStatus('계정 장기 이력 '+restoreCompletion(v,bundle)+' · '+(v.openedGroups||0)+'/37 경로 · 기준 자료 41개 중 이전 판본 2개 제외 · 최신 발표일은 지표별 확인 · '+(ok?'추가 기록 '+releases.length+'건'+(rejected?' · 형식 보류 '+rejected+'건':'')+(unavailable.length?' · 일부 미복원 '+unavailable.map(k=>({history:'기준 파일',p15obs:'일별',p15week:'주간',p15inventory:'재고',p15release:'발표',p15gpu:'GPU',p15fsr:'연준 보고서',p15pair:'분기·비교'})[k]).join(', ')+(retry?' · 미복원 경로 자동 재시도 예정':' · 탭 복귀 시 재시도'):''):'추가 기록 조회 실패'));
  }catch(error){
   if(!current())return;
   clearLocalFiles();

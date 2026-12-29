@@ -79,3 +79,10 @@ export async function readAccountBundle(client,current,{history=readAccountHisto
  if(updates.ok&&unavailable.length)retryInfo.set(result,{owner,token,missing:[...unavailable],rows:rows.slice(),rejected});
  return result;
 }
+
+
+// Counts describe opened data, not completion if any account route is missing or invalid.
+export function restoreCompletion(view,{ok=false,rejected=0,unavailable=[]}={}){
+ return view.status==='complete'&&view.openedGroups===37&&view.openedFiles===39&&
+  ok===true&&rejected===0&&unavailable.length===0?'복원 완료':'일부 미복원';
+}

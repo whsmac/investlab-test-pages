@@ -2,7 +2,7 @@
 // Personal SQL batches go to a new private directory outside the checkout.
 import {collectCredit,creditHandoffs} from './phase15-credit-median.mjs';
 import {createHash} from 'node:crypto';
-import {scheduledSourceGate,guardedLoader} from './phase15-source-gate.mjs';
+import {scheduledSourceGate,guardedLoader,scheduledIntakeMode} from './phase15-source-gate.mjs';
 import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
 import {mkdtemp,writeFile,readFile} from 'node:fs/promises';
@@ -723,7 +723,7 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const now=new Date();
  const manifest=process.env.PHASE15_SOURCE_GATE===undefined?undefined:
   JSON.parse(await readFile(process.env.PHASE15_SOURCE_GATE,'utf8'));
- sourceGate=scheduledSourceGate(manifest,{now,mode:process.env.PHASE15_INTAKE_MODE});
+ sourceGate=scheduledSourceGate(manifest,{now,mode:scheduledIntakeMode(process.env)});
  // Apply source routing even for a local handoff. Do not treat reuse as a new fetch.
  const shared=sharedResponseLoader(process.env.PHASE15_SHARED_RESPONSES?
   JSON.parse(await readFile(process.env.PHASE15_SHARED_RESPONSES,'utf8')):undefined,downloadRaw,now);

@@ -1,3 +1,4 @@
+import {scheduledIntakeMode} from './phase15-source-gate.mjs';
 import {h41SelectedRows} from '../src/market/phase15-h41-release.mjs';
 import {h41KnownScheduleAllows} from '../src/market/phase15-h41-calendar.mjs';
 import {BOK_MEMORY_GROUP,BOK_MEMORY_SOURCE,BOK_MEMORY_RIGHTS,BOK_MEMORY_PROVIDER,BOK_MEMORY_TABLE,BOK_MEMORY_SERIES,BOK_MEMORY_FIELDS,BOK_MEMORY_ALTERNATIVE,BOK_MEMORY_NOTICE,validBokMemoryRow,bokMonthOrdinal} from '../src/market/phase15-bok-memory-policy.mjs';
@@ -210,6 +211,6 @@ export function prepareScheduledRecurring(input,mode='reviewed'){
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  try{if(process.argv[2]==='history')console.log(historySQL(...process.argv.slice(3)));
  else if(process.argv[2]==='review'){const input=JSON.parse(readFileSync(0,'utf8')),today=new Date(Date.now()+9*3600000).toISOString().slice(0,10);check(input.retrievedOn===today);validateRecurringSourceReview(input);console.log('eligible');}
- else{const input=JSON.parse(readFileSync(0,'utf8')),today=new Date(Date.now()+9*3600000).toISOString().slice(0,10);check(input.retrievedOn===today);const result=prepareScheduledRecurring(input,process.env.PHASE15_SOURCE_GATE===undefined?process.env.PHASE15_INTAKE_MODE:"reviewed");if(result.status==='new-content')writeFileSync(process.argv[2],JSON.stringify(result),{flag:'wx',mode:0o600});console.log(result.status);}
+ else{const input=JSON.parse(readFileSync(0,'utf8')),today=new Date(Date.now()+9*3600000).toISOString().slice(0,10);check(input.retrievedOn===today);const result=prepareScheduledRecurring(input,scheduledIntakeMode(process.env));if(result.status==='new-content')writeFileSync(process.argv[2],JSON.stringify(result),{flag:'wx',mode:0o600});console.log(result.status);}
  }catch{console.error('Phase15 recurring release blocked; inspect private current-source evidence.');process.exitCode=1;}
 }
