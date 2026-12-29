@@ -1,0 +1,109 @@
+import {forecast,proposal,readForecast} from '../analysis/phase25-market-forecast.mjs';
+
+const $ = selector => document.querySelector(selector);
+const chart = $('#chart'), probe = $('#probe'), ticker = $('#ticker');
+const format = value => value.toLocaleString('ko-KR',{minimumFractionDigits:2,maximumFractionDigits:2});
+const label = point => point.date ?? '+'+point.session+'거래일';
+const kind = point => point.date ? '보고' : '추정';
+let points, boundary, step, marker;
+
+function svg(tag,attrs,text='') {
+  const node = document.createElementNS('http://www.w3.org/2000/svg',tag);
+  for(const [key,value] of Object.entries(attrs)) node.setAttribute(key,value);
+  node.textContent = text;
+  chart.append(node);
+  return node;
+}
+
+function inspect(index) {
+  probe.value = index;
+  const point = points[index];
+  const reading = label(point)+' · '+kind(point)+' · '+format(point.close);
+  $('#reading').textContent = reading;
+  probe.setAttribute('aria-valuetext',reading);
+  marker.setAttribute('cx',points[index].x);
+  marker.setAttribute('cy',points[index].y);
+  marker.setAttribute('fill',index>boundary?'var(--gold)':'var(--blue)');
+}
+
+const left = 66;
+function draw() {
+  if(!points || !chart.clientWidth) return;
+  const right = chart.clientWidth-7, bottom = chart.clientHeight-32;
+  step = (right-left)/(points.length-1);
+  const levels = points.map(p=>p.close);
+  const min = Math.min(...levels), max = Math.max(...levels);
+  const pad = Math.max((max-min)*.12,.05);
+  const y = value => 12+(bottom-12)*(max+pad-value)/(max-min+2*pad);
+  points.forEach((p,i)=>{p.x=left+i*step; p.y=y(p.close);});
+  chart.replaceChildren();
+  const base = points[boundary];
+  if(boundary<points.length-1) {
+    svg('rect',{x:base.x,y:12,width:right-base.x,height:bottom-12,fill:'#ffca760a'});
+    svg('line',{x1:base.x,x2:base.x,y1:12,y2:bottom,stroke:'#889ab2','stroke-dasharray':'3 4'});
+  }
+  for(let i=0;i<=4;i++) {
+    const value = min-pad+(max-min+2*pad)*i/4;
+    svg('line',{x1:left,x2:right,y1:y(value),y2:y(value),stroke:'#32435c'});
+    svg('text',{x:left-6,y:y(value)+4,'text-anchor':'end'},format(value));
+  }
+  function line(path,color,dash) {
+    svg('polyline',{points:path.map(p=>[p.x,p.y].join(',')).join(' '),
+      stroke:color,'stroke-width':2.6,'stroke-linejoin':'round','stroke-dasharray':dash,fill:'none'});
+  }
+  line(points.slice(0,boundary+1),'var(--blue)','none');
+  svg('text',{x:left,y:bottom+23},points[0].date.slice(5));
+  const future = boundary<points.length-1;
+  svg('text',{x:base.x,y:bottom+23,'text-anchor':'end'},base.date.slice(5));
+  if(future) {
+    line(points.slice(boundary),'var(--gold)','6 4');
+    svg('text',{x:right,y:bottom+23,'text-anchor':'end'},label(points.at(-1)));
+  }
+  svg('circle',{cx:base.x,cy:base.y,r:4,fill:'var(--blue)'});
+  marker = svg('circle',{r:5,stroke:'#fff','stroke-width':2});
+  inspect(probe.valueAsNumber);
+}
+
+function show(rows) {
+  const {actual,estimates,matches} = forecast(rows);
+  const latest = actual.at(-1);
+  points = [...actual,...estimates];
+  boundary = actual.length-1;
+  $('#level').textContent = format(latest.close);
+  $('#source').textContent = latest.date+' 기준 · Yahoo Finance · 종가(보고)';
+  $('#model').hidden = !estimates.length;
+  $('#missing').hidden = !!estimates.length;
+  $('#method').textContent = '제안 · '+proposal.name+' 모델. Yahoo Finance의 최근 '+proposal.window+
+    '거래일과 유사한 과거 구간 '+matches+'건을 찾았습니다. 20건 이상이면 이후 '+proposal.horizon+
+    '거래일의 일자별 누적 수익률 중앙값을 '+latest.date+' 종가에 적용합니다. 연구용 추정치입니다.';
+  $('tbody').replaceChildren(...points.map(point=>{
+    const row = document.createElement('tr');
+    for(const value of [label(point),kind(point),format(point.close)]) row.insertCell().textContent=value;
+    return row;
+  }));
+  probe.max = points.length-1;
+  probe.value = boundary;
+  chart.setAttribute('aria-label',ticker.selectedOptions[0].text+' 실제 흐름'+(estimates.length?'과 모델 전망(제안)':''));
+  $('#panel').hidden = $('details').hidden = false;
+  draw();
+}
+
+probe.oninput = () => inspect(probe.valueAsNumber);
+function pick(event) {
+  const index = Math.round((event.clientX-chart.getBoundingClientRect().left-left)/step);
+  inspect(Math.max(0,Math.min(points.length-1,index)));
+}
+chart.onpointerdown = pick;
+chart.onpointermove = event => {if(event.buttons) pick(event);};
+new ResizeObserver(draw).observe(chart);
+
+try {
+  const {indices,briefing} = await readForecast({origin:location.href});
+  if(briefing.current) $('#headline').textContent = briefing.current.slice(5)+' '+briefing.direction.replace('두 지수 방향·등락 혼재','두 지수 혼조')+' · 뉴스 브리핑';
+  ticker.onchange = () => show(indices.get(ticker.value));
+  ticker.onchange();
+  $('#status').hidden = true;
+} catch(error) {
+  $('#status').textContent = '1.5 지수 자료를 확인할 수 없어 실제값과 전망을 표시하지 않습니다.';
+  console.warn(error);
+}

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>08 시장 예측 | InvestLab</title>
+<link rel="stylesheet" href="./src/ui/phase25-market-forecast.css">
+</head>
+<body>
+<main>
+  <header><a href="./index.html">‹　INVESTLAB</a><span>2.5 시범</span></header>
+  <h1><small>08</small> 시장 예측</h1>
+  <p id="status" role="status">시장 동향의 지수 자료를 확인하고 있습니다.</p>
+  <section hidden id="panel" aria-label="실제 흐름과 모델 전망">
+    <select id="ticker" aria-label="지수 선택">
+      <option value="NDX">나스닥100</option>
+      <option value="SPX">S&amp;P 500</option>
+    </select>
+    <strong id="level"></strong>
+    <div id="source"></div>
+    <div class="legend"><span>실제 흐름</span><span id="model">모델 전망 · 추정 (제안)</span></div>
+    <svg id="chart" role="img"></svg>
+    <output id="reading" for="probe"></output>
+    <input id="probe" type="range" min="0" aria-label="거래일별 지수값 확인">
+    <div id="missing" hidden>비교할 관측 자료가 부족해 모델 전망을 보류합니다.</div>
+  </section>
+  <a id="news" href="./news-briefing.html"><span id="headline">뉴스 브리핑</span><b aria-hidden="true">→</b></a>
+  <details hidden>
+    <summary>모델 제안과 지수값 보기</summary>
+    <p id="method"></p>
+    <table>
+      <thead><tr><th>관측일 / 기준일 이후</th><th>구분</th><th>지수값</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </details>
+</main>
+<script type="module" src="./src/ui/phase25-market-forecast.mjs"></script>
+</body>
+</html>
