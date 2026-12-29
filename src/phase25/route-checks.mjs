@@ -1,3 +1,6 @@
+import {inventoryReferences,inventoryOpen,pcCorroboration,leadTimeSource,ndxReferences,cdxSettlement} from '../market/phase15-muse-b224-evidence.mjs';
+import muse from './reviewed-muse.mjs';
+import {intakeRunComparisonSummary} from '../market/phase15-intake-run-index.mjs';
 import publicChecks from './reviewed-public-checks.mjs';
 import memoryNotes from './reviewed-memory-notes.mjs';
 import {preparePublicSourceQueue,attachSourceQueueAudit} from '../market/phase15-public-source-queue.mjs';
@@ -33,6 +36,7 @@ export function sourceReview(history=null,knownAt=new Date().toISOString()){
  if(Date.parse(knownAt)>=Date.parse(references.completedAt))files.push(references);
  if(Date.parse(knownAt)>=Date.parse(memoryNotes.completedAt))files.push(memoryNotes);
  if(Date.parse(knownAt)>=Date.parse(publicChecks.completedAt))files.push(publicChecks);
+ if(Date.parse(knownAt)>=Date.parse(muse.completedAt))files.push(muse);
  if(history)files.push(history);
  const publicHistory=mergePublicResearchHistory(files,{knownAt});
  const queue=preparePublicSourceQueue({knownAt,publicHistory});
@@ -45,14 +49,36 @@ export function sourceQueue(history,knownAt){
  return sourceReview(history,knownAt).queue;
 }
 
+// The handoff describes nearby metrics. None are interchangeable with
+// supplier quantities, NDX net margins or comparable CDX quotes.
+export function museDetail(item){
+ if(item.id==='inventory'){
+  const periods={'micron-accounting':'2026-12-03','samsung-accounting':'2026-09-30','sk-accounting':'2026-09','distribution-dram':'2026-04'};
+  const refs=inventoryReferences.filter(x=>x.url===item.sourceUrl&&(periods[x.id]??null)===item.asOf&&x.kind.startsWith(item.kind));
+  if(refs.length)return refs.map(r=>[r.population,r.metric,r.value,r.kind,r.basis,r.publication,r.source,r.note].filter(Boolean).join(' · ')).join(' / ');
+  if(item.sourceUrl===pcCorroboration.url)return [pcCorroboration.source,pcCorroboration.publication,pcCorroboration.note].join(' · ');
+  if(item.sourceUrl===leadTimeSource)return inventoryOpen[3];
+ }
+ if(item.id==='nasdaq100_growth_margin'){
+  const r=ndxReferences.find(x=>x.url===item.sourceUrl);
+  if(r)return [r.title,r.value,'전망 추정',r.basis,r.source,'순이익률로 사용하지 않음'].join(' · ');
+ }
+ const c=cdxSettlement;
+ if(item.id==='cdx_hy'&&item.sourceUrl===c.url)return [c.instrument,c.valuation+' 기준',c.publication+' 발표',c.source,c.rawPrice,c.unit,'보고 · HY47V2 호가로 사용하거나 bp로 변환하지 않음'].join(' · ');
+ return null;
+}
+
 export function routeChecks(box,rows){
- function research(parent,items,title){
+ function research(parent,items,title,isMuse=false){
   const notes=fold(parent,title+' · '+items.length+'건');
   el(notes,'small','점검 시각은 원천 기준일과 구분합니다. 출처 대조용이며 새 관측값으로 사용하지 않습니다.');
+  if(isMuse)el(notes,'small','2026-12-29 Muse 전달 참고판 · 원문 재조회 없음 · 회사 회계 재고, 구매처, 유통 재고와 납기는 공급사별 수량과 구분합니다.');
   for(const item of items){
    const label=rows.find(r=>r.route.id===item.id)?.route.label??'공급사 재고';
    const line=el(notes,'p',label+' · '+publicResearchSummary(item));
    line.style.overflowWrap='anywhere';
+   const detail=isMuse&&museDetail(item);
+   if(detail)el(notes,'small',detail).style.overflowWrap='anywhere';
   }
  }
  if(Date.parse(archive.completedAt)<=Date.now())
@@ -63,8 +89,10 @@ export function routeChecks(box,rows){
   research(box,parsePublicResearchNotes(memoryNotes).items,'제안 v61 · 1.5 B391 CTA·메모리 출처 대조');
  if(Date.parse(publicChecks.completedAt)<=Date.now())
   research(box,parsePublicResearchNotes(publicChecks).items,'제안 v70 · 1.5 B404 ICE·Markets.com 원문 점검');
+ if(Date.parse(muse.completedAt)<=Date.now())
+  research(box,parsePublicResearchNotes(muse).items,'제안 v76 · 1.5 B417 Muse 출처 대조',true);
  const panel=fold(box,'기존 1.5 수집 결과 대조 · 선택 사항');
- el(panel,'small','1.5 수집 진단, 공개자료 기록, 사전 준비표 또는 일일 검토 초안 JSON을 이 탭에서만 읽습니다. 파일을 저장하거나 전망·CSV에 반영하지 않습니다. 창을 숨기거나 닫으면 해제됩니다.');
+ el(panel,'small','1.5 수집 진단·누적 진단 인덱스, 공개자료 기록, 사전 준비표 또는 일일 검토 초안 JSON을 이 탭에서만 읽습니다. 파일을 저장하거나 전망·CSV에 반영하지 않습니다. 창을 숨기거나 닫으면 해제됩니다.');
  el(panel,'small','제안 v44 · 1.5 B341 누적 대조 요약 JSON 한 개로 현재 모델의 활용 구분과 트래커 대조 상태를 함께 확인합니다.');
  const file=el(el(panel,'label','수집 진단 파일 '),'input');
  el(panel,'small','제안 · 1.5 누적 출처 대조는 누적 파일 하나 또는 누적·개별 공개자료 기록 최대 40개(합계 2 MiB)를 선택하세요.');
@@ -160,6 +188,21 @@ export function routeChecks(box,rows){
    const list=fold(sections,'미사용 지표별 기존 자료 확인');
    for(const {route} of unused)el(list,'p',route.label+' · '+dailyDraftSummary(reader,route.id));
    if(selected)line.textContent=[selected.label,dailyDraftSummary(reader,selected.id),intakeAuditSummary(reader,selected.id)].filter(Boolean).join(' · ');
+   return;
+  }
+  if(data.intakeRunComparison){
+   const c=data.intakeRunComparison;
+   status.textContent='제안 v77 · 누적 수집 진단 '+data.intakeRunHistory.runs.length+'회 · '+c.checkedOn+' 당일 '+c.sameDayRunCount+'회 · 직전 기록일 '+(c.previousCheckedOn??'없음');
+   const flagged=new Set(c.items.filter(({current:r})=>r.httpFailures||r.omitted).map(x=>x.id));
+   const groups=[['확인 필요',rows.filter(r=>flagged.has(r.route.id))],['기타 지표',rows.filter(r=>!flagged.has(r.route.id))]];
+   el(sections,'small','HTTP 오류 또는 진단 생략이 있는 지표를 먼저 표시합니다. 재수집하지 않으며 시장값·전망 적격 여부를 판정하지 않습니다.');
+   for(const [title,list] of groups){
+    if(!list.length)continue;
+    const view=fold(sections,title+' '+list.length+'개');
+    for(const {route,role} of list)el(view,'p',route.label+' · '+role+' · '+intakeRunComparisonSummary(c,route.id)).style.overflowWrap='anywhere';
+   }
+   for(const {id} of c.sections)el(sections,'small',({contracts_table:'계약가격 표',contracts_band:'계약가격 범위',inventory:'공급사 재고'})[id]+' · '+intakeRunComparisonSummary(c,id));
+   if(selected)line.textContent=selected.label+' · '+intakeRunComparisonSummary(c,selected.id);
    return;
   }
   if(data.researchOnly){

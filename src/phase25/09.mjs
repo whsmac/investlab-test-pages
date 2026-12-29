@@ -20,17 +20,19 @@ export function research(rows,months){
 export function render(root,market){
  if(!market)return;
  const ticker=select(root,'지수',indices);
- const period=select(root,'탐색 기간',{1:'1개월',2:'2개월',3:'3개월'});
+ const period=select(root,'탐색 기간',{1:'1개월',2:'2개월',3:'3개월',model:'제안 v75 · 모델의 20거래일 사례'});
  const area=el(root,'section');
  function refresh(){
   area.replaceChildren();
   const rows=market.indices.get(ticker.value),last=rows.at(-1);
-  const matches=research(rows,+period.value);
+  const exact=period.value==='model';
+  const {estimates:future,coverage,cases}=forecast(rows,market.model,market.items,exact);
+  const matches=exact?cases:research(rows,+period.value);
   if(!matches.length)return el(area,'p','해당 기간의 유사 구간이 없습니다.');
   const graph=el(area,'div');
   const choice=select(area,'사례 기준일',Object.fromEntries(matches.map(m=>[m.end,m.end])));
   const detail=el(area,'div');
-  const {estimates:future,coverage}=forecast(rows,market.model,market.items);
+
   function draw(){
    graph.replaceChildren();detail.replaceChildren();
    const m=matches.find(v=>v.end===choice.value),n=m.historyPathPct.length;
@@ -41,6 +43,12 @@ export function render(root,market){
    if(future.length)paths['모델 추정']=[...Array(n-1),100,...future.map(v=>100*v.close/last.close)];
    plot(graph,paths,past.map((_,i)=>(i-n+1)+'거래일'),[[n-1,'기준 100']]);
    el(graph,'small','Yahoo Finance · '+last.date+' 종가 기준 · 사례는 보고값');
+   if(exact&&future.length){
+    const weights=coverage?.weights??matches.map(()=>1);
+    const total=weights.reduce((sum,x)=>sum+x,0);
+    if(weights.length===matches.length&&total>0)
+     el(detail,'small','제안 v75 · 모델 사례 '+matches.length+'개 중 이 구간의 비교 가중치 '+fmt(100*weights[matches.indexOf(m)]/total)+'% · 적중 확률이 아닙니다.');
+   }
    const end=rows.findIndex(r=>r.date===m.outcomeEnd);
    const first=rows.findIndex(r=>r.date===m.start),sample=rows.slice(first,end+1);
    el(detail,'h2',m.start+' ~ '+m.outcomeEnd);

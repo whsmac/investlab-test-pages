@@ -182,7 +182,7 @@ function archivePanel(root,market){
    const client=await existingM2Client();
    const {archiveAudit}=await import('./archive-audit.mjs');
    const citations=document.createDocumentFragment();
-   const {counts:c,groups,comparison,coverage,references,updates,risk,session,heldReview,operations,bitcoin,timeline}=await archiveAudit(client,current,market,(hbm,fed)=>ownerCitations(citations,hbm,fed),previous,(handle,n)=>{
+   const {counts:c,groups,comparison,coverage,references,updates,risk,session,heldReview,operations,bitcoin,timeline,revisions}=await archiveAudit(client,current,market,(hbm,fed)=>ownerCitations(citations,hbm,fed),previous,(handle,n)=>{
     ticket=handle;
     resume.textContent='미완료 경로 '+n+'개만 다시 읽기';
    });
@@ -216,7 +216,7 @@ function archivePanel(root,market){
     }
     macroPanel(study,risk,session,current);
     heldPanel(study,session,risk.results,[],undefined,risk);
-   }else el(output,'p','신용·자금 흐름 비교 보류 · 같은 검토판의 모델(v5~v22·v24~v27·v29·v31~v32·v43·v47·v52·v54·v59·v63·v67)과 두 원본이 필요합니다.');
+   }else el(output,'p','신용·자금 흐름 비교 보류 · 같은 검토판의 모델(v5~v22·v24~v27·v29·v31~v32·v43·v47·v52·v54·v59·v63·v67·v73)과 두 원본이 필요합니다.');
    if(heldReview.length){
     if(timeline)timelinePanel(output,timeline);
     const held=fold(output,(session.length?'양쪽 보류 ':'공개 모델 수치 미사용 ')+heldReview.length+'개 · 보관 판본 확인');
@@ -232,6 +232,16 @@ function archivePanel(root,market){
      for(const [name,v] of [['순유입',bitcoin.inflow],['순유출',bitcoin.outflow]])
       el(view,'p',name+' · 상승 '+v.up+'일 · 하락 '+v.down+'일 · 보합 '+v.flat+'일');
      el(view,'small','미국 거래일과 같은 날짜의 UTC 일말 가격을 대조합니다. 측정 시각이 다르며 선후 관계나 예측력은 확인되지 않았습니다. 개인 조회 전용입니다.');
+    }
+    if(revisions?.length){
+     const view=fold(held,'제안 v72 · 연준 M2 보관 발표판 대조 '+revisions.length+'회');
+     el(view,'small','Federal Reserve Board H.6 계절조정 보고 · 직전 보관판과 겹치는 월의 수정 건수입니다. 2026년 7월 이후 같은 정의의 전월비 방향만 비교하며 최초 발표판으로 간주하지 않습니다. 본인 조회 전용입니다.');
+     for(const t of [...revisions].reverse()){
+      const panel=fold(view,t.prior+' → '+t.date+' 발표');
+      el(panel,'p',t.first+' ~ '+t.last+' 기준 · 상향 '+t.raised+' · 하향 '+t.lowered+' · 동일 '+t.unchanged+'개월');
+      if(t.compared)el(panel,'small','전월비 방향 변경 '+t.changed+' / '+t.compared+'회');
+      el(panel,'small',t.url).style.overflowWrap='anywhere';
+     }
     }
     if(operations){
      const o=operations;

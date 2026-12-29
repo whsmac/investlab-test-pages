@@ -1,6 +1,6 @@
 import {el,fold,fmt} from './ui.mjs';
 import {trackerDefinitions} from './tracker-model.mjs';
-import {receiptCalendar} from './receipt-calendar.mjs';
+import {h6Calendar} from './receipt-calendar.mjs';
 import {extendedCalendar,upcoming} from './release-calendar.mjs';
 
 const names=new Map(trackerDefinitions.map(d=>[d.id,d.label]));
@@ -28,7 +28,7 @@ export function releasePanel(parent,sessions,factor,title='',policy,other,omitte
  else if(sessions.some(d=>d?.yield))el(box,'p','제안 · 지수 상승과 금리 하락이 함께 나타나면 상승, 지수 하락과 금리 상승은 하락으로 봅니다. 나머지는 중립이며 금리 관측이 없는 날은 건너뜁니다.');
  if(!grouped&&Number.isFinite(factor))el(box,'p','제안 · 발표에 대응하는 거래일 중 전망과 반대로 움직인 날의 비율에 따라 발표일 조정 전 변동폭을 최대 25% 줄입니다. 마지막 날 '+fmt(factor*100)+'% 유지 · 지표값은 제외합니다.');
  const days=grouped?[...sessions,...other]:sessions;
- const reviewed=receiptCalendar(days.map(d=>d?.date).sort().at(-1));
+ const reviewed=h6Calendar(days.map(d=>d?.date).sort().at(-1));
  for(const day of days){
   if(!Number.isFinite(day?.change)||!Array.isArray(day.events))continue;
   el(box,'p',(grouped?(day.events.length?'발표 대응 · ':'기타 · '):'')+day.previous+' → '+day.date+' · '+(day.change>0?'+':'')+fmt(day.change)+'%');
@@ -60,8 +60,8 @@ export function releasePanel(parent,sessions,factor,title='',policy,other,omitte
   }
   for(const event of day.events){
    if(!Array.isArray(event?.ids))continue;
-   const line=el(box,'p',event.ids.map(id=>names.get(id)).join(' · ')+' · '+event.period+
-    (event.ids.includes('fed_target_range')?' 효력':' 기준')+' · '+event.date+' 발표'+(event.afterClose?' (장 마감 후)':'')+' · '+event.source);
+   const line=el(box,'p',event.ids.map(id=>names.get(id)).join(' · ')+' · '+(event.period?
+    event.period+(event.ids.includes('fed_target_range')?' 효력':' 기준'):'관측기간 미확인 · 발표일만 사용')+' · '+event.date+' 발표'+(event.afterClose?' (장 마감 후)':'')+' · '+event.source);
    if(reviewed.some(r=>r[4]===event.url&&r[2]===event.date)){
     const link=el(line,'a',' 발표 출처 →');
     link.href=event.url;link.target='_blank';link.rel='noopener noreferrer';

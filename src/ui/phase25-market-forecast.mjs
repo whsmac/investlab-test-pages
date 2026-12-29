@@ -80,11 +80,12 @@ function show(rows,items) {
   $('#model').hidden = !estimates.length;
   $('#missing').hidden = !!estimates.length;
   $('#missing').textContent=coverage?.hold??'비교할 관측 자료가 부족해 모델 전망을 보류합니다.';
-  const family=['bufferedRelease','marginHistory','segmentAgreement','creditPrecision','creditHistory','releasePersistence','relativeLeadership'].includes(result.model)?'rollingRelease':result.model;
+  const family=['bufferedRelease','marginHistory','segmentAgreement','creditPrecision','creditHistory','releasePersistence','relativeLeadership','h6Release'].includes(result.model)?'rollingRelease':result.model;
   $('#method').textContent = (models[result.model].startsWith('제안 · ')?'':'제안 · ')+models[result.model]+' 모델. Yahoo Finance의 최근 '+proposal.window+
     '거래일과 유사한 과거 구간 '+matches+'건을 찾았습니다. 20건 이상이면 이후 '+proposal.horizon+
     '거래일의 일자별 누적 수익률 중앙값을 '+latest.date+' 종가에 적용합니다. 연구용 추정치입니다.';
   if(coverage&&estimates.length)$('#method').textContent+=' 트래커 '+coverage.used.length+'/47개 활용. 과거 사례의 지표 변화 방향 일치도에 따라 가중치를 0.5~1.5로 조정합니다. 입력이 2개 미만이면 보류합니다.';
+  if(coverage?.h6Calendar&&estimates.length)$('#method').textContent+=' 제안 v73 · 1.5에 기록된 연준 H.6 발표일을 25거래일 대조에 포함합니다. M2 수치와 수정 이력은 전망에 사용하지 않습니다.';
   if(coverage?.cross?.leadership&&estimates.length)$('#method').textContent+=' 제안 v67 · 최근 18회와 과거 같은 구간에서 NDX·SPX 상대 강세가 일치한 비율로 금리·환율·유가 경로의 영향을 조정합니다. 마지막 등락은 제외합니다.';
   if(result.model==='releasePersistence'&&estimates.length)$('#method').textContent+=' 제안 v63 · 25거래일 중 발표 대응일과 직후 거래일에 두 지수와 10년물의 방향 신호가 이어질 때만 발표 신호를 반영합니다. 다음 날도 발표일이거나 자료가 없으면 해당 신호는 중립입니다.';
   if(['creditHistory','releasePersistence'].includes(result.model)&&estimates.length)$('#method').textContent+=' 제안 v59 · v54에 FINRA 13개월 보고를 연결해 직전 11회 절대 변동 중 최신 변화와 같은 방향의 비중만 신용잔고 신호에 적용합니다.';
@@ -107,7 +108,7 @@ function show(rows,items) {
     const {sessions,other,factors,buffer}=coverage.events;
     if(buffer)$('#method').textContent+=' 다른 발표와 겹치지 않은 발표 직후 '+buffer.length+'거래일을 비교군에서 제외했습니다.';
     if(result.model==='marginHistory')$('#method').textContent+=' '+coverage.used.find(r=>r.id==='margin_debt').description+'.';
-    $('#method').textContent+=' 제안 · 최근 '+(buffer?25:20)+'거래일 중 두 지수와 10년물 금리를 함께 확인한 날만 사용합니다. '+
+    $('#method').textContent+=' 제안 · 최근 '+(buffer||coverage.h6Calendar?25:20)+'거래일 중 두 지수와 10년물 금리를 함께 확인한 날만 사용합니다. '+
       (sessions.length?'확인한 발표 대응일 '+sessions.length+'일과 그 밖의 '+other.length+'일을 절반씩 반영합니다.':'확인한 발표 대응일이 3일 미만이어서 그 밖의 '+other.length+'일만 반영합니다.')+
       ' 두 지수의 방향이 같고 금리가 반대일 때만 방향을 반영하며 마지막 날 변동폭의 '+format(100*factors.at(-1))+'%를 유지합니다.';
   }else if(coverage?.events?.breadth)$('#method').textContent+=' 제안 · 발표일에 NDX와 SPX가 같은 방향이고 미국 10년물 금리는 반대로 움직인 경우만 방향을 반영합니다. 같은 거래일의 발표는 한 번만 셉니다.';

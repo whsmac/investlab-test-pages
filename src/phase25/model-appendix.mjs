@@ -1,0 +1,48 @@
+import {trackerDefinitions} from './tracker-model.mjs';
+import {forecast,models,proposal} from '../analysis/phase25-market-forecast.mjs';
+
+// Current drafts only. Reuse published data already loaded by the page.
+// Do not read the owner archive, issue a prediction or use later data
+// to reconstruct a draft for a completed period.
+export function modelAppendix(market){
+ if(!market?.items||!Object.hasOwn(models,market.model))return null;
+ const day=market.indices.get('NDX')?.at(-1)?.date;
+ const names=new Map(trackerDefinitions.map(d=>[d.id,d.label]));
+ const sources=new Map();
+ const add=(row,symbol)=>{
+  if(!sources.has(row))sources.set(row,new Set());
+  sources.get(row).add(symbol);
+ };
+ const lines=['제안 v74 · '+models[market.model].replace(/^제안 · /,'')+' · '+day+' 기준','Yahoo Finance 보고 종가와 모델 추정 · 발행 기록 및 실현 성과에서 제외'];
+ for(const symbol of ['NDX','SPX']){
+  const rows=market.indices.get(symbol);
+  if(!day||rows?.at(-1)?.date!==day)return null;
+  const {estimates,coverage}=forecast(rows,market.model,market.items);
+  if(estimates.length!==proposal.horizon)return null;
+  const base=rows.at(-1).close;
+  lines.push(symbol+' 보고 종가 '+base.toFixed(2));
+  for(const n of [1,5,10]){
+   const value=estimates[n-1]?.close;
+   if(!Number.isFinite(value)||value<=0)return null;
+   lines.push('+'+n+'거래일 추정 '+value.toFixed(2)+' ('+(100*(value/base-1)).toFixed(2)+'%)');
+  }
+  if(!coverage)continue;
+  const direct=coverage.used,ids=new Set(direct.map(r=>r.id)),events=new Set();
+  for(const session of coverage.events?.sessions??[])for(const event of session.events){
+   for(const id of event.ids)if(!ids.has(id))events.add(id);
+  }
+  const mixed=direct.filter(r=>r.mix).length;
+  lines.push('트래커 47개 중 수치 입력 '+(direct.length-mixed)+'개 · 혼합 가정 '+mixed+'개 · 발표일만 사용 '+events.size+'개');
+  if(coverage.publicationDay)lines.push('게시일 '+coverage.publicationDay);
+  if(coverage.cross)lines.push('경로 대조 '+coverage.cross.comparable+' / '+coverage.cross.cases.length+'구간');
+  for(const r of direct){
+   const basis=r.reportEstimate||r.mix?'보도일':r.scenario?'발표':'기준';
+   add([r.label??names.get(r.id),r.source,basis+' '+r.date,r.mix?'혼합 가정':r.estimated?'추정':'보고'].join(' · '),symbol);
+  }
+  for(const session of coverage.events?.sessions??[])for(const e of session.events)
+   add(e.ids.map(id=>names.get(id)).join('·')+' · '+e.source+' · '+e.date+' 발표 → '+session.date+' 종가 · 수치 제외',symbol);
+ }
+ if(sources.size)lines.push('','공개 입력 근거');
+ for(const [row,symbols] of sources)lines.push((symbols.size===2?'':Array.from(symbols).join(' / ')+' · ')+row);
+ return lines.join('\n');
+}

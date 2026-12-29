@@ -83,3 +83,16 @@ test('v70 B408 counts 3 checked references separately from archive and never inf
  assert.equal(s.comparison.totals.publicToday,3);
  assert.equal(s.comparison.totals.archiveToday,51);
 });
+
+test('B417 preserves distinct inventory populations under the same URL',async()=>{
+ const {sourceReview,museDetail}=await import('../src/phase25/route-checks.mjs');
+ const {default:muse}=await import('../src/phase25/reviewed-muse.mjs');
+ const r=sourceReview(null,muse.completedAt);
+ assert.deepEqual([r.total,r.published,r.dated,r.queue.uniqueSourceTasks],[67,40,21,65]);
+ assert.equal(r.comparison.totals.publicToday,3);
+ assert.ok(muse.items.every(museDetail));
+ const find=date=>museDetail(muse.items.find(t=>t.id==='inventory'&&t.asOf===date));
+ assert.match(find('2026-09-30'),/삼성전자 그룹/);
+ assert.match(find('2026-09'),/SK하이닉스 회사/);
+ assert.doesNotMatch(find('2026-09'),/삼성전자 그룹/);
+});

@@ -1,3 +1,4 @@
+import {modelAppendix} from './model-appendix.mjs';
 import {sharePanel} from './sharing.mjs';
 import {researchDay,library,store,validate,kinds,screens,packet,drafts} from './library.mjs';
 import {el,input,select,indices,fold} from './ui.mjs';
@@ -79,20 +80,24 @@ export function render(root,market,shareClient=null){
   });
   if(!market)return;
   const scope=select(list,'레포트 자료 범위',{public:'공개 자료만',selected:'공개 자료와 위에서 선택한 자료'});
+  const appendix=select(list,'제안 v74 · 이번 주·이번 달 초안',{none:'기존 구성',model:'선택 모델의 공개 전망 부록 포함'});
   const reports=el(list,'div');
   function draftList(){
    reports.replaceChildren();
    const included=scope.value==='selected'?items.filter((_,i)=>selected.has(i)):[];
    if(scope.value==='selected'&&!included.length)el(reports,'p','선택한 자료가 없어 공개 자료만 사용합니다.');
+   const extra=appendix.value==='model'?modelAppendix(market):null;
+   if(appendix.value==='model'&&!extra)el(reports,'small','공개 전망 부록 보류 · 두 지수의 같은 기준일 전망이 필요합니다.');
    for(const monthly of [false,true]){
-    for(const text of drafts(market,included,monthly)){
+    for(const [i,draft] of drafts(market,included,monthly).entries()){
+     const text=!i&&extra?draft+'\n\n'+extra:draft;
      const box=fold(reports,text.split('\n')[0]);
      el(box,'p',text);
      el(box,'button',included.length?'개인 초안 저장 · 선택 자료 포함':'공개 자료 초안 저장').onclick=()=>download(monthly?'monthly.txt':'weekly.txt',text);
     }
    }
   }
-  scope.onchange=draftList;draftList();
+  scope.onchange=appendix.onchange=draftList;draftList();
  }
  draw();
 }

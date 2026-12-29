@@ -1,3 +1,4 @@
+import {parseIntakeRunHistory,compareIntakeRunHistory,intakeRunComparisonSummary} from './phase15-intake-run-index.mjs';
 import {preparePublicSourceQueue,attachSourceQueueAudit,sourceQueueSummary} from './phase15-public-source-queue.mjs';
 import {parsePublicResearchHistory,mergePublicResearchHistory,publicResearchHistorySummary,comparePublicResearchDays,publicResearchDayComparisonSummary} from './phase15-public-research-history.mjs';
 import {prepareDailyPrecheck,parseDailyPrecheck} from './phase15-daily-precheck.mjs';
@@ -68,6 +69,11 @@ function standaloneResearchContext({knownAt,publicHistory=null,publicResearch=nu
   dayComparison:publicHistory?comparePublicResearchDays(publicHistory,day):null};
 }
 export function parseIntakeAuditPreview(raw,now=Date.now()){
+ if(raw?.format==='P15_INTAKE_RUN_HISTORY_1'){
+  const history=parseIntakeRunHistory(raw,now),current=history.runs.at(-1);check(current);
+  return {completedAt:current.completedAt,items:new Map(plan.map(r=>[r.id,[]])),sectionChecks:new Map(),researchOnly:true,
+   intakeRunHistory:history,intakeRunComparison:compareIntakeRunHistory(history,current.completedAt,now)};
+ }
  if(raw?.format==='P15_PUBLIC_REVIEW_HISTORY_1'){
   const p=parsePublicResearchHistory(raw,now);return {completedAt:p.knownAt,items:new Map(plan.map(r=>[r.id,[]])),sectionChecks:new Map(),researchOnly:true,researchHistory:p,...standaloneResearchContext({knownAt:p.knownAt,publicHistory:p})};
  }
@@ -165,7 +171,7 @@ export function intakeAuditSummary(reader,id){
  const state=reader.view();if(!state.data)return null;
  const history=state.data.researchHistory?publicResearchHistorySummary(state.data.researchHistory,id):null;
  const notes=state.data.research?.get(id)??[],researchMemo=history??(notes.length?'별도 공개자료 점검 기록 · '+notes.map(publicResearchSummary).join(' / ')+ ' · 실제 계정 저장/정식 판정 아님':null);
- const queue=sourceQueueSummary(state.data.sourceQueue,id),compare=publicResearchDayComparisonSummary(state.data.dayComparison,id),memo=[researchMemo,compare,queue].filter(Boolean).join(' / ')||null;
+ const diagCompare=intakeRunComparisonSummary(state.data.intakeRunComparison,id),queue=sourceQueueSummary(state.data.sourceQueue,id),compare=publicResearchDayComparisonSummary(state.data.dayComparison,id),memo=[researchMemo,compare,queue,diagCompare].filter(Boolean).join(' / ')||null;
  if(state.data.researchOnly)return memo;
  const checks=state.data.items.get(id)??state.data.sectionChecks?.get(id);if(!checks)return memo;
  if(!checks.length)return memo??'선택한 계정 수집 진단에 해당 경로 근거 없음 · 별도 경로/미점검';

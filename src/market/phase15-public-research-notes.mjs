@@ -1,3 +1,4 @@
+import {inventoryReferences,pcCorroboration,leadTimeSource,ndxReferences} from './phase15-muse-b224-evidence.mjs';
 import {MEMORY_PRIOR_SOURCES} from './phase15-memory-prior-local-report.mjs';
 import {MEMORY_NEW_COORDS} from './phase15-memory-same-product-local-report.mjs';
 import {DDR5_SOURCE} from './phase15-server-ddr5-contract-local-report.mjs';
@@ -23,14 +24,14 @@ const links={
   'https://www.tickmill.com/blog/institutional-insights-goldman-sachs-sp500-flows-positioning-update-131026',
   'https://hedgeweek.com/news/hedge-funds-and-ctas-support-s-p-500-rebound-goldman-sachs-says'
  ],
- nasdaq100_growth_margin:['https://www.nasdaq.com/docs/global-indexes/biweekly-investment-insights/a-market-in-transition','https://www.markets.com/ae/analysis/nasdaq-100-forecast-2027'],
+ nasdaq100_growth_margin:['https://www.nasdaq.com/docs/global-indexes/biweekly-investment-insights/a-market-in-transition','https://www.markets.com/ae/analysis/nasdaq-100-forecast-2027',...ndxReferences.map(r=>r.url)],
  cdx_ig:['https://resources.nbinvestments.ca/cio-office/asset-allocation-strategy-december-2026','https://www.ice.com/cds-settlement-prices/icc/index-instruments'],
  cdx_hy:['https://resources.nbinvestments.ca/cio-office/asset-allocation-strategy-december-2026','https://www.ice.com/cds-settlement-prices/icc/index-instruments'],
  sox_forward_pe:Object.values(SOX_PE_REPORT_SOURCES).map(r=>r.url),
  hbm_price:['https://memoryindex.io/hbm-price',HBM_SKU_PAGE,...HBM_RANGE_SOURCES.map(r=>r.url),...HBM_VENDOR_COORDS.map(r=>r.source)],
  dram_price:[CITI_MEMORY_BASIS.source],
  nand_price:[CITI_MEMORY_BASIS.source],
- inventory:['https://en.infomaxai.com/news/articleView.html?idxno=153590']
+ inventory:['https://en.infomaxai.com/news/articleView.html?idxno=153590',...inventoryReferences.map(r=>r.url),pcCorroboration.url,leadTimeSource]
 };
 export const RESEARCH_OUTCOMES=Object.freeze({
  'existing-reference':'기존 확보판 재사용','different-definition':'대상/정의 불일치',
@@ -98,6 +99,12 @@ export function parsePublicResearchNotes(raw,now=Date.now()){
 // Publication dates only from previously identified editions. Shared live
 // landing pages and URL-encoded dates alone do not establish publication.
 const reportDateRows=[
+ ['inventory',inventoryReferences.find(r=>r.id==='micron-accounting').url,'2026-12-17'],
+ ['inventory',inventoryReferences.find(r=>r.id==='pc-components').url,'2026-12-18'],
+ ['inventory',pcCorroboration.url,pcCorroboration.publication],
+ ['nasdaq100_growth_margin',ndxReferences[0].url,'2026-12-04'],
+ ['nasdaq100_growth_margin',ndxReferences[1].url,'2026-12-07'],
+ ['nasdaq100_growth_margin',ndxReferences[2].url,'2026-10'],
  ['nasdaq100_growth_margin','https://www.markets.com/ae/analysis/nasdaq-100-forecast-2027','2026-12-08'],
  ...Object.values(SOX_PE_REPORT_SOURCES).map(r=>['sox_forward_pe',r.url,r.published]),
  ...[...CTA_PRIOR_SOURCES,...CTA_ADDITIONAL_SOURCES].map(r=>['algo_buying',r.url,r.publishedOn]),

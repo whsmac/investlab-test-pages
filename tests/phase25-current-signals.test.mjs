@@ -703,3 +703,16 @@ test('v67 checks both calendars and ignores final movement, ties and missing clo
  assert.equal(relativeLeaders(rows,rows)(19).weight,0);
  assert.equal(relativeLeaders(rows,peer.slice(0,-1)),null);
 });
+
+test('v74 generates public forecasts only at a common cutoff, with model cases available for 09',async()=>{
+ const {modelAppendix}=await import('../src/phase25/model-appendix.mjs');
+ const m=fixture();
+ m.model='median';
+ const report=modelAppendix(m);
+ assert.match(report,/SPX 보고 종가/);
+ assert.equal(report.match(/\+10거래일 추정/g).length,2);
+ const cases=forecast(m.indices.get('NDX'),m.model,m.items,true);
+ assert.equal(cases.cases.length,cases.matches);
+ m.indices.get('SPX').pop();
+ assert.equal(modelAppendix(m),null);
+});

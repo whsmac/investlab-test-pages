@@ -1,3 +1,4 @@
+import {BOARD_M2_RECEIPTS} from '../market/phase15-m2-receipts.mjs';
 import {RECURRING_RECEIPTS} from '../market/phase15-recurring-receipts.mjs';
 import {validDay} from '../market/phase15-model.mjs';
 import {extendedCalendar} from './release-calendar.mjs';
@@ -35,6 +36,18 @@ export function receiptCalendar(asOf,receipts=RECURRING_RECEIPTS){
    if(calendar.some(([ids,p,d])=>ids.includes(def.ids[0])&&(p===period||d===date)))continue;
    calendar.push([def.ids,period,date,def.source,def.url(date),def.afterClose]);
   }
+ }
+ return calendar;
+}
+
+// Public 1.5 H.6 receipt metadata only. Never project the 37 owner
+// editions, infer an observation month or treat a scheduled date as issued.
+export function h6Calendar(asOf){
+ const calendar=receiptCalendar(asOf);
+ if(!validDay(asOf))return calendar;
+ for(const {releaseDate:date} of BOARD_M2_RECEIPTS){
+  if(!validDay(date)||date>asOf||calendar.some(([ids,,day])=>day===date&&ids.includes('m2')))continue;
+  calendar.push([['m2'],null,date,'Federal Reserve Board H.6','https://www.federalreserve.gov/releases/h6/'+date.replaceAll('-','')+'/']);
  }
  return calendar;
 }

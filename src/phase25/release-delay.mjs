@@ -1,6 +1,6 @@
 import {rollingBreadth,balanceReleases} from './rate-events.mjs';
 import {companion,publishedSectors} from './current-signals.mjs';
-import {receiptCalendar} from './receipt-calendar.mjs';
+import {receiptCalendar,h6Calendar} from './receipt-calendar.mjs';
 import {releaseSessions} from './release-calendar.mjs';
 
 // One additional market week gives both arms the same non-event controls.
@@ -33,8 +33,9 @@ export function releaseDelay(rows,items,coverage,estimates){
  if(!quotes||quotes.generatedOn!==coverage.publicationDay)return null;
  // Remove the existing adjustment before applying either alternative.
  const path=estimates.map(({close},i)=>100*(close/base.close-1)/factors[i]);
- const sample=rollingBreadth(rows,path,items,coverage,companion(items,rows),25);
- const calendar=releaseSessions(rows,26,receiptCalendar(base.date));
+ const readCalendar=coverage.h6Calendar?h6Calendar:receiptCalendar;
+ const sample=rollingBreadth(rows,path,items,coverage,companion(items,rows),25,readCalendar);
+ const calendar=releaseSessions(rows,26,readCalendar(base.date));
  const pairs=matchedDays(sample,calendar);
  if(!pairs)return null;
  const {same,later,other,skipped}=pairs;
