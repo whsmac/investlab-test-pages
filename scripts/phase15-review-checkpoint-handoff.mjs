@@ -49,12 +49,27 @@ export async function planReviewCheckpointHandoffs(dirs,previous,{now,validate,e
  }
  let state=previous,ready=0,applied=0,markers=[];
  try{
-  for(const dir of dirs){
-   const r=await readMarker(dir,now,validate);if(!r)continue;
+  const entries=[];
+  for(const dir of dirs){const r=await readMarker(dir,now,validate);if(r)entries.push(r);}
+  // Recovery may have committed several registered handoffs in one write
+  // before a crash during marker cleanup. The current checkpoint anchors an
+  // exact hash-linked prefix, not just the first marker. Only discard an
+  // earlier marker if every link up to that anchor is independently valid.
+  const currentHash=hash(state);
+  const anchor=entries.findIndex(r=>r.nextHash===currentHash);
+  let start=0;
+  if(anchor>=0){
+   for(let i=1;i<=anchor;i++){
+    const a=entries[i-1],b=entries[i];
+    if(b.base!==a.nextHash||!reviewTransitionAllowed(a.next,b.next))return out('handoff-review-required',{invalid:1});
+   }
+   applied=anchor+1;start=applied;markers.push(...entries.slice(0,start).map(r=>r.dir));
+  }
+  for(const r of entries.slice(start)){
    const current=hash(state);
-   if(r.nextHash===current){applied++;markers.push(dir);continue;}
+   if(r.nextHash===current){applied++;markers.push(r.dir);continue;}
    if(r.base!==current||!reviewTransitionAllowed(state,r.next))return out('handoff-review-required',{invalid:1});
-   state=r.next;ready++;markers.push(dir);
+   state=r.next;ready++;markers.push(r.dir);
   }
   return out(ready?'handoff-ready':applied?'handoff-already-applied':'no-handoff',{state,markers,ready,applied});
  }catch{return out('handoff-review-required',{invalid:1});}
