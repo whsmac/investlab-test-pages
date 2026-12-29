@@ -216,7 +216,7 @@ function archivePanel(root,market){
     }
     macroPanel(study,risk,session,current);
     heldPanel(study,session,risk.results,[],undefined,risk);
-   }else el(output,'p','신용·자금 흐름 비교 보류 · 같은 검토판의 모델(v5~v22·v24~v27·v29·v31~v32·v43·v47·v52·v54)과 두 원본이 필요합니다.');
+   }else el(output,'p','신용·자금 흐름 비교 보류 · 같은 검토판의 모델(v5~v22·v24~v27·v29·v31~v32·v43·v47·v52·v54·v59)과 두 원본이 필요합니다.');
    if(heldReview.length){
     if(timeline)timelinePanel(output,timeline);
     const held=fold(output,(session.length?'양쪽 보류 ':'공개 모델 수치 미사용 ')+heldReview.length+'개 · 보관 판본 확인');
@@ -333,6 +333,13 @@ function archivePanel(root,market){
          el(item,'small',w.left.from+' ~ '+w.left.through+' → '+w.right.from+' ~ '+w.right.through);
          const counts=b=>[b.below,b.inside,b.above].join(' / ');
          w.left.bands.forEach((b,i)=>el(item,'p',(i?'미국 2년물':'SOFR')+' · 하한 미만 / 범위 안 / 상한 초과 일수 · '+counts(b)+' → '+counts(w.right.bands[i])));
+         const a=w.left.auctions,b=w.right.auctions;
+         if(a&&b){
+          const table=fold(item,'제안 v58 · 낙찰 유형별 SOFR 목표범위 대조');
+          el(table,'small','뉴욕연준 보고 · 동일 날짜의 익일물 낙찰액 대안 기준입니다. ON RRP 잔액 및 정규 SRF 사용액과 구분합니다. 하한 미만 / 범위 안 / 상한 초과 일수입니다.');
+          a.groups.forEach((g,i)=>el(table,'p',['모두 0','역레포만','레포만','양쪽 낙찰'][i]+' · '+counts(g)+' → '+counts(b.groups[i])));
+          el(table,'small','미대조 '+a.missing+'일 → '+b.missing+'일 · 누락은 0으로 처리하지 않습니다.');
+         }
         }
        }
        for(const d of h.changes)el(panel,'small',d.date+' 효력 · 하한 '+d.lower+' · 상한 '+d.upper);

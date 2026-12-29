@@ -5,10 +5,10 @@ import {attachSourceQueueAudit} from '../src/market/phase15-public-source-queue.
 import {creditSignals} from '../src/phase25/credit.mjs';
 import {priceAlignment} from '../src/phase25/observation-review.mjs';
 
-test('B375 groups shared references and keeps access separate from payment',()=>{
- const q=sourceQueue(null,'2026-12-29T17:47:30.457Z');
- assert.equal(new Set(q.tasks.map(t=>t.sourceUrl)).size,29);
- assert.equal(q.tasks.length,29);
+test('B382 groups shared references and keeps access separate from payment',()=>{
+ const q=sourceQueue(null,'2026-12-29T17:56:44.227Z');
+ assert.equal(new Set(q.tasks.map(t=>t.sourceUrl)).size,43);
+ assert.equal(q.tasks.length,43);
  const sourceUrl='https://irates.today/cds_series.json';
  const check={sourceUrl,httpStatus:403};
  const items=new Map([['cdx_ig',[check,check]]]);
@@ -41,4 +41,29 @@ test('v55 counts only common, unambiguous months in a fixed year',()=>{
  assert.equal(result.counts.mom.up,1);
  assert.equal(result.counts.mom.missing,11);
  assert.equal(result.counts.yoy.missing,12);
+});
+
+test('v57 keeps archived article date separate from an unknown observation date',()=>{
+ const q=sourceQueue(null,'2026-12-29T17:56:44.227Z');
+ const targets=q.tasks.flatMap(t=>t.targets);
+ assert.ok(targets.some(t=>t.recordedArticle&&t.referenceAsOf===null&&t.archiveToday&&!t.publicToday));
+ assert.equal(new Set(q.tasks.map(t=>t.sourceUrl)).size,q.tasks.length);
+});
+
+test('v60 combines crossed scenarios and includes unset bounds in direction',async()=>{
+ const {jointEnvelope}=await import('../src/phase25/held-scenario.mjs');
+ const make=(low,value,high)=>Array.from({length:10},(_,i)=>({session:i+1,low,value,high}));
+ const a=make(101,102,103),b=make(102,103,104),c=make(99,101,102);
+ assert.equal(jointEnvelope(100,a,a,b,b)[0].direction,'모두 상승');
+ assert.deepEqual(jointEnvelope(100,a,a,b,c)[9],{session:10,low:99,high:104,direction:'방향 미확정',combined:101});
+ assert.equal(jointEnvelope(100,a,a,b,null),null);
+});
+
+test('v61 adds archived articles only after review and does not repeat them tomorrow',()=>{
+ const read=at=>sourceQueue(null,at).tasks;
+ assert.equal(read('2026-12-29T18:03:14.136Z').length,43);
+ const today=read('2026-12-29T18:03:14.137Z');
+ assert.equal(today.length,55);
+ assert.equal(new Set(today.map(t=>t.sourceUrl)).size,55);
+ assert.equal(read('2026-12-30T18:03:14.137Z').length,29);
 });

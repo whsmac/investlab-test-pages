@@ -1,3 +1,10 @@
+import {CTA_ADDITIONAL_SOURCES} from './phase15-cta-additional-local-report.mjs';
+import {HBM_RANGE_SOURCES} from './phase15-hbm-range-local-report.mjs';
+import {HBM_VENDOR_COORDS} from './phase15-hbm-vendor-per-gb-local-report.mjs';
+import {CITI_MEMORY_BASIS} from './phase15-citi-memory-local-report.mjs';
+import {CTA_PRIOR_SOURCES} from './phase15-cta-prior-editions-local-report.mjs';
+import {SOX_PE_REPORT_SOURCES} from './phase15-sox-public-pe-reference.mjs';
+import {HBM_SKU_PAGE} from './phase15-hbm-sku-local-report.mjs';
 // Read-only notes from a separately performed free public-source review.
 // Exact linked references do not expand the collector's network allowlist.
 import {trackerDefinitionFollowups} from './phase15-tracker-followup.mjs';
@@ -5,6 +12,8 @@ import {TRACKER_SOURCE_ROUTES} from './phase15-tracker-source-routes.mjs';
 import {isoDay} from './phase15-account-daily.mjs';
 const links={
  algo_buying:[
+  ...CTA_PRIOR_SOURCES.map(r=>r.url),
+  ...CTA_ADDITIONAL_SOURCES.map(r=>r.url),
   'https://news.platform.elebank.com/en/post/1007982693/s-p-narrowly-holds-above-key-trigger-price-by-16',
   'https://www.tickmill.com/blog/institutional-insights-goldman-sachs-sp500-flows-positioning-update-31126',
   'https://www.tickmill.com/blog/institutional-insights-goldman-sachs-sp500-flows-positioning-update-131026',
@@ -13,7 +22,10 @@ const links={
  nasdaq100_growth_margin:['https://www.nasdaq.com/docs/global-indexes/biweekly-investment-insights/a-market-in-transition'],
  cdx_ig:['https://resources.nbinvestments.ca/cio-office/asset-allocation-strategy-december-2026'],
  cdx_hy:['https://resources.nbinvestments.ca/cio-office/asset-allocation-strategy-december-2026'],
- hbm_price:['https://memoryindex.io/hbm-price'],
+ sox_forward_pe:Object.values(SOX_PE_REPORT_SOURCES).map(r=>r.url),
+ hbm_price:['https://memoryindex.io/hbm-price',HBM_SKU_PAGE,...HBM_RANGE_SOURCES.map(r=>r.url),...HBM_VENDOR_COORDS.map(r=>r.source)],
+ dram_price:[CITI_MEMORY_BASIS.source],
+ nand_price:[CITI_MEMORY_BASIS.source],
  inventory:['https://en.infomaxai.com/news/articleView.html?idxno=153590']
 };
 export const RESEARCH_OUTCOMES=Object.freeze({
@@ -32,12 +44,30 @@ const utc=x=>typeof x==='string'&&Number.isFinite(Date.parse(x))&&new Date(x).to
 const kst=x=>new Date(Date.parse(x)+9*3600000).toISOString().slice(0,10);
 const check=x=>{if(!x)throw Error('invalid-public-research-notes');};
 const exact=(o,fields)=>o&&typeof o==='object'&&Object.keys(o).length===fields.length&&fields.every(k=>Object.hasOwn(o,k));
+// Metadata-only article routes on established publishers. These are not
+// collection authorization or proof the article contains the requested metric.
+function publicArticle(id,u){
+ if(u.search||u.hash)return false;
+ const h=u.hostname,p=u.pathname;
+ if(h==='www.trendforce.com'&&['dram_price','nand_price','hbm_price','inventory'].includes(id)){
+  const m=/^\/presscenter\/news\/(20\d{6})-\d{1,8}\.html$/.exec(p);
+  return !!m&&isoDay(m[1].slice(0,4)+'-'+m[1].slice(4,6)+'-'+m[1].slice(6,8));
+ }
+ if(id==='hbm_price'&&h==='semixclub.com'){
+  const m=/^\/report\/(20\d\d-\d\d-\d\d)$/.exec(p);return !!m&&isoDay(m[1]);
+ }
+ if(id==='hbm_price'&&h==='www.vlsi.kr'){
+  const m=/^\/ko\/daily-silicon-(20\d\d-\d\d-\d\d)-ko\/$/.exec(p);return !!m&&isoDay(m[1]);
+ }
+ if(id==='algo_buying'&&h==='www.tickmill.com')return /^\/blog\/institutional-insights-goldman-sachs-[a-z0-9]+(?:-[a-z0-9]+)*\/?$/.test(p);
+ return false;
+}
 export function publicResearchUrl(id,url){
  if(typeof url!=='string'||url.length>800)return null;
  try{
   const u=new URL(url);
   if(u.protocol!=='https:'||u.username||u.password||u.port||u.href!==url)return null;
-  return (TRACKER_SOURCE_ROUTES[id]?.routes.some(r=>r.url===url)||links[id]?.includes(url)||trackerDefinitionFollowups([{id}]).some(r=>r.source===url))?url:null;
+  return (TRACKER_SOURCE_ROUTES[id]?.routes.some(r=>r.url===url)||links[id]?.includes(url)||trackerDefinitionFollowups([{id}]).some(r=>r.source===url)||publicArticle(id,u))?url:null;
  }catch{return null;}
 }
 export function preparePublicResearchNotes({completedAt,items}={}){

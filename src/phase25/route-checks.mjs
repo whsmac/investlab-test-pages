@@ -1,6 +1,8 @@
+import memoryNotes from './reviewed-memory-notes.mjs';
 import {preparePublicSourceQueue,attachSourceQueueAudit} from '../market/phase15-public-source-queue.mjs';
 import {mergePublicResearchHistory} from '../market/phase15-public-research-history.mjs';
 import {parseCumulativeReviewSummary} from '../market/phase15-cumulative-review-summary.mjs';
+import references from './reviewed-references.mjs';
 import archive from './reviewed-notes.mjs';
 import {parsePublicResearchNotes,publicResearchSummary} from '../market/phase15-public-research-notes.mjs';
 import {reviewPanel} from './review-panel.mjs';
@@ -26,7 +28,11 @@ function trackerLine(row,item){
 // Inspect only existing 1.5 exports. Never re-run collection or promote
 // an intake attempt to an observation, a paid entitlement or a forecast.
 export function sourceQueue(history=null,knownAt=new Date().toISOString()){
- const publicHistory=mergePublicResearchHistory(history?[archive,history]:[archive],{knownAt});
+ const files=[archive];
+ if(Date.parse(knownAt)>=Date.parse(references.completedAt))files.push(references);
+ if(Date.parse(knownAt)>=Date.parse(memoryNotes.completedAt))files.push(memoryNotes);
+ if(history)files.push(history);
+ const publicHistory=mergePublicResearchHistory(files,{knownAt});
  return preparePublicSourceQueue({knownAt,publicHistory});
 }
 
@@ -42,6 +48,10 @@ export function routeChecks(box,rows){
  }
  if(Date.parse(archive.completedAt)<=Date.now())
   research(box,parsePublicResearchNotes(archive).items,'제안 · 1.5 B307 출처 대조 기록');
+ if(Date.parse(references.completedAt)<=Date.now())
+  research(box,parsePublicResearchNotes(references).items,'제안 v57 · 1.5 B382 보관 출처 대조');
+ if(Date.parse(memoryNotes.completedAt)<=Date.now())
+  research(box,parsePublicResearchNotes(memoryNotes).items,'제안 v61 · 1.5 B391 CTA·메모리 출처 대조');
  const panel=fold(box,'기존 1.5 수집 결과 대조 · 선택 사항');
  el(panel,'small','1.5 수집 진단, 공개자료 기록, 사전 준비표 또는 일일 검토 초안 JSON을 이 탭에서만 읽습니다. 파일을 저장하거나 전망·CSV에 반영하지 않습니다. 창을 숨기거나 닫으면 해제됩니다.');
  el(panel,'small','제안 v44 · 1.5 B341 누적 대조 요약 JSON 한 개로 현재 모델의 활용 구분과 트래커 대조 상태를 함께 확인합니다.');
@@ -59,11 +69,12 @@ export function routeChecks(box,rows){
    q=sourceQueue(history);
    if(audit?.itemOmitted&&audit.sectionOmitted)q=attachSourceQueueAudit(q,audit);
   }catch{
-   el(queueBox,'p','출처 대조 보류 · B307과 선택한 기록의 시각 및 중복 근거를 확인하세요.');
+   el(queueBox,'p','출처 대조 보류 · 기존 보관 근거와 선택한 기록의 시각 및 중복 근거를 확인하세요.');
    return;
   }
   const view=fold(queueBox,'제안 v53 · 중복 제외 출처 '+q.uniqueSourceTasks+'곳');
-  el(view,'small',q.checkedOn+' KST · B307과 선택한 공개 이력 기준입니다. 주소별로 묶어 표시하며 접속하거나 수집하지 않습니다.');
+  el(view,'small',q.checkedOn+' KST · 기존 보관 근거와 선택한 공개 이력 기준입니다. 주소별로 묶어 표시하며 접속하거나 수집하지 않습니다.');
+  if(q.omittedArticleSourceTasks)el(view,'small','추가 기사 주소 '+q.omittedArticleSourceTasks+'곳 생략 · 누적 기록 참조');
   if(q.auditCompletedAt)el(view,'small','제안 v56 · 진단 완료 '+q.auditCompletedAt+' · 지표와 주소가 모두 같은 진단만 표시합니다. 접근 실패는 결제 요구로 판정하지 않습니다.');
   const actions={'review-access-failure-no-bypass':'접근 실패 검토','review-rate-limit-existing-attempt':'요청 제한 검토',
    'review-existing-collector-evidence-first':'기존 수집 진단 확인','skip-paid-detail':'유료 원표 제외','reuse-collector-output-first':'기존 수집 결과 우선',
@@ -74,6 +85,8 @@ export function routeChecks(box,rows){
    for(const t of task.targets){
     const row=rows.find(r=>r.route.id===t.id);
     el(detail,'p',[row?.route.label??'공급사 재고',row?.role,t.definition,t.method,t.referenceAsOf??'기준일 미확인',t.kind,t.reason].filter(Boolean).join(' · '));
+    for(const ref of t.reviewedReferences??[])el(detail,'small',publicResearchSummary({...ref,sourceUrl:task.sourceUrl}));
+    if(t.omittedReferences)el(detail,'small','근거 '+t.omittedReferences+'건 생략 · 누적 기록 참조');
     for(const c of t.collectorChecks??[])el(detail,'small',[c.feed,c.status,c.httpStatus?'HTTP '+c.httpStatus:null,c.reason,c.kind,c.observation,c.reportDay,c.retrievedAt].filter(Boolean).join(' · '));
     if(t.collectorChecksOmitted)el(detail,'small','지표 진단 '+t.collectorChecksOmitted+'건 생략 · 원본 참조');
    }

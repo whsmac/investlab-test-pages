@@ -201,3 +201,17 @@ test('v44 joins only a validated 47-item summary, not private rows or a collecti
  for(const extra of [{collectionExecuted:true},{duplicateTrackerRows:0},{checkedOn:'2026-12-31'},{value:15}])
   assert.throws(()=>read({...raw,...extra}));
 });
+
+test('v58 uses only same-date auctions and separates zero from missing',async()=>{
+ const {policyWindows}=await import('../src/phase25/tracker-readiness.mjs');
+ const daily=Array.from({length:20},(_,i)=>({date:date(i),value:{lower:4,upper:5}}));
+ const items=new Map(['sofr','us2y','on_rrp','srf'].map((id,i)=>[id,{unit:i<2?'%':'USD 백만',estimated:false,
+  rows:daily.map(({date},j)=>({date,source:i===1?'U.S. Department of the Treasury':'Federal Reserve Bank of New York',value:i<2?5.1:j<10?0:1}))}]));
+ items.get('on_rrp').rows.pop();
+ const read=()=>policyWindows(items,daily,[{date:date(10)}])[0];
+ assert.equal(read().left.auctions.groups[0].above,10);
+ assert.equal(read().right.auctions.groups[3].above,9);
+ assert.equal(read().right.auctions.missing,1);
+ items.get('srf').estimated=true;
+ assert.equal(read().left.auctions,undefined);
+});

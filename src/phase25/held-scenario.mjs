@@ -66,7 +66,7 @@ export function remainingHeld(session,applied=[]){
 export function jointStudy(ledger,publicResult,personal,archive,choices){
  const check=ok=>{if(!ok)throw Error('47개 지표 비교 기준 확인 필요');};
  const {base,path,symbol,date}=publicResult;
- check(ledger.symbol===symbol&&ledger.date===date&&['v32','v43','v47','v52','v54'].includes(ledger.version)&&
+ check(ledger.symbol===symbol&&ledger.date===date&&['v32','v43','v47','v52','v54','v59'].includes(ledger.version)&&
   ledger.entries.length===47&&path.length===10&&[base,...path].every(x=>Number.isFinite(x)&&x>0));
  const byId=new Map(ledger.entries.map(e=>[e.id,e.usage]));
  check(byId.size===47&&personal.length===7&&archive.length<=3);
@@ -132,17 +132,32 @@ export function jointStudy(ledger,publicResult,personal,archive,choices){
  return result;
 }
 
+// Four conditional paths, each with its own pending-assumption bounds.
+// This is a sensitivity envelope, not a probability or a confidence level.
+export function jointEnvelope(base,...studies){
+ if(studies.length!==4||!Number.isFinite(base)||studies.some(rows=>rows?.length!==10))return null;
+ return studies[0].map((_,i)=>{
+  const rows=studies.map(series=>series[i]);
+  if(rows.some(r=>r.session!==i+1||![r.low,r.value,r.high].every(Number.isFinite)||r.low>r.value||r.value>r.high))
+   throw Error('비교 경로 불일치');
+  const low=Math.min(...rows.map(r=>r.low)),high=Math.max(...rows.map(r=>r.high));
+  const direction=low>base?'모두 상승':high<base?'모두 하락':low===high?'모두 보합':'방향 미확정';
+  return {session:i+1,low,high,direction,combined:rows[3].value};
+ });
+}
+
 export function heldPanel(parent,session,results,applied=[],label,risk){
  if(!session.length||!results.length)return;
  const rows=remainingHeld(session,applied);
- const joint=['v32','v43','v47','v52','v54'].includes(risk?.version)?choices=>risk.results.map(r=>{
+ const joint=['v32','v43','v47','v52','v54','v59'].includes(risk?.version)?choices=>risk.results.map(r=>{
   const ledger=session.find(s=>s.symbol===r.symbol);
   const result=jointStudy(ledger,r,risk.signals,applied,choices);
   const support=risk.flowSupport;
   if(support){
    const signals=risk.signals.map(s=>({...s,support:support[s.id]??1}));
-   const study=jointStudy(ledger,{...r,gapStudy:null},signals,applied,choices);
+   const study=jointStudy(ledger,r,signals,applied,choices);
    result.confirmed={support,ranges:study.ranges};
+   result.envelope=jointEnvelope(r.base,result.ranges,result.withoutGaps?.ranges,study.ranges,study.withoutGaps?.ranges);
   }
   return result;
  }):null;
@@ -214,6 +229,12 @@ function drawAssumptions(parent,rows,results,baseline,isPublic=false,joint=null)
     el(group,'p',r.symbol+' · '+r.version+' · '+r.date+' 기준 · '+r.groups+'개 축 · 미지정 '+r.unset+'개');
     for(const v of r.ranges.filter(v=>[1,5,10].includes(v.session)))
      el(group,'p','+'+v.session+'거래일 추정 '+fmt(v.value)+(r.unset?' · 범위 '+fmt(v.low)+' ~ '+fmt(v.high):''));
+    if(r.envelope){
+     const view=fold(group,'제안 v60 · '+r.symbol+' 네 가지 조건의 방향 비교');
+     el(view,'small','기본, 출처 제약 신호 제외, 신용·자금 흐름 지속성 적용, 두 조정 동시 적용을 비교합니다. 미지정 가정까지 포함한 최솟값과 최댓값을 기준 종가와 비교합니다. 확률 구간이 아닙니다.');
+     for(const v of r.envelope)
+      el(view,'p','+'+v.session+'거래일 · '+v.direction+' · 동시 적용 추정 '+fmt(v.combined)+' · 전체 범위 '+fmt(v.low)+' ~ '+fmt(v.high));
+    }
     if(r.confirmed){
      const {support,ranges}=r.confirmed;
      const view=fold(group,'제안 v50 · '+r.symbol+' 신용·자금 흐름 지속성');

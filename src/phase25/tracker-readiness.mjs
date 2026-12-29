@@ -43,6 +43,32 @@ export function pairedHistory(r,verified){
  return {quarters,from:prior.quarter,through:last.quarter,margin:quarters[0].margin,growth:quarters[0].growth};
 }
 
+// Only dates already present in the policy comparison qualify. Reported
+// auction amounts are operational proxies, not balance or facility series.
+function auctionBands(items,common,sofr){
+ const maps=['on_rrp','srf'].map(id=>{
+  const item=items.get(id);
+  if(item?.unit!=='USD 백만'||item.estimated!==false||!item.rows?.length||item.archiveCoverage?.complete===false)return null;
+  const map=new Map();
+  for(const r of item.rows){
+   if(r.date<common[0].date||r.date>common.at(-1).date)continue;
+   if(map.has(r.date)||r.source!=='Federal Reserve Bank of New York'||!Number.isFinite(r.value)||r.value<0)return null;
+   map.set(r.date,r.value);
+  }
+  return map;
+ });
+ if(maps.includes(null))return null;
+ const groups=Array.from({length:4},()=>({below:0,inside:0,above:0}));
+ let missing=0;
+ for(const {date,value:{lower,upper}} of common){
+  if(!maps.every(m=>m.has(date))){missing++;continue;}
+  const group=Number(maps[0].get(date)>0)+2*Number(maps[1].get(date)>0);
+  const rate=sofr.get(date);
+  groups[group][rate<lower?'below':rate>upper?'above':'inside']++;
+ }
+ return {groups,missing};
+}
+
 // Compare only reported rates on common calendar dates in the latest
 // reconciled policy interval. This is not an effective fed funds series.
 export function rateContext(items,dailyPair,effective,side){
@@ -76,7 +102,8 @@ export function rateContext(items,dailyPair,effective,side){
   }
   return {source:sources[i],...counts};
  });
- return {from:common[0].date,through:common.at(-1).date,count:common.length,bands};
+ const auctions=side?auctionBands(items,common,maps[0]):null;
+ return {from:common[0].date,through:common.at(-1).date,count:common.length,bands,...(auctions?{auctions}:{})};
 }
 
 // Compare equal-length windows within consecutive target regimes. No
