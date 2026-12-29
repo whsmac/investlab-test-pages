@@ -2,7 +2,7 @@
 // Personal SQL batches go to a new private directory outside the checkout.
 import {collectCredit,creditHandoffs} from './phase15-credit-median.mjs';
 import {createHash} from 'node:crypto';
-import {createSourceGate,guardedLoader} from './phase15-source-gate.mjs';
+import {createAccountSourceGate,guardedLoader} from './phase15-source-gate.mjs';
 import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
 import {mkdtemp,writeFile,readFile} from 'node:fs/promises';
@@ -628,11 +628,11 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  ensure(!!process.env.PHASE15_SEEN,'seen-checkpoint-required');
  const seen=seenEnvelope(JSON.parse(await readFile(process.env.PHASE15_SEEN,'utf8')));
  const now=new Date();
- // Default to the reviewed route definitions, without a per-run license
- // declaration. Explicit legacy manifests remain restrictive (even empty).
+ // A registered route alone is not a rights review. An empty or absent review
+ // manifest holds source requests while existing reuse and other groups continue.
  const runDay=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul'}).format(now);
  const manifest=process.env.PHASE15_SOURCE_GATE?JSON.parse(await readFile(process.env.PHASE15_SOURCE_GATE,'utf8')):{schemaVersion:1,runDay,rules:[]};
- sourceGate=createSourceGate(manifest,{now,tracker:!process.env.PHASE15_SOURCE_GATE});
+ sourceGate=createAccountSourceGate(manifest,{now});
  loadGuarded=guardedLoader(sourceGate,downloadRaw);
  // Reuse a local phase-one publication if available. Never fetch the file here.
  let benchmarks=null;

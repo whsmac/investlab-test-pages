@@ -68,6 +68,10 @@ export function auditScheduledReview({knownAt,expectedScheduledFor,run=null,repo
  if(pendingLanes.length)auditIssues.push('confirmed-release-lanes-need-review');
  if(counts['not-checked'])auditIssues.push('online-items-not-checked');
  if(counts.failed)auditIssues.push('collection-failures');
+ // New runs report held sources as incomplete rather than hiding them under a
+ // metadata-consistent aggregate. Historical run classifications stay fixed.
+ if(ledger.checkedOn>='2026-12-30'&&counts['rights-hold'])auditIssues.push('rights-conditions-unresolved');
+ if(ledger.checkedOn>='2026-12-30'&&counts['definition-hold'])auditIssues.push('definitions-unresolved');
  if(run.recorded_status!=='completed')auditIssues.push('scheduler-not-completed');
  return {...result,checkedHead,evidenceStatus:auditIssues.length?'attention':'metadata-consistent',ledger:{checkedOn:ledger.checkedOn,completedAt:ledger.completedAt,
   total:ledger.items.length,checked,offline:counts['offline-only'],counts,receiptDocumentsInWindow:receiptKeys.size,receiptItemsInWindow:new Set(receiptWindow.map(r=>r.id)).size,

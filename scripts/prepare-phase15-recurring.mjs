@@ -181,8 +181,31 @@ export function prepareRecurring({id,variant,rows,sourceUrl,sourcePublishedOn,re
  where (select count(*) from public.investlab_phase2_pilot_owner)=1 and ${ownerToken}='${history.owner_token}' and d.module='research_reference' and d.document_key='${key}' and d.revision=1 and d.payload=${json(payload)};`;
  return {status:'new-content',receipt,insertSQL,verifySQL};
 }
+// B219 current approval: actual new recurring writes require a scoped source
+// review before planning. Historic replay remains available through prepareRecurring;
+// the production entry point and the scheduled CDX handoff use this wrapper.
+export function validateRecurringSourceReview(input){
+ const review=input?.sourceReview;
+ const isHttps=x=>{
+  try{const u=new URL(x);return typeof x==='string'&&u.protocol==='https:'&&!u.username&&!u.password&&!u.hash&&!u.port;}
+  catch{return false;}
+ };
+ check(review&&review.id===input.id&&review.variant===input.variant&&review.sourceUrl===input.sourceUrl&&
+  review.checkedOn===input.retrievedOn&&validDay(review.checkedOn)&&isHttps(review.sourceUrl)&&isHttps(review.termsUrl)&&
+  review.automatedAccess===true&&review.privateRetention===true&&review.definitionVerified===true&&
+  typeof review.basis==='string'&&review.basis.trim().length>0&&review.basis.length<=2000&&
+  typeof review.definition==='string'&&review.definition.trim().length>0&&review.definition.length<=2000);
+ return true;
+}
+export function prepareReviewedRecurring(input){
+ validateRecurringSourceReview(input);
+ // Do not back-date or rewrite the report's historical rightsCheckedOn; this
+ // run-specific preflight is separate from observation/receipt metadata.
+ return prepareRecurring(input);
+}
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  try{if(process.argv[2]==='history')console.log(historySQL(...process.argv.slice(3)));
- else{const input=JSON.parse(readFileSync(0,'utf8')),today=new Date(Date.now()+9*3600000).toISOString().slice(0,10);check(input.retrievedOn===today);const result=prepareRecurring(input);if(result.status==='new-content')writeFileSync(process.argv[2],JSON.stringify(result),{flag:'wx',mode:0o600});console.log(result.status);}
+ else if(process.argv[2]==='review'){const input=JSON.parse(readFileSync(0,'utf8')),today=new Date(Date.now()+9*3600000).toISOString().slice(0,10);check(input.retrievedOn===today);validateRecurringSourceReview(input);console.log('eligible');}
+ else{const input=JSON.parse(readFileSync(0,'utf8')),today=new Date(Date.now()+9*3600000).toISOString().slice(0,10);check(input.retrievedOn===today);const result=prepareReviewedRecurring(input);if(result.status==='new-content')writeFileSync(process.argv[2],JSON.stringify(result),{flag:'wx',mode:0o600});console.log(result.status);}
  }catch{console.error('Phase15 recurring release blocked; inspect private current-source evidence.');process.exitCode=1;}
 }

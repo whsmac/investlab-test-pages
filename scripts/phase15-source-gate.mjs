@@ -1,6 +1,6 @@
 // Runtime preflight for network requests from the account collector.
-// B217: the scheduled CLI uses registered public tracker routes with no daily
-// attestation. A supplied scoped manifest retains its explicit decisions.
+// B219: scheduled collection uses both a registered tracker route and scoped
+// review. B217 tracker-only validation remains available for historical replay.
 import {trackerRoute} from './phase15-tracker-routes.mjs';
 const decisions=new Set(['eligible','rights-hold','definition-hold']);
 const day=at=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul'}).format(at);
@@ -30,7 +30,7 @@ function validateRule(r){
  if(r.termsUrl!==undefined&&r.termsUrl!==null)https(r.termsUrl);
  return Object.freeze({...r,query:Object.freeze({...r.query})});
 }
-export function createSourceGate(manifest,{now=new Date(),tracker=false}={}){
+export function createSourceGate(manifest,{now=new Date(),tracker=false,registeredOnly=false}={}){
  const runDay=day(now);
  if(!record(manifest)||manifest.schemaVersion!==1||manifest.runDay!==runDay||
     !Array.isArray(manifest.rules)||manifest.rules.length>200)throw Error('invalid-source-gate');
@@ -42,16 +42,32 @@ export function createSourceGate(manifest,{now=new Date(),tracker=false}={}){
     Object.entries(r.query).every(([k,v])=>u.searchParams.getAll(k).length===1&&u.searchParams.get(k)===v));
   // Explicit holds override broad positive scopes; ambiguity is not permission.
   const denied=matches.find(r=>r.decision==='rights-hold')||matches.find(r=>r.decision==='definition-hold');
-  const allowed=matches.filter(r=>r.decision==='eligible');
-  const status=denied?.decision||(tracker&&matches.length===0&&trackerRoute(u)?'tracker':null)||(allowed.length===1?'eligible':allowed.length>1?'ambiguous-source-gate':'unreviewed-source');
+  const fredSeries=u.origin==='https://fred.stlouisfed.org'&&u.pathname==='/graph/fredgraph.csv';
+  const yahooVix=u.origin==='https://query1.finance.yahoo.com';
+  // A provider-wide affirmative rule is not a series-specific definition review.
+  // An explicit broad hold still applies to all covered requests.
+  const allowed=matches.filter(r=>r.decision==='eligible'&&(!registeredOnly||
+   (!fredSeries||r.match==='exact'&&r.query.id===u.searchParams.get('id'))&&
+   (!yahooVix||r.match==='exact'&&r.query.interval==='1d'&&r.query.includePrePost==='false')));
+  const registered=trackerRoute(u);
+  const status=(registeredOnly&&!registered?'unregistered-source':null)||denied?.decision||(tracker&&matches.length===0&&registered?'tracker':null)||(allowed.length===1?'eligible':allowed.length>1?'ambiguous-source-gate':'unreviewed-source');
   // No query values, body, private keys or credential-bearing URL ever enters this audit.
-  const key=JSON.stringify([u.origin,u.pathname,status]);
+  // Only known nonsecret symbol identifiers from the registered FRED endpoint may
+  // distinguish otherwise identical audit paths. Arbitrary query values are never logged.
+  const series=registered&&fredSeries?u.searchParams.get('id'):null;
+  const key=JSON.stringify([u.origin,u.pathname,series,status]);
   const old=events.get(key);
-  events.set(key,{origin:u.origin,path:u.pathname,status,count:(old?.count??0)+1});
+  events.set(key,{origin:u.origin,path:u.pathname,...(series?{series}:{}),status,count:(old?.count??0)+1});
   if(status!=='eligible'&&status!=='tracker')throw Error(status);
   return u.href;
  }
  return Object.freeze({runDay,authorize,report:()=>[...events.values()]});
+}
+// B219: production account collection needs both a registered tracker route and
+// an explicit scoped review. A missing manifest is an empty approval set, not a
+// fallback to the historical tracker-only mode. The latter remains for replay.
+export function createAccountSourceGate(manifest,{now=new Date()}={}){
+ return createSourceGate(manifest??{schemaVersion:1,runDay:day(now),rules:[]},{now,registeredOnly:true});
 }
 // Reuse an identical successful public response only inside this execution. Failure
 // is evicted, so a later independent retry is not suppressed.
