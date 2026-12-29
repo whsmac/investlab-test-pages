@@ -10,6 +10,7 @@ const archived=Object.freeze([
  {id:'hbm_price',sourceUrl:'https://memoryindex.io/hbm-price',condition:'paid-detail',checkedOn:'2026-12-29',asOf:null,kind:'보고',scope:'CSV Starter/Pro; 공개 모형 및 동일 실계약 원장 별도',record:'B256/B530'},
  {id:'inventory',sourceUrl:'https://www.trendforce.com/research/download/RP261216WI',condition:'paid-detail',checkedOn:'2026-12-29',asOf:null,kind:'보고',scope:'12/16 상세 DRAM 재고표 USD 18,000 표시; 무료 요약 및 eSSD 별도',record:'B229/B320'}
 ]);
+const noteCondition=n=>n.reason==='contract-nondisclosure'?'supplier-nondisclosure':n.outcome==='payment-required'?'paid-detail':n.outcome==='access-failed'?'access-failed':null;
 const httpCondition=status=>({402:'paid-detail',401:'access-restricted',403:'access-restricted',404:'source-unavailable',410:'source-unavailable',429:'rate-limited'})[status]??null;
 const kst=at=>new Date(Date.parse(at)+9*3600000).toISOString().slice(0,10);
 export function prepareGapDisposition({knownAt,publicHistory=null,publicResearch=null,parsedAudit=null}={}){
@@ -25,12 +26,12 @@ export function prepareGapDisposition({knownAt,publicHistory=null,publicResearch
   };
   for(const {id,sourceUrl,condition,...e} of archived)if(id===r.id&&e.checkedOn<=day)add(sourceUrl,condition,{origin:'archived-policy',...e});
   for(const n of history.filter(x=>x.id===r.id)){
-   const condition=n.outcome==='payment-required'?'paid-detail':n.outcome==='access-failed'?'access-failed':null;
+   const condition=noteCondition(n);
    if(!condition)continue;
    for(const [at,origin] of [[n.lastPublicAt,'public-check'],[n.lastArchiveAt,'archive-review']])if(at)add(n.sourceUrl,condition,{origin,checkedOn:kst(at),checkedAt:at,asOf:n.asOf,kind:n.kind,reason:n.reason});
   }
   for(const n of r.sourceNotes??[]){
-   const condition=n.outcome==='payment-required'?'paid-detail':n.outcome==='access-failed'?'access-failed':null;
+   const condition=noteCondition(n);
    if(condition)add(n.sourceUrl,condition,{origin:n.origin,checkedOn:kst(n.checkedAt),checkedAt:n.checkedAt,asOf:n.asOf,kind:n.kind,reason:n.reason});
   }
   const audit=parsedAudit?.items.get(r.id)??parsedAudit?.sectionChecks.get(r.id)??[];

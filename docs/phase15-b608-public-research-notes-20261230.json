@@ -1,0 +1,29 @@
+{
+  "format": "P15_PUBLIC_REVIEW_NOTES_1",
+  "completedAt": "2026-12-29T22:28:54.079Z",
+  "checkedOn": "2026-12-30",
+  "stored": false,
+  "formalOutcome": null,
+  "items": [
+    {
+      "id": "hbm_price",
+      "asOf": null,
+      "kind": "보고",
+      "checkedAt": "2026-12-29T22:28:54.079Z",
+      "origin": "public-check",
+      "outcome": "no-public-value",
+      "sourceUrl": "https://stockanalysis.com/quote/krx/000660/transcripts/653208-q2-2026/",
+      "reason": "contract-nondisclosure"
+    },
+    {
+      "id": "hbm_price",
+      "asOf": null,
+      "kind": "보고",
+      "checkedAt": "2026-12-29T22:28:54.079Z",
+      "origin": "public-check",
+      "outcome": "no-public-value",
+      "sourceUrl": "https://stockanalysis.com/quote/krx/000660/transcripts/717350-q3-2026/",
+      "reason": "same-series-missing"
+    }
+  ]
+}

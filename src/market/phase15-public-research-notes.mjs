@@ -20,6 +20,8 @@ import {HBM_SKU_PAGE} from './phase15-hbm-sku-local-report.mjs';
 import {trackerDefinitionFollowups} from './phase15-tracker-followup.mjs';
 import {TRACKER_SOURCE_ROUTES} from './phase15-tracker-source-routes.mjs';
 import {isoDay} from './phase15-account-daily.mjs';
+export const HBM_SK_Q2_CALL='https://stockanalysis.com/quote/krx/000660/transcripts/653208-q2-2026/';
+const HBM_SK_Q3_CALL='https://stockanalysis.com/quote/krx/000660/transcripts/717350-q3-2026/';
 const CDX_WEEKLY_DEC14='https://docs.columbiathreadneedle.com/documents/In%20Credit%20_14_12_26.pdf?inline=true#page=3';
 const MEMORY_CONTRACT_REPORT='https://biz.chosun.com/en/en-it/2026/12/01/VIDL5QWOSRBLJI2ZURELB5DEDU/';
 const NAND_DEC16_INVENTORY='https://www.trendforce.com/research/download/RP261216BP';
@@ -51,7 +53,7 @@ const links={
  cdx_ig:[CDX_WEEKLY_DEC14,'https://www.spglobal.com/spdji/en/index-family/fixed-income/tradables/cdx-north-america/','https://resources.nbinvestments.ca/cio-office/asset-allocation-strategy-december-2026','https://www.ice.com/cds-settlement-prices/icc/index-instruments'],
  cdx_hy:[CDX_WEEKLY_DEC14,'https://www.spglobal.com/spdji/en/index-family/fixed-income/tradables/cdx-north-america/','https://resources.nbinvestments.ca/cio-office/asset-allocation-strategy-december-2026','https://www.ice.com/cds-settlement-prices/icc/index-instruments'],
  sox_forward_pe:[SOX_BERNSTEIN_SUMMARY,WTS_SOX_REPORT.url,...Object.values(SOX_PE_REPORT_SOURCES).map(r=>r.url),'https://www.getstockcheck.com/en/index/SOX.GI/'],
- hbm_price:['https://memoryindex.io/hbm-price',HBM_SKU_PAGE,'https://market.vlsi.kr/reports/hbm-intelligence-memo-2026-12/',...HBM_RANGE_SOURCES.map(r=>r.url),...HBM_VENDOR_COORDS.map(r=>r.source)],
+ hbm_price:[HBM_SK_Q2_CALL,HBM_SK_Q3_CALL,'https://memoryindex.io/hbm-price',HBM_SKU_PAGE,'https://market.vlsi.kr/reports/hbm-intelligence-memo-2026-12/',...HBM_RANGE_SOURCES.map(r=>r.url),...HBM_VENDOR_COORDS.map(r=>r.source)],
  dram_price:[CITI_MEMORY_BASIS.source,DRAM_SPOT_PRIOR_REPORT.url,MEMORY_CONTRACT_REPORT],
  nand_price:[CITI_MEMORY_BASIS.source,MEMORY_CONTRACT_REPORT],
  inventory:[NAND_DEC16_INVENTORY,MICRON_INVENTORY_FILING,SAMSUNG_DS_INVENTORY,SK_INVENTORY_FILING,HISTORICAL_INVENTORY_REPORT,'https://en.infomaxai.com/news/articleView.html?idxno=153590',...inventoryReferences.map(r=>r.url),pcCorroboration.url,leadTimeSource]
@@ -64,7 +66,7 @@ export const RESEARCH_OUTCOMES=Object.freeze({
 export const RESEARCH_REASONS=Object.freeze({
  'prior-edition':'기존 판본','wrong-period':'기준 기간 불일치','wrong-metric':'지표 정의 불일치',
  'wrong-unit':'단위 불일치','missing-time':'원천 시각 미확인','same-series-missing':'동일 시리즈/제품 원표 미확인',
- 'detail-paywall':'상세자료 결제 요구 확인','summary-only':'공개 요약만 확인','source-error':'원천 접근 오류',
+ 'contract-nondisclosure':'공급사 개별 고객 계약가격 비공개 명시', 'detail-paywall':'상세자료 결제 요구 확인','summary-only':'공개 요약만 확인','source-error':'원천 접근 오류',
  'candidate-reference':'개인 참고 근거 · 저장 아님'
 });
 const kinds=new Set(['보고','추정','전망','보고/추정','전망 추정','보고/환산 추정']);
@@ -106,7 +108,8 @@ export function preparePublicResearchNotes({completedAt,items}={}){
    ['archive-review','public-check'].includes(r.origin)&&publicResearchUrl(r.id,r.sourceUrl)&&utc(r.checkedAt)&&r.checkedAt<=completedAt&&kst(r.checkedAt)===checkedOn&&kinds.has(r.kind)&&
    (r.asOf===null||typeof r.asOf==='string'&&(isoDay(r.asOf)||/^20\d\d-(0[1-9]|1[0-2])$/.test(r.asOf))&&r.asOf<=checkedOn.slice(0,r.asOf.length))&&
    Object.hasOwn(RESEARCH_OUTCOMES,r.outcome)&&Object.hasOwn(RESEARCH_REASONS,r.reason)&&
-   (r.outcome==='payment-required')===(r.reason==='detail-paywall'));
+   (r.outcome==='payment-required')===(r.reason==='detail-paywall')&&
+   (r.reason!=='contract-nondisclosure'||r.id==='hbm_price'&&r.sourceUrl===HBM_SK_Q2_CALL&&r.outcome==='no-public-value'&&r.kind==='보고'&&r.asOf===null));
   const key=JSON.stringify([r.id,r.sourceUrl,r.asOf,r.kind,r.outcome,r.reason]);
   check(!seen.has(key));seen.add(key);
   return {...r};
@@ -122,6 +125,8 @@ export function parsePublicResearchNotes(raw,now=Date.now()){
 // Publication dates only from previously identified editions. Shared live
 // landing pages and URL-encoded dates alone do not establish publication.
 const reportDateRows=[
+ ['hbm_price',HBM_SK_Q2_CALL,'2026-07-29'],
+ ['hbm_price',HBM_SK_Q3_CALL,'2026-10-28'],
  ['cdx_ig',CDX_WEEKLY_DEC14,'2026-12-14'],
  ['cdx_hy',CDX_WEEKLY_DEC14,'2026-12-14'],
  ['inventory',NAND_DEC16_INVENTORY,'2026-12-16'],

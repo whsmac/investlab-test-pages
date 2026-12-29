@@ -148,7 +148,7 @@ export async function readReleases(client,current,{onInvalid=()=>{},now=Date.now
    // A successful short response may still have a following page under an API row cap.
    // PostgREST can return a null count when the Content-Range total is
    // unavailable. Even a one-row page may be capped before a correction.
-   if(count===null)unknownTotal=true;
+   if(count==null)unknownTotal=true;
    if(count!=null){
     pageCheck(Number.isSafeInteger(count)&&count>=data.length&&(remaining===null||count===remaining));
     remaining=count;

@@ -42,7 +42,7 @@ export async function readExactDocuments(client,owner,keys,current){
    .eq('user_id',owner).eq('module','research_reference')
    .in('document_key',requested).limit(requested.length+1),current);
   check(!error&&current()&&Array.isArray(data)&&data.length<=requested.length);
-  if(count===null)unknownTotal=true;
+  if(count==null)unknownTotal=true;
   if(count!=null){
    check(Number.isSafeInteger(count)&&count>=data.length&&count<=requested.length&&
     (remaining===undefined||count===remaining));

@@ -42,7 +42,7 @@ test('FSR definition, coverage, data close, vintage, and table units are checked
 test('verified account edition restores into monthly chart without changing the daily estimate or other indicators',async()=>{
  const [doc]=(await collectFsr({now,load})).documents;
  const d={...doc,revision:1,module:'research_reference',user_id:'a'};
- const client={auth:{getUser:async()=>({data:{user:{id:'a'}}})},from(){return {select(){return this},eq(){return this},like(_,p){this.p=p;return this},order(){return this},range(){return {data:this.p==='p15fsr%'?[d]:[]}}}}};
+ const client={auth:{getUser:async()=>({data:{user:{id:'a'}}})},from(){return {select(){return this},eq(){return this},like(_,p){this.p=p;return this},order(){return this},range(){const data=this.p==='p15fsr%'?[d]:[];return {data,count:data.length}}}}};
  const list=await readReleases(client,()=>true,{now:+now});assert.equal(list.length,1);
  const id='sp500_forward_pe',item={...byId.get(id),rows:[{date:'2027-05-14',value:22}]};
  for(const [p,n] of Object.entries({'1m':2,'6m':7,'1y':13,'3y':37})){
