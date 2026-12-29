@@ -1,0 +1,49 @@
+{
+  "format": "P15_PUBLIC_REVIEW_NOTES_1",
+  "completedAt": "2026-12-29T21:25:37.731Z",
+  "checkedOn": "2026-12-30",
+  "stored": false,
+  "formalOutcome": null,
+  "items": [
+    {
+      "id": "sox_forward_pe",
+      "sourceUrl": "https://www.xxquant.com/en/institution/institutional-research/0d21a6ebf65baa9cdc65d028b0ca1141",
+      "asOf": "2026-11-27",
+      "checkedAt": "2026-12-29T21:25:37.731Z",
+      "kind": "보고/추정",
+      "outcome": "public-reference",
+      "reason": "candidate-reference",
+      "origin": "public-check"
+    },
+    {
+      "id": "sp500_forward_pe",
+      "sourceUrl": "https://advantage.factset.com/hubfs/Website/Resources%20Section/Research%20Desk/Earnings%20Insight/EarningsInsight_121826.pdf",
+      "asOf": null,
+      "checkedAt": "2026-12-29T21:25:37.731Z",
+      "kind": "보고/추정",
+      "outcome": "public-reference",
+      "reason": "candidate-reference",
+      "origin": "public-check"
+    },
+    {
+      "id": "sp500_forward_pe",
+      "sourceUrl": "https://www.pnc.com/insights/corporate-institutional/gain-market-insight/markets-in-focus-december-2026.html",
+      "asOf": "2026-11-30",
+      "checkedAt": "2026-12-29T21:25:37.731Z",
+      "kind": "보고/추정",
+      "outcome": "public-reference",
+      "reason": "candidate-reference",
+      "origin": "public-check"
+    },
+    {
+      "id": "sp500_forward_pe",
+      "sourceUrl": "https://chartinmotion.com/markets/sp-500-pe/",
+      "asOf": "2026-12-28",
+      "checkedAt": "2026-12-29T21:25:37.731Z",
+      "kind": "보고/추정",
+      "outcome": "no-public-value",
+      "reason": "same-series-missing",
+      "origin": "public-check"
+    }
+  ]
+}

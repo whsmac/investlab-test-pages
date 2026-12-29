@@ -25,6 +25,10 @@ const HISTORICAL_INVENTORY_REPORT='https://iandeeptech.com/en/memory-inventory-p
 const NDX_NOV_NASDAQ='https://www.nasdaq.com/articles/global-indexes/beyond-the-headlines-of-20-percent-drawdown';
 const NDX_NOV_SIBLIS='https://siblisresearch.com/data/nasdaq-100-pe-ratio/';
 const NDX_NOV_BOYCE='https://www.boycewealth.com/thought-leadership/the-nasdaq-100-s-p-e-fell-to-17-3x-charts-and-chat-nov-29-2026';
+const SOX_BERNSTEIN_SUMMARY='https://www.xxquant.com/en/institution/institutional-research/0d21a6ebf65baa9cdc65d028b0ca1141';
+const SPX_FACTSET_DEC18='https://advantage.factset.com/hubfs/Website/Resources%20Section/Research%20Desk/Earnings%20Insight/EarningsInsight_121826.pdf';
+const SPX_PNC_DEC='https://www.pnc.com/insights/corporate-institutional/gain-market-insight/markets-in-focus-december-2026.html';
+const SPX_CHART_MOTION='https://chartinmotion.com/markets/sp-500-pe/';
 const links={
  retail_buying:['https://docs.vanda-analytics.com/snowflake/us-equities-daily'],
  institutional_buying:[HEDGE_FUND_REPORT.url],
@@ -37,11 +41,11 @@ const links={
   'https://hedgeweek.com/news/hedge-funds-and-ctas-support-s-p-500-rebound-goldman-sachs-says'
  ],
  nasdaq100_forward_pe:[NDX_NOV_NASDAQ,NDX_NOV_SIBLIS,NDX_NOV_BOYCE,NDX_XTB_REPORT.source,NDX_XTB_PRIOR_PE.url,...NASDAQ_DEC17_PE_REPORTS.filter(r=>r.id==='nasdaq100_forward_pe').map(r=>r.url)],
- sp500_forward_pe:[NDX_NOV_BOYCE,...NASDAQ_DEC17_PE_REPORTS.filter(r=>r.id==='sp500_forward_pe').map(r=>r.url)],
+ sp500_forward_pe:[SPX_FACTSET_DEC18,SPX_PNC_DEC,SPX_CHART_MOTION,NDX_NOV_BOYCE,...NASDAQ_DEC17_PE_REPORTS.filter(r=>r.id==='sp500_forward_pe').map(r=>r.url)],
  nasdaq100_growth_margin:[NDX_XTB_REPORT.source,'https://www.nasdaq.com/docs/global-indexes/biweekly-investment-insights/a-market-in-transition','https://www.markets.com/ae/analysis/nasdaq-100-forecast-2027',...ndxReferences.map(r=>r.url)],
  cdx_ig:['https://www.spglobal.com/spdji/en/index-family/fixed-income/tradables/cdx-north-america/','https://resources.nbinvestments.ca/cio-office/asset-allocation-strategy-december-2026','https://www.ice.com/cds-settlement-prices/icc/index-instruments'],
  cdx_hy:['https://www.spglobal.com/spdji/en/index-family/fixed-income/tradables/cdx-north-america/','https://resources.nbinvestments.ca/cio-office/asset-allocation-strategy-december-2026','https://www.ice.com/cds-settlement-prices/icc/index-instruments'],
- sox_forward_pe:[WTS_SOX_REPORT.url,...Object.values(SOX_PE_REPORT_SOURCES).map(r=>r.url),'https://www.getstockcheck.com/en/index/SOX.GI/'],
+ sox_forward_pe:[SOX_BERNSTEIN_SUMMARY,WTS_SOX_REPORT.url,...Object.values(SOX_PE_REPORT_SOURCES).map(r=>r.url),'https://www.getstockcheck.com/en/index/SOX.GI/'],
  hbm_price:['https://memoryindex.io/hbm-price',HBM_SKU_PAGE,'https://market.vlsi.kr/reports/hbm-intelligence-memo-2026-12/',...HBM_RANGE_SOURCES.map(r=>r.url),...HBM_VENDOR_COORDS.map(r=>r.source)],
  dram_price:[CITI_MEMORY_BASIS.source,DRAM_SPOT_PRIOR_REPORT.url,MEMORY_CONTRACT_REPORT],
  nand_price:[CITI_MEMORY_BASIS.source,MEMORY_CONTRACT_REPORT],
@@ -113,6 +117,8 @@ export function parsePublicResearchNotes(raw,now=Date.now()){
 // Publication dates only from previously identified editions. Shared live
 // landing pages and URL-encoded dates alone do not establish publication.
 const reportDateRows=[
+ ['sox_forward_pe',SOX_BERNSTEIN_SUMMARY,'2026-11-30'],
+ ['sp500_forward_pe',SPX_FACTSET_DEC18,'2026-12-18'],
  ['nasdaq100_forward_pe',NDX_NOV_NASDAQ,'2026-11-26'],
  ['nasdaq100_forward_pe',NDX_NOV_BOYCE,'2026-12-02'],
  ['sp500_forward_pe',NDX_NOV_BOYCE,'2026-12-02'],
