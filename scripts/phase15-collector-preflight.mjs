@@ -8,7 +8,7 @@ import {scheduledSourceGate,scheduledIntakeMode} from './phase15-source-gate.mjs
 import {inspectPreviousPrivateBatches} from './phase15-private-batch-index.mjs';
 import {sharedResponseLoader} from './phase15-shared-response.mjs';
 import {readScheduledPublicReviewInputs} from './phase15-run-review-artifacts.mjs';
-import {inspectReviewStateStore,inspectPublicHistoryCheckpoint,inspectIntakeHistoryCheckpoint,inspectRetryCheckpoint,inspectLaneRetryCheckpoint,inspectPreviousRunSelection} from './phase15-review-state-store.mjs';
+import {inspectReviewStateStore,inspectPublicHistoryCheckpoint,inspectIntakeHistoryCheckpoint,inspectRetryCheckpoint,inspectLaneRetryCheckpoint,inspectTerminalRetryCheckpoint,inspectPreviousRunSelection} from './phase15-review-state-store.mjs';
 export async function inspectCollectorInputs(env,{now=new Date(),checkSeen,checkReuse,decodeBatch,benchmarkDefault=new URL('../data/market-index-benchmarks.json',import.meta.url)}={}){
  const inputs={};let seenKeys;
  const selection=await inspectPreviousRunSelection(env.PHASE15_REVIEW_STATE_DIR,{fallbackDir:env.PHASE15_REVIEW_PENDING_DIR,now});
@@ -39,6 +39,7 @@ export async function inspectCollectorInputs(env,{now=new Date(),checkSeen,check
  if(selection.recoveryDirs.length>1&&['prior-index-or-file-missing','prior-review-required'].includes(inputs.priorRecovery.status)){
   await check('priorRunHealth',()=>inspectPriorRunHealth(selection.recoveryDirs,{decode:decodeBatch}));
  }
+ await check('terminalRetry',()=>env.PHASE15_SHARED_RESPONSES?{status:'explicit-shared-priority',count:0,stored:false}:inspectTerminalRetryCheckpoint(env.PHASE15_REVIEW_STATE_DIR,{now}));
  await check('laneRetry',()=>env.PHASE15_SHARED_RESPONSES?{status:'explicit-shared-priority',count:0,lanes:0,stored:false}:inspectLaneRetryCheckpoint(env.PHASE15_REVIEW_STATE_DIR,{now}));
  await check('retryResponses',async()=>inspectRetryCheckpoint(env.PHASE15_REVIEW_STATE_DIR,{fallbackDir:previousRunDir,now,explicit:!!env.PHASE15_SHARED_RESPONSES}));
  await check('publicHistory',async()=>{const checkpoint=await inspectPublicHistoryCheckpoint(env.PHASE15_REVIEW_STATE_DIR,{now});const r=await readScheduledPublicReviewInputs(env.PHASE15_PUBLIC_RESEARCH_HISTORY,env.PHASE15_PUBLIC_RESEARCH_NOTES,{knownAt:now.toISOString(),previousRunDir:previousRunDir,checkpoint});return {status:r.historyStatus,notesStatus:r.notesStatus,mergeStatus:r.mergeStatus,...(r.baselineStatus!=='not-yet-known'?{baselineStatus:r.baselineStatus}:{}),...(checkpoint.status!=='not-configured'?{checkpointStatus:checkpoint.status}:{})};});

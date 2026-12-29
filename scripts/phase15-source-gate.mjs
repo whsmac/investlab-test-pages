@@ -1,7 +1,8 @@
 // Runtime preflight for network requests from the account collector.
 // B220: an explicit tracker run uses registered routes. B219 scoped
 // manifests remain binding, even when supplied for a tracker run.
-import {trackerRoute} from './phase15-tracker-routes.mjs';
+import {trackerRoute,safeTrackerAuditUrl} from './phase15-tracker-routes.mjs';
+import {terminalHttpStatus,usableTerminalRetryRecord} from './phase15-terminal-retry.mjs';
 const decisions=new Set(['eligible','rights-hold','definition-hold']);
 const day=at=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul'}).format(at);
 const record=x=>x&&typeof x==='object'&&!Array.isArray(x);
@@ -87,17 +88,42 @@ export function publicHttpFailure(status){
 // Only observed HTTP status is propagated; never include raw exception text or URLs.
 export function httpIssueFields(error){
  const status=error?.httpStatus;
- return Number.isInteger(status)&&status>=300&&status<=599?{httpStatus:status,reason:publicHttpFailure(status).message}:{};
+ if(!Number.isInteger(status)||status<300||status>599)return {};
+ const issue={httpStatus:status,reason:publicHttpFailure(status).message};
+ const url=safeTrackerAuditUrl(error?.sourceUrl),at=error?.httpObservedAt;
+ if(url)issue.sourceUrl=url;
+ if(typeof at==='string'&&Number.isFinite(Date.parse(at))&&new Date(at).toISOString()===at){
+  issue.httpObservedAt=at;if(error.reusedHttpFailure===true)issue.reusedHttpFailure=true;
+ }
+ return issue;
 }
-const terminalStatuses=new Set([401,402,403,404,410]);
 const copyBody=body=>{
  if(Buffer.isBuffer(body))return Buffer.from(body);
  if(body instanceof ArrayBuffer)return body.slice(0);
  if(ArrayBuffer.isView(body))return new Uint8Array(body.buffer,body.byteOffset,body.byteLength).slice();
  throw Error('invalid-source-response');
 };
-export function guardedLoader(gate,load,{reuseTerminalHttpFailures=false}={}){
- const cache=new Map(),issues=new Map(),terminal=new Map();let capture=null;
+export function guardedLoader(gate,load,{reuseTerminalHttpFailures=false,priorTerminal=[],positiveUrls=[],onTerminal=async()=>{},clock=()=>new Date()}={}){
+ const cache=new Map(),issues=new Map(),terminal=new Map(),prior=new Map(),ambiguous=new Set(),positive=new Set(positiveUrls);let capture=null;
+ for(const r of priorTerminal){
+  if(!reuseTerminalHttpFailures||!usableTerminalRetryRecord(r,clock())||positive.has(r.url))continue;
+  if(prior.has(r.url))ambiguous.add(r.url);else prior.set(r.url,{...r});
+ }
+ for(const url of ambiguous)prior.delete(url);
+ const issueKey=(url,status)=>{
+  const u=new URL(url),series=u.origin==='https://fred.stlouisfed.org'&&u.pathname==='/graph/fredgraph.csv'&&trackerRoute(u)?u.searchParams.get('id'):null;
+  return {key:JSON.stringify([u.origin,u.pathname,series,status]),origin:u.origin,path:u.pathname,...(series?{series}:{})};
+ };
+ function note(url,status,at,reused){
+  const {key,...location}=issueKey(url,status),old=issues.get(key);
+  issues.set(key,{...location,httpStatus:status,reason:publicHttpFailure(status).message,
+   attempts:(old?.attempts??0)+(reused?0:1),...(reused||old?.reused?{reused:(old?.reused??0)+(reused?1:0)}:{}),
+   ...(at?{lastObservedAt:!old?.lastObservedAt||at>old.lastObservedAt?at:old.lastObservedAt}:{})});
+  return key;
+ }
+ const marked=(status,url,at,reused)=>Object.assign(publicHttpFailure(status),{sourceUrl:url,httpObservedAt:at,...(reused?{reusedHttpFailure:true}:{})});
+ async function retain(record){try{await onTerminal({...record});}catch{}}
+
  const read=async (raw,max)=>{
   if(!gate)throw Error('source-gate-missing');
   const url=gate.authorize(raw);
@@ -105,21 +131,32 @@ export function guardedLoader(gate,load,{reuseTerminalHttpFailures=false}={}){
   capture?.add(url);
   const stopped=terminal.get(url);
   if(stopped){
-   const old=issues.get(stopped.key);issues.set(stopped.key,{...old,reused:(old.reused??0)+1});
-   throw publicHttpFailure(stopped.status);
+   if(!stopped.fromPrior||usableTerminalRetryRecord({url,status:stopped.status,observedAt:stopped.observedAt},clock())){
+    note(url,stopped.status,stopped.observedAt,true);throw marked(stopped.status,url,stopped.observedAt,true);
+   }
+   terminal.delete(url);
+  }
+  const earlier=prior.get(url);
+  if(earlier){
+   prior.delete(url);
+   if(usableTerminalRetryRecord(earlier,clock())){
+    terminal.set(url,{...earlier,fromPrior:true});note(url,earlier.status,earlier.observedAt,true);
+    await retain(earlier);throw marked(earlier.status,url,earlier.observedAt,true);
+   }
   }
   if(!cache.has(url)){
    const pending=Promise.resolve().then(()=>load(url,max)).then(r=>{
     if(r?.url!==url||!Number.isSafeInteger(r.body?.byteLength)||r.body.byteLength>max)throw Error('invalid-source-response');
     return {...r,body:copyBody(r.body)};
-   }).catch(error=>{
+   }).catch(async error=>{
     const status=error?.httpStatus;
     if(Number.isInteger(status)&&status>=300&&status<=599){
-     const u=new URL(url),series=u.origin==='https://fred.stlouisfed.org'&&u.pathname==='/graph/fredgraph.csv'&&trackerRoute(u)?u.searchParams.get('id'):null;
-     const key=JSON.stringify([u.origin,u.pathname,series,status]);
-     const old=issues.get(key);
-     issues.set(key,{origin:u.origin,path:u.pathname,...(series?{series}:{}),httpStatus:status,reason:publicHttpFailure(status).message,attempts:(old?.attempts??0)+1,...(old?.reused?{reused:old.reused}:{})});
-     if(reuseTerminalHttpFailures&&terminalStatuses.has(status))terminal.set(url,{key,status});
+     const observedAt=clock().toISOString();
+     note(url,status,observedAt,false);
+     if(reuseTerminalHttpFailures&&terminalHttpStatus(status)){
+      const record={url,status,observedAt};terminal.set(url,record);await retain(record);
+     }
+     throw marked(status,url,observedAt,false);
     }
     throw error;
    });

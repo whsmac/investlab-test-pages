@@ -36,7 +36,8 @@ function entry(a,completedAt,shared){
  const sourceUrl=safeTrackerAuditUrl(a.sourceUrl??a.url??a.source);
  const date=s=>validAuditDate(s,completedAt,{feed,source:sourceUrl})?s:null;
  const httpStatus=Number.isInteger(a.httpStatus)&&a.httpStatus>=300&&a.httpStatus<=599?a.httpStatus:null;
- return {feed,status,role:a.role==='source-status'?(feed==='vixfred'?'comparison-status':'source-status'):['vix','vixfred'].includes(feed)?'comparison':null,scope:shared?'shared-feed':'indicator',reason:token(a.reason),httpStatus,
+ const httpObservedAt=httpStatus?time(a.httpObservedAt,completedAt):null;
+ return {feed,status,role:a.role==='source-status'?(feed==='vixfred'?'comparison-status':'source-status'):['vix','vixfred'].includes(feed)?'comparison':null,scope:shared?'shared-feed':'indicator',reason:token(a.reason),httpStatus,...(httpObservedAt?{httpObservedAt,reusedHttpFailure:a.reusedHttpFailure===true}:{}),
   availability:httpStatus===402?'payment-required':httpStatus===401?'authentication-required':httpStatus===403?'access-denied':httpStatus===429?'rate-limited':null,
   sourceUrl,retrievedAt:time(a.retrievedAt,completedAt),sourceUpdatedAt:sourceTime(a.sourceUpdatedAt,completedAt),nextReleaseOn:isoDay(a.nextReleaseOn)?a.nextReleaseOn:null,overlapCount:counts(a.overlapCount),differenceCount:counts(a.differenceCount),
   peerSourceUrl:safeTrackerAuditUrl(a.peerSourceUrl),peerRetrievedAt:time(a.peerRetrievedAt,completedAt),period:quarter(a.latest,completedAt),membership:date(a.membership),
@@ -69,7 +70,7 @@ function sourceChecks(a,at,shared){
   }
  }
  if(['hy','vixfred','sentiment'].includes(a.feed)&&a.metadataRetry){
-  extra.push(entry({feed:a.feed,role:'source-status',status:'metadata-retry',url:a.metadataIssue?.url,httpStatus:a.metadataIssue?.httpStatus,
+  extra.push(entry({feed:a.feed,role:'source-status',status:'metadata-retry',url:a.metadataIssue?.url,httpStatus:a.metadataIssue?.httpStatus,httpObservedAt:a.metadataIssue?.httpObservedAt,reusedHttpFailure:a.metadataIssue?.reusedHttpFailure,
    reason:a.metadataIssue?.reason??'metadata-source-or-definition'},at,shared));
  }
  return extra;

@@ -792,9 +792,11 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const explicitShared=!!process.env.PHASE15_SHARED_RESPONSES;
  const {input:retryInput,...retryInputStatus}=await reviewStore.readRetry({explicit:explicitShared});
  const laneRetry=await reviewStore.openLaneRetry({explicit:explicitShared}),laneRetryResults=[];
- const shared=sharedResponseLoader(explicitShared?
-  await readCollectorJson(process.env.PHASE15_SHARED_RESPONSES,LARGE_COLLECTOR_INPUT):mergeInternalRetryInputs(retryInput,laneRetry.input),downloadRaw,now,{internalRetry:!explicitShared});
- loadGuarded=guardedLoader(sourceGate,shared.load,{reuseTerminalHttpFailures:true});
+ const sharedInput=explicitShared?await readCollectorJson(process.env.PHASE15_SHARED_RESPONSES,LARGE_COLLECTOR_INPUT):mergeInternalRetryInputs(retryInput,laneRetry.input);
+ const shared=sharedResponseLoader(sharedInput,downloadRaw,now,{internalRetry:!explicitShared});
+ const terminalRetry=await reviewStore.openTerminalRetry({explicit:explicitShared});
+ loadGuarded=guardedLoader(sourceGate,shared.load,{reuseTerminalHttpFailures:true,priorTerminal:terminalRetry.records,
+  positiveUrls:sharedInput?.responses.map(r=>r?.url)??[],onTerminal:terminalRetry.save});
  // Reuse a local phase-one publication if available. Never fetch the file here.
  let benchmarks=null;
  if(needsBenchmarkInput(reuse)){
@@ -868,7 +870,7 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   await reviewStore.recordIntakeAudit(trackerAudit,{knownAt:completedAt}):{status:'audit-artifact-not-retained'};
  const publicCheckpoint=await reviewStore.savePublicHistory(publicHistory.history,{knownAt:completedAt});
  const runPointer=await reviewStore.publishRun(dir,{completedAt,priorStatus:priorRecovery.summary.status});
- console.log(JSON.stringify({end,completedAt,audit,trackerAudit,reviewArtifacts,intakeHistory:{status:intakeCheckpoint.status,preparation:intakeHistory.status,runs:intakeHistory.history?.runs.length??0},publicCheckpoint,publicHistory:{status:publicHistory.historyStatus,notesStatus:publicHistory.notesStatus,mergeStatus:publicHistory.mergeStatus,baselineStatus:publicHistory.baselineStatus},reviewCheckpoint:{initial:reviewStore.status,...reviewCheckpoint},shared:shared.report(),retryResponses:{input:retryInputStatus,checkpoint:retryCheckpoint,output:retryOutput},priorBatches,priorRecovery:priorRecovery.summary,intakeStage,laneRetry:{input:laneRetry.status,inputCount:laneRetry.count,lanes:laneRetryResults},runPointer:{input:reviewStore.previousRunStatus,priorJournalStatus:reviewStore.journalStatus,priorPendingRunCount:reviewStore.pendingRunCount,...runPointer},sourceGate:{runDay:sourceGate.runDay,requests:sourceGate.report(),httpIssues:loadGuarded.issues()},checkpoint:{ownerCount:1,keyCount:seen.length},candidates:newDocuments.length,parsedCandidates:documents.length,privateBatchCount:privateBatches.batches.length,creditPending:handoff.plans.length,dailyBatches:plan.batches.map(b=>b.index),dir,stored:false}));
+ console.log(JSON.stringify({end,completedAt,audit,trackerAudit,reviewArtifacts,intakeHistory:{status:intakeCheckpoint.status,preparation:intakeHistory.status,runs:intakeHistory.history?.runs.length??0},publicCheckpoint,publicHistory:{status:publicHistory.historyStatus,notesStatus:publicHistory.notesStatus,mergeStatus:publicHistory.mergeStatus,baselineStatus:publicHistory.baselineStatus},reviewCheckpoint:{initial:reviewStore.status,...reviewCheckpoint},shared:shared.report(),retryResponses:{input:retryInputStatus,checkpoint:retryCheckpoint,output:retryOutput},priorBatches,priorRecovery:priorRecovery.summary,intakeStage,laneRetry:{input:laneRetry.status,inputCount:laneRetry.count,lanes:laneRetryResults},terminalRetry:{input:terminalRetry.status,inputCount:terminalRetry.count,output:terminalRetry.summary()},runPointer:{input:reviewStore.previousRunStatus,priorJournalStatus:reviewStore.journalStatus,priorPendingRunCount:reviewStore.pendingRunCount,...runPointer},sourceGate:{runDay:sourceGate.runDay,requests:sourceGate.report(),httpIssues:loadGuarded.issues()},checkpoint:{ownerCount:1,keyCount:seen.length},candidates:newDocuments.length,parsedCandidates:documents.length,privateBatchCount:privateBatches.batches.length,creditPending:handoff.plans.length,dailyBatches:plan.batches.map(b=>b.index),dir,stored:false}));
  }finally{await reviewStore.release();}
 }
 
