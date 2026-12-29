@@ -1,6 +1,7 @@
 // Scheduled, credential-free public intake. Only aggregate results go to stdout.
 // Personal SQL batches go to a new private directory outside the checkout.
 import {createHash} from 'node:crypto';
+import {createSourceGate,guardedLoader} from './phase15-source-gate.mjs';
 import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
 import {mkdtemp,writeFile,readFile} from 'node:fs/promises';
@@ -141,7 +142,12 @@ export async function download(feed,end,delta=false,start){
  const url=Object.hasOwn(WEEKLY,feed)?weeklyUrl(feed,end,delta):dailyUrl(feed,end,start);
  return downloadPublic(url,2000000);
 }
+let sourceGate=null,loadGuarded=null;
 async function downloadPublic(url,max){
+ if(!sourceGate||!loadGuarded)throw Error('source-gate-missing');
+ return loadGuarded(url,max);
+}
+async function downloadRaw(url,max){
  const {stdout}=await promisify(execFile)('curl',['-q','--silent','--show-error','--fail','--max-time','18','--max-filesize',String(max),'--proto','=https','--write-out','%{http_code}',url],{encoding:'buffer',timeout:22000,maxBuffer:max+1000});
  ensure(stdout.subarray(-3).toString()==='200','http-status');
  return {body:stdout.subarray(0,-3),url,retrievedAt:new Date().toISOString()};
@@ -587,8 +593,16 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  }
  const reuse=(process.env.PHASE15_REUSED||'').split(',').filter(Boolean);
  ensure(reuse.every(k=>['annual','fsr','gpu','bounds','ndx','spx','hbm','contracts','inventory','inventory-research'].includes(k)||Object.hasOwn(DAILY,k)||Object.hasOwn(WEEKLY,k)),'unknown-reuse');
- const seen=process.env.PHASE15_SEEN?JSON.parse(await readFile(process.env.PHASE15_SEEN,'utf8')):[];
+ ensure(!!process.env.PHASE15_SEEN,'seen-checkpoint-required');
+ const seen=JSON.parse(await readFile(process.env.PHASE15_SEEN,'utf8'));
+ ensure(Array.isArray(seen),'invalid-checkpoint');
+ checkpointKeys(seen);
  const now=new Date();
+ // An absent manifest still permits reuse and reports held routes, but never requests them.
+ const runDay=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul'}).format(now);
+ const manifest=process.env.PHASE15_SOURCE_GATE?JSON.parse(await readFile(process.env.PHASE15_SOURCE_GATE,'utf8')):{schemaVersion:1,runDay,rules:[]};
+ sourceGate=createSourceGate(manifest,{now});
+ loadGuarded=guardedLoader(sourceGate,downloadRaw);
  // Reuse a local phase-one publication if available. Never fetch the file here.
  let benchmarks=null;
  if(!reuse.includes('yvix')){
@@ -621,7 +635,7 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  }
  const yahoo=documents.filter(d=>d.payload.feed==='yvix').map(yahooReceipt);
  if(yahoo.length)await writeFile(join(dir,'yvix-pending.json'),JSON.stringify(yahoo),{mode:0o600});
- console.log(JSON.stringify({end,audit,candidates:documents.length,dir,stored:false}));
+ console.log(JSON.stringify({end,audit,sourceGate:{runDay:sourceGate.runDay,requests:sourceGate.report()},candidates:documents.length,dir,stored:false}));
 }
 
 // Discovery only. The 2026-12-18 article is already linked. Do not request it again.
