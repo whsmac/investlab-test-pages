@@ -1,3 +1,4 @@
+import {renderNdxPublicEvidence,renderCdxSettlementReference} from './phase15-muse-b224-evidence-ui.mjs';
 import {localReportPoints} from '../market/phase15-report-points.mjs';
 import {localMemberPacket} from '../market/phase15-pair-view.mjs';
 import {yahooDisplay,isYahooDisplay} from '../market/phase15-yahoo-vix.mjs';
@@ -242,6 +243,7 @@ function indicatorCard(item,expanded=new Set()){
  const reference=referenceIndicatorSummary(privateReferenceCoverage?.priority.get(item.id));
  if(reference)card.append(el('p','muted',reference));
  renderDailyReportFacts(card,privateReportFacts.filter(f=>f.id===item.id),{expanded});
+ if(item.id==='cdx_hy')card.append(renderCdxSettlementReference(expanded.has('cdx-settlement-reference')));
  if(item.id==='hy_spread')card.append(renderHyBoundaryReport(localHyBoundaryReader,expanded.has('hy-boundary-local')));
  if(item.id==='dow')card.append(renderDjiaLocalHistory(localDjiaReader,period));
  if(['dow','nasdaq'].includes(item.id))card.append(renderApCloseReport(item.id,localApCloseReader,expanded.has('ap-close-local')));
@@ -257,7 +259,7 @@ function indicatorCard(item,expanded=new Set()){
  if(['algo_buying','hbm_price'].includes(item.id))card.append(renderMusePublicReference(item.id,localMusePublicReader,expanded.has('muse-reference-'+item.id)));
  if(item.id==='algo_buying')card.append(renderCtaPriorReport(localCtaPriorReader,expanded.has('cta-prior-local')),renderCtaPriorReport(localCtaMonthlyPriorReader,expanded.has('cta-monthly-prior-local'),'1m'),renderCtaAdditional(localCtaAdditionalReader,expanded.has('cta-additional-local')));
  if(item.id==='hbm_price')card.append(renderHbmRangeReport(localHbmRangeReader,expanded.has('hbm-range-local')),renderHbmSkuAudit(localHbmSkuReader,expanded.has('hbm-sku-local')),renderHbmVendorReport(localHbmVendorReader,expanded.has('hbm-vendor-local')));
- if(item.id==='nasdaq100_growth_margin')card.append(renderNdxMemberLocalHistory(localNdxMemberReader,period,expanded.has('ndx-member-local')));
+ if(item.id==='nasdaq100_growth_margin')card.append(renderNdxMemberLocalHistory(localNdxMemberReader,period,expanded.has('ndx-member-local')),renderNdxPublicEvidence(expanded.has('ndx-public-evidence')));
  if(item.id==='sp500_growth_margin')card.append(renderFactSetAnnualLocalReport(localFactSetAnnualReader,expanded.has('factset-annual-local')),renderFactSetQuarterlyLocalReport(localFactSetQuarterlyReader,localFactSetAnnualReader,period,expanded.has('factset-quarterly-local')),renderFactSetGrowthPriorReport(localFactSetGrowthPriorReader,localFactSetQuarterlyReader,localFactSetAnnualReader,expanded.has('factset-growth-prior-local')));
  if(item.id==='sp500_forward_pe')card.append(renderFedPeLocalHistory(localFedPeReader,period,expanded.has('fed-pe-local')));
  if(item.id==='btc_etf')card.append(renderBtcEtfHistory(localBtcEtfReader,period,expanded.has('btc-etf-local')));

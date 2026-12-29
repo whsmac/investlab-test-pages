@@ -1,3 +1,4 @@
+import {MUSE_HANDOFF,inventoryReferences,pcCorroboration,inventoryOpen,leadTimeSource} from '../market/phase15-muse-b224-evidence.mjs';
 import {supplierReports,closeStory} from '../market/phase15-source-brief.mjs';
 import {quantitySeries,quantityReport} from '../market/phase15-inventory-quantity.mjs';
 import {topics,compareIndices,contractCharts,inventoryReports,pcRelease} from '../market/phase15-mobile.mjs';
@@ -70,9 +71,12 @@ function chips(view,data,inventory,updates,series){
  const {server,enterprise,dram,nand}=data;
  if(view==='inventory'){
   return heading('재고는 어떻게 달라졌나')+box(heading('PC 제조사 DRAM 재고','2026년 · 보고')+
-   '<p>분기 말과 다음 분기 초의 재고 주수</p>'+bars(pcRelease.rows,'주')+link(pcRelease.url,pcRelease.source+' · '+pcRelease.published))+
+   '<p>분기 말과 다음 분기 초의 재고 주수</p>'+bars(pcRelease.rows,'주')+link(pcRelease.url,pcRelease.source+' · '+pcRelease.published)+'<p>'+link(pcCorroboration.url,pcCorroboration.source+' · '+pcCorroboration.publication)+' · '+safe(pcCorroboration.note)+'</p>')+
    '<p>밝은 구간은 보도된 범위입니다. 4분기 초 자료는 분기말 확정치가 아닙니다.</p>'+
    inventory.map(r=>box(safe(r.title)+'<p>'+safe(r.text)+'</p>'+link(r.url,r.source+' · '+r.date))).join('')+
+   heading('추가 재고 참고','모집단별 별도 보고')+'<p>'+safe(MUSE_HANDOFF)+'</p>'+
+   inventoryReferences.map(r=>box(safe(r.population)+'<p>'+safe(r.metric+' · '+r.value+' · '+r.kind)+'</p><small>'+safe(r.basis+' · '+r.publication+' · '+r.note)+'</small><p>'+link(r.url,r.source)+'</p>')).join('')+
+   box('미확인 항목'+inventoryOpen.map(x=>'<p>'+safe(x)+'</p>').join('')+link(leadTimeSource,'리드타임 자료 (재고 아님)'))+
    heading('산업 재고 수량','원표 확인 중')+series.map(s=>box(heading(s.name,s.kind+' · '+s.unit)+bars(s.rows,s.unit))).join('')+
    '<p>트래커와 동일한 분기별 재고량은 미확인입니다. 재고 주수와 제품 수량은 따로 봅니다.</p>'+btn('basis','출처와 기준');
  }

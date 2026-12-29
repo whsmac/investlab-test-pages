@@ -6,7 +6,7 @@
 
 - 반도체 재고: 기존 트래커 관련 보관자료가 이미 3개 이상의 서로 다른 관측 범위로 존재한다. VLSI/TrendForce의 범용 DRAM 공급업체 재고 주수, 삼성증권 추정의 메모리 3사 및 미국 하이퍼스케일러 재고 주수, TrendForce 기업용 SSD 공급사 재고의 정성 보고를 별도 계열로 재사용한다. 기업용 SSD와 DRAM의 숫자를 합치지 않는다.
 - Nasdaq-100 CY2027: 트래커 전달값 EPS 성장 40.5%를 유지한다. ChartRow 링크는 해당 전망을 독립 검증하지 못했고 기준일과 순이익률은 미확인이다. Longbridge 2026-12-04 보도는 일회성 비영업손익 제외 sell-side EPS 성장 컨센서스가 40.5%라는 보강 근거이나 동일 산식·판본임을 입증하지 않는다. 별도 공개 대체자료 Sterling Capital 2026-12-07의 FactSet/Goldman/Daily Shot bottom-up consensus는 27%로 다른 추정치다. 두 전망은 나란히 표시하고 합치거나 교체하지 않는다.
-- CDX.NA.HY S47 5Y: 기존 트래커 보관값 346bp는 irates.today 공개 거래 표본 가격을 환산한 등가 스프레드 추정치다. LSEG/LCH의 무료 공개 정산가격에서 2026-12-24 CDX-NAHYS47V1-5Y, Series 47 Version 1, fixed coupon 500, maturity 2031-12-20의 정산가격 1.059721을 확인했다. 공식 가격(points)과 거래 표본 환산 스프레드(bp)는 별도 시리즈로 표시한다. 실제 Muse 트래커가 V1인지, 같은 관측/마감 기준인지 확인되기 전에는 대조칸을 합격 처리하지 않는다.
+- CDX.NA.HY S47 5Y: 기존 트래커 보관값 346bp는 irates.today 공개 거래 표본 가격을 환산한 등가 스프레드 추정치다. LSEG/LCH의 무료 공개 정산가격에서 2026-12-24 CDX-NAHYS47V1-5Y, Series 47 Version 1, fixed coupon 500, maturity 2031-12-20의 정산가격 1.059721을 확인했다. 공식 원시 정산가격(표시 단위 미확인)과 거래 표본 환산 스프레드(bp)는 별도 시리즈로 표시한다. 실제 Muse 트래커가 V1인지, 같은 관측/마감 기준인지 확인되기 전에는 대조칸을 합격 처리하지 않는다.
 
 ## 재사용 근거
 
@@ -21,9 +21,7 @@
 | 기업용 SSD 주요 공급사 | TrendForce 2026-06-11 공개 보도 | 2026-Q1 | 주요 공급사 재고가 역사적으로 낮은 수준 | 분기말 수량·단위 미공개. 매출 18.46bn USD는 재고량이 아님 |
 | DRAM 공급사·고객 재고 | TrendForce DRAM Market Bulletin 2026-05-20 공개 요약 | 2026-05-20 발행, 2Q26 중 | 공급사 재고가 바닥을 형성했고 서버 우선 배정 | 정성 보고. 분기말 재고 수량 미공개 |
 
-기존 개인 보관 키:
-- `p15inventory_202610_938fdded9dc3f1c57528a910`
-- `p15inventory_research_20261210_f2a523529f19e2d16a0612d4`
+기존 개인 보관자료 재사용 (개인 내부 식별자는 기록에서 제외).
 
 공개 출처:
 - https://www.vlsi.kr/ko/daily-silicon-2026-11-10-ko/
@@ -43,7 +41,7 @@
 | Sterling Capital / FactSet·Goldman·The Daily Shot | 2026-12-07 보고서 | EPS 성장 27% | 2027 bottom-up consensus의 별도 공개 추정치. 40.5%와 병렬 표시, 대체 금지 |
 | State Street Chart Pack | 2026-11-30 기준 | Nasdaq-100 2026 EPS 성장 약 44.5% | 2026 전망이므로 CY2027 값으로 사용하지 않음 |
 
-기존 개인 보관 키: `phase15_tracker_fact_nasdaq100_growth_margin_20261228_691691a3af77c948`
+기존 개인 보관자료 재사용 (개인 내부 식별자는 기록에서 제외).
 
 출처:
 - https://chartrow.com/nasdaq-100/earnings
@@ -58,14 +56,14 @@
 | 자료 | 기준일 | 값 | 정의 |
 |---|---|---:|---|
 | Muse 트래커 보관/irates.today | 2026-12-24 | 346bp | 공개 DTCC 거래 표본 가격을 flat hazard·회수율 40%·SOFR 할인 등으로 환산한 등가 스프레드 추정 |
-| LSEG/LCH CDSClear | 2026-12-24 valuation, 2026-12-28 게시 | 1.059721 points | CDX-NAHYS47V1-5Y, Series 47 V1, fixed coupon 500, maturity 2031-12-20의 공식 Markit LCH settlement price |
+| LSEG/LCH CDSClear | 2026-12-24 valuation, 2026-12-28 게시 | 1.059721 (공개 원시 가격, 표시 단위 미확인) | CDX-NAHYS47V1-5Y, Series 47 V1, fixed coupon 500, maturity 2031-12-20의 공식 Markit LCH settlement price |
 
 출처:
 - https://irates.today/credit.html
 - https://www.lseg.com/en/post-trade/clearing/lch-services/cdsclear/essentials/pricing-data
 - https://www.ice.com/products/28687609/Markit-CDX.NA.HY
 
-처리: 공식 정산가격을 신규 대체 근거로 추가한다. 346bp를 공식 종가라고 부르지 않는다. LCH settlement price(points)와 거래 표본 equivalent spread(bp)는 각각의 출처·기준일·단위·방법을 유지한다. V1/V2·마감 시각 및 실제 트래커 표시 행이 나란히 확인되기 전에는 수치 불일치칸을 통과로 바꾸지 않는다.
+처리: 공식 정산가격을 신규 대체 근거로 추가한다. 346bp를 공식 종가라고 부르지 않는다. LCH settlement price(표시 단위 미확인)와 거래 표본 equivalent spread(bp)는 각각의 출처·기준일·단위·방법을 유지한다. V1/V2·마감 시각 및 실제 트래커 표시 행이 나란히 확인되기 전에는 수치 불일치칸을 통과로 바꾸지 않는다.
 
 ## 구현/수용 경계
 
@@ -81,3 +79,5 @@
 2. LSEG 정산가격의 날짜·계열·V1/V2·단위 필드를 별도 CDX evidence로 모델에 연결한다.
 3. Nasdaq-100 CY2027 EPS 40.5% 전달값과 27% 공개 대체 전망의 차이를 기간·조정기준별로 분리하고, 순이익률은 무료 공개자료에서 동일 지수·동일 기간 값이 확인될 때만 추가한다.
 4. 실환경 대조와 수용 판정은 Hansuk 검증 대기 상태로 둔다.
+
+B225 정정: 개인정보 보호를 위해 내부 보관 식별자를 최신 문서에서 제거했다. 기존 계정 자료를 실제 읽었으며 정확한 조회 횟수는 미기록, 쓰기는 없었다. 정산가격 표시 단위는 확인되지 않아 points 표기를 철회한다. 기존 Git 이력은 변경하지 않았다.

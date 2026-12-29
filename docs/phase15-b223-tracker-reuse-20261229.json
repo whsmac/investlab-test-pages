@@ -1,9 +1,9 @@
 {
   "batch": "B223",
   "asOf": "2026-12-29",
-  "offline": true,
+  "offline": false,
   "liveTrackerRead": false,
-  "liveAccountReads": 0,
+  "liveAccountReads": null,
   "writes": 0,
   "indicators": 47,
   "slots": 354,
@@ -24,8 +24,7 @@
         "low": 2,
         "high": 4,
         "unit": "weeks",
-        "population": "DRAM suppliers",
-        "existingPrivateKey": "p15inventory_202610_938fdded9dc3f1c57528a910"
+        "population": "DRAM suppliers"
       },
       {
         "source": "Samsung Securities via Yonhap Infomax",
@@ -35,8 +34,7 @@
         "metric": "three memory suppliers inventory",
         "value": 3,
         "unit": "weeks",
-        "population": "Samsung Electronics, SK hynix, Micron",
-        "existingPrivateKey": "p15inventory_research_20261210_f2a523529f19e2d16a0612d4"
+        "population": "Samsung Electronics, SK hynix, Micron"
       },
       {
         "source": "Samsung Securities via Yonhap Infomax",
@@ -68,8 +66,7 @@
         "asOf": null,
         "kind": "user-forecast",
         "margin": null,
-        "source": "ChartRow link; forecast not independently verified",
-        "privateKey": "phase15_tracker_fact_nasdaq100_growth_margin_20261228_691691a3af77c948"
+        "source": "ChartRow link; forecast not independently verified"
       },
       "corroboration": {
         "source": "Longbridge",
@@ -100,7 +97,7 @@
       },
       "officialSettlement": {
         "value": 1.059721,
-        "unit": "index points",
+        "unit": "raw published settlement price; display unit unverified",
         "asOf": "2026-12-24",
         "published": "2026-12-28",
         "instrument": "CDX-NAHYS47V1-5Y",
@@ -126,5 +123,6 @@
     "scheduled collection validation",
     "2.5 phase work",
     "external messaging"
-  ]
+  ],
+  "accountReadNote": "Existing private data read; exact read count not recorded. No account writes."
 }
