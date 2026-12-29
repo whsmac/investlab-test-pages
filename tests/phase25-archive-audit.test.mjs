@@ -23,3 +23,11 @@ test('denied reads do not expose rows or errors',async()=>{
  assert.equal(result.counts?.total??0,0);
  assert.doesNotMatch(JSON.stringify(result),/owner|private details/);
 });
+
+import {completeFileBatch} from '../src/phase25/archive-audit.mjs';
+test('B238 checks selected and opened counts separately and excludes extra files',()=>{
+ const valid={status:'complete',selectedCount:41,openedGroups:37,openedFiles:39,unknownCount:0,duplicateCount:0};
+ assert.equal(completeFileBatch(valid),true);
+ for(const patch of [{selectedCount:39},{selectedCount:42},{unknownCount:1},{duplicateCount:1},
+  {openedGroups:36},{openedFiles:40},{status:'error'}])assert.equal(completeFileBatch({...valid,...patch}),false);
+});

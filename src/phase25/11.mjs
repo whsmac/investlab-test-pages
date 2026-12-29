@@ -176,7 +176,7 @@ function archivePanel(root,market){
      for(const v of r.added)el(output,'small',v.label+' · '+v.source+' 보고 · '+(v.reportEstimate?'보도일 '+v.date:v.scenario?'발표일 '+v.date:v.previousDate+' → '+v.date)+' · 비교 '+v.comparable+'건');
     }
    }else el(output,'p','지수 종가 추가 비교 보류 · 원본과 공통 거래일 또는 비교 이력 확인 필요');
-   if(!groups?.length)el(output,'p','장기 이력 확인 불가');
+   if(!groups?.length)el(output,'p','장기 이력 41개 파일 구성과 37개 조회 경로를 확인할 수 없어 개인 비교를 보류합니다.');
    for(const g of groups){
     const comparison=g.same+g.different?'동일 기준 보고 자료 일치 '+g.same+'건 · 차이 '+g.different+'건':'동일 기준 보고 자료 대조 없음';
     const summary=g.reason||comparison+' · 원천 보류 '+g.held+'건';

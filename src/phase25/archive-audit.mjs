@@ -17,12 +17,21 @@ async function owner(client,current){
  return data.user.id;
 }
 
+// B197 contains two alternate editions which are selected but not opened.
+// Match B238 exactly before comparing the fixed file set. Separate account
+// summaries remain available even if this file batch cannot be verified.
+export function completeFileBatch(view){
+ return view?.status==='complete'&&view.selectedCount===41&&view.openedGroups===37&&
+  view.openedFiles===39&&view.unknownCount===0&&view.duplicateCount===0;
+}
+
 async function history(client,current,id){
  const files=await readAccountHistory(client,current,id);
  if(!current()||!files?.length)throw Error('이력 미확인');
  const r=createPhase15LocalReaders({fetcher:async()=>{throw Error('외부 조회 금지')}});
  const batch=createLocalFileBatch({readers:r.readers});
  await batch.open(files);
+ if(!current()||!completeFileBatch(batch.view()))throw Error('B197 파일 구성 미확인');
  const readers=[r.localDjiaReader,...r.localGiwReaders.values(),...r.localFredReaders.values(),
   ...r.localNqSentimentReaders.values(),r.localNqYahooReader,r.localBtcEtfReader,r.localNasdaqReader,r.localVixReader];
  return {reports:{fed:r.localFedPeReader.view('3y'),sox:r.localSoxPublicPeReader.view(),gpu:r.localGpuPoetMonthlyReader.view()},
