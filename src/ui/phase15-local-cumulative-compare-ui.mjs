@@ -1,3 +1,4 @@
+import {prepareCumulativeReviewSummary} from '../market/phase15-cumulative-review-summary.mjs';
 import {renderTrackerCumulativeWorklist} from './phase15-tracker-cumulative-worklist-ui.mjs';
 import {renderLocalReportCompare} from './phase15-local-report-compare-ui.mjs';
 import {renderLocalHistoryCompare} from './phase15-local-history-compare-ui.mjs';
@@ -51,6 +52,19 @@ export function renderLocalCumulativeCompare(target,reader,{ready=false}={}){
  if(state.status==='ready'&&state.result){
   const r=state.result;details.append(el('p','muted','트래커 입력 '+r.trackerTotal+'건 · InvestLab 개별 근거 '+r.existingTotal+'건'));
   if(r.selectedFiles>1)details.append(el('p','muted','선택 '+r.selectedFiles+'파일 · 원래 '+r.rawTrackerRows+'행 · 동일 근거 중복 '+r.duplicateTrackerRows+'행 제외'));
+  const exportButton=el('button','','대조 요약 파일 저장'),exportStatus=el('p','muted');exportButton.type='button';
+  exportButton.onclick=()=>{
+   let url,link;
+   try{
+    if(reader.view().status!=='ready'||reader.view().result!==r)throw Error('stale');
+    const summary=prepareCumulativeReviewSummary(r);
+    url=URL.createObjectURL(new Blob([JSON.stringify(summary,null,2)+'\n'],{type:'application/json'}));
+    link=el('a');link.href=url;link.download='phase15-cumulative-review-'+summary.checkedOn+'.json';link.hidden=true;document.body.append(link);link.click();
+    exportStatus.textContent='값·원본·계정정보 없는 검토 요약 파일 생성 요청';
+   }catch{exportStatus.textContent='대조 요약 저장 실패 · 다시 대조해 주세요.';}
+   finally{link?.remove();if(url)setTimeout(()=>URL.revokeObjectURL(url),1000);}
+  };
+  details.append(exportButton,exportStatus);
   for(const [key,label] of Object.entries(labels))details.append(el('p',key==='different-value'||key==='same-date-conflict'?'warning':'muted',label+' '+r.counts[key]+'좌표'));
   details.append(el('p','muted','날짜/정의/판본 또는 숫자 미확인 '+r.uncomparable.length+'건 · 공식 354칸과 별도'));
   // Compact per-ID dispositions instead of rendering thousands of daily rows.

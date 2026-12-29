@@ -2,6 +2,7 @@
 // This is not a session acceptance file and cannot create formal decisions.
 import {readFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
+import {parseCumulativeReviewSummary} from '../src/market/phase15-cumulative-review-summary.mjs';
 import {INDICATORS,SECTIONS} from '../src/market/phase15-registry.mjs';
 const criteria=['presence','value_source','history_reference','interpretation','update','storage'];
 const expected=new Set([...INDICATORS.filter(d=>d.tracker),...SECTIONS].flatMap(r=>criteria.map(c=>r.id+'@'+c)));
@@ -36,6 +37,15 @@ export function buildReviewHandoff(formal,overlay,{targetSha=null}={}){
    {id:'scheduled-run',status:'Hansuk 대기',need:'실제 정기수집 환경 및 기존 비공개 체크포인트 경로 사용 여부',action:'1단계 재사용 및 실제 결과/영수증 확인. 일일 점검 초안·갱신진단은 정식 실행 기록과 구분; 미실행 준비 진단을 성공 처리하지 않음'}
   ],restrictions:['TEST 배포 금지','main 병합 금지','2.5단계 금지','실제 발송 금지','유료 구매 금지']};
 }
+// Attach only structured counts/date spans, never change a baseline cell or infer
+// a coordinate match. A saved summary is user-supplied and unverified by itself.
+export function attachCumulativeReviewSummary(handoff,raw,{knownOn}={}){
+ check(handoff?.format==='P15_HANSUK_REVIEW_HANDOFF_1'&&handoff.realExecution===false&&handoff.formalResult===null&&handoff.actualSha===null);
+ const summary=parseCumulativeReviewSummary(raw,knownOn),byId=new Map([...summary.items,...summary.sections].map(x=>[x.id,x]));
+ const groups=Object.fromEntries(Object.entries(handoff.groups).map(([k,rows])=>[k,rows.map(r=>({...r,cumulativeReview:byId.get(r.coordinate.split('@')[0])??null}))]));
+ return {...handoff,groups,cumulativeReview:{checkedOn:summary.checkedOn,selectedFiles:summary.selectedFiles,trackerTotal:summary.trackerTotal,
+  inputIndicators:summary.items.filter(r=>r.inputRows>0).length,formalResult:null,verifiedAgainstOriginal:false,scope:'지표별 검토 참고 요약 · 개별 검증칸 일치 아님'}};
+}
 // Optional execution-preparation envelope. This never runs the commands.
 export function buildOperationalPrep(handoff){
  check(handoff?.format==='P15_HANSUK_REVIEW_HANDOFF_1'&&handoff.realExecution===false&&handoff.actualSha===null&&handoff.formalResult===null&&handoff.baseline?.slots===354);
@@ -54,8 +64,14 @@ export function buildOperationalPrep(handoff){
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const read=f=>JSON.parse(readFileSync(new URL('../docs/'+f,import.meta.url),'utf8'));
- const args=process.argv.slice(2),prep=args.includes('--operational-prep'),filtered=args.filter(a=>a!=='--operational-prep');
- if(args.filter(a=>a==='--operational-prep').length>1||filtered.length!==0&&!(filtered.length===2&&filtered[0]==='--target-sha'))throw Error('usage: [--target-sha <development SHA>] [--operational-prep]');
- const handoff=buildReviewHandoff(read('phase15-b192-live-acceptance-20261229.json'),read('phase15-b285-evidence-overlay-20261229.json'),{targetSha:filtered[1]??null});
+ const args=process.argv.slice(2);let prep=false,targetSha=null,summaryPath=null;
+ for(let i=0;i<args.length;i++){
+  if(args[i]==='--operational-prep'&&!prep)prep=true;
+  else if(args[i]==='--target-sha'&&targetSha===null&&args[i+1]&&!args[i+1].startsWith('--'))targetSha=args[++i];
+  else if(args[i]==='--cumulative-summary'&&summaryPath===null&&args[i+1]&&!args[i+1].startsWith('--'))summaryPath=args[++i];
+  else throw Error('usage: [--target-sha <development SHA>] [--operational-prep] [--cumulative-summary <local metadata JSON>]');
+ }
+ let handoff=buildReviewHandoff(read('phase15-b192-live-acceptance-20261229.json'),read('phase15-b285-evidence-overlay-20261229.json'),{targetSha});
+ if(summaryPath!==null)handoff=attachCumulativeReviewSummary(handoff,JSON.parse(readFileSync(summaryPath,'utf8')));
  console.log(JSON.stringify(prep?buildOperationalPrep(handoff):handoff,null,2));
 }
