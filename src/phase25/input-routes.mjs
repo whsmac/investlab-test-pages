@@ -1,3 +1,4 @@
+import {routeChecks} from './route-checks.mjs';
 import {intakeRoutePlan} from '../market/phase15-intake-route-plan.mjs';
 import {trackerSourceRoute} from '../market/phase15-tracker-source-routes.mjs';
 import {el,fold,select} from './ui.mjs';
@@ -18,7 +19,7 @@ export function inputRoutes(coverage,issued){
   const {id}=route;
   const input=issued?direct.get(id):undefined;
   const sessions=dates.get(id)??[];
-  const role=input?'직접 입력':sessions.length?'발표일만 사용':'미사용';
+  const role=input?.mix?'혼합 ASP 가정':input?'직접 입력':sessions.length?'발표일만 사용':'미사용';
   return {route,input,sessions,role,reason:input?null:coverage.hold??excluded.get(id)??'전망 보류'};
  });
 }
@@ -27,7 +28,7 @@ export function inputRoutePanel(parent,coverage,issued,symbol,asOf,model){
  const rows=inputRoutes(coverage,issued);
  const box=fold(parent,'제안 · 지표별 출처와 모델 사용 여부');
  el(box,'small','선택한 공개 모델 기준입니다. 1.5 수집 경로와 실제 입력을 구분하며, 계정 자료는 조회하지 않습니다.');
- const types=['직접 입력','발표일만 사용','미사용'];
+ const types=['직접 입력','혼합 ASP 가정','발표일만 사용','미사용'];
  const groups=types.map(role=>[role,rows.filter(r=>r.role===role)]).filter(([,list])=>list.length);
  const filter=select(box,'활용 구분',Object.fromEntries(groups.map(([role,list])=>[role,role+' '+list.length+'개'])));
  el(box,'button','전체 47개 공개 모델 사용 내역 저장 · CSV').onclick=()=>{
@@ -37,6 +38,7 @@ export function inputRoutePanel(parent,coverage,issued,symbol,asOf,model){
   a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
  };
  const detail=el(box,'div');
+ const audit=routeChecks(box,rows);
  function draw(){
   detail.replaceChildren();
   const list=groups.find(([role])=>role===filter.value)[1];
@@ -45,6 +47,7 @@ export function inputRoutePanel(parent,coverage,issued,symbol,asOf,model){
   function show(){
    section.replaceChildren();
    const {route:r,input,sessions,reason}=list.find(v=>v.route.id===picker.value);
+   audit.select(r);
    if(input)el(section,'p',input.source+' · '+input.date+' · '+(input.estimated?'추정':'보고')+' · '+(input.description??'과거 지표 변화 비교'));
    if(sessions.length)el(section,'p',sessions.join(' / ')+' · 발표 수치 제외');
    if(reason)el(section,'p','직접 입력 제외 · '+reason);
@@ -63,6 +66,7 @@ export function inputRoutePanel(parent,coverage,issued,symbol,asOf,model){
   picker.onchange=show;show();
  }
  filter.onchange=draw;draw();
+ return audit.dispose;
 }
 
 // Export public evidence only. Keep columns explicit so later internal

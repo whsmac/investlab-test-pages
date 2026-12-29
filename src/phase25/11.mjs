@@ -1,3 +1,4 @@
+import {oppositionPanel} from './opposition.mjs';
 import {inputRoutePanel} from './input-routes.mjs';
 import {ownerCitations} from './source-notes.mjs';
 import {releasePanel,calendarPanel} from './release-panel.mjs';
@@ -31,7 +32,9 @@ export async function render(root,market){
  const ticker=select(root,'지수',indices);
  const items=market.items;
  const area=el(root,'section');
+ let disposeRoutes;
  function show(){
+  disposeRoutes?.();
   area.replaceChildren();
   const rows=market.indices.get(ticker.value),last=rows.at(-1),{estimates:path,coverage}=forecast(rows,market.model,items);
   if(path.length){
@@ -39,8 +42,9 @@ export async function render(root,market){
   plot(area,{'실제':[last.close],'모델 추정':[last.close,...path.map(p=>p.close)]},[last.date,...path.map(p=>'+'+p.session+'일')]);
   el(area,'small',last.date+' · Yahoo Finance 보고 · '+proposal.horizon+'거래일 전망 '+fmt(path.at(-1).close)+' 추정');
   }
+  oppositionPanel(area,coverage,path,last.close);
   calendarPanel(area,last.date);
-  if(coverage)inputRoutePanel(area,coverage,!!path.length,ticker.value,last.date,models[market.model]);
+  if(coverage)disposeRoutes=inputRoutePanel(area,coverage,!!path.length,ticker.value,last.date,models[market.model]);
   if(coverage?.hold)return el(area,'p',coverage.hold);
   if(coverage){
    const inputs=fold(area,'트래커 입력 '+coverage.used.length+'/47 · 1.5 자료');
@@ -50,6 +54,7 @@ export async function render(root,market){
    if(coverage.agreement)el(inputs,'p','제안 · 상승·하락 사례의 가중 비중 차이로 일별 전망 폭을 조정합니다. 1차 계산에서 마지막 날 중앙값 변동폭의 '+fmt(coverage.agreement.at(-1)*100)+'%를 반영했습니다.');
    if(coverage.adjustment){
     if(coverage.used.some(r=>r.id==='cdx_ig'))el(inputs,'p','제안 · VIX와 IG·HY 표본을 한 묶음에서 같은 비중으로 계산합니다. 스프레드 확대는 하락, 축소는 상승, 표시값이 같으면 중립입니다. 소수점 정밀도와 계약 버전 차이에 유의하세요. 12월 29일 확인한 완료 세션이며 정확한 게시 시각은 미확인입니다.');
+    if(coverage.used.some(v=>v.mix))el(inputs,'p','제안 · HBM 혼합 평균판매가격 전망은 메모리 묶음에서 방향 한 표로만 사용합니다. 상승률 크기를 지수에 곱하지 않으며 동일 규격 계약단가는 미확보입니다.');
     const spot=coverage.used.some(v=>v.id==='dram_price'&&!v.estimated);
     if(coverage.used.some(v=>v.id==='fear_greed'&&v.currentOnly))el(inputs,'p','제안 · CNN 주식 심리와 Alternative.me 가상자산 심리의 변화 방향에 각각 절반의 비중을 둡니다. 같은 방향이어도 심리 묶음의 비중은 유지합니다.');
     if(spot)el(inputs,'p','제안 · DRAM은 같은 세션에서 상승·하락 품목 수를 비교합니다. NAND는 계약가격 전망을 유지합니다. 연말 수급 전망은 첫 거래일에만 반영합니다.');
@@ -63,7 +68,7 @@ export async function render(root,market){
    }
    for(const v of coverage.used){
     const summary=v.currentOnly?v.description+' · '+(v.sign>0?'상승':v.sign<0?'하락':'중립')+' 신호':'비교 '+v.comparable+'건';
-    const line=el(inputs,'p',v.label+' · '+(v.reportEstimate?'누적 추정':v.fieldLabels?v.fieldLabels.join(' / '):v.fields.map(fmt).join(v.scenario?' ~ ':' / ')+' '+v.unit)+' · '+(v.reportEstimate?'보도일 '+v.date:v.scenario?(v.date.length===7?'발표월 ':'발표일 ')+v.date:v.previousDate?v.previousDate+' → '+v.date:'기준일 '+v.date)+' · '+v.source+' · '+(v.estimated?'추정':'보고')+' · '+summary);
+    const line=el(inputs,'p',v.label+' · '+(v.reportEstimate?'누적 추정':v.fieldLabels?v.fieldLabels.join(' / '):v.fields.map(fmt).join(v.scenario?' ~ ':' / ')+' '+v.unit)+' · '+(v.reportEstimate||v.mix?'보도일 '+v.date:v.scenario?(v.date.length===7?'발표월 ':'발표일 ')+v.date:v.previousDate?v.previousDate+' → '+v.date:'기준일 '+v.date)+' · '+v.source+' · '+(v.estimated?'추정':'보고')+' · '+summary);
     if(v.currentOnly){
      const link=el(line,'a',' 원천 →');
      link.href=v.url;link.target='_blank';link.rel='noopener noreferrer';
@@ -121,7 +126,7 @@ export async function render(root,market){
 
 function archivePanel(root,market){
  const box=fold(root,'본인 1.5 보관 이력 대조 · 제안');
- el(box,'p','기존 로그인으로 저장 자료만 읽습니다. 검증된 지수 종가 원본이 있으면 축별 균형 v2와 비교합니다. v5~v16 검토판과 일치하면 신용·자금 흐름을 추가 계산합니다. 개인 분석은 저장하거나 발행하지 않습니다.');
+ el(box,'p','기존 로그인으로 저장 자료만 읽습니다. 검증된 지수 종가 원본이 있으면 축별 균형 v2와 비교합니다. v5~v17 검토판과 일치하면 신용·자금 흐름을 추가 계산합니다. 개인 분석은 저장하거나 발행하지 않습니다.');
  const button=el(box,'button','본인 보관 자료 읽기');
  const output=el(box,'div');
  output.setAttribute('aria-live','polite');
@@ -171,7 +176,7 @@ function archivePanel(root,market){
     }
     macroPanel(study,risk,session,current);
     heldPanel(study,session,risk.results);
-   }else el(output,'p','신용·자금 흐름 비교 보류 · 같은 검토판의 모델(v5~v16)과 두 원본이 필요합니다.');
+   }else el(output,'p','신용·자금 흐름 비교 보류 · 같은 검토판의 모델(v5~v17)과 두 원본이 필요합니다.');
    if(heldReview.length){
     const held=fold(output,'양쪽 보류 '+heldReview.length+'개 · 보관 판본 확인');
     el(held,'small','기존 계정 보관본 기준입니다. 수집일은 UTC로 표시하고 공식 발표 일정과 저장판의 발표일을 구분합니다. 날짜 일치만으로 최초 발표 수치나 모델 사용 여부를 확정하지 않습니다.');
@@ -199,7 +204,7 @@ function archivePanel(root,market){
     el(output,'small','종가 관측일 기준 유사 사례의 이후 '+proposal.horizon+'거래일 수익률입니다. 당시 발표 시각과 실제 예측 성과는 확인되지 않았습니다.');
     for(const r of comparison){
      el(output,'p',r.symbol+' · '+r.date+' · v2 '+r.original+'개 '+fmt(r.baselinePct)+'% → 비교 '+r.total+'개 '+fmt(r.comparisonPct)+'% · 가중 중앙값 추정 · '+r.matches+'건 중 '+r.changed+'건 가중치 변경');
-     for(const v of r.added)el(output,'small',v.label+' · '+v.source+' 보고 · '+(v.reportEstimate?'보도일 '+v.date:v.scenario?(v.date.length===7?'발표월 ':'발표일 ')+v.date:v.previousDate?v.previousDate+' → '+v.date:'기준일 '+v.date)+' · 비교 '+v.comparable+'건');
+     for(const v of r.added)el(output,'small',v.label+' · '+v.source+' 보고 · '+(v.reportEstimate||v.mix?'보도일 '+v.date:v.scenario?(v.date.length===7?'발표월 ':'발표일 ')+v.date:v.previousDate?v.previousDate+' → '+v.date:'기준일 '+v.date)+' · 비교 '+v.comparable+'건');
     }
    }else el(output,'p','지수 종가 추가 비교 보류 · 원본과 공통 거래일 또는 비교 이력 확인 필요');
    if(!groups?.length)el(output,'p','장기 이력 41개 파일 구성과 37개 조회 경로를 확인할 수 없어 개인 비교를 보류합니다.');

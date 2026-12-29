@@ -30,6 +30,8 @@ export const TRACKER_SOURCE_ROUTES=Object.freeze({
   route('VLSI Korea','https://market.vlsi.kr/markets/memory/hbm/','HBM 보도·추정','공개 참고'),
   route('TrendForce','https://www.trendforce.com/presscenter/news/Semiconductors','시장 ASP/계약 전망 공개판','공개 참고'),
   route('Silicon Analysts','https://siliconanalysts.com/data/hbm-pricing','자체 모델 추정/공개판, 유료 원장 제외','공개 참고'),
+  route('KB증권 / 서울경제','https://en.sedaily.com/business/2026/12/02/memory-inventories-fall-below-10-days-samsung-hbm-prices','12/01 추정·12/02 보도, 삼성 CY2027 혼합 ASP 전망; 실제 HBM4 계약단가 없음','공개 참고'),
+  route('VLSI Korea 정의 교차 확인','https://www.vlsi.kr/en/samsung-hbm-asp-150-forecast-en/','12/03 보도, 회사 혼합 ASP 전망과 산업 전망/실제 계약가격 구분','공개 참고'),
   route('MemoryIndex','https://memoryindex.io/methodology','12/29 표시판의 HBM 원천일은 7월/9월; 과거 차트는 재구성 모형, 새 실측으로 미등록','정의 확인만')),
  inventory:entry('공급사 단독/구매처/채널, 완제품 재고 주수·수량 분리','기존 조사 2026-12-29','보고/추정','서버 DRAM 및 eSSD 공급사 별도 주수·수량 미확보. TrendForce 12/16 DRAM 재고 표 원문은 유료(표시 USD 18,000); 무료 요약 정성 자료만. eSSD 분기 표는 출하량·가격이며 재고량 아님. 회사 전체 DIO 및 리드타임은 제품 재고 아님.',
   route('TrendForce','https://www.trendforce.com/presscenter/news/Semiconductors','공급사·수요처 별 재고 공개 보도','공개 참고'),

@@ -340,3 +340,40 @@ test('보류 가정은 개인 비교 원본을 변경하지 않고 반대 방향
  assert.deepEqual(result.adjusted,[110,90]);
  assert.throws(()=>heldScenario(entries,new Map([['spx',1]]),result));
 });
+
+test('v17 keeps blended ASP separate from quotes and expires it on the next publication',()=>{
+ const {items,indices}=fixture();
+ const run=()=>forecast(indices.get('NDX'),'memoryMix',items);
+ bindCurrentSignals(items,indices,edition.reviewed,new Date('2026-12-29T14:24:39Z'));
+ assert.equal(run().estimates.length,0);
+ bindCurrentSignals(items,indices,edition.reviewed,new Date('2026-12-29T14:24:40Z'));
+ const result=run();
+ assert.equal(result.estimates.length,10);
+ const mix=result.coverage.used.filter(r=>r.id==='hbm_price');
+ assert.equal(mix.length,1);
+ assert.ok(mix[0].mix&&mix[0].scenario&&mix[0].estimated&&mix[0].currentOnly);
+ assert.equal(mix[0].sign,1);
+ assert.equal(result.coverage.used.length,24);
+ assert.equal(forecast(indices.get('NDX'),'rateEvents',items).coverage.used.length,23);
+ for(const rows of indices.values())rows.push({date:'2026-12-29',close:rows.at(-1).close+1});
+ for(const item of items.values())item.rows.push({...item.rows.at(-1),date:'2026-12-29'});
+ bindCurrentSignals(items,indices,'2026-12-30',new Date('2026-12-30T12:00Z'));
+ const next=run();
+ assert.equal(next.coverage.rolling,'history');
+ assert.equal(next.estimates.length,10);
+ assert.equal(next.coverage.used.length,5);
+ assert.ok(next.coverage.used.every(r=>!r.currentOnly));
+ assert.equal(next.coverage.adjustment,undefined);
+});
+
+import {signalBuckets} from '../src/phase25/opposition.mjs';
+test('v17 opposition omits first-session flows later and leaves a flat projection neutral',()=>{
+ const {items,indices}=fixture();
+ bindCurrentSignals(items,indices,edition.reviewed,new Date('2026-12-29T14:25:00Z'));
+ const {coverage:{used}}=forecast(indices.get('NDX'),'memoryMix',items);
+ const first=signalBuckets(used,-1,1),later=signalBuckets(used,-1,2);
+ assert.ok(first.against.some(r=>r.id==='hbm_price'));
+ assert.deepEqual(used.filter(r=>r.firstOnly).map(r=>r.id),['pension_buying','institutional_buying']);
+ assert.equal(Object.values(first).flat().length-Object.values(later).flat().length,2);
+ assert.equal(signalBuckets(used,0,1).against.length,0);
+});

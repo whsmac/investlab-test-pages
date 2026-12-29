@@ -13,10 +13,10 @@ import {analyzeHistoricalPatterns} from './historical-patterns.mjs';
 // Proposed research baseline only. Keep the matching engine's sample and distance safeguards.
 export const proposal = {window:20, horizon:10, name:'유사 구간 중앙값'};
 
-export const models={median:proposal.name+' v1',tracker:'트래커 가중 중앙값 v1',balanced:'트래커 축별 균형 v2',consensus:'트래커 방향 합의 v3',contextual:'시장 여건 조정 v4',sentiment:'시장 심리 방향 합의 v5',scenario:'수급·메모리 전망 시나리오 v6',earnings:'미국 기업이익 전망 반영 v7',retail:'개인 누적 순매수 시나리오 v8',margin:'개인 수급·신용잔고 균형 v9',spot:'DRAM 현물 방향 v10',quarterly:'나스닥100 분기 EPS 변화 v11',sentimentPair:'주식·가상자산 심리 비교 v12',rolling:'게시일별 유사도 가중 v13',releaseDays:'경제지표 발표일 등락 v14',creditSample:'공개 신용거래 표본 v15',rateEvents:'발표일 지수·금리 교차 비교 v16'};
+export const models={median:proposal.name+' v1',tracker:'트래커 가중 중앙값 v1',balanced:'트래커 축별 균형 v2',consensus:'트래커 방향 합의 v3',contextual:'시장 여건 조정 v4',sentiment:'시장 심리 방향 합의 v5',scenario:'수급·메모리 전망 시나리오 v6',earnings:'미국 기업이익 전망 반영 v7',retail:'개인 누적 순매수 시나리오 v8',margin:'개인 수급·신용잔고 균형 v9',spot:'DRAM 현물 방향 v10',quarterly:'나스닥100 분기 EPS 변화 v11',sentimentPair:'주식·가상자산 심리 비교 v12',rolling:'게시일별 유사도 가중 v13',releaseDays:'경제지표 발표일 등락 v14',creditSample:'공개 신용거래 표본 v15',rateEvents:'발표일 지수·금리 교차 비교 v16',memoryMix:'게시일별 금리·HBM 시나리오 v17'};
 // Current-only models share the same historical engine. A new edition must
 // be explicitly registered before the audit or UI can select it.
-export const currentVersions=Object.freeze({contextual:4,sentiment:5,scenario:6,earnings:7,retail:8,margin:9,spot:10,quarterly:11,sentimentPair:12,rolling:13,releaseDays:14,creditSample:15,rateEvents:16});
+export const currentVersions=Object.freeze({contextual:4,sentiment:5,scenario:6,earnings:7,retail:8,margin:9,spot:10,quarterly:11,sentimentPair:12,rolling:13,releaseDays:14,creditSample:15,rateEvents:16,memoryMix:17});
 const needs={
  4:'게시 지수와 같은 기준일의 1.5 검토 자료 및 유사 사례',
  5:'같은 검토판의 지수와 세 판본의 심리 방향 합의',
@@ -30,7 +30,8 @@ const needs={
  13:'두 지수의 같은 기준일 종가와 당일 게시판, 비교 가능한 두 축 이상',
  14:'v13 게시 조건과 최근 20거래일 중 공식 발표에 대응하는 종가 등락 3일 이상',
  15:'v14 조건과 같은 검토판의 CDX IG·HY 공개 거래 표본',
- 16:'v15 조건과 발표 전후 지수 및 10년물 금리의 동일 거래일 관측 3쌍 이상'
+ 16:'v15 조건과 발표 전후 지수 및 10년물 금리의 동일 거래일 관측 3쌍 이상',
+ 17:'두 지수의 동일 기준일과 발표일 금리 관측 3쌍 이상, 검토일에는 v16 및 HBM 혼합 ASP 근거'
 };
 export function chosenModel(value){
   return Object.hasOwn(models,value)?value:'median';
@@ -53,7 +54,8 @@ export function forecast(rows,model='median',items=new Map()) {
   if(!Object.hasOwn(models,model))throw Error('등록되지 않은 모델');
   const current=currentVersions[model];
   const coverage=model!=='median'?weigh(items,result.matches,latest.date,model==='balanced'||model==='consensus'||!!current):null;
-  const withCredit=model==='creditSample'||model==='rateEvents';
+  const paired=model==='rateEvents'||model==='memoryMix';
+  const withCredit=model==='creditSample'||paired;
   const withEvents=model==='releaseDays'||withCredit;
   const rolling=model==='rolling'||withEvents;
   if(rolling&&result.matches.length){
@@ -73,10 +75,11 @@ export function forecast(rows,model='median',items=new Map()) {
     const complete=path.length&&['sp500','nasdaq100'].every(id=>coverage.used.some(r=>r.id===id&&r.date===latest.date));
     let adjusted=!rolling?currentAdjustment(items,rows,coverage,path,current):
       !complete||!coverage.rolling?null:
+      model==='memoryMix'?(coverage.rolling==='history'?path:currentAdjustment(items,rows,coverage,path,17)):
       withCredit?currentAdjustment(items,rows,coverage,path,15):
       coverage.rolling==='history'?path:currentAdjustment(items,rows,coverage,path,12);
     if(adjusted&&withEvents){
-      coverage.events=model==='rateEvents'?rateAdjustment(rows,adjusted,items,coverage):eventAdjustment(rows,adjusted);
+      coverage.events=paired?rateAdjustment(rows,adjusted,items,coverage):eventAdjustment(rows,adjusted);
       adjusted=coverage.events?adjusted.map((v,i)=>v*coverage.events.factors[i]):null;
     }
     if(!adjusted)coverage.hold='v'+current+' 보류 · '+needs[current]+' 확인 필요';

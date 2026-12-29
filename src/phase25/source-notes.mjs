@@ -1,3 +1,5 @@
+import {HBM_ASP_REFERENCE as asp} from '../market/phase15-hbm-asp-reference.mjs';
+import {aspDescription} from './hbm.mjs';
 import {creditBrief} from './credit.mjs';
 import {CDX_PUBLIC_DAILY} from '../market/phase15-cdx-public-daily.mjs';
 import {el,fold,fmt} from './ui.mjs';
@@ -34,6 +36,7 @@ export function sourceNotes(root){
  el(box,'small','2026-12-29 실화면 대조 기록과 1.5 보관 자료 기준 · 참고 전용');
  const current=creditBrief(CDX_PUBLIC_DAILY.asOf);
  cite(box,'CDX 완료 세션',current.source,current.date+' 기준 · '+current.checked+' 확인','보고·추정',current.text+' · '+CDX_PUBLIC_DAILY.note,current.url);
+ cite(box,'HBM 혼합 ASP 가정',asp.source,asp.checkedOn+' 확인',asp.kind,aspDescription,asp.url);
  for(const row of notes)cite(box,...row);
  const inventory=fold(box,'공급사별 회계 재고와 유통·구매처 자료');
  el(inventory,'small',MUSE_HANDOFF);

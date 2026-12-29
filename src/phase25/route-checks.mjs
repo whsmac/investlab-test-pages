@@ -1,0 +1,42 @@
+import {createIntakeAuditPreview,intakeAuditSummary} from '../market/phase15-intake-audit-preview.mjs';
+import {el,fold} from './ui.mjs';
+
+// Inspect only an existing B274 export. Never re-run collection or promote
+// an intake attempt to an observation, a paid entitlement or a forecast.
+export function routeChecks(box,rows){
+ const panel=fold(box,'기존 1.5 수집 결과 대조 · 선택 사항');
+ el(panel,'small','1.5 수집 진단 JSON을 이 탭에서만 읽습니다. 파일을 저장하거나 전망·CSV에 반영하지 않습니다. 창을 숨기거나 닫으면 해제됩니다.');
+ const file=el(el(panel,'label','수집 진단 파일 '),'input');
+ file.type='file';file.accept='.json';file.style.maxWidth='100%';
+ const status=el(panel,'p'),line=el(panel,'p');
+ status.setAttribute('aria-live','polite');
+ let selected;
+ const reader=createIntakeAuditPreview({onChange:draw});
+ function draw(){
+  const {data,status:state}=reader.view();
+  line.textContent='';
+  if(!data){
+   status.textContent=state==='error'?'1.5 진단 형식과 완료 시각, 47개 항목을 확인하세요.':state==='loading'?'읽는 중…':'';
+   return;
+  }
+  const checked=rows.filter(r=>data.items.get(r.route.id).length);
+  const payment=checked.filter(r=>data.items.get(r.route.id).some(c=>c.httpStatus===402));
+  const denied=checked.filter(r=>data.items.get(r.route.id).some(c=>[401,403,429].includes(c.httpStatus)));
+  const labels=list=>list.map(r=>r.route.label).join(', ')||'없음';
+  status.textContent=data.completedAt+' · 진단 기록 '+checked.length+'/47 · HTTP 402 결제 요구 경로 '+labels(payment)+' · 인증·접근·빈도 제한 경로 '+labels(denied)+' · 경로 상태만 표시하며 지표 확보 여부와 구분합니다.';
+  if(selected)line.textContent=selected.label+' · '+intakeAuditSummary(reader,selected.id);
+ }
+ function clear(){file.value='';reader.clear();}
+ file.onchange=()=>{const f=file.files[0];file.value='';if(f)reader.open(f);else clear();};
+ el(panel,'button','진단 해제').onclick=clear;
+ panel.ontoggle=()=>{if(!panel.open)clear();};
+ box.ontoggle=()=>{if(!box.open)clear();};
+ const hidden=()=>{if(document.hidden)clear();};
+ document.addEventListener('visibilitychange',hidden);
+ window.addEventListener('pagehide',clear);
+ return {select(route){selected=route;draw();},dispose(){
+  document.removeEventListener('visibilitychange',hidden);
+  window.removeEventListener('pagehide',clear);
+  clear();
+ }};
+}

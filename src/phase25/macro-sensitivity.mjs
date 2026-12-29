@@ -1,3 +1,4 @@
+import {aspAvailableAt} from './hbm.mjs';
 import {creditAvailableAt} from './credit.mjs';
 // Separate, fixed-vintage stress study. Never read the descriptive account
 // projections or bind these older observations to live or historical models.
@@ -38,7 +39,7 @@ export async function macroDirections(files){
 }
 
 export function macroEdition(risk){
- const edition=['v15','v16'].includes(risk?.version)?{count:23,at:creditAvailableAt}:risk?.version==='v11'?{count:20,at:spot.availableAt}:
+ const edition=risk?.version==='v17'?{count:24,at:aspAvailableAt}:['v15','v16'].includes(risk?.version)?{count:23,at:creditAvailableAt}:risk?.version==='v11'?{count:20,at:spot.availableAt}:
   ['v12','v13','v14'].includes(risk?.version)?{count:21,at:cryptoMood.availableAt}:null;
  return edition&&risk.total===edition.count+7?edition:null;
 }

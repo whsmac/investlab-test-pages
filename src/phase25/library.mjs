@@ -1,3 +1,5 @@
+import {HBM_ASP_REFERENCE as asp} from '../market/phase15-hbm-asp-reference.mjs';
+import {aspDescription} from './hbm.mjs';
 import {creditBrief} from './credit.mjs';
 import {releaseSessions,extendedCalendar} from './release-calendar.mjs';
 import {trackerDefinitions} from './tracker-model.mjs';
@@ -70,6 +72,7 @@ export function report(market,items,monthly){
   }
   if(monthly)lines.push('종가 범위 '+Math.min(...period.map(r=>r.close)).toFixed(2)+' ~ '+Math.max(...period.map(r=>r.close)).toFixed(2));
  }
+ if(asp.publishedOn>=from&&asp.publishedOn<=end)lines.push(asp.source+' · '+aspDescription+'\n'+asp.url);
  const credit=creditBrief(end);
  if(credit)lines.push(credit.date+' 기준 · '+credit.checked+' 확인 · '+credit.source+' · '+credit.text+'\n'+credit.url);
  const ndx=changes.get('NDX'),spx=changes.get('SPX');
