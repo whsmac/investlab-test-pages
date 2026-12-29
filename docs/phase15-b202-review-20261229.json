@@ -1,0 +1,180 @@
+{
+  "formalResult": null,
+  "prior": {
+    "pending": 0,
+    "pass": 75,
+    "fail": 26,
+    "blocked": 253
+  },
+  "slots": 354,
+  "dates": {
+    "sp500": "2026-12-28",
+    "nasdaq100": "2026-12-28",
+    "us10y": "2026-12-28",
+    "wti": "2026-12-29",
+    "usdkrw": "2026-12-28"
+  },
+  "briefing": {
+    "current": "2026-12-28",
+    "baseline": "2026-12-24",
+    "included": [
+      "sp500",
+      "nasdaq100",
+      "us10y"
+    ]
+  },
+  "checks": [
+    {
+      "id": "us10y",
+      "day": "2026-12-21",
+      "ticker": "^TNX",
+      "sourceEqualsModel": true
+    },
+    {
+      "id": "wti",
+      "day": "2026-12-23",
+      "ticker": "CL=F",
+      "sourceEqualsModel": true
+    },
+    {
+      "id": "usdkrw",
+      "day": "2026-12-24",
+      "ticker": "USDKRW",
+      "selectedSource": "Federal Reserve H.10 DEXKOUS",
+      "primaryMatches": true,
+      "sameDaySourcesDiffer": true
+    }
+  ],
+  "review": [
+    {
+      "itemId": "sp500",
+      "criterion": "value_source",
+      "reason": "phase1-close-date"
+    },
+    {
+      "itemId": "nasdaq100",
+      "criterion": "value_source",
+      "reason": "phase1-close-date"
+    },
+    {
+      "itemId": "market_summary",
+      "criterion": "value_source",
+      "reason": "phase1-close-date"
+    },
+    {
+      "itemId": "us10y",
+      "criterion": "value_source",
+      "reason": "phase1-close-date"
+    },
+    {
+      "itemId": "wti",
+      "criterion": "value_source",
+      "reason": "phase1-close-date"
+    },
+    {
+      "itemId": "dow",
+      "criterion": "value_source",
+      "reason": "account-date"
+    },
+    {
+      "itemId": "nasdaq",
+      "criterion": "value_source",
+      "reason": "account-date"
+    },
+    {
+      "itemId": "sox",
+      "criterion": "value_source",
+      "reason": "account-date"
+    },
+    {
+      "itemId": "nasdaq100_futures",
+      "criterion": "value_source",
+      "reason": "account-date"
+    },
+    {
+      "itemId": "vix",
+      "criterion": "value_source",
+      "reason": "account-date"
+    },
+    {
+      "itemId": "hy_spread",
+      "criterion": "value_source",
+      "reason": "account-date"
+    },
+    {
+      "itemId": "cnn_fear_greed",
+      "criterion": "value_source",
+      "reason": "account-date"
+    },
+    {
+      "itemId": "bank_reserves",
+      "criterion": "value_source",
+      "reason": "h41-different-column"
+    },
+    {
+      "itemId": "tga",
+      "criterion": "value_source",
+      "reason": "h41-different-column"
+    },
+    {
+      "itemId": "cdx_hy",
+      "criterion": "value_source",
+      "reason": "different-credit-definition"
+    },
+    {
+      "itemId": "sp500_growth_margin",
+      "criterion": "value_source",
+      "reason": "forecast-vintage"
+    },
+    {
+      "itemId": "nasdaq100_growth_margin",
+      "criterion": "value_source",
+      "reason": "forecast-vintage"
+    },
+    {
+      "itemId": "usdkrw",
+      "criterion": "value_source",
+      "reason": "unresolved-observation"
+    },
+    {
+      "itemId": "us10y",
+      "criterion": "history_reference",
+      "reason": "unresolved-observation"
+    },
+    {
+      "itemId": "wti",
+      "criterion": "history_reference",
+      "reason": "unresolved-observation"
+    },
+    {
+      "itemId": "market_summary",
+      "criterion": "interpretation",
+      "reason": "briefing-context"
+    },
+    {
+      "itemId": "fed_briefing",
+      "criterion": "interpretation",
+      "reason": "briefing-context"
+    },
+    {
+      "itemId": "inventory",
+      "criterion": "value_source",
+      "reason": "inventory-quantity"
+    },
+    {
+      "itemId": "inventory",
+      "criterion": "interpretation",
+      "reason": "inventory-quantity"
+    },
+    {
+      "itemId": "glossary",
+      "criterion": "value_source",
+      "reason": "glossary-recheck"
+    },
+    {
+      "itemId": "glossary",
+      "criterion": "interpretation",
+      "reason": "glossary-recheck"
+    }
+  ]
+}
