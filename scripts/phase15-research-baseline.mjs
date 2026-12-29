@@ -1,7 +1,7 @@
 // The latest committed public reference index is an existing local input,
 // not a request, daily collection receipt or substitute for a damaged private file.
 import {readCollectorJson} from './phase15-local-input.mjs';
-import {parsePublicResearchHistory,mergePublicResearchHistory} from '../src/market/phase15-public-research-history.mjs';
+import {parsePublicResearchHistory,mergePublicResearchHistory,samePublicResearchContent} from '../src/market/phase15-public-research-history.mjs';
 export const PUBLIC_RESEARCH_BASELINE=Object.freeze({
  knownAt:'2026-12-29T18:43:41.868Z',path:new URL('../docs/phase15-b429-public-research-history-20261230.json',import.meta.url)
 });
@@ -37,6 +37,8 @@ export const PUBLIC_RESEARCH_BASELINES=Object.freeze([PUBLIC_RESEARCH_BASELINE,O
  knownAt:"2026-12-29T22:28:54.079Z",path:new URL('../docs/phase15-b608-public-research-history-20261230.json',import.meta.url)
 }),Object.freeze({
  knownAt:"2026-12-29T22:36:48.649Z",path:new URL('../docs/phase15-b613-public-research-history-20261230.json',import.meta.url)
+}),Object.freeze({
+ knownAt:"2026-12-29T22:45:30.750Z",path:new URL('../docs/phase15-b618-public-research-history-20261230.json',import.meta.url)
 })]);
 export async function addRepositoryPublicHistory(result,{knownAt,baseline}={}){
  baseline=baseline??PUBLIC_RESEARCH_BASELINES.filter(x=>Date.parse(x.knownAt)<=Date.parse(knownAt)).at(-1)??PUBLIC_RESEARCH_BASELINE;
@@ -50,7 +52,7 @@ export async function addRepositoryPublicHistory(result,{knownAt,baseline}={}){
   if(Buffer.byteLength(JSON.stringify(merged))>2*1024*1024)throw Error('history-size-limit');
   // Do not refresh checkpoint timestamps or rewrite evidence when the existing
   // private index already contains every exact reference/day/origin.
-  const same=JSON.stringify(merged.references)===JSON.stringify(result.history.references)&&JSON.stringify(merged.days)===JSON.stringify(result.history.days);
+  const same=samePublicResearchContent(merged,result.history);
   return {...result,history:same?result.history:merged,baselineStatus:same?'already-contained':'merged',
    mergeStatus:result.mergeStatus==='notes-only'?'merged':result.mergeStatus};
  }catch{return {...result,baselineStatus:'invalid-or-unreadable-prior-retained'};}

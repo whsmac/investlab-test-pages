@@ -47,6 +47,14 @@ const kst=x=>new Date(Date.parse(x)+9*3600000).toISOString().slice(0,10);
 const exact=(o,keys)=>o&&typeof o==='object'&&Object.keys(o).length===keys.length&&keys.every(k=>Object.hasOwn(o,k));
 const canonical=x=>Array.isArray(x)?x.map(canonical):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canonical(x[k])])):x;
 const equal=(a,b)=>JSON.stringify(canonical(a))===JSON.stringify(canonical(b));
+// Compare validated aggregates by exact reference coordinates and review
+// events, not JSON property/insertion order or checkpoint generation time.
+export function samePublicResearchContent(a,b){
+ if(!a||!b||a.references.length!==b.references.length||!equal(a.days,b.days))return false;
+ const byKey=new Map(a.references.map(r=>[stable(r),r]));
+ return b.references.every(r=>byKey.has(stable(r))&&equal(byKey.get(stable(r)),r));
+}
+
 export function parsePublicResearchHistory(raw,now=Date.now()){
  check(exact(raw,['format','knownAt','tracked','uniqueReferences','days','items','references','stored','formalOutcome','collectionExecuted'])&&raw.format==='P15_PUBLIC_REVIEW_HISTORY_1'&&utc(raw.knownAt)&&Date.parse(raw.knownAt)<=now&&raw.stored===false&&raw.formalOutcome===null&&raw.collectionExecuted===false&&
   Array.isArray(raw.references)&&raw.references.length<=40000&&raw.uniqueReferences===raw.references.length&&Array.isArray(raw.days)&&raw.days.length<=400&&Array.isArray(raw.items)&&raw.items.length===47&&raw.tracked===47);

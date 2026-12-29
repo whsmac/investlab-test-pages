@@ -3,10 +3,9 @@
 import {join} from 'node:path';
 import {assertPrivateRunDir} from './phase15-private-batch-index.mjs';
 import {readCollectorText} from './phase15-local-input.mjs';
-import {parsePublicResearchHistory,mergePublicResearchHistory} from '../src/market/phase15-public-research-history.mjs';
+import {parsePublicResearchHistory,mergePublicResearchHistory,samePublicResearchContent} from '../src/market/phase15-public-research-history.mjs';
 const LIMIT=2*1024*1024,MAX_READ=32*1024*1024;
 const check=x=>{if(!x)throw Error('invalid-public-history-recovery');};
-const same=(a,b)=>a&&JSON.stringify(a.references)===JSON.stringify(b.references)&&JSON.stringify(a.days)===JSON.stringify(b.days);
 export async function recoverPublicHistory(initial,dirs,{now=new Date()}={}){
  const base=initial.history??null;
  const result=(status,extra={})=>({status,history:base,recovered:0,duplicates:0,stored:false,...extra});
@@ -25,7 +24,7 @@ export async function recoverPublicHistory(initial,dirs,{now=new Date()}={}){
    const prior=parsePublicResearchHistory(JSON.parse(body),+now);
    const merged=history?mergePublicResearchHistory([history,prior],{knownAt}):prior;
    check(Buffer.byteLength(JSON.stringify(merged)+'\n')<=LIMIT);
-   if(same(history,merged))duplicates++;else{recovered++;history=merged;}
+   if(samePublicResearchContent(history,merged))duplicates++;else{recovered++;history=merged;}
   }
   return result(recovered?'recovered':duplicates?'already-contained':'no-history',{history,recovered,duplicates});
  }catch{return result('public-history-recovery-review-required');}

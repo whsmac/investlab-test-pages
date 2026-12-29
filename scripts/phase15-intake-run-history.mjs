@@ -36,3 +36,19 @@ export function appendIntakeRunHistory(previous,audit,{knownAt=audit?.completedA
  h.runs.push(r);h.runs.sort((a,b)=>a.completedAt.localeCompare(b.completedAt));
  return parseIntakeRunHistory(h,Date.parse(knownAt));
 }
+
+// Union validated cumulative diagnostics from registered run artifacts. An
+// identical timestamp is not enough: the complete projected record must agree.
+// Never discard older runs or relax the existing size/count limits.
+export function mergeIntakeRunHistories(histories,{knownAt}={}){
+ check(utc(knownAt)&&Array.isArray(histories)&&histories.length<=130);
+ const runs=new Map();
+ for(const raw of histories){
+  if(raw===null)continue;
+  for(const r of parseIntakeRunHistory(raw,Date.parse(knownAt)).runs){
+   const previous=runs.get(r.completedAt);
+   if(previous)check(same(previous,r));else runs.set(r.completedAt,r);
+  }
+ }
+ return parseIntakeRunHistory({format:'P15_INTAKE_RUN_HISTORY_1',tracked:47,runs:[...runs.values()].sort((a,b)=>a.completedAt.localeCompare(b.completedAt)),stored:false,formalOutcome:null},Date.parse(knownAt));
+}

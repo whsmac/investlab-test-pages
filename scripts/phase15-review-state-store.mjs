@@ -11,7 +11,7 @@ import {tmpdir} from 'node:os';
 import {selectRetryResponses,replaceRetryResponses} from './phase15-retry-response.mjs';
 import {parseIntakeRunHistory,appendIntakeRunHistory,compareIntakeRunHistory} from './phase15-intake-run-history.mjs';
 import {readCollectorJson} from './phase15-local-input.mjs';
-import {parsePublicResearchHistory,mergePublicResearchHistory} from '../src/market/phase15-public-research-history.mjs';
+import {parsePublicResearchHistory,mergePublicResearchHistory,samePublicResearchContent} from '../src/market/phase15-public-research-history.mjs';
 import {parseReviewPreview} from '../src/market/phase15-review-preview.mjs';
 // Optional persistent private staging checkpoint. Never an account receipt.
 // Requires a pre-existing private directory outside the checkout. No discovery.
@@ -252,7 +252,7 @@ export async function beginReviewStateStore(requested,{fallbackDir,now=new Date(
     const next=parsePublicResearchHistory(raw,Date.parse(knownAt));
     const merged=publicLast?mergePublicResearchHistory([publicLast,next],{knownAt}):next;
     // An unchanged history needs no disk rewrite or artificial review date.
-    if(publicPersisted&&publicLast&&JSON.stringify({...publicLast,knownAt:merged.knownAt})===JSON.stringify(merged))return {status:'checkpoint-history-unchanged',references:publicLast.uniqueReferences,stored:false};
+    if(publicPersisted&&publicLast&&samePublicResearchContent(publicLast,merged))return {status:'checkpoint-history-unchanged',references:publicLast.uniqueReferences,stored:false};
     const json=JSON.stringify(merged)+'\n';check(Buffer.byteLength(json)<=PUBLIC_LIMIT);
     const tmp=await mkdtemp(join(dir,'.phase15-public-stage-'));
     try{

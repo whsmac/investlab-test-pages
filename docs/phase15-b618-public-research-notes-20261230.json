@@ -1,0 +1,19 @@
+{
+  "format": "P15_PUBLIC_REVIEW_NOTES_1",
+  "completedAt": "2026-12-29T22:45:30.750Z",
+  "checkedOn": "2026-12-30",
+  "stored": false,
+  "formalOutcome": null,
+  "items": [
+    {
+      "sourceUrl": "https://cms.schwabnetwork.com/articles/year-ahead-can-stocks-rise-if-tech-and-earnings-growth-slow",
+      "id": "nasdaq100_growth_margin",
+      "asOf": null,
+      "kind": "보고",
+      "checkedAt": "2026-12-29T22:45:30.750Z",
+      "origin": "public-check",
+      "outcome": "different-definition",
+      "reason": "wrong-metric"
+    }
+  ]
+}
