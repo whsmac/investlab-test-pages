@@ -151,7 +151,7 @@ async function restoreHistoryNow(current,resume,defer){
   if(!current())return;
   const retry=unavailable.length&&defer(bundle);
   const v=localBatch.view();
-  historyStatus('계정 장기 이력 '+restoreCompletion(v,bundle)+' · '+(v.openedGroups||0)+'/37 경로 · 기준 자료 41개 중 이전 판본 2개 제외 · 최신 발표일은 지표별 확인 · '+(ok?'추가 기록 '+releases.length+'건'+(rejected?' · 형식 보류 '+rejected+'건':'')+(unavailable.length?' · 일부 미복원 '+unavailable.map(k=>({history:'기준 파일',p15obs:'일별',p15week:'주간',p15inventory:'재고',p15release:'발표',p15gpu:'GPU',p15fsr:'연준 보고서',p15pair:'분기·비교'})[k]).join(', ')+(retry?' · 미복원 경로 자동 재시도 예정':' · 탭 복귀 시 재시도'):''):'추가 기록 조회 실패'));
+  historyStatus('계정 장기 이력 '+restoreCompletion(v,bundle)+' · '+(v.openedGroups||0)+'/37 경로 · 기준 자료 41개 중 이전 판본 2개 제외 · 최신 발표일은 지표별 확인 · '+(ok?'추가 기록 '+releases.length+'건'+(rejected?' · 형식 보류 '+rejected+'건':'')+(unavailable.length?' · 일부 미복원 '+unavailable.map(k=>({history:'기준 파일',p15obs:'일별',p15week:'주간',p15inventory:'재고',p15release:'발표',p15gpu:'GPU',p15fsr:'연준 보고서',p15pair:'분기·비교'})[k]).join(', ')+(retry?' · 미복원 경로 자동 재시도 예정':' · 다시 복원 버튼으로 미복원 경로 재시도'):''):'추가 기록 조회 실패'));
  }catch(error){
   if(!current())return;
   clearLocalFiles();
@@ -615,7 +615,7 @@ $('m2PrivateRead').textContent='본인 저장 지표 '+ALL_PRIVATE_IDS.length+'�
 renderReservedSections();initializeUpdateFilters();drawBatch();render();
 $('phase15LocalBatchOpen').onclick=()=>{if(!$('phase15LocalBatchFiles').files?.length)return;restore.manual();historyStatus('수동 복구 모드');return localBatch.open($('phase15LocalBatchFiles').files,{allowNewEditions:$('phase15LocalBatchNewEditions').checked===true});};
 $('phase15LocalBatchClear').onclick=()=>{restore.clear();stagedReviewReader.clearAll({notify:false});intakeAuditReader.clear({notify:false});$('phase15IntakeAuditFile').value='';$('phase15IntakeAuditStatus').textContent='진단 파일 미선택 · 실제 수집 확인과 별도';clearLocalFiles();};
-$('accountHistoryRetry').onclick=()=>{if(document.hidden)return;if(!hasAccountSession(window,AUTH_STORAGE)){historyStatus('로그인 후 계정 자료를 다시 복원할 수 있습니다.');return;}if($('accountHistoryRetry').disabled)return;restore.reset();return restoreHistory();};
+$('accountHistoryRetry').onclick=()=>{if(document.hidden)return;if(!hasAccountSession(window,AUTH_STORAGE)){historyStatus('로그인 후 계정 자료를 다시 복원할 수 있습니다.');return;}if($('accountHistoryRetry').disabled)return;return restore.retryNow();};
 window.addEventListener('online',()=>{if(!document.hidden&&hasAccountSession(window,AUTH_STORAGE))void restore.online();});
 window.addEventListener('pageshow',()=>{void refresh();void restoreHistory();});
 

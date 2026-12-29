@@ -4,30 +4,34 @@ import {readAccountHistory,readReleases,HistoryTransportError} from './phase15-a
 // Coalesce pageshow and visibilitychange. Hiding the tab invalidates all pending results.
 // Explicit clear persists until a session change. A manual file selection lasts one visit.
 export function createRestoreTask(worker,{set=setTimeout,unset=clearTimeout,delays=[5000,30000]}={}){
- let generation=0,running=null,mode='auto',timer=null,pending=null;
+ let generation=0,running=null,mode='auto',timer=null,pending=null,settled=false;
  const unschedule=()=>{if(timer!==null)unset(timer);timer=null;};
- const cancel=()=>{generation++;running=null;unschedule();pending=null;};
+ const cancel=()=>{generation++;running=null;unschedule();pending=null;settled=false;};
  function run(){
   if(mode!=='auto')return;
   if(running)return running;
+  if(settled)return;
   const batch=generation,current=()=>batch===generation;
   const {resume,attempt=0}=pending||{};
   unschedule();pending=null;
   let retry;
   const defer=bundle=>{
-   if(!current()||attempt>=delays.length)return false;
+   if(!current())return false;
    // No identity confirmation means no cached rows can cross the retry.
-   if(bundle instanceof IdentityTransportError){retry={attempt:attempt+1};return true;}
+   if(bundle instanceof IdentityTransportError){retry={attempt:attempt+1};return attempt<delays.length;}
    if(!retryInfo.has(bundle))return false;
    // Never retain an opened File array just to retry a different route.
    const ticket={};
    retryInfo.set(ticket,retryInfo.get(bundle));
-   retry={resume:ticket,attempt:attempt+1};return true;
+   retry={resume:ticket,attempt:attempt+1};return attempt<delays.length;
   };
   running=Promise.resolve().then(()=>current()?worker(current,resume,defer):undefined).then(result=>{
-   if(current()&&retry){
-    pending=retry;
-    timer=set(()=>{if(current()&&pending===retry)void run();},delays[attempt]);
+   if(current()){
+    // Retain only an in-memory retry ticket after the automatic budget is
+    // exhausted. A passive pageshow must not restart completed/paused work.
+    pending=retry??null;
+    settled=!retry||attempt>=delays.length;
+    if(retry&&!settled)timer=set(()=>{if(current()&&pending===retry)void run();},delays[attempt]);
    }
    return result;
   }).finally(()=>{if(current())running=null;});
@@ -35,7 +39,16 @@ export function createRestoreTask(worker,{set=setTimeout,unset=clearTimeout,dela
  }
  return {
   run,
-  online(){if(pending)return run();},
+  online(){if(pending&&!settled)return run();},
+  retryNow(){
+   if(running)return running;
+   if(mode==='auto'&&pending){
+    // User explicitly re-arms the bounded retry without rerunning verified
+    // routes; readAccountBundle still verifies the owner before reuse.
+    unschedule();pending={resume:pending.resume,attempt:0};settled=false;
+   }else{cancel();mode='auto';}
+   return run();
+  },
   manual(){cancel();mode='manual';},
   clear(){cancel();mode='clear';},
   hide(){cancel();if(mode==='manual')mode='auto';},
