@@ -1,3 +1,7 @@
+import {CTA_ADDITIONAL_SOURCES} from './phase15-cta-additional-local-report.mjs';
+import {HBM_RANGE_SOURCES} from './phase15-hbm-range-local-report.mjs';
+import {HBM_VENDOR_COORDS} from './phase15-hbm-vendor-per-gb-local-report.mjs';
+import {CITI_MEMORY_BASIS} from './phase15-citi-memory-local-report.mjs';
 import {CTA_PRIOR_SOURCES} from './phase15-cta-prior-editions-local-report.mjs';
 import {SOX_PE_REPORT_SOURCES} from './phase15-sox-public-pe-reference.mjs';
 import {HBM_SKU_PAGE} from './phase15-hbm-sku-local-report.mjs';
@@ -9,6 +13,7 @@ import {isoDay} from './phase15-account-daily.mjs';
 const links={
  algo_buying:[
   ...CTA_PRIOR_SOURCES.map(r=>r.url),
+  ...CTA_ADDITIONAL_SOURCES.map(r=>r.url),
   'https://news.platform.elebank.com/en/post/1007982693/s-p-narrowly-holds-above-key-trigger-price-by-16',
   'https://www.tickmill.com/blog/institutional-insights-goldman-sachs-sp500-flows-positioning-update-31126',
   'https://www.tickmill.com/blog/institutional-insights-goldman-sachs-sp500-flows-positioning-update-131026',
@@ -18,7 +23,9 @@ const links={
  cdx_ig:['https://resources.nbinvestments.ca/cio-office/asset-allocation-strategy-december-2026'],
  cdx_hy:['https://resources.nbinvestments.ca/cio-office/asset-allocation-strategy-december-2026'],
  sox_forward_pe:Object.values(SOX_PE_REPORT_SOURCES).map(r=>r.url),
- hbm_price:['https://memoryindex.io/hbm-price',HBM_SKU_PAGE],
+ hbm_price:['https://memoryindex.io/hbm-price',HBM_SKU_PAGE,...HBM_RANGE_SOURCES.map(r=>r.url),...HBM_VENDOR_COORDS.map(r=>r.source)],
+ dram_price:[CITI_MEMORY_BASIS.source],
+ nand_price:[CITI_MEMORY_BASIS.source],
  inventory:['https://en.infomaxai.com/news/articleView.html?idxno=153590']
 };
 export const RESEARCH_OUTCOMES=Object.freeze({

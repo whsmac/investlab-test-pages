@@ -10,6 +10,13 @@ import {CTA_PRIOR_RECEIPT,parseCtaPriorReport} from '../src/market/phase15-cta-p
 import {CTA_MONTHLY_PRIOR_RECEIPT,parseCtaMonthlyPriorReport} from '../src/market/phase15-cta-monthly-local-report.mjs';
 import {HBM_SKU_RECEIPT,HBM_SKU_PAGE,parseHbmSkuAudit} from '../src/market/phase15-hbm-sku-local-report.mjs';
 import {SSD_POSTQUARTER_RECEIPT,parseSsdPostquarterReport} from '../src/market/phase15-ssd-postquarter-local-report.mjs';
+import {CTA_ADDITIONAL_RECEIPT,CTA_ADDITIONAL_SOURCES,parseCtaAdditional} from '../src/market/phase15-cta-additional-local-report.mjs';
+import {HBM_RANGE_RECEIPT,parseHbmRangeReport} from '../src/market/phase15-hbm-range-local-report.mjs';
+import {HBM_VENDOR_RECEIPT,parseHbmVendorReport} from '../src/market/phase15-hbm-vendor-per-gb-local-report.mjs';
+import {MEMORY_PRIOR_RECEIPT,MEMORY_PRIOR_SOURCES,parseMemoryPrior} from '../src/market/phase15-memory-prior-local-report.mjs';
+import {MEMORY_RECEIPT,parseMemorySameProduct} from '../src/market/phase15-memory-same-product-local-report.mjs';
+import {DDR5_RECEIPT,DDR5_SOURCE,parseServerDdr5Report} from '../src/market/phase15-server-ddr5-contract-local-report.mjs';
+import {CITI_MEMORY_RECEIPT,CITI_MEMORY_BASIS,parseCitiMemory} from '../src/market/phase15-citi-memory-local-report.mjs';
 import {trackerSourceGap} from '../src/market/phase15-tracker-source-gap-register.mjs';
 import {preparePublicResearchNotes} from '../src/market/phase15-public-research-notes.mjs';
 import {parsePublicResearchHistory} from '../src/market/phase15-public-research-history.mjs';
@@ -50,6 +57,30 @@ export async function prepareArchivedReferenceNotes({dir,completedAt,publicHisto
  });
  await load('TrendForce_enterprise_SSD_postquarter_20261229.json',SSD_POSTQUARTER_RECEIPT,parseSsdPostquarterReport,data=>{
   for(const r of data)push('inventory',r.url,null,'보고','different-definition','wrong-metric');
+ });
+ // Source metadata only: report date or forecast target is not the actual
+ // observation date. Preserve unknown contract/model dates as null.
+ await load('Goldman_CTA_US_Nov03_Dec04_reported_forecasts_20261229.json',CTA_ADDITIONAL_RECEIPT,parseCtaAdditional,data=>{
+  for(const src of CTA_ADDITIONAL_SOURCES)if(data.some(r=>r.sourceId===src.id))push('algo_buying',src.url,null,'전망 추정','different-definition','wrong-period');
+ });
+ await load('HBM3E_original_currency_report_ranges_20261229.json',HBM_RANGE_RECEIPT,parseHbmRangeReport,data=>{
+  for(const r of data)push('hbm_price',r.url,r.asOf,'보고/추정','different-definition','same-series-missing');
+ });
+ await load('HBM3E_vendor_and_per_gb_reports_20261229.json',HBM_VENDOR_RECEIPT,parseHbmVendorReport,data=>{
+  for(const r of data)push('hbm_price',r.source,r.actualContractDate,'보고/추정','different-definition',r.unit==='USD/Gb'?'wrong-unit':'same-series-missing');
+ });
+ const memoryId=r=>r==='conventional_dram'||r==='dram'?'dram_price':'nand_price';
+ await load('TrendForce_2026Q1_memory_prior_forecast_editions_20261229.json',MEMORY_PRIOR_RECEIPT,parseMemoryPrior,data=>{
+  for(const r of data)push(memoryId(r.product),MEMORY_PRIOR_SOURCES.find(s=>s.id===r.sourceId).url,null,'전망 추정','different-definition','wrong-metric');
+ });
+ await load('TrendForce_memory_same_product_quarters_20261229.json',MEMORY_RECEIPT,parseMemorySameProduct,data=>{
+  for(const r of data)push(memoryId(r.product),r.articleUrl,r.observationDate,r.kind==='reported'?'보고':'추정','different-definition','wrong-metric');
+ });
+ await load('TrendForce_server_DDR5_contract_public_editions_20261229.json',DDR5_RECEIPT,parseServerDdr5Report,data=>{
+  for(const r of data)push('dram_price',DDR5_SOURCE.articleUrl,DDR5_SOURCE.actualObservationDate,r.kind==='reported'?'보고':r.kind==='estimate'?'추정':'전망','different-definition','wrong-metric');
+ });
+ await load('Citi_memory_contract_ASP_2027_forecast_revisions_20261229.json',CITI_MEMORY_RECEIPT,parseCitiMemory,data=>{
+  for(const r of data)push(memoryId(r.product),CITI_MEMORY_BASIS.source,CITI_MEMORY_BASIS.observationDate,'전망 추정','different-definition','wrong-metric');
  });
  const day=new Date(Date.parse(completedAt)+9*3600000).toISOString().slice(0,10);
  const h=publicHistory===null?null:parsePublicResearchHistory(publicHistory,Date.parse(completedAt));

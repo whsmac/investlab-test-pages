@@ -1,6 +1,6 @@
 // Local-only handoff files for the already-created collector run folder.
 // No new provider requests, write receipts, account updates, or ledger append.
-import {writeFile} from 'node:fs/promises';
+import {writeFile,lstat} from 'node:fs/promises';
 import {readCollectorJson} from './phase15-local-input.mjs';
 import {parsePublicResearchNotes} from '../src/market/phase15-public-research-notes.mjs';
 import {parsePublicResearchHistory,mergePublicResearchHistory} from '../src/market/phase15-public-research-history.mjs';
@@ -19,8 +19,24 @@ export async function readRunPublicHistory(path,{knownAt}={}){
   return {status:'loaded',history};
  }catch{return {status:'invalid-or-unreadable',history:null};}
 }
-export async function readRunPublicReviewInputs(historyPath,notesPath,{knownAt}={}){
- const prior=await readRunPublicHistory(historyPath,{knownAt});
+// Reuse the already configured previous private run directory, only when no
+// explicit history file was supplied. Never scan or select another run.
+async function readPreviousRunPublicHistory(dir,{knownAt}){
+ if(!dir)return {status:'not-supplied',history:null};
+ try{
+  const d=await lstat(dir);
+  if(!d.isDirectory()||d.isSymbolicLink()||(d.mode&0o077)!==0||(typeof process.getuid==='function'&&d.uid!==process.getuid()))throw Error('invalid-previous-directory');
+  const path=join(dir,'tracker-public-research-history.json');
+  let raw;
+  try{raw=await readCollectorJson(path,2*1024*1024,{privateFile:true});}
+  catch(e){if(e.code==='ENOENT')return {status:'previous-run-no-history',history:null};throw e;}
+  const now=Date.parse(knownAt);
+  if(!Number.isFinite(now))throw Error('invalid-history-time');
+  return {status:'loaded-previous-run',history:parsePublicResearchHistory(raw,now)};
+ }catch{return {status:'invalid-or-unreadable',history:null};}
+}
+export async function readRunPublicReviewInputs(historyPath,notesPath,{knownAt,previousRunDir}={}){
+ const prior=historyPath?await readRunPublicHistory(historyPath,{knownAt}):await readPreviousRunPublicHistory(previousRunDir,{knownAt});
  const result={history:prior.history,historyStatus:prior.status,notesStatus:'not-supplied',mergeStatus:'not-requested'};
  if(!notesPath)return result;
  let note;

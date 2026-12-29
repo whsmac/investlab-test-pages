@@ -29,7 +29,7 @@ export async function inspectCollectorInputs(env,{now=new Date(),checkSeen,check
   return {status:report.ignored||report.conflictingOrInvalid?'partial-review':'valid',
    ignored:report.ignored,conflictingOrInvalid:report.conflictingOrInvalid};
  });
- await check('publicHistory',async()=>{const r=await readRunPublicReviewInputs(env.PHASE15_PUBLIC_RESEARCH_HISTORY,env.PHASE15_PUBLIC_RESEARCH_NOTES,{knownAt:now.toISOString()});return {status:r.historyStatus,notesStatus:r.notesStatus,mergeStatus:r.mergeStatus};});
+ await check('publicHistory',async()=>{const r=await readRunPublicReviewInputs(env.PHASE15_PUBLIC_RESEARCH_HISTORY,env.PHASE15_PUBLIC_RESEARCH_NOTES,{knownAt:now.toISOString(),previousRunDir:env.PHASE15_REVIEW_PENDING_DIR});return {status:r.historyStatus,notesStatus:r.notesStatus,mergeStatus:r.mergeStatus};});
  await check('reviewStore',async()=>await inspectReviewStateStore(env.PHASE15_REVIEW_STATE_DIR,{now}));
  await check('pendingFallback',async()=>inspectReviewFallback(env.PHASE15_REVIEW_PENDING_DIR,{knownAt:now.toISOString()}));
  await check('benchmarks',async()=>{
