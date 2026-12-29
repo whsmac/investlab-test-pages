@@ -1,3 +1,4 @@
+import {validRecord,identityOf} from './phase15-account-daily.mjs';
 const keys=Array.from({length:30},(_,i)=>'phase15_history_b197_'+i);
 const check=x=>{if(!x)throw Error('계정 이력 확인 실패')};
 const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
@@ -8,9 +9,17 @@ export async function readAccountHistory(client,current){
   return data.user.id;
  }
  const owner=await identity();
- const {data,error}=await client.from('investlab_phase2_documents').select('user_id,module,document_key,revision,payload')
- .eq('user_id',owner).eq('module','research_reference').in('document_key',keys).limit(keys.length+1);
- check(current()&&!error&&data?.length===keys.length);
+ const data=[];
+ // Keep each response small and retry only a transient failed slice.
+ for(let start=0;start<keys.length;start+=10){
+  const part=keys.slice(start,start+10);
+  const get=()=>client.from('investlab_phase2_documents').select('user_id,module,document_key,revision,payload')
+   .eq('user_id',owner).eq('module','research_reference').in('document_key',part).limit(part.length+1);
+  let out=await get();
+  if(current()&&out.error&&(out.status===0||out.status>=500))out=await get();
+  check(current()&&!out.error&&out.data?.length===part.length&&out.data.every(r=>part.includes(r.document_key)));
+  data.push(...out.data);
+ }
  const parts=new Map();
  for(const d of data){
   check(d.user_id===owner&&d.module==='research_reference'&&d.revision===1&&keys.includes(d.document_key)&&!parts.has(d.document_key)&&typeof d.payload?.body==='string'&&d.payload.body.length<=60000);
@@ -34,21 +43,55 @@ export function decodeRelease(d,owner){
  check(d?.user_id===owner&&d.module==='research_reference'&&d.revision===1&&/^p15release[0-9]{8}_[a-zA-Z0-9_-]{1,60}$/.test(d.document_key));
  check(p?.format==='P15_RELEASE_1'&&validDay(p.asOf)&&validDay(p.published)&&p.published.replaceAll('-','')===d.document_key.slice(10,18));
  check(LOCAL_FILE_PLAN.some(f=>f.name===p.file&&f.ids.includes(p.id))&&['관측','보고','추정','전망'].includes(p.kind));
- check(['series','unit','url'].every(k=>typeof p[k]==='string'&&p[k].trim()&&p[k].length<=500)&&new URL(p.url).protocol==='https:'&&Number.isFinite(p.value));
+ check(['series','unit','url'].every(k=>typeof p[k]==='string'&&p[k].trim()&&p[k].length<=500)&&new URL(p.url).protocol==='https:'&&!new URL(p.url).username&&!new URL(p.url).password&&Number.isFinite(p.value));
  return p;
 }
-export async function readReleases(client,current){
+export async function readReleases(client,current,{onInvalid=()=>{},now=Date.now()}={}){
  const user=async()=>{const r=await client.auth.getUser();check(current()&&!r.error&&r.data?.user?.id&&!r.data.user.is_anonymous);return r.data.user.id};
- const owner=await user(),rows=[];
- for(let start=0;;start+=200){
-  const {data,error}=await client.from('investlab_phase2_documents').select('user_id,module,document_key,revision,payload',{count:'exact'})
-   .eq('user_id',owner).eq('module','research_reference').like('document_key','p15release%').order('document_key',{ascending:false}).range(start,start+199);
-  check(!error&&current()&&Array.isArray(data));
-  for(const d of data)rows.push(decodeRelease(d,owner));
-  if(data.length<200)break;
+ const owner=await user(),rows=[],seen=new Set();
+ for(const prefix of ['p15release','p15obs']){
+  let before=null;
+  for(;;){
+   let query=client.from('investlab_phase2_documents').select('user_id,module,document_key,revision,payload')
+    .eq('user_id',owner).eq('module','research_reference').like('document_key',prefix+'%');
+   if(before)query=query.lt('document_key',before);
+   const {data,error}=await query.order('document_key',{ascending:false}).range(0,199);
+   check(!error&&current()&&Array.isArray(data)&&data.length<=200);
+   for(const d of data){
+    check(d?.user_id===owner&&d.module==='research_reference'&&typeof d.document_key==='string'&&d.document_key.startsWith(prefix)&&!seen.has(d.document_key));
+    seen.add(d.document_key);
+    try{
+     if(prefix==='p15release')rows.push(decodeRelease(d,owner));
+     else{
+      check(d.revision===1&&validRecord(d.document_key,d.payload)&&Date.parse(d.payload.retrievedAt)<=now&&(!d.payload.comparedAt||Date.parse(d.payload.comparedAt)<=now));
+      const bytes=new TextEncoder().encode(identityOf(d.payload));
+      const id=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes),0,12),n=>n.toString(16).padStart(2,'0')).join('');
+      check(d.document_key.endsWith('_'+id));
+      rows.push(d.payload);
+     }
+    }catch{onInvalid();}
+   }
+   if(data.length<200)break;
+   before=data.at(-1).document_key;
+  }
  }
- check(await user()===owner);
- return rows;
+ check(await user()===owner&&current());
+ return reconcileReleases(rows);
+}
+export function reconcileReleases(rows){
+ const groups=new Map(),out=[];
+ for(const r of rows){
+  if(!r.feed){out.push(r);continue;}
+  const key=r.feed+'|'+r.asOf;
+  if(!groups.has(key))groups.set(key,[]);
+  groups.get(key).push(r);
+ }
+ for(const g of groups.values()){
+  const conflict=new Set(g.map(r=>r.value)).size>1;
+  if(conflict){for(const r of g)out.push({...r,state:'revision'});continue;}
+  out.push(g.find(r=>r.state==='matched')||g[0]);
+ }
+ return out.sort((a,b)=>(b.published||b.asOf).localeCompare(a.published||a.asOf));
 }
 export function hasAccountSession(scope,key){
  try{return Boolean(JSON.parse(scope.localStorage.getItem(key)||'null')?.access_token)}catch{return false}
@@ -56,7 +99,7 @@ export function hasAccountSession(scope,key){
 export function observationGroups(rows){
  const groups=new Map();
  for(const r of rows){
-  if(r.kind!=='관측')continue;
+  if(r.kind!=='관측'||r.feed)continue;
   const key=JSON.stringify([r.id,r.file,r.series,r.unit,new URL(r.url).hostname]);
   if(!groups.has(key))groups.set(key,new Map());
   const g=groups.get(key);

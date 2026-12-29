@@ -1,0 +1,238 @@
+import {overviewModel,atObservation} from '../market/phase15-overview-model.mjs';
+import {GROUPS} from '../market/phase15-registry.mjs';
+import {structuredValue} from './phase15-structured-ui.mjs';
+
+const names={nasdaq:['나스닥 종합','COMP'],hy_spread:['하이일드 스프레드','US HY'],sox:['필라델피아 반도체','SOX'],dow:['다우존스 산업평균','DJIA'],cnn_fear_greed:['공포·탐욕 지수','CNN'],nasdaq100_futures:['나스닥100 선물','NQ=F'],sp500:['S&P 500','SPX'],nasdaq100:['나스닥100','NDX'],us10y:['미국 국채 10년물','US10Y'],vix:['변동성 지수','VIX']};
+const priority=[...Object.keys(names),'usdkrw','wti','gold'];
+const day=d=>Date.parse(d)/86400000;
+const date=(d,y=false)=>d.slice(y?0:5).replaceAll('-','.');
+const fmt=(v,dp=2)=>v.toLocaleString('ko-KR',{minimumFractionDigits:dp,maximumFractionDigits:dp});
+const number=(v,m)=>fmt(v,m.item.id==='cnn_fear_greed'?1:m.kind==='balance'&&Number.isInteger(v)?0:m.item.id==='sofr'?3:2);
+const one=(s,n=document)=>n.querySelector(s);
+const make=(tag,s)=>{const n=document.createElement(tag);n.textContent=s;return n};
+function sign(change,m){
+ if(!change||!Number.isFinite(change.value))return '';
+ const {value:v,unit}=change;
+ return (v>0?'+':v<0?'−':'')+fmt(Math.abs(v),unit==='%'||Math.abs(v-Math.round(v))>1e-8?2:0)+(unit==='금액'?'':unit==='%'?'%':' '+unit);
+}
+const resizeSet=new Map();
+let observer,selected=null,period=null,chartRows=[],axis=[];
+const expanded=new Set(),zoomed=new Set();
+const jump=n=>n.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'});
+function changeDate(d){
+ selected=d;
+ const controls=one('.il-reading');controls.hidden=!d;
+ if(d){
+  one('strong',controls).textContent=date(d,true);
+  controls.children[0].disabled=d===axis[0];controls.children[2].disabled=d===axis.at(-1);
+ }
+ const latest=new Set(chartRows.map(c=>c.model.view.latest?.date).filter(Boolean));
+ one('.il-asof').textContent=d?'선택일 기준':latest.size===1?date([...latest][0],true)+' 기준':latest.size?'지표별 기준일':'자료 확인 중';
+ chartRows.forEach(update);
+}
+function describe(c,row,change){
+ const {model:m,brief}=c;
+ if(!brief||c.q('.il-info').hidden)return;
+ const upto=selected||m.points.at(-1).date;
+ const pts=m.points.filter(p=>p.date<=upto);
+ const amount=r=>number(r.value,m)+(m.unit==='%'?'%':' '+m.unit);
+ const start=pts[0],end=pts.at(-1);
+ const text=!row?'선택일에 관측값이 없습니다.':change&&start?
+   amount(start)+' → '+amount(row)+' ('+sign(change,m)+')'+(m.kind==='rate'||m.kind==='spread_bp'?' · 금리·스프레드 차이':''):
+   pts.length===1?'선택 구간의 첫 관측값입니다.':m.view.status;
+ brief.replaceChildren(make('strong','기간 해석'),make('p',text));
+ if(pts.length>1){
+  const lo=pts.reduce((a,b)=>a.value<=b.value?a:b),hi=pts.reduce((a,b)=>a.value>=b.value?a:b);
+  brief.append(make('strong','기간 브리핑'),make('p','최저 '+amount(lo)+' ('+date(lo.date,true)+') · 최고 '+amount(hi)+' ('+date(hi.date,true)+')'));
+ }
+ const dl=make('dl','');
+ for(const [k,v] of [
+  ['조회 구간',start?date(start.date,true)+' – '+date(end.date,true):'관측 없음'],
+  ['자료 구분',m.reference?'개인 참고 이력 · '+m.tag:m.tag||m.item.status],
+  ['갱신 상태',date(m.view.latest.date,true)+'까지 관측'],
+  ['출처',m.source||end?.source||m.item.binding?.source||'아래 원문 참조']
+ ])dl.append(make('dt',k),make('dd',v));
+ brief.append(dl);
+}
+function update(c){
+ const {model:m,q,probe,svg}=c;
+ const {row,change}=atObservation(m,selected);
+ const val=q('.il-last'),chg=q('.il-chg'),scalar=Number.isFinite(row?.value);
+ describe(c,row,change);
+ const start=m.points[0]?.date,last=m.points.at(-1)?.date;
+ val.classList.toggle('il-label',!scalar);
+ if(scalar){
+  val.textContent=number(row.value,m);
+  if(m.unit==='%')val.append('%');
+  else if(!['지수 포인트','pt','포인트'].includes(m.unit))val.append(make('small',' '+m.unit));
+ }else val.textContent=row&&['multi','range'].includes(m.kind)?structuredValue(m.item,row):selected?'해당일 관측 없음':c.fallback;
+ const note=change?'':!row||selected?'':m.item.id==='nasdaq100_futures'?'수익률 보류':m.kind==='flow'?'순수급':m.points.length>1?'비교 보류':'';
+ chg.textContent=sign(change,m)||note;chg.classList.toggle('il-note',!change);
+ const direction=change?.value;
+ c.panel.style.setProperty('--trend',direction>0?'var(--il-up)':direction<0?'var(--il-down)':'var(--il-quiet)');
+ if(!start||!last||!c.x)return;
+ const d=selected||last,inRange=d>=start&&d<=last;
+ const x=c.x(d),tip=one('.il-tip',svg),pin=one('.il-pin',svg),shade=one('.il-after',svg);
+ shade.setAttribute('x',Math.max(c.x(start),x));shade.setAttribute('width',Math.max(0,c.x(last)-Math.max(c.x(start),x)+3));
+ shade.setAttribute('visibility',selected&&d<last?'visible':'hidden');
+ pin.setAttribute('visibility',selected&&inRange?'visible':'hidden');pin.setAttribute('transform','translate('+x+' 0)');
+ tip.setAttribute('visibility',scalar&&inRange?'visible':'hidden');
+ if(scalar&&inRange)tip.setAttribute('transform','translate('+x+' '+c.y(row.value)+')');
+ probe.value=Math.max(0,m.points.findLastIndex(r=>r.date<=d));
+ probe.setAttribute('aria-valuetext',date(d,true)+' '+val.textContent);
+}
+function draw(c){
+ const {svg,panel,model:m}=c,points=m.points;
+ const w=Math.floor(svg.clientWidth),h=Math.floor(svg.clientHeight);
+ if(!w||!h||points.length<2)return;
+ const first=points[0],last=points.at(-1),start=day(first.date),end=day(last.date);
+ if(end<=start)return;
+ const v=points.map(p=>p.value),lo=Math.min(...v),hi=Math.max(...v);
+ const big=panel.classList.contains('il-zoom');
+ const l=6,r=w-(big?Math.min(115,Math.max(70,number(hi,m).length*7+16)):7),top=13,bottom=h-32;
+ const x=d=>l+(day(d)-start)/(end-start)*(r-l);
+ const y=n=>bottom-(hi===lo?0.5:(n-lo)/(hi-lo))*(bottom-top);
+ c.x=x;c.y=y;
+ svg.setAttribute('viewBox','0 0 '+w+' '+h);
+ svg.setAttribute('aria-label',m.item.label+' '+date(first.date,true)+'부터 '+date(last.date,true)+'까지 · 최저 '+number(lo,m)+' 최고 '+number(hi,m)+' '+m.unit);
+ const id='il-fill-'+m.item.id;
+ let markup='<defs><linearGradient id="'+id+'" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="var(--trend)" stop-opacity=".24"/><stop offset="100%" stop-color="var(--trend)" stop-opacity=".008"/></linearGradient></defs>';
+ for(const ratio of big&&hi!==lo?[0,.25,.5,.75,1]:[0,.5,1]){
+  const py=top+ratio*(bottom-top);
+  markup+='<path d="M'+l+' '+py+'H'+r+'" stroke="var(--il-grid)" stroke-width="1" fill="none"/>';
+  if(big&&(hi!==lo||ratio===.5))markup+='<text x="'+(w-3)+'" text-anchor="end" y="'+(py+4)+'">'+number(hi-(hi-lo)*ratio,m)+'</text>';
+ }
+ if(m.view.baseline===first.date)markup+='<path d="M'+l+' '+y(first.value)+'H'+r+'" stroke="var(--il-dot)" stroke-width="1" stroke-dasharray="3 4" fill="none"/>';
+ const groups=[];
+ for(const p of points){
+  if(!groups.length||p.breakBefore)groups.push([]);
+  groups.at(-1).push([x(p.date),y(p.value)]);
+ }
+ for(const g of groups){
+  const path='M'+g.map(a=>a.join(',')).join(' L');
+  markup+=g.length===1?'<circle cx="'+g[0][0]+'" cy="'+g[0][1]+'" r="3" fill="var(--trend)"/>':
+    '<path fill="url(#'+id+')" d="'+path+' L'+g.at(-1)[0]+','+(bottom+12)+' L'+g[0][0]+','+(bottom+12)+' Z"/><path d="'+path+'" stroke="var(--trend)" stroke-width="2.35" fill="none" stroke-linecap="round" stroke-linejoin="round"/>';
+ }
+ markup+='<rect class="il-after" height="'+(bottom+11)+'" fill="var(--il-surface)" visibility="hidden" opacity=".65"/><g class="il-pin" visibility="hidden"><path stroke="var(--il-mid)" d="M0 3V'+(bottom+8)+'"/></g><g class="il-tip"><circle r="7.4" fill="var(--trend)" opacity=".19"/><circle r="4.4" stroke="var(--il-surface)" stroke-width="1.6" fill="var(--trend)"/></g>';
+ const tick=(x1,align,t)=>'<text text-anchor="'+align+'" x="'+x1+'" y="'+(h-3)+'">'+t+'</text>';
+ const years=first.date.slice(0,4)!==last.date.slice(0,4)||last.date.slice(0,4)!==String(new Date().getUTCFullYear());
+ const label=d=>m.item.datePrecision==='month'?date(d,true).slice(0,7):date(d,years);
+ markup+=tick(l,'start',label(first.date))+tick(r,'end',label(last.date));
+ if(end-start>10&&r-l>(years?234:172)){
+  const mid=new Date(Math.round((start+end)/2)*86400000).toISOString().slice(0,10);
+  markup+=tick(x(mid),'middle',years?date(mid,true).slice(0,7):label(mid));
+ }
+ // Paths use validated numeric coordinates and dates only. Text from sources uses textContent.
+ svg.innerHTML=markup;
+ update(c);
+}
+function attachProbe(c){
+ const {probe,model:m}=c,pts=m.points;
+ probe.max=pts.length-1;probe.setAttribute('aria-label',m.item.label+' 관측일 선택');
+ let pointer=null,originY=0;
+ function pick(px){
+  if(!c.x)return;
+  const relative=px-probe.getBoundingClientRect().left;
+  const d=pts.reduce((a,b)=>Math.abs(relative-c.x(b.date))<Math.abs(relative-c.x(a.date))?b:a).date;
+  if(d!==selected)changeDate(d);
+ }
+ probe.onpointerdown=e=>{
+  pointer=e.clientX;originY=e.clientY;
+  if(e.pointerType==='mouse'){e.preventDefault();probe.focus({preventScroll:true});pick(e.clientX)}
+  probe.setPointerCapture(e.pointerId);
+ };
+ probe.onpointermove=e=>{
+  if(pointer==null)return;
+  const dx=Math.abs(e.clientX-pointer),dy=Math.abs(e.clientY-originY);
+  if(e.pointerType!=='mouse'&&dy>6&&dy>dx){pointer=null;return;}
+  if(dx>4)pick(e.clientX);
+ };
+ probe.onpointerup=e=>{if(pointer!=null)pick(e.clientX);pointer=null;update(c)};
+ probe.onpointercancel=()=>{pointer=null;update(c)};
+ probe.oninput=()=>{if(pointer===null)changeDate(pts[Number(probe.value)].date);else update(c)};
+}
+function build(card,m){
+ const id=m.item.id,template=one('#il-sample'),panel=template.content.firstElementChild.cloneNode(true);
+ const q=s=>one(s,panel),info=q('.il-info'),more=q('.il-more'),zoom=q('.il-grow');
+ const [name,code]=names[id]||[m.item.label,''];
+ panel.id=card.id;panel.dataset.indicatorId=id;
+ card.removeAttribute('id');card.removeAttribute('data-indicator-id');
+ card.classList.add('il-original');
+ q('h2').textContent=name;q('.il-code').textContent=[code,m.tag].filter(Boolean).join(' · ');
+ const original=one('.latest',card).textContent;
+ const fallback=original==='—'?'자료 대기':original.length>24?'상세 자료':original;
+ const c={panel,model:m,q,probe:q('.il-probe'),svg:q('.il-line'),fallback,name};
+ const available=m.points.length>1;
+ q('.il-plot').hidden=!available;zoom.hidden=!available;
+ if(!available){
+  const empty=q('.il-empty');empty.hidden=false;
+  empty.textContent=m.view.latest?date(m.view.latest.date,true)+' · '+m.view.status:'비교 가능한 관측값 부족';
+  if(['range','multi'].includes(m.kind)&&m.view.points?.length>1){
+   const old=one('.phase15-detail .phase15-chart',card);
+   if(old){empty.textContent='';empty.append(old)}
+  }
+ }
+ if(available){
+  c.brief=make('div','');
+  const detail=make('details','');detail.dataset.detailKey='source-panel';
+  detail.open=card.dataset.sourceOpen==='true';
+  detail.append(make('summary',m.reference?'기존 지표와 비교 · 갱신 기록·원자료':'지표 해석·갱신 기록·원자료'));
+  if(m.reference)detail.append(make('p','아래는 기존 지표의 판본입니다. 위 참고 그래프와 관측일 및 출처가 다를 수 있습니다.'));
+  detail.append(card);
+  info.append(c.brief,detail);
+ }else info.append(card);
+ info.id='il-info-'+id;info.hidden=!expanded.has(id);
+ more.setAttribute('aria-controls',info.id);more.setAttribute('aria-label',name+' 상세 정보');
+ const toggle=()=>{more.setAttribute('aria-expanded',String(!info.hidden));more.firstChild.nodeValue=info.hidden?'상세':'접기'};
+ toggle();
+ more.onclick=()=>{
+  info.hidden=!info.hidden;toggle();if(info.hidden)expanded.delete(id);else expanded.add(id);
+  if(!info.hidden){update(c);if(info.getBoundingClientRect().top>window.innerHeight-130)jump(panel);}
+ };
+ const fit=()=>{
+  const big=zoomed.has(id);
+  panel.classList.toggle('il-zoom',big);zoom.setAttribute('aria-expanded',String(big));
+  zoom.setAttribute('aria-label',name+' 그래프 '+(big?'축소':'확대'));
+  zoom.children[0].toggleAttribute('hidden',big);zoom.children[1].toggleAttribute('hidden',!big);
+ };
+ fit();
+ zoom.onclick=()=>{if(zoomed.has(id))zoomed.delete(id);else zoomed.add(id);fit();draw(c);jump(panel)};
+ if(available)attachProbe(c);
+ return c;
+}
+function menu(){
+ const dialog=one('#il-quick'),open=one('.il-menu'),links=one('.il-links');
+ open.onclick=()=>{dialog.showModal();open.setAttribute('aria-expanded','true');dialog.scrollTop=0};
+ dialog.onclose=()=>open.setAttribute('aria-expanded','false');
+ dialog.onclick=e=>{if(e.target===dialog&&e.clientY<dialog.getBoundingClientRect().top)dialog.close()};
+ one('.il-close').onclick=()=>dialog.close();links.replaceChildren();
+ function link(label,node,detail){
+  const b=make('button',label);b.type='button';
+  if(detail)b.append(make('span',detail));
+  b.onclick=()=>{dialog.close();if(node.tagName==='DETAILS')node.open=true;jump(node)};
+  links.append(b);
+ }
+ for(const section of document.querySelectorAll('.il-tail>.il-section'))link(section.firstElementChild.textContent,section);
+ for(const [key,label] of GROUPS){
+  links.append(make('h3',label));
+  for(const c of chartRows)if(c.model.item.group===key)link(c.name,c.panel,c.model.view.latest?.date||'');
+ }
+}
+export function mountOverview(root,items,p,chunks,rows){
+ const original=[...root.querySelectorAll('[data-indicator-id]')];
+ const template=document.getElementById('il-sample');
+ if(!template?.content)return; // keep the full original details in non-template renderers
+ observer?.disconnect();resizeSet.clear();
+ if(period!==p)selected=null;period=p;
+ chartRows=original.map(card=>build(card,overviewModel(items.get(card.dataset.indicatorId),p,chunks,rows)));
+ const rank=c=>(c.model.points.length>=2?0:c.model.view.latest?100:200)+(priority.includes(c.model.item.id)?priority.indexOf(c.model.item.id):50);
+ chartRows.sort((a,b)=>rank(a)-rank(b));
+ root.replaceChildren(...chartRows.map(c=>c.panel));
+ axis=[...new Set(chartRows.flatMap(c=>c.model.points.map(r=>r.date)))].sort();
+ if(!axis.includes(selected))selected=null;
+ const [back,,next,clear]=one('.il-reading').children;
+ back.onclick=()=>changeDate(axis[axis.indexOf(selected)-1]);next.onclick=()=>changeDate(axis[axis.indexOf(selected)+1]);clear.onclick=()=>changeDate(null);
+ observer=new ResizeObserver(entries=>{for(const e of entries){const c=resizeSet.get(e.target);if(c)draw(c)}});
+ for(const c of chartRows)if(c.model.points.length>1){resizeSet.set(c.svg,c);observer.observe(c.svg)}
+ changeDate(selected);menu();
+}

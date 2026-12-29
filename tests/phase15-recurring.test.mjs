@@ -238,6 +238,8 @@ test('individually reviewed follow-up dates project append-only comparable repor
  const {CURATED_REPORT_RECEIPTS}=await import('../src/market/phase15-curated-report-receipts.mjs');
  const {createHash}=await import('node:crypto');
  const id='dow',s=curatedReport(id),p=input(id,'primary',[[s.observation,'123.45']],s.url,s.published);
+ // Both fixtures must precede the simulated 03:00 UTC read, independent of test wall time.
+ p.collectedAt='2026-12-29T00:00:00Z';p.retrievedOn='2026-12-29';
  p.releaseId=s.observation;p.sourceHashKind='normalized-selected-rows';p.officialReportConfirmed=false;p.reportFactConfirmed=true;p.history.keys=CURATED_REPORT_RECEIPTS.filter(r=>r.id===id).map(r=>[r.key,1,r.series,r.variant,hash]);
  const first=prepareRecurring(p),payload=JSON.parse(Buffer.from(first.insertSQL.match(/decode\('([^']+)'/)[1],'base64').toString());
  const row=[['2026-12-28','125']],sha=createHash('sha256').update(JSON.stringify(row)).digest('hex');
@@ -246,6 +248,7 @@ test('individually reviewed follow-up dates project append-only comparable repor
  const v={...payload,rows:row,sourceUrl:e.url,sourcePublishedOn:e.published,collectedAt,retrievedOn:e.rightsCheckedOn,releaseId:e.observation,sourceSha256:sha,normalizedRowsSha256:sha,version:sha,reportReviewMode:e.reviewMode,reportReviewBasis:e.reviewBasis,rightsCheckedOn:e.rightsCheckedOn};
  const docs=[{user_id:'fixture',module:'research_reference',document_key:first.receipt.key,revision:1,payload},{user_id:'fixture',module:'research_reference',document_key:k.key,revision:1,payload:v}];
  const opts={ownerId:'fixture',today:new Date('2026-12-29T03:00:00Z'),manifest:[first.receipt,k],curatedFollowups:[e]};
+ await assert.rejects(projectOfficialGap(id,docs,{...opts,today:new Date('2026-12-29T00:30:00Z')}));
  const view=await projectOfficialGap(id,docs,opts);assert.equal(view.rows.length,2);assert.equal(view.rows[1].breakBefore,true);assert.equal(view.lastAsOf,e.observation);assert.equal(view.binding.sourceUrl,e.url);assert.equal(view.archiveCoverage.complete,false);
  await assert.rejects(projectOfficialGap(id,docs,{...opts,curatedFollowups:[]}));
  await assert.rejects(projectOfficialGap(id,[docs[0],{...docs[1],payload:{...v,reportReviewBasis:'unreviewed'}}],opts));
@@ -395,3 +398,4 @@ test('recurring writer and receipt reader agree on canonical UTC, real release a
   assert.throws(()=>prepareRecurring({...p,collectedAt:'2026-12-26T24:00:00Z'}));
  }
 });
+

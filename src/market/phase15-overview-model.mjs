@@ -1,0 +1,52 @@
+// B198: presentation only. No mutation of the accepted source, archive or comparison model.
+import {periodView,changeBetween,calendarStart,validDay} from './phase15-model.mjs';
+import {DAILY} from './phase15-account-daily.mjs';
+const aliases={
+ 'giw-nasdaq-b195':'giwcomp','giw-nasdaq-b171':'giwcomp','giw-sox-b195':'giwsox','giw-sox-b171':'giwsox',
+ 'fred-dow':'djia','fred-dow-b194':'djia','fred-hy_spread':'hy','fred-hy_spread-b194':'hy','fred-nasdaq':'comp','fred-sox':'sox',
+ 'nasdaq-trader':'trader','vix-pair':'vix','nq-b160':'nq','cnn-b188':'sentiment','btc-b147':'btc'
+};
+const valid=r=>validDay(r.date)&&Number.isFinite(r.value);
+const caution={btc:'대안',nq:'2차',sentiment:'2차',vix:'공통 종가'};
+export function overviewModel(item,period,chunks=[],releases=[]){
+ let view=periodView(item,item.rows,period);
+ const joined=[];
+ for(const chunk of chunks){
+  if(!chunk||!(chunk.proof==='exact-receipt'||chunk.proof==='giw-sheet'&&['giw-nasdaq-b195','giw-sox-b195'].includes(chunk.key)||chunk.proof==='paired-unverified'&&chunk.key==='vix-pair'||chunk.proof==='direct-api'&&chunk.key==='btc-b147'))continue;
+  const feed=aliases[chunk.key],spec=DAILY[feed];
+  if(!spec||item.id!==spec.id||!chunk.rows.length||!chunk.rows.every((r,i)=>valid(r)&&(!i||chunk.rows[i-1].date<r.date)))continue;
+  const base=chunk.rows.at(-1).date;
+  const same=releases.filter(r=>r.feed===feed&&r.id===item.id&&r.unit===spec.unit&&r.series===spec.series);
+  const revisions=same.filter(r=>r.state==='revision').map(r=>r.asOf);
+  const add=same.filter(r=>r.asOf>base&&r.state===(feed==='vix'?'matched':'observation')).sort((a,b)=>a.asOf.localeCompare(b.asOf));
+  // A different provider, a revised value, or an unconfirmed VIX tail stays separate.
+  const rows=chunk.rows.map((r,i)=>({...r,breakBefore:!!r.breakBefore||i>0&&Date.parse(r.date)-Date.parse(chunk.rows[i-1].date)>7*86400000}));
+  if(base===spec.through)for(const next of add){
+   if(next.asOf<=rows.at(-1).date)continue;
+   const prev=rows.at(-1).date;
+   rows.push({date:next.asOf,value:next.value,source:spec.series,sourceUrl:next.url,breakBefore:Date.parse(next.asOf)-Date.parse(prev)>7*86400000||revisions.some(d=>prev<=d&&d<=next.asOf)});
+  }
+  joined.push({feed,rows,spec});
+ }
+ const alt=joined.sort((a,b)=>b.rows.at(-1).date.localeCompare(a.rows.at(-1).date)||b.rows.length-a.rows.length)[0];
+ const result={item,view,unit:item.unit,kind:item.kind,source:'',tag:item.estimated?'추정':item.alternativeDefinition?'대안':item.archiveCoverage?.complete===false?'일부':'',reference:false};
+ if(alt&&item.rows.length<2){
+  const {feed,rows,spec}=alt;
+  const noReturn=feed==='nq'||feed==='btc';
+  const latest=rows.at(-1),start=period==='1d'?rows.at(-2)?.date:calendarStart(latest.date,period);
+  view=noReturn?{latest,change:null,points:rows.filter(r=>r.date>=(start||latest.date)),status:feed==='nq'?'월물 교체·정산 기준 미확인':'일별 보고 순유입 · 누적액 아님'}:periodView({...item,cadence:'일간'},rows,period);
+  Object.assign(result,{view,unit:spec.unit,reference:true,source:spec.series,tag:caution[feed]||'참고'});
+ }
+ const scalar=view.points?.filter(valid)||[];
+ result.points=scalar.length===view.points?.length&&!view.fxSourceTransition?scalar:[];
+ return result;
+}
+export function atObservation(m,date){
+ const {view,kind,points}=m;
+ if(!date)return {row:view.latest,change:view.change};
+ const row=points.find(r=>r.date===date)||(view.latest?.date===date?view.latest:null);
+ if(!row||!view.change||!view.baseline||date<=view.baseline)return {row,change:null};
+ if(date===view.latest.date)return {row,change:view.change};
+ const first=points.find(r=>r.date===view.baseline);
+ return {row,change:first?changeBetween(kind,first.value,row.value):null};
+}

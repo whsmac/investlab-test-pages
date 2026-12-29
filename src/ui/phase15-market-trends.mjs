@@ -1,3 +1,4 @@
+import {mountOverview} from './phase15-overview.mjs';
 import {h41BasisReference} from '../market/phase15-h41-basis-reference.mjs';
 import {renderApCloseReport} from './phase15-ap-close-local-report-ui.mjs';
 import {renderMemoryPrior} from './phase15-memory-prior-ui.mjs';
@@ -119,14 +120,15 @@ async function restoreHistory(){
   historyStatus('계정 장기 이력 자동 복원 중…');
   if(!privateItems.size&&!$('m2PrivateRead').disabled)void $('m2PrivateRead').onclick();
   const client=await existingM2Client();
-  const updates=readReleases(client,current).then(rows=>{if(current()){releases=rows;render();}return true;},()=>false);
+  let rejected=0;
+  const updates=readReleases(client,current,{onInvalid:()=>rejected++}).then(rows=>{if(current()){releases=rows;render();}return true;},()=>false);
   const files=await readAccountHistory(client,current);
   if(!current())return;
   await localBatch.open(files);
   const ok=await updates;
   if(!current())return;
   const v=localBatch.view();
-  historyStatus('계정 장기 이력 '+(v.openedGroups===37&&v.openedFiles===39?'복원 완료':'일부 미복원')+' · '+(v.openedGroups||0)+'/37 경로 · 기준 자료 41개 중 이전 판본 2개 제외 · 최신 발표일은 지표별 확인 · '+(ok?'추가 기록 '+releases.length+'건':'추가 기록 조회 실패'));
+  historyStatus('계정 장기 이력 '+(v.openedGroups===37&&v.openedFiles===39?'복원 완료':'일부 미복원')+' · '+(v.openedGroups||0)+'/37 경로 · 기준 자료 41개 중 이전 판본 2개 제외 · 최신 발표일은 지표별 확인 · '+(ok?'추가 기록 '+releases.length+'건'+(rejected?' · 형식 보류 '+rejected+'건':''):'추가 기록 조회 실패'));
  }catch{if(current())historyStatus('계정 장기 이력 복원 실패 · 로그인 상태 확인 후 다시 열어 주세요.');}
 }
 function clearLocalFiles(){releases=[];++historyGeneration;historyStatus('계정 장기 이력 해제');localBatch.clear();$('phase15LocalBatchFiles').value='';$('phase15LocalBatchNewEditions').checked=false;}
@@ -152,6 +154,7 @@ function localHistoryCardSummary(id){
 }
 function indicatorCard(item,expanded=new Set()){
  const view=periodView(item,item.rows,period),card=el('article','indicator-card');
+ if(expanded.has('source-panel'))card.dataset.sourceOpen='true';
  card.dataset.indicatorId=item.id;card.id='indicator-'+item.id;
  const fact=isVerifiedTrackerFact(item),limited=limitedSourceLabel(item);
  const header=el('header'),name=el('strong','',item.label),value=el('div','latest',fact?item.reportedFields.map(f=>f.label+' '+(f.value===null?'미확인':num(f.value)+' '+f.unit)).join(' · '):isStructured(item)?structuredValue(item,view.latest):view.latest?num(view.latest.value)+' '+item.unit:'—');
@@ -248,7 +251,7 @@ function indicatorCard(item,expanded=new Set()){
  }
  const additions=releases.filter(r=>r.id===item.id);
  if(additions.length){
-  const extra=el('details','');extra.append(el('summary','','계정 추가 발표 이력 '+additions.length+'건 · 발표일순'));
+  const extra=el('details','');extra.append(el('summary','','계정 추가 발표 이력 '+additions.length+'건 · 발표일 또는 관측일순'));
   for(const group of observationGroups(additions)){
    const first=group[0],def={label:first.series,references:[],kind:'level',unit:first.unit,cadence:item.cadence};
    const points=group.map(r=>({date:r.asOf,value:r.value,source:r.series,sourceUrl:r.url}));
@@ -256,7 +259,7 @@ function indicatorCard(item,expanded=new Set()){
    if(span.points.length>1)extra.append(el('p','muted',first.series+' · 후속 관측분'),renderScalarChart(def,span,{interactive:true}));
   }
   for(const r of additions){
-   const line=el('p','muted',r.series+' · '+r.value+' '+r.unit+' · '+r.kind+' · 기준 '+r.asOf+' · 발표 '+r.published+' ');
+   const line=el('p','muted',r.series+' · '+r.value+' '+r.unit+' · '+r.kind+' · 기준 '+r.asOf+' · 발표 '+(r.published||'미확인')+(r.retrievedAt?' · 입수 '+r.retrievedAt:'')+(r.state==='revision'?' · 기존 판본 차이, 정정 확인 전':r.state==='single'?' · Cboe 단독, FRED 대조 전':r.state==='matched'?' · FRED 일치':'')+' ');
    const link=el('a','','출처');link.href=r.url;link.target='_blank';link.rel='noopener noreferrer';line.append(link);extra.append(line);
   }
   card.append(extra);
@@ -281,6 +284,7 @@ function renderIndicators(items){
   for(const item of items.values())if(item.group===group)grid.append(indicatorCard(item,open.get(item.id)));
   section.append(grid);root.append(section);
  }
+ mountOverview(root,items,period,collectLocalHistory(),releases);
 }
 function sectorTile(ticker,name,rows,weight){
  const def={kind:'price',cadence:'일간'},view=periodView(def,rows.map(r=>({date:r.date,value:r.close})),period);
@@ -441,7 +445,19 @@ function initializeUpdateFilters(){
 }
 function renderPeriods(){
  const root=$('indicatorPeriod');root.replaceChildren();
- for(const p of PERIODS){const b=el('button','',p.label);b.type='button';b.setAttribute('aria-pressed',String(p.id===period));b.onclick=()=>{period=p.id;render();root.querySelector('[aria-pressed="true"]')?.focus();};root.append(b);}
+ for(const p of PERIODS){
+  const b=el('button','',p.label);b.type='button';b.setAttribute('aria-pressed',String(p.id===period));
+  b.onclick=()=>{
+   const panels=window.scrollY>0?[...$('indicatorGrid').querySelectorAll('.il-panel')]:[];
+   const top=root.parentElement?.getBoundingClientRect?.().bottom||0;
+   const anchor=panels.find(n=>n.getBoundingClientRect().bottom>top);
+   const offset=anchor?.getBoundingClientRect().top;
+   period=p.id;render();
+   root.querySelector('[aria-pressed="true"]')?.focus({preventScroll:true});
+   if(anchor&&$(anchor.id))window.scrollBy(0,$(anchor.id).getBoundingClientRect().top-offset);
+  };
+  root.append(b);
+ }
 }
 const editionSelections=new Map();
 function selectEdition(id,key){editionSelections.set(id,key);render();$(id==='contracts_table'?'phase15-contract-edition':'phase15-edition-'+id)?.focus();}

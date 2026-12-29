@@ -1,0 +1,208 @@
+// Scheduled, credential-free public intake. Only aggregate results go to stdout.
+// Personal SQL batches go to a new private directory outside the checkout.
+import {createHash} from 'node:crypto';
+import {execFile} from 'node:child_process';
+import {promisify} from 'node:util';
+import {mkdtemp,writeFile,readFile} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {pathToFileURL} from 'node:url';
+import {DAILY,isoDay,dailyUrl,closeDay,validPrice,validRecord,identityOf} from '../src/market/phase15-account-daily.mjs';
+import {parseHistorySheet} from '../src/market/phase15-giw-sheet.mjs';
+import {readGiwNextSheet} from '../src/market/phase15-giw-next-zip.mjs';
+const sha=s=>createHash('sha256').update(s).digest('hex');
+const ensure=(ok,why='invalid-source')=>{if(!ok)throw Error(why)};
+const decimal=s=>{ensure(/^[-]?\d+(?:\.\d+)?$/.test(s)&&Number.isFinite(+s));return +s};
+const usDate=s=>{
+ const m=/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(s);ensure(m);
+ return m[3]+'-'+m[1].padStart(2,'0')+'-'+m[2].padStart(2,'0');
+};
+const anchors={
+ giwcomp:'42fd1146791ef6dc29ddd97333c1ee8b0a632486b4f85d2c5f6db0fa8398df6d',
+ giwsox:'4119c5f74e7e397ddeb723ab8594bf16d04ddad10fd5c3173c864841448472a9'
+};
+const boundaryReceipts={
+ "comp": "e59d6edf9b05ff18fe9963fa0b819b7d1d6386cea15860a9f6492a398c4e92a9",
+ "sox": "5e360145f2e08ae182bf448214c779f380827734fed0f1a5617112498818b80e",
+ "djia": "13e900dba0f177f07ebe68aaf94a12582d1796680c785d8a46226eb641b97ea8",
+ "hy": "126f0223be0f04d43aac1b8552dce52f0284f0464b74e0fa67eb3f8244257479",
+ "btc": "9846927a0d9691e25dd7ccb5718eed0b956945407ce15c47830c7917d7e81b59",
+ "nq": "14ac75c26f7b620d5c18513118bbb4102b62d067685be8a981ea9646d9f18e79",
+ "sentiment": "6598f5df546217f7b897037994b3a98de2e937a21d4f9d34856471d62a1bd3b2",
+ "trader": "d99bd1c50ce82351f61c4299f91e367690d56120e7c70fd5965d6c15ec5738a5"
+};
+const HEADERS={
+ vix:'DATE,OPEN,HIGH,LOW,CLOSE',vixfred:'observation_date,VIXCLS',
+ sentiment:'date,value,rating',nq:'Date,Open,Close,High,Low,Volume,Adj Close'
+};
+function btcRows(s){
+ const j=JSON.parse(s);
+ ensure(j.success===true&&j.asset==='BTC'&&j.unit==='million_usd'&&Array.isArray(j.data)&&
+  j.days===j.data.length&&j.count===j.days&&j.data[0]?.date==='2024-01-11');
+ let sum=0;
+ const rows=j.data.map(r=>{
+  ensure(Number.isFinite(r.flow)&&Number.isFinite(r.cum));
+  sum+=r.flow;ensure(Math.abs(sum-r.cum)<=1e-6);
+  return {date:r.date,value:r.flow};
+ });
+ ensure(j.latest?.date===rows.at(-1).date&&j.latest.flow===rows.at(-1).value&&
+  Number.isFinite(j.latest.cum_total)&&Math.abs(sum-j.latest.cum_total)<=1e-6);
+ return rows;
+}
+function csvRows(feed,text){
+ const lines=text.trimEnd().split(/\r?\n/),head=lines.shift();
+ if(feed==='trader')ensure(head.startsWith('"Date","N100","Financial100","Composite","Composite_Hi","Composite_Low",')&&head.split(',').length===23);
+ else ensure(head===(HEADERS[feed]||'observation_date,'+DAILY[feed].symbol));
+ const rows=[];
+ for(const line of lines){
+  const fields=line.split(',');ensure(fields.length===head.split(',').length);
+  let [date,raw]=fields;
+  if(feed==='vix'){
+   date=usDate(date);raw=fields[4];
+   fields.slice(1).forEach(decimal);
+  }else if(feed==='trader'){
+   ensure(date.endsWith(' 0:00:00'));date=usDate(date.split(' ')[0]);raw=fields[3];
+   ensure(decimal(fields[5])<=decimal(raw)&&decimal(raw)<=decimal(fields[4]));
+  }else if(feed==='nq'){
+   const [op,cl,hi,lo,vol,adj]=fields.slice(1).map(decimal);
+   ensure(lo>0&&lo<=Math.min(op,cl)&&Math.max(op,cl)<=hi&&vol>=0&&Number.isSafeInteger(vol)&&adj>0);raw=fields[2];
+  }else if(feed==='sentiment'){
+   const n=decimal(raw);ensure(fields[2]===(n<25?'Extreme Fear':n<45?'Fear':n<55?'Neutral':n<75?'Greed':'Extreme Greed'));
+  }else if(raw===''||raw==='.'){ensure(isoDay(date));continue;}
+  rows.push({date,value:decimal(raw)});
+ }
+ return rows;
+}
+export async function parseFeed(feed,body,end){
+ ensure(isoDay(end)&&body.length>0&&body.length<=2000000,'size-or-day');
+ let rows,pending=null;
+ if(Object.hasOwn(anchors,feed)){
+  const xml=await readGiwNextSheet(new Blob([body]));
+  const result=parseHistorySheet(xml,{source:DAILY[feed].series,sourceUrl:dailyUrl(feed,end)},end,{allowPending:true});
+  rows=result.rows;pending=result.pendingDate;
+  const base=rows.filter(r=>r.date>='2026-11-30'&&r.date<='2026-12-28').map(r=>[r.date,r.value]);
+  ensure(base.length===20&&sha(JSON.stringify(base))===anchors[feed],'giw-overlap');
+ }else{
+  const text=new TextDecoder('utf-8',{fatal:true}).decode(body);
+  rows=feed==='btc'?btcRows(text):csvRows(feed,text);
+ }
+ let prev='';
+ for(const r of rows){
+  ensure(isoDay(r.date)&&r.date>prev&&r.date<=end&&validPrice(feed,r.value),'invalid-row');
+  ensure(feed==='hy'||![0,6].includes(new Date(r.date).getUTCDay()),'weekend');
+  prev=r.date;
+ }
+ ensure(rows.length>0,'empty');
+ return {rows,pending};
+}
+export async function download(feed,end){
+ const url=dailyUrl(feed,end);
+ const {stdout}=await promisify(execFile)('curl',['-q','--silent','--show-error','--fail','--max-time','18','--max-filesize','2000000','--proto','=https','--write-out','%{http_code}',url],{encoding:'buffer',timeout:22000,maxBuffer:2001000});
+ ensure(stdout.subarray(-3).toString()==='200','http-status');
+ return {body:stdout.subarray(0,-3),url,retrievedAt:new Date().toISOString()};
+}
+function build(feed,row,meta,state,peer){
+ const {file,id,series,unit}=DAILY[feed],asOf=row.date;
+ const data={format:'P15_DAILY_2',scope:'private-descriptive-only',feed,file,id,series,unit,
+  kind:'관측',asOf,value:row.value,published:null,state,...meta};
+ if(peer)Object.assign(data,{compareUrl:peer.url,compareValue:row.value,compareReceipt:peer.receipt,comparedAt:peer.retrievedAt});
+ // A new retrieval timestamp, changed XLSX container or query window never creates another observation.
+ const identity=sha(identityOf(data)).slice(0,24);
+ const document_key='p15obs_'+feed+'_'+asOf.replaceAll('-','')+'_'+identity;
+ ensure(validRecord(document_key,data),'invalid-output');
+ return {document_key,payload:data};
+}
+export async function collect({now=new Date(),load=download,feeds=Object.keys(DAILY),reuse=[],seen=[]}={}){
+ const known=new Set(seen.map(d=>typeof d==='string'?d:d.document_key));
+ ensure([...known].every(k=>/^p15obs_[a-z]+_\d{8}_[a-f0-9]{24}$/.test(k)),'invalid-checkpoint');
+ const end=closeDay(now),result=[],audit=[],entries=new Map();
+ ensure(isoDay(end)&&end>='2026-12-28'&&feeds.every(k=>Object.hasOwn(DAILY,k)));
+ async function read(key,through){
+  const url=dailyUrl(key,through),res=await load(key,through);
+  ensure(res.url===url&&through<=closeDay(new Date(res.retrievedAt)),'source-mismatch');
+  const {rows,pending}=await parseFeed(key,res.body,through);
+  return {rows,pending,meta:{url,end:through,retrievedAt:res.retrievedAt,receipt:sha(res.body)}};
+ }
+ const jobs=[...new Set(feeds.filter(k=>!reuse.includes(k)))];
+ if(jobs.includes('vix'))jobs.push('vixfred');
+ // Year-specific exchange files must include missed trading days across New Year.
+ const requests=jobs.flatMap(k=>k==='trader'?Array.from({length:+end.slice(0,4)-2025},(_,i)=>[k,2026+i===+end.slice(0,4)?end:(2026+i)+'-12-31']):[[k,end]]);
+ for(let i=0;i<requests.length;i+=4){
+  await Promise.all(requests.slice(i,i+4).map(async([feed,through])=>{
+   try{const r=await read(feed,through);
+    if(feed==='trader')ensure(r.rows.every(x=>x.date.slice(0,4)===through.slice(0,4)));
+    entries.set(feed+'@'+through,{feed,...r});
+   }catch(e){audit.push({feed,through,status:'retry',reason:e.code===22?'http-error':e.code===28?'timeout':/^[a-z-]+$/.test(e.message)?e.message:'read-or-format'});}
+  }));
+ }
+ for(const k of feeds)if(reuse.includes(k))audit.push({feed:k,status:'phase1-reuse'});
+ const fred=entries.get('vixfred@'+end);
+ const match=new Map(fred?.rows.map(r=>[r.date,r.value]));
+ for(const {feed,rows,pending,meta} of entries.values()){
+  const through=DAILY[feed]?.through,latest=rows.at(-1).date;
+  const report={feed,latest,pending,status:'checked',candidates:0,conflicts:0,existing:0};
+  audit.push(report);
+  if(feed==='vixfred')continue;
+  if(latest<through){report.status='stale-retry';continue;}
+  for(const row of rows){
+   if(row.date<through)continue;
+   let state='observation';
+   if(row.date===through){
+    if(!Object.hasOwn(boundaryReceipts,feed)||boundaryReceipts[feed]===sha(JSON.stringify([feed,row.date,row.value])))continue;
+    state='revision';report.conflicts++;
+   }
+   if(feed==='vix'){
+    if(match.has(row.date)&&match.get(row.date)!==row.value){report.conflicts++;continue;}
+    state=match.has(row.date)?'matched':'single';
+   }
+   const candidate=build(feed,row,meta,state,state==='matched'?fred.meta:null);
+   if(known.has(candidate.document_key)){report.existing++;continue;}
+   result.push(candidate);report.candidates++;
+  }
+ }
+ return {end,audit:audit.sort((a,b)=>a.feed.localeCompare(b.feed)),documents:result.sort((a,b)=>a.document_key.localeCompare(b.document_key))};
+}
+
+const guardedOwner=`select o.user_id from public.investlab_phase2_pilot_owner o
+ where (select count(*) from public.investlab_phase2_pilot_owner)=1
+ and (select count(*) from public.investlab_phase2_documents d where d.user_id=o.user_id
+ and d.module='research_reference' and d.document_key ~ '^phase15_history_b197_[0-9]+$')=30`;
+export function privateSql(docs){
+ ensure(docs.length>0&&docs.length<=50&&new Set(docs.map(d=>d.document_key)).size===docs.length);
+ for(const d of docs)ensure(validRecord(d.document_key,d.payload)&&d.document_key.endsWith('_'+sha(identityOf(d.payload)).slice(0,24)));
+ const batch=Buffer.from(JSON.stringify(docs)).toString('base64');
+ const common=`with owner_row as (${guardedOwner}), input as (
+ select document_key,payload from jsonb_to_recordset(convert_from(decode('${batch}','base64'),'UTF8')::jsonb)
+ as r(document_key text,payload jsonb))`;
+ return {
+ append:common+`, added as (
+ insert into public.investlab_phase2_documents(user_id,module,document_key,revision,payload,updated_at)
+ select o.user_id,'research_reference',i.document_key,1,i.payload,now() from owner_row o cross join input i
+ on conflict do nothing returning 1)
+ select (select count(*) from owner_row) as owners,(select count(*) from added) as added;`,
+ verify:common+` select count(*) as expected,count(*) filter(where d.revision=1 and
+ (d.payload-'retrievedAt'-'comparedAt'-'receipt'-'compareReceipt'-'url'-'end')=
+ (i.payload-'retrievedAt'-'comparedAt'-'receipt'-'compareReceipt'-'url'-'end')) as verified
+ from input i cross join owner_row o left join public.investlab_phase2_documents d on d.user_id=o.user_id
+ and d.module='research_reference' and d.document_key=i.document_key;`
+ };
+}
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
+ if(process.argv[2]==='--seen-query'){
+  console.log(`with owner_row as (${guardedOwner}) select d.document_key
+   from public.investlab_phase2_documents d join owner_row o on d.user_id=o.user_id
+   where d.module='research_reference' and d.revision=1 and d.document_key like 'p15obs%'
+   and d.payload->>'format'='P15_DAILY_2' order by d.document_key;`);
+  process.exit(0);
+ }
+ const reuse=(process.env.PHASE15_REUSED||'').split(',').filter(Boolean);
+ ensure(reuse.every(k=>Object.hasOwn(DAILY,k)),'unknown-reuse');
+ const seen=process.env.PHASE15_SEEN?JSON.parse(await readFile(process.env.PHASE15_SEEN,'utf8')):[];
+ const {end,audit,documents}=await collect({reuse,seen});
+ const dir=await mkdtemp(join(tmpdir(),'il-daily-'));
+ for(let i=0;i<documents.length;i+=25){
+  const pair=privateSql(documents.slice(i,i+25));
+  for(const [k,sql] of Object.entries(pair))await writeFile(join(dir,(i/25)+'-'+k+'.sql'),sql,{mode:0o600});
+ }
+ console.log(JSON.stringify({end,audit,candidates:documents.length,dir,stored:false}));
+}

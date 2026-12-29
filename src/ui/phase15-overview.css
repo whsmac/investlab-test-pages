@@ -1,0 +1,167 @@
+#il-markets-b198 .il-device{
+ --il-base:light-dark(#edf2f7,#09111e);--il-h:light-dark(#f5f8fb,#0d1727);--il-surface:light-dark(#fff,#131f31);--il-ink:light-dark(#11243b,#f3f7ff);--il-mid:light-dark(#4e657b,#aabbd1);--il-soft:light-dark(#5d7288,#8fa5bf);--il-grid:light-dark(#e2ebf2,#243449);--il-dot:light-dark(#a8bacb,#51647c);--il-up:light-dark(#00856f,#45e4bd);--il-down:light-dark(#d44753,#ff838d);--il-quiet:light-dark(#255ac2,#89b6ff);--il-tab:light-dark(#e5ecf3,#1b2a3f);--il-on:light-dark(#132c48,#a0f2de);--il-ontext:light-dark(#fff,#0c302c);
+ font:500 15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI","Apple SD Gothic Neo","Pretendard","Noto Sans KR","Malgun Gothic",sans-serif;
+ color:var(--il-ink);background:var(--il-base);position:relative;width:100%;padding:0 0 48px;letter-spacing:-.025em;
+}
+#il-markets-b198 .il-device *{box-sizing:border-box}
+#il-markets-b198 .il-device [hidden]{display:none!important}
+#il-markets-b198 .il-device :is(h1,h2,p,summary,dl,dt,dd){margin:0;padding:0;color:inherit;letter-spacing:inherit}
+#il-markets-b198 :where(.il-head,.il-numbers,.il-title,#il-quick) button{border:0;box-shadow:none;font:inherit;letter-spacing:inherit;background:none;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;gap:4px;color:inherit;padding:0;margin:0;min-height:44px;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#il-markets-b198 .il-device :is(button,summary,.il-probe){cursor:pointer}
+#il-markets-b198 :where(.il-head,.il-numbers,.il-title,#il-quick) button:active{opacity:.75}
+#il-markets-b198 :where(.il-head,.il-numbers,.il-title,#il-quick) button:disabled{opacity:.35}
+
+
+#il-markets-b198 .il-head{position:sticky;top:0;z-index:4;background:var(--il-h);padding:5px 14px 10px;border-bottom:1px solid var(--il-grid);box-shadow:0 6px 12px -10px #050e2738}
+#il-markets-b198 .il-row{display:flex;align-items:center;gap:9px}
+#il-markets-b198 .il-heading{height:52px;padding:0 0 2px 4px}
+#il-markets-b198 .il-name{display:flex;align-items:center;gap:10px}
+#il-markets-b198 .il-mark{display:flex;gap:2.5px;align-items:flex-end;transform:skew(-15deg);margin:0 2px}
+#il-markets-b198 .il-mark b{display:block;width:5px;border-radius:1.5px;background:var(--il-up);height:10px}
+#il-markets-b198 .il-mark b:nth-child(2){height:16px}
+#il-markets-b198 .il-mark b:nth-child(3){height:22px;background:var(--il-ink)}
+#il-markets-b198 .il-device h1{font-size:22px;line-height:1.25;font-weight:750;letter-spacing:-.055em}
+#il-markets-b198 .il-asof{font-size:12.5px;color:var(--il-mid);margin-left:auto;letter-spacing:0}
+#il-markets-b198 .il-device .il-icon{width:44px;flex:none;color:var(--il-mid)}
+#il-markets-b198 .il-device .il-menu{margin:0 -7px 0 -4px;color:var(--il-ink)}
+#il-markets-b198 .il-device .il-icon :is(svg,i){width:19px;height:19px;stroke-width:1.8;display:block}
+#il-markets-b198 .il-device .il-menu svg{width:22px;height:22px}
+#il-markets-b198 .il-period{display:grid;grid-template-columns:repeat(6,1fr);background:var(--il-tab);padding:3px;border-radius:14px}
+#il-markets-b198 .il-period button{color:var(--il-mid);font-size:14px;font-weight:600;white-space:nowrap;position:relative;min-height:38px}
+#il-markets-b198 .il-period button:after{content:"";position:absolute;inset:-3px 0}
+#il-markets-b198 .il-period button[aria-pressed=true]{background:var(--il-on);color:var(--il-ontext);font-weight:750;box-shadow:0 1px 4px #08172714}
+#il-markets-b198 .il-reading{display:flex;align-items:center;gap:1px;margin:3px 0 -7px}
+#il-markets-b198 .il-reading strong{color:var(--il-ink);font-size:14px;font-variant-numeric:tabular-nums}
+#il-markets-b198 .il-reading .il-recent{color:var(--il-mid);margin-left:auto;font-size:13px;padding-right:4px}
+#il-markets-b198 .il-reading .il-recent svg{width:16px;height:16px}
+#il-markets-b198 .il-content{padding:11px 10px 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px;align-items:start}
+#il-markets-b198 .il-panel,#il-markets-b198 .il-tail{background:var(--il-surface);border-radius:20px;box-shadow:0 2px 6px -3px #11264812,inset 0 0 0 1px light-dark(#dae5ef,#223146);overflow:hidden;min-width:0}
+#il-markets-b198 .il-panel{--trend:var(--il-up);padding:4px 18px 9px;scroll-margin-top:0}
+#il-markets-b198 .il-device h2{font-size:17.5px;letter-spacing:-.045em;font-weight:700;line-height:1.35}
+#il-markets-b198 .il-title{min-height:46px;gap:8px}
+#il-markets-b198 .il-code{font-size:11.5px;font-weight:600;color:var(--il-soft);letter-spacing:.04em;padding-top:3px}
+#il-markets-b198 .il-title .il-grow{margin-left:auto;margin-right:-10px;color:var(--il-soft)}
+#il-markets-b198 .il-title .il-grow svg{height:17px;width:17px}
+#il-markets-b198 .il-plot{position:relative;height:clamp(130px,38cqw,158px);margin:0 -4px;isolation:isolate}
+#il-markets-b198 .il-panel.il-zoom .il-plot{height:300px}
+#il-markets-b198 .il-plot .il-line{width:100%;height:100%;display:block;overflow:visible}
+#il-markets-b198 .il-line text{font:500 11.5px/1 "Segoe UI",system-ui,sans-serif;fill:var(--il-soft);font-variant-numeric:tabular-nums;letter-spacing:0}
+#il-markets-b198 .il-plot .il-probe{padding:0;position:absolute;inset:0;width:100%;height:100%;background:none;margin:0;opacity:0;touch-action:pan-y;cursor:crosshair}
+#il-markets-b198 .il-plot:focus-within:has(input:focus-visible){outline:2px solid var(--il-quiet);border-radius:6px}
+#il-markets-b198 .il-numbers{margin-top:6px;gap:10px;min-height:46px;white-space:nowrap;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+#il-markets-b198 .il-last{font:650 27px/1.15 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;letter-spacing:-.045em;font-variant-numeric:tabular-nums}
+#il-markets-b198 .il-chg{font-weight:700;letter-spacing:-.02em;color:var(--trend);font-size:16px}
+#il-markets-b198 .il-numbers .il-more{font-size:14px;min-width:56px;margin-left:auto;margin-right:-4px;color:var(--il-mid);font-weight:600}
+#il-markets-b198 .il-more svg,#il-markets-b198 .il-tail > details > summary svg:last-child{width:16px;height:16px}
+#il-markets-b198 .il-more[aria-expanded=true] svg,#il-markets-b198 .il-tail > details[open] summary svg:last-child{transform:rotate(180deg)}
+#il-markets-b198 .il-info,#il-markets-b198 .il-fold{font-size:14px;letter-spacing:-.025em;color:var(--il-mid);line-height:1.65;word-break:keep-all;border-top:1px solid var(--il-grid);padding:14px 0 9px}
+#il-markets-b198 .il-device :is(.il-info,.il-fold) strong{display:block;color:var(--il-ink);font-weight:650;margin-bottom:4px}
+#il-markets-b198 .il-device :is(.il-info,.il-fold) p{margin-bottom:12px}
+#il-markets-b198 .il-device :is(.il-info,.il-fold) p:last-child{margin:0}
+#il-markets-b198 .il-device dl{display:grid;grid-template-columns:auto 1fr;column-gap:14px;row-gap:6px;font-size:13px}
+#il-markets-b198 .il-device dd{text-align:right;color:var(--il-ink);overflow-wrap:anywhere}
+#il-markets-b198 .il-tail{margin:11px 10px 20px;padding:0 17px}
+#il-markets-b198 .il-tail .il-fold{padding-bottom:16px}
+#il-markets-b198 .il-tail > details{color:var(--il-mid);border:none;margin:0;padding:0}
+#il-markets-b198 .il-tail > details+details{border-top:1px solid var(--il-grid)}
+#il-markets-b198 .il-tail > details > summary{display:flex;align-items:center;gap:9px;list-style:none;min-height:54px;font-size:14px;font-weight:600}
+#il-markets-b198 .il-tail > details > summary::-webkit-details-marker{display:none}
+#il-markets-b198 .il-tail > details > summary svg{width:18px;height:18px}
+#il-markets-b198 .il-tail > details > summary svg:last-child{margin-left:auto}
+#il-markets-b198 .il-veil{position:absolute;z-index:8;inset:0;display:flex;align-items:flex-end;background:#050a175c}
+#il-markets-b198 #il-quick{background:var(--il-surface);border-radius:24px 24px 0 0;padding:10px 20px 20px;width:min(100%,520px);color:var(--il-ink);border:0;max-height:86dvh;margin:auto auto 0;box-shadow:0 -5px 30px #03081126}
+#il-markets-b198 .il-device .il-close{margin-left:auto;margin-right:-8px}
+#il-markets-b198 #il-quick .il-links button{width:100%;justify-content:space-between;min-height:53px;border-radius:0;border-top:1px solid var(--il-grid)}
+#il-markets-b198 #il-quick .il-links span{color:var(--il-mid);font-variant-numeric:tabular-nums}
+@media(max-width:358px){
+ #il-markets-b198 .il-head{padding-left:9px;padding-right:9px}
+ #il-markets-b198 .il-heading{gap:4px}
+ #il-markets-b198 .il-content{padding:8px 6px 0;gap:8px}
+ #il-markets-b198 .il-panel{padding:3px 12px 6px}
+ #il-markets-b198 .il-device h2{font-size:16px}
+ #il-markets-b198 .il-numbers{gap:7px}
+ #il-markets-b198 .il-last{font-size:23px}
+ #il-markets-b198 .il-chg{font-size:14px}
+ #il-markets-b198 .il-code{font-size:11px}
+ #il-markets-b198 .il-period button{font-size:13px}
+ #il-markets-b198 .il-asof{font-size:12px}
+}
+@media(prefers-reduced-motion:no-preference){
+ #il-markets-b198 .il-info:not([hidden]),#il-markets-b198 .il-veil:not([hidden]) #il-quick{animation:ilOpen198 .2s ease-out}
+ @keyframes ilOpen198{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+}
+:root{background:#09111e}
+#il-markets-b198 .il-panel{container-type:inline-size;scroll-margin-top:176px;overflow-wrap:anywhere}
+#il-markets-b198 .il-info{font-weight:400;min-width:0}
+#il-markets-b198 .il-more svg{display:inline-block;width:16px}
+#il-markets-b198 .il-info :is(input,select,svg,button){max-width:100%}
+#il-markets-b198 .il-info p{margin:6px 0}
+#il-markets-b198 .il-info details{border-top:1px solid var(--il-grid)}
+#il-markets-b198 .il-empty{font-size:13px;color:var(--il-mid);padding:6px 0;overflow-wrap:anywhere}
+#il-markets-b198 .il-title h2{word-break:keep-all}
+#il-markets-b198 .il-tail > details > summary{color:var(--il-ink);font-size:15px}
+#il-markets-b198 .il-section{scroll-margin-top:174px;overflow-wrap:anywhere}
+#il-markets-b198 .il-section[open]{padding-bottom:15px}
+#il-markets-b198 .il-section > summary:after{content:'';margin-left:auto;width:7px;height:7px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
+#il-markets-b198 .il-section[open]>summary:after{transform:rotate(225deg)}
+#il-markets-b198 .il-section :is(input,button,select){max-width:100%}
+#il-markets-b198 .il-section .indicator-card{max-width:100%;scroll-margin-top:170px}
+#il-markets-b198 #il-quick::backdrop{background:#050a178c}
+#il-markets-b198 #il-quick .il-row{position:sticky;top:-10px;background:var(--il-surface);padding:8px 0;z-index:1}
+#il-markets-b198 #il-quick .il-links{padding-bottom:8px}
+#il-markets-b198 #il-quick .il-links button{font-size:14px;min-height:45px;gap:12px;text-align:left}
+#il-markets-b198 #il-quick .il-links span{font-size:12px;flex:none}
+#il-markets-b198 #il-quick .il-links h3{margin:14px 0 7px;font-size:13px;color:var(--il-up)}
+#il-markets-b198 .il-panel .il-numbers .il-label{font-size:16px;white-space:normal;letter-spacing:-.02em}
+#il-markets-b198 .il-panel .il-last small{font-size:12px;font-weight:500;letter-spacing:0;color:var(--il-mid)}
+#il-markets-b198 .il-panel .il-numbers .il-note{font-size:12px;color:var(--il-mid);white-space:normal;font-weight:500}
+#il-markets-b198 .il-tip{pointer-events:none}
+#il-markets-b198 .il-panel .il-plot{height:clamp(130px,42cqw,160px)}
+#il-markets-b198 .il-panel.il-zoom .il-plot{height:300px}
+#il-markets-b198 .il-panel>.il-title .il-code{white-space:nowrap}
+#il-markets-b198 .il-content .il-panel.il-zoom{grid-column:1/-1}
+#il-markets-b198 .il-last{max-width:100%;overflow-wrap:anywhere;white-space:normal}
+#il-markets-b198 .il-tail :is(.warning,.muted){word-break:normal}
+#il-markets-b198 .il-tail .phase15-contract-card{overflow-x:auto}
+#il-markets-b198 .il-device .il-asof{white-space:nowrap}
+#il-markets-b198 .il-panel .il-info .il-source{color:var(--il-up);font-size:13px}
+@media(max-width:1049px){#il-markets-b198 .il-content{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){#il-markets-b198 .il-content{grid-template-columns:minmax(0,1fr)}}
+@media(min-width:701px){
+ #il-markets-b198 .il-period{max-width:460px;width:50%;margin-left:auto}
+ #il-markets-b198 .il-head{display:flex;align-items:center;flex-wrap:wrap;padding:8px 16px}
+ #il-markets-b198 .il-head .il-reading{width:100%;margin:0}
+ #il-markets-b198 .il-heading{gap:20px}
+ #il-markets-b198 .il-content .il-panel.il-zoom{max-width:950px;width:100%;margin:auto}
+}
+@container (max-width:320px){
+ #il-markets-b198 .il-panel .il-last{font-size:22px}
+ #il-markets-b198 .il-panel .il-numbers{gap:6px}
+ #il-markets-b198 .il-panel .il-chg{font-size:14px}
+}
+#il-markets-b198 .il-original{border:0;background:transparent;padding:0}
+#il-markets-b198 .il-original .phase15-spark{display:none}
+#il-markets-b198 .il-info .il-original details summary{padding:8px 0}
+#il-markets-b198 .il-panel .il-info .il-original header{padding:4px 0}
+#il-markets-b198 .il-panel .il-info .il-original header .latest{font-size:16px}
+#il-markets-b198 .il-panel .il-title .il-grow{margin-right:-10px}
+#il-markets-b198 .il-device .il-title svg[hidden]{display:none}
+#il-markets-b198 .il-plot .il-line{height:100%}
+#il-markets-b198 .il-plot [type=range]{appearance:none;-webkit-appearance:none}
+#il-markets-b198 .il-plot [type=range]::-webkit-slider-thumb{appearance:none;width:1px;height:100%}
+#il-markets-b198 .il-device .il-numbers .il-more{margin-left:auto}
+#il-markets-b198 .il-panel .il-info .indicator-card .phase15-chart svg{max-width:100%}
+#il-markets-b198 .il-info .indicator-card strong{color:var(--il-ink)}
+#il-markets-b198 .il-tail .il-section > summary{color:var(--il-ink)}
+#il-markets-b198 .il-device .il-title .il-grow{flex-shrink:0}
+#il-markets-b198 .il-device :focus-visible{outline:2px solid var(--il-up);outline-offset:2px}
+#il-markets-b198 .il-info > details{margin-top:14px}
+#il-markets-b198 .il-info > details > summary{padding:12px 0 4px;color:var(--il-mid);font-weight:600}
+#il-markets-b198 .il-info dl{padding-top:7px}
+#il-markets-b198 .il-info dl dt{color:var(--il-soft)}
+#il-markets-b198 .il-info dd{min-width:0}
+#il-markets-b198 .il-panel .il-last{white-space:normal;min-width:0}
+#il-markets-b198 .il-plot .il-probe:focus-visible{outline-offset:-2px}
+#il-markets-b198 #il-quick .il-navigation > summary{font-size:14px;color:var(--il-mid);padding:13px 0}
+#il-markets-b198 #il-quick .il-navigation > nav{margin:0 0 12px}
+#il-markets-b198 #il-quick{overscroll-behavior:contain}
