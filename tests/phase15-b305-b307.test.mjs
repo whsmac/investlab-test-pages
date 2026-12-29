@@ -1,0 +1,41 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {preparePublicResearchNotes,parsePublicResearchNotes} from '../src/market/phase15-public-research-notes.mjs';
+import {prepareDailyReviewDraft} from '../scripts/phase15-daily-review-draft.mjs';
+import {parseIntakeAuditPreview,intakeAuditSummary,dailyDraftSummary} from '../src/market/phase15-intake-audit-preview.mjs';
+const completedAt='2026-12-30T01:00:00.000Z';
+const row={id:'algo_buying',sourceUrl:'https://www.tickmill.com/blog/institutional-insights-goldman-sachs-sp500-flows-positioning-update-31126',checkedAt:completedAt,asOf:null,kind:'전망 추정',outcome:'existing-reference',reason:'prior-edition',origin:'archive-review'};
+const make=items=>preparePublicResearchNotes({completedAt,items});
+test('public research notes are exact-source metadata, not collection or formal decisions',()=>{
+ const p=make([row]);
+ assert.equal(p.checkedOn,'2026-12-30');assert.equal(p.stored,false);assert.equal(p.formalOutcome,null);
+ for(const x of [{...row,id:'vix'},{...row,sourceUrl:row.sourceUrl+'?other=1'},{...row,sourceUrl:'https://user@www.tickmill.com/'},{...row,asOf:'2026-12-31'},{...row,checkedAt:'2026-12-29T01:00:00.000Z'},{...row,outcome:'payment-required'},{...row,value:123}]) assert.throws(()=>make([x]));
+ assert.throws(()=>make([row,{...row,origin:'public-check'}]));
+ assert.throws(()=>parsePublicResearchNotes({...p,stored:true},Date.parse(completedAt)));
+ assert.throws(()=>parsePublicResearchNotes(p,Date.parse(completedAt)-1));
+ const data=parseIntakeAuditPreview(p,Date.parse(completedAt)),reader={view:()=>({data})};
+ assert.equal(data.items.size,47);assert.equal(data.researchOnly,true);
+ assert.match(intakeAuditSummary(reader,'algo_buying'),/기존 자료 기록 대조.*전망 추정.*원천 기준일 미확인.*실제 계정 저장\/정식 판정 아님/);
+ assert.equal(intakeAuditSummary(reader,'vix'),null);
+});
+test('daily draft attaches notes without promoting not-checked or changing existing audit priority',()=>{
+ const audit=[{feed:'cdx_ig',status:'retry',httpStatus:402,sourceUrl:'https://irates.today/cds_series.json'}];
+ const ig={...row,id:'cdx_ig',kind:'보고',sourceUrl:'https://irates.today/credit.html'};
+ const p=prepareDailyReviewDraft({audit,completedAt,publicNotes:[row,ig]});
+ assert.equal(p.draft.items.length,47);assert.equal(p.suppliedDecisions,0);
+ assert.equal(p.followups.find(x=>x.id==='algo_buying').action,'review-public-reference');
+ assert.equal(p.followups.find(x=>x.id==='cdx_ig').action,'review-existing-audit');
+ assert.ok(p.draft.items.every(x=>x.outcome==='not-checked'&&x.receiptKey===null));
+ const data=parseIntakeAuditPreview(p,Date.parse(completedAt)),reader={view:()=>({data})};
+ assert.match(dailyDraftSummary(reader,'algo_buying'),/별도 공개자료 비교 검토.*실제 점검 판정 아님/);
+ assert.match(intakeAuditSummary(reader,'cdx_ig'),/HTTP 402.*별도 공개자료 점검 기록/);
+ assert.throws(()=>parseIntakeAuditPreview({...p,publicResearch:undefined},Date.parse(completedAt)));
+});
+test('actual archive memo preserves dates, source, kind and absence of new values',()=>{
+ const p=JSON.parse(readFileSync(new URL('../docs/phase15-b307-public-research-notes-20261230.json',import.meta.url),'utf8'));
+ const data=parseIntakeAuditPreview(p,Date.parse(p.completedAt)),reader={view:()=>({data})};
+ assert.equal(p.items.length,11);assert.ok(p.items.every(x=>x.origin==='archive-review'));
+ assert.equal(data.items.size,47);assert.match(intakeAuditSummary(reader,'inventory'),/상세 유료 자료 확인.*구매 안 함/);
+ assert.equal(p.items.find(x=>x.id==='vix').asOf,'2026-12-28');
+});

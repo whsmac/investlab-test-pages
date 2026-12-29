@@ -412,7 +412,7 @@ function drawUpdateList(){
  const list=$('phase15Updates');list.replaceChildren();
  const daily=selectedDailyView();showDailyStatus(daily);
  const diag=intakeAuditReader.view(),draft=diag.data?.reviewDraft,filterControl=$('phase15UpdateFilter');
- $('phase15IntakeAuditStatus').textContent=diag.status==='ready'?(draft?'미기록 점검 초안 '+draft.checkedOn+' · 입력 의견 '+draft.suppliedDecisions+'/47 · 후속 검토 '+draft.followups.size+'개':'미대조 진단 '+diag.data.completedAt)+' · 계정 저장/실제 정기수집 성공과 별도':diag.status==='loading'?'진단 읽는 중':diag.status==='error'?'진단 파일 오류 · 이전 내용 해제':'진단 파일 미선택 · 실제 수집 확인과 별도';
+ $('phase15IntakeAuditStatus').textContent=diag.status==='ready'?(draft?'미기록 점검 초안 '+draft.checkedOn+' · 입력 의견 '+draft.suppliedDecisions+'/47 · 후속 검토 '+draft.followups.size+'개':diag.data.researchOnly?'별도 공개자료 점검 기록 '+diag.data.completedAt:'미대조 진단 '+diag.data.completedAt)+' · 계정 저장/실제 정기수집 성공과 별도':diag.status==='loading'?'진단 읽는 중':diag.status==='error'?'진단 파일 오류 · 이전 내용 해제':'진단 파일 미선택 · 실제 수집 확인과 별도';
  const draftOption=$('phase15DraftFollowupOption');if(draftOption)draftOption.disabled=!draft;
  if(!draft&&filterControl.value==='draft-followups')filterControl.value='all';
  let selectedRows=updateRows.map(r=>r.category==='indicator'&&r.id!=='gold'?{...r,dailyReview:daily?.items.get(r.id)||null}:r);

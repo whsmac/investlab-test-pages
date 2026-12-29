@@ -1,4 +1,5 @@
 // User-selected metadata only; never calls a source, writes storage or grants acceptance.
+import {parsePublicResearchNotes,publicResearchSummary} from './phase15-public-research-notes.mjs';
 import {intakeRoutePlan,intakeAuditFeeds,SECTION_AUDIT_FEEDS} from './phase15-intake-route-plan.mjs';
 import {safeTrackerAuditUrl} from './phase15-tracker-http-route.mjs';
 import {prepareTrackerDailyRun,DAILY_OUTCOMES} from './phase15-daily-review.mjs';
@@ -55,19 +56,25 @@ function parseAudit(raw,now=Date.now()){
 }
 // A prepared daily review is a read-only local overlay, never the committed daily ledger.
 const kst=x=>new Date(Date.parse(x)+9*3600000).toISOString().slice(0,10);
+const researchMap=items=>{const map=new Map();for(const r of items){if(!map.has(r.id))map.set(r.id,[]);map.get(r.id).push(r);}return map;};
 export function parseIntakeAuditPreview(raw,now=Date.now()){
+ if(raw?.format==='P15_PUBLIC_REVIEW_NOTES_1'){
+  const p=parsePublicResearchNotes(raw,now);return {completedAt:p.completedAt,items:new Map(plan.map(r=>[r.id,[]])),sectionChecks:new Map(),research:researchMap(p.items),researchOnly:true};
+ }
  if(raw?.format!=='P15_DAILY_REVIEW_DRAFT_1')return parseAudit(raw,now);
  check(raw.notRecorded===true&&raw.stored===false&&raw.formalOutcome===null&&utc(raw.auditCompletedAt)&&
   Number.isSafeInteger(raw.suppliedDecisions)&&raw.suppliedDecisions>=0&&raw.suppliedDecisions<=47&&Array.isArray(raw.followups)&&raw.followups.length<=47);
  const prepared=prepareTrackerDailyRun(raw.draft);
  check(utc(prepared.completedAt)&&Date.parse(prepared.completedAt)<=now&&prepared.completedAt>=raw.auditCompletedAt&&kst(prepared.completedAt)===kst(raw.auditCompletedAt));
  const entries=new Map(prepared.items.map(r=>[r.id,r]));
+ const research=raw.publicResearch===undefined?new Map():researchMap(parsePublicResearchNotes(raw.publicResearch,now).items);
+ if(raw.publicResearch!==undefined)check(raw.publicResearch.completedAt===prepared.completedAt);
  const followups=new Map();
  for(const f of raw.followups){
   const def=byId.get(f?.id);
   check(def&&!followups.has(f.id)&&entries.get(f.id)?.outcome==='not-checked'&&Array.isArray(f.checks));
   const otherPath=def.reuseRoute??def.recurringRoute??null;
-  check(f.otherPath===otherPath&&f.action===(f.checks.length?'review-existing-audit':otherPath?'review-existing-route':'review-public-source'));
+  check(f.otherPath===otherPath&&f.action===(f.checks.length?'review-existing-audit':research.has(f.id)?'review-public-reference':otherPath?'review-existing-route':'review-public-source'));
   followups.set(f.id,f.action);
  }
  const implied=prepared.items.filter(r=>!followups.has(r.id)&&r.outcome!=='offline-only').map(r=>r.id);
@@ -82,12 +89,12 @@ export function parseIntakeAuditPreview(raw,now=Date.now()){
  check(parsed.completedAt===raw.auditCompletedAt);
  for(const [id,action] of followups){
   const def=byId.get(id),other=def.reuseRoute??def.recurringRoute??null;
-  check(action===(parsed.items.get(id).length?'review-existing-audit':other?'review-existing-route':'review-public-source'));
+  check(action===(parsed.items.get(id).length?'review-existing-audit':research.has(id)?'review-public-reference':other?'review-existing-route':'review-public-source'));
  }
  const decisions=new Map(prepared.items.map(r=>[r.id,{outcome:r.outcome,observedOn:r.observedOn,supplied:confirmedSet.has(r.id),followup:followups.get(r.id)??null}]));
- return {...parsed,reviewDraft:{checkedOn:prepared.checkedOn,reviewedAt:prepared.completedAt,suppliedDecisions:confirmed.length,followups,decisions}};
+ return {...parsed,research,reviewDraft:{checkedOn:prepared.checkedOn,reviewedAt:prepared.completedAt,suppliedDecisions:confirmed.length,followups,decisions}};
 }
-const followupLabels={'review-existing-audit':'기존 수집 진단 검토','review-existing-route':'기존 수집 경로 검토','review-public-source':'공개 출처 확인'};
+const followupLabels={'review-existing-audit':'기존 수집 진단 검토','review-existing-route':'기존 수집 경로 검토','review-public-source':'공개 출처 확인','review-public-reference':'별도 공개자료 비교 검토'};
 export function dailyDraftSummary(reader,id){
  const draft=reader.view().data?.reviewDraft,r=draft?.decisions.get(id);
  if(!r)return null;
@@ -110,7 +117,9 @@ export function createIntakeAuditPreview({clock=Date.now,onChange=()=>{}}={}){
 }
 export function intakeAuditSummary(reader,id){
  const state=reader.view();if(!state.data)return null;
- const checks=state.data.items.get(id)??state.data.sectionChecks?.get(id);if(!checks)return null;
- if(!checks.length)return '선택한 계정 수집 진단에 해당 경로 근거 없음 · 별도 경로/미점검';
- return checks.map(c=>[c.feed,c.role==='comparison'?'비교 원천':c.role==='comparison-status'?'비교 원천 공표 진단':c.role==='source-status'?'별도 원천 상태 진단':null,c.scope==='shared-feed'?'공용 경로':'지표 경로',c.status,c.kind,c.sourceUrl?'출처 '+c.sourceUrl:null,c.peerSourceUrl?'짝 원천 '+c.peerSourceUrl:null,c.peerRetrievedAt?'짝 원천 조회 '+c.peerRetrievedAt:null,c.period?'대상 분기 '+c.period:null,c.targetPeriod?'보고 대상 분기 '+c.targetPeriod:null,c.membership?'구성 기준 '+c.membership:null,c.omittedWindows?'추가 구간 '+c.omittedWindows+'개 원본 진단 참조':null,c.httpStatus===402?'HTTP 402 결제 요구':c.httpStatus?'HTTP '+c.httpStatus:null,c.reason?'사유 '+c.reason:null,c.candidates!==null?'준비 후보 '+c.candidates+'건':null,c.observation?'관측 '+c.observation:null,c.reportDay?'보고서 기준 '+c.reportDay:null,c.sourceThrough?'원천 범위 '+c.sourceThrough:null,c.publishedOn?'발표 '+c.publishedOn:null,c.sourceUpdatedAt?'원천 갱신 '+c.sourceUpdatedAt:null,c.nextReleaseOn?'다음 공표 예정 '+c.nextReleaseOn:null,c.overlapCount!==null?'비교 '+c.overlapCount+'건':null,c.differenceCount!==null?'불일치 '+c.differenceCount+'건':null,c.retrievedAt?'조회 '+c.retrievedAt:null].filter(Boolean).join(' · ')).join(' / ')+((state.data.itemOmitted?.get(id)??state.data.sectionOmitted?.get(id))?' · 추가 '+(state.data.itemOmitted?.get(id)??state.data.sectionOmitted?.get(id))+'건 원본 진단 참조':'')+' · 계정 저장 확인 아님';
+ const notes=state.data.research?.get(id)??[],memo=notes.length?'별도 공개자료 점검 기록 · '+notes.map(publicResearchSummary).join(' / ')+' · 실제 계정 저장/정식 판정 아님':null;
+ if(state.data.researchOnly)return memo;
+ const checks=state.data.items.get(id)??state.data.sectionChecks?.get(id);if(!checks)return memo;
+ if(!checks.length)return memo??'선택한 계정 수집 진단에 해당 경로 근거 없음 · 별도 경로/미점검';
+ return checks.map(c=>[c.feed,c.role==='comparison'?'비교 원천':c.role==='comparison-status'?'비교 원천 공표 진단':c.role==='source-status'?'별도 원천 상태 진단':null,c.scope==='shared-feed'?'공용 경로':'지표 경로',c.status,c.kind,c.sourceUrl?'출처 '+c.sourceUrl:null,c.peerSourceUrl?'짝 원천 '+c.peerSourceUrl:null,c.peerRetrievedAt?'짝 원천 조회 '+c.peerRetrievedAt:null,c.period?'대상 분기 '+c.period:null,c.targetPeriod?'보고 대상 분기 '+c.targetPeriod:null,c.membership?'구성 기준 '+c.membership:null,c.omittedWindows?'추가 구간 '+c.omittedWindows+'개 원본 진단 참조':null,c.httpStatus===402?'HTTP 402 결제 요구':c.httpStatus?'HTTP '+c.httpStatus:null,c.reason?'사유 '+c.reason:null,c.candidates!==null?'준비 후보 '+c.candidates+'건':null,c.observation?'관측 '+c.observation:null,c.reportDay?'보고서 기준 '+c.reportDay:null,c.sourceThrough?'원천 범위 '+c.sourceThrough:null,c.publishedOn?'발표 '+c.publishedOn:null,c.sourceUpdatedAt?'원천 갱신 '+c.sourceUpdatedAt:null,c.nextReleaseOn?'다음 공표 예정 '+c.nextReleaseOn:null,c.overlapCount!==null?'비교 '+c.overlapCount+'건':null,c.differenceCount!==null?'불일치 '+c.differenceCount+'건':null,c.retrievedAt?'조회 '+c.retrievedAt:null].filter(Boolean).join(' · ')).join(' / ')+((state.data.itemOmitted?.get(id)??state.data.sectionOmitted?.get(id))?' · 추가 '+(state.data.itemOmitted?.get(id)??state.data.sectionOmitted?.get(id))+'건 원본 진단 참조':'')+' · 계정 저장 확인 아님'+(memo?' / '+memo:'');
 }

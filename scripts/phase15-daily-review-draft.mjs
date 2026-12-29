@@ -2,14 +2,16 @@
 // No fetch, account connection, ledger append, success inference or receipt creation.
 import {readFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
+import {preparePublicResearchNotes} from '../src/market/phase15-public-research-notes.mjs';
 import {projectIntakeAudit} from './phase15-intake-audit.mjs';
 import {dailyReviewWorklist,prepareTrackerDailyRun} from '../src/market/phase15-daily-review.mjs';
 const check=x=>{if(!x)throw Error('invalid-daily-review-draft');};
 const utc=x=>typeof x==='string'&&Number.isFinite(Date.parse(x))&&new Date(x).toISOString()===x;
 const kst=x=>new Date(Date.parse(x)+9*3600000).toISOString().slice(0,10);
-export function prepareDailyReviewDraft({audit,completedAt,reviewedAt=completedAt,confirmed=[]}={}){
+export function prepareDailyReviewDraft({audit,completedAt,reviewedAt=completedAt,confirmed=[],publicNotes=[]}={}){
  check(utc(completedAt)&&utc(reviewedAt)&&reviewedAt>=completedAt&&kst(reviewedAt)===kst(completedAt)&&Array.isArray(confirmed));
  const projected=projectIntakeAudit(audit,{completedAt});
+ const publicResearch=preparePublicResearchNotes({completedAt:reviewedAt,items:publicNotes}),researchIds=new Set(publicResearch.items.map(r=>r.id));
  const work=dailyReviewWorklist(),ids=new Set(work.map(r=>r.id));
  check(work.length===47&&ids.size===47&&confirmed.length<=47&&new Set(confirmed.map(r=>r?.id)).size===confirmed.length);
  const fields=['id','outcome','observedOn','sourceUrl','receiptKey'];
@@ -24,9 +26,9 @@ export function prepareDailyReviewDraft({audit,completedAt,reviewedAt=completedA
  });
  const draft=prepareTrackerDailyRun({checkedOn:kst(reviewedAt),completedAt:reviewedAt,items:review.map(x=>x.proposed)});
  const followups=review.filter(r=>!r.confirmed&&r.proposed.outcome==='not-checked').map(({proposed,checks,otherPath})=>({id:proposed.id,
-  action:checks.length?'review-existing-audit':otherPath?'review-existing-route':'review-public-source',otherPath,checks}));
+  action:checks.length?'review-existing-audit':researchIds.has(proposed.id)?'review-public-reference':otherPath?'review-existing-route':'review-public-source',otherPath,checks}));
  return {format:'P15_DAILY_REVIEW_DRAFT_1',notRecorded:true,stored:false,formalOutcome:null,auditCompletedAt:completedAt,
-  suppliedDecisions:confirmed.length,confirmedIds:[...known.keys()],trackerAudit:projected,followups,draft};
+  suppliedDecisions:confirmed.length,confirmedIds:[...known.keys()],trackerAudit:projected,...(publicResearch.items.length?{publicResearch}:{}),followups,draft};
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  try{console.log(JSON.stringify(prepareDailyReviewDraft(JSON.parse(readFileSync(0,'utf8'))),null,2));}
