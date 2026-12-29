@@ -128,7 +128,7 @@ export async function archiveAudit(client,current,market,showSources,ticket,offe
  const heldReview=reviewHeld(session,archive,coverage);
  const weeks=[];
  const weekly=weeklyContext(archive?.items,market?.indices,w=>weeks.push(w));
- const extensions=weeklyExtensions(weekly,paths,weeks,chunks,heldReview);
+ const extensions=weeklyExtensions(weekly,paths,weeks,chunks,heldReview,native.value?.reports,references);
  return {counts,groups,comparison,coverage,references,risk,session,heldReview,
   revisions:heldReview.some(r=>r.id==='m2')?m2Revisions(archive?.items.get('m2')):null,
   weekly,extensions,bridge:weeklyBridge(weekly,paths),

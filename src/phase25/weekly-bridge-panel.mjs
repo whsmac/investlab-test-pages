@@ -45,8 +45,8 @@ export function bridgePanel(parent,study,weekly,extensions=[]){
  }
 }
 
-function extensionPanel(box,{study,baseline,first,through,omitted,sources,months,priceSources,money}){
- const version=money?159:priceSources.length?158:157;
+function extensionPanel(box,{study,baseline,first,through,omitted,sources,months,priceSources,money,policySource,peUrl}){
+ const version=peUrl?162:policySource?161:money?159:priceSources.length?158:157;
  const view=fold(box,'제안 v'+version+' · 보관 방향 '+study.observed+'개 · 공통 '+study.n+'주');
  el(view,'p',first+' ~ '+through+' · '+omitted+'주 제외 · 공개 입력 '+study.used+'개 · 양방향 가정 '+study.residual.length+'개');
  el(view,'small','기존 7개에 하이일드 OAS 축소, NQ=F 종가 상승, 시작 수요일 다음 거래일부터 종료 수요일까지 미국 현물 BTC ETF 순유입 합계가 양수인 경우를 상승 요인으로 더합니다. 선물은 월물 교체 방식과 공식 정산가가 확인되지 않은 대안입니다.');
@@ -55,6 +55,14 @@ function extensionPanel(box,{study,baseline,first,through,omitted,sources,months
  if(priceSources.length){
   el(view,'p','종료 수요일 기준 '+months+'개월 · 보고 · '+priceSources.join(' / ')+(money?' / 연준 H.6':''));
   el(view,'small','CPI·PPI·PCE 전체와 근원 각각의 계절조정 전월비 둔화'+(money?', M2 전월 대비 증가':'')+'를 상승 요인으로 가정합니다. 같은 달의 주에는 같은 월 자료를 적용합니다. 사후 비교이며 당시 공개 여부나 예측 성과를 뜻하지 않습니다.');
+ }
+ if(policySource){
+  el(view,'p','연준 목표금리 · '+policySource+' 보고 · GPU Poet / eBay H100 PCIe 80GB 월 호가 추정');
+  el(view,'small','주간 상·하한 동반 인하와 종료 월 GPU 호가 상승을 상승 요인으로 가정합니다. 일별 대조가 완료된 기간에만 동결을 중립으로 처리합니다. GPU 호가는 체결가와 구분하며 미마감 월은 제외합니다.');
+ }
+ if(peUrl){
+  el(view,'a','연준 FSR · LSEG IBES S&P 500 선행 P/E 추정').href=peUrl;
+  el(view,'small','같은 보고서의 전월 대비 배수 하락을 상승 요인으로 가정합니다. 월별 추정치이며 일별 트래커 원표와 산식 일치는 미확인입니다.');
  }
  el(view,'small','남은 가정 · '+study.residual.map(d=>d.label).join(' · '));
  const all=study.sets[0];

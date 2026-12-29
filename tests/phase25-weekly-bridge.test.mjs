@@ -71,3 +71,14 @@ test('observed additions replace exactly one assumption per indicator',()=>{
  for(const ids of [['btc'],['m2','m2'],['unknown'],['hy_spread']])assert.equal(weeklyBridge(sample,paths,ids),null);
  assert.equal(weeklyBridge(weekly,paths,['m2']),null);
 });
+
+import {policyDirection} from '../src/phase25/weekly-extension.mjs';
+test('only an aligned, paired change counts and the starting boundary is excluded',()=>{
+ const change={date:'2026-12-10',lower:'하락',upper:'하락'};
+ const direction=(changes,from='2026-12-09')=>policyDirection({changes,from,through:'2026-12-16'},'2026-12-09','2026-12-16');
+ assert.equal(direction([change]),1);
+ assert.equal(direction([{...change,lower:'보합'}]),null);
+ assert.equal(direction([change,change]),null);
+ assert.equal(direction([{...change,date:'2026-12-09'}]),0);
+ assert.equal(direction([],'2026-12-10'),null);
+});

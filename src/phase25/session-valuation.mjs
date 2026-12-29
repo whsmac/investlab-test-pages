@@ -5,7 +5,7 @@ import {SOX_PE_REPORT_RECEIPT as sox,SOX_PE_REPORT_SOURCES} from '../market/phas
 import {GPU_POET_MONTHLY_RECEIPT as gpu,GPU_POET_MONTHLY_COORDS} from '../market/phase15-gpu-poet-monthly-local-report.mjs';
 
 const positive=n=>Number.isFinite(n)&&n>0;
-function broadMarket(report,now){
+export function broadMarket(report,now){
  const s=report?.summary,r=report?.view?.latest;
  if(report?.status!=='ready'||!s?.verified||s.first!==fed.first||s.last!==fed.last||
     s.count!==fed.count||s.dataClose!==fed.dataClose||s.declaredMedian!==fed.median||
@@ -30,7 +30,7 @@ function semiconductor(report,now){
   sign:Math.sign(rows[0].value-rows[1].value)};
 }
 
-function gpuOffers(report,now){
+export function gpuOffers(report,now){
  if(report?.status!=='ready'||report.rows?.length!==gpu.months||!(Date.parse(gpu.recordedAt)<=now))return null;
  const ended=report.rows.filter(r=>r.status==='ended-month');
  if(ended.length!==11||report.rows.at(-1).status!=='partial-month'||
