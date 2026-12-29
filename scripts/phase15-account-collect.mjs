@@ -1,3 +1,4 @@
+import {beginIntakeStage} from './phase15-intake-stage.mjs';
 import {preparePriorCandidateRecovery} from './phase15-prior-candidate-recovery.mjs';
 import {decodeOriginalPrivateBatch} from './phase15-original-private-batch.mjs';
 import {writePrivateBatchArtifacts,inspectPreviousPrivateBatches} from './phase15-private-batch-index.mjs';
@@ -799,24 +800,35 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   try{benchmarks=await readCollectorJson(path);}
   catch(error){if(error.code!=='ENOENT'||process.env.PHASE15_BENCHMARKS)benchmarks={};}
  }
+ const dir=await reviewStore.makeRunDir();
+ const stage=await beginIntakeStage(dir,{sqlFor:privateSql});
  const {end,audit,documents}=await collect({now,reuse,seen,benchmarks});
+ await stage.record('daily',documents);
  // Persist the fully parsed closes before unrelated weekly/report lanes run.
  const retryCheckpoint=await reviewStore.saveRetry(audit,loadGuarded.peek,{explicit:explicitShared});
  const weekly=await collectWeekly({now,reuse,seen});
+ await stage.record('weekly',weekly.documents);
  documents.push(...weekly.documents);audit.push(...weekly.audit);
  const fsr=await collectFsr({now,reuse,seen});
+ await stage.record('fsr',fsr.documents);
  documents.push(...fsr.documents);audit.push(...fsr.audit);
  const gpu=await collectGpu({now,reuse,seen});
+ await stage.record('gpu',gpu.documents);
  documents.push(...gpu.documents);audit.push(...gpu.audit);
  const pairs=await collectPairs({now,reuse,seen});
+ await stage.record('pairs',pairs.documents);
  documents.push(...pairs.documents);audit.push(...pairs.audit);
  const annual=await collectAnnual({now,reuse,seen});
+ await stage.record('annual',annual.documents);
  documents.push(...annual.documents);audit.push(...annual.audit);
  const chips=await collectChips({now,reuse,seen,load:downloadPublic});
+ await stage.record('chips',chips.documents);
  documents.push(...chips.documents);audit.push(...chips.audit);
  const inventory=await collectInventory({now,reuse,seen,load:downloadPublic});
+ await stage.record('inventory',inventory.documents);
  documents.push(...inventory.documents);audit.push(...inventory.audit);
  const research=await collectResearch({reuse,seen,load:downloadPublic});
+ await stage.record('research',research.documents);
  documents.push(...research.documents);audit.push(...research.audit);
  const credit=await collectCredit({now,reuse,load:downloadPublic});
  const handoff=creditHandoffs(credit.facts);
@@ -825,7 +837,6 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const finra=await reviewFinra({now,reuse,load:downloadPublic});audit.push(finra.audit);
  const memorySpot=await reviewMemorySpot({now,reuse,load:downloadPublic});audit.push(...memorySpot.audit);
  const fngSource=await dailyFngHandoff({now,reuse,cached:shared.cached,authorize:sourceGate.authorize});audit.push(fngSource.audit);
- const dir=await reviewStore.makeRunDir();
  // Optional previous private handoff directory, distinct from the account checkpoint.
  // Daily source review still runs; only identical pending payloads are not restaged.
  const stagedReview={};
@@ -843,6 +854,7 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const priorRecovery=await preparePriorCandidateRecovery(reviewStore.previousRecoveryDirs,dir,documents,{seen:new Set(seen),decode:sql=>decodeOriginalPrivateBatch(sql,privateSql),sqlFor:privateSql,readbackPath:process.env.PHASE15_PRIOR_READBACKS,now});
  const newDocuments=priorRecovery.documents;
  const privateBatches=await writePrivateBatchArtifacts(dir,newDocuments,{sqlFor:privateSql});
+ const intakeStage=await stage.finalize();
  const retryOutput=await writeRetryResponses(dir,audit,loadGuarded.peek,{explicit:explicitShared}).catch(()=>({status:'not-retained',count:0}));
  // Same curated follow-up path as the existing series. No second SQL series.
  if(handoff.plans.length)await writeFile(join(dir,'cdx-pending.json'),JSON.stringify(handoff.plans),{mode:0o600});
@@ -863,7 +875,7 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   await reviewStore.recordIntakeAudit(trackerAudit,{knownAt:completedAt}):{status:'audit-artifact-not-retained'};
  const publicCheckpoint=await reviewStore.savePublicHistory(publicHistory.history,{knownAt:completedAt});
  const runPointer=await reviewStore.publishRun(dir,{completedAt,priorStatus:priorRecovery.summary.status});
- console.log(JSON.stringify({end,completedAt,audit,trackerAudit,reviewArtifacts,intakeHistory:{status:intakeCheckpoint.status,preparation:intakeHistory.status,runs:intakeHistory.history?.runs.length??0},publicCheckpoint,publicHistory:{status:publicHistory.historyStatus,notesStatus:publicHistory.notesStatus,mergeStatus:publicHistory.mergeStatus,baselineStatus:publicHistory.baselineStatus},reviewCheckpoint:{initial:reviewStore.status,...reviewCheckpoint},shared:shared.report(),retryResponses:{input:retryInputStatus,checkpoint:retryCheckpoint,output:retryOutput},priorBatches,priorRecovery:priorRecovery.summary,runPointer:{input:reviewStore.previousRunStatus,priorJournalStatus:reviewStore.journalStatus,priorPendingRunCount:reviewStore.pendingRunCount,...runPointer},sourceGate:{runDay:sourceGate.runDay,requests:sourceGate.report(),httpIssues:loadGuarded.issues()},checkpoint:{ownerCount:1,keyCount:seen.length},candidates:newDocuments.length,parsedCandidates:documents.length,privateBatchCount:privateBatches.batches.length,creditPending:handoff.plans.length,dailyBatches:plan.batches.map(b=>b.index),dir,stored:false}));
+ console.log(JSON.stringify({end,completedAt,audit,trackerAudit,reviewArtifacts,intakeHistory:{status:intakeCheckpoint.status,preparation:intakeHistory.status,runs:intakeHistory.history?.runs.length??0},publicCheckpoint,publicHistory:{status:publicHistory.historyStatus,notesStatus:publicHistory.notesStatus,mergeStatus:publicHistory.mergeStatus,baselineStatus:publicHistory.baselineStatus},reviewCheckpoint:{initial:reviewStore.status,...reviewCheckpoint},shared:shared.report(),retryResponses:{input:retryInputStatus,checkpoint:retryCheckpoint,output:retryOutput},priorBatches,priorRecovery:priorRecovery.summary,intakeStage,runPointer:{input:reviewStore.previousRunStatus,priorJournalStatus:reviewStore.journalStatus,priorPendingRunCount:reviewStore.pendingRunCount,...runPointer},sourceGate:{runDay:sourceGate.runDay,requests:sourceGate.report(),httpIssues:loadGuarded.issues()},checkpoint:{ownerCount:1,keyCount:seen.length},candidates:newDocuments.length,parsedCandidates:documents.length,privateBatchCount:privateBatches.batches.length,creditPending:handoff.plans.length,dailyBatches:plan.batches.map(b=>b.index),dir,stored:false}));
  }finally{await reviewStore.release();}
 }
 

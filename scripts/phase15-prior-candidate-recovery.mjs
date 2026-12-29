@@ -1,3 +1,4 @@
+import {readIntakeStage} from './phase15-intake-stage.mjs';
 // Reuse exact private candidate payloads across interrupted runs without
 // interpreting the account key checkpoint as an exact storage receipt.
 import {mkdir,rm,lstat} from 'node:fs/promises';
@@ -38,16 +39,28 @@ async function loadOriginals(dir,decode,all,batches,budget,{optional=false}={}){
   }
  }
 }
+async function loadRunOriginals(dir,decode,all,batches,budget){
+ const stage=await readIntakeStage(dir);
+ if(stage.status==='interrupted'){
+  for(const lane of stage.lanes){
+   if(lane.status==='index-missing')throw Object.assign(Error('interrupted-intake-index-missing'),{code:'ENOENT'});
+   check(lane.status==='ready');
+   await loadOriginals(lane.dir,decode,all,batches,budget);
+  }
+ }else await loadOriginals(dir,decode,all,batches,budget);
+ await loadOriginals(join(dir,FOLDER),decode,all,batches,budget,{optional:true});
+ return {status:stage.status,stagedLanes:stage.lanes.length};
+}
 async function readPriorCandidates(previousDir,decode){
  const all=new Map(),batches=new Map(),budget={docs:0,bytes:0};
  const dirs=Array.isArray(previousDir)?[...new Set(previousDir)]:[previousDir];
+ let interruptedRuns=0,stagedLanes=0;
  check(typeof decode==='function'&&dirs.length>0&&dirs.length<=129);
  for(const path of dirs){
-  await assertPrivateRunDir(path);
-  await loadOriginals(path,decode,all,batches,budget);
-  await loadOriginals(join(path,FOLDER),decode,all,batches,budget,{optional:true});
+  const status=await loadRunOriginals(path,decode,all,batches,budget);
+  if(status.status==='interrupted'){interruptedRuns++;stagedLanes+=status.stagedLanes;}
  }
- return {all,batches};
+ return {all,batches,interruptedRuns,stagedLanes};
 }
 // Explicit private input only. Exact, uncontested readback plus a present
 // account key is required to retire a local candidate from the rolling backlog.
@@ -90,7 +103,7 @@ export async function inspectPriorCandidateRecovery(previousDir,{seen,decode,rea
   const prior=await readPriorCandidates(previousDir,decode),{all}=prior;
   const proof=await retirement(prior,seen,[],{readbackPath,now});
   const present=seen instanceof Set?[...all.keys()].filter(k=>seen.has(k)).length:null;
-  return outcome('prior-candidates-available',{originalCandidates:all.size,readbackStatus:proof.status,exactReadbackRetirable:proof.keys.size,
+  return outcome('prior-candidates-available',{originalCandidates:all.size,interruptedRuns:prior.interruptedRuns,stagedLanes:prior.stagedLanes,readbackStatus:proof.status,exactReadbackRetirable:proof.keys.size,
    ...(present===null?{}:{seenKeyReadbackRequired:present,unseenCandidates:all.size-present})});
  }catch(e){return outcome(e.code==='ENOENT'?'prior-index-or-file-missing':'prior-review-required');}
 }
@@ -109,9 +122,7 @@ export async function inspectPriorRunHealth(dirs,{decode}={}){
   if(budget.docs>=MAX_DOCUMENTS||budget.bytes>=MAX_BYTES){uninspected++;continue;}
   try{
    const all=new Map(),batches=new Map();
-   await assertPrivateRunDir(path);
-   await loadOriginals(path,decode,all,batches,budget);
-   await loadOriginals(join(path,FOLDER),decode,all,batches,budget,{optional:true});
+   await loadRunOriginals(path,decode,all,batches,budget);
    ready++;
   }catch(e){if(e.code==='ENOENT')missing++;else if(e.code==='P15_BUDGET_LIMIT')uninspected++;else invalid++;}
  }
@@ -129,7 +140,7 @@ export async function preparePriorCandidateRecovery(previousDir,currentDir,docum
  const {all}=prior,proof=await retirement(prior,seen,documents,{readbackPath,now});
  const carried=new Map([...all].filter(([key])=>!proof.keys.has(key)));
  const seenKeyReadbackRequired=[...carried.keys()].filter(key=>seen.has(key)).length;
- const proofStatus={seenKeyReadbackRequired,readbackStatus:proof.status,exactReadbackRetired:proof.keys.size};
+ const proofStatus={seenKeyReadbackRequired,interruptedRuns:prior.interruptedRuns,stagedLanes:prior.stagedLanes,readbackStatus:proof.status,exactReadbackRetired:proof.keys.size};
  if(!carried.size)return result('no-unresolved-prior-candidates',proofStatus);
  const priorCoordinates=new Set([...carried.values()].map(coord).filter(Boolean));
  const remaining=[],conflictCoords=new Set();

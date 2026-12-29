@@ -1,3 +1,4 @@
+import {readIntakeStage} from './phase15-intake-stage.mjs';
 import {decodeOriginalPrivateBatch} from './phase15-original-private-batch.mjs';
 import {assertPrivateRunDir,readPrivateBatchIndex,readIndexedBatch,readIndexedAppend} from './phase15-private-batch-index.mjs';
 import {validateBatchReadback,normalizeRunReadbacks} from './phase15-batch-readback-core.mjs';
@@ -123,19 +124,21 @@ export async function checkRunRecovery(dir,raw){
 // applied as normal append SQL.
 async function runLanes(dir){
  await assertPrivateRunDir(dir);
- const lanes=[{lane:'current',dir}],prior=join(dir,'prior-recovery');
+ const stage=await readIntakeStage(dir);
+ const lanes=stage.status==='interrupted'?stage.lanes.map(x=>({lane:'stage-'+x.lane,dir:x.dir,stageStatus:x.status})):[{lane:'current',dir}],prior=join(dir,'prior-recovery');
  try{await lstat(prior);lanes.push({lane:'prior-recovery',dir:prior});}
  catch(e){if(e.code!=='ENOENT')throw e;}
- return lanes;
+ return {lanes,stageStatus:stage.status};
 }
 export async function prepareAllRunVerification(dir){
- const lanes=[],groups=[],seenBatches=new Map();
- for(const {lane,dir:path} of await runLanes(dir))try{
+ const lanes=[],groups=[],seenBatches=new Map(),run=await runLanes(dir);
+ for(const {lane,dir:path,stageStatus} of run.lanes)try{
+  check(!stageStatus||stageStatus==='ready');
   const result=await prepareRunBatchVerification(path,{seenBatches});
   lanes.push({lane,status:'prepared',...result.summary});
   for(const g of result.groups)groups.push({...g,lane,file:'verify-'+lane+'-group-'+g.index+'.sql'});
  }catch{lanes.push({lane,status:'file-review',expected:null,prepared:0});}
- return {summary:{format:'P15_PRIVATE_ALL_RUN_VERIFICATION_1',lanes,groups:groups.map(({lane,file,batches})=>({lane,file,batches})),executed:false,stored:false,formalOutcome:null},groups};
+ return {summary:{format:'P15_PRIVATE_ALL_RUN_VERIFICATION_1',intakeStage:run.stageStatus,lanes,groups:groups.map(({lane,file,batches})=>({lane,file,batches})),executed:false,stored:false,formalOutcome:null},groups};
 }
 // Recover both lanes against a single original-coordinate universe. A damaged
 // lane blocks missing-only replay everywhere, not only inside that lane.
@@ -143,9 +146,10 @@ export async function prepareAllRunVerification(dir){
 // batches require review before any recovery append can be prepared.
 export async function prepareAllRunRecovery(dir,raw){
  const readbacks=normalizeRunReadbacks(raw),originals=new Map(),lanes=[],byTag=new Map(),conflictingTags=new Set();
- let unknown=false;
- for(const {lane,dir:path} of await runLanes(dir)){
+ const run=await runLanes(dir);let unknown=false;
+ for(const {lane,dir:path,stageStatus} of run.lanes){
   try{
+   check(!stageStatus||stageStatus==='ready');
    const manifest=await readPrivateBatchIndex(path);
    lanes.push({lane,expected:manifest.documents,batches:manifest.batches.length,status:'index-read'});
    for(const b of manifest.batches){
@@ -182,7 +186,7 @@ export async function prepareAllRunRecovery(dir,raw){
   }catch{batches.push({...ref,status:'readback-or-file-review'});}
  }
  const sum=k=>batches.reduce((n,b)=>n+(b[k]??0),0);
- return {summary:{format:'P15_PRIVATE_ALL_RUN_RECOVERY_1',lanes,batches,expected:sum('expected'),batchCount:batches.length,
+ return {summary:{format:'P15_PRIVATE_ALL_RUN_RECOVERY_1',intakeStage:run.stageStatus,lanes,batches,expected:sum('expected'),batchCount:batches.length,
   retained:sum('retained'),missingPrepared:sum('missingPrepared'),held:sum('held'),
   unverified:batches.filter(b=>b.status!=='prepared').reduce((n,b)=>n+b.expected,0),
   crossBatchCoordinates:otherConflicts.size,crossBatchKeys:otherKeys.size,unknownOriginals:unknown,
@@ -191,7 +195,7 @@ export async function prepareAllRunRecovery(dir,raw){
 export async function checkAllRunRecovery(dir,raw){
  const {summary:s}=await prepareAllRunRecovery(dir,raw);
  const complete=!s.unknownOriginals&&s.retained===s.expected&&s.held===0&&s.unverified===0&&s.missingPrepared===0;
- return {format:'P15_PRIVATE_ALL_RUN_FINAL_CHECK_1',status:complete?'all-exact-readback':'unresolved-readback',expected:s.expected,
+ return {format:'P15_PRIVATE_ALL_RUN_FINAL_CHECK_1',status:complete?(s.intakeStage==='interrupted'?'staged-originals-exact-readback':'all-exact-readback'):'unresolved-readback',intakeStage:s.intakeStage,expected:s.expected,
   exactUncontested:s.retained,missing:s.missingPrepared,held:s.held,unverified:s.unverified,crossBatchCoordinates:s.crossBatchCoordinates,
   crossBatchKeys:s.crossBatchKeys,unknownOriginals:s.unknownOriginals,executed:false,stored:false,formalOutcome:null};
 }
@@ -202,7 +206,8 @@ export async function packRunReadbacks(dir,raw,checkedAt,{now=new Date()}={}){
  check(typeof checkedAt==='string'&&Number.isFinite(Date.parse(checkedAt))&&new Date(Date.parse(checkedAt)).toISOString()===checkedAt&&
   Number.isFinite(+now)&&Date.parse(checkedAt)<=+now&&+now-Date.parse(checkedAt)<=30*60*1000);
  const readbacks=normalizeRunReadbacks(raw),byTag=new Map(),seen=new Set();
- for(const {dir:path} of await runLanes(dir)){
+ for(const {dir:path,stageStatus} of (await runLanes(dir)).lanes){
+  check(!stageStatus||stageStatus==='ready');
   const index=await readPrivateBatchIndex(path);
   for(const b of index.batches){
    const old=byTag.get(b.tag);
