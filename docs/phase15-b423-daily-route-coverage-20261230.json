@@ -1,0 +1,2035 @@
+{
+  "format": "P15_DAILY_ROUTE_COVERAGE_1",
+  "preparedAt": "2026-12-29T18:37:05.144Z",
+  "checkedOn": "2026-12-30",
+  "tracked": 47,
+  "uniqueAccountFeeds": 26,
+  "uniquePublicSourceTasks": 67,
+  "actualRunToday": null,
+  "items": [
+    {
+      "id": "on_rrp",
+      "label": "ON RRP 잔액",
+      "mode": "recurring",
+      "source": "뉴욕연준 공식 대안 · 당일 국채 담보 낙찰 합계",
+      "scope": "공식 대안 · 뉴욕연준 당일 국채 담보 Overnight Reverse Repo 낙찰액 합계 (시험 포함; 잔액 아니며 트래커 정의 미대조) · 공식 발표 확인 후 기존 보관본과 대조하고 신규/정정판만 개인 저장",
+      "cadence": "일간",
+      "reuseRoute": null,
+      "recurringRoute": "nyfed-overnight-ops",
+      "accountFeeds": [],
+      "auditFeeds": [],
+      "todayRecorded": null,
+      "previousRecorded": {
+        "checkedOn": "2026-12-29",
+        "completedAt": "2026-12-28T22:36:22.352Z",
+        "outcome": "new-observation",
+        "observedOn": "2026-12-28",
+        "sourceUrl": "https://markets.newyorkfed.org/api/rp/results/search.json?startDate=2026-12-28&endDate=2026-12-28&operationTypes=Repo%2CReverse%20Repo&term=overnight"
+      },
+      "publicHistoryStatus": {
+        "uniqueReferences": 0,
+        "lastArchiveDay": null,
+        "lastPublicDay": null,
+        "archiveToday": 0,
+        "publicToday": 0
+      },
+      "audit": {
+        "checks": 0,
+        "omitted": 0,
+        "observedFeeds": [],
+        "completedAt": null
+      },
+      "sourceTasks": [],
+      "next": "use-existing-recurring-route"
+    },
+    {
+      "id": "srf",
+      "label": "스탠딩 레포(SRF) 사용액",
+      "mode": "recurring",
+      "source": "뉴욕연준 공식 대안 · 모든 overnight repo 낙찰 합계",
+      "scope": "공식 대안 · 뉴욕연준 당일 모든 Overnight Repo 낙찰액 합계 (국채·기관채·MBS, 시험 포함; 정규 SRF 사용액과 동일 여부 미대조) · 공식 발표 확인 후 기존 보관본과 대조하고 신규/정정판만 개인 저장",
+      "cadence": "일간",
+      "reuseRoute": null,
+      "recurringRoute": "nyfed-overnight-ops",
+      "accountFeeds": [],
+      "auditFeeds": [],
+      "todayRecorded": null,
+      "previousRecorded": {
+        "checkedOn": "2026-12-29",
+        "completedAt": "2026-12-28T22:36:22.352Z",
+        "outcome": "new-observation",
+        "observedOn": "2026-12-28",
+        "sourceUrl": "https://markets.newyorkfed.org/api/rp/results/search.json?startDate=2026-12-28&endDate=2026-12-28&operationTypes=Repo%2CReverse%20Repo&term=overnight"
+      },
+      "publicHistoryStatus": {
+        "uniqueReferences": 0,
+        "lastArchiveDay": null,
+        "lastPublicDay": null,
+        "archiveToday": 0,
+        "publicToday": 0
+      },
+      "audit": {
+        "checks": 0,
+        "omitted": 0,
+        "observedFeeds": [],
+        "completedAt": null
+      },
+      "sourceTasks": [],
+      "next": "use-existing-recurring-route"
+    },
+    {
+      "id": "sofr",
+      "label": "SOFR",
+      "mode": "recurring",
+      "source": "뉴욕연준 공식 일별 SOFR · 본인 연구 보관판",
+      "scope": "공식 발표 확인 후 기존 보관본과 대조하고 신규/정정판만 개인 저장",
+      "cadence": "일간",
+      "reuseRoute": null,
+      "recurringRoute": "nyfed-sofr",
+      "accountFeeds": [],
+      "auditFeeds": [],
+      "todayRecorded": null,
+      "previousRecorded": {
+        "checkedOn": "2026-12-29",
+        "completedAt": "2026-12-28T22:36:22.352Z",
+        "outcome": "new-observation",
+        "observedOn": "2026-12-24",
+        "sourceUrl": "https://markets.newyorkfed.org/api/rates/secured/sofr/search.json?startDate=2026-12-24&endDate=2026-12-24&type=rate"
+      },
+      "publicHistoryStatus": {
+        "uniqueReferences": 0,
+        "lastArchiveDay": null,
+        "lastPublicDay": null,
+        "archiveToday": 0,
+        "publicToday": 0
+      },
+      "audit": {
+        "checks": 0,
+        "omitted": 0,
+        "observedFeeds": [],
+        "completedAt": null
+      },
+      "sourceTasks": [],
+      "next": "use-existing-recurring-route"
+    },
+    {
+      "id": "fed_assets",
+      "label": "연준 총자산",
+      "mode": "recurring",
+      "source": "연준 H.4.1 RESPPMA_N.WW · 기존 개인 보관본",
+      "scope": "공식 발표 확인 후 기존 보관본과 대조하고 신규/정정판만 개인 저장",
+      "cadence": "주간",
+      "reuseRoute": null,
+      "recurringRoute": "h41",
+      "accountFeeds": [],
+      "auditFeeds": [],
+      "todayRecorded": null,
+      "previousRecorded": {
+        "checkedOn": "2026-12-29",
+        "completedAt": "2026-12-28T22:36:22.352Z",
+        "outcome": "new-observation",
+        "observedOn": "2026-12-23",
+        "sourceUrl": "https://www.federalreserve.gov/releases/h41/20261228/"
+      },
+      "publicHistoryStatus": {
+        "uniqueReferences": 0,
+        "lastArchiveDay": null,
+        "lastPublicDay": null,
+        "archiveToday": 0,
+        "publicToday": 0
+      },
+      "audit": {
+        "checks": 0,
+        "omitted": 0,
+        "observedFeeds": [],
+        "completedAt": null
+      },
+      "sourceTasks": [],
+      "next": "use-existing-recurring-route"
+    },
+    {
+      "id": "fed_treasuries",
+      "label": "연준 국채 보유",
+      "mode": "recurring",
+      "source": "연준 H.4.1 수요일 보유액 · 개인 보강판",
+      "scope": "공식 발표 확인 후 기존 보관본과 대조하고 신규/정정판만 개인 저장",
+      "cadence": "주간",
+      "reuseRoute": null,
+      "recurringRoute": "h41",
+      "accountFeeds": [],
+      "auditFeeds": [],
+      "todayRecorded": null,
+      "previousRecorded": {
+        "checkedOn": "2026-12-29",
+        "completedAt": "2026-12-28T22:36:22.352Z",
+        "outcome": "new-observation",
+        "observedOn": "2026-12-23",
+        "sourceUrl": "https://www.federalreserve.gov/releases/h41/20261228/"
+      },
+      "publicHistoryStatus": {
+        "uniqueReferences": 0,
+        "lastArchiveDay": null,
+        "lastPublicDay": null,
+        "archiveToday": 0,
+        "publicToday": 0
+      },
+      "audit": {
+        "checks": 0,
+        "omitted": 0,
+        "observedFeeds": [],
+        "completedAt": null
+      },
+      "sourceTasks": [],
+      "next": "use-existing-recurring-route"
+    },
+    {
+      "id": "bank_reserves",
+      "label": "은행 지급준비금",
+      "mode": "mixed",
+      "source": "기존 H.4.1 수요일 잔액 / FRED WRESBAL 주간 일평균",
+      "scope": "잔액과 주간 일평균은 별도 관측; 합산 금지",
+      "cadence": "주간",
+      "reuseRoute": null,
+      "recurringRoute": "h41",
+      "accountFeeds": [
+        "WRESBAL"
+      ],
+      "auditFeeds": [
+        "WRESBAL"
+      ],
+      "todayRecorded": null,
+      "previousRecorded": {
+        "checkedOn": "2026-12-29",
+        "completedAt": "2026-12-28T22:36:22.352Z",
+        "outcome": "new-observation",
+        "observedOn": "2026-12-23",
+        "sourceUrl": "https://www.federalreserve.gov/releases/h41/20261228/"
+      },
+      "publicHistoryStatus": {
+        "uniqueReferences": 0,
+        "lastArchiveDay": null,
+        "lastPublicDay": null,
+        "archiveToday": 0,
+        "publicToday": 0
+      },
+      "audit": {
+        "checks": 0,
+        "omitted": 0,
+        "observedFeeds": [],
+        "completedAt": null
+      },
+      "sourceTasks": [],
+      "next": "use-existing-recurring-route"
+    },
+    {
+      "id": "tga",
+      "label": "재무부 TGA 잔고",
+      "mode": "mixed",
+      "source": "기존 H.4.1 수요일 잔액 / FRED WTREGEN 주간 일평균",
+      "scope": "잔액과 주간 일평균은 별도 관측; 합산 금지",
+      "cadence": "주간",
+      "reuseRoute": null,
+      "recurringRoute": "h41",
+      "accountFeeds": [
+        "WTREGEN"
+      ],
+      "auditFeeds": [
+        "WTREGEN"
+      ],
+      "todayRecorded": null,
+      "previousRecorded": {
+        "checkedOn": "2026-12-29",
+        "completedAt": "2026-12-28T22:36:22.352Z",
+        "outcome": "new-observation",
+        "observedOn": "2026-12-23",
+        "sourceUrl": "https://www.federalreserve.gov/releases/h41/20261228/"
+      },
+      "publicHistoryStatus": {
+        "uniqueReferences": 0,
+        "lastArchiveDay": null,
+        "lastPublicDay": null,
+        "archiveToday": 0,
+        "publicToday": 0
+      },
+      "audit": {
+        "checks": 0,
+        "omitted": 0,
+        "observedFeeds": [],
+        "completedAt": null
+      },
+      "sourceTasks": [],
+      "next": "use-existing-recurring-route"
+    },
+    {
+      "id": "fed_target_range",
+      "label": "기준금리 목표범위",
+      "mode": "mixed",
+      "source": "기존 FOMC 효력일 / FRED DFEDTARL·DFEDTARU",
+      "scope": "정책금리 상·하단 쌍, 동일 날짜의 원천 값만 사용",
+      "cadence": "비정기",
+      "reuseRoute": null,
+      "recurringRoute": "fomc",
+      "accountFeeds": [
+        "bounds"
+      ],
+      "auditFeeds": [
+        "bounds"
+      ],
+      "todayRecorded": null,
+      "previousRecorded": {
+        "checkedOn": "2026-12-29",
+        "completedAt": "2026-12-28T22:36:22.352Z",
+        "outcome": "unchanged",
+        "observedOn": "2026-12-10",
+        "sourceUrl": "https://www.federalreserve.gov/monetarypolicy/openmarket.htm"
+      },
+      "publicHistoryStatus": {
+        "uniqueReferences": 0,
+        "lastArchiveDay": null,
+        "lastPublicDay": null,
+        "archiveToday": 0,
+        "publicToday": 0
+      },
+      "audit": {
+        "checks": 0,
+        "omitted": 0,
+        "observedFeeds": [],
+        "completedAt": null
+      },
+      "sourceTasks": [],
+      "next": "use-existing-recurring-route"
+    },
+    {
+      "id": "m2",
+      "label": "미국 M2 통화량",
+      "mode": "reuse",
+      "source": "연준 H.6 · TEST research_reference 기존 개인 보관 발표본",
+      "scope": "기존 수집/저장 경로만 재사용 · 새 수집기 금지",
+      "cadence": "월간",
+      "reuseRoute": "existing-board-h6",
+      "recurringRoute": null,
+      "accountFeeds": [],
+      "auditFeeds": [],
+      "todayRecorded": null,
+      "previousRecorded": {
+        "checkedOn": "2026-12-29",
+        "completedAt": "2026-12-28T22:36:22.352Z",
+        "outcome": "not-due",
+        "observedOn": null,
+        "sourceUrl": "https://www.federalreserve.gov/releases/H6/current/"
+      },
+      "publicHistoryStatus": {
+        "uniqueReferences": 0,
+        "lastArchiveDay": null,
+        "lastPublicDay": null,
+        "archiveToday": 0,
+        "publicToday": 0
+      },
+      "audit": {
+        "checks": 0,
+        "omitted": 0,
+        "observedFeeds": [],
+        "completedAt": null
+      },
+      "sourceTasks": [],
+      "next": "reuse-phase-one-first"
+    },
+    {
+      "id": "us2y",
+      "label": "미국 국채 2년물 금리",
+      "mode": "recurring",
+      "source": "미 재무부 명목 수익률 · 기존 TEST 개인 보관 이력",
+      "scope": "공식 발표 확인 후 기존 보관본과 대조하고 신규/정정판만 개인 저장",
+      "cadence": "일간",
+      "reuseRoute": null,
+      "recurringRoute": "treasury",
+      "accountFeeds": [],
+      "auditFeeds": [],
+      "todayRecorded": null,
+      "previousRecorded": {
+        "checkedOn": "2026-12-29",
+        "completedAt": "2026-12-28T22:36:22.352Z",
+        "outcome": "new-observation",
+        "observedOn": "2026-12-28",
+        "sourceUrl": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/pages/xml?data=daily_treasury_yield_curve&field_tdr_date_value_month=202612"
+      },
+      "publicHistoryStatus": {
+        "uniqueReferences": 0,
+        "lastArchiveDay": null,
+        "lastPublicDay": null,
+        "archiveToday": 0,
+        "publicToday": 0
+      },
+      "audit": {
+        "checks": 0,
+        "omitted": 0,
+        "observedFeeds": [],
+        "completedAt": null
+      },
+      "sourceTasks": [],
+      "next": "use-existing-recurring-route"
+    },
+    {
+      "id": "us10y",
+      "label": "미국 국채 10년물 금리",
+      "mode": "reuse",
+      "source": "Yahoo Finance 일별 종가 (기존 게시 파일)",
+      "scope": "기존 수집/저장 경로만 재사용 · 새 수집기 금지",
+      "cadence": "일간",
+      "reuseRoute": "market-trends",
+      "recurringRoute": null,
+      "accountFeeds": [],
+      "auditFeeds": [],
+      "todayRecorded": null,
+      "previousRecorded": {
+        "checkedOn": "2026-12-29",
+        "completedAt": "2026-12-28T22:36:22.352Z",
+        "outcome": "existing-reused",
+        "observedOn": "2026-12-24",
+        "sourceUrl": "https://whsmac.github.io/investlab-test-pages/data/market-trends-public-review.json"
+      },
+      "publicHistoryStatus": {
+        "uniqueReferences": 0,
+        "lastArchiveDay": null,
+        "lastPublicDay": null,
+        "archiveToday": 0,
+        "publicToday": 0
+      },
+      "audit": {
+        "checks": 0,
+        "omitted": 0,
+        "observedFeeds": [],
+        "completedAt": null
+      },
+      "sourceTasks": [],
+      "next": "reuse-phase-one-first"
+    },
+    {
+      "id": "usdkrw",
+      "label": "원/달러 환율",
+      "mode": "reuse",
+      "source": "Federal Reserve H.10 / Yahoo Finance 보조",
+      "scope": "기존 수집/저장 경로만 재사용 · 새 수집기 금지",
+      "cadence": "일간",
+      "reuseRoute": "portfolio-fx",
+      "recurringRoute": null,
+      "accountFeeds": [],
+      "auditFeeds": [],
+      "todayRecorded": null,
+      "previousRecorded": {
+        "checkedOn": "2026-12-29",
+        "completedAt": "2026-12-28T22:36:22.352Z",
+        "outcome": "existing-reused",
+        "observedOn": "2026-12-24",
+        "sourceUrl": "https://whsmac.github.io/investlab-test-pages/data/recent-usdkrw-history.json"
+      },
+      "publicHistoryStatus": {
+        "uniqueReferences": 0,
+        "lastArchiveDay": null,
+        "lastPublicDay": null,
+        "archiveToday": 0,
+        "publicToday": 0
+      },
+      "audit": {
+        "checks": 0,
+        "omitted": 0,
+        "observedFeeds": [],
+        "completedAt": null
+      },
+      "sourceTasks": [],
+      "next": "reuse-phase-one-first"
+    },
+    {
+      "id": "wti",
+      "label": "WTI 원유 선물",
+      "mode": "reuse",
+      "source": "Yahoo Finance 일별 종가 (기존 게시 파일)",
+      "scope": "기존 수집/저장 경로만 재사용 · 새 수집기 금지",
+      "cadence": "일간",
+      "reuseRoute": "market-trends",
+      "recurringRoute": null,
+      "accountFeeds": [],
+      "auditFeeds": [],
+      "todayRecorded": null,
+      "previousRecorded": {
+        "checkedOn": "2026-12-29",
+        "completedAt": "2026-12-28T22:36:22.352Z",
+        "outcome": "existing-reused",
+        "observedOn": "2026-12-24",
+        "sourceUrl": "https://whsmac.github.io/investlab-test-pages/data/market-trends-public-review.json"
+      },
+      "publicHistoryStatus": {
+        "uniqueReferences": 0,
+        "lastArchiveDay": null,
+        "lastPublicDay": null,
+        "archiveToday": 0,
+        "publicToday": 0
+      },
+      "audit": {
+        "checks": 0,
+        "omitted": 0,
+        "observedFeeds": [],
+        "completedAt": null
+      },
+      "sourceTasks": [],
+      "next": "reuse-phase-one-first"
+    },
+    {
+      "id": "btc",
+      "label": "비트코인",
+      "mode": "recurring",
+      "source": "Coin Metrics Community PriceUSD 공식 대안",
+      "scope": "공식 대안 · Coin Metrics Community PriceUSD, UTC 일말 USD 기준가격 (복합 기준가격 산출값; 개별 거래소 종가·형님 원천과 동일 여부 미대조) · 공식 발표 확인 후 기존 보관본과 대조하고 신규/정정판만 개인 저장",
+      "cadence": "일간",
+      "reuseRoute": null,
+      "recurringRoute": "coinmetrics-btc",
+      "accountFeeds": [],
+      "auditFeeds": [],
+      "todayRecorded": null,
+      "previousRecorded": {
+        "checkedOn": "2026-12-29",
+        "completedAt": "2026-12-28T22:36:22.352Z",
+        "outcome": "new-observation",
+        "observedOn": "2026-12-27",
+        "sourceUrl": "https://community-api.coinmetrics.io/v4/timeseries/asset-metrics?assets=btc&metrics=PriceUSD&frequency=1d&start_time=2026-12-27&end_time=2026-12-27&page_size=2000"
+      },
+      "publicHistoryStatus": {
+        "uniqueReferences": 0,
+        "lastArchiveDay": null,
+        "lastPublicDay": null,
+        "archiveToday": 0,
+        "publicToday": 0
+      },
+      "audit": {
+        "checks": 0,
+        "omitted": 0,
+        "observedFeeds": [],
+        "completedAt": null
+      },
+      "sourceTasks": [],
+      "next": "use-existing-recurring-route"
+    },
+    {
+      "id": "nasdaq100_futures",
+      "label": "CME 나스닥100 선물",
+      "mode": "account-preparation",
+      "source": "Chief-rich · Yahoo NQ=F 연속선물 종가 (정산·롤 미확인)",
+      "scope": "기존 Yahoo NQ=F 연속물 기록 우선; CME 정산·롤 비교 별도",
+      "cadence": "일간",
+      "reuseRoute": null,
+      "recurringRoute": null,
+      "accountFeeds": [
+        "nq"
+      ],
+      "auditFeeds": [
+        "nq"
+      ],
+      "todayRecorded": null,
+      "previousRecorded": {
+        "checkedOn": "2026-12-29",
+        "completedAt": "2026-12-28T22:36:22.352Z",
+        "outcome": "rights-hold",
+        "observedOn": null,
+        "sourceUrl": "https://www.cmegroup.com/market-data/license-data/market-data-policy-education-center.html"
+      },
+      "publicHistoryStatus": {
+        "uniqueReferences": 0,
+        "lastArchiveDay": null,
+        "lastPublicDay": null,
+        "archiveToday": 0,
+        "publicToday": 0
+      },
+      "audit": {
+        "checks": 0,
+        "omitted": 0,
+        "observedFeeds": [],
+        "completedAt": null
+      },
+      "sourceTasks": [],
+      "next": "use-existing-account-route"
+    },
+    {
+      "id": "sp500",
+      "label": "S&P 500",
+      "mode": "reuse",
+      "source": "Yahoo Finance 지수 종가 (기존 게시 파일)",
+      "scope": "기존 수집/저장 경로만 재사용 · 새 수집기 금지",
+      "cadence": "일간",
+      "reuseRoute": "market-indices",
+      "recurringRoute": null,
+      "accountFeeds": [],
+      "auditFeeds": [],
+      "todayRecorded": null,
+      "previousRecorded": {
+        "checkedOn": "2026-12-29",
+        "completedAt": "2026-12-28T22:36:22.352Z",
+        "outcome": "existing-reused",
+        "observedOn": "2026-12-24",
+        "sourceUrl": "https://whsmac.github.io/investlab-test-pages/data/market-index-benchmarks.json"
+      },
+      "publicHistoryStatus": {
+        "uniqueReferences": 0,
+        "lastArchiveDay": null,
+        "lastPublicDay": null,
+        "archiveToday": 0,
+        "publicToday": 0
+      },
+      "audit": {
+        "checks": 0,
+        "omitted": 0,
+        "observedFeeds": [],
+        "completedAt": null
+      },
+      "sourceTasks": [],
+      "next": "reuse-phase-one-first"
+    },
+    {
+      "id": "dow",
+      "label": "다우존스",
+      "mode": "account-preparation",
+      "source": "FRED · DJIA 종가",
+      "scope": "동일 종가; 기존 Yahoo/보도 이력과 중복 등록 금지",
+      "cadence": "일간",
+      "reuseRoute": null,
+      "recurringRoute": null,
+      "accountFeeds": [
+        "djia"
+      ],
+      "auditFeeds": [
+        "djia"
+      ],
+      "todayRecorded": null,
+      "previousRecorded": {
+        "checkedOn": "2026-12-29",
+        "completedAt": "2026-12-28T22:36:22.352Z",
+        "outcome": "definition-hold",
+        "observedOn": null,
+        "sourceUrl": "https://apnews.com/article/1ddfc7c05f6a6ae4723282764044f2be"
+      },
+      "publicHistoryStatus": {
+        "uniqueReferences": 0,
+        "lastArchiveDay": null,
+        "lastPublicDay": null,
+        "archiveToday": 0,
+        "publicToday": 0
+      },
+      "audit": {
+        "checks": 0,
+        "omitted": 0,
+        "observedFeeds": [],
+        "completedAt": null
+      },
+      "sourceTasks": [],
+      "next": "use-existing-account-route"
+    },
+    {
+      "id": "nasdaq",
+      "label": "나스닥 종합",
+      "mode": "account-preparation",
+      "source": "FRED · NASDAQCOM 종가",
+      "scope": "FRED/거래소 교차 확인, 중복 시계열 합산 금지",
+      "cadence": "일간",
+      "reuseRoute": null,
+      "recurringRoute": null,
+      "accountFeeds": [
+        "comp",
+        "trader",
+        "giwcomp"
+      ],
+      "auditFeeds": [
+        "comp",
+        "trader",
+        "giwcomp"
+      ],
+      "todayRecorded": null,
+      "previousRecorded": {
+        "checkedOn": "2026-12-29",
+        "completedAt": "2026-12-28T22:36:22.352Z",
+        "outcome": "definition-hold",
+        "observedOn": null,
+        "sourceUrl": "https://apnews.com/article/1ddfc7c05f6a6ae4723282764044f2be"
+      },
+      "publicHistoryStatus": {
+        "uniqueReferences": 0,
+        "lastArchiveDay": null,
+        "lastPublicDay": null,
+        "archiveToday": 0,
+        "publicToday": 0
+      },
+      "audit": {
+        "checks": 0,
+        "omitted": 0,
+        "observedFeeds": [],
+        "completedAt": null
+      },
+      "sourceTasks": [],
+      "next": "use-existing-account-route"
+    },
+    {
+      "id": "nasdaq100",
+      "label": "나스닥100",
+      "mode": "reuse",
+      "source": "Yahoo Finance 지수 종가 (기존 게시 파일)",
+      "scope": "기존 수집/저장 경로만 재사용 · 새 수집기 금지",
+      "cadence": "일간",
+      "reuseRoute": "market-indices",
+      "recurringRoute": null,
+      "accountFeeds": [],
+      "auditFeeds": [],
+      "todayRecorded": null,
+      "previousRecorded": {
+        "checkedOn": "2026-12-29",
+        "completedAt": "2026-12-28T22:36:22.352Z",
+        "outcome": "existing-reused",
+        "observedOn": "2026-12-24",
+        "sourceUrl": "https://whsmac.github.io/investlab-test-pages/data/market-index-benchmarks.json"
+      },
+      "publicHistoryStatus": {
+        "uniqueReferences": 0,
+        "lastArchiveDay": null,
+        "lastPublicDay": null,
+        "archiveToday": 0,
+        "publicToday": 0
+      },
+      "audit": {
+        "checks": 0,
+        "omitted": 0,
+        "observedFeeds": [],
+        "completedAt": null
+      },
+      "sourceTasks": [],
+      "next": "reuse-phase-one-first"
+    },
+    {
+      "id": "sox",
+      "label": "필라델피아 반도체 SOX",
+      "mode": "account-preparation",
+      "source": "FRED · NASDAQSOX 종가",
+      "scope": "FRED/거래소 교차 확인, 중복 시계열 합산 금지",
+      "cadence": "일간",
+      "reuseRoute": null,
+      "recurringRoute": null,
+      "accountFeeds": [
+        "sox",
+        "giwsox"
+      ],
+      "auditFeeds": [
+        "sox",
+        "giwsox"
+      ],
+      "todayRecorded": null,
+      "previousRecorded": {
+        "checkedOn": "2026-12-29",
+        "completedAt": "2026-12-28T22:36:22.352Z",
+        "outcome": "no-report",
+        "observedOn": null,
+        "sourceUrl": "https://www.reuters.com/business/us-stock-futures-fall-cuba-strikes-looming-chip-curbs-sap-risk-appetite-2026-12-28/"
+      },
+      "publicHistoryStatus": {
+        "uniqueReferences": 0,
+        "lastArchiveDay": null,
+        "lastPublicDay": null,
+        "archiveToday": 0,
+        "publicToday": 0
+      },
+      "audit": {
+        "checks": 0,
+        "omitted": 0,
+        "observedFeeds": [],
+        "completedAt": null
+      },
+      "sourceTasks": [],
+      "next": "use-existing-account-route"
+    },
+    {
+      "id": "hy_spread",
+      "label": "하이일드 스프레드",
+      "mode": "account-preparation",
+      "source": "FRED · ICE BofA US HY OAS",
+      "scope": "ICE BofA OAS, 다른 만기/CDX 대체 불가",
+      "cadence": "일간",
+      "reuseRoute": null,
+      "recurringRoute": null,
+      "accountFeeds": [
+        "hy"
+      ],
+      "auditFeeds": [
+        "hy"
+      ],
+      "todayRecorded": null,
+      "previousRecorded": {
+        "checkedOn": "2026-12-29",
+        "completedAt": "2026-12-28T22:36:22.352Z",
+        "outcome": "rights-hold",
+        "observedOn": null,
+        "sourceUrl": "https://fred.stlouisfed.org/legal/terms/"
+      },
+      "publicHistoryStatus": {
+        "uniqueReferences": 0,
+        "lastArchiveDay": null,
+        "lastPublicDay": null,
+        "archiveToday": 0,
+        "publicToday": 0
+      },
+      "audit": {
+        "checks": 0,
+        "omitted": 0,
+        "observedFeeds": [],
+        "completedAt": null
+      },
+      "sourceTasks": [],
+      "next": "use-existing-account-route"
+    },
+    {
+      "id": "cdx_ig",
+      "label": "CDX 투자등급",
+      "mode": "account-review",
+      "source": "irates.today 공개 DTCC 거래 중앙값·완료 세션 요약",
+      "scope": "IG 5Y 시리즈/호가 기준 미대조; 보고 후보만",
+      "cadence": "확인 필요",
+      "reuseRoute": null,
+      "recurringRoute": null,
+      "accountFeeds": [
+        "cdx_ig"
+      ],
+      "auditFeeds": [
+        "cdx_ig",
+        "cdx-note"
+      ],
+      "todayRecorded": null,
+      "previousRecorded": {
+        "checkedOn": "2026-12-29",
+        "completedAt": "2026-12-28T22:36:22.352Z",
+        "outcome": "unchanged",
+        "observedOn": "2026-12-24",
+        "sourceUrl": "https://irates.today/credit.html"
+      },
+      "publicHistoryStatus": {
+        "uniqueReferences": 2,
+        "lastArchiveDay": "2026-12-30",
+        "lastPublicDay": "2026-12-30",
+        "archiveToday": 1,
+        "publicToday": 1
+      },
+      "audit": {
+        "checks": 0,
+        "omitted": 0,
+        "observedFeeds": [],
+        "completedAt": null
+      },
+      "sourceTasks": [
+        {
+          "sourceUrl": "https://irates.today/credit.html",
+          "action": "reuse-collector-output-first"
+        },
+        {
+          "sourceUrl": "https://irates.today/cds_series.json",
+          "action": "reuse-collector-output-first"
+        },
+        {
+          "sourceUrl": "https://www.spglobal.com/spdji/en/landing/topic/cdx-tradable-cds-indices/",
+          "action": "review-free-public-reference"
+        },
+        {
+          "sourceUrl": "https://www.lseg.com/en/post-trade/clearing/lch-services/cdsclear/essentials/pricing-data",
+          "action": "review-existing-before-new-check"
+        },
+        {
+          "sourceUrl": "https://www.ice.com/cds-settlement-prices/icc/index-instruments",
+          "action": "reuse-today-public-evidence-first"
+        }
+      ],
+      "next": "use-existing-account-route"
+    },
+    {
+      "id": "cdx_hy",
+      "label": "CDX 하이일드",
+      "mode": "account-review",
+      "source": "irates.today 공개 DTCC 거래 중앙값·완료 세션 요약",
+      "scope": "HY 가격 포인트와 등가 bp 분리; 보고 후보만",
+      "cadence": "확인 필요",
+      "reuseRoute": null,
+      "recurringRoute": null,
+      "accountFeeds": [
+        "cdx_hy"
+      ],
+      "auditFeeds": [
+        "cdx_hy",
+        "cdx-note"
+      ],
+      "todayRecorded": null,
+      "previousRecorded": {
+        "checkedOn": "2026-12-29",
+        "completedAt": "2026-12-28T22:36:22.352Z",
+        "outcome": "unchanged",
+        "observedOn": "2026-12-24",
+        "sourceUrl": "https://irates.today/credit.html"
+      },
+      "publicHistoryStatus": {
+        "uniqueReferences": 3,
+        "lastArchiveDay": "2026-12-30",
+        "lastPublicDay": "2026-12-30",
+        "archiveToday": 2,
+        "publicToday": 1
+      },
+      "audit": {
+        "checks": 0,
+        "omitted": 0,
+        "observedFeeds": [],
+        "completedAt": null
+      },
+      "sourceTasks": [
+        {
+          "sourceUrl": "https://irates.today/credit.html",
+          "action": "reuse-collector-output-first"
+        },
+        {
+          "sourceUrl": "https://irates.today/cds_series.json",
+          "action": "reuse-collector-output-first"
+        },
+        {
+          "sourceUrl": "https://www.spglobal.com/spdji/en/landing/topic/cdx-tradable-cds-indices/",
+          "action": "review-free-public-reference"
+        },
+        {
+          "sourceUrl": "https://www.lseg.com/en/post-trade/clearing/lch-services/cdsclear/essentials/pricing-data",
+          "action": "review-existing-before-new-check"
+        },
+        {
+          "sourceUrl": "https://www.ice.com/cds-settlement-prices/icc/index-instruments",
+          "action": "reuse-today-public-evidence-first"
+        }
+      ],
+      "next": "use-existing-account-route"
+    },
+    {
+      "id": "vix",
+      "label": "VIX",
+      "mode": "account-preparation",
+      "source": "Yahoo Finance · ^VIX 일별 종가 (보고)",
+      "scope": "Yahoo ^VIX 일별 종가 우선; Cboe·FRED 비교만",
+      "cadence": "일간",
+      "reuseRoute": null,
+      "recurringRoute": null,
+      "accountFeeds": [
+        "yvix"
+      ],
+      "auditFeeds": [
+        "yvix",
+        "vix",
+        "vixfred"
+      ],
+      "todayRecorded": null,
+      "previousRecorded": {
+        "checkedOn": "2026-12-29",
+        "completedAt": "2026-12-28T22:36:22.352Z",
+        "outcome": "rights-hold",
+        "observedOn": null,
+        "sourceUrl": "https://www.cboe.com/terms/"
+      },
+      "publicHistoryStatus": {
+        "uniqueReferences": 1,
+        "lastArchiveDay": "2026-12-30",
+        "lastPublicDay": null,
+        "archiveToday": 1,
+        "publicToday": 0
+      },
+      "audit": {
+        "checks": 0,
+        "omitted": 0,
+        "observedFeeds": [],
+        "completedAt": null
+      },
+      "sourceTasks": [],
+      "next": "use-existing-account-route"
+    },
+    {
+      "id": "cnn_fear_greed",
+      "label": "CNN 공포·탐욕 지수",
+      "mode": "account-preparation",
+      "source": "FearGreedFlow · 장 마감 후 관측 (2차)",
+      "scope": "장 마감 후 공개 보관판, CNN 실시간 시각과 별도",
+      "cadence": "일간",
+      "reuseRoute": null,
+      "recurringRoute": null,
+      "accountFeeds": [
+        "sentiment"
+      ],
+      "auditFeeds": [
+        "sentiment"
+      ],
+      "todayRecorded": null,
+      "previousRecorded": {
+        "checkedOn": "2026-12-29",
+        "completedAt": "2026-12-28T22:36:22.352Z",
+        "outcome": "no-report",
+        "observedOn": null,
+        "sourceUrl": "https://www.feargreedindex.org/"
+      },
+      "publicHistoryStatus": {
+        "uniqueReferences": 0,
+        "lastArchiveDay": null,
+        "lastPublicDay": null,
+        "archiveToday": 0,
+        "publicToday": 0
+      },
+      "audit": {
+        "checks": 0,
+        "omitted": 0,
+        "observedFeeds": [],
+        "completedAt": null
+      },
+      "sourceTasks": [],
+      "next": "use-existing-account-route"
+    },
+    {
+      "id": "fear_greed",
+      "label": "가상자산 공포·탐욕 (Alternative.me 대안)",
+      "mode": "recurring-shared",
+      "source": "Alternative.me 공개 API",
+      "scope": "기존 recurring 원응답 인계 우선; 공용 응답 없으면 추가 요청 없이 기존 보관판",
+      "cadence": "일간",
+      "reuseRoute": null,
+      "recurringRoute": "crypto-fng",
+      "accountFeeds": [
+        "crypto-fng"
+      ],
+      "auditFeeds": [
+        "crypto-fng",
+        "fng-source"
+      ],
+      "todayRecorded": null,
+      "previousRecorded": {
+        "checkedOn": "2026-12-29",
+        "completedAt": "2026-12-28T22:36:22.352Z",
+        "outcome": "new-observation",
+        "observedOn": "2026-12-28",
+        "sourceUrl": "https://api.alternative.me/fng/?limit=1"
+      },
+      "publicHistoryStatus": {
+        "uniqueReferences": 0,
+        "lastArchiveDay": null,
+        "lastPublicDay": null,
+        "archiveToday": 0,
+        "publicToday": 0
+      },
+      "audit": {
+        "checks": 0,
+        "omitted": 0,
+        "observedFeeds": [],
+        "completedAt": null
+      },
+      "sourceTasks": [],
+      "next": "use-existing-recurring-route"
+    },
+    {
+      "id": "margin_debt",
+      "label": "FINRA 신용잔고",
+      "mode": "mixed",
+      "source": "FINRA 공개 월말 차변잔고 / 기존 Z.1 대안",
+      "scope": "월별 FINRA 및 분기 Z.1 별도, 공식 원표 후보",
+      "cadence": "월간",
+      "reuseRoute": null,
+      "recurringRoute": "z1-margin",
+      "accountFeeds": [
+        "finra"
+      ],
+      "auditFeeds": [
+        "finra"
+      ],
+      "todayRecorded": null,
+      "previousRecorded": {
+        "checkedOn": "2026-12-29",
+        "completedAt": "2026-12-28T22:36:22.352Z",
+        "outcome": "not-due",
+        "observedOn": null,
+        "sourceUrl": "https://www.federalreserve.gov/releases/z1/default.htm"
+      },
+      "publicHistoryStatus": {
+        "uniqueReferences": 1,
+        "lastArchiveDay": "2026-12-30",
+        "lastPublicDay": null,
+        "archiveToday": 1,
+        "publicToday": 0
+      },
+      "audit": {
+        "checks": 0,
+        "omitted": 0,
+        "observedFeeds": [],
+        "completedAt": null
+      },
+      "sourceTasks": [
+        {
+          "sourceUrl": "https://www.finra.org/rules-guidance/key-topics/margin-accounts/margin-statistics",
+          "action": "reuse-collector-output-first"
+        }
+      ],
+      "next": "use-existing-recurring-route"
+    },
+    {
+      "id": "retail_buying",
+      "label": "개인 매수",
+      "mode": "recurring-reference",
+      "source": "기존 Z.1 분기 대안 / 증권사 공개 추정 보도",
+      "scope": "개인 현물 순매수 동일 정의는 별도; 보도는 추정",
+      "cadence": "비정기",
+      "reuseRoute": null,
+      "recurringRoute": "z1-margin",
+      "accountFeeds": [],
+      "auditFeeds": [],
+      "todayRecorded": null,
+      "previousRecorded": {
+        "checkedOn": "2026-12-29",
+        "completedAt": "2026-12-28T22:36:22.352Z",
+        "outcome": "not-due",
+        "observedOn": null,
+        "sourceUrl": "https://www.federalreserve.gov/releases/z1/default.htm"
+      },
+      "publicHistoryStatus": {
+        "uniqueReferences": 0,
+        "lastArchiveDay": null,
+        "lastPublicDay": null,
+        "archiveToday": 0,
+        "publicToday": 0
+      },
+      "audit": {
+        "checks": 0,
+        "omitted": 0,
+        "observedFeeds": [],
+        "completedAt": null
+      },
+      "sourceTasks": [
+        {
+          "sourceUrl": "https://www.fa-mag.com/news/goldman-traders-see-pension-funds--ctas-supporting-s-p-rebound-89688.html",
+          "action": "review-free-public-reference"
+        }
+      ],
+      "next": "use-existing-recurring-route"
+    },
+    {
+      "id": "algo_buying",
+      "label": "알고리즘·CTA 매수",
+      "mode": "public-reference",
+      "source": "Goldman Sachs CTA 공개 추정 보도",
+      "scope": "기존 주간·월간 보도 재사용; 일별 동일 추정 원표 미확보",
+      "cadence": "비정기",
+      "reuseRoute": null,
+      "recurringRoute": null,
+      "accountFeeds": [],
+      "auditFeeds": [],
+      "todayRecorded": null,
+      "previousRecorded": {
+        "checkedOn": "2026-12-29",
+        "completedAt": "2026-12-28T22:36:22.352Z",
+        "outcome": "definition-hold",
+        "observedOn": null,
+        "sourceUrl": "https://ph.investing.com/news/stock-market-news/hedge-funds-cut-us-market-exposure-while-buying-single-stocks-93CH-2768844"
+      },
+      "publicHistoryStatus": {
+        "uniqueReferences": 6,
+        "lastArchiveDay": "2026-12-30",
+        "lastPublicDay": null,
+        "archiveToday": 6,
+        "publicToday": 0
+      },
+      "audit": {
+        "checks": 0,
+        "omitted": 0,
+        "observedFeeds": [],
+        "completedAt": null
+      },
+      "sourceTasks": [
+        {
+          "sourceUrl": "https://news.platform.elebank.com/en/post/1007982693/s-p-narrowly-holds-above-key-trigger-price-by-16",
+          "action": "review-free-public-reference"
+        },
+        {
+          "sourceUrl": "https://www.btcc.com/en-CA/news/deep-article/15983",
+          "action": "review-existing-before-new-check"
+        },
+        {
+          "sourceUrl": "https://www.tickmill.com/blog/institutional-insights-goldman-sachs-sp500-flows-positioning-update-31126",
+          "action": "review-existing-before-new-check"
+        },
+        {
+          "sourceUrl": "https://www.tickmill.com/blog/institutional-insights-goldman-sachs-sp500-flows-positioning-update-131026",
+          "action": "review-existing-before-new-check"
+        },
+        {
+          "sourceUrl": "https://www.tickmill.com/blog/institutional-insights-goldman-sachs-sp500-positioning-key-levels-11226/",
+          "action": "review-existing-before-new-check"
+        },
+        {
+          "sourceUrl": "https://www.tickmill.com/blog/institutional-insights-goldman-sachs-us-equity-positioning-levels-171126",
+          "action": "review-existing-before-new-check"
+        }
+      ],
+      "next": "review-public-reference"
+    },
+    {
+      "id": "pension_buying",
+      "label": "연기금 매수",
+      "mode": "recurring-reference",
+      "source": "기존 Z.1 분기 대안 / 증권사 공개 추정 보도",
+      "scope": "연기금 실제·예상 및 대상 기간 별도",
+      "cadence": "비정기",
+      "reuseRoute": null,
+      "recurringRoute": "z1-margin",
+      "accountFeeds": [],
+      "auditFeeds": [],
+      "todayRecorded": null,
+      "previousRecorded": {
+        "checkedOn": "2026-12-29",
+        "completedAt": "2026-12-28T22:36:22.352Z",
+        "outcome": "not-due",
+        "observedOn": null,
+        "sourceUrl": "https://www.federalreserve.gov/releases/z1/default.htm"
+      },
+      "publicHistoryStatus": {
+        "uniqueReferences": 0,
+        "lastArchiveDay": null,
+        "lastPublicDay": null,
+        "archiveToday": 0,
+        "publicToday": 0
+      },
+      "audit": {
+        "checks": 0,
+        "omitted": 0,
+        "observedFeeds": [],
+        "completedAt": null
+      },
+      "sourceTasks": [
+        {
+          "sourceUrl": "https://www.tokenpost.com/news/investing/78680",
+          "action": "review-free-public-reference"
+        }
+      ],
+      "next": "use-existing-recurring-route"
+    },
+    {
+      "id": "institutional_buying",
+      "label": "기관 매수",
+      "mode": "recurring-reference",
+      "source": "기존 Z.1 분기 대안 / JPMorgan·GS 공개 추정 보도",
+      "scope": "기존 기관 매수도 우선, 13F/CFTC로 대체하지 않음",
+      "cadence": "비정기",
+      "reuseRoute": null,
+      "recurringRoute": "z1-margin",
+      "accountFeeds": [],
+      "auditFeeds": [],
+      "todayRecorded": null,
+      "previousRecorded": {
+        "checkedOn": "2026-12-29",
+        "completedAt": "2026-12-28T22:36:22.352Z",
+        "outcome": "not-due",
+        "observedOn": null,
+        "sourceUrl": "https://www.federalreserve.gov/releases/z1/default.htm"
+      },
+      "publicHistoryStatus": {
+        "uniqueReferences": 0,
+        "lastArchiveDay": null,
+        "lastPublicDay": null,
+        "archiveToday": 0,
+        "publicToday": 0
+      },
+      "audit": {
+        "checks": 0,
+        "omitted": 0,
+        "observedFeeds": [],
+        "completedAt": null
+      },
+      "sourceTasks": [
+        {
+          "sourceUrl": "https://www.moneycontrol.com/news/business/markets/jpmorgan-strategists-see-140-billion-stock-buying-into-year-end-14106200.html",
+          "action": "review-free-public-reference"
+        }
+      ],
+      "next": "use-existing-recurring-route"
+    },
+    {
+      "id": "btc_etf",
+      "label": "비트코인 ETF 자금흐름",
+      "mode": "account-preparation",
+      "source": "CoinBoss · 미국 현물 BTC ETF 순유입 (대안)",
+      "scope": "공표 완료 ETF 순유입만; 미게재 0은 보류",
+      "cadence": "확인 필요",
+      "reuseRoute": null,
+      "recurringRoute": null,
+      "accountFeeds": [
+        "btc"
+      ],
+      "auditFeeds": [
+        "btc"
+      ],
+      "todayRecorded": null,
+      "previousRecorded": {
+        "checkedOn": "2026-12-29",
+        "completedAt": "2026-12-28T22:36:22.352Z",
+        "outcome": "not-due",
+        "observedOn": null,
+        "sourceUrl": "https://farside.co.uk/BTC/"
+      },
+      "publicHistoryStatus": {
+        "uniqueReferences": 0,
+        "lastArchiveDay": null,
+        "lastPublicDay": null,
+        "archiveToday": 0,
+        "publicToday": 0
+      },
+      "audit": {
+        "checks": 0,
+        "omitted": 0,
+        "observedFeeds": [],
+        "completedAt": null
+      },
+      "sourceTasks": [],
+      "next": "use-existing-account-route"
+    },
+    {
+      "id": "sp500_forward_pe",
+      "label": "S&P 500 선행 P/E",
+      "mode": "account-reference",
+      "source": "Dollar Liquidity 공개판 / 연준 FSR 대안",
+      "scope": "동일 일간 선행 P/E는 공개 인용·링크, 별도 라이선스 원표 미편입",
+      "cadence": "확인 필요",
+      "reuseRoute": null,
+      "recurringRoute": null,
+      "accountFeeds": [
+        "fsr"
+      ],
+      "auditFeeds": [
+        "fsr"
+      ],
+      "todayRecorded": null,
+      "previousRecorded": {
+        "checkedOn": "2026-12-29",
+        "completedAt": "2026-12-28T22:36:22.352Z",
+        "outcome": "unchanged",
+        "observedOn": "2026-12-23",
+        "sourceUrl": "https://grantbishop.com/answers/is-the-sp-500-overvalued"
+      },
+      "publicHistoryStatus": {
+        "uniqueReferences": 1,
+        "lastArchiveDay": "2026-12-30",
+        "lastPublicDay": null,
+        "archiveToday": 1,
+        "publicToday": 0
+      },
+      "audit": {
+        "checks": 0,
+        "omitted": 0,
+        "observedFeeds": [],
+        "completedAt": null
+      },
+      "sourceTasks": [
+        {
+          "sourceUrl": "https://dollarliquidity.com/en/valuation/sp-500-forward-pe",
+          "action": "review-existing-before-new-check"
+        },
+        {
+          "sourceUrl": "https://www.federalreserve.gov/publications/2026-november-financial-stability-report-accessibility-tables.htm#xfig1-4",
+          "action": "reuse-collector-output-first"
+        }
+      ],
+      "next": "use-existing-account-route"
+    },
+    {
+      "id": "nasdaq100_forward_pe",
+      "label": "나스닥100 선행 P/E",
+      "mode": "recurring",
+      "source": "컨센서스 원천 확인",
+      "scope": "공식 대안 · Dollar Liquidity 독립 산출 나스닥100 향후 12개월 예상 실적 P/E (추정 산출값; 터미널 valuation 이력 아님, 트래커 값·판본 미대조) · 공식 발표 확인 후 기존 보관본과 대조하고 신규/정정판만 개인 저장",
+      "cadence": "일간",
+      "reuseRoute": null,
+      "recurringRoute": "dollarliquidity-ndx-pe",
+      "accountFeeds": [],
+      "auditFeeds": [],
+      "todayRecorded": null,
+      "previousRecorded": {
+        "checkedOn": "2026-12-29",
+        "completedAt": "2026-12-28T22:36:22.352Z",
+        "outcome": "failed",
+        "observedOn": null,
+        "sourceUrl": "https://dollarliquidity.com/en/license"
+      },
+      "publicHistoryStatus": {
+        "uniqueReferences": 1,
+        "lastArchiveDay": "2026-12-30",
+        "lastPublicDay": null,
+        "archiveToday": 1,
+        "publicToday": 0
+      },
+      "audit": {
+        "checks": 0,
+        "omitted": 0,
+        "observedFeeds": [],
+        "completedAt": null
+      },
+      "sourceTasks": [
+        {
+          "sourceUrl": "https://dollarliquidity.com/en/valuation/nasdaq-100-forward-pe",
+          "action": "review-existing-before-new-check"
+        }
+      ],
+      "next": "use-existing-recurring-route"
+    },
+    {
+      "id": "sox_forward_pe",
+      "label": "SOX 선행 P/E",
+      "mode": "public-reference",
+      "source": "Dollar Liquidity / History of Market 공개판",
+      "scope": "동일 SOX 장기 원표·제품용 이용 제한; 기존 인용만",
+      "cadence": "확인 필요",
+      "reuseRoute": null,
+      "recurringRoute": null,
+      "accountFeeds": [],
+      "auditFeeds": [],
+      "todayRecorded": null,
+      "previousRecorded": {
+        "checkedOn": "2026-12-29",
+        "completedAt": "2026-12-28T22:36:22.352Z",
+        "outcome": "rights-hold",
+        "observedOn": null,
+        "sourceUrl": "https://dollarliquidity.com/en/license"
+      },
+      "publicHistoryStatus": {
+        "uniqueReferences": 10,
+        "lastArchiveDay": "2026-12-30",
+        "lastPublicDay": "2026-12-30",
+        "archiveToday": 9,
+        "publicToday": 1
+      },
+      "audit": {
+        "checks": 0,
+        "omitted": 0,
+        "observedFeeds": [],
+        "completedAt": null
+      },
+      "sourceTasks": [
+        {
+          "sourceUrl": "https://dollarliquidity.com/en/valuation/semiconductor-forward-pe",
+          "action": "review-existing-before-new-check"
+        },
+        {
+          "sourceUrl": "https://historyofmarket.com/semi/semi-fwdpe/",
+          "action": "review-free-public-reference"
+        },
+        {
+          "sourceUrl": "https://www.getstockcheck.com/en/index/SOX.GI/",
+          "action": "reuse-today-public-evidence-first"
+        },
+        {
+          "sourceUrl": "https://corgiam.com/blog/chip-sell-off-lithography-ai-photonics",
+          "action": "review-existing-before-new-check"
+        },
+        {
+          "sourceUrl": "https://www.alger.com/Pages/OnTheMoney.aspx?pageLabel=AOM-When-the-Chips-Are-Down",
+          "action": "review-existing-before-new-check"
+        },
+        {
+          "sourceUrl": "https://www.marketwatch.com/story/chip-stocks-are-the-cheapest-theyve-been-in-nearly-seven-years-how-low-is-too-low-7edd732d",
+          "action": "review-existing-before-new-check"
+        }
+      ],
+      "next": "review-public-reference"
+    },
+    {
+      "id": "sp500_growth_margin",
+      "label": "S&P 500 성장률·이익률",
+      "mode": "account-reference",
+      "source": "FactSet CY 전망 / Filings Report 과거 실적",
+      "scope": "연간 전망과 분기 실적 분리",
+      "cadence": "분기",
+      "reuseRoute": null,
+      "recurringRoute": null,
+      "accountFeeds": [
+        "annual",
+        "spx"
+      ],
+      "auditFeeds": [
+        "annual",
+        "spx"
+      ],
+      "todayRecorded": null,
+      "previousRecorded": {
+        "checkedOn": "2026-12-29",
+        "completedAt": "2026-12-28T22:36:22.352Z",
+        "outcome": "definition-hold",
+        "observedOn": null,
+        "sourceUrl": "https://insight.factset.com/sp-500-cy-2027-earnings-preview-analysts-expect-earnings-growth-of-16.4"
+      },
+      "publicHistoryStatus": {
+        "uniqueReferences": 0,
+        "lastArchiveDay": null,
+        "lastPublicDay": null,
+        "archiveToday": 0,
+        "publicToday": 0
+      },
+      "audit": {
+        "checks": 0,
+        "omitted": 0,
+        "observedFeeds": [],
+        "completedAt": null
+      },
+      "sourceTasks": [],
+      "next": "use-existing-account-route"
+    },
+    {
+      "id": "nasdaq100_growth_margin",
+      "label": "나스닥100 성장률·이익률",
+      "mode": "account-reference",
+      "source": "Filings Report 과거 실적 / Nasdaq·Chart in Motion 공개 전망 참고",
+      "scope": "동일 CY2027 순이익률 전망 미확보; EPS·매출 성장으로 대체 금지",
+      "cadence": "분기",
+      "reuseRoute": null,
+      "recurringRoute": null,
+      "accountFeeds": [
+        "ndx"
+      ],
+      "auditFeeds": [
+        "ndx"
+      ],
+      "todayRecorded": null,
+      "previousRecorded": {
+        "checkedOn": "2026-12-29",
+        "completedAt": "2026-12-28T22:36:22.352Z",
+        "outcome": "definition-hold",
+        "observedOn": null,
+        "sourceUrl": "https://www.filings.report/indices/nasdaq-100"
+      },
+      "publicHistoryStatus": {
+        "uniqueReferences": 5,
+        "lastArchiveDay": "2026-12-30",
+        "lastPublicDay": "2026-12-30",
+        "archiveToday": 4,
+        "publicToday": 1
+      },
+      "audit": {
+        "checks": 0,
+        "omitted": 0,
+        "observedFeeds": [],
+        "completedAt": null
+      },
+      "sourceTasks": [
+        {
+          "sourceUrl": "https://chartrow.com/nasdaq-100/earnings",
+          "action": "review-free-public-reference"
+        },
+        {
+          "sourceUrl": "https://www.filings.report/indices/nasdaq-100",
+          "action": "review-free-public-reference"
+        },
+        {
+          "sourceUrl": "https://www.nasdaq.com/articles/global-indexes/biweekly-investment-insights/a-market-in-transition",
+          "action": "review-free-public-reference"
+        },
+        {
+          "sourceUrl": "https://chartinmotion.com/markets/nasdaq-100-pe/",
+          "action": "review-existing-before-new-check"
+        },
+        {
+          "sourceUrl": "https://longbridge.com/en/news/308283438",
+          "action": "review-existing-before-new-check"
+        },
+        {
+          "sourceUrl": "https://sterlingcapital.com/cdn/Weekly-Market-Recap-12-07-26.pdf#page=2",
+          "action": "review-existing-before-new-check"
+        },
+        {
+          "sourceUrl": "https://www.nasdaq.com/docs/global-indexes/biweekly-investment-insights/earnings-show-me-moment#page=1",
+          "action": "review-existing-before-new-check"
+        },
+        {
+          "sourceUrl": "https://www.markets.com/ae/analysis/nasdaq-100-forecast-2027",
+          "action": "reuse-today-public-evidence-first"
+        }
+      ],
+      "next": "use-existing-account-route"
+    },
+    {
+      "id": "cpi_headline",
+      "label": "CPI 전체",
+      "mode": "recurring",
+      "source": "BLS 개인 1회 보강판",
+      "scope": "공식 발표 확인 후 기존 보관본과 대조하고 신규/정정판만 개인 저장",
+      "cadence": "월간",
+      "reuseRoute": null,
+      "recurringRoute": "cpi",
+      "accountFeeds": [],
+      "auditFeeds": [],
+      "todayRecorded": null,
+      "previousRecorded": {
+        "checkedOn": "2026-12-29",
+        "completedAt": "2026-12-28T22:36:22.352Z",
+        "outcome": "not-due",
+        "observedOn": null,
+        "sourceUrl": "https://www.bls.gov/schedule/news_release/cpi.htm"
+      },
+      "publicHistoryStatus": {
+        "uniqueReferences": 0,
+        "lastArchiveDay": null,
+        "lastPublicDay": null,
+        "archiveToday": 0,
+        "publicToday": 0
+      },
+      "audit": {
+        "checks": 0,
+        "omitted": 0,
+        "observedFeeds": [],
+        "completedAt": null
+      },
+      "sourceTasks": [],
+      "next": "use-existing-recurring-route"
+    },
+    {
+      "id": "cpi_core",
+      "label": "근원 CPI",
+      "mode": "recurring",
+      "source": "BLS 개인 1회 보강판",
+      "scope": "공식 발표 확인 후 기존 보관본과 대조하고 신규/정정판만 개인 저장",
+      "cadence": "월간",
+      "reuseRoute": null,
+      "recurringRoute": "cpi",
+      "accountFeeds": [],
+      "auditFeeds": [],
+      "todayRecorded": null,
+      "previousRecorded": {
+        "checkedOn": "2026-12-29",
+        "completedAt": "2026-12-28T22:36:22.352Z",
+        "outcome": "not-due",
+        "observedOn": null,
+        "sourceUrl": "https://www.bls.gov/schedule/news_release/cpi.htm"
+      },
+      "publicHistoryStatus": {
+        "uniqueReferences": 0,
+        "lastArchiveDay": null,
+        "lastPublicDay": null,
+        "archiveToday": 0,
+        "publicToday": 0
+      },
+      "audit": {
+        "checks": 0,
+        "omitted": 0,
+        "observedFeeds": [],
+        "completedAt": null
+      },
+      "sourceTasks": [],
+      "next": "use-existing-recurring-route"
+    },
+    {
+      "id": "ppi_headline",
+      "label": "PPI 최종수요 전체",
+      "mode": "recurring",
+      "source": "BLS 개인 1회 보강판",
+      "scope": "공식 발표 확인 후 기존 보관본과 대조하고 신규/정정판만 개인 저장",
+      "cadence": "월간",
+      "reuseRoute": null,
+      "recurringRoute": "ppi",
+      "accountFeeds": [],
+      "auditFeeds": [],
+      "todayRecorded": null,
+      "previousRecorded": {
+        "checkedOn": "2026-12-29",
+        "completedAt": "2026-12-28T22:36:22.352Z",
+        "outcome": "not-due",
+        "observedOn": null,
+        "sourceUrl": "https://www.bls.gov/schedule/news_release/ppi.htm"
+      },
+      "publicHistoryStatus": {
+        "uniqueReferences": 0,
+        "lastArchiveDay": null,
+        "lastPublicDay": null,
+        "archiveToday": 0,
+        "publicToday": 0
+      },
+      "audit": {
+        "checks": 0,
+        "omitted": 0,
+        "observedFeeds": [],
+        "completedAt": null
+      },
+      "sourceTasks": [],
+      "next": "use-existing-recurring-route"
+    },
+    {
+      "id": "ppi_core",
+      "label": "근원 PPI (공식 대안)",
+      "mode": "recurring",
+      "source": "BLS FD49104 식품·에너지 제외",
+      "scope": "공식 대안 · BLS FD49104 식품·에너지 제외 (트래커 정의 일치 미확인) · 공식 발표 확인 후 기존 보관본과 대조하고 신규/정정판만 개인 저장",
+      "cadence": "월간",
+      "reuseRoute": null,
+      "recurringRoute": "ppi",
+      "accountFeeds": [],
+      "auditFeeds": [],
+      "todayRecorded": null,
+      "previousRecorded": {
+        "checkedOn": "2026-12-29",
+        "completedAt": "2026-12-28T22:36:22.352Z",
+        "outcome": "not-due",
+        "observedOn": null,
+        "sourceUrl": "https://www.bls.gov/schedule/news_release/ppi.htm"
+      },
+      "publicHistoryStatus": {
+        "uniqueReferences": 0,
+        "lastArchiveDay": null,
+        "lastPublicDay": null,
+        "archiveToday": 0,
+        "publicToday": 0
+      },
+      "audit": {
+        "checks": 0,
+        "omitted": 0,
+        "observedFeeds": [],
+        "completedAt": null
+      },
+      "sourceTasks": [],
+      "next": "use-existing-recurring-route"
+    },
+    {
+      "id": "pce_headline",
+      "label": "PCE 물가지수 전체",
+      "mode": "recurring",
+      "source": "BEA 개인 정기 보관판",
+      "scope": "공식 발표 확인 후 기존 보관본과 대조하고 신규/정정판만 개인 저장",
+      "cadence": "월간",
+      "reuseRoute": null,
+      "recurringRoute": "pce",
+      "accountFeeds": [],
+      "auditFeeds": [],
+      "todayRecorded": null,
+      "previousRecorded": {
+        "checkedOn": "2026-12-29",
+        "completedAt": "2026-12-28T22:36:22.352Z",
+        "outcome": "not-due",
+        "observedOn": null,
+        "sourceUrl": "https://www.bea.gov/news/schedule"
+      },
+      "publicHistoryStatus": {
+        "uniqueReferences": 0,
+        "lastArchiveDay": null,
+        "lastPublicDay": null,
+        "archiveToday": 0,
+        "publicToday": 0
+      },
+      "audit": {
+        "checks": 0,
+        "omitted": 0,
+        "observedFeeds": [],
+        "completedAt": null
+      },
+      "sourceTasks": [],
+      "next": "use-existing-recurring-route"
+    },
+    {
+      "id": "pce_core",
+      "label": "근원 PCE",
+      "mode": "recurring",
+      "source": "BEA 개인 정기 보관판",
+      "scope": "공식 발표 확인 후 기존 보관본과 대조하고 신규/정정판만 개인 저장",
+      "cadence": "월간",
+      "reuseRoute": null,
+      "recurringRoute": "pce",
+      "accountFeeds": [],
+      "auditFeeds": [],
+      "todayRecorded": null,
+      "previousRecorded": {
+        "checkedOn": "2026-12-29",
+        "completedAt": "2026-12-28T22:36:22.352Z",
+        "outcome": "not-due",
+        "observedOn": null,
+        "sourceUrl": "https://www.bea.gov/news/schedule"
+      },
+      "publicHistoryStatus": {
+        "uniqueReferences": 0,
+        "lastArchiveDay": null,
+        "lastPublicDay": null,
+        "archiveToday": 0,
+        "publicToday": 0
+      },
+      "audit": {
+        "checks": 0,
+        "omitted": 0,
+        "observedFeeds": [],
+        "completedAt": null
+      },
+      "sourceTasks": [],
+      "next": "use-existing-recurring-route"
+    },
+    {
+      "id": "dram_price",
+      "label": "DRAM 가격",
+      "mode": "mixed",
+      "source": "TrendForce DRAM 현물/계약 / 기존 BOK PPI 대안",
+      "scope": "현물 호가/계약 전망/PPI 별도",
+      "cadence": "확인 필요",
+      "reuseRoute": null,
+      "recurringRoute": "bok-memory-ppi",
+      "accountFeeds": [
+        "memory-spot",
+        "contracts"
+      ],
+      "auditFeeds": [
+        "memory-spot",
+        "contracts"
+      ],
+      "todayRecorded": null,
+      "previousRecorded": {
+        "checkedOn": "2026-12-29",
+        "completedAt": "2026-12-28T22:36:22.352Z",
+        "outcome": "not-due",
+        "observedOn": null,
+        "sourceUrl": "https://www.bok.or.kr/eng/stats/statsPublictSchdul/listCldr.do?date=2026-12&menuNo=400359"
+      },
+      "publicHistoryStatus": {
+        "uniqueReferences": 10,
+        "lastArchiveDay": "2026-12-30",
+        "lastPublicDay": null,
+        "archiveToday": 10,
+        "publicToday": 0
+      },
+      "audit": {
+        "checks": 0,
+        "omitted": 0,
+        "observedFeeds": [],
+        "completedAt": null
+      },
+      "sourceTasks": [
+        {
+          "sourceUrl": "https://www.dramexchange.com/",
+          "action": "reuse-collector-output-first"
+        },
+        {
+          "sourceUrl": "https://ng.investing.com/news/stock-market-news/citi-expects-memory-market-conditions-to-soften-in-1h27-93CH-2865685",
+          "action": "review-existing-before-new-check"
+        },
+        {
+          "sourceUrl": "https://www.trendforce.com/presscenter/news/20260105-12860.html",
+          "action": "review-existing-before-new-check"
+        },
+        {
+          "sourceUrl": "https://www.trendforce.com/presscenter/news/20260202-12911.html",
+          "action": "review-existing-before-new-check"
+        },
+        {
+          "sourceUrl": "https://www.trendforce.com/presscenter/news/20260601-13070.html",
+          "action": "review-existing-before-new-check"
+        },
+        {
+          "sourceUrl": "https://www.trendforce.com/presscenter/news/20260703-13134.html",
+          "action": "review-existing-before-new-check"
+        },
+        {
+          "sourceUrl": "https://www.trendforce.com/presscenter/news/20260825-13198.html",
+          "action": "review-existing-before-new-check"
+        },
+        {
+          "sourceUrl": "https://www.trendforce.com/presscenter/news/20260930-13258.html",
+          "action": "review-existing-before-new-check"
+        }
+      ],
+      "next": "use-existing-recurring-route"
+    },
+    {
+      "id": "nand_price",
+      "label": "NAND 가격",
+      "mode": "mixed",
+      "source": "TrendForce NAND 현물/eSSD 계약 / 기존 BOK PPI 대안",
+      "scope": "칩·wafer·계약 전망/PPI 별도",
+      "cadence": "확인 필요",
+      "reuseRoute": null,
+      "recurringRoute": "bok-memory-ppi",
+      "accountFeeds": [
+        "memory-spot",
+        "contracts"
+      ],
+      "auditFeeds": [
+        "memory-spot",
+        "contracts"
+      ],
+      "todayRecorded": null,
+      "previousRecorded": {
+        "checkedOn": "2026-12-29",
+        "completedAt": "2026-12-28T22:36:22.352Z",
+        "outcome": "not-due",
+        "observedOn": null,
+        "sourceUrl": "https://www.bok.or.kr/eng/stats/statsPublictSchdul/listCldr.do?date=2026-12&menuNo=400359"
+      },
+      "publicHistoryStatus": {
+        "uniqueReferences": 5,
+        "lastArchiveDay": "2026-12-30",
+        "lastPublicDay": null,
+        "archiveToday": 5,
+        "publicToday": 0
+      },
+      "audit": {
+        "checks": 0,
+        "omitted": 0,
+        "observedFeeds": [],
+        "completedAt": null
+      },
+      "sourceTasks": [
+        {
+          "sourceUrl": "https://www.dramexchange.com/",
+          "action": "reuse-collector-output-first"
+        },
+        {
+          "sourceUrl": "https://ng.investing.com/news/stock-market-news/citi-expects-memory-market-conditions-to-soften-in-1h27-93CH-2865685",
+          "action": "review-existing-before-new-check"
+        },
+        {
+          "sourceUrl": "https://www.trendforce.com/presscenter/news/20260105-12860.html",
+          "action": "review-existing-before-new-check"
+        },
+        {
+          "sourceUrl": "https://www.trendforce.com/presscenter/news/20260202-12911.html",
+          "action": "review-existing-before-new-check"
+        },
+        {
+          "sourceUrl": "https://www.trendforce.com/presscenter/news/20260331-12995.html",
+          "action": "review-existing-before-new-check"
+        }
+      ],
+      "next": "use-existing-recurring-route"
+    },
+    {
+      "id": "hbm_price",
+      "label": "HBM 가격",
+      "mode": "account-reference",
+      "source": "VLSI Korea / TrendForce 공개판",
+      "scope": "세대/용량/LTA/혼합 ASP 및 추정 분리; 실제 동일 계약가격 미확보",
+      "cadence": "비정기",
+      "reuseRoute": null,
+      "recurringRoute": null,
+      "accountFeeds": [
+        "hbm"
+      ],
+      "auditFeeds": [
+        "hbm",
+        "lta"
+      ],
+      "todayRecorded": null,
+      "previousRecorded": {
+        "checkedOn": "2026-12-29",
+        "completedAt": "2026-12-28T22:36:22.352Z",
+        "outcome": "definition-hold",
+        "observedOn": null,
+        "sourceUrl": "https://memoryindex.io/chart/hbm3e-36"
+      },
+      "publicHistoryStatus": {
+        "uniqueReferences": 10,
+        "lastArchiveDay": "2026-12-30",
+        "lastPublicDay": "2026-12-30",
+        "archiveToday": 9,
+        "publicToday": 1
+      },
+      "audit": {
+        "checks": 0,
+        "omitted": 0,
+        "observedFeeds": [],
+        "completedAt": null
+      },
+      "sourceTasks": [
+        {
+          "sourceUrl": "https://market.vlsi.kr/markets/memory/hbm/",
+          "action": "review-existing-before-new-check"
+        },
+        {
+          "sourceUrl": "https://www.trendforce.com/presscenter/news/Semiconductors",
+          "action": "review-free-public-reference"
+        },
+        {
+          "sourceUrl": "https://siliconanalysts.com/data/hbm-pricing",
+          "action": "review-free-public-reference"
+        },
+        {
+          "sourceUrl": "https://en.sedaily.com/business/2026/12/02/memory-inventories-fall-below-10-days-samsung-hbm-prices",
+          "action": "review-free-public-reference"
+        },
+        {
+          "sourceUrl": "https://www.vlsi.kr/en/samsung-hbm-asp-150-forecast-en/",
+          "action": "review-free-public-reference"
+        },
+        {
+          "sourceUrl": "https://memoryindex.io/methodology",
+          "action": "review-free-public-reference"
+        },
+        {
+          "sourceUrl": "https://market.vlsi.kr/reports/hbm-intelligence-memo-2026-12/",
+          "action": "reuse-today-public-evidence-first"
+        },
+        {
+          "sourceUrl": "https://en.sedaily.com/market/2026/07/12/hbm4-prices-to-double-next-year-as-samsung-sk-hynix-keep",
+          "action": "review-existing-before-new-check"
+        },
+        {
+          "sourceUrl": "https://news.nate.com/view/20260831n28333",
+          "action": "review-existing-before-new-check"
+        },
+        {
+          "sourceUrl": "https://view.asiae.co.kr/article/2025122909401938862",
+          "action": "review-existing-before-new-check"
+        },
+        {
+          "sourceUrl": "https://semixclub.com/prices/hbm3e-khbbc4b03c-mc1k-samsung",
+          "action": "review-existing-before-new-check"
+        },
+        {
+          "sourceUrl": "https://semixclub.com/report/2026-12-26",
+          "action": "review-existing-before-new-check"
+        },
+        {
+          "sourceUrl": "https://semixclub.com/report/2026-12-28",
+          "action": "review-existing-before-new-check"
+        },
+        {
+          "sourceUrl": "https://memoryindex.io/hbm-price",
+          "action": "review-existing-before-new-check"
+        }
+      ],
+      "next": "use-existing-account-route"
+    },
+    {
+      "id": "gpu_price",
+      "label": "GPU 가격",
+      "mode": "account-reference",
+      "source": "GPU Poet 공개 월별 H100 PCIe 가격 / 기존 공개 보도",
+      "scope": "매물·표본 추정/체결·계약가 구분",
+      "cadence": "비정기",
+      "reuseRoute": null,
+      "recurringRoute": null,
+      "accountFeeds": [
+        "gpu"
+      ],
+      "auditFeeds": [
+        "gpu"
+      ],
+      "todayRecorded": null,
+      "previousRecorded": {
+        "checkedOn": "2026-12-29",
+        "completedAt": "2026-12-28T22:36:22.352Z",
+        "outcome": "unchanged",
+        "observedOn": "2026-12-25",
+        "sourceUrl": "https://aliteq.com/h100-price"
+      },
+      "publicHistoryStatus": {
+        "uniqueReferences": 0,
+        "lastArchiveDay": null,
+        "lastPublicDay": null,
+        "archiveToday": 0,
+        "publicToday": 0
+      },
+      "audit": {
+        "checks": 0,
+        "omitted": 0,
+        "observedFeeds": [],
+        "completedAt": null
+      },
+      "sourceTasks": [],
+      "next": "use-existing-account-route"
+    }
+  ],
+  "collectionExecuted": false,
+  "stored": false,
+  "formalOutcome": null
+}

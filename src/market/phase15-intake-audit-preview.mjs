@@ -1,3 +1,4 @@
+import {prepareDailyRouteCoverage,dailyRouteCoverageSummary} from './phase15-daily-route-coverage.mjs';
 import {parseIntakeRunHistory,compareIntakeRunHistory,intakeRunComparisonSummary} from './phase15-intake-run-index.mjs';
 import {preparePublicSourceQueue,attachSourceQueueAudit,sourceQueueSummary} from './phase15-public-source-queue.mjs';
 import {parsePublicResearchHistory,mergePublicResearchHistory,publicResearchHistorySummary,comparePublicResearchDays,publicResearchDayComparisonSummary} from './phase15-public-research-history.mjs';
@@ -68,7 +69,7 @@ function standaloneResearchContext({knownAt,publicHistory=null,publicResearch=nu
  return {sourceQueue:day>='2026-12-30'?preparePublicSourceQueue({knownAt,publicHistory,publicResearch}):null,
   dayComparison:publicHistory?comparePublicResearchDays(publicHistory,day):null};
 }
-export function parseIntakeAuditPreview(raw,now=Date.now()){
+function parsePreview(raw,now=Date.now()){
  if(raw?.format==='P15_INTAKE_RUN_HISTORY_1'){
   const history=parseIntakeRunHistory(raw,now),current=history.runs.at(-1);check(current);
   return {completedAt:current.completedAt,items:new Map(plan.map(r=>[r.id,[]])),sectionChecks:new Map(),researchOnly:true,
@@ -127,6 +128,17 @@ export function parseIntakeAuditPreview(raw,now=Date.now()){
  const sourceQueue=prepared.checkedOn>='2026-12-30'?attachSourceQueueAudit(preparePublicSourceQueue({knownAt:prepared.completedAt,publicHistory:history,publicResearch:raw.publicResearch??null}),parsed):null;
  return {...parsed,research,researchHistory:history,sourceQueue,dayComparison:history?comparePublicResearchDays(history,prepared.checkedOn):null,reviewDraft:{checkedOn:prepared.checkedOn,reviewedAt:prepared.completedAt,suppliedDecisions:confirmed.length,followups,decisions,priorRecorded}};
 }
+// Attach a computed overlay; legacy files keep their exact original format.
+export function parseIntakeAuditPreview(raw,now=Date.now()){
+ const p=parsePreview(raw,now),preparedAt=p.reviewDraft?.reviewedAt??p.completedAt;
+ if(kst(preparedAt)<'2026-12-30'||p.intakeRunHistory)return p;
+ const history=p.researchHistory??null;
+ const notes=[...(p.research?.values()??[])].flat();
+ const publicResearch=!history&&notes.length?{format:'P15_PUBLIC_REVIEW_NOTES_1',completedAt:preparedAt,checkedOn:kst(preparedAt),stored:false,formalOutcome:null,items:notes}:null;
+ const routeCoverage=prepareDailyRouteCoverage({preparedAt,publicHistory:history,publicResearch,parsedAudit:p.researchOnly?null:p});
+ return {...p,routeCoverage};
+}
+export function dailyRouteSummary(reader,id){return dailyRouteCoverageSummary(reader.view().data?.routeCoverage,id);}
 const followupLabels={'review-existing-audit':'기존 수집 진단 검토','review-existing-route':'기존 수집 경로 검토','review-public-source':'공개 출처 확인','review-public-reference':'별도 공개자료 비교 검토','review-prior-public-reference':'누적 공개자료 대조 후 새 공개 자료 필요 여부 확인'};
 export function dailyDraftSummary(reader,id){
  const data=reader.view().data,prep=data?.precheck?.items.get(id);

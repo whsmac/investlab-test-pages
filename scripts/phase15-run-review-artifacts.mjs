@@ -7,6 +7,7 @@ import {parsePublicResearchHistory,mergePublicResearchHistory} from '../src/mark
 import {join} from 'node:path';
 import {createHash} from 'node:crypto';
 import {prepareRunSourceQueue} from './phase15-run-source-queue.mjs';
+import {parseIntakeAuditPreview} from '../src/market/phase15-intake-audit-preview.mjs';
 import {prepareDailyPrecheck} from '../src/market/phase15-daily-precheck.mjs';
 import {preparePublicReferenceComparison} from './prepare-phase15-public-reference-comparison.mjs';
 import {appendIntakeRunHistory,compareIntakeRunHistory} from './phase15-intake-run-history.mjs';
@@ -103,5 +104,7 @@ export async function writeRunReviewArtifacts(dir,{audit,completedAt,publicHisto
  // A failed optional queue must not discard or prevent the other handoffs.
  try{if(draft.draft.checkedOn>='2026-12-30')await emit('tracker-public-source-queue.json',prepareRunSourceQueue({trackerAudit:draft.trackerAudit,publicHistory:draft.publicHistory??null}));}
  catch{failures.push({name:'tracker-public-source-queue.json',reason:'prepare-failed'});}
+ try{if(draft.draft.checkedOn>='2026-12-30')await emit('tracker-daily-route-coverage.json',parseIntakeAuditPreview(draft,Date.parse(completedAt)).routeCoverage);}
+ catch{failures.push({name:'tracker-daily-route-coverage.json',reason:'prepare-failed'});}
  return {status:failures.length?'artifact-error':'prepared',files,failures,items:draft.draft.items.length,confirmed:0,stored:false,formalOutcome:null};
 }

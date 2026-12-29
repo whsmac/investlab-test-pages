@@ -1,5 +1,5 @@
 import {trackerSourceGapLabel} from '../market/phase15-tracker-source-gap-register.mjs';
-import {createIntakeAuditPreview,intakeAuditSummary,dailyDraftSummary} from '../market/phase15-intake-audit-preview.mjs';
+import {createIntakeAuditPreview,intakeAuditSummary,dailyDraftSummary,dailyRouteSummary} from '../market/phase15-intake-audit-preview.mjs';
 import {intakeRouteLabel} from '../market/phase15-intake-route-plan.mjs';
 import {publicReviewSummary} from '../market/phase15-public-review-summary.mjs';
 import {renderTrackerSourceRoute} from './phase15-tracker-source-route-ui.mjs';
@@ -447,6 +447,7 @@ function drawUpdateList(){
   const gap=trackerSourceGapLabel(row.id);if(gap)li.append(el('div','muted',gap));
   const diagSummary=intakeAuditSummary(intakeAuditReader,row.id);if(diagSummary)li.append(el('div','muted',diagSummary));
   const draftSummary=dailyDraftSummary(intakeAuditReader,row.id);if(draftSummary)li.append(el('div','muted',draftSummary));
+  const routeSummary=dailyRouteSummary(intakeAuditReader,row.id);if(routeSummary)li.append(el('div','muted',routeSummary));
   li.append(el('div','muted','원천 발표 기준일 '+(row.sourcePublishedOn||'미확인')));
   if(row.savedAt)li.append(el('div','muted','본인 원장 저장시각 '+row.savedAt+' · 가격 수집시각 아님'));
   if(row.category==='section')li.append(el('div','muted',row.collectionCheckedOn?'원천 점검 '+row.collectionCheckedOn:'별도 일일 점검 근거 미확인'));

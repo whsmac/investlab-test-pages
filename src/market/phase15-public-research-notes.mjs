@@ -27,8 +27,8 @@ const links={
  nasdaq100_growth_margin:['https://www.nasdaq.com/docs/global-indexes/biweekly-investment-insights/a-market-in-transition','https://www.markets.com/ae/analysis/nasdaq-100-forecast-2027',...ndxReferences.map(r=>r.url)],
  cdx_ig:['https://resources.nbinvestments.ca/cio-office/asset-allocation-strategy-december-2026','https://www.ice.com/cds-settlement-prices/icc/index-instruments'],
  cdx_hy:['https://resources.nbinvestments.ca/cio-office/asset-allocation-strategy-december-2026','https://www.ice.com/cds-settlement-prices/icc/index-instruments'],
- sox_forward_pe:Object.values(SOX_PE_REPORT_SOURCES).map(r=>r.url),
- hbm_price:['https://memoryindex.io/hbm-price',HBM_SKU_PAGE,...HBM_RANGE_SOURCES.map(r=>r.url),...HBM_VENDOR_COORDS.map(r=>r.source)],
+ sox_forward_pe:[...Object.values(SOX_PE_REPORT_SOURCES).map(r=>r.url),'https://www.getstockcheck.com/en/index/SOX.GI/'],
+ hbm_price:['https://memoryindex.io/hbm-price',HBM_SKU_PAGE,'https://market.vlsi.kr/reports/hbm-intelligence-memo-2026-12/',...HBM_RANGE_SOURCES.map(r=>r.url),...HBM_VENDOR_COORDS.map(r=>r.source)],
  dram_price:[CITI_MEMORY_BASIS.source],
  nand_price:[CITI_MEMORY_BASIS.source],
  inventory:['https://en.infomaxai.com/news/articleView.html?idxno=153590',...inventoryReferences.map(r=>r.url),pcCorroboration.url,leadTimeSource]
