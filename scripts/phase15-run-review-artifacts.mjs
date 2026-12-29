@@ -54,7 +54,7 @@ export async function writeRunReviewArtifacts(dir,{audit,completedAt,publicHisto
  await emit('tracker-daily-review-draft.json',draft);
  if(draft.publicHistory)await emit('tracker-public-research-history.json',draft.publicHistory,{compact:true});
  // A failed optional queue must not discard or prevent the other handoffs.
- try{await emit('tracker-public-source-queue.json',prepareRunSourceQueue({trackerAudit:draft.trackerAudit,publicHistory:draft.publicHistory??null}));}
+ try{if(draft.draft.checkedOn>='2026-12-30')await emit('tracker-public-source-queue.json',prepareRunSourceQueue({trackerAudit:draft.trackerAudit,publicHistory:draft.publicHistory??null}));}
  catch{failures.push({name:'tracker-public-source-queue.json',reason:'prepare-failed'});}
  return {status:failures.length?'artifact-error':'prepared',files,failures,items:draft.draft.items.length,confirmed:0,stored:false,formalOutcome:null};
 }

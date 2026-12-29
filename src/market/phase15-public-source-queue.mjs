@@ -34,3 +34,41 @@ export function preparePublicSourceQueue({knownAt,publicHistory=null,publicResea
   targetsWithLinks:new Set(tasks.flatMap(t=>t.targets.map(x=>x.id))).size,uniqueSourceTasks:tasks.length,tasks,
   vix:register.items.find(x=>x.id==='vix').approvedReference,collectionExecuted:false,stored:false,formalOutcome:null};
 }
+
+// Only called with a source queue and the already validated audit preview.
+export function attachSourceQueueAudit(base,parsed){
+ const stable=x=>JSON.stringify(x);
+ const tasks=base.tasks.map(task=>{
+  const targets=task.targets.map(target=>{
+   const rows=parsed.items.get(target.id)??parsed.sectionChecks.get(target.id)??[];
+   const matching=rows.filter(r=>r.sourceUrl===task.sourceUrl).map(r=>({feed:r.feed,status:r.status,reason:r.reason,httpStatus:r.httpStatus,retrievedAt:r.retrievedAt,observation:r.observation,reportDay:r.reportDay,kind:r.kind,role:r.role}));
+   const unique=[...new Map(matching.map(r=>[stable(r),r])).values()];
+   return {...target,collectorChecks:unique,collectorChecksOmitted:parsed.itemOmitted.get(target.id)??parsed.sectionOmitted.get(target.id)??0};
+  });
+  const matches=targets.flatMap(t=>t.collectorChecks);
+  const statuses=new Set(matches.map(c=>c.httpStatus));
+  // 402 is an observed payment requirement; 401/403 are access failures,
+  // not a paywall or a universal claim of unavailability.
+  const action=task.action==='skip-paid-detail'||statuses.has(402)?'skip-paid-detail':
+   statuses.has(401)||statuses.has(403)?'review-access-failure-no-bypass':
+   statuses.has(429)?'review-rate-limit-existing-attempt':
+   matches.length?'review-existing-collector-evidence-first':task.action;
+  return {...task,targets,action};
+ });
+ return {...base,format:'P15_RUN_PUBLIC_SOURCE_QUEUE_1',auditCompletedAt:parsed.completedAt,tasks};
+}
+
+// Compact status for the existing per-indicator update list, not a result.
+const actionLabels={
+ 'skip-paid-detail':'유료 상세 제외','review-access-failure-no-bypass':'접근 실패 검토','review-rate-limit-existing-attempt':'요청 제한 검토',
+ 'review-existing-collector-evidence-first':'수집 진단 우선 대조','reuse-today-public-evidence-first':'당일 공개 근거 우선',
+ 'reuse-collector-output-first':'기존 수집 경로 우선','review-existing-before-new-check':'기존 자료 우선 대조','review-free-public-reference':'공개 참고 확인'
+};
+export function sourceQueueSummary(queue,id){
+ const count=new Map();
+ for(const task of queue?.tasks??[])if(task.targets.some(t=>t.id===id)){
+  const label=actionLabels[task.action];if(label)count.set(label,(count.get(label)??0)+1);
+ }
+ if(!count.size)return null;
+ return '출처 작업표 · '+[...count].map(([label,n])=>label+' '+n+'개').join(' · ')+' · 신규 수집/정식 판정 아님';
+}
