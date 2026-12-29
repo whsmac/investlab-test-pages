@@ -41,6 +41,6 @@ export async function reviewFinra({now=new Date(),load,reuse=[]}={}){
   const historical=rows.filter(([m])=>m<=latest&&!known.has(m));
   const gap=additions.length>0&&ordinal(additions.at(-1)[0])-ordinal(latest)!==1;
   const status=gap?'gap-review':revisions.length?'revision-review':additions.length?'candidate-review':rows[0][0]<latest?'source-behind':'no-new-month';
-  return {audit:{...base,status,latest:rows[0][0],candidates:gap?0:additions.length,revisions:revisions.length,olderUnstored:historical.length},pending:additions.length||revisions.length?{format:'P15_FINRA_REVIEW_1',source:FINRA_URL,kind:'보고',unit:'USD 백만',retrievedAt:r.retrievedAt,publication:null,additions:gap?[]:additions,revisions:revisions.map(([m,v])=>({month:m,previous:known.get(m),reported:v})),gap,stored:false}:null};
+  return {audit:{...base,status,retrievedAt:r.retrievedAt,latest:rows[0][0],candidates:gap?0:additions.length,revisions:revisions.length,olderUnstored:historical.length},pending:additions.length||revisions.length?{format:'P15_FINRA_REVIEW_1',source:FINRA_URL,kind:'보고',unit:'USD 백만',retrievedAt:r.retrievedAt,publication:null,additions:gap?[]:additions,revisions:revisions.map(([m,v])=>({month:m,previous:known.get(m),reported:v})),gap,stored:false}:null};
  }catch(e){return {audit:{...base,status:'retry',reason:'finra-source-or-definition',...httpIssueFields(e)},pending:null};}
 }

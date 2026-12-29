@@ -60,7 +60,7 @@ export async function dailyFngHandoff({now=new Date(),reuse=[],cached,authorize,
  const feed='crypto-fng';
  if(reuse.includes(feed))return {audit:{feed,status:'existing-recurring-route-reuse',stored:false},pending:null};
  const r=await prepareSharedFngIntake(undefined,{now,knownThrough,cached,authorize});
- const audit={feed,status:r.status,stored:false,...(r.asOf?{asOf:r.asOf}:{}),...(r.sharedReuse?{sharedReuse:true}:{}),...(r.missingDays?{missingDays:r.missingDays}:{})};
+ const audit={feed,status:r.status,stored:false,...(r.asOf?{asOf:r.asOf}:{}),...(r.sharedReuse&&r.retrievedAt?{source:r.source,retrievedAt:r.retrievedAt}:{}),...(r.sharedReuse?{sharedReuse:true}:{}),...(r.missingDays?{missingDays:r.missingDays}:{})};
  if(r.status==='same-date-conflict'){
   audit.observations=r.observations;
   const observations=r.observations??[];

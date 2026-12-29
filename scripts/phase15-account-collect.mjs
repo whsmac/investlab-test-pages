@@ -1,3 +1,4 @@
+import {projectIntakeAudit} from './phase15-intake-audit.mjs';
 import {intakeRoutePlan} from '../src/market/phase15-intake-route-plan.mjs';
 import {dailyFngHandoff} from './prepare-phase15-fng-intake.mjs';
 import {reviewMemorySpot} from './phase15-memory-spot-review.mjs';
@@ -11,6 +12,7 @@ import {scheduledSourceGate,guardedLoader,scheduledIntakeMode,publicHttpFailure,
 import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
 import {mkdtemp,writeFile,readFile} from 'node:fs/promises';
+import {readFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
@@ -375,7 +377,7 @@ export async function collect({now=new Date(),load=download,loadStatus=load===do
  }
  for(const {feed,rows,pending,meta} of entries.values()){
   const through=collectionBoundary(feed),latest=rows.at(-1).date;
-  const report={feed,latest,pending,status:'checked',candidates:0,conflicts:0,existing:0};
+  const report={feed,latest,pending,status:'checked',sourceUrl:meta.url,retrievedAt:meta.retrievedAt,candidates:0,conflicts:0,existing:0};
   audit.push(report);
   // Peer dates identify a gap for review, never a source of replacement values.
   const here=new Set(rows.map(r=>r.date)),id=feed==='vixfred'?'vix':DAILY[feed].id;
@@ -748,6 +750,7 @@ export function seenEnvelope(payload){
  return [...keys];
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
+ if(process.argv[2]==='--audit-plan'){const input=JSON.parse(readFileSync(0,'utf8'));console.log(JSON.stringify(projectIntakeAudit(input.audit,{completedAt:input.completedAt}),null,2));process.exit(0);}
  if(process.argv[2]==='--route-plan'){console.log(JSON.stringify({format:'P15_INTAKE_ROUTE_PLAN_1',executed:false,stored:false,items:intakeRoutePlan()},null,2));process.exit(0);}
  if(['--seen-query','--seen-envelope-query'].includes(process.argv[2])){
   console.log(seenQuery(process.argv[2]==='--seen-envelope-query'));
@@ -823,7 +826,9 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const {receipts:yahoo,review}=pendingYahoo(documents,seen);
  if(review.length)audit.push({feed:'yvix',status:'revision-review',dates:review});
  if(yahoo.length)await writeFile(join(dir,'yvix-pending.json'),JSON.stringify(yahoo),{mode:0o600});
- console.log(JSON.stringify({end,audit,shared:shared.report(),sourceGate:{runDay:sourceGate.runDay,requests:sourceGate.report(),httpIssues:loadGuarded.issues()},checkpoint:{ownerCount:1,keyCount:seen.length},candidates:documents.length,creditPending:handoff.plans.length,dailyBatches:plan.batches.map(b=>b.index),dir,stored:false}));
+ const completedAt=new Date().toISOString();
+ const trackerAudit=projectIntakeAudit(audit,{completedAt});
+ console.log(JSON.stringify({end,completedAt,audit,trackerAudit,shared:shared.report(),sourceGate:{runDay:sourceGate.runDay,requests:sourceGate.report(),httpIssues:loadGuarded.issues()},checkpoint:{ownerCount:1,keyCount:seen.length},candidates:documents.length,creditPending:handoff.plans.length,dailyBatches:plan.batches.map(b=>b.index),dir,stored:false}));
 }
 
 // Discovery only. The 2026-12-18 article is already linked. Do not request it again.

@@ -1,3 +1,4 @@
+import {createIntakeAuditPreview,intakeAuditSummary} from '../market/phase15-intake-audit-preview.mjs';
 import {intakeRouteLabel} from '../market/phase15-intake-route-plan.mjs';
 import {publicReviewSummary} from '../market/phase15-public-review-summary.mjs';
 import {renderTrackerSourceRoute} from './phase15-tracker-source-route-ui.mjs';
@@ -180,6 +181,7 @@ function localHistoryCardSummary(id){
 }
 const fngPublicReader=createFngPublicReader();
 const stagedReviewReader=createReviewPreview({onChange:()=>render()});
+const intakeAuditReader=createIntakeAuditPreview({onChange:()=>drawUpdateList()});
 function refreshFngPublic(accountDay){const work=fngPublicReader.refresh(accountDay);render();work.then(()=>render());}
 function indicatorCard(item,expanded=new Set()){
  const view=periodView(item,item.rows,period),card=el('article','indicator-card');
@@ -409,6 +411,7 @@ const dailyModeLabels={reuse:'기존 경로',recurring:'정기 경로','web-revi
 function drawUpdateList(){
  const list=$('phase15Updates');list.replaceChildren();
  const daily=selectedDailyView();showDailyStatus(daily);
+ const diag=intakeAuditReader.view();$('phase15IntakeAuditStatus').textContent=diag.status==='ready'?'미대조 진단 '+diag.data.completedAt+' · 계정 저장/실제 정기수집 성공과 별도':diag.status==='loading'?'진단 읽는 중':diag.status==='error'?'진단 파일 오류 · 이전 내용 해제':'진단 파일 미선택 · 실제 수집 확인과 별도';
  const selectedRows=updateRows.map(r=>r.category==='indicator'&&r.id!=='gold'?{...r,dailyReview:daily?.items.get(r.id)||null}:r);
  const {total,matched}=filterUpdateLedger(selectedRows,{filter:$('phase15UpdateFilter').value||'all',query:$('phase15UpdateSearch').value||''});
  $('phase15UpdateCount').textContent='표시 '+matched.length+' / 전체 '+total+'개';
@@ -426,6 +429,7 @@ function drawUpdateList(){
    li.append(meta);
   }
   const route=intakeRouteLabel(row.id);if(route)li.append(el('div','muted',route));
+  const diagSummary=intakeAuditSummary(intakeAuditReader,row.id);if(diagSummary)li.append(el('div','muted',diagSummary));
   li.append(el('div','muted','원천 발표 기준일 '+(row.sourcePublishedOn||'미확인')));
   if(row.savedAt)li.append(el('div','muted','본인 원장 저장시각 '+row.savedAt+' · 가격 수집시각 아님'));
   if(row.category==='section')li.append(el('div','muted',row.collectionCheckedOn?'원천 점검 '+row.collectionCheckedOn:'별도 일일 점검 근거 미확인'));
@@ -520,6 +524,7 @@ function renderStatus(items,briefing,sectionViews){
 function initializeUpdateFilters(){
  const select=$('phase15UpdateFilter');
  for(const f of UPDATE_FILTERS){const option=el('option','',f.label);option.value=f.id;select.append(option);}
+ $('phase15IntakeAuditFile').onchange=()=>{const f=$('phase15IntakeAuditFile').files?.[0];if(f)return intakeAuditReader.open(f);};$('phase15IntakeAuditClear').onclick=()=>{$('phase15IntakeAuditFile').value='';intakeAuditReader.clear();};
  select.value='all';select.onchange=drawUpdateList;$('phase15DailyRun').onchange=()=>{selectedDailyRun=$('phase15DailyRun').value;drawUpdateList();};$('phase15UpdateSearch').oninput=drawUpdateList;
 }
 function renderPeriods(){
@@ -602,7 +607,7 @@ $('m2PrivateHeading').textContent='본인 연구 보관본 ('+ALL_PRIVATE_IDS.le
 $('m2PrivateRead').textContent='본인 저장 지표 '+ALL_PRIVATE_IDS.length+'개 열기';
 renderReservedSections();initializeUpdateFilters();drawBatch();render();
 $('phase15LocalBatchOpen').onclick=()=>{if(!$('phase15LocalBatchFiles').files?.length)return;restore.manual();historyStatus('수동 복구 모드');return localBatch.open($('phase15LocalBatchFiles').files,{allowNewEditions:$('phase15LocalBatchNewEditions').checked===true});};
-$('phase15LocalBatchClear').onclick=()=>{restore.clear();stagedReviewReader.clearAll({notify:false});clearLocalFiles();};
+$('phase15LocalBatchClear').onclick=()=>{restore.clear();stagedReviewReader.clearAll({notify:false});intakeAuditReader.clear({notify:false});$('phase15IntakeAuditFile').value='';$('phase15IntakeAuditStatus').textContent='진단 파일 미선택 · 실제 수집 확인과 별도';clearLocalFiles();};
 $('accountHistoryRetry').onclick=()=>{if(document.hidden)return;if(!hasAccountSession(window,AUTH_STORAGE)){historyStatus('로그인 후 계정 자료를 다시 복원할 수 있습니다.');return;}if($('accountHistoryRetry').disabled)return;restore.reset();return restoreHistory();};
 window.addEventListener('online',()=>{if(!document.hidden&&hasAccountSession(window,AUTH_STORAGE))void restore.online();});
 window.addEventListener('pageshow',()=>{void refresh();void restoreHistory();});
@@ -623,13 +628,13 @@ $('m2PrivateRead').onclick=async()=>{
  finally{if(id===privateRequest)$('m2PrivateRead').disabled=false;}
 };
 $('m2PrivateClear').onclick=()=>clearPrivateM2();
-window.addEventListener('storage',event=>{if(event.key===null||[AUTH_STORAGE,CONFIG_STORAGE].includes(event.key)){restore.reset();stagedReviewReader.clearAll({notify:false});clearLocalFiles();watchReader.clear('연결 상태 변경 · 본인 관심종목 해제');boardBriefReader.clear('연결 상태 변경 · 본인 브리핑 해제');clearPrivateM2('연결 상태 변경 · 본인 자료 해제');void restoreHistory();}});
-window.addEventListener('pagehide',()=>{restore.hide();stagedReviewReader.clearAll({notify:false});clearLocalFiles();watchReader.clear();boardBriefReader.clear();clearPrivateM2();});
+window.addEventListener('storage',event=>{if(event.key===null||[AUTH_STORAGE,CONFIG_STORAGE].includes(event.key)){restore.reset();stagedReviewReader.clearAll({notify:false});intakeAuditReader.clear({notify:false});$('phase15IntakeAuditFile').value='';$('phase15IntakeAuditStatus').textContent='진단 파일 미선택 · 실제 수집 확인과 별도';clearLocalFiles();watchReader.clear('연결 상태 변경 · 본인 관심종목 해제');boardBriefReader.clear('연결 상태 변경 · 본인 브리핑 해제');clearPrivateM2('연결 상태 변경 · 본인 자료 해제');void restoreHistory();}});
+window.addEventListener('pagehide',()=>{restore.hide();stagedReviewReader.clearAll({notify:false});intakeAuditReader.clear({notify:false});$('phase15IntakeAuditFile').value='';$('phase15IntakeAuditStatus').textContent='진단 파일 미선택 · 실제 수집 확인과 별도';clearLocalFiles();watchReader.clear();boardBriefReader.clear();clearPrivateM2();});
 // Personal data is current-tab only. Backgrounding cancels even a pending explicit read.
 document.addEventListener?.('visibilitychange',()=>{
  if(!document.hidden){void restoreHistory();return;}
  if(document.hidden){
-  restore.hide();stagedReviewReader.clearAll({notify:false});cumulativeReader.clear({notify:false});
+  restore.hide();stagedReviewReader.clearAll({notify:false});intakeAuditReader.clear({notify:false});$('phase15IntakeAuditFile').value='';$('phase15IntakeAuditStatus').textContent='진단 파일 미선택 · 실제 수집 확인과 별도';cumulativeReader.clear({notify:false});
   clearLocalFiles();watchReader.clear('탭 이탈 · 본인 관심종목 해제');boardBriefReader.clear('탭 이탈 · 본인 브리핑 해제');
   if(privateItems.size||privateReferenceCoverage||$('m2PrivateRead').disabled)clearPrivateM2('탭 이탈 · 본인 보관 자료 해제');else drawCumulativeCompare();
  }

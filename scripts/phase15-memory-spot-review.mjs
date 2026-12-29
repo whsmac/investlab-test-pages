@@ -37,11 +37,11 @@ export async function reviewMemorySpot({now=new Date(),load,reuse=[]}={}){
   check(r.url===url&&r.body.byteLength>0&&r.body.byteLength<=3000000&&new Date(r.retrievedAt).toISOString()===r.retrievedAt&&r.retrievedAt.slice(0,10)>=now.toISOString().slice(0,10));
   const text=spotText(new TextDecoder('utf-8',{fatal:true}).decode(r.body),r.retrievedAt),pending=[],audit=[];
   for(const base of MEMORY_SPOT.groups){
-   let g;try{g=readGroup(text,r.retrievedAt,base);}catch{audit.push({feed,id:base.id,board:base.board,status:'retry',reason:'memory-spot-source-or-definition'});continue;}
+   let g;try{g=readGroup(text,r.retrievedAt,base);}catch{audit.push({feed,id:base.id,board:base.board,source:url,retrievedAt:r.retrievedAt,status:'retry',reason:'memory-spot-source-or-definition'});continue;}
    const same=g.asOf===base.asOf,older=Date.parse(g.asOf)<Date.parse(base.asOf),changed=same?g.rows.filter((r,i)=>JSON.stringify(r)!==JSON.stringify(base.rows[i])):g.rows;
    const status=older?'source-behind':same?(changed.length?'revision-review':'no-new-session'):'candidate-review';
    if(!older&&changed.length)pending.push({...g,rows:changed,status});
-   audit.push({feed,id:g.id,board:g.board,asOf:g.asOf,status,candidates:older?0:changed.length});
+   audit.push({feed,id:g.id,board:g.board,source:url,retrievedAt:r.retrievedAt,asOf:g.asOf,status,candidates:older?0:changed.length});
   }
   return {audit,pending:pending.length?{format:'P15_MEMORY_SPOT_REVIEW_1',source:url,kind:'보고',unit:MEMORY_SPOT.unit,retrievedAt:r.retrievedAt,groups:pending,stored:false}:null};
  }catch(e){return {audit:[{feed,ids:['dram_price','nand_price'],status:'retry',reason:'memory-spot-source-or-definition',...httpIssueFields(e)}],pending:null};}

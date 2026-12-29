@@ -21,7 +21,7 @@ export function parseCreditNote(plain,{retrievedAt,finalThrough}){
 const equalRow=(a,b)=>a.id===b.id&&a.value===b.value&&a.equivalentSpread===b.equivalentSpread;
 export function chooseCreditNote(note,facts=[],pendingIds=['cdx_ig','cdx_hy']){
  if(!note)return {pending:null,audit:null};
- const feed='cdx-note',common={feed,asOf:note.asOf,stored:false};
+ const feed='cdx-note',common={feed,asOf:note.asOf,source:note.source,retrievedAt:note.retrievedAt,stored:false};
  if(note.asOf<BASE.asOf)return {pending:null,audit:{...common,status:'source-behind'}};
  const sameKnown=note.asOf===BASE.asOf&&note.rows.every(r=>BASE.rows.some(b=>equalRow(r,b)));
  const targets=note.rows.filter(r=>pendingIds.includes(r.id));

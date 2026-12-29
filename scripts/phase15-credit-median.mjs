@@ -103,7 +103,7 @@ export async function collectCredit({now=new Date(),reuse=[],load}={}){
       definition:policy.alternativeDefinition,retrievedAt:series.at,through});
     }
     facts.push(...staged);
-    report(feed,staged.length?'curated-review':'no-eligible-prints',{through,limit,count:staged.length});
+    report(feed,staged.length?'curated-review':'no-eligible-prints',{sourceUrl:policy.original,retrievedAt:series.at,through,limit,count:staged.length,...(staged.length?{latest:staged.at(-1).asOf}:{})});
    }catch{
     // Only the verified prefix can advance. Keep the disputed day and all
     // following rows out so the next run cannot strand an unresolved gap.
