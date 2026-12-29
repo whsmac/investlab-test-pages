@@ -36,8 +36,26 @@ export function buildReviewHandoff(formal,overlay,{targetSha=null}={}){
    {id:'scheduled-run',status:'Hansuk 대기',need:'실제 정기수집 환경 및 기존 비공개 체크포인트 경로 사용 여부',action:'1단계 재사용 및 실제 결과/영수증 확인. 일일 점검 초안·갱신진단은 정식 실행 기록과 구분; 미실행 준비 진단을 성공 처리하지 않음'}
   ],restrictions:['TEST 배포 금지','main 병합 금지','2.5단계 금지','실제 발송 금지','유료 구매 금지']};
 }
+// Optional execution-preparation envelope. This never runs the commands.
+export function buildOperationalPrep(handoff){
+ check(handoff?.format==='P15_HANSUK_REVIEW_HANDOFF_1'&&handoff.realExecution===false&&handoff.actualSha===null&&handoff.formalResult===null&&handoff.baseline?.slots===354);
+ return {format:'P15_HANSUK_OPERATIONAL_PREP_1',readOnly:true,executed:false,formalResult:null,
+  handoff,
+  checks:[
+   {id:'server-replacement',needsDecision:true,ready:handoff.targetSha!==null,what:'Hansuk 실행예정 SHA 선택 후 실제 서버 SHA와 대조; TEST/main 변경 금지'},
+   {id:'phone',needsDecision:true,what:'실폰에서 47지표·12구역·6기간 및 계정 해제 후 개인자료 표시 여부 확인'},
+   {id:'account-restore',needsDecision:true,what:'실계정 37경로/기준 41파일(이전 판본 2 제외) 대조; 일부 미복원 시 같은 탭에서 미복원 경로만 재시도; 탭 이탈/계정 변경 해제 확인'},
+   {id:'scheduled-run',needsDecision:true,what:'운영 비공개 체크포인트 경로 및 권한 확정 후 사용자 환경에서 실제 실행 전 읽기 전용 상태 확인; 잠금 자동삭제 금지; 기존 자료 재사용 여부와 실제 저장 영수증 대조',
+    plannedCommand:'node scripts/phase15-account-collect.mjs --review-state-status',
+    result:null},
+   {id:'tracker-reference',needsDecision:true,what:'실제 트래커 출처/기준일/보고·추정/단위 및 감독 지정 10좌표 확정. 공개 비교 후보를 정식 값으로 대체하지 않음'}
+  ],
+  limitations:['같은 날짜/세션 복수 후보는 미대조 상태이며 과거 run 폴더 보존 필요','계정 실환경/정기수집은 아직 검증하지 않음','준비 진단 및 일일 초안은 공식 검증 판정이나 저장 영수증 아님']};
+}
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const read=f=>JSON.parse(readFileSync(new URL('../docs/'+f,import.meta.url),'utf8'));
- if(process.argv.length!==2&&!(process.argv.length===4&&process.argv[2]==='--target-sha'))throw Error('usage: --target-sha <development SHA>');
- console.log(JSON.stringify(buildReviewHandoff(read('phase15-b192-live-acceptance-20261229.json'),read('phase15-b285-evidence-overlay-20261229.json'),{targetSha:process.argv[3]??null}),null,2));
+ const args=process.argv.slice(2),prep=args.includes('--operational-prep'),filtered=args.filter(a=>a!=='--operational-prep');
+ if(args.filter(a=>a==='--operational-prep').length>1||filtered.length!==0&&!(filtered.length===2&&filtered[0]==='--target-sha'))throw Error('usage: [--target-sha <development SHA>] [--operational-prep]');
+ const handoff=buildReviewHandoff(read('phase15-b192-live-acceptance-20261229.json'),read('phase15-b285-evidence-overlay-20261229.json'),{targetSha:filtered[1]??null});
+ console.log(JSON.stringify(prep?buildOperationalPrep(handoff):handoff,null,2));
 }

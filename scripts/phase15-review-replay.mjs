@@ -2,6 +2,7 @@
 // It is never an account receipt. A missing, invalid or changed handoff restages.
 import {fngConflictFields,fngReports,fngDistinctReports,FNG_MAX_PRIOR_REPORTS} from '../src/market/phase15-fng-conflicts.mjs';
 import {MEMORY_SPOT_MAX_PRIOR_REPORTS,memorySpotRowsKey} from '../src/market/phase15-memory-spot-conflicts.mjs';
+import {FINRA_MAX_PRIOR_REPORTS,finraReport,finraEditionKey,finraCoordinates} from '../src/market/phase15-finra-conflicts.mjs';
 import {createHash} from 'node:crypto';
 import {readFile,stat} from 'node:fs/promises';
 import {join} from 'node:path';
@@ -76,6 +77,25 @@ export function planReviewReplay(feed,pending,prior=null){
   const changed=pending.additions.some(([m,v])=>old.get(m)!==v)||
    (pending.revisions??[]).some(r=>!(prior.revisions??[]).some(x=>x.month===r.month&&x.previous===r.previous&&x.reported===r.reported));
   return {pending:changed?sign(feed,pending):null,carry:prior,audit:{feed,status:changed?'older-edition-review':'source-behind-staged',stored:false}};
+ }
+ // Preserve same/latest-month changed editions during review; an ordinary
+ // new month with unchanged previous values does not create a conflict.
+ if(feed==='finra'&&comparable&&Array.isArray(prior.additions)&&Array.isArray(pending.additions)&&Array.isArray(prior.revisions)&&Array.isArray(pending.revisions)&&
+    pending.source===prior.source&&pending.unit===prior.unit&&pending.kind===prior.kind){
+  const history=prior.previousReports??[],current=finraEditionKey(pending),old=finraEditionKey(prior);
+  if(history.length&&(current===old||history.some(r=>finraEditionKey(r)===current)))
+   return {pending:null,carry:prior,audit:{feed,status:'unresolved-monthly-edition-conflict',stored:false}};
+  const values=finraCoordinates(pending);
+  const changed=[...finraCoordinates(prior)].some(([m,v])=>values.get(m)!==v);
+  if(changed){
+   if(history.length>=FINRA_MAX_PRIOR_REPORTS)return {pending:sign(feed,{...pending,conflictOverflow:true}),carry:prior,audit:{feed,status:'monthly-edition-conflict-capacity',stored:false}};
+   const next=sign(feed,{...pending,previousReports:[...history,finraReport(prior)]});
+   return {pending:next,carry:next,audit:{feed,status:'monthly-edition-conflict',stored:false}};
+  }
+  if(history.length&&current!==old){
+   const next=sign(feed,{...pending,previousReports:history});
+   return {pending:next,carry:next,audit:{feed,status:'monthly-edition-conflict',stored:false}};
+  }
  }
  if(feed==='fng-source'&&comparable&&pending.asOf<prior.asOf)return {pending:null,carry:prior,audit:{feed,status:'source-behind-staged',stored:false}};
  if(feed==='fng-source'&&comparable&&pending.asOf===prior.asOf){
@@ -160,7 +180,7 @@ export async function priorReviewFile(dir,feed){
      Object.keys(state.items).some(k=>!Object.hasOwn(names,k)))return direct;
   const prior=state.items[feed],key=identity(feed,prior);
   if(!key||prior.reviewIdentity!==key||Date.parse(prior.retrievedAt)>Date.parse(state.asOf))return direct;
-  if(!direct||feed==='finra'&&(direct.gap||prior.additions?.length&&(!direct.additions?.length||direct.additions[0][0]<prior.additions[0][0])))return prior;
+  if(!direct||feed==='finra'&&(direct.gap||direct.conflictOverflow===true&&prior.previousReports?.length===FINRA_MAX_PRIOR_REPORTS||prior.additions?.length&&(!direct.additions?.length||direct.additions[0][0]<prior.additions[0][0])))return prior;
   if(feed==='fng-source'&&trusted(feed,direct)&&direct.asOf===prior.asOf&&
     fngReports(prior).length===FNG_MAX_PRIOR_REPORTS+1)return prior;
   if(feed==='cdx-note'&&trusted(feed,direct)&&direct.asOf===prior.asOf&&

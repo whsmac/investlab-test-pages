@@ -50,6 +50,8 @@ function previewPanel(feed,id,reader){
   if(d.gap)p.append(el('p','warning','중간 기준월 공백 · 신규 금액 연결 보류'));
   if(d.additions.length)p.append(table(['신규 기준월','USD 백만'],d.additions.map(([m,v])=>[m,num(v,0)])));
   if(d.revisions.length)p.append(table(['수정 기준월','보관 금액','후보 금액'],d.revisions.map(r=>[r.month,num(r.previous,0),num(r.reported,0)])));
+  if(d.previousReports?.length)p.append(el('p','warning','월별 복수 발표 후보 · 자동 적용 보류'),table(['이전 조회시각','기준월','USD 백만'],d.previousReports.flatMap(r=>[...r.additions,...r.revisions.map(v=>[v.month,v.reported])].map(([m,v])=>[r.retrievedAt,m,num(v,0)]))));
+  if(d.conflictOverflow)p.append(el('p','warning','추가 수정 판본 · 기존 rolling 보관판과 별도 대조 필요'));
  }else if(feed==='fng-source'){
   p.append(el('strong','',d.status==='same-date-conflict'?'동일 기준일 수치 충돌':d.status==='gap-review'?'누락일 확인 후보':'공개 API 신규 관측 후보'),el('p','',d.asOf+' · '+d.rows[0][1]+' 포인트 · '+d.rows[0][3]+' · 보고'));
   p.append(el('p','muted','현재 후보 출처 '+d.source));

@@ -4,6 +4,7 @@ import {FNG_PUBLIC} from './phase15-fng-public-reference.mjs';
 import {fngSourceLimit} from './phase15-fng-policy.mjs';
 import {CDX_PUBLIC_DAILY as CDX} from './phase15-cdx-public-daily.mjs';
 // Browser preview of private staged review. Not authenticated evidence or an account restore.
+import {FINRA_MAX_PRIOR_REPORTS,finraEditionKey} from './phase15-finra-conflicts.mjs';
 import {FINRA_REFERENCE as F} from './phase15-finra-reference.mjs';
 import {MEMORY_SPOT as M} from './phase15-memory-spot-reference.mjs';
 const fail=()=>{throw Error('후보 파일 형식·기준 불일치');};
@@ -15,14 +16,26 @@ const sourceTime=x=>typeof x==='string'&&Number.isFinite(Date.parse(x))&&new Dat
 export function parseReviewPreview(p,feed,now=Date.now()){
  check(['finra','memory-spot','cdx-note','fng-source'].includes(feed)&&p&&p.stored===false&&p.kind==='보고'&&sourceTime(p.retrievedAt)&&Date.parse(p.retrievedAt)<=now);
  if(feed==='finra'){
-  check(p.format==='P15_FINRA_REVIEW_1'&&p.source===F.url&&p.unit===F.unit&&p.publication===null&&typeof p.gap==='boolean'&&Array.isArray(p.additions)&&Array.isArray(p.revisions)&&p.additions.length<=25&&p.revisions.length<=13);
-  const known=new Map(F.rows),latest=F.rows[0][0],seen=new Set(),limit=p.retrievedAt.slice(0,7);
-  check(!p.gap||p.additions.length===0);
-  const additions=p.additions.map((r,i,a)=>{check(Array.isArray(r)&&r.length===2&&month(r[0])&&r[0]>latest&&r[0]<limit&&amount(r[1])&&!seen.has(r[0])&&(!i||ordinal(a[i-1][0])-ordinal(r[0])===1));seen.add(r[0]);return [...r];});
-  check(!additions.length||ordinal(additions.at(-1)[0])-ordinal(latest)===1);
-  const revisions=p.revisions.map(r=>{check(r&&month(r.month)&&known.get(r.month)===r.previous&&amount(r.reported)&&r.reported!==r.previous&&!seen.has(r.month));seen.add(r.month);return {month:r.month,previous:r.previous,reported:r.reported};});
-  check(p.gap||additions.length||revisions.length);
-  return {retrievedAt:p.retrievedAt,additions,revisions,gap:p.gap};
+  check(p.format==='P15_FINRA_REVIEW_1'&&p.source===F.url&&p.unit===F.unit&&p.publication===null&&typeof p.gap==='boolean');
+  function normalize(r,gap=false){
+   check(r&&sourceTime(r.retrievedAt)&&r.retrievedAt<=p.retrievedAt&&Array.isArray(r.additions)&&Array.isArray(r.revisions)&&r.additions.length<=25&&r.revisions.length<=13);
+   const known=new Map(F.rows),latest=F.rows[0][0],seen=new Set(),limit=r.retrievedAt.slice(0,7);
+   check(!gap||r.additions.length===0);
+   const additions=r.additions.map((v,i,a)=>{check(Array.isArray(v)&&v.length===2&&month(v[0])&&v[0]>latest&&v[0]<limit&&amount(v[1])&&!seen.has(v[0])&&(!i||ordinal(a[i-1][0])-ordinal(v[0])===1));seen.add(v[0]);return [...v];});
+   check(!additions.length||ordinal(additions.at(-1)[0])-ordinal(latest)===1);
+   const revisions=r.revisions.map(v=>{check(v&&month(v.month)&&known.get(v.month)===v.previous&&amount(v.reported)&&v.reported!==v.previous&&!seen.has(v.month));seen.add(v.month);return {month:v.month,previous:v.previous,reported:v.reported};});
+   check(gap||additions.length||revisions.length);
+   return {retrievedAt:r.retrievedAt,additions,revisions};
+  }
+  const current=normalize(p,p.gap),history=p.previousReports??[],seen=new Set([finraEditionKey(current)]);
+  check(Array.isArray(history)&&history.length<=FINRA_MAX_PRIOR_REPORTS&&(!p.gap||!history.length)&&
+   (p.conflictOverflow===undefined||p.conflictOverflow===true&&!p.gap&&!history.length));
+  let previousAt='';
+  const previousReports=history.map(r=>{
+   const report=normalize(r),key=finraEditionKey(report);
+   check(report.retrievedAt>=previousAt&&!seen.has(key));seen.add(key);previousAt=report.retrievedAt;return report;
+  });
+  return {...current,gap:p.gap,previousReports,conflictOverflow:p.conflictOverflow===true};
  }
  if(feed==='fng-source'){
   const rowOk=(rows)=>Array.isArray(rows)&&rows.length===1&&Array.isArray(rows[0])&&rows[0].length===4&&rows[0][0]===p.asOf&&typeof rows[0][1]==='string'&&/^(?:0|[1-9]\d?|100)$/.test(rows[0][1])&&typeof rows[0][2]==='string'&&/^\d{10}$/.test(rows[0][2])&&new Date(Number(rows[0][2])*1000).toISOString()===p.asOf+'T00:00:00.000Z'&&['Extreme Fear','Fear','Neutral','Greed','Extreme Greed'].includes(rows[0][3]);
