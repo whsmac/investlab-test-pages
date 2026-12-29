@@ -42,7 +42,7 @@ export function sharedResponseLoader(input,fetchPublic,now=new Date()){
    if(!r)return null;
    if(r.body.length>max)throw Error('shared-response-size');
    counts[r.via]=(counts[r.via]||0)+1;
-   return {url,body:r.body,retrievedAt:r.retrievedAt};
+   return {url,body:Buffer.from(r.body),retrievedAt:r.retrievedAt};
   }
  return {
   cached,

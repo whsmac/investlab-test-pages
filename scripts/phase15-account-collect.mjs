@@ -773,7 +773,7 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  // Apply source routing even for a local handoff. Do not treat reuse as a new fetch.
  const shared=sharedResponseLoader(process.env.PHASE15_SHARED_RESPONSES?
   JSON.parse(await readFile(process.env.PHASE15_SHARED_RESPONSES,'utf8')):undefined,downloadRaw,now);
- loadGuarded=guardedLoader(sourceGate,shared.load);
+ loadGuarded=guardedLoader(sourceGate,shared.load,{reuseTerminalHttpFailures:true});
  // Reuse a local phase-one publication if available. Never fetch the file here.
  let benchmarks=null;
  if(['yvix','comp','sox','djia','trader','giwcomp','giwsox','btc','sentiment'].some(k=>!reuse.includes(k))){

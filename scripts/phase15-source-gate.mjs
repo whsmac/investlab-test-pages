@@ -75,8 +75,9 @@ export function scheduledSourceGate(manifest,{now=new Date(),mode='reviewed'}={}
  if(mode==='reviewed'||manifest!==undefined)return createAccountSourceGate(manifest,{now});
  return createSourceGate({schemaVersion:1,runDay:day(now),rules:[]},{now,registeredOnly:true,tracker:true});
 }
-// Reuse an identical successful public response only inside this execution. Failure
-// is evicted, so a later independent retry is not suppressed.
+// Reuse an identical successful public response only inside this execution.
+// The scheduled runner may also retain explicit terminal HTTP failures for this
+// run; transient failures are still evicted and retryable.
 // Classify only an observed HTTP status, never infer a paywall from a generic failure.
 export function publicHttpFailure(status){
  const reason=({402:'payment-required-http',401:'authentication-required-http',403:'access-denied-http',404:'not-found-http',410:'gone-http',429:'rate-limited-http'})[status]||
@@ -88,23 +89,36 @@ export function httpIssueFields(error){
  const status=error?.httpStatus;
  return Number.isInteger(status)&&status>=300&&status<=599?{httpStatus:status,reason:publicHttpFailure(status).message}:{};
 }
-export function guardedLoader(gate,load){
- const cache=new Map(),issues=new Map();
+const terminalStatuses=new Set([401,402,403,404,410]);
+const copyBody=body=>{
+ if(Buffer.isBuffer(body))return Buffer.from(body);
+ if(body instanceof ArrayBuffer)return body.slice(0);
+ if(ArrayBuffer.isView(body))return new Uint8Array(body.buffer,body.byteOffset,body.byteLength).slice();
+ throw Error('invalid-source-response');
+};
+export function guardedLoader(gate,load,{reuseTerminalHttpFailures=false}={}){
+ const cache=new Map(),issues=new Map(),terminal=new Map();
  const read=async (raw,max)=>{
   if(!gate)throw Error('source-gate-missing');
   const url=gate.authorize(raw);
   if(url!==raw||!Number.isSafeInteger(max)||max<=0)throw Error('invalid-source-request');
+  const stopped=terminal.get(url);
+  if(stopped){
+   const old=issues.get(stopped.key);issues.set(stopped.key,{...old,reused:(old.reused??0)+1});
+   throw publicHttpFailure(stopped.status);
+  }
   if(!cache.has(url)){
    const pending=Promise.resolve().then(()=>load(url,max)).then(r=>{
     if(r?.url!==url||!Number.isSafeInteger(r.body?.byteLength)||r.body.byteLength>max)throw Error('invalid-source-response');
-    return r;
+    return {...r,body:copyBody(r.body)};
    }).catch(error=>{
     const status=error?.httpStatus;
     if(Number.isInteger(status)&&status>=300&&status<=599){
      const u=new URL(url),series=u.origin==='https://fred.stlouisfed.org'&&u.pathname==='/graph/fredgraph.csv'&&trackerRoute(u)?u.searchParams.get('id'):null;
      const key=JSON.stringify([u.origin,u.pathname,series,status]);
      const old=issues.get(key);
-     issues.set(key,{origin:u.origin,path:u.pathname,...(series?{series}:{}),httpStatus:status,reason:publicHttpFailure(status).message,attempts:(old?.attempts??0)+1});
+     issues.set(key,{origin:u.origin,path:u.pathname,...(series?{series}:{}),httpStatus:status,reason:publicHttpFailure(status).message,attempts:(old?.attempts??0)+1,...(old?.reused?{reused:old.reused}:{})});
+     if(reuseTerminalHttpFailures&&terminalStatuses.has(status))terminal.set(url,{key,status});
     }
     throw error;
    });
@@ -113,9 +127,9 @@ export function guardedLoader(gate,load){
   }
   const r=await cache.get(url);
   if(r.body.byteLength>max)throw Error('invalid-source-response');
-  return r;
+  return {...r,body:copyBody(r.body)};
  };
- read.issues=()=>[...issues.values()];
+ read.issues=()=>[...issues.values()].map(r=>({...r}));
  return read;
 }
 // Actual phase 1.5 scheduled CLI default under Hansuk's tracker-mode directive.
