@@ -1,8 +1,8 @@
 // Metadata only; raw values stay in individual local readers.
 import {LOCAL_FILE_PLAN} from '../market/phase15-local-file-plan.mjs';
 const specs=new Map(LOCAL_FILE_PLAN.map(r=>[r.name,r]));
-const opened=new Set(['exact-opened','pair-opened','new-edition-opened']);
-const labels={'not-selected':'미선택','size-mismatch':'크기 불일치','hash-mismatch':'해시 불일치','read-error':'읽기 실패','ambiguous-pair':'동일 파일명 복수 · 개별 확인','pair-unverified':'쌍 확인 대기','pair-required':'두 파일 필요','alternate-not-opened':'다른 판본 · 최신 우선 정책으로 미개방 (오류 아님)','exact-opened':'확정 해시 · 개별 reader 열기 완료','pair-opened':'CSV 쌍 열기 · 고정 SHA 없음','reader-rejected':'개별 reader 확인 실패','new-edition-unverified':'새 판본 확인 대기','new-edition-opened':'새 파일 구조/비교 확인 · 정확 판본 및 원천 미대조','giw-base-required':'GIW 기존 12/24 원본도 동시 선택 필요','nasdaq-pair-required':'새 나스닥 FRED CSV는 확인된 Trader TXT도 필요'};
+const opened=new Set(['sheet-opened','exact-opened','pair-opened','new-edition-opened']);
+const labels={'sheet-opened':'공식 이력 시트·기존 759일 일치 · 파일 해시 다름','not-selected':'미선택','size-mismatch':'크기 불일치','hash-mismatch':'해시 불일치','read-error':'읽기 실패','ambiguous-pair':'동일 파일명 복수 · 개별 확인','pair-unverified':'쌍 확인 대기','pair-required':'두 파일 필요','alternate-not-opened':'다른 판본 · 최신 우선 정책으로 미개방 (오류 아님)','exact-opened':'확정 해시 · 개별 reader 열기 완료','pair-opened':'CSV 쌍 열기 · 고정 SHA 없음','reader-rejected':'개별 reader 확인 실패','new-edition-unverified':'새 판본 확인 대기','new-edition-opened':'새 파일 구조/비교 확인 · 정확 판본 및 원천 미대조','giw-base-required':'GIW 기존 12/24 원본도 동시 선택 필요','nasdaq-pair-required':'새 나스닥 FRED CSV는 확인된 Trader TXT도 필요'};
 export function describeLocalFileBatch(state){
  const rows=state.files.map(f=>{
   const storage=specs.get(f.name)?.storage;

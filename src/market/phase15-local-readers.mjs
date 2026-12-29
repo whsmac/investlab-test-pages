@@ -67,7 +67,7 @@ const localBtcEtfReader=createBtcEtfHistoryReader(options);
 const localNasdaqReader=createNasdaqLocalReader(options);
 const localVixReader=createLocalVixReader(options);
 const batchAdapter=(reader,p='1m')=>({open:(...args)=>reader.open(...args),clear:()=>reader.clear(),status:()=>reader.view(p).status});
-const giwNextAdapter=reader=>({open:f=>reader.openNext(f),clear:()=>reader.clearNext(),status:()=>reader.view('1m').newer?.status??'idle'});
+const giwNextAdapter=reader=>({open:f=>reader.openNext(f,{requireVerified:true}),clear:()=>reader.clearNext(),status:()=>reader.view('1m').newer?.status??'idle'});
 const readers={
  ap_close:batchAdapter(localApCloseReader),
  cta_additional:batchAdapter(localCtaAdditionalReader),

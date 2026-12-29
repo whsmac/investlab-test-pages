@@ -107,7 +107,29 @@ function drawBatch(){
  $('phase15LocalBatchOpen').disabled=busy;$('phase15LocalBatchFiles').disabled=busy;$('phase15LocalBatchNewEditions').disabled=busy;
  $('indicatorGrid').inert=busy;drawLocalFileBatch($('phase15LocalBatchStatus'),localBatch.view());
 }
-function clearLocalFiles(){localBatch.clear();$('phase15LocalBatchFiles').value='';$('phase15LocalBatchNewEditions').checked=false;}
+let releases=[];
+import {readAccountHistory,readReleases,hasAccountSession,observationGroups} from '../market/phase15-account-history.mjs';
+let historyGeneration=0,paused=false;
+function historyStatus(msg){const node=$('accountHistoryStatus');if(node)node.textContent=msg;}
+async function restoreHistory(){
+ if(paused||document.hidden||!$('accountHistoryStatus'))return;
+ const id=++historyGeneration,current=()=>id===historyGeneration;
+ try{
+  if(!hasAccountSession(window,AUTH_STORAGE))return;
+  historyStatus('계정 장기 이력 자동 복원 중…');
+  if(!privateItems.size&&!$('m2PrivateRead').disabled)void $('m2PrivateRead').onclick();
+  const client=await existingM2Client();
+  const updates=readReleases(client,current).then(rows=>{if(current()){releases=rows;render();}return true;},()=>false);
+  const files=await readAccountHistory(client,current);
+  if(!current())return;
+  await localBatch.open(files);
+  const ok=await updates;
+  if(!current())return;
+  const v=localBatch.view();
+  historyStatus('계정 장기 이력 '+(v.openedGroups===37&&v.openedFiles===39?'복원 완료':'일부 미복원')+' · '+(v.openedGroups||0)+'/37 경로 · 기준 자료 41개 중 이전 판본 2개 제외 · 최신 발표일은 지표별 확인 · '+(ok?'추가 기록 '+releases.length+'건':'추가 기록 조회 실패'));
+ }catch{if(current())historyStatus('계정 장기 이력 복원 실패 · 로그인 상태 확인 후 다시 열어 주세요.');}
+}
+function clearLocalFiles(){releases=[];++historyGeneration;historyStatus('계정 장기 이력 해제');localBatch.clear();$('phase15LocalBatchFiles').value='';$('phase15LocalBatchNewEditions').checked=false;}
 const boardBriefReader=createBoardBriefReader({getClient:()=>existingM2Client(),onChange:()=>render()});
 const watchReader=createWatchlistRead({getClient:()=>existingM2Client(),onChange:()=>{drawWatchReader();refreshWatchStatus();}});
 function watchPriceOptions(){
@@ -223,6 +245,21 @@ function indicatorCard(item,expanded=new Set()){
  // Keyboard/touch accessible quick view; visible sparkline for connected data only.
  if(view.points.length>=2&&!isStructured(item)){
   const spark=chart(item,view,{interactive:false});spark.className='phase15-chart phase15-spark';card.insertBefore(spark,details);
+ }
+ const additions=releases.filter(r=>r.id===item.id);
+ if(additions.length){
+  const extra=el('details','');extra.append(el('summary','','계정 추가 발표 이력 '+additions.length+'건 · 발표일순'));
+  for(const group of observationGroups(additions)){
+   const first=group[0],def={label:first.series,references:[],kind:'level',unit:first.unit,cadence:item.cadence};
+   const points=group.map(r=>({date:r.asOf,value:r.value,source:r.series,sourceUrl:r.url}));
+   const span=periodView(def,points,period);
+   if(span.points.length>1)extra.append(el('p','muted',first.series+' · 후속 관측분'),renderScalarChart(def,span,{interactive:true}));
+  }
+  for(const r of additions){
+   const line=el('p','muted',r.series+' · '+r.value+' '+r.unit+' · '+r.kind+' · 기준 '+r.asOf+' · 발표 '+r.published+' ');
+   const link=el('a','','출처');link.href=r.url;link.target='_blank';link.rel='noopener noreferrer';line.append(link);extra.append(line);
+  }
+  card.append(extra);
  }
  return card;
 }
@@ -456,9 +493,9 @@ async function refresh(){
 $('m2PrivateHeading').textContent='본인 연구 보관본 ('+ALL_PRIVATE_IDS.length+'개 항목)';
 $('m2PrivateRead').textContent='본인 저장 지표 '+ALL_PRIVATE_IDS.length+'개 열기';
 renderReservedSections();initializeUpdateFilters();drawBatch();render();
-$('phase15LocalBatchOpen').onclick=()=>localBatch.open($('phase15LocalBatchFiles').files,{allowNewEditions:$('phase15LocalBatchNewEditions').checked===true});
-$('phase15LocalBatchClear').onclick=()=>clearLocalFiles();
-window.addEventListener('pageshow',()=>void refresh());
+$('phase15LocalBatchOpen').onclick=()=>{paused=true;++historyGeneration;historyStatus('수동 복구 모드');return localBatch.open($('phase15LocalBatchFiles').files,{allowNewEditions:$('phase15LocalBatchNewEditions').checked===true});};
+$('phase15LocalBatchClear').onclick=()=>{paused=true;clearLocalFiles();};
+window.addEventListener('pageshow',()=>{void refresh();void restoreHistory();});
 
 function clearPrivateM2(message='본인 보관본 미연결'){
  ++privateRequest;cumulativeReader.clear({notify:false});privateItems=new Map();privateReportFacts=[];privateReferenceCoverage=null;m2Selection={};const empty=adaptPhase1();for(const id of ALL_PRIVATE_IDS)state.items.set(id,id==='fed_target_range'&&publicPolicyItem?publicPolicyItem:empty.get(id));
@@ -476,10 +513,11 @@ $('m2PrivateRead').onclick=async()=>{
  finally{if(id===privateRequest)$('m2PrivateRead').disabled=false;}
 };
 $('m2PrivateClear').onclick=()=>clearPrivateM2();
-window.addEventListener('storage',event=>{if(event.key===null||[AUTH_STORAGE,CONFIG_STORAGE].includes(event.key)){clearLocalFiles();watchReader.clear('연결 상태 변경 · 본인 관심종목 해제');boardBriefReader.clear('연결 상태 변경 · 본인 브리핑 해제');clearPrivateM2('연결 상태 변경 · 본인 자료 해제');}});
+window.addEventListener('storage',event=>{if(event.key===null||[AUTH_STORAGE,CONFIG_STORAGE].includes(event.key)){paused=false;clearLocalFiles();watchReader.clear('연결 상태 변경 · 본인 관심종목 해제');boardBriefReader.clear('연결 상태 변경 · 본인 브리핑 해제');clearPrivateM2('연결 상태 변경 · 본인 자료 해제');void restoreHistory();}});
 window.addEventListener('pagehide',()=>{clearLocalFiles();watchReader.clear();boardBriefReader.clear();clearPrivateM2();});
 // Personal data is current-tab only. Backgrounding cancels even a pending explicit read.
 document.addEventListener?.('visibilitychange',()=>{
+ if(!document.hidden){void restoreHistory();return;}
  if(document.hidden){
   cumulativeReader.clear({notify:false});
   clearLocalFiles();watchReader.clear('탭 이탈 · 본인 관심종목 해제');boardBriefReader.clear('탭 이탈 · 본인 브리핑 해제');

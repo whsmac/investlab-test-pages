@@ -74,7 +74,7 @@ export function createLocalFileBatch({readers,onChange=()=>{}}){
   try{
    // Only explicit selection. Unknown sizes/names are not read. Renamed exact
    // receipts may match via size + SHA; VIX has no fixed SHA, so exact names only.
-   // Only explicit opt-in allows the explicitly named prior-temporary candidates to be read without a fixed SHA.
+   // Except for the two strictly checked GIW sheets, only explicit opt-in allows the explicitly named prior-temporary candidates to be read without a fixed SHA.
    for(const file of files){
     if(g!==gen)return;
     const named=byName.get(file.name);
@@ -88,11 +88,13 @@ export function createLocalFileBatch({readers,onChange=()=>{}}){
      continue;
     }
     const candidates=LOCAL_FILE_PLAN.filter(s=>exactFileReceipts(s).some(r=>r.bytes===file.size));
-    const canUseFresh=allowNewEditions===true&&named&&NEW_EDITION_NAMES.includes(named.name)&&file.size<=(named.name.endsWith('.csv')?2_000_000:MAX_FILE);
+    const sheetCandidate=named&&[names.giw_nasdaq_next[0],names.giw_sox_next[0]].includes(named.name)&&file.size<=524288;
+    const canUseFresh=sheetCandidate||allowNewEditions===true&&named&&NEW_EDITION_NAMES.includes(named.name)&&file.size<=(named.name.endsWith('.csv')?2_000_000:MAX_FILE);
     if(!candidates.length&&!canUseFresh){if(named&&status.get(named.name).state==='not-selected')status.get(named.name).state='size-mismatch';else unknownCount++;continue;}
     let sha,bytes;try{bytes=await file.arrayBuffer();if(g!==gen)return;if(bytes.byteLength!==file.size)throw Error('size');sha=await digest(bytes);}catch{if(g!==gen)return;if(named&&status.get(named.name).state==='not-selected')status.get(named.name).state='read-error';else unknownCount++;continue;}
     if(g!==gen)return;
     const spec=candidates.find(s=>exactFileReceipts(s).some(r=>r.bytes===file.size&&r.sha===sha));
+    if(sheetCandidate&&spec&&spec!==named){status.get(named.name).state='hash-mismatch';continue;}
     if(!spec){
      if(canUseFresh){
       if(freshAmbiguous.has(named.name)||fresh.has(named.name)){fresh.delete(named.name);freshAmbiguous.add(named.name);duplicateCount++;}
@@ -120,10 +122,10 @@ export function createLocalFileBatch({readers,onChange=()=>{}}){
     let ok=false;
     try{await readers[group].open(...args);if(g!==gen)return;ok=readers[group].status()==='ready';}catch{if(g!==gen)return;}
     if(ok)openedGroups++;
-    for(const n of used)status.get(n).state=ok?(group==='vix'?'pair-opened':freshUsed.has(n)?'new-edition-opened':'exact-opened'):'reader-rejected';
+    for(const n of used)status.get(n).state=ok?(group==='vix'?'pair-opened':freshUsed.has(n)?group.startsWith('giw_')?'sheet-opened':'new-edition-opened':'exact-opened'):'reader-rejected';
    }
    if(g!==gen)return;
-   const openedFiles=results.filter(r=>['exact-opened','pair-opened','new-edition-opened'].includes(r.state)).length;
+   const openedFiles=results.filter(r=>['sheet-opened','exact-opened','pair-opened','new-edition-opened'].includes(r.state)).length;
    publish({status:'complete',message:'최근 일괄 열기 결과 · '+openedFiles+'개 파일 / '+openedGroups+'개 조회 경로 · 공식 수용/온라인 갱신 아님',files:results,openedFiles,openedGroups,unknownCount,duplicateCount,selectedCount:files.length});
   }catch{if(g===gen)publish({...idle(),status:'error',message:'일괄 판본 확인 실패 · 개별 자료 카드를 확인해 주세요.'});}
  }

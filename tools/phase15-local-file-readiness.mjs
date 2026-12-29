@@ -34,9 +34,9 @@ function byIndicator(files){
  return ids.map(id=>{
   const relevant=files.filter(f=>f.ids.includes(id));
   const names=state=>relevant.filter(f=>f.state===state).map(f=>f.name);
-  const exactOpened=names('exact-opened'),pairOpened=names('pair-opened'),newEditionOpened=names('new-edition-opened');
-  const opened=new Set([...exactOpened,...pairOpened,...newEditionOpened]);
-  return {id,hasOpenedReference:opened.size>0,exactOpened,pairOpened,newEditionOpened,
+  const sheetOpened=names('sheet-opened'),exactOpened=names('exact-opened'),pairOpened=names('pair-opened'),newEditionOpened=names('new-edition-opened');
+  const opened=new Set([...sheetOpened,...exactOpened,...pairOpened,...newEditionOpened]);
+  return {id,hasOpenedReference:opened.size>0,sheetOpened,exactOpened,pairOpened,newEditionOpened,
    alternatesNotOpened:names('alternate-not-opened'),
    otherNotOpened:relevant.filter(f=>!opened.has(f.name)&&f.state!=='alternate-not-opened').map(f=>({name:f.name,state:f.state}))};
  });

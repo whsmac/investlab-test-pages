@@ -39,12 +39,13 @@ async function extract(b,e){
  catch(err){await reader.cancel().catch(()=>{});throw err;}finally{reader.releaseLock();}
  check(size===out.length&&crc32(out)===e.crc);return out;
 }
-export async function readGiwNextSheet(file){
+export async function readGiwNextSheetBytes(file){
  check(file&&typeof file.arrayBuffer==='function'&&file.size>0&&file.size<=maxFile);
  const b=await file.arrayBuffer();check(b.byteLength===file.size);const map=inspectGiwZip(b);
  for(const [name,sha] of Object.entries(template)){
   const bytes=await extract(b,map.get(name)),digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),x=>x.toString(16).padStart(2,'0')).join('');
   check(digest===sha);
  }
- return decoder.decode(await extract(b,map.get('xl/worksheets/sheet1.xml')));
+ return extract(b,map.get('xl/worksheets/sheet1.xml'));
 }
+export async function readGiwNextSheet(file){return decoder.decode(await readGiwNextSheetBytes(file));}

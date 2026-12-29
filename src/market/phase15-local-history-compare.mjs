@@ -25,7 +25,7 @@ export const LOCAL_HISTORY_SPECS=Object.freeze({
  'nq-b160':spec('nasdaq100_futures','NQ=F 2차 일별 Close · 월물/정산 기준 미확인','Yahoo NQ=F · Chief-rich 2차 아카이브 제공 Close','지수 포인트','reported-close','https://github.com/Chief-rich/nasdaq100-data','B160'),
  'btc-b147':spec('btc_etf','US spot BTC ETF · 일별 순유입','CoinBoss 공개 API · US spot BTC ETF 순유입 집계','million_usd','reported-flow','https://www.coinboss.com/api-docs/reference/etf-flows','B147')
 });
-const PROOFS=new Set(['exact-receipt','direct-api','paired-unverified','unverified']);
+const PROOFS=new Set(['giw-sheet','exact-receipt','direct-api','paired-unverified','unverified']);
 const fields=['id','label','source','unit','kind','target','sourceDate','dateKind','url'];
 const detailLimit=30;
 export function historyChunk(key,proof,rows){
@@ -52,7 +52,7 @@ export function compareLocalHistory(tracker,chunks){
   keys.add(chunk.key);const s=LOCAL_HISTORY_SPECS[chunk.key],m=sortedRows(chunk.rows);
   const meta={key:chunk.key,...s,proof:chunk.proof,sourceRows:m?.size??0,first:m?chunk.rows[0].date:null,last:m?chunk.rows.at(-1).date:null,formalResult:null};
   const duplicate=keyCounts.get(chunk.key)>1;
-  const eligible=!duplicate&&!!m&&!!s.url&&(chunk.proof==='exact-receipt'||chunk.key==='btc-b147'&&chunk.proof==='direct-api')&&chunk.rows.every(r=>r.source===s.source&&r.sourceUrl===s.url);
+  const eligible=!duplicate&&!!m&&!!s.url&&(chunk.proof==='exact-receipt'||chunk.proof==='giw-sheet'&&['giw-nasdaq-b195','giw-sox-b195'].includes(chunk.key)||chunk.key==='btc-b147'&&chunk.proof==='direct-api')&&chunk.rows.every(r=>r.source===s.source&&r.sourceUrl===s.url);
   if(!eligible){groups.push({...meta,numericEligible:false,numericCompared:false,reason:duplicate?'동일 원천 경로 복수 판본 · 수치 대조 제외':!m?'관측 구조 확인 실패':chunk.proof==='paired-unverified'?'두 CSV의 일치 종가만 확인 · 고정 SHA/원천 판본 미확인': '원천/판본 미대조 · 수치 대조 제외'});continue;}
   const trackerRows=byId.get(s.id)||[],exact=new Map(),basisDates=new Set(),invalidDates=new Set();
   for(const f of trackerRows){

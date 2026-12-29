@@ -70,3 +70,10 @@ test('B188 and B152 exact receipt withheld last date is not a numerical match or
   try{const ui=renderLocalHistoryCompare({sourceGroups:1,groups:[g]});assert.match(ui.textContent,/마감 미확인으로 수치 대조 보류 1일/);assert.doesNotMatch(ui.textContent,/ETF 칸/);}finally{globalThis.document=old;}
  }
 });
+
+test('B196 sheet verification is scoped to the two 12/28 GIW series and never confers acceptance',()=>{
+ for(const k of ['giw-nasdaq-b195','giw-sox-b195','giw-nasdaq-b171','nq-b160']){
+  const r=compareLocalHistory([track(k,days[0],123456)],[chunk(k,'giw-sheet')]);
+  assert.equal(r.groups[0].numericEligible,k.endsWith('-b195'));assert.equal(r.formalAccepted,0);
+ }
+});

@@ -1,5 +1,5 @@
 const el=(tag,cls,t)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(t!==undefined)n.textContent=t;return n;};
-const proofLabels={'exact-receipt':'확정 해시','direct-api':'기존 명시 조회 API 응답','paired-unverified':'보관 CSV 쌍 · 고정 SHA 없음','unverified':'원천 미대조'};
+const proofLabels={'giw-sheet':'공식 이력 시트·기존 759일 일치','exact-receipt':'확정 해시','direct-api':'기존 명시 조회 API 응답','paired-unverified':'보관 CSV 쌍 · 고정 SHA 없음','unverified':'원천 미대조'};
 const exceptionLabels={different:'동일 기준 수치 차이',conflict:'트래커 동일 날짜 충돌',invalid:'동일 기준 숫자 미확인','source-unconfirmed':'원천 개별 ETF 칸 전부 공란 · 0 관측 대조 제외'};
 export function renderLocalHistoryCompare(r){
  if(!r)return null;

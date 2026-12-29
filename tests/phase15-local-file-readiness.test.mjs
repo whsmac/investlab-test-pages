@@ -56,3 +56,13 @@ test('B195 both new GIW routes start idle, no base and malformed candidate canno
   assert.equal(readers[key].status(),'idle');
  }
 });
+
+test('B196 GIW worksheet fallback requires paired original and rejects invalid archive even with opt-in',()=>temp(async d=>{
+ for(const symbol of ['COMP','SOX']){
+  const prefix='Nasdaq_GIW_'+symbol+'_EOD_20231215_202612',n=prefix+'28.xlsx';
+  writeFileSync(join(d,n),'invalid');
+  const result=await fileReadiness(d,{asOf,allowNewEditions:true});
+  assert.equal(disposition(result,n),'giw-base-required');
+  assert.equal(result.openedFiles,0);
+ }
+}));

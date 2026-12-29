@@ -1,0 +1,67 @@
+const keys=Array.from({length:30},(_,i)=>'phase15_history_b197_'+i);
+const check=x=>{if(!x)throw Error('계정 이력 확인 실패')};
+const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+export async function readAccountHistory(client,current){
+ async function identity(){
+  const {data,error}=await client.auth.getUser();
+  check(current()&&!error&&data?.user?.id&&!data.user.is_anonymous);
+  return data.user.id;
+ }
+ const owner=await identity();
+ const {data,error}=await client.from('investlab_phase2_documents').select('user_id,module,document_key,revision,payload')
+ .eq('user_id',owner).eq('module','research_reference').in('document_key',keys).limit(keys.length+1);
+ check(current()&&!error&&data?.length===keys.length);
+ const parts=new Map();
+ for(const d of data){
+  check(d.user_id===owner&&d.module==='research_reference'&&d.revision===1&&keys.includes(d.document_key)&&!parts.has(d.document_key)&&typeof d.payload?.body==='string'&&d.payload.body.length<=60000);
+  parts.set(d.document_key,d.payload.body);
+ }
+ const raw=bytes(keys.map(k=>parts.get(k)).join(''));
+ const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',raw)),v=>v.toString(16).padStart(2,'0')).join('');
+ check(digest==='23b4f15d32d3abf21aea67d3c9c11902fe97f013d99a3195f60f3e81eac979f4');
+ const files=await Promise.all(JSON.parse(new TextDecoder().decode(raw)).map(async({name,data})=>{
+  const stream=new Blob([bytes(data)]).stream().pipeThrough(new DecompressionStream('gzip'));
+  return new File([await new Response(stream).arrayBuffer()],name);
+ }));
+ check(files.length===41&&current()&&await identity()===owner);
+ return files;
+}
+
+import {LOCAL_FILE_PLAN} from './phase15-local-file-plan.mjs';
+import {validDay} from './phase15-model.mjs';
+export function decodeRelease(d,owner){
+ const p=d?.payload;
+ check(d?.user_id===owner&&d.module==='research_reference'&&d.revision===1&&/^p15release[0-9]{8}_[a-zA-Z0-9_-]{1,60}$/.test(d.document_key));
+ check(p?.format==='P15_RELEASE_1'&&validDay(p.asOf)&&validDay(p.published)&&p.published.replaceAll('-','')===d.document_key.slice(10,18));
+ check(LOCAL_FILE_PLAN.some(f=>f.name===p.file&&f.ids.includes(p.id))&&['관측','보고','추정','전망'].includes(p.kind));
+ check(['series','unit','url'].every(k=>typeof p[k]==='string'&&p[k].trim()&&p[k].length<=500)&&new URL(p.url).protocol==='https:'&&Number.isFinite(p.value));
+ return p;
+}
+export async function readReleases(client,current){
+ const user=async()=>{const r=await client.auth.getUser();check(current()&&!r.error&&r.data?.user?.id&&!r.data.user.is_anonymous);return r.data.user.id};
+ const owner=await user(),rows=[];
+ for(let start=0;;start+=200){
+  const {data,error}=await client.from('investlab_phase2_documents').select('user_id,module,document_key,revision,payload',{count:'exact'})
+   .eq('user_id',owner).eq('module','research_reference').like('document_key','p15release%').order('document_key',{ascending:false}).range(start,start+199);
+  check(!error&&current()&&Array.isArray(data));
+  for(const d of data)rows.push(decodeRelease(d,owner));
+  if(data.length<200)break;
+ }
+ check(await user()===owner);
+ return rows;
+}
+export function hasAccountSession(scope,key){
+ try{return Boolean(JSON.parse(scope.localStorage.getItem(key)||'null')?.access_token)}catch{return false}
+}
+export function observationGroups(rows){
+ const groups=new Map();
+ for(const r of rows){
+  if(r.kind!=='관측')continue;
+  const key=JSON.stringify([r.id,r.file,r.series,r.unit,new URL(r.url).hostname]);
+  if(!groups.has(key))groups.set(key,new Map());
+  const g=groups.get(key);
+  if(!g.has(r.asOf))g.set(r.asOf,r);
+  else if(g.get(r.asOf)?.value!==r.value)g.set(r.asOf,null);
+ }
+ return [...groups.values()].filter(g=>g.size>1&&![...g.values()].includes(null)).map(g=>[...g.values()].sort((a,b)=>a.asOf.localeCompare(b.asOf)));
+}
