@@ -52,7 +52,7 @@ const valid=f=>f&&typeof f.name==='string'&&typeof f.arrayBuffer==='function'&&N
 const snapshot=(name,bytes)=>Object.assign(new Blob([bytes]),{name});
 const digest=async b=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),x=>x.toString(16).padStart(2,'0')).join('');
 const blank=()=>LOCAL_FILE_PLAN.map(s=>({name:s.name,ids:s.ids,state:'not-selected'}));
-const idle=()=>({status:'idle',message:'개인 자료 미선택',files:[],unknownCount:0,duplicateCount:0,openedFiles:0,openedGroups:0});
+const idle=()=>({status:'idle',message:'개인 자료 미선택',files:[],unknownCount:0,duplicateCount:0,openedFiles:0,openedGroups:0,selectedCount:0});
 export function createLocalFileBatch({readers,onChange=()=>{}}){
  if(Object.keys(readers).length!==Object.keys(LOCAL_BATCH_GROUPS).length||Object.keys(LOCAL_BATCH_GROUPS).some(k=>typeof readers[k]?.open!=='function'||typeof readers[k]?.clear!=='function'||typeof readers[k]?.status!=='function'))throw Error('개인 파일 reader 경로 누락');
  let gen=0,state=idle();
@@ -122,7 +122,7 @@ export function createLocalFileBatch({readers,onChange=()=>{}}){
    }
    if(g!==gen)return;
    const openedFiles=results.filter(r=>['exact-opened','pair-opened','new-edition-opened'].includes(r.state)).length;
-   publish({status:'complete',message:'최근 일괄 열기 결과 · '+openedFiles+'개 파일 / '+openedGroups+'개 조회 경로 · 공식 수용/온라인 갱신 아님',files:results,openedFiles,openedGroups,unknownCount,duplicateCount});
+   publish({status:'complete',message:'최근 일괄 열기 결과 · '+openedFiles+'개 파일 / '+openedGroups+'개 조회 경로 · 공식 수용/온라인 갱신 아님',files:results,openedFiles,openedGroups,unknownCount,duplicateCount,selectedCount:files.length});
   }catch{if(g===gen)publish({...idle(),status:'error',message:'일괄 판본 확인 실패 · 개별 자료 카드를 확인해 주세요.'});}
  }
  return {open,clear,view:()=>state};

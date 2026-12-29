@@ -76,3 +76,16 @@ test('B191 full manifest selection with bounded extra downloads opens permitted 
  const huge={name:'bounded',size:LOCAL_BATCH_LIMITS.maxFile,arrayBuffer:async()=>{reads++;}};
  await b.open(Array.from({length:Math.floor(LOCAL_BATCH_LIMITS.maxBytes/huge.size)+1},()=>huge));assert.equal(b.view().status,'error');assert.equal(reads,0);
 });
+
+test('B193 missing temporary and VIX files distinguished; older CNN editions not counted as failures',async()=>{
+ const {describeLocalFileBatch}=await import('../src/ui/phase15-local-file-batch-ui.mjs');
+ const actual=LOCAL_FILE_PLAN.map(f=>({...f,state:f.storage==='library-saved'?(f.name==='CNN_FearGreed_Darthh_archive_20260814.csv'||f.name==='FearGreedFlow_daily_20261228.csv'?'alternate-not-opened':'exact-opened'):'not-selected'}));
+ const s=describeLocalFileBatch({files:actual,selectedCount:31,openedFiles:29,openedGroups:29});
+ assert.deepEqual([s.alternates,s.missing,s.missingTemporary,s.missingExisting,s.missingSaved,s.affected,s.totalAffected],[2,9,7,2,0,15,17]);
+ assert.ok(s.rows.filter(r=>r.storage==='prior-temporary-read').every(r=>r.label.includes('별도 직접 확보')));
+ assert.ok(s.rows.filter(r=>r.storage==='existing-user-file').every(r=>r.label.includes('두 CSV 필요')));
+ assert.ok(s.rows.filter(r=>r.state==='alternate-not-opened').every(r=>r.label.includes('오류 아님')));
+ const vix=actual.map(r=>r.storage==='existing-user-file'?{...r,state:'pair-opened'}:r);
+ const v=describeLocalFileBatch({files:vix,selectedCount:33,openedFiles:31,openedGroups:30});
+ assert.deepEqual([v.alternates,v.missing,v.missingTemporary,v.missingExisting,v.affected,v.totalAffected],[2,7,7,0,16,17]);
+});

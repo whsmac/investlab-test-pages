@@ -122,6 +122,12 @@ function statusLabel(item){
  return parts.join(' · ');
 }
 const scalarRevisionSelection=new Map();
+// Personal reference status is computed from the live readers, not the last
+// batch receipt; it disappears on clear and never changes the main series.
+function localHistoryCardSummary(id){
+ const candidates=[localGiwReaders.get(id),id==='dow'?localDjiaReader:null,localFredReaders.get(id),id==='vix'?localVixReader:null,id==='sp500_forward_pe'?localFedPeReader:null,id==='nasdaq100_futures'?localNqYahooReader:null,id==='nasdaq'?localNasdaqReader:null,localNqSentimentReaders.get(id),id==='btc_etf'?localBtcEtfReader:null];
+ return candidates.map(r=>r?.summary?.()).find(Boolean)||null;
+}
 function indicatorCard(item,expanded=new Set()){
  const view=periodView(item,item.rows,period),card=el('article','indicator-card');
  card.dataset.indicatorId=item.id;card.id='indicator-'+item.id;
@@ -130,6 +136,8 @@ function indicatorCard(item,expanded=new Set()){
  if(fact&&item.reportedFields.length>1){value.textContent='';for(const f of item.reportedFields)value.append(el('div','',f.label+' '+(f.value===null?'미확인':num(f.value)+' '+f.unit)));}
  header.append(name,value);card.append(header);
  card.append(el('p','muted',statusLabel(item)));
+ const localHistorySummary=localHistoryCardSummary(item.id);
+ if(localHistorySummary)card.append(el('p','muted','별도 개인 참고이력 · '+localHistorySummary+' · 본 그래프/현재값과 구분'));
  const basis=h41BasisReference(item.id,item.lastAsOf);
  if(basis){
   const line=el('p','muted','동일 공식 H.4.1 원표 · 주간 일평균 '+num(basis.average)+' USD 백만 · 전주 '+(basis.averageWeeklyChange>0?'+':'')+num(basis.averageWeeklyChange)+' USD 백만 · 수요일 시점 '+num(basis.wednesday)+' USD 백만 · 관측 '+basis.observation+' · 발표 '+basis.publication+' · 별도 참고, 정기 이력과 혼합하지 않음');
