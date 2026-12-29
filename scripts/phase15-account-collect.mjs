@@ -20,9 +20,8 @@ import {createHash} from 'node:crypto';
 import {scheduledSourceGate,guardedLoader,scheduledIntakeMode,publicHttpFailure,httpIssueFields} from './phase15-source-gate.mjs';
 import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
-import {writeFile} from 'node:fs/promises';
+import {writePrivatePendingCandidate} from './phase15-private-pending.mjs';
 import {readFileSync} from 'node:fs';
-import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {btcTrailingUnconfirmedDates} from '../src/market/phase15-btc-farside-audit.mjs';
 import {sharedResponseLoader} from './phase15-shared-response.mjs';
@@ -840,6 +839,8 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   const credit=await collectCredit({now,reuse,load:downloadPublic});
   return {credit,handoff:creditHandoffs(credit.facts)};
  },r=>[...r.credit.audit,...r.handoff.audit]);
+ // Retain the curated typed plan before unrelated lanes can fail; no SQL write.
+ if(handoff.plans.length)await writePrivatePendingCandidate(dir,'cdx',handoff.plans);
  await retainReview('cdx-note',credit.notePending);
  await runReviewLane('hbm',()=>reviewHbm({now,reuse}),r=>[r]);
  const finra=await runReviewLane('finra',()=>reviewFinra({now,reuse,load:downloadPublic}),r=>[r.audit]);
@@ -852,14 +853,12 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const priorRecovery=await preparePriorCandidateRecovery(reviewStore.previousRecoveryDirs,dir,documents,{seen:new Set(seen),decode:sql=>decodeOriginalPrivateBatch(sql,privateSql),sqlFor:privateSql,readbackPath:process.env.PHASE15_PRIOR_READBACKS,now});
  const {documents:newDocuments,privateBatches,intakeStage}=await completeIntakeCandidateStage(dir,stage,priorRecovery,{sqlFor:privateSql});
  const retryOutput=await writeRetryResponses(dir,audit,loadGuarded.peek,{explicit:explicitShared}).catch(()=>({status:'not-retained',count:0}));
- // Same curated follow-up path as the existing series. No second SQL series.
- if(handoff.plans.length)await writeFile(join(dir,'cdx-pending.json'),JSON.stringify(handoff.plans),{mode:0o600});
  const plan=dailyPlan(newDocuments,seen);
  if(plan.review.length)audit.push({feed:'account-day',status:'revision-review',coordinates:plan.review});
- if(plan.batches.length)await writeFile(join(dir,'daily-pending.json'),JSON.stringify(plan),{mode:0o600});
+ if(plan.batches.length)await writePrivatePendingCandidate(dir,'daily',plan);
  const {receipts:yahoo,review}=pendingYahoo(newDocuments,seen);
  if(review.length)audit.push({feed:'yvix',status:'revision-review',dates:review});
- if(yahoo.length)await writeFile(join(dir,'yvix-pending.json'),JSON.stringify(yahoo),{mode:0o600});
+ if(yahoo.length)await writePrivatePendingCandidate(dir,'yvix',yahoo);
  const completedAt=new Date().toISOString();
  const trackerAudit=projectIntakeAudit(audit,{completedAt});
  const publicHistory=await readScheduledPublicReviewInputs(process.env.PHASE15_PUBLIC_RESEARCH_HISTORY,process.env.PHASE15_PUBLIC_RESEARCH_NOTES,{knownAt:completedAt,previousRunDir,checkpoint:reviewStore.publicHistory});

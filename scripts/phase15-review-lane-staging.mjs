@@ -2,6 +2,7 @@
 // completes, rather than waiting for every later lane and batch finalization.
 import {mkdtemp,writeFile,rename,rm} from 'node:fs/promises';
 import {join} from 'node:path';
+import {writePrivatePendingCandidate} from './phase15-private-pending.mjs';
 import {assertPrivateRunDir} from './phase15-private-batch-index.mjs';
 import {planReviewReplay,reviewReplayState,REVIEW_STATE_FILE} from './phase15-review-replay.mjs';
 const feeds=['cdx-note','finra','memory-spot','fng-source'];
@@ -31,7 +32,7 @@ export async function beginReviewLaneStaging(dir,store,{clock=()=>new Date()}={}
   const replay=planReviewReplay(feed,pending,items[feed]);done.add(feed);
   // The standalone delta is retained even if its rolling state cannot grow
   // (gap, revision/conflict capacity) or the persistent checkpoint fails.
-  if(replay.pending)await writeFile(join(dir,feed+'-pending.json'),JSON.stringify(replay.pending),{mode:0o600,flag:'wx'});
+  if(replay.pending)await writePrivatePendingCandidate(dir,feed,replay.pending);
   items[feed]=replay.carry;
   if(replay.pending||replay.carry)await persist();
   return replay.audit;
