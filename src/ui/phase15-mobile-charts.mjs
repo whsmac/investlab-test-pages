@@ -34,7 +34,7 @@ export function trajectory(lines,{mini=false,tall=false,low=false}={}){
  return svg(W,H,mini?'미 국채 10년물 금리 추이':'나스닥100과 S&P 500 공통 관측일 등락률 비교',out);
 }
 export function bars(rows,unit='%'){
- const dense=rows.length>4;
+ const dense=rows.length>4,quantity=unit!=='%'&&unit!=='주';
  const ns=rows.flatMap(r=>[r.lo,r.hi,r.near]).filter(Number.isFinite);
  if(!ns.length&&!rows.some(r=>r.direction))return '<div class="mb-empty">복원된 발표 자료가 없습니다.</div>';
  const max=Math.max(1,...ns),min=Math.min(0,...ns);
@@ -43,7 +43,7 @@ export function bars(rows,unit='%'){
  let out='',aria=[];
  for(const v of new Set([cap,cap/2,0,min])){
   out+='<path d="M32 '+y(v)+'H322" stroke="#304660" stroke-dasharray="2 3"/>';
-  if(!dense)out+=txt(27,y(v)+4,v+unit,undefined,'end');
+  if(!dense&&!quantity)out+=txt(27,y(v)+4,v+unit,undefined,'end');
  }
  rows.forEach((r,i)=>{
   const x=322-step*(rows.length-i-.5),w=dense?24:32;
@@ -53,11 +53,13 @@ export function bars(rows,unit='%'){
   let value='미확인';
   if(Number.isFinite(r.lo)&&Number.isFinite(r.hi)||Number.isFinite(r.near)){
    const lo=r.lo??r.near,hi=r.hi??r.near;
-   value=(r.near!=null?'약 '+hi:lo+'~'+hi)+(dense?'':unit);
+   value=(r.near!=null?'약 '+hi:lo===hi?String(hi):lo+'~'+hi)+(dense?'':unit);
    out+='<g fill="'+col+'"><rect x="'+(x-w/2)+'" y="'+Math.min(z,y(hi))+'" width="'+w+'" height="'+Math.abs(z-y(hi))+'" opacity=".25"/>';
    if(r.near==null)out+='<rect x="'+(x-w/2)+'" y="'+y(hi)+'" width="'+w+'" height="'+Math.max(1,y(lo)-y(hi))+'" rx="2"/>';
    else out+='<path d="M'+(x-w/2)+' '+y(hi)+'h'+w+'" stroke="'+col+'" stroke-width="2" stroke-dasharray="3 2"/>';
-   out+='</g>'+txt(x,Math.min(y(hi),z)-8,value,col);
+   // Exact values remain in the accessible label and the linked report.
+   const shown=quantity&&value.length>8?'':value;
+   out+='</g>'+txt(x,Math.min(y(hi),z)-8,shown,col);
   }else if(r.direction){
    value=r.direction;
    out+='<path d="M'+x+' 108v-28m-6 7l6-7 6 7" fill="none" stroke="'+col+'" stroke-width="2"/>'+txt(x,69,value,col);

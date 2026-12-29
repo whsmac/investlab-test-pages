@@ -1,0 +1,63 @@
+import {isoDay} from './phase15-account-daily.mjs';
+import {WEEKLY} from './phase15-account-weekly.mjs';
+import {repoSourceWindow,REPO_SOURCE,REPO_ALTERNATIVE} from './phase15-nyfed-repo-policy.mjs';
+import {sofrSourceWindow,SOFR_SOURCE} from './phase15-nyfed-sofr-policy.mjs';
+
+export const supplierReports=Object.freeze([
+ {date:'2026-08-05',source:'金融界 · Goldman Sachs 인용',title:'삼성전자·SK하이닉스 DRAM·NAND',
+  period:'2026-Q2',window:'quarter-end',kind:'추정',unit:'주',low:2,high:4,asOf:null,
+  text:'2026년 2분기 말 추정 · 재고 2~4주 이내',url:'https://stock.jrj.com.cn/2026/08/05133558022300.shtml'},
+ {date:'2026-09-07',source:'파이낸셜뉴스 · KB증권 인용',title:'삼성전자·SK하이닉스 메모리',
+  period:'2026-Q3',window:'in-quarter',kind:'추정',unit:'일',exclusiveUpper:10,asOf:null,
+  text:'2026년 3분기 중 추정 · 재고 10일 미만',url:'https://www.fnnews.com/news/202609071558267595'}
+].map(Object.freeze));
+export const closeStory=Object.freeze({
+ marketDay:'2026-12-28',publishedKst:'2026-12-29 06:18 KST',source:'연합뉴스',kind:'보도',
+ title:'기술주 약세 속 미국 증시 하락',url:'https://www.yna.co.kr/amp/view/AKR20261229010300072',
+ text:'연합뉴스는 기술주 약세와 미국의 쿠바 공습을 이날 뉴욕 증시 하락의 배경으로 짚었습니다.'
+});
+export const hyAnnex=Object.freeze({
+ name:'CDX.NA.HY.47-V2',red:'2I65BRAK0',announced:'2026-12-22',annex:'2026-12-23',
+ url:'https://www.spglobal.com/spdji/en/documents/index-news-and-announcements/20261222-new-versions-of-cdx-indices-issued-due-to-credit-event-on-csc-holdings-llc.pdf'
+});
+const money=n=>n.toLocaleString('ko-KR',{maximumFractionDigits:6});
+const direction=d=>d===0?'변동 없음':money(Math.abs(d))+'백만 달러 '+(d>0?'증가':'감소');
+// Use the latest observation of each independent, validated account route.
+// Overnight accepted amounts cannot be treated as an outstanding balance or net liquidity.
+export function liquidityBrief(items,releases){
+ const lines=[];
+ for(const id of ['on_rrp','srf','sofr']){
+  const item=items.get(id),r=item?.rows?.at(-1),rate=id==='sofr';
+  if(!item?.private||item.id!==id||!isoDay(r?.date)||!Number.isFinite(r.value)||item.unit!==(rate?'%':'USD 백만')||
+     item.binding?.route!=='private-research-reference-existing'||r.source!==(rate?SOFR_SOURCE:REPO_SOURCE))continue;
+  const span=(rate?sofrSourceWindow:repoSourceWindow)(r.sourceUrl);
+  if(!span||r.date<span.first||r.date>span.last||!rate&&item.alternativeDefinition!==REPO_ALTERNATIVE[id])continue;
+  const title=rate?'SOFR 담보부 익일금리':id==='on_rrp'?'국채 담보 역레포 낙찰액':'익일물 레포 낙찰액';
+  const prev=item.rows.at(-2);
+  let change='';
+  if(prev?.source===r.source&&isoDay(prev.date)&&prev.date<r.date&&Number.isFinite(prev.value)){
+   const earlier=(rate?sofrSourceWindow:repoSourceWindow)(prev.sourceUrl);
+   if(earlier&&prev.date>=earlier.first&&prev.date<=earlier.last){
+    const diff=r.value-prev.value;
+    change=' · '+prev.date+' 대비 '+(rate&&diff!==0?money(Math.abs(diff)*100)+'bp '+(diff>0?'상승':'하락'):direction(diff));
+   }
+  }
+  lines.push({id,title,date:r.date,text:money(r.value)+(rate?'%':'백만 달러')+change,url:r.sourceUrl,source:'뉴욕연준'});
+ }
+ for(const [symbol,{id,series}] of Object.entries(WEEKLY)){
+  const pack=releases.find(r=>r.id===id&&r.weekly);
+  const r=pack?.weekly.at(-1),prev=pack?.weekly.at(-2);
+  if(!r||r.series!==series||r.unit!=='USD 백만'||!Number.isFinite(r.value)||!isoDay(r.asOf))continue;
+  const change=Number.isFinite(prev?.value)&&prev.series===series&&prev.unit===r.unit&&Date.parse(r.asOf)-Date.parse(prev.asOf)===604800000?
+   ' · 전주 대비 '+direction(r.value-prev.value):'';
+  lines.push({id,title:(id==='tga'?'TGA':'지급준비금')+' 주간 일평균',date:r.asOf,text:money(r.value)+'백만 달러'+change,url:r.url,source:'H.4.1 / FRED '+symbol});
+ }
+ return lines;
+}
+// LCH valuation and publication are different dates. No conversion to index spread or EOD.
+export const hySettlement=Object.freeze({
+ source:'Markit LCH Settlement Price',url:'https://www.lseg.com/en/post-trade/clearing/lch-services/cdsclear/essentials/pricing-data',
+ publishedAt:'2026-12-28T10:40:00Z',valuation:'2026-12-24',instrument:'CDX-NAHYS47V1-5Y',
+ series:47,version:1,maturity:'2031-12-20',fixedRate:500,indexFactor:1,rawPrice:1.059721,
+ kind:'청산가격 보고',indexClose:null
+});

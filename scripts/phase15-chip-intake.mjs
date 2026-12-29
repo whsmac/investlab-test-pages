@@ -99,6 +99,7 @@ export async function collectChips({now=new Date(),load,seen=[],reuse=[]}){
  return {audit,documents};
 }
 
+import {quantityFacts,quantityIdentity,quantityKey,validQuantity} from '../src/market/phase15-inventory-quantity.mjs';
 import {INVENTORY_INDEX,inventoryDays,inventoryIdentity,inventoryKey,validInventory,reportUrl,parseInventory} from '../src/market/phase15-account-inventory.mjs';
 export async function collectInventory({now=new Date(),load,seen=[],reuse=[],backfill=[]}){
  const audit=[],documents=[],feed='inventory';
@@ -110,7 +111,7 @@ export async function collectInventory({now=new Date(),load,seen=[],reuse=[],bac
   check(r.url===url&&r.body.byteLength>0&&r.body.byteLength<=1500000&&new Date(r.retrievedAt).toISOString()===r.retrievedAt);
   return {html:new TextDecoder('utf-8',{fatal:true}).decode(r.body),receipt:digest(r.body),retrievedAt:r.retrievedAt};
  }
- const days=new Set(backfill);
+ const days=new Set(backfill),quantities=new Map();
  try{
   const index=await get(INVENTORY_INDEX);
   for(const d of inventoryDays(index.html,day))days.add(d);
@@ -119,6 +120,21 @@ export async function collectInventory({now=new Date(),load,seen=[],reuse=[],bac
   try{
    check(isoDay(published)&&published<=day);
    const url=reportUrl(published),{html,receipt,retrievedAt}=await get(url);
+   try{
+    const result=quantityFacts(html,published);
+    if(result.needsReview)audit.push({feed:'inventory-quantity',published,status:'scope-review',url});
+    for(const fact of result.facts){
+     const payload={...fact,receipt,retrievedAt};
+     const hash=digest(quantityIdentity(payload)),document_key=quantityKey(payload,hash);
+     if(!validQuantity(document_key,payload,hash)){audit.push({feed:'inventory-quantity',published,status:'scope-review',url});continue;}
+     const prefix=document_key.slice(0,-24);
+     if(known.has(document_key)){audit.push({feed:'inventory-quantity',published,status:'existing'});continue;}
+     if([...known].some(k=>k.startsWith(prefix))||quantities.has(prefix)&&quantities.get(prefix)?.document_key!==document_key){
+      quantities.set(prefix,null);audit.push({feed:'inventory-quantity',published,status:'revision-review',url});continue;
+     }
+     quantities.set(prefix,{document_key,payload});
+    }
+   }catch{audit.push({feed:'inventory-quantity',published,status:'scope-review',url})}
    const {status,fact}=parseInventory(html,published);
    if(!fact){audit.push({feed,published,status,url});continue;}
    const payload={...fact,receipt,retrievedAt};
@@ -131,6 +147,11 @@ export async function collectInventory({now=new Date(),load,seen=[],reuse=[],bac
    documents.push({document_key,payload});known.add(document_key);
    audit.push({feed,published,status,month:fact.month,candidates:1});
   }catch{audit.push({feed,published,status:'retry',reason:'report'})}
+ }
+ for(const doc of quantities.values())if(doc){
+  documents.push(doc);
+  const {product,quarter,kind,published}=doc.payload;
+  audit.push({feed:'inventory-quantity',status:'candidate',product,quarter,kind,published,candidates:1});
  }
  return {audit,documents};
 }

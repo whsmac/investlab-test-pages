@@ -1,3 +1,4 @@
+import {quantityIdentity,validQuantity} from './phase15-inventory-quantity.mjs';
 import {contractIdentity,validContract} from './phase15-contract-release.mjs';
 import {researchIdentity,validResearch,inventoryIdentity,validInventory} from './phase15-account-inventory.mjs';
 import {isLta,ltaIdentity,validLtaRecord} from './phase15-hbm-freshness.mjs';
@@ -14,7 +15,7 @@ import {decodePair,pairedSeries} from './phase15-account-pairs.mjs';
 const keys=Array.from({length:30},(_,i)=>'phase15_history_b197_'+i);
 const check=x=>{if(!x)throw Error('계정 이력 확인 실패')};
 const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
-export async function readAccountHistory(client,current){
+export async function readAccountHistory(client,current,expectedOwner){
  async function identity(){
   check(current());
   const {data,error}=await client.auth.getUser();
@@ -22,6 +23,7 @@ export async function readAccountHistory(client,current){
   return data.user.id;
  }
  const owner=await identity();
+ if(expectedOwner!==undefined)check(owner===expectedOwner);
  const data=[];
  // Keep each response small and retry only a transient failed slice.
  for(let start=0;start<keys.length;start+=10){
@@ -71,9 +73,10 @@ export function decodeRelease(d,owner){
  check(['series','unit','url'].every(k=>typeof p[k]==='string'&&p[k].trim()&&p[k].length<=500)&&new URL(p.url).protocol==='https:'&&!new URL(p.url).username&&!new URL(p.url).password&&Number.isFinite(p.value));
  return p;
 }
-export async function readReleases(client,current,{onInvalid=()=>{},now=Date.now()}={}){
+export async function readReleases(client,current,{onInvalid=()=>{},now=Date.now(),expectedOwner}={}){
  const user=async()=>{check(current());const r=await client.auth.getUser();check(current()&&!r.error&&r.data?.user?.id&&!r.data.user.is_anonymous);return r.data.user.id};
  const owner=await user(),rows=[],seen=new Set(),weeks=[],pairs=[];
+ if(expectedOwner!==undefined)check(owner===expectedOwner);
  const today=new Date(Number(now)+9*3600000).toISOString().slice(0,10);
  for(const prefix of ['p15release','p15obs','p15week','p15fsr','p15gpu','p15pair','p15inventory']){
   let before=null,remaining=null;
@@ -103,7 +106,8 @@ export async function readReleases(client,current,{onInvalid=()=>{},now=Date.now
      if(prefix==='p15inventory'){
       const p=d.payload;
       check(d.revision===1&&Date.parse(p.retrievedAt)<=now);
-      if(p.format==='P15_INVENTORY_RESEARCH_1')check(validResearch(d.document_key,p,await sha(researchIdentity(p))));
+      if(d.document_key.startsWith('p15inventory_qty_'))check(validQuantity(d.document_key,p,await sha(quantityIdentity(p))));
+      else if(p.format==='P15_INVENTORY_RESEARCH_1')check(validResearch(d.document_key,p,await sha(researchIdentity(p))));
       else check(validInventory(d.document_key,p,await sha(inventoryIdentity(p))));
       rows.push(p);
      }

@@ -1,3 +1,5 @@
+import {supplierReports,closeStory} from '../market/phase15-source-brief.mjs';
+import {quantitySeries,quantityReport} from '../market/phase15-inventory-quantity.mjs';
 import {topics,compareIndices,contractCharts,inventoryReports,pcRelease} from '../market/phase15-mobile.mjs';
 import {DDR5_SOURCE} from '../market/phase15-server-ddr5-contract-local-report.mjs';
 import {SEP_REUSE} from '../market/phase15-sep-reuse.mjs';
@@ -64,14 +66,15 @@ function newEditions(updates){
    updates.map(r=>box((r.product==='SSD'?'기업용 SSD':'서버 DRAM')+' · '+r.quarter+
     '<p>'+r.lo+'~'+r.hi+'% · '+r.kind+'</p>'+link(r.url,'발표 '+r.published))).join('');
 }
-function chips(view,data,inventory,updates){
+function chips(view,data,inventory,updates,series){
  const {server,enterprise,dram,nand}=data;
  if(view==='inventory'){
   return heading('재고는 어떻게 달라졌나')+box(heading('PC 제조사 DRAM 재고','2026년 · 보고')+
    '<p>분기 말과 다음 분기 초의 재고 주수</p>'+bars(pcRelease.rows,'주')+link(pcRelease.url,pcRelease.source+' · '+pcRelease.published))+
    '<p>밝은 구간은 보도된 범위입니다. 4분기 초 자료는 분기말 확정치가 아닙니다.</p>'+
    inventory.map(r=>box(safe(r.title)+'<p>'+safe(r.text)+'</p>'+link(r.url,r.source+' · '+r.date))).join('')+
-   heading('산업 재고 수량','원표 확인 중')+'<p>서버 DRAM·기업용 SSD의 동일 기준 분기별 수량은 미확인입니다. 재고 주수와 제품 수량은 따로 봅니다.</p>'+btn('basis','출처와 기준');
+   heading('산업 재고 수량','원표 확인 중')+series.map(s=>box(heading(s.name,s.kind+' · '+s.unit)+bars(s.rows,s.unit))).join('')+
+   '<p>트래커와 동일한 분기별 재고량은 미확인입니다. 재고 주수와 제품 수량은 따로 봅니다.</p>'+btn('basis','출처와 기준');
  }
  if(view==='bands')return heading('분기별 발표 범위','전분기 대비 · %')+
   [dram,nand].map((a,i)=>box((i?'기업용 SSD → NAND 전체':'서버 DRAM → 일반 DRAM')+
@@ -82,7 +85,7 @@ function chips(view,data,inventory,updates){
   box('기업용 SSD<p>전분기 대비 범위, 방향, 근삿값을 구분합니다.</p>'+enterprise.map(r=>r.source?'<p>'+link(r.source.url,r.quarter+' · TrendForce · '+(r.source.sourceDate||r.source.publishedOn))+'</p>':'').join(''))+
   box('기업용 SSD · 2026년 4분기<p>상승세가 빨라질 것이라는 전망입니다. 전분기 대비 구체적인 비율은 확인되지 않았습니다.</p>'+
    link('https://www.trendforce.com/presscenter/news/20260930-13258.html','TrendForce · 2026-09-30'))+
-  box('산업 재고<p>보유량으로 수요를 감당할 수 있는 기간을 주 단위로 표시합니다. 공급사와 구매사를 구분합니다.</p>'+link(pcRelease.url,pcRelease.source+' · '+pcRelease.published))+
+  box('산업 재고<p>공급사와 구매사, 재고로 수요를 감당할 수 있는 기간(주·일)과 제품 수량을 구분합니다.</p>'+link(pcRelease.url,pcRelease.source+' · '+pcRelease.published))+
   btn('il-chips','원자료와 반도체 용어')+btn('chips','계약가격 그래프 보기');
  const count=dram.concat(nand).filter(r=>Number.isFinite(r.lo)).length;
  const range=r=>r.lo+'~'+r.hi+'%';
@@ -103,10 +106,12 @@ export function mountMobile(root,chartRows,period,releases,context,reset){
  nav.hidden=false;
  const models=new Map(chartRows.map(c=>[c.model.item.id,c.model]));
  const pair=compareIndices(models.get('nasdaq100'),models.get('sp500'));
- const inventories=inventoryReports(releases),contracts=contractCharts(context);
+ const qty=releases.filter(r=>r.format==='P15_INVENTORY_QUANTITY_1');
+ const inventories=[...inventoryReports(releases),...supplierReports,...qty.map(quantityReport)].sort((a,b)=>b.date.localeCompare(a.date)),contracts=contractCharts(context);
  const updates=releases.filter(r=>r.format==='P15_CONTRACT_RANGE_1');
  const news=inventories.map(r=>({...r,to:'inventory',desc:r.source+' · '+r.text.split(' · ')[0]}));
  for(const r of updates)news.push({date:r.published,to:'chips',title:(r.product==='SSD'?'기업용 SSD':'서버 DRAM')+' 가격 '+r.kind,desc:r.quarter+' · TrendForce · 전분기 대비 '+r.lo+'~'+r.hi+'%'});
+ news.push({date:closeStory.marketDay,to:'close',title:closeStory.title,desc:'연합뉴스 · 미국장 마감 보도'});
  news.push({date:pcRelease.published,to:'inventory',title:'PC 제조사 DRAM 재고 증가',desc:pcRelease.source});
  news.push({date:'2026-12-24',to:'hbm',title:'HBM 3사, 생산능력 확대',desc:'TrendForce · 2027년 시장 전망'});
  for(const r of releases.filter(r=>r.id==='hbm_price'&&r.kind==='보고'&&r.published)){
@@ -136,9 +141,9 @@ export function mountMobile(root,chartRows,period,releases,context,reset){
   const id=page.startsWith('id:')?page.slice(3):null;
   const tab=chipTabs.some(([k])=>k===page),tail=page.startsWith('il-');
   const isMarket=['market','low'].includes(page),home=page==='home';
-  const active=home||page==='fed'||page==='hbm'?'home':isMarket?'market':tab||page==='bands'?'chips':'all';
+  const active=home||page==='close'||page==='fed'||page==='hbm'?'home':isMarket?'market':tab||page==='bands'?'chips':'all';
   const title=group?.name||models.get(id)?.item.label||(tail?$(page).firstElementChild.textContent.trim():'')||
-    ({home:'시장 동향',market:'시장 흐름',low:'시장 흐름',fed:'연준 브리핑',hbm:'반도체 소식',bands:'분기별 발표 범위',all:'전체 지표',settings:'자료와 설정',more:'추가 정보'})[page]||'반도체';
+    ({home:'시장 동향',market:'시장 흐름',low:'시장 흐름',close:'시장 소식',fed:'연준 브리핑',hbm:'반도체 소식',bands:'분기별 발표 범위',all:'전체 지표',settings:'자료와 설정',more:'추가 정보'})[page]||'반도체';
   const back=!!stack.length||isMarket;
   document.querySelector('.il-name h1').textContent=title;
   $('mb-back').hidden=!back;
@@ -164,7 +169,11 @@ export function mountMobile(root,chartRows,period,releases,context,reset){
   }
   let html='';
   if(home||isMarket)html=brief(pair,models.get('us10y'),period,page,news);
-  else if(tab||page==='bands')html=chips(page,contracts,inventories,updates);
+  else if(tab||page==='bands')html=chips(page,contracts,inventories,updates,quantitySeries(qty));
+  else if(page==='close'){
+   html=heading(closeStory.title,closeStory.marketDay+' 미국장')+
+    box(safe(closeStory.text)+'<p>'+link(closeStory.url,closeStory.source+' · 보도 '+closeStory.publishedKst)+'</p>')+btn('market','시장 흐름 보기');
+  }
   else if(page==='hbm'){
    html=heading('HBM 3사, 생산능력 확대','26.12.24')+
     box('2027년 HBM 매출 전망<p>트렌드포스는 삼성전자와 SK하이닉스, 마이크론이 생산능력을 늘리고 차세대 제품 전환을 앞당기고 있다고 전했습니다. 삼성전자가 2027년 HBM 매출 1위에 오를 가능성을 제시했습니다.</p>'+
