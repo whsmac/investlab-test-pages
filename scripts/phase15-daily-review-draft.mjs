@@ -26,7 +26,7 @@ export function prepareDailyReviewDraft({audit,completedAt,reviewedAt=completedA
  const followups=review.filter(r=>!r.confirmed&&r.proposed.outcome==='not-checked').map(({proposed,checks,otherPath})=>({id:proposed.id,
   action:checks.length?'review-existing-audit':otherPath?'review-existing-route':'review-public-source',otherPath,checks}));
  return {format:'P15_DAILY_REVIEW_DRAFT_1',notRecorded:true,stored:false,formalOutcome:null,auditCompletedAt:completedAt,
-  suppliedDecisions:confirmed.length,followups,draft};
+  suppliedDecisions:confirmed.length,confirmedIds:[...known.keys()],trackerAudit:projected,followups,draft};
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  try{console.log(JSON.stringify(prepareDailyReviewDraft(JSON.parse(readFileSync(0,'utf8'))),null,2));}

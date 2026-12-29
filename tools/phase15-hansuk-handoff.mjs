@@ -33,11 +33,11 @@ export function buildReviewHandoff(formal,overlay,{targetSha=null}={}){
    {id:'tracker-reference',status:'Hansuk/Muse 자료 대기',need:'원 트래커 URL 또는 지표별 출처·기준일·추정/보고와 실제 우선 10개 좌표',action:'우선 18개 및 확정 10개 원행 대조. 참고 대안은 동일 관측으로 대체하지 않음'},
    {id:'phone',status:'Hansuk 대기',need:'실제 휴대전화 화면 접근',action:'47 카드, 12 구역, 6 기간 및 읽기/표시 상태 확인'},
    {id:'account-restore',status:'Hansuk 대기',need:'본인 인증 세션 및 기기 보관 자료',action:'기존 실제 59항목 보관/복원 대조, 계정 식별정보 비기록'},
-   {id:'scheduled-run',status:'Hansuk 대기',need:'실제 정기수집 환경 및 기존 비공개 체크포인트 경로 사용 여부',action:'1단계 재사용 및 실제 결과/영수증 확인. 미실행 준비 진단을 성공 처리하지 않음'}
+   {id:'scheduled-run',status:'Hansuk 대기',need:'실제 정기수집 환경 및 기존 비공개 체크포인트 경로 사용 여부',action:'1단계 재사용 및 실제 결과/영수증 확인. 일일 점검 초안·갱신진단은 정식 실행 기록과 구분; 미실행 준비 진단을 성공 처리하지 않음'}
   ],restrictions:['TEST 배포 금지','main 병합 금지','2.5단계 금지','실제 발송 금지','유료 구매 금지']};
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const read=f=>JSON.parse(readFileSync(new URL('../docs/'+f,import.meta.url),'utf8'));
  if(process.argv.length!==2&&!(process.argv.length===4&&process.argv[2]==='--target-sha'))throw Error('usage: --target-sha <development SHA>');
- console.log(JSON.stringify(buildReviewHandoff(read('phase15-b192-live-acceptance-20261229.json'),read('phase15-b276-evidence-overlay-20261229.json'),{targetSha:process.argv[3]??null}),null,2));
+ console.log(JSON.stringify(buildReviewHandoff(read('phase15-b192-live-acceptance-20261229.json'),read('phase15-b285-evidence-overlay-20261229.json'),{targetSha:process.argv[3]??null}),null,2));
 }

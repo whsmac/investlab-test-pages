@@ -1,4 +1,4 @@
-import {createIntakeAuditPreview,intakeAuditSummary} from '../market/phase15-intake-audit-preview.mjs';
+import {createIntakeAuditPreview,intakeAuditSummary,dailyDraftSummary} from '../market/phase15-intake-audit-preview.mjs';
 import {intakeRouteLabel} from '../market/phase15-intake-route-plan.mjs';
 import {publicReviewSummary} from '../market/phase15-public-review-summary.mjs';
 import {renderTrackerSourceRoute} from './phase15-tracker-source-route-ui.mjs';
@@ -411,9 +411,14 @@ const dailyModeLabels={reuse:'기존 경로',recurring:'정기 경로','web-revi
 function drawUpdateList(){
  const list=$('phase15Updates');list.replaceChildren();
  const daily=selectedDailyView();showDailyStatus(daily);
- const diag=intakeAuditReader.view();$('phase15IntakeAuditStatus').textContent=diag.status==='ready'?'미대조 진단 '+diag.data.completedAt+' · 계정 저장/실제 정기수집 성공과 별도':diag.status==='loading'?'진단 읽는 중':diag.status==='error'?'진단 파일 오류 · 이전 내용 해제':'진단 파일 미선택 · 실제 수집 확인과 별도';
- const selectedRows=updateRows.map(r=>r.category==='indicator'&&r.id!=='gold'?{...r,dailyReview:daily?.items.get(r.id)||null}:r);
- const {total,matched}=filterUpdateLedger(selectedRows,{filter:$('phase15UpdateFilter').value||'all',query:$('phase15UpdateSearch').value||''});
+ const diag=intakeAuditReader.view(),draft=diag.data?.reviewDraft,filterControl=$('phase15UpdateFilter');
+ $('phase15IntakeAuditStatus').textContent=diag.status==='ready'?(draft?'미기록 점검 초안 '+draft.checkedOn+' · 입력 의견 '+draft.suppliedDecisions+'/47 · 후속 검토 '+draft.followups.size+'개':'미대조 진단 '+diag.data.completedAt)+' · 계정 저장/실제 정기수집 성공과 별도':diag.status==='loading'?'진단 읽는 중':diag.status==='error'?'진단 파일 오류 · 이전 내용 해제':'진단 파일 미선택 · 실제 수집 확인과 별도';
+ const draftOption=$('phase15DraftFollowupOption');if(draftOption)draftOption.disabled=!draft;
+ if(!draft&&filterControl.value==='draft-followups')filterControl.value='all';
+ let selectedRows=updateRows.map(r=>r.category==='indicator'&&r.id!=='gold'?{...r,dailyReview:daily?.items.get(r.id)||null}:r);
+ let filter=filterControl.value||'all';
+ if(filter==='draft-followups'){selectedRows=selectedRows.filter(r=>draft?.followups.has(r.id));filter='all';}
+ const {total,matched}=filterUpdateLedger(selectedRows,{filter,query:$('phase15UpdateSearch').value||''});
  $('phase15UpdateCount').textContent='표시 '+matched.length+' / 전체 '+total+'개';
  if(!matched.length){list.append(el('li','muted','조건에 맞는 항목이 없습니다.'));return;}
  for(const row of matched){
@@ -430,6 +435,7 @@ function drawUpdateList(){
   }
   const route=intakeRouteLabel(row.id);if(route)li.append(el('div','muted',route));
   const diagSummary=intakeAuditSummary(intakeAuditReader,row.id);if(diagSummary)li.append(el('div','muted',diagSummary));
+  const draftSummary=dailyDraftSummary(intakeAuditReader,row.id);if(draftSummary)li.append(el('div','muted',draftSummary));
   li.append(el('div','muted','원천 발표 기준일 '+(row.sourcePublishedOn||'미확인')));
   if(row.savedAt)li.append(el('div','muted','본인 원장 저장시각 '+row.savedAt+' · 가격 수집시각 아님'));
   if(row.category==='section')li.append(el('div','muted',row.collectionCheckedOn?'원천 점검 '+row.collectionCheckedOn:'별도 일일 점검 근거 미확인'));
@@ -524,6 +530,7 @@ function renderStatus(items,briefing,sectionViews){
 function initializeUpdateFilters(){
  const select=$('phase15UpdateFilter');
  for(const f of UPDATE_FILTERS){const option=el('option','',f.label);option.value=f.id;select.append(option);}
+ const draftOption=el('option','','초안 후속 검토 대상');draftOption.id='phase15DraftFollowupOption';draftOption.value='draft-followups';draftOption.disabled=true;select.append(draftOption);
  $('phase15IntakeAuditFile').onchange=()=>{const f=$('phase15IntakeAuditFile').files?.[0];if(f)return intakeAuditReader.open(f);};$('phase15IntakeAuditClear').onclick=()=>{$('phase15IntakeAuditFile').value='';intakeAuditReader.clear();};
  select.value='all';select.onchange=drawUpdateList;$('phase15DailyRun').onchange=()=>{selectedDailyRun=$('phase15DailyRun').value;drawUpdateList();};$('phase15UpdateSearch').oninput=drawUpdateList;
 }

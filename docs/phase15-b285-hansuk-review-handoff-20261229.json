@@ -1,0 +1,977 @@
+{
+  "format": "P15_HANSUK_REVIEW_HANDOFF_1",
+  "targetSha": null,
+  "actualSha": null,
+  "realExecution": false,
+  "formalResult": null,
+  "baseline": {
+    "sha": "732e22e00f775db309008a3e9c156ab995051019",
+    "counts": {
+      "pass": 75,
+      "fail": 26,
+      "blocked": 253
+    },
+    "indicators": 47,
+    "sections": 12,
+    "slots": 354,
+    "accepted": 0
+  },
+  "focus10": "기존 작업용 임시 10개. 감독 지정 좌표와 대조 후 확정 필요; 판정 변경 없음.",
+  "groups": {
+    "priority18": [
+      {
+        "coordinate": "sp500@value_source",
+        "historicalDecision": "fail",
+        "cause": "12/24 전판이 보였고 보관 종가는 12/28까지 연장됨",
+        "next": "tracker-row-and-display",
+        "referencePointers": [],
+        "requiresRealComparison": true
+      },
+      {
+        "coordinate": "nasdaq100@value_source",
+        "historicalDecision": "fail",
+        "cause": "이전 판 표시. NDX와 Trader N100 공통 245일 중 두 자리 차이 10일",
+        "next": "tracker-row-and-display",
+        "referencePointers": [
+          {
+            "batch": "B230",
+            "pointer": "notes/1",
+            "role": "definition-discrepancy-not-resolution"
+          },
+          {
+            "batch": "B242",
+            "pointer": "rows/2",
+            "role": "daily-close-crosscheck-not-tracker-verified"
+          }
+        ],
+        "requiresRealComparison": true
+      },
+      {
+        "coordinate": "market_summary@value_source",
+        "historicalDecision": "fail",
+        "cause": "12/24 상승과 12/28 하락은 다른 거래일. 두 지수 공통 종가로 하락 재현",
+        "next": "tracker-row-and-display",
+        "referencePointers": [],
+        "requiresRealComparison": true
+      },
+      {
+        "coordinate": "dow@value_source",
+        "historicalDecision": "fail",
+        "cause": "이전 판 표시. 12/28 FRED와 AP 표시 일치",
+        "next": "tracker-row-and-display",
+        "referencePointers": [],
+        "requiresRealComparison": true
+      },
+      {
+        "coordinate": "nasdaq@value_source",
+        "historicalDecision": "fail",
+        "cause": "GIW와 FRED 공통 38일 중 두 자리 일치 38일. 12/28은 이 비교에서 제외",
+        "next": "tracker-row-and-display",
+        "referencePointers": [
+          {
+            "batch": "B230",
+            "pointer": "notes/0",
+            "role": "definition-discrepancy-not-resolution"
+          },
+          {
+            "batch": "B242",
+            "pointer": "rows/0",
+            "role": "daily-close-crosscheck-not-tracker-verified"
+          }
+        ],
+        "requiresRealComparison": true
+      },
+      {
+        "coordinate": "sox@value_source",
+        "historicalDecision": "fail",
+        "cause": "GIW와 FRED 공통 38일 중 두 자리 일치 38일. 12/28은 이 비교에서 제외",
+        "next": "tracker-row-and-display",
+        "referencePointers": [
+          {
+            "batch": "B230",
+            "pointer": "notes/2",
+            "role": "definition-discrepancy-not-resolution"
+          },
+          {
+            "batch": "B242",
+            "pointer": "rows/1",
+            "role": "daily-close-crosscheck-not-tracker-verified"
+          }
+        ],
+        "requiresRealComparison": true
+      },
+      {
+        "coordinate": "glossary@value_source",
+        "historicalDecision": "fail",
+        "cause": "당시 제목만 표시. 독립 정의 14개 확인",
+        "next": "tracker-row-and-display",
+        "referencePointers": [],
+        "requiresRealComparison": true
+      },
+      {
+        "coordinate": "cdx_hy@value_source",
+        "historicalDecision": "fail",
+        "cause": "거래가격 환산 중앙값, LCH V1 청산가, V2 공지가 서로 다른 자료",
+        "next": "tracker-row-and-display",
+        "referencePointers": [
+          {
+            "batch": "B225",
+            "pointer": "cdxSettlement",
+            "role": "Muse-handoff-reference"
+          },
+          {
+            "batch": "B258",
+            "pointer": "docs/phase15-b258-source-coordinate-addendum-20261229.json#rows/1",
+            "role": "price-and-equivalent-spread-separated"
+          },
+          {
+            "batch": "B259",
+            "pointer": "docs/phase15-b259-b260-20261229.md#B259",
+            "role": "daily-public-note-preparation-not-live"
+          },
+          {
+            "batch": "B263",
+            "pointer": "docs/phase15-b263-b266-20261229.md#B263",
+            "role": "same-day-conflict-retention-not-resolution"
+          },
+          {
+            "batch": "B281",
+            "pointer": "docs/phase15-b279-b281-20261229.md",
+            "role": "diagnostic-lane-not-exact-quote"
+          }
+        ],
+        "requiresRealComparison": true
+      },
+      {
+        "coordinate": "sp500_growth_margin@value_source",
+        "historicalDecision": "fail",
+        "cause": "12/18 FactSet 보관판은 매출 성장·순이익률만 포함",
+        "next": "tracker-row-and-display",
+        "referencePointers": [
+          {
+            "batch": "B267",
+            "pointer": "src/market/phase15-intake-route-plan.mjs#sp500_growth_margin",
+            "role": "annual-estimate-versus-quarterly-actual-routing"
+          },
+          {
+            "batch": "B282",
+            "pointer": "docs/phase15-b282-b283-20261229.md",
+            "role": "actual-quarter-versus-forecast-period"
+          }
+        ],
+        "requiresRealComparison": true
+      },
+      {
+        "coordinate": "nasdaq100_growth_margin@value_source",
+        "historicalDecision": "fail",
+        "cause": "12/28 이익 성장 전망과 과거 전달판 차이. 매출·순이익률은 당시 트래커에도 없음",
+        "next": "tracker-row-and-display",
+        "referencePointers": [
+          {
+            "batch": "B229",
+            "pointer": "missing/2",
+            "role": "unresolved-definition-or-access"
+          },
+          {
+            "batch": "B225",
+            "pointer": "ndxReferences / ndxMarginStatus",
+            "role": "Muse-handoff-reference"
+          },
+          {
+            "batch": "B241",
+            "pointer": "CY2027 net margin search result",
+            "role": "same-definition-not-found"
+          },
+          {
+            "batch": "B258",
+            "pointer": "docs/phase15-b258-source-coordinate-addendum-20261229.json#rows/3",
+            "role": "same-period-margin-not-found"
+          },
+          {
+            "batch": "B269",
+            "pointer": "docs/phase15-b267-b270-20261229.md#B269",
+            "role": "EPS-revenue-growth-not-net-margin"
+          },
+          {
+            "batch": "B282",
+            "pointer": "docs/phase15-b282-b283-20261229.md",
+            "role": "quarterly-actual-versus-CY2027-margin"
+          }
+        ],
+        "requiresRealComparison": true
+      },
+      {
+        "coordinate": "inventory@value_source",
+        "historicalDecision": "fail",
+        "cause": "보유 기간과 산업 재고량은 단위·모집단이 다름",
+        "next": "tracker-row-and-display",
+        "referencePointers": [
+          {
+            "batch": "B229",
+            "pointer": "missing/1",
+            "role": "unresolved-definition-or-access"
+          },
+          {
+            "batch": "B225",
+            "pointer": "inventoryReferences / pcCorroboration / inventoryOpen",
+            "role": "Muse-handoff-reference"
+          },
+          {
+            "batch": "B258",
+            "pointer": "docs/phase15-b258-source-coordinate-addendum-20261229.json#rows/4",
+            "role": "price-forecast-not-inventory-quantity"
+          },
+          {
+            "batch": "B262",
+            "pointer": "docs/phase15-b261-b262-20261229.md#B262",
+            "role": "paid-supplier-table-excluded-free-summary-only"
+          }
+        ],
+        "requiresRealComparison": true
+      },
+      {
+        "coordinate": "us10y@value_source",
+        "historicalDecision": "fail",
+        "cause": "직전 기록 일치. 12/28 공통일 자료는 보관됨",
+        "next": "tracker-row-and-display",
+        "referencePointers": [],
+        "requiresRealComparison": true
+      },
+      {
+        "coordinate": "wti@value_source",
+        "historicalDecision": "fail",
+        "cause": "직전 기록 일치. 원유 가격에는 월물과 정산 기준이 필요",
+        "next": "tracker-row-and-display",
+        "referencePointers": [],
+        "requiresRealComparison": true
+      },
+      {
+        "coordinate": "nasdaq100_futures@value_source",
+        "historicalDecision": "fail",
+        "cause": "12/24 기존값은 Mar27 최종 체결, 정정 후보는 정산과 일치. 공유 2010일 중 변경 1일",
+        "next": "tracker-row-and-display",
+        "referencePointers": [
+          {
+            "batch": "B267",
+            "pointer": "src/market/phase15-intake-route-plan.mjs#nasdaq100_futures",
+            "role": "existing-Yahoo-series-versus-CME-settlement"
+          }
+        ],
+        "requiresRealComparison": true
+      },
+      {
+        "coordinate": "usdkrw@value_source",
+        "historicalDecision": "fail",
+        "cause": "12/24 H.10과 1단계 일치, Yahoo는 다름. 날짜 이동은 보정 근거가 아님",
+        "next": "tracker-row-and-display",
+        "referencePointers": [],
+        "requiresRealComparison": true
+      },
+      {
+        "coordinate": "vix@value_source",
+        "historicalDecision": "fail",
+        "cause": "Cboe는 12/28, 보관 VIXCLS는 12/24까지. 트래커 전값은 역산 근거",
+        "next": "tracker-row-and-display",
+        "referencePointers": [
+          {
+            "batch": "B244",
+            "pointer": "VIX source scope / yahooBase",
+            "role": "existing-Yahoo-daily-reuse-not-new-observation"
+          }
+        ],
+        "requiresRealComparison": true
+      },
+      {
+        "coordinate": "hy_spread@value_source",
+        "historicalDecision": "fail",
+        "cause": "12/23 일치 후 12/24 자료 미반영. 보관 OAS 마지막 2026-12-24",
+        "next": "tracker-row-and-display",
+        "referencePointers": [],
+        "requiresRealComparison": true
+      },
+      {
+        "coordinate": "cnn_fear_greed@value_source",
+        "historicalDecision": "fail",
+        "cause": "공통 751일 중 12/28 한 건 정정 후보. 12/29 잠정행 별도",
+        "next": "tracker-row-and-display",
+        "referencePointers": [
+          {
+            "batch": "B268",
+            "pointer": "docs/phase15-b267-b270-20261229.md#B268",
+            "role": "post-close-source-date-reuse-not-live-proof"
+          }
+        ],
+        "requiresRealComparison": true
+      }
+    ],
+    "provisional10": [
+      {
+        "coordinate": "algo_buying@value_source",
+        "historicalDecision": "blocked",
+        "cause": "Goldman 1주 횡보/상승 수치는 트래커 12/21~26 여러 기록과 양립, 메모 발행일/대상/조건부 판본 직접 대조 미완료.",
+        "next": "same-definition-source-date-and-display",
+        "referencePointers": [
+          {
+            "batch": "B241",
+            "pointer": "CTA prior reports / duplicate review",
+            "role": "duplicate-not-new-observation"
+          }
+        ],
+        "requiresRealComparison": true
+      },
+      {
+        "coordinate": "sp500_forward_pe@value_source",
+        "historicalDecision": "blocked",
+        "cause": "트래커 10월 연준 FSR 월별, InvestLab 12/23 독립 NTM 대체 추정값. 비동일.",
+        "next": "same-definition-source-date-and-display",
+        "referencePointers": [
+          {
+            "batch": "B241",
+            "pointer": "public valuation research / sp500",
+            "role": "separate-NTM-estimate-license-not-tracker-verification"
+          },
+          {
+            "batch": "B262",
+            "pointer": "docs/phase15-b261-b262-20261229.md#B262",
+            "role": "prior-public-edition-reused"
+          },
+          {
+            "batch": "B282",
+            "pointer": "docs/phase15-b282-b283-20261229.md",
+            "role": "FSR-alternative-vintage-not-identical-forward-PE"
+          }
+        ],
+        "requiresRealComparison": true
+      },
+      {
+        "coordinate": "sox_forward_pe@value_source",
+        "historicalDecision": "blocked",
+        "cause": "반올림 표시 양립하나 12/25 보관과 12/27 트래커 관측 날짜 다름.",
+        "next": "same-definition-source-date-and-display",
+        "referencePointers": [
+          {
+            "batch": "B230",
+            "pointer": "notes/3",
+            "role": "definition-discrepancy-not-resolution"
+          },
+          {
+            "batch": "B241",
+            "pointer": "public valuation research / sox",
+            "role": "separate-NTM-estimate-license-not-tracker-verification"
+          }
+        ],
+        "requiresRealComparison": true
+      },
+      {
+        "coordinate": "hbm_price@value_source",
+        "historicalDecision": "blocked",
+        "cause": "10/2 동일 표시·36GB 12-Hi 계약/LTA 보도 환산 추정 양립, 공식 실제 계약가 아님.",
+        "next": "same-definition-source-date-and-display",
+        "referencePointers": [
+          {
+            "batch": "B230",
+            "pointer": "notes/6",
+            "role": "definition-discrepancy-not-resolution"
+          },
+          {
+            "batch": "B258",
+            "pointer": "docs/phase15-b258-source-coordinate-addendum-20261229.json#rows/2",
+            "role": "reconstructed-model-not-observation"
+          },
+          {
+            "batch": "B272",
+            "pointer": "src/market/phase15-hbm-asp-reference.mjs#HBM_ASP_REFERENCE",
+            "role": "company-mixed-ASP-forecast-not-contract"
+          }
+        ],
+        "requiresRealComparison": true
+      },
+      {
+        "coordinate": "gpu_price@value_source",
+        "historicalDecision": "blocked",
+        "cause": "표시 추정값 동일하나 트래커 12/28 GPU Poet 3매물 표본, 화면 12/25 기준 타 판본 표시. 원천/기준일 차이.",
+        "next": "same-definition-source-date-and-display",
+        "referencePointers": [
+          {
+            "batch": "B230",
+            "pointer": "notes/4",
+            "role": "definition-discrepancy-not-resolution"
+          },
+          {
+            "batch": "B230",
+            "pointer": "notes/5",
+            "role": "definition-discrepancy-not-resolution"
+          },
+          {
+            "batch": "B282",
+            "pointer": "docs/phase15-b282-b283-20261229.md",
+            "role": "offer-month-source-and-retrieval-not-executed-price"
+          }
+        ],
+        "requiresRealComparison": true
+      },
+      {
+        "coordinate": "contracts_table@value_source",
+        "historicalDecision": "blocked",
+        "cause": "트래커 6분기 11개 범위와 공개 TrendForce 참고 표 11/11 수치 일치. 1개 미공표, 제품 전환·E/F 구분. 트래커 개별 원판 날짜 및 공식 계약 원표 0/11.",
+        "next": "same-definition-source-date-and-display",
+        "referencePointers": [
+          {
+            "batch": "B229",
+            "pointer": "facts/6",
+            "role": "separate-public-reference"
+          },
+          {
+            "batch": "B229",
+            "pointer": "facts/7",
+            "role": "separate-public-reference"
+          },
+          {
+            "batch": "B229",
+            "pointer": "facts/8",
+            "role": "separate-public-reference"
+          }
+        ],
+        "requiresRealComparison": true
+      },
+      {
+        "coordinate": "contracts_band@value_source",
+        "historicalDecision": "blocked",
+        "cause": "트래커 별도 밴드 미제공. InvestLab 공개 발표표 11/11 참고 밴드 실제 표시, 원표 그래프 0/11. 독립 검증 유지.",
+        "next": "same-definition-source-date-and-display",
+        "referencePointers": [
+          {
+            "batch": "B229",
+            "pointer": "facts/6",
+            "role": "forecast-not-existing-band-observation"
+          },
+          {
+            "batch": "B229",
+            "pointer": "facts/7",
+            "role": "forecast-not-existing-band-observation"
+          },
+          {
+            "batch": "B229",
+            "pointer": "facts/8",
+            "role": "forecast-not-existing-band-observation"
+          }
+        ],
+        "requiresRealComparison": true
+      },
+      {
+        "coordinate": "institutional_buying@value_source",
+        "historicalDecision": "blocked",
+        "cause": "실제 표시 수치 분류: not-comparable-definition-or-date; 동일 원천·정의·관측일 전체 충족 확인 별도.",
+        "next": "same-definition-source-date-and-display",
+        "referencePointers": [
+          {
+            "batch": "B229",
+            "pointer": "facts/4",
+            "role": "separate-public-reference"
+          },
+          {
+            "batch": "B229",
+            "pointer": "facts/5",
+            "role": "separate-public-reference"
+          },
+          {
+            "batch": "B229",
+            "pointer": "missing/4",
+            "role": "unresolved-definition-or-access"
+          }
+        ],
+        "requiresRealComparison": true
+      },
+      {
+        "coordinate": "pension_buying@value_source",
+        "historicalDecision": "blocked",
+        "cause": "실제 표시 수치 분류: not-comparable-definition-or-date; 동일 원천·정의·관측일 전체 충족 확인 별도.",
+        "next": "same-definition-source-date-and-display",
+        "referencePointers": [
+          {
+            "batch": "B229",
+            "pointer": "facts/2",
+            "role": "separate-public-reference"
+          },
+          {
+            "batch": "B229",
+            "pointer": "facts/3",
+            "role": "separate-public-reference"
+          },
+          {
+            "batch": "B229",
+            "pointer": "missing/3",
+            "role": "unresolved-definition-or-access"
+          }
+        ],
+        "requiresRealComparison": true
+      },
+      {
+        "coordinate": "retail_buying@value_source",
+        "historicalDecision": "blocked",
+        "cause": "실제 표시 수치 분류: not-comparable-definition-or-date; 동일 원천·정의·관측일 전체 충족 확인 별도.",
+        "next": "same-definition-source-date-and-display",
+        "referencePointers": [
+          {
+            "batch": "B229",
+            "pointer": "facts/0",
+            "role": "separate-public-reference"
+          },
+          {
+            "batch": "B229",
+            "pointer": "facts/1",
+            "role": "separate-public-reference"
+          },
+          {
+            "batch": "B229",
+            "pointer": "missing/0",
+            "role": "unresolved-definition-or-access"
+          }
+        ],
+        "requiresRealComparison": true
+      }
+    ],
+    "otherFailures": [
+      {
+        "coordinate": "bank_reserves@value_source",
+        "historicalDecision": "fail",
+        "cause": "H.4.1 수요일 잔액과 주간 일평균 열 차이",
+        "next": "same-edition-display-or-recheck-both",
+        "referencePointers": [
+          {
+            "batch": "B282",
+            "pointer": "docs/phase15-b282-b283-20261229.md",
+            "role": "weekly-average-versus-Wednesday-balance"
+          }
+        ],
+        "requiresRealComparison": true
+      },
+      {
+        "coordinate": "tga@value_source",
+        "historicalDecision": "fail",
+        "cause": "H.4.1 수요일 잔액과 주간 일평균 열 차이",
+        "next": "same-edition-display-or-recheck-both",
+        "referencePointers": [
+          {
+            "batch": "B282",
+            "pointer": "docs/phase15-b282-b283-20261229.md",
+            "role": "weekly-average-versus-Wednesday-balance"
+          }
+        ],
+        "requiresRealComparison": true
+      },
+      {
+        "coordinate": "us10y@history_reference",
+        "historicalDecision": "fail",
+        "cause": "12/21 ^TNX와 DGS10 차이 -1bp",
+        "next": "tracker-row-and-display",
+        "referencePointers": [],
+        "requiresRealComparison": true
+      },
+      {
+        "coordinate": "wti@history_reference",
+        "historicalDecision": "fail",
+        "cause": "12/23 기존값은 Feb27 정산과 일치하고 마지막 체결과 차이",
+        "next": "tracker-row-and-display",
+        "referencePointers": [],
+        "requiresRealComparison": true
+      },
+      {
+        "coordinate": "market_summary@interpretation",
+        "historicalDecision": "fail",
+        "cause": "기존 종가 요약에 사건 설명 누락. 12/28 미국장 보도 별도 연결",
+        "next": "tracker-row-and-display",
+        "referencePointers": [],
+        "requiresRealComparison": true
+      },
+      {
+        "coordinate": "fed_briefing@interpretation",
+        "historicalDecision": "fail",
+        "cause": "Board·SEP와 레포·유동성 종합 설명의 범위 차이. 검증된 관측별 분리",
+        "next": "tracker-row-and-display",
+        "referencePointers": [],
+        "requiresRealComparison": true
+      },
+      {
+        "coordinate": "glossary@interpretation",
+        "historicalDecision": "fail",
+        "cause": "당시 풀이 누락. 독립 설명 14개와 트래커 문구는 별개",
+        "next": "tracker-row-and-display",
+        "referencePointers": [],
+        "requiresRealComparison": true
+      },
+      {
+        "coordinate": "inventory@interpretation",
+        "historicalDecision": "fail",
+        "cause": "주수·일수는 보유 기간. 공급사별 추정과 PC 구매사 보고를 연결할 수 없음",
+        "next": "tracker-row-and-display",
+        "referencePointers": [
+          {
+            "batch": "B225",
+            "pointer": "inventoryReferences / inventoryOpen",
+            "role": "Muse-handoff-reference"
+          },
+          {
+            "batch": "B262",
+            "pointer": "docs/phase15-b261-b262-20261229.md#B262",
+            "role": "shipment-DIO-lead-time-not-supplier-inventory"
+          }
+        ],
+        "requiresRealComparison": true
+      }
+    ],
+    "otherValueHolds": [
+      {
+        "coordinate": "btc_etf@value_source",
+        "historicalDecision": "blocked",
+        "cause": "실제 표시 수치 분류: same-current-exact; 동일 원천·정의·관측일 전체 충족 확인 별도.",
+        "next": "same-definition-source-date-and-display",
+        "referencePointers": [
+          {
+            "batch": "B268",
+            "pointer": "docs/phase15-b267-b270-20261229.md#B268",
+            "role": "known-session-reuse-not-live-proof"
+          }
+        ],
+        "requiresRealComparison": true
+      },
+      {
+        "coordinate": "btc@value_source",
+        "historicalDecision": "blocked",
+        "cause": "실제 표시 수치 분류: not-comparable-definition-or-date; 동일 원천·정의·관측일 전체 충족 확인 별도.",
+        "next": "same-definition-source-date-and-display",
+        "referencePointers": [],
+        "requiresRealComparison": true
+      },
+      {
+        "coordinate": "dram_price@value_source",
+        "historicalDecision": "blocked",
+        "cause": "실제 표시 수치 분류: not-comparable-definition-or-date; 동일 원천·정의·관측일 전체 충족 확인 별도.",
+        "next": "same-definition-source-date-and-display",
+        "referencePointers": [
+          {
+            "batch": "B239",
+            "pointer": "groups/0",
+            "role": "spot-quote-not-matched-tracker-SKU"
+          }
+        ],
+        "requiresRealComparison": true
+      },
+      {
+        "coordinate": "fear_greed@value_source",
+        "historicalDecision": "blocked",
+        "cause": "Alternative.me 공급자·12/28 관측일·표시값 일치. 정확 UTC 타임스탬프와 동일 발표판 추가 확인.",
+        "next": "same-definition-source-date-and-display",
+        "referencePointers": [
+          {
+            "batch": "B250",
+            "pointer": "docs/phase15-b250-fng-public-20261229.json",
+            "role": "official-public-observation-not-account-receipt"
+          },
+          {
+            "batch": "B265",
+            "pointer": "docs/phase15-b263-b266-20261229.md#B265",
+            "role": "shared-source-conflict-retention-not-resolution"
+          },
+          {
+            "batch": "B279",
+            "pointer": "docs/phase15-b279-b281-20261229.md",
+            "role": "multiple-public-candidates-remain-unresolved"
+          }
+        ],
+        "requiresRealComparison": true
+      },
+      {
+        "coordinate": "margin_debt@value_source",
+        "historicalDecision": "blocked",
+        "cause": "실제 표시 수치 분류: not-comparable-definition-or-date; 동일 원천·정의·관측일 전체 충족 확인 별도.",
+        "next": "same-definition-source-date-and-display",
+        "referencePointers": [
+          {
+            "batch": "B235",
+            "pointer": "rows",
+            "role": "FINRA-reported-monthly-not-tracker-verified"
+          },
+          {
+            "batch": "B280",
+            "pointer": "docs/phase15-b279-b281-20261229.md",
+            "role": "older-edition-cannot-replace-newer-stage"
+          }
+        ],
+        "requiresRealComparison": true
+      },
+      {
+        "coordinate": "nand_price@value_source",
+        "historicalDecision": "blocked",
+        "cause": "실제 표시 수치 분류: not-comparable-definition-or-date; 동일 원천·정의·관측일 전체 충족 확인 별도.",
+        "next": "same-definition-source-date-and-display",
+        "referencePointers": [
+          {
+            "batch": "B239",
+            "pointer": "groups/1",
+            "role": "spot-quote-not-matched-tracker-SKU"
+          },
+          {
+            "batch": "B239",
+            "pointer": "groups/2",
+            "role": "spot-quote-not-matched-tracker-SKU"
+          }
+        ],
+        "requiresRealComparison": true
+      },
+      {
+        "coordinate": "srf@value_source",
+        "historicalDecision": "blocked",
+        "cause": "12/28 사용 없음과 0 표시 양립; 모든 overnight repo 낙찰 합계에는 시험 거래 포함 가능.",
+        "next": "same-definition-source-date-and-display",
+        "referencePointers": [],
+        "requiresRealComparison": true
+      },
+      {
+        "coordinate": "fed_target_range@value_source",
+        "historicalDecision": "blocked",
+        "cause": "실제 표시 수치 분류: compatible-definition-or-date-caveat; 동일 원천·정의·관측일 전체 충족 확인 별도.",
+        "next": "same-definition-source-date-and-display",
+        "referencePointers": [
+          {
+            "batch": "B282",
+            "pointer": "docs/phase15-b282-b283-20261229.md",
+            "role": "paired-bounds-source-and-date-not-live-proof"
+          }
+        ],
+        "requiresRealComparison": true
+      },
+      {
+        "coordinate": "nasdaq100_forward_pe@value_source",
+        "historicalDecision": "blocked",
+        "cause": "실제 표시 수치 분류: same-current-rounded; 동일 원천·정의·관측일 전체 충족 확인 별도.",
+        "next": "same-definition-source-date-and-display",
+        "referencePointers": [
+          {
+            "batch": "B241",
+            "pointer": "public valuation research / nasdaq100",
+            "role": "separate-NTM-estimate-license-not-tracker-verification"
+          }
+        ],
+        "requiresRealComparison": true
+      },
+      {
+        "coordinate": "on_rrp@value_source",
+        "historicalDecision": "blocked",
+        "cause": "12/28 수치 표시 양립; 낙찰 합계와 잔액 및 시험 포함 범위 미확정.",
+        "next": "same-definition-source-date-and-display",
+        "referencePointers": [],
+        "requiresRealComparison": true
+      },
+      {
+        "coordinate": "m2@value_source",
+        "historicalDecision": "blocked",
+        "cause": "실제 표시 수치 분류: same-current-rounded; 동일 원천·정의·관측일 전체 충족 확인 별도.",
+        "next": "same-definition-source-date-and-display",
+        "referencePointers": [],
+        "requiresRealComparison": true
+      },
+      {
+        "coordinate": "cdx_ig@value_source",
+        "historicalDecision": "blocked",
+        "cause": "12/24 반올림 양립이나 거래 중앙값과 실제 CDX NA IG 지수는 비동등.",
+        "next": "same-definition-source-date-and-display",
+        "referencePointers": [
+          {
+            "batch": "B258",
+            "pointer": "docs/phase15-b258-source-coordinate-addendum-20261229.json#rows/0",
+            "role": "public-trade-report-not-index-quote"
+          },
+          {
+            "batch": "B263",
+            "pointer": "docs/phase15-b263-b266-20261229.md#B263",
+            "role": "same-day-conflict-retention-not-resolution"
+          },
+          {
+            "batch": "B281",
+            "pointer": "docs/phase15-b279-b281-20261229.md",
+            "role": "diagnostic-lane-not-exact-quote"
+          }
+        ],
+        "requiresRealComparison": true
+      },
+      {
+        "coordinate": "cpi_headline@value_source",
+        "historicalDecision": "blocked",
+        "cause": "실제 표시 수치 분류: same-current-rounded; 동일 원천·정의·관측일 전체 충족 확인 별도.",
+        "next": "same-definition-source-date-and-display",
+        "referencePointers": [],
+        "requiresRealComparison": true
+      },
+      {
+        "coordinate": "cpi_core@value_source",
+        "historicalDecision": "blocked",
+        "cause": "실제 표시 수치 분류: same-current-rounded; 동일 원천·정의·관측일 전체 충족 확인 별도.",
+        "next": "same-definition-source-date-and-display",
+        "referencePointers": [],
+        "requiresRealComparison": true
+      },
+      {
+        "coordinate": "ppi_headline@value_source",
+        "historicalDecision": "blocked",
+        "cause": "실제 표시 수치 분류: same-current-rounded; 동일 원천·정의·관측일 전체 충족 확인 별도.",
+        "next": "same-definition-source-date-and-display",
+        "referencePointers": [],
+        "requiresRealComparison": true
+      },
+      {
+        "coordinate": "ppi_core@value_source",
+        "historicalDecision": "blocked",
+        "cause": "실제 표시 수치 분류: compatible-definition-or-date-caveat; 동일 원천·정의·관측일 전체 충족 확인 별도.",
+        "next": "same-definition-source-date-and-display",
+        "referencePointers": [],
+        "requiresRealComparison": true
+      },
+      {
+        "coordinate": "pce_headline@value_source",
+        "historicalDecision": "blocked",
+        "cause": "실제 표시 수치 분류: same-current-rounded; 동일 원천·정의·관측일 전체 충족 확인 별도.",
+        "next": "same-definition-source-date-and-display",
+        "referencePointers": [],
+        "requiresRealComparison": true
+      },
+      {
+        "coordinate": "pce_core@value_source",
+        "historicalDecision": "blocked",
+        "cause": "실제 표시 수치 분류: same-current-rounded; 동일 원천·정의·관측일 전체 충족 확인 별도.",
+        "next": "same-definition-source-date-and-display",
+        "referencePointers": [],
+        "requiresRealComparison": true
+      },
+      {
+        "coordinate": "fed_briefing@value_source",
+        "historicalDecision": "blocked",
+        "cause": "공식 Board 요약 2/2 및 SEP 복원; 트래커 12/28 기준 레포·유동성 종합 브리핑 내용 미연결.",
+        "next": "same-definition-source-date-and-display",
+        "referencePointers": [],
+        "requiresRealComparison": true
+      },
+      {
+        "coordinate": "watchlist@value_source",
+        "historicalDecision": "blocked",
+        "cause": "각 본인 계정 별개, InvestLab 4개 복원·가격 3/4. 트래커 목록과 동일 계정/티커 요구 아님, 개인 값/티커 비공개.",
+        "next": "same-definition-source-date-and-display",
+        "referencePointers": [],
+        "requiresRealComparison": true
+      },
+      {
+        "coordinate": "update_status@value_source",
+        "historicalDecision": "blocked",
+        "cause": "트래커 전체 화면 07:19 KST 갱신 표시, 지표별 독립 수집 성공/실패/발표 시각 상태는 없음. InvestLab 전체 업데이트 상태 60행(금 1 보조) 확인.",
+        "next": "same-definition-source-date-and-display",
+        "referencePointers": [
+          {
+            "batch": "B267",
+            "pointer": "src/market/phase15-intake-route-plan.mjs",
+            "role": "47-route-plan-not-execution"
+          },
+          {
+            "batch": "B274",
+            "pointer": "docs/phase15-b271-b274-20261229.md#B274",
+            "role": "47-diagnostic-preview-not-formal-evidence"
+          },
+          {
+            "batch": "B281",
+            "pointer": "docs/phase15-b279-b281-20261229.md",
+            "role": "missing-audit-lanes-repaired-not-live-proof"
+          },
+          {
+            "batch": "B283",
+            "pointer": "docs/phase15-b282-b283-20261229.md",
+            "role": "daily-review-draft-not-ledger"
+          },
+          {
+            "batch": "B284",
+            "pointer": "src/market/phase15-intake-audit-preview.mjs#dailyDraftSummary",
+            "role": "local-draft-preview-not-formal-outcome"
+          }
+        ],
+        "requiresRealComparison": true
+      },
+      {
+        "coordinate": "heatmap_spy@value_source",
+        "historicalDecision": "blocked",
+        "cause": "트래커 최신 구성 503종목, InvestLab 과거 SEC 504종목 및 일부 가격, 구성 기준일과 비교일 상이.",
+        "next": "same-definition-source-date-and-display",
+        "referencePointers": [],
+        "requiresRealComparison": true
+      },
+      {
+        "coordinate": "heatmap_qqq@value_source",
+        "historicalDecision": "blocked",
+        "cause": "양쪽 101종목 표시, 트래커 12월 말과 InvestLab 과거 공시 날짜·확인 가격 범위 상이.",
+        "next": "same-definition-source-date-and-display",
+        "referencePointers": [],
+        "requiresRealComparison": true
+      },
+      {
+        "coordinate": "heatmap_dia@value_source",
+        "historicalDecision": "blocked",
+        "cause": "양쪽 30종목 표시, 비중 기준일과 비교일 상이 일부 가격만 확인.",
+        "next": "same-definition-source-date-and-display",
+        "referencePointers": [],
+        "requiresRealComparison": true
+      },
+      {
+        "coordinate": "heatmap_soxx@value_source",
+        "historicalDecision": "blocked",
+        "cause": "원본 상위 25/전체 33, InvestLab 과거 SEC 31주식 및 일부 가격. 동일 구성·비중·가격 미검증.",
+        "next": "same-definition-source-date-and-display",
+        "referencePointers": [],
+        "requiresRealComparison": true
+      }
+    ]
+  },
+  "remainingBlockedByCriterion": {
+    "presence": 2,
+    "value_source": 0,
+    "history_reference": 57,
+    "interpretation": 51,
+    "update": 49,
+    "storage": 59
+  },
+  "decisions": [
+    {
+      "id": "server-replacement",
+      "status": "Hansuk 대기",
+      "need": "실행할 개발 SHA 및 서버 교체 시점 확인",
+      "action": "동일 SHA로 비배포 서버 실제 교체 후 화면 확인"
+    },
+    {
+      "id": "tracker-reference",
+      "status": "Hansuk/Muse 자료 대기",
+      "need": "원 트래커 URL 또는 지표별 출처·기준일·추정/보고와 실제 우선 10개 좌표",
+      "action": "우선 18개 및 확정 10개 원행 대조. 참고 대안은 동일 관측으로 대체하지 않음"
+    },
+    {
+      "id": "phone",
+      "status": "Hansuk 대기",
+      "need": "실제 휴대전화 화면 접근",
+      "action": "47 카드, 12 구역, 6 기간 및 읽기/표시 상태 확인"
+    },
+    {
+      "id": "account-restore",
+      "status": "Hansuk 대기",
+      "need": "본인 인증 세션 및 기기 보관 자료",
+      "action": "기존 실제 59항목 보관/복원 대조, 계정 식별정보 비기록"
+    },
+    {
+      "id": "scheduled-run",
+      "status": "Hansuk 대기",
+      "need": "실제 정기수집 환경 및 기존 비공개 체크포인트 경로 사용 여부",
+      "action": "1단계 재사용 및 실제 결과/영수증 확인. 일일 점검 초안·갱신진단은 정식 실행 기록과 구분; 미실행 준비 진단을 성공 처리하지 않음"
+    }
+  ],
+  "restrictions": [
+    "TEST 배포 금지",
+    "main 병합 금지",
+    "2.5단계 금지",
+    "실제 발송 금지",
+    "유료 구매 금지"
+  ]
+}
