@@ -13,7 +13,8 @@ test('09 limits calendar windows, keeps completed outcomes and base 100',()=>{
   }
  }
 });
-import {leveraged,simulate,reached} from '../src/phase25/10.mjs';
+import {reached} from '../src/phase25/trade-alerts.mjs';
+import {leveraged,simulate} from '../src/phase25/10.mjs';
 test('10 daily leverage and fee, FX and remaining cash',()=>{
  assert.ok(Math.abs(leveraged([100,110,99],100,3,0).at(-1)-91)<1e-8);
  assert.ok(leveraged([100,110],100,2,.01)[1]<120);
@@ -55,4 +56,13 @@ test('14 rejects incomparable targets and detects a reversal',()=>{
  assert.ok(!comparable(a,{...a,target:'2027-01-02'}));
  assert.ok(!comparable(a,{...a,index:'SPX'}));
  assert.ok(decide({symbol:'NDX',kind:'turn',threshold:2},{indices:new Map([['NDX',[100,105,99].map(close=>({close}))]])},[]).hit);
+});
+import {drafts} from '../src/phase25/library.mjs';
+test('13 drafts both periods without future material in prior period',()=>{
+ const rows=['2025-12-29','2026-01-02','2026-01-09'].map((date,i)=>({date,close:100+i}));
+ const market={indices:new Map([['NDX',rows]])};
+ const [current,previous]=drafts(market,[{date:'2026-01-09',body:'only-current'}],false);
+ assert.ok(current.includes('only-current'));
+ assert.ok(previous.includes('2026-01-02')&&!previous.includes('only-current'));
+ assert.equal(drafts(market,[],true).length,2);
 });

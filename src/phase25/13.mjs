@@ -1,4 +1,4 @@
-import {library,store,kinds,screens,packet,report} from './library.mjs';
+import {library,store,kinds,screens,packet,drafts} from './library.mjs';
 import {el,input,select,indices,fold} from './ui.mjs';
 
 function download(name,text){
@@ -55,10 +55,11 @@ export function render(root,market){
   });
   if(!market)return;
   for(const monthly of [false,true]){
-   const text=report(market,items,monthly);
+   for(const text of drafts(market,items,monthly)){
    const box=fold(list,text.split('\n')[0]);
    el(box,'p',text);
    el(box,'button','개인 초안 저장 · 비공개 자료 포함').onclick=()=>download(monthly?'monthly.txt':'weekly.txt',text);
+   }
   }
  }
  draw();

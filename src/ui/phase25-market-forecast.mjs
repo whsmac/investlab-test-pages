@@ -1,3 +1,4 @@
+import {ruleKey,loadPrices,checkTrade} from '../phase25/trade-alerts.mjs';
 import {alertKey,decide} from '../phase25/alerts.mjs';
 import {briefingItems,publishedNews} from '../phase25/news.mjs';
 import {record} from '../phase25/records.mjs';
@@ -115,7 +116,16 @@ try {
   ticker.onchange();
   try {
     const hits=JSON.parse(localStorage.getItem(alertKey)||"[]").filter(c=>decide(c,{indices},briefingItems()).hit);
-    if(hits.length)$("#headline").textContent="알림 "+hits.length+"건 · "+$("#headline").textContent;
+    if(hits.length)$('#marketAlert').textContent='시장 알림 '+hits.length+'건 · 14 뉴스·기관 전망 →';
+    const rules=JSON.parse(localStorage.getItem(ruleKey)||'[]');
+    if(rules.length){
+      const data=await loadPrices(),last=indices.get('NDX').at(-1);
+      const reached=rules.filter(rule=>checkTrade(rule,data,last));
+      if(reached.length){
+        $('#tradeAlert').hidden=false;
+        $('#tradeAlert').textContent=[...new Set(reached.map(r=>r.symbol))].join(' · ')+' 조건 도달 '+reached.length+'건 · 10 전략 확인 →';
+      }
+    }
   } catch { console.warn("알림 조건 확인 불가"); }
 } catch(error) {
   $('#status').textContent = '1.5 지수 자료를 확인할 수 없어 실제값과 전망을 표시하지 않습니다.';

@@ -1,6 +1,6 @@
 import {forecast,proposal} from '../analysis/phase25-market-forecast.mjs';
-import {loadExistingFx,portfolioRowsFor} from '../market/load-published-portfolio-history.mjs';
-import {phase15PublishedReadOrigin} from '../market/phase15-model.mjs';
+import {portfolioRowsFor} from '../market/load-published-portfolio-history.mjs';
+import {ruleKey as key,loadPrices,checkTrade} from './trade-alerts.mjs';
 import {el,select,input,plot,fmt,fold} from './ui.mjs';
 
 export function leveraged(index,start,multiple,annual){
@@ -27,13 +27,8 @@ export function simulate(prices,cash,shares,fee,fx,endFx,actions){
  return {trades,active:(cash+shares*prices.at(-1))*endFx-initial*fx,
   hold:(initial+passive*(prices.at(-1)-prices[0]))*endFx-initial*fx};
 }
-export function reached(rule,price,index){
- if(rule.type==='drop')return price<=rule.base*(1-rule.limit/100);
- const v=rule.type==='index'?index:price;
- return rule.above?v>=rule.limit:v<=rule.limit;
-}
 const types={drop:'등록 종가 대비 하락률(%)',price:'지정가(USD)',index:'나스닥100 수준'};
-const key='investlab.25.rules.v1';
+
 export async function render(root,market){
  const model=select(root,'예측 모델',{median:proposal.name+' · 제안'});
  const symbol=select(root,'종목',{TQQQ:'TQQQ',QLD:'QLD'});
@@ -47,15 +42,20 @@ export async function render(root,market){
  const list=el(root,'div');
  const add=el(root,'form');
  const type=select(add,'조건',types),op=select(add,'도달 방향',{below:'이하',above:'이상'});
- type.onchange=()=>op.disabled=type.value==='drop';type.onchange();
+
  const limit=input(add,'조건값','number');limit.min=.0001;
+ type.onchange=()=>{
+  op.disabled=type.value==='drop';
+  if(op.disabled)limit.max=100;else limit.removeAttribute('max');
+ };
+ type.onchange();
  const action=select(add,'행동',{buy:'남은 현금으로 매수',sell:'보유 수량에서 매도'});
  const pct=input(add,'비중(%)','number',25);pct.max=100;pct.min=.01;
  const save=el(add,'button','단계 추가');save.disabled=true;
  el(root,'p','이 브라우저에서 화면을 열거나 새로고침할 때 게시 종가로 판정합니다. 자동 주문과 외부 발송은 없습니다.');
  el(root,'a','실행 여부 확인 · 실시간 투자전략 추적 →').href='investment-strategy-tracker.html';
  const ndx=market?.indices.get('NDX'),last=ndx?.at(-1);
- const data=await loadExistingFx({origin:phase15PublishedReadOrigin(new URL('market-trends.html',location.href).href)}).catch(()=>null);
+ const data=await loadPrices();
  const fx=data?.rows.at(-1);
  if(fx)fields[4].value=fx.close;
  function update(){
@@ -68,8 +68,7 @@ export async function render(root,market){
   const selected=rules.filter(r=>r.symbol===ticker&&r.model===model.value);
   for(const rule of selected){
    const row=el(list,'article');
-   const valid=ready&&quote.date>=rule.date&&prices.filter(v=>v.date>=rule.date).every(v=>v.splitFactor===1);
-   const hit=valid&&reached(rule,quote.close,last.close);
+   const hit=checkTrade(rule,data,last),valid=hit!==null;
    const badge=el(row,'b',valid?(hit?'조건 도달 · '+last.date:'대기'):'시세·분할 확인 필요');
    if(hit)badge.setAttribute('role','alert');
    el(row,'p',rule.date+' · '+types[rule.type]+' '+rule.limit+(rule.type==='drop'?'% 이상':rule.above?' 이상':' 이하')+' → '+(rule.buy?'현금 매수 ':'보유분 매도 ')+rule.pct+'%');
@@ -84,7 +83,7 @@ export async function render(root,market){
   const detail=el(graph,'div');
   plot(detail,{'NDX 실제':historical,'전망(추정)':[...Array(actual.length-1),...future]},
    [...actual.map(r=>r.date),...estimates.map(r=>'+'+r.session+'일')],marks);
-  if(!fx||Math.abs(Date.parse(fx.date)-Date.parse(last.date))>7*86400000)return el(info,'p','환율 확인 대기');
+  if(!Number.isFinite(fx?.close)||fx.close<=0||!Number.isFinite(Date.parse(fx.date))||fx.date>last.date||Math.abs(Date.parse(fx.date)-Date.parse(last.date))>7*86400000)return el(info,'p','환율 확인 대기');
   el(info,'p',fx.date+' '+fx.source+' 보고 · USD/KRW '+fmt(fx.close));
   if(!form.checkValidity())return;
   const [shares,cash,fee,annual,endFx,weight]=fields.map(f=>f.valueAsNumber);
@@ -112,6 +111,7 @@ export async function render(root,market){
    type:type.value,above:op.value==='above',limit:+limit.value,buy:action.value==='buy',pct:+pct.value});
   persist();
  };
+ form.oninput=()=>{if(form.checkValidity())update();else graph.replaceChildren();};
  form.onsubmit=e=>{e.preventDefault();update();};
  symbol.onchange=()=>{fields[0].value=fields[1].value=0;update();};update();
 }

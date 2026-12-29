@@ -42,3 +42,17 @@ export function report(market,items,monthly){
  }
  return lines.join('\n');
 }
+
+// Generate current and previous periods from the same validated observations.
+// No scheduled network access, private uploads or forecast backfills.
+export function drafts(market,items,monthly){
+ const rows=market.indices.get('NDX');
+ const date=new Date(rows.at(-1).date);
+ if(monthly)date.setUTCDate(1);
+ else date.setUTCDate(date.getUTCDate()-(date.getUTCDay()+6)%7);
+ const cutoff=date.toISOString().slice(0,10);
+ const prior=new Map([...market.indices].map(([k,series])=>[k,series.filter(r=>r.date<cutoff)]));
+ const result=[report(market,items,monthly)];
+ if(prior.get('NDX').length)result.push(report({indices:prior},items,monthly));
+ return result;
+}

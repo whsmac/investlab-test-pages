@@ -17,6 +17,8 @@ def serve(route):
  elif published and u.startswith("https://whsmac.github.io/investlab-test-pages/data/"):
   if u.endswith("market-index-benchmarks.json"):calls.append(u)
   return route.fulfill(path=published/u.split("/")[-1],headers={"access-control-allow-origin":"*"})
+ elif u.endswith("recent-usdkrw-history.json"):
+  return route.fulfill(json=dict(format="PILOT_RECENT_FX_V1",source="Yahoo Finance KRW=X",database_writes=0,rows=[]),headers={"access-control-allow-origin":"*"})
  elif u.endswith("portfolio-public-history.json"):
   values=[dict(ticker=t,close=v,date=rows[-1]["date"],split_factor=1,as_traded_close=v) for t,v in [("USDKRW",1400),("TQQQ",60),("QLD",70)]]
   return route.fulfill(json=dict(format="PILOT_PUBLIC_HISTORY_V1",source="Yahoo Finance / Federal Reserve H.10 DEXKOUS",database_writes=0,rows=values),headers={"access-control-allow-origin":"*"})
@@ -78,5 +80,11 @@ with sync_playwright() as pw:
    p.set_viewport_size(dict(width=width,height=740))
    assert p.evaluate('document.documentElement.scrollWidth<=innerWidth'),n
   print(n,'passed')
+ p.goto(base+"market-forecast.html")
+ p.wait_for_selector("#tradeAlert")
+ assert "TQQQ" in p.inner_text("#tradeAlert")
+ assert p.evaluate("JSON.parse(localStorage.getItem('investlab.25.issued.v1')).length")==1
+ p.click("#news")
+ assert p.url.endswith("news-briefing.html")
  assert not errors,errors
- assert len(calls)==7,len(calls)
+ assert len(calls)==8,len(calls)
