@@ -71,7 +71,8 @@ export function projectPrivateArchive(id,docs,{ownerId,today=new Date(),allowMis
 // Exact immutable receipts, bounded requests. A missing/invalid later batch must not erase
 // independently verified earlier editions. Stop at the first missing dependency; never
 // skip a revision chain link or display unverified newer observations.
-export async function readOfficialReceiptArchive(client,id,{ownerId,today,isCurrent=()=>true,base=null,publicPolicy=null,manifest}={}){
+const officialRetry=new WeakMap();
+export async function readOfficialReceiptArchive(client,id,{ownerId,today,isCurrent=()=>true,base=null,publicPolicy=null,manifest,resume=null}={}){
  check(client&&typeof ownerId==='string'&&ownerId&&Array.isArray(manifest)&&manifest.length&&isCurrent());
  const allKeys=manifest.filter(k=>k.id===id),keys=allKeys.map(k=>k.key);
  check(allKeys.length===manifest.length&&new Set(keys).size===keys.length&&keys.every(k=>typeof k==='string'&&k.length>0));
@@ -82,7 +83,17 @@ export async function readOfficialReceiptArchive(client,id,{ownerId,today,isCurr
  const baselineVariants=id==='ppi_core'?['NSA','SA']:null;
  const firstComplete=baselineVariants?Math.max(...baselineVariants.map(v=>future.findIndex(k=>k.variant===v)))+1:1;
  const stable=originals.length?originals:future.splice(0,Math.max(1,firstComplete));
- const received=[],verified=[];let item=null;
+ const signature=JSON.stringify(manifest),prior=resume&&officialRetry.get(resume);
+ if(resume)check(prior&&prior.ownerId===ownerId&&prior.id===id&&prior.signature===signature&&prior.publicPolicy===publicPolicy&&+today>=prior.checkedAt);
+ const received=prior?prior.received.slice():[],verified=prior?prior.verified.slice():[];let item=null;
+ if(prior){
+  check(verified.length>=stable.length&&verified.length<=stable.length+future.length&&verified.every((r,i)=>r.key===[...stable,...future][i].key));
+  item=await projectOfficialGap(id,received,{ownerId,today,base,publicPolicy,manifest:verified});check(isCurrent());
+ }
+ const remember=output=>{
+  if(output.archiveCoverage?.complete===false&&verified.length)officialRetry.set(output,{ownerId,id,signature,publicPolicy,checkedAt:+today,received:received.slice(),verified:verified.slice()});
+  return output;
+ };
  async function exactBatch(part){
   check(isCurrent());
   const requested=part.map(k=>k.key);
@@ -97,10 +108,12 @@ export async function readOfficialReceiptArchive(client,id,{ownerId,today,isCurr
  }
  try{
   // Initial BLS NSA/SA and old multi-partition sets are one required baseline.
-  const initial=[];
-  for(let i=0;i<stable.length;i+=20){const part=stable.slice(i,i+20),docs=await exactBatch(part);check(docs.every(Boolean));initial.push(...docs);}
-  await verify(stable,initial);
-  for(let i=0;i<future.length;i+=20){
+  if(!verified.length){
+   const initial=[];
+   for(let i=0;i<stable.length;i+=20){const part=stable.slice(i,i+20),docs=await exactBatch(part);check(docs.every(Boolean));initial.push(...docs);}
+   await verify(stable,initial);
+  }
+  for(let i=verified.length-stable.length;i<future.length;i+=20){
    const part=future.slice(i,i+20),docs=await exactBatch(part),gap=docs.indexOf(null);
    if(gap<0)await verify(part,docs);
    else{
@@ -108,32 +121,41 @@ export async function readOfficialReceiptArchive(client,id,{ownerId,today,isCurr
     throw fail();
    }
   }
-  return item;
+  return remember(item);
  }catch{
   check(isCurrent());const fallback=item||base;check(fallback);
-  return inheritCuratedEvidence(fallback,inheritTrackerFact(fallback,{...fallback,status:'부분 자료',detail:fallback.detail+' · 추가 보관판 미복원 '+(allKeys.length-verified.length)+'/'+allKeys.length+' · 마지막 검증된 복원본(최신 확인 아님)',archiveCoverage:{...fallback.archiveCoverage,complete:false,officialExpected:allKeys.length,officialRestored:verified.length}}));
+  return remember(inheritCuratedEvidence(fallback,inheritTrackerFact(fallback,{...fallback,status:'부분 자료',detail:fallback.detail+' · 추가 보관판 미복원 '+(allKeys.length-verified.length)+'/'+allKeys.length+' · 마지막 검증된 복원본(최신 확인 아님)',archiveCoverage:{...fallback.archiveCoverage,complete:false,officialExpected:allKeys.length,officialRestored:verified.length}})));
  }
 }
 // Only the fixed 12 identities, no broad document scan. Each indicator failure is isolated;
 // no part may escape if actor/consent/cancellation changes at the final boundary.
-const archiveRetry=new WeakMap();
+const archiveRetry=new WeakMap(),basePartRetry=new WeakMap();
 export async function readPrivateArchive(client,{isCurrent=()=>true,consent=false,today=new Date(),includeM2=false,includeOfficial=false,publicPolicy=null,resume=null}={}){
  check(client&&consent&&isCurrent());
  const first=await readIdentity(client,isCurrent),u=first.data?.user;check(!first.error&&validUser(u)&&isCurrent());
  const owner=u.id,prior=resume&&archiveRetry.get(resume);
- if(resume)check(prior&&prior.owner===owner&&prior.includeM2===includeM2&&prior.includeOfficial===includeOfficial&&prior.publicPolicy===publicPolicy);
+ if(resume)check(prior&&prior.owner===owner&&prior.includeM2===includeM2&&prior.includeOfficial===includeOfficial&&prior.publicPolicy===publicPolicy&&+today>=prior.checkedAt);
  const targets=prior?new Set(prior.targets):null;
  const wanted=id=>!targets||targets.has(id);
- const items=prior?new Map(prior.items):new Map(),failed=[];
+ const items=prior?new Map(prior.items):new Map(),baseItems=prior?new Map(prior.baseItems):new Map(),failed=[];
  if(targets)for(const id of targets)items.delete(id);
  if(includeM2&&wanted('m2')){try{items.set('m2',await readBoardM2ForOwner(client,{ownerId:owner,today,isCurrent}));}catch{check(isCurrent());failed.push('m2');}}
  for(const id of PRIVATE_ARCHIVE_IDS.filter(wanted)){
   check(isCurrent());
   const keys=ARCHIVE_KEYS.filter(k=>k.id===id).map(k=>k.key);
+  const existingBase=baseItems.get(id);
+  if(existingBase?.archiveCoverage?.complete){items.set(id,existingBase);continue;}
+  baseItems.delete(id);
+  const cached=existingBase&&basePartRetry.get(existingBase);
+  if(cached)check(cached.owner===owner&&cached.id===id&&+today>=cached.checkedAt);
   try{
-   const data=await readExactDocuments(client,owner,keys,isCurrent);
-   items.set(id,projectPrivateArchive(id,data,{ownerId:owner,today,allowMissingPartitions:true}));
-  }catch{check(isCurrent());failed.push(id);}
+   const known=cached?.docs??[],seen=new Set(known.map(d=>d.document_key));
+   const requested=keys.filter(k=>!seen.has(k));
+   check(requested.length>0);
+   const data=[...known,...await readExactDocuments(client,owner,requested,isCurrent)];
+   const base=projectPrivateArchive(id,data,{ownerId:owner,today,allowMissingPartitions:true});items.set(id,base);baseItems.set(id,base);
+   if(!base.archiveCoverage.complete)basePartRetry.set(base,{owner,id,checkedAt:+today,docs:data});
+  }catch{check(isCurrent());failed.push(id);if(cached){items.set(id,existingBase);baseItems.set(id,existingBase);}}
  }
  if(includeOfficial){
   // Each indicator retains its own ordered revision chain. Commit the results
@@ -144,7 +166,8 @@ export async function readPrivateArchive(client,{isCurrent=()=>true,consent=fals
    const batch=await Promise.all(ids.slice(i,i+3).map(async id=>{
     const manifest=[...OFFICIAL_GAP_KEYS,...RECURRING_RECEIPTS,...CURATED_REPORT_RECEIPTS,...TRACKER_FACT_RECEIPTS].filter(k=>k.id===id);
     try{
-     const item=await readOfficialReceiptArchive(client,id,{ownerId:owner,today,isCurrent,base:items.get(id),publicPolicy,manifest});
+     const previousItem=prior?.items.get(id);
+     const item=await readOfficialReceiptArchive(client,id,{ownerId:owner,today,isCurrent,base:items.get(id),publicPolicy,manifest,resume:officialRetry.has(previousItem)?previousItem:null});
      return {id,item};
     }catch{check(isCurrent());return {id};}
    }));
@@ -156,11 +179,11 @@ export async function readPrivateArchive(client,{isCurrent=()=>true,consent=fals
    }
   }
  }
- const supplemental=includeOfficial?(prior&&!prior.supplemental.failed?prior.supplemental:await readDailyReportFacts(client,{ownerId:owner,today,isCurrent})):{facts:[],failed:0};
+ const supplemental=includeOfficial?(prior&&!prior.supplemental.failed?prior.supplemental:await readDailyReportFacts(client,{ownerId:owner,today,isCurrent,resume:prior?.supplemental??null})):{facts:[],failed:0};
  const after=await readIdentity(client,isCurrent);check(!after.error&&validUser(after.data?.user)&&after.data.user.id===owner&&isCurrent());
  const partial=[...items].filter(([,item])=>item.archiveCoverage?.complete===false).map(([id])=>id);
  const result={items,failed,supplemental,partial};
- if(failed.length||partial.length||supplemental.failed)archiveRetry.set(result,{owner,includeM2,includeOfficial,publicPolicy,items:new Map(items),targets:[...new Set([...failed,...partial])],supplemental});
+ if(failed.length||partial.length||supplemental.failed)archiveRetry.set(result,{owner,includeM2,includeOfficial,publicPolicy,checkedAt:+today,items:new Map(items),baseItems:new Map(baseItems),targets:[...new Set([...failed,...partial])],supplemental});
  return result;
 }
 

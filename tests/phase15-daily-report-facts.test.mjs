@@ -244,3 +244,15 @@ test('B189 public source UI labels forecast direction, early range change and mi
   assert.doesNotMatch(band.textContent,/공개 원천 발표표의 개별 범위/);
  }finally{globalThis.document=original;}
 });
+
+test('partial report batches request only missing exact keys and retain verified data independent of returned display edits',async()=>{
+ const b1=make([d1]),b2=make([d2],'2026-12-28T00:00:00.000Z'),manifest=[b1.receipt,b2.receipt],calls=[];
+ const client=docs=>({from(){let keys;const q={select(){return q;},eq(){return q;},in(k,v){keys=v;calls.push(v);return q;},limit(){return Promise.resolve({data:docs.filter(d=>keys.includes(d.document_key))});}};return q;}});
+ const first=await readDailyReportFacts(client([b1.doc]),{ownerId:owner,today,manifest});assert.equal(first.failed,1);
+ first.facts[0].values[0]=999;
+ const next=await readDailyReportFacts(client([b2.doc]),{ownerId:owner,today,manifest,resume:first});
+ assert.equal(next.failed,0);assert.equal(next.facts.length,2);assert.deepEqual(next.facts.find(f=>f.id==='dram').values,[1,2]);
+ assert.deepEqual(calls,[[b1.receipt.key,b2.receipt.key],[b2.receipt.key]]);
+ await assert.rejects(readDailyReportFacts(client([b2.doc]),{ownerId:'other',today,manifest,resume:first}));
+ await assert.rejects(readDailyReportFacts(client([b2.doc]),{ownerId:owner,today,manifest,resume:{}}));
+});

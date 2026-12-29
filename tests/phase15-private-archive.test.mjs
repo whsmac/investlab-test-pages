@@ -78,6 +78,10 @@ test('restore independently known partitions only: missing range explicitly mark
  for(const invalid of [[...partial,{...missing,user_id:'foreign'}],[...partial,partial[0]],[...partial,{...missing,document_key:'unknown'}]])assert.throws(()=>projectPrivateArchive('us2y',invalid,{ownerId:owner,today,allowMissingPartitions:true}));
  const c=mock({missingKey:missing.document_key}),r=await readPrivateArchive(c,{consent:true,today});
  assert.deepEqual(r.partial,['us2y']);assert.equal(r.items.size,4);assert.equal(c.calls.filter(x=>x[0]==='select').length,4);
+ const complete=mock(),restored=await readPrivateArchive(complete,{consent:true,today,resume:r});
+ assert.deepEqual(restored.partial,[]);assert.equal(restored.items.get('us2y').rows.length,6242);
+ assert.deepEqual(complete.calls.filter(a=>a[0]==='in').flatMap(a=>a[2]),[missing.document_key]);
+ 
 });
 
 test('scoped personal archive retry reuses already verified indicators and checks identity again',async()=>{
