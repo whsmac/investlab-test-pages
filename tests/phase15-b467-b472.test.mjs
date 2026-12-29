@@ -68,7 +68,7 @@ import {preparePublicSourceQueue} from '../src/market/phase15-public-source-queu
 import {publicResearchReportDate} from '../src/market/phase15-public-research-notes.mjs';
 import {evidenceLines} from '../src/market/phase15-public-evidence.mjs';
 test('four historical spot values are three dated research coordinates, never new daily prices',async()=>{
- const r=DRAM_SPOT_PRIOR_REPORT,at=PUBLIC_RESEARCH_BASELINES.at(-1).knownAt;
+ const r=DRAM_SPOT_PRIOR_REPORT,at=PUBLIC_RESEARCH_BASELINES[2].knownAt;
  const prior=await readScheduledPublicReviewInputs(undefined,undefined,{knownAt:new Date(Date.parse(at)-1).toISOString()});
  const latest=await readScheduledPublicReviewInputs(undefined,undefined,{knownAt:at});
  assert.equal(prior.history.uniqueReferences,76);assert.equal(latest.history.uniqueReferences,79);

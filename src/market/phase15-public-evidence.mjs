@@ -1,3 +1,4 @@
+import {wtsSoxEvidence} from './phase15-sox-wts-public-reference.mjs';
 import {priorMemorySpotEvidence} from './phase15-memory-spot-prior-report.mjs';
 import {hedgeFundEvidence} from './phase15-hedge-fund-public-reference.mjs';
 import {fngPublicEvidence} from './phase15-fng-public-reference.mjs';
@@ -236,5 +237,5 @@ export function evidenceLines(id){
   n.value!==undefined?n.value+' '+n.unit:null,n.definition,
   n.headlineLowestAverage!==undefined?'최저 호가 평균 '+n.headlineLowestAverage+' '+n.unit+' / 현재 '+n.currentOffers+'매물 최저 '+n.lowestCurrentOffer+' '+n.unit:null,
   n.verdict].filter(Boolean).join(' · '),source:n.source??n.reference?.source,url:n.url??n.reference?.url,
-  additionalSource:n.existing?.source,additionalUrl:n.existing?.url})),...closeEvidence(id),...valuationSourceEvidence(id),...cdxSourceEvidence(id),...fngPublicEvidence(id)];
+  additionalSource:n.existing?.source,additionalUrl:n.existing?.url})),...closeEvidence(id),...valuationSourceEvidence(id),...wtsSoxEvidence(id),...cdxSourceEvidence(id),...fngPublicEvidence(id)];
 }

@@ -1,0 +1,20 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {WTS_SOX_REPORT as r,wtsSoxEvidence} from '../src/market/phase15-sox-wts-public-reference.mjs';
+import {evidenceLines} from '../src/market/phase15-public-evidence.mjs';
+import {publicResearchReportDate} from '../src/market/phase15-public-research-notes.mjs';
+import {PUBLIC_RESEARCH_BASELINES} from '../scripts/phase15-research-baseline.mjs';
+import {readScheduledPublicReviewInputs} from '../scripts/phase15-run-review-artifacts.mjs';
+import {preparePublicSourceQueue} from '../src/market/phase15-public-source-queue.mjs';
+test('WTS secondary report retains approximate and bound coordinates only, separate from tracker observations',async()=>{
+ const {knownAt}=PUBLIC_RESEARCH_BASELINES.at(-1);
+ const h=(await readScheduledPublicReviewInputs(undefined,undefined,{knownAt})).history;
+ const prior=(await readScheduledPublicReviewInputs(undefined,undefined,{knownAt:new Date(Date.parse(knownAt)-1).toISOString()})).history;
+ assert.equal(prior.uniqueReferences,79); assert.equal(h.uniqueReferences,81);
+ const refs=h.references.filter(x=>x.sourceUrl===r.url);
+ assert.deepEqual(refs.map(x=>x.asOf).sort(),['2026-06','2026-12-04']);assert.ok(refs.every(x=>publicResearchReportDate(x)==='2026-12-28'&&x.kind==='보고/추정'));
+ assert.equal(r.rows[1].comparison,'strictly-below');assert.equal(r.rows[1].display,'12배 미만');
+ assert.equal(r.rows[0].precision,'month');assert.equal(r.formalOutcome,null);assert.equal(r.stored,false);
+ const q=preparePublicSourceQueue({knownAt,publicHistory:h});assert.equal(q.uniqueSourceTasks,72);assert.equal(q.explicitGapCount,14);assert.equal(q.tracked,47);
+ assert.equal(h.collectionExecuted,false);assert.equal(evidenceLines('sox_forward_pe').filter(x=>x.url===r.url).length,2);assert.equal(wtsSoxEvidence('vix').length,0);
+});
