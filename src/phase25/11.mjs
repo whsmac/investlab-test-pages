@@ -40,16 +40,19 @@ export async function render(root,market){
    if(coverage.balanced)el(inputs,'p','제안 · 과거 비교 '+coverage.groups+'개 축 동일 비중 · 환율은 연준 H.10만 사용');
    if(coverage.agreement)el(inputs,'p','제안 · 상승·하락 사례의 가중 비중 차이로 일별 전망 폭을 조정합니다. 1차 계산에서 마지막 날 중앙값 변동폭의 '+fmt(coverage.agreement.at(-1)*100)+'%를 반영했습니다.');
    if(coverage.adjustment){
-    el(inputs,'p','제안 · '+coverage.adjustment.reviewed+' 검토판. 지수 3종의 월간 상승, 지급준비금 증가·TGA 감소, VIX 하락을 상승 신호로 봅니다. '+(coverage.adjustment.additional>=11?'심리와 메모리 전망을 반영하고 첫 거래일에만 연말 수급 전망을 더합니다. 각 거래일에 사용한':coverage.adjustment.additional===7?'CNN 지수 2차 자료 세 판본의 일치 방향을 별도로 반영합니다. 네':'세')+' 묶음의 반대 신호 비율을 평균해 그 절반만큼 v3 변동폭을 줄입니다.');
-    if(coverage.adjustment.additional===14)el(inputs,'p','제안 · 전년 연간 금액을 넘은 개인 누적 순매수와 FINRA 월말 차변잔고 증가를 상승 신호로 가정합니다. 한 묶음에서 두 방향을 같은 비중으로 반영하며 연준 분기 대안값은 제외합니다.');
+    const spot=coverage.used.some(v=>v.id==='dram_price'&&!v.estimated);
+    if(spot)el(inputs,'p','제안 · DRAM은 같은 세션에서 상승·하락 품목 수를 비교합니다. NAND는 계약가격 전망을 유지합니다. 연말 수급 전망은 첫 거래일에만 반영합니다.');
+    if(coverage.used.some(v=>v.partial))el(inputs,'p','제안 · 나스닥100 분기 EPS 성장률의 가속·둔화만 부분 활용합니다. 두 지수에 공통 적용하며 S&P 500 연간 이익 신호와 한 묶음에서 같은 비중을 둡니다.');
+    el(inputs,'p','제안 · '+coverage.adjustment.reviewed+' 검토판. 지수 3종의 월간 상승, 지급준비금 증가·TGA 감소, VIX 하락을 상승 신호로 봅니다. '+(coverage.adjustment.additional>=11?'심리와 메모리 신호을 반영하고 첫 거래일에만 연말 수급 전망을 더합니다. 각 거래일에 사용한':coverage.adjustment.additional===7?'CNN 지수 2차 자료 세 판본의 일치 방향을 별도로 반영합니다. 네':'세')+' 묶음의 반대 신호 비율을 평균해 그 절반만큼 v3 변동폭을 줄입니다.');
+    if(coverage.adjustment.additional>=14)el(inputs,'p','제안 · 전년 연간 금액을 넘은 개인 누적 순매수와 FINRA 월말 차변잔고 증가를 상승 신호로 가정합니다. 한 묶음에서 두 방향을 같은 비중으로 반영하며 연준 분기 대안값은 제외합니다.');
     if(coverage.adjustment.additional===13)el(inputs,'p','제안 · 개인 누적 순매수 추정이 전년 연간 금액을 넘은 경우에만 별도 상승 신호로 봅니다. 다른 기간의 주간 유입액과 합산하지 않습니다.');
     if(coverage.adjustment.additional>=12)el(inputs,'p','제안 · 미국 기업이익을 별도 묶음으로 둡니다. 양의 순이익률 전망에서 이익 성장률이 양수이고 매출 성장률을 넘으면 상승, 음수이고 매출 성장률보다 낮으면 하락, 그 외에는 중립입니다.');
-    if(coverage.adjustment.additional>=11)el(inputs,'p','제안 · 수급·메모리 전망 4개는 일별 실측과 구분합니다. 계약가격 상승과 매수 전망을 상승 신호로 가정합니다. 연기금과 글로벌 기관은 표본이 겹쳐 한 묶음으로 두고 금액은 더하지 않습니다.');
+    if(!spot&&coverage.adjustment.additional>=11)el(inputs,'p','제안 · 수급·메모리 전망 4개는 일별 실측과 구분합니다. 계약가격 상승과 매수 전망을 상승 신호로 가정합니다. 연기금과 글로벌 기관은 표본이 겹쳐 한 묶음으로 두고 금액은 더하지 않습니다.');
     el(inputs,'p','마지막 날 v3 변동폭의 '+fmt(coverage.adjustment.factors.at(-1)*100)+'% 유지 · 아래 현재 신호는 과거 사례에 소급하지 않습니다.');
    }
    for(const v of coverage.used){
     const summary=v.currentOnly?v.description+' · '+(v.sign>0?'상승':v.sign<0?'하락':'중립')+' 신호':'비교 '+v.comparable+'건';
-    const line=el(inputs,'p',v.label+' · '+(v.reportEstimate?'누적 추정':v.fieldLabels?'전망 3항목':v.fields.map(fmt).join(v.scenario?' ~ ':' / ')+' '+v.unit)+' · '+(v.reportEstimate?'보도일 '+v.date:v.scenario?'발표일 '+v.date:v.previousDate+' → '+v.date)+' · '+v.source+' · '+(v.estimated?'추정':'보고')+' · '+summary);
+    const line=el(inputs,'p',v.label+' · '+(v.reportEstimate?'누적 추정':v.fieldLabels?v.fieldLabels.join(' / '):v.fields.map(fmt).join(v.scenario?' ~ ':' / ')+' '+v.unit)+' · '+(v.reportEstimate?'보도일 '+v.date:v.scenario?(v.date.length===7?'발표월 ':'발표일 ')+v.date:v.previousDate?v.previousDate+' → '+v.date:'기준일 '+v.date)+' · '+v.source+' · '+(v.estimated?'추정':'보고')+' · '+summary);
     if(v.currentOnly){
      const link=el(line,'a',' 원천 →');
      link.href=v.url;link.target='_blank';link.rel='noopener noreferrer';
@@ -104,7 +107,7 @@ export async function render(root,market){
 
 function archivePanel(root,market){
  const box=fold(root,'본인 1.5 보관 이력 대조 · 제안');
- el(box,'p','기존 로그인으로 저장 자료만 읽습니다. 검증된 지수 종가 원본이 있으면 축별 균형 v2와 비교합니다. v5~v9 검토판과 일치하면 신용·자금 흐름을 추가 계산합니다. 개인 분석은 저장하거나 발행하지 않습니다.');
+ el(box,'p','기존 로그인으로 저장 자료만 읽습니다. 검증된 지수 종가 원본이 있으면 축별 균형 v2와 비교합니다. v5~v11 검토판과 일치하면 신용·자금 흐름을 추가 계산합니다. 개인 분석은 저장하거나 발행하지 않습니다.');
  const button=el(box,'button','본인 보관 자료 읽기');
  const output=el(box,'div');
  output.setAttribute('aria-live','polite');
@@ -150,7 +153,7 @@ function archivePanel(root,market){
      const draw=()=>plot(chart,{[risk.version+' 추정']:[r.base,...r.path],'개인 비교 추정':[r.base,...r.adjusted]},[r.date,...r.path.map((_,i)=>'+'+(i+1))]);
      study.addEventListener('toggle',()=>{if(study.open)draw();},{once:true});
     }
-   }else el(output,'p','신용·자금 흐름 비교 보류 · 같은 검토판의 v5~v9와 두 원본이 필요합니다.');
+   }else el(output,'p','신용·자금 흐름 비교 보류 · 같은 검토판의 v5~v11와 두 원본이 필요합니다.');
    if(heldReview.length){
     const held=fold(output,'양쪽 보류 '+heldReview.length+'개 · 보관 판본 확인');
     el(held,'small','기존 계정 보관본 기준입니다. 수집일은 UTC로 표시하고 발표일을 알 수 없으면 비워 둡니다.');
@@ -173,7 +176,7 @@ function archivePanel(root,market){
     el(output,'small','종가 관측일 기준 유사 사례의 이후 '+proposal.horizon+'거래일 수익률입니다. 당시 발표 시각과 실제 예측 성과는 확인되지 않았습니다.');
     for(const r of comparison){
      el(output,'p',r.symbol+' · '+r.date+' · v2 '+r.original+'개 '+fmt(r.baselinePct)+'% → 비교 '+r.total+'개 '+fmt(r.comparisonPct)+'% · 가중 중앙값 추정 · '+r.matches+'건 중 '+r.changed+'건 가중치 변경');
-     for(const v of r.added)el(output,'small',v.label+' · '+v.source+' 보고 · '+(v.reportEstimate?'보도일 '+v.date:v.scenario?'발표일 '+v.date:v.previousDate+' → '+v.date)+' · 비교 '+v.comparable+'건');
+     for(const v of r.added)el(output,'small',v.label+' · '+v.source+' 보고 · '+(v.reportEstimate?'보도일 '+v.date:v.scenario?(v.date.length===7?'발표월 ':'발표일 ')+v.date:v.previousDate?v.previousDate+' → '+v.date:'기준일 '+v.date)+' · 비교 '+v.comparable+'건');
     }
    }else el(output,'p','지수 종가 추가 비교 보류 · 원본과 공통 거래일 또는 비교 이력 확인 필요');
    if(!groups?.length)el(output,'p','장기 이력 41개 파일 구성과 37개 조회 경로를 확인할 수 없어 개인 비교를 보류합니다.');

@@ -244,3 +244,41 @@ test('v9 needs all dated evidence, holds before B235, and leaves historical vote
  }
  assert.ok(readiness(market,null,null,[]).every(r=>r.version==='v9'&&r.used===19&&r.held===28));
 });
+
+import snapshot from '../src/phase25/reviewed-spot.mjs';
+import {spotSignal,quarterlySignal} from '../src/phase25/spot.mjs';
+test('B239 isolates one dated board and B224 retains partial quarterly evidence',()=>{
+ const {spot,eps}=snapshot,d=edition.reviewed;
+ assert.deepEqual(spotSignal(spot,d).fields,[0,5,2]);
+ for(const patch of [{board:'Flash Spot Price'},{asOf:'2026-12-21'},{changes:[0]},{kind:'추정'}])
+  assert.equal(spotSignal({...spot,...patch},d),null);
+ const q=quarterlySignal(eps,d);
+ assert.ok(q.partial&&q.estimated&&q.sign===-1);
+ assert.deepEqual(q.fields,[35,13]);
+ for(const patch of [{publication:'2026-12'},{observations:eps.observations.slice().reverse()},
+  {observations:[eps.observations[0],{...eps.observations[1],value:null}]}])
+  assert.equal(quarterlySignal({...eps,...patch},d),null);
+});
+test('v10 and v11 replace DRAM once and separate partial EPS from historical comparisons',()=>{
+ const {indices,items}=fixture(),at=new Date(snapshot.availableAt);
+ for(const [model,count] of [['spot',19],['quarterly',20]]){
+  for(const t of [new Date(+at-1),new Date('2026-12-30')]){
+   bindCurrentSignals(items,indices,edition.reviewed,t);
+   assert.equal(forecast(indices.get('NDX'),model,items).estimates.length,0);
+  }
+  bindCurrentSignals(items,indices,edition.reviewed,at);
+  for(const rows of indices.values()){
+   const prior=forecast(rows,model==='spot'?'margin':'spot',items),f=forecast(rows,model,items);
+   assert.equal(f.estimates.length,10);
+   assert.notDeepEqual(f.estimates,prior.estimates);
+   assert.deepEqual(f.coverage.weights,prior.coverage.weights);
+   const used=f.coverage.used;
+   assert.equal(used.length,count);
+   assert.equal(new Set(used.map(r=>r.id)).size,count);
+   assert.equal(used.find(r=>r.id==='dram_price').estimated,false);
+   assert.equal(used.find(r=>r.id==='nand_price').scenario,true);
+   assert.equal(used.filter(r=>r.partial).length,count-19);
+   assert.equal(f.coverage.adjustment.availableAt,snapshot.availableAt);
+  }
+ }
+});

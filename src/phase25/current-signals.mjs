@@ -1,4 +1,6 @@
 import {annual,earningsSignal} from './earnings.mjs';
+import reviewedSpot from './reviewed-spot.mjs';
+import {spotSignal,quarterlySignal} from './spot.mjs';
 import margin from './reviewed-margin.mjs';
 import {scenarioGroups,retailScenario,marginSignal} from './scenario.mjs';
 import scenario from './reviewed-scenario.mjs';
@@ -89,7 +91,13 @@ export function currentAdjustment(items,rows,coverage,path,version=4){
  if(withEarnings){
   const earnings=earningsSignal(annual,data.reviewed);
   if(!withScenario||!earnings||coverage.used.some(v=>v.id===earnings.id))return null;
-  groups.push([earnings]);
+  const profits=[earnings];
+  if(version>=11){
+   const quarterly=quarterlySignal(reviewedSpot.eps,data.reviewed);
+   if(!quarterly||coverage.used.some(v=>v.id===quarterly.id))return null;
+   profits.push(quarterly);
+  }
+  groups.push(profits);
  }
  if(withScenario){
   const extra=scenarioGroups(scenario,data.reviewed,now);
@@ -100,13 +108,21 @@ export function currentAdjustment(items,rows,coverage,path,version=4){
    // Keep annual participation separate from the overlapping year-end
    // rebalancing projections, which stay last and apply only to day one.
    const participation=[retail];
-   if(version===9){
+   if(version>=9){
     const credit=marginSignal(margin,data.reviewed,now);
     if(!credit||coverage.used.some(u=>u.id===credit.id))return null;
     participation.push(credit);
     if(margin.availableAt>availableAt)availableAt=margin.availableAt;
    }
    groups.push(participation);
+  }
+  if(version>=10){
+   const spot=spotSignal(reviewedSpot.spot,data.reviewed);
+   if(!spot||!(Date.parse(reviewedSpot.availableAt)<=now.getTime()))return null;
+   const pos=extra[0].findIndex(v=>v.id===spot.id);
+   if(pos<0)return null;
+   extra[0][pos]=spot;
+   if(reviewedSpot.availableAt>availableAt)availableAt=reviewedSpot.availableAt;
   }
   groups.push(...extra);
   if(scenario.availableAt>availableAt)availableAt=scenario.availableAt;

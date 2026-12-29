@@ -214,3 +214,10 @@ node scripts/phase25-review-47.mjs /tmp/pub25 2026-12-29T12:34:00Z 로 기존 �
 - node scripts/phase25-scenario.mjs 및 node scripts/phase25-margin.mjs 출력과 저장 모듈 일치
 - node scripts/phase25-tracker-audit.mjs /tmp/pub25 로 기존 게시 파일 재생
 - node --test tests/phase25*.test.mjs 71건 통과
+
+### 2026-12-29 · v10 현물 대체와 v11 분기 EPS 부분 활용 제안
+
+- v10은 B239의 12/29 18시 10분(UTC+8) DRAM 현물 호가 7종을 한 표로 집계한다. 상승 0종, 하락 5종, 보합 2종으로 하락 방향이다. DRAM 계약가격 전망은 중복 반영하지 않는다. NAND 칩과 웨이퍼 현물은 12/21 관측이라 제외하고 기존 NAND 계약가격 전망을 유지한다.
+- v11은 B224 Nasdaq Global Indexes 10월 발표판의 2027년 1·2분기 EPS 전년비 성장률 전망 35%, 13% 사이의 변화 -22%p를 둔화 신호로 가정한다. S&P 500 연간 신호와 기업이익 묶음 안에서 같은 비중으로 두 지수에 적용한다. 연간 환산과 순이익률 대체를 하지 않았다. 공개 20개 중 1개는 부분 활용이다. 비식별 계정 복원 시 개인 비교 7개를 더해 양쪽 보류 20개다. 순이익률까지 필요한 원래 1.5 판정은 그대로다.
+- 게시본 18127396919 재생에서 10거래일 추정 v9 → v10 → v11은 NDX 27960.06 → 27958.23 → 27956.40, SPX 7442.21 → 7441.01 → 7439.80이다. 예측력 개선은 미검증이다. B241 Dollar Liquidity 신규 선행 배수는 제품 편입 라이선스가 필요하여 제외했다. B242 저장 종가 COMP·SOX 및 실제 게시 NDX의 12/28 값은 FRED와 소수 둘째 자리까지 일치한다. 헤더 수치를 종가로 사용하지 않았다.
+- 1.5 Git 객체 2eca1dce와 fad68e7a를 이용해 node scripts/phase25-spot.mjs 출력 일치 및 node scripts/phase25-close-review.mjs /tmp/pub25 검증. 2.5 테스트 73건 통과. 320px에서 v9~v11 게시·모의 자료와 11 본인 자료 복원 및 세션 변경 시 삭제 확인. 새로운 수집 경로 및 계정 쓰기 없음.

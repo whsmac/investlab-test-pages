@@ -156,7 +156,9 @@ with sync_playwright() as pw:
   ('scenario',6,16,'범용 DRAM 계약가격 전망','TrendForce'),
   ('earnings',7,17,'매출 성장률 9.9%','FactSet'),
   ('retail',8,18,'2025 연간 289.5','보도일 2026-12-23'),
-  ('margin',9,19,'FINRA 월말 고객 차변잔고','FINRA Margin Statistics')]:
+  ('margin',9,19,'FINRA 월말 고객 차변잔고','FINRA Margin Statistics'),
+  ('spot',10,19,'DRAM 현물 호가','TrendForce / DRAMeXchange'),
+  ('quarterly',11,20,'성장률 변화 -22%p','발표월 2026-10')]:
   p.goto(base+'market-forecast.html')
   p.wait_for_selector('polyline')
   before=p.evaluate("JSON.parse(localStorage.getItem('investlab.25.issued.v1')).length")
