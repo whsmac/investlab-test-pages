@@ -1,3 +1,4 @@
+import {researchDay} from './library.mjs';
 import {sourceNotes} from './source-notes.mjs';
 import {releaseSessions,extendedCalendar} from './release-calendar.mjs';
 import {releasePanel,calendarPanel} from './release-panel.mjs';
@@ -64,7 +65,7 @@ export function render(root,market){
   const days=releaseSessions(rows,20,extendedCalendar);
   if(days.length)releasePanel(root,days,null,indices[symbol]+' · 최근 20거래일 ');
  }
- const day=input(root,'뉴스 기준일','date',news[0]?.date||new Date().toISOString().slice(0,10));
+ const day=input(root,'뉴스 기준일','date',news[0]?.date||researchDay());
  const daily=el(root,'div');
  function showDay(){
   daily.replaceChildren();

@@ -402,3 +402,21 @@ test('v20 separates announcement sessions, rolls beyond the calendar and rejects
  items.get('us10y').private=true;
  assert.equal(run().estimates.length,0);
 });
+
+test('v21 compares earlier daily signs without using the subsequent case returns or the last vote',async()=>{
+ const {pathAgreement}=await import('../src/phase25/tracker-model.mjs');
+ const {items,indices}=fixture();
+ bindCurrentSignals(items,indices,edition.reviewed,new Date('2026-12-29T14:25:00Z'));
+ const rows=indices.get('NDX'),r=forecast(rows,'crossPath',items);
+ assert.equal(r.estimates.length,10);
+ const {cross}=r.coverage;
+ const matches=cross.cases.map(c=>({start:c.start,end:c.end,futurePathPct:[-100]}));
+ const original=pathAgreement(rows,matches,items,r.coverage);
+ assert.deepEqual(original,cross);
+ assert.ok(original.cases.every(c=>c.factor>=.5&&c.factor<=1));
+ items.get('wti').rows.at(-1).value=1;
+ assert.deepEqual(pathAgreement(rows,matches,items,r.coverage),original);
+ items.get('wti').private=true;
+ items.get('usdkrw').modelEligible=false;
+ assert.equal(pathAgreement(rows,matches,items,r.coverage),null);
+});

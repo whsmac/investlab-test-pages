@@ -1,7 +1,7 @@
 import {createIntakeAuditPreview,intakeAuditSummary,dailyDraftSummary} from '../market/phase15-intake-audit-preview.mjs';
 import {el,fold} from './ui.mjs';
 
-// Inspect only existing B274/B284 exports. Never re-run collection or promote
+// Inspect only existing B274/B284/B286 exports. Never re-run collection or promote
 // an intake attempt to an observation, a paid entitlement or a forecast.
 export function routeChecks(box,rows){
  const panel=fold(box,'기존 1.5 수집 결과 대조 · 선택 사항');
@@ -10,11 +10,12 @@ export function routeChecks(box,rows){
  file.type='file';file.accept='.json';file.style.maxWidth='100%';
  const status=el(panel,'p'),line=el(panel,'p');
  status.setAttribute('aria-live','polite');
+ const sections=el(panel,'div');
  let selected;
  const reader=createIntakeAuditPreview({onChange:draw});
  function draw(){
   const {data,status:state}=reader.view();
-  line.textContent='';
+  line.textContent='';sections.replaceChildren();
   if(!data){
    status.textContent=state==='error'?'1.5 진단 형식과 완료 시각, 47개 항목을 확인하세요.':state==='loading'?'읽는 중…':'';
    return;
@@ -24,6 +25,15 @@ export function routeChecks(box,rows){
   const denied=checked.filter(r=>data.items.get(r.route.id).some(c=>[401,403,429].includes(c.httpStatus)));
   const labels=list=>list.map(r=>r.route.label).join(', ')||'없음';
   status.textContent=data.completedAt+' · 진단 기록 '+checked.length+'/47 · HTTP 402 결제 요구 경로 '+labels(payment)+' · 인증·접근·빈도 제한 경로 '+labels(denied)+' · 경로 상태만 표시하며 지표 확보 여부와 구분합니다.';
+  if(data.sectionChecks?.size){
+   const group=fold(sections,'반도체 계약가격과 재고 진단 · 지표 수 제외');
+   el(group,'small','계약가격 표와 범위는 같은 수집 경로입니다. 보도 기준일·대상 분기는 실제 재고 관측일과 구분합니다.');
+   for(const [id,label] of [['contracts_table','계약가격 표·범위'],['inventory','공급사 재고·수량']]){
+    el(group,'p',label+' · '+intakeAuditSummary(reader,id));
+   }
+   if(intakeAuditSummary(reader,'contracts_table')!==intakeAuditSummary(reader,'contracts_band'))
+    el(group,'p','계약가격 범위 별도 기록 · '+intakeAuditSummary(reader,'contracts_band'));
+  }
   const draft=data.reviewDraft;
   if(draft){
    const missing=rows.filter(r=>!r.input&&draft.followups.has(r.route.id));

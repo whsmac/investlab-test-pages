@@ -9,9 +9,11 @@ export const kinds={study:'연구 근거',news:'일간 뉴스',target:'기관 �
 export const screens={study:'11',news:'14',target:'14'};
 const key='investlab.25.private';
 export const library=()=>JSON.parse(sessionStorage.getItem(key)||'[]');
+// Civil dates on imported Korean research material, independent of market clocks.
+export const researchDay=(now=new Date())=>now.toLocaleDateString('sv-SE',{timeZone:'Asia/Seoul'});
 export function validate(raw){
  const {title,source,date,body,kind}=raw;
- if(!Object.hasOwn(kinds,kind)||!validDay(date)||date>new Date().toISOString().slice(0,10)||
+ if(!Object.hasOwn(kinds,kind)||!validDay(date)||date>researchDay()||
   ![title,source,body].every(s=>typeof s==='string'&&s.trim()&&s.length<=200000))throw Error('자료의 출처·기준일·본문을 확인하세요.');
  const entry={title,source,date,body,kind};
  if(kind==='target'){

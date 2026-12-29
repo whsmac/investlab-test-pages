@@ -1,3 +1,4 @@
+import {crossPanel} from './cross-panel.mjs';
 import {analyzeHistoricalPatterns} from '../analysis/historical-patterns.mjs';
 import {proposal,forecast} from '../analysis/phase25-market-forecast.mjs';
 import {el,fold,select,indices,plot,fmt} from './ui.mjs';
@@ -29,13 +30,13 @@ export function render(root,market){
   const graph=el(area,'div');
   const choice=select(area,'사례 기준일',Object.fromEntries(matches.map(m=>[m.end,m.end])));
   const detail=el(area,'div');
+  const {estimates:future,coverage}=forecast(rows,market.model,market.items);
   function draw(){
    graph.replaceChildren();detail.replaceChildren();
    const m=matches.find(v=>v.end===choice.value),n=m.historyPathPct.length;
    const current=rows.slice(-n).map(r=>100*r.close/last.close);
    const past=[...m.historyPathPct,...m.futurePathPct].map(v=>100+v);
    const paths={'현재':current,'과거 사례와 이후 실제':past};
-   const {estimates:future,coverage}=forecast(rows,market.model,market.items);
    if(coverage?.hold)el(detail,'p',coverage.hold);
    if(future.length)paths['모델 추정']=[...Array(n-1),100,...future.map(v=>100*v.close/last.close)];
    plot(graph,paths,past.map((_,i)=>(i-n+1)+'거래일'),[[n-1,'기준 100']]);
@@ -48,6 +49,7 @@ export function render(root,market){
    el(fold(detail,'사례 상세'),'p','이후 '+proposal.horizon+'거래일 최대 하락폭 '+fmt(m.maxDrawdownPct)+'% · 수익률 '+fmt(m.forwardReturnPct)+'%');
   }
   choice.onchange=draw;draw();
+  if(market.model==='crossPath')crossPanel(area,coverage.cross);
  }
  ticker.onchange=period.onchange=refresh;refresh();
 }

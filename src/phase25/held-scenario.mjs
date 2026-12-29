@@ -44,15 +44,16 @@ export function heldPanel(parent,session,results,applied=[]){
  drawAssumptions(parent,rows,results,applied.length?'구판 방향 유지':'개인 비교');
 }
 
-export function publicAssumptions(parent,coverage,path,last,symbol){
+export function publicAssumptions(parent,coverage,path,last,symbol,applied=[]){
  if(!path.length||!coverage?.events?.other)return;
  const used=new Set(coverage.used.map(v=>v.id));
+ for(const signal of applied)used.add(signal.id);
  const calendar=new Set(coverage.events.sessions.flatMap(d=>d.events.flatMap(e=>e.ids)));
  const rows=trackerDefinitions.filter(d=>!used.has(d.id)).map(d=>({
   id:d.id,label:'공개 가정 · '+d.label,usage:'공개 수치 미사용',
   classification:calendar.has(d.id)?'발표일만 반영 · 수치 미사용':'수치 미사용'
  }));
- drawAssumptions(parent,rows,[{symbol,base:last.close,date:last.date,adjusted:path.map(v=>v.close)}],'공개 모델',true);
+ drawAssumptions(parent,rows,[{symbol,base:last.close,date:last.date,adjusted:path.map(v=>v.close)}],applied.length?'구판 두 기간 일치 가정':'공개 모델',true);
 }
 
 function drawAssumptions(parent,rows,results,baseline,isPublic=false){

@@ -16,11 +16,14 @@ const specs=[
 ];
 const check=ok=>{if(!ok)throw Error('연구 판본 확인 불가');};
 
-export async function macroDirections(files){
- check(files?.length===specs.length);
+export async function macroDirections(files,partial=false){
+ check(files?.length>0&&files.length<=specs.length&&(partial||files.length===specs.length));
+ const chosen=Array.from(files);
+ check(new Set(chosen.map(f=>f.size)).size===chosen.length&&chosen.every(f=>specs.some(row=>row[3]===f.size)));
  const signals=[];
  for(const [id,source,code,size,digest,start,end,n,series] of specs){
-  const matches=Array.from(files).filter(f=>f.size===size);
+  const matches=chosen.filter(f=>f.size===size);
+  if(!matches.length&&partial)continue;
   check(matches.length===1);
   const bytes=await matches[0].arrayBuffer();
   check(bytes.byteLength===size);
@@ -31,15 +34,20 @@ export async function macroDirections(files){
    d.backtest_eligible===false&&d.modelEligible!==false&&!d.private);
   const rows=series(d),a=rows.at(-n),b=rows.at(-1);
   check(a[0]===start&&b[0]===end&&[a,b].every(r=>Number.isFinite(+r[1])&&+r[1]>0));
+  const prior=rows.at(1-2*n);
+  check(prior&&prior[0]<start&&Number.isFinite(+prior[1])&&+prior[1]>0);
+  const delta=(x,y)=>id==='us2y'?Math.round((+y[1]-x[1])*100):100*(+y[1]/x[1]-1);
   const period=date=>id==='m2'?date.slice(0,7):date;
   signals.push({id,source,url:d.url,classification:'보고',previousDate:period(start),date:period(end),
+   earlier:period(prior[0]),previousSign:Math.sign(+a[1]-prior[1])*(id==='us2y'?-1:1),
+   priorChange:delta(prior,a),change:delta(a,b),changeUnit:id==='us2y'?'bp':'%',
    retrieved:d.retrieved_at.slice(0,10),sign:Math.sign(+b[1]-a[1])*(id==='us2y'?-1:1)});
  }
  return signals;
 }
 
 export function macroEdition(risk){
- const edition=['v17','v18','v19','v20'].includes(risk?.version)?{count:24,at:aspAvailableAt}:['v15','v16'].includes(risk?.version)?{count:23,at:creditAvailableAt}:risk?.version==='v11'?{count:20,at:spot.availableAt}:
+ const edition=['v17','v18','v19','v20','v21'].includes(risk?.version)?{count:24,at:aspAvailableAt}:['v15','v16'].includes(risk?.version)?{count:23,at:creditAvailableAt}:risk?.version==='v11'?{count:20,at:spot.availableAt}:
   ['v12','v13','v14'].includes(risk?.version)?{count:21,at:cryptoMood.availableAt}:null;
  return edition&&risk.total===edition.count+7?edition:null;
 }
@@ -48,7 +56,7 @@ export async function macroStudy(risk,session,files,now=new Date()){
  const edition=macroEdition(risk);
  check(edition&&risk.signals.length===7&&risk.results.length===2&&
   session?.length===2&&now.toISOString().slice(0,10)==='2026-12-29'&&now>=new Date(edition.at));
- const signals=await macroDirections(files);
+ const signals=await macroDirections(files,risk.version==='v21');
  const results=['NDX','SPX'].map(symbol=>{
   const s=session.find(v=>v.symbol===symbol),r=risk.results.find(v=>v.symbol===symbol);
   check(r?.date==='2026-12-28'&&s?.date===r.date&&s.version===risk.version&&s.used===edition.count&&s.personal===7&&
@@ -62,4 +70,19 @@ export async function macroStudy(risk,session,files,now=new Date()){
    adjusted:sensitivity(r.base,r.path,[...risk.signals,...signals])};
  });
  return {signals,results,total:risk.total+signals.length,held:session[0].held-signals.length};
+}
+
+// Separate what-if study. Give an older reading its full vote only if
+// the previous equal-length change had the same direction.
+export function localProjection(coverage,path,last,signals){
+ const used=new Set(coverage.used.map(r=>r.id));
+ check(coverage.cross&&coverage.events?.other&&!coverage.hold&&used.size===coverage.used.length&&
+  signals.length>0&&signals.length<=3&&new Set(signals.map(r=>r.id)).size===signals.length&&
+  signals.every(s=>specs.some(([id])=>s.id===id)&&!used.has(s.id)&&s.retrieved<=last.date&&
+   [-1,0,1].includes(s.sign)&&[-1,0,1].includes(s.previousSign))&&
+  path.length===10&&[last.close,...path.map(p=>p.close)].every(n=>Number.isFinite(n)&&n>0));
+ const stable=signals.map(s=>({...s,sign:s.sign===s.previousSign?s.sign:0}));
+ const base=last.close,prior=path.map(r=>r.close);
+ return {base,date:last.date,prior,all:sensitivity(base,prior,signals),
+  adjusted:sensitivity(base,prior,stable),consistent:stable.filter(s=>s.sign!==0).length};
 }

@@ -119,3 +119,53 @@ export function weightedMedian(values,weights){
   if(half<0)return r.value;
  }
 }
+
+// v21 uses the same index matches. Compare only earlier daily moves in
+// each window. The final direction already has a vote in scoreDirections.
+export function pathAgreement(rows,matches,items,coverage){
+ const endIndex=new Map(rows.map((v,i)=>[v.date,i]));
+ const readers=[];
+ for(const input of coverage.used){
+  const def=trackerDefinitions.find(d=>d.id===input.id);
+  if(!['market-trends','portfolio-fx'].includes(def?.binding.route)||input.estimated||input.currentOnly)continue;
+  const read=signal(def,items.get(input.id),true);
+  if(typeof read!=='function')continue;
+  function directions(end){
+   const i=endIndex.get(end);
+   if(!(i>=19))return [];
+   const last=read(end);
+   if(!last||last.estimated||last.source!==input.source)return [];
+   return rows.slice(i-18,i).map((r,k)=>{
+    const v=read(r.date);
+    if(!v||v.estimated||v.source!==input.source||v.date!==r.date||v.date===last.date||
+       v.previousDate!==rows[i-19+k].date||v.signs.length!==1)return null;
+    return v.signs[0];
+   });
+  }
+  const latest=directions(rows.at(-1).date);
+  if(latest.filter(v=>v!==null).length<12)continue;
+  readers.push({id:input.id,label:input.label,source:input.source,latest,directions});
+ }
+ const cases=matches.map(({start,end})=>{
+  const signals=[];
+  if(endIndex.get(end)-endIndex.get(start)===19&&end<rows.at(-20).date){
+   for(const {id,latest,directions} of readers){
+    const past=directions(end);
+    let paired=0,opposed=0,aligned=0;
+    past.forEach((v,i)=>{
+     if(v===null||latest[i]===null)return;
+     paired++;
+     if(v*latest[i]<0)opposed++;
+     if(v*latest[i]>0)aligned++;
+    });
+    if(paired>=12)signals.push({id,paired,opposed,aligned});
+   }
+  }
+  // No new vote for missing intervals, including nonmatching holidays.
+  const factor=signals.length<2 ? .75 : .75+.25*signals.reduce((s,r)=>s+(r.aligned-r.opposed)/18,0)/readers.length;
+  return {start,end,signals,factor};
+ });
+ const comparable=cases.filter(c=>c.signals.length>=2).length;
+ if(comparable<Math.max(10,Math.ceil(matches.length/2)))return null;
+ return {comparable,cases,sources:readers.map(({id,label,source})=>({id,label,source}))};
+}

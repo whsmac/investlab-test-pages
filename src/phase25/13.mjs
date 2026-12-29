@@ -1,5 +1,5 @@
 import {sharePanel} from './sharing.mjs';
-import {library,store,validate,kinds,screens,packet,drafts} from './library.mjs';
+import {researchDay,library,store,validate,kinds,screens,packet,drafts} from './library.mjs';
 import {el,input,select,indices,fold} from './ui.mjs';
 
 function download(name,text){
@@ -15,10 +15,11 @@ export function render(root,market,shareClient=null){
  const meta=el(form,'fieldset');
  const type=select(meta,'자료 구분',kinds);
  const source=input(meta,'출처 또는 기관명'),date=input(meta,'기준일','date');
+ el(meta,'small','자료 기준일은 한국 시간으로 확인합니다.');
  const extra=el(meta,'fieldset');
  const index=select(extra,'대상 지수',indices),level=input(extra,'목표 지수','number'),target=input(extra,'목표일','date');
  const precision=select(extra,'목표 시점 구분',{day:'특정 날짜','year-end':'연말'});
- const year=input(extra,'목표 연도','number',new Date().getFullYear());year.step=1;year.min=1900;year.max=9999;
+ const year=input(extra,'목표 연도','number',researchDay().slice(0,4));year.step=1;year.min=1900;year.max=9999;
  precision.onchange=()=>{
   target.parentElement.hidden=target.disabled=precision.value==='year-end';
   year.parentElement.hidden=year.disabled=!target.disabled;

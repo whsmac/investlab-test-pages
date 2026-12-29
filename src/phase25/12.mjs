@@ -1,3 +1,4 @@
+import {crossPanel} from './cross-panel.mjs';
 import {outcomePanel} from './release-outcomes.mjs';
 import {releasePanel} from './release-panel.mjs';
 import {models} from '../analysis/phase25-market-forecast.mjs';
@@ -35,6 +36,7 @@ export function render(root,market){
    outcomePanel(box,r,history);
    if(r.evidence?.length){
     const evidence=fold(box,'발행 당시 입력 근거 '+r.evidence.length+'개');
+    crossPanel(evidence,r.cross);
     if(r.events)releasePanel(evidence,r.events.sessions,r.events.factors?.at?.(-1),'',r.events.policy,r.events.other,r.events.omitted);
     if(r.rolling)el(evidence,'p',r.rolling==='history'?'발행 당시 게시 이력만 사용':'게시 이력과 해당 검토판 신호 사용');
     if(r.reviewed)el(evidence,'p',r.reviewed+' 검토판 · 현재 신호는 전망 폭 조정에만 사용');

@@ -85,8 +85,9 @@ function show(rows,items) {
     '거래일의 일자별 누적 수익률 중앙값을 '+latest.date+' 종가에 적용합니다. 연구용 추정치입니다.';
   if(coverage&&estimates.length)$('#method').textContent+=' 트래커 '+coverage.used.length+'/47개 활용. 과거 사례의 지표 변화 방향 일치도에 따라 가중치를 0.5~1.5로 조정합니다. 입력이 2개 미만이면 보류합니다.';
   if(coverage?.rolling)$('#method').textContent+=' 유사 구간 거리로 가중치에 0.5~1배를 추가 적용합니다. '+(coverage.rolling==='history'?'이번 게시일은 검증된 이력만 사용하며 이전 검토판의 신호를 제외합니다.':'동일 검토판 신호를 함께 사용합니다.');
-  if(['creditSample','rateEvents','memoryMix','breadthEvents','policyEvents','rollingBreadth'].includes(result.model)&&coverage?.adjustment&&estimates.length)$('#method').textContent+=' 제안 · VIX와 CDX IG 보고·HY 환산 추정을 위험 신호 한 묶음으로 계산합니다. 실제 지수 호가와 다를 수 있습니다.';
+  if(['creditSample','rateEvents','memoryMix','breadthEvents','policyEvents','rollingBreadth','crossPath'].includes(result.model)&&coverage?.adjustment&&estimates.length)$('#method').textContent+=' 제안 · VIX와 CDX IG 보고·HY 환산 추정을 위험 신호 한 묶음으로 계산합니다. 실제 지수 호가와 다를 수 있습니다.';
   if(coverage?.used.some(v=>v.mix))$('#method').textContent+=' 제안 · 삼성전자 HBM 혼합 평균판매가격 전망의 방향만 메모리 묶음에 반영합니다. 동일 규격 계약단가 미확보.';
+  if(coverage?.cross&&estimates.length)$('#method').textContent+=' 제안 · '+coverage.cross.comparable+'개 과거 구간에서 지표 2종 이상의 일별 방향을 비교했습니다. 반대 방향이 많을수록 사례 비중을 줄입니다.';
   if(coverage?.events?.policy)$('#method').textContent+=' 제안 · 연준 목표금리 변경 효력일 '+coverage.events.policy.effective+'부터 발표 반응을 집계합니다. 금리 상·하한은 입력하지 않습니다.';
   if(coverage?.events?.other){
     const {sessions,other,factors}=coverage.events;
@@ -99,11 +100,11 @@ function show(rows,items) {
   if(coverage?.balanced)$('#method').textContent+=' 제안 · 과거 비교에서 '+coverage.groups+'개 축에 같은 비중을 둡니다. 두 축 미만은 보류합니다. 환율은 H.10만 사용하며 지표별 기준일은 11에서 확인할 수 있습니다.';
   if(coverage?.agreement)$('#method').textContent+=' 제안 · 거래일별 상승·하락 사례의 가중 비중 차이만큼 중앙값 변동폭을 반영합니다. 마지막 날 방향 합의 반영 비율 '+format(100*coverage.agreement.at(-1))+'%는 적중 확률이 아닙니다.';
   if(coverage?.adjustment)$('#method').textContent+=' '+coverage.adjustment.reviewed+' 검토판 · 추가 '+coverage.adjustment.additional+'개는 현재 시장 여건으로만 사용합니다. 마지막 날 '+(coverage.rolling?'거리 가중 후':'v3')+' 변동폭의 '+format(100*coverage.adjustment.factors.at(-1))+'%를 유지합니다.';
-  if(['sentimentPair','rolling','releaseDays','creditSample','rateEvents','memoryMix','breadthEvents','policyEvents','rollingBreadth'].includes(result.model)&&coverage?.adjustment)$('#method').textContent+=' 제안 · CNN과 Alternative.me의 등락 방향을 한 묶음으로 반영합니다.';
+  if(['sentimentPair','rolling','releaseDays','creditSample','rateEvents','memoryMix','breadthEvents','policyEvents','rollingBreadth','crossPath'].includes(result.model)&&coverage?.adjustment)$('#method').textContent+=' 제안 · CNN과 Alternative.me의 등락 방향을 한 묶음으로 반영합니다.';
   if(result.model==='scenario'&&coverage?.adjustment)$('#method').textContent+=' '+coverage.used.length+'개 중 4개는 일별 실측 대신 사용한 전망 시나리오입니다. 연말 수급 전망은 첫 거래일에만 반영합니다.';
   if(result.model==='earnings'&&coverage?.adjustment)$('#method').textContent+=' '+coverage.used.length+'개 중 5개는 전망 시나리오입니다. 연말 수급은 첫 거래일에만, S&P 500 연간 이익 전망은 두 지수의 공통 여건으로 반영합니다.';
-  if(['spot','quarterly','sentimentPair','rolling','releaseDays','creditSample','rateEvents','memoryMix','breadthEvents','policyEvents','rollingBreadth'].includes(result.model)&&coverage?.adjustment)$('#method').textContent+=' 제안 · DRAM 현물 호가 방향으로 계약가격 전망을 대체합니다. 개인 누적 순매수는 종료일 미확인 추정치이며 연말 수급은 첫 거래일에만 반영합니다.'+(['quarterly','sentimentPair','rolling','releaseDays','creditSample','rateEvents','memoryMix','breadthEvents','policyEvents','rollingBreadth'].includes(result.model)?' 나스닥100은 분기 EPS 성장률만 부분 활용하며 순이익률은 미확인입니다.':'');
-  if(['margin','spot','quarterly','sentimentPair','rolling','releaseDays','creditSample','rateEvents','memoryMix','breadthEvents','policyEvents','rollingBreadth'].includes(result.model)&&coverage?.adjustment)$('#method').textContent+=' FINRA 월말 신용잔고의 전월 대비 방향을 개인 수급과 함께 반영합니다.';
+  if(['spot','quarterly','sentimentPair','rolling','releaseDays','creditSample','rateEvents','memoryMix','breadthEvents','policyEvents','rollingBreadth','crossPath'].includes(result.model)&&coverage?.adjustment)$('#method').textContent+=' 제안 · DRAM 현물 호가 방향으로 계약가격 전망을 대체합니다. 개인 누적 순매수는 종료일 미확인 추정치이며 연말 수급은 첫 거래일에만 반영합니다.'+(['quarterly','sentimentPair','rolling','releaseDays','creditSample','rateEvents','memoryMix','breadthEvents','policyEvents','rollingBreadth','crossPath'].includes(result.model)?' 나스닥100은 분기 EPS 성장률만 부분 활용하며 순이익률은 미확인입니다.':'');
+  if(['margin','spot','quarterly','sentimentPair','rolling','releaseDays','creditSample','rateEvents','memoryMix','breadthEvents','policyEvents','rollingBreadth','crossPath'].includes(result.model)&&coverage?.adjustment)$('#method').textContent+=' FINRA 월말 신용잔고의 전월 대비 방향을 개인 수급과 함께 반영합니다.';
   if(['retail','margin'].includes(result.model)&&coverage?.adjustment)$('#method').textContent+=' '+coverage.used.length+'개 중 전망 5개와 개인 누적 순매수 추정 1개를 사용했습니다. 누적 종료일은 미확인입니다. 연말 리밸런싱은 첫 거래일에만 반영합니다.';
   $('tbody').replaceChildren(...points.map(point=>{
     const row = document.createElement('tr');

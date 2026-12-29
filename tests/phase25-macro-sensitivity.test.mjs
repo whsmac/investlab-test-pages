@@ -15,3 +15,19 @@ test('other editions and expired comparisons cannot read local snapshot contents
   await assert.rejects(macroStudy({...risk,version},[{},{}],files,new Date(stamp)));
  assert.equal(opened,false);
 });
+
+test('v21 prior disagreement stays neutral and duplicate inputs are rejected',async()=>{
+ const {localProjection}=await import('../src/phase25/macro-sensitivity.mjs');
+ const signal={id:'m2',sign:-1,previousSign:1,retrieved:'2026-12-09'};
+ const run=(signals,used=[])=>localProjection({cross:{},events:{other:[]},used},Array(10).fill({close:120}),{date:'2026-12-28',close:100},signals);
+ assert.equal(run([signal]).all[0],115);
+ assert.equal(run([signal]).adjusted[0],120);
+ assert.equal(run([{...signal,previousSign:-1}]).adjusted[0],115);
+ assert.throws(()=>run([signal,signal]));
+ assert.throws(()=>run([signal],[{id:'m2'}]));
+});
+test('13 research day rolls over at midnight in Korea',async()=>{
+ const {researchDay}=await import('../src/phase25/library.mjs');
+ assert.equal(researchDay(new Date('2026-12-29T14:59:59Z')),'2026-12-29');
+ assert.equal(researchDay(new Date('2026-12-29T15:00:00Z')),'2026-12-30');
+});

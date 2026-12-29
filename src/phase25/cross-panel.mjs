@@ -1,0 +1,21 @@
+import {el,fold,select,fmt} from './ui.mjs';
+
+export function crossPanel(parent,cross){
+ if(!Array.isArray(cross?.cases)||!Array.isArray(cross.sources)||!cross.cases.length)return;
+ const box=fold(parent,'제안 · 지표 경로 대조 '+cross.comparable+'/'+cross.cases.length+'구간');
+ el(box,'p','모델의 20거래일 구간에서 이미 반영한 마지막 등락을 제외하고 18번의 움직임을 비교합니다. 지표별 12쌍 이상, 구간별 지표 2종 이상이 필요합니다.');
+ el(box,'small','누락·보합·비교 부족은 중립입니다. 일치가 많을수록 사례 가중 배율이 0.5에서 1에 가까워집니다. 이 배율은 적중률이 아닙니다.');
+ const picker=select(box,'모델 대조 구간',Object.fromEntries(cross.cases.map(v=>[v.end,v.start+' ~ '+v.end])));
+ const area=el(box,'div');
+ function draw(){
+  area.replaceChildren();
+  const v=cross.cases.find(v=>v.end===picker.value);
+  el(area,'p','사례 가중 배율 '+fmt(v.factor)+'배'+(v.signals.length<2?' · 비교 부족으로 중립':''));
+  for(const source of cross.sources){
+   const s=v.signals.find(s=>s.id===source.id);
+   el(area,'p',source.label+' · '+(s?'일치 '+s.aligned+' · 반대 '+s.opposed+' · 보합 포함 '+(s.paired-s.opposed-s.aligned)+' · 미대조 '+(18-s.paired):'관측 쌍 부족'));
+   el(area,'small',source.source+' · 보고');
+  }
+ }
+ picker.onchange=draw;draw();
+}

@@ -1,11 +1,12 @@
-import {heldPanel} from './held-scenario.mjs';
-import {macroStudy,macroEdition} from './macro-sensitivity.mjs';
+import {heldPanel,publicAssumptions} from './held-scenario.mjs';
+import {macroStudy,macroEdition,macroDirections,localProjection} from './macro-sensitivity.mjs';
 import {el,fold,fmt,plot} from './ui.mjs';
 
 export function macroPanel(parent,risk,session,current){
  if(!macroEdition(risk))return;
  const box=fold(parent,'제안 · 12월 9일 연구 자료의 방향이 이어졌다면');
- el(box,'p','기존 연구 저장소의 연준 H.6·H.4.1과 재무부 2026년 원본 JSON 3개를 함께 선택하세요. 이 기기에서만 계산하며 저장·발행하지 않습니다.');
+ if(risk.version==='v21')el(box,'p','12월 9일에 확보한 연준 H.6·H.4.1과 재무부 원본 JSON 중 1~3개를 선택하세요. 선택한 자료만 이 기기에서 계산하며 저장·발행하지 않습니다.');
+ else el(box,'p','기존 연구 저장소의 연준 H.6·H.4.1과 재무부 2026년 원본 JSON 3개를 함께 선택하세요. 이 기기에서만 계산하며 저장·발행하지 않습니다.');
  el(box,'p','M2 전월 대비 증가, 총자산 4주간 증가, 2년물 금리 20관측일간 하락을 상승 신호로 가정합니다. 이후 발표분과 다른 판본이며 최초 발표 시각과 독립 백업은 미확인입니다.');
  const input=el(el(box,'label','12월 9일 연구 판본'),'input');
  input.type='file';input.multiple=true;input.accept='.json';input.style.maxWidth='100%';
@@ -29,6 +30,51 @@ export function macroPanel(parent,risk,session,current){
     plot(el(output,'div'),{'개인 비교':[r.base,...r.prior],'방향 유지 가정':[r.base,...r.adjusted]},[r.date,...r.prior.map((_,i)=>'+'+(i+1))]);
    }
    heldPanel(output,session,result.results,result.signals);
-  }catch{if(active())output.textContent='원본 3개와 검토 시점을 확인할 수 없어 계산을 보류했습니다.';}
+  }catch{if(active())output.textContent=(risk.version==='v21'?'원본 1~3개':'원본 3개')+'와 검토 시점을 확인할 수 없어 계산을 보류했습니다.';}
  };
+}
+
+export function localMacroPanel(parent,coverage,path,last,symbol){
+ const box=fold(parent,'제안 · 계정 없이 보관 원본으로 비교');
+ el(box,'p','2026년 12월 9일 보관한 M2·연준 총자산·미국 2년물 원본 JSON을 1~3개 선택하세요. 구판의 방향이 지속된다는 가정입니다. 이 탭에서만 계산하고 발행·저장하지 않습니다.');
+ el(box,'small','M2 한 달, 총자산 4주, 2년물 20관측일의 변화를 직전 같은 길이 구간과 비교합니다. M2·총자산은 증가, 금리는 하락을 상승 요인으로 봅니다. 두 구간이 다르면 중립으로 두고, 전망과 반대인 비율의 ¼만큼 변동폭을 줄입니다.');
+ const input=el(el(box,'label','보관 원본 선택 '),'input');
+ input.type='file';input.multiple=true;input.accept='.json';input.style.maxWidth='100%';
+ const area=el(box,'div'),manual=el(parent,'div');
+ let epoch=0,applied=false;
+ function reset(){
+  epoch++;input.value='';area.replaceChildren();
+  if(applied){
+   manual.replaceChildren();
+   publicAssumptions(manual,coverage,path,last,symbol);
+   applied=false;
+  }
+ }
+ el(box,'button','원본 해제').onclick=reset;
+ publicAssumptions(manual,coverage,path,last,symbol);
+ input.onchange=async()=>{
+  const files=Array.from(input.files);
+  reset();
+  const token=epoch,active=()=>token===epoch&&box.open&&box.isConnected&&!document.hidden;
+  try{
+   const signals=await macroDirections(files,true);
+   if(!active())return;
+   const r=localProjection(coverage,path,last,signals);
+   el(area,'p','선택 '+signals.length+'개 · 두 기간 같은 방향 '+r.consistent+'개 · 최신 관측 추가 0개');
+   for(const s of signals){
+    const line=el(area,'p',s.source+' · 보고 · '+s.retrieved+' 확보');
+    const a=el(line,'a',' 원천 →');a.href=s.url;a.target='_blank';a.rel='noopener noreferrer';
+    el(area,'small',s.earlier+' → '+s.previousDate+' '+fmt(s.priorChange)+s.changeUnit+' · '+s.previousDate+' → '+s.date+' '+fmt(s.change)+s.changeUnit+' · '+(s.sign!==s.previousSign||!s.sign?'중립':s.sign>0?'상승 요인':'하락 요인'));
+   }
+   el(area,'p',symbol+' · '+last.date+' 기준 10거래일 추정 · 공개 '+fmt(r.prior.at(-1))+' · 마지막 기간 유지 '+fmt(r.all.at(-1))+' · 두 기간 일치 '+fmt(r.adjusted.at(-1)));
+   plot(el(area,'div'),{'공개 모델':[r.base,...r.prior],'마지막 기간 유지':[r.base,...r.all],'두 기간 일치':[r.base,...r.adjusted]},[r.date,...path.map(v=>'+'+v.session)]);
+   manual.replaceChildren();applied=true;
+   publicAssumptions(manual,coverage,path.map((v,i)=>({...v,close:r.adjusted[i]})),last,symbol,signals);
+  }catch{if(active())area.textContent='원본 판본과 중복 여부를 확인하세요. 이미 모델에 포함된 지표는 다시 적용할 수 없습니다.';}
+ };
+ box.ontoggle=()=>{if(!box.open)reset();};
+ const hidden=()=>{if(document.hidden)reset();};
+ document.addEventListener('visibilitychange',hidden);
+ window.addEventListener('pagehide',reset);
+ return ()=>{epoch++;document.removeEventListener('visibilitychange',hidden);window.removeEventListener('pagehide',reset);};
 }
