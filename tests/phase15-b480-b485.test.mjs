@@ -58,3 +58,31 @@ test('interrupted stage readback can be prepared, packed and checked without ass
  assert.equal((await inspectPriorCandidateRecovery(p,opts)).status,'prior-review-required');
  const bad=await prepareAllRunRecovery(p,[]);assert.equal(bad.summary.unknownOriginals,true);assert.equal(bad.retry.length,0);
 });
+test('pointer seals finalized stage; cannot promote an unfinished or changed stage marker',async t=>{
+ const {inspectPreviousRunSelection}=await import('../scripts/phase15-review-state-store.mjs');
+ const state=await dir(t),a=await beginReviewStateStore(state,{now});let run;
+ try{
+  run=await a.makeRunDir();const stage=await beginIntakeStage(run,{sqlFor:privateSql});
+  await stage.record('daily',[]);
+  await writePrivateBatchArtifacts(run,[],{sqlFor:privateSql});
+  assert.equal((await a.publishRun(run,{completedAt:at,priorStatus:'not-configured'})).status,'pointer-save-failed');
+  for(const lane of ['weekly','fsr','gpu','pairs','annual','chips','inventory','research'])await stage.record(lane,[]);
+  await stage.finalize();
+  assert.equal((await a.publishRun(run,{completedAt:at,priorStatus:'not-configured'})).status,'pointer-retained');
+ }finally{await a.release();}
+ const file=join(state,'latest-private-run.json'),raw=JSON.parse(await readFile(file,'utf8'));
+ assert.equal(raw.format,'P15_PRIVATE_RUN_POINTER_2');assert.match(raw.stage,/^[a-f0-9]{64}$/);
+ const stageFile=join(run,INTAKE_STAGE_FOLDER,'stage-index.json'),s=JSON.parse(await readFile(stageFile,'utf8'));
+ s.final=null;await writeFile(stageFile,JSON.stringify(s));
+ assert.equal((await inspectPreviousRunSelection(state,{now})).status,'pointer-invalid-or-unreadable');
+ assert.equal(JSON.parse(await readFile(file,'utf8')).stage,raw.stage);
+});
+test('existing v1 pointer without an intake stage remains readable',async t=>{
+ const {inspectPreviousRunSelection}=await import('../scripts/phase15-review-state-store.mjs');
+ const state=await dir(t),a=await beginReviewStateStore(state,{now});let run;
+ try{run=await a.makeRunDir();await writePrivateBatchArtifacts(run,[],{sqlFor:privateSql});await a.publishRun(run,{completedAt:at,priorStatus:'not-configured'});}finally{await a.release();}
+ const file=join(state,'latest-private-run.json'),r=JSON.parse(await readFile(file,'utf8'));
+ const {stage,...legacy}=r;assert.equal(stage,null);
+ await writeFile(file,JSON.stringify({...legacy,format:'P15_PRIVATE_RUN_POINTER_1'}));
+ assert.equal((await inspectPreviousRunSelection(state,{now})).dir,run);
+});

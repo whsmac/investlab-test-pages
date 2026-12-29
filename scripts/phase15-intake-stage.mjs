@@ -76,3 +76,11 @@ export async function readIntakeStage(dir){
  // be considered rather than discarded.
  return {status:'interrupted',lanes};
 }
+// The pointer may advance only after finalization, or for a genuinely legacy
+// run. Bind the stage marker itself, not only the final root index digests.
+export async function intakeStageSeal(dir){
+ const s=await readIntakeStage(dir);
+ if(s.status==='legacy')return null;
+ check(s.status==='finalized');
+ return createHash('sha256').update(await readCollectorText(join(dir,INTAKE_STAGE_FOLDER,FILE),32768,{privateFile:true})).digest('hex');
+}

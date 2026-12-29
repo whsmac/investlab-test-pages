@@ -1,3 +1,4 @@
+import {intakeStageSeal} from './phase15-intake-stage.mjs';
 // Local run-directory pointer, not an account receipt. Only generated child
 // directories of an existing private checkpoint are eligible for auto handoff.
 import {lstat,mkdtemp,writeFile,rename,rm,realpath} from 'node:fs/promises';
@@ -20,7 +21,7 @@ async function snapshot(dir){
  const main=await indexDigest(dir),recovery=join(dir,RECOVERY);
  let exists=true;
  try{await lstat(recovery);}catch(e){if(e.code==='ENOENT')exists=false;else throw e;}
- return {main,recovery:exists?await indexDigest(recovery):null};
+ return {main,recovery:exists?await indexDigest(recovery):null,stage:await intakeStageSeal(dir)};
 }
 export async function readPrivateRunPointer(stateDir,{now=new Date()}={}){
  if(!stateDir)return {status:'not-configured'};
@@ -29,10 +30,12 @@ export async function readPrivateRunPointer(stateDir,{now=new Date()}={}){
   let raw;
   try{raw=await readCollectorJson(join(stateDir,FILE),16384,{privateFile:true});}
   catch(e){if(e.code==='ENOENT')return {status:'pointer-empty'};throw e;}
-  check(raw&&Object.keys(raw).length===7&&raw.format==='P15_PRIVATE_RUN_POINTER_1'&&name(raw.directory)&&utc(raw.completedAt)&&
+  const v1=raw?.format==='P15_PRIVATE_RUN_POINTER_1'&&Object.keys(raw).length===7,
+   v2=raw?.format==='P15_PRIVATE_RUN_POINTER_2'&&Object.keys(raw).length===8&&(raw.stage===null||hash(raw.stage));
+  check((v1||v2)&&name(raw.directory)&&utc(raw.completedAt)&&
    Date.parse(raw.completedAt)<=+now&&hash(raw.main)&& (raw.recovery===null||hash(raw.recovery))&&raw.stored===false&&raw.formalOutcome===null);
   const dir=join(stateDir,raw.directory),actual=await snapshot(dir);
-  check(actual.main===raw.main&&actual.recovery===raw.recovery);
+  check(actual.main===raw.main&&actual.recovery===raw.recovery&&(!v2||actual.stage===raw.stage));
   return {status:'pointer-ready',dir,completedAt:raw.completedAt};
  }catch{return {status:'pointer-invalid-or-unreadable'};}
 }
@@ -55,7 +58,7 @@ export async function publishPrivateRunPointer(stateDir,dir,{completedAt,previou
   await assertPrivateRunDir(stateDir);
   check(dirname(dir)===stateDir&&name(basename(dir))&&utc(completedAt)&&(!previous.completedAt||completedAt>=previous.completedAt));
   const x=await snapshot(dir);
-  const payload={format:'P15_PRIVATE_RUN_POINTER_1',directory:basename(dir),completedAt,...x,stored:false,formalOutcome:null};
+  const payload={format:'P15_PRIVATE_RUN_POINTER_2',directory:basename(dir),completedAt,...x,stored:false,formalOutcome:null};
   const temp=await mkdtemp(join(stateDir,'.phase15-run-pointer-'));
   try{
    const file=join(temp,FILE);await writeFile(file,JSON.stringify(payload)+'\n',{mode:0o600,flag:'wx'});
