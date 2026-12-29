@@ -1,3 +1,4 @@
+import {inspectPendingArchive} from './phase15-pending-archive.mjs';
 import {inspectPriorCandidateRecovery,inspectPriorRunHealth} from './phase15-prior-candidate-recovery.mjs';
 // Local configuration inspection only. Never opens a network connection,
 // starts the collector, acquires a lock, or exports private input contents.
@@ -34,6 +35,7 @@ export async function inspectCollectorInputs(env,{now=new Date(),checkSeen,check
   return {status:report.ignored||report.conflictingOrInvalid?'partial-review':'valid',
    ignored:report.ignored,conflictingOrInvalid:report.conflictingOrInvalid};
  });
+ await check('pendingArchive',()=>inspectPendingArchive(selection.recoveryDirs));
  await check('priorBatches',async()=>inspectPreviousPrivateBatches(previousRunDir,{decode:decodeBatch,seen:seenKeys}));
  await check('priorRecovery',async()=>inspectPriorCandidateRecovery(selection.recoveryDirs,{decode:decodeBatch,seen:seenKeys,readbackPath:env.PHASE15_PRIOR_READBACKS,now}));
  if(selection.recoveryDirs.length>1&&['prior-index-or-file-missing','prior-review-required'].includes(inputs.priorRecovery.status)){

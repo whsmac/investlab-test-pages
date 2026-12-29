@@ -1,3 +1,4 @@
+import {preservePendingArchive} from './phase15-pending-archive.mjs';
 import {writeReviewCheckpointHandoff,clearReviewCheckpointHandoff,planReviewCheckpointHandoffs,reviewHandoffSummary,reviewTransitionAllowed} from './phase15-review-checkpoint-handoff.mjs';
 import {openTerminalRetry,inspectTerminalRetry} from './phase15-terminal-retry.mjs';
 import {openLaneRetry,inspectLaneRetry} from './phase15-lane-retry.mjs';
@@ -184,7 +185,9 @@ export async function beginReviewStateStore(requested,{fallbackDir,now=new Date(
   async function publishRun(p,options){
    if(!held||!createdRuns.has(p))return {status:'checkpoint-not-held-or-run-unknown',stored:false};
    if(handoffBlocks(reviewHandoff.status))return {status:'review-handoff-pointer-retained',journalStatus:'journal-pending',pendingRunCount:pending.length,stored:false};
-   const result=await publishPrivateRunPointer(dir,p,{...options,previous:selection});
+   const pendingArchive=await preservePendingArchive(previousRecoveryDirs,p);
+   if(pendingArchive.status==='pending-archive-review-required')return {status:'pending-archive-pointer-retained',pendingArchive,journalStatus:'journal-pending',pendingRunCount:pending.length,stored:false};
+   const result={...await publishPrivateRunPointer(dir,p,{...options,previous:selection}),pendingArchive};
    // Clear registrations only after a successful pointer advance. The new
    // pointer contains carried originals. Any interrupted clear is conservative.
    if(result.status==='pointer-retained'){
