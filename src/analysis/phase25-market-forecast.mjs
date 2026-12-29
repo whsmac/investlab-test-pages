@@ -1,7 +1,7 @@
 import {rateAdjustment,breadthAdjustment,rollingBreadth,balanceReleases} from '../phase25/rate-events.mjs';
 import {eventAdjustment} from '../phase25/release-calendar.mjs';
 import {proximityWeights} from '../phase25/rolling.mjs';
-import {companion,bindCurrentSignals,currentAdjustment,rollingMode} from '../phase25/current-signals.mjs';
+import {companion,publishedSectors,bindCurrentSignals,currentAdjustment,rollingMode} from '../phase25/current-signals.mjs';
 import {weigh,weightedMedian,weightedQuantile,pathAgreement} from '../phase25/tracker-model.mjs';
 import {loadExistingFx} from '../market/load-published-portfolio-history.mjs';
 import {loadPublishedMarketTrends} from '../market/load-published-market-trends.mjs';
@@ -13,10 +13,10 @@ import {analyzeHistoricalPatterns} from './historical-patterns.mjs';
 // Proposed research baseline only. Keep the matching engine's sample and distance safeguards.
 export const proposal = {window:20, horizon:10, name:'유사 구간 중앙값'};
 
-export const models={median:proposal.name+' v1',tracker:'트래커 가중 중앙값 v1',balanced:'트래커 축별 균형 v2',consensus:'트래커 방향 합의 v3',contextual:'시장 여건 조정 v4',sentiment:'시장 심리 방향 합의 v5',scenario:'수급·메모리 전망 시나리오 v6',earnings:'미국 기업이익 전망 반영 v7',retail:'개인 누적 순매수 시나리오 v8',margin:'개인 수급·신용잔고 균형 v9',spot:'DRAM 현물 방향 v10',quarterly:'나스닥100 분기 EPS 변화 v11',sentimentPair:'주식·가상자산 심리 비교 v12',rolling:'게시일별 유사도 가중 v13',releaseDays:'경제지표 발표일 등락 v14',creditSample:'공개 신용거래 표본 v15',rateEvents:'발표일 지수·금리 교차 비교 v16',memoryMix:'게시일별 금리·HBM 시나리오 v17',breadthEvents:'발표일 양대 지수·금리 합의 v18',policyEvents:'목표금리 변경 이후 발표 반응 v19 (12월 28일 대조판)',rollingBreadth:'발표일·기타 거래일 균형 v20',crossPath:'지수·지표 동행 구간 v21',releaseMix:'발표 종류별 빈도 조정 v22',jointStrength:'양대 지수·금리 변동 강도 v24'};
+export const models={median:proposal.name+' v1',tracker:'트래커 가중 중앙값 v1',balanced:'트래커 축별 균형 v2',consensus:'트래커 방향 합의 v3',contextual:'시장 여건 조정 v4',sentiment:'시장 심리 방향 합의 v5',scenario:'수급·메모리 전망 시나리오 v6',earnings:'미국 기업이익 전망 반영 v7',retail:'개인 누적 순매수 시나리오 v8',margin:'개인 수급·신용잔고 균형 v9',spot:'DRAM 현물 방향 v10',quarterly:'나스닥100 분기 EPS 변화 v11',sentimentPair:'주식·가상자산 심리 비교 v12',rolling:'게시일별 유사도 가중 v13',releaseDays:'경제지표 발표일 등락 v14',creditSample:'공개 신용거래 표본 v15',rateEvents:'발표일 지수·금리 교차 비교 v16',memoryMix:'게시일별 금리·HBM 시나리오 v17',breadthEvents:'발표일 양대 지수·금리 합의 v18',policyEvents:'목표금리 변경 이후 발표 반응 v19 (12월 28일 대조판)',rollingBreadth:'발표일·기타 거래일 균형 v20',crossPath:'지수·지표 동행 구간 v21',releaseMix:'발표 종류별 빈도 조정 v22',jointStrength:'양대 지수·금리 변동 강도 v24',sectorBreadth:'11개 업종 동행 확인 v25'};
 // Current-only models share the same historical engine. A new edition must
 // be explicitly registered before the audit or UI can select it.
-export const currentVersions=Object.freeze({contextual:4,sentiment:5,scenario:6,earnings:7,retail:8,margin:9,spot:10,quarterly:11,sentimentPair:12,rolling:13,releaseDays:14,creditSample:15,rateEvents:16,memoryMix:17,breadthEvents:18,policyEvents:19,rollingBreadth:20,crossPath:21,releaseMix:22,jointStrength:24});
+export const currentVersions=Object.freeze({contextual:4,sentiment:5,scenario:6,earnings:7,retail:8,margin:9,spot:10,quarterly:11,sentimentPair:12,rolling:13,releaseDays:14,creditSample:15,rateEvents:16,memoryMix:17,breadthEvents:18,policyEvents:19,rollingBreadth:20,crossPath:21,releaseMix:22,jointStrength:24,sectorBreadth:25});
 const needs={
  4:'게시 지수와 같은 기준일의 1.5 검토 자료 및 유사 사례',
  5:'같은 검토판의 지수와 세 판본의 심리 방향 합의',
@@ -37,7 +37,8 @@ const needs={
  20:'최근 20거래일 중 두 지수와 금리 공통 관측 10일 이상, 발표일 외 관측 3일 이상 및 당일 게시 확인',
  21:'v20 자료와 지표 2종 이상을 12일 이상 대조한 과거 구간 10건 이상 및 전체의 절반 이상',
  22:'v21 조건과 공식 발표 대응 거래일 3일 이상',
- 24:'v22 조건과 두 지수 및 미국 10년물의 공통 변동폭 확인'
+ 24:'v22 조건과 두 지수 및 미국 10년물의 공통 변동폭 확인',
+ 25:'v21 지표 대조와 같은 게시일의 11개 업종 종가 및 두 지수·금리 공통 관측 10일 이상'
 };
 export function chosenModel(value){
   return Object.hasOwn(models,value)?value:'median';
@@ -61,7 +62,8 @@ export function forecast(rows,model='median',items=new Map()) {
   const current=currentVersions[model];
   const coverage=model!=='median'?weigh(items,result.matches,latest.date,model==='balanced'||model==='consensus'||!!current):null;
   const policy=model==='policyEvents';
-  const strength=model==='jointStrength';
+  const sector=model==='sectorBreadth';
+  const strength=model==='jointStrength'||sector;
   const mix=model==='releaseMix'||strength;
   const cross=model==='crossPath'||mix;
   const balancedDays=model==='rollingBreadth'||cross;
@@ -98,10 +100,19 @@ export function forecast(rows,model='median',items=new Map()) {
       coverage.events=balancedDays?rollingBreadth(rows,adjusted,items,coverage,companion(items,rows)):
         breadth?breadthAdjustment(rows,adjusted,items,coverage,companion(items,rows),policy):
         paired?rateAdjustment(rows,adjusted,items,coverage):eventAdjustment(rows,adjusted);
-      if(mix)coverage.events=balanceReleases(coverage.events,adjusted,latest.close,strength);
+      if(mix){
+        const quotes=sector?publishedSectors(items,rows):undefined;
+        const sample=coverage.events;
+        coverage.events=sector&&!quotes?null:balanceReleases(sample,adjusted,latest.close,strength,quotes);
+        if(sector&&!coverage.events){
+          const reason=!sample?'두 지수와 10년물 공통 거래일 부족':!quotes?
+            '지수와 업종 자료의 게시일 불일치 또는 미게시':'11개 업종의 동일 거래일 종가 누락 또는 기한 경과';
+          coverage.hold='v25 보류 · '+reason;
+        }
+      }
       adjusted=coverage.events?adjusted.map((v,i)=>v*coverage.events.factors[i]):null;
     }
-    if(!adjusted)coverage.hold='v'+current+' 보류 · '+needs[current]+' 확인 필요';
+    if(!adjusted)coverage.hold??='v'+current+' 보류 · '+needs[current]+' 확인 필요';
     path=adjusted??[];
   }
   if(mix&&path.length){
@@ -135,6 +146,6 @@ export async function readForecast({origin,fetcher,context=false,clock=()=>new D
     }
   }
   const items=adaptPhase1({indices,today,trends:quotes,fx});
-  if(context)bindCurrentSignals(items,indices,generatedOn,today,clock);
+  if(context)bindCurrentSignals(items,indices,generatedOn,today,clock,quotes);
   return {indices,briefing:closeBriefing(items),items,fx};
 }

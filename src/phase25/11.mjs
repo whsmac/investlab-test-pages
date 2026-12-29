@@ -135,7 +135,7 @@ export async function render(root,market){
 
 function archivePanel(root,market){
  const box=fold(root,'본인 1.5 보관 이력 대조 · 제안');
- el(box,'p','기존 로그인으로 저장 자료만 읽습니다. 검증된 지수 종가 원본이 있으면 축별 균형 v2와 비교합니다. v5~v22·v24 검토판과 일치하면 신용·자금 흐름을 추가 계산합니다. 개인 분석은 저장하거나 발행하지 않습니다.');
+ el(box,'p','기존 로그인으로 저장 자료만 읽습니다. 검증된 지수 종가 원본이 있으면 축별 균형 v2와 비교합니다. v5~v22·v24~v25 검토판과 일치하면 신용·자금 흐름을 추가 계산합니다. 개인 분석은 저장하거나 발행하지 않습니다.');
  const button=el(box,'button','본인 보관 자료 읽기');
  const output=el(box,'div');
  output.setAttribute('aria-live','polite');
@@ -192,7 +192,7 @@ function archivePanel(root,market){
     }
     macroPanel(study,risk,session,current);
     heldPanel(study,session,risk.results);
-   }else el(output,'p','신용·자금 흐름 비교 보류 · 같은 검토판의 모델(v5~v22·v24)과 두 원본이 필요합니다.');
+   }else el(output,'p','신용·자금 흐름 비교 보류 · 같은 검토판의 모델(v5~v22·v24~v25)과 두 원본이 필요합니다.');
    if(heldReview.length){
     const held=fold(output,(session.length?'양쪽 보류 ':'공개 모델 수치 미사용 ')+heldReview.length+'개 · 보관 판본 확인');
     el(held,'small','기존 계정 보관본 기준입니다. 수집일은 UTC로 표시하고 공식 발표 일정과 저장판의 발표일을 구분합니다. 날짜 일치만으로 최초 발표 수치나 모델 사용 여부를 확정하지 않습니다.');
@@ -220,6 +220,15 @@ function archivePanel(root,market){
    if(references.length){
     const other=fold(output,'별도 참고 이력 '+references.length+'종 · 전망 입력 제외');
     for(const r of references){
+     const h=r.history;
+     if(h){
+      const panel=fold(other,'제안 · '+(h.changes?'목표금리 효력일별 방향':r.id==='nasdaq100_growth_margin'?'나스닥100 전년 동기 실적 비교':'S&P 500 전년 동기 실적 비교'));
+      el(panel,'small',r.source+' · '+r.kind+' · '+h.from+' ~ '+h.through+' · 본인 조회 전용');
+      if(h.changes){
+       el(panel,'p','1.5의 FRED 일별 상·하한과 연준 변경 기록을 대조했습니다. 발표일과 효력일이 다를 수 있습니다. 기간 중 변경 '+h.changes.length+'회');
+       for(const d of h.changes)el(panel,'small',d.date+' 효력 · 하한 '+d.lower+' · 상한 '+d.upper);
+      }else el(panel,'p','현재 구성사 재집계 · 매출 성장률 '+h.growth+' · 순이익률 '+h.margin+' · 전망 수치와 구분합니다.');
+     }
      const range=r.count?r.first+' ~ '+r.last+' · '+r.count+'건':'확인된 관측 없음';
      el(other,'p',[r.source,r.kind,range,r.held?r.heldThrough+'까지 '+r.held+'건 보류':'',r.note].filter(Boolean).join(' · '));
     }

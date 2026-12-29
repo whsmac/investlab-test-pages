@@ -445,3 +445,34 @@ test('v24 sensitivity bounds keep assigned IDs fixed across both signs and flat 
  assert.equal(ranges[1].high,100);
  assert.equal(pending.reduce((sum,r)=>sum+r.width,0),ranges[2].high-ranges[2].low);
 });
+
+test('v25 reuses exactly the same publication and can roll without dated signals',async()=>{
+ const {MARKET_SECTORS}=await import('../src/market/market-trends-model.mjs');
+ const {items,indices}=fixture(),rows=indices.get('NDX');
+ const run=()=>forecast(rows,'sectorBreadth',items);
+ const publish=(now,day=now.toISOString().slice(0,10))=>{
+  const quotes={generatedOn:day,source:'Yahoo Finance',series:new Map(MARKET_SECTORS.map(({ticker})=>[ticker,rows]))};
+  bindCurrentSignals(items,indices,now.toISOString().slice(0,10),now,()=>now,quotes);
+  return quotes;
+ };
+ const now=new Date('2026-12-29T14:25:00Z');
+ publish(now,'2026-12-28');
+ assert.match(run().coverage.hold,/게시일 불일치/);
+ const quotes=publish(now);
+ assert.equal(run().estimates.length,10);
+ quotes.series.delete('XLE');
+ const missing=run();
+ assert.equal(missing.estimates.length,0);
+ assert.match(missing.coverage.hold,/종가 누락/);
+ for(let i=1;i<=21;i++){
+  const date='2027-01-'+String(i).padStart(2,'0');
+  for(const series of indices.values())series.push({date,close:series.at(-1).close+1});
+  for(const [id,item] of items)item.rows.push({...item.rows.at(-1),date,value:item.rows.at(-1).value+(id==='us10y'?-.01:1)});
+ }
+ publish(new Date('2027-01-22T12:00Z'));
+ const later=run();
+ assert.equal(later.estimates.length,10);
+ assert.equal(later.coverage.events.sessions.length,0);
+ assert.ok(later.coverage.events.other.every(d=>d.sectors.up===11&&d.sectors.support===1&&d.share===.05));
+ assert.ok(later.coverage.used.every(r=>!r.currentOnly));
+});

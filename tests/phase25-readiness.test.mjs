@@ -98,3 +98,13 @@ test('B248 keeps the IG settlement separate from HY, headline dates and spreads'
  assert.equal(igSettlement.modelEligible,false);
  assert.equal(igSettlement.unit,'원표 청산가격');
 });
+
+test('v25 paired history requires continuous bounds and never exposes raw levels',async()=>{
+ const {pairedHistory}=await import('../src/phase25/tracker-readiness.mjs');
+ const dailyPair=[1,2,3].map(i=>({date:date(i),value:{lower:2.125,upper:i===3?2.5:2.375}}));
+ const r={id:'fed_target_range',asOf:date(3)};
+ const verified={paired:true,dailyPair};
+ assert.deepEqual(pairedHistory(r,verified).changes,[{date:date(3),lower:'보합',upper:'상승'}]);
+ dailyPair.splice(1,1);
+ assert.equal(pairedHistory(r,verified),null);
+});

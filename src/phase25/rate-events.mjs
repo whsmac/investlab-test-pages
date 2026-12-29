@@ -1,3 +1,4 @@
+import {MARKET_SECTORS} from '../market/market-trends-model.mjs';
 import {receiptCalendar} from './receipt-calendar.mjs';
 import {OFFICIAL_GAP_KEYS} from '../market/phase15-official-gap-keys.mjs';
 import {releaseSessions,extendedCalendar} from './release-calendar.mjs';
@@ -95,8 +96,11 @@ export function rollingBreadth(rows,path,items,coverage,peer){
 
 // v22 proposal. The headline and core series of one publication share
 // a key. Simultaneous releases still have only one closing move.
-export function balanceReleases(sample,path,close,strength=false){
- if(!sample||sample.sessions.length<3||sample.other.length<3||!path.length)return null;
+export function balanceReleases(sample,path,close,strength=false,quotes){
+ // v25 can use the v20 non-release sample when the reviewed calendar runs out.
+ // Never reclassify one or two excluded releases as ordinary sessions.
+ const otherOnly=quotes&&sample?.sessions.length===0&&sample.other.length>=10;
+ if(!sample||(!otherOnly&&sample.sessions.length<3)||sample.other.length<3||!path.length)return null;
  const families=sample.sessions.map(day=>new Set(day.events.map(e=>[...e.ids].sort().join('|'))));
  const counts=new Map();
  for(const keys of families){
@@ -106,7 +110,7 @@ export function balanceReleases(sample,path,close,strength=false){
  const scores=families.map(keys=>[...keys].reduce((s,key)=>s+1/counts.get(key),0)/keys.size);
  const total=scores.reduce((a,b)=>a+b,0);
  const sessions=sample.sessions.map((d,i)=>({...d,share:.5*scores[i]/total}));
- const other=sample.other.map(d=>({...d,share:.5/sample.other.length}));
+ const other=sample.other.map(d=>({...d,share:(otherOnly?1:.5)/sample.other.length}));
  const days=[...sessions,...other];
  // v24: a small move in any of the three series limits confirmation.
  // Keep the original day shares. Never redistribute the unused weight.
@@ -121,13 +125,32 @@ export function balanceReleases(sample,path,close,strength=false){
    d.strength=d.direction?Math.min(1,...read(d).map((value,i)=>scales[i]>0?value/scales[i]:0)):0;
   }
  }
+ if(quotes){
+  if(!strength||quotes.source!=='Yahoo Finance'||!(quotes.series instanceof Map))return null;
+  // Sector ETFs are corroboration only. Each is already in the 1.5 response.
+  const series=MARKET_SECTORS.map(({ticker})=>({ticker,prices:!quotes.stale?.has(ticker)&&
+   new Map(quotes.series.get(ticker)?.map(r=>[r.date,r.close]))}));
+  for(const d of days){
+   let up=0,down=0;
+   const moves={};
+   for(const {ticker,prices} of series){
+    if(!prices)return null;
+    const a=prices.get(d.previous),b=prices.get(d.date);
+    if(![a,b].every(v=>Number.isFinite(v)&&v>0))return null;
+    moves[ticker]=Math.sign(b-a);
+    up+=Number(b>a);down+=Number(b<a);
+   }
+   const support=Math.max(0,d.direction*(up-down)/series.length);
+   d.sectors={up,down,flat:series.length-up-down,support,moves,generatedOn:quotes.generatedOn};
+  }
+ }
  const factors=path.map(v=>1-.25*days.reduce((sum,d)=>sum+
-  (d.direction*v<0?d.share*(strength?d.strength:1):0),0));
+  (d.direction*v<0?d.share*(strength?d.strength:1)*(d.sectors?.support??1):0),0));
  // Hold the matched cases fixed. Only reweight the observed days. Do not
  // move an excluded event into the comparison group.
  if(Number.isFinite(close)&&close>0&&days.length>10&&sessions.length>3){
   for(const day of sessions){
-   const rest=balanceReleases({...sample,sessions:sessions.filter(d=>d!==day)},[path.at(-1)],undefined,strength);
+   const rest=balanceReleases({...sample,sessions:sessions.filter(d=>d!==day)},[path.at(-1)],undefined,strength,quotes);
    day.withoutLast=rest.factors[0];
    day.withoutClose=close*(1+path.at(-1)*day.withoutLast/100);
   }

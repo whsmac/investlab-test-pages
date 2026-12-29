@@ -24,6 +24,14 @@ export function releasePanel(parent,sessions,factor,title='',policy,other,omitte
  for(const day of days){
   if(!Number.isFinite(day?.change)||!Array.isArray(day.events))continue;
   el(box,'p',(grouped?(day.events.length?'발표 대응 · ':'기타 · '):'')+day.previous+' → '+day.date+' · '+(day.change>0?'+':'')+fmt(day.change)+'%');
+  if(day.sectors){
+   const panel=fold(box,'업종 ETF 11개 · 상승 '+day.sectors.up+' · 하락 '+day.sectors.down+' · 보합 '+day.sectors.flat+' · 신호 반영률 '+fmt(100*day.sectors.support)+'%');
+   el(panel,'small','Yahoo Finance · '+day.sectors.generatedOn+' 게시 · 무조정 보고 종가 기준 · 중립 신호는 0%');
+   for(const [key,label] of [[1,'상승'],[0,'보합'],[-1,'하락']]){
+    const list=Object.entries(day.sectors.moves??{}).filter(([,v])=>v===key).map(([k])=>k);
+    if(list.length)el(panel,'p',label+' · '+list.join(', '));
+   }
+  }
   if(Number.isFinite(day.strength))el(box,'small','제안 · 두 지수·금리 동시 확인 강도 '+fmt(100*day.strength)+'% · 중립은 0%');
   if(Number.isFinite(day.share))el(box,'small','제안 · 발표 빈도 조정 후 전체 거래일 중 비중 '+fmt(100*day.share)+'%');
   if(Number.isFinite(day.yield?.bp))el(box,'small','미국 10년물 '+fmt(day.yield.bp)+'bp · '+day.yield.source+' · 보고 금리로 계산 · '+(day.direction>0?'상승':day.direction<0?'하락':'중립')+' 가정');

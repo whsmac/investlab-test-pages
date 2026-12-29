@@ -30,14 +30,19 @@ export function rollingMode(items,rows){
 }
 const fred={dow:'DJIA',nasdaq:'NASDAQCOM',sox:'NASDAQSOX'};
 const day=86400000;
-export function bindCurrentSignals(items,indices,generatedOn,today,clock=()=>today){
+export function publishedSectors(items,rows){
+ const publication=publications.get(items);
+ return rollingMode(items,rows)&&publication?.quotes?.generatedOn===publication.day?
+  publication.quotes:null;
+}
+export function bindCurrentSignals(items,indices,generatedOn,today,clock=()=>today,quotes=null){
  editions.delete(items);
  publications.delete(items);
  const pair=['NDX','SPX'].map(id=>indices.get(id));
  const end=pair[0]?.at(-1)?.date;
  if(validDay(end)&&validDay(generatedOn)&&end<generatedOn&&Date.parse(generatedOn)-Date.parse(end)<=4*day&&
     generatedOn===today.toISOString().slice(0,10)&&pair[1]?.at(-1)?.date===end)
-  publications.set(items,{anchors:pair,day:generatedOn,date:end,clock});
+  publications.set(items,{anchors:pair,day:generatedOn,date:end,clock,quotes});
  const {date,start,moves,weekly,reviewed}=edition;
  const now=today.toISOString().slice(0,10);
  if(!(Date.parse(edition.availableAt)<=today.getTime())||generatedOn!==reviewed||now!==reviewed||date>=reviewed||start>=date||

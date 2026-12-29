@@ -6,6 +6,35 @@ import {gpuMonths} from '../market/phase15-account-gpu.mjs';
 import {btcTrailingUnconfirmedDates} from '../market/phase15-btc-farside-audit.mjs';
 import {validDay} from '../market/phase15-model.mjs';
 
+// Descriptive owner-only summary of an already reconciled pair. Do not
+// return account levels or translate the direction into a market signal.
+export function pairedHistory(r,verified){
+ const rows=verified?.dailyPair??r.pair;
+ if(!verified?.paired||rows?.at(-1)?.date!==r.asOf||!validDay(r.asOf))return null;
+ const direction=(a,b)=>b>a?'상승':b<a?'하락':'보합';
+ if(r.id==='fed_target_range'){
+  if(!verified.dailyPair||rows.length<2||rows.some((row,i)=>!validDay(row.date)||
+    !Number.isFinite(row.value?.lower)||!Number.isFinite(row.value?.upper)||row.value.lower>row.value.upper||
+    i&&Date.parse(row.date)-Date.parse(rows[i-1].date)!==86400000))return null;
+  const changes=[];
+  for(let i=1;i<rows.length;i++){
+   const a=rows[i-1].value,b=rows[i].value;
+   if(a.lower!==b.lower||a.upper!==b.upper)changes.push({date:rows[i].date,
+    lower:direction(a.lower,b.lower),upper:direction(a.upper,b.upper)});
+  }
+  return {from:rows[0].date,through:r.asOf,changes};
+ }
+ if(!['nasdaq100_growth_margin','sp500_growth_margin'].includes(r.id)||rows.length<5)return null;
+ const last=rows.at(-1),prior=rows.at(-5);
+ if(!/^\d{4}-Q[1-4]$/.test(last.quarter)||rows.slice(-5).some((row,i)=>{
+  const n=Number(prior.quarter?.slice(0,4))*4+Number(prior.quarter?.at(-1))-1+i;
+  return row.quarter!==Math.floor(n/4)+'-Q'+(n%4+1)||!Number.isFinite(row.value?.margin)||
+   !Number.isFinite(row.value?.growth)||!row.basis||row.basis!==last.basis;
+ }))return null;
+ return {from:prior.quarter,through:last.quarter,margin:direction(prior.value.margin,last.value.margin),
+  growth:direction(prior.value.growth,last.value.growth)};
+}
+
 // The account reader already verifies receipts and reconciles conflicting feeds.
 // Keep its derived series separate from the model and from the older report.
 export function referenceEditions(archive,releases,member){
@@ -30,6 +59,8 @@ export function referenceEditions(archive,releases,member){
    const item=archive?.items.get(r.id);
    const view=item&&pairedOverview(item,'3y',[],updates);
    if(!view){g.held.add(r.asOf);g.note='기존 판본과 대조 보류';continue;}
+   if(!['single','revision'].includes(r.state)&&updates.filter(x=>x.id===r.id&&x.pair).length===1)
+    g.history=pairedHistory(r,view);
    g.note=r.id==='fed_target_range'?'효력일 기준 상·하한':'현재 구성사 재집계 실적 · 전망과 구분';
   }
   if(r.weekly)g.note='주간 일평균 · 수요일 잔액과 구분';
@@ -48,6 +79,7 @@ export function referenceEditions(archive,releases,member){
  }
  return [...groups.values()].map(({dates,held,...meta})=>{
   const days=[...dates].filter(d=>!held.has(d)).sort();
+  if(held.size)delete meta.history;
   return {...meta,count:days.length,first:days[0]??null,last:days.at(-1)??null,
    held:held.size,heldThrough:[...held].sort().at(-1)??null};
  });
