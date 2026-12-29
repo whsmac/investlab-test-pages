@@ -48,3 +48,44 @@ export function fundingReview(held,items,market,weekly=false){
  }
  return count?{first,last,count,skipped:dates.length-1-count,groups,operations}:null;
 }
+
+// Month-to-month M2 purchasing power using the overall PCE index. Aggregate
+// directions only. This is a derived comparison, not an official real series.
+export function purchasingPower(held,items,market){
+ const money=items?.get('m2'),price=items?.get('pce_headline');
+ if(!market?.months?.size||price?.valueBasis!=='monthly-index-level'||money?.unit!=='USD 십억')return null;
+ const months=[...market.months.keys()].filter(m=>m>='2026-07').slice(-13);
+ const series=[];
+ for(const [id,item,rows,source] of [
+  ['m2',money,money.rows,'Federal Reserve Board H.6'],
+  ['pce_headline',price,price.seasonallyAdjustedRows,'U.S. Bureau of Economic Analysis']
+ ]){
+  if(!held.some(r=>r.id===id&&r.classification==='보고'&&r.source===source)||
+     item.estimated!==false||item.archiveCoverage?.complete===false||!rows?.length)return null;
+  const map=new Map();
+  for(const r of rows){
+   if(!validDay(r.date)||!months.includes(r.date.slice(0,7)))continue;
+   const m=r.date.slice(0,7);
+   if(map.has(m))return null;
+   if(r.source!==source||r.estimated||!Number.isFinite(r.value)||r.value<=0)return null;
+   map.set(m,r);
+  }
+  series.push(map);
+ }
+ const groups=Array.from({length:3},()=>({up:0,down:0,mixed:0}));
+ let count=0,first,last,reversed=0;
+ for(let i=1;i<months.length;i++){
+  const x=months[i-1],y=months[i];
+  const gap=Date.parse(y+'-01')-Date.parse(x+'-01');
+  if(gap<28*86400000||gap>31*86400000)continue;
+  const a=market.prices.get(market.months.get(x)),b=market.prices.get(market.months.get(y));
+  if(!a||!b||a.block!==b.block||series.some(m=>!m.has(x)||!m.has(y)||m.get(y).breakBefore))continue;
+  const [nominal,inflation]=series.map(m=>m.get(y).value/m.get(x).value);
+  const change=nominal/inflation-1;
+  const sign=Math.abs(change)<1e-10?0:Math.sign(change);
+  if(sign*(nominal-1)<0)reversed++;
+  groups[1-sign][b.ndx>a.ndx&&b.spx>a.spx?'up':b.ndx<a.ndx&&b.spx<a.spx?'down':'mixed']++;
+  first??=x;last=y;count++;
+ }
+ return count?{first,last,count,reversed,groups}:null;
+}

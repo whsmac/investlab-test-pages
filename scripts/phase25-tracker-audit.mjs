@@ -1,3 +1,5 @@
+import {publicRoles,compareRoles} from './phase25-input-transition.mjs';
+import {valuationAvailableAt} from '../src/phase25/valuation-signal.mjs';
 import {museReview} from './phase25-muse-review.mjs';
 import {caseReview} from '../src/phase25/case-review.mjs';
 import {followReview} from '../src/phase25/rate-events.mjs';
@@ -62,7 +64,7 @@ export async function audit(dir,today=new Date()){
     used:!!row,reason:row?null:issued&&id==='vix'?
     'Yahoo 공개 종가 '+yahooBase.length+'건 · 장기 이력 부족':reason,
     observation:row?{role:row.valuationProxy?'선행 배수 가정':row.mix?'HBM 혼합 ASP 가정':row.reportEstimate?'보도일 기준 누적 추정':row.partial?'분기 EPS 부분 활용':row.scenario?'발표일 기준 전망 시나리오':row.currentOnly?'현재 신호':'과거 비교',description:row.description,url:row.url,source:row.source,date:row.date,previousDate:row.previousDate,
-     classification:row.estimated?'추정':'보고',fieldLabels:row.fieldLabels,values:row.fields,unit:row.unit,comparable:row.comparable}:null,
+     confirmation:row.confirmation,classification:row.estimated?'추정':'보고',fieldLabels:row.fieldLabels,values:row.fields,unit:row.unit,comparable:row.comparable}:null,
     privateReaderRegistered:stored,archiveFiles:archives};
   });
   if(definitions.length!==47||new Set(definitions.map(d=>d.id)).size!==47||
@@ -98,7 +100,16 @@ export function summary({results}){
   lines.push('',symbol+' 발표 대응 '+follow.rows.length+'일 · 독립된 다음 거래일 대조 '+follow.paired+'일 · 방향 유지 '+follow.confirmed+'일 · 조정 가능 '+follow.eligible+'일');
  const proxy=results.NDX?.definitions.find(d=>d.role==='선행 배수 가정')?.observation;
  if(proxy)lines.push('', '## 제안 v90 · 선행 배수 가정', '', '['+proxy.source+']('+proxy.url+') · 보고/추정 · '+proxy.description,
-  '', '자료 확인 '+results.NDX.adjustment.availableAt+' · 12월 29일 미국 정규장 마감 전 한정 · 기준일 없는 18.9배 제외');
+  '', 'XTB 자료 확인 '+valuationAvailableAt+' · 12월 29일 미국 정규장 마감 전 한정 · 기준일 없는 18.9배 제외');
+ const dram=results.NDX?.definitions.find(d=>d.id==='dram_price')?.observation;
+ if(dram?.confirmation){
+  const c=dram.confirmation;
+  lines.push('','## 제안 v99 · 동일 규격 현물 호가 대조','',
+   '['+c.source+']('+c.url+') · '+c.asOf+' 11:00 (UTC+8) → [DRAMeXchange]('+dram.url+') · '+c.latest,
+   '', 'USD/chip 보고값 · 자료 확인 '+results.NDX.adjustment.availableAt+' · 계약가격 및 체결가 제외',
+   ...c.pairs.map(p=>'- '+p.sku+' · '+p.previous+' → '+p.value+' · '+p.change.toFixed(2)+'%'),
+   '',dram.description);
+ }
  const study=results.NDX?.ndxPostReview;
  if(study){
   const {report,change,indexChange,compression,momentum}=study;
@@ -114,5 +125,9 @@ export function summary({results}){
 if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url){
  if(!process.argv[2])throw Error('기존 게시 파일 디렉터리 필요');
  const now=new Date(),data=await audit(process.argv[2],now);
- console.log(process.argv[3]==='--muse'?museReview(data,now):process.argv[3]==='--summary'?summary(data):JSON.stringify(data,null,2));
+ if(process.argv[3]==='--roles')console.log(JSON.stringify(publicRoles(data),null,2));
+ else if(process.argv[3]==='--compare-roles'){
+  if(!process.argv[4])throw Error('이전 --roles 결과 파일 필요');
+  console.log(compareRoles(JSON.parse(await readFile(process.argv[4],'utf8')),publicRoles(data)));
+ }else console.log(process.argv[3]==='--muse'?museReview(data,now):process.argv[3]==='--summary'?summary(data):JSON.stringify(data,null,2));
 }

@@ -122,7 +122,7 @@ export function routeCsv(rows,symbol,asOf,model){
   if(gap)check[2]=[check[2],'1.5 B320 (2026-12-30) '+gap.label].filter(Boolean).join(' · ');
   data.push([symbol,asOf,model,r.id,r.label,role,v?.source??window?.source,v?.date??window?.effective,
    v?(v.estimated?'추정':'보고'):window?'보고':'',sessions.join(' / '),reason??v?.description??'과거 지표 변화 비교',
-   r.modeLabel,r.source,r.scope,[...new Set([v?.url,window?.url,...links].filter(Boolean))].join(' '),...check]);
+   r.modeLabel,r.source,r.scope,[...new Set([v?.url,v?.secondUrl,window?.url,...links].filter(Boolean))].join(' '),...check]);
  }
  return '\uFEFF'+data.map(row=>row.map(escape).join(',')).join('\r\n')+'\r\n';
 }

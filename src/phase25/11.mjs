@@ -79,6 +79,14 @@ export async function render(root,market){
   if(coverage){
    const inputs=fold(area,'트래커 입력 '+coverage.used.length+'/47 · 1.5 자료');
    crossPanel(inputs,coverage.cross);
+   const dram=coverage.used.find(r=>r.confirmation?.pairs);
+   if(dram&&path.length){
+    const view=fold(inputs,'제안 v99 · DRAM 현물 호가 두 기간 대조');
+    el(view,'small',dram.description+' · USD/chip 보고 호가 · 기존 신호 강도 상한 '+fmt(dram.strength*100)+'%');
+    for(const p of dram.confirmation.pairs)el(view,'p',p.sku+' · '+p.previous+' → '+p.value+' · 두 시점 변화 '+fmt(p.change)+'% · 최신 세션 '+fmt(p.move)+'%');
+    el(view,'a','12/14 보도').href=dram.secondUrl;
+    el(view,'a','12/29 현물 게시판').href=dram.url;
+   }
    if(coverage.used.some(r=>r.id==='cdx_ig')){
     const note=fold(inputs,'제안 · CDX 과거 도표 대조');
     el(note,'p','2026-11-24 기준 IG 64bp · HY 378bp 추정. 1.5 B292가 확인한 iRates 기반 도표 판독값으로 날짜 ±1일, 수치 ±0.10bp 오차가 있습니다. 같은 계열의 구판이므로 현재 호가나 추가 모델 입력으로 쓰지 않습니다.');
@@ -221,7 +229,7 @@ function archivePanel(root,market){
     }
     macroPanel(study,risk,session,current);
     heldPanel(study,session,risk.results,[],undefined,risk);
-   }else el(output,'p','신용·자금 흐름 비교 보류 · 같은 검토판의 모델(v5~v22·v24~v27·v29·v31~v32·v43·v47·v52·v54·v59·v63·v67·v73·v79·v86·v90)과 두 원본이 필요합니다.');
+   }else el(output,'p','신용·자금 흐름 비교 보류 · 같은 검토판의 모델(v5~v22·v24~v27·v29·v31~v32·v43·v47·v52·v54·v59·v63·v67·v73·v79·v86·v90·v99)과 두 원본이 필요합니다.');
    if(heldReview.length){
     if(timeline)timelinePanel(output,timeline);
     const held=fold(output,(session.length?'양쪽 보류 ':'공개 모델 수치 미사용 ')+heldReview.length+'개 · 보관 판본 확인');
@@ -413,9 +421,16 @@ function archivePanel(root,market){
  };
 }
 
-function timelinePanel(parent,{first,asOf,total,entries,inflation,daily,weekly}){
+function timelinePanel(parent,{first,asOf,total,entries,inflation,daily,weekly,purchasing}){
  const box=fold(parent,'제안 · 보류 지표와 실제 지수의 날짜 대조 '+entries.length+'개');
  el(box,'small',first+' ~ '+asOf+' · Yahoo Finance 보고 종가 · 직전 거래일까지 같은 양대 지수 '+total+'일. 저장판 날짜와 공식 발표 일정을 구분합니다. 관측일은 공개 시점을 뜻하지 않습니다. 전망과 성과에는 사용하지 않습니다.');
+ if(purchasing){
+  const r=purchasing;
+  const panel=fold(box,'제안 v100 · PCE로 조정한 M2와 두 지수 · 공통 '+r.count+'구간');
+  el(panel,'small',r.first+' ~ '+r.last+' · 연준 H.6 M2와 미국 BEA 전체 PCE 계절조정 보고 지수로 계산한 추정입니다. 두 지수는 Yahoo Finance 월말 보고 종가입니다. 최초 발표치가 아닌 보관판의 동일 월만 비교합니다.');
+  el(panel,'p','명목 M2와 물가 조정 후 증감 방향이 반대인 구간 '+r.reversed+'회');
+  r.groups.forEach((c,i)=>el(panel,'p',['물가 조정 후 증가','물가 조정 후 감소','보합'][i]+' · 두 지수 동반 상승 '+c.up+'회 · 동반 하락 '+c.down+'회 · 혼조·보합 '+c.mixed+'회'));
+ }
  for(const r of [daily,weekly]){
   if(!r)continue;
   const panel=fold(box,(r.operations?'제안 v95 · 단기 금리·낙찰과 두 지수':'제안 v96 · 연준 국채와 나머지 자산·두 지수')+' · 공통 '+r.count+'구간');

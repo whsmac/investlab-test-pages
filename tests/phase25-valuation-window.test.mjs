@@ -53,3 +53,67 @@ test('expiry uses one local callback even when a suspended tab returns twice',as
  task();
  assert.equal(calls,1);
 });
+
+test('v99 confirms only timed exact DRAM products and caps a single existing vote',async()=>{
+ const {confirmDram,dramAvailableAt}=await import('../src/phase25/dram-confirmation.mjs');
+ const at=Date.parse(dramAvailableAt);
+ const signal={id:'dram_price',date:'2026-12-29',sign:-1,strength:5/7,fields:[0,5,2],description:'보고'};
+ assert.equal(confirmDram(signal,at-1),null);
+ const confirmed=confirmDram(signal,at);
+ assert.equal(confirmed.strength,2/7);
+ assert.deepEqual(confirmed.confirmation.pairs.map(p=>p.previous),[54.167,69.625]);
+ assert.equal(confirmDram({...signal,strength:0.1},at).strength,0.1);
+ assert.equal(signal.strength,5/7);
+ const issue={model:models.memoryConfirmation,date:'2026-12-28',inputs:['nasdaq100_forward_pe','dram_price'],
+  created:dramAvailableAt,availableAt:dramAvailableAt,values:[1,2],symbol:'SPX'};
+ const read=patch=>readIssues(JSON.stringify([{...issue,...patch}])).records.length;
+ assert.equal(read({}),1);
+ assert.equal(read({inputs:['nasdaq100_forward_pe']}),0);
+ assert.equal(read({created:new Date(at-1).toISOString()}),0);
+ assert.equal(read({created:valuationExpiresAt}),0);
+});
+
+test('B467 has three date references for four spot values on one additional URL',async()=>{
+ const {sourceReview}=await import('../src/phase25/route-checks.mjs');
+ const r=sourceReview(null,'2026-12-29T19:35:17.229Z');
+ assert.deepEqual([r.total,r.published,r.dated,r.queue.uniqueSourceTasks],[79,48,27,71]);
+ assert.equal(sourceReview(null,'2026-12-29T19:35:17.228Z').total,76);
+});
+
+test('v100 compares aligned PCE-adjusted M2 months without crossing the definition break',async()=>{
+ const {purchasingPower}=await import('../src/phase25/funding-review.mjs');
+ const held=[{id:'m2',classification:'보고',source:'Federal Reserve Board H.6'},
+  {id:'pce_headline',classification:'보고',source:'U.S. Bureau of Economic Analysis'}];
+ const months=['2026-06','2026-07','2026-08','2026-09'];
+ const series=(id,step)=>months.map((m,i)=>({date:m+'-01',source:held[id].source,value:100+i*step}));
+ const pce=series(1,2);
+ const items=new Map([['m2',{unit:'USD 십억',estimated:false,rows:series(0,1)}],
+  ['pce_headline',{valueBasis:'monthly-index-level',estimated:false,seasonallyAdjustedRows:pce}]]);
+ const market={months:new Map(months.map(m=>[m,m])),prices:new Map(months.map((m,i)=>[m,{block:1,ndx:1+i,spx:2+i}]))};
+ const run=()=>purchasingPower(held,items,market);
+ assert.equal(run().reversed,2);
+ assert.equal(run().groups[2].up,2);
+ pce[2].breakBefore=true;
+ assert.equal(run().count,1);
+ pce.splice(2,1);
+ assert.equal(run(),null);
+});
+
+test('v101 detects role loss independent of order and rejects a duplicate or future ledger',async()=>{
+ const {compareRoles,publicRoles}=await import('../scripts/phase25-input-transition.mjs');
+ const {trackerDefinitions}=await import('../src/phase25/tracker-model.mjs');
+ const definitions=trackerDefinitions.map(({id})=>({id,role:'미사용',sessions:[],archiveFiles:['not-public']}));
+ const r={asOf:'2026-12-28',model:'v90',definitions};
+ const before=publicRoles({date:'2026-12-29',results:{NDX:r,SPX:r}});
+ const next=structuredClone(before);
+ assert.ok(!JSON.stringify(before).includes('not-public'));
+ next.results.NDX.rows.reverse();
+ assert.match(compareRoles(before,next),/47개 지표의 역할과 근거 표기가 같습니다/);
+ Object.assign(before.results.NDX.rows[0],{role:'직접 입력',date:'2026-12-28',source:'fixture',kind:'보고'});
+ assert.match(compareRoles(before,next),/수치 입력 제외 1개/);
+ next.reviewed='2026-12-28';
+ assert.throws(()=>compareRoles(before,next));
+ next.reviewed=before.reviewed;
+ next.results.NDX.rows[1]=next.results.NDX.rows[0];
+ assert.throws(()=>compareRoles(before,next));
+});

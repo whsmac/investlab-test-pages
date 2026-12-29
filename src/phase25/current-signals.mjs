@@ -1,3 +1,4 @@
+import {dramAvailableAt,confirmDram} from './dram-confirmation.mjs';
 import {valuationSignal,valuationAvailableAt} from './valuation-signal.mjs';
 import {FINRA_REFERENCE} from '../market/phase15-finra-reference.mjs';
 import {sourceGap,reviewedAt} from './source-gaps.mjs';
@@ -117,7 +118,7 @@ export function cryptoDirection(r,anchor,reviewed,now){
 
 // Half the move stays with v3. The other half is discounted by the mean
 // opposing fraction across index breadth, liquidity and volatility.
-export function currentAdjustment(items,rows,coverage,path,version=4,confirmMargin=false,precise=false,valuation=false){
+export function currentAdjustment(items,rows,coverage,path,version=4,confirmMargin=false,precise=false,valuation=false,memory=false){
  const withMood=version>=5,withScenario=version>=6,withEarnings=version>=7;
  const data=editions.get(items);
  if(!data?.anchors.includes(rows)||rows.at(-1)?.date!==data.date||!path.length||
@@ -216,6 +217,13 @@ export function currentAdjustment(items,rows,coverage,path,version=4,confirmMarg
     s.strength=Math.abs(up-down)/(up+down+flat);
     s.description+=' · 순방향 비중 '+Math.abs(up-down)+'/'+(up+down+flat);
    }
+  }
+  if(memory){
+   const i=extra[0].findIndex(s=>s.id==='dram_price');
+   const confirmed=i>=0&&confirmDram(extra[0][i],now);
+   if(!confirmed)return null;
+   extra[0][i]=confirmed;
+   if(dramAvailableAt>availableAt)availableAt=dramAvailableAt;
   }
   if(version===17||[26,27,29,31,32].includes(version)){
    const mix=mixSignal(data.date,data.reviewed,now);

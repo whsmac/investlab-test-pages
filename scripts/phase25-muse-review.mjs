@@ -1,3 +1,5 @@
+import memoryReview from '../src/phase25/reviewed-dram-prior.mjs';
+import {priorMemorySpotEvidence} from '../src/market/phase15-memory-spot-prior-report.mjs';
 import hedge from '../src/phase25/reviewed-hedge.mjs';
 import {hedgeFundEvidence} from '../src/market/phase15-hedge-fund-public-reference.mjs';
 // Offline handoff proposal. Only public source definitions, never receipts,
@@ -27,6 +29,9 @@ export function museReview({results,date},now){
   if(!gap)continue;
   const ref=gap.reference;
   rows.push('','### '+label,'',gap.required+' · '+gap.reason.replaceAll(';','.'),'');
+  if(id==='dram_price'&&+now>=Date.parse(memoryReview.completedAt)){
+   for(const item of priorMemorySpotEvidence(id))rows.push('- 과거 대조 · '+item.detail+' · '+item.source+' · '+item.url);
+  }
   if(id==='institutional_buying'&&+now>=Date.parse(hedge.completedAt)){
    const [report]=hedgeFundEvidence(id);
    rows.push('- 별도 대조 · '+report.detail.replaceAll(';','.')+' · '+report.source+' · '+report.url);

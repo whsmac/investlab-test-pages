@@ -1,3 +1,5 @@
+import dramPrior from './reviewed-dram-prior.mjs';
+import {DRAM_SPOT_PRIOR_REPORT as priorSpot,priorMemorySpotEvidence} from '../market/phase15-memory-spot-prior-report.mjs';
 import hedge from './reviewed-hedge.mjs';
 import {hedgeFundEvidence} from '../market/phase15-hedge-fund-public-reference.mjs';
 import ndxCdx from './reviewed-ndx-cdx.mjs';
@@ -48,6 +50,7 @@ export function sourceReview(history=null,knownAt=new Date().toISOString(),audit
  const grouped=Date.parse(knownAt)>=Date.parse(ndxCdx.completedAt);
  if(grouped)files.push(ndxCdx);
  if(Date.parse(knownAt)>=Date.parse(hedge.completedAt))files.push(hedge);
+ if(Date.parse(knownAt)>=Date.parse(dramPrior.completedAt))files.push(dramPrior);
  if(history)files.push(history);
  const publicHistory=mergePublicResearchHistory(files,{knownAt});
  const queue=preparePublicSourceQueue({knownAt,publicHistory});
@@ -114,6 +117,13 @@ export function routeChecks(box,rows){
   el(view,'p',report.detail.replaceAll(';','.'));
   el(view,'a',report.source).href=report.url;
   el(view,'small','1.5 B461 · '+hedge.completedAt+' 확인 · 기관 매수 전망이나 CTA 신호에 추가하지 않습니다.');
+ }
+ if(Date.now()>=Date.parse(dramPrior.completedAt)){
+  const view=fold(box,'제안 v98 · 1.5 B467 DRAM 과거 현물 평균');
+  for(const item of priorMemorySpotEvidence('dram_price'))el(view,'p',item.detail);
+  el(view,'a',priorSpot.source).href=priorSpot.url;
+  el(view,'small','12/9 보도 · 12/14 갱신 · '+dramPrior.completedAt+' 확인 · 12/14 두 규격만 시각 확인');
+  el(view,'a','DRAMeXchange 과거 게시판').href=priorSpot.corroboration;
  }
  const panel=fold(box,'기존 1.5 수집 결과 대조 · 선택 사항');
  el(panel,'small','1.5 수집 진단·누적 진단 인덱스, 공개자료 기록, 사전 준비표 또는 일일 검토 초안 JSON을 이 탭에서만 읽습니다. 파일을 저장하거나 전망·CSV에 반영하지 않습니다. 창을 숨기거나 닫으면 해제됩니다.');
