@@ -1,3 +1,4 @@
+import {releaseRisk,fundReplay,replayText,holdingStress} from './release-risk.mjs';
 import {watchModel} from './model-window.mjs';
 import {connectBalances} from './holdings.mjs';
 import {forecast,models} from '../analysis/phase25-market-forecast.mjs';
@@ -103,6 +104,11 @@ export async function render(root,market){
   el(info,'small',last.date+' · Yahoo Finance 보고 · '+ticker+' $'+fmt(quote.close)+' · NDX '+fmt(last.close));
   const {actual,estimates,coverage}=forecast(ndx,market.model,market.items);
   if(!estimates.length)return el(graph,'p',coverage?.hold??'전망 자료 부족');
+  const replay=fundReplay(releaseRisk(coverage?.events,last.date,last.close),coverage?.events,prices,ticker);
+  if(replay){
+   const panel=fold(info,'제안 v104 · '+ticker+' 발표일 실제 변동 비교');
+   for(const line of replayText(replay))el(panel,'p',line);
+  }
   const historical=actual.map(r=>r.close),future=[last.close,...estimates.map(r=>r.close)];
   const marks=[];
   const detail=el(graph,'div');
@@ -112,6 +118,12 @@ export async function render(root,market){
   el(info,'p',fx.date+' '+fx.source+' 보고 · USD/KRW '+fmt(fx.close));
   if(!form.checkValidity())return;
   const [shares,cash,fee,annual,endFx,weight]=fields.map(f=>f.valueAsNumber);
+  const stress=holdingStress(replay,quote,shares,cash);
+  if(stress){
+   const panel=fold(info,'제안 v105 · 현재 보유분의 하루 손익 가정');
+   el(panel,'small',last.date+' 보고 종가 기준 · 각 표본의 최저 등락률이 한 번 더 나타난다고 가정합니다. 배정 현금은 유지하고 환율·매매는 제외합니다. 최대 손실 예측이 아닙니다.');
+   stress.forEach((v,i)=>el(panel,'p',(i?'비교일 ':'발표 대응일 ')+v.date+' 재현 · 추정 손익 '+fmt(v.usd)+' USD · 현금 포함 '+fmt(v.pct)+'%'));
+  }
   const path=leveraged(future,quote.close,ticker==='TQQQ'?3:2,annual/100);
   el(info,'p',ticker+' 추정 $'+fmt(path.at(-1))+' · 일별 복리, 연 비용 252거래일 배분');
   if(!shares&&!cash)return el(info,'p','보유 수량 또는 현금을 입력하면 계획과 손익을 계산합니다.');

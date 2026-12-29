@@ -1,3 +1,4 @@
+import {releaseRisk,riskText,riskPeriod} from './release-risk.mjs';
 import {watchModel} from './model-window.mjs';
 import {ndxStudy,ndxStudyPanel} from './ndx-valuation-study.mjs';
 import {BTC_ALTERNATIVE,BTC_NOTICE,BTC_RIGHTS} from '../market/phase15-coinmetrics-policy.mjs';
@@ -68,6 +69,18 @@ export async function render(root,market){
     if(timing.skipped.length)el(panel,'small','비교 제외 '+timing.skipped.join(', '));
     for(const i of [0,4,9])el(panel,'p','+'+(i+1)+'거래일 추정 · 대응일 기준 '+fmt(a.closes[i])+' · 다음 날 기준 '+fmt(b.closes[i]));
    }
+  }
+  const riskStudy=path.length&&releaseRisk(coverage?.events,last.date,last.close);
+  if(riskStudy){
+   const panel=fold(area,'제안 v102 · 발표일 변동 위험');
+   for(const text of riskText(riskStudy))el(panel,'p',text);
+   for(const day of riskStudy.observations){
+    const row=fold(panel,day.date+' · 절대 변동 '+day.absolute[0].toFixed(3)+'%'+(day.joint?' · 세 항목 동시 초과':''));
+    for(const e of day.events)el(row,'a',e.ids.map(id=>trackerDefinitions.find(t=>t.id===id)?.label??id).join(' · ')+' · '+e.source+' · '+riskPeriod(e)).href=e.url;
+   }
+   const detail=fold(panel,'제안 v103 · 발표 묶음별 제외 비교');
+   el(detail,'small','해당 발표와 겹치는 거래일을 모두 빼고 나머지 3일 이상인 경우만 계산합니다. 비교일은 그대로 유지합니다.');
+   for(const r of riskStudy.excluded)el(detail,'p',r.ids.map(id=>trackerDefinitions.find(t=>t.id===id)?.label??id).join(' · ')+' 제외 '+r.dates.length+'일 · 중앙값 '+r.median.toFixed(3)+'%');
   }
   ndxStudyPanel(area,ndxStudy(ticker.value,rows,{coverage,estimates:path}));
   oppositionPanel(area,coverage,path,last.close);

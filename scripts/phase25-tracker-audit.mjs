@@ -1,3 +1,5 @@
+import {portfolioRowsFor} from '../src/market/load-published-portfolio-history.mjs';
+import {releaseRisk,riskText,riskPeriod,fundReplay,replayText} from '../src/phase25/release-risk.mjs';
 import {publicRoles,compareRoles} from './phase25-input-transition.mjs';
 import {valuationAvailableAt} from '../src/phase25/valuation-signal.mjs';
 import {museReview} from './phase25-muse-review.mjs';
@@ -33,12 +35,12 @@ export async function publishedSnapshot(dir,today=new Date()){
   reads.set(file,'read');
   return Response.json(parsed);
  };
- const {indices,items}=await readForecast({origin,fetcher,context:true,clock:()=>today});
- return {indices,items,reads};
+ const {indices,items,fx}=await readForecast({origin,fetcher,context:true,clock:()=>today});
+ return {indices,items,reads,portfolio:fx?.portfolioPrices};
 }
 
 export async function audit(dir,today=new Date()){
- const {indices,items,reads}=await publishedSnapshot(dir,today);
+ const {indices,items,reads,portfolio}=await publishedSnapshot(dir,today);
  // Review metadata is dated separately from the market close. Never feed
  // these later research notes back into the historical forecast.
  const {routes,lanes}=today.getTime()>=Date.parse(dailyReview.completedAt)?sourceReview(null,today.toISOString()):{};
@@ -71,7 +73,9 @@ export async function audit(dir,today=new Date()){
      coverage.used.length+coverage.excluded.length!==47)throw Error('트래커 대장 불일치');
   const original=forecasts.find(f=>f.model==='rollingRelease');
   const timing=original.estimates.length?releaseDelay(rows,items,original.coverage,original.estimates):null;
-  results[symbol]={caseReview:issued&&coverage.agreement?caseReview(selected.cases,coverage.weights):null,follow:followReview(coverage.events?.sessions),close:rows.at(-1).close,closeSource:"Yahoo Finance 보고",ndxPostReview:ndxStudy(symbol,rows,selected,today.toISOString()),timing,model:models[selected.model],adjustment:coverage.adjustment,sensitivity:coverage.sensitivity,cross:coverage.cross,events:coverage.events,asOf:rows.at(-1).date,observations:rows.length,matches,groups:coverage.groups,
+  const risk=issued?releaseRisk(coverage.events,rows.at(-1).date,rows.at(-1).close):null;
+  const replays=symbol==='NDX'&&risk?['TQQQ','QLD'].map(t=>fundReplay(risk,coverage.events,portfolioRowsFor(portfolio,t),t)).filter(Boolean):[];
+  results[symbol]={releaseRisk:risk,replays,caseReview:issued&&coverage.agreement?caseReview(selected.cases,coverage.weights):null,follow:followReview(coverage.events?.sessions),close:rows.at(-1).close,closeSource:"Yahoo Finance 보고",ndxPostReview:ndxStudy(symbol,rows,selected,today.toISOString()),timing,model:models[selected.model],adjustment:coverage.adjustment,sensitivity:coverage.sensitivity,cross:coverage.cross,events:coverage.events,asOf:rows.at(-1).date,observations:rows.length,matches,groups:coverage.groups,
    used:issued?coverage.used.length:0,excluded:issued?coverage.excluded.length:47,definitions,
    models:forecasts.map(f=>({name:models[f.model],estimated:true,hold:f.coverage?.hold,inputs:f.estimates.length?f.coverage?.used.map(r=>r.id):[],
     path:f.estimates.map(p=>+p.close.toFixed(2))}))};
@@ -91,6 +95,12 @@ export function summary({results}){
  }
  lines.push('','거래일 기준 모델 추정이며 실현 성과와 구분합니다.');
  for(const [symbol,r] of Object.entries(results)){
+  if(r.releaseRisk){
+   lines.push('','## 제안 v102~103 · '+symbol+' 발표일 변동 위험','',...riskText(r.releaseRisk).map(t=>'- '+t));
+   for(const d of r.releaseRisk.observations)lines.push('- '+d.date+' · 절대 등락률 '+d.absolute[0].toFixed(3)+'% · '+d.events.map(e=>'['+e.source+']('+e.url+') '+e.ids.join('/')+' '+riskPeriod(e)).join(' · '));
+   for(const x of r.releaseRisk.excluded)lines.push('- '+x.ids.join('/')+' 제외 후 중앙값 '+x.median.toFixed(3)+'%');
+  }
+  for(const replay of r.replays??[])lines.push('','### 제안 v104 · '+replay.ticker,'',...replayText(replay).map(t=>'- '+t));
   const latest=r.models.find(m=>m.name===models.rollingFollow);
   if(latest?.hold)lines.push('',symbol+' · '+latest.hold);
   if(r.model===models.rollingFollow&&r.events?.sparseFollow)

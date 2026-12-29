@@ -289,3 +289,47 @@ test('v89 detects dependence on one dominant case without changing its weight',a
  assert.deepEqual(weights,[6,2,2]);
  assert.equal(caseReview(cases,[0,2,2]),null);
 });
+
+import {releaseRisk,fundReplay,riskPeriod} from '../src/phase25/release-risk.mjs';
+
+function riskFixture(){
+ const date=i=>'2026-12-'+String(i).padStart(2,'0');
+ const row=i=>({date:date(i),previous:date(i-1),change:i<6?-2:1,peerChange:1,yield:{bp:2},events:[]});
+ const sessions=[2,3,4,5].map(row);
+ sessions.forEach((d,i)=>d.events.push({ids:i?['cpi_core','cpi_headline']:['m2'],period:i?'2026-11':null,
+  source:'source',url:'https://example.org',date:d.date}));
+ const other=Array.from({length:10},(_,i)=>row(i+7));
+ const prices=Array.from({length:16},(_,i)=>({date:date(i+1),close:100+i,splitFactor:1}));
+ return {sample:{sessions,other,buffer:[row(6)]},prices};
+}
+test('release risk keeps simultaneous reports together and marks incomplete exclusions',()=>{
+ const {sample}=riskFixture();
+ sample.sessions[0].events.push(sample.sessions[1].events[0]);
+ assert.equal(releaseRisk(sample,'2026-12-16',100),null);
+ sample.sessions[0].events[1]={...sample.sessions[0].events[1],date:'2026-12-02'};
+ const r=releaseRisk(sample,'2026-12-16',100);
+ assert.equal(r.observations.length,4);
+ assert.equal(r.points,2);
+ assert.equal(r.stable,false);
+ assert.match(riskPeriod(r.observations[0].events[0]),/미확인/);
+ sample.other[0].previous=sample.sessions.at(-1).date;
+ assert.equal(releaseRisk(sample,'2026-12-16',100),null);
+});
+test('fund replay needs matching consecutive unsplit quotes through the baseline',()=>{
+ const {sample,prices}=riskFixture();
+ const risk=releaseRisk(sample,'2026-12-16',100);
+ assert.equal(fundReplay(risk,sample,prices,'QLD').event.worst.simple,-4);
+ assert.equal(fundReplay(risk,sample,prices,'TQQQ').event.worst.simple,-6);
+ assert.equal(fundReplay(risk,sample,prices.slice(1),'TQQQ'),null);
+ prices[3].splitFactor=2;
+ assert.equal(fundReplay(risk,sample,prices,'QLD'),null);
+});
+
+import {holdingStress} from '../src/phase25/release-risk.mjs';
+test('holding replay leaves cash unchanged and rejects a different close date',()=>{
+ const quote={close:50,date:'2026-12-28'};
+ const replay={asOf:quote.date,event:{worst:{change:-10}},control:{worst:{change:-5}}};
+ assert.deepEqual(holdingStress(replay,quote,2,100).map(r=>[r.usd,r.pct]),[[-10,-5],[-5,-2.5]]);
+ assert.equal(holdingStress(replay,quote,0,100)[0].pct,0);
+ assert.equal(holdingStress(replay,{...quote,date:'2026-12-24'},2,100),null);
+});
