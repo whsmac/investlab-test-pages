@@ -5,7 +5,7 @@ import {currentVersions} from '../analysis/phase25-market-forecast.mjs';
 // the page, change the selected model or discard a form on expiry.
 export function modelDeadline(model,now){
  if(!Object.hasOwn(currentVersions,model))return null;
- if(model==='datedValuation'||model==='memoryConfirmation')return Date.parse(valuationExpiresAt);
+ if(model==='datedValuation'||model==='memoryConfirmation'||model==='jointDecline')return Date.parse(valuationExpiresAt);
  return Math.floor(now/86400000)*86400000+86400000;
 }
 export function watchModel(model,expire,view=document,host=window,clock=Date){

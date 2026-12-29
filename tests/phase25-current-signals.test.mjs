@@ -575,6 +575,12 @@ test('v32 rolls onto new matched closes without old signals or expired issues',a
  bind('2026-12-30');
  const rolling=()=>forecast(rows,'rollingFollow',items);
  const nextFollow=rolling();
+ const nextDecline=forecast(rows,"rollingDecline",items);
+ assert.equal(nextDecline.estimates.length,10);
+ assert.equal(nextDecline.coverage.cross.downside,true);
+ assert.equal(nextDecline.coverage.adjustment,undefined);
+ assert.ok(nextDecline.coverage.used.every(r=>!r.currentOnly));
+ assert.equal(forecast(rows,"jointDecline",items).estimates.length,0);
  assert.equal(nextFollow.estimates.length,10);
  assert.equal(nextFollow.coverage.adjustment,undefined);
  assert.ok(nextFollow.coverage.events.sessions.every(d=>d.follow));
@@ -757,4 +763,30 @@ test('v112 replaces the owner SOX direction once without changing any other slot
  assert.deepEqual(arms,paths.map(path=>jointStudy(ledger,{...r,path},neutral,[],choices).ranges));
  assert.equal(signals[0].sign,-1);
  assert.equal(jointSox(ledger,r,signals.slice(1),[],choices),null);
+});
+
+test('v118 and v119 shrink only prior support and ignore endpoint and later returns',async()=>{
+ const {relativeLeaders}=await import('../src/phase25/tracker-model.mjs');
+ const rows=Array.from({length:50},(_,i)=>({date:new Date(Date.UTC(2026,0,i+1)).toISOString().slice(0,10),close:200-i}));
+ const peer=rows.map((r,i)=>({...r,close:300-i}));
+ peer[35].close=peer[34].close+1;
+ const read=()=>relativeLeaders(rows,peer,true,true)(19);
+ const before=read(),old=relativeLeaders(rows,peer,true)(19);
+ assert.deepEqual(before.downside,{earlier:18,recent:17,both:17,different:1,consistency:17/18});
+ assert.ok(Math.abs(before.weight-old.weight*17/18)<1e-12);
+ for(const i of [19,20,49])rows[i].close=1000;
+ assert.deepEqual(read(),before);
+ rows[35].breakBefore=true;
+ assert.equal(read().paired,17);
+ assert.equal(read().downside.different,0);
+});
+
+test('v120 requires the same cases and an isolated multiplier change',async()=>{
+ const {declineContrast}=await import('../src/phase25/rolling.mjs');
+ const row={start:'2026-01-02',end:'2026-01-30',factor:1};
+ const a={compareMoves:true,cases:[row]};
+ const b={compareMoves:true,downside:true,cases:[{...row,factor:.875,leadership:{downside:{consistency:.5}}}]};
+ assert.equal(declineContrast(b,a).changed,1);
+ assert.equal(declineContrast(a,{...b,cases:[{...b.cases[0],start:'2026-01-03'}]}),null);
+ assert.equal(declineContrast(a,{...b,cases:[{...b.cases[0],factor:.85}]}),null);
 });

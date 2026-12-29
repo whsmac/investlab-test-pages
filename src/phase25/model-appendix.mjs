@@ -19,6 +19,7 @@ export function modelAppendix(market){
   if(!day||rows?.at(-1)?.date!==day)return null;
   const {estimates,coverage}=forecast(rows,market.model,market.items);
   if(estimates.length!==proposal.horizon)return null;
+  if(coverage?.cross?.downside)lines.push(symbol+' · 과거와 최근 동반 하락 여부 대조 · 공통 12쌍 이상 및 지표 조건 충족 '+coverage.cross.comparable+'건 · 불일치 비율만큼 기존 배율을 중립으로 조정');
   const base=rows.at(-1).close;
   if(symbol==='NDX'&&coverage?.used.some(r=>r.confirmation?.pairs))lines.push('XTB 및 DRAM 보도 대조 완료 '+coverage.adjustment.availableAt+' · 12월 29일 미국 정규장 마감 전 검토판 · 기준 종가 이후 자료 포함');
   else if(symbol==='NDX'&&coverage?.used.some(r=>r.valuationProxy))lines.push('XTB 보도 확인 '+coverage.adjustment.availableAt+' · 12월 29일 미국 정규장 마감 전 검토판 · 기준 종가 이후 자료 포함');

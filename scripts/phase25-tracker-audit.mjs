@@ -1,3 +1,4 @@
+import {declineContrast,declineText} from '../src/phase25/rolling.mjs';
 import {inputChanges} from '../src/phase25/issue-comparison.mjs';
 import {soxText} from '../src/phase25/sox-sensitivity.mjs';
 import {pairedStress,pairedText} from '../src/phase25/paired-stress.mjs';
@@ -81,13 +82,13 @@ export async function audit(dir,today=new Date()){
   // Same publication, not an issue history. Raw differences before rounding.
   const contrasts=[];
   const snapshot=f=>({inputSchema:1,date:rows.at(-1).date,inputs:f.coverage.used.map(s=>s.id),evidence:f.coverage.used,events:f.coverage.events});
-  for(const [a,b] of [[79,86],[86,90],[90,99]]){
+  for(const [a,b] of [[79,86],[86,90],[90,99],[99,118],[93,119]]){
    const find=v=>forecasts.find(f=>currentVersions[f.model]===v&&f.estimates.length===10);
    const x=find(a),y=find(b);
    if(!x||!y)continue;
    const changes=inputChanges(snapshot(x),snapshot(y));
    if(!changes)continue;
-   contrasts.push({a,b,labels:changes.map(c=>c.label),deltas:y.estimates.map((v,i)=>v.close-x.estimates[i].close)});
+   contrasts.push({a,b,decline:declineContrast(x.coverage.cross,y.coverage.cross),labels:changes.map(c=>c.label),deltas:y.estimates.map((v,i)=>v.close-x.estimates[i].close)});
   }
   results[symbol]={contrasts,soxStudy:coverage.soxStudy,paired:risk?pairedStress(indices,symbol,selected.cases,coverage):null,releaseRisk:risk,replays,caseReview:issued&&coverage.agreement?caseReview(selected.cases,coverage.weights):null,follow:followReview(coverage.events?.sessions),close:rows.at(-1).close,closeSource:"Yahoo Finance 보고",ndxPostReview:ndxStudy(symbol,rows,selected,today.toISOString()),timing,model:models[selected.model],adjustment:coverage.adjustment,sensitivity:coverage.sensitivity,cross:coverage.cross,events:coverage.events,asOf:rows.at(-1).date,observations:rows.length,matches,groups:coverage.groups,
    used:issued?coverage.used.length:0,excluded:issued?coverage.excluded.length:47,definitions,
@@ -112,6 +113,7 @@ export function summary({results}){
   if(r.contrasts?.length){
    lines.push('','## 제안 v116 · '+symbol+' 동일 게시본의 47개 지표 대조','',
     'Yahoo Finance '+r.asOf+' 보고 종가 기준 · 뒤 모델에서 앞 모델을 뺀 추정 차이입니다. 실현 오차와 구분합니다.','');
+   for(const c of r.contrasts)if(c.decline)lines.push('- '+declineText(c.decline));
    for(const c of r.contrasts)lines.push('- v'+c.a+' → v'+c.b+' · 입력 표기 차이 '+(c.labels.join(', ')||'없음')+' · +1/5/10거래일 '+[0,4,9].map(i=>c.deltas[i].toFixed(4)).join(' / ')+' 포인트');
   }
   if(r.soxStudy){
@@ -126,8 +128,10 @@ export function summary({results}){
   if(r.paired)lines.push('','### 제안 v106 · 두 지수 동반 하락 사례','',...pairedText(r.paired).map(t=>'- '+t));
   for(const replay of r.replays??[])lines.push('','### 제안 v104 · '+replay.ticker,'',...replayText(replay).map(t=>'- '+t));
   const latest=r.models.find(m=>m.name===models.rollingFollow);
+  const next=r.models.find(m=>m.name===models.rollingDecline);
+  if(next?.hold)lines.push('',symbol+' · '+next.hold);
   if(latest?.hold)lines.push('',symbol+' · '+latest.hold);
-  if(r.model===models.rollingFollow&&r.events?.sparseFollow)
+  if([models.rollingFollow,models.rollingDecline].includes(r.model)&&r.events?.sparseFollow)
    lines.push('',symbol+' · 발표 직후 독립 대조 3일 미만 · 발표 대응 '+r.events.omitted+'일 및 직후 '+r.events.buffer.length+'일 제외 · 비교군 '+r.events.other.length+'일');
  }
  for(const [symbol,{follow}] of Object.entries(results))if(follow)

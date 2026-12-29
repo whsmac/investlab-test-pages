@@ -15,6 +15,10 @@ export function crossPanel(parent,cross){
   el(area,'p','사례 가중 배율 '+fmt(v.factor)+'배'+(v.signals.length<2?' · 비교 부족으로 중립':''));
   if(v.leadership){
    const l=v.leadership;
+   if(l.downside){
+    const d=l.downside;
+    el(area,'small','동반 하락 · 과거 '+d.earlier+'회, 최근 '+d.recent+'회 · 같은 위치에서 동반 하락 '+d.both+'회 · 여부 불일치 '+d.different+'/'+l.paired+'회 · 기존 상대 강세 비중의 '+fmt(d.consistency*100)+'% 유지');
+   }
    if(l.moves){
     const m=l.moves;
     el(area,'small','제안 v79 · Yahoo Finance 보고 종가로 계산한 일별 절대 등락률 중앙값 (과거 → 최근) · 선택 지수 '+fmt(m.past)+'% → '+fmt(m.current)+'% · 상대 지수 '+fmt(m.peerPast)+'% → '+fmt(m.peerCurrent)+'%');

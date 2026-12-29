@@ -1,3 +1,4 @@
+import {declineContrast,declineText} from './rolling.mjs';
 import {pairedIssues,matchedInputs} from './issue-comparison.mjs';
 import {crossPanel} from './cross-panel.mjs';
 import {outcomePanel} from './release-outcomes.mjs';
@@ -58,6 +59,8 @@ export function render(root,market){
      const pair=matches.length===1&&records.filter(x=>x.date===r.date).length===1&&pairedIssues(r,peer,history);
      if(!pair)return el(detail,'p','중복 기록 또는 발행 입력 근거·기준값 확인 필요');
      el(detail,'p','대조 모델 → 선택 모델 · 입력 표기 차이 '+pair.changes.length+'/47개');
+     const contrast=!pair.changes.length&&declineContrast(peer.cross,r.cross);
+     if(contrast)el(detail,'p',declineText(contrast));
      for(const {label,before,after} of pair.changes){
       const text=v=>[v.role,v.source].filter(Boolean).join(' · ');
       el(detail,'p',label+' · '+text(before)+' → '+text(after)+(text(before)===text(after)?' · 세부 근거 또는 반영 방식 차이':''));

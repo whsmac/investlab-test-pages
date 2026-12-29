@@ -131,11 +131,12 @@ function medianMove(values){
  return (sorted[Math.floor((sorted.length-1)/2)]+sorted[Math.floor(sorted.length/2)])/2;
 }
 
-export function relativeLeaders(rows,peer,compareMoves=false){
+export function relativeLeaders(rows,peer,compareMoves=false,downside=false){
+ if(downside&&!compareMoves)return null;
  if(!peer?.length||peer.at(-1).date!==rows.at(-1)?.date)return null;
  const lookup=new Map(peer.map((r,i)=>[r.date,i]));
  if(lookup.size!==peer.length)return null;
- const amplitudes=[];
+ const amplitudes=[],jointLoss=[];
  const signs=rows.map((r,i)=>{
   const j=lookup.get(r.date);
   if(!i||!j||r.breakBefore||peer[j].breakBefore)return null;
@@ -143,6 +144,7 @@ export function relativeLeaders(rows,peer,compareMoves=false){
   if(prior.date!==prev.date||!(gap>0&&gap<=4*86400000)||
      ![prev,r,prior,peer[j]].every(d=>Number.isFinite(d.close)&&d.close>0))return null;
   const diff=r.close/prev.close-peer[j].close/prior.close;
+  if(downside)jointLoss[i]=r.close<prev.close&&peer[j].close<prior.close;
   if(compareMoves)amplitudes[i]=[100*Math.abs(r.close/prev.close-1),100*Math.abs(peer[j].close/prior.close-1)];
   return Math.abs(diff)<1e-12?0:Math.sign(diff);
  });
@@ -151,11 +153,16 @@ export function relativeLeaders(rows,peer,compareMoves=false){
  return end=>{
   let paired=0,same=0,opposite=0;
   const samples=[[],[],[],[]];
+  let earlier=0,recent=0,both=0;
   if(end>=19)for(let k=0;k<18;k++){
    const past=signs[end-18+k],now=current[k];
    if(past==null||now==null)continue;
    paired++;
    if(compareMoves){
+    if(downside){
+     const x=jointLoss[end-18+k],y=jointLoss[rows.length-19+k];
+     earlier+=Number(x);recent+=Number(y);both+=Number(x&&y);
+    }
     const a=amplitudes[end-18+k],b=amplitudes[rows.length-19+k];
     samples[0].push(a[0]);samples[1].push(b[0]);
     samples[2].push(a[1]);samples[3].push(b[1]);
@@ -172,6 +179,14 @@ export function relativeLeaders(rows,peer,compareMoves=false){
    const support=Math.min(ratio(past,current),ratio(peerPast,peerCurrent));
    result.moves={past,current,peerPast,peerCurrent,support};
    result.weight*=support;
+   // Count each mismatched position once. Missing pairs never count as
+   // agreement. Leave the last return to the endpoint signal.
+   if(downside){
+    const different=earlier+recent-2*both;
+    const consistency=1-different/paired;
+    result.downside={earlier,recent,both,different,consistency};
+    result.weight*=consistency;
+   }
   }
   return result;
  };
@@ -179,8 +194,8 @@ export function relativeLeaders(rows,peer,compareMoves=false){
 
 // v21 uses the same index matches. Compare only earlier daily moves in
 // each window. The final direction already has a vote in scoreDirections.
-export function pathAgreement(rows,matches,items,coverage,segmented=false,peer=undefined,compareMoves=false){
- const leaders=peer===undefined?null:relativeLeaders(rows,peer,compareMoves);
+export function pathAgreement(rows,matches,items,coverage,segmented=false,peer=undefined,compareMoves=false,downside=false){
+ const leaders=peer===undefined?null:relativeLeaders(rows,peer,compareMoves,downside);
  if(peer!==undefined&&!leaders)return null;
  const endIndex=new Map(rows.map((v,i)=>[v.date,i]));
  const readers=[];
@@ -240,5 +255,5 @@ export function pathAgreement(rows,matches,items,coverage,segmented=false,peer=u
  });
  const comparable=cases.filter(c=>c.signals.length>=2&&(!leaders||c.leadership.paired>=12)).length;
  if(comparable<Math.max(10,Math.ceil(matches.length/2)))return null;
- return {comparable,cases,...(compareMoves?{compareMoves:true}:{}),...(leaders?{leadership:true}:{}),...(segmented?{segmented:true}:{}),sources:readers.map(({id,label,source})=>({id,label,source}))};
+ return {comparable,cases,...(downside?{downside:true}:{}),...(compareMoves?{compareMoves:true}:{}),...(leaders?{leadership:true}:{}),...(segmented?{segmented:true}:{}),sources:readers.map(({id,label,source})=>({id,label,source}))};
 }

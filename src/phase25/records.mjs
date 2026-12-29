@@ -6,16 +6,18 @@ import {models,forecast} from '../analysis/phase25-market-forecast.mjs';
 export const archiveKey='investlab.25.issued.v1';
 const price=v=>Number.isFinite(v)&&v>0;
 function reviewStart(model){
- return model===models.memoryConfirmation?dramAvailableAt:model===models.datedValuation?valuationAvailableAt:null;
+ return [models.memoryConfirmation,models.jointDecline].includes(model)?dramAvailableAt:model===models.datedValuation?valuationAvailableAt:null;
 }
 function validIssue(r){
  if(!r||!validDay(r.date)||typeof r.created!=='string'||!Number.isFinite(Date.parse(r.created))||
     new Date(r.created).toISOString()!==r.created||r.created.slice(0,10)<r.date||
     !Array.isArray(r.values)||r.values.length<2||!r.values.every(price))return false;
+ if([models.jointDecline,models.rollingDecline].includes(r.model)&&!r.cross?.downside)return false;
+ if(r.model===models.rollingDecline&&(r.rolling!=='history'||r.date<='2026-12-28'||!r.publicationDay||r.reviewed))return false;
  const start=reviewStart(r.model);
  if(start&&(!valuationWindow(new Date(r.created))||r.availableAt!==start||
     r.date!=='2026-12-28'||!Array.isArray(r.inputs)||!r.inputs.includes('nasdaq100_forward_pe')))return false;
- if(r.model===models.memoryConfirmation&&!r.inputs.includes('dram_price'))return false;
+ if([models.memoryConfirmation,models.jointDecline].includes(r.model)&&!r.inputs.includes('dram_price'))return false;
  if(r.publicationDay!=null&&r.publicationDay!==r.created.slice(0,10))return false;
  if(r.reviewed!=null&&r.reviewed!==r.created.slice(0,10))return false;
  return r.availableAt==null||Date.parse(r.availableAt)<=Date.parse(r.created);
@@ -38,7 +40,7 @@ export function record(symbol,rows,now=new Date(),result=forecast(rows)){
  const edition=result.coverage?.adjustment;
  if(result.coverage?.publicationDay&&result.coverage.publicationDay!==now.toISOString().slice(0,10))return;
  if(edition&&(edition.reviewed!==now.toISOString().slice(0,10)||!(Date.parse(edition.availableAt)<=now.getTime())))return;
- if(result.model==='memoryConfirmation'&&!result.coverage.used.some(r=>r.id==='dram_price'&&r.confirmation?.pairs?.length===2))return;
+ if(['memoryConfirmation','jointDecline'].includes(result.model)&&!result.coverage.used.some(r=>r.id==='dram_price'&&r.confirmation?.pairs?.length===2))return;
  const base=actual.at(-1);
  if(!base||base.date!==rows.at(-1)?.date||base.close!==rows.at(-1)?.close||
     !price(base.close)||!estimates.every(v=>price(v.close))||now.toISOString().slice(0,10)<base.date)return;
