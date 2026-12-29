@@ -1,3 +1,4 @@
+import {reviewPanel} from './review-panel.mjs';
 import {createIntakeAuditPreview,intakeAuditSummary,dailyDraftSummary} from '../market/phase15-intake-audit-preview.mjs';
 import {el,fold} from './ui.mjs';
 
@@ -56,13 +57,15 @@ export function routeChecks(box,rows){
  file.onchange=()=>{const f=file.files[0];file.value='';if(f)reader.open(f);else clear();};
  el(panel,'button','진단 해제').onclick=clear;
  panel.ontoggle=()=>{if(!panel.open)clear();};
- box.ontoggle=()=>{if(!box.open)clear();};
- const hidden=()=>{if(document.hidden)clear();};
+ const clearReview=reviewPanel(box);
+ const reset=()=>{clear();clearReview();};
+ box.ontoggle=()=>{if(!box.open)reset();};
+ const hidden=()=>{if(document.hidden)reset();};
  document.addEventListener('visibilitychange',hidden);
- window.addEventListener('pagehide',clear);
+ window.addEventListener('pagehide',reset);
  return {select(route){selected=route;draw();},dispose(){
   document.removeEventListener('visibilitychange',hidden);
-  window.removeEventListener('pagehide',clear);
-  clear();
+  window.removeEventListener('pagehide',reset);
+  reset();
  }};
 }

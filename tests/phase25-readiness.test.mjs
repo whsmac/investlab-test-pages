@@ -108,3 +108,30 @@ test('v25 paired history requires continuous bounds and never exposes raw levels
  dailyPair.splice(1,1);
  assert.equal(pairedHistory(r,verified),null);
 });
+
+test('policy comparison uses the exact intersection and exposes counts only',async()=>{
+ const {rateContext}=await import('../src/phase25/tracker-readiness.mjs');
+ const daily=[1,2,3].map(i=>({date:date(i),value:{lower:4,upper:5}}));
+ const row=(source,dates,value)=>({unit:'%',estimated:false,rows:dates.map(i=>({source,date:date(i),value}))});
+ const items=new Map([['sofr',row('Federal Reserve Bank of New York',[1,2],4)],
+  ['us2y',row('U.S. Department of the Treasury',[2,3],5.654321)]]);
+ const result=rateContext(items,daily,date(1));
+ assert.equal(result.count,1);
+ assert.equal(result.bands[0].inside,1);
+ assert.equal(result.bands[1].above,1);
+ assert.doesNotMatch(JSON.stringify(result),/654321/);
+ assert.equal(rateContext(items,daily,date(3)),null);
+});
+
+test('same-session spot conflicts preserve both editions without auto acceptance',async()=>{
+ const {MEMORY_SPOT:m}=await import('../src/market/phase15-memory-spot-reference.mjs');
+ const {parseReviewPreview}=await import('../src/market/phase15-review-preview.mjs');
+ const {reviewLines}=await import('../src/phase25/review-panel.mjs');
+ const g=m.groups[0],time='2026-12-29T12:00:00.000Z';
+ const packet={stored:false,kind:'보고',retrievedAt:time,source:m.url,unit:m.unit,format:'P15_MEMORY_SPOT_REVIEW_1',
+  groups:[{...g,status:'revision-review',rows:[[g.rows[0][0],51,0]],previousReports:[{retrievedAt:time,rows:[[g.rows[0][0],50,0]]}]}]};
+ const lines=reviewLines('memory-spot',parseReviewPreview(packet,'memory-spot',Date.parse(time))).join(' ');
+ assert.match(lines,/판본 충돌.*50 USD.*51 USD/);
+ packet.groups[0].previousReports[0].rows=packet.groups[0].rows;
+ assert.throws(()=>parseReviewPreview(packet,'memory-spot',Date.parse(time)));
+});

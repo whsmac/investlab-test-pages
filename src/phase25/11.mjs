@@ -135,7 +135,7 @@ export async function render(root,market){
 
 function archivePanel(root,market){
  const box=fold(root,'본인 1.5 보관 이력 대조 · 제안');
- el(box,'p','기존 로그인으로 저장 자료만 읽습니다. 검증된 지수 종가 원본이 있으면 축별 균형 v2와 비교합니다. v5~v22·v24~v25 검토판과 일치하면 신용·자금 흐름을 추가 계산합니다. 개인 분석은 저장하거나 발행하지 않습니다.');
+ el(box,'p','기존 로그인으로 저장 자료만 읽습니다. 검증된 지수 종가 원본이 있으면 축별 균형 v2와 비교합니다. v5~v22·v24~v26 검토판과 일치하면 신용·자금 흐름을 추가 계산합니다. 개인 분석은 저장하거나 발행하지 않습니다.');
  const button=el(box,'button','본인 보관 자료 읽기');
  const output=el(box,'div');
  output.setAttribute('aria-live','polite');
@@ -192,7 +192,7 @@ function archivePanel(root,market){
     }
     macroPanel(study,risk,session,current);
     heldPanel(study,session,risk.results);
-   }else el(output,'p','신용·자금 흐름 비교 보류 · 같은 검토판의 모델(v5~v22·v24~v25)과 두 원본이 필요합니다.');
+   }else el(output,'p','신용·자금 흐름 비교 보류 · 같은 검토판의 모델(v5~v22·v24~v26)과 두 원본이 필요합니다.');
    if(heldReview.length){
     const held=fold(output,(session.length?'양쪽 보류 ':'공개 모델 수치 미사용 ')+heldReview.length+'개 · 보관 판본 확인');
     el(held,'small','기존 계정 보관본 기준입니다. 수집일은 UTC로 표시하고 공식 발표 일정과 저장판의 발표일을 구분합니다. 날짜 일치만으로 최초 발표 수치나 모델 사용 여부를 확정하지 않습니다.');
@@ -226,6 +226,12 @@ function archivePanel(root,market){
       el(panel,'small',r.source+' · '+r.kind+' · '+h.from+' ~ '+h.through+' · 본인 조회 전용');
       if(h.changes){
        el(panel,'p','1.5의 FRED 일별 상·하한과 연준 변경 기록을 대조했습니다. 발표일과 효력일이 다를 수 있습니다. 기간 중 변경 '+h.changes.length+'회');
+       if(h.context){
+        const {from,through,count,bands}=h.context;
+        el(panel,'p','제안 · 최근 변경 이후 SOFR·미국 2년물 공통 관측 '+count+'일 · '+from+' ~ '+through);
+        el(panel,'small','효력일별 목표 범위와 각 보고 금리의 위치입니다. 경계값은 범위 안에 포함하며 빈 날짜는 채우지 않습니다. 두 금리 모두 연방기금 실효금리와 구분합니다.');
+        bands.forEach((b,i)=>el(panel,'p',(i?'미국 2년물':'SOFR')+' · '+b.source+' · 하한 미만 '+b.below+'일 · 범위 안 '+b.inside+'일 · 상한 초과 '+b.above+'일'));
+       }
        for(const d of h.changes)el(panel,'small',d.date+' 효력 · 하한 '+d.lower+' · 상한 '+d.upper);
       }else el(panel,'p','현재 구성사 재집계 · 매출 성장률 '+h.growth+' · 순이익률 '+h.margin+' · 전망 수치와 구분합니다.');
      }

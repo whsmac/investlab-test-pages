@@ -1,3 +1,4 @@
+import {MEMORY_SPOT} from '../market/phase15-memory-spot-reference.mjs';
 import {byId} from '../market/phase15-registry.mjs';
 
 // One breadth vote across the same board and session. No wafer, NAND or
@@ -30,4 +31,22 @@ export function quarterlySignal(r,reviewed){
   date:r.publication,previousDate:null,source:r.source,url:r.sourceUrl,fields:[a,b],unit:'%',
   fieldLabels:['2027 Q1 EPS 전년비','2027 Q2 EPS 전년비'],
   description:'부분 활용 · 나스닥100 EPS 전년비 전망 2027년 1분기 '+a+'% → 2분기 '+b+'% · 성장률 변화 '+(b-a)+'%p · 연간 환산 제외 · 순이익률 미확인'};
+}
+
+// One reviewed edition only. The board session is older than the review.
+// Never pool Flash with Wafer or automatically accept a staged revision.
+export function flashSignal(reviewed){
+ const {batch,source,url,kind,checkedOn,groups}=MEMORY_SPOT;
+ const boards=groups.filter(r=>r.id==='nand_price'&&r.board==='Flash Spot Price');
+ if(batch!=='B239'||checkedOn!==reviewed||reviewed!=='2026-12-29'||kind!=='보고'||
+    boards.length!==1||boards[0].asOf!=='2026-12-21T14:40:00+08:00')return null;
+ const {id,rows}=boards[0];
+ if(rows.length!==4||new Set(rows.map(r=>r[0])).size!==4||
+   rows.some(([,price,pct])=>!(Number.isFinite(price)&&price>0&&Number.isFinite(pct)&&pct>=-100)))return null;
+ const up=rows.filter(r=>r[2]>0).length,down=rows.filter(r=>r[2]<0).length;
+ const {label,group}=byId.get(id);
+ return {id,label,group,currentOnly:true,estimated:false,sign:Math.sign(up-down),
+  date:boards[0].asOf.slice(0,10),previousDate:null,source,url,fields:[up,down,4-up-down],
+  fieldLabels:['상승','하락','보합'],unit:'종',
+  description:'NAND 칩 현물 호가 14:40 (UTC+8) · 상승 '+up+'종, 하락 '+down+'종, 보합 '+(4-up-down)+'종 · '+checkedOn+' 확인 · 계약가·체결가·웨이퍼 제외'};
 }

@@ -35,6 +35,36 @@ export function pairedHistory(r,verified){
   growth:direction(prior.value.growth,last.value.growth)};
 }
 
+// Compare only reported rates on common calendar dates in the latest
+// reconciled policy interval. This is not an effective fed funds series.
+export function rateContext(items,dailyPair,effective){
+ const sources=['Federal Reserve Bank of New York','U.S. Department of the Treasury'];
+ const inputs=['sofr','us2y'].map(id=>items?.get(id));
+ if(!validDay(effective)||!dailyPair?.some(r=>r.date===effective)||inputs.some(item=>
+   item?.unit!=='%'||item.estimated!==false||item.alternativeDefinition||!item.rows?.length))return null;
+ const maps=inputs.map((item,i)=>{
+  const map=new Map();
+  for(const row of item.rows){
+   if(row.date<effective)continue;
+   if(!validDay(row.date)||map.has(row.date)||row.source!==sources[i]||!Number.isFinite(row.value))return null;
+   map.set(row.date,row.value);
+  }
+  return map;
+ });
+ if(maps.includes(null))return null;
+ const common=dailyPair.filter(r=>r.date>=effective&&maps.every(m=>m.has(r.date)));
+ if(!common.length)return null;
+ const bands=maps.map((map,i)=>{
+  const counts={below:0,inside:0,above:0};
+  for(const {date,value:{lower,upper}} of common){
+   const rate=map.get(date);
+   counts[rate<lower?'below':rate>upper?'above':'inside']++;
+  }
+  return {source:sources[i],...counts};
+ });
+ return {from:common[0].date,through:common.at(-1).date,count:common.length,bands};
+}
+
 // The account reader already verifies receipts and reconciles conflicting feeds.
 // Keep its derived series separate from the model and from the older report.
 export function referenceEditions(archive,releases,member){
@@ -61,6 +91,8 @@ export function referenceEditions(archive,releases,member){
    if(!view){g.held.add(r.asOf);g.note='기존 판본과 대조 보류';continue;}
    if(!['single','revision'].includes(r.state)&&updates.filter(x=>x.id===r.id&&x.pair).length===1)
     g.history=pairedHistory(r,view);
+   if(g.history?.changes?.length)
+    g.history.context=rateContext(archive.items,view.dailyPair,g.history.changes.at(-1).date);
    g.note=r.id==='fed_target_range'?'효력일 기준 상·하한':'현재 구성사 재집계 실적 · 전망과 구분';
   }
   if(r.weekly)g.note='주간 일평균 · 수요일 잔액과 구분';

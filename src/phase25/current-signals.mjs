@@ -2,7 +2,7 @@ import {aspAvailableAt,mixSignal} from './hbm.mjs';
 import {creditAvailableAt,creditSignals} from './credit.mjs';
 import {annual,earningsSignal} from './earnings.mjs';
 import reviewedSpot from './reviewed-spot.mjs';
-import {spotSignal,quarterlySignal} from './spot.mjs';
+import {spotSignal,quarterlySignal,flashSignal} from './spot.mjs';
 import margin from './reviewed-margin.mjs';
 import {scenarioGroups,retailScenario,marginSignal} from './scenario.mjs';
 import scenario from './reviewed-scenario.mjs';
@@ -124,7 +124,7 @@ export function currentAdjustment(items,rows,coverage,path,version=4){
  let availableAt=withMood&&sentiment.availableAt>edition.availableAt?sentiment.availableAt:edition.availableAt;
  if(now.toISOString().slice(0,10)!==data.reviewed||now.getTime()<Date.parse(availableAt))return null;
  const groups=['indices','liquidity','risk'].map(g=>data.signals.filter(s=>s.group===g));
- if(version===15||version===17){
+ if(version===15||version===17||version===26){
   const credit=creditSignals(data.date,data.reviewed,now);
   if(!credit||credit.some(s=>[...coverage.used,...data.signals].some(u=>u.id===s.id)))return null;
   groups[2].push(...credit);
@@ -177,7 +177,19 @@ export function currentAdjustment(items,rows,coverage,path,version=4){
    extra[0][pos]=spot;
    if(reviewedSpot.availableAt>availableAt)availableAt=reviewedSpot.availableAt;
   }
-  if(version===17){
+  if(version===26){
+   const flash=flashSignal(data.reviewed);
+   const position=extra[0].findIndex(s=>s.id==='nand_price');
+   if(!flash||position<0)return null;
+   extra[0][position]=flash;
+   for(const s of extra[0]){
+    if(!['dram_price','nand_price'].includes(s.id))continue;
+    const [up,down,flat]=s.fields;
+    s.strength=Math.abs(up-down)/(up+down+flat);
+    s.description+=' · 순방향 비중 '+Math.abs(up-down)+'/'+(up+down+flat);
+   }
+  }
+  if(version===17||version===26){
    const mix=mixSignal(data.date,data.reviewed,now);
    if(!mix||coverage.used.some(s=>s.id===mix.id)||extra.flat().some(s=>s.id===mix.id))return null;
    extra[0].push(mix);
@@ -189,7 +201,7 @@ export function currentAdjustment(items,rows,coverage,path,version=4){
  const factors=path.map((v,i)=>{
   if(v===0)return 1;
   const active=withScenario&&i>0?groups.slice(0,-1):groups;
-  const opposition=active.reduce((sum,group)=>sum+group.filter(s=>s.sign===-Math.sign(v)).length/group.length,0)/active.length;
+  const opposition=active.reduce((sum,group)=>sum+group.reduce((n,s)=>n+(s.sign===-Math.sign(v)?(s.strength??1):0),0)/group.length,0)/active.length;
   return 1-opposition*.5;
  });
  const signals=structuredClone(groups.flat());

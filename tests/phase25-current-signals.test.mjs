@@ -476,3 +476,21 @@ test('v25 reuses exactly the same publication and can roll without dated signals
  assert.ok(later.coverage.events.other.every(d=>d.sectors.up===11&&d.sectors.support===1&&d.share===.05));
  assert.ok(later.coverage.used.every(r=>!r.currentOnly));
 });
+
+test('v26 substitutes chip quotes once and excludes wafer and contract assumptions',async()=>{
+ const {MARKET_SECTORS}=await import('../src/market/market-trends-model.mjs');
+ const {items,indices}=fixture(),rows=indices.get('NDX');
+ const now=new Date('2026-12-29T14:25:00Z');
+ const quotes={generatedOn:edition.reviewed,source:'Yahoo Finance',series:new Map(MARKET_SECTORS.map(({ticker})=>[ticker,rows]))};
+ bindCurrentSignals(items,indices,edition.reviewed,now,()=>now,quotes);
+ const {coverage,estimates}=forecast(rows,'flashSpot',items);
+ assert.equal(estimates.length,10);
+ assert.equal(new Set(coverage.used.map(r=>r.id)).size,24);
+ const chips=coverage.used.filter(r=>r.id==='nand_price');
+ assert.equal(chips.length,1);
+ assert.deepEqual(chips[0].fields,[1,2,1]);
+ assert.equal(chips[0].strength,.25);
+ assert.equal(chips[0].date,'2026-12-21');
+ assert.equal(chips[0].estimated,false);
+ assert.ok(forecast(rows,'sectorBreadth',items).coverage.used.find(r=>r.id==='nand_price').estimated);
+});
