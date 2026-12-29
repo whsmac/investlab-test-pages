@@ -58,7 +58,7 @@ export function referenceEditions(archive,releases,member){
 export function readiness(market,archive,comparison,references){
  const bySymbol=[];
  for(const [symbol,rows] of market.indices){
-  const useContext=['contextual','sentiment','scenario'].includes(market.model);
+  const useContext=['contextual','sentiment','scenario','earnings'].includes(market.model);
   const f=forecast(rows,useContext?market.model:'consensus',market.items);
   const {used,excluded}=f.coverage;
   const compared=comparison?.find(c=>c.symbol===symbol)?.added??[];
@@ -91,7 +91,7 @@ export function readiness(market,archive,comparison,references){
   });
   if(entries.length!==47||new Set(entries.map(e=>e.id)).size!==47)throw Error('트래커 정의 중복 또는 누락');
   const count=role=>entries.filter(e=>e.role===role).length;
-  bySymbol.push({symbol,version:market.model==='scenario'?'v6':market.model==='sentiment'?'v5':useContext?'v4':'v3',date:rows.at(-1).date,used:count('모델 입력'),personal:count('개인 비교'),
+  bySymbol.push({symbol,version:market.model==='earnings'?'v7':market.model==='scenario'?'v6':market.model==='sentiment'?'v5':useContext?'v4':'v3',date:rows.at(-1).date,used:count('모델 입력'),personal:count('개인 비교'),
    held:count('제외')+count('전망 보류'),entries});
  }
  return bySymbol;

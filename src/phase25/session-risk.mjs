@@ -1,3 +1,4 @@
+import {ctaDirection,futuresDirection} from './session-conditions.mjs';
 // Optional owner-only sensitivity study. Only fixed public files verified by
 // the existing 1.5 batch reader, never descriptive account observations.
 import {forecast} from '../analysis/phase25-market-forecast.mjs';
@@ -34,7 +35,7 @@ export function riskSignals(chunks,sessions,now){
  return signals;
 }
 
-// Bound the combined impact of two lagged signals to a quarter of the move.
+// Bound the combined impact of the session signals to a quarter of the move.
 export function sensitivity(base,path,signals){
  return path.map(close=>{
   const opposition=signals.filter(s=>s.sign===-Math.sign(close-base)).length/signals.length;
@@ -42,23 +43,27 @@ export function sensitivity(base,path,signals){
  });
 }
 
-export function sessionRisk({indices,items,model},chunks,now=new Date()){
- const scenario=model==='scenario',count=scenario?16:12;
+export function sessionRisk({indices,items,model},chunks,now=new Date(),cta){
+ const earnings=model==='earnings',scenario=model==='scenario',count=earnings?17:scenario?16:12;
  const symbols=['NDX','SPX'];
  const dates=symbols.map(s=>indices.get(s)?.slice(-3).map(r=>r.date));
  if(!dates[0]||!dates[0].every((d,i)=>d===dates[1]?.[i]))return null;
  const signals=riskSignals(chunks,dates[0],now);
  if(!signals)return null;
+ if(earnings){
+  for(const extra of [futuresDirection(chunks,dates[0],now),ctaDirection(cta,now)])if(extra)signals.push(extra);
+ }
+ const total=count+signals.length;
  const results=[];
  for(const symbol of symbols){
-  const rows=indices.get(symbol),f=forecast(rows,scenario?'scenario':'sentiment',items);
+  const rows=indices.get(symbol),f=forecast(rows,earnings||scenario?model:'sentiment',items);
   const adjustment=f.coverage.adjustment;
   if(!f.estimates.length||adjustment?.reviewed!==now.toISOString().slice(0,10)||
      !(Date.parse(adjustment.availableAt)<=now.getTime()))return null;
   const ids=f.coverage.used.map(v=>v.id);
-  if(ids.length!==count||new Set([...ids,...signals.map(s=>s.id)]).size!==count+2)return null;
+  if(ids.length!==count||new Set([...ids,...signals.map(s=>s.id)]).size!==total)return null;
   const base=rows.at(-1).close,path=f.estimates.map(r=>r.close);
   results.push({symbol,date:rows.at(-1).date,base,path,adjusted:sensitivity(base,path,signals)});
  }
- return {signals,results,version:scenario?'v6':'v5',total:count+2};
+ return {signals,results,version:earnings?'v7':scenario?'v6':'v5',total};
 }

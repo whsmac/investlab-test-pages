@@ -155,3 +155,28 @@ test('v6 never backfills, keeps four scenario roles distinct and drops year-end 
  }
  assert.ok(readiness(market,null,null,[]).every(v=>v.used===16&&v.held===31&&v.version==='v6'));
 });
+
+import {annual,earningsSignal} from '../src/phase25/earnings.mjs';
+test('B207 profit and sales growth set a single direction, margin is a level',()=>{
+ const signal=patch=>earningsSignal({...annual,...patch},edition.reviewed);
+ assert.deepEqual(signal({}).fields,[16.4,9.9,16.4]);
+ assert.equal(signal({margin:1}).sign,1);
+ assert.equal(signal({earnings:8}).sign,0);
+ assert.equal(signal({earnings:-2}).sign,-1);
+ for(const bad of [{margin:0},{target:'2027-Q1'},{published:'2026-12-30'},{revenue:null}])assert.equal(signal(bad),null);
+});
+test('v7 uses 17 distinct inputs, including 5 scenarios, and no new historical votes',()=>{
+ const market=fixture(),{indices,items}=market;
+ market.model='earnings';
+ bindCurrentSignals(items,indices,edition.reviewed,new Date(scenario.availableAt));
+ for(const rows of indices.values()){
+  const v6=forecast(rows,'scenario',items),v7=forecast(rows,'earnings',items);
+  assert.equal(v7.estimates.length,10);
+  assert.notDeepEqual(v7.estimates,v6.estimates);
+  assert.deepEqual(v7.coverage.weights,v6.coverage.weights);
+  assert.equal(v7.coverage.used.filter(r=>r.scenario).length,5);
+  assert.equal(new Set(v7.coverage.used.map(r=>r.id)).size,17);
+  assert.equal(forecast(rows,'earnings',new Map(items)).estimates.length,0);
+ }
+ assert.ok(readiness(market,null,null,[]).every(r=>r.version==='v7'&&r.held===30));
+});

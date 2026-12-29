@@ -1,3 +1,4 @@
+import {annual,earningsSignal} from './earnings.mjs';
 import {scenarioGroups} from './scenario.mjs';
 import scenario from './reviewed-scenario.mjs';
 import sentiment from './reviewed-sentiment.mjs';
@@ -70,7 +71,7 @@ export function directionConsensus(r,previousDate,date,reviewed,today){
 
 // Half the move stays with v3. The other half is discounted by the mean
 // opposing fraction across index breadth, liquidity and volatility.
-export function currentAdjustment(items,rows,coverage,path,withMood=false,withScenario=false){
+export function currentAdjustment(items,rows,coverage,path,withMood=false,withScenario=false,withEarnings=false){
  const data=editions.get(items);
  if(!data?.anchors.includes(rows)||rows.at(-1)?.date!==data.date||!path.length||
     !['sp500','nasdaq100'].every(id=>coverage.used.some(s=>s.id===id&&s.date===data.date))||
@@ -82,6 +83,11 @@ export function currentAdjustment(items,rows,coverage,path,withMood=false,withSc
  if(withMood){
   if(!data.mood||coverage.used.some(s=>s.id===data.mood.id))return null;
   groups.push([data.mood]);
+ }
+ if(withEarnings){
+  const earnings=earningsSignal(annual,data.reviewed);
+  if(!withScenario||!earnings||coverage.used.some(v=>v.id===earnings.id))return null;
+  groups.push([earnings]);
  }
  if(withScenario){
   const extra=scenarioGroups(scenario,data.reviewed,now);

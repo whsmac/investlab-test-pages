@@ -27,3 +27,31 @@ test('no roll forward, missing, uncertain, duplicate or unverified editions',()=
  assert.equal(riskSignals(sample(),dates,new Date('2026-12-28')),null);
  assert.equal(riskSignals(sample(),[...dates,'2026-12-29'],new Date('2026-12-30')),null);
 });
+import {ctaDirection,futuresDirection} from '../src/phase25/session-conditions.mjs';
+import {MUSE_PUBLIC_SOURCES} from '../src/market/phase15-muse-public-reference.mjs';
+const now=new Date('2026-12-29T13:00Z');
+test('CTA needs matching one-month directions and article, excludes separate flat context',()=>{
+ const rows=['down','up','flat-context'].map(scenario=>({scenario,value:scenario==='flat-context'?-10:1,
+  id:'algo_buying',edition:'same',horizon:'1m',target:'미국 주식',unit:'USD billion',
+  url:MUSE_PUBLIC_SOURCES.algo_buying[1],publishedOn:'2026-12-22',memoDate:null,
+  classification:'reported-conditional-model-forecast'}));
+ const read=patch=>ctaDirection({status:'ready',rows:[{...rows[0],...patch},...rows.slice(1)]},now);
+ assert.equal(read({}).sign,1);
+ for(const bad of [{scenario:'up'},{horizon:'1w'},{value:-2},{value:0},{edition:'other'},{url:'elsewhere'}])assert.equal(read(bad),null);
+});
+test('NQ secondary files are one signal only with a common prior, direction and reviewed discrepancy',()=>{
+ const files=[['nq-b151',15,'2026-12-04'],['nq-b160',2010,'2019-01-02']].map(([key,n,start])=>{
+  const {source,url}=LOCAL_HISTORY_SPECS[key];
+  const rows=Array.from({length:n},(_,i)=>({source,sourceUrl:url,value:100,
+   date:i<n-2?new Date(Date.parse(start)+86400000*i).toISOString().slice(0,10):dates[i-n+2]}));
+  return {key,proof:'exact-receipt',rows};
+ });
+ const read=()=>futuresDirection(files,dates,now);
+ files[0].rows.at(-1).value=130;files[1].rows.at(-1).value=104;
+ assert.equal(read().sign,1);
+ files[0].rows.at(-1).value=120;files[1].rows.at(-1).value=94;
+ assert.equal(read(),null);
+ files[0].rows.at(-1).value=130;files[1].rows.at(-1).value=104;
+ files[1].rows.at(-2).value=99;
+ assert.equal(read(),null);
+});

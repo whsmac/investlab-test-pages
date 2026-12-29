@@ -24,7 +24,7 @@ async function history(client,current,id){
  await batch.open(files);
  const readers=[r.localDjiaReader,...r.localGiwReaders.values(),...r.localFredReaders.values(),
   ...r.localNqSentimentReaders.values(),r.localNqYahooReader,r.localBtcEtfReader,r.localNasdaqReader,r.localVixReader];
- return {chunks:readers.flatMap(reader=>reader.nativeHistory()),member:localMemberPacket(r.localNdxMemberReader)};
+ return {cta:r.localMusePublicReader.view('algo_buying'),chunks:readers.flatMap(reader=>reader.nativeHistory()),member:localMemberPacket(r.localNdxMemberReader)};
 }
 
 // Keep original editions separate. Return only aggregates, never prices or model inputs.
@@ -54,7 +54,7 @@ export async function archiveAudit(client,current,market){
  const comparison=market&&chunks?sessionComparison(market,chunks):null;
  const references=referenceEditions(archive,updates.value??[],native.value?.member);
  const coverage=market?readiness(market,archive,comparison,references):[];
- const risk=market&&chunks?sessionRisk(market,chunks):null;
+ const risk=market&&chunks?sessionRisk(market,chunks,new Date(),native.value.cta):null;
  return {counts,groups,comparison,coverage,references,risk,
   updates:{available:updates.status==='fulfilled',rejected,unavailable}};
 }
