@@ -282,3 +282,37 @@ test('v10 and v11 replace DRAM once and separate partial EPS from historical com
   }
  }
 });
+
+import cryptoMood from '../src/phase25/reviewed-crypto.mjs';
+import {cryptoDirection} from '../src/phase25/current-signals.mjs';
+test('B250 admits exactly one dated Alternative.me report after review, without using private series',()=>{
+ const at=new Date(cryptoMood.availableAt);
+ const read=(patch={},t=at)=>cryptoDirection({...cryptoMood,...patch},edition.date,edition.reviewed,t);
+ assert.deepEqual(read().fields,[13,12]);
+ assert.equal(read().sign,-1);
+ assert.equal(read().estimated,false);
+ assert.equal(read({},new Date(+at-1)),null);
+ assert.equal(read({},new Date('2026-12-30')),null);
+ for(const patch of [{source:'repost'},{value:101},{priorProviderReported:null},{value:1.5},
+  {priorCommittedThrough:'2026-12-27'},{observedAt:cryptoMood.availableAt},{kind:'추정'},{url:'https://example.com'}])
+  assert.equal(read(patch),null);
+});
+test('v12 uses two mood inputs with unchanged joint weight for agreement and rejects overlaps',()=>{
+ const market=fixture(),{indices,items}=market;
+ market.model='sentimentPair';
+ const at=new Date(cryptoMood.availableAt);
+ bindCurrentSignals(items,indices,edition.reviewed,new Date(+at-1));
+ assert.equal(forecast(indices.get('SPX'),market.model,items).estimates.length,0);
+ bindCurrentSignals(items,indices,edition.reviewed,at);
+ for(const rows of indices.values()){
+  const f=forecast(rows,market.model,items),prior=forecast(rows,'quarterly',items);
+  assert.equal(f.estimates.length,10);
+  assert.deepEqual(f.estimates,prior.estimates);
+  assert.deepEqual(f.coverage.weights,prior.coverage.weights);
+  assert.equal(f.coverage.adjustment.availableAt,cryptoMood.availableAt);
+  assert.equal(f.coverage.used.filter(r=>r.id==='fear_greed').length,1);
+  const overlap={used:['sp500','nasdaq100','fear_greed'].map(id=>({id,date:edition.date})),excluded:[]};
+  assert.equal(currentAdjustment(items,rows,overlap,[1],12),null);
+ }
+ assert.ok(readiness(market,null,null,[]).every(r=>r.version==='v12'&&r.used===21&&r.held===26));
+});

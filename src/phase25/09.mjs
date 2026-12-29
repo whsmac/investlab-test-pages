@@ -2,18 +2,19 @@ import {analyzeHistoricalPatterns} from '../analysis/historical-patterns.mjs';
 import {proposal,forecast} from '../analysis/phase25-market-forecast.mjs';
 import {el,fold,select,indices,plot,fmt} from './ui.mjs';
 
+function monthBoundary(day,months){
+ const end=new Date(day),month=end.getUTCMonth()-months,year=end.getUTCFullYear();
+ const last=new Date(Date.UTC(year,month+1,0)).getUTCDate();
+ return new Date(Date.UTC(year,month,Math.min(last,end.getUTCDate()))).toISOString().slice(0,10);
+}
 export function research(rows,months){
  if(![1,2,3].includes(months))throw Error('최대 3개월');
  const asOf=rows.at(-1).date;
- const start=new Date(asOf);
- start.setUTCMonth(start.getUTCMonth()-months);
- const window=rows.filter(r=>r.date>start.toISOString().slice(0,10)).length;
+ const start=monthBoundary(asOf,months);
+ const window=rows.filter(r=>r.date>start).length;
  if(window<5)return [];
  return analyzeHistoricalPatterns(rows,{asOf,window,horizon:proposal.horizon,priceBasis:'index_close'})
-  .matches.filter(m=>{
-   const date=new Date(m.end);date.setUTCMonth(date.getUTCMonth()-months);
-   return m.start>date.toISOString().slice(0,10);
-  });
+  .matches.filter(m=>m.start>monthBoundary(m.end,months));
 }
 export function render(root,market){
  if(!market)return;

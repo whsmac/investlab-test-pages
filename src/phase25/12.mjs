@@ -1,3 +1,4 @@
+import {models} from '../analysis/phase25-market-forecast.mjs';
 import {archiveKey,evaluate,readIssues} from './records.mjs';
 import {el,fold,fmt,plot,select,indices} from './ui.mjs';
 const sign=n=>['하락','보합','상승'][n+1];
@@ -42,6 +43,29 @@ export function render(root,market){
    for(const v of results)el(table,'p',v.date+' · '+(v.correct?'적중':'불일치')+' · 오차 '+fmt(v.error)+'%\n전망 '+fmt(v.predicted)+' '+sign(v.direction)+' / 실제 '+fmt(v.close)+' '+sign(v.actual));
   }
   date.onchange=show;show();
+  const totals=fold(area,'실제 발행 누적 성과 · 거래일별');
+  const bins=new Map(),seen=new Set();
+  for(const r of records){
+   if(seen.has(r.date))continue;
+   seen.add(r.date);
+   for(const v of evaluate(r,market.indices.get(r.symbol))){
+    const b=bins.get(v.i)??{count:0,hits:0,error:0};
+    b.count++;b.hits+=Number(v.correct);b.error+=Math.abs(v.error);
+    bins.set(v.i,b);
+   }
+  }
+  if(!bins.size)el(totals,'p','발행 후 실제 종가 대기');
+  for(const [i,b] of [...bins].sort(([a],[b])=>a-b))
+   el(totals,'p','+'+i+'거래일 · 방향 적중 '+b.hits+'/'+b.count+' ('+fmt(100*b.hits/b.count)+'%) · 평균 절대 오차 '+fmt(b.error/b.count)+'%');
  }
- ticker.value=archive[0].symbol;model.onchange=ticker.onchange=refresh;refresh();
+ const preferred=models[sessionStorage.getItem('phase25.model')];
+ if(archive.some(r=>r.model===preferred))model.value=preferred;
+ ticker.value=archive.find(r=>r.model===model.value).symbol;
+ model.onchange=()=>{
+  const id=Object.keys(models).find(k=>models[k]===model.value);
+  if(id)sessionStorage.setItem('phase25.model',id);
+  if(!archive.some(r=>r.model===model.value&&r.symbol===ticker.value))ticker.value=archive.find(r=>r.model===model.value).symbol;
+  refresh();
+ };
+ ticker.onchange=refresh;refresh();
 }

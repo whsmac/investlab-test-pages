@@ -113,3 +113,17 @@ test('all tracker versions reject restricted rows, ambiguous times and inverted 
    assert.ok(result.excluded.some(r=>r.id===id),id);
  }
 });
+
+import {stagePlan} from '../src/phase25/trade-alerts.mjs';
+test('stage plan preserves order at first crossings and skips paused rules',()=>{
+ const buy={type:'price',limit:90,pct:30,buy:true};
+ const actions=stagePlan([buy,{...buy,paused:true},{...buy,type:'index',limit:950}],
+  [100,90,85],[1000,920,900]);
+ assert.deepEqual(actions.map(a=>[a.day,a.stage]),[[1,1],[1,3]]);
+});
+test('an uploaded year-end outlook compares only at the same precision',()=>{
+ const r=validate({title:'note',source:'fixture',date:'2026-04-01',kind:'target',index:'SPX',
+  body:'test',level:7300,target:'2026년 말',precision:'year-end'});
+ assert.ok(comparable(r,publishedOutlooks[0]));
+ assert.ok(!comparable(r,{...r,target:'2026-12-31',precision:undefined}));
+});

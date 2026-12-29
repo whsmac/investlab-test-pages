@@ -32,6 +32,25 @@ export function reviewHeld(session,archive){
   if(item?.alternativeDefinition)issues.push('대안 정의');
   if(item?.archiveCoverage?.complete===false)issues.push('부분 복원');
   if(item?.private||item?.modelEligible===false)issues.push('조회 전용');
-  return {id,label,source,classification,count:rows.length,previous,latest,issues};
+  return {id,label,source,classification,count:rows.length,previous,latest,issues,release:releaseReference(id,source,latest)};
  });
+}
+
+// Calendar checks in the 1.5 development record, 2026-12-28/29. These
+// identify releases, not the vintage of a stored or subsequently revised row.
+const releases=[
+ [['cpi_headline','cpi_core'],'2026-11','2026-12-10','U.S. Bureau of Labor Statistics','https://www.bls.gov/news.release/cpi.htm'],
+ [['ppi_headline','ppi_core'],'2026-11','2026-12-15','U.S. Bureau of Labor Statistics','https://www.bls.gov/news.release/ppi.htm'],
+ [['pce_headline','pce_core'],'2026-11','2026-12-23','U.S. Bureau of Economic Analysis','https://bea.gov/news/2026/personal-income-and-outlays-november-2026'],
+ [['sofr'],'2026-12-24','2026-12-28','Federal Reserve Bank of New York','https://www.newyorkfed.org/markets/reference-rates/sofr/'],
+ [['fed_target_range'],'2026-12-10','2026-12-09','Federal Reserve Board','https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm'],
+ [['fed_assets','fed_treasuries'],'2026-12-23','2026-12-28','Federal Reserve Board','https://www.federalreserve.gov/releases/h41/20261228/'],
+ [['m2'],'2026-11','2026-12-22','Federal Reserve Board H.6','https://www.federalreserve.gov/releases/h6/20261222/']
+];
+export function releaseReference(id,source,latest){
+ const ref=releases.find(([ids,period,,provider])=>ids.includes(id)&&period===latest?.period&&source===provider);
+ if(!ref)return null;
+ const [,,date,,url]=ref;
+ const state=!latest.published?'저장판 발표일 미확인':latest.published===date?'발표일 일치':'발표일 불일치';
+ return {date,url,state,kind:id==='fed_target_range'?'정책 발표 (기준은 효력일)':'공식 발표'};
 }

@@ -4,6 +4,7 @@ import {spotSignal,quarterlySignal} from './spot.mjs';
 import margin from './reviewed-margin.mjs';
 import {scenarioGroups,retailScenario,marginSignal} from './scenario.mjs';
 import scenario from './reviewed-scenario.mjs';
+import cryptoMood from './reviewed-crypto.mjs';
 import sentiment from './reviewed-sentiment.mjs';
 import {FEARGREEDFLOW_SOURCE} from '../market/phase15-nq-sentiment-local-history.mjs';
 import edition from './reviewed-edition.mjs';
@@ -72,6 +73,21 @@ export function directionConsensus(r,previousDate,date,reviewed,today){
   estimated:true,currentOnly:true,sign:Math.sign(r.moves[0])};
 }
 
+// B250 is a UTC observation, not a US close or the unknown publication time.
+export function cryptoDirection(r,anchor,reviewed,now){
+ if(r?.id!=='fear_greed'||r.source!=='Alternative.me'||r.url!=='https://api.alternative.me/fng/'||
+    r.kind!=='보고'||r.checkedOn!==reviewed||r.asOf!==reviewed||r.priorCommittedThrough!==anchor||
+    Date.parse(reviewed)-Date.parse(anchor)!==day||r.observedAt!==reviewed+'T00:00:00.000Z'||
+    r.availableAt!==cryptoMood.availableAt||!(Date.parse(r.availableAt)<=+now)||
+    now.toISOString().slice(0,10)!==reviewed||r.sourcePublishedOn!==null||
+    ![r.value,r.priorProviderReported].every(v=>Number.isInteger(v)&&v>=0&&v<=100))return null;
+ const {label,group}=byId.get(r.id);
+ return {id:r.id,label,group,date:r.asOf,previousDate:anchor,source:r.source,url:r.url,
+  fields:[r.priorProviderReported,r.value],unit:'점',currentOnly:true,estimated:false,
+  sign:Math.sign(r.value-r.priorProviderReported),
+  description:'Alternative.me 가상자산 심리 '+r.priorProviderReported+' → '+r.value+'점 ('+r.classification+') · UTC 0시 기준 · 발표 시각 미확인 · 트래커 제공처 일치 미확인'};
+}
+
 // Half the move stays with v3. The other half is discounted by the mean
 // opposing fraction across index breadth, liquidity and volatility.
 export function currentAdjustment(items,rows,coverage,path,version=4){
@@ -86,7 +102,14 @@ export function currentAdjustment(items,rows,coverage,path,version=4){
  const groups=['indices','liquidity','risk'].map(g=>data.signals.filter(s=>s.group===g));
  if(withMood){
   if(!data.mood||coverage.used.some(s=>s.id===data.mood.id))return null;
-  groups.push([data.mood]);
+  const moods=[data.mood];
+  if(version>=12){
+   const crypto=cryptoDirection(cryptoMood,data.date,data.reviewed,now);
+   if(!crypto||coverage.used.some(s=>s.id===crypto.id))return null;
+   moods.push(crypto);
+   if(cryptoMood.availableAt>availableAt)availableAt=cryptoMood.availableAt;
+  }
+  groups.push(moods);
  }
  if(withEarnings){
   const earnings=earningsSignal(annual,data.reviewed);

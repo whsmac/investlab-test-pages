@@ -1,5 +1,5 @@
 import {sharePanel} from './sharing.mjs';
-import {library,store,kinds,screens,packet,drafts} from './library.mjs';
+import {library,store,validate,kinds,screens,packet,drafts} from './library.mjs';
 import {el,input,select,indices,fold} from './ui.mjs';
 
 function download(name,text){
@@ -17,6 +17,13 @@ export function render(root,market,shareClient=null){
  const source=input(meta,'출처 또는 기관명'),date=input(meta,'기준일','date');
  const extra=el(meta,'fieldset');
  const index=select(extra,'대상 지수',indices),level=input(extra,'목표 지수','number'),target=input(extra,'목표일','date');
+ const precision=select(extra,'목표 시점 구분',{day:'특정 날짜','year-end':'연말'});
+ const year=input(extra,'목표 연도','number',new Date().getFullYear());year.step=1;year.min=1900;year.max=9999;
+ precision.onchange=()=>{
+  target.parentElement.hidden=target.disabled=precision.value==='year-end';
+  year.parentElement.hidden=year.disabled=!target.disabled;
+ };
+ precision.onchange();
  const url=input(extra,'발행기관 원문 주소(선택)','url');url.required=false;
  type.onchange=()=>extra.hidden=extra.disabled=type.value!=='target';type.onchange();
  file.onchange=()=>meta.hidden=meta.disabled=/\.json$/i.test(file.files[0]?.name);
@@ -33,11 +40,20 @@ export function render(root,market,shareClient=null){
     const data=JSON.parse(text);
     if(data.format!=='InvestLab-25'||!Array.isArray(data.items))throw Error('공유 파일 형식 오류');
     entries=data.items;
-   }else entries=[{title:f.name,source:source.value,date:date.value,kind:type.value,body:text,index:index.value,level:+level.value,target:target.value,url:url.value}];
-   store([...library(),...entries]);msg.textContent='반영 완료';draw();
+   }else entries=[{title:f.name,source:source.value,date:date.value,kind:type.value,body:text,index:index.value,level:+level.value,target:target.disabled?year.value+'년 말':target.value,precision:precision.value,url:url.value}];
+   const items=library(),seen=new Set(items.map(r=>JSON.stringify(r)));
+   const incoming=entries.map(validate).filter(r=>{
+    const key=JSON.stringify(r);
+    if(seen.has(key))return false;
+    seen.add(key);return true;
+   });
+   if(!incoming.length){msg.textContent='새로 반영할 자료가 없습니다.';return;}
+   store([...items,...incoming]);msg.textContent='반영 완료 · '+incoming.length+'건 · 중복 제외 '+(entries.length-incoming.length)+'건';draw();
   }catch(err){msg.textContent=err.message;}
  };
+ let dispose;
  function draw(){
+  dispose?.();
   list.replaceChildren();
   const items=library(),selected=new Set();
   const exportButton=el(list,'button','선택 자료만 공유 파일로 저장');exportButton.disabled=true;
@@ -55,7 +71,10 @@ export function render(root,market,shareClient=null){
    };
    el(row,'button','제거').onclick=()=>{store(items.filter((_,j)=>j!==i));draw();};
   });
-  sharePanel(list,items,selected,shareClient);
+  dispose=sharePanel(list,items,selected,shareClient,r=>{
+   if(items.some(v=>JSON.stringify(v)===JSON.stringify(r)))throw Error('이미 반영된 자료입니다.');
+   store([...items,r]);msg.textContent='받은 자료를 이 탭에 비공개로 반영했습니다.';draw();
+  });
   if(!market)return;
   for(const monthly of [false,true]){
    for(const text of drafts(market,items,monthly)){

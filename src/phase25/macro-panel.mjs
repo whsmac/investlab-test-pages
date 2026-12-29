@@ -1,8 +1,8 @@
-import {macroStudy} from './macro-sensitivity.mjs';
+import {macroStudy,macroEdition} from './macro-sensitivity.mjs';
 import {el,fold,fmt,plot} from './ui.mjs';
 
 export function macroPanel(parent,risk,session,current){
- if(risk.version!=='v11'||risk.total!==27)return;
+ if(!macroEdition(risk))return;
  const box=fold(parent,'제안 · 12월 9일 연구 자료의 방향이 이어졌다면');
  el(box,'p','기존 연구 저장소의 연준 H.6·H.4.1과 재무부 2026년 원본 JSON 3개를 함께 선택하세요. 이 기기에서만 계산하며 저장·발행하지 않습니다.');
  el(box,'p','M2 전월 대비 증가, 총자산 4주간 증가, 2년물 금리 20관측일간 하락을 상승 신호로 가정합니다. 이후 발표분과 다른 판본이며 최초 발표 시각과 독립 백업은 미확인입니다.');

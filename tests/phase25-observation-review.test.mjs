@@ -21,3 +21,19 @@ test('missing timestamp, broken history and no observations remain distinct',()=
  assert.deepEqual(review([],{},[groups[0],{entries:[{...entry,usage:'개인 비교 전용'}]}]),[]);
  assert.deepEqual(reviewHeld([],null),[]);
 });
+import {releaseReference} from '../src/phase25/observation-review.mjs';
+test('release dates never backfill a vintage and policy announcement can precede effective day',()=>{
+ const source='U.S. Bureau of Labor Statistics',latest={period:'2026-11',published:null};
+ for(const id of ['cpi_headline','cpi_core','ppi_headline','ppi_core']){
+  const ref=releaseReference(id,source,latest);
+  assert.equal(ref.date,id.startsWith('cpi')?'2026-12-10':'2026-12-15');
+  assert.equal(ref.state,'저장판 발표일 미확인');
+  assert.equal(latest.published,null);
+  assert.equal(releaseReference(id,'other',latest),null);
+  assert.equal(releaseReference(id,source,{period:'2026-10'}),null);
+  assert.equal(releaseReference(id,source,{...latest,published:'2026-12-20'}).state,'발표일 불일치');
+ }
+ const policy=releaseReference('fed_target_range','Federal Reserve Board',{period:'2026-12-10'});
+ assert.equal(policy.date,'2026-12-09');
+ assert.match(policy.kind,/효력일/);
+});

@@ -21,13 +21,13 @@ export function render(root,market){
   const body=el(section,'div');
   function draw(){
    body.replaceChildren();
-   const base=targets[+picker.value],group=targets.filter(r=>comparable(base,r));
+   const base=targets[+picker.value],group=targets.filter(r=>comparable(base,r)).sort((a,b)=>a.date.localeCompare(b.date));
    if(group.length>1)plot(body,{'목표 지수':group.map(r=>r.level)},group.map(r=>r.date));
    for(const r of targets){
     const row=el(body,'article');
     el(row,'b',r.source+' · '+r.index+' '+fmt(r.level));
     el(row,'p','기준일 '+r.date+' · 목표일 '+r.target);
-    if(!comparable(base,r))el(row,'p','비교 불가 · 목표일 또는 지수 다름');
+    if(!comparable(base,r))el(row,'p','비교 불가 · 목표일·시점 구분 또는 지수 다름');
     else el(row,'small','선택 전망 대비 '+fmt(r.level-base.level)+'포인트');
     if(r.published){
      el(row,'p','공개 기사 '+r.published+' · 기관 공개 요약 보관판 · 원 보고서와 최신 여부 미확인');
@@ -107,6 +107,15 @@ export function render(root,market){
    const name=condition.kind==='event'?'이벤트':(condition.kind==='drop'?'하락 ':'방향 전환 ')+condition.threshold+'%';
    el(row,'b',name+' · '+(hit?'조건 도달':'대기'));
    el(row,'p',reason);
+   if(condition.kind==='event'&&hit){
+    for(const item of news.filter(r=>r.date===condition.date&&(r.title+' '+r.body).includes(condition.word))){
+     const match=fold(row,item.source+' · '+item.date+' · '+item.title);
+     el(match,'p',item.body);
+     if(item.url){
+      const link=el(match,'a','출처 원문 →');link.href=item.url;link.target='_blank';link.rel='noopener noreferrer';
+     }
+    }
+   }
    el(row,'button','삭제').onclick=()=>{conditions.splice(i,1);save();};
   });
  }

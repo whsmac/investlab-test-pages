@@ -12,9 +12,21 @@ export function reached(rule,price,index){
  return rule.above?v>=rule.limit:v<=rule.limit;
 }
 export function checkTrade(rule,data,last){
+ if(rule.paused)return false;
  const prices=portfolioRowsFor(data?.portfolioPrices,rule.symbol);
  const quote=prices?.at(-1);
  if(!last||quote?.date!==last.date||quote.date<rule.date||
     !prices.some(v=>v.date===rule.date)||prices.some(v=>v.date>=rule.date&&v.splitFactor!==1))return null;
  return reached(rule,quote.close,last.close);
+}
+
+// Conditional exercise only. One first crossing per rule, with simultaneous
+// stages applied in registration order against remaining cash or holdings.
+export function stagePlan(rules,prices,index){
+ if(prices.length!==index.length||!prices.length)return [];
+ return rules.flatMap((rule,i)=>{
+  if(rule.paused)return [];
+  const day=prices.findIndex((v,j)=>reached(rule,v,index[j]));
+  return day<0?[]:[{day,buy:rule.buy,pct:rule.pct,stage:i+1}];
+ }).sort((a,b)=>a.day-b.day||a.stage-b.stage);
 }

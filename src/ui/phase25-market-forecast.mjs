@@ -87,10 +87,11 @@ function show(rows,items) {
   if(coverage?.balanced)$('#method').textContent+=' 제안 · 과거 비교에서 '+coverage.groups+'개 축에 같은 비중을 둡니다. 두 축 미만은 보류합니다. 환율은 H.10만 사용하며 지표별 기준일은 11에서 확인할 수 있습니다.';
   if(coverage?.agreement)$('#method').textContent+=' 제안 · 거래일별 상승·하락 사례의 가중 비중 차이만큼 중앙값 변동폭을 반영합니다. 마지막 날 방향 합의 반영 비율 '+format(100*coverage.agreement.at(-1))+'%는 적중 확률이 아닙니다.';
   if(coverage?.adjustment)$('#method').textContent+=' '+coverage.adjustment.reviewed+' 검토판 · 추가 '+coverage.adjustment.additional+'개는 현재 시장 여건으로만 사용합니다. 마지막 날 v3 변동폭의 '+format(100*coverage.adjustment.factors.at(-1))+'%를 유지합니다.';
+  if(result.model==='sentimentPair'&&coverage?.adjustment)$('#method').textContent+=' 제안 · CNN과 Alternative.me의 등락 방향을 한 묶음으로 반영합니다.';
   if(result.model==='scenario'&&coverage?.adjustment)$('#method').textContent+=' '+coverage.used.length+'개 중 4개는 일별 실측 대신 사용한 전망 시나리오입니다. 연말 수급 전망은 첫 거래일에만 반영합니다.';
   if(result.model==='earnings'&&coverage?.adjustment)$('#method').textContent+=' '+coverage.used.length+'개 중 5개는 전망 시나리오입니다. 연말 수급은 첫 거래일에만, S&P 500 연간 이익 전망은 두 지수의 공통 여건으로 반영합니다.';
-  if(['spot','quarterly'].includes(result.model)&&coverage?.adjustment)$('#method').textContent+=' 제안 · DRAM 현물 호가 방향으로 계약가격 전망을 대체합니다. 개인 누적 순매수는 종료일 미확인 추정치이며 연말 수급은 첫 거래일에만 반영합니다.'+(result.model==='quarterly'?' 나스닥100은 분기 EPS 성장률만 부분 활용하며 순이익률은 미확인입니다.':'');
-  if(['margin','spot','quarterly'].includes(result.model)&&coverage?.adjustment)$('#method').textContent+=' FINRA 월말 신용잔고의 전월 대비 방향을 개인 수급과 함께 반영합니다.';
+  if(['spot','quarterly','sentimentPair'].includes(result.model)&&coverage?.adjustment)$('#method').textContent+=' 제안 · DRAM 현물 호가 방향으로 계약가격 전망을 대체합니다. 개인 누적 순매수는 종료일 미확인 추정치이며 연말 수급은 첫 거래일에만 반영합니다.'+(['quarterly','sentimentPair'].includes(result.model)?' 나스닥100은 분기 EPS 성장률만 부분 활용하며 순이익률은 미확인입니다.':'');
+  if(['margin','spot','quarterly','sentimentPair'].includes(result.model)&&coverage?.adjustment)$('#method').textContent+=' FINRA 월말 신용잔고의 전월 대비 방향을 개인 수급과 함께 반영합니다.';
   if(['retail','margin'].includes(result.model)&&coverage?.adjustment)$('#method').textContent+=' '+coverage.used.length+'개 중 전망 5개와 개인 누적 순매수 추정 1개를 사용했습니다. 누적 종료일은 미확인입니다. 연말 리밸런싱은 첫 거래일에만 반영합니다.';
   $('tbody').replaceChildren(...points.map(point=>{
     const row = document.createElement('tr');
@@ -145,6 +146,8 @@ async function refresh(){
       const reached=rules.filter(rule=>checkTrade(rule,data,last));
       if(reached.length){
         $('#tradeAlert').hidden=false;
+        const hit=reached.find(r=>r.model===picker.value)??reached[0];
+        $('#tradeAlert').href='./phase25.html?'+new URLSearchParams({model:hit.model,symbol:hit.symbol})+'#10';
         $('#tradeAlert').textContent=[...new Set(reached.map(r=>r.symbol))].join(' · ')+' 조건 도달 '+reached.length+'건 · 10 전략 확인 →';
       }
     }

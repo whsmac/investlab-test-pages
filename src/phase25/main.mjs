@@ -2,6 +2,14 @@ import {readForecast,chosenModel,models} from '../analysis/phase25-market-foreca
 const view=document.querySelector('#view');
 view.value=location.hash.slice(1)||'09';
 if(!view.value)view.selectedIndex=0;
+if(view.value==='10'&&location.search){
+ const query=new URLSearchParams(location.search);
+ if(Object.hasOwn(models,query.get('model'))&&['TQQQ','QLD'].includes(query.get('symbol'))){
+  sessionStorage.setItem('phase25.model',query.get('model'));
+  sessionStorage.setItem('phase25.tradeSymbol',query.get('symbol'));
+  history.replaceState(null,'',location.pathname+location.hash);
+ }
+}
 view.onchange=()=>location.hash=view.value;
 window.onhashchange=()=>location.reload();
 const title=view.selectedOptions[0].text;

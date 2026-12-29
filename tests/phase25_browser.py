@@ -65,7 +65,7 @@ with sync_playwright() as pw:
   if n=='13':
    p.locator('input[type=file]').set_input_files(dict(name='sample.txt',mimeType='text/plain',buffer=b'local text'))
    p.locator('fieldset select').first.select_option('news')
-   p.locator('input[type=text]').fill('Source')
+   p.get_by_label('출처 또는 기관명').fill('Source')
    p.locator('input[type=date]').first.fill(rows[-1]['date'])
    p.get_by_text('자료 반영',exact=True).click()
    p.wait_for_selector('text=반영 완료')
@@ -158,7 +158,8 @@ with sync_playwright() as pw:
   ('retail',8,18,'2025 연간 289.5','보도일 2026-12-23'),
   ('margin',9,19,'FINRA 월말 고객 차변잔고','FINRA Margin Statistics'),
   ('spot',10,19,'DRAM 현물 호가','TrendForce / DRAMeXchange'),
-  ('quarterly',11,20,'성장률 변화 -22%p','발표월 2026-10')]:
+  ('quarterly',11,20,'성장률 변화 -22%p','발표월 2026-10'),
+  ('sentimentPair',12,21,'Alternative.me 가상자산 심리 13 → 12점','Extreme Fear')]:
   p.goto(base+'market-forecast.html')
   p.wait_for_selector('polyline')
   before=p.evaluate("JSON.parse(localStorage.getItem('investlab.25.issued.v1')).length")

@@ -1,5 +1,7 @@
 // Separate, fixed-vintage stress study. Never read the descriptive account
 // projections or bind these older observations to live or historical models.
+import cryptoMood from './reviewed-crypto.mjs';
+import spot from './reviewed-spot.mjs';
 import {sensitivity} from './session-risk.mjs';
 
 const specs=[
@@ -34,14 +36,21 @@ export async function macroDirections(files){
  return signals;
 }
 
+export function macroEdition(risk){
+ const edition=risk?.version==='v11'?{count:20,at:spot.availableAt}:
+  risk?.version==='v12'?{count:21,at:cryptoMood.availableAt}:null;
+ return edition&&risk.total===edition.count+7?edition:null;
+}
+
 export async function macroStudy(risk,session,files,now=new Date()){
- check(risk?.version==='v11'&&risk.total===27&&risk.signals.length===7&&risk.results.length===2&&
-  session?.length===2&&now.toISOString().slice(0,10)==='2026-12-29'&&now>=new Date('2026-12-29T12:51:00Z'));
+ const edition=macroEdition(risk);
+ check(edition&&risk.signals.length===7&&risk.results.length===2&&
+  session?.length===2&&now.toISOString().slice(0,10)==='2026-12-29'&&now>=new Date(edition.at));
  const signals=await macroDirections(files);
  const results=['NDX','SPX'].map(symbol=>{
   const s=session.find(v=>v.symbol===symbol),r=risk.results.find(v=>v.symbol===symbol);
-  check(r?.date==='2026-12-28'&&s?.date===r.date&&s.version===risk.version&&s.used===20&&s.personal===7&&
-   s.held===20&&s.entries.length===47&&new Set(s.entries.map(v=>v.id)).size===47&&
+  check(r?.date==='2026-12-28'&&s?.date===r.date&&s.version===risk.version&&s.used===edition.count&&s.personal===7&&
+   s.held===47-risk.total&&s.entries.length===47&&new Set(s.entries.map(v=>v.id)).size===47&&
    signals.every(v=>s.entries.some(e=>e.id===v.id&&e.usage==='양쪽 보류'))&&
    risk.signals.every(v=>s.entries.some(e=>e.id===v.id&&e.usage==='개인 비교 전용'))&&
    new Set(risk.signals.map(v=>v.id)).size===7&&r.path.length===10&&r.adjusted.length===10&&

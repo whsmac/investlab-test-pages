@@ -10,7 +10,11 @@ export function validate(raw){
  const entry={title,source,date,body,kind};
  if(kind==='target'){
   const {index,target,level}=raw;
-  if(!['NDX','SPX'].includes(index)||!validDay(target)||target<=date||!Number.isFinite(level)||level<=0)throw Error('목표 지수와 목표일을 확인하세요.');
+  const yearEnd=raw.precision==='year-end';
+  const end=yearEnd&&typeof target==='string'&&/^\d{4}년 말$/.test(target)?target.slice(0,4)+'-12-31':target;
+  if(yearEnd&&end===target)throw Error('연말 목표 연도를 확인하세요.');
+  if(yearEnd)entry.precision='year-end';
+  if(!['NDX','SPX'].includes(index)||!validDay(end)||end<=date||!Number.isFinite(level)||level<=0)throw Error('목표 지수와 목표일을 확인하세요.');
   if(raw.url){
    const url=new URL(raw.url);
    if(url.protocol!=='https:'||url.username||url.password||url.search||url.hash)throw Error('공개 HTTPS 원문 주소만 허용합니다.');
