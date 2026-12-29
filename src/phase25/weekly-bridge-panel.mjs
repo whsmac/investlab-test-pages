@@ -111,6 +111,7 @@ function poolPanel(box,pool,used){
  if(pool.balance)balancePanel(view,pool.balance);
  if(pool.basis)basisPanel(view,pool.basis);
  if(pool.purchasing)purchasingPanel(view,pool.purchasing);
+ if(pool.roleEffects)rolePanel(view,pool);
  if(pool.contributions){
   const {entries,totals}=pool.contributions;
   const panel=fold(view,'제안 v176 · 47개 지표별 반영 내역');
@@ -420,6 +421,7 @@ function dailyPanel(view,d,expanded){
  el(panel,'small','평균 지수 추정 · 기존 / 주간 평균 증감으로 교체 / 방향이 다른 신호만 중립. 각 지표는 한 번만 반영합니다.');
  signalResults(panel,d,names,expanded?'제안 v218 · 8개 지표 비교 이후 실제 수익률':'제안 v215 · 5개 지표 비교 이후 실제 수익률');
  if(d.comparisons&&d.outcomes)directionPanel(panel,d,labels);
+ if(d.selection)selectionPanel(panel,d.selection,labels,d.outcomes.asOf);
  if(d.lag){
   const lag=fold(panel,(expanded?'제안 v219':'제안 v216')+' · 한 주 늦게 반영 · '+d.lag.n+'주');
   el(lag,'small',d.lag.first+' ~ '+d.lag.last+' · 기존 / 이번 주 평균 증감 / 직전 주 평균 증감. 비교 지표만 한 주 늦춘 가정이며 실제 발표 시각을 복원하지 않습니다.');
@@ -438,6 +440,62 @@ function directionPanel(panel,d,labels){
   for(const h of group.horizons){
    el(section,'p','+'+h.session+'거래일');
    el(section,'small','나스닥100 '+h.ndx.join(' / ')+' · S&P 500 '+h.spx.join(' / '));
+  }
+ }
+}
+
+function selectionPanel(panel,s,labels,asOf){
+ const view=fold(panel,'제안 v225 · 이전 결과로 계산 방식 선택 · '+s.n+'주');
+ el(view,'small','Yahoo Finance 보고 종가 '+asOf+' 기준 · 중복 없는 '+s.total+'주를 시간순으로 비교합니다. 두 방식의 방향이 정반대일 때만 각 지표의 과거 결과를 확인합니다.');
+ el(view,'small','다음 거래일 종가부터 10거래일 뒤까지 두 지수 중 하나 이상 움직인 과거 비교가 3주 이상이고, 두 지수의 방향 일치 횟수 합계가 주간 평균 방식에서 더 많을 때만 교체합니다. 동점과 자료 부족은 기존 방식을 유지합니다.');
+ el(view,'p',s.first+' ~ '+s.last+' · 선택 가능한 지표가 있는 '+s.n+'주 중 교체 '+s.changed+'주');
+ el(view,'small','현재 공개 경로 고정 · 평균 지수 추정은 기존 / 10일 기준 순차 선택 / 5일·10일 모두 확인 순서입니다. 당시 발표 시각과 자료 수정 이력은 복원하지 않았습니다.');
+ signalResults(view,s);
+ selectionDetails(view,s,labels);
+ const actual=fold(view,'제안 v226 · 지표별 선택 이후 실제 방향 대조');
+ el(actual,'small','선택 가능했던 각 지표의 비교 주만 집계합니다. 기존 / 주간 평균 / 순차 선택의 지수 방향 일치 횟수입니다. 지수 보합은 어느 쪽에도 더하지 않습니다. 표본이 작아 모형 적중률로 해석할 수 없습니다.');
+ for(const r of s.stats){
+  if(!r.eligible){el(actual,'small',labels[r.id]+' · 비교 이력 부족');continue;}
+  const item=fold(actual,labels[r.id]+' · '+r.eligible+'주 중 교체 '+r.switched+'주');
+  for(const h of r.scores){
+   el(item,'p','+'+h.session+'거래일');
+   el(item,'small','나스닥100 '+h.ndx.join(' / ')+' · S&P 500 '+h.spx.join(' / '));
+  }
+ }
+}
+
+function selectionDetails(view,s,labels){
+ const strict=fold(view,'제안 v229 · 5일·10일 모두 확인 · '+s.confirmedWeeks+'주 교체');
+ el(strict,'small','같은 표본에서 과거 5거래일과 10거래일 방향 일치 횟수가 모두 기존보다 많을 때만 주간 평균으로 바꿉니다. 한쪽이라도 동점이면 유지합니다.');
+ for(const r of s.stats)el(strict,'small',labels[r.id]+' · 10일 기준 교체 '+r.switched+'주 중 두 기간 모두 확인 '+r.confirmed+'주');
+ const effects=fold(view,'제안 v227 · 47개 지표 추정치의 변화 분해');
+ el(effects,'small','전체 지표의 반영 내역을 다시 계산해 두 방식의 차이를 확인했습니다. 10일 기준으로 교체한 신호에 따른 평균 변화 추정 · +1 / +5 / +10거래일 (포인트)');
+ for(const d of s.deltas){
+  if(!s.stats.find(r=>r.id===d.id).switched)continue;
+  el(effects,'p',labels[d.id]);
+  for(const v of d.values)el(effects,'small',v.symbol+' · '+v.changes.map(x=>x.toFixed(4)).join(' / '));
+ }
+ const joint=fold(view,'제안 v228 · 8개 신호의 종합 방향과 실제 지수');
+ el(joint,'small','선택 가능한 '+s.n+'주에 기존 / 주간 평균 / 10일 기준 순차 선택 / 5일·10일 모두 확인의 방향 일치 횟수를 비교합니다. 기존 축별 상대 비중을 적용해 한 주에 한 번만 셉니다. 공개 전망과 나머지 지표는 이 방향 비교에서 제외합니다.');
+ el(joint,'small','종합 신호 중립 '+s.neutral.join(' / ')+'주 · 중립과 지수 보합은 일치 횟수에서 제외합니다.');
+ for(const h of s.combined){
+  el(joint,'p','다음 거래일 종가부터 +'+h.session+'거래일');
+  el(joint,'small','나스닥100 '+h.ndx.join(' / ')+' · S&P 500 '+h.spx.join(' / '));
+ }
+}
+
+function rolePanel(view,pool){
+ const panel=fold(view,'제안 v230 · 공개 모델에서 보류한 지표의 평균 영향');
+ el(panel,'small','전체 '+pool.n+'주 · 공개 수치 입력을 유지하고 나머지 지표를 모두 상승·하락 절반씩 가정한 경우와 비교합니다. 확인한 주에만 해당 가정을 보관 방향으로 바꿉니다. 보합은 중립으로 처리하며 별도 CTA 전망은 제외합니다.');
+ const show=v=>v.map(x=>x.toFixed(4)).join(' / ');
+ for(const {scheduled,entries,totals} of pool.roleEffects){
+  const section=fold(panel,(scheduled?'공개 일정 사용':'공개 미사용')+' '+entries.length+'개 · 보관 방향 확인 '+entries.filter(r=>r.known).length+'개');
+  el(section,'small','기준 대비 평균 추정 변화 · +1 / +5 / +10거래일 (포인트)');
+  for(const t of totals)el(section,'p',t.symbol+' 합계 '+show(t.changes));
+  for(const r of entries){
+   if(!r.known){el(section,'small',r.label+' · 공통 주간 방향 미확인');continue;}
+   const item=fold(section,r.label+' · '+r.known+'주 반영');
+   for(const [i,t] of totals.entries())el(item,'small',t.symbol+' '+show(r.effects[i]));
   }
  }
 }

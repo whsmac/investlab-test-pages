@@ -256,6 +256,7 @@ export function readiness(market,archive,comparison,references,onPath){
       f.coverage.rolling==='history'&&!f.coverage.adjustment&&used.every(v=>!v.currentOnly)))
    onPath?.({symbol,model:f.model,base:rows.at(-1).close,date:rows.at(-1).date,
     ids:used.map(v=>v.id),path:f.estimates.map(v=>v.close),
+    scheduled:[...new Set([...(f.coverage.events?.policy?["fed_target_range"]:[]),...(f.coverage.events?.sessions??[]).flatMap(day=>day.events.flatMap(e=>e.ids))])],
     credit:used.filter(s=>['cdx_ig','cdx_hy'].includes(s.id)),
     sensitivity:f.coverage.sensitivity?.filter(r=>['hbm_price','sourceGaps','cdx_ig','cdx_hy','bank_reserves','tga'].includes(r.key))});
   const compared=comparison?.find(c=>c.symbol===symbol)?.added??[];

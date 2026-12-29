@@ -1,3 +1,4 @@
+import {sequentialStudy} from './weekly-selection.mjs';
 import {compare} from './weekly-liquidity.mjs';
 import {weeklyOutcomes} from './weekly-outcomes.mjs';
 const ids=['on_rrp','srf','sofr','us2y','btc'];
@@ -61,16 +62,19 @@ export function dailyStudy(weekly,paths,rows,indices,expanded=false){
  if(!study)return null;
  const paired=sample.filter(r=>byEnd.has(r.start));
  const lag=compare(weekly,paths,paired,[base,mean,r=>replace(r,byEnd.get(r.start).average)]);
+ const windows=[];
  const comparisons=expanded?keys.map(id=>({id,all:score(),spaced:score()})):null;
  const outcomes=weeklyOutcomes(matched,indices,comparisons?(day,spaced,start,five,ten)=>{
   const {profile,average}=byEnd.get(day);
+  if(spaced)windows.push({row:byEnd.get(day),start,five,ten});
   for(const c of comparisons){
    if(profile[c.id]*average[c.id]!==-1)continue;
    tally(c.all,profile[c.id],start,five,ten);
    if(spaced)tally(c.spaced,profile[c.id],start,five,ten);
   }
  }:null);
- return {...study,counts,changes,lag,outcomes,comparisons};
+ const selection=expanded?sequentialStudy(weekly,paths,windows,keys,replace):null;
+ return {...study,counts,changes,lag,outcomes,comparisons,selection};
 }
 
 const additional=['hy_spread','nasdaq100_futures','btc_etf'];

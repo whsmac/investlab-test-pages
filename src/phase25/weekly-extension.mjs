@@ -5,7 +5,7 @@ import {flowStudy,futuresStudy,relativeStudy,combinedStudy} from './weekly-flows
 import {creditComparison} from './weekly-credit.mjs';
 import {weeklyMacro} from './weekly-macro.mjs';
 import {ctaStudies,ctaEditions,pooledCTA} from './cta-history.mjs';
-import {contributions} from './weekly-contribution.mjs';
+import {contributions,roleEffects} from './weekly-contribution.mjs';
 import {disposition} from './source-gaps.mjs';
 import {ctaDirection} from './session-conditions.mjs';
 import {weeklyPool,timingStudy,withoutMultiples,sourceStudy} from './weekly-pool.mjs';
@@ -148,6 +148,7 @@ export function weeklyExtensions(weekly,paths,weeks,chunks,held,reports,referenc
     extra:[...extra,cta.id],profiles:profiles.map(p=>({...p,[cta.id]:cta.sign}))
    })));
    const studies=ctaStudies(weekly,paths,timed,ctaEditions(reports?.ctaHistory,now));
+   const details=contributions(paths,timed,pool);
    onPool({...pool,daily:dailyStudy(weekly,paths,timed,reports?.indices),
     expanded:expandedStudy(weekly,paths,timed,reports?.indices),
     relative:relativeStudy(weekly,paths,timed,reports?.indices,maps[1]),
@@ -159,7 +160,7 @@ export function weeklyExtensions(weekly,paths,weeks,chunks,held,reports,referenc
     combined:combinedStudy(weekly,paths,timed,reports?.creditWeeks,reports?.purchasing),
     credit:creditComparison(weekly,paths,timed,reports?.creditWeeks),
     macro:weeklyMacro(weekly,paths,timed,monthly,reports?.moneyWindows),ctaStudies:studies,ctaImpact:pooledCTA(weekly,paths,timed,studies,pool),
-    contributions:contributions(paths,timed,pool),contrasts:sourceStudy(weekly,paths,[...buckets.values()],disposition(now)),
+    contributions:details,roleEffects:roleEffects(paths,details,pool.n),contrasts:sourceStudy(weekly,paths,[...buckets.values()],disposition(now)),
     withoutPE:withoutMultiples(weekly,paths,[...buckets.values()]),timing:timingStudy(weekly,paths,timed),ndx:ndx?.rows.slice(2,4),sox,sources,peUrl:pe?.url,
     scenario:overlay?{cta,horizons:overlay.horizons}:null});
   }
