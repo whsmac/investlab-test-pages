@@ -91,12 +91,13 @@ export function decodeRelease(d,owner){
  check(['series','unit','url'].every(k=>typeof p[k]==='string'&&p[k].trim()&&p[k].length<=500)&&new URL(p.url).protocol==='https:'&&!new URL(p.url).username&&!new URL(p.url).password&&Number.isFinite(p.value));
  return p;
 }
+export const RELEASE_PREFIXES=Object.freeze(['p15release','p15obs','p15week','p15fsr','p15gpu','p15pair','p15inventory']);
 export async function readReleases(client,current,{onInvalid=()=>{},now=Date.now(),expectedOwner,onUnavailable,only}={}){
  const user=async()=>{check(current());const r=await readIdentity(client,current);check(current()&&!r.error&&r.data?.user?.id&&!r.data.user.is_anonymous);return r.data.user.id};
  const owner=await user(),rows=[],seen=new Set(),weeks=[],pairs=[];
  if(expectedOwner!==undefined)check(owner===expectedOwner);
  const today=new Date(Number(now)+9*3600000).toISOString().slice(0,10);
- for(const prefix of ['p15release','p15obs','p15week','p15fsr','p15gpu','p15pair','p15inventory']){
+ for(const prefix of RELEASE_PREFIXES){
   if(only&&!only.includes(prefix))continue;
   const rollback=[rows.length,weeks.length,pairs.length],reject=onInvalid;
   let bad=0;

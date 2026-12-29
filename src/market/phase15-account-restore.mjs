@@ -1,5 +1,5 @@
 import {readIdentity,IdentityTransportError} from './phase15-account-read.mjs';
-import {readAccountHistory,readReleases,HistoryTransportError} from './phase15-account-history.mjs';
+import {readAccountHistory,readReleases,HistoryTransportError,RELEASE_PREFIXES} from './phase15-account-history.mjs';
 
 // Coalesce pageshow and visibilitychange. Hiding the tab invalidates all pending results.
 // Explicit clear persists until a session change. A manual file selection lasts one visit.
@@ -23,14 +23,14 @@ export function createRestoreTask(worker,{set=setTimeout,unset=clearTimeout,dela
    // Never retain an opened File array just to retry a different route.
    const ticket={};
    retryInfo.set(ticket,retryInfo.get(bundle));
-   retry={resume:ticket,attempt:attempt+1};return attempt<delays.length;
+   retry={resume:ticket,attempt:attempt+1,manualOnly:retryInfo.get(bundle).manualOnly===true};return !retry.manualOnly&&attempt<delays.length;
   };
   running=Promise.resolve().then(()=>current()?worker(current,resume,defer):undefined).then(result=>{
    if(current()){
     // Retain only an in-memory retry ticket after the automatic budget is
     // exhausted. A passive pageshow must not restart completed/paused work.
     pending=retry??null;
-    settled=!retry||attempt>=delays.length;
+    settled=!retry||retry.manualOnly||attempt>=delays.length;
     if(retry&&!settled)timer=set(()=>{if(current()&&pending===retry)void run();},delays[attempt]);
    }
    return result;
@@ -71,7 +71,7 @@ export async function readAccountBundle(client,current,{history=readAccountHisto
  if(resume&&previous?.owner!==owner)throw Error('changed-account');
  const token=previous?.token||{};
  const only=previous?.missing.filter(k=>k!=='history');
- let rejected=previous?.rejected||0;
+ const priorRejected=previous?.rejected||0;let rejected=priorRejected;
  const unavailable=[];
  const [files,updates]=await Promise.all([
   previous&&!previous.missing.includes('history')?undefined:history(client,current,owner,token).catch(error=>{
@@ -79,7 +79,13 @@ export async function readAccountBundle(client,current,{history=readAccountHisto
    return null;
   }),
   only?.length===0?{ok:true,rows:[]}:extra(client,current,{expectedOwner:owner,only,onInvalid:()=>rejected++,onUnavailable:prefix=>unavailable.push(prefix)})
-   .then(rows=>({ok:true,rows}),error=>{if(previous||error instanceof IdentityTransportError)throw error;return {ok:false,rows:[]};})
+   .then(rows=>({ok:true,rows}),error=>{
+    if(!current()||error instanceof IdentityTransportError)throw error;
+    // All rows from this failed call are discarded. A non-transport failure is
+    // not automatically retried, but a user retry can skip already verified files.
+    rejected=priorRejected;unavailable.splice(0,unavailable.length,...(only??RELEASE_PREFIXES));
+    return {ok:false,rows:[]};
+   })
  ]);
  if(await user()!==owner||!current())throw Error('changed-account');
  if(files===null){
@@ -89,7 +95,7 @@ export async function readAccountBundle(client,current,{history=readAccountHisto
  const rows=previous?[...previous.rows,...updates.rows].sort((a,b)=>(b.published||b.asOf||'').localeCompare(a.published||a.asOf||'')):updates.rows;
  // undefined means the file reader already succeeded. Do not reopen all 41 files.
  const result={files:files===null?[]:files,ok:updates.ok,rows,rejected,...(unavailable.length?{unavailable}:{})};
- if(updates.ok&&unavailable.length)retryInfo.set(result,{owner,token,missing:[...unavailable],rows:rows.slice(),rejected});
+ if(unavailable.length)retryInfo.set(result,{owner,token,missing:[...unavailable],rows:rows.slice(),rejected,manualOnly:!updates.ok});
  return result;
 }
 

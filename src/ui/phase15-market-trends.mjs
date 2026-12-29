@@ -151,7 +151,7 @@ async function restoreHistoryNow(current,resume,defer){
   if(!current())return;
   const retry=unavailable.length&&defer(bundle);
   const v=localBatch.view();
-  historyStatus('계정 장기 이력 '+restoreCompletion(v,bundle)+' · '+(v.openedGroups||0)+'/37 경로 · 기준 자료 41개 중 이전 판본 2개 제외 · 최신 발표일은 지표별 확인 · '+(ok?'추가 기록 '+releases.length+'건'+(rejected?' · 형식 보류 '+rejected+'건':'')+(unavailable.length?' · 일부 미복원 '+unavailable.map(k=>({history:'기준 파일',p15obs:'일별',p15week:'주간',p15inventory:'재고',p15release:'발표',p15gpu:'GPU',p15fsr:'연준 보고서',p15pair:'분기·비교'})[k]).join(', ')+(retry?' · 미복원 경로 자동 재시도 예정':' · 다시 복원 버튼으로 미복원 경로 재시도'):''):'추가 기록 조회 실패'));
+  historyStatus('계정 장기 이력 '+restoreCompletion(v,bundle)+' · '+(v.openedGroups||0)+'/37 경로 · 기준 자료 41개 중 이전 판본 2개 제외 · 최신 발표일은 지표별 확인 · '+(ok?'추가 기록 '+releases.length+'건'+(rejected?' · 형식 보류 '+rejected+'건':'')+(unavailable.length?' · 일부 미복원 '+unavailable.map(k=>({history:'기준 파일',p15obs:'일별',p15week:'주간',p15inventory:'재고',p15release:'발표',p15gpu:'GPU',p15fsr:'연준 보고서',p15pair:'분기·비교'})[k]).join(', ')+(retry?' · 미복원 경로 자동 재시도 예정':' · 다시 복원 버튼으로 미복원 경로 재시도'):''):'추가 기록 조회 실패 · 다시 복원 버튼으로 미복원 경로 재시도'));
  }catch(error){
   if(!current())return;
   clearLocalFiles();
@@ -619,17 +619,26 @@ $('accountHistoryRetry').onclick=()=>{if(document.hidden)return;if(!hasAccountSe
 window.addEventListener('online',()=>{if(!document.hidden&&hasAccountSession(window,AUTH_STORAGE))void restore.online();});
 window.addEventListener('pageshow',()=>{void refresh();void restoreHistory();});
 
+let privateArchiveRetry=null,privateArchiveRetryPolicy=null;
 function clearPrivateM2(message='본인 보관본 미연결'){
+ privateArchiveRetry=null;privateArchiveRetryPolicy=null;$('m2PrivateRead').textContent='본인 저장 지표 '+ALL_PRIVATE_IDS.length+'개 열기';
  ++privateRequest;cumulativeReader.clear({notify:false});privateItems=new Map();privateReportFacts=[];privateReferenceCoverage=null;m2Selection={};const empty=adaptPhase1();for(const id of ALL_PRIVATE_IDS)state.items.set(id,id==='fed_target_range'&&publicPolicyItem?publicPolicyItem:empty.get(id));
  $('m2PrivateStatus').textContent=message;$('m2PrivateRead').disabled=false;render();
 }
 $('m2PrivateRead').onclick=async()=>{
- clearPrivateM2('본인 보관본 읽는 중…');const id=privateRequest;$('m2PrivateRead').disabled=true;
+ const policy=publicPolicyItem,resume=privateArchiveRetry&&privateArchiveRetryPolicy===policy?privateArchiveRetry:null;
+ if(!resume)clearPrivateM2('본인 보관본 읽는 중…');
+ else {++privateRequest;cumulativeReader.clear({notify:false});$('m2PrivateStatus').textContent='미복원 본인 보관 지표 재확인 중…';}
+ const id=privateRequest;$('m2PrivateRead').disabled=true;
  try{
   const client=await existingM2Client();
   if(id!==privateRequest)return;
-  const result=await readPrivateArchive(client,{consent:true,includeM2:true,includeOfficial:true,publicPolicy:publicPolicyItem,isCurrent:()=>id===privateRequest});
+  const result=await readPrivateArchive(client,{consent:true,includeM2:true,includeOfficial:true,publicPolicy:policy,isCurrent:()=>id===privateRequest,resume});
   if(id!==privateRequest)return;
+  privateArchiveRetry=result.failed.length||result.partial.length||result.supplemental.failed?result:null;privateArchiveRetryPolicy=policy;
+  $('m2PrivateRead').textContent=privateArchiveRetry?'미복원 본인 지표 다시 열기':'본인 저장 지표 '+ALL_PRIVATE_IDS.length+'개 열기';
+  // A failed retry must not leave stale rows displayed for that ID.
+  const empty=adaptPhase1();for(const key of ALL_PRIVATE_IDS)if(!result.items.has(key))state.items.set(key,key==='fed_target_range'&&publicPolicyItem?publicPolicyItem:empty.get(key));
   privateItems=result.items;privateReportFacts=result.supplemental.facts;privateReferenceCoverage=referenceCoverage(result.supplemental);for(const [key,item] of privateItems)state.items.set(key,item);$('m2PrivateStatus').textContent='본인 보관 지표 '+privateItems.size+'/'+ALL_PRIVATE_IDS.length+' 연결'+(result.partial.length?' · 일부 복원 '+result.partial.map(k=>state.items.get(k).label).join(', '):'')+(result.failed.length?' · 미연결 '+result.failed.map(k=>state.items.get(k).label).join(', '):'')+' · 개별 보도 '+privateReportFacts.length+'건'+(result.supplemental.failed?' · 추가 보관판 '+result.supplemental.failed+'건 미복원':'')+' · 현재 탭에만 표시';render();
  }catch{if(id===privateRequest)clearPrivateM2('본인 인증 또는 보관본 확인 실패 · 기존 설정 변경 없음');}
  finally{if(id===privateRequest)$('m2PrivateRead').disabled=false;}
