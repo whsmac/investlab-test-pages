@@ -1,3 +1,4 @@
+import {btcTrailingUnconfirmedDates} from './phase15-btc-farside-audit.mjs';
 import {quantityIdentity,validQuantity} from './phase15-inventory-quantity.mjs';
 import {contractIdentity,validContract} from './phase15-contract-release.mjs';
 import {researchIdentity,validResearch,inventoryIdentity,validInventory} from './phase15-account-inventory.mjs';
@@ -202,7 +203,13 @@ export function reconcileReleases(rows){
   if(conflict){for(const r of g)out.push({...r,state:'revision'});continue;}
   out.push(g.find(r=>r.state==='matched')||g[0]);
  }
- return out.sort((a,b)=>(b.published||b.asOf).localeCompare(a.published||a.asOf));
+ // Apply the same pending-tail rule to earlier account writes. A conflict
+ // cannot itself certify the zero that preceded it. Retain all revision rows.
+ const btc=out.filter(r=>r.feed==='btc'&&r.state==='observation')
+  .map(r=>({date:r.asOf,value:r.value})).sort((a,b)=>a.date.localeCompare(b.date));
+ const pending=new Set(btcTrailingUnconfirmedDates(btc));
+ return out.filter(r=>r.feed!=='btc'||r.state!=='observation'||!pending.has(r.asOf))
+  .sort((a,b)=>(b.published||b.asOf).localeCompare(a.published||a.asOf));
 }
 export function hasAccountSession(scope,key){
  try{return Boolean(JSON.parse(scope.localStorage.getItem(key)||'null')?.access_token)}catch{return false}

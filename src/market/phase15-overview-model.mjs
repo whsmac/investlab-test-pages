@@ -22,6 +22,37 @@ function indexDates(id,releases,state){
  for(const {date} of series.find(s=>s.id==='sp500')?.rows||[])if(ndx.has(date))dates.add(date);
  return dates;
 }
+// During a scoped retry the pinned archive can be missing while the independent
+// account day page is complete. Only the authenticated reader can supply rows.
+// Never synthesize the base close or splice together different providers.
+function dailyOnly(item,releases,state){
+ if(item.id==='vix'||item.rows.length>=2)return [];
+ const groups=new Map(),out=[];
+ for(const r of releases){
+  if(!isRestoredDaily(r)||r.id!==item.id)continue;
+  if(!groups.has(r.feed))groups.set(r.feed,new Map());
+  const dates=groups.get(r.feed),prior=dates.get(r.asOf);
+  if(r.state!=='observation'||prior===null||prior&&prior.value!==r.value)dates.set(r.asOf,null);
+  else dates.set(r.asOf,r);
+ }
+ const sessions=['nasdaq','sox','dow'].includes(item.id)?indexDates(item.id,releases,state):[];
+ for(const [feed,dates] of groups){
+  const spec=DAILY[feed],rows=[];
+  const timeline=[...new Set([...dates.keys(),...sessions])].sort();
+  let gap=false;
+  for(const date of timeline){
+   const r=dates.get(date);
+   if(!r){gap=true;continue;}
+   const prev=rows.at(-1);
+   rows.push({date,value:r.value,source:spec.series,sourceUrl:r.url,
+    breakBefore:!!prev&&(gap||Date.parse(date)-Date.parse(prev.date)>7*86400000)});
+   gap=false;
+  }
+  if(rows.length&&(!item.rows.length||rows.at(-1).date>item.rows.at(-1).date))
+   out.push({feed,rows,spec,partial:true});
+ }
+ return out;
+}
 export function overviewModel(item,period,chunks=[],releases=[],state=null){
  let view=periodView(item,item.rows,period);
  const joined=[];
@@ -51,6 +82,7 @@ export function overviewModel(item,period,chunks=[],releases=[],state=null){
   }
   joined.push({feed,rows,spec});
  }
+ if(!joined.length)joined.push(...dailyOnly(item,releases,state));
  const alt=joined.sort((a,b)=>b.rows.at(-1).date.localeCompare(a.rows.at(-1).date)||b.rows.length-a.rows.length)[0];
  const result={item,view,unit:item.unit,kind:item.kind,source:'',tag:item.estimated?'추정':item.alternativeDefinition?'대안':item.archiveCoverage?.complete===false?'일부':'',reference:false};
  // Keep the longer paired chart available for periods the Yahoo history cannot cover.
@@ -60,7 +92,7 @@ export function overviewModel(item,period,chunks=[],releases=[],state=null){
   const noReturn=feed==='nq'||feed==='btc';
   const latest=rows.at(-1),start=period==='1d'?rows.at(-2)?.date:calendarStart(latest.date,period);
   view=noReturn?{latest,change:null,points:rows.filter(r=>r.date>=(start||latest.date)),status:feed==='nq'?'월물 교체·정산 기준 미확인':'일별 보고 순유입 · 누적액 아님'}:periodView({...item,cadence:'일간'},rows,period);
-  Object.assign(result,{view,unit:spec.unit,reference:true,source:spec.series,tag:caution[feed]||'참고'});
+  Object.assign(result,{view,unit:spec.unit,reference:true,source:spec.series+(alt.partial?' · 계정 후속 관측만':''),tag:alt.partial?(caution[feed]?caution[feed]+' · 일부':'일부'):caution[feed]||'참고'});
  }
  // Use only the complete monthly edition for this plot. The original daily estimate remains independent.
  if(item.id==='sp500_forward_pe'&&item.rows.length<2&&['1m','6m','1y','3y'].includes(period)){

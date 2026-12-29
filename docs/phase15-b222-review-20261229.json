@@ -1,0 +1,445 @@
+{
+  "batch": "B222",
+  "asOf": "2026-12-29",
+  "offline": true,
+  "liveAccountReads": 0,
+  "writes": 0,
+  "trackerCompared": false,
+  "indicators": 47,
+  "slots": 354,
+  "accepted": 0,
+  "decisions": {
+    "pass": 75,
+    "fail": 26,
+    "blocked": 253
+  },
+  "criteria": {
+    "value_source": 20,
+    "history_reference": 2,
+    "interpretation": 4
+  },
+  "needsBoth": 24,
+  "sameEditionDisplay": [
+    "bank_reserves",
+    "tga"
+  ],
+  "yahoo": {
+    "symbol": "^VIX",
+    "pairedCboeDays": 2,
+    "through": "2026-12-28",
+    "scheduledRunVerified": false
+  },
+  "diagnostic": {
+    "kind": "보관 종가 기반 계산 · 전판과 후속판 기간 시작일 영향 분리",
+    "ends": [
+      "2026-12-24",
+      "2026-12-28"
+    ],
+    "sources": {
+      "sp500": {
+        "source": "Yahoo Finance",
+        "symbol": "SPX",
+        "generatedOn": "2026-12-29",
+        "phase": 1
+      },
+      "nasdaq100": {
+        "source": "Yahoo Finance",
+        "symbol": "NDX",
+        "generatedOn": "2026-12-29",
+        "phase": 1
+      },
+      "dow": {
+        "url": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=DJIA&cosd=2026-11-01&coed=2026-12-28",
+        "retrievedAt": "2026-12-29T05:54:58.122Z"
+      },
+      "nasdaq": {
+        "url": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM&cosd=2026-11-01&coed=2026-12-28",
+        "retrievedAt": "2026-12-29T05:51:18.907Z"
+      },
+      "sox": {
+        "url": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQSOX&cosd=2026-11-01&coed=2026-12-28",
+        "retrievedAt": "2026-12-29T05:51:19.182Z"
+      }
+    },
+    "periods": [
+      {
+        "period": "1w",
+        "starts": [
+          "2026-12-17",
+          "2026-12-21"
+        ],
+        "moves": [
+          {
+            "id": "sp500",
+            "oldPct": 3.2561,
+            "latestPct": 0.9499,
+            "endEffectPp": -0.1662,
+            "startEffectPp": -2.14,
+            "largerStartEffect": true,
+            "oppositeWithFixedStart": false
+          },
+          {
+            "id": "nasdaq100",
+            "oldPct": 2.1791,
+            "latestPct": 0.0958,
+            "endEffectPp": -0.2878,
+            "startEffectPp": -1.7956,
+            "largerStartEffect": true,
+            "oppositeWithFixedStart": false
+          },
+          {
+            "id": "dow",
+            "oldPct": 3.1963,
+            "latestPct": 1.3697,
+            "endEffectPp": -0.1169,
+            "startEffectPp": -1.7098,
+            "largerStartEffect": true,
+            "oppositeWithFixedStart": false
+          },
+          {
+            "id": "nasdaq",
+            "oldPct": 3.1407,
+            "latestPct": 0.2932,
+            "endEffectPp": -0.3952,
+            "startEffectPp": -2.4523,
+            "largerStartEffect": true,
+            "oppositeWithFixedStart": false
+          },
+          {
+            "id": "sox",
+            "oldPct": -4.2906,
+            "latestPct": -2.9682,
+            "endEffectPp": 0.8037,
+            "startEffectPp": 0.5186,
+            "largerStartEffect": false,
+            "oppositeWithFixedStart": false
+          }
+        ]
+      },
+      {
+        "period": "1m",
+        "starts": [
+          "2026-11-24",
+          "2026-11-27"
+        ],
+        "moves": [
+          {
+            "id": "sp500",
+            "oldPct": 3.1917,
+            "latestPct": 1.6647,
+            "endEffectPp": -0.1661,
+            "startEffectPp": -1.361,
+            "largerStartEffect": true,
+            "oppositeWithFixedStart": false
+          },
+          {
+            "id": "nasdaq100",
+            "oldPct": 6.8258,
+            "latestPct": 4.4834,
+            "endEffectPp": -0.3009,
+            "startEffectPp": -2.0416,
+            "largerStartEffect": true,
+            "oppositeWithFixedStart": false
+          },
+          {
+            "id": "dow",
+            "oldPct": 1.0405,
+            "latestPct": -0.5771,
+            "endEffectPp": -0.1144,
+            "startEffectPp": -1.5032,
+            "largerStartEffect": true,
+            "oppositeWithFixedStart": true
+          },
+          {
+            "id": "nasdaq",
+            "oldPct": 6.1247,
+            "latestPct": 3.9832,
+            "endEffectPp": -0.4067,
+            "startEffectPp": -1.7348,
+            "largerStartEffect": true,
+            "oppositeWithFixedStart": false
+          },
+          {
+            "id": "sox",
+            "oldPct": 10.3114,
+            "latestPct": 6.9487,
+            "endEffectPp": 0.9264,
+            "startEffectPp": -4.289,
+            "largerStartEffect": true,
+            "oppositeWithFixedStart": false
+          }
+        ]
+      }
+    ],
+    "trader": {
+      "source": {
+        "url": "https://www.nasdaqtrader.com/dynamic/dailyfiles/daily2026.txt",
+        "retrievedAt": "2026-12-29T06:10:00.197Z"
+      },
+      "through": "2026-12-22",
+      "missingInSavedFile": [
+        "2026-12-23",
+        "2026-12-24",
+        "2026-12-28"
+      ],
+      "filledFromSibling": 0,
+      "fredCompositeMoveAcrossGapPct": 1.3928,
+      "status": "peer-gap-retry",
+      "actualTrackerBasis": null
+    }
+  },
+  "stock": [
+    {
+      "date": "2026-06-11",
+      "source": "TrendForce · 기업용 SSD 시장 보고",
+      "title": "기업용 SSD 주요 공급사 재고",
+      "period": "2026-Q1",
+      "window": "in-quarter",
+      "kind": "보고",
+      "asOf": null,
+      "text": "주요 공급사 재고가 역사적으로 낮은 수준으로 하락했다는 분기 보고 · 분기 말 수량과 단위 미공개",
+      "url": "https://www.trendforce.com/presscenter/news/20260611-13092.html"
+    },
+    {
+      "date": "2026-04-29",
+      "source": "TrendForce · NAND Flash Market Bulletin",
+      "title": "NAND 현물 재고 처분",
+      "period": "2026-Q2",
+      "window": "in-quarter",
+      "kind": "보고",
+      "asOf": null,
+      "text": "현물시장의 재고 처분과 가격 하락 보고 · 기업용 SSD 공급사 기말 재고 수량과 구분",
+      "url": "https://www.trendforce.com/research/download/RP260429UK"
+    }
+  ],
+  "quantity": null,
+  "forecastMargin": null,
+  "cdxIndexClose": null,
+  "checks": [
+    {
+      "key": "sp500@value_source",
+      "batch": "commonClose",
+      "cause": "12/24 전판이 보였고 보관 종가는 12/28까지 연장됨",
+      "verify": "12/28 S&P 500 지수 종가·12/24 전일 및 공급처",
+      "next": "tracker-row-and-display",
+      "accountRoutes": []
+    },
+    {
+      "key": "nasdaq100@value_source",
+      "batch": "commonClose",
+      "cause": "이전 판 표시. NDX와 Trader N100 공통 245일 중 두 자리 차이 10일",
+      "verify": "12/28 NDX 기준·자릿수. Trader N100과 구별",
+      "next": "tracker-row-and-display",
+      "accountRoutes": []
+    },
+    {
+      "key": "market_summary@value_source",
+      "batch": "commonClose",
+      "cause": "12/24 상승과 12/28 하락은 다른 거래일. 두 지수 공통 종가로 하락 재현",
+      "verify": "12/28 미국장·12/24 대비·대상 지수",
+      "next": "tracker-row-and-display",
+      "accountRoutes": []
+    },
+    {
+      "key": "dow@value_source",
+      "batch": "commonClose",
+      "cause": "이전 판 표시. 12/28 FRED와 AP 표시 일치",
+      "verify": "12/28 DJIA 종가·공급처·최근 두 관측일",
+      "next": "tracker-row-and-display",
+      "accountRoutes": [
+        "djia"
+      ]
+    },
+    {
+      "key": "nasdaq@value_source",
+      "batch": "commonClose",
+      "cause": "GIW와 FRED 공통 38일 중 두 자리 일치 38일. 12/28은 이 비교에서 제외",
+      "verify": "12/28 COMP 종가와 GIW·Trader 중 사용한 판본",
+      "next": "tracker-row-and-display",
+      "accountRoutes": [
+        "comp",
+        "trader",
+        "giwcomp"
+      ]
+    },
+    {
+      "key": "sox@value_source",
+      "batch": "commonClose",
+      "cause": "GIW와 FRED 공통 38일 중 두 자리 일치 38일. 12/28은 이 비교에서 제외",
+      "verify": "12/28 SOX 종가·공급처·최종판 시점",
+      "next": "tracker-row-and-display",
+      "accountRoutes": [
+        "sox",
+        "giwsox"
+      ]
+    },
+    {
+      "key": "glossary@value_source",
+      "batch": "context",
+      "cause": "당시 제목만 표시. 독립 정의 14개 확인",
+      "verify": "펼친 용어 14개 이름과 독립 작성 항목 대응",
+      "next": "tracker-row-and-display",
+      "accountRoutes": []
+    },
+    {
+      "key": "cdx_hy@value_source",
+      "batch": "definition",
+      "cause": "거래가격 환산 중앙값, LCH V1 청산가, V2 공지가 서로 다른 자료",
+      "verify": "12/24 RED·47 V1/V2·만기·산출처·마감 시간대·가격/bp·중간값 또는 호가",
+      "next": "tracker-row-and-display",
+      "accountRoutes": []
+    },
+    {
+      "key": "sp500_growth_margin@value_source",
+      "batch": "definition",
+      "cause": "12/18 FactSet 보관판은 매출 성장·순이익률만 포함",
+      "verify": "12/18 FactSet CY2027 이익 성장·매출 성장·순이익률 각각 확인",
+      "next": "tracker-row-and-display",
+      "accountRoutes": []
+    },
+    {
+      "key": "nasdaq100_growth_margin@value_source",
+      "batch": "definition",
+      "cause": "12/28 이익 성장 전망과 과거 전달판 차이. 매출·순이익률은 당시 트래커에도 없음",
+      "verify": "12/28 CY2027 이익 성장의 원출처·조정 범위와 전달판. 이익률 제공 여부 별도",
+      "next": "tracker-row-and-display",
+      "accountRoutes": []
+    },
+    {
+      "key": "inventory@value_source",
+      "batch": "definition",
+      "cause": "보유 기간과 산업 재고량은 단위·모집단이 다름",
+      "verify": "세 서술의 업체·제품·보유 주체·단위·분기 시점·근거 링크",
+      "next": "tracker-row-and-display",
+      "accountRoutes": []
+    },
+    {
+      "key": "us10y@value_source",
+      "batch": "quotedInstrument",
+      "cause": "직전 기록 일치. 12/28 공통일 자료는 보관됨",
+      "verify": "12/28 금리의 계열명·관측 시각·표시 정밀도",
+      "next": "tracker-row-and-display",
+      "accountRoutes": []
+    },
+    {
+      "key": "wti@value_source",
+      "batch": "quotedInstrument",
+      "cause": "직전 기록 일치. 원유 가격에는 월물과 정산 기준이 필요",
+      "verify": "12/28 계약월·연속선물 롤·정산 또는 체결",
+      "next": "tracker-row-and-display",
+      "accountRoutes": []
+    },
+    {
+      "key": "nasdaq100_futures@value_source",
+      "batch": "quotedInstrument",
+      "cause": "12/24 기존값은 Mar27 최종 체결, 정정 후보는 정산과 일치. 공유 2010일 중 변경 1일",
+      "verify": "12/24 및 28일 NQ 3월물 또는 연속선물·롤일·마지막 체결/정산 구분",
+      "next": "tracker-row-and-display",
+      "accountRoutes": [
+        "nq"
+      ]
+    },
+    {
+      "key": "usdkrw@value_source",
+      "batch": "quotedInstrument",
+      "cause": "12/24 H.10과 1단계 일치, Yahoo는 다름. 날짜 이동은 보정 근거가 아님",
+      "verify": "12/23·24·28일 제공처, 한국/미국 날짜, 호가·종가 구분",
+      "next": "tracker-row-and-display",
+      "accountRoutes": []
+    },
+    {
+      "key": "vix@value_source",
+      "batch": "releaseClock",
+      "cause": "Cboe는 12/28, 보관 VIXCLS는 12/24까지. 트래커 전값은 역산 근거",
+      "verify": "직접 12/24·28일 관측행 및 Cboe 또는 타 출처. 전일 역산 제외",
+      "next": "tracker-row-and-display",
+      "accountRoutes": [
+        "yvix"
+      ]
+    },
+    {
+      "key": "hy_spread@value_source",
+      "batch": "releaseClock",
+      "cause": "12/23 일치 후 12/24 자료 미반영. 보관 OAS 마지막 2026-12-24",
+      "verify": "12/24·28일 OAS 관측일·발표일·백분율 또는 bp",
+      "next": "tracker-row-and-display",
+      "accountRoutes": [
+        "hy"
+      ]
+    },
+    {
+      "key": "cnn_fear_greed@value_source",
+      "batch": "releaseClock",
+      "cause": "공통 751일 중 12/28 한 건 정정 후보. 12/29 잠정행 별도",
+      "verify": "12/28 CNN 소수점 원표·기록 시각·수정 전후 판본. 정수만으로 판정 불가",
+      "next": "tracker-row-and-display",
+      "accountRoutes": [
+        "sentiment"
+      ]
+    },
+    {
+      "key": "bank_reserves@value_source",
+      "batch": "weeklyBasis",
+      "cause": "H.4.1 수요일 잔액과 주간 일평균 열 차이",
+      "verify": "12/23 종료 주간 일평균·발표판 유지 여부",
+      "next": "same-edition-display-or-recheck-both",
+      "accountRoutes": []
+    },
+    {
+      "key": "tga@value_source",
+      "batch": "weeklyBasis",
+      "cause": "H.4.1 수요일 잔액과 주간 일평균 열 차이",
+      "verify": "12/23 종료 주간 일평균·발표판 유지 여부",
+      "next": "same-edition-display-or-recheck-both",
+      "accountRoutes": []
+    },
+    {
+      "key": "us10y@history_reference",
+      "batch": "quotedInstrument",
+      "cause": "12/21 ^TNX와 DGS10 차이 -1bp",
+      "verify": "12/21 과거 관측행의 ^TNX 또는 고정만기 10년물 여부와 반올림",
+      "next": "tracker-row-and-display",
+      "accountRoutes": []
+    },
+    {
+      "key": "wti@history_reference",
+      "batch": "quotedInstrument",
+      "cause": "12/23 기존값은 Feb27 정산과 일치하고 마지막 체결과 차이",
+      "verify": "12/23 과거 관측행의 2월물·최종 체결 또는 정산",
+      "next": "tracker-row-and-display",
+      "accountRoutes": []
+    },
+    {
+      "key": "market_summary@interpretation",
+      "batch": "commonClose",
+      "cause": "기존 종가 요약에 사건 설명 누락. 12/28 미국장 보도 별도 연결",
+      "verify": "12/28 사건별 보도와 지수 범위·해석 문맥",
+      "next": "tracker-row-and-display",
+      "accountRoutes": []
+    },
+    {
+      "key": "fed_briefing@interpretation",
+      "batch": "context",
+      "cause": "Board·SEP와 레포·유동성 종합 설명의 범위 차이. 검증된 관측별 분리",
+      "verify": "레포 범위·시험 거래 포함 여부·SOFR 기준일 및 유동성 해석",
+      "next": "tracker-row-and-display",
+      "accountRoutes": []
+    },
+    {
+      "key": "glossary@interpretation",
+      "batch": "context",
+      "cause": "당시 풀이 누락. 독립 설명 14개와 트래커 문구는 별개",
+      "verify": "용어별 뜻·비교 예시와 자체 설명의 정확성",
+      "next": "tracker-row-and-display",
+      "accountRoutes": []
+    },
+    {
+      "key": "inventory@interpretation",
+      "batch": "definition",
+      "cause": "주수·일수는 보유 기간. 공급사별 추정과 PC 구매사 보고를 연결할 수 없음",
+      "verify": "재고 분기 비교의 기준과 증감 방향. 납기·재고 주수·수량 구분",
+      "next": "tracker-row-and-display",
+      "accountRoutes": []
+    }
+  ]
+}

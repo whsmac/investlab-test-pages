@@ -9,6 +9,7 @@ import {mkdtemp,writeFile,readFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
+import {btcTrailingUnconfirmedDates} from '../src/market/phase15-btc-farside-audit.mjs';
 import {sharedResponseLoader} from './phase15-shared-response.mjs';
 import {batchId,dailyPlan} from './phase15-account-proof.mjs';
 import {accountFeeds} from '../src/market/phase15-account-receipts.mjs';
@@ -203,6 +204,40 @@ export function indexWindows(feed,end,known,sessions){
  if(tail>last)ranges.set(last,tail);
  return {last,expected,windows:new Map([...ranges].map(([a,b])=>[b,a]))};
 }
+// Nasdaq publishes a whole calendar year (Trader) or a fixed-anchor
+// workbook (GIW). Only request a file when it can fill an uncovered date.
+// Phase-one sessions and sibling feeds provide dates, never replacement values.
+const wholeIndex=k=>['trader','giwcomp','giwsox'].includes(k);
+export function indexFiles(feed,end,known,calendar){
+ ensure(wholeIndex(feed)&&isoDay(end));
+ const base=DAILY[feed].through,stored=new Set(),expected=new Set();
+ const dates=[...calendar].filter(d=>d<=end).sort();
+ for(const day of dates)if(day>base)expected.add(day);
+ for(const key of known){
+  const m=/^p15obs_(comp|sox|giwcomp|giwsox|trader)_(\d{4})(\d{2})(\d{2})_/.exec(key);
+  if(!m||DAILY[m[1]].id!==DAILY[feed].id)continue;
+  const day=m.slice(2).join('-');
+  if(!isoDay(day)||day<=base||day>end||[0,6].includes(new Date(day).getUTCDay()))continue;
+  expected.add(day);
+  if(m[1]===feed)stored.add(day);
+ }
+ const gaps=[...expected].filter(d=>!stored.has(d)).sort();
+ const requests=[],covered=[];
+ const year=Number(end.slice(0,4));
+ for(let y=feed==='trader'?2026:year;y<=year;y++){
+  const to=y===year?end:y+'-12-31';
+  const from=feed==='trader'&&y>2026?(y-1)+'-12-31':base;
+  let tail=to;
+  while([0,6].includes(new Date(tail).getUTCDay()))tail=new Date(Date.parse(tail)-86400000).toISOString().slice(0,10);
+  const range=dates.filter(d=>d>from&&d<=tail);
+  // A truncated benchmark or an unconfirmed final weekday cannot close a year.
+  const spans=tail<=base||range.at(-1)===tail&&range.every((d,i)=>
+   Date.parse(d)-Date.parse(i?range[i-1]:from)<=4*86400000);
+  if(spans&&!gaps.some(d=>d>from&&d<=tail))covered.push(to);
+  else requests.push(to);
+ }
+ return {requests,covered,expected};
+}
 export async function collect({now=new Date(),load=download,loadStatus=load===download?downloadPublic:null,feeds=Object.keys(DAILY),reuse=[],seen=[],benchmarks=null}={}){
  const known=checkpointKeys(seen);
  const end=closeDay(now),result=[],audit=[],entries=new Map();
@@ -218,12 +253,13 @@ export async function collect({now=new Date(),load=download,loadStatus=load===do
    (m[1]==='yvix'?yahooDates:cboeDates).add(date);
  }
  let sessions=new Set(),sessionCheck='not-supplied';
- let indexSessions;
- if(benchmarks&&feeds.some(k=>(k==='yvix'||fredIndex(k))&&!reuse.includes(k))){
+ let indexSessions,calendar;
+ if(benchmarks&&feeds.some(k=>(k==='yvix'||fredIndex(k)||wholeIndex(k))&&!reuse.includes(k))){
   try{
    const pair=validateMarketBenchmarkReport(benchmarks,{today:now});
    sessions=commonSessions(pair.get('SPX'),pair.get('NDX'),yahooEnd);
    indexSessions=commonSessions(pair.get('SPX'),pair.get('NDX'),end,DAILY.comp.through);
+   calendar=commonSessions(pair.get('SPX'),pair.get('NDX'),end,'2026-12-21');
    sessionCheck='phase1-dates';
   }catch{sessionCheck='invalid-or-stale';}
  }
@@ -266,7 +302,14 @@ export async function collect({now=new Date(),load=download,loadStatus=load===do
  const jobs=[...new Set(feeds.filter(k=>!reuse.includes(k)))];
  if(jobs.includes('vix'))jobs.push('vixfred');
  // Year-specific exchange files must include missed trading days across New Year.
+ const wholePlans=new Map();
  const requests=jobs.flatMap(k=>{
+  if(wholeIndex(k)&&calendar?.size){
+   const plan=indexFiles(k,end,known,calendar);
+   wholePlans.set(k,plan);
+   for(const through of plan.covered)audit.push({feed:k,through,status:'covered-or-preclose',sessionCheck});
+   return plan.requests.map(through=>[k,through]);
+  }
   const ranges=k==='yvix'?windows:plans.get(k)?.windows;
   if(ranges)return [...ranges.keys()].map(d=>[k,d]);
   if(k!=='trader')return [[k,end]];
@@ -316,8 +359,10 @@ export async function collect({now=new Date(),load=download,loadStatus=load===do
   }
   const plan=plans.get(feed);
   if(plan)Object.assign(report,{start,end:meta.end,sessionCheck,backfill:meta.end<plan.last});
+  const whole=wholePlans.get(feed);
+  if(whole)Object.assign(report,{end:meta.end,sessionCheck});
   const expected=feed==='yvix'?new Set([...peerDates.get(id),...cboeDates,...sessions]):
-   plan?new Set([...peerDates.get(id),...plan.expected]):peerDates.get(id);
+   whole||plan?new Set([...peerDates.get(id),...(whole||plan).expected]):peerDates.get(id);
   const missing=[...expected].filter(d=>d>start&&d<=meta.end&&!here.has(d)&&
    (feed!=='trader'||d.slice(0,4)===meta.end.slice(0,4))).sort();
   if(missing.length)Object.assign(report,{peerGap:missing.length,firstMissing:missing[0],lastMissing:missing.at(-1),status:'peer-gap-retry'});
@@ -350,7 +395,13 @@ export async function collect({now=new Date(),load=download,loadStatus=load===do
   }
   if(pending&&feed==='sentiment')report.status='preclose-retry';
   if(latest<through){report.status='stale-retry';continue;}
+  // CoinBoss may publish placeholder zeroes before ETF reports arrive. Keep
+  // all earlier observations, but never turn an unsettled tail into a receipt.
+  const held=feed==='btc'?btcTrailingUnconfirmedDates(rows):[];
+  if(held.length)Object.assign(report,{pendingDates:held,status:'unconfirmed-zero-retry',
+   confirmedThrough:rows[rows.length-held.length-1]?.date??null});
   for(const row of rows){
+   if(held.length&&row.date>=held[0])continue;
    if(row.date<through||holdFrom&&row.date>=holdFrom)continue;
    let state='observation';
    if(row.date===through){
@@ -679,7 +730,7 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  loadGuarded=guardedLoader(sourceGate,shared.load);
  // Reuse a local phase-one publication if available. Never fetch the file here.
  let benchmarks=null;
- if(['yvix','comp','sox','djia'].some(k=>!reuse.includes(k))){
+ if(['yvix','comp','sox','djia','trader','giwcomp','giwsox'].some(k=>!reuse.includes(k))){
   const path=process.env.PHASE15_BENCHMARKS||new URL('../data/market-index-benchmarks.json',import.meta.url);
   try{benchmarks=JSON.parse(await readFile(path,'utf8'));}
   catch(error){if(error.code!=='ENOENT'||process.env.PHASE15_BENCHMARKS)benchmarks={};}
