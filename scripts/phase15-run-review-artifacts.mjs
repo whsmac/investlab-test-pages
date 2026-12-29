@@ -1,7 +1,8 @@
 import {addRepositoryPublicHistory} from './phase15-research-baseline.mjs';
 // Local-only handoff files for the already-created collector run folder.
 // No new provider requests, write receipts, account updates, or ledger append.
-import {writeFile,lstat} from 'node:fs/promises';
+import {lstat} from 'node:fs/promises';
+import {writePrivateArtifactOnce} from './phase15-private-pending.mjs';
 import {readCollectorJson} from './phase15-local-input.mjs';
 import {parsePublicResearchNotes} from '../src/market/phase15-public-research-notes.mjs';
 import {parsePublicResearchHistory,mergePublicResearchHistory} from '../src/market/phase15-public-research-history.mjs';
@@ -86,7 +87,7 @@ export async function writeRunReviewArtifacts(dir,{audit,completedAt,publicHisto
    let content=JSON.stringify(payload,null,compact?undefined:2)+'\n';
    if(Buffer.byteLength(content)>2*1024*1024)content=JSON.stringify(payload)+'\n';
    if(Buffer.byteLength(content)>2*1024*1024){failures.push({name,reason:'size-limit'});return;}
-   await writeFile(join(dir,name),content,{mode:0o600,flag:'wx'});
+   await writePrivateArtifactOnce(dir,name,content);
    files.push({name,bytes:Buffer.byteLength(content),sha256:createHash('sha256').update(content).digest('hex')});
   }catch(e){failures.push({name,reason:e.code==='EEXIST'?'already-exists':'write-failed'});}
  }

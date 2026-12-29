@@ -1,3 +1,4 @@
+import {recoverIntakeAuditHistory,intakeAuditRecoverySummary} from './phase15-intake-audit-recovery.mjs';
 import {preservePendingArchive} from './phase15-pending-archive.mjs';
 import {writeReviewCheckpointHandoff,clearReviewCheckpointHandoff,planReviewCheckpointHandoffs,reviewHandoffSummary,reviewTransitionAllowed} from './phase15-review-checkpoint-handoff.mjs';
 import {openTerminalRetry,inspectTerminalRetry} from './phase15-terminal-retry.mjs';
@@ -76,11 +77,12 @@ async function selectIntakeHistory(dir,fallbackDir,now){
  const p=await readIntakeCheckpoint(dir,now);
  return p.status==='checkpoint-empty'&&fallbackDir?readIntakeFallback(fallbackDir,now):p;
 }
-export async function inspectIntakeHistoryCheckpoint(requested,{fallbackDir,now=new Date(),checkout=fileURLToPath(new URL('../',import.meta.url))}={}){
+export async function inspectIntakeHistoryCheckpoint(requested,{fallbackDir,recoveryDirs,now=new Date(),checkout=fileURLToPath(new URL('../',import.meta.url))}={}){
  try{
   const d=requested?await privateDirectory(requested,checkout):null;
   const x=await selectIntakeHistory(d,fallbackDir,now);
-  return {status:x.status,runs:x.history?.runs.length??0,latestCompletedAt:x.history?.runs.at(-1)?.completedAt??null,stored:false};
+  const r=await recoverIntakeAuditHistory(x,recoveryDirs??(fallbackDir?[fallbackDir]:[]),{now});
+  return {status:x.status,runs:r.history?.runs.length??0,latestCompletedAt:r.history?.runs.at(-1)?.completedAt??null,...(r.status!=='not-configured'?{recovery:intakeAuditRecoverySummary(r)}:{}),stored:false};
  }catch{return {status:'checkpoint-invalid',runs:0,latestCompletedAt:null,stored:false};}
 }
 function currentIntakeRecord(audit,prior,knownAt){
@@ -155,12 +157,13 @@ export async function beginReviewStateStore(requested,{fallbackDir,now=new Date(
  const fallback=feed=>knownAt===null?Promise.resolve(null):priorReviewFile(fallbackDir,feed,{knownAt});
  if(requested===undefined||requested===''){
   const initial=await selectIntakeHistory(null,fallbackDir,now);
+  const auditRecovery=await recoverIntakeAuditHistory(initial,fallbackDir?[fallbackDir]:[],{now});
   const recordIntakeAudit=async(audit,{knownAt=audit?.completedAt}={})=>{
-   if(initial.status==='checkpoint-invalid')return {status:'prior-invalid-retained',history:null,comparison:null,stored:false};
-   const x=currentIntakeRecord(audit,initial.history,knownAt);
+   if(initial.status==='checkpoint-invalid'||auditRecovery.status==='intake-audit-recovery-review-required')return {status:'prior-invalid-retained',history:null,comparison:null,stored:false};
+   const x=currentIntakeRecord(audit,auditRecovery.history,knownAt);
    return {...x,status:x.history?'run-directory-only':'history-append-failed',stored:false};
   };
-  return {openTerminalRetry:options=>openTerminalRetry(null,{now,...options}),openLaneRetry:options=>openLaneRetry(null,{now,...options}),previousRecoveryDirs:fallbackDir?[fallbackDir]:[],journalStatus:'not-configured',pendingRunCount:0,previousRunDir:fallbackDir,previousRunStatus:fallbackDir?'explicit-previous-run':'not-configured',makeRunDir:initialize=>makeInitializedRun(tmpdir(),initialize),publishRun:async()=>({status:'run-directory-only',stored:false}),previousDir:fallbackDir,prior:fallback,status:'run-directory-only',save:async()=>({status:'run-directory-only'}),publicHistory:{status:'not-configured',history:null},savePublicHistory:async()=>({status:'run-directory-only',stored:false}),recordIntakeAudit,readRetry:options=>selectRetryResponses(null,fallbackDir,{now,...options}),saveRetry:async()=>({status:'run-directory-only',count:0}),release:async()=>{}};
+  return {intakeAuditRecovery:intakeAuditRecoverySummary(auditRecovery),openTerminalRetry:options=>openTerminalRetry(null,{now,...options}),openLaneRetry:options=>openLaneRetry(null,{now,...options}),previousRecoveryDirs:fallbackDir?[fallbackDir]:[],journalStatus:'not-configured',pendingRunCount:0,previousRunDir:fallbackDir,previousRunStatus:fallbackDir?'explicit-previous-run':'not-configured',makeRunDir:initialize=>makeInitializedRun(tmpdir(),initialize),publishRun:async()=>({status:'run-directory-only',stored:false}),previousDir:fallbackDir,prior:fallback,status:'run-directory-only',save:async()=>({status:'run-directory-only'}),publicHistory:{status:'not-configured',history:null},savePublicHistory:async()=>({status:'run-directory-only',stored:false}),recordIntakeAudit,readRetry:options=>selectRetryResponses(null,fallbackDir,{now,...options}),saveRetry:async()=>({status:'run-directory-only',count:0}),release:async()=>{}};
  }
  const dir=await privateDirectory(requested,checkout);
  const lock=join(dir,lockName);let handle;
@@ -185,6 +188,7 @@ export async function beginReviewStateStore(requested,{fallbackDir,now=new Date(
   async function publishRun(p,options){
    if(!held||!createdRuns.has(p))return {status:'checkpoint-not-held-or-run-unknown',stored:false};
    if(handoffBlocks(reviewHandoff.status))return {status:'review-handoff-pointer-retained',journalStatus:'journal-pending',pendingRunCount:pending.length,stored:false};
+   if(auditRecovery.status==='intake-audit-recovery-review-required'||auditRecovery.status==='prior-invalid-retained'||auditRecovery.recovered&&!intakePersisted)return {status:'intake-audit-history-pointer-retained',journalStatus:'journal-pending',pendingRunCount:pending.length,stored:false};
    const pendingArchive=await preservePendingArchive(previousRecoveryDirs,p);
    if(pendingArchive.status==='pending-archive-review-required')return {status:'pending-archive-pointer-retained',pendingArchive,journalStatus:'journal-pending',pendingRunCount:pending.length,stored:false};
    const result={...await publishPrivateRunPointer(dir,p,{...options,previous:selection}),pendingArchive};
@@ -211,10 +215,11 @@ export async function beginReviewStateStore(requested,{fallbackDir,now=new Date(
   const publicHistory=await readPublicCheckpoint(dir,now);
   let publicLast=publicHistory.history;
   const intakeInitial=await selectIntakeHistory(dir,fallbackDir,now);
-  let intakeLast=intakeInitial.history,intakePersisted=intakeInitial.status==='checkpoint-loaded';
+  const auditRecovery=await recoverIntakeAuditHistory(intakeInitial,previousRecoveryDirs,{now});
+  let intakeLast=auditRecovery.history,intakePersisted=intakeInitial.status==='checkpoint-loaded'&&!auditRecovery.recovered;
   async function recordIntakeAudit(audit,{knownAt=audit?.completedAt,persist=true}={}){
    if(!held)return {status:'checkpoint-not-held',history:null,comparison:null,stored:false};
-   if(intakeInitial.status==='checkpoint-invalid')return {status:'prior-invalid-retained',history:null,comparison:null,stored:false};
+   if(intakeInitial.status==='checkpoint-invalid'||auditRecovery.status==='intake-audit-recovery-review-required')return {status:'prior-invalid-retained',history:null,comparison:null,stored:false};
    const x=currentIntakeRecord(audit,intakeLast,knownAt);
    if(!x.history)return {...x,status:'history-append-failed',stored:false};
    if(!persist)return {...x,status:'checkpoint-history-prepared',stored:false};
@@ -281,6 +286,6 @@ export async function beginReviewStateStore(requested,{fallbackDir,now=new Date(
    const r=await openLaneRetry(dir,{now,...options});
    return {...r,save:(...args)=>held?r.save(...args):Promise.resolve({status:'checkpoint-not-held',count:0})};
   }
-  return {reviewHandoff,openTerminalRetry:openLockedTerminalRetry,openLaneRetry:openLockedLaneRetry,previousRecoveryDirs,journalStatus:journal.status,pendingRunCount:journal.names.length,previousRunDir:fallbackDir,previousRunStatus:selection.status,makeRunDir,publishRun,previousDir:previous?dir:fallbackDir,prior:feed=>previous&&Object.hasOwn(previous.items,feed)?Promise.resolve(previous.items[feed]):fallback(feed),status:previous?'checkpoint-reused':'checkpoint-initial',save,publicHistory,savePublicHistory,recordIntakeAudit,readRetry:options=>held?selectRetryResponses(dir,fallbackDir,{now,...options}):Promise.resolve({status:'checkpoint-not-held',count:0}),saveRetry,release};
+  return {reviewHandoff,intakeAuditRecovery:intakeAuditRecoverySummary(auditRecovery),openTerminalRetry:openLockedTerminalRetry,openLaneRetry:openLockedLaneRetry,previousRecoveryDirs,journalStatus:journal.status,pendingRunCount:journal.names.length,previousRunDir:fallbackDir,previousRunStatus:selection.status,makeRunDir,publishRun,previousDir:previous?dir:fallbackDir,prior:feed=>previous&&Object.hasOwn(previous.items,feed)?Promise.resolve(previous.items[feed]):fallback(feed),status:previous?'checkpoint-reused':'checkpoint-initial',save,publicHistory,savePublicHistory,recordIntakeAudit,readRetry:options=>held?selectRetryResponses(dir,fallbackDir,{now,...options}):Promise.resolve({status:'checkpoint-not-held',count:0}),saveRetry,release};
  }catch(e){await release();throw e;}
 }
