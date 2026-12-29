@@ -108,6 +108,8 @@ export function decodeRelease(d,owner){
 }
 class ReleasePageFormatError extends Error{constructor(){super('계정 추가 기록 페이지 확인 실패');}}
 const pageCheck=x=>{if(!x)throw new ReleasePageFormatError();};
+const releasePrefixes=new WeakMap();
+export const restoredReleasePrefix=row=>releasePrefixes.get(row);
 export const RELEASE_PREFIXES=Object.freeze(['p15release','p15obs','p15week','p15fsr','p15gpu','p15pair','p15inventory']);
 export async function readReleases(client,current,{onInvalid=()=>{},now=Date.now(),expectedOwner,onUnavailable,only}={}){
  const user=async()=>{check(current());const r=await readIdentity(client,current);check(current()&&!r.error&&r.data?.user?.id&&!r.data.user.is_anonymous);return r.data.user.id};
@@ -208,10 +210,14 @@ export async function readReleases(client,current,{onInvalid=()=>{},now=Date.now
    [rows.length,weeks.length,pairs.length]=rollback;bad=0;
    onUnavailable(prefix,{manualOnly:true,httpStatus:null,reason:'page-format'});
   }
-  for(let i=0;i<bad;i++)reject();
+  for(const r of rows.slice(rollback[0]))releasePrefixes.set(r,prefix);
+  for(let i=0;i<bad;i++)reject(prefix);
  }
  check(await user()===owner&&current());
- const result=reconcileReleases([...rows,...weeklySummaries(weeks),...pairedSeries(pairs)]);
+ const weekRows=weeklySummaries(weeks),pairRows=pairedSeries(pairs);
+ for(const r of weekRows)releasePrefixes.set(r,'p15week');
+ for(const r of pairRows)releasePrefixes.set(r,'p15pair');
+ const result=reconcileReleases([...rows,...weekRows,...pairRows]);
  for(const r of result)if(r.feed&&r.format==='P15_DAILY_2')restoredDaily.add(Object.freeze(r));
  return result;
 }
@@ -228,7 +234,7 @@ export function reconcileReleases(rows){
  }
  for(const g of groups.values()){
   const conflict=new Set(g.map(r=>r.value)).size>1;
-  if(conflict){for(const r of g)out.push({...r,state:'revision'});continue;}
+  if(conflict){for(const r of g){const copy={...r,state:'revision'},prefix=releasePrefixes.get(r);if(prefix)releasePrefixes.set(copy,prefix);out.push(copy);}continue;}
   out.push(g.find(r=>r.state==='matched')||g[0]);
  }
  // Apply the same pending-tail rule to earlier account writes. A conflict

@@ -1,5 +1,5 @@
 import {readIdentity,IdentityTransportError} from './phase15-account-read.mjs';
-import {readAccountHistory,readReleases,HistoryTransportError,HistoryFormatError,HistoryAccessError,RELEASE_PREFIXES} from './phase15-account-history.mjs';
+import {readAccountHistory,readReleases,HistoryTransportError,HistoryFormatError,HistoryAccessError,RELEASE_PREFIXES,restoredReleasePrefix} from './phase15-account-history.mjs';
 
 // Coalesce pageshow and visibilitychange. Hiding the tab invalidates all pending results.
 // Explicit clear persists until a session change. A manual file selection lasts one visit.
@@ -75,7 +75,9 @@ export async function readAccountBundle(client,current,{history=readAccountHisto
  const token=previous?.token||{};
  const skip=new Set(previous?.automatic?previous.manualMissing??[]:[]);
  const attempted=previous?.missing.filter(k=>!skip.has(k)),only=attempted?.filter(k=>k!=='history');
- const priorRejected=previous?.rejected||0;let rejected=priorRejected;
+ const priorRejected=previous?.rejected||0;
+ const priorByPrefix=new Map(previous?.invalidByPrefix??[]),newInvalid=new Map();
+ const legacyPrior=priorRejected-[...priorByPrefix.values()].reduce((a,b)=>a+b,0);let legacyNew=0;
  const unavailable=previous?.missing.filter(k=>skip.has(k))??[];
  const manualMissing=new Set(unavailable);
  const pageFormatMissing=new Set((previous?.pageFormatMissing??[]).filter(k=>skip.has(k)));
@@ -87,12 +89,12 @@ export async function readAccountBundle(client,current,{history=readAccountHisto
    historyIssue=error instanceof HistoryFormatError?'archive-format':error instanceof HistoryAccessError?'archive-access':'archive-transport';
    return null;
   }),
-  only?.length===0?{ok:true,rows:[]}:extra(client,current,{expectedOwner:owner,only,onInvalid:()=>rejected++,onUnavailable:(prefix,detail)=>{unavailable.push(prefix);if(detail?.manualOnly)manualMissing.add(prefix);if(detail?.reason==='page-format')pageFormatMissing.add(prefix);}})
+  only?.length===0?{ok:true,rows:[]}:extra(client,current,{expectedOwner:owner,only,onInvalid:prefix=>{if(RELEASE_PREFIXES.includes(prefix))newInvalid.set(prefix,(newInvalid.get(prefix)??0)+1);else legacyNew++;},onUnavailable:(prefix,detail)=>{unavailable.push(prefix);if(detail?.manualOnly)manualMissing.add(prefix);if(detail?.reason==='page-format')pageFormatMissing.add(prefix);}})
    .then(rows=>({ok:true,rows}),error=>{
     if(!current()||error instanceof IdentityTransportError)throw error;
     // All rows from this failed call are discarded. A non-transport failure is
     // not automatically retried, but a user retry can skip already verified files.
-    rejected=priorRejected;
+    newInvalid.clear();legacyNew=0;
     // A whole-call schema/transport failure still discards that attempted
     // subset; keep other verified prefixes and any explicitly skipped routes.
     unavailable.splice(0,unavailable.length,...skip,...(only??RELEASE_PREFIXES));
@@ -105,11 +107,19 @@ export async function readAccountBundle(client,current,{history=readAccountHisto
  // retain the scoped retry ticket; do not discard previously verified rows
  // or the immutable archive's partial slices. No data is promoted as complete.
  if(files===null)unavailable.unshift('history');
- const rows=previous?[...previous.rows,...updates.rows].sort((a,b)=>(b.published||b.asOf||'').localeCompare(a.published||a.asOf||'')):updates.rows;
+ const completedPrefixes=new Set(updates.ok?(only??RELEASE_PREFIXES).filter(k=>!unavailable.includes(k)):[]);
+ // Replace the prior partial slice only after the attempted prefix was read
+ // in full. A transport/page failure retains its earlier validated rows.
+ const retained=previous?previous.rows.filter(r=>!completedPrefixes.has(restoredReleasePrefix(r))):[];
+ const rows=[...retained,...updates.rows].sort((a,b)=>(b.published||b.asOf||'').localeCompare(a.published||a.asOf||''));
+ const invalidByPrefix=new Map([...priorByPrefix].filter(([k])=>!completedPrefixes.has(k)));
+ for(const [k,n] of newInvalid)invalidByPrefix.set(k,n);
+ for(const k of invalidByPrefix.keys()){if(!unavailable.includes(k))unavailable.push(k);manualMissing.add(k);}
+ const rejected=legacyPrior+legacyNew+[...invalidByPrefix.values()].reduce((a,b)=>a+b,0);
  // undefined means the file reader already succeeded. Do not reopen all 41 files.
  const manual=unavailable.filter(k=>manualMissing.has(k)),pageFormat=unavailable.filter(k=>pageFormatMissing.has(k));
  const result={files:files===null?[]:files,ok:updates.ok,rows,rejected,...(unavailable.length?{unavailable}:{}),...(manual.length?{manualUnavailable:manual}:{}),...(historyIssue?{historyIssue}:{}),...(pageFormat.length?{pageFormatUnavailable:pageFormat}:{})};
- if(unavailable.length)retryInfo.set(result,{owner,token,missing:[...unavailable],rows:rows.slice(),rejected,historyIssue,pageFormatMissing:pageFormat,manualMissing:manual,manualOnly:manual.length===unavailable.length});
+ if(unavailable.length)retryInfo.set(result,{owner,token,missing:[...unavailable],rows:rows.slice(),rejected,invalidByPrefix:[...invalidByPrefix],historyIssue,pageFormatMissing:pageFormat,manualMissing:manual,manualOnly:manual.length===unavailable.length});
  return result;
 }
 
