@@ -19,6 +19,10 @@ export function reviewLines(feed,data){
   ...[...new Set([...data.uncovered,...data.mismatch])].map(id=>id+' 원천 누락 또는 불일치')];
  if(feed==='finra')return [finra.unit+' · 발표일 미확인'+(data.gap?' · 중간 월 누락':''),
   ...(data.conflictOverflow?['판본 한도 초과 · 이전 파일 별도 대조']:[]),
+  ...(data.olderConflictOverflow?['이전 기준월 판본 한도 초과 · 별도 대조 필요']:[]),
+  ...(data.olderReports??[]).flatMap(report=>['이전 기준월 재공표 후보 · '+report.retrievedAt+' 조회 · 최신 월 보관판 유지',
+   ...report.additions.map(([month,n])=>month+' 보고 후보 '+n),
+   ...report.revisions.map(r=>r.month+' 정정 후보 '+r.previous+' → '+r.reported)]),
   ...[...data.previousReports,data].flatMap(report=>[report.retrievedAt+' 조회',
    ...report.additions.map(([month,n])=>month+' 보고 '+n),
    ...report.revisions.map(r=>r.month+' 정정 후보 '+r.previous+' → '+r.reported)])];

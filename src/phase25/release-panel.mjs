@@ -4,11 +4,15 @@ import {receiptCalendar} from './receipt-calendar.mjs';
 import {extendedCalendar,upcoming} from './release-calendar.mjs';
 
 const names=new Map(trackerDefinitions.map(d=>[d.id,d.label]));
-export function releasePanel(parent,sessions,factor,title='',policy,other,omitted){
+export function releasePanel(parent,sessions,factor,title='',policy,other,omitted,buffer){
  const grouped=Array.isArray(other)&&other.length>0;
  if(!Array.isArray(sessions)||!sessions.length&&!grouped)return;
  const box=fold(parent,title+(grouped?'양대 지수와 금리 · 발표 대응 '+sessions.length+'일 · 기타 '+other.length+'일':'경제지표 발표와 지수 등락 · '+sessions.length+'거래일'));
  el(box,'small','Yahoo Finance 보고 종가 기준 · 발표와 같은 날의 다른 요인도 포함합니다. 장 마감 후 발표는 다음 거래일에 표시합니다.');
+ if(Array.isArray(buffer)){
+  el(box,'small','제안 v43 · 최근 25거래일 중 발표 대응일은 유지하고, 다음 거래일이 다른 발표 대응일이 아니면 비교군에서 제외합니다. 제외 '+buffer.length+'일');
+  if(buffer.length)el(box,'small',buffer.map(d=>d.previous+' → '+d.date).join(' · '));
+ }
  if(policy){
   const line=el(box,'p',policy.source+' · '+policy.announced+' 발표 · '+policy.effective+' 효력 · '+policy.through+'까지 대조 · 보고');
   el(line,'a',' 연준 변경 이력 →').href='https://www.federalreserve.gov/monetarypolicy/openmarket.htm';

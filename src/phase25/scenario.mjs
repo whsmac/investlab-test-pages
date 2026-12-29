@@ -56,3 +56,26 @@ export function marginSignal(r,reviewed,now){
   description:'FINRA 월말 고객 차변잔고 전월 대비 '+change.toFixed(2)+'% · 전년 동월 대비 '+((last/annual-1)*100).toFixed(2)+
    '%는 참고 · 공식 게시일 미확인 · 조회 '+r.checkedOn};
 }
+
+// B235 was present on this branch by this time. The official publication
+// time is unknown. Only the existing reviewed 13-month table is eligible.
+export const marginHistoryAt='2026-12-29T14:40:57.000Z';
+export function marginContinuity(reference,edition,signal,now){
+ if(!signal||!(Date.parse(marginHistoryAt)<=now.getTime())||
+    !['id','url','source','checkedOn','unit','kind','definition','publishedOn'].every(k=>reference[k]===edition[k])||
+    reference.batch!=='B235'||!Array.isArray(reference.rows)||reference.rows.length!==13)return null;
+ const rows=reference.rows;
+ if(rows.some((r,i)=>!Array.isArray(r)||r.length!==2||!Number.isSafeInteger(r[1])||r[1]<=0||
+    r[0]!==new Date(Date.UTC(2026,10-i,1)).toISOString().slice(0,7))||
+    ![0,1,12].every((i,k)=>rows[i][1]===edition.rows[k][1]))return null;
+ // Exclude the latest change from its own supporting sample.
+ let aligned=0,total=0;
+ for(let i=1;i<12;i++){
+  const change=rows[i][1]-rows[i+1][1];
+  total+=Math.abs(change);
+  if(change*signal.sign>0)aligned+=Math.abs(change);
+ }
+ const strength=total?aligned/total:0;
+ return {...signal,strength,sign:strength?signal.sign:0,
+  description:signal.description+' · '+rows[12][0]+' ~ '+rows[1][0]+' 이전 11개 월간 절대변동 합 중 최근과 같은 방향의 비중 '+(strength*100).toFixed(2)+'% 반영'};
+}

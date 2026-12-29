@@ -1,3 +1,4 @@
+import {earningsPairs} from './tracker-readiness.mjs';
 import {inflationPairs} from './observation-review.mjs';
 import {trackerDefinitions} from './tracker-model.mjs';
 import {releaseDelay} from './release-delay.mjs';
@@ -46,7 +47,7 @@ export async function render(root,market){
   plot(area,{'실제':[last.close],'모델 추정':[last.close,...path.map(p=>p.close)]},[last.date,...path.map(p=>'+'+p.session+'일')]);
   el(area,'small',last.date+' · Yahoo Finance 보고 · '+proposal.horizon+'거래일 전망 '+fmt(path.at(-1).close)+' 추정');
   }
-  if(coverage?.publicationDay)el(area,'small','제안 v32 · '+coverage.publicationDay+' 게시 · '+(coverage.adjustment?'당일 검토 신호 포함':'새 종가에 대응하는 이력만 사용 · 이전 검토 신호 제외'));
+  if(coverage?.publicationDay)el(area,'small',(market.model==='marginHistory'?'제안 v47 · ':market.model==='bufferedRelease'?'제안 v43 · ':'제안 v32 · ')+coverage.publicationDay+' 게시 · '+(coverage.adjustment?'당일 검토 신호 포함':'새 종가에 대응하는 이력만 사용 · 이전 검토 신호 제외'));
   if(market.model==='rollingRelease'&&path.length){
    const timing=releaseDelay(rows,items,coverage,path);
    if(timing){
@@ -79,7 +80,7 @@ export async function render(root,market){
     el(note,'p','2026-11-24 기준 IG 64bp · HY 378bp 추정. 1.5 B292가 확인한 iRates 기반 도표 판독값으로 날짜 ±1일, 수치 ±0.10bp 오차가 있습니다. 같은 계열의 구판이므로 현재 호가나 추가 모델 입력으로 쓰지 않습니다.');
     el(note,'a','National Bank Investments · 2026년 12월 차트 29 →').href='https://resources.nbinvestments.ca/cio-office/asset-allocation-strategy-december-2026';
    }
-   if(coverage.events)releasePanel(inputs,coverage.events.sessions,coverage.events.factors.at(-1),'',coverage.events.policy,coverage.events.other,coverage.events.omitted);
+   if(coverage.events)releasePanel(inputs,coverage.events.sessions,coverage.events.factors.at(-1),'',coverage.events.policy,coverage.events.other,coverage.events.omitted,coverage.events.buffer);
    if(coverage.rolling)el(inputs,'p','제안 · 과거 구간의 거리와 전체 거리 중앙값을 비교해 가까운 사례에 더 큰 비중을 둡니다. '+(coverage.rolling==='history'?'이번 게시일은 이력만 사용하며 이전 검토판의 신호는 제외했습니다.':'이력과 동일 검토판의 현재 신호를 함께 사용했습니다.'));
    if(coverage.balanced)el(inputs,'p','제안 · 과거 비교 '+coverage.groups+'개 축 동일 비중 · 환율은 연준 H.10만 사용');
    if(coverage.agreement)el(inputs,'p','제안 · 상승·하락 사례의 가중 비중 차이로 일별 전망 폭을 조정합니다. 1차 계산에서 마지막 날 중앙값 변동폭의 '+fmt(coverage.agreement.at(-1)*100)+'%를 반영했습니다.');
@@ -214,7 +215,7 @@ function archivePanel(root,market){
     }
     macroPanel(study,risk,session,current);
     heldPanel(study,session,risk.results,[],undefined,risk);
-   }else el(output,'p','신용·자금 흐름 비교 보류 · 같은 검토판의 모델(v5~v22·v24~v27·v29·v31~v32)과 두 원본이 필요합니다.');
+   }else el(output,'p','신용·자금 흐름 비교 보류 · 같은 검토판의 모델(v5~v22·v24~v27·v29·v31~v32·v43·v47)과 두 원본이 필요합니다.');
    if(heldReview.length){
     if(timeline)timelinePanel(output,timeline);
     const held=fold(output,(session.length?'양쪽 보류 ':'공개 모델 수치 미사용 ')+heldReview.length+'개 · 보관 판본 확인');
@@ -271,6 +272,16 @@ function archivePanel(root,market){
    if(!updates.available||updates.rejected||updates.unavailable)el(output,'p','후속 이력 일부 확인 불가 · 누락분은 추정하지 않습니다.');
    if(references.length){
     const other=fold(output,'별도 참고 이력 '+references.length+'종 · 전망 입력 제외');
+    const paired=earningsPairs(references);
+    if(paired.length){
+     const view=fold(other,'제안 v46 · 두 지수 전년 동기 실적 대조 '+paired.length+'분기');
+     el(view,'small','현재 구성사 기준 보고 실적입니다. 지수별 표본이 다르며 전망치나 당시 구성사 실적과 구분합니다.');
+     for(const r of references.filter(r=>r.history?.quarters))el(view,'small',r.source+' · '+r.kind);
+     for(const {quarter,ndx,spx} of paired){
+      el(view,'p',quarter+' · 매출 성장률 변화 / 순이익률 변화');
+      el(view,'small','나스닥100 '+ndx.growth+' / '+ndx.margin+' · S&P 500 '+spx.growth+' / '+spx.margin);
+     }
+    }
     for(const r of references){
      const w=r.weeklyComparison;
      if(w){
@@ -289,6 +300,16 @@ function archivePanel(root,market){
         el(panel,'p','제안 · 최근 변경 이후 SOFR·미국 2년물 공통 관측 '+count+'일 · '+from+' ~ '+through);
         el(panel,'small','효력일별 목표 범위와 각 보고 금리의 위치입니다. 경계값은 범위 안에 포함하며 빈 날짜는 채우지 않습니다. 두 금리 모두 연방기금 실효금리와 구분합니다.');
         bands.forEach((b,i)=>el(panel,'p',(i?'미국 2년물':'SOFR')+' · '+b.source+' · 하한 미만 '+b.below+'일 · 범위 안 '+b.inside+'일 · 상한 초과 '+b.above+'일'));
+       }
+       if(h.windows.length){
+        const view=fold(panel,'제안 v45 · 기준금리 변경 전후 대조 '+h.windows.length+'회');
+        el(view,'small','FRED 목표범위와 뉴욕연준 SOFR·미 재무부 2년물 보고 금리의 공통 관측일을 효력일 전후로 10일씩 비교합니다. 각 기간의 목표범위를 적용합니다.');
+        for(const w of h.windows){
+         const item=fold(view,w.date+' 효력 · 변경 전 → 변경 후');
+         el(item,'small',w.left.from+' ~ '+w.left.through+' → '+w.right.from+' ~ '+w.right.through);
+         const counts=b=>[b.below,b.inside,b.above].join(' / ');
+         w.left.bands.forEach((b,i)=>el(item,'p',(i?'미국 2년물':'SOFR')+' · 하한 미만 / 범위 안 / 상한 초과 일수 · '+counts(b)+' → '+counts(w.right.bands[i])));
+        }
        }
        for(const d of h.changes)el(panel,'small',d.date+' 효력 · 하한 '+d.lower+' · 상한 '+d.upper);
       }else el(panel,'p','현재 구성사 재집계 · 매출 성장률 '+h.growth+' · 순이익률 '+h.margin+' · 전망 수치와 구분합니다.');

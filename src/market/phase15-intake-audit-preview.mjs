@@ -121,7 +121,7 @@ export function dailyDraftSummary(reader,id){
  if(!r)return null;
  return '미기록 점검 초안 · '+(r.supplied?'입력된 검토 의견: '+DAILY_OUTCOMES[r.outcome]:'다음: '+(followupLabels[r.followup]??DAILY_OUTCOMES[r.outcome]))+(r.observedOn?' · 관측 '+r.observedOn:'')+' · 실제 점검 판정 아님';
 }
-export function createIntakeAuditPreview({clock=Date.now,onChange=()=>{}}={}){
+export function createIntakeAuditPreview({clock=Date.now,onChange=()=>{},parse=parseIntakeAuditPreview}={}){
  let state={status:'idle',data:null},generation=0;
  async function open(file){return openMany([file]);}
  async function openMany(files){
@@ -132,7 +132,7 @@ export function createIntakeAuditPreview({clock=Date.now,onChange=()=>{}}={}){
    for(const f of files){const bytes=await f.arrayBuffer();check(bytes.byteLength===f.size);if(g!==generation)return;raws.push(JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes)));}
    const now=clock();
    if(raws.length>1)check(raws.every(r=>r?.format==='P15_PUBLIC_REVIEW_NOTES_1'));
-   const parsed=parseIntakeAuditPreview(raws.length===1?raws[0]:publicResearchHistory(raws,{knownAt:new Date(now).toISOString()}),now);
+   const parsed=parse(raws.length===1?raws[0]:publicResearchHistory(raws,{knownAt:new Date(now).toISOString()}),now);
    if(g!==generation)return;state={status:'ready',data:parsed};
   }catch{if(g!==generation)return;state={status:'error',data:null};}
   onChange();

@@ -26,18 +26,26 @@ export function pairedHistory(r,verified){
  }
  if(!['nasdaq100_growth_margin','sp500_growth_margin'].includes(r.id)||rows.length<5)return null;
  const last=rows.at(-1),prior=rows.at(-5);
- if(!/^\d{4}-Q[1-4]$/.test(last.quarter)||rows.slice(-5).some((row,i)=>{
-  const n=Number(prior.quarter?.slice(0,4))*4+Number(prior.quarter?.at(-1))-1+i;
-  return row.quarter!==Math.floor(n/4)+'-Q'+(n%4+1)||!Number.isFinite(row.value?.margin)||
-   !Number.isFinite(row.value?.growth)||!row.basis||row.basis!==last.basis;
- }))return null;
- return {from:prior.quarter,through:last.quarter,margin:direction(prior.value.margin,last.value.margin),
-  growth:direction(prior.value.growth,last.value.growth)};
+ if(!last.basis||!/^\d{4}-Q[1-4]$/.test(last.quarter))return null;
+ const latest=Number(last.quarter.slice(0,4))*4+Number(last.quarter.at(-1))-1;
+ const quarters=[];
+ for(let i=rows.length-1;i>=4&&quarters.length<8;i--){
+  const end=rows[i],start=rows[i-4];
+  if(rows.slice(i-4,i+1).some((row,k)=>{
+   const n=latest-(rows.length-1-i)-4+k;
+   return row.quarter!==Math.floor(n/4)+'-Q'+(n%4+1)||row.basis!==last.basis||
+    !Number.isFinite(row.value?.growth)||!Number.isFinite(row.value?.margin)||k&&row.breakBefore;
+  }))break;
+  quarters.push({quarter:end.quarter,margin:direction(start.value.margin,end.value.margin),
+   growth:direction(start.value.growth,end.value.growth)});
+ }
+ if(!quarters.length)return null;
+ return {quarters,from:prior.quarter,through:last.quarter,margin:quarters[0].margin,growth:quarters[0].growth};
 }
 
 // Compare only reported rates on common calendar dates in the latest
 // reconciled policy interval. This is not an effective fed funds series.
-export function rateContext(items,dailyPair,effective){
+export function rateContext(items,dailyPair,effective,side){
  const sources=['Federal Reserve Bank of New York','U.S. Department of the Treasury'];
  const inputs=['sofr','us2y'].map(id=>items?.get(id));
  if(!validDay(effective)||!dailyPair?.some(r=>r.date===effective)||inputs.some(item=>
@@ -45,14 +53,20 @@ export function rateContext(items,dailyPair,effective){
  const maps=inputs.map((item,i)=>{
   const map=new Map();
   for(const row of item.rows){
-   if(row.date<effective)continue;
+   if(row.date<effective||row.date>dailyPair.at(-1).date)continue;
    if(!validDay(row.date)||map.has(row.date)||row.source!==sources[i]||!Number.isFinite(row.value))return null;
    map.set(row.date,row.value);
   }
   return map;
  });
  if(maps.includes(null))return null;
- const common=dailyPair.filter(r=>r.date>=effective&&maps.every(m=>m.has(r.date)));
+ let common=dailyPair.filter(r=>r.date>=effective&&maps.every(m=>m.has(r.date)));
+ if(side){
+  common=side==='before'?common.slice(-10):common.slice(0,10);
+  if(common.length!==10||common.some((r,i)=>i&&Date.parse(r.date)-Date.parse(common[i-1].date)>4*86400000)||
+     inputs.some(item=>item.archiveCoverage?.complete===false||item.rows.some(r=>r.breakBefore&&
+      r.date>=common[0].date&&r.date<=common.at(-1).date)))return null;
+ }
  if(!common.length)return null;
  const bands=maps.map((map,i)=>{
   const counts={below:0,inside:0,above:0};
@@ -63,6 +77,34 @@ export function rateContext(items,dailyPair,effective){
   return {source:sources[i],...counts};
  });
  return {from:common[0].date,through:common.at(-1).date,count:common.length,bands};
+}
+
+// Compare equal-length windows within consecutive target regimes. No
+// forward filling, raw rates, or conversion to a market signal.
+export function policyWindows(items,dailyPair,changes){
+ const dates=changes.map(c=>c.date);
+ const windows=[];
+ for(const [i,date] of dates.entries()){
+  const before=dailyPair.filter(r=>r.date<date&&(!i||r.date>=dates[i-1]));
+  const after=dailyPair.filter(r=>r.date>=date&&(!dates[i+1]||r.date<dates[i+1]));
+  if(!before.length||!after.length)continue;
+  const left=rateContext(items,before,before[0].date,'before');
+  const right=rateContext(items,after,date,'after');
+  if(!left||!right||Date.parse(right.from)-Date.parse(left.through)>4*86400000)continue;
+  windows.push({date,left,right});
+ }
+ return windows;
+}
+
+export function earningsPairs(references){
+ const series=['nasdaq100_growth_margin','sp500_growth_margin'].map(id=>
+  references.filter(r=>r.id===id&&r.kind==='보고'&&r.history?.quarters?.length));
+ if(series.some(list=>list.length!==1))return [];
+ const [ndx,spx]=series.map(([r])=>r.history.quarters);
+ return ndx.flatMap(n=>{
+  const s=spx.find(v=>v.quarter===n.quarter);
+  return s?[{quarter:n.quarter,ndx:n,spx:s}]:[];
+ });
 }
 
 // A Wednesday balance and a weekly average have different definitions.
@@ -111,8 +153,10 @@ export function referenceEditions(archive,releases,member){
    if(!view){g.held.add(r.asOf);g.note='기존 판본과 대조 보류';continue;}
    if(!['single','revision'].includes(r.state)&&updates.filter(x=>x.id===r.id&&x.pair).length===1)
     g.history=pairedHistory(r,view);
-   if(g.history?.changes?.length)
+   if(g.history?.changes?.length){
+    g.history.windows=policyWindows(archive.items,view.dailyPair,g.history.changes);
     g.history.context=rateContext(archive.items,view.dailyPair,g.history.changes.at(-1).date);
+   }
    g.note=r.id==='fed_target_range'?'효력일 기준 상·하한':'현재 구성사 재집계 실적 · 전망과 구분';
   }
   if(r.weekly){

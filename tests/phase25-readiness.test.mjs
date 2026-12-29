@@ -146,3 +146,58 @@ test('weekly comparison does not bridge a gap or mix units',async()=>{
  rows[1].breakBefore=true;
  assert.equal(weeklyContext(item,report),null);
 });
+
+test('v45 requires ten common observations on both sides and hides rates',async()=>{
+ const {policyWindows}=await import('../src/phase25/tracker-readiness.mjs');
+ const daily=Array.from({length:20},(_,i)=>({date:date(i),value:{lower:4,upper:5}}));
+ const items=new Map(['sofr','us2y'].map((id,i)=>[id,{unit:'%',estimated:false,rows:daily.map(({date})=>({
+  date,source:i?'U.S. Department of the Treasury':'Federal Reserve Bank of New York',value:4.34567}))}]));
+ const read=()=>policyWindows(items,daily,[{date:date(10)}]);
+ assert.equal(read()[0].left.bands[0].inside,10);
+ assert.doesNotMatch(JSON.stringify(read()),/34567/);
+ items.get('sofr').rows.pop();
+ assert.deepEqual(read(),[]);
+});
+
+test('v46 pairs only continuous reported quarters on a consistent basis',async()=>{
+ const {pairedHistory,earningsPairs}=await import('../src/phase25/tracker-readiness.mjs');
+ const pair=Array.from({length:12},(_,i)=>({date:date(i),quarter:(2023+Math.floor(i/4))+'-Q'+(i%4+1),basis:'members',value:{margin:i,growth:-i}}));
+ const read=()=>earningsPairs(['nasdaq100_growth_margin','sp500_growth_margin'].map(id=>({
+  id,kind:'보고',history:pairedHistory({id,pair,asOf:date(11)},{paired:true})})));
+ assert.equal(read().length,8);
+ assert.equal(read()[0].ndx.growth,'하락');
+ pair[6].basis='changed';
+ assert.equal(read().length,1);
+ pair[10].breakBefore=true;
+ assert.deepEqual(read(),[]);
+});
+
+test('B343 older FINRA editions retain their own retrieval times in preview only',async()=>{
+ const {parseReviewPreview}=await import('../src/market/phase15-review-preview.mjs');
+ const {reviewLines}=await import('../src/phase25/review-panel.mjs');
+ const {FINRA_REFERENCE:f}=await import('../src/market/phase15-finra-reference.mjs');
+ const p={format:'P15_FINRA_REVIEW_1',source:f.url,unit:f.unit,kind:'보고',publication:null,stored:false,
+  retrievedAt:'2027-03-01T00:00:00.000Z',additions:[['2027-01',1500000],['2026-12',1400000]],gap:false,revisions:[],
+  olderReports:[{retrievedAt:'2027-03-01T00:01:00.000Z',additions:[['2026-12',1400001]],revisions:[]}]};
+ const result=parseReviewPreview(p,'finra',Date.parse('2027-03-01T00:02Z'));
+ assert.match(reviewLines('finra',result).join(' '),/이전 기준월 재공표 후보.*00:01:00.*1400001/);
+ assert.equal(result.additions[0][1],1500000);
+});
+
+test('v44 joins only a validated 47-item summary, not private rows or a collection claim',async()=>{
+ const {parseReviewFile}=await import('../src/phase25/route-checks.mjs');
+ const {dailyReviewWorklist}=await import('../src/market/phase15-daily-review.mjs');
+ const local={localReportGroups:0,localReportComparedGroups:0,localReportExceptionGroups:0,
+  localReportCounts:{same:0,different:0,conflict:0,invalid:0,basisGap:0,localOnly:0,withheld:0}};
+ const empty={days:0,first:null,last:null};
+ const items=dailyReviewWorklist().map(({id},i)=>({id,...local,inputRows:i?0:1,datedRows:0,unclassifiedRows:i?0:1,
+  reportMatches:0,reportDifferences:0,reportConflicts:0,reportBasisGaps:0,historyGroups:0,historyComparedGroups:0,
+  historyExceptionGroups:0,historyHeldGroups:0,observation:empty,edition:empty,next:i?'tracker-input-missing':'basis-review'}));
+ const raw={format:'P15_CUMULATIVE_REVIEW_SUMMARY_1',checkedOn:'2026-12-30',tracked:47,selectedFiles:2,
+  rawTrackerRows:2,duplicateTrackerRows:1,trackerTotal:1,otherRows:0,items,sections:['dram','ssd_nand'].map(id=>({id,...local})),
+  formalResult:null,formalAccepted:0,collectionExecuted:false,stored:false};
+ const read=r=>parseReviewFile(r,Date.parse('2026-12-29T17:00Z'));
+ assert.equal(read(raw).tracker.trackerTotal,1);
+ for(const extra of [{collectionExecuted:true},{duplicateTrackerRows:0},{checkedOn:'2026-12-31'},{value:15}])
+  assert.throws(()=>read({...raw,...extra}));
+});

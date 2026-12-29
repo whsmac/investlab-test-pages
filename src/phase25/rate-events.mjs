@@ -187,3 +187,17 @@ export function balanceReleases(sample,path,close,strength=false,quotes,stocks=f
  }
  return {...sample,sessions,other,factors,releaseTypes:counts.size};
 }
+
+// Keep all matched releases, including consecutive releases. The immediately
+// following session cannot serve as a control even if the release itself
+// lacked a rate quote or fell one session before the observation window.
+export function bufferedBreadth(rows,path,items,coverage,peer){
+ const sample=rollingBreadth(rows,path,items,coverage,peer,25);
+ if(!sample?.sessions.length)return null;
+ const calendar=receiptCalendar(rows.at(-1).date);
+ const dates=new Set(releaseSessions(rows,26,calendar).map(d=>d.date));
+ const excluded=sample.other.filter(d=>dates.has(d.previous));
+ const other=sample.other.filter(d=>!dates.has(d.previous));
+ // balanceReleases recomputes all shares, medians and factors on this sample.
+ return {...sample,other,buffer:excluded.map(({previous,date})=>({previous,date}))};
+}

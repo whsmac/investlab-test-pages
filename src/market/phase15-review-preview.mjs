@@ -4,7 +4,7 @@ import {FNG_PUBLIC} from './phase15-fng-public-reference.mjs';
 import {fngSourceLimit} from './phase15-fng-policy.mjs';
 import {CDX_PUBLIC_DAILY as CDX} from './phase15-cdx-public-daily.mjs';
 // Browser preview of private staged review. Not authenticated evidence or an account restore.
-import {FINRA_MAX_PRIOR_REPORTS,finraEditionKey} from './phase15-finra-conflicts.mjs';
+import {FINRA_MAX_PRIOR_REPORTS,FINRA_MAX_OLDER_REPORTS,finraEditionKey,finraLatestMonth} from './phase15-finra-conflicts.mjs';
 import {FINRA_REFERENCE as F} from './phase15-finra-reference.mjs';
 import {MEMORY_SPOT as M} from './phase15-memory-spot-reference.mjs';
 const fail=()=>{throw Error('후보 파일 형식·기준 불일치');};
@@ -17,8 +17,8 @@ export function parseReviewPreview(p,feed,now=Date.now()){
  check(['finra','memory-spot','cdx-note','fng-source'].includes(feed)&&p&&p.stored===false&&p.kind==='보고'&&sourceTime(p.retrievedAt)&&Date.parse(p.retrievedAt)<=now);
  if(feed==='finra'){
   check(p.format==='P15_FINRA_REVIEW_1'&&p.source===F.url&&p.unit===F.unit&&p.publication===null&&typeof p.gap==='boolean');
-  function normalize(r,gap=false){
-   check(r&&sourceTime(r.retrievedAt)&&r.retrievedAt<=p.retrievedAt&&Array.isArray(r.additions)&&Array.isArray(r.revisions)&&r.additions.length<=25&&r.revisions.length<=13);
+  function normalize(r,gap=false,bound=Date.parse(p.retrievedAt)){
+   check(r&&sourceTime(r.retrievedAt)&&Date.parse(r.retrievedAt)<=bound&&Array.isArray(r.additions)&&Array.isArray(r.revisions)&&r.additions.length<=25&&r.revisions.length<=13);
    const known=new Map(F.rows),latest=F.rows[0][0],seen=new Set(),limit=r.retrievedAt.slice(0,7);
    check(!gap||r.additions.length===0);
    const additions=r.additions.map((v,i,a)=>{check(Array.isArray(v)&&v.length===2&&month(v[0])&&v[0]>latest&&v[0]<limit&&amount(v[1])&&!seen.has(v[0])&&(!i||ordinal(a[i-1][0])-ordinal(v[0])===1));seen.add(v[0]);return [...v];});
@@ -35,7 +35,16 @@ export function parseReviewPreview(p,feed,now=Date.now()){
    const report=normalize(r),key=finraEditionKey(report);
    check(report.retrievedAt>=previousAt&&!seen.has(key));seen.add(key);previousAt=report.retrievedAt;return report;
   });
-  return {...current,gap:p.gap,previousReports,conflictOverflow:p.conflictOverflow===true};
+  const older=p.olderReports??[];
+  check(Array.isArray(older)&&older.length<=FINRA_MAX_OLDER_REPORTS&&(!older.length||!p.gap&&current.additions.length>0)&&
+   (p.olderConflictOverflow===undefined||p.olderConflictOverflow===true&&!p.gap&&!older.length&&!history.length)&&!(p.olderConflictOverflow&&p.conflictOverflow));
+  let olderAt='';
+  const olderReports=older.map(r=>{
+   const report=normalize(r,false,now),key=finraEditionKey(report),latest=finraLatestMonth(report);
+   check(report.retrievedAt>=olderAt&&!seen.has(key)&&(latest===null||latest<finraLatestMonth(current)));
+   seen.add(key);olderAt=report.retrievedAt;return report;
+  });
+  return {...current,gap:p.gap,previousReports,olderReports,conflictOverflow:p.conflictOverflow===true,olderConflictOverflow:p.olderConflictOverflow===true};
  }
  if(feed==='fng-source'){
   const rowOk=(rows)=>Array.isArray(rows)&&rows.length===1&&Array.isArray(rows[0])&&rows[0].length===4&&rows[0][0]===p.asOf&&typeof rows[0][1]==='string'&&/^(?:0|[1-9]\d?|100)$/.test(rows[0][1])&&typeof rows[0][2]==='string'&&/^\d{10}$/.test(rows[0][2])&&new Date(Number(rows[0][2])*1000).toISOString()===p.asOf+'T00:00:00.000Z'&&['Extreme Fear','Fear','Neutral','Greed','Extreme Greed'].includes(rows[0][3]);
@@ -123,7 +132,7 @@ export function createReviewPreview({clock=Date.now,onChange=()=>{}}={}){
    if(rolling){
     check(raw?.format==='P15_REVIEW_REPLAY_STATE_1'&&raw.stored===false&&sourceTime(raw.asOf)&&Date.parse(raw.asOf)<=clock()&&raw.items&&typeof raw.items==='object'&&!Array.isArray(raw.items));
     const entries=Object.entries(raw.items);check(entries.length>=1&&entries.length<=4);
-    const parsed=entries.map(([key,p])=>{check(sourceTime(p?.retrievedAt)&&Date.parse(p.retrievedAt)<=Date.parse(raw.asOf));return [key,parseReviewPreview(p,key,clock())];});
+    const parsed=entries.map(([key,p])=>{check(sourceTime(p?.retrievedAt)&&Date.parse(p.retrievedAt)<=Date.parse(raw.asOf));return [key,parseReviewPreview(p,key,Date.parse(raw.asOf))];});
     // One intentionally selected rolling checkpoint may restore both previews; no reads from disk outside this file.
     for(const [key,data] of parsed){
      if((generations.get(key)||0)!==started.get(key))continue;

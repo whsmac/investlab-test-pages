@@ -48,7 +48,8 @@ export async function audit(dir,today=new Date()){
   });
   if(definitions.length!==47||new Set(definitions.map(d=>d.id)).size!==47||
      coverage.used.length+coverage.excluded.length!==47)throw Error('트래커 대장 불일치');
-  const timing=selected.model==='rollingRelease'?releaseDelay(rows,items,coverage,selected.estimates):null;
+  const original=forecasts.find(f=>f.model==='rollingRelease');
+  const timing=original.estimates.length?releaseDelay(rows,items,original.coverage,original.estimates):null;
   results[symbol]={timing,model:models[selected.model],adjustment:coverage.adjustment,sensitivity:coverage.sensitivity,cross:coverage.cross,events:coverage.events,asOf:rows.at(-1).date,observations:rows.length,matches,groups:coverage.groups,
    used:issued?coverage.used.length:0,excluded:issued?coverage.excluded.length:47,definitions,
    models:forecasts.map(f=>({name:models[f.model],estimated:true,hold:f.coverage?.hold,inputs:f.estimates.length?f.coverage?.used.map(r=>r.id):[],

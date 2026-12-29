@@ -1,8 +1,25 @@
+import {parseCumulativeReviewSummary} from '../market/phase15-cumulative-review-summary.mjs';
 import archive from './reviewed-notes.mjs';
 import {parsePublicResearchNotes,publicResearchSummary} from '../market/phase15-public-research-notes.mjs';
 import {reviewPanel} from './review-panel.mjs';
-import {createIntakeAuditPreview,intakeAuditSummary,dailyDraftSummary} from '../market/phase15-intake-audit-preview.mjs';
+import {createIntakeAuditPreview,parseIntakeAuditPreview,intakeAuditSummary,dailyDraftSummary} from '../market/phase15-intake-audit-preview.mjs';
 import {el,fold} from './ui.mjs';
+
+export function parseReviewFile(raw,now){
+ if(raw?.format!=='P15_CUMULATIVE_REVIEW_SUMMARY_1')return parseIntakeAuditPreview(raw,now);
+ const day=new Date(now+9*3600000).toISOString().slice(0,10);
+ return {tracker:parseCumulativeReviewSummary(raw,day)};
+}
+
+const nextLabels={'tracker-input-missing':'트래커 행 없음','basis-review':'기준일 확인',
+ 'review-exceptions':'차이·보류 검토','compare-existing-first':'기존 자료 우선 대조'};
+function trackerLine(row,item){
+ const dates=r=>r.days?r.first+' ~ '+r.last+' ('+r.days+'일)':'없음';
+ return [row.route.label,row.role,nextLabels[item.next],'입력 '+item.inputRows+'행',
+  '관측 '+dates(item.observation),'판본 '+dates(item.edition),
+  '보고 대조 일치 '+item.reportMatches+' · 차이 '+item.reportDifferences+' · 충돌 '+item.reportConflicts+' · 기준 미확인 '+item.reportBasisGaps,
+  '이력 예외 '+item.historyExceptionGroups+'그룹 · 보류 '+item.historyHeldGroups+'그룹'].join(' · ');
+}
 
 // Inspect only existing 1.5 exports. Never re-run collection or promote
 // an intake attempt to an observation, a paid entitlement or a forecast.
@@ -20,6 +37,7 @@ export function routeChecks(box,rows){
   research(box,parsePublicResearchNotes(archive).items,'제안 · 1.5 B307 출처 대조 기록');
  const panel=fold(box,'기존 1.5 수집 결과 대조 · 선택 사항');
  el(panel,'small','1.5 수집 진단, 공개자료 기록, 사전 준비표 또는 일일 검토 초안 JSON을 이 탭에서만 읽습니다. 파일을 저장하거나 전망·CSV에 반영하지 않습니다. 창을 숨기거나 닫으면 해제됩니다.');
+ el(panel,'small','제안 v44 · 1.5 B341 누적 대조 요약 JSON 한 개로 현재 모델의 활용 구분과 트래커 대조 상태를 함께 확인합니다.');
  const file=el(el(panel,'label','수집 진단 파일 '),'input');
  el(panel,'small','제안 · 1.5 누적 출처 대조는 누적 파일 하나 또는 공개자료 기록 최대 40개(합계 2 MiB)를 선택하세요.');
  file.multiple=true;file.type='file';file.accept='.json';file.style.maxWidth='100%';
@@ -27,7 +45,7 @@ export function routeChecks(box,rows){
  status.setAttribute('aria-live','polite');
  const sections=el(panel,'div');
  let selected;
- const reader=createIntakeAuditPreview({onChange:draw});
+ const reader=createIntakeAuditPreview({onChange:draw,parse:parseReviewFile});
  function historyPanel(history){
    if(history){
     status.textContent+=' · 중복 제외 근거 '+history.uniqueReferences+'건 · 새 관측 0건';
@@ -45,6 +63,21 @@ export function routeChecks(box,rows){
   line.textContent='';sections.replaceChildren();
   if(!data){
    status.textContent=state==='error'?'1.5 진단 형식과 완료 시각, 47개 항목을 확인하세요.':state==='loading'?'읽는 중…':'';
+   return;
+  }
+  if(data.tracker){
+   const t=data.tracker;
+   status.textContent=t.checkedOn+' · 트래커 대조 요약 47개 · 원본 '+t.rawTrackerRows+'행 · 중복 '+t.duplicateTrackerRows+'행 · 대조 대상 '+t.trackerTotal+'행';
+   el(sections,'small','원천 수치와 출처는 원래 1.5 자료에서 확인하세요. 날짜와 건수만 대조하며 수치 일치나 모델 적격을 판정하지 않습니다.');
+   const lookup=new Map(rows.map(r=>[r.route.id,r]));
+   for(const next of ['review-exceptions','basis-review','compare-existing-first','tracker-input-missing']){
+    const group=t.items.filter(x=>x.next===next);
+    if(!group.length)continue;
+    const view=fold(sections,nextLabels[next]+' '+group.length+'개 · 공개 수치 미사용 '+group.filter(x=>!lookup.get(x.id).input).length+'개');
+    for(const item of group)el(view,'p',trackerLine(lookup.get(item.id),item));
+   }
+   for(const part of t.sections)el(sections,'small',(part.id==='dram'?'DRAM':'SSD·NAND')+' 계약표 · 별도 대조 '+part.localReportComparedGroups+'그룹 · 예외 '+part.localReportExceptionGroups+'그룹');
+   if(selected)line.textContent=trackerLine(lookup.get(selected.id),t.items.find(x=>x.id===selected.id));
    return;
   }
   if(data.research?.size)research(sections,[...data.research.values()].flat(),'파일의 공개자료 대조 기록');

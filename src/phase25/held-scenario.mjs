@@ -66,7 +66,7 @@ export function remainingHeld(session,applied=[]){
 export function jointStudy(ledger,publicResult,personal,archive,choices){
  const check=ok=>{if(!ok)throw Error('47개 지표 비교 기준 확인 필요');};
  const {base,path,symbol,date}=publicResult;
- check(ledger.symbol===symbol&&ledger.date===date&&ledger.version==='v32'&&
+ check(ledger.symbol===symbol&&ledger.date===date&&['v32','v43','v47'].includes(ledger.version)&&
   ledger.entries.length===47&&path.length===10&&[base,...path].every(x=>Number.isFinite(x)&&x>0));
  const byId=new Map(ledger.entries.map(e=>[e.id,e.usage]));
  check(byId.size===47&&personal.length===7&&archive.length<=3);
@@ -112,7 +112,7 @@ export function jointStudy(ledger,publicResult,personal,archive,choices){
  const unresolved=pending.map(row=>({...row,widths:path.map(close=>
   Math.abs(close-base)/(4*groups.size*groups.get(row.group).length))
  })).sort((a,b)=>b.widths.at(-1)-a.widths.at(-1));
- const result={symbol,date,groups:groups.size,unset:count-votes.size,ranges,unresolved};
+ const result={symbol,date,version:ledger.version,groups:groups.size,unset:count-votes.size,ranges,unresolved};
  const comparison=publicResult.gapStudy;
  if(comparison){
   const publicIds=trackerDefinitions.filter(d=>byId.get(d.id)==='공개 모델'&&sourceGap(d.id)).map(d=>d.id);
@@ -131,7 +131,7 @@ export function jointStudy(ledger,publicResult,personal,archive,choices){
 export function heldPanel(parent,session,results,applied=[],label,risk){
  if(!session.length||!results.length)return;
  const rows=remainingHeld(session,applied);
- const joint=risk?.version==='v32'?choices=>risk.results.map(r=>
+ const joint=['v32','v43','v47'].includes(risk?.version)?choices=>risk.results.map(r=>
   jointStudy(session.find(s=>s.symbol===r.symbol),r,risk.signals,applied,choices)):null;
  drawAssumptions(parent,rows,results,label??(applied.length?'구판 방향 유지':'개인 비교'),false,joint);
 }
@@ -196,9 +196,9 @@ function drawAssumptions(parent,rows,results,baseline,isPublic=false,joint=null)
    const group=fold(chart,'제안 v33 · 47개 지표 통합 가정 · 미지정 '+(rows.length-choices.size)+'개');
    group.open=comparison?.open??false;
    comparison=group;
-   el(group,'small','공개 v32의 24개 외 나머지 23개를 축별로 묶습니다. 개인 비교와 선택한 구판('+(baseline==='v35 금리 대조'?'v35 금리 대조':'v30 강도')+'), 사용자 가정을 한 번만 적용해 변동폭을 최대 25% 줄입니다. 범위는 미지정 조건의 양 끝값입니다. 발행·저장하지 않습니다.');
+   el(group,'small','공개 모델의 24개 외 나머지 23개를 축별로 묶습니다. 개인 비교와 선택한 구판('+(baseline==='v35 금리 대조'?'v35 금리 대조':'v30 강도')+'), 사용자 가정을 한 번만 적용해 변동폭을 최대 25% 줄입니다. 범위는 미지정 조건의 양 끝값입니다. 발행·저장하지 않습니다.');
    for(const r of joint(choices)){
-    el(group,'p',r.symbol+' · '+r.date+' 기준 · '+r.groups+'개 축 · 미지정 '+r.unset+'개');
+    el(group,'p',r.symbol+' · '+r.version+' · '+r.date+' 기준 · '+r.groups+'개 축 · 미지정 '+r.unset+'개');
     for(const v of r.ranges.filter(v=>[1,5,10].includes(v.session)))
      el(group,'p','+'+v.session+'거래일 추정 '+fmt(v.value)+(r.unset?' · 범위 '+fmt(v.low)+' ~ '+fmt(v.high):''));
     if(r.withoutGaps){

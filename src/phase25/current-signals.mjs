@@ -1,3 +1,4 @@
+import {FINRA_REFERENCE} from '../market/phase15-finra-reference.mjs';
 import {sourceGap,reviewedAt} from './source-gaps.mjs';
 import {aspAvailableAt,mixSignal} from './hbm.mjs';
 import {creditAvailableAt,creditSignals} from './credit.mjs';
@@ -5,7 +6,7 @@ import {annual,earningsSignal} from './earnings.mjs';
 import reviewedSpot from './reviewed-spot.mjs';
 import {spotSignal,quarterlySignal,flashSignal} from './spot.mjs';
 import margin from './reviewed-margin.mjs';
-import {scenarioGroups,retailScenario,marginSignal} from './scenario.mjs';
+import {scenarioGroups,retailScenario,marginSignal,marginContinuity,marginHistoryAt} from './scenario.mjs';
 import scenario from './reviewed-scenario.mjs';
 import cryptoMood from './reviewed-crypto.mjs';
 import sentiment from './reviewed-sentiment.mjs';
@@ -115,7 +116,7 @@ export function cryptoDirection(r,anchor,reviewed,now){
 
 // Half the move stays with v3. The other half is discounted by the mean
 // opposing fraction across index breadth, liquidity and volatility.
-export function currentAdjustment(items,rows,coverage,path,version=4){
+export function currentAdjustment(items,rows,coverage,path,version=4,confirmMargin=false){
  const withMood=version>=5,withScenario=version>=6,withEarnings=version>=7;
  const data=editions.get(items);
  if(!data?.anchors.includes(rows)||rows.at(-1)?.date!==data.date||!path.length||
@@ -178,7 +179,11 @@ export function currentAdjustment(items,rows,coverage,path,version=4){
    // rebalancing projections, which stay last and apply only to day one.
    const participation=[retail];
    if(version>=9){
-    const credit=marginSignal(margin,data.reviewed,now);
+    let credit=marginSignal(margin,data.reviewed,now);
+    if(confirmMargin){
+     credit=marginContinuity(FINRA_REFERENCE,margin,credit,now);
+     if(marginHistoryAt>availableAt)availableAt=marginHistoryAt;
+    }
     if(!credit||coverage.used.some(u=>u.id===credit.id))return null;
     participation.push(credit);
     if(margin.availableAt>availableAt)availableAt=margin.availableAt;

@@ -641,3 +641,29 @@ test('v36–37 preserve assumptions, exclude reviewed signals once and account f
  assert.throws(()=>run([...ids,ids[0]]));
  assert.throws(()=>run(ids.slice(1)));
 });
+
+test('v43 isolates post-release dates and v47 requires the dated FINRA edition',async()=>{
+ const {MARKET_SECTORS}=await import('../src/market/market-trends-model.mjs');
+ const {items,indices}=fixture(),rows=indices.get('NDX');
+ const series=new Map(MARKET_SECTORS.flatMap(s=>[s.ticker,...s.stocks.map(r=>r[0])]).map(id=>[id,rows]));
+ const time=new Date('2026-12-29T17:00Z');
+ bindCurrentSignals(items,indices,edition.reviewed,time,()=>time,{generatedOn:edition.reviewed,source:'Yahoo Finance',series});
+ const prior=forecast(rows,'bufferedRelease',items),next=forecast(rows,'marginHistory',items);
+ assert.equal(prior.estimates.length,10);
+ assert.equal(next.estimates.length,10);
+ const {sessions,other,buffer}=prior.coverage.events;
+ assert.ok(buffer.length>0);
+ assert.ok(other.every(o=>!sessions.some(s=>s.date===o.previous)));
+ assert.ok(sessions.some(d=>d.date==='2026-12-10'));
+ // withoutClose includes each model's distinct margin adjustment.
+ const observations=days=>days.map(({withoutClose,...row})=>row);
+ assert.deepEqual(observations(sessions),observations(next.coverage.events.sessions));
+ for(const d of next.coverage.events.sessions)
+  assert.ok(Math.abs(d.withoutClose-(rows.at(-1).close+(next.estimates.at(-1).close-rows.at(-1).close)*d.withoutLast/next.coverage.events.factors.at(-1)))<1e-9);
+ const credit=next.coverage.used.filter(s=>s.id==='margin_debt');
+ assert.equal(credit.length,1);
+ assert.ok(credit[0].strength>0&&credit[0].strength<1);
+ assert.equal(prior.coverage.used.find(s=>s.id==='margin_debt').strength,undefined);
+ time.setUTCHours(14,35);
+ assert.equal(forecast(rows,'marginHistory',items).estimates.length,0);
+});
