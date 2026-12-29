@@ -779,7 +779,7 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   if(replay.pending)await writeFile(join(dir,feed+'-pending.json'),JSON.stringify(replay.pending),{mode:0o600});
   // Preserve the last staged payload through quiet runs; no new candidate file
   // is written on a replay. The carried copy is not an actual storage receipt.
-  stagedReview[feed]=replay.pending??prior;
+  stagedReview[feed]=replay.carry;
  }
  const reviewState=reviewReplayState(stagedReview,new Date());
  if(Object.keys(reviewState.items).length)await writeFile(join(dir,REVIEW_STATE_FILE),JSON.stringify(reviewState),{mode:0o600});

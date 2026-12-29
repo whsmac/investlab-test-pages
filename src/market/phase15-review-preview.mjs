@@ -23,11 +23,13 @@ export function parseReviewPreview(p,feed,now=Date.now()){
  const seen=new Set(),groups=p.groups.map(g=>{
   const base=M.groups.find(b=>b.id===g?.id&&b.board===g.board);
   check(base&&!seen.has(g.board)&&typeof g.asOf==='string'&&/^20\d\d-\d\d-\d\dT\d\d:\d\d:00\+08:00$/.test(g.asOf)&&Number.isFinite(Date.parse(g.asOf))&&new Date(Date.parse(g.asOf)+8*3600000).toISOString().slice(0,19)===g.asOf.slice(0,19)&&Date.parse(g.asOf)<=Date.parse(p.retrievedAt)&&Date.parse(g.asOf)>=Date.parse(base.asOf)&&Array.isArray(g.rows));
+  const retrievedAt=g.reviewRetrievedAt??p.retrievedAt;
+  check(sourceTime(retrievedAt)&&Date.parse(g.asOf)<=Date.parse(retrievedAt)&&Date.parse(retrievedAt)<=Date.parse(p.retrievedAt));
   seen.add(g.board);
   const isNew=g.asOf!==base.asOf,keys=new Set();
   check(g.status===(isNew?'candidate-review':'revision-review')&&g.rows.length>=1&&g.rows.length<=base.rows.length&&(!isNew||g.rows.length===base.rows.length));
   const rows=g.rows.map(r=>{const original=base.rows.find(x=>x[0]===r?.[0]);check(Array.isArray(r)&&r.length===3&&original&&!keys.has(r[0])&&Number.isFinite(r[1])&&r[1]>0&&Number.isFinite(r[2])&&(isNew||r[1]!==original[1]||r[2]!==original[2]));keys.add(r[0]);return [...r];});
-  return {id:g.id,board:g.board,asOf:g.asOf,status:g.status,rows};
+  return {id:g.id,board:g.board,asOf:g.asOf,retrievedAt,status:g.status,rows};
  });
  return {retrievedAt:p.retrievedAt,groups};
 }

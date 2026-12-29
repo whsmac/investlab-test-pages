@@ -1,3 +1,4 @@
+import {fngSourceLimit} from '../src/market/phase15-fng-policy.mjs';
 import {MEMORY_SPOT} from '../src/market/phase15-memory-spot-reference.mjs';
 import {FINRA_URL} from '../src/market/phase15-finra-reference.mjs';
 // Explicit public research endpoints. This identifies a route, not an assertion about its license.
@@ -25,7 +26,7 @@ const paths=new Map([
 ]);
 export function trackerRoute(u){
  if(u.protocol!=='https:'||u.port||u.username||u.password||u.hash)return false;
- if(fixed.has(u.href))return true;
+ if(fixed.has(u.href)||fngSourceLimit(u.href)===1)return true;
  const q=u.searchParams,get=k=>q.get(k),keys=(...names)=>names.length===q.size&&names.every(k=>q.getAll(k).length===1);
  if(u.origin==='https://query1.finance.yahoo.com'&&u.pathname==='/v8/finance/chart/%5EVIX'){
   if(!keys('period1','period2','interval','includePrePost')||!['period1','period2'].every(k=>/^\d{10}$/.test(get(k))))return false;
