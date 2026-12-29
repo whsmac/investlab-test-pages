@@ -1,5 +1,5 @@
 import {readIdentity,IdentityTransportError} from './phase15-account-read.mjs';
-import {readAccountHistory,readReleases,HistoryTransportError,RELEASE_PREFIXES} from './phase15-account-history.mjs';
+import {readAccountHistory,readReleases,HistoryTransportError,HistoryFormatError,HistoryAccessError,RELEASE_PREFIXES} from './phase15-account-history.mjs';
 
 // Coalesce pageshow and visibilitychange. Hiding the tab invalidates all pending results.
 // Explicit clear persists until a session change. A manual file selection lasts one visit.
@@ -78,10 +78,12 @@ export async function readAccountBundle(client,current,{history=readAccountHisto
  const priorRejected=previous?.rejected||0;let rejected=priorRejected;
  const unavailable=previous?.missing.filter(k=>skip.has(k))??[];
  const manualMissing=new Set(unavailable);
+ let historyIssue=skip.has('history')?previous?.historyIssue:undefined;
  const [files,updates]=await Promise.all([
   previous&&!attempted.includes('history')?undefined:history(client,current,owner,token).catch(error=>{
    if(!current()||!(error instanceof HistoryTransportError))throw error;
    if(error.manualOnly===true)manualMissing.add('history');
+   historyIssue=error instanceof HistoryFormatError?'archive-format':error instanceof HistoryAccessError?'archive-access':'archive-transport';
    return null;
   }),
   only?.length===0?{ok:true,rows:[]}:extra(client,current,{expectedOwner:owner,only,onInvalid:()=>rejected++,onUnavailable:(prefix,detail)=>{unavailable.push(prefix);if(detail?.manualOnly)manualMissing.add(prefix);}})
@@ -105,8 +107,8 @@ export async function readAccountBundle(client,current,{history=readAccountHisto
  const rows=previous?[...previous.rows,...updates.rows].sort((a,b)=>(b.published||b.asOf||'').localeCompare(a.published||a.asOf||'')):updates.rows;
  // undefined means the file reader already succeeded. Do not reopen all 41 files.
  const manual=unavailable.filter(k=>manualMissing.has(k));
- const result={files:files===null?[]:files,ok:updates.ok,rows,rejected,...(unavailable.length?{unavailable}:{}),...(manual.length?{manualUnavailable:manual}:{})};
- if(unavailable.length)retryInfo.set(result,{owner,token,missing:[...unavailable],rows:rows.slice(),rejected,manualMissing:manual,manualOnly:manual.length===unavailable.length});
+ const result={files:files===null?[]:files,ok:updates.ok,rows,rejected,...(unavailable.length?{unavailable}:{}),...(manual.length?{manualUnavailable:manual}:{}),...(historyIssue?{historyIssue}:{})};
+ if(unavailable.length)retryInfo.set(result,{owner,token,missing:[...unavailable],rows:rows.slice(),rejected,historyIssue,manualMissing:manual,manualOnly:manual.length===unavailable.length});
  return result;
 }
 
