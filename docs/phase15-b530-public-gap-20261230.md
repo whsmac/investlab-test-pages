@@ -1,0 +1,8 @@
+# B530 | 2026-12-30 KST | 공개 검색 추가 대조 (새 동일 정의 값 없음)
+기존 B509/B519/B241/B248 및 저장된 출처 좌표와 공개 검색 색인을 비교했다. 원문 일괄 재다운로드, 운영 저장, 유료 구매는 하지 않았다. 신규 값 또는 출처 작업으로 중복 등록하지 않음.
+- NDX CY2027 순이익률: https://www.xtb.com/en/market-analysis/it-s-happened-analysts-have-just-cut-their-earnings-forecasts-for-the-nasdaq-100-for-the-first-time-in-months (12/29 보도/추정, 18.9x NTM 선행 P/E B427 기존), https://www.fxempire.com/forecasts/article/nasdaq-100-forecast-ai-rally-faces-us-china-trade-risks-in-2027-1655380 (12/26 전망: 지수 방향/실적 리스크, 동일 지수 CY2027 순이익률 수치 아님). 동일 기간 순익/매출 컨센서스 미확인.
+- SOX 선행 P/E: https://historyofmarket.com/semi/semi-fwdpe/ (12/28 13.5배 일별 계산/추정, B241 기존; 별도 산식과 편입 라이선스 조건), https://www.getstockcheck.com/en/index/SOX.GI/ (12/24 기준 일반 P/E 21.10배 보고, 선행 아님), https://indexes.nasdaq.com/index/overview/SOX (지수 가격만). 새 동일 정의 트래커 원표 없음.
+- CDX IG/HY: https://reversecarrytrademonitor.com/ (12/28 DTCC/CFTC near-five-year 거래 중앙값 IG 56.11, HY 105.96, 검색 색인 표시 보고/환산 추정, B248 기확보; HY 호가 정의/단위 검증 미완료). LCH 12/28 표 머리·12/24 행은 B519의 기존 값. 정확한 동일 시리즈·종가/호가 확인 전 대체 금지.
+- HBM: https://memoryindex.io/hbm-price (12/29 12:00Z 표시, HBM3 24GB 12-Hi Stack 참고 모형 199.26 USD/stack; HBM3E 동일 제품 실계약가 아님, 행 원천 시각/종류 미확인, CSV Starter/Pro 명시). https://market.vlsi.kr/reports/hbm-intelligence-memo-2026-12/ (12/26 공개 보고, 개별 보고값만 존재, 월별 계약가 시리즈 부재). 신규 HBM3E 실계약가 미확인.
+- 공급사 재고: https://www.trendforce.com/presscenter/news/20261229-13376.html (12/29 발표, 1Q27 계약 가격 전망 B493), https://www.vlsi.kr/en/trendforce-dram-essd-lead-time-export-controls-en/ (12/27 보고, 납기 B224/B519) 모두 공급사별 서버 DRAM/eSSD 재고량·주수 아님. 상세 TrendForce 유료판 구매하지 않음.
+- 47개/354칸 판정 75 PASS/26 FAIL/253 BLOCKED, 실환경 0/59, 공개 82좌표/73 작업/14 동일정의 미확인 그대로. 동일 정의 공개 수치 미확인은 영구 확보 불가 판정이 아님. 실제 정기수집, 원본 대조, 서버·계정·폰, TEST/main, 실제 발송 없음.
