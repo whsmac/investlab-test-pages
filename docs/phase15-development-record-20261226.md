@@ -1054,3 +1054,56 @@
 ## B195 Nasdaq GIW 12/28 공식 EOD 신규 원판 (2026-12-29)
 - [실제 원천 입수·복원·독립 종료](phase15-b195-giw-official-eod-20261229.md): 공식 COMP/SOX 양쪽 기존 759일 원시 종가 일치, 12/28 신규 1행씩, 760일·3년 752점. COMP AP 보도와 소수 둘째 자리 일치; SOX 별도 제3자 대조 및 트래커 미검증. 고정판 B195 별도 SHA/원천/판본 비교키, 기존 B171 및 원천 미확인 후보 유지.
 - B195 42파일/38경로, 41 실제 선택(33+8)·39파일/37경로·17/17 참고 영향. 임시 9 중 기존 7개에서 6 재입수, 추가 GIW 2개, XLS 403 단독 잔여. B195 사용자 선택 직접 입수 PowerShell 도구(Windows 실행 미검증). 로컬 505/505. 354칸 75/26/253·수용 0/59·본 장기 32/47·원표 0/11 유지. Chrome/TEST/main/2.5/DB/실발송 변경 없음.
+
+## 2026-12-30 KST · 1.5 정기 점검 실행 (B222/B221/B220 우선)
+
+- 실행 소스 HEAD `068ff8ee629831bd1ec8d94bda673b5c7c39adc6` (준비판 92604b69 이후 변경 1커밋 비교 후 변경 의존 모듈을 동일 SHA로 교체). 07:30 KST 게이트 후 실제 원천 요청·보호 저장 실행. PHASE15_INTAKE_MODE=tracker; B216 단일 checkpoint ownerCount=1, candidateCount=keyCount=28, 유일성 검사 통과. B85 시작 24지표/28단위 메타데이터 checkpoint 및 실제 원천 4그룹 --plan 통과. 신규 후보/저장/화면연계/정식 수용을 구분.
+- 공식 신규 5개 지표/5판/5행 실제 SERIALIZABLE CAS insert 1 및 각각 독립 exact_matches=1: Treasury US2Y 12/29, NY Fed SOFR 12/28, ON RRP 및 SRF 12/29(동일 원문 1회), Coin Metrics BTC 12/28 UTC 완료 관측. 실제 응답 bytes 해시·수집시각, 미확인 최초 공표일 null. H.4.1 네 항목 12/28 공표 기존판(12/23 관측), 다음 12/31 ET 일정 전. BLS CPI 1/13, PPI 1/14, BEA 1/28, Z.1 3/11, BOK 12/22 11월판 유지(달력 확인); 새 원자료 다운로드/쓰기 없음. M2 별도 경로의 동일 기존 12/22 영수증 및 phase2 HEAD 확인, 새 수집/재저장 없음. CFTC 기존 경로 변경 없음.
+- 실제 확인 B85 후보 메타데이터(값 없음):
+```json
+[
+  {
+    "group": "treasury",
+    "cycle": "2026-12-29",
+    "observation": "2026-12-29",
+    "basis": "observation",
+    "confirmed": true,
+    "confirmedAt": "2026-12-29T22:30:28.425Z",
+    "sourceUrl": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/pages/xml?data=daily_treasury_yield_curve&field_tdr_date_value_month=202612"
+  },
+  {
+    "group": "coinmetrics-btc",
+    "cycle": "2026-12-28",
+    "observation": "2026-12-28",
+    "basis": "observation",
+    "confirmed": true,
+    "confirmedAt": "2026-12-29T22:30:28.584Z",
+    "sourceUrl": "https://community-api.coinmetrics.io/v4/timeseries/asset-metrics?assets=btc&metrics=PriceUSD&frequency=1d&start_time=2026-12-28&end_time=2026-12-28&page_size=2000"
+  },
+  {
+    "group": "nyfed-sofr",
+    "cycle": "2026-12-28",
+    "observation": "2026-12-28",
+    "basis": "observation",
+    "confirmed": true,
+    "confirmedAt": "2026-12-29T22:30:30.203Z",
+    "sourceUrl": "https://markets.newyorkfed.org/api/rates/secured/sofr/search.json?startDate=2026-12-28&endDate=2026-12-28&type=rate"
+  },
+  {
+    "group": "nyfed-overnight-ops",
+    "cycle": "2026-12-29",
+    "observation": "2026-12-29",
+    "basis": "observation",
+    "confirmed": true,
+    "confirmedAt": "2026-12-29T22:30:30.268Z",
+    "sourceUrl": "https://markets.newyorkfed.org/api/rp/results/search.json?startDate=2026-12-29&endDate=2026-12-29&operationTypes=Repo%2CReverse%20Repo&term=overnight"
+  }
+]
+```
+- B218 CDX IG/HY 12/28 실제 공개 거래 집계 각 1건(IG 보고/HY 등가 스프레드 추정); 동일 credit 웹/JSON 응답 재사용, 각 최신 실제 history/CAS 및 독립 exact_matches=1. followup과 receipt 동시 append, 만기·거래 표본 정보 유지. 12/29 거래 관측 확정 아님. 다른 원천으로 메우지 않음.
+- 선택 계정 경로: B221 daily-pending 실제 append와 별도 verify owners=1, added=expected=verified=10, payload 전체 일치. phase15-account-proof exit 0, 실행창 내 새 ACCOUNT_DAY_RECEIPTS 6: GIW COMP/SOX 12/29 각 1, NQ 2차 연속물 12/29 1, FearGreedFlow 2차 12/29 1, Trader 12/23·24 각 1. 대표 4지표 대장 연결, Trader 12/28·29 peer-gap-retry(2일) 별도 보완 대상; GIW로 Trader 값을 대입하지 않음. 계정 10문서 중 별도 FRED DFEDTARL/U 같은 12/29 하한·상한 쌍 1건 독립 전체일치, 효력일 변경 및 새 공식판 아님. BTC ETF/NQ/CNN 12/28 정정 충돌 3건 별도 보존, 신규·무변경 성공 및 receipt/합계 제외. CoinBoss 12/29 미확인, pendingDates 신규확정 없음. 다른 원천/다른 날짜 대입 없음.
+- FSR 보고서 11/13 기존판, GPU Poet 12월 부분월 기존 동일, HBM SEMIXClub 12/29 no-new-quote 및 VLSI 보도 10/02 기존, TrendForce 12/24·29 판 기존 재사용. FilingsReport SPX/NDX 2026Q3 기존 참고(현재 구성사, 매출·마진; 공식 CY 전망 대체 금지). 산업 재고 index retry, research index 새 링크 0. Tickmill 동일 조건 새 적격 보도 미발견, Corgi 기존 보도 외 타사 SOX NTM은 정의 보류. AP 12/29 마감 보도 확인(https://apnews.com/article/wall-street-stocks-dow-nasdaq-a258be904578b15928e8122c9aebd531), 다우 기존 수집/curated 동일 원천 경로와 분리, 신규 저장 미실시. DollarLiquidity 공개 페이지의 forward PE dataset 라이선스 조건 유지 확인, 별도 XTB 12/29 보고는 동일 정의/판본 불확실하여 원장 미추가. 유료 구매 없음; 구매로 해결될지는 미확인.
+- 이번 실행의 환경 제한: 실행 도구가 Yahoo ^VIX 직접 요청과 1단계 Pages 기존 산출물 재다운로드를 차단했다. 해당 요청/파일을 우회하거나 사용하지 않았다. 1단계 기존 증빙 문서 B218/B220/B222 및 이전 대장의 검증 날짜만 재사용(12/28 SPX/NDX/TNX/WTI, 12/24 환율), 최신 12/29 phase1 파일/공통일 검증 미실시. PHASE15_BENCHMARKS 미확보; Trader/GIW는 실제 계정 checkpoint 및 당회 피어 날짜로 제한 대조. VIX 온라인 값/영수증 0, VXN 제외. 명시 제한·중복 방지상 FRED 지수/ICE HY 직접 보완 미실시; GIW/Trader 등 독립 경로만 수행. FNG B250 12/29 동일 UTC 관측 공개 참고(실제 원문 입수시각 미상) 재사용 확인; 재요청/계정 성공 없음. 새 UTC 날짜에 재확인. FINRA 직접 새 값 미입수, Z.1 경로 별도 유지. 현재 실행의 미검증 원천은 성공으로 세지 않음. 
+- 연준 RSS policy 12/09, speech 12/18 기존 최신 동일(각 1회 실제 확인); 신규 원문/요약/저장 없음. 기존 자료 재확인 범위 확대 없음.
+- V2 대장 `2026-12-29T22:36:05.415Z` 정확 47/47: 신규 exact 대표 11지표(공식 5·CDX 2·계정 4), 기존 근거 재사용 5, 미공표/주기전 19, 무변경 1, 정의 보류 5, 적격 보도 없음 2, 실패 1, 미점검 3. 계정 문서 10/10 + 공식 5/5 + CDX 2/2 = 실제 추가·별도 재조회 17/17; 정정 보존 3건 제외, 그 외 14건(대표 지표 수와 다름). CoinBoss 재확인·Trader 누락·NDX 이용조건·VIX 환경 제한 및 미점검 독립 원천 계속 점검. 대장에 수록되지 않은 추가 주간/분기/산업 등은 후보/보관 상태 구분. 
+- 새 공식 receipt/event/statusView 동일 variant/releaseId 및 실제 collectedAt 5/5, manifest 키 51/51 유일, 원천 값/개인키 비노출. 영향 5개 node test 파일 전체 60/60 통과, V2 normalized stdout 및 기존 append-only 이력 검증 성공, B85 checkpoint 사후 계산 실행. 실제 로그인·서버·휴대폰·트래커 최종 대조/정식 수용 별도(0/59). TEST 배포/main/2.5/발송·스키마/권한/비용 변경 없음. 개인정보·원문·SQL 및 임시 자료 GitHub 미수록.
