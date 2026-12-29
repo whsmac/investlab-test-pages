@@ -53,3 +53,28 @@ export async function readIndexedBatch(dir,b){
  check(digest(verify)===b.verifySha);
  return {append,verify};
 }
+
+// Inspect the previous run's original private batch files, not actual DB state.
+export async function inspectPreviousPrivateBatches(dir,{decode,seen}={}){
+ const result=(status,extra={})=>({status,executed:false,stored:false,formalOutcome:null,...extra});
+ if(!dir)return result('not-configured');
+ let index;
+ try{index=await readPrivateBatchIndex(dir);}catch(e){return result(e.code==='ENOENT'?'index-not-retained':'invalid-index');}
+ let valid=0,invalid=0,validDocuments=0,seenKeys=0,unseenKeys=0;
+ const all=new Set();
+ for(const batch of index.batches){
+  try{
+   const {append,verify}=await readIndexedBatch(dir,batch);
+   const original=decode?.(append);
+   check(original&&original.tag===batch.tag&&original.docs.length===batch.size&&original.pair.verify===verify);
+   const keys=original.docs.map(d=>d.document_key);
+   check(keys.every(k=>!all.has(k))&&new Set(keys).size===keys.length);
+   keys.forEach(k=>all.add(k));
+   valid++;validDocuments+=keys.length;
+   if(seen)for(const key of keys){if(seen.has(key))seenKeys++;else unseenKeys++;}
+  }catch{invalid++;}
+ }
+ return result(invalid?'partial-local-review':valid?'exact-readback-needed':'empty-index',{
+  batches:index.batches.length,valid,invalid,documents:index.documents,validDocuments,
+  ...(seen?{seenKeys,unseenKeys}:{}),receiptCount:0});
+}

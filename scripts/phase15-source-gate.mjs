@@ -129,6 +129,8 @@ export function guardedLoader(gate,load,{reuseTerminalHttpFailures=false}={}){
   if(r.body.byteLength>max)throw Error('invalid-source-response');
   return {...r,body:copyBody(r.body)};
  };
+ // Inspection only: never calls the downloader nor authorizes a new URL.
+ read.peek=async url=>{try{const p=cache.get(url);if(!p)return null;const r=await p;return {...r,body:copyBody(r.body)};}catch{return null;}};
  read.issues=()=>[...issues.values()].map(r=>({...r}));
  return read;
 }

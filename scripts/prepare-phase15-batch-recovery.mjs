@@ -1,3 +1,4 @@
+import {decodeOriginalPrivateBatch} from './phase15-original-private-batch.mjs';
 import {readPrivateBatchIndex,readIndexedBatch,readIndexedAppend} from './phase15-private-batch-index.mjs';
 import {accountFeeds} from '../src/market/phase15-account-receipts.mjs';
 // Prepare recovery from an original private append file and its fresh exact
@@ -11,20 +12,7 @@ import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 const check=x=>{if(!x)throw Error('invalid-batch-recovery-evidence');};
 const exact=(x,keys)=>x&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).length===keys.length&&keys.every(k=>Object.hasOwn(x,k));
-export function originalPrivateBatch(sql){
- check(typeof sql==='string'&&Buffer.byteLength(sql)<=LARGE_COLLECTOR_INPUT);
- const matches=[...sql.matchAll(/convert_from\(decode\('([A-Za-z0-9+/=]+)','base64'\),'UTF8'\)::jsonb/g)];
- check(matches.length===1);
- const encoded=matches[0][1],buf=Buffer.from(encoded,'base64');
- check(buf.length>0&&buf.toString('base64')===encoded);
- const docs=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(buf));
- check(Array.isArray(docs)&&docs.length>=1&&docs.length<=50&&docs.every(d=>exact(d,['document_key','payload'])));
- // Regenerate from the same private payload. Reject arbitrary SQL or a
- // modified owner guard. The old append contract remains unchanged.
- const pair=privateSql(docs);
- check(sql===pair.append||sql===pair.append+'\n'||sql===pair.append+'\r\n');
- return {docs,pair,tag:batchId(docs)};
-}
+export function originalPrivateBatch(sql){return decodeOriginalPrivateBatch(sql,privateSql);}
 export function recoveryVerifySql(appendSql){return originalPrivateBatch(appendSql).pair.verify;}
 const coord=d=>d.payload.format==='P15_DAILY_2'?d.payload.feed+'@'+d.payload.asOf:null;
 export function prepareBatchRecovery(appendSql,readback,{otherConflicts=new Set(),unknownCoordinates=false}={}){

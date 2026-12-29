@@ -93,3 +93,18 @@ test('competing observations across original batches are held even if one readba
   assert.equal(unknown.summary.unknownCoordinates,true);assert.equal(unknown.summary.held,2);assert.equal(unknown.retry.length,0);
  }finally{await rm(dir,{recursive:true,force:true});}
 });
+
+test('previous batch status distinguishes checkpoint keys from exact readback and detects damaged files',async t=>{
+ const {writePrivateBatchArtifacts,inspectPreviousPrivateBatches}=await import('../scripts/phase15-private-batch-index.mjs');
+ const dir=await mkdtemp(join(tmpdir(),'p15-prior-test-'));t.after(()=>rm(dir,{recursive:true,force:true}));
+ await writePrivateBatchArtifacts(dir,docs,{sqlFor:privateSql,groupSize:2});
+ const opts={decode:originalPrivateBatch,seen:new Set([docs[0].document_key])};
+ const good=await inspectPreviousPrivateBatches(dir,opts);
+ assert.equal(good.status,'exact-readback-needed');
+ assert.deepEqual([good.valid,good.seenKeys,good.unseenKeys,good.receiptCount],[2,1,3,0]);
+ assert.equal(good.stored,false);
+ await writeFile(join(dir,'1-verify.sql'),'changed');
+ const bad=await inspectPreviousPrivateBatches(dir,opts);
+ assert.deepEqual([bad.status,bad.valid,bad.invalid,bad.validDocuments],['partial-local-review',1,1,2]);
+ assert.doesNotMatch(JSON.stringify(bad),/p15obs_|payload/);
+});
