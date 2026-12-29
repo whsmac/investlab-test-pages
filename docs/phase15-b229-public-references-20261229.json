@@ -1,0 +1,180 @@
+{
+  "batch": "B229",
+  "retrievedOn": "2026-12-29",
+  "scope": "public discrete references, not primary feed or private archive-write",
+  "facts": [
+    {
+      "id": "retail_buying",
+      "metric": "개인 순매수 누적 추정",
+      "population": "Goldman Sachs가 추정한 개인 주식 투자자(미국 증시 기사 문맥, 세부 표본 미공개)",
+      "target": "CY2026 기사 시점까지",
+      "asOf": null,
+      "publishedOn": "2026-12-23",
+      "kind": "추정",
+      "value": 336.4,
+      "unit": "USD 십억",
+      "source": "Goldman Sachs / Bloomberg via Financial Advisor",
+      "url": "https://www.fa-mag.com/news/goldman-traders-see-pension-funds--ctas-supporting-s-p-rebound-89688.html",
+      "note": "2025 연간 289.5bn 비교치. 정확 누적 종료일 미공개; 일별 순매수 아님."
+    },
+    {
+      "id": "retail_buying",
+      "metric": "개인 주간 순유입 추정",
+      "population": "JPMorgan 개인 고객/시장 추정(공개 2차 요약, 세부 표본 미확인)",
+      "target": "2026-11-18~24",
+      "asOf": "2026-11-24",
+      "publishedOn": "2026-12-28",
+      "originalSourceDate": "2026-11-24",
+      "kind": "추정/보도",
+      "value": 1.6,
+      "unit": "USD 십억",
+      "source": "JPMorgan / Unhidea",
+      "url": "https://unhidea.com/en/articles/j-p-morgan-retail-weekly-inflows-were-just-1-6-billion-9f68d3f6",
+      "note": "보도일과 원자료 기간 분리. 주간 관측 추정이며 12/28 일별값 아님."
+    },
+    {
+      "id": "pension_buying",
+      "metric": "월말 주식 매수 예상",
+      "population": "미국 연기금, Goldman 모델",
+      "target": "2026-12 월말까지",
+      "asOf": null,
+      "publishedOn": "2026-12-23",
+      "kind": "추정/전망",
+      "value": 32,
+      "unit": "USD 십억",
+      "source": "Goldman Sachs / Bloomberg via Financial Advisor",
+      "url": "https://www.fa-mag.com/news/goldman-traders-see-pension-funds--ctas-supporting-s-p-rebound-89688.html",
+      "note": "금요일 메모 인용, 정확 메모일과 시작일 미확인. 실제 매수 아님."
+    },
+    {
+      "id": "pension_buying",
+      "metric": "연말 미국 주식 매수 예상",
+      "population": "미국 연기금, Goldman 모델",
+      "target": "2026-12 연말까지",
+      "asOf": null,
+      "publishedOn": "2026-12-18",
+      "kind": "추정/전망",
+      "value": 63,
+      "unit": "USD 십억",
+      "source": "Goldman Sachs / TokenPost",
+      "url": "https://www.tokenpost.com/news/investing/78680",
+      "corroboration": [
+        "https://finance.yahoo.com/markets/stocks/articles/goldmans-63-billion-stock-buying-202258205.html"
+      ],
+      "note": "월간 조정 21bn·분기 조정 42bn 구성 보고. 12/28 재보도는 새 관측 아님. 32bn 판본과 시작일/잔여 기간/메모 동일성 미확인; 합산하거나 직접 차감하지 않음."
+    },
+    {
+      "id": "institutional_buying",
+      "metric": "분기 리밸런싱 주식 매수 예상",
+      "population": "미국 DB 연기금, 밸런스 펀드, Norges Bank, 일본 GPIF, 스위스 SNB 등 글로벌 복합",
+      "target": "2026년 말",
+      "asOf": null,
+      "publishedOn": "2026-12-17",
+      "kind": "추정/전망",
+      "value": 140,
+      "unit": "USD 십억",
+      "source": "JPMorgan / Bloomberg via Moneycontrol",
+      "url": "https://www.moneycontrol.com/news/business/markets/jpmorgan-strategists-see-140-billion-stock-buying-into-year-end-14106200.html",
+      "note": "직전 주 100bn 전망 보도. 미국 기관 현물 순매수 단독이 아니고 연기금 포함, 32/63bn과 합산 금지."
+    },
+    {
+      "id": "institutional_buying",
+      "metric": "미국 주식형 펀드 주간 순유입 (별도 참고)",
+      "population": "LSEG Lipper 미국 주식형 펀드 전체, 투자자별 구분 없음",
+      "target": "2026-12-23 종료 주간",
+      "asOf": "2026-12-23",
+      "publishedOn": "2026-12-28",
+      "kind": "보고",
+      "value": 34.45,
+      "unit": "USD 십억",
+      "source": "LSEG Lipper / Reuters",
+      "url": "https://www.reuters.com/business/us-equity-funds-record-their-largest-weekly-inflow-five-weeks-2026-12-28/",
+      "note": "펀드 자금 유출입이며 기관/개인 현물 순매수의 대체값 아님."
+    },
+    {
+      "id": "contracts_table",
+      "metric": "범용 DRAM 계약가격 전망",
+      "population": "Conventional DRAM 전체",
+      "target": "2027-Q1",
+      "asOf": null,
+      "publishedOn": "2026-12-29",
+      "kind": "전망",
+      "range": [
+        3,
+        8
+      ],
+      "unit": "% QoQ",
+      "source": "TrendForce",
+      "url": "https://www.trendforce.com/presscenter/news/20261229-13376.html",
+      "note": "12/23 연구소개와 11/27 이전 전망판 별도; 서버 DRAM 단독이나 실제 체결가 아님."
+    },
+    {
+      "id": "contracts_table",
+      "metric": "NAND 전체 계약가격 전망",
+      "population": "Overall NAND Flash",
+      "target": "2027-Q1",
+      "asOf": null,
+      "publishedOn": "2026-12-29",
+      "kind": "전망",
+      "range": [
+        -8,
+        -3
+      ],
+      "unit": "% QoQ",
+      "source": "TrendForce",
+      "url": "https://www.trendforce.com/presscenter/news/20261229-13376.html",
+      "note": "11/19 이전 전망판과 별도 발표. 기업용 SSD 단독 아님."
+    },
+    {
+      "id": "contracts_table",
+      "metric": "기업용 SSD 계약가격 전망",
+      "population": "Enterprise SSD",
+      "target": "2027-Q1",
+      "asOf": null,
+      "publishedOn": "2026-12-29",
+      "kind": "전망",
+      "direction": "flat",
+      "unit": "% QoQ",
+      "source": "TrendForce",
+      "url": "https://www.trendforce.com/presscenter/news/20261229-13376.html",
+      "note": "정성적 보합 전망. 0% 실측 또는 수치 범위로 변환 금지."
+    }
+  ],
+  "sourceReuse": "서로 동일한 자료의 재보도 링크는 관측 1건으로 처리. 기존 계정 저장본 전체와 중복 여부는 현재 오프라인 상태로 확인 불가하므로 신규 계정 저장하지 않음.",
+  "missing": [
+    {
+      "id": "retail_buying",
+      "definition": "트래커 동일 일별 순매수",
+      "reason": "Vanda 공개 안내는 일별 데이터 상품을 설명하나 실제 관측은 Request Access/Login; 공개 예시 수치는 합성. 무료 이용 여부 미확인.",
+      "url": "https://vanda.com/solutions/data/vandatrack",
+      "status": "access-required; paid-unconfirmed"
+    },
+    {
+      "id": "inventory",
+      "definition": "서버 DRAM/eSSD 공급사 단독 재고 수량·주수",
+      "reason": "12/29 TrendForce 발표도 방향·가격 전망 위주, 동일 모집단 정량 재고 없음.",
+      "url": "https://www.trendforce.com/presscenter/news/20261229-13376.html",
+      "status": "not-found; paid-unconfirmed"
+    },
+    {
+      "id": "nasdaq100_growth_margin",
+      "definition": "Nasdaq-100 CY2027 순이익률",
+      "reason": "동일 지수·기간·회계기준 직접 순이익률 또는 순이익/매출 전망 쌍 미확인.",
+      "status": "not-found; paid-unconfirmed"
+    },
+    {
+      "id": "pension_buying",
+      "definition": "동일 트래커 실제 순매수",
+      "reason": "Goldman 보도는 조건·기간이 다른 모델 추정. 실제 관측 미확인.",
+      "status": "not-found; paid-unconfirmed"
+    },
+    {
+      "id": "institutional_buying",
+      "definition": "동일 트래커 기관별 현물 순매수",
+      "reason": "복합 리밸런싱 전망 및 전체 펀드 순유입만 확보; 모집단/산식 비동일.",
+      "status": "not-found; paid-unconfirmed"
+    }
+  ],
+  "formalResult": null,
+  "accountWrites": 0
+}
