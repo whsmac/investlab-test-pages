@@ -34,11 +34,23 @@ export async function render(root,market){
   plot(area,{'실제':[last.close],'모델 추정':[last.close,...path.map(p=>p.close)]},[last.date,...path.map(p=>'+'+p.session+'일')]);
   el(area,'small',last.date+' · Yahoo Finance 보고 · '+proposal.horizon+'거래일 전망 '+fmt(path.at(-1).close)+' 추정');
   }
+  if(coverage?.hold)return el(area,'p',coverage.hold);
   if(coverage){
    const inputs=fold(area,'트래커 입력 '+coverage.used.length+'/47 · 1.5 자료');
-   if(coverage.balanced)el(inputs,'p','제안 · '+coverage.groups+'개 축 동일 비중 · 환율은 연준 H.10만 사용');
-   if(coverage.agreement)el(inputs,'p','제안 · 상승·하락 사례의 가중 비중 차이로 일별 전망 폭을 조정합니다. 마지막 날 중앙값 변동폭의 '+fmt(coverage.agreement.at(-1)*100)+'%를 반영했습니다.');
-   for(const v of coverage.used)el(inputs,'p',v.label+' · '+v.fields.map(fmt).join(' / ')+' '+v.unit+' · '+v.previousDate+' → '+v.date+' · '+v.source+' · '+(v.estimated?'추정':'보고')+' · 비교 '+v.comparable+'건');
+   if(coverage.balanced)el(inputs,'p','제안 · 과거 비교 '+coverage.groups+'개 축 동일 비중 · 환율은 연준 H.10만 사용');
+   if(coverage.agreement)el(inputs,'p','제안 · 상승·하락 사례의 가중 비중 차이로 일별 전망 폭을 조정합니다. 1차 계산에서 마지막 날 중앙값 변동폭의 '+fmt(coverage.agreement.at(-1)*100)+'%를 반영했습니다.');
+   if(coverage.adjustment){
+    el(inputs,'p','제안 · '+coverage.adjustment.reviewed+' 검토판. 지수 3종의 월간 상승, 지급준비금 증가·TGA 감소, VIX 하락을 상승 신호로 봅니다. 세 묶음의 반대 신호 비율을 평균해 그 절반만큼 v3 변동폭을 줄입니다.');
+    el(inputs,'p','마지막 날 v3 변동폭의 '+fmt(coverage.adjustment.factors.at(-1)*100)+'% 유지 · 아래 현재 신호는 과거 사례에 소급하지 않습니다.');
+   }
+   for(const v of coverage.used){
+    const summary=v.currentOnly?v.description+' · '+(v.sign>0?'상승':v.sign<0?'하락':'중립')+' 신호':'비교 '+v.comparable+'건';
+    const line=el(inputs,'p',v.label+' · '+v.fields.map(fmt).join(' / ')+' '+v.unit+' · '+v.previousDate+' → '+v.date+' · '+v.source+' · '+(v.estimated?'추정':'보고')+' · '+summary);
+    if(v.currentOnly){
+     const link=el(line,'a',' 원천 →');
+     link.href=v.url;link.target='_blank';link.rel='noopener noreferrer';
+    }
+   }
    const reasons=new Map();
    for(const {reason} of coverage.excluded)reasons.set(reason,(reasons.get(reason)||0)+1);
    for(const [reason,n] of reasons)el(inputs,'p',reason+' '+n+'개');
@@ -109,7 +121,7 @@ function archivePanel(root,market){
    const {counts:c,groups,comparison,coverage,references,updates}=await archiveAudit(client,current,market);
    if(!current())return;
    output.textContent=c?'복원 '+c.total+'개 · 부분 '+c.partial+'개 · 실패 '+c.failed+'개 · 모델 제한 '+c.limited+'개':'저장 지표 확인 불가';
-   for(const r of coverage)el(output,'p',r.symbol+' · '+r.date+' · v3 입력 '+r.used+'/47 · 개인 비교 전용 '+r.personal+'개 · 보류 '+r.held+'개');
+   for(const r of coverage)el(output,'p',r.symbol+' · '+r.date+' · '+r.version+' 입력 '+r.used+'/47 · 개인 비교 전용 '+r.personal+'개 · 보류 '+r.held+'개');
    if(!updates.available||updates.rejected||updates.unavailable)el(output,'p','후속 이력 일부 확인 불가 · 누락분은 추정하지 않습니다.');
    if(references.length){
     const other=fold(output,'별도 참고 이력 '+references.length+'종 · 전망 입력 제외');

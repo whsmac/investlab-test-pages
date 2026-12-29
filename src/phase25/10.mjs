@@ -77,8 +77,8 @@ export async function render(root,market){
   }
   if(!ready)return el(graph,'p','나스닥100과 같은 날의 종가 확인 대기');
   el(info,'small',last.date+' · Yahoo Finance 보고 · '+ticker+' $'+fmt(quote.close)+' · NDX '+fmt(last.close));
-  const {actual,estimates}=forecast(ndx,market.model,market.items);
-  if(!estimates.length)return el(graph,'p','전망 자료 부족');
+  const {actual,estimates,coverage}=forecast(ndx,market.model,market.items);
+  if(!estimates.length)return el(graph,'p',coverage?.hold??'전망 자료 부족');
   const historical=actual.map(r=>r.close),future=[last.close,...estimates.map(r=>r.close)];
   const marks=[];
   const detail=el(graph,'div');

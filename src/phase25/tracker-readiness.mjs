@@ -58,7 +58,8 @@ export function referenceEditions(archive,releases,member){
 export function readiness(market,archive,comparison,references){
  const bySymbol=[];
  for(const [symbol,rows] of market.indices){
-  const f=forecast(rows,'consensus',market.items);
+  const useContext=market.model==='contextual';
+  const f=forecast(rows,useContext?'contextual':'consensus',market.items);
   const {used,excluded}=f.coverage;
   const compared=comparison?.find(c=>c.symbol===symbol)?.added??[];
   const entries=trackerDefinitions.map(({id,label,group})=>{
@@ -66,7 +67,7 @@ export function readiness(market,archive,comparison,references){
    const account=archive?.items.get(id);
    const extra=references.filter(r=>r.id===id);
    const note=[];
-   if(model&&!f.estimates.length)note.push('모델 공통 표본 또는 축 부족');
+   if(model&&!f.estimates.length)note.push(f.coverage.hold??'모델 공통 표본 또는 축 부족');
    if(!model){
     if(personal)note.push('별도 종가 판본 · 관측일 기준 개인 비교');
     if(account){
@@ -81,6 +82,7 @@ export function readiness(market,archive,comparison,references){
    }
    const ref=model??personal;
    const estimated=ref?ref.estimated:account?.estimated;
+   if(model?.currentOnly)note.push('현재 신호 · '+model.description);
    return {id,label,group,role:model?(f.estimates.length?'모델 입력':'전망 보류'):personal?'개인 비교':'제외',
     source:ref?.source??account?.binding.source??null,date:ref?.date??account?.lastAsOf??null,
     classification:personal?'보고':estimated===true?'추정':estimated===false?'보고':'미확인',
@@ -89,7 +91,7 @@ export function readiness(market,archive,comparison,references){
   });
   if(entries.length!==47||new Set(entries.map(e=>e.id)).size!==47)throw Error('트래커 정의 중복 또는 누락');
   const count=role=>entries.filter(e=>e.role===role).length;
-  bySymbol.push({symbol,date:rows.at(-1).date,used:count('모델 입력'),personal:count('개인 비교'),
+  bySymbol.push({symbol,version:useContext?'v4':'v3',date:rows.at(-1).date,used:count('모델 입력'),personal:count('개인 비교'),
    held:count('제외')+count('전망 보류'),entries});
  }
  return bySymbol;

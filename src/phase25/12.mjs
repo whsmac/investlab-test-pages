@@ -27,7 +27,8 @@ export function render(root,market){
    el(box,'small','Yahoo Finance · 이 기기의 전망 저장 시각 '+new Date(r.created).toLocaleString('ko-KR'));
    if(r.evidence?.length){
     const evidence=fold(box,'발행 당시 입력 근거 '+r.evidence.length+'개');
-    for(const v of r.evidence)el(evidence,'p',v.label+' · '+v.source+' · '+v.previousDate+' → '+v.date+' · '+(v.estimated?'추정':'보고'));
+    if(r.reviewed)el(evidence,'p',r.reviewed+' 검토판 · 현재 신호는 전망 폭 조정에만 사용');
+    for(const v of r.evidence)el(evidence,'p',v.label+' · '+(v.description?v.description+' · ':'')+v.source+' · '+v.previousDate+' → '+v.date+' · '+(v.estimated?'추정':'보고'));
    }
    if(!results.length)return el(box,'p','발행 이후 비교 가능한 실제 종가 대기');
    el(box,'h2','방향 적중 '+results.filter(v=>v.correct).length+' / '+results.length);

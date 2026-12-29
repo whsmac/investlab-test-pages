@@ -1,0 +1,78 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {forecast} from '../src/analysis/phase25-market-forecast.mjs';
+import {bindCurrentSignals,currentAdjustment} from '../src/phase25/current-signals.mjs';
+import {trackerDefinitions} from '../src/phase25/tracker-model.mjs';
+import {readiness} from '../src/phase25/tracker-readiness.mjs';
+import {projectEdition} from '../scripts/phase25-edition.mjs';
+import edition from '../src/phase25/reviewed-edition.mjs';
+
+const now=new Date('2026-12-29T10:00:00Z');
+function fixture(){
+ const indices=new Map(),items=new Map();
+ for(const symbol of ['NDX','SPX']){
+  const {id,change}=edition.moves.find(v=>v.symbol===symbol);
+  const rows=Array.from({length:1250},(_,i)=>({
+   date:new Date(Date.parse('2026-12-24')-(1249-i)*86400000).toISOString().slice(0,10),
+   close:100+i/100
+  }));
+  rows.push({date:edition.date,close:rows.find(r=>r.date===edition.start).close*(1+change/100)});
+  indices.set(symbol,rows);
+  for(const key of [id,'us10y','wti','usdkrw']){
+   items.set(key,{...trackerDefinitions.find(d=>d.id===key),status:'정상',estimated:false,
+    rows:rows.map(r=>({date:r.date,value:r.close,source:key==='usdkrw'?'Federal Reserve H.10 DEXKOUS':'fixture'}))});
+  }
+ }
+ return {indices,items,model:'contextual'};
+}
+test('v4 adds exactly six current signals and no historical vote or personal overlap',()=>{
+ const market=fixture(),{indices,items}=market;
+ bindCurrentSignals(items,indices,edition.reviewed,now);
+ for(const rows of indices.values()){
+  const v3=forecast(rows,'consensus',items),v4=forecast(rows,'contextual',items);
+  assert.equal(v4.estimates.length,10);
+  assert.deepEqual(v4.coverage.weights,v3.coverage.weights);
+  assert.equal(v4.coverage.used.length,11);
+  assert.equal(new Set([...v4.coverage.used,...v4.coverage.excluded].map(r=>r.id)).size,47);
+  assert.equal(v4.coverage.excluded.length,36);
+  assert.equal(v4.coverage.used.filter(v=>v.currentOnly&&!v.estimated&&v.url&&v.date).length,6);
+  assert.notDeepEqual(v4.estimates,v3.estimates);
+  assert.equal(forecast(rows,'consensus',items).coverage.used.length,5);
+  assert.equal(forecast(rows,'contextual',new Map(items)).estimates.length,0);
+  assert.equal(forecast(rows.slice(0,-1),'contextual',items).estimates.length,0);
+ }
+ const [r]=readiness(market,null,[{symbol:'NDX',added:[{id:'dow'}]}],[]);
+ assert.deepEqual([r.used,r.personal,r.held],[11,0,36]);
+});
+test('both signs are damped by the opposing fraction, flat stays flat',()=>{
+ const {items,indices}=fixture();
+ bindCurrentSignals(items,indices,edition.reviewed,now);
+ const used=['sp500','nasdaq100'].map(id=>({id,date:edition.date}));
+ const adjusted=currentAdjustment(items,indices.get('NDX'),{used,excluded:[]},[1,-1,0]);
+ assert.ok(Math.abs(adjusted[0]-11/18)<1e-12);
+ assert.ok(Math.abs(adjusted[1]+8/9)<1e-12);
+ assert.equal(adjusted[2],0);
+});
+test('stale, not-yet-observed and mismatched benchmark editions cannot issue v4',()=>{
+ const {items,indices}=fixture(),rows=indices.get('NDX');
+ for(const at of ['2026-12-28','2026-12-29T05:50:00Z','2026-12-30']){
+  bindCurrentSignals(items,indices,edition.reviewed,new Date(at));
+  assert.equal(forecast(rows,'contextual',items).estimates.length,0);
+ }
+ bindCurrentSignals(items,indices,edition.reviewed,now);
+ indices.get('SPX').at(-1).close+=1;
+ bindCurrentSignals(items,indices,edition.reviewed,now);
+ assert.match(forecast(rows,'contextual',items).coverage.hold,/보류/);
+});
+test('report projection rejects duplicate and missing observations',()=>{
+ const h={batch:'B212',asOf:edition.reviewed,offline:true,h41:{unit:'USD million',publication:edition.weekly.published,
+  source:edition.weekly.url,observation:edition.weekly.date,rows:edition.weekly.averages.map(r=>({id:r.id,weeklyChangeOfAverage:r.change}))}};
+ const b={batch:'B222',asOf:edition.reviewed,offline:true,diagnostic:{ends:[null,edition.date],
+  periods:[{period:'1m',starts:[null,edition.start],moves:edition.moves.map(r=>({id:r.id,latestPct:r.change}))}],
+  sources:Object.fromEntries(edition.moves.map(m=>[m.id,{...m,generatedOn:m.symbol?edition.reviewed:undefined}]))}};
+ assert.deepEqual(JSON.parse(JSON.stringify(projectEdition(h,b))),edition);
+ h.h41.rows.pop();
+ assert.throws(()=>projectEdition(h,b));
+ h.h41.rows.push(h.h41.rows[0]);
+ assert.throws(()=>projectEdition(h,b));
+});

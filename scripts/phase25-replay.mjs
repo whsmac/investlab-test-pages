@@ -5,6 +5,8 @@ import {pathToFileURL} from 'node:url';
 import {forecast,models,proposal} from '../src/analysis/phase25-market-forecast.mjs';
 import {publishedSnapshot} from './phase25-tracker-audit.mjs';
 
+// A single dated context cannot be projected into earlier forecast windows.
+const historicalModels=Object.entries(models).filter(([id])=>id!=='contextual');
 export function replay(rows,items){
  const windows=[],held=[];
  const {horizon}=proposal;
@@ -15,7 +17,7 @@ export function replay(rows,items){
   const asOf=latest.date;
   const visible=new Map([...items].map(([id,item])=>[id,{...item,rows:item.rows.filter(r=>
    r.date<=asOf&&(!r.availableOn||r.availableOn<=asOf)&&(!r.verifiedAvailableAt||r.verifiedAvailableAt.slice(0,10)<=asOf))}]));
-  const predictions=Object.entries(models).map(([id,name])=>{
+  const predictions=historicalModels.map(([id,name])=>{
    const f=forecast(history,id,visible);
    const evidence=f.coverage?.used.map(({id,date,previousDate,source,estimated})=>({id,date,previousDate,source,estimated}))??[];
    return {id,name,estimate:f.estimates.at(-1)?.close,inputs:evidence.map(v=>v.id),evidence};
@@ -27,13 +29,13 @@ export function replay(rows,items){
   }
   windows.push({asOf,through:actual.date,base:latest.close,reported:actual.close,predictions});
  }
- const scores=Object.keys(models).map((id,j)=>{
+ const scores=historicalModels.map(([id],j)=>{
   const errors=windows.map(w=>Math.abs(100*(w.predictions[j].estimate/w.reported-1)));
   const hits=windows.filter(w=>Math.sign(w.predictions[j].estimate-w.base)===Math.sign(w.reported-w.base)).length;
   return {id,hits,n:windows.length,mapePct:errors.length?errors.reduce((a,b)=>a+b,0)/errors.length:null};
  });
  const flatMapePct=windows.length?windows.reduce((sum,w)=>sum+Math.abs(100*(w.base/w.reported-1)),0)/windows.length:null;
- return {windows,held,scores,flatMapePct};
+ return {windows,held,scores,flatMapePct,excluded:['contextual']};
 }
 if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url){
  if(!process.argv[2])throw Error('게시 자료 경로 필요');
