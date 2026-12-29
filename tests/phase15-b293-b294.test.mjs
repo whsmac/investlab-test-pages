@@ -38,3 +38,43 @@ test('B294 comparisons remain distinct from Yahoo and intraday sentiment is not 
  assert.equal(s.observation,null);assert.equal(s.sourceThrough,null);assert.equal(s.reason,'tail-ahead-of-market-day');assert.equal(s.differenceCount,1);
  assert.equal(p.items.length,47);assert.equal(p.stored,false);
 });
+
+import {compareIndexCloses} from '../scripts/phase15-account-collect.mjs';
+test('FRED versus GIW diagnostic preserves overlap, mismatch and actual source receipt timing without a new observation',()=>{
+ const fred=dailyUrl('comp','2026-12-29','2026-12-28'),giw=dailyUrl('giwcomp','2026-12-29');
+ const peerAt='2026-12-30T11:59:00.000Z';
+ const crossCheck=compareIndexCloses('comp',[{date:day,value:100},{date:'2026-12-29',value:102}],[{date:day,value:100.004},{date:'2026-12-29',value:101.99}]);
+ const audit=[{feed:'comp',status:'peer-review',sourceUrl:fred,retrievedAt:at,latest:'2026-12-29',crossCheck:{...crossCheck,sourceUrl:giw,retrievedAt:peerAt}},
+  {feed:'giwcomp',status:'checked',latest:'2026-12-29',sourceUrl:giw,retrievedAt:peerAt}];
+ const p=projectIntakeAudit(audit,{completedAt:at}),d=parseIntakeAuditPreview(p,Date.parse(at));
+ const row=d.items.get('nasdaq').find(r=>r.role==='comparison');
+ assert.deepEqual([row.feed,row.sourceUrl,row.retrievedAt,row.peerSourceUrl,row.peerRetrievedAt],['giwcomp',giw,peerAt,fred,at]);
+ assert.deepEqual([row.overlapCount,row.differenceCount,row.sourceThrough,row.observation,row.reason],[2,1,'2026-12-29',null,'published-precision-two-decimals']);
+ assert.equal(d.items.get('nasdaq').filter(r=>r.observation==='2026-12-29').length,2);
+ assert.match(intakeAuditSummary({view:()=>({data:d})},'nasdaq'),/비교 2건 · 불일치 1건/);
+ assert.equal(d.items.get('sox').length,0);
+ assert.equal(p.stored,false);assert.equal(p.formalOutcome,null);
+ const wrong=structuredClone(p);wrong.items.find(r=>r.id==='nasdaq').checks.find(r=>r.role==='comparison').observation=day;
+ assert.throws(()=>parseIntakeAuditPreview(wrong,Date.parse(at)));
+});
+test('no-overlap and malformed index comparison stay distinct; no inferred source or last common date',()=>{
+ const p=projectIntakeAudit([
+  {feed:'sox',status:'peer-review',crossCheck:{peer:'giwsox',decimals:2,commonDays:0,differences:0,lastCommon:day}},
+  {feed:'comp',status:'checked',crossCheck:{peer:'giwsox',decimals:2,commonDays:1,differences:2}}
+ ],{completedAt:at});
+ const d=parseIntakeAuditPreview(p,Date.parse(at)),r=d.items.get('sox').find(r=>r.role==='comparison');
+ assert.deepEqual([r.status,r.overlapCount,r.differenceCount,r.sourceThrough,r.sourceUrl,r.retrievedAt],['peer-no-overlap',0,0,null,null,null]);
+ assert.equal(d.items.get('nasdaq').length,1);
+});
+test('metadata format failure retains the actual successful response time, never a fabricated observation or HTTP status',async()=>{
+ const responseAt='2026-12-30T11:59:00.000Z',csvAt='2026-12-30T11:58:00.000Z';
+ const record={feed:'hy',status:'checked',sourceUrl:csv,retrievedAt:csvAt,latest:day};
+ const entries=new Map([['hy@2026-12-29',{feed:'hy',rows:[{date:day,value:3.2}],meta:{url:csv,retrievedAt:csvAt,end:'2026-12-29'}}]]);
+ await inspectSources(entries,[record],async u=>({url:u,retrievedAt:responseAt,body:Buffer.from('changed layout')}));
+ const projected=()=>parseIntakeAuditPreview(projectIntakeAudit([record],{completedAt:at}),Date.parse(at)).items.get('hy_spread').find(c=>c.status==='metadata-retry');
+ let row=projected();
+ assert.deepEqual([row.sourceUrl,row.retrievedAt,row.httpStatus,row.observation,row.sourceThrough],[url,responseAt,null,null,null]);
+ assert.equal(record.status,'checked');
+ await inspectSources(entries,[record],async()=>{throw publicHttpFailure(403)});
+ row=projected();assert.equal(row.retrievedAt,null);assert.equal(row.httpStatus,403);
+});

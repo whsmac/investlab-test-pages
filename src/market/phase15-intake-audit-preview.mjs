@@ -37,11 +37,17 @@ function parseAudit(raw,now=Date.now()){
    const omittedWindows=c.omittedWindows??0;check(Number.isSafeInteger(omittedWindows)&&omittedWindows>=0);
    const reason=c.reason??null,candidates=c.candidates??null,role=c.role??null;
    const updated=c.sourceUpdatedAt??null,next=c.nextReleaseOn??null,common=c.overlapCount??null,differences=c.differenceCount??null;
-   check(role===null||role==='comparison'&&['vix','vixfred'].includes(c.feed)||role==='comparison-status'&&c.feed==='vixfred'||role==='source-status'&&['hy','sentiment'].includes(c.feed));
+   check(role===null||role==='comparison'&&['vix','vixfred','giwcomp','giwsox'].includes(c.feed)||role==='comparison-status'&&c.feed==='vixfred'||role==='source-status'&&['hy','sentiment'].includes(c.feed));
    check(updated===null||utc(updated)&&Date.parse(updated)<=Date.parse(p.completedAt));
    check(next===null||isoDay(next));
    check([common,differences].every(n=>n===null||Number.isSafeInteger(n)&&n>=0)&&!(common!==null&&differences!==null&&differences>common));
-   check(role!=='source-status'&&role!=='comparison-status'||c.observation===null);
+   const indexComparison=role==='comparison'&&['giwcomp','giwsox'].includes(c.feed);
+   check(role!=='source-status'&&role!=='comparison-status'&&!indexComparison||c.observation===null);
+   if(indexComparison){
+    check(common!==null&&differences!==null&&c.reason==='published-precision-two-decimals'&&
+     (common===0?c.sourceThrough===null:isoDay(c.sourceThrough)));
+    if(sourceUrl){const u=new URL(sourceUrl);check(u.origin==='https://indexes.nasdaqomx.com'&&u.pathname==='/Index/ExportHistory/'+c.feed.slice(3).toUpperCase());}
+   }
 
    check(reason===null||validToken(reason));
    check(candidates===null||Number.isSafeInteger(candidates)&&candidates>=0);
@@ -198,5 +204,5 @@ export function intakeAuditSummary(reader,id){
  if(state.data.researchOnly)return memo;
  const checks=state.data.items.get(id)??state.data.sectionChecks?.get(id);if(!checks)return memo;
  if(!checks.length)return memo??'선택한 계정 수집 진단에 해당 경로 근거 없음 · 별도 경로/미점검';
- return checks.map(c=>[c.feed,c.role==='comparison'?'비교 원천':c.role==='comparison-status'?'비교 원천 공표 진단':c.role==='source-status'?'별도 원천 상태 진단':null,c.scope==='shared-feed'?'공용 경로':'지표 경로',c.status,c.kind,c.sourceUrl?'출처 '+c.sourceUrl:null,c.peerSourceUrl?'짝 원천 '+c.peerSourceUrl:null,c.peerRetrievedAt?'짝 원천 조회 '+c.peerRetrievedAt:null,c.period?'대상 분기 '+c.period:null,c.targetPeriod?'보고 대상 분기 '+c.targetPeriod:null,c.membership?'구성 기준 '+c.membership:null,c.omittedWindows?'추가 구간 '+c.omittedWindows+'개 원본 진단 참조':null,c.httpStatus===402?'HTTP 402 결제 요구':c.httpStatus?'HTTP '+c.httpStatus:null,c.httpObservedAt?'HTTP 확인 '+c.httpObservedAt:null,c.reusedHttpFailure?'직전 HTTP 결과 재사용':null,c.reason?'사유 '+c.reason:null,reviewIssueSummary(c.reviewIssues)||null,c.candidates!==null?'준비 후보 '+c.candidates+'건':null,c.observation?'관측 '+c.observation:null,c.reportDay?'보고서 기준 '+c.reportDay:null,c.sourceThrough?'원천 범위 '+c.sourceThrough:null,c.publishedOn?'발표 '+c.publishedOn:null,c.sourceUpdatedAt?'원천 갱신 '+c.sourceUpdatedAt:null,c.nextReleaseOn?'다음 공표 예정 '+c.nextReleaseOn:null,c.overlapCount!==null?'비교 '+c.overlapCount+'건':null,c.differenceCount!==null?'불일치 '+c.differenceCount+'건':null,c.retrievedAt?'조회 '+c.retrievedAt:null].filter(Boolean).join(' · ')).join(' / ')+((state.data.itemOmitted?.get(id)??state.data.sectionOmitted?.get(id))?' · 추가 '+(state.data.itemOmitted?.get(id)??state.data.sectionOmitted?.get(id))+'건 원본 진단 참조':'')+' · 계정 저장 확인 아님'+(memo?' / '+memo:'');
+ return checks.map(c=>[c.feed,c.role==='comparison'?'비교 원천':c.role==='comparison-status'?'비교 원천 공표 진단':c.role==='source-status'?'별도 원천 상태 진단':null,c.scope==='shared-feed'?'공용 경로':'지표 경로',c.status,c.kind,c.sourceUrl?'출처 '+c.sourceUrl:null,c.peerSourceUrl?'짝 원천 '+c.peerSourceUrl:null,c.peerRetrievedAt?'짝 원천 조회 '+c.peerRetrievedAt:null,c.period?'대상 분기 '+c.period:null,c.targetPeriod?'보고 대상 분기 '+c.targetPeriod:null,c.membership?'구성 기준 '+c.membership:null,c.omittedWindows?'추가 구간 '+c.omittedWindows+'개 원본 진단 참조':null,c.httpStatus===402?'HTTP 402 결제 요구':c.httpStatus?'HTTP '+c.httpStatus:null,c.httpObservedAt?'HTTP 확인 '+c.httpObservedAt:null,c.reusedHttpFailure?'직전 HTTP 결과 재사용':null,c.reason?'사유 '+c.reason:null,reviewIssueSummary(c.reviewIssues)||null,c.candidates!==null?'준비 후보 '+c.candidates+'건':null,c.observation?'관측 '+c.observation:null,c.reportDay?'보고서 기준 '+c.reportDay:null,c.sourceThrough?(c.role==='comparison'&&['giwcomp','giwsox'].includes(c.feed)?'공통 비교 마지막 날짜 ':'원천 범위 ')+c.sourceThrough:null,c.publishedOn?'발표 '+c.publishedOn:null,c.sourceUpdatedAt?'원천 갱신 '+c.sourceUpdatedAt:null,c.nextReleaseOn?'다음 공표 예정 '+c.nextReleaseOn:null,c.overlapCount!==null?'비교 '+c.overlapCount+'건':null,c.differenceCount!==null?'불일치 '+c.differenceCount+'건':null,c.retrievedAt?'조회 '+c.retrievedAt:null].filter(Boolean).join(' · ')).join(' / ')+((state.data.itemOmitted?.get(id)??state.data.sectionOmitted?.get(id))?' · 추가 '+(state.data.itemOmitted?.get(id)??state.data.sectionOmitted?.get(id))+'건 원본 진단 참조':'')+' · 계정 저장 확인 아님'+(memo?' / '+memo:'');
 }

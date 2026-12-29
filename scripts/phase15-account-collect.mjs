@@ -437,7 +437,7 @@ export async function collect({now=new Date(),load=download,loadStatus=load===do
   if(feed==='comp'||feed==='sox'){
    const giw=entries.get('giw'+feed+'@'+end);
    if(giw){
-    report.crossCheck=compareIndexCloses(feed,rows,giw.rows);
+    report.crossCheck={...compareIndexCloses(feed,rows,giw.rows),sourceUrl:giw.meta.url,retrievedAt:giw.meta.retrievedAt};
     if((report.crossCheck.differences||!report.crossCheck.commonDays)&&!missing.length)report.status='peer-review';
    }
   }

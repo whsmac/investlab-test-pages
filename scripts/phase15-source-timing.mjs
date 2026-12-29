@@ -55,9 +55,13 @@ export async function inspectSources(entries,audit,load){
   const record=audit.find(r=>r.feed===feed&&r.sourceUrl===meta.url&&r.retrievedAt===meta.retrievedAt);
   if(!record)return;
   const url=feed==='sentiment'?sentimentApi:'https://fred.stlouisfed.org/series/'+symbols[feed];
+  let responseAt=null;
   try{
    const {body,retrievedAt,url:actual}=await load(url,850000);
    check(url===actual&&body.byteLength<=850000&&new Date(retrievedAt).toISOString()===retrievedAt);
+   // A successful exact response can still fail definition/format review.
+   // Preserve its own retrieval time, not the CSV timestamp or run time.
+   responseAt=retrievedAt;
    const text=new TextDecoder('utf-8',{fatal:true}).decode(body);
    if(feed==='sentiment'){
     const status=sentimentStatus(text,rows,retrievedAt);
@@ -72,7 +76,7 @@ export async function inspectSources(entries,audit,load){
     if(info.alignment!=='agree'&&record.status==='checked')record.status='source-review';
     else if(info.day<meta.end&&record.status==='checked')record.status='source-through-prior-date';
    }
-  }catch(e){record.metadataRetry=true;record.metadataIssue={url,...httpIssueFields(e)};}
+  }catch(e){record.metadataRetry=true;record.metadataIssue={url,...(responseAt?{retrievedAt:responseAt}:{}),...httpIssueFields(e)};}
  }));
 }
 

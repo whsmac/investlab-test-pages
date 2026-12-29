@@ -39,7 +39,7 @@ function entry(a,completedAt,shared){
  const httpStatus=Number.isInteger(a.httpStatus)&&a.httpStatus>=300&&a.httpStatus<=599?a.httpStatus:null;
  const httpObservedAt=httpStatus?time(a.httpObservedAt,completedAt):null;
  const reviewIssues=projectReviewIssues(a);
- return {feed,status,...(reviewIssues.length?{reviewIssues}:{}),role:a.role==='source-status'?(feed==='vixfred'?'comparison-status':'source-status'):['vix','vixfred'].includes(feed)?'comparison':null,scope:shared?'shared-feed':'indicator',reason:token(a.reason),httpStatus,...(httpObservedAt?{httpObservedAt,reusedHttpFailure:a.reusedHttpFailure===true}:{}),
+ return {feed,status,...(reviewIssues.length?{reviewIssues}:{}),role:a.role==='source-status'?(feed==='vixfred'?'comparison-status':'source-status'):(['vix','vixfred'].includes(feed)||a.role==='comparison'&&['giwcomp','giwsox'].includes(feed))?'comparison':null,scope:shared?'shared-feed':'indicator',reason:token(a.reason),httpStatus,...(httpObservedAt?{httpObservedAt,reusedHttpFailure:a.reusedHttpFailure===true}:{}),
   availability:httpStatus===402?'payment-required':httpStatus===401?'authentication-required':httpStatus===403?'access-denied':httpStatus===429?'rate-limited':null,
   sourceUrl,retrievedAt:time(a.retrievedAt,completedAt),sourceUpdatedAt:sourceTime(a.sourceUpdatedAt,completedAt),nextReleaseOn:isoDay(a.nextReleaseOn)?a.nextReleaseOn:null,overlapCount:counts(a.overlapCount),differenceCount:counts(a.differenceCount),
   peerSourceUrl:safeTrackerAuditUrl(a.peerSourceUrl),peerRetrievedAt:time(a.peerRetrievedAt,completedAt),period:quarter(a.latest,completedAt),membership:date(a.membership),
@@ -72,8 +72,21 @@ function sourceChecks(a,at,shared){
     peerSourceUrl:a.sourceUrl,peerRetrievedAt:a.retrievedAt},at,shared));
   }
  }
+ if(['comp','sox'].includes(a.feed)&&a.crossCheck){
+  const p=a.crossCheck;
+  // Keep the actual overlapping date range and distinct source provenance.
+  // This is a comparison at published precision, not a second close.
+  if(p.peer==='giw'+a.feed&&p.decimals===2&&Number.isSafeInteger(p.commonDays)&&p.commonDays>=0&&
+   Number.isSafeInteger(p.differences)&&p.differences>=0&&p.differences<=p.commonDays&&
+   (!p.commonDays||isoDay(p.lastCommon)&&validAuditDate(p.lastCommon,at,{feed:p.peer,source:p.sourceUrl}))){
+   extra.push(entry({feed:p.peer,role:'comparison',status:p.differences?'peer-differences':p.commonDays?'peer-agree':'peer-no-overlap',
+    overlapCount:p.commonDays,differenceCount:p.differences,sourceUrl:p.sourceUrl,retrievedAt:p.retrievedAt,
+    sourceThrough:p.commonDays?p.lastCommon:null,peerSourceUrl:a.sourceUrl,peerRetrievedAt:a.retrievedAt,
+    reason:'published-precision-two-decimals'},at,shared));
+  }
+ }
  if(['hy','vixfred','sentiment'].includes(a.feed)&&a.metadataRetry){
-  extra.push(entry({feed:a.feed,role:'source-status',status:'metadata-retry',url:a.metadataIssue?.url,httpStatus:a.metadataIssue?.httpStatus,httpObservedAt:a.metadataIssue?.httpObservedAt,reusedHttpFailure:a.metadataIssue?.reusedHttpFailure,
+  extra.push(entry({feed:a.feed,role:'source-status',status:'metadata-retry',url:a.metadataIssue?.url,retrievedAt:a.metadataIssue?.retrievedAt,httpStatus:a.metadataIssue?.httpStatus,httpObservedAt:a.metadataIssue?.httpObservedAt,reusedHttpFailure:a.metadataIssue?.reusedHttpFailure,
    reason:a.metadataIssue?.reason??'metadata-source-or-definition'},at,shared));
  }
  return extra;
