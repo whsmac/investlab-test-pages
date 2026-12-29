@@ -1,3 +1,4 @@
+import {trackerSourceGapLabel} from '../market/phase15-tracker-source-gap-register.mjs';
 import {createIntakeAuditPreview,intakeAuditSummary,dailyDraftSummary} from '../market/phase15-intake-audit-preview.mjs';
 import {intakeRouteLabel} from '../market/phase15-intake-route-plan.mjs';
 import {publicReviewSummary} from '../market/phase15-public-review-summary.mjs';
@@ -434,6 +435,7 @@ function drawUpdateList(){
    li.append(meta);
   }
   const route=intakeRouteLabel(row.id);if(route)li.append(el('div','muted',route));
+  const gap=trackerSourceGapLabel(row.id);if(gap)li.append(el('div','muted',gap));
   const diagSummary=intakeAuditSummary(intakeAuditReader,row.id);if(diagSummary)li.append(el('div','muted',diagSummary));
   const draftSummary=dailyDraftSummary(intakeAuditReader,row.id);if(draftSummary)li.append(el('div','muted',draftSummary));
   li.append(el('div','muted','원천 발표 기준일 '+(row.sourcePublishedOn||'미확인')));

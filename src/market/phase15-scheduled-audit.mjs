@@ -1,3 +1,4 @@
+import {trackerSourceGap} from './phase15-tracker-source-gap-register.mjs';
 import {trackerDefinitionFollowups} from './phase15-tracker-followup.mjs';
 import {ACCOUNT_DAY_RECEIPTS,validAccountReceipt} from './phase15-account-receipts.mjs';
 import {YAHOO_RECEIPTS,validYahooReceipt} from './phase15-yahoo-receipts.mjs';
@@ -66,6 +67,9 @@ export function auditScheduledReview({knownAt,expectedScheduledFor,run=null,repo
  const auditIssues=[];
  // A current run's alternative source can be complete yet its tracker definition remains unverified.
  const trackerFollowups=ledger.checkedOn>='2026-12-30'?trackerDefinitionFollowups(ledger.items):[];
+ // Separate archived source limitations from this run's actual dispositions.
+ // Do not count section inventory as an extra indicator or change audit criteria.
+ const sourceGaps=ledger.checkedOn>='2026-12-30'?{reviewBaselineOn:'2026-12-30',items:ledger.items.map(e=>{const gap=trackerSourceGap(e.id);return gap?{...gap,runOutcome:e.outcome}:null;}).filter(Boolean),sections:[trackerSourceGap('inventory')],stored:false,formalOutcome:null}:null;
  if(trackerFollowups.length)auditIssues.push('tracker-alternative-definition-review');
  if(earlyStart)auditIssues.push('scheduler-start-before-gate');
  if(beforeOrInvalid.length)auditIssues.push('claimed-storage-outside-run-or-unverified');
@@ -81,5 +85,5 @@ export function auditScheduledReview({knownAt,expectedScheduledFor,run=null,repo
  return {...result,checkedHead,evidenceStatus:auditIssues.length?'attention':'metadata-consistent',ledger:{checkedOn:ledger.checkedOn,completedAt:ledger.completedAt,
   total:ledger.items.length,checked,offline:counts['offline-only'],counts,receiptDocumentsInWindow:receiptKeys.size,receiptItemsInWindow:new Set(receiptWindow.map(r=>r.id)).size,
   claimedNewItems:claimed.length,matchedClaimedItems:claimed.length-beforeOrInvalid.length,claimedOutsideRunOrUnverified:beforeOrInvalid,storedItemsNotInLedger:undocumented},
-  confirmedGroupsReviewed:plan.length,pendingLanes,...(trackerFollowups.length?{trackerFollowups}:{}),auditIssues};
+  confirmedGroupsReviewed:plan.length,pendingLanes,...(trackerFollowups.length?{trackerFollowups}:{}),...(sourceGaps?{sourceGaps}:{}),auditIssues};
 }

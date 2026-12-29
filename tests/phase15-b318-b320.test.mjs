@@ -1,0 +1,21 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {buildTrackerSourceGapRegister,trackerSourceGap,trackerSourceGapLabel} from '../src/market/phase15-tracker-source-gap-register.mjs';
+const notes=JSON.parse(readFileSync(new URL('../docs/phase15-b307-public-research-notes-20261230.json',import.meta.url),'utf8'));
+const recorded=JSON.parse(readFileSync(new URL('../docs/phase15-b320-source-gap-register-20261230.json',import.meta.url),'utf8'));
+test('47-indicator source register separates explicit gaps, paid detail and unlocated exact free source',()=>{
+ const p=buildTrackerSourceGapRegister({knownAt:recorded.preparedAt,publicResearch:notes});assert.deepEqual(p,recorded);
+ assert.equal(p.tracked,47);assert.equal(p.explicitGapCount,14);assert.equal(p.sections.length,1);
+ const r=id=>p.items.find(x=>x.id===id);
+ assert.equal(r('cdx_ig').gap.availability,'free-exact-unconfirmed');assert.match(r('cdx_ig').gap.reason,/유료 필수 여부 불확정/);
+ assert.equal(r('sox_forward_pe').gap.availability,'license-limited');
+ assert.equal(p.sections[0].gap.availability,'paid-detail-observed');
+ assert.equal(r('vix').gap,null);assert.equal(r('vix').approvedReference.asOf,'2026-12-28');assert.match(r('vix').approvedReference.url,/finance.yahoo.com/);
+ assert.equal(r('margin_debt').gap.reference.asOf,'2026-11');assert.equal(r('algo_buying').gap.reference.kind,'전망 추정');
+ assert.equal(r('nasdaq100_growth_margin').gap.reference.asOf,null);assert.match(r('nasdaq100_growth_margin').gap.reference.referenceNote,/2026-12-29 조사/);
+ assert.equal(r('sp500').gap,null);assert.equal(p.collectionExecuted,false);assert.equal(p.formalOutcome,null);
+ assert.ok(p.items.every(x=>x.previousRecorded.checkedOn==='2026-12-29'));
+ assert.throws(()=>buildTrackerSourceGapRegister({knownAt:'2026-12-31T00:00:00.000Z',publicResearch:notes}));
+ assert.equal(trackerSourceGap('__proto__'),null);assert.match(trackerSourceGapLabel('inventory'),/구매 안 함/);
+});

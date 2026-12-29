@@ -17,4 +17,6 @@ test('B237 fresh scheduled ledger can be route-complete without tracker parity; 
  const a=auditScheduledReview({knownAt:'2026-12-29T22:50:00Z',expectedScheduledFor:'2026-12-30T07:30:00+09:00',run:{scheduled_for:'2026-12-30T07:30:00+09:00',started_at:'2026-12-29T22:30:00Z',completed_at:'2026-12-29T22:45:00Z',recorded_status:'completed'},reportedLedgerCompletedAt:completedAt,reportedHead:head,checkedHead:head},{log:[l],oneTime:[],recurring:[],curated:[],events:[]});
  assert.equal(a.ledger.total,47);assert.equal(a.ledger.checked,47);assert.equal(a.evidenceStatus,'attention');
  assert.ok(a.auditIssues.includes('tracker-alternative-definition-review'));assert.equal(a.trackerFollowups.length,6);
+ assert.equal(a.sourceGaps.items.length,14);assert.equal(a.sourceGaps.sections.length,1);assert.equal(a.sourceGaps.formalOutcome,null);
+ assert.equal(a.sourceGaps.items.find(x=>x.id==='cdx_ig').runOutcome,'not-due');
 });
