@@ -11,7 +11,8 @@ const date=(s,at)=>{
  return null;
 };
 const time=(s,at)=>typeof s==='string'&&Number.isFinite(Date.parse(s))&&new Date(s).toISOString()===s&&Date.parse(s)<=Date.parse(at)?s:null;
-const feedToken=s=>typeof s==='string'&&/^[a-z][a-z0-9_-]{0,79}$/.test(s)?s:null;
+const feedToken=s=>typeof s==='string'&&(/^[a-z][a-z0-9_-]{0,79}$/.test(s)||['WRESBAL','WTREGEN'].includes(s))?s:null;
+const quarter=(s,at)=>typeof s==='string'&&/^20\d\d-Q[1-4]$/.test(s)&&s<=at.slice(0,4)+'-Q'+Math.ceil(Number(at.slice(5,7))/3)?s:null;
 const token=s=>typeof s==='string'&&/^[a-z][a-z0-9-]{0,79}$/.test(s)?s:null;
 function entry(a,completedAt,shared){
  const feed=feedToken(a.feed),status=token(a.status);
@@ -20,6 +21,8 @@ function entry(a,completedAt,shared){
  return {feed,status,scope:shared?'shared-feed':'indicator',reason:token(a.reason),httpStatus,
   availability:httpStatus===402?'payment-required':httpStatus===401?'authentication-required':httpStatus===403?'access-denied':httpStatus===429?'rate-limited':null,
   sourceUrl:safeTrackerAuditUrl(a.sourceUrl??a.url??a.source),retrievedAt:time(a.retrievedAt,completedAt),
+  peerSourceUrl:safeTrackerAuditUrl(a.peerSourceUrl),peerRetrievedAt:time(a.peerRetrievedAt,completedAt),period:quarter(a.latest,completedAt),membership:date(a.membership,completedAt),
+  omittedWindows:Number.isSafeInteger(a.omittedWindows)&&a.omittedWindows>0?a.omittedWindows:0,
   observation:date(a.asOf??a.latest??a.month,completedAt),sourceThrough:date(a.through??a.sourceThrough,completedAt),publishedOn:date(a.published??a.latestReport,completedAt),kind:kinds[feed]??'보고',
   candidates:Number.isSafeInteger(a.candidates)&&a.candidates>=0?a.candidates:null,
   // Do not conflate an actual source response with a reused key or pending review.
@@ -35,7 +38,13 @@ export function projectIntakeAudit(audit,{completedAt}={}){
    if(typeof a.id==='string'&&a.id!==r.id)return false;
    if(Array.isArray(a.ids)&&!a.ids.includes(r.id))return false;
    return true;
-  }).map(a=>entry(a,completedAt,!a.id&&!Array.isArray(a.ids)&&plan.filter(x=>intakeAuditFeeds(x).includes(a.feed)).length>1)).filter(Boolean);
+  }).flatMap(a=>{
+   const shared=!a.id&&!Array.isArray(a.ids)&&plan.filter(x=>intakeAuditFeeds(x).includes(a.feed)).length>1;
+   // A paired-rate aggregate can hide failed windows and two actual source reads.
+   // Keep each existing window's own metadata alongside the aggregate.
+   const windows=a.feed==='bounds'&&Array.isArray(a.windows)?a.windows.slice(0,100):[];
+   return [entry({...a,omittedWindows:a.feed==='bounds'&&Array.isArray(a.windows)?Math.max(0,a.windows.length-windows.length):0},completedAt,shared),...windows.map(w=>entry({...w,feed:a.feed,through:w.end},completedAt,shared))];
+  }).filter(Boolean);
   return {id:r.id,label:r.label,mode:r.mode,plannedSource:r.source,checks:related,
    status:related.length?'audit-evidence-only':'no-account-audit',
    otherPath:r.reuseRoute??r.recurringRoute??null,stored:false,formalOutcome:null};

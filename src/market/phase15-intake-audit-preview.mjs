@@ -24,7 +24,11 @@ export function parseIntakeAuditPreview(raw,now=Date.now()){
    check(['보고','추정','보고/추정','보고/환산 추정'].includes(c.kind));
    check(c.httpStatus===null||Number.isInteger(c.httpStatus)&&c.httpStatus>=300&&c.httpStatus<=599);
    check(c.retrievedAt===null||utc(c.retrievedAt)&&Date.parse(c.retrievedAt)<=Date.parse(p.completedAt));
+   const period=c.period??null;check(period===null||typeof period==='string'&&/^20\d\d-Q[1-4]$/.test(period)&&period<=p.completedAt.slice(0,4)+'-Q'+Math.ceil(Number(p.completedAt.slice(5,7))/3));
+   const omittedWindows=c.omittedWindows??0;check(Number.isSafeInteger(omittedWindows)&&omittedWindows>=0);
+   const peerAt=c.peerRetrievedAt??null;check(peerAt===null||utc(peerAt)&&Date.parse(peerAt)<=Date.parse(p.completedAt));
    return {feed:c.feed,status:c.status,scope:c.scope,httpStatus:c.httpStatus,kind:c.kind,sourceUrl:safeTrackerAuditUrl(c.sourceUrl),
+    peerSourceUrl:safeTrackerAuditUrl(c.peerSourceUrl),peerRetrievedAt:peerAt,period,omittedWindows,membership:date(c.membership??null,p.completedAt),
     observation:date(c.observation,p.completedAt),sourceThrough:date(c.sourceThrough,p.completedAt),publishedOn:date(c.publishedOn,p.completedAt),retrievedAt:c.retrievedAt};
   });
   result.set(r.id,checks);
@@ -50,5 +54,5 @@ export function intakeAuditSummary(reader,id){
  const state=reader.view();if(!state.data)return null;
  const checks=state.data.items.get(id);if(!checks)return null;
  if(!checks.length)return '선택한 계정 수집 진단에 해당 경로 근거 없음 · 별도 경로/미점검';
- return checks.map(c=>[c.feed,c.scope==='shared-feed'?'공용 경로':'지표 경로',c.status,c.kind,c.sourceUrl?'출처 '+c.sourceUrl:null,c.httpStatus===402?'HTTP 402 결제 요구':c.httpStatus?'HTTP '+c.httpStatus:null,c.observation?'관측 '+c.observation:null,c.sourceThrough?'원천 범위 '+c.sourceThrough:null,c.publishedOn?'발표 '+c.publishedOn:null,c.retrievedAt?'조회 '+c.retrievedAt:null].filter(Boolean).join(' · ')).join(' / ')+' · 계정 저장 확인 아님';
+ return checks.map(c=>[c.feed,c.scope==='shared-feed'?'공용 경로':'지표 경로',c.status,c.kind,c.sourceUrl?'출처 '+c.sourceUrl:null,c.peerSourceUrl?'짝 원천 '+c.peerSourceUrl:null,c.peerRetrievedAt?'짝 원천 조회 '+c.peerRetrievedAt:null,c.period?'대상 분기 '+c.period:null,c.membership?'구성 기준 '+c.membership:null,c.omittedWindows?'추가 구간 '+c.omittedWindows+'개 원본 진단 참조':null,c.httpStatus===402?'HTTP 402 결제 요구':c.httpStatus?'HTTP '+c.httpStatus:null,c.observation?'관측 '+c.observation:null,c.sourceThrough?'원천 범위 '+c.sourceThrough:null,c.publishedOn?'발표 '+c.publishedOn:null,c.retrievedAt?'조회 '+c.retrievedAt:null].filter(Boolean).join(' · ')).join(' / ')+' · 계정 저장 확인 아님';
 }

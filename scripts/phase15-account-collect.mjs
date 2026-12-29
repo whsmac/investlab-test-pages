@@ -482,13 +482,14 @@ export async function collectWeekly({now=new Date(),load=download,seen=[],reuse=
   if(!weekDue(feed,known,end)){audit.push({feed,status:'not-due'});continue;}
   try{
    const delta=known.has(baselineKey(feed));
-   const {documents:batch,gaps,latest}=await parseWeekly(feed,await load(feed,end,delta),end,delta);
+   const response=await load(feed,end,delta);
+   const {documents:batch,gaps,latest}=await parseWeekly(feed,response,end,delta);
    const pending=batch.filter(d=>!known.has(d.document_key));
    const conflicts=pending.filter(d=>[...known].some(k=>k.startsWith(d.document_key.slice(0,-24)))).length;
    documents.push(...pending);
    const current=new Set([...known,...batch.map(d=>d.document_key)]);
    audit.push({feed,latest,gaps,conflicts,status:gaps||weekDue(feed,current,end)?'stale-retry':'checked',
-    candidates:pending.length,observations:pending.reduce((n,d)=>n+d.payload.rows.length,0)});
+    sourceUrl:response.url,retrievedAt:response.retrievedAt,candidates:pending.length,observations:pending.reduce((n,d)=>n+d.payload.rows.length,0)});
   }catch(e){audit.push({feed,status:'retry',reason:'weekly-source-or-baseline',...httpIssueFields(e)});}
  }
  return {audit,documents};
@@ -504,8 +505,8 @@ export async function collectFsr({now=new Date(),load=downloadPublic,seen=[],reu
    new Date(r.retrievedAt).toISOString()===r.retrievedAt&&r.retrievedAt.slice(0,10)>=end);
   return {text:new TextDecoder('utf-8',{fatal:true}).decode(r.body),receipt:sha(r.body),retrievedAt:r.retrievedAt};
  }
- let published;
- try{published=editions((await get(INDEX,1000000)).text,end);}
+ let published,indexResponse;
+ try{indexResponse=await get(INDEX,1000000);published=editions(indexResponse.text,end);}
  catch(e){return {documents,audit:[{feed,status:'retry',reason:'fsr-index',...httpIssueFields(e)}]};}
  for(const edition of published){
   if(edition===BASE_EDITION||[...known].some(k=>k.startsWith('p15fsr_'+edition.replaceAll('-','')+'_')))continue;
@@ -518,10 +519,10 @@ export async function collectFsr({now=new Date(),load=downloadPublic,seen=[],reu
    const digest=sha(reportIdentity(p)),key=reportKey(edition,digest);
    ensure(validReport(key,p,digest));
    documents.push({document_key:key,payload:p});
-   audit.push({feed,edition,latest:p.close,months:p.months.length,status:'checked',candidates:1});
+   audit.push({feed,edition,latest:p.close,months:p.months.length,status:'checked',sourceUrl:table,retrievedAt:report.retrievedAt,candidates:1});
   }catch(e){audit.push({feed,edition,status:'retry',reason:'fsr-edition',...httpIssueFields(e)});}
  }
- if(!audit.length)audit.push({feed,status:'no-new-edition',latestEdition:published.at(-1),candidates:0});
+ if(!audit.length)audit.push({feed,status:'no-new-edition',latestEdition:published.at(-1),sourceUrl:INDEX,retrievedAt:indexResponse.retrievedAt,candidates:0});
  return {documents,audit};
 }
 export async function collectGpu({now=new Date(),load=downloadPublic,seen=[],reuse=[]}={}){
@@ -539,7 +540,7 @@ export async function collectGpu({now=new Date(),load=downloadPublic,seen=[],reu
    ensure(validGpu(key,p,digest));
    if(!known.has(key))documents.push({document_key:key,payload:p});
    const partial=key.includes('_partial_');
-   audit.push({feed,month,partial,status:partial&&month<end.slice(0,7)?'stale-retry':'checked',candidates:known.has(key)?0:1});
+   audit.push({feed,month,partial,sourceUrl:r.url,retrievedAt:r.retrievedAt,status:partial&&month<end.slice(0,7)?'stale-retry':'checked',candidates:known.has(key)?0:1});
   }catch(e){audit.push({feed,month,status:'retry',reason:'gpu-month',...httpIssueFields(e)});}
  }
  return {documents,audit};
@@ -589,7 +590,7 @@ export async function collectPairs({now=new Date(),load=downloadPublic,seen=[],r
       for(const row of rows)if(row[0]>RATE_BASE)stage({...common,rows:[row]});
       if(rows.length)stats.latest=rows.at(-1)[0];
       stats.days+=rows.length;
-      stats.windows.push({start,end:through,latest:rows.at(-1)?.[0]??null,status:lag?'stale-retry':'checked'});
+      stats.windows.push({start,end:through,latest:rows.at(-1)?.[0]??null,status:lag?'stale-retry':'checked',sourceUrl:l.meta.url,retrievedAt:l.meta.retrievedAt,peerSourceUrl:u.meta.url,peerRetrievedAt:u.meta.retrievedAt});
       if(lag&&stats.status==='checked')stats.status='stale-retry';
      }catch(e){
       pending.length=offset;
@@ -604,7 +605,7 @@ export async function collectPairs({now=new Date(),load=downloadPublic,seen=[],r
     const series=parseQuarters(feed,r.text);
     ensure(series.membership<=end);
     stage({...base,...r.meta,...series});
-    stats.membership=series.membership;stats.latest=series.rows.at(-1)[0];stats.quarters=series.rows.length;
+    stats.membership=series.membership;stats.latest=series.rows.at(-1)[0];stats.sourceUrl=r.meta.url;stats.retrievedAt=r.meta.retrievedAt;stats.quarters=series.rows.length;
     stats.sampleDifference=series.coverage[0]!==series.coverage[2];
     stats.metricSampleDifference=series.coverage[3]!==series.coverage[4];
    }
