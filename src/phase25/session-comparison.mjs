@@ -1,3 +1,4 @@
+import {laggedReaders,laggedProjection} from './lagged-history.mjs';
 import {analyzeHistoricalPatterns} from '../analysis/historical-patterns.mjs';
 import {proposal} from '../analysis/phase25-market-forecast.mjs';
 import {scoreDirections,weightedMedian} from './tracker-model.mjs';
@@ -38,6 +39,7 @@ export function sessionComparison({indices,items},chunks){
   reads.set(g.id,d=>pairs.get(d));
  }
  if(!reads.size)return null;
+ const lagged=laggedReaders(chunks,sessions,items,new Date());
  const result=[];
  for(const symbol of ['NDX','SPX']){
   const rows=indices.get(symbol);
@@ -49,7 +51,7 @@ export function sessionComparison({indices,items},chunks){
     ({id,label,source,date,previousDate,comparable}));
   if(!added.length||base.groups<2)continue;
   const outcomes=study.matches.map(m=>m.futurePathPct.at(-1));
-  result.push({symbol,date,added,original:base.used.length,total:combined.used.length,
+  result.push({symbol,date,added,lagged:laggedProjection(lagged,study.matches,combined,rows.at(-1).close),original:base.used.length,total:combined.used.length,
    matches:outcomes.length,changed:combined.weights.filter((w,i)=>Math.abs(w-base.weights[i])>1e-10).length,
    baselinePct:weightedMedian(outcomes,base.weights),comparisonPct:weightedMedian(outcomes,combined.weights)});
  }

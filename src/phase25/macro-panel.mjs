@@ -1,11 +1,18 @@
 import {heldPanel,publicAssumptions} from './held-scenario.mjs';
-import {macroStudy,macroEdition,macroDirections,localProjection} from './macro-sensitivity.mjs';
+import {macroStudy,macroEdition,macroDirections,localProjection,curveSignals} from './macro-sensitivity.mjs';
 import {el,fold,fmt,plot,select} from './ui.mjs';
 
 function extraFiles(box){
  el(box,'small','제안 v23 · 재무부 2026년 파일에 2025년 자료를 추가하면 비교 기간이 늘어납니다. 1990~2024년 합본은 두 연도 파일과 함께 선택하세요. 최대 5개 파일을 한 번에 읽습니다.');
 }
 function strengthPanel(parent,signals){
+ const short=signals.find(s=>s.id==='us2y');
+ if(short?.curve){
+  const {shortBp,longBp,spreadBp,ratio}=short.curve;
+  const panel=fold(parent,'제안 v35 · 미국 국채 2년물과 10년물 대조');
+  el(panel,'p','미국 재무부 · 보고 · '+short.previousDate+' → '+short.date+' · 2년물 '+shortBp+'bp · 10년물 '+longBp+'bp · 장단기 금리차 변동 '+spreadBp+'bp');
+  el(panel,'small','같은 21개 관측에서 두 금리가 같은 방향으로 움직인 경우 10년물 변동폭을 2년물 변동폭으로 나눠 100%까지 반영합니다. v30의 2년물 강도에 '+fmt(ratio*100)+'%를 곱합니다. 10년물에 별도 표를 주지 않습니다.');
+ }
  const detail=fold(parent,'제안 v30 · 구판 신호의 방향 전환');
  el(detail,'small','마지막 기간의 순변동 절댓값을 각 관측 간 변동 절댓값의 합으로 나눠 v23 강도에 곱합니다. 보합은 전환 횟수에서 제외합니다. M2는 한 달 구간이라 추가 감쇠가 없습니다.');
  for(const s of signals){
@@ -50,14 +57,14 @@ export function macroPanel(parent,risk,session,current){
    }
    strengthPanel(output,result.signals);
    for(const r of result.results){
-    el(output,'p',r.symbol+' · 10거래일 추정 · 개인 비교 '+fmt(r.prior.at(-1))+' → 방향 유지 가정 '+fmt(r.adjusted.at(-1))+' · 강도 반영 '+fmt(r.scaled.at(-1))+' · v30 방향 전환 반영 '+fmt(r.continuous.at(-1)));
+    el(output,'p',r.symbol+' · 10거래일 추정 · 개인 비교 '+fmt(r.prior.at(-1))+' → 방향 유지 가정 '+fmt(r.adjusted.at(-1))+' · 강도 반영 '+fmt(r.scaled.at(-1))+' · v30 방향 전환 반영 '+fmt(r.continuous.at(-1))+(r.curve?' · v35 금리 대조 '+fmt(r.curve.at(-1)):''));
     plot(el(output,'div'),{'개인 비교':[r.base,...r.prior],'방향 유지 가정':[r.base,...r.adjusted],'강도 반영':[r.base,...r.scaled]},[r.date,...r.prior.map((_,i)=>'+'+(i+1))]);
    }
-   const mode=select(output,'개인 비교 후 남은 지표의 기준',{adjusted:'방향 유지',scaled:'강도 반영',continuous:'v30 방향 전환 반영'});
+   const mode=select(output,'개인 비교 후 남은 지표의 기준',{adjusted:'방향 유지',scaled:'강도 반영',continuous:'v30 방향 전환 반영',...(result.results.every(r=>r.curve)?{curve:'v35 금리 대조'}:{})});
    const manual=el(output,'div');
    mode.onchange=()=>{
     manual.replaceChildren();
-    heldPanel(manual,session,result.results.map(r=>({...r,adjusted:r[mode.value]})),result.signals,mode.value==='continuous'?'v30 방향 전환 반영':mode.value==='scaled'?'구판 강도 반영':'구판 방향 유지',risk);
+    heldPanel(manual,session,result.results.map(r=>({...r,adjusted:r[mode.value]})),mode.value==='curve'?curveSignals(result.signals):result.signals,mode.value==='curve'?'v35 금리 대조':mode.value==='continuous'?'v30 방향 전환 반영':mode.value==='scaled'?'구판 강도 반영':'구판 방향 유지',risk);
    };
    mode.onchange();
   }catch{if(active())output.textContent=(['v21','v22','v24','v25','v26','v27','v29','v31','v32'].includes(risk.version)?'원본 1~3개':'원본 3개')+'와 검토 시점을 확인할 수 없어 계산을 보류했습니다.';}
@@ -98,13 +105,13 @@ export function localMacroPanel(parent,coverage,path,last,symbol){
     el(area,'small',s.earlier+' → '+s.previousDate+' '+fmt(s.priorChange)+s.changeUnit+' · '+s.previousDate+' → '+s.date+' '+fmt(s.change)+s.changeUnit+' · '+(s.sign!==s.previousSign||!s.sign?'중립':s.sign>0?'상승 요인':'하락 요인'));
    }
    strengthPanel(area,signals);
-   el(area,'p',symbol+' · '+last.date+' 기준 10거래일 추정 · 공개 '+fmt(r.prior.at(-1))+' · 마지막 기간 유지 '+fmt(r.all.at(-1))+' · 두 기간 일치 '+fmt(r.adjusted.at(-1))+' · 강도 반영 '+fmt(r.scaled.at(-1))+' · v30 방향 전환 반영 '+fmt(r.continuous.at(-1)));
+   el(area,'p',symbol+' · '+last.date+' 기준 10거래일 추정 · 공개 '+fmt(r.prior.at(-1))+' · 마지막 기간 유지 '+fmt(r.all.at(-1))+' · 두 기간 일치 '+fmt(r.adjusted.at(-1))+' · 강도 반영 '+fmt(r.scaled.at(-1))+' · v30 방향 전환 반영 '+fmt(r.continuous.at(-1))+(r.curve?' · v35 금리 대조 '+fmt(r.curve.at(-1)):''));
    plot(el(area,'div'),{'공개 모델':[r.base,...r.prior],'마지막 기간 유지':[r.base,...r.all],'두 기간 일치':[r.base,...r.adjusted],'강도 반영':[r.base,...r.scaled]},[r.date,...path.map(v=>'+'+v.session)]);
-   const mode=select(area,'공개 비교 후 남은 지표의 기준',{adjusted:'두 기간 일치',scaled:'강도 반영',continuous:'v30 방향 전환 반영'});
+   const mode=select(area,'공개 비교 후 남은 지표의 기준',{adjusted:'두 기간 일치',scaled:'강도 반영',continuous:'v30 방향 전환 반영',...(r.curve?{curve:'v35 금리 대조'}:{})});
    mode.onchange=()=>{
     if(!active())return;
     manual.replaceChildren();applied=true;
-    publicAssumptions(manual,coverage,path.map((v,i)=>({...v,close:r[mode.value][i]})),last,symbol,signals,mode.value==='continuous'?'v30 방향 전환 반영':mode.value==='scaled'?'구판 강도 반영':'구판 두 기간 일치');
+    publicAssumptions(manual,coverage,path.map((v,i)=>({...v,close:r[mode.value][i]})),last,symbol,signals,mode.value==='curve'?'v35 금리 대조':mode.value==='continuous'?'v30 방향 전환 반영':mode.value==='scaled'?'구판 강도 반영':'구판 두 기간 일치');
    };
    mode.onchange();
   }catch{if(active())area.textContent='원본 판본과 중복 여부를 확인하세요. 이미 모델에 포함된 지표는 다시 적용할 수 없습니다.';}

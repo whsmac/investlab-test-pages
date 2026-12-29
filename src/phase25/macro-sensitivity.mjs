@@ -66,6 +66,31 @@ export function moveContinuity(rows){
  return {intervals:rows.length-1,reversals,ratio:distance?Math.min(1,net/distance):0};
 }
 
+// The long leg is corroboration for the short leg, never a second vote.
+// Require the exact same 21 Treasury observations, with no interpolation.
+export function curveCheck(short,long){
+ const a=short?.slice(-21),b=long?.slice(-21);
+ if(a?.length!==21||b?.length!==21||a.some(([date,v],i)=>date!==b[i][0]||
+    !Number.isFinite(Date.parse(date))||![v,b[i][1]].every(x=>Number.isFinite(x)&&x>0)||
+    i&&!(date>a[i-1][0]&&Date.parse(date)-Date.parse(a[i-1][0])<=4*86400000)))return null;
+ const bp=rows=>Math.round(100*(rows.at(-1)[1]-rows[0][1]));
+ const shortBp=bp(a),longBp=bp(b);
+ return {shortBp,longBp,spreadBp:longBp-shortBp,ratio:shortBp?Math.max(0,Math.min(1,longBp/shortBp)):0};
+}
+
+export function curveProjection(base,path,signals){
+ if(!signals.some(s=>s.id==='us2y'&&s.curve))return null;
+ return scaleByStrength(base,path,curveSignals(signals),true);
+}
+
+export function curveSignals(signals){
+ return signals.map(s=>{
+  if(s.id!=='us2y')return s;
+  check(s.curve&&s.continuity&&!s.curveApplied&&s.curve.shortBp===s.change&&Number.isFinite(s.curve.ratio)&&s.curve.ratio>=0&&s.curve.ratio<=1);
+  return {...s,curveApplied:true,continuity:{...s.continuity,ratio:s.continuity.ratio*s.curve.ratio}};
+ });
+}
+
 export async function macroDirections(files,partial=false){
  check(files?.length>0&&files.length<=5);
  const chosen=new Map(Array.from(files,f=>[f.size,f]));
@@ -89,7 +114,7 @@ export async function macroDirections(files,partial=false){
   const sample=[...archives,d].flatMap(series).filter(r=>r[0]>=floor);
   check(sample.every(([date,value],i)=>Number.isFinite(+value)&&+value>0&&(!i||date>sample[i-1][0])));
   const strength=relativeMove(sample,n-1,delta);
-  signals.push({id,source,strength,continuity:moveContinuity(rows.slice(-n)),historyUrls:archives.map(r=>r.url),url:d.url,classification:'보고',previousDate:period(start),date:period(end),
+  signals.push({id,source,strength,curve:id==='us2y'?curveCheck(rows,d.series.UST_10Y):null,continuity:moveContinuity(rows.slice(-n)),historyUrls:archives.map(r=>r.url),url:d.url,classification:'보고',previousDate:period(start),date:period(end),
    earlier:period(prior[0]),previousSign:Math.sign(+a[1]-prior[1])*(id==='us2y'?-1:1),
    priorChange:delta(prior,a),change:delta(a,b),changeUnit:id==='us2y'?'bp':'%',
    retrieved:d.retrieved_at.slice(0,10),sign:Math.sign(+b[1]-a[1])*(id==='us2y'?-1:1)});
@@ -118,6 +143,7 @@ export async function macroStudy(risk,session,files,now=new Date()){
    [r.base,...r.path,...r.adjusted].every(v=>Number.isFinite(v)&&v>0));
   // Recompute from the public path once, not from the already adjusted path.
   return {symbol,date:r.date,base:r.base,prior:r.adjusted,
+   curve:curveProjection(r.base,r.path,[...risk.signals,...signals]),
    continuous:scaleByStrength(r.base,r.path,[...risk.signals,...signals],true),
    scaled:scaleByStrength(r.base,r.path,[...risk.signals,...signals]),
    adjusted:sensitivity(r.base,r.path,[...risk.signals,...signals])};
@@ -137,6 +163,7 @@ export function localProjection(coverage,path,last,signals){
  const stable=signals.map(s=>({...s,sign:s.sign===s.previousSign?s.sign:0}));
  const base=last.close,prior=path.map(r=>r.close);
  return {base,date:last.date,prior,all:sensitivity(base,prior,signals),
+  curve:curveProjection(base,prior,signals),
   continuous:scaleByStrength(base,prior,signals,true),
   scaled:scaleByStrength(base,prior,signals),adjusted:sensitivity(base,prior,stable),consistent:stable.filter(s=>s.sign!==0).length};
 }

@@ -1,4 +1,4 @@
-import {readPage} from './phase15-account-read.mjs';
+import {readExactDocuments} from './phase15-account-read.mjs';
 // Append-only individual public report facts. No source feed, raw table,
 // or automatic promotion to model inputs / tracker acceptance.
 import {contractLabel,contractTable,contractCoverage} from './phase15-contracts.mjs';
@@ -57,22 +57,33 @@ export async function projectDailyReportFacts(docs,{ownerId,today=new Date(),man
  }
  return [...unique.values()];
 }
-export async function readDailyReportFacts(client,{ownerId,today,isCurrent=()=>true,manifest=DAILY_REPORT_RECEIPTS}={}){
- const result=[];let failed=0;
- // One grouped read per up-to-20 exact immutable receipt keys. A missing new
- // batch must not hide already restored earlier batches.
- for(let i=0;i<manifest.length;i+=20){
-  check(isCurrent());const part=manifest.slice(i,i+20),keys=part.map(r=>r.key);
+// Only previously validated immutable batches may be reused, in the same
+// current-tab owner context. The key is an actual result, not file metadata.
+const reportRetry=new WeakMap();
+export async function readDailyReportFacts(client,{ownerId,today,isCurrent=()=>true,manifest=DAILY_REPORT_RECEIPTS,resume=null}={}){
+ check(text(ownerId)&&isCurrent()&&Array.isArray(manifest)&&new Set(manifest.map(r=>r.key)).size===manifest.length&&Number.isFinite(+today));
+ const signature=JSON.stringify(manifest),prior=resume&&reportRetry.get(resume);
+ if(resume)check(prior&&prior.ownerId===ownerId&&prior.signature===signature&&+today>=prior.checkedAt);
+ const verified=prior?new Map(prior.verified):new Map(),missing=manifest.filter(r=>!verified.has(r.key));
+ // One grouped read per up-to-20 exact immutable receipt keys. Never reread a
+ // previously verified batch on a scoped retry, and never trust a missing key.
+ for(let i=0;i<missing.length;i+=20){
+  check(isCurrent());const part=missing.slice(i,i+20),keys=part.map(r=>r.key);
   try{
-   const {data,error}=await readPage(()=>client.from('investlab_phase2_documents').select('user_id,module,document_key,revision,payload').eq('user_id',ownerId).eq('module','research_reference').in('document_key',keys).limit(keys.length+1),isCurrent);
-   check(!error&&isCurrent()&&Array.isArray(data)&&data.length<=keys.length&&new Set(data.map(d=>d?.document_key)).size===data.length&&data.every(d=>d.user_id===ownerId&&d.module==='research_reference'&&keys.includes(d.document_key)));
+   const data=await readExactDocuments(client,ownerId,keys,isCurrent);
    for(const receipt of part){
-    try{result.push(...await projectDailyReportFacts(data.filter(d=>d.document_key===receipt.key),{ownerId,today,manifest:[receipt]}));}catch{failed++;}
+    try{const facts=await projectDailyReportFacts(data.filter(d=>d.document_key===receipt.key),{ownerId,today,manifest:[receipt]});
+     check(isCurrent());verified.set(receipt.key,facts);
+    }catch{check(isCurrent());}
    }
-  }catch{check(isCurrent());failed+=part.length;}
+  }catch{check(isCurrent());}
  }
+ const result=manifest.flatMap(r=>verified.get(r.key)??[]);
  const unique=new Map();for(const f of result.sort((a,b)=>a.collectedAt.localeCompare(b.collectedAt))){const k=JSON.stringify([f.id,f.target,f.label,f.kind,f.values,f.unit,f.asOf,f.sourceDate,f.source,f.url]);if(!unique.has(k))unique.set(k,f);}
- check(isCurrent());return {facts:[...unique.values()],failed};
+ check(isCurrent());
+ const output={facts:[...unique.values()].map(f=>({...f,values:f.values.slice()})),failed:manifest.length-verified.size};
+ if(output.failed)reportRetry.set(output,{ownerId,signature,checkedAt:+today,verified});
+ return output;
 }
 export function contractReportFacts(facts){return facts.filter(f=>isContract(f.id));}
 // Select explicitly latest known publication for each cell from the supplementary

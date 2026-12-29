@@ -55,3 +55,27 @@ test('NQ secondary files are one signal only with a common prior, direction and 
  files[1].rows.at(-2).value=99;
  assert.equal(read(),null);
 });
+
+test('v34 pairs lagged windows without the final day, private rows, gaps or unconfirmed flows',async()=>{
+ const {laggedWindow,windowScore,laggedReaders}=await import('../src/phase25/lagged-history.mjs');
+ const days=Array.from({length:20},(_,i)=>new Date(Date.parse('2026-01-01')+86400000*i).toISOString().slice(0,10));
+ const credit=new Map(days.map((d,i)=>[d,{value:100-i}]));
+ const flow=new Map(days.map(d=>[d,{value:1}]));
+ const read=()=>laggedWindow(days,19,credit,flow);
+ const initial=read();
+ assert.deepEqual(windowScore(initial,initial),{paired:18,factor:1.5});
+ credit.delete(days.at(-1));flow.delete(days.at(-1));
+ assert.deepEqual(read(),initial);
+ credit.get(days[2]).private=true;
+ flow.get(days[4]).value=0;
+ flow.get(days[5]).provisional=true;
+ flow.get(days[6]).modelEligible=false;
+ flow.delete(days[7]);
+ assert.equal(windowScore(initial,read()).paired,12);
+ flow.delete(days[8]);
+ assert.equal(windowScore(initial,read()),null);
+ assert.equal(laggedReaders(sample(),dates,new Map([['btc_etf',{rows:[{}]}]]),new Date('2026-12-29T12:00Z')),null);
+ const disputed=days.map(d=>d.replace('2026-01','2026-08'));
+ const f=new Map(disputed.map(d=>[d,{value:1}]));
+ assert.ok(laggedWindow(disputed,19,f,f).every(d=>d.flow===null));
+});

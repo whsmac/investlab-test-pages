@@ -53,3 +53,18 @@ test('v30 counts reversals across flat observations and cannot amplify v23',asyn
  assert.throws(()=>moveContinuity([['a',10],['a',12]]));
  assert.equal(moveContinuity([['a',10],['b',10]]).ratio,0);
 });
+
+test('v35 only attenuates the two-year signal on exact Treasury pairs',async()=>{
+ const {curveCheck,curveProjection}=await import('../src/phase25/macro-sensitivity.mjs');
+ const rows=bp=>Array.from({length:21},(_,i)=>['2026-11-'+String(i+1).padStart(2,'0'),4+bp*i/2000]);
+ const curve=curveCheck(rows(32),rows(15));
+ assert.deepEqual(curve,{shortBp:32,longBp:15,spreadBp:-17,ratio:15/32});
+ assert.equal(curveCheck(rows(20),rows(-10)).ratio,0);
+ assert.equal(curveCheck(rows(20),rows(30)).ratio,1);
+ assert.equal(curveCheck(rows(20),rows(15).slice(1)),null);
+ const shifted=rows(20);shifted[3][0]='2026-11-05';
+ assert.equal(curveCheck(rows(20),shifted),null);
+ const signal={id:'us2y',curve,sign:-1,change:32,strength:{rank:1},continuity:{ratio:1}};
+ assert.deepEqual(curveProjection(100,[132,80],[signal]),[128.25,80]);
+ assert.equal(curveProjection(100,[132],[]),null);
+});

@@ -173,7 +173,7 @@ function drawAssumptions(parent,rows,results,baseline,isPublic=false,joint=null)
    const group=fold(chart,'제안 v33 · 47개 지표 통합 가정 · 미지정 '+(rows.length-choices.size)+'개');
    group.open=comparison?.open??false;
    comparison=group;
-   el(group,'small','공개 v32의 24개 외 나머지 23개를 축별로 묶습니다. 개인 비교와 선택한 구판(v30 강도), 사용자 가정을 한 번만 적용해 변동폭을 최대 25% 줄입니다. 범위는 미지정 조건의 양 끝값입니다. 발행·저장하지 않습니다.');
+   el(group,'small','공개 v32의 24개 외 나머지 23개를 축별로 묶습니다. 개인 비교와 선택한 구판('+(baseline==='v35 금리 대조'?'v35 금리 대조':'v30 강도')+'), 사용자 가정을 한 번만 적용해 변동폭을 최대 25% 줄입니다. 범위는 미지정 조건의 양 끝값입니다. 발행·저장하지 않습니다.');
    for(const r of joint(choices)){
     el(group,'p',r.symbol+' · '+r.date+' 기준 · '+r.groups+'개 축 · 미지정 '+r.unset+'개');
     for(const v of r.ranges.filter(v=>[1,5,10].includes(v.session)))

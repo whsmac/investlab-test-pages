@@ -268,6 +268,17 @@ function archivePanel(root,market){
     el(output,'small','종가 관측일 기준 유사 사례의 이후 '+proposal.horizon+'거래일 수익률입니다. 당시 발표 시각과 실제 예측 성과는 확인되지 않았습니다.');
     for(const r of comparison){
      el(output,'p',r.symbol+' · '+r.date+' · v2 '+r.original+'개 '+fmt(r.baselinePct)+'% → 비교 '+r.total+'개 '+fmt(r.comparisonPct)+'% · 가중 중앙값 추정 · '+r.matches+'건 중 '+r.changed+'건 가중치 변경');
+     if(r.lagged){
+      const study=fold(output,'제안 v34 · '+r.symbol+' 신용·자금 흐름 대조 · '+r.lagged.total+'개 지표');
+      el(study,'p',r.date+' 기준 · '+r.matches+'개 중 '+r.lagged.comparable+'개 구간에서 두 원천의 '+r.lagged.pairs+'쌍 비교 · '+r.lagged.changed+'개 구간 가중치 변경');
+      el(study,'small','각 20거래일 구간의 마지막 날을 제외하고 하이일드 스프레드 축소와 미국 현물 BTC ETF 순유입 방향을 비교합니다. 18일 중 공통 12일 이상일 때만 적용합니다. 공표 시각은 미확인입니다. 공개 전망 및 성과에는 반영하지 않습니다.');
+      for(const v of r.lagged.sources){
+       const a=el(el(study,'p'), 'a',v.source+' · '+v.date+' · '+v.classification+' →');
+       a.href=v.url;a.target='_blank';a.rel='noopener noreferrer';
+      }
+      el(study,'small','추정 지수 · 종가 비교 → 신용·자금 흐름 추가 후');
+      for(const v of r.lagged.path)el(study,'p','+'+v.session+'거래일 · '+fmt(v.prior)+' → '+fmt(v.close));
+     }
      for(const v of r.added)el(output,'small',v.label+' · '+v.source+' 보고 · '+(v.reportEstimate||v.mix?'보도일 '+v.date:v.scenario?(v.date.length===7?'발표월 ':'발표일 ')+v.date:v.previousDate?v.previousDate+' → '+v.date:'기준일 '+v.date)+' · 비교 '+v.comparable+'건');
     }
    }else el(output,'p','지수 종가 추가 비교 보류 · 원본과 공통 거래일 또는 비교 이력 확인 필요');
