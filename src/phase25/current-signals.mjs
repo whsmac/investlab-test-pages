@@ -196,3 +196,10 @@ export function currentAdjustment(items,rows,coverage,path,version=4){
  coverage.adjustment={reviewed:data.reviewed,availableAt,factors,additional:signals.length};
  return path.map((v,i)=>v*factors[i]);
 }
+
+// Only the two benchmark arrays bound to this particular publication.
+export function companion(items,rows){
+ const pair=publications.get(items)?.anchors;
+ const index=pair?.indexOf(rows);
+ return index===0||index===1?{symbol:index===0?'SPX':'NDX',rows:pair[1-index]}:null;
+}

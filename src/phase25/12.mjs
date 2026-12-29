@@ -1,3 +1,4 @@
+import {outcomePanel} from './release-outcomes.mjs';
 import {releasePanel} from './release-panel.mjs';
 import {models} from '../analysis/phase25-market-forecast.mjs';
 import {archiveKey,evaluate,readIssues} from './records.mjs';
@@ -31,6 +32,7 @@ export function render(root,market){
    for(const v of results)actual[v.i]=v.close;
    plot(box,{'실제 보고':actual,'발행 전망(추정)':r.values},r.values.map((_,i)=>i?'+'+i+'거래일':r.date));
    el(box,'small','Yahoo Finance · 이 기기의 전망 저장 시각 '+new Date(r.created).toLocaleString('ko-KR'));
+   outcomePanel(box,r,history);
    if(r.evidence?.length){
     const evidence=fold(box,'발행 당시 입력 근거 '+r.evidence.length+'개');
     if(r.events)releasePanel(evidence,r.events.sessions,r.events.factors?.at?.(-1));

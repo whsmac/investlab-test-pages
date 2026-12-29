@@ -1,8 +1,8 @@
 // User-selected metadata only; never calls a source, writes storage or grants acceptance.
-import {intakeRoutePlan} from './phase15-intake-route-plan.mjs';
+import {intakeRoutePlan,intakeAuditFeeds} from './phase15-intake-route-plan.mjs';
+import {safeTrackerAuditUrl} from './phase15-tracker-http-route.mjs';
 import {isoDay} from './phase15-account-daily.mjs';
 const plan=intakeRoutePlan(),byId=new Map(plan.map(r=>[r.id,r]));
-const aliases={'cdx_ig':['cdx-note'],'cdx_hy':['cdx-note'],hbm_price:['lta']};
 const validToken=x=>typeof x==='string'&&/^[a-z][a-z0-9-]{0,79}$/.test(x);
 const utc=x=>typeof x==='string'&&Number.isFinite(Date.parse(x))&&new Date(x).toISOString()===x;
 const check=x=>{if(!x)throw Error('invalid-intake-audit-preview');};
@@ -18,13 +18,13 @@ export function parseIntakeAuditPreview(raw,now=Date.now()){
  const result=new Map();
  for(const r of p.items){
   const def=byId.get(r?.id);check(def&&!result.has(r.id)&&r.stored===false&&r.formalOutcome===null&&Array.isArray(r.checks)&&r.checks.length<=150);
-  const feeds=[...def.accountFeeds,...(aliases[r.id]??[])];
+  const feeds=intakeAuditFeeds(def);
   const checks=r.checks.map(c=>{
    check(c&&feeds.includes(c.feed)&&validToken(c.status)&&c.stored===false&&['shared-feed','indicator'].includes(c.scope));
    check(['보고','추정','보고/추정','보고/환산 추정'].includes(c.kind));
    check(c.httpStatus===null||Number.isInteger(c.httpStatus)&&c.httpStatus>=300&&c.httpStatus<=599);
    check(c.retrievedAt===null||utc(c.retrievedAt)&&Date.parse(c.retrievedAt)<=Date.parse(p.completedAt));
-   return {feed:c.feed,status:c.status,scope:c.scope,httpStatus:c.httpStatus,kind:c.kind,
+   return {feed:c.feed,status:c.status,scope:c.scope,httpStatus:c.httpStatus,kind:c.kind,sourceUrl:safeTrackerAuditUrl(c.sourceUrl),
     observation:date(c.observation,p.completedAt),sourceThrough:date(c.sourceThrough,p.completedAt),publishedOn:date(c.publishedOn,p.completedAt),retrievedAt:c.retrievedAt};
   });
   result.set(r.id,checks);
@@ -50,5 +50,5 @@ export function intakeAuditSummary(reader,id){
  const state=reader.view();if(!state.data)return null;
  const checks=state.data.items.get(id);if(!checks)return null;
  if(!checks.length)return '선택한 계정 수집 진단에 해당 경로 근거 없음 · 별도 경로/미점검';
- return checks.map(c=>[c.feed,c.scope==='shared-feed'?'공용 경로':'지표 경로',c.status,c.kind,c.httpStatus===402?'HTTP 402 결제 요구':c.httpStatus?'HTTP '+c.httpStatus:null,c.observation?'관측 '+c.observation:null,c.sourceThrough?'원천 범위 '+c.sourceThrough:null,c.publishedOn?'발표 '+c.publishedOn:null,c.retrievedAt?'조회 '+c.retrievedAt:null].filter(Boolean).join(' · ')).join(' / ')+' · 계정 저장 확인 아님';
+ return checks.map(c=>[c.feed,c.scope==='shared-feed'?'공용 경로':'지표 경로',c.status,c.kind,c.sourceUrl?'출처 '+c.sourceUrl:null,c.httpStatus===402?'HTTP 402 결제 요구':c.httpStatus?'HTTP '+c.httpStatus:null,c.observation?'관측 '+c.observation:null,c.sourceThrough?'원천 범위 '+c.sourceThrough:null,c.publishedOn?'발표 '+c.publishedOn:null,c.retrievedAt?'조회 '+c.retrievedAt:null].filter(Boolean).join(' · ')).join(' / ')+' · 계정 저장 확인 아님';
 }

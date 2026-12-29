@@ -1,3 +1,4 @@
+import checks from './source-checks.mjs';
 import {routeChecks} from './route-checks.mjs';
 import {intakeRoutePlan} from '../market/phase15-intake-route-plan.mjs';
 import {trackerSourceRoute} from '../market/phase15-tracker-source-routes.mjs';
@@ -11,7 +12,8 @@ export function inputRoutes(coverage,issued){
  if(issued)for(const day of coverage.events?.sessions??[]){
   for(const event of day.events)for(const id of event.ids){
    const list=dates.get(id)??[];
-   list.push(event.date+' 발표 → '+day.date+' 종가');
+   const comparison=day.peer?' · '+day.peer+' '+day.peerChange.toFixed(2)+'% · '+(day.direction>0?'상승':day.direction<0?'하락':'중립')+' 가정':'';
+   list.push(event.date+' 발표 → '+day.date+' 종가'+comparison);
    dates.set(id,list);
   }
  }
@@ -53,6 +55,11 @@ export function inputRoutePanel(parent,coverage,issued,symbol,asOf,model){
    if(reason)el(section,'p','직접 입력 제외 · '+reason);
    el(section,'p','1.5 '+r.modeLabel+' · '+r.source);
    el(section,'small',r.scope);
+   const review=checks[r.id];
+   if(review){
+    el(section,'p','형님 트래커 값·출처 대조 '+review[0]+' · '+review[1]);
+    el(section,'small','2026-12-29 · 1.5 B276 보관 기록'+(review[2]?' · 참고 '+review[2]:'')+' · 모델 반영과 원본 일치 판정은 별개입니다.');
+   }
    const ref=trackerSourceRoute(r.id);
    if(ref){
     el(section,'p',ref.asOf+' · '+ref.kind+' · '+ref.limitation);
@@ -76,12 +83,12 @@ export function routeCsv(rows,symbol,asOf,model){
   const s=String(v??'');
   return '"'+(/^[\s]*[=+@-]/.test(s)?"'":'')+s.replaceAll('"','""')+'"';
  };
- const data=[['지수','기준일','모델','지표 ID','지표','공개 모델 활용','실제 입력 출처','입력 기준·발표일','보고·추정','발표일 대응','적용 또는 제외 사유','1.5 경로','1.5 출처','범위·제약','참고 링크']];
+ const data=[['지수','기준일','모델','지표 ID','지표','공개 모델 활용','실제 입력 출처','입력 기준·발표일','보고·추정','발표일 대응','적용 또는 제외 사유','1.5 경로','1.5 출처','범위·제약','참고 링크','1.5 B276 값·출처 대조 (2026-12-29)','대조 사유','참고 기록']];
  for(const {role,route:r,input:v,sessions,reason} of rows){
   const links=trackerSourceRoute(r.id)?.routes.map(l=>l.url)??[];
   data.push([symbol,asOf,model,r.id,r.label,role,v?.source,v?.date,
    v?(v.estimated?'추정':'보고'):'',sessions.join(' / '),reason??v?.description??'과거 지표 변화 비교',
-   r.modeLabel,r.source,r.scope,[...new Set([v?.url,...links].filter(Boolean))].join(' ')]);
+   r.modeLabel,r.source,r.scope,[...new Set([v?.url,...links].filter(Boolean))].join(' '),...(checks[r.id]??['B276 별도 사유 없음','',''])]);
  }
  return '\uFEFF'+data.map(row=>row.map(escape).join(',')).join('\r\n')+'\r\n';
 }
