@@ -1,0 +1,644 @@
+{
+  "batch": "B221",
+  "asOf": "2026-12-29",
+  "offline": true,
+  "liveAccountReads": 0,
+  "writes": 0,
+  "trackerCompared": false,
+  "indicators": 47,
+  "slots": 354,
+  "accepted": 0,
+  "decisions": {
+    "pass": 75,
+    "fail": 26,
+    "blocked": 253
+  },
+  "criteria": {
+    "value_source": 20,
+    "history_reference": 2,
+    "interpretation": 4
+  },
+  "needsBoth": 24,
+  "sameEditionDisplay": [
+    "bank_reserves",
+    "tga"
+  ],
+  "yahoo": {
+    "symbol": "^VIX",
+    "pairedCboeDays": 2,
+    "through": "2026-12-28",
+    "scheduledRunVerified": false
+  },
+  "diagnostic": {
+    "method": "보고 판본별 변화 계산 · 분리 검토용 · 확정값·트래커 대조 아님",
+    "sources": {
+      "nq": {
+        "url": "https://raw.githubusercontent.com/Chief-rich/nasdaq100-data/HEAD/data/nq_daily/history.csv",
+        "retrievedAt": "2026-12-29T06:09:54.860Z"
+      },
+      "sentiment": {
+        "url": "https://feargreedflow.com/api/fear-greed/csv",
+        "retrievedAt": "2026-12-29T06:09:54.632Z"
+      },
+      "vix": {
+        "url": "https://cdn-api.cboe.com/api/global/us_indices/daily_prices/VIX_History.csv",
+        "retrievedAt": "2026-12-29T06:09:53.266Z"
+      },
+      "vixfred": {
+        "url": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=VIXCLS",
+        "retrievedAt": "2026-12-29T06:10:01.475Z"
+      },
+      "hy": {
+        "url": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=BAMLH0A0HYM2&cosd=2026-11-01&coed=2026-12-28",
+        "retrievedAt": "2026-12-29T06:09:55.489Z"
+      }
+    },
+    "nq": {
+      "order": [
+        "12/24 기존 기준값 가정",
+        "12/24 후속 기준값 가정"
+      ],
+      "ends": [
+        "2026-12-28",
+        "2026-12-28"
+      ],
+      "result": [
+        {
+          "period": "1d",
+          "starts": [
+            "2026-12-24",
+            "2026-12-24"
+          ],
+          "changes": [
+            -0.6257,
+            -0.7171
+          ],
+          "unit": "%"
+        },
+        {
+          "period": "1w",
+          "starts": [
+            "2026-12-21",
+            "2026-12-21"
+          ],
+          "changes": [
+            -0.3824,
+            -0.3824
+          ],
+          "unit": "%"
+        },
+        {
+          "period": "1m",
+          "starts": [
+            "2026-11-27",
+            "2026-11-27"
+          ],
+          "changes": [
+            4.8748,
+            4.8748
+          ],
+          "unit": "%"
+        },
+        {
+          "period": "6m",
+          "starts": [
+            "2026-06-26",
+            "2026-06-26"
+          ],
+          "changes": [
+            -4.4214,
+            -4.4214
+          ],
+          "unit": "%"
+        },
+        {
+          "period": "1y",
+          "starts": [
+            "2025-12-26",
+            "2025-12-26"
+          ],
+          "changes": [
+            8.5314,
+            8.5314
+          ],
+          "unit": "%"
+        },
+        {
+          "period": "3y",
+          "starts": [
+            "2023-12-28",
+            "2023-12-28"
+          ],
+          "changes": [
+            64.2418,
+            64.2418
+          ],
+          "unit": "%"
+        }
+      ],
+      "comparable": 6,
+      "affected": [
+        "1d"
+      ],
+      "direction": []
+    },
+    "sentiment": {
+      "order": [
+        "12/28 보관",
+        "12/29 장후 보관",
+        "2026-12-29T05:54:56.693Z",
+        "2026-12-29T06:09:54.632Z"
+      ],
+      "ends": [
+        "2026-12-28",
+        "2026-12-28",
+        "2026-12-28",
+        "2026-12-28"
+      ],
+      "result": [
+        {
+          "period": "1d",
+          "starts": [
+            "2026-12-24",
+            "2026-12-24",
+            "2026-12-24",
+            "2026-12-24"
+          ],
+          "changes": [
+            -0.9,
+            -0.1,
+            -0.2,
+            -0.2
+          ],
+          "unit": "pt"
+        },
+        {
+          "period": "1w",
+          "starts": [
+            "2026-12-21",
+            "2026-12-21",
+            "2026-12-21",
+            "2026-12-21"
+          ],
+          "changes": [
+            8.2,
+            9,
+            8.9,
+            8.9
+          ],
+          "unit": "pt"
+        },
+        {
+          "period": "1m",
+          "starts": [
+            "2026-11-27",
+            "2026-11-27",
+            "2026-11-27",
+            "2026-11-27"
+          ],
+          "changes": [
+            22.1,
+            22.9,
+            22.8,
+            22.8
+          ],
+          "unit": "pt"
+        },
+        {
+          "period": "6m",
+          "starts": [
+            "2026-06-26",
+            "2026-06-26",
+            "2026-06-26",
+            "2026-06-26"
+          ],
+          "changes": [
+            26.8,
+            27.6,
+            27.5,
+            27.5
+          ],
+          "unit": "pt"
+        },
+        {
+          "period": "1y",
+          "starts": [
+            "2025-12-26",
+            "2025-12-26",
+            "2025-12-26",
+            "2025-12-26"
+          ],
+          "changes": [
+            -3.4,
+            -2.6,
+            -2.7,
+            -2.7
+          ],
+          "unit": "pt"
+        },
+        {
+          "period": "3y",
+          "starts": [
+            "2023-12-28",
+            "2023-12-28",
+            null,
+            null
+          ],
+          "changes": [
+            -29.8,
+            -29,
+            null,
+            null
+          ],
+          "unit": "pt"
+        }
+      ],
+      "comparable": 5,
+      "affected": [
+        "1d",
+        "1w",
+        "1m",
+        "6m",
+        "1y"
+      ],
+      "direction": []
+    },
+    "vix": {
+      "order": [
+        "Cboe",
+        "FRED VIXCLS"
+      ],
+      "same": {
+        "ends": [
+          "2026-12-24",
+          "2026-12-24"
+        ],
+        "result": [
+          {
+            "period": "1d",
+            "starts": [
+              "2026-12-23",
+              "2026-12-23"
+            ],
+            "changes": [
+              -0.86,
+              -0.86
+            ],
+            "unit": "pt"
+          },
+          {
+            "period": "1w",
+            "starts": [
+              "2026-12-17",
+              "2026-12-17"
+            ],
+            "changes": [
+              -5.56,
+              -5.56
+            ],
+            "unit": "pt"
+          },
+          {
+            "period": "1m",
+            "starts": [
+              "2026-11-24",
+              "2026-11-24"
+            ],
+            "changes": [
+              -11.54,
+              -11.54
+            ],
+            "unit": "pt"
+          },
+          {
+            "period": "6m",
+            "starts": [
+              "2026-06-24",
+              "2026-06-24"
+            ],
+            "changes": [
+              -3.81,
+              -3.81
+            ],
+            "unit": "pt"
+          },
+          {
+            "period": "1y",
+            "starts": [
+              "2025-12-24",
+              "2025-12-24"
+            ],
+            "changes": [
+              1.35,
+              1.35
+            ],
+            "unit": "pt"
+          },
+          {
+            "period": "3y",
+            "starts": [
+              "2023-12-22",
+              "2023-12-22"
+            ],
+            "changes": [
+              1.79,
+              1.79
+            ],
+            "unit": "pt"
+          }
+        ],
+        "comparable": 6,
+        "affected": [],
+        "direction": []
+      },
+      "stale": {
+        "ends": [
+          "2026-12-28",
+          "2026-12-24"
+        ],
+        "result": [
+          {
+            "period": "1d",
+            "starts": [
+              "2026-12-24",
+              "2026-12-23"
+            ],
+            "changes": [
+              0.61,
+              -0.86
+            ],
+            "unit": "pt"
+          },
+          {
+            "period": "1w",
+            "starts": [
+              "2026-12-21",
+              "2026-12-17"
+            ],
+            "changes": [
+              -1.57,
+              -5.56
+            ],
+            "unit": "pt"
+          },
+          {
+            "period": "1m",
+            "starts": [
+              "2026-11-27",
+              "2026-11-24"
+            ],
+            "changes": [
+              -8.33,
+              -11.54
+            ],
+            "unit": "pt"
+          },
+          {
+            "period": "6m",
+            "starts": [
+              "2026-06-26",
+              "2026-06-24"
+            ],
+            "changes": [
+              -2.98,
+              -3.81
+            ],
+            "unit": "pt"
+          },
+          {
+            "period": "1y",
+            "starts": [
+              "2025-12-26",
+              "2025-12-24"
+            ],
+            "changes": [
+              1.83,
+              1.35
+            ],
+            "unit": "pt"
+          },
+          {
+            "period": "3y",
+            "starts": [
+              "2023-12-28",
+              "2023-12-22"
+            ],
+            "changes": [
+              2.96,
+              1.79
+            ],
+            "unit": "pt"
+          }
+        ],
+        "comparable": 6,
+        "affected": [
+          "1d",
+          "1w",
+          "1m",
+          "6m",
+          "1y",
+          "3y"
+        ],
+        "direction": [
+          "1d"
+        ]
+      },
+      "yahooClosePairMatches": true
+    },
+    "hy": {
+      "through": "2026-12-24",
+      "observationOn28": null
+    }
+  },
+  "supplier": [
+    {
+      "date": "2026-05-20",
+      "source": "TrendForce · DRAM Market Bulletin",
+      "title": "DRAM 공급사 재고와 서버 우선 배정",
+      "period": "2026-Q2",
+      "window": "in-quarter",
+      "kind": "보고",
+      "asOf": null,
+      "text": "공급사 재고가 매우 낮은 수준에 이르러 서버용 물량을 우선 배정했다는 보고 · 제품별 분기 말 재고 수량 미확인",
+      "url": "https://www.trendforce.com/research/download/RP260520SX"
+    }
+  ],
+  "quantity": null,
+  "forecastMargin": null,
+  "cdxIndexClose": null,
+  "checks": [
+    {
+      "key": "sp500@value_source",
+      "focus": "B217",
+      "next": "tracker-row-and-display",
+      "accountRoutes": []
+    },
+    {
+      "key": "nasdaq100@value_source",
+      "focus": "B217",
+      "next": "tracker-row-and-display",
+      "accountRoutes": []
+    },
+    {
+      "key": "market_summary@value_source",
+      "focus": "B217",
+      "next": "tracker-row-and-display",
+      "accountRoutes": []
+    },
+    {
+      "key": "dow@value_source",
+      "focus": "B217",
+      "next": "tracker-row-and-display",
+      "accountRoutes": [
+        "djia"
+      ]
+    },
+    {
+      "key": "nasdaq@value_source",
+      "focus": "B217",
+      "next": "tracker-row-and-display",
+      "accountRoutes": [
+        "comp",
+        "trader",
+        "giwcomp"
+      ]
+    },
+    {
+      "key": "sox@value_source",
+      "focus": "B217",
+      "next": "tracker-row-and-display",
+      "accountRoutes": [
+        "sox",
+        "giwsox"
+      ]
+    },
+    {
+      "key": "glossary@value_source",
+      "focus": "B217",
+      "next": "tracker-row-and-display",
+      "accountRoutes": []
+    },
+    {
+      "key": "cdx_hy@value_source",
+      "focus": "contract-vs-return",
+      "next": "tracker-row-and-display",
+      "accountRoutes": []
+    },
+    {
+      "key": "sp500_growth_margin@value_source",
+      "focus": "B217",
+      "next": "tracker-row-and-display",
+      "accountRoutes": []
+    },
+    {
+      "key": "nasdaq100_growth_margin@value_source",
+      "focus": "CY2027-margin",
+      "next": "tracker-row-and-display",
+      "accountRoutes": []
+    },
+    {
+      "key": "inventory@value_source",
+      "focus": "supplier-scope",
+      "next": "tracker-row-and-display",
+      "accountRoutes": []
+    },
+    {
+      "key": "us10y@value_source",
+      "focus": "B217",
+      "next": "tracker-row-and-display",
+      "accountRoutes": []
+    },
+    {
+      "key": "wti@value_source",
+      "focus": "WTI-previous-session",
+      "next": "tracker-row-and-display",
+      "accountRoutes": []
+    },
+    {
+      "key": "nasdaq100_futures@value_source",
+      "focus": "NQ-previous-session",
+      "next": "tracker-row-and-display",
+      "accountRoutes": [
+        "nq"
+      ]
+    },
+    {
+      "key": "usdkrw@value_source",
+      "focus": "B217",
+      "next": "tracker-row-and-display",
+      "accountRoutes": []
+    },
+    {
+      "key": "vix@value_source",
+      "focus": "revision-vs-receipt",
+      "next": "tracker-row-and-display",
+      "accountRoutes": [
+        "yvix"
+      ]
+    },
+    {
+      "key": "hy_spread@value_source",
+      "focus": "B217",
+      "next": "tracker-row-and-display",
+      "accountRoutes": [
+        "hy"
+      ]
+    },
+    {
+      "key": "cnn_fear_greed@value_source",
+      "focus": "B217",
+      "next": "tracker-row-and-display",
+      "accountRoutes": [
+        "sentiment"
+      ]
+    },
+    {
+      "key": "bank_reserves@value_source",
+      "focus": "B217",
+      "next": "same-edition-display-or-recheck-both",
+      "accountRoutes": []
+    },
+    {
+      "key": "tga@value_source",
+      "focus": "B217",
+      "next": "same-edition-display-or-recheck-both",
+      "accountRoutes": []
+    },
+    {
+      "key": "us10y@history_reference",
+      "focus": "B217",
+      "next": "tracker-row-and-display",
+      "accountRoutes": []
+    },
+    {
+      "key": "wti@history_reference",
+      "focus": "WTI-previous-session",
+      "next": "tracker-row-and-display",
+      "accountRoutes": []
+    },
+    {
+      "key": "market_summary@interpretation",
+      "focus": "B217",
+      "next": "tracker-row-and-display",
+      "accountRoutes": []
+    },
+    {
+      "key": "fed_briefing@interpretation",
+      "focus": "B217",
+      "next": "tracker-row-and-display",
+      "accountRoutes": []
+    },
+    {
+      "key": "glossary@interpretation",
+      "focus": "B217",
+      "next": "tracker-row-and-display",
+      "accountRoutes": []
+    },
+    {
+      "key": "inventory@interpretation",
+      "focus": "supplier-scope",
+      "next": "tracker-row-and-display",
+      "accountRoutes": []
+    }
+  ]
+}

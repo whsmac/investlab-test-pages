@@ -1,3 +1,4 @@
+import {ACCOUNT_DAY_RECEIPTS,validAccountReceipt} from './phase15-account-receipts.mjs';
 import {YAHOO_RECEIPTS,validYahooReceipt} from './phase15-yahoo-receipts.mjs';
 import {TRACKER_FACT_RECEIPTS} from './phase15-tracker-fact-receipts.mjs';
 // Read-only audit of caller-verified scheduling metadata and committed receipt/ledger
@@ -24,7 +25,7 @@ const within=(s,start,end)=>{try{const t=time(s);return t>=start&&t<=end;}catch{
 const usableTrackerFact=r=>r?.trackerFact===true&&r.curatedReport===true&&r.recurring===false&&r.count===1&&validDay(r.last)&&r.first===r.last&&hex(r.rowsSha)&&validDay(r.retrievedOn)&&r.key==='phase15_tracker_fact_'+r.id+'_'+r.retrievedOn.replaceAll('-','')+'_'+r.rowsSha.slice(0,16)&&kst(time(r.collectedAt))===r.retrievedOn;
 const usableCurated=r=>r?.curatedReport===true&&r.recurring===false&&r.variant==='primary'&&hex(r.sha)&&hex(r.rowsSha)&&Number.isInteger(r.count)&&r.count>0&&Number.isInteger(r.missing)&&r.missing>=0&&r.missing<=r.count&&validDay(r.retrievedOn)&&r.key==='phase15_report_'+r.id+'_primary_'+r.retrievedOn.replaceAll('-','')+'_'+r.rowsSha.slice(0,16)&&kst(time(r.collectedAt))===r.retrievedOn;
 export function auditScheduledReview({knownAt,expectedScheduledFor,run=null,reportedLedgerCompletedAt=null,reportedHead=null,checkedHead=null,candidates=[]}={},{
- log=DAILY_REVIEW_LOG,oneTime=OFFICIAL_GAP_KEYS,recurring=RECURRING_RECEIPTS,curated=[...YAHOO_RECEIPTS,...CURATED_REPORT_RECEIPTS,...TRACKER_FACT_RECEIPTS],events=RECURRING_EVENTS
+ log=DAILY_REVIEW_LOG,oneTime=OFFICIAL_GAP_KEYS,recurring=RECURRING_RECEIPTS,curated=[...YAHOO_RECEIPTS,...ACCOUNT_DAY_RECEIPTS,...CURATED_REPORT_RECEIPTS,...TRACKER_FACT_RECEIPTS],events=RECURRING_EVENTS
 }={}){
  const now=time(knownAt),scheduled=time(expectedScheduledFor);
  const result={scope:'scheduler and committed metadata only; not live DB, write attribution or tracker acceptance',scheduledFor:new Date(scheduled).toISOString()};
@@ -51,7 +52,7 @@ export function auditScheduledReview({knownAt,expectedScheduledFor,run=null,repo
  check(ledger.schemaVersion===2&&kst(ledgerTime)===ledger.checkedOn);
  const work=dailyReviewWorklist(),counts=Object.fromEntries(Object.keys(DAILY_OUTCOMES).map(o=>[o,0]));
  for(const e of ledger.items)counts[e.outcome]++;
- const receiptWindow=work.flatMap(w=>w.mode==='recurring'?verifiedRecurringReceipts(w.id,{knownAt:canonical(reportedLedgerCompletedAt),receipts:recurring}):w.mode==='web-review'?curated.filter(r=>r.id===w.id&&(usableCurated(r)||usableTrackerFact(r)||validYahooReceipt(r))):[]).filter(r=>within(r.collectedAt,start,ledgerTime));
+ const receiptWindow=work.flatMap(w=>w.mode==='recurring'?verifiedRecurringReceipts(w.id,{knownAt:canonical(reportedLedgerCompletedAt),receipts:recurring}):w.mode==='web-review'?curated.filter(r=>r.id===w.id&&(usableCurated(r)||usableTrackerFact(r)||validYahooReceipt(r)||validAccountReceipt(r))):[]).filter(r=>within(r.collectedAt,start,ledgerTime));
  const receiptKeys=new Set(receiptWindow.map(r=>r.key)),claimed=ledger.items.filter(e=>e.outcome==='new-observation');
  const beforeOrInvalid=claimed.filter(e=>!receiptKeys.has(e.receiptKey)).map(e=>e.id);
  const undocumented=[...new Set(receiptWindow.filter(r=>!claimed.some(e=>e.id===r.id)).map(r=>r.id))];

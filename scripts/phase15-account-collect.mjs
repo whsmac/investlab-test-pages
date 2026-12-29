@@ -9,6 +9,9 @@ import {mkdtemp,writeFile,readFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
+import {sharedResponseLoader} from './phase15-shared-response.mjs';
+import {batchId,dailyPlan} from './phase15-account-proof.mjs';
+import {accountFeeds} from '../src/market/phase15-account-receipts.mjs';
 import {validYahooReceipt} from '../src/market/phase15-yahoo-receipts.mjs';
 import {previewLinks,previewIdentity,previewKey,validPreview,parsePreview,earningsIndex} from '../src/market/phase15-annual-preview.mjs';
 import {inspectSources} from './phase15-source-timing.mjs';
@@ -582,6 +585,14 @@ export function privateSql(docs){
   }
  }
  const batch=Buffer.from(JSON.stringify(docs)).toString('base64');
+ const tag=batchId(docs);
+ const daily="i.payload->>'feed' in ("+accountFeeds.map(feed=>"'"+feed+"'").join(',')+")";
+ const disputed=`(i.payload->>'state'='revision' or exists (
+   select 1 from public.investlab_phase2_documents other
+    where other.user_id=o.user_id and other.module='research_reference'
+     and other.document_key<>i.document_key
+     and left(other.document_key,length(i.document_key)-24)=left(i.document_key,length(i.document_key)-24)
+  ))`;
  const common=`with owner_row as (${guardedOwner}), input as (
  select document_key,payload from jsonb_to_recordset(convert_from(decode('${batch}','base64'),'UTF8')::jsonb)
  as r(document_key text,payload jsonb))`;
@@ -590,19 +601,19 @@ export function privateSql(docs){
  insert into public.investlab_phase2_documents(user_id,module,document_key,revision,payload,updated_at)
  select o.user_id,'research_reference',i.document_key,1,i.payload,now() from owner_row o cross join input i
  on conflict do nothing returning 1)
- select (select count(*) from owner_row) as owners,(select count(*) from added) as added;`,
+ select '${tag}' as batch_id,(select count(*) from owner_row) as owners,(select count(*) from added) as added;`,
  // An existing value with a different receipt is not evidence of this
  // retrieval. Count the input even when the protected owner is unavailable.
- verify:common+` select (select count(*) from owner_row) as owners,
+ verify:common+` select '${tag}' as batch_id,(select count(*) from owner_row) as owners,
  (select count(*) from input) as expected,
  count(*) filter(where d.revision=1 and d.payload=i.payload) as verified,
  coalesce(array_agg(distinct i.payload->>'asOf') filter(where i.payload->>'feed'='yvix'
-  and (i.payload->>'state'='revision' or exists (
-   select 1 from public.investlab_phase2_documents other
-    where other.user_id=o.user_id and other.module='research_reference'
-     and other.document_key<>i.document_key
-     and left(other.document_key,length(i.document_key)-24)=left(i.document_key,length(i.document_key)-24)
-  ))),array[]::text[]) as yahoo_review_days
+  and ${disputed}),array[]::text[]) as yahoo_review_days,
+ coalesce(array_agg(distinct concat(i.payload->>'feed','@',i.payload->>'asOf')) filter(
+  where ${daily} and ${disputed}),array[]::text[]) as daily_review,
+ coalesce(jsonb_agg(jsonb_build_array(d.payload->>'feed',d.payload->>'asOf',d.payload->>'url',
+  d.payload->>'retrievedAt',d.payload->>'receipt')) filter(where ${daily}
+  and d.revision=1 and d.payload=i.payload and d.payload->>'state'='observation'),'[]'::jsonb) as daily_proof
  from input i cross join owner_row o left join public.investlab_phase2_documents d on d.user_id=o.user_id
  and d.module='research_reference' and d.document_key=i.document_key;`
  };
@@ -662,7 +673,10 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const manifest=process.env.PHASE15_SOURCE_GATE===undefined?undefined:
   JSON.parse(await readFile(process.env.PHASE15_SOURCE_GATE,'utf8'));
  sourceGate=scheduledSourceGate(manifest,{now,mode:process.env.PHASE15_INTAKE_MODE});
- loadGuarded=guardedLoader(sourceGate,downloadRaw);
+ // Apply source routing even for a local handoff. Do not treat reuse as a new fetch.
+ const shared=sharedResponseLoader(process.env.PHASE15_SHARED_RESPONSES?
+  JSON.parse(await readFile(process.env.PHASE15_SHARED_RESPONSES,'utf8')):undefined,downloadRaw,now);
+ loadGuarded=guardedLoader(sourceGate,shared.load);
  // Reuse a local phase-one publication if available. Never fetch the file here.
  let benchmarks=null;
  if(['yvix','comp','sox','djia'].some(k=>!reuse.includes(k))){
@@ -698,10 +712,13 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  }
  // Same curated follow-up path as the existing series. No second SQL series.
  if(handoff.plans.length)await writeFile(join(dir,'cdx-pending.json'),JSON.stringify(handoff.plans),{mode:0o600});
+ const plan=dailyPlan(documents,seen);
+ if(plan.review.length)audit.push({feed:'account-day',status:'revision-review',coordinates:plan.review});
+ if(plan.batches.length)await writeFile(join(dir,'daily-pending.json'),JSON.stringify(plan),{mode:0o600});
  const {receipts:yahoo,review}=pendingYahoo(documents,seen);
  if(review.length)audit.push({feed:'yvix',status:'revision-review',dates:review});
  if(yahoo.length)await writeFile(join(dir,'yvix-pending.json'),JSON.stringify(yahoo),{mode:0o600});
- console.log(JSON.stringify({end,audit,sourceGate:{runDay:sourceGate.runDay,requests:sourceGate.report()},checkpoint:{ownerCount:1,keyCount:seen.length},candidates:documents.length,creditPending:handoff.plans.length,dir,stored:false}));
+ console.log(JSON.stringify({end,audit,shared:shared.report(),sourceGate:{runDay:sourceGate.runDay,requests:sourceGate.report()},checkpoint:{ownerCount:1,keyCount:seen.length},candidates:documents.length,creditPending:handoff.plans.length,dailyBatches:plan.batches.map(b=>b.index),dir,stored:false}));
 }
 
 // Discovery only. The 2026-12-18 article is already linked. Do not request it again.

@@ -1,3 +1,4 @@
+import {ACCOUNT_DAY_RECEIPTS,validAccountReceipt} from './phase15-account-receipts.mjs';
 import {YAHOO_RECEIPTS,validYahooReceipt} from './phase15-yahoo-receipts.mjs';
 import {TRACKER_FACT_RECEIPTS} from './phase15-tracker-fact-receipts.mjs';
 import {VIX_SCOPE_REVIEW_ON} from './phase15-vix-policy.mjs';
@@ -29,7 +30,7 @@ const legacyGroups=Object.freeze({
 const legacyReuse=new Set(['market-indices','market-trends','portfolio-fx','existing-board-h6']);
 const legacyWeb=['nasdaq100_futures','dow','nasdaq','sox','hy_spread','cdx_ig','cdx_hy','cnn_fear_greed','margin_debt','retail_buying','algo_buying','pension_buying','institutional_buying','btc_etf','sp500_forward_pe','sox_forward_pe','sp500_growth_margin','nasdaq100_growth_margin','dram_price','nand_price','hbm_price','gpu_price'];
 const legacyModes=new Map([...Object.entries(legacyGroups).flatMap(([route,ids])=>ids.map(id=>[id,{mode:legacyReuse.has(route)?'reuse':'recurring',route}])),...legacyWeb.map(id=>[id,{mode:'web-review',route:null}]),['vix',{mode:'offline',route:null}]]);
-const receipts=[...YAHOO_RECEIPTS,...OFFICIAL_GAP_KEYS,...RECURRING_RECEIPTS,...CURATED_REPORT_RECEIPTS,...TRACKER_FACT_RECEIPTS.filter(r=>r.last!==null)];
+const receipts=[...YAHOO_RECEIPTS,...ACCOUNT_DAY_RECEIPTS,...OFFICIAL_GAP_KEYS,...RECURRING_RECEIPTS,...CURATED_REPORT_RECEIPTS,...TRACKER_FACT_RECEIPTS.filter(r=>r.last!==null)];
 const noEvidence=new Set(['offline-only','not-checked']);
 export const DAILY_ATTENTION_OUTCOMES=Object.freeze(['failed','rights-hold','definition-hold','no-report','not-checked']);
 const fields=['id','outcome','observedOn','sourceUrl','receiptKey'];
@@ -57,6 +58,11 @@ export function validateDailyRun(run,{manifest=receipts}={}){
   if(noEvidence.has(o)){check(e.observedOn===null&&e.sourceUrl===null&&e.receiptKey===null);continue;}
   if(o==='new-observation'){
    const m=manifest.filter(r=>r.id===e.id&&r.key===e.receiptKey);
+   if(e.receiptKey?.startsWith('phase15_day_')){
+    check(w.mode==='web-review'&&m.length===1&&validAccountReceipt(m[0]));
+    check(manifest.filter(r=>r.feed===m[0].feed&&r.last===e.observedOn&&
+      Date.parse(r.collectedAt)<=Date.parse(run.completedAt)).length===1);
+   }
    check(w.mode!=='reuse'&&m.length===1&&m[0].last===e.observedOn&&m[0].url===e.sourceUrl&&utc(m[0].collectedAt?.replace(/\+00:00$/,'Z'))&&kst(m[0].collectedAt)===run.checkedOn&&Date.parse(m[0].collectedAt)<=Date.parse(run.completedAt));
   }else{
    check(e.receiptKey===null&&e.sourceUrl!==null);
