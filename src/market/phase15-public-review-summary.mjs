@@ -22,7 +22,7 @@ export function publicReviewSummary(id,{reviewReader,fngReader}={}){
  if(d){
   if(feed==='cdx-note')detail='공개 보도 후보 '+d.asOf+(d.status==='revision-review'?' · 수정/불일치 검토':'');
   else if(feed==='fng-source')detail='공개 API 후보 '+d.asOf+(d.status==='same-date-conflict'?' · 동일일 충돌':d.status==='gap-review'?' · 공백 검토':'');
-  else if(feed==='finra'){const months=[...d.additions.map(r=>r[0]),...d.revisions.map(r=>r.month)].sort();detail='FINRA 후보 '+(months.at(-1)||'기준월 미확인')+(d.gap?' · 공백 검토':'');}
+  else if(feed==='finra'){const months=[...d.additions.map(r=>r[0]),...d.revisions.map(r=>r.month)].sort();detail='FINRA 후보 '+(months.at(-1)||'기준월 미확인')+(d.gap?' · 공백 검토':'')+(d.olderReports?.length?' · 이전 기준월 재공표 '+d.olderReports.length+'판 별도 보류':'');}
   else {const groups=d.groups.filter(g=>g.id===id);if(groups.length)detail=groups.map(g=>g.board+' 후보 '+g.asOf+(g.status==='revision-review'?' · 수정 검토':'')).join(' / ');}
  }
  return base+' · '+cap+(detail?' · '+detail+' · 미대조':'')+(v?.status==='error'?' · 후보 읽기 오류 (기존 참고값 유지)':'');

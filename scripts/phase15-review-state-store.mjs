@@ -43,7 +43,9 @@ export async function inspectReviewStateStore(requested,{now=new Date(),checkout
  }catch{return result('checkpoint-invalid');}
 }
 export async function beginReviewStateStore(requested,{fallbackDir,now=new Date(),checkout=fileURLToPath(new URL('../',import.meta.url))}={}){
- if(requested===undefined||requested==='')return {previousDir:fallbackDir,prior:feed=>priorReviewFile(fallbackDir,feed),status:'run-directory-only',save:async()=>({status:'run-directory-only'}),release:async()=>{}};
+ const knownAt=Number.isFinite(+now)?now.toISOString():null;
+ const fallback=feed=>knownAt===null?Promise.resolve(null):priorReviewFile(fallbackDir,feed,{knownAt});
+ if(requested===undefined||requested==='')return {previousDir:fallbackDir,prior:fallback,status:'run-directory-only',save:async()=>({status:'run-directory-only'}),release:async()=>{}};
  const dir=await privateDirectory(requested,checkout);
  const lock=join(dir,lockName);let handle;
  try{handle=await open(lock,'wx',0o600);}catch{throw Error('private-review-checkpoint-locked-or-unavailable');}
@@ -63,6 +65,6 @@ export async function beginReviewStateStore(requested,{fallbackDir,now=new Date(
    finally{await rm(tmp,{recursive:true,force:true});}
    return {status:'checkpoint-retained',feeds:Object.keys(next.items).length,stored:false};
   }
-  return {previousDir:previous?dir:fallbackDir,prior:feed=>previous?Promise.resolve(previous.items[feed]??null):priorReviewFile(fallbackDir,feed),status:previous?'checkpoint-reused':'checkpoint-initial',save,release};
+  return {previousDir:previous?dir:fallbackDir,prior:feed=>previous&&Object.hasOwn(previous.items,feed)?Promise.resolve(previous.items[feed]):fallback(feed),status:previous?'checkpoint-reused':'checkpoint-initial',save,release};
  }catch(e){await release();throw e;}
 }

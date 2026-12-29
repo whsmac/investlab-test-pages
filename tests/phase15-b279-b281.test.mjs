@@ -50,7 +50,7 @@ test('B280 stale FINRA edition cannot overwrite staged newer months; older revis
  const same=planReviewReplay('finra',finra([['2026-12',1400000]],later),first.carry);
  assert.equal(same.pending,null);assert.equal(same.audit.status,'source-behind-staged');
  const change=planReviewReplay('finra',finra([['2026-12',1401000]],later),first.carry);
- assert.equal(change.audit.status,'older-edition-review');assert.equal(change.carry,first.carry);
+ assert.equal(change.audit.status,'older-edition-review');assert.deepEqual(change.carry.additions,first.carry.additions);assert.equal(change.carry.retrievedAt,first.carry.retrievedAt);assert.equal(change.carry.olderReports.length,1);
  assert.equal(parseReviewPreview(change.pending,'finra',Date.parse(later)).additions[0][1],1401000);
  const dir=await mkdtemp(join(tmpdir(),'p15-b280-'));
  try{

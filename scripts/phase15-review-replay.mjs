@@ -2,7 +2,8 @@
 // It is never an account receipt. A missing, invalid or changed handoff restages.
 import {fngConflictFields,fngReports,fngDistinctReports,FNG_MAX_PRIOR_REPORTS} from '../src/market/phase15-fng-conflicts.mjs';
 import {MEMORY_SPOT_MAX_PRIOR_REPORTS,memorySpotRowsKey} from '../src/market/phase15-memory-spot-conflicts.mjs';
-import {FINRA_MAX_PRIOR_REPORTS,finraReport,finraEditionKey,finraCoordinates} from '../src/market/phase15-finra-conflicts.mjs';
+import {FINRA_MAX_PRIOR_REPORTS,FINRA_MAX_OLDER_REPORTS,finraReport,finraEditionKey,finraCoordinates,validFinraOlderTimes} from '../src/market/phase15-finra-conflicts.mjs';
+import {parseReviewPreview} from '../src/market/phase15-review-preview.mjs';
 import {createHash} from 'node:crypto';
 import {readFile,stat} from 'node:fs/promises';
 import {join} from 'node:path';
@@ -22,6 +23,11 @@ function identity(feed,p){
 }
 const trusted=(feed,p)=>{const key=identity(feed,p);return !!(key&&(!p.reviewIdentity||p.reviewIdentity===key));};
 const sign=(feed,p)=>({...p,reviewIdentity:identity(feed,p)});
+function validOlderFinra(p,at){
+ if(!validFinraOlderTimes(p,at))return false;
+ if(!p.olderReports?.length)return true;
+ try{parseReviewPreview(p,'finra',Date.parse(at));return true;}catch{return false;}
+}
 const boardKey=g=>g.id+'|'+g.board;
 const groupTime=(g,p)=>g.reviewRetrievedAt??p.retrievedAt;
 const validGroups=p=>Array.isArray(p?.groups)&&p.groups.length>=1&&p.groups.length<=3&&
@@ -36,6 +42,12 @@ export function planReviewReplay(feed,pending,prior=null){
  if(!pending)return {pending:null,audit:null,carry:trusted(feed,prior)?prior:null};
  const key=identity(feed,pending),priorOk=trusted(feed,prior);
  const comparable=priorOk&&key&&Date.parse(prior.retrievedAt)<=Date.parse(pending.retrievedAt);
+ // A late-arriving prior response must not overwrite an independently staged
+ // newer retrieval, even where a provider reuses the same observation date.
+ if(priorOk&&key&&Date.parse(prior.retrievedAt)>Date.parse(pending.retrievedAt)){
+  const same=identity(feed,prior)===key;
+  return {pending:same?null:sign(feed,pending),carry:prior,audit:{feed,status:same?'pending-already-staged':'older-retrieval-review',stored:false}};
+ }
  // A new session on one board must not discard a pending observation on another.
  // Only delta boards are staged; a carried board keeps its own actual retrieval time.
  if(feed==='memory-spot'&&comparable&&validGroups(pending)&&validGroups(prior)&&pending.source===prior.source&&pending.unit===prior.unit&&pending.kind===prior.kind){
@@ -71,30 +83,48 @@ export function planReviewReplay(feed,pending,prior=null){
  }
  // A later download may serve a stale FINRA table. Keep later staged months
  // available; changed older values still get a separate review delta.
- if(feed==='finra'&&comparable&&Array.isArray(prior.additions)&&Array.isArray(pending.additions)&&
+ if(feed==='finra'&&comparable&&Array.isArray(prior.additions)&&Array.isArray(pending.additions)&&Array.isArray(prior.revisions)&&Array.isArray(pending.revisions)&&
+    prior.source===pending.source&&prior.unit===pending.unit&&prior.kind===pending.kind&&
     prior.additions.length&&(!pending.additions.length||pending.additions[0][0]<prior.additions[0][0])){
+  const older=prior.olderReports??[];
+  if(!validOlderFinra(prior,pending.retrievedAt))return {pending:sign(feed,pending),carry:prior,audit:{feed,status:'older-edition-time-review',stored:false}};
+  const current=finraEditionKey(pending);
+  if([...older,...(prior.previousReports??[])].some(r=>finraEditionKey(r)===current))
+   return {pending:null,carry:prior,audit:{feed,status:'older-edition-already-staged',stored:false}};
   const old=new Map(prior.additions);
   const changed=pending.additions.some(([m,v])=>old.get(m)!==v)||
-   (pending.revisions??[]).some(r=>!(prior.revisions??[]).some(x=>x.month===r.month&&x.previous===r.previous&&x.reported===r.reported));
-  return {pending:changed?sign(feed,pending):null,carry:prior,audit:{feed,status:changed?'older-edition-review':'source-behind-staged',stored:false}};
+   pending.revisions.some(r=>!prior.revisions.some(x=>x.month===r.month&&x.previous===r.previous&&x.reported===r.reported));
+  if(!changed)return {pending:null,carry:prior,audit:{feed,status:'source-behind-staged',stored:false}};
+  if(older.length>=FINRA_MAX_OLDER_REPORTS)return {pending:sign(feed,{...pending,olderConflictOverflow:true}),carry:prior,audit:{feed,status:'older-edition-review-capacity',stored:false}};
+  // Preserve the newest edition's actual retrieval time; older revisions have
+  // their own retrieval time and never replace or become the latest months.
+  const carry=sign(feed,{...prior,olderReports:[...older,finraReport(pending)]});
+  return {pending:sign(feed,pending),carry,audit:{feed,status:'older-edition-review',stored:false}};
  }
  // Preserve same/latest-month changed editions during review; an ordinary
  // new month with unchanged previous values does not create a conflict.
  if(feed==='finra'&&comparable&&Array.isArray(prior.additions)&&Array.isArray(pending.additions)&&Array.isArray(prior.revisions)&&Array.isArray(pending.revisions)&&
     pending.source===prior.source&&pending.unit===prior.unit&&pending.kind===prior.kind){
-  const history=prior.previousReports??[],current=finraEditionKey(pending),old=finraEditionKey(prior);
+  const history=prior.previousReports??[],older=prior.olderReports??[],current=finraEditionKey(pending),old=finraEditionKey(prior);
+  if(!validOlderFinra(prior,pending.retrievedAt))return {pending:sign(feed,pending),carry:prior,audit:{feed,status:'older-edition-time-review',stored:false}};
+  const retain=older.length?{olderReports:older}:{};
+  if(older.length&&current===old&&!history.length)return {pending:null,carry:prior,audit:{feed,status:'pending-already-staged',stored:false}};
   if(history.length&&(current===old||history.some(r=>finraEditionKey(r)===current)))
    return {pending:null,carry:prior,audit:{feed,status:'unresolved-monthly-edition-conflict',stored:false}};
   const values=finraCoordinates(pending);
   const changed=[...finraCoordinates(prior)].some(([m,v])=>values.get(m)!==v);
   if(changed){
    if(history.length>=FINRA_MAX_PRIOR_REPORTS)return {pending:sign(feed,{...pending,conflictOverflow:true}),carry:prior,audit:{feed,status:'monthly-edition-conflict-capacity',stored:false}};
-   const next=sign(feed,{...pending,previousReports:[...history,finraReport(prior)]});
+   const next=sign(feed,{...pending,previousReports:[...history,finraReport(prior)],...retain});
    return {pending:next,carry:next,audit:{feed,status:'monthly-edition-conflict',stored:false}};
   }
   if(history.length&&current!==old){
-   const next=sign(feed,{...pending,previousReports:history});
+   const next=sign(feed,{...pending,previousReports:history,...retain});
    return {pending:next,carry:next,audit:{feed,status:'monthly-edition-conflict',stored:false}};
+  }
+  if(older.length){
+   const next=sign(feed,{...pending,...retain});
+   return {pending:next,carry:next,audit:{feed,status:'pending-stage',stored:false}};
   }
  }
  if(feed==='fng-source'&&comparable&&pending.asOf<prior.asOf)return {pending:null,carry:prior,audit:{feed,status:'source-behind-staged',stored:false}};
@@ -154,7 +184,7 @@ export function reviewReplayState(entries,now=new Date()){
  for(const [feed,p] of Object.entries(entries)){
   if(!Object.hasOwn(names,feed))throw Error('unknown review feed');
   const key=identity(feed,p);
-  if(key&&(!p.reviewIdentity||p.reviewIdentity===key)&&Date.parse(p.retrievedAt)<=Date.parse(at))
+  if(key&&(!p.reviewIdentity||p.reviewIdentity===key)&&Date.parse(p.retrievedAt)<=Date.parse(at)&&(feed!=='finra'||validOlderFinra(p,at)))
    items[feed]={...p,reviewIdentity:key};
  }
  return {format:'P15_REVIEW_REPLAY_STATE_1',asOf:at,stored:false,items};
@@ -165,22 +195,28 @@ async function readPrivateJson(path,max){
  const bytes=await readFile(path);if(bytes.length!==meta.size)throw Error('review file changed');
  return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
 }
-export async function priorReviewFile(dir,feed){
+export async function priorReviewFile(dir,feed,{knownAt=null}={}){
  if(!Object.hasOwn(names,feed))throw Error('unknown review feed');
  if(!dir)return null;
+ if(knownAt!==null&&!validTime(knownAt))return null;
+ const usable=p=>{
+  if(knownAt===null)return true;
+  if(!p||!validTime(p.retrievedAt)||p.retrievedAt>knownAt)return false;
+  try{parseReviewPreview(p,feed,Date.parse(knownAt));return true;}catch{return false;}
+ };
  let direct=null;
  try{direct=await readPrivateJson(join(dir,names[feed]),262144);}
  catch{direct=null;}
  // A damaged delta does not erase the independently validated rolling file.
- if(direct&&!(feed==='finra'&&direct.gap)&&!trusted(feed,direct))direct=null;
+ if(direct&&(!(feed==='finra'&&direct.gap)&&!trusted(feed,direct)||!usable(direct)))direct=null;
  try{
   const state=await readPrivateJson(join(dir,REVIEW_STATE_FILE),524288);
-  if(state?.format!=='P15_REVIEW_REPLAY_STATE_1'||state.stored!==false||!validTime(state.asOf)||
+  if(state?.format!=='P15_REVIEW_REPLAY_STATE_1'||state.stored!==false||!validTime(state.asOf)||knownAt!==null&&state.asOf>knownAt||
      !state.items||typeof state.items!=='object'||Array.isArray(state.items)||
      Object.keys(state.items).some(k=>!Object.hasOwn(names,k)))return direct;
   const prior=state.items[feed],key=identity(feed,prior);
-  if(!key||prior.reviewIdentity!==key||Date.parse(prior.retrievedAt)>Date.parse(state.asOf))return direct;
-  if(!direct||feed==='finra'&&(direct.gap||direct.conflictOverflow===true&&prior.previousReports?.length===FINRA_MAX_PRIOR_REPORTS||prior.additions?.length&&(!direct.additions?.length||direct.additions[0][0]<prior.additions[0][0])))return prior;
+  if(!key||prior.reviewIdentity!==key||Date.parse(prior.retrievedAt)>Date.parse(state.asOf)||feed==='finra'&&!validOlderFinra(prior,state.asOf)||!usable(prior))return direct;
+  if(!direct||trusted(feed,direct)&&Date.parse(direct.retrievedAt)<Date.parse(prior.retrievedAt)||feed==='finra'&&(direct.gap||direct.conflictOverflow===true&&prior.previousReports?.length===FINRA_MAX_PRIOR_REPORTS||prior.additions?.length&&(!direct.additions?.length||direct.additions[0][0]<prior.additions[0][0])))return prior;
   if(feed==='fng-source'&&trusted(feed,direct)&&direct.asOf===prior.asOf&&
     fngReports(prior).length===FNG_MAX_PRIOR_REPORTS+1)return prior;
   if(feed==='cdx-note'&&trusted(feed,direct)&&direct.asOf===prior.asOf&&
