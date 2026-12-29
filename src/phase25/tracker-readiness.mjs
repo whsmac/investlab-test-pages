@@ -96,3 +96,25 @@ export function readiness(market,archive,comparison,references){
  }
  return bySymbol;
 }
+
+// These counts describe one specific projected path. The separate retrospective
+// index comparison never contributes to this total.
+export function sessionCoverage(coverage,risk){
+ if(!risk)return [];
+ return coverage.filter(r=>r.version===risk.version).map(r=>{
+  const result=risk.results.find(x=>x.symbol===r.symbol&&x.date===r.date);
+  const added=new Map(risk.signals.map(v=>[v.id,v]));
+  const entries=r.entries.map(e=>{
+   if(e.role==='모델 입력')return {...e,usage:'공개 모델'};
+   const s=added.get(e.id);
+   if(!s)return {...e,usage:'양쪽 보류'};
+   return {...e,usage:'개인 비교 전용',source:s.source,date:s.date,classification:s.classification,reason:s.description};
+  });
+  const count=usage=>entries.filter(e=>e.usage===usage).length;
+  const used=count('공개 모델'),personal=count('개인 비교 전용'),held=count('양쪽 보류');
+  if(!result||entries.length!==47||new Set(entries.map(e=>e.id)).size!==47||
+    used!==r.used||personal!==risk.signals.length||used+personal!==risk.total)
+   throw Error('개인 비교 기준일 또는 입력 대장 불일치');
+  return {symbol:r.symbol,version:r.version,date:r.date,used,personal,held,entries};
+ });
+}

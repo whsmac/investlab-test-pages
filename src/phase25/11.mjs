@@ -120,10 +120,14 @@ function archivePanel(root,market){
   try{
    const client=await existingM2Client();
    const {archiveAudit}=await import('./archive-audit.mjs');
-   const {counts:c,groups,comparison,coverage,references,updates,risk}=await archiveAudit(client,current,market);
+   const {counts:c,groups,comparison,coverage,references,updates,risk,session}=await archiveAudit(client,current,market);
    if(!current())return;
    output.textContent=c?'복원 '+c.total+'개 · 부분 '+c.partial+'개 · 실패 '+c.failed+'개 · 모델 제한 '+c.limited+'개':'저장 지표 확인 불가';
-   for(const r of coverage)el(output,'p',r.symbol+' · '+r.date+' · '+r.version+' 입력 '+r.used+'/47 · 개인 비교 전용 '+r.personal+'개 · 보류 '+r.held+'개');
+   for(const r of coverage){
+    const matched=session.find(v=>v.symbol===r.symbol);
+    const counts=matched?' · 개인 비교 전용 '+matched.personal+'개 · 양쪽 보류 '+matched.held+'개':' · 별도 과거 비교 '+r.personal+'개 · 보류 '+r.held+'개';
+    el(output,'p',r.symbol+' · '+r.date+' · '+r.version+' 입력 '+r.used+'/47'+counts);
+   }
    if(risk){
     const study=fold(output,'개인 비교 '+risk.total+'/47 · '+risk.version+' 조건별 조정 제안');
     el(study,'p','아래 신호 중 전망과 반대인 비율의 ¼만큼 '+risk.version+' 변동폭을 줄입니다. 한 거래일 전 OAS 축소와 ETF 순유입을 상승 신호로 봅니다. 트래커 원본과의 일치는 미확인입니다.');

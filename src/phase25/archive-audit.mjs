@@ -1,7 +1,7 @@
 import {sessionRisk} from './session-risk.mjs';
 import {sessionComparison} from './session-comparison.mjs';
 import {localMemberPacket} from '../market/phase15-pair-view.mjs';
-import {readiness,referenceEditions} from './tracker-readiness.mjs';
+import {readiness,referenceEditions,sessionCoverage} from './tracker-readiness.mjs';
 import {readAccountHistory,readReleases} from '../market/phase15-account-history.mjs';
 import {readPrivateArchive} from '../market/phase15-private-archive.mjs';
 import {createPhase15LocalReaders} from '../market/phase15-local-readers.mjs';
@@ -56,6 +56,6 @@ export async function archiveAudit(client,current,market){
  const references=referenceEditions(archive,updates.value??[],native.value?.member);
  const coverage=market?readiness(market,archive,comparison,references):[];
  const risk=market&&chunks?sessionRisk(market,chunks,new Date(),native.value.cta,native.value.reports):null;
- return {counts,groups,comparison,coverage,references,risk,
+ return {counts,groups,comparison,coverage,references,risk,session:sessionCoverage(coverage,risk),
   updates:{available:updates.status==='fulfilled',rejected,unavailable}};
 }

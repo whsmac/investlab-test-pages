@@ -63,3 +63,29 @@ test('B223 and B224 references remain distinct from annual targets and spread es
  assert.equal(settlement.modelEligible,false);
  assert.ok([settlement,...epsReferences].every(r=>new URL(r.url).protocol==='https:'&&r.source&&r.published));
 });
+
+import {sessionCoverage} from '../src/phase25/tracker-readiness.mjs';
+import {sourceReview} from '../scripts/phase25-review-47.mjs';
+import {readFile} from 'node:fs/promises';
+test('public and personal sets are disjoint and match only the same index date and version',()=>{
+ const entries=trackerDefinitions.map(({id},i)=>({id,role:i<17?'모델 입력':'제외'}));
+ const record={version:'v7',symbol:'NDX',date:'2026-12-28',entries,used:17};
+ const risk={version:'v7',total:24,signals:entries.slice(17,24),results:[{symbol:'NDX',date:record.date}]};
+ const [r]=sessionCoverage([record],risk);
+ assert.deepEqual([r.used,r.personal,r.held],[17,7,23]);
+ assert.deepEqual(sessionCoverage([record],{...risk,version:'v6'}),[]);
+ assert.throws(()=>sessionCoverage([record],{...risk,signals:entries.slice(16,23)}));
+ assert.throws(()=>sessionCoverage([record],{...risk,results:[]}));
+});
+test('all 47 source decisions survive the offline join, missing and changed decisions fail closed',async()=>{
+ const ledger=JSON.parse(await readFile(new URL('../docs/phase15-b192-live-acceptance-20261229.json',import.meta.url)));
+ const rows=ledger.cells.filter(c=>c.decision==='fail'||c.criterion==='value_source'&&c.decision==='blocked')
+  .map(c=>({key:c.itemId+'@'+c.criterion,formalDecision:c.decision,refs:[]}));
+ const overlay={batch:'B234',rows};
+ const joined=sourceReview(ledger,overlay);
+ assert.deepEqual(['pass','fail','blocked'].map(d=>joined.filter(r=>r.decision===d).length),[4,17,26]);
+ rows[0].formalDecision='pass';
+ assert.throws(()=>sourceReview(ledger,overlay));
+ rows.pop();
+ assert.throws(()=>sourceReview(ledger,overlay));
+});
