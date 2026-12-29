@@ -57,6 +57,7 @@ export function buildOperationalPrep(handoff){
    {id:'account-restore',needsDecision:true,what:'실계정 37경로/기준 41파일(이전 판본 2 제외) 대조; 일부 미복원 시 같은 탭에서 미복원 경로만 재시도; 탭 이탈/계정 변경 해제 확인'},
    {id:'scheduled-run',needsDecision:true,what:'운영 비공개 체크포인트 경로 및 권한 확정 후 사용자 환경에서 실제 실행 전 읽기 전용 상태 확인; 잠금 자동삭제 금지; 기존 자료 재사용 여부와 실제 저장 영수증 대조',
     plannedCommand:'node scripts/phase15-account-collect.mjs --review-state-status',
+    preflightCommand:'node scripts/phase15-account-collect.mjs --prepare-status',
     result:null},
    {id:'tracker-reference',needsDecision:true,what:'실제 트래커 출처/기준일/보고·추정/단위 및 감독 지정 10좌표 확정. 공개 비교 후보를 정식 값으로 대체하지 않음'}
   ],

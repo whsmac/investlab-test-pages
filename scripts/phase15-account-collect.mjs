@@ -1,3 +1,4 @@
+import {inspectCollectorInputs} from './phase15-collector-preflight.mjs';
 import {writeRunReviewArtifacts,readRunPublicHistory} from './phase15-run-review-artifacts.mjs';
 import {beginReviewStateStore,inspectReviewStateStore} from './phase15-review-state-store.mjs';
 import {projectIntakeAudit} from './phase15-intake-audit.mjs';
@@ -752,7 +753,13 @@ export function seenEnvelope(payload){
  ensure(keys.size===payload.keyCount,'invalid-seen-envelope');
  return [...keys];
 }
+export function parseReuse(raw){
+ const reuse=(raw||'').split(',').filter(Boolean);
+ ensure(reuse.every(k=>['memory-spot','finra','crypto-fng','annual','fsr','gpu','bounds','ndx','spx','hbm','contracts','inventory','inventory-research','cdx_ig','cdx_hy'].includes(k)||Object.hasOwn(DAILY,k)||Object.hasOwn(WEEKLY,k)),'unknown-reuse');
+ return reuse;
+}
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
+ if(process.argv[2]==='--prepare-status'){console.log(JSON.stringify(await inspectCollectorInputs(process.env,{checkSeen:seenEnvelope,checkReuse:parseReuse}),null,2));process.exit(0);}
  if(process.argv[2]==='--review-state-status'){console.log(JSON.stringify(await inspectReviewStateStore(process.env.PHASE15_REVIEW_STATE_DIR)));process.exit(0);}
  if(process.argv[2]==='--audit-plan'){const input=JSON.parse(readFileSync(0,'utf8'));console.log(JSON.stringify(projectIntakeAudit(input.audit,{completedAt:input.completedAt}),null,2));process.exit(0);}
  if(process.argv[2]==='--route-plan'){console.log(JSON.stringify({format:'P15_INTAKE_ROUTE_PLAN_1',executed:false,stored:false,items:intakeRoutePlan()},null,2));process.exit(0);}
@@ -760,8 +767,7 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   console.log(seenQuery(process.argv[2]==='--seen-envelope-query'));
   process.exit(0);
  }
- const reuse=(process.env.PHASE15_REUSED||'').split(',').filter(Boolean);
- ensure(reuse.every(k=>['memory-spot','finra','crypto-fng','annual','fsr','gpu','bounds','ndx','spx','hbm','contracts','inventory','inventory-research','cdx_ig','cdx_hy'].includes(k)||Object.hasOwn(DAILY,k)||Object.hasOwn(WEEKLY,k)),'unknown-reuse');
+ const reuse=parseReuse(process.env.PHASE15_REUSED);
  ensure(!!process.env.PHASE15_SEEN,'seen-checkpoint-required');
  const seen=seenEnvelope(JSON.parse(await readFile(process.env.PHASE15_SEEN,'utf8')));
  const now=new Date();
