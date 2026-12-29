@@ -1,5 +1,6 @@
 // Public source status only. A release calendar or a matching secondary file does not set an observation.
 import {isoDay} from '../src/market/phase15-account-daily.mjs';
+import {httpIssueFields} from './phase15-source-gate.mjs';
 const check=ok=>{if(!ok)throw Error('source-status')};
 const symbols={hy:'BAMLH0A0HYM2',vixfred:'VIXCLS'};
 export const sentimentApi='https://feargreedflow.com/api/fear-greed';
@@ -50,7 +51,9 @@ export function sentimentStatus(text,rows,at){
 export async function inspectSources(entries,audit,load){
  if(!load)return;
  await Promise.all([...entries.values()].filter(r=>r.feed in symbols||r.feed==='sentiment').map(async({feed,rows,meta})=>{
-  const record=audit.find(r=>r.feed===feed);
+  // A preceding covered/retry row is not the actual CSV observation response.
+  const record=audit.find(r=>r.feed===feed&&r.sourceUrl===meta.url&&r.retrievedAt===meta.retrievedAt);
+  if(!record)return;
   const url=feed==='sentiment'?sentimentApi:'https://fred.stlouisfed.org/series/'+symbols[feed];
   try{
    const {body,retrievedAt,url:actual}=await load(url,850000);
@@ -66,10 +69,10 @@ export async function inspectSources(entries,audit,load){
     const info=fredStatus(feed,text,rows,retrievedAt);
     record.publication={...info,retrievedAt};
     // A difference in calendar dates can include weekends and holidays.
-    if(info.alignment!=='agree')record.status='source-review';
+    if(info.alignment!=='agree'&&record.status==='checked')record.status='source-review';
     else if(info.day<meta.end&&record.status==='checked')record.status='source-through-prior-date';
    }
-  }catch{record.metadataRetry=true;}
+  }catch(e){record.metadataRetry=true;record.metadataIssue={url,...httpIssueFields(e)};}
  }));
 }
 

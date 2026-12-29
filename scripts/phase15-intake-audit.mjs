@@ -1,6 +1,7 @@
 // Project the existing collector audit onto all 47 tracker IDs without more
 // requests or raw data. This is NOT a daily receipt, source proof or PASS.
 import {intakeRoutePlan,intakeAuditFeeds,SECTION_AUDIT_FEEDS} from '../src/market/phase15-intake-route-plan.mjs';
+import {isoDay} from '../src/market/phase15-account-daily.mjs';
 import {validAuditDate} from '../src/market/phase15-intake-audit-dates.mjs';
 import {safeTrackerAuditUrl} from './phase15-tracker-routes.mjs';
 // A single diagnostic file is also embedded in the daily draft. Keep the
@@ -26,6 +27,8 @@ const time=(s,at)=>typeof s==='string'&&Number.isFinite(Date.parse(s))&&new Date
 const feedToken=s=>typeof s==='string'&&(/^[a-z][a-z0-9_-]{0,79}$/.test(s)||['WRESBAL','WTREGEN'].includes(s))?s:null;
 const targetQuarter=s=>typeof s==='string'&&/^20\d\d-Q[1-4]$/.test(s)?s:null;
 const quarter=(s,at)=>typeof s==='string'&&/^20\d\d-Q[1-4]$/.test(s)&&s<=at.slice(0,4)+'-Q'+Math.ceil(Number(at.slice(5,7))/3)?s:null;
+const counts=n=>Number.isSafeInteger(n)&&n>=0?n:null;
+const sourceTime=(s,at)=>typeof s==='string'&&/(Z|[+-]\d\d:\d\d)$/.test(s)&&Number.isFinite(Date.parse(s))&&Date.parse(s)<=Date.parse(at)?new Date(s).toISOString():null;
 const token=s=>typeof s==='string'&&/^[a-z][a-z0-9-]{0,79}$/.test(s)?s:null;
 function entry(a,completedAt,shared){
  const feed=feedToken(a.feed),status=token(a.status);
@@ -33,15 +36,43 @@ function entry(a,completedAt,shared){
  const sourceUrl=safeTrackerAuditUrl(a.sourceUrl??a.url??a.source);
  const date=s=>validAuditDate(s,completedAt,{feed,source:sourceUrl})?s:null;
  const httpStatus=Number.isInteger(a.httpStatus)&&a.httpStatus>=300&&a.httpStatus<=599?a.httpStatus:null;
- return {feed,status,scope:shared?'shared-feed':'indicator',reason:token(a.reason),httpStatus,
+ return {feed,status,role:a.role==='source-status'?(feed==='vixfred'?'comparison-status':'source-status'):['vix','vixfred'].includes(feed)?'comparison':null,scope:shared?'shared-feed':'indicator',reason:token(a.reason),httpStatus,
   availability:httpStatus===402?'payment-required':httpStatus===401?'authentication-required':httpStatus===403?'access-denied':httpStatus===429?'rate-limited':null,
-  sourceUrl,retrievedAt:time(a.retrievedAt,completedAt),
+  sourceUrl,retrievedAt:time(a.retrievedAt,completedAt),sourceUpdatedAt:sourceTime(a.sourceUpdatedAt,completedAt),nextReleaseOn:isoDay(a.nextReleaseOn)?a.nextReleaseOn:null,overlapCount:counts(a.overlapCount),differenceCount:counts(a.differenceCount),
   peerSourceUrl:safeTrackerAuditUrl(a.peerSourceUrl),peerRetrievedAt:time(a.peerRetrievedAt,completedAt),period:quarter(a.latest,completedAt),membership:date(a.membership),
   omittedWindows:Number.isSafeInteger(a.omittedWindows)&&a.omittedWindows>0?a.omittedWindows:0,
   observation:date(a.asOf??a.latest??a.month),reportDay:date(a.reportDay??(feed==='hbm'?a.day:null)),sourceThrough:date(a.through??a.sourceThrough),publishedOn:date(a.published??a.latestReport),kind:['보고','추정','전망'].includes(a.kind)?a.kind:kinds[feed]??'보고',targetPeriod:targetQuarter(a.quarter),
   candidates:Number.isSafeInteger(a.candidates)&&a.candidates>=0?a.candidates:null,
   // Do not conflate an actual source response with a reused key or pending review.
   stored:false};
+}
+// Existing metadata responses only. A status page or intraday snapshot is
+// not a second observation, nor proof of the finalized daily close.
+function sourceChecks(a,at,shared){
+ const extra=[];
+ if(['hy','vixfred'].includes(a.feed)&&a.publication){
+  const p=a.publication;
+  extra.push(entry({feed:a.feed,role:'source-status',status:'publication-'+p.alignment,url:p.url,retrievedAt:p.retrievedAt,
+   sourceThrough:p.day,sourceUpdatedAt:p.modified,nextReleaseOn:p.nextReleaseDate},at,shared));
+ }
+ if(a.feed==='sentiment'&&a.snapshot){
+  const p=a.snapshot;
+  extra.push(entry({feed:a.feed,role:'source-status',status:a.snapshotReview?'snapshot-review':'snapshot-checked',url:p.url,retrievedAt:p.retrievedAt,
+   sourceThrough:p.tailAhead?null:p.tail,sourceUpdatedAt:p.asOf,overlapCount:p.common,differenceCount:p.differences,
+   reason:p.tailAhead?'tail-ahead-of-market-day':p.latestAgrees===false?'snapshot-value-review':'final-close-unconfirmed'},at,shared));
+ }
+ if(a.feed==='yvix'&&Array.isArray(a.peers)){
+  for(const p of a.peers.filter(p=>p&&['vix','vixfred'].includes(p.source)).slice(0,2)){
+   if(!Number.isSafeInteger(p.common)||p.common<0||!Array.isArray(p.different)||p.different.length>p.common)continue;
+   extra.push(entry({feed:p.source,status:p.different.length?'peer-differences':p.common?'peer-agree':'peer-no-overlap',
+    overlapCount:p.common,differenceCount:p.different.length},at,shared));
+  }
+ }
+ if(['hy','vixfred','sentiment'].includes(a.feed)&&a.metadataRetry){
+  extra.push(entry({feed:a.feed,role:'source-status',status:'metadata-retry',url:a.metadataIssue?.url,httpStatus:a.metadataIssue?.httpStatus,
+   reason:a.metadataIssue?.reason??'metadata-source-or-definition'},at,shared));
+ }
+ return extra;
 }
 export function projectIntakeAudit(audit,{completedAt}={}){
  if(!time(completedAt,completedAt)||!Array.isArray(audit)||audit.length>10000)throw Error('invalid-intake-audit');
@@ -58,7 +89,7 @@ export function projectIntakeAudit(audit,{completedAt}={}){
    // A paired-rate aggregate can hide failed windows and two actual source reads.
    // Keep each existing window's own metadata alongside the aggregate.
    const windows=a.feed==='bounds'&&Array.isArray(a.windows)?a.windows.slice(0,100):[];
-   return [entry({...a,omittedWindows:a.feed==='bounds'&&Array.isArray(a.windows)?Math.max(0,a.windows.length-windows.length):0},completedAt,shared),...windows.map(w=>entry({...w,feed:a.feed,through:w.end},completedAt,shared))];
+   return [entry({...a,omittedWindows:a.feed==='bounds'&&Array.isArray(a.windows)?Math.max(0,a.windows.length-windows.length):0},completedAt,shared),...windows.map(w=>entry({...w,feed:a.feed,through:w.end},completedAt,shared)),...sourceChecks(a,completedAt,shared)];
   }).filter(Boolean);
   return {id:r.id,label:r.label,mode:r.mode,plannedSource:r.source,checks:related,
    status:related.length?'audit-evidence-only':'no-account-audit',

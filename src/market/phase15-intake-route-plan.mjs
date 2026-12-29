@@ -50,7 +50,7 @@ export function intakeRouteLabel(id){
 }
 
 // Diagnostic-only aliases. A replay or note is not an additional source fetch.
-const auditAliases=Object.freeze({'cdx_ig':['cdx-note'],'cdx_hy':['cdx-note'],hbm_price:['lta'],fear_greed:['fng-source']});
+const auditAliases=Object.freeze({vix:['vix','vixfred'],'cdx_ig':['cdx-note'],'cdx_hy':['cdx-note'],hbm_price:['lta'],fear_greed:['fng-source']});
 export const intakeAuditFeeds=r=>[...r.accountFeeds,...(auditAliases[r.id]??[])];
 
 // Section lanes are diagnostic only; they never add a 48th tracked indicator.
