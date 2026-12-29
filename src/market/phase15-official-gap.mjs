@@ -146,7 +146,7 @@ export async function projectOfficialGap(id,docs,{ownerId,today=new Date(),base=
  }else if(ndx){
   rows=parts.primary.map((r,i)=>({...r,estimated:true,breakBefore:i>0&&day(r.date)-day(parts.primary[i-1].date)>1}));check(rows.length);
   const missing=rows.slice(1).reduce((n,r,i)=>n+Math.max(0,day(r.date)-day(rows[i].date)-1),0);
-  extra={sourceNotice:NDX_PE_NOTICE,sourceNoticeLink:NDX_PE_RIGHTS,alternativeDefinition:NDX_PE_ALTERNATIVE,missing,analysisNotes:[NDX_PE_ALTERNATIVE,'제공된 날짜만 보존 · 10년 평균 및 미확보 과거 구간 추정 금지',...(missing?['원천 날짜 공백 '+missing+'일 · 보간 금지']:[])]};partial=true;detail+=' · 예상 실적 기반 산출값 · 3년 이력 미완료';
+  extra={sourceNotice:"보관 당시 안내 · "+NDX_PE_NOTICE+" 2026-12-29 응답의 새 안내와 구분합니다.",sourceNoticeLink:NDX_PE_RIGHTS,alternativeDefinition:NDX_PE_ALTERNATIVE,missing,analysisNotes:[NDX_PE_ALTERNATIVE,'제공된 날짜만 보존 · 10년 평균 및 미확보 과거 구간 추정 금지',...(missing?['원천 날짜 공백 '+missing+'일 · 보간 금지']:[])]};partial=true;detail+=' · 예상 실적 기반 산출값 · 3년 이력 미완료';
  }else if(btc){
   rows=parts.primary.map((r,i)=>({...r,breakBefore:i>0&&day(r.date)-day(parts.primary[i-1].date)>1}));check(rows.length);
   const missing=rows.slice(1).reduce((n,r,i)=>n+Math.max(0,day(r.date)-day(rows[i].date)-1),0);

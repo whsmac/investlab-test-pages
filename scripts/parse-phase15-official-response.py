@@ -141,11 +141,14 @@ def parse_coinmetrics_btc(raw,first,last):
         rows.append([d,v,x["time"]])
     rows.sort();require(len({r[0] for r in rows})==len(rows))
     return [{"id":"btc","variant":"primary","rows":rows}]
+class NdxNoticeChanged(Exception):
+    """Do not attach a historical attribution notice to a changed source edition."""
+
 def parse_ndx_pe(raw,first,last):
     start=date.fromisoformat(first);end=date.fromisoformat(last)
     require(start.isoformat()==first and end.isoformat()==last and 0<=(end-start).days<=1096)
     source=json.loads(raw,parse_float=Decimal)
-    require(source.get("_canonical")=="https://dollarliquidity.com/api/series/ndx-forward-pe" and source.get("_terms")=="https://dollarliquidity.com/en/license" and source.get("_attribution")=="Dollar Liquidity (dollarliquidity.com)" and "CC BY 4.0" in source["_license"])
+    require(source.get("_canonical")=="https://dollarliquidity.com/api/series/ndx-forward-pe" and source.get("_terms")=="https://dollarliquidity.com/en/license" and source.get("_attribution")=="Dollar Liquidity (dollarliquidity.com)" and isinstance(source.get("_license"),str))
     data=source["data"];require(isinstance(data,list) and 1<=len(data)<=1096)
     rows=[]
     for x in data:
@@ -153,6 +156,9 @@ def parse_ndx_pe(raw,first,last):
         require(day.isoformat()==d and start<=day<=end and type(v) in (Decimal,int) and Decimal(v).is_finite() and 0<Decimal(v)<1000 and (not rows or rows[-1][0]<d))
         rows.append([d,numerical(format(v,"f"))])
     require(source["meta"]["lastAvailableDate"]==rows[-1][0])
+    notice=source["_license"]
+    if "CC BY 4.0" not in notice or re.search(r"requires? (?:a )?licen[cs]e",notice,re.I):
+        raise NdxNoticeChanged(rows[-1][0])
     return [{"id":"nasdaq100_forward_pe","variant":"primary","rows":rows}]
 if __name__=="__main__":
     p=argparse.ArgumentParser();p.add_argument("group",choices=["treasury","cpi","ppi","ppi-core-bootstrap","crypto-fng","nyfed-sofr","nyfed-overnight-ops","coinmetrics-btc","dollarliquidity-ndx-pe"]);p.add_argument("rawfile");p.add_argument("first");p.add_argument("last");a=p.parse_args()
@@ -162,5 +168,8 @@ if __name__=="__main__":
         out=parse_treasury(raw,a.first,a.last) if a.group=="treasury" else parse_fng(raw,a.first,a.last) if a.group=="crypto-fng" else parse_sofr(raw,a.first,a.last) if a.group=="nyfed-sofr" else parse_repo(raw,a.first,a.last) if a.group=="nyfed-overnight-ops" else parse_coinmetrics_btc(raw,a.first,a.last) if a.group=="coinmetrics-btc" else parse_ndx_pe(raw,a.first,a.last) if a.group=="dollarliquidity-ndx-pe" else parse_bls(raw,a.group,a.first,a.last)
         for x in out: x["sourceSha256"]=hashlib.sha256(raw).hexdigest();x["sourceHashKind"]="original-response-bytes"
         json.dump(out,sys.stdout,ensure_ascii=False,separators=(",",":"))
+    except NdxNoticeChanged as notice:
+        sys.stderr.write("NDX_SOURCE_NOTICE_CHANGED latest="+str(notice)+"; preserve historical edition, check separate reported estimates. No rows exported.\n");sys.exit(2)
     except Exception:
         sys.stderr.write("Official response refused. Verify source/value or definition change; do not insert.\n");sys.exit(1)
+

@@ -8,6 +8,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {DAILY,isoDay,dailyUrl,closeDay,validPrice,validRecord,identityOf} from '../src/market/phase15-account-daily.mjs';
+import {WEEKLY,baselineKey,weekDue,weeklyUrl,parseWeekly,weeklyIdentity,validWeekRecord} from '../src/market/phase15-account-weekly.mjs';
 import {parseHistorySheet} from '../src/market/phase15-giw-sheet.mjs';
 import {readGiwNextSheet} from '../src/market/phase15-giw-next-zip.mjs';
 const sha=s=>createHash('sha256').update(s).digest('hex');
@@ -95,31 +96,36 @@ export async function parseFeed(feed,body,end){
  ensure(rows.length>0,'empty');
  return {rows,pending};
 }
-export async function download(feed,end){
- const url=dailyUrl(feed,end);
+export async function download(feed,end,delta=false){
+ const url=Object.hasOwn(WEEKLY,feed)?weeklyUrl(feed,end,delta):dailyUrl(feed,end);
  const {stdout}=await promisify(execFile)('curl',['-q','--silent','--show-error','--fail','--max-time','18','--max-filesize','2000000','--proto','=https','--write-out','%{http_code}',url],{encoding:'buffer',timeout:22000,maxBuffer:2001000});
  ensure(stdout.subarray(-3).toString()==='200','http-status');
  return {body:stdout.subarray(0,-3),url,retrievedAt:new Date().toISOString()};
 }
+const dailyKey=payload=>'p15obs_'+payload.feed+'_'+payload.asOf.replaceAll('-','')+'_'+sha(identityOf(payload)).slice(0,24);
 function build(feed,row,meta,state,peer){
  const {file,id,series,unit}=DAILY[feed],asOf=row.date;
  const data={format:'P15_DAILY_2',scope:'private-descriptive-only',feed,file,id,series,unit,
   kind:'관측',asOf,value:row.value,published:null,state,...meta};
  if(peer)Object.assign(data,{compareUrl:peer.url,compareValue:row.value,compareReceipt:peer.receipt,comparedAt:peer.retrievedAt});
  // A new retrieval timestamp, changed XLSX container or query window never creates another observation.
- const identity=sha(identityOf(data)).slice(0,24);
- const document_key='p15obs_'+feed+'_'+asOf.replaceAll('-','')+'_'+identity;
+ const document_key=dailyKey(data);
  ensure(validRecord(document_key,data),'invalid-output');
  return {document_key,payload:data};
 }
+function checkpointKeys(seen){
+ const keys=new Set(seen.map(d=>typeof d==='string'?d:d.document_key));
+ ensure([...keys].every(k=>/^(?:p15obs_[a-z]+|p15week_(?:WTREGEN|WRESBAL))_\d{8}_[a-f0-9]{24}$/.test(k)),'invalid-checkpoint');
+ return keys;
+}
 export async function collect({now=new Date(),load=download,feeds=Object.keys(DAILY),reuse=[],seen=[]}={}){
- const known=new Set(seen.map(d=>typeof d==='string'?d:d.document_key));
- ensure([...known].every(k=>/^p15obs_[a-z]+_\d{8}_[a-f0-9]{24}$/.test(k)),'invalid-checkpoint');
+ const known=checkpointKeys(seen);
  const end=closeDay(now),result=[],audit=[],entries=new Map();
  ensure(isoDay(end)&&end>='2026-12-28'&&feeds.every(k=>Object.hasOwn(DAILY,k)));
  async function read(key,through){
   const url=dailyUrl(key,through),res=await load(key,through);
-  ensure(res.url===url&&through<=closeDay(new Date(res.retrievedAt)),'source-mismatch');
+  const at=Date.parse(res.retrievedAt);
+  ensure(res.url===url&&Number.isFinite(at)&&new Date(at).toISOString()===res.retrievedAt&&through<=closeDay(at),'source-mismatch');
   const {rows,pending}=await parseFeed(key,res.body,through);
   return {rows,pending,meta:{url,end:through,retrievedAt:res.retrievedAt,receipt:sha(res.body)}};
  }
@@ -138,10 +144,22 @@ export async function collect({now=new Date(),load=download,feeds=Object.keys(DA
  for(const k of feeds)if(reuse.includes(k))audit.push({feed:k,status:'phase1-reuse'});
  const fred=entries.get('vixfred@'+end);
  const match=new Map(fred?.rows.map(r=>[r.date,r.value]));
+ const peerDates=new Map();
+ for(const {feed,rows} of entries.values()){
+  const id=feed==='vixfred'?'vix':DAILY[feed].id;
+  if(!peerDates.has(id))peerDates.set(id,new Set());
+  for(const r of rows)peerDates.get(id).add(r.date);
+ }
  for(const {feed,rows,pending,meta} of entries.values()){
   const through=DAILY[feed]?.through,latest=rows.at(-1).date;
   const report={feed,latest,pending,status:'checked',candidates:0,conflicts:0,existing:0};
   audit.push(report);
+  // Peer dates identify a gap for review, never a source of replacement values.
+  const here=new Set(rows.map(r=>r.date)),id=feed==='vixfred'?'vix':DAILY[feed].id;
+  const start=feed==='vixfred'?DAILY.vix.through:through;
+  const missing=[...peerDates.get(id)].filter(d=>d>start&&d<=meta.end&&!here.has(d)&&
+   (feed!=='trader'||d.slice(0,4)===meta.end.slice(0,4))).sort();
+  if(missing.length)Object.assign(report,{peerGap:missing.length,firstMissing:missing[0],lastMissing:missing.at(-1),status:'peer-gap-retry'});
   if(feed==='vixfred')continue;
   if(latest<through){report.status='stale-retry';continue;}
   for(const row of rows){
@@ -154,6 +172,10 @@ export async function collect({now=new Date(),load=download,feeds=Object.keys(DA
    if(feed==='vix'){
     if(match.has(row.date)&&match.get(row.date)!==row.value){report.conflicts++;continue;}
     state=match.has(row.date)?'matched':'single';
+    // A delayed FRED response cannot downgrade an already paired observation.
+    if(state==='single'&&known.has(dailyKey({feed,asOf:row.date,value:row.value,state:'matched'}))){
+     report.existing++;continue;
+    }
    }
    const candidate=build(feed,row,meta,state,state==='matched'?fred.meta:null);
    if(known.has(candidate.document_key)){report.existing++;continue;}
@@ -163,13 +185,35 @@ export async function collect({now=new Date(),load=download,feeds=Object.keys(DA
  return {end,audit:audit.sort((a,b)=>a.feed.localeCompare(b.feed)),documents:result.sort((a,b)=>a.document_key.localeCompare(b.document_key))};
 }
 
+export async function collectWeekly({now=new Date(),load=download,seen=[],reuse=[]}={}){
+ const end=now.toISOString().slice(0,10),known=checkpointKeys(seen);
+ const documents=[],audit=[];
+ for(const feed of Object.keys(WEEKLY)){
+  if(reuse.includes(feed)){audit.push({feed,status:'phase1-reuse'});continue;}
+  if(!weekDue(feed,known,end)){audit.push({feed,status:'not-due'});continue;}
+  try{
+   const delta=known.has(baselineKey(feed));
+   const {documents:batch,gaps,latest}=await parseWeekly(feed,await load(feed,end,delta),end,delta);
+   const pending=batch.filter(d=>!known.has(d.document_key));
+   const conflicts=pending.filter(d=>[...known].some(k=>k.startsWith(d.document_key.slice(0,-24)))).length;
+   documents.push(...pending);
+   const current=new Set([...known,...batch.map(d=>d.document_key)]);
+   audit.push({feed,latest,gaps,conflicts,status:gaps||weekDue(feed,current,end)?'stale-retry':'checked',
+    candidates:pending.length,observations:pending.reduce((n,d)=>n+d.payload.rows.length,0)});
+  }catch{audit.push({feed,status:'retry',reason:'weekly-source-or-baseline'});}
+ }
+ return {audit,documents};
+}
 const guardedOwner=`select o.user_id from public.investlab_phase2_pilot_owner o
  where (select count(*) from public.investlab_phase2_pilot_owner)=1
  and (select count(*) from public.investlab_phase2_documents d where d.user_id=o.user_id
  and d.module='research_reference' and d.document_key ~ '^phase15_history_b197_[0-9]+$')=30`;
 export function privateSql(docs){
  ensure(docs.length>0&&docs.length<=50&&new Set(docs.map(d=>d.document_key)).size===docs.length);
- for(const d of docs)ensure(validRecord(d.document_key,d.payload)&&d.document_key.endsWith('_'+sha(identityOf(d.payload)).slice(0,24)));
+ for(const {document_key:key,payload:p} of docs){
+  if(p.format==='P15_WEEK_1')ensure(validWeekRecord(key,p,sha(weeklyIdentity(p.symbol,p.rows))));
+  else ensure(validRecord(key,p)&&key.endsWith('_'+sha(identityOf(p)).slice(0,24)));
+ }
  const batch=Buffer.from(JSON.stringify(docs)).toString('base64');
  const common=`with owner_row as (${guardedOwner}), input as (
  select document_key,payload from jsonb_to_recordset(convert_from(decode('${batch}','base64'),'UTF8')::jsonb)
@@ -191,14 +235,18 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  if(process.argv[2]==='--seen-query'){
   console.log(`with owner_row as (${guardedOwner}) select d.document_key
    from public.investlab_phase2_documents d join owner_row o on d.user_id=o.user_id
-   where d.module='research_reference' and d.revision=1 and d.document_key like 'p15obs%'
-   and d.payload->>'format'='P15_DAILY_2' order by d.document_key;`);
+   where d.module='research_reference' and d.revision=1 and
+   ((d.document_key like 'p15obs%' and d.payload->>'format'='P15_DAILY_2')
+    or (d.document_key like 'p15week%' and d.payload->>'format'='P15_WEEK_1')) order by d.document_key;`);
   process.exit(0);
  }
  const reuse=(process.env.PHASE15_REUSED||'').split(',').filter(Boolean);
- ensure(reuse.every(k=>Object.hasOwn(DAILY,k)),'unknown-reuse');
+ ensure(reuse.every(k=>Object.hasOwn(DAILY,k)||Object.hasOwn(WEEKLY,k)),'unknown-reuse');
  const seen=process.env.PHASE15_SEEN?JSON.parse(await readFile(process.env.PHASE15_SEEN,'utf8')):[];
- const {end,audit,documents}=await collect({reuse,seen});
+ const now=new Date();
+ const {end,audit,documents}=await collect({now,reuse,seen});
+ const weekly=await collectWeekly({now,reuse,seen});
+ documents.push(...weekly.documents);audit.push(...weekly.audit);
  const dir=await mkdtemp(join(tmpdir(),'il-daily-'));
  for(let i=0;i<documents.length;i+=25){
   const pair=privateSql(documents.slice(i,i+25));
