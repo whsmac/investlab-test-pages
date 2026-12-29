@@ -71,3 +71,26 @@ test('corrupt retry file kept for review, not exposed or overwritten',async t=>{
  const b=await beginReviewStateStore(p,{now});try{const s=await b.openLaneRetry();assert.equal(s.status,'invalid-or-unreadable');assert.equal(s.input,undefined);}finally{await b.release();}
  assert.deepEqual(JSON.parse(await readFile(f,'utf8')),raw);
 });
+test('conflicting lane cache exclusion survives the daily merge even when all its rows are excluded',async t=>{
+ const p=await dir(t),a=await beginReviewStateStore(p,{now});
+ const second={...res,body:Buffer.from('different-original')};
+ try{
+  const s=await a.openLaneRetry();
+  assert.equal((await s.save('weekly',clean,[url],async()=>res,{now})).status,'retained-for-retry');
+  assert.equal((await s.save('pairs',clean,[url],async()=>second,{now})).status,'retained-for-retry');
+ }finally{await a.release();}
+ const summary=await inspectLaneRetryCheckpoint(p,{now});
+ assert.deepEqual(summary,{status:'expired-or-conflicting',count:0,lanes:2,conflictCount:1,stored:false});
+ const b=await beginReviewStateStore(p,{now});
+ try{
+  const s=await b.openLaneRetry();assert.equal(s.conflictCount,1);
+  const row={url,retrievedAt,via:'tracker',status:200,free:true,bodyBase64:res.body.toString('base64'),sha256:createHash('sha256').update(res.body).digest('hex')};
+  const otherUrl=weeklyUrl('WRESBAL','2026-12-30'),other={...row,url:otherUrl};
+  const daily={schemaVersion:1,windowStart:retrievedAt,responses:[row,other]};
+  const merged=mergeInternalRetryInputs(daily,s.input);
+  assert.deepEqual(merged.responses,[other]);assert.equal(merged.conflictUrls,undefined);
+  let calls=0;const loader=sharedResponseLoader(merged,async()=>{calls++;return second;},now,{internalRetry:true,clock:()=>now});
+  assert.deepEqual(await loader.load(url,100),second);assert.equal(calls,1);
+  assert.deepEqual(await loader.load(otherUrl,100),{...res,url:otherUrl});assert.equal(calls,1);
+ }finally{await b.release();}
+});

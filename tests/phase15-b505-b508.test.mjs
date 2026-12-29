@@ -12,14 +12,15 @@ import {internalRetryCurrent} from '../scripts/phase15-lane-retry.mjs';
 import {usableTerminalRetryRecord} from '../scripts/phase15-terminal-retry.mjs';
 const now=new Date('2026-12-30T15:00:00.000Z'),at=now.toISOString();
 function sample(next=false){
- const idx={};for(const [name,model,bp] of [['CDX.NA.HY','price',next?346.7:346],['CDX.NA.IG','field',next?56.1:56]]){
-  const exp='2031-12-20',q={n:7,bp,price:110};
-  idx[name]={n:9,'5y':{exp,...q,model},levels:{[exp]:{...q,T:4.98}}};
+ const idx={};for(const [name,model,bp,n] of [['CDX.NA.HY','price',next?347.0:346.7,next?7:108],['CDX.NA.IG','field',next?57.2:56.1,next?7:105]]){
+  const exp='2031-12-20',q={n,bp,price:110};
+  idx[name]={n:n+2,'5y':{exp,...q,model},levels:{[exp]:{...q,T:4.98}}};
  }
  return {idx};
 }
-const html='Series through 2026-12-28 Morning note · data through 2026-12-28 CDX.NA.IG five-year closed at 56.1 basis points. CDX.NA.HY five-year priced at 105.96 with the equivalent spread at 346.7 basis points. Every number in this note';
-const json=JSON.stringify({_meta:{built:'2026-12-30T09:00:00',conventions:'Spread-Leg 1 price R=40% SOFR DTCC cap'},'2026-12-28':sample(true),'2026-12-24':sample()});
+// The 12/28 anchor is already stored. 12/29 is a synthetic next edition.
+const html='Series through 2026-12-29 Morning note · data through 2026-12-29 CDX.NA.IG five-year closed at 57.2 basis points. CDX.NA.HY five-year priced at 105.95 with the equivalent spread at 347.0 basis points. Every number in this note';
+const json=JSON.stringify({_meta:{built:'2026-12-30T09:00:00',conventions:'Spread-Leg 1 price R=40% SOFR DTCC cap'},'2026-12-29':sample(true),'2026-12-28':sample()});
 const res=url=>({url,retrievedAt:at,body:Buffer.from(url===page?html:json)});
 async function dir(t){const p=await mkdtemp(join(tmpdir(),'p15-credit-retry-'));t.after(()=>rm(p,{recursive:true,force:true}));return p;}
 test('credit typed and matched note permit replay only within same tape boundary, with originals and handoffs unchanged',async t=>{
@@ -28,8 +29,8 @@ test('credit typed and matched note permit replay only within same tape boundary
   const s=await a.openLaneRetry(),read=guardedLoader(scheduledSourceGate(undefined,{now,mode:'tracker'}),async url=>{calls++;return res(url);});
   const finish=read.beginCapture();first=await collectCredit({now,load:read});const urls=finish(),h=creditHandoffs(first.facts);
   assert.equal(first.facts.length,2);
-  // The 12/28 fixture matches the separately recorded public note.
-  assert.equal(h.audit.length,0);assert.ok(first.audit.some(x=>x.status==='saved-public-note-reuse'));
+  // The synthetic next note matches the new typed candidates, not the stored anchor.
+  assert.equal(h.audit.length,0);assert.ok(first.audit.some(x=>x.status==='typed-candidate-reuse'));
   assert.equal((await s.save('credit',[...first.audit,...h.audit],urls,read.peek,{now})).status,'retained-for-retry');
   assert.equal((await s.save('credit',first.audit.filter(x=>x.feed!=='cdx-note'),urls,read.peek,{now})).status,'not-eligible');
   assert.equal((await s.save('credit',[...first.audit,{feed:'cdx_ig',status:'handoff-review'}],urls,read.peek,{now})).status,'not-eligible');
@@ -47,4 +48,13 @@ test('the 07:35 New York credit refresh boundary ends both positive and terminal
  assert.equal(internalRetryCurrent(from,later),true);
  assert.equal(internalRetryCurrent(from,later,page),false);
  assert.equal(usableTerminalRetryRecord({url:series,status:403,observedAt:from},later),false);
+});
+test('already stored 12/28 edition only needs the public through marker and never fetches typed history again',async()=>{
+ const calls=[];
+ const r=await collectCredit({now,load:async url=>{
+  calls.push(url);assert.equal(url,page);
+  return {url,retrievedAt:at,body:Buffer.from('Series through 2026-12-28')};
+ }});
+ assert.deepEqual(calls,[page]);assert.deepEqual(r.facts,[]);
+ assert.deepEqual(r.audit.map(x=>[x.feed,x.status]),[['cdx_ig','no-new-final'],['cdx_hy','no-new-final']]);
 });

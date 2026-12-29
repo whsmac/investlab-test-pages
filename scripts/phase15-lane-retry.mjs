@@ -76,19 +76,24 @@ function cleanAudit(lane,audit,urls){
 function bundle(rows){
  return rows.length?{schemaVersion:1,windowStart:rows.map(r=>r.retrievedAt).sort()[0],responses:rows}:undefined;
 }
-function flatten(lanes){
- const by=new Map(),conflict=new Set();
+function flatten(lanes,excluded=[]){
+ const by=new Map(),conflict=new Set(excluded);
  for(const lane of lanes)for(const r of lane.rows){
   const old=by.get(r.url);
   if(old&&old.sha256!==r.sha256)conflict.add(r.url);
   if(!old||r.retrievedAt<old.retrievedAt)by.set(r.url,r);
  }
- return [...by.values()].filter(r=>!conflict.has(r.url));
+ return {rows:[...by.values()].filter(r=>!conflict.has(r.url)),conflict};
 }
 // Internal caches only. Explicit operator/phase-one input never mixes with
 // this helper. Conflicting local bytes are omitted for a fresh guarded fetch.
 export function mergeInternalRetryInputs(...inputs){
- return bundle(flatten(inputs.filter(Boolean).map(x=>({rows:x.responses}))));
+ const available=inputs.filter(Boolean);
+ // Do not resurrect a URL already excluded by one cache when another cache
+ // happens to retain one of the competing bodies. Exclusions are internal
+ // only; the merged response envelope contains no conflict URLs or bodies.
+ const excluded=available.flatMap(x=>x.conflictUrls??[]);
+ return bundle(flatten(available.map(x=>({rows:x.responses})),excluded).rows);
 }
 async function readState(dir,now){
  if(!dir)return {status:'not-configured',lanes:[],count:0};
@@ -110,7 +115,11 @@ async function readState(dir,now){
    if(lane.lane==='credit')check(urls.has(IRATES_CDX_METHOD)&&urls.size<=2);
    if(usable)lanes.push(lane);
   }
-  const rows=flatten(lanes);return {status:rows.length?'ready':r.lanes.length?'expired-or-conflicting':'empty',lanes,count:rows.length,input:bundle(rows)};
+  const {rows,conflict}=flatten(lanes);
+  // Keep exclusions even if every cached response was conflicting. They
+  // must survive until the daily and non-daily inputs are merged.
+  const input=conflict.size?{...(bundle(rows)??{schemaVersion:1,windowStart:lanes.flatMap(l=>l.rows.map(r=>r.retrievedAt)).sort()[0],responses:[]}),conflictUrls:[...conflict]}:bundle(rows);
+  return {status:rows.length?'ready':r.lanes.length?'expired-or-conflicting':'empty',lanes,count:rows.length,input,...(conflict.size?{conflictCount:conflict.size}:{})};
  }catch(e){return {status:e.code==='ENOENT'?'not-retained':'invalid-or-unreadable',lanes:[],count:0};}
 }
 async function writeState(dir,lanes){
@@ -120,7 +129,7 @@ async function writeState(dir,lanes){
  finally{await rm(tmp,{recursive:true,force:true});}
 }
 export async function inspectLaneRetry(dir,{now=new Date()}={}){
- const r=await readState(dir,now);return {status:r.status,count:r.count,lanes:r.lanes.length,stored:false};
+ const r=await readState(dir,now);return {status:r.status,count:r.count,lanes:r.lanes.length,...(r.conflictCount?{conflictCount:r.conflictCount}:{}),stored:false};
 }
 // Called once, while holding the existing private state lock. Invalidate last
 // run before exposing its cache; only newly completed clean lanes are retained
@@ -148,5 +157,5 @@ export async function openLaneRetry(dir,{now=new Date(),explicit=false}={}){
    await writeState(dir,next);lanes=next;return {status:'retained-for-retry',count:rows.length};
   }catch{return {status:'save-failed',count:0};}
  }
- return {status:previous.status,count:previous.count,input:previous.input,save};
+ return {status:previous.status,count:previous.count,input:previous.input,...(previous.conflictCount?{conflictCount:previous.conflictCount}:{}),save};
 }
