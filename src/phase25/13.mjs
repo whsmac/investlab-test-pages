@@ -1,3 +1,4 @@
+import {sharePanel} from './sharing.mjs';
 import {library,store,kinds,screens,packet,drafts} from './library.mjs';
 import {el,input,select,indices,fold} from './ui.mjs';
 
@@ -6,7 +7,7 @@ function download(name,text){
  a.href=URL.createObjectURL(new Blob([text],{type:'application/octet-stream'}));
  a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 }
-export function render(root,market){
+export function render(root,market,shareClient=null){
  el(root,'p','개인 자료는 기본 비공개입니다. 이 탭에서만 보관하며 탭을 닫으면 사라집니다. 필요한 자료는 파일로 저장하세요.');
  const form=el(root,'form');
  const file=input(form,'원문 TXT·MD 또는 공유 묶음 JSON','file');
@@ -54,6 +55,7 @@ export function render(root,market){
    };
    el(row,'button','제거').onclick=()=>{store(items.filter((_,j)=>j!==i));draw();};
   });
+  sharePanel(list,items,selected,shareClient);
   if(!market)return;
   for(const monthly of [false,true]){
    for(const text of drafts(market,items,monthly)){

@@ -49,3 +49,21 @@ test('13 refuses executable and credential-bearing links',()=>{
   assert.throws(()=>validate({...entry,url}));
  assert.equal(validate({...entry,url:'https://example.org/report'}).url,'https://example.org/report');
 });
+import {sharing} from '../src/phase25/sharing.mjs';
+test('13 explicit selection excludes private fields and rechecks identity',async()=>{
+ const a='10000000-0000-0000-0000-000000000001',b='10000000-0000-0000-0000-000000000002';
+ let id=a;
+ const writes=[];
+ const client={auth:{getUser:async()=>({data:{user:{id}}})},
+  from:()=>({insert:async rows=>{writes.push(...rows);return {error:null};}})};
+ const api=await sharing(client);
+ const items=['keep private','selected'].map(title=>({title,date:'2026-01-01',kind:'study',body:'text',source:'test',notes:'private'}));
+ await assert.rejects(api.publish(b,items,new Set()));
+ await assert.rejects(api.publish(a,items,new Set([1])));
+ await api.publish(b,items,new Set([1]));
+ assert.equal(writes.length,1);assert.equal(writes[0].payload.title,'selected');
+ assert.ok(!JSON.stringify(writes).includes('private'));
+ id=b;
+ await assert.rejects(api.publish(b,items,new Set([0])),/계정 변경/);
+ assert.equal(writes.length,1);
+});
