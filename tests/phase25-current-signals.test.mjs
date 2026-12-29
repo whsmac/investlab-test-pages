@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {heldScenario} from '../src/phase25/held-scenario.mjs';
 import {forecast} from '../src/analysis/phase25-market-forecast.mjs';
 import {bindCurrentSignals,currentAdjustment} from '../src/phase25/current-signals.mjs';
 import {trackerDefinitions} from '../src/phase25/tracker-model.mjs';
@@ -315,4 +316,27 @@ test('v12 uses two mood inputs with unchanged joint weight for agreement and rej
   assert.equal(currentAdjustment(items,rows,overlap,[1],12),null);
  }
  assert.ok(readiness(market,null,null,[]).every(r=>r.version==='v12'&&r.used===21&&r.held===26));
+});
+
+test('v13 uses history without carrying reviewed signals to a new close',()=>{
+ const {indices,items}=fixture();
+ for(const rows of indices.values())rows.push({date:'2026-12-29',close:rows.at(-1).close+1});
+ for(const item of items.values())item.rows.push({...item.rows.at(-1),date:'2026-12-29'});
+ bindCurrentSignals(items,indices,'2026-12-30',new Date('2026-12-30T12:00Z'));
+ for(const rows of indices.values()){
+  const result=forecast(rows,'rolling',items);
+  assert.equal(result.estimates.length,10);
+  assert.equal(result.coverage.used.length,5);
+  assert.ok(result.coverage.used.every(r=>!r.currentOnly));
+  assert.equal(forecast(rows,'sentimentPair',items).estimates.length,0);
+ }
+});
+
+test('보류 가정은 개인 비교 원본을 변경하지 않고 반대 방향만 조정한다',()=>{
+ const entries=['cpi_core','cpi_headline','m2'].map(id=>({id,usage:'양쪽 보류'}));
+ const result={base:100,adjusted:[110,90]};
+ assert.deepEqual(heldScenario(entries,new Map(),result).path,[110,90]);
+ assert.deepEqual(heldScenario(entries,new Map([['m2',-1]]),result).path,[108.75,90]);
+ assert.deepEqual(result.adjusted,[110,90]);
+ assert.throws(()=>heldScenario(entries,new Map([['spx',1]]),result));
 });

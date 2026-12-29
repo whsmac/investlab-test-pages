@@ -15,10 +15,27 @@ import {validDay} from '../market/phase15-model.mjs';
 // Attach a reviewed edition to this exact published read. Never broadcast a
 // recent snapshot to past pattern dates, private readers or copied replay maps.
 const editions=new WeakMap();
+const publications=new WeakMap();
+// A later close may use its own historical inputs only. Never silently turn
+// an unavailable or partially reviewed edition into a same-day forecast.
+export function rollingMode(items,rows){
+ const publication=publications.get(items);
+ if(!publication?.anchors.includes(rows))return null;
+ const {day:published,date,clock}=publication;
+ if(clock().toISOString().slice(0,10)!==published||rows.at(-1)?.date!==date)return null;
+ if(date===edition.date&&published===edition.reviewed)return 'reviewed';
+ return date>edition.date&&published>edition.reviewed?'history':null;
+}
 const fred={dow:'DJIA',nasdaq:'NASDAQCOM',sox:'NASDAQSOX'};
 const day=86400000;
 export function bindCurrentSignals(items,indices,generatedOn,today,clock=()=>today){
  editions.delete(items);
+ publications.delete(items);
+ const pair=['NDX','SPX'].map(id=>indices.get(id));
+ const end=pair[0]?.at(-1)?.date;
+ if(validDay(end)&&validDay(generatedOn)&&end<generatedOn&&Date.parse(generatedOn)-Date.parse(end)<=4*day&&
+    generatedOn===today.toISOString().slice(0,10)&&pair[1]?.at(-1)?.date===end)
+  publications.set(items,{anchors:pair,day:generatedOn,date:end,clock});
  const {date,start,moves,weekly,reviewed}=edition;
  const now=today.toISOString().slice(0,10);
  if(!(Date.parse(edition.availableAt)<=today.getTime())||generatedOn!==reviewed||now!==reviewed||date>=reviewed||start>=date||

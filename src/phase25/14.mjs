@@ -99,13 +99,21 @@ export function render(root,market){
  threshold.min=.001;
  kind.onchange=()=>{symbol.disabled=threshold.disabled=kind.value==='event';word.disabled=!symbol.disabled;};
  kind.onchange();el(form,'button','조건 추가');
+ const submit=form.querySelector('button');
+ const cancel=el(form,'button','수정 취소');cancel.type='button';cancel.hidden=true;
+ let editing=null;
+ function resetEdit(){
+  editing=null;submit.textContent='조건 추가';cancel.hidden=true;
+  form.reset();kind.onchange();
+ }
+ cancel.onclick=resetEdit;
  const conditions=JSON.parse(localStorage.getItem(alertKey)||'[]');
  function refresh(){
   list.replaceChildren();
   conditions.forEach((condition,i)=>{
    const row=el(list,'article'),{hit,reason}=decide(condition,market,items);
    const name=condition.kind==='event'?'이벤트':(condition.kind==='drop'?'하락 ':'방향 전환 ')+condition.threshold+'%';
-   el(row,'b',name+' · '+(hit?'조건 도달':'대기'));
+   el(row,'b',(condition.kind==='event'?condition.date+' · '+condition.word:condition.symbol)+' · '+name+' · '+(condition.paused?'일시정지':hit?'조건 도달':'대기'));
    el(row,'p',reason);
    if(condition.kind==='event'&&hit){
     for(const item of news.filter(r=>r.date===condition.date&&(r.title+' '+r.body).includes(condition.word))){
@@ -116,14 +124,22 @@ export function render(root,market){
      }
     }
    }
-   el(row,'button','삭제').onclick=()=>{conditions.splice(i,1);save();};
+   el(row,'button',condition.paused?'재개':'일시정지').onclick=()=>{condition.paused=!condition.paused;save();};
+   el(row,'button','수정').onclick=()=>{
+    editing=condition;kind.value=condition.kind;kind.onchange();symbol.value=condition.symbol;
+    word.value=condition.word;threshold.value=condition.threshold||'';
+    if(condition.kind==='event'){day.value=condition.date;day.onchange();}
+    submit.textContent='조건 수정 저장';cancel.hidden=false;kind.focus();
+   };
+   el(row,'button','삭제').onclick=()=>{if(editing===condition)resetEdit();conditions.splice(i,1);save();};
   });
  }
  function save(){localStorage.setItem(alertKey,JSON.stringify(conditions));refresh();}
  form.onsubmit=e=>{
   e.preventDefault();
   if(kind.value==='event'&&(!word.value.trim()||!day.value))return;
-  conditions.push({kind:kind.value,symbol:symbol.value,word:word.disabled?'':word.value.trim(),date:day.value,threshold:+threshold.value});
-  save();
+  const next={kind:kind.value,symbol:symbol.value,word:word.disabled?'':word.value.trim(),date:day.value,threshold:+threshold.value};
+  if(editing)Object.assign(editing,next);else conditions.push(next);
+  resetEdit();save();
  };refresh();
 }

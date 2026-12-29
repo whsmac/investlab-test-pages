@@ -1,3 +1,4 @@
+import {closeStory,supplierReports} from '../market/phase15-source-brief.mjs';
 import {validDay} from '../market/phase15-model.mjs';
 export const kinds={study:'연구 근거',news:'일간 뉴스',target:'기관 전망'};
 export const screens={study:'11',news:'14',target:'14'};
@@ -37,13 +38,33 @@ export function report(market,items,monthly){
  else start.setUTCDate(start.getUTCDate()-(start.getUTCDay()+6)%7);
  const from=start.toISOString().slice(0,10);
  const lines=[(monthly?'월간 회의 레포트':'주간 브리핑')+' · '+from+' ~ '+end,'Yahoo Finance · 보고 종가'];
+ const changes=new Map();
  for(const [symbol,series] of market.indices){
   const period=series.filter(r=>r.date>=from&&r.date<=end);
   const base=series.filter(r=>r.date<from).at(-1);
   if(!period.length||!base)continue;
   const last=period.at(-1),change=100*(last.close/base.close-1);
   lines.push(symbol+' '+last.date+' '+last.close.toFixed(2)+' ('+change.toFixed(2)+'%)');
+  let peak=base.close,drawdown=0,prior=base,up=0,down=0,worst=null;
+  for(const r of period){
+   const daily=100*(r.close/prior.close-1);
+   if(daily>0)up++;else if(daily<0)down++;
+   if(!worst||daily<worst.daily)worst={date:r.date,daily};
+   peak=Math.max(peak,r.close);
+   drawdown=Math.min(drawdown,100*(r.close/peak-1));
+   prior=r;
+  }
+  lines.push('직전 기준 '+base.date+' · 상승 '+up+'일 / 하락 '+down+'일 / 보합 '+(period.length-up-down)+'일 · 최대 하락폭 '+Math.abs(drawdown).toFixed(2)+'%');
+  if(worst.daily<0)lines.push('가장 크게 하락한 날 '+worst.date+' ('+worst.daily.toFixed(2)+'%)');
+  changes.set(symbol,{from:base.date,to:last.date,change});
   if(monthly)lines.push('종가 범위 '+Math.min(...period.map(r=>r.close)).toFixed(2)+' ~ '+Math.max(...period.map(r=>r.close)).toFixed(2));
+ }
+ const ndx=changes.get('NDX'),spx=changes.get('SPX');
+ if(ndx&&spx&&ndx.from===spx.from&&ndx.to===spx.to)
+  lines.push('나스닥100과 S&P 500의 수익률 차이 (NDX − SPX) '+(ndx.change-spx.change).toFixed(2)+'%p');
+ for(const r of [...supplierReports,{...closeStory,date:closeStory.publishedKst.slice(0,10)}]
+    .filter(r=>r.date>=from&&r.date<=end).sort((a,b)=>a.date.localeCompare(b.date))){
+  lines.push(r.date+' · '+r.source+' · '+r.kind+' · '+r.title+'\n'+r.text+'\n'+r.url);
  }
  for(const r of items.filter(r=>r.date>=from&&r.date<=end)){
   lines.push(r.date+' · '+r.source+' · '+r.title+'\n'+r.body.slice(0,240));

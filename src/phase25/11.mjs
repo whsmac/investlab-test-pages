@@ -1,3 +1,4 @@
+import {heldPanel} from './held-scenario.mjs';
 import {macroPanel} from './macro-panel.mjs';
 import {settlement,igSettlement} from './reference-evidence.mjs';
 import {existingM2Client,AUTH_STORAGE,CONFIG_STORAGE} from '../market/phase15-private-m2.mjs';
@@ -38,6 +39,7 @@ export async function render(root,market){
   if(coverage?.hold)return el(area,'p',coverage.hold);
   if(coverage){
    const inputs=fold(area,'트래커 입력 '+coverage.used.length+'/47 · 1.5 자료');
+   if(coverage.rolling)el(inputs,'p','제안 · 과거 구간의 거리와 전체 거리 중앙값을 비교해 가까운 사례에 더 큰 비중을 둡니다. '+(coverage.rolling==='history'?'이번 게시일은 이력만 사용하며 이전 검토판의 신호는 제외했습니다.':'이력과 동일 검토판의 현재 신호를 함께 사용했습니다.'));
    if(coverage.balanced)el(inputs,'p','제안 · 과거 비교 '+coverage.groups+'개 축 동일 비중 · 환율은 연준 H.10만 사용');
    if(coverage.agreement)el(inputs,'p','제안 · 상승·하락 사례의 가중 비중 차이로 일별 전망 폭을 조정합니다. 1차 계산에서 마지막 날 중앙값 변동폭의 '+fmt(coverage.agreement.at(-1)*100)+'%를 반영했습니다.');
    if(coverage.adjustment){
@@ -50,7 +52,7 @@ export async function render(root,market){
     if(coverage.adjustment.additional===13)el(inputs,'p','제안 · 개인 누적 순매수 추정이 전년 연간 금액을 넘은 경우에만 별도 상승 신호로 봅니다. 다른 기간의 주간 유입액과 합산하지 않습니다.');
     if(coverage.adjustment.additional>=12)el(inputs,'p','제안 · 미국 기업이익을 별도 묶음으로 둡니다. 양의 순이익률 전망에서 이익 성장률이 양수이고 매출 성장률을 넘으면 상승, 음수이고 매출 성장률보다 낮으면 하락, 그 외에는 중립입니다.');
     if(!spot&&coverage.adjustment.additional>=11)el(inputs,'p','제안 · 수급·메모리 전망 4개는 일별 실측과 구분합니다. 계약가격 상승과 매수 전망을 상승 신호로 가정합니다. 연기금과 글로벌 기관은 표본이 겹쳐 한 묶음으로 두고 금액은 더하지 않습니다.');
-    el(inputs,'p','마지막 날 v3 변동폭의 '+fmt(coverage.adjustment.factors.at(-1)*100)+'% 유지 · 아래 현재 신호는 과거 사례에 소급하지 않습니다.');
+    el(inputs,'p','마지막 날 '+(coverage.rolling?'거리 가중 후':'v3')+' 변동폭의 '+fmt(coverage.adjustment.factors.at(-1)*100)+'% 유지 · 아래 현재 신호는 과거 사례에 소급하지 않습니다.');
    }
    for(const v of coverage.used){
     const summary=v.currentOnly?v.description+' · '+(v.sign>0?'상승':v.sign<0?'하락':'중립')+' 신호':'비교 '+v.comparable+'건';
@@ -112,7 +114,7 @@ export async function render(root,market){
 
 function archivePanel(root,market){
  const box=fold(root,'본인 1.5 보관 이력 대조 · 제안');
- el(box,'p','기존 로그인으로 저장 자료만 읽습니다. 검증된 지수 종가 원본이 있으면 축별 균형 v2와 비교합니다. v5~v12 검토판과 일치하면 신용·자금 흐름을 추가 계산합니다. 개인 분석은 저장하거나 발행하지 않습니다.');
+ el(box,'p','기존 로그인으로 저장 자료만 읽습니다. 검증된 지수 종가 원본이 있으면 축별 균형 v2와 비교합니다. v5~v13 검토판과 일치하면 신용·자금 흐름을 추가 계산합니다. 개인 분석은 저장하거나 발행하지 않습니다.');
  const button=el(box,'button','본인 보관 자료 읽기');
  const output=el(box,'div');
  output.setAttribute('aria-live','polite');
@@ -159,7 +161,8 @@ function archivePanel(root,market){
      study.addEventListener('toggle',()=>{if(study.open)draw();},{once:true});
     }
     macroPanel(study,risk,session,current);
-   }else el(output,'p','신용·자금 흐름 비교 보류 · 같은 검토판의 모델(v5~v12)과 두 원본이 필요합니다.');
+    heldPanel(study,session,risk.results);
+   }else el(output,'p','신용·자금 흐름 비교 보류 · 같은 검토판의 모델(v5~v13)과 두 원본이 필요합니다.');
    if(heldReview.length){
     const held=fold(output,'양쪽 보류 '+heldReview.length+'개 · 보관 판본 확인');
     el(held,'small','기존 계정 보관본 기준입니다. 수집일은 UTC로 표시하고 공식 발표 일정과 저장판의 발표일을 구분합니다. 날짜 일치만으로 최초 발표 수치나 모델 사용 여부를 확정하지 않습니다.');

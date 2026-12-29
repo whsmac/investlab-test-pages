@@ -68,6 +68,7 @@ export function render(root,market,shareClient=null){
     if(selected.has(i))selected.delete(i);else selected.add(i);
     check.textContent=selected.has(i)?'공유 선택 취소':'비공개 · 공유 선택';
     exportButton.disabled=!selected.size;
+    if(market&&scope.value==='selected')draftList();
    };
    el(row,'button','제거').onclick=()=>{store(items.filter((_,j)=>j!==i));draw();};
   });
@@ -76,13 +77,21 @@ export function render(root,market,shareClient=null){
    store([...items,r]);msg.textContent='받은 자료를 이 탭에 비공개로 반영했습니다.';draw();
   });
   if(!market)return;
-  for(const monthly of [false,true]){
-   for(const text of drafts(market,items,monthly)){
-   const box=fold(list,text.split('\n')[0]);
-   el(box,'p',text);
-   el(box,'button','개인 초안 저장 · 비공개 자료 포함').onclick=()=>download(monthly?'monthly.txt':'weekly.txt',text);
+  const scope=select(list,'레포트 자료 범위',{public:'공개 자료만',selected:'공개 자료와 위에서 선택한 자료'});
+  const reports=el(list,'div');
+  function draftList(){
+   reports.replaceChildren();
+   const included=scope.value==='selected'?items.filter((_,i)=>selected.has(i)):[];
+   if(scope.value==='selected'&&!included.length)el(reports,'p','선택한 자료가 없어 공개 자료만 사용합니다.');
+   for(const monthly of [false,true]){
+    for(const text of drafts(market,included,monthly)){
+     const box=fold(reports,text.split('\n')[0]);
+     el(box,'p',text);
+     el(box,'button',included.length?'개인 초안 저장 · 선택 자료 포함':'공개 자료 초안 저장').onclick=()=>download(monthly?'monthly.txt':'weekly.txt',text);
+    }
    }
   }
+  scope.onchange=draftList;draftList();
  }
  draw();
 }
