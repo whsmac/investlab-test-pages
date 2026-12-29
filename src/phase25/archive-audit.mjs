@@ -1,3 +1,4 @@
+import {sessionComparison} from './session-comparison.mjs';
 import {readAccountHistory} from '../market/phase15-account-history.mjs';
 import {readPrivateArchive} from '../market/phase15-private-archive.mjs';
 import {createPhase15LocalReaders} from '../market/phase15-local-readers.mjs';
@@ -23,8 +24,8 @@ async function history(client,current,id){
  return readers.flatMap(reader=>reader.nativeHistory());
 }
 
-// Keep original editions separate. Return only coverage, never prices or model inputs.
-export async function archiveAudit(client,current){
+// Keep original editions separate. Return only aggregates, never prices or model inputs.
+export async function archiveAudit(client,current,market){
  const id=await owner(client,current);
  // Pin both readers to the same verified session, including intermediate checks.
  const scoped={from:table=>client.from(table),auth:{getUser:async()=>{
@@ -44,5 +45,5 @@ export async function archiveAudit(client,current){
   source:g.source,edition:g.edition,first:g.first,last:g.last,count:g.sourceRows,reason:g.reason,
   same:g.counts?.same,different:g.counts?.different,held:g.sourceHeld
  }));
- return {counts,groups};
+ return {counts,groups,comparison:market&&native.value?sessionComparison(market,native.value):null};
 }

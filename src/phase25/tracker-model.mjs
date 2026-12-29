@@ -49,9 +49,17 @@ function signal(def,item,balanced){
  };
 }
 export function weigh(items,matches,date,balanced=false){
+ return scoreDirections(items,matches,date,balanced,new Map());
+}
+
+// Separate retrospective comparison only. The production weigh() entry point
+// never accepts personal readers or changes the eligibility of archived items.
+export function scoreDirections(items,matches,date,balanced,comparisons){
  const used=[],excluded=[],scores=matches.map(()=>[]);
  for(const def of trackerDefinitions){
-  const read=signal(def,items.get(def.id),balanced);
+  const item=items.get(def.id);
+  const comparison=comparisons.get(def.id);
+  const read=comparison??signal(def,item,balanced);
   if(typeof read==='string'){excluded.push({id:def.id,reason:read});continue;}
   const current=read(date);
   if(!current){excluded.push({id:def.id,reason:'최근 동일 출처 관측 쌍 부족'});continue;}
@@ -59,7 +67,7 @@ export function weigh(items,matches,date,balanced=false){
   if(past.filter(Boolean).length<Math.max(10,Math.ceil(matches.length/2))){
    excluded.push({id:def.id,reason:'비교 이력 부족'});continue;
   }
-  used.push({id:def.id,label:def.label,unit:items.get(def.id).unit,group:def.group,
+  used.push({id:def.id,label:def.label,unit:comparison?def.unit:item.unit,group:def.group,
     comparable:past.filter(Boolean).length,...current});
   past.forEach((p,i)=>{
    if(!p)return;

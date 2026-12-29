@@ -75,12 +75,12 @@ export async function render(root,market){
   if(!count)el(area,'p','동일 기준일의 지표 유사 사례 확인 대기');
   el(area,'a','이벤트·알림 근거 →').href='phase25.html#14';
  }
- ticker.onchange=show;show();root.append(notes);archivePanel(root);
+ ticker.onchange=show;show();root.append(notes);archivePanel(root,market);
 }
 
-function archivePanel(root){
+function archivePanel(root,market){
  const box=fold(root,'본인 1.5 보관 이력 대조 · 제안');
- el(box,'p','기존 로그인으로 저장 자료만 읽습니다. 원천별 판본은 따로 대조하며 전망 입력이나 발행 기록에 추가하지 않습니다.');
+ el(box,'p','기존 로그인으로 저장 자료만 읽습니다. 검증된 지수 종가 원본이 있으면 축별 균형 v2와 비교합니다. 개인 분석은 저장하거나 발행하지 않습니다.');
  const button=el(box,'button','본인 보관 자료 읽기');
  const output=el(box,'div');
  output.setAttribute('aria-live','polite');
@@ -98,9 +98,17 @@ function archivePanel(root){
   try{
    const client=await existingM2Client();
    const {archiveAudit}=await import('./archive-audit.mjs');
-   const {counts:c,groups}=await archiveAudit(client,current);
+   const {counts:c,groups,comparison}=await archiveAudit(client,current,market);
    if(!current())return;
    output.textContent=c?'복원 '+c.total+'개 · 부분 '+c.partial+'개 · 실패 '+c.failed+'개 · 모델 제한 '+c.limited+'개':'저장 지표 확인 불가';
+   if(comparison){
+    el(output,'h3','지수 종가 추가 비교 · 제안');
+    el(output,'small','종가 관측일 기준 유사 사례의 이후 '+proposal.horizon+'거래일 수익률입니다. 당시 발표 시각과 실제 예측 성과는 확인되지 않았습니다.');
+    for(const r of comparison){
+     el(output,'p',r.symbol+' · '+r.date+' · v2 '+r.original+'개 '+fmt(r.baselinePct)+'% → 비교 '+r.total+'개 '+fmt(r.comparisonPct)+'% · 가중 중앙값 추정 · '+r.matches+'건 중 '+r.changed+'건 가중치 변경');
+     for(const v of r.added)el(output,'small',v.label+' · '+v.source+' 보고 · '+v.previousDate+' → '+v.date+' · 비교 '+v.comparable+'건');
+    }
+   }else el(output,'p','지수 종가 추가 비교 보류 · 원본과 공통 거래일 또는 비교 이력 확인 필요');
    if(!groups?.length)el(output,'p','장기 이력 확인 불가');
    for(const g of groups){
     const comparison=g.same+g.different?'동일 기준 보고 자료 일치 '+g.same+'건 · 차이 '+g.different+'건':'동일 기준 보고 자료 대조 없음';
