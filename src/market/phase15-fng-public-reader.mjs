@@ -10,20 +10,33 @@ export function parseFngCurrent(payload,now){
  if(ms%86400000!==0||ms>now)throw Error('공개 API UTC 관측일 확인 실패');
  return {asOf:day(ms),observedAt:new Date(ms).toISOString(),checkedOn:day(now),value:Number(r.value),classification:r.value_classification,source:'Alternative.me',url:FNG_DEFAULT,kind:'보고'};
 }
-export function createFngPublicReader({fetcher=(...args)=>fetch(...args),clock=Date.now}={}){
+const CACHE_KEY='phase15-public-fng-session-v1';
+function sessionCache(){try{return globalThis.sessionStorage;}catch{return null;}}
+export function createFngPublicReader({fetcher=(...args)=>fetch(...args),clock=Date.now,cache=sessionCache()}={}){
  let current=FNG_PUBLIC,loading=false,lastChecked=null,error=null;
+ try{
+  const saved=JSON.parse(cache?.getItem(CACHE_KEY)||'null');
+  if(saved&&Number.isSafeInteger(saved.checkedAt)&&saved.checkedAt<=clock()&&saved.checkedAt>=Date.parse(FNG_PUBLIC.observedAt)&&typeof saved.raw==='string'&&saved.raw.length<=4096){
+   const candidate=parseFngCurrent(JSON.parse(saved.raw),saved.checkedAt);
+   if(candidate.asOf>=current.asOf&&(candidate.asOf!==current.asOf||candidate.value===current.value&&candidate.classification===current.classification)){
+    if(candidate.asOf>current.asOf)current=candidate;
+    lastChecked=day(saved.checkedAt);
+   }
+  }
+ }catch{/* Unusable browser cache is not an account failure. */}
  const status=accountDay=>({current,loading,error,canRefresh:!loading&&day(clock())>current.asOf&&day(clock())>(accountDay||'')&&lastChecked!==day(clock())});
  async function refresh(accountDay){
   if(!status(accountDay).canRefresh)return status(accountDay);
   loading=true;error=null;
   try{
-   const now=clock(),response=await fetcher(FNG_DEFAULT,{credentials:'omit',cache:'no-store'});
+   const response=await fetcher(FNG_DEFAULT,{credentials:'omit',cache:'no-store',...(typeof globalThis.AbortSignal?.timeout==='function'?{signal:globalThis.AbortSignal.timeout(12000)}:{})});
    if(!response.ok)throw Error('HTTP '+response.status);
-   const candidate=parseFngCurrent(await response.json(),clock());
+   const raw=await response.json(),checkedAt=clock(),candidate=parseFngCurrent(raw,checkedAt);
    if(candidate.asOf<current.asOf)throw Error('이전 관측일 응답');
-   if(candidate.asOf===current.asOf&&candidate.value!==current.value)throw Error('동일 기준일 수치 불일치');
+   if(candidate.asOf===current.asOf&&(candidate.value!==current.value||candidate.classification!==current.classification))throw Error('동일 기준일 수치 불일치');
    if(candidate.asOf>current.asOf)current=candidate;
-   lastChecked=day(now);
+   lastChecked=day(checkedAt);
+   try{const encoded=JSON.stringify(raw);if(encoded.length<=4096)cache?.setItem(CACHE_KEY,JSON.stringify({checkedAt,raw:encoded}));}catch{/* Optional session cache only. */}
   }catch(e){error=e instanceof Error?e.message:'공개 API 조회 실패';}
   finally{loading=false;}
   return status(accountDay);

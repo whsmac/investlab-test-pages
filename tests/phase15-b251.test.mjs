@@ -31,3 +31,13 @@ test('FNG reuse saved date, one new day fetch, no parallel duplicates, preserve 
  const panel=render({id:'fear_greed',rows:[{date:'2026-12-30',value:11}]},'1m',{fngReader:reader});
  assert.match(panel.textContent,/동일 기준일 계정 수치와 불일치/);assert.match(panel.textContent,/계정 저장\/자동수집 성공 아님/);
 });
+test('FNG reload uses only validated public browser session cache, no duplicate successful same-day fetch',async()=>{
+ const stored=new Map(),cache={getItem:k=>stored.get(k),setItem:(k,v)=>stored.set(k,v)};
+ const clock=()=>Date.parse('2026-12-30T12:00:00Z');let calls=0;
+ const fetcher=async()=>{calls++;return {ok:true,json:async()=>payload('2026-12-30')};};
+ const first=createFngPublicReader({clock,fetcher,cache});await first.refresh();
+ const next=createFngPublicReader({clock,fetcher,cache});assert.equal(next.status().current.value,14);
+ await next.refresh();assert.equal(calls,1);
+ for(const k of stored.keys())stored.set(k,'{"checkedAt":9999999999999,"raw":"bad"}');
+ assert.equal(createFngPublicReader({clock,fetcher,cache}).status().current.value,12);
+});
