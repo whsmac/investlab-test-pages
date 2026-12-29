@@ -1,0 +1,40 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {preparePublicResearchNotes} from '../src/market/phase15-public-research-notes.mjs';
+import {mergePublicResearchHistory,parsePublicResearchHistory,publicResearchHistory} from '../src/market/phase15-public-research-history.mjs';
+import {createIntakeAuditPreview,parseIntakeAuditPreview} from '../src/market/phase15-intake-audit-preview.mjs';
+import {prepareDailyReviewDraft} from '../scripts/phase15-daily-review-draft.mjs';
+const history=JSON.parse(readFileSync(new URL('../docs/phase15-b328-public-research-history-20261230.json',import.meta.url)));
+const at='2026-12-30T22:00:00.000Z',now=Date.parse(at);
+const r={id:'vix',sourceUrl:'https://finance.yahoo.com/quote/%5EVIX/history/',asOf:'2026-12-28',kind:'보고',outcome:'existing-reference',reason:'prior-edition',checkedAt:at,origin:'archive-review'};
+const note=preparePublicResearchNotes({completedAt:at,items:[r]});
+const file=raw=>{const bytes=new TextEncoder().encode(JSON.stringify(raw));return {name:'review.json',size:bytes.byteLength,arrayBuffer:async()=>bytes.buffer};};
+test('incremental history union preserves occurrence day, origin and source and is idempotent',()=>{
+ const merged=mergePublicResearchHistory([history,note,history,note],{knownAt:at});
+ assert.equal(merged.tracked,47);assert.equal(merged.uniqueReferences,history.uniqueReferences);assert.equal(merged.days.length,2);
+ const v=merged.references.find(x=>x.id==='vix');assert.deepEqual(v.archiveDays,['2026-12-30','2026-12-31']);assert.equal(v.lastArchiveAt,at);assert.deepEqual(v.publicDays,[]);
+ assert.equal(merged.days[1].archiveReferences,1);assert.equal(merged.days[1].publicReferences,0);
+ assert.deepEqual(mergePublicResearchHistory([merged,note],{knownAt:at}),merged);
+ assert.equal(merged.collectionExecuted,false);assert.equal(merged.stored,false);assert.equal(merged.formalOutcome,null);
+ const other=preparePublicResearchNotes({completedAt:at,items:[{...r,outcome:'access-failed',reason:'source-error',origin:'public-check'}]});
+ const changed=mergePublicResearchHistory([merged,other],{knownAt:at});
+ assert.equal(changed.uniqueReferences,merged.uniqueReferences+1);assert.equal(changed.days[1].publicReferences,1);
+ const forged=structuredClone(history);forged.collectionExecuted=true;assert.throws(()=>mergePublicResearchHistory([forged,note],{knownAt:at}));
+});
+test('combined local files export validated accumulated metadata, clear and malformed input remove export',async()=>{
+ const reader=createIntakeAuditPreview({clock:()=>now});
+ await reader.openMany([file(history),file(note)]);
+ const exported=reader.exportHistory();assert.equal(exported.filename,'phase15-public-review-history-2026-12-31.json');
+ const parsed=parsePublicResearchHistory(JSON.parse(exported.text),now);assert.equal(parsed.uniqueReferences,history.uniqueReferences);
+ assert.equal(parsed.days.length,2);reader.clear();assert.equal(reader.exportHistory(),null);
+ await reader.open(file(note));assert.equal(JSON.parse(reader.exportHistory().text).uniqueReferences,1);
+ await reader.openMany([file(note),file({format:'unknown'})]);assert.equal(reader.exportHistory(),null);
+});
+test('runner draft folds same-day new note into existing accumulated history rather than requiring all originals',()=>{
+ const draft=prepareDailyReviewDraft({audit:[],completedAt:at,publicHistory:history,publicNotes:[r]});
+ assert.equal(draft.format,'P15_DAILY_REVIEW_DRAFT_2');assert.equal(draft.publicResearch,undefined);
+ assert.equal(draft.publicHistory.days.length,2);assert.equal(draft.suppliedDecisions,0);
+ assert.equal(draft.followups.find(x=>x.id==='vix').action,'review-prior-public-reference');
+ assert.equal(parseIntakeAuditPreview(draft,now).researchHistory.days.length,2);
+});

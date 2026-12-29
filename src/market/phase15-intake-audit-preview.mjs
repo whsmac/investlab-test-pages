@@ -1,4 +1,4 @@
-import {parsePublicResearchHistory,publicResearchHistory,publicResearchHistorySummary} from './phase15-public-research-history.mjs';
+import {parsePublicResearchHistory,mergePublicResearchHistory,publicResearchHistorySummary} from './phase15-public-research-history.mjs';
 import {parseDailyPrecheck} from './phase15-daily-precheck.mjs';
 // User-selected metadata only; never calls a source, writes storage or grants acceptance.
 import {parsePublicResearchNotes,publicResearchSummary} from './phase15-public-research-notes.mjs';
@@ -131,14 +131,22 @@ export function createIntakeAuditPreview({clock=Date.now,onChange=()=>{}}={}){
    const raws=[];
    for(const f of files){const bytes=await f.arrayBuffer();check(bytes.byteLength===f.size);if(g!==generation)return;raws.push(JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes)));}
    const now=clock();
-   if(raws.length>1)check(raws.every(r=>r?.format==='P15_PUBLIC_REVIEW_NOTES_1'));
-   const parsed=parseIntakeAuditPreview(raws.length===1?raws[0]:publicResearchHistory(raws,{knownAt:new Date(now).toISOString()}),now);
-   if(g!==generation)return;state={status:'ready',data:parsed};
+   if(raws.length>1)check(raws.every(r=>['P15_PUBLIC_REVIEW_NOTES_1','P15_PUBLIC_REVIEW_HISTORY_1'].includes(r?.format)));
+   const parsed=parseIntakeAuditPreview(raws.length===1?raws[0]:mergePublicResearchHistory(raws,{knownAt:new Date(now).toISOString()}),now);
+   if(g!==generation)return;
+   const history=parsed.researchHistory??(raws.length===1&&raws[0]?.format==='P15_PUBLIC_REVIEW_NOTES_1'?mergePublicResearchHistory(raws,{knownAt:new Date(now).toISOString()}):null);
+   let output=null;
+   if(history){
+    const text=JSON.stringify(history)+'\n',day=new Date(Date.parse(history.knownAt)+9*3600000).toISOString().slice(0,10);
+    if(new TextEncoder().encode(text).length<=2*1024*1024)output={filename:'phase15-public-review-history-'+day+'.json',text};
+   }
+   state={status:'ready',data:parsed,historyDownload:output};
   }catch{if(g!==generation)return;state={status:'error',data:null};}
   onChange();
  }
  function clear({notify=true}={}){generation++;state={status:'idle',data:null};if(notify)onChange();}
- return {view:()=>state,open,openMany,clear};
+ function exportHistory(){return state.status==='ready'?state.historyDownload??null:null;}
+ return {view:()=>state,open,openMany,clear,exportHistory};
 }
 export function intakeAuditSummary(reader,id){
  const state=reader.view();if(!state.data)return null;

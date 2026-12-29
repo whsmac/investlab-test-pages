@@ -20,14 +20,15 @@ test('reject changed counts, false execution, unsafe sources, duplicates and mis
   const x=structuredClone(history);mutate(x);assert.throws(()=>parsePublicResearchHistory(x,now));
  }
 });
-test('multiple note files combine, repeated reference is not duplicated; mixed inputs fail safely',async()=>{
+test('multiple note and aggregate files combine, repeated reference is not duplicated; unrelated inputs fail safely',async()=>{
  const reader=createIntakeAuditPreview({clock:()=>now});
  const later=structuredClone(note);later.completedAt=new Date(now).toISOString();later.items=later.items.slice(0,1).map(r=>({...r,checkedAt:later.completedAt,origin:'public-check'}));
  await reader.openMany([file(note),file(later),file(note)]);
  assert.equal(reader.view().status,'ready');const h=reader.view().data.researchHistory;
  assert.equal(h.uniqueReferences,note.items.length);assert.equal(h.days[0].publicReferences,1);assert.equal(h.days[0].archiveReferences,note.items.length);
  assert.match(intakeAuditSummary(reader,'vix'),/공개 원문 점검 기록 1일/);
- await reader.openMany([file(note),file(history)]);assert.equal(reader.view().status,'error');assert.equal(reader.view().data,null);
+ await reader.openMany([file(note),file(history)]);assert.equal(reader.view().status,'ready');assert.equal(reader.view().data.researchHistory.uniqueReferences,history.uniqueReferences);
+ await reader.openMany([file(note),file({format:'unrelated'})]);assert.equal(reader.view().status,'error');assert.equal(reader.view().data,null);
  await reader.open(file(history));assert.equal(reader.view().status,'ready');
  let finish;const slow=file(note);slow.arrayBuffer=()=>new Promise(r=>finish=r);const pending=reader.openMany([slow,file(note)]);reader.clear();finish(await file(note).arrayBuffer());await pending;assert.equal(reader.view().status,'idle');
 });

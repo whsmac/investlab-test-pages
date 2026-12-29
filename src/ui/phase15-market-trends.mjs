@@ -415,6 +415,7 @@ function drawUpdateList(){
  const daily=selectedDailyView();showDailyStatus(daily);
  const diag=intakeAuditReader.view(),draft=diag.data?.reviewDraft,filterControl=$('phase15UpdateFilter');
  $('phase15IntakeAuditStatus').textContent=diag.status==='ready'?(draft?'미기록 점검 초안 '+draft.checkedOn+' · 입력 의견 '+draft.suppliedDecisions+'/47 · 후속 검토 '+draft.followups.size+'개':diag.data.precheck?(diag.data.precheck.cumulative?'누적 기록 연계 일일 사전 준비표 ':'일일 사전 준비표 ')+diag.data.precheck.checkedOn+' · '+(diag.data.precheck.actualRunToday?'기존 당일 기록 있음':'준비 시점 당일 실행 기록 없음'):diag.data.researchHistory?'누적 공개자료 '+diag.data.researchHistory.days.length+'일 · '+diag.data.researchHistory.uniqueReferences+'개 근거':diag.data.researchOnly?'별도 공개자료 점검 기록 '+diag.data.completedAt:'미대조 진단 '+diag.data.completedAt)+' · 계정 저장/실제 정기수집 성공과 별도':diag.status==='loading'?'진단 읽는 중':diag.status==='error'?'진단 파일 오류 · 이전 내용 해제':'진단 파일 미선택 · 실제 수집 확인과 별도';
+ $('phase15IntakeAuditExport').disabled=!intakeAuditReader.exportHistory();
  const draftOption=$('phase15DraftFollowupOption');if(draftOption)draftOption.disabled=!draft;
  if(!draft&&filterControl.value==='draft-followups')filterControl.value='all';
  let selectedRows=updateRows.map(r=>r.category==='indicator'&&r.id!=='gold'?{...r,dailyReview:daily?.items.get(r.id)||null}:r);
@@ -534,6 +535,12 @@ function initializeUpdateFilters(){
  const select=$('phase15UpdateFilter');
  for(const f of UPDATE_FILTERS){const option=el('option','',f.label);option.value=f.id;select.append(option);}
  const draftOption=el('option','','초안 후속 검토 대상');draftOption.id='phase15DraftFollowupOption';draftOption.value='draft-followups';draftOption.disabled=true;select.append(draftOption);
+ $('phase15IntakeAuditExport').onclick=()=>{
+  const result=intakeAuditReader.exportHistory();if(!result)return;
+  const url=URL.createObjectURL(new Blob([result.text],{type:'application/json'}));
+  try{const a=el('a');a.href=url;a.download=result.filename;document.body.append(a);a.click();a.remove();}
+  finally{setTimeout(()=>URL.revokeObjectURL(url),1000);}
+ };
  $('phase15IntakeAuditFile').onchange=()=>{const files=Array.from($('phase15IntakeAuditFile').files??[]);if(files.length)return intakeAuditReader.openMany(files);};$('phase15IntakeAuditClear').onclick=()=>{$('phase15IntakeAuditFile').value='';intakeAuditReader.clear();};
  select.value='all';select.onchange=drawUpdateList;$('phase15DailyRun').onchange=()=>{selectedDailyRun=$('phase15DailyRun').value;drawUpdateList();};$('phase15UpdateSearch').oninput=drawUpdateList;
 }
@@ -617,7 +624,7 @@ $('m2PrivateHeading').textContent='본인 연구 보관본 ('+ALL_PRIVATE_IDS.le
 $('m2PrivateRead').textContent='본인 저장 지표 '+ALL_PRIVATE_IDS.length+'개 열기';
 renderReservedSections();initializeUpdateFilters();drawBatch();render();
 $('phase15LocalBatchOpen').onclick=()=>{if(!$('phase15LocalBatchFiles').files?.length)return;restore.manual();historyStatus('수동 복구 모드');return localBatch.open($('phase15LocalBatchFiles').files,{allowNewEditions:$('phase15LocalBatchNewEditions').checked===true});};
-$('phase15LocalBatchClear').onclick=()=>{restore.clear();stagedReviewReader.clearAll({notify:false});intakeAuditReader.clear({notify:false});$('phase15IntakeAuditFile').value='';$('phase15IntakeAuditStatus').textContent='진단 파일 미선택 · 실제 수집 확인과 별도';clearLocalFiles();};
+$('phase15LocalBatchClear').onclick=()=>{restore.clear();stagedReviewReader.clearAll({notify:false});intakeAuditReader.clear({notify:false});$('phase15IntakeAuditFile').value='';$('phase15IntakeAuditExport').disabled=true;$('phase15IntakeAuditStatus').textContent='진단 파일 미선택 · 실제 수집 확인과 별도';clearLocalFiles();};
 $('accountHistoryRetry').onclick=()=>{if(document.hidden)return;if(!hasAccountSession(window,AUTH_STORAGE)){historyStatus('로그인 후 계정 자료를 다시 복원할 수 있습니다.');return;}if($('accountHistoryRetry').disabled)return;return restore.retryNow();};
 window.addEventListener('online',()=>{if(!document.hidden&&hasAccountSession(window,AUTH_STORAGE))void restore.online();});
 window.addEventListener('pageshow',()=>{void refresh();void restoreHistory();});
@@ -647,13 +654,13 @@ $('m2PrivateRead').onclick=async()=>{
  finally{if(id===privateRequest)$('m2PrivateRead').disabled=false;}
 };
 $('m2PrivateClear').onclick=()=>clearPrivateM2();
-window.addEventListener('storage',event=>{if(event.key===null||[AUTH_STORAGE,CONFIG_STORAGE].includes(event.key)){restore.reset();stagedReviewReader.clearAll({notify:false});intakeAuditReader.clear({notify:false});$('phase15IntakeAuditFile').value='';$('phase15IntakeAuditStatus').textContent='진단 파일 미선택 · 실제 수집 확인과 별도';clearLocalFiles();watchReader.clear('연결 상태 변경 · 본인 관심종목 해제');boardBriefReader.clear('연결 상태 변경 · 본인 브리핑 해제');clearPrivateM2('연결 상태 변경 · 본인 자료 해제');void restoreHistory();}});
-window.addEventListener('pagehide',()=>{restore.hide();stagedReviewReader.clearAll({notify:false});intakeAuditReader.clear({notify:false});$('phase15IntakeAuditFile').value='';$('phase15IntakeAuditStatus').textContent='진단 파일 미선택 · 실제 수집 확인과 별도';clearLocalFiles();watchReader.clear();boardBriefReader.clear();clearPrivateM2();});
+window.addEventListener('storage',event=>{if(event.key===null||[AUTH_STORAGE,CONFIG_STORAGE].includes(event.key)){restore.reset();stagedReviewReader.clearAll({notify:false});intakeAuditReader.clear({notify:false});$('phase15IntakeAuditFile').value='';$('phase15IntakeAuditExport').disabled=true;$('phase15IntakeAuditStatus').textContent='진단 파일 미선택 · 실제 수집 확인과 별도';clearLocalFiles();watchReader.clear('연결 상태 변경 · 본인 관심종목 해제');boardBriefReader.clear('연결 상태 변경 · 본인 브리핑 해제');clearPrivateM2('연결 상태 변경 · 본인 자료 해제');void restoreHistory();}});
+window.addEventListener('pagehide',()=>{restore.hide();stagedReviewReader.clearAll({notify:false});intakeAuditReader.clear({notify:false});$('phase15IntakeAuditFile').value='';$('phase15IntakeAuditExport').disabled=true;$('phase15IntakeAuditStatus').textContent='진단 파일 미선택 · 실제 수집 확인과 별도';clearLocalFiles();watchReader.clear();boardBriefReader.clear();clearPrivateM2();});
 // Personal data is current-tab only. Backgrounding cancels even a pending explicit read.
 document.addEventListener?.('visibilitychange',()=>{
  if(!document.hidden){void restoreHistory();return;}
  if(document.hidden){
-  restore.hide();stagedReviewReader.clearAll({notify:false});intakeAuditReader.clear({notify:false});$('phase15IntakeAuditFile').value='';$('phase15IntakeAuditStatus').textContent='진단 파일 미선택 · 실제 수집 확인과 별도';cumulativeReader.clear({notify:false});
+  restore.hide();stagedReviewReader.clearAll({notify:false});intakeAuditReader.clear({notify:false});$('phase15IntakeAuditFile').value='';$('phase15IntakeAuditExport').disabled=true;$('phase15IntakeAuditStatus').textContent='진단 파일 미선택 · 실제 수집 확인과 별도';cumulativeReader.clear({notify:false});
   clearLocalFiles();watchReader.clear('탭 이탈 · 본인 관심종목 해제');boardBriefReader.clear('탭 이탈 · 본인 브리핑 해제');
   if(privateItems.size||privateReferenceCoverage||$('m2PrivateRead').disabled)clearPrivateM2('탭 이탈 · 본인 보관 자료 해제');else drawCumulativeCompare();
  }
