@@ -1,3 +1,4 @@
+import {writeReviewCheckpointHandoff,clearReviewCheckpointHandoff,planReviewCheckpointHandoffs,reviewHandoffSummary,reviewTransitionAllowed} from './phase15-review-checkpoint-handoff.mjs';
 import {openTerminalRetry,inspectTerminalRetry} from './phase15-terminal-retry.mjs';
 import {openLaneRetry,inspectLaneRetry} from './phase15-lane-retry.mjs';
 import {readRunJournal,writeRunJournal,journalRunName,recoveryDirectories} from './phase15-private-run-journal.mjs';
@@ -20,6 +21,7 @@ const PUBLIC_LIMIT=2*1024*1024;
 const lockName='.phase15-review.lock';
 const error=()=>Error('private-review-checkpoint-unavailable');
 const check=x=>{if(!x)throw error();};
+const handoffBlocks=status=>['handoff-review-required','handoff-save-failed','handoff-cleanup-review-required','explicit-handoff-review-required'].includes(status);
 function validated(raw){
  check(raw&&raw.format==='P15_REVIEW_REPLAY_STATE_1'&&raw.stored===false&&typeof raw.asOf==='string'&&Number.isFinite(Date.parse(raw.asOf))&&new Date(raw.asOf).toISOString()===raw.asOf&&raw.items&&typeof raw.items==='object'&&!Array.isArray(raw.items));
  const normalized=reviewReplayState(raw.items,new Date(raw.asOf));
@@ -32,6 +34,12 @@ function validated(raw){
 async function readState(path){
  try{return validated(await readCollectorJson(path,524288,{privateFile:true}));}
  catch(e){if(e.code==='ENOENT')return null;throw error();}
+}
+async function writeCheckpoint(dir,state){
+ const json=JSON.stringify(state);check(Buffer.byteLength(json)<=524288);
+ const tmp=await mkdtemp(join(dir,'.phase15-stage-'));
+ try{const pathname=join(tmp,REVIEW_STATE_FILE);await writeFile(pathname,json,{mode:0o600,flag:'wx'});await rename(pathname,join(dir,REVIEW_STATE_FILE));}
+ finally{await rm(tmp,{recursive:true,force:true});}
 }
 async function privateDirectory(requested,checkout){
  check(typeof requested==='string'&&isAbsolute(requested));
@@ -101,6 +109,14 @@ export async function inspectReviewStateStore(requested,{now=new Date(),checkout
   return previous?result('checkpoint-reused',{feeds:Object.keys(previous.items).length,asOf:previous.asOf}):result('checkpoint-initial');
  }catch{return result('checkpoint-invalid');}
 }
+export async function inspectReviewCheckpointHandoff(requested,{fallbackDir,now=new Date(),checkout=fileURLToPath(new URL('../',import.meta.url))}={}){
+ if(!requested)return {status:'not-configured',ready:0,applied:0,invalid:0,stored:false};
+ try{
+  const dir=await privateDirectory(requested,checkout),previous=await readState(join(dir,REVIEW_STATE_FILE)),journal=await readRunJournal(dir);
+  check(journal.status!=='journal-invalid-or-unreadable'&&(!previous||Date.parse(previous.asOf)<=+now));
+  return reviewHandoffSummary(await planReviewCheckpointHandoffs(journal.names.map(n=>join(dir,n)),previous,{now,validate:validated,explicit:!!fallbackDir}));
+ }catch{return {status:'handoff-review-required',ready:0,applied:0,invalid:1,stored:false};}
+}
 // No locks or file writes in preflight. The real run rechecks under lock.
 export async function inspectRetryCheckpoint(requested,{fallbackDir,now=new Date(),explicit=false,checkout=fileURLToPath(new URL('../',import.meta.url))}={}){
  if(explicit)return {status:'explicit-shared-priority',count:0};
@@ -167,6 +183,7 @@ export async function beginReviewStateStore(requested,{fallbackDir,now=new Date(
   }
   async function publishRun(p,options){
    if(!held||!createdRuns.has(p))return {status:'checkpoint-not-held-or-run-unknown',stored:false};
+   if(handoffBlocks(reviewHandoff.status))return {status:'review-handoff-pointer-retained',journalStatus:'journal-pending',pendingRunCount:pending.length,stored:false};
    const result=await publishPrivateRunPointer(dir,p,{...options,previous:selection});
    // Clear registrations only after a successful pointer advance. The new
    // pointer contains carried originals. Any interrupted clear is conservative.
@@ -176,7 +193,17 @@ export async function beginReviewStateStore(requested,{fallbackDir,now=new Date(
    }
    return {...result,journalStatus:'journal-pending',pendingRunCount:pending.length};
   }
-  const previous=await readState(join(dir,REVIEW_STATE_FILE));check(!previous||Date.parse(previous.asOf)<=+now);
+  let previous=await readState(join(dir,REVIEW_STATE_FILE));check(!previous||Date.parse(previous.asOf)<=+now);
+  const handoff=await planReviewCheckpointHandoffs(journal.names.map(n=>join(dir,n)),previous,{now,validate:validated,explicit:selection.status==='explicit-previous-run'});
+  let reviewHandoff=reviewHandoffSummary(handoff);
+  if(handoff.ready){
+   try{await writeCheckpoint(dir,handoff.state);previous=handoff.state;reviewHandoff.status='handoff-restored';}
+   catch{reviewHandoff.status='handoff-save-failed';}
+  }
+  if(['handoff-restored','handoff-already-applied'].includes(reviewHandoff.status)){
+   const cleared=await Promise.all(handoff.markers.map(clearReviewCheckpointHandoff));
+   if(cleared.some(x=>!x)){reviewHandoff.cleanupPending=cleared.filter(x=>!x).length;reviewHandoff.status='handoff-cleanup-review-required';}
+  }
   let last=previous;
   const publicHistory=await readPublicCheckpoint(dir,now);
   let publicLast=publicHistory.history;
@@ -223,15 +250,18 @@ export async function beginReviewStateStore(requested,{fallbackDir,now=new Date(
    try{return await replaceRetryResponses(dir,audit,peek,options);}
    catch{return {status:'checkpoint-retry-save-failed',count:0};}
   }
-  async function save(state){
+  async function save(state,{runDir}={}){
    check(held);
+   if(handoffBlocks(reviewHandoff.status))return {status:'checkpoint-handoff-review-required',stored:false};
    if(!Object.keys(state.items??{}).length){check(!last);return {status:'no-candidates'};}
    const next=validated(state);
-   check(!last||Date.parse(next.asOf)>=Date.parse(last.asOf)&&Object.entries(last.items).every(([feed,p])=>next.items[feed]&&Date.parse(next.items[feed].retrievedAt)>=Date.parse(p.retrievedAt)));
-   const json=JSON.stringify(next);check(Buffer.byteLength(json)<=524288);
-   const tmp=await mkdtemp(join(dir,'.phase15-stage-'));
-   try{const pathname=join(tmp,REVIEW_STATE_FILE);await writeFile(pathname,json,{mode:0o600,flag:'wx'});await rename(pathname,join(dir,REVIEW_STATE_FILE));last=next;}
-   finally{await rm(tmp,{recursive:true,force:true});}
+   check(reviewTransitionAllowed(last,next)&&Buffer.byteLength(JSON.stringify(next))<=524288);
+   if(runDir!==undefined){
+    check(createdRuns.has(runDir));
+    await writeReviewCheckpointHandoff(runDir,last,next);
+   }
+   await writeCheckpoint(dir,next);last=next;
+   if(runDir!==undefined&&!await clearReviewCheckpointHandoff(runDir)){reviewHandoff.status='handoff-cleanup-review-required';reviewHandoff.cleanupPending=1;}
    return {status:'checkpoint-retained',feeds:Object.keys(next.items).length,stored:false};
   }
   let terminalRetryOpened=false;
@@ -248,6 +278,6 @@ export async function beginReviewStateStore(requested,{fallbackDir,now=new Date(
    const r=await openLaneRetry(dir,{now,...options});
    return {...r,save:(...args)=>held?r.save(...args):Promise.resolve({status:'checkpoint-not-held',count:0})};
   }
-  return {openTerminalRetry:openLockedTerminalRetry,openLaneRetry:openLockedLaneRetry,previousRecoveryDirs,journalStatus:journal.status,pendingRunCount:journal.names.length,previousRunDir:fallbackDir,previousRunStatus:selection.status,makeRunDir,publishRun,previousDir:previous?dir:fallbackDir,prior:feed=>previous&&Object.hasOwn(previous.items,feed)?Promise.resolve(previous.items[feed]):fallback(feed),status:previous?'checkpoint-reused':'checkpoint-initial',save,publicHistory,savePublicHistory,recordIntakeAudit,readRetry:options=>held?selectRetryResponses(dir,fallbackDir,{now,...options}):Promise.resolve({status:'checkpoint-not-held',count:0}),saveRetry,release};
+  return {reviewHandoff,openTerminalRetry:openLockedTerminalRetry,openLaneRetry:openLockedLaneRetry,previousRecoveryDirs,journalStatus:journal.status,pendingRunCount:journal.names.length,previousRunDir:fallbackDir,previousRunStatus:selection.status,makeRunDir,publishRun,previousDir:previous?dir:fallbackDir,prior:feed=>previous&&Object.hasOwn(previous.items,feed)?Promise.resolve(previous.items[feed]):fallback(feed),status:previous?'checkpoint-reused':'checkpoint-initial',save,publicHistory,savePublicHistory,recordIntakeAudit,readRetry:options=>held?selectRetryResponses(dir,fallbackDir,{now,...options}):Promise.resolve({status:'checkpoint-not-held',count:0}),saveRetry,release};
  }catch(e){await release();throw e;}
 }

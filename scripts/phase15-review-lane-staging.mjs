@@ -24,7 +24,7 @@ export async function beginReviewLaneStaging(dir,store,{clock=()=>new Date()}={}
   const signature=JSON.stringify(state.items);
   if(last?.signature===signature)return last.result;
   if(Object.keys(state.items).length)await writeState(dir,state);
-  const result=await store.save(state);last={signature,result};return result;
+  const result=await store.save(state,{runDir:dir});last={signature,result};return result;
  }
  async function record(feed,pending){
   check(feeds.includes(feed)&&!done.has(feed));
