@@ -1,0 +1,130 @@
+{
+  "batch": "B223",
+  "asOf": "2026-12-29",
+  "offline": true,
+  "liveTrackerRead": false,
+  "liveAccountReads": 0,
+  "writes": 0,
+  "indicators": 47,
+  "slots": 354,
+  "accepted": 0,
+  "baseline": {
+    "pass": 75,
+    "fail": 26,
+    "blocked": 253
+  },
+  "evidence": {
+    "inventory": [
+      {
+        "source": "VLSI Korea / TrendForce",
+        "asOf": "2026-10",
+        "published": "2026-11-10",
+        "kind": "reported",
+        "metric": "conventional DRAM supplier average inventory",
+        "low": 2,
+        "high": 4,
+        "unit": "weeks",
+        "population": "DRAM suppliers",
+        "existingPrivateKey": "p15inventory_202610_938fdded9dc3f1c57528a910"
+      },
+      {
+        "source": "Samsung Securities via Yonhap Infomax",
+        "asOf": "2026-12-10",
+        "published": "2026-12-17",
+        "kind": "estimate",
+        "metric": "three memory suppliers inventory",
+        "value": 3,
+        "unit": "weeks",
+        "population": "Samsung Electronics, SK hynix, Micron",
+        "existingPrivateKey": "p15inventory_research_20261210_f2a523529f19e2d16a0612d4"
+      },
+      {
+        "source": "Samsung Securities via Yonhap Infomax",
+        "asOf": "2026-12-10",
+        "published": "2026-12-17",
+        "kind": "estimate",
+        "metric": "US hyperscaler inventory",
+        "low": 5,
+        "high": 6,
+        "unit": "weeks",
+        "population": "US hyperscalers"
+      },
+      {
+        "source": "TrendForce",
+        "asOf": "2026-Q1",
+        "published": "2026-06-11",
+        "kind": "reported-qualitative",
+        "metric": "enterprise SSD major supplier inventory",
+        "value": null,
+        "unit": null,
+        "detail": "historic lows; no quarter-end quantity"
+      }
+    ],
+    "nasdaq100": {
+      "trackerFact": {
+        "value": 40.5,
+        "unit": "percent",
+        "target": "CY2027 EPS growth",
+        "asOf": null,
+        "kind": "user-forecast",
+        "margin": null,
+        "source": "ChartRow link; forecast not independently verified",
+        "privateKey": "phase15_tracker_fact_nasdaq100_growth_margin_20261228_691691a3af77c948"
+      },
+      "corroboration": {
+        "source": "Longbridge",
+        "published": "2026-12-04",
+        "value": 40.5,
+        "unit": "percent",
+        "kind": "reported sell-side EPS consensus excluding one-off non-operating items",
+        "sameDefinitionVerified": false
+      },
+      "alternate": {
+        "source": "Sterling Capital citing FactSet/Goldman/Daily Shot",
+        "published": "2026-12-07",
+        "value": 27,
+        "unit": "percent",
+        "target": "CY2027 bottom-up consensus EPS growth",
+        "sameDefinitionVerified": false
+      },
+      "netMargin": null
+    },
+    "cdxHy": {
+      "trackerAlternative": {
+        "value": 346,
+        "unit": "bp",
+        "asOf": "2026-12-24",
+        "source": "irates.today",
+        "kind": "estimated equivalent spread from DTCC transaction price sample",
+        "officialIndexClose": false
+      },
+      "officialSettlement": {
+        "value": 1.059721,
+        "unit": "index points",
+        "asOf": "2026-12-24",
+        "published": "2026-12-28",
+        "instrument": "CDX-NAHYS47V1-5Y",
+        "series": 47,
+        "version": 1,
+        "fixedCoupon": 500,
+        "maturity": "2031-12-20",
+        "source": "LSEG/LCH CDSClear",
+        "url": "https://www.lseg.com/en/post-trade/clearing/lch-services/cdsclear/essentials/pricing-data"
+      }
+    }
+  },
+  "notResolved": [
+    "inventory total server DRAM / enterprise SSD quarter-end unit counts",
+    "Nasdaq-100 CY2027 net margin",
+    "actual Muse tracker current row and screen comparison for CDX V1 settlement"
+  ],
+  "prohibitedActions": [
+    "TEST deployment",
+    "main merge",
+    "server replacement",
+    "mobile validation",
+    "scheduled collection validation",
+    "2.5 phase work",
+    "external messaging"
+  ]
+}
