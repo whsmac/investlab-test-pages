@@ -187,3 +187,20 @@ test('interrupted unsealed run is registered before writes; damaged journal is n
  assert.equal((await inspectPreviousRunSelection(state,{now})).journalStatus,'journal-invalid-or-unreadable');
  await assert.rejects(beginReviewStateStore(state,{now}));assert.equal(await readFile(file,'utf8'),'broken');
 });
+test('multi-run preflight isolates missing and damaged registrations without exposing private locations',async t=>{
+ const {beginReviewStateStore}=await import('../scripts/phase15-review-state-store.mjs');
+ const {inspectCollectorInputs}=await import('../scripts/phase15-collector-preflight.mjs');
+ const {parseReuse,seenEnvelope}=await import('../scripts/phase15-account-collect.mjs');
+ const state=await dir(t),now=new Date('2026-12-30T23:40:00.000Z');
+ for(const mode of ['ready','missing','damaged']){
+  const store=await beginReviewStateStore(state,{now});
+  try{
+   const run=await store.makeRunDir();
+   if(mode!=='missing')await writePrivateBatchArtifacts(run,[doc('2026-12-28')],{sqlFor:privateSql});
+   if(mode==='damaged')await writeFile(join(run,'0-verify.sql'),'bad');
+  }finally{await store.release();}
+ }
+ const p=await inspectCollectorInputs({PHASE15_REVIEW_STATE_DIR:state},{now,checkSeen:seenEnvelope,checkReuse:parseReuse,decodeBatch:originalPrivateBatch});
+ assert.deepEqual(p.inputs.priorRunHealth,{status:'run-review-required',runs:3,ready:1,missing:1,invalid:1,uninspected:0,executed:false,stored:false});
+ assert.equal(p.inputs.previousRun.pendingRunCount,3);assert.doesNotMatch(JSON.stringify(p),/il-daily-|p15-prior-candidate-|p15obs_/);
+});

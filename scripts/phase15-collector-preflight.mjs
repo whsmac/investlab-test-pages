@@ -1,4 +1,4 @@
-import {inspectPriorCandidateRecovery} from './phase15-prior-candidate-recovery.mjs';
+import {inspectPriorCandidateRecovery,inspectPriorRunHealth} from './phase15-prior-candidate-recovery.mjs';
 // Local configuration inspection only. Never opens a network connection,
 // starts the collector, acquires a lock, or exports private input contents.
 import {readCollectorJson,LARGE_COLLECTOR_INPUT,needsBenchmarkInput} from './phase15-local-input.mjs';
@@ -36,6 +36,9 @@ export async function inspectCollectorInputs(env,{now=new Date(),checkSeen,check
  });
  await check('priorBatches',async()=>inspectPreviousPrivateBatches(previousRunDir,{decode:decodeBatch,seen:seenKeys}));
  await check('priorRecovery',async()=>inspectPriorCandidateRecovery(selection.recoveryDirs,{decode:decodeBatch,seen:seenKeys,readbackPath:env.PHASE15_PRIOR_READBACKS,now}));
+ if(selection.recoveryDirs.length>1&&['prior-index-or-file-missing','prior-review-required'].includes(inputs.priorRecovery.status)){
+  await check('priorRunHealth',()=>inspectPriorRunHealth(selection.recoveryDirs,{decode:decodeBatch}));
+ }
  await check('retryResponses',async()=>inspectRetryCheckpoint(env.PHASE15_REVIEW_STATE_DIR,{fallbackDir:previousRunDir,now,explicit:!!env.PHASE15_SHARED_RESPONSES}));
  await check('publicHistory',async()=>{const checkpoint=await inspectPublicHistoryCheckpoint(env.PHASE15_REVIEW_STATE_DIR,{now});const r=await readScheduledPublicReviewInputs(env.PHASE15_PUBLIC_RESEARCH_HISTORY,env.PHASE15_PUBLIC_RESEARCH_NOTES,{knownAt:now.toISOString(),previousRunDir:previousRunDir,checkpoint});return {status:r.historyStatus,notesStatus:r.notesStatus,mergeStatus:r.mergeStatus,...(r.baselineStatus!=='not-yet-known'?{baselineStatus:r.baselineStatus}:{}),...(checkpoint.status!=='not-configured'?{checkpointStatus:checkpoint.status}:{})};});
  await check('intakeHistory',async()=>inspectIntakeHistoryCheckpoint(env.PHASE15_REVIEW_STATE_DIR,{fallbackDir:previousRunDir,now}));

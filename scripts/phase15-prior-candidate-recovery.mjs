@@ -9,6 +9,7 @@ const FOLDER='prior-recovery';
 const MAX_DOCUMENTS=10000,MAX_BYTES=64*1024*1024,READBACK_AGE=30*60*1000;
 const coord=d=>d.payload.format==='P15_DAILY_2'?d.payload.feed+'@'+d.payload.asOf:null;
 const check=x=>{if(!x)throw Error('invalid-prior-candidate');};
+const budgetCheck=x=>{if(!x)throw Object.assign(Error('prior-candidate-budget-limit'),{code:'P15_BUDGET_LIMIT'});};
 function outcome(status,extra={}){
  return {status,carried:0,duplicateCandidates:0,coordinateReview:0,seenKeyReadbackRequired:0,executed:false,stored:false,formalOutcome:null,...extra};
 }
@@ -17,12 +18,12 @@ async function loadOriginals(dir,decode,all,batches,budget,{optional=false}={}){
  // index is damaged. Never interpret it as an empty successful batch.
  if(optional)try{await lstat(dir);}catch(e){if(e.code==='ENOENT')return;throw e;}
  const index=await readPrivateBatchIndex(dir),seenInDir=new Set();
- check(index.documents+budget.docs<=MAX_DOCUMENTS);
+ budgetCheck(index.documents+budget.docs<=MAX_DOCUMENTS);
  budget.docs+=index.documents;
  for(const b of index.batches){
   const {append,verify}=await readIndexedBatch(dir,b);
   budget.bytes+=Buffer.byteLength(append)+Buffer.byteLength(verify);
-  check(budget.bytes<=MAX_BYTES);
+  budgetCheck(budget.bytes<=MAX_BYTES);
   const original=decode(append);
   check(original.tag===b.tag&&original.docs.length===b.size&&original.pair.verify===verify);
   const oldBatch=batches.get(original.tag);check(!oldBatch||JSON.stringify(oldBatch.docs)===JSON.stringify(original.docs));
@@ -92,6 +93,29 @@ export async function inspectPriorCandidateRecovery(previousDir,{seen,decode,rea
   return outcome('prior-candidates-available',{originalCandidates:all.size,readbackStatus:proof.status,exactReadbackRetirable:proof.keys.size,
    ...(present===null?{}:{seenKeyReadbackRequired:present,unseenCandidates:all.size-present})});
  }catch(e){return outcome(e.code==='ENOENT'?'prior-index-or-file-missing':'prior-review-required');}
+}
+// Diagnose registered originals individually when the combined recovery
+// cannot proceed. Keep the aggregate bounded and never expose paths/keys;
+// this is a local evidence check, not a recovered batch or account readback.
+export async function inspectPriorRunHealth(dirs,{decode}={}){
+ const list=Array.isArray(dirs)?[...new Set(dirs)]:dirs?[dirs]:[];
+ if(!list.length)return {status:'not-configured',runs:0,ready:0,missing:0,invalid:0,executed:false,stored:false};
+ if(list.length>129)return {status:'run-limit-review',runs:list.length,ready:0,missing:0,invalid:0,executed:false,stored:false};
+ let ready=0,missing=0,invalid=0;
+ // One shared budget prevents a diagnostic from repeatedly reading an
+ // unbounded number of SQL files. A remaining uninspected run is explicit.
+ const budget={docs:0,bytes:0};let uninspected=0;
+ for(const path of list){
+  if(budget.docs>=MAX_DOCUMENTS||budget.bytes>=MAX_BYTES){uninspected++;continue;}
+  try{
+   const all=new Map(),batches=new Map();
+   await assertPrivateRunDir(path);
+   await loadOriginals(path,decode,all,batches,budget);
+   await loadOriginals(join(path,FOLDER),decode,all,batches,budget,{optional:true});
+   ready++;
+  }catch(e){if(e.code==='ENOENT')missing++;else if(e.code==='P15_BUDGET_LIMIT')uninspected++;else invalid++;}
+ }
+ return {status:missing||invalid||uninspected?'run-review-required':'local-originals-ready',runs:list.length,ready,missing,invalid,uninspected,executed:false,stored:false};
 }
 export async function preparePriorCandidateRecovery(previousDir,currentDir,documents,{seen,decode,sqlFor,readbackPath,now}={}){
  const result=(status,extra={})=>({documents,summary:outcome(status,extra)});
