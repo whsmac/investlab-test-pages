@@ -1,6 +1,6 @@
 import {reviewMemorySpot} from './phase15-memory-spot-review.mjs';
 import {reviewFinra} from './phase15-finra-review.mjs';
-import {planReviewReplay,priorReviewFile} from './phase15-review-replay.mjs';
+import {planReviewReplay,priorReviewFile,reviewReplayState,REVIEW_STATE_FILE} from './phase15-review-replay.mjs';
 // Scheduled, credential-free public intake. Only aggregate results go to stdout.
 // Personal SQL batches go to a new private directory outside the checkout.
 import {collectCredit,creditHandoffs} from './phase15-credit-median.mjs';
@@ -771,11 +771,18 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const dir=await mkdtemp(join(tmpdir(),'il-daily-'));
  // Optional previous private handoff directory, distinct from the account checkpoint.
  // Daily source review still runs; only identical pending payloads are not restaged.
+ const stagedReview={};
  for(const [feed,pending] of [['memory-spot',memorySpot.pending],['finra',finra.pending]]){
-  const replay=planReviewReplay(feed,pending,await priorReviewFile(process.env.PHASE15_REVIEW_PENDING_DIR,feed));
+  const prior=await priorReviewFile(process.env.PHASE15_REVIEW_PENDING_DIR,feed);
+  const replay=planReviewReplay(feed,pending,prior);
   if(replay.audit)audit.push(replay.audit);
   if(replay.pending)await writeFile(join(dir,feed+'-pending.json'),JSON.stringify(replay.pending),{mode:0o600});
+  // Preserve the last staged payload through quiet runs; no new candidate file
+  // is written on a replay. The carried copy is not an actual storage receipt.
+  stagedReview[feed]=replay.pending??prior;
  }
+ const reviewState=reviewReplayState(stagedReview,new Date());
+ if(Object.keys(reviewState.items).length)await writeFile(join(dir,REVIEW_STATE_FILE),JSON.stringify(reviewState),{mode:0o600});
  for(let i=0;i<documents.length;i+=25){
   const pair=privateSql(documents.slice(i,i+25));
   for(const [k,sql] of Object.entries(pair))await writeFile(join(dir,(i/25)+'-'+k+'.sql'),sql,{mode:0o600});

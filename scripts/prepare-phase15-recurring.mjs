@@ -1,3 +1,4 @@
+import {fngSource,fngSourceLimit} from '../src/market/phase15-fng-policy.mjs';
 import {scheduledIntakeMode} from './phase15-source-gate.mjs';
 import {h41SelectedRows} from '../src/market/phase15-h41-release.mjs';
 import {h41KnownScheduleAllows} from '../src/market/phase15-h41-calendar.mjs';
@@ -94,7 +95,7 @@ function validateSource(s,sourceUrl,publishedOn,releaseId){
  else if(s.btc)check(publishedOn===null&&btcSourceWindow(sourceUrl)&&validDay(releaseId));
  else if(s.repo)check(publishedOn===null&&repoSourceWindow(sourceUrl)&&validDay(releaseId));
  else if(s.sofr)check(publishedOn===null&&sofrSourceWindow(sourceUrl)&&validDay(releaseId));
- else if(s.fng)check(publishedOn===null&&/^https:\/\/api\.alternative\.me\/fng\/\?limit=(?:[1-9]|[1-9]\d{1,2}|10\d{2}|1100)$/.test(sourceUrl)&&validDay(releaseId));
+ else if(s.fng)check(publishedOn===null&&fngSource(sourceUrl)&&validDay(releaseId));
  else if(s.bea)check(validDay(publishedOn)&&publishedOn>='2026-12-23'&&sourceUrl==='https://apps.bea.gov/national/Release/XLS/Survey/Section2All_xls.xlsx'&&releaseId===publishedOn);
  else check(sourceUrl==='https://www.federalreserve.gov/monetarypolicy/openmarket.htm'&&publishedOn===null);
 }
@@ -115,6 +116,7 @@ export function prepareRecurring({id,variant,rows,sourceUrl,sourcePublishedOn,re
  check((s.report?reportFactConfirmed===true&&officialReportConfirmed!==true:officialReportConfirmed===true)&&validDay(retrievedOn)&&retrievedOn>='2026-12-27'&&validRecurringUtc(collectedAt)&&Date.parse(collectedAt)<=Date.now()&&new Date(Date.parse(collectedAt)+9*3600000).toISOString().slice(0,10)===retrievedOn);
  validateSource(s,sourceUrl,sourcePublishedOn,releaseId);check(sourcePublishedOn===null||sourcePublishedOn<=retrievedOn);check(hex(sourceSha256)&&['original-response-bytes','normalized-selected-rows'].includes(sourceHashKind));
  check(Array.isArray(rows)&&rows.length>0&&rows.length<=(s.fng||s.sofr||s.repo||s.btc||s.ndx||s.cdxHistory?1100:65));
+ if(s.fng)check(rows.length<=fngSourceLimit(sourceUrl));
  const candidates=rows.map(canon);
  for(const [i,r] of candidates.entries()){
   check(r.length===s.fields.length&&dateOk(s,r[0])&&r[0]<=retrievedOn.slice(0,s.monthly?7:10)&&(!i||r[0]>candidates[i-1][0]));

@@ -1,3 +1,4 @@
+import {fngSource,fngSourceLimit} from './phase15-fng-policy.mjs';
 import {H41_RESCHEDULE,H41_CALENDAR_SOURCE} from './phase15-h41-calendar.mjs';
 import {BOK_MEMORY_GROUP,BOK_MEMORY_SOURCE} from './phase15-bok-memory-policy.mjs';
 import {Z1_MARGIN_GROUP,Z1_MARGIN_SOURCE} from './phase15-z1-margin-policy.mjs';
@@ -44,7 +45,7 @@ export function officialUrl(group,source){
  if(group==='treasury')return /^https:\/\/home\.treasury\.gov\/resource-center\/data-chart-center\/interest-rates\/pages\/xml\?data=daily_treasury_yield_curve&field_tdr_date_value_month=\d{6}$/.test(source);
  if(group==='fomc')return source==='https://www.federalreserve.gov/monetarypolicy/openmarket.htm';
  if(group==='cpi'||group==='ppi')return source==='https://api.bls.gov/publicAPI/v1/timeseries/data/';
- if(group==='crypto-fng')return /^https:\/\/api\.alternative\.me\/fng\/\?limit=(?:[1-9]|[1-9]\d{1,2}|10\d{2}|1100)$/.test(source);
+ if(group==='crypto-fng')return fngSource(source);
  if(group==='pce')return source==='https://apps.bea.gov/national/Release/XLS/Survey/Section2All_xls.xlsx';
  return false;
 }
@@ -76,7 +77,7 @@ export function verifiedOneTimeReceipts(id,variant,{knownAt,receipts=OFFICIAL_GA
  if(plan.state!=='recurring'||!utc(knownAt)||kst(knownAt)<=ONE_TIME_READBACK_DAY||!Object.hasOwn(spec.series,variant))return [];
  return receipts.filter(r=>r?.id===id&&r.variant===variant&&r.series===spec.series[variant]&&
   hex(r.sha)&&hex(r.rowsSha)&&r.key==='phase15_gap_'+ONE_TIME_READBACK_DAY.replaceAll('-','')+'_'+id+'_'+variant+'_'+r.rowsSha.slice(0,16)&&
-  officialUrl(plan.route,r.url)&&Number.isInteger(r.count)&&r.count>0&&Number.isInteger(r.missing)&&r.missing>=0&&r.missing<=r.count);
+  officialUrl(plan.route,r.url)&&Number.isInteger(r.count)&&r.count>0&&(id!=='fear_greed'||r.count<=fngSourceLimit(r.url))&&Number.isInteger(r.missing)&&r.missing>=0&&r.missing<=r.count);
 }
 function hasOneTimeBaseline(id,variant,knownAt){
  return verifiedOneTimeReceipts(id,variant,{knownAt}).length>0;
@@ -87,7 +88,7 @@ export function verifiedRecurringReceipts(id,{knownAt,receipts=RECURRING_RECEIPT
  const spec=OFFICIAL_RECURRING[id],variants=Object.keys(spec.series);
  return receipts.filter(r=>r?.id===id&&r.recurring===true&&variants.includes(r.variant)&&r.series===spec.series[r.variant]&&
   utc(r.collectedAt)&&when(r.collectedAt)<=when(knownAt)&&r.retrievedOn===kst(r.collectedAt)&&r.releaseId<=r.retrievedOn&&recurringReleaseIdentity(plan.route,{releaseId:r.releaseId,publishedOn:r.publishedOn,last:r.last,sourceUrl:r.url},{selectedOnly:true})&&
-  hex(r.sha)&&hex(r.rowsSha)&&r.key==='phase15_rec_'+id+'_'+r.variant+'_'+r.retrievedOn.replaceAll('-','')+'_'+r.rowsSha.slice(0,16)&&Number.isInteger(r.count)&&r.count>0&&Number.isInteger(r.missing)&&r.missing>=0&&r.missing<=r.count);
+  hex(r.sha)&&hex(r.rowsSha)&&r.key==='phase15_rec_'+id+'_'+r.variant+'_'+r.retrievedOn.replaceAll('-','')+'_'+r.rowsSha.slice(0,16)&&Number.isInteger(r.count)&&r.count>0&&(id!=='fear_greed'||r.count<=fngSourceLimit(r.url))&&Number.isInteger(r.missing)&&r.missing>=0&&r.missing<=r.count);
 }
 export function recurringStatusView(id,{knownAt,events=RECURRING_EVENTS,receipts=RECURRING_RECEIPTS,privateSuccessAt=null}={}){
  const plan=collectionPlan(id);
