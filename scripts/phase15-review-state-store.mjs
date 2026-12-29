@@ -1,3 +1,4 @@
+import {verifyCurrentReviewCompletion} from './phase15-review-completion.mjs';
 import {recoverPublicHistory,publicHistoryRecoverySummary} from './phase15-public-history-recovery.mjs';
 import {recoverIntakeAuditHistory,intakeAuditRecoverySummary} from './phase15-intake-audit-recovery.mjs';
 import {preservePendingArchive} from './phase15-pending-archive.mjs';
@@ -191,6 +192,11 @@ export async function beginReviewStateStore(requested,{fallbackDir,now=new Date(
    if(handoffBlocks(reviewHandoff.status))return {status:'review-handoff-pointer-retained',journalStatus:'journal-pending',pendingRunCount:pending.length,stored:false};
    if(publicRecovery.status==='public-history-recovery-review-required'||publicRecovery.status==='prior-invalid-retained'||publicRecovery.recovered&&!publicPersisted)return {status:'public-history-pointer-retained',journalStatus:'journal-pending',pendingRunCount:pending.length,stored:false};
    if(auditRecovery.status==='intake-audit-recovery-review-required'||auditRecovery.status==='prior-invalid-retained'||auditRecovery.recovered&&!intakePersisted)return {status:'intake-audit-history-pointer-retained',journalStatus:'journal-pending',pendingRunCount:pending.length,stored:false};
+   if(options?.requireReviewCompletion){
+    const intake=await readIntakeCheckpoint(dir,new Date(options.completedAt)),pub=await readPublicCheckpoint(dir,new Date(options.completedAt));
+    const reviewCompletion=await verifyCurrentReviewCompletion(p,{completedAt:options.completedAt,intakeHistory:intake.history,publicHistory:pub.history,publicRequired:options.publicHistoryRequired});
+    if(reviewCompletion!=='current-review-retained')return {status:'current-review-pointer-retained',reviewCompletion,journalStatus:'journal-pending',pendingRunCount:pending.length,stored:false};
+   }
    const pendingArchive=await preservePendingArchive(previousRecoveryDirs,p);
    if(pendingArchive.status==='pending-archive-review-required')return {status:'pending-archive-pointer-retained',pendingArchive,journalStatus:'journal-pending',pendingRunCount:pending.length,stored:false};
    const result={...await publishPrivateRunPointer(dir,p,{...options,previous:selection}),pendingArchive};
