@@ -1,3 +1,4 @@
+import {valuationSignals} from './session-valuation.mjs';
 import {ctaDirection,futuresDirection} from './session-conditions.mjs';
 // Optional owner-only sensitivity study. Only fixed public files verified by
 // the existing 1.5 batch reader, never descriptive account observations.
@@ -43,7 +44,7 @@ export function sensitivity(base,path,signals){
  });
 }
 
-export function sessionRisk({indices,items,model},chunks,now=new Date(),cta){
+export function sessionRisk({indices,items,model},chunks,now=new Date(),cta,reports){
  const selected=['earnings','scenario'].includes(model)?model:'sentiment';
  const symbols=['NDX','SPX'];
  const dates=symbols.map(s=>indices.get(s)?.slice(-3).map(r=>r.date));
@@ -53,6 +54,8 @@ export function sessionRisk({indices,items,model},chunks,now=new Date(),cta){
  if(selected==='earnings'){
   for(const extra of [futuresDirection(chunks,dates[0],now),ctaDirection(cta,now)])if(extra)signals.push(extra);
  }
+ const prior=signals.slice();
+ if(selected==='earnings')signals.push(...valuationSignals(reports,now));
  let total;
  const results=[];
  for(const symbol of symbols){
@@ -64,7 +67,7 @@ export function sessionRisk({indices,items,model},chunks,now=new Date(),cta){
   total??=ids.length+signals.length;
   if(ids.length+signals.length!==total||new Set([...ids,...signals.map(s=>s.id)]).size!==total)return null;
   const base=rows.at(-1).close,path=f.estimates.map(r=>r.close);
-  results.push({symbol,date:rows.at(-1).date,base,path,adjusted:sensitivity(base,path,signals)});
+  results.push({symbol,date:rows.at(-1).date,base,path,prior:sensitivity(base,path,prior),adjusted:sensitivity(base,path,signals)});
  }
- return {signals,results,version:'v'+currentVersions[selected],total};
+ return {signals,results,priorTotal:total-signals.length+prior.length,version:'v'+currentVersions[selected],total};
 }

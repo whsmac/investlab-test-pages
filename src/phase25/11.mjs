@@ -125,8 +125,9 @@ function archivePanel(root,market){
    output.textContent=c?'복원 '+c.total+'개 · 부분 '+c.partial+'개 · 실패 '+c.failed+'개 · 모델 제한 '+c.limited+'개':'저장 지표 확인 불가';
    for(const r of coverage)el(output,'p',r.symbol+' · '+r.date+' · '+r.version+' 입력 '+r.used+'/47 · 개인 비교 전용 '+r.personal+'개 · 보류 '+r.held+'개');
    if(risk){
-    const study=fold(output,'개인 비교 '+risk.total+'/47 · '+risk.version+' 신용·자금 흐름 조정 제안');
+    const study=fold(output,'개인 비교 '+risk.total+'/47 · '+risk.version+' 조건별 조정 제안');
     el(study,'p','아래 신호 중 전망과 반대인 비율의 ¼만큼 '+risk.version+' 변동폭을 줄입니다. 한 거래일 전 OAS 축소와 ETF 순유입을 상승 신호로 봅니다. 트래커 원본과의 일치는 미확인입니다.');
+    if(risk.priorTotal<risk.total)el(study,'p','중기 비교 '+(risk.total-risk.priorTotal)+'개 추가 · 각 원천 기간의 방향만 사용합니다. 일별 가격과 구분하며 발행·저장하지 않습니다.');
     for(const v of risk.signals){
      const line=el(study,'p',[v.description,(v.previousDate?v.previousDate+' → ':'')+v.date,v.source,v.classification,
       v.sign>0?'상승 신호':v.sign<0?'하락 신호':'중립'].join(' · '));
@@ -136,6 +137,7 @@ function archivePanel(root,market){
     }
     for(const r of risk.results){
      el(study,'p',r.symbol+' · '+r.date+' · '+r.path.length+'거래일 후 추정 · '+risk.version+' '+fmt(r.path.at(-1))+' → 개인 비교 '+fmt(r.adjusted.at(-1)));
+     if(risk.priorTotal<risk.total)el(study,'small','중기 비교 전 '+risk.priorTotal+'개 '+fmt(r.prior.at(-1))+' → 반영 후 '+risk.total+'개 '+fmt(r.adjusted.at(-1)));
      const changed=r.path.flatMap((v,i)=>r.adjusted[i]===v?[]:['+'+(i+1)+'일 '+fmt(v)+' → '+fmt(r.adjusted[i])]);
      el(study,'small',changed.length?'달라진 추정값 · '+changed.join(' · '):'전망 경로 동일');
      const chart=el(study,'div');
