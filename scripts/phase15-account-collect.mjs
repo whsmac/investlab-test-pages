@@ -1,9 +1,10 @@
+import {beginReviewStateStore} from './phase15-review-state-store.mjs';
 import {projectIntakeAudit} from './phase15-intake-audit.mjs';
 import {intakeRoutePlan} from '../src/market/phase15-intake-route-plan.mjs';
 import {dailyFngHandoff} from './prepare-phase15-fng-intake.mjs';
 import {reviewMemorySpot} from './phase15-memory-spot-review.mjs';
 import {reviewFinra} from './phase15-finra-review.mjs';
-import {planReviewReplay,priorReviewFile,reviewReplayState,REVIEW_STATE_FILE} from './phase15-review-replay.mjs';
+import {planReviewReplay,reviewReplayState,REVIEW_STATE_FILE} from './phase15-review-replay.mjs';
 // Scheduled, credential-free public intake. Only aggregate results go to stdout.
 // Personal SQL batches go to a new private directory outside the checkout.
 import {collectCredit,creditHandoffs} from './phase15-credit-median.mjs';
@@ -761,6 +762,8 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  ensure(!!process.env.PHASE15_SEEN,'seen-checkpoint-required');
  const seen=seenEnvelope(JSON.parse(await readFile(process.env.PHASE15_SEEN,'utf8')));
  const now=new Date();
+ const reviewStore=await beginReviewStateStore(process.env.PHASE15_REVIEW_STATE_DIR,{fallbackDir:process.env.PHASE15_REVIEW_PENDING_DIR,now});
+ try{
  const manifest=process.env.PHASE15_SOURCE_GATE===undefined?undefined:
   JSON.parse(await readFile(process.env.PHASE15_SOURCE_GATE,'utf8'));
  sourceGate=scheduledSourceGate(manifest,{now,mode:scheduledIntakeMode(process.env)});
@@ -804,7 +807,7 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  // Daily source review still runs; only identical pending payloads are not restaged.
  const stagedReview={};
  for(const [feed,pending] of [['memory-spot',memorySpot.pending],['finra',finra.pending],['cdx-note',credit.notePending],['fng-source',fngSource.pending]]){
-  const prior=await priorReviewFile(process.env.PHASE15_REVIEW_PENDING_DIR,feed);
+  const prior=await reviewStore.prior(feed);
   const replay=planReviewReplay(feed,pending,prior);
   if(replay.audit)audit.push(replay.audit);
   if(replay.pending)await writeFile(join(dir,feed+'-pending.json'),JSON.stringify(replay.pending),{mode:0o600});
@@ -826,9 +829,11 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const {receipts:yahoo,review}=pendingYahoo(documents,seen);
  if(review.length)audit.push({feed:'yvix',status:'revision-review',dates:review});
  if(yahoo.length)await writeFile(join(dir,'yvix-pending.json'),JSON.stringify(yahoo),{mode:0o600});
+ const reviewCheckpoint=await reviewStore.save(reviewState);
  const completedAt=new Date().toISOString();
  const trackerAudit=projectIntakeAudit(audit,{completedAt});
- console.log(JSON.stringify({end,completedAt,audit,trackerAudit,shared:shared.report(),sourceGate:{runDay:sourceGate.runDay,requests:sourceGate.report(),httpIssues:loadGuarded.issues()},checkpoint:{ownerCount:1,keyCount:seen.length},candidates:documents.length,creditPending:handoff.plans.length,dailyBatches:plan.batches.map(b=>b.index),dir,stored:false}));
+ console.log(JSON.stringify({end,completedAt,audit,trackerAudit,reviewCheckpoint:{initial:reviewStore.status,...reviewCheckpoint},shared:shared.report(),sourceGate:{runDay:sourceGate.runDay,requests:sourceGate.report(),httpIssues:loadGuarded.issues()},checkpoint:{ownerCount:1,keyCount:seen.length},candidates:documents.length,creditPending:handoff.plans.length,dailyBatches:plan.batches.map(b=>b.index),dir,stored:false}));
+ }finally{await reviewStore.release();}
 }
 
 // Discovery only. The 2026-12-18 article is already linked. Do not request it again.
