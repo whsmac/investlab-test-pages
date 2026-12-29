@@ -1,3 +1,5 @@
+import {reportPoints} from './phase15-report-points.mjs';
+import {pairedOverview} from './phase15-pair-view.mjs';
 // B198: presentation only. No mutation of the accepted source, archive or comparison model.
 import {periodView,changeBetween,calendarStart,validDay} from './phase15-model.mjs';
 import {DAILY} from './phase15-account-daily.mjs';
@@ -60,6 +62,10 @@ export function overviewModel(item,period,chunks=[],releases=[]){
    }
   }
  }
+ const sparse=reportPoints(item,period,chunks,releases);
+ if(sparse)return {...result,...sparse};
+ const pair=pairedOverview(item,period,chunks,releases);
+ if(pair)return {...result,...pair,points:[]};
  const scalar=view.points?.filter(valid)||[];
  result.points=scalar.length===view.points?.length&&!view.fxSourceTransition?scalar:[];
  if(item.id==='usdkrw'&&view.fxSourceTransition&&scalar.length===view.points.length&&
@@ -76,6 +82,7 @@ export function overviewModel(item,period,chunks=[],releases=[]){
 export function atObservation(m,date){
  const {view,kind,points}=m;
  if(!date)return {row:view.latest,change:view.change};
+ if(m.paired)return {row:(m.dailyPair||view.points).find(r=>r.date===date)||null,change:null};
  const row=points.find(r=>r.date===date)||(view.latest?.date===date?view.latest:null);
  if(!row||!view.change||!view.baseline||date<=view.baseline)return {row,change:null};
  if(date===view.latest.date)return {row,change:view.change};

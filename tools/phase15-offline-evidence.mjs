@@ -72,7 +72,7 @@ export function auditEvidence({prior,expectedSha,knownAt,state,privateArchive,hi
     releases:releases.filter(r=>r.id===id).length}
   };
   if(indicator){
-   const spans=[],ref=[],structured=[];let coverage;
+   const spans=[],ref=[],structured=[],paired=[],discrete=[];let coverage;
    let observations=0,directions=0;
    for(const p of PERIODS){
     const model=overviewModel(prepareIndicatorDisplay(all.get(id),p.id),p.id,history,releases);
@@ -86,9 +86,13 @@ export function auditEvidence({prior,expectedSha,knownAt,state,privateArchive,hi
      check(Number.isFinite(value)&&info.observation.includes(value>0?'상승':value<0?'하락':'보합'),'direction '+id);
      directions++;
     }
-    if(model.reference)check(filled(model.source)&&model.item.rows.length<2&&
+    if(model.reference)check(filled(model.source)&&(model.item.rows.length<2||model.paired&&id==='fed_target_range')&&
       (!['nasdaq100_futures','btc_etf'].includes(id)||model.view.change===null),'reference scope '+id);
-    if(model.points.length>1){
+    if(model.discrete){
+     check(!model.view.change&&!model.view.baseline&&model.points.length>1&&model.points.every((r,i)=>
+      r.breakBefore&&r.estimated&&r.date<=r.published&&(!i||model.points[i-1].date<r.date)),'discrete '+id);
+     discrete.push({period:p.id,points:model.points.length});
+    }else if(model.points.length>1){
      check(model.points.every((r,i)=>Number.isFinite(r.value)&&(!i||model.points[i-1].date<r.date)),'points '+id);
      if(p.id==='3y'&&['usdkrw','sp500_forward_pe','gpu_price'].includes(id)){
       const pts=model.points;
@@ -101,12 +105,22 @@ export function auditEvidence({prior,expectedSha,knownAt,state,privateArchive,hi
      }
      spans.push(p.id);plots[p.id]++;if(model.reference)ref.push(p.id);
     }
+    if(model.paired){
+     const pts=model.view.points;
+     check(pts.length>=2&&pts.every((r,i)=>!r.forecast&&(!i||r.date>pts[i-1].date)),'pair dates');
+     paired.push(p.id);
+     if(model.kind==='range')check(model.view.step&&model.dailyPair.every(r=>r.value.lower<=r.value.upper),'range');
+     else check(pts.length===({'6m':3,'1y':5,'3y':13})[p.id]&&pts.every(r=>Number.isFinite(r.value.margin)&&Number.isFinite(r.value.growth)),'quarter');
+     if(p.id==='3y')coverage={points:pts.length,underlying:model.dailyPair?.length||pts.length,paired:true};
+    }
     if(['multi','range'].includes(model.kind)&&model.view.points?.length>1)structured.push(p.id);
    }
    const original=item.rows?.at(-1);
    fact.value_source={primaryRow:!!original,primarySource:!!original&&filled(original.source),
-    reference:ref.length>0,reportedFields:item.reportedFields?.filter(r=>Number.isFinite(r.value)).length||0};
+    reference:ref.length>0||paired.length>0||discrete.length>0,reportedFields:item.reportedFields?.filter(r=>Number.isFinite(r.value)).length||0};
    fact.history_reference={scalar:spans,referenceOnly:ref,structured,weeklyAverage:weekly[id]||0};
+   if(discrete.length)fact.history_reference.discreteReports=discrete;
+   if(paired.length)fact.history_reference.pairedReference=paired;
    if(coverage)fact.history_reference.window3y=coverage;
    if(id==='sp500_forward_pe')fact.history_reference.separateReportMonths=peReference?.summary?.verified?peReference.view?.points?.length??0:0;
    if(id==='usdkrw')fact.history_reference.sourceChange=!!overviewModel(item,'3y').view.fxSourceTransition;

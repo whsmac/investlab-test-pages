@@ -13,6 +13,8 @@ import {parseHistorySheet} from '../src/market/phase15-giw-sheet.mjs';
 import {readGiwNextSheet} from '../src/market/phase15-giw-next-zip.mjs';
 import {INDEX,BASE_EDITION,editions,reportUrls,parseEdition,reportKey,reportIdentity,validReport} from '../src/market/phase15-account-fsr.mjs';
 import {gpuUrl,dueMonths,parseGpuMonth,gpuIdentity,gpuKey,validGpu} from '../src/market/phase15-account-gpu.mjs';
+import {parseBounds,rateUrls,parseQuarters,pairIdentity,pairKey,validPair,QUARTERS,RATE_BASE,RATE_DIGEST,NDX_DIGEST} from '../src/market/phase15-account-pairs.mjs';
+import {hbmReport,hbmFreshness} from '../src/market/phase15-hbm-freshness.mjs';
 const sha=s=>createHash('sha256').update(s).digest('hex');
 const ensure=(ok,why='invalid-source')=>{if(!ok)throw Error(why)};
 const decimal=s=>{ensure(/^[-]?\d+(?:\.\d+)?$/.test(s)&&Number.isFinite(+s));return +s};
@@ -120,7 +122,7 @@ function build(feed,row,meta,state,peer){
 }
 function checkpointKeys(seen){
  const keys=new Set(seen.map(d=>typeof d==='string'?d:d.document_key));
- ensure([...keys].every(k=>/^p15gpu_\d{6}_(?:closed|partial)_[a-f0-9]{24}$/.test(k)||/^(?:p15fsr|p15obs_[a-z]+|p15week_(?:WTREGEN|WRESBAL))_\d{8}_[a-f0-9]{24}$/.test(k)),'invalid-checkpoint');
+ ensure([...keys].every(k=>/^p15pair_(?:bounds_\d{8}|(?:ndx|spx)_\d{4}Q[1-4])_[a-f0-9]{24}$/.test(k)||/^p15gpu_\d{6}_(?:closed|partial)_[a-f0-9]{24}$/.test(k)||/^(?:p15fsr|p15obs_[a-z]+|p15week_(?:WTREGEN|WRESBAL))_\d{8}_[a-f0-9]{24}$/.test(k)),'invalid-checkpoint');
  return keys;
 }
 export async function collect({now=new Date(),load=download,feeds=Object.keys(DAILY),reuse=[],seen=[]}={}){
@@ -260,6 +262,56 @@ export async function collectGpu({now=new Date(),load=downloadPublic,seen=[],reu
  }
  return {documents,audit};
 }
+// One provider error never discards a valid release belonging to another series.
+export async function collectPairs({now=new Date(),load=downloadPublic,seen=[],reuse=[]}={}){
+ const end=closeDay(now),known=checkpointKeys(seen),audit=[],documents=[];
+ async function get(url,max){
+  const r=await load(url,max);
+  ensure(r.url===url&&r.body.byteLength>0&&r.body.byteLength<=max&&new Date(r.retrievedAt).toISOString()===r.retrievedAt);
+  return {text:new TextDecoder('utf-8',{fatal:true}).decode(r.body),meta:{url,receipt:sha(r.body),retrievedAt:r.retrievedAt}};
+ }
+ for(const feed of ['bounds',...Object.keys(QUARTERS)]){
+  if(reuse.includes(feed)){audit.push({feed,status:'phase1-reuse'});continue;}
+  try{
+   const base={format:'P15_PAIR_1',scope:'private-descriptive-only',feed,published:null};
+   const pending=[],stats={feed,status:'checked',candidates:0};
+   const stage=p=>{
+    const digest=sha(pairIdentity(p)),document_key=pairKey(p,digest);
+    ensure(validPair(document_key,p,digest));
+    if(feed==='ndx'&&digest===NDX_DIGEST){stats.status='account-base-reuse';return;}
+    if(!known.has(document_key))pending.push({document_key,payload:p});
+   };
+   if(feed==='bounds'){
+    const [l,u]=await Promise.all(rateUrls(end).map(url=>get(url,160000)));
+    const {rows,pending:lag}=parseBounds(l.text,u.text,end),baseline=rows.filter(r=>r[0]<=RATE_BASE);
+    ensure(sha(JSON.stringify(baseline))===RATE_DIGEST,'revised-baseline');
+    const common={...base,...l.meta,end,upperUrl:u.meta.url,upperReceipt:u.meta.receipt,upperAt:u.meta.retrievedAt};
+    stage({...common,rows:baseline});
+    for(const row of rows.slice(baseline.length))stage({...common,rows:[row]});
+    stats.latest=rows.at(-1)[0];stats.days=rows.length;
+    if(lag)stats.status='stale-retry';
+   }else{
+    const r=await get(QUARTERS[feed].url,14000000);
+    const series=parseQuarters(feed,r.text);
+    ensure(series.membership<=end);
+    stage({...base,...r.meta,...series});
+    stats.membership=series.membership;stats.latest=series.rows.at(-1)[0];stats.quarters=series.rows.length;
+    stats.sampleDifference=series.coverage[0]!==series.coverage[2];
+   }
+   documents.push(...pending);stats.candidates=pending.length;audit.push(stats);
+  }catch(e){audit.push({feed,status:'retry',reason:e.message==='revised-baseline'?e.message:'pair-source-or-definition'});}
+ }
+ return {audit,documents};
+}
+export async function reviewHbm({now=new Date(),load=downloadPublic,reuse=[]}={}){
+ const day=now.toISOString().slice(0,10);
+ if(reuse.includes('hbm'))return {feed:'hbm',status:'phase1-reuse'};
+ try{
+  const url=hbmReport(day),r=await load(url,500000);
+  ensure(r.url===url&&r.body.byteLength<=500000&&r.retrievedAt.slice(0,10)>=day);
+  return {...hbmFreshness(day,new TextDecoder('utf-8',{fatal:true}).decode(r.body)),retrievedAt:r.retrievedAt};
+ }catch{return {feed:'hbm',day,status:'retry',reason:'daily-report-unavailable-or-changed'};}
+}
 const guardedOwner=`select o.user_id from public.investlab_phase2_pilot_owner o
  where (select count(*) from public.investlab_phase2_pilot_owner)=1
  and (select count(*) from public.investlab_phase2_documents d where d.user_id=o.user_id
@@ -267,7 +319,8 @@ const guardedOwner=`select o.user_id from public.investlab_phase2_pilot_owner o
 export function privateSql(docs){
  ensure(docs.length>0&&docs.length<=50&&new Set(docs.map(d=>d.document_key)).size===docs.length);
  for(const {document_key:key,payload:p} of docs){
-  if(p.format==='P15_GPU_1')ensure(validGpu(key,p,sha(gpuIdentity(p))));
+  if(p.format==='P15_PAIR_1')ensure(validPair(key,p,sha(pairIdentity(p))));
+  else if(p.format==='P15_GPU_1')ensure(validGpu(key,p,sha(gpuIdentity(p))));
   else if(p.format==='P15_FSR_1')ensure(validReport(key,p,sha(reportIdentity(p))));
   else if(p.format==='P15_WEEK_1')ensure(validWeekRecord(key,p,sha(weeklyIdentity(p.symbol,p.rows))));
   else ensure(validRecord(key,p)&&key.endsWith('_'+sha(identityOf(p)).slice(0,24)));
@@ -295,13 +348,14 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
    from public.investlab_phase2_documents d join owner_row o on d.user_id=o.user_id
    where d.module='research_reference' and d.revision=1 and
    ((d.document_key like 'p15obs%' and d.payload->>'format'='P15_DAILY_2')
+    or (d.document_key like 'p15pair%' and d.payload->>'format'='P15_PAIR_1')
     or (d.document_key like 'p15gpu%' and d.payload->>'format'='P15_GPU_1')
     or (d.document_key like 'p15fsr%' and d.payload->>'format'='P15_FSR_1')
     or (d.document_key like 'p15week%' and d.payload->>'format'='P15_WEEK_1')) order by d.document_key;`);
   process.exit(0);
  }
  const reuse=(process.env.PHASE15_REUSED||'').split(',').filter(Boolean);
- ensure(reuse.every(k=>k==='fsr'||k==='gpu'||Object.hasOwn(DAILY,k)||Object.hasOwn(WEEKLY,k)),'unknown-reuse');
+ ensure(reuse.every(k=>['fsr','gpu','bounds','ndx','spx','hbm'].includes(k)||Object.hasOwn(DAILY,k)||Object.hasOwn(WEEKLY,k)),'unknown-reuse');
  const seen=process.env.PHASE15_SEEN?JSON.parse(await readFile(process.env.PHASE15_SEEN,'utf8')):[];
  const now=new Date();
  const {end,audit,documents}=await collect({now,reuse,seen});
@@ -311,6 +365,9 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  documents.push(...fsr.documents);audit.push(...fsr.audit);
  const gpu=await collectGpu({now,reuse,seen});
  documents.push(...gpu.documents);audit.push(...gpu.audit);
+ const pairs=await collectPairs({now,reuse,seen});
+ documents.push(...pairs.documents);audit.push(...pairs.audit);
+ audit.push(await reviewHbm({now,reuse}));
  const dir=await mkdtemp(join(tmpdir(),'il-daily-'));
  for(let i=0;i<documents.length;i+=25){
   const pair=privateSql(documents.slice(i,i+25));

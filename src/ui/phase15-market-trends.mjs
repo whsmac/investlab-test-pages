@@ -1,3 +1,5 @@
+import {localReportPoints} from '../market/phase15-report-points.mjs';
+import {localMemberPacket} from '../market/phase15-pair-view.mjs';
 import {mountOverview} from './phase15-overview.mjs';
 import {h41BasisReference} from '../market/phase15-h41-basis-reference.mjs';
 import {renderApCloseReport} from './phase15-ap-close-local-report-ui.mjs';
@@ -288,6 +290,9 @@ function renderIndicators(items){
  if(edition)history.push({key:'fsr-pe',proof:'exact-receipt',edition});
  const gpu=localGpuPoetMonthlyReader.view();
  if(gpu.status==='ready')history.push({key:'gpu-month',proof:'exact-receipt',months:gpu.rows});
+ const members=localMemberPacket(localNdxMemberReader);
+ if(members)history.push(members);
+ history.push(localReportPoints({localCtaPriorReader,localCtaAdditionalReader,localSoxPublicPeReader}));
  mountOverview(root,items,period,history,releases);
 }
 function sectorTile(ticker,name,rows,weight){

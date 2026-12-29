@@ -1,6 +1,6 @@
 import {overviewModel,atObservation} from '../market/phase15-overview-model.mjs';
 import {GROUPS} from '../market/phase15-registry.mjs';
-import {structuredValue} from './phase15-structured-ui.mjs';
+import {structuredValue,structuredChart} from './phase15-structured-ui.mjs';
 
 const names={nasdaq:['나스닥 종합','COMP'],hy_spread:['하이일드 스프레드','US HY'],sox:['필라델피아 반도체','SOX'],dow:['다우존스 산업평균','DJIA'],cnn_fear_greed:['공포·탐욕 지수','CNN'],nasdaq100_futures:['나스닥100 선물','NQ=F'],sp500:['S&P 500','SPX'],nasdaq100:['나스닥100','NDX'],us10y:['미국 국채 10년물','US10Y'],vix:['변동성 지수','VIX']};
 const priority=[...Object.keys(names),'usdkrw','wti','gold'];
@@ -38,11 +38,11 @@ function describe(c,row,change){
  const amount=r=>number(r.value,m)+(m.unit==='%'?'%':' '+m.unit);
  const start=pts[0],end=pts.at(-1);
  const stamp=d=>m.monthlySummary?date(d,true).slice(0,7):date(d,true);
- const text=!row?'선택일에 관측값이 없습니다.':change&&start?
+ const text=!row?'선택일에 관측값이 없습니다.':m.discrete?m.view.status:change&&start?
    amount(start)+' → '+amount(row)+' ('+sign(change,m)+')'+(m.kind==='rate'||m.kind==='spread_bp'?' · 금리·스프레드 차이':''):
    pts.length===1?'선택 구간의 첫 관측값입니다.':m.view.status;
  brief.replaceChildren(make('strong','기간 해석'),make('p',text));
- if(pts.length>1&&!m.view.fxSourceTransition){
+ if(pts.length>1&&!m.view.fxSourceTransition&&!m.discrete){
   const lo=pts.reduce((a,b)=>a.value<=b.value?a:b),hi=pts.reduce((a,b)=>a.value>=b.value?a:b);
   brief.append(make('strong','기간 브리핑'),make('p','최저 '+amount(lo)+' ('+stamp(lo.date)+') · 최고 '+amount(hi)+' ('+stamp(hi.date)+')'));
  }
@@ -50,10 +50,14 @@ function describe(c,row,change){
  for(const [k,v] of [
   ['조회 구간',start?stamp(start.date)+' – '+stamp(end.date):'관측 없음'],
   ['자료 구분',m.reference?'개인 참고 이력 · '+m.tag:m.tag||m.item.status],
-  ['갱신 상태',stamp(m.view.latest.date)+(m.monthlySummary?' 종료월까지':'까지 관측')],
+  ['갱신 상태',m.discrete?'최근 보도 '+date(m.view.latest.published,true):stamp(m.view.latest.date)+(m.monthlySummary?' 종료월까지':'까지 관측')],
   ['출처',m.view.fxSourceTransition&&row?row.source+' · 구간별 분리 ('+m.source+')':m.source||end?.source||m.item.binding?.source||'아래 원문 참조']
  ])dl.append(make('dt',k),make('dd',v));
  brief.append(dl);
+ if(m.discrete&&row){
+  const link=make('a','보도 원문 · '+date(row.published,true));
+  link.href=row.sourceUrl;link.target='_blank';link.rel='noopener noreferrer';brief.append(link);
+ }
 }
 function update(c){
  const {model:m,q,probe,svg}=c;
@@ -67,7 +71,7 @@ function update(c){
   if(m.unit==='%')val.append('%');
   else if(!['지수 포인트','pt','포인트'].includes(m.unit))val.append(make('small',' '+m.unit));
  }else val.textContent=row&&['multi','range'].includes(m.kind)?structuredValue(m.item,row):selected?'해당일 관측 없음':c.fallback;
- const note=change?'':!row||selected?'':m.item.id==='nasdaq100_futures'?'수익률 보류':m.kind==='flow'?'순수급':m.points.length>1?'비교 보류':'';
+ const note=change?'':!row||selected?'':m.discrete?'참고 '+m.points.length+'점':m.item.id==='nasdaq100_futures'?'수익률 보류':m.kind==='flow'?'순수급':m.points.length>1?'비교 보류':'';
  chg.textContent=sign(change,m)||note;chg.classList.toggle('il-note',!change);
  const direction=change?.value;
  c.panel.style.setProperty('--trend',direction>0?'var(--il-up)':direction<0?'var(--il-down)':'var(--il-quiet)');
@@ -169,7 +173,8 @@ function build(card,m){
   const empty=q('.il-empty');empty.hidden=false;
   empty.textContent=m.view.latest?date(m.view.latest.date,true)+' · '+m.view.status:'비교 가능한 관측값 부족';
   if(['range','multi'].includes(m.kind)&&m.view.points?.length>1){
-   const old=one('.phase15-detail .phase15-chart',card);
+   const old=m.paired?structuredChart(m.item,m.view):one('.phase15-detail .phase15-chart',card);
+   if(m.paired)info.append(make('p',m.note),make('p',m.source));
    if(old){empty.textContent='';empty.append(old)}
   }
  }
@@ -226,10 +231,10 @@ export function mountOverview(root,items,p,chunks,rows){
  observer?.disconnect();resizeSet.clear();
  if(period!==p)selected=null;period=p;
  chartRows=original.map(card=>build(card,overviewModel(items.get(card.dataset.indicatorId),p,chunks,rows)));
- const rank=c=>(c.model.points.length>=2?0:c.model.view.latest?100:200)+(priority.includes(c.model.item.id)?priority.indexOf(c.model.item.id):50);
+ const rank=c=>(c.model.paired||c.model.points.length>=2?0:c.model.view.latest?100:200)+(priority.includes(c.model.item.id)?priority.indexOf(c.model.item.id):50);
  chartRows.sort((a,b)=>rank(a)-rank(b));
  root.replaceChildren(...chartRows.map(c=>c.panel));
- axis=[...new Set(chartRows.flatMap(c=>c.model.points.map(r=>r.date)))].sort();
+ axis=[...new Set(chartRows.flatMap(c=>(c.model.paired?c.model.view.points:c.model.points).map(r=>r.date)))].sort();
  if(!axis.includes(selected))selected=null;
  const [back,,next,clear]=one('.il-reading').children;
  back.onclick=()=>changeDate(axis[axis.indexOf(selected)-1]);next.onclick=()=>changeDate(axis[axis.indexOf(selected)+1]);clear.onclick=()=>changeDate(null);
