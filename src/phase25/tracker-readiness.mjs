@@ -161,10 +161,11 @@ export function earningsPairs(references){
 
 // A Wednesday balance and a weekly average have different definitions.
 // Pair only exact week ends and compare across consecutive weeks.
-export function weeklyContext(item,release){
+export function weeklyContext(item,release,onPair){
  if(!['bank_reserves','tga'].includes(release.id)||item?.unit!=='USD 백만'||item.estimated!==false||
     release.unit!==item.unit||!release.weekly?.length||item.archiveCoverage?.complete===false)return null;
  const balances=new Map(item.rows.filter(r=>r.source==='Federal Reserve Board'&&Number.isFinite(r.value)).map(r=>[r.date,r]));
+ if(balances.size!==item.rows.length)return null;
  const pairs=release.weekly.filter(r=>validDay(r.asOf)&&r.asOf<=release.asOf&&
   new Date(r.asOf).getUTCDay()===3&&Number.isFinite(r.value)&&balances.has(r.asOf));
  if(pairs.length<2||pairs.at(-1).asOf!==release.asOf)return null;
@@ -174,6 +175,7 @@ export function weeklyContext(item,release){
   if(a.asOf>=b.asOf)return null;
   if(Date.parse(b.asOf)-Date.parse(a.asOf)!==7*86400000||balances.get(b.asOf).breakBefore)continue;
   const product=(b.value-a.value)*(balances.get(b.asOf).value-balances.get(a.asOf).value);
+  onPair?.(a.asOf,b.asOf,Math.sign(product));
   if(product>0)aligned++;else if(product<0)opposed++;else flat++;
  }
  return aligned+opposed+flat?{first:pairs[0].asOf,last:release.asOf,count:pairs.length,aligned,opposed,flat}:null;
@@ -181,7 +183,7 @@ export function weeklyContext(item,release){
 
 // The account reader already verifies receipts and reconciles conflicting feeds.
 // Keep its derived series separate from the model and from the older report.
-export function referenceEditions(archive,releases,member,tenYear,indices){
+export function referenceEditions(archive,releases,member,tenYear,indices,basis){
  const updates=[...releases];
  if(member?.proof==='exact-receipt'&&member.key==='ndx-members'&&member.packet?.feed==='ndx'&&
     !updates.some(r=>r.id==='nasdaq100_growth_margin'&&r.pair)){
@@ -214,7 +216,11 @@ export function referenceEditions(archive,releases,member,tenYear,indices){
   if(r.weekly){
    g.note='주간 일평균 · 수요일 잔액과 구분';
    if(!['revision','single'].includes(r.state)&&updates.filter(v=>v.id===r.id&&v.weekly).length===1)
-    g.weeklyComparison=weeklyContext(archive?.items.get(r.id),r);
+    {
+     const pairs=new Map();
+     g.weeklyComparison=weeklyContext(archive?.items.get(r.id),r,(start,end,sign)=>pairs.set(end,{start,sign}));
+     if(g.weeklyComparison)basis?.set(r.id,pairs);
+    }
   }
   if(r.feed==='btc'&&pending.has(r.asOf)){
    g.held.add(r.asOf);g.note='말일 0 미확정';continue;
@@ -251,7 +257,7 @@ export function readiness(market,archive,comparison,references,onPath){
    onPath?.({symbol,model:f.model,base:rows.at(-1).close,date:rows.at(-1).date,
     ids:used.map(v=>v.id),path:f.estimates.map(v=>v.close),
     credit:used.filter(s=>['cdx_ig','cdx_hy'].includes(s.id)),
-    sensitivity:f.coverage.sensitivity?.filter(r=>['hbm_price','sourceGaps','cdx_ig','cdx_hy'].includes(r.key))});
+    sensitivity:f.coverage.sensitivity?.filter(r=>['hbm_price','sourceGaps','cdx_ig','cdx_hy','bank_reserves','tga'].includes(r.key))});
   const compared=comparison?.find(c=>c.symbol===symbol)?.added??[];
   const entries=trackerDefinitions.map(({id,label,group})=>{
    const model=used.find(v=>v.id===id),personal=compared.find(v=>v.id===id);

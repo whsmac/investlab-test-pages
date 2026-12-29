@@ -104,8 +104,10 @@ function poolPanel(box,pool,used){
  if(pool.credit)creditPanel(view,pool.credit);
  if(pool.flows)flowPanel(view,pool.flows);
  if(pool.futures)futuresPanel(view,pool.futures);
+ if(pool.relative)relativePanel(view,pool.relative);
  if(pool.combined)combinedPanel(view,pool.combined);
  if(pool.balance)balancePanel(view,pool.balance);
+ if(pool.basis)basisPanel(view,pool.basis);
  if(pool.purchasing)purchasingPanel(view,pool.purchasing);
  if(pool.contributions){
   const {entries,totals}=pool.contributions;
@@ -373,4 +375,29 @@ function purchasingPanel(view,p){
  el(panel,'small',p.first+' ~ '+p.last+' · 주 종료 월 기준 '+p.n+'주. M2 전월 대비 배율을 전체 PCE 물가지수 전월 대비 배율로 나눠 구매력 방향을 추정했습니다. 명목 M2와 방향이 다른 달은 '+p.changed+'개월입니다.');
  el(panel,'small','평균 지수 추정 · 기존 / 전체 PCE 양방향 가정 / 같은 가정에 구매력 반영. 물가 중복 영향을 줄이기 위해 뒤 두 경우에는 전체 PCE 방향을 별도로 더하지 않습니다. 수정치를 포함한 사후 비교입니다.');
  signalResults(panel,p);
+}
+
+function basisPanel(view,b){
+ const panel=fold(view,'제안 v208 · 지급준비금·TGA 집계 기준 비교 · '+b.n+'주');
+ el(panel,'a','연준 H.4.1 · 주간 일평균과 수요일 잔액 보고').href='https://www.federalreserve.gov/releases/h41/';
+ el(panel,'small',b.first+' ~ '+b.last+' · 지표마다 두 기준의 전주 대비 증감 방향을 비교합니다. 어느 한 기준이라도 보합이면 별도로 집계합니다.');
+ const names={both:'두 지표 모두 일치',reserves:'지급준비금만 일치',tga:'TGA만 일치',neither:'두 지표 모두 불일치',flat:'보합 포함'};
+ for(const [k,n] of Object.entries(b.counts))el(panel,'p',names[k]+' · '+n+'주');
+ if(b.changes.length)el(panel,'small','각 지표의 방향이 반대인 주에만 해당 공개 보정을 따로 제외한 전체 표본 평균 변화 추정입니다. 현재 공개 입력을 고정한 가정입니다. 과거 예측 성과로 해석할 수 없습니다. +1 / +5 / +10거래일 (포인트)');
+ for(const r of b.changes){
+  el(panel,'p',(r.id==='tga'?'TGA':'지급준비금')+' 보정 제외 · '+r.n+'주');
+  for(const [k,label] of [['ndx','나스닥100'],['spx','S&P 500']])
+   el(panel,'small',label+' · '+r.horizons.map(h=>h[k].toFixed(4)).join(' / '));
+ }
+ signalResults(panel,{horizons:[],outcomes:b.outcomes},names,'제안 v209 · 집계 방향별 실제 지수 수익률');
+}
+
+function relativePanel(view,f){
+ const panel=fold(view,'제안 v212 · 현물보다 크게 움직인 선물 · '+f.n+'주');
+ const names={up:'선물 상승률이 더 큼',down:'선물 하락률이 더 큼',weaker:'같은 방향이나 선물 변동폭이 작거나 같음',split:'반대 방향 또는 보합'};
+ el(panel,'a','Yahoo Finance NQ=F 보고 · Chief-rich 보관판').href=NQ_YAHOO_SOURCE.page;
+ el(panel,'small',f.first+' ~ '+f.last+' · Yahoo Finance 나스닥100 보고 종가와 선물의 수요일 간 등락률을 비교합니다. 월물 교체와 종가 시각 차이의 영향은 분리할 수 없습니다.');
+ for(const [k,n] of Object.entries(f.counts))el(panel,'p',names[k]+' · '+n+'주');
+ el(panel,'small','평균 지수 추정 · 기존 / 같은 방향이고 선물 등락률의 절댓값이 더 클 때만 반영 / 선물 전체 양방향 가정. 현물은 별도로 가중하지 않습니다.');
+ signalResults(panel,f,names,'제안 v213 · 선물 변동폭 비교 이후 실제 지수 수익률');
 }

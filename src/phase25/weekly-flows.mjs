@@ -91,3 +91,22 @@ export function combinedStudy(weekly,paths,rows,credit,months){
  const liquidity=liquidityControls(weekly,paths,sample,adjusted,months);
  return {n:sample.length,first:sample[0].start,last:sample.at(-1).end,effects,totals,liquidity};
 }
+
+// Reuse only the endpoints admitted by availableVotes. No extra cash vote.
+export function relativeStudy(weekly,paths,rows,indices,nq){
+ const id='nasdaq100_futures',market=closingIntervals(indices);
+ if(!market||!nq||paths.some(p=>p.ids.includes(id)||p.date!==market.asOf))return null;
+ const selected=rows.filter(r=>r.extra.includes(id));
+ if(!selected.length)return null;
+ return study(weekly,paths,selected,indices,id,{up:0,down:0,weaker:0,split:0},({start,end,profile})=>{
+  const a=market.prices.get(start),b=market.prices.get(end);
+  const x=nq.get(start)?.value,y=nq.get(end)?.value;
+  if(!a||!b||a.block!==b.block||start>=end||![x,y].every(v=>Number.isFinite(v)&&v>0))return null;
+  const sign=Math.sign(y-x);
+  if(sign!==profile[id])return null;
+  const same=sign!==0&&sign===Math.sign(b.ndx-a.ndx);
+  const stronger=same&&Math.abs(y/x-1)>Math.abs(b.ndx/a.ndx-1)+1e-12;
+  const key=stronger?(sign>0?'up':'down'):same?'weaker':'split';
+  return {key,keep:[true,stronger,false]};
+ });
+}

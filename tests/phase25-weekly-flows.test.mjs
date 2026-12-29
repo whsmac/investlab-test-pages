@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {flowStudy,futuresStudy,combinedStudy} from '../src/phase25/weekly-flows.mjs';
+import {flowStudy,futuresStudy,relativeStudy,combinedStudy} from '../src/phase25/weekly-flows.mjs';
 import {trackerDefinitions} from '../src/phase25/tracker-model.mjs';
 
 const days=[2,3,4,7,8,9,10,11,14,15,16,17,18,21,22,23,24,28].map(d=>'2026-12-'+String(d).padStart(2,'0'));
@@ -61,4 +61,14 @@ test('direct means match full distributions with differing group sizes, flat vot
   assert.ok(Math.abs(h.means[k]-fast.horizons[i].means[k])<1e-9);
  assert.equal(weeklyMeans(weekly,pair,groups),null);
  assert.equal(weeklyMeans(sample,pair,[{extra:['btc'],profiles:[rows[1].profile]}]),null);
+});
+
+test('relative futures move requires aligned direction and strict excess magnitude',()=>{
+ const nq=new Map([[days[0],{value:200}],[days[5],{value:210}],[days[10],{value:195}]]);
+ const run=()=>relativeStudy(weekly,paths,rows,indices,nq);
+ assert.deepEqual(run().counts,{up:0,down:0,weaker:1,split:1});
+ nq.get(days[5]).value=211;
+ assert.equal(run().counts.up,1);
+ nq.delete(days[0]);
+ assert.equal(run(),null);
 });

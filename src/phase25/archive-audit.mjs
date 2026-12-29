@@ -121,7 +121,8 @@ export async function archiveAudit(client,current,market,showSources,ticket,offe
   same:g.counts?.same,different:g.counts?.different,held:g.sourceHeld
  }));
  const comparison=market&&chunks?sessionComparison(market,chunks):null;
- const references=referenceEditions(archive,rows,native.value?.member,market?.items?.get('us10y'),market?.indices);
+ const basis=new Map();
+ const references=referenceEditions(archive,rows,native.value?.member,market?.items?.get('us10y'),market?.indices,basis);
  const paths=[];
  const coverage=market?readiness(market,archive,comparison,references,p=>paths.push(p)):[];
  const risk=market&&chunks?sessionRisk(market,chunks,new Date(),native.value.cta,native.value.reports):null;
@@ -136,7 +137,7 @@ export async function archiveAudit(client,current,market,showSources,ticket,offe
  const weeks=[];
  const weekly=weeklyContext(archive?.items,market?.indices,w=>weeks.push(w));
  let pool;
- const reports={...native.value?.reports,purchasing,indices:market?.indices,creditWeeks:creditWeeks(archive?.items,weeks),
+ const reports={...native.value?.reports,basis,purchasing,indices:market?.indices,creditWeeks:creditWeeks(archive?.items,weeks),
   moneyWindows:heldReview.some(r=>r.id==="m2")?moneyWindows(archive?.items.get("m2")):[]};
  const extensions=weeklyExtensions(weekly,paths,weeks,chunks,heldReview,reports,references,new Date(),v=>{pool=v;},native.value?.cta);
  if(pool?.credit)pool.credit.outcomes=creditOutcomes(reports.creditWeeks,market?.indices);

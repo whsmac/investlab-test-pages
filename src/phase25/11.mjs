@@ -1,3 +1,4 @@
+import {earningsReturns} from './earnings-returns.mjs';
 import {intakePanel} from './intake-status.mjs';
 import {hbmDisclosure,hbmStackReference,ndxReportScope,ndxExclusion,ndxConstituents} from './source-gaps.mjs';
 import {weeklyCreditReference,settlementReference} from './credit.mjs';
@@ -509,6 +510,7 @@ function archivePanel(root,market){
     const paired=earningsPairs(references);
     if(paired.length){
      const view=fold(other,'제안 v46 · 두 지수 전년 동기 실적 대조 '+paired.length+'분기');
+     earningsPanel(view,earningsReturns(paired,market.indices));
      el(view,'small','현재 구성사 기준 보고 실적입니다. 지수별 표본이 다르며 전망치나 당시 구성사 실적과 구분합니다.');
      for(const r of references.filter(r=>r.history?.quarters))el(view,'small',r.source+' · '+r.kind);
      for(const {quarter,ndx,spx} of paired){
@@ -685,4 +687,21 @@ function timelinePanel(parent,{first,asOf,total,entries,inflation,daily,weekly,p
   }
   if(r.match)el(detail,'p',(r.official?'발표 대응일':'관측일')+' · '+r.match.previous+' → '+r.match.date+' · 나스닥100 '+fmt(r.match.ndx)+'% · S&P 500 '+fmt(r.match.spx)+'%');
  }
+}
+
+function earningsPanel(view,study){
+ if(!study)return;
+ const panel=fold(view,'제안 v210 · 보고 실적과 같은 분기 지수 수익률 · '+study.rows.length+'분기');
+ el(panel,'small','Yahoo Finance 종가 보고 · '+study.asOf+' 기준. 직전 분기 말부터 해당 분기 말까지 두 지수의 연속 공통 종가로 계산했습니다. 실적 발표 전 기간을 포함한 사후 비교입니다.');
+ const names={ndx:'나스닥100',spx:'S&P 500'};
+ for(const [key,slug] of [['ndx','nasdaq-100'],['spx','sp-500']])
+  el(panel,'a','Filings Report · '+names[key]+' 보고 실적').href='https://www.filings.report/indices/'+slug;
+ for(const row of study.rows){
+  el(panel,'p',row.quarter+' · '+row.start+' ~ '+row.end);
+  for(const [key,name] of Object.entries(names))el(panel,'small',name+' · '+row[key].label+' · '+row[key].value.toFixed(2)+'%');
+ }
+ const groups=fold(panel,'제안 v211 · 실적 변화 방향별 분기 평균 수익률');
+ for(const [key,name] of Object.entries(names))if(study.groups.filter(g=>g.key===key).length===1)el(groups,"small",name+"은 모든 분기가 같은 유형이어서 유형 간 수익률 비교가 불가능합니다.");
+ el(groups,'small','지수별 매출 성장률과 순이익률의 전년 동기 대비 방향으로 구분합니다. 표본이 작고 현재 구성사 기준이므로 전망에 반영하지 않습니다.');
+ for(const g of study.groups)el(groups,'p',names[g.key]+' · '+g.label+' · '+g.n+'분기 · '+g.mean.toFixed(2)+'%');
 }

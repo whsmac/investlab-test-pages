@@ -1,5 +1,6 @@
+import {basisStudy} from './weekly-basis.mjs';
 import {balanceStudy,purchasingStudy} from './weekly-liquidity.mjs';
-import {flowStudy,futuresStudy,combinedStudy} from './weekly-flows.mjs';
+import {flowStudy,futuresStudy,relativeStudy,combinedStudy} from './weekly-flows.mjs';
 import {creditComparison} from './weekly-credit.mjs';
 import {weeklyMacro} from './weekly-macro.mjs';
 import {ctaStudies,ctaEditions,pooledCTA} from './cta-history.mjs';
@@ -146,7 +147,9 @@ export function weeklyExtensions(weekly,paths,weeks,chunks,held,reports,referenc
     extra:[...extra,cta.id],profiles:profiles.map(p=>({...p,[cta.id]:cta.sign}))
    })));
    const studies=ctaStudies(weekly,paths,timed,ctaEditions(reports?.ctaHistory,now));
-   onPool({...pool,balance:balanceStudy(weekly,paths,timed,reports?.indices),
+   onPool({...pool,relative:relativeStudy(weekly,paths,timed,reports?.indices,maps[1]),
+    balance:balanceStudy(weekly,paths,timed,reports?.indices),
+    basis:basisStudy(weekly,paths,timed,references,reports?.basis,reports?.indices),
     purchasing:purchasingStudy(weekly,paths,timed,reports?.purchasing),
     flows:flowStudy(weekly,paths,timed,reports?.indices),
     futures:futuresStudy(weekly,paths,timed,reports?.indices),
