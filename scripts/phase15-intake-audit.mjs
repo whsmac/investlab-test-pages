@@ -3,6 +3,24 @@
 import {intakeRoutePlan,intakeAuditFeeds,SECTION_AUDIT_FEEDS} from '../src/market/phase15-intake-route-plan.mjs';
 import {validAuditDate} from '../src/market/phase15-intake-audit-dates.mjs';
 import {safeTrackerAuditUrl} from './phase15-tracker-routes.mjs';
+// A single diagnostic file is also embedded in the daily draft. Keep the
+// projected detail bounded across all rows, retaining at least one check for
+// every nonempty row and directing the reader to the unabridged runner audit.
+const ROW_LIMIT=150,TOTAL_LIMIT=240;
+function boundedRows(rows){
+ const sizes=rows.map(r=>Math.min(r.checks.length,ROW_LIMIT)),granted=sizes.map(()=>0);
+ let remaining=TOTAL_LIMIT;
+ for(let level=0;level<ROW_LIMIT&&remaining;level++){
+  for(let i=0;i<rows.length&&remaining;i++)if(sizes[i]>level){granted[i]++;remaining--;}
+ }
+ return rows.map((r,i)=>{
+  const limit=granted[i],checks=r.checks;
+  if(checks.length<=limit)return {...r,omittedChecks:0};
+  // Retain explicit HTTP failures/reasons before routine checks when abridging.
+  const indices=checks.map((_,i)=>i).sort((a,b)=>Number(!!(checks[b].httpStatus||checks[b].reason))-Number(!!(checks[a].httpStatus||checks[a].reason))).slice(0,limit).sort((a,b)=>a-b);
+  return {...r,checks:indices.map(i=>checks[i]),omittedChecks:checks.length-limit};
+ });
+}
 const kinds=Object.freeze({cdx_ig:'보고',cdx_hy:'보고/환산 추정','cdx-note':'보고/환산 추정',fsr:'추정',annual:'추정',spx:'보고',ndx:'보고',gpu:'보고/추정',contracts:'보고/추정',hbm:'보고/추정',lta:'보고','inventory-research':'추정','inventory-quantity':'보고/추정'});
 const time=(s,at)=>typeof s==='string'&&Number.isFinite(Date.parse(s))&&new Date(s).toISOString()===s&&Date.parse(s)<=Date.parse(at)?s:null;
 const feedToken=s=>typeof s==='string'&&(/^[a-z][a-z0-9_-]{0,79}$/.test(s)||['WRESBAL','WTREGEN'].includes(s))?s:null;
@@ -49,7 +67,8 @@ export function projectIntakeAudit(audit,{completedAt}={}){
  const sections=Object.entries(SECTION_AUDIT_FEEDS).map(([id,feeds])=>{
   const rows=audit.filter(a=>a&&feeds.includes(a.feed));
   const checks=rows.flatMap(a=>[entry(a,completedAt,a.feed==='contracts'),...(Array.isArray(a.editions)?a.editions.map(e=>entry({...e,feed:a.feed},completedAt,a.feed==='contracts')):[])]).filter(Boolean);
-  return {id,stored:false,formalOutcome:null,checks:checks.slice(0,150),omittedChecks:Math.max(0,checks.length-150)};
+  return {id,stored:false,formalOutcome:null,checks};
  });
- return {format:'P15_TRACKER_INTAKE_AUDIT_1',completedAt,stored:false,formalOutcome:null,items,sections};
+ const bounded=boundedRows([...items,...sections]);
+ return {format:'P15_TRACKER_INTAKE_AUDIT_1',completedAt,stored:false,formalOutcome:null,items:bounded.slice(0,items.length),sections:bounded.slice(items.length)};
 }
