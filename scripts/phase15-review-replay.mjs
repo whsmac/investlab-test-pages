@@ -1,5 +1,6 @@
 // Only a prior private staged file may suppress a byte-equivalent candidate.
 // It is never an account receipt. A missing, invalid or changed handoff restages.
+import {fngConflictFields,fngReports,fngDistinctReports,FNG_MAX_PRIOR_REPORTS} from '../src/market/phase15-fng-conflicts.mjs';
 import {createHash} from 'node:crypto';
 import {readFile,stat} from 'node:fs/promises';
 import {join} from 'node:path';
@@ -48,15 +49,35 @@ export function planReviewReplay(feed,pending,prior=null){
   const next=delta.length?sign(feed,{...pending,groups:delta}):null;
   return {pending:next,carry:delta.length?carried:prior,audit:{feed,status:next?'pending-stage':behind.length?'source-behind-staged':'pending-already-staged',reviewIdentity:next?.reviewIdentity??prior.reviewIdentity??identity(feed,prior),stored:false,...(behind.length?{olderBoards:behind}:{})}};
  }
+ // A later download may serve a stale FINRA table. Keep later staged months
+ // available; changed older values still get a separate review delta.
+ if(feed==='finra'&&comparable&&Array.isArray(prior.additions)&&Array.isArray(pending.additions)&&
+    prior.additions.length&&(!pending.additions.length||pending.additions[0][0]<prior.additions[0][0])){
+  const old=new Map(prior.additions);
+  const changed=pending.additions.some(([m,v])=>old.get(m)!==v)||
+   (pending.revisions??[]).some(r=>!(prior.revisions??[]).some(x=>x.month===r.month&&x.previous===r.previous&&x.reported===r.reported));
+  return {pending:changed?sign(feed,pending):null,carry:prior,audit:{feed,status:changed?'older-edition-review':'source-behind-staged',stored:false}};
+ }
  if(feed==='fng-source'&&comparable&&pending.asOf<prior.asOf)return {pending:null,carry:prior,audit:{feed,status:'source-behind-staged',stored:false}};
  if(feed==='fng-source'&&comparable&&pending.asOf===prior.asOf){
-  const eq=JSON.stringify(pending.rows)===JSON.stringify(prior.rows);
-  if(prior.status==='same-date-conflict'&&(eq||JSON.stringify(pending.rows)===JSON.stringify(prior.previousRows)))return {pending:null,carry:prior,audit:{feed,status:'unresolved-same-date-conflict',stored:false}};
-  if(eq&&pending.status===prior.status&&pending.missingDays===prior.missingDays)return {pending:null,carry:prior,audit:{feed,status:'pending-already-staged',stored:false}};
-  if(!eq){
-   const conflict=sign(feed,{...pending,status:'same-date-conflict',writeInput:null,previousRows:prior.rows,previousSource:prior.source,previousRetrievedAt:prior.retrievedAt});
+  const previous=fngDistinctReports(fngReports(prior)),incoming=fngDistinctReports(fngReports(pending));
+  const oldKeys=new Set(previous.map(r=>JSON.stringify(r.rows)));
+  const novel=incoming.some(r=>!oldKeys.has(JSON.stringify(r.rows)));
+  const all=fngDistinctReports([...previous,...incoming]);
+  if(prior.status==='same-date-conflict'&&!novel)return {pending:null,carry:prior,audit:{feed,status:'unresolved-same-date-conflict',stored:false}};
+  if(all.length>FNG_MAX_PRIOR_REPORTS+1){
+   // Preserve the full rolling history, retain the new conflicting report as a separate
+   // private delta. The old checkpoint is never replaced by a smaller history.
+   return {pending:sign(feed,{...pending,status:'same-date-conflict',writeInput:null,
+    ...fngConflictFields(pending,incoming.length>1?incoming:[...incoming,previous[0]])}),
+    carry:prior,audit:{feed,status:'same-date-conflict-capacity',stored:false}};
+  }
+  if(all.length>1){
+   const conflict=sign(feed,{...pending,...fngConflictFields(pending,all)});
    return {pending:conflict,carry:conflict,audit:{feed,status:'same-date-conflict',stored:false}};
   }
+  if(pending.status===prior.status&&pending.missingDays===prior.missingDays)return {pending:null,carry:prior,audit:{feed,status:'pending-already-staged',stored:false}};
+
  }
  if(feed==='cdx-note'&&comparable){
   if(pending.asOf<prior.asOf)return {pending:null,carry:prior,audit:{feed,status:'source-behind-staged',stored:false}};
@@ -113,7 +134,6 @@ export async function priorReviewFile(dir,feed){
  catch{direct=null;}
  // A damaged delta does not erase the independently validated rolling file.
  if(direct&&!(feed==='finra'&&direct.gap)&&!trusted(feed,direct))direct=null;
- if(direct&&feed==='finra'&&!direct.gap)return direct;
  try{
   const state=await readPrivateJson(join(dir,REVIEW_STATE_FILE),524288);
   if(state?.format!=='P15_REVIEW_REPLAY_STATE_1'||state.stored!==false||!validTime(state.asOf)||
@@ -121,7 +141,9 @@ export async function priorReviewFile(dir,feed){
      Object.keys(state.items).some(k=>!Object.hasOwn(names,k)))return direct;
   const prior=state.items[feed],key=identity(feed,prior);
   if(!key||prior.reviewIdentity!==key||Date.parse(prior.retrievedAt)>Date.parse(state.asOf))return direct;
-  if(!direct||feed==='finra'&&direct.gap)return prior;
+  if(!direct||feed==='finra'&&(direct.gap||prior.additions?.length&&(!direct.additions?.length||direct.additions[0][0]<prior.additions[0][0])))return prior;
+  if(feed==='fng-source'&&trusted(feed,direct)&&direct.asOf===prior.asOf&&
+    fngReports(prior).length===FNG_MAX_PRIOR_REPORTS+1)return prior;
   if(feed==='cdx-note'&&trusted(feed,direct)&&direct.asOf===prior.asOf&&
     Array.isArray(prior.previousReports)&&prior.previousReports.length===16)return prior;
   // Prefer the complete state only when it actually contains the direct delta.

@@ -1,3 +1,4 @@
+import {FNG_MAX_PRIOR_REPORTS} from './phase15-fng-conflicts.mjs';
 import {FNG_PUBLIC} from './phase15-fng-public-reference.mjs';
 import {fngSourceLimit} from './phase15-fng-policy.mjs';
 import {CDX_PUBLIC_DAILY as CDX} from './phase15-cdx-public-daily.mjs';
@@ -26,8 +27,18 @@ export function parseReviewPreview(p,feed,now=Date.now()){
   const rowOk=(rows)=>Array.isArray(rows)&&rows.length===1&&Array.isArray(rows[0])&&rows[0].length===4&&rows[0][0]===p.asOf&&typeof rows[0][1]==='string'&&/^(?:0|[1-9]\d?|100)$/.test(rows[0][1])&&typeof rows[0][2]==='string'&&/^\d{10}$/.test(rows[0][2])&&new Date(Number(rows[0][2])*1000).toISOString()===p.asOf+'T00:00:00.000Z'&&['Extreme Fear','Fear','Neutral','Greed','Extreme Greed'].includes(rows[0][3]);
   check(p.format==='P15_FNG_SOURCE_REVIEW_1'&&fngSourceLimit(p.source)===1&&p.asOf>=FNG_PUBLIC.asOf&&p.asOf<=p.retrievedAt.slice(0,10)&&['candidate-ready','gap-review','same-date-conflict'].includes(p.status)&&rowOk(p.rows)&&Number.isSafeInteger(p.missingDays)&&p.missingDays>=0);
   check(p.status!=='same-date-conflict'||rowOk(p.previousRows));
-  if(p.previousSource!==undefined)check(p.status==='same-date-conflict'&&fngSourceLimit(p.previousSource)===1&&(p.previousRetrievedAt===null||sourceTime(p.previousRetrievedAt)&&Date.parse(p.previousRetrievedAt)<=now&&p.previousRetrievedAt.slice(0,10)>=p.asOf));
-  return {retrievedAt:p.retrievedAt,asOf:p.asOf,status:p.status,rows:p.rows.map(r=>[...r]),missingDays:p.missingDays,previousRows:p.previousRows?.map(r=>[...r]),previousSource:p.previousSource,previousRetrievedAt:p.previousRetrievedAt};
+  const validPrior=(source,at)=>(source===null||fngSourceLimit(source)===1)&&(at===null||sourceTime(at)&&Date.parse(at)<=now&&at.slice(0,10)>=p.asOf);
+  if(p.previousSource!==undefined)check(p.status==='same-date-conflict'&&validPrior(p.previousSource,p.previousRetrievedAt));
+  const extra=p.additionalReports??[];
+  check(Array.isArray(extra)&&extra.length<=FNG_MAX_PRIOR_REPORTS-1&&(!extra.length||p.status==='same-date-conflict'));
+  const seen=new Set([JSON.stringify(p.rows)]);
+  if(p.previousRows){check(p.status==='same-date-conflict'&&!seen.has(JSON.stringify(p.previousRows)));seen.add(JSON.stringify(p.previousRows));}
+  const additionalReports=extra.map(r=>{
+   check(r&&rowOk(r.rows)&&validPrior(r.source,r.retrievedAt)&&!seen.has(JSON.stringify(r.rows)));
+   seen.add(JSON.stringify(r.rows));return {rows:r.rows.map(x=>[...x]),source:r.source,retrievedAt:r.retrievedAt};
+  });
+  return {retrievedAt:p.retrievedAt,source:p.source,asOf:p.asOf,status:p.status,rows:p.rows.map(r=>[...r]),missingDays:p.missingDays,previousRows:p.previousRows?.map(r=>[...r]),previousSource:p.previousSource,previousRetrievedAt:p.previousRetrievedAt,additionalReports};
+
  }
  if(feed==='cdx-note'){
   const day=x=>typeof x==='string'&&/^20\d\d-\d\d-\d\d$/.test(x)&&Number.isFinite(Date.parse(x))&&new Date(x).toISOString().slice(0,10)===x;

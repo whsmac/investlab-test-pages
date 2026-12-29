@@ -52,7 +52,11 @@ function previewPanel(feed,id,reader){
   if(d.revisions.length)p.append(table(['수정 기준월','보관 금액','후보 금액'],d.revisions.map(r=>[r.month,num(r.previous,0),num(r.reported,0)])));
  }else if(feed==='fng-source'){
   p.append(el('strong','',d.status==='same-date-conflict'?'동일 기준일 수치 충돌':d.status==='gap-review'?'누락일 확인 후보':'공개 API 신규 관측 후보'),el('p','',d.asOf+' · '+d.rows[0][1]+' 포인트 · '+d.rows[0][3]+' · 보고'));
-  if(d.previousRows)p.append(el('p','warning','이전 후보 '+d.previousRows[0][1]+' 포인트 · 자동 적용 보류'+(d.previousSource?' · '+d.previousSource+(d.previousRetrievedAt?' · 조회 '+d.previousRetrievedAt:' · 정확한 조회시각 미확인'):'')));
+  p.append(el('p','muted','현재 후보 출처 '+d.source));
+  if(d.previousRows){
+   const reports=[{rows:d.previousRows,source:d.previousSource,retrievedAt:d.previousRetrievedAt},...(d.additionalReports??[])];
+   p.append(el('p','warning','동일 기준일 이전 후보 · 자동 적용 보류'),table(['보고값','출처','조회시각'],reports.map(r=>[r.rows[0][1]+' 포인트 · '+r.rows[0][3],r.source??'미확인',r.retrievedAt??'정확한 조회시각 미확인'])));
+  }
   if(d.missingDays)p.append(el('p','warning','기존 보관판 이후 미확인 '+d.missingDays+'일 · 기간 공백 유지'));
  }else if(feed==='cdx-note'){
   const row=d.rows.find(r=>r.id===id);

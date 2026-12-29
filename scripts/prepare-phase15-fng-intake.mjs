@@ -4,6 +4,7 @@ import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
 import {FNG_DEFAULT,fngSourceLimit} from '../src/market/phase15-fng-policy.mjs';
+import {fngConflictFields} from '../src/market/phase15-fng-conflicts.mjs';
 import {FNG_PUBLIC} from '../src/market/phase15-fng-public-reference.mjs';
 import {RECURRING_RECEIPTS} from '../src/market/phase15-recurring-receipts.mjs';
 import {parseFngCurrent} from '../src/market/phase15-fng-public-reader.mjs';
@@ -70,11 +71,11 @@ export async function dailyFngHandoff({now=new Date(),reuse=[],cached,authorize,
   const differing=(a,b)=>a.asOf===b.asOf&&JSON.stringify(a.rows)!==JSON.stringify(b.rows);
   const old={asOf:FNG_PUBLIC.asOf,rows:FNG_PUBLIC.rows,source:FNG_PUBLIC.url,retrievedAt:null};
   const current=observations.find(x=>differing(x,old))??observations.find(x=>observations.some(y=>differing(x,y)));
-  const previous=current&&(differing(current,old)?old:observations.find(y=>differing(current,y)));
-  if(!current||!previous)return {audit,pending:null};
+  if(!current)return {audit,pending:null};
+  const alternatives=[old,...observations].filter(r=>differing(current,r));
+  if(!alternatives.length)return {audit,pending:null};
   return {audit,pending:{format:'P15_FNG_SOURCE_REVIEW_1',feed,id:'fear_greed',kind:'보고',status:'same-date-conflict',stored:false,
-   asOf:current.asOf,source:current.source,retrievedAt:current.retrievedAt,rows:current.rows,previousRows:previous.rows,
-   previousSource:previous.source,previousRetrievedAt:previous.retrievedAt,missingDays:Math.max(0,Math.round((Date.parse(current.asOf)-Date.parse(knownThrough))/86400000)-1),writeInput:null}};
+   asOf:current.asOf,source:current.source,retrievedAt:current.retrievedAt,rows:current.rows,...fngConflictFields(current,alternatives),missingDays:Math.max(0,Math.round((Date.parse(current.asOf)-Date.parse(knownThrough))/86400000)-1),writeInput:null}};
  }
  if(!r.sharedReuse||!['candidate-ready','gap-review'].includes(r.status))return {audit,pending:null};
  return {audit,pending:{format:'P15_FNG_SOURCE_REVIEW_1',...r}};
