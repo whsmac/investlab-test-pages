@@ -216,7 +216,7 @@ function archivePanel(root,market){
     }
     macroPanel(study,risk,session,current);
     heldPanel(study,session,risk.results,[],undefined,risk);
-   }else el(output,'p','신용·자금 흐름 비교 보류 · 같은 검토판의 모델(v5~v22·v24~v27·v29·v31~v32·v43·v47·v52·v54·v59·v63)과 두 원본이 필요합니다.');
+   }else el(output,'p','신용·자금 흐름 비교 보류 · 같은 검토판의 모델(v5~v22·v24~v27·v29·v31~v32·v43·v47·v52·v54·v59·v63·v67)과 두 원본이 필요합니다.');
    if(heldReview.length){
     if(timeline)timelinePanel(output,timeline);
     const held=fold(output,(session.length?'양쪽 보류 ':'공개 모델 수치 미사용 ')+heldReview.length+'개 · 보관 판본 확인');
@@ -394,6 +394,11 @@ function timelinePanel(parent,{first,asOf,total,entries}){
    el(section,'small',[t.source,t.first+' ~ '+t.last,t.inflation?'계절조정 지수 수준':'보고값',alternative?'대안 정의':'','제외 '+t.skipped+'구간'].filter(Boolean).join(' · '));
    for(const [name,g] of [['상승',t.up],['하락',t.down],['보합',t.flat]])
     el(section,'p','지표 '+name+' · '+[g.bothUp,g.bothDown,g.other].join(' / '));
+   const relative=fold(section,'제안 v68 · 지표 방향별 상대 강세');
+   el(relative,'small','같은 기간 나스닥100 수익률에서 S&P 500 수익률을 뺀 차이입니다. 3구간 이상일 때만 중앙값을 표시합니다.');
+   for(const [name,g] of [['상승',t.relative.up],['하락',t.relative.down],['보합',t.relative.flat]]){
+    el(relative,'p','지표 '+name+' · 나스닥100 우위 '+g.ndx+' · S&P 500 우위 '+g.spx+' · 동률 '+g.tie+' · '+(g.median===null?'중앙값 보류':'중앙값 '+fmt(g.median)+'%p'));
+   }
   }
  }
  for(const r of entries){

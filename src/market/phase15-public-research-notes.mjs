@@ -23,9 +23,9 @@ const links={
   'https://www.tickmill.com/blog/institutional-insights-goldman-sachs-sp500-flows-positioning-update-131026',
   'https://hedgeweek.com/news/hedge-funds-and-ctas-support-s-p-500-rebound-goldman-sachs-says'
  ],
- nasdaq100_growth_margin:['https://www.nasdaq.com/docs/global-indexes/biweekly-investment-insights/a-market-in-transition'],
- cdx_ig:['https://resources.nbinvestments.ca/cio-office/asset-allocation-strategy-december-2026'],
- cdx_hy:['https://resources.nbinvestments.ca/cio-office/asset-allocation-strategy-december-2026'],
+ nasdaq100_growth_margin:['https://www.nasdaq.com/docs/global-indexes/biweekly-investment-insights/a-market-in-transition','https://www.markets.com/ae/analysis/nasdaq-100-forecast-2027'],
+ cdx_ig:['https://resources.nbinvestments.ca/cio-office/asset-allocation-strategy-december-2026','https://www.ice.com/cds-settlement-prices/icc/index-instruments'],
+ cdx_hy:['https://resources.nbinvestments.ca/cio-office/asset-allocation-strategy-december-2026','https://www.ice.com/cds-settlement-prices/icc/index-instruments'],
  sox_forward_pe:Object.values(SOX_PE_REPORT_SOURCES).map(r=>r.url),
  hbm_price:['https://memoryindex.io/hbm-price',HBM_SKU_PAGE,...HBM_RANGE_SOURCES.map(r=>r.url),...HBM_VENDOR_COORDS.map(r=>r.source)],
  dram_price:[CITI_MEMORY_BASIS.source],
@@ -98,6 +98,7 @@ export function parsePublicResearchNotes(raw,now=Date.now()){
 // Publication dates only from previously identified editions. Shared live
 // landing pages and URL-encoded dates alone do not establish publication.
 const reportDateRows=[
+ ['nasdaq100_growth_margin','https://www.markets.com/ae/analysis/nasdaq-100-forecast-2027','2026-12-08'],
  ...Object.values(SOX_PE_REPORT_SOURCES).map(r=>['sox_forward_pe',r.url,r.published]),
  ...[...CTA_PRIOR_SOURCES,...CTA_ADDITIONAL_SOURCES].map(r=>['algo_buying',r.url,r.publishedOn]),
  ...HBM_RANGE_SOURCES.map(r=>['hbm_price',r.url,r.publishedOn]),

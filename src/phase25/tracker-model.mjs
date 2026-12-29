@@ -123,9 +123,42 @@ export function weightedQuantile(values,weights,quantile){
  }
 }
 
+// Confirmation only. Compare the identity of the stronger index over
+// aligned close-to-close intervals. Never include the final move or a
+// cross-calendar return. A tie provides no support.
+export function relativeLeaders(rows,peer){
+ if(!peer?.length||peer.at(-1).date!==rows.at(-1)?.date)return null;
+ const lookup=new Map(peer.map((r,i)=>[r.date,i]));
+ if(lookup.size!==peer.length)return null;
+ const signs=rows.map((r,i)=>{
+  const j=lookup.get(r.date);
+  if(!i||!j||r.breakBefore||peer[j].breakBefore)return null;
+  const prev=rows[i-1],prior=peer[j-1],gap=Date.parse(r.date)-Date.parse(prev.date);
+  if(prior.date!==prev.date||!(gap>0&&gap<=4*86400000)||
+     ![prev,r,prior,peer[j]].every(d=>Number.isFinite(d.close)&&d.close>0))return null;
+  const diff=r.close/prev.close-peer[j].close/prior.close;
+  return Math.abs(diff)<1e-12?0:Math.sign(diff);
+ });
+ const current=signs.slice(-19,-1);
+ if(current.filter(x=>x!==null).length<12)return null;
+ return end=>{
+  let paired=0,same=0,opposite=0;
+  if(end>=19)for(let k=0;k<18;k++){
+   const past=signs[end-18+k],now=current[k];
+   if(past==null||now==null)continue;
+   paired++;
+   if(past*now>0)same++;
+   if(past*now<0)opposite++;
+  }
+  return {paired,same,opposite,weight:paired>=12?same/18:0};
+ };
+}
+
 // v21 uses the same index matches. Compare only earlier daily moves in
 // each window. The final direction already has a vote in scoreDirections.
-export function pathAgreement(rows,matches,items,coverage,segmented=false){
+export function pathAgreement(rows,matches,items,coverage,segmented=false,peer=undefined){
+ const leaders=peer===undefined?null:relativeLeaders(rows,peer);
+ if(peer!==undefined&&!leaders)return null;
  const endIndex=new Map(rows.map((v,i)=>[v.date,i]));
  const readers=[];
  for(const input of coverage.used){
@@ -178,9 +211,11 @@ export function pathAgreement(rows,matches,items,coverage,segmented=false){
   }
   // No new vote for missing intervals, including nonmatching holidays.
   const factor=signals.length<2 ? .75 : .75+.25*signals.reduce((s,r)=>s+(r.aligned-r.opposed)/18*(segmented?r.confirmed/3:1),0)/readers.length;
-  return {start,end,signals,factor};
+  if(!leaders)return {start,end,signals,factor};
+  const leadership=leaders(endIndex.get(end));
+  return {start,end,signals,leadership,factor:.75+(factor-.75)*leadership.weight};
  });
- const comparable=cases.filter(c=>c.signals.length>=2).length;
+ const comparable=cases.filter(c=>c.signals.length>=2&&(!leaders||c.leadership.paired>=12)).length;
  if(comparable<Math.max(10,Math.ceil(matches.length/2)))return null;
- return {comparable,cases,...(segmented?{segmented:true}:{}),sources:readers.map(({id,label,source})=>({id,label,source}))};
+ return {comparable,cases,...(leaders?{leadership:true}:{}),...(segmented?{segmented:true}:{}),sources:readers.map(({id,label,source})=>({id,label,source}))};
 }

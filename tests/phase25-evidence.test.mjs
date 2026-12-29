@@ -75,3 +75,11 @@ test('v66 B397 distinguishes review, publication and observation dates',async()=
  assert.equal(r.comparison.totals.publicToday,0);
  assert.equal(r.comparison.marketValueComparison,false);
 });
+
+test('v70 B408 counts 3 checked references separately from archive and never infers market dates',async()=>{
+ const {sourceReview}=await import('../src/phase25/route-checks.mjs');
+ const s=sourceReview(null,'2026-12-29T18:19:20.427Z');
+ assert.deepEqual([s.total,s.published,s.dated,s.queue.uniqueSourceTasks],[54,34,16,57]);
+ assert.equal(s.comparison.totals.publicToday,3);
+ assert.equal(s.comparison.totals.archiveToday,51);
+});

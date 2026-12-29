@@ -39,6 +39,9 @@ export function heldAlignment(id,item,market){
  if(!source)return null;
  const summary={source,unit:monthly?'개월':weekly?'주':'일',inflation,first:null,last:null,count:0,skipped:0,
   up:{bothUp:0,bothDown:0,other:0},down:{bothUp:0,bothDown:0,other:0},flat:{bothUp:0,bothDown:0,other:0}};
+ // Reduce the two public index returns locally. Only aggregates leave
+ // this function, never individual account observations or dates by sign.
+ const spreads={up:[],down:[],flat:[]};
  const day=r=>monthly?market.months.get(key(r.date)):r.date;
  for(let i=1;i<selected.length;i++){
   const x=selected[i-1],y=selected[i],start=day(x),end=day(y);
@@ -49,9 +52,17 @@ export function heldAlignment(id,item,market){
      (monthly?month(y.date)-month(x.date)!==1:weekly?gap!==7:b.previous!==start||id==='btc'&&gap!==1)){
    summary.skipped++;continue;
   }
-  const group=summary[y.value>x.value?'up':y.value<x.value?'down':'flat'];
+  const key=y.value>x.value?'up':y.value<x.value?'down':'flat';
+  const group=summary[key];
+  spreads[key].push(100*(b.ndx/a.ndx-b.spx/a.spx));
   group[b.ndx>a.ndx&&b.spx>a.spx?'bothUp':b.ndx<a.ndx&&b.spx<a.spx?'bothDown':'other']++;
   summary.first??=start;summary.last=end;summary.count++;
+ }
+ summary.relative={};
+ for(const [key,values] of Object.entries(spreads)){
+  const sorted=values.sort((a,b)=>a-b),n=sorted.length;
+  const ndx=values.filter(v=>v>1e-10).length,spx=values.filter(v=>v< -1e-10).length;
+  summary.relative[key]={ndx,spx,tie:n-ndx-spx,median:n<3?null:(sorted[Math.floor((n-1)/2)]+sorted[Math.floor(n/2)])/2};
  }
  return summary.count?summary:null;
 }

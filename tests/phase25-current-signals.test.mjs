@@ -573,6 +573,12 @@ test('v32 rolls onto new matched closes without old signals or expired issues',a
  };
  append('2026-12-29');
  bind('2026-12-30');
+ const nextLeadership=forecast(rows,'relativeLeadership',items);
+ assert.equal(nextLeadership.estimates.length,10);
+ assert.equal(nextLeadership.coverage.cross.leadership,true);
+ assert.equal(nextLeadership.coverage.rolling,'history');
+ assert.equal(nextLeadership.coverage.used.length,5);
+ assert.equal(nextLeadership.coverage.adjustment,undefined);
  const first=run();
  assert.equal(first.estimates.length,10);
  assert.equal(first.coverage.publicationDay,'2026-12-30');
@@ -682,4 +688,18 @@ test('v52 weights only supported blocks and never uses the final move twice',asy
  assert.equal(s.blocks.reduce((n,b)=>n+b.net,0),s.aligned-s.opposed);
  prices.at(-1).value=1;
  assert.deepEqual(pathAgreement(rows,matches,items,coverage,true),result);
+});
+
+test('v67 checks both calendars and ignores final movement, ties and missing closes',async()=>{
+ const {relativeLeaders}=await import('../src/phase25/tracker-model.mjs');
+ const rows=Array.from({length:40},(_,i)=>({date:new Date(Date.UTC(2025,1,i+1)).toISOString().slice(0,10),close:100+i}));
+ const peer=rows.map(r=>({...r,close:100}));
+ const read=()=>relativeLeaders(rows,peer)(19);
+ assert.deepEqual(read(),{paired:18,same:18,opposite:0,weight:1});
+ peer.at(-1).close=999;
+ assert.equal(read().same,18);
+ peer.splice(3,1);
+ assert.equal(read().paired,16);
+ assert.equal(relativeLeaders(rows,rows)(19).weight,0);
+ assert.equal(relativeLeaders(rows,peer.slice(0,-1)),null);
 });

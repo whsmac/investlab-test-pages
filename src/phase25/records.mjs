@@ -1,3 +1,4 @@
+import {trackerDefinitions} from './tracker-model.mjs';
 import {validDay} from '../market/phase15-model.mjs';
 import {models,forecast} from '../analysis/phase25-market-forecast.mjs';
 export const archiveKey='investlab.25.issued.v1';
@@ -55,9 +56,26 @@ export function evaluate(record,rows){
  return results;
 }
 
+const knownIds=new Set(trackerDefinitions.map(d=>d.id));
+// This compares the frozen input list and edition metadata only. It does
+// not certify identical numeric values or equal times of issue.
+function inputKey(r){
+ const {inputs,evidence}=r;
+ if(!Array.isArray(inputs)||!inputs.length||!Array.isArray(evidence)||inputs.length!==evidence.length||
+    new Set(inputs).size!==inputs.length||!inputs.every(id=>knownIds.has(id)))return null;
+ const byId=new Map(evidence.map(v=>[v?.id,v]));
+ const values=[];
+ for(const id of [...inputs].sort()){
+  const e=byId.get(id);
+  if(!e?.source||typeof e.source!=='string'||typeof e.estimated!=='boolean'||!e.date||typeof e.date!=='string')return null;
+  values.push([id,e.source,e.date,e.previousDate,e.estimated,!!e.mix,!!e.scenario,!!e.reportEstimate]);
+ }
+ return JSON.stringify([r.publicationDay,r.reviewed,r.rolling,values]);
+}
+
 // Compare only issued predictions with an observable close on both sides.
 // The trend filter describes the published history through the base close.
-export function issuedBins(archive,history,{symbol,model,peer=null,trend='all'}){
+export function issuedBins(archive,history,{symbol,model,peer=null,trend='all',paired=false,sameInputs=false}){
  const bins=new Map(),observed=new Map(),seen=new Set();
  const dates=new Map(history.map((r,i)=>[r.date,i]));
  for(const r of archive){
@@ -74,12 +92,14 @@ export function issuedBins(archive,history,{symbol,model,peer=null,trend='all'})
   const key=JSON.stringify([r.model,r.date]);
   if(seen.has(key))continue;
   seen.add(key);
+  const input=peer&&sameInputs?inputKey(r):null;
+  if(peer&&sameInputs&&!input)continue;
   const results=evaluate(r,history);
   for(const v of results){
-   const key=r.date+'/'+v.date+'/'+v.i;
+   const key=JSON.stringify([r.date,v.date,v.i,input]);
    const pair=observed.get(key)??{};
    if(r.model===model)pair.selected=v;
-   if(r.model===peer)pair.other=true;
+   if(r.model===peer)pair.other=v;
    observed.set(key,pair);
   }
  }
@@ -87,6 +107,13 @@ export function issuedBins(archive,history,{symbol,model,peer=null,trend='all'})
   if(!v||peer&&!other)continue;
   const b=bins.get(v.i)??{count:0,hits:0,error:0};
   b.count++;b.hits+=Number(v.correct);b.error+=Math.abs(v.error);
+  if(paired&&peer){
+   const comparison=b.comparison??={wins:0,losses:0,ties:0,peerHits:0,peerError:0};
+   const difference=Math.abs(v.error)-Math.abs(other.error);
+   comparison[Math.abs(difference)<1e-10?'ties':difference<0?'wins':'losses']++;
+   comparison.peerHits+=Number(other.correct);
+   comparison.peerError+=Math.abs(other.error);
+  }
   bins.set(v.i,b);
  }
  return [...bins].sort(([a],[b])=>a-b);

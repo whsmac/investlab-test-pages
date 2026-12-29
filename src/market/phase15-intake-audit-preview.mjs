@@ -1,6 +1,6 @@
 import {preparePublicSourceQueue,attachSourceQueueAudit,sourceQueueSummary} from './phase15-public-source-queue.mjs';
 import {parsePublicResearchHistory,mergePublicResearchHistory,publicResearchHistorySummary,comparePublicResearchDays,publicResearchDayComparisonSummary} from './phase15-public-research-history.mjs';
-import {parseDailyPrecheck} from './phase15-daily-precheck.mjs';
+import {prepareDailyPrecheck,parseDailyPrecheck} from './phase15-daily-precheck.mjs';
 // User-selected metadata only; never calls a source, writes storage or grants acceptance.
 import {parsePublicResearchNotes,publicResearchSummary} from './phase15-public-research-notes.mjs';
 import {intakeRoutePlan,intakeAuditFeeds,SECTION_AUDIT_FEEDS} from './phase15-intake-route-plan.mjs';
@@ -115,9 +115,11 @@ export function parseIntakeAuditPreview(raw,now=Date.now()){
   const def=byId.get(id),other=def.reuseRoute??def.recurringRoute??null;
   check(action===nextAction(id,parsed.items.get(id),other));
  }
+ const previous=prepareDailyPrecheck({preparedAt:prepared.completedAt});
+ const priorRecorded=new Map(previous.items.map(r=>[r.id,{today:r.todayRecorded,prior:r.previousRecorded}]));
  const decisions=new Map(prepared.items.map(r=>[r.id,{outcome:r.outcome,observedOn:r.observedOn,supplied:confirmedSet.has(r.id),followup:followups.get(r.id)??null}]));
  const sourceQueue=prepared.checkedOn>='2026-12-30'?attachSourceQueueAudit(preparePublicSourceQueue({knownAt:prepared.completedAt,publicHistory:history,publicResearch:raw.publicResearch??null}),parsed):null;
- return {...parsed,research,researchHistory:history,sourceQueue,dayComparison:history?comparePublicResearchDays(history,prepared.checkedOn):null,reviewDraft:{checkedOn:prepared.checkedOn,reviewedAt:prepared.completedAt,suppliedDecisions:confirmed.length,followups,decisions}};
+ return {...parsed,research,researchHistory:history,sourceQueue,dayComparison:history?comparePublicResearchDays(history,prepared.checkedOn):null,reviewDraft:{checkedOn:prepared.checkedOn,reviewedAt:prepared.completedAt,suppliedDecisions:confirmed.length,followups,decisions,priorRecorded}};
 }
 const followupLabels={'review-existing-audit':'기존 수집 진단 검토','review-existing-route':'기존 수집 경로 검토','review-public-source':'공개 출처 확인','review-public-reference':'별도 공개자료 비교 검토','review-prior-public-reference':'누적 공개자료 대조 후 새 공개 자료 필요 여부 확인'};
 export function dailyDraftSummary(reader,id){
@@ -129,7 +131,8 @@ export function dailyDraftSummary(reader,id){
  }
  const draft=data?.reviewDraft,r=draft?.decisions.get(id);
  if(!r)return null;
- return '미기록 점검 초안 · '+(r.supplied?'입력된 검토 의견: '+DAILY_OUTCOMES[r.outcome]:'다음: '+(followupLabels[r.followup]??DAILY_OUTCOMES[r.outcome]))+(r.observedOn?' · 관측 '+r.observedOn:'')+' · 실제 점검 판정 아님';
+ const prior=draft.priorRecorded?.get(id),previous=prior?.prior;
+ return '미기록 점검 초안 · '+(r.supplied?'입력된 검토 의견: '+DAILY_OUTCOMES[r.outcome]:'다음: '+(followupLabels[r.followup]??DAILY_OUTCOMES[r.outcome]))+(r.observedOn?' · 관측 '+r.observedOn:'')+(prior?.today?' · 기존 당일 기록 '+DAILY_OUTCOMES[prior.today.outcome]:' · 기존 당일 실행 기록 없음')+(previous?' · 직전 '+previous.checkedOn+' '+DAILY_OUTCOMES[previous.outcome]+(previous.observedOn?' · 관측 '+previous.observedOn:'')+(previous.sourceUrl?' · 출처 '+previous.sourceUrl:''):'')+' · 실제 점검 판정 아님';
 }
 export function createIntakeAuditPreview({clock=Date.now,onChange=()=>{},parse=parseIntakeAuditPreview}={}){
  let state={status:'idle',data:null},generation=0;

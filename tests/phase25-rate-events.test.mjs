@@ -119,6 +119,9 @@ test('paired issued bins require both forecasts before the actual close and use 
  assert.deepEqual(read('a','b','1').map(([i,v])=>[i,v.count,v.hits]),[[2,1,0]]);
  assert.deepEqual(read('b','a','1'),[[2,{count:1,hits:1,error:0}]]);
  assert.deepEqual(read('a','b','-1'),[]);
+ const paired=issuedBins([a,b,a],history,{symbol:'NDX',model:'a',peer:'b',paired:true});
+ assert.equal(paired.length,1);
+ assert.deepEqual(paired[0][1].comparison,{wins:0,losses:1,ties:0,peerHits:1,peerError:0});
 });
 
 test('B282 preserves separate upper and lower rate evidence and filters future audit times',async()=>{
@@ -240,4 +243,19 @@ test('v39 separates matched returns and controls, skipping collisions and missin
  const choices=timingChoices({events:r.same.map(d=>d.events),immediate:{closes:[1]},delayed:{closes:[2]}});
  assert.deepEqual(choices.map(c=>c.closes),[[1],[2]]);
  assert.deepEqual([...choices[0].calendar],['sofr']);
+});
+
+test('v71 compares frozen input metadata irrespective of order, never assumes absent evidence',async()=>{
+ const {issuedBins}=await import('../src/phase25/records.mjs');
+ const history=[{date:'2026-12-21',close:100},{date:'2026-12-22',close:101}];
+ const inputs=['sp500','nasdaq100'];
+ const a={date:history[0].date,symbol:'NDX',model:'a',created:'2026-12-21T21:00:00.000Z',values:[100,101],
+  inputs,evidence:inputs.map(id=>({id,source:'Yahoo Finance',date:history[0].date,estimated:false}))};
+ const b={...a,model:'b',inputs:[...inputs].reverse(),evidence:[...a.evidence].reverse()};
+ const compare=()=>issuedBins([a,b],history,{symbol:'NDX',model:'a',peer:'b',paired:true,sameInputs:true});
+ assert.equal(compare()[0][1].comparison.ties,1);
+ b.evidence[0]={...b.evidence[0],estimated:true};
+ assert.deepEqual(compare(),[]);
+ delete b.evidence;
+ assert.deepEqual(compare(),[]);
 });

@@ -17,7 +17,7 @@ export function render(root,market){
  const model=select(root,'모델',Object.fromEntries(archive.map(r=>[r.model,r.model])));
  const ticker=select(root,'지수',indices);
  const area=el(root,'section');
- function refresh(selectedPeer='',selectedTrend='all'){
+ function refresh(selectedPeer='',selectedTrend='all',selectedScope='all'){
   area.replaceChildren();
   const records=archive.filter(r=>r.model===model.value&&r.symbol===ticker.value);
   if(!records.length)return el(area,'p','저장된 전망 없음');
@@ -55,27 +55,38 @@ export function render(root,market){
   const trend=select(totals,'기준일까지 시장 흐름',{all:'전체',1:'상승',0:'보합','-1':'하락'});
   const peers=[...new Set(archive.filter(r=>r.symbol===ticker.value&&r.model!==model.value).map(r=>r.model))];
   const peer=select(totals,'공통 표본 기준',{'':'선택 모델 전체',...Object.fromEntries(peers.map(m=>[m,m]))});
+  const scope=select(totals,'제안 v71 · 발행 입력 대조',{all:'공통 기준일·검증일',same:'지표·출처·기준일·보고/추정 구분도 동일'});
+  const note=el(totals,'small','저장된 입력 목록과 판본 표기를 비교합니다. 입력 근거가 없는 기록은 동일 조건 대조에서 제외하며 수치 일치까지 확인하지 않습니다.');
   const swap=el(totals,'button','같은 표본으로 상대 모델 보기');
   const list=el(totals,'div');
   function summarize(){
-   swap.hidden=!peer.value;
+   swap.hidden=scope.parentElement.hidden=note.hidden=!peer.value;
    list.replaceChildren();
-   const bins=issuedBins(archive,market.indices.get(ticker.value),{symbol:ticker.value,model:model.value,peer:peer.value,trend:trend.value});
+   const bins=issuedBins(archive,market.indices.get(ticker.value),{symbol:ticker.value,model:model.value,peer:peer.value,trend:trend.value,paired:true,sameInputs:scope.value==='same'});
    if(!bins.length)el(list,'p',peer.value||trend.value!=='all'?'조건에 맞는 실제 발행·검증 표본이 없습니다.':'발행 후 실제 종가 대기');
    for(const [i,b] of bins)
     el(list,'p','+'+i+'거래일 · 방향 적중 '+b.hits+'/'+b.count+' ('+fmt(100*b.hits/b.count)+'%) · 평균 절대 오차 '+fmt(b.error/b.count)+'%');
+   if(peer.value&&bins.length){
+    const paired=fold(list,'제안 v69 · 공통 표본에서 두 모델의 오차 비교');
+    el(paired,'small','기준일·검증일·거래일 차수가 같은 발행분만 비교합니다. 오차 차이는 선택 모델의 평균 절대 오차에서 상대 모델의 값을 뺀 수치입니다. 음수이면 선택 모델의 오차가 작습니다.');
+    for(const [i,b] of bins){
+     const c=b.comparison;
+     el(paired,'p','+'+i+'거래일 · 선택 모델 오차가 작은 경우 '+c.wins+'건 · 큰 경우 '+c.losses+'건 · 동률 '+c.ties+'건 · 평균 차이 '+fmt((b.error-c.peerError)/b.count)+'%p · 방향 적중 '+b.hits+' 대 '+c.peerHits+' (각 '+b.count+'건)');
+    }
+   }
   }
   swap.onclick=()=>{
    if(!peer.value)return;
    const previous=model.value,flow=trend.value;
    model.value=peer.value;
    remember();
-   refresh(previous,flow);
+   refresh(previous,flow,scope.value);
   };
   peer.value=selectedPeer;
   trend.value=selectedTrend;
+  scope.value=selectedScope;
   if(selectedPeer)totals.open=true;
-  peer.onchange=trend.onchange=summarize;
+  peer.onchange=trend.onchange=scope.onchange=summarize;
   summarize();
  }
  const preferred=models[sessionStorage.getItem('phase25.model')];

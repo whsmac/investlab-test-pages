@@ -41,3 +41,11 @@ test('v64 rejects unverified windows and v65 counts missing or duplicate dates o
  const rows=[item.rows[0],item.rows[0],item.rows[2]];
  assert.deepEqual(valuationDates({rows},market,'report'),[{from:dates[0],through:dates[2],duplicates:1,missing:1,unique:1}]);
 });
+
+test('v68 computes paired return spreads and withholds thin medians',()=>{
+ const t=heldAlignment('sofr',item,market);
+ assert.deepEqual(t.relative.up,{ndx:0,spx:0,tie:3,median:0});
+ const smaller=heldAlignment('sofr',{...item,rows:item.rows.slice(1)},market);
+ assert.equal(smaller.relative.up.median,null);
+ assert.equal(smaller.relative.up.tie,2);
+});

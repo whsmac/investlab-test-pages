@@ -1,3 +1,4 @@
+import publicChecks from './reviewed-public-checks.mjs';
 import memoryNotes from './reviewed-memory-notes.mjs';
 import {preparePublicSourceQueue,attachSourceQueueAudit} from '../market/phase15-public-source-queue.mjs';
 import {mergePublicResearchHistory,comparePublicResearchDays,publicResearchDayComparisonSummary} from '../market/phase15-public-research-history.mjs';
@@ -31,6 +32,7 @@ export function sourceReview(history=null,knownAt=new Date().toISOString()){
  const files=[archive];
  if(Date.parse(knownAt)>=Date.parse(references.completedAt))files.push(references);
  if(Date.parse(knownAt)>=Date.parse(memoryNotes.completedAt))files.push(memoryNotes);
+ if(Date.parse(knownAt)>=Date.parse(publicChecks.completedAt))files.push(publicChecks);
  if(history)files.push(history);
  const publicHistory=mergePublicResearchHistory(files,{knownAt});
  const queue=preparePublicSourceQueue({knownAt,publicHistory});
@@ -59,6 +61,8 @@ export function routeChecks(box,rows){
   research(box,parsePublicResearchNotes(references).items,'제안 v57 · 1.5 B382 보관 출처 대조');
  if(Date.parse(memoryNotes.completedAt)<=Date.now())
   research(box,parsePublicResearchNotes(memoryNotes).items,'제안 v61 · 1.5 B391 CTA·메모리 출처 대조');
+ if(Date.parse(publicChecks.completedAt)<=Date.now())
+  research(box,parsePublicResearchNotes(publicChecks).items,'제안 v70 · 1.5 B404 ICE·Markets.com 원문 점검');
  const panel=fold(box,'기존 1.5 수집 결과 대조 · 선택 사항');
  el(panel,'small','1.5 수집 진단, 공개자료 기록, 사전 준비표 또는 일일 검토 초안 JSON을 이 탭에서만 읽습니다. 파일을 저장하거나 전망·CSV에 반영하지 않습니다. 창을 숨기거나 닫으면 해제됩니다.');
  el(panel,'small','제안 v44 · 1.5 B341 누적 대조 요약 JSON 한 개로 현재 모델의 활용 구분과 트래커 대조 상태를 함께 확인합니다.');
