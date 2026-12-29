@@ -580,6 +580,17 @@ test('v32 rolls onto new matched closes without old signals or expired issues',a
  assert.equal(nextYear.estimates.length,10);
  assert.equal(nextYear.coverage.stability.sessions.length,10);
  assert.equal(nextYear.coverage.adjustment,undefined);
+ const {readiness}=await import('../src/phase25/tracker-readiness.mjs');
+ const {weeklyBridge}=await import('../src/phase25/weekly-bridge.mjs');
+ const paths=[];
+ readiness({indices,items,model:'yearFollow'},null,null,[],p=>paths.push(p));
+ const weeks={first:'2026-12-02',through:'2026-12-16',start:'2026-12-16',end:'2026-12-23',n:2,
+  profiles:[{n:2,policy:0,up:2,down:1,btc:1,us2y:-1,fed_assets:0}]};
+ const bridge=weeklyBridge(weeks,paths);
+ assert.ok(bridge);
+ assert.equal(bridge.used+bridge.observed+bridge.residual.length,47);
+ assert.equal(bridge.sets[0].total,2*2**bridge.residual.length);
+ assert.ok(paths.every(p=>!p.ids.includes('nasdaq100_forward_pe')));
  assert.equal(forecast(rows,'yearReview',items).estimates.length,0);
  assert.equal(nextDecline.estimates.length,10);
  assert.equal(nextDecline.coverage.cross.downside,true);

@@ -1,0 +1,45 @@
+import {el,fold,fmt} from './ui.mjs';
+import {models} from '../analysis/phase25-market-forecast.mjs';
+import {BTC_NOTICE,BTC_RIGHTS} from '../market/phase15-coinmetrics-policy.mjs';
+
+export function bridgePanel(parent,study,weekly){
+ const box=fold(parent,'제안 v151 · 47개 지표의 주간 조건 비교');
+ el(box,'p',models[study.model]+' · Yahoo Finance 보고 종가 '+study.date+' 기준');
+ el(box,'p','공개 입력 '+study.used+'개 · 주간 방향 '+study.observed+'개 · 양방향 가정 '+study.residual.length+'개');
+ el(box,'small','공개 추정 경로에서 출발해 각 축의 반대 방향 비율로 변동폭을 최대 25% 줄입니다. 별도 개인 신호와 이전 판본의 가정을 가져오지 않습니다. 본인 조회에만 사용하며 저장·발행하지 않습니다.');
+ const sources=fold(box,'1.5 출처와 가정');
+ el(sources,'p',weekly.first+' ~ '+weekly.through+' · 보관 보고 자료 중 공통 '+study.n+'주 · 추가 누락 '+study.excluded+'주 제외');
+ el(sources,'small','뉴욕연준 역레포·레포 낙찰액과 SOFR 하락, 연준 H.4.1 총자산·국채 보유 증가, 미 재무부 2년물 금리 하락, Coin Metrics BTC 상승을 상승 요인으로 가정합니다. 반대는 하락 요인, 보합은 중립입니다.');
+ el(sources,'small','수요일 관측일 기준입니다. 낙찰액은 시험 포함 대안 자료이며 잔액·정례 사용액과 구분합니다. BTC는 UTC 기준입니다. '+BTC_NOTICE);
+ el(sources,'a','BTC 자료 이용 조건').href=BTC_RIGHTS;
+ el(sources,'p','상승·하락을 각각 가정하는 지표');
+ el(sources,'small',study.residual.map(d=>d.label).join(' · '));
+ el(box,'small','주마다 '+study.variants.toLocaleString('ko-KR')+'가지 가정을 두 지수에 동일하게 적용합니다. 중앙값은 추정치를 작은 값부터 정렬해 누적 빈도가 50%에 도달하는 값입니다. 조합 수는 확률이 아닙니다.');
+ for(const row of study.sets){
+  const view=fold(box,row.policy===null?'제안 v152 · 전체 '+row.weeks+'주': '제안 v153 · 목표금리 효력일 기록 '+(row.policy?'있음':'없음')+' · '+row.weeks+'주');
+  if(row.policy!==null)el(view,'small','해당 주까지 28일간 부분 복원된 효력일 기록으로 구분합니다. 기록이 없어도 동결로 간주하지 않습니다.');
+  el(view,'p','총 '+row.total.toLocaleString('ko-KR')+'개 조합 · 최저 / 중앙 / 최고');
+  const widths=fold(view,'제안 v155 · 추정 범위의 폭을 넓히는 요인');
+  el(widths,'small','같은 주간 조합에서 가정을 바꿀 때의 폭과 가정을 고정하고 주간 조합을 바꿀 때의 폭을 각각 계산합니다. 두 폭을 더하면 전체 최저·최고 차이가 됩니다.');
+  for(const h of row.horizons){
+   el(widths,'p','+'+h.session+'거래일 · 양방향 가정 / 주간 조합');
+   for(const [key,label,unit] of [['ndx','나스닥100','pt'],['spx','S&P 500','pt'],['gap','수익률 차이','%p']]){
+    const w=h.widths[key];
+    el(widths,'small',label+' · '+w.assumptions.toFixed(4)+' / '+w.weekly.toFixed(4)+unit);
+   }
+   if(row.policy===null){
+    const impact=fold(widths,'+'+h.session+'거래일 · 지표 하나의 가정을 바꿀 때');
+    el(impact,'small','다른 조건을 고정하고 하락 요인을 상승 요인으로 바꾼 차이입니다. 영향이 같은 지표는 한 줄에 모았습니다.');
+    for(const r of h.impact){
+     el(impact,'p',r.labels.join(' · '));
+     el(impact,'small','나스닥100 +'+r.ndx.toFixed(3)+'pt · S&P 500 +'+r.spx.toFixed(3)+'pt · 수익률 차이 '+r.gap.toFixed(4)+'%p');
+    }
+   }
+   el(view,'p','+'+h.session+'거래일 추정');
+   for(const [label,r] of [['나스닥100',h.ndx],['S&P 500',h.spx]])
+    el(view,'small',label+' · '+[r.low,r.median,r.high].map(fmt).join(' / '));
+   el(view,'small','두 지수 수익률 차이(NDX − SPX) · '+[h.gap.low,h.gap.median,h.gap.high].map(n=>n.toFixed(4)).join(' / ')+'%p');
+   el(view,'small','우위 조합 · 나스닥100 '+fmt(h.ndxWins)+' · S&P 500 '+fmt(h.spxWins)+' · 동률 '+fmt(h.ties));
+  }
+ }
+}

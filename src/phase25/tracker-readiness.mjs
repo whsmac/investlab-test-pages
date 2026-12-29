@@ -239,12 +239,17 @@ export function referenceEditions(archive,releases,member,tenYear,indices){
 
 // The actual model result decides inclusion separately for each index.
 // An additional observation or successful account read is never an eligibility grant.
-export function readiness(market,archive,comparison,references){
+export function readiness(market,archive,comparison,references,onPath){
  const bySymbol=[];
  for(const [symbol,rows] of market.indices){
   const useContext=Object.hasOwn(currentVersions,market.model);
   const f=forecast(rows,useContext?market.model:'consensus',market.items);
   const {used,excluded}=f.coverage;
+  if(f.estimates.length===10&&f.coverage.events?.other&&
+     (f.model==='yearReview'?f.coverage.rolling==='reviewed':
+      f.coverage.rolling==='history'&&!f.coverage.adjustment&&used.every(v=>!v.currentOnly)))
+   onPath?.({symbol,model:f.model,base:rows.at(-1).close,date:rows.at(-1).date,
+    ids:used.map(v=>v.id),path:f.estimates.map(v=>v.close)});
   const compared=comparison?.find(c=>c.symbol===symbol)?.added??[];
   const entries=trackerDefinitions.map(({id,label,group})=>{
    const model=used.find(v=>v.id===id),personal=compared.find(v=>v.id===id);

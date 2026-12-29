@@ -30,3 +30,14 @@ export function contractComparison(coverage,path,now){
  return ['1.5 B561 · 시점과 규격이 다른 월별 계약가와 현물 호가를 대조합니다. 방향이 다른 현물만 제외하고 기존 축별 비중을 유지합니다. 계약가 자체를 더하지 않습니다.',
   ...details,...[0,4,9].map(i=>'+'+(i+1)+'거래일 · 기존 → 중립 가정 추정 '+path[i].close.toFixed(2)+' → '+closes[i].toFixed(2))];
 }
+
+// B579, 1.5 commit 7f9f99b7. Same consolidated scope as B224. No
+// additional tracker observation, conversion to units or inventory weeks.
+export function inventoryFiling(now){
+ if(!(+now>=Date.parse('2026-12-29T21:41:30.776Z')))return null;
+ const root='https://www.sec.gov/Archives/edgar/data/2120882/000119312526461909/';
+ return {url:root+'d166755d6k.htm',index:root+'0001193125-26-461909-index.htm',
+  text:'SK하이닉스 · 2026-09-30 기준 · 2026-11-16 SEC Form 6-K 주석 8 보고 · 미감사 중간 연결재무제표',
+  amounts:'재고 장부금액(백만원) · 연결 전체 19,355,772 · 이 중 완제품 3,185,138 · 재공품 12,223,473',
+  limit:'기존 연결 재고와 중복 합산하지 않습니다. 서버 DRAM·범용 DRAM·eSSD 단독 물량이나 재고주수로 환산하지 않습니다.'};
+}

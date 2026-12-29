@@ -1,3 +1,4 @@
+import {weeklyBridge} from './weekly-bridge.mjs';
 import {weeklyContext} from './weekly-context.mjs';
 import {m2Revisions} from './m2-revisions.mjs';
 import {bitcoinContext} from './lagged-history.mjs';
@@ -6,7 +7,7 @@ import {sessionRisk} from './session-risk.mjs';
 import {sessionComparison} from './session-comparison.mjs';
 import {localMemberPacket} from '../market/phase15-pair-view.mjs';
 import {readiness,referenceEditions,sessionCoverage} from './tracker-readiness.mjs';
-import {readAccountHistory,readReleases,RELEASE_PREFIXES,HistoryFormatError,HistoryAccessError,HistoryTransportError} from '../market/phase15-account-history.mjs';
+import {readAccountHistory,readReleases,restoredReleasePrefix,RELEASE_PREFIXES,HistoryFormatError,HistoryAccessError,HistoryTransportError} from '../market/phase15-account-history.mjs';
 import {readPrivateArchive} from '../market/phase15-private-archive.mjs';
 import {createPhase15LocalReaders} from '../market/phase15-local-readers.mjs';
 import {createLocalFileBatch} from '../market/phase15-local-file-batch.mjs';
@@ -60,11 +61,12 @@ export async function archiveAudit(client,current,market,showSources,ticket,offe
  const prior=saved?.updates;
  const only=prior?.missing??RELEASE_PREFIXES;
  const missing=[];
- let rejected=prior?.rejected??0,denied=0,brokenPages=0;
+ const invalid=new Map();
+ let denied=0,brokenPages=0;
  const [stored,native,extra]=await Promise.allSettled([
   saved?.archive??readPrivateArchive(scoped,{consent:true,isCurrent:current,includeOfficial:true,includeM2:true,resume:saved?.resume}),
   saved?.native??history(scoped,current,id,token),
-  only.length?readReleases(scoped,current,{expectedOwner:id,only,onInvalid:()=>rejected++,
+  only.length?readReleases(scoped,current,{expectedOwner:id,only,onInvalid:key=>invalid.set(key,(invalid.get(key)??0)+1),
    onUnavailable:(prefix,info)=>{missing.push(prefix);if(info.reason==='page-format')brokenPages++;else if(info.manualOnly)denied++;}}):[]
  ]);
  if(await owner(client,current)!==id)throw Error('계정 변경');
@@ -72,11 +74,17 @@ export async function archiveAudit(client,current,market,showSources,ticket,offe
  // Prefix failures discard their entire page set. A failed call contributes
  // nothing, including diagnostics from its partially processed pages.
  if(extra.status==='rejected'){
-  rejected=prior?.rejected??0;
+  invalid.clear();
   missing.splice(0,missing.length,...only);
   denied=0;brokenPages=0;
  }
- const rows=[...(prior?.rows??[]),...(extra.value??[])].sort((a,b)=>
+ // Replace a partial prefix only after its full page chain was checked.
+ const completePrefixes=new Set(only.filter(key=>!missing.includes(key)));
+ const retained=(prior?.rows??[]).filter(r=>!completePrefixes.has(restoredReleasePrefix(r)));
+ for(const [key,count] of prior?.invalid??[])if(!completePrefixes.has(key))invalid.set(key,count);
+ for(const key of invalid.keys())if(!missing.includes(key))missing.push(key);
+ const rejected=[...invalid.values()].reduce((sum,count)=>sum+count,0);
+ const rows=[...retained,...(extra.value??[])].sort((a,b)=>
   (b.published||b.asOf).localeCompare(a.published||a.asOf));
  const unavailable=missing.length;
  if(offerRetry&&current()){
@@ -91,7 +99,7 @@ export async function archiveAudit(client,current,market,showSources,ticket,offe
   if(pending&&(archive||native.value||unavailable<RELEASE_PREFIXES.length||native.reason instanceof HistoryTransportError)){
    const handle={};
    retries.set(handle,{id,token,native:native.value,archive:complete?archive:null,
-    resume:complete?null:archive,updates:{rows,missing,rejected}});
+    resume:complete?null:archive,updates:{rows,missing,invalid}});
    offerRetry(handle,pending);
   }
  }
@@ -106,7 +114,8 @@ export async function archiveAudit(client,current,market,showSources,ticket,offe
  }));
  const comparison=market&&chunks?sessionComparison(market,chunks):null;
  const references=referenceEditions(archive,rows,native.value?.member,market?.items?.get('us10y'),market?.indices);
- const coverage=market?readiness(market,archive,comparison,references):[];
+ const paths=[];
+ const coverage=market?readiness(market,archive,comparison,references,p=>paths.push(p)):[];
  const risk=market&&chunks?sessionRisk(market,chunks,new Date(),native.value.cta,native.value.reports):null;
  const support=comparison?.[0]?.lagged?.confirmation;
  if(risk&&support&&comparison.length===2&&comparison.every(c=>c.lagged?.confirmation&&
@@ -114,12 +123,13 @@ export async function archiveAudit(client,current,market,showSources,ticket,offe
   risk.flowSupport=support;
  const session=sessionCoverage(coverage,risk);
  const heldReview=reviewHeld(session,archive,coverage);
+ const weekly=weeklyContext(archive?.items,market?.indices);
  return {counts,groups,comparison,coverage,references,risk,session,heldReview,
   revisions:heldReview.some(r=>r.id==='m2')?m2Revisions(archive?.items.get('m2')):null,
-  weekly:weeklyContext(archive?.items,market?.indices),
+  weekly,bridge:weeklyBridge(weekly,paths),
   timeline:heldTimeline(heldReview,archive?.items,market?.indices,references),
   bitcoin:risk&&heldReview.some(v=>v.id==='btc')?bitcoinContext(archive.items.get('btc'),
    chunks.find(c=>c.key==='btc-b147'),market.indices.get('NDX').slice(-20).map(r=>r.date)):null,
   operations:operationContext(archive?.items,heldReview),
-  updates:{available:extra.status==='fulfilled',rejected,unavailable,denied,brokenPages,historyDenied:native.reason instanceof HistoryAccessError,historyFormat:native.reason instanceof HistoryFormatError}};
+  updates:{available:extra.status==='fulfilled',rejected,invalidRoutes:invalid.size,unavailable,denied,brokenPages,historyDenied:native.reason instanceof HistoryAccessError,historyFormat:native.reason instanceof HistoryFormatError}};
 }

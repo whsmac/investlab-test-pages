@@ -1,0 +1,49 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {weeklyBridge} from '../src/phase25/weekly-bridge.mjs';
+import {heldScenario} from '../src/phase25/held-scenario.mjs';
+import {trackerDefinitions} from '../src/phase25/tracker-model.mjs';
+
+const observed=['on_rrp','srf','sofr','fed_treasuries','fed_assets','us2y','btc'];
+const others=['m2','fed_target_range','nasdaq100_forward_pe'];
+const pending=trackerDefinitions.filter(r=>[...observed,...others].includes(r.id)).map(r=>({...r,usage:'공개 수치 미사용'}));
+const ids=trackerDefinitions.map(r=>r.id).filter(id=>!pending.some(r=>r.id===id));
+const paths=['NDX','SPX'].map((symbol,i)=>({symbol,model:'yearReview',date:'2026-12-28',base:100,ids,path:Array(10).fill(i?91:110)}));
+const weekly={first:'2026-12-02',through:'2026-12-16',start:'2026-12-16',end:'2026-12-23',n:4,
+ profiles:[{up:2,down:1,btc:-1,us2y:1,fed_assets:0,policy:1,n:3},{up:0,down:2,btc:1,us2y:null,fed_assets:1,policy:0,n:1}]};
+test('common weekly paths equal exhaustive joint votes including neutral slots',()=>{
+ const result=weeklyBridge(weekly,paths);
+ assert.equal(result.excluded,1);
+ assert.equal(result.sets[0].total,24);
+ const values=[];
+ for(let mask=0;mask<8;mask++){
+  const votes=new Map([['on_rrp',1],['srf',1],['sofr',-1],['us2y',1],['btc',-1]]);
+  others.forEach((id,i)=>votes.set(id,mask&(1<<i)?1:-1));
+  const [a,b]=paths.map(p=>heldScenario(pending,votes,{base:p.base,adjusted:p.path}).path[0]);
+  values.push(a-b);
+ }
+ values.sort((x,y)=>x-y);
+ const h=result.sets[0].horizons[0];
+ for(const [key,i] of [['low',0],['median',3],['high',7]])assert.ok(Math.abs(h.gap[key]-values[i])<1e-9);
+ assert.equal(h.ndxWins,24);
+});
+test('no duplicated archive slots, missing pairs or later weeks',()=>{
+ assert.equal(weeklyBridge(weekly,paths.map(r=>({...r,ids:[...ids,'btc']}))),null);
+ assert.equal(weeklyBridge(weekly,paths.slice(1)),null);
+ assert.equal(weeklyBridge({...weekly,end:'2027-01-01'},paths),null);
+});
+
+test('assumption and observed widths sum to the full spread for either market direction',()=>{
+ const sample={...weekly,profiles:weekly.profiles.map(p=>({...p,us2y:-1}))};
+ for(const value of [105,90,100,110]){
+  const pair=[paths[0],{...paths[1],path:Array(10).fill(value)}];
+  const result=weeklyBridge(sample,pair);
+  for(const row of result.sets)for(const h of row.horizons){
+   assert.equal(h.impact.flatMap(r=>r.labels).length,others.length);
+   for(const key of ['ndx','spx','gap']){
+    const w=h.widths[key];
+    assert.ok(Math.abs(w.weekly+w.assumptions-h[key].high+h[key].low)<1e-9);
+   }
+  }
+ }
+});

@@ -112,3 +112,29 @@ test('release page count failure discards the incomplete chain and retries only 
  assert.equal(second.updates.unavailable,0);
  assert.deepEqual(calls,['p15release','p15release']);
 });
+
+test('B574 individual failures retry only their prefix without accumulating rejected rows',async()=>{
+ let mode='partial',ticket;
+ const calls=[];
+ const client={auth:{getUser:async()=>({data:{user:{id:'a'}}})},from:()=>({
+  select(){return this},eq(){return this},order(){return this},like(_,prefix){this.prefix=prefix.slice(0,-1);return this},
+  in(){return this},limit(){return {data:[]}},
+  range(){
+   calls.push(this.prefix);
+   if(this.prefix!=='p15release')return {data:[],count:0};
+   if(mode==='blocked')return {status:403,error:{}};
+   const data=[doc,{...doc,document_key:'p15release20261229_a',payload:mode==='partial'?{}:{...doc.payload,value:2}}];
+   return {data,count:data.length};
+  }
+ })};
+ const read=()=>archiveAudit(client,()=>true,null,null,ticket,t=>{ticket=t;});
+ for(const next of ['partial','partial','blocked','repaired']){
+  mode=next;
+  const r=await read();
+  assert.equal(r.updates.rejected,next==='repaired'?0:1);
+  assert.equal(r.updates.unavailable,next==='repaired'?0:1);
+  assert.equal(r.updates.denied,next==='blocked'?1:0);
+ }
+ assert.equal(calls.filter(k=>k==='p15release').length,4);
+ assert.equal(calls.filter(k=>k==='p15week').length,1);
+});

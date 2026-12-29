@@ -1,6 +1,6 @@
 // Each unresolved ID has equal weight within its group. Encode the number
 // of positive votes in integer units so tied combinations merge exactly.
-function voteMass(unresolved){
+export function voteMass(unresolved){
  if(!Array.isArray(unresolved)||unresolved.length>47)return null;
  const ids=new Set(),sizes=new Map();
  const gcd=(a,b)=>b?gcd(b,a%b):a;

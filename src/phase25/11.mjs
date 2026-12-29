@@ -1,6 +1,7 @@
+import {bridgePanel} from './weekly-bridge-panel.mjs';
 import {publicationNotes} from './current-signals.mjs';
 import {valuationHistory,valuationReferences} from './valuation-history.mjs';
-import {memoryReferences,contractComparison} from './memory-contract.mjs';
+import {inventoryFiling,memoryReferences,contractComparison} from './memory-contract.mjs';
 import {sharedAssumptions} from './shared-assumptions.mjs';
 import {soxText} from './sox-sensitivity.mjs';
 import {releaseRisk,riskText,riskPeriod} from './release-risk.mjs';
@@ -107,6 +108,15 @@ export async function render(root,market){
     el(panel,'p',r.text);
     el(panel,'a','출처 보기').href=r.url;
    }
+  }
+  const filing=inventoryFiling(Date.now());
+  if(filing){
+   const panel=fold(area,'제안 v156 · SK하이닉스 재고 공시 대조');
+   el(panel,'p',filing.text);
+   el(panel,'p',filing.amounts);
+   el(panel,'small',filing.limit);
+   el(panel,'a','SEC 공시 원문').href=filing.url;
+   el(panel,'a',' 제출일 확인').href=filing.index;
   }
   const refs=memoryReferences(Date.now());
   if(refs){
@@ -264,7 +274,7 @@ function archivePanel(root,market){
    const client=await existingM2Client();
    const {archiveAudit}=await import('./archive-audit.mjs');
    const citations=document.createDocumentFragment();
-   const {counts:c,groups,comparison,coverage,references,updates,risk,session,heldReview,operations,bitcoin,timeline,revisions,weekly}=await archiveAudit(client,current,market,(hbm,fed)=>ownerCitations(citations,hbm,fed),previous,(handle,n)=>{
+   const {counts:c,groups,comparison,coverage,references,updates,risk,session,heldReview,operations,bitcoin,timeline,revisions,weekly,bridge}=await archiveAudit(client,current,market,(hbm,fed)=>ownerCitations(citations,hbm,fed),previous,(handle,n)=>{
     ticket=handle;
     resume.textContent='미완료 경로 '+n+'개만 다시 읽기';
    });
@@ -299,6 +309,7 @@ function archivePanel(root,market){
     macroPanel(study,risk,session,current,heldReview,weekly);
     heldPanel(study,session,risk.results,[],undefined,risk,heldReview,weekly);
    }else el(output,'p','신용·자금 흐름 비교 보류 · 같은 검토판의 모델(v5~v22·v24~v27·v29·v31~v32·v43·v47·v52·v54·v59·v63·v67·v73·v79·v86·v90·v99·v118·v132)과 두 원본이 필요합니다.');
+    if(bridge)bridgePanel(output,bridge,weekly);
     if(weekly){
      const view=fold(output,'제안 v129 · 보관 6개 조건과 두 지수의 같은 주 흐름');
      el(view,'p','기준 주 '+weekly.start+' ~ '+weekly.end+' · 비교 '+weekly.first+' ~ '+weekly.through+' 중 '+weekly.n+'주 · 수요일 종가 기준');
@@ -407,6 +418,7 @@ function archivePanel(root,market){
      }
     }
    }
+   if(updates.invalidRoutes)el(output,'small','후속 자료 '+updates.invalidRoutes+'개 경로에서 '+updates.rejected+'건이 검증을 통과하지 못했습니다. 확인된 행은 유지하며 미완료 경로만 다시 읽을 수 있습니다.');
    if(updates.brokenPages)el(output,'small','후속 자료 '+updates.brokenPages+'개 경로의 페이지 구성 또는 건수가 일치하지 않아 해당 경로 전체를 제외했습니다. 정상 경로는 유지합니다.');
    if(updates.historyFormat)el(output,'small','기본 이력의 파일 구성·판본 또는 내용 검증 실패. 해당 파일은 계산에서 제외했습니다. 확인된 후속 자료는 유지하고 미완료 경로만 다시 읽을 수 있습니다.');
    if(updates.denied||updates.historyDenied)el(output,'small','접근 제한 또는 요청 오류 · 기본 이력 '+Number(updates.historyDenied)+'개 · 후속 경로 '+updates.denied+'개. 자동 재조회하지 않습니다.');
