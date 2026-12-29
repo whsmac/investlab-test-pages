@@ -31,6 +31,12 @@ async function optional(path,limit){
  try{return await readCollectorText(path,limit,{privateFile:true});}
  catch(e){if(e.code==='ENOENT')return null;throw e;}
 }
+// Explicit local user selection only; validated bytes remain review artifacts.
+export async function readPendingArchiveRecords(dir){
+ await assertPrivateRunDir(dir);
+ const text=await optional(join(dir,PENDING_ARCHIVE),MAX_ARCHIVE);
+ return text===null?null:parse(text);
+}
 export async function pendingArchiveSeal(dir){
  await assertPrivateRunDir(dir);
  const text=await optional(join(dir,PENDING_ARCHIVE),MAX_ARCHIVE);
