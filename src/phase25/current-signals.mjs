@@ -1,3 +1,4 @@
+import {splitValuation} from './sox-sensitivity.mjs';
 import {dramAvailableAt,confirmDram} from './dram-confirmation.mjs';
 import {valuationSignal,valuationAvailableAt} from './valuation-signal.mjs';
 import {FINRA_REFERENCE} from '../market/phase15-finra-reference.mjs';
@@ -235,13 +236,22 @@ export function currentAdjustment(items,rows,coverage,path,version=4,confirmMarg
   if(scenario.availableAt>availableAt)availableAt=scenario.availableAt;
  }
  // Hold group denominators fixed. Omitting a signal removes only its vote.
- const factorsFor=omit=>path.map((v,i)=>{
+ const factorsFor=(omit,soxSign=0)=>path.map((v,i)=>{
   if(v===0)return 1;
   const active=withScenario&&i>0?groups.slice(0,-1):groups;
-  const opposition=active.reduce((sum,group)=>sum+group.reduce((n,s)=>n+(!omit(s)&&s.sign===-Math.sign(v)?(s.strength??1):0),0)/group.length,0)/active.length;
+  const vote=s=>{
+   if(omit(s))return 0;
+   const against=s.sign===-Math.sign(v)?(s.strength??1):0;
+   return soxSign&&s.id==='nasdaq100_forward_pe'?(against+Number(soxSign===-Math.sign(v)))/2:against;
+  };
+  const opposition=active.reduce((sum,group)=>sum+group.reduce((n,s)=>n+vote(s),0)/group.length,0)/active.length;
   return 1-opposition*.5;
  });
  const factors=factorsFor(()=>false);
+ if(valuation&&coverage.excluded.some(s=>s.id==='sox_forward_pe')){
+  const study=splitValuation(groups,now,data.date);
+  if(study)coverage.soxStudy={...study,arms:study.signs.map(sign=>factorsFor(()=>false,sign))};
+ }
  const signals=structuredClone(groups.flat());
  if(withScenario)for(const s of signals){
   if(groups.at(-1).some(v=>v.id===s.id))s.firstOnly=true;

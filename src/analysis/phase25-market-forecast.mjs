@@ -172,6 +172,12 @@ export function forecast(rows,model='median',items=new Map(),includeCases=false)
   }));
   // All current-signal factors are positive. The direction used by the
   // subsequent event adjustment is unchanged in each comparison.
+  if(coverage?.soxStudy){
+    const {arms,...study}=coverage.soxStudy;
+    if(path.length===proposal.horizon)coverage.soxStudy={...study,paths:arms.map(arm=>
+      path.map((v,i)=>latest.close*(1+v*arm[i]/coverage.adjustment.factors[i]/100)))};
+    else delete coverage.soxStudy;
+  }
   if(path.length&&coverage?.adjustment?.comparisons){
     coverage.sensitivity=coverage.adjustment.comparisons.map(({key,ids,factors})=>({
       key,ids,closes:factors.map((factor,i)=>latest.close*(1+path[i]*factor/coverage.adjustment.factors[i]/100))

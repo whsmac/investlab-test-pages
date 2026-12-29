@@ -1,3 +1,4 @@
+import {wtsEvidence} from '../src/phase25/sox-sensitivity.mjs';
 import memoryReview from '../src/phase25/reviewed-dram-prior.mjs';
 import {priorMemorySpotEvidence} from '../src/market/phase15-memory-spot-prior-report.mjs';
 import hedge from '../src/phase25/reviewed-hedge.mjs';
@@ -29,6 +30,10 @@ export function museReview({results,date},now){
   if(!gap)continue;
   const ref=gap.reference;
   rows.push('','### '+label,'',gap.required+' · '+gap.reason.replaceAll(';','.'),'');
+  if(id==='sox_forward_pe'){
+   const wts=wtsEvidence(now);
+   if(wts)rows.push('- 1.5 B500 · '+wts.text+' · '+wts.source+' · '+wts.url);
+  }
   if(id==='dram_price'&&+now>=Date.parse(memoryReview.completedAt)){
    for(const item of priorMemorySpotEvidence(id))rows.push('- 과거 대조 · '+item.detail+' · '+item.source+' · '+item.url);
   }

@@ -117,3 +117,20 @@ test('v101 detects role loss independent of order and rejects a duplicate or fut
  next.results.NDX.rows[1]=next.results.NDX.rows[0];
  assert.throws(()=>compareRoles(before,next));
 });
+
+test('B500 keeps WTS bounds distinct and dates the two public coordinates',async()=>{
+ const {wtsAvailableAt,wtsEvidence,splitValuation}=await import('../src/phase25/sox-sensitivity.mjs');
+ const {sourceReview}=await import('../src/phase25/route-checks.mjs');
+ const at=Date.parse(wtsAvailableAt),r=sourceReview(null,wtsAvailableAt);
+ assert.deepEqual([r.total,r.published,r.dated,r.queue.uniqueSourceTasks],[81,50,29,72]);
+ assert.equal(sourceReview(null,new Date(at-1).toISOString()).total,79);
+ assert.equal(wtsEvidence(at-1),null);
+ assert.match(wtsEvidence(at).text,/약 27배.*12배 미만/);
+ const proxy=valuationSignal('2026-12-28','2026-12-29',new Date(at));
+ const read=(time,group=[proxy])=>splitValuation([group],time,'2026-12-28');
+ assert.deepEqual(read(at).signs,[1,-1]);
+ assert.equal(read(at-1),null);
+ assert.equal(read(at,[proxy,proxy]),null);
+ assert.equal(read(at,[proxy,{id:'sox_forward_pe'}]),null);
+ assert.equal(read(Date.parse(valuationExpiresAt)),null);
+});

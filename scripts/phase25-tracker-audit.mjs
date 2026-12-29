@@ -1,3 +1,4 @@
+import {soxText} from '../src/phase25/sox-sensitivity.mjs';
 import {pairedStress,pairedText} from '../src/phase25/paired-stress.mjs';
 import {portfolioRowsFor} from '../src/market/load-published-portfolio-history.mjs';
 import {releaseRisk,riskText,riskPeriod,fundReplay,replayText} from '../src/phase25/release-risk.mjs';
@@ -76,7 +77,7 @@ export async function audit(dir,today=new Date()){
   const timing=original.estimates.length?releaseDelay(rows,items,original.coverage,original.estimates):null;
   const risk=issued?releaseRisk(coverage.events,rows.at(-1).date,rows.at(-1).close):null;
   const replays=symbol==='NDX'&&risk?['TQQQ','QLD'].map(t=>fundReplay(risk,coverage.events,portfolioRowsFor(portfolio,t),t)).filter(Boolean):[];
-  results[symbol]={paired:risk?pairedStress(indices,symbol,selected.cases,coverage):null,releaseRisk:risk,replays,caseReview:issued&&coverage.agreement?caseReview(selected.cases,coverage.weights):null,follow:followReview(coverage.events?.sessions),close:rows.at(-1).close,closeSource:"Yahoo Finance 보고",ndxPostReview:ndxStudy(symbol,rows,selected,today.toISOString()),timing,model:models[selected.model],adjustment:coverage.adjustment,sensitivity:coverage.sensitivity,cross:coverage.cross,events:coverage.events,asOf:rows.at(-1).date,observations:rows.length,matches,groups:coverage.groups,
+  results[symbol]={soxStudy:coverage.soxStudy,paired:risk?pairedStress(indices,symbol,selected.cases,coverage):null,releaseRisk:risk,replays,caseReview:issued&&coverage.agreement?caseReview(selected.cases,coverage.weights):null,follow:followReview(coverage.events?.sessions),close:rows.at(-1).close,closeSource:"Yahoo Finance 보고",ndxPostReview:ndxStudy(symbol,rows,selected,today.toISOString()),timing,model:models[selected.model],adjustment:coverage.adjustment,sensitivity:coverage.sensitivity,cross:coverage.cross,events:coverage.events,asOf:rows.at(-1).date,observations:rows.length,matches,groups:coverage.groups,
    used:issued?coverage.used.length:0,excluded:issued?coverage.excluded.length:47,definitions,
    models:forecasts.map(f=>({name:models[f.model],estimated:true,hold:f.coverage?.hold,inputs:f.estimates.length?f.coverage?.used.map(r=>r.id):[],
     path:f.estimates.map(p=>+p.close.toFixed(2))}))};
@@ -96,6 +97,10 @@ export function summary({results}){
  }
  lines.push('','거래일 기준 모델 추정이며 실현 성과와 구분합니다.');
  for(const [symbol,r] of Object.entries(results)){
+  if(r.soxStudy){
+   const path=r.models.find(m=>m.name===r.model).path.map(close=>({close}));
+   lines.push('','## 제안 v110 · '+symbol+' SOX 선행 배수 방향 가정','',...soxText(r.soxStudy,path).map(t=>'- '+t),'- '+r.soxStudy.evidence.url);
+  }
   if(r.releaseRisk){
    lines.push('','## 제안 v102~103 · '+symbol+' 발표일 변동 위험','',...riskText(r.releaseRisk).map(t=>'- '+t));
    for(const d of r.releaseRisk.observations)lines.push('- '+d.date+' · 절대 등락률 '+d.absolute[0].toFixed(3)+'% · '+d.events.map(e=>'['+e.source+']('+e.url+') '+e.ids.join('/')+' '+riskPeriod(e)).join(' · '));

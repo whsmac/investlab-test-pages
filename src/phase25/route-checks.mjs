@@ -1,3 +1,5 @@
+import wts from './reviewed-wts.mjs';
+import {wtsEvidence} from './sox-sensitivity.mjs';
 import dramPrior from './reviewed-dram-prior.mjs';
 import {DRAM_SPOT_PRIOR_REPORT as priorSpot,priorMemorySpotEvidence} from '../market/phase15-memory-spot-prior-report.mjs';
 import hedge from './reviewed-hedge.mjs';
@@ -51,6 +53,7 @@ export function sourceReview(history=null,knownAt=new Date().toISOString(),audit
  if(grouped)files.push(ndxCdx);
  if(Date.parse(knownAt)>=Date.parse(hedge.completedAt))files.push(hedge);
  if(Date.parse(knownAt)>=Date.parse(dramPrior.completedAt))files.push(dramPrior);
+ if(wtsEvidence(Date.parse(knownAt)))files.push(wts);
  if(history)files.push(history);
  const publicHistory=mergePublicResearchHistory(files,{knownAt});
  const queue=preparePublicSourceQueue({knownAt,publicHistory});
@@ -117,6 +120,13 @@ export function routeChecks(box,rows){
   el(view,'p',report.detail.replaceAll(';','.'));
   el(view,'a',report.source).href=report.url;
   el(view,'small','1.5 B461 · '+hedge.completedAt+' 확인 · 기관 매수 전망이나 CTA 신호에 추가하지 않습니다.');
+ }
+ const sox=wtsEvidence(Date.now());
+ if(sox){
+  const view=fold(box,'제안 v109 · 1.5 B500 SOX 선행 P/E');
+  el(view,'p',sox.text);
+  el(view,'a',sox.source).href=sox.url;
+  el(view,'small',sox.checked+' 확인 · 일별 관측값에 미포함');
  }
  if(Date.now()>=Date.parse(dramPrior.completedAt)){
   const view=fold(box,'제안 v98 · 1.5 B467 DRAM 과거 현물 평균');

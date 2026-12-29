@@ -742,3 +742,19 @@ test('v79 takes weaker median ratio without final or future price leakage',async
  for(const r of peer)r.close=1;
  assert.equal(read().weight,0);
 });
+
+test('v112 replaces the owner SOX direction once without changing any other slot',async()=>{
+ const {jointStudy,jointSox}=await import('../src/phase25/held-scenario.mjs');
+ const path=Array(10).fill(110),paths=[path,Array(10).fill(90)];
+ const r={date:'2026-12-28',symbol:'NDX',base:100,path,soxStudy:{paths}};
+ const ordered=trackerDefinitions.filter(t=>t.id!=='sox_forward_pe').map(t=>t.id);
+ ordered.splice(25,0,'sox_forward_pe');
+ const ledger={...r,version:'v99',entries:ordered.map((id,i)=>({id,usage:i<25?'공개 모델':i<32?'개인 비교 전용':'양쪽 보류'}))};
+ const signals=ordered.slice(25,32).map(id=>({id,sign:-1}));
+ const choices=new Map([[ordered[32],1]]);
+ const arms=jointSox(ledger,r,signals,[],choices);
+ const neutral=signals.map((s,i)=>i?s:{...s,sign:0});
+ assert.deepEqual(arms,paths.map(path=>jointStudy(ledger,{...r,path},neutral,[],choices).ranges));
+ assert.equal(signals[0].sign,-1);
+ assert.equal(jointSox(ledger,r,signals.slice(1),[],choices),null);
+});

@@ -1,3 +1,4 @@
+import {soxText} from './sox-sensitivity.mjs';
 import {releaseRisk,riskText,riskPeriod} from './release-risk.mjs';
 import {watchModel} from './model-window.mjs';
 import {ndxStudy,ndxStudyPanel} from './ndx-valuation-study.mjs';
@@ -69,6 +70,11 @@ export async function render(root,market){
     if(timing.skipped.length)el(panel,'small','비교 제외 '+timing.skipped.join(', '));
     for(const i of [0,4,9])el(panel,'p','+'+(i+1)+'거래일 추정 · 대응일 기준 '+fmt(a.closes[i])+' · 다음 날 기준 '+fmt(b.closes[i]));
    }
+  }
+  if(coverage?.soxStudy){
+   const panel=fold(area,'제안 v110 · SOX 선행 배수 방향 가정');
+   for(const line of soxText(coverage.soxStudy,path))el(panel,'p',line);
+   el(panel,'a','WTS 추정 인용 보도 원문').href=coverage.soxStudy.evidence.url;
   }
   const riskStudy=path.length&&releaseRisk(coverage?.events,last.date,last.close);
   if(riskStudy){

@@ -146,12 +146,23 @@ export function jointEnvelope(base,...studies){
  });
 }
 
+// Keep the personal SOX slot in the denominator but remove its vote.
+// The source-gap arm belongs only to the original public path.
+export function jointSox(ledger,r,signals,applied,choices){
+ if(!r.soxStudy||!['v90','v99'].includes(ledger.version)||
+    signals.filter(s=>s.id==='sox_forward_pe').length!==1)return null;
+ const neutral=signals.map(s=>s.id==='sox_forward_pe'?{...s,sign:0}:s);
+ const {symbol,date,base}=r;
+ return r.soxStudy.paths.map(path=>jointStudy(ledger,{symbol,date,base,path},neutral,applied,choices).ranges);
+}
+
 export function heldPanel(parent,session,results,applied=[],label,risk){
  if(!session.length||!results.length)return;
  const rows=remainingHeld(session,applied);
  const joint=['v32','v43','v47','v52','v54','v59','v63','v67','v73','v79','v86','v90','v99'].includes(risk?.version)?choices=>risk.results.map(r=>{
   const ledger=session.find(s=>s.symbol===r.symbol);
   const result=jointStudy(ledger,r,risk.signals,applied,choices);
+  result.split=jointSox(ledger,r,risk.signals,applied,choices);
   const support=risk.flowSupport;
   if(support){
    const signals=risk.signals.map(s=>({...s,support:support[s.id]??1}));
@@ -171,9 +182,12 @@ export function publicAssumptions(parent,coverage,path,last,symbol,applied=[],la
  const calendar=new Set(coverage.events.sessions.flatMap(d=>d.events.flatMap(e=>e.ids)));
  const alternatives=applied.length?[]:(coverage.sensitivity??[]).filter(c=>['estimates','proxies'].includes(c.key));
  const timing=applied.length?[]:timingChoices(coverage.timing);
+ const split=!applied.length&&!used.has('sox_forward_pe')&&coverage.soxStudy;
+ if(split)split.paths.forEach((closes,i)=>alternatives.push({key:i?'soxRisk':'soxValue',ids:[],closes,assigned:'sox_forward_pe'}));
  alternatives.push(...timing);
  const picker=alternatives.length?select(parent,'제안 v28 · 방향 가정의 기준 경로',{
   original:'공개 모델',proxies:'대안 추정 신호 제외',estimates:'현재 추정 신호 전체 제외',
+  ...(split?{soxValue:'제안 v111 · SOX 저평가 가정',soxRisk:'제안 v111 · SOX 부담 가정'}:{}),
   ...(timing.length?{immediate:'제안 v40 · 공통 발표 대응일',delayed:'제안 v40 · 공통 발표 다음 거래일'}:{})
  }):null;
  if(picker)el(parent,'small','제외한 신호는 미지정으로 돌려 가상 조건으로만 비교합니다. 기준을 바꾸면 선택이 초기화되고 축별 가정 비중도 다시 계산됩니다.');
@@ -181,7 +195,11 @@ export function publicAssumptions(parent,coverage,path,last,symbol,applied=[],la
  function draw(){
   view.replaceChildren();
   const alt=alternatives.find(c=>c.key===picker?.value);
-  const rows=trackerDefinitions.filter(d=>!used.has(d.id)||alt?.ids.includes(d.id)).map(d=>({
+  if(alt?.assigned){
+   el(view,'small',split.evidence.source+' · '+split.evidence.text);
+   el(view,'p','기준 경로에 SOX 방향 가정 1개 포함 · 별도 입력과 중복하지 않습니다. 기존 나스닥100 선행 배수 비중을 절반씩 나눕니다.');
+  }
+  const rows=trackerDefinitions.filter(d=>d.id!==alt?.assigned&&(!used.has(d.id)||alt?.ids.includes(d.id))).map(d=>({
    id:d.id,label:'공개 가정 · '+d.label,usage:'공개 수치 미사용',
    classification:alt?.ids.includes(d.id)?'기준 경로에서 제외한 신호':(alt?.calendar??calendar).has(d.id)?'발표일만 반영 · 수치 미사용':'수치 미사용'
   }));
@@ -234,6 +252,12 @@ function drawAssumptions(parent,rows,results,baseline,isPublic=false,joint=null)
      el(view,'small','기본, 출처 제약 신호 제외, 신용·자금 흐름 지속성 적용, 두 조정 동시 적용을 비교합니다. 미지정 가정까지 포함한 최솟값과 최댓값을 기준 종가와 비교합니다. 확률 구간이 아닙니다.');
      for(const v of r.envelope)
       el(view,'p','+'+v.session+'거래일 · '+v.direction+' · 동시 적용 추정 '+fmt(v.combined)+' · 전체 범위 '+fmt(v.low)+' ~ '+fmt(v.high));
+    }
+    if(r.split){
+     const panel=fold(group,'제안 v112 · '+r.symbol+' SOX 선행 배수 통합 가정');
+     el(panel,'small','1.5 B500 · 12/28 Chip Dispatch의 WTS 보고/추정 · 6월 약 27배에서 12/4까지 12배 미만. 나스닥100 선행 배수 비중을 나눕니다. 개인 SOX 신호는 중립으로 두고 다른 가정은 유지합니다.');
+     el(panel,'small','기존 통합 추정 → 저평가 가정 / 부담 가정 순입니다. 미지정 항목은 중립입니다.');
+     for(const i of [0,4,9])el(panel,'p','+'+(i+1)+'거래일 '+fmt(r.ranges[i].value)+' → '+fmt(r.split[0][i].value)+' / '+fmt(r.split[1][i].value));
     }
     if(r.confirmed){
      const {support,ranges}=r.confirmed;
