@@ -51,7 +51,7 @@ export function fundingReview(held,items,market,weekly=false){
 
 // Month-to-month M2 purchasing power using the overall PCE index. Aggregate
 // directions only. This is a derived comparison, not an official real series.
-export function purchasingPower(held,items,market){
+export function purchasingPower(held,items,market,onMonth){
  const money=items?.get('m2'),price=items?.get('pce_headline');
  if(!market?.months?.size||price?.valueBasis!=='monthly-index-level'||money?.unit!=='USD 십억')return null;
  const months=[...market.months.keys()].filter(m=>m>='2026-07').slice(-13);
@@ -83,6 +83,7 @@ export function purchasingPower(held,items,market){
   const [nominal,inflation]=series.map(m=>m.get(y).value/m.get(x).value);
   const change=nominal/inflation-1;
   const sign=Math.abs(change)<1e-10?0:Math.sign(change);
+  onMonth?.(y,{nominal:Math.sign(nominal-1),real:sign});
   if(sign*(nominal-1)<0)reversed++;
   groups[1-sign][b.ndx>a.ndx&&b.spx>a.spx?'up':b.ndx<a.ndx&&b.spx<a.spx?'down':'mixed']++;
   first??=x;last=y;count++;

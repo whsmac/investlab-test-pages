@@ -105,6 +105,8 @@ function poolPanel(box,pool,used){
  if(pool.flows)flowPanel(view,pool.flows);
  if(pool.futures)futuresPanel(view,pool.futures);
  if(pool.combined)combinedPanel(view,pool.combined);
+ if(pool.balance)balancePanel(view,pool.balance);
+ if(pool.purchasing)purchasingPanel(view,pool.purchasing);
  if(pool.contributions){
   const {entries,totals}=pool.contributions;
   const panel=fold(view,'제안 v176 · 47개 지표별 반영 내역');
@@ -335,4 +337,40 @@ function combinedPanel(view,c){
   el(panel,'p',t.symbol+' 합계 · '+format(t.delta));
   for(const e of c.effects)el(panel,'small',e.label+' · '+e.removed+'주 변경 · '+format(e.changes[i]));
  }
+ if(!c.liquidity)return;
+ const {balance,real}=c.liquidity;
+ const combined=fold(panel,'제안 v205 · 시장 조건과 연준 자산 구성 · '+balance.n+'주');
+ el(combined,'small',balance.first+' ~ '+balance.last+' · 연준 H.4.1 보고와 위 세 시장 조건을 같은 주에 적용한 평균 지수 추정입니다. 기존 / 세 시장 조건 / 세 시장 조건과 국채 분리 순입니다.');
+ signalResults(combined,balance);
+ if(real){
+  const sub=fold(combined,'제안 v206 · 구매력까지 대조 가능한 '+real.n+'주');
+  el(sub,'small',real.first+' ~ '+real.last+' · '+real.months+'개월 중 명목 M2와 구매력 변화 방향이 다른 달은 '+real.changed+'개월입니다. 짧은 표본이므로 장기 성과로 해석하지 않습니다.');
+  el(sub,'small','세 시장 조건과 국채 분리 적용 후 평균 지수 추정 · 명목 M2 / 전체 PCE만 양방향 가정 / 같은 가정에 구매력 반영. 제안 v204와 동일한 연준 H.6 및 BEA PCE 보고 자료를 사용합니다.');
+  signalResults(sub,real);
+ }
+}
+
+function balancePanel(view,b){
+ const panel=fold(view,'제안 v201 · 연준 총자산에서 국채 분리 · '+b.n+'주');
+ el(panel,'a','연준 H.4.1 · 수요일 잔액 보고').href='https://www.federalreserve.gov/releases/h41/';
+ el(panel,'small',b.first+' ~ '+b.last+' · 총자산에서 국채 보유액을 뺀 나머지 자산의 증감 방향을 계산했습니다. 국채 자체는 별도로 유지합니다. 나머지 자산은 순유동성 지표가 아닙니다.');
+ const names={up:'국채·나머지 자산 동반 증가',down:'국채·나머지 자산 동반 감소',opposite:'서로 반대 방향',flat:'한쪽 이상 보합'};
+ for(const [k,n] of Object.entries(b.counts))el(panel,'p',names[k]+' · '+n+'주');
+ el(panel,'small','평균 지수 추정 · 총자산 사용 / 국채 제외 자산 사용 · 방향 변경 '+b.changed+'주');
+ signalResults(panel,b,names,'제안 v202 · 자산 구성 변화 이후 실제 지수 수익률');
+ if(b.lag){
+  const lag=fold(panel,'제안 v203 · 연준 자료 한 주 지연 가정 · '+b.lag.n+'주');
+  el(lag,'small',b.lag.first+' ~ '+b.lag.last+' · 직전 주가 연결된 구간만 비교합니다. 국채와 나머지 자산을 함께 한 주 늦게 반영한 가정으로, 실제 발표일을 복원한 결과는 아닙니다.');
+  el(lag,'p','평균 지수 추정 · 기존 / 국채 분리 / 국채 분리 후 한 주 지연');
+  signalResults(lag,b.lag);
+ }
+}
+
+function purchasingPanel(view,p){
+ const panel=fold(view,'제안 v204 · 물가를 반영한 M2 구매력 · '+p.months+'개월');
+ el(panel,'a','연준 H.6 · 계절조정 M2 보고').href='https://www.federalreserve.gov/releases/h6/';
+ el(panel,'a','미국 BEA · PCE 물가지수 보고').href='https://www.bea.gov/data/personal-consumption-expenditures-price-index';
+ el(panel,'small',p.first+' ~ '+p.last+' · 주 종료 월 기준 '+p.n+'주. M2 전월 대비 배율을 전체 PCE 물가지수 전월 대비 배율로 나눠 구매력 방향을 추정했습니다. 명목 M2와 방향이 다른 달은 '+p.changed+'개월입니다.');
+ el(panel,'small','평균 지수 추정 · 기존 / 전체 PCE 양방향 가정 / 같은 가정에 구매력 반영. 물가 중복 영향을 줄이기 위해 뒤 두 경우에는 전체 PCE 방향을 별도로 더하지 않습니다. 수정치를 포함한 사후 비교입니다.');
+ signalResults(panel,p);
 }

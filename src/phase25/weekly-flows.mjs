@@ -1,3 +1,4 @@
+import {liquidityControls} from './weekly-liquidity.mjs';
 import {contributions} from './weekly-contribution.mjs';
 import {closingIntervals} from './held-alignment.mjs';
 import {weeklyMeans} from './weekly-bridge.mjs';
@@ -59,7 +60,7 @@ function study(weekly,paths,selected,indices,id,counts,classify){
 
 // Apply the three controls to exactly the same weeks. Compare additive
 // contributions against an independent recomputation of the pooled means.
-export function combinedStudy(weekly,paths,rows,credit){
+export function combinedStudy(weekly,paths,rows,credit,months){
  const ids=['btc_etf','hy_spread','nasdaq100_futures'];
  if(!credit?.matched?.size||paths.some(p=>ids.some(id=>p.ids.includes(id))||
     !['cdx_ig','cdx_hy'].every(id=>p.ids.includes(id))))return null;
@@ -87,5 +88,6 @@ export function combinedStudy(weekly,paths,rows,credit){
  });
  const totals=paths.map(({symbol},i)=>({symbol,delta:after.totals[i].values.map((v,j)=>v.check-before.totals[i].values[j].check)}));
  if(totals.some((t,i)=>t.delta.some((v,j)=>Math.abs(v-effects.reduce((n,e)=>n+e.changes[i][j],0))>1e-6)))return null;
- return {n:sample.length,first:sample[0].start,last:sample.at(-1).end,effects,totals};
+ const liquidity=liquidityControls(weekly,paths,sample,adjusted,months);
+ return {n:sample.length,first:sample[0].start,last:sample.at(-1).end,effects,totals,liquidity};
 }

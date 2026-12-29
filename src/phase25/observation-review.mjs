@@ -193,7 +193,7 @@ export function operationContext(items,held){
 
 // Date-only intersection for the owner. Never read indicator values here.
 // Month keys, collection timestamps and missing price days are not sessions.
-export function heldTimeline(held,items,indices,references=[]){
+export function heldTimeline(held,items,indices,references=[],onMonth){
  const [ndx,spx]=['NDX','SPX'].map(id=>indices?.get(id));
  const asOf=ndx?.at(-1)?.date;
  if(!held.length||!validDay(asOf)||spx?.at(-1)?.date!==asOf)return null;
@@ -243,7 +243,7 @@ export function heldTimeline(held,items,indices,references=[]){
    reason:conflict?'발표일 불일치':match?null:afterClose?'장 마감 후 다음 공통 종가 미확인':'동일 날짜의 공통 종가 미확인'};
  });
  return {asOf,first:common.keys().next().value,total:common.size,entries,
-  purchasing:purchasingPower(held,items,intervals),
+  purchasing:purchasingPower(held,items,intervals,onMonth),
   daily:fundingReview(held,items,intervals),weekly:fundingReview(held,items,intervals,true),
   inflation:inflationBreadth(held,intervals)};
 }

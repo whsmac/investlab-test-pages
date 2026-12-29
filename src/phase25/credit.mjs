@@ -1,3 +1,5 @@
+import {CURATED_REPORT_FOLLOWUPS} from '../market/phase15-curated-report-policy.mjs';
+import {IRATES_CDX_KEYS} from '../market/phase15-irates-cdx-policy.mjs';
 import {CDX_PUBLIC_DAILY as daily} from '../market/phase15-cdx-public-daily.mjs';
 import {byId} from '../market/phase15-registry.mjs';
 
@@ -44,7 +46,7 @@ export function weeklyCreditReference(now){
 
 // The owner archive can corroborate a public input, never replace it.
 // Return only match flags and differences between already public paths.
-export function creditReview(items,paths){
+export function creditReview(items,paths,now=Date.now()){
  if(paths.length!==2||!['NDX','SPX'].every(symbol=>paths.some(p=>p.symbol===symbol)))return [];
  return ['cdx_ig','cdx_hy'].flatMap(id=>{
   const item=items?.get(id);
@@ -56,7 +58,7 @@ export function creditReview(items,paths){
      paths.some(p=>p.date!==a.date||!p.ids.includes(id)))return [];
   const kind=id==='cdx_ig'?'보고':'추정';
   // B248 and B258 display IG to tenths. A boundary tie is ambiguous.
-  let rounding=null;
+  let rounding=null,basis=null;
   const matches=[a.previousDate,a.date].map((date,i)=>{
    const rows=item.rows.filter(r=>r.date===date&&r.sourceUrl===a.url);
    const r=rows[0];
@@ -64,6 +66,19 @@ export function creditReview(items,paths){
    if(!i&&id==='cdx_ig'&&date==='2026-12-24'&&a.fields[i]===56.1&&r.value!==a.fields[i]){
     const distance=Math.abs(r.value-a.fields[i]);
     if(Math.abs(distance-0.05)>1e-9)rounding=distance<0.05;
+   }
+   if(i===1&&+now>=Date.parse('2026-12-29T23:33:08Z')){
+    const refs=CURATED_REPORT_FOLLOWUPS.filter(e=>e.id===id&&e.observation===date&&
+     e.url===a.url&&e.kind===kind&&e.reviewMode==='tracker-public-report');
+    if(refs.length===1){
+     const ref=refs[0];
+     // Display the reviewed public metadata only. Missing fields are
+     // unknown, not a contradiction and never proof of a dealer quote.
+     const keys={kind,expiration:ref.maturity,printCount:ref.prints,quoteModel:IRATES_CDX_KEYS[id].model};
+     const status=Object.entries(keys).map(([k,v])=>r[k]==null?null:r[k]===v);
+     basis={prints:ref.prints,maturity:ref.maturity,
+      matched:status.includes(false)?false:status.includes(null)?null:true};
+    }
    }
    return r.value===a.fields[i];
   });
@@ -76,7 +91,7 @@ export function creditReview(items,paths){
    if(!delta.every(Number.isFinite))return [];
    effects.push({symbol:p.symbol,delta});
   }
-  return [{id,kind,url:a.url,previous:a.previousDate,date:a.date,matches,rounding,effects}];
+  return [{id,kind,url:a.url,previous:a.previousDate,date:a.date,matches,rounding,basis,effects}];
  });
 }
 

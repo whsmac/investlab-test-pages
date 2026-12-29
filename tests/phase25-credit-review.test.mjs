@@ -31,3 +31,21 @@ test('IG rounding check never resolves a conflict or reports a tie as confirmed'
   assert.deepEqual(r.matches,[false,null]);
  }
 });
+
+test('reviewed print and maturity evidence cannot upgrade a price match to a basis match',()=>{
+ const id='cdx_hy',date='2026-12-28',url='https://irates.today/credit.html';
+ const paths=['NDX','SPX'].map(symbol=>({symbol,date,ids:[id],path:Array(10).fill(100),
+  credit:[{id,date,previousDate:'2026-12-24',url,fields:[346,346.7]}],
+  sensitivity:[{key:id,ids:[id],closes:Array(10).fill(100)}]}));
+ const row={date,value:346.7,kind:'추정',sourceUrl:url,expiration:'2031-12-20',printCount:108,quoteModel:'price'};
+ const items=new Map([[id,{private:true,unit:'bp',rows:[row]}]]);
+ const now=Date.parse('2026-12-29T23:33:08Z');
+ assert.equal(creditReview(items,paths,now-1)[0].basis,null);
+ assert.equal(creditReview(items,paths,now)[0].basis.matched,true);
+ row.printCount=107;
+ const [r]=creditReview(items,paths,now);
+ assert.equal(r.matches[1],true);
+ assert.equal(r.basis.matched,false);
+ delete row.printCount;
+ assert.equal(creditReview(items,paths,now)[0].basis.matched,null);
+});

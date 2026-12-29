@@ -131,10 +131,12 @@ export async function archiveAudit(client,current,market,showSources,ticket,offe
   risk.flowSupport=support;
  const session=sessionCoverage(coverage,risk);
  const heldReview=reviewHeld(session,archive,coverage);
+ const purchasing=new Map();
+ const timeline=heldTimeline(heldReview,archive?.items,market?.indices,references,(month,signs)=>purchasing.set(month,signs));
  const weeks=[];
  const weekly=weeklyContext(archive?.items,market?.indices,w=>weeks.push(w));
  let pool;
- const reports={...native.value?.reports,indices:market?.indices,creditWeeks:creditWeeks(archive?.items,weeks),
+ const reports={...native.value?.reports,purchasing,indices:market?.indices,creditWeeks:creditWeeks(archive?.items,weeks),
   moneyWindows:heldReview.some(r=>r.id==="m2")?moneyWindows(archive?.items.get("m2")):[]};
  const extensions=weeklyExtensions(weekly,paths,weeks,chunks,heldReview,reports,references,new Date(),v=>{pool=v;},native.value?.cta);
  if(pool?.credit)pool.credit.outcomes=creditOutcomes(reports.creditWeeks,market?.indices);
@@ -143,7 +145,7 @@ export async function archiveAudit(client,current,market,showSources,ticket,offe
  return {credit:creditReview(archive?.items,paths),intake,counts,groups,comparison,coverage,references,risk,session,heldReview,
   revisions:heldReview.some(r=>r.id==='m2')?m2Revisions(archive?.items.get('m2')):null,
   weekly,extensions,pool,bridge:weeklyBridge(weekly,paths),
-  timeline:heldTimeline(heldReview,archive?.items,market?.indices,references),
+  timeline,
   bitcoin:risk&&heldReview.some(v=>v.id==='btc')?bitcoinContext(archive.items.get('btc'),
    chunks.find(c=>c.key==='btc-b147'),market.indices.get('NDX').slice(-20).map(r=>r.date)):null,
   operations:operationContext(archive?.items,heldReview),

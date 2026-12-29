@@ -348,6 +348,10 @@ function archivePanel(root,market){
      const label=r.id==='cdx_ig'?'IG 거래 중앙값':'HY 등가 스프레드';
      el(detail,'a','irates.today · '+label+' '+r.kind).href=r.url;
      el(detail,'p',r.matches.map((v,i)=>(i?r.date:r.previous)+' · '+(v===null?'미확인':v?'수치 일치':'수치 차이')).join(' / '));
+     if(r.basis){
+      const b=r.basis;
+      el(detail,'small','제안 v207 · '+r.date+' 집계 '+b.prints+'건 · 만기 '+b.maturity+' · 보관본과 집계 기준 '+(b.matched===null?'미확인':b.matched?'일치':'차이'));
+     }
      if(r.rounding!=null)el(detail,'small','제안 v193 · 12월 24일 IG를 0.1bp 단위로 반올림하면 '+(r.rounding?'표시값이 일치합니다.':'여전히 차이가 있습니다.')+' 원자료와 모델 입력은 유지합니다.');
      el(detail,'small','해당 공개 신호만 제외한 추정 변화 · +1 / +5 / +10거래일 (포인트)');
      for(const e of r.effects)el(detail,'small',e.symbol+' · '+e.delta.map(v=>v.toFixed(4)).join(' / '));

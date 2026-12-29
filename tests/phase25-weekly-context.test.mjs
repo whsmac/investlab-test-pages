@@ -104,3 +104,23 @@ test('B573 evidence is gated by review time and keeps publication and observatio
  assert.match(rows[1].text,/기준일 미확인.*12\/18 발표/);
  assert.match(rows[3].text,/수치 제외/);
 });
+
+test('balance comparison derives the residual only from compatible weekly reports',()=>{
+ const {items,indices}=fixture();
+ const copy=id=>structuredClone(items.get(id));
+ const assets=copy('fed_treasuries'),rates=copy('sofr');
+ rates.rows.forEach(r=>r.source='U.S. Department of the Treasury');
+ assets.rows.forEach((r,i)=>r.value=[200,200,199,202][i]);
+ items.set('fed_assets',assets);
+ items.set('us2y',rates);
+ const read=()=>{
+  const signs=[];
+  weeklyContext(items,indices,w=>signs.push(w.remainder));
+  return signs;
+ };
+ assert.deepEqual(read(),[-1,-1]);
+ assets.rows[0].value=10;
+ assert.deepEqual(read(),[null,-1]);
+ assets.rows[2].estimated=true;
+ assert.deepEqual(read(),[null,null]);
+});
