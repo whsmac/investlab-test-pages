@@ -57,3 +57,19 @@ test('reconcile all 26 mismatches without changing any of 354 prior decisions',(
  const old=JSON.stringify(l);assert.equal(reviewMap(l).length,26);assert.equal(JSON.stringify(l),old);
  l.cells.pop();assert.throws(()=>reviewMap(l));
 });
+test('owner restore repeats LTA definition and identity checks before admitting a reported price',async()=>{
+ const {documents:[d]}=await collectChips({now,load:source(sheet(row(45)))});
+ const patches=[{unit:'USD/Gb'},{kind:'관측'},{value:50},{priceDate:d.payload.published},{receipt:'x'},
+  {retrievedAt:new Date(+now+1000).toISOString()},{article:'https://other.example.org/'}];
+ for(const patch of [...patches,null]){
+  const item={...d,user_id:'a',module:'research_reference',revision:1,payload:{...d.payload,...patch}};
+  if(!patch)item.document_key=item.document_key.replace('vlsiLta','fake');
+  const client={auth:{getUser:async()=>({data:{user:{id:'a'}}})},from(){return {
+   select(){return this},eq(){return this},like(_,p){this.p=p;return this},order(){return this},
+   range(){return {data:this.p==='p15release%'?[item]:[]}}
+  }}};
+  let bad=0;
+  assert.deepEqual(await readReleases(client,()=>true,{now:+now,onInvalid:()=>bad++}),[]);
+  assert.equal(bad,1);
+ }
+});

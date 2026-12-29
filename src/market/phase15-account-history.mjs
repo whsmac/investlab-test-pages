@@ -1,3 +1,9 @@
+import {inventoryIdentity,validInventory} from './phase15-account-inventory.mjs';
+import {isLta,ltaIdentity,validLtaRecord} from './phase15-hbm-freshness.mjs';
+async function sha(text){
+ const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text));
+ return Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,'0')).join('');
+}
 import {readPage} from './phase15-account-read.mjs';
 import {validRecord,identityOf} from './phase15-account-daily.mjs';
 import {decodeWeek,weeklySummaries} from './phase15-account-weekly.mjs';
@@ -19,11 +25,21 @@ export async function readAccountHistory(client,current){
  // Keep each response small and retry only a transient failed slice.
  for(let start=0;start<keys.length;start+=10){
   const part=keys.slice(start,start+10);
-  const get=()=>client.from('investlab_phase2_documents').select('user_id,module,document_key,revision,payload')
-   .eq('user_id',owner).eq('module','research_reference').in('document_key',part).limit(part.length+1);
-  const out=await readPage(get,current);
-  check(current()&&!out.error&&out.data?.length===part.length&&out.data.every(r=>part.includes(r.document_key)));
-  data.push(...out.data);
+  let missing=part;
+  for(let attempt=0;attempt<2&&missing.length;attempt++){
+   const get=()=>client.from('investlab_phase2_documents').select('user_id,module,document_key,revision,payload')
+    .eq('user_id',owner).eq('module','research_reference').in('document_key',missing).limit(missing.length+1);
+   const out=await readPage(get,current);
+   check(current()&&!out.error&&Array.isArray(out.data)&&out.data.length<=missing.length);
+   const left=new Set(missing);
+   for(const r of out.data){
+    check(r?.user_id===owner&&r.module==='research_reference'&&r.revision===1&&left.delete(r.document_key));
+    data.push(r);
+   }
+   missing=[...left];
+   if(missing.length&&!attempt)check(await identity()===owner);
+  }
+  check(missing.length===0);
  }
  const parts=new Map();
  for(const d of data){
@@ -55,41 +71,56 @@ export async function readReleases(client,current,{onInvalid=()=>{},now=Date.now
  const user=async()=>{check(current());const r=await client.auth.getUser();check(current()&&!r.error&&r.data?.user?.id&&!r.data.user.is_anonymous);return r.data.user.id};
  const owner=await user(),rows=[],seen=new Set(),weeks=[],pairs=[];
  const today=new Date(Number(now)+9*3600000).toISOString().slice(0,10);
- for(const prefix of ['p15release','p15obs','p15week','p15fsr','p15gpu','p15pair']){
-  let before=null;
+ for(const prefix of ['p15release','p15obs','p15week','p15fsr','p15gpu','p15pair','p15inventory']){
+  let before=null,remaining=null;
   for(;;){
    const get=()=>{
-    let query=client.from('investlab_phase2_documents').select('user_id,module,document_key,revision,payload')
+    let query=client.from('investlab_phase2_documents').select('user_id,module,document_key,revision,payload',{count:'exact'})
     .eq('user_id',owner).eq('module','research_reference').like('document_key',prefix+'%');
     if(before)query=query.lt('document_key',before);
     return query.order('document_key',{ascending:false}).range(0,199);
    };
-   const {data,error}=await readPage(get,current);
+   const {data,error,count}=await readPage(get,current);
    check(!error&&current()&&Array.isArray(data)&&data.length<=200);
+   // A successful short response may still have a following page under an API row cap.
+   if(count!=null){
+    check(Number.isSafeInteger(count)&&count>=data.length&&(remaining===null||count===remaining));
+    remaining=count;
+   }
+   if(remaining!==null){
+    check(data.length<=remaining&&(remaining===0||data.length>0));
+    remaining-=data.length;
+   }
    for(const d of data){
     check(current());
     check(d?.user_id===owner&&d.module==='research_reference'&&typeof d.document_key==='string'&&d.document_key.startsWith(prefix)&&!seen.has(d.document_key));
     seen.add(d.document_key);
     try{
-     if(prefix==='p15pair')pairs.push(await decodePair(d,now));
+     if(prefix==='p15inventory'){
+      const p=d.payload;
+      check(d.revision===1&&Date.parse(p.retrievedAt)<=now&&validInventory(d.document_key,p,await sha(inventoryIdentity(p))));
+      rows.push(p);
+     }
+     else if(prefix==='p15pair')pairs.push(await decodePair(d,now));
      else if(prefix==='p15gpu')rows.push(await decodeGpu(d,now));
      else if(prefix==='p15fsr')rows.push(await decodeReport(d,now));
      else if(prefix==='p15week')weeks.push(await decodeWeek(d,now));
      else if(prefix==='p15release'){
       const p=decodeRelease(d,owner);
       check(!p.feed&&!p.weekly&&!p.fsr&&!p.gpu&&!p.pair&&p.published<=today);
+      if(isLta(d.document_key,p)){
+       check(validLtaRecord(d.document_key,p,await sha(ltaIdentity(p)))&&Date.parse(p.retrievedAt)<=now);
+      }
       rows.push(p);
      }
      else{
       check(!d.payload?.weekly&&!d.payload?.fsr&&!d.payload?.gpu&&!d.payload?.pair&&d.revision===1&&validRecord(d.document_key,d.payload)&&Date.parse(d.payload.retrievedAt)<=now&&(!d.payload.comparedAt||Date.parse(d.payload.comparedAt)<=now));
-      const bytes=new TextEncoder().encode(identityOf(d.payload));
-      const id=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes),0,12),n=>n.toString(16).padStart(2,'0')).join('');
-      check(d.document_key.endsWith('_'+id));
+      check(d.document_key.endsWith('_'+(await sha(identityOf(d.payload))).slice(0,24)));
       rows.push(d.payload);
      }
     }catch{onInvalid();}
    }
-   if(data.length<200)break;
+   if(remaining===null?data.length<200:remaining===0)break;
    before=data.at(-1).document_key;
   }
  }

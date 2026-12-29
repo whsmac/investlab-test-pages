@@ -15,7 +15,8 @@ import {INDEX,BASE_EDITION,editions,reportUrls,parseEdition,reportKey,reportIden
 import {gpuUrl,dueMonths,parseGpuMonth,gpuIdentity,gpuKey,validGpu} from '../src/market/phase15-account-gpu.mjs';
 import {parseBounds,rateUrls,parseQuarters,pairIdentity,pairKey,validPair,QUARTERS,RATE_BASE,RATE_DIGEST,NDX_DIGEST} from '../src/market/phase15-account-pairs.mjs';
 import {hbmReport,hbmFreshness} from '../src/market/phase15-hbm-freshness.mjs';
-import {collectChips,validLta} from './phase15-chip-intake.mjs';
+import {inventoryIdentity,validInventory} from '../src/market/phase15-account-inventory.mjs';
+import {collectInventory,collectChips,validLta} from './phase15-chip-intake.mjs';
 const sha=s=>createHash('sha256').update(s).digest('hex');
 const ensure=(ok,why='invalid-source')=>{if(!ok)throw Error(why)};
 const decimal=s=>{ensure(/^[-]?\d+(?:\.\d+)?$/.test(s)&&Number.isFinite(+s));return +s};
@@ -92,6 +93,13 @@ export async function parseFeed(feed,body,end){
   const text=new TextDecoder('utf-8',{fatal:true}).decode(body);
   rows=feed==='btc'?btcRows(text):csvRows(feed,text);
  }
+ // FearGreedFlow can already carry the next calendar day's provisional row.
+ // Quarantine only that one tail. All completed observations still require full checks.
+ if(feed==='sentiment'&&rows.at(-1)?.date>end){
+  const last=rows.at(-1);
+  ensure(isoDay(last.date)&&Date.parse(last.date)===Date.parse(end)+86400000&&validPrice(feed,last.value),'invalid-row');
+  pending=rows.pop().date;
+ }
  let prev='';
  for(const r of rows){
   ensure(isoDay(r.date)&&r.date>prev&&r.date<=end&&validPrice(feed,r.value),'invalid-row');
@@ -123,8 +131,17 @@ function build(feed,row,meta,state,peer){
 }
 function checkpointKeys(seen){
  const keys=new Set(seen.map(d=>typeof d==='string'?d:d.document_key));
- ensure([...keys].every(k=>/^p15release\d{8}_vlsiLta_[a-f0-9]{24}$/.test(k)||/^p15pair_(?:bounds_\d{8}|(?:ndx|spx)_\d{4}Q[1-4])_[a-f0-9]{24}$/.test(k)||/^p15gpu_\d{6}_(?:closed|partial)_[a-f0-9]{24}$/.test(k)||/^(?:p15fsr|p15obs_[a-z]+|p15week_(?:WTREGEN|WRESBAL))_\d{8}_[a-f0-9]{24}$/.test(k)),'invalid-checkpoint');
+ ensure([...keys].every(k=>/^p15inventory_[0-9]{6}_[a-f0-9]{24}$/.test(k)||/^p15release\d{8}_vlsiLta_[a-f0-9]{24}$/.test(k)||/^p15pair_(?:bounds_\d{8}|(?:ndx|spx)_\d{4}Q[1-4])_[a-f0-9]{24}$/.test(k)||/^p15gpu_\d{6}_(?:closed|partial)_[a-f0-9]{24}$/.test(k)||/^(?:p15fsr|p15obs_[a-z]+|p15week_(?:WTREGEN|WRESBAL))_\d{8}_[a-f0-9]{24}$/.test(k)),'invalid-checkpoint');
  return keys;
+}
+// Compare published precision only. Never join, round or replace stored series.
+export function compareIndexCloses(feed,fred,giw){
+ ensure(['comp','sox'].includes(feed),'unsupported-index');
+ const values=new Map(giw.map(x=>[x.date,x.value]));
+ const dates=fred.filter(x=>values.has(x.date));
+ const differences=dates.filter(x=>x.value!==Number(values.get(x.date).toFixed(2)));
+ return {peer:'giw'+feed,decimals:2,commonDays:dates.length,lastCommon:dates.at(-1)?.date??null,
+  differences:differences.length,lastDifference:differences.at(-1)?.date??null};
 }
 export async function collect({now=new Date(),load=download,feeds=Object.keys(DAILY),reuse=[],seen=[]}={}){
  const known=checkpointKeys(seen);
@@ -169,6 +186,14 @@ export async function collect({now=new Date(),load=download,feeds=Object.keys(DA
    (feed!=='trader'||d.slice(0,4)===meta.end.slice(0,4))).sort();
   if(missing.length)Object.assign(report,{peerGap:missing.length,firstMissing:missing[0],lastMissing:missing.at(-1),status:'peer-gap-retry'});
   if(feed==='vixfred')continue;
+  if(feed==='comp'||feed==='sox'){
+   const giw=entries.get('giw'+feed+'@'+end);
+   if(giw){
+    report.crossCheck=compareIndexCloses(feed,rows,giw.rows);
+    if(report.crossCheck.differences||!report.crossCheck.commonDays)report.status='peer-review';
+   }
+  }
+  if(pending&&feed==='sentiment')report.status='preclose-retry';
   if(latest<through){report.status='stale-retry';continue;}
   for(const row of rows){
    if(row.date<through)continue;
@@ -320,7 +345,8 @@ const guardedOwner=`select o.user_id from public.investlab_phase2_pilot_owner o
 export function privateSql(docs){
  ensure(docs.length>0&&docs.length<=50&&new Set(docs.map(d=>d.document_key)).size===docs.length);
  for(const {document_key:key,payload:p} of docs){
-  if(p.format==='P15_RELEASE_1')ensure(validLta(key,p));
+  if(p.format==='P15_INVENTORY_1')ensure(validInventory(key,p,sha(inventoryIdentity(p))));
+  else if(p.format==='P15_RELEASE_1')ensure(validLta(key,p));
   else if(p.format==='P15_PAIR_1')ensure(validPair(key,p,sha(pairIdentity(p))));
   else if(p.format==='P15_GPU_1')ensure(validGpu(key,p,sha(gpuIdentity(p))));
   else if(p.format==='P15_FSR_1')ensure(validReport(key,p,sha(reportIdentity(p))));
@@ -350,6 +376,7 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
    from public.investlab_phase2_documents d join owner_row o on d.user_id=o.user_id
    where d.module='research_reference' and d.revision=1 and
    ((d.document_key ~ '^p15release[0-9]{8}_vlsiLta_[a-f0-9]{24}$' and d.payload->>'format'='P15_RELEASE_1')
+    or (d.document_key ~ '^p15inventory_[0-9]{6}_[a-f0-9]{24}$' and d.payload->>'format'='P15_INVENTORY_1')
     or (d.document_key like 'p15obs%' and d.payload->>'format'='P15_DAILY_2')
     or (d.document_key like 'p15pair%' and d.payload->>'format'='P15_PAIR_1')
     or (d.document_key like 'p15gpu%' and d.payload->>'format'='P15_GPU_1')
@@ -358,7 +385,7 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   process.exit(0);
  }
  const reuse=(process.env.PHASE15_REUSED||'').split(',').filter(Boolean);
- ensure(reuse.every(k=>['fsr','gpu','bounds','ndx','spx','hbm','contracts'].includes(k)||Object.hasOwn(DAILY,k)||Object.hasOwn(WEEKLY,k)),'unknown-reuse');
+ ensure(reuse.every(k=>['fsr','gpu','bounds','ndx','spx','hbm','contracts','inventory'].includes(k)||Object.hasOwn(DAILY,k)||Object.hasOwn(WEEKLY,k)),'unknown-reuse');
  const seen=process.env.PHASE15_SEEN?JSON.parse(await readFile(process.env.PHASE15_SEEN,'utf8')):[];
  const now=new Date();
  const {end,audit,documents}=await collect({now,reuse,seen});
@@ -372,6 +399,8 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  documents.push(...pairs.documents);audit.push(...pairs.audit);
  const chips=await collectChips({now,reuse,seen,load:downloadPublic});
  documents.push(...chips.documents);audit.push(...chips.audit);
+ const inventory=await collectInventory({now,reuse,seen,load:downloadPublic});
+ documents.push(...inventory.documents);audit.push(...inventory.audit);
  audit.push(await reviewHbm({now,reuse}));
  const dir=await mkdtemp(join(tmpdir(),'il-daily-'));
  for(let i=0;i<documents.length;i+=25){

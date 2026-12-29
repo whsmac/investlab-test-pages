@@ -1,21 +1,14 @@
 // Serverless, credential-free. Published dates never stand for actual settlement dates.
 import {createHash} from 'node:crypto';
 import {isoDay} from '../src/market/phase15-account-daily.mjs';
-export const HBM_INDEX='https://market.vlsi.kr/markets/memory/hbm/';
+import {HBM_INDEX,ltaSeries as series,ltaFile as basis,ltaIdentity,ltaKey,safeArticle as safe,validLtaRecord} from '../src/market/phase15-hbm-freshness.mjs';
+export {HBM_INDEX};
 export const CHIP_INDEX='https://www.trendforce.com/presscenter/news/Semiconductors';
 const digest=x=>createHash('sha256').update(x).digest('hex');
 const check=v=>{if(!v)throw Error('chip-source-or-definition')};
 const plain=x=>x.replace(/<[^>]*>/g,'').replace(/\s+/g,' ').trim();
-const series='VLSI Korea · HBM3E 36GB 12-Hi LTA · 보도일 기준 · 계약일 미확인';
-const basis='HBM3E_original_currency_report_ranges_20261229.json';
-const keyFor=p=>'p15release'+p.published.replaceAll('-','')+'_vlsiLta_'+digest(JSON.stringify([p.published,p.value,p.article])).slice(0,24);
-const safe=s=>{try{const u=new URL(s);return u.protocol==='https:'&&!u.password&&!u.username&&!u.port&&u.hostname.includes('.')&&u.href===s}catch{return false}};
-export function validLta(key,p){
- return p.format==='P15_RELEASE_1'&&p.scope==='private-descriptive-only'&&p.id==='hbm_price'&&p.file===basis&&p.series===series&&p.kind==='보고'&&
-  p.unit==='USD/stack'&&p.url===HBM_INDEX&&safe(p.article)&&p.asOf===p.published&&isoDay(p.published)&&p.asOf!=='2026-10-02'&&
-  p.priceDate===null&&Number.isFinite(p.value)&&p.value>0&&/^[a-f0-9]{64}$/.test(p.receipt)&&
-  Number.isFinite(Date.parse(p.retrievedAt))&&p.retrievedAt===new Date(p.retrievedAt).toISOString()&&p.published<=p.retrievedAt.slice(0,10)&&key===keyFor(p);
-}
+const keyFor=p=>ltaKey(p,digest(ltaIdentity(p)));
+export const validLta=(key,p)=>validLtaRecord(key,p,digest(ltaIdentity(p)));
 export function parseLta(html,through){
  const tables=[...html.matchAll(/<h2 id="hbm3e">HBM3E — all verified prints<\/h2>\s*<table>([\s\S]*?)<\/table>/g)];
  check(tables.length===1&&isoDay(through));
@@ -86,5 +79,41 @@ export async function collectChips({now=new Date(),load,seen=[],reuse=[]}){
   }
   audit.push({feed:'contracts',status:editions.some(e=>e.status==='retry')?'partial-retry':'checked',editions,candidates:0});
  }catch{audit.push({feed:'contracts',status:'retry'})}
+ return {audit,documents};
+}
+
+import {INVENTORY_INDEX,inventoryDays,inventoryIdentity,inventoryKey,validInventory,reportUrl,parseInventory} from '../src/market/phase15-account-inventory.mjs';
+export async function collectInventory({now=new Date(),load,seen=[],reuse=[],backfill=[]}){
+ const audit=[],documents=[],feed='inventory';
+ if(reuse.includes(feed))return {audit:[{feed,status:'phase1-reuse'}],documents};
+ const known=new Set(seen.map(d=>typeof d==='string'?d:d.document_key));
+ const day=new Date(+now+9*3600000).toISOString().slice(0,10);
+ async function get(url){
+  const r=await load(url,1500000);
+  check(r.url===url&&r.body.byteLength>0&&r.body.byteLength<=1500000&&new Date(r.retrievedAt).toISOString()===r.retrievedAt);
+  return {html:new TextDecoder('utf-8',{fatal:true}).decode(r.body),receipt:digest(r.body),retrievedAt:r.retrievedAt};
+ }
+ const days=new Set(backfill);
+ try{
+  const index=await get(INVENTORY_INDEX);
+  for(const d of inventoryDays(index.html,day))days.add(d);
+ }catch{audit.push({feed,status:'retry',reason:'index'})}
+ for(const published of [...days].sort().reverse()){
+  try{
+   check(isoDay(published)&&published<=day);
+   const url=reportUrl(published),{html,receipt,retrievedAt}=await get(url);
+   const {status,fact}=parseInventory(html,published);
+   if(!fact){audit.push({feed,published,status,url});continue;}
+   const payload={...fact,receipt,retrievedAt};
+   const document_key=inventoryKey(payload,digest(inventoryIdentity(payload)));
+   check(validInventory(document_key,payload,digest(inventoryIdentity(payload))));
+   if(known.has(document_key)){audit.push({feed,published,status:'existing'});continue;}
+   if([...known].some(k=>k.startsWith(document_key.slice(0,-24)))){
+    audit.push({feed,published,status:'revision-review',url});continue;
+   }
+   documents.push({document_key,payload});known.add(document_key);
+   audit.push({feed,published,status,month:fact.month,candidates:1});
+  }catch{audit.push({feed,published,status:'retry',reason:'report'})}
+ }
  return {audit,documents};
 }

@@ -1,0 +1,227 @@
+{
+  "formalResult": null,
+  "slots": 354,
+  "prior": {
+    "pending": 0,
+    "pass": 75,
+    "fail": 26,
+    "blocked": 253
+  },
+  "reviewed": [
+    {
+      "itemId": "dow",
+      "criterion": "value_source",
+      "reason": "account-date"
+    },
+    {
+      "itemId": "nasdaq",
+      "criterion": "value_source",
+      "reason": "account-date"
+    },
+    {
+      "itemId": "sox",
+      "criterion": "value_source",
+      "reason": "account-date"
+    },
+    {
+      "itemId": "nasdaq100_futures",
+      "criterion": "value_source",
+      "reason": "account-date"
+    },
+    {
+      "itemId": "vix",
+      "criterion": "value_source",
+      "reason": "account-date"
+    },
+    {
+      "itemId": "hy_spread",
+      "criterion": "value_source",
+      "reason": "account-date"
+    },
+    {
+      "itemId": "cnn_fear_greed",
+      "criterion": "value_source",
+      "reason": "account-date"
+    },
+    {
+      "itemId": "bank_reserves",
+      "criterion": "value_source",
+      "reason": "h41-different-column"
+    },
+    {
+      "itemId": "tga",
+      "criterion": "value_source",
+      "reason": "h41-different-column"
+    },
+    {
+      "itemId": "inventory",
+      "criterion": "value_source",
+      "reason": "inventory-quantity"
+    },
+    {
+      "itemId": "inventory",
+      "criterion": "interpretation",
+      "reason": "inventory-quantity"
+    },
+    {
+      "itemId": "glossary",
+      "criterion": "value_source",
+      "reason": "glossary-recheck"
+    },
+    {
+      "itemId": "glossary",
+      "criterion": "interpretation",
+      "reason": "glossary-recheck"
+    }
+  ],
+  "history": {
+    "djia": {
+      "through": "2026-12-28",
+      "sourceThrough": "2026-12-28",
+      "pending": null,
+      "common": 39,
+      "changed": [],
+      "revisionRestored": 0,
+      "restoredNew": 0
+    },
+    "comp": {
+      "through": "2026-12-24",
+      "sourceThrough": "2026-12-28",
+      "pending": null,
+      "common": 38,
+      "changed": [],
+      "revisionRestored": 0,
+      "restoredNew": 1
+    },
+    "sox": {
+      "through": "2026-12-24",
+      "sourceThrough": "2026-12-28",
+      "pending": null,
+      "common": 38,
+      "changed": [],
+      "revisionRestored": 0,
+      "restoredNew": 1
+    },
+    "hy": {
+      "through": "2026-12-24",
+      "sourceThrough": "2026-12-24",
+      "pending": null,
+      "common": 39,
+      "changed": [],
+      "revisionRestored": 0,
+      "restoredNew": 0
+    },
+    "nq": {
+      "through": "2026-12-24",
+      "sourceThrough": "2026-12-28",
+      "pending": null,
+      "common": 2010,
+      "changed": [
+        "2026-12-24"
+      ],
+      "revisionRestored": 1,
+      "restoredNew": 1
+    },
+    "sentiment": {
+      "through": "2026-12-28",
+      "sourceThrough": "2026-12-28",
+      "pending": "2026-12-29",
+      "common": 751,
+      "changed": [
+        "2026-12-28"
+      ],
+      "revisionRestored": 1,
+      "restoredNew": 0
+    },
+    "trader": {
+      "through": "2026-12-22",
+      "sourceThrough": "2026-12-22",
+      "pending": null,
+      "common": 245,
+      "changed": [],
+      "revisionRestored": 0,
+      "restoredNew": 0
+    },
+    "vix": {
+      "through": "2026-12-11",
+      "sourceThrough": "2026-12-28",
+      "pending": null,
+      "common": 9336,
+      "changed": [],
+      "revisionRestored": 0,
+      "restoredNew": 0
+    },
+    "vixfred": {
+      "through": "2026-12-08",
+      "sourceThrough": "2026-12-24",
+      "pending": null,
+      "common": 9334,
+      "changed": [],
+      "revisionRestored": 0,
+      "restoredNew": 0
+    }
+  },
+  "index": {
+    "comp": {
+      "peer": "giwcomp",
+      "decimals": 2,
+      "commonDays": 39,
+      "lastCommon": "2026-12-28",
+      "differences": 0,
+      "lastDifference": null
+    },
+    "sox": {
+      "peer": "giwsox",
+      "decimals": 2,
+      "commonDays": 39,
+      "lastCommon": "2026-12-28",
+      "differences": 0,
+      "lastDifference": null
+    }
+  },
+  "reported": [
+    {
+      "id": "dow",
+      "day": "2026-12-28",
+      "agrees": true
+    },
+    {
+      "id": "nasdaq",
+      "day": "2026-12-28",
+      "agrees": true
+    }
+  ],
+  "vix": {
+    "matchedThrough": "2026-12-24",
+    "singleThrough": "2026-12-28"
+  },
+  "weekly": {
+    "bank_reserves": {
+      "weeks": 160,
+      "observation": "2026-12-23",
+      "averageMatches": true,
+      "weeklyChangeMatches": true,
+      "differsFromWednesday": true
+    },
+    "tga": {
+      "weeks": 160,
+      "observation": "2026-12-23",
+      "averageMatches": true,
+      "weeklyChangeMatches": true,
+      "differsFromWednesday": true
+    }
+  },
+  "inventory": [
+    {
+      "month": "2026-10",
+      "published": "2026-11-10",
+      "range": true,
+      "observationDay": null
+    }
+  ],
+  "glossary": {
+    "distinct": 14,
+    "defined": 14,
+    "trackerEditionChecked": false
+  }
+}

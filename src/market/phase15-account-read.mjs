@@ -3,7 +3,7 @@ const check=ok=>{if(!ok)throw Error('계정 이력 확인 실패')};
 export async function readPage(get,current){
  check(current());
  let first;
- try{first=await get();}catch(e){if(!(e instanceof TypeError))throw e;first={status:0,error:e};}
+ try{first=await get();}catch(e){if(!(e instanceof TypeError))throw e;first={status:e.status??e.response?.status??0,error:e};}
  check(current());
  const status=first.status??first.error?.status;
  if(first.error&&(status===0||status===408||status===429||status>=500&&status<600)){
