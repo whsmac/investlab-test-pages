@@ -42,7 +42,8 @@ export function sensitivity(base,path,signals){
  });
 }
 
-export function sessionRisk({indices,items},chunks,now=new Date()){
+export function sessionRisk({indices,items,model},chunks,now=new Date()){
+ const scenario=model==='scenario',count=scenario?16:12;
  const symbols=['NDX','SPX'];
  const dates=symbols.map(s=>indices.get(s)?.slice(-3).map(r=>r.date));
  if(!dates[0]||!dates[0].every((d,i)=>d===dates[1]?.[i]))return null;
@@ -50,14 +51,14 @@ export function sessionRisk({indices,items},chunks,now=new Date()){
  if(!signals)return null;
  const results=[];
  for(const symbol of symbols){
-  const rows=indices.get(symbol),f=forecast(rows,'sentiment',items);
+  const rows=indices.get(symbol),f=forecast(rows,scenario?'scenario':'sentiment',items);
   const adjustment=f.coverage.adjustment;
   if(!f.estimates.length||adjustment?.reviewed!==now.toISOString().slice(0,10)||
      !(Date.parse(adjustment.availableAt)<=now.getTime()))return null;
   const ids=f.coverage.used.map(v=>v.id);
-  if(ids.length!==12||new Set([...ids,...signals.map(s=>s.id)]).size!==14)return null;
+  if(ids.length!==count||new Set([...ids,...signals.map(s=>s.id)]).size!==count+2)return null;
   const base=rows.at(-1).close,path=f.estimates.map(r=>r.close);
   results.push({symbol,date:rows.at(-1).date,base,path,adjusted:sensitivity(base,path,signals)});
  }
- return {signals,results};
+ return {signals,results,version:scenario?'v6':'v5',total:count+2};
 }

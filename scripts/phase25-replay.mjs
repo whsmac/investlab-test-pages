@@ -6,7 +6,7 @@ import {forecast,models,proposal} from '../src/analysis/phase25-market-forecast.
 import {publishedSnapshot} from './phase25-tracker-audit.mjs';
 
 // A single dated context cannot be projected into earlier forecast windows.
-const historicalModels=Object.entries(models).filter(([id])=>!['contextual','sentiment'].includes(id));
+const historicalModels=Object.entries(models).filter(([id])=>!['contextual','sentiment','scenario'].includes(id));
 export function replay(rows,items){
  const windows=[],held=[];
  const {horizon}=proposal;
@@ -35,7 +35,7 @@ export function replay(rows,items){
   return {id,hits,n:windows.length,mapePct:errors.length?errors.reduce((a,b)=>a+b,0)/errors.length:null};
  });
  const flatMapePct=windows.length?windows.reduce((sum,w)=>sum+Math.abs(100*(w.base/w.reported-1)),0)/windows.length:null;
- return {windows,held,scores,flatMapePct,excluded:['contextual','sentiment']};
+ return {windows,held,scores,flatMapePct,excluded:['contextual','sentiment','scenario']};
 }
 if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url){
  if(!process.argv[2])throw Error('게시 자료 경로 필요');

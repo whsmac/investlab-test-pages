@@ -32,7 +32,8 @@ export async function audit(dir,today=new Date()){
   const forecasts=Object.keys(models).map(key=>forecast(rows,key,items));
   const contextual=forecasts.find(f=>f.model==='contextual');
   const mood=forecasts.find(f=>f.model==='sentiment');
-  const selected=mood.estimates.length?mood:contextual.estimates.length?contextual:forecasts.find(f=>f.model==='consensus');
+  const scenario=forecasts.find(f=>f.model==='scenario');
+  const selected=scenario.estimates.length?scenario:mood.estimates.length?mood:contextual.estimates.length?contextual:forecasts.find(f=>f.model==='consensus');
   const {coverage,matches}=selected;
   const definitions=trackerDefinitions.map(({id,label,group})=>{
    const row=coverage.used.find(u=>u.id===id);
@@ -41,7 +42,7 @@ export async function audit(dir,today=new Date()){
    const stored=ALL_PRIVATE_IDS.includes(id);
    return {id,label,group,used:!!row,reason:row?null:id==='vix'?
     'Yahoo 공개 종가 '+yahooBase.length+'건 · 장기 이력 부족':reason,
-    observation:row?{role:row.currentOnly?'현재 신호':'과거 비교',description:row.description,url:row.url,source:row.source,date:row.date,previousDate:row.previousDate,
+    observation:row?{role:row.scenario?'발표일 기준 전망 시나리오':row.currentOnly?'현재 신호':'과거 비교',description:row.description,url:row.url,source:row.source,date:row.date,previousDate:row.previousDate,
      classification:row.estimated?'추정':'보고',values:row.fields,unit:row.unit,comparable:row.comparable}:null,
     privateReaderRegistered:stored,archiveFiles:archives};
   });

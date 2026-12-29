@@ -1,3 +1,5 @@
+import {scenarioGroups} from './scenario.mjs';
+import scenario from './reviewed-scenario.mjs';
 import sentiment from './reviewed-sentiment.mjs';
 import {FEARGREEDFLOW_SOURCE} from '../market/phase15-nq-sentiment-local-history.mjs';
 import edition from './reviewed-edition.mjs';
@@ -68,22 +70,29 @@ export function directionConsensus(r,previousDate,date,reviewed,today){
 
 // Half the move stays with v3. The other half is discounted by the mean
 // opposing fraction across index breadth, liquidity and volatility.
-export function currentAdjustment(items,rows,coverage,path,withMood=false){
+export function currentAdjustment(items,rows,coverage,path,withMood=false,withScenario=false){
  const data=editions.get(items);
  if(!data?.anchors.includes(rows)||rows.at(-1)?.date!==data.date||!path.length||
     !['sp500','nasdaq100'].every(id=>coverage.used.some(s=>s.id===id&&s.date===data.date))||
     data.signals.some(s=>coverage.used.some(u=>u.id===s.id)))return null;
  const now=data.clock();
- const availableAt=withMood&&sentiment.availableAt>edition.availableAt?sentiment.availableAt:edition.availableAt;
+ let availableAt=withMood&&sentiment.availableAt>edition.availableAt?sentiment.availableAt:edition.availableAt;
  if(now.toISOString().slice(0,10)!==data.reviewed||now.getTime()<Date.parse(availableAt))return null;
  const groups=['indices','liquidity','risk'].map(g=>data.signals.filter(s=>s.group===g));
  if(withMood){
   if(!data.mood||coverage.used.some(s=>s.id===data.mood.id))return null;
   groups.push([data.mood]);
  }
- const factors=path.map(v=>{
+ if(withScenario){
+  const extra=scenarioGroups(scenario,data.reviewed,now);
+  if(!withMood||!extra||extra.flat().some(s=>coverage.used.some(u=>u.id===s.id)))return null;
+  groups.push(...extra);
+  if(scenario.availableAt>availableAt)availableAt=scenario.availableAt;
+ }
+ const factors=path.map((v,i)=>{
   if(v===0)return 1;
-  const opposition=groups.reduce((sum,group)=>sum+group.filter(s=>s.sign===-Math.sign(v)).length/group.length,0)/groups.length;
+  const active=withScenario&&i>0?groups.slice(0,-1):groups;
+  const opposition=active.reduce((sum,group)=>sum+group.filter(s=>s.sign===-Math.sign(v)).length/group.length,0)/active.length;
   return 1-opposition*.5;
  });
  const signals=structuredClone(groups.flat());

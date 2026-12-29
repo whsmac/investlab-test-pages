@@ -121,3 +121,37 @@ test('recheck B222 availability on every calculation in a long-lived tab',()=>{
  }
  assert.equal(forecast(rows,'consensus',items).estimates.length,10);
 });
+
+import scenario from '../src/phase25/reviewed-scenario.mjs';
+import {scenarioGroups} from '../src/phase25/scenario.mjs';
+test('B229 requires distinct forecasts, correct target and nonambiguous contract ranges',()=>{
+ const time=new Date(scenario.availableAt);
+ const read=r=>scenarioGroups(r,edition.reviewed,time);
+ const [chips,flows]=read(scenario);
+ assert.deepEqual(chips.map(r=>r.sign),[1,-1]);
+ assert.deepEqual(flows.map(r=>r.fields),[[32],[140]]);
+ for(const edit of [r=>r.pop(),r=>r[1]=r[0],r=>r[2].range=[-1,1],r=>r[2].target='2027-Q2',
+  r=>r[2].kind='보고',r=>r[3].publishedOn='2026-12-30',r=>r[0].asOf=r[0].publishedOn]){
+  const copy=structuredClone(scenario);edit(copy.rows);
+  assert.equal(read(copy),null);
+ }
+});
+test('v6 never backfills, keeps four scenario roles distinct and drops year-end flow after session one',()=>{
+ const market=fixture(),{indices,items}=market;
+ market.model='scenario';
+ const time=new Date(scenario.availableAt);
+ bindCurrentSignals(items,indices,edition.reviewed,new Date(+time-1));
+ assert.equal(forecast(indices.get('SPX'),'scenario',items).estimates.length,0);
+ bindCurrentSignals(items,indices,edition.reviewed,time);
+ for(const rows of indices.values()){
+  const f=forecast(rows,'scenario',items);
+  assert.equal(f.estimates.length,10);
+  assert.equal(f.coverage.used.filter(s=>s.estimated&&s.scenario&&!s.previousDate).length,4);
+  assert.equal(new Set([...f.coverage.used,...f.coverage.excluded].map(v=>v.id)).size,47);
+  const coverage=forecast(rows,'consensus',items).coverage;
+  const [a,b]=currentAdjustment(items,rows,coverage,[-1,-1],true,true);
+  assert.ok(Math.abs(a-b)>0.001);
+  assert.equal(forecast(rows,'scenario',new Map(items)).estimates.length,0);
+ }
+ assert.ok(readiness(market,null,null,[]).every(v=>v.used===16&&v.held===31&&v.version==='v6'));
+});
