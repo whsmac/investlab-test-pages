@@ -31,3 +31,14 @@ test('13 research day rolls over at midnight in Korea',async()=>{
  assert.equal(researchDay(new Date('2026-12-29T14:59:59Z')),'2026-12-29');
  assert.equal(researchDay(new Date('2026-12-29T15:00:00Z')),'2026-12-30');
 });
+
+test('v23 ignores overlapping changes, counts ties by half and holds sparse ranks',async()=>{
+ const {relativeMove,scaleByStrength}=await import('../src/phase25/macro-sensitivity.mjs');
+ const rows=Array.from({length:23},(_,i)=>[i,i%2?100:i]);
+ const change=(a,b)=>b[1]-a[1];
+ assert.deepEqual(relativeMove(rows,2,change),{from:0,through:20,count:10,rank:.5});
+ assert.equal(relativeMove(rows.slice(2),2,change).rank,null);
+ const signals=[{sign:-1,strength:{rank:.5}},{sign:-1,previousSign:1,strength:{rank:null}}];
+ assert.deepEqual(scaleByStrength(100,[116,100,84],signals),[115,100,84]);
+ await assert.rejects(macroDirections([new Blob([new Uint8Array(349087)])],true));
+});

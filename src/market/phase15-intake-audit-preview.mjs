@@ -2,6 +2,7 @@
 import {intakeRoutePlan,intakeAuditFeeds,SECTION_AUDIT_FEEDS} from './phase15-intake-route-plan.mjs';
 import {safeTrackerAuditUrl} from './phase15-tracker-http-route.mjs';
 import {prepareTrackerDailyRun,DAILY_OUTCOMES} from './phase15-daily-review.mjs';
+import {isoDay} from './phase15-account-daily.mjs';
 import {validAuditDate} from './phase15-intake-audit-dates.mjs';
 const plan=intakeRoutePlan(),byId=new Map(plan.map(r=>[r.id,r]));
 const validToken=x=>typeof x==='string'&&/^[a-z][a-z0-9-]{0,79}$/.test(x);
@@ -22,11 +23,18 @@ function parseAudit(raw,now=Date.now()){
    const period=c.period??null;check(period===null||typeof period==='string'&&/^20\d\d-Q[1-4]$/.test(period)&&period<=p.completedAt.slice(0,4)+'-Q'+Math.ceil(Number(p.completedAt.slice(5,7))/3));
    const targetPeriod=c.targetPeriod??null;check(targetPeriod===null||typeof targetPeriod==='string'&&/^20\d\d-Q[1-4]$/.test(targetPeriod));
    const omittedWindows=c.omittedWindows??0;check(Number.isSafeInteger(omittedWindows)&&omittedWindows>=0);
-   const reason=c.reason??null,candidates=c.candidates??null;
+   const reason=c.reason??null,candidates=c.candidates??null,role=c.role??null;
+   const updated=c.sourceUpdatedAt??null,next=c.nextReleaseOn??null,common=c.overlapCount??null,differences=c.differenceCount??null;
+   check(role===null||role==='comparison'&&['vix','vixfred'].includes(c.feed)||role==='comparison-status'&&c.feed==='vixfred'||role==='source-status'&&['hy','sentiment'].includes(c.feed));
+   check(updated===null||utc(updated)&&Date.parse(updated)<=Date.parse(p.completedAt));
+   check(next===null||isoDay(next));
+   check([common,differences].every(n=>n===null||Number.isSafeInteger(n)&&n>=0)&&!(common!==null&&differences!==null&&differences>common));
+   check(role!=='source-status'&&role!=='comparison-status'||c.observation===null);
+
    check(reason===null||validToken(reason));
    check(candidates===null||Number.isSafeInteger(candidates)&&candidates>=0);
    const peerAt=c.peerRetrievedAt??null;check(peerAt===null||utc(peerAt)&&Date.parse(peerAt)<=Date.parse(p.completedAt));
-   return {feed:c.feed,status:c.status,scope:c.scope,httpStatus:c.httpStatus,kind:c.kind,sourceUrl,reason,candidates,
+   return {feed:c.feed,status:c.status,scope:c.scope,httpStatus:c.httpStatus,kind:c.kind,sourceUrl,reason,candidates,role,sourceUpdatedAt:updated,nextReleaseOn:next,overlapCount:common,differenceCount:differences,
     peerSourceUrl:safeTrackerAuditUrl(c.peerSourceUrl),peerRetrievedAt:peerAt,period,targetPeriod,omittedWindows,membership:date(c.membership??null),
     observation:date(c.observation),reportDay:date(c.reportDay??null),sourceThrough:date(c.sourceThrough),publishedOn:date(c.publishedOn),retrievedAt:c.retrievedAt};
   });
@@ -104,5 +112,5 @@ export function intakeAuditSummary(reader,id){
  const state=reader.view();if(!state.data)return null;
  const checks=state.data.items.get(id)??state.data.sectionChecks?.get(id);if(!checks)return null;
  if(!checks.length)return '선택한 계정 수집 진단에 해당 경로 근거 없음 · 별도 경로/미점검';
- return checks.map(c=>[c.feed,c.scope==='shared-feed'?'공용 경로':'지표 경로',c.status,c.kind,c.sourceUrl?'출처 '+c.sourceUrl:null,c.peerSourceUrl?'짝 원천 '+c.peerSourceUrl:null,c.peerRetrievedAt?'짝 원천 조회 '+c.peerRetrievedAt:null,c.period?'대상 분기 '+c.period:null,c.targetPeriod?'보고 대상 분기 '+c.targetPeriod:null,c.membership?'구성 기준 '+c.membership:null,c.omittedWindows?'추가 구간 '+c.omittedWindows+'개 원본 진단 참조':null,c.httpStatus===402?'HTTP 402 결제 요구':c.httpStatus?'HTTP '+c.httpStatus:null,c.reason?'사유 '+c.reason:null,c.candidates!==null?'준비 후보 '+c.candidates+'건':null,c.observation?'관측 '+c.observation:null,c.reportDay?'보고서 기준 '+c.reportDay:null,c.sourceThrough?'원천 범위 '+c.sourceThrough:null,c.publishedOn?'발표 '+c.publishedOn:null,c.retrievedAt?'조회 '+c.retrievedAt:null].filter(Boolean).join(' · ')).join(' / ')+((state.data.itemOmitted?.get(id)??state.data.sectionOmitted?.get(id))?' · 추가 '+(state.data.itemOmitted?.get(id)??state.data.sectionOmitted?.get(id))+'건 원본 진단 참조':'')+' · 계정 저장 확인 아님';
+ return checks.map(c=>[c.feed,c.role==='comparison'?'비교 원천':c.role==='comparison-status'?'비교 원천 공표 진단':c.role==='source-status'?'별도 원천 상태 진단':null,c.scope==='shared-feed'?'공용 경로':'지표 경로',c.status,c.kind,c.sourceUrl?'출처 '+c.sourceUrl:null,c.peerSourceUrl?'짝 원천 '+c.peerSourceUrl:null,c.peerRetrievedAt?'짝 원천 조회 '+c.peerRetrievedAt:null,c.period?'대상 분기 '+c.period:null,c.targetPeriod?'보고 대상 분기 '+c.targetPeriod:null,c.membership?'구성 기준 '+c.membership:null,c.omittedWindows?'추가 구간 '+c.omittedWindows+'개 원본 진단 참조':null,c.httpStatus===402?'HTTP 402 결제 요구':c.httpStatus?'HTTP '+c.httpStatus:null,c.reason?'사유 '+c.reason:null,c.candidates!==null?'준비 후보 '+c.candidates+'건':null,c.observation?'관측 '+c.observation:null,c.reportDay?'보고서 기준 '+c.reportDay:null,c.sourceThrough?'원천 범위 '+c.sourceThrough:null,c.publishedOn?'발표 '+c.publishedOn:null,c.sourceUpdatedAt?'원천 갱신 '+c.sourceUpdatedAt:null,c.nextReleaseOn?'다음 공표 예정 '+c.nextReleaseOn:null,c.overlapCount!==null?'비교 '+c.overlapCount+'건':null,c.differenceCount!==null?'불일치 '+c.differenceCount+'건':null,c.retrievedAt?'조회 '+c.retrievedAt:null].filter(Boolean).join(' · ')).join(' / ')+((state.data.itemOmitted?.get(id)??state.data.sectionOmitted?.get(id))?' · 추가 '+(state.data.itemOmitted?.get(id)??state.data.sectionOmitted?.get(id))+'건 원본 진단 참조':'')+' · 계정 저장 확인 아님';
 }

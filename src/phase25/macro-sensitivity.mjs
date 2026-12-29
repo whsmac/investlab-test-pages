@@ -16,29 +16,64 @@ const specs=[
 ];
 const check=ok=>{if(!ok)throw Error('연구 판본 확인 불가');};
 
+// Optional older Treasury snapshots extend only the reference sample.
+// They never supply a second vote or replace the 2026 observation.
+const history=[
+ ['UST_ARCHIVE',349087,'0215675660cb8a04e2a8ace8a166a5ab4faa93a7f8a7904bd4ae4a03d2307957'],
+ ['UST_2025',10651,'37e420774973f3dd65d46f2d2dd16f17f9c99e2cbf43dce6d79a9b5063fd36a6']
+];
+async function verified(file,code,size,digest){
+ const bytes=await file.arrayBuffer();
+ check(bytes.byteLength===size);
+ const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),v=>v.toString(16).padStart(2,'0')).join('');
+ check(hash===digest);
+ const d=JSON.parse(new TextDecoder().decode(bytes));
+ check(d.source===code&&d.retrieved_at.startsWith('2026-12-09T')&&d.first_available_at===null&&
+  d.backtest_eligible===false&&d.modelEligible!==false&&!d.private);
+ return d;
+}
+
+// Measure magnitude against earlier, non-overlapping equal-length moves.
+// Ties get half credit. Never cross a known definition break.
+export function relativeMove(rows,step,delta){
+ const end=rows.length-1,base=end-step;
+ check(Number.isInteger(step)&&step>0&&base>=0);
+ const magnitude=Math.abs(delta(rows[base],rows[end]));
+ let count=0,score=0,i=base;
+ for(;i>=step;i-=step){
+  const past=Math.abs(delta(rows[i-step],rows[i]));
+  check(Number.isFinite(past));
+  score+=Number(past<magnitude)+.5*Number(past===magnitude);
+  count++;
+ }
+ check(Number.isFinite(magnitude));
+ return {from:rows[i][0],through:rows[base][0],count,rank:count>=10?score/count:null};
+}
+
 export async function macroDirections(files,partial=false){
- check(files?.length>0&&files.length<=specs.length&&(partial||files.length===specs.length));
- const chosen=Array.from(files);
- check(new Set(chosen.map(f=>f.size)).size===chosen.length&&chosen.every(f=>specs.some(row=>row[3]===f.size)));
+ check(files?.length>0&&files.length<=5);
+ const chosen=new Map(Array.from(files,f=>[f.size,f]));
+ const extras=history.filter(([,size])=>chosen.has(size));
+ const present=specs.filter(row=>chosen.has(row[3]));
+ check(chosen.size===files.length&&present.length>0&&(partial||present.length===3)&&
+  chosen.size===present.length+extras.length&&(!extras.length||chosen.has(10057)&&chosen.has(10651)));
+ const earlier=[];
+ for(const [code,size,digest] of extras)earlier.push(await verified(chosen.get(size),code,size,digest));
  const signals=[];
- for(const [id,source,code,size,digest,start,end,n,series] of specs){
-  const matches=chosen.filter(f=>f.size===size);
-  if(!matches.length&&partial)continue;
-  check(matches.length===1);
-  const bytes=await matches[0].arrayBuffer();
-  check(bytes.byteLength===size);
-  const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),v=>v.toString(16).padStart(2,'0')).join('');
-  check(hash===digest);
-  const d=JSON.parse(new TextDecoder().decode(bytes));
-  check(d.source===code&&d.retrieved_at.startsWith('2026-12-09T')&&d.first_available_at===null&&
-   d.backtest_eligible===false&&d.modelEligible!==false&&!d.private);
+ for(const [id,source,code,size,digest,start,end,n,series] of present){
+  const d=await verified(chosen.get(size),code,size,digest);
   const rows=series(d),a=rows.at(-n),b=rows.at(-1);
   check(a[0]===start&&b[0]===end&&[a,b].every(r=>Number.isFinite(+r[1])&&+r[1]>0));
   const prior=rows.at(1-2*n);
   check(prior&&prior[0]<start&&Number.isFinite(+prior[1])&&+prior[1]>0);
   const delta=(x,y)=>id==='us2y'?Math.round((+y[1]-x[1])*100):100*(+y[1]/x[1]-1);
   const period=date=>id==='m2'?date.slice(0,7):date;
-  signals.push({id,source,url:d.url,classification:'보고',previousDate:period(start),date:period(end),
+  const archives=id==='us2y'?earlier:[];
+  const floor={m2:'2026-07-01',fed_assets:'2021-12-06',us2y:'2021-12-06'}[id];
+  const sample=[...archives,d].flatMap(series).filter(r=>r[0]>=floor);
+  check(sample.every(([date,value],i)=>Number.isFinite(+value)&&+value>0&&(!i||date>sample[i-1][0])));
+  const strength=relativeMove(sample,n-1,delta);
+  signals.push({id,source,strength,historyUrls:archives.map(r=>r.url),url:d.url,classification:'보고',previousDate:period(start),date:period(end),
    earlier:period(prior[0]),previousSign:Math.sign(+a[1]-prior[1])*(id==='us2y'?-1:1),
    priorChange:delta(prior,a),change:delta(a,b),changeUnit:id==='us2y'?'bp':'%',
    retrieved:d.retrieved_at.slice(0,10),sign:Math.sign(+b[1]-a[1])*(id==='us2y'?-1:1)});
@@ -67,6 +102,7 @@ export async function macroStudy(risk,session,files,now=new Date()){
    [r.base,...r.path,...r.adjusted].every(v=>Number.isFinite(v)&&v>0));
   // Recompute from the public path once, not from the already adjusted path.
   return {symbol,date:r.date,base:r.base,prior:r.adjusted,
+   scaled:scaleByStrength(r.base,r.path,[...risk.signals,...signals]),
    adjusted:sensitivity(r.base,r.path,[...risk.signals,...signals])};
  });
  return {signals,results,total:risk.total+signals.length,held:session[0].held-signals.length};
@@ -84,5 +120,18 @@ export function localProjection(coverage,path,last,signals){
  const stable=signals.map(s=>({...s,sign:s.sign===s.previousSign?s.sign:0}));
  const base=last.close,prior=path.map(r=>r.close);
  return {base,date:last.date,prior,all:sensitivity(base,prior,signals),
-  adjusted:sensitivity(base,prior,stable),consistent:stable.filter(s=>s.sign!==0).length};
+  scaled:scaleByStrength(base,prior,signals),adjusted:sensitivity(base,prior,stable),consistent:stable.filter(s=>s.sign!==0).length};
+}
+
+// Proposal for local stress comparisons only. Sparse series retain the
+// earlier two-period agreement rule instead of estimating a percentile.
+export function scaleByStrength(base,path,signals){
+ check(signals.length>0&&signals.every(s=>[-1,0,1].includes(s.sign)&&
+  (s.strength?.rank==null||Number.isFinite(s.strength.rank)&&s.strength.rank>=0&&s.strength.rank<=1)));
+ return path.map(close=>{
+  const move=close-base;
+  const opposite=signals.reduce((sum,s)=>s.sign*move<0?
+   sum+(s.strength?.rank??Number(!s.strength||s.sign===s.previousSign)):sum,0);
+  return base+move*(1-opposite/(4*signals.length));
+ });
 }

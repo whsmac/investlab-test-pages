@@ -21,10 +21,15 @@ export function routeChecks(box,rows){
    return;
   }
   const checked=rows.filter(r=>data.items.get(r.route.id).length);
-  const payment=checked.filter(r=>data.items.get(r.route.id).some(c=>c.httpStatus===402));
-  const denied=checked.filter(r=>data.items.get(r.route.id).some(c=>[401,403,429].includes(c.httpStatus)));
+  const blocked=(c)=>[401,402,403,429].includes(c.httpStatus);
+  const auxiliary=checked.filter(r=>data.items.get(r.route.id).some(c=>c.role&&blocked(c)));
+  const conflicts=checked.filter(r=>data.items.get(r.route.id).some(c=>c.differenceCount>0));
+  const payment=checked.filter(r=>data.items.get(r.route.id).some(c=>!c.role&&c.httpStatus===402));
+  const denied=checked.filter(r=>data.items.get(r.route.id).some(c=>!c.role&&[401,403,429].includes(c.httpStatus)));
   const labels=list=>list.map(r=>r.route.label).join(', ')||'없음';
   status.textContent=data.completedAt+' · 진단 기록 '+checked.length+'/47 · HTTP 402 결제 요구 경로 '+labels(payment)+' · 인증·접근·빈도 제한 경로 '+labels(denied)+' · 경로 상태만 표시하며 지표 확보 여부와 구분합니다.';
+  if(auxiliary.length)status.textContent+=' 비교·공표 진단 경로 제한 '+labels(auxiliary)+' · 기본 수집 경로와 별도입니다.';
+  if(conflicts.length)status.textContent+=' 원천 대조값 불일치 '+labels(conflicts)+' · 시각과 판본 확인 필요.';
   const omitted=[...(data.itemOmitted?.values()??[]),...(data.sectionOmitted?.values()??[])].reduce((sum,n)=>sum+n,0);
   if(omitted)status.textContent+=' 상세 진단 '+omitted+'건이 생략되어 전체 오류와 결제 여부는 원본에서 확인해야 합니다.';
   if(data.sectionChecks?.size){
