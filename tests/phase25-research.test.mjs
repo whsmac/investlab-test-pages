@@ -25,3 +25,10 @@ test('10 alert boundaries',()=>{
  assert.ok(reached({type:'index',limit:90,above:true},2,90));
  assert.ok(!reached({type:'price',limit:90},91));
 });
+import {evidence} from '../src/phase25/11.mjs';
+test('11 rising indicator cases measure opposite index outcomes',()=>{
+ const history=Array.from({length:1000},(_,i)=>({date:new Date(i*86400000).toISOString().slice(0,10),close:100+i/100}));
+ const rows=history.map(r=>({...r,close:300-r.close}));
+ const cases=evidence(history,rows,rows.at(-1).date);
+ assert.ok(cases.length&&cases.every(c=>c.change<0));
+});
