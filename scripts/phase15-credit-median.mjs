@@ -1,3 +1,4 @@
+import {creditBoundary} from './phase15-credit-boundary.mjs';
 import {parseCreditNote,chooseCreditNote} from './phase15-credit-note-review.mjs';
 import {httpIssueFields} from './phase15-source-gate.mjs';
 // Private candidates for the existing curated route. No direct inserts or benchmark closes.
@@ -22,18 +23,7 @@ export function median(feed,row,asOf){
  return {feed,asOf,maturity:q.exp,prints:q.n,model,kind:model==='price'?'추정':'보고',
   unit:'bp',row:[asOf,String(q.bp)],published:null,indexClose:null,version:null,closeTime:null};
 }
-// At the KST collection hour today's New York tape may be provisional.
-// Use the preceding weekday only after the next weekday 07:35 ET.
-export function creditBoundary(now){
- const fmt=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
- const d=new Date(closeDay(now,0));
- if(fmt.format(now)<'07:35')d.setUTCDate(d.getUTCDate()-1);
- const previous=()=>d.setUTCDate(d.getUTCDate()-1);
- const weekend=()=>[6,0].includes(d.getUTCDay());
- while(weekend())previous();
- do{previous();}while(weekend());
- return d.toISOString().slice(0,10);
-}
+export {creditBoundary} from './phase15-credit-boundary.mjs';
 export async function collectCredit({now=new Date(),reuse=[],load}={}){
  const facts=[],audit=[],pending=new Map(),end=creditBoundary(now);let note=null,targets=[];
  const report=(feed,status,extra={})=>audit.push({feed,status,...extra});

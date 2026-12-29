@@ -1,3 +1,5 @@
+import {creditBoundary} from './phase15-credit-boundary.mjs';
+import {IRATES_CDX_METHOD,IRATES_CDX_SOURCE} from '../src/market/phase15-irates-cdx-policy.mjs';
 // Short-lived private raw-response handoff for fully checked non-daily lanes.
 // Never a market observation, account key, proof or new access authorization.
 import {createHash} from 'node:crypto';
@@ -15,7 +17,8 @@ const DOCUMENT_LANES=new Set(['weekly','fsr','gpu','pairs','annual','chips','inv
 const REVIEW_LANES=new Map([
  ['finra',new Set(['phase1-reuse','no-new-month','candidate-review'])],
  ['memory-spot',new Set(['phase1-reuse','no-new-session','candidate-review'])],
- ['hbm',new Set(['phase1-reuse','no-new-quote'])]
+ ['hbm',new Set(['phase1-reuse','no-new-quote'])],
+ ['credit',new Set(['phase1-reuse','existing','no-new-final','curated-review','no-eligible-prints','saved-public-note-reuse','typed-candidate-reuse'])]
 ]);
 const LANES=new Set([...DOCUMENT_LANES,...REVIEW_LANES.keys()]);
 const CLEAN=new Set(['checked','phase1-reuse','not-due','account-base-reuse','no-new-edition','existing','candidate','archive-reuse','index-checked','estimate','reported-range']);
@@ -24,22 +27,24 @@ const utc=x=>typeof x==='string'&&Number.isFinite(Date.parse(x))&&new Date(x).to
 const kst=x=>new Date(x+32400000).toISOString().slice(0,10);
 const exact=(x,keys)=>x&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).length===keys.length&&keys.every(k=>Object.hasOwn(x,k));
 const check=x=>{if(!x)throw Error('invalid-lane-retry');};
-export function internalRetryCurrent(x,now){
+export function internalRetryCurrent(x,now,url){
  if(!utc(x)||!Number.isFinite(+now))return false;
  const at=Date.parse(x);
  return at<=+now&&+now-at<=TTL&&kst(at)===kst(+now)&&x.slice(0,10)===now.toISOString().slice(0,10)&&
-  closeDay(at)===closeDay(now)&&closeDay(at,17)===closeDay(now,17);
+  closeDay(at)===closeDay(now)&&closeDay(at,17)===closeDay(now,17)&&
+  (![IRATES_CDX_METHOD,IRATES_CDX_SOURCE].includes(url)||creditBoundary(new Date(at))===creditBoundary(now));
 }
 function registered(url){
  try{return typeof url==='string'&&new URL(url).href===url&&!!trackerRoute(new URL(url));}catch{return false;}
 }
 function laneUrl(lane,url,retrievedAt){
+ if(lane==='credit')return [IRATES_CDX_METHOD,IRATES_CDX_SOURCE].includes(url);
  if(lane==='finra')return url===FINRA_URL;
  if(lane==='memory-spot')return url===MEMORY_SPOT.url;
  if(lane==='hbm')return url===hbmReport(retrievedAt.slice(0,10));
  return true;
 }
-function cleanAudit(lane,audit){
+function cleanAudit(lane,audit,urls){
  const clear=r=>r===undefined||r===null||r===0||Array.isArray(r)&&!r.length;
  function row(x){
   return x&&typeof x==='object'&&!Array.isArray(x)&&(REVIEW_LANES.get(lane)??CLEAN).has(x.status)&&clear(x.conflicts)&&clear(x.gaps)&&clear(x.excluded)&&!x.partial&&
@@ -47,6 +52,16 @@ function cleanAudit(lane,audit){
     ['windows','editions'].every(k=>x[k]===undefined||Array.isArray(x[k])&&x[k].every(row));
  }
  if(!Array.isArray(audit)||!audit.length||!audit.every(row))return false;
+ if(lane==='credit'){
+  const feeds=['cdx_ig','cdx_hy'];
+  if(!audit.every(x=>feeds.includes(x.feed)?['phase1-reuse','existing','no-new-final','curated-review','no-eligible-prints'].includes(x.status):x.feed==='cdx-note')||!feeds.every(f=>audit.filter(x=>x.feed===f).length===1))return false;
+  const typed=audit.some(x=>feeds.includes(x.feed)&&['curated-review','no-eligible-prints'].includes(x.status));
+  const note=audit.filter(x=>x.feed==='cdx-note');
+  // Typed data and a successfully matched/reused public note are independent.
+  // If the note fails parsing, differs or is uncovered, keep the route retryable.
+  if(typed)return note.length===1&&note.every(x=>['saved-public-note-reuse','typed-candidate-reuse'].includes(x.status))&&urls.includes(IRATES_CDX_METHOD)&&urls.includes(IRATES_CDX_SOURCE);
+  return note.length===0&&audit.some(x=>x.status==='no-new-final')&&urls.length===1&&urls[0]===IRATES_CDX_METHOD;
+ }
  if(REVIEW_LANES.has(lane)){
   if(!audit.every(x=>x.feed===lane))return false;
   // The shared memory board must have every group checked, not just a
@@ -90,8 +105,9 @@ async function readState(dir,now){
      x.via==='tracker'&&x.status===200&&x.free===true&&typeof x.bodyBase64==='string'&&laneUrl(lane.lane,x.url,x.retrievedAt));
     urls.add(x.url);
     const body=Buffer.from(x.bodyBase64,'base64');check(body.length>0&&body.toString('base64')===x.bodyBase64&&digest(body)===x.sha256);
-    if(!internalRetryCurrent(x.retrievedAt,now))usable=false;
+    if(!internalRetryCurrent(x.retrievedAt,now,x.url))usable=false;
    }
+   if(lane.lane==='credit')check(urls.has(IRATES_CDX_METHOD)&&urls.size<=2);
    if(usable)lanes.push(lane);
   }
   const rows=flatten(lanes);return {status:rows.length?'ready':r.lanes.length?'expired-or-conflicting':'empty',lanes,count:rows.length,input:bundle(rows)};
@@ -118,13 +134,13 @@ export async function openLaneRetry(dir,{now=new Date(),explicit=false}={}){
  if(explicit)return off('explicit-shared-priority');
  let lanes=[];
  async function save(lane,audit,urls,peek,{now:at=new Date()}={}){
-  if(!LANES.has(lane)||!cleanAudit(lane,audit)||!Array.isArray(urls)||!urls.length)return {status:'not-eligible',count:0};
+  if(!LANES.has(lane)||!Array.isArray(urls)||!urls.length||!cleanAudit(lane,audit,urls))return {status:'not-eligible',count:0};
   try{
    const rows=[];
    for(const url of new Set(urls)){
     if(!registered(url))return {status:'not-eligible',count:0};
     const r=await peek(url);
-    if(!r||r.url!==url||!internalRetryCurrent(r.retrievedAt,at)||!laneUrl(lane,url,r.retrievedAt)||!Buffer.isBuffer(r.body)||!r.body.length||r.body.length>LIMIT)return {status:'not-eligible',count:0};
+    if(!r||r.url!==url||!internalRetryCurrent(r.retrievedAt,at,url)||!laneUrl(lane,url,r.retrievedAt)||!Buffer.isBuffer(r.body)||!r.body.length||r.body.length>LIMIT)return {status:'not-eligible',count:0};
     rows.push({url,retrievedAt:r.retrievedAt,via:'tracker',status:200,free:true,bodyBase64:r.body.toString('base64'),sha256:digest(r.body)});
    }
    const next=[...lanes.filter(x=>x.lane!==lane&&internalRetryCurrent(x.completedAt,at)),{lane,completedAt:at.toISOString(),rows}];

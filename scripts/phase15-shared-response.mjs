@@ -41,7 +41,7 @@ export function sharedResponseLoader(input,fetchPublic,now=new Date(),{internalR
    if(blocked.has(url))throw Error('shared-response-review');
    const r=cache.get(url);
    if(!r)return null;
-   if(internalRetry&&!internalRetryCurrent(r.retrievedAt,clock())){cache.delete(url);return null;}
+   if(internalRetry&&!internalRetryCurrent(r.retrievedAt,clock(),url)){cache.delete(url);return null;}
    if(r.body.length>max)throw Error('shared-response-size');
    counts[r.via]=(counts[r.via]||0)+1;
    return {url,body:Buffer.from(r.body),retrievedAt:r.retrievedAt};

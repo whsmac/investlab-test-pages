@@ -14,7 +14,7 @@ const exact=(x,keys)=>x&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).
 export function validTerminalRetryRecord(r){
  return exact(r,['url','status','observedAt'])&&typeof r.url==='string'&&safeTrackerAuditUrl(r.url)===r.url&&terminalHttpStatus(r.status)&&utc(r.observedAt);
 }
-export const usableTerminalRetryRecord=(r,now)=>validTerminalRetryRecord(r)&&internalRetryCurrent(r.observedAt,now);
+export const usableTerminalRetryRecord=(r,now)=>validTerminalRetryRecord(r)&&internalRetryCurrent(r.observedAt,now,r.url);
 const check=x=>{if(!x)throw Error('invalid-terminal-http-retry');};
 async function readState(dir,now){
  if(!dir)return {status:'not-configured',count:0,records:[]};

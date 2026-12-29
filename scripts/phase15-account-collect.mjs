@@ -825,9 +825,6 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  await runLane('chips',()=>collectChips({now,reuse,seen,load:downloadPublic}));
  await runLane('inventory',()=>collectInventory({now,reuse,seen,load:downloadPublic}));
  await runLane('research',()=>collectResearch({reuse,seen,load:downloadPublic}));
- const credit=await collectCredit({now,reuse,load:downloadPublic});
- const handoff=creditHandoffs(credit.facts);
- audit.push(...credit.audit,...handoff.audit);
  // Review-only routes have no SQL candidate stage. Cache a fully parsed
  // response now so interruption before replay/output does not force a fetch.
  async function runReviewLane(lane,review,rows){
@@ -837,6 +834,10 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   laneRetryResults.push({lane,...await laneRetry.save(lane,checks,urls,loadGuarded.peek)});
   audit.push(...checks);return result;
  }
+ const {credit,handoff}=await runReviewLane('credit',async()=>{
+  const credit=await collectCredit({now,reuse,load:downloadPublic});
+  return {credit,handoff:creditHandoffs(credit.facts)};
+ },r=>[...r.credit.audit,...r.handoff.audit]);
  await runReviewLane('hbm',()=>reviewHbm({now,reuse}),r=>[r]);
  const finra=await runReviewLane('finra',()=>reviewFinra({now,reuse,load:downloadPublic}),r=>[r.audit]);
  const memorySpot=await runReviewLane('memory-spot',()=>reviewMemorySpot({now,reuse,load:downloadPublic}),r=>r.audit);
