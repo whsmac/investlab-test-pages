@@ -7,7 +7,7 @@ import {readiness} from '../src/phase25/tracker-readiness.mjs';
 import {projectEdition} from '../scripts/phase25-edition.mjs';
 import edition from '../src/phase25/reviewed-edition.mjs';
 
-const now=new Date('2026-12-29T10:00:00Z');
+const now=new Date('2026-12-29T12:00:00Z');
 function fixture(){
  const indices=new Map(),items=new Map();
  for(const symbol of ['NDX','SPX']){
@@ -70,7 +70,7 @@ test('report projection rejects duplicate and missing observations',()=>{
  const b={batch:'B222',asOf:edition.reviewed,offline:true,diagnostic:{ends:[null,edition.date],
   periods:[{period:'1m',starts:[null,edition.start],moves:edition.moves.map(r=>({id:r.id,latestPct:r.change}))}],
   sources:Object.fromEntries(edition.moves.map(m=>[m.id,{...m,generatedOn:m.symbol?edition.reviewed:undefined}]))}};
- assert.deepEqual(JSON.parse(JSON.stringify(projectEdition(h,b))),edition);
+ assert.deepEqual({...JSON.parse(JSON.stringify(projectEdition(h,b))),availableAt:edition.availableAt},edition);
  h.h41.rows.pop();
  assert.throws(()=>projectEdition(h,b));
  h.h41.rows.push(h.h41.rows[0]);
@@ -80,18 +80,18 @@ test('report projection rejects duplicate and missing observations',()=>{
 import {directionConsensus} from '../src/phase25/current-signals.mjs';
 import sentiment from '../src/phase25/reviewed-sentiment.mjs';
 import {record} from '../src/phase25/records.mjs';
-const available=new Date(sentiment.availableAt);
+const available=new Date(edition.availableAt);
 test('v5 needs unanimous, closed editions and the report timestamp',()=>{
  const check=r=>directionConsensus({...sentiment,...r},'2026-12-24',edition.date,edition.reviewed,available);
  assert.equal(check({}).sign,-1);
  for(const bad of [{includedProvisional:true},{moves:[1,-1,-1]},{moves:[0,0,0]},
   {moves:[1,1]},{moves:[1,1,Infinity]},{previousDate:'2026-12-23'},{distinctRating:2},
-  {asOf:'2026-12-29'},{availableAt:'2026-12-29T11:00:00Z'}])assert.equal(check(bad),null);
+  {asOf:'2026-12-29'},{availableAt:'2026-12-29T13:00:00Z'}])assert.equal(check(bad),null);
 });
 test('v5 counts revisions once, preserves historical weights and never issues an expired edition',()=>{
  const market=fixture(),{indices,items}=market;
  market.model='sentiment';
- bindCurrentSignals(items,indices,edition.reviewed,now);
+ bindCurrentSignals(items,indices,edition.reviewed,new Date(available.getTime()-1));
  assert.match(forecast(indices.get('NDX'),'sentiment',items).coverage.hold,/v5 보류/);
  bindCurrentSignals(items,indices,edition.reviewed,available);
  for(const [symbol,rows] of indices){
@@ -108,4 +108,16 @@ test('v5 counts revisions once, preserves historical weights and never issues an
   record(symbol,rows,new Date('2026-12-30'),v5); // must return before touching storage
  }
  assert.ok(readiness(market,null,null,[]).every(v=>v.used===12&&v.held===35&&v.version==='v5'));
+});
+test('recheck B222 availability on every calculation in a long-lived tab',()=>{
+ const {indices,items}=fixture(),rows=indices.get('SPX');
+ let time=available;
+ bindCurrentSignals(items,indices,edition.reviewed,time,()=>time);
+ for(const model of ['contextual','sentiment']){
+  time=available;
+  assert.equal(forecast(rows,model,items).estimates.length,10);
+  for(time of [new Date(+available-1),new Date('2026-12-30')])
+   assert.equal(forecast(rows,model,items).estimates.length,0);
+ }
+ assert.equal(forecast(rows,'consensus',items).estimates.length,10);
 });

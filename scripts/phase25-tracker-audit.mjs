@@ -21,7 +21,7 @@ export async function publishedSnapshot(dir,today=new Date()){
   reads.set(file,'read');
   return Response.json(parsed);
  };
- const {indices,items}=await readForecast({origin,fetcher,context:true,today});
+ const {indices,items}=await readForecast({origin,fetcher,context:true,clock:()=>today});
  return {indices,items,reads};
 }
 

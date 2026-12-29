@@ -47,5 +47,6 @@ export default {
         "change": 50698
       }
     ]
-  }
+  },
+  "availableAt": "2026-12-29T11:19:19.000Z"
 };

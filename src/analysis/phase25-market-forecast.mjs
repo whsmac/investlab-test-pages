@@ -52,7 +52,7 @@ export function forecast(rows,model='median',items=new Map()) {
   return {actual, estimates, matches:result.matchCount,coverage,model};
 }
 
-export async function readForecast({origin,fetcher,today=new Date(),context=false}) {
+export async function readForecast({origin,fetcher,context=false,clock=()=>new Date(),today=clock()}) {
   const trends = new URL('./market-trends.html',origin);
   const {series:indices,generatedOn} = await loadPublishedMarketIndices({includeMetadata:true,
     origin:phase15PublishedReadOrigin(trends.href), today, fetcher
@@ -70,6 +70,6 @@ export async function readForecast({origin,fetcher,today=new Date(),context=fals
     }
   }
   const items=adaptPhase1({indices,today,trends:quotes,fx});
-  if(context)bindCurrentSignals(items,indices,generatedOn,today);
+  if(context)bindCurrentSignals(items,indices,generatedOn,today,clock);
   return {indices,briefing:closeBriefing(items),items,fx};
 }

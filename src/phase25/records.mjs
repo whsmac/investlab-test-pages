@@ -4,7 +4,7 @@ export function record(symbol,rows,now=new Date(),result=forecast(rows)){
  const {actual,estimates}=result;
  if(!estimates.length)return;
  const edition=result.coverage?.adjustment;
- if(edition&&edition.reviewed!==now.toISOString().slice(0,10))return;
+ if(edition&&(edition.reviewed!==now.toISOString().slice(0,10)||!(Date.parse(edition.availableAt)<=now.getTime())))return;
  const base=actual.at(-1);
  const records=JSON.parse(localStorage.getItem(archiveKey)||'[]');
  const model=models[result.model];
