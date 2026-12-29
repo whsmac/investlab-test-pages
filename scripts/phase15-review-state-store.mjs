@@ -127,6 +127,12 @@ export async function inspectPreviousRunSelection(requested,{fallbackDir,now=new
  }
  catch{return {status:'pointer-invalid-or-unreadable',...(fallbackDir?{dir:fallbackDir}:{}),canAdvance:false,journalStatus:'journal-invalid-or-unreadable',pendingRunCount:0,recoveryDirs:fallbackDir?[fallbackDir]:[]};}
 }
+// Initialize the empty stage before advertising a run in the journal.
+async function makeInitializedRun(parent,initialize){
+ const p=await mkdtemp(join(parent,'il-daily-'));
+ try{if(initialize!==undefined){check(typeof initialize==='function');await initialize(p);}return p;}
+ catch(e){await rm(p,{recursive:true,force:true}).catch(()=>{});throw e;}
+}
 export async function beginReviewStateStore(requested,{fallbackDir,now=new Date(),checkout=fileURLToPath(new URL('../',import.meta.url))}={}){
  const knownAt=Number.isFinite(+now)?now.toISOString():null;
  const fallback=feed=>knownAt===null?Promise.resolve(null):priorReviewFile(fallbackDir,feed,{knownAt});
@@ -137,7 +143,7 @@ export async function beginReviewStateStore(requested,{fallbackDir,now=new Date(
    const x=currentIntakeRecord(audit,initial.history,knownAt);
    return {...x,status:x.history?'run-directory-only':'history-append-failed',stored:false};
   };
-  return {openTerminalRetry:options=>openTerminalRetry(null,{now,...options}),openLaneRetry:options=>openLaneRetry(null,{now,...options}),previousRecoveryDirs:fallbackDir?[fallbackDir]:[],journalStatus:'not-configured',pendingRunCount:0,previousRunDir:fallbackDir,previousRunStatus:fallbackDir?'explicit-previous-run':'not-configured',makeRunDir:()=>mkdtemp(join(tmpdir(),'il-daily-')),publishRun:async()=>({status:'run-directory-only',stored:false}),previousDir:fallbackDir,prior:fallback,status:'run-directory-only',save:async()=>({status:'run-directory-only'}),publicHistory:{status:'not-configured',history:null},savePublicHistory:async()=>({status:'run-directory-only',stored:false}),recordIntakeAudit,readRetry:options=>selectRetryResponses(null,fallbackDir,{now,...options}),saveRetry:async()=>({status:'run-directory-only',count:0}),release:async()=>{}};
+  return {openTerminalRetry:options=>openTerminalRetry(null,{now,...options}),openLaneRetry:options=>openLaneRetry(null,{now,...options}),previousRecoveryDirs:fallbackDir?[fallbackDir]:[],journalStatus:'not-configured',pendingRunCount:0,previousRunDir:fallbackDir,previousRunStatus:fallbackDir?'explicit-previous-run':'not-configured',makeRunDir:initialize=>makeInitializedRun(tmpdir(),initialize),publishRun:async()=>({status:'run-directory-only',stored:false}),previousDir:fallbackDir,prior:fallback,status:'run-directory-only',save:async()=>({status:'run-directory-only'}),publicHistory:{status:'not-configured',history:null},savePublicHistory:async()=>({status:'run-directory-only',stored:false}),recordIntakeAudit,readRetry:options=>selectRetryResponses(null,fallbackDir,{now,...options}),saveRetry:async()=>({status:'run-directory-only',count:0}),release:async()=>{}};
  }
  const dir=await privateDirectory(requested,checkout);
  const lock=join(dir,lockName);let handle;
@@ -152,8 +158,8 @@ export async function beginReviewStateStore(requested,{fallbackDir,now=new Date(
   let pending=[...journal.names];
   const previousRecoveryDirs=recoveryDirectories(dir,selection.dir,journal);
   const createdRuns=new Set();
-  async function makeRunDir(){
-   check(held&&createdRuns.size===0);const p=await mkdtemp(join(dir,'il-daily-'));
+  async function makeRunDir(initialize){
+   check(held&&createdRuns.size===0);const p=await makeInitializedRun(dir,initialize);
    try{
     const next=[...pending,journalRunName(dir,p)];
     await writeRunJournal(dir,next);pending=next;createdRuns.add(p);return p;

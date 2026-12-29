@@ -1,8 +1,8 @@
 import {mergeInternalRetryInputs} from './phase15-lane-retry.mjs';
-import {beginIntakeStage} from './phase15-intake-stage.mjs';
+import {beginIntakeStage,completeIntakeCandidateStage} from './phase15-intake-stage.mjs';
 import {preparePriorCandidateRecovery} from './phase15-prior-candidate-recovery.mjs';
 import {decodeOriginalPrivateBatch} from './phase15-original-private-batch.mjs';
-import {writePrivateBatchArtifacts,inspectPreviousPrivateBatches} from './phase15-private-batch-index.mjs';
+import {inspectPreviousPrivateBatches} from './phase15-private-batch-index.mjs';
 import {readCollectorJson,LARGE_COLLECTOR_INPUT,needsBenchmarkInput} from './phase15-local-input.mjs';
 import {inspectCollectorInputs} from './phase15-collector-preflight.mjs';
 import {writeRunReviewArtifacts,readScheduledPublicReviewInputs} from './phase15-run-review-artifacts.mjs';
@@ -804,8 +804,8 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   try{benchmarks=await readCollectorJson(path);}
   catch(error){if(error.code!=='ENOENT'||process.env.PHASE15_BENCHMARKS)benchmarks={};}
  }
- const dir=await reviewStore.makeRunDir();
- const stage=await beginIntakeStage(dir,{sqlFor:privateSql});
+ let stage;
+ const dir=await reviewStore.makeRunDir(async path=>{stage=await beginIntakeStage(path,{sqlFor:privateSql});});
  const {end,audit,documents}=await collect({now,reuse,seen,benchmarks});
  await stage.record('daily',documents);
  // Persist the fully parsed closes before unrelated weekly/report lanes run.
@@ -857,9 +857,7 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const reviewState=reviewReplayState(stagedReview,new Date());
  if(Object.keys(reviewState.items).length)await writeFile(join(dir,REVIEW_STATE_FILE),JSON.stringify(reviewState),{mode:0o600});
  const priorRecovery=await preparePriorCandidateRecovery(reviewStore.previousRecoveryDirs,dir,documents,{seen:new Set(seen),decode:sql=>decodeOriginalPrivateBatch(sql,privateSql),sqlFor:privateSql,readbackPath:process.env.PHASE15_PRIOR_READBACKS,now});
- const newDocuments=priorRecovery.documents;
- const privateBatches=await writePrivateBatchArtifacts(dir,newDocuments,{sqlFor:privateSql});
- const intakeStage=await stage.finalize();
+ const {documents:newDocuments,privateBatches,intakeStage}=await completeIntakeCandidateStage(dir,stage,priorRecovery,{sqlFor:privateSql});
  const retryOutput=await writeRetryResponses(dir,audit,loadGuarded.peek,{explicit:explicitShared}).catch(()=>({status:'not-retained',count:0}));
  // Same curated follow-up path as the existing series. No second SQL series.
  if(handoff.plans.length)await writeFile(join(dir,'cdx-pending.json'),JSON.stringify(handoff.plans),{mode:0o600});

@@ -1,3 +1,4 @@
+import {priorStatusAllowsAdvance} from './phase15-prior-candidate-policy.mjs';
 // Private per-lane checkpoints. They preserve parsed candidates through an
 // interrupted collection without treating the candidates as account receipts.
 import {mkdir,mkdtemp,writeFile,rename,rm,lstat} from 'node:fs/promises';
@@ -83,4 +84,19 @@ export async function intakeStageSeal(dir){
  if(s.status==='legacy')return null;
  check(s.status==='finalized');
  return createHash('sha256').update(await readCollectorText(join(dir,INTAKE_STAGE_FOLDER,FILE),32768,{privateFile:true})).digest('hex');
+}
+
+// Finalize only if all previous originals were reconciled, or carried for
+// exact readback. An unresolved previous run cannot safely rule out duplicate
+// or conflicting coordinates. Leave the new candidates in their indexed
+// stage, without publishing normal SQL, so the next run can recover them.
+export async function completeIntakeCandidateStage(dir,stage,priorRecovery,{sqlFor}={}){
+ check(priorRecovery&&Array.isArray(priorRecovery.documents)&&typeof priorRecovery.summary?.status==='string');
+ const allowed=priorStatusAllowsAdvance(priorRecovery.summary.status);
+ const documents=allowed?priorRecovery.documents:[];
+ const privateBatches=await writePrivateBatchArtifacts(dir,documents,{sqlFor});
+ const intakeStage=allowed?await stage.finalize():{
+  status:'intake-stage-retained-for-prior-review',heldCandidates:priorRecovery.documents.length,stored:false
+ };
+ return {documents,privateBatches,intakeStage};
 }

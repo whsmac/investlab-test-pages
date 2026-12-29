@@ -1,3 +1,4 @@
+import {priorStatusAllowsAdvance} from './phase15-prior-candidate-policy.mjs';
 import {intakeStageSeal} from './phase15-intake-stage.mjs';
 // Local run-directory pointer, not an account receipt. Only generated child
 // directories of an existing private checkpoint are eligible for auto handoff.
@@ -53,7 +54,7 @@ export async function selectPrivateRun(stateDir,explicit,{now=new Date()}={}){
 export async function publishPrivateRunPointer(stateDir,dir,{completedAt,previous,priorStatus}={}){
  if(!stateDir)return {status:'run-directory-only',stored:false};
  if(!previous?.canAdvance)return {status:'previous-pointer-retained',stored:false};
- if(!['not-configured','no-unresolved-prior-candidates','exact-readback-required'].includes(priorStatus))return {status:'prior-review-pointer-retained',stored:false};
+ if(!priorStatusAllowsAdvance(priorStatus))return {status:'prior-review-pointer-retained',stored:false};
  try{
   await assertPrivateRunDir(stateDir);
   check(dirname(dir)===stateDir&&name(basename(dir))&&utc(completedAt)&&(!previous.completedAt||completedAt>=previous.completedAt));
