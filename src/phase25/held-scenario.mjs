@@ -192,9 +192,28 @@ export function heldPanel(parent,session,results,applied=[],label,risk,held=[]){
    for(const s of scenarios){
     el(panel,'p',s.period+' · '+s.sources.join(' / ')+' 보고 · '+(s.metric==='mom'?'전월비':'3개월 연율')+' 변화');
     el(panel,'small',['CPI','PPI','PCE'].map((name,i)=>name+' 전체 '+s.directions[2*i]+'·근원 '+s.directions[2*i+1]).join(' / '));
-    for(const [i,r] of joint(s.choices).entries()){
+    const paired=joint(s.choices);
+    for(const [i,r] of paired.entries()){
      el(panel,'p',r.symbol+' · 방향 가정 '+s.choices.size+'개 · 미지정 '+r.unset+'개 · 적용 전 → 후 추정');
      for(const k of [0,4,9])el(panel,'small','+'+(k+1)+'거래일 '+fmt(baseline[i].ranges[k].value)+' → '+fmt(r.ranges[k].value));
+    }
+    const shared=sharedAssumptions(paired);
+    if(!shared)continue;
+    const detail=fold(panel,'제안 v130 · '+(s.metric==='mom'?'전월비':'3개월 연율')+' 적용 후 남은 '+shared.unset+'개 · '+shared.combinations+'가지 공통 가정');
+    el(detail,'small','미지정 지표마다 두 지수에 동일한 상승 또는 하락 요인을 가정합니다. 우위 횟수는 조합 수이며 확률이 아닙니다. 물가 가정은 그대로 둡니다.');
+    for(const h of shared.studies[0].horizons){
+     el(detail,'p','+'+h.session+'거래일 · 나스닥100 − S&P 500 수익률 차이 추정 '+h.low.toFixed(4)+' ~ '+h.high.toFixed(4)+'%p');
+     el(detail,'small','나스닥100 우위 '+h.ndx+' · S&P 500 우위 '+h.spx+' · 동률 '+h.tie);
+     for(const r of paired){
+      const v=r.ranges[h.session-1];
+      el(detail,'p',r.symbol+' 추정 범위 '+fmt(v.low)+' ~ '+fmt(v.high));
+     }
+    }
+    const impact=fold(detail,'제안 v131 · 지표별 10거래일 추정 범위 기여도');
+    el(impact,'small','한 지표의 가정만 하락에서 상승으로 바꿀 때의 추정 지수 차이입니다. 각 지표의 차이를 더하면 전체 범위의 폭이 됩니다.');
+    for(const r of paired[0].unresolved){
+     const peer=paired[1].unresolved.find(x=>x.id===r.id);
+     el(impact,'p',r.label+' · '+paired[0].symbol+' '+r.widths[9].toFixed(3)+'pt · '+paired[1].symbol+' '+peer.widths[9].toFixed(3)+'pt');
     }
    }
   }

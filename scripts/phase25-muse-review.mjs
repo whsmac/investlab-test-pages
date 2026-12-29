@@ -74,6 +74,10 @@ export function museReview({results,date},now){
   '- [MemoryIndex](https://memoryindex.io/hbm-price) 12/29 12:00 UTC HBM3 재구성 추정은 HBM3E 계약 실거래와 구분. 납기 자료로 공급사 재고량을 산출하지 않음.');
  const pair=pairedValuation(now);
  if(pair)rows.push('','## 1.5 B536 · 두 지수 선행 P/E 대조','',pair.text+' ['+pair.source+']('+pair.url+')');
+ if(+now>=Date.parse('2026-12-29T20:54:21Z'))rows.push('','## 1.5 B544 · 2026-12-30 KST 출처 대조','',
+  '- [Hedgeweek](https://hedgeweek.com/news/hedge-funds-and-ctas-support-s-p-500-rebound-goldman-sachs-says) 12/22 보도의 횡보 조건 주간·월간 CTA 추정은 일별 원표와 구분.',
+  '- [TrendForce](https://www.trendforce.com/research/download/RP261218KL) 12/21 수정판의 서버 수급 전망은 재고량이 아님. [12/16 DRAM 상세 재고표](https://www.trendforce.com/research/download/RP261216WI)는 유료 표시. eSSD 공급사별 재고·HBM 동일 규격 실계약가는 무료 원행 미확인.',
+  '- CDX·SOX·NDX 순이익률은 동일 정의의 추가 관측 없음. 84개 참고와 74개 출처 작업 유지.');
  rows.push('','## Hansuk 결정 보류','',
   '1. 계정 간 공유 DB 테이블 설치 여부',
   '2. 업로드 자료 영구 저장 방식과 기간',

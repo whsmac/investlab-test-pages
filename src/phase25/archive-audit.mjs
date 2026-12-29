@@ -1,3 +1,4 @@
+import {weeklyContext} from './weekly-context.mjs';
 import {m2Revisions} from './m2-revisions.mjs';
 import {bitcoinContext} from './lagged-history.mjs';
 import {reviewHeld,operationContext,heldTimeline} from './observation-review.mjs';
@@ -114,6 +115,7 @@ export async function archiveAudit(client,current,market,showSources,ticket,offe
  const heldReview=reviewHeld(session,archive,coverage);
  return {counts,groups,comparison,coverage,references,risk,session,heldReview,
   revisions:heldReview.some(r=>r.id==='m2')?m2Revisions(archive?.items.get('m2')):null,
+  weekly:weeklyContext(archive?.items,market?.indices),
   timeline:heldTimeline(heldReview,archive?.items,market?.indices,references),
   bitcoin:risk&&heldReview.some(v=>v.id==='btc')?bitcoinContext(archive.items.get('btc'),
    chunks.find(c=>c.key==='btc-b147'),market.indices.get('NDX').slice(-20).map(r=>r.date)):null,

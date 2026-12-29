@@ -229,7 +229,7 @@ function archivePanel(root,market){
    const client=await existingM2Client();
    const {archiveAudit}=await import('./archive-audit.mjs');
    const citations=document.createDocumentFragment();
-   const {counts:c,groups,comparison,coverage,references,updates,risk,session,heldReview,operations,bitcoin,timeline,revisions}=await archiveAudit(client,current,market,(hbm,fed)=>ownerCitations(citations,hbm,fed),previous,(handle,n)=>{
+   const {counts:c,groups,comparison,coverage,references,updates,risk,session,heldReview,operations,bitcoin,timeline,revisions,weekly}=await archiveAudit(client,current,market,(hbm,fed)=>ownerCitations(citations,hbm,fed),previous,(handle,n)=>{
     ticket=handle;
     resume.textContent='미완료 경로 '+n+'개만 다시 읽기';
    });
@@ -264,6 +264,19 @@ function archivePanel(root,market){
     macroPanel(study,risk,session,current,heldReview);
     heldPanel(study,session,risk.results,[],undefined,risk,heldReview);
    }else el(output,'p','신용·자금 흐름 비교 보류 · 같은 검토판의 모델(v5~v22·v24~v27·v29·v31~v32·v43·v47·v52·v54·v59·v63·v67·v73·v79·v86·v90·v99·v118)과 두 원본이 필요합니다.');
+    if(weekly){
+     const view=fold(output,'제안 v129 · 보관 6개 조건과 두 지수의 같은 주 흐름');
+     el(view,'p','기준 주 '+weekly.start+' ~ '+weekly.end+' · 비교 '+weekly.first+' ~ '+weekly.through+' 중 '+weekly.n+'주 · 수요일 종가 기준');
+     el(view,'small','뉴욕연준의 역레포·레포 낙찰액과 SOFR, 연준 보유 국채, BTC의 주간 증감 방향 및 최근 28일 내 목표금리 효력일 기록 유무를 비교합니다. 낙찰액은 시험 포함 대안 자료로 잔액·정례 사용액과 구분합니다. 목표금리가 부분 복원돼 기록이 없어도 동결을 뜻하지 않습니다.');
+     el(view,'small','1.5 보관 보고 자료 · 연준·뉴욕연준·Coin Metrics · 지수는 Yahoo Finance 보고 종가. 관측일 기준으로 발표 시각과 다릅니다. 같은 주 수익률의 산술평균이며 미래 성과 추정에 사용하지 않습니다.');
+     el(view,'small',BTC_ALTERNATIVE+' · '+BTC_NOTICE);
+     el(view,'a','Coin Metrics 이용 조건').href=BTC_RIGHTS;
+     if(!weekly.groups.some(r=>r.matches===6))el(view,'p','여섯 조건이 모두 일치한 과거 주가 없습니다.');
+     for(const r of weekly.groups){
+      el(view,'p',r.matches+'개 일치 · '+r.n+'주 중 동반 상승 '+r.up+'주, 동반 하락 '+r.down+'주, 나머지 '+(r.n-r.up-r.down)+'주');
+      el(view,'small','주간 평균 · 나스닥100 '+r.ndx.toFixed(2)+'% · S&P 500 '+r.spx.toFixed(2)+'%');
+     }
+    }
    if(heldReview.length){
     if(timeline)timelinePanel(output,timeline);
     const held=fold(output,(session.length?'양쪽 보류 ':'공개 모델 수치 미사용 ')+heldReview.length+'개 · 보관 판본 확인');
