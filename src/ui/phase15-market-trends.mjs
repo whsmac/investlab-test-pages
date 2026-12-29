@@ -1,3 +1,4 @@
+import {renderPublicEvidence} from './phase15-public-evidence-ui.mjs';
 import {renderNdxPublicEvidence,renderCdxSettlementReference} from './phase15-muse-b224-evidence-ui.mjs';
 import {localReportPoints} from '../market/phase15-report-points.mjs';
 import {localMemberPacket} from '../market/phase15-pair-view.mjs';
@@ -243,6 +244,7 @@ function indicatorCard(item,expanded=new Set()){
  const reference=referenceIndicatorSummary(privateReferenceCoverage?.priority.get(item.id));
  if(reference)card.append(el('p','muted',reference));
  renderDailyReportFacts(card,privateReportFacts.filter(f=>f.id===item.id),{expanded});
+ const publicEvidencePanel=renderPublicEvidence(item.id,expanded.has('b229-b230-public'));if(publicEvidencePanel)card.append(publicEvidencePanel);
  if(item.id==='cdx_hy')card.append(renderCdxSettlementReference(expanded.has('cdx-settlement-reference')));
  if(item.id==='hy_spread')card.append(renderHyBoundaryReport(localHyBoundaryReader,expanded.has('hy-boundary-local')));
  if(item.id==='dow')card.append(renderDjiaLocalHistory(localDjiaReader,period));
@@ -546,6 +548,7 @@ function render(){
  const boardView=boardBriefReader.view();if(['ready','partial'].includes(boardView.status))sectionViews.set('fed_briefing',boardView);
  const contracts=renderContractArchive($('contracts_table'),$('contracts_band'),state.contractArchive,{selection:editionSelections.get('contracts_table'),onSelect:key=>selectEdition('contracts_table',key)});
  renderContractReportSupplement($('contracts_table'),$('contracts_band'),privateReportFacts);
+ $('contracts_table').append(renderPublicEvidence('contracts_table'));
  $('contracts_table').append(renderSsdPostquarterReport(localSsdPostquarterReader),renderServerDdr5Report(localServerDdr5Reader),renderMemorySameProduct(localMemorySameProductReader,privateReportFacts),renderMemoryPrior(localMemoryPriorReader,localMemorySameProductReader),renderCitiMemory(localCitiMemoryReader));
  $('contracts_band').append(renderServerDdr5Report(localServerDdr5Reader,{band:true}),renderMemorySameProduct(localMemorySameProductReader,privateReportFacts,{band:true}),renderCitiMemory(localCitiMemoryReader,{band:true}));
  sectionViews.set('contracts_table',contracts);sectionViews.set('contracts_band',contracts);

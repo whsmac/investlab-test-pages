@@ -1,3 +1,4 @@
+import {evidenceLines} from '../market/phase15-public-evidence.mjs';
 import {MUSE_HANDOFF,inventoryReferences,pcCorroboration,inventoryOpen,leadTimeSource} from '../market/phase15-muse-b224-evidence.mjs';
 import {supplierReports,closeStory} from '../market/phase15-source-brief.mjs';
 import {quantitySeries,quantityReport} from '../market/phase15-inventory-quantity.mjs';
@@ -93,7 +94,9 @@ function chips(view,data,inventory,updates,series){
   btn('il-chips','원자료와 반도체 용어')+btn('chips','계약가격 그래프 보기');
  const count=dram.concat(nand).filter(r=>Number.isFinite(r.lo)).length;
  const range=r=>r.lo+'~'+r.hi+'%';
- return newEditions(updates)+heading('분기별 계약가격 변화','2026년 · 전분기 대비')+
+ return newEditions(updates)+heading('2027년 1분기 계약가격 전망','공개 참고 · 기존 관측 별도')+
+  evidenceLines('contracts_table').map(r=>box(safe(r.title)+'<p>'+safe(r.detail)+'</p>'+link(r.url,r.source))).join('')+
+  heading('분기별 계약가격 변화','2026년 · 전분기 대비')+
   box(heading('서버 DRAM','DDR5 기준')+(server.length===4?'<p>1분기 '+range(server[0])+' 보고 → 4분기 '+range(server[3])+' 전망</p>':'')+bars(server))+
   box(heading('기업용 SSD','TrendForce')+(enterprise[2].near?'<p>3분기 계약가격은 전분기보다 '+enterprise[2].near+'% 가까이 상승</p>':'')+bars(enterprise))+
   '<small>밝은 띠는 발표 범위, 점선은 근사치, 화살표는 방향입니다.</small>'+btn('bands','품목별 계약가격 '+count+'개 범위 더 보기')+btn('inventory','재고 현황 보기');

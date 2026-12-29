@@ -87,6 +87,13 @@ export function prepareDailyRun(draft,{manifest=receipts,worklist=dailyReviewWor
  });
  return validateDailyRun({schemaVersion:2,checkedOn:draft.checkedOn,completedAt:draft.completedAt,items},{manifest});
 }
+// Fresh tracker runs must record actual attempts or truthful non-attempts, not a rights-only wait.
+// Historical validation and explicitly reviewed mode remain unchanged.
+export function prepareTrackerDailyRun(draft,options){
+ const run=prepareDailyRun(draft,options);
+ if(run.items.some(e=>e.outcome==='rights-hold'))throw Error('tracker-rights-hold');
+ return run;
+}
 function summary(run,at,total){
  if(!run)return {total,checked:0,offline:0,counts:{},attention:0,checkedOn:null,completedAt:null,stale:false,items:new Map()};
  const counts=Object.fromEntries(Object.keys(DAILY_OUTCOMES).map(o=>[o,0]));for(const e of run.items)counts[e.outcome]++;
