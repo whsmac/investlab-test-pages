@@ -9,7 +9,7 @@ import {FINRA_REFERENCE as F} from '../src/market/phase15-finra-reference.mjs';
 import {FINRA_MAX_OLDER_REPORTS as LIMIT} from '../src/market/phase15-finra-conflicts.mjs';
 import {renderPrimaryPublicReference} from '../src/ui/phase15-primary-public-reference.mjs';
 import {Node} from './helpers/phase15-dom-fixture.mjs';
-const time=i=>new Date(Date.parse('2027-03-01T00:00:00.000Z')+i*60000).toISOString();
+const time=i=>new Date(Date.parse('2027-03-01T05:00:00.000Z')+i*60000).toISOString();
 const p=(additions,i)=>({format:'P15_FINRA_REVIEW_1',source:F.url,unit:F.unit,kind:'보고',retrievedAt:time(i),publication:null,additions,revisions:[],gap:false,stored:false});
 const latest=[['2027-01',1500000],['2026-12',1400000]];
 const older=(n,i)=>p([['2026-12',1400000+n]],i);

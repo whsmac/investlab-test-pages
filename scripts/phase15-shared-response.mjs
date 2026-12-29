@@ -8,7 +8,7 @@ const day=t=>new Date(t+32400000).toISOString().slice(0,10);
 const canonical=t=>typeof t==='string'&&Number.isFinite(Date.parse(t))&&new Date(t).toISOString()===t;
 // Public review routes share the runner's KST day. A handoff captured
 // before UTC midnight is still valid when it belongs to the current KST day.
-export const reviewRetrievalInRun=(retrievedAt,now)=>canonical(retrievedAt)&&Number.isFinite(+now)&&day(Date.parse(retrievedAt))>=day(+now);
+export const reviewRetrievalInRun=(retrievedAt,now)=>canonical(retrievedAt)&&Number.isFinite(+now)&&day(Date.parse(retrievedAt))===day(+now);
 export function sharedResponseLoader(input,fetchPublic,now=new Date(),{internalRetry=false,clock=()=>new Date()}={}){
  const cache=new Map(),blocked=new Set(),counts={};
  let ignored=0;

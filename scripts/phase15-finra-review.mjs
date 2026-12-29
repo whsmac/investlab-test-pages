@@ -1,5 +1,5 @@
 // Public monthly table review. Never writes to an account or replaces Z.1.
-import {FINRA_REFERENCE,FINRA_URL} from '../src/market/phase15-finra-reference.mjs';
+import {FINRA_REFERENCE,FINRA_URL,finraClosedMonth} from '../src/market/phase15-finra-reference.mjs';
 import {reviewRetrievalInRun} from './phase15-shared-response.mjs';
 import {httpIssueFields} from './phase15-source-gate.mjs';
 const months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -35,8 +35,8 @@ export async function reviewFinra({now=new Date(),load,reuse=[]}={}){
  try{
   const r=await load(FINRA_URL,2000000);
   check(r.url===FINRA_URL&&r.body.byteLength>0&&r.body.byteLength<=2000000&&reviewRetrievalInRun(r.retrievedAt,now));
-  const prior=new Date(r.retrievedAt);prior.setUTCDate(1);prior.setUTCMonth(prior.getUTCMonth()-1);
-  const rows=parseFinraTable(new TextDecoder('utf-8',{fatal:true}).decode(r.body),prior.toISOString().slice(0,7));
+  const through=finraClosedMonth(r.retrievedAt);
+  const rows=parseFinraTable(new TextDecoder('utf-8',{fatal:true}).decode(r.body),through);
   const known=new Map(FINRA_REFERENCE.rows),latest=FINRA_REFERENCE.rows[0][0];
   const additions=rows.filter(([m])=>m>latest),revisions=rows.filter(([m,v])=>known.has(m)&&known.get(m)!==v);
   const historical=rows.filter(([m])=>m<=latest&&!known.has(m));

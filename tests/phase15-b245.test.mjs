@@ -16,7 +16,11 @@ test('B245 equal staged content is not restaged only with prior private pending 
   assert.ok(planReviewReplay(feed,{...p,retrievedAt:later}).pending);
   assert.ok(planReviewReplay(feed,p,{...first.pending,stored:true}).pending);
   assert.ok(planReviewReplay(feed,p,{...first.pending,reviewIdentity:'bad'}).pending);
-  assert.ok(planReviewReplay(feed,p,{...first.pending,retrievedAt:later}).pending);
+  // Later B343–B346 replay policy: an identical older response adds no
+  // evidence and cannot displace a newer staged candidate.
+  const newer={...first.pending,retrievedAt:later};
+  const older=planReviewReplay(feed,p,newer);
+  assert.equal(older.pending,null);assert.equal(older.carry,newer);assert.equal(older.audit.status,'pending-already-staged');
   assert.equal(planReviewReplay(feed,null,first.pending).audit,null);
  }
 });

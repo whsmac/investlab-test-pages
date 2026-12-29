@@ -1,0 +1,29 @@
+{
+  "format": "P15_PUBLIC_REVIEW_NOTES_1",
+  "completedAt": "2026-12-29T22:36:48.649Z",
+  "checkedOn": "2026-12-30",
+  "stored": false,
+  "formalOutcome": null,
+  "items": [
+    {
+      "sourceUrl": "https://www.openreport.kr/openReportDisk/issue/2026/12/14/6733c6ca6c6f60fe966ebaf6ab6d44409fe06a73.pdf#page=12",
+      "asOf": null,
+      "kind": "보고",
+      "checkedAt": "2026-12-29T22:36:48.649Z",
+      "origin": "public-check",
+      "id": "nasdaq100_forward_pe",
+      "outcome": "public-reference",
+      "reason": "missing-time"
+    },
+    {
+      "sourceUrl": "https://www.openreport.kr/openReportDisk/issue/2026/12/14/6733c6ca6c6f60fe966ebaf6ab6d44409fe06a73.pdf#page=12",
+      "asOf": null,
+      "kind": "보고",
+      "checkedAt": "2026-12-29T22:36:48.649Z",
+      "origin": "public-check",
+      "id": "nasdaq100_growth_margin",
+      "outcome": "no-public-value",
+      "reason": "wrong-metric"
+    }
+  ]
+}
