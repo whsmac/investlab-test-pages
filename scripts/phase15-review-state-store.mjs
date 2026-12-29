@@ -2,7 +2,7 @@ import {verifyCurrentReviewCompletion} from './phase15-review-completion.mjs';
 import {recoverPublicHistory,publicHistoryRecoverySummary} from './phase15-public-history-recovery.mjs';
 import {recoverIntakeAuditHistory,intakeAuditRecoverySummary} from './phase15-intake-audit-recovery.mjs';
 import {preservePendingArchive} from './phase15-pending-archive.mjs';
-import {writeReviewCheckpointHandoff,clearReviewCheckpointHandoff,planReviewCheckpointHandoffs,reviewHandoffSummary,reviewTransitionAllowed} from './phase15-review-checkpoint-handoff.mjs';
+import {writeReviewCheckpointHandoff,clearReviewCheckpointHandoff,clearReviewCheckpointHandoffPrefix,planReviewCheckpointHandoffs,reviewHandoffSummary,reviewTransitionAllowed} from './phase15-review-checkpoint-handoff.mjs';
 import {openTerminalRetry,inspectTerminalRetry} from './phase15-terminal-retry.mjs';
 import {openLaneRetry,inspectLaneRetry} from './phase15-lane-retry.mjs';
 import {readRunJournal,writeRunJournal,journalRunName,recoveryDirectories} from './phase15-private-run-journal.mjs';
@@ -216,8 +216,8 @@ export async function beginReviewStateStore(requested,{fallbackDir,now=new Date(
    catch{reviewHandoff.status='handoff-save-failed';}
   }
   if(['handoff-restored','handoff-already-applied'].includes(reviewHandoff.status)){
-   const cleared=await Promise.all(handoff.markers.map(clearReviewCheckpointHandoff));
-   if(cleared.some(x=>!x)){reviewHandoff.cleanupPending=cleared.filter(x=>!x).length;reviewHandoff.status='handoff-cleanup-review-required';}
+   const {pending:cleanupPending}=await clearReviewCheckpointHandoffPrefix(handoff.markers);
+   if(cleanupPending){reviewHandoff.cleanupPending=cleanupPending;reviewHandoff.status='handoff-cleanup-review-required';}
   }
   let last=previous;
   const publicInitial=await readPublicCheckpoint(dir,now);

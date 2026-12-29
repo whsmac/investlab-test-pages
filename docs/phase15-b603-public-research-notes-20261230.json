@@ -1,0 +1,29 @@
+{
+  "format": "P15_PUBLIC_REVIEW_NOTES_1",
+  "completedAt": "2026-12-29T22:19:27.444Z",
+  "checkedOn": "2026-12-30",
+  "stored": false,
+  "formalOutcome": null,
+  "items": [
+    {
+      "sourceUrl": "https://docs.columbiathreadneedle.com/documents/In%20Credit%20_14_12_26.pdf?inline=true#page=3",
+      "asOf": null,
+      "kind": "보고",
+      "checkedAt": "2026-12-29T22:19:27.444Z",
+      "origin": "public-check",
+      "id": "cdx_ig",
+      "outcome": "public-reference",
+      "reason": "candidate-reference"
+    },
+    {
+      "sourceUrl": "https://docs.columbiathreadneedle.com/documents/In%20Credit%20_14_12_26.pdf?inline=true#page=3",
+      "asOf": null,
+      "kind": "보고",
+      "checkedAt": "2026-12-29T22:19:27.444Z",
+      "origin": "public-check",
+      "id": "cdx_hy",
+      "outcome": "different-definition",
+      "reason": "wrong-metric"
+    }
+  ]
+}

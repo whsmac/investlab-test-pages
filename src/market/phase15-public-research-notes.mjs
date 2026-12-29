@@ -20,6 +20,7 @@ import {HBM_SKU_PAGE} from './phase15-hbm-sku-local-report.mjs';
 import {trackerDefinitionFollowups} from './phase15-tracker-followup.mjs';
 import {TRACKER_SOURCE_ROUTES} from './phase15-tracker-source-routes.mjs';
 import {isoDay} from './phase15-account-daily.mjs';
+const CDX_WEEKLY_DEC14='https://docs.columbiathreadneedle.com/documents/In%20Credit%20_14_12_26.pdf?inline=true#page=3';
 const MEMORY_CONTRACT_REPORT='https://biz.chosun.com/en/en-it/2026/12/01/VIDL5QWOSRBLJI2ZURELB5DEDU/';
 const NAND_DEC16_INVENTORY='https://www.trendforce.com/research/download/RP261216BP';
 const MICRON_INVENTORY_FILING='https://www.sec.gov/Archives/edgar/data/723125/000072312526000044/mu-20261203.htm';
@@ -47,8 +48,8 @@ const links={
  nasdaq100_forward_pe:[NDX_NOV_NASDAQ,NDX_NOV_SIBLIS,NDX_NOV_BOYCE,NDX_XTB_REPORT.source,NDX_XTB_PRIOR_PE.url,...NASDAQ_DEC17_PE_REPORTS.filter(r=>r.id==='nasdaq100_forward_pe').map(r=>r.url)],
  sp500_forward_pe:[SPX_FACTSET_DEC18,SPX_PNC_DEC,SPX_CHART_MOTION,NDX_NOV_BOYCE,...NASDAQ_DEC17_PE_REPORTS.filter(r=>r.id==='sp500_forward_pe').map(r=>r.url)],
  nasdaq100_growth_margin:[NDX_XTB_REPORT.source,'https://www.nasdaq.com/docs/global-indexes/biweekly-investment-insights/a-market-in-transition','https://www.markets.com/ae/analysis/nasdaq-100-forecast-2027',...ndxReferences.map(r=>r.url)],
- cdx_ig:['https://www.spglobal.com/spdji/en/index-family/fixed-income/tradables/cdx-north-america/','https://resources.nbinvestments.ca/cio-office/asset-allocation-strategy-december-2026','https://www.ice.com/cds-settlement-prices/icc/index-instruments'],
- cdx_hy:['https://www.spglobal.com/spdji/en/index-family/fixed-income/tradables/cdx-north-america/','https://resources.nbinvestments.ca/cio-office/asset-allocation-strategy-december-2026','https://www.ice.com/cds-settlement-prices/icc/index-instruments'],
+ cdx_ig:[CDX_WEEKLY_DEC14,'https://www.spglobal.com/spdji/en/index-family/fixed-income/tradables/cdx-north-america/','https://resources.nbinvestments.ca/cio-office/asset-allocation-strategy-december-2026','https://www.ice.com/cds-settlement-prices/icc/index-instruments'],
+ cdx_hy:[CDX_WEEKLY_DEC14,'https://www.spglobal.com/spdji/en/index-family/fixed-income/tradables/cdx-north-america/','https://resources.nbinvestments.ca/cio-office/asset-allocation-strategy-december-2026','https://www.ice.com/cds-settlement-prices/icc/index-instruments'],
  sox_forward_pe:[SOX_BERNSTEIN_SUMMARY,WTS_SOX_REPORT.url,...Object.values(SOX_PE_REPORT_SOURCES).map(r=>r.url),'https://www.getstockcheck.com/en/index/SOX.GI/'],
  hbm_price:['https://memoryindex.io/hbm-price',HBM_SKU_PAGE,'https://market.vlsi.kr/reports/hbm-intelligence-memo-2026-12/',...HBM_RANGE_SOURCES.map(r=>r.url),...HBM_VENDOR_COORDS.map(r=>r.source)],
  dram_price:[CITI_MEMORY_BASIS.source,DRAM_SPOT_PRIOR_REPORT.url,MEMORY_CONTRACT_REPORT],
@@ -121,6 +122,8 @@ export function parsePublicResearchNotes(raw,now=Date.now()){
 // Publication dates only from previously identified editions. Shared live
 // landing pages and URL-encoded dates alone do not establish publication.
 const reportDateRows=[
+ ['cdx_ig',CDX_WEEKLY_DEC14,'2026-12-14'],
+ ['cdx_hy',CDX_WEEKLY_DEC14,'2026-12-14'],
  ['inventory',NAND_DEC16_INVENTORY,'2026-12-16'],
  ['inventory',MICRON_INVENTORY_FILING,'2026-12-18'],
  ['inventory',SAMSUNG_DS_INVENTORY,'2026-11-30'],

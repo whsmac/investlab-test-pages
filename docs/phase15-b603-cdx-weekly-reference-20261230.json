@@ -1,0 +1,35 @@
+{
+  "batch": "B603",
+  "source": "Columbia Threadneedle Investments, In Credit",
+  "sourceUrl": "https://docs.columbiathreadneedle.com/documents/In%20Credit%20_14_12_26.pdf?inline=true#page=3",
+  "publishedOn": "2026-12-14",
+  "checkedOn": "2026-12-30",
+  "rows": [
+    {
+      "id": "cdx_ig",
+      "instrument": "CDX IG 5Y",
+      "value": 60.9,
+      "unit": "bp",
+      "kind": "보고",
+      "asOf": null,
+      "periodEndContext": "2026-12-11",
+      "periodEndContextKind": "추정",
+      "weeklyChangeBp": 1.5,
+      "series": null,
+      "version": null,
+      "fixingTime": null,
+      "note": "주간 보고 종료 문맥과 별도 시장 표의 기준일은 12/11. CDX 본문에는 정확한 관측일과 고정 시각·시리즈·버전이 명시되지 않음. 기존 DTCC 집계와 별도 제3자 보도 참고. 동일 관측으로 대체하거나 원장에 추가하지 않음."
+    },
+    {
+      "id": "cdx_hy",
+      "instrument": "ICE BofA Global High Yield Index",
+      "kind": "보고",
+      "asOf": null,
+      "status": "wrong-metric",
+      "note": "해당 HY 문단은 현물 채권 지수 수익률이며 CDX HY CDS 지수 가격/스프레드가 아님. 수치 전용 금지."
+    }
+  ],
+  "collectionExecuted": false,
+  "stored": false,
+  "formalOutcome": null
+}

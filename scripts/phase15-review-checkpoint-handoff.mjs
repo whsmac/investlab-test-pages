@@ -24,6 +24,18 @@ export async function clearReviewCheckpointHandoff(dir){
  // Remove only the transient marker, never candidate/rolling state files.
  try{await rm(join(dir,FILE),{force:true});return true;}catch{return false;}
 }
+// Cleanup in journal order, stopping on the first failure. The remaining
+// markers must form a contiguous suffix anchored by the committed checkpoint.
+// Parallel deletes can leave a gap if interrupted, making a valid recovery
+// indistinguishable from an unlinked or damaged marker chain.
+export async function clearReviewCheckpointHandoffPrefix(dirs,{remove=clearReviewCheckpointHandoff}={}){
+ let cleared=0;
+ for(const dir of dirs){
+  try{if(!await remove(dir))break;}catch{break;}
+  cleared++;
+ }
+ return {cleared,pending:dirs.length-cleared};
+}
 async function readMarker(dir,now,validate){
  // A missing registered directory remains SQL recovery's responsibility.
  try{
