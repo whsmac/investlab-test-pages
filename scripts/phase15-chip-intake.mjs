@@ -46,7 +46,7 @@ export function tableLinks(html,url){
  return [...new Set(imgs.filter(s=>s.includes('/EDM/')||s.split('/').at(-1).startsWith(url.split('/').at(-1).slice(0,8))))];
 }
 const archivedEditions=new Set(['20260202-12911.html','20260703-13134.html','20260709-13140.html','20260930-13258.html',
- '20261119-13314.html','20261127-13327.html','20261224-13372.html','20260611-13092.html','20260901-13210.html','20261207-13341.html','20260825-13198.html']);
+ '20261119-13314.html','20261127-13327.html','20261224-13372.html','20261229-13376.html','20260611-13092.html','20260901-13210.html','20261207-13341.html','20260825-13198.html']);
 export async function collectChips({now=new Date(),load,seen=[],reuse=[]}){
  const audit=[],documents=[],through=now.toISOString().slice(0,10),keys=new Set(seen.map(d=>typeof d==='string'?d:d.document_key));
  async function get(url){
@@ -68,7 +68,7 @@ export async function collectChips({now=new Date(),load,seen=[],reuse=[]}){
    pending.push({document_key,payload});
   }
   documents.push(...pending);
-  audit.push({feed:'lta',status:conflicts.length?'revision-review':'checked',candidates:pending.length,conflicts,excluded:review,latestReport:points.map(r=>r.published).sort().at(-1)});
+  audit.push({feed:'lta',status:conflicts.length?'revision-review':'checked',candidates:pending.length,conflicts,excluded:review,sourceUrl:HBM_INDEX,retrievedAt,latestReport:points.map(r=>r.published).sort().at(-1)});
  }catch(e){audit.push({feed:'lta',status:'retry',...httpIssueFields(e)})}
  // A reused price series says nothing about a new inventory disclosure.
  const prices=!reuse.includes('contracts'),quantity=!reuse.includes('inventory')&&
@@ -82,7 +82,7 @@ export async function collectChips({now=new Date(),load,seen=[],reuse=[]}){
   for(const url of urls){
    try{
     const articleDay=stamp(url.split('/').at(-1));
-    if(!prices&&articleDay<='2026-12-29'||archivedEditions.has(url.split('/').at(-1))){editions.push({url,status:'archive-reuse'});continue;}
+    if(!prices&&articleDay<='2026-12-29'||archivedEditions.has(url.split('/').at(-1))){editions.push({url,published:articleDay,status:'archive-reuse'});continue;}
     const page=await get(url),images=tableLinks(page.body,url);
     // The archived editions through the B204 cut-off have already been processed.
     if(quantity&&articleDay>'2026-12-29'){
@@ -112,16 +112,17 @@ export async function collectChips({now=new Date(),load,seen=[],reuse=[]}){
      }
      pending.set(prefix,doc);
     }
-    editions.push({url,images,conflicts,status:conflicts?'revision-review':images.length?'table-review':'text-review'});
+    editions.push({url,published:articleDay,retrievedAt:page.retrievedAt,images,conflicts,status:conflicts?'revision-review':images.length?'table-review':'text-review'});
    }catch(e){editions.push({url,status:'retry',...httpIssueFields(e)})}
   }
   for(const d of stock.values())if(d){
    documents.push(d);
-   const {product,quarter,kind,published,url}=d.payload;
-   audit.push({feed:'inventory-quantity',status:'candidate',product,quarter,kind,published,url,candidates:1});
+   const {product,quarter,kind,published,url,retrievedAt}=d.payload;
+   audit.push({feed:'inventory-quantity',status:'candidate',product,quarter,kind,published,url,retrievedAt,candidates:1});
   }
   const additions=[...pending.values()].filter(Boolean);
   documents.push(...additions);
+  for(const {payload:p} of additions)audit.push({feed:'contracts',status:'candidate',product:p.product,quarter:p.quarter,kind:p.kind,published:p.published,url:p.url,retrievedAt:p.retrievedAt,candidates:1});
   audit.push({feed:route,status:editions.some(e=>e.status==='retry')?'partial-retry':editions.some(e=>e.conflicts)?'revision-review':'checked',editions,...(prices?{candidates:additions.length}:{scanOnly:true})});
  }catch(e){audit.push({feed:route,status:'retry',...httpIssueFields(e)})}
  return {audit,documents};
@@ -164,22 +165,22 @@ export async function collectInventory({now=new Date(),load,seen=[],reuse=[],bac
     }
    }catch{audit.push({feed:'inventory-quantity',published,status:'scope-review',url})}
    const {status,fact}=parseInventory(html,published);
-   if(!fact){audit.push({feed,published,status,url});continue;}
+   if(!fact){audit.push({feed,published,status,url,retrievedAt});continue;}
    const payload={...fact,receipt,retrievedAt};
    const document_key=inventoryKey(payload,digest(inventoryIdentity(payload)));
    check(validInventory(document_key,payload,digest(inventoryIdentity(payload))));
-   if(known.has(document_key)){audit.push({feed,published,status:'existing'});continue;}
+   if(known.has(document_key)){audit.push({feed,published,status:'existing',url,retrievedAt});continue;}
    if([...known].some(k=>k.startsWith(document_key.slice(0,-24)))){
     audit.push({feed,published,status:'revision-review',url});continue;
    }
    documents.push({document_key,payload});known.add(document_key);
-   audit.push({feed,published,status,month:fact.month,candidates:1});
+   audit.push({feed,published,status,month:fact.month,url,retrievedAt,candidates:1});
   }catch(e){audit.push({feed,published,status:'retry',reason:'report',...httpIssueFields(e)})}
  }
  for(const doc of quantities.values())if(doc){
   documents.push(doc);
-  const {product,quarter,kind,published}=doc.payload;
-  audit.push({feed:'inventory-quantity',status:'candidate',product,quarter,kind,published,candidates:1});
+  const {product,quarter,kind,published,url,retrievedAt}=doc.payload;
+  audit.push({feed:'inventory-quantity',status:'candidate',product,quarter,kind,published,url,retrievedAt,candidates:1});
  }
  return {audit,documents};
 }
@@ -211,7 +212,7 @@ export async function collectResearch({load,seen=[],reuse=[],articles=[]}){
    if(known.has(document_key)){audit.push({feed,url,status:'existing'});continue;}
    if([...known].some(k=>k.startsWith(document_key.slice(0,-24)))){audit.push({feed,url,status:'revision-review'});continue;}
    documents.push({document_key,payload});known.add(document_key);
-   audit.push({feed,url,status:'estimate',reportDay:payload.reportDay,published:payload.published,candidates:1});
+   audit.push({feed,url,status:'estimate',reportDay:payload.reportDay,published:payload.published,retrievedAt,candidates:1});
   }catch{audit.push({feed,url,status:'scope-review'})}
  }
  return {audit,documents};

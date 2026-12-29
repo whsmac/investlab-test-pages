@@ -1,9 +1,9 @@
 // Project the existing collector audit onto all 47 tracker IDs without more
 // requests or raw data. This is NOT a daily receipt, source proof or PASS.
-import {intakeRoutePlan,intakeAuditFeeds} from '../src/market/phase15-intake-route-plan.mjs';
+import {intakeRoutePlan,intakeAuditFeeds,SECTION_AUDIT_FEEDS} from '../src/market/phase15-intake-route-plan.mjs';
 import {isoDay} from '../src/market/phase15-account-daily.mjs';
 import {safeTrackerAuditUrl} from './phase15-tracker-routes.mjs';
-const kinds=Object.freeze({cdx_ig:'보고',cdx_hy:'보고/환산 추정','cdx-note':'보고/환산 추정',fsr:'추정',annual:'추정',spx:'보고',ndx:'보고',gpu:'보고/추정',contracts:'보고/추정',hbm:'보고/추정',lta:'보고'});
+const kinds=Object.freeze({cdx_ig:'보고',cdx_hy:'보고/환산 추정','cdx-note':'보고/환산 추정',fsr:'추정',annual:'추정',spx:'보고',ndx:'보고',gpu:'보고/추정',contracts:'보고/추정',hbm:'보고/추정',lta:'보고','inventory-research':'추정','inventory-quantity':'보고/추정'});
 const date=(s,at)=>{
  if(typeof s!=='string')return null;
  if(isoDay(s)||/^20\d\d-(0[1-9]|1[0-2])$/.test(s))return s<=at.slice(0,s.length)?s:null;
@@ -12,6 +12,7 @@ const date=(s,at)=>{
 };
 const time=(s,at)=>typeof s==='string'&&Number.isFinite(Date.parse(s))&&new Date(s).toISOString()===s&&Date.parse(s)<=Date.parse(at)?s:null;
 const feedToken=s=>typeof s==='string'&&(/^[a-z][a-z0-9_-]{0,79}$/.test(s)||['WRESBAL','WTREGEN'].includes(s))?s:null;
+const targetQuarter=s=>typeof s==='string'&&/^20\d\d-Q[1-4]$/.test(s)?s:null;
 const quarter=(s,at)=>typeof s==='string'&&/^20\d\d-Q[1-4]$/.test(s)&&s<=at.slice(0,4)+'-Q'+Math.ceil(Number(at.slice(5,7))/3)?s:null;
 const token=s=>typeof s==='string'&&/^[a-z][a-z0-9-]{0,79}$/.test(s)?s:null;
 function entry(a,completedAt,shared){
@@ -23,7 +24,7 @@ function entry(a,completedAt,shared){
   sourceUrl:safeTrackerAuditUrl(a.sourceUrl??a.url??a.source),retrievedAt:time(a.retrievedAt,completedAt),
   peerSourceUrl:safeTrackerAuditUrl(a.peerSourceUrl),peerRetrievedAt:time(a.peerRetrievedAt,completedAt),period:quarter(a.latest,completedAt),membership:date(a.membership,completedAt),
   omittedWindows:Number.isSafeInteger(a.omittedWindows)&&a.omittedWindows>0?a.omittedWindows:0,
-  observation:date(a.asOf??a.latest??a.month,completedAt),sourceThrough:date(a.through??a.sourceThrough,completedAt),publishedOn:date(a.published??a.latestReport,completedAt),kind:kinds[feed]??'보고',
+  observation:date(a.asOf??a.latest??a.month,completedAt),reportDay:date(a.reportDay,completedAt),sourceThrough:date(a.through??a.sourceThrough,completedAt),publishedOn:date(a.published??a.latestReport,completedAt),kind:['보고','추정','전망'].includes(a.kind)?a.kind:kinds[feed]??'보고',targetPeriod:targetQuarter(a.quarter),
   candidates:Number.isSafeInteger(a.candidates)&&a.candidates>=0?a.candidates:null,
   // Do not conflate an actual source response with a reused key or pending review.
   stored:false};
@@ -49,5 +50,10 @@ export function projectIntakeAudit(audit,{completedAt}={}){
    status:related.length?'audit-evidence-only':'no-account-audit',
    otherPath:r.reuseRoute??r.recurringRoute??null,stored:false,formalOutcome:null};
  });
- return {format:'P15_TRACKER_INTAKE_AUDIT_1',completedAt,stored:false,formalOutcome:null,items};
+ const sections=Object.entries(SECTION_AUDIT_FEEDS).map(([id,feeds])=>{
+  const rows=audit.filter(a=>a&&feeds.includes(a.feed));
+  const checks=rows.flatMap(a=>[entry(a,completedAt,a.feed==='contracts'),...(Array.isArray(a.editions)?a.editions.map(e=>entry({...e,feed:a.feed},completedAt,a.feed==='contracts')):[])]).filter(Boolean);
+  return {id,stored:false,formalOutcome:null,checks:checks.slice(0,150),omittedChecks:Math.max(0,checks.length-150)};
+ });
+ return {format:'P15_TRACKER_INTAKE_AUDIT_1',completedAt,stored:false,formalOutcome:null,items,sections};
 }
