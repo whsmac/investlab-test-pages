@@ -1,0 +1,40 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {preparePublicResearchNotes,publicResearchUrl} from '../src/market/phase15-public-research-notes.mjs';
+import {prepareDailyPrecheck,parseDailyPrecheck} from '../src/market/phase15-daily-precheck.mjs';
+import {buildTrackerSourceGapRegister} from '../src/market/phase15-tracker-source-gap-register.mjs';
+import {preparePublicSourceQueue} from '../src/market/phase15-public-source-queue.mjs';
+const history=JSON.parse(readFileSync(new URL('../docs/phase15-b328-public-research-history-20261230.json',import.meta.url)));
+const at='2026-12-30T22:00:00.000Z';
+const url='https://www.dramexchange.com/';
+const rows=['dram_price','nand_price'].map(id=>({id,sourceUrl:url,checkedAt:at,asOf:'2026-12-29',kind:'보고',outcome:'existing-reference',reason:'prior-edition',origin:'archive-review'}));
+const note=preparePublicResearchNotes({completedAt:at,items:rows});
+test('existing followup URLs accept exact per-indicator reference notes, not arbitrary links or cross-target links',()=>{
+ const base=buildTrackerSourceGapRegister({knownAt:at});
+ for(const r of base.items.filter(x=>x.gap))for(const link of r.gap.reference.links)assert.equal(publicResearchUrl(r.id,link.url),link.url);
+ assert.equal(publicResearchUrl('vix',url),null);
+ assert.equal(publicResearchUrl('dram_price',url+'?token=secret'),null);
+});
+test('same-day notes merge into existing precheck and gap register without treating them as a source run',()=>{
+ const pre=prepareDailyPrecheck({preparedAt:at,publicHistory:history,publicResearch:note});
+ assert.equal(pre.items.length,47);assert.equal(pre.actualRunToday,null);
+ assert.equal(pre.items.find(x=>x.id==='dram_price').publicHistoryStatus.archiveToday,1);
+ assert.equal(pre.items.find(x=>x.id==='dram_price').publicHistoryStatus.publicToday,0);
+ assert.deepEqual(parseDailyPrecheck(pre,Date.parse(at)),pre);
+ const gap=buildTrackerSourceGapRegister({knownAt:at,publicHistory:history,publicResearch:note});
+ assert.equal(gap.explicitGapCount,14);assert.equal(gap.items.find(x=>x.id==='nand_price').publicHistoryStatus.archiveToday,1);
+ assert.equal(gap.collectionExecuted,false);
+});
+test('one task per existing source URL; paid detail excluded, shared source reuses collector first',()=>{
+ const q=preparePublicSourceQueue({knownAt:at,publicHistory:history,publicResearch:note});
+ assert.equal(q.targetsWithLinks,15);assert.equal(q.explicitGapCount,14);assert.equal(q.tracked,47);
+ assert.equal(new Set(q.tasks.map(x=>x.sourceUrl)).size,q.tasks.length);
+ const memory=q.tasks.find(x=>x.sourceUrl===url);assert.equal(memory.action,'reuse-collector-output-first');assert.deepEqual(memory.targets.map(x=>x.id),['dram_price','nand_price']);assert.ok(memory.targets.every(t=>t.archiveToday&&!t.publicToday));
+ assert.equal(q.tasks.find(x=>x.sourceUrl.includes('RP261216WI')).action,'skip-paid-detail');
+ assert.equal(q.vix.asOf,'2026-12-28');assert.equal(q.collectionExecuted,false);assert.equal(q.formalOutcome,null);
+ const publicNote=preparePublicResearchNotes({completedAt:at,items:[{...rows[0],origin:'public-check'}]});
+ const checked=preparePublicSourceQueue({knownAt:at,publicHistory:history,publicResearch:publicNote}).tasks.find(x=>x.sourceUrl===url);
+ assert.equal(checked.action,'reuse-today-public-evidence-first');
+ assert.equal(checked.targets[1].publicToday,false);
+});

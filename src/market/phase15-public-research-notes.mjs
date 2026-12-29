@@ -1,9 +1,11 @@
 // Read-only notes from a separately performed free public-source review.
 // Exact linked references do not expand the collector's network allowlist.
+import {trackerDefinitionFollowups} from './phase15-tracker-followup.mjs';
 import {TRACKER_SOURCE_ROUTES} from './phase15-tracker-source-routes.mjs';
 import {isoDay} from './phase15-account-daily.mjs';
 const links={
  algo_buying:[
+  'https://news.platform.elebank.com/en/post/1007982693/s-p-narrowly-holds-above-key-trigger-price-by-16',
   'https://www.tickmill.com/blog/institutional-insights-goldman-sachs-sp500-flows-positioning-update-31126',
   'https://www.tickmill.com/blog/institutional-insights-goldman-sachs-sp500-flows-positioning-update-131026',
   'https://hedgeweek.com/news/hedge-funds-and-ctas-support-s-p-500-rebound-goldman-sachs-says'
@@ -35,7 +37,7 @@ export function publicResearchUrl(id,url){
  try{
   const u=new URL(url);
   if(u.protocol!=='https:'||u.username||u.password||u.port||u.href!==url)return null;
-  return (TRACKER_SOURCE_ROUTES[id]?.routes.some(r=>r.url===url)||links[id]?.includes(url))?url:null;
+  return (TRACKER_SOURCE_ROUTES[id]?.routes.some(r=>r.url===url)||links[id]?.includes(url)||trackerDefinitionFollowups([{id}]).some(r=>r.source===url))?url:null;
  }catch{return null;}
 }
 export function preparePublicResearchNotes({completedAt,items}={}){

@@ -3,7 +3,7 @@
 import {dailyReviewWorklist,dailyReviewHistory} from './phase15-daily-review.mjs';
 import {TRACKER_SOURCE_ROUTES} from './phase15-tracker-source-routes.mjs';
 import {trackerDefinitionFollowups} from './phase15-tracker-followup.mjs';
-import {parsePublicResearchHistory,publicResearchHistoryDayStatus} from './phase15-public-research-history.mjs';
+import {parsePublicResearchHistory,mergePublicResearchHistory,publicResearchHistoryDayStatus} from './phase15-public-research-history.mjs';
 import {parsePublicResearchNotes} from './phase15-public-research-notes.mjs';
 const row=(availability,required,reason)=>Object.freeze({availability,required,reason});
 const gaps=Object.freeze({
@@ -42,8 +42,9 @@ export function buildTrackerSourceGapRegister({knownAt,publicResearch=null,publi
  const checkedOn=new Date(Date.parse(knownAt)+9*3600000).toISOString().slice(0,10);
  if(checkedOn<'2026-12-30')throw Error('source-gap-register-before-baseline');
  if(publicHistory!==null){
-  if(publicResearch!==null)throw Error('source-gap-register-mixed-input');
-  const cumulative=parsePublicResearchHistory(publicHistory,Date.parse(knownAt)),base=buildTrackerSourceGapRegister({knownAt});
+  const note=publicResearch===null?null:parsePublicResearchNotes(publicResearch,Date.parse(knownAt));
+  if(note&&note.checkedOn!==checkedOn)throw Error('source-gap-register-note-day');
+  const cumulative=note?mergePublicResearchHistory([publicHistory,note],{knownAt}):parsePublicResearchHistory(publicHistory,Date.parse(knownAt)),base=buildTrackerSourceGapRegister({knownAt});
   const summarize=r=>({...r,publicHistoryStatus:publicResearchHistoryDayStatus(cumulative,r.id,checkedOn)});
   return {...base,format:'P15_TRACKER_SOURCE_GAP_REGISTER_2',publicHistory:cumulative,items:base.items.map(summarize),sections:base.sections.map(summarize)};
  }
