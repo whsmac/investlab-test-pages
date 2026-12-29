@@ -1,10 +1,10 @@
 import memoryNotes from './reviewed-memory-notes.mjs';
 import {preparePublicSourceQueue,attachSourceQueueAudit} from '../market/phase15-public-source-queue.mjs';
-import {mergePublicResearchHistory} from '../market/phase15-public-research-history.mjs';
+import {mergePublicResearchHistory,comparePublicResearchDays,publicResearchDayComparisonSummary} from '../market/phase15-public-research-history.mjs';
 import {parseCumulativeReviewSummary} from '../market/phase15-cumulative-review-summary.mjs';
 import references from './reviewed-references.mjs';
 import archive from './reviewed-notes.mjs';
-import {parsePublicResearchNotes,publicResearchSummary} from '../market/phase15-public-research-notes.mjs';
+import {parsePublicResearchNotes,publicResearchSummary,publicResearchReportDate} from '../market/phase15-public-research-notes.mjs';
 import {reviewPanel} from './review-panel.mjs';
 import {createIntakeAuditPreview,parseIntakeAuditPreview,intakeAuditSummary,dailyDraftSummary} from '../market/phase15-intake-audit-preview.mjs';
 import {el,fold} from './ui.mjs';
@@ -27,13 +27,20 @@ function trackerLine(row,item){
 
 // Inspect only existing 1.5 exports. Never re-run collection or promote
 // an intake attempt to an observation, a paid entitlement or a forecast.
-export function sourceQueue(history=null,knownAt=new Date().toISOString()){
+export function sourceReview(history=null,knownAt=new Date().toISOString()){
  const files=[archive];
  if(Date.parse(knownAt)>=Date.parse(references.completedAt))files.push(references);
  if(Date.parse(knownAt)>=Date.parse(memoryNotes.completedAt))files.push(memoryNotes);
  if(history)files.push(history);
  const publicHistory=mergePublicResearchHistory(files,{knownAt});
- return preparePublicSourceQueue({knownAt,publicHistory});
+ const queue=preparePublicSourceQueue({knownAt,publicHistory});
+ const comparison=comparePublicResearchDays(publicHistory,publicHistory.days.at(-1).day);
+ const refs=publicHistory.references;
+ return {queue,comparison,total:refs.length,published:refs.filter(publicResearchReportDate).length,dated:refs.filter(r=>r.asOf).length};
+}
+
+export function sourceQueue(history,knownAt){
+ return sourceReview(history,knownAt).queue;
 }
 
 export function routeChecks(box,rows){
@@ -64,13 +71,21 @@ export function routeChecks(box,rows){
  function drawQueue(history,audit){
   queueBox.replaceChildren();
   if(Date.now()<Date.parse('2026-12-29T17:47:30.457Z'))return;
-  let q;
+  let q,review;
   try{
-   q=sourceQueue(history);
+   review=sourceReview(history);
+   q=review.queue;
    if(audit?.itemOmitted&&audit.sectionOmitted)q=attachSourceQueueAudit(q,audit);
   }catch{
    el(queueBox,'p','출처 대조 보류 · 기존 보관 근거와 선택한 기록의 시각 및 중복 근거를 확인하세요.');
    return;
+  }
+  const {comparison,total,published,dated}=review;
+  const summary=fold(queueBox,'제안 v66 · 누적 근거 '+total+'건 · 발표일 확인 '+published+'건 · 기준일 확인 '+dated+'건');
+  el(summary,'small','마지막 기록일 '+comparison.day+' KST · 보관 대조 '+comparison.totals.archiveToday+'건 · 공개 원문 점검 '+comparison.totals.publicToday+'건 · 점검일과 발표일을 원천 기준일로 대체하지 않습니다.');
+  for(const r of comparison.rows){
+   const note=publicResearchDayComparisonSummary(comparison,r.id);
+   if(note)el(summary,'p',(rows.find(x=>x.route.id===r.id)?.route.label??'공급사 재고')+' · '+note);
   }
   const view=fold(queueBox,'제안 v53 · 중복 제외 출처 '+q.uniqueSourceTasks+'곳');
   el(view,'small',q.checkedOn+' KST · 기존 보관 근거와 선택한 공개 이력 기준입니다. 주소별로 묶어 표시하며 접속하거나 수집하지 않습니다.');
@@ -85,7 +100,7 @@ export function routeChecks(box,rows){
    for(const t of task.targets){
     const row=rows.find(r=>r.route.id===t.id);
     el(detail,'p',[row?.route.label??'공급사 재고',row?.role,t.definition,t.method,t.referenceAsOf??'기준일 미확인',t.kind,t.reason].filter(Boolean).join(' · '));
-    for(const ref of t.reviewedReferences??[])el(detail,'small',publicResearchSummary({...ref,sourceUrl:task.sourceUrl}));
+    for(const ref of t.reviewedReferences??[])el(detail,'small',publicResearchSummary({...ref,id:t.id,sourceUrl:task.sourceUrl}));
     if(t.omittedReferences)el(detail,'small','근거 '+t.omittedReferences+'건 생략 · 누적 기록 참조');
     for(const c of t.collectorChecks??[])el(detail,'small',[c.feed,c.status,c.httpStatus?'HTTP '+c.httpStatus:null,c.reason,c.kind,c.observation,c.reportDay,c.retrievedAt].filter(Boolean).join(' · '));
     if(t.collectorChecksOmitted)el(detail,'small','지표 진단 '+t.collectorChecksOmitted+'건 생략 · 원본 참조');

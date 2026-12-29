@@ -50,6 +50,7 @@ export function releasePanel(parent,sessions,factor,title='',policy,other,omitte
    el(detail,'small','전망 기준일까지 기타 '+count+'거래일의 절대변동 중앙값과 비교합니다. 발표의 인과효과로 해석할 수 없습니다.');
    ['선택 지수',day.peer,'미국 10년물'].forEach((name,i)=>el(detail,'p',name+' · 중앙값 '+fmt(baseline[i])+(i===2?'bp':'%')+' · 초과 비율 '+fmt(100*fractions[i])+'%'));
   }
+  if(day.follow)el(box,'small','제안 v63 · 다음 거래일 '+(day.follow.date??'대조 보류')+(day.follow.confirmed?' · 방향 유지':' · 발표 신호 중립 처리'));
   if(Number.isFinite(day.strength))el(box,'small','제안 · 두 지수·금리 동시 확인 강도 '+fmt(100*day.strength)+'% · 중립은 0%');
   if(Number.isFinite(day.share))el(box,'small','제안 · 발표 빈도 조정 후 전체 거래일 중 비중 '+fmt(100*day.share)+'%');
   if(Number.isFinite(day.yield?.bp))el(box,'small','미국 10년물 '+fmt(day.yield.bp)+'bp · '+day.yield.source+' · 보고 금리로 계산 · '+(day.direction>0?'상승':day.direction<0?'하락':'중립')+' 가정');

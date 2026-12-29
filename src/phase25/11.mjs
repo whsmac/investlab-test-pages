@@ -216,7 +216,7 @@ function archivePanel(root,market){
     }
     macroPanel(study,risk,session,current);
     heldPanel(study,session,risk.results,[],undefined,risk);
-   }else el(output,'p','신용·자금 흐름 비교 보류 · 같은 검토판의 모델(v5~v22·v24~v27·v29·v31~v32·v43·v47·v52·v54·v59)과 두 원본이 필요합니다.');
+   }else el(output,'p','신용·자금 흐름 비교 보류 · 같은 검토판의 모델(v5~v22·v24~v27·v29·v31~v32·v43·v47·v52·v54·v59·v63)과 두 원본이 필요합니다.');
    if(heldReview.length){
     if(timeline)timelinePanel(output,timeline);
     const held=fold(output,(session.length?'양쪽 보류 ':'공개 모델 수치 미사용 ')+heldReview.length+'개 · 보관 판본 확인');
@@ -385,11 +385,35 @@ function archivePanel(root,market){
 function timelinePanel(parent,{first,asOf,total,entries}){
  const box=fold(parent,'제안 · 보류 지표와 실제 지수의 날짜 대조 '+entries.length+'개');
  el(box,'small',first+' ~ '+asOf+' · Yahoo Finance 보고 종가 · 직전 거래일까지 같은 양대 지수 '+total+'일. 저장판 날짜와 공식 발표 일정을 구분합니다. 관측일은 공개 시점을 뜻하지 않습니다. 전망과 성과에는 사용하지 않습니다.');
+ const available=entries.filter(r=>r.alignment);
+ if(available.length){
+  const view=fold(box,'제안 v62 · 보관 지표와 두 지수의 동기간 비교 '+available.length+'개');
+  el(view,'small','Yahoo Finance 보고 종가와 보관 보고값의 같은 기간 변화입니다. 두 지수 동반 상승 / 동반 하락 / 엇갈림·보합 순입니다. 월별은 마감이 확인된 월말, 주별은 7일 간격, 일별은 연속 공통 거래일을 비교합니다. 발표 전후 효과나 예측력이 아닙니다.');
+  for(const {alignment:t,label,alternative} of available){
+   const section=fold(view,label+' · '+t.count+t.unit+' 대조');
+   el(section,'small',[t.source,t.first+' ~ '+t.last,t.inflation?'계절조정 지수 수준':'보고값',alternative?'대안 정의':'','제외 '+t.skipped+'구간'].filter(Boolean).join(' · '));
+   for(const [name,g] of [['상승',t.up],['하락',t.down],['보합',t.flat]])
+    el(section,'p','지표 '+name+' · '+[g.bothUp,g.bothDown,g.other].join(' / '));
+  }
+ }
  for(const r of entries){
   const detail=fold(box,r.label+' · '+(r.match?r.match.date+' 대조':r.reason));
   el(detail,'p',[r.source,r.classification,r.period&&'기준 '+r.period,r.official&&'공식 발표 '+r.official,
    r.afterClose&&'장 마감 후',r.partial&&'부분 복원',r.alternative&&'대안 정의'].filter(Boolean).join(' · '));
   el(detail,'small',(r.observations===null?'월별 관측은 일자 대조 제외':'관측일 일치 '+r.observations+'일')+' · 저장판 발표일 일치 '+r.publications+'일 · 같은 날짜는 한 번만 집계합니다.');
+  if(r.regimes?.length){
+   const view=fold(detail,'제안 v64 · 목표금리 변경 전후 지수 흐름 '+r.regimes.length+'회');
+   el(view,'small','FRED 상·하한과 연준 효력일을 대조한 뒤 변경 전후 공통 금리 관측일 10개씩의 첫날과 마지막 날 Yahoo Finance 보고 종가로 계산했습니다. 인과관계는 확인되지 않았습니다.');
+   for(const d of r.regimes){
+    const line=fold(view,d.date+' 효력 · 하한 '+d.lower+' / 상한 '+d.upper);
+    for(const x of [d.before,d.after])el(line,'p',x.from+' ~ '+x.through+' · 나스닥100 '+fmt(x.ndx)+'% · S&P 500 '+fmt(x.spx)+'%');
+   }
+  }
+  if(r.availability?.length){
+   const view=fold(detail,'제안 v65 · 선행 P/E 추정판 날짜 대조');
+   el(view,'small','보관 기간 안에서 두 지수의 공통 종가일에 대응하는 행 수만 확인합니다. 산식과 발표일이 확인되지 않아 수치는 반영하지 않습니다.');
+   for(const d of r.availability)el(view,'p',d.from+' ~ '+d.through+' · 단일 '+d.unique+'일 · 중복 '+d.duplicates+'일 · 미대조 '+d.missing+'일');
+  }
   if(r.match)el(detail,'p',(r.official?'발표 대응일':'관측일')+' · '+r.match.previous+' → '+r.match.date+' · 나스닥100 '+fmt(r.match.ndx)+'% · S&P 500 '+fmt(r.match.spx)+'%');
  }
 }

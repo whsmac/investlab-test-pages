@@ -67,3 +67,11 @@ test('v61 adds archived articles only after review and does not repeat them tomo
  assert.equal(new Set(today.map(t=>t.sourceUrl)).size,55);
  assert.equal(read('2026-12-30T18:03:14.137Z').length,29);
 });
+
+test('v66 B397 distinguishes review, publication and observation dates',async()=>{
+ const {sourceReview}=await import('../src/phase25/route-checks.mjs');
+ const r=sourceReview(null,'2026-12-29T18:03:14.137Z');
+ assert.deepEqual([r.total,r.published,r.dated],[51,33,16]);
+ assert.equal(r.comparison.totals.publicToday,0);
+ assert.equal(r.comparison.marketValueComparison,false);
+});

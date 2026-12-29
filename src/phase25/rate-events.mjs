@@ -136,6 +136,7 @@ export function balanceReleases(sample,path,close,strength=false,quotes,stocks=f
   for(const d of days){
    d.strength=d.direction?Math.min(1,...read(d).map((value,i)=>scales[i]>0?value/scales[i]:0)):0;
    if(d.excess)d.strength*=d.excess.ratio;
+   if(d.follow&&!d.follow.confirmed)d.strength=0;
   }
  }
  if(quotes){
@@ -191,7 +192,19 @@ export function balanceReleases(sample,path,close,strength=false,quotes,stocks=f
 // Keep all matched releases, including consecutive releases. The immediately
 // following session cannot serve as a control even if the release itself
 // lacked a rate quote or fell one session before the observation window.
-export function bufferedBreadth(rows,path,items,coverage,peer){
+export function followThrough(sessions,excluded){
+ const next=new Map(excluded.map(d=>[d.previous,d]));
+ const dates=new Set(sessions.map(d=>d.date));
+ if(next.size!==excluded.length)return null;
+ return sessions.map(d=>{
+  const n=next.get(d.date);
+  const valid=n&&!dates.has(n.date)&&n.date>d.date&&Date.parse(n.date)-Date.parse(d.date)<=4*86400000;
+  return {...d,follow:valid?{date:n.date,direction:n.direction,confirmed:!!d.direction&&d.direction===n.direction}:
+   {date:null,direction:null,confirmed:false}};
+ });
+}
+
+export function bufferedBreadth(rows,path,items,coverage,peer,requireFollow=false){
  const sample=rollingBreadth(rows,path,items,coverage,peer,25);
  if(!sample?.sessions.length)return null;
  const calendar=receiptCalendar(rows.at(-1).date);
@@ -199,5 +212,7 @@ export function bufferedBreadth(rows,path,items,coverage,peer){
  const excluded=sample.other.filter(d=>dates.has(d.previous));
  const other=sample.other.filter(d=>!dates.has(d.previous));
  // balanceReleases recomputes all shares, medians and factors on this sample.
- return {...sample,other,buffer:excluded.map(({previous,date})=>({previous,date}))};
+ const sessions=requireFollow?followThrough(sample.sessions,excluded):sample.sessions;
+ if(!sessions||requireFollow&&sessions.filter(d=>d.follow.date).length<3)return null;
+ return {...sample,sessions,other,buffer:excluded.map(({previous,date})=>({previous,date}))};
 }

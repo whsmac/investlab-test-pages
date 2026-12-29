@@ -112,7 +112,7 @@ export async function archiveAudit(client,current,market,showSources,ticket,offe
  const session=sessionCoverage(coverage,risk);
  const heldReview=reviewHeld(session,archive,coverage);
  return {counts,groups,comparison,coverage,references,risk,session,heldReview,
-  timeline:heldTimeline(heldReview,archive?.items,market?.indices),
+  timeline:heldTimeline(heldReview,archive?.items,market?.indices,references),
   bitcoin:risk&&heldReview.some(v=>v.id==='btc')?bitcoinContext(archive.items.get('btc'),
    chunks.find(c=>c.key==='btc-b147'),market.indices.get('NDX').slice(-20).map(r=>r.date)):null,
   operations:operationContext(archive?.items,heldReview),

@@ -1,5 +1,5 @@
 import {preparePublicSourceQueue,attachSourceQueueAudit,sourceQueueSummary} from './phase15-public-source-queue.mjs';
-import {parsePublicResearchHistory,mergePublicResearchHistory,publicResearchHistorySummary} from './phase15-public-research-history.mjs';
+import {parsePublicResearchHistory,mergePublicResearchHistory,publicResearchHistorySummary,comparePublicResearchDays,publicResearchDayComparisonSummary} from './phase15-public-research-history.mjs';
 import {parseDailyPrecheck} from './phase15-daily-precheck.mjs';
 // User-selected metadata only; never calls a source, writes storage or grants acceptance.
 import {parsePublicResearchNotes,publicResearchSummary} from './phase15-public-research-notes.mjs';
@@ -60,17 +60,25 @@ function parseAudit(raw,now=Date.now()){
 // A prepared daily review is a read-only local overlay, never the committed daily ledger.
 const kst=x=>new Date(Date.parse(x)+9*3600000).toISOString().slice(0,10);
 const researchMap=items=>{const map=new Map();for(const r of items){if(!map.has(r.id))map.set(r.id,[]);map.get(r.id).push(r);}return map;};
+// The standalone history and precheck use the same queue builder as a
+// collector draft, but never attach actual collector checks.
+function standaloneResearchContext({knownAt,publicHistory=null,publicResearch=null}){
+ const day=kst(knownAt);
+ return {sourceQueue:day>='2026-12-30'?preparePublicSourceQueue({knownAt,publicHistory,publicResearch}):null,
+  dayComparison:publicHistory?comparePublicResearchDays(publicHistory,day):null};
+}
 export function parseIntakeAuditPreview(raw,now=Date.now()){
  if(raw?.format==='P15_PUBLIC_REVIEW_HISTORY_1'){
-  const p=parsePublicResearchHistory(raw,now);return {completedAt:p.knownAt,items:new Map(plan.map(r=>[r.id,[]])),sectionChecks:new Map(),researchOnly:true,researchHistory:p};
+  const p=parsePublicResearchHistory(raw,now);return {completedAt:p.knownAt,items:new Map(plan.map(r=>[r.id,[]])),sectionChecks:new Map(),researchOnly:true,researchHistory:p,...standaloneResearchContext({knownAt:p.knownAt,publicHistory:p})};
  }
  if(['P15_DAILY_PRECHECK_1','P15_DAILY_PRECHECK_2'].includes(raw?.format)){
   const p=parseDailyPrecheck(raw,now),notes=[...p.items.flatMap(r=>r.publicNotes),...p.sectionPublicNotes];
   return {completedAt:p.preparedAt,items:new Map(plan.map(r=>[r.id,[]])),sectionChecks:new Map(),research:researchMap(notes),researchOnly:true,
-   researchHistory:p.publicHistory??null,precheck:{checkedOn:p.checkedOn,actualRunToday:p.actualRunToday,items:new Map(p.items.map(r=>[r.id,r])),cumulative:p.format==='P15_DAILY_PRECHECK_2'}};
+   researchHistory:p.publicHistory??null,...standaloneResearchContext({knownAt:p.preparedAt,publicHistory:p.publicHistory??null,
+    publicResearch:p.publicHistory?null:{format:'P15_PUBLIC_REVIEW_NOTES_1',completedAt:p.preparedAt,checkedOn:p.checkedOn,stored:false,formalOutcome:null,items:notes}}),precheck:{checkedOn:p.checkedOn,actualRunToday:p.actualRunToday,items:new Map(p.items.map(r=>[r.id,r])),cumulative:p.format==='P15_DAILY_PRECHECK_2'}};
  }
  if(raw?.format==='P15_PUBLIC_REVIEW_NOTES_1'){
-  const p=parsePublicResearchNotes(raw,now);return {completedAt:p.completedAt,items:new Map(plan.map(r=>[r.id,[]])),sectionChecks:new Map(),research:researchMap(p.items),researchOnly:true};
+  const p=parsePublicResearchNotes(raw,now);return {completedAt:p.completedAt,items:new Map(plan.map(r=>[r.id,[]])),sectionChecks:new Map(),research:researchMap(p.items),researchOnly:true,...standaloneResearchContext({knownAt:p.completedAt,publicResearch:p})};
  }
  if(!['P15_DAILY_REVIEW_DRAFT_1','P15_DAILY_REVIEW_DRAFT_2'].includes(raw?.format))return parseAudit(raw,now);
  check(raw.notRecorded===true&&raw.stored===false&&raw.formalOutcome===null&&utc(raw.auditCompletedAt)&&
@@ -109,7 +117,7 @@ export function parseIntakeAuditPreview(raw,now=Date.now()){
  }
  const decisions=new Map(prepared.items.map(r=>[r.id,{outcome:r.outcome,observedOn:r.observedOn,supplied:confirmedSet.has(r.id),followup:followups.get(r.id)??null}]));
  const sourceQueue=prepared.checkedOn>='2026-12-30'?attachSourceQueueAudit(preparePublicSourceQueue({knownAt:prepared.completedAt,publicHistory:history,publicResearch:raw.publicResearch??null}),parsed):null;
- return {...parsed,research,researchHistory:history,sourceQueue,reviewDraft:{checkedOn:prepared.checkedOn,reviewedAt:prepared.completedAt,suppliedDecisions:confirmed.length,followups,decisions}};
+ return {...parsed,research,researchHistory:history,sourceQueue,dayComparison:history?comparePublicResearchDays(history,prepared.checkedOn):null,reviewDraft:{checkedOn:prepared.checkedOn,reviewedAt:prepared.completedAt,suppliedDecisions:confirmed.length,followups,decisions}};
 }
 const followupLabels={'review-existing-audit':'기존 수집 진단 검토','review-existing-route':'기존 수집 경로 검토','review-public-source':'공개 출처 확인','review-public-reference':'별도 공개자료 비교 검토','review-prior-public-reference':'누적 공개자료 대조 후 새 공개 자료 필요 여부 확인'};
 export function dailyDraftSummary(reader,id){
@@ -142,7 +150,7 @@ export function createIntakeAuditPreview({clock=Date.now,onChange=()=>{},parse=p
     const text=JSON.stringify(history)+'\n',day=new Date(Date.parse(history.knownAt)+9*3600000).toISOString().slice(0,10);
     if(new TextEncoder().encode(text).length<=2*1024*1024)output={filename:'phase15-public-review-history-'+day+'.json',text};
    }
-   state={status:'ready',data:parsed,historyDownload:output};
+   state={status:'ready',data:history&&!parsed.dayComparison?{...parsed,dayComparison:comparePublicResearchDays(history,kst(parsed.completedAt))}:parsed,historyDownload:output};
   }catch{if(g!==generation)return;state={status:'error',data:null};}
   onChange();
  }
@@ -154,7 +162,7 @@ export function intakeAuditSummary(reader,id){
  const state=reader.view();if(!state.data)return null;
  const history=state.data.researchHistory?publicResearchHistorySummary(state.data.researchHistory,id):null;
  const notes=state.data.research?.get(id)??[],researchMemo=history??(notes.length?'별도 공개자료 점검 기록 · '+notes.map(publicResearchSummary).join(' / ')+ ' · 실제 계정 저장/정식 판정 아님':null);
- const queue=sourceQueueSummary(state.data.sourceQueue,id),memo=[researchMemo,queue].filter(Boolean).join(' / ')||null;
+ const queue=sourceQueueSummary(state.data.sourceQueue,id),compare=publicResearchDayComparisonSummary(state.data.dayComparison,id),memo=[researchMemo,compare,queue].filter(Boolean).join(' / ')||null;
  if(state.data.researchOnly)return memo;
  const checks=state.data.items.get(id)??state.data.sectionChecks?.get(id);if(!checks)return memo;
  if(!checks.length)return memo??'선택한 계정 수집 진단에 해당 경로 근거 없음 · 별도 경로/미점검';

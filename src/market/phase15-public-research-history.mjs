@@ -1,7 +1,7 @@
 // Metadata-only cumulative index of separately performed source reviews.
 // Repeated archive reviews and public checks are not market observations or
 // scheduler runs. A later day can review the same evidence without duplicating it.
-import {parsePublicResearchNotes,preparePublicResearchNotes,RESEARCH_OUTCOMES,RESEARCH_REASONS} from './phase15-public-research-notes.mjs';
+import {parsePublicResearchNotes,preparePublicResearchNotes,publicResearchReportDate,RESEARCH_OUTCOMES,RESEARCH_REASONS} from './phase15-public-research-notes.mjs';
 import {dailyReviewWorklist} from './phase15-daily-review.mjs';
 import {isoDay} from './phase15-account-daily.mjs';
 const check=x=>{if(!x)throw Error('invalid-public-research-history');};
@@ -85,13 +85,39 @@ export function publicResearchHistoryDayStatus(history,id,day){
  return {uniqueReferences:refs.length,lastArchiveDay:archive.at(-1)??null,lastPublicDay:pub.at(-1)??null,
   archiveToday:refs.filter(r=>r.archiveDays.includes(day)).length,publicToday:refs.filter(r=>r.publicDays.includes(day)).length};
 }
+// Compare reference identities, not prices. A prior recorded review date is
+// not necessarily yesterday. No timestamp is inferred for historic entries.
+export function comparePublicResearchDays(history,day){
+ check(isoDay(day));
+ const priorDay=history.days.filter(d=>d.day<day).at(-1)?.day??null;
+ const recorded=history.days.some(d=>d.day===day);
+ const ids=[...dailyReviewWorklist().map(w=>w.id),'inventory'];
+ const rows=ids.map(id=>{
+  const refs=history.references.filter(r=>r.id===id);
+  const seen=(r,d)=>d!==null&&(r.archiveDays.includes(d)||r.publicDays.includes(d));
+  const prior=r=>[...r.archiveDays,...r.publicDays].some(d=>d<day);
+  const today=refs.filter(r=>seen(r,day)),previous=refs.filter(r=>seen(r,priorDay));
+  return {id,currentReferences:today.length,archiveToday:today.filter(r=>r.archiveDays.includes(day)).length,
+   publicToday:today.filter(r=>r.publicDays.includes(day)).length,previousReferences:previous.length,
+   repeatedFromPrevious:today.filter(r=>seen(r,priorDay)).length,
+   previouslyKnown:today.filter(prior).length,firstRecordedToday:today.filter(r=>!prior(r)).length,
+   previousNotReviewedToday:previous.filter(r=>!seen(r,day)).length};
+ });
+ const totals=Object.fromEntries(Object.keys(rows[0]).filter(k=>k!=='id').map(k=>[k,rows.reduce((n,r)=>n+r[k],0)]));
+ return {format:'P15_PUBLIC_REVIEW_DAY_COMPARE_1',day,priorDay,recorded,historyKnownAt:history.knownAt,tracked:47,rows,totals,marketValueComparison:false,collectionExecuted:false,formalOutcome:null};
+}
+export function publicResearchDayComparisonSummary(comparison,id){
+ const r=comparison?.rows.find(x=>x.id===id);
+ if(!r||(!r.currentReferences&&!r.previousReferences))return null;
+ return '출처 기록 대조 '+comparison.day+' · 당일 기존 기록 '+r.archiveToday+'건 / 공개 원문 점검 '+r.publicToday+'건 · '+(comparison.priorDay?'직전 기록 '+comparison.priorDay+' '+r.previousReferences+'건 · 동일 근거 '+r.repeatedFromPrevious+'건 · 직전 기록 중 당일 미점검 '+r.previousNotReviewedToday+'건':'직전 기록 없음')+' · 이날 최초 기록 '+r.firstRecordedToday+'건 (신규 시장값 아님)';
+}
 export function publicResearchHistorySummary(history,id){
  const r=history.references.filter(x=>x.id===id);
  if(!r.length)return null;
  const latest=x=>[x.lastPublicAt??'',x.lastArchiveAt??''].sort().at(-1);
  const details=r.slice().sort((a,b)=>latest(b).localeCompare(latest(a))).slice(0,5).map(x=>
   [x.kind,x.asOf?'기준 '+x.asOf:'원천 기준일 미확인',RESEARCH_OUTCOMES[x.outcome],RESEARCH_REASONS[x.reason],
-   '출처 '+x.sourceUrl,'기존 기록 대조 '+x.archiveDays.length+'일'+(x.lastArchiveAt?' · 마지막 '+x.lastArchiveAt:''),
+   ...(publicResearchReportDate(x)?['보도/발표 '+publicResearchReportDate(x)]:[]),'출처 '+x.sourceUrl,'기존 기록 대조 '+x.archiveDays.length+'일'+(x.lastArchiveAt?' · 마지막 '+x.lastArchiveAt:''),
    '공개 원문 점검 기록 '+x.publicDays.length+'일'+(x.lastPublicAt?' · 마지막 '+x.lastPublicAt:'')].join(' · '));
  return '누적 공개자료 '+r.length+'개 근거 · '+details.join(' / ')+(r.length>5?' · 추가 '+(r.length-5)+'개 원본 파일 참조':'')+' · 실제 저장/정식 판정 아님';
 }

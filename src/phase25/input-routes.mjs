@@ -19,7 +19,8 @@ export function inputRoutes(coverage,issued){
    const comparison=day.peer?' · '+day.peer+' '+day.peerChange.toFixed(2)+'% · '+(day.direction>0?'상승':day.direction<0?'하락':'중립')+' 가정':'';
    const share=Number.isFinite(day.share)?' · 당일 통합 비중 '+(day.share*100).toFixed(2)+'%':'';
    const excess=day.excess?' · 기타 '+day.excess.count+'일 대비 초과 변동 반영률 '+(100*day.excess.ratio).toFixed(2)+'%'+(day.excess.ratio===0?' (발표일 대조만, 추가 조정 없음)':''):'';
-   list.push(event.date+' 발표 → '+day.date+' 종가'+comparison+share+excess+(day.sectors?' · Yahoo Finance 보고 종가 기준 업종 동행 '+(100*day.sectors.support).toFixed(2)+'%':'')+(Number.isFinite(day.strength)?' · 동시 확인 강도 '+(100*day.strength).toFixed(2)+'%':''));
+   const follow=day.follow?' · v63 다음 거래일 '+(day.follow.date??'대조 보류')+(day.follow.confirmed?' 방향 유지':' 중립 처리'):'';
+   list.push(event.date+' 발표 → '+day.date+' 종가'+comparison+share+excess+follow+(day.sectors?' · Yahoo Finance 보고 종가 기준 업종 동행 '+(100*day.sectors.support).toFixed(2)+'%':'')+(Number.isFinite(day.strength)?' · 동시 확인 강도 '+(100*day.strength).toFixed(2)+'%':''));
    dates.set(id,list);
   }
  }

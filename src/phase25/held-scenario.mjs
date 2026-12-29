@@ -66,7 +66,7 @@ export function remainingHeld(session,applied=[]){
 export function jointStudy(ledger,publicResult,personal,archive,choices){
  const check=ok=>{if(!ok)throw Error('47개 지표 비교 기준 확인 필요');};
  const {base,path,symbol,date}=publicResult;
- check(ledger.symbol===symbol&&ledger.date===date&&['v32','v43','v47','v52','v54','v59'].includes(ledger.version)&&
+ check(ledger.symbol===symbol&&ledger.date===date&&['v32','v43','v47','v52','v54','v59','v63'].includes(ledger.version)&&
   ledger.entries.length===47&&path.length===10&&[base,...path].every(x=>Number.isFinite(x)&&x>0));
  const byId=new Map(ledger.entries.map(e=>[e.id,e.usage]));
  check(byId.size===47&&personal.length===7&&archive.length<=3);
@@ -149,7 +149,7 @@ export function jointEnvelope(base,...studies){
 export function heldPanel(parent,session,results,applied=[],label,risk){
  if(!session.length||!results.length)return;
  const rows=remainingHeld(session,applied);
- const joint=['v32','v43','v47','v52','v54','v59'].includes(risk?.version)?choices=>risk.results.map(r=>{
+ const joint=['v32','v43','v47','v52','v54','v59','v63'].includes(risk?.version)?choices=>risk.results.map(r=>{
   const ledger=session.find(s=>s.symbol===r.symbol);
   const result=jointStudy(ledger,r,risk.signals,applied,choices);
   const support=risk.flowSupport;

@@ -1,3 +1,4 @@
+import {closingIntervals,heldAlignment,policyAlignment,valuationDates} from './held-alignment.mjs';
 import {inflationRates} from '../market/phase15-analytics.mjs';
 import {releases} from './release-calendar.mjs';
 import {validDay} from '../market/phase15-model.mjs';
@@ -117,7 +118,7 @@ export function reviewHeld(session,archive,coverage=[]){
  // Fixed private files may have expired while fresh public history is
  // available. Describe omissions without claiming a private forecast exists.
  const groups=session.length?session:coverage;
- if(!session.length&&(coverage.length!==2||!coverage.every(r=>['v20','v21','v22','v24','v25','v26','v27','v29','v31','v32','v43','v47','v52','v54','v59'].includes(r.version)&&r.version===coverage[0].version&&r.used>0&&
+ if(!session.length&&(coverage.length!==2||!coverage.every(r=>['v20','v21','v22','v24','v25','v26','v27','v29','v31','v32','v43','v47','v52','v54','v59','v63'].includes(r.version)&&r.version===coverage[0].version&&r.used>0&&
     r.date===coverage[0].date&&!r.entries.some(e=>e.role==='전망 보류'))))return [];
  const omitted=e=>session.length?e.usage==='양쪽 보류':e.role!=='모델 입력'&&archive.items.has(e.id);
  const common=groups[0].entries.filter(e=>omitted(e)&&groups.every(group=>
@@ -190,7 +191,7 @@ export function operationContext(items,held){
 
 // Date-only intersection for the owner. Never read indicator values here.
 // Month keys, collection timestamps and missing price days are not sessions.
-export function heldTimeline(held,items,indices){
+export function heldTimeline(held,items,indices,references=[]){
  const [ndx,spx]=['NDX','SPX'].map(id=>indices?.get(id));
  const asOf=ndx?.at(-1)?.date;
  if(!held.length||!validDay(asOf)||spx?.at(-1)?.date!==asOf)return null;
@@ -212,6 +213,8 @@ export function heldTimeline(held,items,indices){
   if(s&&n.previous===s.previous)common.set(date,{date,previous:n.previous,ndx:n.change,spx:s.change});
  }
  if(!common.size)return null;
+ const intervals=closingIntervals(indices);
+ const policy=references.find(r=>r.id==='fed_target_range'&&r.history?.windows)?.history;
  const entries=held.map(({id,label,source,classification,latest,release,issues})=>{
   const item=items.get(id),monthly=item?.datePrecision==='month';
   const observed=new Set(),published=new Set();
@@ -229,7 +232,9 @@ export function heldTimeline(held,items,indices){
   const afterClose=!!ref?.[5];
   const match=!day||day>asOf||conflict?null:afterClose?
    [...common.values()].find(r=>r.previous===day):common.get(day);
-  return {id,label,source,classification,period:latest?.period,official:ref?.[2],afterClose,
+  const extra=id==='fed_target_range'?{regimes:policyAlignment(policy,intervals)}:
+   id==='nasdaq100_forward_pe'?{availability:valuationDates(item,intervals,source)}:{};
+  return {id,label,source,classification,...extra,alignment:heldAlignment(id,item,intervals),period:latest?.period,official:ref?.[2],afterClose,
    partial:issues.includes('부분 복원'),alternative:issues.includes('대안 정의'),
    observations:monthly?null:observed.size,publications:published.size,match:match??null,
    reason:conflict?'발표일 불일치':match?null:afterClose?'장 마감 후 다음 공통 종가 미확인':'동일 날짜의 공통 종가 미확인'};

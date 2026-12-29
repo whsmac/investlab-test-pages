@@ -1,3 +1,7 @@
+import {MEMORY_PRIOR_SOURCES} from './phase15-memory-prior-local-report.mjs';
+import {MEMORY_NEW_COORDS} from './phase15-memory-same-product-local-report.mjs';
+import {DDR5_SOURCE} from './phase15-server-ddr5-contract-local-report.mjs';
+import {SSD_POSTQUARTER_SOURCES} from './phase15-ssd-postquarter-local-report.mjs';
 import {CTA_ADDITIONAL_SOURCES} from './phase15-cta-additional-local-report.mjs';
 import {HBM_RANGE_SOURCES} from './phase15-hbm-range-local-report.mjs';
 import {HBM_VENDOR_COORDS} from './phase15-hbm-vendor-per-gb-local-report.mjs';
@@ -91,4 +95,24 @@ export function parsePublicResearchNotes(raw,now=Date.now()){
  check(result.checkedOn===raw.checkedOn&&Date.parse(result.completedAt)<=now);
  return result;
 }
-export const publicResearchSummary=r=>[r.origin==='archive-review'?'기존 자료 기록 대조':'공개 원문 점검',RESEARCH_OUTCOMES[r.outcome],r.kind,r.asOf?'기준 '+r.asOf:'원천 기준일 미확인','출처 '+r.sourceUrl,'점검 '+r.checkedAt,RESEARCH_REASONS[r.reason]].join(' · ');
+// Publication dates only from previously identified editions. Shared live
+// landing pages and URL-encoded dates alone do not establish publication.
+const reportDateRows=[
+ ...Object.values(SOX_PE_REPORT_SOURCES).map(r=>['sox_forward_pe',r.url,r.published]),
+ ...[...CTA_PRIOR_SOURCES,...CTA_ADDITIONAL_SOURCES].map(r=>['algo_buying',r.url,r.publishedOn]),
+ ...HBM_RANGE_SOURCES.map(r=>['hbm_price',r.url,r.publishedOn]),
+ ...HBM_VENDOR_COORDS.filter(r=>r.publisherRangeDirect).map(r=>['hbm_price',r.source,r.reportedOn]),
+ ...MEMORY_PRIOR_SOURCES.flatMap(r=>['dram_price','nand_price'].map(id=>[id,r.url,r.date])),
+ ...MEMORY_NEW_COORDS.map(r=>[r.product==='conventional_dram'?'dram_price':'nand_price',r.articleUrl,r.sourceDate]),
+ ['dram_price',DDR5_SOURCE.articleUrl,DDR5_SOURCE.articlePublishedOn],
+ ...['dram_price','nand_price'].map(id=>[id,CITI_MEMORY_BASIS.source,CITI_MEMORY_BASIS.reportedOn]),
+ ...SSD_POSTQUARTER_SOURCES.map(r=>['inventory',r.url,r.publishedOn]),
+ ['algo_buying','https://news.platform.elebank.com/en/post/1007982693/s-p-narrowly-holds-above-key-trigger-price-by-16','2026-12-22']
+];
+export function publicResearchReportDate(r){
+ const dates=[...new Set(reportDateRows.filter(([id,url])=>r.id===id&&r.sourceUrl===url).map(([, ,date])=>date))];
+ const checkedAt=r.checkedAt??[r.lastArchiveAt??'',r.lastPublicAt??''].sort().at(-1);
+ const date=dates.length===1?dates[0]:null;
+ return date&&utc(checkedAt)&&(isoDay(date)||/^20\d\d-(0[1-9]|1[0-2])$/.test(date))&&date<=kst(checkedAt).slice(0,date.length)?date:null;
+}
+export const publicResearchSummary=r=>[r.origin==='archive-review'?'기존 자료 기록 대조':'공개 원문 점검',RESEARCH_OUTCOMES[r.outcome],r.kind,r.asOf?'기준 '+r.asOf:'원천 기준일 미확인',...(publicResearchReportDate(r)?['보도/발표 '+publicResearchReportDate(r)]:[]),'출처 '+r.sourceUrl,'점검 '+r.checkedAt,RESEARCH_REASONS[r.reason]].join(' · ');
