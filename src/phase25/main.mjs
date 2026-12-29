@@ -1,4 +1,4 @@
-import {readForecast,models} from '../analysis/phase25-market-forecast.mjs';
+import {readForecast,chosenModel,models} from '../analysis/phase25-market-forecast.mjs';
 const view=document.querySelector('#view');
 view.value=location.hash.slice(1)||'09';
 if(!view.value)view.selectedIndex=0;
@@ -18,7 +18,7 @@ try{
   label.textContent='예측 모델 · 제안 ';
   const picker=document.createElement('select');
   for(const [id,name] of Object.entries(models))picker.add(new Option(name,id));
-  picker.value=sessionStorage.getItem('phase25.model')==='tracker'?'tracker':'median';
+  picker.value=chosenModel(sessionStorage.getItem('phase25.model'));
   market.model=picker.value;
   picker.onchange=()=>{sessionStorage.setItem('phase25.model',picker.value);location.reload();};
   label.append(picker);app.before(label);

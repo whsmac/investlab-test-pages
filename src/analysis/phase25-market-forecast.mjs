@@ -9,7 +9,10 @@ import {analyzeHistoricalPatterns} from './historical-patterns.mjs';
 // Proposed research baseline only. Keep the matching engine's sample and distance safeguards.
 export const proposal = {window:20, horizon:10, name:'유사 구간 중앙값'};
 
-export const models={median:proposal.name+' v1',tracker:'트래커 가중 중앙값 v1'};
+export const models={median:proposal.name+' v1',tracker:'트래커 가중 중앙값 v1',balanced:'트래커 축별 균형 v2'};
+export function chosenModel(value){
+  return Object.hasOwn(models,value)?value:'median';
+}
 export function forecast(rows,model='median',items=new Map()) {
   const latest = rows.at(-1);
   const {window,horizon} = proposal;
@@ -17,10 +20,11 @@ export function forecast(rows,model='median',items=new Map()) {
     asOf:latest.date, priceBasis:'index_close', window, horizon
   });
   const actual = rows.slice(-window);
-  const coverage=model==='tracker'?weigh(items,result.matches,latest.date):null;
+  if(!Object.hasOwn(models,model))throw Error('등록되지 않은 모델');
+  const coverage=model!=='median'?weigh(items,result.matches,latest.date,model==='balanced'):null;
   let path=result.statistics?.medianPathPct??[];
   if(coverage){
-    path=coverage.used.length<2?[]:path.map((_,i)=>weightedMedian(
+    path=coverage.used.length<2||(coverage.balanced&&coverage.groups<2)?[]:path.map((_,i)=>weightedMedian(
       result.matches.map(m=>m.futurePathPct[i]),coverage.weights));
   }
   const estimates = path.map((pct,i)=>({
@@ -38,6 +42,14 @@ export async function readForecast({origin,fetcher,today=new Date(),context=fals
   const [quotes,fx]=context?await Promise.all([
     loadPublishedMarketTrends(opts).catch(()=>null),loadExistingFx(opts).catch(()=>null)
   ]):[];
+  // As in 1.5 B220, exclude every unconfirmed futures session, even
+  // when more than one trailing session was included by the publisher.
+  if(quotes){
+    for(const key of ['CL=F','GC=F']){
+      const series=quotes.series.get(key);
+      if(series)quotes.series.set(key,series.filter(r=>r.date<quotes.generatedOn));
+    }
+  }
   const items=adaptPhase1({indices,today,trends:quotes,fx});
   return {indices,briefing:closeBriefing(items),items,fx};
 }

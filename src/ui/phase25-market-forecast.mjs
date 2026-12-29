@@ -3,7 +3,7 @@ import {ruleKey,checkTrade} from '../phase25/trade-alerts.mjs';
 import {alertKey,decide} from '../phase25/alerts.mjs';
 import {briefingItems,publishedNews} from '../phase25/news.mjs';
 import {record} from '../phase25/records.mjs';
-import {forecast,models,proposal,readForecast} from '../analysis/phase25-market-forecast.mjs';
+import {forecast,chosenModel,models,proposal,readForecast} from '../analysis/phase25-market-forecast.mjs';
 
 const $ = selector => document.querySelector(selector);
 const chart = $('#chart'), probe = $('#probe'), ticker = $('#ticker');
@@ -83,6 +83,7 @@ function show(rows,items) {
     '거래일과 유사한 과거 구간 '+matches+'건을 찾았습니다. 20건 이상이면 이후 '+proposal.horizon+
     '거래일의 일자별 누적 수익률 중앙값을 '+latest.date+' 종가에 적용합니다. 연구용 추정치입니다.';
   if(coverage)$('#method').textContent+=' 트래커 '+coverage.used.length+'/47개 활용. 각 사례의 지표 변화 방향 일치도에 따라 가중치를 0.5~1.5로 조정합니다. 입력이 2개 미만이면 보류합니다.';
+  if(coverage?.balanced)$('#method').textContent+=' 제안 · '+coverage.groups+'개 축에 같은 비중을 둡니다. 두 축 미만은 보류합니다. 환율은 H.10만 사용하며 지표별 기준일은 11에서 확인할 수 있습니다.';
   $('tbody').replaceChildren(...points.map(point=>{
     const row = document.createElement('tr');
     for(const value of [label(point),kind(point),format(point.close)]) row.insertCell().textContent=value;
@@ -107,7 +108,7 @@ new ResizeObserver(draw).observe(chart);
 
 const picker=$('#algorithm');
 for(const [id,name] of Object.entries(models))picker.add(new Option(name,id));
-picker.value=sessionStorage.getItem('phase25.model')==='tracker'?'tracker':'median';
+picker.value=chosenModel(sessionStorage.getItem('phase25.model'));
 picker.onchange=()=>{sessionStorage.setItem('phase25.model',picker.value);ticker.onchange();};
 async function refresh(){
  $('#marketAlert').textContent='14 뉴스·기관 전망 →';

@@ -9,17 +9,23 @@ const day=86400000;
 // Compare the direction of change within each series; never pool raw units.
 // Only verified observation dates can stand in for a public closing quote.
 // Other editions must have a known availability date, without backdating revisions.
-function signal(def,item){
+function signal(def,item,balanced){
  const publicClose=['market-indices','market-trends','portfolio-fx'].includes(item?.binding?.route);
  if(!item||!item.rows?.length)return '이력 없음';
  if(item.modelEligible===false||item.historicalPointInTimeEligible===false||
     item.alternativeDefinition||item.private||(!publicClose&&item.modelEligible!==true))return '모델 사용 또는 정의 미확인';
  if(item.status!=='정상')return '부분·지연 자료';
- const rows=item.rows;
+ // Only the primary H.10 series has the multi-year history. The later
+ // KRW=X quote remains available separately for portfolio valuation.
+ const primaryFx=balanced&&def.id==='usdkrw'&&item.binding?.route==='portfolio-fx';
+ const rows=primaryFx?item.rows.filter(r=>r.source==='Federal Reserve H.10 DEXKOUS'):item.rows;
+ if(primaryFx&&!rows.length)return 'H.10 원천 이력 없음';
  const maxAge=ages[item.cadence]??item.maxAgeDays;
  if(!Number.isFinite(maxAge)||maxAge<=0)return '관측 주기 미확인';
+ if(balanced&&item.id!==def.id)return '지표 불일치';
  const values=[];
  for(const r of rows){
+  if(balanced&&(r.forecast||r.provisional||r.historicalPointInTimeEligible===false||r.state==='revision'))return '전망·잠정·정정 확인 대기';
   const known=r.availableOn??r.verifiedAvailableAt?.slice(0,10)??(publicClose?r.date:null);
   const fields=components[def.kind]?.map(k=>r.value?.[k])??[r.value];
   const source=r.source||item.binding?.source;
@@ -39,28 +45,36 @@ function signal(def,item){
   if(!a||b.gap||b.source!==a.source||a.estimated!==b.estimated||
      Date.parse(date)-Date.parse(b.date)>day*maxAge||
      Date.parse(b.date)-Date.parse(a.date)>day*maxAge)return null;
-  return {...b,signs:b.fields.map((v,i)=>Math.sign(v-a.fields[i]))};
+  return {...b,previousDate:a.date,signs:b.fields.map((v,i)=>Math.sign(v-a.fields[i]))};
  };
 }
-export function weigh(items,matches,date){
+export function weigh(items,matches,date,balanced=false){
  const used=[],excluded=[],scores=matches.map(()=>[]);
  for(const def of trackerDefinitions){
-  const read=signal(def,items.get(def.id));
+  const read=signal(def,items.get(def.id),balanced);
   if(typeof read==='string'){excluded.push({id:def.id,reason:read});continue;}
-  const current=read(date),past=matches.map(m=>read(m.end));
-  if(!current||past.filter(Boolean).length<Math.max(10,Math.ceil(matches.length/2))){
+  const current=read(date);
+  if(!current){excluded.push({id:def.id,reason:'최근 동일 출처 관측 쌍 부족'});continue;}
+  const past=matches.map(m=>read(m.end));
+  if(past.filter(Boolean).length<Math.max(10,Math.ceil(matches.length/2))){
    excluded.push({id:def.id,reason:'비교 이력 부족'});continue;
   }
-  used.push({id:def.id,label:def.label,unit:items.get(def.id).unit,...current});
+  used.push({id:def.id,label:def.label,unit:items.get(def.id).unit,group:def.group,
+    comparable:past.filter(Boolean).length,...current});
   past.forEach((p,i)=>{
    if(!p)return;
    const alignment=current.signs.map((s,j)=>s*p.signs[j]);
-   scores[i].push(alignment.reduce((v,x)=>v+x,0)/alignment.length);
+   scores[i].push({group:def.group,value:alignment.reduce((v,x)=>v+x,0)/alignment.length});
   });
  }
  // Missing comparisons contribute no tilt. Each matched window retains positive weight.
- const weights=scores.map(row=>1+.5*row.reduce((a,b)=>a+b,0)/Math.max(1,used.length));
- return {used,excluded,weights};
+ const sizes=new Map();
+ for(const {group} of used)sizes.set(group,(sizes.get(group)||0)+1);
+ // One vote per group in v2. Missing historical observations stay neutral;
+ // they never increase the weight of the remaining signals.
+ const weights=scores.map(row=>1+.5*row.reduce((sum,{value,group})=>
+  sum+value/(balanced?sizes.get(group):1),0)/Math.max(1,balanced?sizes.size:used.length));
+ return {used,excluded,weights,groups:sizes.size,balanced};
 }
 export function weightedMedian(values,weights){
  const sorted=values.map((value,i)=>({value,w:weights[i]})).sort((a,b)=>a.value-b.value);

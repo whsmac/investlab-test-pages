@@ -1,0 +1,52 @@
+// Replay already published files through production readers. Do not acquire or write data.
+import {readFile} from 'node:fs/promises';
+import {join,resolve} from 'node:path';
+import {pathToFileURL} from 'node:url';
+import {forecast,readForecast,models} from '../src/analysis/phase25-market-forecast.mjs';
+import {trackerDefinitions} from '../src/phase25/tracker-model.mjs';
+import {LOCAL_FILE_PLAN} from '../src/market/phase15-local-file-plan.mjs';
+import {ALL_PRIVATE_IDS} from '../src/market/phase15-official-gap.mjs';
+import {yahooBase} from '../src/market/phase15-yahoo-vix.mjs';
+
+export async function audit(dir,today=new Date()){
+ const files=['market-index-benchmarks','market-trends-public-review','portfolio-public-history','recent-usdkrw-history'];
+ const reads=new Map();
+ const origin='https://whsmac.github.io/investlab-test-pages/';
+ const fetcher=async url=>{
+  const file=files.find(f=>url===origin+'data/'+f+'.json');
+  if(!file||reads.has(file))throw Error('unexpected read');
+  reads.set(file,'unavailable');
+  const body=await readFile(join(dir,file+'.json'),'utf8');
+  const parsed=JSON.parse(body);
+  reads.set(file,'read');
+  return Response.json(parsed);
+ };
+ const {indices,items}=await readForecast({origin,fetcher,context:true,today});
+ const results={};
+ for(const [symbol,rows] of indices){
+  const forecasts=Object.keys(models).map(key=>forecast(rows,key,items));
+  const {coverage,matches}=forecasts.at(-1);
+  const definitions=trackerDefinitions.map(({id,label,group})=>{
+   const row=coverage.used.find(u=>u.id===id);
+   const reason=coverage.excluded.find(r=>r.id===id)?.reason;
+   const archives=LOCAL_FILE_PLAN.filter(f=>f.ids.includes(id)).map(f=>f.name);
+   const stored=ALL_PRIVATE_IDS.includes(id);
+   return {id,label,group,used:!!row,reason:row?null:id==='vix'?
+    'Yahoo 공개 종가 '+yahooBase.length+'건 · 장기 이력 부족':reason,
+    observation:row?{source:row.source,date:row.date,previousDate:row.previousDate,
+     classification:row.estimated?'추정':'보고',values:row.fields,unit:row.unit,comparable:row.comparable}:null,
+    privateReaderRegistered:stored,archiveFiles:archives};
+  });
+  if(definitions.length!==47||new Set(definitions.map(d=>d.id)).size!==47||
+     coverage.used.length+coverage.excluded.length!==47)throw Error('트래커 대장 불일치');
+  results[symbol]={asOf:rows.at(-1).date,observations:rows.length,matches,groups:coverage.groups,
+   used:coverage.used.length,excluded:coverage.excluded.length,definitions,
+   models:forecasts.map(f=>({name:models[f.model],estimated:true,inputs:f.coverage?.used.map(r=>r.id),
+    path:f.estimates.map(p=>+p.close.toFixed(2))}))};
+ }
+ return {date:today.toISOString().slice(0,10),reads:Object.fromEntries(reads),results};
+}
+if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url){
+ if(!process.argv[2])throw Error('기존 게시 파일 디렉터리 필요');
+ console.log(JSON.stringify(await audit(process.argv[2]),null,2));
+}

@@ -1,0 +1,58 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {weigh,trackerDefinitions} from '../src/phase25/tracker-model.mjs';
+import {forecast,readForecast} from '../src/analysis/phase25-market-forecast.mjs';
+
+const date=i=>new Date(Date.UTC(2026,0,1+i)).toISOString().slice(0,10);
+const matches=Array.from({length:20},(_,i)=>({end:date(i+1)}));
+function series(id,flip=false){
+ const def=trackerDefinitions.find(d=>d.id===id);
+ return {...def,status:'정상',estimated:false,rows:Array.from({length:30},(_,i)=>({
+  date:date(i),value:flip&&i===29?100:200+i,source:id==='usdkrw'?'Federal Reserve H.10 DEXKOUS':'test'
+ }))};
+}
+test('v2 counts an axis once even when multiple series align',()=>{
+ const items=new Map([['sp500',series('sp500')],['nasdaq100',series('nasdaq100')],['us10y',series('us10y',true)]]);
+ const coverage=weigh(items,matches,date(29),true);
+ assert.equal(coverage.groups,2);
+ assert.ok(coverage.weights.every(w=>w===1));
+ assert.ok(weigh(items,matches,date(29)).weights.every(w=>w>1));
+ assert.equal(coverage.used.length+coverage.excluded.length,47);
+});
+test('v2 uses only same-source H.10, never relabels Yahoo or extends past age limit',()=>{
+ const fx=series('usdkrw');
+ fx.rows.push({date:date(30),value:1,source:'Yahoo Finance KRW=X'});
+ const items=new Map([[fx.id,fx]]);
+ assert.equal(weigh(items,matches,date(30)).used.length,0);
+ const {used}=weigh(items,matches,date(30),true);
+ assert.equal(used[0].date,date(29));
+ assert.equal(used[0].previousDate,date(28));
+ assert.equal(used[0].source,'Federal Reserve H.10 DEXKOUS');
+ assert.equal(weigh(items,matches,date(35),true).used.length,0);
+ assert.equal(fx.rows.length,31);
+});
+test('v2 defers on single-axis inputs even when there are many matches',()=>{
+ const rows=Array.from({length:1250},(_,i)=>({date:date(i),close:100+i/100}));
+ const items=new Map(['sp500','nasdaq100'].map(id=>[id,{...series(id),rows:rows.map(r=>({date:r.date,value:r.close}))}]));
+ const result=forecast(rows,'balanced',items);
+ assert.equal(result.coverage.used.length,2);
+ assert.equal(result.estimates.length,0);
+ assert.throws(()=>forecast(rows,'invalid'));
+});
+test('withholds multiple unconfirmed futures rows while resolving one response per file',async()=>{
+ const observations=['NDX','SPX'].flatMap(ticker=>Array.from({length:30},(_,i)=>({
+  date:date(i),close:100+i,ticker,source_symbol:ticker==='NDX'?'^NDX':'^GSPC',unit:'index_points',currency:'USD',price_basis:'index_close'
+ })));
+ const base={source:'Yahoo Finance',database_writes:0,writes_performed:0};
+ const urls=[];
+ const fetcher=async url=>{
+  urls.push(url);
+  if(url.endsWith('benchmarks.json'))return Response.json({...base,observations,row_count:60,mode:'BENCHMARK_REVIEW_ONLY'});
+  if(url.endsWith('public-review.json'))return Response.json({...base,mode:'MARKET_TRENDS_REVIEW_ONLY',row_count:3,generated_on:date(28),
+   observations:[27,28,29].map(i=>({trading_date:date(i),ticker:'CL=F',source_symbol:'CL=F',currency:'USD',price_basis:'unadjusted_close',close_price:80}))});
+  throw Error('missing');
+ };
+ const {items}=await readForecast({context:true,today:new Date(date(30)),origin:'http://127.0.0.1:8765/market-forecast.html',fetcher});
+ assert.deepEqual(items.get('wti').rows.map(r=>r.date),[date(27)]);
+ assert.equal(urls.length,4);assert.equal(new Set(urls).size,4);
+});

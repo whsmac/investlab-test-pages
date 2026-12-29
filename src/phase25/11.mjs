@@ -27,17 +27,21 @@ export async function render(root,market){
  function show(){
   area.replaceChildren();
   const rows=market.indices.get(ticker.value),last=rows.at(-1),{estimates:path,coverage}=forecast(rows,market.model,items);
-  if(!path.length)return el(area,'p','전망 근거가 부족합니다.');
-  const direction=Math.sign(path.at(-1).close-last.close);
+  if(path.length){
+
   plot(area,{'실제':[last.close],'모델 추정':[last.close,...path.map(p=>p.close)]},[last.date,...path.map(p=>'+'+p.session+'일')]);
   el(area,'small',last.date+' · Yahoo Finance 보고 · '+proposal.horizon+'거래일 전망 '+fmt(path.at(-1).close)+' 추정');
+  }
   if(coverage){
    const inputs=fold(area,'트래커 입력 '+coverage.used.length+'/47 · 1.5 자료');
-   for(const v of coverage.used)el(inputs,'p',v.label+' · '+v.fields.map(fmt).join(' / ')+' '+v.unit+' · '+v.date+' · '+v.source+' · '+(v.estimated?'추정':'보고'));
+   if(coverage.balanced)el(inputs,'p','제안 · '+coverage.groups+'개 축 동일 비중 · 환율은 연준 H.10만 사용');
+   for(const v of coverage.used)el(inputs,'p',v.label+' · '+v.fields.map(fmt).join(' / ')+' '+v.unit+' · '+v.previousDate+' → '+v.date+' · '+v.source+' · '+(v.estimated?'추정':'보고')+' · 비교 '+v.comparable+'건');
    const reasons=new Map();
    for(const {reason} of coverage.excluded)reasons.set(reason,(reasons.get(reason)||0)+1);
    for(const [reason,n] of reasons)el(inputs,'p',reason+' '+n+'개');
   }
+  if(!path.length)return el(area,'p','전망 근거가 부족합니다.');
+  const direction=Math.sign(path.at(-1).close-last.close);
   const own=evidence(rows,rows,last.date);
   const downs=own.filter(m=>m.change<0);
   const event=publishedNews.find(r=>r.marketDay===last.date);
