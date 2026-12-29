@@ -13,9 +13,14 @@ export const releases=[
 
 // A single daily return can coincide with several releases. Count the
 // trading session once. H.4.1 was published at 16:30 ET, after the close.
-export function releaseSessions(rows,window=20){
+// 1.5 official gap receipts for fed_assets and fed_treasuries share the
+// same publication. Only the public calendar is used, never account values.
+export const extendedCalendar=[...releases,
+ [['fed_assets','fed_treasuries'],'2026-12-16','2026-12-17','Federal Reserve Board','https://www.federalreserve.gov/releases/h41/20261217/',true]
+];
+export function releaseSessions(rows,window=20,calendar=releases){
  const days=new Map();
- for(const [ids,period,date,source,url,afterClose] of releases){
+ for(const [ids,period,date,source,url,afterClose] of calendar){
   const at=rows.findIndex(r=>r.date===date);
   if(at<0)continue;
   const i=at+Number(!!afterClose);

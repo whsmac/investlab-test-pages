@@ -1,0 +1,83 @@
+import {intakeRoutePlan} from '../market/phase15-intake-route-plan.mjs';
+import {trackerSourceRoute} from '../market/phase15-tracker-source-routes.mjs';
+import {el,fold,select} from './ui.mjs';
+
+// Read-only join. A route is not a receipt, and a release date is not a value.
+export function inputRoutes(coverage,issued){
+ const direct=new Map(coverage.used.map(v=>[v.id,v]));
+ const excluded=new Map(coverage.excluded.map(v=>[v.id,v.reason]));
+ const dates=new Map();
+ if(issued)for(const day of coverage.events?.sessions??[]){
+  for(const event of day.events)for(const id of event.ids){
+   const list=dates.get(id)??[];
+   list.push(event.date+' 발표 → '+day.date+' 종가');
+   dates.set(id,list);
+  }
+ }
+ return intakeRoutePlan().map(route=>{
+  const {id}=route;
+  const input=issued?direct.get(id):undefined;
+  const sessions=dates.get(id)??[];
+  const role=input?'직접 입력':sessions.length?'발표일만 사용':'미사용';
+  return {route,input,sessions,role,reason:input?null:coverage.hold??excluded.get(id)??'전망 보류'};
+ });
+}
+
+export function inputRoutePanel(parent,coverage,issued,symbol,asOf,model){
+ const rows=inputRoutes(coverage,issued);
+ const box=fold(parent,'제안 · 지표별 출처와 모델 사용 여부');
+ el(box,'small','선택한 공개 모델 기준입니다. 1.5 수집 경로와 실제 입력을 구분하며, 계정 자료는 조회하지 않습니다.');
+ const types=['직접 입력','발표일만 사용','미사용'];
+ const groups=types.map(role=>[role,rows.filter(r=>r.role===role)]).filter(([,list])=>list.length);
+ const filter=select(box,'활용 구분',Object.fromEntries(groups.map(([role,list])=>[role,role+' '+list.length+'개'])));
+ el(box,'button','전체 47개 공개 모델 사용 내역 저장 · CSV').onclick=()=>{
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([routeCsv(rows,symbol,asOf,model)],{type:'text/csv;charset=utf-8'}));
+  a.download='InvestLab-'+symbol+'-'+asOf+'-47.csv';
+  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+ };
+ const detail=el(box,'div');
+ function draw(){
+  detail.replaceChildren();
+  const list=groups.find(([role])=>role===filter.value)[1];
+  const picker=select(detail,'지표 선택',Object.fromEntries(list.map(({route:r})=>[r.id,r.label])));
+  const section=el(detail,'article');
+  function show(){
+   section.replaceChildren();
+   const {route:r,input,sessions,reason}=list.find(v=>v.route.id===picker.value);
+   if(input)el(section,'p',input.source+' · '+input.date+' · '+(input.estimated?'추정':'보고')+' · '+(input.description??'과거 지표 변화 비교'));
+   if(sessions.length)el(section,'p',sessions.join(' / ')+' · 발표 수치 제외');
+   if(reason)el(section,'p','직접 입력 제외 · '+reason);
+   el(section,'p','1.5 '+r.modeLabel+' · '+r.source);
+   el(section,'small',r.scope);
+   const ref=trackerSourceRoute(r.id);
+   if(ref){
+    el(section,'p',ref.asOf+' · '+ref.kind+' · '+ref.limitation);
+    for(const link of ref.routes){
+     const a=el(el(section,'p'),'a',link.source+' →');
+     a.href=link.url;a.rel='noopener noreferrer';a.target='_blank';
+     el(section,'small',link.method+' · '+link.access);
+    }
+   }
+  }
+  picker.onchange=show;show();
+ }
+ filter.onchange=draw;draw();
+}
+
+// Export public evidence only. Keep columns explicit so later internal
+// metadata or raw observations cannot accidentally appear in a download.
+export function routeCsv(rows,symbol,asOf,model){
+ const escape=v=>{
+  const s=String(v??'');
+  return '"'+(/^[\s]*[=+@-]/.test(s)?"'":'')+s.replaceAll('"','""')+'"';
+ };
+ const data=[['지수','기준일','모델','지표 ID','지표','공개 모델 활용','실제 입력 출처','입력 기준·발표일','보고·추정','발표일 대응','적용 또는 제외 사유','1.5 경로','1.5 출처','범위·제약','참고 링크']];
+ for(const {role,route:r,input:v,sessions,reason} of rows){
+  const links=trackerSourceRoute(r.id)?.routes.map(l=>l.url)??[];
+  data.push([symbol,asOf,model,r.id,r.label,role,v?.source,v?.date,
+   v?(v.estimated?'추정':'보고'):'',sessions.join(' / '),reason??v?.description??'과거 지표 변화 비교',
+   r.modeLabel,r.source,r.scope,[...new Set([v?.url,...links].filter(Boolean))].join(' ')]);
+ }
+ return '\uFEFF'+data.map(row=>row.map(escape).join(',')).join('\r\n')+'\r\n';
+}

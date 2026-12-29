@@ -62,6 +62,18 @@ function signal(def,item,balanced){
   return {...b,previousDate:a.date,signs:b.fields.map((v,i)=>Math.sign(v-a.fields[i]))};
  };
 }
+// Reuse all eligibility and availability checks from historical matching.
+// Never forward-fill a bond market holiday with the last quoted yield.
+export function yieldPairReader(items){
+ const read=signal(trackerDefinitions.find(d=>d.id==='us10y'),items.get('us10y'),true);
+ return (previous,date)=>{
+  if(typeof read!=='function')return null;
+  const a=read(previous),b=read(date);
+  if(!a||!b||a.date!==previous||b.date!==date||b.previousDate!==previous||
+     a.estimated||b.estimated||a.source!==b.source)return null;
+  return {source:b.source,bp:Number(((b.fields[0]-a.fields[0])*100).toFixed(3))};
+ };
+}
 export function weigh(items,matches,date,balanced=false){
  return scoreDirections(items,matches,date,balanced,new Map());
 }
