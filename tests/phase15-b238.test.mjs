@@ -14,10 +14,11 @@ test('B238 scoped retry uses successful archive and only missing release prefix;
  const extra=async(c,current,o)=>{calls.push(o.only);if(!o.only){o.onUnavailable('p15obs');return [{asOf:'2026-12-27'}];}return [{asOf:'2026-12-28'}];};
  const first=await readAccountBundle(client('a'),()=>true,{history,extra});
  assert.deepEqual(first.unavailable,['p15obs']);assert.equal(first.rows.length,1);
- await assert.rejects(()=>readAccountBundle(client('b'),()=>true,{history,extra,resume:first}),/changed-account/);
  const retry=await readAccountBundle(client('a'),()=>true,{history,extra,resume:first});
  assert.equal(histories,1);assert.deepEqual(calls,[undefined,['p15obs']]);assert.equal(retry.files,undefined);
  assert.deepEqual(retry.rows.map(r=>r.asOf),['2026-12-28','2026-12-27']);
+ await assert.rejects(()=>readAccountBundle(client('b'),()=>true,{history,extra,resume:first}),/changed-account/);
+ await assert.rejects(()=>readAccountBundle(client('a'),()=>true,{history,extra,resume:first}),/changed-account/);
 });
 test('B238 coalesces, scope retry cancelled on hide, stale timer cannot restart cleared account',async()=>{
  const callbacks=[],cleared=[],runs=[];

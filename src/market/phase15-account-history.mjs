@@ -20,6 +20,8 @@ const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 // A typed failure can only be produced by the transport after its bounded retry.
 // Incomplete, foreign and corrupted archive data still fail the whole base read.
 export class HistoryTransportError extends Error{}
+export class HistoryIdentityError extends Error{constructor(){super('계정 이력 소유자 또는 모듈 확인 실패');}}
+const identityCheck=x=>{if(!x)throw new HistoryIdentityError();};
 export class HistoryAccessError extends HistoryTransportError{constructor(){super('archive-access');this.manualOnly=true;}}
 // Same-owner archive integrity problems are not temporary transport failures.
 // No unverified archive pieces survive; independent validated releases can remain.
@@ -32,13 +34,13 @@ export async function readAccountHistory(client,current,expectedOwner,token){
  async function identity(){
   check(current());
   const {data,error}=await readIdentity(client,current);
-  check(current()&&!error&&data?.user?.id&&!data.user.is_anonymous);
+  check(current());identityCheck(!error&&data?.user?.id&&!data.user.is_anonymous);
   return data.user.id;
  }
  const owner=await identity();
- if(expectedOwner!==undefined)check(owner===expectedOwner);
+ if(expectedOwner!==undefined)identityCheck(owner===expectedOwner);
  const prior=token&&incomplete.get(token);
- if(prior)check(prior.owner===owner);
+ if(prior)identityCheck(prior.owner===owner);
  const parts=prior?.parts||new Map();
  if(token)incomplete.delete(token);
  function transport(manualOnly=false){
@@ -58,24 +60,24 @@ export async function readAccountHistory(client,current,expectedOwner,token){
     .eq('user_id',owner).eq('module','research_reference').in('document_key',missing).limit(missing.length+1);
    const out=await readPage(get,current).catch(async e=>{
     if(current()&&e instanceof TypeError&&retryable(errorStatus(e)??0))transport();
-    if(current()&&e instanceof TypeError&&manualHttpFailure(errorStatus(e))){check(await identity()===owner);transport(true);}
+    if(current()&&e instanceof TypeError&&manualHttpFailure(errorStatus(e))){identityCheck(await identity()===owner);transport(true);}
     throw e;
    });
    if(current()&&out.error&&retryable(errorStatus(out)))transport();
-   if(current()&&out.error&&manualHttpFailure(errorStatus(out))){check(await identity()===owner);transport(true);}
+   if(current()&&out.error&&manualHttpFailure(errorStatus(out))){identityCheck(await identity()===owner);transport(true);}
    check(current()&&!out.error);
    archiveCheck(Array.isArray(out.data)&&out.data.length<=missing.length);
    archiveCheck(attempt===0||out.data.length>0);
    const left=new Set(missing);
    for(const r of out.data){
-    check(r?.user_id===owner&&r.module==='research_reference');
+    identityCheck(r?.user_id===owner&&r.module==='research_reference');
     archiveCheck(r.revision===1&&left.delete(r.document_key));
     const body=r.payload?.body;
     archiveCheck(typeof body==='string'&&body.length>0&&body.length<=60000);
     parts.set(r.document_key,body);
    }
    missing=[...left];
-   if(missing.length)check(await identity()===owner);
+   if(missing.length)identityCheck(await identity()===owner);
   }
   archiveCheck(missing.length===0);
  }
@@ -92,7 +94,7 @@ export async function readAccountHistory(client,current,expectedOwner,token){
   }));
   archiveCheck(files.length===41);
  }catch{check(current());throw new HistoryFormatError();}
- check(current()&&await identity()===owner);
+ check(current());identityCheck(await identity()===owner);
  return files;
 }
 
@@ -112,9 +114,9 @@ const releasePrefixes=new WeakMap();
 export const restoredReleasePrefix=row=>releasePrefixes.get(row);
 export const RELEASE_PREFIXES=Object.freeze(['p15release','p15obs','p15week','p15fsr','p15gpu','p15pair','p15inventory']);
 export async function readReleases(client,current,{onInvalid=()=>{},now=Date.now(),expectedOwner,onUnavailable,only}={}){
- const user=async()=>{check(current());const r=await readIdentity(client,current);check(current()&&!r.error&&r.data?.user?.id&&!r.data.user.is_anonymous);return r.data.user.id};
+ const user=async()=>{check(current());const r=await readIdentity(client,current);check(current());identityCheck(!r.error&&r.data?.user?.id&&!r.data.user.is_anonymous);return r.data.user.id};
  const owner=await user(),rows=[],seen=new Set(),weeks=[],pairs=[];
- if(expectedOwner!==undefined)check(owner===expectedOwner);
+ if(expectedOwner!==undefined)identityCheck(owner===expectedOwner);
  const today=new Date(Number(now)+9*3600000).toISOString().slice(0,10);
  for(const prefix of RELEASE_PREFIXES){
   if(only&&!only.includes(prefix))continue;
@@ -136,7 +138,7 @@ export async function readReleases(client,current,{onInvalid=()=>{},now=Date.now
    // Never use a prefix's first page if its tail was lost. It can contain revisions.
    const status=errorStatus(page),transient=retryable(status),denied=manualHttpFailure(status);
    if(current()&&error&&onUnavailable&&(transient||denied)){
-    check(await user()===owner&&current());
+    identityCheck(await user()===owner);check(current());
     [rows.length,weeks.length,pairs.length]=rollback;
     bad=0;onUnavailable(prefix,{manualOnly:denied,httpStatus:status});
     break;
@@ -157,7 +159,7 @@ export async function readReleases(client,current,{onInvalid=()=>{},now=Date.now
    }
    for(const d of data){
     check(current());
-    check(d?.user_id===owner&&d.module==='research_reference');
+    identityCheck(d?.user_id===owner&&d.module==='research_reference');
     pageCheck(typeof d.document_key==='string'&&d.document_key.startsWith(prefix)&&!seen.has(d.document_key));
     seen.add(d.document_key);
     try{
@@ -206,14 +208,14 @@ export async function readReleases(client,current,{onInvalid=()=>{},now=Date.now
    // No prefix rows survive a broken page chain. Other successfully validated
    // prefixes can still be returned after the final owner check.
    if(!(error instanceof ReleasePageFormatError)||!onUnavailable||!current())throw error;
-   check(await user()===owner&&current());
+   identityCheck(await user()===owner);check(current());
    [rows.length,weeks.length,pairs.length]=rollback;bad=0;
    onUnavailable(prefix,{manualOnly:true,httpStatus:null,reason:'page-format'});
   }
   for(const r of rows.slice(rollback[0]))releasePrefixes.set(r,prefix);
   for(let i=0;i<bad;i++)reject(prefix);
  }
- check(await user()===owner&&current());
+ identityCheck(await user()===owner);check(current());
  const weekRows=weeklySummaries(weeks),pairRows=pairedSeries(pairs);
  for(const r of weekRows)releasePrefixes.set(r,'p15week');
  for(const r of pairRows)releasePrefixes.set(r,'p15pair');

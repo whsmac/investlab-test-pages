@@ -1,5 +1,5 @@
 import {readIdentity,IdentityTransportError} from './phase15-account-read.mjs';
-import {readAccountHistory,readReleases,HistoryTransportError,HistoryFormatError,HistoryAccessError,RELEASE_PREFIXES,restoredReleasePrefix} from './phase15-account-history.mjs';
+import {readAccountHistory,readReleases,HistoryTransportError,HistoryFormatError,HistoryAccessError,HistoryIdentityError,RELEASE_PREFIXES,restoredReleasePrefix} from './phase15-account-history.mjs';
 
 // Coalesce pageshow and visibilitychange. Hiding the tab invalidates all pending results.
 // Explicit clear persists until a session change. A manual file selection lasts one visit.
@@ -62,17 +62,20 @@ export function createRestoreTask(worker,{set=setTimeout,unset=clearTimeout,dela
 // Only an incomplete read from this session may request a scoped retry.
 // Never persist owner IDs, files or rows in browser storage.
 const retryInfo=new WeakMap();
+const revokedTokens=new WeakSet();
 export async function readAccountBundle(client,current,{history=readAccountHistory,extra=readReleases,resume}={}){
  async function user(){
   if(!current())throw Error('cancelled');
   const r=await readIdentity(client,current);
-  if(!current()||r.error||!r.data?.user?.id||r.data.user.is_anonymous)throw Error('account');
+  if(!current())throw Error('cancelled');
+  if(r.error||!r.data?.user?.id||r.data.user.is_anonymous)throw new HistoryIdentityError();
   return r.data.user.id;
  }
- const owner=await user();
  const previous=resume&&retryInfo.get(resume);
- if(resume&&previous?.owner!==owner)throw Error('changed-account');
  const token=previous?.token||{};
+ try{
+ const owner=await user();
+ if(resume&&(previous?.owner!==owner||revokedTokens.has(token)))throw new HistoryIdentityError();
  const skip=new Set(previous?.automatic?previous.manualMissing??[]:[]);
  const attempted=previous?.missing.filter(k=>!skip.has(k)),only=attempted?.filter(k=>k!=='history');
  const priorRejected=previous?.rejected||0;
@@ -91,7 +94,7 @@ export async function readAccountBundle(client,current,{history=readAccountHisto
   }),
   only?.length===0?{ok:true,rows:[]}:extra(client,current,{expectedOwner:owner,only,onInvalid:prefix=>{if(RELEASE_PREFIXES.includes(prefix))newInvalid.set(prefix,(newInvalid.get(prefix)??0)+1);else legacyNew++;},onUnavailable:(prefix,detail)=>{unavailable.push(prefix);if(detail?.manualOnly)manualMissing.add(prefix);if(detail?.reason==='page-format')pageFormatMissing.add(prefix);}})
    .then(rows=>({ok:true,rows}),error=>{
-    if(!current()||error instanceof IdentityTransportError)throw error;
+    if(!current()||(error instanceof IdentityTransportError||error instanceof HistoryIdentityError))throw error;
     // All rows from this failed call are discarded. A non-transport failure is
     // not automatically retried, but a user retry can skip already verified files.
     newInvalid.clear();legacyNew=0;
@@ -102,7 +105,8 @@ export async function readAccountBundle(client,current,{history=readAccountHisto
     return {ok:false,rows:[]};
    })
  ]);
- if(await user()!==owner||!current())throw Error('changed-account');
+ if(await user()!==owner)throw new HistoryIdentityError();
+ if(!current())throw Error('cancelled');
  // Identity was rechecked above. Even if both independent lanes failed,
  // retain the scoped retry ticket; do not discard previously verified rows
  // or the immutable archive's partial slices. No data is promoted as complete.
@@ -121,6 +125,12 @@ export async function readAccountBundle(client,current,{history=readAccountHisto
  const result={files:files===null?[]:files,ok:updates.ok,rows,rejected,...(unavailable.length?{unavailable}:{}),...(manual.length?{manualUnavailable:manual}:{}),...(historyIssue?{historyIssue}:{}),...(pageFormat.length?{pageFormatUnavailable:pageFormat}:{})};
  if(unavailable.length)retryInfo.set(result,{owner,token,missing:[...unavailable],rows:rows.slice(),rejected,invalidByPrefix:[...invalidByPrefix],historyIssue,pageFormatMissing:pageFormat,manualMissing:manual,manualOnly:manual.length===unavailable.length});
  return result;
+ }catch(error){
+  // A foreign owner/module is a trust-boundary failure, not a missing lane.
+  // Revoke all aliases of the retry ticket and let the UI clear the session view.
+  if(error instanceof HistoryIdentityError){revokedTokens.add(token);throw Error('changed-account: '+error.message);}
+  throw error;
+ }
 }
 
 
