@@ -8,7 +8,7 @@ import {LOCAL_FILE_PLAN} from '../src/market/phase15-local-file-plan.mjs';
 import {ALL_PRIVATE_IDS} from '../src/market/phase15-official-gap.mjs';
 import {yahooBase} from '../src/market/phase15-yahoo-vix.mjs';
 
-export async function audit(dir,today=new Date()){
+export async function publishedSnapshot(dir,today=new Date()){
  const files=['market-index-benchmarks','market-trends-public-review','portfolio-public-history','recent-usdkrw-history'];
  const reads=new Map();
  const origin='https://whsmac.github.io/investlab-test-pages/';
@@ -22,6 +22,11 @@ export async function audit(dir,today=new Date()){
   return Response.json(parsed);
  };
  const {indices,items}=await readForecast({origin,fetcher,context:true,today});
+ return {indices,items,reads};
+}
+
+export async function audit(dir,today=new Date()){
+ const {indices,items,reads}=await publishedSnapshot(dir,today);
  const results={};
  for(const [symbol,rows] of indices){
   const forecasts=Object.keys(models).map(key=>forecast(rows,key,items));
