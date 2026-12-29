@@ -1,0 +1,59 @@
+{
+  "format": "P15_PUBLIC_REVIEW_NOTES_1",
+  "completedAt": "2026-12-29T21:17:51.847Z",
+  "checkedOn": "2026-12-30",
+  "stored": false,
+  "formalOutcome": null,
+  "items": [
+    {
+      "id": "nasdaq100_forward_pe",
+      "sourceUrl": "https://www.nasdaq.com/articles/global-indexes/beyond-the-headlines-of-20-percent-drawdown",
+      "asOf": "2026-11-20",
+      "checkedAt": "2026-12-29T21:17:51.847Z",
+      "kind": "보고/추정",
+      "outcome": "public-reference",
+      "reason": "candidate-reference",
+      "origin": "public-check"
+    },
+    {
+      "id": "nasdaq100_forward_pe",
+      "sourceUrl": "https://siblisresearch.com/data/nasdaq-100-pe-ratio/",
+      "asOf": "2026-11-30",
+      "checkedAt": "2026-12-29T21:17:51.847Z",
+      "kind": "보고/추정",
+      "outcome": "public-reference",
+      "reason": "candidate-reference",
+      "origin": "public-check"
+    },
+    {
+      "id": "nasdaq100_forward_pe",
+      "sourceUrl": "https://www.boycewealth.com/thought-leadership/the-nasdaq-100-s-p-e-fell-to-17-3x-charts-and-chat-nov-29-2026",
+      "asOf": "2026-10-06",
+      "checkedAt": "2026-12-29T21:17:51.847Z",
+      "kind": "보고/추정",
+      "outcome": "public-reference",
+      "reason": "candidate-reference",
+      "origin": "public-check"
+    },
+    {
+      "id": "nasdaq100_forward_pe",
+      "sourceUrl": "https://www.boycewealth.com/thought-leadership/the-nasdaq-100-s-p-e-fell-to-17-3x-charts-and-chat-nov-29-2026",
+      "asOf": "2026-11",
+      "checkedAt": "2026-12-29T21:17:51.847Z",
+      "kind": "보고/추정",
+      "outcome": "public-reference",
+      "reason": "candidate-reference",
+      "origin": "public-check"
+    },
+    {
+      "id": "sp500_forward_pe",
+      "sourceUrl": "https://www.boycewealth.com/thought-leadership/the-nasdaq-100-s-p-e-fell-to-17-3x-charts-and-chat-nov-29-2026",
+      "asOf": "2026-11",
+      "checkedAt": "2026-12-29T21:17:51.847Z",
+      "kind": "보고/추정",
+      "outcome": "public-reference",
+      "reason": "candidate-reference",
+      "origin": "public-check"
+    }
+  ]
+}
