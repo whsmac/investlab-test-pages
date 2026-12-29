@@ -46,9 +46,9 @@ export function record(symbol,rows,now=new Date(),result=forecast(rows)){
  const model=models[result.model];
  if(records.some(r=>validIssue(r)&&r.model===model&&r.symbol===symbol&&r.date===base.date))return;
  // Freeze the public evidence at issue. Never copy raw series or account rows.
- const evidence=result.coverage?.used.map(({id,label,date,previousDate,source,estimated,description,scenario,reportEstimate,partial,mix})=>
-  ({id,label,date,previousDate,source,estimated,description,scenario,reportEstimate,partial,mix}));
- records.push({symbol,model,evidence,cross:result.coverage?.cross,events:result.coverage?.events,rolling:result.coverage?.rolling,availableAt:edition?.availableAt,reviewed:edition?.reviewed,publicationDay:result.coverage?.publicationDay,inputs:result.coverage?.used.map(r=>r.id),date:base.date,created:now.toISOString(),values:[base.close,...estimates.map(p=>p.close)]});
+ const evidence=result.coverage?.used.map(({id,label,date,previousDate,source,estimated,description,scenario,reportEstimate,partial,mix,valuationProxy,sign,strength,firstOnly})=>
+  ({id,label,date,previousDate,source,estimated,description,scenario,reportEstimate,partial,mix,valuationProxy,sign,strength,firstOnly}));
+ records.push({symbol,model,inputSchema:1,evidence,cross:result.coverage?.cross,events:result.coverage?.events,rolling:result.coverage?.rolling,availableAt:edition?.availableAt,reviewed:edition?.reviewed,publicationDay:result.coverage?.publicationDay,inputs:result.coverage?.used.map(r=>r.id),date:base.date,created:now.toISOString(),values:[base.close,...estimates.map(p=>p.close)]});
  localStorage.setItem(archiveKey,JSON.stringify(records));
 }
 export function evaluate(record,rows){
@@ -58,7 +58,7 @@ export function evaluate(record,rows){
  const results=[];
  for(let i=1;i<record.values.length&&rows[start+i];i++){
   const {date,close}=rows[start+i];
-  if(!validDay(date)||date<=rows[start+i-1].date||!price(close)||Date.parse(date)-Date.parse(rows[start+i-1].date)>7*86400000)break;
+  if(rows[start+i].breakBefore||!validDay(date)||date<=rows[start+i-1].date||!price(close)||Date.parse(date)-Date.parse(rows[start+i-1].date)>7*86400000)break;
   // Only score closes still in the future at issue. A conservative cutoff
   // precedes both standard-time and daylight-time US regular closes.
   if(record.created>=date+'T17:00:00.000Z')continue;

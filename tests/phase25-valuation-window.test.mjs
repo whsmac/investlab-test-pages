@@ -134,3 +134,14 @@ test('B500 keeps WTS bounds distinct and dates the two public coordinates',async
  assert.equal(read(at,[proxy,{id:'sox_forward_pe'}]),null);
  assert.equal(read(Date.parse(valuationExpiresAt)),null);
 });
+
+test('B509 publication without measurement date remains separate from the dated NTM signal',async()=>{
+ const {priorValuation}=await import('../src/phase25/valuation-signal.mjs');
+ const {sourceReview}=await import('../src/phase25/route-checks.mjs');
+ const at='2026-12-29T20:15:27.441Z',now=Date.parse(at);
+ assert.equal(priorValuation(now-1),null);
+ assert.match(priorValuation(now).text,/18\.1배.*평가일 미확인/);
+ assert.deepEqual(valuationSignal('2026-12-28','2026-12-29',now).fields,[16.8,18.2]);
+ const r=sourceReview(null,at);
+ assert.deepEqual([r.total,r.published,r.dated,r.queue.uniqueSourceTasks],[82,51,29,73]);
+});

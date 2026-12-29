@@ -18,3 +18,16 @@ export function valuationSignal(base,reviewed,now){
   currentOnly:true,estimated:true,valuationProxy:true,sign:Math.sign(a.value-b.value),
   description:report.definition+' · '+a.asOf+' '+a.value+'배 → '+b.asOf+' '+b.value+'배 · 두 지수 모두 배수 확대를 부담으로 가정 · '+report.limitation};
 }
+
+import priorReview from './reviewed-xtb-prior.mjs';
+import {NDX_XTB_PRIOR_PE as prior} from '../market/phase15-ndx-valuation-report.mjs';
+
+// Article date only. Do not send this reference to valuationSignal.
+export function priorValuation(now){
+ const [entry]=priorReview.items;
+ if(!(+now>=Date.parse(priorReview.completedAt))||priorReview.items.length!==1||
+    entry.checkedAt!==priorReview.completedAt||entry.id!==prior.id||entry.sourceUrl!==prior.url||
+    entry.asOf!==null||prior.asOf!==null||entry.kind!==prior.kind)return null;
+ return {review:priorReview,url:prior.url,source:prior.source,
+  text:[prior.metric,prior.value+prior.unit,prior.kind,prior.publishedOn+' 보도','평가일 미확인',prior.note.replaceAll(';','.')].join(' · ')};
+}

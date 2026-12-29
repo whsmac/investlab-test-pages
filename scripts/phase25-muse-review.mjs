@@ -1,3 +1,4 @@
+import {priorValuation} from '../src/phase25/valuation-signal.mjs';
 import {wtsEvidence} from '../src/phase25/sox-sensitivity.mjs';
 import memoryReview from '../src/phase25/reviewed-dram-prior.mjs';
 import {priorMemorySpotEvidence} from '../src/market/phase15-memory-spot-prior-report.mjs';
@@ -30,6 +31,9 @@ export function museReview({results,date},now){
   if(!gap)continue;
   const ref=gap.reference;
   rows.push('','### '+label,'',gap.required+' · '+gap.reason.replaceAll(';','.'),'');
+  const prior=priorValuation(now);
+  if(prior&&id==='nasdaq100_forward_pe')rows.push('- 1.5 B509 · '+prior.text+' · '+prior.source+' · '+prior.url);
+  if(prior&&id==='hbm_price')rows.push('- 1.5 B509 · [MemoryIndex](https://memoryindex.io/chart/hbm3e-36) 12/29 표시값은 기존 보도에 기초한 재구성 추정입니다. HBM4E 생산 계획도 HBM3E 계약가에서 제외했습니다.');
   if(id==='sox_forward_pe'){
    const wts=wtsEvidence(now);
    if(wts)rows.push('- 1.5 B500 · '+wts.text+' · '+wts.source+' · '+wts.url);

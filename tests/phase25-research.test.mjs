@@ -66,3 +66,24 @@ test('13 drafts both periods without future material in prior period',()=>{
  assert.ok(previous.includes('2026-01-02')&&!previous.includes('only-current'));
  assert.equal(drafts(market,[],true).length,2);
 });
+
+import {issueRoles,pairedIssues,matchedInputs} from '../src/phase25/issue-comparison.mjs';
+test('v114–117 count a single strength change and compare only common post-issue sessions',()=>{
+ const history=[100,101,99].map((close,i)=>({date:'2026-01-0'+(5+i),close}));
+ const r={inputSchema:1,model:'a',symbol:'NDX',date:history[0].date,created:'2026-01-05T21:00:00.000Z',
+  values:[100,102,99],inputs:['dram_price'],evidence:[{id:'dram_price',source:'source',estimated:false,date:history[0].date,strength:2/7}]};
+ const b={...r,model:'b',created:'2026-01-06T21:00:00.000Z',values:[100,102,107],evidence:[{...r.evidence[0],strength:5/7}]};
+ assert.equal(issueRoles(r).length,47);
+ const pair=pairedIssues(r,b,history);
+ assert.deepEqual(pair.changes.map(c=>c.id),['dram_price']);
+ assert.deepEqual(pair.scores.map(v=>v.i),[2]);
+ assert.ok(pair.scores[0].delta<0);
+ const select=(rows,n)=>matchedInputs(rows,'NDX','a','b',n).length;
+ assert.equal(select([r,b],1),2);
+ assert.equal(select([r,b],0),0);
+ assert.equal(select([r,b,b],1),0);
+ assert.equal(select([r,{...b,inputSchema:undefined}],1),0);
+ assert.equal(select([r,{...b,evidence:r.evidence}],0),2);
+ history[1].breakBefore=true;
+ assert.deepEqual(pairedIssues(r,b,history).scores,[]);
+});

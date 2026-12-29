@@ -1,3 +1,4 @@
+import {pairedIssues,matchedInputs} from './issue-comparison.mjs';
 import {crossPanel} from './cross-panel.mjs';
 import {outcomePanel} from './release-outcomes.mjs';
 import {releasePanel} from './release-panel.mjs';
@@ -44,6 +45,29 @@ export function render(root,market){
    }
    if(!base)return el(box,'p','기준일 종가가 게시 이력 범위에 없어 비교를 보류합니다.');
    if(base.close!==r.values[0])return el(box,'p','발행 당시와 현재 게시 기준 종가가 달라 성과 집계에서 제외했습니다.');
+   const peers=archive.filter(p=>p.symbol===r.symbol&&p.date===r.date&&p.model!==r.model);
+   if(peers.length){
+    const panel=fold(box,'제안 v114 · 발행 당시 47개 지표 대조');
+    el(panel,'small','같은 기준 종가의 발행 기록만 비교합니다. 저장된 근거가 같아도 산식·원값·발행 시각은 다를 수 있습니다.');
+    const pick=select(panel,'대조할 발행 모델',Object.fromEntries(peers.map(p=>[p.model,p.model])));
+    const detail=el(panel,'div');
+    function compare(){
+     detail.replaceChildren();
+     const matches=peers.filter(p=>p.model===pick.value);
+     const peer=matches[0];
+     const pair=matches.length===1&&records.filter(x=>x.date===r.date).length===1&&pairedIssues(r,peer,history);
+     if(!pair)return el(detail,'p','중복 기록 또는 발행 입력 근거·기준값 확인 필요');
+     el(detail,'p','대조 모델 → 선택 모델 · 입력 표기 차이 '+pair.changes.length+'/47개');
+     for(const {label,before,after} of pair.changes){
+      const text=v=>[v.role,v.source].filter(Boolean).join(' · ');
+      el(detail,'p',label+' · '+text(before)+' → '+text(after)+(text(before)===text(after)?' · 세부 근거 또는 반영 방식 차이':''));
+     }
+     el(detail,'small','제안 v115 · 두 모델이 모두 발행된 뒤의 공통 검증일만 집계합니다. 절대 오차 차이가 음수일 때 선택 모델의 오차가 작습니다. 특정 지표의 효과로 단정할 수 없습니다.');
+     if(!pair.scores.length)el(detail,'p','공통 검증 종가 대기');
+     for(const v of pair.scores)el(detail,'p','+'+v.i+'거래일 · '+v.date+' 실제 '+fmt(v.actual)+' · 절대 오차 차이 '+v.delta.toFixed(4)+'%p');
+    }
+    pick.onchange=compare;compare();
+   }
    if(!results.length)return el(box,'p','발행 이후 비교 가능한 실제 종가 대기');
    el(box,'h2','방향 적중 '+results.filter(v=>v.correct).length+' / '+results.length);
    const table=fold(box,'거래일별 방향과 오차');
@@ -55,14 +79,17 @@ export function render(root,market){
   const trend=select(totals,'기준일까지 시장 흐름',{all:'전체',1:'상승',0:'보합','-1':'하락'});
   const peers=[...new Set(archive.filter(r=>r.symbol===ticker.value&&r.model!==model.value).map(r=>r.model))];
   const peer=select(totals,'공통 표본 기준',{'':'선택 모델 전체',...Object.fromEntries(peers.map(m=>[m,m]))});
-  const scope=select(totals,'제안 v71 · 발행 입력 대조',{all:'공통 기준일·검증일',same:'지표·출처·기준일·보고/추정 구분도 동일'});
+  const scope=select(totals,'제안 v71 · 발행 입력 대조',{all:'공통 기준일·검증일',same:'지표·출처·기준일·보고/추정 구분도 동일',exact:'제안 v117 · 47개 입력 표기 동일',single:'제안 v117 · 47개 중 한 항목만 다름'});
   const note=el(totals,'small','저장된 입력 목록과 판본 표기를 비교합니다. 입력 근거가 없는 기록은 동일 조건 대조에서 제외하며 수치 일치까지 확인하지 않습니다.');
   const swap=el(totals,'button','같은 표본으로 상대 모델 보기');
   const list=el(totals,'div');
   function summarize(){
    swap.hidden=scope.parentElement.hidden=note.hidden=!peer.value;
    list.replaceChildren();
-   const bins=issuedBins(archive,market.indices.get(ticker.value),{symbol:ticker.value,model:model.value,peer:peer.value,trend:trend.value,paired:true,sameInputs:scope.value==='same'});
+   const strict=peer.value&&['exact','single'].includes(scope.value);
+   const sample=strict?matchedInputs(archive,ticker.value,model.value,peer.value,Number(scope.value==='single')):archive;
+   if(strict)el(list,'small','새 형식으로 저장된 47개 입력의 역할·발표일·신호 강도 등 근거 표기를 대조합니다. 중복 발행과 구형 기록은 제외합니다. 모델 산식 차이가 있어 인과관계를 뜻하지 않습니다.');
+   const bins=issuedBins(sample,market.indices.get(ticker.value),{symbol:ticker.value,model:model.value,peer:peer.value,trend:trend.value,paired:true,sameInputs:scope.value==='same'});
    if(!bins.length)el(list,'p',peer.value||trend.value!=='all'?'조건에 맞는 실제 발행·검증 표본이 없습니다.':'발행 후 실제 종가 대기');
    for(const [i,b] of bins)
     el(list,'p','+'+i+'거래일 · 방향 적중 '+b.hits+'/'+b.count+' ('+fmt(100*b.hits/b.count)+'%) · 평균 절대 오차 '+fmt(b.error/b.count)+'%');

@@ -1,3 +1,4 @@
+import {priorValuation} from './valuation-signal.mjs';
 import wts from './reviewed-wts.mjs';
 import {wtsEvidence} from './sox-sensitivity.mjs';
 import dramPrior from './reviewed-dram-prior.mjs';
@@ -54,6 +55,8 @@ export function sourceReview(history=null,knownAt=new Date().toISOString(),audit
  if(Date.parse(knownAt)>=Date.parse(hedge.completedAt))files.push(hedge);
  if(Date.parse(knownAt)>=Date.parse(dramPrior.completedAt))files.push(dramPrior);
  if(wtsEvidence(Date.parse(knownAt)))files.push(wts);
+ const prior=priorValuation(Date.parse(knownAt));
+ if(prior)files.push(prior.review);
  if(history)files.push(history);
  const publicHistory=mergePublicResearchHistory(files,{knownAt});
  const queue=preparePublicSourceQueue({knownAt,publicHistory});
@@ -120,6 +123,13 @@ export function routeChecks(box,rows){
   el(view,'p',report.detail.replaceAll(';','.'));
   el(view,'a',report.source).href=report.url;
   el(view,'small','1.5 B461 · '+hedge.completedAt+' 확인 · 기관 매수 전망이나 CTA 신호에 추가하지 않습니다.');
+ }
+ const prior=priorValuation(Date.now());
+ if(prior){
+  const view=fold(box,'제안 v113 · 1.5 B509 나스닥100 선행 P/E 보도');
+  el(view,'p',prior.text);
+  el(view,'a',prior.source).href=prior.url;
+  el(view,'small',prior.review.completedAt+' 확인 · 기존 EPS 기사 재사용 · 일별 배수 입력 제외');
  }
  const sox=wtsEvidence(Date.now());
  if(sox){

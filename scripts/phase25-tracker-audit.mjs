@@ -1,3 +1,4 @@
+import {inputChanges} from '../src/phase25/issue-comparison.mjs';
 import {soxText} from '../src/phase25/sox-sensitivity.mjs';
 import {pairedStress,pairedText} from '../src/phase25/paired-stress.mjs';
 import {portfolioRowsFor} from '../src/market/load-published-portfolio-history.mjs';
@@ -77,7 +78,18 @@ export async function audit(dir,today=new Date()){
   const timing=original.estimates.length?releaseDelay(rows,items,original.coverage,original.estimates):null;
   const risk=issued?releaseRisk(coverage.events,rows.at(-1).date,rows.at(-1).close):null;
   const replays=symbol==='NDX'&&risk?['TQQQ','QLD'].map(t=>fundReplay(risk,coverage.events,portfolioRowsFor(portfolio,t),t)).filter(Boolean):[];
-  results[symbol]={soxStudy:coverage.soxStudy,paired:risk?pairedStress(indices,symbol,selected.cases,coverage):null,releaseRisk:risk,replays,caseReview:issued&&coverage.agreement?caseReview(selected.cases,coverage.weights):null,follow:followReview(coverage.events?.sessions),close:rows.at(-1).close,closeSource:"Yahoo Finance 보고",ndxPostReview:ndxStudy(symbol,rows,selected,today.toISOString()),timing,model:models[selected.model],adjustment:coverage.adjustment,sensitivity:coverage.sensitivity,cross:coverage.cross,events:coverage.events,asOf:rows.at(-1).date,observations:rows.length,matches,groups:coverage.groups,
+  // Same publication, not an issue history. Raw differences before rounding.
+  const contrasts=[];
+  const snapshot=f=>({inputSchema:1,date:rows.at(-1).date,inputs:f.coverage.used.map(s=>s.id),evidence:f.coverage.used,events:f.coverage.events});
+  for(const [a,b] of [[79,86],[86,90],[90,99]]){
+   const find=v=>forecasts.find(f=>currentVersions[f.model]===v&&f.estimates.length===10);
+   const x=find(a),y=find(b);
+   if(!x||!y)continue;
+   const changes=inputChanges(snapshot(x),snapshot(y));
+   if(!changes)continue;
+   contrasts.push({a,b,labels:changes.map(c=>c.label),deltas:y.estimates.map((v,i)=>v.close-x.estimates[i].close)});
+  }
+  results[symbol]={contrasts,soxStudy:coverage.soxStudy,paired:risk?pairedStress(indices,symbol,selected.cases,coverage):null,releaseRisk:risk,replays,caseReview:issued&&coverage.agreement?caseReview(selected.cases,coverage.weights):null,follow:followReview(coverage.events?.sessions),close:rows.at(-1).close,closeSource:"Yahoo Finance 보고",ndxPostReview:ndxStudy(symbol,rows,selected,today.toISOString()),timing,model:models[selected.model],adjustment:coverage.adjustment,sensitivity:coverage.sensitivity,cross:coverage.cross,events:coverage.events,asOf:rows.at(-1).date,observations:rows.length,matches,groups:coverage.groups,
    used:issued?coverage.used.length:0,excluded:issued?coverage.excluded.length:47,definitions,
    models:forecasts.map(f=>({name:models[f.model],estimated:true,hold:f.coverage?.hold,inputs:f.estimates.length?f.coverage?.used.map(r=>r.id):[],
     path:f.estimates.map(p=>+p.close.toFixed(2))}))};
@@ -97,6 +109,11 @@ export function summary({results}){
  }
  lines.push('','거래일 기준 모델 추정이며 실현 성과와 구분합니다.');
  for(const [symbol,r] of Object.entries(results)){
+  if(r.contrasts?.length){
+   lines.push('','## 제안 v116 · '+symbol+' 동일 게시본의 47개 지표 대조','',
+    'Yahoo Finance '+r.asOf+' 보고 종가 기준 · 뒤 모델에서 앞 모델을 뺀 추정 차이입니다. 실현 오차와 구분합니다.','');
+   for(const c of r.contrasts)lines.push('- v'+c.a+' → v'+c.b+' · 입력 표기 차이 '+(c.labels.join(', ')||'없음')+' · +1/5/10거래일 '+[0,4,9].map(i=>c.deltas[i].toFixed(4)).join(' / ')+' 포인트');
+  }
   if(r.soxStudy){
    const path=r.models.find(m=>m.name===r.model).path.map(close=>({close}));
    lines.push('','## 제안 v110 · '+symbol+' SOX 선행 배수 방향 가정','',...soxText(r.soxStudy,path).map(t=>'- '+t),'- '+r.soxStudy.evidence.url);
