@@ -99,6 +99,7 @@ function poolPanel(box,pool,used){
    el(view,'small',name+' · '+h[key].map(x=>key==='gap'?x.toFixed(4):fmt(x)).join(' / '));
  }
  macroPanel(view,pool.macro);
+ if(pool.credit)creditPanel(view,pool.credit);
  if(pool.contributions){
   const {entries,totals}=pool.contributions;
   const panel=fold(view,'제안 v176 · 47개 지표별 반영 내역');
@@ -229,6 +230,47 @@ function macroPanel(view,macro){
    const equal=fold(panel,'제안 v186 · 월별 비중 비교 · '+p.months+'개월');
    el(equal,'small','두 방향 일치 조건에서 주별 동일 비중 / 월별 동일 비중을 비교합니다. 월별로 먼저 평균을 내면 관측 주가 많은 달의 영향이 줄어듭니다.');
    compare(equal,[p.consensus,p.equalMonths]);
+  }
+ }
+}
+
+function creditPanel(view,c){
+ const names={tighter:'동반 축소',wider:'동반 확대',mixed:'반대 방향',flat:'한쪽 이상 보합'};
+ const panel=fold(view,'제안 v189 · CDX IG·HY 주간 비교 · '+c.n+'주');
+ el(panel,'a',c.source+' · '+c.first+' ~ '+c.last).href=c.url;
+ el(panel,'small','DTCC 공개 거래 집계 · IG 5년 스프레드 중앙값 보고 / HY 5년 등가 스프레드 환산 추정. 딜러 원호가 미확인. 수요일 간 변화로 주를 분류하며 공개 모델의 CDX 비중은 유지합니다.');
+ el(panel,'small','제외 · 공통 거래일 자료 미충족 '+c.exclusions.missing+'주 · 계약 만기 변경 '+c.exclusions.roll+'주 · 이력 단절 '+c.exclusions.break+'주');
+ el(panel,'p','현재 모형에 각 집단의 보관 방향을 적용한 평균 지수 추정 · +1 / +5 / +10거래일');
+ for(const g of c.groups){
+  el(panel,'p',names[g.key]+' · '+g.n+'주');
+  for(const [key,label] of [['ndx','나스닥100'],['spx','S&P 500']])
+   el(panel,'small',label+' · '+g.horizons.map(h=>fmt(h[key])).join(' / '));
+ }
+ if(c.oas){
+  const o=c.oas;
+  const detail=fold(panel,'제안 v191 · 하이일드 채권과 CDX 방향 대조 · '+o.n+'주');
+  el(detail,'a','ICE Data Indices / FRED · 미국 하이일드 OAS 보고').href='https://fred.stlouisfed.org/series/BAMLH0A0HYM2';
+  el(detail,'small','같은 기간의 OAS와 CDX IG·HY가 모두 축소되거나 모두 확대된 주에만 기존 OAS 방향을 반영합니다. 나머지는 상승·하락 양방향을 가정합니다. CDX는 추가 가중하지 않습니다.');
+  el(detail,'p','세 방향 일치 '+o.confirmed+'주 · OAS만 반대 '+o.opposed+'주 · 보합 또는 CDX 불일치 '+o.other+'주');
+  el(detail,'small','같은 표본의 평균 지수 추정 · 기존 / 세 방향 일치 조건');
+  for(const h of o.horizons){
+   el(detail,'p','+'+h.session+'거래일');
+   for(const [k,label] of [['ndx','나스닥100'],['spx','S&P 500']])
+    el(detail,'small',label+' · '+fmt(h.before[k])+' / '+fmt(h.after[k]));
+  }
+ }
+ if(!c.outcomes)return;
+ const actual=fold(panel,'제안 v190 · 이후 실제 지수 수익률 · '+c.outcomes.n+'주');
+ el(actual,'small','Yahoo Finance 종가 보고 · '+c.outcomes.asOf+' 기준. 이후 11거래일이 모두 있는 주만 사용합니다. 10거래일 구간은 서로 겹칠 수 있습니다. 당시 CDX 공표 시각은 미확인으로 예측 적중률을 뜻하지 않습니다.');
+ el(actual,'p','주 종료일 종가 기준 / 다음 거래일 종가 기준 · 평균 수익률과 상승 횟수');
+ const spaced=fold(actual,'제안 v194 · 수익률 구간 중복 제외 · '+c.outcomes.spaced.n+'주');
+ el(spaced,'small','가장 이른 비교일부터 11거래일 이상 간격을 둡니다. CDX 방향이나 수익률을 보기 전에 날짜를 고른 뒤 분류합니다. 표시는 주 종료일 기준 / 다음 거래일 기준입니다.');
+ for(const [parent,groups] of [[actual,c.outcomes.groups],[spaced,c.outcomes.spaced.groups]])for(const g of groups){
+  const section=fold(parent,names[g.key]+' · '+g.n+'주');
+  for(const h of g.horizons){
+   el(section,'p','+'+h.session+'거래일');
+   for(const [key,label] of [['ndx','나스닥100'],['spx','S&P 500']])
+    el(section,'small',label+' · '+h[key].map(v=>v.mean.toFixed(2)+'% ('+v.up+'/'+g.n+')').join(' / '));
   }
  }
 }

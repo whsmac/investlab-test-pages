@@ -55,10 +55,16 @@ export function creditReview(items,paths){
      !a.fields.every((v,i)=>Number.isFinite(v)&&v===b.fields[i])||
      paths.some(p=>p.date!==a.date||!p.ids.includes(id)))return [];
   const kind=id==='cdx_ig'?'보고':'추정';
+  // B248 and B258 display IG to tenths. A boundary tie is ambiguous.
+  let rounding=null;
   const matches=[a.previousDate,a.date].map((date,i)=>{
    const rows=item.rows.filter(r=>r.date===date&&r.sourceUrl===a.url);
    const r=rows[0];
    if(rows.length!==1||!Number.isFinite(r.value)||r.kind&&r.kind!==kind)return null;
+   if(!i&&id==='cdx_ig'&&date==='2026-12-24'&&a.fields[i]===56.1&&r.value!==a.fields[i]){
+    const distance=Math.abs(r.value-a.fields[i]);
+    if(Math.abs(distance-0.05)>1e-9)rounding=distance<0.05;
+   }
    return r.value===a.fields[i];
   });
   if(matches.every(m=>m===null))return [];
@@ -70,7 +76,7 @@ export function creditReview(items,paths){
    if(!delta.every(Number.isFinite))return [];
    effects.push({symbol:p.symbol,delta});
   }
-  return [{id,kind,url:a.url,previous:a.previousDate,date:a.date,matches,effects}];
+  return [{id,kind,url:a.url,previous:a.previousDate,date:a.date,matches,rounding,effects}];
  });
 }
 

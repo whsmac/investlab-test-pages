@@ -1,3 +1,4 @@
+import {creditWeeks,creditOutcomes} from './weekly-credit.mjs';
 import {creditReview} from './credit.mjs';
 import {moneyWindows} from './weekly-macro.mjs';
 import {intakeStatus,restoredIntake} from './intake-status.mjs';
@@ -133,8 +134,10 @@ export async function archiveAudit(client,current,market,showSources,ticket,offe
  const weeks=[];
  const weekly=weeklyContext(archive?.items,market?.indices,w=>weeks.push(w));
  let pool;
- const reports={...native.value?.reports,moneyWindows:heldReview.some(r=>r.id==="m2")?moneyWindows(archive?.items.get("m2")):[]};
+ const reports={...native.value?.reports,creditWeeks:creditWeeks(archive?.items,weeks),
+  moneyWindows:heldReview.some(r=>r.id==="m2")?moneyWindows(archive?.items.get("m2")):[]};
  const extensions=weeklyExtensions(weekly,paths,weeks,chunks,heldReview,reports,references,new Date(),v=>{pool=v;},native.value?.cta);
+ if(pool?.credit)pool.credit.outcomes=creditOutcomes(reports.creditWeeks,market?.indices);
  const intake=coverage.length===2&&coverage[0].date===coverage[1].date?
   restoredIntake(intakeStatus(coverage[0].date),archive?.items,rows):null;
  return {credit:creditReview(archive?.items,paths),intake,counts,groups,comparison,coverage,references,risk,session,heldReview,

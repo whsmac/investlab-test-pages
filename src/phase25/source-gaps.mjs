@@ -66,3 +66,10 @@ export function ndxConstituents(now=Date.now()){
   url:'https://www.crossd.io/earnings/nasdaq100/',
   text:'종목별 EPS·선행 P/E·목표가 보고입니다. 12월 16일 가격과 12월 29일 갱신 실패 표시는 지수의 2027년 순이익률 전망 기준일로 쓰지 않습니다. 해당 전망의 공표일·관측일 미확인.'};
 }
+
+// 1.5 B637. The quote screen's timestamp is not a trade or a publication.
+export function hbmStackReference(now){
+ if(!(+now>=Date.parse('2026-12-29T23:16:44.018Z')))return null;
+ return {source:'MemoryIndex · HBM3E 36GB 12-Hi',url:'https://memoryindex.io/hbm3e-price',
+  text:'2026-12-29 00:00 UTC 화면 표시 · 스택당 2,102달러 추정 · 기반 보도 2026-09-01. 실제 계약일과 계약단가 미확인. 혼합 평균판매가격 전망 및 실계약 가격에서 제외합니다.'};
+}

@@ -19,3 +19,15 @@ test('credit comparison protects owner amounts and requires a unique same-source
  assert.equal(settlementReference(new Date('2026-12-29T23:10:05Z')),null);
  assert.match(settlementReference(new Date('2026-12-29T23:10:06Z')).hy,/미확정/);
 });
+
+test('IG rounding check never resolves a conflict or reports a tie as confirmed',()=>{
+ const id='cdx_ig',url='https://irates.today/credit.html',date='2026-12-28',previousDate='2026-12-24';
+ const paths=['NDX','SPX'].map(symbol=>({symbol,date,ids:[id],path:Array(10).fill(100),
+  credit:[{id,date,previousDate,url,fields:[56.1,56.1]}],sensitivity:[{key:id,ids:[id],closes:Array(10).fill(100)}]}));
+ for(const [value,expected] of [[56.11,true],[56.15,null],[56.21,false]]){
+  const items=new Map([[id,{private:true,unit:'bp',rows:[{date:previousDate,sourceUrl:url,value}]}]]);
+  const [r]=creditReview(items,paths);
+  assert.equal(r.rounding,expected);
+  assert.deepEqual(r.matches,[false,null]);
+ }
+});

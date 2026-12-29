@@ -9,7 +9,7 @@ import hedge from '../src/phase25/reviewed-hedge.mjs';
 import {hedgeFundEvidence} from '../src/market/phase15-hedge-fund-public-reference.mjs';
 // Offline handoff proposal. Only public source definitions, never receipts,
 // account availability, credentials, local paths or private observations.
-import {disposition,sourceGap,hbmDisclosure,ndxReportScope,ndxExclusion,ndxConstituents} from '../src/phase25/source-gaps.mjs';
+import {disposition,sourceGap,hbmDisclosure,hbmStackReference,ndxReportScope,ndxExclusion,ndxConstituents} from '../src/phase25/source-gaps.mjs';
 import {trackerDefinitions} from '../src/phase25/tracker-model.mjs';
 
 export function museReview({results,date},now){
@@ -113,6 +113,10 @@ export function museReview({results,date},now){
  if(creditWeek)rows.push('','## 1.5 B603 · CDX 주간 보고','',
   '['+creditWeek.source+']('+creditWeek.url+') · '+creditWeek.text,
   '누적 공개 참고 103건 · 출처 작업 89개 · 동일 정의 미확인 14개 및 별도 공급사 재고 대기.');
+ const stack=hbmStackReference(now);
+ if(stack)rows.push("","## 1.5 B637~638 · HBM 규격별 추정","",
+  "["+stack.source+"]("+stack.url+") · "+stack.text,
+  "공개 참고 112건 · 출처 작업 95개. 상세판 구입으로 실계약 원장을 확보할 수 있는지도 미확인입니다.");
  const disclosure=hbmDisclosure(now);
  if(disclosure)rows.push('','## 1.5 B608 · HBM 고객 계약 조건 비공개','',
   ...disclosure.map(r=>'- [SK하이닉스 실적 통화 전사]('+r.url+') · '+r.date+' 보고 · '+r.text),
