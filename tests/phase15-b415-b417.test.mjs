@@ -1,0 +1,21 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {prepareMuseReferenceNotes} from '../scripts/prepare-phase15-muse-reference-notes.mjs';
+import {mergePublicResearchHistory} from '../src/market/phase15-public-research-history.mjs';
+import {preparePublicSourceQueue} from '../src/market/phase15-public-source-queue.mjs';
+import {preparePublicReferenceComparison} from '../scripts/prepare-phase15-public-reference-comparison.mjs';
+const doc=n=>JSON.parse(readFileSync(new URL('../docs/'+n,import.meta.url)));
+test('B224 handoff retains distinct scope and source metadata without a new observation or external check',()=>{
+ const old=doc('phase15-b404-public-research-history-20261230.json'),notes=doc('phase15-b417-muse-reference-notes-20261230.json'),h=doc('phase15-b417-public-research-history-20261230.json');
+ const r=prepareMuseReferenceNotes({completedAt:h.knownAt,publicHistory:old});
+ assert.deepEqual(r.notes,notes);assert.equal(r.duplicateReferences,1);
+ assert.equal(notes.items.length,13);assert.ok(notes.items.every(n=>n.origin==='archive-review'));
+ assert.ok(notes.items.filter(n=>n.id==='nasdaq100_growth_margin').every(n=>n.asOf===null&&n.reason==='wrong-metric'));
+ assert.equal(notes.items.find(n=>n.sourceUrl.includes('fool.com')).asOf,'2026-12-03');
+ assert.deepEqual(mergePublicResearchHistory([old,notes],{knownAt:h.knownAt}),h);
+ assert.equal(h.uniqueReferences,67);assert.equal(h.days[0].publicReferences,3);
+ assert.equal(prepareMuseReferenceNotes({completedAt:h.knownAt,publicHistory:h}).notes.items.length,0);
+ assert.deepEqual(preparePublicSourceQueue({knownAt:h.knownAt,publicHistory:h}),doc('phase15-b417-public-source-queue-20261230.json'));
+ assert.deepEqual(preparePublicReferenceComparison(h,{now:Date.parse(h.knownAt)}),doc('phase15-b417-public-reference-comparison-20261230.json'));
+});

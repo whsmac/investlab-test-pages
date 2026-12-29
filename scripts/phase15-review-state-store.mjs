@@ -1,3 +1,4 @@
+import {parseIntakeRunHistory,appendIntakeRunHistory,compareIntakeRunHistory} from './phase15-intake-run-history.mjs';
 import {readCollectorJson} from './phase15-local-input.mjs';
 import {parsePublicResearchHistory,mergePublicResearchHistory} from '../src/market/phase15-public-research-history.mjs';
 import {parseReviewPreview} from '../src/market/phase15-review-preview.mjs';
@@ -7,6 +8,7 @@ import {lstat,realpath,open,mkdtemp,writeFile,rename,rm} from 'node:fs/promises'
 import {isAbsolute,relative,join,sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {REVIEW_STATE_FILE,reviewReplayState,priorReviewFile} from './phase15-review-replay.mjs';
+const INTAKE_HISTORY_FILE='tracker-intake-run-history.json';
 const PUBLIC_HISTORY_FILE='tracker-public-research-history.json';
 const PUBLIC_LIMIT=2*1024*1024;
 const lockName='.phase15-review.lock';
@@ -39,6 +41,40 @@ async function readPublicCheckpoint(dir,now){
   return {status:'checkpoint-loaded',history};
  }catch(e){return {status:e.code==='ENOENT'?'checkpoint-empty':'checkpoint-invalid',history:null};}
 }
+async function readIntakeCheckpoint(dir,now){
+ try{
+  const history=parseIntakeRunHistory(await readCollectorJson(join(dir,INTAKE_HISTORY_FILE),PUBLIC_LIMIT,{privateFile:true}),+now);
+  return {status:'checkpoint-loaded',history};
+ }catch(e){return {status:e.code==='ENOENT'?'checkpoint-empty':'checkpoint-invalid',history:null};}
+}
+async function readIntakeFallback(dir,now){
+ if(!dir)return {status:'not-configured',history:null};
+ try{
+  const d=await lstat(dir);
+  check(d.isDirectory()&&!d.isSymbolicLink()&&(d.mode&0o077)===0&&(typeof process.getuid!=='function'||d.uid===process.getuid()));
+  const x=await readIntakeCheckpoint(dir,now);
+  return {...x,status:x.status==='checkpoint-loaded'?'previous-run-loaded':x.status};
+ }catch{return {status:'checkpoint-invalid',history:null};}
+}
+async function selectIntakeHistory(dir,fallbackDir,now){
+ if(!dir)return readIntakeFallback(fallbackDir,now);
+ const p=await readIntakeCheckpoint(dir,now);
+ return p.status==='checkpoint-empty'&&fallbackDir?readIntakeFallback(fallbackDir,now):p;
+}
+export async function inspectIntakeHistoryCheckpoint(requested,{fallbackDir,now=new Date(),checkout=fileURLToPath(new URL('../',import.meta.url))}={}){
+ try{
+  const d=requested?await privateDirectory(requested,checkout):null;
+  const x=await selectIntakeHistory(d,fallbackDir,now);
+  return {status:x.status,runs:x.history?.runs.length??0,latestCompletedAt:x.history?.runs.at(-1)?.completedAt??null,stored:false};
+ }catch{return {status:'checkpoint-invalid',runs:0,latestCompletedAt:null,stored:false};}
+}
+function currentIntakeRecord(audit,prior,knownAt){
+ try{
+  const current=appendIntakeRunHistory(prior,audit,{knownAt});
+  check(Buffer.byteLength(JSON.stringify(current)+'\n')<=PUBLIC_LIMIT);
+  return {history:current,comparison:compareIntakeRunHistory(current,audit.completedAt)};
+ }catch{return {history:null,comparison:null};}
+}
 // Read-only preflight; never acquire a lock or disclose the path or contents.
 export async function inspectPublicHistoryCheckpoint(requested,{now=new Date(),checkout=fileURLToPath(new URL('../',import.meta.url))}={}){
  if(requested===undefined||requested==='')return {status:'not-configured',history:null};
@@ -62,7 +98,15 @@ export async function inspectReviewStateStore(requested,{now=new Date(),checkout
 export async function beginReviewStateStore(requested,{fallbackDir,now=new Date(),checkout=fileURLToPath(new URL('../',import.meta.url))}={}){
  const knownAt=Number.isFinite(+now)?now.toISOString():null;
  const fallback=feed=>knownAt===null?Promise.resolve(null):priorReviewFile(fallbackDir,feed,{knownAt});
- if(requested===undefined||requested==='')return {previousDir:fallbackDir,prior:fallback,status:'run-directory-only',save:async()=>({status:'run-directory-only'}),publicHistory:{status:'not-configured',history:null},savePublicHistory:async()=>({status:'run-directory-only',stored:false}),release:async()=>{}};
+ if(requested===undefined||requested===''){
+  const initial=await selectIntakeHistory(null,fallbackDir,now);
+  const recordIntakeAudit=async(audit,{knownAt=audit?.completedAt}={})=>{
+   if(initial.status==='checkpoint-invalid')return {status:'prior-invalid-retained',history:null,comparison:null,stored:false};
+   const x=currentIntakeRecord(audit,initial.history,knownAt);
+   return {...x,status:x.history?'run-directory-only':'history-append-failed',stored:false};
+  };
+  return {previousDir:fallbackDir,prior:fallback,status:'run-directory-only',save:async()=>({status:'run-directory-only'}),publicHistory:{status:'not-configured',history:null},savePublicHistory:async()=>({status:'run-directory-only',stored:false}),recordIntakeAudit,release:async()=>{}};
+ }
  const dir=await privateDirectory(requested,checkout);
  const lock=join(dir,lockName);let handle;
  try{handle=await open(lock,'wx',0o600);}catch{throw Error('private-review-checkpoint-locked-or-unavailable');}
@@ -73,6 +117,25 @@ export async function beginReviewStateStore(requested,{fallbackDir,now=new Date(
   let last=previous;
   const publicHistory=await readPublicCheckpoint(dir,now);
   let publicLast=publicHistory.history;
+  const intakeInitial=await selectIntakeHistory(dir,fallbackDir,now);
+  let intakeLast=intakeInitial.history,intakePersisted=intakeInitial.status==='checkpoint-loaded';
+  async function recordIntakeAudit(audit,{knownAt=audit?.completedAt,persist=true}={}){
+   if(!held)return {status:'checkpoint-not-held',history:null,comparison:null,stored:false};
+   if(intakeInitial.status==='checkpoint-invalid')return {status:'prior-invalid-retained',history:null,comparison:null,stored:false};
+   const x=currentIntakeRecord(audit,intakeLast,knownAt);
+   if(!x.history)return {...x,status:'history-append-failed',stored:false};
+   if(!persist)return {...x,status:'checkpoint-history-prepared',stored:false};
+   try{
+    if(intakeLast&&JSON.stringify(intakeLast)===JSON.stringify(x.history)&&intakePersisted)return {...x,status:'checkpoint-history-unchanged',stored:false};
+    const temp=await mkdtemp(join(dir,'.phase15-intake-stage-'));
+    try{
+     const path=join(temp,INTAKE_HISTORY_FILE);
+     await writeFile(path,JSON.stringify(x.history)+'\n',{mode:0o600,flag:'wx'});
+     await rename(path,join(dir,INTAKE_HISTORY_FILE));intakeLast=x.history;intakePersisted=true;
+    }finally{await rm(temp,{recursive:true,force:true});}
+    return {...x,status:'checkpoint-history-retained',stored:false};
+   }catch{return {...x,status:'checkpoint-history-save-failed',stored:false};}
+  }
   async function savePublicHistory(raw,{knownAt}={}){
    if(!held)return {status:'checkpoint-not-held',stored:false};
    if(publicHistory.status==='checkpoint-invalid')return {status:'checkpoint-invalid-retained',stored:false};
@@ -103,6 +166,6 @@ export async function beginReviewStateStore(requested,{fallbackDir,now=new Date(
    finally{await rm(tmp,{recursive:true,force:true});}
    return {status:'checkpoint-retained',feeds:Object.keys(next.items).length,stored:false};
   }
-  return {previousDir:previous?dir:fallbackDir,prior:feed=>previous&&Object.hasOwn(previous.items,feed)?Promise.resolve(previous.items[feed]):fallback(feed),status:previous?'checkpoint-reused':'checkpoint-initial',save,publicHistory,savePublicHistory,release};
+  return {previousDir:previous?dir:fallbackDir,prior:feed=>previous&&Object.hasOwn(previous.items,feed)?Promise.resolve(previous.items[feed]):fallback(feed),status:previous?'checkpoint-reused':'checkpoint-initial',save,publicHistory,savePublicHistory,recordIntakeAudit,release};
  }catch(e){await release();throw e;}
 }

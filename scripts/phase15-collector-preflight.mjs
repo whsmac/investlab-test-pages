@@ -6,7 +6,7 @@ import {inspectReviewFallback} from './phase15-review-replay.mjs';
 import {scheduledSourceGate,scheduledIntakeMode} from './phase15-source-gate.mjs';
 import {sharedResponseLoader} from './phase15-shared-response.mjs';
 import {readRunPublicReviewInputs} from './phase15-run-review-artifacts.mjs';
-import {inspectReviewStateStore,inspectPublicHistoryCheckpoint} from './phase15-review-state-store.mjs';
+import {inspectReviewStateStore,inspectPublicHistoryCheckpoint,inspectIntakeHistoryCheckpoint} from './phase15-review-state-store.mjs';
 export async function inspectCollectorInputs(env,{now=new Date(),checkSeen,checkReuse,benchmarkDefault=new URL('../data/market-index-benchmarks.json',import.meta.url)}={}){
  const inputs={};
  const check=async(name,fn)=>{
@@ -30,6 +30,7 @@ export async function inspectCollectorInputs(env,{now=new Date(),checkSeen,check
    ignored:report.ignored,conflictingOrInvalid:report.conflictingOrInvalid};
  });
  await check('publicHistory',async()=>{const checkpoint=await inspectPublicHistoryCheckpoint(env.PHASE15_REVIEW_STATE_DIR,{now});const r=await readRunPublicReviewInputs(env.PHASE15_PUBLIC_RESEARCH_HISTORY,env.PHASE15_PUBLIC_RESEARCH_NOTES,{knownAt:now.toISOString(),previousRunDir:env.PHASE15_REVIEW_PENDING_DIR,checkpoint});return {status:r.historyStatus,notesStatus:r.notesStatus,mergeStatus:r.mergeStatus,...(checkpoint.status!=='not-configured'?{checkpointStatus:checkpoint.status}:{})};});
+ await check('intakeHistory',async()=>inspectIntakeHistoryCheckpoint(env.PHASE15_REVIEW_STATE_DIR,{fallbackDir:env.PHASE15_REVIEW_PENDING_DIR,now}));
  await check('reviewStore',async()=>await inspectReviewStateStore(env.PHASE15_REVIEW_STATE_DIR,{now}));
  await check('pendingFallback',async()=>inspectReviewFallback(env.PHASE15_REVIEW_PENDING_DIR,{knownAt:now.toISOString()}));
  await check('benchmarks',async()=>{

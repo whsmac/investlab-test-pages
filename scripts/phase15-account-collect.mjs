@@ -843,9 +843,13 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const completedAt=new Date().toISOString();
  const trackerAudit=projectIntakeAudit(audit,{completedAt});
  const publicHistory=await readRunPublicReviewInputs(process.env.PHASE15_PUBLIC_RESEARCH_HISTORY,process.env.PHASE15_PUBLIC_RESEARCH_NOTES,{knownAt:completedAt,previousRunDir:process.env.PHASE15_REVIEW_PENDING_DIR,checkpoint:reviewStore.publicHistory});
- const reviewArtifacts=await writeRunReviewArtifacts(dir,{audit,completedAt,publicHistory:publicHistory.history});
+ const intakeHistory=await reviewStore.recordIntakeAudit(trackerAudit,{knownAt:completedAt,persist:false});
+ const reviewArtifacts=await writeRunReviewArtifacts(dir,{audit,completedAt,publicHistory:publicHistory.history,intakeRunHistory:intakeHistory.history});
+ // A persistent diagnostic index must not point to a missing detailed audit.
+ const intakeCheckpoint=reviewArtifacts.files.some(f=>f.name==='tracker-intake-audit.json')?
+  await reviewStore.recordIntakeAudit(trackerAudit,{knownAt:completedAt}):{status:'audit-artifact-not-retained'};
  const publicCheckpoint=await reviewStore.savePublicHistory(publicHistory.history,{knownAt:completedAt});
- console.log(JSON.stringify({end,completedAt,audit,trackerAudit,reviewArtifacts,publicCheckpoint,publicHistory:{status:publicHistory.historyStatus,notesStatus:publicHistory.notesStatus,mergeStatus:publicHistory.mergeStatus},reviewCheckpoint:{initial:reviewStore.status,...reviewCheckpoint},shared:shared.report(),sourceGate:{runDay:sourceGate.runDay,requests:sourceGate.report(),httpIssues:loadGuarded.issues()},checkpoint:{ownerCount:1,keyCount:seen.length},candidates:documents.length,creditPending:handoff.plans.length,dailyBatches:plan.batches.map(b=>b.index),dir,stored:false}));
+ console.log(JSON.stringify({end,completedAt,audit,trackerAudit,reviewArtifacts,intakeHistory:{status:intakeCheckpoint.status,preparation:intakeHistory.status,runs:intakeHistory.history?.runs.length??0},publicCheckpoint,publicHistory:{status:publicHistory.historyStatus,notesStatus:publicHistory.notesStatus,mergeStatus:publicHistory.mergeStatus},reviewCheckpoint:{initial:reviewStore.status,...reviewCheckpoint},shared:shared.report(),sourceGate:{runDay:sourceGate.runDay,requests:sourceGate.report(),httpIssues:loadGuarded.issues()},checkpoint:{ownerCount:1,keyCount:seen.length},candidates:documents.length,creditPending:handoff.plans.length,dailyBatches:plan.batches.map(b=>b.index),dir,stored:false}));
  }finally{await reviewStore.release();}
 }
 

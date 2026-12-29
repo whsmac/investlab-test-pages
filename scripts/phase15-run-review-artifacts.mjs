@@ -9,6 +9,7 @@ import {createHash} from 'node:crypto';
 import {prepareRunSourceQueue} from './phase15-run-source-queue.mjs';
 import {prepareDailyPrecheck} from '../src/market/phase15-daily-precheck.mjs';
 import {preparePublicReferenceComparison} from './prepare-phase15-public-reference-comparison.mjs';
+import {appendIntakeRunHistory,compareIntakeRunHistory} from './phase15-intake-run-history.mjs';
 import {prepareDailyReviewDraft} from './phase15-daily-review-draft.mjs';
 // Optional *local* previous review file. Failure never prevents the normal
 // collector or its unlinked audit handoff; no path or raw payload in stdout.
@@ -67,7 +68,7 @@ export async function readRunPublicReviewInputs(historyPath,notesPath,{knownAt,p
   return {...result,history,mergeStatus:prior.history?'merged':'notes-only'};
  }catch{return {...result,mergeStatus:'merge-failed-prior-retained'};}
 }
-export async function writeRunReviewArtifacts(dir,{audit,completedAt,publicHistory=null}={}){
+export async function writeRunReviewArtifacts(dir,{audit,completedAt,publicHistory=null,intakeRunHistory=null}={}){
  const files=[],failures=[];
  let draft;
  try{draft=prepareDailyReviewDraft({audit,completedAt,publicHistory});}
@@ -83,6 +84,13 @@ export async function writeRunReviewArtifacts(dir,{audit,completedAt,publicHisto
  }
  await emit('tracker-intake-audit.json',draft.trackerAudit);
  await emit('tracker-daily-review-draft.json',draft);
+ // Persist only if the validated carry includes this exact audit. A damaged
+ // previous index is never replaced by a single-run file.
+ if(intakeRunHistory&&files.some(f=>f.name==='tracker-intake-audit.json'))try{
+  const history=appendIntakeRunHistory(intakeRunHistory,draft.trackerAudit,{knownAt:completedAt});
+  await emit('tracker-intake-run-history.json',history,{compact:true});
+  await emit('tracker-intake-run-comparison.json',compareIntakeRunHistory(history,completedAt));
+ }catch{failures.push({name:'tracker-intake-run-history.json',reason:'prepare-failed'});}
  if(draft.publicHistory)await emit('tracker-public-research-history.json',draft.publicHistory,{compact:true});
  // Preserve the date-specific 47-row comparison with the previous recorded
  // daily ledger, alongside the run audit. Never convert it into a new ledger row.
