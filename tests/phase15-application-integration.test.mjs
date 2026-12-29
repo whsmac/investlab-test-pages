@@ -70,6 +70,10 @@ test('whole 1.5 module initial/refresh/period interactions, exact read-only fixt
   assert.equal(PENDING_OFFICIAL_IDS.filter(id=>card(id).textContent.includes('추가 수집 보류')).length,16);
   const holdDetails=id=>by(card(id),n=>n.dataset.detailKey==='hold-source');
   assert.equal(PENDING_OFFICIAL_IDS.filter(id=>holdDetails(id)).length,17);
+  for(const id of PENDING_OFFICIAL_IDS.filter(id=>id!=='vix')){
+   assert.match(holdDetails(id).textContent,/과거 공식 원천 검토.*당시 추가 수집 보류/);
+   assert.match(card(id).textContent,/일일 출처 점검 대상/);
+  }
   assert.match(holdDetails('hy_spread').textContent,/InvestLab 미수집/);
   assert.match(holdDetails('hy_spread').textContent,/트래커 값\/기준일 미대조/);
   assert.equal(by(holdDetails('hy_spread'),n=>n.tag==='a'&&n.href.includes('fred.stlouisfed.org')).rel,'noopener noreferrer');

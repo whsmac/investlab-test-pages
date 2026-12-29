@@ -1,3 +1,4 @@
+import {readPage} from './phase15-account-read.mjs';
 import {readAccountHistory,readReleases,HistoryTransportError} from './phase15-account-history.mjs';
 
 // Coalesce pageshow and visibilitychange. Hiding the tab invalidates all pending results.
@@ -15,7 +16,10 @@ export function createRestoreTask(worker,{set=setTimeout,unset=clearTimeout,dela
   let retry;
   const defer=bundle=>{
    if(!current()||attempt>=delays.length||!retryInfo.has(bundle))return false;
-   retry={resume:bundle,attempt:attempt+1};return true;
+   // Never retain an opened File array just to retry a different route.
+   const ticket={};
+   retryInfo.set(ticket,retryInfo.get(bundle));
+   retry={resume:ticket,attempt:attempt+1};return true;
   };
   running=Promise.resolve().then(()=>current()?worker(current,resume,defer):undefined).then(result=>{
    if(current()&&retry){
@@ -42,18 +46,19 @@ const retryInfo=new WeakMap();
 export async function readAccountBundle(client,current,{history=readAccountHistory,extra=readReleases,resume}={}){
  async function user(){
   if(!current())throw Error('cancelled');
-  const r=await client.auth.getUser();
+  const r=await readPage(()=>client.auth.getUser(),current);
   if(!current()||r.error||!r.data?.user?.id||r.data.user.is_anonymous)throw Error('account');
   return r.data.user.id;
  }
  const owner=await user();
  const previous=resume&&retryInfo.get(resume);
  if(resume&&previous?.owner!==owner)throw Error('changed-account');
+ const token=previous?.token||{};
  const only=previous?.missing.filter(k=>k!=='history');
  let rejected=previous?.rejected||0;
  const unavailable=[];
  const [files,updates]=await Promise.all([
-  previous&&!previous.missing.includes('history')?undefined:history(client,current,owner).catch(error=>{
+  previous&&!previous.missing.includes('history')?undefined:history(client,current,owner,token).catch(error=>{
    if(!current()||!(error instanceof HistoryTransportError))throw error;
    return null;
   }),
@@ -68,6 +73,6 @@ export async function readAccountBundle(client,current,{history=readAccountHisto
  const rows=previous?[...previous.rows,...updates.rows].sort((a,b)=>(b.published||b.asOf||'').localeCompare(a.published||a.asOf||'')):updates.rows;
  // undefined means the file reader already succeeded. Do not reopen all 41 files.
  const result={files:files===null?[]:files,ok:updates.ok,rows,rejected,...(unavailable.length?{unavailable}:{})};
- if(updates.ok&&unavailable.length)retryInfo.set(result,{owner,missing:[...unavailable],rows:rows.slice(),rejected});
+ if(updates.ok&&unavailable.length)retryInfo.set(result,{owner,token,missing:[...unavailable],rows:rows.slice(),rejected});
  return result;
 }

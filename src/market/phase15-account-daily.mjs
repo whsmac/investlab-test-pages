@@ -28,6 +28,12 @@ export const boundaryReceipts=Object.freeze({
  "trader": "d99bd1c50ce82351f61c4299f91e367690d56120e7c70fd5965d6c15ec5738a5"
 });
 export const isoDay=d=>typeof d==='string'&&/^\d{4}-\d\d-\d\d$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().slice(0,10)===d;
+// A common equity session is a reason to check Yahoo, never a volatility quote.
+export function commonSessions(spx,ndx,end){
+ const dates=new Set(ndx.map(r=>r.date));
+ return new Set(spx.map(r=>r.date).filter(d=>dates.has(d)&&isoDay(d)&&d>DAILY.yvix.through&&d<=end&&
+  ![0,6].includes(new Date(d).getUTCDay())));
+}
 const endpoint=Object.freeze({
  vix:'https://cdn-api.cboe.com/api/global/us_indices/daily_prices/VIX_History.csv',
  vixfred:'https://fred.stlouisfed.org/graph/fredgraph.csv?id=VIXCLS',

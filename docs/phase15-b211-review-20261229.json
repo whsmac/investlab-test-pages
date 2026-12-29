@@ -1,0 +1,1299 @@
+{
+  "batch": "B211",
+  "asOf": "2026-12-29",
+  "offline": true,
+  "trackerCompared": false,
+  "writes": 0,
+  "formalResult": null,
+  "indicators": 47,
+  "slots": 354,
+  "accepted": 0,
+  "remaining": {
+    "allBlocked": {
+      "presence": 2,
+      "value_source": 35,
+      "history_reference": 57,
+      "interpretation": 51,
+      "update": 49,
+      "storage": 59
+    },
+    "blockedOnAffectedItems": {
+      "presence": 0,
+      "value_source": 1,
+      "history_reference": 19,
+      "interpretation": 17,
+      "update": 19,
+      "storage": 21
+    },
+    "affectedItems": 21,
+    "affectedWithOtherChecks": 21,
+    "linkedCount": 77,
+    "independentEvenIfAbsent": {
+      "presence": 2,
+      "value_source": 2,
+      "history_reference": 2,
+      "interpretation": 2,
+      "update": 49,
+      "storage": 0
+    },
+    "rows": [
+      {
+        "item": "sp500",
+        "mismatches": [
+          "value_source"
+        ],
+        "additionalChecks": [
+          "history_reference",
+          "interpretation",
+          "update",
+          "storage"
+        ],
+        "independentEvenIfAbsent": [
+          "update"
+        ]
+      },
+      {
+        "item": "nasdaq100",
+        "mismatches": [
+          "value_source"
+        ],
+        "additionalChecks": [
+          "history_reference",
+          "interpretation",
+          "update",
+          "storage"
+        ],
+        "independentEvenIfAbsent": [
+          "update"
+        ]
+      },
+      {
+        "item": "market_summary",
+        "mismatches": [
+          "value_source",
+          "interpretation"
+        ],
+        "additionalChecks": [
+          "history_reference",
+          "update",
+          "storage"
+        ],
+        "independentEvenIfAbsent": [
+          "update"
+        ]
+      },
+      {
+        "item": "dow",
+        "mismatches": [
+          "value_source"
+        ],
+        "additionalChecks": [
+          "history_reference",
+          "interpretation",
+          "update",
+          "storage"
+        ],
+        "independentEvenIfAbsent": [
+          "update"
+        ]
+      },
+      {
+        "item": "nasdaq",
+        "mismatches": [
+          "value_source"
+        ],
+        "additionalChecks": [
+          "history_reference",
+          "interpretation",
+          "update",
+          "storage"
+        ],
+        "independentEvenIfAbsent": [
+          "update"
+        ]
+      },
+      {
+        "item": "sox",
+        "mismatches": [
+          "value_source"
+        ],
+        "additionalChecks": [
+          "history_reference",
+          "interpretation",
+          "update",
+          "storage"
+        ],
+        "independentEvenIfAbsent": [
+          "update"
+        ]
+      },
+      {
+        "item": "glossary",
+        "mismatches": [
+          "value_source",
+          "interpretation"
+        ],
+        "additionalChecks": [
+          "history_reference",
+          "update",
+          "storage"
+        ],
+        "independentEvenIfAbsent": [
+          "update"
+        ]
+      },
+      {
+        "item": "cdx_hy",
+        "mismatches": [
+          "value_source"
+        ],
+        "additionalChecks": [
+          "history_reference",
+          "interpretation",
+          "update",
+          "storage"
+        ],
+        "independentEvenIfAbsent": [
+          "update"
+        ]
+      },
+      {
+        "item": "sp500_growth_margin",
+        "mismatches": [
+          "value_source"
+        ],
+        "additionalChecks": [
+          "history_reference",
+          "interpretation",
+          "update",
+          "storage"
+        ],
+        "independentEvenIfAbsent": [
+          "update"
+        ]
+      },
+      {
+        "item": "nasdaq100_growth_margin",
+        "mismatches": [
+          "value_source"
+        ],
+        "additionalChecks": [
+          "history_reference",
+          "interpretation",
+          "update",
+          "storage"
+        ],
+        "independentEvenIfAbsent": [
+          "update"
+        ]
+      },
+      {
+        "item": "inventory",
+        "mismatches": [
+          "value_source",
+          "interpretation"
+        ],
+        "additionalChecks": [
+          "history_reference",
+          "update",
+          "storage"
+        ],
+        "independentEvenIfAbsent": [
+          "update"
+        ]
+      },
+      {
+        "item": "us10y",
+        "mismatches": [
+          "value_source",
+          "history_reference"
+        ],
+        "additionalChecks": [
+          "interpretation",
+          "update",
+          "storage"
+        ],
+        "independentEvenIfAbsent": [
+          "update"
+        ]
+      },
+      {
+        "item": "wti",
+        "mismatches": [
+          "value_source",
+          "history_reference"
+        ],
+        "additionalChecks": [
+          "interpretation",
+          "update",
+          "storage"
+        ],
+        "independentEvenIfAbsent": [
+          "update"
+        ]
+      },
+      {
+        "item": "nasdaq100_futures",
+        "mismatches": [
+          "value_source"
+        ],
+        "additionalChecks": [
+          "history_reference",
+          "interpretation",
+          "update",
+          "storage"
+        ],
+        "independentEvenIfAbsent": [
+          "update"
+        ]
+      },
+      {
+        "item": "usdkrw",
+        "mismatches": [
+          "value_source"
+        ],
+        "additionalChecks": [
+          "history_reference",
+          "interpretation",
+          "update",
+          "storage"
+        ],
+        "independentEvenIfAbsent": [
+          "update"
+        ]
+      },
+      {
+        "item": "vix",
+        "mismatches": [
+          "value_source"
+        ],
+        "additionalChecks": [
+          "history_reference",
+          "interpretation",
+          "update",
+          "storage"
+        ],
+        "independentEvenIfAbsent": [
+          "update"
+        ]
+      },
+      {
+        "item": "hy_spread",
+        "mismatches": [
+          "value_source"
+        ],
+        "additionalChecks": [
+          "history_reference",
+          "interpretation",
+          "update",
+          "storage"
+        ],
+        "independentEvenIfAbsent": [
+          "update"
+        ]
+      },
+      {
+        "item": "cnn_fear_greed",
+        "mismatches": [
+          "value_source"
+        ],
+        "additionalChecks": [
+          "history_reference",
+          "interpretation",
+          "update",
+          "storage"
+        ],
+        "independentEvenIfAbsent": [
+          "update"
+        ]
+      },
+      {
+        "item": "bank_reserves",
+        "mismatches": [
+          "value_source"
+        ],
+        "additionalChecks": [
+          "history_reference",
+          "interpretation",
+          "storage"
+        ],
+        "independentEvenIfAbsent": []
+      },
+      {
+        "item": "tga",
+        "mismatches": [
+          "value_source"
+        ],
+        "additionalChecks": [
+          "history_reference",
+          "interpretation",
+          "storage"
+        ],
+        "independentEvenIfAbsent": []
+      },
+      {
+        "item": "fed_briefing",
+        "mismatches": [
+          "interpretation"
+        ],
+        "additionalChecks": [
+          "value_source",
+          "history_reference",
+          "update",
+          "storage"
+        ],
+        "independentEvenIfAbsent": [
+          "update"
+        ]
+      }
+    ]
+  },
+  "snapshotSensitivity": {
+    "tested": 30,
+    "comparable": 26,
+    "flips": 2,
+    "series": [
+      {
+        "id": "sp500",
+        "result": [
+          {
+            "period": "1d",
+            "earlier": {
+              "baseline": "2026-12-23",
+              "last": "2026-12-24",
+              "change": 0.7114,
+              "unit": "%",
+              "status": "조회 가능"
+            },
+            "later": {
+              "baseline": "2026-12-24",
+              "last": "2026-12-28",
+              "change": -0.160948,
+              "unit": "%",
+              "status": "조회 가능"
+            },
+            "directionFlip": true
+          },
+          {
+            "period": "1w",
+            "earlier": {
+              "baseline": "2026-12-17",
+              "last": "2026-12-24",
+              "change": 3.256122,
+              "unit": "%",
+              "status": "조회 가능"
+            },
+            "later": {
+              "baseline": "2026-12-21",
+              "last": "2026-12-28",
+              "change": 0.949905,
+              "unit": "%",
+              "status": "조회 가능"
+            },
+            "directionFlip": false
+          },
+          {
+            "period": "1m",
+            "earlier": {
+              "baseline": "2026-11-24",
+              "last": "2026-12-24",
+              "change": 3.191744,
+              "unit": "%",
+              "status": "조회 가능"
+            },
+            "later": {
+              "baseline": "2026-11-27",
+              "last": "2026-12-28",
+              "change": 1.664682,
+              "unit": "%",
+              "status": "조회 가능"
+            },
+            "directionFlip": false
+          },
+          {
+            "period": "6m",
+            "earlier": {
+              "baseline": "2026-06-24",
+              "last": "2026-12-24",
+              "change": 0.988146,
+              "unit": "%",
+              "status": "조회 가능"
+            },
+            "later": {
+              "baseline": "2026-06-26",
+              "last": "2026-12-28",
+              "change": 0.883193,
+              "unit": "%",
+              "status": "조회 가능"
+            },
+            "directionFlip": false
+          },
+          {
+            "period": "1y",
+            "earlier": {
+              "baseline": "2025-12-24",
+              "last": "2026-12-24",
+              "change": 7.196722,
+              "unit": "%",
+              "status": "조회 가능"
+            },
+            "later": {
+              "baseline": "2025-12-26",
+              "last": "2026-12-28",
+              "change": 7.056775,
+              "unit": "%",
+              "status": "조회 가능"
+            },
+            "directionFlip": false
+          },
+          {
+            "period": "3y",
+            "earlier": {
+              "baseline": "2023-12-22",
+              "last": "2026-12-24",
+              "change": 56.288299,
+              "unit": "%",
+              "status": "조회 가능"
+            },
+            "later": {
+              "baseline": "2023-12-28",
+              "last": "2026-12-28",
+              "change": 55.099879,
+              "unit": "%",
+              "status": "조회 가능"
+            },
+            "directionFlip": false
+          }
+        ]
+      },
+      {
+        "id": "nasdaq100",
+        "result": [
+          {
+            "period": "1d",
+            "earlier": {
+              "baseline": "2026-12-23",
+              "last": "2026-12-24",
+              "change": 0.496933,
+              "unit": "%",
+              "status": "조회 가능"
+            },
+            "later": {
+              "baseline": "2026-12-24",
+              "last": "2026-12-28",
+              "change": -0.281661,
+              "unit": "%",
+              "status": "조회 가능"
+            },
+            "directionFlip": true
+          },
+          {
+            "period": "1w",
+            "earlier": {
+              "baseline": "2026-12-17",
+              "last": "2026-12-24",
+              "change": 2.179137,
+              "unit": "%",
+              "status": "조회 가능"
+            },
+            "later": {
+              "baseline": "2026-12-21",
+              "last": "2026-12-28",
+              "change": 0.095759,
+              "unit": "%",
+              "status": "조회 가능"
+            },
+            "directionFlip": false
+          },
+          {
+            "period": "1m",
+            "earlier": {
+              "baseline": "2026-11-24",
+              "last": "2026-12-24",
+              "change": 6.82585,
+              "unit": "%",
+              "status": "조회 가능"
+            },
+            "later": {
+              "baseline": "2026-11-27",
+              "last": "2026-12-28",
+              "change": 4.483374,
+              "unit": "%",
+              "status": "조회 가능"
+            },
+            "directionFlip": false
+          },
+          {
+            "period": "6m",
+            "earlier": {
+              "baseline": "2026-06-24",
+              "last": "2026-12-24",
+              "change": -4.16341,
+              "unit": "%",
+              "status": "조회 가능"
+            },
+            "later": {
+              "baseline": "2026-06-26",
+              "last": "2026-12-28",
+              "change": -4.099168,
+              "unit": "%",
+              "status": "조회 가능"
+            },
+            "directionFlip": false
+          },
+          {
+            "period": "1y",
+            "earlier": {
+              "baseline": "2025-12-24",
+              "last": "2026-12-24",
+              "change": 9.149305,
+              "unit": "%",
+              "status": "조회 가능"
+            },
+            "later": {
+              "baseline": "2025-12-26",
+              "last": "2026-12-28",
+              "change": 8.891785,
+              "unit": "%",
+              "status": "조회 가능"
+            },
+            "directionFlip": false
+          },
+          {
+            "period": "3y",
+            "earlier": {
+              "baseline": "2023-12-22",
+              "last": "2026-12-24",
+              "change": 66.912091,
+              "unit": "%",
+              "status": "조회 가능"
+            },
+            "later": {
+              "baseline": "2023-12-28",
+              "last": "2026-12-28",
+              "change": 65.249479,
+              "unit": "%",
+              "status": "조회 가능"
+            },
+            "directionFlip": false
+          }
+        ]
+      },
+      {
+        "id": "us10y",
+        "result": [
+          {
+            "period": "1d",
+            "earlier": {
+              "baseline": "2026-12-23",
+              "last": "2026-12-24",
+              "change": 0,
+              "unit": "bp",
+              "status": "조회 가능"
+            },
+            "later": {
+              "baseline": "2026-12-24",
+              "last": "2026-12-28",
+              "change": 0.800037,
+              "unit": "bp",
+              "status": "조회 가능"
+            },
+            "directionFlip": false
+          },
+          {
+            "period": "1w",
+            "earlier": {
+              "baseline": "2026-12-17",
+              "last": "2026-12-24",
+              "change": 5.699968,
+              "unit": "bp",
+              "status": "조회 가능"
+            },
+            "later": {
+              "baseline": "2026-12-21",
+              "last": "2026-12-28",
+              "change": 2.600002,
+              "unit": "bp",
+              "status": "조회 가능"
+            },
+            "directionFlip": false
+          },
+          {
+            "period": "1m",
+            "earlier": {
+              "baseline": "2026-11-24",
+              "last": "2026-12-24",
+              "change": 12.400007,
+              "unit": "bp",
+              "status": "조회 가능"
+            },
+            "later": {
+              "baseline": "2026-11-27",
+              "last": "2026-12-28",
+              "change": 10.000038,
+              "unit": "bp",
+              "status": "조회 가능"
+            },
+            "directionFlip": false
+          },
+          {
+            "period": "6m",
+            "earlier": {
+              "baseline": "2026-06-24",
+              "last": "2026-12-24",
+              "change": 62.599993,
+              "unit": "bp",
+              "status": "조회 가능"
+            },
+            "later": {
+              "baseline": "2026-06-26",
+              "last": "2026-12-28",
+              "change": 66.400003,
+              "unit": "bp",
+              "status": "조회 가능"
+            },
+            "directionFlip": false
+          },
+          {
+            "period": "1y",
+            "earlier": {
+              "baseline": "2025-12-24",
+              "last": "2026-12-24",
+              "change": 89.199972,
+              "unit": "bp",
+              "status": "조회 가능"
+            },
+            "later": {
+              "baseline": "2025-12-26",
+              "last": "2026-12-28",
+              "change": 90.00001,
+              "unit": "bp",
+              "status": "조회 가능"
+            },
+            "directionFlip": false
+          },
+          {
+            "period": "3y",
+            "earlier": {
+              "baseline": "2023-12-22",
+              "last": "2026-12-24",
+              "change": 112.699986,
+              "unit": "bp",
+              "status": "조회 가능"
+            },
+            "later": {
+              "baseline": "2023-12-28",
+              "last": "2026-12-28",
+              "change": 118.600035,
+              "unit": "bp",
+              "status": "조회 가능"
+            },
+            "directionFlip": false
+          }
+        ]
+      },
+      {
+        "id": "wti",
+        "result": [
+          {
+            "period": "1d",
+            "earlier": {
+              "baseline": "2026-12-23",
+              "last": "2026-12-24",
+              "change": -0.44286,
+              "unit": "%",
+              "status": "조회 가능"
+            },
+            "later": {
+              "baseline": "2026-12-24",
+              "last": "2026-12-28",
+              "change": -1.285062,
+              "unit": "%",
+              "status": "조회 가능"
+            },
+            "directionFlip": false
+          },
+          {
+            "period": "1w",
+            "earlier": {
+              "baseline": "2026-12-17",
+              "last": "2026-12-24",
+              "change": -0.711571,
+              "unit": "%",
+              "status": "조회 가능"
+            },
+            "later": {
+              "baseline": "2026-12-21",
+              "last": "2026-12-28",
+              "change": -2.501834,
+              "unit": "%",
+              "status": "조회 가능"
+            },
+            "directionFlip": false
+          },
+          {
+            "period": "1m",
+            "earlier": {
+              "baseline": "2026-11-24",
+              "last": "2026-12-24",
+              "change": -1.365025,
+              "unit": "%",
+              "status": "조회 가능"
+            },
+            "later": {
+              "baseline": "2026-11-27",
+              "last": "2026-12-28",
+              "change": -3.839675,
+              "unit": "%",
+              "status": "조회 가능"
+            },
+            "directionFlip": false
+          },
+          {
+            "period": "6m",
+            "earlier": {
+              "baseline": "2026-06-24",
+              "last": "2026-12-24",
+              "change": 15.055451,
+              "unit": "%",
+              "status": "조회 가능"
+            },
+            "later": {
+              "baseline": "2026-06-26",
+              "last": "2026-12-28",
+              "change": 15.397942,
+              "unit": "%",
+              "status": "조회 가능"
+            },
+            "directionFlip": false
+          },
+          {
+            "period": "1y",
+            "earlier": {
+              "baseline": "2025-12-24",
+              "last": "2026-12-24",
+              "change": 38.697519,
+              "unit": "%",
+              "status": "조회 가능"
+            },
+            "later": {
+              "baseline": "2025-12-26",
+              "last": "2026-12-28",
+              "change": 40.800136,
+              "unit": "%",
+              "status": "조회 가능"
+            },
+            "directionFlip": false
+          },
+          {
+            "period": "3y",
+            "earlier": {
+              "baseline": "2023-12-22",
+              "last": "2026-12-24",
+              "change": 10.019036,
+              "unit": "%",
+              "status": "조회 가능"
+            },
+            "later": {
+              "baseline": "2023-12-28",
+              "last": "2026-12-28",
+              "change": 11.313924,
+              "unit": "%",
+              "status": "조회 가능"
+            },
+            "directionFlip": false
+          }
+        ]
+      },
+      {
+        "id": "usdkrw",
+        "result": [
+          {
+            "period": "1d",
+            "earlier": {
+              "baseline": "2026-12-23",
+              "last": "2026-12-24",
+              "change": -0.005983,
+              "unit": "%",
+              "status": "조회 가능"
+            },
+            "later": {
+              "baseline": "2026-12-24",
+              "last": "2026-12-28",
+              "change": -0.224509,
+              "unit": "%",
+              "status": "조회 가능"
+            },
+            "directionFlip": false
+          },
+          {
+            "period": "1w",
+            "earlier": {
+              "baseline": "2026-12-17",
+              "last": "2026-12-24",
+              "change": -1.252583,
+              "unit": "%",
+              "status": "조회 가능"
+            },
+            "later": {
+              "baseline": "2026-12-21",
+              "last": "2026-12-28",
+              "change": -0.681617,
+              "unit": "%",
+              "status": "조회 가능"
+            },
+            "directionFlip": false
+          },
+          {
+            "period": "1m",
+            "earlier": {
+              "baseline": "2026-11-24",
+              "last": "2026-12-24",
+              "change": null,
+              "unit": null,
+              "status": "기간 중 환율 원천 전환/정의 미확인 · 동일 기준 변화 보류"
+            },
+            "later": {
+              "baseline": "2026-11-27",
+              "last": "2026-12-28",
+              "change": null,
+              "unit": null,
+              "status": "기간 중 환율 원천 전환/정의 미확인 · 동일 기준 변화 보류"
+            },
+            "directionFlip": null
+          },
+          {
+            "period": "6m",
+            "earlier": {
+              "baseline": "2026-06-24",
+              "last": "2026-12-24",
+              "change": null,
+              "unit": null,
+              "status": "기간 중 환율 원천 전환/정의 미확인 · 동일 기준 변화 보류"
+            },
+            "later": {
+              "baseline": "2026-06-26",
+              "last": "2026-12-28",
+              "change": null,
+              "unit": null,
+              "status": "기간 중 환율 원천 전환/정의 미확인 · 동일 기준 변화 보류"
+            },
+            "directionFlip": null
+          },
+          {
+            "period": "1y",
+            "earlier": {
+              "baseline": "2025-12-24",
+              "last": "2026-12-24",
+              "change": null,
+              "unit": null,
+              "status": "기간 중 환율 원천 전환/정의 미확인 · 동일 기준 변화 보류"
+            },
+            "later": {
+              "baseline": "2025-12-26",
+              "last": "2026-12-28",
+              "change": null,
+              "unit": null,
+              "status": "기간 중 환율 원천 전환/정의 미확인 · 동일 기준 변화 보류"
+            },
+            "directionFlip": null
+          },
+          {
+            "period": "3y",
+            "earlier": {
+              "baseline": "2023-12-22",
+              "last": "2026-12-24",
+              "change": null,
+              "unit": null,
+              "status": "기간 중 환율 원천 전환/정의 미확인 · 동일 기준 변화 보류"
+            },
+            "later": {
+              "baseline": "2023-12-28",
+              "last": "2026-12-28",
+              "change": null,
+              "unit": null,
+              "status": "기간 중 환율 원천 전환/정의 미확인 · 동일 기준 변화 보류"
+            },
+            "directionFlip": null
+          }
+        ]
+      }
+    ]
+  },
+  "quotes": {
+    "nasdaq100_futures": {
+      "contract": "MAR 27",
+      "days": [
+        "2026-12-23",
+        "2026-12-24",
+        "2026-12-28"
+      ],
+      "changeMatchesSettlement": true,
+      "settleMinusLast": 26,
+      "endingAtDifference": {
+        "usingLast": 0.369548,
+        "usingSettle": 0.461935,
+        "differencePP": 0.092387
+      },
+      "startingAtDifference": {
+        "usingLast": -0.625741,
+        "usingSettle": -0.717128,
+        "differencePP": -0.091387
+      },
+      "outsideEndpoints": {
+        "usingLast": -0.258506,
+        "usingSettle": -0.258506,
+        "differencePP": 0
+      },
+      "trackerBasis": null
+    },
+    "wti": {
+      "contract": "FEB 27",
+      "days": [
+        "2026-12-22",
+        "2026-12-23",
+        "2026-12-24"
+      ],
+      "changeMatchesSettlement": true,
+      "settleMinusLast": 0.11,
+      "endingAtDifference": {
+        "usingLast": -3.746739,
+        "usingSettle": -3.616315,
+        "differencePP": 0.130424
+      },
+      "startingAtDifference": {
+        "usingLast": -0.307958,
+        "usingSettle": -0.442859,
+        "differencePP": -0.134901
+      },
+      "outsideEndpoints": {
+        "usingLast": -4.043159,
+        "usingSettle": -4.043159,
+        "differencePP": 0
+      },
+      "trackerBasis": null
+    }
+  },
+  "sentiment": {
+    "shared": 751,
+    "deltas": [
+      "2026-12-28"
+    ],
+    "latestVsJsonDifferent": 0,
+    "firstMove": -0.1,
+    "laterMove": -0.2,
+    "ratingUnchanged": true,
+    "revisionAccepted": false
+  },
+  "cdx": {
+    "source": "https://irates.today/cds_series.json",
+    "expiry": "2031-12-20",
+    "sessions": 61,
+    "exactBucketMatches": 61,
+    "mixedFamily": 61,
+    "versionBoundary": [
+      {
+        "date": "2026-12-23",
+        "familyN": 201,
+        "maturityN": 193,
+        "consistent": true
+      },
+      {
+        "date": "2026-12-24",
+        "familyN": 105,
+        "maturityN": 103,
+        "consistent": true
+      }
+    ],
+    "identifiedTrackerCloses": 0
+  },
+  "calendar": {
+    "from": "2023-12-29",
+    "end": "2026-12-28",
+    "common": 751,
+    "missingAtCboe": [],
+    "peerOnly": [
+      "2024-01-15",
+      "2024-02-19",
+      "2024-05-27",
+      "2024-06-19",
+      "2024-07-04",
+      "2024-09-02",
+      "2024-11-28",
+      "2025-01-09",
+      "2025-01-20",
+      "2025-02-17",
+      "2025-05-26",
+      "2025-06-19",
+      "2025-07-04",
+      "2025-09-01",
+      "2025-11-27",
+      "2026-01-19",
+      "2026-02-16",
+      "2026-05-25",
+      "2026-06-19",
+      "2026-07-03",
+      "2026-09-07",
+      "2026-11-26"
+    ],
+    "sameFredOnPeerOnly": 22,
+    "lastFred": "2026-12-24",
+    "yahooEvidence": [
+      {
+        "date": "2026-12-24",
+        "agreesWithCboe": true
+      },
+      {
+        "date": "2026-12-28",
+        "agreesWithCboe": true
+      }
+    ]
+  },
+  "inventory": [
+    {
+      "date": "2026-11-25",
+      "source": "TrendForce · NAND Flash Market Bulletin",
+      "title": "NAND 현물시장 재고",
+      "period": "2026-Q4",
+      "window": "in-quarter",
+      "kind": "보고",
+      "asOf": null,
+      "text": "최종 수요가 약한 가운데 현물시장 재고가 높은 수준 · 기업용 SSD 공급사의 분기 말 수량은 미확인",
+      "url": "https://www.trendforce.com/research/download/RP261125QD"
+    },
+    {
+      "date": "2026-12-16",
+      "source": "TrendForce · DRAM Market Bulletin",
+      "title": "중국 클라우드 업체 관련 서버 메모리 재고",
+      "period": "2026-Q4",
+      "window": "in-quarter",
+      "kind": "보고",
+      "asOf": null,
+      "text": "중국 클라우드 업체에 대한 미국 수출 통제 영향으로 서버 메모리 재고 증가 보고 · 세계 공급사 분기 말 수량은 미확인",
+      "url": "https://www.trendforce.com/research/download/RP261216WI"
+    }
+  ],
+  "decisions": {
+    "pass": 75,
+    "fail": 26,
+    "blocked": 253
+  },
+  "counts": {
+    "commonClose": 7,
+    "quotedInstrument": 6,
+    "releaseClock": 3,
+    "definition": 5,
+    "weeklyBasis": 2,
+    "context": 3
+  },
+  "tasks": [
+    {
+      "item": "sp500",
+      "criterion": "value_source",
+      "batch": "commonClose",
+      "next": "tracker-row-and-display",
+      "cause": "12/24 전판이 보였고 보관 종가는 12/28까지 연장됨",
+      "verify": "12/28 S&P 500 지수 종가·12/24 전일 및 공급처"
+    },
+    {
+      "item": "nasdaq100",
+      "criterion": "value_source",
+      "batch": "commonClose",
+      "next": "tracker-row-and-display",
+      "cause": "이전 판 표시. NDX와 Trader N100 공통 245일 중 두 자리 차이 10일",
+      "verify": "12/28 NDX 기준·자릿수. Trader N100과 구별"
+    },
+    {
+      "item": "market_summary",
+      "criterion": "value_source",
+      "batch": "commonClose",
+      "next": "tracker-row-and-display",
+      "cause": "12/24 상승과 12/28 하락은 다른 거래일. 두 지수 공통 종가로 하락 재현",
+      "verify": "12/28 미국장·12/24 대비·대상 지수"
+    },
+    {
+      "item": "dow",
+      "criterion": "value_source",
+      "batch": "commonClose",
+      "next": "tracker-row-and-display",
+      "cause": "이전 판 표시. 12/28 FRED와 AP 표시 일치",
+      "verify": "12/28 DJIA 종가·공급처·최근 두 관측일"
+    },
+    {
+      "item": "nasdaq",
+      "criterion": "value_source",
+      "batch": "commonClose",
+      "next": "tracker-row-and-display",
+      "cause": "GIW와 FRED 공통 38일 중 두 자리 일치 38일. 12/28은 이 비교에서 제외",
+      "verify": "12/28 COMP 종가와 GIW·Trader 중 사용한 판본"
+    },
+    {
+      "item": "sox",
+      "criterion": "value_source",
+      "batch": "commonClose",
+      "next": "tracker-row-and-display",
+      "cause": "GIW와 FRED 공통 38일 중 두 자리 일치 38일. 12/28은 이 비교에서 제외",
+      "verify": "12/28 SOX 종가·공급처·최종판 시점"
+    },
+    {
+      "item": "glossary",
+      "criterion": "value_source",
+      "batch": "context",
+      "next": "tracker-row-and-display",
+      "cause": "당시 제목만 표시. 독립 정의 14개 확인",
+      "verify": "펼친 용어 14개 이름과 독립 작성 항목 대응"
+    },
+    {
+      "item": "cdx_hy",
+      "criterion": "value_source",
+      "batch": "definition",
+      "next": "tracker-row-and-display",
+      "cause": "거래가격 환산 중앙값, LCH V1 청산가, V2 공지가 서로 다른 자료",
+      "verify": "12/24 RED·47 V1/V2·만기·산출처·마감 시간대·가격/bp·중간값 또는 호가"
+    },
+    {
+      "item": "sp500_growth_margin",
+      "criterion": "value_source",
+      "batch": "definition",
+      "next": "tracker-row-and-display",
+      "cause": "12/18 FactSet 보관판은 매출 성장·순이익률만 포함",
+      "verify": "12/18 FactSet CY2027 이익 성장·매출 성장·순이익률 각각 확인"
+    },
+    {
+      "item": "nasdaq100_growth_margin",
+      "criterion": "value_source",
+      "batch": "definition",
+      "next": "tracker-row-and-display",
+      "cause": "12/28 이익 성장 전망과 과거 전달판 차이. 매출·순이익률은 당시 트래커에도 없음",
+      "verify": "12/28 CY2027 이익 성장의 원출처·조정 범위와 전달판. 이익률 제공 여부 별도"
+    },
+    {
+      "item": "inventory",
+      "criterion": "value_source",
+      "batch": "definition",
+      "next": "tracker-row-and-display",
+      "cause": "보유 기간과 산업 재고량은 단위·모집단이 다름",
+      "verify": "세 서술의 업체·제품·보유 주체·단위·분기 시점·근거 링크"
+    },
+    {
+      "item": "us10y",
+      "criterion": "value_source",
+      "batch": "quotedInstrument",
+      "next": "tracker-row-and-display",
+      "cause": "직전 기록 일치. 12/28 공통일 자료는 보관됨",
+      "verify": "12/28 금리의 계열명·관측 시각·표시 정밀도"
+    },
+    {
+      "item": "wti",
+      "criterion": "value_source",
+      "batch": "quotedInstrument",
+      "next": "tracker-row-and-display",
+      "cause": "직전 기록 일치. 원유 가격에는 월물과 정산 기준이 필요",
+      "verify": "12/28 계약월·연속선물 롤·정산 또는 체결"
+    },
+    {
+      "item": "nasdaq100_futures",
+      "criterion": "value_source",
+      "batch": "quotedInstrument",
+      "next": "tracker-row-and-display",
+      "cause": "12/24 기존값은 Mar27 최종 체결, 정정 후보는 정산과 일치. 공유 2010일 중 변경 1일",
+      "verify": "12/24 및 28일 NQ 3월물 또는 연속선물·롤일·마지막 체결/정산 구분"
+    },
+    {
+      "item": "usdkrw",
+      "criterion": "value_source",
+      "batch": "quotedInstrument",
+      "next": "tracker-row-and-display",
+      "cause": "12/24 H.10과 1단계 일치, Yahoo는 다름. 날짜 이동은 보정 근거가 아님",
+      "verify": "12/23·24·28일 제공처, 한국/미국 날짜, 호가·종가 구분"
+    },
+    {
+      "item": "vix",
+      "criterion": "value_source",
+      "batch": "releaseClock",
+      "next": "tracker-row-and-display",
+      "cause": "Cboe는 12/28, 보관 VIXCLS는 12/24까지. 트래커 전값은 역산 근거",
+      "verify": "직접 12/24·28일 관측행 및 Cboe 또는 타 출처. 전일 역산 제외"
+    },
+    {
+      "item": "hy_spread",
+      "criterion": "value_source",
+      "batch": "releaseClock",
+      "next": "tracker-row-and-display",
+      "cause": "12/23 일치 후 12/24 자료 미반영. 보관 OAS 마지막 2026-12-24",
+      "verify": "12/24·28일 OAS 관측일·발표일·백분율 또는 bp"
+    },
+    {
+      "item": "cnn_fear_greed",
+      "criterion": "value_source",
+      "batch": "releaseClock",
+      "next": "tracker-row-and-display",
+      "cause": "공통 751일 중 12/28 한 건 정정 후보. 12/29 잠정행 별도",
+      "verify": "12/28 CNN 소수점 원표·기록 시각·수정 전후 판본. 정수만으로 판정 불가"
+    },
+    {
+      "item": "bank_reserves",
+      "criterion": "value_source",
+      "batch": "weeklyBasis",
+      "next": "same-edition-display-or-recheck-both",
+      "cause": "H.4.1 수요일 잔액과 주간 일평균 열 차이",
+      "verify": "12/23 종료 주간 일평균·발표판 유지 여부"
+    },
+    {
+      "item": "tga",
+      "criterion": "value_source",
+      "batch": "weeklyBasis",
+      "next": "same-edition-display-or-recheck-both",
+      "cause": "H.4.1 수요일 잔액과 주간 일평균 열 차이",
+      "verify": "12/23 종료 주간 일평균·발표판 유지 여부"
+    },
+    {
+      "item": "us10y",
+      "criterion": "history_reference",
+      "batch": "quotedInstrument",
+      "next": "tracker-row-and-display",
+      "cause": "12/21 ^TNX와 DGS10 차이 -1bp",
+      "verify": "12/21 과거 관측행의 ^TNX 또는 고정만기 10년물 여부와 반올림"
+    },
+    {
+      "item": "wti",
+      "criterion": "history_reference",
+      "batch": "quotedInstrument",
+      "next": "tracker-row-and-display",
+      "cause": "12/23 기존값은 Feb27 정산과 일치하고 마지막 체결과 차이",
+      "verify": "12/23 과거 관측행의 2월물·최종 체결 또는 정산"
+    },
+    {
+      "item": "market_summary",
+      "criterion": "interpretation",
+      "batch": "commonClose",
+      "next": "tracker-row-and-display",
+      "cause": "기존 종가 요약에 사건 설명 누락. 12/28 미국장 보도 별도 연결",
+      "verify": "12/28 사건별 보도와 지수 범위·해석 문맥"
+    },
+    {
+      "item": "fed_briefing",
+      "criterion": "interpretation",
+      "batch": "context",
+      "next": "tracker-row-and-display",
+      "cause": "Board·SEP와 레포·유동성 종합 설명의 범위 차이. 검증된 관측별 분리",
+      "verify": "레포 범위·시험 거래 포함 여부·SOFR 기준일 및 유동성 해석"
+    },
+    {
+      "item": "glossary",
+      "criterion": "interpretation",
+      "batch": "context",
+      "next": "tracker-row-and-display",
+      "cause": "당시 풀이 누락. 독립 설명 14개와 트래커 문구는 별개",
+      "verify": "용어별 뜻·비교 예시와 자체 설명의 정확성"
+    },
+    {
+      "item": "inventory",
+      "criterion": "interpretation",
+      "batch": "definition",
+      "next": "tracker-row-and-display",
+      "cause": "주수·일수는 보유 기간. 공급사별 추정과 PC 구매사 보고를 연결할 수 없음",
+      "verify": "재고 분기 비교의 기준과 증감 방향. 납기·재고 주수·수량 구분"
+    }
+  ]
+}

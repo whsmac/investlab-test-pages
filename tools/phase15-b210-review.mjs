@@ -110,7 +110,7 @@ export async function review210(pub,cache){
   yahooFxRelativeToH10:shiftCheck(h,y),ndxCloseImpactBp:indexImpact(n100,ndx),
   cdx:{rows:rows.length,priceModel:rows.filter(r=>r.model==='price').length,
    complete:rows.filter(r=>indexQuoteCheck(r,r).equal===true).length,verifiedClose:null},
-  inventory:{pages,reports:supplierReports.filter(r=>['2026-09-30','2026-12-16'].includes(r.date)),verifiedQuantity:null},
+  inventory:{pages,reports:supplierReports.filter(r=>/\/(RP260929DY|RP261216BP)$/.test(r.url)),verifiedQuantity:null},
   ...q};
 }
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url)console.log(JSON.stringify(await review210(...process.argv.slice(2)),null,2));

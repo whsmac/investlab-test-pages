@@ -85,7 +85,8 @@ function holdSourceDetails(item,expanded){
  const review=holdSourceReview(item.id);if(!review)return null;
  const details=el('details','phase15-detail');details.dataset.detailKey='hold-source';details.open=expanded.has('hold-source');
  if(isYahooDisplay(item))details.append(el('summary','','Yahoo 종가 및 비교 출처'),el('p','muted','Hansuk 12/28 개인 연구 온라인 이용 승인 · Yahoo Finance ^VIX 일별 보고 · Cboe와 FRED 공통 이력 별도'));
- else details.append(el('summary','','출처·보류 근거 직접 확인'),el('p','muted','검토일 '+review.checkedOn+((isVerifiedTrackerFact(item)||item.private&&item.rows?.length)?' · 개별 전달/보도값 보관 · 정기 원천 별도':' · InvestLab 미수집 · 트래커 값/기준일 미대조')),el('p','muted','원천 후보: '+review.candidate),el('p','muted','정의: '+review.definition),el('p','muted','이용조건·범위: '+review.rights));
+ else details.append(el('summary','','출처와 이전 검토 기록'),el('p','muted','과거 공식 원천 검토 · '+item.collectionHold.since+' 당시 '+item.collectionHold.state+' · '+item.collectionHold.reason),
+  el('p','muted','이전 검토일 '+review.checkedOn+((isVerifiedTrackerFact(item)||item.private&&item.rows?.length)?' · 개별 전달/보도값 보관 · 정기 원천 별도':' · 당시 InvestLab 미수집 · 트래커 값/기준일 미대조')),el('p','muted','원천 후보: '+review.candidate),el('p','muted','정의: '+review.definition),el('p','muted','이용조건·범위: '+review.rights));
  // Human navigation only; never initiate a request or use a candidate as a data feed.
  const links=review.links;
  for(const url of links){const parsed=new URL(url);if(parsed.protocol!=='https:')continue;const a=el('a','muted','원천·검토 근거'+' ('+parsed.hostname+')');a.href=url;a.target='_blank';a.rel='noopener noreferrer';const p=el('p');p.append(a);details.append(p);}
@@ -184,7 +185,7 @@ function indicatorCard(item,expanded=new Set()){
  if(limited)card.append(el('p','warning',limited+(item.reportTarget?' · 대상 '+item.reportTarget:'')+' · 기준일 '+(item.lastAsOf||'미확인')+' · 원천 발표일 '+(item.sourcePublishedOn||'미확인')+' · 공식 원표/정기 시계열 별도'));
  if(item.alternativeDefinition)card.append(el('p','warning',(item.curatedReport?'보도·추정 대안 지표 · ':'공식 대안 지표 · ')+item.alternativeDefinition+' · 원본 패리티 미판정'));
  if(isYahooDisplay(item))card.append(el('p','muted',item.detail));
- else if(item.collectionHold)card.append(el('p','warning',item.collectionHold.state+' · '+item.collectionHold.reason));
+ else if(item.collectionHold)card.append(el('p','muted','일일 출처 점검 대상 · 기존 자료 우선 사용 · 신규 발표와 보도는 기준일별로 구분'));
  else {const plan=collectionPlan(item.id);card.append(el('p','muted',(plan.state==='recurring'?'정기 수집 대상 · '+plan.cadence: '기존 수집 경로 재사용')));}
  const isFlow=item.kind==='flow',flow=view.flow,partialArchive=item.archiveCoverage?.complete===false;
  const c=el('p','phase15-change',(partialArchive?'복원 관측 기준 · ':'')+PERIODS.find(p=>p.id===period).label+(isFlow?' 순수급 누적 ':' 변화 ')+(isFlow?(flow?num(flow.total)+' '+flow.unit:'—'):isStructured(item)?structuredChange(item,view):fmtChange(view.change,item)));
@@ -518,7 +519,7 @@ const editionSelections=new Map();
 function selectEdition(id,key){editionSelections.set(id,key);render();$(id==='contracts_table'?'phase15-contract-edition':'phase15-edition-'+id)?.focus();}
 function render(){
  const items=new Map([...state.items].map(([id,item])=>[id,prepareIndicatorDisplay(item,period)]));
- items.set('vix',yahooDisplay(items.get('vix'),releases));
+ items.set('vix',yahooDisplay(items.get('vix'),releases,Date.now(),state));
  $('phase15ReferenceCoverage').textContent=referenceCoverageSummary(privateReferenceCoverage);
  renderPeriods();renderCore(items);renderIndicators(items);renderSectors(items);
  const summary=$('market_summary'),close=el('div'),original=el('div');

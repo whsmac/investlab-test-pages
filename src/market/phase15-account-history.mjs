@@ -19,47 +19,56 @@ const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 // A typed failure can only be produced by the transport after its bounded retry.
 // Incomplete, foreign and corrupted archive data still fail the whole base read.
 export class HistoryTransportError extends Error{}
-export async function readAccountHistory(client,current,expectedOwner){
+// A retry token is local to one pending restore. It holds only bounded pieces of
+// the pinned, immutable archive. Release pages can change and are never cached here.
+const incomplete=new WeakMap();
+export async function readAccountHistory(client,current,expectedOwner,token){
  async function identity(){
   check(current());
-  const {data,error}=await client.auth.getUser();
+  const {data,error}=await readPage(()=>client.auth.getUser(),current);
   check(current()&&!error&&data?.user?.id&&!data.user.is_anonymous);
   return data.user.id;
  }
  const owner=await identity();
  if(expectedOwner!==undefined)check(owner===expectedOwner);
- const data=[];
+ const prior=token&&incomplete.get(token);
+ if(prior)check(prior.owner===owner);
+ const parts=prior?.parts||new Map();
+ if(token)incomplete.delete(token);
+ function transport(){
+  check(current());
+  if(token)incomplete.set(token,{owner,parts});
+  throw new HistoryTransportError('archive-transport');
+ }
  // Keep each response small and retry only a transient failed slice.
  for(let start=0;start<keys.length;start+=10){
   const part=keys.slice(start,start+10);
-  let missing=part;
+  let missing=part.filter(k=>!parts.has(k));
   // A server cap can be below half the slice. Each partial response must make
   // progress. At most one extra call is allowed after an empty first response.
   for(let attempt=0;missing.length;attempt++){
    const get=()=>client.from('investlab_phase2_documents').select('user_id,module,document_key,revision,payload')
     .eq('user_id',owner).eq('module','research_reference').in('document_key',missing).limit(missing.length+1);
    const out=await readPage(get,current).catch(e=>{
-    if(current()&&e instanceof TypeError&&retryable(e.status??e.response?.status??0))throw new HistoryTransportError('archive-transport');
+    if(current()&&e instanceof TypeError&&retryable(e.status??e.response?.status??0))transport();
     throw e;
    });
-   if(current()&&out.error&&retryable(out.status??out.error.status))throw new HistoryTransportError('archive-transport');
+   if(current()&&out.error&&retryable(out.status??out.error.status))transport();
    check(current()&&!out.error&&Array.isArray(out.data)&&out.data.length<=missing.length);
    check(attempt===0||out.data.length>0);
    const left=new Set(missing);
    for(const r of out.data){
     check(r?.user_id===owner&&r.module==='research_reference'&&r.revision===1&&left.delete(r.document_key));
-    data.push(r);
+    const body=r.payload?.body;
+    check(typeof body==='string'&&body.length>0&&body.length<=60000);
+    parts.set(r.document_key,body);
    }
    missing=[...left];
    if(missing.length)check(await identity()===owner);
   }
   check(missing.length===0);
  }
- const parts=new Map();
- for(const d of data){
-  check(d.user_id===owner&&d.module==='research_reference'&&d.revision===1&&keys.includes(d.document_key)&&!parts.has(d.document_key)&&typeof d.payload?.body==='string'&&d.payload.body.length<=60000);
-  parts.set(d.document_key,d.payload.body);
- }
+ check(parts.size===keys.length&&current());
  const raw=bytes(keys.map(k=>parts.get(k)).join(''));
  const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',raw)),v=>v.toString(16).padStart(2,'0')).join('');
  check(digest==='23b4f15d32d3abf21aea67d3c9c11902fe97f013d99a3195f60f3e81eac979f4');
@@ -82,7 +91,7 @@ export function decodeRelease(d,owner){
  return p;
 }
 export async function readReleases(client,current,{onInvalid=()=>{},now=Date.now(),expectedOwner,onUnavailable,only}={}){
- const user=async()=>{check(current());const r=await client.auth.getUser();check(current()&&!r.error&&r.data?.user?.id&&!r.data.user.is_anonymous);return r.data.user.id};
+ const user=async()=>{check(current());const r=await readPage(()=>client.auth.getUser(),current);check(current()&&!r.error&&r.data?.user?.id&&!r.data.user.is_anonymous);return r.data.user.id};
  const owner=await user(),rows=[],seen=new Set(),weeks=[],pairs=[];
  if(expectedOwner!==undefined)check(owner===expectedOwner);
  const today=new Date(Number(now)+9*3600000).toISOString().slice(0,10);

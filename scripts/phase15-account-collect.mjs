@@ -10,7 +10,8 @@ import {pathToFileURL} from 'node:url';
 import {validYahooReceipt} from '../src/market/phase15-yahoo-receipts.mjs';
 import {previewLinks,previewIdentity,previewKey,validPreview,parsePreview,earningsIndex} from '../src/market/phase15-annual-preview.mjs';
 import {inspectSources} from './phase15-source-timing.mjs';
-import {DAILY,collectionBoundary,boundaryReceipts,isoDay,dailyUrl,closeDay,validPrice,validRecord,identityOf} from '../src/market/phase15-account-daily.mjs';
+import {validateMarketBenchmarkReport} from '../src/market/market-index-validation.mjs';
+import {DAILY,commonSessions,collectionBoundary,boundaryReceipts,isoDay,dailyUrl,closeDay,validPrice,validRecord,identityOf} from '../src/market/phase15-account-daily.mjs';
 import {WEEKLY,baselineKey,weekDue,weeklyUrl,parseWeekly,weeklyIdentity,validWeekRecord} from '../src/market/phase15-account-weekly.mjs';
 import {parseHistorySheet} from '../src/market/phase15-giw-sheet.mjs';
 import {readGiwNextSheet} from '../src/market/phase15-giw-next-zip.mjs';
@@ -170,7 +171,7 @@ export function compareIndexCloses(feed,fred,giw){
  return {peer:'giw'+feed,decimals:2,commonDays:dates.length,lastCommon:dates.at(-1)?.date??null,
   differences:differences.length,lastDifference:differences.at(-1)?.date??null};
 }
-export async function collect({now=new Date(),load=download,loadStatus=load===download?downloadPublic:null,feeds=Object.keys(DAILY),reuse=[],seen=[]}={}){
+export async function collect({now=new Date(),load=download,loadStatus=load===download?downloadPublic:null,feeds=Object.keys(DAILY),reuse=[],seen=[],benchmarks=null}={}){
  const known=checkpointKeys(seen);
  const end=closeDay(now),result=[],audit=[],entries=new Map();
  ensure(isoDay(end)&&end>='2026-12-28'&&feeds.every(k=>Object.hasOwn(DAILY,k)));
@@ -184,11 +185,19 @@ export async function collect({now=new Date(),load=download,loadStatus=load===do
   if(isoDay(date)&&date>DAILY.yvix.through&&date<=yahooEnd&&![0,6].includes(new Date(date).getUTCDay()))
    (m[1]==='yvix'?yahooDates:cboeDates).add(date);
  }
+ let sessions=new Set(),sessionCheck='not-supplied';
+ if(benchmarks&&feeds.includes('yvix')&&!reuse.includes('yvix')){
+  try{
+   const pair=validateMarketBenchmarkReport(benchmarks,{today:now});
+   sessions=commonSessions(pair.get('SPX'),pair.get('NDX'),yahooEnd);
+   sessionCheck='phase1-dates';
+  }catch{sessionCheck='invalid-or-stale';}
+ }
  const sorted=[...yahooDates].sort(),cursor=sorted.at(-1);
  // A later checkpoint must not strand a missed earlier Yahoo observation. Cboe supplies
  // only the trading dates. Query one bounded range per hole, never use its level.
  const gaps=new Map();
- for(const date of [...cboeDates].sort()){
+ for(const date of [...new Set([...cboeDates,...sessions])].sort()){
   if(date>=cursor||yahooDates.has(date))continue;
   const anchor=sorted.findLast(d=>d<date);
   gaps.set(anchor,date);
@@ -217,6 +226,7 @@ export async function collect({now=new Date(),load=download,loadStatus=load===do
  // Year-specific exchange files must include missed trading days across New Year.
  const requests=jobs.flatMap(k=>k==='yvix'?[...windows.keys()].map(d=>[k,d]):k==='trader'?Array.from({length:+end.slice(0,4)-2025},(_,i)=>[k,2026+i===+end.slice(0,4)?end:(2026+i)+'-12-31']):[[k,end]]);
  if(jobs.includes('yvix')&&!windows.size)audit.push({feed:'yvix',status:'covered-or-preclose',latest:cursor});
+ // Keep a failed catch-up window independent from the normal daily tail.
  for(let i=0;i<requests.length;i+=4){
   await Promise.all(requests.slice(i,i+4).map(async([feed,through])=>{
    try{const r=await read(feed,through);
@@ -254,7 +264,7 @@ export async function collect({now=new Date(),load=download,loadStatus=load===do
    if(meta.end<cursor)report.backfill=true;
    if(pending)report.status='incomplete-retry';
   }
-  const expected=feed==='yvix'?new Set([...peerDates.get(id),...cboeDates]):peerDates.get(id);
+  const expected=feed==='yvix'?new Set([...peerDates.get(id),...cboeDates,...sessions]):peerDates.get(id);
   const missing=[...expected].filter(d=>d>start&&d<=meta.end&&!here.has(d)&&
    (feed!=='trader'||d.slice(0,4)===meta.end.slice(0,4))).sort();
   if(missing.length)Object.assign(report,{peerGap:missing.length,firstMissing:missing[0],lastMissing:missing.at(-1),status:'peer-gap-retry'});
@@ -262,6 +272,10 @@ export async function collect({now=new Date(),load=download,loadStatus=load===do
   // A missing tail does not invalidate completed rows. An internal gap with no durable
   // peer receipt needs the previous cursor for retry, so quarantine just that suffix.
   const holdFrom=feed==='yvix'?missing.find(d=>!cboeDates.has(d)):null;
+  if(feed==='yvix'&&missing.length){
+   report.commonEquityMissing=missing.filter(d=>sessions.has(d));
+   report.otherCalendarReview=missing.filter(d=>!sessions.has(d));
+  }
   if(feed==='comp'||feed==='sox'){
    const giw=entries.get('giw'+feed+'@'+end);
    if(giw){
@@ -296,6 +310,10 @@ export async function collect({now=new Date(),load=download,loadStatus=load===do
    if(known.has(candidate.document_key)){report.existing++;continue;}
    result.push(candidate);report.candidates++;
   }
+ }
+ for(const report of audit)if(report.feed==='yvix'&&report.status!=='phase1-reuse'){
+  report.sessionCheck=sessionCheck;
+  if(report.status==='retry'&&report.through<cursor)report.backfill=true;
  }
  await inspectSources(entries,audit,loadStatus);
  return {end,audit:audit.sort((a,b)=>a.feed.localeCompare(b.feed)),documents:result.sort((a,b)=>a.document_key.localeCompare(b.document_key))};
@@ -488,7 +506,14 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  ensure(reuse.every(k=>['annual','fsr','gpu','bounds','ndx','spx','hbm','contracts','inventory','inventory-research'].includes(k)||Object.hasOwn(DAILY,k)||Object.hasOwn(WEEKLY,k)),'unknown-reuse');
  const seen=process.env.PHASE15_SEEN?JSON.parse(await readFile(process.env.PHASE15_SEEN,'utf8')):[];
  const now=new Date();
- const {end,audit,documents}=await collect({now,reuse,seen});
+ // Reuse a local phase-one publication if available. Never fetch the file here.
+ let benchmarks=null;
+ if(!reuse.includes('yvix')){
+  const path=process.env.PHASE15_BENCHMARKS||new URL('../data/market-index-benchmarks.json',import.meta.url);
+  try{benchmarks=JSON.parse(await readFile(path,'utf8'));}
+  catch(error){if(error.code!=='ENOENT'||process.env.PHASE15_BENCHMARKS)benchmarks={};}
+ }
+ const {end,audit,documents}=await collect({now,reuse,seen,benchmarks});
  const weekly=await collectWeekly({now,reuse,seen});
  documents.push(...weekly.documents);audit.push(...weekly.audit);
  const fsr=await collectFsr({now,reuse,seen});
