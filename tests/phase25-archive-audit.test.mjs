@@ -63,3 +63,28 @@ test('explicit 403 route preserves verified separate release lanes and is marked
  assert.equal(m.reads.filter(k=>k==='p15obs').length,1);assert.equal(m.reads.filter(k=>k==='p15week').length,2);
  assert.ok(RELEASE_PREFIXES.every(k=>m.reads.includes(k)));
 });
+
+test('B562 malformed archive retry keeps verified release routes and discards invalid pieces',async()=>{
+ let releaseReads=0,baseReads=0,ticket;
+ const client={auth:{getUser:async()=>({data:{user:{id:'a'}}})},from:()=>({
+  select(){return this},eq(){return this},order(){return this},like(){return this},
+  range(){releaseReads++;return {data:[],count:0};},
+  in(_,keys){this.keys=keys;return this},
+  limit(){
+   if(!this.keys[0].startsWith('phase15_history_b197_'))return {data:[]};
+   baseReads++;
+   return {data:this.keys.map(document_key=>({user_id:'a',module:'research_reference',revision:1,document_key,payload:{body:''}}))};
+  }
+ })};
+ const first=await archiveAudit(client,()=>true,null,null,null,handle=>{ticket=handle;});
+ assert.equal(first.updates.historyFormat,true);
+ assert.equal(first.updates.historyDenied,false);
+ assert.equal(first.updates.unavailable,0);
+ assert.ok(ticket&&releaseReads>0);
+ const before=releaseReads;
+ const second=await archiveAudit(client,()=>true,null,null,ticket);
+ assert.equal(second.updates.historyFormat,true);
+ assert.equal(releaseReads,before);
+ assert.equal(baseReads,2);
+ await assert.rejects(archiveAudit(client,()=>true,null,null,ticket),/만료/);
+});

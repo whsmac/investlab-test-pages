@@ -1,3 +1,4 @@
+import {valuationHistory} from './valuation-history.mjs';
 import {memoryReferences,contractComparison} from './memory-contract.mjs';
 import {sharedAssumptions} from './shared-assumptions.mjs';
 import {soxText} from './sox-sensitivity.mjs';
@@ -86,6 +87,16 @@ export async function render(root,market){
     if(!shared)return el(panel,'p','동일 기준일과 지표 구성을 갖춘 두 지수 전망 대기');
     for(const line of publicPairText(shared))el(panel,'p',line);
    });
+  }
+  const history=valuationHistory(Date.now());
+  if(history){
+   const view=fold(area,'제안 v142 · 나스닥100과 S&P 500 선행 P/E 과거 자료');
+   el(view,'small','1.5 B567 · 출처마다 산식이 달라 합산하거나 일별 입력으로 연결하지 않습니다.');
+   for(const r of history.rows){
+    el(view,'p',r.text);
+    el(view,'a',r.source).href=r.url;
+   }
+   el(view,'p','Boyce 혼합 NTM 기준 · 나스닥100 10/6 대비 11월 차이 '+history.change.toFixed(1)+'배 · 11월 S&P 500 대비 +'+history.premium.toFixed(1)+'배(계산 추정)');
   }
   const refs=memoryReferences(Date.now());
   if(refs){
@@ -271,8 +282,8 @@ function archivePanel(root,market){
      const draw=()=>plot(chart,{[risk.version+' 추정']:[r.base,...r.path],'개인 비교 추정':[r.base,...r.adjusted]},[r.date,...r.path.map((_,i)=>'+'+(i+1))]);
      study.addEventListener('toggle',()=>{if(study.open)draw();},{once:true});
     }
-    macroPanel(study,risk,session,current,heldReview);
-    heldPanel(study,session,risk.results,[],undefined,risk,heldReview);
+    macroPanel(study,risk,session,current,heldReview,weekly);
+    heldPanel(study,session,risk.results,[],undefined,risk,heldReview,weekly);
    }else el(output,'p','신용·자금 흐름 비교 보류 · 같은 검토판의 모델(v5~v22·v24~v27·v29·v31~v32·v43·v47·v52·v54·v59·v63·v67·v73·v79·v86·v90·v99·v118·v132)과 두 원본이 필요합니다.');
     if(weekly){
      const view=fold(output,'제안 v129 · 보관 6개 조건과 두 지수의 같은 주 흐름');
@@ -282,6 +293,16 @@ function archivePanel(root,market){
      el(view,'small',BTC_ALTERNATIVE+' · '+BTC_NOTICE);
      el(view,'a','Coin Metrics 이용 조건').href=BTC_RIGHTS;
      if(!weekly.groups.some(r=>r.matches===6))el(view,'p','여섯 조건이 모두 일치한 과거 주가 없습니다.');
+     const counts=fold(view,'제안 v137 · 다섯 지표의 주간 방향 분포');
+     el(counts,'small','역레포·레포 낙찰액 감소, SOFR 하락, 연준 보유 국채 증가를 각각 상승 요인으로 가정하고 반대는 하락 요인으로 둡니다. 보합은 중립입니다. BTC는 별도 집계합니다.');
+     for(const flag of [0,1]){
+      const rows=weekly.profiles.filter(p=>p.policy===flag);
+      if(!rows.length)continue;
+      const sum=filter=>rows.reduce((n,p)=>n+(filter(p)?p.n:0),0);
+      el(counts,'p','28일 내 목표금리 효력일 기록 '+(flag?'있음':'없음')+' · '+sum(()=>true)+'주');
+      el(counts,'small','유동성 상승 요인 우세 '+sum(p=>p.up>p.down)+'주 · 하락 우세 '+sum(p=>p.down>p.up)+'주 · 동률 '+sum(p=>p.down===p.up)+'주');
+      el(counts,'small','BTC 상승 '+sum(p=>p.btc>0)+'주 · 하락 '+sum(p=>p.btc<0)+'주 · 보합 '+sum(p=>!p.btc)+'주');
+     }
      for(const r of weekly.groups){
       el(view,'p',r.matches+'개 일치 · '+r.n+'주 중 동반 상승 '+r.up+'주, 동반 하락 '+r.down+'주, 나머지 '+(r.n-r.up-r.down)+'주');
       el(view,'small','주간 평균 · 나스닥100 '+r.ndx.toFixed(2)+'% · S&P 500 '+r.spx.toFixed(2)+'%');
@@ -372,6 +393,7 @@ function archivePanel(root,market){
      }
     }
    }
+   if(updates.historyFormat)el(output,'small','기본 이력의 파일 구성·판본 또는 내용 검증 실패. 해당 파일은 계산에서 제외했습니다. 확인된 후속 자료는 유지하고 미완료 경로만 다시 읽을 수 있습니다.');
    if(updates.denied||updates.historyDenied)el(output,'small','접근 제한 또는 요청 오류 · 기본 이력 '+Number(updates.historyDenied)+'개 · 후속 경로 '+updates.denied+'개. 자동 재조회하지 않습니다.');
    if(!updates.available||updates.rejected||updates.unavailable)el(output,'p','후속 이력 일부 확인 불가 · 누락분은 추정하지 않습니다.');
    if(references.length){

@@ -6,7 +6,7 @@ import {sessionRisk} from './session-risk.mjs';
 import {sessionComparison} from './session-comparison.mjs';
 import {localMemberPacket} from '../market/phase15-pair-view.mjs';
 import {readiness,referenceEditions,sessionCoverage} from './tracker-readiness.mjs';
-import {readAccountHistory,readReleases,RELEASE_PREFIXES,HistoryTransportError} from '../market/phase15-account-history.mjs';
+import {readAccountHistory,readReleases,RELEASE_PREFIXES,HistoryFormatError,HistoryAccessError,HistoryTransportError} from '../market/phase15-account-history.mjs';
 import {readPrivateArchive} from '../market/phase15-private-archive.mjs';
 import {createPhase15LocalReaders} from '../market/phase15-local-readers.mjs';
 import {createLocalFileBatch} from '../market/phase15-local-file-batch.mjs';
@@ -34,7 +34,8 @@ async function history(client,current,id,token){
  const r=createPhase15LocalReaders({fetcher:async()=>{throw Error('외부 조회 금지')}});
  const batch=createLocalFileBatch({readers:r.readers});
  await batch.open(files);
- if(!current()||!completeFileBatch(batch.view()))throw Error('B197 파일 구성 미확인');
+ if(!current())throw Error('조회 중단');
+ if(!completeFileBatch(batch.view()))throw new HistoryFormatError();
  const readers=[r.localDjiaReader,...r.localGiwReaders.values(),...r.localFredReaders.values(),
   ...r.localNqSentimentReaders.values(),r.localNqYahooReader,r.localBtcEtfReader,r.localNasdaqReader,r.localVixReader];
  return {reports:{fed:r.localFedPeReader.view('3y'),sox:r.localSoxPublicPeReader.view(),gpu:r.localGpuPoetMonthlyReader.view()},
@@ -120,5 +121,5 @@ export async function archiveAudit(client,current,market,showSources,ticket,offe
   bitcoin:risk&&heldReview.some(v=>v.id==='btc')?bitcoinContext(archive.items.get('btc'),
    chunks.find(c=>c.key==='btc-b147'),market.indices.get('NDX').slice(-20).map(r=>r.date)):null,
   operations:operationContext(archive?.items,heldReview),
-  updates:{available:extra.status==='fulfilled',rejected,unavailable,denied,historyDenied:native.reason?.manualOnly===true}};
+  updates:{available:extra.status==='fulfilled',rejected,unavailable,denied,historyDenied:native.reason instanceof HistoryAccessError,historyFormat:native.reason instanceof HistoryFormatError}};
 }

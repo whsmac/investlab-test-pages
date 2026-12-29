@@ -39,7 +39,7 @@ function strengthPanel(parent,signals){
  }
 }
 
-export function macroPanel(parent,risk,session,current,held){
+export function macroPanel(parent,risk,session,current,held,weekly){
  if(!macroEdition(risk))return;
  const box=fold(parent,'제안 · 12월 9일 연구 자료의 방향이 이어졌다면');
  if(['v21','v22','v24','v25','v26','v27','v29','v31','v32','v43','v47','v52','v54','v59','v63','v67','v73','v79','v86','v132','v90','v99','v118'].includes(risk.version))el(box,'p','12월 9일에 확보한 연준 H.6·H.4.1과 재무부 원본 JSON 중 1~3개를 선택하세요. 선택한 자료만 이 기기에서 계산하며 저장·발행하지 않습니다.');
@@ -72,7 +72,7 @@ export function macroPanel(parent,risk,session,current,held){
    const manual=el(output,'div');
    mode.onchange=()=>{
     manual.replaceChildren();
-    heldPanel(manual,session,result.results.map(r=>({...r,adjusted:r[mode.value]})),archiveMode(result.signals,mode.value),mode.value==='run'?'v125 세 구간 지속':mode.value==='curve'?'v35 금리 대조':mode.value==='continuous'?'v30 방향 전환 반영':mode.value==='scaled'?'구판 강도 반영':'구판 방향 유지',risk,held);
+    heldPanel(manual,session,result.results.map(r=>({...r,adjusted:r[mode.value]})),archiveMode(result.signals,mode.value),mode.value==='run'?'v125 세 구간 지속':mode.value==='curve'?'v35 금리 대조':mode.value==='continuous'?'v30 방향 전환 반영':mode.value==='scaled'?'구판 강도 반영':'구판 방향 유지',risk,held,weekly);
    };
    mode.onchange();
   }catch{if(active())output.textContent=(['v21','v22','v24','v25','v26','v27','v29','v31','v32','v43','v47','v52','v54','v59','v63','v67','v73','v79','v86','v132','v90','v99','v118'].includes(risk.version)?'원본 1~3개':'원본 3개')+'와 검토 시점을 확인할 수 없어 계산을 보류했습니다.';}

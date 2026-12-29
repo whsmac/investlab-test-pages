@@ -60,6 +60,51 @@ export function weeklyContext(items,indices){
   row.ndx+=w.ndx;
   row.spx+=w.spx;
  }
+ // Keep only the joint frequency of hypothetical directions, not dated
+ // account observations. Four liquidity slots share one denominator.
+ const buckets=new Map();
+ const optional=(id,source,unit)=>{
+  const item=items.get(id);
+  if(!item?.rows?.length||item.estimated!==false||item.unit!==unit||item.archiveCoverage?.complete===false)return null;
+  const map=new Map();
+  for(const r of item.rows){
+   if(!validDay(r.date)||map.has(r.date)||r.source!==source)return null;
+   map.set(r.date,r);
+  }
+  return map;
+ };
+ const assets=optional('fed_assets',fed,'USD 백만');
+ const twoYear=optional('us2y','U.S. Department of the Treasury','%');
+ const direction=(map,start,end,flip=1)=>{
+  const a=map?.get(start),b=map?.get(end);
+  if(!Number.isFinite(a?.value)||!Number.isFinite(b?.value)||b.breakBefore)return null;
+  return flip*Math.sign(b.value-a.value);
+ };
+ const money=optional('m2','Federal Reserve Board H.6','USD 십억');
+ const month=[...money?.keys()??[]].sort().at(-1);
+ let m2=null;
+ if(month?.endsWith('-01')&&month.slice(0,7)<latest.end.slice(0,7)){
+  const prior=new Date(month);
+  prior.setUTCMonth(prior.getUTCMonth()-1);
+  const start=prior.toISOString().slice(0,10);
+  const sign=direction(money,start,month);
+  if(start>='2026-07-01'&&sign!==null)m2={from:start.slice(0,7),to:month.slice(0,7),sign};
+ }
+
+ for(const week of weeks){
+  const [reverse,repo,sofr,treasuries,btc,policy]=week.signs;
+  const votes=[-reverse,-repo,-sofr,treasuries];
+  const up=votes.filter(v=>v>0).length,down=votes.filter(v=>v<0).length;
+  const fed_assets=direction(assets,week.start,week.end);
+  let us2y=direction(twoYear,week.start,week.end,-1);
+  if(us2y!==null)for(let t=Date.parse(week.start)+86400000;t<Date.parse(week.end);t+=86400000){
+   if(twoYear.get(new Date(t).toISOString().slice(0,10))?.breakBefore)us2y=null;
+  }
+  const key=[policy,up,down,btc,fed_assets,us2y].join('/');
+  if(!buckets.has(key))buckets.set(key,{policy,up,down,btc,fed_assets,us2y,n:0});
+  buckets.get(key).n++;
+ }
+ const profiles=[...buckets.values()].sort((a,b)=>a.policy-b.policy||a.up-b.up||a.down-b.down||a.btc-b.btc);
  const groups=counts.filter(r=>r.n).reverse().map(r=>({...r,ndx:r.ndx/r.n,spx:r.spx/r.n}));
- return {first:weeks[0].start,through:weeks.at(-1).end,start:latest.start,end:latest.end,n:weeks.length,groups};
+ return {first:weeks[0].start,through:weeks.at(-1).end,start:latest.start,end:latest.end,n:weeks.length,groups,profiles,m2};
 }

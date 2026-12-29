@@ -34,3 +34,55 @@ test('no forward fill across gaps, duplicate rows or invalid sources',()=>{
  rows.push(rows[0]);
  assert.equal(other.run(),null);
 });
+
+import {weeklyScenarios} from '../src/phase25/weekly-scenarios.mjs';
+const ids=['on_rrp','srf','sofr','fed_treasuries','btc','fed_target_range','nasdaq100_forward_pe'];
+function paired(){
+ return ['NDX','SPX'].map((symbol,index)=>({
+  version:'v132',symbol,date:'2026-12-28',base:100,unset:7,
+  unresolved:ids.map((id,i)=>({id,widths:Array(10).fill([1,1,1,1,2,1,3][i])})),
+  ranges:Array.from({length:10},()=>index?{value:80,low:80,high:90}:{value:120,low:110,high:120})
+ }));
+}
+test('paired weekly scenarios preserve simultaneous directions, flats, multiplicities and both rate alternatives',()=>{
+ const weekly={start:'2026-12-16',end:'2026-12-23',through:'2026-12-16',n:4,
+  profiles:[{up:1,down:2,btc:-1,policy:1,n:3},{up:3,down:1,btc:1,policy:0,n:1}]};
+ const [a,b]=weeklyScenarios(weekly,paired()).indices;
+ assert.deepEqual(a.horizons[2].sets[0],{flag:null,n:4,mean:116.75,low:112,high:119});
+ assert.deepEqual(b.horizons[0].sets[0],{flag:null,n:4,mean:82,low:81,high:89});
+ assert.equal(a.horizons[1].sets[2].n,3);
+ assert.equal(weeklyScenarios({...weekly,n:5},paired()),null);
+ const duplicate=paired();
+ duplicate[0].unresolved[0].id='btc';
+ assert.equal(weeklyScenarios(weekly,duplicate),null);
+ const bad=paired();
+ bad[1].unresolved[0].widths[4]=2;
+ assert.equal(weeklyScenarios(weekly,bad),null);
+});
+
+import {valuationHistory,valuationAlternatives} from '../src/phase25/valuation-history.mjs';
+test('only unresolved macro slots use matching archive weeks, with monthly direction fixed',()=>{
+ const weekly={start:'2026-12-16',end:'2026-12-23',through:'2026-12-16',n:4,
+  m2:{sign:1},profiles:[{up:1,down:2,btc:-1,policy:1,n:3,fed_assets:-1,us2y:1},{up:3,down:1,btc:1,policy:0,n:1,fed_assets:null,us2y:-1}]};
+ const both=paired();
+ for(const r of both){
+  r.unset+=3;
+  for(const id of ['fed_assets','us2y','m2'])r.unresolved.push({id,widths:Array(10).fill(1)});
+  for(const v of r.ranges)if(r.symbol==='NDX')v.low-=3;else v.high+=3;
+ }
+ const result=weeklyScenarios(weekly,both);
+ assert.equal(result.n,3);
+ assert.equal(result.excluded,1);
+ assert.equal(result.indices[0].horizons[0].sets[0].mean,115);
+ assert.equal(result.indices[1].horizons[0].sets[0].mean,83);
+ assert.equal(weeklyScenarios({...weekly,m2:null},both),null);
+ assert.equal(weeklyScenarios({...weekly,m2:null},paired()).n,4);
+ const now=new Date('2026-12-29T21:19Z');
+ assert.equal(valuationHistory(new Date('2026-12-29T21:00Z')),null);
+ assert.equal(valuationHistory(now).rows.length,5);
+ const [easing,pressure]=valuationAlternatives(result,now);
+ assert.equal(easing.indices[0].horizons[0].neutral,115);
+ assert.equal(pressure.indices[0].horizons[0].neutral,112);
+ assert.equal(pressure.indices[0].horizons[0].adverse,111);
+ assert.equal(easing.indices[1].horizons[0].adverse,87);
+});

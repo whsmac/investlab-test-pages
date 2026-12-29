@@ -20,6 +20,10 @@ const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 // Incomplete, foreign and corrupted archive data still fail the whole base read.
 export class HistoryTransportError extends Error{}
 export class HistoryAccessError extends HistoryTransportError{constructor(){super('archive-access');this.manualOnly=true;}}
+// Same-owner archive integrity problems are not temporary transport failures.
+// No unverified archive pieces survive; independent validated releases can remain.
+export class HistoryFormatError extends HistoryTransportError{constructor(){super('계정 이력 형식 확인 실패');this.manualOnly=true;}}
+const archiveCheck=x=>{if(!x)throw new HistoryFormatError();};
 // A retry token is local to one pending restore. It holds only bounded pieces of
 // the pinned, immutable archive. Release pages can change and are never cached here.
 const incomplete=new WeakMap();
@@ -58,29 +62,36 @@ export async function readAccountHistory(client,current,expectedOwner,token){
    });
    if(current()&&out.error&&retryable(errorStatus(out)))transport();
    if(current()&&out.error&&manualHttpFailure(errorStatus(out))){check(await identity()===owner);transport(true);}
-   check(current()&&!out.error&&Array.isArray(out.data)&&out.data.length<=missing.length);
-   check(attempt===0||out.data.length>0);
+   check(current()&&!out.error);
+   archiveCheck(Array.isArray(out.data)&&out.data.length<=missing.length);
+   archiveCheck(attempt===0||out.data.length>0);
    const left=new Set(missing);
    for(const r of out.data){
-    check(r?.user_id===owner&&r.module==='research_reference'&&r.revision===1&&left.delete(r.document_key));
+    check(r?.user_id===owner&&r.module==='research_reference');
+    archiveCheck(r.revision===1&&left.delete(r.document_key));
     const body=r.payload?.body;
-    check(typeof body==='string'&&body.length>0&&body.length<=60000);
+    archiveCheck(typeof body==='string'&&body.length>0&&body.length<=60000);
     parts.set(r.document_key,body);
    }
    missing=[...left];
    if(missing.length)check(await identity()===owner);
   }
-  check(missing.length===0);
+  archiveCheck(missing.length===0);
  }
- check(parts.size===keys.length&&current());
- const raw=bytes(keys.map(k=>parts.get(k)).join(''));
- const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',raw)),v=>v.toString(16).padStart(2,'0')).join('');
- check(digest==='23b4f15d32d3abf21aea67d3c9c11902fe97f013d99a3195f60f3e81eac979f4');
- const files=await Promise.all(JSON.parse(new TextDecoder().decode(raw)).map(async({name,data})=>{
-  const stream=new Blob([bytes(data)]).stream().pipeThrough(new DecompressionStream('gzip'));
-  return new File([await new Response(stream).arrayBuffer()],name);
- }));
- check(files.length===41&&current()&&await identity()===owner);
+ check(current());
+ archiveCheck(parts.size===keys.length);
+ let files;
+ try{
+  const raw=bytes(keys.map(k=>parts.get(k)).join(''));
+  const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',raw)),v=>v.toString(16).padStart(2,'0')).join('');
+  archiveCheck(digest==='23b4f15d32d3abf21aea67d3c9c11902fe97f013d99a3195f60f3e81eac979f4');
+  files=await Promise.all(JSON.parse(new TextDecoder().decode(raw)).map(async({name,data})=>{
+   const stream=new Blob([bytes(data)]).stream().pipeThrough(new DecompressionStream('gzip'));
+   return new File([await new Response(stream).arrayBuffer()],name);
+  }));
+  archiveCheck(files.length===41);
+ }catch{check(current());throw new HistoryFormatError();}
+ check(current()&&await identity()===owner);
  return files;
 }
 

@@ -1,3 +1,5 @@
+import {valuationAlternatives} from './valuation-history.mjs';
+import {weeklyScenarios} from './weekly-scenarios.mjs';
 import {inflationScenarios} from './inflation-breadth.mjs';
 import {sharedAssumptions} from './shared-assumptions.mjs';
 import {timingChoices} from './release-delay.mjs';
@@ -160,7 +162,7 @@ export function jointSox(ledger,r,signals,applied,choices){
  return r.soxStudy.paths.map(path=>jointStudy(ledger,{symbol,date,base,path},neutral,applied,choices).ranges);
 }
 
-export function heldPanel(parent,session,results,applied=[],label,risk,held=[]){
+export function heldPanel(parent,session,results,applied=[],label,risk,held=[],weekly){
  if(!session.length||!results.length)return;
  const rows=remainingHeld(session,applied);
  const joint=['v32','v43','v47','v52','v54','v59','v63','v67','v73','v79','v86','v132','v90','v99','v118'].includes(risk?.version)?choices=>risk.results.map(r=>{
@@ -209,6 +211,8 @@ export function heldPanel(parent,session,results,applied=[],label,risk,held=[]){
       el(detail,'p',r.symbol+' 추정 범위 '+fmt(v.low)+' ~ '+fmt(v.high));
      }
     }
+    const study=weeklyScenarios(weekly,paired);
+    if(study)weeklyPanel(detail,study);
     const impact=fold(detail,'제안 v131 · 지표별 10거래일 추정 범위 기여도');
     el(impact,'small','한 지표의 가정만 하락에서 상승으로 바꿀 때의 추정 지수 차이입니다. 각 지표의 차이를 더하면 전체 범위의 폭이 됩니다.');
     for(const r of paired[0].unresolved){
@@ -417,4 +421,44 @@ export function publicPairText(shared){
   lines.push('나스닥100 우위 '+h.ndx.toLocaleString('ko-KR')+' · S&P 500 우위 '+h.spx.toLocaleString('ko-KR')+' · 동률 '+h.tie.toLocaleString('ko-KR'));
  }
  return lines;
+}
+
+function weeklyPanel(parent,study){
+ const panel=fold(parent,'제안 v138 · 실제 주간 조합으로 남은 '+(7+study.extra.length)+'개 조건 비교');
+ el(panel,'p',study.first+' ~ '+study.through+' · '+study.n+'주 · 1.5 보관 보고 자료로 계산한 본인용 가정');
+ el(panel,'small','뉴욕연준 역레포·레포 낙찰액 감소와 SOFR 하락, 연준 국채 보유 증가, Coin Metrics BTC 상승을 상승 요인으로 가정합니다. 반대는 하락 요인, 보합은 중립입니다. 낙찰액은 시험을 포함한 대안 자료입니다. BTC는 UTC 기준이며 비상업 개인 연구에 한정합니다.');
+ if(study.extra.length){
+  el(panel,'small','제안 v141 · 별도 파일로 적용하지 않은 항목은 1.5 보고 자료의 방향만 비교합니다. 누락 주 '+study.excluded+'개 제외.');
+  if(study.extra.includes('fed_assets'))el(panel,'small','연준 H.4.1 총자산 주간 증가를 상승 요인으로 가정합니다.');
+  if(study.extra.includes('us2y'))el(panel,'small','미 재무부 2년물 주간 금리 하락을 상승 요인으로 가정합니다.');
+  if(study.m2)el(panel,'small','연준 H.6 M2 '+study.m2.from+' → '+study.m2.to+' · '+['감소','보합','증가'][study.m2.sign+1]+' · 증가를 상승 요인으로 가정합니다. 이 월간 조건을 모든 조합에 고정하며 과거 각 주의 발표값으로 해석하지 않습니다.');
+ }
+ el(panel,'small','주간 조합을 관측 횟수만큼 반영합니다. 평균은 목표금리와 나스닥100 선행 P/E 두 조건을 중립으로 둡니다. 범위는 두 조건의 상승·하락 가정까지 포함합니다. 실제 전망이나 확률 구간으로 발행하지 않습니다.');
+ for(const {symbol,horizons} of study.indices){
+  el(panel,'p',symbol+' · 주간 조합별 추정 지수');
+  for(const h of horizons){
+   const all=h.sets[0];
+   el(panel,'p','+'+h.session+'거래일 · 평균 '+fmt(all.mean)+' · 범위 '+fmt(all.low)+' ~ '+fmt(all.high));
+  }
+ }
+ const alternatives=valuationAlternatives(study,Date.now());
+ if(alternatives.length){
+  const box=fold(panel,'제안 v143 · 선행 P/E와 목표금리 조합별 비교');
+  el(box,'small','1.5 B567 · Boyce & Associates 12/2 보고·추정. 10/6 나스닥100 21.9배, 11월 나스닥100 17.3배와 S&P 500 17.1배입니다. 11월 관측일은 미확인입니다. 두 가정을 따로 적용하며 S&P 500 신호를 추가하지 않습니다.');
+  el(box,'small','각 주간 조합의 평균 추정 지수입니다. 목표금리 영향 중립 → 모델 변동 방향에 반대되는 조건 순입니다. 금리 결정을 예측하지 않습니다.');
+  for(const variant of alternatives){
+   el(box,'p',variant.name);
+   for(const r of variant.indices)for(const h of r.horizons)
+    el(box,'small',r.symbol+' +'+h.session+'거래일 · '+fmt(h.neutral)+' → '+fmt(h.adverse));
+  }
+ }
+ const split=fold(panel,'제안 v139 · 목표금리 효력일 기록별 비교');
+ el(split,'small','최근 28일 내 효력일 기록으로 주를 구분합니다. 부분 복원된 기록이므로 기록 없음은 동결을 뜻하지 않습니다. 목표금리 방향은 추론하지 않습니다.');
+ for(const {symbol,horizons} of study.indices){
+  for(const h of horizons){
+   el(split,'p',symbol+' · +'+h.session+'거래일');
+   for(const row of h.sets.slice(1))el(split,'small','기록 '+(row.flag?'있음':'없음')+' '+row.n+'주 · 평균 '+fmt(row.mean)+' · 범위 '+fmt(row.low)+' ~ '+fmt(row.high));
+   el(split,'small','양방향 가정의 범위 폭 기여 · 목표금리 '+h.policy.toFixed(3)+'pt · 선행 P/E '+h.pe.toFixed(3)+'pt');
+  }
+ }
 }
