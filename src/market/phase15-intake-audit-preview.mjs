@@ -1,4 +1,5 @@
-import {parsePublicResearchHistory,publicResearchHistory,publicResearchHistorySummary} from './phase15-public-research-history.mjs';
+import {preparePublicSourceQueue,attachSourceQueueAudit,sourceQueueSummary} from './phase15-public-source-queue.mjs';
+import {parsePublicResearchHistory,mergePublicResearchHistory,publicResearchHistorySummary} from './phase15-public-research-history.mjs';
 import {parseDailyPrecheck} from './phase15-daily-precheck.mjs';
 // User-selected metadata only; never calls a source, writes storage or grants acceptance.
 import {parsePublicResearchNotes,publicResearchSummary} from './phase15-public-research-notes.mjs';
@@ -107,7 +108,8 @@ export function parseIntakeAuditPreview(raw,now=Date.now()){
   check(action===nextAction(id,parsed.items.get(id),other));
  }
  const decisions=new Map(prepared.items.map(r=>[r.id,{outcome:r.outcome,observedOn:r.observedOn,supplied:confirmedSet.has(r.id),followup:followups.get(r.id)??null}]));
- return {...parsed,research,researchHistory:history,reviewDraft:{checkedOn:prepared.checkedOn,reviewedAt:prepared.completedAt,suppliedDecisions:confirmed.length,followups,decisions}};
+ const sourceQueue=prepared.checkedOn>='2026-12-30'?attachSourceQueueAudit(preparePublicSourceQueue({knownAt:prepared.completedAt,publicHistory:history,publicResearch:raw.publicResearch??null}),parsed):null;
+ return {...parsed,research,researchHistory:history,sourceQueue,reviewDraft:{checkedOn:prepared.checkedOn,reviewedAt:prepared.completedAt,suppliedDecisions:confirmed.length,followups,decisions}};
 }
 const followupLabels={'review-existing-audit':'기존 수집 진단 검토','review-existing-route':'기존 수집 경로 검토','review-public-source':'공개 출처 확인','review-public-reference':'별도 공개자료 비교 검토','review-prior-public-reference':'누적 공개자료 대조 후 새 공개 자료 필요 여부 확인'};
 export function dailyDraftSummary(reader,id){
@@ -131,19 +133,28 @@ export function createIntakeAuditPreview({clock=Date.now,onChange=()=>{},parse=p
    const raws=[];
    for(const f of files){const bytes=await f.arrayBuffer();check(bytes.byteLength===f.size);if(g!==generation)return;raws.push(JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes)));}
    const now=clock();
-   if(raws.length>1)check(raws.every(r=>r?.format==='P15_PUBLIC_REVIEW_NOTES_1'));
-   const parsed=parse(raws.length===1?raws[0]:publicResearchHistory(raws,{knownAt:new Date(now).toISOString()}),now);
-   if(g!==generation)return;state={status:'ready',data:parsed};
+   if(raws.length>1)check(raws.every(r=>['P15_PUBLIC_REVIEW_NOTES_1','P15_PUBLIC_REVIEW_HISTORY_1'].includes(r?.format)));
+   const parsed=parse(raws.length===1?raws[0]:mergePublicResearchHistory(raws,{knownAt:new Date(now).toISOString()}),now);
+   if(g!==generation)return;
+   const history=parsed.researchHistory??(raws.length===1&&raws[0]?.format==='P15_PUBLIC_REVIEW_NOTES_1'?mergePublicResearchHistory(raws,{knownAt:new Date(now).toISOString()}):null);
+   let output=null;
+   if(history){
+    const text=JSON.stringify(history)+'\n',day=new Date(Date.parse(history.knownAt)+9*3600000).toISOString().slice(0,10);
+    if(new TextEncoder().encode(text).length<=2*1024*1024)output={filename:'phase15-public-review-history-'+day+'.json',text};
+   }
+   state={status:'ready',data:parsed,historyDownload:output};
   }catch{if(g!==generation)return;state={status:'error',data:null};}
   onChange();
  }
  function clear({notify=true}={}){generation++;state={status:'idle',data:null};if(notify)onChange();}
- return {view:()=>state,open,openMany,clear};
+ function exportHistory(){return state.status==='ready'?state.historyDownload??null:null;}
+ return {view:()=>state,open,openMany,clear,exportHistory};
 }
 export function intakeAuditSummary(reader,id){
  const state=reader.view();if(!state.data)return null;
  const history=state.data.researchHistory?publicResearchHistorySummary(state.data.researchHistory,id):null;
- const notes=state.data.research?.get(id)??[],memo=history??(notes.length?'별도 공개자료 점검 기록 · '+notes.map(publicResearchSummary).join(' / ')+ ' · 실제 계정 저장/정식 판정 아님':null);
+ const notes=state.data.research?.get(id)??[],researchMemo=history??(notes.length?'별도 공개자료 점검 기록 · '+notes.map(publicResearchSummary).join(' / ')+ ' · 실제 계정 저장/정식 판정 아님':null);
+ const queue=sourceQueueSummary(state.data.sourceQueue,id),memo=[researchMemo,queue].filter(Boolean).join(' / ')||null;
  if(state.data.researchOnly)return memo;
  const checks=state.data.items.get(id)??state.data.sectionChecks?.get(id);if(!checks)return memo;
  if(!checks.length)return memo??'선택한 계정 수집 진단에 해당 경로 근거 없음 · 별도 경로/미점검';

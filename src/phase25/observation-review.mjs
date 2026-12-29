@@ -73,12 +73,51 @@ export function inflationDirection(id,item){
   yoy:direction(raw,'yoy',12),mom:direction(sa,'mom',1),annual:direction(sa,'annualized3m',3)};
 }
 
+// Pair by calendar month, never by row number. Keep directions local to
+// the owner review. Missing months consume a slot in the 12-month window.
+function priceHistory(id,item){
+ const raw=item.rows,sa=item.seasonallyAdjustedRows,source=raw.at(-1).source;
+ const history=[];
+ for(let end=raw.length;end>Math.max(0,raw.length-12);end--){
+  const row=raw[end-1];
+  if(!source||row.source!==source||!validDay(row.date))continue;
+  const adjusted=sa.findLastIndex(r=>r.date===row.date)+1;
+  if(!adjusted)continue;
+  const direction=inflationDirection(id,{...item,rows:raw.slice(Math.max(0,end-14),end),
+   seasonallyAdjustedRows:sa.slice(Math.max(0,adjusted-5),adjusted)});
+  if(direction)history.push(direction);
+ }
+ return history;
+}
+
+export function priceAlignment(held,pair){
+ const sides=['headline','core'].map(s=>held.find(r=>r.id===pair.family+'_'+s&&r.source===pair.source)?.priceHistory);
+ if(sides.some(s=>!s?.length))return null;
+ const end=Date.parse(pair.period+'-01T00:00:00Z');
+ const first=new Date(end);
+ first.setUTCMonth(first.getUTCMonth()-11);
+ const start=first.toISOString().slice(0,7);
+ const counts={};
+ for(const key of ['mom','annual','yoy']){
+  const c=counts[key]={up:0,down:0,flat:0,different:0,missing:12};
+  for(const month of new Set(sides[0].map(r=>r.period))){
+   if(month<start||month>pair.period)continue;
+   const [a,b]=sides.map(rows=>rows.filter(r=>r.period===month&&r.basis===pair.basis));
+   if(a.length!==1||b.length!==1||!a[0][key]||!b[0][key])continue;
+   const direction=a[0][key];
+   c.missing--;
+   c[direction!==b[0][key]?'different':direction==='상승'?'up':direction==='하락'?'down':'flat']++;
+  }
+ }
+ return {start,counts};
+}
+
 export function reviewHeld(session,archive,coverage=[]){
  if(!archive?.items)return [];
  // Fixed private files may have expired while fresh public history is
  // available. Describe omissions without claiming a private forecast exists.
  const groups=session.length?session:coverage;
- if(!session.length&&(coverage.length!==2||!coverage.every(r=>['v20','v21','v22','v24','v25','v26','v27','v29','v31','v32','v43','v47','v52'].includes(r.version)&&r.version===coverage[0].version&&r.used>0&&
+ if(!session.length&&(coverage.length!==2||!coverage.every(r=>['v20','v21','v22','v24','v25','v26','v27','v29','v31','v32','v43','v47','v52','v54'].includes(r.version)&&r.version===coverage[0].version&&r.used>0&&
     r.date===coverage[0].date&&!r.entries.some(e=>e.role==='전망 보류'))))return [];
  const omitted=e=>session.length?e.usage==='양쪽 보류':e.role!=='모델 입력'&&archive.items.has(e.id);
  const common=groups[0].entries.filter(e=>omitted(e)&&groups.every(group=>
@@ -102,7 +141,7 @@ export function reviewHeld(session,archive,coverage=[]){
   if(item?.private||item?.modelEligible===false)issues.push('조회 전용');
   const movement=previous&&latest&&previous.period<latest.period?storedChange(id,item,older,recent):null;
   const inflation=inflationDirection(id,item);
-  return {id,label,source,classification,inflation,movement,trend:storedTrend(id,item),count:rows.length,previous,latest,issues,release:releaseReference(id,source,latest)};
+  return {id,label,source,classification,inflation,...(inflation?{priceHistory:priceHistory(id,item)}:{}),movement,trend:storedTrend(id,item),count:rows.length,previous,latest,issues,release:releaseReference(id,source,latest)};
  });
 }
 

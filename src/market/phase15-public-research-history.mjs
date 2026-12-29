@@ -95,3 +95,45 @@ export function publicResearchHistorySummary(history,id){
    '공개 원문 점검 기록 '+x.publicDays.length+'일'+(x.lastPublicAt?' · 마지막 '+x.lastPublicAt:'')].join(' · '));
  return '누적 공개자료 '+r.length+'개 근거 · '+details.join(' / ')+(r.length>5?' · 추가 '+(r.length-5)+'개 원본 파일 참조':'')+' · 실제 저장/정식 판정 아님';
 }
+
+// Incremental accumulation from already validated aggregates and/or new raw
+// note files. Union exact reference/day/origin coordinates; no synthetic
+// observations, dates or provider requests. Original note snapshot identity
+// cannot be reconstructed from an aggregate, so distinct references coexist.
+export function mergePublicResearchHistory(files,{knownAt=new Date().toISOString()}={}){
+ check(Array.isArray(files)&&files.length<=400&&utc(knownAt));
+ const histories=[],notes=[];
+ for(const raw of files){
+  if(raw?.format==='P15_PUBLIC_REVIEW_HISTORY_1')histories.push(parsePublicResearchHistory(raw,Date.parse(knownAt)));
+  else if(raw?.format==='P15_PUBLIC_REVIEW_NOTES_1')notes.push(raw);
+  else check(false);
+ }
+ if(!histories.length)return publicResearchHistory(notes,{knownAt});
+ if(notes.length)histories.push(publicResearchHistory(notes,{knownAt}));
+ const index=new Map(),dayMap=new Map();
+ for(const h of histories){
+  for(const d of h.days)if(!dayMap.has(d.day))dayMap.set(d.day,{day:d.day,archiveReferences:0,publicReferences:0,ids:new Set()});
+  for(const r of h.references){
+   const key=stable(r);
+   const g=index.get(key)??{id:r.id,sourceUrl:r.sourceUrl,asOf:r.asOf,kind:r.kind,outcome:r.outcome,reason:r.reason,archiveDays:new Set(),publicDays:new Set(),lastArchiveAt:null,lastPublicAt:null};
+   for(const [days,at] of [['archiveDays','lastArchiveAt'],['publicDays','lastPublicAt']]){
+    for(const d of r[days])g[days].add(d);
+    if(r[at]&&(!g[at]||g[at]<r[at]))g[at]=r[at];
+   }
+   index.set(key,g);
+  }
+  check(index.size<=40000&&dayMap.size<=400);
+ }
+ let events=0;
+ const references=[...index.values()].map(({archiveDays,publicDays,...r})=>({...r,archiveDays:[...archiveDays].sort(),publicDays:[...publicDays].sort()}));
+ for(const r of references)for(const [key,counter] of [['archiveDays','archiveReferences'],['publicDays','publicReferences']])for(const d of r[key]){
+  check(++events<=40000&&dayMap.has(d));
+  const day=dayMap.get(d);day[counter]++;if(r.id!=='inventory')day.ids.add(r.id);
+ }
+ const days=[...dayMap.values()].sort((a,b)=>a.day.localeCompare(b.day)).map(({ids,...d})=>({...d,indicatorsWithNotes:ids.size}));
+ const items=dailyReviewWorklist().map(w=>{
+  const refs=references.filter(r=>r.id===w.id),archive=refs.flatMap(r=>r.archiveDays).sort(),pub=refs.flatMap(r=>r.publicDays).sort();
+  return {id:w.id,uniqueReferences:refs.length,lastArchiveDay:archive.at(-1)??null,lastPublicDay:pub.at(-1)??null};
+ });
+ return parsePublicResearchHistory({format:'P15_PUBLIC_REVIEW_HISTORY_1',knownAt,tracked:items.length,uniqueReferences:references.length,days,items,references,stored:false,formalOutcome:null,collectionExecuted:false},Date.parse(knownAt));
+}

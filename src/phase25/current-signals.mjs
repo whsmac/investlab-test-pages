@@ -116,7 +116,7 @@ export function cryptoDirection(r,anchor,reviewed,now){
 
 // Half the move stays with v3. The other half is discounted by the mean
 // opposing fraction across index breadth, liquidity and volatility.
-export function currentAdjustment(items,rows,coverage,path,version=4,confirmMargin=false){
+export function currentAdjustment(items,rows,coverage,path,version=4,confirmMargin=false,precise=false){
  const withMood=version>=5,withScenario=version>=6,withEarnings=version>=7;
  const data=editions.get(items);
  if(!data?.anchors.includes(rows)||rows.at(-1)?.date!==data.date||!path.length||
@@ -142,7 +142,7 @@ export function currentAdjustment(items,rows,coverage,path,version=4,confirmMarg
   if(groups[1].length!==2||groups[1].some(s=>!s))return null;
  }
  if(version===15||version===17||[26,27,29,31,32].includes(version)){
-  const credit=creditSignals(data.date,data.reviewed,now);
+  const credit=creditSignals(data.date,data.reviewed,now,precise);
   if(!credit||credit.some(s=>[...coverage.used,...data.signals].some(u=>u.id===s.id)))return null;
   groups[2].push(...credit);
   availableAt=creditAvailableAt;

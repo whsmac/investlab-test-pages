@@ -1,3 +1,5 @@
+import {preparePublicSourceQueue,attachSourceQueueAudit} from '../market/phase15-public-source-queue.mjs';
+import {mergePublicResearchHistory} from '../market/phase15-public-research-history.mjs';
 import {parseCumulativeReviewSummary} from '../market/phase15-cumulative-review-summary.mjs';
 import archive from './reviewed-notes.mjs';
 import {parsePublicResearchNotes,publicResearchSummary} from '../market/phase15-public-research-notes.mjs';
@@ -23,6 +25,11 @@ function trackerLine(row,item){
 
 // Inspect only existing 1.5 exports. Never re-run collection or promote
 // an intake attempt to an observation, a paid entitlement or a forecast.
+export function sourceQueue(history=null,knownAt=new Date().toISOString()){
+ const publicHistory=mergePublicResearchHistory(history?[archive,history]:[archive],{knownAt});
+ return preparePublicSourceQueue({knownAt,publicHistory});
+}
+
 export function routeChecks(box,rows){
  function research(parent,items,title){
   const notes=fold(parent,title+' · '+items.length+'건');
@@ -39,10 +46,40 @@ export function routeChecks(box,rows){
  el(panel,'small','1.5 수집 진단, 공개자료 기록, 사전 준비표 또는 일일 검토 초안 JSON을 이 탭에서만 읽습니다. 파일을 저장하거나 전망·CSV에 반영하지 않습니다. 창을 숨기거나 닫으면 해제됩니다.');
  el(panel,'small','제안 v44 · 1.5 B341 누적 대조 요약 JSON 한 개로 현재 모델의 활용 구분과 트래커 대조 상태를 함께 확인합니다.');
  const file=el(el(panel,'label','수집 진단 파일 '),'input');
- el(panel,'small','제안 · 1.5 누적 출처 대조는 누적 파일 하나 또는 공개자료 기록 최대 40개(합계 2 MiB)를 선택하세요.');
+ el(panel,'small','제안 · 1.5 누적 출처 대조는 누적 파일 하나 또는 누적·개별 공개자료 기록 최대 40개(합계 2 MiB)를 선택하세요.');
  file.multiple=true;file.type='file';file.accept='.json';file.style.maxWidth='100%';
  const status=el(panel,'p'),line=el(panel,'p');
  status.setAttribute('aria-live','polite');
+ const queueBox=el(panel,'div');
+ function drawQueue(history,audit){
+  queueBox.replaceChildren();
+  if(Date.now()<Date.parse('2026-12-29T17:47:30.457Z'))return;
+  let q;
+  try{
+   q=sourceQueue(history);
+   if(audit?.itemOmitted&&audit.sectionOmitted)q=attachSourceQueueAudit(q,audit);
+  }catch{
+   el(queueBox,'p','출처 대조 보류 · B307과 선택한 기록의 시각 및 중복 근거를 확인하세요.');
+   return;
+  }
+  const view=fold(queueBox,'제안 v53 · 중복 제외 출처 '+q.uniqueSourceTasks+'곳');
+  el(view,'small',q.checkedOn+' KST · B307과 선택한 공개 이력 기준입니다. 주소별로 묶어 표시하며 접속하거나 수집하지 않습니다.');
+  if(q.auditCompletedAt)el(view,'small','제안 v56 · 진단 완료 '+q.auditCompletedAt+' · 지표와 주소가 모두 같은 진단만 표시합니다. 접근 실패는 결제 요구로 판정하지 않습니다.');
+  const actions={'review-access-failure-no-bypass':'접근 실패 검토','review-rate-limit-existing-attempt':'요청 제한 검토',
+   'review-existing-collector-evidence-first':'기존 수집 진단 확인','skip-paid-detail':'유료 원표 제외','reuse-collector-output-first':'기존 수집 결과 우선',
+   'reuse-today-public-evidence-first':'당일 공개 대조 재사용','review-existing-before-new-check':'보관 근거 우선','review-free-public-reference':'공개 출처 확인 후보'};
+  for(const task of q.tasks){
+   const detail=fold(view,actions[task.action]+' · '+task.sourceUrl);
+   detail.style.overflowWrap='anywhere';
+   for(const t of task.targets){
+    const row=rows.find(r=>r.route.id===t.id);
+    el(detail,'p',[row?.route.label??'공급사 재고',row?.role,t.definition,t.method,t.referenceAsOf??'기준일 미확인',t.kind,t.reason].filter(Boolean).join(' · '));
+    for(const c of t.collectorChecks??[])el(detail,'small',[c.feed,c.status,c.httpStatus?'HTTP '+c.httpStatus:null,c.reason,c.kind,c.observation,c.reportDay,c.retrievedAt].filter(Boolean).join(' · '));
+    if(t.collectorChecksOmitted)el(detail,'small','지표 진단 '+t.collectorChecksOmitted+'건 생략 · 원본 참조');
+   }
+  }
+ }
+ drawQueue();
  const sections=el(panel,'div');
  let selected;
  const reader=createIntakeAuditPreview({onChange:draw,parse:parseReviewFile});
@@ -60,6 +97,8 @@ export function routeChecks(box,rows){
  }
  function draw(){
   const {data,status:state}=reader.view();
+  const snapshot=reader.exportHistory();
+  drawQueue(data?.researchHistory??(snapshot?JSON.parse(snapshot.text):null),data);
   line.textContent='';sections.replaceChildren();
   if(!data){
    status.textContent=state==='error'?'1.5 진단 형식과 완료 시각, 47개 항목을 확인하세요.':state==='loading'?'읽는 중…':'';

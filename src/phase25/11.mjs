@@ -1,6 +1,6 @@
 import {BTC_ALTERNATIVE,BTC_NOTICE,BTC_RIGHTS} from '../market/phase15-coinmetrics-policy.mjs';
 import {earningsPairs} from './tracker-readiness.mjs';
-import {inflationPairs} from './observation-review.mjs';
+import {inflationPairs,priceAlignment} from './observation-review.mjs';
 import {trackerDefinitions} from './tracker-model.mjs';
 import {releaseDelay} from './release-delay.mjs';
 import {crossPanel} from './cross-panel.mjs';
@@ -216,7 +216,7 @@ function archivePanel(root,market){
     }
     macroPanel(study,risk,session,current);
     heldPanel(study,session,risk.results,[],undefined,risk);
-   }else el(output,'p','신용·자금 흐름 비교 보류 · 같은 검토판의 모델(v5~v22·v24~v27·v29·v31~v32·v43·v47·v52)과 두 원본이 필요합니다.');
+   }else el(output,'p','신용·자금 흐름 비교 보류 · 같은 검토판의 모델(v5~v22·v24~v27·v29·v31~v32·v43·v47·v52·v54)과 두 원본이 필요합니다.');
    if(heldReview.length){
     if(timeline)timelinePanel(output,timeline);
     const held=fold(output,(session.length?'양쪽 보류 ':'공개 모델 수치 미사용 ')+heldReview.length+'개 · 보관 판본 확인');
@@ -251,6 +251,17 @@ function archivePanel(root,market){
      el(rates,'small','직전 월에 계산한 상승률과 비교합니다. 전월비와 3개월 연율은 계절조정 지수 기준입니다. 연속 관측이 부족한 항목은 보류합니다. 전망과 발행 기록에는 사용하지 않습니다.');
      const pairs=inflationPairs(prices);
      if(pairs.length){
+      const history=fold(rates,'제안 v55 · 전체·근원 물가 12개월 대조');
+      el(history,'small','보관 보고 지수로 계산한 상승률의 전월 대비 방향입니다. 최초 발표치와 다를 수 있으며 누락 월은 보간하지 않습니다.');
+      for(const t of pairs){
+       const comparison=priceAlignment(prices,t);
+       if(!comparison)continue;
+       const detail=fold(history,[t.family.toUpperCase(),t.source,comparison.start+' ~ '+t.period,t.alternative?'대안 정의':'보고 기준'].join(' · '));
+       for(const [key,c] of Object.entries(comparison.counts)){
+        const label={mom:'전월비',annual:'3개월 연율',yoy:'전년비('+t.basis+')'}[key];
+        el(detail,'p',label+' · 동반 상승 '+c.up+' · 동반 하락 '+c.down+' · 동반 보합 '+c.flat+' · 방향 차이 '+c.different+' · 보류 '+c.missing+'개월');
+       }
+      }
       const view=fold(rates,'제안 v41 · 전체와 근원 상승률의 방향 비교');
       for(const t of pairs){
        el(view,'p',t.family.toUpperCase()+' · '+t.period+' · '+t.source+' · 보고 지수 기준 계산'+(t.alternative?' · 대안 정의 포함':''));

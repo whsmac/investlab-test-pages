@@ -80,11 +80,12 @@ function show(rows,items) {
   $('#model').hidden = !estimates.length;
   $('#missing').hidden = !!estimates.length;
   $('#missing').textContent=coverage?.hold??'비교할 관측 자료가 부족해 모델 전망을 보류합니다.';
-  const family=['bufferedRelease','marginHistory','segmentAgreement'].includes(result.model)?'rollingRelease':result.model;
+  const family=['bufferedRelease','marginHistory','segmentAgreement','creditPrecision'].includes(result.model)?'rollingRelease':result.model;
   $('#method').textContent = (models[result.model].startsWith('제안 · ')?'':'제안 · ')+models[result.model]+' 모델. Yahoo Finance의 최근 '+proposal.window+
     '거래일과 유사한 과거 구간 '+matches+'건을 찾았습니다. 20건 이상이면 이후 '+proposal.horizon+
     '거래일의 일자별 누적 수익률 중앙값을 '+latest.date+' 종가에 적용합니다. 연구용 추정치입니다.';
   if(coverage&&estimates.length)$('#method').textContent+=' 트래커 '+coverage.used.length+'/47개 활용. 과거 사례의 지표 변화 방향 일치도에 따라 가중치를 0.5~1.5로 조정합니다. 입력이 2개 미만이면 보류합니다.';
+  if(result.model==='creditPrecision'&&estimates.length)$('#method').textContent+=' 제안 v54 · 두 시점의 표시값이 반올림됐다고 가정해 CDX 변화폭에서 IG 0.10bp, HY 0.55bp까지 제외하고 남은 비율만 반영합니다.';
   if(coverage?.publicationDay)$('#method').textContent+=' 제안 v'+currentVersions[result.model]+' · '+coverage.publicationDay+' 게시 · 발표 대응 '+coverage.events.sessions.length+'일, 기타 '+coverage.events.other.length+'일, 표본 부족으로 제외 '+coverage.events.omitted+'일.';
   if(coverage?.rolling)$('#method').textContent+=' 유사 구간 거리로 가중치에 0.5~1배를 추가 적용합니다. '+(coverage.rolling==='history'?'이번 게시일은 검증된 이력만 사용하며 이전 검토판의 신호를 제외합니다.':'동일 검토판 신호를 함께 사용합니다.');
   if(['creditSample','rateEvents','memoryMix','breadthEvents','policyEvents','rollingBreadth','crossPath','releaseMix','jointStrength','sectorBreadth','flashSpot','weeklyClose','stockBreadth','releaseExcess','rollingRelease'].includes(family)&&coverage?.adjustment&&estimates.length)$('#method').textContent+=' 제안 · VIX와 CDX IG 보고·HY 환산 추정을 위험 신호 한 묶음으로 계산합니다. 실제 지수 호가와 다를 수 있습니다.';

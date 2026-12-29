@@ -1,15 +1,17 @@
 // A daily preparation record from past actual ledger + separate metadata.
 // It is not appended to DAILY_REVIEW_LOG and never creates a receipt.
 import {dailyReviewHistory,dailyReviewWorklist} from './phase15-daily-review.mjs';
-import {parsePublicResearchHistory,publicResearchHistoryDayStatus} from './phase15-public-research-history.mjs';
+import {parsePublicResearchHistory,mergePublicResearchHistory,publicResearchHistoryDayStatus} from './phase15-public-research-history.mjs';
 import {parsePublicResearchNotes} from './phase15-public-research-notes.mjs';
 const utc=x=>typeof x==='string'&&Number.isFinite(Date.parse(x))&&new Date(x).toISOString()===x;
 const kst=x=>new Date(Date.parse(x)+9*3600000).toISOString().slice(0,10);
 const last=(r,entry)=>entry?{checkedOn:r.checkedOn,completedAt:r.completedAt,outcome:entry.outcome,observedOn:entry.observedOn,sourceUrl:entry.sourceUrl}:null;
 export function prepareDailyPrecheck({preparedAt,publicResearch=null,publicHistory=null}={}){
  if(publicHistory!==null){
-  if(publicResearch!==null||!utc(preparedAt))throw Error('invalid-cumulative-precheck');
-  const cumulative=parsePublicResearchHistory(publicHistory,Date.parse(preparedAt));
+  if(!utc(preparedAt))throw Error('invalid-cumulative-precheck');
+  const note=publicResearch===null?null:parsePublicResearchNotes(publicResearch,Date.parse(preparedAt));
+  if(note&&note.checkedOn!==kst(preparedAt))throw Error('invalid-precheck-day');
+  const cumulative=note?mergePublicResearchHistory([publicHistory,note],{knownAt:preparedAt}):parsePublicResearchHistory(publicHistory,Date.parse(preparedAt));
   const base=prepareDailyPrecheck({preparedAt});
   const summary=id=>publicResearchHistoryDayStatus(cumulative,id,base.checkedOn);
   return {...base,format:'P15_DAILY_PRECHECK_2',publicHistory:cumulative,items:base.items.map(r=>({...r,
