@@ -80,7 +80,7 @@ function show(rows,items) {
   $('#model').hidden = !estimates.length;
   $('#missing').hidden = !!estimates.length;
   $('#missing').textContent=coverage?.hold??'비교할 관측 자료가 부족해 모델 전망을 보류합니다.';
-  const family=['bufferedRelease','marginHistory','segmentAgreement','creditPrecision','creditHistory','releasePersistence','relativeLeadership','h6Release','pairedMoves'].includes(result.model)?'rollingRelease':result.model;
+  const family=['bufferedRelease','marginHistory','segmentAgreement','creditPrecision','creditHistory','releasePersistence','relativeLeadership','h6Release','pairedMoves','confirmedMoves'].includes(result.model)?'rollingRelease':result.model;
   $('#method').textContent = (models[result.model].startsWith('제안 · ')?'':'제안 · ')+models[result.model]+' 모델. Yahoo Finance의 최근 '+proposal.window+
     '거래일과 유사한 과거 구간 '+matches+'건을 찾았습니다. 20건 이상이면 이후 '+proposal.horizon+
     '거래일의 일자별 누적 수익률 중앙값을 '+latest.date+' 종가에 적용합니다. 연구용 추정치입니다.';
@@ -88,9 +88,9 @@ function show(rows,items) {
   if(coverage?.cross?.compareMoves&&estimates.length)$('#method').textContent+=' 제안 v79 · 두 지수의 과거와 최근 일별 절대 등락률 중앙값을 비교합니다. 변동폭이 덜 비슷한 지수의 비율만큼만 상대 강세 효과를 유지합니다.';
   if(coverage?.h6Calendar&&estimates.length)$('#method').textContent+=' 제안 v73 · 1.5에 기록된 연준 H.6 발표일을 25거래일 대조에 포함합니다. M2 수치와 수정 이력은 전망에 사용하지 않습니다.';
   if(coverage?.cross?.leadership&&estimates.length)$('#method').textContent+=' 제안 v67 · 최근 18회와 과거 같은 구간에서 NDX·SPX 상대 강세가 일치한 비율로 금리·환율·유가 경로의 영향을 조정합니다. 마지막 등락은 제외합니다.';
-  if(result.model==='releasePersistence'&&estimates.length)$('#method').textContent+=' 제안 v63 · 25거래일 중 발표 대응일과 직후 거래일에 두 지수와 10년물의 방향 신호가 이어질 때만 발표 신호를 반영합니다. 다음 날도 발표일이거나 자료가 없으면 해당 신호는 중립입니다.';
-  if(['creditHistory','releasePersistence'].includes(result.model)&&estimates.length)$('#method').textContent+=' 제안 v59 · v54에 FINRA 13개월 보고를 연결해 직전 11회 절대 변동 중 최신 변화와 같은 방향의 비중만 신용잔고 신호에 적용합니다.';
-  if(['creditPrecision','creditHistory','releasePersistence'].includes(result.model)&&estimates.length)$('#method').textContent+=' 제안 v54 · 두 시점의 표시값이 반올림됐다고 가정해 CDX 변화폭에서 IG 0.10bp, HY 0.55bp까지 제외하고 남은 비율만 반영합니다.';
+  if(['releasePersistence','confirmedMoves'].includes(result.model)&&estimates.length)$('#method').textContent+=' 제안 v63 · 25거래일 중 발표 대응일과 직후 거래일에 두 지수와 10년물의 방향 신호가 이어질 때만 발표 신호를 반영합니다. 다음 날도 발표일이거나 자료가 없으면 해당 신호는 중립입니다.';
+  if(['creditHistory','releasePersistence','confirmedMoves'].includes(result.model)&&estimates.length)$('#method').textContent+=' 제안 v59 · v54에 FINRA 13개월 보고를 연결해 직전 11회 절대 변동 중 최신 변화와 같은 방향의 비중만 신용잔고 신호에 적용합니다.';
+  if(['creditPrecision','creditHistory','releasePersistence','confirmedMoves'].includes(result.model)&&estimates.length)$('#method').textContent+=' 제안 v54 · 두 시점의 표시값이 반올림됐다고 가정해 CDX 변화폭에서 IG 0.10bp, HY 0.55bp까지 제외하고 남은 비율만 반영합니다.';
   if(coverage?.publicationDay)$('#method').textContent+=' 제안 v'+currentVersions[result.model]+' · '+coverage.publicationDay+' 게시 · 발표 대응 '+coverage.events.sessions.length+'일, 기타 '+coverage.events.other.length+'일, 표본 부족으로 제외 '+coverage.events.omitted+'일.';
   if(coverage?.rolling)$('#method').textContent+=' 유사 구간 거리로 가중치에 0.5~1배를 추가 적용합니다. '+(coverage.rolling==='history'?'이번 게시일은 검증된 이력만 사용하며 이전 검토판의 신호를 제외합니다.':'동일 검토판 신호를 함께 사용합니다.');
   if(['creditSample','rateEvents','memoryMix','breadthEvents','policyEvents','rollingBreadth','crossPath','releaseMix','jointStrength','sectorBreadth','flashSpot','weeklyClose','stockBreadth','releaseExcess','rollingRelease'].includes(family)&&coverage?.adjustment&&estimates.length)$('#method').textContent+=' 제안 · VIX와 CDX IG 보고·HY 환산 추정을 위험 신호 한 묶음으로 계산합니다. 실제 지수 호가와 다를 수 있습니다.';

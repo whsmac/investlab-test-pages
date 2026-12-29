@@ -204,10 +204,10 @@ export function followThrough(sessions,excluded){
  });
 }
 
-export function bufferedBreadth(rows,path,items,coverage,peer,requireFollow=false){
- const sample=rollingBreadth(rows,path,items,coverage,peer,25);
+export function bufferedBreadth(rows,path,items,coverage,peer,requireFollow=false,readCalendar=receiptCalendar){
+ const sample=rollingBreadth(rows,path,items,coverage,peer,25,readCalendar);
  if(!sample?.sessions.length)return null;
- const calendar=receiptCalendar(rows.at(-1).date);
+ const calendar=readCalendar(rows.at(-1).date);
  const dates=new Set(releaseSessions(rows,26,calendar).map(d=>d.date));
  const excluded=sample.other.filter(d=>dates.has(d.previous));
  const other=sample.other.filter(d=>!dates.has(d.previous));
@@ -215,4 +215,18 @@ export function bufferedBreadth(rows,path,items,coverage,peer,requireFollow=fals
  const sessions=requireFollow?followThrough(sample.sessions,excluded):sample.sessions;
  if(!sessions||requireFollow&&sessions.filter(d=>d.follow.date).length<3)return null;
  return {...sample,sessions,other,buffer:excluded.map(({previous,date})=>({previous,date}))};
+}
+
+// Distinguish eligibility from an actual discount on a particular horizon.
+export function followReview(sessions){
+ if(!sessions?.length||!sessions.every(d=>d.follow&&Number.isFinite(d.strength)&&Number.isFinite(d.share)))return null;
+ const rows=sessions.map(d=>{
+  const support=d.sectors?.support??1;
+  const reason=!d.follow.date?'독립된 다음 거래일 미확인':!d.direction?'발표일 방향 중립':
+   !d.follow.confirmed?'다음 거래일 방향 미유지':!d.strength?'변동 강도 부족':!support?'업종 확인 부족':'반대 방향 조정 가능';
+  const weight=d.follow.confirmed&&d.direction?d.share*d.strength*support:0;
+  return {date:d.date,next:d.follow.date,reason,weight};
+ });
+ return {rows,paired:rows.filter(r=>r.next).length,confirmed:sessions.filter(d=>d.follow.confirmed).length,
+  eligible:rows.filter(r=>r.weight>0).length};
 }

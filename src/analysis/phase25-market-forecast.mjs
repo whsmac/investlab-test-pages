@@ -14,10 +14,10 @@ import {analyzeHistoricalPatterns} from './historical-patterns.mjs';
 // Proposed research baseline only. Keep the matching engine's sample and distance safeguards.
 export const proposal = {window:20, horizon:10, name:'유사 구간 중앙값'};
 
-export const models={median:proposal.name+' v1',tracker:'트래커 가중 중앙값 v1',balanced:'트래커 축별 균형 v2',consensus:'트래커 방향 합의 v3',contextual:'시장 여건 조정 v4',sentiment:'시장 심리 방향 합의 v5',scenario:'수급·메모리 전망 시나리오 v6',earnings:'미국 기업이익 전망 반영 v7',retail:'개인 누적 순매수 시나리오 v8',margin:'개인 수급·신용잔고 균형 v9',spot:'DRAM 현물 방향 v10',quarterly:'나스닥100 분기 EPS 변화 v11',sentimentPair:'주식·가상자산 심리 비교 v12',rolling:'게시일별 유사도 가중 v13',releaseDays:'경제지표 발표일 등락 v14',creditSample:'공개 신용거래 표본 v15',rateEvents:'발표일 지수·금리 교차 비교 v16',memoryMix:'게시일별 금리·HBM 시나리오 v17',breadthEvents:'발표일 양대 지수·금리 합의 v18',policyEvents:'목표금리 변경 이후 발표 반응 v19 (12월 28일 대조판)',rollingBreadth:'발표일·기타 거래일 균형 v20',crossPath:'지수·지표 동행 구간 v21',releaseMix:'발표 종류별 빈도 조정 v22',jointStrength:'양대 지수·금리 변동 강도 v24',sectorBreadth:'11개 업종 동행 확인 v25',flashSpot:'NAND 칩 현물 대조 v26',weeklyClose:'연준 주평균·수요일 잔액 대조 v27',stockBreadth:'업종 ETF·대표 종목 교차 확인 v29',releaseExcess:'발표 대응일 초과 변동 비교 v31',rollingRelease:'게시일별 발표·업종 대조 v32',bufferedRelease:'제안 · 발표 다음 날을 비교군에서 제외 v43',marginHistory:'제안 · 발표 비교군과 신용잔고 13개월 대조 v47',segmentAgreement:'제안 · 금리·환율·유가 구간별 일치도 v52',creditPrecision:'제안 · CDX 표시 정밀도와 신호 강도 v54',creditHistory:'제안 · CDX와 신용잔고 13개월 대조 v59',releasePersistence:'제안 · 발표 다음 거래일 방향 확인 v63',relativeLeadership:'제안 · 두 지수 상대 강세 대조 v67',h6Release:'제안 · M2 발표일 포함 25거래일 대조 v73',pairedMoves:'제안 · 두 지수 변동폭 대조 v79'};
+export const models={median:proposal.name+' v1',tracker:'트래커 가중 중앙값 v1',balanced:'트래커 축별 균형 v2',consensus:'트래커 방향 합의 v3',contextual:'시장 여건 조정 v4',sentiment:'시장 심리 방향 합의 v5',scenario:'수급·메모리 전망 시나리오 v6',earnings:'미국 기업이익 전망 반영 v7',retail:'개인 누적 순매수 시나리오 v8',margin:'개인 수급·신용잔고 균형 v9',spot:'DRAM 현물 방향 v10',quarterly:'나스닥100 분기 EPS 변화 v11',sentimentPair:'주식·가상자산 심리 비교 v12',rolling:'게시일별 유사도 가중 v13',releaseDays:'경제지표 발표일 등락 v14',creditSample:'공개 신용거래 표본 v15',rateEvents:'발표일 지수·금리 교차 비교 v16',memoryMix:'게시일별 금리·HBM 시나리오 v17',breadthEvents:'발표일 양대 지수·금리 합의 v18',policyEvents:'목표금리 변경 이후 발표 반응 v19 (12월 28일 대조판)',rollingBreadth:'발표일·기타 거래일 균형 v20',crossPath:'지수·지표 동행 구간 v21',releaseMix:'발표 종류별 빈도 조정 v22',jointStrength:'양대 지수·금리 변동 강도 v24',sectorBreadth:'11개 업종 동행 확인 v25',flashSpot:'NAND 칩 현물 대조 v26',weeklyClose:'연준 주평균·수요일 잔액 대조 v27',stockBreadth:'업종 ETF·대표 종목 교차 확인 v29',releaseExcess:'발표 대응일 초과 변동 비교 v31',rollingRelease:'게시일별 발표·업종 대조 v32',bufferedRelease:'제안 · 발표 다음 날을 비교군에서 제외 v43',marginHistory:'제안 · 발표 비교군과 신용잔고 13개월 대조 v47',segmentAgreement:'제안 · 금리·환율·유가 구간별 일치도 v52',creditPrecision:'제안 · CDX 표시 정밀도와 신호 강도 v54',creditHistory:'제안 · CDX와 신용잔고 13개월 대조 v59',releasePersistence:'제안 · 발표 다음 거래일 방향 확인 v63',relativeLeadership:'제안 · 두 지수 상대 강세 대조 v67',h6Release:'제안 · M2 발표일 포함 25거래일 대조 v73',pairedMoves:'제안 · 두 지수 변동폭 대조 v79',confirmedMoves:'제안 · 발표 지속성과 변동폭 통합 v86'};
 // Current-only models share the same historical engine. A new edition must
 // be explicitly registered before the audit or UI can select it.
-export const currentVersions=Object.freeze({contextual:4,sentiment:5,scenario:6,earnings:7,retail:8,margin:9,spot:10,quarterly:11,sentimentPair:12,rolling:13,releaseDays:14,creditSample:15,rateEvents:16,memoryMix:17,breadthEvents:18,policyEvents:19,rollingBreadth:20,crossPath:21,releaseMix:22,jointStrength:24,sectorBreadth:25,flashSpot:26,weeklyClose:27,stockBreadth:29,releaseExcess:31,rollingRelease:32,bufferedRelease:43,marginHistory:47,segmentAgreement:52,creditPrecision:54,creditHistory:59,releasePersistence:63,relativeLeadership:67,h6Release:73,pairedMoves:79});
+export const currentVersions=Object.freeze({contextual:4,sentiment:5,scenario:6,earnings:7,retail:8,margin:9,spot:10,quarterly:11,sentimentPair:12,rolling:13,releaseDays:14,creditSample:15,rateEvents:16,memoryMix:17,breadthEvents:18,policyEvents:19,rollingBreadth:20,crossPath:21,releaseMix:22,jointStrength:24,sectorBreadth:25,flashSpot:26,weeklyClose:27,stockBreadth:29,releaseExcess:31,rollingRelease:32,bufferedRelease:43,marginHistory:47,segmentAgreement:52,creditPrecision:54,creditHistory:59,releasePersistence:63,relativeLeadership:67,h6Release:73,pairedMoves:79,confirmedMoves:86});
 const needs={
  4:'게시 지수와 같은 기준일의 1.5 검토 자료 및 유사 사례',
  5:'같은 검토판의 지수와 세 판본의 심리 방향 합의',
@@ -53,7 +53,8 @@ const needs={
  63:'v59 검토판과 발표 다음 거래일 3쌍 이상, 기타 거래일 10일 이상',
  67:'v52 게시일 조건 및 두 지수 상대 강세 12쌍 이상',
  73:'v67 게시 조건 및 25거래일의 발표·일반 거래일 대조',
- 79:'v73 게시 조건과 두 지수 공통 변동폭 12쌍 이상'
+ 79:'v73 게시 조건과 두 지수 공통 변동폭 12쌍 이상',
+ 86:'v79 공통 변동폭, FINRA 13개월과 발표 직후 대조 3일·기타 10일 이상'
 };
 export function chosenModel(value){
   return Object.hasOwn(models,value)?value:'median';
@@ -77,12 +78,13 @@ export function forecast(rows,model='median',items=new Map(),includeCases=false)
   const current=currentVersions[model];
   const coverage=model!=='median'?weigh(items,result.matches,latest.date,model==='balanced'||model==='consensus'||!!current):null;
   const policy=model==='policyEvents';
-  const persistence=model==='releasePersistence';
+  const confirmed=model==='confirmedMoves';
+  const persistence=confirmed||model==='releasePersistence';
   const combined=persistence||model==='creditHistory';
   const confirmMargin=combined||model==='marginHistory';
   const buffered=persistence||model==='marginHistory'||model==='bufferedRelease';
   const precise=combined||model==='creditPrecision';
-  const compareMoves=model==='pairedMoves';
+  const compareMoves=confirmed||model==='pairedMoves';
   const extendedH6=compareMoves||model==='h6Release';
   const relative=extendedH6||model==='relativeLeadership';
   const segmented=relative||precise||model==='segmentAgreement';
@@ -126,7 +128,7 @@ export function forecast(rows,model='median',items=new Map(),includeCases=false)
       coverage.rolling==='history'?path:currentAdjustment(items,rows,coverage,path,12);
     if(adjusted&&withEvents){
       coverage.events=balancedDays?(buffered?
-        bufferedBreadth(rows,adjusted,items,coverage,companion(items,rows),persistence):
+        bufferedBreadth(rows,adjusted,items,coverage,companion(items,rows),persistence,extendedH6?h6Calendar:undefined):
         rollingBreadth(rows,adjusted,items,coverage,companion(items,rows),extendedH6?25:20,extendedH6?h6Calendar:undefined)):
         breadth?breadthAdjustment(rows,adjusted,items,coverage,companion(items,rows),policy):
         paired?rateAdjustment(rows,adjusted,items,coverage):eventAdjustment(rows,adjusted);

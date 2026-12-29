@@ -218,7 +218,7 @@ function archivePanel(root,market){
     }
     macroPanel(study,risk,session,current);
     heldPanel(study,session,risk.results,[],undefined,risk);
-   }else el(output,'p','신용·자금 흐름 비교 보류 · 같은 검토판의 모델(v5~v22·v24~v27·v29·v31~v32·v43·v47·v52·v54·v59·v63·v67·v73·v79)과 두 원본이 필요합니다.');
+   }else el(output,'p','신용·자금 흐름 비교 보류 · 같은 검토판의 모델(v5~v22·v24~v27·v29·v31~v32·v43·v47·v52·v54·v59·v63·v67·v73·v79·v86)과 두 원본이 필요합니다.');
    if(heldReview.length){
     if(timeline)timelinePanel(output,timeline);
     const held=fold(output,(session.length?'양쪽 보류 ':'공개 모델 수치 미사용 ')+heldReview.length+'개 · 보관 판본 확인');
@@ -351,6 +351,14 @@ function archivePanel(root,market){
           for(const [name,period] of [['변경 전',w.left],['변경 후',w.right]]){
            const c=period.curve;
            el(view,'p',name+' · 공통 '+(period.count-c.missing)+'일 · 2년물 < SOFR '+c.shortInverted+'일 · 10년물 < 2년물 '+c.longInverted+'일 · 동시 역전 '+c.both+'일 · 미대조 '+c.missing+'일');
+          }
+         }
+         if(w.left.equity&&w.right.equity){
+          const compare=fold(item,'제안 v88 · 금리 관측일과 두 지수 등락');
+          el(compare,'small','Yahoo Finance 보고 종가 · 변경 전후 각각 금리 공통 관측일 10개의 첫날부터 마지막 날까지입니다. 인과관계나 전망 성과를 뜻하지 않습니다.');
+          for(const [name,period] of [['변경 전',w.left],['변경 후',w.right]]){
+           const e=period.equity;
+           el(compare,'p',name+' · NDX '+fmt(e.ndx)+'% · SPX '+fmt(e.spx)+'% · 공통일 사이 9구간 중 동반 상승 '+e.bothUp+'회 · 동반 하락 '+e.bothDown+'회 · 혼조·보합 '+e.mixed+'회');
           }
          }
          const a=w.left.auctions,b=w.right.auctions;

@@ -1,3 +1,5 @@
+import {caseReview} from '../src/phase25/case-review.mjs';
+import {followReview} from '../src/phase25/rate-events.mjs';
 import {ndxStudy} from '../src/phase25/ndx-valuation-study.mjs';
 import {dailyLaneSummary} from '../src/market/phase15-daily-lane-plan.mjs';
 // Replay already published files through production readers. Do not acquire or write data.
@@ -39,7 +41,7 @@ export async function audit(dir,today=new Date()){
  const {routes,lanes}=today.getTime()>=Date.parse(dailyReview.completedAt)?sourceReview(null,today.toISOString()):{};
  const results={};
  for(const [symbol,rows] of indices){
-  const forecasts=Object.keys(models).map(key=>forecast(rows,key,items));
+  const forecasts=Object.keys(models).map(key=>forecast(rows,key,items,true));
   const selected=forecasts.filter(f=>currentVersions[f.model]&&f.estimates.length)
    .sort((a,b)=>currentVersions[b.model]-currentVersions[a.model])[0]??forecasts.find(f=>f.model==='consensus');
   const issued=selected.estimates.length>0;
@@ -66,7 +68,7 @@ export async function audit(dir,today=new Date()){
      coverage.used.length+coverage.excluded.length!==47)throw Error('트래커 대장 불일치');
   const original=forecasts.find(f=>f.model==='rollingRelease');
   const timing=original.estimates.length?releaseDelay(rows,items,original.coverage,original.estimates):null;
-  results[symbol]={close:rows.at(-1).close,closeSource:"Yahoo Finance 보고",ndxPostReview:ndxStudy(symbol,rows,selected,today.toISOString()),timing,model:models[selected.model],adjustment:coverage.adjustment,sensitivity:coverage.sensitivity,cross:coverage.cross,events:coverage.events,asOf:rows.at(-1).date,observations:rows.length,matches,groups:coverage.groups,
+  results[symbol]={caseReview:issued&&coverage.agreement?caseReview(selected.cases,coverage.weights):null,follow:followReview(coverage.events?.sessions),close:rows.at(-1).close,closeSource:"Yahoo Finance 보고",ndxPostReview:ndxStudy(symbol,rows,selected,today.toISOString()),timing,model:models[selected.model],adjustment:coverage.adjustment,sensitivity:coverage.sensitivity,cross:coverage.cross,events:coverage.events,asOf:rows.at(-1).date,observations:rows.length,matches,groups:coverage.groups,
    used:issued?coverage.used.length:0,excluded:issued?coverage.excluded.length:47,definitions,
    models:forecasts.map(f=>({name:models[f.model],estimated:true,hold:f.coverage?.hold,inputs:f.estimates.length?f.coverage?.used.map(r=>r.id):[],
     path:f.estimates.map(p=>+p.close.toFixed(2))}))};
@@ -85,6 +87,8 @@ export function summary({results}){
   lines.push([symbol,r.asOf,r.closeSource,r.close.toFixed(2),r.model,...[0,4,9].map(i=>path[i]?.toFixed(2)??'보류')].join(' | '));
  }
  lines.push('','거래일 기준 모델 추정이며 실현 성과와 구분합니다.');
+ for(const [symbol,{follow}] of Object.entries(results))if(follow)
+  lines.push('',symbol+' 발표 대응 '+follow.rows.length+'일 · 독립된 다음 거래일 대조 '+follow.paired+'일 · 방향 유지 '+follow.confirmed+'일 · 조정 가능 '+follow.eligible+'일');
  const study=results.NDX?.ndxPostReview;
  if(study){
   const {report,change,indexChange,compression,momentum}=study;

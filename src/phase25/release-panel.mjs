@@ -1,3 +1,4 @@
+import {followReview} from './rate-events.mjs';
 import {el,fold,fmt} from './ui.mjs';
 import {trackerDefinitions} from './tracker-model.mjs';
 import {h6Calendar} from './receipt-calendar.mjs';
@@ -12,6 +13,12 @@ export function releasePanel(parent,sessions,factor,title='',policy,other,omitte
  if(Array.isArray(buffer)){
   el(box,'small','제안 v43 · 최근 25거래일 중 발표 대응일은 유지하고, 다음 거래일이 다른 발표 대응일이 아니면 비교군에서 제외합니다. 제외 '+buffer.length+'일');
   if(buffer.length)el(box,'small',buffer.map(d=>d.previous+' → '+d.date).join(' · '));
+ }
+ const review=followReview(sessions);
+ if(review){
+  const details=fold(box,'제안 v87 · 발표 '+sessions.length+'일 중 다음 거래일 대조 '+review.paired+'일 · 방향 유지 '+review.confirmed+'일 · 조정 가능 '+review.eligible+'일');
+  el(details,'small','조정 가능 비중은 원래 전망과 반대 방향일 때만 적용합니다. 미확인·중립 일자의 비중은 재분배하지 않습니다.');
+  for(const r of review.rows)el(details,'p',r.date+' → '+(r.next??'미확인')+' · '+r.reason+' · '+fmt(100*r.weight)+'%');
  }
  if(policy){
   const line=el(box,'p',policy.source+' · '+policy.announced+' 발표 · '+policy.effective+' 효력 · '+policy.through+'까지 대조 · 보고');

@@ -1,3 +1,4 @@
+import {policyIndex} from './policy-index.mjs';
 import {forecast,currentVersions} from '../analysis/phase25-market-forecast.mjs';
 import {trackerDefinitions} from './tracker-model.mjs';
 import {pairedOverview} from '../market/phase15-pair-view.mjs';
@@ -71,7 +72,7 @@ function auctionBands(items,common,sofr){
 
 // Compare only reported rates on common calendar dates in the latest
 // reconciled policy interval. This is not an effective fed funds series.
-export function rateContext(items,dailyPair,effective,side,tenYear){
+export function rateContext(items,dailyPair,effective,side,tenYear,indices){
  const sources=['Federal Reserve Bank of New York','U.S. Department of the Treasury'];
  const inputs=['sofr','us2y'].map(id=>items?.get(id));
  if(!validDay(effective)||!dailyPair?.some(r=>r.date===effective)||inputs.some(item=>
@@ -103,8 +104,9 @@ export function rateContext(items,dailyPair,effective,side,tenYear){
   return {source:sources[i],...counts};
  });
  const curve=side?curveDays(common,maps,tenYear):null;
+ const equity=curve?.missing===0?policyIndex(common,indices):null;
  const auctions=side?auctionBands(items,common,maps[0]):null;
- return {from:common[0].date,through:common.at(-1).date,count:common.length,bands,...(curve?{curve}:{}),...(auctions?{auctions}:{})};
+ return {from:common[0].date,through:common.at(-1).date,count:common.length,bands,...(equity?{equity}:{}),...(curve?{curve}:{}),...(auctions?{auctions}:{})};
 }
 
 // Descriptive comparisons only. Restrict both spreads to the same three
@@ -131,15 +133,15 @@ function curveDays(common,[sofr,two],ten){
 
 // Compare equal-length windows within consecutive target regimes. No
 // forward filling, raw rates, or conversion to a market signal.
-export function policyWindows(items,dailyPair,changes,tenYear){
+export function policyWindows(items,dailyPair,changes,tenYear,indices){
  const dates=changes.map(c=>c.date);
  const windows=[];
  for(const [i,date] of dates.entries()){
   const before=dailyPair.filter(r=>r.date<date&&(!i||r.date>=dates[i-1]));
   const after=dailyPair.filter(r=>r.date>=date&&(!dates[i+1]||r.date<dates[i+1]));
   if(!before.length||!after.length)continue;
-  const left=rateContext(items,before,before[0].date,'before',tenYear);
-  const right=rateContext(items,after,date,'after',tenYear);
+  const left=rateContext(items,before,before[0].date,'before',tenYear,indices);
+  const right=rateContext(items,after,date,'after',tenYear,indices);
   if(!left||!right||Date.parse(right.from)-Date.parse(left.through)>4*86400000)continue;
   windows.push({date,left,right});
  }
@@ -179,7 +181,7 @@ export function weeklyContext(item,release){
 
 // The account reader already verifies receipts and reconciles conflicting feeds.
 // Keep its derived series separate from the model and from the older report.
-export function referenceEditions(archive,releases,member,tenYear){
+export function referenceEditions(archive,releases,member,tenYear,indices){
  const updates=[...releases];
  if(member?.proof==='exact-receipt'&&member.key==='ndx-members'&&member.packet?.feed==='ndx'&&
     !updates.some(r=>r.id==='nasdaq100_growth_margin'&&r.pair)){
@@ -204,7 +206,7 @@ export function referenceEditions(archive,releases,member,tenYear){
    if(!['single','revision'].includes(r.state)&&updates.filter(x=>x.id===r.id&&x.pair).length===1)
     g.history=pairedHistory(r,view);
    if(g.history?.changes?.length){
-    g.history.windows=policyWindows(archive.items,view.dailyPair,g.history.changes,tenYear);
+    g.history.windows=policyWindows(archive.items,view.dailyPair,g.history.changes,tenYear,indices);
     g.history.context=rateContext(archive.items,view.dailyPair,g.history.changes.at(-1).date);
    }
    g.note=r.id==='fed_target_range'?'효력일 기준 상·하한':'현재 구성사 재집계 실적 · 전망과 구분';

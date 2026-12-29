@@ -1,3 +1,4 @@
+import {caseReview} from './case-review.mjs';
 import {crossPanel} from './cross-panel.mjs';
 import {analyzeHistoricalPatterns} from '../analysis/historical-patterns.mjs';
 import {proposal,forecast} from '../analysis/phase25-market-forecast.mjs';
@@ -57,6 +58,15 @@ export function render(root,market){
    el(fold(detail,'사례 상세'),'p','이후 '+proposal.horizon+'거래일 최대 하락폭 '+fmt(m.maxDrawdownPct)+'% · 수익률 '+fmt(m.forwardReturnPct)+'%');
   }
   choice.onchange=draw;draw();
+  if(exact&&future.length&&coverage?.agreement){
+   const review=caseReview(cases,coverage.weights);
+   if(review){
+    const box=fold(area,'제안 v89 · 유사 사례 하나씩 제외한 결과');
+    el(box,'small',last.date+' 기준 · Yahoo Finance 보고 종가 · 가중치 상위 세 사례 비중 '+fmt(100*review.topThree)+'%');
+    el(box,'p',review.count+'개 중 하나씩 빼고 나머지 가중치를 유지해 방향 합의를 반영한 중앙 수익률을 비교합니다. 시장·발표일 조정 전 계산이며 실제 전망 범위가 아닙니다.');
+    for(const h of review.horizons)el(box,'p','+'+h.session+'거래일 · 전체 '+fmt(h.original)+'% · 하나 제외 '+fmt(h.low)+'% ~ '+fmt(h.high)+'% · 방향 반전 '+h.reversals+'회');
+   }
+  }
   if(coverage?.cross)crossPanel(area,coverage.cross);
   if(coverage?.distribution){
    const detail=fold(area,'제안 · 모델의 20거래일 유사 구간 가중 수익률 분포');

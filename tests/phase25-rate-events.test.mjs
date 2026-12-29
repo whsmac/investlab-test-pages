@@ -259,3 +259,33 @@ test('v71 compares frozen input metadata irrespective of order, never assumes ab
  delete b.evidence;
  assert.deepEqual(compare(),[]);
 });
+
+test('v87 separates missing, neutral and effective confirmation',async()=>{
+ const {followReview}=await import('../src/phase25/rate-events.mjs');
+ const day={share:.2,strength:.5,sectors:{support:.4},direction:1,follow:{date:'2026-12-02',confirmed:true}};
+ const r=followReview([day,{...day,follow:{date:null,confirmed:false}},{...day,strength:0}]);
+ assert.deepEqual([r.paired,r.confirmed,r.eligible],[2,2,1]);
+ assert.ok(Math.abs(r.rows[0].weight-.04)<1e-9);
+ assert.equal(followReview([{}]),null);
+});
+
+test('v88 compares ten identical rate dates without bridging index gaps',async()=>{
+ const {policyIndex}=await import('../src/phase25/policy-index.mjs');
+ const rows=Array.from({length:10},(_,i)=>({date:'2026-10-'+(10+i),close:100+i}));
+ const indices=new Map([['NDX',rows],['SPX',rows.map(r=>({...r}))]]);
+ assert.equal(policyIndex(rows,indices).bothUp,9);
+ indices.get('SPX')[5].breakBefore=true;
+ assert.equal(policyIndex(rows,indices),null);
+ indices.get('SPX').splice(5,1);
+ assert.equal(policyIndex(rows,indices),null);
+});
+
+test('v89 detects dependence on one dominant case without changing its weight',async()=>{
+ const {caseReview}=await import('../src/phase25/case-review.mjs');
+ const cases=[2,-1,-1].map(v=>({futurePathPct:Array(10).fill(v)})),weights=[6,2,2];
+ const r=caseReview(cases,weights);
+ assert.equal(r.horizons[2].reversals,1);
+ assert.equal(r.horizons[2].low,-1);
+ assert.deepEqual(weights,[6,2,2]);
+ assert.equal(caseReview(cases,[0,2,2]),null);
+});
