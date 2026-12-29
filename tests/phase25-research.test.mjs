@@ -13,3 +13,15 @@ test('09 limits calendar windows, keeps completed outcomes and base 100',()=>{
   }
  }
 });
+import {leveraged,simulate,reached} from '../src/phase25/10.mjs';
+test('10 daily leverage and fee, FX and remaining cash',()=>{
+ assert.ok(Math.abs(leveraged([100,110,99],100,3,0).at(-1)-91)<1e-8);
+ assert.ok(leveraged([100,110],100,2,.01)[1]<120);
+ const v=simulate([100,120],101,0,.01,1000,1100,[{day:0,buy:true,pct:100}]);
+ assert.equal(v.active,31000);assert.equal(v.hold,10100);
+});
+test('10 alert boundaries',()=>{
+ assert.ok(reached({type:'drop',base:100,limit:10},90));
+ assert.ok(reached({type:'index',limit:90,above:true},2,90));
+ assert.ok(!reached({type:'price',limit:90},91));
+});
