@@ -89,6 +89,44 @@ export function quantitySeries(records){
  });
 }
 
+// Only a self-contained supplier quantity table can add observations.
+// Reject merged cells, mixed population, targets, prices and unreadable notes.
+function stockTables(article){
+ const lines=[];
+ let review=false;
+ const clean=s=>s.replace(/&nbsp;/g,' ').replace(/\s+/g,' ').trim();
+ for(const [,table] of article.matchAll(/<table\b[^>]*>([\s\S]*?)<\/table>/gi)){
+  if(!/\b(?:inventory|inventories|stocks?)\b/i.test(table))continue;
+  if(/\b(?:rowspan|colspan|hidden)\b/i.test(table)){review=true;continue;}
+  const flat=table.replace(/<\/?(?:thead|tbody|strong|b|span)\b[^>]*>/gi,'');
+  const caption=/^\s*<caption\b[^>]*>([^<>]+)<\/caption>/i.exec(flat);
+  if(!caption||!/^TrendForce\s*[:–-]\s*global supplier(?:s['’])? quarter[- ]end inventor(?:y|ies)$/i.test(clean(caption[1]))){
+   review=true;continue;
+  }
+  const body=flat.slice(caption[0].length);
+  const tr=/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi;
+  const rows=[...body.matchAll(tr)];
+  if(rows.length<2||body.replace(tr,'').trim()){review=true;continue;}
+  const fields=(s,re)=>s.replace(re,'').trim()?[]:[...s.matchAll(re)].map(m=>clean(m[1]));
+  const header=fields(rows.shift()[1],/<th\b[^>]*>([^<>]*)<\/th>/gi);
+  const names=['product','quarter','inventory','unit','basis'];
+  const order=names.map(name=>header.findIndex(h=>h.toLowerCase()===name));
+  if(header.length!==5||order.includes(-1)){review=true;continue;}
+  for(const [,row] of rows){
+   const c=fields(row,/<td\b[^>]*>([^<>]*)<\/td>/gi);
+   const [name,quarter,amount,unit,basis]=order.map(i=>c[i]);
+   const product=name?.replace(/^[SE]/,v=>v.toLowerCase());
+   if(c.length!==5||!['server DRAM','enterprise SSD'].includes(product)||
+      !['Reported','Estimated'].includes(basis)||!['units','million units',...units.slice(4)].includes(unit)||
+      !/^(?:[1-4]Q(?:20)?\d{2}|Q[1-4] 20\d{2})$/.test(quarter)||!/^[0-9][0-9., –~-]*(?: to [0-9.,]+)?$/.test(amount)){
+    review=true;continue;
+   }
+   lines.push([basis==='Estimated'?'추정':'보고',product,amount+' '+unit,quarter]);
+  }
+ }
+ return {lines,review};
+}
+
 // Read only the already fetched TrendForce press article. No inference from sales,
 // bit shipments, customer stocks, target inventories, duration or chart images.
 export function directStockFacts(html,url){
@@ -101,21 +139,28 @@ export function directStockFacts(html,url){
  if(!isoDay(published)||!/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\+08:00$/.test(time))throw Error('inventory-publication');
  const publishedAt=new Date(time).toISOString();
  const unitMap=new Map([['units','개'],['million units','백만 개']]);
- let needsReview=false;
- for(const [,raw] of articles[0][1].matchAll(/<(?:p|li)\b[^>]*>([\s\S]*?)<\/(?:p|li)>/gi)){
+ const table=stockTables(articles[0][1]);
+ let needsReview=table.review;
+ const values=table.lines;
+ const prose=articles[0][1].replace(/<table\b[^>]*>[\s\S]*?<\/table>/gi,' ');
+ for(const [,raw] of prose.matchAll(/<(?:p|li)\b[^>]*>([\s\S]*?)<\/(?:p|li)>/gi)){
   const lines=raw.replace(/<[^>]*>/g,' ').replace(/&nbsp;/g,' ').replace(/\s+/g,' ').trim().split(/(?<=[.!?])\s+/);
   for(const line of lines){
    if(!/\b(server DRAM|enterprise SSDs?)\b/i.test(line)||!/\b(inventory|inventories|stocks?)\b/i.test(line))continue;
    if(line.length>480){needsReview=true;continue;}
    const m=/^TrendForce (estimates|reports) that global (server DRAM|enterprise SSD) suppliers (?:held|had) (.+?) (?:in inventory|in stock) at the end of (.+)\.$/.exec(line)||
     /^TrendForce (estimates|reports) that global (server DRAM|enterprise SSD) suppliers['’] inventories (?:stood at|totaled) (.+?) (?:at the end of|as of the end of) (.+)\.$/.exec(line);
-   const size=/^(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)(?:\s*(?:[-–~]| to )\s*(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?))? (units|million units|[GTPE][Bb])$/.exec(m?.[3]);
-   const q=/^([1-4])Q(?:20)?(\d{2})$/.exec(m?.[4])||/^Q([1-4]) 20(\d{2})$/.exec(m?.[4]);
+   if(!m){needsReview=true;continue;}
+   values.push([m[1]==='reports'?'보고':'추정',m[2],m[3],m[4]]);
+  }
+ }
+ for(const [kind,product,amount,period] of values){
+   const size=/^(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)(?:\s*(?:[-–~]| to )\s*(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?))? (units|million units|[GTPE][Bb])$/.exec(amount);
+   const q=/^([1-4])Q(?:20)?(\d{2})$/.exec(period)||/^Q([1-4]) 20(\d{2})$/.exec(period);
    if(!size||!q){needsReview=true;continue;}
    const num=v=>Number(v.replaceAll(',',''));
-   facts.push({...direct,kind:m[1]==='reports'?'보고':'추정',product:m[2]==='enterprise SSD'?'ssd':'dram',
+   facts.push({...direct,kind,product:product==='enterprise SSD'?'ssd':'dram',
     low:num(size[1]),high:num(size[2]??size[1]),unit:unitMap.get(size[3])??size[3],quarter:'20'+q[2]+'-Q'+q[1],published,publishedAt,url});
-  }
  }
  return {facts,needsReview};
 }

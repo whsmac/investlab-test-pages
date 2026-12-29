@@ -1,9 +1,9 @@
 import {yahooBase} from './phase15-yahoo-vix.mjs';
-import {isRestoredYahooVix} from './phase15-account-history.mjs';
+import {isRestoredYahooVix,isRestoredDaily} from './phase15-account-history.mjs';
 import {reportPoints} from './phase15-report-points.mjs';
 import {pairedOverview} from './phase15-pair-view.mjs';
 // B198: presentation only. No mutation of the accepted source, archive or comparison model.
-import {periodView,changeBetween,calendarStart,validDay} from './phase15-model.mjs';
+import {periodView,changeBetween,calendarStart,validDay,phaseOneEvidence} from './phase15-model.mjs';
 import {DAILY} from './phase15-account-daily.mjs';
 import {reportRows} from './phase15-account-fsr.mjs';
 import {gpuMonths} from './phase15-account-gpu.mjs';
@@ -14,7 +14,15 @@ const aliases={
 };
 const valid=r=>validDay(r.date)&&Number.isFinite(r.value);
 const caution={btc:'대안',nq:'2차',sentiment:'2차',vix:'공통 종가'};
-export function overviewModel(item,period,chunks=[],releases=[]){
+// Other verified indexes provide session dates only, never the missing quote.
+function indexDates(id,releases,state){
+ const dates=new Set(releases.filter(r=>isRestoredDaily(r)&&r.id===id).map(r=>r.asOf));
+ const series=phaseOneEvidence(state);
+ const ndx=new Set(series.find(s=>s.id==='nasdaq100')?.rows.map(r=>r.date));
+ for(const {date} of series.find(s=>s.id==='sp500')?.rows||[])if(ndx.has(date))dates.add(date);
+ return dates;
+}
+export function overviewModel(item,period,chunks=[],releases=[],state=null){
  let view=periodView(item,item.rows,period);
  const joined=[];
  for(const chunk of chunks){
@@ -28,8 +36,9 @@ export function overviewModel(item,period,chunks=[],releases=[]){
   const sessions=feed==='vix'?new Set([...same.filter(r=>r.state==='single'),...releases.filter(isRestoredYahooVix)].map(r=>r.asOf)):null;
   if(sessions)for(const [date] of yahooBase)sessions.add(date);
   const add=same.filter(r=>r.asOf>base&&r.state===(feed==='vix'?'matched':'observation')).sort((a,b)=>a.asOf.localeCompare(b.asOf));
-  if(sessions)for(const r of add)sessions.delete(r.asOf);
-  const missing=sessions?[...sessions].filter(d=>d>base).sort():[];
+  const dates=sessions||(['nasdaq','sox','dow'].includes(item.id)?indexDates(item.id,releases,state):null);
+  if(dates)for(const r of add)dates.delete(r.asOf);
+  const missing=dates?[...dates].filter(d=>d>base).sort():[];
   let cursor=0;
   // A different provider, a revised value, or an unconfirmed VIX tail stays separate.
   const rows=chunk.rows.map((r,i)=>({...r,breakBefore:!!r.breakBefore||i>0&&Date.parse(r.date)-Date.parse(chunk.rows[i-1].date)>7*86400000}));

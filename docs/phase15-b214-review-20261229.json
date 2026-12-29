@@ -1,0 +1,222 @@
+{
+  "batch": "B214",
+  "asOf": "2026-12-29",
+  "offline": true,
+  "liveReads": 0,
+  "writes": 0,
+  "trackerCompared": false,
+  "formalResult": null,
+  "accepted": 0,
+  "indicators": 47,
+  "slots": 354,
+  "decisions": {
+    "pass": 75,
+    "fail": 26,
+    "blocked": 253
+  },
+  "prior": "phase15-b211-review-20261229.json",
+  "reviewed": 26,
+  "needsBoth": 24,
+  "sameEditionDisplay": [
+    "bank_reserves",
+    "tga"
+  ],
+  "fred": {
+    "coverage": [
+      {
+        "series": "NASDAQCOM",
+        "first": "2026-11-02",
+        "last": "2026-12-28",
+        "days": 39,
+        "missing": [],
+        "extra": []
+      },
+      {
+        "series": "NASDAQSOX",
+        "first": "2026-11-02",
+        "last": "2026-12-28",
+        "days": 39,
+        "missing": [],
+        "extra": []
+      },
+      {
+        "series": "DJIA",
+        "first": "2026-11-02",
+        "last": "2026-12-28",
+        "days": 39,
+        "missing": [],
+        "extra": []
+      }
+    ],
+    "mode": "offline sliced fixtures only",
+    "fullRows": 117,
+    "slicedRows": 4,
+    "requests": [
+      {
+        "feed": "comp",
+        "from": "2026-12-24",
+        "through": "2026-12-28",
+        "rows": 2
+      },
+      {
+        "feed": "sox",
+        "from": "2026-12-24",
+        "through": "2026-12-28",
+        "rows": 2
+      }
+    ],
+    "equalCandidateKeys": 2,
+    "repeatRequests": 0
+  },
+  "ndx": {
+    "sources": [
+      "Nasdaq Trader N100",
+      "phase 1 Yahoo Finance ^NDX"
+    ],
+    "first": "2026-01-02",
+    "last": "2026-12-22",
+    "common": 245,
+    "differences": 10,
+    "possibleByModel": 0,
+    "affectedWindows": 19,
+    "differentDisplayedPercentDates": [],
+    "details": [
+      {
+        "date": "2026-01-15",
+        "differenceCents": -1,
+        "fitsFloat32": true,
+        "absDifference": 0.0096875,
+        "maxRoundingDistance": 0.0059765625,
+        "possibleFromSharedLevel": false
+      },
+      {
+        "date": "2026-03-06",
+        "differenceCents": 1,
+        "fitsFloat32": true,
+        "absDifference": 0.00953125,
+        "maxRoundingDistance": 0.0059765625,
+        "possibleFromSharedLevel": false
+      },
+      {
+        "date": "2026-04-22",
+        "differenceCents": 1,
+        "fitsFloat32": true,
+        "absDifference": 0.00929687,
+        "maxRoundingDistance": 0.0059765625,
+        "possibleFromSharedLevel": false
+      },
+      {
+        "date": "2026-04-23",
+        "differenceCents": 1,
+        "fitsFloat32": true,
+        "absDifference": 0.01085938,
+        "maxRoundingDistance": 0.0059765625,
+        "possibleFromSharedLevel": false
+      },
+      {
+        "date": "2026-04-29",
+        "differenceCents": -1,
+        "fitsFloat32": true,
+        "absDifference": 0.00953125,
+        "maxRoundingDistance": 0.0059765625,
+        "possibleFromSharedLevel": false
+      },
+      {
+        "date": "2026-09-04",
+        "differenceCents": -1,
+        "fitsFloat32": true,
+        "absDifference": 0.00960937,
+        "maxRoundingDistance": 0.0059765625,
+        "possibleFromSharedLevel": false
+      },
+      {
+        "date": "2026-10-06",
+        "differenceCents": -22,
+        "fitsFloat32": true,
+        "absDifference": 0.21929687,
+        "maxRoundingDistance": 0.0059765625,
+        "possibleFromSharedLevel": false
+      },
+      {
+        "date": "2026-10-15",
+        "differenceCents": 1,
+        "fitsFloat32": true,
+        "absDifference": 0.00960937,
+        "maxRoundingDistance": 0.0059765625,
+        "possibleFromSharedLevel": false
+      },
+      {
+        "date": "2026-10-19",
+        "differenceCents": 1,
+        "fitsFloat32": true,
+        "absDifference": 0.00960937,
+        "maxRoundingDistance": 0.0059765625,
+        "possibleFromSharedLevel": false
+      },
+      {
+        "date": "2026-11-10",
+        "differenceCents": -1,
+        "fitsFloat32": true,
+        "absDifference": 0.0109375,
+        "maxRoundingDistance": 0.0059765625,
+        "possibleFromSharedLevel": false
+      }
+    ]
+  },
+  "volatility": {
+    "kind": "observations / derived changes",
+    "from": "2023-12-29",
+    "through": "2026-12-28",
+    "commonEquityDays": 751,
+    "both": 750,
+    "different": [],
+    "cboeOnly": [
+      "2026-12-28"
+    ],
+    "missingCboe": [],
+    "hyNoObservation": [
+      "2026-12-28"
+    ],
+    "lastYahooPair": [
+      "2026-12-24",
+      "2026-12-28"
+    ],
+    "yahooPoints": 0.61,
+    "yahooPercent": 4.1161,
+    "pairedFREDThrough": "2026-12-24"
+  },
+  "cdx": {
+    "source": "https://irates.today/credit.html",
+    "kind": "daily aggregate",
+    "days": 61,
+    "priceModel": 61,
+    "withSideAndInstant": 0,
+    "sameClose": null
+  },
+  "inventory": [
+    {
+      "date": "2026-12-09",
+      "source": "TrendForce · DRAM Market Bulletin",
+      "title": "DRAM 현물 구매사 재고 조정",
+      "period": "2026-Q4",
+      "window": "in-quarter",
+      "kind": "보고",
+      "asOf": null,
+      "text": "구매사의 연말 재고 소진과 수요 약화로 현물가격 하락 · 서버 DRAM 공급사 기말 수량 미확인",
+      "url": "https://www.trendforce.com/research/download/RP261209NK"
+    },
+    {
+      "date": "2026-12-09",
+      "source": "TrendForce · NAND Flash Market Bulletin",
+      "title": "NAND 유통사·모듈 업체 재고 조정",
+      "period": "2026-Q4",
+      "window": "in-quarter",
+      "kind": "보고",
+      "asOf": null,
+      "text": "유통사·모듈 업체의 현금 확보 목적 매각과 중국 내 재고 소진 우선 움직임 · 기업용 SSD 공급사 기말 수량 미확인",
+      "url": "https://www.trendforce.com/research/download/RP261209WP"
+    }
+  ],
+  "quantity": null,
+  "forecastMargin": null
+}

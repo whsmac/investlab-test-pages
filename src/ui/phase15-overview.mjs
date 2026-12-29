@@ -236,7 +236,7 @@ export function mountOverview(root,items,p,chunks,rows,context){
  if(!template?.content)return; // keep the full original details in non-template renderers
  observer?.disconnect();resizeSet.clear();
  if(period!==p)selected=null;period=p;
- chartRows=original.map(card=>build(card,overviewModel(items.get(card.dataset.indicatorId),p,chunks,rows)));
+ chartRows=original.map(card=>build(card,overviewModel(items.get(card.dataset.indicatorId),p,chunks,rows,context?.phaseOne)));
  const rank=c=>(c.model.paired||c.model.points.length>=2?0:c.model.view.latest?100:200)+(priority.includes(c.model.item.id)?priority.indexOf(c.model.item.id):50);
  chartRows.sort((a,b)=>rank(a)-rank(b));
  root.replaceChildren(...chartRows.map(c=>c.panel));

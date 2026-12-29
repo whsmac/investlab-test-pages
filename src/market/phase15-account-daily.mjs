@@ -28,10 +28,10 @@ export const boundaryReceipts=Object.freeze({
  "trader": "d99bd1c50ce82351f61c4299f91e367690d56120e7c70fd5965d6c15ec5738a5"
 });
 export const isoDay=d=>typeof d==='string'&&/^\d{4}-\d\d-\d\d$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().slice(0,10)===d;
-// A common equity session is a reason to check Yahoo, never a volatility quote.
-export function commonSessions(spx,ndx,end){
+// Common equity dates can flag a missing quote but cannot supply its level.
+export function commonSessions(spx,ndx,end,after=DAILY.yvix.through){
  const dates=new Set(ndx.map(r=>r.date));
- return new Set(spx.map(r=>r.date).filter(d=>dates.has(d)&&isoDay(d)&&d>DAILY.yvix.through&&d<=end&&
+ return new Set(spx.map(r=>r.date).filter(d=>dates.has(d)&&isoDay(d)&&d>after&&d<=end&&
   ![0,6].includes(new Date(d).getUTCDay())));
 }
 const endpoint=Object.freeze({
@@ -41,9 +41,11 @@ const endpoint=Object.freeze({
  nq:'https://raw.githubusercontent.com/Chief-rich/nasdaq100-data/HEAD/data/nq_daily/history.csv',
  sentiment:'https://feargreedflow.com/api/fear-greed/csv'
 });
-export function dailyUrl(feed,end,start=DAILY.yvix.through){
+export const fredIndex=feed=>['comp','sox','djia'].includes(feed);
+export function dailyUrl(feed,end,start){
  if(!isoDay(end))throw Error('기준일 확인');
  if(feed==='yvix'){
+  if(start===undefined)start=DAILY.yvix.through;
   if(!isoDay(start)||start<DAILY.yvix.through||start>end)throw Error('invalid-window');
   return 'https://query1.finance.yahoo.com/v8/finance/chart/%5EVIX?period1='+Date.parse(start)/1000+
    '&period2='+(Date.parse(end)/1000+86400)+'&interval=1d&includePrePost=false';
@@ -54,7 +56,8 @@ export function dailyUrl(feed,end,start=DAILY.yvix.through){
  if(feed==='trader')return 'https://www.nasdaqtrader.com/dynamic/dailyfiles/daily'+end.slice(0,4)+'.txt';
  if(feed==='giwcomp'||feed==='giwsox')return 'https://indexes.nasdaqomx.com/Index/ExportHistory/'+feed.slice(3).toUpperCase()+'?startDate=2026-11-30T00:00:00.000&endDate='+end+'T00:00:00.000&timeOfDay=EOD';
  if(!DAILY[feed]?.symbol)throw Error('미등록 원천');
- return 'https://fred.stlouisfed.org/graph/fredgraph.csv?id='+DAILY[feed].symbol+'&cosd=2026-11-01&coed='+end;
+ if(start!==undefined&&(!fredIndex(feed)||!isoDay(start)||start<DAILY[feed].through||start>end))throw Error('invalid-index-window');
+ return 'https://fred.stlouisfed.org/graph/fredgraph.csv?id='+DAILY[feed].symbol+'&cosd='+(start??'2026-11-01')+'&coed='+end;
 }
 export function closeDay(at,cutoff=16){
  const d=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',hourCycle:'h23'}).formatToParts(at).map(x=>[x.type,x.value]));
@@ -69,6 +72,8 @@ export function validRecord(key,p){
  if(!Number.isFinite(at)||new Date(at).toISOString()!==p.retrievedAt||!isoDay(p.asOf)||!isoDay(p.end)||p.asOf>p.end||p.end>closeDay(at)||p.asOf<collectionBoundary(p.feed))return false;
  const prefix='p15obs_'+p.feed+'_'+p.asOf.replaceAll('-','')+'_';
  if(!key.startsWith(prefix)||!/^[a-f0-9]{24}$/.test(key.slice(prefix.length)))return false;
+ if(p.start!==undefined&&p.feed!=='yvix'&&(!fredIndex(p.feed)||!isoDay(p.start)||p.start<f.through||p.start>p.asOf||
+    [0,6].includes(new Date(p.start).getUTCDay())))return false;
  if(p.feed==='yvix'&&(!isoDay(p.start)||p.start<DAILY.yvix.through||p.start>p.asOf||
    p.end>closeDay(at,17)||!Number.isFinite(p.value)||Number(p.value.toFixed(2))!==p.value))return false;
  if(p.url!==dailyUrl(p.feed,p.end,p.start)||p.published!==null||!validPrice(p.feed,p.value)||p.id!==f.id||p.unit!==f.unit||p.file!==f.file||p.series!==f.series||p.kind!=='관측'||p.scope!=='private-descriptive-only')return false;

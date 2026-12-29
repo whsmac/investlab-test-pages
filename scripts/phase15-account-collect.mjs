@@ -11,7 +11,7 @@ import {validYahooReceipt} from '../src/market/phase15-yahoo-receipts.mjs';
 import {previewLinks,previewIdentity,previewKey,validPreview,parsePreview,earningsIndex} from '../src/market/phase15-annual-preview.mjs';
 import {inspectSources} from './phase15-source-timing.mjs';
 import {validateMarketBenchmarkReport} from '../src/market/market-index-validation.mjs';
-import {DAILY,commonSessions,collectionBoundary,boundaryReceipts,isoDay,dailyUrl,closeDay,validPrice,validRecord,identityOf} from '../src/market/phase15-account-daily.mjs';
+import {DAILY,fredIndex,commonSessions,collectionBoundary,boundaryReceipts,isoDay,dailyUrl,closeDay,validPrice,validRecord,identityOf} from '../src/market/phase15-account-daily.mjs';
 import {WEEKLY,baselineKey,weekDue,weeklyUrl,parseWeekly,weeklyIdentity,validWeekRecord} from '../src/market/phase15-account-weekly.mjs';
 import {parseHistorySheet} from '../src/market/phase15-giw-sheet.mjs';
 import {readGiwNextSheet} from '../src/market/phase15-giw-next-zip.mjs';
@@ -171,6 +171,28 @@ export function compareIndexCloses(feed,fred,giw){
  return {peer:'giw'+feed,decimals:2,commonDays:dates.length,lastCommon:dates.at(-1)?.date??null,
   differences:differences.length,lastDifference:differences.at(-1)?.date??null};
 }
+// Reuse dated keys only with a verified phase-one calendar. The latest stored
+// observation anchors each request so provider corrections remain detectable.
+export function indexWindows(feed,end,known,sessions){
+ ensure(fredIndex(feed)&&isoDay(end));
+ const base=DAILY[feed].through,stored=new Set([base]),expected=new Set(sessions);
+ for(const k of known){
+  const m=/^p15obs_(comp|sox|djia|giwcomp|giwsox|trader)_(\d{4})(\d{2})(\d{2})_/.exec(k);
+  if(!m)continue;
+  const day=m.slice(2).join('-');
+  if(!isoDay(day)||day<=base||day>end||[0,6].includes(new Date(day).getUTCDay()))continue;
+  if(m[1]===feed)stored.add(day);
+  if(DAILY[m[1]].id===DAILY[feed].id)expected.add(day);
+ }
+ const dates=[...stored].sort(),last=dates.at(-1),ranges=new Map();
+ for(const d of [...expected].sort()){
+  if(d>base&&d<last&&!stored.has(d))ranges.set(dates.findLast(day=>day<d),d);
+ }
+ let tail=end;
+ while([0,6].includes(new Date(tail).getUTCDay()))tail=new Date(Date.parse(tail)-86400000).toISOString().slice(0,10);
+ if(tail>last)ranges.set(last,tail);
+ return {last,expected,windows:new Map([...ranges].map(([a,b])=>[b,a]))};
+}
 export async function collect({now=new Date(),load=download,loadStatus=load===download?downloadPublic:null,feeds=Object.keys(DAILY),reuse=[],seen=[],benchmarks=null}={}){
  const known=checkpointKeys(seen);
  const end=closeDay(now),result=[],audit=[],entries=new Map();
@@ -186,10 +208,12 @@ export async function collect({now=new Date(),load=download,loadStatus=load===do
    (m[1]==='yvix'?yahooDates:cboeDates).add(date);
  }
  let sessions=new Set(),sessionCheck='not-supplied';
- if(benchmarks&&feeds.includes('yvix')&&!reuse.includes('yvix')){
+ let indexSessions;
+ if(benchmarks&&feeds.some(k=>(k==='yvix'||fredIndex(k))&&!reuse.includes(k))){
   try{
    const pair=validateMarketBenchmarkReport(benchmarks,{today:now});
    sessions=commonSessions(pair.get('SPX'),pair.get('NDX'),yahooEnd);
+   indexSessions=commonSessions(pair.get('SPX'),pair.get('NDX'),end,DAILY.comp.through);
    sessionCheck='phase1-dates';
   }catch{sessionCheck='invalid-or-stale';}
  }
@@ -207,12 +231,20 @@ export async function collect({now=new Date(),load=download,loadStatus=load===do
  let tail=yahooEnd;
  while([0,6].includes(new Date(tail).getUTCDay()))tail=new Date(Date.parse(tail)-86400000).toISOString().slice(0,10);
  if(tail>cursor)windows.set(tail,cursor);
+ const plans=new Map();
+ if(indexSessions?.size)for(const feed of feeds){
+  if(!fredIndex(feed)||reuse.includes(feed))continue;
+  const plan=indexWindows(feed,end,known,indexSessions);
+  plans.set(feed,plan);
+  if(!plan.windows.size)audit.push({feed,status:'covered-or-preclose',latest:plan.last,sessionCheck});
+ }
  async function read(key,through){
-  const start=key==='yvix'?windows.get(through):undefined;
+  const start=key==='yvix'?windows.get(through):plans.get(key)?.windows.get(through);
   const url=dailyUrl(key,through,start),res=await load(key,through,false,start);
   const at=Date.parse(res.retrievedAt);
   ensure(res.url===url&&Number.isFinite(at)&&new Date(at).toISOString()===res.retrievedAt&&through<=closeDay(at),'source-mismatch');
   const {rows,pending}=await parseFeed(key,res.body,through,{allowPrefix:key==='yvix'});
+  if(plans.has(key))ensure(rows[0].date===start,'index-anchor');
   if(key==='yvix')ensure(through<=closeDay(at,17)&&rows[0].date===start,'yahoo-window');
   return {rows,pending,meta:{...(start?{start}:{}),url,end:through,retrievedAt:res.retrievedAt,receipt:sha(res.body)}};
  }
@@ -224,7 +256,13 @@ export async function collect({now=new Date(),load=download,loadStatus=load===do
  const jobs=[...new Set(feeds.filter(k=>!reuse.includes(k)))];
  if(jobs.includes('vix'))jobs.push('vixfred');
  // Year-specific exchange files must include missed trading days across New Year.
- const requests=jobs.flatMap(k=>k==='yvix'?[...windows.keys()].map(d=>[k,d]):k==='trader'?Array.from({length:+end.slice(0,4)-2025},(_,i)=>[k,2026+i===+end.slice(0,4)?end:(2026+i)+'-12-31']):[[k,end]]);
+ const requests=jobs.flatMap(k=>{
+  const ranges=k==='yvix'?windows:plans.get(k)?.windows;
+  if(ranges)return [...ranges.keys()].map(d=>[k,d]);
+  if(k!=='trader')return [[k,end]];
+  const year=Number(end.slice(0,4));
+  return Array.from({length:year-2025},(_,i)=>[k,2026+i===year?end:(2026+i)+'-12-31']);
+ });
  if(jobs.includes('yvix')&&!windows.size)audit.push({feed:'yvix',status:'covered-or-preclose',latest:cursor});
  // Keep a failed catch-up window independent from the normal daily tail.
  for(let i=0;i<requests.length;i+=4){
@@ -232,7 +270,9 @@ export async function collect({now=new Date(),load=download,loadStatus=load===do
    try{const r=await read(feed,through);
     if(feed==='trader')ensure(r.rows.every(x=>x.date.slice(0,4)===through.slice(0,4)));
     entries.set(feed+'@'+through,{feed,...r});
-   }catch(e){audit.push({feed,through,status:'retry',reason:e.code===22?'http-error':e.code===28?'timeout':/^[a-z-]+$/.test(e.message)?e.message:'read-or-format'});}
+   }catch(e){
+    const plan=plans.get(feed);
+    audit.push({feed,through,...(plan?{start:plan.windows.get(through),backfill:through<plan.last,sessionCheck}:{}),status:'retry',reason:e.code===22?'http-error':e.code===28?'timeout':/^[a-z-]+$/.test(e.message)?e.message:'read-or-format'});}
   }));
  }
  for(const k of feeds)if(reuse.includes(k))audit.push({feed:k,status:'phase1-reuse'});
@@ -264,7 +304,10 @@ export async function collect({now=new Date(),load=download,loadStatus=load===do
    if(meta.end<cursor)report.backfill=true;
    if(pending)report.status='incomplete-retry';
   }
-  const expected=feed==='yvix'?new Set([...peerDates.get(id),...cboeDates,...sessions]):peerDates.get(id);
+  const plan=plans.get(feed);
+  if(plan)Object.assign(report,{start,end:meta.end,sessionCheck,backfill:meta.end<plan.last});
+  const expected=feed==='yvix'?new Set([...peerDates.get(id),...cboeDates,...sessions]):
+   plan?new Set([...peerDates.get(id),...plan.expected]):peerDates.get(id);
   const missing=[...expected].filter(d=>d>start&&d<=meta.end&&!here.has(d)&&
    (feed!=='trader'||d.slice(0,4)===meta.end.slice(0,4))).sort();
   if(missing.length)Object.assign(report,{peerGap:missing.length,firstMissing:missing[0],lastMissing:missing.at(-1),status:'peer-gap-retry'});
@@ -284,11 +327,15 @@ export async function collect({now=new Date(),load=download,loadStatus=load===do
    report.commonEquityMissing=missing.filter(d=>sessions.has(d));
    report.otherCalendarReview=missing.filter(d=>!sessions.has(d));
   }
+  if(plan&&latest<meta.end){
+   report.sourceThrough=latest;report.requestedThrough=meta.end;report.tailPending=true;
+   if(report.status==='checked')report.status='source-through-prior-date';
+  }
   if(feed==='comp'||feed==='sox'){
    const giw=entries.get('giw'+feed+'@'+end);
    if(giw){
     report.crossCheck=compareIndexCloses(feed,rows,giw.rows);
-    if(report.crossCheck.differences||!report.crossCheck.commonDays)report.status='peer-review';
+    if((report.crossCheck.differences||!report.crossCheck.commonDays)&&!missing.length)report.status='peer-review';
    }
   }
   if(pending&&feed==='sentiment')report.status='preclose-retry';
