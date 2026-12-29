@@ -71,7 +71,7 @@ export function attachSourceQueueAudit(base,parsed){
  const tasks=base.tasks.map(task=>{
   const targets=task.targets.map(target=>{
    const rows=parsed.items.get(target.id)??parsed.sectionChecks.get(target.id)??[];
-   const matching=rows.filter(r=>r.sourceUrl===task.sourceUrl).map(r=>({feed:r.feed,status:r.status,reason:r.reason,httpStatus:r.httpStatus,...(r.httpObservedAt?{httpObservedAt:r.httpObservedAt,reusedHttpFailure:r.reusedHttpFailure}:{}),retrievedAt:r.retrievedAt,observation:r.observation,reportDay:r.reportDay,kind:r.kind,role:r.role}));
+   const matching=rows.filter(r=>r.sourceUrl===task.sourceUrl).map(r=>({feed:r.feed,status:r.status,reason:r.reason,httpStatus:r.httpStatus,...(r.reviewIssues?.length?{reviewIssues:r.reviewIssues.map(x=>[...x])}:{}),...(r.differenceCount>0?{differenceCount:r.differenceCount,overlapCount:r.overlapCount}:{}),...(r.httpObservedAt?{httpObservedAt:r.httpObservedAt,reusedHttpFailure:r.reusedHttpFailure}:{}),retrievedAt:r.retrievedAt,observation:r.observation,reportDay:r.reportDay,kind:r.kind,role:r.role}));
    const unique=[...new Map(matching.map(r=>[stable(r),r])).values()];
    return {...target,collectorChecks:unique,collectorChecksOmitted:parsed.itemOmitted.get(target.id)??parsed.sectionOmitted.get(target.id)??0};
   });

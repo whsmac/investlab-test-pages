@@ -57,7 +57,7 @@ const links={
  cdx_ig:[CDX_WEEKLY_DEC14,'https://www.spglobal.com/spdji/en/index-family/fixed-income/tradables/cdx-north-america/','https://resources.nbinvestments.ca/cio-office/asset-allocation-strategy-december-2026','https://www.ice.com/cds-settlement-prices/icc/index-instruments'],
  cdx_hy:[CDX_WEEKLY_DEC14,'https://www.spglobal.com/spdji/en/index-family/fixed-income/tradables/cdx-north-america/','https://resources.nbinvestments.ca/cio-office/asset-allocation-strategy-december-2026','https://www.ice.com/cds-settlement-prices/icc/index-instruments'],
  sox_forward_pe:[SOX_BERNSTEIN_SUMMARY,WTS_SOX_REPORT.url,...Object.values(SOX_PE_REPORT_SOURCES).map(r=>r.url),'https://www.getstockcheck.com/en/index/SOX.GI/'],
- hbm_price:[HBM_SK_Q2_CALL,HBM_SK_Q3_CALL,'https://memoryindex.io/hbm-price',HBM_SKU_PAGE,'https://market.vlsi.kr/reports/hbm-intelligence-memo-2026-12/',...HBM_RANGE_SOURCES.map(r=>r.url),...HBM_VENDOR_COORDS.map(r=>r.source)],
+ hbm_price:[HBM_SK_Q2_CALL,HBM_SK_Q3_CALL,'https://memoryindex.io/hbm-price','https://memoryindex.io/hbm3e-price',HBM_SKU_PAGE,'https://market.vlsi.kr/reports/hbm-intelligence-memo-2026-12/',...HBM_RANGE_SOURCES.map(r=>r.url),...HBM_VENDOR_COORDS.map(r=>r.source)],
  dram_price:[CITI_MEMORY_BASIS.source,DRAM_SPOT_PRIOR_REPORT.url,MEMORY_CONTRACT_REPORT],
  nand_price:[CITI_MEMORY_BASIS.source,MEMORY_CONTRACT_REPORT],
  inventory:[NAND_DEC16_INVENTORY,MICRON_INVENTORY_FILING,SAMSUNG_DS_INVENTORY,SK_INVENTORY_FILING,HISTORICAL_INVENTORY_REPORT,'https://en.infomaxai.com/news/articleView.html?idxno=153590',...inventoryReferences.map(r=>r.url),pcCorroboration.url,leadTimeSource]

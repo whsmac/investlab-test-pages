@@ -4,6 +4,7 @@ import {intakeRoutePlan,intakeAuditFeeds,SECTION_AUDIT_FEEDS} from '../src/marke
 import {isoDay} from '../src/market/phase15-account-daily.mjs';
 import {validAuditDate} from '../src/market/phase15-intake-audit-dates.mjs';
 import {safeTrackerAuditUrl} from './phase15-tracker-routes.mjs';
+import {projectReviewIssues,auditCheckPriority} from '../src/market/phase15-intake-audit-issues.mjs';
 // A single diagnostic file is also embedded in the daily draft. Keep the
 // projected detail bounded across all rows, retaining at least one check for
 // every nonempty row and directing the reader to the unabridged runner audit.
@@ -17,8 +18,8 @@ function boundedRows(rows){
  return rows.map((r,i)=>{
   const limit=granted[i],checks=r.checks;
   if(checks.length<=limit)return {...r,omittedChecks:0};
-  // Retain explicit HTTP failures/reasons before routine checks when abridging.
-  const indices=checks.map((_,i)=>i).sort((a,b)=>Number(!!(checks[b].httpStatus||checks[b].reason))-Number(!!(checks[a].httpStatus||checks[a].reason))).slice(0,limit).sort((a,b)=>a-b);
+  // Keep HTTP failures and actual review evidence ahead of routine checks.
+  const indices=checks.map((_,i)=>i).sort((a,b)=>auditCheckPriority(checks[b])-auditCheckPriority(checks[a])).slice(0,limit).sort((a,b)=>a-b);
   return {...r,checks:indices.map(i=>checks[i]),omittedChecks:checks.length-limit};
  });
 }
@@ -37,7 +38,8 @@ function entry(a,completedAt,shared){
  const date=s=>validAuditDate(s,completedAt,{feed,source:sourceUrl})?s:null;
  const httpStatus=Number.isInteger(a.httpStatus)&&a.httpStatus>=300&&a.httpStatus<=599?a.httpStatus:null;
  const httpObservedAt=httpStatus?time(a.httpObservedAt,completedAt):null;
- return {feed,status,role:a.role==='source-status'?(feed==='vixfred'?'comparison-status':'source-status'):['vix','vixfred'].includes(feed)?'comparison':null,scope:shared?'shared-feed':'indicator',reason:token(a.reason),httpStatus,...(httpObservedAt?{httpObservedAt,reusedHttpFailure:a.reusedHttpFailure===true}:{}),
+ const reviewIssues=projectReviewIssues(a);
+ return {feed,status,...(reviewIssues.length?{reviewIssues}:{}),role:a.role==='source-status'?(feed==='vixfred'?'comparison-status':'source-status'):['vix','vixfred'].includes(feed)?'comparison':null,scope:shared?'shared-feed':'indicator',reason:token(a.reason),httpStatus,...(httpObservedAt?{httpObservedAt,reusedHttpFailure:a.reusedHttpFailure===true}:{}),
   availability:httpStatus===402?'payment-required':httpStatus===401?'authentication-required':httpStatus===403?'access-denied':httpStatus===429?'rate-limited':null,
   sourceUrl,retrievedAt:time(a.retrievedAt,completedAt),sourceUpdatedAt:sourceTime(a.sourceUpdatedAt,completedAt),nextReleaseOn:isoDay(a.nextReleaseOn)?a.nextReleaseOn:null,overlapCount:counts(a.overlapCount),differenceCount:counts(a.differenceCount),
   peerSourceUrl:safeTrackerAuditUrl(a.peerSourceUrl),peerRetrievedAt:time(a.peerRetrievedAt,completedAt),period:quarter(a.latest,completedAt),membership:date(a.membership),
