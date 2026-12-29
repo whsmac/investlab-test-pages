@@ -27,7 +27,7 @@ function strengthPanel(parent,signals){
 export function macroPanel(parent,risk,session,current){
  if(!macroEdition(risk))return;
  const box=fold(parent,'제안 · 12월 9일 연구 자료의 방향이 이어졌다면');
- if(['v21','v22','v24','v25','v26','v27','v29'].includes(risk.version))el(box,'p','12월 9일에 확보한 연준 H.6·H.4.1과 재무부 원본 JSON 중 1~3개를 선택하세요. 선택한 자료만 이 기기에서 계산하며 저장·발행하지 않습니다.');
+ if(['v21','v22','v24','v25','v26','v27','v29','v31'].includes(risk.version))el(box,'p','12월 9일에 확보한 연준 H.6·H.4.1과 재무부 원본 JSON 중 1~3개를 선택하세요. 선택한 자료만 이 기기에서 계산하며 저장·발행하지 않습니다.');
  else el(box,'p','기존 연구 저장소의 연준 H.6·H.4.1과 재무부 2026년 원본 JSON 3개를 함께 선택하세요. 이 기기에서만 계산하며 저장·발행하지 않습니다.');
  el(box,'p','M2 전월 대비 증가, 총자산 4주간 증가, 2년물 금리 20관측일간 하락을 상승 신호로 가정합니다. 이후 발표분과 다른 판본이며 최초 발표 시각과 독립 백업은 미확인입니다.');
  extraFiles(box);
@@ -60,7 +60,7 @@ export function macroPanel(parent,risk,session,current){
     heldPanel(manual,session,result.results.map(r=>({...r,adjusted:r[mode.value]})),result.signals,mode.value==='continuous'?'v30 방향 전환 반영':mode.value==='scaled'?'구판 강도 반영':'구판 방향 유지');
    };
    mode.onchange();
-  }catch{if(active())output.textContent=(['v21','v22','v24','v25','v26','v27','v29'].includes(risk.version)?'원본 1~3개':'원본 3개')+'와 검토 시점을 확인할 수 없어 계산을 보류했습니다.';}
+  }catch{if(active())output.textContent=(['v21','v22','v24','v25','v26','v27','v29','v31'].includes(risk.version)?'원본 1~3개':'원본 3개')+'와 검토 시점을 확인할 수 없어 계산을 보류했습니다.';}
  };
 }
 

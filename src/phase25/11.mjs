@@ -158,7 +158,7 @@ function archivePanel(root,market){
    const client=await existingM2Client();
    const {archiveAudit}=await import('./archive-audit.mjs');
    const citations=document.createDocumentFragment();
-   const {counts:c,groups,comparison,coverage,references,updates,risk,session,heldReview,operations}=await archiveAudit(client,current,market,(hbm,fed)=>ownerCitations(citations,hbm,fed),previous,(handle,n)=>{
+   const {counts:c,groups,comparison,coverage,references,updates,risk,session,heldReview,operations,timeline}=await archiveAudit(client,current,market,(hbm,fed)=>ownerCitations(citations,hbm,fed),previous,(handle,n)=>{
     ticket=handle;
     resume.textContent='미완료 경로 '+n+'개만 다시 읽기';
    });
@@ -192,8 +192,9 @@ function archivePanel(root,market){
     }
     macroPanel(study,risk,session,current);
     heldPanel(study,session,risk.results);
-   }else el(output,'p','신용·자금 흐름 비교 보류 · 같은 검토판의 모델(v5~v22·v24~v27·v29)과 두 원본이 필요합니다.');
+   }else el(output,'p','신용·자금 흐름 비교 보류 · 같은 검토판의 모델(v5~v22·v24~v27·v29·v31)과 두 원본이 필요합니다.');
    if(heldReview.length){
+    if(timeline)timelinePanel(output,timeline);
     const held=fold(output,(session.length?'양쪽 보류 ':'공개 모델 수치 미사용 ')+heldReview.length+'개 · 보관 판본 확인');
     el(held,'small','기존 계정 보관본 기준입니다. 수집일은 UTC로 표시하고 공식 발표 일정과 저장판의 발표일을 구분합니다. 날짜 일치만으로 최초 발표 수치나 모델 사용 여부를 확정하지 않습니다.');
     el(held,'small','직전 대비 등락은 본인 보관 자료의 변화입니다. CPI·PPI는 비조정 지수, PCE는 계절조정 지수 수준입니다. 시장 방향 가정과 전망에는 자동 반영하지 않습니다.');
@@ -278,4 +279,16 @@ function archivePanel(root,market){
   }catch{if(current()){ticket=null;output.textContent='기존 로그인과 보관 자료를 확인할 수 없습니다.';}}
   finally{if(current()){button.disabled=false;resume.hidden=!ticket;}}
  };
+}
+
+function timelinePanel(parent,{first,asOf,total,entries}){
+ const box=fold(parent,'제안 · 보류 지표와 실제 지수의 날짜 대조 '+entries.length+'개');
+ el(box,'small',first+' ~ '+asOf+' · Yahoo Finance 보고 종가 · 직전 거래일까지 같은 양대 지수 '+total+'일. 저장판 날짜와 공식 발표 일정을 구분합니다. 관측일은 공개 시점을 뜻하지 않습니다. 전망과 성과에는 사용하지 않습니다.');
+ for(const r of entries){
+  const detail=fold(box,r.label+' · '+(r.match?r.match.date+' 대조':r.reason));
+  el(detail,'p',[r.source,r.classification,r.period&&'기준 '+r.period,r.official&&'공식 발표 '+r.official,
+   r.afterClose&&'장 마감 후',r.partial&&'부분 복원',r.alternative&&'대안 정의'].filter(Boolean).join(' · '));
+  el(detail,'small',(r.observations===null?'월별 관측은 일자 대조 제외':'관측일 일치 '+r.observations+'일')+' · 저장판 발표일 일치 '+r.publications+'일 · 같은 날짜는 한 번만 집계합니다.');
+  if(r.match)el(detail,'p',(r.official?'발표 대응일':'관측일')+' · '+r.match.previous+' → '+r.match.date+' · 나스닥100 '+fmt(r.match.ndx)+'% · S&P 500 '+fmt(r.match.spx)+'%');
+ }
 }

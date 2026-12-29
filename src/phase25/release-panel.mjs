@@ -14,6 +14,10 @@ export function releasePanel(parent,sessions,factor,title='',policy,other,omitte
   el(line,'a',' 연준 변경 이력 →').href='https://www.federalreserve.gov/monetarypolicy/openmarket.htm';
   el(box,'small','효력일 전 반응은 제외합니다. 변경 방향이나 금리 수준은 가정하지 않습니다.');
  }
+ if(sessions.length&&sessions.every(day=>day?.excess)){
+  const above=sessions.filter(day=>day.excess.ratio>0).length;
+  el(box,'p','제안 v31 · 세 변동폭 모두 기준 초과 '+above+'/'+sessions.length+'일 · '+(above?'방향과 업종 조건도 함께 적용합니다.':'발표 대응일은 추가 조정 없이 기타 거래일만 기존 비중으로 반영합니다.'));
+ }
  if(grouped){
   el(box,'p','제안 · 두 지수의 방향이 같고 금리는 반대인 경우만 방향을 반영합니다. '+(sessions.length?'두 묶음에 각각 50%를 적용합니다.':'발표 대응일이 3일 미만이라 '+omitted+'일을 제외하고 기타 거래일만 사용합니다.')+' 기타 거래일은 1.5 확인 일정에 대응되지 않은 날입니다. 마지막 날 변동폭 '+fmt(100*factor)+'% 유지.');
  }else if(sessions.some(d=>d?.peer))el(box,'p','제안 · 두 지수의 등락 방향이 같고 10년물 금리와 반대일 때만 그 방향을 반영합니다. 같은 날 발표는 하나로 셉니다. 해당 일을 뺀 나머지가 3일 이상이면 마지막 거래일의 변동폭 유지율을 다시 계산합니다.');
@@ -35,6 +39,12 @@ export function releasePanel(parent,sessions,factor,title='',policy,other,omitte
     const list=Object.entries(day.sectors.moves??{}).filter(([,v])=>v===key).map(([k])=>k);
     if(list.length)el(panel,'p',label+' · '+list.join(', '));
    }
+  }
+  if(day.excess?.baseline?.length===3&&day.excess?.fractions?.length===3){
+   const {count,baseline,fractions,ratio}=day.excess;
+   const detail=fold(box,'제안 v31 · 발표 대응일 초과 변동 반영률 '+fmt(ratio*100)+'%');
+   el(detail,'small','전망 기준일까지 기타 '+count+'거래일의 절대변동 중앙값과 비교합니다. 발표의 인과효과로 해석할 수 없습니다.');
+   ['선택 지수',day.peer,'미국 10년물'].forEach((name,i)=>el(detail,'p',name+' · 중앙값 '+fmt(baseline[i])+(i===2?'bp':'%')+' · 초과 비율 '+fmt(100*fractions[i])+'%'));
   }
   if(Number.isFinite(day.strength))el(box,'small','제안 · 두 지수·금리 동시 확인 강도 '+fmt(100*day.strength)+'% · 중립은 0%');
   if(Number.isFinite(day.share))el(box,'small','제안 · 발표 빈도 조정 후 전체 거래일 중 비중 '+fmt(100*day.share)+'%');

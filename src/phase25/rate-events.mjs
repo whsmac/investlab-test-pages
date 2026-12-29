@@ -96,7 +96,8 @@ export function rollingBreadth(rows,path,items,coverage,peer){
 
 // v22 proposal. The headline and core series of one publication share
 // a key. Simultaneous releases still have only one closing move.
-export function balanceReleases(sample,path,close,strength=false,quotes,stocks=false){
+export function balanceReleases(sample,path,close,strength=false,quotes,stocks=false,excess=false){
+ if(excess&&(!strength||!sample||sample.sessions.length<3||sample.other.length<10))return null;
  if(stocks&&!quotes)return null;
  // v25 can use the v20 non-release sample when the reviewed calendar runs out.
  // Never reclassify one or two excluded releases as ordinary sessions.
@@ -118,12 +119,23 @@ export function balanceReleases(sample,path,close,strength=false,quotes,stocks=f
  if(strength){
   const read=d=>[Math.abs(d.change),Math.abs(d.peerChange),Math.abs(d.yield?.bp)];
   if(days.length<10||days.some(d=>!read(d).every(Number.isFinite)))return null;
-  const scales=[0,1,2].map(i=>{
-   const sorted=days.map(d=>read(d)[i]).sort((a,b)=>a-b);
-   return (sorted[Math.floor((days.length-1)/2)]+sorted[Math.floor(days.length/2)])/2;
+  const medians=group=>[0,1,2].map(i=>{
+   const sorted=group.map(d=>read(d)[i]).sort((a,b)=>a-b);
+   return (sorted[Math.floor((group.length-1)/2)]+sorted[Math.floor(group.length/2)])/2;
   });
+  const scales=medians(days);
+  // v31 is an as-of comparison of the full observation window. The
+  // reference days are not known at the individual announcement dates.
+  if(excess){
+   const baseline=medians(other);
+   for(const d of sessions){
+    const fractions=read(d).map((v,i)=>v>0?Math.max(0,1-baseline[i]/v):0);
+    d.excess={baseline,count:other.length,fractions,ratio:Math.min(...fractions)};
+   }
+  }
   for(const d of days){
    d.strength=d.direction?Math.min(1,...read(d).map((value,i)=>scales[i]>0?value/scales[i]:0)):0;
+   if(d.excess)d.strength*=d.excess.ratio;
   }
  }
  if(quotes){
@@ -168,7 +180,7 @@ export function balanceReleases(sample,path,close,strength=false,quotes,stocks=f
  // move an excluded event into the comparison group.
  if(Number.isFinite(close)&&close>0&&days.length>10&&sessions.length>3){
   for(const day of sessions){
-   const rest=balanceReleases({...sample,sessions:sessions.filter(d=>d!==day)},[path.at(-1)],undefined,strength,quotes,stocks);
+   const rest=balanceReleases({...sample,sessions:sessions.filter(d=>d!==day)},[path.at(-1)],undefined,strength,quotes,stocks,excess);
    day.withoutLast=rest.factors[0];
    day.withoutClose=close*(1+path.at(-1)*day.withoutLast/100);
   }

@@ -116,12 +116,18 @@ export async function readOfficialReceiptArchive(client,id,{ownerId,today,isCurr
 }
 // Only the fixed 12 identities, no broad document scan. Each indicator failure is isolated;
 // no part may escape if actor/consent/cancellation changes at the final boundary.
-export async function readPrivateArchive(client,{isCurrent=()=>true,consent=false,today=new Date(),includeM2=false,includeOfficial=false,publicPolicy=null}={}){
+const archiveRetry=new WeakMap();
+export async function readPrivateArchive(client,{isCurrent=()=>true,consent=false,today=new Date(),includeM2=false,includeOfficial=false,publicPolicy=null,resume=null}={}){
  check(client&&consent&&isCurrent());
  const first=await client.auth.getUser(),u=first.data?.user;check(!first.error&&validUser(u)&&isCurrent());
- const owner=u.id,items=new Map(),failed=[];
- if(includeM2){try{items.set('m2',await readBoardM2ForOwner(client,{ownerId:owner,today,isCurrent}));}catch{check(isCurrent());failed.push('m2');}}
- for(const id of PRIVATE_ARCHIVE_IDS){
+ const owner=u.id,prior=resume&&archiveRetry.get(resume);
+ if(resume)check(prior&&prior.owner===owner&&prior.includeM2===includeM2&&prior.includeOfficial===includeOfficial&&prior.publicPolicy===publicPolicy);
+ const targets=prior?new Set(prior.targets):null;
+ const wanted=id=>!targets||targets.has(id);
+ const items=prior?new Map(prior.items):new Map(),failed=[];
+ if(targets)for(const id of targets)items.delete(id);
+ if(includeM2&&wanted('m2')){try{items.set('m2',await readBoardM2ForOwner(client,{ownerId:owner,today,isCurrent}));}catch{check(isCurrent());failed.push('m2');}}
+ for(const id of PRIVATE_ARCHIVE_IDS.filter(wanted)){
   check(isCurrent());
   const keys=ARCHIVE_KEYS.filter(k=>k.id===id).map(k=>k.key);
   try{
@@ -129,7 +135,7 @@ export async function readPrivateArchive(client,{isCurrent=()=>true,consent=fals
    check(!error&&isCurrent());items.set(id,projectPrivateArchive(id,data,{ownerId:owner,today,allowMissingPartitions:true}));
   }catch{check(isCurrent());failed.push(id);}
  }
- if(includeOfficial)for(const id of RECURRING_PRIVATE_IDS){
+ if(includeOfficial)for(const id of [...RECURRING_PRIVATE_IDS].filter(wanted)){
   check(isCurrent());const manifest=[...OFFICIAL_GAP_KEYS,...RECURRING_RECEIPTS,...CURATED_REPORT_RECEIPTS,...TRACKER_FACT_RECEIPTS].filter(k=>k.id===id);
   try{
    const item=await readOfficialReceiptArchive(client,id,{ownerId:owner,today,isCurrent,base:items.get(id),publicPolicy,manifest});check(isCurrent());items.set(id,item);
@@ -137,8 +143,11 @@ export async function readPrivateArchive(client,{isCurrent=()=>true,consent=fals
   }catch{check(isCurrent());if(!failed.includes(id))failed.push(id);}
 
  }
- const supplemental=includeOfficial?await readDailyReportFacts(client,{ownerId:owner,today,isCurrent}):{facts:[],failed:0};
+ const supplemental=includeOfficial?(prior&&!prior.supplemental.failed?prior.supplemental:await readDailyReportFacts(client,{ownerId:owner,today,isCurrent})):{facts:[],failed:0};
  const after=await client.auth.getUser();check(!after.error&&validUser(after.data?.user)&&after.data.user.id===owner&&isCurrent());
- return {items,failed,supplemental,partial:[...items].filter(([,item])=>item.archiveCoverage?.complete===false).map(([id])=>id)};
+ const partial=[...items].filter(([,item])=>item.archiveCoverage?.complete===false).map(([id])=>id);
+ const result={items,failed,supplemental,partial};
+ if(failed.length||partial.length||supplemental.failed)archiveRetry.set(result,{owner,includeM2,includeOfficial,publicPolicy,items:new Map(items),targets:[...new Set([...failed,...partial])],supplemental});
+ return result;
 }
 

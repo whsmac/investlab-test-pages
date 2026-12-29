@@ -1,4 +1,4 @@
-import {reviewHeld,operationContext} from './observation-review.mjs';
+import {reviewHeld,operationContext,heldTimeline} from './observation-review.mjs';
 import {sessionRisk} from './session-risk.mjs';
 import {sessionComparison} from './session-comparison.mjs';
 import {localMemberPacket} from '../market/phase15-pair-view.mjs';
@@ -62,14 +62,14 @@ export async function archiveAudit(client,current,market,showSources,ticket,offe
  const archive=stored.value;
  if(offerRetry&&current()){
   const complete={
-   archive:archive&&!archive.failed.length?archive:null,
+   archive:archive&&!archive.failed.length&&!archive.partial.length&&!archive.supplemental.failed?archive:null,
    native:native.value,
    updates:!rejected&&!unavailable?updates.value:null
   };
   const ready=Object.values(complete).filter(Boolean).length;
-  if(ready>0&&ready<3){
+  if((ready>0||archive)&&ready<3){
    const handle={};
-   retries.set(handle,{id,...complete});
+   retries.set(handle,{id,...complete,resume:complete.archive?null:archive});
    offerRetry(handle,3-ready);
   }
  }
@@ -89,6 +89,7 @@ export async function archiveAudit(client,current,market,showSources,ticket,offe
  const session=sessionCoverage(coverage,risk);
  const heldReview=reviewHeld(session,archive,coverage);
  return {counts,groups,comparison,coverage,references,risk,session,heldReview,
+  timeline:heldTimeline(heldReview,archive?.items,market?.indices),
   operations:operationContext(archive?.items,heldReview),
   updates:{available:updates.status==='fulfilled',rejected,unavailable}};
 }

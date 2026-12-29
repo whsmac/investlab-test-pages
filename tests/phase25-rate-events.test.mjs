@@ -196,3 +196,17 @@ test('v24 weak joint moves reduce a vote, without shifting it to other sessions'
  sample.sessions[1].peerChange=NaN;
  assert.equal(balanceReleases(sample,[1],100,true),null);
 });
+
+test('v31 uses only other sessions for its baseline and never amplifies v29',async()=>{
+ const {balanceReleases}=await import('../src/phase25/rate-events.mjs');
+ const day={change:-2,peerChange:-3,yield:{bp:4},direction:-1,events:[{ids:['m2']}]};
+ const other=Array.from({length:10},()=>({...day,change:-1,peerChange:-1,yield:{bp:1},events:[]}));
+ const sample={sessions:[day,day,day],other};
+ const run=(data,excess)=>balanceReleases(data,[1],100,true,null,false,excess);
+ const v=run(sample,true);
+ assert.deepEqual(v.sessions[0].excess.baseline,[1,1,1]);
+ assert.equal(v.sessions[0].excess.ratio,.5);
+ assert.ok(v.factors[0]>run(sample,false).factors[0]);
+ assert.equal(run({...sample,other:other.slice(1)},true),null);
+ assert.equal(day.excess,undefined);
+});

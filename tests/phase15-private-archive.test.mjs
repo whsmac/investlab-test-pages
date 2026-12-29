@@ -79,3 +79,14 @@ test('restore independently known partitions only: missing range explicitly mark
  const c=mock({missingKey:missing.document_key}),r=await readPrivateArchive(c,{consent:true,today});
  assert.deepEqual(r.partial,['us2y']);assert.equal(r.items.size,4);assert.equal(c.calls.filter(x=>x[0]==='select').length,4);
 });
+
+test('scoped personal archive retry reuses already verified indicators and checks identity again',async()=>{
+ const firstClient=mock({badId:'tga'}),first=await readPrivateArchive(firstClient,{consent:true,today});
+ const good=mock(),next=await readPrivateArchive(good,{consent:true,today,resume:first});
+ assert.equal(next.items.size,4);assert.deepEqual(next.failed,[]);
+ assert.equal(next.items.get('us2y'),first.items.get('us2y'));
+ assert.equal(next.items.get('fed_assets'),first.items.get('fed_assets'));
+ assert.ok(good.calls.length<firstClient.calls.length);
+ await assert.rejects(readPrivateArchive(mock({changeOwner:true}),{consent:true,today,resume:first}));
+ await assert.rejects(readPrivateArchive(mock(),{consent:true,today,resume:{}}));
+});

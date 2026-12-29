@@ -120,3 +120,20 @@ test('1.5 preparation records cannot supply observations or rewrite prior result
  raw.items[0].previousRecorded=null;
  assert.throws(()=>parseIntakeAuditPreview(raw,now));
 });
+
+test('owner calendar keeps weekend gaps, dated releases and after-close boundaries separate',async()=>{
+ const {heldTimeline}=await import('../src/phase25/observation-review.mjs');
+ const rows=['2026-12-23','2026-12-24','2026-12-28'].map((date,i)=>({date,close:100+i}));
+ const keys=new Map([['NDX',rows],['SPX',rows]]);
+ const held=['fed_assets','btc','sofr'].map((id,i)=>({id,issues:[],latest:{period:['2026-12-23','2026-12-27','2026-12-24'][i]},
+  release:id==='btc'?null:{date:'2026-12-28'}}));
+ const items=new Map([['sofr',{rows:[{date:'2026-12-24',collectedAt:'2026-12-28T00:00:00Z'}]}]]);
+ const [fed,btc,sofr]=heldTimeline(held,items,keys).entries;
+ assert.equal(fed.match,null);
+ assert.equal(btc.match,null);
+ assert.equal(sofr.publications,0);
+ assert.equal(sofr.match.date,'2026-12-28');
+ rows.push({date:'2026-12-29',close:103});
+ assert.equal(heldTimeline(held,items,keys).entries[0].match.date,'2026-12-29');
+ assert.equal(heldTimeline(held,items,new Map([...keys,['SPX',rows.slice(0,-1)]])),null);
+});

@@ -78,7 +78,7 @@ export function reviewHeld(session,archive,coverage=[]){
  // Fixed private files may have expired while fresh public history is
  // available. Describe omissions without claiming a private forecast exists.
  const groups=session.length?session:coverage;
- if(!session.length&&(coverage.length!==2||!coverage.every(r=>['v20','v21','v22','v24','v25','v26','v27','v29'].includes(r.version)&&r.version===coverage[0].version&&r.used>0&&
+ if(!session.length&&(coverage.length!==2||!coverage.every(r=>['v20','v21','v22','v24','v25','v26','v27','v29','v31'].includes(r.version)&&r.version===coverage[0].version&&r.used>0&&
     r.date===coverage[0].date&&!r.entries.some(e=>e.role==='전망 보류'))))return [];
  const omitted=e=>session.length?e.usage==='양쪽 보류':e.role!=='모델 입력'&&archive.items.has(e.id);
  const common=groups[0].entries.filter(e=>omitted(e)&&groups.every(group=>
@@ -137,4 +137,53 @@ export function operationContext(items,held){
  if(!dates.length)return null;
  return {first:dates[0],last:dates.at(-1),common:dates.length,missing:days.length-dates.length,
   zero:counts[0],reverseOnly:counts[1],repoOnly:counts[2],both:counts[3]};
+}
+
+// Date-only intersection for the owner. Never read indicator values here.
+// Month keys, collection timestamps and missing price days are not sessions.
+export function heldTimeline(held,items,indices){
+ const [ndx,spx]=['NDX','SPX'].map(id=>indices?.get(id));
+ const asOf=ndx?.at(-1)?.date;
+ if(!held.length||!validDay(asOf)||spx?.at(-1)?.date!==asOf)return null;
+ const moves=rows=>{
+  const days=new Map();
+  for(let i=1;i<rows.length;i++){
+   const a=rows[i-1],b=rows[i],gap=Date.parse(b.date)-Date.parse(a.date);
+   if(!validDay(a.date)||!validDay(b.date)||b.date>asOf||gap<=0)return null;
+   if(gap>4*86400000||b.breakBefore||![a.close,b.close].every(x=>Number.isFinite(x)&&x>0))continue;
+   days.set(b.date,{previous:a.date,change:100*(b.close/a.close-1)});
+  }
+  return days;
+ };
+ const a=moves(ndx),b=moves(spx);
+ if(!a||!b)return null;
+ const common=new Map();
+ for(const [date,n] of a){
+  const s=b.get(date);
+  if(s&&n.previous===s.previous)common.set(date,{date,previous:n.previous,ndx:n.change,spx:s.change});
+ }
+ if(!common.size)return null;
+ const entries=held.map(({id,label,source,classification,latest,release,issues})=>{
+  const item=items.get(id),monthly=item?.datePrecision==='month';
+  const observed=new Set(),published=new Set();
+  for(const row of item?.rows??[]){
+   const c=coordinates(row,monthly);
+   if(!c||c.period>asOf.slice(0,c.period.length))continue;
+   if(!monthly&&common.has(c.period))observed.add(c.period);
+   if(c.published&&c.published.slice(0,c.period.length)>=c.period&&common.has(c.published))published.add(c.published);
+  }
+  // A verified after-close announcement requires the very next session
+  // in both series. Never choose a later available close across a gap.
+  const ref=releases.find(([ids,period,date])=>ids.includes(id)&&period===latest?.period&&date===release?.date);
+  const conflict=release&&latest?.published&&latest.published!==release.date;
+  const day=ref?ref[2]:latest?.period;
+  const afterClose=!!ref?.[5];
+  const match=!day||day>asOf||conflict?null:afterClose?
+   [...common.values()].find(r=>r.previous===day):common.get(day);
+  return {id,label,source,classification,period:latest?.period,official:ref?.[2],afterClose,
+   partial:issues.includes('부분 복원'),alternative:issues.includes('대안 정의'),
+   observations:monthly?null:observed.size,publications:published.size,match:match??null,
+   reason:conflict?'발표일 불일치':match?null:afterClose?'장 마감 후 다음 공통 종가 미확인':'동일 날짜의 공통 종가 미확인'};
+ });
+ return {asOf,first:common.keys().next().value,total:common.size,entries};
 }
