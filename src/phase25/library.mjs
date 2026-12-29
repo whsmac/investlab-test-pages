@@ -1,3 +1,4 @@
+import {creditBrief} from './credit.mjs';
 import {releaseSessions} from './release-calendar.mjs';
 import {trackerDefinitions} from './tracker-model.mjs';
 import {closeStory,supplierReports} from '../market/phase15-source-brief.mjs';
@@ -69,6 +70,8 @@ export function report(market,items,monthly){
   }
   if(monthly)lines.push('종가 범위 '+Math.min(...period.map(r=>r.close)).toFixed(2)+' ~ '+Math.max(...period.map(r=>r.close)).toFixed(2));
  }
+ const credit=creditBrief(end);
+ if(credit)lines.push(credit.date+' 기준 · '+credit.checked+' 확인 · '+credit.source+' · '+credit.text+'\n'+credit.url);
  const ndx=changes.get('NDX'),spx=changes.get('SPX');
  if(ndx&&spx&&ndx.from===spx.from&&ndx.to===spx.to)
   lines.push('나스닥100과 S&P 500의 수익률 차이 (NDX − SPX) '+(ndx.change-spx.change).toFixed(2)+'%p');

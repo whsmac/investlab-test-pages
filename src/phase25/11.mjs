@@ -47,6 +47,7 @@ export async function render(root,market){
    if(coverage.balanced)el(inputs,'p','제안 · 과거 비교 '+coverage.groups+'개 축 동일 비중 · 환율은 연준 H.10만 사용');
    if(coverage.agreement)el(inputs,'p','제안 · 상승·하락 사례의 가중 비중 차이로 일별 전망 폭을 조정합니다. 1차 계산에서 마지막 날 중앙값 변동폭의 '+fmt(coverage.agreement.at(-1)*100)+'%를 반영했습니다.');
    if(coverage.adjustment){
+    if(coverage.used.some(r=>r.id==='cdx_ig'))el(inputs,'p','제안 · VIX와 IG·HY 표본을 한 묶음에서 같은 비중으로 계산합니다. 스프레드 확대는 하락, 축소는 상승, 표시값이 같으면 중립입니다. 소수점 정밀도와 계약 버전 차이에 유의하세요. 12월 29일 확인한 완료 세션이며 정확한 게시 시각은 미확인입니다.');
     const spot=coverage.used.some(v=>v.id==='dram_price'&&!v.estimated);
     if(coverage.used.some(v=>v.id==='fear_greed'&&v.currentOnly))el(inputs,'p','제안 · CNN 주식 심리와 Alternative.me 가상자산 심리의 변화 방향에 각각 절반의 비중을 둡니다. 같은 방향이어도 심리 묶음의 비중은 유지합니다.');
     if(spot)el(inputs,'p','제안 · DRAM은 같은 세션에서 상승·하락 품목 수를 비교합니다. NAND는 계약가격 전망을 유지합니다. 연말 수급 전망은 첫 거래일에만 반영합니다.');
@@ -118,7 +119,7 @@ export async function render(root,market){
 
 function archivePanel(root,market){
  const box=fold(root,'본인 1.5 보관 이력 대조 · 제안');
- el(box,'p','기존 로그인으로 저장 자료만 읽습니다. 검증된 지수 종가 원본이 있으면 축별 균형 v2와 비교합니다. v5~v14 검토판과 일치하면 신용·자금 흐름을 추가 계산합니다. 개인 분석은 저장하거나 발행하지 않습니다.');
+ el(box,'p','기존 로그인으로 저장 자료만 읽습니다. 검증된 지수 종가 원본이 있으면 축별 균형 v2와 비교합니다. v5~v15 검토판과 일치하면 신용·자금 흐름을 추가 계산합니다. 개인 분석은 저장하거나 발행하지 않습니다.');
  const button=el(box,'button','본인 보관 자료 읽기');
  const output=el(box,'div');
  output.setAttribute('aria-live','polite');
@@ -168,7 +169,7 @@ function archivePanel(root,market){
     }
     macroPanel(study,risk,session,current);
     heldPanel(study,session,risk.results);
-   }else el(output,'p','신용·자금 흐름 비교 보류 · 같은 검토판의 모델(v5~v14)과 두 원본이 필요합니다.');
+   }else el(output,'p','신용·자금 흐름 비교 보류 · 같은 검토판의 모델(v5~v15)과 두 원본이 필요합니다.');
    if(heldReview.length){
     const held=fold(output,'양쪽 보류 '+heldReview.length+'개 · 보관 판본 확인');
     el(held,'small','기존 계정 보관본 기준입니다. 수집일은 UTC로 표시하고 공식 발표 일정과 저장판의 발표일을 구분합니다. 날짜 일치만으로 최초 발표 수치나 모델 사용 여부를 확정하지 않습니다.');

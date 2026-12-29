@@ -1,3 +1,4 @@
+import {creditAvailableAt,creditSignals} from './credit.mjs';
 import {annual,earningsSignal} from './earnings.mjs';
 import reviewedSpot from './reviewed-spot.mjs';
 import {spotSignal,quarterlySignal} from './spot.mjs';
@@ -117,6 +118,12 @@ export function currentAdjustment(items,rows,coverage,path,version=4){
  let availableAt=withMood&&sentiment.availableAt>edition.availableAt?sentiment.availableAt:edition.availableAt;
  if(now.toISOString().slice(0,10)!==data.reviewed||now.getTime()<Date.parse(availableAt))return null;
  const groups=['indices','liquidity','risk'].map(g=>data.signals.filter(s=>s.group===g));
+ if(version===15){
+  const credit=creditSignals(data.date,data.reviewed,now);
+  if(!credit||credit.some(s=>[...coverage.used,...data.signals].some(u=>u.id===s.id)))return null;
+  groups[2].push(...credit);
+  availableAt=creditAvailableAt;
+ }
  if(withMood){
   if(!data.mood||coverage.used.some(s=>s.id===data.mood.id))return null;
   const moods=[data.mood];

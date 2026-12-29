@@ -7,7 +7,7 @@ import {briefingItems} from './news.mjs';
 import {createBoardBriefReader} from '../market/phase15-fed-briefing.mjs';
 import {existingM2Client,AUTH_STORAGE,CONFIG_STORAGE} from '../market/phase15-private-m2.mjs';
 import {renderBoardBriefing} from '../ui/phase15-fed-briefing-ui.mjs';
-import {alertKey,decide} from './alerts.mjs';
+import {alertKey,decide,creditKinds} from './alerts.mjs';
 import {el,select,input,fold,fmt,indices,plot} from './ui.mjs';
 
 export function comparable(a,b){
@@ -103,10 +103,17 @@ export function render(root,market){
  el(root,'h2','알림 조건·판정 근거');
  el(root,'small','제안 · 조건이 있으면 08 화면을 보는 동안 시간마다 게시 종가를 확인합니다. 외부 발송 없음');
  const list=el(root,'div'),form=el(root,'form');
- const kind=select(form,'유형',{drop:'전일 대비 하락률 이상',turn:'방향 전환 및 변동폭 이상',event:'선택한 뉴스 기준일의 단어'});
+ const kind=select(form,'유형',{drop:'전일 대비 하락률 이상',turn:'방향 전환 및 변동폭 이상',event:'선택한 뉴스 기준일의 단어',...creditKinds});
  const symbol=select(form,'지수',indices),threshold=input(form,'변동폭(%)','number'),word=input(form,'단어');
  threshold.min=.001;
- kind.onchange=()=>{symbol.disabled=threshold.disabled=kind.value==='event';word.disabled=!symbol.disabled;};
+ const unitLabel=threshold.parentElement.firstChild;
+ kind.onchange=()=>{
+  const credit=Object.hasOwn(creditKinds,kind.value);
+  symbol.disabled=credit||kind.value==='event';
+  threshold.disabled=kind.value==='event';word.disabled=!threshold.disabled;
+  unitLabel.textContent=credit?'스프레드 기준(bp 이상) ':'변동폭(%) ';
+  threshold.value='';
+ };
  kind.onchange();el(form,'button','조건 추가');
  const submit=form.querySelector('button');
  const cancel=el(form,'button','수정 취소');cancel.type='button';cancel.hidden=true;
@@ -122,7 +129,9 @@ export function render(root,market){
   conditions.forEach((condition,i)=>{
    const row=el(list,'article'),{hit,reason}=decide(condition,market,items);
    const name=condition.kind==='event'?'이벤트':(condition.kind==='drop'?'하락 ':'방향 전환 ')+condition.threshold+'%';
-   el(row,'b',(condition.kind==='event'?condition.date+' · '+condition.word:condition.symbol)+' · '+name+' · '+(condition.paused?'일시정지':hit?'조건 도달':'대기'));
+   const title=Object.hasOwn(creditKinds,condition.kind)?creditKinds[condition.kind]+' '+condition.threshold+'bp 이상':
+    (condition.kind==='event'?condition.date+' · '+condition.word:condition.symbol)+' · '+name;
+   el(row,'b',title+' · '+(condition.paused?'일시정지':hit?'조건 도달':'대기'));
    el(row,'p',reason);
    if(condition.kind==='event'&&hit){
     for(const item of news.filter(r=>r.date===condition.date&&(r.title+' '+r.body).includes(condition.word))){

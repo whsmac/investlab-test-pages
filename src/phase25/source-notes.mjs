@@ -1,3 +1,5 @@
+import {creditBrief} from './credit.mjs';
+import {CDX_PUBLIC_DAILY} from '../market/phase15-cdx-public-daily.mjs';
 import {el,fold,fmt} from './ui.mjs';
 import {inventoryReferences,MUSE_HANDOFF} from './muse-inventory.mjs';
 import {FED_PE_REPORT_URL,FED_PE_REPORT_RECEIPT} from '../market/phase15-account-fsr.mjs';
@@ -17,6 +19,8 @@ export const notes=[
  ['HBM3E 36GB 12-Hi','Luminix / 매일경제','2026-10-02 기준 · 12월 18일 보도판','추정','트래커와 표시가 일치한 장기계약 보도 환산값. 실제 계약일과 후속 동일 규격 단가는 미확인. 11에서 본인 보관값 확인 가능.','https://www.useluminix.com/reports/industry-analysis/memory-shortage-after-micron/source/1'],
  ['범용 DRAM 공급사 평균','VLSI Korea / TrendForce','2026-10월 · 11월 10일 보도','보고','재고 2~4주. 서버 DRAM 단독 수량 미확인.',reportUrl('2026-11-10')],
  ['삼성전자·SK하이닉스·마이크론','삼성증권 / 연합인포맥스','2026-12-10 보고서 · 12월 17일 보도','추정','메모리 3사 약 3주. 미국 하이퍼스케일러는 5~6주. 개별 공급사별 수량 미확인.',pressUrl('4450147')],
+ ['공급사·고객사 DRAM 재고','TrendForce DRAM Market Bulletin','2026-12-16','수치 미확보','공개 목차만 확인했습니다. 세부 표는 구매·로그인 제한이 있습니다.','https://www.trendforce.com/research/download/RP261216WI'],
+ ['기업용 SSD 브랜드별 자료','TrendForce Enterprise SSD Datasheet','2026-11-26','수치 미확보','목차의 출하량·평균 판매가·계약가격으로 재고 수량을 환산하지 않습니다.','https://www.trendforce.com/research/download/RP160412RH'],
  ['서버 DRAM·기업용 SSD','TrendForce','2026-12-29 공개판','미확보','가격 전망과 납품 기간은 공급사 재고 수량에 포함하지 않습니다.','https://www.trendforce.com/presscenter/news/20261229-13376.html']
 ];
 function cite(box,title,source,date,kind,text,url){
@@ -28,6 +32,8 @@ function cite(box,title,source,date,kind,text,url){
 export function sourceNotes(root){
  const box=fold(root,'트래커 출처 대조 · 선행 P/E, 신용, 반도체 재고');
  el(box,'small','2026-12-29 실화면 대조 기록과 1.5 보관 자료 기준 · 참고 전용');
+ const current=creditBrief(CDX_PUBLIC_DAILY.asOf);
+ cite(box,'CDX 완료 세션',current.source,current.date+' 기준 · '+current.checked+' 확인','보고·추정',current.text+' · '+CDX_PUBLIC_DAILY.note,current.url);
  for(const row of notes)cite(box,...row);
  const inventory=fold(box,'공급사별 회계 재고와 유통·구매처 자료');
  el(inventory,'small',MUSE_HANDOFF);

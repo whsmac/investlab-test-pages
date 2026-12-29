@@ -12,10 +12,10 @@ import {analyzeHistoricalPatterns} from './historical-patterns.mjs';
 // Proposed research baseline only. Keep the matching engine's sample and distance safeguards.
 export const proposal = {window:20, horizon:10, name:'유사 구간 중앙값'};
 
-export const models={median:proposal.name+' v1',tracker:'트래커 가중 중앙값 v1',balanced:'트래커 축별 균형 v2',consensus:'트래커 방향 합의 v3',contextual:'시장 여건 조정 v4',sentiment:'시장 심리 방향 합의 v5',scenario:'수급·메모리 전망 시나리오 v6',earnings:'미국 기업이익 전망 반영 v7',retail:'개인 누적 순매수 시나리오 v8',margin:'개인 수급·신용잔고 균형 v9',spot:'DRAM 현물 방향 v10',quarterly:'나스닥100 분기 EPS 변화 v11',sentimentPair:'주식·가상자산 심리 비교 v12',rolling:'게시일별 유사도 가중 v13',releaseDays:'경제지표 발표일 등락 v14'};
+export const models={median:proposal.name+' v1',tracker:'트래커 가중 중앙값 v1',balanced:'트래커 축별 균형 v2',consensus:'트래커 방향 합의 v3',contextual:'시장 여건 조정 v4',sentiment:'시장 심리 방향 합의 v5',scenario:'수급·메모리 전망 시나리오 v6',earnings:'미국 기업이익 전망 반영 v7',retail:'개인 누적 순매수 시나리오 v8',margin:'개인 수급·신용잔고 균형 v9',spot:'DRAM 현물 방향 v10',quarterly:'나스닥100 분기 EPS 변화 v11',sentimentPair:'주식·가상자산 심리 비교 v12',rolling:'게시일별 유사도 가중 v13',releaseDays:'경제지표 발표일 등락 v14',creditSample:'공개 신용거래 표본 v15'};
 // Current-only models share the same historical engine. A new edition must
 // be explicitly registered before the audit or UI can select it.
-export const currentVersions=Object.freeze({contextual:4,sentiment:5,scenario:6,earnings:7,retail:8,margin:9,spot:10,quarterly:11,sentimentPair:12,rolling:13,releaseDays:14});
+export const currentVersions=Object.freeze({contextual:4,sentiment:5,scenario:6,earnings:7,retail:8,margin:9,spot:10,quarterly:11,sentimentPair:12,rolling:13,releaseDays:14,creditSample:15});
 const needs={
  4:'게시 지수와 같은 기준일의 1.5 검토 자료 및 유사 사례',
  5:'같은 검토판의 지수와 세 판본의 심리 방향 합의',
@@ -27,7 +27,8 @@ const needs={
  11:'v10 검토판과 같은 보고서의 나스닥100 분기 EPS 전망',
  12:'v11 검토판과 Alternative.me의 연속된 두 날짜 보고',
  13:'두 지수의 같은 기준일 종가와 당일 게시판, 비교 가능한 두 축 이상',
- 14:'v13 게시 조건과 최근 20거래일 중 공식 발표에 대응하는 종가 등락 3일 이상'
+ 14:'v13 게시 조건과 최근 20거래일 중 공식 발표에 대응하는 종가 등락 3일 이상',
+ 15:'v14 조건과 같은 검토판의 CDX IG·HY 공개 거래 표본'
 };
 export function chosenModel(value){
   return Object.hasOwn(models,value)?value:'median';
@@ -50,7 +51,8 @@ export function forecast(rows,model='median',items=new Map()) {
   if(!Object.hasOwn(models,model))throw Error('등록되지 않은 모델');
   const current=currentVersions[model];
   const coverage=model!=='median'?weigh(items,result.matches,latest.date,model==='balanced'||model==='consensus'||!!current):null;
-  const rolling=model==='rolling'||model==='releaseDays';
+  const withEvents=model==='releaseDays'||model==='creditSample';
+  const rolling=model==='rolling'||withEvents;
   if(rolling&&result.matches.length){
     coverage.rolling=rollingMode(items,rows);
     coverage.weights=proximityWeights(result.matches,coverage.weights);
@@ -67,8 +69,10 @@ export function forecast(rows,model='median',items=new Map()) {
   if(current){
     const complete=path.length&&['sp500','nasdaq100'].every(id=>coverage.used.some(r=>r.id===id&&r.date===latest.date));
     let adjusted=!rolling?currentAdjustment(items,rows,coverage,path,current):
-      !complete||!coverage.rolling?null:coverage.rolling==='history'?path:currentAdjustment(items,rows,coverage,path,12);
-    if(adjusted&&model==='releaseDays'){
+      !complete||!coverage.rolling?null:
+      model==='creditSample'?currentAdjustment(items,rows,coverage,path,15):
+      coverage.rolling==='history'?path:currentAdjustment(items,rows,coverage,path,12);
+    if(adjusted&&withEvents){
       coverage.events=eventAdjustment(rows,adjusted);
       adjusted=coverage.events?adjusted.map((v,i)=>v*coverage.events.factors[i]):null;
     }
