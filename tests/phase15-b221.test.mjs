@@ -60,7 +60,9 @@ test('one item can have multiple receipt documents in the same evidence window, 
   checkedHead:head,reportedHead:head,run:{scheduled_for:scheduled,started_at:scheduled,recorded_status:'completed',completed_at:last+'T22:40:00Z'}};
  const a=auditScheduledReview(input,{log,curated:receipts});
  assert.equal(a.ledger.matchedClaimedItems,1);assert.equal(a.ledger.receiptDocumentsInWindow,2);
- assert.equal(a.ledger.receiptItemsInWindow,1);assert.equal(a.evidenceStatus,'metadata-consistent');
+ assert.equal(a.ledger.receiptItemsInWindow,1);
+ // Later tracker-alternative review deliberately prevents full metadata acceptance.
+ assert.equal(a.evidenceStatus,'attention');assert.deepEqual(a.auditIssues,['tracker-alternative-definition-review']);
  const later={...input,run:{...input.run,started_at:last+'T22:32:00Z'}};
  assert.equal(auditScheduledReview(later,{log,curated:receipts}).evidenceStatus,'attention');
 });

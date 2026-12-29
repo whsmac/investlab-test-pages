@@ -1,3 +1,4 @@
+import {intakeRouteLabel} from '../market/phase15-intake-route-plan.mjs';
 import {publicReviewSummary} from '../market/phase15-public-review-summary.mjs';
 import {renderTrackerSourceRoute} from './phase15-tracker-source-route-ui.mjs';
 import {createReviewPreview} from '../market/phase15-review-preview.mjs';
@@ -201,8 +202,8 @@ function indicatorCard(item,expanded=new Set()){
  if(limited)card.append(el('p','warning',limited+(item.reportTarget?' · 대상 '+item.reportTarget:'')+' · 기준일 '+(item.lastAsOf||'미확인')+' · 원천 발표일 '+(item.sourcePublishedOn||'미확인')+' · 공식 원표/정기 시계열 별도'));
  if(item.alternativeDefinition)card.append(el('p','warning',(item.curatedReport?'보도·추정 대안 지표 · ':'공식 대안 지표 · ')+item.alternativeDefinition+' · 원본 패리티 미판정'));
  if(isYahooDisplay(item))card.append(el('p','muted',item.detail));
- else if(item.collectionHold)card.append(el('p','muted','일일 출처 점검 대상 · 기존 자료 우선 사용 · 신규 발표와 보도는 기준일별로 구분'));
- else {const plan=collectionPlan(item.id);card.append(el('p','muted',(plan.state==='recurring'?'정기 수집 대상 · '+plan.cadence: '기존 수집 경로 재사용')));}
+ else {const route=intakeRouteLabel(item.id);if(route)card.append(el('p','muted',route));
+  else {const plan=collectionPlan(item.id);card.append(el('p','muted',plan.state==='recurring'?'정기 수집 대상 · '+plan.cadence:'기존 수집 경로 재사용'));}}
  const isFlow=item.kind==='flow',flow=view.flow,partialArchive=item.archiveCoverage?.complete===false;
  const c=el('p','phase15-change',(partialArchive?'복원 관측 기준 · ':'')+PERIODS.find(p=>p.id===period).label+(isFlow?' 순수급 누적 ':' 변화 ')+(isFlow?(flow?num(flow.total)+' '+flow.unit:'—'):isStructured(item)?structuredChange(item,view):fmtChange(view.change,item)));
  if(view.change)c.classList.add(view.change.value>0?'positive':view.change.value<0?'negative':'neutral');
@@ -424,6 +425,7 @@ function drawUpdateList(){
    if(d?.sourceUrl){const link=el('a','','점검 출처');link.href=d.sourceUrl;link.target='_blank';link.rel='noopener noreferrer';meta.append(el('span','',' · '),link);}
    li.append(meta);
   }
+  const route=intakeRouteLabel(row.id);if(route)li.append(el('div','muted',route));
   li.append(el('div','muted','원천 발표 기준일 '+(row.sourcePublishedOn||'미확인')));
   if(row.savedAt)li.append(el('div','muted','본인 원장 저장시각 '+row.savedAt+' · 가격 수집시각 아님'));
   if(row.category==='section')li.append(el('div','muted',row.collectionCheckedOn?'원천 점검 '+row.collectionCheckedOn:'별도 일일 점검 근거 미확인'));

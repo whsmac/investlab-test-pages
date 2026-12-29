@@ -1,3 +1,4 @@
+import {intakeRoutePlan} from '../src/market/phase15-intake-route-plan.mjs';
 import {dailyFngHandoff} from './prepare-phase15-fng-intake.mjs';
 import {reviewMemorySpot} from './phase15-memory-spot-review.mjs';
 import {reviewFinra} from './phase15-finra-review.mjs';
@@ -249,6 +250,25 @@ export function indexFiles(feed,end,known,calendar){
  }
  return {requests,covered,expected};
 }
+// The ETF and post-close sentiment sources deliver whole history. Do not
+// request that same file again when a verified phase-one session calendar and
+// unambiguous account keys already cover every required post-anchor session.
+// A gap, conflicting key, stale calendar, or next trading day forces review.
+export function coveredPostCloseFile(feed,end,known,calendar){
+ if(!['btc','sentiment'].includes(feed)||!isoDay(end)||!(calendar instanceof Set))return false;
+ let tail=end;
+ while([0,6].includes(new Date(tail).getUTCDay()))tail=new Date(Date.parse(tail)-86400000).toISOString().slice(0,10);
+ const base=collectionBoundary(feed);
+ if(tail<=base||!calendar.has(tail))return false;
+ const needed=[...calendar].filter(d=>d>base&&d<=tail);
+ if(!needed.length)return false;
+ const counts=new Map();
+ for(const key of known){
+  const m=new RegExp('^p15obs_'+feed+'_(\\d{4})(\\d{2})(\\d{2})_[a-f0-9]{24}$').exec(key);
+  if(m){const d=m.slice(1).join('-');counts.set(d,(counts.get(d)||0)+1);}
+ }
+ return needed.every(d=>counts.get(d)===1);
+}
 export async function collect({now=new Date(),load=download,loadStatus=load===download?downloadPublic:null,feeds=Object.keys(DAILY),reuse=[],seen=[],benchmarks=null}={}){
  const known=checkpointKeys(seen);
  const end=closeDay(now),result=[],audit=[],entries=new Map();
@@ -264,13 +284,17 @@ export async function collect({now=new Date(),load=download,loadStatus=load===do
    (m[1]==='yvix'?yahooDates:cboeDates).add(date);
  }
  let sessions=new Set(),sessionCheck='not-supplied';
- let indexSessions,calendar;
- if(benchmarks&&feeds.some(k=>(k==='yvix'||fredIndex(k)||wholeIndex(k))&&!reuse.includes(k))){
+ let indexSessions,calendar,postCloseCalendar;
+ if(benchmarks&&feeds.some(k=>(k==='yvix'||fredIndex(k)||wholeIndex(k)||['btc','sentiment'].includes(k))&&!reuse.includes(k))){
   try{
    const pair=validateMarketBenchmarkReport(benchmarks,{today:now});
    sessions=commonSessions(pair.get('SPX'),pair.get('NDX'),yahooEnd);
    indexSessions=commonSessions(pair.get('SPX'),pair.get('NDX'),end,DAILY.comp.through);
    calendar=commonSessions(pair.get('SPX'),pair.get('NDX'),end,'2026-12-21');
+   // If either existing index file contains an unpaired date, do not infer
+   // coverage from the intersection for these full-history collectors.
+   const union=new Set([...pair.get('SPX'),...pair.get('NDX')].map(r=>r.date).filter(d=>d>'2026-12-21'&&d<=end));
+   if([...union].every(d=>calendar.has(d)))postCloseCalendar=calendar;
    sessionCheck='phase1-dates';
   }catch{sessionCheck='invalid-or-stale';}
  }
@@ -315,6 +339,7 @@ export async function collect({now=new Date(),load=download,loadStatus=load===do
  // Year-specific exchange files must include missed trading days across New Year.
  const wholePlans=new Map();
  const requests=jobs.flatMap(k=>{
+  if(coveredPostCloseFile(k,end,known,postCloseCalendar)){audit.push({feed:k,status:'covered-or-preclose',sessionCheck,reason:'known-common-session-keys-reused'});return [];}
   if(wholeIndex(k)&&calendar?.size){
    const plan=indexFiles(k,end,known,calendar);
    wholePlans.set(k,plan);
@@ -723,6 +748,7 @@ export function seenEnvelope(payload){
  return [...keys];
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
+ if(process.argv[2]==='--route-plan'){console.log(JSON.stringify({format:'P15_INTAKE_ROUTE_PLAN_1',executed:false,stored:false,items:intakeRoutePlan()},null,2));process.exit(0);}
  if(['--seen-query','--seen-envelope-query'].includes(process.argv[2])){
   console.log(seenQuery(process.argv[2]==='--seen-envelope-query'));
   process.exit(0);
@@ -741,7 +767,7 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  loadGuarded=guardedLoader(sourceGate,shared.load);
  // Reuse a local phase-one publication if available. Never fetch the file here.
  let benchmarks=null;
- if(['yvix','comp','sox','djia','trader','giwcomp','giwsox'].some(k=>!reuse.includes(k))){
+ if(['yvix','comp','sox','djia','trader','giwcomp','giwsox','btc','sentiment'].some(k=>!reuse.includes(k))){
   const path=process.env.PHASE15_BENCHMARKS||new URL('../data/market-index-benchmarks.json',import.meta.url);
   try{benchmarks=JSON.parse(await readFile(path,'utf8'));}
   catch(error){if(error.code!=='ENOENT'||process.env.PHASE15_BENCHMARKS)benchmarks={};}
