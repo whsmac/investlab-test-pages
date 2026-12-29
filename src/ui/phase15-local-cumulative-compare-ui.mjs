@@ -43,13 +43,14 @@ function exceptionPanel(target,r){
 export function renderLocalCumulativeCompare(target,reader,{ready=false}={}){
  const state=reader.view(),prior=target.querySelector?.('details[open][data-detail-key]'),details=el('details','phase15-detail');
  details.dataset.detailKey='cumulative-compare';details.open=!!prior||state.status!=='idle';
- details.append(el('summary','','누적 기록 일괄 대조 (실환경 검증용)'),el('p','muted','본인 자료 복원 후 검증할 트래커 누적 JSON을 선택합니다. 1단계 게시 자료와 계정의 후속 일별 관측도 출처별로 대조합니다. 장치 안에서만 비교하며 원값을 저장/전송하거나 공식 검증 결과로 바꾸지 않습니다.'));
- const label=el('label','','누적 JSON 파일 '),input=el('input');input.type='file';input.accept='.json,application/json';input.id='phase15-cumulative-local-file';label.htmlFor=input.id;label.append(input);
+ details.append(el('summary','','누적 기록 일괄 대조 (실환경 검증용)'),el('p','muted','본인 자료 복원 후 검증할 트래커 누적 JSON을 한 개 또는 여러 개 선택합니다. 여러 파일에서 동일한 근거는 한 번만 대조하고 서로 다른 값은 충돌로 남깁니다. 1단계 게시 자료와 계정의 후속 일별 관측도 출처별로 대조합니다. 장치 안에서만 비교하며 원값을 저장/전송하거나 공식 검증 결과로 바꾸지 않습니다.'));
+ const label=el('label','','누적 JSON 파일 '),input=el('input');input.type='file';input.multiple=true;input.accept='.json,application/json';input.id='phase15-cumulative-local-file';label.htmlFor=input.id;label.append(input);
  const open=el('button','','일괄 대조'),clear=el('button','','대조 파일 해제');open.type=clear.type='button';open.disabled=!ready||state.status==='loading';clear.disabled=state.status==='idle';
- open.onclick=()=>void reader.open(input.files?.[0]);clear.onclick=()=>reader.clear();
+ open.onclick=()=>void reader.openMany(Array.from(input.files??[]));clear.onclick=()=>reader.clear();
  details.append(label,open,clear,el('p',state.status==='error'?'warning':'muted',ready?state.message:'본인 보관 지표를 열면 대조할 수 있습니다.'));
  if(state.status==='ready'&&state.result){
   const r=state.result;details.append(el('p','muted','트래커 입력 '+r.trackerTotal+'건 · InvestLab 개별 근거 '+r.existingTotal+'건'));
+  if(r.selectedFiles>1)details.append(el('p','muted','선택 '+r.selectedFiles+'파일 · 원래 '+r.rawTrackerRows+'행 · 동일 근거 중복 '+r.duplicateTrackerRows+'행 제외'));
   for(const [key,label] of Object.entries(labels))details.append(el('p',key==='different-value'||key==='same-date-conflict'?'warning':'muted',label+' '+r.counts[key]+'좌표'));
   details.append(el('p','muted','날짜/정의/판본 또는 숫자 미확인 '+r.uncomparable.length+'건 · 공식 354칸과 별도'));
   // Compact per-ID dispositions instead of rendering thousands of daily rows.

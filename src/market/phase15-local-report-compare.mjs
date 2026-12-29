@@ -34,13 +34,13 @@ function compareCta(tracker,view,sources,horizon,id,label){
  const counts={same:0,different:0,conflict:0,invalid:0,basisGap:0,localOnly:0,withheld:0},coordinates=[];
  for(const row of rows)for(const v of row.scenarios){
   const c=coordinate(row,v.scenario,horizon);
-  if(!c){counts.withheld++;coordinates.push({date:row.publishedOn,label:names[v.scenario],status:'withheld',reason:'상승·하락 가정 폭 미기재'});continue;}
+  if(!c){counts.withheld++;coordinates.push({indicatorId:'algo_buying',date:row.publishedOn,label:names[v.scenario],status:'withheld',reason:'상승·하락 가정 폭 미기재'});continue;}
   const candidates=byDay.get(row.publishedOn)||[],exact=candidates.filter(f=>matches(f,c));
   let status;
   if(!exact.length)status=candidates.length?'basisGap':'localOnly';
   else if(exact.some(f=>!Array.isArray(f.values)||f.values.length!==1||!Number.isFinite(f.values[0])))status='invalid';
   else{const vals=new Set(exact.map(f=>f.values[0]));status=vals.size>1?'conflict':vals.has(v.valueUsdBillion)?'same':'different';}
-  counts[status]++;coordinates.push({date:row.publishedOn,label:c.label,status,reason:null});
+  counts[status]++;coordinates.push({indicatorId:'algo_buying',date:row.publishedOn,label:c.label,status,reason:null});
  }
  const sourceRows=rows.reduce((n,r)=>n+r.scenarios.length,0);
  return {id,label,sourceRows,eligibleRows:sourceRows-counts.withheld,counts,coordinates,numericCompared:counts.same+counts.different>0};
@@ -53,8 +53,8 @@ export function compareLocalReportEditions(tracker,{apClose,ctaAdditional,ctaPri
  ].filter(Boolean);
  // These receipts remain useful evidence, but their missing scenario magnitudes,
  // approximate comparators, product mismatches or absent rates bar numeric matches.
- if(ctaMonthly?.status==='ready'&&Array.isArray(ctaMonthly.rows)&&ctaMonthly.rows.length===3)groups.push({id:'cta-monthly-b155',label:'CTA 미국 1개월 보도판',sourceRows:3,eligibleRows:0,numericCompared:false,reason:'횡보 문맥 및 상승·하락 가정 폭/원메모 미확인 · 정확한 동일 조건 수치 대조 보류'});
- if(ssdPostquarter?.status==='ready'&&Array.isArray(ssdPostquarter.rows)&&ssdPostquarter.rows.length===3)groups.push({id:'ssd-postquarter-b164',label:'기업용 SSD 사후 보도판',sourceRows:3,eligibleRows:0,numericCompared:false,reason:'Q1 비교 기준 미명시 근사값 · Q2 방향만 · Q3 근사값이며 Q2/3 NAND 전체와 다른 품목 · 정식 계약 범위와 숫자 대조 금지'});
+ if(ctaMonthly?.status==='ready'&&Array.isArray(ctaMonthly.rows)&&ctaMonthly.rows.length===3)groups.push({id:'cta-monthly-b155',indicatorId:'algo_buying',label:'CTA 미국 1개월 보도판',sourceRows:3,eligibleRows:0,numericCompared:false,reason:'횡보 문맥 및 상승·하락 가정 폭/원메모 미확인 · 정확한 동일 조건 수치 대조 보류'});
+ if(ssdPostquarter?.status==='ready'&&Array.isArray(ssdPostquarter.rows)&&ssdPostquarter.rows.length===3)groups.push({id:'ssd-postquarter-b164',indicatorId:'ssd_nand',label:'기업용 SSD 사후 보도판',sourceRows:3,eligibleRows:0,numericCompared:false,reason:'Q1 비교 기준 미명시 근사값 · Q2 방향만 · Q3 근사값이며 Q2/3 NAND 전체와 다른 품목 · 정식 계약 범위와 숫자 대조 금지'});
  groups.push(...compareExpandedReportEditions(tracker,{apClose,ctaAdditional,memoryPrior,memorySameProduct,factsetQuarterly,factsetGrowthPrior,hbmVendor,factsetAnnual,ddr5Public,hbmRange,soxPe,hyBoundary}));
  return {groups,sourceRows:groups.reduce((n,g)=>n+g.sourceRows,0),eligibleRows:groups.reduce((n,g)=>n+g.eligibleRows,0),numericComparedGroups:groups.filter(g=>g.numericCompared).length,formalAccepted:0,formalResult:null,merged:false};
 }

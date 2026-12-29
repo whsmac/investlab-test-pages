@@ -86,7 +86,7 @@ export function compareExpandedReportEditions(tracker,{apClose,memoryPrior,memor
    if(!exact.length)status=candidates.length?'basisGap':'localOnly';
    else if(exact.some(f=>!valid(f.values,values.length)))status='invalid';
    else{const vals=new Set(exact.map(f=>JSON.stringify(f.values)));status=vals.size>1?'conflict':vals.has(JSON.stringify(values))?'same':'different';}
-   counts[status]++;coordinates.push({date:c.sourceDate,label:c.label+' · '+(c.target||c.unit)+(c.asOf&&c.asOf!==c.sourceDate?' · 기준일 '+c.asOf:''),status,reason:null});
+   counts[status]++;coordinates.push({indicatorId:c.id,date:c.sourceDate,label:c.label+' · '+(c.target||c.unit)+(c.asOf&&c.asOf!==c.sourceDate?' · 기준일 '+c.asOf:''),status,reason:null});
   }
   groups.push({id,label,sourceRows:rows.length,eligibleRows:rows.length-counts.withheld,counts,coordinates,numericCompared:counts.same+counts.different>0});
  }

@@ -19,7 +19,7 @@ export const B181_REPORT_COMPARE_SPECS=Object.freeze([
  ...DDR5_COORDINATES.map(ddr5),...HBM_RANGE_SOURCES.map(hbm),...soxExact.map(v=>sox(...v)),hy(HY_BOUNDARY_SOURCES[1])
 ]);
 const row=(c,values)=>({c,values});
-const held=(date,label,reason)=>({held:{date,label,reason}});
+const held=(indicatorId,date,label,reason)=>({held:{indicatorId,date,label,reason}});
 function annualRows(s){
  if(s?.status!=='ready'||s.data?.verified!==true)return null;
  try{const data=parseFactSetAnnualFacts(JSON.stringify({format:'INVESTLAB_FACTSET_SP500_ANNUAL_V1',publisher:'FactSet Research Systems Inc.',source:FACTSET_ANNUAL_URL,reportDate:s.data.reportDate,unit:'percent',rows:s.data.rows}),FACTSET_ANNUAL_RECEIPT.reportDate);
@@ -38,16 +38,16 @@ function hbmRows(s){
 function soxRows(s){
  if(s?.status!=='ready')return null;
  try{const rr=parseSoxPublicPeReference(JSON.stringify({format:'INVESTLAB_SOX_PUBLIC_PE_REPORT_V1',batch:'B157',retrievedOn:SOX_PE_REPORT_RECEIPT.retrievedOn,recordedAt:SOX_PE_REPORT_RECEIPT.recordedAt,rows:s.rows}));
- return rr.map(v=>soxExact.some(([e,p])=>e===v.edition&&p===v.period)?row(sox(v.edition,v.period),[v.value]):held(v.published,v.publisher+' · '+v.period, v.kind==='period-average'?'기간평균은 단일 관측값 아님':v.publishedPrecision!=='day'?'보고서 정확 발표일 미확인':'정확 관측일 미확인'));}catch{return null;}
+ return rr.map(v=>soxExact.some(([e,p])=>e===v.edition&&p===v.period)?row(sox(v.edition,v.period),[v.value]):held('sox_forward_pe',v.published,v.publisher+' · '+v.period, v.kind==='period-average'?'기간평균은 단일 관측값 아님':v.publishedPrecision!=='day'?'보고서 정확 발표일 미확인':'정확 관측일 미확인'));}catch{return null;}
 }
 function hyRows(s){
  if(s?.status!=='ready')return null;
  try{const rr=parseHyBoundaryReport(JSON.stringify({format:'INVESTLAB_HY_OAS_BOUNDARY_REPORTS_V1',retrievedOn:HY_BOUNDARY_RECEIPT.retrievedOn,recordedAt:HY_BOUNDARY_RECEIPT.recordedAt,series:'BAMLH0A0HYM2',unit:'%',classification:'reported-observation',rows:s.data?.rows})).rows;
- return [held(rr[0].asOf,'HY OAS · Equibles 2차 관측','공표일/공식 발표판 미확인'),row(hy(rr[1]),[rr[1].value])];}catch{return null;}
+ return [held('hy_spread',rr[0].asOf,'HY OAS · Equibles 2차 관측','공표일/공식 발표판 미확인'),row(hy(rr[1]),[rr[1].value])];}catch{return null;}
 }
 function ctaAdditionalRows(s){
  if(s?.status!=='ready')return null;
- try{const r=CTA_ADDITIONAL_RECEIPT;return parseCtaAdditional(JSON.stringify({...CTA_ADDITIONAL_BASIS,retrievedOn:r.retrievedOn,recordedAt:r.recordedAt,sources:CTA_ADDITIONAL_SOURCES,rows:s.rows})).map(v=>{const c=ctaAdditionalSpec(v);return c?row(c,[v.valueUsdBillion]):held(CTA_ADDITIONAL_SOURCES.find(x=>x.id===v.sourceId).publishedOn,'미국 주식 '+v.horizon+' · '+v.scenario,'상승·하락 가정 폭 미기재');});}catch{return null;}
+ try{const r=CTA_ADDITIONAL_RECEIPT;return parseCtaAdditional(JSON.stringify({...CTA_ADDITIONAL_BASIS,retrievedOn:r.retrievedOn,recordedAt:r.recordedAt,sources:CTA_ADDITIONAL_SOURCES,rows:s.rows})).map(v=>{const c=ctaAdditionalSpec(v);return c?row(c,[v.valueUsdBillion]):held('algo_buying',CTA_ADDITIONAL_SOURCES.find(x=>x.id===v.sourceId).publishedOn,'미국 주식 '+v.horizon+' · '+v.scenario,'상승·하락 가정 폭 미기재');});}catch{return null;}
 }
 export function existingReportGroups({ctaAdditional,factsetAnnual,ddr5Public,hbmRange,soxPe,hyBoundary}={}){
  return [
