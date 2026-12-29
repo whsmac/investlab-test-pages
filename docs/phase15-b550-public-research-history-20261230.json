@@ -1,0 +1,1493 @@
+{
+  "format": "P15_PUBLIC_REVIEW_HISTORY_1",
+  "knownAt": "2026-12-29T21:00:53.914Z",
+  "tracked": 47,
+  "uniqueReferences": 85,
+  "days": [
+    {
+      "day": "2026-12-30",
+      "archiveReferences": 64,
+      "publicReferences": 21,
+      "indicatorsWithNotes": 14
+    }
+  ],
+  "items": [
+    {
+      "id": "on_rrp",
+      "uniqueReferences": 0,
+      "lastArchiveDay": null,
+      "lastPublicDay": null
+    },
+    {
+      "id": "srf",
+      "uniqueReferences": 0,
+      "lastArchiveDay": null,
+      "lastPublicDay": null
+    },
+    {
+      "id": "sofr",
+      "uniqueReferences": 0,
+      "lastArchiveDay": null,
+      "lastPublicDay": null
+    },
+    {
+      "id": "fed_assets",
+      "uniqueReferences": 0,
+      "lastArchiveDay": null,
+      "lastPublicDay": null
+    },
+    {
+      "id": "fed_treasuries",
+      "uniqueReferences": 0,
+      "lastArchiveDay": null,
+      "lastPublicDay": null
+    },
+    {
+      "id": "bank_reserves",
+      "uniqueReferences": 0,
+      "lastArchiveDay": null,
+      "lastPublicDay": null
+    },
+    {
+      "id": "tga",
+      "uniqueReferences": 0,
+      "lastArchiveDay": null,
+      "lastPublicDay": null
+    },
+    {
+      "id": "fed_target_range",
+      "uniqueReferences": 0,
+      "lastArchiveDay": null,
+      "lastPublicDay": null
+    },
+    {
+      "id": "m2",
+      "uniqueReferences": 0,
+      "lastArchiveDay": null,
+      "lastPublicDay": null
+    },
+    {
+      "id": "us2y",
+      "uniqueReferences": 0,
+      "lastArchiveDay": null,
+      "lastPublicDay": null
+    },
+    {
+      "id": "us10y",
+      "uniqueReferences": 0,
+      "lastArchiveDay": null,
+      "lastPublicDay": null
+    },
+    {
+      "id": "usdkrw",
+      "uniqueReferences": 0,
+      "lastArchiveDay": null,
+      "lastPublicDay": null
+    },
+    {
+      "id": "wti",
+      "uniqueReferences": 0,
+      "lastArchiveDay": null,
+      "lastPublicDay": null
+    },
+    {
+      "id": "btc",
+      "uniqueReferences": 0,
+      "lastArchiveDay": null,
+      "lastPublicDay": null
+    },
+    {
+      "id": "nasdaq100_futures",
+      "uniqueReferences": 0,
+      "lastArchiveDay": null,
+      "lastPublicDay": null
+    },
+    {
+      "id": "sp500",
+      "uniqueReferences": 0,
+      "lastArchiveDay": null,
+      "lastPublicDay": null
+    },
+    {
+      "id": "dow",
+      "uniqueReferences": 0,
+      "lastArchiveDay": null,
+      "lastPublicDay": null
+    },
+    {
+      "id": "nasdaq",
+      "uniqueReferences": 0,
+      "lastArchiveDay": null,
+      "lastPublicDay": null
+    },
+    {
+      "id": "nasdaq100",
+      "uniqueReferences": 0,
+      "lastArchiveDay": null,
+      "lastPublicDay": null
+    },
+    {
+      "id": "sox",
+      "uniqueReferences": 0,
+      "lastArchiveDay": null,
+      "lastPublicDay": null
+    },
+    {
+      "id": "hy_spread",
+      "uniqueReferences": 0,
+      "lastArchiveDay": null,
+      "lastPublicDay": null
+    },
+    {
+      "id": "cdx_ig",
+      "uniqueReferences": 3,
+      "lastArchiveDay": "2026-12-30",
+      "lastPublicDay": "2026-12-30"
+    },
+    {
+      "id": "cdx_hy",
+      "uniqueReferences": 4,
+      "lastArchiveDay": "2026-12-30",
+      "lastPublicDay": "2026-12-30"
+    },
+    {
+      "id": "vix",
+      "uniqueReferences": 1,
+      "lastArchiveDay": "2026-12-30",
+      "lastPublicDay": null
+    },
+    {
+      "id": "cnn_fear_greed",
+      "uniqueReferences": 0,
+      "lastArchiveDay": null,
+      "lastPublicDay": null
+    },
+    {
+      "id": "fear_greed",
+      "uniqueReferences": 0,
+      "lastArchiveDay": null,
+      "lastPublicDay": null
+    },
+    {
+      "id": "margin_debt",
+      "uniqueReferences": 1,
+      "lastArchiveDay": "2026-12-30",
+      "lastPublicDay": null
+    },
+    {
+      "id": "retail_buying",
+      "uniqueReferences": 1,
+      "lastArchiveDay": null,
+      "lastPublicDay": "2026-12-30"
+    },
+    {
+      "id": "algo_buying",
+      "uniqueReferences": 6,
+      "lastArchiveDay": "2026-12-30",
+      "lastPublicDay": null
+    },
+    {
+      "id": "pension_buying",
+      "uniqueReferences": 0,
+      "lastArchiveDay": null,
+      "lastPublicDay": null
+    },
+    {
+      "id": "institutional_buying",
+      "uniqueReferences": 1,
+      "lastArchiveDay": null,
+      "lastPublicDay": "2026-12-30"
+    },
+    {
+      "id": "btc_etf",
+      "uniqueReferences": 0,
+      "lastArchiveDay": null,
+      "lastPublicDay": null
+    },
+    {
+      "id": "sp500_forward_pe",
+      "uniqueReferences": 2,
+      "lastArchiveDay": "2026-12-30",
+      "lastPublicDay": "2026-12-30"
+    },
+    {
+      "id": "nasdaq100_forward_pe",
+      "uniqueReferences": 6,
+      "lastArchiveDay": "2026-12-30",
+      "lastPublicDay": "2026-12-30"
+    },
+    {
+      "id": "sox_forward_pe",
+      "uniqueReferences": 12,
+      "lastArchiveDay": "2026-12-30",
+      "lastPublicDay": "2026-12-30"
+    },
+    {
+      "id": "sp500_growth_margin",
+      "uniqueReferences": 0,
+      "lastArchiveDay": null,
+      "lastPublicDay": null
+    },
+    {
+      "id": "nasdaq100_growth_margin",
+      "uniqueReferences": 6,
+      "lastArchiveDay": "2026-12-30",
+      "lastPublicDay": "2026-12-30"
+    },
+    {
+      "id": "cpi_headline",
+      "uniqueReferences": 0,
+      "lastArchiveDay": null,
+      "lastPublicDay": null
+    },
+    {
+      "id": "cpi_core",
+      "uniqueReferences": 0,
+      "lastArchiveDay": null,
+      "lastPublicDay": null
+    },
+    {
+      "id": "ppi_headline",
+      "uniqueReferences": 0,
+      "lastArchiveDay": null,
+      "lastPublicDay": null
+    },
+    {
+      "id": "ppi_core",
+      "uniqueReferences": 0,
+      "lastArchiveDay": null,
+      "lastPublicDay": null
+    },
+    {
+      "id": "pce_headline",
+      "uniqueReferences": 0,
+      "lastArchiveDay": null,
+      "lastPublicDay": null
+    },
+    {
+      "id": "pce_core",
+      "uniqueReferences": 0,
+      "lastArchiveDay": null,
+      "lastPublicDay": null
+    },
+    {
+      "id": "dram_price",
+      "uniqueReferences": 13,
+      "lastArchiveDay": "2026-12-30",
+      "lastPublicDay": "2026-12-30"
+    },
+    {
+      "id": "nand_price",
+      "uniqueReferences": 5,
+      "lastArchiveDay": "2026-12-30",
+      "lastPublicDay": null
+    },
+    {
+      "id": "hbm_price",
+      "uniqueReferences": 10,
+      "lastArchiveDay": "2026-12-30",
+      "lastPublicDay": "2026-12-30"
+    },
+    {
+      "id": "gpu_price",
+      "uniqueReferences": 0,
+      "lastArchiveDay": null,
+      "lastPublicDay": null
+    }
+  ],
+  "references": [
+    {
+      "id": "vix",
+      "sourceUrl": "https://finance.yahoo.com/quote/%5EVIX/history/",
+      "asOf": "2026-12-28",
+      "kind": "보고",
+      "outcome": "existing-reference",
+      "reason": "prior-edition",
+      "lastArchiveAt": "2026-12-29T15:58:35.547Z",
+      "lastPublicAt": null,
+      "archiveDays": [
+        "2026-12-30"
+      ],
+      "publicDays": []
+    },
+    {
+      "id": "sp500_forward_pe",
+      "sourceUrl": "https://dollarliquidity.com/en/valuation/sp-500-forward-pe",
+      "asOf": "2026-12-28",
+      "kind": "추정",
+      "outcome": "existing-reference",
+      "reason": "prior-edition",
+      "lastArchiveAt": "2026-12-29T15:58:35.547Z",
+      "lastPublicAt": null,
+      "archiveDays": [
+        "2026-12-30"
+      ],
+      "publicDays": []
+    },
+    {
+      "id": "nasdaq100_forward_pe",
+      "sourceUrl": "https://dollarliquidity.com/en/valuation/nasdaq-100-forward-pe",
+      "asOf": "2026-12-28",
+      "kind": "추정",
+      "outcome": "existing-reference",
+      "reason": "prior-edition",
+      "lastArchiveAt": "2026-12-29T15:58:35.547Z",
+      "lastPublicAt": null,
+      "archiveDays": [
+        "2026-12-30"
+      ],
+      "publicDays": []
+    },
+    {
+      "id": "sox_forward_pe",
+      "sourceUrl": "https://dollarliquidity.com/en/valuation/semiconductor-forward-pe",
+      "asOf": "2026-12-28",
+      "kind": "추정",
+      "outcome": "existing-reference",
+      "reason": "prior-edition",
+      "lastArchiveAt": "2026-12-29T15:58:35.547Z",
+      "lastPublicAt": null,
+      "archiveDays": [
+        "2026-12-30"
+      ],
+      "publicDays": []
+    },
+    {
+      "id": "cdx_ig",
+      "sourceUrl": "https://irates.today/credit.html",
+      "asOf": "2026-12-28",
+      "kind": "보고",
+      "outcome": "existing-reference",
+      "reason": "prior-edition",
+      "lastArchiveAt": "2026-12-29T15:58:35.547Z",
+      "lastPublicAt": null,
+      "archiveDays": [
+        "2026-12-30"
+      ],
+      "publicDays": []
+    },
+    {
+      "id": "cdx_hy",
+      "sourceUrl": "https://irates.today/credit.html",
+      "asOf": "2026-12-28",
+      "kind": "보고/환산 추정",
+      "outcome": "existing-reference",
+      "reason": "prior-edition",
+      "lastArchiveAt": "2026-12-29T15:58:35.547Z",
+      "lastPublicAt": null,
+      "archiveDays": [
+        "2026-12-30"
+      ],
+      "publicDays": []
+    },
+    {
+      "id": "nasdaq100_growth_margin",
+      "sourceUrl": "https://chartinmotion.com/markets/nasdaq-100-pe/",
+      "asOf": null,
+      "kind": "전망 추정",
+      "outcome": "different-definition",
+      "reason": "wrong-metric",
+      "lastArchiveAt": "2026-12-29T15:58:35.547Z",
+      "lastPublicAt": null,
+      "archiveDays": [
+        "2026-12-30"
+      ],
+      "publicDays": []
+    },
+    {
+      "id": "hbm_price",
+      "sourceUrl": "https://memoryindex.io/hbm-price",
+      "asOf": null,
+      "kind": "추정",
+      "outcome": "different-definition",
+      "reason": "wrong-metric",
+      "lastArchiveAt": "2026-12-29T15:58:35.547Z",
+      "lastPublicAt": null,
+      "archiveDays": [
+        "2026-12-30"
+      ],
+      "publicDays": []
+    },
+    {
+      "id": "inventory",
+      "sourceUrl": "https://www.trendforce.com/research/download/RP261216WI",
+      "asOf": null,
+      "kind": "보고",
+      "outcome": "payment-required",
+      "reason": "detail-paywall",
+      "lastArchiveAt": "2026-12-29T15:58:35.547Z",
+      "lastPublicAt": null,
+      "archiveDays": [
+        "2026-12-30"
+      ],
+      "publicDays": []
+    },
+    {
+      "id": "inventory",
+      "sourceUrl": "https://www.useluminix.com/reports/industry-analysis/memory-shortage-after-micron/source/2",
+      "asOf": null,
+      "kind": "보고/추정",
+      "outcome": "existing-reference",
+      "reason": "prior-edition",
+      "lastArchiveAt": "2026-12-29T15:58:35.547Z",
+      "lastPublicAt": null,
+      "archiveDays": [
+        "2026-12-30"
+      ],
+      "publicDays": []
+    },
+    {
+      "id": "algo_buying",
+      "sourceUrl": "https://www.tickmill.com/blog/institutional-insights-goldman-sachs-sp500-flows-positioning-update-31126",
+      "asOf": null,
+      "kind": "전망 추정",
+      "outcome": "existing-reference",
+      "reason": "prior-edition",
+      "lastArchiveAt": "2026-12-29T15:58:35.547Z",
+      "lastPublicAt": null,
+      "archiveDays": [
+        "2026-12-30"
+      ],
+      "publicDays": []
+    },
+    {
+      "id": "margin_debt",
+      "sourceUrl": "https://www.finra.org/rules-guidance/key-topics/margin-accounts/margin-statistics",
+      "asOf": "2026-11",
+      "kind": "보고",
+      "outcome": "existing-reference",
+      "reason": "prior-edition",
+      "lastArchiveAt": "2026-12-29T17:56:44.227Z",
+      "lastPublicAt": null,
+      "archiveDays": [
+        "2026-12-30"
+      ],
+      "publicDays": []
+    },
+    {
+      "id": "dram_price",
+      "sourceUrl": "https://www.dramexchange.com/",
+      "asOf": "2026-12-29",
+      "kind": "보고",
+      "outcome": "existing-reference",
+      "reason": "prior-edition",
+      "lastArchiveAt": "2026-12-29T17:56:44.227Z",
+      "lastPublicAt": null,
+      "archiveDays": [
+        "2026-12-30"
+      ],
+      "publicDays": []
+    },
+    {
+      "id": "nand_price",
+      "sourceUrl": "https://www.dramexchange.com/",
+      "asOf": "2026-12-21",
+      "kind": "보고",
+      "outcome": "existing-reference",
+      "reason": "prior-edition",
+      "lastArchiveAt": "2026-12-29T17:56:44.227Z",
+      "lastPublicAt": null,
+      "archiveDays": [
+        "2026-12-30"
+      ],
+      "publicDays": []
+    },
+    {
+      "id": "sox_forward_pe",
+      "sourceUrl": "https://corgiam.com/blog/chip-sell-off-lithography-ai-photonics",
+      "asOf": "2025-04",
+      "kind": "보고/추정",
+      "outcome": "public-reference",
+      "reason": "candidate-reference",
+      "lastArchiveAt": "2026-12-29T17:56:44.227Z",
+      "lastPublicAt": null,
+      "archiveDays": [
+        "2026-12-30"
+      ],
+      "publicDays": []
+    },
+    {
+      "id": "sox_forward_pe",
+      "sourceUrl": "https://corgiam.com/blog/chip-sell-off-lithography-ai-photonics",
+      "asOf": "2026-06-22",
+      "kind": "보고/추정",
+      "outcome": "public-reference",
+      "reason": "candidate-reference",
+      "lastArchiveAt": "2026-12-29T17:56:44.227Z",
+      "lastPublicAt": null,
+      "archiveDays": [
+        "2026-12-30"
+      ],
+      "publicDays": []
+    },
+    {
+      "id": "sox_forward_pe",
+      "sourceUrl": "https://corgiam.com/blog/chip-sell-off-lithography-ai-photonics",
+      "asOf": "2026-11",
+      "kind": "보고/추정",
+      "outcome": "public-reference",
+      "reason": "candidate-reference",
+      "lastArchiveAt": "2026-12-29T17:56:44.227Z",
+      "lastPublicAt": null,
+      "archiveDays": [
+        "2026-12-30"
+      ],
+      "publicDays": []
+    },
+    {
+      "id": "sox_forward_pe",
+      "sourceUrl": "https://corgiam.com/blog/chip-sell-off-lithography-ai-photonics",
+      "asOf": "2026-12-07",
+      "kind": "보고/추정",
+      "outcome": "public-reference",
+      "reason": "candidate-reference",
+      "lastArchiveAt": "2026-12-29T17:56:44.227Z",
+      "lastPublicAt": null,
+      "archiveDays": [
+        "2026-12-30"
+      ],
+      "publicDays": []
+    },
+    {
+      "id": "sox_forward_pe",
+      "sourceUrl": "https://www.marketwatch.com/story/chip-stocks-are-the-cheapest-theyve-been-in-nearly-seven-years-how-low-is-too-low-7edd732d",
+      "asOf": "2022-10-14",
+      "kind": "보고/추정",
+      "outcome": "public-reference",
+      "reason": "candidate-reference",
+      "lastArchiveAt": "2026-12-29T17:56:44.227Z",
+      "lastPublicAt": null,
+      "archiveDays": [
+        "2026-12-30"
+      ],
+      "publicDays": []
+    },
+    {
+      "id": "sox_forward_pe",
+      "sourceUrl": "https://www.marketwatch.com/story/chip-stocks-are-the-cheapest-theyve-been-in-nearly-seven-years-how-low-is-too-low-7edd732d",
+      "asOf": null,
+      "kind": "보고/추정",
+      "outcome": "public-reference",
+      "reason": "candidate-reference",
+      "lastArchiveAt": "2026-12-29T17:56:44.227Z",
+      "lastPublicAt": null,
+      "archiveDays": [
+        "2026-12-30"
+      ],
+      "publicDays": []
+    },
+    {
+      "id": "sox_forward_pe",
+      "sourceUrl": "https://www.marketwatch.com/story/chip-stocks-are-the-cheapest-theyve-been-in-nearly-seven-years-how-low-is-too-low-7edd732d",
+      "asOf": "2026-11-05",
+      "kind": "보고/추정",
+      "outcome": "public-reference",
+      "reason": "candidate-reference",
+      "lastArchiveAt": "2026-12-29T17:56:44.227Z",
+      "lastPublicAt": null,
+      "archiveDays": [
+        "2026-12-30"
+      ],
+      "publicDays": []
+    },
+    {
+      "id": "sox_forward_pe",
+      "sourceUrl": "https://www.alger.com/Pages/OnTheMoney.aspx?pageLabel=AOM-When-the-Chips-Are-Down",
+      "asOf": "2026-11-05",
+      "kind": "보고/추정",
+      "outcome": "public-reference",
+      "reason": "candidate-reference",
+      "lastArchiveAt": "2026-12-29T17:56:44.227Z",
+      "lastPublicAt": null,
+      "archiveDays": [
+        "2026-12-30"
+      ],
+      "publicDays": []
+    },
+    {
+      "id": "algo_buying",
+      "sourceUrl": "https://www.tickmill.com/blog/institutional-insights-goldman-sachs-sp500-flows-positioning-update-131026",
+      "asOf": null,
+      "kind": "전망 추정",
+      "outcome": "different-definition",
+      "reason": "wrong-period",
+      "lastArchiveAt": "2026-12-29T17:56:44.227Z",
+      "lastPublicAt": null,
+      "archiveDays": [
+        "2026-12-30"
+      ],
+      "publicDays": []
+    },
+    {
+      "id": "algo_buying",
+      "sourceUrl": "https://www.tickmill.com/blog/institutional-insights-goldman-sachs-us-equity-positioning-levels-171126",
+      "asOf": null,
+      "kind": "전망 추정",
+      "outcome": "different-definition",
+      "reason": "wrong-period",
+      "lastArchiveAt": "2026-12-29T17:56:44.227Z",
+      "lastPublicAt": null,
+      "archiveDays": [
+        "2026-12-30"
+      ],
+      "publicDays": []
+    },
+    {
+      "id": "algo_buying",
+      "sourceUrl": "https://www.tickmill.com/blog/institutional-insights-goldman-sachs-sp500-positioning-key-levels-11226/",
+      "asOf": null,
+      "kind": "전망 추정",
+      "outcome": "different-definition",
+      "reason": "wrong-period",
+      "lastArchiveAt": "2026-12-29T17:56:44.227Z",
+      "lastPublicAt": null,
+      "archiveDays": [
+        "2026-12-30"
+      ],
+      "publicDays": []
+    },
+    {
+      "id": "hbm_price",
+      "sourceUrl": "https://semixclub.com/prices/hbm3e-khbbc4b03c-mc1k-samsung",
+      "asOf": null,
+      "kind": "보고",
+      "outcome": "different-definition",
+      "reason": "wrong-unit",
+      "lastArchiveAt": "2026-12-29T17:56:44.227Z",
+      "lastPublicAt": null,
+      "archiveDays": [
+        "2026-12-30"
+      ],
+      "publicDays": []
+    },
+    {
+      "id": "hbm_price",
+      "sourceUrl": "https://semixclub.com/report/2026-12-26",
+      "asOf": null,
+      "kind": "보고",
+      "outcome": "no-public-value",
+      "reason": "missing-time",
+      "lastArchiveAt": "2026-12-29T17:56:44.227Z",
+      "lastPublicAt": null,
+      "archiveDays": [
+        "2026-12-30"
+      ],
+      "publicDays": []
+    },
+    {
+      "id": "hbm_price",
+      "sourceUrl": "https://semixclub.com/report/2026-12-28",
+      "asOf": null,
+      "kind": "보고",
+      "outcome": "no-public-value",
+      "reason": "missing-time",
+      "lastArchiveAt": "2026-12-29T17:56:44.227Z",
+      "lastPublicAt": null,
+      "archiveDays": [
+        "2026-12-30"
+      ],
+      "publicDays": []
+    },
+    {
+      "id": "inventory",
+      "sourceUrl": "https://www.trendforce.com/presscenter/news/20260611-13092.html",
+      "asOf": null,
+      "kind": "보고",
+      "outcome": "different-definition",
+      "reason": "wrong-metric",
+      "lastArchiveAt": "2026-12-29T17:56:44.227Z",
+      "lastPublicAt": null,
+      "archiveDays": [
+        "2026-12-30"
+      ],
+      "publicDays": []
+    },
+    {
+      "id": "inventory",
+      "sourceUrl": "https://www.trendforce.com/presscenter/news/20260901-13210.html",
+      "asOf": null,
+      "kind": "보고",
+      "outcome": "different-definition",
+      "reason": "wrong-metric",
+      "lastArchiveAt": "2026-12-29T17:56:44.227Z",
+      "lastPublicAt": null,
+      "archiveDays": [
+        "2026-12-30"
+      ],
+      "publicDays": []
+    },
+    {
+      "id": "inventory",
+      "sourceUrl": "https://www.trendforce.com/presscenter/news/20261207-13341.html",
+      "asOf": null,
+      "kind": "보고",
+      "outcome": "different-definition",
+      "reason": "wrong-metric",
+      "lastArchiveAt": "2026-12-29T17:56:44.227Z",
+      "lastPublicAt": null,
+      "archiveDays": [
+        "2026-12-30"
+      ],
+      "publicDays": []
+    },
+    {
+      "id": "algo_buying",
+      "sourceUrl": "https://www.tickmill.com/blog/institutional-insights-goldman-sachs-sp500-flows-positioning-update-31126",
+      "asOf": null,
+      "kind": "전망 추정",
+      "outcome": "different-definition",
+      "reason": "wrong-period",
+      "lastArchiveAt": "2026-12-29T18:03:14.137Z",
+      "lastPublicAt": null,
+      "archiveDays": [
+        "2026-12-30"
+      ],
+      "publicDays": []
+    },
+    {
+      "id": "algo_buying",
+      "sourceUrl": "https://www.btcc.com/en-CA/news/deep-article/15983",
+      "asOf": null,
+      "kind": "전망 추정",
+      "outcome": "different-definition",
+      "reason": "wrong-period",
+      "lastArchiveAt": "2026-12-29T18:03:14.137Z",
+      "lastPublicAt": null,
+      "archiveDays": [
+        "2026-12-30"
+      ],
+      "publicDays": []
+    },
+    {
+      "id": "hbm_price",
+      "sourceUrl": "https://view.asiae.co.kr/article/2025122909401938862",
+      "asOf": null,
+      "kind": "보고/추정",
+      "outcome": "different-definition",
+      "reason": "same-series-missing",
+      "lastArchiveAt": "2026-12-29T18:03:14.137Z",
+      "lastPublicAt": null,
+      "archiveDays": [
+        "2026-12-30"
+      ],
+      "publicDays": []
+    },
+    {
+      "id": "hbm_price",
+      "sourceUrl": "https://news.nate.com/view/20260831n28333",
+      "asOf": null,
+      "kind": "보고/추정",
+      "outcome": "different-definition",
+      "reason": "same-series-missing",
+      "lastArchiveAt": "2026-12-29T18:03:14.137Z",
+      "lastPublicAt": null,
+      "archiveDays": [
+        "2026-12-30"
+      ],
+      "publicDays": []
+    },
+    {
+      "id": "hbm_price",
+      "sourceUrl": "https://market.vlsi.kr/markets/memory/hbm/",
+      "asOf": null,
+      "kind": "보고/추정",
+      "outcome": "different-definition",
+      "reason": "same-series-missing",
+      "lastArchiveAt": "2026-12-29T18:03:14.137Z",
+      "lastPublicAt": null,
+      "archiveDays": [
+        "2026-12-30"
+      ],
+      "publicDays": []
+    },
+    {
+      "id": "hbm_price",
+      "sourceUrl": "https://en.sedaily.com/market/2026/07/12/hbm4-prices-to-double-next-year-as-samsung-sk-hynix-keep",
+      "asOf": null,
+      "kind": "보고/추정",
+      "outcome": "different-definition",
+      "reason": "wrong-unit",
+      "lastArchiveAt": "2026-12-29T18:03:14.137Z",
+      "lastPublicAt": null,
+      "archiveDays": [
+        "2026-12-30"
+      ],
+      "publicDays": []
+    },
+    {
+      "id": "hbm_price",
+      "sourceUrl": "https://market.vlsi.kr/markets/memory/hbm/",
+      "asOf": null,
+      "kind": "보고/추정",
+      "outcome": "different-definition",
+      "reason": "wrong-unit",
+      "lastArchiveAt": "2026-12-29T18:03:14.137Z",
+      "lastPublicAt": null,
+      "archiveDays": [
+        "2026-12-30"
+      ],
+      "publicDays": []
+    },
+    {
+      "id": "dram_price",
+      "sourceUrl": "https://www.trendforce.com/presscenter/news/20260105-12860.html",
+      "asOf": null,
+      "kind": "전망 추정",
+      "outcome": "different-definition",
+      "reason": "wrong-metric",
+      "lastArchiveAt": "2026-12-29T18:03:14.137Z",
+      "lastPublicAt": null,
+      "archiveDays": [
+        "2026-12-30"
+      ],
+      "publicDays": []
+    },
+    {
+      "id": "nand_price",
+      "sourceUrl": "https://www.trendforce.com/presscenter/news/20260105-12860.html",
+      "asOf": null,
+      "kind": "전망 추정",
+      "outcome": "different-definition",
+      "reason": "wrong-metric",
+      "lastArchiveAt": "2026-12-29T18:03:14.137Z",
+      "lastPublicAt": null,
+      "archiveDays": [
+        "2026-12-30"
+      ],
+      "publicDays": []
+    },
+    {
+      "id": "dram_price",
+      "sourceUrl": "https://www.trendforce.com/presscenter/news/20260202-12911.html",
+      "asOf": null,
+      "kind": "전망 추정",
+      "outcome": "different-definition",
+      "reason": "wrong-metric",
+      "lastArchiveAt": "2026-12-29T18:03:14.137Z",
+      "lastPublicAt": null,
+      "archiveDays": [
+        "2026-12-30"
+      ],
+      "publicDays": []
+    },
+    {
+      "id": "nand_price",
+      "sourceUrl": "https://www.trendforce.com/presscenter/news/20260202-12911.html",
+      "asOf": null,
+      "kind": "전망 추정",
+      "outcome": "different-definition",
+      "reason": "wrong-metric",
+      "lastArchiveAt": "2026-12-29T18:03:14.137Z",
+      "lastPublicAt": null,
+      "archiveDays": [
+        "2026-12-30"
+      ],
+      "publicDays": []
+    },
+    {
+      "id": "dram_price",
+      "sourceUrl": "https://www.trendforce.com/presscenter/news/20260601-13070.html",
+      "asOf": null,
+      "kind": "보고",
+      "outcome": "different-definition",
+      "reason": "wrong-metric",
+      "lastArchiveAt": "2026-12-29T18:03:14.137Z",
+      "lastPublicAt": null,
+      "archiveDays": [
+        "2026-12-30"
+      ],
+      "publicDays": []
+    },
+    {
+      "id": "dram_price",
+      "sourceUrl": "https://www.trendforce.com/presscenter/news/20260703-13134.html",
+      "asOf": null,
+      "kind": "보고",
+      "outcome": "different-definition",
+      "reason": "wrong-metric",
+      "lastArchiveAt": "2026-12-29T18:03:14.137Z",
+      "lastPublicAt": null,
+      "archiveDays": [
+        "2026-12-30"
+      ],
+      "publicDays": []
+    },
+    {
+      "id": "dram_price",
+      "sourceUrl": "https://www.trendforce.com/presscenter/news/20260930-13258.html",
+      "asOf": null,
+      "kind": "추정",
+      "outcome": "different-definition",
+      "reason": "wrong-metric",
+      "lastArchiveAt": "2026-12-29T18:03:14.137Z",
+      "lastPublicAt": null,
+      "archiveDays": [
+        "2026-12-30"
+      ],
+      "publicDays": []
+    },
+    {
+      "id": "nand_price",
+      "sourceUrl": "https://www.trendforce.com/presscenter/news/20260331-12995.html",
+      "asOf": null,
+      "kind": "추정",
+      "outcome": "different-definition",
+      "reason": "wrong-metric",
+      "lastArchiveAt": "2026-12-29T18:03:14.137Z",
+      "lastPublicAt": null,
+      "archiveDays": [
+        "2026-12-30"
+      ],
+      "publicDays": []
+    },
+    {
+      "id": "dram_price",
+      "sourceUrl": "https://www.trendforce.com/presscenter/news/20260825-13198.html",
+      "asOf": null,
+      "kind": "보고",
+      "outcome": "different-definition",
+      "reason": "wrong-metric",
+      "lastArchiveAt": "2026-12-29T18:03:14.137Z",
+      "lastPublicAt": null,
+      "archiveDays": [
+        "2026-12-30"
+      ],
+      "publicDays": []
+    },
+    {
+      "id": "dram_price",
+      "sourceUrl": "https://www.trendforce.com/presscenter/news/20260825-13198.html",
+      "asOf": null,
+      "kind": "추정",
+      "outcome": "different-definition",
+      "reason": "wrong-metric",
+      "lastArchiveAt": "2026-12-29T18:03:14.137Z",
+      "lastPublicAt": null,
+      "archiveDays": [
+        "2026-12-30"
+      ],
+      "publicDays": []
+    },
+    {
+      "id": "dram_price",
+      "sourceUrl": "https://www.trendforce.com/presscenter/news/20260825-13198.html",
+      "asOf": null,
+      "kind": "전망",
+      "outcome": "different-definition",
+      "reason": "wrong-metric",
+      "lastArchiveAt": "2026-12-29T18:03:14.137Z",
+      "lastPublicAt": null,
+      "archiveDays": [
+        "2026-12-30"
+      ],
+      "publicDays": []
+    },
+    {
+      "id": "dram_price",
+      "sourceUrl": "https://ng.investing.com/news/stock-market-news/citi-expects-memory-market-conditions-to-soften-in-1h27-93CH-2865685",
+      "asOf": null,
+      "kind": "전망 추정",
+      "outcome": "different-definition",
+      "reason": "wrong-metric",
+      "lastArchiveAt": "2026-12-29T18:03:14.137Z",
+      "lastPublicAt": null,
+      "archiveDays": [
+        "2026-12-30"
+      ],
+      "publicDays": []
+    },
+    {
+      "id": "nand_price",
+      "sourceUrl": "https://ng.investing.com/news/stock-market-news/citi-expects-memory-market-conditions-to-soften-in-1h27-93CH-2865685",
+      "asOf": null,
+      "kind": "전망 추정",
+      "outcome": "different-definition",
+      "reason": "wrong-metric",
+      "lastArchiveAt": "2026-12-29T18:03:14.137Z",
+      "lastPublicAt": null,
+      "archiveDays": [
+        "2026-12-30"
+      ],
+      "publicDays": []
+    },
+    {
+      "id": "cdx_ig",
+      "sourceUrl": "https://www.ice.com/cds-settlement-prices/icc/index-instruments",
+      "asOf": null,
+      "kind": "보고",
+      "outcome": "different-definition",
+      "reason": "wrong-metric",
+      "lastArchiveAt": null,
+      "lastPublicAt": "2026-12-29T18:19:20.427Z",
+      "archiveDays": [],
+      "publicDays": [
+        "2026-12-30"
+      ]
+    },
+    {
+      "id": "cdx_hy",
+      "sourceUrl": "https://www.ice.com/cds-settlement-prices/icc/index-instruments",
+      "asOf": null,
+      "kind": "보고",
+      "outcome": "different-definition",
+      "reason": "wrong-metric",
+      "lastArchiveAt": null,
+      "lastPublicAt": "2026-12-29T18:19:20.427Z",
+      "archiveDays": [],
+      "publicDays": [
+        "2026-12-30"
+      ]
+    },
+    {
+      "id": "nasdaq100_growth_margin",
+      "sourceUrl": "https://www.markets.com/ae/analysis/nasdaq-100-forecast-2027",
+      "asOf": null,
+      "kind": "전망",
+      "outcome": "no-public-value",
+      "reason": "summary-only",
+      "lastArchiveAt": null,
+      "lastPublicAt": "2026-12-29T18:19:20.427Z",
+      "archiveDays": [],
+      "publicDays": [
+        "2026-12-30"
+      ]
+    },
+    {
+      "id": "inventory",
+      "sourceUrl": "https://tech-insider.org/hbm4-memory-shortage-dram-inventory-2026/",
+      "asOf": null,
+      "kind": "추정",
+      "outcome": "different-definition",
+      "reason": "wrong-metric",
+      "lastArchiveAt": "2026-12-29T18:28:16.226Z",
+      "lastPublicAt": null,
+      "archiveDays": [
+        "2026-12-30"
+      ],
+      "publicDays": []
+    },
+    {
+      "id": "inventory",
+      "sourceUrl": "https://fool.com/earnings/call-transcripts/2026/12/18/micron-mu-q1-2027-earnings-call-transcript",
+      "asOf": "2026-12-03",
+      "kind": "보고",
+      "outcome": "different-definition",
+      "reason": "wrong-metric",
+      "lastArchiveAt": "2026-12-29T18:28:16.226Z",
+      "lastPublicAt": null,
+      "archiveDays": [
+        "2026-12-30"
+      ],
+      "publicDays": []
+    },
+    {
+      "id": "inventory",
+      "sourceUrl": "https://www.useluminix.com/reports/industry-analysis/memory-shortage-after-micron/source/2",
+      "asOf": "2026-09-30",
+      "kind": "보고",
+      "outcome": "different-definition",
+      "reason": "wrong-metric",
+      "lastArchiveAt": "2026-12-29T18:28:16.226Z",
+      "lastPublicAt": null,
+      "archiveDays": [
+        "2026-12-30"
+      ],
+      "publicDays": []
+    },
+    {
+      "id": "inventory",
+      "sourceUrl": "https://www.useluminix.com/reports/industry-analysis/memory-shortage-after-micron/source/2",
+      "asOf": "2026-09",
+      "kind": "추정",
+      "outcome": "different-definition",
+      "reason": "wrong-metric",
+      "lastArchiveAt": "2026-12-29T18:28:16.226Z",
+      "lastPublicAt": null,
+      "archiveDays": [
+        "2026-12-30"
+      ],
+      "publicDays": []
+    },
+    {
+      "id": "inventory",
+      "sourceUrl": "https://money.udn.com/money/story/5607/9953589",
+      "asOf": null,
+      "kind": "추정",
+      "outcome": "different-definition",
+      "reason": "wrong-metric",
+      "lastArchiveAt": "2026-12-29T18:28:16.226Z",
+      "lastPublicAt": null,
+      "archiveDays": [
+        "2026-12-30"
+      ],
+      "publicDays": []
+    },
+    {
+      "id": "inventory",
+      "sourceUrl": "https://www.useluminix.com/reports/industry-analysis/memory-shortage-after-micron/source/2",
+      "asOf": null,
+      "kind": "추정",
+      "outcome": "different-definition",
+      "reason": "wrong-metric",
+      "lastArchiveAt": "2026-12-29T18:28:16.226Z",
+      "lastPublicAt": null,
+      "archiveDays": [
+        "2026-12-30"
+      ],
+      "publicDays": []
+    },
+    {
+      "id": "inventory",
+      "sourceUrl": "https://procurement-spectrum.com/reports/2026_Memory_Crunch_Report.pdf",
+      "asOf": "2026-04",
+      "kind": "보고",
+      "outcome": "different-definition",
+      "reason": "wrong-metric",
+      "lastArchiveAt": "2026-12-29T18:28:16.226Z",
+      "lastPublicAt": null,
+      "archiveDays": [
+        "2026-12-30"
+      ],
+      "publicDays": []
+    },
+    {
+      "id": "inventory",
+      "sourceUrl": "https://slicast.com/zh/article/gh91bx",
+      "asOf": null,
+      "kind": "보고/추정",
+      "outcome": "existing-reference",
+      "reason": "prior-edition",
+      "lastArchiveAt": "2026-12-29T18:28:16.226Z",
+      "lastPublicAt": null,
+      "archiveDays": [
+        "2026-12-30"
+      ],
+      "publicDays": []
+    },
+    {
+      "id": "inventory",
+      "sourceUrl": "https://www.vlsi.kr/en/trendforce-dram-essd-lead-time-export-controls-en/",
+      "asOf": null,
+      "kind": "보고",
+      "outcome": "different-definition",
+      "reason": "wrong-metric",
+      "lastArchiveAt": "2026-12-29T18:28:16.226Z",
+      "lastPublicAt": null,
+      "archiveDays": [
+        "2026-12-30"
+      ],
+      "publicDays": []
+    },
+    {
+      "id": "nasdaq100_growth_margin",
+      "sourceUrl": "https://longbridge.com/en/news/308283438",
+      "asOf": null,
+      "kind": "전망 추정",
+      "outcome": "different-definition",
+      "reason": "wrong-metric",
+      "lastArchiveAt": "2026-12-29T18:28:16.226Z",
+      "lastPublicAt": null,
+      "archiveDays": [
+        "2026-12-30"
+      ],
+      "publicDays": []
+    },
+    {
+      "id": "nasdaq100_growth_margin",
+      "sourceUrl": "https://sterlingcapital.com/cdn/Weekly-Market-Recap-12-07-26.pdf#page=2",
+      "asOf": null,
+      "kind": "전망 추정",
+      "outcome": "different-definition",
+      "reason": "wrong-metric",
+      "lastArchiveAt": "2026-12-29T18:28:16.226Z",
+      "lastPublicAt": null,
+      "archiveDays": [
+        "2026-12-30"
+      ],
+      "publicDays": []
+    },
+    {
+      "id": "nasdaq100_growth_margin",
+      "sourceUrl": "https://www.nasdaq.com/docs/global-indexes/biweekly-investment-insights/earnings-show-me-moment#page=1",
+      "asOf": null,
+      "kind": "전망 추정",
+      "outcome": "different-definition",
+      "reason": "wrong-metric",
+      "lastArchiveAt": "2026-12-29T18:28:16.226Z",
+      "lastPublicAt": null,
+      "archiveDays": [
+        "2026-12-30"
+      ],
+      "publicDays": []
+    },
+    {
+      "id": "cdx_hy",
+      "sourceUrl": "https://www.lseg.com/en/post-trade/clearing/lch-services/cdsclear/essentials/pricing-data",
+      "asOf": "2026-12-24",
+      "kind": "보고",
+      "outcome": "different-definition",
+      "reason": "wrong-metric",
+      "lastArchiveAt": "2026-12-29T18:28:16.226Z",
+      "lastPublicAt": null,
+      "archiveDays": [
+        "2026-12-30"
+      ],
+      "publicDays": []
+    },
+    {
+      "id": "sox_forward_pe",
+      "sourceUrl": "https://www.getstockcheck.com/en/index/SOX.GI/",
+      "asOf": null,
+      "kind": "보고",
+      "outcome": "no-public-value",
+      "reason": "same-series-missing",
+      "lastArchiveAt": null,
+      "lastPublicAt": "2026-12-29T18:37:05.144Z",
+      "archiveDays": [],
+      "publicDays": [
+        "2026-12-30"
+      ]
+    },
+    {
+      "id": "hbm_price",
+      "sourceUrl": "https://market.vlsi.kr/reports/hbm-intelligence-memo-2026-12/",
+      "asOf": null,
+      "kind": "보고",
+      "outcome": "access-failed",
+      "reason": "source-error",
+      "lastArchiveAt": null,
+      "lastPublicAt": "2026-12-29T18:37:05.144Z",
+      "archiveDays": [],
+      "publicDays": [
+        "2026-12-30"
+      ]
+    },
+    {
+      "id": "nasdaq100_forward_pe",
+      "sourceUrl": "https://www.xtb.com/en/market-analysis/it-s-happened-analysts-have-just-cut-their-earnings-forecasts-for-the-nasdaq-100-for-the-first-time-in-months",
+      "asOf": null,
+      "kind": "보고/추정",
+      "outcome": "public-reference",
+      "reason": "candidate-reference",
+      "lastArchiveAt": null,
+      "lastPublicAt": "2026-12-29T18:43:41.868Z",
+      "archiveDays": [],
+      "publicDays": [
+        "2026-12-30"
+      ]
+    },
+    {
+      "id": "nasdaq100_growth_margin",
+      "sourceUrl": "https://www.xtb.com/en/market-analysis/it-s-happened-analysts-have-just-cut-their-earnings-forecasts-for-the-nasdaq-100-for-the-first-time-in-months",
+      "asOf": null,
+      "kind": "전망",
+      "outcome": "different-definition",
+      "reason": "wrong-metric",
+      "lastArchiveAt": null,
+      "lastPublicAt": "2026-12-29T18:43:41.868Z",
+      "archiveDays": [],
+      "publicDays": [
+        "2026-12-30"
+      ]
+    },
+    {
+      "id": "cdx_ig",
+      "sourceUrl": "https://www.spglobal.com/spdji/en/index-family/fixed-income/tradables/cdx-north-america/",
+      "asOf": null,
+      "kind": "보고",
+      "outcome": "different-definition",
+      "reason": "wrong-metric",
+      "lastArchiveAt": null,
+      "lastPublicAt": "2026-12-29T18:43:41.868Z",
+      "archiveDays": [],
+      "publicDays": [
+        "2026-12-30"
+      ]
+    },
+    {
+      "id": "cdx_hy",
+      "sourceUrl": "https://www.spglobal.com/spdji/en/index-family/fixed-income/tradables/cdx-north-america/",
+      "asOf": null,
+      "kind": "보고",
+      "outcome": "different-definition",
+      "reason": "wrong-metric",
+      "lastArchiveAt": null,
+      "lastPublicAt": "2026-12-29T18:43:41.868Z",
+      "archiveDays": [],
+      "publicDays": [
+        "2026-12-30"
+      ]
+    },
+    {
+      "id": "nasdaq100_forward_pe",
+      "sourceUrl": "https://www.xtb.com/en/market-analysis/it-s-happened-analysts-have-just-cut-their-earnings-forecasts-for-the-nasdaq-100-for-the-first-time-in-months",
+      "asOf": "2026-12-15",
+      "kind": "보고/추정",
+      "outcome": "public-reference",
+      "reason": "candidate-reference",
+      "lastArchiveAt": null,
+      "lastPublicAt": "2026-12-29T18:43:41.868Z",
+      "archiveDays": [],
+      "publicDays": [
+        "2026-12-30"
+      ]
+    },
+    {
+      "id": "nasdaq100_forward_pe",
+      "sourceUrl": "https://www.xtb.com/en/market-analysis/it-s-happened-analysts-have-just-cut-their-earnings-forecasts-for-the-nasdaq-100-for-the-first-time-in-months",
+      "asOf": "2026-12-21",
+      "kind": "보고/추정",
+      "outcome": "public-reference",
+      "reason": "candidate-reference",
+      "lastArchiveAt": null,
+      "lastPublicAt": "2026-12-29T18:43:41.868Z",
+      "archiveDays": [],
+      "publicDays": [
+        "2026-12-30"
+      ]
+    },
+    {
+      "id": "institutional_buying",
+      "sourceUrl": "https://uk.investing.com/news/stock-market-news/hedge-funds-cut-us-market-exposure-while-buying-single-stocks-93CH-5052393",
+      "asOf": "2026-12-24",
+      "kind": "보고",
+      "outcome": "different-definition",
+      "reason": "wrong-metric",
+      "lastArchiveAt": null,
+      "lastPublicAt": "2026-12-29T19:24:36.279Z",
+      "archiveDays": [],
+      "publicDays": [
+        "2026-12-30"
+      ]
+    },
+    {
+      "id": "dram_price",
+      "sourceUrl": "https://www.gdm.or.jp/pressrelease/2026/1214/664822",
+      "asOf": "2026-12-02",
+      "kind": "보고",
+      "outcome": "public-reference",
+      "reason": "candidate-reference",
+      "lastArchiveAt": null,
+      "lastPublicAt": "2026-12-29T19:35:17.229Z",
+      "archiveDays": [],
+      "publicDays": [
+        "2026-12-30"
+      ]
+    },
+    {
+      "id": "dram_price",
+      "sourceUrl": "https://www.gdm.or.jp/pressrelease/2026/1214/664822",
+      "asOf": "2026-12-08",
+      "kind": "보고",
+      "outcome": "public-reference",
+      "reason": "candidate-reference",
+      "lastArchiveAt": null,
+      "lastPublicAt": "2026-12-29T19:35:17.229Z",
+      "archiveDays": [],
+      "publicDays": [
+        "2026-12-30"
+      ]
+    },
+    {
+      "id": "dram_price",
+      "sourceUrl": "https://www.gdm.or.jp/pressrelease/2026/1214/664822",
+      "asOf": "2026-12-14",
+      "kind": "보고",
+      "outcome": "public-reference",
+      "reason": "candidate-reference",
+      "lastArchiveAt": null,
+      "lastPublicAt": "2026-12-29T19:35:17.229Z",
+      "archiveDays": [],
+      "publicDays": [
+        "2026-12-30"
+      ]
+    },
+    {
+      "id": "sox_forward_pe",
+      "sourceUrl": "https://chipdispatch.com/articles/chip-stocks-face-export-bill-pressure-as-sox-valuation-falls-below-12x",
+      "asOf": "2026-06",
+      "kind": "보고/추정",
+      "outcome": "public-reference",
+      "reason": "candidate-reference",
+      "lastArchiveAt": null,
+      "lastPublicAt": "2026-12-29T20:07:42.997Z",
+      "archiveDays": [],
+      "publicDays": [
+        "2026-12-30"
+      ]
+    },
+    {
+      "id": "sox_forward_pe",
+      "sourceUrl": "https://chipdispatch.com/articles/chip-stocks-face-export-bill-pressure-as-sox-valuation-falls-below-12x",
+      "asOf": "2026-12-04",
+      "kind": "보고/추정",
+      "outcome": "public-reference",
+      "reason": "candidate-reference",
+      "lastArchiveAt": null,
+      "lastPublicAt": "2026-12-29T20:07:42.997Z",
+      "archiveDays": [],
+      "publicDays": [
+        "2026-12-30"
+      ]
+    },
+    {
+      "id": "nasdaq100_forward_pe",
+      "sourceUrl": "https://www.xtb.com/en/market-analysis/chart-of-the-day-what-s-next-for-us100-nasdaq-100-down-18-valuations-near-2018-lows-16-12-2026",
+      "asOf": null,
+      "kind": "보고/추정",
+      "outcome": "public-reference",
+      "reason": "candidate-reference",
+      "lastArchiveAt": null,
+      "lastPublicAt": "2026-12-29T20:15:27.441Z",
+      "archiveDays": [],
+      "publicDays": [
+        "2026-12-30"
+      ]
+    },
+    {
+      "id": "nasdaq100_forward_pe",
+      "sourceUrl": "https://www.nasdaq.com/articles/global-indexes/biweekly-investment-insights/a-look-back-and-a-look-ahead",
+      "asOf": null,
+      "kind": "보고/추정",
+      "outcome": "public-reference",
+      "reason": "candidate-reference",
+      "lastArchiveAt": null,
+      "lastPublicAt": "2026-12-29T20:45:24.416Z",
+      "archiveDays": [],
+      "publicDays": [
+        "2026-12-30"
+      ]
+    },
+    {
+      "id": "sp500_forward_pe",
+      "sourceUrl": "https://www.nasdaq.com/articles/global-indexes/biweekly-investment-insights/a-look-back-and-a-look-ahead",
+      "asOf": null,
+      "kind": "보고/추정",
+      "outcome": "public-reference",
+      "reason": "candidate-reference",
+      "lastArchiveAt": null,
+      "lastPublicAt": "2026-12-29T20:45:24.416Z",
+      "archiveDays": [],
+      "publicDays": [
+        "2026-12-30"
+      ]
+    },
+    {
+      "id": "retail_buying",
+      "sourceUrl": "https://docs.vanda-analytics.com/snowflake/us-equities-daily",
+      "asOf": null,
+      "kind": "추정",
+      "outcome": "no-public-value",
+      "reason": "summary-only",
+      "lastArchiveAt": null,
+      "lastPublicAt": "2026-12-29T21:00:53.914Z",
+      "archiveDays": [],
+      "publicDays": [
+        "2026-12-30"
+      ]
+    }
+  ],
+  "stored": false,
+  "formalOutcome": null,
+  "collectionExecuted": false
+}

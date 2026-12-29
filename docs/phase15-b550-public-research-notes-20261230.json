@@ -1,0 +1,19 @@
+{
+  "format": "P15_PUBLIC_REVIEW_NOTES_1",
+  "completedAt": "2026-12-29T21:00:53.914Z",
+  "checkedOn": "2026-12-30",
+  "stored": false,
+  "formalOutcome": null,
+  "items": [
+    {
+      "id": "retail_buying",
+      "sourceUrl": "https://docs.vanda-analytics.com/snowflake/us-equities-daily",
+      "checkedAt": "2026-12-29T21:00:53.914Z",
+      "asOf": null,
+      "kind": "추정",
+      "outcome": "no-public-value",
+      "reason": "summary-only",
+      "origin": "public-check"
+    }
+  ]
+}

@@ -21,6 +21,7 @@ import {trackerDefinitionFollowups} from './phase15-tracker-followup.mjs';
 import {TRACKER_SOURCE_ROUTES} from './phase15-tracker-source-routes.mjs';
 import {isoDay} from './phase15-account-daily.mjs';
 const links={
+ retail_buying:['https://docs.vanda-analytics.com/snowflake/us-equities-daily'],
  institutional_buying:[HEDGE_FUND_REPORT.url],
  algo_buying:[
   ...CTA_PRIOR_SOURCES.map(r=>r.url),
