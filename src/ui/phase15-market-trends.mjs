@@ -1,3 +1,4 @@
+import {publicReviewSummary} from '../market/phase15-public-review-summary.mjs';
 import {renderTrackerSourceRoute} from './phase15-tracker-source-route-ui.mjs';
 import {createReviewPreview} from '../market/phase15-review-preview.mjs';
 import {renderPrimaryPublicReference} from './phase15-primary-public-reference.mjs';
@@ -429,6 +430,7 @@ function drawUpdateList(){
   if(row.sourceReportGeneratedOn)li.append(el('div','muted','기존 파일 생성 기준일 '+row.sourceReportGeneratedOn+' · 실제 수집/게시시각 미확인'));
   if(row.lastEventAt)li.append(el('div','muted','마지막 이벤트 '+row.lastEventAt+(row.reasonCode?' · '+row.reasonCode:'')));
   const supplement=dailyReportSupplementSummary(row.id,privateReportFacts);if(supplement)li.append(el('div','muted',supplement));
+  const publicSummary=publicReviewSummary(row.id,{reviewReader:stagedReviewReader,fngReader:fngPublicReader});if(publicSummary)li.append(el('div','muted',publicSummary));
   if(row.id==='hy_spread'&&localHyBoundaryReader.summary())li.append(el('div','muted',localHyBoundaryReader.summary()));
   const djiaSummary=row.id==='dow'&&localDjiaReader.summary();if(djiaSummary)li.append(el('div','muted',djiaSummary));
   if(['dow','nasdaq'].includes(row.id)&&localApCloseReader.summary())li.append(el('div','muted',localApCloseReader.summary()));
@@ -477,6 +479,7 @@ function renderStatus(items,briefing,sectionViews){
   const summary=itemUpdateSummary(row,{dailyStale:daily?.stale===true,dailyInvalid:dailyHistoryInvalid});
   p.replaceChildren(el('strong','','갱신 확인'),el('span','', ' · '+summary.check),el('span','', ' · '+summary.read),el('span','', ' · '+summary.collection));
   const supplement=dailyReportSupplementSummary(row.id,privateReportFacts);if(supplement)p.append(el('span','',' · '+supplement));
+  const publicSummary=publicReviewSummary(row.id,{reviewReader:stagedReviewReader,fngReader:fngPublicReader});if(publicSummary)p.append(el('span','',' · '+publicSummary));
   if(row.id==='hy_spread'&&localHyBoundaryReader.summary())p.append(el('span','',' · '+localHyBoundaryReader.summary()));
   const djiaSummary=row.id==='dow'&&localDjiaReader.summary();if(djiaSummary)p.append(el('span','',' · '+djiaSummary));
   if(['dow','nasdaq'].includes(row.id)&&localApCloseReader.summary())p.append(el('span','',' · '+localApCloseReader.summary()));

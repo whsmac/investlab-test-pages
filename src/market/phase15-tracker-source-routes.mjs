@@ -30,8 +30,10 @@ export const TRACKER_SOURCE_ROUTES=Object.freeze({
   route('TrendForce','https://www.trendforce.com/presscenter/news/Semiconductors','시장 ASP/계약 전망 공개판','공개 참고'),
   route('Silicon Analysts','https://siliconanalysts.com/data/hbm-pricing','자체 모델 추정/공개판, 유료 원장 제외','공개 참고'),
   route('MemoryIndex','https://memoryindex.io/methodology','12/29 표시판의 HBM 원천일은 7월/9월; 과거 차트는 재구성 모형, 새 실측으로 미등록','정의 확인만')),
- inventory:entry('공급사 단독/구매처/채널, 완제품 재고 주수·수량 분리','기존 조사 2026-12-29','보고/추정','서버 DRAM 및 eSSD 공급사 별도 주수·수량 미확보. 회사 전체 DIO 및 리드타임은 제품 재고 아님.',
+ inventory:entry('공급사 단독/구매처/채널, 완제품 재고 주수·수량 분리','기존 조사 2026-12-29','보고/추정','서버 DRAM 및 eSSD 공급사 별도 주수·수량 미확보. TrendForce 12/16 DRAM 재고 표 원문은 유료(표시 USD 18,000); 무료 요약 정성 자료만. eSSD 분기 표는 출하량·가격이며 재고량 아님. 회사 전체 DIO 및 리드타임은 제품 재고 아님.',
   route('TrendForce','https://www.trendforce.com/presscenter/news/Semiconductors','공급사·수요처 별 재고 공개 보도','공개 참고'),
+  route('TrendForce DRAM Market Bulletin 12/16','https://www.trendforce.com/research/download/RP261216WI','공급사·고객사 재고 표 목차 및 정성 요약','유료 원표 제외 (USD 18,000 표시)'),
+  route('TrendForce 4Q26 Enterprise SSD Datasheet','https://www.trendforce.com/research/download/RP160412RH','2026-11-26 출하량·ASP·수요 전망 목차, 재고량 아님','공개 목차 확인만'),
   route('KB증권 / Tech Insider','https://tech-insider.org/hbm4-memory-shortage-dram-inventory-2026/','완제품 메모리 공급사 합산·클라우드 구매처 추정','기존 보고'),
   route('UseLuminix','https://www.useluminix.com/reports/industry-analysis/memory-shortage-after-micron/source/2','회사 회계 재고 및 채널 보도 구분','기존 보고'))
 });
