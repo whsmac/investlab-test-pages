@@ -5,7 +5,8 @@ export const manualHttpFailure=status=>Number.isInteger(status)&&status>=400&&st
 // An explicit access denial always wins over an outer transport status.
 export function errorStatus(r){
  const codes=[r?.status,r?.error?.status,r?.response?.status,r?.error?.response?.status];
- return codes.find(c=>c===401||c===403)??codes.find(c=>c!=null);
+ // An outer success status must not hide an explicit nested failure.
+ return codes.find(c=>c===401||c===403)??codes.find(manualHttpFailure)??codes.find(c=>Number.isInteger(c)&&c>=400&&c<600)??codes.find(c=>c===0)??codes.find(c=>c!=null);
 }
 export class IdentityTransportError extends Error{}
 export async function readIdentity(client,current){
@@ -18,12 +19,12 @@ export async function readIdentity(client,current){
 }
 export async function readPage(get,current){
  check(current());
- let first;
- try{first=await get();}catch(e){if(!(e instanceof TypeError))throw e;first={status:errorStatus(e)??0,error:e};}
+ const attempt=async()=>{try{return await get();}catch(e){if(!(e instanceof TypeError))throw e;return {status:errorStatus(e)??0,error:e};}};
+ const first=await attempt();
  check(current());
  const status=errorStatus(first);
  if(first.error&&retryable(status)){
-  const again=await get();check(current());return again;
+  const again=await attempt();check(current());return again;
  }
  return first;
 }

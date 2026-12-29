@@ -20,6 +20,7 @@ import {HBM_SKU_PAGE} from './phase15-hbm-sku-local-report.mjs';
 import {trackerDefinitionFollowups} from './phase15-tracker-followup.mjs';
 import {TRACKER_SOURCE_ROUTES} from './phase15-tracker-source-routes.mjs';
 import {isoDay} from './phase15-account-daily.mjs';
+const CROSSD_NDX='https://www.crossd.io/earnings/nasdaq100/';
 const SCHWAB_NDX_DEC21='https://cms.schwabnetwork.com/articles/year-ahead-can-stocks-rise-if-tech-and-earnings-growth-slow';
 const SAMSUNG_NDX_DEC14='https://www.openreport.kr/openReportDisk/issue/2026/12/14/6733c6ca6c6f60fe966ebaf6ab6d44409fe06a73.pdf#page=12';
 export const HBM_SK_Q2_CALL='https://stockanalysis.com/quote/krx/000660/transcripts/653208-q2-2026/';
@@ -51,7 +52,7 @@ const links={
  ],
  nasdaq100_forward_pe:[SAMSUNG_NDX_DEC14,NDX_NOV_NASDAQ,NDX_NOV_SIBLIS,NDX_NOV_BOYCE,NDX_XTB_REPORT.source,NDX_XTB_PRIOR_PE.url,...NASDAQ_DEC17_PE_REPORTS.filter(r=>r.id==='nasdaq100_forward_pe').map(r=>r.url)],
  sp500_forward_pe:[SPX_FACTSET_DEC18,SPX_PNC_DEC,SPX_CHART_MOTION,NDX_NOV_BOYCE,...NASDAQ_DEC17_PE_REPORTS.filter(r=>r.id==='sp500_forward_pe').map(r=>r.url)],
- nasdaq100_growth_margin:[SCHWAB_NDX_DEC21,SAMSUNG_NDX_DEC14,NDX_XTB_REPORT.source,'https://www.nasdaq.com/docs/global-indexes/biweekly-investment-insights/a-market-in-transition','https://www.markets.com/ae/analysis/nasdaq-100-forecast-2027',...ndxReferences.map(r=>r.url)],
+ nasdaq100_growth_margin:[CROSSD_NDX,SCHWAB_NDX_DEC21,SAMSUNG_NDX_DEC14,NDX_XTB_REPORT.source,'https://www.nasdaq.com/docs/global-indexes/biweekly-investment-insights/a-market-in-transition','https://www.markets.com/ae/analysis/nasdaq-100-forecast-2027',...ndxReferences.map(r=>r.url)],
  cdx_ig:[CDX_WEEKLY_DEC14,'https://www.spglobal.com/spdji/en/index-family/fixed-income/tradables/cdx-north-america/','https://resources.nbinvestments.ca/cio-office/asset-allocation-strategy-december-2026','https://www.ice.com/cds-settlement-prices/icc/index-instruments'],
  cdx_hy:[CDX_WEEKLY_DEC14,'https://www.spglobal.com/spdji/en/index-family/fixed-income/tradables/cdx-north-america/','https://resources.nbinvestments.ca/cio-office/asset-allocation-strategy-december-2026','https://www.ice.com/cds-settlement-prices/icc/index-instruments'],
  sox_forward_pe:[SOX_BERNSTEIN_SUMMARY,WTS_SOX_REPORT.url,...Object.values(SOX_PE_REPORT_SOURCES).map(r=>r.url),'https://www.getstockcheck.com/en/index/SOX.GI/'],

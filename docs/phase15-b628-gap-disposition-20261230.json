@@ -1,0 +1,724 @@
+{
+  "format": "P15_GAP_DISPOSITION_1",
+  "checkedOn": "2026-12-30",
+  "preparedAt": "2026-12-29T23:00:27.636Z",
+  "tracked": 47,
+  "explicitGapCount": 14,
+  "confirmedUnavailableCount": 0,
+  "indicatorClassifications": {
+    "no-recorded-exact-gap": 33,
+    "free-exact-unconfirmed": 4,
+    "basis-unverified": 8,
+    "license-limited": 2
+  },
+  "items": [
+    {
+      "id": "on_rrp",
+      "classification": "no-recorded-exact-gap",
+      "required": null,
+      "reason": null,
+      "exactGapRecorded": false,
+      "confirmedIndicatorUnavailable": false,
+      "sourceConstraints": [],
+      "unlocatedHttpChecks": 0,
+      "omittedAuditChecks": 0
+    },
+    {
+      "id": "srf",
+      "classification": "no-recorded-exact-gap",
+      "required": null,
+      "reason": null,
+      "exactGapRecorded": false,
+      "confirmedIndicatorUnavailable": false,
+      "sourceConstraints": [],
+      "unlocatedHttpChecks": 0,
+      "omittedAuditChecks": 0
+    },
+    {
+      "id": "sofr",
+      "classification": "no-recorded-exact-gap",
+      "required": null,
+      "reason": null,
+      "exactGapRecorded": false,
+      "confirmedIndicatorUnavailable": false,
+      "sourceConstraints": [],
+      "unlocatedHttpChecks": 0,
+      "omittedAuditChecks": 0
+    },
+    {
+      "id": "fed_assets",
+      "classification": "no-recorded-exact-gap",
+      "required": null,
+      "reason": null,
+      "exactGapRecorded": false,
+      "confirmedIndicatorUnavailable": false,
+      "sourceConstraints": [],
+      "unlocatedHttpChecks": 0,
+      "omittedAuditChecks": 0
+    },
+    {
+      "id": "fed_treasuries",
+      "classification": "no-recorded-exact-gap",
+      "required": null,
+      "reason": null,
+      "exactGapRecorded": false,
+      "confirmedIndicatorUnavailable": false,
+      "sourceConstraints": [],
+      "unlocatedHttpChecks": 0,
+      "omittedAuditChecks": 0
+    },
+    {
+      "id": "bank_reserves",
+      "classification": "no-recorded-exact-gap",
+      "required": null,
+      "reason": null,
+      "exactGapRecorded": false,
+      "confirmedIndicatorUnavailable": false,
+      "sourceConstraints": [],
+      "unlocatedHttpChecks": 0,
+      "omittedAuditChecks": 0
+    },
+    {
+      "id": "tga",
+      "classification": "no-recorded-exact-gap",
+      "required": null,
+      "reason": null,
+      "exactGapRecorded": false,
+      "confirmedIndicatorUnavailable": false,
+      "sourceConstraints": [],
+      "unlocatedHttpChecks": 0,
+      "omittedAuditChecks": 0
+    },
+    {
+      "id": "fed_target_range",
+      "classification": "no-recorded-exact-gap",
+      "required": null,
+      "reason": null,
+      "exactGapRecorded": false,
+      "confirmedIndicatorUnavailable": false,
+      "sourceConstraints": [],
+      "unlocatedHttpChecks": 0,
+      "omittedAuditChecks": 0
+    },
+    {
+      "id": "m2",
+      "classification": "no-recorded-exact-gap",
+      "required": null,
+      "reason": null,
+      "exactGapRecorded": false,
+      "confirmedIndicatorUnavailable": false,
+      "sourceConstraints": [],
+      "unlocatedHttpChecks": 0,
+      "omittedAuditChecks": 0
+    },
+    {
+      "id": "us2y",
+      "classification": "no-recorded-exact-gap",
+      "required": null,
+      "reason": null,
+      "exactGapRecorded": false,
+      "confirmedIndicatorUnavailable": false,
+      "sourceConstraints": [],
+      "unlocatedHttpChecks": 0,
+      "omittedAuditChecks": 0
+    },
+    {
+      "id": "us10y",
+      "classification": "no-recorded-exact-gap",
+      "required": null,
+      "reason": null,
+      "exactGapRecorded": false,
+      "confirmedIndicatorUnavailable": false,
+      "sourceConstraints": [],
+      "unlocatedHttpChecks": 0,
+      "omittedAuditChecks": 0
+    },
+    {
+      "id": "usdkrw",
+      "classification": "no-recorded-exact-gap",
+      "required": null,
+      "reason": null,
+      "exactGapRecorded": false,
+      "confirmedIndicatorUnavailable": false,
+      "sourceConstraints": [],
+      "unlocatedHttpChecks": 0,
+      "omittedAuditChecks": 0
+    },
+    {
+      "id": "wti",
+      "classification": "no-recorded-exact-gap",
+      "required": null,
+      "reason": null,
+      "exactGapRecorded": false,
+      "confirmedIndicatorUnavailable": false,
+      "sourceConstraints": [],
+      "unlocatedHttpChecks": 0,
+      "omittedAuditChecks": 0
+    },
+    {
+      "id": "btc",
+      "classification": "no-recorded-exact-gap",
+      "required": null,
+      "reason": null,
+      "exactGapRecorded": false,
+      "confirmedIndicatorUnavailable": false,
+      "sourceConstraints": [],
+      "unlocatedHttpChecks": 0,
+      "omittedAuditChecks": 0
+    },
+    {
+      "id": "nasdaq100_futures",
+      "classification": "no-recorded-exact-gap",
+      "required": null,
+      "reason": null,
+      "exactGapRecorded": false,
+      "confirmedIndicatorUnavailable": false,
+      "sourceConstraints": [],
+      "unlocatedHttpChecks": 0,
+      "omittedAuditChecks": 0
+    },
+    {
+      "id": "sp500",
+      "classification": "no-recorded-exact-gap",
+      "required": null,
+      "reason": null,
+      "exactGapRecorded": false,
+      "confirmedIndicatorUnavailable": false,
+      "sourceConstraints": [],
+      "unlocatedHttpChecks": 0,
+      "omittedAuditChecks": 0
+    },
+    {
+      "id": "dow",
+      "classification": "no-recorded-exact-gap",
+      "required": null,
+      "reason": null,
+      "exactGapRecorded": false,
+      "confirmedIndicatorUnavailable": false,
+      "sourceConstraints": [],
+      "unlocatedHttpChecks": 0,
+      "omittedAuditChecks": 0
+    },
+    {
+      "id": "nasdaq",
+      "classification": "no-recorded-exact-gap",
+      "required": null,
+      "reason": null,
+      "exactGapRecorded": false,
+      "confirmedIndicatorUnavailable": false,
+      "sourceConstraints": [],
+      "unlocatedHttpChecks": 0,
+      "omittedAuditChecks": 0
+    },
+    {
+      "id": "nasdaq100",
+      "classification": "no-recorded-exact-gap",
+      "required": null,
+      "reason": null,
+      "exactGapRecorded": false,
+      "confirmedIndicatorUnavailable": false,
+      "sourceConstraints": [],
+      "unlocatedHttpChecks": 0,
+      "omittedAuditChecks": 0
+    },
+    {
+      "id": "sox",
+      "classification": "no-recorded-exact-gap",
+      "required": null,
+      "reason": null,
+      "exactGapRecorded": false,
+      "confirmedIndicatorUnavailable": false,
+      "sourceConstraints": [],
+      "unlocatedHttpChecks": 0,
+      "omittedAuditChecks": 0
+    },
+    {
+      "id": "hy_spread",
+      "classification": "no-recorded-exact-gap",
+      "required": null,
+      "reason": null,
+      "exactGapRecorded": false,
+      "confirmedIndicatorUnavailable": false,
+      "sourceConstraints": [],
+      "unlocatedHttpChecks": 0,
+      "omittedAuditChecks": 0
+    },
+    {
+      "id": "cdx_ig",
+      "classification": "free-exact-unconfirmed",
+      "required": "IG47V1 북미 5Y 동일 시각 원호가",
+      "reason": "공개 DTCC 중앙값/청산가격과 딜러 원호가 다름. 무료 원호가 미확인; 유료 필수 여부 불확정",
+      "exactGapRecorded": true,
+      "confirmedIndicatorUnavailable": false,
+      "sourceConstraints": [],
+      "unlocatedHttpChecks": 0,
+      "omittedAuditChecks": 0
+    },
+    {
+      "id": "cdx_hy",
+      "classification": "free-exact-unconfirmed",
+      "required": "HY47V2 북미 5Y 동일 시각 원호가",
+      "reason": "가격 pt와 등가 스프레드 bp 분리. 무료 원호가 미확인; 유료 필수 여부 불확정",
+      "exactGapRecorded": true,
+      "confirmedIndicatorUnavailable": false,
+      "sourceConstraints": [],
+      "unlocatedHttpChecks": 0,
+      "omittedAuditChecks": 0
+    },
+    {
+      "id": "vix",
+      "classification": "no-recorded-exact-gap",
+      "required": null,
+      "reason": null,
+      "exactGapRecorded": false,
+      "confirmedIndicatorUnavailable": false,
+      "sourceConstraints": [],
+      "unlocatedHttpChecks": 0,
+      "omittedAuditChecks": 0
+    },
+    {
+      "id": "cnn_fear_greed",
+      "classification": "no-recorded-exact-gap",
+      "required": null,
+      "reason": null,
+      "exactGapRecorded": false,
+      "confirmedIndicatorUnavailable": false,
+      "sourceConstraints": [],
+      "unlocatedHttpChecks": 0,
+      "omittedAuditChecks": 0
+    },
+    {
+      "id": "fear_greed",
+      "classification": "no-recorded-exact-gap",
+      "required": null,
+      "reason": null,
+      "exactGapRecorded": false,
+      "confirmedIndicatorUnavailable": false,
+      "sourceConstraints": [],
+      "unlocatedHttpChecks": 0,
+      "omittedAuditChecks": 0
+    },
+    {
+      "id": "margin_debt",
+      "classification": "basis-unverified",
+      "required": "FINRA 월말 차변잔고 동일 트래커 원행",
+      "reason": "공식 무료 월말 표 기존 확보; 분기 Z.1과 구분. 원본 미대조",
+      "exactGapRecorded": true,
+      "confirmedIndicatorUnavailable": false,
+      "sourceConstraints": [],
+      "unlocatedHttpChecks": 0,
+      "omittedAuditChecks": 0
+    },
+    {
+      "id": "retail_buying",
+      "classification": "basis-unverified",
+      "required": "동일 개인 현물 순매수 추정",
+      "reason": "공개 주간/기간 보도 및 분기 Z.1과 동일 일별 모집단 불일치",
+      "exactGapRecorded": true,
+      "confirmedIndicatorUnavailable": false,
+      "sourceConstraints": [],
+      "unlocatedHttpChecks": 0,
+      "omittedAuditChecks": 0
+    },
+    {
+      "id": "algo_buying",
+      "classification": "basis-unverified",
+      "required": "동일 Goldman Sachs CTA 모델 일별 추정 원표",
+      "reason": "공개 조건부 1주·1개월 전망은 실제 순매수 또는 같은 일별 추정 원표 아님",
+      "exactGapRecorded": true,
+      "confirmedIndicatorUnavailable": false,
+      "sourceConstraints": [],
+      "unlocatedHttpChecks": 0,
+      "omittedAuditChecks": 0
+    },
+    {
+      "id": "pension_buying",
+      "classification": "basis-unverified",
+      "required": "동일 연기금 실제 또는 예상 매수",
+      "reason": "공개 연말/월말 추정·실적 정의 다름; 분기 대안 별도",
+      "exactGapRecorded": true,
+      "confirmedIndicatorUnavailable": false,
+      "sourceConstraints": [],
+      "unlocatedHttpChecks": 0,
+      "omittedAuditChecks": 0
+    },
+    {
+      "id": "institutional_buying",
+      "classification": "basis-unverified",
+      "required": "동일 기관 현물 순매수 추정",
+      "reason": "글로벌 리밸런싱 전망·펀드 유입·CFTC 파생 포지션 별도",
+      "exactGapRecorded": true,
+      "confirmedIndicatorUnavailable": false,
+      "sourceConstraints": [],
+      "unlocatedHttpChecks": 0,
+      "omittedAuditChecks": 0
+    },
+    {
+      "id": "btc_etf",
+      "classification": "no-recorded-exact-gap",
+      "required": null,
+      "reason": null,
+      "exactGapRecorded": false,
+      "confirmedIndicatorUnavailable": false,
+      "sourceConstraints": [],
+      "unlocatedHttpChecks": 0,
+      "omittedAuditChecks": 0
+    },
+    {
+      "id": "sp500_forward_pe",
+      "classification": "license-limited",
+      "required": "동일 NTM 상세 장기 원표 및 제품형 데이터",
+      "reason": "공개 표시 및 FSR 대안은 사용 가능, 상세 원표·제품용 데이터 별도 조건",
+      "exactGapRecorded": true,
+      "confirmedIndicatorUnavailable": false,
+      "sourceConstraints": [
+        {
+          "sourceUrl": "https://dollarliquidity.com/en/license",
+          "condition": "product-license",
+          "evidence": [
+            {
+              "origin": "archived-policy",
+              "checkedOn": "2026-12-29",
+              "asOf": null,
+              "kind": "보고",
+              "scope": "앱/웹/데이터셋 편입 별도 라이선스; 무료 열람·인용 및 기존 허여권 별도, 비용 미확인",
+              "record": "B241"
+            }
+          ],
+          "scope": "source-only",
+          "purchase": false
+        }
+      ],
+      "unlocatedHttpChecks": 0,
+      "omittedAuditChecks": 0
+    },
+    {
+      "id": "nasdaq100_forward_pe",
+      "classification": "basis-unverified",
+      "required": "동일 NTM 산식·판본",
+      "reason": "공개 표시 및 저장 API 이력의 산식/기준일 트래커 원본 미대조",
+      "exactGapRecorded": true,
+      "confirmedIndicatorUnavailable": false,
+      "sourceConstraints": [
+        {
+          "sourceUrl": "https://dollarliquidity.com/en/license",
+          "condition": "product-license",
+          "evidence": [
+            {
+              "origin": "archived-policy",
+              "checkedOn": "2026-12-29",
+              "asOf": null,
+              "kind": "보고",
+              "scope": "앱/웹/데이터셋 편입 별도 라이선스; 무료 열람·인용 및 기존 허여권 별도, 비용 미확인",
+              "record": "B241"
+            }
+          ],
+          "scope": "source-only",
+          "purchase": false
+        }
+      ],
+      "unlocatedHttpChecks": 0,
+      "omittedAuditChecks": 0
+    },
+    {
+      "id": "sox_forward_pe",
+      "classification": "license-limited",
+      "required": "동일 SOX NTM 상세 장기 원표 및 제품형 데이터",
+      "reason": "공개 표시값 및 중앙값/추정판과 지수 원표 정의 다름; 별도 원표 조건",
+      "exactGapRecorded": true,
+      "confirmedIndicatorUnavailable": false,
+      "sourceConstraints": [
+        {
+          "sourceUrl": "https://dollarliquidity.com/en/license",
+          "condition": "product-license",
+          "evidence": [
+            {
+              "origin": "archived-policy",
+              "checkedOn": "2026-12-29",
+              "asOf": null,
+              "kind": "보고",
+              "scope": "앱/웹/데이터셋 편입 별도 라이선스; 무료 열람·인용 및 기존 허여권 별도, 비용 미확인",
+              "record": "B241"
+            }
+          ],
+          "scope": "source-only",
+          "purchase": false
+        },
+        {
+          "sourceUrl": "https://historyofmarket.com/license/data/",
+          "condition": "product-license",
+          "evidence": [
+            {
+              "origin": "archived-policy",
+              "checkedOn": "2026-12-29",
+              "asOf": null,
+              "kind": "보고",
+              "scope": "데이터 이용 안내; 가격·유료 여부 미확인",
+              "record": "B241"
+            }
+          ],
+          "scope": "source-only",
+          "purchase": false
+        }
+      ],
+      "unlocatedHttpChecks": 0,
+      "omittedAuditChecks": 0
+    },
+    {
+      "id": "sp500_growth_margin",
+      "classification": "no-recorded-exact-gap",
+      "required": null,
+      "reason": null,
+      "exactGapRecorded": false,
+      "confirmedIndicatorUnavailable": false,
+      "sourceConstraints": [],
+      "unlocatedHttpChecks": 0,
+      "omittedAuditChecks": 0
+    },
+    {
+      "id": "nasdaq100_growth_margin",
+      "classification": "free-exact-unconfirmed",
+      "required": "Nasdaq-100 CY2027 순이익률 전망",
+      "reason": "같은 지수/기간/순이익·매출 정의의 공개 전망 미확인. EPS/TTM 대체 불가",
+      "exactGapRecorded": true,
+      "confirmedIndicatorUnavailable": false,
+      "sourceConstraints": [],
+      "unlocatedHttpChecks": 0,
+      "omittedAuditChecks": 0
+    },
+    {
+      "id": "cpi_headline",
+      "classification": "no-recorded-exact-gap",
+      "required": null,
+      "reason": null,
+      "exactGapRecorded": false,
+      "confirmedIndicatorUnavailable": false,
+      "sourceConstraints": [],
+      "unlocatedHttpChecks": 0,
+      "omittedAuditChecks": 0
+    },
+    {
+      "id": "cpi_core",
+      "classification": "no-recorded-exact-gap",
+      "required": null,
+      "reason": null,
+      "exactGapRecorded": false,
+      "confirmedIndicatorUnavailable": false,
+      "sourceConstraints": [],
+      "unlocatedHttpChecks": 0,
+      "omittedAuditChecks": 0
+    },
+    {
+      "id": "ppi_headline",
+      "classification": "no-recorded-exact-gap",
+      "required": null,
+      "reason": null,
+      "exactGapRecorded": false,
+      "confirmedIndicatorUnavailable": false,
+      "sourceConstraints": [],
+      "unlocatedHttpChecks": 0,
+      "omittedAuditChecks": 0
+    },
+    {
+      "id": "ppi_core",
+      "classification": "no-recorded-exact-gap",
+      "required": null,
+      "reason": null,
+      "exactGapRecorded": false,
+      "confirmedIndicatorUnavailable": false,
+      "sourceConstraints": [],
+      "unlocatedHttpChecks": 0,
+      "omittedAuditChecks": 0
+    },
+    {
+      "id": "pce_headline",
+      "classification": "no-recorded-exact-gap",
+      "required": null,
+      "reason": null,
+      "exactGapRecorded": false,
+      "confirmedIndicatorUnavailable": false,
+      "sourceConstraints": [],
+      "unlocatedHttpChecks": 0,
+      "omittedAuditChecks": 0
+    },
+    {
+      "id": "pce_core",
+      "classification": "no-recorded-exact-gap",
+      "required": null,
+      "reason": null,
+      "exactGapRecorded": false,
+      "confirmedIndicatorUnavailable": false,
+      "sourceConstraints": [],
+      "unlocatedHttpChecks": 0,
+      "omittedAuditChecks": 0
+    },
+    {
+      "id": "dram_price",
+      "classification": "basis-unverified",
+      "required": "동일 DRAM 규격 및 현물/계약 단위",
+      "reason": "제품별 공개 현물 호가 및 PPI 대안은 동일 트래커 원행 아님",
+      "exactGapRecorded": true,
+      "confirmedIndicatorUnavailable": false,
+      "sourceConstraints": [],
+      "unlocatedHttpChecks": 0,
+      "omittedAuditChecks": 0
+    },
+    {
+      "id": "nand_price",
+      "classification": "basis-unverified",
+      "required": "동일 NAND 규격 및 현물/계약 단위",
+      "reason": "제품별 공개 현물 호가 및 PPI 대안은 동일 트래커 원행 아님",
+      "exactGapRecorded": true,
+      "confirmedIndicatorUnavailable": false,
+      "sourceConstraints": [],
+      "unlocatedHttpChecks": 0,
+      "omittedAuditChecks": 0
+    },
+    {
+      "id": "hbm_price",
+      "classification": "free-exact-unconfirmed",
+      "required": "동일 HBM 규격·계약일·단위 실제 계약가격",
+      "reason": "모델/혼합 ASP·LTA 보도와 실제 계약가 별도. 공개 연속 원장 미확인",
+      "exactGapRecorded": true,
+      "confirmedIndicatorUnavailable": false,
+      "sourceConstraints": [
+        {
+          "sourceUrl": "https://siliconanalysts.com/market-data/hbm-pricing",
+          "condition": "paid-detail",
+          "evidence": [
+            {
+              "origin": "archived-policy",
+              "checkedOn": "2026-12-29",
+              "asOf": null,
+              "kind": "보고",
+              "scope": "전체 과거/전망 원장 Pro 안내; 공개 모형 추정과 실제 계약가 별도",
+              "record": "B155"
+            }
+          ],
+          "scope": "source-only",
+          "purchase": false
+        },
+        {
+          "sourceUrl": "https://memoryindex.io/hbm-price",
+          "condition": "paid-detail",
+          "evidence": [
+            {
+              "origin": "archived-policy",
+              "checkedOn": "2026-12-29",
+              "asOf": null,
+              "kind": "보고",
+              "scope": "CSV Starter/Pro; 공개 모형 및 동일 실계약 원장 별도",
+              "record": "B256/B530"
+            }
+          ],
+          "scope": "source-only",
+          "purchase": false
+        },
+        {
+          "sourceUrl": "https://market.vlsi.kr/reports/hbm-intelligence-memo-2026-12/",
+          "condition": "access-failed",
+          "evidence": [
+            {
+              "origin": "public-check",
+              "checkedOn": "2026-12-30",
+              "checkedAt": "2026-12-29T18:37:05.144Z",
+              "asOf": null,
+              "kind": "보고",
+              "reason": "source-error"
+            }
+          ],
+          "scope": "source-only",
+          "purchase": false
+        },
+        {
+          "sourceUrl": "https://stockanalysis.com/quote/krx/000660/transcripts/653208-q2-2026/",
+          "condition": "supplier-nondisclosure",
+          "evidence": [
+            {
+              "origin": "public-check",
+              "checkedOn": "2026-12-30",
+              "checkedAt": "2026-12-29T22:28:54.079Z",
+              "asOf": null,
+              "kind": "보고",
+              "reason": "contract-nondisclosure"
+            }
+          ],
+          "scope": "source-only",
+          "purchase": false
+        }
+      ],
+      "unlocatedHttpChecks": 0,
+      "omittedAuditChecks": 0
+    },
+    {
+      "id": "gpu_price",
+      "classification": "no-recorded-exact-gap",
+      "required": null,
+      "reason": null,
+      "exactGapRecorded": false,
+      "confirmedIndicatorUnavailable": false,
+      "sourceConstraints": [],
+      "unlocatedHttpChecks": 0,
+      "omittedAuditChecks": 0
+    }
+  ],
+  "sections": [
+    {
+      "id": "inventory",
+      "classification": "paid-detail-observed",
+      "required": "서버 DRAM/eSSD 공급사별 정량 재고",
+      "reason": "TrendForce 12/16 상세 DRAM 표 기존 조회 결제 요구; 공개 정성/회사 회계 재고/리드타임은 별도. eSSD 동일 재고량 공개 미확인",
+      "exactGapRecorded": true,
+      "confirmedIndicatorUnavailable": false,
+      "sourceConstraints": [
+        {
+          "sourceUrl": "https://www.trendforce.com/research/download/RP261216WI",
+          "condition": "paid-detail",
+          "evidence": [
+            {
+              "origin": "archived-policy",
+              "checkedOn": "2026-12-29",
+              "asOf": null,
+              "kind": "보고",
+              "scope": "12/16 상세 DRAM 재고표 USD 18,000 표시; 무료 요약 및 eSSD 별도",
+              "record": "B229/B320"
+            },
+            {
+              "origin": "archive-review",
+              "checkedOn": "2026-12-30",
+              "checkedAt": "2026-12-29T15:58:35.547Z",
+              "asOf": null,
+              "kind": "보고",
+              "reason": "detail-paywall"
+            }
+          ],
+          "scope": "source-only",
+          "purchase": false
+        },
+        {
+          "sourceUrl": "https://www.trendforce.com/research/download/RP261216BP",
+          "condition": "paid-detail",
+          "evidence": [
+            {
+              "origin": "public-check",
+              "checkedOn": "2026-12-30",
+              "checkedAt": "2026-12-29T22:12:20.755Z",
+              "asOf": null,
+              "kind": "보고",
+              "reason": "detail-paywall"
+            }
+          ],
+          "scope": "source-only",
+          "purchase": false
+        }
+      ],
+      "unlocatedHttpChecks": 0,
+      "omittedAuditChecks": 0
+    }
+  ],
+  "sourceOnlyConstraints": 10,
+  "purchaseAuthorized": false,
+  "collectionExecuted": false,
+  "stored": false,
+  "formalOutcome": null
+}
