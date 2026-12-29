@@ -4,7 +4,7 @@ import {el,input,fold} from './ui.mjs';
 
 const table='investlab_phase25_shares';
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-async function owner(client){
+export async function owner(client){
  const {data,error}=await client.auth.getUser();
  if(error||!uuid.test(data?.user?.id)||data.user.is_anonymous)throw Error('본인 계정 확인 필요');
  return data.user.id;
@@ -12,7 +12,7 @@ async function owner(client){
 
 export const memberKind=kind=>kind==='news'||kind==='target';
 export async function shareUpload(client,item,personal){
- if(personal||!memberKind(item.kind))return false;
+ if(personal||item.personal||!memberKind(item.kind))return false;
  const api=await sharing(client??await existingM2Client());
  await api.publishMembers([item]);
  return true;
@@ -25,7 +25,7 @@ export async function sharing(client){
  const check=async()=>{if(await owner(client)!==id)throw Error('계정 변경 · 다시 열어 주세요');};
  return {
   async publish(recipient,items,selected){
-   if(!uuid.test(recipient)||recipient.toLowerCase()===id.toLowerCase()||!selected.size)
+   if(!uuid.test(recipient)||recipient.toLowerCase()===id.toLowerCase()||!selected.size||[...selected].some(i=>items[i]?.personal))
     throw Error('다른 수신 계정과 자료를 선택하세요.');
    const rows=[...selected].map(i=>({recipient_id:recipient,payload:validate(items[i])}));
    await check();
@@ -33,7 +33,7 @@ export async function sharing(client){
    if(error)throw Error('공유 저장 실패');
   },
   async publishMembers(items){
-   if(!items.length||items.some(r=>!memberKind(r.kind)))throw Error('뉴스와 기관 전망만 전체 공유할 수 있습니다.');
+   if(!items.length||items.some(r=>r.personal||!memberKind(r.kind)))throw Error('뉴스와 기관 전망만 전체 공유할 수 있습니다.');
    const rows=items.map(item=>({audience:'members',recipient_id:null,payload:validate(item)}));
    await check();
    const {error}=await client.from(table).insert(rows);

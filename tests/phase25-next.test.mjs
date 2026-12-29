@@ -153,3 +153,22 @@ test('13 shares new news and outlooks with members, excluding private uploads, r
  assert.deepEqual(writes.map(r=>[r.audience,r.recipient_id]),[['members',null],['members',null]]);
  assert.deepEqual((await api.list()).map(r=>r.payload),[news,target]);
 });
+
+import {uploads,uploadMode} from '../src/phase25/uploads.mjs';
+test('archive pins account, fails on quota errors and keeps personal material off both share paths',async()=>{
+ const a='10000000-0000-0000-0000-000000000001',b='10000000-0000-0000-0000-000000000002';
+ let id=a;
+ const item={kind:'news',personal:true,title:'A',body:'private',source:'B',date:'2026-01-01'};
+ const client={auth:{getUser:async()=>({data:{user:{id}}})},rpc:async()=>({error:{message:'quota'}})};
+ const api=await uploads(client),shares=await sharing(client);
+ assert.equal(uploadMode('news',false,true),'personal');
+ assert.equal(uploadMode('target',false,false),'members');
+ assert.equal(uploadMode('study',false,false),'selected');
+ assert.equal(uploadMode('news',true,false),'selected');
+ await assert.rejects(api.save([item],'personal'),/보관 확인/);
+ await assert.rejects(shares.publishMembers([item]),/전체 공유/);
+ await assert.rejects(shares.publish(b,[item],new Set([0])),/수신 계정/);
+ id=b;
+ await assert.rejects(api.page(0),/계정 변경/);
+ await assert.rejects(api.save([item],'personal'),/계정 변경/);
+});

@@ -7,8 +7,22 @@ import {closeStory,supplierReports} from '../market/phase15-source-brief.mjs';
 import {validDay} from '../market/phase15-model.mjs';
 export const kinds={study:'연구 근거',news:'일간 뉴스',target:'기관 전망'};
 export const screens={study:'11',news:'14',target:'14'};
-const key='investlab.25.private';
-export const library=()=>JSON.parse(sessionStorage.getItem(key)||'[]');
+import {AUTH_STORAGE,CONFIG_STORAGE} from '../market/phase15-private-m2.mjs';
+// The browser cache is only a working set. Never reuse another login's tab.
+export function libraryKey(){
+ let id;
+ try{id=JSON.parse(localStorage.getItem(AUTH_STORAGE))?.user?.id;}catch{}
+ return 'investlab.25.private.'+(id||'offline');
+}
+if(typeof window!=='undefined')window.addEventListener('storage',e=>{
+ if([AUTH_STORAGE,CONFIG_STORAGE,null].includes(e.key)&&['#11','#13','#14'].includes(location.hash)){
+  if(e.key===AUTH_STORAGE&&e.oldValue&&e.newValue){
+   try{if(JSON.parse(e.oldValue).user.id===JSON.parse(e.newValue).user.id)return;}catch{}
+  }
+  location.reload();
+ }
+});
+export const library=()=>JSON.parse(sessionStorage.getItem(libraryKey())||'[]');
 // Civil dates on imported Korean research material, independent of market clocks.
 export const researchDay=(now=new Date())=>now.toLocaleDateString('sv-SE',{timeZone:'Asia/Seoul'});
 export function validate(raw){
@@ -33,10 +47,10 @@ export function validate(raw){
  return entry;
 }
 export function store(items){
- sessionStorage.setItem(key,JSON.stringify(items.map(validate)));
+ sessionStorage.setItem(libraryKey(),JSON.stringify(items.map(r=>r.personal?{...validate(r),personal:true}:validate(r))));
 }
 export function packet(items,selected){
- return JSON.stringify({format:'InvestLab-25',items:items.filter((_,i)=>selected.has(i)).map(validate)},null,2);
+ return JSON.stringify({format:'InvestLab-25',items:items.filter((r,i)=>!r.personal&&selected.has(i)).map(validate)},null,2);
 }
 export function report(market,items,monthly){
  const rows=market.indices.get('NDX'),end=rows.at(-1).date;

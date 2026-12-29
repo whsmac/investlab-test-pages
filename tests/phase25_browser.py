@@ -63,6 +63,23 @@ with sync_playwright() as pw:
    p.wait_for_selector('[role=alert]')
   if n=='11':assert '하락 사례' in p.inner_text('main')
   if n=='13':
+   # Local-only client for the archive test. Network routes remain intercepted.
+   p.evaluate("""()=>{
+    const id='10000000-0000-0000-0000-000000000001';
+    localStorage.setItem('investlab_shared_data_auth_v1',JSON.stringify({user:{id}}));
+    localStorage.setItem('investlab_shared_data_connection_v1',JSON.stringify({url:'https://gopofxyezhwpfxbecrxd.supabase.co',key:'sb_publishable_fixture'}));
+    const rows=[];
+    window.supabase={createClient:()=>({
+     auth:{getUser:async()=>({data:{user:{id}}})},
+     rpc:async(name,{items,mode,expected_owner})=>{
+      if(name!=='investlab_phase25_archive'||mode!=='personal'||expected_owner!==id)throw Error();
+      rows.push(...items.map(payload=>({payload,access_mode:mode,owner_id:id})));
+      return {data:items.length};
+     },
+     from:table=>{if(table!=='investlab_phase25_uploads')throw Error();
+      return {select(){return this},eq(){return this},order(){return this},range:async()=>({data:rows,count:rows.length})};}
+    })};
+   }""")
    p.locator('input[type=file]').set_input_files(dict(name='sample.txt',mimeType='text/plain',buffer=b'local text'))
    p.locator('fieldset select').first.select_option('news')
    p.get_by_label('출처 또는 기관명').fill('Source')
@@ -70,7 +87,13 @@ with sync_playwright() as pw:
    assert '전체 회원에게 원문 공유' in p.locator('form button').first.inner_text()
    p.get_by_label('개인용 · 전체 회원에게 공유하지 않음').check()
    p.locator('form button').first.click()
-   p.wait_for_selector('text=반영 완료')
+   p.wait_for_selector('text=DB 보관 완료')
+   p.get_by_text('이 탭에서만 제거',exact=True).click()
+   p.get_by_text('내 보관함 · 계정 전용',exact=True).click()
+   p.get_by_text('보관 자료 조회',exact=True).click()
+   p.get_by_text('이 탭에 반영',exact=True).click()
+   assert p.get_by_text('개인용 · 공유 제외',exact=True).is_visible()
+   assert p.get_by_text('자료 선택',exact=True).count()==0
   if n=='14':
    assert p.locator("a[href^='https://www.goldmansachs.com/']").count()==2
    p.get_by_text('나스닥100 EPS 성장률 전망',exact=False).first.click()

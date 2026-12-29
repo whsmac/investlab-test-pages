@@ -1,7 +1,8 @@
+import {uploads,uploadMode} from './uploads.mjs';
 import {watchModel} from './model-window.mjs';
 import {modelAppendix} from './model-appendix.mjs';
-import {sharePanel,shareUpload,memberKind} from './sharing.mjs';
-import {researchDay,library,store,validate,kinds,screens,packet,drafts} from './library.mjs';
+import {sharePanel,memberKind} from './sharing.mjs';
+import {researchDay,library,libraryKey,store,validate,kinds,screens,packet,drafts} from './library.mjs';
 import {el,input,select,indices,fold} from './ui.mjs';
 
 function download(name,text){
@@ -10,7 +11,40 @@ function download(name,text){
  a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 }
 export function render(root,market,shareClient=null){
- el(root,'p','새 뉴스와 기관 전망은 전체 회원에게 공유됩니다. 개인용을 선택하면 이 탭에만 보관합니다. 연구 근거와 가져온 JSON은 기본 비공개입니다. 탭을 닫아도 공유본은 해제 전까지 남습니다.');
+ el(root,'p','로그인 후 올린 자료는 내 보관함에 만료 없이 저장됩니다. 새 뉴스와 기관 전망은 전체 회원에게 공유됩니다. 개인용은 공유할 수 없으며 연구 근거와 JSON은 기본 비공개입니다.');
+ const box=fold(root,'내 보관함 · 계정 전용');
+ const load=el(box,'button','보관 자료 조회'),info=el(box,'p'),contents=el(box,'div');
+ const identity=r=>JSON.stringify(validate(r));
+ function reflect(rows){
+  const next=new Map(library().map(r=>[identity(r),r]));
+  for(const r of rows)next.set(identity(r),r);
+  store([...next.values()]);draw();
+ }
+ async function show(offset){
+  if(load.disabled)return;
+  const key=libraryKey();
+  load.disabled=true;contents.replaceChildren();info.textContent='확인 중…';
+  try{
+   const api=await uploads(shareClient);
+   const {count,items}=await api.page(offset);
+   if(key!==libraryKey())throw Error();
+   info.textContent='총 '+count+'건 · 이 탭에 반영하면 해당 화면과 레포트에서 사용할 수 있습니다.';
+   items.forEach(r=>{
+    const row=el(contents,'article');
+    el(row,'p',(r.personal?'개인용 · ':'')+r.title);
+    el(row,'small',r.source+' · '+r.date+' · '+screens[r.kind]);
+    el(row,'button','이 탭에 반영').onclick=()=>{
+     if(key!==libraryKey())return;
+     try{reflect([r]);info.textContent='반영 완료 · '+r.title;}
+     catch{info.textContent='탭 저장 공간을 확인하세요. DB 보관본은 유지됩니다.';}
+    };
+   });
+   if(offset)el(contents,'button','이전').onclick=()=>show(offset-10);
+   if(offset+items.length<count)el(contents,'button','다음').onclick=()=>show(offset+10);
+  }catch{info.textContent='보관함 조회 실패 · 로그인과 연결 상태를 확인하세요.';}
+  finally{load.disabled=false;}
+ }
+ load.onclick=()=>show(0);
  const form=el(root,'form');
  const file=input(form,'원문 TXT·MD 또는 공유 묶음 JSON','file');
  file.accept='.txt,.md,.json';
@@ -32,9 +66,9 @@ export function render(root,market,shareClient=null){
  personal.required=false;
  const submit=el(form,'button','자료 반영');
  function scopeLabel(){
-  const eligible=!meta.disabled&&memberKind(type.value);
+  const eligible=!meta.disabled;
   personal.parentElement.hidden=!eligible;
-  submit.textContent=eligible&&!personal.checked?'자료 반영 및 전체 회원에게 원문 공유':'이 탭에 비공개로 반영';
+  submit.textContent=eligible&&memberKind(type.value)&&!personal.checked?'보관 및 전체 회원에게 원문 공유':'내 보관함에 비공개로 저장';
  }
  personal.onchange=scopeLabel;
  type.onchange=()=>{extra.hidden=extra.disabled=type.value!=='target';scopeLabel();};type.onchange();
@@ -43,7 +77,7 @@ export function render(root,market,shareClient=null){
  form.onsubmit=async e=>{
   e.preventDefault();
   if(submit.disabled)return;
-  const bundle=meta.disabled,privateOnly=personal.checked;
+  const bundle=meta.disabled,mode=uploadMode(type.value,bundle,personal.checked),key=libraryKey();
   submit.disabled=meta.disabled=file.disabled=true;
   try{
    const f=file.files[0];
@@ -55,23 +89,30 @@ export function render(root,market,shareClient=null){
     if(data.format!=='InvestLab-25'||!Array.isArray(data.items))throw Error('공유 파일 형식 오류');
     entries=data.items;
    }else entries=[{title:f.name,source:source.value,date:date.value,kind:type.value,body:text,index:index.value,level:+level.value,target:target.disabled?year.value+'년 말':target.value,precision:precision.value,url:url.value}];
-   const items=library(),seen=new Set(items.map(r=>JSON.stringify(r)));
-   const incoming=entries.map(validate).filter(r=>{
-    const key=JSON.stringify(r);
-    if(seen.has(key))return false;
-    seen.add(key);return true;
-   });
-   if(!incoming.length){msg.textContent='새로 반영할 자료가 없습니다.';return;}
-   store([...items,...incoming]);msg.textContent='반영 완료 · '+incoming.length+'건 · 중복 제외 '+(entries.length-incoming.length)+'건';draw();
-   if(!bundle&&memberKind(incoming[0].kind)&&!privateOnly){
-    msg.textContent='이 탭에 반영 완료 · 전체 공유 중…';
-    try{
-     await shareUpload(shareClient,incoming[0],privateOnly);
-     msg.textContent='전체 회원에게 공유 완료 · 공유 목록에서 해제할 수 있습니다.';
-    }catch{
-     msg.textContent='이 탭에 반영 완료 · 전체 공유 확인 실패. 로그인 후 공유 목록을 확인하고 누락된 자료만 선택해 다시 공유하세요.';
-    }
+   const incoming=[...new Map(entries.map(validate).map(r=>[identity(r),r])).values()];
+   if(!incoming.length)throw Error('자료가 없습니다.');
+   if(key!==libraryKey())throw Error('계정 변경 · 다시 시도하세요.');
+   let saved;
+   try{
+    const api=await uploads(shareClient);
+    if(key!==libraryKey())throw Error();
+    saved=await api.save(incoming,mode);
+   }catch{
+    msg.textContent='DB 보관 미확인 · 원본을 유지하고 로그인·연결·용량을 확인한 후 다시 시도하세요.';
+    return;
    }
+   if(key!==libraryKey())return;
+   info.textContent='보관 자료를 다시 조회하세요.';contents.replaceChildren();
+   msg.textContent='DB 보관 완료 '+saved+'건 · 중복 제외 '+(entries.length-saved)+'건';
+   if(mode==='members'&&saved)msg.textContent+=' · 전체 회원 공유 완료';
+   if(saved!==incoming.length){
+    msg.textContent+=' · 기존 자료의 공유 범위는 유지됩니다. 내 보관함에서 조회해 반영하세요.';
+    return;
+   }
+   try{
+    reflect(incoming.map(r=>mode==='personal'?{...r,personal:true}:r));
+    msg.textContent+=' · 이 탭에 반영 완료';
+   }catch{msg.textContent+=' · 탭 공간 부족 시 내 보관함에서 개별 반영하세요.';}
   }catch(err){msg.textContent=err.message;}
   finally{submit.disabled=file.disabled=false;meta.disabled=bundle;scopeLabel();}
  };
@@ -87,6 +128,8 @@ export function render(root,market,shareClient=null){
    el(row,'h2',r.title);
    el(row,'a',r.source+' · '+r.date+' · '+screens[r.kind]+' 반영 →').href='#'+screens[r.kind];
    el(fold(row,'원문'),'p',r.body);
+   el(row,'button','이 탭에서만 제거').onclick=()=>{store(items.filter((_,j)=>j!==i));draw();};
+   if(r.personal){el(row,'small','개인용 · 공유 제외');return;}
    const check=el(row,'button','자료 선택');
    check.onclick=()=>{
     if(selected.has(i))selected.delete(i);else selected.add(i);
@@ -94,10 +137,9 @@ export function render(root,market,shareClient=null){
     exportButton.disabled=!selected.size;
     if(market&&scope.value==='selected')draftList();
    };
-   el(row,'button','이 탭에서만 제거').onclick=()=>{store(items.filter((_,j)=>j!==i));draw();};
   });
   dispose=sharePanel(list,items,selected,shareClient,r=>{
-   if(items.some(v=>JSON.stringify(v)===JSON.stringify(r)))throw Error('이미 반영된 자료입니다.');
+   if(items.some(v=>identity(v)===identity(r)))throw Error('이미 반영된 자료입니다.');
    store([...items,r]);msg.textContent='받은 자료를 이 탭에 비공개로 반영했습니다.';draw();
   });
   if(!market)return;
