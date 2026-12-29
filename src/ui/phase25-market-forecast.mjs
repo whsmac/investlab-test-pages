@@ -1,3 +1,4 @@
+import {record} from '../phase25/records.mjs';
 import {forecast,proposal,readForecast} from '../analysis/phase25-market-forecast.mjs';
 
 const $ = selector => document.querySelector(selector);
@@ -86,6 +87,7 @@ function show(rows) {
   chart.setAttribute('aria-label',ticker.selectedOptions[0].text+' 실제 흐름'+(estimates.length?'과 모델 전망(제안)':''));
   $('#panel').hidden = $('details').hidden = false;
   draw();
+  try { record(ticker.value,rows); } catch { $("#status").textContent="이 기기에 전망을 보관하지 못했습니다."; $("#status").hidden=false; }
 }
 
 probe.oninput = () => inspect(probe.valueAsNumber);
@@ -101,8 +103,8 @@ try {
   const {indices,briefing} = await readForecast({origin:location.href});
   if(briefing.current) $('#headline').textContent = briefing.current.slice(5)+' '+briefing.direction.replace('두 지수 방향·등락 혼재','두 지수 혼조')+' · 뉴스 브리핑';
   ticker.onchange = () => show(indices.get(ticker.value));
-  ticker.onchange();
   $('#status').hidden = true;
+  ticker.onchange();
 } catch(error) {
   $('#status').textContent = '1.5 지수 자료를 확인할 수 없어 실제값과 전망을 표시하지 않습니다.';
   console.warn(error);

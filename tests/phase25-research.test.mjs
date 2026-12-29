@@ -32,3 +32,10 @@ test('11 rising indicator cases measure opposite index outcomes',()=>{
  const cases=evidence(history,rows,rows.at(-1).date);
  assert.ok(cases.length&&cases.every(c=>c.change<0));
 });
+import {evaluate} from '../src/phase25/records.mjs';
+test('12 excludes already observed sessions and compares direction to issue close',()=>{
+ const r={date:'2026-01-05',created:'2026-01-06T21:00:00.000Z',values:[100,102,110]};
+ const results=evaluate(r,[100,101,99].map((close,i)=>({date:'2026-01-0'+(5+i),close})));
+ assert.equal(results.length,1);assert.equal(results[0].correct,false);
+ assert.ok(Math.abs(results[0].error-100/9)<1e-8);
+});

@@ -1,0 +1,36 @@
+import {archiveKey,evaluate} from './records.mjs';
+import {el,fold,fmt,plot,select,indices} from './ui.mjs';
+const sign=n=>['하락','보합','상승'][n+1];
+export function render(root,market){
+ if(!market)return;
+ const archive=JSON.parse(localStorage.getItem(archiveKey)||'[]').reverse();
+ if(!archive.length){
+  el(root,'p','이 브라우저에 저장된 실제 전망이 없습니다. 08에서 전망을 확인한 뒤 이후 종가가 게시되면 검증합니다.');
+  el(root,'a','08 시장 예측 →').href='market-forecast.html';return;
+ }
+ const model=select(root,'모델',Object.fromEntries(archive.map(r=>[r.model,r.model])));
+ const ticker=select(root,'지수',indices);
+ const area=el(root,'section');
+ function refresh(){
+  area.replaceChildren();
+  const records=archive.filter(r=>r.model===model.value&&r.symbol===ticker.value);
+  if(!records.length)return el(area,'p','저장된 전망 없음');
+  const date=select(area,'전망 기준일',Object.fromEntries(records.map(r=>[r.date,r.date])));
+  const box=el(area,'div');
+  function show(){
+   box.replaceChildren();
+   const r=records.find(r=>r.date===date.value);
+   const results=evaluate(r,market.indices.get(r.symbol));
+   const actual=[r.values[0]];
+   for(const v of results)actual[v.i]=v.close;
+   plot(box,{'실제 보고':actual,'발행 전망(추정)':r.values},r.values.map((_,i)=>i?'+'+i+'거래일':r.date));
+   el(box,'small','Yahoo Finance · 이 기기의 전망 저장 시각 '+new Date(r.created).toLocaleString('ko-KR'));
+   if(!results.length)return el(box,'p','발행 이후 비교 가능한 실제 종가 대기');
+   el(box,'h2','방향 적중 '+results.filter(v=>v.correct).length+' / '+results.length);
+   const table=fold(box,'거래일별 방향과 오차');
+   for(const v of results)el(table,'p',v.date+' · '+(v.correct?'적중':'불일치')+' · 오차 '+fmt(v.error)+'%\n전망 '+fmt(v.predicted)+' '+sign(v.direction)+' / 실제 '+fmt(v.close)+' '+sign(v.actual));
+  }
+  date.onchange=show;show();
+ }
+ ticker.value=archive[0].symbol;model.onchange=ticker.onchange=refresh;refresh();
+}
