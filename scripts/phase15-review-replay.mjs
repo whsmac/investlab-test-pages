@@ -54,11 +54,31 @@ export function planReviewReplay(feed,pending,prior=null){
   if(prior.status==='same-date-conflict'&&(eq||JSON.stringify(pending.rows)===JSON.stringify(prior.previousRows)))return {pending:null,carry:prior,audit:{feed,status:'unresolved-same-date-conflict',stored:false}};
   if(eq&&pending.status===prior.status&&pending.missingDays===prior.missingDays)return {pending:null,carry:prior,audit:{feed,status:'pending-already-staged',stored:false}};
   if(!eq){
-   const conflict=sign(feed,{...pending,status:'same-date-conflict',writeInput:null,previousRows:prior.rows});
+   const conflict=sign(feed,{...pending,status:'same-date-conflict',writeInput:null,previousRows:prior.rows,previousSource:prior.source,previousRetrievedAt:prior.retrievedAt});
    return {pending:conflict,carry:conflict,audit:{feed,status:'same-date-conflict',stored:false}};
   }
  }
- if(feed==='cdx-note'&&comparable&&pending.asOf<prior.asOf)return {pending:null,carry:prior,audit:{feed,status:'source-behind-staged',stored:false}};
+ if(feed==='cdx-note'&&comparable){
+  if(pending.asOf<prior.asOf)return {pending:null,carry:prior,audit:{feed,status:'source-behind-staged',stored:false}};
+  if(pending.asOf===prior.asOf&&pending.source===prior.source&&Array.isArray(pending.rows)&&Array.isArray(prior.rows)){
+   const coordinate=rows=>JSON.stringify(rows.map(r=>[r.id,r.value,r.unit,r.kind,r.equivalentSpread??null,r.spreadUnit??null,r.spreadKind??null]).sort((a,b)=>a[0].localeCompare(b[0])));
+   const latest=coordinate(pending.rows),old=coordinate(prior.rows);
+   const history=Array.isArray(prior.previousReports)?prior.previousReports:[];
+   const currentSame=latest===old,oldSame=history.some(r=>coordinate(r.rows)===latest);
+   if(history.length&&(currentSame||oldSame)){
+    // An already seen alternative must not silently resolve an unresolved conflict.
+    return {pending:null,carry:prior,audit:{feed,status:'unresolved-same-date-conflict',stored:false}};
+   }
+   if(!currentSame){
+    // Keep actual per-edition retrieval time and both original reported coordinates.
+    // Bound the rolling preview. The newly seen full report still has a separate
+    // pending file if the bound is reached, rather than silently dropping it.
+    if(history.length>=16)return {pending:sign(feed,{...pending,status:'revision-review'}),carry:prior,audit:{feed,status:'same-date-conflict-capacity',stored:false}};
+    const next=sign(feed,{...pending,status:'revision-review',previousReports:[...history,{retrievedAt:prior.retrievedAt,rows:prior.rows}]});
+    return {pending:next,carry:next,audit:{feed,status:'same-date-conflict',stored:false}};
+   }
+  }
+ }
  const same=comparable&&identity(feed,prior)===key;
  if(same)return {pending:null,carry:prior,audit:{feed,status:'pending-already-staged',reviewIdentity:key,stored:false}};
  const next=key?sign(feed,pending):pending;
@@ -90,7 +110,9 @@ export async function priorReviewFile(dir,feed){
  if(!dir)return null;
  let direct=null;
  try{direct=await readPrivateJson(join(dir,names[feed]),262144);}
- catch(e){if(e.code!=='ENOENT')return null;}
+ catch{direct=null;}
+ // A damaged delta does not erase the independently validated rolling file.
+ if(direct&&!(feed==='finra'&&direct.gap)&&!trusted(feed,direct))direct=null;
  if(direct&&feed==='finra'&&!direct.gap)return direct;
  try{
   const state=await readPrivateJson(join(dir,REVIEW_STATE_FILE),524288);
@@ -100,6 +122,8 @@ export async function priorReviewFile(dir,feed){
   const prior=state.items[feed],key=identity(feed,prior);
   if(!key||prior.reviewIdentity!==key||Date.parse(prior.retrievedAt)>Date.parse(state.asOf))return direct;
   if(!direct||feed==='finra'&&direct.gap)return prior;
+  if(feed==='cdx-note'&&trusted(feed,direct)&&direct.asOf===prior.asOf&&
+    Array.isArray(prior.previousReports)&&prior.previousReports.length===16)return prior;
   // Prefer the complete state only when it actually contains the direct delta.
   if(feed==='memory-spot'&&trusted(feed,direct)&&validGroups(direct)&&validGroups(prior)&&
     direct.source===prior.source&&direct.unit===prior.unit&&direct.kind===prior.kind&&

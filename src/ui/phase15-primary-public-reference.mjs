@@ -52,7 +52,7 @@ function previewPanel(feed,id,reader){
   if(d.revisions.length)p.append(table(['수정 기준월','보관 금액','후보 금액'],d.revisions.map(r=>[r.month,num(r.previous,0),num(r.reported,0)])));
  }else if(feed==='fng-source'){
   p.append(el('strong','',d.status==='same-date-conflict'?'동일 기준일 수치 충돌':d.status==='gap-review'?'누락일 확인 후보':'공개 API 신규 관측 후보'),el('p','',d.asOf+' · '+d.rows[0][1]+' 포인트 · '+d.rows[0][3]+' · 보고'));
-  if(d.previousRows)p.append(el('p','warning','이전 후보 '+d.previousRows[0][1]+' 포인트 · 자동 적용 보류'));
+  if(d.previousRows)p.append(el('p','warning','이전 후보 '+d.previousRows[0][1]+' 포인트 · 자동 적용 보류'+(d.previousSource?' · '+d.previousSource+(d.previousRetrievedAt?' · 조회 '+d.previousRetrievedAt:' · 정확한 조회시각 미확인'):'')));
   if(d.missingDays)p.append(el('p','warning','기존 보관판 이후 미확인 '+d.missingDays+'일 · 기간 공백 유지'));
  }else if(feed==='cdx-note'){
   const row=d.rows.find(r=>r.id===id);
@@ -60,6 +60,7 @@ function previewPanel(feed,id,reader){
   if(row.equivalentSpread!=null)p.append(el('p','',num(row.equivalentSpread,4)+' '+row.spreadUnit+' · '+row.spreadKind));
   p.append(el('p','muted','공개 요약 보고 · 동일 시리즈/거래건수 미대조 · 계정 저장 아님'));
   if(d.mismatch.includes(id))p.append(el('p','warning','개별 거래 집계와 보고 수치 불일치'));
+  if(d.previousReports?.length)p.append(el('p','warning','동일 기준일 복수 보고값 · 자동 적용 보류'),table(['원천 조회시각','이전 보고값','등가 스프레드(추정)'],d.previousReports.map(r=>{const x=r.rows.find(v=>v.id===id);return [r.retrievedAt,num(x.value,4)+' '+x.unit,x.equivalentSpread==null?'—':num(x.equivalentSpread,4)+' bp'];})));
  }else for(const g of d.groups.filter(g=>g.id===id)){
   p.append(el('strong','',g.board+' · '+(g.status==='revision-review'?'동일 세션 수정 후보':'신규 세션 후보')),el('p','muted',g.asOf+' · 원천 조회 '+g.retrievedAt),table(['제품','평균 USD','변화율'],g.rows.map(([sku,v,c])=>[sku,num(v),pct(c)])));
  }

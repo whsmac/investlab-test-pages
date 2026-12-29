@@ -26,16 +26,32 @@ export function parseReviewPreview(p,feed,now=Date.now()){
   const rowOk=(rows)=>Array.isArray(rows)&&rows.length===1&&Array.isArray(rows[0])&&rows[0].length===4&&rows[0][0]===p.asOf&&typeof rows[0][1]==='string'&&/^(?:0|[1-9]\d?|100)$/.test(rows[0][1])&&typeof rows[0][2]==='string'&&/^\d{10}$/.test(rows[0][2])&&new Date(Number(rows[0][2])*1000).toISOString()===p.asOf+'T00:00:00.000Z'&&['Extreme Fear','Fear','Neutral','Greed','Extreme Greed'].includes(rows[0][3]);
   check(p.format==='P15_FNG_SOURCE_REVIEW_1'&&fngSourceLimit(p.source)===1&&p.asOf>=FNG_PUBLIC.asOf&&p.asOf<=p.retrievedAt.slice(0,10)&&['candidate-ready','gap-review','same-date-conflict'].includes(p.status)&&rowOk(p.rows)&&Number.isSafeInteger(p.missingDays)&&p.missingDays>=0);
   check(p.status!=='same-date-conflict'||rowOk(p.previousRows));
-  return {retrievedAt:p.retrievedAt,asOf:p.asOf,status:p.status,rows:p.rows.map(r=>[...r]),missingDays:p.missingDays,previousRows:p.previousRows?.map(r=>[...r])};
+  if(p.previousSource!==undefined)check(p.status==='same-date-conflict'&&fngSourceLimit(p.previousSource)===1&&(p.previousRetrievedAt===null||sourceTime(p.previousRetrievedAt)&&Date.parse(p.previousRetrievedAt)<=now&&p.previousRetrievedAt.slice(0,10)>=p.asOf));
+  return {retrievedAt:p.retrievedAt,asOf:p.asOf,status:p.status,rows:p.rows.map(r=>[...r]),missingDays:p.missingDays,previousRows:p.previousRows?.map(r=>[...r]),previousSource:p.previousSource,previousRetrievedAt:p.previousRetrievedAt};
  }
  if(feed==='cdx-note'){
   const day=x=>typeof x==='string'&&/^20\d\d-\d\d-\d\d$/.test(x)&&Number.isFinite(Date.parse(x))&&new Date(x).toISOString().slice(0,10)===x;
   check(p.format==='P15_CDX_NOTE_REVIEW_1'&&p.source===CDX.url&&day(p.asOf)&&p.asOf>=CDX.asOf&&p.asOf<=p.retrievedAt.slice(0,10)&&p.publication===null&&['candidate-review','revision-review'].includes(p.status)&&Array.isArray(p.rows)&&p.rows.length===2);
-  const ig=p.rows.find(r=>r?.id==='cdx_ig'),hy=p.rows.find(r=>r?.id==='cdx_hy'),positive=x=>Number.isFinite(x)&&x>0;
-  check(ig&&hy&&ig.unit==='bp'&&ig.kind==='보고'&&positive(ig.value)&&hy.unit==='가격 포인트'&&hy.kind==='보고'&&positive(hy.value)&&positive(hy.equivalentSpread)&&hy.spreadUnit==='bp'&&hy.spreadKind==='환산 추정');
+  function normalize(rows){
+   check(Array.isArray(rows)&&rows.length===2);
+   const ig=rows.find(r=>r?.id==='cdx_ig'),hy=rows.find(r=>r?.id==='cdx_hy'),positive=x=>Number.isFinite(x)&&x>0;
+   check(ig&&hy&&ig.unit==='bp'&&ig.kind==='보고'&&positive(ig.value)&&hy.unit==='가격 포인트'&&hy.kind==='보고'&&positive(hy.value)&&positive(hy.equivalentSpread)&&hy.spreadUnit==='bp'&&hy.spreadKind==='환산 추정');
+   return [{id:'cdx_ig',value:ig.value,unit:ig.unit,kind:ig.kind},{id:'cdx_hy',value:hy.value,unit:hy.unit,kind:hy.kind,equivalentSpread:hy.equivalentSpread,spreadUnit:hy.spreadUnit,spreadKind:hy.spreadKind}];
+  }
   const lanes=x=>Array.isArray(x)&&x.length<=2&&new Set(x).size===x.length&&x.every(id=>['cdx_ig','cdx_hy'].includes(id));
   check(lanes(p.uncovered)&&lanes(p.mismatch));
-  return {retrievedAt:p.retrievedAt,asOf:p.asOf,status:p.status,rows:[{id:'cdx_ig',value:ig.value,unit:ig.unit,kind:ig.kind},{id:'cdx_hy',value:hy.value,unit:hy.unit,kind:hy.kind,equivalentSpread:hy.equivalentSpread,spreadUnit:hy.spreadUnit,spreadKind:hy.spreadKind}],uncovered:[...p.uncovered],mismatch:[...p.mismatch]};
+  const rows=normalize(p.rows),seen=new Set([JSON.stringify(rows)]);
+  const history=p.previousReports??[];
+  check(Array.isArray(history)&&history.length<=16&&(!history.length||p.status==='revision-review'));
+  let previousAt='';
+  const previousReports=history.map(r=>{
+   check(r&&sourceTime(r.retrievedAt)&&r.retrievedAt>=previousAt&&r.retrievedAt<=p.retrievedAt&&r.retrievedAt.slice(0,10)>=p.asOf);
+   previousAt=r.retrievedAt;
+   const rows=normalize(r.rows),key=JSON.stringify(rows);
+   check(!seen.has(key));seen.add(key);
+   return {retrievedAt:r.retrievedAt,rows};
+  });
+  return {retrievedAt:p.retrievedAt,asOf:p.asOf,status:p.status,rows,uncovered:[...p.uncovered],mismatch:[...p.mismatch],previousReports};
  }
  check(p.format==='P15_MEMORY_SPOT_REVIEW_1'&&p.source===M.url&&p.unit===M.unit&&Array.isArray(p.groups)&&p.groups.length>=1&&p.groups.length<=3);
  const seen=new Set(),groups=p.groups.map(g=>{
@@ -53,9 +69,11 @@ export function parseReviewPreview(p,feed,now=Date.now()){
 }
 export function createReviewPreview({clock=Date.now,onChange=()=>{}}={}){
  const states=new Map(),generations=new Map();
+ const feeds=['finra','memory-spot','cdx-note','fng-source'];
  const view=feed=>states.get(feed)||{status:'idle',data:null};
  async function open(feed,file){
   const g=(generations.get(feed)||0)+1;generations.set(feed,g);
+  const started=new Map(feeds.map(k=>[k,generations.get(k)||0]));
   const prior=view(feed).data;
   states.set(feed,{status:'loading',data:prior});onChange();
   try{
@@ -69,13 +87,16 @@ export function createReviewPreview({clock=Date.now,onChange=()=>{}}={}){
     const entries=Object.entries(raw.items);check(entries.length>=1&&entries.length<=4);
     const parsed=entries.map(([key,p])=>{check(sourceTime(p?.retrievedAt)&&Date.parse(p.retrievedAt)<=Date.parse(raw.asOf));return [key,parseReviewPreview(p,key,clock())];});
     // One intentionally selected rolling checkpoint may restore both previews; no reads from disk outside this file.
-    for(const [key,data] of parsed){if(key!==feed)generations.set(key,(generations.get(key)||0)+1);states.set(key,{status:'ready',data});}
+    for(const [key,data] of parsed){
+     if((generations.get(key)||0)!==started.get(key))continue;
+     if(key!==feed)generations.set(key,(generations.get(key)||0)+1);states.set(key,{status:'ready',data});
+    }
     if(!parsed.some(([key])=>key===feed))states.set(feed,{status:'idle',data:prior});
    }else states.set(feed,{status:'ready',data:parseReviewPreview(raw,feed,clock())});
   }catch{if(g!==generations.get(feed))return;states.set(feed,{status:'error',data:prior});}
   onChange();
  }
  function clear(feed){generations.set(feed,(generations.get(feed)||0)+1);states.delete(feed);onChange();}
- function clearAll({notify=true}={}){for(const feed of ['finra','memory-spot','cdx-note','fng-source']){generations.set(feed,(generations.get(feed)||0)+1);states.delete(feed);}if(notify)onChange();}
+ function clearAll({notify=true}={}){for(const feed of feeds){generations.set(feed,(generations.get(feed)||0)+1);states.delete(feed);}if(notify)onChange();}
  return {view,open,clear,clearAll};
 }

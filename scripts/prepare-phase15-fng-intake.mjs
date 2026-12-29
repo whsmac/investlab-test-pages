@@ -61,7 +61,21 @@ export async function dailyFngHandoff({now=new Date(),reuse=[],cached,authorize,
  if(reuse.includes(feed))return {audit:{feed,status:'existing-recurring-route-reuse',stored:false},pending:null};
  const r=await prepareSharedFngIntake(undefined,{now,knownThrough,cached,authorize});
  const audit={feed,status:r.status,stored:false,...(r.asOf?{asOf:r.asOf}:{}),...(r.sharedReuse?{sharedReuse:true}:{}),...(r.missingDays?{missingDays:r.missingDays}:{})};
- if(r.status==='same-date-conflict'){audit.observations=r.observations;return {audit,pending:null};}
+ if(r.status==='same-date-conflict'){
+  audit.observations=r.observations;
+  const observations=r.observations??[];
+  // A shared response that disagrees with B250 or with another response must
+  // survive in the same private checkpoint used for all other pending reviews.
+  // Use only actual values and dates; B250's exact retrieval time is unknown.
+  const differing=(a,b)=>a.asOf===b.asOf&&JSON.stringify(a.rows)!==JSON.stringify(b.rows);
+  const old={asOf:FNG_PUBLIC.asOf,rows:FNG_PUBLIC.rows,source:FNG_PUBLIC.url,retrievedAt:null};
+  const current=observations.find(x=>differing(x,old))??observations.find(x=>observations.some(y=>differing(x,y)));
+  const previous=current&&(differing(current,old)?old:observations.find(y=>differing(current,y)));
+  if(!current||!previous)return {audit,pending:null};
+  return {audit,pending:{format:'P15_FNG_SOURCE_REVIEW_1',feed,id:'fear_greed',kind:'보고',status:'same-date-conflict',stored:false,
+   asOf:current.asOf,source:current.source,retrievedAt:current.retrievedAt,rows:current.rows,previousRows:previous.rows,
+   previousSource:previous.source,previousRetrievedAt:previous.retrievedAt,missingDays:Math.max(0,Math.round((Date.parse(current.asOf)-Date.parse(knownThrough))/86400000)-1),writeInput:null}};
+ }
  if(!r.sharedReuse||!['candidate-ready','gap-review'].includes(r.status))return {audit,pending:null};
  return {audit,pending:{format:'P15_FNG_SOURCE_REVIEW_1',...r}};
 }
