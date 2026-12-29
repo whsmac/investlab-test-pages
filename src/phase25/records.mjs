@@ -1,3 +1,4 @@
+import {validStability} from './year-stability.mjs';
 import {dramAvailableAt} from './dram-confirmation.mjs';
 import {valuationWindow,valuationAvailableAt} from './valuation-signal.mjs';
 import {trackerDefinitions} from './tracker-model.mjs';
@@ -12,8 +13,11 @@ function validIssue(r){
  if(!r||!validDay(r.date)||typeof r.created!=='string'||!Number.isFinite(Date.parse(r.created))||
     new Date(r.created).toISOString()!==r.created||r.created.slice(0,10)<r.date||
     !Array.isArray(r.values)||r.values.length<2||!r.values.every(price))return false;
- if([models.jointDecline,models.rollingDecline].includes(r.model)&&!r.cross?.downside)return false;
- if(r.model===models.rollingDecline&&(r.rolling!=='history'||r.date<='2026-12-28'||!r.publicationDay||r.reviewed))return false;
+ if([models.yearReview,models.yearFollow].includes(r.model)&&
+    (!validStability(r.stability,r.cross?.cases)||r.values.length!==11||!r.publicationDay))return false;
+ if(r.model===models.yearReview&&(r.rolling!=='reviewed'||r.date!=='2026-12-28'||r.reviewed!=='2026-12-29'))return false;
+ if([models.jointDecline,models.rollingDecline,models.yearFollow].includes(r.model)&&!r.cross?.downside)return false;
+ if([models.rollingDecline,models.yearFollow].includes(r.model)&&(r.rolling!=='history'||r.date<='2026-12-28'||!r.publicationDay||r.reviewed))return false;
  const start=reviewStart(r.model);
  if(start&&(!valuationWindow(new Date(r.created))||r.availableAt!==start||
     r.date!=='2026-12-28'||!Array.isArray(r.inputs)||!r.inputs.includes('nasdaq100_forward_pe')))return false;
@@ -50,7 +54,7 @@ export function record(symbol,rows,now=new Date(),result=forecast(rows)){
  // Freeze the public evidence at issue. Never copy raw series or account rows.
  const evidence=result.coverage?.used.map(({id,label,date,previousDate,source,estimated,description,scenario,reportEstimate,partial,mix,valuationProxy,sign,strength,firstOnly})=>
   ({id,label,date,previousDate,source,estimated,description,scenario,reportEstimate,partial,mix,valuationProxy,sign,strength,firstOnly}));
- records.push({symbol,model,inputSchema:1,evidence,cross:result.coverage?.cross,events:result.coverage?.events,rolling:result.coverage?.rolling,availableAt:edition?.availableAt,reviewed:edition?.reviewed,publicationDay:result.coverage?.publicationDay,inputs:result.coverage?.used.map(r=>r.id),date:base.date,created:now.toISOString(),values:[base.close,...estimates.map(p=>p.close)]});
+ records.push({symbol,model,inputSchema:1,evidence,stability:result.coverage?.stability,cross:result.coverage?.cross,events:result.coverage?.events,rolling:result.coverage?.rolling,availableAt:edition?.availableAt,reviewed:edition?.reviewed,publicationDay:result.coverage?.publicationDay,inputs:result.coverage?.used.map(r=>r.id),date:base.date,created:now.toISOString(),values:[base.close,...estimates.map(p=>p.close)]});
  localStorage.setItem(archiveKey,JSON.stringify(records));
 }
 export function evaluate(record,rows){

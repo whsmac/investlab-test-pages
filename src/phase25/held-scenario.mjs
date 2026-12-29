@@ -68,7 +68,7 @@ export function remainingHeld(session,applied=[]){
 export function jointStudy(ledger,publicResult,personal,archive,choices){
  const check=ok=>{if(!ok)throw Error('47개 지표 비교 기준 확인 필요');};
  const {base,path,symbol,date}=publicResult;
- check(ledger.symbol===symbol&&ledger.date===date&&['v32','v43','v47','v52','v54','v59','v63','v67','v73','v79','v86','v90','v99','v118'].includes(ledger.version)&&
+ check(ledger.symbol===symbol&&ledger.date===date&&['v32','v43','v47','v52','v54','v59','v63','v67','v73','v79','v86','v132','v90','v99','v118'].includes(ledger.version)&&
   ledger.entries.length===47&&path.length===10&&[base,...path].every(x=>Number.isFinite(x)&&x>0));
  const byId=new Map(ledger.entries.map(e=>[e.id,e.usage]));
  check(byId.size===47&&personal.length===7&&archive.length<=3);
@@ -163,7 +163,7 @@ export function jointSox(ledger,r,signals,applied,choices){
 export function heldPanel(parent,session,results,applied=[],label,risk,held=[]){
  if(!session.length||!results.length)return;
  const rows=remainingHeld(session,applied);
- const joint=['v32','v43','v47','v52','v54','v59','v63','v67','v73','v79','v86','v90','v99','v118'].includes(risk?.version)?choices=>risk.results.map(r=>{
+ const joint=['v32','v43','v47','v52','v54','v59','v63','v67','v73','v79','v86','v132','v90','v99','v118'].includes(risk?.version)?choices=>risk.results.map(r=>{
   const ledger=session.find(s=>s.symbol===r.symbol);
   const result=jointStudy(ledger,r,risk.signals,applied,choices);
   result.macroEffects=applied.map(s=>{
@@ -183,7 +183,7 @@ export function heldPanel(parent,session,results,applied=[],label,risk,held=[]){
   }
   return result;
  }):null;
- if(joint&&risk.version==='v118'){
+ if(joint&&['v118','v132'].includes(risk.version)){
   const scenarios=inflationScenarios(held,results[0].date);
   if(scenarios.length){
    const panel=fold(parent,'제안 v127 · 보관 물가 6개 방향을 적용한 통합 비교');

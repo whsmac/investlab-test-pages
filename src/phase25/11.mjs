@@ -1,3 +1,4 @@
+import {memoryReferences,contractComparison} from './memory-contract.mjs';
 import {sharedAssumptions} from './shared-assumptions.mjs';
 import {soxText} from './sox-sensitivity.mjs';
 import {releaseRisk,riskText,riskPeriod} from './release-risk.mjs';
@@ -85,6 +86,15 @@ export async function render(root,market){
     if(!shared)return el(panel,'p','동일 기준일과 지표 구성을 갖춘 두 지수 전망 대기');
     for(const line of publicPairText(shared))el(panel,'p',line);
    });
+  }
+  const refs=memoryReferences(Date.now());
+  if(refs){
+   const panel=fold(area,'제안 v136 · 메모리 고정거래가와 현물 방향 대조');
+   for(const r of refs){
+    el(panel,'p',r.text);
+    el(panel,'a','보고 원문').href=r.url;
+   }
+   for(const line of contractComparison(coverage,path,Date.now())??[])el(panel,'p',line);
   }
   if(coverage?.soxStudy){
    const panel=fold(area,'제안 v110 · SOX 선행 배수 방향 가정');
@@ -263,7 +273,7 @@ function archivePanel(root,market){
     }
     macroPanel(study,risk,session,current,heldReview);
     heldPanel(study,session,risk.results,[],undefined,risk,heldReview);
-   }else el(output,'p','신용·자금 흐름 비교 보류 · 같은 검토판의 모델(v5~v22·v24~v27·v29·v31~v32·v43·v47·v52·v54·v59·v63·v67·v73·v79·v86·v90·v99·v118)과 두 원본이 필요합니다.');
+   }else el(output,'p','신용·자금 흐름 비교 보류 · 같은 검토판의 모델(v5~v22·v24~v27·v29·v31~v32·v43·v47·v52·v54·v59·v63·v67·v73·v79·v86·v90·v99·v118·v132)과 두 원본이 필요합니다.');
     if(weekly){
      const view=fold(output,'제안 v129 · 보관 6개 조건과 두 지수의 같은 주 흐름');
      el(view,'p','기준 주 '+weekly.start+' ~ '+weekly.end+' · 비교 '+weekly.first+' ~ '+weekly.through+' 중 '+weekly.n+'주 · 수요일 종가 기준');

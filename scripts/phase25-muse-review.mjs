@@ -1,3 +1,4 @@
+import {memoryReferences} from '../src/phase25/memory-contract.mjs';
 import {priorValuation,pairedValuation} from '../src/phase25/valuation-signal.mjs';
 import {wtsEvidence} from '../src/phase25/sox-sensitivity.mjs';
 import memoryReview from '../src/phase25/reviewed-dram-prior.mjs';
@@ -78,6 +79,11 @@ export function museReview({results,date},now){
   '- [Hedgeweek](https://hedgeweek.com/news/hedge-funds-and-ctas-support-s-p-500-rebound-goldman-sachs-says) 12/22 보도의 횡보 조건 주간·월간 CTA 추정은 일별 원표와 구분.',
   '- [TrendForce](https://www.trendforce.com/research/download/RP261218KL) 12/21 수정판의 서버 수급 전망은 재고량이 아님. [12/16 DRAM 상세 재고표](https://www.trendforce.com/research/download/RP261216WI)는 유료 표시. eSSD 공급사별 재고·HBM 동일 규격 실계약가는 무료 원행 미확인.',
   '- CDX·SOX·NDX 순이익률은 동일 정의의 추가 관측 없음. 84개 참고와 74개 출처 작업 유지.');
+ if(+now>=Date.parse('2026-12-29T21:01:39Z'))rows.push('','## 1.5 B550 · 2026-12-30 KST 개인 수급','',
+  '- [Vanda US Equities Daily Retail Flow](https://docs.vanda-analytics.com/snowflake/us-equities-daily) · 미국 상장 주식의 일별 USD 매수·매도·순거래액 추정 방법론. 실제 관측행, 기준일·발표 시각, 트래커 동일 업체 여부 미확인.',
+  '- 기존 공개 근거 85개·출처 작업 75개. 방법론만 추가돼 모델 입력값은 유지했습니다.');
+ const memory=memoryReferences(now);
+ if(memory)rows.push('','## 1.5 B561 · 메모리 과거 보고판','',...memory.map(r=>'- '+r.text+' [출처]('+r.url+')'),'- 공개 참고 88개·출처 작업 77개. 동일 원자료 재보도는 중복 제외했습니다.');
  rows.push('','## Hansuk 결정 보류','',
   '1. 계정 간 공유 DB 테이블 설치 여부',
   '2. 업로드 자료 영구 저장 방식과 기간',

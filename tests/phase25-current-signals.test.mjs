@@ -576,6 +576,11 @@ test('v32 rolls onto new matched closes without old signals or expired issues',a
  const rolling=()=>forecast(rows,'rollingFollow',items);
  const nextFollow=rolling();
  const nextDecline=forecast(rows,"rollingDecline",items);
+ const nextYear=forecast(rows,'yearFollow',items);
+ assert.equal(nextYear.estimates.length,10);
+ assert.equal(nextYear.coverage.stability.sessions.length,10);
+ assert.equal(nextYear.coverage.adjustment,undefined);
+ assert.equal(forecast(rows,'yearReview',items).estimates.length,0);
  assert.equal(nextDecline.estimates.length,10);
  assert.equal(nextDecline.coverage.cross.downside,true);
  assert.equal(nextDecline.coverage.adjustment,undefined);

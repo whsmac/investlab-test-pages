@@ -78,3 +78,24 @@ export function matchedInputs(archive,symbol,model,peer,number){
   return inputChanges(a,b)?.length===number?pair:[];
  });
 }
+
+// Only score horizons where the two frozen paths differ by precisely the
+// recorded year multiplier. Never reconstruct predictions from later data.
+export function stabilityImpact(selected,other,pair,models){
+ if(!pair||pair.changes.length)return null;
+ const [stable,base]=selected.stability?[selected,other]:[other,selected];
+ if(!((stable.model===models.yearReview&&base.model===models.confirmedMoves)||
+      (stable.model===models.yearFollow&&base.model===models.rollingDecline))||
+    stable.publicationDay!==base.publicationDay||stable.rolling!==base.rolling||
+    stable.symbol!==base.symbol||stable.date!==base.date||stable.values[0]!==base.values[0]||
+    stable.values.length!==11||base.values.length!==11||!stable.stability)return null;
+ const changed=new Set();
+ for(const {session:i,factor} of stable.stability.sessions){
+  const expected=base.values[0]+(base.values[i]-base.values[0])*factor;
+  if(Math.abs(stable.values[i]-expected)>1e-8)return null;
+  if(Math.abs(base.values[i]-stable.values[i])>1e-8)changed.add(i);
+ }
+ const scores=pair.scores.filter(v=>changed.has(v.i)).map(v=>stable===selected?v.delta:-v.delta);
+ return {changed:changed.size,n:scores.length,better:scores.filter(d=>d<0).length,
+  mean:scores.length?scores.reduce((a,b)=>a+b,0)/scores.length:null};
+}

@@ -1,0 +1,32 @@
+import review from './reviewed-memory-contract.mjs';
+
+// B561 reuses the same report for both contract series. Neither the
+// older monthly changes nor the aggregate stock level is a spot quote.
+export function memoryReferences(now){
+ if(!(+now>=Date.parse(review.completedAt)))return null;
+ const [dram,nand,inventory]=review.items;
+ if(dram.asOf!==nand.asOf||dram.sourceUrl!==nand.sourceUrl)return null;
+ return [
+  {url:dram.sourceUrl,text:dram.asOf+' 기준 · DRAMeXchange 고정거래 평균가 · 12/1 조선비즈 보고 · PC DDR4 8Gb 28달러(전월 대비 +1.8%), 카드·USB용 128Gb MLC NAND 28.20달러(−8.0%). 트래커 동일 규격 미확인.'},
+  {url:inventory.sourceUrl,text:'2026-12-16 iandeeptech 2차 보고 · TrendForce 인용 DRAM 공급사 평균 재고 2025년 3분기 3.3주 → 4분기 초 2.7주. 정확 관측일 미확인. 현재 공급사별 재고 입력에서 제외합니다.'}
+ ];
+}
+
+export function contractComparison(coverage,path,now){
+ if(!memoryReferences(now)||coverage?.rolling!=='reviewed'||path?.length!==10)return null;
+ const details=[],closes=path.map(p=>p.close);
+ for(const [id,sign,name] of [['dram_price',1,'DRAM'],['nand_price',-1,'NAND']]){
+  const rows=coverage.used.filter(r=>r.id===id);
+  const arms=coverage.sensitivity?.filter(r=>r.key===id);
+  const s=rows[0];
+  if(rows.length!==1||s.source!=='TrendForce / DRAMeXchange'||s.estimated||
+     ![-1,1].includes(s.sign)||arms?.length!==1||arms[0].closes.length!==10)return null;
+  const conflict=s.sign!==sign;
+  details.push(name+' · '+s.date+' 현물 호가 보고 '+(s.sign>0?'상승':'하락')+(conflict?' · 계약가와 반대 방향으로 중립 가정':' · 방향 일치로 유지'));
+  // Single-vote removals share the same group denominators and event factors.
+  if(conflict)for(let i=0;i<10;i++)closes[i]+=arms[0].closes[i]-path[i].close;
+ }
+ if(!closes.every(v=>Number.isFinite(v)&&v>0))return null;
+ return ['1.5 B561 · 시점과 규격이 다른 월별 계약가와 현물 호가를 대조합니다. 방향이 다른 현물만 제외하고 기존 축별 비중을 유지합니다. 계약가 자체를 더하지 않습니다.',
+  ...details,...[0,4,9].map(i=>'+'+(i+1)+'거래일 · 기존 → 중립 가정 추정 '+path[i].close.toFixed(2)+' → '+closes[i].toFixed(2))];
+}

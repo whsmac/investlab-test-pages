@@ -1,6 +1,7 @@
+import {stabilityText} from './year-stability.mjs';
 import {sharedOutcomes} from './shared-outcomes.mjs';
 import {declineContrast,declineText} from './rolling.mjs';
-import {pairedIssues,matchedInputs} from './issue-comparison.mjs';
+import {pairedIssues,matchedInputs,stabilityImpact} from './issue-comparison.mjs';
 import {crossPanel} from './cross-panel.mjs';
 import {outcomePanel} from './release-outcomes.mjs';
 import {releasePanel} from './release-panel.mjs';
@@ -40,6 +41,10 @@ export function render(root,market){
    if(r.evidence?.length){
     const evidence=fold(box,'발행 당시 입력 근거 '+r.evidence.length+'개');
     crossPanel(evidence,r.cross);
+    if([models.yearReview,models.yearFollow].includes(r.model)){
+     const check=fold(evidence,'제안 v134 · 발행 당시 연도별 방향 안정성');
+     for(const line of stabilityText(r.stability))el(check,'p',line);
+    }
     if(r.events)releasePanel(evidence,r.events.sessions,r.events.factors?.at?.(-1),'',r.events.policy,r.events.other,r.events.omitted,r.events.buffer);
     if(r.rolling)el(evidence,'p',r.rolling==='history'?'발행 당시 게시 이력만 사용':'게시 이력과 해당 검토판 신호 사용');
     if(r.reviewed)el(evidence,'p',r.reviewed+' 검토판 · 현재 신호는 전망 폭 조정에만 사용');
@@ -67,6 +72,11 @@ export function render(root,market){
      const pair=matches.length===1&&records.filter(x=>x.date===r.date).length===1&&pairedIssues(r,peer,history);
      if(!pair)return el(detail,'p','중복 기록 또는 발행 입력 근거·기준값 확인 필요');
      el(detail,'p','대조 모델 → 선택 모델 · 입력 표기 차이 '+pair.changes.length+'/47개');
+     const impact=stabilityImpact(r,peer,pair,models);
+     if(impact){
+      el(detail,'p','제안 v135 · 연도별 조정으로 추정값이 달라진 '+impact.changed+'일 중 공통 검증 '+impact.n+'일');
+      if(impact.n)el(detail,'small','조정 후 절대 오차 감소 '+impact.better+'일 · 조정 후 − 조정 전 평균 절대 오차 차이 '+impact.mean.toFixed(4)+'%p');
+     }
      const contrast=!pair.changes.length&&declineContrast(peer.cross,r.cross);
      if(contrast)el(detail,'p',declineText(contrast));
      for(const {label,before,after} of pair.changes){

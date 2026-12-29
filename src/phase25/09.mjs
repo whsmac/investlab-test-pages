@@ -1,3 +1,4 @@
+import {stabilityText} from './year-stability.mjs';
 import {pairedStress,pairedText} from './paired-stress.mjs';
 import {watchModel} from './model-window.mjs';
 import {caseReview} from './case-review.mjs';
@@ -75,6 +76,10 @@ export function render(root,market){
    for(const line of pairedText(paired))el(box,'p',line);
   }
   if(coverage?.cross)crossPanel(area,coverage.cross);
+  if(coverage?.stability){
+   const detail=fold(area,'제안 · 연도별 방향 안정성');
+   for(const line of stabilityText(coverage.stability))el(detail,'p',line);
+  }
   if(coverage?.distribution){
    const detail=fold(area,'제안 · 모델의 20거래일 유사 구간 가중 수익률 분포');
    el(detail,'small',rows.at(-1).date+' 기준 · Yahoo Finance 보고 종가로 계산한 과거 사례입니다. 전망 조정 전 수익률이며 예측 신뢰구간이 아닙니다.');
