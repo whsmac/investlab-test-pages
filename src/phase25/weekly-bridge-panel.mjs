@@ -2,7 +2,7 @@ import {el,fold,fmt} from './ui.mjs';
 import {models} from '../analysis/phase25-market-forecast.mjs';
 import {BTC_NOTICE,BTC_RIGHTS} from '../market/phase15-coinmetrics-policy.mjs';
 
-export function bridgePanel(parent,study,weekly){
+export function bridgePanel(parent,study,weekly,extensions=[]){
  const box=fold(parent,'제안 v151 · 47개 지표의 주간 조건 비교');
  el(box,'p',models[study.model]+' · Yahoo Finance 보고 종가 '+study.date+' 기준');
  el(box,'p','공개 입력 '+study.used+'개 · 주간 방향 '+study.observed+'개 · 양방향 가정 '+study.residual.length+'개');
@@ -15,6 +15,7 @@ export function bridgePanel(parent,study,weekly){
  el(sources,'p','상승·하락을 각각 가정하는 지표');
  el(sources,'small',study.residual.map(d=>d.label).join(' · '));
  el(box,'small','주마다 '+study.variants.toLocaleString('ko-KR')+'가지 가정을 두 지수에 동일하게 적용합니다. 중앙값은 추정치를 작은 값부터 정렬해 누적 빈도가 50%에 도달하는 값입니다. 조합 수는 확률이 아닙니다.');
+ for(const sample of extensions)extensionPanel(box,sample);
  for(const row of study.sets){
   const view=fold(box,row.policy===null?'제안 v152 · 전체 '+row.weeks+'주': '제안 v153 · 목표금리 효력일 기록 '+(row.policy?'있음':'없음')+' · '+row.weeks+'주');
   if(row.policy!==null)el(view,'small','해당 주까지 28일간 부분 복원된 효력일 기록으로 구분합니다. 기록이 없어도 동결로 간주하지 않습니다.');
@@ -40,6 +41,29 @@ export function bridgePanel(parent,study,weekly){
     el(view,'small',label+' · '+[r.low,r.median,r.high].map(fmt).join(' / '));
    el(view,'small','두 지수 수익률 차이(NDX − SPX) · '+[h.gap.low,h.gap.median,h.gap.high].map(n=>n.toFixed(4)).join(' / ')+'%p');
    el(view,'small','우위 조합 · 나스닥100 '+fmt(h.ndxWins)+' · S&P 500 '+fmt(h.spxWins)+' · 동률 '+fmt(h.ties));
+  }
+ }
+}
+
+function extensionPanel(box,{study,baseline,first,through,omitted,sources,months,priceSources,money}){
+ const version=money?159:priceSources.length?158:157;
+ const view=fold(box,'제안 v'+version+' · 보관 방향 '+study.observed+'개 · 공통 '+study.n+'주');
+ el(view,'p',first+' ~ '+through+' · '+omitted+'주 제외 · 공개 입력 '+study.used+'개 · 양방향 가정 '+study.residual.length+'개');
+ el(view,'small','기존 7개에 하이일드 OAS 축소, NQ=F 종가 상승, 시작 수요일 다음 거래일부터 종료 수요일까지 미국 현물 BTC ETF 순유입 합계가 양수인 경우를 상승 요인으로 더합니다. 선물은 월물 교체 방식과 공식 정산가가 확인되지 않은 대안입니다.');
+ for(const r of sources)el(view,'a',r.edition+' 보고 · '+r.source).href=r.url;
+ el(view,'small','ETF 공란·0·누락 또는 Farside 대조에서 차이가 난 구간이 포함된 주는 제외합니다.');
+ if(priceSources.length){
+  el(view,'p','종료 수요일 기준 '+months+'개월 · 보고 · '+priceSources.join(' / ')+(money?' / 연준 H.6':''));
+  el(view,'small','CPI·PPI·PCE 전체와 근원 각각의 계절조정 전월비 둔화'+(money?', M2 전월 대비 증가':'')+'를 상승 요인으로 가정합니다. 같은 달의 주에는 같은 월 자료를 적용합니다. 사후 비교이며 당시 공개 여부나 예측 성과를 뜻하지 않습니다.');
+ }
+ el(view,'small','남은 가정 · '+study.residual.map(d=>d.label).join(' · '));
+ const all=study.sets[0];
+ el(view,'p',all.total.toLocaleString('ko-KR')+'개 조합 · 같은 주의 기존 7개 → 확장 후 중앙값');
+ for(const [i,h] of all.horizons.entries()){
+  el(view,'p','+'+h.session+'거래일 추정 · 괄호 안은 확장 후 최저 ~ 최고');
+  for(const [key,label] of [['ndx','나스닥100'],['spx','S&P 500'],['gap','수익률 차이(%p)']]){
+   const f=key==='gap'?v=>v.toFixed(4):fmt;
+   el(view,'small',label+' · '+f(baseline[i][key].median)+' → '+f(h[key].median)+' ('+f(h[key].low)+' ~ '+f(h[key].high)+')');
   }
  }
 }

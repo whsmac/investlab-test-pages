@@ -41,3 +41,15 @@ export function inventoryFiling(now){
   amounts:'재고 장부금액(백만원) · 연결 전체 19,355,772 · 이 중 완제품 3,185,138 · 재공품 12,223,473',
   limit:'기존 연결 재고와 중복 합산하지 않습니다. 서버 DRAM·범용 DRAM·eSSD 단독 물량이나 재고주수로 환산하지 않습니다.'};
 }
+
+// 1.5 B584, accounting disclosure only. Do not register a second observation.
+export function samsungInventory(now){
+ if(!(+now>=Date.parse('2026-12-29T21:48:44Z')))return null;
+ return {
+  text:'삼성전자 DS 부문 · 2026-09-30 기준 · 2026-11-30 공개 · 3분기 중간 사업보고서 C. Inventory 보고',
+  amounts:'재고 장부금액(백만원) · 합계 40,335,449 · 완제품 4,793,254 · 재공품 31,276,069 · 원재료 4,218,337 · 운송 중 재료 47,789',
+  limit:'비메모리 사업도 포함합니다. 회사 전체·SK하이닉스 연결 재고와 합산하거나 제품별 물량·재고주수로 환산하지 않습니다.',
+  url:'https://images.samsung.com/is/content/samsung/assets/global/ir/docs/2026_3Q_Interim_Report.pdf#page=134',
+  index:'https://www.samsung.com/global/ir/reports-disclosures/public-disclosure-view.84835/'
+ };
+}

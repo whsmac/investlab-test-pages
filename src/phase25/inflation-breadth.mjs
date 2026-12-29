@@ -55,7 +55,7 @@ export function inflationScenarios(held,date){
  return scenarios;
 }
 
-function reportedSeries(held){
+export function reportedSeries(held){
  const sources=new Set(),series=[];
  for(const family of ['cpi','ppi','pce']){
   const pair=['headline','core'].map(k=>held.filter(r=>r.id===family+'_'+k));

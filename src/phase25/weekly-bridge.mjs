@@ -2,14 +2,16 @@ import {trackerDefinitions} from './tracker-model.mjs';
 import {voteMass} from './shared-assumptions.mjs';
 import {validDay} from '../market/phase15-model.mjs';
 
-const observed=new Set(['on_rrp','srf','sofr','fed_treasuries','fed_assets','us2y','btc']);
+const baseObserved=new Set(['on_rrp','srf','sofr','fed_treasuries','fed_assets','us2y','btc']);
 const sign=x=>[-1,0,1].includes(x);
 const positive=x=>Number.isFinite(x)&&x>0;
 
 // Owner-only alternative to the dated personal comparison. Use only the
 // current public paths and aligned historical direction counts. No dated
 // valuation, monthly snapshot or previous issue is carried into a new run.
-export function weeklyBridge(weekly,paths){
+export function weeklyBridge(weekly,paths,extra=[]){
+ const observed=new Set([...baseObserved,...extra]);
+ if(observed.size!==baseObserved.size+extra.length)return null;
  if(!weekly?.profiles?.length||paths?.length!==2)return null;
  const [a,b]=['NDX','SPX'].map(symbol=>paths.find(r=>r.symbol===symbol));
  if(!a||!b||!validDay(a.date)||b.date!==a.date||a.model!==b.model||
@@ -26,6 +28,8 @@ export function weeklyBridge(weekly,paths){
  for(const d of unused)sizes.set(d.group,(sizes.get(d.group)??0)+1);
  const weight=group=>1/(4*sizes.size*sizes.get(group));
  const residual=unused.filter(d=>!observed.has(d.id)).map(({id,group,label})=>({id,group,label,size:sizes.get(group)}));
+ const additions=unused.filter(d=>extra.includes(d.id));
+ if(additions.length!==extra.length||weekly.profiles.some(p=>extra.some(id=>!sign(p[id]))))return null;
  const mass=voteMass(residual);
  const span=residual.reduce((s,d)=>s+weight(d.group),0);
  if(!mass||weekly.profiles.some(p=>!Number.isSafeInteger(p.n)||p.n<=0||!sign(p.btc)||
@@ -43,10 +47,14 @@ export function weeklyBridge(weekly,paths){
  }
  const joint=[];
  for(const p of profiles){
-  const up=(p.up+Number(p.fed_assets>0))*weight('liquidity')+
+  let up=(p.up+Number(p.fed_assets>0))*weight('liquidity')+
    (Number(p.btc>0)+Number(p.us2y>0))*weight('rates');
-  const down=(p.down+Number(p.fed_assets<0))*weight('liquidity')+
+  let down=(p.down+Number(p.fed_assets<0))*weight('liquidity')+
    (Number(p.btc<0)+Number(p.us2y<0))*weight('rates');
+  for(const {id,group} of additions){
+   if(p[id]>0)up+=weight(group);
+   if(p[id]<0)down+=weight(group);
+  }
   for(const {fraction,count} of mass)
    joint.push({up:up+span*fraction,down:down+span*(1-fraction),count:p.n*count,policy:p.policy});
  }

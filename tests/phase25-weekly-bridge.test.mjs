@@ -47,3 +47,27 @@ test('assumption and observed widths sum to the full spread for either market di
   }
  }
 });
+
+import {marketVotes} from '../src/phase25/weekly-extension.mjs';
+test('weekly credit and futures use endpoints, ETF uses every common session and excludes disputed periods',()=>{
+ const start='2026-11-24',end='2026-11-25',sessions=['2026-11-24',end];
+ const w={start:'2026-11-18',end,sessions};
+ const map=(x,y)=>new Map([[w.start,{value:x}],[end,{value:y}]]);
+ const flow=new Map([[start,{value:10}],[end,{value:-2}]]);
+ const vote=()=>marketVotes(w,[map(4,3),map(200,190),flow]);
+ assert.deepEqual(vote(),{hy_spread:1,nasdaq100_futures:-1,btc_etf:1});
+ for(const v of [{value:0},{value:1,estimated:true},undefined]){
+  flow.set(start,v);assert.equal(vote(),null);
+ }
+ w.start='2026-07-08';w.end='2026-07-15';w.sessions=[w.end];
+ assert.equal(marketVotes(w,[map(4,3),map(200,190),new Map([[w.end,{value:1}]])]),null);
+});
+test('observed additions replace exactly one assumption per indicator',()=>{
+ const sample={...weekly,profiles:weekly.profiles.map(p=>({...p,m2:1}))};
+ const a=weeklyBridge(sample,paths,['m2']);
+ assert.equal(a.observed,8);
+ assert.equal(a.sets[0].total,12);
+ assert.equal(a.sets[0].horizons[0].ndx.high,weeklyBridge(sample,paths).sets[0].horizons[0].ndx.high);
+ for(const ids of [['btc'],['m2','m2'],['unknown'],['hy_spread']])assert.equal(weeklyBridge(sample,paths,ids),null);
+ assert.equal(weeklyBridge(weekly,paths,['m2']),null);
+});

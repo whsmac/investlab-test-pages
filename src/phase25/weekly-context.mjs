@@ -10,7 +10,7 @@ const week=7*86400000;
 
 // Same-week owner research only. Match the two Wednesdays exactly. No
 // as-of availability claim, forward returns, imputation or raw rows in output.
-export function weeklyContext(items,indices){
+export function weeklyContext(items,indices,onWeek){
  const market=closingIntervals(indices);
  if(!market)return null;
  const maps=[];
@@ -91,6 +91,7 @@ export function weeklyContext(items,indices){
   if(start>='2026-07-01'&&sign!==null)m2={from:start.slice(0,7),to:month.slice(0,7),sign};
  }
 
+ const lastMoneyMonth=month;
  for(const week of weeks){
   const [reverse,repo,sofr,treasuries,btc,policy]=week.signs;
   const votes=[-reverse,-repo,-sofr,treasuries];
@@ -99,6 +100,16 @@ export function weeklyContext(items,indices){
   let us2y=direction(twoYear,week.start,week.end,-1);
   if(us2y!==null)for(let t=Date.parse(week.start)+86400000;t<Date.parse(week.end);t+=86400000){
    if(twoYear.get(new Date(t).toISOString().slice(0,10))?.breakBefore)us2y=null;
+  }
+  if(onWeek&&fed_assets!==null&&us2y!==null){
+   const month=week.end.slice(0,7)+'-01';
+   const prior=new Date(month);
+   prior.setUTCMonth(prior.getUTCMonth()-1);
+   const from=prior.toISOString().slice(0,10);
+   const sessions=[];
+   for(let day=week.end;day>week.start;day=market.prices.get(day).previous)sessions.unshift(day);
+   onWeek({start:week.start,end:week.end,sessions,m2:from>='2026-07-01'&&month<=lastMoneyMonth?
+    direction(money,from,month):null,profile:{policy,up,down,btc,fed_assets,us2y,n:1}});
   }
   const key=[policy,up,down,btc,fed_assets,us2y].join('/');
   if(!buckets.has(key))buckets.set(key,{policy,up,down,btc,fed_assets,us2y,n:0});

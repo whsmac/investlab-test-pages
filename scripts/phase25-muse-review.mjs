@@ -1,5 +1,5 @@
 import {valuationHistory,valuationReferences} from '../src/phase25/valuation-history.mjs';
-import {inventoryFiling,memoryReferences} from '../src/phase25/memory-contract.mjs';
+import {samsungInventory,inventoryFiling,memoryReferences} from '../src/phase25/memory-contract.mjs';
 import {priorValuation,pairedValuation} from '../src/phase25/valuation-signal.mjs';
 import {wtsEvidence} from '../src/phase25/sox-sensitivity.mjs';
 import memoryReview from '../src/phase25/reviewed-dram-prior.mjs';
@@ -91,6 +91,8 @@ export function museReview({results,date},now){
  if(references.length)rows.push('','## 1.5 B573 · SOX와 S&P 500 선행 배수','',...references.map(r=>'- '+r.text+' [출처]('+r.url+')'),'- 누적 공개 참고 97개·출처 작업 84개. 기존 NDX 판본은 재등록하지 않았습니다.');
  const filing=inventoryFiling(now);
  if(filing)rows.push('','## 1.5 B579 · 공급사 재고 공시','',filing.text+' · [SEC 원문]('+filing.url+') · [제출일]('+filing.index+')','',filing.amounts,'',filing.limit,'','누적 공개 참고 98건 · 출처 작업 85개 · 동일 정의 미확인 14개 및 별도 공급사 재고 대기.');
+ const ds=samsungInventory(now);
+ if(ds)rows.push('','## 1.5 B584 · 삼성전자 DS 재고 공시','',ds.text+' · [원문]('+ds.url+') · [공개일]('+ds.index+')','',ds.amounts,'',ds.limit,'','누적 공개 참고 99건 · 출처 작업 86개 · 동일 정의 미확인 14개 및 별도 공급사 재고 대기.');
  rows.push('','## Hansuk 결정 보류','',
   '1. 계정 간 공유 DB 테이블 설치 여부',
   '2. 업로드 자료 영구 저장 방식과 기간',

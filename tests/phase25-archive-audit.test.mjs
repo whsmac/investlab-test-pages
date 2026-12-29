@@ -138,3 +138,10 @@ test('B574 individual failures retry only their prefix without accumulating reje
  assert.equal(calls.filter(k=>k==='p15release').length,4);
  assert.equal(calls.filter(k=>k==='p15week').length,1);
 });
+
+test('a transient identity switch invalidates all parallel results, including retry offers',async()=>{
+ let calls=0,offered=false;
+ const client={auth:{getUser:async()=>({data:{user:{id:++calls===2?'other':'a'}}})},from(){throw Error('offline')}};
+ await assert.rejects(archiveAudit(client,()=>true,null,null,null,()=>{offered=true}),/계정 변경/);
+ assert.equal(offered,false);
+});
