@@ -14,3 +14,10 @@ export const settlement=Object.freeze({
  instrument:'CDX-NAHYS47V1-5Y',maturity:'2031-12-20',value:1.059721,unit:'표시 단위 미확인',
  kind:'보고',modelEligible:false,url:'https://www.lseg.com/en/post-trade/clearing/lch-services/cdsclear/essentials/pricing-data'
 });
+
+// B248, individual valuation row only. A settlement is not a closing spread.
+export const igSettlement=Object.freeze({
+ id:'cdx_ig',source:'Markit LCH Settlement Price',asOf:'2026-12-24',published:'2026-12-28',
+ instrument:'CDX-NAIGS47V1-5Y',maturity:'2031-12-20',value:1.019349,unit:'원표 청산가격',
+ kind:'보고',modelEligible:false,url:settlement.url
+});

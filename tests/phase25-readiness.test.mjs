@@ -89,3 +89,12 @@ test('all 47 source decisions survive the offline join, missing and changed deci
  rows.pop();
  assert.throws(()=>sourceReview(ledger,overlay));
 });
+import {igSettlement} from '../src/phase25/reference-evidence.mjs';
+test('B248 keeps the IG settlement separate from HY, headline dates and spreads',()=>{
+ assert.equal(igSettlement.instrument,'CDX-NAIGS47V1-5Y');
+ assert.notEqual(igSettlement.id,settlement.id);
+ assert.equal(igSettlement.asOf,'2026-12-24');
+ assert.equal(igSettlement.published,'2026-12-28');
+ assert.equal(igSettlement.modelEligible,false);
+ assert.equal(igSettlement.unit,'원표 청산가격');
+});

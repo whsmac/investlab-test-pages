@@ -95,3 +95,21 @@ test('08 rechecks once per interval in a visible tab with rules and never overla
  view.hidden=false;await Promise.all([timer.check(),timer.check()]);assert.equal(calls,1);
  time=202;enabled=false;await timer.check();assert.equal(calls,1);
 });
+
+test('all tracker versions reject restricted rows, ambiguous times and inverted rate bands',()=>{
+ const items=sample();
+ const row=id=>items.get(id).rows.at(-1);
+ row('sofr').historicalPointInTimeEligible=false;
+ row('fed_assets').verifiedAvailableAt=date(29)+'T23:30:00-05:00';
+ row('us2y').verifiedAvailableAt=date(29)+'T12:00:00';
+ row('fed_target_range').value={lower:5,upper:4};
+ row('m2').source=' ';
+ row('cpi_core').provisional=true;
+ row('ppi_core').state='revision';
+ row('pce_core').forecast=true;
+ for(const balanced of [false,true]){
+  const result=weigh(items,matches,date(29),balanced);
+  for(const id of ['sofr','fed_assets','us2y','fed_target_range','m2','cpi_core','ppi_core','pce_core'])
+   assert.ok(result.excluded.some(r=>r.id===id),id);
+ }
+});

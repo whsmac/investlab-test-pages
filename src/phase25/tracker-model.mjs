@@ -26,17 +26,26 @@ function signal(def,item,balanced){
  if(!Number.isFinite(maxAge)||maxAge<=0)return '관측 주기 미확인';
  const values=[];
  for(const r of rows){
-  if(r.scope==='private-descriptive-only'||r.private)return '조회 전용 관측';
-  if(balanced&&(r.forecast||r.provisional||r.historicalPointInTimeEligible===false||r.state==='revision'))return '전망·잠정·정정 확인 대기';
+  if(!r||r.scope==='private-descriptive-only'||r.private)return '조회 전용 관측';
+  if(r.historicalPointInTimeEligible===false||r.forecast||r.provisional||r.state==='revision')return '전망·잠정·정정 확인 대기';
   const verified=r.verifiedAvailableAt;
-  if(verified!=null&&(typeof verified!=='string'||!validDay(verified.slice(0,10))||!Number.isFinite(Date.parse(verified))))return '검증 시각 미확인';
-  const known=r.availableOn??verified?.slice(0,10)??(publicClose?r.date:null);
-  if(verified&&known<verified.slice(0,10))return '검증 전 사용 불가';
+  // The matching engine compares UTC days. A timestamp carrying an
+  // offset may already belong to the next UTC day.
+  let verifiedDay;
+  if(verified!=null){
+   if(typeof verified!=='string'||!validDay(verified.slice(0,10))||
+      !/^.{10}T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(verified)||
+      !Number.isFinite(Date.parse(verified)))return '검증 시각 미확인';
+   verifiedDay=new Date(verified).toISOString().slice(0,10);
+  }
+  const known=r.availableOn??verifiedDay??(publicClose?r.date:null);
+  if(verifiedDay&&known<verifiedDay)return '검증 전 사용 불가';
   const fields=components[def.kind]?.map(k=>r.value?.[k])??[r.value];
   const source=r.source||item.binding?.source;
   const estimated=r.estimated??item.estimated;
   if(!validDay(known)||!validDay(r.date)||known<r.date||!fields.every(Number.isFinite)||
-    !source||typeof estimated!=='boolean'||r.modelEligible===false||r.alternativeDefinition||
+    typeof source!=='string'||!source.trim()||(def.kind==='range'&&fields[0]>fields[1])||
+    typeof estimated!=='boolean'||r.modelEligible===false||r.alternativeDefinition||
     (values.length&&(r.date<=values.at(-1).date||known<values.at(-1).known)))return '시점·출처·수치 검증 대기';
   values.push({known,date:r.date,fields,source,estimated,gap:r.breakBefore});
  }

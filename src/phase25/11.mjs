@@ -1,4 +1,5 @@
-import {settlement} from './reference-evidence.mjs';
+import {macroPanel} from './macro-panel.mjs';
+import {settlement,igSettlement} from './reference-evidence.mjs';
 import {existingM2Client,AUTH_STORAGE,CONFIG_STORAGE} from '../market/phase15-private-m2.mjs';
 import {publishedNews} from './news.mjs';
 import {library} from './library.mjs';
@@ -61,8 +62,8 @@ export async function render(root,market){
    const reasons=new Map();
    for(const {reason} of coverage.excluded)reasons.set(reason,(reasons.get(reason)||0)+1);
    for(const [reason,n] of reasons)el(inputs,'p',reason+' '+n+'개');
-   if(coverage.excluded.some(r=>r.id===settlement.id)){
-    const r=settlement;
+   for(const r of [settlement,igSettlement]){
+    if(!coverage.excluded.some(v=>v.id===r.id))continue;
     el(inputs,'p',r.instrument+' · '+r.asOf+' 정산가격 '+r.value+' '+r.unit+'('+r.kind+') · '+r.published+' 게시 · 만기 '+r.maturity+' · 거래 표본 스프레드(bp)로 환산하지 않고 모델에서 제외');
     const link=el(inputs,'a',r.source+' 정산자료 →');
     link.href=r.url;link.target='_blank';link.rel='noopener noreferrer';
@@ -78,8 +79,11 @@ export async function render(root,market){
    link.href='#14';
   }
   el(area,'h2','하락 사례 '+downs.length+' / '+own.length);
+  if(!own.length)el(area,'p','비교 가능한 과거 지수 사례가 없어 위험 비율과 최저 수익률을 보류합니다.');
+  else{
   el(area,'p','위험 수준(제안) · 하락 사례 비율 '+fmt(100*downs.length/own.length)+'% · 과거 관측 빈도');
   el(area,'p','주요 위험 · 유사 구간 이후 최저 수익률 '+fmt(Math.min(...own.map(v=>v.change)))+'%');
+  }
   function group(title,cases){
    const against=cases.filter(m=>Math.sign(m.change)===-direction&&direction!==0);
    const same=cases.filter(m=>Math.sign(m.change)===direction);
@@ -153,6 +157,7 @@ function archivePanel(root,market){
      const draw=()=>plot(chart,{[risk.version+' 추정']:[r.base,...r.path],'개인 비교 추정':[r.base,...r.adjusted]},[r.date,...r.path.map((_,i)=>'+'+(i+1))]);
      study.addEventListener('toggle',()=>{if(study.open)draw();},{once:true});
     }
+    macroPanel(study,risk,session,current);
    }else el(output,'p','신용·자금 흐름 비교 보류 · 같은 검토판의 v5~v11와 두 원본이 필요합니다.');
    if(heldReview.length){
     const held=fold(output,'양쪽 보류 '+heldReview.length+'개 · 보관 판본 확인');
