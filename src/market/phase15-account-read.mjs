@@ -1,6 +1,7 @@
 const check=ok=>{if(!ok)throw Error('계정 이력 확인 실패')};
 // One retry for intermittent network/server failures. Never retry authentication or access errors.
 export const retryable=status=>status===0||status===408||status===429||status>=500&&status<600;
+export const manualHttpFailure=status=>Number.isInteger(status)&&status>=400&&status<500&&!retryable(status);
 // An explicit access denial always wins over an outer transport status.
 export function errorStatus(r){
  const codes=[r?.status,r?.error?.status,r?.response?.status,r?.error?.response?.status];

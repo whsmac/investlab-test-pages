@@ -22,8 +22,8 @@ export function createRestoreTask(worker,{set=setTimeout,unset=clearTimeout,dela
    if(!retryInfo.has(bundle))return false;
    // Never retain an opened File array just to retry a different route.
    const ticket={};
-   retryInfo.set(ticket,retryInfo.get(bundle));
-   retry={resume:ticket,attempt:attempt+1,manualOnly:retryInfo.get(bundle).manualOnly===true};return !retry.manualOnly&&attempt<delays.length;
+   const info=retryInfo.get(bundle);retryInfo.set(ticket,{...info,automatic:true});
+   retry={resume:ticket,attempt:attempt+1,manualOnly:info.manualOnly===true};return !retry.manualOnly&&attempt<delays.length;
   };
   running=Promise.resolve().then(()=>current()?worker(current,resume,defer):undefined).then(result=>{
    if(current()){
@@ -45,7 +45,10 @@ export function createRestoreTask(worker,{set=setTimeout,unset=clearTimeout,dela
    if(mode==='auto'&&pending){
     // User explicitly re-arms the bounded retry without rerunning verified
     // routes; readAccountBundle still verifies the owner before reuse.
-    unschedule();pending={resume:pending.resume,attempt:0};settled=false;
+    unschedule();
+    let resume=pending.resume;
+    if(resume&&retryInfo.has(resume)){const manual={};retryInfo.set(manual,{...retryInfo.get(resume),automatic:false});resume=manual;}
+    pending={resume,attempt:0};settled=false;
    }else{cancel();mode='auto';}
    return run();
   },
@@ -70,20 +73,27 @@ export async function readAccountBundle(client,current,{history=readAccountHisto
  const previous=resume&&retryInfo.get(resume);
  if(resume&&previous?.owner!==owner)throw Error('changed-account');
  const token=previous?.token||{};
- const only=previous?.missing.filter(k=>k!=='history');
+ const skip=new Set(previous?.automatic?previous.manualMissing??[]:[]);
+ const attempted=previous?.missing.filter(k=>!skip.has(k)),only=attempted?.filter(k=>k!=='history');
  const priorRejected=previous?.rejected||0;let rejected=priorRejected;
- const unavailable=[];
+ const unavailable=previous?.missing.filter(k=>skip.has(k))??[];
+ const manualMissing=new Set(unavailable);
  const [files,updates]=await Promise.all([
-  previous&&!previous.missing.includes('history')?undefined:history(client,current,owner,token).catch(error=>{
+  previous&&!attempted.includes('history')?undefined:history(client,current,owner,token).catch(error=>{
    if(!current()||!(error instanceof HistoryTransportError))throw error;
+   if(error.manualOnly===true)manualMissing.add('history');
    return null;
   }),
-  only?.length===0?{ok:true,rows:[]}:extra(client,current,{expectedOwner:owner,only,onInvalid:()=>rejected++,onUnavailable:prefix=>unavailable.push(prefix)})
+  only?.length===0?{ok:true,rows:[]}:extra(client,current,{expectedOwner:owner,only,onInvalid:()=>rejected++,onUnavailable:(prefix,detail)=>{unavailable.push(prefix);if(detail?.manualOnly)manualMissing.add(prefix);}})
    .then(rows=>({ok:true,rows}),error=>{
     if(!current()||error instanceof IdentityTransportError)throw error;
     // All rows from this failed call are discarded. A non-transport failure is
     // not automatically retried, but a user retry can skip already verified files.
-    rejected=priorRejected;unavailable.splice(0,unavailable.length,...(only??RELEASE_PREFIXES));
+    rejected=priorRejected;
+    // A whole-call schema/transport failure still discards that attempted
+    // subset; keep other verified prefixes and any explicitly skipped routes.
+    unavailable.splice(0,unavailable.length,...skip,...(only??RELEASE_PREFIXES));
+    for(const k of only??RELEASE_PREFIXES)manualMissing.add(k);
     return {ok:false,rows:[]};
    })
  ]);
@@ -94,8 +104,9 @@ export async function readAccountBundle(client,current,{history=readAccountHisto
  }
  const rows=previous?[...previous.rows,...updates.rows].sort((a,b)=>(b.published||b.asOf||'').localeCompare(a.published||a.asOf||'')):updates.rows;
  // undefined means the file reader already succeeded. Do not reopen all 41 files.
- const result={files:files===null?[]:files,ok:updates.ok,rows,rejected,...(unavailable.length?{unavailable}:{})};
- if(unavailable.length)retryInfo.set(result,{owner,token,missing:[...unavailable],rows:rows.slice(),rejected,manualOnly:!updates.ok});
+ const manual=unavailable.filter(k=>manualMissing.has(k));
+ const result={files:files===null?[]:files,ok:updates.ok,rows,rejected,...(unavailable.length?{unavailable}:{}),...(manual.length?{manualUnavailable:manual}:{})};
+ if(unavailable.length)retryInfo.set(result,{owner,token,missing:[...unavailable],rows:rows.slice(),rejected,manualMissing:manual,manualOnly:manual.length===unavailable.length});
  return result;
 }
 

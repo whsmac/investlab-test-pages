@@ -8,7 +8,7 @@ async function sha(text){
  return Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,'0')).join('');
 }
 import {previewIdentity,validPreview} from './phase15-annual-preview.mjs';
-import {readPage,retryable,readIdentity,errorStatus} from './phase15-account-read.mjs';
+import {readPage,retryable,manualHttpFailure,readIdentity,errorStatus} from './phase15-account-read.mjs';
 import {boundaryReceipts,validRecord,identityOf} from './phase15-account-daily.mjs';
 import {decodeWeek,weeklySummaries} from './phase15-account-weekly.mjs';
 import {decodeReport} from './phase15-account-fsr.mjs';
@@ -20,6 +20,7 @@ const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 // A typed failure can only be produced by the transport after its bounded retry.
 // Incomplete, foreign and corrupted archive data still fail the whole base read.
 export class HistoryTransportError extends Error{}
+export class HistoryAccessError extends HistoryTransportError{constructor(){super('archive-access');this.manualOnly=true;}}
 // A retry token is local to one pending restore. It holds only bounded pieces of
 // the pinned, immutable archive. Release pages can change and are never cached here.
 const incomplete=new WeakMap();
@@ -36,9 +37,10 @@ export async function readAccountHistory(client,current,expectedOwner,token){
  if(prior)check(prior.owner===owner);
  const parts=prior?.parts||new Map();
  if(token)incomplete.delete(token);
- function transport(){
+ function transport(manualOnly=false){
   check(current());
   if(token)incomplete.set(token,{owner,parts});
+  if(manualOnly)throw new HistoryAccessError();
   throw new HistoryTransportError('archive-transport');
  }
  // Keep each response small and retry only a transient failed slice.
@@ -50,11 +52,13 @@ export async function readAccountHistory(client,current,expectedOwner,token){
   for(let attempt=0;missing.length;attempt++){
    const get=()=>client.from('investlab_phase2_documents').select('user_id,module,document_key,revision,payload')
     .eq('user_id',owner).eq('module','research_reference').in('document_key',missing).limit(missing.length+1);
-   const out=await readPage(get,current).catch(e=>{
+   const out=await readPage(get,current).catch(async e=>{
     if(current()&&e instanceof TypeError&&retryable(errorStatus(e)??0))transport();
+    if(current()&&e instanceof TypeError&&manualHttpFailure(errorStatus(e))){check(await identity()===owner);transport(true);}
     throw e;
    });
    if(current()&&out.error&&retryable(errorStatus(out)))transport();
+   if(current()&&out.error&&manualHttpFailure(errorStatus(out))){check(await identity()===owner);transport(true);}
    check(current()&&!out.error&&Array.isArray(out.data)&&out.data.length<=missing.length);
    check(attempt===0||out.data.length>0);
    const left=new Set(missing);
@@ -115,10 +119,11 @@ export async function readReleases(client,current,{onInvalid=()=>{},now=Date.now
    });
    const {data,error,count}=page;
    // Never use a prefix's first page if its tail was lost. It can contain revisions.
-   if(current()&&error&&onUnavailable&&retryable(errorStatus(page))){
+   const status=errorStatus(page),transient=retryable(status),denied=manualHttpFailure(status);
+   if(current()&&error&&onUnavailable&&(transient||denied)){
     check(await user()===owner&&current());
     [rows.length,weeks.length,pairs.length]=rollback;
-    bad=0;onUnavailable(prefix);
+    bad=0;onUnavailable(prefix,{manualOnly:denied,httpStatus:status});
     break;
    }
    check(!error&&current()&&Array.isArray(data)&&data.length<=200);
