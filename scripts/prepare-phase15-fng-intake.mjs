@@ -39,20 +39,31 @@ export function prepareFngIntake(input,{now=new Date(),knownThrough=base()}={}){
 // Use the same private shared-response envelope as the other collectors.
 // The loader's fallback is deliberately disabled: absence is not permission
 // to fetch the same source a second time in a different pipeline.
-export async function prepareSharedFngIntake(bundle,{now=new Date(),knownThrough=base()}={}){
- const shared=sharedResponseLoader(bundle,async()=>{throw Error('no-shared-response');},now);
+export async function prepareSharedFngIntake(bundle,{now=new Date(),knownThrough=base(),cached,authorize}={}){
+ const shared=cached?null:sharedResponseLoader(bundle,async()=>{throw Error('no-shared-response');},now);
  const found=[],problems=[];
  for(const url of [FNG_DEFAULT,FNG_DEFAULT+'?limit=1']){
   try{
-   const response=await shared.load(url,8192);
+   const response=await (cached?cached(url,8192):shared.cached(url,8192));
+   if(!response)continue;
+   if(authorize&&authorize(url)!==url)throw Error('source-gate-mismatch');
    found.push(prepareFngIntake({schemaVersion:1,url,status:200,free:true,retrievedAt:response.retrievedAt,bodyBase64:response.body.toString('base64'),sha256:digest(response.body)},{now,knownThrough}));
   }catch(e){if(e.message!=='no-shared-response')problems.push(url);}
  }
  if(problems.length)return {feed:'crypto-fng',status:'shared-response-review',stored:false,writeInput:null,sources:problems};
  if(!found.length)return prepareFngIntake(null,{now,knownThrough});
- if(found.some(p=>p.status==='same-date-conflict')||found.length===2&&found[0].asOf===found[1].asOf&&JSON.stringify(found[0].rows)!==JSON.stringify(found[1].rows))return {feed:'crypto-fng',status:'same-date-conflict',stored:false,writeInput:null,observations:found.map(({source,asOf,rows})=>({source,asOf,rows}))};
+ if(found.some(p=>p.status==='same-date-conflict')||found.length===2&&found[0].asOf===found[1].asOf&&JSON.stringify(found[0].rows)!==JSON.stringify(found[1].rows))return {feed:'crypto-fng',status:'same-date-conflict',stored:false,writeInput:null,observations:found.map(({source,asOf,rows,retrievedAt})=>({source,asOf,rows,retrievedAt}))};
  found.sort((a,b)=>b.asOf.localeCompare(a.asOf)||a.retrievedAt.localeCompare(b.retrievedAt));
  return {...found[0],sharedReuse:true,sourceCount:found.length};
+}
+export async function dailyFngHandoff({now=new Date(),reuse=[],cached,authorize,knownThrough=base()}={}){
+ const feed='crypto-fng';
+ if(reuse.includes(feed))return {audit:{feed,status:'existing-recurring-route-reuse',stored:false},pending:null};
+ const r=await prepareSharedFngIntake(undefined,{now,knownThrough,cached,authorize});
+ const audit={feed,status:r.status,stored:false,...(r.asOf?{asOf:r.asOf}:{}),...(r.sharedReuse?{sharedReuse:true}:{}),...(r.missingDays?{missingDays:r.missingDays}:{})};
+ if(r.status==='same-date-conflict'){audit.observations=r.observations;return {audit,pending:null};}
+ if(!r.sharedReuse||!['candidate-ready','gap-review'].includes(r.status))return {audit,pending:null};
+ return {audit,pending:{format:'P15_FNG_SOURCE_REVIEW_1',...r}};
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  try{

@@ -33,15 +33,17 @@ export function sharedResponseLoader(input,fetchPublic,now=new Date()){
     cache.set(url,{body,url,retrievedAt:row.retrievedAt,sha256:row.sha256,via:row.via});
   }
  }
- return {
-  async load(url,max){
+ function cached(url,max){
    if(blocked.has(url))throw Error('shared-response-review');
    const r=cache.get(url);
-   if(!r)return fetchPublic(url,max);
+   if(!r)return null;
    if(r.body.length>max)throw Error('shared-response-size');
    counts[r.via]=(counts[r.via]||0)+1;
    return {url,body:r.body,retrievedAt:r.retrievedAt};
-  },
+  }
+ return {
+  cached,
+  async load(url,max){return cached(url,max)??fetchPublic(url,max);},
   report:()=>({reused:{...counts},ignored,conflictingOrInvalid:blocked.size})
  };
 }

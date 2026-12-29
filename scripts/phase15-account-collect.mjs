@@ -1,3 +1,4 @@
+import {dailyFngHandoff} from './prepare-phase15-fng-intake.mjs';
 import {reviewMemorySpot} from './phase15-memory-spot-review.mjs';
 import {reviewFinra} from './phase15-finra-review.mjs';
 import {planReviewReplay,priorReviewFile,reviewReplayState,REVIEW_STATE_FILE} from './phase15-review-replay.mjs';
@@ -727,7 +728,7 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   process.exit(0);
  }
  const reuse=(process.env.PHASE15_REUSED||'').split(',').filter(Boolean);
- ensure(reuse.every(k=>['memory-spot','finra','annual','fsr','gpu','bounds','ndx','spx','hbm','contracts','inventory','inventory-research','cdx_ig','cdx_hy'].includes(k)||Object.hasOwn(DAILY,k)||Object.hasOwn(WEEKLY,k)),'unknown-reuse');
+ ensure(reuse.every(k=>['memory-spot','finra','crypto-fng','annual','fsr','gpu','bounds','ndx','spx','hbm','contracts','inventory','inventory-research','cdx_ig','cdx_hy'].includes(k)||Object.hasOwn(DAILY,k)||Object.hasOwn(WEEKLY,k)),'unknown-reuse');
  ensure(!!process.env.PHASE15_SEEN,'seen-checkpoint-required');
  const seen=seenEnvelope(JSON.parse(await readFile(process.env.PHASE15_SEEN,'utf8')));
  const now=new Date();
@@ -768,11 +769,12 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  audit.push(await reviewHbm({now,reuse}));
  const finra=await reviewFinra({now,reuse,load:downloadPublic});audit.push(finra.audit);
  const memorySpot=await reviewMemorySpot({now,reuse,load:downloadPublic});audit.push(...memorySpot.audit);
+ const fngSource=await dailyFngHandoff({now,reuse,cached:shared.cached,authorize:sourceGate.authorize});audit.push(fngSource.audit);
  const dir=await mkdtemp(join(tmpdir(),'il-daily-'));
  // Optional previous private handoff directory, distinct from the account checkpoint.
  // Daily source review still runs; only identical pending payloads are not restaged.
  const stagedReview={};
- for(const [feed,pending] of [['memory-spot',memorySpot.pending],['finra',finra.pending]]){
+ for(const [feed,pending] of [['memory-spot',memorySpot.pending],['finra',finra.pending],['cdx-note',credit.notePending],['fng-source',fngSource.pending]]){
   const prior=await priorReviewFile(process.env.PHASE15_REVIEW_PENDING_DIR,feed);
   const replay=planReviewReplay(feed,pending,prior);
   if(replay.audit)audit.push(replay.audit);

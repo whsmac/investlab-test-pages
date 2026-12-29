@@ -50,6 +50,16 @@ function previewPanel(feed,id,reader){
   if(d.gap)p.append(el('p','warning','중간 기준월 공백 · 신규 금액 연결 보류'));
   if(d.additions.length)p.append(table(['신규 기준월','USD 백만'],d.additions.map(([m,v])=>[m,num(v,0)])));
   if(d.revisions.length)p.append(table(['수정 기준월','보관 금액','후보 금액'],d.revisions.map(r=>[r.month,num(r.previous,0),num(r.reported,0)])));
+ }else if(feed==='fng-source'){
+  p.append(el('strong','',d.status==='same-date-conflict'?'동일 기준일 수치 충돌':d.status==='gap-review'?'누락일 확인 후보':'공개 API 신규 관측 후보'),el('p','',d.asOf+' · '+d.rows[0][1]+' 포인트 · '+d.rows[0][3]+' · 보고'));
+  if(d.previousRows)p.append(el('p','warning','이전 후보 '+d.previousRows[0][1]+' 포인트 · 자동 적용 보류'));
+  if(d.missingDays)p.append(el('p','warning','기존 보관판 이후 미확인 '+d.missingDays+'일 · 기간 공백 유지'));
+ }else if(feed==='cdx-note'){
+  const row=d.rows.find(r=>r.id===id);
+  p.append(el('strong','',d.status==='revision-review'?'수정/불일치 보고 후보':'신규 공개 보고 후보'),el('p','',d.asOf+' · '+num(row.value,4)+' '+row.unit+' · '+row.kind));
+  if(row.equivalentSpread!=null)p.append(el('p','',num(row.equivalentSpread,4)+' '+row.spreadUnit+' · '+row.spreadKind));
+  p.append(el('p','muted','공개 요약 보고 · 동일 시리즈/거래건수 미대조 · 계정 저장 아님'));
+  if(d.mismatch.includes(id))p.append(el('p','warning','개별 거래 집계와 보고 수치 불일치'));
  }else for(const g of d.groups.filter(g=>g.id===id)){
   p.append(el('strong','',g.board+' · '+(g.status==='revision-review'?'동일 세션 수정 후보':'신규 세션 후보')),el('p','muted',g.asOf+' · 원천 조회 '+g.retrievedAt),table(['제품','평균 USD','변화율'],g.rows.map(([sku,v,c])=>[sku,num(v),pct(c)])));
  }
@@ -64,12 +74,12 @@ export function renderPrimaryPublicReference(item,period,{fngReader,onRefresh,re
   const p=el('section','phase15-public-primary');
   p.append(el('strong','','CDX 공개 거래 집계'),el('p','latest',num(cdx.value,2)+' '+cdx.unit),el('p','muted',cdx.definition+' · '+cdx.kind+' · 관측 '+CDX.asOf+' · 조회 '+CDX.checkedOn));
   if(cdx.equivalentSpread!=null)p.append(el('p','',num(cdx.equivalentSpread,2)+' '+cdx.spreadUnit+' · '+cdx.spreadKind),el('p','muted',CDX.conflict));
-  p.append(el('p','muted',CDX.reportStatus+' · '+CDX.note),link(CDX.source,CDX.url));return p;
+  p.append(el('p','muted',CDX.reportStatus+' · '+CDX.note),link(CDX.source,CDX.url));const preview=previewPanel('cdx-note',item.id,reviewReader);if(preview)p.append(preview);return p;
  }
  if(item.id!=='fear_greed')return null;
  const latest=item.rows?.at(-1),accountDay=latest?.date||item.lastAsOf||null;
  const state=fngReader?.status(accountDay)||{current:FNG_PUBLIC},r=state.current;
- if(latest&&latest.date>=r.asOf&&latest.value===r.value&&!state.canRefresh&&!state.loading&&!state.error&&/Alternative\.me/i.test(latest.source||''))return null;
+ if(latest&&latest.date>=r.asOf&&latest.value===r.value&&!state.canRefresh&&!state.loading&&!state.error&&/Alternative\.me/i.test(latest.source||'')&&!reviewReader?.view('fng-source').data)return previewPanel('fng-source',item.id,reviewReader);
  const p=el('section','phase15-public-primary');
  p.append(el('strong','','Alternative.me 공개 심리지수'),el('p','latest',r.value+' 포인트 · '+r.classification),el('p','muted',r.observedAt+' · 보고 · 조회 '+r.checkedOn+' · 계정 저장/자동수집 성공 아님'));
  if(latest?.date===r.asOf&&latest.value!==r.value)p.append(el('p','warning','동일 기준일 계정 수치와 불일치 · 별도 표시'));
@@ -77,5 +87,6 @@ export function renderPrimaryPublicReference(item,period,{fngReader,onRefresh,re
  p.append(link(r.source,r.url));
  if(state.error)p.append(el('p','warning',state.error+' · 기존 공개 관측 유지'));
  if(state.loading||state.canRefresh){const b=el('button','','새 공개 관측 조회');b.type='button';b.disabled=!!state.loading;b.addEventListener('click',()=>onRefresh?.(accountDay));p.append(b);}
+ const preview=previewPanel('fng-source',item.id,reviewReader);if(preview)p.append(preview);
  return p;
 }

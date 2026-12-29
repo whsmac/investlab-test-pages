@@ -1,3 +1,6 @@
+import {FNG_PUBLIC} from './phase15-fng-public-reference.mjs';
+import {fngSourceLimit} from './phase15-fng-policy.mjs';
+import {CDX_PUBLIC_DAILY as CDX} from './phase15-cdx-public-daily.mjs';
 // Browser preview of private staged review. Not authenticated evidence or an account restore.
 import {FINRA_REFERENCE as F} from './phase15-finra-reference.mjs';
 import {MEMORY_SPOT as M} from './phase15-memory-spot-reference.mjs';
@@ -8,7 +11,7 @@ const ordinal=m=>+m.slice(0,4)*12+ +m.slice(5);
 const amount=x=>Number.isSafeInteger(x)&&x>0;
 const sourceTime=x=>typeof x==='string'&&Number.isFinite(Date.parse(x))&&new Date(x).toISOString()===x;
 export function parseReviewPreview(p,feed,now=Date.now()){
- check(['finra','memory-spot'].includes(feed)&&p&&p.stored===false&&p.kind==='보고'&&sourceTime(p.retrievedAt)&&Date.parse(p.retrievedAt)<=now);
+ check(['finra','memory-spot','cdx-note','fng-source'].includes(feed)&&p&&p.stored===false&&p.kind==='보고'&&sourceTime(p.retrievedAt)&&Date.parse(p.retrievedAt)<=now);
  if(feed==='finra'){
   check(p.format==='P15_FINRA_REVIEW_1'&&p.source===F.url&&p.unit===F.unit&&p.publication===null&&typeof p.gap==='boolean'&&Array.isArray(p.additions)&&Array.isArray(p.revisions)&&p.additions.length<=25&&p.revisions.length<=13);
   const known=new Map(F.rows),latest=F.rows[0][0],seen=new Set(),limit=p.retrievedAt.slice(0,7);
@@ -18,6 +21,21 @@ export function parseReviewPreview(p,feed,now=Date.now()){
   const revisions=p.revisions.map(r=>{check(r&&month(r.month)&&known.get(r.month)===r.previous&&amount(r.reported)&&r.reported!==r.previous&&!seen.has(r.month));seen.add(r.month);return {month:r.month,previous:r.previous,reported:r.reported};});
   check(p.gap||additions.length||revisions.length);
   return {retrievedAt:p.retrievedAt,additions,revisions,gap:p.gap};
+ }
+ if(feed==='fng-source'){
+  const rowOk=(rows)=>Array.isArray(rows)&&rows.length===1&&Array.isArray(rows[0])&&rows[0].length===4&&rows[0][0]===p.asOf&&typeof rows[0][1]==='string'&&/^(?:0|[1-9]\d?|100)$/.test(rows[0][1])&&typeof rows[0][2]==='string'&&/^\d{10}$/.test(rows[0][2])&&new Date(Number(rows[0][2])*1000).toISOString()===p.asOf+'T00:00:00.000Z'&&['Extreme Fear','Fear','Neutral','Greed','Extreme Greed'].includes(rows[0][3]);
+  check(p.format==='P15_FNG_SOURCE_REVIEW_1'&&fngSourceLimit(p.source)===1&&p.asOf>=FNG_PUBLIC.asOf&&p.asOf<=p.retrievedAt.slice(0,10)&&['candidate-ready','gap-review','same-date-conflict'].includes(p.status)&&rowOk(p.rows)&&Number.isSafeInteger(p.missingDays)&&p.missingDays>=0);
+  check(p.status!=='same-date-conflict'||rowOk(p.previousRows));
+  return {retrievedAt:p.retrievedAt,asOf:p.asOf,status:p.status,rows:p.rows.map(r=>[...r]),missingDays:p.missingDays,previousRows:p.previousRows?.map(r=>[...r])};
+ }
+ if(feed==='cdx-note'){
+  const day=x=>typeof x==='string'&&/^20\d\d-\d\d-\d\d$/.test(x)&&Number.isFinite(Date.parse(x))&&new Date(x).toISOString().slice(0,10)===x;
+  check(p.format==='P15_CDX_NOTE_REVIEW_1'&&p.source===CDX.url&&day(p.asOf)&&p.asOf>=CDX.asOf&&p.asOf<=p.retrievedAt.slice(0,10)&&p.publication===null&&['candidate-review','revision-review'].includes(p.status)&&Array.isArray(p.rows)&&p.rows.length===2);
+  const ig=p.rows.find(r=>r?.id==='cdx_ig'),hy=p.rows.find(r=>r?.id==='cdx_hy'),positive=x=>Number.isFinite(x)&&x>0;
+  check(ig&&hy&&ig.unit==='bp'&&ig.kind==='보고'&&positive(ig.value)&&hy.unit==='가격 포인트'&&hy.kind==='보고'&&positive(hy.value)&&positive(hy.equivalentSpread)&&hy.spreadUnit==='bp'&&hy.spreadKind==='환산 추정');
+  const lanes=x=>Array.isArray(x)&&x.length<=2&&new Set(x).size===x.length&&x.every(id=>['cdx_ig','cdx_hy'].includes(id));
+  check(lanes(p.uncovered)&&lanes(p.mismatch));
+  return {retrievedAt:p.retrievedAt,asOf:p.asOf,status:p.status,rows:[{id:'cdx_ig',value:ig.value,unit:ig.unit,kind:ig.kind},{id:'cdx_hy',value:hy.value,unit:hy.unit,kind:hy.kind,equivalentSpread:hy.equivalentSpread,spreadUnit:hy.spreadUnit,spreadKind:hy.spreadKind}],uncovered:[...p.uncovered],mismatch:[...p.mismatch]};
  }
  check(p.format==='P15_MEMORY_SPOT_REVIEW_1'&&p.source===M.url&&p.unit===M.unit&&Array.isArray(p.groups)&&p.groups.length>=1&&p.groups.length<=3);
  const seen=new Set(),groups=p.groups.map(g=>{
@@ -48,7 +66,7 @@ export function createReviewPreview({clock=Date.now,onChange=()=>{}}={}){
    if(g!==generations.get(feed))return;
    if(rolling){
     check(raw?.format==='P15_REVIEW_REPLAY_STATE_1'&&raw.stored===false&&sourceTime(raw.asOf)&&Date.parse(raw.asOf)<=clock()&&raw.items&&typeof raw.items==='object'&&!Array.isArray(raw.items));
-    const entries=Object.entries(raw.items);check(entries.length>=1&&entries.length<=2);
+    const entries=Object.entries(raw.items);check(entries.length>=1&&entries.length<=4);
     const parsed=entries.map(([key,p])=>{check(sourceTime(p?.retrievedAt)&&Date.parse(p.retrievedAt)<=Date.parse(raw.asOf));return [key,parseReviewPreview(p,key,clock())];});
     // One intentionally selected rolling checkpoint may restore both previews; no reads from disk outside this file.
     for(const [key,data] of parsed){if(key!==feed)generations.set(key,(generations.get(key)||0)+1);states.set(key,{status:'ready',data});}
@@ -58,6 +76,6 @@ export function createReviewPreview({clock=Date.now,onChange=()=>{}}={}){
   onChange();
  }
  function clear(feed){generations.set(feed,(generations.get(feed)||0)+1);states.delete(feed);onChange();}
- function clearAll({notify=true}={}){for(const feed of ['finra','memory-spot']){generations.set(feed,(generations.get(feed)||0)+1);states.delete(feed);}if(notify)onChange();}
+ function clearAll({notify=true}={}){for(const feed of ['finra','memory-spot','cdx-note','fng-source']){generations.set(feed,(generations.get(feed)||0)+1);states.delete(feed);}if(notify)onChange();}
  return {view,open,clear,clearAll};
 }

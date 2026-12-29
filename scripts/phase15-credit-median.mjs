@@ -1,3 +1,4 @@
+import {parseCreditNote,chooseCreditNote} from './phase15-credit-note-review.mjs';
 import {httpIssueFields} from './phase15-source-gate.mjs';
 // Private candidates for the existing curated route. No direct inserts or benchmark closes.
 import {isoDay,closeDay} from '../src/market/phase15-account-daily.mjs';
@@ -34,7 +35,7 @@ export function creditBoundary(now){
  return d.toISOString().slice(0,10);
 }
 export async function collectCredit({now=new Date(),reuse=[],load}={}){
- const facts=[],audit=[],pending=new Map(),end=creditBoundary(now);
+ const facts=[],audit=[],pending=new Map(),end=creditBoundary(now);let note=null,targets=[];
  const report=(feed,status,extra={})=>audit.push({feed,status,...extra});
  for(const feed of Object.keys(feeds)){
   if(reuse.includes(feed)){report(feed,'phase1-reuse');continue;}
@@ -65,6 +66,8 @@ export async function collectCredit({now=new Date(),reuse=[],load}={}){
    report(feed,through<saved?'source-behind':'no-new-final',{through});pending.delete(feed);
   }
   if(!pending.size)return {audit,facts};
+  targets=[...pending.keys()];
+  try{note=parseCreditNote(plain,{retrievedAt:page.at,finalThrough:limit});}catch{/* The typed series remains independent. */}
   const series=await get(base.original,8000000),rows=JSON.parse(series.data);
   check(rows&&typeof rows==='object'&&!Array.isArray(rows)&&Object.hasOwn(rows,through));
   const {_meta:meta,_defs,_schedule_db,...byDay}=rows;
@@ -109,7 +112,8 @@ export async function collectCredit({now=new Date(),reuse=[],load}={}){
    }
   }
  }catch(e){for(const feed of pending.keys())report(feed,'source-review',httpIssueFields(e));}
- return {audit,facts};
+ const publicNote=chooseCreditNote(note,facts,targets);if(publicNote.audit)audit.push(publicNote.audit);
+ return {audit,facts,notePending:publicNote.pending};
 }
 
 // Keep the new edition local until the private store has been read back.

@@ -1,0 +1,45 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {parseCreditNote,chooseCreditNote} from '../scripts/phase15-credit-note-review.mjs';
+import {collectCredit} from '../scripts/phase15-credit-median.mjs';
+import {planReviewReplay,reviewReplayState} from '../scripts/phase15-review-replay.mjs';
+import {parseReviewPreview,createReviewPreview} from '../src/market/phase15-review-preview.mjs';
+import {renderPrimaryPublicReference as render} from '../src/ui/phase15-primary-public-reference.mjs';
+import {Node} from './helpers/phase15-dom-fixture.mjs';
+globalThis.document={createElement:t=>new Node(t)};
+const text=(day,ig='56.1',price='105.96',spread='346.7')=>'Series through '+day+' 596 trading days Morning note · data through '+day+' CDX.NA.IG five-year closed at '+ig+' basis points, unchanged on the day. CDX.NA.HY five-year priced at '+price+', up 0.44 point over the week despite a one-day slip of 0.02, with the equivalent spread at '+spread+' basis points. Every number in this note appears in the tables below.';
+const date='2026-12-30T15:00:00.000Z',options={retrievedAt:date,finalThrough:'2026-12-29'};
+test('B259 known note reused; new exact written note staged only when needed, preserve price/spread and time',()=>{
+ const old=parseCreditNote(text('2026-12-28'),options);assert.equal(chooseCreditNote(old).pending,null);
+ const next=parseCreditNote(text('2026-12-29','56.2','105.95','347.0'),options);
+ assert.deepEqual(next.rows.map(r=>r.value),[56.2,105.95]);
+ assert.equal(next.rows[1].equivalentSpread,347);
+ const both=[{feed:'cdx_ig',asOf:next.asOf,row:[next.asOf,'56.2']},{feed:'cdx_hy',asOf:next.asOf,row:[next.asOf,'347.0']}];
+ assert.equal(chooseCreditNote(next,both).pending,null);
+ const conflict=chooseCreditNote(next,[{...both[0],row:[next.asOf,'57.2']},both[1]]);
+ assert.equal(conflict.pending.status,'revision-review');
+ const pending=chooseCreditNote(next).pending;
+ assert.ok(planReviewReplay('cdx-note',pending).pending);
+ assert.equal(planReviewReplay('cdx-note',{...pending,retrievedAt:'2026-12-30T16:00:00.000Z'},pending).pending,null);
+ assert.equal(parseReviewPreview(pending,'cdx-note',Date.parse(date)).rows.length,2);
+ assert.throws(()=>parseCreditNote(text('2026-12-30'),options));
+ assert.throws(()=>parseCreditNote(text('2026-12-29').replace('equivalent spread at','price at'),options));
+});
+test('B259 already fetched page supplies public candidate if raw series unavailable, no third network call',async()=>{
+ const calls=[];
+ const p=await collectCredit({now:new Date(date),load:async url=>{calls.push(url);if(calls.length===1)return {url,retrievedAt:date,body:Buffer.from(text('2026-12-29','56.2','105.95','347.0'))};throw Error('source unavailable');}});
+ assert.equal(calls.length,2);assert.equal(p.facts.length,0);assert.equal(p.notePending.asOf,'2026-12-29');assert.equal(p.notePending.stored,false);
+ const carry=planReviewReplay('cdx-note',p.notePending).carry;
+ const state=reviewReplayState({'cdx-note':carry},new Date(date));
+ const data=new TextEncoder().encode(JSON.stringify(state));
+ const reader=createReviewPreview({clock:()=>Date.parse(date)});
+ await reader.open('cdx-note',{name:'review-replay-state.json',size:data.length,arrayBuffer:async()=>data.buffer});
+ assert.match(render({id:'cdx_hy'},'1m',{reviewReader:reader}).textContent,/105\.95 가격 포인트/);
+ assert.match(render({id:'cdx_hy'},'1m',{reviewReader:reader}).textContent,/347 bp · 환산 추정/);
+});
+test('B259 provisional note refused; HTML entities accepted, stored report disagreement audited without duplicate staging',()=>{
+ assert.throws(()=>parseCreditNote(text('2026-12-29').replace('596 trading days','· provisional'),options));
+ const n=parseCreditNote(text('2026-12-28').replace('·','&middot;'),options);
+ const p=chooseCreditNote(n,[{feed:'cdx_ig',asOf:n.asOf,row:[n.asOf,'57.1']}]);
+ assert.equal(p.pending,null);assert.equal(p.audit.status,'saved-note-typed-discrepancy');
+});

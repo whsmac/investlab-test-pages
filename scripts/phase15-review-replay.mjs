@@ -3,8 +3,8 @@
 import {createHash} from 'node:crypto';
 import {readFile,stat} from 'node:fs/promises';
 import {join} from 'node:path';
-const names=Object.freeze({finra:'finra-pending.json','memory-spot':'memory-spot-pending.json'});
-const formats=Object.freeze({finra:'P15_FINRA_REVIEW_1','memory-spot':'P15_MEMORY_SPOT_REVIEW_1'});
+const names=Object.freeze({finra:'finra-pending.json','memory-spot':'memory-spot-pending.json','cdx-note':'cdx-note-pending.json','fng-source':'fng-source-pending.json'});
+const formats=Object.freeze({finra:'P15_FINRA_REVIEW_1','memory-spot':'P15_MEMORY_SPOT_REVIEW_1','cdx-note':'P15_CDX_NOTE_REVIEW_1','fng-source':'P15_FNG_SOURCE_REVIEW_1'});
 const validTime=x=>typeof x==='string'&&Number.isFinite(Date.parse(x))&&new Date(x).toISOString()===x;
 function identity(feed,p){
  if(!p||p.format!==formats[feed]||p.stored!==false||!validTime(p.retrievedAt))return null;
@@ -48,6 +48,17 @@ export function planReviewReplay(feed,pending,prior=null){
   const next=delta.length?sign(feed,{...pending,groups:delta}):null;
   return {pending:next,carry:delta.length?carried:prior,audit:{feed,status:next?'pending-stage':behind.length?'source-behind-staged':'pending-already-staged',reviewIdentity:next?.reviewIdentity??prior.reviewIdentity??identity(feed,prior),stored:false,...(behind.length?{olderBoards:behind}:{})}};
  }
+ if(feed==='fng-source'&&comparable&&pending.asOf<prior.asOf)return {pending:null,carry:prior,audit:{feed,status:'source-behind-staged',stored:false}};
+ if(feed==='fng-source'&&comparable&&pending.asOf===prior.asOf){
+  const eq=JSON.stringify(pending.rows)===JSON.stringify(prior.rows);
+  if(prior.status==='same-date-conflict'&&(eq||JSON.stringify(pending.rows)===JSON.stringify(prior.previousRows)))return {pending:null,carry:prior,audit:{feed,status:'unresolved-same-date-conflict',stored:false}};
+  if(eq&&pending.status===prior.status&&pending.missingDays===prior.missingDays)return {pending:null,carry:prior,audit:{feed,status:'pending-already-staged',stored:false}};
+  if(!eq){
+   const conflict=sign(feed,{...pending,status:'same-date-conflict',writeInput:null,previousRows:prior.rows});
+   return {pending:conflict,carry:conflict,audit:{feed,status:'same-date-conflict',stored:false}};
+  }
+ }
+ if(feed==='cdx-note'&&comparable&&pending.asOf<prior.asOf)return {pending:null,carry:prior,audit:{feed,status:'source-behind-staged',stored:false}};
  const same=comparable&&identity(feed,prior)===key;
  if(same)return {pending:null,carry:prior,audit:{feed,status:'pending-already-staged',reviewIdentity:key,stored:false}};
  const next=key?sign(feed,pending):pending;
