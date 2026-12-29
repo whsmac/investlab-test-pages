@@ -293,7 +293,7 @@ function renderIndicators(items){
  const members=localMemberPacket(localNdxMemberReader);
  if(members)history.push(members);
  history.push(localReportPoints({localCtaPriorReader,localCtaAdditionalReader,localSoxPublicPeReader}));
- mountOverview(root,items,period,history,releases);
+ mountOverview(root,items,period,history,releases,{ddr:localServerDdr5Reader.view(),ssd:localSsdPostquarterReader.view(),facts:privateReportFacts});
 }
 function sectorTile(ticker,name,rows,weight){
  const def={kind:'price',cadence:'일간'},view=periodView(def,rows.map(r=>({date:r.date,value:r.close})),period);

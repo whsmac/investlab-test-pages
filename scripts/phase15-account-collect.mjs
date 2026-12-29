@@ -16,6 +16,7 @@ import {INDEX,BASE_EDITION,editions,reportUrls,parseEdition,reportKey,reportIden
 import {gpuUrl,dueMonths,parseGpuMonth,gpuIdentity,gpuKey,validGpu} from '../src/market/phase15-account-gpu.mjs';
 import {parseBounds,rateUrls,parseQuarters,pairIdentity,pairKey,validPair,QUARTERS,RATE_BASE,RATE_DIGEST,NDX_DIGEST} from '../src/market/phase15-account-pairs.mjs';
 import {hbmReport,hbmFreshness} from '../src/market/phase15-hbm-freshness.mjs';
+import {contractIdentity,validContract} from '../src/market/phase15-contract-release.mjs';
 import {researchIdentity,validResearch,inventoryIdentity,validInventory} from '../src/market/phase15-account-inventory.mjs';
 import {collectResearch,collectInventory,collectChips,validLta} from './phase15-chip-intake.mjs';
 const sha=s=>createHash('sha256').update(s).digest('hex');
@@ -122,7 +123,7 @@ function build(feed,row,meta,state,peer){
 }
 function checkpointKeys(seen){
  const keys=new Set(seen.map(d=>typeof d==='string'?d:d.document_key));
- ensure([...keys].every(k=>/^p15inventory_research_[0-9]{8}_[a-f0-9]{24}$/.test(k)||/^p15inventory_[0-9]{6}_[a-f0-9]{24}$/.test(k)||/^p15release\d{8}_vlsiLta_[a-f0-9]{24}$/.test(k)||/^p15pair_(?:bounds_\d{8}|(?:ndx|spx)_\d{4}Q[1-4])_[a-f0-9]{24}$/.test(k)||/^p15gpu_\d{6}_(?:closed|partial)_[a-f0-9]{24}$/.test(k)||/^(?:p15fsr|p15obs_[a-z]+|p15week_(?:WTREGEN|WRESBAL))_\d{8}_[a-f0-9]{24}$/.test(k)),'invalid-checkpoint');
+ ensure([...keys].every(k=>/^p15release[0-9]{8}_tf(?:SSD|DRAM)20[0-9]{2}Q[1-4]_[a-f0-9]{24}$/.test(k)||/^p15inventory_research_[0-9]{8}_[a-f0-9]{24}$/.test(k)||/^p15inventory_[0-9]{6}_[a-f0-9]{24}$/.test(k)||/^p15release\d{8}_vlsiLta_[a-f0-9]{24}$/.test(k)||/^p15pair_(?:bounds_\d{8}|(?:ndx|spx)_\d{4}Q[1-4])_[a-f0-9]{24}$/.test(k)||/^p15gpu_\d{6}_(?:closed|partial)_[a-f0-9]{24}$/.test(k)||/^(?:p15fsr|p15obs_[a-z]+|p15week_(?:WTREGEN|WRESBAL))_\d{8}_[a-f0-9]{24}$/.test(k)),'invalid-checkpoint');
  return keys;
 }
 // Compare published precision only. Never join, round or replace stored series.
@@ -348,7 +349,8 @@ const guardedOwner=`select o.user_id from public.investlab_phase2_pilot_owner o
 export function privateSql(docs){
  ensure(docs.length>0&&docs.length<=50&&new Set(docs.map(d=>d.document_key)).size===docs.length);
  for(const {document_key:key,payload:p} of docs){
-  if(p.format==='P15_INVENTORY_RESEARCH_1')ensure(validResearch(key,p,sha(researchIdentity(p))));
+  if(p.format==='P15_CONTRACT_RANGE_1')ensure(validContract(key,p,sha(contractIdentity(p))));
+  else if(p.format==='P15_INVENTORY_RESEARCH_1')ensure(validResearch(key,p,sha(researchIdentity(p))));
   else if(p.format==='P15_INVENTORY_1')ensure(validInventory(key,p,sha(inventoryIdentity(p))));
   else if(p.format==='P15_RELEASE_1')ensure(validLta(key,p));
   else if(p.format==='P15_PAIR_1')ensure(validPair(key,p,sha(pairIdentity(p))));
@@ -383,6 +385,7 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
    from public.investlab_phase2_documents d join owner_row o on d.user_id=o.user_id
    where d.module='research_reference' and d.revision=1 and
    ((d.document_key ~ '^p15release[0-9]{8}_vlsiLta_[a-f0-9]{24}$' and d.payload->>'format'='P15_RELEASE_1')
+    or (d.document_key ~ '^p15release[0-9]{8}_tf(SSD|DRAM)20[0-9]{2}Q[1-4]_[a-f0-9]{24}$' and d.payload->>'format'='P15_CONTRACT_RANGE_1')
     or (d.document_key ~ '^p15inventory_research_[0-9]{8}_[a-f0-9]{24}$' and d.payload->>'format'='P15_INVENTORY_RESEARCH_1')
     or (d.document_key ~ '^p15inventory_[0-9]{6}_[a-f0-9]{24}$' and d.payload->>'format'='P15_INVENTORY_1')
     or (d.document_key like 'p15obs%' and d.payload->>'format'='P15_DAILY_2')

@@ -1,3 +1,4 @@
+import {mountMobile,mobileJump} from './phase15-mobile.mjs';
 import {overviewModel,atObservation} from '../market/phase15-overview-model.mjs';
 import {GROUPS} from '../market/phase15-registry.mjs';
 import {structuredValue,structuredChart} from './phase15-structured-ui.mjs';
@@ -215,7 +216,7 @@ function menu(){
  function link(label,node,detail){
   const b=make('button',label);b.type='button';
   if(detail)b.append(make('span',detail));
-  b.onclick=()=>{dialog.close();if(node.tagName==='DETAILS')node.open=true;jump(node)};
+  b.onclick=()=>{dialog.close();mobileJump(node);if(node.tagName==='DETAILS')node.open=true;jump(node)};
   links.append(b);
  }
  for(const section of document.querySelectorAll('.il-tail>.il-section'))link(section.firstElementChild.textContent,section);
@@ -224,7 +225,7 @@ function menu(){
   for(const c of chartRows)if(c.model.item.group===key)link(c.name,c.panel,c.model.view.latest?.date||'');
  }
 }
-export function mountOverview(root,items,p,chunks,rows){
+export function mountOverview(root,items,p,chunks,rows,context){
  const original=[...root.querySelectorAll('[data-indicator-id]')];
  const template=document.getElementById('il-sample');
  if(!template?.content)return; // keep the full original details in non-template renderers
@@ -241,4 +242,5 @@ export function mountOverview(root,items,p,chunks,rows){
  observer=new ResizeObserver(entries=>{for(const e of entries){const c=resizeSet.get(e.target);if(c)draw(c)}});
  for(const c of chartRows)if(c.model.points.length>1){resizeSet.set(c.svg,c);observer.observe(c.svg)}
  changeDate(selected);menu();
+ mountMobile(root,chartRows,p,rows,context,()=>{if(selected)changeDate(null)});
 }

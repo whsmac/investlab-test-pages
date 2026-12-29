@@ -59,16 +59,18 @@ details summary{cursor:pointer;min-height:44px;align-content:center}
 .phase15-original{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65}.phase15-original dt{font-weight:700}.phase15-original dd{margin:0 0 12px}.phase15-original li{margin-bottom:8px}
 </style>
 <link rel="stylesheet" href="./src/ui/phase15-overview.css">
+<link rel="stylesheet" href="./src/ui/phase15-mobile.css">
 </head>
 <body id="il-markets-b198">
 <main class="wrap il-device">
 <div class="il-head">
         <div class="il-row il-heading">
-          <div class="il-name"><span class="il-mark" aria-hidden="true"><b></b><b></b><b></b></span><h1>시장 동향</h1></div>
+          <button hidden id="mb-back" aria-label="뒤로" type="button">‹</button><div class="il-name"><span class="il-mark" aria-hidden="true"><b></b><b></b><b></b></span><b class="mb-brand">INVESTLAB</b><h1>시장 동향</h1></div>
           <span class="il-asof">기준일 확인 중</span>
           <button type="button" class="il-icon il-menu" aria-label="지표 바로가기" aria-expanded="false" aria-controls="il-quick"><svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18M6 12h12M10 19h4"/></svg></button>
         </div>
         <div class="il-period" id="indicatorPeriod" role="group" aria-label="전체 지표 조회 기간"></div>
+<div id="mb-tabs" hidden></div>
 <div class="il-reading" hidden>
           <button type="button" class="il-icon" aria-label="이전 관측일"><svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
           <strong aria-live="polite"></strong>
@@ -76,7 +78,9 @@ details summary{cursor:pointer;min-height:44px;align-content:center}
           <button type="button" class="il-recent">최신으로<svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
         </div>
       </div>
-      <section id="indicatorGrid" class="il-content" aria-label="시장 지표 전 항목"></section>
+      <section id="mb-screen" hidden aria-label="시장 동향 요약"></section>
+<nav id="mb-nav" hidden aria-label="시장 동향 메뉴"></nav>
+<section id="indicatorGrid" class="il-content" aria-label="시장 지표 전 항목"></section>
 <div class="il-tail">
 <details class="il-section" id="il-brief"><summary>시장·연준 브리핑</summary><div id="phase15Briefings" class="indicator-grid"></div></details>
 <details class="il-section" id="il-core"><summary>핵심 국면 지표</summary><div id="phase15Core" class="indicator-grid"></div></details>

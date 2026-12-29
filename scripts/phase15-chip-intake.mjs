@@ -44,6 +44,8 @@ export function tableLinks(html,url){
  const imgs=[...html.matchAll(/<img\b[^>]*?\bsrc="(https:\/\/img\.trendforce\.com\/(?:EDM|News)\/\d{4}\/\d{2}\/[\w.-]+\.(?:png|jpg|jpeg))"/g)].map(m=>m[1]);
  return [...new Set(imgs.filter(s=>s.includes('/EDM/')||s.split('/').at(-1).startsWith(url.split('/').at(-1).slice(0,8))))];
 }
+const archivedEditions=new Set(['20260202-12911.html','20260703-13134.html','20260709-13140.html','20260930-13258.html',
+ '20261119-13314.html','20261127-13327.html','20261224-13372.html','20260611-13092.html','20260901-13210.html','20261207-13341.html','20260825-13198.html']);
 export async function collectChips({now=new Date(),load,seen=[],reuse=[]}){
  const audit=[],documents=[],through=now.toISOString().slice(0,10),keys=new Set(seen.map(d=>typeof d==='string'?d:d.document_key));
  async function get(url){
@@ -70,14 +72,29 @@ export async function collectChips({now=new Date(),load,seen=[],reuse=[]}){
  if(reuse.includes('contracts'))audit.push({feed:'contracts',status:'phase1-reuse'});
  else try{
   const urls=memoryArticles((await get(CHIP_INDEX)).body,through);
-  const editions=[];
+  const editions=[],pending=new Map();
   for(const url of urls){
    try{
+    const articleDay=stamp(url.split('/').at(-1));
+    if(archivedEditions.has(url.split('/').at(-1))){editions.push({url,status:'archive-reuse'});continue;}
     const page=await get(url),images=tableLinks(page.body,url);
-    editions.push({url,images,status:images.length?'table-review':'text-review'});
+    // The archived editions through the B204 cut-off have already been processed.
+    const found=articleDay>'2026-12-29'?contractDocuments(page,url):[];
+    let conflicts=0;
+    for(const doc of found){
+     const k=doc.document_key,prefix=k.slice(0,-24);
+     if(keys.has(k))continue;
+     if([...keys].some(x=>x.startsWith(prefix))||pending.has(prefix)&&pending.get(prefix)?.document_key!==k){
+      conflicts++;pending.set(prefix,null);continue;
+     }
+     pending.set(prefix,doc);
+    }
+    editions.push({url,images,conflicts,status:conflicts?'revision-review':images.length?'table-review':'text-review'});
    }catch{editions.push({url,status:'retry'})}
   }
-  audit.push({feed:'contracts',status:editions.some(e=>e.status==='retry')?'partial-retry':'checked',editions,candidates:0});
+  const additions=[...pending.values()].filter(Boolean);
+  documents.push(...additions);
+  audit.push({feed:'contracts',status:editions.some(e=>e.status==='retry')?'partial-retry':editions.some(e=>e.conflicts)?'revision-review':'checked',editions,candidates:additions.length});
  }catch{audit.push({feed:'contracts',status:'retry'})}
  return {audit,documents};
 }
@@ -149,4 +166,30 @@ export async function collectResearch({load,seen=[],reuse=[],articles=[]}){
   }catch{audit.push({feed,url,status:'scope-review'})}
  }
  return {audit,documents};
+}
+
+import {contractBase,contractIdentity,contractKey,validContract} from '../src/market/phase15-contract-release.mjs';
+// A narrower input than general NAND, DRAM or bit shipment growth. No deduction from charts.
+export function contractDocuments({body,receipt,retrievedAt},url){
+ const article=/<article\b[^>]*>([\s\S]*?)<\/article>/.exec(body)?.[1];
+ if(!article)return [];
+ const dates=[...body.matchAll(/"datePublished"\s*:\s*"([^"]+)"/g)];
+ check(dates.length===1&&body.includes('rel="canonical" href="'+url+'"'));
+ const publishedAt=dates[0][1],published=publishedAt.slice(0,10);
+ const out=new Map();
+ const pattern=/(?:^|[.!?]\s+|TrendForce predicts that |, )(enterprise SSD|server DRAM) (?:contract )?prices (are expected to rise|will rise|rose|increased) by (\d+(?:\.\d+)?)\s*[-–~]\s*(\d+(?:\.\d+)?)% (?:QoQ|quarter-over-quarter) in ([1-4])Q(\d{2})(?=[., ]|$)/gi;
+ const text=article.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi,'');
+ for(const para of text.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi)){
+  const s=plain(para[1].replace(/&(?:ndash|#8211|#x2013);/gi,'–').replace(/&nbsp;/gi,' '));
+  for(const [,name,verb,lo,hi,q,y] of s.matchAll(pattern)){
+   const payload={...contractBase,product:/SSD/i.test(name)?'SSD':'DRAM',quarter:'20'+y+'-Q'+q,
+    kind:/rise$/i.test(verb)?'전망':'보고',lo:+lo,hi:+hi,published,publishedAt,url,receipt,retrievedAt};
+   const hash=digest(contractIdentity(payload)),document_key=contractKey(payload,hash);
+   check(validContract(document_key,payload,hash));
+   const k=payload.product+payload.quarter;
+   check(!out.has(k)||out.get(k).document_key===document_key);
+   out.set(k,{document_key,payload});
+  }
+ }
+ return [...out.values()];
 }

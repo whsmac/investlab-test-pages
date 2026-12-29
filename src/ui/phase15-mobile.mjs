@@ -1,0 +1,199 @@
+import {topics,compareIndices,contractCharts,inventoryReports,pcRelease} from '../market/phase15-mobile.mjs';
+import {DDR5_SOURCE} from '../market/phase15-server-ddr5-contract-local-report.mjs';
+import {SEP_REUSE} from '../market/phase15-sep-reuse.mjs';
+import {bars,trajectory,sign,fmt,date,safe} from './phase15-mobile-charts.mjs';
+
+const controls=[['home','브리핑','M3 4h18v16H3z M7 8h10M7 12h10M7 16h5'],
+ ['market','시장 흐름','M2 20h20M3 16l6-7 4 3 8-9m-6 0h6v6'],
+ ['chips','반도체','M5 5h14v14H5z M9 9h6v6H9z M8 2v3m4-3v3m4-3v3M8 19v3m4-3v3m4-3v3M2 8h3m-3 4h3m-3 4h3m14-8h3m-3 4h3m-3 4h3'],
+ ['all','전체 지표','M4 4h5v5H4zM15 4h5v5h-5zM4 15h5v5H4zM15 15h5v5h-5z']];
+const chipTabs=[['chips','계약가격'],['inventory','재고 현황'],['basis','출처와 기준']];
+const btn=(key,label,cl='mb-link')=>'<button type="button" class="'+cl+'" data-page="'+key+'">'+label+'</button>';
+const box=html=>'<div class="mb-box">'+html+'</div>';
+const heading=(t,h='')=>'<div class="mb-line"><h2>'+t+'</h2><small>'+h+'</small></div>';
+const link=(url,label)=>/^https:\/\//.test(url)?'<a target="_blank" rel="noopener noreferrer" href="'+safe(url)+'">'+safe(label)+' ↗</a>':'';
+const list=entries=>box(entries.map(([to,title,desc,stamp])=>btn(to,(stamp?'<b>'+stamp+'</b>':'')+'<span>'+title+(desc?'<small>'+desc+'</small>':'')+'</span>','mb-entry')).join(''));
+const names=['나스닥100','S&P 500'];
+const long=d=>Number(d.slice(5,7))+'월 '+Number(d.slice(8))+'일';
+const change=(a,b)=>a>0&&b>0?'두 지수 동반 상승':a<0&&b<0?'두 지수 동반 하락':a===b?'두 지수 보합':'두 지수의 흐름이 엇갈렸습니다';
+function brief(pair,rate,period,view,news){
+ if(!pair)return heading('핵심 브리핑')+box('같은 구간의 두 지수 종가를 확인하고 있습니다.')+btn('il-brief','시장·연준 브리핑')+btn('all','전체 지표 보기');
+ const {lines,start,end,spread}=pair,[a,b]=lines,home=view==='home',low=view==='low';
+ const stamp=d=>start.slice(0,4)===end.slice(0,4)?long(d):date(d,true);
+ const when=date(start,true)+' – '+date(end,true);
+ const rally=a.low===b.low&&a.low>start&&a.low<end&&a.rebound>0&&b.rebound>0;
+ const diff=Math.abs(spread)<.005?'두 지수의 등락률 차이는 0.01%p 미만입니다.':
+  (spread>0?'나스닥100이 S&P 500을':'S&P 500이 나스닥100을')+' '+fmt(Math.abs(spread))+'%p 웃돌았습니다.';
+ const headline=rally?stamp(a.low)+' 저점에서 반등':change(a.change,b.change);
+ let out=home?'<div class="mb-lead"><div class="mb-line"><em>핵심 브리핑</em><small>'+when+'</small></div><strong>'+headline+'</strong><p>'+diff+'</p></div>':
+  heading(low?'저점 이후 흐름':'두 지수 비교',when);
+ const comparison='<div class="mb-pair">'+lines.map((r,i)=>'<span><small>'+names[i]+'</small>'+
+  (home?'':'<strong>'+fmt(r.last)+'</strong>')+'<b>'+sign(r.change)+'%</b></span>').join('')+'</div>'+
+  trajectory(lines,{tall:!home,low})+'<div class="mb-line"><small>시작일 종가 대비 등락률</small><em>'+(home?'상세 비교':low?'전체 구간':'저점 보기')+'  ›</em></div>';
+ out+=btn(home?'market':low?'market':'low',comparison,'mb-box mb-comparison');
+ if(!home){
+  out+=heading('기간 해석')+lines.map((r,i)=>'<p>'+names[i]+' · '+stamp(r.low)+' 저점 이후 '+sign(r.rebound)+'%</p>').join('')+
+   '<small>공통 관측일 기준 · 저점부터 종료일까지의 등락률입니다.</small>'+
+   box('기준일과 출처<p>Yahoo Finance · ^NDX / ^GSPC · 1단계 자료</p><small>'+date(end,true)+' 종가 · 공통 '+a.points.length+'일</small>')+
+   btn('home','기간 브리핑으로 돌아가기')+btn('id:us10y','미 국채 10년물 보기')+btn('id:sox','필라델피아 반도체 보기');
+  return out;
+ }
+ const events=news.filter(r=>r.date>start&&r.date<=end).sort((x,y)=>y.date.localeCompare(x.date))
+  .filter((r,i,all)=>i===all.findIndex(v=>v.to===r.to));
+ const policy=events.find(r=>r.to==='fed');
+ if(policy&&events.indexOf(policy)>1)events.splice(1,0,...events.splice(events.indexOf(policy),1));
+ const highLow=[['market',(a.high===b.high?'두 지수 모두':'나스닥100')+' 기간 최고 종가',a.high.slice(0,4)+'년 · 나스닥100 '+fmt(a.max),date(a.high)],
+  ['low',(a.low===b.low?'두 지수 모두':'나스닥100')+' 기간 최저 종가',a.low.slice(0,4)+'년 · 나스닥100 '+fmt(a.min),date(a.low)]];
+ const rows=events.map(e=>[e.to,safe(e.title),safe(e.desc),date(e.date,start.slice(0,4)!==end.slice(0,4))]);
+ if(period==='1d')rows.push(['market',change(a.change,b.change),'Yahoo Finance · 직전 종가 비교',date(end)]);
+ const latest=rate?.view.latest,delta=rate?.view.change;
+ if(period==='1d'&&latest?.date===end&&delta)rows.push(['id:us10y','미 국채 10년물 '+fmt(latest.value,3)+'%','직전 관측일 대비 '+sign(delta.value,1)+'bp',date(end)]);
+ const longTerm=['6m','1y','3y'].includes(period);
+ if(!longTerm||rows.length)out+=heading(rows.length?'기간 주요 소식':'기간 최고점과 저점',events.length?'발표·보도일 기준':'관측일 기준')+list(rows.length?rows.slice(0,2):highLow);
+ if(longTerm)out+=heading('기간 최고점과 저점','관측일 기준')+list(highLow);
+ if(latest&&Number.isFinite(latest.value)){
+  out+=btn('id:us10y','<span>미 국채 10년물<strong>'+fmt(latest.value,3)+'%</strong></span>'+
+   trajectory([rate],{mini:true})+'<em>'+(delta?sign(delta.value,1)+'bp':'비교 보류')+'</em>','mb-box mb-rate');
+  if(latest.date!==end)out+='<small>금리 기준일 '+date(latest.date,true)+'</small>';
+ }
+ return out+'<small class="mb-foot">종가 기준  ·  Yahoo Finance  /  InvestLab</small>';
+}
+function newEditions(updates){
+  if(!updates.length)return '';
+  return heading('추가 발표','TrendForce · 전분기 대비')+
+   updates.map(r=>box((r.product==='SSD'?'기업용 SSD':'서버 DRAM')+' · '+r.quarter+
+    '<p>'+r.lo+'~'+r.hi+'% · '+r.kind+'</p>'+link(r.url,'발표 '+r.published))).join('');
+}
+function chips(view,data,inventory,updates){
+ const {server,enterprise,dram,nand}=data;
+ if(view==='inventory'){
+  return heading('재고는 어떻게 달라졌나')+box(heading('PC 제조사 DRAM 재고','2026년 · 보고')+
+   '<p>분기 말과 다음 분기 초의 재고 주수</p>'+bars(pcRelease.rows,'주')+link(pcRelease.url,pcRelease.source+' · '+pcRelease.published))+
+   '<p>밝은 구간은 보도된 범위입니다. 4분기 초 자료는 분기말 확정치가 아닙니다.</p>'+
+   inventory.map(r=>box(safe(r.title)+'<p>'+safe(r.text)+'</p>'+link(r.url,r.source+' · '+r.date))).join('')+
+   heading('산업 재고 수량','원표 확인 중')+'<p>서버 DRAM·기업용 SSD의 동일 기준 분기별 수량은 미확인입니다. 재고 주수와 제품 수량은 따로 봅니다.</p>'+btn('basis','출처와 기준');
+ }
+ if(view==='bands')return heading('분기별 발표 범위','전분기 대비 · %')+
+  [dram,nand].map((a,i)=>box((i?'기업용 SSD → NAND 전체':'서버 DRAM → 일반 DRAM')+
+   '<small>'+(i?'26.2Q부터 NAND 전체':'26.4Q부터 일반 DRAM')+'</small>'+bars(a))).join('')+
+   '<p>품목이 바뀌는 지점 전후는 직접 비교하지 않습니다.</p>'+btn('il-chips','판본별 원자료와 용어 보기')+btn('chips','계약가격 그래프 보기');
+ if(view==='basis')return heading('가격과 재고를 읽는 법')+box('서버 DRAM / DDR5<p>한 표의 보고·추정·전망을 구분합니다. 일반 DRAM과 합치지 않습니다.</p>'+
+  link(DDR5_SOURCE.articleUrl,'TrendForce · '+DDR5_SOURCE.articlePublishedOn)+' '+link(DDR5_SOURCE.tableUrl,'공개표'))+
+  box('기업용 SSD<p>전분기 대비 범위, 방향, 근삿값을 구분합니다.</p>'+enterprise.map(r=>r.source?'<p>'+link(r.source.url,r.quarter+' · TrendForce · '+(r.source.sourceDate||r.source.publishedOn))+'</p>':'').join(''))+
+  box('기업용 SSD · 2026년 4분기<p>상승세가 빨라질 것이라는 전망입니다. 전분기 대비 구체적인 비율은 확인되지 않았습니다.</p>'+
+   link('https://www.trendforce.com/presscenter/news/20260930-13258.html','TrendForce · 2026-09-30'))+
+  box('산업 재고<p>보유량으로 수요를 감당할 수 있는 기간을 주 단위로 표시합니다. 공급사와 구매사를 구분합니다.</p>'+link(pcRelease.url,pcRelease.source+' · '+pcRelease.published))+
+  btn('il-chips','원자료와 반도체 용어')+btn('chips','계약가격 그래프 보기');
+ const count=dram.concat(nand).filter(r=>Number.isFinite(r.lo)).length;
+ const range=r=>r.lo+'~'+r.hi+'%';
+ return newEditions(updates)+heading('분기별 계약가격 변화','2026년 · 전분기 대비')+
+  box(heading('서버 DRAM','DDR5 기준')+(server.length===4?'<p>1분기 '+range(server[0])+' 보고 → 4분기 '+range(server[3])+' 전망</p>':'')+bars(server))+
+  box(heading('기업용 SSD','TrendForce')+(enterprise[2].near?'<p>3분기 계약가격은 전분기보다 '+enterprise[2].near+'% 가까이 상승</p>':'')+bars(enterprise))+
+  '<small>밝은 띠는 발표 범위, 점선은 근사치, 화살표는 방향입니다.</small>'+btn('bands','품목별 계약가격 '+count+'개 범위 더 보기')+btn('inventory','재고 현황 보기');
+}
+
+let page='home',stack=[];
+export function mobileJump(node){
+ const key=node.dataset.indicatorId;
+ document.getElementById('mb-screen')?.dispatchEvent(new CustomEvent('navigate',{detail:key?'id:'+key:node.id}));
+}
+export function mountMobile(root,chartRows,period,releases,context,reset){
+ const $=id=>document.getElementById(id),screen=$('mb-screen'),nav=$('mb-nav');
+ if(!screen)return;
+ nav.hidden=false;
+ const models=new Map(chartRows.map(c=>[c.model.item.id,c.model]));
+ const pair=compareIndices(models.get('nasdaq100'),models.get('sp500'));
+ const inventories=inventoryReports(releases),contracts=contractCharts(context);
+ const updates=releases.filter(r=>r.format==='P15_CONTRACT_RANGE_1');
+ const news=inventories.map(r=>({...r,to:'inventory',desc:r.source+' · '+r.text.split(' · ')[0]}));
+ for(const r of updates)news.push({date:r.published,to:'chips',title:(r.product==='SSD'?'기업용 SSD':'서버 DRAM')+' 가격 '+r.kind,desc:r.quarter+' · TrendForce · 전분기 대비 '+r.lo+'~'+r.hi+'%'});
+ news.push({date:pcRelease.published,to:'inventory',title:'PC 제조사 DRAM 재고 증가',desc:pcRelease.source});
+ news.push({date:'2026-12-24',to:'hbm',title:'HBM 3사, 생산능력 확대',desc:'TrendForce · 2027년 시장 전망'});
+ for(const r of releases.filter(r=>r.id==='hbm_price'&&r.kind==='보고'&&r.published)){
+  news.push({date:r.published,to:'id:hbm_price',title:'HBM 가격 보도',desc:r.series});
+ }
+ const policy=models.get('fed_target_range')?.item.rows||[];
+ const policyIndex=policy.findIndex(r=>r.effectiveDate==='2026-12-10');
+ const current=policy[policyIndex],previous=policy[policyIndex-1];
+ const decision=current?.effectiveDate==='2026-12-10'&&Number.isFinite(current.changeBp);
+ const range=v=>fmt(v.lower)+'~'+fmt(v.upper)+'%';
+ const fedTitle=decision?'연준, 기준금리 '+(current.changeBp?fmt(Math.abs(current.changeBp)/100)+'%p '+(current.changeBp>0?'인상':'인하'):'동결'):'연준, 경제전망 발표';
+ news.push({date:SEP_REUSE.releaseDate,to:'fed',title:fedTitle,desc:decision?'FOMC · 목표범위 '+range(current.value):'FOMC · 경제전망 요약(SEP)'});
+ const last=contracts.enterprise[2];
+ if(last.near)news.push({date:last.source.publishedOn,title:'기업용 SSD 계약가격 상승',desc:'TrendForce · 3분기 약 '+last.near+'% 보고',to:'chips'});
+ function navigate(key){
+  if(!key)return;
+  if(key==='back')page=stack.pop()||'home';
+  else{
+   if(controls.some(([k])=>k===key))stack=[];
+   else if(page!==key)stack=[...stack.slice(-8),page];
+   page=key;
+  }
+  reset();paint();window.scrollTo(0,0);
+ }
+ function paint(){
+  const group=page.startsWith('topic:')?topics[+page.slice(6)]:null;
+  const id=page.startsWith('id:')?page.slice(3):null;
+  const tab=chipTabs.some(([k])=>k===page),tail=page.startsWith('il-');
+  const isMarket=['market','low'].includes(page),home=page==='home';
+  const active=home||page==='fed'||page==='hbm'?'home':isMarket?'market':tab||page==='bands'?'chips':'all';
+  const title=group?.name||models.get(id)?.item.label||(tail?$(page).firstElementChild.textContent.trim():'')||
+    ({home:'시장 동향',market:'시장 흐름',low:'시장 흐름',fed:'연준 브리핑',hbm:'반도체 소식',bands:'분기별 발표 범위',all:'전체 지표',settings:'자료와 설정',more:'추가 정보'})[page]||'반도체';
+  const back=!!stack.length||isMarket;
+  document.querySelector('.il-name h1').textContent=title;
+  $('mb-back').hidden=!back;
+  document.querySelector('.il-name').classList.toggle('mb-inner',!!back);
+  $('indicatorPeriod').hidden=!(home||isMarket||group||id);
+  const tabs=$('mb-tabs');tabs.hidden=!tab;
+  tabs.innerHTML=tab?chipTabs.map(([k,t])=>btn(k,t,'mb-tab')).join(''):'';
+  nav.innerHTML=controls.map(([k,t,path])=>btn(k,'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+path+'"/></svg>'+t,'mb-navbtn')).join('');
+  nav.querySelector('[data-page="'+active+'"]').setAttribute('aria-current','page');
+  if(tab)tabs.querySelector('[data-page="'+page+'"]').setAttribute('aria-current','page');
+  root.hidden=!(group||id);
+  root.classList.toggle("mb-single",!!id);
+  for(const c of chartRows){
+   const k=c.model.item.id;
+   c.panel.hidden=!(id===k||group?.ids.includes(k));
+   c.panel.style.order=group?group.ids.indexOf(k):0;
+  }
+  const area=document.querySelector('.il-tail');
+  area.hidden=!tail;
+  for(const section of area.querySelectorAll('.il-section')){
+   section.hidden=section.id!==page;
+   if(!section.hidden)section.open=true;
+  }
+  let html='';
+  if(home||isMarket)html=brief(pair,models.get('us10y'),period,page,news);
+  else if(tab||page==='bands')html=chips(page,contracts,inventories,updates);
+  else if(page==='hbm'){
+   html=heading('HBM 3사, 생산능력 확대','26.12.24')+
+    box('2027년 HBM 매출 전망<p>트렌드포스는 삼성전자와 SK하이닉스, 마이크론이 생산능력을 늘리고 차세대 제품 전환을 앞당기고 있다고 전했습니다. 삼성전자가 2027년 HBM 매출 1위에 오를 가능성을 제시했습니다.</p>'+
+    link('https://www.trendforce.com/presscenter/news/20261224-13372.html','TrendForce · 2026-12-24 전망'))+
+    btn('id:hbm_price','HBM 가격 보기')+btn('chips','분기별 계약가격 보기');
+  }else if(page==='fed'){
+   html=heading(fedTitle,date(SEP_REUSE.releaseDate,true))+
+    (decision?box('연방기금금리 목표범위<div class="mb-pair"><span><small>이전 보관값</small><strong>'+(previous?range(previous.value):'—')+'</strong></span><span><small>12월 10일 효력</small><strong>'+range(current.value)+'</strong></span></div>'+link(current.sourceUrl,'Federal Reserve · 효력일 자료')):'')+
+    box(link(SEP_REUSE.releaseUrl,'FOMC 경제전망 발표')+'<p>참가자 전망과 목표금리 결정을 구분합니다.</p>')+btn('il-brief','시장·연준 브리핑 원문')+btn('market','같은 기간 시장 흐름 보기');
+  }else if(page==='all'){
+   const count=topics.flatMap(t=>t.ids).filter(k=>models.has(k)).length;
+   html=heading('주제별 지표',count+'개')+'<p>필요한 주제를 눌러 세부 항목을 확인하세요.</p>'+
+    list(topics.map(({name,ids},i)=>['topic:'+i,name+'<i>'+ids.filter(k=>models.has(k)).length+'개</i>','',String(i+1).padStart(2,'0')]))+
+    heading('추가 정보')+list([['more','섹터 히트맵과 관심종목','SPY · QQQ · DIA · SOXX'],['settings','자료와 설정','갱신 상태 · 자동 복원 · 용어 풀이']]);
+  }else if(page==='more'){
+   html=list([['il-etfs','구성종목 히트맵'],['il-watch','관심종목'],['il-core','핵심 국면 지표'],['il-groups','축별 변화 히트맵'],['id:gold','금 선물 · 보조 지표'],['il-brief','시장·연준 브리핑']]);
+  }else if(page==='settings'){
+   html=heading('자료 관리')+list([['il-admin','갱신 상태와 출처','자동 수집 · 계정 복원 · 과거 자료 보완'],['il-brief','시장·연준 브리핑']])+
+    heading('근거와 용어')+list([['bands','반도체 계약가격 발표 범위'],['basis','가격과 재고의 기준'],['il-chips','반도체 원자료와 용어 풀이']])+
+    '<p>지표 47개와 별도 항목 12개에 각각 6개 기준을 적용합니다.</p>'+btn('all','전체 지표로 돌아가기');
+  }
+  screen.hidden=!html;screen.innerHTML=html;
+ }
+ screen.addEventListener('navigate',e=>navigate(e.detail),{signal:newNavigationSignal()});
+ for(const n of [screen,nav,$('mb-tabs')])n.onclick=e=>navigate(e.target.closest('[data-page]')?.dataset.page);
+ $('mb-back').onclick=()=>navigate('back');
+ paint();
+}
+let handler;
+function newNavigationSignal(){
+ handler?.abort();handler=new AbortController();return handler.signal;
+}

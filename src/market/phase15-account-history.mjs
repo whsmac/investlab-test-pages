@@ -1,3 +1,4 @@
+import {contractIdentity,validContract} from './phase15-contract-release.mjs';
 import {researchIdentity,validResearch,inventoryIdentity,validInventory} from './phase15-account-inventory.mjs';
 import {isLta,ltaIdentity,validLtaRecord} from './phase15-hbm-freshness.mjs';
 async function sha(text){
@@ -110,6 +111,11 @@ export async function readReleases(client,current,{onInvalid=()=>{},now=Date.now
      else if(prefix==='p15gpu')rows.push(await decodeGpu(d,now));
      else if(prefix==='p15fsr')rows.push(await decodeReport(d,now));
      else if(prefix==='p15week')weeks.push(await decodeWeek(d,now));
+     else if(prefix==='p15release'&&/^p15release[0-9]{8}_tf/.test(d.document_key)){
+      const p=d.payload;
+      check(d.revision===1&&validContract(d.document_key,p,await sha(contractIdentity(p)))&&Date.parse(p.retrievedAt)<=now);
+      rows.push(p);
+     }
      else if(prefix==='p15release'){
       const p=decodeRelease(d,owner);
       check(!p.feed&&!p.weekly&&!p.fsr&&!p.gpu&&!p.pair&&p.published<=today);
