@@ -1,3 +1,4 @@
+import {readCollectorJson,LARGE_COLLECTOR_INPUT,needsBenchmarkInput} from './phase15-local-input.mjs';
 import {inspectCollectorInputs} from './phase15-collector-preflight.mjs';
 import {writeRunReviewArtifacts,readRunPublicHistory} from './phase15-run-review-artifacts.mjs';
 import {beginReviewStateStore,inspectReviewStateStore} from './phase15-review-state-store.mjs';
@@ -14,7 +15,7 @@ import {createHash} from 'node:crypto';
 import {scheduledSourceGate,guardedLoader,scheduledIntakeMode,publicHttpFailure,httpIssueFields} from './phase15-source-gate.mjs';
 import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
-import {mkdtemp,writeFile,readFile} from 'node:fs/promises';
+import {mkdtemp,writeFile} from 'node:fs/promises';
 import {readFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
@@ -769,22 +770,22 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  }
  const reuse=parseReuse(process.env.PHASE15_REUSED);
  ensure(!!process.env.PHASE15_SEEN,'seen-checkpoint-required');
- const seen=seenEnvelope(JSON.parse(await readFile(process.env.PHASE15_SEEN,'utf8')));
+ const seen=seenEnvelope(await readCollectorJson(process.env.PHASE15_SEEN,LARGE_COLLECTOR_INPUT));
  const now=new Date();
  const reviewStore=await beginReviewStateStore(process.env.PHASE15_REVIEW_STATE_DIR,{fallbackDir:process.env.PHASE15_REVIEW_PENDING_DIR,now});
  try{
  const manifest=process.env.PHASE15_SOURCE_GATE===undefined?undefined:
-  JSON.parse(await readFile(process.env.PHASE15_SOURCE_GATE,'utf8'));
+  await readCollectorJson(process.env.PHASE15_SOURCE_GATE);
  sourceGate=scheduledSourceGate(manifest,{now,mode:scheduledIntakeMode(process.env)});
  // Apply source routing even for a local handoff. Do not treat reuse as a new fetch.
  const shared=sharedResponseLoader(process.env.PHASE15_SHARED_RESPONSES?
-  JSON.parse(await readFile(process.env.PHASE15_SHARED_RESPONSES,'utf8')):undefined,downloadRaw,now);
+  await readCollectorJson(process.env.PHASE15_SHARED_RESPONSES,LARGE_COLLECTOR_INPUT):undefined,downloadRaw,now);
  loadGuarded=guardedLoader(sourceGate,shared.load,{reuseTerminalHttpFailures:true});
  // Reuse a local phase-one publication if available. Never fetch the file here.
  let benchmarks=null;
- if(['yvix','comp','sox','djia','trader','giwcomp','giwsox','btc','sentiment'].some(k=>!reuse.includes(k))){
+ if(needsBenchmarkInput(reuse)){
   const path=process.env.PHASE15_BENCHMARKS||new URL('../data/market-index-benchmarks.json',import.meta.url);
-  try{benchmarks=JSON.parse(await readFile(path,'utf8'));}
+  try{benchmarks=await readCollectorJson(path);}
   catch(error){if(error.code!=='ENOENT'||process.env.PHASE15_BENCHMARKS)benchmarks={};}
  }
  const {end,audit,documents}=await collect({now,reuse,seen,benchmarks});

@@ -5,7 +5,8 @@ import {MEMORY_SPOT_MAX_PRIOR_REPORTS,memorySpotRowsKey} from '../src/market/pha
 import {FINRA_MAX_PRIOR_REPORTS,FINRA_MAX_OLDER_REPORTS,finraReport,finraEditionKey,finraCoordinates,validFinraOlderTimes} from '../src/market/phase15-finra-conflicts.mjs';
 import {parseReviewPreview} from '../src/market/phase15-review-preview.mjs';
 import {createHash} from 'node:crypto';
-import {readFile,stat} from 'node:fs/promises';
+import {readCollectorJson} from './phase15-local-input.mjs';
+import {stat} from 'node:fs/promises';
 import {join} from 'node:path';
 const names=Object.freeze({finra:'finra-pending.json','memory-spot':'memory-spot-pending.json','cdx-note':'cdx-note-pending.json','fng-source':'fng-source-pending.json'});
 const formats=Object.freeze({finra:'P15_FINRA_REVIEW_1','memory-spot':'P15_MEMORY_SPOT_REVIEW_1','cdx-note':'P15_CDX_NOTE_REVIEW_1','fng-source':'P15_FNG_SOURCE_REVIEW_1'});
@@ -189,12 +190,6 @@ export function reviewReplayState(entries,now=new Date()){
  }
  return {format:'P15_REVIEW_REPLAY_STATE_1',asOf:at,stored:false,items};
 }
-async function readPrivateJson(path,max){
- const meta=await stat(path);
- if(!meta.isFile()||meta.size<=0||meta.size>max)throw Error('invalid review file');
- const bytes=await readFile(path);if(bytes.length!==meta.size)throw Error('review file changed');
- return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
-}
 export async function priorReviewFile(dir,feed,{knownAt=null}={}){
  if(!Object.hasOwn(names,feed))throw Error('unknown review feed');
  if(!dir)return null;
@@ -205,12 +200,12 @@ export async function priorReviewFile(dir,feed,{knownAt=null}={}){
   try{parseReviewPreview(p,feed,Date.parse(knownAt));return true;}catch{return false;}
  };
  let direct=null;
- try{direct=await readPrivateJson(join(dir,names[feed]),262144);}
+ try{direct=await readCollectorJson(join(dir,names[feed]),262144);}
  catch{direct=null;}
  // A damaged delta does not erase the independently validated rolling file.
  if(direct&&(!(feed==='finra'&&direct.gap)&&!trusted(feed,direct)||!usable(direct)))direct=null;
  try{
-  const state=await readPrivateJson(join(dir,REVIEW_STATE_FILE),524288);
+  const state=await readCollectorJson(join(dir,REVIEW_STATE_FILE),524288);
   if(state?.format!=='P15_REVIEW_REPLAY_STATE_1'||state.stored!==false||!validTime(state.asOf)||knownAt!==null&&state.asOf>knownAt||
      !state.items||typeof state.items!=='object'||Array.isArray(state.items)||
      Object.keys(state.items).some(k=>!Object.hasOwn(names,k)))return direct;
@@ -227,4 +222,16 @@ export async function priorReviewFile(dir,feed,{knownAt=null}={}){
     direct.groups.every(g=>prior.groups.some(p=>boardKey(p)===boardKey(g)&&(g.conflictOverflow===true&&p.asOf===g.asOf&&p.previousReports?.length===MEMORY_SPOT_MAX_PRIOR_REPORTS||direct.retrievedAt===prior.retrievedAt&&sameGroup(p,g)&&groupTime(p,prior)===groupTime(g,direct)))))return prior;
   return direct;
  }catch{return direct;}
+}
+
+// Explicit previous run directory only. Inspect the same candidate selection
+// that execution uses, never the directory contents or private candidate data.
+export async function inspectReviewFallback(dir,{knownAt}={}){
+ if(!dir)return {status:'not-supplied'};
+ try{
+  if(!(await stat(dir)).isDirectory()||!validTime(knownAt))throw Error('invalid-directory');
+  const items=await Promise.all(Object.keys(names).map(feed=>priorReviewFile(dir,feed,{knownAt})));
+  const usableFeeds=items.filter(Boolean).length;
+  return {status:usableFeeds?'usable-candidates':'no-usable-candidates',usableFeeds};
+ }catch{return {status:'invalid-or-unreadable'};}
 }

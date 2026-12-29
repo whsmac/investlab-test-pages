@@ -41,7 +41,7 @@ test('checkpoint preflight reads only, does not remove locks or expose private p
   assert.equal((await inspect()).status,'checkpoint-initial');assert.deepEqual(await readdir(d),[]);
   s=await beginReviewStateStore(d,{now:new Date(at)});
   const lock=await inspect();assert.equal(lock.status,'locked');assert.equal(lock.stored,false);assert.equal(lock.executed,false);assert.equal(lock.readOnly,true);assert.ok(!JSON.stringify(lock).includes(d));
-  const finra={format:'P15_FINRA_REVIEW_1',source:F.url,unit:F.unit,kind:'보고',retrievedAt:at,publication:null,additions:[['2026-11',1400000]],revisions:[],gap:false,stored:false};
+  const finra={format:'P15_FINRA_REVIEW_1',source:F.url,unit:F.unit,kind:'보고',retrievedAt:at,publication:null,additions:[],revisions:[{month:F.rows[0][0],previous:F.rows[0][1],reported:1400000}],gap:false,stored:false};
   await s.save(reviewReplayState({finra:planReviewReplay('finra',finra).carry},new Date(at)));await s.release();
   const file=join(d,REVIEW_STATE_FILE),before=await readFile(file,'utf8'),st=await inspect();
   assert.equal(st.status,'checkpoint-reused');assert.equal(st.feeds,1);assert.equal(st.asOf,at);assert.equal(await readFile(file,'utf8'),before);

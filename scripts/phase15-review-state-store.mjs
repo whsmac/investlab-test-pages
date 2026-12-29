@@ -1,6 +1,8 @@
+import {readCollectorJson} from './phase15-local-input.mjs';
+import {parseReviewPreview} from '../src/market/phase15-review-preview.mjs';
 // Optional persistent private staging checkpoint. Never an account receipt.
 // Requires a pre-existing private directory outside the checkout. No discovery.
-import {lstat,realpath,open,readFile,mkdtemp,writeFile,rename,rm} from 'node:fs/promises';
+import {lstat,realpath,open,mkdtemp,writeFile,rename,rm} from 'node:fs/promises';
 import {isAbsolute,relative,join,sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {REVIEW_STATE_FILE,reviewReplayState,priorReviewFile} from './phase15-review-replay.mjs';
@@ -12,13 +14,13 @@ function validated(raw){
  const normalized=reviewReplayState(raw.items,new Date(raw.asOf));
  const keys=Object.keys(raw.items);
  check(keys.length>0&&keys.length===Object.keys(normalized.items).length&&keys.every(k=>raw.items[k].reviewIdentity===normalized.items[k].reviewIdentity));
+ // A digest alone does not validate the source, units, periods or reported values.
+ for(const [feed,p] of Object.entries(normalized.items))parseReviewPreview(p,feed,Date.parse(raw.asOf));
  return normalized;
 }
 async function readState(path){
- let stat;try{stat=await lstat(path);}catch(e){if(e.code==='ENOENT')return null;throw error();}
- check(stat.isFile()&&!stat.isSymbolicLink()&&(stat.mode&0o077)===0&&stat.size>0&&stat.size<=524288&&(typeof process.getuid!=='function'||stat.uid===process.getuid()));
- const bytes=await readFile(path);check(bytes.byteLength===stat.size);
- try{return validated(JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes)));}catch{throw error();}
+ try{return validated(await readCollectorJson(path,524288,{privateFile:true}));}
+ catch(e){if(e.code==='ENOENT')return null;throw error();}
 }
 async function privateDirectory(requested,checkout){
  check(typeof requested==='string'&&isAbsolute(requested));
