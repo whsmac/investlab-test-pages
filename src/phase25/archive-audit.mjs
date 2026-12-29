@@ -134,7 +134,7 @@ export async function archiveAudit(client,current,market,showSources,ticket,offe
  const weeks=[];
  const weekly=weeklyContext(archive?.items,market?.indices,w=>weeks.push(w));
  let pool;
- const reports={...native.value?.reports,creditWeeks:creditWeeks(archive?.items,weeks),
+ const reports={...native.value?.reports,indices:market?.indices,creditWeeks:creditWeeks(archive?.items,weeks),
   moneyWindows:heldReview.some(r=>r.id==="m2")?moneyWindows(archive?.items.get("m2")):[]};
  const extensions=weeklyExtensions(weekly,paths,weeks,chunks,heldReview,reports,references,new Date(),v=>{pool=v;},native.value?.cta);
  if(pool?.credit)pool.credit.outcomes=creditOutcomes(reports.creditWeeks,market?.indices);

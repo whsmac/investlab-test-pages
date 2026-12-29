@@ -3,7 +3,7 @@
 import {CTA_PRIOR_SOURCES,CTA_PRIOR_RECEIPT} from '../market/phase15-cta-prior-editions-local-report.mjs';
 import {CTA_MONTHLY_PRIOR_SOURCES,CTA_MONTHLY_PRIOR_RECEIPT,ctaConditionLabel} from '../market/phase15-cta-monthly-local-report.mjs';
 import {CTA_ADDITIONAL_SOURCES,CTA_ADDITIONAL_RECEIPT} from '../market/phase15-cta-additional-local-report.mjs';
-import {weeklyPool} from './weekly-pool.mjs';
+import {weeklyMeans} from './weekly-bridge.mjs';
 
 const scenarios=['flat','up','down'];
 export function ctaEditions(reports,now){
@@ -43,7 +43,7 @@ export function ctaStudies(weekly,paths,rows,editions){
   }
   const paired=matches.filter(m=>m.edition.votes.length===3);
   if(!paired.length)return [];
-  const calculate=i=>weeklyPool(weekly,paths,paired.map(({row,edition})=>({
+  const calculate=i=>weeklyMeans(weekly,paths,paired.map(({row,edition})=>({
    extra:i<0?row.extra:[...row.extra,'algo_buying'],
    profiles:[i<0?row.profile:{...row.profile,algo_buying:edition.votes[i]}]
   })));
@@ -84,7 +84,7 @@ export function pooledCTA(weekly,paths,rows,studies,pool){
   }
   if(!matches.length)continue;
   if(new Set(matches.map(m=>m.edition.date)).size!==matches.length)return null;
-  const calculate=apply=>weeklyPool(weekly,paths,matches.map(({row,edition})=>({
+  const calculate=apply=>weeklyMeans(weekly,paths,matches.map(({row,edition})=>({
    extra:apply?[...row.extra,'algo_buying']:row.extra,
    profiles:[apply?{...row.profile,algo_buying:edition.votes[index]}:row.profile]
   })));

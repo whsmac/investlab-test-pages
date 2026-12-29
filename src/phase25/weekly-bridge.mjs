@@ -10,6 +10,32 @@ const positive=x=>Number.isFinite(x)&&x>0;
 // current public paths and aligned historical direction counts. No dated
 // valuation, monthly snapshot or previous issue is carried into a new run.
 export function weeklyBridge(weekly,paths,extra=[],onDistribution){
+ return evaluate(weekly,paths,extra,onDistribution,false);
+}
+
+// Each unresolved vote has equal positive and negative mass. The projected
+// level is linear in opposition for a fixed path, so its mean needs no
+// distribution. Quantiles and joint outcomes still use the full evaluator.
+export function weeklyMeans(weekly,paths,groups){
+ if(!weekly||!groups.length)return null;
+ const horizons=[1,5,10].map(session=>({session,means:{ndx:0,spx:0}}));
+ let n=0;
+ for(const {extra,profiles} of groups){
+  if(profiles.some(p=>p.n!==1))return null;
+  const sample=evaluate({...weekly,profiles,n:profiles.length},paths,extra,null,true);
+  if(!sample||sample.n!==profiles.length)return null;
+  n+=sample.n;
+  for(const h of horizons)for(const p of paths){
+   const move=p.path[h.session-1]-p.base;
+   h.means[p.symbol.toLowerCase()]+=sample.n*p.base+move*(sample.n-(move>0?sample.down:sample.up));
+  }
+ }
+ if(!n||n>weekly.n)return null;
+ for(const h of horizons)for(const k of ['ndx','spx'])h.means[k]/=n;
+ return {n,horizons};
+}
+
+function evaluate(weekly,paths,extra,onDistribution,meanOnly){
  const observed=new Set([...baseObserved,...extra]);
  if(observed.size!==baseObserved.size+extra.length)return null;
  if(!weekly?.profiles?.length||paths?.length!==2)return null;
@@ -30,9 +56,9 @@ export function weeklyBridge(weekly,paths,extra=[],onDistribution){
  const residual=unused.filter(d=>!observed.has(d.id)).map(({id,group,label})=>({id,group,label,size:sizes.get(group)}));
  const additions=unused.filter(d=>extra.includes(d.id));
  if(additions.length!==extra.length||weekly.profiles.some(p=>extra.some(id=>!sign(p[id]))))return null;
- const mass=voteMass(residual);
+ const mass=meanOnly?null:voteMass(residual);
  const span=residual.reduce((s,d)=>s+weight(d.group),0);
- if(!mass||weekly.profiles.some(p=>!Number.isSafeInteger(p.n)||p.n<=0||!sign(p.btc)||
+ if((!meanOnly&&!mass)||weekly.profiles.some(p=>!Number.isSafeInteger(p.n)||p.n<=0||!sign(p.btc)||
   ![p.up,p.down].every(x=>Number.isInteger(x)&&x>=0)||p.up+p.down>4||![0,1].includes(p.policy))||
   weekly.profiles.reduce((n,p)=>n+p.n,0)!==weekly.n)return null;
  const profiles=weekly.profiles.filter(p=>sign(p.fed_assets)&&sign(p.us2y));
@@ -46,6 +72,7 @@ export function weeklyBridge(weekly,paths,extra=[],onDistribution){
   bySize.get(row.size).push(row.label);
  }
  const joint=[];
+ const sums={n,up:0,down:0};
  for(const p of profiles){
   let up=(p.up+Number(p.fed_assets>0))*weight('liquidity')+
    (Number(p.btc>0)+Number(p.us2y>0))*weight('rates');
@@ -55,9 +82,15 @@ export function weeklyBridge(weekly,paths,extra=[],onDistribution){
    if(p[id]>0)up+=weight(group);
    if(p[id]<0)down+=weight(group);
   }
+  if(meanOnly){
+   sums.up+=p.n*(up+span/2);
+   sums.down+=p.n*(down+span/2);
+   continue;
+  }
   for(const {fraction,count} of mass)
    joint.push({up:up+span*fraction,down:down+span*(1-fraction),count:p.n*count,policy:p.policy});
  }
+ if(meanOnly)return sums;
  const sets=[null,0,1].flatMap(policy=>{
   const rows=policy===null?joint:joint.filter(r=>r.policy===policy);
   const total=rows.reduce((s,r)=>s+r.count,0);

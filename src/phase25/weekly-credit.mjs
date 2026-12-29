@@ -1,6 +1,6 @@
-import {closingIntervals} from './held-alignment.mjs';
+import {weeklyOutcomes} from './weekly-outcomes.mjs';
 import {IRATES_CDX_SOURCE,IRATES_CDX_PROVIDER,validIratesCdxRow} from '../market/phase15-irates-cdx-policy.mjs';
-import {weeklyPool} from './weekly-pool.mjs';
+import {weeklyMeans} from './weekly-bridge.mjs';
 
 const ids=['cdx_ig','cdx_hy'];
 // Only authenticated owner archive projections. The mixed daily report at
@@ -58,7 +58,7 @@ export function creditComparison(weekly,paths,rows,history){
  }
  const groups=[];
  for(const [key,sample] of sets){
-  const pool=weeklyPool(weekly,paths,sample.map(r=>({extra:r.extra,profiles:[r.profile]})));
+  const pool=weeklyMeans(weekly,paths,sample.map(r=>({extra:r.extra,profiles:[r.profile]})));
   if(!pool||pool.n!==sample.length)return null;
   groups.push({key,n:pool.n,horizons:pool.horizons.map(h=>({session:h.session,...h.means}))});
  }
@@ -70,43 +70,8 @@ export function creditComparison(weekly,paths,rows,history){
   source:IRATES_CDX_PROVIDER,url:IRATES_CDX_SOURCE};
 }
 
-// Same sample for all horizons and both starts. Do not jump a missing
-// benchmark session or assert that the CDX publication was known at close.
 export function creditOutcomes(history,indices){
- const market=closingIntervals(indices);
- if(!market||!history?.matched.size)return null;
- const prices=[...market.prices.values()],index=new Map([...market.prices.keys()].map((d,i)=>[d,i]));
- const buckets=new Map(),spaced=new Map();
- let last=-Infinity;
- for(const [day,key] of [...history.matched].sort(([a],[b])=>a.localeCompare(b))){
-  const i=index.get(day);
-  if(i===undefined||prices[i+11]?.block!==prices[i].block)continue;
-  if(!buckets.has(key))buckets.set(key,[]);
-  buckets.get(key).push(i);
-  // Select before grouping, independently of the CDX direction and returns.
-  if(i>=last+11){
-   if(!spaced.has(key))spaced.set(key,[]);
-   spaced.get(key).push(i);
-   last=i;
-  }
- }
- if(!buckets.size)return null;
- return {asOf:market.asOf,...summarize(buckets,prices),spaced:summarize(spaced,prices)};
-}
-
-function summarize(buckets,prices){
- const groups=[];
- for(const [key,sample] of buckets){
-  const horizons=[1,5,10].map(session=>{
-   const stats=(symbol,lag)=>{
-    const returns=sample.map(i=>100*(prices[i+lag+session][symbol]/prices[i+lag][symbol]-1));
-    return {mean:returns.reduce((a,b)=>a+b,0)/sample.length,up:returns.filter(v=>v>0).length};
-   };
-   return {session,ndx:[stats('ndx',0),stats('ndx',1)],spx:[stats('spx',0),stats('spx',1)]};
-  });
-  groups.push({key,n:sample.length,horizons});
- }
- return {n:groups.reduce((sum,g)=>sum+g.n,0),groups};
+ return weeklyOutcomes(history?.matched,indices);
 }
 
 // Use only previously validated B194 OAS endpoint directions. A disagreement
@@ -127,7 +92,7 @@ function oasComparison(weekly,paths,rows,history){
   baseline.push({extra,profiles:[profile]});
   filtered.push({extra:keep?extra:extra.filter(k=>k!==id),profiles:[profile]});
  }
- const before=weeklyPool(weekly,paths,baseline),after=weeklyPool(weekly,paths,filtered);
+ const before=weeklyMeans(weekly,paths,baseline),after=weeklyMeans(weekly,paths,filtered);
  if(!before||!after||before.n!==sample.length||after.n!==sample.length)return null;
  return {n:sample.length,confirmed,opposed,other:sample.length-confirmed-opposed,
   horizons:before.horizons.map((h,i)=>({session:h.session,before:h.means,after:after.horizons[i].means}))};

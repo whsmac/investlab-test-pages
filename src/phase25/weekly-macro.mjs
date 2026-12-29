@@ -1,4 +1,4 @@
-import {weeklyPool} from './weekly-pool.mjs';
+import {weeklyMeans} from './weekly-bridge.mjs';
 import {m2Revisions} from './m2-revisions.mjs';
 import {validDay} from '../market/phase15-model.mjs';
 
@@ -18,7 +18,7 @@ export function moneyWindows(item){
 const votes=new Map([['상승',-1],['하락',1],['보합',0]]);
 const priceIds=['cpi_headline','cpi_core','ppi_headline','ppi_core','pce_headline','pce_core'];
 function run(weekly,paths,groups){
- const pool=weeklyPool(weekly,paths,groups);
+ const pool=weeklyMeans(weekly,paths,groups);
  return pool?.horizons.map(h=>({session:h.session,...h.means}));
 }
 

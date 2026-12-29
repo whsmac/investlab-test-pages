@@ -1,3 +1,5 @@
+import {NQ_YAHOO_SOURCE} from '../market/phase15-nq-yahoo-local-history.mjs';
+import {BTC_ETF_HISTORY_DOC} from '../market/phase15-btc-etf-local-history.mjs';
 import {el,fold,fmt} from './ui.mjs';
 import {models} from '../analysis/phase25-market-forecast.mjs';
 import {BTC_NOTICE,BTC_RIGHTS} from '../market/phase15-coinmetrics-policy.mjs';
@@ -100,6 +102,9 @@ function poolPanel(box,pool,used){
  }
  macroPanel(view,pool.macro);
  if(pool.credit)creditPanel(view,pool.credit);
+ if(pool.flows)flowPanel(view,pool.flows);
+ if(pool.futures)futuresPanel(view,pool.futures);
+ if(pool.combined)combinedPanel(view,pool.combined);
  if(pool.contributions){
   const {entries,totals}=pool.contributions;
   const panel=fold(view,'제안 v176 · 47개 지표별 반영 내역');
@@ -265,12 +270,69 @@ function creditPanel(view,c){
  el(actual,'p','주 종료일 종가 기준 / 다음 거래일 종가 기준 · 평균 수익률과 상승 횟수');
  const spaced=fold(actual,'제안 v194 · 수익률 구간 중복 제외 · '+c.outcomes.spaced.n+'주');
  el(spaced,'small','가장 이른 비교일부터 11거래일 이상 간격을 둡니다. CDX 방향이나 수익률을 보기 전에 날짜를 고른 뒤 분류합니다. 표시는 주 종료일 기준 / 다음 거래일 기준입니다.');
- for(const [parent,groups] of [[actual,c.outcomes.groups],[spaced,c.outcomes.spaced.groups]])for(const g of groups){
+ outcomeGroups(actual,c.outcomes.groups,names);
+ outcomeGroups(spaced,c.outcomes.spaced.groups,names);
+}
+
+function outcomeGroups(parent,groups,names){
+ for(const g of groups){
   const section=fold(parent,names[g.key]+' · '+g.n+'주');
   for(const h of g.horizons){
    el(section,'p','+'+h.session+'거래일');
    for(const [key,label] of [['ndx','나스닥100'],['spx','S&P 500']])
     el(section,'small',label+' · '+h[key].map(v=>v.mean.toFixed(2)+'% ('+v.up+'/'+g.n+')').join(' / '));
   }
+ }
+}
+
+function flowPanel(view,f){
+ const panel=fold(view,'제안 v195 · 미국 현물 BTC ETF 자금 흐름과 가격 · '+f.n+'주');
+ const names={inflow:'순유입·유입일 우세·BTC 상승',outflow:'순유출·유출일 우세·BTC 하락',
+  price:'금액·일수 일치, BTC 반대 또는 보합',split:'금액과 일수 반대',flat:'순액 0 또는 일수 동률'};
+ el(panel,'a','CoinBoss · 미국 현물 BTC ETF 순유입 보고').href=BTC_ETF_HISTORY_DOC;
+ el(panel,'small',f.first+' ~ '+f.last+' · 시작 수요일 다음 거래일부터 종료 수요일까지 공통 거래일만 사용합니다. 누락·0 표기·정정·Farside 대조 보류일이 있는 주는 제외합니다.');
+ el(panel,'small','BTC 가격은 수요일 간 UTC 기준 보고입니다. ETF 거래 마감과 시각이 다릅니다. '+BTC_NOTICE);
+ el(panel,'a','Coin Metrics 이용 조건').href=BTC_RIGHTS;
+ for(const [k,n] of Object.entries(f.counts))el(panel,'p',names[k]+' · '+n+'주');
+ el(panel,'small','평균 지수 추정 · 순액 기준 / 순액과 일수 일치 / BTC 가격까지 일치. 조건 미충족 시 ETF만 양방향으로 가정합니다. BTC 자체의 비중은 유지합니다.');
+ signalResults(panel,f,names,'제안 v196 · ETF 흐름 이후 실제 지수 수익률');
+}
+
+function futuresPanel(view,f){
+ const panel=fold(view,'제안 v197 · 나스닥100 선물과 현물 방향 · '+f.n+'주');
+ const names={up:'동반 상승',down:'동반 하락',split:'반대 방향',flat:'한쪽 이상 보합'};
+ el(panel,'a','Yahoo Finance NQ=F · Chief-rich 보관판').href=NQ_YAHOO_SOURCE.page;
+ el(panel,'small',f.first+' ~ '+f.last+' · Yahoo Finance 나스닥100 종가 보고와 같은 수요일 구간의 선물 변화를 비교합니다. 선물의 월물 교체 기준과 공식 정산가 여부는 미확인입니다.');
+ for(const [k,n] of Object.entries(f.counts))el(panel,'p',names[k]+' · '+n+'주');
+ el(panel,'small','평균 지수 추정 · 기존 / 현물과 같은 방향일 때만 선물 반영 / 선물 전체 양방향 가정. 현물에 추가 비중을 부여하지 않습니다.');
+ if(f.counts.split+f.counts.flat===0)el(panel,'small','이 표본에서는 현물 방향 조건을 추가해도 선물 반영 결과가 같습니다. 선물의 독립적인 예측력은 미확인입니다.');
+ signalResults(panel,f,names,'제안 v198 · 선물·현물 비교 이후 실제 지수 수익률');
+}
+
+function signalResults(panel,f,names,title){
+ for(const h of f.horizons){
+  el(panel,'p','+'+h.session+'거래일');
+  for(const [key,label] of [['ndx','나스닥100'],['spx','S&P 500']])
+   el(panel,'small',label+' · '+h.means.map(m=>fmt(m[key])).join(' / '));
+ }
+ const o=f.outcomes;
+ if(!o)return;
+ const actual=fold(panel,title+' · '+o.n+'주');
+ el(actual,'small','Yahoo Finance 종가 보고 · '+o.asOf+' 기준. 11거래일 연속 종가가 있는 표본의 평균 수익률과 상승 횟수입니다. 주 종료일 / 다음 거래일 종가에서 시작합니다. 공표 시각은 미확인으로 사후 비교에 한정합니다.');
+ const spaced=fold(actual,'수익률 구간 중복 제외 · '+o.spaced.n+'주');
+ el(spaced,'small','방향과 수익률을 확인하기 전에 가장 이른 주부터 11거래일 이상 간격을 두고 선택합니다.');
+ outcomeGroups(spaced,o.spaced.groups,names);
+ outcomeGroups(actual,o.groups,names);
+}
+
+function combinedPanel(view,c){
+ const panel=fold(view,'제안 v199 · ETF·신용·선물 공통 표본 · '+c.n+'주');
+ el(panel,'small',c.first+' ~ '+c.last+' · ETF는 순액·일수·BTC 가격 방향이, 하이일드 OAS는 CDX IG·HY 방향까지 일치한 경우만 유지합니다. 선물은 현물과의 중복 영향을 확인하기 위해 전부 양방향으로 가정합니다.');
+ el(panel,'small','공개 입력과 지표별 비중은 유지합니다. 제안 v189·191·195·197의 동일 보관 자료를 사용합니다. 각 지표를 따로 바꾼 영향의 합과 세 조건을 함께 적용한 평균 변화가 일치할 때 표시합니다.');
+ el(panel,'p','기존 대비 평균 지수 변화 추정 · +1 / +5 / +10거래일 (포인트)');
+ const format=values=>values.map(v=>v.toFixed(4)).join(' / ');
+ for(const [i,t] of c.totals.entries()){
+  el(panel,'p',t.symbol+' 합계 · '+format(t.delta));
+  for(const e of c.effects)el(panel,'small',e.label+' · '+e.removed+'주 변경 · '+format(e.changes[i]));
  }
 }

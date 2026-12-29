@@ -1,3 +1,4 @@
+import {flowStudy,futuresStudy,combinedStudy} from './weekly-flows.mjs';
 import {creditComparison} from './weekly-credit.mjs';
 import {weeklyMacro} from './weekly-macro.mjs';
 import {ctaStudies,ctaEditions,pooledCTA} from './cta-history.mjs';
@@ -23,7 +24,7 @@ const editions=[
 const usable=r=>Number.isFinite(r?.value)&&!r.private&&!r.estimated&&!r.provisional&&!r.breakBefore&&
  r.state!=='revision'&&r.modelEligible!==false&&r.historicalPointInTimeEligible!==false;
 
-function availableVotes({start,end,sessions},[credit,nq,flows]){
+function availableVotes({start,end,sessions},[credit,nq,flows],onFlow){
  const votes={};
  if(!sessions.length||sessions.at(-1)!==end)return votes;
  const a=credit.get(start),b=credit.get(end),x=nq.get(start),y=nq.get(end);
@@ -31,13 +32,15 @@ function availableVotes({start,end,sessions},[credit,nq,flows]){
   votes.hy_spread=Math.sign(a.value-b.value);
  if(usable(x)&&usable(y)&&x.value>0&&y.value>0&&!sessions.some(day=>nq.get(day)?.breakBefore))
   votes.nasdaq100_futures=Math.sign(y.value-x.value);
- let total=0;
+ let total=0,balance=0;
  for(const day of sessions){
   const f=flows.get(day);
   if(!usable(f)||!f.value||farsideB174Disposition(day)!=='not-flagged')return votes;
   total+=f.value;
+  balance+=Math.sign(f.value);
  }
  votes.btc_etf=Math.sign(total);
+ onFlow?.(Math.sign(balance));
  return votes;
 }
 
@@ -91,7 +94,8 @@ export function weeklyExtensions(weekly,paths,weeks,chunks,held,reports,referenc
  const used=new Set(paths.flatMap(p=>p.ids));
  for(const w of weeks){
   const period=w.end.slice(0,7);
-  const votes=availableVotes(w,maps);
+  let breadth;
+  const votes=availableVotes(w,maps,v=>{breadth=v;});
   const all={...votes};
   const directions=monthly?.series.map(s=>s.points.get(period)?.mom)??[];
   const inflation={};
@@ -117,7 +121,7 @@ export function weeklyExtensions(weekly,paths,weeks,chunks,held,reports,referenc
   if(!buckets.has(key))buckets.set(key,{extra,profiles:[]});
   const weeklyProfile={...w.profile,...all};
   buckets.get(key).profiles.push(weeklyProfile);
-  timed.push({period,extra,profile:weeklyProfile,start:w.start,end:w.end});
+  timed.push({period,breadth,extra,profile:weeklyProfile,start:w.start,end:w.end});
   if(Object.keys(votes).length!==3)continue;
   const profile={...w.profile,...votes};
   matches.push({...w,profile});
@@ -141,7 +145,10 @@ export function weeklyExtensions(weekly,paths,weeks,chunks,held,reports,referenc
     extra:[...extra,cta.id],profiles:profiles.map(p=>({...p,[cta.id]:cta.sign}))
    })));
    const studies=ctaStudies(weekly,paths,timed,ctaEditions(reports?.ctaHistory,now));
-   onPool({...pool,credit:creditComparison(weekly,paths,timed,reports?.creditWeeks),
+   onPool({...pool,flows:flowStudy(weekly,paths,timed,reports?.indices),
+    futures:futuresStudy(weekly,paths,timed,reports?.indices),
+    combined:combinedStudy(weekly,paths,timed,reports?.creditWeeks),
+    credit:creditComparison(weekly,paths,timed,reports?.creditWeeks),
     macro:weeklyMacro(weekly,paths,timed,monthly,reports?.moneyWindows),ctaStudies:studies,ctaImpact:pooledCTA(weekly,paths,timed,studies,pool),
     contributions:contributions(paths,timed,pool),contrasts:sourceStudy(weekly,paths,[...buckets.values()],disposition(now)),
     withoutPE:withoutMultiples(weekly,paths,[...buckets.values()]),timing:timingStudy(weekly,paths,timed),ndx:ndx?.rows.slice(2,4),sox,sources,peUrl:pe?.url,
