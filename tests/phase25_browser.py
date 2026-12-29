@@ -154,7 +154,8 @@ with sync_playwright() as pw:
   ('contextual',4,11,'주간 일평균 증감','Yahoo Finance ^VIX'),
   ('sentiment',5,12,'원점수 미확정','FearGreedFlow'),
   ('scenario',6,16,'범용 DRAM 계약가격 전망','TrendForce'),
-  ('earnings',7,17,'매출 성장률 9.9%','FactSet')]:
+  ('earnings',7,17,'매출 성장률 9.9%','FactSet'),
+  ('retail',8,18,'2025 연간 289.5','보도일 2026-12-23')]:
   p.goto(base+'market-forecast.html')
   p.wait_for_selector('polyline')
   before=p.evaluate("JSON.parse(localStorage.getItem('investlab.25.issued.v1')).length")

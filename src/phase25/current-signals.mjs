@@ -1,5 +1,5 @@
 import {annual,earningsSignal} from './earnings.mjs';
-import {scenarioGroups} from './scenario.mjs';
+import {scenarioGroups,retailScenario} from './scenario.mjs';
 import scenario from './reviewed-scenario.mjs';
 import sentiment from './reviewed-sentiment.mjs';
 import {FEARGREEDFLOW_SOURCE} from '../market/phase15-nq-sentiment-local-history.mjs';
@@ -93,6 +93,13 @@ export function currentAdjustment(items,rows,coverage,path,version=4){
  if(withScenario){
   const extra=scenarioGroups(scenario,data.reviewed,now);
   if(!withMood||!extra||extra.flat().some(s=>coverage.used.some(u=>u.id===s.id)))return null;
+  if(version===8){
+   const retail=retailScenario(scenario,data.reviewed,now);
+   if(!retail||coverage.used.some(u=>u.id===retail.id))return null;
+   // Keep annual participation separate from the overlapping year-end
+   // rebalancing projections, which stay last and apply only to day one.
+   groups.push([retail]);
+  }
   groups.push(...extra);
   if(scenario.availableAt>availableAt)availableAt=scenario.availableAt;
  }

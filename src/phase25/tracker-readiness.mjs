@@ -82,7 +82,7 @@ export function readiness(market,archive,comparison,references){
    }
    const ref=model??personal;
    const estimated=ref?ref.estimated:account?.estimated;
-   if(model?.currentOnly)note.push((model.scenario?'발표일 기준 전망 시나리오 · ':'현재 신호 · ')+model.description);
+   if(model?.currentOnly)note.push((model.reportEstimate?'보도일 기준 누적 추정 · ':model.scenario?'발표일 기준 전망 시나리오 · ':'현재 신호 · ')+model.description);
    return {id,label,group,role:model?(f.estimates.length?'모델 입력':'전망 보류'):personal?'개인 비교':'제외',
     source:ref?.source??account?.binding.source??null,date:ref?.date??account?.lastAsOf??null,
     classification:personal?'보고':estimated===true?'추정':estimated===false?'보고':'미확인',

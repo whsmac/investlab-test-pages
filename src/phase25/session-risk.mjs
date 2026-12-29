@@ -45,17 +45,17 @@ export function sensitivity(base,path,signals){
 }
 
 export function sessionRisk({indices,items,model},chunks,now=new Date(),cta,reports){
- const selected=['earnings','scenario'].includes(model)?model:'sentiment';
+ const selected=['earnings','scenario','retail'].includes(model)?model:'sentiment';
  const symbols=['NDX','SPX'];
  const dates=symbols.map(s=>indices.get(s)?.slice(-3).map(r=>r.date));
  if(!dates[0]||!dates[0].every((d,i)=>d===dates[1]?.[i]))return null;
  const signals=riskSignals(chunks,dates[0],now);
  if(!signals)return null;
- if(selected==='earnings'){
+ if(currentVersions[selected]>=7){
   for(const extra of [futuresDirection(chunks,dates[0],now),ctaDirection(cta,now)])if(extra)signals.push(extra);
  }
  const prior=signals.slice();
- if(selected==='earnings')signals.push(...valuationSignals(reports,now));
+ if(currentVersions[selected]>=7)signals.push(...valuationSignals(reports,now));
  let total;
  const results=[];
  for(const symbol of symbols){

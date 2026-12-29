@@ -24,3 +24,19 @@ export function scenarioGroups(report,reviewed,now){
  }
  return [chips,flows];
 }
+
+// A cumulative estimate already above the preceding full-year total supports
+// a one-sided scenario. A lower partial total cannot show a full-year decline.
+export function retailScenario(report,reviewed,now){
+ const r=report.retail;
+ if(reviewed!==report.reviewed||reviewed!=='2026-12-29'||!(Date.parse(report.availableAt)<=now.getTime())||
+    r?.id!=='retail_buying'||r.kind!=='추정'||r.asOf!==null||r.publishedOn!=='2026-12-23'||
+    r.target!=='CY2026 기사 시점까지'||r.unit!=='USD 십억'||r.priorYear!==2025||
+    !Number.isFinite(r.value)||!Number.isFinite(r.prior)||!(r.value>r.prior&&r.prior>0))return null;
+ const {label,group}=byId.get(r.id);
+ return {id:r.id,label,group,scenario:true,reportEstimate:true,currentOnly:true,estimated:true,
+  date:r.publishedOn,previousDate:null,source:r.source,url:r.url,fields:[r.prior,r.value],unit:r.unit,
+  fieldLabels:['2025 연간','2026 보도 시점 누적'],sign:1,
+  description:'개인 순매수 추정 · 2025 연간 '+r.prior+' → 2026 보도 시점 누적 '+r.value+' '+r.unit+
+   ' · 정확한 누적 종료일·표본 미공개 · 일별 순매수와 구분'};
+}

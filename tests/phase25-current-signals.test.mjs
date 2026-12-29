@@ -189,3 +189,30 @@ test('loss of an optional feed reduces actual v7 coverage, loss of required anch
  items.delete('sp500');
  assert.ok(readiness(market,null,null,[]).every(r=>r.used===0&&r.held===47));
 });
+
+import {retailScenario} from '../src/phase25/scenario.mjs';
+test('a smaller cumulative estimate is not evidence of a full-year decline',()=>{
+ const time=new Date(scenario.availableAt);
+ const read=patch=>retailScenario({...scenario,retail:{...scenario.retail,...patch}},edition.reviewed,time);
+ const row=read({});
+ assert.deepEqual(row.fields,[289.5,336.4]);
+ assert.ok(row.reportEstimate&&row.estimated&&row.sign===1&&row.previousDate===null);
+ for(const patch of [{value:280},{value:289.5},{value:Infinity},{priorYear:2024},{asOf:'2026-12-23'},
+   {target:'2026-11-18~24'},{kind:'보고'},{unit:'USD 백만'}])assert.equal(read(patch),null);
+ assert.equal(retailScenario(scenario,edition.reviewed,new Date(+time-1)),null);
+});
+test('v8 adds one retail assumption without backdating or changing historical weights',()=>{
+ const market=fixture(),{indices,items}=market;
+ market.model='retail';
+ bindCurrentSignals(items,indices,edition.reviewed,new Date(scenario.availableAt));
+ for(const rows of indices.values()){
+  const before=forecast(rows,'earnings',items),after=forecast(rows,'retail',items);
+  assert.equal(after.estimates.length,10);
+  assert.notDeepEqual(after.estimates,before.estimates);
+  assert.deepEqual(after.coverage.weights,before.coverage.weights);
+  assert.equal(after.coverage.used.filter(v=>v.id==='retail_buying').length,1);
+  assert.equal(after.coverage.used.filter(v=>v.scenario&&!v.reportEstimate).length,5);
+  assert.equal(forecast(rows,'retail',new Map(items)).estimates.length,0);
+ }
+ assert.ok(readiness(market,null,null,[]).every(r=>r.version==='v8'&&r.used===18&&r.held===29));
+});

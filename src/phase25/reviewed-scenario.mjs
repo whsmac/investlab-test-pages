@@ -69,5 +69,21 @@ export default {
       "note": "11/19 이전 전망판과 별도 발표. 기업용 SSD 단독 아님.",
       "sourceId": "contracts_table"
     }
-  ]
+  ],
+  "retail": {
+    "id": "retail_buying",
+    "metric": "개인 순매수 누적 추정",
+    "population": "Goldman Sachs가 추정한 개인 주식 투자자(미국 증시 기사 문맥, 세부 표본 미공개)",
+    "target": "CY2026 기사 시점까지",
+    "asOf": null,
+    "publishedOn": "2026-12-23",
+    "kind": "추정",
+    "value": 336.4,
+    "unit": "USD 십억",
+    "source": "Goldman Sachs / Bloomberg via Financial Advisor",
+    "url": "https://www.fa-mag.com/news/goldman-traders-see-pension-funds--ctas-supporting-s-p-rebound-89688.html",
+    "note": "2025 연간 289.5bn 비교치. 정확 누적 종료일 미공개; 일별 순매수 아님.",
+    "priorYear": 2025,
+    "prior": 289.5
+  }
 };

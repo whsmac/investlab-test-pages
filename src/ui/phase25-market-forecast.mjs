@@ -89,6 +89,7 @@ function show(rows,items) {
   if(coverage?.adjustment)$('#method').textContent+=' '+coverage.adjustment.reviewed+' 검토판 · 추가 '+coverage.adjustment.additional+'개는 현재 시장 여건으로만 사용합니다. 마지막 날 v3 변동폭의 '+format(100*coverage.adjustment.factors.at(-1))+'%를 유지합니다.';
   if(result.model==='scenario'&&coverage?.adjustment)$('#method').textContent+=' '+coverage.used.length+'개 중 4개는 일별 실측 대신 사용한 전망 시나리오입니다. 연말 수급 전망은 첫 거래일에만 반영합니다.';
   if(result.model==='earnings'&&coverage?.adjustment)$('#method').textContent+=' '+coverage.used.length+'개 중 5개는 전망 시나리오입니다. 연말 수급은 첫 거래일에만, S&P 500 연간 이익 전망은 두 지수의 공통 여건으로 반영합니다.';
+  if(result.model==='retail'&&coverage?.adjustment)$('#method').textContent+=' '+coverage.used.length+'개 중 전망 5개와 개인 누적 순매수 추정 1개를 사용했습니다. 누적 종료일은 미확인입니다. 연말 리밸런싱은 첫 거래일에만 반영합니다.';
   $('tbody').replaceChildren(...points.map(point=>{
     const row = document.createElement('tr');
     for(const value of [label(point),kind(point),format(point.close)]) row.insertCell().textContent=value;
