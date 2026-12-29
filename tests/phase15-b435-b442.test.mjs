@@ -108,3 +108,28 @@ test('previous batch status distinguishes checkpoint keys from exact readback an
  assert.deepEqual([bad.status,bad.valid,bad.invalid,bad.validDocuments],['partial-local-review',1,1,2]);
  assert.doesNotMatch(JSON.stringify(bad),/p15obs_|payload/);
 });
+
+test('grouped readback prepares bounded read-only queries and accepts editor envelopes without weakening proof',async t=>{
+ const {prepareRunBatchVerification,normalizeRunReadbacks,checkRunRecovery}=await import('../scripts/prepare-phase15-batch-recovery.mjs');
+ const dir=await mkdtemp(join(tmpdir(),'p15-group-verify-'));t.after(()=>rm(dir,{recursive:true,force:true}));
+ const {writePrivateBatchArtifacts}=await import('../scripts/phase15-private-batch-index.mjs');
+ await writePrivateBatchArtifacts(dir,docs,{sqlFor:privateSql,groupSize:2});
+ const group=await prepareRunBatchVerification(dir);
+ assert.equal(group.groups.length,1);
+ assert.equal(group.summary.prepared,2);
+ assert.match(group.groups[0].sql,/jsonb_agg\(result order by ordinal\)/);
+ assert.match(group.groups[0].sql,/union all/);
+ assert.doesNotMatch(group.groups[0].sql,/insert into/);
+ assert.equal((await prepareRunBatchVerification(dir,{maxBatches:1})).groups.length,2);
+ assert.equal((await prepareRunBatchVerification(dir,{maxBytes:20})).summary.prepared,0);
+ const a=readback(docs.slice(0,2),['exact','exact']),b=readback(docs.slice(2),['exact','exact']);
+ assert.deepEqual(normalizeRunReadbacks([{readbacks:[a]},{readbacks:[b]}]),[a,b]);
+ const ok=await checkRunRecovery(dir,[{readbacks:[a,b]}]);
+ assert.equal(ok.status,'all-exact-readback');assert.equal(ok.stored,false);assert.equal(ok.formalOutcome,null);
+ const partial=await checkRunRecovery(dir,[{readbacks:[a]}]);
+ assert.equal(partial.status,'unresolved-readback');assert.equal(partial.unverified,2);
+ await assert.rejects(checkRunRecovery(dir,[{readbacks:[a,a]}]));
+ assert.throws(()=>normalizeRunReadbacks([a,{readbacks:[b]}]));
+ await writeFile(join(dir,'1-verify.sql'),'corrupt');
+ assert.equal((await prepareRunBatchVerification(dir)).summary.prepared,1);
+});

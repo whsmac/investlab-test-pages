@@ -100,16 +100,64 @@ export async function prepareRunBatchRecovery(dir,readbacks){
   executed:false,stored:false,formalOutcome:null,finalExactReadbackRequired:true};
  return {summary,retry};
 }
+// One read-only statement per bounded group. Each group returns an array of
+// the same exact per-batch readback contract, not a weaker aggregated proof.
+// Missing/damaged files stay isolated and never silently regenerate evidence.
+export async function prepareRunBatchVerification(dir,{maxBytes=2*1024*1024,maxBatches=12}={}){
+ check(Number.isSafeInteger(maxBytes)&&maxBytes>0&&maxBytes<=LARGE_COLLECTOR_INPUT&&
+  Number.isSafeInteger(maxBatches)&&maxBatches>0&&maxBatches<=50);
+ const index=await readPrivateBatchIndex(dir),batches=[],groups=[];
+ let entries=[];
+ const prefix='select jsonb_agg(result order by ordinal) as readbacks from (\n',
+  suffix='\n) as batch_results;',joiner='\nunion all\n';
+ const sql=parts=>prefix+parts.map(x=>x.part).join(joiner)+suffix;
+ const flush=()=>{if(entries.length){groups.push({index:groups.length,batches:entries.map(x=>x.index),sql:sql(entries)});entries=[];}};
+ for(const b of index.batches)try{
+  const pair=await readIndexedBatch(dir,b),original=originalPrivateBatch(pair.append);
+  check(original.tag===b.tag&&original.docs.length===b.size&&original.pair.verify===pair.verify);
+  check(pair.verify.endsWith(';'));
+  const part='select '+b.index+' as ordinal,to_jsonb(q) as result from (\n'+pair.verify.slice(0,-1)+'\n) as q';
+  const entry={index:b.index,part};
+  if(entries.length&&(entries.length>=maxBatches||Buffer.byteLength(sql([...entries,entry]))>maxBytes))flush();
+  if(Buffer.byteLength(sql([entry]))>maxBytes){batches.push({index:b.index,status:'single-query-required',expected:b.size});continue;}
+  entries.push(entry);batches.push({index:b.index,status:'verification-prepared',expected:b.size});
+ }catch{batches.push({index:b.index,status:'file-review',expected:b.size});}
+ flush();
+ return {summary:{format:'P15_PRIVATE_RUN_VERIFICATION_1',expected:index.documents,batchCount:index.batches.length,groups:groups.map(({index,batches})=>({index,batches})),batches,
+  prepared:batches.filter(b=>b.status==='verification-prepared').length,executed:false,stored:false,formalOutcome:null},groups};
+}
+// Accept SQL editor array wrappers produced by the grouped verification
+// statements, as well as the original direct list. Never accept mixed shapes.
+export function normalizeRunReadbacks(raw){
+ check(Array.isArray(raw));
+ if(raw.every(r=>r&&typeof r.batch_id==='string'))return raw;
+ check(raw.every(r=>exact(r,['readbacks'])&&Array.isArray(r.readbacks)&&r.readbacks.every(b=>b&&typeof b.batch_id==='string')));
+ return raw.flatMap(r=>r.readbacks);
+}
+export async function checkRunRecovery(dir,raw){
+ const {summary}=await prepareRunBatchRecovery(dir,normalizeRunReadbacks(raw));
+ const complete=summary.retained===summary.expected&&summary.held===0&&summary.unverified===0&&summary.missingPrepared===0;
+ return {format:'P15_PRIVATE_RUN_FINAL_CHECK_1',status:complete?'all-exact-readback':'unresolved-readback',
+  expected:summary.expected,exactUncontested:summary.retained,missing:summary.missingPrepared,held:summary.held,unverified:summary.unverified,
+  crossBatchCoordinates:summary.crossBatchCoordinates,unknownCoordinates:summary.unknownCoordinates,
+  executed:false,stored:false,formalOutcome:null};
+}
 // The offline command works on original private local files only. SQL
 // containing market values is never printed to stdout or written to checkout.
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  try{
   const [mode,path,readbackPath,...extra]=process.argv.slice(2);
-  check(!extra.length&&path&&(mode==='--verify'&&!readbackPath||['--recover','--run-recover'].includes(mode)&&readbackPath));
-  const result=mode==='--run-recover'?await prepareRunBatchRecovery(path,await readCollectorJson(readbackPath,LARGE_COLLECTOR_INPUT,{privateFile:true})):
+  check(!extra.length&&path&&(['--verify','--run-verify'].includes(mode)&&!readbackPath||['--recover','--run-recover','--run-check'].includes(mode)&&readbackPath));
+  if(mode==='--run-check'){console.log(JSON.stringify(await checkRunRecovery(path,await readCollectorJson(readbackPath,LARGE_COLLECTOR_INPUT,{privateFile:true}))));process.exit(0);}
+  const result=mode==='--run-verify'?await prepareRunBatchVerification(path):mode==='--run-recover'?await prepareRunBatchRecovery(path,normalizeRunReadbacks(await readCollectorJson(readbackPath,LARGE_COLLECTOR_INPUT,{privateFile:true}))):
    mode==='--verify'?{verification:recoveryVerifySql(await readCollectorText(path,LARGE_COLLECTOR_INPUT,{privateFile:true}))}:
    prepareBatchRecovery(await readCollectorText(path,LARGE_COLLECTOR_INPUT,{privateFile:true}),await readCollectorJson(readbackPath,2*1024*1024,{privateFile:true}));
   const dir=await mkdtemp(join(tmpdir(),'il-recovery-')),emit=(name,body)=>writeFile(join(dir,name),body,{mode:0o600,flag:'wx'});
+  if(result.groups){
+   await emit('run-verification-plan.json',JSON.stringify(result.summary,null,2)+'\n');
+   for(const g of result.groups)await emit('verify-group-'+g.index+'.sql',g.sql);
+   console.log(JSON.stringify({dir,status:'verification-prepared',expected:result.summary.expected,prepared:result.summary.prepared,groups:result.groups.length,executed:false,stored:false,formalOutcome:null}));process.exit(0);
+  }
   if(result.verification)await emit('recovery-verify.sql',result.verification);
   else{
    await emit('recovery-plan.json',JSON.stringify(result.summary,null,2)+'\n');

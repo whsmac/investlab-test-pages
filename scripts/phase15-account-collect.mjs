@@ -24,7 +24,7 @@ import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {btcTrailingUnconfirmedDates} from '../src/market/phase15-btc-farside-audit.mjs';
 import {sharedResponseLoader} from './phase15-shared-response.mjs';
-import {readRetryResponses,writeRetryResponses} from './phase15-retry-response.mjs';
+import {writeRetryResponses} from './phase15-retry-response.mjs';
 import {batchId,dailyPlan} from './phase15-account-proof.mjs';
 import {accountFeeds} from '../src/market/phase15-account-receipts.mjs';
 import {validYahooReceipt} from '../src/market/phase15-yahoo-receipts.mjs';
@@ -787,7 +787,7 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  sourceGate=scheduledSourceGate(manifest,{now,mode:scheduledIntakeMode(process.env)});
  // Apply source routing even for a local handoff. Do not treat reuse as a new fetch.
  const explicitShared=!!process.env.PHASE15_SHARED_RESPONSES;
- const {input:retryInput,...retryInputStatus}=await readRetryResponses(process.env.PHASE15_REVIEW_PENDING_DIR,{now,explicit:explicitShared});
+ const {input:retryInput,...retryInputStatus}=await reviewStore.readRetry({explicit:explicitShared});
  const shared=sharedResponseLoader(explicitShared?
   await readCollectorJson(process.env.PHASE15_SHARED_RESPONSES,LARGE_COLLECTOR_INPUT):retryInput,downloadRaw,now);
  loadGuarded=guardedLoader(sourceGate,shared.load,{reuseTerminalHttpFailures:true});
@@ -799,6 +799,8 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   catch(error){if(error.code!=='ENOENT'||process.env.PHASE15_BENCHMARKS)benchmarks={};}
  }
  const {end,audit,documents}=await collect({now,reuse,seen,benchmarks});
+ // Persist the fully parsed closes before unrelated weekly/report lanes run.
+ const retryCheckpoint=await reviewStore.saveRetry(audit,loadGuarded.peek,{explicit:explicitShared});
  const weekly=await collectWeekly({now,reuse,seen});
  documents.push(...weekly.documents);audit.push(...weekly.audit);
  const fsr=await collectFsr({now,reuse,seen});
@@ -857,7 +859,7 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const intakeCheckpoint=reviewArtifacts.files.some(f=>f.name==='tracker-intake-audit.json')?
   await reviewStore.recordIntakeAudit(trackerAudit,{knownAt:completedAt}):{status:'audit-artifact-not-retained'};
  const publicCheckpoint=await reviewStore.savePublicHistory(publicHistory.history,{knownAt:completedAt});
- console.log(JSON.stringify({end,completedAt,audit,trackerAudit,reviewArtifacts,intakeHistory:{status:intakeCheckpoint.status,preparation:intakeHistory.status,runs:intakeHistory.history?.runs.length??0},publicCheckpoint,publicHistory:{status:publicHistory.historyStatus,notesStatus:publicHistory.notesStatus,mergeStatus:publicHistory.mergeStatus,baselineStatus:publicHistory.baselineStatus},reviewCheckpoint:{initial:reviewStore.status,...reviewCheckpoint},shared:shared.report(),retryResponses:{input:retryInputStatus,output:retryOutput},priorBatches,sourceGate:{runDay:sourceGate.runDay,requests:sourceGate.report(),httpIssues:loadGuarded.issues()},checkpoint:{ownerCount:1,keyCount:seen.length},candidates:documents.length,privateBatchCount:privateBatches.batches.length,creditPending:handoff.plans.length,dailyBatches:plan.batches.map(b=>b.index),dir,stored:false}));
+ console.log(JSON.stringify({end,completedAt,audit,trackerAudit,reviewArtifacts,intakeHistory:{status:intakeCheckpoint.status,preparation:intakeHistory.status,runs:intakeHistory.history?.runs.length??0},publicCheckpoint,publicHistory:{status:publicHistory.historyStatus,notesStatus:publicHistory.notesStatus,mergeStatus:publicHistory.mergeStatus,baselineStatus:publicHistory.baselineStatus},reviewCheckpoint:{initial:reviewStore.status,...reviewCheckpoint},shared:shared.report(),retryResponses:{input:retryInputStatus,checkpoint:retryCheckpoint,output:retryOutput},priorBatches,sourceGate:{runDay:sourceGate.runDay,requests:sourceGate.report(),httpIssues:loadGuarded.issues()},checkpoint:{ownerCount:1,keyCount:seen.length},candidates:documents.length,privateBatchCount:privateBatches.batches.length,creditPending:handoff.plans.length,dailyBatches:plan.batches.map(b=>b.index),dir,stored:false}));
  }finally{await reviewStore.release();}
 }
 

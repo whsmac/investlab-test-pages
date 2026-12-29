@@ -1,3 +1,4 @@
+import {selectRetryResponses,replaceRetryResponses} from './phase15-retry-response.mjs';
 import {parseIntakeRunHistory,appendIntakeRunHistory,compareIntakeRunHistory} from './phase15-intake-run-history.mjs';
 import {readCollectorJson} from './phase15-local-input.mjs';
 import {parsePublicResearchHistory,mergePublicResearchHistory} from '../src/market/phase15-public-research-history.mjs';
@@ -95,6 +96,15 @@ export async function inspectReviewStateStore(requested,{now=new Date(),checkout
   return previous?result('checkpoint-reused',{feeds:Object.keys(previous.items).length,asOf:previous.asOf}):result('checkpoint-initial');
  }catch{return result('checkpoint-invalid');}
 }
+// No locks or file writes in preflight. The real run rechecks under lock.
+export async function inspectRetryCheckpoint(requested,{fallbackDir,now=new Date(),explicit=false,checkout=fileURLToPath(new URL('../',import.meta.url))}={}){
+ if(explicit)return {status:'explicit-shared-priority',count:0};
+ try{
+  const dir=requested?await privateDirectory(requested,checkout):null;
+  const {input,...status}=await selectRetryResponses(dir,fallbackDir,{now,explicit});
+  return status;
+ }catch{return {status:'invalid-or-unreadable',count:0};}
+}
 export async function beginReviewStateStore(requested,{fallbackDir,now=new Date(),checkout=fileURLToPath(new URL('../',import.meta.url))}={}){
  const knownAt=Number.isFinite(+now)?now.toISOString():null;
  const fallback=feed=>knownAt===null?Promise.resolve(null):priorReviewFile(fallbackDir,feed,{knownAt});
@@ -105,7 +115,7 @@ export async function beginReviewStateStore(requested,{fallbackDir,now=new Date(
    const x=currentIntakeRecord(audit,initial.history,knownAt);
    return {...x,status:x.history?'run-directory-only':'history-append-failed',stored:false};
   };
-  return {previousDir:fallbackDir,prior:fallback,status:'run-directory-only',save:async()=>({status:'run-directory-only'}),publicHistory:{status:'not-configured',history:null},savePublicHistory:async()=>({status:'run-directory-only',stored:false}),recordIntakeAudit,release:async()=>{}};
+  return {previousDir:fallbackDir,prior:fallback,status:'run-directory-only',save:async()=>({status:'run-directory-only'}),publicHistory:{status:'not-configured',history:null},savePublicHistory:async()=>({status:'run-directory-only',stored:false}),recordIntakeAudit,readRetry:options=>selectRetryResponses(null,fallbackDir,{now,...options}),saveRetry:async()=>({status:'run-directory-only',count:0}),release:async()=>{}};
  }
  const dir=await privateDirectory(requested,checkout);
  const lock=join(dir,lockName);let handle;
@@ -155,6 +165,11 @@ export async function beginReviewStateStore(requested,{fallbackDir,now=new Date(
     return {status:'checkpoint-history-retained',references:merged.uniqueReferences,stored:false};
    }catch{return {status:'checkpoint-history-save-failed',stored:false};}
   }
+  async function saveRetry(audit,peek,options={}){
+   if(!held)return {status:'checkpoint-not-held',count:0};
+   try{return await replaceRetryResponses(dir,audit,peek,options);}
+   catch{return {status:'checkpoint-retry-save-failed',count:0};}
+  }
   async function save(state){
    check(held);
    if(!Object.keys(state.items??{}).length){check(!last);return {status:'no-candidates'};}
@@ -166,6 +181,6 @@ export async function beginReviewStateStore(requested,{fallbackDir,now=new Date(
    finally{await rm(tmp,{recursive:true,force:true});}
    return {status:'checkpoint-retained',feeds:Object.keys(next.items).length,stored:false};
   }
-  return {previousDir:previous?dir:fallbackDir,prior:feed=>previous&&Object.hasOwn(previous.items,feed)?Promise.resolve(previous.items[feed]):fallback(feed),status:previous?'checkpoint-reused':'checkpoint-initial',save,publicHistory,savePublicHistory,recordIntakeAudit,release};
+  return {previousDir:previous?dir:fallbackDir,prior:feed=>previous&&Object.hasOwn(previous.items,feed)?Promise.resolve(previous.items[feed]):fallback(feed),status:previous?'checkpoint-reused':'checkpoint-initial',save,publicHistory,savePublicHistory,recordIntakeAudit,readRetry:options=>held?selectRetryResponses(dir,fallbackDir,{now,...options}):Promise.resolve({status:'checkpoint-not-held',count:0}),saveRetry,release};
  }catch(e){await release();throw e;}
 }
