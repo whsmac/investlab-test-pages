@@ -7,7 +7,7 @@ export {normalizeRunReadbacks} from './phase15-batch-readback-core.mjs';
 import {privateSql} from './phase15-account-collect.mjs';
 import {batchId} from './phase15-account-proof.mjs';
 import {readCollectorText,readCollectorJson,LARGE_COLLECTOR_INPUT} from './phase15-local-input.mjs';
-import {mkdtemp,writeFile} from 'node:fs/promises';
+import {mkdtemp,writeFile,lstat} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
@@ -112,21 +112,70 @@ export async function checkRunRecovery(dir,raw){
   crossBatchCoordinates:summary.crossBatchCoordinates,unknownCoordinates:summary.unknownCoordinates,
   executed:false,stored:false,formalOutcome:null};
 }
+// Prepare read-only groups for both the normal run and its recovery-only
+// lane. The file names retain the lane so originals are not accidentally
+// applied as normal append SQL.
+async function runLanes(dir){
+ const lanes=[{lane:'current',dir}],prior=join(dir,'prior-recovery');
+ try{await lstat(prior);lanes.push({lane:'prior-recovery',dir:prior});}
+ catch(e){if(e.code!=='ENOENT')throw e;}
+ return lanes;
+}
+export async function prepareAllRunVerification(dir){
+ const lanes=[],groups=[];
+ for(const {lane,dir:path} of await runLanes(dir))try{
+  const result=await prepareRunBatchVerification(path);
+  lanes.push({lane,status:'prepared',...result.summary});
+  for(const g of result.groups)groups.push({...g,lane,file:'verify-'+lane+'-group-'+g.index+'.sql'});
+ }catch{lanes.push({lane,status:'file-review',expected:null,prepared:0});}
+ return {summary:{format:'P15_PRIVATE_ALL_RUN_VERIFICATION_1',lanes,groups:groups.map(({lane,file,batches})=>({lane,file,batches})),executed:false,stored:false,formalOutcome:null},groups};
+}
+// Format actual externally supplied readback results as the prior-candidate
+// envelope. The operator supplies the observed UTC check time; this does not
+// run a query, infer a timestamp, or certify storage.
+export async function packRunReadbacks(dir,raw,checkedAt,{now=new Date()}={}){
+ check(typeof checkedAt==='string'&&Number.isFinite(Date.parse(checkedAt))&&new Date(Date.parse(checkedAt)).toISOString()===checkedAt&&
+  Number.isFinite(+now)&&Date.parse(checkedAt)<=+now&&+now-Date.parse(checkedAt)<=30*60*1000);
+ const readbacks=normalizeRunReadbacks(raw),byTag=new Map(),seen=new Set();
+ for(const {dir:path} of await runLanes(dir)){
+  const index=await readPrivateBatchIndex(path);
+  for(const b of index.batches){
+   const old=byTag.get(b.tag);
+   check(!old||old.batch.appendSha===b.appendSha&&old.batch.verifySha===b.verifySha&&old.batch.size===b.size);
+   if(!old)byTag.set(b.tag,{path,batch:b});
+  }
+ }
+ check(readbacks.length>0&&readbacks.length<=byTag.size);
+ for(const r of readbacks){
+  check(!seen.has(r.batch_id)&&byTag.has(r.batch_id));seen.add(r.batch_id);
+  const {path,batch}=byTag.get(r.batch_id),{append,verify}=await readIndexedBatch(path,batch),original=originalPrivateBatch(append);
+  check(original.tag===batch.tag&&original.docs.length===batch.size&&original.pair.verify===verify);
+  validateBatchReadback(original,r);
+ }
+ return {format:'P15_PRIOR_EXACT_READBACK_1',checkedAt,readbacks};
+}
 // The offline command works on original private local files only. SQL
 // containing market values is never printed to stdout or written to checkout.
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  try{
   const [mode,path,readbackPath,...extra]=process.argv.slice(2);
-  check(!extra.length&&path&&(['--verify','--run-verify'].includes(mode)&&!readbackPath||['--recover','--run-recover','--run-check'].includes(mode)&&readbackPath));
+  if(mode==='--pack-readbacks'){
+   check(path&&readbackPath&&extra.length===1);
+   const envelope=await packRunReadbacks(path,await readCollectorJson(readbackPath,LARGE_COLLECTOR_INPUT,{privateFile:true}),extra[0]);
+   const dir=await mkdtemp(join(tmpdir(),'il-readbacks-'));
+   await writeFile(join(dir,'prior-readbacks.json'),JSON.stringify(envelope)+'\n',{mode:0o600,flag:'wx'});
+   console.log(JSON.stringify({dir,status:'readbacks-packaged',batches:envelope.readbacks.length,executed:false,stored:false,formalOutcome:null}));process.exit(0);
+  }
+  check(!extra.length&&path&&(['--verify','--run-verify','--run-verify-all'].includes(mode)&&!readbackPath||['--recover','--run-recover','--run-check'].includes(mode)&&readbackPath));
   if(mode==='--run-check'){console.log(JSON.stringify(await checkRunRecovery(path,await readCollectorJson(readbackPath,LARGE_COLLECTOR_INPUT,{privateFile:true}))));process.exit(0);}
-  const result=mode==='--run-verify'?await prepareRunBatchVerification(path):mode==='--run-recover'?await prepareRunBatchRecovery(path,normalizeRunReadbacks(await readCollectorJson(readbackPath,LARGE_COLLECTOR_INPUT,{privateFile:true}))):
+  const result=mode==='--run-verify-all'?await prepareAllRunVerification(path):mode==='--run-verify'?await prepareRunBatchVerification(path):mode==='--run-recover'?await prepareRunBatchRecovery(path,normalizeRunReadbacks(await readCollectorJson(readbackPath,LARGE_COLLECTOR_INPUT,{privateFile:true}))):
    mode==='--verify'?{verification:recoveryVerifySql(await readCollectorText(path,LARGE_COLLECTOR_INPUT,{privateFile:true}))}:
    prepareBatchRecovery(await readCollectorText(path,LARGE_COLLECTOR_INPUT,{privateFile:true}),await readCollectorJson(readbackPath,2*1024*1024,{privateFile:true}));
   const dir=await mkdtemp(join(tmpdir(),'il-recovery-')),emit=(name,body)=>writeFile(join(dir,name),body,{mode:0o600,flag:'wx'});
   if(result.groups){
    await emit('run-verification-plan.json',JSON.stringify(result.summary,null,2)+'\n');
-   for(const g of result.groups)await emit('verify-group-'+g.index+'.sql',g.sql);
-   console.log(JSON.stringify({dir,status:'verification-prepared',expected:result.summary.expected,prepared:result.summary.prepared,groups:result.groups.length,executed:false,stored:false,formalOutcome:null}));process.exit(0);
+   for(const g of result.groups)await emit(g.file??('verify-group-'+g.index+'.sql'),g.sql);
+   console.log(JSON.stringify({dir,status:'verification-prepared',...(result.summary.lanes?{lanes:result.summary.lanes.map(({lane,status,prepared})=>({lane,status,prepared}))}:{expected:result.summary.expected,prepared:result.summary.prepared}),groups:result.groups.length,executed:false,stored:false,formalOutcome:null}));process.exit(0);
   }
   if(result.verification)await emit('recovery-verify.sql',result.verification);
   else{

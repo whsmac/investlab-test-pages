@@ -98,3 +98,21 @@ test('conflicting current coordinate, missing checkpoint key and damaged proof c
  const bad=await preparePriorCandidateRecovery(prev,last,[],{...opts([old.document_key]),readbackPath:path,now});
  assert.equal(bad.summary.readbackStatus,'readback-invalid-or-unreadable');assert.equal(bad.summary.exactReadbackRetired,0);
 });
+test('all-run verification keeps normal and recovery query groups separate; explicit timestamp packs exact editor responses',async t=>{
+ const {prepareAllRunVerification,packRunReadbacks}=await import('../scripts/prepare-phase15-batch-recovery.mjs');
+ const prev=await dir(t),current=await dir(t),old=doc('2026-12-28'),fresh=doc('2026-12-30');
+ await writePrivateBatchArtifacts(prev,[old],{sqlFor:privateSql});
+ const handoff=await preparePriorCandidateRecovery(prev,current,[fresh],opts());
+ await writePrivateBatchArtifacts(current,handoff.documents,{sqlFor:privateSql});
+ const groups=await prepareAllRunVerification(current);
+ assert.deepEqual(groups.groups.map(g=>g.file),['verify-current-group-0.sql','verify-prior-recovery-group-0.sql']);
+ assert.ok(groups.groups.every(g=>!g.sql.includes('insert into')));
+ const a=(await readPrivateBatchIndex(current)).batches[0].tag,b=(await readPrivateBatchIndex(join(current,'prior-recovery'))).batches[0].tag;
+ const absent=(tag,d)=>({batch_id:tag,owners:1,expected:1,verified:0,recovery_items:[{key:d.document_key,status:'absent',coordinateConflict:false}],daily_review:[],yahoo_review_days:[],daily_proof:[]});
+ const checkedAt='2026-12-30T23:31:00.000Z',now=new Date('2026-12-30T23:40:00.000Z');
+ const x=absent(a,fresh),y=absent(b,old),envelope=await packRunReadbacks(current,[{readbacks:[x]},{readbacks:[y]}],checkedAt,{now});
+ assert.deepEqual(envelope,{format:'P15_PRIOR_EXACT_READBACK_1',checkedAt,readbacks:[x,y]});
+ await assert.rejects(packRunReadbacks(current,[x,x],checkedAt,{now}));
+ await assert.rejects(packRunReadbacks(current,[x],checkedAt,{now:new Date('2026-12-31T00:31:00.000Z')}));
+ await assert.rejects(packRunReadbacks(current,[{...x,owners:0}],checkedAt,{now}));
+});

@@ -18,9 +18,8 @@ import {createHash} from 'node:crypto';
 import {scheduledSourceGate,guardedLoader,scheduledIntakeMode,publicHttpFailure,httpIssueFields} from './phase15-source-gate.mjs';
 import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
-import {mkdtemp,writeFile} from 'node:fs/promises';
+import {writeFile} from 'node:fs/promises';
 import {readFileSync} from 'node:fs';
-import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {btcTrailingUnconfirmedDates} from '../src/market/phase15-btc-farside-audit.mjs';
@@ -780,9 +779,10 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  ensure(!!process.env.PHASE15_SEEN,'seen-checkpoint-required');
  const seen=seenEnvelope(await readCollectorJson(process.env.PHASE15_SEEN,LARGE_COLLECTOR_INPUT));
  const now=new Date();
- const priorBatches=await inspectPreviousPrivateBatches(process.env.PHASE15_REVIEW_PENDING_DIR,{decode:sql=>decodeOriginalPrivateBatch(sql,privateSql),seen:new Set(seen)});
  const reviewStore=await beginReviewStateStore(process.env.PHASE15_REVIEW_STATE_DIR,{fallbackDir:process.env.PHASE15_REVIEW_PENDING_DIR,now});
  try{
+ const previousRunDir=reviewStore.previousRunDir;
+ const priorBatches=await inspectPreviousPrivateBatches(previousRunDir,{decode:sql=>decodeOriginalPrivateBatch(sql,privateSql),seen:new Set(seen)});
  const manifest=process.env.PHASE15_SOURCE_GATE===undefined?undefined:
   await readCollectorJson(process.env.PHASE15_SOURCE_GATE);
  sourceGate=scheduledSourceGate(manifest,{now,mode:scheduledIntakeMode(process.env)});
@@ -825,7 +825,7 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const finra=await reviewFinra({now,reuse,load:downloadPublic});audit.push(finra.audit);
  const memorySpot=await reviewMemorySpot({now,reuse,load:downloadPublic});audit.push(...memorySpot.audit);
  const fngSource=await dailyFngHandoff({now,reuse,cached:shared.cached,authorize:sourceGate.authorize});audit.push(fngSource.audit);
- const dir=await mkdtemp(join(tmpdir(),'il-daily-'));
+ const dir=await reviewStore.makeRunDir();
  // Optional previous private handoff directory, distinct from the account checkpoint.
  // Daily source review still runs; only identical pending payloads are not restaged.
  const stagedReview={};
@@ -840,7 +840,7 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  }
  const reviewState=reviewReplayState(stagedReview,new Date());
  if(Object.keys(reviewState.items).length)await writeFile(join(dir,REVIEW_STATE_FILE),JSON.stringify(reviewState),{mode:0o600});
- const priorRecovery=await preparePriorCandidateRecovery(process.env.PHASE15_REVIEW_PENDING_DIR,dir,documents,{seen:new Set(seen),decode:sql=>decodeOriginalPrivateBatch(sql,privateSql),sqlFor:privateSql,readbackPath:process.env.PHASE15_PRIOR_READBACKS,now});
+ const priorRecovery=await preparePriorCandidateRecovery(previousRunDir,dir,documents,{seen:new Set(seen),decode:sql=>decodeOriginalPrivateBatch(sql,privateSql),sqlFor:privateSql,readbackPath:process.env.PHASE15_PRIOR_READBACKS,now});
  const newDocuments=priorRecovery.documents;
  const privateBatches=await writePrivateBatchArtifacts(dir,newDocuments,{sqlFor:privateSql});
  const retryOutput=await writeRetryResponses(dir,audit,loadGuarded.peek,{explicit:explicitShared}).catch(()=>({status:'not-retained',count:0}));
@@ -855,14 +855,15 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const reviewCheckpoint=await reviewStore.save(reviewState);
  const completedAt=new Date().toISOString();
  const trackerAudit=projectIntakeAudit(audit,{completedAt});
- const publicHistory=await readScheduledPublicReviewInputs(process.env.PHASE15_PUBLIC_RESEARCH_HISTORY,process.env.PHASE15_PUBLIC_RESEARCH_NOTES,{knownAt:completedAt,previousRunDir:process.env.PHASE15_REVIEW_PENDING_DIR,checkpoint:reviewStore.publicHistory});
+ const publicHistory=await readScheduledPublicReviewInputs(process.env.PHASE15_PUBLIC_RESEARCH_HISTORY,process.env.PHASE15_PUBLIC_RESEARCH_NOTES,{knownAt:completedAt,previousRunDir,checkpoint:reviewStore.publicHistory});
  const intakeHistory=await reviewStore.recordIntakeAudit(trackerAudit,{knownAt:completedAt,persist:false});
  const reviewArtifacts=await writeRunReviewArtifacts(dir,{audit,completedAt,publicHistory:publicHistory.history,intakeRunHistory:intakeHistory.history});
  // A persistent diagnostic index must not point to a missing detailed audit.
  const intakeCheckpoint=reviewArtifacts.files.some(f=>f.name==='tracker-intake-audit.json')?
   await reviewStore.recordIntakeAudit(trackerAudit,{knownAt:completedAt}):{status:'audit-artifact-not-retained'};
  const publicCheckpoint=await reviewStore.savePublicHistory(publicHistory.history,{knownAt:completedAt});
- console.log(JSON.stringify({end,completedAt,audit,trackerAudit,reviewArtifacts,intakeHistory:{status:intakeCheckpoint.status,preparation:intakeHistory.status,runs:intakeHistory.history?.runs.length??0},publicCheckpoint,publicHistory:{status:publicHistory.historyStatus,notesStatus:publicHistory.notesStatus,mergeStatus:publicHistory.mergeStatus,baselineStatus:publicHistory.baselineStatus},reviewCheckpoint:{initial:reviewStore.status,...reviewCheckpoint},shared:shared.report(),retryResponses:{input:retryInputStatus,checkpoint:retryCheckpoint,output:retryOutput},priorBatches,priorRecovery:priorRecovery.summary,sourceGate:{runDay:sourceGate.runDay,requests:sourceGate.report(),httpIssues:loadGuarded.issues()},checkpoint:{ownerCount:1,keyCount:seen.length},candidates:newDocuments.length,parsedCandidates:documents.length,privateBatchCount:privateBatches.batches.length,creditPending:handoff.plans.length,dailyBatches:plan.batches.map(b=>b.index),dir,stored:false}));
+ const runPointer=await reviewStore.publishRun(dir,{completedAt,priorStatus:priorRecovery.summary.status});
+ console.log(JSON.stringify({end,completedAt,audit,trackerAudit,reviewArtifacts,intakeHistory:{status:intakeCheckpoint.status,preparation:intakeHistory.status,runs:intakeHistory.history?.runs.length??0},publicCheckpoint,publicHistory:{status:publicHistory.historyStatus,notesStatus:publicHistory.notesStatus,mergeStatus:publicHistory.mergeStatus,baselineStatus:publicHistory.baselineStatus},reviewCheckpoint:{initial:reviewStore.status,...reviewCheckpoint},shared:shared.report(),retryResponses:{input:retryInputStatus,checkpoint:retryCheckpoint,output:retryOutput},priorBatches,priorRecovery:priorRecovery.summary,runPointer:{input:reviewStore.previousRunStatus,...runPointer},sourceGate:{runDay:sourceGate.runDay,requests:sourceGate.report(),httpIssues:loadGuarded.issues()},checkpoint:{ownerCount:1,keyCount:seen.length},candidates:newDocuments.length,parsedCandidates:documents.length,privateBatchCount:privateBatches.batches.length,creditPending:handoff.plans.length,dailyBatches:plan.batches.map(b=>b.index),dir,stored:false}));
  }finally{await reviewStore.release();}
 }
 

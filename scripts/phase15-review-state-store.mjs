@@ -1,3 +1,5 @@
+import {selectPrivateRun,publishPrivateRunPointer} from './phase15-private-run-pointer.mjs';
+import {tmpdir} from 'node:os';
 import {selectRetryResponses,replaceRetryResponses} from './phase15-retry-response.mjs';
 import {parseIntakeRunHistory,appendIntakeRunHistory,compareIntakeRunHistory} from './phase15-intake-run-history.mjs';
 import {readCollectorJson} from './phase15-local-input.mjs';
@@ -105,6 +107,11 @@ export async function inspectRetryCheckpoint(requested,{fallbackDir,now=new Date
   return status;
  }catch{return {status:'invalid-or-unreadable',count:0};}
 }
+// Read-only resolution for the preflight; caller must not expose the path.
+export async function inspectPreviousRunSelection(requested,{fallbackDir,now=new Date(),checkout=fileURLToPath(new URL('../',import.meta.url))}={}){
+ try{const dir=requested?await privateDirectory(requested,checkout):null;return await selectPrivateRun(dir,fallbackDir,{now});}
+ catch{return {status:'pointer-invalid-or-unreadable',...(fallbackDir?{dir:fallbackDir}:{}),canAdvance:false};}
+}
 export async function beginReviewStateStore(requested,{fallbackDir,now=new Date(),checkout=fileURLToPath(new URL('../',import.meta.url))}={}){
  const knownAt=Number.isFinite(+now)?now.toISOString():null;
  const fallback=feed=>knownAt===null?Promise.resolve(null):priorReviewFile(fallbackDir,feed,{knownAt});
@@ -115,7 +122,7 @@ export async function beginReviewStateStore(requested,{fallbackDir,now=new Date(
    const x=currentIntakeRecord(audit,initial.history,knownAt);
    return {...x,status:x.history?'run-directory-only':'history-append-failed',stored:false};
   };
-  return {previousDir:fallbackDir,prior:fallback,status:'run-directory-only',save:async()=>({status:'run-directory-only'}),publicHistory:{status:'not-configured',history:null},savePublicHistory:async()=>({status:'run-directory-only',stored:false}),recordIntakeAudit,readRetry:options=>selectRetryResponses(null,fallbackDir,{now,...options}),saveRetry:async()=>({status:'run-directory-only',count:0}),release:async()=>{}};
+  return {previousRunDir:fallbackDir,previousRunStatus:fallbackDir?'explicit-previous-run':'not-configured',makeRunDir:()=>mkdtemp(join(tmpdir(),'il-daily-')),publishRun:async()=>({status:'run-directory-only',stored:false}),previousDir:fallbackDir,prior:fallback,status:'run-directory-only',save:async()=>({status:'run-directory-only'}),publicHistory:{status:'not-configured',history:null},savePublicHistory:async()=>({status:'run-directory-only',stored:false}),recordIntakeAudit,readRetry:options=>selectRetryResponses(null,fallbackDir,{now,...options}),saveRetry:async()=>({status:'run-directory-only',count:0}),release:async()=>{}};
  }
  const dir=await privateDirectory(requested,checkout);
  const lock=join(dir,lockName);let handle;
@@ -123,6 +130,14 @@ export async function beginReviewStateStore(requested,{fallbackDir,now=new Date(
  let held=true;
  async function release(){if(!held)return;held=false;try{await handle.close();}finally{await rm(lock,{force:true});}}
  try{
+  const selection=await selectPrivateRun(dir,fallbackDir,{now});
+  fallbackDir=selection.dir;
+  const createdRuns=new Set();
+  async function makeRunDir(){check(held);const p=await mkdtemp(join(dir,'il-daily-'));createdRuns.add(p);return p;}
+  async function publishRun(p,options){
+   if(!held||!createdRuns.has(p))return {status:'checkpoint-not-held-or-run-unknown',stored:false};
+   return publishPrivateRunPointer(dir,p,{...options,previous:selection});
+  }
   const previous=await readState(join(dir,REVIEW_STATE_FILE));check(!previous||Date.parse(previous.asOf)<=+now);
   let last=previous;
   const publicHistory=await readPublicCheckpoint(dir,now);
@@ -181,6 +196,6 @@ export async function beginReviewStateStore(requested,{fallbackDir,now=new Date(
    finally{await rm(tmp,{recursive:true,force:true});}
    return {status:'checkpoint-retained',feeds:Object.keys(next.items).length,stored:false};
   }
-  return {previousDir:previous?dir:fallbackDir,prior:feed=>previous&&Object.hasOwn(previous.items,feed)?Promise.resolve(previous.items[feed]):fallback(feed),status:previous?'checkpoint-reused':'checkpoint-initial',save,publicHistory,savePublicHistory,recordIntakeAudit,readRetry:options=>held?selectRetryResponses(dir,fallbackDir,{now,...options}):Promise.resolve({status:'checkpoint-not-held',count:0}),saveRetry,release};
+  return {previousRunDir:fallbackDir,previousRunStatus:selection.status,makeRunDir,publishRun,previousDir:previous?dir:fallbackDir,prior:feed=>previous&&Object.hasOwn(previous.items,feed)?Promise.resolve(previous.items[feed]):fallback(feed),status:previous?'checkpoint-reused':'checkpoint-initial',save,publicHistory,savePublicHistory,recordIntakeAudit,readRetry:options=>held?selectRetryResponses(dir,fallbackDir,{now,...options}):Promise.resolve({status:'checkpoint-not-held',count:0}),saveRetry,release};
  }catch(e){await release();throw e;}
 }

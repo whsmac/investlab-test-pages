@@ -7,7 +7,7 @@ import {publicResearchReportDate} from '../src/market/phase15-public-research-no
 import {evidenceLines} from '../src/market/phase15-public-evidence.mjs';
 import {PUBLIC_RESEARCH_BASELINES} from '../scripts/phase15-research-baseline.mjs';
 test('new publication is separate weekly reported evidence, latest dated baseline reuses old coordinates',async()=>{
- const r=HEDGE_FUND_REPORT,newAt=PUBLIC_RESEARCH_BASELINES.at(-1).knownAt;
+ const r=HEDGE_FUND_REPORT,newAt=PUBLIC_RESEARCH_BASELINES[1].knownAt;
  const now=new Date(Date.parse(newAt)+60000).toISOString();
  const latest=await readScheduledPublicReviewInputs(undefined,undefined,{knownAt:now});
  assert.equal(latest.history.uniqueReferences,76);assert.equal(latest.history.tracked,47);assert.equal(latest.history.collectionExecuted,false);

@@ -1,3 +1,4 @@
+import {DRAM_SPOT_PRIOR_REPORT} from './phase15-memory-spot-prior-report.mjs';
 import {HEDGE_FUND_REPORT} from './phase15-hedge-fund-public-reference.mjs';
 import {NDX_XTB_REPORT} from './phase15-ndx-valuation-report.mjs';
 import {inventoryReferences,pcCorroboration,leadTimeSource,ndxReferences} from './phase15-muse-b224-evidence.mjs';
@@ -33,7 +34,7 @@ const links={
  cdx_hy:['https://www.spglobal.com/spdji/en/index-family/fixed-income/tradables/cdx-north-america/','https://resources.nbinvestments.ca/cio-office/asset-allocation-strategy-december-2026','https://www.ice.com/cds-settlement-prices/icc/index-instruments'],
  sox_forward_pe:[...Object.values(SOX_PE_REPORT_SOURCES).map(r=>r.url),'https://www.getstockcheck.com/en/index/SOX.GI/'],
  hbm_price:['https://memoryindex.io/hbm-price',HBM_SKU_PAGE,'https://market.vlsi.kr/reports/hbm-intelligence-memo-2026-12/',...HBM_RANGE_SOURCES.map(r=>r.url),...HBM_VENDOR_COORDS.map(r=>r.source)],
- dram_price:[CITI_MEMORY_BASIS.source],
+ dram_price:[CITI_MEMORY_BASIS.source,DRAM_SPOT_PRIOR_REPORT.url],
  nand_price:[CITI_MEMORY_BASIS.source],
  inventory:['https://en.infomaxai.com/news/articleView.html?idxno=153590',...inventoryReferences.map(r=>r.url),pcCorroboration.url,leadTimeSource]
 };
@@ -124,7 +125,7 @@ const reportDateRows=[
  ['algo_buying','https://news.platform.elebank.com/en/post/1007982693/s-p-narrowly-holds-above-key-trigger-price-by-16','2026-12-22']
 ];
 export function publicResearchReportDate(r){
- const dates=[...new Set(reportDateRows.filter(([id,url])=>r.id===id&&r.sourceUrl===url).map(([, ,date])=>date))];
+ const dates=r.id==='dram_price'&&r.sourceUrl===DRAM_SPOT_PRIOR_REPORT.url?[...new Set(DRAM_SPOT_PRIOR_REPORT.rows.filter(x=>x.asOf===r.asOf).map(x=>x.reportDate))]:[...new Set(reportDateRows.filter(([id,url])=>r.id===id&&r.sourceUrl===url).map(([, ,date])=>date))];
  const checkedAt=r.checkedAt??[r.lastArchiveAt??'',r.lastPublicAt??''].sort().at(-1);
  const date=dates.length===1?dates[0]:null;
  return date&&utc(checkedAt)&&(isoDay(date)||/^20\d\d-(0[1-9]|1[0-2])$/.test(date))&&date<=kst(checkedAt).slice(0,date.length)?date:null;
