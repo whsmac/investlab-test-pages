@@ -1,7 +1,7 @@
 // Runtime preflight for network requests from the account collector.
-// A public endpoint or a prior receipt is not itself an entitlement to automated intake.
-// The scheduled executor must review current terms, permission and definition and supply
-// a private, run-specific decision manifest. The manifest is not proof of the review.
+// B217: the scheduled CLI uses registered public tracker routes with no daily
+// attestation. A supplied scoped manifest retains its explicit decisions.
+import {trackerRoute} from './phase15-tracker-routes.mjs';
 const decisions=new Set(['eligible','rights-hold','definition-hold']);
 const day=at=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul'}).format(at);
 const record=x=>x&&typeof x==='object'&&!Array.isArray(x);
@@ -16,8 +16,11 @@ function validateRule(r){
  if(!record(r)||!decisions.has(r.decision)||!word(r.reason)||!word(r.definition))throw Error('invalid-source-gate');
  const h=https(r.origin);
  if(h.origin!==r.origin||h.pathname!=='/'||h.search)throw Error('invalid-source-gate');
+ // Yahoo's canonical symbol includes an encoded caret. Never accept
+ // arbitrary escaped paths, a wildcard symbol or an alternate host here.
+ const exactVix=r.match==='exact'&&r.origin==='https://query1.finance.yahoo.com'&&r.path==='/v8/finance/chart/%5EVIX';
  if(!word(r.path)||!r.path.startsWith('/')||r.path==='/'||r.path.includes('?')||r.path.includes('#')||
-    r.path.includes('\\')||r.path.includes('%')||r.path.includes('..')||
+    r.path.includes('\\')||(r.path.includes('%')&&!exactVix)||r.path.includes('..')||
     new URL(r.path,h).pathname!==r.path||!['exact','prefix'].includes(r.match)||
     r.match==='prefix'&&!r.path.endsWith('/'))throw Error('invalid-source-gate');
  if(r.query!==undefined&&(!record(r.query)||!Object.entries(r.query).every(([k,v])=>word(k)&&word(v))))throw Error('invalid-source-gate');
@@ -27,7 +30,7 @@ function validateRule(r){
  if(r.termsUrl!==undefined&&r.termsUrl!==null)https(r.termsUrl);
  return Object.freeze({...r,query:Object.freeze({...r.query})});
 }
-export function createSourceGate(manifest,{now=new Date()}={}){
+export function createSourceGate(manifest,{now=new Date(),tracker=false}={}){
  const runDay=day(now);
  if(!record(manifest)||manifest.schemaVersion!==1||manifest.runDay!==runDay||
     !Array.isArray(manifest.rules)||manifest.rules.length>200)throw Error('invalid-source-gate');
@@ -40,12 +43,12 @@ export function createSourceGate(manifest,{now=new Date()}={}){
   // Explicit holds override broad positive scopes; ambiguity is not permission.
   const denied=matches.find(r=>r.decision==='rights-hold')||matches.find(r=>r.decision==='definition-hold');
   const allowed=matches.filter(r=>r.decision==='eligible');
-  const status=denied?.decision||(allowed.length===1?'eligible':allowed.length>1?'ambiguous-source-gate':'unreviewed-source');
+  const status=denied?.decision||(tracker&&matches.length===0&&trackerRoute(u)?'tracker':null)||(allowed.length===1?'eligible':allowed.length>1?'ambiguous-source-gate':'unreviewed-source');
   // No query values, body, private keys or credential-bearing URL ever enters this audit.
   const key=JSON.stringify([u.origin,u.pathname,status]);
   const old=events.get(key);
   events.set(key,{origin:u.origin,path:u.pathname,status,count:(old?.count??0)+1});
-  if(status!=='eligible')throw Error(status);
+  if(status!=='eligible'&&status!=='tracker')throw Error(status);
   return u.href;
  }
  return Object.freeze({runDay,authorize,report:()=>[...events.values()]});

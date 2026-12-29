@@ -1,5 +1,6 @@
 // Scheduled, credential-free public intake. Only aggregate results go to stdout.
 // Personal SQL batches go to a new private directory outside the checkout.
+import {collectCredit} from './phase15-credit-median.mjs';
 import {createHash} from 'node:crypto';
 import {createSourceGate,guardedLoader} from './phase15-source-gate.mjs';
 import {execFile} from 'node:child_process';
@@ -621,14 +622,15 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   process.exit(0);
  }
  const reuse=(process.env.PHASE15_REUSED||'').split(',').filter(Boolean);
- ensure(reuse.every(k=>['annual','fsr','gpu','bounds','ndx','spx','hbm','contracts','inventory','inventory-research'].includes(k)||Object.hasOwn(DAILY,k)||Object.hasOwn(WEEKLY,k)),'unknown-reuse');
+ ensure(reuse.every(k=>['annual','fsr','gpu','bounds','ndx','spx','hbm','contracts','inventory','inventory-research','cdx_ig','cdx_hy'].includes(k)||Object.hasOwn(DAILY,k)||Object.hasOwn(WEEKLY,k)),'unknown-reuse');
  ensure(!!process.env.PHASE15_SEEN,'seen-checkpoint-required');
  const seen=seenEnvelope(JSON.parse(await readFile(process.env.PHASE15_SEEN,'utf8')));
  const now=new Date();
- // An absent manifest still permits reuse and reports held routes, but never requests them.
+ // Default to the reviewed route definitions, without a per-run license
+ // declaration. Explicit legacy manifests remain restrictive (even empty).
  const runDay=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul'}).format(now);
  const manifest=process.env.PHASE15_SOURCE_GATE?JSON.parse(await readFile(process.env.PHASE15_SOURCE_GATE,'utf8')):{schemaVersion:1,runDay,rules:[]};
- sourceGate=createSourceGate(manifest,{now});
+ sourceGate=createSourceGate(manifest,{now,tracker:!process.env.PHASE15_SOURCE_GATE});
  loadGuarded=guardedLoader(sourceGate,downloadRaw);
  // Reuse a local phase-one publication if available. Never fetch the file here.
  let benchmarks=null;
@@ -654,15 +656,19 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  documents.push(...inventory.documents);audit.push(...inventory.audit);
  const research=await collectResearch({reuse,seen,load:downloadPublic});
  documents.push(...research.documents);audit.push(...research.audit);
+ const credit=await collectCredit({now,reuse,load:downloadPublic});
+ audit.push(...credit.audit);
  audit.push(await reviewHbm({now,reuse}));
  const dir=await mkdtemp(join(tmpdir(),'il-daily-'));
  for(let i=0;i<documents.length;i+=25){
   const pair=privateSql(documents.slice(i,i+25));
   for(const [k,sql] of Object.entries(pair))await writeFile(join(dir,(i/25)+'-'+k+'.sql'),sql,{mode:0o600});
  }
+ // Same curated follow-up path as the existing series. No second SQL series.
+ if(credit.facts.length)await writeFile(join(dir,'cdx-pending.json'),JSON.stringify(credit.facts),{mode:0o600});
  const yahoo=documents.filter(d=>d.payload.feed==='yvix').map(yahooReceipt);
  if(yahoo.length)await writeFile(join(dir,'yvix-pending.json'),JSON.stringify(yahoo),{mode:0o600});
- console.log(JSON.stringify({end,audit,sourceGate:{runDay:sourceGate.runDay,requests:sourceGate.report()},checkpoint:{ownerCount:1,keyCount:seen.length},candidates:documents.length,dir,stored:false}));
+ console.log(JSON.stringify({end,audit,sourceGate:{runDay:sourceGate.runDay,requests:sourceGate.report()},checkpoint:{ownerCount:1,keyCount:seen.length},candidates:documents.length,creditPending:credit.facts.length,dir,stored:false}));
 }
 
 // Discovery only. The 2026-12-18 article is already linked. Do not request it again.

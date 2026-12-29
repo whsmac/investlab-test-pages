@@ -1,0 +1,102 @@
+// Private candidates for the existing curated route. No direct inserts or benchmark closes.
+import {isoDay,closeDay} from '../src/market/phase15-account-daily.mjs';
+import {curatedEditions,CURATED_REPORT_FOLLOWUPS} from '../src/market/phase15-curated-report-policy.mjs';
+import {CURATED_REPORT_RECEIPTS} from '../src/market/phase15-curated-report-receipts.mjs';
+import {IRATES_CDX_KEYS as feeds,validIratesCdxRow} from '../src/market/phase15-irates-cdx-policy.mjs';
+import {createHash} from 'node:crypto';
+const valid=x=>Number.isFinite(x)&&x>0;
+function check(ok){if(!ok)throw Error('credit-source-review');}
+export function median(feed,row,asOf){
+ const {family,model}=feeds[feed],index=row?.idx?.[family],q=index?.['5y'];
+ if(q==null)return null;
+ const level=index.levels?.[q.exp];
+ check(validIratesCdxRow(feed,[asOf,String(q.bp),q.exp,q.n,q.model])&&level&&
+  Number.isFinite(level.T)&&level.T>=4.3&&level.T<=5.6&&
+  Math.abs((Date.parse(q.exp)-Date.parse(asOf))/31557600000-level.T)<0.03&&
+  Number.isSafeInteger(q.n)&&q.n>=5&&q.n===level.n&&Number.isSafeInteger(index.n)&&index.n>=q.n&&
+  valid(q.bp)&&level.bp===q.bp&&q.price===level.price&&(model!=='price'||valid(q.price)));
+ // Use the provider's explicit bucket. A later adjusted maturity can have prints but no spread.
+ return {feed,asOf,maturity:q.exp,prints:q.n,model,kind:model==='price'?'추정':'보고',
+  unit:'bp',row:[asOf,String(q.bp)],published:null,indexClose:null,version:null,closeTime:null};
+}
+// At the KST collection hour today's New York tape may be provisional.
+// Use the preceding weekday only after the next weekday 07:35 ET.
+export function creditBoundary(now){
+ const fmt=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+ const d=new Date(closeDay(now,0));
+ if(fmt.format(now)<'07:35')d.setUTCDate(d.getUTCDate()-1);
+ const previous=()=>d.setUTCDate(d.getUTCDate()-1);
+ const weekend=()=>[6,0].includes(d.getUTCDay());
+ while(weekend())previous();
+ do{previous();}while(weekend());
+ return d.toISOString().slice(0,10);
+}
+export async function collectCredit({now=new Date(),reuse=[],load}={}){
+ const facts=[],audit=[],pending=new Map(),end=creditBoundary(now);
+ const report=(feed,status,extra={})=>audit.push({feed,status,...extra});
+ for(const feed of Object.keys(feeds)){
+  if(reuse.includes(feed)){report(feed,'phase1-reuse');continue;}
+  const policy=curatedEditions(feed).at(-1);
+  const receipt=CURATED_REPORT_RECEIPTS.find(r=>r.id===feed&&r.series===policy?.series&&r.last===policy?.observation&&r.count===1);
+  const saved=receipt?.last;
+  if(!policy||!isoDay(saved)||saved!==policy.observation){report(feed,'receipt-review');continue;}
+  if(saved>=end){report(feed,'existing');continue;}
+  pending.set(feed,{policy,saved,receipt});
+ }
+ if(!pending.size)return {audit,facts};
+ async function get(url,max){
+  const r=await load(url,max);
+  check(r.url===url&&r.body.byteLength>0&&r.body.byteLength<=max&&new Date(r.retrievedAt).toISOString()===r.retrievedAt&&creditBoundary(new Date(r.retrievedAt))>=end);
+  return {data:new TextDecoder('utf8',{fatal:true}).decode(r.body),at:r.retrievedAt};
+ }
+ try{
+  const {policy:base}=pending.values().next().value;
+  check([...pending.values()].every(({policy:p})=>p.url===base.url&&p.original===base.original));
+  const page=await get(base.url,1500000);
+  const plain=page.data.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi,' ').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ');
+  const dates=[...plain.matchAll(/Series through (\d{4}-\d\d-\d\d)\b/gi)].map(m=>m[1]);
+  const [through]=dates;
+  check(dates.length===1&&isoDay(through)&&through<=closeDay(now,0));
+  const limit=through<end?through:end;
+  for(const [feed,{saved}] of pending)if(saved>=limit){
+   report(feed,through<saved?'source-behind':'no-new-final',{through});pending.delete(feed);
+  }
+  if(!pending.size)return {audit,facts};
+  const series=await get(base.original,8000000),rows=JSON.parse(series.data);
+  check(rows&&typeof rows==='object'&&!Array.isArray(rows)&&Object.hasOwn(rows,through));
+  const {_meta:meta,_defs,_schedule_db,...byDay}=rows;
+  check(typeof meta?.built==='string'&&isoDay(meta.built.slice(0,10))&&meta.built.slice(0,10)>=through&&
+   meta.built.slice(0,10)<=series.at.slice(0,10)&&typeof meta.conventions==='string'&&
+   ['Spread-Leg 1','price','R=40%','SOFR','DTCC cap'].every(s=>meta.conventions.includes(s)));
+  const days=Object.keys(byDay).sort();check(days.every(isoDay));
+  for(const [feed,{policy,saved,receipt}] of pending){
+   const staged=[];
+   try{
+    const anchor=median(feed,rows[saved],saved);
+    check(anchor);
+    // The initial screen receipt is whole bp. Subsequent JSON observations retain decimals.
+    const v=curatedEditions(feed)[0].observation===saved?String(Math.round(+anchor.row[1])):anchor.row[1];
+    check(createHash('sha256').update(JSON.stringify([[saved,v]])).digest('hex')===receipt.rowsSha);
+    const editions=[...CURATED_REPORT_FOLLOWUPS];
+    for(const day of days){
+     if(day<=saved||day>limit)continue;
+     check(rows[day]?.idx&&typeof rows[day].idx==='object');
+     const fact=median(feed,rows[day],day);
+     if(!fact)continue;
+     check(fact.maturity===anchor.maturity);
+     const sourceCheckedOn=new Date(Date.parse(series.at)+9*3600000).toISOString().slice(0,10);
+     const followup={...policy,id:feed,observation:day,published:null,rightsCheckedOn:null,sourceCheckedOn,
+      reviewMode:'tracker-public-report',kind:fact.kind,maturity:fact.maturity,prints:fact.prints,
+      reviewBasis:'irates.today · DTCC 5Y · '+fact.model+' · '+fact.kind+' · 만기별 거래 수와 환산 기준 대조 · 지수 종가 미확인'};
+     editions.push(followup);
+     curatedEditions(feed,editions);
+     staged.push({...fact,followup,source:policy.provider,url:policy.original,series:policy.series,
+      definition:policy.alternativeDefinition,retrievedAt:series.at,through});
+    }
+    facts.push(...staged);
+    report(feed,staged.length?'curated-review':'no-eligible-prints',{through,limit,count:staged.length});
+   }catch{report(feed,'definition-review',{through,limit});}
+  }
+ }catch{for(const feed of pending.keys())report(feed,'source-review');}
+ return {audit,facts};
+}

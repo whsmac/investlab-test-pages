@@ -1,4 +1,4 @@
-import {readPage} from './phase15-account-read.mjs';
+import {readExactDocuments,readIdentity} from './phase15-account-read.mjs';
 import {readDailyReportFacts} from './phase15-daily-report-facts.mjs';
 import {inheritCuratedEvidence} from './phase15-limited-source.mjs';
 import {inheritTrackerFact} from './phase15-tracker-facts.mjs';
@@ -86,8 +86,8 @@ export async function readOfficialReceiptArchive(client,id,{ownerId,today,isCurr
  async function exactBatch(part){
   check(isCurrent());
   const requested=part.map(k=>k.key);
-  const {data,error}=await readPage(()=>client.from('investlab_phase2_documents').select('user_id,module,document_key,revision,payload').eq('user_id',ownerId).eq('module','research_reference').in('document_key',requested).limit(requested.length+1),isCurrent);
-  check(!error&&isCurrent()&&Array.isArray(data)&&data.length<=requested.length&&new Set(data.map(d=>d?.document_key)).size===data.length&&data.every(d=>requested.includes(d?.document_key)&&d.user_id===ownerId&&d.module==='research_reference'));
+  const data=await readExactDocuments(client,ownerId,requested,isCurrent);
+
   const byKey=new Map(data.map(d=>[d.document_key,d]));
   return part.map(k=>byKey.get(k.key)||null);
  }
@@ -118,27 +118,40 @@ export async function readOfficialReceiptArchive(client,id,{ownerId,today,isCurr
 // no part may escape if actor/consent/cancellation changes at the final boundary.
 export async function readPrivateArchive(client,{isCurrent=()=>true,consent=false,today=new Date(),includeM2=false,includeOfficial=false,publicPolicy=null}={}){
  check(client&&consent&&isCurrent());
- const first=await client.auth.getUser(),u=first.data?.user;check(!first.error&&validUser(u)&&isCurrent());
+ const first=await readIdentity(client,isCurrent),u=first.data?.user;check(!first.error&&validUser(u)&&isCurrent());
  const owner=u.id,items=new Map(),failed=[];
  if(includeM2){try{items.set('m2',await readBoardM2ForOwner(client,{ownerId:owner,today,isCurrent}));}catch{check(isCurrent());failed.push('m2');}}
  for(const id of PRIVATE_ARCHIVE_IDS){
   check(isCurrent());
   const keys=ARCHIVE_KEYS.filter(k=>k.id===id).map(k=>k.key);
   try{
-   const {data,error}=await readPage(()=>client.from('investlab_phase2_documents').select('user_id,module,document_key,revision,payload').eq('user_id',owner).eq('module','research_reference').in('document_key',keys).limit(keys.length+1),isCurrent);
-   check(!error&&isCurrent());items.set(id,projectPrivateArchive(id,data,{ownerId:owner,today,allowMissingPartitions:true}));
+   const data=await readExactDocuments(client,owner,keys,isCurrent);
+   items.set(id,projectPrivateArchive(id,data,{ownerId:owner,today,allowMissingPartitions:true}));
   }catch{check(isCurrent());failed.push(id);}
  }
- if(includeOfficial)for(const id of RECURRING_PRIVATE_IDS){
-  check(isCurrent());const manifest=[...OFFICIAL_GAP_KEYS,...RECURRING_RECEIPTS,...CURATED_REPORT_RECEIPTS,...TRACKER_FACT_RECEIPTS].filter(k=>k.id===id);
-  try{
-   const item=await readOfficialReceiptArchive(client,id,{ownerId:owner,today,isCurrent,base:items.get(id),publicPolicy,manifest});check(isCurrent());items.set(id,item);
-   const failedIndex=failed.indexOf(id);if(failedIndex>=0)failed.splice(failedIndex,1);
-  }catch{check(isCurrent());if(!failed.includes(id))failed.push(id);}
-
+ if(includeOfficial){
+  // Each indicator retains its own ordered revision chain. Commit the results
+  // in registry order, independent of request completion order.
+  const ids=[...RECURRING_PRIVATE_IDS];
+  for(let i=0;i<ids.length;i+=3){
+   check(isCurrent());
+   const batch=await Promise.all(ids.slice(i,i+3).map(async id=>{
+    const manifest=[...OFFICIAL_GAP_KEYS,...RECURRING_RECEIPTS,...CURATED_REPORT_RECEIPTS,...TRACKER_FACT_RECEIPTS].filter(k=>k.id===id);
+    try{
+     const item=await readOfficialReceiptArchive(client,id,{ownerId:owner,today,isCurrent,base:items.get(id),publicPolicy,manifest});
+     return {id,item};
+    }catch{check(isCurrent());return {id};}
+   }));
+   check(isCurrent());
+   for(const {id,item} of batch){
+    if(!item){if(!failed.includes(id))failed.push(id);continue;}
+    items.set(id,item);
+    const failedIndex=failed.indexOf(id);if(failedIndex>=0)failed.splice(failedIndex,1);
+   }
+  }
  }
  const supplemental=includeOfficial?await readDailyReportFacts(client,{ownerId:owner,today,isCurrent}):{facts:[],failed:0};
- const after=await client.auth.getUser();check(!after.error&&validUser(after.data?.user)&&after.data.user.id===owner&&isCurrent());
+ const after=await readIdentity(client,isCurrent);check(!after.error&&validUser(after.data?.user)&&after.data.user.id===owner&&isCurrent());
  return {items,failed,supplemental,partial:[...items].filter(([,item])=>item.archiveCoverage?.complete===false).map(([id])=>id)};
 }
 

@@ -32,7 +32,17 @@ export function curatedEditions(id,followups=CURATED_REPORT_FOLLOWUPS){
  if(!base)return [];
  const editions=[base];
  for(const e of followups.filter(e=>e.id===id)){
-  if(!validDay(e.observation)||e.observation<=editions.at(-1).observation||e.series!==base.series||e.provider!==base.provider||e.unit!==base.unit||(e.flowBasis||null)!==(base.flowBasis||null)||!consistentAlternative(base,editions.at(-1),e)||!https(e.url)||!https(e.original)||!https(e.rights)||!validDay(e.rightsCheckedOn)||e.rightsCheckedOn<e.observation||e.published!==null&&(!validDay(e.published)||e.published<e.observation||e.published>e.rightsCheckedOn)||!['single-independent-public-fact','explicit-series-license'].includes(e.reviewMode)||typeof e.reviewBasis!=='string'||!e.reviewBasis.trim()||e.reviewBasis.length>500||typeof e.notice!=='string'||!e.notice.trim()||e.notice.length>500)throw Error('보도 판본·원천 검증 오류');
+  // B217 source review dates do not certify a rights review. Old records
+  // still require the original evidence and cannot be silently relabelled.
+  const tracker=e.reviewMode==='tracker-public-report';
+  const checked=tracker?e.sourceCheckedOn:e.rightsCheckedOn;
+  if(tracker&&(e.rightsCheckedOn!==null||!['보고','추정','전망 추정'].includes(e.kind)||
+   new URL(e.url).origin!==new URL(base.url).origin||new URL(e.original).origin!==new URL(base.original).origin||
+   e.rights!==base.rights))throw Error('트래커 출처 확인 오류');
+  if(tracker&&(id==='cdx_hy'||id==='cdx_ig')&&(e.url!==base.url||e.original!==base.original||
+    e.kind!==(id==='cdx_hy'?'추정':'보고')||!validDay(e.maturity)||e.maturity<=e.observation||
+    !Number.isSafeInteger(e.prints)||e.prints<5))throw Error('CDX 집계 확인 오류');
+  if(!validDay(e.observation)||e.observation<=editions.at(-1).observation||e.series!==base.series||e.provider!==base.provider||e.unit!==base.unit||(e.flowBasis||null)!==(base.flowBasis||null)||!consistentAlternative(base,editions.at(-1),e)||!https(e.url)||!https(e.original)||!https(e.rights)||!validDay(checked)||checked<e.observation||e.published!==null&&(!validDay(e.published)||e.published<e.observation||e.published>checked)||!['single-independent-public-fact','explicit-series-license','tracker-public-report'].includes(e.reviewMode)||typeof e.reviewBasis!=='string'||!e.reviewBasis.trim()||e.reviewBasis.length>500||typeof e.notice!=='string'||!e.notice.trim()||e.notice.length>500)throw Error('보도 판본·원천 검증 오류');
   editions.push(Object.freeze({...e}));
  }
  return editions;

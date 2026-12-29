@@ -1,0 +1,317 @@
+{
+  "batch": "B217",
+  "asOf": "2026-12-29",
+  "offline": true,
+  "liveAccountReads": 0,
+  "writes": 0,
+  "trackerCompared": false,
+  "indicators": 47,
+  "slots": 354,
+  "decisions": {
+    "pass": 75,
+    "fail": 26,
+    "blocked": 253
+  },
+  "accepted": 0,
+  "reviewed": 26,
+  "distinctItems": 21,
+  "needsBoth": 24,
+  "sameEditionDisplay": [
+    "bank_reserves",
+    "tga"
+  ],
+  "yahoo": {
+    "symbol": "^VIX",
+    "pairedCboeDays": 2,
+    "through": "2026-12-28",
+    "scheduledRunVerified": false
+  },
+  "cdx": {
+    "orderBreaks": [
+      "2025-04-07"
+    ],
+    "checkpoints": [
+      {
+        "feed": "cdx_ig",
+        "exactHistory": 574,
+        "roundedScreenMatch": true,
+        "screenDate": "2026-12-24",
+        "laterMaturityWithoutBp": 10,
+        "closeConfirmed": false
+      },
+      {
+        "feed": "cdx_hy",
+        "exactHistory": 574,
+        "roundedScreenMatch": true,
+        "screenDate": "2026-12-24",
+        "laterMaturityWithoutBp": 1,
+        "closeConfirmed": false
+      }
+    ],
+    "unchangedMarkerReplay": {
+      "fixtureRequests": 1,
+      "seriesRequests": 0,
+      "candidates": 0
+    }
+  },
+  "nq": {
+    "asOf": "2026-12-24",
+    "changed": [
+      "Close",
+      "Adj Close",
+      "Volume"
+    ],
+    "closeDifference": 26,
+    "repeatedPriorVolume": true,
+    "volumeChangeEvidenceOfSettlement": false,
+    "autoAccepted": false
+  },
+  "sentiment": {
+    "asOf": "2026-12-28",
+    "editions": 3,
+    "distinct": 3,
+    "distinctRounded": 1,
+    "distinctRating": 1,
+    "moves": [
+      -0.9,
+      -0.1,
+      -0.2
+    ],
+    "includedProvisional": false,
+    "autoAccepted": false
+  },
+  "quantity": null,
+  "forecastMargin": null,
+  "packets": [
+    {
+      "item": "sp500",
+      "next": "tracker-row-and-display",
+      "checks": [
+        {
+          "criterion": "value_source",
+          "cause": "12/24 전판이 보였고 보관 종가는 12/28까지 연장됨"
+        }
+      ]
+    },
+    {
+      "item": "nasdaq100",
+      "next": "tracker-row-and-display",
+      "checks": [
+        {
+          "criterion": "value_source",
+          "cause": "이전 판 표시. NDX와 Trader N100 공통 245일 중 두 자리 차이 10일"
+        }
+      ]
+    },
+    {
+      "item": "market_summary",
+      "next": "tracker-row-and-display",
+      "checks": [
+        {
+          "criterion": "value_source",
+          "cause": "12/24 상승과 12/28 하락은 다른 거래일. 두 지수 공통 종가로 하락 재현"
+        },
+        {
+          "criterion": "interpretation",
+          "cause": "기존 종가 요약에 사건 설명 누락. 12/28 미국장 보도 별도 연결"
+        }
+      ]
+    },
+    {
+      "item": "dow",
+      "next": "tracker-row-and-display",
+      "checks": [
+        {
+          "criterion": "value_source",
+          "cause": "이전 판 표시. 12/28 FRED와 AP 표시 일치"
+        }
+      ]
+    },
+    {
+      "item": "nasdaq",
+      "next": "tracker-row-and-display",
+      "checks": [
+        {
+          "criterion": "value_source",
+          "cause": "GIW와 FRED 공통 38일 중 두 자리 일치 38일. 12/28은 이 비교에서 제외"
+        }
+      ]
+    },
+    {
+      "item": "sox",
+      "next": "tracker-row-and-display",
+      "checks": [
+        {
+          "criterion": "value_source",
+          "cause": "GIW와 FRED 공통 38일 중 두 자리 일치 38일. 12/28은 이 비교에서 제외"
+        }
+      ]
+    },
+    {
+      "item": "glossary",
+      "next": "tracker-row-and-display",
+      "checks": [
+        {
+          "criterion": "value_source",
+          "cause": "당시 제목만 표시. 독립 정의 14개 확인"
+        },
+        {
+          "criterion": "interpretation",
+          "cause": "당시 풀이 누락. 독립 설명 14개와 트래커 문구는 별개"
+        }
+      ]
+    },
+    {
+      "item": "cdx_hy",
+      "next": "tracker-row-and-display",
+      "checks": [
+        {
+          "criterion": "value_source",
+          "cause": "거래가격 환산 중앙값, LCH V1 청산가, V2 공지가 서로 다른 자료"
+        }
+      ]
+    },
+    {
+      "item": "sp500_growth_margin",
+      "next": "tracker-row-and-display",
+      "checks": [
+        {
+          "criterion": "value_source",
+          "cause": "12/18 FactSet 보관판은 매출 성장·순이익률만 포함"
+        }
+      ]
+    },
+    {
+      "item": "nasdaq100_growth_margin",
+      "next": "tracker-row-and-display",
+      "checks": [
+        {
+          "criterion": "value_source",
+          "cause": "12/28 이익 성장 전망과 과거 전달판 차이. 매출·순이익률은 당시 트래커에도 없음"
+        }
+      ]
+    },
+    {
+      "item": "inventory",
+      "next": "tracker-row-and-display",
+      "checks": [
+        {
+          "criterion": "value_source",
+          "cause": "보유 기간과 산업 재고량은 단위·모집단이 다름"
+        },
+        {
+          "criterion": "interpretation",
+          "cause": "주수·일수는 보유 기간. 공급사별 추정과 PC 구매사 보고를 연결할 수 없음"
+        }
+      ]
+    },
+    {
+      "item": "us10y",
+      "next": "tracker-row-and-display",
+      "checks": [
+        {
+          "criterion": "value_source",
+          "cause": "직전 기록 일치. 12/28 공통일 자료는 보관됨"
+        },
+        {
+          "criterion": "history_reference",
+          "cause": "12/21 ^TNX와 DGS10 차이 -1bp"
+        }
+      ]
+    },
+    {
+      "item": "wti",
+      "next": "tracker-row-and-display",
+      "checks": [
+        {
+          "criterion": "value_source",
+          "cause": "직전 기록 일치. 원유 가격에는 월물과 정산 기준이 필요"
+        },
+        {
+          "criterion": "history_reference",
+          "cause": "12/23 기존값은 Feb27 정산과 일치하고 마지막 체결과 차이"
+        }
+      ]
+    },
+    {
+      "item": "nasdaq100_futures",
+      "next": "tracker-row-and-display",
+      "checks": [
+        {
+          "criterion": "value_source",
+          "cause": "12/24 기존값은 Mar27 최종 체결, 정정 후보는 정산과 일치. 공유 2010일 중 변경 1일"
+        }
+      ]
+    },
+    {
+      "item": "usdkrw",
+      "next": "tracker-row-and-display",
+      "checks": [
+        {
+          "criterion": "value_source",
+          "cause": "12/24 H.10과 1단계 일치, Yahoo는 다름. 날짜 이동은 보정 근거가 아님"
+        }
+      ]
+    },
+    {
+      "item": "vix",
+      "next": "tracker-row-and-display",
+      "checks": [
+        {
+          "criterion": "value_source",
+          "cause": "Cboe는 12/28, 보관 VIXCLS는 12/24까지. 트래커 전값은 역산 근거"
+        }
+      ]
+    },
+    {
+      "item": "hy_spread",
+      "next": "tracker-row-and-display",
+      "checks": [
+        {
+          "criterion": "value_source",
+          "cause": "12/23 일치 후 12/24 자료 미반영. 보관 OAS 마지막 2026-12-24"
+        }
+      ]
+    },
+    {
+      "item": "cnn_fear_greed",
+      "next": "tracker-row-and-display",
+      "checks": [
+        {
+          "criterion": "value_source",
+          "cause": "공통 751일 중 12/28 한 건 정정 후보. 12/29 잠정행 별도"
+        }
+      ]
+    },
+    {
+      "item": "bank_reserves",
+      "next": "same-edition-display-or-recheck-both",
+      "checks": [
+        {
+          "criterion": "value_source",
+          "cause": "H.4.1 수요일 잔액과 주간 일평균 열 차이"
+        }
+      ]
+    },
+    {
+      "item": "tga",
+      "next": "same-edition-display-or-recheck-both",
+      "checks": [
+        {
+          "criterion": "value_source",
+          "cause": "H.4.1 수요일 잔액과 주간 일평균 열 차이"
+        }
+      ]
+    },
+    {
+      "item": "fed_briefing",
+      "next": "tracker-row-and-display",
+      "checks": [
+        {
+          "criterion": "interpretation",
+          "cause": "Board·SEP와 레포·유동성 종합 설명의 범위 차이. 검증된 관측별 분리"
+        }
+      ]
+    }
+  ]
+}
