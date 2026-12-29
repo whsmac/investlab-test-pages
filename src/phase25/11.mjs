@@ -100,7 +100,7 @@ export async function render(root,market){
 
 function archivePanel(root,market){
  const box=fold(root,'본인 1.5 보관 이력 대조 · 제안');
- el(box,'p','기존 로그인으로 저장 자료만 읽습니다. 검증된 지수 종가 원본이 있으면 축별 균형 v2와 비교합니다. 개인 분석은 저장하거나 발행하지 않습니다.');
+ el(box,'p','기존 로그인으로 저장 자료만 읽습니다. 검증된 지수 종가 원본이 있으면 축별 균형 v2와 비교합니다. v5 검토판과 일치하면 신용·자금 흐름을 추가 계산합니다. 개인 분석은 저장하거나 발행하지 않습니다.');
  const button=el(box,'button','본인 보관 자료 읽기');
  const output=el(box,'div');
  output.setAttribute('aria-live','polite');
@@ -118,10 +118,27 @@ function archivePanel(root,market){
   try{
    const client=await existingM2Client();
    const {archiveAudit}=await import('./archive-audit.mjs');
-   const {counts:c,groups,comparison,coverage,references,updates}=await archiveAudit(client,current,market);
+   const {counts:c,groups,comparison,coverage,references,updates,risk}=await archiveAudit(client,current,market);
    if(!current())return;
    output.textContent=c?'복원 '+c.total+'개 · 부분 '+c.partial+'개 · 실패 '+c.failed+'개 · 모델 제한 '+c.limited+'개':'저장 지표 확인 불가';
    for(const r of coverage)el(output,'p',r.symbol+' · '+r.date+' · '+r.version+' 입력 '+r.used+'/47 · 개인 비교 전용 '+r.personal+'개 · 보류 '+r.held+'개');
+   if(risk){
+    const study=fold(output,'개인 비교 14/47 · v5 신용·자금 흐름 조정 제안');
+    el(study,'p','한 거래일 전의 두 신호 중 전망과 반대인 비율의 ¼만큼 v5 변동폭을 줄입니다. OAS 축소와 순유입을 상승 신호로 봅니다. 트래커 원본과의 일치는 미확인입니다.');
+    for(const v of risk.signals){
+     const line=el(study,'p',[v.description,(v.previousDate?v.previousDate+' → ':'')+v.date,v.source,v.classification,
+      v.sign>0?'상승 신호':v.sign<0?'하락 신호':'중립'].join(' · '));
+     const link=el(line,'a',' 원천 →');link.href=v.url;link.target='_blank';link.rel='noopener noreferrer';
+    }
+    for(const r of risk.results){
+     el(study,'p',r.symbol+' · '+r.date+' · '+r.path.length+'거래일 후 추정 · v5 '+fmt(r.path.at(-1))+' → 개인 비교 '+fmt(r.adjusted.at(-1)));
+     const changed=r.path.flatMap((v,i)=>r.adjusted[i]===v?[]:['+'+(i+1)+'일 '+fmt(v)+' → '+fmt(r.adjusted[i])]);
+     el(study,'small',changed.length?'달라진 추정값 · '+changed.join(' · '):'전망 경로 동일');
+     const chart=el(study,'div');
+     const draw=()=>plot(chart,{'v5 추정':[r.base,...r.path],'개인 비교 추정':[r.base,...r.adjusted]},[r.date,...r.path.map((_,i)=>'+'+(i+1))]);
+     study.addEventListener('toggle',()=>{if(study.open)draw();},{once:true});
+    }
+   }else el(output,'p','신용·자금 흐름 비교 보류 · 같은 검토판의 v5와 두 원본이 필요합니다.');
    if(!updates.available||updates.rejected||updates.unavailable)el(output,'p','후속 이력 일부 확인 불가 · 누락분은 추정하지 않습니다.');
    if(references.length){
     const other=fold(output,'별도 참고 이력 '+references.length+'종 · 전망 입력 제외');
