@@ -126,10 +126,16 @@ export function weightedQuantile(values,weights,quantile){
 // Confirmation only. Compare the identity of the stronger index over
 // aligned close-to-close intervals. Never include the final move or a
 // cross-calendar return. A tie provides no support.
-export function relativeLeaders(rows,peer){
+function medianMove(values){
+ const sorted=values.slice().sort((a,b)=>a-b);
+ return (sorted[Math.floor((sorted.length-1)/2)]+sorted[Math.floor(sorted.length/2)])/2;
+}
+
+export function relativeLeaders(rows,peer,compareMoves=false){
  if(!peer?.length||peer.at(-1).date!==rows.at(-1)?.date)return null;
  const lookup=new Map(peer.map((r,i)=>[r.date,i]));
  if(lookup.size!==peer.length)return null;
+ const amplitudes=[];
  const signs=rows.map((r,i)=>{
   const j=lookup.get(r.date);
   if(!i||!j||r.breakBefore||peer[j].breakBefore)return null;
@@ -137,27 +143,44 @@ export function relativeLeaders(rows,peer){
   if(prior.date!==prev.date||!(gap>0&&gap<=4*86400000)||
      ![prev,r,prior,peer[j]].every(d=>Number.isFinite(d.close)&&d.close>0))return null;
   const diff=r.close/prev.close-peer[j].close/prior.close;
+  if(compareMoves)amplitudes[i]=[100*Math.abs(r.close/prev.close-1),100*Math.abs(peer[j].close/prior.close-1)];
   return Math.abs(diff)<1e-12?0:Math.sign(diff);
  });
  const current=signs.slice(-19,-1);
  if(current.filter(x=>x!==null).length<12)return null;
  return end=>{
   let paired=0,same=0,opposite=0;
+  const samples=[[],[],[],[]];
   if(end>=19)for(let k=0;k<18;k++){
    const past=signs[end-18+k],now=current[k];
    if(past==null||now==null)continue;
    paired++;
+   if(compareMoves){
+    const a=amplitudes[end-18+k],b=amplitudes[rows.length-19+k];
+    samples[0].push(a[0]);samples[1].push(b[0]);
+    samples[2].push(a[1]);samples[3].push(b[1]);
+   }
    if(past*now>0)same++;
    if(past*now<0)opposite++;
   }
-  return {paired,same,opposite,weight:paired>=12?same/18:0};
+  const result={paired,same,opposite,weight:paired>=12?same/18:0};
+  if(compareMoves&&paired>=12){
+   const [past,current,peerPast,peerCurrent]=samples.map(medianMove);
+   // A flat series does not confirm a regime. Never increase the
+   // contribution of a case beyond its original v67 support.
+   const ratio=(x,y)=>Math.max(x,y)>0?Math.min(x,y)/Math.max(x,y):0;
+   const support=Math.min(ratio(past,current),ratio(peerPast,peerCurrent));
+   result.moves={past,current,peerPast,peerCurrent,support};
+   result.weight*=support;
+  }
+  return result;
  };
 }
 
 // v21 uses the same index matches. Compare only earlier daily moves in
 // each window. The final direction already has a vote in scoreDirections.
-export function pathAgreement(rows,matches,items,coverage,segmented=false,peer=undefined){
- const leaders=peer===undefined?null:relativeLeaders(rows,peer);
+export function pathAgreement(rows,matches,items,coverage,segmented=false,peer=undefined,compareMoves=false){
+ const leaders=peer===undefined?null:relativeLeaders(rows,peer,compareMoves);
  if(peer!==undefined&&!leaders)return null;
  const endIndex=new Map(rows.map((v,i)=>[v.date,i]));
  const readers=[];
@@ -217,5 +240,5 @@ export function pathAgreement(rows,matches,items,coverage,segmented=false,peer=u
  });
  const comparable=cases.filter(c=>c.signals.length>=2&&(!leaders||c.leadership.paired>=12)).length;
  if(comparable<Math.max(10,Math.ceil(matches.length/2)))return null;
- return {comparable,cases,...(leaders?{leadership:true}:{}),...(segmented?{segmented:true}:{}),sources:readers.map(({id,label,source})=>({id,label,source}))};
+ return {comparable,cases,...(compareMoves?{compareMoves:true}:{}),...(leaders?{leadership:true}:{}),...(segmented?{segmented:true}:{}),sources:readers.map(({id,label,source})=>({id,label,source}))};
 }

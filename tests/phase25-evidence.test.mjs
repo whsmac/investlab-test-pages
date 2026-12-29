@@ -96,3 +96,14 @@ test('B417 preserves distinct inventory populations under the same URL',async()=
  assert.match(find('2026-09'),/SK하이닉스 회사/);
  assert.doesNotMatch(find('2026-09'),/삼성전자 그룹/);
 });
+
+test('v78 B423 reconciles the 47 daily routes without claiming a run',async()=>{
+ const {sourceReview}=await import('../src/phase25/route-checks.mjs');
+ const r=sourceReview(null,'2026-12-29T18:37:05.144Z');
+ assert.deepEqual([r.total,r.published,r.dated,r.queue.uniqueSourceTasks],[69,40,21,67]);
+ assert.equal(new Set(r.routes.items.map(x=>x.id)).size,47);
+ assert.equal(r.routes.uniqueAccountFeeds,26);
+ assert.equal(r.routes.collectionExecuted,false);
+ assert.equal(r.routes.actualRunToday,null);
+ assert.equal(r.routes.items.filter(x=>x.next==='use-existing-recurring-route').length,24);
+});

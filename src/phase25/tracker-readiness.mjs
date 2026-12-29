@@ -71,7 +71,7 @@ function auctionBands(items,common,sofr){
 
 // Compare only reported rates on common calendar dates in the latest
 // reconciled policy interval. This is not an effective fed funds series.
-export function rateContext(items,dailyPair,effective,side){
+export function rateContext(items,dailyPair,effective,side,tenYear){
  const sources=['Federal Reserve Bank of New York','U.S. Department of the Treasury'];
  const inputs=['sofr','us2y'].map(id=>items?.get(id));
  if(!validDay(effective)||!dailyPair?.some(r=>r.date===effective)||inputs.some(item=>
@@ -102,21 +102,44 @@ export function rateContext(items,dailyPair,effective,side){
   }
   return {source:sources[i],...counts};
  });
+ const curve=side?curveDays(common,maps,tenYear):null;
  const auctions=side?auctionBands(items,common,maps[0]):null;
- return {from:common[0].date,through:common.at(-1).date,count:common.length,bands,...(auctions?{auctions}:{})};
+ return {from:common[0].date,through:common.at(-1).date,count:common.length,bands,...(curve?{curve}:{}),...(auctions?{auctions}:{})};
+}
+
+// Descriptive comparisons only. Restrict both spreads to the same three
+// published observations. Never forward-fill a holiday or expose levels.
+function curveDays(common,[sofr,two],ten){
+ if(ten?.unit!=='%'||ten.estimated!==false||ten.binding?.route!=='market-trends'||
+    ten.binding.symbol!=='^TNX'||!ten.rows?.length||ten.private||ten.modelEligible===false)return null;
+ const quotes=new Map();
+ for(const r of ten.rows){
+  if(r.date<common[0].date||r.date>common.at(-1).date)continue;
+  if(!validDay(r.date)||quotes.has(r.date)||!Number.isFinite(r.value)||r.estimated||r.breakBefore)return null;
+  quotes.set(r.date,r.value);
+ }
+ const out={missing:0,shortInverted:0,longInverted:0,both:0};
+ for(const {date} of common){
+  if(!quotes.has(date)){out.missing++;continue;}
+  // Yahoo ^TNX is displayed to 0.001 percentage points.
+  const short=Math.round(two.get(date)*1000)<Math.round(sofr.get(date)*1000);
+  const long=Math.round(quotes.get(date)*1000)<Math.round(two.get(date)*1000);
+  out.shortInverted+=Number(short);out.longInverted+=Number(long);out.both+=Number(short&&long);
+ }
+ return out.missing===common.length?null:out;
 }
 
 // Compare equal-length windows within consecutive target regimes. No
 // forward filling, raw rates, or conversion to a market signal.
-export function policyWindows(items,dailyPair,changes){
+export function policyWindows(items,dailyPair,changes,tenYear){
  const dates=changes.map(c=>c.date);
  const windows=[];
  for(const [i,date] of dates.entries()){
   const before=dailyPair.filter(r=>r.date<date&&(!i||r.date>=dates[i-1]));
   const after=dailyPair.filter(r=>r.date>=date&&(!dates[i+1]||r.date<dates[i+1]));
   if(!before.length||!after.length)continue;
-  const left=rateContext(items,before,before[0].date,'before');
-  const right=rateContext(items,after,date,'after');
+  const left=rateContext(items,before,before[0].date,'before',tenYear);
+  const right=rateContext(items,after,date,'after',tenYear);
   if(!left||!right||Date.parse(right.from)-Date.parse(left.through)>4*86400000)continue;
   windows.push({date,left,right});
  }
@@ -156,7 +179,7 @@ export function weeklyContext(item,release){
 
 // The account reader already verifies receipts and reconciles conflicting feeds.
 // Keep its derived series separate from the model and from the older report.
-export function referenceEditions(archive,releases,member){
+export function referenceEditions(archive,releases,member,tenYear){
  const updates=[...releases];
  if(member?.proof==='exact-receipt'&&member.key==='ndx-members'&&member.packet?.feed==='ndx'&&
     !updates.some(r=>r.id==='nasdaq100_growth_margin'&&r.pair)){
@@ -181,7 +204,7 @@ export function referenceEditions(archive,releases,member){
    if(!['single','revision'].includes(r.state)&&updates.filter(x=>x.id===r.id&&x.pair).length===1)
     g.history=pairedHistory(r,view);
    if(g.history?.changes?.length){
-    g.history.windows=policyWindows(archive.items,view.dailyPair,g.history.changes);
+    g.history.windows=policyWindows(archive.items,view.dailyPair,g.history.changes,tenYear);
     g.history.context=rateContext(archive.items,view.dailyPair,g.history.changes.at(-1).date);
    }
    g.note=r.id==='fed_target_range'?'효력일 기준 상·하한':'현재 구성사 재집계 실적 · 전망과 구분';

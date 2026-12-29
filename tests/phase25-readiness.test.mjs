@@ -215,3 +215,17 @@ test('v58 uses only same-date auctions and separates zero from missing',async()=
  items.get('srf').estimated=true;
  assert.equal(read().left.auctions,undefined);
 });
+
+test('v80 only counts exact common yield dates and rejects duplicate quotes',async()=>{
+ const {policyWindows}=await import('../src/phase25/tracker-readiness.mjs');
+ const daily=Array.from({length:20},(_,i)=>({date:date(i),value:{lower:4,upper:5}}));
+ const items=new Map(['sofr','us2y'].map((id,i)=>[id,{unit:'%',estimated:false,rows:daily.map(({date})=>({
+  date,source:i?'U.S. Department of the Treasury':'Federal Reserve Bank of New York',value:i?4.25:4.5}))}]));
+ const ten={unit:'%',estimated:false,binding:{route:'market-trends',symbol:'^TNX'},rows:daily.slice(1).map(({date})=>({date,value:4.24999999}))};
+ const read=()=>policyWindows(items,daily,[{date:date(10)}],ten)[0];
+ assert.deepEqual(read().left.curve,{missing:1,shortInverted:9,longInverted:0,both:0});
+ ten.rows[0].value=4.2;
+ assert.equal(read().left.curve.both,1);
+ ten.rows.push(ten.rows[0]);
+ assert.equal(read().left.curve,undefined);
+});

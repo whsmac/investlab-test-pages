@@ -716,3 +716,17 @@ test('v74 generates public forecasts only at a common cutoff, with model cases a
  m.indices.get('SPX').pop();
  assert.equal(modelAppendix(m),null);
 });
+
+test('v79 takes weaker median ratio without final or future price leakage',async()=>{
+ const {relativeLeaders}=await import('../src/phase25/tracker-model.mjs');
+ const rows=Array.from({length:40},(_,i)=>({date:new Date(Date.UTC(2025,1,i+1)).toISOString().slice(0,10),close:100*1.02**i}));
+ const peer=rows.map((r,i)=>({...r,close:100*1.01**Math.min(i,19)*1.005**Math.max(0,i-19)}));
+ const read=()=>relativeLeaders(rows,peer,true)(19);
+ const result=read();
+ assert.ok(Math.abs(result.weight-.5)<1e-10);
+ rows[19].close=1;
+ peer.at(-1).close=9;
+ assert.deepEqual(read(),result);
+ for(const r of peer)r.close=1;
+ assert.equal(read().weight,0);
+});

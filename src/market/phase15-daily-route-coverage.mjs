@@ -1,0 +1,41 @@
+// Daily handoff across every tracker indicator. References and diagnostics are
+// not receipts; this module does not execute a route or request a source.
+import {intakeRoutePlan,intakeAuditFeeds} from './phase15-intake-route-plan.mjs';
+import {prepareDailyPrecheck} from './phase15-daily-precheck.mjs';
+import {preparePublicSourceQueue,attachSourceQueueAudit} from './phase15-public-source-queue.mjs';
+
+export function prepareDailyRouteCoverage({preparedAt,publicHistory=null,publicResearch=null,parsedAudit=null}={}){
+ const pre=prepareDailyPrecheck({preparedAt,publicHistory});
+ const routes=intakeRoutePlan(),prior=new Map(pre.items.map(r=>[r.id,r]));
+ if(routes.length!==47||prior.size!==47||routes.some(r=>!prior.has(r.id)))throw Error('daily-route-coverage-mismatch');
+ if(parsedAudit&&(!parsedAudit.items||parsedAudit.completedAt>preparedAt||
+   new Date(Date.parse(parsedAudit.completedAt)+9*3600000).toISOString().slice(0,10)!==pre.checkedOn))throw Error('daily-route-audit-day');
+ const base=preparePublicSourceQueue({knownAt:preparedAt,publicHistory,publicResearch});
+ const queue=parsedAudit?attachSourceQueueAudit(base,parsedAudit):base;
+ const items=routes.map(r=>{
+  const p=prior.get(r.id),checks=parsedAudit?.items.get(r.id)??[];
+  const sourceTasks=queue.tasks.filter(t=>t.targets.some(x=>x.id===r.id)).map(t=>({sourceUrl:t.sourceUrl,action:t.action}));
+  const next=p.todayRecorded&&['new-observation','existing-reused','unchanged','not-due'].includes(p.todayRecorded.outcome)?'review-recorded-today-first':
+   r.reuseRoute?'reuse-phase-one-first':checks.length?'review-existing-audit-first':
+   r.recurringRoute?'use-existing-recurring-route':r.accountFeeds.length?'use-existing-account-route':'review-public-reference';
+  return {id:r.id,label:r.label,mode:r.mode,source:r.source,scope:r.scope,cadence:r.registryCadence,
+   reuseRoute:r.reuseRoute,recurringRoute:r.recurringRoute,accountFeeds:[...r.accountFeeds],auditFeeds:intakeAuditFeeds(r),
+   todayRecorded:p.todayRecorded,previousRecorded:p.previousRecorded,publicHistoryStatus:p.publicHistoryStatus??null,
+   audit:{checks:checks.length,omitted:parsedAudit?.itemOmitted.get(r.id)??0,
+    observedFeeds:[...new Set(checks.map(c=>c.feed))],completedAt:parsedAudit?.completedAt??null},
+   sourceTasks,next};
+ });
+ return {format:'P15_DAILY_ROUTE_COVERAGE_1',preparedAt,checkedOn:pre.checkedOn,tracked:47,
+  uniqueAccountFeeds:new Set(routes.flatMap(r=>r.accountFeeds)).size,uniquePublicSourceTasks:queue.uniqueSourceTasks,
+  actualRunToday:pre.actualRunToday,items,collectionExecuted:false,stored:false,formalOutcome:null};
+}
+const labels={
+ 'review-recorded-today-first':'당일 기존 기록 우선 대조','reuse-phase-one-first':'기존 보관/1단계 우선',
+ 'review-existing-audit-first':'현재 수집 진단 우선 대조','use-existing-recurring-route':'기존 정기 경로 사용',
+ 'use-existing-account-route':'기존 계정 수집 준비 경로 사용','review-public-reference':'공개 참고 경로 검토'
+};
+export function dailyRouteCoverageSummary(coverage,id){
+ const r=coverage?.items.find(x=>x.id===id);if(!r)return null;
+ return '일일 경로 · '+labels[r.next]+(r.accountFeeds.length?' · 준비 feed '+r.accountFeeds.join(', '):'')+
+  (r.sourceTasks.length?' · 공개 출처 작업 '+r.sourceTasks.length+'개(공용 출처 중복 요청 금지)':'')+' · 실행/저장 아님';
+}

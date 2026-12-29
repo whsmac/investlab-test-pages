@@ -15,6 +15,11 @@ export function crossPanel(parent,cross){
   el(area,'p','사례 가중 배율 '+fmt(v.factor)+'배'+(v.signals.length<2?' · 비교 부족으로 중립':''));
   if(v.leadership){
    const l=v.leadership;
+   if(l.moves){
+    const m=l.moves;
+    el(area,'small','제안 v79 · Yahoo Finance 보고 종가로 계산한 일별 절대 등락률 중앙값 (과거 → 최근) · 선택 지수 '+fmt(m.past)+'% → '+fmt(m.current)+'% · 상대 지수 '+fmt(m.peerPast)+'% → '+fmt(m.peerCurrent)+'%');
+    el(area,'small','각 지수의 작은 값을 큰 값으로 나눈 두 비율 중 낮은 값 '+fmt(m.support*100)+'%를 상대 강세 일치 비율에 곱합니다.');
+   }
    el(area,'p','상대 강세 일치 '+l.same+' · 반대 '+l.opposite+' · 동률 '+(l.paired-l.same-l.opposite)+' · 미대조 '+(18-l.paired)+' · 반영 '+fmt(l.weight*100)+'%');
   }
   for(const source of cross.sources){

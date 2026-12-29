@@ -103,7 +103,7 @@ export async function archiveAudit(client,current,market,showSources,ticket,offe
   same:g.counts?.same,different:g.counts?.different,held:g.sourceHeld
  }));
  const comparison=market&&chunks?sessionComparison(market,chunks):null;
- const references=referenceEditions(archive,rows,native.value?.member);
+ const references=referenceEditions(archive,rows,native.value?.member,market?.items?.get('us10y'));
  const coverage=market?readiness(market,archive,comparison,references):[];
  const risk=market&&chunks?sessionRisk(market,chunks,new Date(),native.value.cta,native.value.reports):null;
  const support=comparison?.[0]?.lagged?.confirmation;

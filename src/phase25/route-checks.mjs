@@ -1,3 +1,5 @@
+import soxHbm from './reviewed-sox-hbm.mjs';
+import {prepareDailyRouteCoverage,dailyRouteCoverageSummary} from '../market/phase15-daily-route-coverage.mjs';
 import {inventoryReferences,inventoryOpen,pcCorroboration,leadTimeSource,ndxReferences,cdxSettlement} from '../market/phase15-muse-b224-evidence.mjs';
 import muse from './reviewed-muse.mjs';
 import {intakeRunComparisonSummary} from '../market/phase15-intake-run-index.mjs';
@@ -10,7 +12,7 @@ import references from './reviewed-references.mjs';
 import archive from './reviewed-notes.mjs';
 import {parsePublicResearchNotes,publicResearchSummary,publicResearchReportDate} from '../market/phase15-public-research-notes.mjs';
 import {reviewPanel} from './review-panel.mjs';
-import {createIntakeAuditPreview,parseIntakeAuditPreview,intakeAuditSummary,dailyDraftSummary} from '../market/phase15-intake-audit-preview.mjs';
+import {createIntakeAuditPreview,parseIntakeAuditPreview,intakeAuditSummary,dailyDraftSummary,dailyRouteSummary} from '../market/phase15-intake-audit-preview.mjs';
 import {el,fold} from './ui.mjs';
 
 export function parseReviewFile(raw,now){
@@ -31,18 +33,22 @@ function trackerLine(row,item){
 
 // Inspect only existing 1.5 exports. Never re-run collection or promote
 // an intake attempt to an observation, a paid entitlement or a forecast.
-export function sourceReview(history=null,knownAt=new Date().toISOString()){
+export function sourceReview(history=null,knownAt=new Date().toISOString(),audit=null){
  const files=[archive];
  if(Date.parse(knownAt)>=Date.parse(references.completedAt))files.push(references);
  if(Date.parse(knownAt)>=Date.parse(memoryNotes.completedAt))files.push(memoryNotes);
  if(Date.parse(knownAt)>=Date.parse(publicChecks.completedAt))files.push(publicChecks);
  if(Date.parse(knownAt)>=Date.parse(muse.completedAt))files.push(muse);
+ const daily=Date.parse(knownAt)>=Date.parse(soxHbm.completedAt);
+ if(daily)files.push(soxHbm);
  if(history)files.push(history);
  const publicHistory=mergePublicResearchHistory(files,{knownAt});
  const queue=preparePublicSourceQueue({knownAt,publicHistory});
+ const sameDay=audit?.itemOmitted&&audit.sectionOmitted&&new Date(Date.parse(audit.completedAt)+9*3600000).toISOString().slice(0,10)===queue.checkedOn;
+ const routes=daily?prepareDailyRouteCoverage({preparedAt:knownAt,publicHistory,parsedAudit:sameDay?audit:null}):null;
  const comparison=comparePublicResearchDays(publicHistory,publicHistory.days.at(-1).day);
  const refs=publicHistory.references;
- return {queue,comparison,total:refs.length,published:refs.filter(publicResearchReportDate).length,dated:refs.filter(r=>r.asOf).length};
+ return {queue,routes,comparison,total:refs.length,published:refs.filter(publicResearchReportDate).length,dated:refs.filter(r=>r.asOf).length};
 }
 
 export function sourceQueue(history,knownAt){
@@ -91,6 +97,8 @@ export function routeChecks(box,rows){
   research(box,parsePublicResearchNotes(publicChecks).items,'제안 v70 · 1.5 B404 ICE·Markets.com 원문 점검');
  if(Date.parse(muse.completedAt)<=Date.now())
   research(box,parsePublicResearchNotes(muse).items,'제안 v76 · 1.5 B417 Muse 출처 대조',true);
+ if(Date.now()>=Date.parse(soxHbm.completedAt))
+  research(box,parsePublicResearchNotes(soxHbm).items,'제안 v78 · 1.5 B423 SOX·HBM 점검');
  const panel=fold(box,'기존 1.5 수집 결과 대조 · 선택 사항');
  el(panel,'small','1.5 수집 진단·누적 진단 인덱스, 공개자료 기록, 사전 준비표 또는 일일 검토 초안 JSON을 이 탭에서만 읽습니다. 파일을 저장하거나 전망·CSV에 반영하지 않습니다. 창을 숨기거나 닫으면 해제됩니다.');
  el(panel,'small','제안 v44 · 1.5 B341 누적 대조 요약 JSON 한 개로 현재 모델의 활용 구분과 트래커 대조 상태를 함께 확인합니다.');
@@ -105,12 +113,28 @@ export function routeChecks(box,rows){
   if(Date.now()<Date.parse('2026-12-29T17:47:30.457Z'))return;
   let q,review;
   try{
-   review=sourceReview(history);
+   review=sourceReview(history,undefined,audit);
    q=review.queue;
    if(audit?.itemOmitted&&audit.sectionOmitted)q=attachSourceQueueAudit(q,audit);
   }catch{
    el(queueBox,'p','출처 대조 보류 · 기존 보관 근거와 선택한 기록의 시각 및 중복 근거를 확인하세요.');
    return;
+  }
+  if(review.routes){
+   const plan=review.routes;
+   const panel=fold(queueBox,'제안 v78 · 47개 지표의 일일 경로와 모델 활용');
+   el(panel,'small',plan.checkedOn+' KST · 중복 제외 계정 경로 '+plan.uniqueAccountFeeds+'개 · 공개 주소 '+plan.uniquePublicSourceTasks+'곳 · 당일 진단만 우선순위에 반영합니다. 수집·저장 결과가 아닙니다.');
+   const labels={'review-recorded-today-first':'당일 기존 기록','reuse-phase-one-first':'1단계 재사용','review-existing-audit-first':'당일 수집 진단','use-existing-recurring-route':'기존 정기 경로','use-existing-account-route':'계정 준비 경로','review-public-reference':'공개 참고 경로'};
+   const lookup=new Map(rows.map(r=>[r.route.id,r]));
+   for(const [key,label] of Object.entries(labels)){
+    const list=plan.items.filter(r=>r.next===key);
+    if(!list.length)continue;
+    const group=fold(panel,label+' '+list.length+'개 · 공개 수치 미사용 '+list.filter(r=>!lookup.get(r.id)?.input).length+'개');
+    for(const r of list){
+     const row=lookup.get(r.id);
+     el(group,'p',[r.label,row?.role,r.source,dailyRouteCoverageSummary(plan,r.id)].join(' · ')).style.overflowWrap='anywhere';
+    }
+   }
   }
   const {comparison,total,published,dated}=review;
   const summary=fold(queueBox,'제안 v66 · 누적 근거 '+total+'건 · 발표일 확인 '+published+'건 · 기준일 확인 '+dated+'건');
@@ -187,7 +211,7 @@ export function routeChecks(box,rows){
    if(prep.cumulative)historyPanel(data.researchHistory);
    const list=fold(sections,'미사용 지표별 기존 자료 확인');
    for(const {route} of unused)el(list,'p',route.label+' · '+dailyDraftSummary(reader,route.id));
-   if(selected)line.textContent=[selected.label,dailyDraftSummary(reader,selected.id),intakeAuditSummary(reader,selected.id)].filter(Boolean).join(' · ');
+   if(selected)line.textContent=[selected.label,dailyRouteSummary(reader,selected.id),dailyDraftSummary(reader,selected.id),intakeAuditSummary(reader,selected.id)].filter(Boolean).join(' · ');
    return;
   }
   if(data.intakeRunComparison){
@@ -242,7 +266,7 @@ export function routeChecks(box,rows){
     if(list.length)status.textContent+=' · 공개 수치 미사용 중 '+label+' '+list.length+'개 ('+labels(list)+')';
    }
   }
-  if(selected)line.textContent=[selected.label,intakeAuditSummary(reader,selected.id),dailyDraftSummary(reader,selected.id)].filter(Boolean).join(' · ');
+  if(selected)line.textContent=[selected.label,dailyRouteSummary(reader,selected.id),intakeAuditSummary(reader,selected.id),dailyDraftSummary(reader,selected.id)].filter(Boolean).join(' · ');
  }
  function clear(){file.value='';reader.clear();}
  file.onchange=()=>{const files=Array.from(file.files);file.value='';if(files.length)reader.openMany(files);else clear();};
