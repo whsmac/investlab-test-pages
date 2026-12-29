@@ -1,3 +1,4 @@
+import {NASDAQ_DEC17_PE_REPORTS} from './phase15-nasdaq-dec17-pe-report.mjs';
 import {NDX_XTB_PRIOR_PE} from './phase15-ndx-valuation-report.mjs';
 import {wtsSoxEvidence} from './phase15-sox-wts-public-reference.mjs';
 import {priorMemorySpotEvidence} from './phase15-memory-spot-prior-report.mjs';
@@ -230,7 +231,7 @@ export const publicEvidence=id=>({facts:PUBLIC_FACTS.filter(f=>f.id===id),notes:
 const signed=n=>(n>0?'+':'')+n;
 export function evidenceLines(id){
  const {facts,notes}=publicEvidence(id);
- return [...hedgeFundEvidence(id),...memorySpotEvidence(id),...priorMemorySpotEvidence(id),...(id==='margin_debt'?[finraEvidence()]:[]),...[...facts,...(id===NDX_XTB_PRIOR_PE.id?[NDX_XTB_PRIOR_PE]:[])].map(f=>({title:f.metric,detail:[f.population,f.target,'기준일 '+(f.asOf??'미확인'),'발표 '+f.publishedOn,f.kind,
+ return [...hedgeFundEvidence(id),...memorySpotEvidence(id),...priorMemorySpotEvidence(id),...(id==='margin_debt'?[finraEvidence()]:[]),...[...facts,...(id===NDX_XTB_PRIOR_PE.id?[NDX_XTB_PRIOR_PE]:[]),...NASDAQ_DEC17_PE_REPORTS.filter(r=>r.id===id)].map(f=>({title:f.metric,detail:[f.population,f.target,'기준일 '+(f.asOf??'미확인'),'발표 '+f.publishedOn,f.kind,
   f.range?f.range.map(signed).join(' ~ ')+' '+f.unit:f.direction==='flat'?'정성적 보합 전망 (수치 없음)':f.value+' '+f.unit,f.note].join(' · '),source:f.source,url:f.url})),
  ...notes.map(n=>({title:n.source??n.reference?.source??'신규 동일 정의 자료 미확인',
   detail:['기준일 '+(n.date??'미확인'),n.kind??n.reference?.kind,n.reference?.last!==undefined?'표시 Last '+n.reference.last+' / 기존 종가 '+n.existing.close+' / 차이 '+signed(n.differencePoints)+'pt':null,
