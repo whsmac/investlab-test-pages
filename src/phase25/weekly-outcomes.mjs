@@ -2,7 +2,7 @@ import {closingIntervals} from './held-alignment.mjs';
 
 // Same sample for all horizons and both starts. Do not jump a missing
 // benchmark session or assert that the publication was known at close.
-export function weeklyOutcomes(matched,indices){
+export function weeklyOutcomes(matched,indices,onWindow){
  const market=closingIntervals(indices);
  if(!market||!matched?.size)return null;
  const prices=[...market.prices.values()],index=new Map([...market.prices.keys()].map((d,i)=>[d,i]));
@@ -14,6 +14,7 @@ export function weeklyOutcomes(matched,indices){
   if(!buckets.has(key))buckets.set(key,[]);
   buckets.get(key).push(i);
   // Select before grouping, independently of the signal direction and returns.
+  onWindow?.(day,i>=last+11,prices[i+1],prices[i+6],prices[i+11]);
   if(i>=last+11){
    if(!spaced.has(key))spaced.set(key,[]);
    spaced.get(key).push(i);

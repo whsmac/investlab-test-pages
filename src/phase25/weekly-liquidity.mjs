@@ -2,7 +2,7 @@ import {weeklyMeans} from './weekly-bridge.mjs';
 import {weeklyOutcomes} from './weekly-outcomes.mjs';
 
 const sign=x=>[-1,0,1].includes(x);
-function compare(weekly,paths,sample,variants){
+export function compare(weekly,paths,sample,variants){
  if(!sample.length)return null;
  const pools=variants.map(variant=>weeklyMeans(weekly,paths,sample.map(r=>{
   const {profile,extra}=variant(r);

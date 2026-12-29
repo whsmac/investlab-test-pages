@@ -1,3 +1,4 @@
+import {sessionAverages,meanDirections} from './weekly-daily.mjs';
 import {validDay} from '../market/phase15-model.mjs';
 import {closingIntervals} from './held-alignment.mjs';
 
@@ -92,6 +93,7 @@ export function weeklyContext(items,indices,onWeek){
  }
 
  const lastMoneyMonth=month;
+ let previousSessions;
  for(const week of weeks){
   const [reverse,repo,sofr,treasuries,btc,policy]=week.signs;
   const votes=[-reverse,-repo,-sofr,treasuries];
@@ -114,7 +116,10 @@ export function weeklyContext(items,indices,onWeek){
     return total.value-bonds.value;
    });
    const remainder=other.includes(null)?null:Math.sign(other[1]-other[0]);
-   onWeek({start:week.start,end:week.end,sessions,remainder,m2:from>='2026-07-01'&&month<=lastMoneyMonth?
+   const values=sessionAverages([maps[0],maps[1],maps[2],twoYear,maps[4]],sessions);
+   const average=previousSessions?.end===week.start?meanDirections(previousSessions.values,values):null;
+   previousSessions={end:week.end,values};
+   onWeek({average,start:week.start,end:week.end,sessions,remainder,m2:from>='2026-07-01'&&month<=lastMoneyMonth?
     direction(money,from,month):null,profile:{policy,up,down,btc,fed_assets,us2y,n:1,
      on_rrp:votes[0],srf:votes[1],sofr:votes[2],fed_treasuries:votes[3]}});
   }

@@ -105,6 +105,8 @@ function poolPanel(box,pool,used){
  if(pool.flows)flowPanel(view,pool.flows);
  if(pool.futures)futuresPanel(view,pool.futures);
  if(pool.relative)relativePanel(view,pool.relative);
+ if(pool.daily)dailyPanel(view,pool.daily,false);
+ if(pool.expanded)dailyPanel(view,pool.expanded,true);
  if(pool.combined)combinedPanel(view,pool.combined);
  if(pool.balance)balancePanel(view,pool.balance);
  if(pool.basis)basisPanel(view,pool.basis);
@@ -400,4 +402,42 @@ function relativePanel(view,f){
  for(const [k,n] of Object.entries(f.counts))el(panel,'p',names[k]+' · '+n+'주');
  el(panel,'small','평균 지수 추정 · 기존 / 같은 방향이고 선물 등락률의 절댓값이 더 클 때만 반영 / 선물 전체 양방향 가정. 현물은 별도로 가중하지 않습니다.');
  signalResults(panel,f,names,'제안 v213 · 선물 변동폭 비교 이후 실제 지수 수익률');
+}
+
+function dailyPanel(view,d,expanded){
+ const panel=fold(view,(expanded?'제안 v217 · 8개 지표의 주간 평균':'제안 v214 · 5개 지표의 주간 평균')+' · '+d.n+'주');
+ el(panel,'small',d.first+' ~ '+d.last+' · 수요일 간 증감과 연속 두 주의 평균 증감을 비교합니다. 각 주 목요일부터 수요일까지 두 지수의 공통 거래일에 모든 값이 있는 주만 사용합니다.');
+ el(panel,'small','뉴욕연준 역레포·레포 낙찰액(시험 포함)과 SOFR, 미국 재무부 2년물, Coin Metrics BTC(UTC) 보고 자료입니다. '+BTC_NOTICE);
+ if(expanded){
+  el(panel,'a','FRED · 하이일드 OAS 보고').href='https://fred.stlouisfed.org/series/BAMLH0A0HYM2';
+  el(panel,'a','Yahoo Finance NQ=F 보고 · Chief-rich 보관판').href=NQ_YAHOO_SOURCE.page;
+  el(panel,'small','CoinBoss 미국 현물 BTC ETF는 주간 순유입 방향과 일평균 순유입액의 전주 대비 증감을 비교합니다. 순유출 폭이 줄어도 증감은 양수입니다. 선물 월물 교체 영향은 분리하지 않았습니다.');
+ }
+ const labels={on_rrp:'ON RRP',srf:'SRF',sofr:'SOFR',us2y:'미국 2년물',btc:'BTC',nasdaq100_futures:'나스닥100 선물',hy_spread:'하이일드 OAS',btc_etf:'BTC ETF'};
+ for(const c of d.changes)el(panel,'small',labels[c.id]+' · 방향 차이 '+c.changed+'주 중 정반대 '+c.opposed+'주');
+ const names={same:'모두 일치',flat:'보합 여부만 다름',opposite:'하나 이상 정반대'};
+ for(const [k,n] of Object.entries(d.counts))el(panel,'p',names[k]+' · '+n+'주');
+ el(panel,'small','평균 지수 추정 · 기존 / 주간 평균 증감으로 교체 / 방향이 다른 신호만 중립. 각 지표는 한 번만 반영합니다.');
+ signalResults(panel,d,names,expanded?'제안 v218 · 8개 지표 비교 이후 실제 수익률':'제안 v215 · 5개 지표 비교 이후 실제 수익률');
+ if(d.comparisons&&d.outcomes)directionPanel(panel,d,labels);
+ if(d.lag){
+  const lag=fold(panel,(expanded?'제안 v219':'제안 v216')+' · 한 주 늦게 반영 · '+d.lag.n+'주');
+  el(lag,'small',d.lag.first+' ~ '+d.lag.last+' · 기존 / 이번 주 평균 증감 / 직전 주 평균 증감. 비교 지표만 한 주 늦춘 가정이며 실제 발표 시각을 복원하지 않습니다.');
+  signalResults(lag,d.lag);
+ }
+}
+
+function directionPanel(panel,d,labels){
+ const view=fold(panel,'제안 v220 · 두 신호가 정반대인 주의 지수 방향');
+ el(view,'small','Yahoo Finance 보고 종가 · '+d.outcomes.asOf+' 기준. 신호가 정반대인 주만 골라 다음 거래일 종가부터 비교합니다. 기존 방향 일치 / 주간 평균 증감 방향 일치 / 지수 보합 횟수입니다. 지표별 부호는 위 가정을 따릅니다. 발표 시각과 당시 판본은 미확인으로 모형 적중률과 구분합니다.');
+ const spaced=fold(view,'제안 v221 · 중복 구간 제외 후 비교');
+ el(spaced,'small','지표별 불일치를 확인하기 전에 전체 표본에서 최소 11거래일 간격으로 '+d.outcomes.spaced.n+'주를 선택했습니다.');
+ for(const c of d.comparisons)for(const [parent,group] of [[view,c.all],[spaced,c.spaced]]){
+  if(!group.n){el(parent,'small',labels[c.id]+' · 비교 가능한 주 없음');continue;}
+  const section=fold(parent,labels[c.id]+' · '+group.n+'주');
+  for(const h of group.horizons){
+   el(section,'p','+'+h.session+'거래일');
+   el(section,'small','나스닥100 '+h.ndx.join(' / ')+' · S&P 500 '+h.spx.join(' / '));
+  }
+ }
 }

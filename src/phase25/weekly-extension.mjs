@@ -1,3 +1,4 @@
+import {dailyStudy,expandedStudy} from './weekly-daily.mjs';
 import {basisStudy} from './weekly-basis.mjs';
 import {balanceStudy,purchasingStudy} from './weekly-liquidity.mjs';
 import {flowStudy,futuresStudy,relativeStudy,combinedStudy} from './weekly-flows.mjs';
@@ -123,7 +124,7 @@ export function weeklyExtensions(weekly,paths,weeks,chunks,held,reports,referenc
   if(!buckets.has(key))buckets.set(key,{extra,profiles:[]});
   const weeklyProfile={...w.profile,...all};
   buckets.get(key).profiles.push(weeklyProfile);
-  timed.push({period,breadth,remainder:w.remainder,extra,profile:weeklyProfile,start:w.start,end:w.end});
+  timed.push({marketMean:marketAverage(w.sessions,maps,votes),average:w.average,period,breadth,remainder:w.remainder,extra,profile:weeklyProfile,start:w.start,end:w.end});
   if(Object.keys(votes).length!==3)continue;
   const profile={...w.profile,...votes};
   matches.push({...w,profile});
@@ -147,7 +148,9 @@ export function weeklyExtensions(weekly,paths,weeks,chunks,held,reports,referenc
     extra:[...extra,cta.id],profiles:profiles.map(p=>({...p,[cta.id]:cta.sign}))
    })));
    const studies=ctaStudies(weekly,paths,timed,ctaEditions(reports?.ctaHistory,now));
-   onPool({...pool,relative:relativeStudy(weekly,paths,timed,reports?.indices,maps[1]),
+   onPool({...pool,daily:dailyStudy(weekly,paths,timed,reports?.indices),
+    expanded:expandedStudy(weekly,paths,timed,reports?.indices),
+    relative:relativeStudy(weekly,paths,timed,reports?.indices,maps[1]),
     balance:balanceStudy(weekly,paths,timed,reports?.indices),
     basis:basisStudy(weekly,paths,timed,references,reports?.basis,reports?.indices),
     purchasing:purchasingStudy(weekly,paths,timed,reports?.purchasing),
@@ -176,4 +179,17 @@ export function weeklyExtensions(weekly,paths,weeks,chunks,held,reports,referenc
    policySource:extra.includes('fed_target_range')?ranges[0].source:null,
    peUrl:extra.includes('sp500_forward_pe')?pe.url:null}];
  });
+}
+
+// Require the same validated receipt and complete sessions for every series.
+// availableVotes has already checked ETF disputes and zero placeholders.
+export function marketAverage(sessions,maps,votes){
+ if(sessions.length<3||sessions.length>5||Object.keys(votes).length!==3)return null;
+ const result={};
+ for(const [i,id] of ['hy_spread','nasdaq100_futures','btc_etf'].entries()){
+  const rows=sessions.map(day=>maps[i].get(day));
+  if(rows.some(r=>!usable(r)||i===0&&r.value<0||i===1&&r.value<=0))return null;
+  result[id]=rows.reduce((s,r)=>s+r.value,0)/rows.length;
+ }
+ return result;
 }
