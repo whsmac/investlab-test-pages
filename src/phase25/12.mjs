@@ -1,9 +1,11 @@
-import {archiveKey,evaluate} from './records.mjs';
+import {archiveKey,evaluate,readIssues} from './records.mjs';
 import {el,fold,fmt,plot,select,indices} from './ui.mjs';
 const sign=n=>['하락','보합','상승'][n+1];
 export function render(root,market){
  if(!market)return;
- const archive=JSON.parse(localStorage.getItem(archiveKey)||'[]').reverse();
+ const {records,rejected}=readIssues(localStorage.getItem(archiveKey));
+ const archive=records.reverse();
+ if(rejected)el(root,'p','발행 기록 일부를 확인할 수 없어 성과 집계에서 제외했습니다.');
  if(!archive.length){
   el(root,'p','이 브라우저에 저장된 실제 전망이 없습니다. 08에서 전망을 확인한 뒤 이후 종가가 게시되면 검증합니다.');
   el(root,'a','08 시장 예측 →').href='market-forecast.html';return;
@@ -20,8 +22,10 @@ export function render(root,market){
   function show(){
    box.replaceChildren();
    const r=records.find(r=>r.date===date.value);
-   const results=evaluate(r,market.indices.get(r.symbol));
-   const actual=[r.values[0]];
+   const history=market.indices.get(r.symbol);
+   const base=history.find(row=>row.date===r.date);
+   const results=evaluate(r,history);
+   const actual=base?[base.close]:[];
    for(const v of results)actual[v.i]=v.close;
    plot(box,{'실제 보고':actual,'발행 전망(추정)':r.values},r.values.map((_,i)=>i?'+'+i+'거래일':r.date));
    el(box,'small','Yahoo Finance · 이 기기의 전망 저장 시각 '+new Date(r.created).toLocaleString('ko-KR'));
@@ -30,6 +34,8 @@ export function render(root,market){
     if(r.reviewed)el(evidence,'p',r.reviewed+' 검토판 · 현재 신호는 전망 폭 조정에만 사용');
     for(const v of r.evidence)el(evidence,'p',v.label+' · '+(v.description?v.description+' · ':'')+v.source+' · '+(v.reportEstimate?'보도일 '+v.date:v.scenario?'발표일 '+v.date:v.previousDate+' → '+v.date)+' · '+(v.estimated?'추정':'보고'));
    }
+   if(!base)return el(box,'p','기준일 종가가 게시 이력 범위에 없어 비교를 보류합니다.');
+   if(base.close!==r.values[0])return el(box,'p','발행 당시와 현재 게시 기준 종가가 달라 성과 집계에서 제외했습니다.');
    if(!results.length)return el(box,'p','발행 이후 비교 가능한 실제 종가 대기');
    el(box,'h2','방향 적중 '+results.filter(v=>v.correct).length+' / '+results.length);
    const table=fold(box,'거래일별 방향과 오차');
