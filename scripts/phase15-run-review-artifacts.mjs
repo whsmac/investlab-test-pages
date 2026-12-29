@@ -35,8 +35,21 @@ async function readPreviousRunPublicHistory(dir,{knownAt}){
   return {status:'loaded-previous-run',history:parsePublicResearchHistory(raw,now)};
  }catch{return {status:'invalid-or-unreadable',history:null};}
 }
-export async function readRunPublicReviewInputs(historyPath,notesPath,{knownAt,previousRunDir}={}){
- const prior=historyPath?await readRunPublicHistory(historyPath,{knownAt}):await readPreviousRunPublicHistory(previousRunDir,{knownAt});
+export async function readRunPublicReviewInputs(historyPath,notesPath,{knownAt,previousRunDir,checkpoint=null}={}){
+ let prior=historyPath?await readRunPublicHistory(historyPath,{knownAt}):checkpoint?.history?
+  {status:'loaded-checkpoint',history:checkpoint.history}:checkpoint?.status==='checkpoint-invalid'?
+  {status:'invalid-or-unreadable',history:null}:await readPreviousRunPublicHistory(previousRunDir,{knownAt});
+ // An explicitly supplied valid file may add references, never replace the
+ // accumulated checkpoint. Invalid explicit input does not erase valid prior.
+ if(historyPath&&checkpoint?.history){
+  if(prior.history){
+   try{
+    const merged=mergePublicResearchHistory([checkpoint.history,prior.history],{knownAt});
+    if(Buffer.byteLength(JSON.stringify(merged))>2*1024*1024)throw Error('history-export-size');
+    prior={status:'loaded-with-checkpoint',history:merged};
+   }catch{prior={status:'invalid-or-unreadable',history:checkpoint.history};}
+  }else prior={...prior,history:checkpoint.history};
+ }
  const result={history:prior.history,historyStatus:prior.status,notesStatus:'not-supplied',mergeStatus:'not-requested'};
  if(!notesPath)return result;
  let note;

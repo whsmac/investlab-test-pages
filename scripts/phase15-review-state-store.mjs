@@ -1,4 +1,5 @@
 import {readCollectorJson} from './phase15-local-input.mjs';
+import {parsePublicResearchHistory,mergePublicResearchHistory} from '../src/market/phase15-public-research-history.mjs';
 import {parseReviewPreview} from '../src/market/phase15-review-preview.mjs';
 // Optional persistent private staging checkpoint. Never an account receipt.
 // Requires a pre-existing private directory outside the checkout. No discovery.
@@ -6,6 +7,8 @@ import {lstat,realpath,open,mkdtemp,writeFile,rename,rm} from 'node:fs/promises'
 import {isAbsolute,relative,join,sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {REVIEW_STATE_FILE,reviewReplayState,priorReviewFile} from './phase15-review-replay.mjs';
+const PUBLIC_HISTORY_FILE='tracker-public-research-history.json';
+const PUBLIC_LIMIT=2*1024*1024;
 const lockName='.phase15-review.lock';
 const error=()=>Error('private-review-checkpoint-unavailable');
 const check=x=>{if(!x)throw error();};
@@ -30,6 +33,18 @@ async function privateDirectory(requested,checkout){
  check(stat.isDirectory()&&!stat.isSymbolicLink()&&(stat.mode&0o077)===0&&(typeof process.getuid!=='function'||stat.uid===process.getuid())&&rel&&(rel==='..'||rel.startsWith('..'+sep)||isAbsolute(rel)));
  return dir;
 }
+async function readPublicCheckpoint(dir,now){
+ try{
+  const history=parsePublicResearchHistory(await readCollectorJson(join(dir,PUBLIC_HISTORY_FILE),PUBLIC_LIMIT,{privateFile:true}),+now);
+  return {status:'checkpoint-loaded',history};
+ }catch(e){return {status:e.code==='ENOENT'?'checkpoint-empty':'checkpoint-invalid',history:null};}
+}
+// Read-only preflight; never acquire a lock or disclose the path or contents.
+export async function inspectPublicHistoryCheckpoint(requested,{now=new Date(),checkout=fileURLToPath(new URL('../',import.meta.url))}={}){
+ if(requested===undefined||requested==='')return {status:'not-configured',history:null};
+ try{return await readPublicCheckpoint(await privateDirectory(requested,checkout),now);}
+ catch{return {status:'checkpoint-invalid',history:null};}
+}
 // Advisory only: the actual runner still acquires the exclusive lock and
 // validates the snapshot again. Never remove a lock or disclose its contents.
 export async function inspectReviewStateStore(requested,{now=new Date(),checkout=fileURLToPath(new URL('../',import.meta.url))}={}){
@@ -47,7 +62,7 @@ export async function inspectReviewStateStore(requested,{now=new Date(),checkout
 export async function beginReviewStateStore(requested,{fallbackDir,now=new Date(),checkout=fileURLToPath(new URL('../',import.meta.url))}={}){
  const knownAt=Number.isFinite(+now)?now.toISOString():null;
  const fallback=feed=>knownAt===null?Promise.resolve(null):priorReviewFile(fallbackDir,feed,{knownAt});
- if(requested===undefined||requested==='')return {previousDir:fallbackDir,prior:fallback,status:'run-directory-only',save:async()=>({status:'run-directory-only'}),release:async()=>{}};
+ if(requested===undefined||requested==='')return {previousDir:fallbackDir,prior:fallback,status:'run-directory-only',save:async()=>({status:'run-directory-only'}),publicHistory:{status:'not-configured',history:null},savePublicHistory:async()=>({status:'run-directory-only',stored:false}),release:async()=>{}};
  const dir=await privateDirectory(requested,checkout);
  const lock=join(dir,lockName);let handle;
  try{handle=await open(lock,'wx',0o600);}catch{throw Error('private-review-checkpoint-locked-or-unavailable');}
@@ -56,6 +71,27 @@ export async function beginReviewStateStore(requested,{fallbackDir,now=new Date(
  try{
   const previous=await readState(join(dir,REVIEW_STATE_FILE));check(!previous||Date.parse(previous.asOf)<=+now);
   let last=previous;
+  const publicHistory=await readPublicCheckpoint(dir,now);
+  let publicLast=publicHistory.history;
+  async function savePublicHistory(raw,{knownAt}={}){
+   if(!held)return {status:'checkpoint-not-held',stored:false};
+   if(publicHistory.status==='checkpoint-invalid')return {status:'checkpoint-invalid-retained',stored:false};
+   if(!raw)return {status:'no-public-history',stored:false};
+   try{
+    const next=parsePublicResearchHistory(raw,Date.parse(knownAt));
+    const merged=publicLast?mergePublicResearchHistory([publicLast,next],{knownAt}):next;
+    // An unchanged history needs no disk rewrite or artificial review date.
+    if(publicLast&&JSON.stringify({...publicLast,knownAt:merged.knownAt})===JSON.stringify(merged))return {status:'checkpoint-history-unchanged',references:publicLast.uniqueReferences,stored:false};
+    const json=JSON.stringify(merged)+'\n';check(Buffer.byteLength(json)<=PUBLIC_LIMIT);
+    const tmp=await mkdtemp(join(dir,'.phase15-public-stage-'));
+    try{
+     const path=join(tmp,PUBLIC_HISTORY_FILE);
+     await writeFile(path,json,{mode:0o600,flag:'wx'});
+     await rename(path,join(dir,PUBLIC_HISTORY_FILE));publicLast=merged;
+    }finally{await rm(tmp,{recursive:true,force:true});}
+    return {status:'checkpoint-history-retained',references:merged.uniqueReferences,stored:false};
+   }catch{return {status:'checkpoint-history-save-failed',stored:false};}
+  }
   async function save(state){
    check(held);
    if(!Object.keys(state.items??{}).length){check(!last);return {status:'no-candidates'};}
@@ -67,6 +103,6 @@ export async function beginReviewStateStore(requested,{fallbackDir,now=new Date(
    finally{await rm(tmp,{recursive:true,force:true});}
    return {status:'checkpoint-retained',feeds:Object.keys(next.items).length,stored:false};
   }
-  return {previousDir:previous?dir:fallbackDir,prior:feed=>previous&&Object.hasOwn(previous.items,feed)?Promise.resolve(previous.items[feed]):fallback(feed),status:previous?'checkpoint-reused':'checkpoint-initial',save,release};
+  return {previousDir:previous?dir:fallbackDir,prior:feed=>previous&&Object.hasOwn(previous.items,feed)?Promise.resolve(previous.items[feed]):fallback(feed),status:previous?'checkpoint-reused':'checkpoint-initial',save,publicHistory,savePublicHistory,release};
  }catch(e){await release();throw e;}
 }

@@ -842,9 +842,10 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const reviewCheckpoint=await reviewStore.save(reviewState);
  const completedAt=new Date().toISOString();
  const trackerAudit=projectIntakeAudit(audit,{completedAt});
- const publicHistory=await readRunPublicReviewInputs(process.env.PHASE15_PUBLIC_RESEARCH_HISTORY,process.env.PHASE15_PUBLIC_RESEARCH_NOTES,{knownAt:completedAt,previousRunDir:process.env.PHASE15_REVIEW_PENDING_DIR});
+ const publicHistory=await readRunPublicReviewInputs(process.env.PHASE15_PUBLIC_RESEARCH_HISTORY,process.env.PHASE15_PUBLIC_RESEARCH_NOTES,{knownAt:completedAt,previousRunDir:process.env.PHASE15_REVIEW_PENDING_DIR,checkpoint:reviewStore.publicHistory});
  const reviewArtifacts=await writeRunReviewArtifacts(dir,{audit,completedAt,publicHistory:publicHistory.history});
- console.log(JSON.stringify({end,completedAt,audit,trackerAudit,reviewArtifacts,publicHistory:{status:publicHistory.historyStatus,notesStatus:publicHistory.notesStatus,mergeStatus:publicHistory.mergeStatus},reviewCheckpoint:{initial:reviewStore.status,...reviewCheckpoint},shared:shared.report(),sourceGate:{runDay:sourceGate.runDay,requests:sourceGate.report(),httpIssues:loadGuarded.issues()},checkpoint:{ownerCount:1,keyCount:seen.length},candidates:documents.length,creditPending:handoff.plans.length,dailyBatches:plan.batches.map(b=>b.index),dir,stored:false}));
+ const publicCheckpoint=await reviewStore.savePublicHistory(publicHistory.history,{knownAt:completedAt});
+ console.log(JSON.stringify({end,completedAt,audit,trackerAudit,reviewArtifacts,publicCheckpoint,publicHistory:{status:publicHistory.historyStatus,notesStatus:publicHistory.notesStatus,mergeStatus:publicHistory.mergeStatus},reviewCheckpoint:{initial:reviewStore.status,...reviewCheckpoint},shared:shared.report(),sourceGate:{runDay:sourceGate.runDay,requests:sourceGate.report(),httpIssues:loadGuarded.issues()},checkpoint:{ownerCount:1,keyCount:seen.length},candidates:documents.length,creditPending:handoff.plans.length,dailyBatches:plan.batches.map(b=>b.index),dir,stored:false}));
  }finally{await reviewStore.release();}
 }
 
