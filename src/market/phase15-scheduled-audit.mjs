@@ -5,13 +5,14 @@ import {YAHOO_RECEIPTS,validYahooReceipt} from './phase15-yahoo-receipts.mjs';
 import {TRACKER_FACT_RECEIPTS} from './phase15-tracker-fact-receipts.mjs';
 // Read-only audit of caller-verified scheduling metadata and committed receipt/ledger
 // metadata. It neither contacts the scheduler/DB nor proves who performed a write.
-import {dailyReviewWorklist,validateDailyRun,DAILY_OUTCOMES} from './phase15-daily-review.mjs';
+import {validateDailyRun,DAILY_OUTCOMES} from './phase15-daily-review.mjs';
 import {DAILY_REVIEW_LOG} from './phase15-daily-review-events.mjs';
 import {OFFICIAL_GAP_KEYS} from './phase15-official-gap-keys.mjs';
 import {RECURRING_RECEIPTS} from './phase15-recurring-receipts.mjs';
 import {CURATED_REPORT_RECEIPTS} from './phase15-curated-report-receipts.mjs';
 import {RECURRING_EVENTS} from './phase15-recurring-events.mjs';
 import {verifiedRecurringReceipts} from './phase15-recurring-status.mjs';
+import {collectionPlan} from './phase15-recurring-policy.mjs';
 import {recurringCheckpoint,planConfirmedReleases} from './phase15-recurring-checkpoint.mjs';
 import {validDay} from './phase15-model.mjs';
 const check=(x)=>{if(!x)throw Error('예약 실행 검증 메타데이터 오류');};
@@ -52,12 +53,25 @@ export function auditScheduledReview({knownAt,expectedScheduledFor,run=null,repo
  const ledger=matches[0],manifest=[...oneTime,...recurring,...curated];
  validateDailyRun(ledger,{manifest});
  check(ledger.schemaVersion===2&&kst(ledgerTime)===ledger.checkedOn);
- const work=dailyReviewWorklist(),counts=Object.fromEntries(Object.keys(DAILY_OUTCOMES).map(o=>[o,0]));
+ const counts=Object.fromEntries(Object.keys(DAILY_OUTCOMES).map(o=>[o,0]));
  for(const e of ledger.items)counts[e.outcome]++;
- const receiptWindow=work.flatMap(w=>w.mode==='recurring'?verifiedRecurringReceipts(w.id,{knownAt:canonical(reportedLedgerCompletedAt),receipts:recurring}):w.mode==='web-review'?curated.filter(r=>r.id===w.id&&(usableCurated(r)||usableTrackerFact(r)||validYahooReceipt(r)||validAccountReceipt(r))):[]).filter(r=>within(r.collectedAt,start,ledgerTime));
+ // Use the actual V2 run's frozen route snapshot, not today's worklist.
+ // A historical web-review receipt does not cease to be evidence when a
+ // route is later promoted. Unknown historical recurring routes are not
+ // reinterpreted using the current provider's series contract.
+ const receiptWindow=ledger.items.flatMap(w=>w.mode==='recurring'&&collectionPlan(w.id).route===w.route?
+  verifiedRecurringReceipts(w.id,{knownAt:canonical(reportedLedgerCompletedAt),receipts:recurring}):
+  w.mode==='web-review'?curated.filter(r=>r.id===w.id&&(usableCurated(r)||usableTrackerFact(r)||validYahooReceipt(r)||validAccountReceipt(r))):[]).filter(r=>within(r.collectedAt,start,ledgerTime));
  const receiptKeys=new Set(receiptWindow.map(r=>r.key)),claimed=ledger.items.filter(e=>e.outcome==='new-observation');
  const beforeOrInvalid=claimed.filter(e=>!receiptKeys.has(e.receiptKey)).map(e=>e.id);
  const undocumented=[...new Set(receiptWindow.filter(r=>!claimed.some(e=>e.id===r.id)).map(r=>r.id))];
+ // One representative receipt per indicator is deliberate. Count additional
+ // same-indicator documents explicitly without pretending they were each
+ // named in the 47-row ledger or treating them as missing indicators.
+ const claimedKeys=new Set(claimed.map(e=>e.receiptKey));
+ const coveredIds=new Set(claimed.filter(e=>receiptKeys.has(e.receiptKey)).map(e=>e.id));
+ const extraDocuments=new Map(receiptWindow.filter(r=>coveredIds.has(r.id)&&!claimedKeys.has(r.key)).map(r=>[r.key,r.id]));
+ const extraCounts=Object.fromEntries([...new Set(extraDocuments.values())].map(id=>[id,[...extraDocuments.values()].filter(x=>x===id).length]));
  const checkpoint=recurringCheckpoint({knownAt:canonical(reportedLedgerCompletedAt),receipts:recurring,oneTimeReceipts:oneTime,events});
  // Candidates must be actually confirmed during this run (not calendar hints).
  check(Array.isArray(candidates)&&candidates.every(c=>within(c.confirmedAt,start,ledgerTime)));
@@ -84,6 +98,6 @@ export function auditScheduledReview({knownAt,expectedScheduledFor,run=null,repo
  if(run.recorded_status!=='completed')auditIssues.push('scheduler-not-completed');
  return {...result,checkedHead,evidenceStatus:auditIssues.length?'attention':'metadata-consistent',ledger:{checkedOn:ledger.checkedOn,completedAt:ledger.completedAt,
   total:ledger.items.length,checked,offline:counts['offline-only'],counts,receiptDocumentsInWindow:receiptKeys.size,receiptItemsInWindow:new Set(receiptWindow.map(r=>r.id)).size,
-  claimedNewItems:claimed.length,matchedClaimedItems:claimed.length-beforeOrInvalid.length,claimedOutsideRunOrUnverified:beforeOrInvalid,storedItemsNotInLedger:undocumented},
+  claimedNewItems:claimed.length,matchedClaimedItems:claimed.length-beforeOrInvalid.length,claimedOutsideRunOrUnverified:beforeOrInvalid,storedItemsNotInLedger:undocumented,additionalReceiptDocuments:extraDocuments.size,additionalReceiptDocumentsByItem:extraCounts},
   confirmedGroupsReviewed:plan.length,pendingLanes,...(trackerFollowups.length?{trackerFollowups}:{}),...(sourceGaps?{sourceGaps}:{}),auditIssues};
 }

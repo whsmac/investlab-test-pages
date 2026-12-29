@@ -24,7 +24,7 @@ import {writePrivatePendingCandidate} from './phase15-private-pending.mjs';
 import {readFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
 import {btcTrailingUnconfirmedDates} from '../src/market/phase15-btc-farside-audit.mjs';
-import {sharedResponseLoader} from './phase15-shared-response.mjs';
+import {sharedResponseLoader,reviewRetrievalInRun} from './phase15-shared-response.mjs';
 import {writeRetryResponses} from './phase15-retry-response.mjs';
 import {batchId,dailyPlan} from './phase15-account-proof.mjs';
 import {accountFeeds} from '../src/market/phase15-account-receipts.mjs';
@@ -628,7 +628,8 @@ export async function reviewHbm({now=new Date(),load=downloadPublic,reuse=[]}={}
  if(reuse.includes('hbm'))return {feed:'hbm',status:'phase1-reuse'};
  try{
   const url=hbmReport(day),r=await load(url,500000);
-  ensure(r.url===url&&r.body.byteLength<=500000&&r.retrievedAt.slice(0,10)>=day);
+  ensure(r.url===url&&r.body.byteLength>0&&r.body.byteLength<=500000&&
+   reviewRetrievalInRun(r.retrievedAt,now)&&r.retrievedAt.slice(0,10)===day);
   return {...hbmFreshness(day,new TextDecoder('utf-8',{fatal:true}).decode(r.body)),retrievedAt:r.retrievedAt};
  }catch(e){return {feed:'hbm',day,status:'retry',reason:'daily-report-unavailable-or-changed',...httpIssueFields(e)};}
 }
