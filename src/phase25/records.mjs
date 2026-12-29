@@ -7,7 +7,10 @@ export function record(symbol,rows,now=new Date(),result=forecast(rows)){
  const records=JSON.parse(localStorage.getItem(archiveKey)||'[]');
  const model=models[result.model];
  if(records.some(r=>r.model===model&&r.symbol===symbol&&r.date===base.date))return;
- records.push({symbol,model,inputs:result.coverage?.used.map(r=>r.id),date:base.date,created:now.toISOString(),values:[base.close,...estimates.map(p=>p.close)]});
+ // Freeze the public evidence at issue. Never copy raw series or account rows.
+ const evidence=result.coverage?.used.map(({id,label,date,previousDate,source,estimated})=>
+  ({id,label,date,previousDate,source,estimated}));
+ records.push({symbol,model,evidence,inputs:result.coverage?.used.map(r=>r.id),date:base.date,created:now.toISOString(),values:[base.close,...estimates.map(p=>p.close)]});
  localStorage.setItem(archiveKey,JSON.stringify(records));
 }
 export function evaluate(record,rows){

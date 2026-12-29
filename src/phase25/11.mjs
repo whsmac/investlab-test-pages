@@ -36,6 +36,7 @@ export async function render(root,market){
   if(coverage){
    const inputs=fold(area,'트래커 입력 '+coverage.used.length+'/47 · 1.5 자료');
    if(coverage.balanced)el(inputs,'p','제안 · '+coverage.groups+'개 축 동일 비중 · 환율은 연준 H.10만 사용');
+   if(coverage.agreement)el(inputs,'p','제안 · 상승·하락 사례의 가중 비중 차이로 일별 전망 폭을 조정합니다. 마지막 날 중앙값 변동폭의 '+fmt(coverage.agreement.at(-1)*100)+'%를 반영했습니다.');
    for(const v of coverage.used)el(inputs,'p',v.label+' · '+v.fields.map(fmt).join(' / ')+' '+v.unit+' · '+v.previousDate+' → '+v.date+' · '+v.source+' · '+(v.estimated?'추정':'보고')+' · 비교 '+v.comparable+'건');
    const reasons=new Map();
    for(const {reason} of coverage.excluded)reasons.set(reason,(reasons.get(reason)||0)+1);

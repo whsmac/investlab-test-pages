@@ -17,7 +17,8 @@ export function replay(rows,items){
    r.date<=asOf&&(!r.availableOn||r.availableOn<=asOf)&&(!r.verifiedAvailableAt||r.verifiedAvailableAt.slice(0,10)<=asOf))}]));
   const predictions=Object.entries(models).map(([id,name])=>{
    const f=forecast(history,id,visible);
-   return {id,name,estimate:f.estimates.at(-1)?.close,inputs:f.coverage?.used.map(v=>v.id)??[]};
+   const evidence=f.coverage?.used.map(({id,date,previousDate,source,estimated})=>({id,date,previousDate,source,estimated}))??[];
+   return {id,name,estimate:f.estimates.at(-1)?.close,inputs:evidence.map(v=>v.id),evidence};
   });
   if(predictions.some(p=>!Number.isFinite(p.estimate))){held.push({asOf,reason:'모델 공통 표본 부족'});continue;}
   const actual=rows[end+horizon];
@@ -37,7 +38,9 @@ export function replay(rows,items){
 if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url){
  if(!process.argv[2])throw Error('게시 자료 경로 필요');
  const {indices,items,reads}=await publishedSnapshot(process.argv[2]);
- const results=Object.fromEntries([...indices].map(([symbol,rows])=>[symbol,replay(rows,items)]));
+ const previous=process.argv[3]==='--previous';
+ if(process.argv[3]&&!previous)throw Error('지원 옵션은 --previous 입니다.');
+ const results=Object.fromEntries([...indices].map(([symbol,rows])=>[symbol,replay(previous?rows.slice(0,-25*proposal.horizon):rows,items)]));
  console.log(JSON.stringify({scope:'제안 · 현 게시본 관측일 기준 사후 비교 · 실제 발행 실적 제외',
   source:'Yahoo Finance 보고 · 연준 H.10 DEXKOUS 보고',reads:Object.fromEntries(reads),results},null,2));
 }

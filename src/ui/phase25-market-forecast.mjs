@@ -84,6 +84,7 @@ function show(rows,items) {
     '거래일의 일자별 누적 수익률 중앙값을 '+latest.date+' 종가에 적용합니다. 연구용 추정치입니다.';
   if(coverage)$('#method').textContent+=' 트래커 '+coverage.used.length+'/47개 활용. 각 사례의 지표 변화 방향 일치도에 따라 가중치를 0.5~1.5로 조정합니다. 입력이 2개 미만이면 보류합니다.';
   if(coverage?.balanced)$('#method').textContent+=' 제안 · '+coverage.groups+'개 축에 같은 비중을 둡니다. 두 축 미만은 보류합니다. 환율은 H.10만 사용하며 지표별 기준일은 11에서 확인할 수 있습니다.';
+  if(coverage?.agreement)$('#method').textContent+=' 제안 · 거래일별 상승·하락 사례의 가중 비중 차이만큼 중앙값 변동폭을 반영합니다. 마지막 날 반영 비율 '+format(100*coverage.agreement.at(-1))+'%는 적중 확률이 아닙니다.';
   $('tbody').replaceChildren(...points.map(point=>{
     const row = document.createElement('tr');
     for(const value of [label(point),kind(point),format(point.close)]) row.insertCell().textContent=value;

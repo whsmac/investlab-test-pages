@@ -125,6 +125,23 @@ with sync_playwright() as pw:
  assert p.locator("#app select").first.locator("option").count()==3
  assert not errors,errors
  print("balanced and signed-out archive passed")
+ p.goto(base+"market-forecast.html")
+ p.select_option("#algorithm","consensus")
+ assert "방향 합의 v3" in p.text_content("#method")
+ assert "반영 비율" in p.text_content("#method")
+ for n in ['09','10','11','12']:
+  p.goto(base+'phase25.html#'+n)
+  p.wait_for_selector('canvas')
+  if n!='12':assert p.locator('main > label select').input_value()=='consensus'
+  else:
+   assert p.locator('#app select').first.locator('option').count()==4
+   assert '방향 합의 v3' in p.locator('#app select').first.input_value()
+   p.get_by_text("발행 당시 입력 근거",exact=False).first.click()
+   if published:assert 'Federal Reserve H.10' in p.inner_text('main')
+  p.set_viewport_size(dict(width=320,height=740))
+  assert p.evaluate('document.documentElement.scrollWidth<=innerWidth'),n
+ assert not errors,errors
+ print("v3 08-12 and issue provenance passed")
  p.wait_for_load_state('networkidle')
  p.close()
  b.close()

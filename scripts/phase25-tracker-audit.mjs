@@ -30,7 +30,7 @@ export async function audit(dir,today=new Date()){
  const results={};
  for(const [symbol,rows] of indices){
   const forecasts=Object.keys(models).map(key=>forecast(rows,key,items));
-  const {coverage,matches}=forecasts.at(-1);
+  const {coverage,matches}=forecasts.find(f=>f.model==='balanced');
   const definitions=trackerDefinitions.map(({id,label,group})=>{
    const row=coverage.used.find(u=>u.id===id);
    const reason=coverage.excluded.find(r=>r.id===id)?.reason;
