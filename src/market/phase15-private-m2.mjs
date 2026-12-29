@@ -1,4 +1,4 @@
-import {readPage} from './phase15-account-read.mjs';
+import {readPage,errorStatus,retryable} from './phase15-account-read.mjs';
 // Existing owner-scoped TEST research_reference reader, narrowed to M2's recorded exact document keys.
 // Derived from phase2 src/ui/phase2-stored-release-server-read.mjs @7f086949. No other personal docs or data writes.
 import {buildBoardM2EditionHistory} from './phase15-m2-edition-history.mjs';
@@ -72,23 +72,36 @@ export function projectStoredBoardM2(docs,{ownerId,today=new Date(),additionalRe
   binding:{route:'private-board-h6-existing',source:'Federal Reserve Board H.6',sourceUrl:last.sourceUrl},lastAsOf:last.month,sourcePublishedOn:release.releaseDate,collectedAt:null,lastSuccessAt:null,version:last.version,estimated:false,modelEligible:false};
 }
 // Caller must have already verified the authenticated owner and recheck before display.
-export async function readBoardM2ForOwner(client,{ownerId,today=new Date(),isCurrent=()=>true,additionalReceipts=ADDITIONAL_BOARD_M2_RECEIPTS}={}){
- requireMatch(client&&typeof ownerId==='string'&&ownerId.length>0&&isCurrent());const docs=[];
- const keys=m2ReceiptPlan(additionalReceipts);
+const m2Retry=new WeakMap();
+export async function readBoardM2ForOwner(client,{ownerId,today=new Date(),isCurrent=()=>true,additionalReceipts=ADDITIONAL_BOARD_M2_RECEIPTS,resume=null}={}){
+ requireMatch(client&&typeof ownerId==='string'&&ownerId.length>0&&isCurrent());const docs=[],transportMissing=[];
+ const keys=m2ReceiptPlan(additionalReceipts),signature=JSON.stringify(keys),prior=resume&&m2Retry.get(resume);
  requireMatch(Number.isFinite(today.getTime())&&keys.at(-1).releaseDate<=today.toISOString().slice(0,10));
- for(const key of keys){
+ if(resume)requireMatch(prior&&prior.ownerId===ownerId&&prior.signature===signature&&+today>=prior.checkedAt);
+ for(const [i,key] of keys.entries()){
   requireMatch(isCurrent());
+  if(prior?.docs[i]){docs.push(prior.docs[i]);continue;}
   const q=()=>client.from('investlab_phase2_documents').select('user_id,module,document_key,revision,payload').eq('user_id',ownerId).eq('module','research_reference').eq('document_key',key.exact);
-  const {data,error}=await readPage(()=>q().limit(2),isCurrent);
-  requireMatch(!error&&isCurrent()&&Array.isArray(data)&&data.length<=1);docs.push(data.length?data[0]:null);
+  const result=await readPage(()=>q().limit(2),isCurrent).catch(e=>{
+   if(!(e instanceof TypeError)||!retryable(errorStatus(e)??0)||!isCurrent())throw e;
+   return {error:e,status:errorStatus(e)??0};
+  });
+  requireMatch(isCurrent());
+  if(result.error&&retryable(errorStatus(result))){transportMissing.push(key.releaseDate);docs.push(null);continue;}
+  const {data,error}=result;
+  requireMatch(!error&&Array.isArray(data)&&data.length<=1);docs.push(data.length?data[0]:null);
  }
- return projectStoredBoardM2(docs,{ownerId,today,additionalReceipts,allowMissingPartitions:true});
+ const model=projectStoredBoardM2(docs,{ownerId,today,additionalReceipts,allowMissingPartitions:true});
+ requireMatch(isCurrent());
+ if(transportMissing.length){model.archiveCoverage.transportMissing=transportMissing;model.detail+=' · 네트워크 미복원 발표판 '+transportMissing.length+'개';}
+ if(!model.archiveCoverage.complete)m2Retry.set(model,{ownerId,signature,checkedAt:+today,docs:docs.slice()});
+ return model;
 }
-export async function readStoredBoardM2(client,{isCurrent=()=>true,consent=false,today=new Date()}={}){
+export async function readStoredBoardM2(client,{isCurrent=()=>true,consent=false,today=new Date(),resume=null}={}){
  requireMatch(client&&consent&&isCurrent());
  const first=await client.auth.getUser(),user=first.data?.user;
  requireMatch(!first.error&&validUser(user)&&isCurrent());const owner=user.id;
- const model=await readBoardM2ForOwner(client,{ownerId:owner,today,isCurrent});
+ const model=await readBoardM2ForOwner(client,{ownerId:owner,today,isCurrent,resume});
  const after=await client.auth.getUser();requireMatch(!after.error&&validUser(after.data?.user)&&after.data.user.id===owner&&isCurrent());
  return model;
 }

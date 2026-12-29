@@ -70,3 +70,24 @@ test('empty known receipt preserves only decoded existing M2 editions, never cla
  const reads=[],client={auth:{getUser:async()=>({data:{user:{id:owner,is_anonymous:false}}})},from(){const q={select(){return q;},eq(){return q;},like(){return q;},async limit(){reads.push(true);return {data:reads.length===1?[docs[0]]:[]};}};return q;}};
  const x=await readStoredBoardM2(client,{consent:true,today:readToday});assert.equal(reads.length,plan.length);assert.equal(x.status,'부분 자료');assert.equal(x.sourcePublishedOn,'2026-11-24');
 });
+
+
+test('M2 retry preserves verified releases and requests only missing exact receipt',async()=>{
+ const first=await readStoredBoardM2(mock({result:[docs[0],null]}),{consent:true,today:readToday});
+ const client=mock({result:[docs[1]]}),next=await readStoredBoardM2(client,{consent:true,today:readToday,resume:first});
+ assert.equal(next.archiveCoverage.complete,true);assert.equal(next.sourcePublishedOn,'2026-12-22');
+ assert.deepEqual(client.calls.filter(c=>c[0]==='eq'&&c[1]==='document_key').map(c=>c[2]),[docs[1].document_key]);
+ const foreign=mock({userIds:['other','other'],result:[docs[1]]});
+ await assert.rejects(readStoredBoardM2(foreign,{consent:true,today:readToday,resume:first}));
+ assert.equal(foreign.calls.filter(c=>c[0]==='from').length,0);
+});
+test('transient M2 read failure leaves verified edition partial; denied response fails closed',async()=>{
+ function client(status){
+  const requested=[];
+  return {requested,auth:{getUser:async()=>({data:{user:{id:owner}}})},from(){let key;const q={select(){return q;},eq(k,v){if(k==='document_key')key=v;return q;},async limit(){requested.push(key);return key===docs[0].document_key?{data:[docs[0]]}:{error:{status},status};}};return q;}};
+ }
+ const c=client(503),first=await readStoredBoardM2(c,{consent:true,today:readToday});
+ assert.equal(first.archiveCoverage.complete,false);assert.deepEqual(first.archiveCoverage.transportMissing,['2026-12-22']);
+ assert.equal(first.sourcePublishedOn,'2026-11-24');assert.equal(c.requested.filter(k=>k===docs[1].document_key).length,2);
+ await assert.rejects(readStoredBoardM2(client(403),{consent:true,today:readToday}));
+});
