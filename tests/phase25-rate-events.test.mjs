@@ -137,3 +137,21 @@ test('B282 preserves separate upper and lower rate evidence and filters future a
  pair.peerRetrievedAt='2026-12-30T00:00:00.000Z';
  assert.throws(read);
 });
+
+test('v20 admits only complete dated 1.5 receipt pairs, once and after readback',async()=>{
+ const {receiptCalendar}=await import('../src/phase25/receipt-calendar.mjs');
+ const {RECURRING_RECEIPTS}=await import('../src/market/phase15-recurring-receipts.mjs');
+ const date='2026-12-31',rows=RECURRING_RECEIPTS.filter(v=>['fed_assets','fed_treasuries'].includes(v.id)).map(r=>({...r,
+  publishedOn:date,releaseId:date,last:'2026-12-30',url:'https://www.federalreserve.gov/releases/h41/20261231/',
+  collectedAt:date+'T22:31:30.640Z',retrievedOn:'2027-01-01'}));
+ const n=receiptCalendar('2027-01-01',[]).length;
+ assert.equal(receiptCalendar('2027-01-01').length,n);
+ assert.equal(receiptCalendar(date,rows).length,n);
+ assert.equal(receiptCalendar('2027-01-01',rows.slice(0,1)).length,n);
+ const next=receiptCalendar('2027-01-01',rows);
+ assert.equal(next.length,n+1);
+ assert.equal(next.at(-1)[5],true);
+ assert.equal(receiptCalendar('2027-01-01',[...rows,rows[0]]).length,n);
+ rows[1].last='2026-12-29';
+ assert.equal(receiptCalendar('2027-01-01',rows).length,n);
+});

@@ -1,3 +1,4 @@
+import {receiptCalendar} from './receipt-calendar.mjs';
 import {OFFICIAL_GAP_KEYS} from '../market/phase15-official-gap-keys.mjs';
 import {releaseSessions,extendedCalendar} from './release-calendar.mjs';
 import {yieldPairReader} from './tracker-model.mjs';
@@ -56,4 +57,38 @@ export function breadthAdjustment(rows,path,items,coverage,peer,policyOnly=false
   day.withoutClose=rows.at(-1).close*(1+path.at(-1)*day.withoutLast/100);
  }
  return {sessions,factors,paired:true,breadth:true,...(policy?{policy}:{})};
+}
+
+// v20 compares two disjoint samples. "Other" means that no release was
+// matched in the reviewed calendar, not that the day was event-free.
+export function rollingBreadth(rows,path,items,coverage,peer){
+ if(!path.length||!coverage.used.some(r=>r.id==='us10y'&&!r.currentOnly)||
+    !peer?.rows?.length||rows.at(-1)?.date!==peer.rows.at(-1).date)return null;
+ const read=yieldPairReader(items);
+ const calendar=receiptCalendar(rows.at(-1).date);
+ const observed=new Map(releaseSessions(rows,20,calendar).map(d=>[d.date,d]));
+ const companionDays=new Map(releaseSessions(peer.rows,20,calendar).map(d=>[d.date,d]));
+ const peers=new Map(peer.rows.slice(-20).map((r,i,a)=>[r.date,[i?a[i-1]:peer.rows.at(-21),r]]));
+ const events=[],other=[];
+ for(let i=Math.max(1,rows.length-20);i<rows.length;i++){
+  const a=rows[i-1],b=rows[i],pair=peers.get(b.date);
+  if(!pair||pair[0]?.date!==a.date||[a,b,...pair].some(r=>!(Number.isFinite(r.close)&&r.close>0)||r.breakBefore))continue;
+  const gap=Date.parse(b.date)-Date.parse(a.date);
+  if(!(gap>0&&gap<=4*86400000))continue;
+  const y=read(a.date,b.date);
+  if(!y)continue;
+  const event=observed.get(b.date);
+  if(!!event!==companionDays.has(b.date))continue;
+  const change=100*(b.close/a.close-1),peerChange=100*(pair[1].close/pair[0].close-1);
+  const singleDirection=change*y.bp<0?Math.sign(change):0;
+  const direction=singleDirection===Math.sign(peerChange)?singleDirection:0;
+  (event?events:other).push({previous:a.date,date:b.date,change,peer:peer.symbol,peerChange,
+   yield:y,singleDirection,direction,events:event?.events??[]});
+ }
+ const sessions=events.length>=3?events:[];
+ if(other.length<3||other.length+sessions.length<10)return null;
+ const groups=sessions.length?[sessions,other]:[other];
+ const factors=path.map(v=>1-.25*groups.reduce((sum,g)=>sum+
+  g.filter(d=>d.direction*v<0).length/g.length,0)/groups.length);
+ return {sessions,other,omitted:events.length-sessions.length,paired:true,breadth:true,factors};
 }

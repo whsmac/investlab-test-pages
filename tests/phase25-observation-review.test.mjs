@@ -57,3 +57,11 @@ test('owner review shows only stored direction and respects discontinuities',()=
  rows[1].breakBefore=true;
  assert.equal(review(rows)[0].movement,null);
 });
+
+test('v20 review of public omissions does not require an expired personal scenario',()=>{
+ const archive={items:new Map([['x',{private:true,rows:[]} ]])};
+ const a={date:'2027-01-05',version:'v20',used:5,entries:[{...entry,role:'제외'}]};
+ assert.equal(reviewHeld([],archive,[a,a]).length,1);
+ assert.equal(reviewHeld([],archive,[a,{...a,date:'2027-01-06'}]).length,0);
+ assert.equal(reviewHeld([],archive,[a,{...a,entries:[{...entry,role:'모델 입력'}]}]).length,0);
+});

@@ -23,10 +23,16 @@ function storedChange(id,item,a,b){
  return low&&high?'하한 '+low+' / 상한 '+high:null;
 }
 
-export function reviewHeld(session,archive){
- if(!session.length||!archive?.items)return [];
- const common=session[0].entries.filter(e=>e.usage==='양쪽 보류'&&session.every(group=>
-  group.entries.some(v=>v.id===e.id&&v.usage==='양쪽 보류')));
+export function reviewHeld(session,archive,coverage=[]){
+ if(!archive?.items)return [];
+ // Fixed private files may have expired while fresh public history is
+ // available. Describe omissions without claiming a private forecast exists.
+ const groups=session.length?session:coverage;
+ if(!session.length&&(coverage.length!==2||!coverage.every(r=>r.version==='v20'&&r.used>0&&
+    r.date===coverage[0].date&&!r.entries.some(e=>e.role==='전망 보류'))))return [];
+ const omitted=e=>session.length?e.usage==='양쪽 보류':e.role!=='모델 입력'&&archive.items.has(e.id);
+ const common=groups[0].entries.filter(e=>omitted(e)&&groups.every(group=>
+  group.entries.some(v=>v.id===e.id&&omitted(v))));
  return common.map(({id,label,classification,source})=>{
   const item=archive.items.get(id),rows=item?.rows??[],monthly=item?.datePrecision==='month';
   const older=rows.at(-2),recent=rows.at(-1);

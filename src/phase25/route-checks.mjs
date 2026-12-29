@@ -1,11 +1,11 @@
-import {createIntakeAuditPreview,intakeAuditSummary} from '../market/phase15-intake-audit-preview.mjs';
+import {createIntakeAuditPreview,intakeAuditSummary,dailyDraftSummary} from '../market/phase15-intake-audit-preview.mjs';
 import {el,fold} from './ui.mjs';
 
-// Inspect only an existing B274 export. Never re-run collection or promote
+// Inspect only existing B274/B284 exports. Never re-run collection or promote
 // an intake attempt to an observation, a paid entitlement or a forecast.
 export function routeChecks(box,rows){
  const panel=fold(box,'기존 1.5 수집 결과 대조 · 선택 사항');
- el(panel,'small','1.5 수집 진단 JSON을 이 탭에서만 읽습니다. 파일을 저장하거나 전망·CSV에 반영하지 않습니다. 창을 숨기거나 닫으면 해제됩니다.');
+ el(panel,'small','1.5 수집 진단 또는 일일 검토 초안 JSON을 이 탭에서만 읽습니다. 파일을 저장하거나 전망·CSV에 반영하지 않습니다. 창을 숨기거나 닫으면 해제됩니다.');
  const file=el(el(panel,'label','수집 진단 파일 '),'input');
  file.type='file';file.accept='.json';file.style.maxWidth='100%';
  const status=el(panel,'p'),line=el(panel,'p');
@@ -24,7 +24,16 @@ export function routeChecks(box,rows){
   const denied=checked.filter(r=>data.items.get(r.route.id).some(c=>[401,403,429].includes(c.httpStatus)));
   const labels=list=>list.map(r=>r.route.label).join(', ')||'없음';
   status.textContent=data.completedAt+' · 진단 기록 '+checked.length+'/47 · HTTP 402 결제 요구 경로 '+labels(payment)+' · 인증·접근·빈도 제한 경로 '+labels(denied)+' · 경로 상태만 표시하며 지표 확보 여부와 구분합니다.';
-  if(selected)line.textContent=selected.label+' · '+intakeAuditSummary(reader,selected.id);
+  const draft=data.reviewDraft;
+  if(draft){
+   const missing=rows.filter(r=>!r.input&&draft.followups.has(r.route.id));
+   status.textContent+=' '+draft.checkedOn+' 미기록 초안 · 검토 의견 '+draft.suppliedDecisions+'개 · 후속 확인 '+draft.followups.size+'개';
+   for(const [key,label] of [['review-existing-audit','기존 진단 대조'],['review-existing-route','기존 경로 확인'],['review-public-source','공개 출처 확인']]){
+    const list=missing.filter(r=>draft.followups.get(r.route.id)===key);
+    if(list.length)status.textContent+=' · 공개 수치 미사용 중 '+label+' '+list.length+'개 ('+labels(list)+')';
+   }
+  }
+  if(selected)line.textContent=[selected.label,intakeAuditSummary(reader,selected.id),dailyDraftSummary(reader,selected.id)].filter(Boolean).join(' · ');
  }
  function clear(){file.value='';reader.clear();}
  file.onchange=()=>{const f=file.files[0];file.value='';if(f)reader.open(f);else clear();};

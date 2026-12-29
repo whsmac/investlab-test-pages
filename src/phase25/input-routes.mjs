@@ -62,7 +62,7 @@ export function inputRoutePanel(parent,coverage,issued,symbol,asOf,model){
    const review=checks[r.id];
    if(review){
     el(section,'p','형님 트래커 값·출처 대조 '+review[0]+' · '+review[1]);
-    el(section,'small','2026-12-29 · 1.5 B192·B276 보관 기록'+(review[2]?' · 참고 '+review[2]:'')+' · 모델 반영과 원본 일치 판정은 별개입니다.');
+    el(section,'small','2026-12-29 · 1.5 B192·B285 보관 기록'+(review[2]?' · 참고 '+review[2]:'')+' · 모델 반영과 원본 일치 판정은 별개입니다.');
    }
    const ref=trackerSourceRoute(r.id);
    if(ref){
@@ -87,7 +87,7 @@ export function routeCsv(rows,symbol,asOf,model){
   const s=String(v??'');
   return '"'+(/^[\s]*[=+@-]/.test(s)?"'":'')+s.replaceAll('"','""')+'"';
  };
- const data=[['지수','기준일','모델','지표 ID','지표','공개 모델 활용','실제 입력 출처','입력 기준·발표일','보고·추정','발표일 대응','적용 또는 제외 사유','1.5 경로','1.5 출처','범위·제약','참고 링크','1.5 B192·B276 값·출처 대조 (2026-12-29)','대조 사유','참고 기록']];
+ const data=[['지수','기준일','모델','지표 ID','지표','공개 모델 활용','실제 입력 출처','입력 기준·발표일','보고·추정','발표일 대응','적용 또는 제외 사유','1.5 경로','1.5 출처','범위·제약','참고 링크','1.5 B192·B285 값·출처 대조 (2026-12-29)','대조 사유','참고 기록']];
  for(const {role,route:r,input:v,window,sessions,reason} of rows){
   const links=trackerSourceRoute(r.id)?.routes.map(l=>l.url)??[];
   data.push([symbol,asOf,model,r.id,r.label,role,v?.source??window?.source,v?.date??window?.effective,

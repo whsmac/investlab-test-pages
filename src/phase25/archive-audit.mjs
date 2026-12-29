@@ -68,6 +68,6 @@ export async function archiveAudit(client,current,market,showSources){
  const coverage=market?readiness(market,archive,comparison,references):[];
  const risk=market&&chunks?sessionRisk(market,chunks,new Date(),native.value.cta,native.value.reports):null;
  const session=sessionCoverage(coverage,risk);
- return {counts,groups,comparison,coverage,references,risk,session,heldReview:reviewHeld(session,archive),
+ return {counts,groups,comparison,coverage,references,risk,session,heldReview:reviewHeld(session,archive,coverage),
   updates:{available:updates.status==='fulfilled',rejected,unavailable}};
 }

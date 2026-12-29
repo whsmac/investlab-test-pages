@@ -11,7 +11,7 @@ export function heldScenario(rows,assumptions,result){
  const groups=new Map();
  const ids=new Set();
  for(const row of rows){
-  if(row.usage!=='양쪽 보류'||ids.has(row.id)||!known.has(row.id))throw Error('보류 항목 확인 필요');
+  if(!['양쪽 보류','공개 수치 미사용'].includes(row.usage)||ids.has(row.id)||!known.has(row.id))throw Error('보류 항목 확인 필요');
   ids.add(row.id);
   const group=known.get(row.id),set=groups.get(group)??[];
   set.push(row);groups.set(group,set);
@@ -41,12 +41,26 @@ export function remainingHeld(session,applied=[]){
 export function heldPanel(parent,session,results,applied=[]){
  if(!session.length||!results.length)return;
  const rows=remainingHeld(session,applied);
- const baseline=applied.length?'구판 방향 유지':'개인 비교';
+ drawAssumptions(parent,rows,results,applied.length?'구판 방향 유지':'개인 비교');
+}
+
+export function publicAssumptions(parent,coverage,path,last,symbol){
+ if(!path.length||!coverage?.events?.other)return;
+ const used=new Set(coverage.used.map(v=>v.id));
+ const calendar=new Set(coverage.events.sessions.flatMap(d=>d.events.flatMap(e=>e.ids)));
+ const rows=trackerDefinitions.filter(d=>!used.has(d.id)).map(d=>({
+  id:d.id,label:'공개 가정 · '+d.label,usage:'공개 수치 미사용',
+  classification:calendar.has(d.id)?'발표일만 반영 · 수치 미사용':'수치 미사용'
+ }));
+ drawAssumptions(parent,rows,[{symbol,base:last.close,date:last.date,adjusted:path.map(v=>v.close)}],'공개 모델',true);
+}
+
+function drawAssumptions(parent,rows,results,baseline,isPublic=false){
  if(!rows.length)return;
- const box=fold(parent,'제안 · 보류 '+rows.length+'개 지표의 방향 가정');
+ const box=fold(parent,(isPublic?'제안 · 공개 모델 외 ':'제안 · 보류 ')+rows.length+'개 지표의 방향 가정');
  el(box,'p',baseline+' 경로에 가상 조건만 적용합니다. 보류 지표의 실제 수치는 사용하지 않으며 전망 발행·성과·저장에 반영하지 않습니다.');
  const chart=el(box,'div'),controls=el(box,'div');
- el(controls,'small','지표 값의 등락 대신 시장에 미칠 영향을 선택하세요. 반대 방향을 가정한 비율을 축별로 평균해 개인 비교 변동폭을 최대 25% 줄입니다. 미지정 항목은 영향을 주지 않습니다.');
+ el(controls,'small','지표 값의 등락 대신 시장에 미칠 영향을 선택하세요. 반대 방향을 가정한 비율을 축별로 평균해 기준 경로의 변동폭을 최대 25% 줄입니다. 미지정 항목은 영향을 주지 않습니다.');
  const choices=new Map(),inputs=new Map();
  function setAll(list,value){
   for(const r of list){
@@ -57,6 +71,7 @@ export function heldPanel(parent,session,results,applied=[]){
   draw();
  }
  const presets=(node,list,scope)=>{
+  if(isPublic)scope='공개 가정 · '+scope;
   el(node,'button',scope+' 상승 요인 가정').onclick=()=>setAll(list,'up');
   el(node,'button',scope+' 하락 요인 가정').onclick=()=>setAll(list,'down');
  };
@@ -74,7 +89,7 @@ export function heldPanel(parent,session,results,applied=[]){
   }
  }
  for(const [group,entries] of groups){
-  const section=fold(controls,(names[group]??group)+' · '+entries.length+'개');
+  const section=fold(controls,(isPublic?'공개 가정 · ':'')+(names[group]??group)+' · '+entries.length+'개');
   presets(section,entries,names[group]??group);
   for(const r of entries){
    el(section,'small',[r.label,r.source,r.date,r.classification].filter(Boolean).join(' · '));
@@ -87,7 +102,7 @@ export function heldPanel(parent,session,results,applied=[]){
    };
   }
  }
- el(controls,'button','가정 초기화').onclick=()=>{
+ el(controls,'button',isPublic?'공개 가정 초기화':'가정 초기화').onclick=()=>{
   setAll(rows,'none');
  };
  draw();

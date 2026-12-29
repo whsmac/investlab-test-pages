@@ -1,6 +1,7 @@
 // User-selected metadata only; never calls a source, writes storage or grants acceptance.
 import {intakeRoutePlan,intakeAuditFeeds} from './phase15-intake-route-plan.mjs';
 import {safeTrackerAuditUrl} from './phase15-tracker-http-route.mjs';
+import {prepareTrackerDailyRun,DAILY_OUTCOMES} from './phase15-daily-review.mjs';
 import {isoDay} from './phase15-account-daily.mjs';
 const plan=intakeRoutePlan(),byId=new Map(plan.map(r=>[r.id,r]));
 const validToken=x=>typeof x==='string'&&/^[a-z][a-z0-9-]{0,79}$/.test(x);
@@ -12,7 +13,7 @@ function date(x,at){
  if(isoDay(x)||/^20\d\d-(0[1-9]|1[0-2])$/.test(x)){check(x<=at.slice(0,x.length));return x;}
  check(/^20\d\d-\d\d-\d\dT\d\d:\d\d:\d\d\+08:00$/.test(x)&&Number.isFinite(Date.parse(x))&&Date.parse(x)<=Date.parse(at)&&new Date(Date.parse(x)+8*3600000).toISOString().slice(0,19)===x.slice(0,19));return x;
 }
-export function parseIntakeAuditPreview(raw,now=Date.now()){
+function parseAudit(raw,now=Date.now()){
  const p=raw?.trackerAudit??raw;
  check(p?.format==='P15_TRACKER_INTAKE_AUDIT_1'&&p.stored===false&&p.formalOutcome===null&&utc(p.completedAt)&&Date.parse(p.completedAt)<=now&&Array.isArray(p.items)&&p.items.length===plan.length);
  const result=new Map();
@@ -34,6 +35,46 @@ export function parseIntakeAuditPreview(raw,now=Date.now()){
   result.set(r.id,checks);
  }
  return {completedAt:p.completedAt,items:result};
+}
+// A prepared daily review is a read-only local overlay, never the committed daily ledger.
+const kst=x=>new Date(Date.parse(x)+9*3600000).toISOString().slice(0,10);
+export function parseIntakeAuditPreview(raw,now=Date.now()){
+ if(raw?.format!=='P15_DAILY_REVIEW_DRAFT_1')return parseAudit(raw,now);
+ check(raw.notRecorded===true&&raw.stored===false&&raw.formalOutcome===null&&utc(raw.auditCompletedAt)&&
+  Number.isSafeInteger(raw.suppliedDecisions)&&raw.suppliedDecisions>=0&&raw.suppliedDecisions<=47&&Array.isArray(raw.followups)&&raw.followups.length<=47);
+ const prepared=prepareTrackerDailyRun(raw.draft);
+ check(utc(prepared.completedAt)&&Date.parse(prepared.completedAt)<=now&&prepared.completedAt>=raw.auditCompletedAt&&kst(prepared.completedAt)===kst(raw.auditCompletedAt));
+ const entries=new Map(prepared.items.map(r=>[r.id,r]));
+ const followups=new Map();
+ for(const f of raw.followups){
+  const def=byId.get(f?.id);
+  check(def&&!followups.has(f.id)&&entries.get(f.id)?.outcome==='not-checked'&&Array.isArray(f.checks));
+  const otherPath=def.reuseRoute??def.recurringRoute??null;
+  check(f.otherPath===otherPath&&f.action===(f.checks.length?'review-existing-audit':otherPath?'review-existing-route':'review-public-source'));
+  followups.set(f.id,f.action);
+ }
+ const implied=prepared.items.filter(r=>!followups.has(r.id)&&r.outcome!=='offline-only').map(r=>r.id);
+ const confirmed=raw.confirmedIds??implied;
+ check(Array.isArray(confirmed)&&confirmed.length===raw.suppliedDecisions&&new Set(confirmed).size===confirmed.length&&confirmed.every(id=>entries.has(id)&&!followups.has(id)));
+ const confirmedSet=new Set(confirmed);
+ check(prepared.items.every(r=>followups.has(r.id)||confirmedSet.has(r.id)||r.outcome==='offline-only'));
+ // B283 older files included only the followup checks; retain that compatibility.
+ const base=raw.trackerAudit??{format:'P15_TRACKER_INTAKE_AUDIT_1',completedAt:raw.auditCompletedAt,stored:false,formalOutcome:null,
+  items:plan.map(r=>({id:r.id,stored:false,formalOutcome:null,checks:raw.followups.find(f=>f.id===r.id)?.checks??[]}))};
+ const parsed=parseAudit(base,now);
+ check(parsed.completedAt===raw.auditCompletedAt);
+ for(const [id,action] of followups){
+  const def=byId.get(id),other=def.reuseRoute??def.recurringRoute??null;
+  check(action===(parsed.items.get(id).length?'review-existing-audit':other?'review-existing-route':'review-public-source'));
+ }
+ const decisions=new Map(prepared.items.map(r=>[r.id,{outcome:r.outcome,observedOn:r.observedOn,supplied:confirmedSet.has(r.id),followup:followups.get(r.id)??null}]));
+ return {...parsed,reviewDraft:{checkedOn:prepared.checkedOn,reviewedAt:prepared.completedAt,suppliedDecisions:confirmed.length,followups,decisions}};
+}
+const followupLabels={'review-existing-audit':'기존 수집 진단 검토','review-existing-route':'기존 수집 경로 검토','review-public-source':'공개 출처 확인'};
+export function dailyDraftSummary(reader,id){
+ const draft=reader.view().data?.reviewDraft,r=draft?.decisions.get(id);
+ if(!r)return null;
+ return '미기록 점검 초안 · '+(r.supplied?'입력된 검토 의견: '+DAILY_OUTCOMES[r.outcome]:'다음: '+(followupLabels[r.followup]??DAILY_OUTCOMES[r.outcome]))+(r.observedOn?' · 관측 '+r.observedOn:'')+' · 실제 점검 판정 아님';
 }
 export function createIntakeAuditPreview({clock=Date.now,onChange=()=>{}}={}){
  let state={status:'idle',data:null},generation=0;

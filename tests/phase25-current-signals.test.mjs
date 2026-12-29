@@ -377,3 +377,28 @@ test('v17 opposition omits first-session flows later and leaves a flat projectio
  assert.equal(Object.values(first).flat().length-Object.values(later).flat().length,2);
  assert.equal(signalBuckets(used,0,1).against.length,0);
 });
+
+test('v20 separates announcement sessions, rolls beyond the calendar and rejects stale input',()=>{
+ const {items,indices}=fixture();
+ const run=()=>forecast(indices.get('NDX'),'rollingBreadth',items);
+ bindCurrentSignals(items,indices,edition.reviewed,new Date('2026-12-29T14:25:00Z'));
+ const start=run();
+ assert.equal(start.coverage.used.length,24);
+ const {sessions,other}=start.coverage.events;
+ assert.equal(new Set([...sessions,...other].map(r=>r.date)).size,sessions.length+other.length);
+ assert.ok(sessions.length>=3&&other.length>=3);
+ for(let i=1;i<=21;i++){
+  const date='2027-01-'+String(i).padStart(2,'0');
+  for(const rows of indices.values())rows.push({date,close:rows.at(-1).close+1});
+  for(const [id,item] of items)item.rows.push({...item.rows.at(-1),date,value:item.rows.at(-1).value+(id==='us10y'?-0.01:1)});
+ }
+ const now=new Date('2027-01-22T12:00Z');
+ bindCurrentSignals(items,indices,'2027-01-22',now);
+ const later=run();
+ assert.equal(later.coverage.events.sessions.length,0);
+ assert.equal(later.coverage.events.other.length,20);
+ assert.equal(later.estimates.length,10);
+ assert.ok(later.coverage.used.every(r=>!r.currentOnly));
+ items.get('us10y').private=true;
+ assert.equal(run().estimates.length,0);
+});
