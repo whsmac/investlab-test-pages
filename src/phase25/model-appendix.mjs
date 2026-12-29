@@ -1,3 +1,5 @@
+import {publicPair,publicPairText} from './held-scenario.mjs';
+import {sharedAssumptions} from './shared-assumptions.mjs';
 import {trackerDefinitions} from './tracker-model.mjs';
 import {forecast,models,proposal} from '../analysis/phase25-market-forecast.mjs';
 
@@ -8,7 +10,7 @@ export function modelAppendix(market){
  if(!market?.items||!Object.hasOwn(models,market.model))return null;
  const day=market.indices.get('NDX')?.at(-1)?.date;
  const names=new Map(trackerDefinitions.map(d=>[d.id,d.label]));
- const sources=new Map();
+ const sources=new Map(),projections=[];
  const add=(row,symbol)=>{
   if(!sources.has(row))sources.set(row,new Set());
   sources.get(row).add(symbol);
@@ -17,10 +19,13 @@ export function modelAppendix(market){
  for(const symbol of ['NDX','SPX']){
   const rows=market.indices.get(symbol);
   if(!day||rows?.at(-1)?.date!==day)return null;
-  const {estimates,coverage}=forecast(rows,market.model,market.items);
+  const result=forecast(rows,market.model,market.items);
+  const {estimates,coverage}=result;
   if(estimates.length!==proposal.horizon)return null;
   if(coverage?.cross?.downside)lines.push(symbol+' · 과거와 최근 동반 하락 여부 대조 · 공통 12쌍 이상 및 지표 조건 충족 '+coverage.cross.comparable+'건 · 불일치 비율만큼 기존 배율을 중립으로 조정');
   const base=rows.at(-1).close;
+  const projection=publicPair(symbol,day,base,result);
+  if(projection)projections.push(projection);
   if(symbol==='NDX'&&coverage?.used.some(r=>r.confirmation?.pairs))lines.push('XTB 및 DRAM 보도 대조 완료 '+coverage.adjustment.availableAt+' · 12월 29일 미국 정규장 마감 전 검토판 · 기준 종가 이후 자료 포함');
   else if(symbol==='NDX'&&coverage?.used.some(r=>r.valuationProxy))lines.push('XTB 보도 확인 '+coverage.adjustment.availableAt+' · 12월 29일 미국 정규장 마감 전 검토판 · 기준 종가 이후 자료 포함');
   lines.push(symbol+' 보고 종가 '+base.toFixed(2));
@@ -45,6 +50,8 @@ export function modelAppendix(market){
   for(const session of coverage.events?.sessions??[])for(const e of session.events)
    add(e.ids.map(id=>names.get(id)).join('·')+' · '+e.source+' · '+e.date+' 발표 → '+session.date+' 종가 · 수치 제외',symbol);
  }
+ const shared=sharedAssumptions(projections);
+ if(shared)lines.push('','제안 v124 · 47개 지표의 공개 모델 공통 가정',...publicPairText(shared));
  if(sources.size)lines.push('','공개 입력 근거');
  for(const [row,symbols] of sources)lines.push((symbols.size===2?'':Array.from(symbols).join(' / ')+' · ')+row);
  return lines.join('\n');

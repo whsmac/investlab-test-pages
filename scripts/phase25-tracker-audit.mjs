@@ -1,3 +1,5 @@
+import {publicPair,publicPairText} from '../src/phase25/held-scenario.mjs';
+import {sharedAssumptions} from '../src/phase25/shared-assumptions.mjs';
 import {declineContrast,declineText} from '../src/phase25/rolling.mjs';
 import {inputChanges} from '../src/phase25/issue-comparison.mjs';
 import {soxText} from '../src/phase25/sox-sensitivity.mjs';
@@ -48,12 +50,14 @@ export async function audit(dir,today=new Date()){
  // Review metadata is dated separately from the market close. Never feed
  // these later research notes back into the historical forecast.
  const {routes,lanes}=today.getTime()>=Date.parse(dailyReview.completedAt)?sourceReview(null,today.toISOString()):{};
- const results={};
+ const results={},pairedInputs=[];
  for(const [symbol,rows] of indices){
   const forecasts=Object.keys(models).map(key=>forecast(rows,key,items,true));
   const selected=forecasts.filter(f=>currentVersions[f.model]&&f.estimates.length)
    .sort((a,b)=>currentVersions[b.model]-currentVersions[a.model])[0]??forecasts.find(f=>f.model==='consensus');
   const issued=selected.estimates.length>0;
+  const pair=publicPair(symbol,rows.at(-1).date,rows.at(-1).close,selected);
+  if(pair)pairedInputs.push(pair);
   const {coverage,matches}=selected;
   const roles=new Map(inputRoutes(coverage,issued).map(r=>[r.route.id,r]));
   const definitions=trackerDefinitions.map(({id,label,group})=>{
@@ -95,10 +99,10 @@ export async function audit(dir,today=new Date()){
    models:forecasts.map(f=>({name:models[f.model],estimated:true,hold:f.coverage?.hold,inputs:f.estimates.length?f.coverage?.used.map(r=>r.id):[],
     path:f.estimates.map(p=>+p.close.toFixed(2))}))};
  }
- return {date:today.toISOString().slice(0,10),reads:Object.fromEntries(reads),results};
+ return {date:today.toISOString().slice(0,10),reads:Object.fromEntries(reads),results,shared:sharedAssumptions(pairedInputs)};
 }
 // Use the selected model, even if a newer proposal was held back.
-export function summary({results}){
+export function summary({results,shared}){
  const lines=['# 게시 데이터 대조','', '지수 | 기준일 | 출처 | 보고 종가 | 모델 | +1일 추정 | +5일 추정 | +10일 추정',
   '---|---|---|---:|---|---:|---:|---:'];
  for(const [symbol,r] of Object.entries(results)){
@@ -109,6 +113,7 @@ export function summary({results}){
   lines.push([symbol,r.asOf,r.closeSource,r.close.toFixed(2),r.model,...[0,4,9].map(i=>path[i]?.toFixed(2)??'보류')].join(' | '));
  }
  lines.push('','거래일 기준 모델 추정이며 실현 성과와 구분합니다.');
+ if(shared)lines.push('','## 제안 v122 · 47개 지표의 공개 모델 공통 가정','',...publicPairText(shared).map(t=>'- '+t));
  for(const [symbol,r] of Object.entries(results)){
   if(r.contrasts?.length){
    lines.push('','## 제안 v116 · '+symbol+' 동일 게시본의 47개 지표 대조','',

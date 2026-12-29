@@ -1,3 +1,4 @@
+import {sharedAssumptions} from './shared-assumptions.mjs';
 import {timingChoices} from './release-delay.mjs';
 import {sourceGap} from './source-gaps.mjs';
 import {signalWeight} from './macro-sensitivity.mjs';
@@ -113,10 +114,10 @@ export function jointStudy(ledger,publicResult,personal,archive,choices){
   const value=base+move*(1-against),edge=base+move*(1-against-unknown);
   return {session:i+1,value,low:Math.min(value,edge),high:Math.max(value,edge)};
  });
- const unresolved=pending.map(row=>({...row,widths:path.map(close=>
+ const unresolved=pending.map(row=>({...row,size:groups.get(row.group).length,widths:path.map(close=>
   Math.abs(close-base)/(4*groups.size*groups.get(row.group).length))
  })).sort((a,b)=>b.widths.at(-1)-a.widths.at(-1));
- const result={symbol,date,version:ledger.version,groups:groups.size,unset:count-votes.size,ranges,unresolved};
+ const result={symbol,date,base,version:ledger.version,groups:groups.size,unset:count-votes.size,ranges,unresolved};
  const comparison=publicResult.gapStudy;
  if(comparison){
   const publicIds=trackerDefinitions.filter(d=>byId.get(d.id)==='공개 모델'&&sourceGap(d.id)).map(d=>d.id);
@@ -168,6 +169,7 @@ export function heldPanel(parent,session,results,applied=[],label,risk){
    const signals=risk.signals.map(s=>({...s,support:support[s.id]??1}));
    const study=jointStudy(ledger,r,signals,applied,choices);
    result.confirmed={support,ranges:study.ranges};
+   result.combined=study.withoutGaps?.ranges;
    result.envelope=jointEnvelope(r.base,result.ranges,result.withoutGaps?.ranges,study.ranges,study.withoutGaps?.ranges);
   }
   return result;
@@ -243,7 +245,21 @@ function drawAssumptions(parent,rows,results,baseline,isPublic=false,joint=null)
    group.open=comparison?.open??false;
    comparison=group;
    el(group,'small','공개 모델 외 나머지 지표를 축별로 묶습니다. 개인 비교와 선택한 구판('+(baseline==='v35 금리 대조'?'v35 금리 대조':'v30 강도')+'), 사용자 가정을 한 번만 적용해 변동폭을 최대 25% 줄입니다. 범위는 미지정 조건의 양 끝값입니다. 발행·저장하지 않습니다.');
-   for(const r of joint(choices)){
+   const projections=joint(choices);
+   const shared=sharedAssumptions(projections);
+   if(shared){
+    const panel=fold(group,'제안 v121 · 두 지수 공통 가정 '+shared.combinations.toLocaleString('ko-KR')+'가지');
+    el(panel,'small',shared.date+' 기준 · Yahoo Finance 보고 종가 대비 나스닥100 추정 수익률에서 S&P 500 추정 수익률을 뺀 값입니다. 보류 '+shared.unset+'개에 같은 상승·하락 가정을 두 지수에 함께 적용합니다.');
+    el(panel,'small','각 조합은 한 번씩만 셉니다. 조합 수는 발생 확률이 아닙니다. 미지정 중립은 따로 표시합니다. 조회 전용 수치는 사용하지 않습니다.');
+    for(const study of shared.studies){
+     const view=fold(panel,study.name+' · 상대 수익률 비교');
+     for(const h of study.horizons){
+      el(view,'p','+'+h.session+'거래일 · 중립 '+h.neutral.toFixed(4)+'%p · 공통 가정 '+h.low.toFixed(4)+' ~ '+h.high.toFixed(4)+'%p');
+      el(view,'small','나스닥100 우위 '+h.ndx+' · S&P 500 우위 '+h.spx+' · 동률 '+h.tie);
+     }
+    }
+   }
+   for(const r of projections){
     el(group,'p',r.symbol+' · '+r.version+' · '+r.date+' 기준 · '+r.groups+'개 축 · 미지정 '+r.unset+'개');
     for(const v of r.ranges.filter(v=>[1,5,10].includes(v.session)))
      el(group,'p','+'+v.session+'거래일 추정 '+fmt(v.value)+(r.unset?' · 범위 '+fmt(v.low)+' ~ '+fmt(v.high):''));
@@ -324,4 +340,31 @@ function drawAssumptions(parent,rows,results,baseline,isPublic=false,joint=null)
   setAll(rows,'none');
  };
  draw();
+}
+
+// Read the same published model for both symbols. Reuse scenarioBounds so
+// group sizes and the maximum reduction match the existing manual controls.
+export function publicPair(symbol,date,base,result){
+ const {coverage,estimates,model}=result;
+ if(!coverage?.events?.other||estimates.length!==10||!coverage.used.length)return null;
+ const used=new Set(coverage.used.map(v=>v.id));
+ const rows=trackerDefinitions.filter(d=>!used.has(d.id)).map(d=>({...d,usage:'공개 수치 미사용'}));
+ if(rows.length+used.size!==47||used.size!==coverage.used.length)return null;
+ const sizes=new Map();
+ for(const row of rows)sizes.set(row.group,(sizes.get(row.group)??0)+1);
+ const unresolved=rows.map(({id,group})=>({id,group,size:sizes.get(group)}));
+ const project=adjusted=>scenarioBounds(rows,new Map(),{base,adjusted}).ranges;
+ return {symbol,date,base,version:model,groups:sizes.size,unset:rows.length,unresolved,
+  ranges:project(estimates.map(e=>e.close))};
+}
+
+export function publicPairText(shared){
+ const lines=[shared.date+' 기준 · Yahoo Finance 보고 종가 · 수치 입력과 기존 모델 가정 '+(47-shared.unset)+'개, 나머지 '+shared.unset+'개에 상승·하락 가정 '+shared.combinations.toLocaleString('ko-KR')+'가지',
+  '두 지수에 같은 가정을 적용합니다. 11의 공개 방향 가정과 같은 축별 배분으로 변동폭을 최대 25% 줄입니다. 아래는 나스닥100과 S&P 500의 추정 수익률 차이입니다. 조합 수는 확률이 아닙니다.',
+  '두 지수의 전망 방향이 같으면 같은 비율로 변동폭을 줄이므로 우위가 유지됩니다. 미지정 중립은 상승·하락 조합 밖에 있을 수 있습니다.'];
+ for(const h of shared.studies[0].horizons){
+  lines.push('+'+h.session+'거래일 · 미지정 중립 '+h.neutral.toFixed(4)+'%p · 가정 범위 '+h.low.toFixed(4)+' ~ '+h.high.toFixed(4)+'%p');
+  lines.push('나스닥100 우위 '+h.ndx.toLocaleString('ko-KR')+' · S&P 500 우위 '+h.spx.toLocaleString('ko-KR')+' · 동률 '+h.tie.toLocaleString('ko-KR'));
+ }
+ return lines;
 }

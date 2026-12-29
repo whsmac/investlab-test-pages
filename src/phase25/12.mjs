@@ -1,3 +1,4 @@
+import {sharedOutcomes} from './shared-outcomes.mjs';
 import {declineContrast,declineText} from './rolling.mjs';
 import {pairedIssues,matchedInputs} from './issue-comparison.mjs';
 import {crossPanel} from './cross-panel.mjs';
@@ -46,6 +47,13 @@ export function render(root,market){
    }
    if(!base)return el(box,'p','기준일 종가가 게시 이력 범위에 없어 비교를 보류합니다.');
    if(base.close!==r.values[0])return el(box,'p','발행 당시와 현재 게시 기준 종가가 달라 성과 집계에서 제외했습니다.');
+   const check=sharedOutcomes(archive,market.indices,r.model,r.date);
+   if(check){
+    const review=fold(box,'제안 v123 · 발행 경로와 실제 상대 수익률');
+    el(review,'small',r.date+' 기준 · 같은 모델의 두 발행 경로에서 공통 가정 '+check.combinations.toLocaleString('ko-KR')+'가지를 재계산합니다. 나스닥100 수익률에서 S&P 500 수익률을 뺀 값입니다. 통계적 신뢰구간이 아닙니다.');
+    for(const v of check.checked)el(review,'p','+'+v.session+'거래일 · '+v.date+' Yahoo Finance 보고 종가 기준 실제 '+v.actual.toFixed(4)+'%p · 가정 '+v.low.toFixed(4)+' ~ '+v.high.toFixed(4)+'%p · '+v.state);
+    if(!check.checked.length)el(review,'p','두 발행 이후 공통 1·5·10거래일 종가 대기');
+   }
    const peers=archive.filter(p=>p.symbol===r.symbol&&p.date===r.date&&p.model!==r.model);
    if(peers.length){
     const panel=fold(box,'제안 v114 · 발행 당시 47개 지표 대조');

@@ -1,3 +1,4 @@
+import {sharedAssumptions} from './shared-assumptions.mjs';
 import {soxText} from './sox-sensitivity.mjs';
 import {releaseRisk,riskText,riskPeriod} from './release-risk.mjs';
 import {watchModel} from './model-window.mjs';
@@ -12,7 +13,7 @@ import {oppositionPanel} from './opposition.mjs';
 import {inputRoutePanel} from './input-routes.mjs';
 import {ownerCitations} from './source-notes.mjs';
 import {releasePanel,calendarPanel} from './release-panel.mjs';
-import {heldPanel,publicAssumptions} from './held-scenario.mjs';
+import {heldPanel,publicAssumptions,publicPair,publicPairText} from './held-scenario.mjs';
 import {macroPanel,localMacroPanel} from './macro-panel.mjs';
 import {settlement,igSettlement} from './reference-evidence.mjs';
 import {existingM2Client,AUTH_STORAGE,CONFIG_STORAGE} from '../market/phase15-private-m2.mjs';
@@ -46,7 +47,9 @@ export async function render(root,market){
  function show(){
   disposeRoutes?.();disposeStudy?.();
   area.replaceChildren();
-  const rows=market.indices.get(ticker.value),last=rows.at(-1),{estimates:path,coverage}=forecast(rows,market.model,items);
+  const rows=market.indices.get(ticker.value),last=rows.at(-1),selected=forecast(rows,market.model,items);
+  const {estimates:path,coverage}=selected;
+  const pair=publicPair(ticker.value,last.date,last.close,selected);
   if(path.length){
 
   plot(area,{'실제':[last.close],'모델 추정':[last.close,...path.map(p=>p.close)]},[last.date,...path.map(p=>'+'+p.session+'일')]);
@@ -70,6 +73,18 @@ export async function render(root,market){
     if(timing.skipped.length)el(panel,'small','비교 제외 '+timing.skipped.join(', '));
     for(const i of [0,4,9])el(panel,'p','+'+(i+1)+'거래일 추정 · 대응일 기준 '+fmt(a.closes[i])+' · 다음 날 기준 '+fmt(b.closes[i]));
    }
+  }
+  if(pair){
+   const panel=fold(area,'제안 v122 · 47개 지표의 공개 모델 공통 가정');
+   panel.addEventListener('toggle',()=>{
+    if(!panel.open||panel.querySelector('p'))return;
+    const symbol=ticker.value==='NDX'?'SPX':'NDX',other=market.indices.get(symbol);
+    const end=other?.at(-1);
+    const peer=end&&publicPair(symbol,end.date,end.close,forecast(other,market.model,items));
+    const shared=peer&&sharedAssumptions([pair,peer]);
+    if(!shared)return el(panel,'p','동일 기준일과 지표 구성을 갖춘 두 지수 전망 대기');
+    for(const line of publicPairText(shared))el(panel,'p',line);
+   });
   }
   if(coverage?.soxStudy){
    const panel=fold(area,'제안 v110 · SOX 선행 배수 방향 가정');
