@@ -1,3 +1,4 @@
+import {FINRA_URL} from '../src/market/phase15-finra-reference.mjs';
 // Explicit public research endpoints. This identifies a route, not an assertion about its license.
 import {DAILY,dailyUrl,isoDay} from '../src/market/phase15-account-daily.mjs';
 import {WEEKLY} from '../src/market/phase15-account-weekly.mjs';
@@ -7,7 +8,7 @@ import {HBM_INDEX} from '../src/market/phase15-hbm-freshness.mjs';
 import {INVENTORY_INDEX,industryIndex} from '../src/market/phase15-account-inventory.mjs';
 import {earningsIndex} from '../src/market/phase15-annual-preview.mjs';
 import {IRATES_CDX_METHOD,IRATES_CDX_SOURCE} from '../src/market/phase15-irates-cdx-policy.mjs';
-const fixed=new Set([INDEX,HBM_INDEX,INVENTORY_INDEX,industryIndex,earningsIndex,IRATES_CDX_METHOD,IRATES_CDX_SOURCE,
+const fixed=new Set([FINRA_URL,INDEX,HBM_INDEX,INVENTORY_INDEX,industryIndex,earningsIndex,IRATES_CDX_METHOD,IRATES_CDX_SOURCE,
  ...Object.values(QUARTERS).map(x=>x.url),...['vix','nq','sentiment','btc','vixfred'].map(k=>dailyUrl(k,DAILY.yvix.through)),
  'https://feargreedflow.com/api/fear-greed','https://www.trendforce.com/presscenter/news/Semiconductors',
  'https://fred.stlouisfed.org/series/BAMLH0A0HYM2','https://fred.stlouisfed.org/series/VIXCLS']);

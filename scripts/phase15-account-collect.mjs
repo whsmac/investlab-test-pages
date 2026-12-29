@@ -1,3 +1,4 @@
+import {reviewFinra} from './phase15-finra-review.mjs';
 // Scheduled, credential-free public intake. Only aggregate results go to stdout.
 // Personal SQL batches go to a new private directory outside the checkout.
 import {collectCredit,creditHandoffs} from './phase15-credit-median.mjs';
@@ -724,7 +725,7 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   process.exit(0);
  }
  const reuse=(process.env.PHASE15_REUSED||'').split(',').filter(Boolean);
- ensure(reuse.every(k=>['annual','fsr','gpu','bounds','ndx','spx','hbm','contracts','inventory','inventory-research','cdx_ig','cdx_hy'].includes(k)||Object.hasOwn(DAILY,k)||Object.hasOwn(WEEKLY,k)),'unknown-reuse');
+ ensure(reuse.every(k=>['finra','annual','fsr','gpu','bounds','ndx','spx','hbm','contracts','inventory','inventory-research','cdx_ig','cdx_hy'].includes(k)||Object.hasOwn(DAILY,k)||Object.hasOwn(WEEKLY,k)),'unknown-reuse');
  ensure(!!process.env.PHASE15_SEEN,'seen-checkpoint-required');
  const seen=seenEnvelope(JSON.parse(await readFile(process.env.PHASE15_SEEN,'utf8')));
  const now=new Date();
@@ -763,7 +764,9 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const handoff=creditHandoffs(credit.facts);
  audit.push(...credit.audit,...handoff.audit);
  audit.push(await reviewHbm({now,reuse}));
+ const finra=await reviewFinra({now,reuse,load:downloadPublic});audit.push(finra.audit);
  const dir=await mkdtemp(join(tmpdir(),'il-daily-'));
+ if(finra.pending)await writeFile(join(dir,'finra-pending.json'),JSON.stringify(finra.pending),{mode:0o600});
  for(let i=0;i<documents.length;i+=25){
   const pair=privateSql(documents.slice(i,i+25));
   for(const [k,sql] of Object.entries(pair))await writeFile(join(dir,(i/25)+'-'+k+'.sql'),sql,{mode:0o600});
