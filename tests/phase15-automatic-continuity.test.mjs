@@ -69,8 +69,8 @@ test('restore retries one transient page with the same cursor, fails closed on u
  let calls=0,bad=0;
  const client={auth:{getUser:async()=>({data:{user:{id:'owner'}}})},from(){return {
   select(){return this},eq(){return this},like(_,p){this.p=p;return this},order(){return this},
-  range(){if(this.p!=='p15week%')return {data:[]};if(++calls===1)return {status:503,error:{}};
-   return {data:[docs[0],{...docs[1],revision:3}]}}
+  range(){if(this.p!=='p15week%')return {data:[],count:0};if(++calls===1)return {status:503,error:{}};
+   return {data:[docs[0],{...docs[1],revision:3}],count:2}}
  }}};
  const list=await readReleases(client,()=>true,{now:+now,onInvalid:()=>bad++});
  assert.equal(calls,2);assert.equal(bad,1);assert.equal(list.length,1);
@@ -109,12 +109,12 @@ test('200-row boundary retries preserve the cursor, ownership checks and page un
  const client={auth:{getUser:async()=>({data:{user:{id:'a'}}})},from(){return {
   select(){return this},eq(){return this},like(_,prefix){this.prefix=prefix;return this},order(){return this},
   lt(_,key){this.before=key;return this},range(){
-   if(this.prefix!=='p15release%')return {data:[]};
+   if(this.prefix!=='p15release%')return {data:[],count:0};
    cursors.push(this.before);
    if(deny)return {error:{},status:401};
-   if(!this.before)return {data:archive.slice(0,200)};
+   if(!this.before)return {data:archive.slice(0,200),count:archive.length};
    if(cursors.length===2)return {error:{},status:502};
-   return {data:archive.slice(200)};
+   return {data:archive.slice(200),count:1};
   }
  }}};
  const out=await readReleases(client,()=>true,{now:+now});

@@ -28,7 +28,8 @@ export function weeklyPool(weekly,paths,groups){
     return points[j-1][key];
    });
   };
-  return {session:[1,5,10][i],ndx:quantiles('ndx'),spx:quantiles('spx'),gap:quantiles('gap')};
+  const mean=key=>points.reduce((sum,p)=>sum+p[key]*p.count,0)/n;
+  return {session:[1,5,10][i],means:{ndx:mean('ndx'),spx:mean('spx')},ndx:quantiles('ndx'),spx:quantiles('spx'),gap:quantiles('gap')};
  });
  return {n,horizons,counts:[...counts].sort((a,b)=>a[0]-b[0]),
   coverage:trackerDefinitions.filter(d=>coverage.has(d.id)).map(d=>({id:d.id,label:d.label,n:coverage.get(d.id)}))};
@@ -98,4 +99,37 @@ export function withoutMultiples(weekly,paths,groups){
  if(!affected)return null;
  const study=weeklyPool(weekly,paths,alternative);
  return study?{affected,horizons:study.horizons}:null;
+}
+
+// Change only the public correction factors already recomputed by forecast().
+// Retain the original public slots to avoid recycling them as archive votes.
+export function sourceStudy(weekly,paths,groups,review){
+ if(!review||paths.length!==2||paths.some(p=>p.model!=='yearReview'))return [];
+ const gaps=new Set(review.items.map(r=>r.id));
+ const labels=ids=>trackerDefinitions.filter(d=>ids.has(d.id)).map(d=>d.label);
+ const publicGaps=paths[0].ids.filter(id=>gaps.has(id));
+ return ['hbm_price','sourceGaps'].flatMap(key=>{
+  const expected=key==='hbm_price'?['hbm_price']:publicGaps;
+  if(!expected.length||!expected.every(id=>publicGaps.includes(id)))return [];
+  const pair=[];
+  for(const p of paths){
+   const matches=p.sensitivity?.filter(r=>r.key===key);
+   if(matches?.length!==1)return [];
+   const {ids,closes}=matches[0];
+   if(!Array.isArray(ids)||!Array.isArray(closes)||ids.length!==expected.length||
+    !expected.every(id=>ids.includes(id)&&p.ids.includes(id)))return [];
+   pair.push({...p,path:closes});
+  }
+  const omitted=new Set();
+  const alternative=key==='hbm_price'?groups:groups.map(({extra,profiles})=>{
+   for(const id of extra)if(gaps.has(id))omitted.add(id);
+   return {profiles,extra:extra.filter(id=>!gaps.has(id))};
+  });
+  const result=weeklyPool(weekly,pair,alternative);
+  if(!result)return [];
+  const removed=new Set(expected);
+  const unresolved=new Set(trackerDefinitions.map(d=>d.id).filter(id=>gaps.has(id)&&!removed.has(id)&&!omitted.has(id)));
+  return [{key,n:result.n,removed:labels(removed),archive:labels(omitted),
+   unresolved:key==='sourceGaps'?labels(unresolved):[],horizons:result.horizons}];
+ });
 }

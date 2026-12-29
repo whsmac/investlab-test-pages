@@ -98,6 +98,40 @@ function poolPanel(box,pool,used){
   for(const [key,name] of [['ndx','나스닥100'],['spx','S&P 500'],['gap','수익률 차이(%p)']])
    el(view,'small',name+' · '+h[key].map(x=>key==='gap'?x.toFixed(4):fmt(x)).join(' / '));
  }
+ if(pool.contributions){
+  const {entries,totals}=pool.contributions;
+  const panel=fold(view,'제안 v176 · 47개 지표별 반영 내역');
+  el(panel,'small','공개 입력은 출발 지수 추정에 포함됩니다. 여기에 보관 방향과 미확인 가정이 더한 평균 변화를 표시합니다. 중앙값과 구분하며 적중률을 뜻하지 않습니다.');
+  const show=values=>values.map(x=>x.toFixed(3)).join(' / ');
+  for(const {symbol,values} of totals){
+   el(panel,'p',symbol+' · +1 / 5 / 10거래일 (pt)');
+   el(panel,'small','공개 추정 '+show(values.map(r=>r.start)));
+   el(panel,'small','보관 방향과 가정 적용 평균 '+show(values.map(r=>r.mean)));
+  }
+  const list=fold(panel,'공개 입력 '+used+'개');
+  el(list,'p',entries.filter(r=>r.public).map(r=>r.label).join(' · '));
+  el(panel,'small','상승·하락은 주간 비교에서 가정한 영향 방향입니다. 보합은 중립이며 미확인 주는 상승·하락을 절반씩 반영합니다.');
+  for(const r of entries.filter(r=>!r.public)){
+   const detail=fold(panel,r.label+' · 방향 확인 '+(pool.n-r.unknown)+'주');
+   el(detail,'p','상승 '+r.up+' · 하락 '+r.down+' · 보합 '+r.flat+' · 미확인 '+r.unknown+'주');
+   for(const [j,t] of totals.entries())el(detail,'small',t.symbol+' 평균 변화 (pt) '+show(r.effects[j]));
+  }
+ }
+ for(const c of pool.contrasts){
+  const panel=fold(view,c.key==='hbm_price'?'제안 v174 · HBM 혼합 ASP 가정 제외':'제안 v175 · 원자료 대조 대기 지표 제외');
+  el(panel,'p','동일 '+c.n+'주 · 공개 경로에서 보정 제외 '+c.removed.length+'개');
+  el(panel,'small',c.removed.join(' · '));
+  if(c.archive.length)el(panel,'p','보관 방향을 양방향 가정으로 돌린 지표 · '+c.archive.join(' · '));
+  if(c.unresolved.length)el(panel,'p','이미 양방향 가정인 지표 · '+c.unresolved.join(' · '));
+  el(panel,'small','기존 공개 모델에서 해당 보정을 빼고 계산한 경로를 사용합니다. 공개 보정에서 제외한 지표는 개인 자료로 다시 채우지 않습니다. 별도 CTA 전망은 적용하지 않습니다.');
+  for(const [i,h] of c.horizons.entries()){
+   el(panel,'p','+'+h.session+'거래일 추정 중앙값 · 기존 → 제외 후');
+   for(const [k,name] of [['ndx','나스닥100'],['spx','S&P 500'],['gap','수익률 차이(%p)']]){
+    const f=k==='gap'?x=>x.toFixed(4):fmt;
+    el(panel,'small',name+' · '+f(pool.horizons[i][k][1])+' → '+f(h[k][1]));
+   }
+  }
+ }
  if(pool.timing){
   const {n,coverage,current,lagged}=pool.timing;
   const pair=fold(view,'제안 v169 · 월 자료를 두 달 늦춘 비교 · '+n+'주');

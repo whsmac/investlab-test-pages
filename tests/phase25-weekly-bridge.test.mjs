@@ -152,3 +152,38 @@ test('excluding archive multiples restores only the corresponding unresolved vot
  assert.deepEqual(result.horizons,weeklyPool(weekly,paths,reduced).horizons);
  assert.equal(withoutMultiples(weekly,paths,reduced),null);
 });
+
+import {sourceStudy} from '../src/phase25/weekly-pool.mjs';
+import {contributions} from '../src/phase25/weekly-contribution.mjs';
+import {hbmDisclosure} from '../src/phase25/source-gaps.mjs';
+test('public sensitivity arms require both paths, retain the public slots and drop archive gaps only once',()=>{
+ const review={items:['hbm_price','nasdaq100_forward_pe','m2'].map(id=>({id}))};
+ const pair=paths.map(p=>({...p,sensitivity:['hbm_price','sourceGaps'].map(key=>({key,ids:['hbm_price'],closes:p.path}))}));
+ const groups=[{extra:['nasdaq100_forward_pe'],profiles:[{...weekly.profiles[0],n:1,nasdaq100_forward_pe:1}]}];
+ const results=sourceStudy(weekly,pair,groups,review);
+ assert.equal(results.length,2);
+ assert.deepEqual(results[0].horizons,weeklyPool(weekly,paths,groups).horizons);
+ assert.equal(results[1].archive.length,1);
+ assert.equal(results[1].unresolved.length,1);
+ pair[1].sensitivity[1].ids=['other'];
+ assert.equal(sourceStudy(weekly,pair,groups,review).length,1);
+ pair[1].sensitivity[0].closes=[];
+ assert.deepEqual(sourceStudy(weekly,pair,groups,review),[]);
+});
+test('47-slot means reconcile to the joint distribution, including flat and unknown directions',()=>{
+ const profile={...weekly.profiles[0],n:1,on_rrp:1,srf:1,sofr:-1,fed_treasuries:0};
+ const pool=weeklyPool(weekly,paths,[{extra:[],profiles:[profile]}]);
+ const c=contributions(paths,[{profile}],pool);
+ assert.equal(c.entries.length,47);
+ assert.equal(c.entries.find(e=>e.id==='m2').unknown,1);
+ assert.equal(c.entries.find(e=>e.id==='fed_treasuries').flat,1);
+ assert.equal(contributions(paths,[{profile:{...profile,sofr:1}}],pool),null);
+});
+test('supplier nondisclosure cannot be inferred before review or generalized to all HBM sources',()=>{
+ const t=Date.parse('2026-12-29T22:28:54.079Z');
+ assert.equal(hbmDisclosure(t-1),null);
+ assert.equal(hbmDisclosure(t).length,2);
+ const hbm=disposition(t).items.find(r=>r.id==='hbm_price');
+ assert.equal(hbm.unavailable,false);
+ assert.equal(hbm.constraints.at(-1).condition,'supplier-nondisclosure');
+});

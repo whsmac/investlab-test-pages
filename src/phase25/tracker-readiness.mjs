@@ -249,7 +249,8 @@ export function readiness(market,archive,comparison,references,onPath){
      (f.model==='yearReview'?f.coverage.rolling==='reviewed':
       f.coverage.rolling==='history'&&!f.coverage.adjustment&&used.every(v=>!v.currentOnly)))
    onPath?.({symbol,model:f.model,base:rows.at(-1).close,date:rows.at(-1).date,
-    ids:used.map(v=>v.id),path:f.estimates.map(v=>v.close)});
+    ids:used.map(v=>v.id),path:f.estimates.map(v=>v.close),
+    sensitivity:f.coverage.sensitivity?.filter(r=>['hbm_price','sourceGaps'].includes(r.key))});
   const compared=comparison?.find(c=>c.symbol===symbol)?.added??[];
   const entries=trackerDefinitions.map(({id,label,group})=>{
    const model=used.find(v=>v.id===id),personal=compared.find(v=>v.id===id);

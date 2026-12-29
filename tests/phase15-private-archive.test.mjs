@@ -48,7 +48,7 @@ test('owner/key/series/hash/row boundary/vintage/field order mismatches refuse t
 });
 function mock({changeOwner=false,badId=null,missingKey=null}={}){
  const calls=[];let user=0;
- return {calls,auth:{getUser:async()=>({data:{user:{id:changeOwner&&user++?'changed':owner,is_anonymous:false}}})},from(table){const query={select(s){calls.push(['select',table,s]);return query;},eq(k,v){calls.push(['eq',k,v]);return query;},in(k,keys){calls.push(['in',k,keys]);query.keys=keys;return query;},like(){return query;},async limit(n){calls.push(['limit',n]);const selected=ARCHIVE_KEYS.filter(k=>query.keys?.includes(k.key));return selected.some(k=>k.id===badId)?{error:'fixture'}:{data:selected.filter(k=>k.key!==missingKey).map(fixture)};}};return query;}};
+ return {calls,auth:{getUser:async()=>({data:{user:{id:changeOwner&&user++?'changed':owner,is_anonymous:false}}})},from(table){const query={select(s){calls.push(['select',table,s]);return query;},eq(k,v){calls.push(['eq',k,v]);return query;},in(k,keys){calls.push(['in',k,keys]);query.keys=keys;return query;},like(){return query;},async limit(n){calls.push(['limit',n]);const selected=ARCHIVE_KEYS.filter(k=>query.keys?.includes(k.key));const data=selected.filter(k=>k.key!==missingKey).map(fixture);return selected.some(k=>k.id===badId)?{error:'fixture'}:{data,count:data.length};}};return query;}};
 }
 test('owner checked before and after, exactly scoped keys only, one failed indicator does not discard independent sources',async()=>{
  const c=mock({badId:'tga'}),r=await readPrivateArchive(c,{consent:true,today});assert.equal(r.items.size,3);assert.deepEqual(r.failed,['tga']);

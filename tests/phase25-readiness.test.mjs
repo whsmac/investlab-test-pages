@@ -229,3 +229,16 @@ test('v80 only counts exact common yield dates and rejects duplicate quotes',asy
  ten.rows.push(ten.rows[0]);
  assert.equal(read().left.curve,undefined);
 });
+
+test('FINRA imports wait for the end of the New York month, including daylight saving time',async()=>{
+ const {FINRA_REFERENCE:f,finraClosedMonth}=await import('../src/market/phase15-finra-reference.mjs');
+ const {parseReviewPreview}=await import('../src/market/phase15-review-preview.mjs');
+ const report={format:'P15_FINRA_REVIEW_1',source:f.url,unit:f.unit,kind:'보고',publication:null,stored:false,
+  retrievedAt:'2027-01-01T04:59:59.000Z',additions:[['2026-12',1400000]],gap:false,revisions:[]};
+ const parse=()=>parseReviewPreview(report,'finra',Date.parse('2027-01-01T05:01Z'));
+ assert.throws(parse);
+ report.retrievedAt='2027-01-01T05:00:00.000Z';
+ assert.equal(parse().additions[0][0],'2026-12');
+ assert.equal(finraClosedMonth('2027-07-01T03:59:59Z'),'2027-05');
+ assert.equal(finraClosedMonth('2027-07-01T04:00:00Z'),'2027-06');
+});

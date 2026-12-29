@@ -1,3 +1,4 @@
+import {hbmDisclosure,ndxReportScope} from './source-gaps.mjs';
 import {weeklyCreditReference} from './credit.mjs';
 import {bridgePanel} from './weekly-bridge-panel.mjs';
 import {publicationNotes} from './current-signals.mjs';
@@ -118,6 +119,21 @@ export async function render(root,market){
    el(panel,'small',filing.limit);
    el(panel,'a','SEC 공시 원문').href=filing.url;
    el(panel,'a',' 제출일 확인').href=filing.index;
+  }
+  const ndxScope=ndxReportScope(Date.now());
+  if(ndxScope){
+   const panel=fold(area,'제안 v177 · 나스닥100 선행 배수와 순이익률 대조');
+   el(panel,'a',ndxScope.source).href=ndxScope.url;
+   el(panel,'p',ndxScope.text);
+  }
+  const disclosure=hbmDisclosure(Date.now());
+  if(disclosure){
+   const panel=fold(area,'제안 v173 · HBM 개별 계약가격 공개 범위');
+   for(const r of disclosure){
+    el(panel,'a','SK하이닉스 실적 통화 전사 · '+r.date+' 보고').href=r.url;
+    el(panel,'p',r.text);
+   }
+   el(panel,'small','통화일과 계약일은 구분합니다. 해당 공급사의 비공개 답변으로 전체 시장 자료의 확보 가능성이나 유료 구매 필요 여부를 판단하지 않습니다.');
   }
   const creditWeek=weeklyCreditReference(Date.now());
   if(creditWeek){

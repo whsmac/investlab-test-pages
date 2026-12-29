@@ -80,3 +80,14 @@ export function finraEvidence(){
  const pct=(a,b)=>((a/b-1)*100).toFixed(2);
  return {title:'FINRA 월말 고객 차변잔고 (공식 보고)',detail:[month+' '+value.toLocaleString('en-US')+' '+f.unit,priorMonth+' '+prior.toLocaleString('en-US')+' '+f.unit,'전월 '+pct(value,prior)+'% · 전년동월 +'+pct(value,annual)+'%',f.definition,'공식 게시일 미확인 · 조회 '+f.checkedOn,'Z.1 분기 추정 대안과 혼합하지 않음 · 트래커 원행 미대조'].join(' · '),source:f.source,url:f.url,additionalSource:f.corroboration.source+' '+f.corroboration.publishedOn,additionalUrl:f.corroboration.url};
 }
+
+// FINRA reports balances as of the last business day of a US month. Until
+// the New York calendar month has ended, do not treat that month's table
+// as a completed monthly observation. KST/UTC month labels are not US dates.
+export function finraClosedMonth(at){
+ const time=Date.parse(at);
+ if(!Number.isFinite(time))return null;
+ const parts=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',year:'numeric',month:'2-digit'}).formatToParts(new Date(time));
+ const year=Number(parts.find(p=>p.type==='year')?.value),month=Number(parts.find(p=>p.type==='month')?.value);
+ return Number.isInteger(year)&&Number.isInteger(month)?new Date(Date.UTC(year,month-2,1)).toISOString().slice(0,7):null;
+}

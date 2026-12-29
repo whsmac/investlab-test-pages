@@ -9,7 +9,7 @@ import hedge from '../src/phase25/reviewed-hedge.mjs';
 import {hedgeFundEvidence} from '../src/market/phase15-hedge-fund-public-reference.mjs';
 // Offline handoff proposal. Only public source definitions, never receipts,
 // account availability, credentials, local paths or private observations.
-import {disposition,sourceGap} from '../src/phase25/source-gaps.mjs';
+import {disposition,sourceGap,hbmDisclosure,ndxReportScope} from '../src/phase25/source-gaps.mjs';
 import {trackerDefinitions} from '../src/phase25/tracker-model.mjs';
 
 export function museReview({results,date},now){
@@ -109,6 +109,14 @@ export function museReview({results,date},now){
  if(creditWeek)rows.push('','## 1.5 B603 · CDX 주간 보고','',
   '['+creditWeek.source+']('+creditWeek.url+') · '+creditWeek.text,
   '누적 공개 참고 103건 · 출처 작업 89개 · 동일 정의 미확인 14개 및 별도 공급사 재고 대기.');
+ const disclosure=hbmDisclosure(now);
+ if(disclosure)rows.push('','## 1.5 B608 · HBM 고객 계약 조건 비공개','',
+  ...disclosure.map(r=>'- [SK하이닉스 실적 통화 전사]('+r.url+') · '+r.date+' 보고 · '+r.text),
+  '계약 관측일과 단가는 미확인입니다. 해당 출처의 비공개는 유료 구매로 해결된다는 뜻이 아닙니다. 누적 공개 참고 105건 · 출처 작업 91개.');
+ const ndxScope=ndxReportScope(now);
+ if(ndxScope)rows.push('','## 1.5 B613 · 나스닥100 선행 배수와 순이익률','',
+  '['+ndxScope.source+']('+ndxScope.url+') · '+ndxScope.text,
+  '같은 보고서를 두 지표에 대조했습니다. 누적 공개 참고 107건 · 출처 작업 92개. 신규 확정 수치 없음.');
  rows.push('','## Hansuk 지시 반영','',
   '1. 계정 간 공유 DB 설치 완료. 개인용 자료는 공유 제외.',
   '2. 업로드 자료는 계정 유지 중 DB 한도 내에서 만료 없이 보관.',

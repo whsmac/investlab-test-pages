@@ -76,7 +76,7 @@ test('Restored contract ranges are checked with the same scope, date and identit
  const {documents:[doc]}=await run();
  const restore=p=>readReleases({auth:{getUser:async()=>({data:{user:{id:'owner'}}})},from(){
   return {select(){return this},eq(){return this},like(k,p){this.prefix=p.slice(0,-1);return this},order(){return this},
-   range(){return {data:doc.document_key.startsWith(this.prefix)?[{...doc,user_id:'owner',module:'research_reference',revision:1,payload:p}]:[]}}}
+   range(){const data=doc.document_key.startsWith(this.prefix)?[{...doc,user_id:'owner',module:'research_reference',revision:1,payload:p}]:[];return {data,count:data.length}}}
  }},()=>true,{now:+now});
  assert.deepEqual(await restore(doc.payload),[doc.payload]);
  for(const diff of [{unit:'USD'},{lo:4},{asOf:'2027-01-01'},{kind:'보고'},{published:'2027-01-11'},{product:'NAND'},{retrievedAt:new Date(+now+1).toISOString()}])

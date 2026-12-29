@@ -109,7 +109,8 @@ export function weeklyContext(items,indices,onWeek){
    const sessions=[];
    for(let day=week.end;day>week.start;day=market.prices.get(day).previous)sessions.unshift(day);
    onWeek({start:week.start,end:week.end,sessions,m2:from>='2026-07-01'&&month<=lastMoneyMonth?
-    direction(money,from,month):null,profile:{policy,up,down,btc,fed_assets,us2y,n:1}});
+    direction(money,from,month):null,profile:{policy,up,down,btc,fed_assets,us2y,n:1,
+     on_rrp:votes[0],srf:votes[1],sofr:votes[2],fed_treasuries:votes[3]}});
   }
   const key=[policy,up,down,btc,fed_assets,us2y].join('/');
   if(!buckets.has(key))buckets.set(key,{policy,up,down,btc,fed_assets,us2y,n:0});

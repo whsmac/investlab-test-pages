@@ -20,10 +20,34 @@ export function disposition(now=Date.now()){
  if(!(+now>=Date.parse(snapshot.preparedAt)))return null;
  const items=snapshot.items.map(r=>({...r,label:r.unavailable?'확보 불가 확정':categories[r.classification],
   constraints:r.constraints.map(c=>({...c,label:conditions[c.condition]}))}));
+ const disclosure=hbmDisclosure(now);
+ if(disclosure)items.find(r=>r.id==='hbm_price').constraints.push({
+  condition:'supplier-nondisclosure',url:disclosure[0].url,checkedOn:'2026-12-30',kind:'보고',
+  label:'SK하이닉스 고객별 계약가 비공개 · 유료 여부와 별개'
+ });
  const tracked=items.filter(r=>r.id!=='inventory');
  const counts=new Map();
  for(const r of tracked)counts.set(r.label,(counts.get(r.label)??0)+1);
  const summary=[...counts].map(([label,n])=>label+' '+n+'개');
  if(!tracked.some(r=>r.unavailable))summary.push('확보 불가 확정 0개');
  return {items,checkedOn:snapshot.checkedOn,summary:summary.join(' · ')};
+}
+
+// 1.5 B608 (068ff8ee). Call dates do not date a contract or price.
+export function hbmDisclosure(now=Date.now()){
+ if(!(+now>=Date.parse('2026-12-29T22:28:54.079Z')))return null;
+ return [
+  {date:'2026-07-29',url:'https://stockanalysis.com/quote/krx/000660/transcripts/653208-q2-2026/',
+   text:'2027년 HBM 주요 고객별 계약 조건과 가격 세부는 공개할 수 없다고 답변했습니다.'},
+  {date:'2026-10-28',url:'https://stockanalysis.com/quote/krx/000660/transcripts/717350-q3-2026/',
+   text:'물량·가격 협상 완료를 밝혔으나 개별 단가는 확인되지 않습니다.'}
+ ];
+}
+
+// One document supports two definition checks. No values read off the plot.
+export function ndxReportScope(now=Date.now()){
+ if(!(+now>=Date.parse('2026-12-29T22:37:36Z')))return null;
+ return {source:'삼성증권 글로벌 포트폴리오 전략 · 12쪽 · Bloomberg 인용',
+  url:'https://www.openreport.kr/openReportDisk/issue/2026/12/14/6733c6ca6c6f60fe966ebaf6ab6d44409fe06a73.pdf#page=12',
+  text:'2026-12-14 발표 · 보고 · 나스닥100 선행 P/E 차트의 정확한 관측일과 수치는 미확인입니다. 선행 EPS와 매출·마진 설명에는 2027년 순이익률을 계산할 동일 기준의 순이익과 매출 전망이 없습니다.'};
 }

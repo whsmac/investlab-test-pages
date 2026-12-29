@@ -84,13 +84,15 @@ test('B198 reject duplicate, wrong series, non-numeric, weekend or future observ
  for(const csv of [comp+comp.split('\n')[2],comp.replace('NASDAQCOM','NASDAQSOX'),comp.replace(',12',',NaN'),comp.replace(asDate,'2026-12-26'),comp.replace(asDate,'2026-12-29')]){
   await assert.rejects(parseFeed('comp',Buffer.from(csv),asDate));
  }
- assert.equal(Object.keys(DAILY).length,12);
+ // Yahoo VIX is a separately approved source route, not an additional tracker indicator.
+ assert.deepEqual(Object.keys(DAILY).sort(),['comp','sox','djia','hy','yvix','vix','btc','nq','sentiment','trader','giwcomp','giwsox'].sort());
+ assert.equal(DAILY.yvix.id,'vix');assert.equal(DAILY.vix.id,'vix');
 });
 test('B198 account refresh isolates a damaged row, stale sessions and other owners cannot supply history',async()=>{
  const {documents:[d]}=await collect({now,feeds:['comp'],load:loader({comp})});
  const good={...d,user_id:'x',module:'research_reference',revision:1};
  const stub=records=>({auth:{getUser:async()=>({data:{user:{id:'x'}}})},from(){
-  return {select(){return this},eq(){return this},like(_,q){this.q=q;return this},order(){return this},range(){return {data:this.q==='p15obs%'?records:[]}}};
+  return {select(){return this},eq(){return this},like(_,q){this.q=q;return this},order(){return this},range(){const data=this.q==='p15obs%'?records:[];return {data,count:data.length}}};
  }});
  let invalid=0;
  const bad={...good,document_key:good.document_key.slice(0,-24)+'0'.repeat(24)};

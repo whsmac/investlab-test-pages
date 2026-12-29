@@ -36,7 +36,7 @@ test('rejects wrong owner, tampered payload, false source date, and fabricated s
 });
 test('one grouped owner-scoped read retains valid batch when another missing; cancellation fails closed',async()=>{
  const b1=make([d1]),b2=make([d2],'2026-12-28T00:00:00.000Z'),calls=[];
- const chain={select(){return this;},eq(k,v){calls.push([k,v]);return this;},in(k,v){calls.push([k,v]);return this;},limit(n){calls.push(['limit',n]);return Promise.resolve({data:[b1.doc]});}};
+ const chain={select(){return this;},eq(k,v){calls.push([k,v]);return this;},in(k,v){calls.push([k,v]);return this;},limit(n){calls.push(['limit',n]);return Promise.resolve({data:[b1.doc],count:1});}};
  const client={from(t){calls.push(['table',t]);return chain;}};
  const r=await readDailyReportFacts(client,{ownerId:owner,today,manifest:[b1.receipt,b2.receipt]});
  assert.equal(r.facts.length,1);assert.equal(r.failed,1);assert.deepEqual(calls,[['table','investlab_phase2_documents'],['user_id',owner],['module','research_reference'],['document_key',[b1.receipt.key,b2.receipt.key]],['limit',3]]);
@@ -247,7 +247,7 @@ test('B189 public source UI labels forecast direction, early range change and mi
 
 test('partial report batches request only missing exact keys and retain verified data independent of returned display edits',async()=>{
  const b1=make([d1]),b2=make([d2],'2026-12-28T00:00:00.000Z'),manifest=[b1.receipt,b2.receipt],calls=[];
- const client=docs=>({from(){let keys;const q={select(){return q;},eq(){return q;},in(k,v){keys=v;calls.push(v);return q;},limit(){return Promise.resolve({data:docs.filter(d=>keys.includes(d.document_key))});}};return q;}});
+ const client=docs=>({from(){let keys;const q={select(){return q;},eq(){return q;},in(k,v){keys=v;calls.push(v);return q;},limit(){const data=docs.filter(d=>keys.includes(d.document_key));return Promise.resolve({data,count:data.length});}};return q;}});
  const first=await readDailyReportFacts(client([b1.doc]),{ownerId:owner,today,manifest});assert.equal(first.failed,1);
  first.facts[0].values[0]=999;
  const next=await readDailyReportFacts(client([b2.doc]),{ownerId:owner,today,manifest,resume:first});
