@@ -33,3 +33,19 @@ test('a missing tracker model never silently records the baseline',()=>{
  assert.equal(forecast(rows).estimates.length,10);
  assert.equal(forecast(rows,'tracker').estimates.length,0);
 });
+import {publishedOutlooks} from '../src/phase25/outlooks.mjs';
+import {comparable} from '../src/phase25/14.mjs';
+import {validate} from '../src/phase25/library.mjs';
+test('14 summary revisions retain both dates and cannot become a trading-day target',()=>{
+ const [a,b]=publishedOutlooks;
+ assert.equal(b.level-a.level,400);
+ assert.equal(a.date,'2026-04-24');assert.equal(a.published,'2026-04-29');
+ assert.ok(comparable(a,b)&&!comparable(a,{...b,precision:undefined}));
+ assert.ok(publishedOutlooks.every(o=>!o.modelEligible&&new URL(o.url).hostname==='www.goldmansachs.com'));
+});
+test('13 refuses executable and credential-bearing links',()=>{
+ const entry={title:'A',date:'2026-01-01',kind:'target',body:'B',source:'C',level:100,index:'SPX',target:'2026-12-31'};
+ for(const url of ['javascript:alert(1)','https://u:p@example.org','https://example.org/?key=x'])
+  assert.throws(()=>validate({...entry,url}));
+ assert.equal(validate({...entry,url:'https://example.org/report'}).url,'https://example.org/report');
+});

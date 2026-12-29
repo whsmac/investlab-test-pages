@@ -1,3 +1,4 @@
+import {publishedOutlooks} from './outlooks.mjs';
 import {briefingItems} from './news.mjs';
 import {createBoardBriefReader} from '../market/phase15-fed-briefing.mjs';
 import {existingM2Client,AUTH_STORAGE,CONFIG_STORAGE} from '../market/phase15-private-m2.mjs';
@@ -6,28 +7,38 @@ import {alertKey,decide} from './alerts.mjs';
 import {el,select,input,fold,fmt,indices,plot} from './ui.mjs';
 
 export function comparable(a,b){
- return a.index===b.index&&a.target===b.target;
+ return a.index===b.index&&a.target===b.target&&a.precision===b.precision;
 }
 export function render(root,market){
  const items=briefingItems(),news=items.filter(r=>r.kind==='news').sort((a,b)=>b.date.localeCompare(a.date));
- const targets=items.filter(r=>r.kind==='target');
+ const targets=[...publishedOutlooks,...items.filter(r=>r.kind==='target')];
  const section=el(root,'section');
  el(section,'h2','기관 전망 · 추정');
  if(!targets.length)el(section,'p','반영된 전망 없음');
  if(targets.length){
-  const picker=select(section,'비교 기준',Object.fromEntries(targets.map((r,i)=>[i,r.source+' · '+r.index+' · '+r.target])));
+  const picker=select(section,'비교 기준',Object.fromEntries(targets.map((r,i)=>[i,r.date+' · '+r.source+' · '+r.index+' · '+r.target])));
   const body=el(section,'div');
   function draw(){
    body.replaceChildren();
    const base=targets[+picker.value],group=targets.filter(r=>comparable(base,r));
-   if(group.length>1)plot(body,{'목표 지수':group.map(r=>r.level)},group.map(r=>r.source));
+   if(group.length>1)plot(body,{'목표 지수':group.map(r=>r.level)},group.map(r=>r.date));
    for(const r of targets){
     const row=el(body,'article');
     el(row,'b',r.source+' · '+r.index+' '+fmt(r.level));
     el(row,'p','기준일 '+r.date+' · 목표일 '+r.target);
     if(!comparable(base,r))el(row,'p','비교 불가 · 목표일 또는 지수 다름');
     else el(row,'small','선택 전망 대비 '+fmt(r.level-base.level)+'포인트');
-    el(fold(row,'원문 · '+r.title),'p',r.body);
+    if(r.published){
+     el(row,'p','공개 기사 '+r.published+' · 기관 공개 요약 보관판 · 원 보고서와 최신 여부 미확인');
+     const link=el(row,'a','발행기관 공개 기사 →');
+     link.href=r.url;link.target='_blank';link.rel='noopener noreferrer';
+    }else{
+     el(fold(row,'사용자 자료 원문 · '+r.title),'p',r.body);
+     if(r.url){
+      const link=el(row,'a','사용자 제공 출처 · '+new URL(r.url).hostname+' →');
+      link.href=r.url;link.target='_blank';link.rel='noopener noreferrer';
+     }
+    }
    }
   }
   picker.onchange=draw;draw();

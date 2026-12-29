@@ -11,6 +11,11 @@ export function validate(raw){
  if(kind==='target'){
   const {index,target,level}=raw;
   if(!['NDX','SPX'].includes(index)||!validDay(target)||target<=date||!Number.isFinite(level)||level<=0)throw Error('목표 지수와 목표일을 확인하세요.');
+  if(raw.url){
+   const url=new URL(raw.url);
+   if(url.protocol!=='https:'||url.username||url.password||url.search||url.hash)throw Error('공개 HTTPS 원문 주소만 허용합니다.');
+   entry.url=url.href;
+  }
   Object.assign(entry,{index,target,level});
  }
  return entry;

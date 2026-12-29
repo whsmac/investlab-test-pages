@@ -16,6 +16,7 @@ export function render(root,market){
  const source=input(meta,'출처 또는 기관명'),date=input(meta,'기준일','date');
  const extra=el(meta,'fieldset');
  const index=select(extra,'대상 지수',indices),level=input(extra,'목표 지수','number'),target=input(extra,'목표일','date');
+ const url=input(extra,'발행기관 원문 주소(선택)','url');url.required=false;
  type.onchange=()=>extra.hidden=extra.disabled=type.value!=='target';type.onchange();
  file.onchange=()=>meta.hidden=meta.disabled=/\.json$/i.test(file.files[0]?.name);
  el(form,'button','자료 반영');
@@ -31,7 +32,7 @@ export function render(root,market){
     const data=JSON.parse(text);
     if(data.format!=='InvestLab-25'||!Array.isArray(data.items))throw Error('공유 파일 형식 오류');
     entries=data.items;
-   }else entries=[{title:f.name,source:source.value,date:date.value,kind:type.value,body:text,index:index.value,level:+level.value,target:target.value}];
+   }else entries=[{title:f.name,source:source.value,date:date.value,kind:type.value,body:text,index:index.value,level:+level.value,target:target.value,url:url.value}];
    store([...library(),...entries]);msg.textContent='반영 완료';draw();
   }catch(err){msg.textContent=err.message;}
  };
