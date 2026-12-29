@@ -1,3 +1,4 @@
+import {watchModel} from './model-window.mjs';
 import {connectBalances} from './holdings.mjs';
 import {forecast,models} from '../analysis/phase25-market-forecast.mjs';
 import {portfolioRowsFor} from '../market/load-published-portfolio-history.mjs';
@@ -159,4 +160,5 @@ export async function render(root,market){
  form.oninput=()=>{if(form.checkValidity())update();else graph.replaceChildren();};
  form.onsubmit=e=>{e.preventDefault();update();};
  connectBalances(form,symbol,fields,last?.date,update);update();
+ watchModel(model,update);
 }

@@ -573,6 +573,12 @@ test('v32 rolls onto new matched closes without old signals or expired issues',a
  };
  append('2026-12-29');
  bind('2026-12-30');
+ const rolling=()=>forecast(rows,'rollingFollow',items);
+ const nextFollow=rolling();
+ assert.equal(nextFollow.estimates.length,10);
+ assert.equal(nextFollow.coverage.adjustment,undefined);
+ assert.ok(nextFollow.coverage.events.sessions.every(d=>d.follow));
+ assert.ok(nextFollow.coverage.used.every(r=>!r.currentOnly));
  const nextLeadership=forecast(rows,'relativeLeadership',items);
  assert.equal(nextLeadership.estimates.length,10);
  assert.equal(nextLeadership.coverage.cross.leadership,true);
@@ -593,6 +599,12 @@ test('v32 rolls onto new matched closes without old signals or expired issues',a
  assert.equal(after.estimates.length,10);
  assert.equal(after.coverage.events.sessions.length,0);
  assert.equal(after.coverage.events.other.length,20);
+ const thin=rolling();
+ assert.equal(thin.estimates.length,10);
+ assert.equal(thin.coverage.events.sparseFollow,true);
+ assert.equal(thin.coverage.events.sessions.length,0);
+ assert.ok(thin.coverage.events.other.every(r=>r.previous!=='2026-12-28'));
+ assert.ok(thin.coverage.events.other.length>=10);
  series.delete('NVDA');
  assert.equal(run().estimates.length,0);
 });

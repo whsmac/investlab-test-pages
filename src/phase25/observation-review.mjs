@@ -1,3 +1,4 @@
+import {fundingReview} from './funding-review.mjs';
 import {inflationBreadth} from './inflation-breadth.mjs';
 import {closingIntervals,heldAlignment,policyAlignment,valuationDates} from './held-alignment.mjs';
 import {inflationRates} from '../market/phase15-analytics.mjs';
@@ -119,7 +120,7 @@ export function reviewHeld(session,archive,coverage=[]){
  // Fixed private files may have expired while fresh public history is
  // available. Describe omissions without claiming a private forecast exists.
  const groups=session.length?session:coverage;
- if(!session.length&&(coverage.length!==2||!coverage.every(r=>['v20','v21','v22','v24','v25','v26','v27','v29','v31','v32','v43','v47','v52','v54','v59','v63','v67','v73','v79','v86','v90'].includes(r.version)&&r.version===coverage[0].version&&r.used>0&&
+ if(!session.length&&(coverage.length!==2||!coverage.every(r=>['v20','v21','v22','v24','v25','v26','v27','v29','v31','v32','v43','v47','v52','v54','v59','v63','v67','v73','v79','v86','v90','v93'].includes(r.version)&&r.version===coverage[0].version&&r.used>0&&
     r.date===coverage[0].date&&!r.entries.some(e=>e.role==='전망 보류'))))return [];
  const omitted=e=>session.length?e.usage==='양쪽 보류':e.role!=='모델 입력'&&archive.items.has(e.id);
  const common=groups[0].entries.filter(e=>omitted(e)&&groups.every(group=>
@@ -240,7 +241,9 @@ export function heldTimeline(held,items,indices,references=[]){
    observations:monthly?null:observed.size,publications:published.size,match:match??null,
    reason:conflict?'발표일 불일치':match?null:afterClose?'장 마감 후 다음 공통 종가 미확인':'동일 날짜의 공통 종가 미확인'};
  });
- return {asOf,first:common.keys().next().value,total:common.size,entries,inflation:inflationBreadth(held,intervals)};
+ return {asOf,first:common.keys().next().value,total:common.size,entries,
+  daily:fundingReview(held,items,intervals),weekly:fundingReview(held,items,intervals,true),
+  inflation:inflationBreadth(held,intervals)};
 }
 
 // Descriptive owner-only comparison of like periods, never a market vote.

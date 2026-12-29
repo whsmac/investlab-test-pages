@@ -156,3 +156,20 @@ test('v41 compares like monthly rates only and v42 stops at missing operation da
  const result=operationContext(items,ids.map(id=>({id})));
  assert.deepEqual(result.byOperation[3],{up:1,down:0,flat:0});
 });
+
+test('funding comparisons require all four reports and contiguous index dates',async()=>{
+ const {fundingReview}=await import('../src/phase25/funding-review.mjs');
+ const held=['sofr','us2y','on_rrp','srf'].map(id=>({id,classification:'보고',
+  source:id==='us2y'?'U.S. Department of the Treasury':'Federal Reserve Bank of New York'}));
+ const dates=['2026-12-21','2026-12-22','2026-12-23'];
+ const items=new Map(held.map(({id,source},i)=>[id,{unit:i<2?'%':'USD 백만',estimated:false,
+  rows:dates.map((date,j)=>({date,source,value:i===3?0:1+j}))}]));
+ const market={asOf:dates[2],prices:new Map(dates.map((d,i)=>[d,{block:1,previous:dates[i-1],ndx:1+i,spx:2+i}]))};
+ const run=()=>fundingReview(held,items,market);
+ assert.equal(run().operations[1].up,2);
+ assert.equal(run().groups[0].up,2);
+ market.prices.get(dates[2]).block++;
+ assert.equal(run().count,1);
+ items.get('srf').rows.splice(1,1);
+ assert.equal(run(),null);
+});

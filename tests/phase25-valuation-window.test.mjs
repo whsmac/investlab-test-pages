@@ -38,3 +38,18 @@ test('six inflation series must agree on a complete month with contiguous market
  held[0].priceHistory.push(held[0].priceHistory[0]);assert.equal(run(),null);
  held.shift();assert.equal(run(),null);
 });
+
+test('expiry uses one local callback even when a suspended tab returns twice',async()=>{
+ const {watchModel}=await import('../src/phase25/model-window.mjs');
+ const host=new EventTarget(),view=new EventTarget();
+ let now=Date.parse(valuationExpiresAt)-100,calls=0,task;
+ host.setTimeout=(f,ms)=>{task=f;assert.equal(ms,100);return 1;};
+ host.clearTimeout=()=>{};
+ watchModel('datedValuation',()=>calls++,view,host,{now:()=>now});
+ assert.equal(calls,0);
+ now+=100;
+ host.dispatchEvent(new Event('pageshow'));
+ view.dispatchEvent(new Event('visibilitychange'));
+ task();
+ assert.equal(calls,1);
+});

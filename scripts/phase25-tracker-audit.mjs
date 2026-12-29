@@ -88,6 +88,12 @@ export function summary({results}){
   lines.push([symbol,r.asOf,r.closeSource,r.close.toFixed(2),r.model,...[0,4,9].map(i=>path[i]?.toFixed(2)??'보류')].join(' | '));
  }
  lines.push('','거래일 기준 모델 추정이며 실현 성과와 구분합니다.');
+ for(const [symbol,r] of Object.entries(results)){
+  const latest=r.models.find(m=>m.name===models.rollingFollow);
+  if(latest?.hold)lines.push('',symbol+' · '+latest.hold);
+  if(r.model===models.rollingFollow&&r.events?.sparseFollow)
+   lines.push('',symbol+' · 발표 직후 독립 대조 3일 미만 · 발표 대응 '+r.events.omitted+'일 및 직후 '+r.events.buffer.length+'일 제외 · 비교군 '+r.events.other.length+'일');
+ }
  for(const [symbol,{follow}] of Object.entries(results))if(follow)
   lines.push('',symbol+' 발표 대응 '+follow.rows.length+'일 · 독립된 다음 거래일 대조 '+follow.paired+'일 · 방향 유지 '+follow.confirmed+'일 · 조정 가능 '+follow.eligible+'일');
  const proxy=results.NDX?.definitions.find(d=>d.role==='선행 배수 가정')?.observation;

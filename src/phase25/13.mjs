@@ -1,3 +1,4 @@
+import {watchModel} from './model-window.mjs';
 import {modelAppendix} from './model-appendix.mjs';
 import {sharePanel} from './sharing.mjs';
 import {researchDay,library,store,validate,kinds,screens,packet,drafts} from './library.mjs';
@@ -53,9 +54,9 @@ export function render(root,market,shareClient=null){
    store([...items,...incoming]);msg.textContent='반영 완료 · '+incoming.length+'건 · 중복 제외 '+(entries.length-incoming.length)+'건';draw();
   }catch(err){msg.textContent=err.message;}
  };
- let dispose;
+ let dispose,stopWindow;
  function draw(){
-  dispose?.();
+  stopWindow?.();dispose?.();
   list.replaceChildren();
   const items=library(),selected=new Set();
   const exportButton=el(list,'button','선택 자료만 공유 파일로 저장');exportButton.disabled=true;
@@ -93,11 +94,16 @@ export function render(root,market,shareClient=null){
      const text=!i&&extra?draft+'\n\n'+extra:draft;
      const box=fold(reports,text.split('\n')[0]);
      el(box,'p',text);
-     el(box,'button',included.length?'개인 초안 저장 · 선택 자료 포함':'공개 자료 초안 저장').onclick=()=>download(monthly?'monthly.txt':'weekly.txt',text);
+     el(box,'button',included.length?'개인 초안 저장 · 선택 자료 포함':'공개 자료 초안 저장').onclick=()=>{
+      // A suspended tab may resume between the deadline and the timer.
+      if(!i&&extra&&modelAppendix(market)!==extra){draftList();return;}
+      download(monthly?'monthly.txt':'weekly.txt',text);
+     };
     }
    }
   }
   scope.onchange=appendix.onchange=draftList;draftList();
+  stopWindow=watchModel(market.model,()=>{if(appendix.value==='model')draftList();});
  }
  draw();
 }

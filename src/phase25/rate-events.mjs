@@ -204,17 +204,24 @@ export function followThrough(sessions,excluded){
  });
 }
 
-export function bufferedBreadth(rows,path,items,coverage,peer,requireFollow=false,readCalendar=receiptCalendar){
+export function bufferedBreadth(rows,path,items,coverage,peer,requireFollow=false,readCalendar=receiptCalendar,allowSparse=false){
  const sample=rollingBreadth(rows,path,items,coverage,peer,25,readCalendar);
- if(!sample?.sessions.length)return null;
+ if(!sample||(!allowSparse&&!sample.sessions.length))return null;
  const calendar=readCalendar(rows.at(-1).date);
  const dates=new Set(releaseSessions(rows,26,calendar).map(d=>d.date));
  const excluded=sample.other.filter(d=>dates.has(d.previous));
  const other=sample.other.filter(d=>!dates.has(d.previous));
  // balanceReleases recomputes all shares, medians and factors on this sample.
  const sessions=requireFollow?followThrough(sample.sessions,excluded):sample.sessions;
- if(!sessions||requireFollow&&sessions.filter(d=>d.follow.date).length<3)return null;
- return {...sample,sessions,other,buffer:excluded.map(({previous,date})=>({previous,date}))};
+ if(!sessions)return null;
+ const buffer=excluded.map(({previous,date})=>({previous,date}));
+ if(requireFollow&&sessions.filter(d=>d.follow.date).length<3){
+  // An expired or thin release calendar must not turn a known release or
+  // its follow-up into an ordinary trading day.
+  if(!allowSparse||other.length<10)return null;
+  return {...sample,sessions:[],other,buffer,omitted:sample.omitted+sessions.length,sparseFollow:true};
+ }
+ return {...sample,sessions,other,buffer};
 }
 
 // Distinguish eligibility from an actual discount on a particular horizon.

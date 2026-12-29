@@ -1,3 +1,4 @@
+import {watchModel} from './model-window.mjs';
 import {caseReview} from './case-review.mjs';
 import {crossPanel} from './cross-panel.mjs';
 import {analyzeHistoricalPatterns} from '../analysis/historical-patterns.mjs';
@@ -75,4 +76,5 @@ export function render(root,market){
   }
  }
  ticker.onchange=period.onchange=refresh;refresh();
+ watchModel(market.model,refresh);
 }

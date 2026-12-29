@@ -1,3 +1,5 @@
+import hedge from '../src/phase25/reviewed-hedge.mjs';
+import {hedgeFundEvidence} from '../src/market/phase15-hedge-fund-public-reference.mjs';
 // Offline handoff proposal. Only public source definitions, never receipts,
 // account availability, credentials, local paths or private observations.
 import {sourceGap} from '../src/phase25/source-gaps.mjs';
@@ -25,6 +27,10 @@ export function museReview({results,date},now){
   if(!gap)continue;
   const ref=gap.reference;
   rows.push('','### '+label,'',gap.required+' · '+gap.reason.replaceAll(';','.'),'');
+  if(id==='institutional_buying'&&+now>=Date.parse(hedge.completedAt)){
+   const [report]=hedgeFundEvidence(id);
+   rows.push('- 별도 대조 · '+report.detail.replaceAll(';','.')+' · '+report.source+' · '+report.url);
+  }
   if(id!=='inventory'){
    const a=roles.get('NDX').get(id),b=roles.get('SPX').get(id);
    rows.push('- 공개 모델 NDX '+a.role+' · SPX '+b.role);

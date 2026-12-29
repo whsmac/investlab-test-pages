@@ -1,3 +1,4 @@
+import {watchModel} from './model-window.mjs';
 import {ndxStudy,ndxStudyPanel} from './ndx-valuation-study.mjs';
 import {BTC_ALTERNATIVE,BTC_NOTICE,BTC_RIGHTS} from '../market/phase15-coinmetrics-policy.mjs';
 import {earningsPairs} from './tracker-readiness.mjs';
@@ -157,6 +158,7 @@ export async function render(root,market){
   el(area,'a','이벤트·알림 근거 →').href='phase25.html#14';
  }
  ticker.onchange=show;show();root.append(notes);archivePanel(root,market);
+ watchModel(market.model,show);
 }
 
 function archivePanel(root,market){
@@ -169,6 +171,7 @@ function archivePanel(root,market){
  resume.hidden=true;
  let epoch=0,ticket;
  function clear(){epoch++;ticket=null;resume.hidden=true;output.replaceChildren();button.disabled=false;}
+ watchModel(market.model,clear);
  box.ontoggle=()=>{if(!box.open)clear();};
  window.addEventListener('storage',e=>{if([null,AUTH_STORAGE,CONFIG_STORAGE].includes(e.key))clear();});
  window.addEventListener('pagehide',clear);
@@ -410,9 +413,18 @@ function archivePanel(root,market){
  };
 }
 
-function timelinePanel(parent,{first,asOf,total,entries,inflation}){
+function timelinePanel(parent,{first,asOf,total,entries,inflation,daily,weekly}){
  const box=fold(parent,'제안 · 보류 지표와 실제 지수의 날짜 대조 '+entries.length+'개');
  el(box,'small',first+' ~ '+asOf+' · Yahoo Finance 보고 종가 · 직전 거래일까지 같은 양대 지수 '+total+'일. 저장판 날짜와 공식 발표 일정을 구분합니다. 관측일은 공개 시점을 뜻하지 않습니다. 전망과 성과에는 사용하지 않습니다.');
+ for(const r of [daily,weekly]){
+  if(!r)continue;
+  const panel=fold(box,(r.operations?'제안 v95 · 단기 금리·낙찰과 두 지수':'제안 v96 · 연준 국채와 나머지 자산·두 지수')+' · 공통 '+r.count+'구간');
+  el(panel,'small',r.first+' ~ '+r.last+' · 보고값과 Yahoo Finance 종가 기준 · 미대조 '+r.skipped+'구간 · 본인 조회 전용');
+  el(panel,'small',r.operations?'뉴욕연준 SOFR·미 재무부 2년물의 연속 공통 거래일 변화입니다. 시험 포함 국채 담보 역레포와 전체 익일물 레포 낙찰액은 잔액·정례 SRF 사용액과 구분합니다.':'연준 H.4.1 수요일 보고값의 주간 변화입니다. 총자산에 포함된 국채 보유분을 빼고 나머지 자산과 국채 보유액의 방향을 비교합니다.');
+  const showCounts=(parent,labels,values)=>values.forEach((c,i)=>el(parent,'p',labels[i]+' · 두 지수 동반 상승 '+c.up+'회 · 동반 하락 '+c.down+'회 · 혼조·보합 '+c.other+'회'));
+  showCounts(panel,['동반 증가','동반 감소','혼조·보합'],r.groups);
+  if(r.operations)showCounts(fold(panel,'구간 종료일 낙찰 유형별 비교'),['모두 0','역레포만','레포만','양쪽 낙찰'],r.operations);
+ }
  if(inflation){
   const panel=fold(box,'제안 v91 · 전체·근원 물가 6개와 두 지수의 동기간 비교');
   el(panel,'small',inflation.sources.join(' · ')+' · CPI·PPI·PCE 계절조정 보고 지수로 계산합니다. 근원 PPI는 대안 정의입니다. 보관판 수정 가능성이 있으며 발표일 기준이 아닙니다.');

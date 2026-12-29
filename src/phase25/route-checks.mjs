@@ -1,3 +1,5 @@
+import hedge from './reviewed-hedge.mjs';
+import {hedgeFundEvidence} from '../market/phase15-hedge-fund-public-reference.mjs';
 import ndxCdx from './reviewed-ndx-cdx.mjs';
 import {prepareDailyLanePlan,dailyLaneSummary} from '../market/phase15-daily-lane-plan.mjs';
 import soxHbm from './reviewed-sox-hbm.mjs';
@@ -45,6 +47,7 @@ export function sourceReview(history=null,knownAt=new Date().toISOString(),audit
  if(daily)files.push(soxHbm);
  const grouped=Date.parse(knownAt)>=Date.parse(ndxCdx.completedAt);
  if(grouped)files.push(ndxCdx);
+ if(Date.parse(knownAt)>=Date.parse(hedge.completedAt))files.push(hedge);
  if(history)files.push(history);
  const publicHistory=mergePublicResearchHistory(files,{knownAt});
  const queue=preparePublicSourceQueue({knownAt,publicHistory});
@@ -105,6 +108,13 @@ export function routeChecks(box,rows){
   research(box,parsePublicResearchNotes(soxHbm).items,'제안 v78 · 1.5 B423 SOX·HBM 점검');
  if(Date.now()>=Date.parse(ndxCdx.completedAt))
   research(box,parsePublicResearchNotes(ndxCdx).items,'제안 v82 · 1.5 B429 나스닥100 선행 P/E·CDX 대조');
+ if(Date.now()>=Date.parse(hedge.completedAt)){
+  const [report]=hedgeFundEvidence('institutional_buying');
+  const view=fold(box,'제안 v97 · '+report.title);
+  el(view,'p',report.detail.replaceAll(';','.'));
+  el(view,'a',report.source).href=report.url;
+  el(view,'small','1.5 B461 · '+hedge.completedAt+' 확인 · 기관 매수 전망이나 CTA 신호에 추가하지 않습니다.');
+ }
  const panel=fold(box,'기존 1.5 수집 결과 대조 · 선택 사항');
  el(panel,'small','1.5 수집 진단·누적 진단 인덱스, 공개자료 기록, 사전 준비표 또는 일일 검토 초안 JSON을 이 탭에서만 읽습니다. 파일을 저장하거나 전망·CSV에 반영하지 않습니다. 창을 숨기거나 닫으면 해제됩니다.');
  el(panel,'small','제안 v44 · 1.5 B341 누적 대조 요약 JSON 한 개로 현재 모델의 활용 구분과 트래커 대조 상태를 함께 확인합니다.');

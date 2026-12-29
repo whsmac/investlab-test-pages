@@ -136,3 +136,12 @@ test('NDX post-review uses dated points only, never before receipt or on the oth
  coverage.used.push({id});assert.equal(run(),null);
  coverage.used.pop();rows.shift();assert.equal(run(),null);
 });
+
+test('B461 adds a single hedge fund reference only after it was checked',async()=>{
+ const {sourceReview}=await import('../src/phase25/route-checks.mjs');
+ const before=sourceReview(null,'2026-12-29T19:24:36.278Z');
+ const after=sourceReview(null,'2026-12-29T19:24:36.279Z');
+ assert.equal(before.total,75);
+ assert.deepEqual([after.total,after.published,after.dated,after.queue.uniqueSourceTasks],[76,45,24,70]);
+ assert.equal(after.routes.collectionExecuted,false);
+});

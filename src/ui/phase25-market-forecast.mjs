@@ -1,3 +1,4 @@
+import {watchModel} from '../phase25/model-window.mjs';
 import {monitor} from '../phase25/monitor.mjs';
 import {ruleKey,checkTrade} from '../phase25/trade-alerts.mjs';
 import {alertKey,decide} from '../phase25/alerts.mjs';
@@ -69,7 +70,10 @@ function draw() {
   inspect(probe.valueAsNumber);
 }
 
-function show(rows,items) {
+let stopWindow;
+function show(rows,items,expired=false) {
+  stopWindow?.();
+  stopWindow=watchModel(picker.value,()=>show(rows,items,true));
   const result=forecast(rows,$("#algorithm").value,items);
   const {actual,estimates,matches,coverage} = result;
   const latest = actual.at(-1);
@@ -80,11 +84,12 @@ function show(rows,items) {
   $('#model').hidden = !estimates.length;
   $('#missing').hidden = !!estimates.length;
   $('#missing').textContent=coverage?.hold??'비교할 관측 자료가 부족해 모델 전망을 보류합니다.';
-  const family=['bufferedRelease','marginHistory','segmentAgreement','creditPrecision','creditHistory','releasePersistence','relativeLeadership','h6Release','pairedMoves','confirmedMoves','datedValuation'].includes(result.model)?'rollingRelease':result.model;
+  const family=['bufferedRelease','marginHistory','segmentAgreement','creditPrecision','creditHistory','releasePersistence','relativeLeadership','h6Release','pairedMoves','confirmedMoves','datedValuation','rollingFollow'].includes(result.model)?'rollingRelease':result.model;
   $('#method').textContent = (models[result.model].startsWith('제안 · ')?'':'제안 · ')+models[result.model]+' 모델. Yahoo Finance의 최근 '+proposal.window+
     '거래일과 유사한 과거 구간 '+matches+'건을 찾았습니다. 20건 이상이면 이후 '+proposal.horizon+
     '거래일의 일자별 누적 수익률 중앙값을 '+latest.date+' 종가에 적용합니다. 연구용 추정치입니다.';
   if(coverage&&estimates.length)$('#method').textContent+=' 트래커 '+coverage.used.length+'/47개 활용. 과거 사례의 지표 변화 방향 일치도에 따라 가중치를 0.5~1.5로 조정합니다. 입력이 2개 미만이면 보류합니다.';
+  if(result.model==='rollingFollow'&&estimates.length)$('#method').textContent+=' 제안 v93 · 후속 게시 자료만 사용하며 이전 검토판의 현재 신호는 이월하지 않습니다. '+(coverage.events.sparseFollow?'발표 직후 대조가 3일 미만이어서 발표 대응일과 직후 거래일을 제외한 비교군만 반영했습니다.':'발표 직후에도 두 지수와 금리의 방향 신호가 유지될 때만 발표 신호를 반영합니다.');
   if(result.model==='datedValuation'&&estimates.length)$('#method').textContent+=' 제안 v90 · 12월 29일 XTB 보도 확인 후 미국 장 마감 전 한정 · NDX 선행 배수 확대를 두 지수 모두의 부담으로 가정합니다. 12월 28일 종가 당시에는 미확인입니다.';
   if(coverage?.cross?.compareMoves&&estimates.length)$('#method').textContent+=' 제안 v79 · 두 지수의 과거와 최근 일별 절대 등락률 중앙값을 비교합니다. 변동폭이 덜 비슷한 지수의 비율만큼만 상대 강세 효과를 유지합니다.';
   if(coverage?.h6Calendar&&estimates.length)$('#method').textContent+=' 제안 v73 · 1.5에 기록된 연준 H.6 발표일을 25거래일 대조에 포함합니다. M2 수치와 수정 이력은 전망에 사용하지 않습니다.';
@@ -111,7 +116,7 @@ function show(rows,items) {
     if(buffer)$('#method').textContent+=' 다른 발표와 겹치지 않은 발표 직후 '+buffer.length+'거래일을 비교군에서 제외했습니다.';
     if(result.model==='marginHistory')$('#method').textContent+=' '+coverage.used.find(r=>r.id==='margin_debt').description+'.';
     $('#method').textContent+=' 제안 · 최근 '+(buffer||coverage.h6Calendar?25:20)+'거래일 중 두 지수와 10년물 금리를 함께 확인한 날만 사용합니다. '+
-      (sessions.length?'확인한 발표 대응일 '+sessions.length+'일과 그 밖의 '+other.length+'일을 절반씩 반영합니다.':'확인한 발표 대응일이 3일 미만이어서 그 밖의 '+other.length+'일만 반영합니다.')+
+      (sessions.length?'확인한 발표 대응일 '+sessions.length+'일과 그 밖의 '+other.length+'일을 절반씩 반영합니다.':'발표 대조 조건이 충족되지 않아 그 밖의 '+other.length+'일만 반영합니다.')+
       ' 두 지수의 방향이 같고 금리가 반대일 때만 방향을 반영하며 마지막 날 변동폭의 '+format(100*factors.at(-1))+'%를 유지합니다.';
   }else if(coverage?.events?.breadth)$('#method').textContent+=' 제안 · 발표일에 NDX와 SPX가 같은 방향이고 미국 10년물 금리는 반대로 움직인 경우만 방향을 반영합니다. 같은 거래일의 발표는 한 번만 셉니다.';
   else if(coverage?.events?.paired)$('#method').textContent+=' 제안 · 발표일 지수와 미국 10년물 금리가 반대 방향일 때만 지수 방향을 사용합니다. 같은 방향과 보합은 중립입니다.';
@@ -135,7 +140,7 @@ function show(rows,items) {
   chart.setAttribute('aria-label',ticker.selectedOptions[0].text+' 실제 흐름'+(estimates.length?'과 모델 전망(제안)':''));
   $('#panel').hidden = $('details').hidden = false;
   draw();
-  try { record(ticker.value,rows,new Date(),result); } catch { $("#status").textContent="이 기기에 전망을 보관하지 못했습니다."; $("#status").hidden=false; }
+  try { if(!expired)record(ticker.value,rows,new Date(),result); } catch { $("#status").textContent="이 기기에 전망을 보관하지 못했습니다."; $("#status").hidden=false; }
 }
 
 probe.oninput = () => inspect(probe.valueAsNumber);
@@ -185,6 +190,7 @@ async function refresh(){
     }
   } catch { console.warn("알림 조건 확인 불가"); }
 } catch(error) {
+  stopWindow?.();
   $('#panel').hidden=$('details').hidden=true;
   $('#status').hidden=false;
   $('#status').textContent = '1.5 지수 자료를 확인할 수 없어 실제값과 전망을 표시하지 않습니다.';
