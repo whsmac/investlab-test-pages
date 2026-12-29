@@ -1,4 +1,4 @@
-import {beginReviewStateStore} from './phase15-review-state-store.mjs';
+import {beginReviewStateStore,inspectReviewStateStore} from './phase15-review-state-store.mjs';
 import {projectIntakeAudit} from './phase15-intake-audit.mjs';
 import {intakeRoutePlan} from '../src/market/phase15-intake-route-plan.mjs';
 import {dailyFngHandoff} from './prepare-phase15-fng-intake.mjs';
@@ -752,6 +752,7 @@ export function seenEnvelope(payload){
  return [...keys];
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
+ if(process.argv[2]==='--review-state-status'){console.log(JSON.stringify(await inspectReviewStateStore(process.env.PHASE15_REVIEW_STATE_DIR)));process.exit(0);}
  if(process.argv[2]==='--audit-plan'){const input=JSON.parse(readFileSync(0,'utf8'));console.log(JSON.stringify(projectIntakeAudit(input.audit,{completedAt:input.completedAt}),null,2));process.exit(0);}
  if(process.argv[2]==='--route-plan'){console.log(JSON.stringify({format:'P15_INTAKE_ROUTE_PLAN_1',executed:false,stored:false,items:intakeRoutePlan()},null,2));process.exit(0);}
  if(['--seen-query','--seen-envelope-query'].includes(process.argv[2])){

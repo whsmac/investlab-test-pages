@@ -20,13 +20,31 @@ async function readState(path){
  const bytes=await readFile(path);check(bytes.byteLength===stat.size);
  try{return validated(JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes)));}catch{throw error();}
 }
-export async function beginReviewStateStore(requested,{fallbackDir,now=new Date(),checkout=fileURLToPath(new URL('../',import.meta.url))}={}){
- if(requested===undefined||requested==='')return {previousDir:fallbackDir,prior:feed=>priorReviewFile(fallbackDir,feed),status:'run-directory-only',save:async()=>({status:'run-directory-only'}),release:async()=>{}};
+async function privateDirectory(requested,checkout){
  check(typeof requested==='string'&&isAbsolute(requested));
  let dir,root,stat;
  try{stat=await lstat(requested);dir=await realpath(requested);root=await realpath(checkout);}catch{throw error();}
  const rel=relative(root,dir);
  check(stat.isDirectory()&&!stat.isSymbolicLink()&&(stat.mode&0o077)===0&&(typeof process.getuid!=='function'||stat.uid===process.getuid())&&rel&&(rel==='..'||rel.startsWith('..'+sep)||isAbsolute(rel)));
+ return dir;
+}
+// Advisory only: the actual runner still acquires the exclusive lock and
+// validates the snapshot again. Never remove a lock or disclose its contents.
+export async function inspectReviewStateStore(requested,{now=new Date(),checkout=fileURLToPath(new URL('../',import.meta.url))}={}){
+ const result=(status,extra={})=>({format:'P15_REVIEW_STATE_STATUS_1',status,readOnly:true,executed:false,stored:false,...extra});
+ if(requested===undefined||requested==='')return result('run-directory-only');
+ let dir;
+ try{dir=await privateDirectory(requested,checkout);}catch{return result('invalid-directory');}
+ try{await lstat(join(dir,lockName));return result('locked');}catch(e){if(e.code!=='ENOENT')return result('directory-unavailable');}
+ try{
+  const previous=await readState(join(dir,REVIEW_STATE_FILE));
+  check(Number.isFinite(+now)&&(!previous||Date.parse(previous.asOf)<=+now));
+  return previous?result('checkpoint-reused',{feeds:Object.keys(previous.items).length,asOf:previous.asOf}):result('checkpoint-initial');
+ }catch{return result('checkpoint-invalid');}
+}
+export async function beginReviewStateStore(requested,{fallbackDir,now=new Date(),checkout=fileURLToPath(new URL('../',import.meta.url))}={}){
+ if(requested===undefined||requested==='')return {previousDir:fallbackDir,prior:feed=>priorReviewFile(fallbackDir,feed),status:'run-directory-only',save:async()=>({status:'run-directory-only'}),release:async()=>{}};
+ const dir=await privateDirectory(requested,checkout);
  const lock=join(dir,lockName);let handle;
  try{handle=await open(lock,'wx',0o600);}catch{throw Error('private-review-checkpoint-locked-or-unavailable');}
  let held=true;
