@@ -16,7 +16,10 @@ export const CURATED_REPORTS=Object.freeze({
 export const CURATED_APPROVAL='HANSUK_PHASE15_REPORT_FACT_20261227';
 // Append only after source-specific verification. Exact dates, article and rights proof, no values.
 // Same source/basis only; incompatible definitions need separate reviewed route, never stitch them.
-export const CURATED_REPORT_FOLLOWUPS=Object.freeze([]);
+export const CURATED_REPORT_FOLLOWUPS=Object.freeze([
+  Object.freeze({"series":"IRATES_DTCC_CDX_NA_IG_5Y_TRADED_MEDIAN_BP","provider":"Open-Sourced Rates Observatory, irates.today","url":"https://irates.today/credit.html","original":"https://irates.today/cds_series.json","rights":"https://irates.today/about.html","observation":"2026-12-28","published":null,"unit":"bp","rightsCheckedOn":null,"reviewMode":"tracker-public-report","reviewBasis":"irates.today · DTCC 5Y · field · 보고 · 만기별 거래 수와 환산 기준 대조 · 지수 종가 미확인","alternativeDefinition":"CDX.NA.IG 5년 on-the-run 공개 거래 표본의 일별 거래 스프레드 중앙값(bp) · 공식 지수 마감 호가와 다름","notice":"DTCC 미국 SDR 공개 거래 표본 집계 · 5년 bucket 4.3~5.6년·최신 만기 최소 5건 · 전체 시장/공식 지수 호가 아님 · 만기 roll, 휴장/무거래 공백 유지 · 출처 표기 조건 사용","id":"cdx_ig","sourceCheckedOn":"2026-12-30","kind":"보고","maturity":"2031-12-20","prints":105}),
+  Object.freeze({"series":"IRATES_DTCC_CDX_NA_HY_5Y_EQUIVALENT_SPREAD_BP","provider":"Open-Sourced Rates Observatory, irates.today","url":"https://irates.today/credit.html","original":"https://irates.today/cds_series.json","rights":"https://irates.today/about.html","observation":"2026-12-28","published":null,"unit":"bp","rightsCheckedOn":null,"reviewMode":"tracker-public-report","reviewBasis":"irates.today · DTCC 5Y · price · 추정 · 만기별 거래 수와 환산 기준 대조 · 지수 종가 미확인","alternativeDefinition":"CDX.NA.HY 5년 on-the-run 거래 가격 중앙값에서 환산한 등가 스프레드(bp) · 공식 지수 가격/스프레드와 다름","notice":"DTCC 미국 SDR의 HY 5년 공개 거래 표본 가격을 flat hazard·회수율 40%·SOFR 5년 할인·분기 프리미엄으로 환산한 등가 스프레드 추정 · 가격 포인트 아님 · roll/무거래 공백 유지 · 출처 표기 조건 사용","id":"cdx_hy","sourceCheckedOn":"2026-12-30","kind":"추정","maturity":"2031-12-20","prints":108})
+]);
 const validDay=d=>typeof d==='string'&&/^\d{4}-\d\d-\d\d$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().slice(0,10)===d;
 const https=s=>{try{const u=new URL(s);return u.protocol==='https:'&&!u.username&&!u.password&&!u.hash&&s.length<=600&&!/[<>\s]/.test(s)&&!Array.from(u.searchParams.keys()).some(k=>/token|api.?key|secret|auth|session|password/i.test(k));}catch{return false;}};
 // A report's dated explanation changes with the observation. Keep its stable method and
@@ -32,7 +35,17 @@ export function curatedEditions(id,followups=CURATED_REPORT_FOLLOWUPS){
  if(!base)return [];
  const editions=[base];
  for(const e of followups.filter(e=>e.id===id)){
-  if(!validDay(e.observation)||e.observation<=editions.at(-1).observation||e.series!==base.series||e.provider!==base.provider||e.unit!==base.unit||(e.flowBasis||null)!==(base.flowBasis||null)||!consistentAlternative(base,editions.at(-1),e)||!https(e.url)||!https(e.original)||!https(e.rights)||!validDay(e.rightsCheckedOn)||e.rightsCheckedOn<e.observation||e.published!==null&&(!validDay(e.published)||e.published<e.observation||e.published>e.rightsCheckedOn)||!['single-independent-public-fact','explicit-series-license'].includes(e.reviewMode)||typeof e.reviewBasis!=='string'||!e.reviewBasis.trim()||e.reviewBasis.length>500||typeof e.notice!=='string'||!e.notice.trim()||e.notice.length>500)throw Error('보도 판본·원천 검증 오류');
+  // B217 source review dates do not certify a rights review. Old records
+  // still require the original evidence and cannot be silently relabelled.
+  const tracker=e.reviewMode==='tracker-public-report';
+  const checked=tracker?e.sourceCheckedOn:e.rightsCheckedOn;
+  if(tracker&&(e.rightsCheckedOn!==null||!['보고','추정','전망 추정'].includes(e.kind)||
+   new URL(e.url).origin!==new URL(base.url).origin||new URL(e.original).origin!==new URL(base.original).origin||
+   e.rights!==base.rights))throw Error('트래커 출처 확인 오류');
+  if(tracker&&(id==='cdx_hy'||id==='cdx_ig')&&(e.url!==base.url||e.original!==base.original||
+    e.kind!==(id==='cdx_hy'?'추정':'보고')||!validDay(e.maturity)||e.maturity<=e.observation||
+    !Number.isSafeInteger(e.prints)||e.prints<5))throw Error('CDX 집계 확인 오류');
+  if(!validDay(e.observation)||e.observation<=editions.at(-1).observation||e.series!==base.series||e.provider!==base.provider||e.unit!==base.unit||(e.flowBasis||null)!==(base.flowBasis||null)||!consistentAlternative(base,editions.at(-1),e)||!https(e.url)||!https(e.original)||!https(e.rights)||!validDay(checked)||checked<e.observation||e.published!==null&&(!validDay(e.published)||e.published<e.observation||e.published>checked)||!['single-independent-public-fact','explicit-series-license','tracker-public-report'].includes(e.reviewMode)||typeof e.reviewBasis!=='string'||!e.reviewBasis.trim()||e.reviewBasis.length>500||typeof e.notice!=='string'||!e.notice.trim()||e.notice.length>500)throw Error('보도 판본·원천 검증 오류');
   editions.push(Object.freeze({...e}));
  }
  return editions;

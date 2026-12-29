@@ -51,3 +51,11 @@ export function ndxReportScope(now=Date.now()){
   url:'https://www.openreport.kr/openReportDisk/issue/2026/12/14/6733c6ca6c6f60fe966ebaf6ab6d44409fe06a73.pdf#page=12',
   text:'2026-12-14 발표 · 보고 · 나스닥100 선행 P/E 차트의 정확한 관측일과 수치는 미확인입니다. 선행 EPS와 매출·마진 설명에는 2027년 순이익률을 계산할 동일 기준의 순이익과 매출 전망이 없습니다.'};
 }
+
+// B618. Only the publication is dated, there is no NDX observation.
+export function ndxExclusion(now=Date.now()){
+ if(!(+now>=Date.parse('2026-12-29T22:47:12Z')))return null;
+ return {source:'Schwab Network · 2026-12-21 보도',
+  url:'https://cms.schwabnetwork.com/articles/year-ahead-can-stocks-rise-if-tech-and-earnings-growth-slow',
+  text:'나스닥100은 과거 성과만 언급합니다. 2027년 순이익률 전망은 S&P 500 대상이므로 나스닥100 추정에서 제외했습니다.'};
+}

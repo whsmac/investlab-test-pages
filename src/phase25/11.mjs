@@ -1,4 +1,5 @@
-import {hbmDisclosure,ndxReportScope} from './source-gaps.mjs';
+import {intakePanel} from './intake-status.mjs';
+import {hbmDisclosure,ndxReportScope,ndxExclusion} from './source-gaps.mjs';
 import {weeklyCreditReference} from './credit.mjs';
 import {bridgePanel} from './weekly-bridge-panel.mjs';
 import {publicationNotes} from './current-signals.mjs';
@@ -125,6 +126,11 @@ export async function render(root,market){
    const panel=fold(area,'제안 v177 · 나스닥100 선행 배수와 순이익률 대조');
    el(panel,'a',ndxScope.source).href=ndxScope.url;
    el(panel,'p',ndxScope.text);
+   const excluded=ndxExclusion();
+   if(excluded){
+    el(panel,"a",excluded.source).href=excluded.url;
+    el(panel,"p",excluded.text);
+   }
   }
   const disclosure=hbmDisclosure(Date.now());
   if(disclosure){
@@ -189,6 +195,7 @@ export async function render(root,market){
   calendarPanel(area,last.date);
   if(coverage?.cross&&path.length)disposeStudy=localMacroPanel(area,coverage,path,last,ticker.value);
   else publicAssumptions(area,coverage,path,last,ticker.value);
+  if(coverage)intakePanel(area,last.date,coverage,!!path.length);
   if(coverage)disposeRoutes=inputRoutePanel(area,coverage,!!path.length,ticker.value,last.date,models[market.model]);
   if(market.publication){
    const check=fold(area,'제안 v150 · 후속 게시본 확인');

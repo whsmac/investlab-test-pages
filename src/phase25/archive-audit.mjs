@@ -40,7 +40,8 @@ async function history(client,current,id,token){
  if(!completeFileBatch(batch.view()))throw new HistoryFormatError();
  const readers=[r.localDjiaReader,...r.localGiwReaders.values(),...r.localFredReaders.values(),
   ...r.localNqSentimentReaders.values(),r.localNqYahooReader,r.localBtcEtfReader,r.localNasdaqReader,r.localVixReader];
- return {reports:{fed:r.localFedPeReader.view('3y'),sox:r.localSoxPublicPeReader.view(),gpu:r.localGpuPoetMonthlyReader.view()},
+ return {reports:{ctaHistory:{weekly:r.localCtaPriorReader.view(),monthly:r.localCtaMonthlyPriorReader.view(),
+   additional:r.localCtaAdditionalReader.view()},fed:r.localFedPeReader.view('3y'),sox:r.localSoxPublicPeReader.view(),gpu:r.localGpuPoetMonthlyReader.view()},
   cta:r.localMusePublicReader.view('algo_buying'),chunks:readers.flatMap(reader=>reader.nativeHistory()),member:localMemberPacket(r.localNdxMemberReader)};
 }
 

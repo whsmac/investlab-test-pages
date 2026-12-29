@@ -187,3 +187,16 @@ test('supplier nondisclosure cannot be inferred before review or generalized to 
  assert.equal(hbm.unavailable,false);
  assert.equal(hbm.constraints.at(-1).condition,'supplier-nondisclosure');
 });
+
+import {ctaStudies} from '../src/phase25/cta-history.mjs';
+test('CTA matches only complete unique editions in (start,end] and never doubles an existing vote',()=>{
+ const pair=paths.map(p=>({...p,ids:p.ids.filter(id=>id!=='algo_buying')}));
+ const rows=[{start:'2026-12-02',end:'2026-12-09',extra:[],profile:{...weekly.profiles[0],n:1}}];
+ const e={date:'2026-12-09',horizon:'1w',votes:[-1,1,-1]};
+ const [study]=ctaStudies(weekly,pair,rows,[e,{...e,horizon:'1m',votes:[1]}]);
+ assert.equal(study.n,1);
+ assert.ok(study.arms[2][0].ndx>study.arms[1][0].ndx);
+ for(const editions of [[e,e],[{...e,date:rows[0].start}],[{...e,votes:[1]}]])
+  assert.deepEqual(ctaStudies(weekly,pair,rows,editions),[]);
+ assert.deepEqual(ctaStudies(weekly,paths,rows,[e]),[]);
+});

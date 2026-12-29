@@ -160,6 +160,21 @@ function poolPanel(box,pool,used){
    }
   }
  }
+ for(const study of pool.ctaStudies??[]){
+  const panel=fold(view,(study.horizon==='1w'?'제안 v179 · CTA 1주':'제안 v180 · CTA 1개월')+' 조건별 비교 · '+study.n+'주');
+  el(panel,'small','Goldman Sachs 미국 주식 CTA 조건부 전망 추정입니다. 보도일이 속한 주의 세 조건을 별도로 적용합니다. 원메모일·실제 거래일 미확인. 보도별 충격 폭이 달라 금액은 합산하지 않습니다.');
+  const evidence=fold(panel,'보도일과 가정 · 원문');
+  for(const e of study.sources){
+   el(evidence,'a',e.source+' · '+e.date+' 보도').href=e.url;
+   el(evidence,'small',e.condition+(e.votes.length===1?' · 세 조건 비교 제외':''));
+  }
+  el(panel,'p','같은 주의 평균 지수 추정 · 양방향 가정 / 횡보 / 상승 / 하락 조건');
+  for(const [i,h] of study.arms[0].entries()){
+   el(panel,'p','+'+h.session+'거래일');
+   for(const [key,name] of [['ndx','나스닥100'],['spx','S&P 500']])
+    el(panel,'small',name+' · '+study.arms.map(a=>fmt(a[i][key])).join(' / '));
+  }
+ }
  if(!pool.scenario)return;
  const {cta,horizons}=pool.scenario;
  const scenario=fold(view,'제안 v166 · 12월 28일 기준 CTA 전망 영향');
