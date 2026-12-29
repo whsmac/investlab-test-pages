@@ -1,3 +1,4 @@
+import {currentPublicReferenceIds,reviewFollowup} from './phase15-review-followup.mjs';
 import {prepareDailyLanePlan,dailyLaneSummary} from './phase15-daily-lane-plan.mjs';
 import {prepareDailyRouteCoverage,dailyRouteCoverageSummary} from './phase15-daily-route-coverage.mjs';
 import {parseIntakeRunHistory,compareIntakeRunHistory,intakeRunComparisonSummary} from './phase15-intake-run-index.mjs';
@@ -91,7 +92,7 @@ function parsePreview(raw,now=Date.now()){
  if(raw?.format==='P15_PUBLIC_REVIEW_NOTES_1'){
   const p=parsePublicResearchNotes(raw,now);return {completedAt:p.completedAt,items:new Map(plan.map(r=>[r.id,[]])),sectionChecks:new Map(),research:researchMap(p.items),researchOnly:true,...standaloneResearchContext({knownAt:p.completedAt,publicResearch:p})};
  }
- if(!['P15_DAILY_REVIEW_DRAFT_1','P15_DAILY_REVIEW_DRAFT_2'].includes(raw?.format))return parseAudit(raw,now);
+ if(!['P15_DAILY_REVIEW_DRAFT_1','P15_DAILY_REVIEW_DRAFT_2','P15_DAILY_REVIEW_DRAFT_3'].includes(raw?.format))return parseAudit(raw,now);
  check(raw.notRecorded===true&&raw.stored===false&&raw.formalOutcome===null&&utc(raw.auditCompletedAt)&&
   Number.isSafeInteger(raw.suppliedDecisions)&&raw.suppliedDecisions>=0&&raw.suppliedDecisions<=47&&Array.isArray(raw.followups)&&raw.followups.length<=47);
  const prepared=prepareTrackerDailyRun(raw.draft);
@@ -99,11 +100,15 @@ function parsePreview(raw,now=Date.now()){
  const entries=new Map(prepared.items.map(r=>[r.id,r]));
  const research=raw.publicResearch===undefined?new Map():researchMap(parsePublicResearchNotes(raw.publicResearch,now).items);
  if(raw.publicResearch!==undefined)check(raw.publicResearch.completedAt===prepared.completedAt);
- const cumulative=raw.format==='P15_DAILY_REVIEW_DRAFT_2';
+ const currentPolicy=raw.format==='P15_DAILY_REVIEW_DRAFT_3';
+ const cumulative=currentPolicy||raw.format==='P15_DAILY_REVIEW_DRAFT_2';
  check(cumulative?(raw.publicHistory!==undefined&&raw.publicResearch===undefined):raw.publicHistory===undefined);
  const history=cumulative?parsePublicResearchHistory(raw.publicHistory,Date.parse(prepared.completedAt)):null;
  const historyIds=new Set(history?.references.map(r=>r.id)??[]);
- const nextAction=(id,checks,otherPath)=>checks.length?'review-existing-audit':research.has(id)?'review-public-reference':otherPath?'review-existing-route':historyIds.has(id)?'review-prior-public-reference':'review-public-source';
+ const todayIds=currentPolicy?currentPublicReferenceIds(history,prepared.checkedOn):new Set();
+ if(currentPolicy)check(todayIds.size>0);
+ const context={directIds:new Set(research.keys()),todayIds,historyIds};
+ const nextAction=(id,checks,otherPath)=>reviewFollowup(id,checks,otherPath,context);
  const followups=new Map();
  for(const f of raw.followups){
   const def=byId.get(f?.id);

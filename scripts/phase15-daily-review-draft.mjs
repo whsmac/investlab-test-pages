@@ -7,6 +7,7 @@ import {preparePublicResearchNotes} from '../src/market/phase15-public-research-
 import {projectIntakeAudit} from './phase15-intake-audit.mjs';
 import {parseIntakeAuditPreview} from '../src/market/phase15-intake-audit-preview.mjs';
 import {intakeRoutePlan} from '../src/market/phase15-intake-route-plan.mjs';
+import {currentPublicReferenceIds,reviewFollowup} from '../src/market/phase15-review-followup.mjs';
 import {dailyReviewWorklist,prepareTrackerDailyRun} from '../src/market/phase15-daily-review.mjs';
 const check=x=>{if(!x)throw Error('invalid-daily-review-draft');};
 const utc=x=>typeof x==='string'&&Number.isFinite(Date.parse(x))&&new Date(x).toISOString()===x;
@@ -30,6 +31,8 @@ export function prepareDailyReviewDraft({audit,trackerAudit,completedAt=trackerA
  const publicResearch=preparePublicResearchNotes({completedAt:reviewedAt,items:publicNotes}),researchIds=new Set(publicResearch.items.map(r=>r.id));
  const history=publicHistory===null?null:publicResearch.items.length?mergePublicResearchHistory([publicHistory,publicResearch],{knownAt:reviewedAt}):parsePublicResearchHistory(publicHistory,Date.parse(reviewedAt));
  const historyIds=new Set(history?.references.map(r=>r.id)??[]);
+ const todayIds=currentPublicReferenceIds(history,kst(reviewedAt));
+ const followupContext={directIds:history?new Set():researchIds,todayIds,historyIds};
 
  const work=dailyReviewWorklist(),ids=new Set(work.map(r=>r.id));
  check(work.length===47&&ids.size===47&&confirmed.length<=47&&new Set(confirmed.map(r=>r?.id)).size===confirmed.length);
@@ -45,8 +48,8 @@ export function prepareDailyReviewDraft({audit,trackerAudit,completedAt=trackerA
  });
  const draft=prepareTrackerDailyRun({checkedOn:kst(reviewedAt),completedAt:reviewedAt,items:review.map(x=>x.proposed)});
  const followups=review.filter(r=>!r.confirmed&&r.proposed.outcome==='not-checked').map(({proposed,checks,otherPath})=>({id:proposed.id,
-  action:checks.length?'review-existing-audit':!history&&researchIds.has(proposed.id)?'review-public-reference':otherPath?'review-existing-route':historyIds.has(proposed.id)?'review-prior-public-reference':'review-public-source',otherPath,checks}));
- return {format:history?'P15_DAILY_REVIEW_DRAFT_2':'P15_DAILY_REVIEW_DRAFT_1',notRecorded:true,stored:false,formalOutcome:null,auditCompletedAt:completedAt,
+  action:reviewFollowup(proposed.id,checks,otherPath,followupContext),otherPath,checks}));
+ return {format:history?(todayIds.size?'P15_DAILY_REVIEW_DRAFT_3':'P15_DAILY_REVIEW_DRAFT_2'):'P15_DAILY_REVIEW_DRAFT_1',notRecorded:true,stored:false,formalOutcome:null,auditCompletedAt:completedAt,
   suppliedDecisions:confirmed.length,confirmedIds:[...known.keys()],trackerAudit:projected,...(!history&&publicResearch.items.length?{publicResearch}:{}),...(history?{publicHistory:history}:{}),followups,draft};
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
