@@ -3,8 +3,8 @@ import {byId} from '../market/phase15-registry.mjs';
 import {renderScalarChart} from './phase15-scalar-chart.mjs';
 const el=(tag,cls,t)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(t!==undefined)n.textContent=t;return n;};
 export function renderFredLocalHistory(id,reader,period,expanded=false){
- const spec=FRED_LOCAL_SOURCES[id],state=reader.view(period),root=el('details','phase15-detail');root.dataset.detailKey='fred-local';root.open=expanded||state.status!=='idle';
- root.append(el('summary','','FRED 원자료 개인 파일 그래프'),el('p','muted','B146 원천 입수 확인 '+spec.receipt.count+'관측일 · '+spec.receipt.first+' ~ '+spec.receipt.last+' · '+spec.symbol+' · 개인 파일을 열어야 그래프가 표시됩니다.'));
+ const spec=FRED_LOCAL_SOURCES[id],latest=spec.additionalReceipts.at(-1)??spec.receipt,state=reader.view(period),root=el('details','phase15-detail');root.dataset.detailKey='fred-local';root.open=expanded||state.status!=='idle';
+ root.append(el('summary','','FRED 원자료 개인 파일 그래프'),el('p','muted',(latest.batch??'B146')+' 원천 입수 확인 '+latest.count+'관측일 · '+latest.first+' ~ '+latest.last+' · '+spec.symbol+' · 개인 파일을 열어야 그래프가 표시됩니다.'+(spec.additionalReceipts.length?' · 이전 확인 판본도 열기 가능.':'')));
  const link=el('a','muted','FRED 원본 CSV 직접 받기');link.href=spec.fileUrl;link.target='_blank';link.rel='noopener noreferrer';root.append(link);
  const label=el('label','',' '+spec.symbol+' CSV '),input=el('input');input.type='file';input.accept='.csv,text/csv';input.id='phase15-fred-local-'+id;label.htmlFor=input.id;label.append(input);root.append(label);
  const open=el('button','','개인 CSV 열기'),clear=el('button','','장치 파일 해제');open.type=clear.type='button';open.disabled=state.status==='loading';clear.disabled=state.status==='idle';

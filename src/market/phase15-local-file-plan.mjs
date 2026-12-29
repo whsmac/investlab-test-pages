@@ -31,17 +31,18 @@ import {HBM_SKU_RECEIPT,HBM_SKU_PAGE} from './phase15-hbm-sku-local-report.mjs';
 import {SSD_POSTQUARTER_RECEIPT,SSD_POSTQUARTER_SOURCES} from './phase15-ssd-postquarter-local-report.mjs';
 import {CTA_MONTHLY_PRIOR_RECEIPT,CTA_MONTHLY_PRIOR_SOURCES} from './phase15-cta-monthly-local-report.mjs';
 import {CTA_PRIOR_RECEIPT,CTA_PRIOR_SOURCES} from './phase15-cta-prior-editions-local-report.mjs';
-const row=(name,ids,storage,receipt,source,reader)=>Object.freeze({name,ids:Object.freeze(ids),storage,
- sha:receipt?(receipt.jsonSha??receipt.sha):null,bytes:receipt?(receipt.jsonBytes??receipt.bytes):null,source,reader});
+const row=(name,ids,storage,receipt,source,reader,additionalReceipts=[])=>Object.freeze({name,ids:Object.freeze(ids),storage,
+ additionalReceipts:Object.freeze(additionalReceipts.map(r=>Object.freeze({sha:r.sha,bytes:r.bytes}))),sha:receipt?(receipt.jsonSha??receipt.sha):null,bytes:receipt?(receipt.jsonBytes??receipt.bytes):null,source,reader});
 const saved=(name,ids,receipt,source,reader)=>row(name,ids,'library-saved',receipt,source,reader);
-const temp=(name,id,receipt,source,reader)=>row(name,[id],'prior-temporary-read',receipt,source,reader);
+const temp=(name,id,receipt,source,reader,additionalReceipts)=>row(name,[id],'prior-temporary-read',receipt,source,reader,additionalReceipts);
+export const exactFileReceipts=spec=>spec.sha?[{sha:spec.sha,bytes:spec.bytes},...spec.additionalReceipts]:[];
 export const LOCAL_FILE_PLAN=Object.freeze([
  saved('AP_DJIA_COMP_reported_closes_20261228.json',['dow','nasdaq'],AP_CLOSE_RECEIPT,AP_CLOSE_BASIS.sourceUrl,'AP 종가 보도 개인 파일'),
  temp('SPDJI_DJIA_Performance_Graph.xls','dow',DJIA_RECEIPT,DJIA_RECEIPT.sourceUrl,'S&P DJI DJIA 개인 원본 XLS'),
  saved('Nasdaq_GIW_COMP_EOD_20231215_20261224.xlsx',['nasdaq'],GIW_RECEIPTS.nasdaq,GIW_RECEIPTS.nasdaq.sourceUrl,'Nasdaq GIW COMP EOD 원본 XLSX'),
  saved('Nasdaq_GIW_SOX_EOD_20231215_20261224.xlsx',['sox'],GIW_RECEIPTS.sox,GIW_RECEIPTS.sox.sourceUrl,'Nasdaq GIW SOX EOD 원본 XLSX'),
  saved('NasdaqTrader_daily2026_20261228.txt',['nasdaq'],NASDAQ_LOCAL_RECEIPTS.trader,NASDAQ_TRADER_URL,'나스닥 공식 TXT'),
- ...Object.entries(FRED_LOCAL_SOURCES).map(([id,s])=>temp(s.symbol+'.csv',id,s.receipt,s.fileUrl,id==='nasdaq'?'나스닥 FRED CSV (TXT와 대조)':'FRED 개인 CSV')),
+ ...Object.entries(FRED_LOCAL_SOURCES).map(([id,s])=>temp(s.symbol+'.csv',id,s.receipt,s.fileUrl,id==='nasdaq'?'나스닥 FRED CSV (TXT와 대조)':'FRED 개인 CSV',s.additionalReceipts)),
  row('VIX_History.csv',['vix'],'existing-user-file',null,VIX_CBOE_HISTORY,'VIX 보관 CSV 두 개 함께'),
  row('VIXCLS.csv',['vix'],'existing-user-file',null,VIX_FRED_SERIES,'VIX 보관 CSV 두 개 함께'),
  temp('2026-november-financial-stability-report-accessibility-tables.htm','sp500_forward_pe',FED_PE_REPORT_RECEIPT,FED_PE_REPORT_URL,'연준 FSR 공개 HTML'),

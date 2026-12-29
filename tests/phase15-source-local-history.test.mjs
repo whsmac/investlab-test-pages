@@ -42,6 +42,6 @@ test('FRED device reader labels newer unverified file, no chart after clear, rec
  const f=file(csv('BAMLH0A0HYM2',[['2026-12-21',3],['2026-12-22',3.25]]));await r.open(f);
  const v=r.view('1d');assert.equal(v.status,'ready');assert.equal(v.summary.verified,false);assert.equal(v.view.change.unit,'bp');assert.equal(v.view.change.value,25);assert.match(v.view.latest.source,/원천 미대조/);
  const old=globalThis.document;globalThis.document={createElement:t=>new Node(t),createElementNS:(_,t)=>new Node(t)};
- try{let root=renderFredLocalHistory('hy_spread',r,'1d');assert.match(root.textContent,/B146 동일 판본\/원천 인증 미확인/);assert.ok(descendants(root).some(n=>n.tag==='svg'));r.clear();root=renderFredLocalHistory('hy_spread',r,'1d');assert.ok(!descendants(root).some(n=>n.tag==='svg'));}finally{globalThis.document=old;}
+ try{let root=renderFredLocalHistory('hy_spread',r,'1d');assert.match(root.textContent,/확인 판본\/원천 인증 미확인/);assert.ok(descendants(root).some(n=>n.tag==='svg'));r.clear();root=renderFredLocalHistory('hy_spread',r,'1d');assert.ok(!descendants(root).some(n=>n.tag==='svg'));}finally{globalThis.document=old;}
  await r.open(file(pair));assert.equal(r.view('1d').status,'error');
 });

@@ -7,7 +7,7 @@ import {pathToFileURL} from 'node:url';
 import {validDay} from '../src/market/phase15-model.mjs';
 import {projectExistingVixFiles} from '../src/market/phase15-vix-local-files.mjs';
 import {VIX_OFFLINE_FILE_CHECK,VIX_B185_SOURCE_AUDIT} from '../src/market/phase15-vix-policy.mjs';
-import {LOCAL_FILE_PLAN} from '../src/market/phase15-local-file-plan.mjs';
+import {LOCAL_FILE_PLAN,exactFileReceipts} from '../src/market/phase15-local-file-plan.mjs';
 export {LOCAL_FILE_PLAN};
 const check=(ok,msg)=>{if(!ok)throw Error(msg);};
 const kstDay=()=>new Date(Date.now()+9*3600000).toISOString().slice(0,10);
@@ -18,10 +18,10 @@ function localFile(root,spec){
  try{stat=lstatSync(p);}catch(e){return {state:e.code==='ENOENT'?'missing':'unreadable'};}
  if(!stat.isFile()||stat.isSymbolicLink())return {state:'not-regular-file'};
  if(stat.size===0||stat.size>12_000_000)return {state:'size-rejected'};
- if(spec.sha&&stat.size!==spec.bytes)return {state:'different-size-edition'};
+ if(spec.sha&&!exactFileReceipts(spec).some(r=>r.bytes===stat.size))return {state:'different-size-edition'};
  if(!spec.sha&&stat.size>2_000_000)return {state:'size-rejected'};
  try{const bytes=readFileSync(p);if(bytes.length!==stat.size)return {state:'changed-during-read'};
-  if(spec.sha)return {state:createHash('sha256').update(bytes).digest('hex')===spec.sha?'exact-receipt':'different-hash-edition'};
+  if(spec.sha){const sha=createHash('sha256').update(bytes).digest('hex');return {state:exactFileReceipts(spec).some(r=>r.bytes===stat.size&&r.sha===sha)?'exact-receipt':'different-hash-edition'};}
   return {state:'pair-comparison-required',bytes};
  }catch{return {state:'unreadable'};}
 }

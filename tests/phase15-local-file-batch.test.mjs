@@ -89,3 +89,17 @@ test('B193 missing temporary and VIX files distinguished; older CNN editions not
  const v=describeLocalFileBatch({files:vix,selectedCount:33,openedFiles:31,openedGroups:30});
  assert.deepEqual([v.alternates,v.missing,v.missingTemporary,v.missingExisting,v.affected,v.totalAffected],[2,7,7,0,16,17]);
 });
+
+test('B194 both verified FRED editions remain registered; wrong bytes of new size are not opened as an exact receipt',async()=>{
+ const {exactFileReceipts}=await import('../src/market/phase15-local-file-plan.mjs');
+ const {FRED_LOCAL_SOURCES}=await import('../src/market/phase15-fred-local-history.mjs');
+ const {readers,calls}=fakeReaders(),batch=createLocalFileBatch({readers});
+ for(const [id,name] of [['dow','DJIA.csv'],['hy_spread','BAMLH0A0HYM2.csv']]){
+  const spec=LOCAL_FILE_PLAN.find(s=>s.name===name),rec=FRED_LOCAL_SOURCES[id];
+  assert.deepEqual(exactFileReceipts(spec),[rec.receipt,...rec.additionalReceipts].map(({sha,bytes})=>({sha,bytes})));
+  assert.equal(rec.additionalReceipts.length,1);assert.equal(rec.additionalReceipts[0].batch,'B194');
+  await batch.open([file(name,new Uint8Array(rec.additionalReceipts[0].bytes))]);
+  assert.equal(batch.view().files.find(x=>x.name===name).state,'hash-mismatch');
+ }
+ assert.equal(calls.length,0);
+});

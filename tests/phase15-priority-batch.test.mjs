@@ -285,3 +285,12 @@ test('B189 existing public edition context does not alter coordinates, stored re
  assert.equal(p.matrix.length,354);assert.equal(p.summary.preBlockedSlots,41);
  assert.equal(p.summary.formalAccepted,0);assert.equal(p.summary.contractsMissing,11);assert.equal(p.summary.historyWebMissing,15);
 });
+
+test('B194 source recovery remains separate from all 354 actual acceptance coordinates',()=>{
+ const p=priorityBatch(plan());
+ assert.equal(p.b194LocalFileRecheck.reacquired,6);assert.equal(p.b194LocalFileRecheck.opened,37);
+ assert.equal(p.b194LocalFileRecheck.affected,17);
+ assert.ok(p.history.every(r=>r.b194LocalRecheck&&!r.b194LocalRecheck.mainGraphConnected&&!r.b194LocalRecheck.actualNewBrowserVerified));
+ assert.equal(p.matrix.filter(r=>r.b194IndependentSourceNote).length,45);
+ assert.ok(p.matrix.every(r=>r.formalResult===null));assert.equal(p.summary.formalAccepted,0);
+});

@@ -1,6 +1,6 @@
 // B161: explicit personal file selection, exact receipt routing and existing
 // reader calls only. No upload, fetch, storage, new values, or formal verdict.
-import {LOCAL_FILE_PLAN} from './phase15-local-file-plan.mjs';
+import {LOCAL_FILE_PLAN,exactFileReceipts} from './phase15-local-file-plan.mjs';
 const byName=new Map(LOCAL_FILE_PLAN.map(s=>[s.name,s]));
 const names={
  ap_close:['AP_DJIA_COMP_reported_closes_20261228.json'],
@@ -86,12 +86,12 @@ export function createLocalFileBatch({readers,onChange=()=>{}}){
      }catch{if(g!==gen)return;status.get(named.name).state='read-error';}
      continue;
     }
-    const candidates=LOCAL_FILE_PLAN.filter(s=>s.sha&&s.bytes===file.size);
+    const candidates=LOCAL_FILE_PLAN.filter(s=>exactFileReceipts(s).some(r=>r.bytes===file.size));
     const canUseFresh=allowNewEditions===true&&named&&NEW_EDITION_NAMES.includes(named.name)&&file.size<=(named.name.endsWith('.csv')?2_000_000:MAX_FILE);
     if(!candidates.length&&!canUseFresh){if(named&&status.get(named.name).state==='not-selected')status.get(named.name).state='size-mismatch';else unknownCount++;continue;}
     let sha,bytes;try{bytes=await file.arrayBuffer();if(g!==gen)return;if(bytes.byteLength!==file.size)throw Error('size');sha=await digest(bytes);}catch{if(g!==gen)return;if(named&&status.get(named.name).state==='not-selected')status.get(named.name).state='read-error';else unknownCount++;continue;}
     if(g!==gen)return;
-    const spec=candidates.find(s=>s.sha===sha);
+    const spec=candidates.find(s=>exactFileReceipts(s).some(r=>r.bytes===file.size&&r.sha===sha));
     if(!spec){
      if(canUseFresh){
       if(freshAmbiguous.has(named.name)||fresh.has(named.name)){fresh.delete(named.name);freshAmbiguous.add(named.name);duplicateCount++;}
