@@ -1,5 +1,6 @@
 import {compareLocalReportEditions} from './phase15-local-report-compare.mjs';
-import {compareLocalHistory} from './phase15-local-history-compare.mjs';
+import {automaticHistory} from './phase15-automatic-history.mjs';
+import {compareLocalHistory,LOCAL_HISTORY_SPECS} from './phase15-local-history-compare.mjs';
 // Only prior verified limited evidence restored in the authenticated current tab.
 // This is not an import path into InvestLab's displayed official series.
 import {isVerifiedTrackerFact} from './phase15-tracker-facts.mjs';
@@ -64,7 +65,8 @@ export function createLocalCumulativeCompare({getExisting,onChange=()=>{},now=()
    const rows=p.rows.map(f=>f&&((validDay(f.asOf)&&f.asOf>day)||(validDay(f.sourceDate)&&f.sourceDate>day))?{...f,asOf:null,sourceDate:null}:f);
    const existing=normalizedExistingLimitedFacts(current.items,current.supplemental);
    const result=compareCumulativeReportFacts(rows,existing),coverage=cumulativeCoverage(rows,existing,CUMULATIVE_PRIORITY_IDS);
-   const localHistory=compareLocalHistory(rows,current.localHistory?.()||[]);
+   const localHistory=compareLocalHistory(rows,current.localHistory?.()||[],
+    current.phaseOne||current.releases?automaticHistory(current.phaseOne,current.releases||[],LOCAL_HISTORY_SPECS,day):null);
    const localReports=compareLocalReportEditions(rows,current.localReports?.()||{});
    // Keep only result metadata; raw tracker records and private values are not retained.
    if(request!==counter||getExisting()?.epoch!==epoch)return;

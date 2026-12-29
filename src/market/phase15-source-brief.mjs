@@ -22,13 +22,27 @@ export const supplierReports=Object.freeze([
   period:'2026-Q3',window:'in-quarter',kind:'보고',asOf:null,
   text:'2026년 3분기 중 · 공급사 재고는 매우 낮고 클라우드 구매사 재고는 증가. 기업용 SSD 분기 말 수량은 미확인',
   url:'https://www.trendforce.com/research/download/RP260729KA'},
+ {date:'2026-12-23',source:'TrendForce · DRAM Market Bulletin',title:'DRAM 현물시장 연말 재고 정리',
+  period:'2026-Q4',window:'in-quarter',kind:'보고',asOf:null,
+  text:'연말 재고 정리 부담으로 현물 거래 부진 · 서버 DRAM 분기 말 보유 수량은 미확인',
+  url:'https://www.trendforce.com/research/download/RP261223GF'},
+ {date:'2026-12-23',source:'TrendForce · NAND Flash Market Bulletin',title:'소비자용 NAND 재고와 기업용 SSD 구분',
+  period:'2026-Q4',window:'in-quarter',kind:'보고',asOf:null,
+  text:'소비자용 부문의 높은 재고 수준 보고 · 기업용 SSD 가격 협상 진행 중, 기업용 재고 수량은 미확인',
+  url:'https://www.trendforce.com/research/download/RP261223LV'}
 ].map(Object.freeze));
 export const closeStory=Object.freeze({
  marketDay:'2026-12-28',publishedKst:'2026-12-29 06:18 KST',source:'연합뉴스',kind:'보도',
  title:'기술주 약세 속 미국 증시 하락',url:'https://www.yna.co.kr/amp/view/AKR20261229010300072',
  text:'연합뉴스는 기술주 약세와 미국의 쿠바 공습을 이날 뉴욕 증시 하락의 배경으로 짚었습니다.'
 });
+// RED Index Codes, pages 5 and 12. Index factor describes the surviving basket.
+export const hyRedUrl='https://www.spglobal.com/spdji/en/documents/additional-material/spgmi-red-cds-index-codes.pdf';
+export const hyOriginal=Object.freeze({
+ name:'CDX.NA.HY.47-V1',red:'2I65BRAI7',annex:'2026-09-28',indexFactor:1,url:hyRedUrl
+});
 export const hyAnnex=Object.freeze({
+ indexFactor:0.99,
  name:'CDX.NA.HY.47-V2',red:'2I65BRAK0',announced:'2026-12-22',annex:'2026-12-23',
  url:'https://www.spglobal.com/spdji/en/documents/index-news-and-announcements/20261222-new-versions-of-cdx-indices-issued-due-to-credit-event-on-csc-holdings-llc.pdf'
 });

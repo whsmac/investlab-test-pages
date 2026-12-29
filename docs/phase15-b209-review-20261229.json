@@ -1,0 +1,533 @@
+{
+  "batch": "B209",
+  "date": "2026-12-29",
+  "offline": true,
+  "liveReads": 0,
+  "writes": 0,
+  "formalResult": null,
+  "indicators": 47,
+  "decisions": {
+    "pass": 75,
+    "fail": 26,
+    "blocked": 253
+  },
+  "work": [
+    {
+      "itemId": "sp500",
+      "criteria": [
+        "value_source"
+      ],
+      "next": "tracker-row-and-display",
+      "compare": [
+        "12/28 S&P 500 지수 종가·12/24 전일 및 공급처"
+      ]
+    },
+    {
+      "itemId": "nasdaq100",
+      "criteria": [
+        "value_source"
+      ],
+      "next": "tracker-row-and-display",
+      "compare": [
+        "12/28 NDX 기준·자릿수. Trader N100과 구별"
+      ]
+    },
+    {
+      "itemId": "market_summary",
+      "criteria": [
+        "value_source",
+        "interpretation"
+      ],
+      "next": "tracker-row-and-display",
+      "compare": [
+        "12/28 미국장·12/24 대비·대상 지수",
+        "12/28 사건별 보도와 지수 범위·해석 문맥"
+      ]
+    },
+    {
+      "itemId": "us10y",
+      "criteria": [
+        "value_source",
+        "history_reference"
+      ],
+      "next": "tracker-row-and-display",
+      "compare": [
+        "12/28 금리의 계열명·관측 시각·표시 정밀도",
+        "12/21 과거 관측행의 ^TNX 또는 고정만기 10년물 여부와 반올림"
+      ]
+    },
+    {
+      "itemId": "wti",
+      "criteria": [
+        "value_source",
+        "history_reference"
+      ],
+      "next": "tracker-row-and-display",
+      "compare": [
+        "12/28 계약월·연속선물 롤·정산 또는 체결",
+        "12/23 과거 관측행의 2월물·최종 체결 또는 정산"
+      ]
+    },
+    {
+      "itemId": "dow",
+      "criteria": [
+        "value_source"
+      ],
+      "next": "tracker-row-and-display",
+      "compare": [
+        "12/28 DJIA 종가·공급처·최근 두 관측일"
+      ]
+    },
+    {
+      "itemId": "nasdaq",
+      "criteria": [
+        "value_source"
+      ],
+      "next": "tracker-row-and-display",
+      "compare": [
+        "12/28 COMP 종가와 GIW·Trader 중 사용한 판본"
+      ]
+    },
+    {
+      "itemId": "sox",
+      "criteria": [
+        "value_source"
+      ],
+      "next": "tracker-row-and-display",
+      "compare": [
+        "12/28 SOX 종가·공급처·최종판 시점"
+      ]
+    },
+    {
+      "itemId": "nasdaq100_futures",
+      "criteria": [
+        "value_source"
+      ],
+      "next": "tracker-row-and-display",
+      "compare": [
+        "12/24 및 28일 NQ 3월물 또는 연속선물·롤일·마지막 체결/정산 구분"
+      ]
+    },
+    {
+      "itemId": "vix",
+      "criteria": [
+        "value_source"
+      ],
+      "next": "tracker-row-and-display",
+      "compare": [
+        "직접 12/24·28일 관측행 및 Cboe 또는 타 출처. 전일 역산 제외"
+      ]
+    },
+    {
+      "itemId": "hy_spread",
+      "criteria": [
+        "value_source"
+      ],
+      "next": "tracker-row-and-display",
+      "compare": [
+        "12/24·28일 OAS 관측일·발표일·백분율 또는 bp"
+      ]
+    },
+    {
+      "itemId": "cnn_fear_greed",
+      "criteria": [
+        "value_source"
+      ],
+      "next": "tracker-row-and-display",
+      "compare": [
+        "12/28 CNN 소수점 원표·기록 시각·수정 전후 판본. 정수만으로 판정 불가"
+      ]
+    },
+    {
+      "itemId": "bank_reserves",
+      "criteria": [
+        "value_source"
+      ],
+      "next": "same-edition-display-or-recheck-both",
+      "compare": [
+        "12/23 종료 주간 일평균·발표판 유지 여부"
+      ]
+    },
+    {
+      "itemId": "tga",
+      "criteria": [
+        "value_source"
+      ],
+      "next": "same-edition-display-or-recheck-both",
+      "compare": [
+        "12/23 종료 주간 일평균·발표판 유지 여부"
+      ]
+    },
+    {
+      "itemId": "cdx_hy",
+      "criteria": [
+        "value_source"
+      ],
+      "next": "tracker-row-and-display",
+      "compare": [
+        "12/24 RED·47 V1/V2·만기·산출처·마감 시간대·가격/bp·중간값 또는 호가"
+      ]
+    },
+    {
+      "itemId": "sp500_growth_margin",
+      "criteria": [
+        "value_source"
+      ],
+      "next": "tracker-row-and-display",
+      "compare": [
+        "12/18 FactSet CY2027 이익 성장·매출 성장·순이익률 각각 확인"
+      ]
+    },
+    {
+      "itemId": "nasdaq100_growth_margin",
+      "criteria": [
+        "value_source"
+      ],
+      "next": "tracker-row-and-display",
+      "compare": [
+        "12/28 CY2027 이익 성장의 원출처·조정 범위와 전달판. 이익률 제공 여부 별도"
+      ]
+    },
+    {
+      "itemId": "usdkrw",
+      "criteria": [
+        "value_source"
+      ],
+      "next": "tracker-row-and-display",
+      "compare": [
+        "12/23·24·28일 제공처, 한국/미국 날짜, 호가·종가 구분"
+      ]
+    },
+    {
+      "itemId": "fed_briefing",
+      "criteria": [
+        "interpretation"
+      ],
+      "next": "tracker-row-and-display",
+      "compare": [
+        "레포 범위·시험 거래 포함 여부·SOFR 기준일 및 유동성 해석"
+      ]
+    },
+    {
+      "itemId": "inventory",
+      "criteria": [
+        "value_source",
+        "interpretation"
+      ],
+      "next": "tracker-row-and-display",
+      "compare": [
+        "세 서술의 업체·제품·보유 주체·단위·분기 시점·근거 링크",
+        "재고 분기 비교의 기준과 증감 방향. 납기·재고 주수·수량 구분"
+      ]
+    },
+    {
+      "itemId": "glossary",
+      "criteria": [
+        "value_source",
+        "interpretation"
+      ],
+      "next": "tracker-row-and-display",
+      "compare": [
+        "펼친 용어 14개 이름과 독립 작성 항목 대응",
+        "용어별 뜻·비교 예시와 자체 설명의 정확성"
+      ]
+    }
+  ],
+  "replay": {
+    "audit": [
+      {
+        "feed": "comp",
+        "status": "checked",
+        "latest": "2026-12-28",
+        "candidates": 1
+      },
+      {
+        "feed": "djia",
+        "status": "checked",
+        "latest": "2026-12-28",
+        "candidates": 0
+      },
+      {
+        "feed": "hy",
+        "status": "checked",
+        "latest": "2026-12-24",
+        "candidates": 0
+      },
+      {
+        "feed": "nq",
+        "status": "checked",
+        "latest": "2026-12-28",
+        "candidates": 2
+      },
+      {
+        "feed": "sentiment",
+        "status": "preclose-retry",
+        "latest": "2026-12-28",
+        "candidates": 1
+      },
+      {
+        "feed": "sox",
+        "status": "checked",
+        "latest": "2026-12-28",
+        "candidates": 1
+      },
+      {
+        "feed": "trader",
+        "status": "peer-gap-retry",
+        "latest": "2026-12-22",
+        "candidates": 0
+      },
+      {
+        "feed": "vix",
+        "status": "checked",
+        "latest": "2026-12-28",
+        "candidates": 13
+      },
+      {
+        "feed": "vixfred",
+        "status": "peer-gap-retry",
+        "latest": "2026-12-24",
+        "candidates": 0
+      }
+    ],
+    "documents": 18,
+    "duplicateCandidates": 0,
+    "coverage": [
+      {
+        "key": "phase-one-sp500",
+        "sourceRows": 1254,
+        "first": "2021-12-29",
+        "last": "2026-12-28",
+        "sourceHeld": 0
+      },
+      {
+        "key": "phase-one-nasdaq100",
+        "sourceRows": 1254,
+        "first": "2021-12-29",
+        "last": "2026-12-28",
+        "sourceHeld": 0
+      },
+      {
+        "key": "phase-one-us10y",
+        "sourceRows": 781,
+        "first": "2023-11-15",
+        "last": "2026-12-28",
+        "sourceHeld": 0
+      },
+      {
+        "key": "phase-one-wti",
+        "sourceRows": 783,
+        "first": "2023-11-15",
+        "last": "2026-12-28",
+        "sourceHeld": 0
+      },
+      {
+        "key": "phase-one-h10",
+        "sourceRows": 1250,
+        "first": "2021-12-27",
+        "last": "2026-12-24",
+        "sourceHeld": 0
+      },
+      {
+        "key": "phase-one-krw",
+        "sourceRows": 20,
+        "first": "2026-11-30",
+        "last": "2026-12-28",
+        "sourceHeld": 0
+      },
+      {
+        "key": "published-yahoo-yvix",
+        "sourceRows": 2,
+        "first": "2026-12-24",
+        "last": "2026-12-28",
+        "sourceHeld": 0
+      },
+      {
+        "key": "account-day-comp",
+        "sourceRows": 1,
+        "first": "2026-12-28",
+        "last": "2026-12-28",
+        "sourceHeld": 0
+      },
+      {
+        "key": "account-day-nq",
+        "sourceRows": 2,
+        "first": "2026-12-24",
+        "last": "2026-12-28",
+        "sourceHeld": 1
+      },
+      {
+        "key": "account-day-sentiment",
+        "sourceRows": 1,
+        "first": "2026-12-28",
+        "last": "2026-12-28",
+        "sourceHeld": 1
+      },
+      {
+        "key": "account-day-sox",
+        "sourceRows": 1,
+        "first": "2026-12-28",
+        "last": "2026-12-28",
+        "sourceHeld": 0
+      },
+      {
+        "key": "account-day-vix",
+        "sourceRows": 13,
+        "first": "2026-12-09",
+        "last": "2026-12-28",
+        "sourceHeld": 0
+      }
+    ]
+  },
+  "dec2026": {
+    "TNX_DGS10_bp": {
+      "from": "2026-12-01",
+      "to": "2026-12-24",
+      "common": 18,
+      "identicalLevels": 7,
+      "sameDirection": 12,
+      "opposite": [
+        "2026-12-10",
+        "2026-12-18"
+      ],
+      "flatOnOneSide": [
+        "2026-12-03",
+        "2026-12-07",
+        "2026-12-24"
+      ]
+    },
+    "KRWX_DEXKOUS_001KRW": {
+      "from": "2026-12-01",
+      "to": "2026-12-24",
+      "common": 18,
+      "identicalLevels": 0,
+      "sameDirection": 8,
+      "opposite": [
+        "2026-12-02",
+        "2026-12-08",
+        "2026-12-09",
+        "2026-12-10",
+        "2026-12-11",
+        "2026-12-15",
+        "2026-12-17",
+        "2026-12-21",
+        "2026-12-22"
+      ],
+      "flatOnOneSide": []
+    }
+  },
+  "fearGreedFlowAtTwoDecimals": {
+    "sp500": {
+      "first": "2023-12-29",
+      "last": "2026-12-28",
+      "common": 750,
+      "different": 0,
+      "lastDifference": null,
+      "differentDates": [],
+      "excludedConflicts": []
+    },
+    "vix": {
+      "first": "2023-12-29",
+      "last": "2026-12-28",
+      "common": 750,
+      "different": 4,
+      "lastDifference": "2026-12-02",
+      "differentDates": [
+        {
+          "date": "2026-11-27",
+          "componentMinusCboe": 0.05,
+          "fredMatchesCboe": true
+        },
+        {
+          "date": "2026-11-30",
+          "componentMinusCboe": 0.11,
+          "fredMatchesCboe": true
+        },
+        {
+          "date": "2026-12-01",
+          "componentMinusCboe": 0.18,
+          "fredMatchesCboe": true
+        },
+        {
+          "date": "2026-12-02",
+          "componentMinusCboe": 0.17,
+          "fredMatchesCboe": true
+        }
+      ],
+      "excludedConflicts": []
+    }
+  },
+  "nasdaq100": {
+    "source": "https://www.filings.report/indices/nasdaq-100",
+    "status": "reported-derived",
+    "asOf": "2026-12-23",
+    "basis": "current-members-backcast",
+    "forecast": false,
+    "universe": 99,
+    "marginCompanies": 88,
+    "missing": 11
+  },
+  "cdx": {
+    "codes": "https://www.spglobal.com/spdji/en/documents/additional-material/spgmi-red-cds-index-codes.pdf",
+    "hyOriginal": {
+      "name": "CDX.NA.HY.47-V1",
+      "red": "2I65BRAI7",
+      "annex": "2026-09-28",
+      "indexFactor": 1,
+      "url": "https://www.spglobal.com/spdji/en/documents/additional-material/spgmi-red-cds-index-codes.pdf"
+    },
+    "hyAnnex": {
+      "indexFactor": 0.99,
+      "name": "CDX.NA.HY.47-V2",
+      "red": "2I65BRAK0",
+      "announced": "2026-12-22",
+      "annex": "2026-12-23",
+      "url": "https://www.spglobal.com/spdji/en/documents/index-news-and-announcements/20261222-new-versions-of-cdx-indices-issued-due-to-credit-event-on-csc-holdings-llc.pdf"
+    },
+    "matchingMaturity": 61,
+    "withRed": 0,
+    "identified": 0,
+    "postAnnexClockCandidates": [
+      {
+        "day": "2026-12-23",
+        "model": "price",
+        "ny": "2026-12-23T22:00:00.000Z",
+        "london": "2026-12-23T17:00:00.000Z"
+      },
+      {
+        "day": "2026-12-24",
+        "model": "price",
+        "ny": "2026-12-24T22:00:00.000Z",
+        "london": "2026-12-24T17:00:00.000Z"
+      }
+    ],
+    "verifiedClose": null
+  },
+  "inventory": {
+    "dec23": [
+      {
+        "date": "2026-12-23",
+        "source": "TrendForce · DRAM Market Bulletin",
+        "title": "DRAM 현물시장 연말 재고 정리",
+        "period": "2026-Q4",
+        "window": "in-quarter",
+        "kind": "보고",
+        "asOf": null,
+        "text": "연말 재고 정리 부담으로 현물 거래 부진 · 서버 DRAM 분기 말 보유 수량은 미확인",
+        "url": "https://www.trendforce.com/research/download/RP261223GF"
+      },
+      {
+        "date": "2026-12-23",
+        "source": "TrendForce · NAND Flash Market Bulletin",
+        "title": "소비자용 NAND 재고와 기업용 SSD 구분",
+        "period": "2026-Q4",
+        "window": "in-quarter",
+        "kind": "보고",
+        "asOf": null,
+        "text": "소비자용 부문의 높은 재고 수준 보고 · 기업용 SSD 가격 협상 진행 중, 기업용 재고 수량은 미확인",
+        "url": "https://www.trendforce.com/research/download/RP261223LV"
+      }
+    ],
+    "verifiedStocks": null
+  }
+}

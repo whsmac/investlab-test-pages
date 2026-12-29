@@ -16,6 +16,9 @@ import {decodePair,pairedSeries} from './phase15-account-pairs.mjs';
 const keys=Array.from({length:30},(_,i)=>'phase15_history_b197_'+i);
 const check=x=>{if(!x)throw Error('계정 이력 확인 실패')};
 const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+// A typed failure can only be produced by the transport after its bounded retry.
+// Incomplete, foreign and corrupted archive data still fail the whole base read.
+export class HistoryTransportError extends Error{}
 export async function readAccountHistory(client,current,expectedOwner){
  async function identity(){
   check(current());
@@ -35,7 +38,11 @@ export async function readAccountHistory(client,current,expectedOwner){
   for(let attempt=0;missing.length;attempt++){
    const get=()=>client.from('investlab_phase2_documents').select('user_id,module,document_key,revision,payload')
     .eq('user_id',owner).eq('module','research_reference').in('document_key',missing).limit(missing.length+1);
-   const out=await readPage(get,current);
+   const out=await readPage(get,current).catch(e=>{
+    if(current()&&e instanceof TypeError&&retryable(e.status??e.response?.status??0))throw new HistoryTransportError('archive-transport');
+    throw e;
+   });
+   if(current()&&out.error&&retryable(out.status??out.error.status))throw new HistoryTransportError('archive-transport');
    check(current()&&!out.error&&Array.isArray(out.data)&&out.data.length<=missing.length);
    check(attempt===0||out.data.length>0);
    const left=new Set(missing);
@@ -161,11 +168,12 @@ export async function readReleases(client,current,{onInvalid=()=>{},now=Date.now
  }
  check(await user()===owner&&current());
  const result=reconcileReleases([...rows,...weeklySummaries(weeks),...pairedSeries(pairs)]);
- for(const r of result)if(r.feed==='yvix'&&r.format==='P15_DAILY_2')restoredVix.add(Object.freeze(r));
+ for(const r of result)if(r.feed&&r.format==='P15_DAILY_2')restoredDaily.add(Object.freeze(r));
  return result;
 }
-const restoredVix=new WeakSet();
-export const isRestoredYahooVix=r=>restoredVix.has(r);
+const restoredDaily=new WeakSet();
+export const isRestoredDaily=r=>restoredDaily.has(r);
+export const isRestoredYahooVix=r=>isRestoredDaily(r)&&r.feed==='yvix';
 export function reconcileReleases(rows){
  const groups=new Map(),out=[];
  for(const r of rows){

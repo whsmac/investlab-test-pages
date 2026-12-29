@@ -77,6 +77,8 @@ export async function loadExistingFx({origin,fetcher=fetch,today=new Date()}={})
  if(!fallbackFailed){try{rows=mergeRecentFx(raw,fallback.value,today.toISOString().slice(0,10));}catch{fallbackFailed=true;}}
  // Map existing observations, keeping H.10 and later Yahoo fallback separate.
  return {rows:rows.map(r=>({date:r.date,close:r.close,source:r.source==='Yahoo Finance KRW=X'?'Yahoo Finance KRW=X':'Federal Reserve H.10 DEXKOUS'})).sort((a,b)=>a.date.localeCompare(b.date)),
+  // The validated Yahoo overlap is evidence for a separate comparison only.
+  yahooEvidence:fallbackFailed?[]:fallback.value.rows.map(({date,close})=>({date,value:close,source:'Yahoo Finance KRW=X'})),
   primaryFailed:primary.status!=='fulfilled',fallbackFailed,portfolioPrices:projectExistingPortfolioPrices(primary.status==='fulfilled'?primary.value:[],{today})};
 }
 

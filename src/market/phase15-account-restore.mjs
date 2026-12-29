@@ -1,4 +1,4 @@
-import {readAccountHistory,readReleases} from './phase15-account-history.mjs';
+import {readAccountHistory,readReleases,HistoryTransportError} from './phase15-account-history.mjs';
 
 // Coalesce pageshow and visibilitychange. Hiding the tab invalidates all pending results.
 // Explicit clear persists until a session change. A manual file selection lasts one visit.
@@ -31,9 +31,16 @@ export async function readAccountBundle(client,current,{history=readAccountHisto
  let rejected=0;
  const unavailable=[];
  const [files,updates]=await Promise.all([
-  history(client,current,owner),
+  history(client,current,owner).catch(error=>{
+   if(!current()||!(error instanceof HistoryTransportError))throw error;
+   return null;
+  }),
   extra(client,current,{expectedOwner:owner,onInvalid:()=>rejected++,onUnavailable:prefix=>unavailable.push(prefix)}).then(rows=>({ok:true,rows}),()=>({ok:false,rows:[]}))
  ]);
  if(await user()!==owner||!current())throw Error('changed-account');
+ if(files===null){
+  if(!updates.ok)throw Error('account-unavailable');
+  return {files:[],...updates,rejected,unavailable:['history',...unavailable]};
+ }
  return {files,...updates,rejected,...(unavailable.length?{unavailable}:{})};
 }

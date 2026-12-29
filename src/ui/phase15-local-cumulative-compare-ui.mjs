@@ -42,7 +42,7 @@ function exceptionPanel(target,r){
 export function renderLocalCumulativeCompare(target,reader,{ready=false}={}){
  const state=reader.view(),prior=target.querySelector?.('details[open][data-detail-key]'),details=el('details','phase15-detail');
  details.dataset.detailKey='cumulative-compare';details.open=!!prior||state.status!=='idle';
- details.append(el('summary','','누적 기록 일괄 대조 (실환경 검증용)'),el('p','muted','본인 보관 지표 및 선택한 개인 장기 자료를 열고 형님 트래커의 정규화된 누적 JSON을 선택합니다. 장치 안에서만 비교하며 원값을 저장/전송하거나 공식 검증 결과로 바꾸지 않습니다.'));
+ details.append(el('summary','','누적 기록 일괄 대조 (실환경 검증용)'),el('p','muted','본인 자료 복원 후 검증할 트래커 누적 JSON을 선택합니다. 1단계 게시 자료와 계정의 후속 일별 관측도 출처별로 대조합니다. 장치 안에서만 비교하며 원값을 저장/전송하거나 공식 검증 결과로 바꾸지 않습니다.'));
  const label=el('label','','누적 JSON 파일 '),input=el('input');input.type='file';input.accept='.json,application/json';input.id='phase15-cumulative-local-file';label.htmlFor=input.id;label.append(input);
  const open=el('button','','일괄 대조'),clear=el('button','','대조 파일 해제');open.type=clear.type='button';open.disabled=!ready||state.status==='loading';clear.disabled=state.status==='idle';
  open.onclick=()=>void reader.open(input.files?.[0]);clear.onclick=()=>reader.clear();

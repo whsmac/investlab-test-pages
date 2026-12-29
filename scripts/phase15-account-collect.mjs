@@ -160,14 +160,28 @@ export async function collect({now=new Date(),load=download,loadStatus=load===do
  const end=closeDay(now),result=[],audit=[],entries=new Map();
  ensure(isoDay(end)&&end>='2026-12-28'&&feeds.every(k=>Object.hasOwn(DAILY,k)));
  // Resume at the last stored date to check revisions. A failed day never advances the cursor.
- let cursor=DAILY.yvix.through;
  const yahooEnd=closeDay(now,17);
+ const yahooDates=new Set([DAILY.yvix.through]),cboeDates=new Set();
  for(const key of known){
-  const m=/^p15obs_yvix_(\d{4})(\d{2})(\d{2})_/.exec(key);
-  if(m){const d=m.slice(1).join('-');if(isoDay(d)&&d>cursor&&d<=yahooEnd)cursor=d;}
+  const m=/^p15obs_(yvix|vix)_(\d{4})(\d{2})(\d{2})_/.exec(key);
+  if(!m)continue;
+  const date=m.slice(2).join('-');
+  if(isoDay(date)&&date>DAILY.yvix.through&&date<=yahooEnd&&![0,6].includes(new Date(date).getUTCDay()))
+   (m[1]==='yvix'?yahooDates:cboeDates).add(date);
  }
+ const sorted=[...yahooDates].sort(),cursor=sorted.at(-1);
+ // A later checkpoint must not strand a missed earlier Yahoo observation. Cboe supplies
+ // only the trading dates. Query one bounded range per hole, never use its level.
+ const gaps=new Map();
+ for(const date of [...cboeDates].sort()){
+  if(date>=cursor||yahooDates.has(date))continue;
+  const anchor=sorted.findLast(d=>d<date);
+  gaps.set(anchor,date);
+ }
+ const windows=new Map([...gaps].map(([a,d])=>[d,a]));
+ if(yahooEnd>cursor)windows.set(yahooEnd,cursor);
  async function read(key,through){
-  const start=key==='yvix'?cursor:undefined;
+  const start=key==='yvix'?windows.get(through):undefined;
   const url=dailyUrl(key,through,start),res=await load(key,through,false,start);
   const at=Date.parse(res.retrievedAt);
   ensure(res.url===url&&Number.isFinite(at)&&new Date(at).toISOString()===res.retrievedAt&&through<=closeDay(at),'source-mismatch');
@@ -183,8 +197,8 @@ export async function collect({now=new Date(),load=download,loadStatus=load===do
  const jobs=[...new Set(feeds.filter(k=>!reuse.includes(k)))];
  if(jobs.includes('vix'))jobs.push('vixfred');
  // Year-specific exchange files must include missed trading days across New Year.
- const requests=jobs.flatMap(k=>k==='yvix'?(yahooEnd>cursor?[[k,yahooEnd]]:[]):k==='trader'?Array.from({length:+end.slice(0,4)-2025},(_,i)=>[k,2026+i===+end.slice(0,4)?end:(2026+i)+'-12-31']):[[k,end]]);
- if(jobs.includes('yvix')&&yahooEnd<=cursor)audit.push({feed:'yvix',status:'covered-or-preclose',latest:cursor});
+ const requests=jobs.flatMap(k=>k==='yvix'?[...windows.keys()].map(d=>[k,d]):k==='trader'?Array.from({length:+end.slice(0,4)-2025},(_,i)=>[k,2026+i===+end.slice(0,4)?end:(2026+i)+'-12-31']):[[k,end]]);
+ if(jobs.includes('yvix')&&!windows.size)audit.push({feed:'yvix',status:'covered-or-preclose',latest:cursor});
  for(let i=0;i<requests.length;i+=4){
   await Promise.all(requests.slice(i,i+4).map(async([feed,through])=>{
    try{const r=await read(feed,through);
@@ -217,12 +231,18 @@ export async function collect({now=new Date(),load=download,loadStatus=load===do
    });
    if(report.peers.some(p=>p.different.length))report.status='peer-review';
   }
-  const missing=[...peerDates.get(id)].filter(d=>d>start&&d<=meta.end&&!here.has(d)&&
+  if(feed==='yvix'){
+   report.start=meta.start;report.end=meta.end;
+   if(meta.end<cursor)report.backfill=true;
+  }
+  const expected=feed==='yvix'?new Set([...peerDates.get(id),...cboeDates]):peerDates.get(id);
+  const missing=[...expected].filter(d=>d>start&&d<=meta.end&&!here.has(d)&&
    (feed!=='trader'||d.slice(0,4)===meta.end.slice(0,4))).sort();
   if(missing.length)Object.assign(report,{peerGap:missing.length,firstMissing:missing[0],lastMissing:missing.at(-1),status:'peer-gap-retry'});
   if(feed==='vixfred')continue;
-  // Do not checkpoint beyond a gap. Replay the same small window on the next run.
-  if(feed==='yvix'&&missing.length)continue;
+  // A missing tail does not invalidate completed rows. An internal gap with no durable
+  // peer receipt needs the previous cursor for retry, so quarantine just that suffix.
+  const holdFrom=feed==='yvix'?missing.find(d=>!cboeDates.has(d)):null;
   if(feed==='comp'||feed==='sox'){
    const giw=entries.get('giw'+feed+'@'+end);
    if(giw){
@@ -233,7 +253,7 @@ export async function collect({now=new Date(),load=download,loadStatus=load===do
   if(pending&&feed==='sentiment')report.status='preclose-retry';
   if(latest<through){report.status='stale-retry';continue;}
   for(const row of rows){
-   if(row.date<through)continue;
+   if(row.date<through||holdFrom&&row.date>=holdFrom)continue;
    let state='observation';
    if(row.date===through){
     if(!Object.hasOwn(boundaryReceipts,feed)||boundaryReceipts[feed]===sha(JSON.stringify([feed,row.date,row.value])))continue;

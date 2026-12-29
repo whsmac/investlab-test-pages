@@ -201,6 +201,9 @@ const d08LocalOrigin=origin=>origin===D08_LOCAL||origin===D08_LOCAL+'?utm_source
 export function phase15PublishedReadOrigin(origin){
  return d08LocalOrigin(origin)?'https://whsmac.github.io/investlab-test-pages/market-trends.html':origin;
 }
+// An audit uses the published rows before private overlays or later edits to the display map.
+const publishedRows=new WeakMap();
+export const phaseOneEvidence=state=>publishedRows.get(state)||[];
 export async function loadPhase15({origin,today=new Date(),fetcher,existingScalarArchive=null,loadTrends=loadPublishedMarketTrends,loadIndices=loadPublishedMarketIndices,loadFx=loadExistingFx,loadFomc=loadExistingFomcSamples}={}){
  const opts={origin:phase15PublishedReadOrigin(origin),today,...(fetcher?{fetcher}:{})};
  const readFomc=async()=>{try{return await loadFomc(opts);}catch(error){
@@ -217,7 +220,17 @@ export async function loadPhase15({origin,today=new Date(),fetcher,existingScala
  }
  const existing=adaptPhase1({trends,indices,fx,fomc,today,errors,diagnostics});
  const items=existingScalarArchive?applyScalarArchive(existing,{log:existingScalarArchive.log,knownAt:today.toISOString()}):existing;
- return {trends,portfolioPrices:fx?.portfolioPrices??null,items,errors,diagnostics};
+ const state={trends,portfolioPrices:fx?.portfolioPrices??null,items,errors,diagnostics};
+ const series=[];
+ for(const id of ['sp500','nasdaq100','us10y','wti','usdkrw']){
+  const item=existing.get(id);
+  if(!item?.rows.length||errors[item.binding.route])continue;
+  const rows=id==='usdkrw'&&fx?.yahooEvidence?.length?
+   [...item.rows.filter(r=>r.source!=='Yahoo Finance KRW=X'),...fx.yahooEvidence]:item.rows;
+  series.push(Object.freeze({id,rows:Object.freeze(rows.map(({date,value,source})=>Object.freeze({date,value,source})))}));
+ }
+ publishedRows.set(state,Object.freeze(series));
+ return state;
 }
 export function viewItem(items,id,p){
  const item=items.get(id)||byId.get(id);

@@ -48,6 +48,7 @@ export function cdxCheck(a,b){
  return {issues:[...new Set(issues)],equal:issues.length?null:a.value===b.value,formalResult:null};
 }
 export async function replay(pub,cache,personal){
+ const reports=supplierReports.filter(r=>r.date<='2026-12-04'); // B208 archived set
  const previous=json('docs','phase15-b207-review-20261229.json');
  const groups=groupedChecks();
  const fresh=groups.filter(g=>g.requiresFreshTracker);
@@ -111,6 +112,6 @@ export async function replay(pub,cache,personal){
   nq:{changed,fieldMatch,volumeDelta:+n[5]-Number(old[5]),volumeEqualsPriorDay:n[5]===newer.get('2026-12-23')[5],contractConfirmed:false},
   yahoo:{url:yahooHistory,phaseOneRows:trends.observations.filter(r=>r.source_symbol==='^VIX').length,cross},
   sentiment:{asOf:sent.asOf,components:sent.components,finalCloseConfirmed:false},cdx,
-  industry:{reports:supplierReports.length,quantitySeries:quantitySeries(supplierReports).length},groups};
+  industry:{reports:reports.length,quantitySeries:quantitySeries(reports).length},groups};
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)console.log(JSON.stringify(await replay(...process.argv.slice(2)),null,2));

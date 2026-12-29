@@ -97,7 +97,7 @@ function chart(item,view,{interactive=true}={}){
 }
 let localHistoryEpoch=0;
 let period='1m',state={items:adaptPhase1(),trends:null},request=0,privateRequest=0,privateItems=new Map(),privateReportFacts=[],privateReferenceCoverage=null,m2Selection={},publicPolicyItem=null;
-const compareEvidence=()=>({ready:(privateItems.size>0||privateReportFacts.length>0)&&localBatch.view().status!=='loading',epoch:privateRequest+':'+localHistoryEpoch,items:privateItems,supplemental:privateReportFacts,localHistory:collectLocalHistory,localReports:collectLocalReports});
+const compareEvidence=()=>({ready:(privateItems.size>0||privateReportFacts.length>0)&&localBatch.view().status!=='loading',epoch:privateRequest+':'+localHistoryEpoch,items:privateItems,supplemental:privateReportFacts,phaseOne:state,releases,localHistory:collectLocalHistory,localReports:collectLocalReports});
 const cumulativeReader=createLocalCumulativeCompare({getExisting:compareEvidence,onChange:()=>drawCumulativeCompare()});
 function drawCumulativeCompare(){const root=$('phase15CumulativeCompare');if(root)renderLocalCumulativeCompare(root,cumulativeReader,{ready:compareEvidence().ready});}
 const onLocalFileChange=()=>{localHistoryEpoch++;cumulativeReader.clear({notify:false});if(localBatch.view().status!=='loading')render();};
@@ -114,7 +114,7 @@ function drawBatch(){
 let releases=[];
 import {createRestoreTask,readAccountBundle} from '../market/phase15-account-restore.mjs';
 import {preview2027,previewText} from '../market/phase15-annual-preview.mjs';
-import {liquidityBrief,hyAnnex,hySettlement} from '../market/phase15-source-brief.mjs';
+import {liquidityBrief,hyAnnex,hySettlement,hyOriginal,hyRedUrl} from '../market/phase15-source-brief.mjs';
 import {hasAccountSession,observationGroups} from '../market/phase15-account-history.mjs';
 const restore=createRestoreTask(restoreHistoryNow);
 const restoreHistory=()=>{
@@ -132,14 +132,15 @@ async function restoreHistoryNow(current){
   if(!current())return;
   const {files,rows,ok,rejected,unavailable=[]}=await readAccountBundle(client,current);
   if(!current())return;
-  releases=rows;
-  await localBatch.open(files);
+  localHistoryEpoch++;cumulativeReader.clear({notify:false});releases=rows;
+  if(unavailable.includes('history'))localBatch.clear();
+  else await localBatch.open(files);
   if(!current())return;
   const v=localBatch.view();
-  historyStatus('계정 장기 이력 '+(v.openedGroups===37&&v.openedFiles===39?'복원 완료':'일부 미복원')+' · '+(v.openedGroups||0)+'/37 경로 · 기준 자료 41개 중 이전 판본 2개 제외 · 최신 발표일은 지표별 확인 · '+(ok?'추가 기록 '+releases.length+'건'+(rejected?' · 형식 보류 '+rejected+'건':'')+(unavailable.length?' · 일부 미복원 '+unavailable.map(k=>({p15obs:'일별',p15week:'주간',p15inventory:'재고',p15release:'발표',p15gpu:'GPU',p15fsr:'연준 보고서',p15pair:'분기·비교'})[k]).join(', ')+' · 탭 복귀 시 재시도':''):'추가 기록 조회 실패'));
- }catch{if(current())historyStatus('계정 장기 이력 복원 실패 · 로그인 상태 확인 후 다시 열어 주세요.');}
+  historyStatus('계정 장기 이력 '+(v.openedGroups===37&&v.openedFiles===39?'복원 완료':'일부 미복원')+' · '+(v.openedGroups||0)+'/37 경로 · 기준 자료 41개 중 이전 판본 2개 제외 · 최신 발표일은 지표별 확인 · '+(ok?'추가 기록 '+releases.length+'건'+(rejected?' · 형식 보류 '+rejected+'건':'')+(unavailable.length?' · 일부 미복원 '+unavailable.map(k=>({history:'기준 파일',p15obs:'일별',p15week:'주간',p15inventory:'재고',p15release:'발표',p15gpu:'GPU',p15fsr:'연준 보고서',p15pair:'분기·비교'})[k]).join(', ')+' · 탭 복귀 시 재시도':''):'추가 기록 조회 실패'));
+ }catch{if(current()){clearLocalFiles();historyStatus('계정 장기 이력 복원 실패 · 로그인 상태 확인 후 다시 열어 주세요.');}}
 }
-function clearLocalFiles(){releases=[];historyStatus('계정 장기 이력 해제');localBatch.clear();$('phase15LocalBatchFiles').value='';$('phase15LocalBatchNewEditions').checked=false;}
+function clearLocalFiles(){localHistoryEpoch++;cumulativeReader.clear({notify:false});releases=[];historyStatus('계정 장기 이력 해제');localBatch.clear();$('phase15LocalBatchFiles').value='';$('phase15LocalBatchNewEditions').checked=false;}
 const boardBriefReader=createBoardBriefReader({getClient:()=>existingM2Client(),onChange:()=>render()});
 const watchReader=createWatchlistRead({getClient:()=>existingM2Client(),onChange:()=>{drawWatchReader();refreshWatchStatus();}});
 function watchPriceOptions(){
@@ -281,6 +282,9 @@ function indicatorCard(item,expanded=new Set()){
  if(item.id==='cdx_hy'){
   const note=el('p','muted','2026-12-23 기준 '+hyAnnex.name+' · RED '+hyAnnex.red+' · 거래 집계에는 판본과 종가 시각이 없어 동일 종가 미확인 · ');
   const a=el('a','','S&P 판본 공지');a.href=hyAnnex.url;a.target='_blank';a.rel='noopener noreferrer';note.append(a);details.append(note);
+  const red=el('a','muted','S&P RED 코드표 · 47 V1 '+hyOriginal.red+' (잔존 비율 100%) → 47 V2 '+hyAnnex.red+' (99%) · 지수 가격 조정에 사용하지 않음');
+  red.href=hyRedUrl;red.target='_blank';red.rel='noopener noreferrer';
+  const redLine=el('p');redLine.append(red);details.append(redLine);
   const snap=el('a','muted','S&P 수익지수의 기준 가격 · 뉴욕 17시와 런던 17시 구분 · 트래커 기준 시각 미확인');
   snap.href='https://www.spglobal.com/spdji/en/documents/methodologies/methodology-itraxx-cdx-tr-er-return-indices.pdf';snap.target='_blank';snap.rel='noopener noreferrer';
   const ref=el('p');ref.append(snap);details.append(ref);
@@ -563,7 +567,7 @@ function renderReservedSections(){
 async function refresh(){
  const id=++request;$('marketStatus').textContent='기존 게시 자료 읽는 중…';
  const loaded=await loadPhase15({origin:location.href});
- if(id!==request)return;state=loaded;publicPolicyItem=loaded.items.get('fed_target_range');for(const [id,item] of privateItems)state.items.set(id,item);render();
+ if(id!==request)return;localHistoryEpoch++;cumulativeReader.clear({notify:false});state=loaded;publicPolicyItem=loaded.items.get('fed_target_range');for(const [id,item] of privateItems)state.items.set(id,item);render();
 }
 $('m2PrivateHeading').textContent='본인 연구 보관본 ('+ALL_PRIVATE_IDS.length+'개 항목)';
 $('m2PrivateRead').textContent='본인 저장 지표 '+ALL_PRIVATE_IDS.length+'개 열기';

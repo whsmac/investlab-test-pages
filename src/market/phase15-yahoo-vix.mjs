@@ -1,4 +1,4 @@
-import {isRestoredYahooVix} from './phase15-account-history.mjs';
+import {isRestoredYahooVix,isRestoredDaily} from './phase15-account-history.mjs';
 import {DAILY} from './phase15-account-daily.mjs';
 import {INDICATORS} from './phase15-registry.mjs';
 
@@ -20,7 +20,10 @@ export function yahooDisplay(item,releases=[],now=Date.now()){
  const dates=[...byDate.keys()].sort().filter(d=>!revised.has(d));
  const last=dates.at(-1);
  if(!last||item.lastAsOf>last)return item;
- const stop=[...revised].filter(d=>d<last).sort().at(-1);
+ // An observed Cboe trading day reveals a hole, not the missing Yahoo quote.
+ const gaps=releases.filter(r=>isRestoredDaily(r)&&r.feed==='vix'&&Date.parse(r.retrievedAt)<=now&&
+  r.asOf>DAILY.yvix.through&&!byDate.has(r.asOf)).map(r=>r.asOf);
+ const stop=[...revised,...gaps].filter(d=>d<last).sort().at(-1);
  const rows=[];
  for(const date of dates){
   if(stop&&date<=stop)continue;
@@ -29,11 +32,12 @@ export function yahooDisplay(item,releases=[],now=Date.now()){
  }
  const collectedAt=restored.find(r=>r.asOf===last)?.retrievedAt||null;
  const detail=source+' · 기준 '+last+' · '+(collectedAt?'계정 일별 관측':'공개 이력 확인 · 자동 실행 시각 미확인')+
+  (gaps.length?' · Yahoo 누락일 '+[...new Set(gaps)].sort().join(', '):'')+
   (revised.size?' · 정정 확인 전 제외 '+[...revised].sort().join(', '):'');
  const result=Object.freeze({...definition,collectionHold:null,rows:Object.freeze(rows),lastAsOf:last,
   binding:Object.freeze({source,sourceUrl:yahooHistory,route:'yvix',symbol:'^VIX'}),
   collectedAt,sourcePublishedOn:null,estimated:false,private:!!collectedAt,version:'Yahoo ^VIX · '+last,
-  status:revised.size?'부분 자료':now-Date.parse(last)>8*86400000?'지연':'일별 보고',detail,
+  status:revised.size||gaps.length?'부분 자료':now-Date.parse(last)>8*86400000?'지연':'일별 보고',detail,
   analysisNotes:Object.freeze(['SPX 옵션의 30일 기대 변동성 · VXN 및 VIX 선물과 구분'])});
  valid.add(result);
  return result;

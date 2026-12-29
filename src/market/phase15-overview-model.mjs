@@ -35,8 +35,8 @@ export function overviewModel(item,period,chunks=[],releases=[]){
  const alt=joined.sort((a,b)=>b.rows.at(-1).date.localeCompare(a.rows.at(-1).date)||b.rows.length-a.rows.length)[0];
  const result={item,view,unit:item.unit,kind:item.kind,source:'',tag:item.estimated?'추정':item.alternativeDefinition?'대안':item.archiveCoverage?.complete===false?'일부':'',reference:false};
  // Keep the longer paired chart available for periods the Yahoo history cannot cover.
- if(alt&&(item.rows.length<2||item.id==='vix'&&item.binding?.route==='yvix'&&
-   !view.baseline&&period!=='1d'&&alt.rows.length>item.rows.length)){
+ const yahoo=item.id==='vix'&&item.binding?.route==='yvix';
+ if(alt&&(yahoo?!view.baseline&&period!=='1d'&&alt.rows.length>item.rows.length:item.rows.length<2)){
   const {feed,rows,spec}=alt;
   const noReturn=feed==='nq'||feed==='btc';
   const latest=rows.at(-1),start=period==='1d'?rows.at(-2)?.date:calendarStart(latest.date,period);

@@ -11,13 +11,14 @@ test('same existing public loader paths; retain FRED on overlap and only add lat
  const result=await loadExistingFx({origin,today,fetcher:async(url,options)=>{calls.push([url,options.credentials]);return {ok:true,json:async()=>url.endsWith('portfolio-public-history.json')?portfolio:recent};}});
  assert.deepEqual(calls,[[new URL('./data/portfolio-public-history.json',origin).href,'omit'],[new URL('./data/recent-usdkrw-history.json',origin).href,'omit']]);
  assert.deepEqual(result.rows,[{date:'2026-12-22',close:1400,source:'Federal Reserve H.10 DEXKOUS'},{date:'2026-12-23',close:1420,source:'Yahoo Finance KRW=X'}]);
+ assert.deepEqual(result.yahooEvidence.map(r=>r.value),[1410,1420]);
  assert.equal(fred.length,2);
  const item=adaptPhase1({fx:result,today}).get('usdkrw');assert.equal(item.status,'정상');assert.equal(item.rows.at(-1).source,'Yahoo Finance KRW=X');
  const crossing=periodView(item,item.rows,'1d');assert.equal(crossing.change,null);assert.equal(crossing.fxSourceTransition,true);assert.match(crossing.status,/원천 전환/);assert.equal(crossing.points[1].breakBefore,true);
 });
 test('existing fallback parse failure retains original; origin restriction prevents foreign reads',async()=>{
  const result=await loadExistingFx({origin,today,fetcher:async url=>({ok:true,json:async()=>url.endsWith('portfolio-public-history.json')?portfolio:{...recent,database_writes:1}})});
- assert.equal(result.fallbackFailed,true);assert.equal(result.rows.length,1);assert.equal(result.rows[0].close,1400);
+ assert.deepEqual(result.yahooEvidence,[]);assert.equal(result.fallbackFailed,true);assert.equal(result.rows.length,1);assert.equal(result.rows[0].close,1400);
  await assert.rejects(loadExistingFx({origin:'https://evil.invalid/market-trends.html',today,fetcher:()=>{throw Error('must not read');}}),/허용되지/);
 });
 test('legacy extracted reader and FX merge keep exact semantics and no write',async()=>{
