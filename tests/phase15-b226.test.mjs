@@ -17,7 +17,7 @@ test('B226 CLI default tracker for registered exact series; explicit reviewed sc
   assert.match(readFileSync('scripts/'+f,'utf8'),/scheduledIntakeMode\(process.env\)/);
 });
 test('B226 full restored file count never hides an incomplete update read or rejected rows',()=>{
- const v={status:'complete',openedGroups:37,openedFiles:39},b={ok:true,rejected:0,unavailable:[]};
+ const v={status:'complete',openedGroups:37,openedFiles:39,selectedCount:41,unknownCount:0,duplicateCount:0},b={ok:true,rejected:0,unavailable:[]};
  assert.equal(restoreCompletion(v,b),'복원 완료');
  for(const patch of [{ok:false},{rejected:1},{unavailable:['p15obs']},{unavailable:['history']}])
   assert.equal(restoreCompletion(v,{...b,...patch}),'일부 미복원');

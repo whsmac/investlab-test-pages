@@ -1,3 +1,4 @@
+import {trackerDefinitionFollowups} from './phase15-tracker-followup.mjs';
 import {ACCOUNT_DAY_RECEIPTS,validAccountReceipt} from './phase15-account-receipts.mjs';
 import {YAHOO_RECEIPTS,validYahooReceipt} from './phase15-yahoo-receipts.mjs';
 import {TRACKER_FACT_RECEIPTS} from './phase15-tracker-fact-receipts.mjs';
@@ -63,6 +64,9 @@ export function auditScheduledReview({knownAt,expectedScheduledFor,run=null,repo
  const pendingLanes=plan.flatMap(p=>p.lanes.filter(l=>l.action!=='already-evidenced').map(l=>({group:p.group,cycle:p.cycle,...l})));
  const checked=ledger.items.length-counts['offline-only']-counts['not-checked'];
  const auditIssues=[];
+ // A current run's alternative source can be complete yet its tracker definition remains unverified.
+ const trackerFollowups=ledger.checkedOn>='2026-12-30'?trackerDefinitionFollowups(ledger.items):[];
+ if(trackerFollowups.length)auditIssues.push('tracker-alternative-definition-review');
  if(earlyStart)auditIssues.push('scheduler-start-before-gate');
  if(beforeOrInvalid.length)auditIssues.push('claimed-storage-outside-run-or-unverified');
  if(undocumented.length)auditIssues.push('stored-items-not-matched-in-ledger');
@@ -77,5 +81,5 @@ export function auditScheduledReview({knownAt,expectedScheduledFor,run=null,repo
  return {...result,checkedHead,evidenceStatus:auditIssues.length?'attention':'metadata-consistent',ledger:{checkedOn:ledger.checkedOn,completedAt:ledger.completedAt,
   total:ledger.items.length,checked,offline:counts['offline-only'],counts,receiptDocumentsInWindow:receiptKeys.size,receiptItemsInWindow:new Set(receiptWindow.map(r=>r.id)).size,
   claimedNewItems:claimed.length,matchedClaimedItems:claimed.length-beforeOrInvalid.length,claimedOutsideRunOrUnverified:beforeOrInvalid,storedItemsNotInLedger:undocumented},
-  confirmedGroupsReviewed:plan.length,pendingLanes,auditIssues};
+  confirmedGroupsReviewed:plan.length,pendingLanes,...(trackerFollowups.length?{trackerFollowups}:{}),auditIssues};
 }
