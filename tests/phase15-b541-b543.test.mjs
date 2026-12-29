@@ -33,3 +33,22 @@ test('missing, tampered or invalid selected archive is never extracted',async t=
  await writeFile(path,JSON.stringify(a));await assert.rejects(listReviewArchive(p));await assert.rejects(extractReviewArchive(p,0,out));
  assert.deepEqual(await readdir(out),[]);
 });
+test('archive capacity is separately diagnosed without discarding originals or exposing raw payloads',async t=>{
+ const {createHash}=await import('node:crypto');
+ const {inspectPendingArchive}=await import('../scripts/phase15-pending-archive.mjs');
+ const prior=await privateDir(t),current=await privateDir(t);
+ const records=Array.from({length:512},(_,i)=>{
+  const body=JSON.stringify({privateValue:'fixture-'+i});
+  return {feed:'finra',body,sha:createHash('sha256').update(body).digest('hex')};
+ });
+ const original=JSON.stringify({format:'P15_PENDING_ARCHIVE_1',records,stored:false,formalOutcome:null});
+ await writeFile(join(prior,PENDING_ARCHIVE),original,{mode:0o600});
+ await writeFile(join(current,'finra-pending.json'),'{"privateValue":"one-more"}',{mode:0o600});
+ assert.equal((await inspectPendingArchive([prior])).count,512);
+ const expected={status:'pending-archive-review-required',count:0,stored:false,formalOutcome:null,reason:'archive-record-limit'};
+ assert.deepEqual(await inspectPendingArchive([prior,current]),expected);
+ assert.deepEqual(await preservePendingArchive([prior],current),expected);
+ assert.equal(await readFile(join(prior,PENDING_ARCHIVE),'utf8'),original);
+ await assert.rejects(lstat(join(current,PENDING_ARCHIVE)),{code:'ENOENT'});
+ assert.equal(await readFile(join(current,'finra-pending.json'),'utf8'),'{"privateValue":"one-more"}');
+});

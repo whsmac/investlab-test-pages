@@ -1,3 +1,4 @@
+import {priorStatusAllowsAdvance} from './phase15-prior-candidate-policy.mjs';
 import {verifyCurrentReviewCompletion} from './phase15-review-completion.mjs';
 import {recoverPublicHistory,publicHistoryRecoverySummary} from './phase15-public-history-recovery.mjs';
 import {recoverIntakeAuditHistory,intakeAuditRecoverySummary} from './phase15-intake-audit-recovery.mjs';
@@ -197,6 +198,15 @@ export async function beginReviewStateStore(requested,{fallbackDir,now=new Date(
     const reviewCompletion=await verifyCurrentReviewCompletion(p,{completedAt:options.completedAt,intakeHistory:intake.history,publicHistory:pub.history,publicRequired:options.publicHistoryRequired});
     if(reviewCompletion!=='current-review-retained')return {status:'current-review-pointer-retained',reviewCompletion,journalStatus:'journal-pending',pendingRunCount:pending.length,stored:false};
    }
+   // An ineligible pointer cannot clear registrations. The original review
+   // files are still reachable through the journal; copying the growing
+   // archive now would only amplify disk usage and later recovery budgets.
+   // Reconcile and archive them once a pointer is actually eligible.
+   if(!selection.canAdvance||!priorStatusAllowsAdvance(options?.priorStatus))return {
+    status:!selection.canAdvance?'previous-pointer-retained':'prior-review-pointer-retained',
+    pendingArchive:{status:'deferred-pointer-blocked',stored:false,formalOutcome:null},
+    journalStatus:'journal-pending',pendingRunCount:pending.length,stored:false
+   };
    const pendingArchive=await preservePendingArchive(previousRecoveryDirs,p);
    if(pendingArchive.status==='pending-archive-review-required')return {status:'pending-archive-pointer-retained',pendingArchive,journalStatus:'journal-pending',pendingRunCount:pending.length,stored:false};
    const result={...await publishPrivateRunPointer(dir,p,{...options,previous:selection}),pendingArchive};

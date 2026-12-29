@@ -57,3 +57,26 @@ test('pointer seal detects changed or removed archive; legacy v2 still works wit
  await writeFile(path,original);assert.equal((await inspectPreviousRunSelection(state,{now})).dir,second);
  await rm(path);assert.equal((await inspectPreviousRunSelection(state,{now})).status,'pointer-invalid-or-unreadable');
 });
+test('blocked pointer skips redundant archive copies while registered review originals remain recoverable',async t=>{
+ const state=await dir(t),a=await beginReviewStateStore(state,{now});let first,second,third;
+ const payload={format:'synthetic-review',privateField:'pending-original',stored:false};
+ try{first=await make(a);await writePrivatePendingCandidate(first,'cdx-note',payload);assert.equal((await publish(a,first)).status,'pointer-retained');}
+ finally{await a.release();}
+ const b=await beginReviewStateStore(state,{now});
+ try{
+  second=await make(b);await writePrivatePendingCandidate(second,'finra',{sample:true});
+  const r=await b.publishRun(second,{completedAt:at,priorStatus:'prior-review-required'});
+  assert.equal(r.status,'prior-review-pointer-retained');assert.equal(r.pendingArchive.status,'deferred-pointer-blocked');
+  await assert.rejects(lstat(join(second,PENDING_ARCHIVE)),{code:'ENOENT'});
+  assert.equal((await readRunJournal(state)).names.length,1);
+ }finally{await b.release();}
+ const c=await beginReviewStateStore(state,{now});
+ try{
+  assert.deepEqual(c.previousRecoveryDirs,[first,second]);
+  third=await make(c);const r=await publish(c,third);
+  assert.equal(r.journalStatus,'journal-cleared');assert.equal(r.pendingArchive.count,2);
+  const archive=JSON.parse(await readFile(join(third,PENDING_ARCHIVE),'utf8'));
+  assert.deepEqual(archive.records.map(x=>x.feed),['cdx-note','finra']);
+  assert.equal(archive.records[1].body,await readFile(join(second,'finra-pending.json'),'utf8'));
+ }finally{await c.release();}
+});
