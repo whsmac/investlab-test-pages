@@ -1,3 +1,4 @@
+import {cdxSourceEvidence} from './phase15-cdx-source-review.mjs';
 import {closeEvidence,valuationSourceEvidence} from './phase15-close-crosscheck.mjs';
 import {memorySpotEvidence} from './phase15-memory-spot-reference.mjs';
 import {finraEvidence} from './phase15-finra-reference.mjs';
@@ -232,5 +233,5 @@ export function evidenceLines(id){
   n.value!==undefined?n.value+' '+n.unit:null,n.definition,
   n.headlineLowestAverage!==undefined?'최저 호가 평균 '+n.headlineLowestAverage+' '+n.unit+' / 현재 '+n.currentOffers+'매물 최저 '+n.lowestCurrentOffer+' '+n.unit:null,
   n.verdict].filter(Boolean).join(' · '),source:n.source??n.reference?.source,url:n.url??n.reference?.url,
-  additionalSource:n.existing?.source,additionalUrl:n.existing?.url})),...closeEvidence(id),...valuationSourceEvidence(id)];
+  additionalSource:n.existing?.source,additionalUrl:n.existing?.url})),...closeEvidence(id),...valuationSourceEvidence(id),...cdxSourceEvidence(id)];
 }

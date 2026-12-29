@@ -57,15 +57,26 @@ const idle=()=>({status:'idle',message:'개인 자료 미선택',files:[],unknow
 export function createLocalFileBatch({readers,onChange=()=>{}}){
  if(Object.keys(readers).length!==Object.keys(LOCAL_BATCH_GROUPS).length||Object.keys(LOCAL_BATCH_GROUPS).some(k=>typeof readers[k]?.open!=='function'||typeof readers[k]?.clear!=='function'||typeof readers[k]?.status!=='function'))throw Error('개인 파일 reader 경로 누락');
  let gen=0,state=idle();
+ // Track only the readers touched by the last batch; an unrelated individual
+ // selection is not treated as part of this batch.
+ const touched=new Set();
  const publish=s=>{state=s;onChange();};
  function clear(){
   gen++;state={...idle(),status:'loading'};
   for(const r of Object.values(readers))r.clear();
+  touched.clear();
   publish({...idle(),message:'개인 자료 및 일괄 열기 결과 해제'});
  }
  async function open(selection,{allowNewEditions=false}={}){
   if(state.status==='loading')return;
   const files=Array.from(selection||[]),g=++gen;
+  // A replacement selection is a new batch, even if it is incomplete or
+  // invalid. Clear earlier batch readers before publishing its result.
+  if(touched.size){
+   state={...idle(),status:'loading'};
+   for(const key of touched)readers[key].clear();
+   touched.clear();
+  }
   if(!files.length||files.length>MAX_COUNT||files.some(f=>!valid(f))||files.reduce((n,f)=>n+f.size,0)>MAX_BYTES){
    publish({...idle(),status:'error',message:'1~'+MAX_COUNT+'개 일반 파일, 파일당 4MB·전체 24MB 이하에서 선택해 주세요.'});return;
   }
@@ -120,7 +131,7 @@ export function createLocalFileBatch({readers,onChange=()=>{}}){
      used=[selected[0]];args=[matched.get(used[0])];for(const n of selected.slice(1))status.get(n).state='alternate-not-opened';
     }
     let ok=false;
-    try{await readers[group].open(...args);if(g!==gen)return;ok=readers[group].status()==='ready';}catch{if(g!==gen)return;}
+    try{touched.add(group);await readers[group].open(...args);if(g!==gen)return;ok=readers[group].status()==='ready';}catch{if(g!==gen)return;}
     if(ok)openedGroups++;
     for(const n of used)status.get(n).state=ok?(group==='vix'?'pair-opened':freshUsed.has(n)?group.startsWith('giw_')?'sheet-opened':'new-edition-opened':'exact-opened'):'reader-rejected';
    }

@@ -1,0 +1,803 @@
+{
+  "date": "2026-12-29",
+  "indicators": 47,
+  "slots": 354,
+  "formalDecisions": {
+    "pass": 75,
+    "fail": 26,
+    "blocked": 253
+  },
+  "accepted": 0,
+  "focus10": "감독의 정확한 10개 좌표는 확인되지 않아 기존 35개 value_source 보류 중 원천 보완 우선 10개를 작업용으로 선정. 공식 범위·판정 아님.",
+  "rows": [
+    {
+      "key": "sp500@value_source",
+      "formalDecision": "fail",
+      "workGroup": "18-source-priority",
+      "originalCause": "12/24 전판이 보였고 보관 종가는 12/28까지 연장됨",
+      "next": "tracker-row-and-display",
+      "refs": [],
+      "disposition": "prior-reason-retained-formal-decision-unchanged"
+    },
+    {
+      "key": "nasdaq100@value_source",
+      "formalDecision": "fail",
+      "workGroup": "18-source-priority",
+      "originalCause": "이전 판 표시. NDX와 Trader N100 공통 245일 중 두 자리 차이 10일",
+      "next": "tracker-row-and-display",
+      "refs": [
+        {
+          "batch": "B230",
+          "pointer": "notes/1",
+          "role": "definition-discrepancy-not-resolution"
+        },
+        {
+          "batch": "B242",
+          "pointer": "rows/2",
+          "role": "daily-close-crosscheck-not-tracker-verified"
+        }
+      ],
+      "disposition": "reference-linked-formal-decision-unchanged"
+    },
+    {
+      "key": "market_summary@value_source",
+      "formalDecision": "fail",
+      "workGroup": "18-source-priority",
+      "originalCause": "12/24 상승과 12/28 하락은 다른 거래일. 두 지수 공통 종가로 하락 재현",
+      "next": "tracker-row-and-display",
+      "refs": [],
+      "disposition": "prior-reason-retained-formal-decision-unchanged"
+    },
+    {
+      "key": "dow@value_source",
+      "formalDecision": "fail",
+      "workGroup": "18-source-priority",
+      "originalCause": "이전 판 표시. 12/28 FRED와 AP 표시 일치",
+      "next": "tracker-row-and-display",
+      "refs": [],
+      "disposition": "prior-reason-retained-formal-decision-unchanged"
+    },
+    {
+      "key": "nasdaq@value_source",
+      "formalDecision": "fail",
+      "workGroup": "18-source-priority",
+      "originalCause": "GIW와 FRED 공통 38일 중 두 자리 일치 38일. 12/28은 이 비교에서 제외",
+      "next": "tracker-row-and-display",
+      "refs": [
+        {
+          "batch": "B230",
+          "pointer": "notes/0",
+          "role": "definition-discrepancy-not-resolution"
+        },
+        {
+          "batch": "B242",
+          "pointer": "rows/0",
+          "role": "daily-close-crosscheck-not-tracker-verified"
+        }
+      ],
+      "disposition": "reference-linked-formal-decision-unchanged"
+    },
+    {
+      "key": "sox@value_source",
+      "formalDecision": "fail",
+      "workGroup": "18-source-priority",
+      "originalCause": "GIW와 FRED 공통 38일 중 두 자리 일치 38일. 12/28은 이 비교에서 제외",
+      "next": "tracker-row-and-display",
+      "refs": [
+        {
+          "batch": "B230",
+          "pointer": "notes/2",
+          "role": "definition-discrepancy-not-resolution"
+        },
+        {
+          "batch": "B242",
+          "pointer": "rows/1",
+          "role": "daily-close-crosscheck-not-tracker-verified"
+        }
+      ],
+      "disposition": "reference-linked-formal-decision-unchanged"
+    },
+    {
+      "key": "glossary@value_source",
+      "formalDecision": "fail",
+      "workGroup": "18-source-priority",
+      "originalCause": "당시 제목만 표시. 독립 정의 14개 확인",
+      "next": "tracker-row-and-display",
+      "refs": [],
+      "disposition": "prior-reason-retained-formal-decision-unchanged"
+    },
+    {
+      "key": "cdx_hy@value_source",
+      "formalDecision": "fail",
+      "workGroup": "18-source-priority",
+      "originalCause": "거래가격 환산 중앙값, LCH V1 청산가, V2 공지가 서로 다른 자료",
+      "next": "tracker-row-and-display",
+      "refs": [
+        {
+          "batch": "B225",
+          "pointer": "cdxSettlement",
+          "role": "Muse-handoff-reference"
+        }
+      ],
+      "disposition": "reference-linked-formal-decision-unchanged"
+    },
+    {
+      "key": "sp500_growth_margin@value_source",
+      "formalDecision": "fail",
+      "workGroup": "18-source-priority",
+      "originalCause": "12/18 FactSet 보관판은 매출 성장·순이익률만 포함",
+      "next": "tracker-row-and-display",
+      "refs": [],
+      "disposition": "prior-reason-retained-formal-decision-unchanged"
+    },
+    {
+      "key": "nasdaq100_growth_margin@value_source",
+      "formalDecision": "fail",
+      "workGroup": "18-source-priority",
+      "originalCause": "12/28 이익 성장 전망과 과거 전달판 차이. 매출·순이익률은 당시 트래커에도 없음",
+      "next": "tracker-row-and-display",
+      "refs": [
+        {
+          "batch": "B229",
+          "pointer": "missing/2",
+          "role": "unresolved-definition-or-access"
+        },
+        {
+          "batch": "B225",
+          "pointer": "ndxReferences / ndxMarginStatus",
+          "role": "Muse-handoff-reference"
+        },
+        {
+          "batch": "B241",
+          "pointer": "CY2027 net margin search result",
+          "role": "same-definition-not-found"
+        }
+      ],
+      "disposition": "reference-linked-formal-decision-unchanged"
+    },
+    {
+      "key": "inventory@value_source",
+      "formalDecision": "fail",
+      "workGroup": "18-source-priority",
+      "originalCause": "보유 기간과 산업 재고량은 단위·모집단이 다름",
+      "next": "tracker-row-and-display",
+      "refs": [
+        {
+          "batch": "B229",
+          "pointer": "missing/1",
+          "role": "unresolved-definition-or-access"
+        },
+        {
+          "batch": "B225",
+          "pointer": "inventoryReferences / pcCorroboration / inventoryOpen",
+          "role": "Muse-handoff-reference"
+        }
+      ],
+      "disposition": "reference-linked-formal-decision-unchanged"
+    },
+    {
+      "key": "us10y@value_source",
+      "formalDecision": "fail",
+      "workGroup": "18-source-priority",
+      "originalCause": "직전 기록 일치. 12/28 공통일 자료는 보관됨",
+      "next": "tracker-row-and-display",
+      "refs": [],
+      "disposition": "prior-reason-retained-formal-decision-unchanged"
+    },
+    {
+      "key": "wti@value_source",
+      "formalDecision": "fail",
+      "workGroup": "18-source-priority",
+      "originalCause": "직전 기록 일치. 원유 가격에는 월물과 정산 기준이 필요",
+      "next": "tracker-row-and-display",
+      "refs": [],
+      "disposition": "prior-reason-retained-formal-decision-unchanged"
+    },
+    {
+      "key": "nasdaq100_futures@value_source",
+      "formalDecision": "fail",
+      "workGroup": "18-source-priority",
+      "originalCause": "12/24 기존값은 Mar27 최종 체결, 정정 후보는 정산과 일치. 공유 2010일 중 변경 1일",
+      "next": "tracker-row-and-display",
+      "refs": [],
+      "disposition": "prior-reason-retained-formal-decision-unchanged"
+    },
+    {
+      "key": "usdkrw@value_source",
+      "formalDecision": "fail",
+      "workGroup": "18-source-priority",
+      "originalCause": "12/24 H.10과 1단계 일치, Yahoo는 다름. 날짜 이동은 보정 근거가 아님",
+      "next": "tracker-row-and-display",
+      "refs": [],
+      "disposition": "prior-reason-retained-formal-decision-unchanged"
+    },
+    {
+      "key": "vix@value_source",
+      "formalDecision": "fail",
+      "workGroup": "18-source-priority",
+      "originalCause": "Cboe는 12/28, 보관 VIXCLS는 12/24까지. 트래커 전값은 역산 근거",
+      "next": "tracker-row-and-display",
+      "refs": [
+        {
+          "batch": "B244",
+          "pointer": "VIX source scope / yahooBase",
+          "role": "existing-Yahoo-daily-reuse-not-new-observation"
+        }
+      ],
+      "disposition": "reference-linked-formal-decision-unchanged"
+    },
+    {
+      "key": "hy_spread@value_source",
+      "formalDecision": "fail",
+      "workGroup": "18-source-priority",
+      "originalCause": "12/23 일치 후 12/24 자료 미반영. 보관 OAS 마지막 2026-12-24",
+      "next": "tracker-row-and-display",
+      "refs": [],
+      "disposition": "prior-reason-retained-formal-decision-unchanged"
+    },
+    {
+      "key": "cnn_fear_greed@value_source",
+      "formalDecision": "fail",
+      "workGroup": "18-source-priority",
+      "originalCause": "공통 751일 중 12/28 한 건 정정 후보. 12/29 잠정행 별도",
+      "next": "tracker-row-and-display",
+      "refs": [],
+      "disposition": "prior-reason-retained-formal-decision-unchanged"
+    },
+    {
+      "key": "bank_reserves@value_source",
+      "formalDecision": "fail",
+      "workGroup": "other-existing-failure",
+      "originalCause": "H.4.1 수요일 잔액과 주간 일평균 열 차이",
+      "next": "same-edition-display-or-recheck-both",
+      "refs": [],
+      "disposition": "prior-reason-retained-formal-decision-unchanged"
+    },
+    {
+      "key": "tga@value_source",
+      "formalDecision": "fail",
+      "workGroup": "other-existing-failure",
+      "originalCause": "H.4.1 수요일 잔액과 주간 일평균 열 차이",
+      "next": "same-edition-display-or-recheck-both",
+      "refs": [],
+      "disposition": "prior-reason-retained-formal-decision-unchanged"
+    },
+    {
+      "key": "us10y@history_reference",
+      "formalDecision": "fail",
+      "workGroup": "other-existing-failure",
+      "originalCause": "12/21 ^TNX와 DGS10 차이 -1bp",
+      "next": "tracker-row-and-display",
+      "refs": [],
+      "disposition": "prior-reason-retained-formal-decision-unchanged"
+    },
+    {
+      "key": "wti@history_reference",
+      "formalDecision": "fail",
+      "workGroup": "other-existing-failure",
+      "originalCause": "12/23 기존값은 Feb27 정산과 일치하고 마지막 체결과 차이",
+      "next": "tracker-row-and-display",
+      "refs": [],
+      "disposition": "prior-reason-retained-formal-decision-unchanged"
+    },
+    {
+      "key": "market_summary@interpretation",
+      "formalDecision": "fail",
+      "workGroup": "other-existing-failure",
+      "originalCause": "기존 종가 요약에 사건 설명 누락. 12/28 미국장 보도 별도 연결",
+      "next": "tracker-row-and-display",
+      "refs": [],
+      "disposition": "prior-reason-retained-formal-decision-unchanged"
+    },
+    {
+      "key": "fed_briefing@interpretation",
+      "formalDecision": "fail",
+      "workGroup": "other-existing-failure",
+      "originalCause": "Board·SEP와 레포·유동성 종합 설명의 범위 차이. 검증된 관측별 분리",
+      "next": "tracker-row-and-display",
+      "refs": [],
+      "disposition": "prior-reason-retained-formal-decision-unchanged"
+    },
+    {
+      "key": "glossary@interpretation",
+      "formalDecision": "fail",
+      "workGroup": "other-existing-failure",
+      "originalCause": "당시 풀이 누락. 독립 설명 14개와 트래커 문구는 별개",
+      "next": "tracker-row-and-display",
+      "refs": [],
+      "disposition": "prior-reason-retained-formal-decision-unchanged"
+    },
+    {
+      "key": "inventory@interpretation",
+      "formalDecision": "fail",
+      "workGroup": "other-existing-failure",
+      "originalCause": "주수·일수는 보유 기간. 공급사별 추정과 PC 구매사 보고를 연결할 수 없음",
+      "next": "tracker-row-and-display",
+      "refs": [
+        {
+          "batch": "B225",
+          "pointer": "inventoryReferences / inventoryOpen",
+          "role": "Muse-handoff-reference"
+        }
+      ],
+      "disposition": "reference-linked-formal-decision-unchanged"
+    },
+    {
+      "key": "btc_etf@value_source",
+      "formalDecision": "blocked",
+      "workGroup": "other-existing-value-hold",
+      "originalCause": "실제 표시 수치 분류: same-current-exact; 동일 원천·정의·관측일 전체 충족 확인 별도.",
+      "next": "same-definition-source-date-and-display",
+      "refs": [],
+      "disposition": "prior-reason-retained-formal-decision-unchanged"
+    },
+    {
+      "key": "algo_buying@value_source",
+      "formalDecision": "blocked",
+      "workGroup": "provisional-10-source-priority",
+      "originalCause": "Goldman 1주 횡보/상승 수치는 트래커 12/21~26 여러 기록과 양립, 메모 발행일/대상/조건부 판본 직접 대조 미완료.",
+      "next": "same-definition-source-date-and-display",
+      "refs": [
+        {
+          "batch": "B241",
+          "pointer": "CTA prior reports / duplicate review",
+          "role": "duplicate-not-new-observation"
+        }
+      ],
+      "disposition": "reference-linked-formal-decision-unchanged"
+    },
+    {
+      "key": "sp500_forward_pe@value_source",
+      "formalDecision": "blocked",
+      "workGroup": "provisional-10-source-priority",
+      "originalCause": "트래커 10월 연준 FSR 월별, InvestLab 12/23 독립 NTM 대체 추정값. 비동일.",
+      "next": "same-definition-source-date-and-display",
+      "refs": [
+        {
+          "batch": "B241",
+          "pointer": "public valuation research / sp500",
+          "role": "separate-NTM-estimate-license-not-tracker-verification"
+        }
+      ],
+      "disposition": "reference-linked-formal-decision-unchanged"
+    },
+    {
+      "key": "sox_forward_pe@value_source",
+      "formalDecision": "blocked",
+      "workGroup": "provisional-10-source-priority",
+      "originalCause": "반올림 표시 양립하나 12/25 보관과 12/27 트래커 관측 날짜 다름.",
+      "next": "same-definition-source-date-and-display",
+      "refs": [
+        {
+          "batch": "B230",
+          "pointer": "notes/3",
+          "role": "definition-discrepancy-not-resolution"
+        },
+        {
+          "batch": "B241",
+          "pointer": "public valuation research / sox",
+          "role": "separate-NTM-estimate-license-not-tracker-verification"
+        }
+      ],
+      "disposition": "reference-linked-formal-decision-unchanged"
+    },
+    {
+      "key": "hbm_price@value_source",
+      "formalDecision": "blocked",
+      "workGroup": "provisional-10-source-priority",
+      "originalCause": "10/2 동일 표시·36GB 12-Hi 계약/LTA 보도 환산 추정 양립, 공식 실제 계약가 아님.",
+      "next": "same-definition-source-date-and-display",
+      "refs": [
+        {
+          "batch": "B230",
+          "pointer": "notes/6",
+          "role": "definition-discrepancy-not-resolution"
+        }
+      ],
+      "disposition": "reference-linked-formal-decision-unchanged"
+    },
+    {
+      "key": "gpu_price@value_source",
+      "formalDecision": "blocked",
+      "workGroup": "provisional-10-source-priority",
+      "originalCause": "표시 추정값 동일하나 트래커 12/28 GPU Poet 3매물 표본, 화면 12/25 기준 타 판본 표시. 원천/기준일 차이.",
+      "next": "same-definition-source-date-and-display",
+      "refs": [
+        {
+          "batch": "B230",
+          "pointer": "notes/4",
+          "role": "definition-discrepancy-not-resolution"
+        },
+        {
+          "batch": "B230",
+          "pointer": "notes/5",
+          "role": "definition-discrepancy-not-resolution"
+        }
+      ],
+      "disposition": "reference-linked-formal-decision-unchanged"
+    },
+    {
+      "key": "contracts_table@value_source",
+      "formalDecision": "blocked",
+      "workGroup": "provisional-10-source-priority",
+      "originalCause": "트래커 6분기 11개 범위와 공개 TrendForce 참고 표 11/11 수치 일치. 1개 미공표, 제품 전환·E/F 구분. 트래커 개별 원판 날짜 및 공식 계약 원표 0/11.",
+      "next": "same-definition-source-date-and-display",
+      "refs": [
+        {
+          "batch": "B229",
+          "pointer": "facts/6",
+          "role": "separate-public-reference"
+        },
+        {
+          "batch": "B229",
+          "pointer": "facts/7",
+          "role": "separate-public-reference"
+        },
+        {
+          "batch": "B229",
+          "pointer": "facts/8",
+          "role": "separate-public-reference"
+        }
+      ],
+      "disposition": "reference-linked-formal-decision-unchanged"
+    },
+    {
+      "key": "contracts_band@value_source",
+      "formalDecision": "blocked",
+      "workGroup": "provisional-10-source-priority",
+      "originalCause": "트래커 별도 밴드 미제공. InvestLab 공개 발표표 11/11 참고 밴드 실제 표시, 원표 그래프 0/11. 독립 검증 유지.",
+      "next": "same-definition-source-date-and-display",
+      "refs": [
+        {
+          "batch": "B229",
+          "pointer": "facts/6",
+          "role": "forecast-not-existing-band-observation"
+        },
+        {
+          "batch": "B229",
+          "pointer": "facts/7",
+          "role": "forecast-not-existing-band-observation"
+        },
+        {
+          "batch": "B229",
+          "pointer": "facts/8",
+          "role": "forecast-not-existing-band-observation"
+        }
+      ],
+      "disposition": "reference-linked-formal-decision-unchanged"
+    },
+    {
+      "key": "btc@value_source",
+      "formalDecision": "blocked",
+      "workGroup": "other-existing-value-hold",
+      "originalCause": "실제 표시 수치 분류: not-comparable-definition-or-date; 동일 원천·정의·관측일 전체 충족 확인 별도.",
+      "next": "same-definition-source-date-and-display",
+      "refs": [],
+      "disposition": "prior-reason-retained-formal-decision-unchanged"
+    },
+    {
+      "key": "dram_price@value_source",
+      "formalDecision": "blocked",
+      "workGroup": "other-existing-value-hold",
+      "originalCause": "실제 표시 수치 분류: not-comparable-definition-or-date; 동일 원천·정의·관측일 전체 충족 확인 별도.",
+      "next": "same-definition-source-date-and-display",
+      "refs": [
+        {
+          "batch": "B239",
+          "pointer": "groups/0",
+          "role": "spot-quote-not-matched-tracker-SKU"
+        }
+      ],
+      "disposition": "reference-linked-formal-decision-unchanged"
+    },
+    {
+      "key": "fear_greed@value_source",
+      "formalDecision": "blocked",
+      "workGroup": "other-existing-value-hold",
+      "originalCause": "Alternative.me 공급자·12/28 관측일·표시값 일치. 정확 UTC 타임스탬프와 동일 발표판 추가 확인.",
+      "next": "same-definition-source-date-and-display",
+      "refs": [],
+      "disposition": "prior-reason-retained-formal-decision-unchanged"
+    },
+    {
+      "key": "institutional_buying@value_source",
+      "formalDecision": "blocked",
+      "workGroup": "provisional-10-source-priority",
+      "originalCause": "실제 표시 수치 분류: not-comparable-definition-or-date; 동일 원천·정의·관측일 전체 충족 확인 별도.",
+      "next": "same-definition-source-date-and-display",
+      "refs": [
+        {
+          "batch": "B229",
+          "pointer": "facts/4",
+          "role": "separate-public-reference"
+        },
+        {
+          "batch": "B229",
+          "pointer": "facts/5",
+          "role": "separate-public-reference"
+        },
+        {
+          "batch": "B229",
+          "pointer": "missing/4",
+          "role": "unresolved-definition-or-access"
+        }
+      ],
+      "disposition": "reference-linked-formal-decision-unchanged"
+    },
+    {
+      "key": "margin_debt@value_source",
+      "formalDecision": "blocked",
+      "workGroup": "other-existing-value-hold",
+      "originalCause": "실제 표시 수치 분류: not-comparable-definition-or-date; 동일 원천·정의·관측일 전체 충족 확인 별도.",
+      "next": "same-definition-source-date-and-display",
+      "refs": [
+        {
+          "batch": "B235",
+          "pointer": "rows",
+          "role": "FINRA-reported-monthly-not-tracker-verified"
+        }
+      ],
+      "disposition": "reference-linked-formal-decision-unchanged"
+    },
+    {
+      "key": "nand_price@value_source",
+      "formalDecision": "blocked",
+      "workGroup": "other-existing-value-hold",
+      "originalCause": "실제 표시 수치 분류: not-comparable-definition-or-date; 동일 원천·정의·관측일 전체 충족 확인 별도.",
+      "next": "same-definition-source-date-and-display",
+      "refs": [
+        {
+          "batch": "B239",
+          "pointer": "groups/1",
+          "role": "spot-quote-not-matched-tracker-SKU"
+        },
+        {
+          "batch": "B239",
+          "pointer": "groups/2",
+          "role": "spot-quote-not-matched-tracker-SKU"
+        }
+      ],
+      "disposition": "reference-linked-formal-decision-unchanged"
+    },
+    {
+      "key": "pension_buying@value_source",
+      "formalDecision": "blocked",
+      "workGroup": "provisional-10-source-priority",
+      "originalCause": "실제 표시 수치 분류: not-comparable-definition-or-date; 동일 원천·정의·관측일 전체 충족 확인 별도.",
+      "next": "same-definition-source-date-and-display",
+      "refs": [
+        {
+          "batch": "B229",
+          "pointer": "facts/2",
+          "role": "separate-public-reference"
+        },
+        {
+          "batch": "B229",
+          "pointer": "facts/3",
+          "role": "separate-public-reference"
+        },
+        {
+          "batch": "B229",
+          "pointer": "missing/3",
+          "role": "unresolved-definition-or-access"
+        }
+      ],
+      "disposition": "reference-linked-formal-decision-unchanged"
+    },
+    {
+      "key": "retail_buying@value_source",
+      "formalDecision": "blocked",
+      "workGroup": "provisional-10-source-priority",
+      "originalCause": "실제 표시 수치 분류: not-comparable-definition-or-date; 동일 원천·정의·관측일 전체 충족 확인 별도.",
+      "next": "same-definition-source-date-and-display",
+      "refs": [
+        {
+          "batch": "B229",
+          "pointer": "facts/0",
+          "role": "separate-public-reference"
+        },
+        {
+          "batch": "B229",
+          "pointer": "facts/1",
+          "role": "separate-public-reference"
+        },
+        {
+          "batch": "B229",
+          "pointer": "missing/0",
+          "role": "unresolved-definition-or-access"
+        }
+      ],
+      "disposition": "reference-linked-formal-decision-unchanged"
+    },
+    {
+      "key": "srf@value_source",
+      "formalDecision": "blocked",
+      "workGroup": "other-existing-value-hold",
+      "originalCause": "12/28 사용 없음과 0 표시 양립; 모든 overnight repo 낙찰 합계에는 시험 거래 포함 가능.",
+      "next": "same-definition-source-date-and-display",
+      "refs": [],
+      "disposition": "prior-reason-retained-formal-decision-unchanged"
+    },
+    {
+      "key": "fed_target_range@value_source",
+      "formalDecision": "blocked",
+      "workGroup": "other-existing-value-hold",
+      "originalCause": "실제 표시 수치 분류: compatible-definition-or-date-caveat; 동일 원천·정의·관측일 전체 충족 확인 별도.",
+      "next": "same-definition-source-date-and-display",
+      "refs": [],
+      "disposition": "prior-reason-retained-formal-decision-unchanged"
+    },
+    {
+      "key": "nasdaq100_forward_pe@value_source",
+      "formalDecision": "blocked",
+      "workGroup": "other-existing-value-hold",
+      "originalCause": "실제 표시 수치 분류: same-current-rounded; 동일 원천·정의·관측일 전체 충족 확인 별도.",
+      "next": "same-definition-source-date-and-display",
+      "refs": [
+        {
+          "batch": "B241",
+          "pointer": "public valuation research / nasdaq100",
+          "role": "separate-NTM-estimate-license-not-tracker-verification"
+        }
+      ],
+      "disposition": "reference-linked-formal-decision-unchanged"
+    },
+    {
+      "key": "on_rrp@value_source",
+      "formalDecision": "blocked",
+      "workGroup": "other-existing-value-hold",
+      "originalCause": "12/28 수치 표시 양립; 낙찰 합계와 잔액 및 시험 포함 범위 미확정.",
+      "next": "same-definition-source-date-and-display",
+      "refs": [],
+      "disposition": "prior-reason-retained-formal-decision-unchanged"
+    },
+    {
+      "key": "m2@value_source",
+      "formalDecision": "blocked",
+      "workGroup": "other-existing-value-hold",
+      "originalCause": "실제 표시 수치 분류: same-current-rounded; 동일 원천·정의·관측일 전체 충족 확인 별도.",
+      "next": "same-definition-source-date-and-display",
+      "refs": [],
+      "disposition": "prior-reason-retained-formal-decision-unchanged"
+    },
+    {
+      "key": "cdx_ig@value_source",
+      "formalDecision": "blocked",
+      "workGroup": "other-existing-value-hold",
+      "originalCause": "12/24 반올림 양립이나 거래 중앙값과 실제 CDX NA IG 지수는 비동등.",
+      "next": "same-definition-source-date-and-display",
+      "refs": [],
+      "disposition": "prior-reason-retained-formal-decision-unchanged"
+    },
+    {
+      "key": "cpi_headline@value_source",
+      "formalDecision": "blocked",
+      "workGroup": "other-existing-value-hold",
+      "originalCause": "실제 표시 수치 분류: same-current-rounded; 동일 원천·정의·관측일 전체 충족 확인 별도.",
+      "next": "same-definition-source-date-and-display",
+      "refs": [],
+      "disposition": "prior-reason-retained-formal-decision-unchanged"
+    },
+    {
+      "key": "cpi_core@value_source",
+      "formalDecision": "blocked",
+      "workGroup": "other-existing-value-hold",
+      "originalCause": "실제 표시 수치 분류: same-current-rounded; 동일 원천·정의·관측일 전체 충족 확인 별도.",
+      "next": "same-definition-source-date-and-display",
+      "refs": [],
+      "disposition": "prior-reason-retained-formal-decision-unchanged"
+    },
+    {
+      "key": "ppi_headline@value_source",
+      "formalDecision": "blocked",
+      "workGroup": "other-existing-value-hold",
+      "originalCause": "실제 표시 수치 분류: same-current-rounded; 동일 원천·정의·관측일 전체 충족 확인 별도.",
+      "next": "same-definition-source-date-and-display",
+      "refs": [],
+      "disposition": "prior-reason-retained-formal-decision-unchanged"
+    },
+    {
+      "key": "ppi_core@value_source",
+      "formalDecision": "blocked",
+      "workGroup": "other-existing-value-hold",
+      "originalCause": "실제 표시 수치 분류: compatible-definition-or-date-caveat; 동일 원천·정의·관측일 전체 충족 확인 별도.",
+      "next": "same-definition-source-date-and-display",
+      "refs": [],
+      "disposition": "prior-reason-retained-formal-decision-unchanged"
+    },
+    {
+      "key": "pce_headline@value_source",
+      "formalDecision": "blocked",
+      "workGroup": "other-existing-value-hold",
+      "originalCause": "실제 표시 수치 분류: same-current-rounded; 동일 원천·정의·관측일 전체 충족 확인 별도.",
+      "next": "same-definition-source-date-and-display",
+      "refs": [],
+      "disposition": "prior-reason-retained-formal-decision-unchanged"
+    },
+    {
+      "key": "pce_core@value_source",
+      "formalDecision": "blocked",
+      "workGroup": "other-existing-value-hold",
+      "originalCause": "실제 표시 수치 분류: same-current-rounded; 동일 원천·정의·관측일 전체 충족 확인 별도.",
+      "next": "same-definition-source-date-and-display",
+      "refs": [],
+      "disposition": "prior-reason-retained-formal-decision-unchanged"
+    },
+    {
+      "key": "fed_briefing@value_source",
+      "formalDecision": "blocked",
+      "workGroup": "other-existing-value-hold",
+      "originalCause": "공식 Board 요약 2/2 및 SEP 복원; 트래커 12/28 기준 레포·유동성 종합 브리핑 내용 미연결.",
+      "next": "same-definition-source-date-and-display",
+      "refs": [],
+      "disposition": "prior-reason-retained-formal-decision-unchanged"
+    },
+    {
+      "key": "watchlist@value_source",
+      "formalDecision": "blocked",
+      "workGroup": "other-existing-value-hold",
+      "originalCause": "각 본인 계정 별개, InvestLab 4개 복원·가격 3/4. 트래커 목록과 동일 계정/티커 요구 아님, 개인 값/티커 비공개.",
+      "next": "same-definition-source-date-and-display",
+      "refs": [],
+      "disposition": "prior-reason-retained-formal-decision-unchanged"
+    },
+    {
+      "key": "update_status@value_source",
+      "formalDecision": "blocked",
+      "workGroup": "other-existing-value-hold",
+      "originalCause": "트래커 전체 화면 07:19 KST 갱신 표시, 지표별 독립 수집 성공/실패/발표 시각 상태는 없음. InvestLab 전체 업데이트 상태 60행(금 1 보조) 확인.",
+      "next": "same-definition-source-date-and-display",
+      "refs": [],
+      "disposition": "prior-reason-retained-formal-decision-unchanged"
+    },
+    {
+      "key": "heatmap_spy@value_source",
+      "formalDecision": "blocked",
+      "workGroup": "other-existing-value-hold",
+      "originalCause": "트래커 최신 구성 503종목, InvestLab 과거 SEC 504종목 및 일부 가격, 구성 기준일과 비교일 상이.",
+      "next": "same-definition-source-date-and-display",
+      "refs": [],
+      "disposition": "prior-reason-retained-formal-decision-unchanged"
+    },
+    {
+      "key": "heatmap_qqq@value_source",
+      "formalDecision": "blocked",
+      "workGroup": "other-existing-value-hold",
+      "originalCause": "양쪽 101종목 표시, 트래커 12월 말과 InvestLab 과거 공시 날짜·확인 가격 범위 상이.",
+      "next": "same-definition-source-date-and-display",
+      "refs": [],
+      "disposition": "prior-reason-retained-formal-decision-unchanged"
+    },
+    {
+      "key": "heatmap_dia@value_source",
+      "formalDecision": "blocked",
+      "workGroup": "other-existing-value-hold",
+      "originalCause": "양쪽 30종목 표시, 비중 기준일과 비교일 상이 일부 가격만 확인.",
+      "next": "same-definition-source-date-and-display",
+      "refs": [],
+      "disposition": "prior-reason-retained-formal-decision-unchanged"
+    },
+    {
+      "key": "heatmap_soxx@value_source",
+      "formalDecision": "blocked",
+      "workGroup": "other-existing-value-hold",
+      "originalCause": "원본 상위 25/전체 33, InvestLab 과거 SEC 31주식 및 일부 가격. 동일 구성·비중·가격 미검증.",
+      "next": "same-definition-source-date-and-display",
+      "refs": [],
+      "disposition": "prior-reason-retained-formal-decision-unchanged"
+    }
+  ],
+  "formalResult": null,
+  "liveValidation": false,
+  "batch": "B246",
+  "sourceFiles": {
+    "B225": "src/market/phase15-muse-b224-evidence.mjs",
+    "B229": "docs/phase15-b229-public-references-20261229.json",
+    "B230": "docs/phase15-b230-public-definition-checks-20261229.json",
+    "B235": "docs/phase15-b235-finra-public-20261229.json",
+    "B239": "docs/phase15-b239-memory-spot-public-20261229.json",
+    "B241": "docs/phase15-b241-valuation-source-review-20261229.md",
+    "B242": "docs/phase15-b242-close-crosscheck-20261229.json",
+    "B244": "docs/phase15-b242-b244-20261229.md"
+  }
+}
