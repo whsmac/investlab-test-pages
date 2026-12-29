@@ -277,3 +277,20 @@ export function companion(items,rows){
  const index=pair?.indexOf(rows);
  return index===0||index===1?{symbol:index===0?'SPX':'NDX',rows:pair[1-index]}:null;
 }
+
+// Explain only publication prerequisites. Actual model eligibility remains
+// with rollingMode and the sector / timing / sample checks in forecast.
+export function publicationNotes(indices,publication,today){
+ const closes=['NDX','SPX'].map(id=>indices?.get(id)?.at(-1)?.date);
+ const {indexDay,marketDay}=publication??{};
+ const notes=['Yahoo Finance 보고 종가 · 나스닥100 '+(closes[0]??'미확인')+' · S&P 500 '+(closes[1]??'미확인'),
+  '1.5 지수 게시일 '+(indexDay??'미확인')+' · 시장 자료 게시일 '+(marketDay??'미확인')];
+ if(!closes.every(validDay)||closes[0]!==closes[1])notes.push('두 지수의 공통 종가 기준일 확인 필요');
+ else if(closes[0]<=edition.date)notes.push(edition.date+' 이후의 공통 종가 대기');
+ else if(!validDay(indexDay)||closes[0]>=indexDay||Date.parse(indexDay)-Date.parse(closes[0])>4*day)
+  notes.push('종가 다음 날부터 4일 이내에 게시된 자료 필요');
+ if(!validDay(indexDay)||indexDay!==today.toISOString().slice(0,10))notes.push('조회일(UTC)과 지수 게시일 일치 필요');
+ if(!validDay(marketDay)||indexDay!==marketDay)notes.push('같은 게시일의 업종·시장 자료 필요');
+ if(notes.length===2)notes.push('게시 날짜 조건 충족 · 표본과 입력 충족 여부는 각 모델에서 따로 판정합니다.');
+ return notes;
+}

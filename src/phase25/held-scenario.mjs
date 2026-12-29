@@ -212,7 +212,10 @@ export function heldPanel(parent,session,results,applied=[],label,risk,held=[],w
      }
     }
     const study=weeklyScenarios(weekly,paired);
-    if(study)weeklyPanel(detail,study);
+    if(study){
+     weeklyPanel(detail,study);
+     personalPanel(detail,study,weekly,session,risk,applied,s.choices);
+    }
     const impact=fold(detail,'제안 v131 · 지표별 10거래일 추정 범위 기여도');
     el(impact,'small','한 지표의 가정만 하락에서 상승으로 바꿀 때의 추정 지수 차이입니다. 각 지표의 차이를 더하면 전체 범위의 폭이 됩니다.');
     for(const r of paired[0].unresolved){
@@ -441,6 +444,23 @@ function weeklyPanel(parent,study){
    el(panel,'p','+'+h.session+'거래일 · 평균 '+fmt(all.mean)+' · 범위 '+fmt(all.low)+' ~ '+fmt(all.high));
   }
  }
+ const quantiles=fold(panel,'제안 v144 · 주간 조합별 중앙값과 사분위수');
+ el(quantiles,'small','목표금리와 나스닥100 선행 P/E는 중립입니다. 같은 조합이 관측된 주 수만큼 반영한 추정 지수의 25%, 50%, 75% 지점입니다. 예측 신뢰구간이 아닙니다.');
+ for(const r of study.indices)for(const h of r.horizons){
+  const v=h.sets[0];
+  el(quantiles,'p',r.symbol+' +'+h.session+'거래일 · '+[v.q1,v.median,v.q3].map(fmt).join(' / '));
+ }
+ const spread=fold(panel,'제안 v145 · 두 지수의 동일 조건 수익률 차이');
+ el(spread,'small','같은 주의 조합으로 나스닥100 추정 수익률에서 S&P 500 추정 수익률을 뺍니다. 목표금리와 나스닥100 선행 P/E의 영향은 두 지수에 같은 방향으로 적용합니다. 우위 횟수는 실제 승률이 아닙니다.');
+ const sign=v=>['하락 요인','중립','상승 요인'][v+1];
+ for(const h of study.spreads){
+  const view=fold(spread,'+'+h.session+'거래일 · '+study.n+'주 기준');
+  for(const row of h.variants){
+   el(view,'p','금리 '+sign(row.rate)+' · 선행 배수 '+sign(row.multiple));
+   el(view,'small','중앙값 '+row.median.toFixed(4)+'%p · 가운데 50% '+row.q1.toFixed(4)+' ~ '+row.q3.toFixed(4)+'%p');
+   el(view,'small','우위 · 나스닥100 '+row.ndx+'주 · S&P 500 '+row.spx+'주 · 동률 '+row.tied+'주');
+  }
+ }
  const alternatives=valuationAlternatives(study,Date.now());
  if(alternatives.length){
   const box=fold(panel,'제안 v143 · 선행 P/E와 목표금리 조합별 비교');
@@ -461,4 +481,54 @@ function weeklyPanel(parent,study){
    el(split,'small','양방향 가정의 범위 폭 기여 · 목표금리 '+h.policy.toFixed(3)+'pt · 선행 P/E '+h.pe.toFixed(3)+'pt');
   }
  }
+}
+
+// Recompute with the same slots, week frequencies and denominator. No
+// substitute quote is introduced, including for the undated B573 editions.
+export function neutralWeekly(weekly,session,risk,applied,choices,ids){
+ if(!ids.length||new Set(ids).size!==ids.length||
+    !ids.every(id=>risk.signals.some(s=>s.id===id)))return null;
+ const signals=risk.signals.map(s=>ids.includes(s.id)?{...s,sign:0}:s);
+ const pair=risk.results.map(({symbol,date,base,path})=>{
+  const ledger=session.find(s=>s.symbol===symbol);
+  return jointStudy(ledger,{symbol,date,base,path},signals,applied,choices);
+ });
+ return weeklyScenarios(weekly,pair);
+}
+
+function personalPanel(parent,original,weekly,session,risk,applied,choices){
+ const box=fold(parent,'제안 v148 · 개인 비교 신호별 영향');
+ el(box,'small','선택한 신호만 중립으로 두고 같은 주와 같은 축별 비중을 적용합니다. 목표금리와 나스닥100 선행 배수는 중립입니다. B573 참고 배수는 기존 값을 대체하지 않습니다.');
+ const names=Object.fromEntries(trackerDefinitions.map(r=>[r.id,r.label]));
+ const modes=new Map([
+  ['pair',{label:'S&P 500·SOX 선행 배수 함께',ids:['sp500_forward_pe','sox_forward_pe']}],
+  ...risk.signals.map(s=>[s.id,{label:names[s.id],ids:[s.id]}])
+ ]);
+ const picker=select(box,'중립으로 둘 개인 신호',Object.fromEntries([...modes].map(([k,v])=>[k,v.label])));
+ const out=el(box,'div');
+ function draw(){
+  out.replaceChildren();
+  const {ids}=modes.get(picker.value);
+  const muted=neutralWeekly(weekly,session,risk,applied,choices,ids);
+  if(!muted||muted.n!==original.n)return el(out,'p','공통 주와 입력 구성 확인 필요');
+  for(const s of risk.signals.filter(s=>ids.includes(s.id))){
+   el(out,'p',names[s.id]+' · '+s.source+' · '+s.date+' · '+s.classification);
+  }
+  for(const r of original.indices){
+   const other=muted.indices.find(t=>t.symbol===r.symbol);
+   el(out,'p',r.symbol+' · 주간 평균 추정 지수 · 기존 → 중립');
+   for(const [i,h] of r.horizons.entries()){
+    const before=h.sets[0].mean,after=other.horizons[i].sets[0].mean;
+    el(out,'small','+'+h.session+'거래일 · '+fmt(before)+' → '+fmt(after)+' · 차이 '+(after-before).toFixed(3)+'pt');
+   }
+  }
+  const compare=fold(out,'제안 v149 · 중립 적용 전후 상대 우위');
+  el(compare,'small','나스닥100 수익률이 S&P 500보다 큰 주의 수와 두 지수 수익률 차이의 중앙값입니다. 같은 '+original.n+'주를 사용했습니다.');
+  for(const [i,h] of original.spreads.entries()){
+   const before=h.variants[0],after=muted.spreads[i].variants[0];
+   el(compare,'p','+'+h.session+'거래일 · '+before.ndx+'주 → '+after.ndx+'주 · '+before.median.toFixed(4)+' → '+after.median.toFixed(4)+'%p');
+  }
+ }
+ picker.onchange=draw;
+ box.ontoggle=()=>{if(box.open)draw();else out.replaceChildren();};
 }

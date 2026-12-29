@@ -48,8 +48,8 @@ test('paired weekly scenarios preserve simultaneous directions, flats, multiplic
  const weekly={start:'2026-12-16',end:'2026-12-23',through:'2026-12-16',n:4,
   profiles:[{up:1,down:2,btc:-1,policy:1,n:3},{up:3,down:1,btc:1,policy:0,n:1}]};
  const [a,b]=weeklyScenarios(weekly,paired()).indices;
- assert.deepEqual(a.horizons[2].sets[0],{flag:null,n:4,mean:116.75,low:112,high:119});
- assert.deepEqual(b.horizons[0].sets[0],{flag:null,n:4,mean:82,low:81,high:89});
+ assert.deepEqual(a.horizons[2].sets[0],{flag:null,n:4,mean:116.75,q1:116,median:116,q3:116,low:112,high:119});
+ assert.deepEqual(b.horizons[0].sets[0],{flag:null,n:4,mean:82,q1:81,median:81,q3:81,low:81,high:89});
  assert.equal(a.horizons[1].sets[2].n,3);
  assert.equal(weeklyScenarios({...weekly,n:5},paired()),null);
  const duplicate=paired();
@@ -85,4 +85,22 @@ test('only unresolved macro slots use matching archive weeks, with monthly direc
  assert.equal(pressure.indices[0].horizons[0].neutral,112);
  assert.equal(pressure.indices[0].horizons[0].adverse,111);
  assert.equal(easing.indices[1].horizons[0].adverse,87);
+});
+
+test('paired spreads use one common signed rate and valuation scenario across opposite paths',()=>{
+ const weekly={start:'2026-12-16',end:'2026-12-23',through:'2026-12-16',n:4,
+  profiles:[{up:1,down:2,btc:-1,policy:1,n:3},{up:3,down:1,btc:1,policy:0,n:1}]};
+ const study=weeklyScenarios(weekly,paired().reverse());
+ for(const {variants} of study.spreads){
+  assert.deepEqual(variants.map(v=>Math.round(v.median)),[35,31,31,31,31]);
+  assert.ok(variants.every(v=>v.ndx===4&&v.spx===0&&v.tied===0));
+ }
+});
+test('B573 evidence is gated by review time and keeps publication and observation dates separate',async()=>{
+ const {valuationReferences}=await import('../src/phase25/valuation-history.mjs');
+ assert.equal(valuationReferences(new Date('2026-12-29T21:25Z')).length,0);
+ const rows=valuationReferences(new Date('2026-12-29T21:26Z'));
+ assert.equal(rows.length,4);
+ assert.match(rows[1].text,/기준일 미확인.*12\/18 발표/);
+ assert.match(rows[3].text,/수치 제외/);
 });

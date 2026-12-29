@@ -218,5 +218,6 @@ export async function readForecast({origin,fetcher,context=false,clock=()=>new D
   }
   const items=adaptPhase1({indices,today,trends:quotes,fx});
   if(context)bindCurrentSignals(items,indices,generatedOn,today,clock,quotes);
-  return {indices,briefing:closeBriefing(items),items,fx};
+  return {indices,briefing:closeBriefing(items),items,fx,
+    publication:{indexDay:generatedOn,marketDay:quotes?.generatedOn??null}};
 }

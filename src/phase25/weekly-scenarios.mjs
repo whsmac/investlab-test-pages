@@ -18,12 +18,13 @@ export function weeklyScenarios(weekly,paired){
  const common=profiles.filter(p=>extra.every(id=>id==='m2'||valid(p[id])));
  const n=common.reduce((a,p)=>a+p.n,0);
  if(!n)return null;
- const indices=[];
+ const indices=[],levelsBySymbol=new Map();
  for(const r of paired){
   if(r.version!=='v132'||r.unset!==7+extra.length||r.unresolved.length!==r.unset||r.ranges.length!==10)return null;
   const byId=new Map(r.unresolved.map(t=>[t.id,t]));
   if(![...remaining,...extra].every(id=>byId.has(id)))return null;
-  const horizons=[];
+  const horizons=[],paths=[];
+  levelsBySymbol.set(r.symbol,paths);
   for(const i of [0,4,9]){
    const {value,low,high}=r.ranges[i];
    const width=id=>byId.get(id).widths[i];
@@ -43,6 +44,7 @@ export function weeklyScenarios(weekly,paired){
     },0);
     return {...p,level:value-dir*impact};
    });
+   paths.push({base:r.base,levels:scenarios.map(p=>p.level),dir,pe,policy});
    const sets=[null,0,1].flatMap(flag=>{
     const rows=scenarios.filter(p=>flag===null||flag===p.policy);
     const n=rows.reduce((sum,p)=>sum+p.n,0);
@@ -51,12 +53,44 @@ export function weeklyScenarios(weekly,paired){
     const mean=rows.reduce((sum,p)=>sum+p.n*p.level,0)/n;
     // Both unassigned votes stay neutral for the mean. Endpoints also
     // include their most adverse combination, with the same denominators.
-    return [{flag,n,mean,low:Math.min(...levels)-(dir>0?policy+pe:0),
+    return [{flag,n,mean,...quantiles(rows.map(p=>({value:p.level,n:p.n})),n),low:Math.min(...levels)-(dir>0?policy+pe:0),
      high:Math.max(...levels)+(dir<0?policy+pe:0)}];
    });
    horizons.push({session:i+1,sets,policy,pe,dir});
   }
   indices.push({symbol:r.symbol,horizons});
  }
- return {indices,n,extra,excluded:weekly.n-n,m2:extra.includes('m2')?weekly.m2:null,first:weekly.first,through:weekly.through};
+ const spreads=pairedSpreads(levelsBySymbol,common,n);
+ return {indices,spreads,n,extra,excluded:weekly.n-n,m2:extra.includes('m2')?weekly.m2:null,first:weekly.first,through:weekly.through};
+}
+
+// Nearest-rank quartiles over weeks, not over distinct direction patterns.
+function quantiles(rows,n){
+ const sorted=rows.slice().sort((a,b)=>a.value-b.value);
+ const at=q=>{
+  let rank=Math.ceil(n*q);
+  for(const row of sorted)if((rank-=row.n)<=0)return row.value;
+ };
+ return {q1:at(.25),median:at(.5),q3:at(.75)};
+}
+
+// Both markets use the very same historical week and signed assumptions.
+// Marginal distribution endpoints cannot be subtracted to recover this spread.
+function pairedSpreads(paths,profiles,n){
+ return [1,5,10].map((session,i)=>{
+  const a=paths.get('NDX')[i],b=paths.get('SPX')[i];
+  const variants=[];
+  for(const [rate,multiple] of [[0,0],[1,1],[1,-1],[-1,1],[-1,-1]]){
+   const shift=r=>r.dir*((r.dir*rate<0?r.policy:0)+(r.dir*multiple<0?r.pe:0));
+   const x=shift(a),y=shift(b);
+   const rows=profiles.map((p,k)=>({n:p.n,value:100*((a.levels[k]-x)/a.base-(b.levels[k]-y)/b.base)}));
+   let ndx=0,spx=0;
+   for(const r of rows){
+    if(r.value>1e-9)ndx+=r.n;
+    else if(r.value< -1e-9)spx+=r.n;
+   }
+   variants.push({rate,multiple,ndx,spx,tied:n-ndx-spx,...quantiles(rows,n)});
+  }
+  return {session,variants};
+ });
 }

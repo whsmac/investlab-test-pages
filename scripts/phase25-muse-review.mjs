@@ -1,4 +1,4 @@
-import {valuationHistory} from '../src/phase25/valuation-history.mjs';
+import {valuationHistory,valuationReferences} from '../src/phase25/valuation-history.mjs';
 import {memoryReferences} from '../src/phase25/memory-contract.mjs';
 import {priorValuation,pairedValuation} from '../src/phase25/valuation-signal.mjs';
 import {wtsEvidence} from '../src/phase25/sox-sensitivity.mjs';
@@ -87,6 +87,8 @@ export function museReview({results,date},now){
  if(memory)rows.push('','## 1.5 B561 · 메모리 과거 보고판','',...memory.map(r=>'- '+r.text+' [출처]('+r.url+')'),'- 공개 참고 88개·출처 작업 77개. 동일 원자료 재보도는 중복 제외했습니다.');
  const history=valuationHistory(now);
  if(history)rows.push('','## 1.5 B567 · 과거 선행 P/E','',...history.rows.map(r=>'- '+r.text+' · ['+r.source+']('+r.url+')'),'- 93개 공개 참고·80개 출처 작업. Boyce 혼합 NTM은 같은 기사 안에서만 대조합니다. 서로 다른 공급자의 배수를 연결하거나 일별 입력으로 대체하지 않습니다.');
+ const references=valuationReferences(now);
+ if(references.length)rows.push('','## 1.5 B573 · SOX와 S&P 500 선행 배수','',...references.map(r=>'- '+r.text+' [출처]('+r.url+')'),'- 누적 공개 참고 97개·출처 작업 84개. 기존 NDX 판본은 재등록하지 않았습니다.');
  rows.push('','## Hansuk 결정 보류','',
   '1. 계정 간 공유 DB 테이블 설치 여부',
   '2. 업로드 자료 영구 저장 방식과 기간',

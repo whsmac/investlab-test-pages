@@ -1,4 +1,5 @@
-import {valuationHistory} from './valuation-history.mjs';
+import {publicationNotes} from './current-signals.mjs';
+import {valuationHistory,valuationReferences} from './valuation-history.mjs';
 import {memoryReferences,contractComparison} from './memory-contract.mjs';
 import {sharedAssumptions} from './shared-assumptions.mjs';
 import {soxText} from './sox-sensitivity.mjs';
@@ -98,6 +99,15 @@ export async function render(root,market){
    }
    el(view,'p','Boyce 혼합 NTM 기준 · 나스닥100 10/6 대비 11월 차이 '+history.change.toFixed(1)+'배 · 11월 S&P 500 대비 +'+history.premium.toFixed(1)+'배(계산 추정)');
   }
+  const references=valuationReferences(Date.now());
+  if(references.length){
+   const panel=fold(area,'제안 v146 · SOX·S&P 500 선행 P/E 출처 비교');
+   el(panel,'small','1.5 B573 · 기준일과 발행일, 집계 방식이 달라 일별 전망에 합산하지 않습니다.');
+   for(const r of references){
+    el(panel,'p',r.text);
+    el(panel,'a','출처 보기').href=r.url;
+   }
+  }
   const refs=memoryReferences(Date.now());
   if(refs){
    const panel=fold(area,'제안 v136 · 메모리 고정거래가와 현물 방향 대조');
@@ -130,6 +140,10 @@ export async function render(root,market){
   if(coverage?.cross&&path.length)disposeStudy=localMacroPanel(area,coverage,path,last,ticker.value);
   else publicAssumptions(area,coverage,path,last,ticker.value);
   if(coverage)disposeRoutes=inputRoutePanel(area,coverage,!!path.length,ticker.value,last.date,models[market.model]);
+  if(market.publication){
+   const check=fold(area,'제안 v150 · 후속 게시본 확인');
+   for(const line of publicationNotes(market.indices,market.publication,new Date()))el(check,'p',line);
+  }
   if(coverage?.hold)return el(area,'p',coverage.hold);
   if(coverage){
    const inputs=fold(area,'트래커 입력 '+coverage.used.length+'/47 · 1.5 자료');
@@ -393,6 +407,7 @@ function archivePanel(root,market){
      }
     }
    }
+   if(updates.brokenPages)el(output,'small','후속 자료 '+updates.brokenPages+'개 경로의 페이지 구성 또는 건수가 일치하지 않아 해당 경로 전체를 제외했습니다. 정상 경로는 유지합니다.');
    if(updates.historyFormat)el(output,'small','기본 이력의 파일 구성·판본 또는 내용 검증 실패. 해당 파일은 계산에서 제외했습니다. 확인된 후속 자료는 유지하고 미완료 경로만 다시 읽을 수 있습니다.');
    if(updates.denied||updates.historyDenied)el(output,'small','접근 제한 또는 요청 오류 · 기본 이력 '+Number(updates.historyDenied)+'개 · 후속 경로 '+updates.denied+'개. 자동 재조회하지 않습니다.');
    if(!updates.available||updates.rejected||updates.unavailable)el(output,'p','후속 이력 일부 확인 불가 · 누락분은 추정하지 않습니다.');

@@ -1,3 +1,4 @@
+import {publicationNotes} from '../src/phase25/current-signals.mjs';
 import {contractComparison} from '../src/phase25/memory-contract.mjs';
 import {stabilityText} from '../src/phase25/year-stability.mjs';
 import {publicPair,publicPairText} from '../src/phase25/held-scenario.mjs';
@@ -43,12 +44,12 @@ export async function publishedSnapshot(dir,today=new Date()){
   reads.set(file,'read');
   return Response.json(parsed);
  };
- const {indices,items,fx}=await readForecast({origin,fetcher,context:true,clock:()=>today});
- return {indices,items,reads,portfolio:fx?.portfolioPrices};
+ const {indices,items,fx,publication}=await readForecast({origin,fetcher,context:true,clock:()=>today});
+ return {indices,items,reads,publication,portfolio:fx?.portfolioPrices};
 }
 
 export async function audit(dir,today=new Date()){
- const {indices,items,reads,portfolio}=await publishedSnapshot(dir,today);
+ const {indices,items,reads,portfolio,publication}=await publishedSnapshot(dir,today);
  // Review metadata is dated separately from the market close. Never feed
  // these later research notes back into the historical forecast.
  const {routes,lanes}=today.getTime()>=Date.parse(dailyReview.completedAt)?sourceReview(null,today.toISOString()):{};
@@ -101,10 +102,10 @@ export async function audit(dir,today=new Date()){
    models:forecasts.map(f=>({name:models[f.model],estimated:true,hold:f.coverage?.hold,inputs:f.estimates.length?f.coverage?.used.map(r=>r.id):[],
     path:f.estimates.map(p=>+p.close.toFixed(2))}))};
  }
- return {date:today.toISOString().slice(0,10),reads:Object.fromEntries(reads),results,shared:sharedAssumptions(pairedInputs)};
+ return {date:today.toISOString().slice(0,10),reads:Object.fromEntries(reads),publication:publicationNotes(indices,publication,today),results,shared:sharedAssumptions(pairedInputs)};
 }
 // Use the selected model, even if a newer proposal was held back.
-export function summary({results,shared}){
+export function summary({results,shared,publication}){
  const lines=['# 게시 데이터 대조','', '지수 | 기준일 | 출처 | 보고 종가 | 모델 | +1일 추정 | +5일 추정 | +10일 추정',
   '---|---|---|---:|---|---:|---:|---:'];
  for(const [symbol,r] of Object.entries(results)){
@@ -115,6 +116,7 @@ export function summary({results,shared}){
   lines.push([symbol,r.asOf,r.closeSource,r.close.toFixed(2),r.model,...[0,4,9].map(i=>path[i]?.toFixed(2)??'보류')].join(' | '));
  }
  lines.push('','거래일 기준 모델 추정이며 실현 성과와 구분합니다.');
+ if(publication)lines.push('','## 제안 v150 · 후속 게시본 확인','',...publication.map(s=>'- '+s));
  if(shared)lines.push('','## 제안 v122 · 47개 지표의 공개 모델 공통 가정','',...publicPairText(shared).map(t=>'- '+t));
  for(const [symbol,r] of Object.entries(results)){
   if(r.contract)lines.push('','## 제안 v136 · '+symbol+' 월별 계약가 대조','',...r.contract.map(t=>'- '+t));
@@ -138,9 +140,11 @@ export function summary({results,shared}){
   for(const replay of r.replays??[])lines.push('','### 제안 v104 · '+replay.ticker,'',...replayText(replay).map(t=>'- '+t));
   const latest=r.models.find(m=>m.name===models.rollingFollow);
   const next=r.models.find(m=>m.name===models.rollingDecline);
+  const stable=r.models.find(m=>m.name===models.yearFollow);
+  if(stable?.hold)lines.push('',symbol+' · '+stable.hold);
   if(next?.hold)lines.push('',symbol+' · '+next.hold);
   if(latest?.hold)lines.push('',symbol+' · '+latest.hold);
-  if([models.rollingFollow,models.rollingDecline].includes(r.model)&&r.events?.sparseFollow)
+  if([models.rollingFollow,models.rollingDecline,models.yearFollow].includes(r.model)&&r.events?.sparseFollow)
    lines.push('',symbol+' · 발표 직후 독립 대조 3일 미만 · 발표 대응 '+r.events.omitted+'일 및 직후 '+r.events.buffer.length+'일 제외 · 비교군 '+r.events.other.length+'일');
  }
  for(const [symbol,{follow}] of Object.entries(results))if(follow)

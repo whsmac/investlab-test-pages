@@ -60,12 +60,12 @@ export async function archiveAudit(client,current,market,showSources,ticket,offe
  const prior=saved?.updates;
  const only=prior?.missing??RELEASE_PREFIXES;
  const missing=[];
- let rejected=prior?.rejected??0,denied=0;
+ let rejected=prior?.rejected??0,denied=0,brokenPages=0;
  const [stored,native,extra]=await Promise.allSettled([
   saved?.archive??readPrivateArchive(scoped,{consent:true,isCurrent:current,includeOfficial:true,includeM2:true,resume:saved?.resume}),
   saved?.native??history(scoped,current,id,token),
   only.length?readReleases(scoped,current,{expectedOwner:id,only,onInvalid:()=>rejected++,
-   onUnavailable:(prefix,info)=>{missing.push(prefix);if(info.manualOnly)denied++;}}):[]
+   onUnavailable:(prefix,info)=>{missing.push(prefix);if(info.reason==='page-format')brokenPages++;else if(info.manualOnly)denied++;}}):[]
  ]);
  if(await owner(client,current)!==id)throw Error('계정 변경');
  const archive=stored.value;
@@ -74,7 +74,7 @@ export async function archiveAudit(client,current,market,showSources,ticket,offe
  if(extra.status==='rejected'){
   rejected=prior?.rejected??0;
   missing.splice(0,missing.length,...only);
-  denied=0;
+  denied=0;brokenPages=0;
  }
  const rows=[...(prior?.rows??[]),...(extra.value??[])].sort((a,b)=>
   (b.published||b.asOf).localeCompare(a.published||a.asOf));
@@ -121,5 +121,5 @@ export async function archiveAudit(client,current,market,showSources,ticket,offe
   bitcoin:risk&&heldReview.some(v=>v.id==='btc')?bitcoinContext(archive.items.get('btc'),
    chunks.find(c=>c.key==='btc-b147'),market.indices.get('NDX').slice(-20).map(r=>r.date)):null,
   operations:operationContext(archive?.items,heldReview),
-  updates:{available:extra.status==='fulfilled',rejected,unavailable,denied,historyDenied:native.reason instanceof HistoryAccessError,historyFormat:native.reason instanceof HistoryFormatError}};
+  updates:{available:extra.status==='fulfilled',rejected,unavailable,denied,brokenPages,historyDenied:native.reason instanceof HistoryAccessError,historyFormat:native.reason instanceof HistoryFormatError}};
 }

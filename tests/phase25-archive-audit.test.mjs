@@ -88,3 +88,27 @@ test('B562 malformed archive retry keeps verified release routes and discards in
  assert.equal(baseReads,2);
  await assert.rejects(archiveAudit(client,()=>true,null,null,ticket),/만료/);
 });
+
+test('release page count failure discards the incomplete chain and retries only that prefix',async()=>{
+ let bad=true,ticket;
+ const calls=[];
+ const client={auth:{getUser:async()=>({data:{user:{id:'a'}}})},from:()=>({
+  select(){return this},eq(){return this},order(){return this},like(_,prefix){this.prefix=prefix.slice(0,-1);return this},
+  lt(){this.next=true;return this},in(){return this},limit(){return {data:[]}},
+  range(){
+   calls.push(this.prefix);
+   if(this.prefix!=='p15release')return {data:[],count:0};
+   if(!this.next)return {data:[doc],count:2};
+   return {data:[{...doc,document_key:'p15release20261229_a'}],count:bad?2:1};
+  }
+ })};
+ const first=await archiveAudit(client,()=>true,null,null,null,t=>{ticket=t});
+ assert.equal(first.updates.brokenPages,1);
+ assert.equal(first.updates.denied,0);
+ assert.equal(first.updates.unavailable,1);
+ calls.length=0;bad=false;
+ const second=await archiveAudit(client,()=>true,null,null,ticket);
+ assert.equal(second.updates.brokenPages,0);
+ assert.equal(second.updates.unavailable,0);
+ assert.deepEqual(calls,['p15release','p15release']);
+});

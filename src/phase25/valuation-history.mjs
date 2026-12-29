@@ -72,3 +72,26 @@ export function valuationAlternatives(study,now){
    })}))
   }));
 }
+
+// 1.5 B573 (7e595db6). These are distinct editions, not a time series.
+const additional=[
+  {
+    "url": "https://www.xxquant.com/en/institution/institutional-research/0d21a6ebf65baa9cdc65d028b0ca1141",
+    "text": "2026-11-27 기준 · 보고/추정 · SOX · Bernstein 11/30 보고서의 Hilo Research 공개 요약 · 약 15배. 원문 및 트래커 산식 미대조."
+  },
+  {
+    "url": "https://advantage.factset.com/hubfs/Website/Resources%20Section/Research%20Desk/Earnings%20Insight/EarningsInsight_121826.pdf",
+    "text": "기준일 미확인 · 보고/추정 · S&P 500 · FactSet Earnings Insight 12/18 발표 · NTM 16.9배. 독립 가격 기준일 미확인."
+  },
+  {
+    "url": "https://www.pnc.com/insights/corporate-institutional/gain-market-insight/markets-in-focus-december-2026.html",
+    "text": "2026-11-30 기준 · 보고/추정 · S&P 500 · PNC 12월판의 FactSet 인용 · NTM 17.41배. 공개 검색표로 확인했으며 원문 접근과 정확한 발표일은 미확인."
+  },
+  {
+    "url": "https://chartinmotion.com/markets/sp-500-pe/",
+    "text": "2026-12-28 기준 · 정의 참고 · S&P 500 · Chart in Motion의 유동주식 가중 자체 산식. 이용 조건과 산식 차이로 수치 제외."
+  }
+];
+export function valuationReferences(now){
+ return +now>=Date.parse('2026-12-29T21:25:37.731Z')?additional:[];
+}

@@ -105,6 +105,8 @@ export function decodeRelease(d,owner){
  check(['series','unit','url'].every(k=>typeof p[k]==='string'&&p[k].trim()&&p[k].length<=500)&&new URL(p.url).protocol==='https:'&&!new URL(p.url).username&&!new URL(p.url).password&&Number.isFinite(p.value));
  return p;
 }
+class ReleasePageFormatError extends Error{constructor(){super('계정 추가 기록 페이지 확인 실패');}}
+const pageCheck=x=>{if(!x)throw new ReleasePageFormatError();};
 export const RELEASE_PREFIXES=Object.freeze(['p15release','p15obs','p15week','p15fsr','p15gpu','p15pair','p15inventory']);
 export async function readReleases(client,current,{onInvalid=()=>{},now=Date.now(),expectedOwner,onUnavailable,only}={}){
  const user=async()=>{check(current());const r=await readIdentity(client,current);check(current()&&!r.error&&r.data?.user?.id&&!r.data.user.is_anonymous);return r.data.user.id};
@@ -116,7 +118,7 @@ export async function readReleases(client,current,{onInvalid=()=>{},now=Date.now
   const rollback=[rows.length,weeks.length,pairs.length],reject=onInvalid;
   let bad=0;
   let before=null,remaining=null,unknownTotal=false;
-  for(;;){
+  try{for(;;){
    const get=()=>{
     let query=client.from('investlab_phase2_documents').select('user_id,module,document_key,revision,payload',{count:'exact'})
     .eq('user_id',owner).eq('module','research_reference').like('document_key',prefix+'%');
@@ -136,22 +138,24 @@ export async function readReleases(client,current,{onInvalid=()=>{},now=Date.now
     bad=0;onUnavailable(prefix,{manualOnly:denied,httpStatus:status});
     break;
    }
-   check(!error&&current()&&Array.isArray(data)&&data.length<=200);
+   check(!error&&current());
+   pageCheck(Array.isArray(data)&&data.length<=200);
    // A successful short response may still have a following page under an API row cap.
    // PostgREST can return a null count when the Content-Range total is
    // unavailable. Even a one-row page may be capped before a correction.
    if(count===null)unknownTotal=true;
    if(count!=null){
-    check(Number.isSafeInteger(count)&&count>=data.length&&(remaining===null||count===remaining));
+    pageCheck(Number.isSafeInteger(count)&&count>=data.length&&(remaining===null||count===remaining));
     remaining=count;
    }
    if(remaining!==null){
-    check(data.length<=remaining&&(remaining===0||data.length>0));
+    pageCheck(data.length<=remaining&&(remaining===0||data.length>0));
     remaining-=data.length;
    }
    for(const d of data){
     check(current());
-    check(d?.user_id===owner&&d.module==='research_reference'&&typeof d.document_key==='string'&&d.document_key.startsWith(prefix)&&!seen.has(d.document_key));
+    check(d?.user_id===owner&&d.module==='research_reference');
+    pageCheck(typeof d.document_key==='string'&&d.document_key.startsWith(prefix)&&!seen.has(d.document_key));
     seen.add(d.document_key);
     try{
      if(prefix==='p15inventory'){
@@ -195,6 +199,13 @@ export async function readReleases(client,current,{onInvalid=()=>{},now=Date.now
    }
    if(remaining===null?(unknownTotal?data.length===0:data.length<200):remaining===0)break;
    before=data.at(-1).document_key;
+  }}catch(error){
+   // No prefix rows survive a broken page chain. Other successfully validated
+   // prefixes can still be returned after the final owner check.
+   if(!(error instanceof ReleasePageFormatError)||!onUnavailable||!current())throw error;
+   check(await user()===owner&&current());
+   [rows.length,weeks.length,pairs.length]=rollback;bad=0;
+   onUnavailable(prefix,{manualOnly:true,httpStatus:null,reason:'page-format'});
   }
   for(let i=0;i<bad;i++)reject();
  }
