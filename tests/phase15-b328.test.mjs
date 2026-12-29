@@ -30,3 +30,15 @@ test('B331 reads repeated 1.5 notes once and rejects a forged cumulative count',
  reader.clear();
  assert.ok(!reader.view().data);
 });
+
+test('B332 archive review is distinct from a new public check in cumulative precheck',async()=>{
+ const {prepareDailyPrecheck}=await import('../src/market/phase15-daily-precheck.mjs');
+ const {parseIntakeAuditPreview}=await import('../src/market/phase15-intake-audit-preview.mjs');
+ const publicHistory=publicResearchHistory([file(first)],{knownAt:first});
+ const raw=prepareDailyPrecheck({preparedAt:second,publicHistory});
+ const data=parseIntakeAuditPreview(raw,Date.parse(second));
+ assert.equal(data.precheck.items.get('vix').publicHistoryStatus.archiveToday,1);
+ assert.equal(data.precheck.items.get('vix').publicHistoryStatus.publicToday,0);
+ raw.items.find(r=>r.id==='vix').publicHistoryStatus.publicToday=1;
+ assert.throws(()=>parseIntakeAuditPreview(raw,Date.parse(second)));
+});

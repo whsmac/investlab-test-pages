@@ -223,3 +223,21 @@ test('v38 pairs the same intervening closes and preserves standalone outcomes',a
  assert.equal(read()[1].spread,undefined);
  assert.ok(Number.isFinite(read()[1].change));
 });
+
+test('v39 separates matched returns and controls, skipping collisions and missing sessions',async()=>{
+ const {matchedDays,timingChoices}=await import('../src/phase25/release-delay.mjs');
+ const sessions=[1,2,5,7,9].map(date=>({date,events:[{ids:['sofr']}]}));
+ const other=[3,6,8,...Array.from({length:10},(_,i)=>i+11)].map(date=>({date,previous:date-1}));
+ const sample={sessions,other};
+ const r=matchedDays(sample,sessions);
+ assert.deepEqual(r.skipped,[1,9]);
+ assert.deepEqual(r.later.map(d=>d.date),[3,6,8]);
+ assert.equal(r.other.length,10);
+ assert.equal(matchedDays({...sample,other:other.slice(1)},sessions),null);
+ assert.equal(matchedDays({...sample,other:other.slice(0,-1)},sessions),null);
+ assert.equal(matchedDays({...sample,omitted:1},sessions),null);
+ assert.equal(other[0].events,undefined);
+ const choices=timingChoices({events:r.same.map(d=>d.events),immediate:{closes:[1]},delayed:{closes:[2]}});
+ assert.deepEqual(choices.map(c=>c.closes),[[1],[2]]);
+ assert.deepEqual([...choices[0].calendar],['sofr']);
+});

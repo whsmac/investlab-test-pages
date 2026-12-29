@@ -1,3 +1,6 @@
+import {inflationPairs} from './observation-review.mjs';
+import {trackerDefinitions} from './tracker-model.mjs';
+import {releaseDelay} from './release-delay.mjs';
 import {crossPanel} from './cross-panel.mjs';
 import {oppositionPanel} from './opposition.mjs';
 import {inputRoutePanel} from './input-routes.mjs';
@@ -44,6 +47,24 @@ export async function render(root,market){
   el(area,'small',last.date+' · Yahoo Finance 보고 · '+proposal.horizon+'거래일 전망 '+fmt(path.at(-1).close)+' 추정');
   }
   if(coverage?.publicationDay)el(area,'small','제안 v32 · '+coverage.publicationDay+' 게시 · '+(coverage.adjustment?'당일 검토 신호 포함':'새 종가에 대응하는 이력만 사용 · 이전 검토 신호 제외'));
+  if(market.model==='rollingRelease'&&path.length){
+   const timing=releaseDelay(rows,items,coverage,path);
+   if(timing){
+    coverage.timing=timing;
+    const panel=fold(area,'제안 v39 · 발표 대응일과 다음 거래일 비교');
+    el(panel,'small',last.date+' 기준 · Yahoo Finance 보고 · 최근 25거래일 중 같은 발표 '+timing.events.length+'일과 공통 비교일 '+timing.controls.length+'일입니다. 다음 거래일이 다른 발표와 겹치거나 대조되지 않는 날은 뺐습니다.');
+    el(panel,'small','기존 발표 조정을 각각 대체합니다. 두 지수와 10년물 방향, 비교일 대비 변동폭, 업종과 대표 종목이 뒷받침하지 않으면 반영 비중은 0입니다.');
+    const {immediate:a,delayed:b}=timing;
+    timing.events.forEach((events,i)=>{
+     const x=a.observations[i],y=b.observations[i];
+     const line=fold(panel,x.date+' → '+y.date+' · '+events.flatMap(e=>e.ids).map(id=>trackerDefinitions.find(r=>r.id===id)?.label??id).join(' · '));
+     for(const e of events)el(line,'a',e.source+' · 기준 '+e.period+' · 발표 '+e.date).href=e.url;
+     for(const v of [x,y])el(line,'p',v.date+' · '+ticker.value+' '+fmt(v.change)+'% · 동반 지수 '+fmt(v.peerChange)+'% · 10년물 '+fmt(v.bp)+'bp · 반영 비중 '+fmt(100*v.weight)+'%');
+    });
+    if(timing.skipped.length)el(panel,'small','비교 제외 '+timing.skipped.join(', '));
+    for(const i of [0,4,9])el(panel,'p','+'+(i+1)+'거래일 추정 · 대응일 기준 '+fmt(a.closes[i])+' · 다음 날 기준 '+fmt(b.closes[i]));
+   }
+  }
   oppositionPanel(area,coverage,path,last.close);
   calendarPanel(area,last.date);
   if(coverage?.cross&&path.length)disposeStudy=localMacroPanel(area,coverage,path,last,ticker.value);
@@ -204,12 +225,25 @@ function archivePanel(root,market){
      const panel=fold(held,'제안 · 뉴욕연준 익일물 낙찰 기록 비교');
      el(panel,'p','뉴욕연준 보고 · '+o.first+' ~ '+o.last+' · 최근 SOFR 관측일 중 공통 '+o.common+'일 · 미대조 '+o.missing+'일');
      el(panel,'p','양쪽 낙찰 '+o.both+'일 · 역레포만 '+o.reverseOnly+'일 · 레포만 '+o.repoOnly+'일 · 모두 0인 날 '+o.zero+'일');
+     const comparison=fold(panel,'제안 v42 · 낙찰 유형별 SOFR 변화');
+     el(comparison,'small','직전 공통 관측일 대비 보고 금리 변화입니다. 누락·단절 구간을 제외하며 인과관계나 전망으로 해석하지 않습니다.');
+     o.byOperation.forEach(({up,down,flat},i)=>{
+      if(up+down+flat)el(comparison,'p',['모두 0','역레포만','레포만','양쪽 낙찰'][i]+' · 상승 '+up+'일 · 하락 '+down+'일 · 보합 '+flat+'일');
+     });
      el(panel,'small','시험 거래를 포함한 국채 담보 역레포와 전체 익일물 레포 낙찰액 기준입니다. ON RRP 잔액이나 정례 SRF 사용액으로 환산하지 않습니다. 본인 조회 전용입니다.');
     }
     const prices=heldReview.filter(r=>r.inflation);
     if(prices.length){
      const rates=fold(held,'제안 · 물가상승률 변화 '+prices.length+'개');
      el(rates,'small','직전 월에 계산한 상승률과 비교합니다. 전월비와 3개월 연율은 계절조정 지수 기준입니다. 연속 관측이 부족한 항목은 보류합니다. 전망과 발행 기록에는 사용하지 않습니다.');
+     const pairs=inflationPairs(prices);
+     if(pairs.length){
+      const view=fold(rates,'제안 v41 · 전체와 근원 상승률의 방향 비교');
+      for(const t of pairs){
+       el(view,'p',t.family.toUpperCase()+' · '+t.period+' · '+t.source+' · 보고 지수 기준 계산'+(t.alternative?' · 대안 정의 포함':''));
+       el(view,'small','전월비 '+t.mom+' · 3개월 연율 '+t.annual+' · 전년비 ('+t.basis+') '+t.yoy);
+      }
+     }
      for(const {label,source,classification,inflation:t} of prices){
       el(rates,'p',label+' · '+t.period+' · '+source+' · '+classification);
       el(rates,'small','전년비 ('+t.basis+') '+(t.yoy??'보류')+' · 전월비 '+(t.mom??'보류')+' · 3개월 연율 '+(t.annual??'보류'));

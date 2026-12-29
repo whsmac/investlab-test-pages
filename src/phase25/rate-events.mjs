@@ -62,16 +62,16 @@ export function breadthAdjustment(rows,path,items,coverage,peer,policyOnly=false
 
 // v20 compares two disjoint samples. "Other" means that no release was
 // matched in the reviewed calendar, not that the day was event-free.
-export function rollingBreadth(rows,path,items,coverage,peer){
+export function rollingBreadth(rows,path,items,coverage,peer,window=20){
  if(!path.length||!coverage.used.some(r=>r.id==='us10y'&&!r.currentOnly)||
     !peer?.rows?.length||rows.at(-1)?.date!==peer.rows.at(-1).date)return null;
  const read=yieldPairReader(items);
  const calendar=receiptCalendar(rows.at(-1).date);
- const observed=new Map(releaseSessions(rows,20,calendar).map(d=>[d.date,d]));
- const companionDays=new Map(releaseSessions(peer.rows,20,calendar).map(d=>[d.date,d]));
- const peers=new Map(peer.rows.slice(-20).map((r,i,a)=>[r.date,[i?a[i-1]:peer.rows.at(-21),r]]));
+ const observed=new Map(releaseSessions(rows,window,calendar).map(d=>[d.date,d]));
+ const companionDays=new Map(releaseSessions(peer.rows,window,calendar).map(d=>[d.date,d]));
+ const peers=new Map(peer.rows.slice(-window).map((r,i,a)=>[r.date,[i?a[i-1]:peer.rows.at(-window-1),r]]));
  const events=[],other=[];
- for(let i=Math.max(1,rows.length-20);i<rows.length;i++){
+ for(let i=Math.max(1,rows.length-window);i<rows.length;i++){
   const a=rows[i-1],b=rows[i],pair=peers.get(b.date);
   if(!pair||pair[0]?.date!==a.date||[a,b,...pair].some(r=>!(Number.isFinite(r.close)&&r.close>0)||r.breakBefore))continue;
   const gap=Date.parse(b.date)-Date.parse(a.date);

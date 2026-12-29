@@ -63,15 +63,15 @@ export function parseIntakeAuditPreview(raw,now=Date.now()){
  if(raw?.format==='P15_PUBLIC_REVIEW_HISTORY_1'){
   const p=parsePublicResearchHistory(raw,now);return {completedAt:p.knownAt,items:new Map(plan.map(r=>[r.id,[]])),sectionChecks:new Map(),researchOnly:true,researchHistory:p};
  }
- if(raw?.format==='P15_DAILY_PRECHECK_1'){
+ if(['P15_DAILY_PRECHECK_1','P15_DAILY_PRECHECK_2'].includes(raw?.format)){
   const p=parseDailyPrecheck(raw,now),notes=[...p.items.flatMap(r=>r.publicNotes),...p.sectionPublicNotes];
   return {completedAt:p.preparedAt,items:new Map(plan.map(r=>[r.id,[]])),sectionChecks:new Map(),research:researchMap(notes),researchOnly:true,
-   precheck:{checkedOn:p.checkedOn,actualRunToday:p.actualRunToday,items:new Map(p.items.map(r=>[r.id,r]))}};
+   researchHistory:p.publicHistory??null,precheck:{checkedOn:p.checkedOn,actualRunToday:p.actualRunToday,items:new Map(p.items.map(r=>[r.id,r])),cumulative:p.format==='P15_DAILY_PRECHECK_2'}};
  }
  if(raw?.format==='P15_PUBLIC_REVIEW_NOTES_1'){
   const p=parsePublicResearchNotes(raw,now);return {completedAt:p.completedAt,items:new Map(plan.map(r=>[r.id,[]])),sectionChecks:new Map(),research:researchMap(p.items),researchOnly:true};
  }
- if(raw?.format!=='P15_DAILY_REVIEW_DRAFT_1')return parseAudit(raw,now);
+ if(!['P15_DAILY_REVIEW_DRAFT_1','P15_DAILY_REVIEW_DRAFT_2'].includes(raw?.format))return parseAudit(raw,now);
  check(raw.notRecorded===true&&raw.stored===false&&raw.formalOutcome===null&&utc(raw.auditCompletedAt)&&
   Number.isSafeInteger(raw.suppliedDecisions)&&raw.suppliedDecisions>=0&&raw.suppliedDecisions<=47&&Array.isArray(raw.followups)&&raw.followups.length<=47);
  const prepared=prepareTrackerDailyRun(raw.draft);
@@ -79,12 +79,17 @@ export function parseIntakeAuditPreview(raw,now=Date.now()){
  const entries=new Map(prepared.items.map(r=>[r.id,r]));
  const research=raw.publicResearch===undefined?new Map():researchMap(parsePublicResearchNotes(raw.publicResearch,now).items);
  if(raw.publicResearch!==undefined)check(raw.publicResearch.completedAt===prepared.completedAt);
+ const cumulative=raw.format==='P15_DAILY_REVIEW_DRAFT_2';
+ check(cumulative?(raw.publicHistory!==undefined&&raw.publicResearch===undefined):raw.publicHistory===undefined);
+ const history=cumulative?parsePublicResearchHistory(raw.publicHistory,Date.parse(prepared.completedAt)):null;
+ const historyIds=new Set(history?.references.map(r=>r.id)??[]);
+ const nextAction=(id,checks,otherPath)=>checks.length?'review-existing-audit':research.has(id)?'review-public-reference':otherPath?'review-existing-route':historyIds.has(id)?'review-prior-public-reference':'review-public-source';
  const followups=new Map();
  for(const f of raw.followups){
   const def=byId.get(f?.id);
   check(def&&!followups.has(f.id)&&entries.get(f.id)?.outcome==='not-checked'&&Array.isArray(f.checks));
   const otherPath=def.reuseRoute??def.recurringRoute??null;
-  check(f.otherPath===otherPath&&f.action===(f.checks.length?'review-existing-audit':research.has(f.id)?'review-public-reference':otherPath?'review-existing-route':'review-public-source'));
+  check(f.otherPath===otherPath&&f.action===nextAction(f.id,f.checks,otherPath));
   followups.set(f.id,f.action);
  }
  const implied=prepared.items.filter(r=>!followups.has(r.id)&&r.outcome!=='offline-only').map(r=>r.id);
@@ -99,18 +104,18 @@ export function parseIntakeAuditPreview(raw,now=Date.now()){
  check(parsed.completedAt===raw.auditCompletedAt);
  for(const [id,action] of followups){
   const def=byId.get(id),other=def.reuseRoute??def.recurringRoute??null;
-  check(action===(parsed.items.get(id).length?'review-existing-audit':research.has(id)?'review-public-reference':other?'review-existing-route':'review-public-source'));
+  check(action===nextAction(id,parsed.items.get(id),other));
  }
  const decisions=new Map(prepared.items.map(r=>[r.id,{outcome:r.outcome,observedOn:r.observedOn,supplied:confirmedSet.has(r.id),followup:followups.get(r.id)??null}]));
- return {...parsed,research,reviewDraft:{checkedOn:prepared.checkedOn,reviewedAt:prepared.completedAt,suppliedDecisions:confirmed.length,followups,decisions}};
+ return {...parsed,research,researchHistory:history,reviewDraft:{checkedOn:prepared.checkedOn,reviewedAt:prepared.completedAt,suppliedDecisions:confirmed.length,followups,decisions}};
 }
-const followupLabels={'review-existing-audit':'기존 수집 진단 검토','review-existing-route':'기존 수집 경로 검토','review-public-source':'공개 출처 확인','review-public-reference':'별도 공개자료 비교 검토'};
+const followupLabels={'review-existing-audit':'기존 수집 진단 검토','review-existing-route':'기존 수집 경로 검토','review-public-source':'공개 출처 확인','review-public-reference':'별도 공개자료 비교 검토','review-prior-public-reference':'누적 공개자료 대조 후 새 공개 자료 필요 여부 확인'};
 export function dailyDraftSummary(reader,id){
  const data=reader.view().data,prep=data?.precheck?.items.get(id);
  if(prep){
-  const labels={'reuse-existing-first':'기존 보관/1단계 우선','review-separate-references':'별도 공개자료 검토','check-existing-recurring-route':'기존 정기 경로 확인','check-public-route':'공개 출처 확인'};
-  const previous=prep.previousRecorded,current=prep.todayRecorded;
-  return '사전 준비표 · '+labels[prep.preparation]+' · '+(current?'당시 기록된 당일 결과 '+DAILY_OUTCOMES[current.outcome]:'준비 시점 당일 실제 기록 없음')+(previous?' · 직전 '+previous.checkedOn+' '+DAILY_OUTCOMES[previous.outcome]+(previous.observedOn?' · 관측 '+previous.observedOn:'')+(previous.sourceUrl?' · 출처 '+previous.sourceUrl:''):'')+' · 새 실행/저장 아님';
+  const labels={'reuse-existing-first':'기존 보관/1단계 우선','review-separate-references':'별도 공개자료 검토','check-existing-recurring-route':'기존 정기 경로 확인','check-public-route':'공개 출처 확인','offline-only':'온라인 수집 제외'};
+  const previous=prep.previousRecorded,current=prep.todayRecorded,h=prep.publicHistoryStatus;
+  return '사전 준비표 · '+labels[prep.preparation]+' · '+(current?'당시 기록된 당일 결과 '+DAILY_OUTCOMES[current.outcome]:'준비 시점 당일 실제 기록 없음')+(previous?' · 직전 '+previous.checkedOn+' '+DAILY_OUTCOMES[previous.outcome]+(previous.observedOn?' · 관측 '+previous.observedOn:'')+(previous.sourceUrl?' · 출처 '+previous.sourceUrl:''):'')+(h?' · 누적 근거 '+h.uniqueReferences+'개 · 당일 기존 기록 대조 '+h.archiveToday+'개 · 당일 공개 원문 점검 기록 '+h.publicToday+'개'+(h.lastPublicDay?' · 마지막 공개 점검일 '+h.lastPublicDay:'')+' · 누적 기록은 당일 수집을 대체하지 않음':'')+' · 새 실행/저장 아님';
  }
  const draft=data?.reviewDraft,r=draft?.decisions.get(id);
  if(!r)return null;
@@ -137,8 +142,8 @@ export function createIntakeAuditPreview({clock=Date.now,onChange=()=>{}}={}){
 }
 export function intakeAuditSummary(reader,id){
  const state=reader.view();if(!state.data)return null;
- if(state.data.researchHistory)return publicResearchHistorySummary(state.data.researchHistory,id);
- const notes=state.data.research?.get(id)??[],memo=notes.length?'별도 공개자료 점검 기록 · '+notes.map(publicResearchSummary).join(' / ')+' · 실제 계정 저장/정식 판정 아님':null;
+ const history=state.data.researchHistory?publicResearchHistorySummary(state.data.researchHistory,id):null;
+ const notes=state.data.research?.get(id)??[],memo=history??(notes.length?'별도 공개자료 점검 기록 · '+notes.map(publicResearchSummary).join(' / ')+ ' · 실제 계정 저장/정식 판정 아님':null);
  if(state.data.researchOnly)return memo;
  const checks=state.data.items.get(id)??state.data.sectionChecks?.get(id);if(!checks)return memo;
  if(!checks.length)return memo??'선택한 계정 수집 진단에 해당 경로 근거 없음 · 별도 경로/미점검';

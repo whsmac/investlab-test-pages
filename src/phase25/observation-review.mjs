@@ -127,16 +127,26 @@ export function operationContext(items,held){
  const days=[...maps[2].keys()].sort().slice(-20);
  if(days.length<2||days.some(d=>!validDay(d)))return null;
  const counts=[0,0,0,0],dates=[];
+ const byOperation=counts.map(()=>({up:0,down:0,flat:0}));
+ let prior=null;
  for(const day of days){
   const rows=maps.map(m=>m.get(day));
+  const previous=prior;
+  prior=null;
   if(rows.some(r=>!Number.isFinite(r?.value)||r.source!=='Federal Reserve Bank of New York')||
      rows[0].value<0||rows[1].value<0)continue;
-  counts[Number(rows[0].value>0)+2*Number(rows[1].value>0)]++;
+  const group=Number(rows[0].value>0)+2*Number(rows[1].value>0);
+  counts[group]++;
+  prior=rows[2];
+  if(previous&&!rows.some(r=>r.breakBefore)&&Date.parse(day)-Date.parse(previous.date)<=4*86400000){
+   const delta=prior.value-previous.value;
+   byOperation[group][delta>0?'up':delta<0?'down':'flat']++;
+  }
   dates.push(day);
  }
  if(!dates.length)return null;
  return {first:dates[0],last:dates.at(-1),common:dates.length,missing:days.length-dates.length,
-  zero:counts[0],reverseOnly:counts[1],repoOnly:counts[2],both:counts[3]};
+  byOperation,zero:counts[0],reverseOnly:counts[1],repoOnly:counts[2],both:counts[3]};
 }
 
 // Date-only intersection for the owner. Never read indicator values here.
@@ -186,4 +196,23 @@ export function heldTimeline(held,items,indices){
    reason:conflict?'발표일 불일치':match?null:afterClose?'장 마감 후 다음 공통 종가 미확인':'동일 날짜의 공통 종가 미확인'};
  });
  return {asOf,first:common.keys().next().value,total:common.size,entries};
+}
+
+// Descriptive owner-only comparison of like periods, never a market vote.
+export function inflationPairs(held){
+ const pairs=[];
+ for(const family of ['cpi','ppi','pce']){
+  const [headline,core]=['headline','core'].map(k=>held.find(r=>r.id===family+'_'+k));
+  if(!headline?.inflation||!core?.inflation||!headline.source||headline.source!==core.source||
+     headline.inflation.period!==core.inflation.period||headline.inflation.basis!==core.inflation.basis)continue;
+  const classify=key=>{
+   const a=headline.inflation[key],b=core.inflation[key];
+   if(!a||!b)return '보류';
+   return a===b?'동반 '+a:'방향 차이';
+  };
+  pairs.push({family,source:headline.source,period:headline.inflation.period,basis:headline.inflation.basis,
+   alternative:[headline,core].some(r=>r.issues.includes('대안 정의')),
+   mom:classify('mom'),annual:classify('annual'),yoy:classify('yoy')});
+ }
+ return pairs;
 }

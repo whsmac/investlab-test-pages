@@ -137,3 +137,22 @@ test('owner calendar keeps weekend gaps, dated releases and after-close boundari
  assert.equal(heldTimeline(held,items,keys).entries[0].match.date,'2026-12-29');
  assert.equal(heldTimeline(held,items,new Map([...keys,['SPX',rows.slice(0,-1)]])),null);
 });
+
+test('v41 compares like monthly rates only and v42 stops at missing operation days',async()=>{
+ const {inflationPairs,operationContext}=await import('../src/phase25/observation-review.mjs');
+ const pair=['headline','core'].map((key,i)=>({id:'ppi_'+key,source:'BLS',issues:i?['대안 정의']:[],
+  inflation:{period:'2026-11',basis:'비조정',mom:i?'상승':'하락',annual:'상승',yoy:null}}));
+ const [r]=inflationPairs(pair);
+ assert.equal(r.alternative,true);
+ assert.equal(r.yoy,'보류');
+ assert.equal(r.mom,'방향 차이');
+ assert.equal(r.annual,'동반 상승');
+ pair[0].inflation.period='2026-10';
+ assert.deepEqual(inflationPairs(pair),[]);
+ const ids=['on_rrp','srf','sofr'];
+ const items=new Map(ids.map((id,i)=>[id,{unit:i===2?'%':'USD 백만',estimated:false,
+  rows:[1,2,3,4].map(n=>({date:'2026-12-0'+n,value:n,source:'Federal Reserve Bank of New York'}))}]));
+ items.get('on_rrp').rows.splice(2,1);
+ const result=operationContext(items,ids.map(id=>({id})));
+ assert.deepEqual(result.byOperation[3],{up:1,down:0,flat:0});
+});

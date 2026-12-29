@@ -28,6 +28,18 @@ export function routeChecks(box,rows){
  const sections=el(panel,'div');
  let selected;
  const reader=createIntakeAuditPreview({onChange:draw});
+ function historyPanel(history){
+   if(history){
+    status.textContent+=' · 중복 제외 근거 '+history.uniqueReferences+'건 · 새 관측 0건';
+    for(const d of history.days)
+     el(sections,'small',d.day+' · 보관본 대조 '+d.archiveReferences+'건 · 공개 원문 점검 '+d.publicReferences+'건');
+    for(const item of history.items.filter(r=>r.uniqueReferences)){
+     const name=rows.find(r=>r.route.id===item.id)?.route.label??(item.id==='inventory'?'공급사 재고':item.id);
+     const view=fold(sections,name+' · 근거 '+item.uniqueReferences+'건');
+     el(view,'p',intakeAuditSummary(reader,item.id)).style.overflowWrap='anywhere';
+    }
+   }
+ }
  function draw(){
   const {data,status:state}=reader.view();
   line.textContent='';sections.replaceChildren();
@@ -40,6 +52,7 @@ export function routeChecks(box,rows){
    const prep=data.precheck;
    const unused=rows.filter(r=>!r.input);
    status.textContent=prep.checkedOn+' · 사전 준비표 47개 · 공개 수치 미사용 '+unused.length+'개 · 준비표 자체는 수집을 실행하지 않습니다.';
+   if(prep.cumulative)historyPanel(data.researchHistory);
    const list=fold(sections,'미사용 지표별 기존 자료 확인');
    for(const {route} of unused)el(list,'p',route.label+' · '+dailyDraftSummary(reader,route.id));
    if(selected)line.textContent=[selected.label,dailyDraftSummary(reader,selected.id),intakeAuditSummary(reader,selected.id)].filter(Boolean).join(' · ');
@@ -47,17 +60,7 @@ export function routeChecks(box,rows){
   }
   if(data.researchOnly){
    status.textContent=data.completedAt+' · 공개자료 기록 전용 · 수집 진단 없음';
-   const history=data.researchHistory;
-   if(history){
-    status.textContent+=' · 중복 제외 근거 '+history.uniqueReferences+'건 · 새 관측 0건';
-    for(const d of history.days)
-     el(sections,'small',d.day+' · 보관본 대조 '+d.archiveReferences+'건 · 공개 원문 점검 '+d.publicReferences+'건');
-    for(const item of history.items.filter(r=>r.uniqueReferences)){
-     const name=rows.find(r=>r.route.id===item.id)?.route.label??item.id;
-     const view=fold(sections,name+' · 근거 '+item.uniqueReferences+'건');
-     el(view,'p',intakeAuditSummary(reader,item.id)).style.overflowWrap='anywhere';
-    }
-   }
+   historyPanel(data.researchHistory);
    if(selected)line.textContent=intakeAuditSummary(reader,selected.id);
    return;
   }
@@ -84,9 +87,10 @@ export function routeChecks(box,rows){
   }
   const draft=data.reviewDraft;
   if(draft){
+   if(data.researchHistory)historyPanel(data.researchHistory);
    const missing=rows.filter(r=>!r.input&&draft.followups.has(r.route.id));
    status.textContent+=' '+draft.checkedOn+' 미기록 초안 · 검토 의견 '+draft.suppliedDecisions+'개 · 후속 확인 '+draft.followups.size+'개';
-   for(const [key,label] of [['review-existing-audit','기존 진단 대조'],['review-public-reference','공개자료 대조'],['review-existing-route','기존 경로 확인'],['review-public-source','공개 출처 확인']]){
+   for(const [key,label] of [['review-existing-audit','기존 진단 대조'],['review-public-reference','공개자료 대조'],['review-prior-public-reference','누적 공개자료 대조'],['review-existing-route','기존 경로 확인'],['review-public-source','공개 출처 확인']]){
     const list=missing.filter(r=>draft.followups.get(r.route.id)===key);
     if(list.length)status.textContent+=' · 공개 수치 미사용 중 '+label+' '+list.length+'개 ('+labels(list)+')';
    }
