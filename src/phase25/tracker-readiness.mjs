@@ -1,0 +1,96 @@
+import {forecast} from '../analysis/phase25-market-forecast.mjs';
+import {trackerDefinitions} from './tracker-model.mjs';
+import {pairedOverview} from '../market/phase15-pair-view.mjs';
+import {pairedSeries} from '../market/phase15-account-pairs.mjs';
+import {gpuMonths} from '../market/phase15-account-gpu.mjs';
+import {btcTrailingUnconfirmedDates} from '../market/phase15-btc-farside-audit.mjs';
+import {validDay} from '../market/phase15-model.mjs';
+
+// The account reader already verifies receipts and reconciles conflicting feeds.
+// Keep its derived series separate from the model and from the older report.
+export function referenceEditions(archive,releases,member){
+ const updates=[...releases];
+ if(member?.proof==='exact-receipt'&&member.key==='ndx-members'&&member.packet?.feed==='ndx'&&
+    !updates.some(r=>r.id==='nasdaq100_growth_margin'&&r.pair)){
+  updates.push(...pairedSeries([member.packet]));
+ }
+ const btc=updates.filter(r=>r.feed==='btc'&&r.state==='observation')
+  .map(r=>({date:r.asOf,value:r.value})).sort((a,b)=>a.date.localeCompare(b.date));
+ const pending=new Set(btcTrailingUnconfirmedDates(btc));
+ const groups=new Map();
+ for(const r of updates){
+  if(!trackerDefinitions.some(d=>d.id===r.id)||!validDay(r.asOf))continue;
+  const source=r.gpu?'GPU Poet · H100 PCIe 월 호가':r.series;
+  if(!source)continue;
+  const kind=r.kind==='추정'?'추정':r.kind==='전망'?'전망':['관측','보고'].includes(r.kind)?'보고':'미확인';
+  const key=JSON.stringify([r.id,r.feed,source,kind,r.unit]);
+  if(!groups.has(key))groups.set(key,{id:r.id,source,kind,dates:new Set(),held:new Set(),note:''});
+  const g=groups.get(key);
+  if(r.pair){
+   const item=archive?.items.get(r.id);
+   const view=item&&pairedOverview(item,'3y',[],updates);
+   if(!view){g.held.add(r.asOf);g.note='기존 판본과 대조 보류';continue;}
+   g.note=r.id==='fed_target_range'?'효력일 기준 상·하한':'현재 구성사 재집계 실적 · 전망과 구분';
+  }
+  if(r.weekly)g.note='주간 일평균 · 수요일 잔액과 구분';
+  if(r.feed==='btc'&&pending.has(r.asOf)){
+   g.held.add(r.asOf);g.note='말일 0 미확정';continue;
+  }
+  if(r.state==='revision'||r.state==='single'||(r.gpu&&!gpuMonths([],[r.gpu]).length)){
+   g.held.add(r.asOf);
+   g.note=r.gpu?'미마감 월':r.state==='revision'?'정정 대조 필요':'단일 원천 확인';
+   continue;
+  }
+  for(const row of r.pair??r.weekly??[r]){
+   const date=row.date??row.asOf;
+   if(validDay(date)&&date<=r.asOf)g.dates.add(date);
+  }
+ }
+ return [...groups.values()].map(({dates,held,...meta})=>{
+  const days=[...dates].filter(d=>!held.has(d)).sort();
+  return {...meta,count:days.length,first:days[0]??null,last:days.at(-1)??null,
+   held:held.size,heldThrough:[...held].sort().at(-1)??null};
+ });
+}
+
+// The actual model result decides inclusion separately for each index.
+// An additional observation or successful account read is never an eligibility grant.
+export function readiness(market,archive,comparison,references){
+ const bySymbol=[];
+ for(const [symbol,rows] of market.indices){
+  const f=forecast(rows,'consensus',market.items);
+  const {used,excluded}=f.coverage;
+  const compared=comparison?.find(c=>c.symbol===symbol)?.added??[];
+  const entries=trackerDefinitions.map(({id,label,group})=>{
+   const model=used.find(v=>v.id===id),personal=compared.find(v=>v.id===id);
+   const account=archive?.items.get(id);
+   const extra=references.filter(r=>r.id===id);
+   const note=[];
+   if(model&&!f.estimates.length)note.push('모델 공통 표본 또는 축 부족');
+   if(!model){
+    if(personal)note.push('별도 종가 판본 · 관측일 기준 개인 비교');
+    if(account){
+     if(account.modelEligible===false||account.private)note.push('계정 조회 전용');
+     if(account.archiveCoverage?.complete===false)note.push('부분 복원');
+     if(account.alternativeDefinition)note.push('대안 정의');
+     if(account.rows.length<2)note.push('보관 시계열 2건 미만');
+     if(!account.lastAsOf)note.push('기준일 미확인');
+     if(account.reportedFields?.some(v=>v.value==null))note.push('보고 항목 결측');
+    }else note.push(excluded.find(v=>v.id===id)?.reason??'자료 확인 필요');
+    if(extra.some(r=>r.held))note.push('후속 판본 보류 포함');
+   }
+   const ref=model??personal;
+   const estimated=ref?ref.estimated:account?.estimated;
+   return {id,label,group,role:model?(f.estimates.length?'모델 입력':'전망 보류'):personal?'개인 비교':'제외',
+    source:ref?.source??account?.binding.source??null,date:ref?.date??account?.lastAsOf??null,
+    classification:personal?'보고':estimated===true?'추정':estimated===false?'보고':'미확인',
+    comparable:ref?.comparable??null,accountRows:account?.rows.length??null,
+    references:extra.length,reason:note.join(' · ')};
+  });
+  if(entries.length!==47||new Set(entries.map(e=>e.id)).size!==47)throw Error('트래커 정의 중복 또는 누락');
+  const count=role=>entries.filter(e=>e.role===role).length;
+  bySymbol.push({symbol,date:rows.at(-1).date,used:count('모델 입력'),personal:count('개인 비교'),
+   held:count('제외')+count('전망 보류'),entries});
+ }
+ return bySymbol;
+}

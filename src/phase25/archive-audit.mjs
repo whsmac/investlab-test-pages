@@ -1,5 +1,7 @@
 import {sessionComparison} from './session-comparison.mjs';
-import {readAccountHistory} from '../market/phase15-account-history.mjs';
+import {localMemberPacket} from '../market/phase15-pair-view.mjs';
+import {readiness,referenceEditions} from './tracker-readiness.mjs';
+import {readAccountHistory,readReleases} from '../market/phase15-account-history.mjs';
 import {readPrivateArchive} from '../market/phase15-private-archive.mjs';
 import {createPhase15LocalReaders} from '../market/phase15-local-readers.mjs';
 import {createLocalFileBatch} from '../market/phase15-local-file-batch.mjs';
@@ -21,7 +23,7 @@ async function history(client,current,id){
  await batch.open(files);
  const readers=[r.localDjiaReader,...r.localGiwReaders.values(),...r.localFredReaders.values(),
   ...r.localNqSentimentReaders.values(),r.localNqYahooReader,r.localBtcEtfReader,r.localNasdaqReader,r.localVixReader];
- return readers.flatMap(reader=>reader.nativeHistory());
+ return {chunks:readers.flatMap(reader=>reader.nativeHistory()),member:localMemberPacket(r.localNdxMemberReader)};
 }
 
 // Keep original editions separate. Return only aggregates, never prices or model inputs.
@@ -32,18 +34,25 @@ export async function archiveAudit(client,current,market){
   if(await owner(client,current)!==id)throw Error('계정 변경');
   return {data:{user:{id}}};
  }}};
- const [stored,native]=await Promise.allSettled([
+ let rejected=0,unavailable=0;
+ const [stored,native,updates]=await Promise.allSettled([
   readPrivateArchive(scoped,{consent:true,isCurrent:current,includeOfficial:true,includeM2:true}),
-  history(scoped,current,id)
+  history(scoped,current,id),
+  readReleases(scoped,current,{expectedOwner:id,onInvalid:()=>rejected++,onUnavailable:()=>unavailable++})
  ]);
  if(await owner(client,current)!==id)throw Error('계정 변경');
  const archive=stored.value;
  const counts=archive&&{total:archive.items.size,partial:archive.partial.length,failed:archive.failed.length,
   limited:[...archive.items.values()].filter(x=>x.modelEligible===false).length};
  const facts=archive?normalizedExistingLimitedFacts(archive.items,archive.supplemental.facts):[];
- const groups=native.value&&compareLocalHistory(facts,native.value).groups.map(g=>({
+ const chunks=native.value?.chunks;
+ const groups=chunks&&compareLocalHistory(facts,chunks).groups.map(g=>({
   source:g.source,edition:g.edition,first:g.first,last:g.last,count:g.sourceRows,reason:g.reason,
   same:g.counts?.same,different:g.counts?.different,held:g.sourceHeld
  }));
- return {counts,groups,comparison:market&&native.value?sessionComparison(market,native.value):null};
+ const comparison=market&&chunks?sessionComparison(market,chunks):null;
+ const references=referenceEditions(archive,updates.value??[],native.value?.member);
+ const coverage=market?readiness(market,archive,comparison,references):[];
+ return {counts,groups,comparison,coverage,references,
+  updates:{available:updates.status==='fulfilled',rejected,unavailable}};
 }

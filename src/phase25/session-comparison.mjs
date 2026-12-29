@@ -45,8 +45,8 @@ export function sessionComparison({indices,items},chunks){
   if(!study.statistics)continue;
   const rank=extra=>scoreDirections(items,study.matches,date,true,extra);
   const base=rank(new Map()),combined=rank(reads);
-  const added=combined.used.filter(r=>reads.has(r.id)).map(({label,source,date,previousDate,comparable})=>
-    ({label,source,date,previousDate,comparable}));
+  const added=combined.used.filter(r=>reads.has(r.id)).map(({id,label,source,date,previousDate,comparable})=>
+    ({id,label,source,date,previousDate,comparable}));
   if(!added.length||base.groups<2)continue;
   const outcomes=study.matches.map(m=>m.futurePathPct.at(-1));
   result.push({symbol,date,added,original:base.used.length,total:combined.used.length,

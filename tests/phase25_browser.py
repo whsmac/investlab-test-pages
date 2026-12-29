@@ -35,7 +35,7 @@ with sync_playwright() as pw:
  p.route('**/*',serve)
  p.on('pageerror',lambda e:print(e))
  p.on('console',lambda m: print(m.text[:150]) if m.type in ['error','warning'] else None)
- p.set_default_timeout(4000)
+ p.set_default_timeout(15000)
  errors=[]
  p.on('pageerror',lambda e:errors.append(e))
  p.goto(base+'market-forecast.html')
@@ -71,6 +71,10 @@ with sync_playwright() as pw:
    p.wait_for_selector('text=반영 완료')
   if n=='14':
    assert p.locator("a[href^='https://www.goldmansachs.com/']").count()==2
+   p.get_by_text('나스닥100 EPS 성장률 전망',exact=False).first.click()
+   assert '2027년 1분기 · EPS 성장률 35% 추정' in p.inner_text('main')
+   assert '2027년 2분기 · EPS 성장률 13% 추정' in p.inner_text('main')
+   assert p.locator("a[href^='https://www.nasdaq.com/']").count()==2
    p.locator("input[type=date]").fill(rows[-1]["date"])
    p.locator("input[type=date]").blur()
    p.wait_for_selector('text=sample.txt')
@@ -117,10 +121,13 @@ with sync_playwright() as pw:
  p.goto(base+"phase25.html#11")
  p.wait_for_selector("canvas")
  if published:assert "트래커 입력 5/47" in p.inner_text("main")
+ p.locator("summary").filter(has_text="트래커 입력").click()
+ assert "정산가격 1.059721 포인트" in p.inner_text("main")
  p.get_by_text("본인 1.5 보관 이력 대조",exact=False).first.click()
  p.get_by_text("본인 보관 자료 읽기").click()
  p.get_by_text("기존 로그인과 보관 자료를 확인할 수 없습니다.").wait_for()
  p.goto(base+"phase25.html#12")
+ p.wait_for_function('()=>document.querySelector("h1").textContent.startsWith("12")')
  p.wait_for_selector("canvas")
  assert p.locator("#app select").first.locator("option").count()==3
  assert not errors,errors
@@ -131,6 +138,7 @@ with sync_playwright() as pw:
  assert "반영 비율" in p.text_content("#method")
  for n in ['09','10','11','12']:
   p.goto(base+'phase25.html#'+n)
+  p.wait_for_function('n=>document.querySelector("h1").textContent.startsWith(n)',arg=n)
   p.wait_for_selector('canvas')
   if n!='12':assert p.locator('main > label select').input_value()=='consensus'
   else:

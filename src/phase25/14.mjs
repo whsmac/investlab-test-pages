@@ -1,3 +1,4 @@
+import {epsReferences} from './reference-evidence.mjs';
 import {publishedOutlooks} from './outlooks.mjs';
 import {briefingItems} from './news.mjs';
 import {createBoardBriefReader} from '../market/phase15-fed-briefing.mjs';
@@ -42,6 +43,15 @@ export function render(root,market){
    }
   }
   picker.onchange=draw;draw();
+ }
+ const eps=fold(section,'나스닥100 EPS 성장률 전망 · 1.5 참고 자료');
+ el(eps,'p','연간 전망의 조정 기준이 서로 달라 직접 비교하지 않습니다. 분기 전망은 연간 성장률로 환산하지 않습니다. 2027년 순이익률은 확인되지 않았습니다.');
+ for(const r of epsReferences){
+  const article=el(eps,'article');
+  el(article,'b',r.period+' · '+r.metric+' '+r.value+r.unit+' '+r.kind);
+  el(article,'p',r.source+' · 발표 '+r.published+' · '+r.basis);
+  const link=el(article,'a','출처 원문 →');
+  link.href=r.url;link.target='_blank';link.rel='noopener noreferrer';
  }
  el(root,'h2','일간 뉴스 브리핑');
  if(market?.briefing.current)el(root,'p',market.briefing.current+' · Yahoo Finance 종가 보고 · '+market.briefing.direction);

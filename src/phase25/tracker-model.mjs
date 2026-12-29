@@ -10,9 +10,11 @@ const day=86400000;
 // Only verified observation dates can stand in for a public closing quote.
 // Other editions must have a known availability date, without backdating revisions.
 function signal(def,item,balanced){
- const publicClose=['market-indices','market-trends','portfolio-fx'].includes(item?.binding?.route);
+ const publicClose=['market-indices','market-trends','portfolio-fx'].includes(def.binding.route)&&
+  item?.binding?.route===def.binding.route&&item.binding.symbol===def.binding.symbol;
  if(!item||!item.rows?.length)return '이력 없음';
- if(item.modelEligible===false||item.historicalPointInTimeEligible===false||
+ if(item.id!==def.id)return '지표 불일치';
+ if(item.scope==='private-descriptive-only'||item.modelEligible===false||item.historicalPointInTimeEligible===false||
     item.alternativeDefinition||item.private||(!publicClose&&item.modelEligible!==true))return '모델 사용 또는 정의 미확인';
  if(item.status!=='정상')return '부분·지연 자료';
  // Only the primary H.10 series has the multi-year history. The later
@@ -22,11 +24,14 @@ function signal(def,item,balanced){
  if(primaryFx&&!rows.length)return 'H.10 원천 이력 없음';
  const maxAge=ages[item.cadence]??item.maxAgeDays;
  if(!Number.isFinite(maxAge)||maxAge<=0)return '관측 주기 미확인';
- if(balanced&&item.id!==def.id)return '지표 불일치';
  const values=[];
  for(const r of rows){
+  if(r.scope==='private-descriptive-only'||r.private)return '조회 전용 관측';
   if(balanced&&(r.forecast||r.provisional||r.historicalPointInTimeEligible===false||r.state==='revision'))return '전망·잠정·정정 확인 대기';
-  const known=r.availableOn??r.verifiedAvailableAt?.slice(0,10)??(publicClose?r.date:null);
+  const verified=r.verifiedAvailableAt;
+  if(verified!=null&&(typeof verified!=='string'||!validDay(verified.slice(0,10))||!Number.isFinite(Date.parse(verified))))return '검증 시각 미확인';
+  const known=r.availableOn??verified?.slice(0,10)??(publicClose?r.date:null);
+  if(verified&&known<verified.slice(0,10))return '검증 전 사용 불가';
   const fields=components[def.kind]?.map(k=>r.value?.[k])??[r.value];
   const source=r.source||item.binding?.source;
   const estimated=r.estimated??item.estimated;

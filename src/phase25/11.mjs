@@ -1,3 +1,4 @@
+import {settlement} from './reference-evidence.mjs';
 import {existingM2Client,AUTH_STORAGE,CONFIG_STORAGE} from '../market/phase15-private-m2.mjs';
 import {publishedNews} from './news.mjs';
 import {library} from './library.mjs';
@@ -41,6 +42,12 @@ export async function render(root,market){
    const reasons=new Map();
    for(const {reason} of coverage.excluded)reasons.set(reason,(reasons.get(reason)||0)+1);
    for(const [reason,n] of reasons)el(inputs,'p',reason+' '+n+'개');
+   if(coverage.excluded.some(r=>r.id===settlement.id)){
+    const r=settlement;
+    el(inputs,'p',r.instrument+' · '+r.asOf+' 정산가격 '+r.value+' '+r.unit+'('+r.kind+') · '+r.published+' 게시 · 만기 '+r.maturity+' · 거래 표본 스프레드(bp)와 단위가 달라 모델에서 제외');
+    const link=el(inputs,'a',r.source+' 정산자료 →');
+    link.href=r.url;link.target='_blank';link.rel='noopener noreferrer';
+   }
   }
   if(!path.length)return el(area,'p','전망 근거가 부족합니다.');
   const direction=Math.sign(path.at(-1).close-last.close);
@@ -99,9 +106,18 @@ function archivePanel(root,market){
   try{
    const client=await existingM2Client();
    const {archiveAudit}=await import('./archive-audit.mjs');
-   const {counts:c,groups,comparison}=await archiveAudit(client,current,market);
+   const {counts:c,groups,comparison,coverage,references,updates}=await archiveAudit(client,current,market);
    if(!current())return;
    output.textContent=c?'복원 '+c.total+'개 · 부분 '+c.partial+'개 · 실패 '+c.failed+'개 · 모델 제한 '+c.limited+'개':'저장 지표 확인 불가';
+   for(const r of coverage)el(output,'p',r.symbol+' · '+r.date+' · v3 입력 '+r.used+'/47 · 개인 비교 전용 '+r.personal+'개 · 보류 '+r.held+'개');
+   if(!updates.available||updates.rejected||updates.unavailable)el(output,'p','후속 이력 일부 확인 불가 · 누락분은 추정하지 않습니다.');
+   if(references.length){
+    const other=fold(output,'별도 참고 이력 '+references.length+'종 · 전망 입력 제외');
+    for(const r of references){
+     const range=r.count?r.first+' ~ '+r.last+' · '+r.count+'건':'확인된 관측 없음';
+     el(other,'p',[r.source,r.kind,range,r.held?r.heldThrough+'까지 '+r.held+'건 보류':'',r.note].filter(Boolean).join(' · '));
+    }
+   }
    if(comparison){
     el(output,'h3','지수 종가 추가 비교 · 제안');
     el(output,'small','종가 관측일 기준 유사 사례의 이후 '+proposal.horizon+'거래일 수익률입니다. 당시 발표 시각과 실제 예측 성과는 확인되지 않았습니다.');

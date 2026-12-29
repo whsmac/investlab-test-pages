@@ -1,0 +1,65 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {referenceEditions,readiness} from '../src/phase25/tracker-readiness.mjs';
+import {trackerDefinitions,weigh} from '../src/phase25/tracker-model.mjs';
+
+const date=i=>new Date(Date.UTC(2026,0,i+1)).toISOString().slice(0,10);
+const matches=Array.from({length:20},(_,i)=>({end:date(i+1)}));
+const fixture=(id)=>({...trackerDefinitions.find(v=>v.id===id),status:'정상',estimated:false,
+ rows:Array.from({length:30},(_,i)=>({date:date(i),value:100+i,source:'test'}))});
+
+test('personal scopes, conflicting availability and false public bindings cannot enter a model',()=>{
+ const ids=['sp500','nasdaq100','wti','us10y','us2y'];
+ const items=new Map(ids.map(id=>[id,fixture(id)]));
+ items.get('sp500').scope='private-descriptive-only';
+ items.get('nasdaq100').rows[1].scope='private-descriptive-only';
+ items.get('wti').rows[29].verifiedAvailableAt='invalid';
+ items.get('us10y').rows[29].availableOn=date(29);
+ items.get('us10y').rows[29].verifiedAvailableAt=date(30)+'T10:00:00Z';
+ items.get('us2y').binding=items.get('us10y').binding;
+ for(const balanced of [true,false])assert.equal(weigh(items,matches,date(29),balanced).used.length,0);
+});
+test('revisions, single observations, and trailing zero flows remain separate from confirmed counts',()=>{
+ const daily={id:'vix',feed:'vix',kind:'관측',series:'Cboe',asOf:'2026-12-24',state:'matched',value:12};
+ const btc={...daily,id:'btc_etf',feed:'btc',series:'CoinBoss',value:0,state:'observation',asOf:'2026-12-28'};
+ const result=referenceEditions(null,[daily,daily,{...daily,asOf:'2026-12-28',state:'single'},
+  {...daily,asOf:'2026-12-23',state:'revision'},btc,{...btc,asOf:'2026-12-29'}]);
+ assert.deepEqual(result.map(r=>[r.id,r.count,r.held,r.last]),[['vix',1,2,'2026-12-24'],['btc_etf',0,2,null]]);
+ assert.ok(result.every(r=>!('value' in r)));
+});
+test('no release grants eligibility and the two indices have independent counts',()=>{
+ const rows=Array.from({length:1250},(_,i)=>({date:date(i),close:2000+i/10}));
+ const items=new Map(['sp500','us10y'].map(id=>[id,{...fixture(id),rows:rows.map(r=>({date:r.date,value:r.close}))}]));
+ const market={indices:new Map([['NDX',rows],['SPX',rows.slice(0,12)]]),items};
+ const archive={items:new Map([['vix',{...fixture('vix'),modelEligible:false,private:true,lastAsOf:date(29)}]])};
+ const [ndx,spx]=readiness(market,archive,[{symbol:'NDX',added:[{id:'sox',source:'test',date:date(1249)}]}],
+  [{id:'vix',held:1}]);
+ assert.equal(ndx.entries.length,47);
+ assert.deepEqual([ndx.used,ndx.personal,ndx.held],[2,1,44]);
+ assert.equal(spx.held,47);
+ const vix=ndx.entries.find(r=>r.id==='vix');
+ assert.equal(vix.role,'제외');
+ assert.match(vix.reason,/조회 전용/);
+ assert.match(vix.reason,/후속 판본/);
+ assert.equal(items.size,2);
+});
+test('weekly averages use unique dates, unmatched pairs are withheld',()=>{
+ const result=referenceEditions(null,[
+  {id:'tga',series:'주간 일평균',kind:'관측',asOf:date(8),weekly:[{asOf:date(1)},{asOf:date(8)}]},
+  {id:'fed_target_range',series:'일별',kind:'관측',asOf:date(8),pair:[{date:date(1)}]}]);
+ assert.equal(result[0].count,2);
+ assert.match(result[0].note,/수요일/);
+ assert.equal(result[1].held,1);
+ assert.equal(result[1].count,0);
+});
+
+import {epsReferences,settlement} from '../src/phase25/reference-evidence.mjs';
+test('B223 and B224 references remain distinct from annual targets and spread estimates',()=>{
+ assert.deepEqual(epsReferences.map(r=>[r.period,r.value]),[
+  ['2027년',40.5],['2027년',27],['2027년 1분기',35],['2027년 2분기',13]]);
+ assert.ok(epsReferences.every(r=>r.metric==='EPS 성장률'&&r.unit==='%'&&r.kind==='추정'&&!r.modelEligible&&r.level===undefined));
+ assert.equal(settlement.instrument,'CDX-NAHYS47V1-5Y');
+ assert.equal(settlement.unit,'포인트');
+ assert.equal(settlement.modelEligible,false);
+ assert.ok([settlement,...epsReferences].every(r=>new URL(r.url).protocol==='https:'&&r.source&&r.published));
+});
