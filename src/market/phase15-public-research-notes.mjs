@@ -1,7 +1,7 @@
 import {WTS_SOX_REPORT} from './phase15-sox-wts-public-reference.mjs';
 import {DRAM_SPOT_PRIOR_REPORT} from './phase15-memory-spot-prior-report.mjs';
 import {HEDGE_FUND_REPORT} from './phase15-hedge-fund-public-reference.mjs';
-import {NDX_XTB_REPORT} from './phase15-ndx-valuation-report.mjs';
+import {NDX_XTB_REPORT,NDX_XTB_PRIOR_PE} from './phase15-ndx-valuation-report.mjs';
 import {inventoryReferences,pcCorroboration,leadTimeSource,ndxReferences} from './phase15-muse-b224-evidence.mjs';
 import {MEMORY_PRIOR_SOURCES} from './phase15-memory-prior-local-report.mjs';
 import {MEMORY_NEW_COORDS} from './phase15-memory-same-product-local-report.mjs';
@@ -29,7 +29,7 @@ const links={
   'https://www.tickmill.com/blog/institutional-insights-goldman-sachs-sp500-flows-positioning-update-131026',
   'https://hedgeweek.com/news/hedge-funds-and-ctas-support-s-p-500-rebound-goldman-sachs-says'
  ],
- nasdaq100_forward_pe:[NDX_XTB_REPORT.source],
+ nasdaq100_forward_pe:[NDX_XTB_REPORT.source,NDX_XTB_PRIOR_PE.url],
  nasdaq100_growth_margin:[NDX_XTB_REPORT.source,'https://www.nasdaq.com/docs/global-indexes/biweekly-investment-insights/a-market-in-transition','https://www.markets.com/ae/analysis/nasdaq-100-forecast-2027',...ndxReferences.map(r=>r.url)],
  cdx_ig:['https://www.spglobal.com/spdji/en/index-family/fixed-income/tradables/cdx-north-america/','https://resources.nbinvestments.ca/cio-office/asset-allocation-strategy-december-2026','https://www.ice.com/cds-settlement-prices/icc/index-instruments'],
  cdx_hy:['https://www.spglobal.com/spdji/en/index-family/fixed-income/tradables/cdx-north-america/','https://resources.nbinvestments.ca/cio-office/asset-allocation-strategy-december-2026','https://www.ice.com/cds-settlement-prices/icc/index-instruments'],
@@ -105,6 +105,7 @@ export function parsePublicResearchNotes(raw,now=Date.now()){
 // Publication dates only from previously identified editions. Shared live
 // landing pages and URL-encoded dates alone do not establish publication.
 const reportDateRows=[
+ [NDX_XTB_PRIOR_PE.id,NDX_XTB_PRIOR_PE.url,NDX_XTB_PRIOR_PE.publishedOn],
  ['sox_forward_pe',WTS_SOX_REPORT.url,WTS_SOX_REPORT.publishedOn],
  ['institutional_buying',HEDGE_FUND_REPORT.url,HEDGE_FUND_REPORT.publishedOn],
  ...['nasdaq100_forward_pe','nasdaq100_growth_margin'].map(id=>[id,NDX_XTB_REPORT.source,NDX_XTB_REPORT.publishedOn]),

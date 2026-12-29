@@ -1,0 +1,20 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {NDX_XTB_PRIOR_PE as r} from '../src/market/phase15-ndx-valuation-report.mjs';
+import {evidenceLines} from '../src/market/phase15-public-evidence.mjs';
+import {publicResearchReportDate} from '../src/market/phase15-public-research-notes.mjs';
+import {PUBLIC_RESEARCH_BASELINES} from '../scripts/phase15-research-baseline.mjs';
+import {readScheduledPublicReviewInputs} from '../scripts/phase15-run-review-artifacts.mjs';
+import {preparePublicSourceQueue} from '../src/market/phase15-public-source-queue.mjs';
+test('prior XTB article yields one additional P/E coordinate without using publication as observation or duplicating EPS',async()=>{
+ const {knownAt}=PUBLIC_RESEARCH_BASELINES[4];
+ const h=(await readScheduledPublicReviewInputs(undefined,undefined,{knownAt})).history;
+ const prior=(await readScheduledPublicReviewInputs(undefined,undefined,{knownAt:new Date(Date.parse(knownAt)-1).toISOString()})).history;
+ assert.equal(prior.uniqueReferences,81);assert.equal(h.uniqueReferences,82);
+ const refs=h.references.filter(x=>x.sourceUrl===r.url);assert.equal(refs.length,1);
+ assert.equal(refs[0].id,'nasdaq100_forward_pe');assert.equal(refs[0].asOf,null);assert.equal(publicResearchReportDate(refs[0]),'2026-12-16');
+ assert.equal(r.value,18.1);assert.equal(r.kind,'보고/추정');assert.equal(h.collectionExecuted,false);
+ assert.ok(evidenceLines(r.id).some(x=>x.url===r.url&&x.detail.includes('18.1 배')&&x.detail.includes('기준일 미확인')));
+ const q=preparePublicSourceQueue({knownAt,publicHistory:h});
+ assert.equal(q.uniqueSourceTasks,73);assert.equal(q.explicitGapCount,14);assert.equal(q.tracked,47);
+});

@@ -7,7 +7,7 @@ import {PUBLIC_RESEARCH_BASELINES} from '../scripts/phase15-research-baseline.mj
 import {readScheduledPublicReviewInputs} from '../scripts/phase15-run-review-artifacts.mjs';
 import {preparePublicSourceQueue} from '../src/market/phase15-public-source-queue.mjs';
 test('WTS secondary report retains approximate and bound coordinates only, separate from tracker observations',async()=>{
- const {knownAt}=PUBLIC_RESEARCH_BASELINES.at(-1);
+ const {knownAt}=PUBLIC_RESEARCH_BASELINES[3];
  const h=(await readScheduledPublicReviewInputs(undefined,undefined,{knownAt})).history;
  const prior=(await readScheduledPublicReviewInputs(undefined,undefined,{knownAt:new Date(Date.parse(knownAt)-1).toISOString()})).history;
  assert.equal(prior.uniqueReferences,79); assert.equal(h.uniqueReferences,81);

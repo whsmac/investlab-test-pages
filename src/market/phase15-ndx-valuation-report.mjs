@@ -15,3 +15,13 @@ export function ndxValuationReport(knownAt=new Date().toISOString()){
  if(!Number.isFinite(Date.parse(knownAt))||Date.parse(knownAt)<Date.parse(NDX_XTB_REPORT.checkedAt))return null;
  return NDX_XTB_REPORT;
 }
+
+// Previously reviewed article (EPS context); new nonduplicate P/E extract.
+// Publication date is established, the measurement timestamp/window is not.
+export const NDX_XTB_PRIOR_PE=Object.freeze({
+ id:'nasdaq100_forward_pe',metric:'Nasdaq-100 선행 P/E 공개 비교',
+ population:'Nasdaq-100 지수',target:'예상 이익 기준 P/E · 정확한 이익 전망 기간 및 산식 미확인',
+ asOf:null,publishedOn:'2026-12-16',kind:'보고/추정',value:18.1,unit:'배',
+ source:'XTB Research / LSEG',url:'https://www.xtb.com/en/market-analysis/chart-of-the-day-what-s-next-for-us100-nasdaq-100-down-18-valuations-near-2018-lows-16-12-2026',
+ note:'12/16 12:09 보도(시간대 미표기)의 현재값. 기사 내 12/15 종가는 별도이며 P/E 측정일로 대입하지 않음. 12/29 NTM P/E와 동일 산식·기간 미확인; 순이익률 전망 아님.'
+});
