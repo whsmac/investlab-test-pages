@@ -1,11 +1,20 @@
 // A daily preparation record from past actual ledger + separate metadata.
 // It is not appended to DAILY_REVIEW_LOG and never creates a receipt.
 import {dailyReviewHistory,dailyReviewWorklist} from './phase15-daily-review.mjs';
+import {parsePublicResearchHistory,publicResearchHistoryDayStatus} from './phase15-public-research-history.mjs';
 import {parsePublicResearchNotes} from './phase15-public-research-notes.mjs';
 const utc=x=>typeof x==='string'&&Number.isFinite(Date.parse(x))&&new Date(x).toISOString()===x;
 const kst=x=>new Date(Date.parse(x)+9*3600000).toISOString().slice(0,10);
 const last=(r,entry)=>entry?{checkedOn:r.checkedOn,completedAt:r.completedAt,outcome:entry.outcome,observedOn:entry.observedOn,sourceUrl:entry.sourceUrl}:null;
-export function prepareDailyPrecheck({preparedAt,publicResearch=null}={}){
+export function prepareDailyPrecheck({preparedAt,publicResearch=null,publicHistory=null}={}){
+ if(publicHistory!==null){
+  if(publicResearch!==null||!utc(preparedAt))throw Error('invalid-cumulative-precheck');
+  const cumulative=parsePublicResearchHistory(publicHistory,Date.parse(preparedAt));
+  const base=prepareDailyPrecheck({preparedAt});
+  const summary=id=>publicResearchHistoryDayStatus(cumulative,id,base.checkedOn);
+  return {...base,format:'P15_DAILY_PRECHECK_2',publicHistory:cumulative,items:base.items.map(r=>({...r,
+   publicHistoryStatus:summary(r.id),preparation:r.mode==='offline'?'offline-only':r.preparation})),sectionHistoryStatus:summary('inventory')};
+ }
  if(!utc(preparedAt))throw Error('invalid-precheck');
  const checkedOn=kst(preparedAt),p=publicResearch===null?null:parsePublicResearchNotes(publicResearch,Date.parse(preparedAt));
  if(p&&p.checkedOn!==checkedOn)throw Error('invalid-precheck-day');
@@ -27,6 +36,12 @@ export function prepareDailyPrecheck({preparedAt,publicResearch=null}={}){
 const canonical=x=>Array.isArray(x)?x.map(canonical):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canonical(x[k])])):x;
 export function parseDailyPrecheck(raw,now=Date.now()){
  const check=x=>{if(!x)throw Error('invalid-precheck-preview');};
+ if(raw?.format==='P15_DAILY_PRECHECK_2'){
+  check(utc(raw.preparedAt)&&Date.parse(raw.preparedAt)<=now);
+  const rebuilt=prepareDailyPrecheck({preparedAt:raw.preparedAt,publicHistory:raw.publicHistory});
+  check(JSON.stringify(canonical(raw))===JSON.stringify(canonical(rebuilt)));
+  return rebuilt;
+ }
  check(raw?.format==='P15_DAILY_PRECHECK_1'&&utc(raw.preparedAt)&&Date.parse(raw.preparedAt)<=now&&Array.isArray(raw.items)&&raw.items.length===47&&Array.isArray(raw.sectionPublicNotes));
  check(raw.items.every(r=>Array.isArray(r?.publicNotes)));
  const notes=[...raw.items.flatMap(r=>r.publicNotes),...raw.sectionPublicNotes];

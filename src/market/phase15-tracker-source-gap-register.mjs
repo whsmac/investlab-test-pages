@@ -3,6 +3,7 @@
 import {dailyReviewWorklist,dailyReviewHistory} from './phase15-daily-review.mjs';
 import {TRACKER_SOURCE_ROUTES} from './phase15-tracker-source-routes.mjs';
 import {trackerDefinitionFollowups} from './phase15-tracker-followup.mjs';
+import {parsePublicResearchHistory,publicResearchHistoryDayStatus} from './phase15-public-research-history.mjs';
 import {parsePublicResearchNotes} from './phase15-public-research-notes.mjs';
 const row=(availability,required,reason)=>Object.freeze({availability,required,reason});
 const gaps=Object.freeze({
@@ -36,10 +37,16 @@ export function trackerSourceGapLabel(id){
  const g=trackerSourceGap(id);if(!g)return null;
  return labels[g.availability]+' · '+g.required+' · '+g.reason+' · 기존 조사 기록, 새 조회 아님';
 }
-export function buildTrackerSourceGapRegister({knownAt,publicResearch=null}={}){
+export function buildTrackerSourceGapRegister({knownAt,publicResearch=null,publicHistory=null}={}){
  if(typeof knownAt!=='string'||!Number.isFinite(Date.parse(knownAt))||new Date(knownAt).toISOString()!==knownAt)throw Error('invalid-source-gap-register');
  const checkedOn=new Date(Date.parse(knownAt)+9*3600000).toISOString().slice(0,10);
  if(checkedOn<'2026-12-30')throw Error('source-gap-register-before-baseline');
+ if(publicHistory!==null){
+  if(publicResearch!==null)throw Error('source-gap-register-mixed-input');
+  const cumulative=parsePublicResearchHistory(publicHistory,Date.parse(knownAt)),base=buildTrackerSourceGapRegister({knownAt});
+  const summarize=r=>({...r,publicHistoryStatus:publicResearchHistoryDayStatus(cumulative,r.id,checkedOn)});
+  return {...base,format:'P15_TRACKER_SOURCE_GAP_REGISTER_2',publicHistory:cumulative,items:base.items.map(summarize),sections:base.sections.map(summarize)};
+ }
  const notes=publicResearch?parsePublicResearchNotes(publicResearch,Date.parse(knownAt)):null;
  if(notes&&notes.checkedOn!==checkedOn)throw Error('source-gap-register-note-day');
  const latest=dailyReviewHistory({knownAt})[0],work=dailyReviewWorklist();

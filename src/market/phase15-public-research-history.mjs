@@ -79,10 +79,17 @@ export function parsePublicResearchHistory(raw,now=Date.now()){
  check(equal(days,raw.days)&&equal(items,raw.items));
  return {...raw,days,items,references:refs.map(r=>({...r,archiveDays:r.archiveDays.slice(),publicDays:r.publicDays.slice()}))};
 }
+export function publicResearchHistoryDayStatus(history,id,day){
+ const refs=history.references.filter(r=>r.id===id);
+ const archive=refs.flatMap(r=>r.archiveDays).sort(),pub=refs.flatMap(r=>r.publicDays).sort();
+ return {uniqueReferences:refs.length,lastArchiveDay:archive.at(-1)??null,lastPublicDay:pub.at(-1)??null,
+  archiveToday:refs.filter(r=>r.archiveDays.includes(day)).length,publicToday:refs.filter(r=>r.publicDays.includes(day)).length};
+}
 export function publicResearchHistorySummary(history,id){
  const r=history.references.filter(x=>x.id===id);
  if(!r.length)return null;
- const details=r.slice().sort((a,b)=>(b.lastPublicAt??b.lastArchiveAt??'').localeCompare(a.lastPublicAt??a.lastArchiveAt??'')).slice(0,5).map(x=>
+ const latest=x=>[x.lastPublicAt??'',x.lastArchiveAt??''].sort().at(-1);
+ const details=r.slice().sort((a,b)=>latest(b).localeCompare(latest(a))).slice(0,5).map(x=>
   [x.kind,x.asOf?'기준 '+x.asOf:'원천 기준일 미확인',RESEARCH_OUTCOMES[x.outcome],RESEARCH_REASONS[x.reason],
    '출처 '+x.sourceUrl,'기존 기록 대조 '+x.archiveDays.length+'일'+(x.lastArchiveAt?' · 마지막 '+x.lastArchiveAt:''),
    '공개 원문 점검 기록 '+x.publicDays.length+'일'+(x.lastPublicAt?' · 마지막 '+x.lastPublicAt:'')].join(' · '));
