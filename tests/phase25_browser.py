@@ -150,106 +150,36 @@ with sync_playwright() as pw:
   assert p.evaluate('document.documentElement.scrollWidth<=innerWidth'),n
  assert not errors,errors
  print("v3 08-12 and issue provenance passed")
- p.goto(base+'market-forecast.html')
- p.wait_for_selector('polyline')
- before=p.evaluate("JSON.parse(localStorage.getItem('investlab.25.issued.v1')).length")
- p.select_option('#algorithm','contextual')
- if published:
-  assert '11/47개 활용' in p.text_content('#method')
-  assert p.evaluate("JSON.parse(localStorage.getItem('investlab.25.issued.v1')).at(-1).inputs.length")==11
-  for n in ['09','10','11','12']:
-   p.goto(base+'phase25.html#'+n)
-   p.wait_for_function('n=>document.querySelector("h1").textContent.startsWith(n)',arg=n)
-   p.wait_for_selector('canvas')
-   if n!='12':assert p.locator('main > label select').input_value()=='contextual'
-   if n=='11':
-    p.get_by_text('트래커 입력 11/47',exact=False).first.click()
-    assert '주간 일평균 증감' in p.inner_text('main')
-    assert 'undefined' not in p.inner_text('main')
-   if n=='12':
-    p.get_by_text('발행 당시 입력 근거 11개').click()
-    assert 'Yahoo Finance ^VIX' in p.inner_text('main')
-   assert p.evaluate('document.documentElement.scrollWidth<=innerWidth'),n
- else:
-  assert p.is_visible('#missing') and 'v4 보류' in p.inner_text('#missing')
-  assert p.evaluate("JSON.parse(localStorage.getItem('investlab.25.issued.v1')).length")==before
- assert not errors,errors
- print("v4 current signals passed")
- p.goto(base+'market-forecast.html')
- p.wait_for_selector('polyline')
- before=p.evaluate("JSON.parse(localStorage.getItem('investlab.25.issued.v1')).length")
- p.select_option('#algorithm','sentiment')
- if published:
-  assert '12/47개 활용' in p.text_content('#method')
-  assert p.evaluate("JSON.parse(localStorage.getItem('investlab.25.issued.v1')).at(-1).inputs.length")==12
-  for n in ['09','10','11','12']:
-   p.goto(base+'phase25.html#'+n)
-   p.wait_for_function('n=>document.querySelector("h1").textContent.startsWith(n)',arg=n)
-   p.wait_for_selector('canvas')
-   if n!='12':assert p.locator('main > label select').input_value()=='sentiment'
-   if n=='11':
-    p.get_by_text('트래커 입력 12/47',exact=False).first.click()
-    assert '원점수 미확정' in p.inner_text('main')
-    assert 'undefined' not in p.inner_text('main')
-   if n=='12':
-    p.get_by_text('발행 당시 입력 근거 12개').click()
-    assert 'FearGreedFlow' in p.inner_text('main')
-   assert p.evaluate('document.documentElement.scrollWidth<=innerWidth'),n
- else:
-  assert p.is_visible('#missing') and 'v5 보류' in p.inner_text('#missing')
-  assert p.evaluate("JSON.parse(localStorage.getItem('investlab.25.issued.v1')).length")==before
- assert not errors,errors
- print("v5 current signals passed")
- p.goto(base+'market-forecast.html')
- p.wait_for_selector('polyline')
- before=p.evaluate("JSON.parse(localStorage.getItem('investlab.25.issued.v1')).length")
- p.select_option('#algorithm','scenario')
- if published:
-  assert '16/47개 활용' in p.text_content('#method')
-  assert p.evaluate("JSON.parse(localStorage.getItem('investlab.25.issued.v1')).at(-1).inputs.length")==16
-  for n in ['09','10','11','12']:
-   p.goto(base+'phase25.html#'+n)
-   p.wait_for_function('n=>document.querySelector("h1").textContent.startsWith(n)',arg=n)
-   p.wait_for_selector('canvas')
-   if n!='12':assert p.locator('main > label select').input_value()=='scenario'
-   if n=='11':
-    p.get_by_text('트래커 입력 16/47',exact=False).first.click()
-    assert '범용 DRAM 계약가격 전망' in p.inner_text('main')
-    assert 'undefined' not in p.inner_text('main')
-   if n=='12':
-    p.get_by_text('발행 당시 입력 근거 16개').click()
-    assert 'TrendForce' in p.inner_text('main')
-   assert p.evaluate('document.documentElement.scrollWidth<=innerWidth'),n
- else:
-  assert p.is_visible('#missing') and 'v6 보류' in p.inner_text('#missing')
-  assert p.evaluate("JSON.parse(localStorage.getItem('investlab.25.issued.v1')).length")==before
- assert not errors,errors
- print("v6 current signals passed")
- p.goto(base+'market-forecast.html')
- p.wait_for_selector('polyline')
- before=p.evaluate("JSON.parse(localStorage.getItem('investlab.25.issued.v1')).length")
- p.select_option('#algorithm','earnings')
- if published:
-  assert '17/47개 활용' in p.text_content('#method')
-  assert p.evaluate("JSON.parse(localStorage.getItem('investlab.25.issued.v1')).at(-1).inputs.length")==17
-  for n in ['09','10','11','12']:
-   p.goto(base+'phase25.html#'+n)
-   p.wait_for_function('n=>document.querySelector("h1").textContent.startsWith(n)',arg=n)
-   p.wait_for_selector('canvas')
-   if n!='12':assert p.locator('main > label select').input_value()=='earnings'
-   if n=='11':
-    p.get_by_text('트래커 입력 17/47',exact=False).first.click()
-    assert '매출 성장률 9.9%' in p.inner_text('main')
-    assert 'undefined' not in p.inner_text('main')
-   if n=='12':
-    p.get_by_text('발행 당시 입력 근거 17개').click()
-    assert 'FactSet' in p.inner_text('main')
-   assert p.evaluate('document.documentElement.scrollWidth<=innerWidth'),n
- else:
-  assert p.is_visible('#missing') and 'v7 보류' in p.inner_text('#missing')
-  assert p.evaluate("JSON.parse(localStorage.getItem('investlab.25.issued.v1')).length")==before
- assert not errors,errors
- print("v7 current signals passed")
+ for algorithm,version,count,detail,source in [
+  ('contextual',4,11,'주간 일평균 증감','Yahoo Finance ^VIX'),
+  ('sentiment',5,12,'원점수 미확정','FearGreedFlow'),
+  ('scenario',6,16,'범용 DRAM 계약가격 전망','TrendForce'),
+  ('earnings',7,17,'매출 성장률 9.9%','FactSet')]:
+  p.goto(base+'market-forecast.html')
+  p.wait_for_selector('polyline')
+  before=p.evaluate("JSON.parse(localStorage.getItem('investlab.25.issued.v1')).length")
+  p.select_option('#algorithm',algorithm)
+  if published:
+   assert f'{count}/47개 활용' in p.text_content('#method')
+   assert p.evaluate("JSON.parse(localStorage.getItem('investlab.25.issued.v1')).at(-1).inputs.length")==count
+   for n in ['09','10','11','12']:
+    p.goto(base+'phase25.html#'+n)
+    p.wait_for_function('n=>document.querySelector("h1").textContent.startsWith(n)',arg=n)
+    p.wait_for_selector('canvas')
+    if n!='12':assert p.locator('main > label select').input_value()==algorithm
+    if n=='11':
+     p.get_by_text(f'트래커 입력 {count}/47',exact=False).first.click()
+     assert detail in p.inner_text('main')
+     assert 'undefined' not in p.inner_text('main')
+    if n=='12':
+     p.get_by_text(f'발행 당시 입력 근거 {count}개').click()
+     assert source in p.inner_text('main')
+    assert p.evaluate('document.documentElement.scrollWidth<=innerWidth'),n
+  else:
+   assert p.is_visible('#missing') and f'v{version} 보류' in p.inner_text('#missing')
+   assert p.evaluate("JSON.parse(localStorage.getItem('investlab.25.issued.v1')).length")==before
+  assert not errors,errors
+  print(f"v{version} current signals passed")
  p.wait_for_load_state('networkidle')
  p.close()
  b.close()

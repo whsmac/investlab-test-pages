@@ -2,7 +2,7 @@
 import {readFile} from 'node:fs/promises';
 import {join,resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
-import {forecast,readForecast,models} from '../src/analysis/phase25-market-forecast.mjs';
+import {forecast,readForecast,models,currentVersions} from '../src/analysis/phase25-market-forecast.mjs';
 import {trackerDefinitions} from '../src/phase25/tracker-model.mjs';
 import {LOCAL_FILE_PLAN} from '../src/market/phase15-local-file-plan.mjs';
 import {ALL_PRIVATE_IDS} from '../src/market/phase15-official-gap.mjs';
@@ -30,18 +30,16 @@ export async function audit(dir,today=new Date()){
  const results={};
  for(const [symbol,rows] of indices){
   const forecasts=Object.keys(models).map(key=>forecast(rows,key,items));
-  const contextual=forecasts.find(f=>f.model==='contextual');
-  const mood=forecasts.find(f=>f.model==='sentiment');
-  const scenario=forecasts.find(f=>f.model==='scenario');
-  const earnings=forecasts.find(f=>f.model==='earnings');
-  const selected=earnings.estimates.length?earnings:scenario.estimates.length?scenario:mood.estimates.length?mood:contextual.estimates.length?contextual:forecasts.find(f=>f.model==='consensus');
+  const selected=forecasts.filter(f=>currentVersions[f.model]&&f.estimates.length)
+   .sort((a,b)=>currentVersions[b.model]-currentVersions[a.model])[0]??forecasts.find(f=>f.model==='consensus');
+  const issued=selected.estimates.length>0;
   const {coverage,matches}=selected;
   const definitions=trackerDefinitions.map(({id,label,group})=>{
-   const row=coverage.used.find(u=>u.id===id);
-   const reason=coverage.excluded.find(r=>r.id===id)?.reason;
+   const row=issued&&coverage.used.find(u=>u.id===id);
+   const reason=!issued?'공통 표본 또는 비교 축 부족':coverage.excluded.find(r=>r.id===id)?.reason;
    const archives=LOCAL_FILE_PLAN.filter(f=>f.ids.includes(id)).map(f=>f.name);
    const stored=ALL_PRIVATE_IDS.includes(id);
-   return {id,label,group,used:!!row,reason:row?null:id==='vix'?
+   return {id,label,group,used:!!row,reason:row?null:issued&&id==='vix'?
     'Yahoo 공개 종가 '+yahooBase.length+'건 · 장기 이력 부족':reason,
     observation:row?{role:row.scenario?'발표일 기준 전망 시나리오':row.currentOnly?'현재 신호':'과거 비교',description:row.description,url:row.url,source:row.source,date:row.date,previousDate:row.previousDate,
      classification:row.estimated?'추정':'보고',fieldLabels:row.fieldLabels,values:row.fields,unit:row.unit,comparable:row.comparable}:null,
@@ -50,7 +48,7 @@ export async function audit(dir,today=new Date()){
   if(definitions.length!==47||new Set(definitions.map(d=>d.id)).size!==47||
      coverage.used.length+coverage.excluded.length!==47)throw Error('트래커 대장 불일치');
   results[symbol]={model:models[selected.model],adjustment:coverage.adjustment,asOf:rows.at(-1).date,observations:rows.length,matches,groups:coverage.groups,
-   used:coverage.used.length,excluded:coverage.excluded.length,definitions,
+   used:issued?coverage.used.length:0,excluded:issued?coverage.excluded.length:47,definitions,
    models:forecasts.map(f=>({name:models[f.model],estimated:true,hold:f.coverage?.hold,inputs:f.estimates.length?f.coverage?.used.map(r=>r.id):[],
     path:f.estimates.map(p=>+p.close.toFixed(2))}))};
  }

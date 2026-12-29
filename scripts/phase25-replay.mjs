@@ -2,11 +2,11 @@
 // publication time, revisions or the accuracy of issued forecasts.
 import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
-import {forecast,models,proposal} from '../src/analysis/phase25-market-forecast.mjs';
+import {forecast,models,proposal,currentVersions} from '../src/analysis/phase25-market-forecast.mjs';
 import {publishedSnapshot} from './phase25-tracker-audit.mjs';
 
 // A single dated context cannot be projected into earlier forecast windows.
-const historicalModels=Object.entries(models).filter(([id])=>!['contextual','sentiment','scenario','earnings'].includes(id));
+const historicalModels=Object.entries(models).filter(([id])=>!Object.hasOwn(currentVersions,id));
 export function replay(rows,items){
  const windows=[],held=[];
  const {horizon}=proposal;
@@ -35,7 +35,7 @@ export function replay(rows,items){
   return {id,hits,n:windows.length,mapePct:errors.length?errors.reduce((a,b)=>a+b,0)/errors.length:null};
  });
  const flatMapePct=windows.length?windows.reduce((sum,w)=>sum+Math.abs(100*(w.base/w.reported-1)),0)/windows.length:null;
- return {windows,held,scores,flatMapePct,excluded:['contextual','sentiment','scenario','earnings']};
+ return {windows,held,scores,flatMapePct,excluded:Object.keys(currentVersions)};
 }
 if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url){
  if(!process.argv[2])throw Error('게시 자료 경로 필요');

@@ -71,7 +71,8 @@ export function directionConsensus(r,previousDate,date,reviewed,today){
 
 // Half the move stays with v3. The other half is discounted by the mean
 // opposing fraction across index breadth, liquidity and volatility.
-export function currentAdjustment(items,rows,coverage,path,withMood=false,withScenario=false,withEarnings=false){
+export function currentAdjustment(items,rows,coverage,path,version=4){
+ const withMood=version>=5,withScenario=version>=6,withEarnings=version>=7;
  const data=editions.get(items);
  if(!data?.anchors.includes(rows)||rows.at(-1)?.date!==data.date||!path.length||
     !['sp500','nasdaq100'].every(id=>coverage.used.some(s=>s.id===id&&s.date===data.date))||

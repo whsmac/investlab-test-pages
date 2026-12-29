@@ -83,12 +83,12 @@ function show(rows,items) {
   $('#method').textContent = '제안 · '+models[result.model]+' 모델. Yahoo Finance의 최근 '+proposal.window+
     '거래일과 유사한 과거 구간 '+matches+'건을 찾았습니다. 20건 이상이면 이후 '+proposal.horizon+
     '거래일의 일자별 누적 수익률 중앙값을 '+latest.date+' 종가에 적용합니다. 연구용 추정치입니다.';
-  if(coverage&&!coverage.hold)$('#method').textContent+=' 트래커 '+coverage.used.length+'/47개 활용. 과거 사례의 지표 변화 방향 일치도에 따라 가중치를 0.5~1.5로 조정합니다. 입력이 2개 미만이면 보류합니다.';
+  if(coverage&&estimates.length)$('#method').textContent+=' 트래커 '+coverage.used.length+'/47개 활용. 과거 사례의 지표 변화 방향 일치도에 따라 가중치를 0.5~1.5로 조정합니다. 입력이 2개 미만이면 보류합니다.';
   if(coverage?.balanced)$('#method').textContent+=' 제안 · 과거 비교에서 '+coverage.groups+'개 축에 같은 비중을 둡니다. 두 축 미만은 보류합니다. 환율은 H.10만 사용하며 지표별 기준일은 11에서 확인할 수 있습니다.';
   if(coverage?.agreement)$('#method').textContent+=' 제안 · 거래일별 상승·하락 사례의 가중 비중 차이만큼 중앙값 변동폭을 반영합니다. 마지막 날 방향 합의 반영 비율 '+format(100*coverage.agreement.at(-1))+'%는 적중 확률이 아닙니다.';
   if(coverage?.adjustment)$('#method').textContent+=' '+coverage.adjustment.reviewed+' 검토판 · 추가 '+coverage.adjustment.additional+'개는 현재 시장 여건으로만 사용합니다. 마지막 날 v3 변동폭의 '+format(100*coverage.adjustment.factors.at(-1))+'%를 유지합니다.';
-  if(result.model==='scenario'&&coverage?.adjustment)$('#method').textContent+=' 16개 중 4개는 일별 실측 대신 사용한 전망 시나리오입니다. 연말 수급 전망은 첫 거래일에만 반영합니다.';
-  if(result.model==='earnings'&&coverage?.adjustment)$('#method').textContent+=' 17개 중 5개는 전망 시나리오입니다. 연말 수급은 첫 거래일에만, S&P 500 연간 이익 전망은 두 지수의 공통 여건으로 반영합니다.';
+  if(result.model==='scenario'&&coverage?.adjustment)$('#method').textContent+=' '+coverage.used.length+'개 중 4개는 일별 실측 대신 사용한 전망 시나리오입니다. 연말 수급 전망은 첫 거래일에만 반영합니다.';
+  if(result.model==='earnings'&&coverage?.adjustment)$('#method').textContent+=' '+coverage.used.length+'개 중 5개는 전망 시나리오입니다. 연말 수급은 첫 거래일에만, S&P 500 연간 이익 전망은 두 지수의 공통 여건으로 반영합니다.';
   $('tbody').replaceChildren(...points.map(point=>{
     const row = document.createElement('tr');
     for(const value of [label(point),kind(point),format(point.close)]) row.insertCell().textContent=value;

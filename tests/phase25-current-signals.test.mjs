@@ -149,7 +149,7 @@ test('v6 never backfills, keeps four scenario roles distinct and drops year-end 
   assert.equal(f.coverage.used.filter(s=>s.estimated&&s.scenario&&!s.previousDate).length,4);
   assert.equal(new Set([...f.coverage.used,...f.coverage.excluded].map(v=>v.id)).size,47);
   const coverage=forecast(rows,'consensus',items).coverage;
-  const [a,b]=currentAdjustment(items,rows,coverage,[-1,-1],true,true);
+  const [a,b]=currentAdjustment(items,rows,coverage,[-1,-1],6);
   assert.ok(Math.abs(a-b)>0.001);
   assert.equal(forecast(rows,'scenario',new Map(items)).estimates.length,0);
  }
@@ -179,4 +179,13 @@ test('v7 uses 17 distinct inputs, including 5 scenarios, and no new historical v
   assert.equal(forecast(rows,'earnings',new Map(items)).estimates.length,0);
  }
  assert.ok(readiness(market,null,null,[]).every(r=>r.version==='v7'&&r.held===30));
+});
+test('loss of an optional feed reduces actual v7 coverage, loss of required anchors blocks it',()=>{
+ const market=fixture(),{indices,items}=market;
+ market.model='earnings';
+ bindCurrentSignals(items,indices,edition.reviewed,new Date(scenario.availableAt));
+ items.delete('wti');
+ assert.ok(readiness(market,null,null,[]).every(r=>r.used===16&&r.held===31));
+ items.delete('sp500');
+ assert.ok(readiness(market,null,null,[]).every(r=>r.used===0&&r.held===47));
 });
