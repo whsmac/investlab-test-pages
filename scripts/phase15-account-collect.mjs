@@ -1,4 +1,4 @@
-import {writeRunReviewArtifacts} from './phase15-run-review-artifacts.mjs';
+import {writeRunReviewArtifacts,readRunPublicHistory} from './phase15-run-review-artifacts.mjs';
 import {beginReviewStateStore,inspectReviewStateStore} from './phase15-review-state-store.mjs';
 import {projectIntakeAudit} from './phase15-intake-audit.mjs';
 import {intakeRoutePlan} from '../src/market/phase15-intake-route-plan.mjs';
@@ -835,8 +835,9 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const reviewCheckpoint=await reviewStore.save(reviewState);
  const completedAt=new Date().toISOString();
  const trackerAudit=projectIntakeAudit(audit,{completedAt});
- const reviewArtifacts=await writeRunReviewArtifacts(dir,{audit,completedAt});
- console.log(JSON.stringify({end,completedAt,audit,trackerAudit,reviewArtifacts,reviewCheckpoint:{initial:reviewStore.status,...reviewCheckpoint},shared:shared.report(),sourceGate:{runDay:sourceGate.runDay,requests:sourceGate.report(),httpIssues:loadGuarded.issues()},checkpoint:{ownerCount:1,keyCount:seen.length},candidates:documents.length,creditPending:handoff.plans.length,dailyBatches:plan.batches.map(b=>b.index),dir,stored:false}));
+ const publicHistory=await readRunPublicHistory(process.env.PHASE15_PUBLIC_RESEARCH_HISTORY,{knownAt:completedAt});
+ const reviewArtifacts=await writeRunReviewArtifacts(dir,{audit,completedAt,publicHistory:publicHistory.history});
+ console.log(JSON.stringify({end,completedAt,audit,trackerAudit,reviewArtifacts,publicHistory:{status:publicHistory.status},reviewCheckpoint:{initial:reviewStore.status,...reviewCheckpoint},shared:shared.report(),sourceGate:{runDay:sourceGate.runDay,requests:sourceGate.report(),httpIssues:loadGuarded.issues()},checkpoint:{ownerCount:1,keyCount:seen.length},candidates:documents.length,creditPending:handoff.plans.length,dailyBatches:plan.batches.map(b=>b.index),dir,stored:false}));
  }finally{await reviewStore.release();}
 }
 
