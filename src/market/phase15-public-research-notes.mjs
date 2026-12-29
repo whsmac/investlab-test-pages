@@ -1,3 +1,4 @@
+import {CDX_REVIEW} from './phase15-cdx-source-review.mjs';
 import {NASDAQ_DEC17_PE_REPORTS} from './phase15-nasdaq-dec17-pe-report.mjs';
 import {WTS_SOX_REPORT} from './phase15-sox-wts-public-reference.mjs';
 import {DRAM_SPOT_PRIOR_REPORT} from './phase15-memory-spot-prior-report.mjs';
@@ -171,7 +172,8 @@ const reportDateRows=[
  ['algo_buying','https://news.platform.elebank.com/en/post/1007982693/s-p-narrowly-holds-above-key-trigger-price-by-16','2026-12-22']
 ];
 export function publicResearchReportDate(r){
- const dates=r.id==='dram_price'&&r.sourceUrl===DRAM_SPOT_PRIOR_REPORT.url?[...new Set(DRAM_SPOT_PRIOR_REPORT.rows.filter(x=>x.asOf===r.asOf).map(x=>x.reportDate))]:[...new Set(reportDateRows.filter(([id,url])=>r.id===id&&r.sourceUrl===url).map(([, ,date])=>date))];
+ const priorSettlement=CDX_REVIEW.notes.find(n=>n.status==='separate-settlement-reference'&&n.key===r.id+'@value_source'&&n.url===r.sourceUrl&&n.asOf===r.asOf);
+ const dates=priorSettlement?[priorSettlement.publishedAt.slice(0,10)]:r.id==='dram_price'&&r.sourceUrl===DRAM_SPOT_PRIOR_REPORT.url?[...new Set(DRAM_SPOT_PRIOR_REPORT.rows.filter(x=>x.asOf===r.asOf).map(x=>x.reportDate))]:[...new Set(reportDateRows.filter(([id,url])=>r.id===id&&r.sourceUrl===url).map(([, ,date])=>date))];
  const checkedAt=r.checkedAt??[r.lastArchiveAt??'',r.lastPublicAt??''].sort().at(-1);
  const date=dates.length===1?dates[0]:null;
  return date&&utc(checkedAt)&&(isoDay(date)||/^20\d\d-(0[1-9]|1[0-2])$/.test(date))&&date<=kst(checkedAt).slice(0,date.length)?date:null;

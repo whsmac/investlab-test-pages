@@ -1,0 +1,29 @@
+{
+  "format": "P15_PUBLIC_REVIEW_NOTES_1",
+  "completedAt": "2026-12-29T23:09:10.471Z",
+  "checkedOn": "2026-12-30",
+  "stored": false,
+  "formalOutcome": null,
+  "items": [
+    {
+      "id": "cdx_ig",
+      "sourceUrl": "https://www.lseg.com/en/post-trade/clearing/lch-services/cdsclear/essentials/pricing-data",
+      "checkedAt": "2026-12-29T23:09:10.471Z",
+      "asOf": "2026-12-24",
+      "kind": "보고",
+      "outcome": "different-definition",
+      "reason": "wrong-metric",
+      "origin": "archive-review"
+    },
+    {
+      "id": "cdx_hy",
+      "sourceUrl": "https://www.lseg.com/en/post-trade/clearing/lch-services/cdsclear/essentials/pricing-data",
+      "checkedAt": "2026-12-29T23:09:10.471Z",
+      "asOf": null,
+      "kind": "보고",
+      "outcome": "no-public-value",
+      "reason": "summary-only",
+      "origin": "public-check"
+    }
+  ]
+}

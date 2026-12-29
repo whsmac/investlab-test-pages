@@ -6,7 +6,7 @@ import {FINRA_MAX_PRIOR_REPORTS,FINRA_MAX_OLDER_REPORTS,finraReport,finraEdition
 import {parseReviewPreview} from '../src/market/phase15-review-preview.mjs';
 import {createHash} from 'node:crypto';
 import {readCollectorJson} from './phase15-local-input.mjs';
-import {stat} from 'node:fs/promises';
+import {assertPrivateRunDir} from './phase15-private-batch-index.mjs';
 import {join} from 'node:path';
 const names=Object.freeze({finra:'finra-pending.json','memory-spot':'memory-spot-pending.json','cdx-note':'cdx-note-pending.json','fng-source':'fng-source-pending.json'});
 const formats=Object.freeze({finra:'P15_FINRA_REVIEW_1','memory-spot':'P15_MEMORY_SPOT_REVIEW_1','cdx-note':'P15_CDX_NOTE_REVIEW_1','fng-source':'P15_FNG_SOURCE_REVIEW_1'});
@@ -29,6 +29,8 @@ function validOlderFinra(p,at){
  if(!p.olderReports?.length)return true;
  try{parseReviewPreview(p,'finra',Date.parse(at));return true;}catch{return false;}
 }
+const cdxCoordinate=rows=>JSON.stringify(rows.map(r=>[r.id,r.value,r.unit,r.kind,r.equivalentSpread??null,r.spreadUnit??null,r.spreadKind??null]).sort((a,b)=>a[0].localeCompare(b[0])));
+const cdxComparisonKey=p=>JSON.stringify([(p.uncovered??[]).slice().sort(),(p.mismatch??[]).slice().sort()]);
 const boardKey=g=>g.id+'|'+g.board;
 const groupTime=(g,p)=>g.reviewRetrievedAt??p.retrievedAt;
 const validGroups=p=>Array.isArray(p?.groups)&&p.groups.length>=1&&p.groups.length<=3&&
@@ -56,9 +58,8 @@ function alreadyRetainedEdition(feed,pending,prior){
   }
   if(feed==='cdx-note'){
    if(pending.source!==prior.source||pending.asOf!==prior.asOf||pending.previousReports?.length||
-    JSON.stringify(pending.uncovered)!==JSON.stringify(prior.uncovered)||JSON.stringify(pending.mismatch)!==JSON.stringify(prior.mismatch))return false;
-   const key=rows=>JSON.stringify(rows);
-   return (prior.previousReports??[]).some(r=>key(r.rows)===key(pending.rows));
+    cdxComparisonKey(pending)!==cdxComparisonKey(prior))return false;
+   return (prior.previousReports??[]).some(r=>cdxCoordinate(r.rows)===cdxCoordinate(pending.rows));
   }
   if(feed==='fng-source'){
    if(pending.asOf!==prior.asOf||pending.missingDays!==prior.missingDays||pending.status==='same-date-conflict'||pending.previousRows||pending.additionalReports?.length)return false;
@@ -182,13 +183,20 @@ export function planReviewReplay(feed,pending,prior=null){
  if(feed==='cdx-note'&&comparable){
   if(pending.asOf<prior.asOf)return {pending:null,carry:prior,audit:{feed,status:'source-behind-staged',stored:false}};
   if(pending.asOf===prior.asOf&&pending.source===prior.source&&Array.isArray(pending.rows)&&Array.isArray(prior.rows)){
-   const coordinate=rows=>JSON.stringify(rows.map(r=>[r.id,r.value,r.unit,r.kind,r.equivalentSpread??null,r.spreadUnit??null,r.spreadKind??null]).sort((a,b)=>a[0].localeCompare(b[0])));
-   const latest=coordinate(pending.rows),old=coordinate(prior.rows);
+   const latest=cdxCoordinate(pending.rows),old=cdxCoordinate(prior.rows);
    const history=Array.isArray(prior.previousReports)?prior.previousReports:[];
-   const currentSame=latest===old,oldSame=history.some(r=>coordinate(r.rows)===latest);
+   const currentSame=latest===old,oldSame=history.some(r=>cdxCoordinate(r.rows)===latest);
    if(history.length&&(currentSame||oldSame)){
-    // An already seen alternative must not silently resolve an unresolved conflict.
-    return {pending:null,carry:prior,audit:{feed,status:'unresolved-same-date-conflict',stored:false}};
+    // Identical quote coordinates can gain/lose typed coverage or mismatch evidence.
+    // Keep the conflict, but stage a new comparison only when those flags change.
+    if(cdxComparisonKey(pending)===cdxComparisonKey(prior))
+     return {pending:null,carry:prior,audit:{feed,status:'unresolved-same-date-conflict',stored:false}};
+    // If a known alternative reappears, rotate it to the latest actually
+    // checked quote; preserve every distinct coordinate and the other dates.
+    // The original edition is retained in previous immutable pending files.
+    const previousReports=currentSame?history:[...history.filter(r=>cdxCoordinate(r.rows)!==latest),{retrievedAt:prior.retrievedAt,rows:prior.rows}];
+    const next=sign(feed,{...pending,status:'revision-review',previousReports});
+    return {pending:next,carry:next,audit:{feed,status:'same-date-conflict',stored:false}};
    }
    if(!currentSame){
     // Keep actual per-edition retrieval time and both original reported coordinates.
@@ -223,19 +231,23 @@ export function reviewReplayState(entries,now=new Date()){
 export async function priorReviewFile(dir,feed,{knownAt=null}={}){
  if(!Object.hasOwn(names,feed))throw Error('unknown review feed');
  if(!dir)return null;
- if(knownAt!==null&&!validTime(knownAt))return null;
+ if(knownAt!==null){
+  if(!validTime(knownAt))return null;
+  try{await assertPrivateRunDir(dir);}catch{return null;}
+ }
+ const options={privateFile:knownAt!==null};
  const usable=p=>{
   if(knownAt===null)return true;
   if(!p||!validTime(p.retrievedAt)||p.retrievedAt>knownAt)return false;
   try{parseReviewPreview(p,feed,Date.parse(knownAt));return true;}catch{return false;}
  };
  let direct=null;
- try{direct=await readCollectorJson(join(dir,names[feed]),262144);}
+ try{direct=await readCollectorJson(join(dir,names[feed]),262144,options);}
  catch{direct=null;}
  // A damaged delta does not erase the independently validated rolling file.
  if(direct&&(!(feed==='finra'&&direct.gap)&&!trusted(feed,direct)||!usable(direct)))direct=null;
  try{
-  const state=await readCollectorJson(join(dir,REVIEW_STATE_FILE),524288);
+  const state=await readCollectorJson(join(dir,REVIEW_STATE_FILE),524288,options);
   if(state?.format!=='P15_REVIEW_REPLAY_STATE_1'||state.stored!==false||!validTime(state.asOf)||knownAt!==null&&state.asOf>knownAt||
      !state.items||typeof state.items!=='object'||Array.isArray(state.items)||
      Object.keys(state.items).some(k=>!Object.hasOwn(names,k)))return direct;
@@ -259,7 +271,8 @@ export async function priorReviewFile(dir,feed,{knownAt=null}={}){
 export async function inspectReviewFallback(dir,{knownAt}={}){
  if(!dir)return {status:'not-supplied'};
  try{
-  if(!(await stat(dir)).isDirectory()||!validTime(knownAt))throw Error('invalid-directory');
+  await assertPrivateRunDir(dir);
+  if(!validTime(knownAt))throw Error('invalid-directory');
   const items=await Promise.all(Object.keys(names).map(feed=>priorReviewFile(dir,feed,{knownAt})));
   const usableFeeds=items.filter(Boolean).length;
   return {status:usableFeeds?'usable-candidates':'no-usable-candidates',usableFeeds};
