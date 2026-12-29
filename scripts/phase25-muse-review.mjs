@@ -9,7 +9,7 @@ import hedge from '../src/phase25/reviewed-hedge.mjs';
 import {hedgeFundEvidence} from '../src/market/phase15-hedge-fund-public-reference.mjs';
 // Offline handoff proposal. Only public source definitions, never receipts,
 // account availability, credentials, local paths or private observations.
-import {sourceGap} from '../src/phase25/source-gaps.mjs';
+import {disposition,sourceGap} from '../src/phase25/source-gaps.mjs';
 import {trackerDefinitions} from '../src/phase25/tracker-model.mjs';
 
 export function museReview({results,date},now){
@@ -28,12 +28,20 @@ export function museReview({results,date},now){
   for(const d of byId.values())counts.set(d.role,(counts.get(d.role)??0)+1);
   rows.push('- '+symbol+' · '+r.asOf+' 종가 기준 · '+r.model+' · '+[...counts].map(([k,n])=>k+' '+n+'개').join(' · '));
  }
+ const review=disposition(now);
+ if(review)rows.push('','## 원자료 확보 상태 · '+review.checkedOn+' KST','',review.summary,
+  '공급사 재고는 별도입니다. 나머지 33개는 동일 정의 차이가 따로 기록되지 않았으며 트래커 원행 일치를 뜻하지 않습니다.');
  rows.push('','## Muse 확인 제안','', '아래 기준일은 1.5 대조 자료의 원천 기준입니다. 공개 모델에 사용한 판본의 날짜와 다를 수 있습니다.');
  for(const {id,label} of [...trackerDefinitions,{id:'inventory',label:'공급사별 정량 재고 (47개 외 별도 확인)'}]){
   const gap=sourceGap(id,now);
   if(!gap)continue;
   const ref=gap.reference;
   rows.push('','### '+label,'',gap.required+' · '+gap.reason.replaceAll(';','.'),'');
+  const status=review?.items.find(r=>r.id===id);
+  if(status){
+   rows.push('- 상태 · '+status.label);
+   for(const c of status.constraints)rows.push('- ['+new URL(c.url).hostname+']('+c.url+') · '+c.label+' · '+c.checkedOn+' 확인 · '+c.kind);
+  }
   const prior=priorValuation(now);
   if(prior&&id==='nasdaq100_forward_pe')rows.push('- 1.5 B509 · '+prior.text+' · '+prior.source+' · '+prior.url);
   if(prior&&id==='hbm_price')rows.push('- 1.5 B509 · [MemoryIndex](https://memoryindex.io/chart/hbm3e-36) 12/29 표시값은 기존 보도에 기초한 재구성 추정입니다. HBM4E 생산 계획도 HBM3E 계약가에서 제외했습니다.');

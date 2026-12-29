@@ -1,5 +1,5 @@
 import {ctaDirection} from './session-conditions.mjs';
-import {weeklyPool} from './weekly-pool.mjs';
+import {weeklyPool,timingStudy,withoutMultiples} from './weekly-pool.mjs';
 import {valuationHistory} from './valuation-history.mjs';
 import {wtsEvidence} from './sox-sensitivity.mjs';
 import {broadMarket,gpuOffers} from './session-valuation.mjs';
@@ -82,7 +82,7 @@ export function weeklyExtensions(weekly,paths,weeks,chunks,held,reports,referenc
  const validOffer=r=>r.status==='ended-month'&&Number.isFinite(r.summaryUsd)&&r.summaryUsd>0&&
   r.minDayUsd<=r.summaryUsd&&r.summaryUsd<=r.maxDayUsd;
  const validMultiple=r=>r.estimated===true&&r.sourceUrl===pe.url&&Number.isFinite(r.value)&&r.value>0;
- const buckets=new Map(),ndx=valuationHistory(now),sox=wtsEvidence(now);
+ const timed=[],buckets=new Map(),ndx=valuationHistory(now),sox=wtsEvidence(now);
  const used=new Set(paths.flatMap(p=>p.ids));
  for(const w of weeks){
   const period=w.end.slice(0,7);
@@ -110,7 +110,9 @@ export function weeklyExtensions(weekly,paths,weeks,chunks,held,reports,referenc
   const extra=Object.keys(all).filter(id=>!used.has(id)).sort();
   const key=extra.join('/');
   if(!buckets.has(key))buckets.set(key,{extra,profiles:[]});
-  buckets.get(key).profiles.push({...w.profile,...all});
+  const weeklyProfile={...w.profile,...all};
+  buckets.get(key).profiles.push(weeklyProfile);
+  timed.push({period,extra,profile:weeklyProfile});
   if(Object.keys(votes).length!==3)continue;
   const profile={...w.profile,...votes};
   matches.push({...w,profile});
@@ -133,7 +135,7 @@ export function weeklyExtensions(weekly,paths,weeks,chunks,held,reports,referenc
    const overlay=cta&&weeklyPool(weekly,paths,[...buckets.values()].map(({extra,profiles})=>({
     extra:[...extra,cta.id],profiles:profiles.map(p=>({...p,[cta.id]:cta.sign}))
    })));
-   onPool({...pool,ndx:ndx?.rows.slice(2,4),sox,sources,peUrl:pe?.url,
+   onPool({...pool,withoutPE:withoutMultiples(weekly,paths,[...buckets.values()]),timing:timingStudy(weekly,paths,timed),ndx:ndx?.rows.slice(2,4),sox,sources,peUrl:pe?.url,
     scenario:overlay?{cta,horizons:overlay.horizons}:null});
   }
  }

@@ -1,4 +1,4 @@
-import {sourceGap} from './source-gaps.mjs';
+import {disposition,sourceGap} from './source-gaps.mjs';
 import {heldEvidence} from './held-evidence.mjs';
 import checks from './source-checks.mjs';
 import {routeChecks} from './route-checks.mjs';
@@ -43,6 +43,21 @@ export function inputRoutePanel(parent,coverage,issued,symbol,asOf,model){
  el(box,'small','선택한 공개 모델 기준입니다. 1.5 수집 경로와 실제 입력을 구분하며, 계정 자료는 조회하지 않습니다.');
  const types=['직접 입력','혼합 ASP 가정','선행 배수 가정','변경 효력일 사용','발표일만 사용','미사용'];
  const groups=types.map(role=>[role,rows.filter(r=>r.role===role)]).filter(([,list])=>list.length);
+ const review=disposition();
+ if(review){
+  const panel=fold(box,'제안 v171 · 원자료 확보 상태와 이용 조건');
+  el(panel,'p',review.checkedOn+' KST · '+review.summary);
+  el(panel,'small','47개 중 제약을 기록한 항목만 분류합니다. 특정 사이트의 유료 표시나 접속 실패만으로 지표 전체를 확보 불가로 판단하지 않습니다. 공급사별 재고는 별도 항목입니다.');
+  for(const r of review.items){
+   const name=rows.find(x=>x.route.id===r.id)?.route.label??'별도 공급사 재고';
+   const detail=fold(panel,name+' · '+r.label);
+   el(detail,'p',sourceGap(r.id)?.reason??'원문 대조 필요');
+   for(const c of r.constraints){
+    const a=el(detail,'a',new URL(c.url).hostname+' · '+c.label+' · '+c.checkedOn+' 확인 · '+c.kind);
+    a.href=c.url;a.target='_blank';a.rel='noopener noreferrer';
+   }
+  }
+ }
  const gaps=rows.filter(({route})=>sourceGap(route.id));
  if(gaps.length){
   const summary=fold(box,'제안 · 1.5 B320 출처·정의 제약 '+gaps.length+'개');
@@ -115,10 +130,13 @@ export function routeCsv(rows,symbol,asOf,model){
   const s=String(v??'');
   return '"'+(/^[\s]*[=+@-]/.test(s)?"'":'')+s.replaceAll('"','""')+'"';
  };
+ const review=disposition();
  const data=[['지수','기준일','모델','지표 ID','지표','공개 모델 활용','실제 입력 출처','입력 기준·발표일','보고·추정','발표일 대응','적용 또는 제외 사유','1.5 경로','1.5 출처','범위·제약','참고 링크','1.5 B192·B285 값·출처 대조 (2026-12-29)','대조 사유','참고 기록']];
  for(const {role,route:r,input:v,window,sessions,reason} of rows){
   const links=trackerSourceRoute(r.id)?.routes.map(l=>l.url)??[];
   const check=[...checks[r.id]],gap=sourceGap(r.id);
+  const state=review?.items.find(v=>v.id===r.id);
+  if(state)check[2]=[check[2],review.checkedOn+' '+state.label,...state.constraints.map(c=>c.label+' '+c.checkedOn+' '+c.kind+' '+c.url)].filter(Boolean).join(' · ');
   if(gap)check[2]=[check[2],'1.5 B320 (2026-12-30) '+gap.label].filter(Boolean).join(' · ');
   data.push([symbol,asOf,model,r.id,r.label,role,v?.source??window?.source,v?.date??window?.effective,
    v?(v.estimated?'추정':'보고'):window?'보고':'',sessions.join(' / '),reason??v?.description??'과거 지표 변화 비교',

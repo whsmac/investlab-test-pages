@@ -33,3 +33,69 @@ export function weeklyPool(weekly,paths,groups){
  return {n,horizons,counts:[...counts].sort((a,b)=>a[0]-b[0]),
   coverage:trackerDefinitions.filter(d=>coverage.has(d.id)).map(d=>({id:d.id,label:d.label,n:coverage.get(d.id)}))};
 }
+
+// Keep the exact same weeks, indicator slots and unresolved vote counts.
+// Two calendar months is a stress assumption, not an actual release calendar.
+const monthlyIds=['cpi_headline','cpi_core','ppi_headline','ppi_core','pce_headline','pce_core',
+ 'm2','gpu_price','sp500_forward_pe'];
+export function monthlyPairs(rows){
+ const byMonth=new Map(),groups=new Map(),matched=new Map();
+ for(const {period,extra,profile} of rows){
+  if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(period))return null;
+  const monthly=new Map(extra.filter(id=>monthlyIds.includes(id)).map(id=>[id,profile[id]]));
+  const prior=byMonth.get(period);
+  if(prior&&(prior.size!==monthly.size||[...monthly].some(([id,v])=>prior.get(id)!==v)))return null;
+  byMonth.set(period,monthly);
+ }
+ let weeks=0;
+ for(const {period,extra,profile} of rows){
+  const date=new Date(period+'-01');
+  date.setUTCMonth(date.getUTCMonth()-2);
+  const before=byMonth.get(date.toISOString().slice(0,7));
+  if(!before)continue;
+  const ids=extra.filter(id=>monthlyIds.includes(id)&&before.has(id));
+  if(!ids.length)continue;
+  // Exclude one-off valuation references in both arms.
+  const fixed=extra.filter(id=>!monthlyIds.includes(id)&&!['sox_forward_pe','nasdaq100_forward_pe'].includes(id));
+  const paired=[...fixed,...ids].sort(),key=paired.join('/');
+  if(!groups.has(key))groups.set(key,{extra:paired,current:[],lagged:[]});
+  const group=groups.get(key),lagged={...profile};
+  for(const id of ids){
+   lagged[id]=before.get(id);
+   const count=matched.get(id)??{weeks:0,changed:0};
+   count.weeks++;
+   if(profile[id]!==lagged[id])count.changed++;
+   matched.set(id,count);
+  }
+  group.current.push(profile);
+  group.lagged.push(lagged);
+  weeks++;
+ }
+ if(!weeks)return null;
+ const side=k=>[...groups.values()].map(g=>({extra:g.extra,profiles:g[k]}));
+ return {weeks,current:side('current'),lagged:side('lagged'),
+  coverage:trackerDefinitions.filter(d=>matched.has(d.id)).map(d=>({label:d.label,...matched.get(d.id)}))};
+}
+
+export function timingStudy(weekly,paths,rows){
+ const pairs=monthlyPairs(rows);
+ if(!pairs)return null;
+ const current=weeklyPool(weekly,paths,pairs.current),lagged=weeklyPool(weekly,paths,pairs.lagged);
+ if(!current||!lagged||current.n!==lagged.n)return null;
+ return {n:current.n,coverage:pairs.coverage,current:current.horizons,lagged:lagged.horizons};
+}
+
+// Restore uncertain archive multiples to binary assumptions without changing
+// public inputs, the original group denominators or the matched weeks.
+export function withoutMultiples(weekly,paths,groups){
+ const ids=new Set(['sp500_forward_pe','nasdaq100_forward_pe','sox_forward_pe']);
+ let affected=0;
+ const alternative=groups.map(({extra,profiles})=>{
+  const kept=extra.filter(id=>!ids.has(id));
+  if(kept.length!==extra.length)affected+=profiles.length;
+  return {extra:kept,profiles};
+ });
+ if(!affected)return null;
+ const study=weeklyPool(weekly,paths,alternative);
+ return study?{affected,horizons:study.horizons}:null;
+}

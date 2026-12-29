@@ -114,3 +114,41 @@ test('weekly credit and inventory metadata stay separate from model data',()=>{
  assert.equal(supplierEvidence(now).length,2);
  assert.equal(supplierEvidence(now-86400000).length,0);
 });
+
+import {monthlyPairs,timingStudy} from '../src/phase25/weekly-pool.mjs';
+import {disposition} from '../src/phase25/source-gaps.mjs';
+test('monthly comparison uses calendar offsets, matching subsets and equal week counts',()=>{
+ const profile={...weekly.profiles[0],n:1};
+ const row=(period,m2)=>({period,extra:['m2'],profile:{...profile,m2}});
+ const rows=[row('2025-12',-1),row('2026-02',1),row('2026-02',1)];
+ rows[0].extra.push('cpi_core');
+ rows[0].profile.cpi_core=1;
+ const sample=monthlyPairs(rows);
+ assert.equal(sample.weeks,2);
+ assert.deepEqual(sample.lagged[0].extra,['m2']);
+ assert.equal(sample.coverage[0].changed,2);
+ assert.ok(sample.lagged[0].profiles.every(p=>p.m2===-1));
+ const pair=timingStudy(weekly,paths,rows);
+ assert.equal(pair.n,2);
+ assert.ok(pair.current[0].ndx[1]>pair.lagged[0].ndx[1]);
+ assert.equal(monthlyPairs([row('2025-12',1),row('2026-03',1)]),null);
+ assert.equal(monthlyPairs([...rows,row('2026-02',-1)]),null);
+});
+test('review distinguishes provider restrictions, missing definitions and confirmed unavailability',()=>{
+ assert.equal(disposition(Date.parse('2026-12-29T22:19:27Z')),null);
+ const r=disposition(Date.parse('2026-12-29T22:20:21Z'));
+ assert.equal(r.items.length,15);
+ assert.match(r.summary,/확보 불가 확정 0개/);
+ assert.equal(r.items.find(i=>i.id==='inventory').constraints.length,2);
+ assert.deepEqual(r.items.find(i=>i.id==='hbm_price').constraints.map(c=>c.condition),['paid-detail','paid-detail','access-failed']);
+});
+
+import {withoutMultiples} from '../src/phase25/weekly-pool.mjs';
+test('excluding archive multiples restores only the corresponding unresolved votes',()=>{
+ const profiles=[{...weekly.profiles[0],n:1,nasdaq100_forward_pe:1,m2:1}];
+ const reduced=[{extra:['m2'],profiles}];
+ const result=withoutMultiples(weekly,paths,[{extra:['m2','nasdaq100_forward_pe'],profiles}]);
+ assert.equal(result.affected,1);
+ assert.deepEqual(result.horizons,weeklyPool(weekly,paths,reduced).horizons);
+ assert.equal(withoutMultiples(weekly,paths,reduced),null);
+});

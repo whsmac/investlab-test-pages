@@ -98,6 +98,34 @@ function poolPanel(box,pool,used){
   for(const [key,name] of [['ndx','나스닥100'],['spx','S&P 500'],['gap','수익률 차이(%p)']])
    el(view,'small',name+' · '+h[key].map(x=>key==='gap'?x.toFixed(4):fmt(x)).join(' / '));
  }
+ if(pool.timing){
+  const {n,coverage,current,lagged}=pool.timing;
+  const pair=fold(view,'제안 v169 · 월 자료를 두 달 늦춘 비교 · '+n+'주');
+  el(pair,'small','종료 월과 두 달 전의 방향이 모두 있는 지표만 바꿉니다. 같은 주, 같은 지표 수와 가정으로 비교합니다. 두 시점만 알려진 NDX·SOX 배수는 양쪽에서 가정으로 남깁니다. 실제 발표일이나 당시 판본을 복원한 결과는 아닙니다.');
+  const detail=fold(pair,'제안 v170 · 지표별 방향이 달라진 주');
+  el(detail,'small','상승·보합·하락 사이의 변화입니다. 같은 달 자료가 여러 주에 반복됩니다.');
+  for(const r of coverage)el(detail,'p',r.label+' · '+r.weeks+'주 중 '+r.changed+'주');
+  for(const [i,h] of current.entries()){
+   el(pair,'p','+'+h.session+'거래일 추정 중앙값 · 종료 월 → 두 달 전');
+   for(const [k,name] of [['ndx','나스닥100'],['spx','S&P 500'],['gap','수익률 차이(%p)']]){
+    const f=k==='gap'?x=>x.toFixed(4):fmt;
+    el(pair,'small',name+' · '+f(h[k][1])+' → '+f(lagged[i][k][1]));
+   }
+  }
+ }
+ if(pool.withoutPE){
+  const {affected,horizons}=pool.withoutPE;
+  const pe=fold(view,'제안 v172 · 보관 선행 P/E를 제외한 비교');
+  el(pe,'small','전체 '+pool.n+'주 중 '+affected+'주에서 S&P 500·나스닥100·SOX 선행 P/E의 보관 방향을 양방향 가정으로 바꿨습니다. 공개 입력과 각 지표의 비중은 그대로 유지합니다.');
+  for(const [i,h] of horizons.entries()){
+   el(pe,'p','+'+h.session+'거래일 · 보관 방향 사용 → 제외');
+   for(const [k,name] of [['ndx','나스닥100'],['spx','S&P 500'],['gap','수익률 차이(%p)']]){
+    const f=k==='gap'?x=>x.toFixed(4):fmt;
+    const a=pool.horizons[i][k],b=h[k];
+    el(pe,'small',name+' 중앙값 '+f(a[1])+' → '+f(b[1])+' · 10~90% 폭 '+f(a[2]-a[0])+' → '+f(b[2]-b[0]));
+   }
+  }
+ }
  if(!pool.scenario)return;
  const {cta,horizons}=pool.scenario;
  const scenario=fold(view,'제안 v166 · 12월 28일 기준 CTA 전망 영향');
