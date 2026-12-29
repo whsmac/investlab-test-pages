@@ -55,7 +55,7 @@ export function buildOperationalPrep(handoff){
    {id:'server-replacement',needsDecision:true,ready:handoff.targetSha!==null,what:'Hansuk 실행예정 SHA 선택 후 실제 서버 SHA와 대조; TEST/main 변경 금지'},
    {id:'phone',needsDecision:true,what:'실폰에서 47지표·12구역·6기간 및 계정 해제 후 개인자료 표시 여부 확인'},
    {id:'account-restore',needsDecision:true,what:'실계정 37경로/기준 41파일(이전 판본 2 제외) 대조; 일부 미복원 시 같은 탭에서 미복원 경로만 재시도; 탭 이탈/계정 변경 해제 확인'},
-   {id:'scheduled-run',needsDecision:true,what:'운영 비공개 체크포인트 경로 및 권한 확정 후 사용자 환경에서 실제 실행 전 읽기 전용 상태 확인; 잠금 자동삭제 금지; 기존 자료 재사용 여부와 실제 저장 영수증 대조',
+   {id:'scheduled-run',needsDecision:true,what:'운영 비공개 체크포인트 경로 및 권한 확정 후 사용자 환경에서 실제 실행 전 읽기 전용 상태 확인; 잠금 자동삭제 금지; 기존 자료 재사용 여부와 실제 저장 영수증 대조. 기존 누적 JSON·당일 메모 경로는 선택 입력, 기존 출처별 진단 작업표는 정식 판정 아님',
     plannedCommand:'node scripts/phase15-account-collect.mjs --review-state-status',
     preflightCommand:'node scripts/phase15-account-collect.mjs --prepare-status',
     result:null},

@@ -6,6 +6,7 @@ const collectorLinks=new Set([
  'https://www.finra.org/rules-guidance/key-topics/margin-accounts/margin-statistics',
  'https://www.dramexchange.com/',
  'https://irates.today/credit.html',
+ 'https://irates.today/cds_series.json',
  'https://www.federalreserve.gov/publications/2026-november-financial-stability-report-accessibility-tables.htm#xfig1-4'
 ]);
 export function preparePublicSourceQueue({knownAt,publicHistory=null,publicResearch=null}={}){

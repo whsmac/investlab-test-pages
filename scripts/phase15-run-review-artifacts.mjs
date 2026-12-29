@@ -6,6 +6,7 @@ import {parsePublicResearchNotes} from '../src/market/phase15-public-research-no
 import {parsePublicResearchHistory,mergePublicResearchHistory} from '../src/market/phase15-public-research-history.mjs';
 import {join} from 'node:path';
 import {createHash} from 'node:crypto';
+import {prepareRunSourceQueue} from './phase15-run-source-queue.mjs';
 import {prepareDailyReviewDraft} from './phase15-daily-review-draft.mjs';
 // Optional *local* previous review file. Failure never prevents the normal
 // collector or its unlinked audit handoff; no path or raw payload in stdout.
@@ -36,24 +37,24 @@ export async function readRunPublicReviewInputs(historyPath,notesPath,{knownAt}=
  }catch{return {...result,mergeStatus:'merge-failed-prior-retained'};}
 }
 export async function writeRunReviewArtifacts(dir,{audit,completedAt,publicHistory=null}={}){
- const files=[];
- try{
-  const draft=prepareDailyReviewDraft({audit,completedAt,publicHistory});
-  for(const [name,payload] of [['tracker-intake-audit.json',draft.trackerAudit],['tracker-daily-review-draft.json',draft]]){
-   const content=JSON.stringify(payload,null,2)+'\n';
+ const files=[],failures=[];
+ let draft;
+ try{draft=prepareDailyReviewDraft({audit,completedAt,publicHistory});}
+ catch{return {status:'artifact-error',files,failures:[{name:'review-draft',reason:'prepare-failed'}],stored:false,formalOutcome:null};}
+ async function emit(name,payload,{compact=false}={}){
+  try{
+   let content=JSON.stringify(payload,null,compact?undefined:2)+'\n';
+   if(Buffer.byteLength(content)>2*1024*1024)content=JSON.stringify(payload)+'\n';
+   if(Buffer.byteLength(content)>2*1024*1024){failures.push({name,reason:'size-limit'});return;}
    await writeFile(join(dir,name),content,{mode:0o600,flag:'wx'});
    files.push({name,bytes:Buffer.byteLength(content),sha256:createHash('sha256').update(content).digest('hex')});
-  }
-  if(draft.publicHistory){
-   const name='tracker-public-research-history.json',content=JSON.stringify(draft.publicHistory)+'\n';
-   if(Buffer.byteLength(content)>2*1024*1024)throw Error('history-export-size');
-   await writeFile(join(dir,name),content,{mode:0o600,flag:'wx'});
-   files.push({name,bytes:Buffer.byteLength(content),sha256:createHash('sha256').update(content).digest('hex')});
-  }
-  return {status:'prepared',files,items:draft.draft.items.length,confirmed:0,stored:false,formalOutcome:null};
- }catch{
-  // Keep any successfully prepared file and the existing stdout audit. A handoff
-  // failure should not discard pending SQL/daily batches or claim collection failed.
-  return {status:'artifact-error',files,stored:false,formalOutcome:null};
+  }catch(e){failures.push({name,reason:e.code==='EEXIST'?'already-exists':'write-failed'});}
  }
+ await emit('tracker-intake-audit.json',draft.trackerAudit);
+ await emit('tracker-daily-review-draft.json',draft);
+ if(draft.publicHistory)await emit('tracker-public-research-history.json',draft.publicHistory,{compact:true});
+ // A failed optional queue must not discard or prevent the other handoffs.
+ try{await emit('tracker-public-source-queue.json',prepareRunSourceQueue({trackerAudit:draft.trackerAudit,publicHistory:draft.publicHistory??null}));}
+ catch{failures.push({name:'tracker-public-source-queue.json',reason:'prepare-failed'});}
+ return {status:failures.length?'artifact-error':'prepared',files,failures,items:draft.draft.items.length,confirmed:0,stored:false,formalOutcome:null};
 }
