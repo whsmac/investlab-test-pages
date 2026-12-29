@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {collect,privateSql,parseFeed,yahooReceipt} from '../scripts/phase15-account-collect.mjs';
+import {projectIntakeAudit} from '../scripts/phase15-intake-audit.mjs';
+import {parseIntakeAuditPreview} from '../src/market/phase15-intake-audit-preview.mjs';
 import {dailyUrl,validRecord} from '../src/market/phase15-account-daily.mjs';
 import {readReleases} from '../src/market/phase15-account-history.mjs';
 import {validYahooReceipt} from '../src/market/phase15-yahoo-receipts.mjs';
@@ -41,6 +43,11 @@ test('Yahoo close is separate from Cboe and available despite delayed FRED. No i
  const y=documents.filter(d=>d.payload.feed==='yvix');
  assert.equal(y.length,1);assert.equal(y[0].payload.value,17.11);
  assert.deepEqual(audit.find(r=>r.feed==='yvix').peers[0].different,[date]);
+ const projected=parseIntakeAuditPreview(projectIntakeAudit(audit,{completedAt:now.toISOString()}),+now).items.get('vix');
+ const peer=projected.find(r=>r.status==='peer-differences'),missing=projected.find(r=>r.status==='peer-no-overlap');
+ assert.equal(peer.sourceUrl,dailyUrl('vix',date));assert.equal(peer.retrievedAt,now.toISOString());assert.equal(peer.sourceThrough,date);
+ assert.equal(peer.peerSourceUrl,dailyUrl('yvix',date,base));assert.equal(peer.observation,null);
+ assert.equal(missing.sourceUrl,null);assert.equal(missing.retrievedAt,null);
  assert.equal(documents.find(d=>d.payload.feed==='vix'&&d.payload.asOf===date).payload.state,'single');
  assert.equal((await run({seen:y,calls})).documents.length,0);
  assert.deepEqual(calls.filter(c=>c[0]==='yvix'),[['yvix',base,date]]);

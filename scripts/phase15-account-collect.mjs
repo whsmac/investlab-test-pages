@@ -394,7 +394,9 @@ export async function collect({now=new Date(),load=download,loadStatus=load===do
    const cboe=new Map(entries.get('vix@'+end)?.rows.map(r=>[r.date,r.value]));
    report.peers=[['vix',cboe],['vixfred',match]].map(([source,values])=>{
     const common=rows.filter(r=>values.has(r.date));
-    return {source,common:common.length,different:common.filter(r=>values.get(r.date)!==r.value).map(r=>r.date)};
+    const peer=entries.get(source+'@'+end);
+    return {source,common:common.length,different:common.filter(r=>values.get(r.date)!==r.value).map(r=>r.date),
+     ...(peer?{sourceUrl:peer.meta.url,retrievedAt:peer.meta.retrievedAt,sourceThrough:peer.rows.at(-1)?.date}:{})};
    });
    if(report.peers.some(p=>p.different.length))report.status='peer-review';
   }

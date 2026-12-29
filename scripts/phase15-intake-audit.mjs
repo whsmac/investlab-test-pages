@@ -42,7 +42,7 @@ function entry(a,completedAt,shared){
   sourceUrl,retrievedAt:time(a.retrievedAt,completedAt),sourceUpdatedAt:sourceTime(a.sourceUpdatedAt,completedAt),nextReleaseOn:isoDay(a.nextReleaseOn)?a.nextReleaseOn:null,overlapCount:counts(a.overlapCount),differenceCount:counts(a.differenceCount),
   peerSourceUrl:safeTrackerAuditUrl(a.peerSourceUrl),peerRetrievedAt:time(a.peerRetrievedAt,completedAt),period:quarter(a.latest,completedAt),membership:date(a.membership),
   omittedWindows:Number.isSafeInteger(a.omittedWindows)&&a.omittedWindows>0?a.omittedWindows:0,
-  observation:date(a.asOf??a.latest??a.month),reportDay:date(a.reportDay??(feed==='hbm'?a.day:null)),sourceThrough:date(a.through??a.sourceThrough),publishedOn:date(a.published??a.latestReport),kind:['보고','추정','전망'].includes(a.kind)?a.kind:kinds[feed]??'보고',targetPeriod:targetQuarter(a.quarter),
+  observation:date(a.asOf??a.latest??a.month),reportDay:date(a.reportDay??(feed==='hbm'?a.day:null)),sourceThrough:date(a.through??a.sourceThrough),publishedOn:date(a.published??a.latestReport),kind:['보고','추정','전망','보고/추정','보고/환산 추정'].includes(a.kind)?a.kind:kinds[feed]??'보고',targetPeriod:targetQuarter(a.quarter),
   candidates:Number.isSafeInteger(a.candidates)&&a.candidates>=0?a.candidates:null,
   // Do not conflate an actual source response with a reused key or pending review.
   stored:false};
@@ -66,7 +66,8 @@ function sourceChecks(a,at,shared){
   for(const p of a.peers.filter(p=>p&&['vix','vixfred'].includes(p.source)).slice(0,2)){
    if(!Number.isSafeInteger(p.common)||p.common<0||!Array.isArray(p.different)||p.different.length>p.common)continue;
    extra.push(entry({feed:p.source,status:p.different.length?'peer-differences':p.common?'peer-agree':'peer-no-overlap',
-    overlapCount:p.common,differenceCount:p.different.length},at,shared));
+    overlapCount:p.common,differenceCount:p.different.length,sourceUrl:p.sourceUrl,retrievedAt:p.retrievedAt,sourceThrough:p.sourceThrough,
+    peerSourceUrl:a.sourceUrl,peerRetrievedAt:a.retrievedAt},at,shared));
   }
  }
  if(['hy','vixfred','sentiment'].includes(a.feed)&&a.metadataRetry){
