@@ -92,3 +92,31 @@ export function rollingBreadth(rows,path,items,coverage,peer){
   g.filter(d=>d.direction*v<0).length/g.length,0)/groups.length);
  return {sessions,other,omitted:events.length-sessions.length,paired:true,breadth:true,factors};
 }
+
+// v22 proposal. The headline and core series of one publication share
+// a key. Simultaneous releases still have only one closing move.
+export function balanceReleases(sample,path,close){
+ if(!sample||sample.sessions.length<3||sample.other.length<3||!path.length)return null;
+ const families=sample.sessions.map(day=>new Set(day.events.map(e=>[...e.ids].sort().join('|'))));
+ const counts=new Map();
+ for(const keys of families){
+  if(!keys.size||keys.has(''))return null;
+  for(const key of keys)counts.set(key,(counts.get(key)??0)+1);
+ }
+ const scores=families.map(keys=>[...keys].reduce((s,key)=>s+1/counts.get(key),0)/keys.size);
+ const total=scores.reduce((a,b)=>a+b,0);
+ const sessions=sample.sessions.map((d,i)=>({...d,share:.5*scores[i]/total}));
+ const other=sample.other.map(d=>({...d,share:.5/sample.other.length}));
+ const days=[...sessions,...other];
+ const factors=path.map(v=>1-.25*days.reduce((sum,d)=>sum+(d.direction*v<0?d.share:0),0));
+ // Hold the matched cases fixed. Only reweight the observed days. Do not
+ // move an excluded event into the comparison group.
+ if(Number.isFinite(close)&&close>0&&days.length>10&&sessions.length>3){
+  for(const day of sessions){
+   const rest=balanceReleases({...sample,sessions:sessions.filter(d=>d!==day)},[path.at(-1)]);
+   day.withoutLast=rest.factors[0];
+   day.withoutClose=close*(1+path.at(-1)*day.withoutLast/100);
+  }
+ }
+ return {...sample,sessions,other,factors,releaseTypes:counts.size};
+}

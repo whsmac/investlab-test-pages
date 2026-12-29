@@ -420,3 +420,14 @@ test('v21 compares earlier daily signs without using the subsequent case returns
  items.get('usdkrw').modelEligible=false;
  assert.equal(pathAgreement(rows,matches,items,r.coverage),null);
 });
+
+test('v22 reports ordered historical quartiles only with an eligible forecast',()=>{
+ const {items,indices}=fixture();
+ bindCurrentSignals(items,indices,edition.reviewed,new Date('2026-12-29T14:25:00Z'));
+ const run=()=>forecast(indices.get('NDX'),'releaseMix',items);
+ const r=run();
+ assert.equal(r.coverage.distribution.length,10);
+ assert.ok(r.coverage.distribution.every(d=>d.low<=d.middle&&d.middle<=d.high));
+ items.get('us10y').private=true;
+ assert.equal(run().coverage.distribution,undefined);
+});

@@ -155,3 +155,27 @@ test('v20 admits only complete dated 1.5 receipt pairs, once and after readback'
  rows[1].last='2026-12-29';
  assert.equal(receiptCalendar('2027-01-01',rows).length,n);
 });
+
+test('v22 repeated publications split their weight and joint dates stay single',async()=>{
+ const {balanceReleases}=await import('../src/phase25/rate-events.mjs');
+ const event=(...ids)=>({ids});
+ const day=(...events)=>({direction:-1,events});
+ const a=event('fed_assets','fed_treasuries'),b=event('sofr');
+ const sample={sessions:[day(a),day(a),day(b)],other:[day(),day(),day()]};
+ const result=balanceReleases(sample,[1,-1,0]);
+ assert.deepEqual(result.sessions.map(d=>d.share),[.125,.125,.25]);
+ assert.deepEqual(result.factors,[.75,1,1]);
+ sample.sessions.push(day(a,b));
+ assert.equal(balanceReleases(sample,[1]).sessions.length,4);
+ assert.equal(balanceReleases(null,[1]),null);
+});
+
+test('v22 public receipt annotations never expose account keys or create numerical inputs',async()=>{
+ const {heldEvidence}=await import('../src/phase25/held-evidence.mjs');
+ const notes=trackerDefinitions.map(d=>heldEvidence(d.id)).filter(Boolean);
+ assert.equal(notes.length,16);
+ assert.doesNotMatch(notes.join(' '),/board_h6_releases|https:|[a-f0-9]{32}/);
+ assert.match(heldEvidence('nasdaq100_forward_pe'),/추정/);
+ assert.match(heldEvidence('cpi_core'),/결측/);
+ assert.match(heldEvidence('m2'),/2026-12-22 발표/);
+});

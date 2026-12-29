@@ -25,6 +25,8 @@ export function routeChecks(box,rows){
   const denied=checked.filter(r=>data.items.get(r.route.id).some(c=>[401,403,429].includes(c.httpStatus)));
   const labels=list=>list.map(r=>r.route.label).join(', ')||'없음';
   status.textContent=data.completedAt+' · 진단 기록 '+checked.length+'/47 · HTTP 402 결제 요구 경로 '+labels(payment)+' · 인증·접근·빈도 제한 경로 '+labels(denied)+' · 경로 상태만 표시하며 지표 확보 여부와 구분합니다.';
+  const omitted=[...(data.itemOmitted?.values()??[]),...(data.sectionOmitted?.values()??[])].reduce((sum,n)=>sum+n,0);
+  if(omitted)status.textContent+=' 상세 진단 '+omitted+'건이 생략되어 전체 오류와 결제 여부는 원본에서 확인해야 합니다.';
   if(data.sectionChecks?.size){
    const group=fold(sections,'반도체 계약가격과 재고 진단 · 지표 수 제외');
    el(group,'small','계약가격 표와 범위는 같은 수집 경로입니다. 보도 기준일·대상 분기는 실제 재고 관측일과 구분합니다.');

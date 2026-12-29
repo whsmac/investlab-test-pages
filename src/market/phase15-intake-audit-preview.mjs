@@ -2,21 +2,15 @@
 import {intakeRoutePlan,intakeAuditFeeds,SECTION_AUDIT_FEEDS} from './phase15-intake-route-plan.mjs';
 import {safeTrackerAuditUrl} from './phase15-tracker-http-route.mjs';
 import {prepareTrackerDailyRun,DAILY_OUTCOMES} from './phase15-daily-review.mjs';
-import {isoDay} from './phase15-account-daily.mjs';
+import {validAuditDate} from './phase15-intake-audit-dates.mjs';
 const plan=intakeRoutePlan(),byId=new Map(plan.map(r=>[r.id,r]));
 const validToken=x=>typeof x==='string'&&/^[a-z][a-z0-9-]{0,79}$/.test(x);
 const utc=x=>typeof x==='string'&&Number.isFinite(Date.parse(x))&&new Date(x).toISOString()===x;
 const check=x=>{if(!x)throw Error('invalid-intake-audit-preview');};
-function date(x,at){
- if(x===null)return null;
- check(typeof x==='string');
- if(isoDay(x)||/^20\d\d-(0[1-9]|1[0-2])$/.test(x)){check(x<=at.slice(0,x.length));return x;}
- check(/^20\d\d-\d\d-\d\dT\d\d:\d\d:\d\d\+08:00$/.test(x)&&Number.isFinite(Date.parse(x))&&Date.parse(x)<=Date.parse(at)&&new Date(Date.parse(x)+8*3600000).toISOString().slice(0,19)===x.slice(0,19));return x;
-}
 function parseAudit(raw,now=Date.now()){
  const p=raw?.trackerAudit??raw;
  check(p?.format==='P15_TRACKER_INTAKE_AUDIT_1'&&p.stored===false&&p.formalOutcome===null&&utc(p.completedAt)&&Date.parse(p.completedAt)<=now&&Array.isArray(p.items)&&p.items.length===plan.length);
- const result=new Map(),sectionChecks=new Map(),sectionOmitted=new Map();
+ const result=new Map(),sectionChecks=new Map(),sectionOmitted=new Map(),itemOmitted=new Map();
  function parseChecks(r,feeds){
   check(r.stored===false&&r.formalOutcome===null&&Array.isArray(r.checks)&&r.checks.length<=150);
   return r.checks.map(c=>{
@@ -24,18 +18,23 @@ function parseAudit(raw,now=Date.now()){
    check(['보고','추정','전망','보고/추정','보고/환산 추정'].includes(c.kind));
    check(c.httpStatus===null||Number.isInteger(c.httpStatus)&&c.httpStatus>=300&&c.httpStatus<=599);
    check(c.retrievedAt===null||utc(c.retrievedAt)&&Date.parse(c.retrievedAt)<=Date.parse(p.completedAt));
+   const sourceUrl=safeTrackerAuditUrl(c.sourceUrl),date=x=>{if(x===null)return null;check(validAuditDate(x,p.completedAt,{feed:c.feed,source:sourceUrl}));return x;};
    const period=c.period??null;check(period===null||typeof period==='string'&&/^20\d\d-Q[1-4]$/.test(period)&&period<=p.completedAt.slice(0,4)+'-Q'+Math.ceil(Number(p.completedAt.slice(5,7))/3));
    const targetPeriod=c.targetPeriod??null;check(targetPeriod===null||typeof targetPeriod==='string'&&/^20\d\d-Q[1-4]$/.test(targetPeriod));
    const omittedWindows=c.omittedWindows??0;check(Number.isSafeInteger(omittedWindows)&&omittedWindows>=0);
+   const reason=c.reason??null,candidates=c.candidates??null;
+   check(reason===null||validToken(reason));
+   check(candidates===null||Number.isSafeInteger(candidates)&&candidates>=0);
    const peerAt=c.peerRetrievedAt??null;check(peerAt===null||utc(peerAt)&&Date.parse(peerAt)<=Date.parse(p.completedAt));
-   return {feed:c.feed,status:c.status,scope:c.scope,httpStatus:c.httpStatus,kind:c.kind,sourceUrl:safeTrackerAuditUrl(c.sourceUrl),
-    peerSourceUrl:safeTrackerAuditUrl(c.peerSourceUrl),peerRetrievedAt:peerAt,period,targetPeriod,omittedWindows,membership:date(c.membership??null,p.completedAt),
-    observation:date(c.observation,p.completedAt),reportDay:date(c.reportDay??null,p.completedAt),sourceThrough:date(c.sourceThrough,p.completedAt),publishedOn:date(c.publishedOn,p.completedAt),retrievedAt:c.retrievedAt};
+   return {feed:c.feed,status:c.status,scope:c.scope,httpStatus:c.httpStatus,kind:c.kind,sourceUrl,reason,candidates,
+    peerSourceUrl:safeTrackerAuditUrl(c.peerSourceUrl),peerRetrievedAt:peerAt,period,targetPeriod,omittedWindows,membership:date(c.membership??null),
+    observation:date(c.observation),reportDay:date(c.reportDay??null),sourceThrough:date(c.sourceThrough),publishedOn:date(c.publishedOn),retrievedAt:c.retrievedAt};
   });
  }
  for(const r of p.items){
   const def=byId.get(r?.id);check(def&&!result.has(r.id));
-  result.set(r.id,parseChecks(r,intakeAuditFeeds(def)));
+  const omitted=r.omittedChecks??0;check(Number.isSafeInteger(omitted)&&omitted>=0&&(!omitted||r.checks?.length>0));
+  result.set(r.id,parseChecks(r,intakeAuditFeeds(def)));itemOmitted.set(r.id,omitted);
  }
  if(p.sections!==undefined){
   check(Array.isArray(p.sections)&&p.sections.length===Object.keys(SECTION_AUDIT_FEEDS).length);
@@ -44,7 +43,7 @@ function parseAudit(raw,now=Date.now()){
    sectionChecks.set(r.id,parseChecks(r,SECTION_AUDIT_FEEDS[r.id]));sectionOmitted.set(r.id,r.omittedChecks);
   }
  }
- return {completedAt:p.completedAt,items:result,sectionChecks,sectionOmitted};
+ return {completedAt:p.completedAt,items:result,sectionChecks,sectionOmitted,itemOmitted};
 }
 // A prepared daily review is a read-only local overlay, never the committed daily ledger.
 const kst=x=>new Date(Date.parse(x)+9*3600000).toISOString().slice(0,10);
@@ -105,5 +104,5 @@ export function intakeAuditSummary(reader,id){
  const state=reader.view();if(!state.data)return null;
  const checks=state.data.items.get(id)??state.data.sectionChecks?.get(id);if(!checks)return null;
  if(!checks.length)return '선택한 계정 수집 진단에 해당 경로 근거 없음 · 별도 경로/미점검';
- return checks.map(c=>[c.feed,c.scope==='shared-feed'?'공용 경로':'지표 경로',c.status,c.kind,c.sourceUrl?'출처 '+c.sourceUrl:null,c.peerSourceUrl?'짝 원천 '+c.peerSourceUrl:null,c.peerRetrievedAt?'짝 원천 조회 '+c.peerRetrievedAt:null,c.period?'대상 분기 '+c.period:null,c.targetPeriod?'보고 대상 분기 '+c.targetPeriod:null,c.membership?'구성 기준 '+c.membership:null,c.omittedWindows?'추가 구간 '+c.omittedWindows+'개 원본 진단 참조':null,c.httpStatus===402?'HTTP 402 결제 요구':c.httpStatus?'HTTP '+c.httpStatus:null,c.observation?'관측 '+c.observation:null,c.reportDay?'보고서 기준 '+c.reportDay:null,c.sourceThrough?'원천 범위 '+c.sourceThrough:null,c.publishedOn?'발표 '+c.publishedOn:null,c.retrievedAt?'조회 '+c.retrievedAt:null].filter(Boolean).join(' · ')).join(' / ')+(state.data.sectionOmitted?.get(id)?' · 추가 '+state.data.sectionOmitted.get(id)+'건 원본 진단 참조':'')+' · 계정 저장 확인 아님';
+ return checks.map(c=>[c.feed,c.scope==='shared-feed'?'공용 경로':'지표 경로',c.status,c.kind,c.sourceUrl?'출처 '+c.sourceUrl:null,c.peerSourceUrl?'짝 원천 '+c.peerSourceUrl:null,c.peerRetrievedAt?'짝 원천 조회 '+c.peerRetrievedAt:null,c.period?'대상 분기 '+c.period:null,c.targetPeriod?'보고 대상 분기 '+c.targetPeriod:null,c.membership?'구성 기준 '+c.membership:null,c.omittedWindows?'추가 구간 '+c.omittedWindows+'개 원본 진단 참조':null,c.httpStatus===402?'HTTP 402 결제 요구':c.httpStatus?'HTTP '+c.httpStatus:null,c.reason?'사유 '+c.reason:null,c.candidates!==null?'준비 후보 '+c.candidates+'건':null,c.observation?'관측 '+c.observation:null,c.reportDay?'보고서 기준 '+c.reportDay:null,c.sourceThrough?'원천 범위 '+c.sourceThrough:null,c.publishedOn?'발표 '+c.publishedOn:null,c.retrievedAt?'조회 '+c.retrievedAt:null].filter(Boolean).join(' · ')).join(' / ')+((state.data.itemOmitted?.get(id)??state.data.sectionOmitted?.get(id))?' · 추가 '+(state.data.itemOmitted?.get(id)??state.data.sectionOmitted?.get(id))+'건 원본 진단 참조':'')+' · 계정 저장 확인 아님';
 }

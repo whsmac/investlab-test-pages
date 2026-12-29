@@ -1,3 +1,4 @@
+import {heldEvidence} from './held-evidence.mjs';
 import checks from './source-checks.mjs';
 import {routeChecks} from './route-checks.mjs';
 import {intakeRoutePlan} from '../market/phase15-intake-route-plan.mjs';
@@ -15,7 +16,8 @@ export function inputRoutes(coverage,issued){
   for(const event of day.events)for(const id of event.ids){
    const list=dates.get(id)??[];
    const comparison=day.peer?' · '+day.peer+' '+day.peerChange.toFixed(2)+'% · '+(day.direction>0?'상승':day.direction<0?'하락':'중립')+' 가정':'';
-   list.push(event.date+' 발표 → '+day.date+' 종가'+comparison);
+   const share=Number.isFinite(day.share)?' · 당일 통합 비중 '+(day.share*100).toFixed(2)+'%':'';
+   list.push(event.date+' 발표 → '+day.date+' 종가'+comparison+share);
    dates.set(id,list);
   }
  }
@@ -25,7 +27,10 @@ export function inputRoutes(coverage,issued){
   const sessions=dates.get(id)??[];
   const window=id==='fed_target_range' && policy ? policy : null;
   const role=window?'변경 효력일 사용':input?.mix?'혼합 ASP 가정':input?'직접 입력':sessions.length?'발표일만 사용':'미사용';
-  return {route,input,window,sessions,role,reason:input?null:coverage.hold??excluded.get(id)??'전망 보류'};
+  const evidence=!input&&heldEvidence(id);
+  const why=coverage.hold??excluded.get(id)??'전망 보류';
+  const reason=evidence?(why==='이력 없음'?'공개 모델 수치 이력 없음':why)+' · 별도 1.5 보관 기록 (전망 입력 제외) · '+evidence:why;
+  return {route,input,window,sessions,role,reason:input?null:reason};
  });
 }
 

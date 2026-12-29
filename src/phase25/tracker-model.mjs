@@ -111,12 +111,15 @@ export function scoreDirections(items,matches,date,balanced,comparisons){
  return {used,excluded,weights,groups:sizes.size,balanced};
 }
 export function weightedMedian(values,weights){
+ return weightedQuantile(values,weights,.5);
+}
+export function weightedQuantile(values,weights,quantile){
  const sorted=values.map((value,i)=>({value,w:weights[i]})).sort((a,b)=>a.value-b.value);
- let half=weights.reduce((a,b)=>a+b,0)/2;
+ let remaining=weights.reduce((a,b)=>a+b,0)*quantile;
  for(const [i,r] of sorted.entries()){
-  half-=r.w;
-  if(Math.abs(half)<1e-10)return (r.value+sorted[i+1].value)/2;
-  if(half<0)return r.value;
+  remaining-=r.w;
+  if(Math.abs(remaining)<1e-10&&i+1<sorted.length)return (r.value+sorted[i+1].value)/2;
+  if(remaining<=0)return r.value;
  }
 }
 

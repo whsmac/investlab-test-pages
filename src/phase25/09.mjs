@@ -49,7 +49,12 @@ export function render(root,market){
    el(fold(detail,'사례 상세'),'p','이후 '+proposal.horizon+'거래일 최대 하락폭 '+fmt(m.maxDrawdownPct)+'% · 수익률 '+fmt(m.forwardReturnPct)+'%');
   }
   choice.onchange=draw;draw();
-  if(market.model==='crossPath')crossPanel(area,coverage.cross);
+  if(coverage?.cross)crossPanel(area,coverage.cross);
+  if(coverage?.distribution){
+   const detail=fold(area,'제안 · 모델의 20거래일 유사 구간 가중 수익률 분포');
+   el(detail,'small',rows.at(-1).date+' 기준 · Yahoo Finance 보고 종가로 계산한 과거 사례입니다. 전망 조정 전 수익률이며 예측 신뢰구간이 아닙니다.');
+   for(const d of coverage.distribution)el(detail,'p',d.session+'거래일 후 · 하위 25% 경계 '+fmt(d.low)+'% · 중앙값 '+fmt(d.middle)+'% · 상위 25% 경계 '+fmt(d.high)+'%');
+  }
  }
  ticker.onchange=period.onchange=refresh;refresh();
 }

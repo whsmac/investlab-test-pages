@@ -52,6 +52,11 @@ export async function render(root,market){
   if(coverage){
    const inputs=fold(area,'트래커 입력 '+coverage.used.length+'/47 · 1.5 자료');
    crossPanel(inputs,coverage.cross);
+   if(coverage.used.some(r=>r.id==='cdx_ig')){
+    const note=fold(inputs,'제안 · CDX 과거 도표 대조');
+    el(note,'p','2026-11-24 기준 IG 64bp · HY 378bp 추정. 1.5 B292가 확인한 iRates 기반 도표 판독값으로 날짜 ±1일, 수치 ±0.10bp 오차가 있습니다. 같은 계열의 구판이므로 현재 호가나 추가 모델 입력으로 쓰지 않습니다.');
+    el(note,'a','National Bank Investments · 2026년 12월 차트 29 →').href='https://resources.nbinvestments.ca/cio-office/asset-allocation-strategy-december-2026';
+   }
    if(coverage.events)releasePanel(inputs,coverage.events.sessions,coverage.events.factors.at(-1),'',coverage.events.policy,coverage.events.other,coverage.events.omitted);
    if(coverage.rolling)el(inputs,'p','제안 · 과거 구간의 거리와 전체 거리 중앙값을 비교해 가까운 사례에 더 큰 비중을 둡니다. '+(coverage.rolling==='history'?'이번 게시일은 이력만 사용하며 이전 검토판의 신호는 제외했습니다.':'이력과 동일 검토판의 현재 신호를 함께 사용했습니다.'));
    if(coverage.balanced)el(inputs,'p','제안 · 과거 비교 '+coverage.groups+'개 축 동일 비중 · 환율은 연준 H.10만 사용');
@@ -130,7 +135,7 @@ export async function render(root,market){
 
 function archivePanel(root,market){
  const box=fold(root,'본인 1.5 보관 이력 대조 · 제안');
- el(box,'p','기존 로그인으로 저장 자료만 읽습니다. 검증된 지수 종가 원본이 있으면 축별 균형 v2와 비교합니다. v5~v21 검토판과 일치하면 신용·자금 흐름을 추가 계산합니다. 개인 분석은 저장하거나 발행하지 않습니다.');
+ el(box,'p','기존 로그인으로 저장 자료만 읽습니다. 검증된 지수 종가 원본이 있으면 축별 균형 v2와 비교합니다. v5~v22 검토판과 일치하면 신용·자금 흐름을 추가 계산합니다. 개인 분석은 저장하거나 발행하지 않습니다.');
  const button=el(box,'button','본인 보관 자료 읽기');
  const output=el(box,'div');
  output.setAttribute('aria-live','polite');
@@ -180,7 +185,7 @@ function archivePanel(root,market){
     }
     macroPanel(study,risk,session,current);
     heldPanel(study,session,risk.results);
-   }else el(output,'p','신용·자금 흐름 비교 보류 · 같은 검토판의 모델(v5~v21)과 두 원본이 필요합니다.');
+   }else el(output,'p','신용·자금 흐름 비교 보류 · 같은 검토판의 모델(v5~v22)과 두 원본이 필요합니다.');
    if(heldReview.length){
     const held=fold(output,(session.length?'양쪽 보류 ':'공개 모델 수치 미사용 ')+heldReview.length+'개 · 보관 판본 확인');
     el(held,'small','기존 계정 보관본 기준입니다. 수집일은 UTC로 표시하고 공식 발표 일정과 저장판의 발표일을 구분합니다. 날짜 일치만으로 최초 발표 수치나 모델 사용 여부를 확정하지 않습니다.');
