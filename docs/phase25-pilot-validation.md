@@ -1,4 +1,5 @@
 # InvestLab 2.5 개발판 검증 기록
+> 후속 변경은 [2.5 후속 검증 기록](phase25-next-validation.md)에 정리했다. 아래 내용은 1차 구현 시점 기준이다.
 
 작업 기준은 1.5 커밋 `96f3841`이며 전용 브랜치는 `feature/phase25-market-forecast-08`이다.
 08은 `market-forecast.html`, 나머지 화면은 `phase25.html#09`부터 `phase25.html#14`까지다.

@@ -14,7 +14,7 @@ test('owner publishes selected item, only recipient reads, owner revokes',async 
  create function auth.uid() returns uuid language sql stable as
  $$ select current_setting('fixture.owner',true)::uuid $$;
  grant usage on schema auth to authenticated;`);
- await db.exec(readFileSync(new URL('../sql/phase25-sharing-REVIEW-ONLY.sql',import.meta.url),'utf8'));
+ await db.exec(readFileSync(new URL('../../sql/phase25-sharing-REVIEW-ONLY.sql',import.meta.url),'utf8'));
  const login=id=>db.exec(`reset role; set role authenticated; set fixture.owner='${id}'`);
  const table='public.investlab_phase25_shares';
  const count=async()=> (await db.query('select * from '+table)).rows.length;
