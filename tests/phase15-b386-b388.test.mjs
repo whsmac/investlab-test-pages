@@ -20,7 +20,7 @@ test('previous private run reuses cumulative history with explicit input precede
   const r=await readRunPublicReviewInputs(undefined,today,opts);
   assert.equal(r.historyStatus,'loaded-previous-run');assert.equal(r.mergeStatus,'merged');assert.equal(r.history.days.length,h.days.length+1);
   const pre=await inspectCollectorInputs({PHASE15_REVIEW_PENDING_DIR:dir,PHASE15_PUBLIC_RESEARCH_NOTES:today},{now:new Date(at),checkSeen:seenEnvelope,checkReuse:parseReuse});
-  assert.deepEqual(pre.inputs.publicHistory,{status:'loaded-previous-run',notesStatus:'loaded',mergeStatus:'merged'});
+  assert.deepEqual(pre.inputs.publicHistory,{status:'loaded-previous-run',notesStatus:'loaded',mergeStatus:'merged',baselineStatus:'merged'});
   assert.equal((await readRunPublicReviewInputs(prior,today,opts)).historyStatus,'loaded');
   assert.equal((await readRunPublicReviewInputs(join(dir,'missing.json'),today,opts)).mergeStatus,'prior-unavailable-not-merged');
   assert.deepEqual(await readdir(dir),before);assert.deepEqual(JSON.parse(await readFile(prior,'utf8')),h);

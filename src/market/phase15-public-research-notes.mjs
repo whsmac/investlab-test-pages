@@ -1,3 +1,4 @@
+import {NDX_XTB_REPORT} from './phase15-ndx-valuation-report.mjs';
 import {inventoryReferences,pcCorroboration,leadTimeSource,ndxReferences} from './phase15-muse-b224-evidence.mjs';
 import {MEMORY_PRIOR_SOURCES} from './phase15-memory-prior-local-report.mjs';
 import {MEMORY_NEW_COORDS} from './phase15-memory-same-product-local-report.mjs';
@@ -24,9 +25,10 @@ const links={
   'https://www.tickmill.com/blog/institutional-insights-goldman-sachs-sp500-flows-positioning-update-131026',
   'https://hedgeweek.com/news/hedge-funds-and-ctas-support-s-p-500-rebound-goldman-sachs-says'
  ],
- nasdaq100_growth_margin:['https://www.nasdaq.com/docs/global-indexes/biweekly-investment-insights/a-market-in-transition','https://www.markets.com/ae/analysis/nasdaq-100-forecast-2027',...ndxReferences.map(r=>r.url)],
- cdx_ig:['https://resources.nbinvestments.ca/cio-office/asset-allocation-strategy-december-2026','https://www.ice.com/cds-settlement-prices/icc/index-instruments'],
- cdx_hy:['https://resources.nbinvestments.ca/cio-office/asset-allocation-strategy-december-2026','https://www.ice.com/cds-settlement-prices/icc/index-instruments'],
+ nasdaq100_forward_pe:[NDX_XTB_REPORT.source],
+ nasdaq100_growth_margin:[NDX_XTB_REPORT.source,'https://www.nasdaq.com/docs/global-indexes/biweekly-investment-insights/a-market-in-transition','https://www.markets.com/ae/analysis/nasdaq-100-forecast-2027',...ndxReferences.map(r=>r.url)],
+ cdx_ig:['https://www.spglobal.com/spdji/en/index-family/fixed-income/tradables/cdx-north-america/','https://resources.nbinvestments.ca/cio-office/asset-allocation-strategy-december-2026','https://www.ice.com/cds-settlement-prices/icc/index-instruments'],
+ cdx_hy:['https://www.spglobal.com/spdji/en/index-family/fixed-income/tradables/cdx-north-america/','https://resources.nbinvestments.ca/cio-office/asset-allocation-strategy-december-2026','https://www.ice.com/cds-settlement-prices/icc/index-instruments'],
  sox_forward_pe:[...Object.values(SOX_PE_REPORT_SOURCES).map(r=>r.url),'https://www.getstockcheck.com/en/index/SOX.GI/'],
  hbm_price:['https://memoryindex.io/hbm-price',HBM_SKU_PAGE,'https://market.vlsi.kr/reports/hbm-intelligence-memo-2026-12/',...HBM_RANGE_SOURCES.map(r=>r.url),...HBM_VENDOR_COORDS.map(r=>r.source)],
  dram_price:[CITI_MEMORY_BASIS.source],
@@ -99,6 +101,7 @@ export function parsePublicResearchNotes(raw,now=Date.now()){
 // Publication dates only from previously identified editions. Shared live
 // landing pages and URL-encoded dates alone do not establish publication.
 const reportDateRows=[
+ ...['nasdaq100_forward_pe','nasdaq100_growth_margin'].map(id=>[id,NDX_XTB_REPORT.source,NDX_XTB_REPORT.publishedOn]),
  ['inventory',inventoryReferences.find(r=>r.id==='micron-accounting').url,'2026-12-17'],
  ['inventory',inventoryReferences.find(r=>r.id==='pc-components').url,'2026-12-18'],
  ['inventory',pcCorroboration.url,pcCorroboration.publication],

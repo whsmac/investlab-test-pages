@@ -18,7 +18,7 @@ test('explicit history and new note can be preflighted without writing; artifact
   const a=join(dir,'previous.json'),b=join(dir,'today.json');await writeFile(a,JSON.stringify(h));await writeFile(b,JSON.stringify(note));
   const before=await readdir(dir);
   const pre=await inspectCollectorInputs({PHASE15_PUBLIC_RESEARCH_HISTORY:a,PHASE15_PUBLIC_RESEARCH_NOTES:b},{now:new Date(at),checkSeen:seenEnvelope,checkReuse:parseReuse});
-  assert.deepEqual(pre.inputs.publicHistory,{status:'loaded',notesStatus:'loaded',mergeStatus:'merged'});assert.deepEqual(await readdir(dir),before);
+  assert.deepEqual(pre.inputs.publicHistory,{status:'loaded',notesStatus:'loaded',mergeStatus:'merged',baselineStatus:'merged'});assert.deepEqual(await readdir(dir),before);
   const r=await readRunPublicReviewInputs(a,b,{knownAt:at});assert.equal(r.history.days.length,2);
   const receipt=await writeRunReviewArtifacts(dir,{audit:[],completedAt:at,publicHistory:r.history});
   const f=receipt.files.find(x=>x.name==='tracker-public-research-history.json'),bytes=await readFile(join(dir,f.name));

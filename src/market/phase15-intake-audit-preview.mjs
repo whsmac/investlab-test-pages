@@ -1,3 +1,4 @@
+import {prepareDailyLanePlan,dailyLaneSummary} from './phase15-daily-lane-plan.mjs';
 import {prepareDailyRouteCoverage,dailyRouteCoverageSummary} from './phase15-daily-route-coverage.mjs';
 import {parseIntakeRunHistory,compareIntakeRunHistory,intakeRunComparisonSummary} from './phase15-intake-run-index.mjs';
 import {preparePublicSourceQueue,attachSourceQueueAudit,sourceQueueSummary} from './phase15-public-source-queue.mjs';
@@ -136,9 +137,9 @@ export function parseIntakeAuditPreview(raw,now=Date.now()){
  const notes=[...(p.research?.values()??[])].flat();
  const publicResearch=!history&&notes.length?{format:'P15_PUBLIC_REVIEW_NOTES_1',completedAt:preparedAt,checkedOn:kst(preparedAt),stored:false,formalOutcome:null,items:notes}:null;
  const routeCoverage=prepareDailyRouteCoverage({preparedAt,publicHistory:history,publicResearch,parsedAudit:p.researchOnly?null:p});
- return {...p,routeCoverage};
+ return {...p,routeCoverage,lanePlan:prepareDailyLanePlan(routeCoverage)};
 }
-export function dailyRouteSummary(reader,id){return dailyRouteCoverageSummary(reader.view().data?.routeCoverage,id);}
+export function dailyRouteSummary(reader,id){const d=reader.view().data;return [dailyRouteCoverageSummary(d?.routeCoverage,id),dailyLaneSummary(d?.lanePlan,id)].filter(Boolean).join(' / ')||null;}
 const followupLabels={'review-existing-audit':'기존 수집 진단 검토','review-existing-route':'기존 수집 경로 검토','review-public-source':'공개 출처 확인','review-public-reference':'별도 공개자료 비교 검토','review-prior-public-reference':'누적 공개자료 대조 후 새 공개 자료 필요 여부 확인'};
 export function dailyDraftSummary(reader,id){
  const data=reader.view().data,prep=data?.precheck?.items.get(id);

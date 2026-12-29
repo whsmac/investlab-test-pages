@@ -18,7 +18,7 @@ test('runner artifacts persist only read-only 47-row audit and draft in private 
    const name=join(dir,f.name),b=await readFile(name);assert.equal((await stat(name)).mode&0o077,0);assert.equal(f.bytes,b.length);
    assert.equal(f.sha256,createHash('sha256').update(b).digest('hex'));
    const raw=JSON.parse(b);
-   if(['tracker-public-source-queue.json','tracker-daily-route-coverage.json'].includes(f.name)){assert.equal(raw.tracked,47);assert.equal(raw.formalOutcome,null);}
+   if(['tracker-public-source-queue.json','tracker-daily-route-coverage.json','tracker-daily-lane-plan.json'].includes(f.name)){assert.equal(raw.tracked,47);assert.equal(raw.formalOutcome,null);}
    else{const parsed=parseIntakeAuditPreview(raw,Date.parse(completedAt));assert.equal(parsed.items.size,47);}
   }
   const p=JSON.parse(await readFile(join(dir,'tracker-daily-review-draft.json'),'utf8'));

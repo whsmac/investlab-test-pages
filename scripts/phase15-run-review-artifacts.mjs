@@ -1,3 +1,4 @@
+import {addRepositoryPublicHistory} from './phase15-research-baseline.mjs';
 // Local-only handoff files for the already-created collector run folder.
 // No new provider requests, write receipts, account updates, or ledger append.
 import {writeFile,lstat} from 'node:fs/promises';
@@ -69,6 +70,12 @@ export async function readRunPublicReviewInputs(historyPath,notesPath,{knownAt,p
   return {...result,history,mergeStatus:prior.history?'merged':'notes-only'};
  }catch{return {...result,mergeStatus:'merge-failed-prior-retained'};}
 }
+// The actual scheduled entry point also consumes committed research without
+// requiring an operator to configure a separate path. Explicit/private failures
+// remain failures and never get replaced by this repository snapshot.
+export async function readScheduledPublicReviewInputs(historyPath,notesPath,options={}){
+ return addRepositoryPublicHistory(await readRunPublicReviewInputs(historyPath,notesPath,options),options);
+}
 export async function writeRunReviewArtifacts(dir,{audit,completedAt,publicHistory=null,intakeRunHistory=null}={}){
  const files=[],failures=[];
  let draft;
@@ -104,7 +111,14 @@ export async function writeRunReviewArtifacts(dir,{audit,completedAt,publicHisto
  // A failed optional queue must not discard or prevent the other handoffs.
  try{if(draft.draft.checkedOn>='2026-12-30')await emit('tracker-public-source-queue.json',prepareRunSourceQueue({trackerAudit:draft.trackerAudit,publicHistory:draft.publicHistory??null}));}
  catch{failures.push({name:'tracker-public-source-queue.json',reason:'prepare-failed'});}
- try{if(draft.draft.checkedOn>='2026-12-30')await emit('tracker-daily-route-coverage.json',parseIntakeAuditPreview(draft,Date.parse(completedAt)).routeCoverage);}
- catch{failures.push({name:'tracker-daily-route-coverage.json',reason:'prepare-failed'});}
+ if(draft.draft.checkedOn>='2026-12-30'){
+  let preview;
+  try{preview=parseIntakeAuditPreview(draft,Date.parse(completedAt));}
+  catch{failures.push({name:'tracker-daily-route-coverage.json',reason:'prepare-failed'});}
+  if(preview){
+   await emit('tracker-daily-route-coverage.json',preview.routeCoverage);
+   await emit('tracker-daily-lane-plan.json',preview.lanePlan);
+  }
+ }
  return {status:failures.length?'artifact-error':'prepared',files,failures,items:draft.draft.items.length,confirmed:0,stored:false,formalOutcome:null};
 }

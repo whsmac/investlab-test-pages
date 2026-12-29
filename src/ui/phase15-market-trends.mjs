@@ -1,3 +1,4 @@
+import {ndxValuationReport} from '../market/phase15-ndx-valuation-report.mjs';
 import {trackerSourceGapLabel} from '../market/phase15-tracker-source-gap-register.mjs';
 import {createIntakeAuditPreview,intakeAuditSummary,dailyDraftSummary,dailyRouteSummary} from '../market/phase15-intake-audit-preview.mjs';
 import {intakeRouteLabel} from '../market/phase15-intake-route-plan.mjs';
@@ -277,6 +278,17 @@ function indicatorCard(item,expanded=new Set()){
  if(['algo_buying','hbm_price'].includes(item.id))card.append(renderMusePublicReference(item.id,localMusePublicReader,expanded.has('muse-reference-'+item.id)));
  if(item.id==='algo_buying')card.append(renderCtaPriorReport(localCtaPriorReader,expanded.has('cta-prior-local')),renderCtaPriorReport(localCtaMonthlyPriorReader,expanded.has('cta-monthly-prior-local'),'1m'),renderCtaAdditional(localCtaAdditionalReader,expanded.has('cta-additional-local')));
  if(item.id==='hbm_price')card.append(renderHbmRangeReport(localHbmRangeReader,expanded.has('hbm-range-local')),renderHbmSkuAudit(localHbmSkuReader,expanded.has('hbm-sku-local')),renderHbmVendorReport(localHbmVendorReader,expanded.has('hbm-vendor-local')));
+ if(item.id==='nasdaq100_forward_pe'){
+  const r=ndxValuationReport();
+  if(r){
+   const panel=el('details','phase15-reference-history');panel.dataset.detailKey='ndx-xtb-valuation';panel.open=expanded.has('ndx-xtb-valuation');
+   panel.append(el('summary','','별도 공개 NTM P/E 보도 · '+r.publishedOn));
+   panel.append(el('p','muted',r.publisher+' · '+r.definition+' · '+r.kind+' · 발표 '+r.publishedOn+' '+r.publishedTime));
+   for(const p of r.points)panel.append(el('p','muted',(p.asOf??'정확한 기준일 미확인')+' · '+num(p.value)+' '+r.unit+' · '+p.basis));
+   panel.append(el('p','muted',r.limitation));
+   const a=el('a','muted','공개 보도 출처');a.href=r.source;a.target='_blank';a.rel='noopener noreferrer';panel.append(a);card.append(panel);
+  }
+ }
  if(item.id==='nasdaq100_growth_margin')card.append(renderNdxMemberLocalHistory(localNdxMemberReader,period,expanded.has('ndx-member-local')),renderNdxPublicEvidence(expanded.has('ndx-public-evidence')));
  if(item.id==='sp500_growth_margin')card.append(renderFactSetAnnualLocalReport(localFactSetAnnualReader,expanded.has('factset-annual-local')),renderFactSetQuarterlyLocalReport(localFactSetQuarterlyReader,localFactSetAnnualReader,period,expanded.has('factset-quarterly-local')),renderFactSetGrowthPriorReport(localFactSetGrowthPriorReader,localFactSetQuarterlyReader,localFactSetAnnualReader,expanded.has('factset-growth-prior-local')));
  if(item.id==='sp500_forward_pe')card.append(renderFedPeLocalHistory(localFedPeReader,period,expanded.has('fed-pe-local')));
