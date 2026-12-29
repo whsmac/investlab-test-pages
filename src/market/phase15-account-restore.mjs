@@ -98,10 +98,10 @@ export async function readAccountBundle(client,current,{history=readAccountHisto
    })
  ]);
  if(await user()!==owner||!current())throw Error('changed-account');
- if(files===null){
-  if(!updates.ok)throw Error('account-unavailable');
-  unavailable.unshift('history');
- }
+ // Identity was rechecked above. Even if both independent lanes failed,
+ // retain the scoped retry ticket; do not discard previously verified rows
+ // or the immutable archive's partial slices. No data is promoted as complete.
+ if(files===null)unavailable.unshift('history');
  const rows=previous?[...previous.rows,...updates.rows].sort((a,b)=>(b.published||b.asOf||'').localeCompare(a.published||a.asOf||'')):updates.rows;
  // undefined means the file reader already succeeded. Do not reopen all 41 files.
  const manual=unavailable.filter(k=>manualMissing.has(k));

@@ -154,7 +154,7 @@ async function restoreHistoryNow(current,resume,defer){
   const retry=unavailable.length&&defer(bundle);
   const v=localBatch.view();
   const laneLabel=k=>({history:'기준 파일',p15obs:'일별',p15week:'주간',p15inventory:'재고',p15release:'발표',p15gpu:'GPU',p15fsr:'연준 보고서',p15pair:'분기·비교'})[k]??k;
-  historyStatus('계정 장기 이력 '+restoreCompletion(v,bundle)+' · '+(v.openedGroups||0)+'/37 경로 · 기준 자료 41개 중 이전 판본 2개 제외 · 최신 발표일은 지표별 확인 · '+(ok?'추가 기록 '+releases.length+'건'+(rejected?' · 형식 보류 '+rejected+'건':'')+(unavailable.length?' · 일부 미복원 '+unavailable.map(laneLabel).join(', ')+(retry?' · 일시 오류 경로 자동 재시도 예정':' · 다시 복원 버튼으로 미복원 경로 재시도')+(manualUnavailable.length?' · 수동 확인 '+manualUnavailable.map(laneLabel).join(', '):''):''):'추가 기록 조회 실패 · 다시 복원 버튼으로 미복원 경로 재시도'));
+  historyStatus('계정 장기 이력 '+restoreCompletion(v,bundle)+' · '+(v.openedGroups||0)+'/37 경로 · 기준 자료 41개 중 이전 판본 2개 제외 · 최신 발표일은 지표별 확인 · '+(ok?'추가 기록 '+releases.length+'건'+(rejected?' · 형식 보류 '+rejected+'건':''):'추가 기록 조회 실패 · 기존 검증 기록 '+releases.length+'건')+(unavailable.length?' · 일부 미복원 '+unavailable.map(laneLabel).join(', ')+(retry?' · 일시 오류 경로 자동 재시도 예정':' · 다시 복원 버튼으로 미복원 경로 재시도')+(manualUnavailable.length?' · 수동 확인 '+manualUnavailable.map(laneLabel).join(', '):''):''));
  }catch(error){
   if(!current())return;
   clearLocalFiles();
