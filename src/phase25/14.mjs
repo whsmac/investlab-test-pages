@@ -1,4 +1,7 @@
-import {library} from './library.mjs';
+import {briefingItems} from './news.mjs';
+import {createBoardBriefReader} from '../market/phase15-fed-briefing.mjs';
+import {existingM2Client,AUTH_STORAGE,CONFIG_STORAGE} from '../market/phase15-private-m2.mjs';
+import {renderBoardBriefing} from '../ui/phase15-fed-briefing-ui.mjs';
 import {alertKey,decide} from './alerts.mjs';
 import {el,select,input,fold,fmt,indices,plot} from './ui.mjs';
 
@@ -6,7 +9,7 @@ export function comparable(a,b){
  return a.index===b.index&&a.target===b.target;
 }
 export function render(root,market){
- const items=library(),news=items.filter(r=>r.kind==='news').sort((a,b)=>b.date.localeCompare(a.date));
+ const items=briefingItems(),news=items.filter(r=>r.kind==='news').sort((a,b)=>b.date.localeCompare(a.date));
  const targets=items.filter(r=>r.kind==='target');
  const section=el(root,'section');
  el(section,'h2','기관 전망 · 추정');
@@ -39,15 +42,32 @@ export function render(root,market){
   if(!rows.length)el(daily,'p','해당 날짜에 반영된 뉴스가 없습니다.');
   for(const r of rows){
    const row=el(daily,'article');
-   el(row,'b',r.title);el(row,'p',r.source+' · '+r.date+' · 개인 자료');
-   el(row,'p',r.body.slice(0,150));el(fold(row,'원문'),'p',r.body);
+   el(row,'b',r.title);el(row,'p',r.source+' · '+r.date+' · '+(r.classification||'개인 자료'));
+   if(r.marketDay)el(row,'small','시장 기준일 '+r.marketDay);
+   el(row,'p',r.body.slice(0,150));if(r.url){
+    const link=el(row,'a','출처 원문 →');
+    link.href=r.url;link.rel='noopener noreferrer';link.target='_blank';
+   }else el(fold(row,'원문'),'p',r.body);
   }
   const key='discussion.'+day.value;
   const memo=el(el(daily,'label','토의 메모 · 현재 탭'),'textarea');
   memo.value=sessionStorage.getItem(key)||'';
   memo.onchange=()=>sessionStorage.setItem(key,memo.value);
  }
- day.onchange=showDay;showDay();
+ const dates=select(root,'자료가 있는 날',Object.fromEntries([...new Set(news.map(r=>r.date))].map(date=>[date,date])));
+ root.insertBefore(dates.parentElement,daily);
+ dates.onchange=()=>{day.value=dates.value;showDay();};
+ day.onchange=()=>{dates.value=day.value;showDay();};showDay();
+ const fed=fold(root,'1.5 연준 브리핑 · 보관본');
+ const panel=el(fed,'div');
+ function redraw(){panel.replaceChildren();renderBoardBriefing(panel,reader);}
+ const reader=createBoardBriefReader({getClient:()=>existingM2Client(),onChange:redraw});
+ redraw();
+ window.addEventListener('storage',event=>{
+  if([AUTH_STORAGE,CONFIG_STORAGE,null].includes(event.key))reader.clear();
+ });
+ window.addEventListener('pagehide',()=>reader.clear());
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)reader.clear();});
  el(root,'a','기존 개인 뉴스 브리핑 →').href='news-briefing.html';
  el(root,'p');el(root,'a','자료 반영 · 13 →').href='#13';
  el(root,'h2','알림 조건·판정 근거');

@@ -1,3 +1,4 @@
+import {publishedNews} from './news.mjs';
 import {library} from './library.mjs';
 import {proposal,forecast} from '../analysis/phase25-market-forecast.mjs';
 import {analyzeHistoricalPatterns} from '../analysis/historical-patterns.mjs';
@@ -35,7 +36,13 @@ export async function render(root,market){
   el(area,'small',last.date+' · Yahoo Finance 보고 · '+proposal.horizon+'거래일 전망 '+fmt(path.at(-1).close)+' 추정');
   const own=evidence(rows,rows,last.date);
   const downs=own.filter(m=>m.change<0);
+  const event=publishedNews.find(r=>r.marketDay===last.date);
+  if(event){
+   const link=el(area,'a',event.source+' · '+event.title+' (관련 보도) →');
+   link.href='#14';
+  }
   el(area,'h2','하락 사례 '+downs.length+' / '+own.length);
+  el(area,'p','위험 수준(제안) · 하락 사례 비율 '+fmt(100*downs.length/own.length)+'% · 과거 관측 빈도');
   el(area,'p','주요 위험 · 유사 구간 이후 최저 수익률 '+fmt(Math.min(...own.map(v=>v.change)))+'%');
   function group(title,cases){
    const against=cases.filter(m=>Math.sign(m.change)===-direction&&direction!==0);

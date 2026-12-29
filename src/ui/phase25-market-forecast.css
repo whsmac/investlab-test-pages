@@ -27,3 +27,4 @@ table{width:100%;border-collapse:collapse;text-align:left}
 td,th{border-bottom:1px solid var(--edge);padding:8px 0}
 td:last-child,th:last-child{text-align:right}
 main{font-variant-numeric:tabular-nums;word-break:keep-all}
+.more{display:block;padding:12px 0;color:var(--blue)}

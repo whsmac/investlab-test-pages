@@ -1,5 +1,5 @@
 import {alertKey,decide} from '../phase25/alerts.mjs';
-import {library} from '../phase25/library.mjs';
+import {briefingItems,publishedNews} from '../phase25/news.mjs';
 import {record} from '../phase25/records.mjs';
 import {forecast,proposal,readForecast} from '../analysis/phase25-market-forecast.mjs';
 
@@ -104,11 +104,17 @@ new ResizeObserver(draw).observe(chart);
 try {
   const {indices,briefing} = await readForecast({origin:location.href});
   if(briefing.current) $('#headline').textContent = briefing.current.slice(5)+' '+briefing.direction.replace('두 지수 방향·등락 혼재','두 지수 혼조')+' · 뉴스 브리핑';
+  const story=publishedNews.find(r=>r.marketDay&&r.marketDay===briefing.current);
+  if(story){
+    $('#headline').textContent=story.title+' · '+story.source;
+    $('#headline').title=story.date+' · '+story.title+' · '+story.source;
+    $('#news').setAttribute('aria-label',story.title+' · 뉴스 브리핑으로 이동');
+  }
   ticker.onchange = () => show(indices.get(ticker.value));
   $('#status').hidden = true;
   ticker.onchange();
   try {
-    const hits=JSON.parse(localStorage.getItem(alertKey)||"[]").filter(c=>decide(c,{indices},library()).hit);
+    const hits=JSON.parse(localStorage.getItem(alertKey)||"[]").filter(c=>decide(c,{indices},briefingItems()).hit);
     if(hits.length)$("#headline").textContent="알림 "+hits.length+"건 · "+$("#headline").textContent;
   } catch { console.warn("알림 조건 확인 불가"); }
 } catch(error) {

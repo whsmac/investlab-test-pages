@@ -1,0 +1,82 @@
+"""Run with python tests/phase25_browser.py [unpacked Pages data directory]."""
+import sys
+import json
+from playwright.sync_api import sync_playwright
+from datetime import date,timedelta
+from pathlib import Path
+import math
+base='http://127.0.0.1:8765/'
+rows=[dict(ticker=t,source_symbol=s,date=str(date.today()-timedelta(days=1249-i)),close=v+1.1*i+135*math.sin(i*.56)+52*math.sin(i*.85),currency='USD',unit='index_points',price_basis='index_close') for t,s,v in [('NDX','^NDX',21000),('SPX','^GSPC',5000)] for i in range(1250)]
+calls=[]
+published=Path(sys.argv[1]) if len(sys.argv)>1 else None
+def serve(route):
+ u=route.request.url
+ if u.startswith(base):
+  p=Path(u[len(base):])
+  if p.is_file():return route.fulfill(path=p)
+ elif published and u.startswith("https://whsmac.github.io/investlab-test-pages/data/"):
+  if u.endswith("market-index-benchmarks.json"):calls.append(u)
+  return route.fulfill(path=published/u.split("/")[-1],headers={"access-control-allow-origin":"*"})
+ elif u.endswith("portfolio-public-history.json"):
+  values=[dict(ticker=t,close=v,date=rows[-1]["date"],split_factor=1,as_traded_close=v) for t,v in [("USDKRW",1400),("TQQQ",60),("QLD",70)]]
+  return route.fulfill(json=dict(format="PILOT_PUBLIC_HISTORY_V1",source="Yahoo Finance / Federal Reserve H.10 DEXKOUS",database_writes=0,rows=values),headers={"access-control-allow-origin":"*"})
+ elif u.endswith("market-trends-public-review.json"):
+  values=[dict(ticker="^TNX",source_symbol="^TNX",currency="USD",price_basis="unadjusted_close",trading_date=r["date"],close_price=r["close"]/5000) for r in rows[:1250]]
+  return route.fulfill(json=dict(mode="MARKET_TRENDS_REVIEW_ONLY",source="Yahoo Finance",database_writes=0,writes_performed=0,row_count=len(values),observations=values),headers={"access-control-allow-origin":"*"})
+ elif u.endswith('/data/market-index-benchmarks.json'):
+  calls.append(u)
+  return route.fulfill(json=dict(mode='BENCHMARK_REVIEW_ONLY',source='Yahoo Finance',database_writes=0,writes_performed=0,row_count=len(rows),observations=rows),headers={'access-control-allow-origin':'*'})
+ route.abort()
+with sync_playwright() as pw:
+ b=pw.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
+ p=b.new_page(viewport=dict(width=320,height=740))
+ p.route('**/*',serve)
+ p.on('pageerror',lambda e:print(e))
+ p.on('console',lambda m: print(m.text[:150]) if m.type in ['error','warning'] else None)
+ p.set_default_timeout(4000)
+ errors=[]
+ p.on('pageerror',lambda e:errors.append(e))
+ p.goto(base+'market-forecast.html')
+ p.wait_for_selector('polyline')
+ if published:
+  actual=json.loads((published/"market-index-benchmarks.json").read_text())["observations"]
+  latest=max((r for r in actual if r["ticker"]=="NDX"),key=lambda r:r["date"])
+  assert p.inner_text("#level")==format(float(latest["close"]),",.2f")
+ for n in ['09','10','11','12','13','14']:
+  p.goto(base+'phase25.html#'+n)
+  p.wait_for_function('n=>document.querySelector("h1").textContent.startsWith(n)',arg=n)
+  p.wait_for_function('document.querySelector("[role=status]").textContent===""')
+  if n in ['09','10','11','12']:p.wait_for_selector('canvas')
+  if n=='09':
+   assert p.locator('canvas').count()==2
+   p.locator('#app select').nth(1).select_option('3')
+  if n=='10':
+   p.locator('summary').first.click()
+   p.locator('input').first.fill('5')
+   p.get_by_text('다시 계산').click()
+   p.wait_for_selector('text=추정 손익')
+   p.locator('form').last.locator('select').first.select_option('price')
+   p.locator('form').last.locator('input').first.fill("999999")
+   p.get_by_text('단계 추가').click()
+   p.wait_for_selector('[role=alert]')
+  if n=='11':assert '하락 사례' in p.inner_text('main')
+  if n=='13':
+   p.locator('input[type=file]').set_input_files(dict(name='sample.txt',mimeType='text/plain',buffer=b'local text'))
+   p.locator('fieldset select').first.select_option('news')
+   p.locator('input[type=text]').fill('Source')
+   p.locator('input[type=date]').first.fill(rows[-1]['date'])
+   p.get_by_text('자료 반영',exact=True).click()
+   p.wait_for_selector('text=반영 완료')
+  if n=='14':
+   p.locator("input[type=date]").fill(rows[-1]["date"])
+   p.locator("input[type=date]").blur()
+   p.wait_for_selector('text=sample.txt')
+   p.locator('input[type=number]').fill('2')
+   p.get_by_text('조건 추가').click()
+   p.wait_for_selector('text=삭제')
+  for width in [320,390,1280]:
+   p.set_viewport_size(dict(width=width,height=740))
+   assert p.evaluate('document.documentElement.scrollWidth<=innerWidth'),n
+  print(n,'passed')
+ assert not errors,errors
+ assert len(calls)==7,len(calls)
