@@ -1,3 +1,4 @@
+import {existingM2Client,AUTH_STORAGE,CONFIG_STORAGE} from '../market/phase15-private-m2.mjs';
 import {publishedNews} from './news.mjs';
 import {library} from './library.mjs';
 import {proposal,forecast} from '../analysis/phase25-market-forecast.mjs';
@@ -74,5 +75,39 @@ export async function render(root,market){
   if(!count)el(area,'p','동일 기준일의 지표 유사 사례 확인 대기');
   el(area,'a','이벤트·알림 근거 →').href='phase25.html#14';
  }
- ticker.onchange=show;show();root.append(notes);
+ ticker.onchange=show;show();root.append(notes);archivePanel(root);
+}
+
+function archivePanel(root){
+ const box=fold(root,'본인 1.5 보관 이력 대조 · 제안');
+ el(box,'p','기존 로그인으로 저장 자료만 읽습니다. 원천별 판본은 따로 대조하며 전망 입력이나 발행 기록에 추가하지 않습니다.');
+ const button=el(box,'button','본인 보관 자료 읽기');
+ const output=el(box,'div');
+ output.setAttribute('aria-live','polite');
+ let epoch=0;
+ function clear(){epoch++;output.replaceChildren();button.disabled=false;}
+ box.ontoggle=()=>{if(!box.open)clear();};
+ window.addEventListener('storage',e=>{if([null,AUTH_STORAGE,CONFIG_STORAGE].includes(e.key))clear();});
+ window.addEventListener('pagehide',clear);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)clear();});
+ button.onclick=async()=>{
+  clear();
+  const token=epoch,current=()=>token===epoch&&!document.hidden&&box.open;
+  button.disabled=true;
+  output.textContent='보관 자료 확인 중…';
+  try{
+   const client=await existingM2Client();
+   const {archiveAudit}=await import('./archive-audit.mjs');
+   const {counts:c,groups}=await archiveAudit(client,current);
+   if(!current())return;
+   output.textContent=c?'복원 '+c.total+'개 · 부분 '+c.partial+'개 · 실패 '+c.failed+'개 · 모델 제한 '+c.limited+'개':'저장 지표 확인 불가';
+   if(!groups?.length)el(output,'p','장기 이력 확인 불가');
+   for(const g of groups){
+    const comparison=g.same+g.different?'동일 기준 보고 자료 일치 '+g.same+'건 · 차이 '+g.different+'건':'동일 기준 보고 자료 대조 없음';
+    const summary=g.reason||comparison+' · 원천 보류 '+g.held+'건';
+    el(output,'p',g.source+' · '+g.edition+' · '+(g.first?g.first+' ~ '+g.last:'기준일 미확인')+' · '+g.count+'건 · '+summary);
+   }
+  }catch{if(current())output.textContent='기존 로그인과 보관 자료를 확인할 수 없습니다.';}
+  finally{if(current())button.disabled=false;}
+ };
 }

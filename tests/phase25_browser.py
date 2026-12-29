@@ -111,6 +111,20 @@ with sync_playwright() as pw:
   print(n,'tracker passed')
  assert not errors,errors
  assert len(calls)==12
+ p.goto(base+"market-forecast.html")
+ p.select_option("#algorithm","balanced")
+ assert "축별 균형 v2" in p.text_content("#method")
+ p.goto(base+"phase25.html#11")
+ p.wait_for_selector("canvas")
+ if published:assert "트래커 입력 5/47" in p.inner_text("main")
+ p.get_by_text("본인 1.5 보관 이력 대조",exact=False).first.click()
+ p.get_by_text("본인 보관 자료 읽기").click()
+ p.get_by_text("기존 로그인과 보관 자료를 확인할 수 없습니다.").wait_for()
+ p.goto(base+"phase25.html#12")
+ p.wait_for_selector("canvas")
+ assert p.locator("#app select").first.locator("option").count()==3
+ assert not errors,errors
+ print("balanced and signed-out archive passed")
  p.wait_for_load_state('networkidle')
  p.close()
  b.close()
