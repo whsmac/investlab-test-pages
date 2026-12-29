@@ -1,3 +1,4 @@
+import {writePrivateBatchArtifacts} from './phase15-private-batch-index.mjs';
 import {readCollectorJson,LARGE_COLLECTOR_INPUT,needsBenchmarkInput} from './phase15-local-input.mjs';
 import {inspectCollectorInputs} from './phase15-collector-preflight.mjs';
 import {writeRunReviewArtifacts,readScheduledPublicReviewInputs} from './phase15-run-review-artifacts.mjs';
@@ -707,7 +708,11 @@ export function privateSql(docs){
   where ${daily} and ${disputed}),array[]::text[]) as daily_review,
  coalesce(jsonb_agg(jsonb_build_array(d.payload->>'feed',d.payload->>'asOf',d.payload->>'url',
   d.payload->>'retrievedAt',d.payload->>'receipt')) filter(where ${daily}
-  and d.revision=1 and d.payload=i.payload and d.payload->>'state'='observation'),'[]'::jsonb) as daily_proof
+  and d.revision=1 and d.payload=i.payload and d.payload->>'state'='observation'),'[]'::jsonb) as daily_proof,
+ coalesce(jsonb_agg(jsonb_build_object('key',i.document_key,
+  'status',case when d.document_key is null then 'absent' when d.revision=1 and d.payload=i.payload then 'exact' else 'conflict' end,
+  'coordinateConflict',case when i.payload->>'format'='P15_DAILY_2' then ${disputed} else false end)
+  order by i.document_key),'[]'::jsonb) as recovery_items
  from input i cross join owner_row o left join public.investlab_phase2_documents d on d.user_id=o.user_id
  and d.module='research_reference' and d.document_key=i.document_key;`
  };
@@ -827,10 +832,7 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  }
  const reviewState=reviewReplayState(stagedReview,new Date());
  if(Object.keys(reviewState.items).length)await writeFile(join(dir,REVIEW_STATE_FILE),JSON.stringify(reviewState),{mode:0o600});
- for(let i=0;i<documents.length;i+=25){
-  const pair=privateSql(documents.slice(i,i+25));
-  for(const [k,sql] of Object.entries(pair))await writeFile(join(dir,(i/25)+'-'+k+'.sql'),sql,{mode:0o600});
- }
+ const privateBatches=await writePrivateBatchArtifacts(dir,documents,{sqlFor:privateSql});
  // Same curated follow-up path as the existing series. No second SQL series.
  if(handoff.plans.length)await writeFile(join(dir,'cdx-pending.json'),JSON.stringify(handoff.plans),{mode:0o600});
  const plan=dailyPlan(documents,seen);
@@ -849,7 +851,7 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const intakeCheckpoint=reviewArtifacts.files.some(f=>f.name==='tracker-intake-audit.json')?
   await reviewStore.recordIntakeAudit(trackerAudit,{knownAt:completedAt}):{status:'audit-artifact-not-retained'};
  const publicCheckpoint=await reviewStore.savePublicHistory(publicHistory.history,{knownAt:completedAt});
- console.log(JSON.stringify({end,completedAt,audit,trackerAudit,reviewArtifacts,intakeHistory:{status:intakeCheckpoint.status,preparation:intakeHistory.status,runs:intakeHistory.history?.runs.length??0},publicCheckpoint,publicHistory:{status:publicHistory.historyStatus,notesStatus:publicHistory.notesStatus,mergeStatus:publicHistory.mergeStatus,baselineStatus:publicHistory.baselineStatus},reviewCheckpoint:{initial:reviewStore.status,...reviewCheckpoint},shared:shared.report(),sourceGate:{runDay:sourceGate.runDay,requests:sourceGate.report(),httpIssues:loadGuarded.issues()},checkpoint:{ownerCount:1,keyCount:seen.length},candidates:documents.length,creditPending:handoff.plans.length,dailyBatches:plan.batches.map(b=>b.index),dir,stored:false}));
+ console.log(JSON.stringify({end,completedAt,audit,trackerAudit,reviewArtifacts,intakeHistory:{status:intakeCheckpoint.status,preparation:intakeHistory.status,runs:intakeHistory.history?.runs.length??0},publicCheckpoint,publicHistory:{status:publicHistory.historyStatus,notesStatus:publicHistory.notesStatus,mergeStatus:publicHistory.mergeStatus,baselineStatus:publicHistory.baselineStatus},reviewCheckpoint:{initial:reviewStore.status,...reviewCheckpoint},shared:shared.report(),sourceGate:{runDay:sourceGate.runDay,requests:sourceGate.report(),httpIssues:loadGuarded.issues()},checkpoint:{ownerCount:1,keyCount:seen.length},candidates:documents.length,privateBatchCount:privateBatches.batches.length,creditPending:handoff.plans.length,dailyBatches:plan.batches.map(b=>b.index),dir,stored:false}));
  }finally{await reviewStore.release();}
 }
 
