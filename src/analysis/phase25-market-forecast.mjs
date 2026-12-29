@@ -128,6 +128,13 @@ export function forecast(rows,model='median',items=new Map()) {
   const estimates = path.map((pct,i)=>({
     session:i+1, close:latest.close*(1+pct/100)
   }));
+  // All current-signal factors are positive. The direction used by the
+  // subsequent event adjustment is unchanged in each comparison.
+  if(path.length&&coverage?.adjustment?.comparisons){
+    coverage.sensitivity=coverage.adjustment.comparisons.map(({key,ids,factors})=>({
+      key,ids,closes:factors.map((factor,i)=>latest.close*(1+path[i]*factor/coverage.adjustment.factors[i]/100))
+    }));
+  }
   return {actual, estimates, matches:result.matchCount,coverage,model};
 }
 

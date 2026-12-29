@@ -69,11 +69,25 @@ export function publicAssumptions(parent,coverage,path,last,symbol,applied=[],la
  const used=new Set(coverage.used.map(v=>v.id));
  for(const signal of applied)used.add(signal.id);
  const calendar=new Set(coverage.events.sessions.flatMap(d=>d.events.flatMap(e=>e.ids)));
- const rows=trackerDefinitions.filter(d=>!used.has(d.id)).map(d=>({
-  id:d.id,label:'공개 가정 · '+d.label,usage:'공개 수치 미사용',
-  classification:calendar.has(d.id)?'발표일만 반영 · 수치 미사용':'수치 미사용'
- }));
- drawAssumptions(parent,rows,[{symbol,base:last.close,date:last.date,adjusted:path.map(v=>v.close)}],label??(applied.length?'구판 두 기간 일치 가정':'공개 모델'),true);
+ const alternatives=applied.length?[]:(coverage.sensitivity??[]).filter(c=>['estimates','proxies'].includes(c.key));
+ const picker=alternatives.length?select(parent,'제안 v28 · 방향 가정의 기준 경로',{
+  original:'공개 모델',proxies:'분기 EPS·HBM 혼합 ASP 제외',estimates:'현재 추정 신호 전체 제외'
+ }):null;
+ if(picker)el(parent,'small','제외한 신호는 미지정으로 돌려 가상 조건으로만 비교합니다. 기준을 바꾸면 선택이 초기화되고 축별 가정 비중도 다시 계산됩니다.');
+ const view=el(parent,'div');
+ function draw(){
+  view.replaceChildren();
+  const alt=alternatives.find(c=>c.key===picker?.value);
+  const rows=trackerDefinitions.filter(d=>!used.has(d.id)||alt?.ids.includes(d.id)).map(d=>({
+   id:d.id,label:'공개 가정 · '+d.label,usage:'공개 수치 미사용',
+   classification:alt?.ids.includes(d.id)?'기준 경로에서 제외한 신호':calendar.has(d.id)?'발표일만 반영 · 수치 미사용':'수치 미사용'
+  }));
+  const adjusted=alt?.closes??path.map(v=>v.close);
+  const baseline=alt?picker.selectedOptions[0].textContent:label??(applied.length?'구판 두 기간 일치 가정':'공개 모델');
+  drawAssumptions(view,rows,[{symbol,base:last.close,date:last.date,adjusted}],baseline,true);
+ }
+ if(picker)picker.onchange=draw;
+ draw();
 }
 
 function drawAssumptions(parent,rows,results,baseline,isPublic=false){

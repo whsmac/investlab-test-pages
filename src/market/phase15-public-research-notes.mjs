@@ -1,0 +1,62 @@
+// Read-only notes from a separately performed free public-source review.
+// Exact linked references do not expand the collector's network allowlist.
+import {TRACKER_SOURCE_ROUTES} from './phase15-tracker-source-routes.mjs';
+import {isoDay} from './phase15-account-daily.mjs';
+const links={
+ algo_buying:[
+  'https://www.tickmill.com/blog/institutional-insights-goldman-sachs-sp500-flows-positioning-update-31126',
+  'https://www.tickmill.com/blog/institutional-insights-goldman-sachs-sp500-flows-positioning-update-131026',
+  'https://hedgeweek.com/news/hedge-funds-and-ctas-support-s-p-500-rebound-goldman-sachs-says'
+ ],
+ nasdaq100_growth_margin:['https://www.nasdaq.com/docs/global-indexes/biweekly-investment-insights/a-market-in-transition'],
+ cdx_ig:['https://resources.nbinvestments.ca/cio-office/asset-allocation-strategy-december-2026'],
+ cdx_hy:['https://resources.nbinvestments.ca/cio-office/asset-allocation-strategy-december-2026'],
+ hbm_price:['https://memoryindex.io/hbm-price'],
+ inventory:['https://en.infomaxai.com/news/articleView.html?idxno=153590']
+};
+export const RESEARCH_OUTCOMES=Object.freeze({
+ 'existing-reference':'기존 확보판 재사용','different-definition':'대상/정의 불일치',
+ 'no-public-value':'동일 정의 공개 수치 미확인','payment-required':'상세 유료 자료 확인 · 구매 안 함',
+ 'public-reference':'공개 참고판 확인 · 별도 후보 검토','access-failed':'공개 원문 접근 실패'
+});
+export const RESEARCH_REASONS=Object.freeze({
+ 'prior-edition':'기존 판본','wrong-period':'기준 기간 불일치','wrong-metric':'지표 정의 불일치',
+ 'wrong-unit':'단위 불일치','missing-time':'원천 시각 미확인','same-series-missing':'동일 시리즈/제품 원표 미확인',
+ 'detail-paywall':'상세자료 결제 요구 확인','summary-only':'공개 요약만 확인','source-error':'원천 접근 오류',
+ 'candidate-reference':'개인 참고 근거 · 저장 아님'
+});
+const kinds=new Set(['보고','추정','전망','보고/추정','전망 추정','보고/환산 추정']);
+const utc=x=>typeof x==='string'&&Number.isFinite(Date.parse(x))&&new Date(x).toISOString()===x;
+const kst=x=>new Date(Date.parse(x)+9*3600000).toISOString().slice(0,10);
+const check=x=>{if(!x)throw Error('invalid-public-research-notes');};
+const exact=(o,fields)=>o&&typeof o==='object'&&Object.keys(o).length===fields.length&&fields.every(k=>Object.hasOwn(o,k));
+export function publicResearchUrl(id,url){
+ if(typeof url!=='string'||url.length>800)return null;
+ try{
+  const u=new URL(url);
+  if(u.protocol!=='https:'||u.username||u.password||u.port||u.href!==url)return null;
+  return (TRACKER_SOURCE_ROUTES[id]?.routes.some(r=>r.url===url)||links[id]?.includes(url))?url:null;
+ }catch{return null;}
+}
+export function preparePublicResearchNotes({completedAt,items}={}){
+ check(utc(completedAt)&&Array.isArray(items)&&items.length<=100);
+ const seen=new Set(),checkedOn=kst(completedAt);
+ const notes=items.map(r=>{
+  check(exact(r,['id','sourceUrl','checkedAt','asOf','kind','outcome','reason','origin'])&&
+   ['archive-review','public-check'].includes(r.origin)&&publicResearchUrl(r.id,r.sourceUrl)&&utc(r.checkedAt)&&r.checkedAt<=completedAt&&kst(r.checkedAt)===checkedOn&&kinds.has(r.kind)&&
+   (r.asOf===null||typeof r.asOf==='string'&&(isoDay(r.asOf)||/^20\d\d-(0[1-9]|1[0-2])$/.test(r.asOf))&&r.asOf<=checkedOn.slice(0,r.asOf.length))&&
+   Object.hasOwn(RESEARCH_OUTCOMES,r.outcome)&&Object.hasOwn(RESEARCH_REASONS,r.reason)&&
+   (r.outcome==='payment-required')===(r.reason==='detail-paywall'));
+  const key=JSON.stringify([r.id,r.sourceUrl,r.asOf,r.kind,r.outcome,r.reason]);
+  check(!seen.has(key));seen.add(key);
+  return {...r};
+ });
+ return {format:'P15_PUBLIC_REVIEW_NOTES_1',completedAt,checkedOn,stored:false,formalOutcome:null,items:notes};
+}
+export function parsePublicResearchNotes(raw,now=Date.now()){
+ check(raw?.format==='P15_PUBLIC_REVIEW_NOTES_1'&&raw.stored===false&&raw.formalOutcome===null);
+ const result=preparePublicResearchNotes(raw);
+ check(result.checkedOn===raw.checkedOn&&Date.parse(result.completedAt)<=now);
+ return result;
+}
+export const publicResearchSummary=r=>[r.origin==='archive-review'?'기존 자료 기록 대조':'공개 원문 점검',RESEARCH_OUTCOMES[r.outcome],r.kind,r.asOf?'기준 '+r.asOf:'원천 기준일 미확인','출처 '+r.sourceUrl,'점검 '+r.checkedAt,RESEARCH_REASONS[r.reason]].join(' · ');

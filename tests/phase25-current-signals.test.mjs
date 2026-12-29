@@ -510,4 +510,29 @@ test('v27 weekly cross-check can only dampen a vote and leaves v26 unchanged',as
  assert.equal(used.find(s=>s.id==='bank_reserves').sign,0);
  assert.equal(used.find(s=>s.id==='tga').strength,22849/50698);
  assert.deepEqual(run('flashSpot').estimates,prior.estimates);
+ const comparisons=r.coverage.sensitivity;
+ assert.equal(comparisons.length,21);
+ assert.equal(comparisons[0].ids.length,8);
+ assert.deepEqual(comparisons[1].ids,['nasdaq100_growth_margin','hbm_price']);
+ assert.equal(prior.coverage.sensitivity,undefined);
+ const base=rows.at(-1).close;
+ for(const {key,closes} of comparisons){
+  const signal=used.find(s=>s.id===key);
+  r.estimates.forEach(({close},i)=>{
+   assert.ok(Math.abs(closes[i]-base)+1e-8>=Math.abs(close-base));
+   if(signal&&(signal.firstOnly&&i>0||!signal.sign))assert.ok(Math.abs(closes[i]-close)<1e-8);
+  });
+ }
+});
+
+test('B307 separates reviewed references from observations and acquisition attempts',async()=>{
+ const {default:notes}=await import('../src/phase25/reviewed-notes.mjs');
+ const {parseIntakeAuditPreview}=await import('../src/market/phase15-intake-audit-preview.mjs');
+ const time=Date.parse(notes.completedAt);
+ assert.throws(()=>parseIntakeAuditPreview(notes,time-1));
+ const data=parseIntakeAuditPreview(notes,time);
+ assert.equal(data.researchOnly,true);
+ assert.equal(data.research.size,10);
+ assert.equal(data.research.get('inventory').length,2);
+ assert.equal([...data.items.values()].flat().length,0);
 });

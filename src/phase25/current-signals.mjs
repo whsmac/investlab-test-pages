@@ -213,12 +213,14 @@ export function currentAdjustment(items,rows,coverage,path,version=4){
   groups.push(...extra);
   if(scenario.availableAt>availableAt)availableAt=scenario.availableAt;
  }
- const factors=path.map((v,i)=>{
+ // Hold group denominators fixed. Omitting a signal removes only its vote.
+ const factorsFor=omit=>path.map((v,i)=>{
   if(v===0)return 1;
   const active=withScenario&&i>0?groups.slice(0,-1):groups;
-  const opposition=active.reduce((sum,group)=>sum+group.reduce((n,s)=>n+(s.sign===-Math.sign(v)?(s.strength??1):0),0)/group.length,0)/active.length;
+  const opposition=active.reduce((sum,group)=>sum+group.reduce((n,s)=>n+(!omit(s)&&s.sign===-Math.sign(v)?(s.strength??1):0),0)/group.length,0)/active.length;
   return 1-opposition*.5;
  });
+ const factors=factorsFor(()=>false);
  const signals=structuredClone(groups.flat());
  if(withScenario)for(const s of signals){
   if(groups.at(-1).some(v=>v.id===s.id))s.firstOnly=true;
@@ -226,6 +228,14 @@ export function currentAdjustment(items,rows,coverage,path,version=4){
  coverage.used.push(...signals);
  coverage.excluded=coverage.excluded.filter(r=>!signals.some(s=>s.id===r.id));
  coverage.adjustment={reviewed:data.reviewed,availableAt,factors,additional:signals.length};
+ if(version===27){
+  const compare=(key,omit)=>({key,ids:signals.filter(omit).map(s=>s.id),factors:factorsFor(omit)});
+  coverage.adjustment.comparisons=[
+   compare('estimates',s=>s.estimated),
+   compare('proxies',s=>s.partial||s.mix),
+   ...signals.map(({id})=>compare(id,s=>s.id===id))
+  ];
+ }
  return path.map((v,i)=>v*factors[i]);
 }
 

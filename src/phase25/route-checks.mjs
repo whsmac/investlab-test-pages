@@ -1,3 +1,5 @@
+import archive from './reviewed-notes.mjs';
+import {parsePublicResearchNotes,publicResearchSummary} from '../market/phase15-public-research-notes.mjs';
 import {reviewPanel} from './review-panel.mjs';
 import {createIntakeAuditPreview,intakeAuditSummary,dailyDraftSummary} from '../market/phase15-intake-audit-preview.mjs';
 import {el,fold} from './ui.mjs';
@@ -5,8 +7,19 @@ import {el,fold} from './ui.mjs';
 // Inspect only existing B274/B284/B286 exports. Never re-run collection or promote
 // an intake attempt to an observation, a paid entitlement or a forecast.
 export function routeChecks(box,rows){
+ function research(parent,items,title){
+  const notes=fold(parent,title+' · '+items.length+'건');
+  el(notes,'small','점검 시각은 원천 기준일과 구분합니다. 출처 대조용이며 새 관측값으로 사용하지 않습니다.');
+  for(const item of items){
+   const label=rows.find(r=>r.route.id===item.id)?.route.label??'공급사 재고';
+   const line=el(notes,'p',label+' · '+publicResearchSummary(item));
+   line.style.overflowWrap='anywhere';
+  }
+ }
+ if(Date.parse(archive.completedAt)<=Date.now())
+  research(box,parsePublicResearchNotes(archive).items,'제안 · 1.5 B307 출처 대조 기록');
  const panel=fold(box,'기존 1.5 수집 결과 대조 · 선택 사항');
- el(panel,'small','1.5 수집 진단 또는 일일 검토 초안 JSON을 이 탭에서만 읽습니다. 파일을 저장하거나 전망·CSV에 반영하지 않습니다. 창을 숨기거나 닫으면 해제됩니다.');
+ el(panel,'small','1.5 수집 진단, 공개자료 기록 또는 일일 검토 초안 JSON을 이 탭에서만 읽습니다. 파일을 저장하거나 전망·CSV에 반영하지 않습니다. 창을 숨기거나 닫으면 해제됩니다.');
  const file=el(el(panel,'label','수집 진단 파일 '),'input');
  file.type='file';file.accept='.json';file.style.maxWidth='100%';
  const status=el(panel,'p'),line=el(panel,'p');
@@ -19,6 +32,11 @@ export function routeChecks(box,rows){
   line.textContent='';sections.replaceChildren();
   if(!data){
    status.textContent=state==='error'?'1.5 진단 형식과 완료 시각, 47개 항목을 확인하세요.':state==='loading'?'읽는 중…':'';
+   return;
+  }
+  if(data.research?.size)research(sections,[...data.research.values()].flat(),'파일의 공개자료 대조 기록');
+  if(data.researchOnly){
+   status.textContent=data.completedAt+' · 공개자료 기록 전용 · 수집 진단 없음';
    return;
   }
   const checked=rows.filter(r=>data.items.get(r.route.id).length);
@@ -46,7 +64,7 @@ export function routeChecks(box,rows){
   if(draft){
    const missing=rows.filter(r=>!r.input&&draft.followups.has(r.route.id));
    status.textContent+=' '+draft.checkedOn+' 미기록 초안 · 검토 의견 '+draft.suppliedDecisions+'개 · 후속 확인 '+draft.followups.size+'개';
-   for(const [key,label] of [['review-existing-audit','기존 진단 대조'],['review-existing-route','기존 경로 확인'],['review-public-source','공개 출처 확인']]){
+   for(const [key,label] of [['review-existing-audit','기존 진단 대조'],['review-public-reference','공개자료 대조'],['review-existing-route','기존 경로 확인'],['review-public-source','공개 출처 확인']]){
     const list=missing.filter(r=>draft.followups.get(r.route.id)===key);
     if(list.length)status.textContent+=' · 공개 수치 미사용 중 '+label+' '+list.length+'개 ('+labels(list)+')';
    }
