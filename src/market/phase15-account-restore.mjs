@@ -78,6 +78,7 @@ export async function readAccountBundle(client,current,{history=readAccountHisto
  const priorRejected=previous?.rejected||0;let rejected=priorRejected;
  const unavailable=previous?.missing.filter(k=>skip.has(k))??[];
  const manualMissing=new Set(unavailable);
+ const pageFormatMissing=new Set((previous?.pageFormatMissing??[]).filter(k=>skip.has(k)));
  let historyIssue=skip.has('history')?previous?.historyIssue:undefined;
  const [files,updates]=await Promise.all([
   previous&&!attempted.includes('history')?undefined:history(client,current,owner,token).catch(error=>{
@@ -86,7 +87,7 @@ export async function readAccountBundle(client,current,{history=readAccountHisto
    historyIssue=error instanceof HistoryFormatError?'archive-format':error instanceof HistoryAccessError?'archive-access':'archive-transport';
    return null;
   }),
-  only?.length===0?{ok:true,rows:[]}:extra(client,current,{expectedOwner:owner,only,onInvalid:()=>rejected++,onUnavailable:(prefix,detail)=>{unavailable.push(prefix);if(detail?.manualOnly)manualMissing.add(prefix);}})
+  only?.length===0?{ok:true,rows:[]}:extra(client,current,{expectedOwner:owner,only,onInvalid:()=>rejected++,onUnavailable:(prefix,detail)=>{unavailable.push(prefix);if(detail?.manualOnly)manualMissing.add(prefix);if(detail?.reason==='page-format')pageFormatMissing.add(prefix);}})
    .then(rows=>({ok:true,rows}),error=>{
     if(!current()||error instanceof IdentityTransportError)throw error;
     // All rows from this failed call are discarded. A non-transport failure is
@@ -95,7 +96,7 @@ export async function readAccountBundle(client,current,{history=readAccountHisto
     // A whole-call schema/transport failure still discards that attempted
     // subset; keep other verified prefixes and any explicitly skipped routes.
     unavailable.splice(0,unavailable.length,...skip,...(only??RELEASE_PREFIXES));
-    for(const k of only??RELEASE_PREFIXES)manualMissing.add(k);
+    for(const k of only??RELEASE_PREFIXES){manualMissing.add(k);pageFormatMissing.delete(k);}
     return {ok:false,rows:[]};
    })
  ]);
@@ -106,9 +107,9 @@ export async function readAccountBundle(client,current,{history=readAccountHisto
  if(files===null)unavailable.unshift('history');
  const rows=previous?[...previous.rows,...updates.rows].sort((a,b)=>(b.published||b.asOf||'').localeCompare(a.published||a.asOf||'')):updates.rows;
  // undefined means the file reader already succeeded. Do not reopen all 41 files.
- const manual=unavailable.filter(k=>manualMissing.has(k));
- const result={files:files===null?[]:files,ok:updates.ok,rows,rejected,...(unavailable.length?{unavailable}:{}),...(manual.length?{manualUnavailable:manual}:{}),...(historyIssue?{historyIssue}:{})};
- if(unavailable.length)retryInfo.set(result,{owner,token,missing:[...unavailable],rows:rows.slice(),rejected,historyIssue,manualMissing:manual,manualOnly:manual.length===unavailable.length});
+ const manual=unavailable.filter(k=>manualMissing.has(k)),pageFormat=unavailable.filter(k=>pageFormatMissing.has(k));
+ const result={files:files===null?[]:files,ok:updates.ok,rows,rejected,...(unavailable.length?{unavailable}:{}),...(manual.length?{manualUnavailable:manual}:{}),...(historyIssue?{historyIssue}:{}),...(pageFormat.length?{pageFormatUnavailable:pageFormat}:{})};
+ if(unavailable.length)retryInfo.set(result,{owner,token,missing:[...unavailable],rows:rows.slice(),rejected,historyIssue,pageFormatMissing:pageFormat,manualMissing:manual,manualOnly:manual.length===unavailable.length});
  return result;
 }
 
