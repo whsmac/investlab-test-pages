@@ -17,7 +17,7 @@ export function inputRoutes(coverage,issued){
    const list=dates.get(id)??[];
    const comparison=day.peer?' · '+day.peer+' '+day.peerChange.toFixed(2)+'% · '+(day.direction>0?'상승':day.direction<0?'하락':'중립')+' 가정':'';
    const share=Number.isFinite(day.share)?' · 당일 통합 비중 '+(day.share*100).toFixed(2)+'%':'';
-   list.push(event.date+' 발표 → '+day.date+' 종가'+comparison+share);
+   list.push(event.date+' 발표 → '+day.date+' 종가'+comparison+share+(Number.isFinite(day.strength)?' · 동시 확인 강도 '+(100*day.strength).toFixed(2)+'%':''));
    dates.set(id,list);
   }
  }

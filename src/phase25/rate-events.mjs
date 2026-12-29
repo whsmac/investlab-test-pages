@@ -95,7 +95,7 @@ export function rollingBreadth(rows,path,items,coverage,peer){
 
 // v22 proposal. The headline and core series of one publication share
 // a key. Simultaneous releases still have only one closing move.
-export function balanceReleases(sample,path,close){
+export function balanceReleases(sample,path,close,strength=false){
  if(!sample||sample.sessions.length<3||sample.other.length<3||!path.length)return null;
  const families=sample.sessions.map(day=>new Set(day.events.map(e=>[...e.ids].sort().join('|'))));
  const counts=new Map();
@@ -108,12 +108,26 @@ export function balanceReleases(sample,path,close){
  const sessions=sample.sessions.map((d,i)=>({...d,share:.5*scores[i]/total}));
  const other=sample.other.map(d=>({...d,share:.5/sample.other.length}));
  const days=[...sessions,...other];
- const factors=path.map(v=>1-.25*days.reduce((sum,d)=>sum+(d.direction*v<0?d.share:0),0));
+ // v24: a small move in any of the three series limits confirmation.
+ // Keep the original day shares. Never redistribute the unused weight.
+ if(strength){
+  const read=d=>[Math.abs(d.change),Math.abs(d.peerChange),Math.abs(d.yield?.bp)];
+  if(days.length<10||days.some(d=>!read(d).every(Number.isFinite)))return null;
+  const scales=[0,1,2].map(i=>{
+   const sorted=days.map(d=>read(d)[i]).sort((a,b)=>a-b);
+   return (sorted[Math.floor((days.length-1)/2)]+sorted[Math.floor(days.length/2)])/2;
+  });
+  for(const d of days){
+   d.strength=d.direction?Math.min(1,...read(d).map((value,i)=>scales[i]>0?value/scales[i]:0)):0;
+  }
+ }
+ const factors=path.map(v=>1-.25*days.reduce((sum,d)=>sum+
+  (d.direction*v<0?d.share*(strength?d.strength:1):0),0));
  // Hold the matched cases fixed. Only reweight the observed days. Do not
  // move an excluded event into the comparison group.
  if(Number.isFinite(close)&&close>0&&days.length>10&&sessions.length>3){
   for(const day of sessions){
-   const rest=balanceReleases({...sample,sessions:sessions.filter(d=>d!==day)},[path.at(-1)]);
+   const rest=balanceReleases({...sample,sessions:sessions.filter(d=>d!==day)},[path.at(-1)],undefined,strength);
    day.withoutLast=rest.factors[0];
    day.withoutClose=close*(1+path.at(-1)*day.withoutLast/100);
   }

@@ -179,3 +179,20 @@ test('v22 public receipt annotations never expose account keys or create numeric
  assert.match(heldEvidence('cpi_core'),/결측/);
  assert.match(heldEvidence('m2'),/2026-12-22 발표/);
 });
+
+test('v24 weak joint moves reduce a vote, without shifting it to other sessions',async()=>{
+ const {balanceReleases}=await import('../src/phase25/rate-events.mjs');
+ const day=()=>({change:-1,peerChange:-2,yield:{bp:4},direction:-1,events:[{ids:['sofr']}]});
+ const sample={sessions:Array.from({length:4},day),other:Array.from({length:7},day)};
+ sample.sessions[0].yield.bp=1;
+ const plain=balanceReleases(sample,[1,-1,1],100);
+ const result=balanceReleases(sample,[1,-1,1],100,true);
+ assert.equal(result.sessions[0].strength,.25);
+ assert.equal(result.sessions[0].share,plain.sessions[0].share);
+ assert.ok(result.factors[0]>plain.factors[0]);
+ assert.equal(result.factors[1],1);
+ assert.equal(result.sessions[0].withoutLast,.75);
+ assert.equal(plain.sessions[0].strength,undefined);
+ sample.sessions[1].peerChange=NaN;
+ assert.equal(balanceReleases(sample,[1],100,true),null);
+});

@@ -28,6 +28,26 @@ export function heldScenario(rows,assumptions,result){
  return {groups,path};
 }
 
+// For each horizon the haircut is monotone in opposite votes. The two
+// endpoint assignments therefore bound every completion of the unset IDs.
+export function scenarioBounds(rows,choices,result){
+ const {path,groups}=heldScenario(rows,choices,result);
+ const fill=sign=>{
+  const completed=new Map(choices);
+  for(const {id} of rows)if(!completed.has(id))completed.set(id,sign);
+  return heldScenario(rows,completed,result).path;
+ };
+ const up=fill(1),down=fill(-1);
+ const ranges=path.map((value,i)=>({session:i+1,value,low:Math.min(up[i],down[i]),high:Math.max(up[i],down[i])}));
+ const span=Math.abs(result.adjusted.at(-1)-result.base);
+ const pending=[];
+ for(const [group,list] of groups){
+  const ids=list.filter(r=>!choices.has(r.id)).map(r=>r.id);
+  if(ids.length)pending.push({group,ids,width:span*ids.length/(4*groups.size*list.length)});
+ }
+ return {ranges,pending:pending.sort((a,b)=>b.width-a.width)};
+}
+
 // The earlier macro edition may already represent three IDs. Exclude
 // them from manual choices, even when their measured change is zero.
 export function remainingHeld(session,applied=[]){
@@ -82,6 +102,17 @@ function drawAssumptions(parent,rows,results,baseline,isPublic=false){
   chart.replaceChildren();
   el(chart,'p','사용자 가정 '+choices.size+'개 · 관측 추가 0개');
   el(chart,'small','기준 경로 '+(47-rows.length)+'개 · 미지정 '+(rows.length-choices.size)+'개 · 사용자 가정은 관측값이 아닙니다.');
+  if(choices.size<rows.length){
+   const summary=fold(chart,'제안 · 미지정 조건에 따른 변동 범위');
+   el(summary,'small','선택한 조건을 유지하고 나머지를 모두 상승 또는 모두 하락 요인으로 둔 경우입니다. 신뢰구간이 아니며 지표 수치는 추가하지 않습니다.');
+   for(const r of results){
+    const {ranges,pending}=scenarioBounds(rows,choices,r);
+    el(summary,'p',r.symbol+' · '+r.date+' 기준 · '+baseline);
+    for(const v of ranges.filter(v=>[1,5,10].includes(v.session)))
+     el(summary,'small',v.session+'거래일 후 '+fmt(v.low)+' ~ '+fmt(v.high)+' · 현재 가정 '+fmt(v.value));
+    for(const g of pending)el(summary,'p',(names[g.group]??g.group)+' · 미지정 '+g.ids.length+'개 · 마지막 거래일 범위 중 '+fmt(g.width)+'포인트');
+   }
+  }
   if(!choices.size)return;
   for(const r of results){
    const {path}=heldScenario(rows,choices,r);

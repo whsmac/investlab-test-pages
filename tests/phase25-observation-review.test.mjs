@@ -65,3 +65,16 @@ test('v20 review of public omissions does not require an expired personal scenar
  assert.equal(reviewHeld([],archive,[a,{...a,date:'2027-01-06'}]).length,0);
  assert.equal(reviewHeld([],archive,[a,{...a,entries:[{...entry,role:'모델 입력'}]}]).length,0);
 });
+
+test('owner trend uses consecutive periods only and omits raw levels',async()=>{
+ const {storedTrend}=await import('../src/phase25/observation-review.mjs');
+ const rows=[0,3,1,1].map((v,i)=>({date:'2026-'+String(i+8).padStart(2,'0')+'-01',value:345678+v,source:'test'}));
+ const result=storedTrend('cpi_core',{rows});
+ assert.deepEqual(result,{from:'2026-08',through:'2026-11',step:3,unit:'개월',direction:'상승',up:1,flat:1,down:1});
+ assert.equal(storedTrend('fed_target_range',{rows}),null);
+ assert.equal(storedTrend('ppi_core',{rows,archiveCoverage:{complete:false}}),null);
+ rows[1].breakBefore=true;
+ assert.equal(storedTrend('cpi_core',{rows}),null);
+ rows[1].breakBefore=false;rows[0].date='2026-06-01';
+ assert.equal(storedTrend('m2',{rows}),null);
+});

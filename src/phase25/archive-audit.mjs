@@ -38,9 +38,15 @@ async function history(client,current,id){
   cta:r.localMusePublicReader.view('algo_buying'),chunks:readers.flatMap(reader=>reader.nativeHistory()),member:localMemberPacket(r.localNdxMemberReader)};
 }
 
+// One-use, owner-bound retry handles for the three existing readers.
+// No account data in the handle, DOM, browser storage or exported results.
+const retries=new WeakMap();
 // Keep original editions separate. Return only aggregates, never prices or model inputs.
-export async function archiveAudit(client,current,market,showSources){
+export async function archiveAudit(client,current,market,showSources,ticket,offerRetry){
+ const saved=ticket&&retries.get(ticket);
+ if(ticket)retries.delete(ticket);
  const id=await owner(client,current);
+ if(ticket&&(!saved||saved.id!==id))throw Error('복원 세션 만료');
  // Pin both readers to the same verified session, including intermediate checks.
  const scoped={from:table=>client.from(table),auth:{getUser:async()=>{
   if(await owner(client,current)!==id)throw Error('계정 변경');
@@ -48,12 +54,25 @@ export async function archiveAudit(client,current,market,showSources){
  }}};
  let rejected=0,unavailable=0;
  const [stored,native,updates]=await Promise.allSettled([
-  readPrivateArchive(scoped,{consent:true,isCurrent:current,includeOfficial:true,includeM2:true}),
-  history(scoped,current,id),
-  readReleases(scoped,current,{expectedOwner:id,onInvalid:()=>rejected++,onUnavailable:()=>unavailable++})
+  saved?.archive??readPrivateArchive(scoped,{consent:true,isCurrent:current,includeOfficial:true,includeM2:true}),
+  saved?.native??history(scoped,current,id),
+  saved?.updates??readReleases(scoped,current,{expectedOwner:id,onInvalid:()=>rejected++,onUnavailable:()=>unavailable++})
  ]);
  if(await owner(client,current)!==id)throw Error('계정 변경');
  const archive=stored.value;
+ if(offerRetry&&current()){
+  const complete={
+   archive:archive&&!archive.failed.length?archive:null,
+   native:native.value,
+   updates:!rejected&&!unavailable?updates.value:null
+  };
+  const ready=Object.values(complete).filter(Boolean).length;
+  if(ready>0&&ready<3){
+   const handle={};
+   retries.set(handle,{id,...complete});
+   offerRetry(handle,3-ready);
+  }
+ }
  if(current())showSources?.(archive?.items.get('hbm_price'),native.value?.reports.fed);
  const counts=archive&&{total:archive.items.size,partial:archive.partial.length,failed:archive.failed.length,
   limited:[...archive.items.values()].filter(x=>x.modelEligible===false).length};

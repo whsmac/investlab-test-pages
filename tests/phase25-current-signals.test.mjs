@@ -431,3 +431,17 @@ test('v22 reports ordered historical quartiles only with an eligible forecast',(
  items.get('us10y').private=true;
  assert.equal(run().coverage.distribution,undefined);
 });
+
+test('v24 sensitivity bounds keep assigned IDs fixed across both signs and flat days',async()=>{
+ const {scenarioBounds,heldScenario}=await import('../src/phase25/held-scenario.mjs');
+ const rows=['on_rrp','srf','cpi_core'].map(id=>({id,usage:'양쪽 보류'}));
+ const result={base:100,adjusted:[120,100,80]},fixed=new Map([['on_rrp',1]]);
+ const {ranges,pending}=scenarioBounds(rows,fixed,result);
+ for(const a of [1,-1])for(const b of [1,-1]){
+  const {path}=heldScenario(rows,new Map([...fixed,['srf',a],['cpi_core',b]]),result);
+  assert.ok(path.every((v,i)=>ranges[i].low<=v&&v<=ranges[i].high));
+ }
+ assert.equal(fixed.size,1);
+ assert.equal(ranges[1].high,100);
+ assert.equal(pending.reduce((sum,r)=>sum+r.width,0),ranges[2].high-ranges[2].low);
+});

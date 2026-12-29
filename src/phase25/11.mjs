@@ -135,26 +135,33 @@ export async function render(root,market){
 
 function archivePanel(root,market){
  const box=fold(root,'본인 1.5 보관 이력 대조 · 제안');
- el(box,'p','기존 로그인으로 저장 자료만 읽습니다. 검증된 지수 종가 원본이 있으면 축별 균형 v2와 비교합니다. v5~v22 검토판과 일치하면 신용·자금 흐름을 추가 계산합니다. 개인 분석은 저장하거나 발행하지 않습니다.');
+ el(box,'p','기존 로그인으로 저장 자료만 읽습니다. 검증된 지수 종가 원본이 있으면 축별 균형 v2와 비교합니다. v5~v22·v24 검토판과 일치하면 신용·자금 흐름을 추가 계산합니다. 개인 분석은 저장하거나 발행하지 않습니다.');
  const button=el(box,'button','본인 보관 자료 읽기');
  const output=el(box,'div');
  output.setAttribute('aria-live','polite');
- let epoch=0;
- function clear(){epoch++;output.replaceChildren();button.disabled=false;}
+ const resume=el(box,'button','미완료 경로만 다시 읽기');
+ resume.hidden=true;
+ let epoch=0,ticket;
+ function clear(){epoch++;ticket=null;resume.hidden=true;output.replaceChildren();button.disabled=false;}
  box.ontoggle=()=>{if(!box.open)clear();};
  window.addEventListener('storage',e=>{if([null,AUTH_STORAGE,CONFIG_STORAGE].includes(e.key))clear();});
  window.addEventListener('pagehide',clear);
  document.addEventListener('visibilitychange',()=>{if(document.hidden)clear();});
- button.onclick=async()=>{
+ button.onclick=()=>load();
+ resume.onclick=()=>load(ticket);
+ async function load(previous){
   clear();
-  const token=epoch,current=()=>token===epoch&&!document.hidden&&box.open;
+  const token=epoch,current=()=>token===epoch&&!document.hidden&&box.open&&box.isConnected;
   button.disabled=true;
   output.textContent='보관 자료 확인 중…';
   try{
    const client=await existingM2Client();
    const {archiveAudit}=await import('./archive-audit.mjs');
    const citations=document.createDocumentFragment();
-   const {counts:c,groups,comparison,coverage,references,updates,risk,session,heldReview}=await archiveAudit(client,current,market,(hbm,fed)=>ownerCitations(citations,hbm,fed));
+   const {counts:c,groups,comparison,coverage,references,updates,risk,session,heldReview}=await archiveAudit(client,current,market,(hbm,fed)=>ownerCitations(citations,hbm,fed),previous,(handle,n)=>{
+    ticket=handle;
+    resume.textContent='미완료 경로 '+n+'개만 다시 읽기';
+   });
    if(!current())return;
    output.textContent=c?'복원 '+c.total+'개 · 부분 '+c.partial+'개 · 실패 '+c.failed+'개 · 모델 제한 '+c.limited+'개':'저장 지표 확인 불가';
    output.append(citations);
@@ -185,11 +192,20 @@ function archivePanel(root,market){
     }
     macroPanel(study,risk,session,current);
     heldPanel(study,session,risk.results);
-   }else el(output,'p','신용·자금 흐름 비교 보류 · 같은 검토판의 모델(v5~v22)과 두 원본이 필요합니다.');
+   }else el(output,'p','신용·자금 흐름 비교 보류 · 같은 검토판의 모델(v5~v22·v24)과 두 원본이 필요합니다.');
    if(heldReview.length){
     const held=fold(output,(session.length?'양쪽 보류 ':'공개 모델 수치 미사용 ')+heldReview.length+'개 · 보관 판본 확인');
     el(held,'small','기존 계정 보관본 기준입니다. 수집일은 UTC로 표시하고 공식 발표 일정과 저장판의 발표일을 구분합니다. 날짜 일치만으로 최초 발표 수치나 모델 사용 여부를 확정하지 않습니다.');
     el(held,'small','직전 대비 등락은 본인 보관 자료의 변화입니다. 시장 방향 가정과 전망에는 자동 반영하지 않습니다.');
+    const trends=heldReview.filter(r=>r.trend);
+    if(trends.length){
+     const detail=fold(held,'제안 · 보관 이력의 기간별 방향 '+trends.length+'개');
+     el(detail,'small','구간 처음과 끝의 변화, 구간 내 직전 관측 대비 횟수입니다. 대안 정의는 별도 표시하며 발행·성과·방향 가정에 사용하지 않습니다.');
+     for(const {label,source,classification,issues,trend:t} of trends){
+      el(detail,'p',label+' · '+t.from+' → '+t.through+' · '+t.step+t.unit+'간 '+t.direction);
+      el(detail,'small',source+' · '+classification+(issues.includes('대안 정의')?' · 대안 정의':'')+' · 상승 '+t.up+'회 · 보합 '+t.flat+'회 · 하락 '+t.down+'회');
+     }
+    }
     for(const r of heldReview){
      const last=r.latest;
      const line=el(held,'p',[r.label,r.source,r.classification,r.count+'건',last&&'기준 '+last.period,
@@ -222,7 +238,7 @@ function archivePanel(root,market){
     const summary=g.reason||comparison+' · 원천 보류 '+g.held+'건';
     el(output,'p',g.source+' · '+g.edition+' · '+(g.first?g.first+' ~ '+g.last:'기준일 미확인')+' · '+g.count+'건 · '+summary);
    }
-  }catch{if(current())output.textContent='기존 로그인과 보관 자료를 확인할 수 없습니다.';}
-  finally{if(current())button.disabled=false;}
+  }catch{if(current()){ticket=null;output.textContent='기존 로그인과 보관 자료를 확인할 수 없습니다.';}}
+  finally{if(current()){button.disabled=false;resume.hidden=!ticket;}}
  };
 }

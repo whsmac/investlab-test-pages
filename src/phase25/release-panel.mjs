@@ -24,6 +24,7 @@ export function releasePanel(parent,sessions,factor,title='',policy,other,omitte
  for(const day of days){
   if(!Number.isFinite(day?.change)||!Array.isArray(day.events))continue;
   el(box,'p',(grouped?(day.events.length?'발표 대응 · ':'기타 · '):'')+day.previous+' → '+day.date+' · '+(day.change>0?'+':'')+fmt(day.change)+'%');
+  if(Number.isFinite(day.strength))el(box,'small','제안 · 두 지수·금리 동시 확인 강도 '+fmt(100*day.strength)+'% · 중립은 0%');
   if(Number.isFinite(day.share))el(box,'small','제안 · 발표 빈도 조정 후 전체 거래일 중 비중 '+fmt(100*day.share)+'%');
   if(Number.isFinite(day.yield?.bp))el(box,'small','미국 10년물 '+fmt(day.yield.bp)+'bp · '+day.yield.source+' · 보고 금리로 계산 · '+(day.direction>0?'상승':day.direction<0?'하락':'중립')+' 가정');
   if(Number.isFinite(day.peerChange)){
