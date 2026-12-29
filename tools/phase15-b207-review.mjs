@@ -120,7 +120,7 @@ export async function review207(pub,cache,files){
    ndx:{common:t.length,differences:gaps.length,maxHundredths:Math.max(...gaps.map(r=>Math.abs(r.hundredths)))},
    sp500:{edition:preview2027.published,fields:['earningsGrowth','revenueGrowth','netMargin'],verifiedAgainstFile:['revenueGrowth','netMargin']},
    cdx:{annex:hyAnnex.name,clearing:hySettlement.instrument,versionMatch:false,snapVerified:false},
-   inventory:{source:supplierReports.at(-1).source,window:supplierReports.at(-1).window,quantityVerified:false}
+   inventory:{source:supplierReports.find(r=>r.date==='2026-11-26').source,window:supplierReports.find(r=>r.date==='2026-11-26').window,quantityVerified:false}
   },review};
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)

@@ -59,6 +59,8 @@ export async function inspectSources(entries,audit,load){
    if(feed==='sentiment'){
     const status=sentimentStatus(text,rows,retrievedAt);
     record.snapshot={...status,retrievedAt};
+    const through=meta.end<status.newYorkDay?meta.end:status.newYorkDay;
+    record.componentWindows=componentAudit(text,through,entries.get("vix@"+meta.end)?.rows||[]);
     if(status.tailAhead||!status.latestAgrees||status.differences)record.snapshotReview=true;
    }else{
     const info=fredStatus(feed,text,rows,retrievedAt);
@@ -69,4 +71,59 @@ export async function inspectSources(entries,audit,load){
    }
   }catch{record.metadataRetry=true;}
  }));
+}
+
+// Audit provider windows in integer hundredths. No imputation and no derived headline score.
+function datedSeries(series,end){
+ const {dates,values}=series;
+ check(isoDay(end)&&Array.isArray(dates)&&Array.isArray(values)&&dates.length===values.length&&dates.length>0&&dates.length<=30000);
+ const map=new Map();
+ for(let i=0;i<dates.length;i++){
+  const d=dates[i],v=values[i];
+  check(isoDay(d)&&(!i||d>=dates[i-1]));
+  if(d>end)continue;
+  check(Number.isFinite(v)&&v>0&&(!map.has(d)||map.get(d)===v));
+  map.set(d,v);
+ }
+ return map;
+}
+export function movingWindow(series,reported,width,end,peer=[]){
+ check(Number.isInteger(width)&&width>=2&&width<=250);
+ const src=datedSeries(series,end),target=datedSeries(reported,end);
+ const dates=[...src.keys()];
+ let matched=0,different=0,total=0,missing=0;
+ const cents=dates.map(d=>{const scaled=src.get(d)*100;check(Math.abs(scaled-Math.round(scaled))<1e-6);return Math.round(scaled);});
+ check(dates.length>=width);
+ for(let i=0;i<dates.length;i++){
+  total+=cents[i];
+  if(i>=width)total-=cents[i-width];
+  if(i+1<width)continue;
+  const value=target.get(dates[i]);
+  if(value===undefined)missing++;
+  else if(Math.abs(total/(100*width)-value)<1e-7)matched++;
+  else different++;
+ }
+ const sample=dates.slice(-width),last=sample.at(-1);
+ const out={width,last,matched,different,missing,first:sample[0],providerMean:total/(100*width),publishedMean:target.get(last)??null};
+ // Cboe and the component publisher may count different sessions.
+ const other=peer.filter(r=>r.date<=last);
+ const tail=other.slice(-width);
+ if(tail.length!==width||tail.at(-1).date!==last)return out;
+ check(other.every((r,i)=>isoDay(r.date)&&(!i||other[i-1].date<r.date)&&Number.isFinite(r.value)&&r.value>0));
+ const values=new Map(other.map(r=>[r.date,Math.round(100*r.value)]));
+ const later=new Set(tail.map(r=>r.date));
+ const mean=days=>days.reduce((n,d)=>n+values.get(d),0)/(100*width);
+ const common=sample.filter(d=>values.has(d));
+ out.peer={nativeMean:mean([...later]),sameDatesMean:common.length===width?mean(sample):null,
+  nativeOnly:[...later].filter(d=>!sample.includes(d)),providerOnly:sample.filter(d=>!later.has(d)),
+  common:common.length,differingDates:common.filter(d=>values.get(d)!==Math.round(src.get(d)*100))};
+ return out;
+}
+export function componentAudit(text,end,cboe){
+ const {indicators:i}=JSON.parse(text),result={};
+ for(const [key,raw,avg,width] of [['vix','market_volatility_vix','market_volatility_vix_50',50],['sp500','market_momentum_sp500','market_momentum_sp125',125]]){
+  try{result[key]=movingWindow(i[raw],i[avg],width,end,key==='vix'?cboe:[]);}
+  catch{result[key]={status:'window-review'};}
+ }
+ return result;
 }

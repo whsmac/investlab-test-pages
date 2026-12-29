@@ -2,17 +2,33 @@ import {readAccountHistory,readReleases,HistoryTransportError} from './phase15-a
 
 // Coalesce pageshow and visibilitychange. Hiding the tab invalidates all pending results.
 // Explicit clear persists until a session change. A manual file selection lasts one visit.
-export function createRestoreTask(worker){
- let generation=0,running=null,mode='auto';
- const cancel=()=>{generation++;running=null;};
+export function createRestoreTask(worker,{set=setTimeout,unset=clearTimeout,delays=[5000,30000]}={}){
+ let generation=0,running=null,mode='auto',timer=null,pending=null;
+ const unschedule=()=>{if(timer!==null)unset(timer);timer=null;};
+ const cancel=()=>{generation++;running=null;unschedule();pending=null;};
+ function run(){
+  if(mode!=='auto')return;
+  if(running)return running;
+  const batch=generation,current=()=>batch===generation;
+  const {resume,attempt=0}=pending||{};
+  unschedule();pending=null;
+  let retry;
+  const defer=bundle=>{
+   if(!current()||attempt>=delays.length||!retryInfo.has(bundle))return false;
+   retry={resume:bundle,attempt:attempt+1};return true;
+  };
+  running=Promise.resolve().then(()=>current()?worker(current,resume,defer):undefined).then(result=>{
+   if(current()&&retry){
+    pending=retry;
+    timer=set(()=>{if(current()&&pending===retry)void run();},delays[attempt]);
+   }
+   return result;
+  }).finally(()=>{if(current())running=null;});
+  return running;
+ }
  return {
-  run(){
-   if(mode!=='auto')return;
-   if(running)return running;
-   const batch=generation,current=()=>batch===generation;
-   running=Promise.resolve().then(()=>current()?worker(current):undefined).finally(()=>{if(current())running=null;});
-   return running;
-  },
+  run,
+  online(){if(pending)return run();},
   manual(){cancel();mode='manual';},
   clear(){cancel();mode='clear';},
   hide(){cancel();if(mode==='manual')mode='auto';},
@@ -20,7 +36,10 @@ export function createRestoreTask(worker){
  };
 }
 
-export async function readAccountBundle(client,current,{history=readAccountHistory,extra=readReleases}={}){
+// Only an incomplete read from this session may request a scoped retry.
+// Never persist owner IDs, files or rows in browser storage.
+const retryInfo=new WeakMap();
+export async function readAccountBundle(client,current,{history=readAccountHistory,extra=readReleases,resume}={}){
  async function user(){
   if(!current())throw Error('cancelled');
   const r=await client.auth.getUser();
@@ -28,19 +47,27 @@ export async function readAccountBundle(client,current,{history=readAccountHisto
   return r.data.user.id;
  }
  const owner=await user();
- let rejected=0;
+ const previous=resume&&retryInfo.get(resume);
+ if(resume&&previous?.owner!==owner)throw Error('changed-account');
+ const only=previous?.missing.filter(k=>k!=='history');
+ let rejected=previous?.rejected||0;
  const unavailable=[];
  const [files,updates]=await Promise.all([
-  history(client,current,owner).catch(error=>{
+  previous&&!previous.missing.includes('history')?undefined:history(client,current,owner).catch(error=>{
    if(!current()||!(error instanceof HistoryTransportError))throw error;
    return null;
   }),
-  extra(client,current,{expectedOwner:owner,onInvalid:()=>rejected++,onUnavailable:prefix=>unavailable.push(prefix)}).then(rows=>({ok:true,rows}),()=>({ok:false,rows:[]}))
+  only?.length===0?{ok:true,rows:[]}:extra(client,current,{expectedOwner:owner,only,onInvalid:()=>rejected++,onUnavailable:prefix=>unavailable.push(prefix)})
+   .then(rows=>({ok:true,rows}),error=>{if(previous)throw error;return {ok:false,rows:[]};})
  ]);
  if(await user()!==owner||!current())throw Error('changed-account');
  if(files===null){
   if(!updates.ok)throw Error('account-unavailable');
-  return {files:[],...updates,rejected,unavailable:['history',...unavailable]};
+  unavailable.unshift('history');
  }
- return {files,...updates,rejected,...(unavailable.length?{unavailable}:{})};
+ const rows=previous?[...previous.rows,...updates.rows].sort((a,b)=>(b.published||b.asOf||'').localeCompare(a.published||a.asOf||'')):updates.rows;
+ // undefined means the file reader already succeeded. Do not reopen all 41 files.
+ const result={files:files===null?[]:files,ok:updates.ok,rows,rejected,...(unavailable.length?{unavailable}:{})};
+ if(updates.ok&&unavailable.length)retryInfo.set(result,{owner,missing:[...unavailable],rows:rows.slice(),rejected});
+ return result;
 }

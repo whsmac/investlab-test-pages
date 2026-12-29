@@ -42,6 +42,8 @@ export function dailyUrl(feed,end,start=DAILY.yvix.through){
   return 'https://query1.finance.yahoo.com/v8/finance/chart/%5EVIX?period1='+Date.parse(start)/1000+
    '&period2='+(Date.parse(end)/1000+86400)+'&interval=1d&includePrePost=false';
  }
+ // B209 already holds the paired file through Dec 8. Keep prior receipt URLs readable.
+ if(feed==='vixfred'&&end>DAILY.yvix.through)return endpoint.vixfred+'&cosd='+DAILY.vix.through+'&coed='+end;
  if(Object.hasOwn(endpoint,feed))return endpoint[feed];
  if(feed==='trader')return 'https://www.nasdaqtrader.com/dynamic/dailyfiles/daily'+end.slice(0,4)+'.txt';
  if(feed==='giwcomp'||feed==='giwsox')return 'https://indexes.nasdaqomx.com/Index/ExportHistory/'+feed.slice(3).toUpperCase()+'?startDate=2026-11-30T00:00:00.000&endDate='+end+'T00:00:00.000&timeOfDay=EOD';
@@ -72,7 +74,7 @@ export function validRecord(key,p){
   if(!['matched','single'].includes(p.state))return false;
   if(p.state==='matched'){
    const time=Date.parse(p.comparedAt);
-   if(p.compareUrl!==endpoint.vixfred||p.compareValue!==p.value||!/^[0-9a-f]{64}$/.test(p.compareReceipt)||
+   if((p.compareUrl!==endpoint.vixfred&&p.compareUrl!==dailyUrl('vixfred',p.end))||p.compareValue!==p.value||!/^[0-9a-f]{64}$/.test(p.compareReceipt)||
      !Number.isFinite(time)||new Date(time).toISOString()!==p.comparedAt||p.end>closeDay(time))return false;
   }
  }else if(['matched','single'].includes(p.state))return false;

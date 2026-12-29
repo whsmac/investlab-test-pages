@@ -71,14 +71,32 @@ export async function collectChips({now=new Date(),load,seen=[],reuse=[]}){
  }catch{audit.push({feed:'lta',status:'retry'})}
  if(reuse.includes('contracts'))audit.push({feed:'contracts',status:'phase1-reuse'});
  else try{
-  const urls=memoryArticles((await get(CHIP_INDEX)).body,through);
-  const editions=[],pending=new Map();
+  const localDay=new Date(+now+8*3600000).toISOString().slice(0,10);
+  const urls=memoryArticles((await get(CHIP_INDEX)).body,localDay);
+  const editions=[],pending=new Map(),stock=new Map();
   for(const url of urls){
    try{
     const articleDay=stamp(url.split('/').at(-1));
     if(archivedEditions.has(url.split('/').at(-1))){editions.push({url,status:'archive-reuse'});continue;}
     const page=await get(url),images=tableLinks(page.body,url);
     // The archived editions through the B204 cut-off have already been processed.
+    if(articleDay>'2026-12-29'&&!reuse.includes('inventory')){
+     try{
+      const {facts,needsReview}=directStockFacts(page.body,url);
+      if(needsReview)audit.push({feed:'inventory-quantity',url,status:'scope-review'});
+      for(const fact of facts){
+       const payload={...fact,receipt:page.receipt,retrievedAt:page.retrievedAt};
+       const hash=digest(quantityIdentity(payload)),document_key=quantityKey(payload,hash);
+       if(!validQuantity(document_key,payload,hash)){audit.push({feed:'inventory-quantity',url,status:'scope-review'});continue;}
+       const prefix=document_key.slice(0,-24);
+       if(keys.has(document_key))continue;
+       if([...keys].some(k=>k.startsWith(prefix))||stock.has(prefix)&&stock.get(prefix)?.document_key!==document_key){
+        stock.set(prefix,null);audit.push({feed:'inventory-quantity',url,status:'revision-review'});continue;
+       }
+       stock.set(prefix,{document_key,payload});
+      }
+     }catch{audit.push({feed:'inventory-quantity',status:'scope-review',url});}
+    }
     const found=articleDay>'2026-12-29'?contractDocuments(page,url):[];
     let conflicts=0;
     for(const doc of found){
@@ -92,6 +110,11 @@ export async function collectChips({now=new Date(),load,seen=[],reuse=[]}){
     editions.push({url,images,conflicts,status:conflicts?'revision-review':images.length?'table-review':'text-review'});
    }catch{editions.push({url,status:'retry'})}
   }
+  for(const d of stock.values())if(d){
+   documents.push(d);
+   const {product,quarter,kind,published,url}=d.payload;
+   audit.push({feed:'inventory-quantity',status:'candidate',product,quarter,kind,published,url,candidates:1});
+  }
   const additions=[...pending.values()].filter(Boolean);
   documents.push(...additions);
   audit.push({feed:'contracts',status:editions.some(e=>e.status==='retry')?'partial-retry':editions.some(e=>e.conflicts)?'revision-review':'checked',editions,candidates:additions.length});
@@ -99,7 +122,7 @@ export async function collectChips({now=new Date(),load,seen=[],reuse=[]}){
  return {audit,documents};
 }
 
-import {quantityFacts,quantityIdentity,quantityKey,validQuantity} from '../src/market/phase15-inventory-quantity.mjs';
+import {directStockFacts,quantityFacts,quantityIdentity,quantityKey,validQuantity} from '../src/market/phase15-inventory-quantity.mjs';
 import {INVENTORY_INDEX,inventoryDays,inventoryIdentity,inventoryKey,validInventory,reportUrl,parseInventory} from '../src/market/phase15-account-inventory.mjs';
 export async function collectInventory({now=new Date(),load,seen=[],reuse=[],backfill=[]}){
  const audit=[],documents=[],feed='inventory';

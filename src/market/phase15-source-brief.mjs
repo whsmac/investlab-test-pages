@@ -29,7 +29,15 @@ export const supplierReports=Object.freeze([
  {date:'2026-12-23',source:'TrendForce · NAND Flash Market Bulletin',title:'소비자용 NAND 재고와 기업용 SSD 구분',
   period:'2026-Q4',window:'in-quarter',kind:'보고',asOf:null,
   text:'소비자용 부문의 높은 재고 수준 보고 · 기업용 SSD 가격 협상 진행 중, 기업용 재고 수량은 미확인',
-  url:'https://www.trendforce.com/research/download/RP261223LV'}
+  url:'https://www.trendforce.com/research/download/RP261223LV'},
+ {date:'2026-09-30',source:'TrendForce · DRAM Market Bulletin',title:'서버 DRAM 공급사 재고 감소',
+  period:'2026-Q3',window:'in-quarter',kind:'보고',asOf:null,
+  text:'일부 클라우드 사업자의 추가 매입으로 공급사 재고가 감소했다는 보고. 분기 말 수량 미확인',
+  url:'https://www.trendforce.com/research/download/RP260929DY'},
+ {date:'2026-12-16',source:'TrendForce · NAND Flash Market Bulletin',title:'NAND 유통·구매사 재고 부담',
+  period:'2026-Q4',window:'in-quarter',kind:'보고',asOf:null,
+  text:'모듈 업체와 PC·스마트폰 업체의 재고 부담이 증가. 기업용 SSD 공급사 보유량과 구분',
+  url:'https://www.trendforce.com/research/download/RP261216BP'}
 ].map(Object.freeze));
 export const closeStory=Object.freeze({
  marketDay:'2026-12-28',publishedKst:'2026-12-29 06:18 KST',source:'연합뉴스',kind:'보도',

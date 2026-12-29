@@ -81,13 +81,15 @@ export function decodeRelease(d,owner){
  check(['series','unit','url'].every(k=>typeof p[k]==='string'&&p[k].trim()&&p[k].length<=500)&&new URL(p.url).protocol==='https:'&&!new URL(p.url).username&&!new URL(p.url).password&&Number.isFinite(p.value));
  return p;
 }
-export async function readReleases(client,current,{onInvalid=()=>{},now=Date.now(),expectedOwner,onUnavailable}={}){
+export async function readReleases(client,current,{onInvalid=()=>{},now=Date.now(),expectedOwner,onUnavailable,only}={}){
  const user=async()=>{check(current());const r=await client.auth.getUser();check(current()&&!r.error&&r.data?.user?.id&&!r.data.user.is_anonymous);return r.data.user.id};
  const owner=await user(),rows=[],seen=new Set(),weeks=[],pairs=[];
  if(expectedOwner!==undefined)check(owner===expectedOwner);
  const today=new Date(Number(now)+9*3600000).toISOString().slice(0,10);
  for(const prefix of ['p15release','p15obs','p15week','p15fsr','p15gpu','p15pair','p15inventory']){
-  const rollback=[rows.length,weeks.length,pairs.length];
+  if(only&&!only.includes(prefix))continue;
+  const rollback=[rows.length,weeks.length,pairs.length],reject=onInvalid;
+  let bad=0;
   let before=null,remaining=null;
   for(;;){
    const get=()=>{
@@ -105,7 +107,7 @@ export async function readReleases(client,current,{onInvalid=()=>{},now=Date.now
    if(current()&&error&&onUnavailable&&retryable(page.status??error.status)){
     check(await user()===owner&&current());
     [rows.length,weeks.length,pairs.length]=rollback;
-    onUnavailable(prefix);
+    bad=0;onUnavailable(prefix);
     break;
    }
    check(!error&&current()&&Array.isArray(data)&&data.length<=200);
@@ -160,11 +162,12 @@ export async function readReleases(client,current,{onInvalid=()=>{},now=Date.now
       if(state==='revision')check(await sha(JSON.stringify([feed,asOf,value]))!==boundaryReceipts[feed]);
       rows.push(d.payload);
      }
-    }catch{onInvalid();}
+    }catch{bad++;}
    }
    if(remaining===null?data.length<200:remaining===0)break;
    before=data.at(-1).document_key;
   }
+  for(let i=0;i<bad;i++)reject();
  }
  check(await user()===owner&&current());
  const result=reconcileReleases([...rows,...weeklySummaries(weeks),...pairedSeries(pairs)]);

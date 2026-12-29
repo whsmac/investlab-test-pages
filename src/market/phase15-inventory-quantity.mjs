@@ -3,20 +3,25 @@ import {isoDay} from './phase15-account-daily.mjs';
 import {reportUrl} from './phase15-account-inventory.mjs';
 const base={format:'P15_INVENTORY_QUANTITY_1',id:'inventory',scope:'private-descriptive-only',
  source:'VLSI Korea',provider:'TrendForce',population:'global-suppliers',window:'quarter-end',asOf:null};
+const direct={...base,source:'TrendForce'};
 const products={dram:'서버 DRAM',ssd:'기업용 SSD'};
 const units=['개','만 개','백만 개','억 개','GB','TB','PB','EB','Gb','Tb','Pb','Eb'];
 const fields=['quarter','product','kind','unit','low','high','published','publishedAt','retrievedAt','receipt','url'];
 export const quantityIdentity=p=>JSON.stringify([p.population,p.window,p.product,p.quarter,p.kind,p.unit,p.low,p.high,p.publishedAt,p.url]);
-export const quantityKey=(p,hash)=>'p15inventory_qty_'+p.product+'_'+p.quarter.replace('-','')+'_'+(p.kind==='보고'?'r':'e')+'_'+hash.slice(0,24);
+export const quantityKey=(p,hash)=>'p15inventory_qty_'+p.product+'_'+p.quarter.replace('-','')+'_'+(p.kind==='보고'?'r':'e')+(p.source==='TrendForce'?'_tf'+units.indexOf(p.unit):'')+'_'+hash.slice(0,24);
 export function validQuantity(key,p,hash){
+ const firstParty=p?.source==='TrendForce';
+ const expected=firstParty?direct:base;
  if(!p||Object.keys(p).length!==Object.keys(base).length+fields.length||!fields.every(k=>Object.hasOwn(p,k))||
-    !Object.keys(base).every(k=>p[k]===base[k])||!['보고','추정'].includes(p.kind)||!Object.hasOwn(products,p.product)||
+    !Object.keys(expected).every(k=>p[k]===expected[k])||!['보고','추정'].includes(p.kind)||!Object.hasOwn(products,p.product)||
     typeof p.product!=='string'||!units.includes(p.unit)||typeof p.quarter!=='string'||!/^20\d{2}-Q[1-4]$/.test(p.quarter)||!isoDay(p.published))return false;
  const pub=Date.parse(p.publishedAt),at=Date.parse(p.retrievedAt);
  const end=new Date(Date.UTC(+p.quarter.slice(0,4),Number(p.quarter.at(-1))*3,0)).toISOString().slice(0,10);
- return end<=p.published&&p.url===reportUrl(p.published)&&Number.isFinite(pub)&&Number.isFinite(at)&&pub<=at&&
+ const correctUrl=firstParty?typeof p.url==='string'&&/^https:\/\/www\.trendforce\.com\/presscenter\/news\/\d{8}-\d+\.html$/.test(p.url)&&
+  p.url.split('/').at(-1).startsWith(p.published.replaceAll('-','')):p.url===reportUrl(p.published);
+ return end<=p.published&&correctUrl&&Number.isFinite(pub)&&Number.isFinite(at)&&pub<=at&&
   new Date(pub).toISOString()===p.publishedAt&&new Date(at).toISOString()===p.retrievedAt&&
-  new Date(pub+9*3600000).toISOString().slice(0,10)===p.published&&
+  new Date(pub+(firstParty?8:9)*3600000).toISOString().slice(0,10)===p.published&&
   [p.low,p.high].every(v=>Number.isFinite(v)&&v>=0&&v<=Number.MAX_SAFE_INTEGER&&(p.unit!=='개'||Number.isInteger(v)))&&
   p.low<=p.high&&/^[a-f0-9]{64}$/.test(p.receipt)&&/^[a-f0-9]{64}$/.test(hash)&&key===quantityKey(p,hash);
 }
@@ -39,7 +44,7 @@ export function quantityFacts(html,published){
  return {facts,needsReview:pending.length>0};
 }
 export function quantityReport(p){
- return {date:p.published,source:p.source+' · '+p.provider,url:p.url,title:products[p.product]+' 세계 공급업체 재고량',
+ return {date:p.published,source:p.source===p.provider?p.source:p.source+' · '+p.provider,url:p.url,title:products[p.product]+' 세계 공급업체 재고량',
   text:p.quarter+' 말 '+p.kind+' · '+p.low+(p.low===p.high?'':'~'+p.high)+' '+p.unit+' · 트래커 동일성 미확인'};
 }
 
@@ -49,7 +54,7 @@ export function quantitySeries(records){
  const groups=new Map();
  for(const p of records){
   if(p.format!==base.format)continue;
-  const key=[p.population,p.provider,p.product,p.kind,p.unit,p.quarter.slice(0,4)].join('|');
+  const key=[p.population,p.source,p.provider,p.product,p.kind,p.unit,p.quarter.slice(0,4)].join('|');
   if(!groups.has(key))groups.set(key,new Map());
   const slots=groups.get(key),q=+p.quarter.at(-1);
   if(slots.has(q)&&quantityIdentity(slots.get(q)??{})!==quantityIdentity(p))slots.set(q,null);
@@ -59,9 +64,35 @@ export function quantitySeries(records){
   const present=[...slots.values()].filter(Boolean);
   if(present.length<2)return [];
   const {product,quarter,unit,kind}=present[0],year=quarter.slice(0,4);
-  return [{name:products[product]+' · '+year+'년',unit,kind,rows:[1,2,3,4].map(i=>{
+  return [{name:products[product]+' · '+year+'년 · '+present[0].source,unit,kind,rows:[1,2,3,4].map(i=>{
    const p=slots.get(i);
    return {quarter:year+'-Q'+i,...(p?{lo:p.low,hi:p.high,kind:p.kind}:{})};
   })}];
  });
+}
+
+// Read only the already fetched TrendForce press article. No inference from sales,
+// bit shipments, customer stocks, target inventories, duration or chart images.
+export function directStockFacts(html,url){
+ const facts=[];
+ const clean=html.replace(/<!--[\s\S]*?-->/g,'').replace(/<(script|style|template)\b[^>]*>[\s\S]*?<\/\1>/gi,'');
+ const articles=[...clean.matchAll(/<article\b[^>]*>([\s\S]*?)<\/article>/gi)];
+ const stamps=[...html.matchAll(/"datePublished"\s*:\s*"([^"]+)"/g)];
+ if(articles.length!==1||stamps.length!==1||!clean.includes('rel="canonical" href="'+url+'"'))throw Error('inventory-source');
+ const time=stamps[0][1],published=time.slice(0,10);
+ if(!isoDay(published)||!/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\+08:00$/.test(time))throw Error('inventory-publication');
+ const publishedAt=new Date(time).toISOString();
+ const unitMap=new Map([['units','개'],['million units','백만 개']]);
+ let needsReview=false;
+ for(const [,raw] of articles[0][1].matchAll(/<(?:p|li)\b[^>]*>([\s\S]*?)<\/(?:p|li)>/gi)){
+  const lines=raw.replace(/<[^>]*>/g,' ').replace(/&nbsp;/g,' ').replace(/\s+/g,' ').trim().split(/(?<=[.!?])\s+/);
+  for(const line of lines){
+   if(!/\b(server DRAM|enterprise SSDs?)\b/i.test(line)||!/\b(inventory|inventories|stocks?)\b/i.test(line))continue;
+   const m=/^TrendForce (estimates|reports) that global (server DRAM|enterprise SSD) suppliers (?:held|had) (\d+(?:\.\d+)?)(?:\s*[-–~]\s*(\d+(?:\.\d+)?))? (units|million units|[GTPE][Bb]) (?:in inventory|in stock) at the end of ([1-4])Q(\d{2})\.$/.exec(line);
+   if(!m){needsReview=true;continue;}
+   facts.push({...direct,kind:m[1]==='reports'?'보고':'추정',product:m[2]==='enterprise SSD'?'ssd':'dram',
+    low:+m[3],high:+(m[4]??m[3]),unit:unitMap.get(m[5])??m[5],quarter:'20'+m[7]+'-Q'+m[6],published,publishedAt,url});
+  }
+ }
+ return {facts,needsReview};
 }

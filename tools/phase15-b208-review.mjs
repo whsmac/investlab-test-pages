@@ -48,7 +48,7 @@ export function cdxCheck(a,b){
  return {issues:[...new Set(issues)],equal:issues.length?null:a.value===b.value,formalResult:null};
 }
 export async function replay(pub,cache,personal){
- const reports=supplierReports.filter(r=>r.date<='2026-12-04'); // B208 archived set
+ const reports=supplierReports.filter(r=>['2026-07-29','2026-08-05','2026-09-07','2026-11-26','2026-12-04'].includes(r.date)); // B208 archived set
  const previous=json('docs','phase15-b207-review-20261229.json');
  const groups=groupedChecks();
  const fresh=groups.filter(g=>g.requiresFreshTracker);

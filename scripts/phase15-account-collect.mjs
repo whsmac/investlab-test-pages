@@ -76,7 +76,7 @@ function csvRows(feed,text){
  return rows;
 }
 // Yahoo daily bars can carry binary float tails. Use the published two-decimal close.
-function yahooVix(text){
+function yahooVix(text,allowPrefix){
  const chart=JSON.parse(text).chart;
  ensure(chart?.error===null&&chart.result?.length===1,'yahoo-result');
  const {meta:m,timestamp:t,indicators}=chart.result[0];
@@ -85,14 +85,25 @@ function yahooVix(text){
  const values=indicators.quote?.[0]?.close;
  ensure(Array.isArray(t)&&Array.isArray(values)&&indicators.quote.length===1&&values.length===t.length);
  const calendar=new Intl.DateTimeFormat('sv-SE',{timeZone:m.exchangeTimezoneName});
- return t.map((stamp,i)=>{
-  ensure(Number.isSafeInteger(stamp)&&Number.isFinite(values[i])&&values[i]>0,'yahoo-incomplete');
+ let pending=null;
+ const rows=[];
+ let prev='';
+ for(const [i,stamp] of t.entries()){
+  ensure(Number.isSafeInteger(stamp),'yahoo-incomplete');
+  const date=calendar.format(new Date(stamp*1000));
+  ensure(isoDay(date)&&date>prev&&![0,6].includes(new Date(date).getUTCDay()),'yahoo-calendar');
+  prev=date;
+  // Keep only a continuous prefix, never advance the cursor past an explicit null.
+  if(values[i]===null&&allowPrefix&&rows.length>1){pending??=date;continue;}
+
+  ensure(Number.isFinite(values[i])&&values[i]>0,'yahoo-incomplete');
   const value=Number(values[i].toFixed(2));
   ensure(Math.abs(value-values[i])<0.00001,'yahoo-precision');
-  return {date:calendar.format(new Date(stamp*1000)),value};
- });
+  if(!pending)rows.push({date,value});
+ }
+ return {rows,pending,last:prev};
 }
-export async function parseFeed(feed,body,end){
+export async function parseFeed(feed,body,end,{allowPrefix=false}={}){
  ensure(isoDay(end)&&body.length>0&&body.length<=2000000,'size-or-day');
  let rows,pending=null;
  if(Object.hasOwn(anchors,feed)){
@@ -103,7 +114,11 @@ export async function parseFeed(feed,body,end){
   ensure(base.length===20&&sha(JSON.stringify(base))===anchors[feed],'giw-overlap');
  }else{
   const text=new TextDecoder('utf-8',{fatal:true}).decode(body);
-  rows=feed==='yvix'?yahooVix(text):feed==='btc'?btcRows(text):csvRows(feed,text);
+  if(feed==='yvix'){
+   const parsed=yahooVix(text,allowPrefix);
+   ensure(parsed.last<=end,'yahoo-window');
+   ({rows,pending}=parsed);
+  }else rows=feed==='btc'?btcRows(text):csvRows(feed,text);
  }
  // FearGreedFlow can already carry the next calendar day's provisional row.
  // Quarantine only that one tail. All completed observations still require full checks.
@@ -143,7 +158,7 @@ function build(feed,row,meta,state,peer){
 }
 function checkpointKeys(seen){
  const keys=new Set(seen.map(d=>typeof d==='string'?d:d.document_key));
- ensure([...keys].every(k=>/^p15release\d{8}_fsCY20\d{2}_[a-f0-9]{12}_[a-f0-9]{24}$/.test(k)||/^p15inventory_qty_(?:ssd|dram)_20[0-9]{2}Q[1-4]_[re]_[a-f0-9]{24}$/.test(k)||/^p15release[0-9]{8}_tf(?:SSD|DRAM)20[0-9]{2}Q[1-4]_[a-f0-9]{24}$/.test(k)||/^p15inventory_research_[0-9]{8}_[a-f0-9]{24}$/.test(k)||/^p15inventory_[0-9]{6}_[a-f0-9]{24}$/.test(k)||/^p15release\d{8}_vlsiLta_[a-f0-9]{24}$/.test(k)||/^p15pair_(?:bounds_\d{8}|(?:ndx|spx)_\d{4}Q[1-4])_[a-f0-9]{24}$/.test(k)||/^p15gpu_\d{6}_(?:closed|partial)_[a-f0-9]{24}$/.test(k)||/^(?:p15fsr|p15obs_[a-z]+|p15week_(?:WTREGEN|WRESBAL))_\d{8}_[a-f0-9]{24}$/.test(k)),'invalid-checkpoint');
+ ensure([...keys].every(k=>/^p15release\d{8}_fsCY20\d{2}_[a-f0-9]{12}_[a-f0-9]{24}$/.test(k)||/^p15inventory_qty_(?:ssd|dram)_20[0-9]{2}Q[1-4]_[re](?:_tf(?:[0-9]|1[01]))?_[a-f0-9]{24}$/.test(k)||/^p15release[0-9]{8}_tf(?:SSD|DRAM)20[0-9]{2}Q[1-4]_[a-f0-9]{24}$/.test(k)||/^p15inventory_research_[0-9]{8}_[a-f0-9]{24}$/.test(k)||/^p15inventory_[0-9]{6}_[a-f0-9]{24}$/.test(k)||/^p15release\d{8}_vlsiLta_[a-f0-9]{24}$/.test(k)||/^p15pair_(?:bounds_\d{8}|(?:ndx|spx)_\d{4}Q[1-4])_[a-f0-9]{24}$/.test(k)||/^p15gpu_\d{6}_(?:closed|partial)_[a-f0-9]{24}$/.test(k)||/^(?:p15fsr|p15obs_[a-z]+|p15week_(?:WTREGEN|WRESBAL))_\d{8}_[a-f0-9]{24}$/.test(k)),'invalid-checkpoint');
  return keys;
 }
 // Compare published precision only. Never join, round or replace stored series.
@@ -179,13 +194,16 @@ export async function collect({now=new Date(),load=download,loadStatus=load===do
   gaps.set(anchor,date);
  }
  const windows=new Map([...gaps].map(([a,d])=>[d,a]));
- if(yahooEnd>cursor)windows.set(yahooEnd,cursor);
+ // A weekend alone does not create a new Yahoo daily bar.
+ let tail=yahooEnd;
+ while([0,6].includes(new Date(tail).getUTCDay()))tail=new Date(Date.parse(tail)-86400000).toISOString().slice(0,10);
+ if(tail>cursor)windows.set(tail,cursor);
  async function read(key,through){
   const start=key==='yvix'?windows.get(through):undefined;
   const url=dailyUrl(key,through,start),res=await load(key,through,false,start);
   const at=Date.parse(res.retrievedAt);
   ensure(res.url===url&&Number.isFinite(at)&&new Date(at).toISOString()===res.retrievedAt&&through<=closeDay(at),'source-mismatch');
-  const {rows,pending}=await parseFeed(key,res.body,through);
+  const {rows,pending}=await parseFeed(key,res.body,through,{allowPrefix:key==='yvix'});
   if(key==='yvix')ensure(through<=closeDay(at,17)&&rows[0].date===start,'yahoo-window');
   return {rows,pending,meta:{...(start?{start}:{}),url,end:through,retrievedAt:res.retrievedAt,receipt:sha(res.body)}};
  }
@@ -234,6 +252,7 @@ export async function collect({now=new Date(),load=download,loadStatus=load===do
   if(feed==='yvix'){
    report.start=meta.start;report.end=meta.end;
    if(meta.end<cursor)report.backfill=true;
+   if(pending)report.status='incomplete-retry';
   }
   const expected=feed==='yvix'?new Set([...peerDates.get(id),...cboeDates]):peerDates.get(id);
   const missing=[...expected].filter(d=>d>start&&d<=meta.end&&!here.has(d)&&
@@ -455,7 +474,7 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
    ((d.document_key ~ '^p15release[0-9]{8}_vlsiLta_[a-f0-9]{24}$' and d.payload->>'format'='P15_RELEASE_1')
     or (d.document_key ~ '^p15release[0-9]{8}_tf(SSD|DRAM)20[0-9]{2}Q[1-4]_[a-f0-9]{24}$' and d.payload->>'format'='P15_CONTRACT_RANGE_1')
     or (d.document_key ~ '^p15release[0-9]{8}_fsCY20[0-9]{2}_[a-f0-9]{12}_[a-f0-9]{24}$' and d.payload->>'format'='P15_ANNUAL_PREVIEW_1')
-    or (d.document_key ~ '^p15inventory_qty_(ssd|dram)_20[0-9]{2}Q[1-4]_[re]_[a-f0-9]{24}$' and d.payload->>'format'='P15_INVENTORY_QUANTITY_1')
+    or (d.document_key ~ '^p15inventory_qty_(ssd|dram)_20[0-9]{2}Q[1-4]_[re](_tf([0-9]|1[01]))?_[a-f0-9]{24}$' and d.payload->>'format'='P15_INVENTORY_QUANTITY_1')
     or (d.document_key ~ '^p15inventory_research_[0-9]{8}_[a-f0-9]{24}$' and d.payload->>'format'='P15_INVENTORY_RESEARCH_1')
     or (d.document_key ~ '^p15inventory_[0-9]{6}_[a-f0-9]{24}$' and d.payload->>'format'='P15_INVENTORY_1')
     or (d.document_key like 'p15obs%' and d.payload->>'format'='P15_DAILY_2')
