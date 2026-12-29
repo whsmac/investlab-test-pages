@@ -82,7 +82,7 @@ export function render(root,market){
  el(root,'a','기존 개인 뉴스 브리핑 →').href='news-briefing.html';
  el(root,'p');el(root,'a','자료 반영 · 13 →').href='#13';
  el(root,'h2','알림 조건·판정 근거');
- el(root,'small','제안 · 게시 자료 조회 시 화면에만 표시합니다. 발송 이력 없음');
+ el(root,'small','제안 · 조건이 있으면 08 화면을 보는 동안 시간마다 게시 종가를 확인합니다. 외부 발송 없음');
  const list=el(root,'div'),form=el(root,'form');
  const kind=select(form,'유형',{drop:'전일 대비 하락률 이상',turn:'방향 전환 및 변동폭 이상',event:'선택한 뉴스 기준일의 단어'});
  const symbol=select(form,'지수',indices),threshold=input(form,'변동폭(%)','number'),word=input(form,'단어');

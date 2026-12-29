@@ -53,7 +53,7 @@ export async function render(root,market){
  const action=select(add,'행동',{buy:'남은 현금으로 매수',sell:'보유 수량에서 매도'});
  const pct=input(add,'비중(%)','number',25);pct.max=100;pct.min=.01;
  const save=el(add,'button','단계 추가');save.disabled=true;
- el(root,'p','이 브라우저에서 화면을 열거나 새로고침할 때 게시 종가로 판정합니다. 자동 주문과 외부 발송은 없습니다.');
+ el(root,'p','게시 종가로 판정합니다. 제안 · 조건이 있으면 08 화면을 보는 동안 시간마다 다시 확인합니다. 자동 주문과 외부 발송은 없습니다.');
  el(root,'a','실행 여부 확인 · 실시간 투자전략 추적 →').href='investment-strategy-tracker.html';
  const ndx=market?.indices.get('NDX'),last=ndx?.at(-1);
  const data=market?.fx;

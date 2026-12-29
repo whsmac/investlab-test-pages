@@ -70,6 +70,7 @@ with sync_playwright() as pw:
    p.get_by_text('자료 반영',exact=True).click()
    p.wait_for_selector('text=반영 완료')
   if n=='14':
+   assert p.locator("a[href^='https://www.goldmansachs.com/']").count()==2
    p.locator("input[type=date]").fill(rows[-1]["date"])
    p.locator("input[type=date]").blur()
    p.wait_for_selector('text=sample.txt')
@@ -88,6 +89,28 @@ with sync_playwright() as pw:
  assert "트래커" in p.text_content("#method")
  assert p.evaluate("JSON.parse(localStorage.getItem('investlab.25.issued.v1')).length")==2
  p.click("#news")
+ p.wait_for_load_state("networkidle")
  assert p.url.endswith("news-briefing.html")
  assert not errors,errors
  assert len(calls)==8,len(calls)
+ for n in ['09','10','11','12']:
+  p.goto(base+'phase25.html#'+n)
+  p.wait_for_function('n=>document.querySelector("h1").textContent.startsWith(n)',arg=n)
+  p.wait_for_selector('canvas')
+  if n!='12':assert p.locator('main > label select').input_value()=='tracker'
+  if n=='10':
+   p.locator('summary').first.click()
+   p.get_by_text('본인 원장 읽기',exact=True).click()
+   p.get_by_text('기존 로그인과 원장 자료를 확인할 수 없습니다.',exact=False).wait_for()
+   assert not p.locator('[role=alert]').count()
+  if n=='11':
+   if published:assert '트래커 입력 4/47' in p.inner_text('main')
+   else:assert '트래커 입력' in p.inner_text('main')
+  if n=='12':assert len(p.locator('#app select').first.locator('option').all())==2
+  assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
+  print(n,'tracker passed')
+ assert not errors,errors
+ assert len(calls)==12
+ p.wait_for_load_state('networkidle')
+ p.close()
+ b.close()

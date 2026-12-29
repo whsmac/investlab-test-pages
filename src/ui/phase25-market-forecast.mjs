@@ -1,3 +1,4 @@
+import {monitor} from '../phase25/monitor.mjs';
 import {ruleKey,checkTrade} from '../phase25/trade-alerts.mjs';
 import {alertKey,decide} from '../phase25/alerts.mjs';
 import {briefingItems,publishedNews} from '../phase25/news.mjs';
@@ -104,12 +105,18 @@ chart.onpointerdown = pick;
 chart.onpointermove = event => {if(event.buttons) pick(event);};
 new ResizeObserver(draw).observe(chart);
 
-try {
+const picker=$('#algorithm');
+for(const [id,name] of Object.entries(models))picker.add(new Option(name,id));
+picker.value=sessionStorage.getItem('phase25.model')==='tracker'?'tracker':'median';
+picker.onchange=()=>{sessionStorage.setItem('phase25.model',picker.value);ticker.onchange();};
+async function refresh(){
+ $('#marketAlert').textContent='14 뉴스·기관 전망 →';
+ $('#tradeAlert').hidden=true;
+ $('#headline').textContent='뉴스 브리핑';
+ $('#headline').removeAttribute('title');
+ $('#news').removeAttribute('aria-label');
+ try {
   const {indices,briefing,items,fx} = await readForecast({origin:location.href,context:true});
-  const picker=$('#algorithm');
-  for(const [id,name] of Object.entries(models))picker.add(new Option(name,id));
-  picker.value=sessionStorage.getItem('phase25.model')==='tracker'?'tracker':'median';
-  picker.onchange=()=>{sessionStorage.setItem('phase25.model',picker.value);ticker.onchange();};
   if(briefing.current) $('#headline').textContent = briefing.current.slice(5)+' '+briefing.direction.replace('두 지수 방향·등락 혼재','두 지수 혼조')+' · 뉴스 브리핑';
   const story=publishedNews.find(r=>r.marketDay&&r.marketDay===briefing.current);
   if(story){
@@ -134,6 +141,19 @@ try {
     }
   } catch { console.warn("알림 조건 확인 불가"); }
 } catch(error) {
+  $('#panel').hidden=$('details').hidden=true;
+  $('#status').hidden=false;
   $('#status').textContent = '1.5 지수 자료를 확인할 수 없어 실제값과 전망을 표시하지 않습니다.';
   console.warn(error);
 }
+
+}
+const watcher=monitor(refresh,()=>{
+ try{return [ruleKey,alertKey].some(key=>JSON.parse(localStorage.getItem(key)||'[]').length);}
+ catch{return false;}
+});
+await refresh();
+watcher.started();
+let stop=watcher.mount();
+window.addEventListener('pagehide',()=>stop());
+window.addEventListener('pageshow',event=>{if(event.persisted){stop=watcher.mount();void watcher.check();}});

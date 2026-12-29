@@ -85,3 +85,13 @@ test('10 reads only own ledger, isolates accounts, excludes later transactions a
  client.auth.getUser=async()=>({data:{user:{id:reads++?'other':id}}});
  await assert.rejects(accountBalances(client,storage,'2026-01-02'),/계정 확인 실패/);
 });
+import {monitor} from '../src/phase25/monitor.mjs';
+test('08 rechecks once per interval in a visible tab with rules and never overlaps',async()=>{
+ let time=0,calls=0,enabled=true;
+ const view={hidden:false};
+ const timer=monitor(async()=>{calls++;},()=>enabled,view,{now:()=>time},100);
+ timer.started();time=99;await timer.check();assert.equal(calls,0);
+ time=101;view.hidden=true;await timer.check();assert.equal(calls,0);
+ view.hidden=false;await Promise.all([timer.check(),timer.check()]);assert.equal(calls,1);
+ time=202;enabled=false;await timer.check();assert.equal(calls,1);
+});
