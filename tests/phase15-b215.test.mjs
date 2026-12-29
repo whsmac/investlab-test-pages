@@ -53,6 +53,6 @@ test('missing review denies network without interrupting unrelated allowed route
 test('account CLI requires existing checkpoint, while its read-only query remains available',()=>{
  const p=new URL('../scripts/phase15-account-collect.mjs',import.meta.url);
  const env={...process.env};delete env.PHASE15_SEEN;
- assert.match(execFileSync(process.execPath,[p.pathname,'--seen-query'],{encoding:'utf8',env}),/select d.document_key/);
+ assert.match(execFileSync(process.execPath,[p.pathname,'--seen-query'],{encoding:'utf8',env}),/select document_key from valid_rows/);
  assert.throws(()=>execFileSync(process.execPath,[p.pathname],{encoding:'utf8',env,stdio:['ignore','pipe','pipe']}),e=>e.stderr.includes('seen-checkpoint-required'));
 });

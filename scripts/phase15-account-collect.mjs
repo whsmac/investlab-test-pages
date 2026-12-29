@@ -573,30 +573,57 @@ export function privateSql(docs){
  and d.module='research_reference' and d.document_key=i.document_key;`
  };
 }
-if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
- if(process.argv[2]==='--seen-query'){
-  console.log(`with owner_row as (${guardedOwner}) select d.document_key
+// Keep the old key-only read query for diagnostics. Scheduled collection uses the
+// one-row envelope to distinguish a genuinely empty account from a failed owner guard.
+export function seenQuery(envelope=false){
+ const root=`with owner_row as (${guardedOwner}), candidate_rows as (
+   select d.document_key,d.revision,d.payload->>'format' as format
    from public.investlab_phase2_documents d join owner_row o on d.user_id=o.user_id
-   where d.module='research_reference' and d.revision=1 and
-   ((d.document_key ~ '^p15release[0-9]{8}_vlsiLta_[a-f0-9]{24}$' and d.payload->>'format'='P15_RELEASE_1')
-    or (d.document_key ~ '^p15release[0-9]{8}_tf(SSD|DRAM)20[0-9]{2}Q[1-4]_[a-f0-9]{24}$' and d.payload->>'format'='P15_CONTRACT_RANGE_1')
-    or (d.document_key ~ '^p15release[0-9]{8}_fsCY20[0-9]{2}_[a-f0-9]{12}_[a-f0-9]{24}$' and d.payload->>'format'='P15_ANNUAL_PREVIEW_1')
-    or (d.document_key ~ '^p15inventory_qty_(ssd|dram)_20[0-9]{2}Q[1-4]_[re](_tf([0-9]|1[01]))?_[a-f0-9]{24}$' and d.payload->>'format'='P15_INVENTORY_QUANTITY_1')
-    or (d.document_key ~ '^p15inventory_research_[0-9]{8}_[a-f0-9]{24}$' and d.payload->>'format'='P15_INVENTORY_RESEARCH_1')
-    or (d.document_key ~ '^p15inventory_[0-9]{6}_[a-f0-9]{24}$' and d.payload->>'format'='P15_INVENTORY_1')
-    or (d.document_key like 'p15obs%' and d.payload->>'format'='P15_DAILY_2')
-    or (d.document_key like 'p15pair%' and d.payload->>'format'='P15_PAIR_1')
-    or (d.document_key like 'p15gpu%' and d.payload->>'format'='P15_GPU_1')
-    or (d.document_key like 'p15fsr%' and d.payload->>'format'='P15_FSR_1')
-    or (d.document_key like 'p15week%' and d.payload->>'format'='P15_WEEK_1')) order by d.document_key;`);
+   where d.module='research_reference' and (d.document_key ~ '^p15release[0-9]{8}_vlsiLta_' 
+   or d.document_key ~ '^p15release[0-9]{8}_tf(SSD|DRAM)'
+   or d.document_key ~ '^p15release[0-9]{8}_fsCY'
+   or d.document_key like 'p15inventory_%'
+   or d.document_key like 'p15obs%' or d.document_key like 'p15pair%'
+   or d.document_key like 'p15gpu%' or d.document_key like 'p15fsr%'
+   or d.document_key like 'p15week%')
+  ), valid_rows as (
+   select document_key from candidate_rows where revision=1 and ((document_key ~ '^p15release[0-9]{8}_vlsiLta_[a-f0-9]{24}$' and format='P15_RELEASE_1')
+    or (document_key ~ '^p15release[0-9]{8}_tf(SSD|DRAM)20[0-9]{2}Q[1-4]_[a-f0-9]{24}$' and format='P15_CONTRACT_RANGE_1')
+    or (document_key ~ '^p15release[0-9]{8}_fsCY20[0-9]{2}_[a-f0-9]{12}_[a-f0-9]{24}$' and format='P15_ANNUAL_PREVIEW_1')
+    or (document_key ~ '^p15inventory_qty_(ssd|dram)_20[0-9]{2}Q[1-4]_[re](_tf([0-9]|1[01]))?_[a-f0-9]{24}$' and format='P15_INVENTORY_QUANTITY_1')
+    or (document_key ~ '^p15inventory_research_[0-9]{8}_[a-f0-9]{24}$' and format='P15_INVENTORY_RESEARCH_1')
+    or (document_key ~ '^p15inventory_[0-9]{6}_[a-f0-9]{24}$' and format='P15_INVENTORY_1')
+    or (document_key like 'p15obs%' and format='P15_DAILY_2')
+    or (document_key like 'p15pair%' and format='P15_PAIR_1')
+    or (document_key like 'p15gpu%' and format='P15_GPU_1')
+    or (document_key like 'p15fsr%' and format='P15_FSR_1')
+    or (document_key like 'p15week%' and format='P15_WEEK_1'))
+  )`;
+ if(!envelope)return root+' select document_key from valid_rows order by document_key;';
+ return root+` select jsonb_build_object(
+  'schemaVersion',1,'ownerCount',(select count(*) from owner_row),
+  'candidateCount',(select count(*) from candidate_rows),'keyCount',count(*),
+  'keys',coalesce(jsonb_agg(document_key order by document_key),'[]'::jsonb)
+ ) as checkpoint from valid_rows;`;
+}
+export function seenEnvelope(payload){
+ ensure(payload&&payload.schemaVersion===1&&payload.ownerCount===1&&
+  Number.isSafeInteger(payload.keyCount)&&payload.keyCount>=0&&
+  payload.candidateCount===payload.keyCount&&Array.isArray(payload.keys)&&
+  payload.keys.every(k=>typeof k==='string')&&payload.keys.length===payload.keyCount,'invalid-seen-envelope');
+ const keys=checkpointKeys(payload.keys);
+ ensure(keys.size===payload.keyCount,'invalid-seen-envelope');
+ return [...keys];
+}
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
+ if(['--seen-query','--seen-envelope-query'].includes(process.argv[2])){
+  console.log(seenQuery(process.argv[2]==='--seen-envelope-query'));
   process.exit(0);
  }
  const reuse=(process.env.PHASE15_REUSED||'').split(',').filter(Boolean);
  ensure(reuse.every(k=>['annual','fsr','gpu','bounds','ndx','spx','hbm','contracts','inventory','inventory-research'].includes(k)||Object.hasOwn(DAILY,k)||Object.hasOwn(WEEKLY,k)),'unknown-reuse');
  ensure(!!process.env.PHASE15_SEEN,'seen-checkpoint-required');
- const seen=JSON.parse(await readFile(process.env.PHASE15_SEEN,'utf8'));
- ensure(Array.isArray(seen),'invalid-checkpoint');
- checkpointKeys(seen);
+ const seen=seenEnvelope(JSON.parse(await readFile(process.env.PHASE15_SEEN,'utf8')));
  const now=new Date();
  // An absent manifest still permits reuse and reports held routes, but never requests them.
  const runDay=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul'}).format(now);
@@ -635,7 +662,7 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  }
  const yahoo=documents.filter(d=>d.payload.feed==='yvix').map(yahooReceipt);
  if(yahoo.length)await writeFile(join(dir,'yvix-pending.json'),JSON.stringify(yahoo),{mode:0o600});
- console.log(JSON.stringify({end,audit,sourceGate:{runDay:sourceGate.runDay,requests:sourceGate.report()},candidates:documents.length,dir,stored:false}));
+ console.log(JSON.stringify({end,audit,sourceGate:{runDay:sourceGate.runDay,requests:sourceGate.report()},checkpoint:{ownerCount:1,keyCount:seen.length},candidates:documents.length,dir,stored:false}));
 }
 
 // Discovery only. The 2026-12-18 article is already linked. Do not request it again.
