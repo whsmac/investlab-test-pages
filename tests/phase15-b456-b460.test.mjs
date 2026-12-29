@@ -116,3 +116,74 @@ test('all-run verification keeps normal and recovery query groups separate; expl
  await assert.rejects(packRunReadbacks(current,[x],checkedAt,{now:new Date('2026-12-31T00:31:00.000Z')}));
  await assert.rejects(packRunReadbacks(current,[{...x,owners:0}],checkedAt,{now}));
 });
+test('all-run recovery never prepares competing current/recovery coordinates, even with both absent',async t=>{
+ const {mkdir}=await import('node:fs/promises');
+ const {prepareAllRunRecovery,checkAllRunRecovery}=await import('../scripts/prepare-phase15-batch-recovery.mjs');
+ const p=await dir(t),q=join(p,'prior-recovery');await mkdir(q,{mode:0o700});
+ const first=doc('2026-12-28'),second=doc('2026-12-28',3.61),fresh=doc('2026-12-29');
+ const a=await writePrivateBatchArtifacts(p,[first,fresh],{sqlFor:privateSql}),b=await writePrivateBatchArtifacts(q,[second],{sqlFor:privateSql});
+ const absent=(tag,docs)=>({batch_id:tag,owners:1,expected:docs.length,verified:0,recovery_items:docs.map(d=>({key:d.document_key,status:'absent',coordinateConflict:false})),daily_review:[],yahoo_review_days:[],daily_proof:[]});
+ const x=absent(a.batches[0].tag,[first,fresh]),y=absent(b.batches[0].tag,[second]);
+ const plan=await prepareAllRunRecovery(p,[x,y]);
+ assert.equal(plan.summary.crossBatchCoordinates,1);assert.equal(plan.summary.held,2);assert.equal(plan.summary.missingPrepared,1);
+ assert.deepEqual(originalPrivateBatch(plan.retry[0].append).docs,[fresh]);assert.equal(plan.retry[0].lane,'current');
+ assert.equal((await checkAllRunRecovery(p,[x,y])).status,'unresolved-readback');
+ // A missing readback does not hide a competing original.
+ assert.equal((await prepareAllRunRecovery(p,[x])).summary.held,1);
+ // A damaged other lane forbids even otherwise unique missing-only recovery.
+ await writeFile(join(q,'0-verify.sql'),'bad');
+ const bad=await prepareAllRunRecovery(p,[x,y]);assert.equal(bad.summary.unknownOriginals,true);assert.equal(bad.retry.length,0);
+});
+test('same original batch in both lanes is verified and recovered once; all-exact readback is not a formal receipt',async t=>{
+ const {mkdir}=await import('node:fs/promises');
+ const {prepareAllRunRecovery,checkAllRunRecovery,prepareAllRunVerification}=await import('../scripts/prepare-phase15-batch-recovery.mjs');
+ const p=await dir(t),q=join(p,'prior-recovery');await mkdir(q,{mode:0o700});
+ const d=doc('2026-12-28'),a=await writePrivateBatchArtifacts(p,[d],{sqlFor:privateSql});
+ await writePrivateBatchArtifacts(q,[d],{sqlFor:privateSql});
+ const v={batch_id:a.batches[0].tag,owners:1,expected:1,verified:1,recovery_items:[{key:d.document_key,status:'exact',coordinateConflict:false}],daily_review:[],yahoo_review_days:[],daily_proof:[[d.payload.feed,d.payload.asOf,d.payload.url,d.payload.retrievedAt,d.payload.receipt]]};
+ assert.equal((await prepareAllRunVerification(p)).groups.length,1);
+ const result=await checkAllRunRecovery(p,[{readbacks:[v]}]);assert.equal(result.expected,1);assert.equal(result.status,'all-exact-readback');assert.equal(result.stored,false);assert.equal(result.formalOutcome,null);
+ await assert.rejects(prepareAllRunRecovery(p,[v,v]));
+});
+test('registered completed runs survive a retained pointer and roll into the next recovery without duplicate fetch',async t=>{
+ const {beginReviewStateStore,inspectPreviousRunSelection}=await import('../scripts/phase15-review-state-store.mjs');
+ const {readRunJournal}=await import('../scripts/phase15-private-run-journal.mjs');
+ const state=await dir(t),now=new Date('2026-12-30T23:40:00.000Z'),at='2026-12-30T23:31:00.000Z';
+ const old=doc('2026-12-28'),other=doc('2026-12-29'),fresh=doc('2026-12-30');let first,second;
+ const a=await beginReviewStateStore(state,{now});
+ try{first=await a.makeRunDir();await writePrivateBatchArtifacts(first,[old],{sqlFor:privateSql});await a.publishRun(first,{completedAt:at,priorStatus:'not-configured'});}finally{await a.release();}
+ const b=await beginReviewStateStore(state,{now});
+ try{
+  second=await b.makeRunDir();await writePrivateBatchArtifacts(second,[other],{sqlFor:privateSql});
+  assert.equal((await b.publishRun(second,{completedAt:at,priorStatus:'prior-review-required'})).journalStatus,'journal-pending');
+ }finally{await b.release();}
+ const before=await inspectPreviousRunSelection(state,{now});assert.equal(before.dir,first);assert.deepEqual(before.recoveryDirs,[first,second]);
+ const c=await beginReviewStateStore(state,{now});
+ try{
+  const third=await c.makeRunDir(),prepared=await preparePriorCandidateRecovery(c.previousRecoveryDirs,third,[fresh,other],opts());
+  assert.deepEqual(prepared.documents,[fresh]);assert.equal(prepared.summary.carried,2);assert.equal(prepared.summary.duplicateCandidates,1);
+  await writePrivateBatchArtifacts(third,prepared.documents,{sqlFor:privateSql});
+  assert.deepEqual((await load(join(third,'prior-recovery'))).docs,[old,other]);
+  assert.equal((await c.publishRun(third,{completedAt:at,priorStatus:prepared.summary.status})).journalStatus,'journal-cleared');
+  assert.equal((await inspectPreviousRunSelection(state,{now})).dir,third);
+  assert.deepEqual((await readRunJournal(state)).names,[]);
+ }finally{await c.release();}
+});
+test('interrupted unsealed run is registered before writes; damaged journal is never replaced',async t=>{
+ const {beginReviewStateStore,inspectPreviousRunSelection}=await import('../scripts/phase15-review-state-store.mjs');
+ const {RUN_JOURNAL_FILE}=await import('../scripts/phase15-private-run-journal.mjs');
+ const state=await dir(t),now=new Date('2026-12-30T23:40:00.000Z');
+ const a=await beginReviewStateStore(state,{now});const interrupted=await a.makeRunDir();await a.release();
+ const b=await beginReviewStateStore(state,{now});
+ try{
+  assert.deepEqual(b.previousRecoveryDirs,[interrupted]);
+  const next=await b.makeRunDir(),result=await preparePriorCandidateRecovery(b.previousRecoveryDirs,next,[],opts());
+  assert.equal(result.summary.status,'prior-index-or-file-missing');
+  await writePrivateBatchArtifacts(next,[],{sqlFor:privateSql});
+  assert.equal((await b.publishRun(next,{completedAt:'2026-12-30T23:31:00.000Z',priorStatus:result.summary.status})).pendingRunCount,2);
+ }finally{await b.release();}
+ const file=join(state,RUN_JOURNAL_FILE);
+ await writeFile(file,'broken');
+ assert.equal((await inspectPreviousRunSelection(state,{now})).journalStatus,'journal-invalid-or-unreadable');
+ await assert.rejects(beginReviewStateStore(state,{now}));assert.equal(await readFile(file,'utf8'),'broken');
+});

@@ -39,9 +39,13 @@ async function loadOriginals(dir,decode,all,batches,budget,{optional=false}={}){
 }
 async function readPriorCandidates(previousDir,decode){
  const all=new Map(),batches=new Map(),budget={docs:0,bytes:0};
- await assertPrivateRunDir(previousDir);check(typeof decode==='function');
- await loadOriginals(previousDir,decode,all,batches,budget);
- await loadOriginals(join(previousDir,FOLDER),decode,all,batches,budget,{optional:true});
+ const dirs=Array.isArray(previousDir)?[...new Set(previousDir)]:[previousDir];
+ check(typeof decode==='function'&&dirs.length>0&&dirs.length<=129);
+ for(const path of dirs){
+  await assertPrivateRunDir(path);
+  await loadOriginals(path,decode,all,batches,budget);
+  await loadOriginals(join(path,FOLDER),decode,all,batches,budget,{optional:true});
+ }
  return {all,batches};
 }
 // Explicit private input only. Exact, uncontested readback plus a present
@@ -80,7 +84,7 @@ async function retirement({all,batches},seen,documents,{readbackPath,now=new Dat
 // Preflight only. Neither local candidates nor checkpoint keys imply exact
 // database storage, even if every key is present.
 export async function inspectPriorCandidateRecovery(previousDir,{seen,decode,readbackPath,now}={}){
- if(!previousDir)return outcome('not-configured');
+ if(!previousDir||Array.isArray(previousDir)&&!previousDir.length)return outcome('not-configured');
  try{
   const prior=await readPriorCandidates(previousDir,decode),{all}=prior;
   const proof=await retirement(prior,seen,[],{readbackPath,now});
@@ -91,7 +95,7 @@ export async function inspectPriorCandidateRecovery(previousDir,{seen,decode,rea
 }
 export async function preparePriorCandidateRecovery(previousDir,currentDir,documents,{seen,decode,sqlFor,readbackPath,now}={}){
  const result=(status,extra={})=>({documents,summary:outcome(status,extra)});
- if(!previousDir)return result('not-configured');
+ if(!previousDir||Array.isArray(previousDir)&&!previousDir.length)return result('not-configured');
  let prior;
  try{
   await assertPrivateRunDir(currentDir);

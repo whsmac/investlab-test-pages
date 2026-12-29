@@ -1,5 +1,5 @@
 import {decodeOriginalPrivateBatch} from './phase15-original-private-batch.mjs';
-import {readPrivateBatchIndex,readIndexedBatch,readIndexedAppend} from './phase15-private-batch-index.mjs';
+import {assertPrivateRunDir,readPrivateBatchIndex,readIndexedBatch,readIndexedAppend} from './phase15-private-batch-index.mjs';
 import {validateBatchReadback,normalizeRunReadbacks} from './phase15-batch-readback-core.mjs';
 export {normalizeRunReadbacks} from './phase15-batch-readback-core.mjs';
 // Prepare recovery from an original private append file and its fresh exact
@@ -15,7 +15,7 @@ const check=x=>{if(!x)throw Error('invalid-batch-recovery-evidence');};
 export function originalPrivateBatch(sql){return decodeOriginalPrivateBatch(sql,privateSql);}
 export function recoveryVerifySql(appendSql){return originalPrivateBatch(appendSql).pair.verify;}
 const coord=d=>d.payload.format==='P15_DAILY_2'?d.payload.feed+'@'+d.payload.asOf:null;
-export function prepareBatchRecovery(appendSql,readback,{otherConflicts=new Set(),unknownCoordinates=false}={}){
+export function prepareBatchRecovery(appendSql,readback,{otherConflicts=new Set(),unknownCoordinates=false,otherKeys=new Set(),unknownOriginals=false}={}){
  const {docs,tag}=originalPrivateBatch(appendSql);
  const rows=validateBatchReadback({docs,tag},readback);
  const coordinateCounts=new Map();
@@ -30,9 +30,10 @@ export function prepareBatchRecovery(appendSql,readback,{otherConflicts=new Set(
   const internalConflict=(coordinateCounts.get(coord(d))??0)>1;
   const crossBatchConflict=!!coord(d)&&otherConflicts.has(coord(d));
   const otherBatchUnknown=!!coord(d)&&unknownCoordinates&&r.status==='absent';
-  const action=r.status==='conflict'||r.coordinateConflict||internalConflict||crossBatchConflict||otherBatchUnknown?'hold-conflict':r.status==='exact'?'retain-exact':'prepare-missing-only';
+  const crossKeyConflict=otherKeys.has(d.document_key),otherOriginalUnknown=unknownOriginals&&r.status==='absent';
+  const action=r.status==='conflict'||r.coordinateConflict||internalConflict||crossBatchConflict||otherBatchUnknown||crossKeyConflict||otherOriginalUnknown?'hold-conflict':r.status==='exact'?'retain-exact':'prepare-missing-only';
   if(action==='prepare-missing-only')ready.push(d);
-  items.push({key:r.key,status:r.status,coordinateConflict:r.coordinateConflict,internalConflict,crossBatchConflict,otherBatchUnknown,action});
+  items.push({key:r.key,status:r.status,coordinateConflict:r.coordinateConflict,internalConflict,crossBatchConflict,otherBatchUnknown,...(crossKeyConflict?{crossKeyConflict}:{}),...(otherOriginalUnknown?{otherOriginalUnknown}:{}),action});
  }
  const summary={format:'P15_PRIVATE_BATCH_RECOVERY_1',originalBatch:tag,expected:docs.length,
   exactReadback:[...rows.values()].filter(r=>r.status==='exact').length,retained:items.filter(r=>r.action==='retain-exact').length,
@@ -79,7 +80,7 @@ export async function prepareRunBatchRecovery(dir,readbacks){
 // One read-only statement per bounded group. Each group returns an array of
 // the same exact per-batch readback contract, not a weaker aggregated proof.
 // Missing/damaged files stay isolated and never silently regenerate evidence.
-export async function prepareRunBatchVerification(dir,{maxBytes=2*1024*1024,maxBatches=12}={}){
+export async function prepareRunBatchVerification(dir,{maxBytes=2*1024*1024,maxBatches=12,seenBatches=null}={}){
  check(Number.isSafeInteger(maxBytes)&&maxBytes>0&&maxBytes<=LARGE_COLLECTOR_INPUT&&
   Number.isSafeInteger(maxBatches)&&maxBatches>0&&maxBatches<=50);
  const index=await readPrivateBatchIndex(dir),batches=[],groups=[];
@@ -92,11 +93,16 @@ export async function prepareRunBatchVerification(dir,{maxBytes=2*1024*1024,maxB
   const pair=await readIndexedBatch(dir,b),original=originalPrivateBatch(pair.append);
   check(original.tag===b.tag&&original.docs.length===b.size&&original.pair.verify===pair.verify);
   check(pair.verify.endsWith(';'));
+  if(seenBatches?.has(b.tag)){
+   const prior=seenBatches.get(b.tag);
+   check(prior.appendSha===b.appendSha&&prior.verifySha===b.verifySha&&prior.size===b.size);
+   batches.push({index:b.index,status:'duplicate-original',expected:b.size});continue;
+  }
   const part='select '+b.index+' as ordinal,to_jsonb(q) as result from (\n'+pair.verify.slice(0,-1)+'\n) as q';
   const entry={index:b.index,part};
   if(entries.length&&(entries.length>=maxBatches||Buffer.byteLength(sql([...entries,entry]))>maxBytes))flush();
   if(Buffer.byteLength(sql([entry]))>maxBytes){batches.push({index:b.index,status:'single-query-required',expected:b.size});continue;}
-  entries.push(entry);batches.push({index:b.index,status:'verification-prepared',expected:b.size});
+  entries.push(entry);seenBatches?.set(b.tag,b);batches.push({index:b.index,status:'verification-prepared',expected:b.size});
  }catch{batches.push({index:b.index,status:'file-review',expected:b.size});}
  flush();
  return {summary:{format:'P15_PRIVATE_RUN_VERIFICATION_1',expected:index.documents,batchCount:index.batches.length,groups:groups.map(({index,batches})=>({index,batches})),batches,
@@ -116,19 +122,78 @@ export async function checkRunRecovery(dir,raw){
 // lane. The file names retain the lane so originals are not accidentally
 // applied as normal append SQL.
 async function runLanes(dir){
+ await assertPrivateRunDir(dir);
  const lanes=[{lane:'current',dir}],prior=join(dir,'prior-recovery');
  try{await lstat(prior);lanes.push({lane:'prior-recovery',dir:prior});}
  catch(e){if(e.code!=='ENOENT')throw e;}
  return lanes;
 }
 export async function prepareAllRunVerification(dir){
- const lanes=[],groups=[];
+ const lanes=[],groups=[],seenBatches=new Map();
  for(const {lane,dir:path} of await runLanes(dir))try{
-  const result=await prepareRunBatchVerification(path);
+  const result=await prepareRunBatchVerification(path,{seenBatches});
   lanes.push({lane,status:'prepared',...result.summary});
   for(const g of result.groups)groups.push({...g,lane,file:'verify-'+lane+'-group-'+g.index+'.sql'});
  }catch{lanes.push({lane,status:'file-review',expected:null,prepared:0});}
  return {summary:{format:'P15_PRIVATE_ALL_RUN_VERIFICATION_1',lanes,groups:groups.map(({lane,file,batches})=>({lane,file,batches})),executed:false,stored:false,formalOutcome:null},groups};
+}
+// Recover both lanes against a single original-coordinate universe. A damaged
+// lane blocks missing-only replay everywhere, not only inside that lane.
+// Duplicate identical batch tags are one original; repeated keys in distinct
+// batches require review before any recovery append can be prepared.
+export async function prepareAllRunRecovery(dir,raw){
+ const readbacks=normalizeRunReadbacks(raw),originals=new Map(),lanes=[],byTag=new Map(),conflictingTags=new Set();
+ let unknown=false;
+ for(const {lane,dir:path} of await runLanes(dir)){
+  try{
+   const manifest=await readPrivateBatchIndex(path);
+   lanes.push({lane,expected:manifest.documents,batches:manifest.batches.length,status:'index-read'});
+   for(const b of manifest.batches){
+    const ref={lane,index:b.index,tag:b.tag,size:b.size,appendSha:b.appendSha,verifySha:b.verifySha},prior=byTag.get(b.tag);
+    if(prior){
+     if(prior.appendSha!==b.appendSha||prior.verifySha!==b.verifySha||prior.size!==b.size){unknown=true;conflictingTags.add(b.tag);}
+    }else byTag.set(b.tag,ref);
+    try{
+     const pair=await readIndexedBatch(path,b),o=originalPrivateBatch(pair.append);
+     check(o.tag===b.tag&&o.docs.length===b.size&&o.pair.verify===pair.verify);
+     if(!originals.has(b.tag))originals.set(b.tag,{...o,...ref,append:pair.append});
+    }catch{unknown=true;}
+   }
+  }catch{unknown=true;lanes.push({lane,expected:null,batches:null,status:'file-review'});}
+ }
+ const supplied=new Map();
+ for(const r of readbacks){check(r&&byTag.has(r.batch_id)&&!supplied.has(r.batch_id));supplied.set(r.batch_id,r);}
+ const coords=new Map(),keys=new Map();
+ const add=(m,k,tag)=>{if(!m.has(k))m.set(k,new Set());m.get(k).add(tag);};
+ for(const [tag,o] of originals)for(const d of o.docs){
+  add(keys,d.document_key,tag);const c=coord(d);if(c)add(coords,c,tag+':'+d.document_key);
+ }
+ const otherConflicts=new Set([...coords].filter(([,ids])=>ids.size>1).map(([k])=>k));
+ const otherKeys=new Set([...keys].filter(([,ids])=>ids.size>1).map(([k])=>k));
+ const batches=[],retry=[];
+ for(const [tag,b] of byTag){
+  const ref={lane:b.lane,index:b.index,expected:b.size};
+  if(!originals.has(tag)||conflictingTags.has(tag)){batches.push({...ref,status:'file-review'});continue;}
+  if(!supplied.has(tag)){batches.push({...ref,status:'readback-missing'});continue;}
+  try{
+   const plan=prepareBatchRecovery(originals.get(tag).append,supplied.get(tag),{otherConflicts,otherKeys,unknownOriginals:unknown});
+   batches.push({...ref,status:'prepared',...plan.summary});
+   if(plan.sql)retry.push({lane:b.lane,index:b.index,...plan.sql});
+  }catch{batches.push({...ref,status:'readback-or-file-review'});}
+ }
+ const sum=k=>batches.reduce((n,b)=>n+(b[k]??0),0);
+ return {summary:{format:'P15_PRIVATE_ALL_RUN_RECOVERY_1',lanes,batches,expected:sum('expected'),batchCount:batches.length,
+  retained:sum('retained'),missingPrepared:sum('missingPrepared'),held:sum('held'),
+  unverified:batches.filter(b=>b.status!=='prepared').reduce((n,b)=>n+b.expected,0),
+  crossBatchCoordinates:otherConflicts.size,crossBatchKeys:otherKeys.size,unknownOriginals:unknown,
+  executed:false,stored:false,formalOutcome:null,finalExactReadbackRequired:true},retry};
+}
+export async function checkAllRunRecovery(dir,raw){
+ const {summary:s}=await prepareAllRunRecovery(dir,raw);
+ const complete=!s.unknownOriginals&&s.retained===s.expected&&s.held===0&&s.unverified===0&&s.missingPrepared===0;
+ return {format:'P15_PRIVATE_ALL_RUN_FINAL_CHECK_1',status:complete?'all-exact-readback':'unresolved-readback',expected:s.expected,
+  exactUncontested:s.retained,missing:s.missingPrepared,held:s.held,unverified:s.unverified,crossBatchCoordinates:s.crossBatchCoordinates,
+  crossBatchKeys:s.crossBatchKeys,unknownOriginals:s.unknownOriginals,executed:false,stored:false,formalOutcome:null};
 }
 // Format actual externally supplied readback results as the prior-candidate
 // envelope. The operator supplies the observed UTC check time; this does not
@@ -166,9 +231,10 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
    await writeFile(join(dir,'prior-readbacks.json'),JSON.stringify(envelope)+'\n',{mode:0o600,flag:'wx'});
    console.log(JSON.stringify({dir,status:'readbacks-packaged',batches:envelope.readbacks.length,executed:false,stored:false,formalOutcome:null}));process.exit(0);
   }
-  check(!extra.length&&path&&(['--verify','--run-verify','--run-verify-all'].includes(mode)&&!readbackPath||['--recover','--run-recover','--run-check'].includes(mode)&&readbackPath));
+  check(!extra.length&&path&&(['--verify','--run-verify','--run-verify-all'].includes(mode)&&!readbackPath||['--recover','--run-recover','--run-check','--run-recover-all','--run-check-all'].includes(mode)&&readbackPath));
+  if(mode==='--run-check-all'){console.log(JSON.stringify(await checkAllRunRecovery(path,await readCollectorJson(readbackPath,LARGE_COLLECTOR_INPUT,{privateFile:true}))));process.exit(0);}
   if(mode==='--run-check'){console.log(JSON.stringify(await checkRunRecovery(path,await readCollectorJson(readbackPath,LARGE_COLLECTOR_INPUT,{privateFile:true}))));process.exit(0);}
-  const result=mode==='--run-verify-all'?await prepareAllRunVerification(path):mode==='--run-verify'?await prepareRunBatchVerification(path):mode==='--run-recover'?await prepareRunBatchRecovery(path,normalizeRunReadbacks(await readCollectorJson(readbackPath,LARGE_COLLECTOR_INPUT,{privateFile:true}))):
+  const result=mode==='--run-recover-all'?await prepareAllRunRecovery(path,await readCollectorJson(readbackPath,LARGE_COLLECTOR_INPUT,{privateFile:true})):mode==='--run-verify-all'?await prepareAllRunVerification(path):mode==='--run-verify'?await prepareRunBatchVerification(path):mode==='--run-recover'?await prepareRunBatchRecovery(path,normalizeRunReadbacks(await readCollectorJson(readbackPath,LARGE_COLLECTOR_INPUT,{privateFile:true}))):
    mode==='--verify'?{verification:recoveryVerifySql(await readCollectorText(path,LARGE_COLLECTOR_INPUT,{privateFile:true}))}:
    prepareBatchRecovery(await readCollectorText(path,LARGE_COLLECTOR_INPUT,{privateFile:true}),await readCollectorJson(readbackPath,2*1024*1024,{privateFile:true}));
   const dir=await mkdtemp(join(tmpdir(),'il-recovery-')),emit=(name,body)=>writeFile(join(dir,name),body,{mode:0o600,flag:'wx'});
@@ -181,7 +247,7 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   else{
    await emit('recovery-plan.json',JSON.stringify(result.summary,null,2)+'\n');
    if(result.sql){await emit('missing-append.sql',result.sql.append);await emit('missing-verify.sql',result.sql.verify);}
-   for(const r of result.retry??[]){await emit('missing-'+r.index+'-append.sql',r.append);await emit('missing-'+r.index+'-verify.sql',r.verify);}
+   for(const r of result.retry??[]){const prefix='missing-'+(r.lane?r.lane+'-':'')+r.index;await emit(prefix+'-append.sql',r.append);await emit(prefix+'-verify.sql',r.verify);}
   }
   const s=result.summary;
   console.log(JSON.stringify({dir,status:s?'prepared':'verification-prepared',...(s?{expected:s.expected,retained:s.retained,missingPrepared:s.missingPrepared,held:s.held,...(s.unverified!==undefined?{unverified:s.unverified}: {})}:{}),executed:false,stored:false,formalOutcome:null}));

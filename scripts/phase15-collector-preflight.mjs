@@ -13,7 +13,7 @@ export async function inspectCollectorInputs(env,{now=new Date(),checkSeen,check
  const inputs={};let seenKeys;
  const selection=await inspectPreviousRunSelection(env.PHASE15_REVIEW_STATE_DIR,{fallbackDir:env.PHASE15_REVIEW_PENDING_DIR,now});
  const previousRunDir=selection.dir;
- inputs.previousRun={status:selection.status,...(selection.pointerStatus?{pointerStatus:selection.pointerStatus}:{})};
+ inputs.previousRun={status:selection.status,...(selection.pointerStatus?{pointerStatus:selection.pointerStatus}:{}),journalStatus:selection.journalStatus,pendingRunCount:selection.pendingRunCount,recoveryRunCount:selection.recoveryDirs.length};
  const check=async(name,fn)=>{
   try{inputs[name]=await fn();}catch{inputs[name]={status:'invalid-or-unreadable'};}
  };
@@ -35,7 +35,7 @@ export async function inspectCollectorInputs(env,{now=new Date(),checkSeen,check
    ignored:report.ignored,conflictingOrInvalid:report.conflictingOrInvalid};
  });
  await check('priorBatches',async()=>inspectPreviousPrivateBatches(previousRunDir,{decode:decodeBatch,seen:seenKeys}));
- await check('priorRecovery',async()=>inspectPriorCandidateRecovery(previousRunDir,{decode:decodeBatch,seen:seenKeys,readbackPath:env.PHASE15_PRIOR_READBACKS,now}));
+ await check('priorRecovery',async()=>inspectPriorCandidateRecovery(selection.recoveryDirs,{decode:decodeBatch,seen:seenKeys,readbackPath:env.PHASE15_PRIOR_READBACKS,now}));
  await check('retryResponses',async()=>inspectRetryCheckpoint(env.PHASE15_REVIEW_STATE_DIR,{fallbackDir:previousRunDir,now,explicit:!!env.PHASE15_SHARED_RESPONSES}));
  await check('publicHistory',async()=>{const checkpoint=await inspectPublicHistoryCheckpoint(env.PHASE15_REVIEW_STATE_DIR,{now});const r=await readScheduledPublicReviewInputs(env.PHASE15_PUBLIC_RESEARCH_HISTORY,env.PHASE15_PUBLIC_RESEARCH_NOTES,{knownAt:now.toISOString(),previousRunDir:previousRunDir,checkpoint});return {status:r.historyStatus,notesStatus:r.notesStatus,mergeStatus:r.mergeStatus,...(r.baselineStatus!=='not-yet-known'?{baselineStatus:r.baselineStatus}:{}),...(checkpoint.status!=='not-configured'?{checkpointStatus:checkpoint.status}:{})};});
  await check('intakeHistory',async()=>inspectIntakeHistoryCheckpoint(env.PHASE15_REVIEW_STATE_DIR,{fallbackDir:previousRunDir,now}));
