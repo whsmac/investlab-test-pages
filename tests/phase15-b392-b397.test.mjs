@@ -1,0 +1,53 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {preparePublicResearchNotes,publicResearchReportDate,publicResearchSummary} from '../src/market/phase15-public-research-notes.mjs';
+import {mergePublicResearchHistory,comparePublicResearchDays,publicResearchDayComparisonSummary} from '../src/market/phase15-public-research-history.mjs';
+import {parseIntakeAuditPreview,intakeAuditSummary} from '../src/market/phase15-intake-audit-preview.mjs';
+import {prepareDailyPrecheck} from '../src/market/phase15-daily-precheck.mjs';
+import {prepareDailyReviewDraft} from '../scripts/phase15-daily-review-draft.mjs';
+const h=JSON.parse(readFileSync(new URL('../docs/phase15-b391-public-research-history-20261230.json',import.meta.url)));
+const at='2026-12-30T22:00:00.000Z',day='2026-12-31';
+test('standalone cumulative history and precheck share source worklist and compare prior date without false execution',()=>{
+ const p=parseIntakeAuditPreview(h,Date.parse(at));
+ assert.equal(p.sourceQueue.uniqueSourceTasks,55);
+ assert.equal(p.dayComparison.totals.archiveToday,51);assert.equal(p.dayComparison.totals.publicToday,0);
+ assert.equal(p.dayComparison.priorDay,null);
+ const prep=prepareDailyPrecheck({preparedAt:at,publicHistory:h}),later=parseIntakeAuditPreview(prep,Date.parse(at));
+ assert.equal(later.dayComparison.day,day);assert.equal(later.dayComparison.recorded,false);assert.equal(later.dayComparison.priorDay,'2026-12-30');
+ assert.equal(later.dayComparison.totals.previousNotReviewedToday,51);
+ assert.equal(later.sourceQueue.collectionExecuted,false);
+ const draft=prepareDailyReviewDraft({audit:[],completedAt:at,publicHistory:h});
+ assert.equal(parseIntakeAuditPreview(draft,Date.parse(at)).dayComparison.recorded,false);
+ assert.match(intakeAuditSummary({view:()=>({data:later})},'hbm_price'),/직전 기록 2026-12-30/);
+});
+test('same identity across dates and origins counts once as a reference, not a new market value',()=>{
+ const r=h.references.find(r=>r.id==='algo_buying');
+ const {id,sourceUrl,asOf,kind,outcome,reason}=r;
+ const note=preparePublicResearchNotes({completedAt:at,items:[{id,sourceUrl,asOf,kind,outcome,reason,checkedAt:at,origin:'public-check'}]});
+ const newer=mergePublicResearchHistory([h,note],{knownAt:at}),c=comparePublicResearchDays(newer,day);
+ assert.equal(c.totals.currentReferences,1);assert.equal(c.totals.repeatedFromPrevious,1);
+ assert.equal(c.totals.previouslyKnown,1);assert.equal(c.totals.firstRecordedToday,0);
+ assert.equal(c.totals.publicToday,1);assert.equal(c.totals.archiveToday,0);
+ assert.equal(c.totals.previousNotReviewedToday,50);assert.equal(c.marketValueComparison,false);
+ assert.match(publicResearchDayComparisonSummary(c,id),/동일 근거 1건/);
+});
+test('publication date from exact archived report stays separate from unknown observation date',()=>{
+ const r=h.references.find(r=>r.sourceUrl==='https://www.btcc.com/en-CA/news/deep-article/15983');
+ assert.equal(r.asOf,null);assert.equal(publicResearchReportDate(r),'2026-12-09');
+ const {id,sourceUrl,asOf,kind,outcome,reason,lastArchiveAt}=r;
+ const s=publicResearchSummary({id,sourceUrl,asOf,kind,outcome,reason,checkedAt:lastArchiveAt,origin:'archive-review'});
+ assert.match(s,/원천 기준일 미확인/);assert.match(s,/보도\/발표 2026-12-09/);
+ assert.equal(publicResearchReportDate({...r,id:'hbm_price'}),null);
+ assert.equal(publicResearchReportDate({...r,lastArchiveAt:'2026-11-01T00:00:00.000Z'}),null);
+ assert.equal(publicResearchReportDate(h.references.find(r=>r.sourceUrl==='https://market.vlsi.kr/markets/memory/hbm/')),null);
+});
+test('offline export preserves dates without rechecking or inventing precise observations',async()=>{
+ const {preparePublicReferenceComparison}=await import('../scripts/prepare-phase15-public-reference-comparison.mjs');
+ const x=preparePublicReferenceComparison(h,{now:Date.parse(at)});
+ assert.deepEqual(x,JSON.parse(readFileSync(new URL('../docs/phase15-b397-public-reference-comparison-20261230.json',import.meta.url))));
+ assert.equal(x.references.length,51);assert.ok(x.publishedDateKnown>0);
+ assert.equal(x.collectionExecuted,false);assert.equal(x.stored,false);
+ assert.equal(preparePublicReferenceComparison(h,{day,now:Date.parse(at)}).references.length,0);
+ assert.throws(()=>preparePublicReferenceComparison(h,{day:'2027-01-01',now:Date.parse(at)}));
+});

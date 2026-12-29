@@ -415,6 +415,9 @@ function drawUpdateList(){
  const daily=selectedDailyView();showDailyStatus(daily);
  const diag=intakeAuditReader.view(),draft=diag.data?.reviewDraft,filterControl=$('phase15UpdateFilter');
  $('phase15IntakeAuditStatus').textContent=diag.status==='ready'?(draft?'미기록 점검 초안 '+draft.checkedOn+' · 입력 의견 '+draft.suppliedDecisions+'/47 · 후속 검토 '+draft.followups.size+'개'+(diag.data.sourceQueue?' · 출처 작업 '+diag.data.sourceQueue.uniqueSourceTasks+'개':''):diag.data.precheck?(diag.data.precheck.cumulative?'누적 기록 연계 일일 사전 준비표 ':'일일 사전 준비표 ')+diag.data.precheck.checkedOn+' · '+(diag.data.precheck.actualRunToday?'기존 당일 기록 있음':'준비 시점 당일 실행 기록 없음'):diag.data.researchHistory?'누적 공개자료 '+diag.data.researchHistory.days.length+'일 · '+diag.data.researchHistory.uniqueReferences+'개 근거':diag.data.researchOnly?'별도 공개자료 점검 기록 '+diag.data.completedAt:'미대조 진단 '+diag.data.completedAt)+' · 계정 저장/실제 정기수집 성공과 별도':diag.status==='loading'?'진단 읽는 중':diag.status==='error'?'진단 파일 오류 · 이전 내용 해제':'진단 파일 미선택 · 실제 수집 확인과 별도';
+ if(diag.status==='ready'&&!draft&&diag.data.sourceQueue)$('phase15IntakeAuditStatus').textContent+=' · 출처 작업 '+diag.data.sourceQueue.uniqueSourceTasks+'개';
+ const compare=diag.data?.dayComparison;
+ if(diag.status==='ready'&&compare)$('phase15IntakeAuditStatus').textContent+=' · '+compare.day+' 기록 대조: '+(compare.recorded?'기존 기록 '+compare.totals.archiveToday+'건 / 공개 원문 점검 '+compare.totals.publicToday+'건':'해당일 참고 기록 없음')+(compare.priorDay?' · 직전 기록 '+compare.priorDay+' 대비 동일 근거 '+compare.totals.repeatedFromPrevious+'건':' · 직전 기록 없음')+' · 수치 비교 아님';
  $('phase15IntakeAuditExport').disabled=!intakeAuditReader.exportHistory();
  const draftOption=$('phase15DraftFollowupOption');if(draftOption)draftOption.disabled=!draft;
  if(!draft&&filterControl.value==='draft-followups')filterControl.value='all';
