@@ -17,7 +17,7 @@ import {parseHistorySheet} from '../src/market/phase15-giw-sheet.mjs';
 import {readGiwNextSheet} from '../src/market/phase15-giw-next-zip.mjs';
 import {INDEX,BASE_EDITION,editions,reportUrls,parseEdition,reportKey,reportIdentity,validReport} from '../src/market/phase15-account-fsr.mjs';
 import {gpuUrl,dueMonths,parseGpuMonth,gpuIdentity,gpuKey,validGpu} from '../src/market/phase15-account-gpu.mjs';
-import {parseBounds,rateUrls,parseQuarters,pairIdentity,pairKey,validPair,QUARTERS,RATE_BASE,RATE_DIGEST,NDX_DIGEST} from '../src/market/phase15-account-pairs.mjs';
+import {parseBounds,rateUrls,rateWindows,RATE_START,parseQuarters,pairIdentity,pairKey,validPair,QUARTERS,RATE_BASE,RATE_DIGEST,NDX_DIGEST} from '../src/market/phase15-account-pairs.mjs';
 import {hbmReport,hbmFreshness} from '../src/market/phase15-hbm-freshness.mjs';
 import {quantityIdentity,validQuantity} from '../src/market/phase15-inventory-quantity.mjs';
 import {contractIdentity,validContract} from '../src/market/phase15-contract-release.mjs';
@@ -417,14 +417,41 @@ export async function collectPairs({now=new Date(),load=downloadPublic,seen=[],r
     if(!known.has(document_key))pending.push({document_key,payload:p});
    };
    if(feed==='bounds'){
-    const [l,u]=await Promise.all(rateUrls(end).map(url=>get(url,160000)));
-    const {rows,pending:lag}=parseBounds(l.text,u.text,end),baseline=rows.filter(r=>r[0]<=RATE_BASE);
-    ensure(sha(JSON.stringify(baseline))===RATE_DIGEST,'revised-baseline');
-    const common={...base,...l.meta,end,upperUrl:u.meta.url,upperReceipt:u.meta.receipt,upperAt:u.meta.retrievedAt};
-    stage({...common,rows:baseline});
-    for(const row of rows.slice(baseline.length))stage({...common,rows:[row]});
-    stats.latest=rows.at(-1)[0];stats.days=rows.length;
-    if(lag)stats.status='stale-retry';
+    const windows=rateWindows(known,end);
+    const dated=new Set(),conflicts=new Set();
+    for(const key of known){
+     const day=/^p15pair_bounds_(\d{8})_/.exec(key)?.[1];
+     if(!day||day>end.replaceAll('-',''))continue;
+     if(dated.has(day))conflicts.add(day);
+     dated.add(day);
+    }
+    stats.conflicts=[...conflicts].sort().map(d=>d.slice(0,4)+'-'+d.slice(4,6)+'-'+d.slice(6));
+    stats.windows=[];stats.days=0;
+    if(!windows.length)stats.status='account-base-reuse';
+    for(const {start,end:through} of windows){
+     const offset=pending.length,full=start===RATE_START;
+     try{
+      const [l,u]=await Promise.all(rateUrls(through,start).map(url=>get(url,160000)));
+      const {rows,pending:lag}=parseBounds(l.text,u.text,through,start);
+      const common={...base,...l.meta,end:through,...(full?{}:{start}),upperUrl:u.meta.url,upperReceipt:u.meta.receipt,upperAt:u.meta.retrievedAt};
+      if(full){
+       const baseline=rows.filter(r=>r[0]<=RATE_BASE);
+       ensure(sha(JSON.stringify(baseline))===RATE_DIGEST,'revised-baseline');
+       stage({...common,rows:baseline});
+      }
+      for(const row of rows)if(row[0]>RATE_BASE)stage({...common,rows:[row]});
+      if(rows.length)stats.latest=rows.at(-1)[0];
+      stats.days+=rows.length;
+      stats.windows.push({start,end:through,latest:rows.at(-1)?.[0]??null,status:lag?'stale-retry':'checked'});
+      if(lag&&stats.status==='checked')stats.status='stale-retry';
+     }catch(e){
+      pending.length=offset;
+      if(full)throw e;
+      stats.windows.push({start,end:through,status:'retry'});
+      stats.status='retry';stats.reason='pair-source-or-definition';
+     }
+    }
+    if(stats.conflicts.length&&['account-base-reuse','checked'].includes(stats.status))stats.status='revision-review';
    }else{
     const r=await get(QUARTERS[feed].url,14000000);
     const series=parseQuarters(feed,r.text);
@@ -432,6 +459,7 @@ export async function collectPairs({now=new Date(),load=downloadPublic,seen=[],r
     stage({...base,...r.meta,...series});
     stats.membership=series.membership;stats.latest=series.rows.at(-1)[0];stats.quarters=series.rows.length;
     stats.sampleDifference=series.coverage[0]!==series.coverage[2];
+    stats.metricSampleDifference=series.coverage[3]!==series.coverage[4];
    }
    documents.push(...pending);stats.candidates=pending.length;audit.push(stats);
   }catch(e){audit.push({feed,status:'retry',reason:e.message==='revised-baseline'?e.message:'pair-source-or-definition'});}

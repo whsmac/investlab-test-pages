@@ -45,28 +45,54 @@ export function parseQuarters(feed,html){
  const result={feed,membership,coverage:[+meta[2],+meta[3],m.total,m.n,g.n],rows};
  check(validHistory(result));return result;
 }
-export function rateUrls(end){
+// A full archive is reusable only under the exact key of its verified 1,124 pairs.
+// Subsequence keys represent calendar days, including weekends. No forward fill.
+export const rateBaseKey='p15pair_bounds_'+RATE_BASE.replaceAll('-','')+'_'+RATE_DIGEST.slice(0,24);
+export function rateWindows(known,end){
  check(isoDay(end)&&end>=RATE_BASE);
- return ['DFEDTARL','DFEDTARU'].map(id=>'https://fred.stlouisfed.org/graph/fredgraph.csv?id='+id+'&cosd='+RATE_START+'&coed='+end);
+ if(!known.has(rateBaseKey))return [{start:RATE_START,end}];
+ const covered=new Set();
+ for(const key of known){
+  const day=/^p15pair_bounds_(\d{8})_[a-f0-9]{24}$/.exec(key)?.[1];
+  if(day)covered.add(day);
+ }
+ const windows=[];
+ let gap;
+ for(let t=Date.parse(RATE_BASE)+dayMs;t<=Date.parse(end);t+=dayMs){
+  const day=new Date(t).toISOString().slice(0,10);
+  if(covered.has(day.replaceAll('-',''))){gap=null;continue;}
+  if(!gap){gap={start:day,end:day};windows.push(gap);}
+  else gap.end=day;
+ }
+ return windows;
 }
-export function parseBounds(lower,upper,end){
+export function rateUrls(end,start=RATE_START){
+ check(isoDay(end)&&end>=RATE_BASE&&isoDay(start)&&start<=end&&(start===RATE_START||start>RATE_BASE));
+ return ['DFEDTARL','DFEDTARU'].map(id=>'https://fred.stlouisfed.org/graph/fredgraph.csv?id='+id+'&cosd='+start+'&coed='+end);
+}
+export function parseBounds(lower,upper,end,start=RATE_START){
+ rateUrls(end,start);
  const parts=[lower,upper].map((s,i)=>{
   const lines=s.trimEnd().split(/\r?\n/);
   check(lines.shift()==='observation_date,'+['DFEDTARL','DFEDTARU'][i]&&lines.length>0);
-  return lines.map(line=>{
+  return lines.map((line,index)=>{
    const fields=line.split(','),[d,v]=fields;
-   check(fields.length===2&&isoDay(d)&&d<=end&&/^-?\d+(?:\.\d+)?$/.test(v)&&Number.isFinite(+v));
+   check(fields.length===2&&isoDay(d)&&d<=end&&Date.parse(d)===Date.parse(start)+index*dayMs);
+   if(start!==RATE_START&&(v===''||v==='.'))return [d,null];
+   check(/^-?\d+(?:\.\d+)?$/.test(v)&&Number.isFinite(+v));
    return [d,+v];
   });
  });
  const [l,u]=parts,rows=[];
  for(let i=0;i<Math.min(l.length,u.length);i++){
   const [date,low]=l[i],[other,high]=u[i];
-  check(date===other&&low<=high&&Date.parse(date)===Date.parse(RATE_START)+i*dayMs);
+  check(date===other);
+  if(low===null||high===null)break;
+  check(low<=high);
   rows.push([date,low,high]);
  }
- check(rows.at(-1)[0]>=RATE_BASE);
- return {rows,pending:l.length!==u.length||rows.at(-1)[0]<end};
+ if(start===RATE_START)check(rows.at(-1)[0]>=RATE_BASE);
+ return {rows,pending:rows.at(-1)?.[0]!==end};
 }
 // A changed page timestamp or advancing membership date alone is not a new numeric series.
 export const pairIdentity=p=>JSON.stringify(p.feed==='bounds'?p.rows:[p.feed,...p.coverage,p.rows]);
@@ -77,12 +103,12 @@ export function validPair(key,p,h){
   if(p.format!=='P15_PAIR_1'||p.scope!=='private-descriptive-only'||p.published!==null||!hex(h)||
    new Date(at).toISOString()!==p.retrievedAt||!hex(p.receipt)||key!==pairKey(p,h))return false;
   if(p.feed!=='bounds')return validHistory(p)&&p.membership<=p.retrievedAt.slice(0,10)&&p.url===QUARTERS[p.feed].url;
-  const [lower,upper]=rateUrls(p.end);
+  const [lower,upper]=rateUrls(p.end,p.start);
   if(lower!==p.url||upper!==p.upperUrl||!hex(p.upperReceipt)||new Date(p.upperAt).toISOString()!==p.upperAt||
    p.end>p.retrievedAt.slice(0,10)||p.end>p.upperAt.slice(0,10))return false;
-  if(p.rows.length===1124)return h===RATE_DIGEST;
+  if(p.rows.length===1124)return p.start===undefined&&h===RATE_DIGEST;
   const [d,l,u]=p.rows[0];
-  return p.rows.length===1&&p.rows[0].length===3&&isoDay(d)&&d>RATE_BASE&&d<=p.end&&Number.isFinite(l)&&Number.isFinite(u)&&l<=u;
+  return p.rows.length===1&&p.rows[0].length===3&&isoDay(d)&&d>RATE_BASE&&d<=p.end&&(p.start===undefined||p.start>RATE_BASE&&d>=p.start)&&Number.isFinite(l)&&Number.isFinite(u)&&l<=u;
  }catch{return false;}
 }
 export async function decodePair(d,now){
@@ -118,11 +144,16 @@ export function pairedSeries(packets){
  for(const [feed,spec] of Object.entries(QUARTERS)){
   const candidates=packets.filter(p=>p.feed===feed).sort((a,b)=>b.membership.localeCompare(a.membership)||b.retrievedAt.localeCompare(a.retrievedAt));
   if(!candidates.length)continue;
-  const p=candidates[0],rows=p.rows.map(([q,growth,margin])=>({date:qEnd(q),quarter:q,value:{growth,margin},
+  const p=candidates[0];
+  // An inconsistent duplicate vintage cannot be resolved by database ordering.
+  const tied=candidates.filter(c=>c.membership===p.membership&&c.retrievedAt===p.retrievedAt);
+  if(tied.some(c=>pairIdentity(c)!==pairIdentity(p)))continue;
+  const rows=p.rows.map(([q,growth,margin])=>({date:qEnd(q),quarter:q,value:{growth,margin},
    basis:'현재 구성사 공시 재집계 · 구성 기준 '+p.membership,source:'Filings Report',sourceUrl:spec.url}));
   const last=rows.at(-1),[covered,total,n,margin,growth]=p.coverage;
   out.push({id:spec.id,kind:'보고',series:'Filings Report · '+p.membership+' 구성사 '+covered+'/'+total+
-   ' · '+last.quarter+' 차트 표본 매출 '+growth+'/'+n+' · 순이익률 '+margin+'/'+n+(n!==covered?' · 모집단 차이 확인 중':''),
+   ' · '+last.quarter+' 차트 표본 매출 '+growth+'/'+n+' · 순이익률 '+margin+'/'+n+(n!==covered?' · 모집단 차이 확인 중':'')+
+   (growth!==margin?' · 지표별 표본 수 다름':'')+' · 공시 재집계 실적',
    value:'매출 전년비 '+last.value.growth+'% · 순이익률 '+last.value.margin,unit:'%',asOf:last.date,url:spec.url,published:null,
    retrievedAt:p.retrievedAt,pair:rows,coverage:p.coverage});
  }

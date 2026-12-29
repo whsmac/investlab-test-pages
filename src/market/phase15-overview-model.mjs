@@ -1,3 +1,5 @@
+import {yahooBase} from './phase15-yahoo-vix.mjs';
+import {isRestoredYahooVix} from './phase15-account-history.mjs';
 import {reportPoints} from './phase15-report-points.mjs';
 import {pairedOverview} from './phase15-pair-view.mjs';
 // B198: presentation only. No mutation of the accepted source, archive or comparison model.
@@ -22,13 +24,21 @@ export function overviewModel(item,period,chunks=[],releases=[]){
   const base=chunk.rows.at(-1).date;
   const same=releases.filter(r=>r.feed===feed&&r.id===item.id&&r.unit===spec.unit&&r.series===spec.series);
   const revisions=same.filter(r=>r.state==='revision').map(r=>r.asOf);
+  // A restored Yahoo session can reveal a missing paired session, never supply its price.
+  const sessions=feed==='vix'?new Set([...same.filter(r=>r.state==='single'),...releases.filter(isRestoredYahooVix)].map(r=>r.asOf)):null;
+  if(sessions)for(const [date] of yahooBase)sessions.add(date);
   const add=same.filter(r=>r.asOf>base&&r.state===(feed==='vix'?'matched':'observation')).sort((a,b)=>a.asOf.localeCompare(b.asOf));
+  if(sessions)for(const r of add)sessions.delete(r.asOf);
+  const missing=sessions?[...sessions].filter(d=>d>base).sort():[];
+  let cursor=0;
   // A different provider, a revised value, or an unconfirmed VIX tail stays separate.
   const rows=chunk.rows.map((r,i)=>({...r,breakBefore:!!r.breakBefore||i>0&&Date.parse(r.date)-Date.parse(chunk.rows[i-1].date)>7*86400000}));
   if(base===spec.through)for(const next of add){
    if(next.asOf<=rows.at(-1).date)continue;
    const prev=rows.at(-1).date;
-   rows.push({date:next.asOf,value:next.value,source:spec.series,sourceUrl:next.url,breakBefore:Date.parse(next.asOf)-Date.parse(prev)>7*86400000||revisions.some(d=>prev<=d&&d<=next.asOf)});
+   while(cursor<missing.length&&missing[cursor]<=prev)cursor++;
+   const interrupted=cursor<missing.length&&missing[cursor]<next.asOf;
+   rows.push({date:next.asOf,value:next.value,source:spec.series,sourceUrl:next.url,breakBefore:interrupted||Date.parse(next.asOf)-Date.parse(prev)>7*86400000||revisions.some(d=>prev<=d&&d<=next.asOf)});
   }
   joined.push({feed,rows,spec});
  }

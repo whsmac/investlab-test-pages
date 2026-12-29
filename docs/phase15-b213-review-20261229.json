@@ -1,0 +1,230 @@
+{
+  "batch": "B213",
+  "asOf": "2026-12-29",
+  "offline": true,
+  "liveReads": 0,
+  "writes": 0,
+  "trackerCompared": false,
+  "formalResult": null,
+  "indicators": 47,
+  "slots": 354,
+  "decisions": {
+    "pass": 75,
+    "fail": 26,
+    "blocked": 253
+  },
+  "accepted": 0,
+  "review": "phase15-b211-review-20261229.json",
+  "tasksVerified": 26,
+  "recheckBoth": 24,
+  "displayIfUnchanged": [
+    "bank_reserves",
+    "tga"
+  ],
+  "previouslyVisible": {
+    "dates": [
+      "2026-12-23",
+      "2026-12-24",
+      "2026-12-28"
+    ],
+    "kind": "reported observations, computed moves only",
+    "checks": [
+      {
+        "id": "dow",
+        "source": "FRED · DJIA 종가",
+        "unit": "%",
+        "prior": 0.8635,
+        "current": -0.1132,
+        "opposite": true,
+        "ifLevelsRoundedFirst": [
+          0.8635,
+          -0.1132
+        ]
+      },
+      {
+        "id": "nasdaq",
+        "source": "FRED · NASDAQCOM 종가",
+        "unit": "%",
+        "prior": 0.632,
+        "current": -0.3832,
+        "opposite": true,
+        "ifLevelsRoundedFirst": [
+          0.632,
+          -0.3832
+        ]
+      },
+      {
+        "id": "sox",
+        "source": "FRED · NASDAQSOX 종가",
+        "unit": "%",
+        "prior": -0.8952,
+        "current": 0.8398,
+        "opposite": true,
+        "ifLevelsRoundedFirst": [
+          -0.8952,
+          0.8398
+        ]
+      },
+      {
+        "id": "us10y",
+        "source": "Yahoo Finance · phase 1",
+        "unit": "bp",
+        "prior": 0,
+        "current": 0.8,
+        "opposite": false,
+        "ifLevelsRoundedFirst": [
+          0,
+          1
+        ]
+      },
+      {
+        "id": "wti",
+        "source": "Yahoo Finance · phase 1",
+        "unit": "%",
+        "prior": -0.4429,
+        "current": -1.2851,
+        "opposite": false,
+        "ifLevelsRoundedFirst": [
+          -0.4429,
+          -1.2851
+        ]
+      },
+      {
+        "id": "sp500",
+        "source": "Yahoo Finance · phase 1",
+        "unit": "%",
+        "prior": 0.7114,
+        "current": -0.1609,
+        "opposite": true,
+        "ifLevelsRoundedFirst": [
+          0.7114,
+          -0.1609
+        ]
+      },
+      {
+        "id": "nasdaq100",
+        "source": "Yahoo Finance · phase 1",
+        "unit": "%",
+        "prior": 0.4969,
+        "current": -0.2817,
+        "opposite": true,
+        "ifLevelsRoundedFirst": [
+          0.4969,
+          -0.2817
+        ]
+      }
+    ],
+    "opposite": 5
+  },
+  "cdx": {
+    "source": "https://irates.today/credit.html",
+    "kind": "daily median / model bp",
+    "maturity": "2031-12-20",
+    "first": "2026-09-28",
+    "last": "2026-12-24",
+    "observations": 61,
+    "beforeAnnex": 59,
+    "beforeAnnexPriceToBp": {
+      "buckets": 52,
+      "ambiguous": 5,
+      "days": 11,
+      "example": [
+        {
+          "date": "2026-09-29",
+          "price": 106.65,
+          "bp": 335.1
+        },
+        {
+          "date": "2026-10-07",
+          "price": 106.65,
+          "bp": 334.8
+        }
+      ]
+    },
+    "beforeAnnexRoundedBpToPrice": {
+      "buckets": 38,
+      "ambiguous": 15,
+      "days": 34,
+      "example": [
+        {
+          "date": "2026-09-28",
+          "price": 106.8,
+          "bp": 331.7
+        },
+        {
+          "date": "2026-09-30",
+          "price": 106.77,
+          "bp": 332.3
+        }
+      ]
+    },
+    "fromAnnex": [
+      {
+        "date": "2026-12-23",
+        "price": 105.78,
+        "bp": 351.4
+      },
+      {
+        "date": "2026-12-24",
+        "price": 105.98,
+        "bp": 346.4
+      }
+    ],
+    "versionConfirmed": false,
+    "closeConfirmed": false,
+    "missing": [
+      "RED",
+      "version",
+      "side",
+      "close time and zone"
+    ]
+  },
+  "ndx": {
+    "source": "https://www.filings.report/indices/nasdaq-100",
+    "basis": "current-members-backcast",
+    "kind": "reported-derived",
+    "periods": 69,
+    "last": "2026-Q3",
+    "series": "Filings Report · 2026-12-23 구성사 90/99 · 2026-Q3 차트 표본 매출 87/90 · 순이익률 88/90 · 지표별 표본 수 다름 · 공시 재집계 실적",
+    "commonSampleSizeBounds": [
+      85,
+      87
+    ],
+    "membersIdentified": false,
+    "forecast": null
+  },
+  "inventory": [
+    {
+      "date": "2026-10-28",
+      "source": "TrendForce · DRAM Market Bulletin",
+      "title": "DRAM 공급사와 PC 제조사 재고",
+      "period": "2026-Q4",
+      "window": "in-quarter",
+      "kind": "보고",
+      "asOf": null,
+      "text": "AI 수요로 공급사 재고는 낮은 수준. PC 제조사 재고는 증가 · 서버 DRAM 분기 말 수량 미확인",
+      "url": "https://www.trendforce.com/research/download/RP261028TO"
+    },
+    {
+      "date": "2026-10-28",
+      "source": "TrendForce · NAND Flash Market Bulletin",
+      "title": "NAND 공급사와 모듈 업체 재고",
+      "period": "2026-Q4",
+      "window": "in-quarter",
+      "kind": "보고",
+      "asOf": null,
+      "text": "공급사 재고는 낮고 모듈 업체 재고는 증가 · 기업용 SSD 분기 말 수량 미확인",
+      "url": "https://www.trendforce.com/research/download/RP261028TH"
+    }
+  ],
+  "quantity": null,
+  "boundsPlanOnly": {
+    "reusedDays": 1124,
+    "windows": [
+      {
+        "start": "2026-12-29",
+        "end": "2026-12-29"
+      }
+    ]
+  }
+}
