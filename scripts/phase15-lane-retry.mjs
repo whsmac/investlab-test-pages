@@ -6,9 +6,18 @@ import {join} from 'node:path';
 import {assertPrivateRunDir} from './phase15-private-batch-index.mjs';
 import {readCollectorJson} from './phase15-local-input.mjs';
 import {trackerRoute} from './phase15-tracker-routes.mjs';
+import {FINRA_URL} from '../src/market/phase15-finra-reference.mjs';
+import {hbmReport} from '../src/market/phase15-hbm-freshness.mjs';
+import {MEMORY_SPOT} from '../src/market/phase15-memory-spot-reference.mjs';
 import {closeDay} from '../src/market/phase15-account-daily.mjs';
 const FILE='lane-retry-responses.json',FORMAT='P15_LANE_RETRY_1',LIMIT=8*1024*1024,TTL=15*60*1000;
-const LANES=new Set(['weekly','fsr','gpu','pairs','annual','chips','inventory','research']);
+const DOCUMENT_LANES=new Set(['weekly','fsr','gpu','pairs','annual','chips','inventory','research']);
+const REVIEW_LANES=new Map([
+ ['finra',new Set(['phase1-reuse','no-new-month','candidate-review'])],
+ ['memory-spot',new Set(['phase1-reuse','no-new-session','candidate-review'])],
+ ['hbm',new Set(['phase1-reuse','no-new-quote'])]
+]);
+const LANES=new Set([...DOCUMENT_LANES,...REVIEW_LANES.keys()]);
 const CLEAN=new Set(['checked','phase1-reuse','not-due','account-base-reuse','no-new-edition','existing','candidate','archive-reuse','index-checked','estimate','reported-range']);
 const digest=b=>createHash('sha256').update(b).digest('hex');
 const utc=x=>typeof x==='string'&&Number.isFinite(Date.parse(x))&&new Date(x).toISOString()===x;
@@ -24,14 +33,30 @@ export function internalRetryCurrent(x,now){
 function registered(url){
  try{return typeof url==='string'&&new URL(url).href===url&&!!trackerRoute(new URL(url));}catch{return false;}
 }
-function cleanAudit(audit){
+function laneUrl(lane,url,retrievedAt){
+ if(lane==='finra')return url===FINRA_URL;
+ if(lane==='memory-spot')return url===MEMORY_SPOT.url;
+ if(lane==='hbm')return url===hbmReport(retrievedAt.slice(0,10));
+ return true;
+}
+function cleanAudit(lane,audit){
  const clear=r=>r===undefined||r===null||r===0||Array.isArray(r)&&!r.length;
  function row(x){
-  return x&&typeof x==='object'&&!Array.isArray(x)&&CLEAN.has(x.status)&&clear(x.conflicts)&&clear(x.gaps)&&clear(x.excluded)&&!x.partial&&
-    !x.pending&&!x.peerGap&&!x.tailPending&&!x.httpStatus&&!x.reason&&
+  return x&&typeof x==='object'&&!Array.isArray(x)&&(REVIEW_LANES.get(lane)??CLEAN).has(x.status)&&clear(x.conflicts)&&clear(x.gaps)&&clear(x.excluded)&&!x.partial&&
+    !x.pending&&!x.peerGap&&!x.tailPending&&!x.httpStatus&&!x.reason&&clear(x.revisions)&&!x.gap&&!x.metadataRetry&&!x.snapshotReview&&
     ['windows','editions'].every(k=>x[k]===undefined||Array.isArray(x[k])&&x[k].every(row));
  }
- return Array.isArray(audit)&&audit.length>0&&audit.every(row);
+ if(!Array.isArray(audit)||!audit.length||!audit.every(row))return false;
+ if(REVIEW_LANES.has(lane)){
+  if(!audit.every(x=>x.feed===lane))return false;
+  // The shared memory board must have every group checked, not just a
+  // successfully parsed subset. A skipped feed has no reusable response.
+  if(lane==='memory-spot'){
+   if(audit.length!==MEMORY_SPOT.groups.length)return false;
+   if(!MEMORY_SPOT.groups.every(g=>audit.filter(x=>x.id===g.id&&x.board===g.board).length===1))return false;
+  }else if(audit.length!==1)return false;
+ }
+ return true;
 }
 function bundle(rows){
  return rows.length?{schemaVersion:1,windowStart:rows.map(r=>r.retrievedAt).sort()[0],responses:rows}:undefined;
@@ -62,7 +87,7 @@ async function readState(dir,now){
    names.add(lane.lane);const urls=new Set();let usable=internalRetryCurrent(lane.completedAt,now);
    for(const x of lane.rows){
     check(exact(x,['url','retrievedAt','via','status','free','bodyBase64','sha256'])&&registered(x.url)&&!urls.has(x.url)&&utc(x.retrievedAt)&&x.retrievedAt<=lane.completedAt&&
-     x.via==='tracker'&&x.status===200&&x.free===true&&typeof x.bodyBase64==='string');
+     x.via==='tracker'&&x.status===200&&x.free===true&&typeof x.bodyBase64==='string'&&laneUrl(lane.lane,x.url,x.retrievedAt));
     urls.add(x.url);
     const body=Buffer.from(x.bodyBase64,'base64');check(body.length>0&&body.toString('base64')===x.bodyBase64&&digest(body)===x.sha256);
     if(!internalRetryCurrent(x.retrievedAt,now))usable=false;
@@ -93,13 +118,13 @@ export async function openLaneRetry(dir,{now=new Date(),explicit=false}={}){
  if(explicit)return off('explicit-shared-priority');
  let lanes=[];
  async function save(lane,audit,urls,peek,{now:at=new Date()}={}){
-  if(!LANES.has(lane)||!cleanAudit(audit)||!Array.isArray(urls)||!urls.length)return {status:'not-eligible',count:0};
+  if(!LANES.has(lane)||!cleanAudit(lane,audit)||!Array.isArray(urls)||!urls.length)return {status:'not-eligible',count:0};
   try{
    const rows=[];
    for(const url of new Set(urls)){
     if(!registered(url))return {status:'not-eligible',count:0};
     const r=await peek(url);
-    if(!r||r.url!==url||!internalRetryCurrent(r.retrievedAt,at)||!Buffer.isBuffer(r.body)||!r.body.length||r.body.length>LIMIT)return {status:'not-eligible',count:0};
+    if(!r||r.url!==url||!internalRetryCurrent(r.retrievedAt,at)||!laneUrl(lane,url,r.retrievedAt)||!Buffer.isBuffer(r.body)||!r.body.length||r.body.length>LIMIT)return {status:'not-eligible',count:0};
     rows.push({url,retrievedAt:r.retrievedAt,via:'tracker',status:200,free:true,bodyBase64:r.body.toString('base64'),sha256:digest(r.body)});
    }
    const next=[...lanes.filter(x=>x.lane!==lane&&internalRetryCurrent(x.completedAt,at)),{lane,completedAt:at.toISOString(),rows}];

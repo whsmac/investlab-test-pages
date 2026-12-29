@@ -828,9 +828,18 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const credit=await collectCredit({now,reuse,load:downloadPublic});
  const handoff=creditHandoffs(credit.facts);
  audit.push(...credit.audit,...handoff.audit);
- audit.push(await reviewHbm({now,reuse}));
- const finra=await reviewFinra({now,reuse,load:downloadPublic});audit.push(finra.audit);
- const memorySpot=await reviewMemorySpot({now,reuse,load:downloadPublic});audit.push(...memorySpot.audit);
+ // Review-only routes have no SQL candidate stage. Cache a fully parsed
+ // response now so interruption before replay/output does not force a fetch.
+ async function runReviewLane(lane,review,rows){
+  const finish=loadGuarded.beginCapture();let result,urls;
+  try{result=await review();}finally{urls=finish();}
+  const checks=rows(result);
+  laneRetryResults.push({lane,...await laneRetry.save(lane,checks,urls,loadGuarded.peek)});
+  audit.push(...checks);return result;
+ }
+ await runReviewLane('hbm',()=>reviewHbm({now,reuse}),r=>[r]);
+ const finra=await runReviewLane('finra',()=>reviewFinra({now,reuse,load:downloadPublic}),r=>[r.audit]);
+ const memorySpot=await runReviewLane('memory-spot',()=>reviewMemorySpot({now,reuse,load:downloadPublic}),r=>r.audit);
  const fngSource=await dailyFngHandoff({now,reuse,cached:shared.cached,authorize:sourceGate.authorize});audit.push(fngSource.audit);
  // Optional previous private handoff directory, distinct from the account checkpoint.
  // Daily source review still runs; only identical pending payloads are not restaged.
