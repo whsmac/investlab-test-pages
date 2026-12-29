@@ -1,0 +1,79 @@
+import {library} from './library.mjs';
+import {alertKey,decide} from './alerts.mjs';
+import {el,select,input,fold,fmt,indices,plot} from './ui.mjs';
+
+export function comparable(a,b){
+ return a.index===b.index&&a.target===b.target;
+}
+export function render(root,market){
+ const items=library(),news=items.filter(r=>r.kind==='news').sort((a,b)=>b.date.localeCompare(a.date));
+ const targets=items.filter(r=>r.kind==='target');
+ const section=el(root,'section');
+ el(section,'h2','기관 전망 · 추정');
+ if(!targets.length)el(section,'p','반영된 전망 없음');
+ if(targets.length){
+  const picker=select(section,'비교 기준',Object.fromEntries(targets.map((r,i)=>[i,r.source+' · '+r.index+' · '+r.target])));
+  const body=el(section,'div');
+  function draw(){
+   body.replaceChildren();
+   const base=targets[+picker.value],group=targets.filter(r=>comparable(base,r));
+   if(group.length>1)plot(body,{'목표 지수':group.map(r=>r.level)},group.map(r=>r.source));
+   for(const r of targets){
+    const row=el(body,'article');
+    el(row,'b',r.source+' · '+r.index+' '+fmt(r.level));
+    el(row,'p','기준일 '+r.date+' · 목표일 '+r.target);
+    if(!comparable(base,r))el(row,'p','비교 불가 · 목표일 또는 지수 다름');
+    else el(row,'small','선택 전망 대비 '+fmt(r.level-base.level)+'포인트');
+    el(fold(row,'원문 · '+r.title),'p',r.body);
+   }
+  }
+  picker.onchange=draw;draw();
+ }
+ el(root,'h2','일간 뉴스 브리핑');
+ if(market?.briefing.current)el(root,'p',market.briefing.current+' · Yahoo Finance 종가 보고 · '+market.briefing.direction);
+ const day=input(root,'뉴스 기준일','date',news[0]?.date||new Date().toISOString().slice(0,10));
+ const daily=el(root,'div');
+ function showDay(){
+  daily.replaceChildren();
+  const rows=news.filter(r=>r.date===day.value);
+  if(!rows.length)el(daily,'p','해당 날짜에 반영된 뉴스가 없습니다.');
+  for(const r of rows){
+   const row=el(daily,'article');
+   el(row,'b',r.title);el(row,'p',r.source+' · '+r.date+' · 개인 자료');
+   el(row,'p',r.body.slice(0,150));el(fold(row,'원문'),'p',r.body);
+  }
+  const key='discussion.'+day.value;
+  const memo=el(el(daily,'label','토의 메모 · 현재 탭'),'textarea');
+  memo.value=sessionStorage.getItem(key)||'';
+  memo.onchange=()=>sessionStorage.setItem(key,memo.value);
+ }
+ day.onchange=showDay;showDay();
+ el(root,'a','기존 개인 뉴스 브리핑 →').href='news-briefing.html';
+ el(root,'p');el(root,'a','자료 반영 · 13 →').href='#13';
+ el(root,'h2','알림 조건·판정 근거');
+ el(root,'small','제안 · 게시 자료 조회 시 화면에만 표시합니다. 발송 이력 없음');
+ const list=el(root,'div'),form=el(root,'form');
+ const kind=select(form,'유형',{drop:'전일 대비 하락률 이상',turn:'방향 전환 및 변동폭 이상',event:'선택한 뉴스 기준일의 단어'});
+ const symbol=select(form,'지수',indices),threshold=input(form,'변동폭(%)','number'),word=input(form,'단어');
+ threshold.min=.001;
+ kind.onchange=()=>{symbol.disabled=threshold.disabled=kind.value==='event';word.disabled=!symbol.disabled;};
+ kind.onchange();el(form,'button','조건 추가');
+ const conditions=JSON.parse(localStorage.getItem(alertKey)||'[]');
+ function refresh(){
+  list.replaceChildren();
+  conditions.forEach((condition,i)=>{
+   const row=el(list,'article'),{hit,reason}=decide(condition,market,items);
+   const name=condition.kind==='event'?'이벤트':(condition.kind==='drop'?'하락 ':'방향 전환 ')+condition.threshold+'%';
+   el(row,'b',name+' · '+(hit?'조건 도달':'대기'));
+   el(row,'p',reason);
+   el(row,'button','삭제').onclick=()=>{conditions.splice(i,1);save();};
+  });
+ }
+ function save(){localStorage.setItem(alertKey,JSON.stringify(conditions));refresh();}
+ form.onsubmit=e=>{
+  e.preventDefault();
+  if(kind.value==='event'&&(!word.value.trim()||!day.value))return;
+  conditions.push({kind:kind.value,symbol:symbol.value,word:word.disabled?'':word.value.trim(),date:day.value,threshold:+threshold.value});
+  save();
+ };refresh();
+}

@@ -1,0 +1,15 @@
+export const alertKey='investlab.25.marketConditions';
+export function decide(condition,market,items){
+ const {symbol,kind,threshold,word}=condition;
+ if(kind==='event'){
+  const matches=items.filter(r=>r.kind==='news'&&r.date===condition.date&&(r.title+' '+r.body).includes(word));
+  return {hit:matches.length>0,reason:condition.date+' · '+word+' · '+matches.length+'건'};
+ }
+ const rows=market?.indices.get(symbol);
+ if(!rows)return {hit:false,reason:'지수 확인 대기'};
+ const latest=rows.at(-1),prev=rows.at(-2);
+ const change=100*(latest.close/prev.close-1);
+ const reversal=(latest.close-prev.close)*(prev.close-rows.at(-3).close)<0;
+ const hit=kind==='drop'?change<=-threshold:reversal&&Math.abs(change)>=threshold;
+ return {hit,reason:latest.date+' · Yahoo Finance 보고 · '+symbol+' '+change.toFixed(2)+'% · '+(reversal?'방향 전환':'방향 전환 없음')};
+}

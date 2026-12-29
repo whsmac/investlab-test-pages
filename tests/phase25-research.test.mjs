@@ -48,3 +48,11 @@ test('13 sharing is opt-in and reports cover distinct periods',()=>{
  assert.ok(report(market,items,true).includes('personal'));
  assert.ok(!report(market,items,false).includes('personal'));
 });
+import {comparable} from '../src/phase25/14.mjs';
+import {decide} from '../src/phase25/alerts.mjs';
+test('14 rejects incomparable targets and detects a reversal',()=>{
+ const a={index:'NDX',target:'2027-01-01'};
+ assert.ok(!comparable(a,{...a,target:'2027-01-02'}));
+ assert.ok(!comparable(a,{...a,index:'SPX'}));
+ assert.ok(decide({symbol:'NDX',kind:'turn',threshold:2},{indices:new Map([['NDX',[100,105,99].map(close=>({close}))]])},[]).hit);
+});

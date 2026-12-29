@@ -1,3 +1,5 @@
+import {alertKey,decide} from '../phase25/alerts.mjs';
+import {library} from '../phase25/library.mjs';
 import {record} from '../phase25/records.mjs';
 import {forecast,proposal,readForecast} from '../analysis/phase25-market-forecast.mjs';
 
@@ -105,6 +107,10 @@ try {
   ticker.onchange = () => show(indices.get(ticker.value));
   $('#status').hidden = true;
   ticker.onchange();
+  try {
+    const hits=JSON.parse(localStorage.getItem(alertKey)||"[]").filter(c=>decide(c,{indices},library()).hit);
+    if(hits.length)$("#headline").textContent="알림 "+hits.length+"건 · "+$("#headline").textContent;
+  } catch { console.warn("알림 조건 확인 불가"); }
 } catch(error) {
   $('#status').textContent = '1.5 지수 자료를 확인할 수 없어 실제값과 전망을 표시하지 않습니다.';
   console.warn(error);
