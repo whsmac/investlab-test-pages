@@ -39,7 +39,7 @@ function sensitivityPanel(parent,{used,sensitivity},path){
  el(panel,'small','선택한 신호의 변동폭 조정만 제외합니다. 묶음 비중과 과거 사례는 유지합니다. 전망 저장과 성과 검증에는 반영하지 않습니다.');
  const byId=new Map(used.map(r=>[r.id,r]));
  const picker=select(panel,'제외할 현재 신호',Object.fromEntries(sensitivity.map(({key})=>[key,
-  key==='estimates'?'추정 신호 전체':key==='proxies'?'나스닥100 분기 EPS와 HBM 혼합 ASP':byId.get(key).label])));
+  key==='sourceGaps'?'1.5 B320 출처·정의 제약이 있는 현재 신호':key==='estimates'?'추정 신호 전체':key==='proxies'?'나스닥100 분기 EPS와 HBM 혼합 ASP':byId.get(key).label])));
  const detail=el(panel,'div');
  function draw(){
   detail.replaceChildren();

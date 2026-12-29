@@ -43,6 +43,7 @@ export async function render(root,market){
   plot(area,{'실제':[last.close],'모델 추정':[last.close,...path.map(p=>p.close)]},[last.date,...path.map(p=>'+'+p.session+'일')]);
   el(area,'small',last.date+' · Yahoo Finance 보고 · '+proposal.horizon+'거래일 전망 '+fmt(path.at(-1).close)+' 추정');
   }
+  if(coverage?.publicationDay)el(area,'small','제안 v32 · '+coverage.publicationDay+' 게시 · '+(coverage.adjustment?'당일 검토 신호 포함':'새 종가에 대응하는 이력만 사용 · 이전 검토 신호 제외'));
   oppositionPanel(area,coverage,path,last.close);
   calendarPanel(area,last.date);
   if(coverage?.cross&&path.length)disposeStudy=localMacroPanel(area,coverage,path,last,ticker.value);
@@ -191,8 +192,8 @@ function archivePanel(root,market){
      study.addEventListener('toggle',()=>{if(study.open)draw();},{once:true});
     }
     macroPanel(study,risk,session,current);
-    heldPanel(study,session,risk.results);
-   }else el(output,'p','신용·자금 흐름 비교 보류 · 같은 검토판의 모델(v5~v22·v24~v27·v29·v31)과 두 원본이 필요합니다.');
+    heldPanel(study,session,risk.results,[],undefined,risk);
+   }else el(output,'p','신용·자금 흐름 비교 보류 · 같은 검토판의 모델(v5~v22·v24~v27·v29·v31~v32)과 두 원본이 필요합니다.');
    if(heldReview.length){
     if(timeline)timelinePanel(output,timeline);
     const held=fold(output,(session.length?'양쪽 보류 ':'공개 모델 수치 미사용 ')+heldReview.length+'개 · 보관 판본 확인');

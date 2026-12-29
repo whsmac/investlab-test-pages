@@ -6,6 +6,7 @@ function validIssue(r){
  if(!r||!validDay(r.date)||typeof r.created!=='string'||!Number.isFinite(Date.parse(r.created))||
     new Date(r.created).toISOString()!==r.created||r.created.slice(0,10)<r.date||
     !Array.isArray(r.values)||r.values.length<2||!r.values.every(price))return false;
+ if(r.publicationDay!=null&&r.publicationDay!==r.created.slice(0,10))return false;
  if(r.reviewed!=null&&r.reviewed!==r.created.slice(0,10))return false;
  return r.availableAt==null||Date.parse(r.availableAt)<=Date.parse(r.created);
 }
@@ -22,6 +23,7 @@ export function record(symbol,rows,now=new Date(),result=forecast(rows)){
  const {actual,estimates}=result;
  if(!estimates.length)return;
  const edition=result.coverage?.adjustment;
+ if(result.coverage?.publicationDay&&result.coverage.publicationDay!==now.toISOString().slice(0,10))return;
  if(edition&&(edition.reviewed!==now.toISOString().slice(0,10)||!(Date.parse(edition.availableAt)<=now.getTime())))return;
  const base=actual.at(-1);
  if(!base||base.date!==rows.at(-1)?.date||base.close!==rows.at(-1)?.close||
@@ -32,7 +34,7 @@ export function record(symbol,rows,now=new Date(),result=forecast(rows)){
  // Freeze the public evidence at issue. Never copy raw series or account rows.
  const evidence=result.coverage?.used.map(({id,label,date,previousDate,source,estimated,description,scenario,reportEstimate,partial,mix})=>
   ({id,label,date,previousDate,source,estimated,description,scenario,reportEstimate,partial,mix}));
- records.push({symbol,model,evidence,cross:result.coverage?.cross,events:result.coverage?.events,rolling:result.coverage?.rolling,availableAt:edition?.availableAt,reviewed:result.coverage?.adjustment?.reviewed,inputs:result.coverage?.used.map(r=>r.id),date:base.date,created:now.toISOString(),values:[base.close,...estimates.map(p=>p.close)]});
+ records.push({symbol,model,evidence,cross:result.coverage?.cross,events:result.coverage?.events,rolling:result.coverage?.rolling,availableAt:edition?.availableAt,reviewed:edition?.reviewed,publicationDay:result.coverage?.publicationDay,inputs:result.coverage?.used.map(r=>r.id),date:base.date,created:now.toISOString(),values:[base.close,...estimates.map(p=>p.close)]});
  localStorage.setItem(archiveKey,JSON.stringify(records));
 }
 export function evaluate(record,rows){

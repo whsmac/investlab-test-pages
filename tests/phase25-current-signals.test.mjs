@@ -556,3 +556,66 @@ test('v29 requires all 24 stock pairs and only discounts sector support',async()
  series.set('AAPL',rows.slice(0,-1));
  assert.equal(run().estimates.length,0);
 });
+
+test('v32 rolls onto new matched closes without old signals or expired issues',async()=>{
+ const {MARKET_SECTORS}=await import('../src/market/market-trends-model.mjs');
+ const {record}=await import('../src/phase25/records.mjs');
+ const {indices,items}=fixture(),rows=indices.get('NDX');
+ function append(day){
+  for(const list of indices.values())list.push({date:day,close:list.at(-1).close+1});
+  for(const item of items.values())item.rows.push({...item.rows.at(-1),date:day,value:item.rows.at(-1).value+.1});
+ }
+ const series=new Map(MARKET_SECTORS.flatMap(s=>[s.ticker,...s.stocks.map(r=>r[0])]).map(id=>[id,rows]));
+ const run=()=>forecast(rows,'rollingRelease',items);
+ const bind=day=>{
+  const clock=new Date(day+'T12:00Z');
+  bindCurrentSignals(items,indices,day,clock,()=>clock,{source:'Yahoo Finance',generatedOn:day,series});
+ };
+ append('2026-12-29');
+ bind('2026-12-30');
+ const first=run();
+ assert.equal(first.estimates.length,10);
+ assert.equal(first.coverage.publicationDay,'2026-12-30');
+ assert.equal(first.coverage.adjustment,undefined);
+ assert.equal(first.coverage.used.length,5);
+ assert.ok(first.coverage.used.every(r=>!r.currentOnly));
+ assert.equal(forecast(rows,'releaseExcess',items).estimates.length,0);
+ assert.doesNotThrow(()=>record('NDX',rows,new Date('2026-12-31T00:01Z'),first));
+ for(let i=1;i<=24;i++)append(new Date(Date.parse('2026-12-29')+i*86400000).toISOString().slice(0,10));
+ bind('2027-01-23');
+ const after=run();
+ assert.equal(after.estimates.length,10);
+ assert.equal(after.coverage.events.sessions.length,0);
+ assert.equal(after.coverage.events.other.length,20);
+ series.delete('NVDA');
+ assert.equal(run().estimates.length,0);
+});
+
+test('v33 caps all extra votes together, excludes duplicate sources and bounds every unset sign',async()=>{
+ const {jointStudy}=await import('../src/phase25/held-scenario.mjs');
+ const data={date:'2026-12-28',symbol:'NDX',base:100,path:Array.from({length:10},(_,i)=>i%2?80:120)};
+ const ledger={...data,version:'v32',entries:trackerDefinitions.map(({id},i)=>({id,usage:i<24?'공개 모델':i<31?'개인 비교 전용':'양쪽 보류'}))};
+ const verified=ledger.entries.slice(24,31).map(({id})=>({id,sign:-1}));
+ const run=(choices,extra=[])=>jointStudy(ledger,data,verified,extra,choices);
+ const all=new Map(ledger.entries.slice(31).map(({id})=>[id,-1]));
+ assert.equal(run(all).unset,0);
+ assert.equal(run(all).ranges[0].value,115);
+ assert.equal(run(all).ranges[1].value,80);
+ const pending=run(new Map());
+ assert.equal(pending.unset,16);
+ assert.equal(pending.ranges[0].low,115);
+ assert.throws(()=>run(new Map([[verified[0].id,1]])));
+ assert.throws(()=>run(new Map([[ledger.entries[0].id,1]])));
+ assert.throws(()=>run(all,[{id:'us2y',sign:-1}]));
+});
+
+test('B320 is separate from forecast evidence and only visible after the review',async()=>{
+ const {sourceGap,reviewedAt}=await import('../src/phase25/source-gaps.mjs');
+ const t=Date.parse(reviewedAt);
+ assert.equal(sourceGap('cdx_hy',t-1),null);
+ const ids=trackerDefinitions.filter(r=>sourceGap(r.id,t));
+ assert.equal(ids.length,14);
+ assert.equal(sourceGap('inventory',t).availability,'paid-detail-observed');
+ assert.equal(sourceGap('cdx_hy',t).availability,'free-exact-unconfirmed');
+ assert.equal(sourceGap('vix',t),null);
+});

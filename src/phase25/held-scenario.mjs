@@ -1,3 +1,4 @@
+import {signalWeight} from './macro-sensitivity.mjs';
 import {el,fold,fmt,plot,select} from './ui.mjs';
 import {trackerDefinitions} from './tracker-model.mjs';
 
@@ -58,10 +59,61 @@ export function remainingHeld(session,applied=[]){
  if([...skip].some(id=>!common.some(v=>v.id===id)))throw Error('보류 범위 확인 필요');
  return common.filter(v=>!skip.has(v.id));
 }
-export function heldPanel(parent,session,results,applied=[],label){
+// Combine all non-public IDs once against the original public path.
+// A blank assumption retains its share in the denominator with no vote.
+export function jointStudy(ledger,publicResult,personal,archive,choices){
+ const check=ok=>{if(!ok)throw Error('47개 지표 비교 기준 확인 필요');};
+ const {base,path,symbol,date}=publicResult;
+ check(ledger.symbol===symbol&&ledger.date===date&&ledger.version==='v32'&&
+  ledger.entries.length===47&&path.length===10&&[base,...path].every(x=>Number.isFinite(x)&&x>0));
+ const byId=new Map(ledger.entries.map(e=>[e.id,e.usage]));
+ check(byId.size===47&&personal.length===7&&archive.length<=3);
+ const votes=new Map(),groups=new Map();
+ function add(id,sign,weight,role){
+  check(byId.get(id)===role&&!votes.has(id)&&[-1,0,1].includes(sign));
+  votes.set(id,{sign,weight});
+ }
+ for(const r of personal)add(r.id,r.sign,1,'개인 비교 전용');
+ for(const r of archive){
+  check(['fed_assets','m2','us2y'].includes(r.id)&&r.retrieved<=date&&r.strength&&r.continuity);
+  add(r.id,r.sign,signalWeight(r),'양쪽 보류');
+ }
+ for(const [id,sign] of choices){
+  check(sign===1||sign===-1);
+  add(id,sign,1,'양쪽 보류');
+ }
+ let count=0;
+ for(const {id,group} of trackerDefinitions){
+  const role=byId.get(id);
+  if(role==='공개 모델')continue;
+  check(role==='양쪽 보류'||role==='개인 비교 전용');
+  if(!groups.has(group))groups.set(group,[]);
+  groups.get(group).push(votes.get(id));
+  count++;
+ }
+ check(count===23&&groups.size>0);
+ const ranges=path.map((close,i)=>{
+  const move=close-base;
+  let against=0,unknown=0;
+  for(const list of groups.values()){
+   const share=1/(4*groups.size*list.length);
+   for(const v of list){
+    if(!v)unknown+=share;
+    else if(v.sign*move<0)against+=share*v.weight;
+   }
+  }
+  const value=base+move*(1-against),edge=base+move*(1-against-unknown);
+  return {session:i+1,value,low:Math.min(value,edge),high:Math.max(value,edge)};
+ });
+ return {symbol,date,groups:groups.size,unset:count-votes.size,ranges};
+}
+
+export function heldPanel(parent,session,results,applied=[],label,risk){
  if(!session.length||!results.length)return;
  const rows=remainingHeld(session,applied);
- drawAssumptions(parent,rows,results,label??(applied.length?'구판 방향 유지':'개인 비교'));
+ const joint=risk?.version==='v32'?choices=>risk.results.map(r=>
+  jointStudy(session.find(s=>s.symbol===r.symbol),r,risk.signals,applied,choices)):null;
+ drawAssumptions(parent,rows,results,label??(applied.length?'구판 방향 유지':'개인 비교'),false,joint);
 }
 
 export function publicAssumptions(parent,coverage,path,last,symbol,applied=[],label){
@@ -90,7 +142,7 @@ export function publicAssumptions(parent,coverage,path,last,symbol,applied=[],la
  draw();
 }
 
-function drawAssumptions(parent,rows,results,baseline,isPublic=false){
+function drawAssumptions(parent,rows,results,baseline,isPublic=false,joint=null){
  if(!rows.length)return;
  const box=fold(parent,(isPublic?'제안 · 공개 모델 외 ':'제안 · 보류 ')+rows.length+'개 지표의 방향 가정');
  el(box,'p',baseline+' 경로에 가상 조건만 적용합니다. 보류 지표의 실제 수치는 사용하지 않으며 전망 발행·성과·저장에 반영하지 않습니다.');
@@ -112,10 +164,22 @@ function drawAssumptions(parent,rows,results,baseline,isPublic=false){
  };
  presets(controls,rows,'전체');
  const {groups}=heldScenario(rows,choices,results[0]);
+ let comparison;
  function draw(){
   chart.replaceChildren();
   el(chart,'p','사용자 가정 '+choices.size+'개 · 관측 추가 0개');
   el(chart,'small','기준 경로 '+(47-rows.length)+'개 · 미지정 '+(rows.length-choices.size)+'개 · 사용자 가정은 관측값이 아닙니다.');
+  if(joint){
+   const group=fold(chart,'제안 v33 · 47개 지표 통합 가정 · 미지정 '+(rows.length-choices.size)+'개');
+   group.open=comparison?.open??false;
+   comparison=group;
+   el(group,'small','공개 v32의 24개 외 나머지 23개를 축별로 묶습니다. 개인 비교와 선택한 구판(v30 강도), 사용자 가정을 한 번만 적용해 변동폭을 최대 25% 줄입니다. 범위는 미지정 조건의 양 끝값입니다. 발행·저장하지 않습니다.');
+   for(const r of joint(choices)){
+    el(group,'p',r.symbol+' · '+r.date+' 기준 · '+r.groups+'개 축 · 미지정 '+r.unset+'개');
+    for(const v of r.ranges.filter(v=>[1,5,10].includes(v.session)))
+     el(group,'p','+'+v.session+'거래일 추정 '+fmt(v.value)+(r.unset?' · 범위 '+fmt(v.low)+' ~ '+fmt(v.high):''));
+   }
+  }
   if(choices.size<rows.length){
    const summary=fold(chart,'제안 · 미지정 조건에 따른 변동 범위');
    el(summary,'small','선택한 조건을 유지하고 나머지를 모두 상승 또는 모두 하락 요인으로 둔 경우입니다. 신뢰구간이 아니며 지표 수치는 추가하지 않습니다.');

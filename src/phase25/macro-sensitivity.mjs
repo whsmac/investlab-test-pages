@@ -98,7 +98,7 @@ export async function macroDirections(files,partial=false){
 }
 
 export function macroEdition(risk){
- const edition=['v17','v18','v19','v20','v21','v22','v24','v25','v26','v27','v29','v31'].includes(risk?.version)?{count:24,at:aspAvailableAt}:['v15','v16'].includes(risk?.version)?{count:23,at:creditAvailableAt}:risk?.version==='v11'?{count:20,at:spot.availableAt}:
+ const edition=['v17','v18','v19','v20','v21','v22','v24','v25','v26','v27','v29','v31','v32'].includes(risk?.version)?{count:24,at:aspAvailableAt}:['v15','v16'].includes(risk?.version)?{count:23,at:creditAvailableAt}:risk?.version==='v11'?{count:20,at:spot.availableAt}:
   ['v12','v13','v14'].includes(risk?.version)?{count:21,at:cryptoMood.availableAt}:null;
  return edition&&risk.total===edition.count+7?edition:null;
 }
@@ -107,7 +107,7 @@ export async function macroStudy(risk,session,files,now=new Date()){
  const edition=macroEdition(risk);
  check(edition&&risk.signals.length===7&&risk.results.length===2&&
   session?.length===2&&now.toISOString().slice(0,10)==='2026-12-29'&&now>=new Date(edition.at));
- const signals=await macroDirections(files,['v21','v22','v24','v25','v26','v27','v29','v31'].includes(risk.version));
+ const signals=await macroDirections(files,['v21','v22','v24','v25','v26','v27','v29','v31','v32'].includes(risk.version));
  const results=['NDX','SPX'].map(symbol=>{
   const s=session.find(v=>v.symbol===symbol),r=risk.results.find(v=>v.symbol===symbol);
   check(r?.date==='2026-12-28'&&s?.date===r.date&&s.version===risk.version&&s.used===edition.count&&s.personal===7&&
@@ -146,14 +146,18 @@ export function localProjection(coverage,path,last,signals){
 export function scaleByStrength(base,path,signals,continuous=false){
  check(signals.length>0&&signals.every(s=>[-1,0,1].includes(s.sign)&&
   (s.strength?.rank==null||Number.isFinite(s.strength.rank)&&s.strength.rank>=0&&s.strength.rank<=1)));
- const weights=signals.map(s=>{
-  const ratio=continuous&&s.continuity?s.continuity.ratio:1;
-  check(Number.isFinite(ratio)&&ratio>=0&&ratio<=1);
-  return ratio*(s.strength?.rank??Number(!s.strength||s.sign===s.previousSign));
- });
+ const weights=signals.map(s=>signalWeight(s,continuous));
  return path.map(close=>{
   const move=close-base;
   const opposite=signals.reduce((sum,s,i)=>s.sign*move<0?sum+weights[i]:sum,0);
   return base+move*(1-opposite/(4*signals.length));
  });
+}
+
+// One local vote per verified source, with the same attenuation as v30.
+export function signalWeight(s,continuous=true){
+ const ratio=continuous&&s.continuity?s.continuity.ratio:1;
+ const rank=s.strength?.rank??Number(!s.strength||s.sign===s.previousSign);
+ check([ratio,rank].every(v=>Number.isFinite(v)&&v>=0&&v<=1));
+ return ratio*rank;
 }

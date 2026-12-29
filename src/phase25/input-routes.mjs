@@ -1,3 +1,4 @@
+import {sourceGap} from './source-gaps.mjs';
 import {heldEvidence} from './held-evidence.mjs';
 import checks from './source-checks.mjs';
 import {routeChecks} from './route-checks.mjs';
@@ -41,6 +42,24 @@ export function inputRoutePanel(parent,coverage,issued,symbol,asOf,model){
  el(box,'small','선택한 공개 모델 기준입니다. 1.5 수집 경로와 실제 입력을 구분하며, 계정 자료는 조회하지 않습니다.');
  const types=['직접 입력','혼합 ASP 가정','변경 효력일 사용','발표일만 사용','미사용'];
  const groups=types.map(role=>[role,rows.filter(r=>r.role===role)]).filter(([,list])=>list.length);
+ const gaps=rows.filter(({route})=>sourceGap(route.id));
+ if(gaps.length){
+  const summary=fold(box,'제안 · 1.5 B320 출처·정의 제약 '+gaps.length+'개');
+  el(summary,'small','2026-12-30 조사 기준 · 공개 참고판 사용 여부와 원표 확인 여부를 구분합니다. 제약이 따로 적히지 않은 항목도 원본 일치가 보장되지는 않습니다.');
+  for(const {route:r,role} of gaps){
+   const {label,reference}=sourceGap(r.id);
+   const detail=fold(summary,r.label+' · '+role);
+   el(detail,'p',label);
+   if(!reference)continue;
+   el(detail,'small',[reference.asOf??reference.referenceNote??'기준일 미확인',reference.kind].join(' · '));
+   for(const link of reference.links){
+    if(!link.url?.startsWith('https://'))continue;
+    const a=el(el(detail,'p'),'a',(link.source??link.method??'출처')+' →');
+    a.href=link.url;a.target='_blank';a.rel='noopener noreferrer';
+   }
+  }
+  el(summary,'p','별도 재고 항목 · '+sourceGap('inventory').label);
+ }
  const filter=select(box,'활용 구분',Object.fromEntries(groups.map(([role,list])=>[role,role+' '+list.length+'개'])));
  el(box,'button','전체 47개 공개 모델 사용 내역 저장 · CSV').onclick=()=>{
   const a=document.createElement('a');
@@ -65,6 +84,8 @@ export function inputRoutePanel(parent,coverage,issued,symbol,asOf,model){
    if(reason)el(section,'p','직접 입력 제외 · '+reason);
    el(section,'p','1.5 '+r.modeLabel+' · '+r.source);
    el(section,'small',r.scope);
+   const gap=sourceGap(r.id);
+   if(gap)el(section,'p','1.5 B320 · '+gap.label);
    const review=checks[r.id];
    if(review){
     el(section,'p','형님 트래커 값·출처 대조 '+review[0]+' · '+review[1]);
@@ -96,9 +117,11 @@ export function routeCsv(rows,symbol,asOf,model){
  const data=[['지수','기준일','모델','지표 ID','지표','공개 모델 활용','실제 입력 출처','입력 기준·발표일','보고·추정','발표일 대응','적용 또는 제외 사유','1.5 경로','1.5 출처','범위·제약','참고 링크','1.5 B192·B285 값·출처 대조 (2026-12-29)','대조 사유','참고 기록']];
  for(const {role,route:r,input:v,window,sessions,reason} of rows){
   const links=trackerSourceRoute(r.id)?.routes.map(l=>l.url)??[];
+  const check=[...checks[r.id]],gap=sourceGap(r.id);
+  if(gap)check[2]=[check[2],'1.5 B320 (2026-12-30) '+gap.label].filter(Boolean).join(' · ');
   data.push([symbol,asOf,model,r.id,r.label,role,v?.source??window?.source,v?.date??window?.effective,
    v?(v.estimated?'추정':'보고'):window?'보고':'',sessions.join(' / '),reason??v?.description??'과거 지표 변화 비교',
-   r.modeLabel,r.source,r.scope,[...new Set([v?.url,window?.url,...links].filter(Boolean))].join(' '),...checks[r.id]]);
+   r.modeLabel,r.source,r.scope,[...new Set([v?.url,window?.url,...links].filter(Boolean))].join(' '),...check]);
  }
  return '\uFEFF'+data.map(row=>row.map(escape).join(',')).join('\r\n')+'\r\n';
 }
