@@ -5,7 +5,7 @@ import {validateMarketBenchmarkReport} from '../src/market/market-index-validati
 import {inspectReviewFallback} from './phase15-review-replay.mjs';
 import {scheduledSourceGate,scheduledIntakeMode} from './phase15-source-gate.mjs';
 import {sharedResponseLoader} from './phase15-shared-response.mjs';
-import {readRunPublicHistory} from './phase15-run-review-artifacts.mjs';
+import {readRunPublicReviewInputs} from './phase15-run-review-artifacts.mjs';
 import {inspectReviewStateStore} from './phase15-review-state-store.mjs';
 export async function inspectCollectorInputs(env,{now=new Date(),checkSeen,checkReuse,benchmarkDefault=new URL('../data/market-index-benchmarks.json',import.meta.url)}={}){
  const inputs={};
@@ -29,7 +29,7 @@ export async function inspectCollectorInputs(env,{now=new Date(),checkSeen,check
   return {status:report.ignored||report.conflictingOrInvalid?'partial-review':'valid',
    ignored:report.ignored,conflictingOrInvalid:report.conflictingOrInvalid};
  });
- await check('publicHistory',async()=>({status:(await readRunPublicHistory(env.PHASE15_PUBLIC_RESEARCH_HISTORY,{knownAt:now.toISOString()})).status}));
+ await check('publicHistory',async()=>{const r=await readRunPublicReviewInputs(env.PHASE15_PUBLIC_RESEARCH_HISTORY,env.PHASE15_PUBLIC_RESEARCH_NOTES,{knownAt:now.toISOString()});return {status:r.historyStatus,notesStatus:r.notesStatus,mergeStatus:r.mergeStatus};});
  await check('reviewStore',async()=>await inspectReviewStateStore(env.PHASE15_REVIEW_STATE_DIR,{now}));
  await check('pendingFallback',async()=>inspectReviewFallback(env.PHASE15_REVIEW_PENDING_DIR,{knownAt:now.toISOString()}));
  await check('benchmarks',async()=>{
