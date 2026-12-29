@@ -7,7 +7,8 @@ import {mkdtemp,writeFile,readFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
-import {DAILY,isoDay,dailyUrl,closeDay,validPrice,validRecord,identityOf} from '../src/market/phase15-account-daily.mjs';
+import {inspectSources} from './phase15-source-timing.mjs';
+import {DAILY,collectionBoundary,boundaryReceipts,isoDay,dailyUrl,closeDay,validPrice,validRecord,identityOf} from '../src/market/phase15-account-daily.mjs';
 import {WEEKLY,baselineKey,weekDue,weeklyUrl,parseWeekly,weeklyIdentity,validWeekRecord} from '../src/market/phase15-account-weekly.mjs';
 import {parseHistorySheet} from '../src/market/phase15-giw-sheet.mjs';
 import {readGiwNextSheet} from '../src/market/phase15-giw-next-zip.mjs';
@@ -15,8 +16,8 @@ import {INDEX,BASE_EDITION,editions,reportUrls,parseEdition,reportKey,reportIden
 import {gpuUrl,dueMonths,parseGpuMonth,gpuIdentity,gpuKey,validGpu} from '../src/market/phase15-account-gpu.mjs';
 import {parseBounds,rateUrls,parseQuarters,pairIdentity,pairKey,validPair,QUARTERS,RATE_BASE,RATE_DIGEST,NDX_DIGEST} from '../src/market/phase15-account-pairs.mjs';
 import {hbmReport,hbmFreshness} from '../src/market/phase15-hbm-freshness.mjs';
-import {inventoryIdentity,validInventory} from '../src/market/phase15-account-inventory.mjs';
-import {collectInventory,collectChips,validLta} from './phase15-chip-intake.mjs';
+import {researchIdentity,validResearch,inventoryIdentity,validInventory} from '../src/market/phase15-account-inventory.mjs';
+import {collectResearch,collectInventory,collectChips,validLta} from './phase15-chip-intake.mjs';
 const sha=s=>createHash('sha256').update(s).digest('hex');
 const ensure=(ok,why='invalid-source')=>{if(!ok)throw Error(why)};
 const decimal=s=>{ensure(/^[-]?\d+(?:\.\d+)?$/.test(s)&&Number.isFinite(+s));return +s};
@@ -27,16 +28,6 @@ const usDate=s=>{
 const anchors={
  giwcomp:'42fd1146791ef6dc29ddd97333c1ee8b0a632486b4f85d2c5f6db0fa8398df6d',
  giwsox:'4119c5f74e7e397ddeb723ab8594bf16d04ddad10fd5c3173c864841448472a9'
-};
-const boundaryReceipts={
- "comp": "e59d6edf9b05ff18fe9963fa0b819b7d1d6386cea15860a9f6492a398c4e92a9",
- "sox": "5e360145f2e08ae182bf448214c779f380827734fed0f1a5617112498818b80e",
- "djia": "13e900dba0f177f07ebe68aaf94a12582d1796680c785d8a46226eb641b97ea8",
- "hy": "126f0223be0f04d43aac1b8552dce52f0284f0464b74e0fa67eb3f8244257479",
- "btc": "9846927a0d9691e25dd7ccb5718eed0b956945407ce15c47830c7917d7e81b59",
- "nq": "14ac75c26f7b620d5c18513118bbb4102b62d067685be8a981ea9646d9f18e79",
- "sentiment": "6598f5df546217f7b897037994b3a98de2e937a21d4f9d34856471d62a1bd3b2",
- "trader": "d99bd1c50ce82351f61c4299f91e367690d56120e7c70fd5965d6c15ec5738a5"
 };
 const HEADERS={
  vix:'DATE,OPEN,HIGH,LOW,CLOSE',vixfred:'observation_date,VIXCLS',
@@ -131,7 +122,7 @@ function build(feed,row,meta,state,peer){
 }
 function checkpointKeys(seen){
  const keys=new Set(seen.map(d=>typeof d==='string'?d:d.document_key));
- ensure([...keys].every(k=>/^p15inventory_[0-9]{6}_[a-f0-9]{24}$/.test(k)||/^p15release\d{8}_vlsiLta_[a-f0-9]{24}$/.test(k)||/^p15pair_(?:bounds_\d{8}|(?:ndx|spx)_\d{4}Q[1-4])_[a-f0-9]{24}$/.test(k)||/^p15gpu_\d{6}_(?:closed|partial)_[a-f0-9]{24}$/.test(k)||/^(?:p15fsr|p15obs_[a-z]+|p15week_(?:WTREGEN|WRESBAL))_\d{8}_[a-f0-9]{24}$/.test(k)),'invalid-checkpoint');
+ ensure([...keys].every(k=>/^p15inventory_research_[0-9]{8}_[a-f0-9]{24}$/.test(k)||/^p15inventory_[0-9]{6}_[a-f0-9]{24}$/.test(k)||/^p15release\d{8}_vlsiLta_[a-f0-9]{24}$/.test(k)||/^p15pair_(?:bounds_\d{8}|(?:ndx|spx)_\d{4}Q[1-4])_[a-f0-9]{24}$/.test(k)||/^p15gpu_\d{6}_(?:closed|partial)_[a-f0-9]{24}$/.test(k)||/^(?:p15fsr|p15obs_[a-z]+|p15week_(?:WTREGEN|WRESBAL))_\d{8}_[a-f0-9]{24}$/.test(k)),'invalid-checkpoint');
  return keys;
 }
 // Compare published precision only. Never join, round or replace stored series.
@@ -143,7 +134,7 @@ export function compareIndexCloses(feed,fred,giw){
  return {peer:'giw'+feed,decimals:2,commonDays:dates.length,lastCommon:dates.at(-1)?.date??null,
   differences:differences.length,lastDifference:differences.at(-1)?.date??null};
 }
-export async function collect({now=new Date(),load=download,feeds=Object.keys(DAILY),reuse=[],seen=[]}={}){
+export async function collect({now=new Date(),load=download,loadStatus=load===download?downloadPublic:null,feeds=Object.keys(DAILY),reuse=[],seen=[]}={}){
  const known=checkpointKeys(seen);
  const end=closeDay(now),result=[],audit=[],entries=new Map();
  ensure(isoDay(end)&&end>='2026-12-28'&&feeds.every(k=>Object.hasOwn(DAILY,k)));
@@ -153,6 +144,11 @@ export async function collect({now=new Date(),load=download,feeds=Object.keys(DA
   ensure(res.url===url&&Number.isFinite(at)&&new Date(at).toISOString()===res.retrievedAt&&through<=closeDay(at),'source-mismatch');
   const {rows,pending}=await parseFeed(key,res.body,through);
   return {rows,pending,meta:{url,end:through,retrievedAt:res.retrievedAt,receipt:sha(res.body)}};
+ }
+ const history=new Map();
+ for(const key of known){
+  const m=/^p15obs_(nq|sentiment)_(\d{8})_/.exec(key);
+  if(m)history.set(m[0],(history.get(m[0])||0)+1);
  }
  const jobs=[...new Set(feeds.filter(k=>!reuse.includes(k)))];
  if(jobs.includes('vix'))jobs.push('vixfred');
@@ -176,7 +172,7 @@ export async function collect({now=new Date(),load=download,feeds=Object.keys(DA
   for(const r of rows)peerDates.get(id).add(r.date);
  }
  for(const {feed,rows,pending,meta} of entries.values()){
-  const through=DAILY[feed]?.through,latest=rows.at(-1).date;
+  const through=collectionBoundary(feed),latest=rows.at(-1).date;
   const report={feed,latest,pending,status:'checked',candidates:0,conflicts:0,existing:0};
   audit.push(report);
   // Peer dates identify a gap for review, never a source of replacement values.
@@ -211,10 +207,17 @@ export async function collect({now=new Date(),load=download,feeds=Object.keys(DA
     }
    }
    const candidate=build(feed,row,meta,state,state==='matched'?fred.meta:null);
+   if((feed==='nq'||feed==='sentiment')&&row.date>through){
+    const count=history.get(candidate.document_key.slice(0,-24))||0;
+    if(count>1||count&&!known.has(candidate.document_key)){
+     report.conflicts++;report.lastRevision=row.date;
+    }
+   }
    if(known.has(candidate.document_key)){report.existing++;continue;}
    result.push(candidate);report.candidates++;
   }
  }
+ await inspectSources(entries,audit,loadStatus);
  return {end,audit:audit.sort((a,b)=>a.feed.localeCompare(b.feed)),documents:result.sort((a,b)=>a.document_key.localeCompare(b.document_key))};
 }
 
@@ -345,13 +348,17 @@ const guardedOwner=`select o.user_id from public.investlab_phase2_pilot_owner o
 export function privateSql(docs){
  ensure(docs.length>0&&docs.length<=50&&new Set(docs.map(d=>d.document_key)).size===docs.length);
  for(const {document_key:key,payload:p} of docs){
-  if(p.format==='P15_INVENTORY_1')ensure(validInventory(key,p,sha(inventoryIdentity(p))));
+  if(p.format==='P15_INVENTORY_RESEARCH_1')ensure(validResearch(key,p,sha(researchIdentity(p))));
+  else if(p.format==='P15_INVENTORY_1')ensure(validInventory(key,p,sha(inventoryIdentity(p))));
   else if(p.format==='P15_RELEASE_1')ensure(validLta(key,p));
   else if(p.format==='P15_PAIR_1')ensure(validPair(key,p,sha(pairIdentity(p))));
   else if(p.format==='P15_GPU_1')ensure(validGpu(key,p,sha(gpuIdentity(p))));
   else if(p.format==='P15_FSR_1')ensure(validReport(key,p,sha(reportIdentity(p))));
   else if(p.format==='P15_WEEK_1')ensure(validWeekRecord(key,p,sha(weeklyIdentity(p.symbol,p.rows))));
-  else ensure(validRecord(key,p)&&key.endsWith('_'+sha(identityOf(p)).slice(0,24)));
+  else{
+   ensure(validRecord(key,p)&&key.endsWith('_'+sha(identityOf(p)).slice(0,24)));
+   if(p.state==='revision')ensure(sha(JSON.stringify([p.feed,p.asOf,p.value]))!==boundaryReceipts[p.feed]);
+  }
  }
  const batch=Buffer.from(JSON.stringify(docs)).toString('base64');
  const common=`with owner_row as (${guardedOwner}), input as (
@@ -376,6 +383,7 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
    from public.investlab_phase2_documents d join owner_row o on d.user_id=o.user_id
    where d.module='research_reference' and d.revision=1 and
    ((d.document_key ~ '^p15release[0-9]{8}_vlsiLta_[a-f0-9]{24}$' and d.payload->>'format'='P15_RELEASE_1')
+    or (d.document_key ~ '^p15inventory_research_[0-9]{8}_[a-f0-9]{24}$' and d.payload->>'format'='P15_INVENTORY_RESEARCH_1')
     or (d.document_key ~ '^p15inventory_[0-9]{6}_[a-f0-9]{24}$' and d.payload->>'format'='P15_INVENTORY_1')
     or (d.document_key like 'p15obs%' and d.payload->>'format'='P15_DAILY_2')
     or (d.document_key like 'p15pair%' and d.payload->>'format'='P15_PAIR_1')
@@ -385,7 +393,7 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   process.exit(0);
  }
  const reuse=(process.env.PHASE15_REUSED||'').split(',').filter(Boolean);
- ensure(reuse.every(k=>['fsr','gpu','bounds','ndx','spx','hbm','contracts','inventory'].includes(k)||Object.hasOwn(DAILY,k)||Object.hasOwn(WEEKLY,k)),'unknown-reuse');
+ ensure(reuse.every(k=>['fsr','gpu','bounds','ndx','spx','hbm','contracts','inventory','inventory-research'].includes(k)||Object.hasOwn(DAILY,k)||Object.hasOwn(WEEKLY,k)),'unknown-reuse');
  const seen=process.env.PHASE15_SEEN?JSON.parse(await readFile(process.env.PHASE15_SEEN,'utf8')):[];
  const now=new Date();
  const {end,audit,documents}=await collect({now,reuse,seen});
@@ -401,6 +409,8 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  documents.push(...chips.documents);audit.push(...chips.audit);
  const inventory=await collectInventory({now,reuse,seen,load:downloadPublic});
  documents.push(...inventory.documents);audit.push(...inventory.audit);
+ const research=await collectResearch({reuse,seen,load:downloadPublic});
+ documents.push(...research.documents);audit.push(...research.audit);
  audit.push(await reviewHbm({now,reuse}));
  const dir=await mkdtemp(join(tmpdir(),'il-daily-'));
  for(let i=0;i<documents.length;i+=25){

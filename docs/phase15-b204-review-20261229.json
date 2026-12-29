@@ -1,0 +1,320 @@
+{
+  "formalResult": null,
+  "trackerCompared": false,
+  "slots": 354,
+  "prior": {
+    "pending": 0,
+    "pass": 75,
+    "fail": 26,
+    "blocked": 253
+  },
+  "review": [
+    {
+      "itemId": "sp500",
+      "criterion": "value_source",
+      "reason": "phase1-close-date"
+    },
+    {
+      "itemId": "nasdaq100",
+      "criterion": "value_source",
+      "reason": "phase1-close-date"
+    },
+    {
+      "itemId": "market_summary",
+      "criterion": "value_source",
+      "reason": "phase1-close-date"
+    },
+    {
+      "itemId": "us10y",
+      "criterion": "value_source",
+      "reason": "phase1-close-date"
+    },
+    {
+      "itemId": "wti",
+      "criterion": "value_source",
+      "reason": "phase1-close-date"
+    },
+    {
+      "itemId": "dow",
+      "criterion": "value_source",
+      "reason": "account-date"
+    },
+    {
+      "itemId": "nasdaq",
+      "criterion": "value_source",
+      "reason": "account-date"
+    },
+    {
+      "itemId": "sox",
+      "criterion": "value_source",
+      "reason": "account-date"
+    },
+    {
+      "itemId": "nasdaq100_futures",
+      "criterion": "value_source",
+      "reason": "account-date"
+    },
+    {
+      "itemId": "vix",
+      "criterion": "value_source",
+      "reason": "account-date"
+    },
+    {
+      "itemId": "hy_spread",
+      "criterion": "value_source",
+      "reason": "account-date"
+    },
+    {
+      "itemId": "cnn_fear_greed",
+      "criterion": "value_source",
+      "reason": "account-date"
+    },
+    {
+      "itemId": "bank_reserves",
+      "criterion": "value_source",
+      "reason": "h41-different-column"
+    },
+    {
+      "itemId": "tga",
+      "criterion": "value_source",
+      "reason": "h41-different-column"
+    },
+    {
+      "itemId": "cdx_hy",
+      "criterion": "value_source",
+      "reason": "different-credit-definition"
+    },
+    {
+      "itemId": "sp500_growth_margin",
+      "criterion": "value_source",
+      "reason": "forecast-vintage"
+    },
+    {
+      "itemId": "nasdaq100_growth_margin",
+      "criterion": "value_source",
+      "reason": "forecast-vintage"
+    },
+    {
+      "itemId": "usdkrw",
+      "criterion": "value_source",
+      "reason": "unresolved-observation"
+    },
+    {
+      "itemId": "us10y",
+      "criterion": "history_reference",
+      "reason": "unresolved-observation"
+    },
+    {
+      "itemId": "wti",
+      "criterion": "history_reference",
+      "reason": "unresolved-observation"
+    },
+    {
+      "itemId": "market_summary",
+      "criterion": "interpretation",
+      "reason": "briefing-context"
+    },
+    {
+      "itemId": "fed_briefing",
+      "criterion": "interpretation",
+      "reason": "briefing-context"
+    },
+    {
+      "itemId": "inventory",
+      "criterion": "value_source",
+      "reason": "inventory-quantity"
+    },
+    {
+      "itemId": "inventory",
+      "criterion": "interpretation",
+      "reason": "inventory-quantity"
+    },
+    {
+      "itemId": "glossary",
+      "criterion": "value_source",
+      "reason": "glossary-recheck"
+    },
+    {
+      "itemId": "glossary",
+      "criterion": "interpretation",
+      "reason": "glossary-recheck"
+    }
+  ],
+  "summaryDates": {
+    "current": "2026-12-28",
+    "baseline": "2026-12-24",
+    "included": [
+      "sp500",
+      "nasdaq100",
+      "us10y"
+    ]
+  },
+  "checks": {
+    "us10y": {
+      "day": "2026-12-21",
+      "alternative": "DGS10",
+      "tnxMinusDgs10Bp": -1
+    },
+    "usdkrw": {
+      "day": "2026-12-24",
+      "primaryMatchesH10": true,
+      "yahooMatchesH10": false
+    },
+    "wti": {
+      "day": "2026-12-23",
+      "contract": "FEB 27",
+      "matchesLast": false,
+      "matchesSettlement": true
+    }
+  },
+  "revisions": {
+    "sentiment": {
+      "shared": 751,
+      "changed": 1,
+      "day": "2026-12-28",
+      "provisional": "2026-12-29",
+      "restoredAsRevision": true,
+      "revisionUsed": false,
+      "historyThrough": "2026-12-24",
+      "referenceThrough": "2026-12-24"
+    },
+    "nq": {
+      "shared": 2010,
+      "changed": 1,
+      "day": "2026-12-24",
+      "provisional": null,
+      "restoredAsRevision": true,
+      "revisionUsed": false,
+      "historyThrough": "2026-12-24",
+      "referenceThrough": "2026-12-28",
+      "contract": "MAR 27",
+      "openHighLowMatch": true,
+      "archivedMatchesLast": true,
+      "revisionMatchesSettle": true,
+      "secondaryCloseMatchesSettle": true,
+      "followingPointIsSeparate": true
+    }
+  },
+  "forecast": {
+    "sp500": {
+      "annualEdition": "2026-12-18",
+      "annualFields": [
+        "revenueGrowthPct",
+        "netMarginPct"
+      ],
+      "previousEarnings": 12,
+      "previousRevenue": 7
+    },
+    "nasdaq100": {
+      "basis": "current-members-backcast",
+      "forecast": false,
+      "through": "2026-Q3",
+      "quarters": 69
+    }
+  },
+  "weekly": [
+    {
+      "id": "tga",
+      "averageMatches": true,
+      "points": 160
+    },
+    {
+      "id": "bank_reserves",
+      "averageMatches": true,
+      "points": 160
+    }
+  ],
+  "cdxHy": {
+    "date": "2026-12-24",
+    "model": "price",
+    "expiry": "2031-12-20",
+    "benchmark": false
+  },
+  "inventory": {
+    "reportDay": "2026-12-10",
+    "pressDay": "2026-12-17",
+    "groups": [
+      "supplier-approx",
+      "us-cloud-range",
+      "pc-smartphone-direction"
+    ],
+    "trackerEditionVerified": false
+  },
+  "independentGlossary": 14,
+  "status": [
+    {
+      "feed": "hy",
+      "latest": "2026-12-24",
+      "pending": null,
+      "status": "source-through-prior-date",
+      "candidates": 0,
+      "conflicts": 0,
+      "existing": 0,
+      "publication": {
+        "url": "https://fred.stlouisfed.org/series/BAMLH0A0HYM2",
+        "day": "2026-12-24",
+        "modified": "2026-12-28T10:11:00-06:00",
+        "nextReleaseDate": "2026-12-29",
+        "alignment": "agree",
+        "retrievedAt": "2026-12-29T06:10:47.567Z"
+      }
+    },
+    {
+      "feed": "nq",
+      "latest": "2026-12-28",
+      "pending": null,
+      "status": "checked",
+      "candidates": 0,
+      "conflicts": 1,
+      "existing": 2
+    },
+    {
+      "feed": "sentiment",
+      "latest": "2026-12-28",
+      "pending": "2026-12-29",
+      "status": "preclose-retry",
+      "candidates": 0,
+      "conflicts": 1,
+      "existing": 1,
+      "snapshot": {
+        "url": "https://feargreedflow.com/api/fear-greed",
+        "asOf": "2026-12-29T01:00:00+00:00",
+        "common": 751,
+        "differences": 0,
+        "lastDifference": null,
+        "latestAgrees": true,
+        "finalCloseConfirmed": false,
+        "retrievedAt": "2026-12-29T06:12:23.118Z"
+      }
+    },
+    {
+      "feed": "vix",
+      "latest": "2026-12-28",
+      "pending": null,
+      "status": "checked",
+      "candidates": 0,
+      "conflicts": 0,
+      "existing": 13
+    },
+    {
+      "feed": "vixfred",
+      "latest": "2026-12-24",
+      "pending": null,
+      "status": "peer-gap-retry",
+      "candidates": 0,
+      "conflicts": 0,
+      "existing": 0,
+      "peerGap": 1,
+      "firstMissing": "2026-12-28",
+      "lastMissing": "2026-12-28",
+      "publication": {
+        "url": "https://fred.stlouisfed.org/series/VIXCLS",
+        "day": "2026-12-24",
+        "modified": "2026-12-28T08:37:00-06:00",
+        "nextReleaseDate": "2026-12-29",
+        "alignment": "agree",
+        "retrievedAt": "2026-12-29T06:10:48.683Z"
+      }
+    }
+  ]
+}

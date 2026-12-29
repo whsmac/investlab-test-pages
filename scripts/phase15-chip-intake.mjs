@@ -117,3 +117,36 @@ export async function collectInventory({now=new Date(),load,seen=[],reuse=[],bac
  }
  return {audit,documents};
 }
+
+import {industryIndex,researchLinks,parseResearch,researchKey,researchIdentity,validResearch} from '../src/market/phase15-account-inventory.mjs';
+export async function collectResearch({load,seen=[],reuse=[],articles=[]}){
+ const feed='inventory-research',audit=[],documents=[],known=new Set(seen.map(d=>typeof d==='string'?d:d.document_key));
+ if(reuse.includes('inventory')||reuse.includes(feed))return {audit:[{feed,status:'phase1-reuse'}],documents};
+ async function get(url){
+  const r=await load(url,600000);
+  check(r.url===url&&r.body.byteLength>0&&r.body.byteLength<=600000&&new Date(r.retrievedAt).toISOString()===r.retrievedAt);
+  return {text:new TextDecoder('utf-8',{fatal:true}).decode(r.body),receipt:digest(r.body),retrievedAt:r.retrievedAt};
+ }
+ const urls=new Set(articles);
+ try{
+  const links=researchLinks((await get(industryIndex)).text);
+  for(const url of links)urls.add(url);
+  audit.push({feed,status:'index-checked',links:links.length});
+ }catch{audit.push({feed,status:'retry',reason:'index'})}
+ for(const url of urls){
+  check(/^https:\/\/news\.einfomax\.co\.kr\/news\/articleView\.html\?idxno=\d{7,9}$/.test(url));
+  let source;
+  try{source=await get(url)}catch{audit.push({feed,url,status:'retry'});continue;}
+  try{
+   const {text,receipt,retrievedAt}=source;
+   const payload={...parseResearch(text,url),receipt,retrievedAt};
+   const hash=digest(researchIdentity(payload)),document_key=researchKey(payload,hash);
+   check(validResearch(document_key,payload,hash));
+   if(known.has(document_key)){audit.push({feed,url,status:'existing'});continue;}
+   if([...known].some(k=>k.startsWith(document_key.slice(0,-24)))){audit.push({feed,url,status:'revision-review'});continue;}
+   documents.push({document_key,payload});known.add(document_key);
+   audit.push({feed,url,status:'estimate',reportDay:payload.reportDay,published:payload.published,candidates:1});
+  }catch{audit.push({feed,url,status:'scope-review'})}
+ }
+ return {audit,documents};
+}

@@ -48,3 +48,53 @@ export function parseInventory(html,published){
  }
  return ranges.size===1?{status:'reported-range',fact:[...ranges.values()][0]}:{status:'scope-review'};
 }
+
+// The Samsung research series is a dated estimate, separate from monthly TrendForce reports.
+export const industryIndex='https://news.einfomax.co.kr/news/articleList.html?sc_section_code=S1N7&view_type=sm';
+export const pressUrl=id=>'https://news.einfomax.co.kr/news/articleView.html?idxno='+id;
+const researchShape=Object.freeze({format:'P15_INVENTORY_RESEARCH_1',scope:'private-descriptive-only',id:'inventory',
+ series:'삼성증권 메모리 재고 추정 · 연합인포맥스 보도',source:'연합인포맥스',kind:'추정',asOf:null,
+ unit:'주',supplierBasis:'three-memory-suppliers-approx',cloudBasis:'us-hyperscalers-range',consumerBasis:'pc-smartphone-direction-only'});
+const pressId=url=>/^https:\/\/news\.einfomax\.co\.kr\/news\/articleView\.html\?idxno=(\d{7,9})$/.exec(url)?.[1];
+export function researchIdentity(p){
+ return JSON.stringify([p.reportDay,p.supplierApprox,p.cloudLow,p.cloudHigh,p.consumerDirection,p.publishedAt,p.url]);
+}
+export const researchKey=(p,sha)=>'p15inventory_research_'+p.reportDay.replaceAll('-','')+'_'+sha.slice(0,24);
+export function validResearch(key,p,sha){
+ const fields=['reportDay','supplierApprox','cloudLow','cloudHigh','consumerDirection','publishedAt','published','url','receipt','retrievedAt'];
+ if(!p||Object.keys(p).length!==Object.keys(researchShape).length+fields.length||
+  !Object.keys(researchShape).every(k=>p[k]===researchShape[k])||!fields.every(k=>Object.hasOwn(p,k)))return false;
+ const at=Date.parse(p.retrievedAt),pub=Date.parse(p.publishedAt);
+ return !!pressId(p.url)&&isoDay(p.reportDay)&&isoDay(p.published)&&p.reportDay<=p.published&&
+  Number.isFinite(pub)&&new Date(pub).toISOString()===p.publishedAt&&new Date(pub+9*3600000).toISOString().slice(0,10)===p.published&&
+  Number.isFinite(at)&&new Date(at).toISOString()===p.retrievedAt&&pub<=at&&
+  [p.supplierApprox,p.cloudLow,p.cloudHigh].every(x=>Number.isFinite(x)&&x>0)&&p.cloudLow<p.cloudHigh&&
+  ['rising','falling'].includes(p.consumerDirection)&&/^[0-9a-f]{64}$/.test(p.receipt)&&
+  /^[0-9a-f]{64}$/.test(sha)&&key===researchKey(p,sha);
+}
+export function researchLinks(html){
+ const titles=[...html.matchAll(/<h4 class="titles">\s*<a href="\/news\/articleView\.html\?idxno=(\d{7,9})"[^>]*>([^<]+)<\/a>/g)];
+ check(titles.length);
+ return [...new Set(titles.filter(([,id,t])=>/메모리|D램|디램|반도체|하이닉스/.test(t)&&/재고/.test(t)).map(m=>pressUrl(m[1])))];
+}
+export function parseResearch(html,url){
+ check(pressId(url)&&html.includes('rel="canonical" id="canonical" href="'+url+'"'));
+ const times=[...html.matchAll(/property="article:published_time" content="(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\+09:00)"/g)];
+ check(times.length===1);
+ const published=times[0][1].slice(0,10),publishedAt=new Date(times[0][1]).toISOString();
+ const body=/<article\s+id="article-view-content-div"[^>]*>([\s\S]*?)<\/article>/.exec(html)?.[1];
+ check(body);
+ const lines=[...body.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi,'').matchAll(/<p>([^<>]+)<\/p>/g)].map(m=>m[1].trim());
+ const one=pattern=>{
+  const matches=lines.flatMap(s=>[...s.matchAll(pattern)]);
+  check(matches.length===1);return matches[0];
+ };
+ one(/삼성전자와 SK하이닉스, 미국 마이크론 등 글로벌 메모리 반도체 3사/g);
+ const [,issueDay,supplier]=one(/삼성증권 [^.]{1,35}지난 (\d{1,2})일 발간한 [^.]{1,90}보고서에서 메모리 3사의 재고가 현재 (\d+(?:\.\d+)?)주 내외/g);
+ const reportDay=published.slice(0,8)+issueDay.padStart(2,'0');
+ check(isoDay(reportDay)&&reportDay<published);
+ const [,low,high]=one(/미국 하이퍼스케일러(?:\(대규모 클라우드 사업자\))?의 재고는 (\d+(?:\.\d+)?)[~∼–](\d+(?:\.\d+)?)주 수준/g);
+ const [,trend]=one(/PC와 스마트폰 제조사들[^.]{0,60}재고 주수가 (반등|상승|하락)하고 있다\./g);
+ return {...researchShape,published,publishedAt,reportDay,supplierApprox:+supplier,cloudLow:+low,cloudHigh:+high,
+  consumerDirection:trend==='하락'?'falling':'rising',url};
+}

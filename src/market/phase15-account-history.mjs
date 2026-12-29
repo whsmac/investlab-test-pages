@@ -1,11 +1,11 @@
-import {inventoryIdentity,validInventory} from './phase15-account-inventory.mjs';
+import {researchIdentity,validResearch,inventoryIdentity,validInventory} from './phase15-account-inventory.mjs';
 import {isLta,ltaIdentity,validLtaRecord} from './phase15-hbm-freshness.mjs';
 async function sha(text){
  const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text));
  return Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,'0')).join('');
 }
 import {readPage} from './phase15-account-read.mjs';
-import {validRecord,identityOf} from './phase15-account-daily.mjs';
+import {boundaryReceipts,validRecord,identityOf} from './phase15-account-daily.mjs';
 import {decodeWeek,weeklySummaries} from './phase15-account-weekly.mjs';
 import {decodeReport} from './phase15-account-fsr.mjs';
 import {decodeGpu} from './phase15-account-gpu.mjs';
@@ -26,18 +26,21 @@ export async function readAccountHistory(client,current){
  for(let start=0;start<keys.length;start+=10){
   const part=keys.slice(start,start+10);
   let missing=part;
-  for(let attempt=0;attempt<2&&missing.length;attempt++){
+  // A server cap can be below half the slice. Each partial response must make
+  // progress. At most one extra call is allowed after an empty first response.
+  for(let attempt=0;missing.length;attempt++){
    const get=()=>client.from('investlab_phase2_documents').select('user_id,module,document_key,revision,payload')
     .eq('user_id',owner).eq('module','research_reference').in('document_key',missing).limit(missing.length+1);
    const out=await readPage(get,current);
    check(current()&&!out.error&&Array.isArray(out.data)&&out.data.length<=missing.length);
+   check(attempt===0||out.data.length>0);
    const left=new Set(missing);
    for(const r of out.data){
     check(r?.user_id===owner&&r.module==='research_reference'&&r.revision===1&&left.delete(r.document_key));
     data.push(r);
    }
    missing=[...left];
-   if(missing.length&&!attempt)check(await identity()===owner);
+   if(missing.length)check(await identity()===owner);
   }
   check(missing.length===0);
  }
@@ -98,7 +101,9 @@ export async function readReleases(client,current,{onInvalid=()=>{},now=Date.now
     try{
      if(prefix==='p15inventory'){
       const p=d.payload;
-      check(d.revision===1&&Date.parse(p.retrievedAt)<=now&&validInventory(d.document_key,p,await sha(inventoryIdentity(p))));
+      check(d.revision===1&&Date.parse(p.retrievedAt)<=now);
+      if(p.format==='P15_INVENTORY_RESEARCH_1')check(validResearch(d.document_key,p,await sha(researchIdentity(p))));
+      else check(validInventory(d.document_key,p,await sha(inventoryIdentity(p))));
       rows.push(p);
      }
      else if(prefix==='p15pair')pairs.push(await decodePair(d,now));
@@ -116,6 +121,8 @@ export async function readReleases(client,current,{onInvalid=()=>{},now=Date.now
      else{
       check(!d.payload?.weekly&&!d.payload?.fsr&&!d.payload?.gpu&&!d.payload?.pair&&d.revision===1&&validRecord(d.document_key,d.payload)&&Date.parse(d.payload.retrievedAt)<=now&&(!d.payload.comparedAt||Date.parse(d.payload.comparedAt)<=now));
       check(d.document_key.endsWith('_'+(await sha(identityOf(d.payload))).slice(0,24)));
+      const {feed,asOf,value,state}=d.payload;
+      if(state==='revision')check(await sha(JSON.stringify([feed,asOf,value]))!==boundaryReceipts[feed]);
       rows.push(d.payload);
      }
     }catch{onInvalid();}

@@ -8,10 +8,22 @@ export const DAILY=Object.freeze({
  vix:spec('vix','Cboe VIX 종가','pt','VIX_History.csv','2026-12-08',''),
  btc:spec('btc_etf','CoinBoss · 미국 현물 BTC ETF 순유입 (대안)','USD 백만','CoinBoss_BTC_ETF_daily_20261228.json','2026-12-24',''),
  nq:spec('nasdaq100_futures','Chief-rich · Yahoo NQ=F 연속선물 종가 (정산·롤 미확인)','pt','Yahoo_NQ_daily_20261224.csv','2026-12-24',''),
- sentiment:spec('cnn_fear_greed','FearGreedFlow · 장 마감 후 관측 (2차)','점','FearGreedFlow_daily_20261229_postclose.csv','2026-12-28',''),
+ sentiment:spec('cnn_fear_greed','FearGreedFlow · 장 마감 후 관측 (2차)','점','FearGreedFlow_daily_20261229_postclose.csv','2026-12-24',''),
  trader:spec('nasdaq','Nasdaq Trader · Composite 종가','pt','NasdaqTrader_daily2026_20261228.txt','2026-12-22',''),
  giwcomp:spec('nasdaq','Nasdaq GIW · COMP EOD','pt','Nasdaq_GIW_COMP_EOD_20231215_20261228.xlsx','2026-12-28',''),
  giwsox:spec('sox','Nasdaq GIW · SOX EOD','pt','Nasdaq_GIW_SOX_EOD_20231215_20261228.xlsx','2026-12-28',''),
+});
+// B188 keeps Dec 28 in the file for revision checks, but the usable series ends Dec 24.
+export const collectionBoundary=feed=>feed==='sentiment'?'2026-12-28':DAILY[feed]?.through;
+export const boundaryReceipts=Object.freeze({
+ "comp": "e59d6edf9b05ff18fe9963fa0b819b7d1d6386cea15860a9f6492a398c4e92a9",
+ "sox": "5e360145f2e08ae182bf448214c779f380827734fed0f1a5617112498818b80e",
+ "djia": "13e900dba0f177f07ebe68aaf94a12582d1796680c785d8a46226eb641b97ea8",
+ "hy": "126f0223be0f04d43aac1b8552dce52f0284f0464b74e0fa67eb3f8244257479",
+ "btc": "9846927a0d9691e25dd7ccb5718eed0b956945407ce15c47830c7917d7e81b59",
+ "nq": "14ac75c26f7b620d5c18513118bbb4102b62d067685be8a981ea9646d9f18e79",
+ "sentiment": "6598f5df546217f7b897037994b3a98de2e937a21d4f9d34856471d62a1bd3b2",
+ "trader": "d99bd1c50ce82351f61c4299f91e367690d56120e7c70fd5965d6c15ec5738a5"
 });
 export const isoDay=d=>typeof d==='string'&&/^\d{4}-\d\d-\d\d$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().slice(0,10)===d;
 const endpoint=Object.freeze({
@@ -39,11 +51,12 @@ export const identityOf=({feed,asOf,value,state})=>JSON.stringify([feed,asOf,val
 export function validRecord(key,p){
  if(typeof key!=='string'||!p||p.format!=='P15_DAILY_2'||!Object.hasOwn(DAILY,p.feed))return false;
  const f=DAILY[p.feed],at=Date.parse(p.retrievedAt);
- if(!Number.isFinite(at)||new Date(at).toISOString()!==p.retrievedAt||!isoDay(p.asOf)||!isoDay(p.end)||p.asOf>p.end||p.end>closeDay(at)||p.asOf<f.through)return false;
+ if(!Number.isFinite(at)||new Date(at).toISOString()!==p.retrievedAt||!isoDay(p.asOf)||!isoDay(p.end)||p.asOf>p.end||p.end>closeDay(at)||p.asOf<collectionBoundary(p.feed))return false;
  const prefix='p15obs_'+p.feed+'_'+p.asOf.replaceAll('-','')+'_';
  if(!key.startsWith(prefix)||!/^[a-f0-9]{24}$/.test(key.slice(prefix.length)))return false;
  if(p.url!==dailyUrl(p.feed,p.end)||p.published!==null||!validPrice(p.feed,p.value)||p.id!==f.id||p.unit!==f.unit||p.file!==f.file||p.series!==f.series||p.kind!=='관측'||p.scope!=='private-descriptive-only')return false;
- if((p.asOf===f.through)!==(p.state==='revision'))return false;
+ if((p.asOf===collectionBoundary(p.feed))!==(p.state==='revision'))return false;
+ if(p.state==='revision'&&!Object.hasOwn(boundaryReceipts,p.feed))return false;
  if(p.feed!=='hy'&&[0,6].includes(new Date(p.asOf).getUTCDay()))return false;
  if(!['observation','revision','matched','single'].includes(p.state))return false;
  if(p.feed==='vix'){
