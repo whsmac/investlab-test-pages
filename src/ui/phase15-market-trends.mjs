@@ -1,3 +1,4 @@
+import {createReviewPreview} from '../market/phase15-review-preview.mjs';
 import {renderPrimaryPublicReference} from './phase15-primary-public-reference.mjs';
 import {createFngPublicReader} from '../market/phase15-fng-public-reader.mjs';
 import {renderPublicEvidence} from './phase15-public-evidence-ui.mjs';
@@ -174,6 +175,7 @@ function localHistoryCardSummary(id){
  return candidates.map(r=>r?.summary?.()).find(Boolean)||null;
 }
 const fngPublicReader=createFngPublicReader();
+const stagedReviewReader=createReviewPreview({onChange:()=>render()});
 function refreshFngPublic(accountDay){const work=fngPublicReader.refresh(accountDay);render();work.then(()=>render());}
 function indicatorCard(item,expanded=new Set()){
  const view=periodView(item,item.rows,period),card=el('article','indicator-card');
@@ -184,7 +186,7 @@ function indicatorCard(item,expanded=new Set()){
  if(fact&&item.reportedFields.length>1){value.textContent='';for(const f of item.reportedFields)value.append(el('div','',f.label+' '+(f.value===null?'미확인':num(f.value)+' '+f.unit)));}
  header.append(name,value);card.append(header);
  card.append(el('p','muted',statusLabel(item)));
- const primaryReference=renderPrimaryPublicReference(item,period,{fngReader:fngPublicReader,onRefresh:refreshFngPublic,expanded});if(primaryReference)card.append(primaryReference);
+ const primaryReference=renderPrimaryPublicReference(item,period,{fngReader:fngPublicReader,onRefresh:refreshFngPublic,reviewReader:stagedReviewReader,expanded});if(primaryReference)card.append(primaryReference);
  const localHistorySummary=localHistoryCardSummary(item.id);
  if(localHistorySummary)card.append(el('p','muted','별도 개인 참고이력 · '+localHistorySummary+' · 본 그래프/현재값과 구분'));
  const basis=h41BasisReference(item.id,item.lastAsOf);

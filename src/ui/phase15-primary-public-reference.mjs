@@ -34,10 +34,30 @@ function memory(id){
  }
  p.append(link(M.source,M.url));return p;
 }
-export function renderPrimaryPublicReference(item,period,{fngReader,onRefresh,expanded=new Set()}={}){
+function previewPanel(feed,id,reader){
+ if(!reader)return null;
+ const state=reader.view(feed),p=el('div','');
+ p.append(el('p','muted','정기수집 후보 또는 review-replay-state.json 미리보기 · 원천 재대조/계정 저장 아님'));
+ const input=el('input','');input.type='file';input.accept='.json,application/json';input.setAttribute('aria-label',feed+' 후보 JSON 선택');input.disabled=state.status==='loading';
+ input.addEventListener('change',()=>{if(input.files?.[0])reader.open(feed,input.files[0]);});
+ p.append(input);
+ if(state.status==='loading')p.append(el('p','muted','후보 읽는 중'));
+ if(state.status==='error')p.append(el('p','warning','후보 파일 형식·기준 불일치 · 이전 미리보기 유지'));
+ if(!state.data)return p;
+ const d=state.data,clear=el('button','','후보 닫기');clear.type='button';clear.addEventListener('click',()=>reader.clear(feed));p.append(clear,el('p','muted','후보 조회시각 '+d.retrievedAt+' · 보고 · 미대조'));
+ if(feed==='finra'){
+  if(d.gap)p.append(el('p','warning','중간 기준월 공백 · 신규 금액 연결 보류'));
+  if(d.additions.length)p.append(table(['신규 기준월','USD 백만'],d.additions.map(([m,v])=>[m,num(v,0)])));
+  if(d.revisions.length)p.append(table(['수정 기준월','보관 금액','후보 금액'],d.revisions.map(r=>[r.month,num(r.previous,0),num(r.reported,0)])));
+ }else for(const g of d.groups.filter(g=>g.id===id)){
+  p.append(el('strong','',g.board+' · '+(g.status==='revision-review'?'동일 세션 수정 후보':'신규 세션 후보')),el('p','muted',g.asOf),table(['제품','평균 USD','변화율'],g.rows.map(([sku,v,c])=>[sku,num(v),pct(c)])));
+ }
+ return p;
+}
+export function renderPrimaryPublicReference(item,period,{fngReader,onRefresh,reviewReader,expanded=new Set()}={}){
  if(item.id==='margin_debt'){const p=finra(period);
-  for(const n of p.children)if(n.dataset?.detailKey==='finra-primary')n.open=expanded.has('finra-primary');return p;}
- if(['dram_price','nand_price'].includes(item.id))return memory(item.id);
+  for(const n of p.children)if(n.dataset?.detailKey==='finra-primary')n.open=expanded.has('finra-primary');const preview=previewPanel('finra',item.id,reviewReader);if(preview)p.append(preview);return p;}
+ if(['dram_price','nand_price'].includes(item.id)){const p=memory(item.id),preview=previewPanel('memory-spot',item.id,reviewReader);if(preview)p.append(preview);return p;}
  if(item.id!=='fear_greed')return null;
  const latest=item.rows?.at(-1),accountDay=latest?.date||item.lastAsOf||null;
  const state=fngReader?.status(accountDay)||{current:FNG_PUBLIC},r=state.current;
