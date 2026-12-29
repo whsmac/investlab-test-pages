@@ -1,0 +1,19 @@
+{
+  "format": "P15_PUBLIC_REVIEW_NOTES_1",
+  "completedAt": "2026-12-29T22:12:20.755Z",
+  "checkedOn": "2026-12-30",
+  "stored": false,
+  "formalOutcome": null,
+  "items": [
+    {
+      "id": "inventory",
+      "sourceUrl": "https://www.trendforce.com/research/download/RP261216BP",
+      "checkedAt": "2026-12-29T22:12:20.755Z",
+      "asOf": null,
+      "kind": "보고",
+      "outcome": "payment-required",
+      "reason": "detail-paywall",
+      "origin": "public-check"
+    }
+  ]
+}

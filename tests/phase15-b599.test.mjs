@@ -1,0 +1,21 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {PUBLIC_RESEARCH_BASELINES} from '../scripts/phase15-research-baseline.mjs';
+import {readScheduledPublicReviewInputs} from '../scripts/phase15-run-review-artifacts.mjs';
+import {publicResearchReportDate} from '../src/market/phase15-public-research-notes.mjs';
+import {preparePublicSourceQueue} from '../src/market/phase15-public-source-queue.mjs';
+import {prepareGapDisposition} from '../src/market/phase15-gap-disposition.mjs';
+const url='https://www.trendforce.com/research/download/RP261216BP';
+test('NAND paid detail separately recorded without numeric observation or universal conclusion',async()=>{
+ const {knownAt}=PUBLIC_RESEARCH_BASELINES[13];
+ const prior=(await readScheduledPublicReviewInputs(undefined,undefined,{knownAt:new Date(Date.parse(knownAt)-1).toISOString()})).history;
+ const h=(await readScheduledPublicReviewInputs(undefined,undefined,{knownAt})).history;
+ assert.equal(prior.uniqueReferences,100);assert.equal(h.uniqueReferences,101);assert.equal(h.collectionExecuted,false);
+ const rows=h.references.filter(r=>r.sourceUrl===url);assert.equal(rows.length,1);
+ const r=rows[0];assert.equal(r.id,'inventory');assert.equal(r.asOf,null);assert.equal(r.kind,'보고');assert.equal(r.outcome,'payment-required');assert.equal(publicResearchReportDate(r),'2026-12-16');
+ const q=preparePublicSourceQueue({knownAt,publicHistory:h});assert.equal(q.uniqueSourceTasks,88);assert.equal(q.explicitGapCount,14);assert.equal(q.tasks.find(t=>t.sourceUrl===url).action,'skip-paid-detail');
+ const p=prepareGapDisposition({knownAt,publicHistory:h});assert.equal(p.confirmedUnavailableCount,0);assert.equal(p.sections[0].sourceConstraints.filter(r=>r.condition==='paid-detail').length,2);
+ const later='2026-12-31T03:00:00.000Z',next=prepareGapDisposition({knownAt:later,publicHistory:h});
+ assert.equal(next.sections[0].sourceConstraints.find(r=>r.sourceUrl===url).evidence[0].checkedOn,'2026-12-30');
+ assert.equal(preparePublicSourceQueue({knownAt:later,publicHistory:h}).tasks.some(t=>t.sourceUrl===url),false);
+});
