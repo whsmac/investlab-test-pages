@@ -1,0 +1,157 @@
+{
+  "batch": "B218",
+  "asOf": "2026-12-29",
+  "offline": true,
+  "liveAccountReads": 0,
+  "writes": 0,
+  "trackerCompared": false,
+  "indicators": 47,
+  "slots": 354,
+  "accepted": 0,
+  "decisions": {
+    "pass": 75,
+    "fail": 26,
+    "blocked": 253
+  },
+  "distinctItems": 21,
+  "needsBoth": 24,
+  "sameEditionDisplay": [
+    "bank_reserves",
+    "tga"
+  ],
+  "criteria": {
+    "value_source": 20,
+    "history_reference": 2,
+    "interpretation": 4
+  },
+  "groups": {
+    "commonClose": [
+      "sp500@value_source",
+      "nasdaq100@value_source",
+      "market_summary@value_source",
+      "dow@value_source",
+      "nasdaq@value_source",
+      "sox@value_source",
+      "market_summary@interpretation"
+    ],
+    "context": [
+      "glossary@value_source",
+      "fed_briefing@interpretation",
+      "glossary@interpretation"
+    ],
+    "definition": [
+      "cdx_hy@value_source",
+      "sp500_growth_margin@value_source",
+      "nasdaq100_growth_margin@value_source",
+      "inventory@value_source",
+      "inventory@interpretation"
+    ],
+    "quotedInstrument": [
+      "us10y@value_source",
+      "wti@value_source",
+      "nasdaq100_futures@value_source",
+      "usdkrw@value_source",
+      "us10y@history_reference",
+      "wti@history_reference"
+    ],
+    "releaseClock": [
+      "vix@value_source",
+      "hy_spread@value_source",
+      "cnn_fear_greed@value_source"
+    ],
+    "weeklyBasis": [
+      "bank_reserves@value_source",
+      "tga@value_source"
+    ]
+  },
+  "yahoo": {
+    "symbol": "^VIX",
+    "pairedCboeDays": 2,
+    "through": "2026-12-28",
+    "scheduledRunVerified": false
+  },
+  "precision": {
+    "symbol": "^TNX",
+    "days": 19,
+    "intervals": 18,
+    "changed": 14,
+    "maxAbsChangeBp": 0.8,
+    "hidden": [
+      {
+        "from": "2026-12-21",
+        "to": "2026-12-22",
+        "oldBp": 0,
+        "newBp": 0.1
+      }
+    ],
+    "last": {
+      "from": "2026-12-24",
+      "to": "2026-12-28",
+      "oldBp": 1,
+      "newBp": 0.8
+    },
+    "rateVsDgs10": {
+      "symbol": "DGS10",
+      "common": 18,
+      "outside": [
+        "2026-12-01",
+        "2026-12-02",
+        "2026-12-04",
+        "2026-12-07",
+        "2026-12-08",
+        "2026-12-09",
+        "2026-12-17",
+        "2026-12-21",
+        "2026-12-22",
+        "2026-12-24"
+      ],
+      "sharedLevelProven": false
+    },
+    "krwVsDexkous": {
+      "symbol": "DEXKOUS",
+      "common": 18,
+      "outside": [
+        "2026-12-01",
+        "2026-12-02",
+        "2026-12-03",
+        "2026-12-04",
+        "2026-12-07",
+        "2026-12-08",
+        "2026-12-09",
+        "2026-12-10",
+        "2026-12-11",
+        "2026-12-14",
+        "2026-12-15",
+        "2026-12-16",
+        "2026-12-17",
+        "2026-12-18",
+        "2026-12-21",
+        "2026-12-22",
+        "2026-12-23",
+        "2026-12-24"
+      ],
+      "sharedLevelProven": false
+    }
+  },
+  "cdx": {
+    "maturity": "2031-12-20",
+    "sameExpiryDays": 61,
+    "fourHours": [
+      "2026-10-26",
+      "2026-10-27",
+      "2026-10-28",
+      "2026-10-29",
+      "2026-10-30"
+    ],
+    "fiveHours": 56,
+    "referenceClocksOnly": {
+      "day": "2026-12-24",
+      "ny": "2026-12-24T22:00:00.000Z",
+      "london": "2026-12-24T17:00:00.000Z"
+    },
+    "versionVerified": false,
+    "actualClose": null
+  },
+  "quantity": null,
+  "forecastMargin": null
+}

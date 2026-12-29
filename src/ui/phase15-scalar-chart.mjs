@@ -1,5 +1,8 @@
 import {priceIndex,observationSegments} from '../market/phase15-model.mjs';
 const num=(n,d=2)=>Number.isFinite(n)?n.toLocaleString('ko-KR',{maximumFractionDigits:d}):'—';
+// Use the same ^TNX precision as the mobile briefing. Round only for display.
+export const scalarNumber=(item,n)=>item.id==='us10y'&&Number.isFinite(n)?
+ n.toLocaleString('ko-KR',{minimumFractionDigits:3,maximumFractionDigits:3}):num(n);
 const displayDate=(item,d)=>item.datePrecision==='month'?d.slice(0,7):d;
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
 const safeUrl=x=>{try{const u=new URL(x);return u.protocol==='https:'&&!u.username&&!u.password?u.href:null;}catch{return null;}};
@@ -16,14 +19,15 @@ export function pointDetail(item,raw,display,{indexed=item.kind==='price'}={}){
   sourceUrl=raw.source==='Yahoo Finance KRW=X'?'https://whsmac.github.io/investlab-test-pages/data/recent-usdkrw-history.json':
    raw.source==='Federal Reserve H.10 DEXKOUS'?'https://whsmac.github.io/investlab-test-pages/data/portfolio-public-history.json':null;
  }
- const parts=[displayDate(item,raw.date),num(raw.value)+' '+item.unit];
+ const parts=[displayDate(item,raw.date),scalarNumber(item,raw.value)+' '+item.unit];
  if(indexed)parts.push('지수화 '+num(display.value));
  if(raw.sourceBreakBefore)parts.push('원천 전환/정의 미확인');
  if(item.kind==='flow'&&raw.start&&raw.end)parts.push('대상 '+raw.start+' → '+raw.end);
  if(raw.releaseDate)parts.push('발표일 '+raw.releaseDate);
  if(raw.comparisonDate)parts.push('비교월 '+displayDate(item,raw.comparisonDate));
  if(raw.version)parts.push('판본 '+raw.version);
- if(raw.estimated===true)parts.push('추정');
+ if(['보고','추정','전망 추정'].includes(raw.kind))parts.push(raw.kind);
+ else if(raw.estimated===true)parts.push('추정');
  return {text:parts.join(' · '),source,sourceUrl:source?sourceUrl:null};
 }
 export function renderScalarChart(item,view,{interactive=true}={}){
@@ -41,7 +45,7 @@ export function renderScalarChart(item,view,{interactive=true}={}){
  const y=v=>T+(max-v)/(max-min)*(H-T-B);
  const ms=d=>Date.parse(d+'T00:00:00Z');
  const x=d=>L+(ms(d)-ms(points[0].date))/(ms(points.at(-1).date)-ms(points[0].date))*(W-L-R);
- for(let i=0;i<4;i++){const v=max-i*(max-min)/3,yy=y(v);add('line',{x1:L,x2:W-R,y1:yy,y2:yy,stroke:'#34415b'});add('text',{x:L-5,y:yy+4,'text-anchor':'end',fill:'#b4c1d6','font-size':10},num(v));}
+ for(let i=0;i<4;i++){const v=max-i*(max-min)/3,yy=y(v);add('line',{x1:L,x2:W-R,y1:yy,y2:yy,stroke:'#34415b'});add('text',{x:L-5,y:yy+4,'text-anchor':'end',fill:'#b4c1d6','font-size':10},scalarNumber(item,v));}
  for(const r of refs){add('line',{x1:L,x2:W-R,y1:y(r.value),y2:y(r.value),stroke:'#eccd84','stroke-dasharray':'4 4'});}
  const color=view.fxSourceTransition?'#b4c1d6':points.at(-1).value>=points[0].value?'#40d6ac':'#fc8a9d';
  if(item.kind!=='flow'&&item.cadence!=='비정기'){

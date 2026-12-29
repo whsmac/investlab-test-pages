@@ -1,6 +1,6 @@
 // Scheduled, credential-free public intake. Only aggregate results go to stdout.
 // Personal SQL batches go to a new private directory outside the checkout.
-import {collectCredit} from './phase15-credit-median.mjs';
+import {collectCredit,creditHandoffs} from './phase15-credit-median.mjs';
 import {createHash} from 'node:crypto';
 import {createSourceGate,guardedLoader} from './phase15-source-gate.mjs';
 import {execFile} from 'node:child_process';
@@ -567,9 +567,11 @@ export function privateSql(docs){
  select o.user_id,'research_reference',i.document_key,1,i.payload,now() from owner_row o cross join input i
  on conflict do nothing returning 1)
  select (select count(*) from owner_row) as owners,(select count(*) from added) as added;`,
- verify:common+` select count(*) as expected,count(*) filter(where d.revision=1 and
- (d.payload-'retrievedAt'-'comparedAt'-'receipt'-'compareReceipt'-'url'-'end')=
- (i.payload-'retrievedAt'-'comparedAt'-'receipt'-'compareReceipt'-'url'-'end')) as verified
+ // An existing value with a different receipt is not evidence of this
+ // retrieval. Count the input even when the protected owner is unavailable.
+ verify:common+` select (select count(*) from owner_row) as owners,
+ (select count(*) from input) as expected,
+ count(*) filter(where d.revision=1 and d.payload=i.payload) as verified
  from input i cross join owner_row o left join public.investlab_phase2_documents d on d.user_id=o.user_id
  and d.module='research_reference' and d.document_key=i.document_key;`
  };
@@ -657,7 +659,8 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const research=await collectResearch({reuse,seen,load:downloadPublic});
  documents.push(...research.documents);audit.push(...research.audit);
  const credit=await collectCredit({now,reuse,load:downloadPublic});
- audit.push(...credit.audit);
+ const handoff=creditHandoffs(credit.facts);
+ audit.push(...credit.audit,...handoff.audit);
  audit.push(await reviewHbm({now,reuse}));
  const dir=await mkdtemp(join(tmpdir(),'il-daily-'));
  for(let i=0;i<documents.length;i+=25){
@@ -665,10 +668,10 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   for(const [k,sql] of Object.entries(pair))await writeFile(join(dir,(i/25)+'-'+k+'.sql'),sql,{mode:0o600});
  }
  // Same curated follow-up path as the existing series. No second SQL series.
- if(credit.facts.length)await writeFile(join(dir,'cdx-pending.json'),JSON.stringify(credit.facts),{mode:0o600});
+ if(handoff.plans.length)await writeFile(join(dir,'cdx-pending.json'),JSON.stringify(handoff.plans),{mode:0o600});
  const yahoo=documents.filter(d=>d.payload.feed==='yvix').map(yahooReceipt);
  if(yahoo.length)await writeFile(join(dir,'yvix-pending.json'),JSON.stringify(yahoo),{mode:0o600});
- console.log(JSON.stringify({end,audit,sourceGate:{runDay:sourceGate.runDay,requests:sourceGate.report()},checkpoint:{ownerCount:1,keyCount:seen.length},candidates:documents.length,creditPending:credit.facts.length,dir,stored:false}));
+ console.log(JSON.stringify({end,audit,sourceGate:{runDay:sourceGate.runDay,requests:sourceGate.report()},checkpoint:{ownerCount:1,keyCount:seen.length},candidates:documents.length,creditPending:handoff.plans.length,dir,stored:false}));
 }
 
 // Discovery only. The 2026-12-18 article is already linked. Do not request it again.

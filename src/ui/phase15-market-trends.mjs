@@ -64,7 +64,7 @@ import {projectUpdateLedger,filterUpdateLedger,UPDATE_FILTERS,itemUpdateSummary,
 import {prepareIndicatorDisplay} from '../market/phase15-presentation.mjs';
 import {indicatorInterpretation,SECTION_GUIDANCE} from '../market/phase15-interpretation.mjs';
 import {renderScalarRevisions} from './phase15-scalar-revision-ui.mjs';
-import {renderScalarChart} from './phase15-scalar-chart.mjs';
+import {renderScalarChart,scalarNumber} from './phase15-scalar-chart.mjs';
 import {renderNativeHistoryLinks} from './phase15-native-history-ui.mjs';
 import {structuredChart,structuredValue,structuredChange} from './phase15-structured-ui.mjs';
 import {renderContractArchive} from './phase15-contracts-ui.mjs';
@@ -174,7 +174,7 @@ function indicatorCard(item,expanded=new Set()){
  if(expanded.has('source-panel'))card.dataset.sourceOpen='true';
  card.dataset.indicatorId=item.id;card.id='indicator-'+item.id;
  const fact=isVerifiedTrackerFact(item),limited=limitedSourceLabel(item);
- const header=el('header'),name=el('strong','',item.label),value=el('div','latest',fact?item.reportedFields.map(f=>f.label+' '+(f.value===null?'미확인':num(f.value)+' '+f.unit)).join(' · '):isStructured(item)?structuredValue(item,view.latest):view.latest?num(view.latest.value)+' '+item.unit:'—');
+ const header=el('header'),name=el('strong','',item.label),value=el('div','latest',fact?item.reportedFields.map(f=>f.label+' '+(f.value===null?'미확인':num(f.value)+' '+f.unit)).join(' · '):isStructured(item)?structuredValue(item,view.latest):view.latest?scalarNumber(item,view.latest.value)+' '+item.unit:'—');
  if(fact&&item.reportedFields.length>1){value.textContent='';for(const f of item.reportedFields)value.append(el('div','',f.label+' '+(f.value===null?'미확인':num(f.value)+' '+f.unit)));}
  header.append(name,value);card.append(header);
  card.append(el('p','muted',statusLabel(item)));
@@ -324,7 +324,7 @@ function renderCore(items){
  const root=$('phase15Core');root.replaceChildren();
  for(const id of CORE){const item=items.get(id),view=periodView(item,item.rows,period),limited=limitedSourceLabel(item);
   const a=el('a','phase15-core-card');a.href='#indicator-'+item.id;
-  a.append(el('strong','',item.label),el('span','latest',view.latest?num(view.latest.value)+' '+item.unit:'—'),el('span','muted',(item.archiveCoverage?.complete===false?'복원 기준 · ':'')+fmtChange(view.change,item)+' · '+item.status+(item.private?' · 본인 자료':'')+(limited?' · '+limited+' · 기준일 '+(item.lastAsOf||'미확인'):'')));root.append(a);}
+  a.append(el('strong','',item.label),el('span','latest',view.latest?scalarNumber(item,view.latest.value)+' '+item.unit:'—'),el('span','muted',(item.archiveCoverage?.complete===false?'복원 기준 · ':'')+fmtChange(view.change,item)+' · '+item.status+(item.private?' · 본인 자료':'')+(limited?' · '+limited+' · 기준일 '+(item.lastAsOf||'미확인'):'')));root.append(a);}
 }
 function renderIndicators(items){
  const root=$('indicatorGrid');

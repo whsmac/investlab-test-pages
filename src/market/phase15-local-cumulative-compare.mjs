@@ -59,14 +59,14 @@ export function createLocalCumulativeCompare({getExisting,onChange=()=>{},now=()
    const current=getExisting();
    if(!current?.ready||current.epoch!==epoch){clear();return;}
    if(typeof raw!=='string'||raw.length>20_000_000)throw Error('파일 크기');
-   const p=JSON.parse(raw),day=new Date(now().getTime()+9*3600000).toISOString().slice(0,10);
+   const p=JSON.parse(raw),knownAt=now().getTime(),day=new Date(knownAt+9*3600000).toISOString().slice(0,10);
    if(p?.format!==CUMULATIVE_COMPARE_FORMAT||!Array.isArray(p.rows)||p.rows.length===0||p.rows.length>100_000)throw Error('형식');
    // Reject future dates before comparisons, don't convert them to today's day.
    const rows=p.rows.map(f=>f&&((validDay(f.asOf)&&f.asOf>day)||(validDay(f.sourceDate)&&f.sourceDate>day))?{...f,asOf:null,sourceDate:null}:f);
    const existing=normalizedExistingLimitedFacts(current.items,current.supplemental);
    const result=compareCumulativeReportFacts(rows,existing),coverage=cumulativeCoverage(rows,existing,CUMULATIVE_PRIORITY_IDS);
    const localHistory=compareLocalHistory(rows,current.localHistory?.()||[],
-    current.phaseOne||current.releases?automaticHistory(current.phaseOne,current.releases||[],LOCAL_HISTORY_SPECS,day):null);
+    current.phaseOne||current.releases?automaticHistory(current.phaseOne,current.releases||[],LOCAL_HISTORY_SPECS,day,knownAt):null);
    const localReports=compareLocalReportEditions(rows,current.localReports?.()||{});
    // Keep only result metadata; raw tracker records and private values are not retained.
    if(request!==counter||getExisting()?.epoch!==epoch)return;

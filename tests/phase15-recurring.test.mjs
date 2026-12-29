@@ -34,6 +34,15 @@ test('guarded exact history, unique new row, identical duplicate, CAS and exact 
  p.history.rows=[{document_key:p.history.keys.at(-1)[0],row:['2026-12-24','3.5'],collected_at:null,published_on:null}];p.history.row_count=1;assert.equal(prepareRecurring(p).status,'duplicate');
  p.rows[0][1]='3.51';assert.throws(()=>prepareRecurring(p));p.history.protected=false;assert.throws(()=>prepareRecurring(p));assert.throws(()=>historySQL('sofr','primary','2026-12','2026-12'));
 });
+test('official tracker intake preserves provenance and the original deduplication key without a rights attestation',()=>{
+ const p=input('us2y','primary',[['2026-12-24','3.50']],'https://home.treasury.gov/resource-center/data-chart-center/interest-rates/pages/xml?data=daily_treasury_yield_curve&field_tdr_date_value_month=202612');
+ const legacy=prepareRecurring(p);
+ delete p.rightsConfirmed;
+ p.intakeMode='tracker';
+ assert.deepEqual(prepareRecurring(p),legacy);
+ for(const patch of [{officialReportConfirmed:false},{sourceUrl:'https://other.example/'},{intakeMode:'unknown'},
+  {history:{...p.history,protected:false}}])assert.throws(()=>prepareRecurring({...p,...patch}));
+});
 test('history scope, complete row inventory and exact CAS prevent mismatched private lookup',()=>{
  const p=input('us2y','primary',[['2026-12-24','3.50']],'https://home.treasury.gov/resource-center/data-chart-center/interest-rates/pages/xml?data=daily_treasury_yield_curve&field_tdr_date_value_month=202612');
  const q=historySQL('us2y','primary','2026-12-24','2026-12-24');

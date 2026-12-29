@@ -4,6 +4,7 @@ import {curatedEditions,CURATED_REPORT_FOLLOWUPS} from '../src/market/phase15-cu
 import {CURATED_REPORT_RECEIPTS} from '../src/market/phase15-curated-report-receipts.mjs';
 import {IRATES_CDX_KEYS as feeds,validIratesCdxRow} from '../src/market/phase15-irates-cdx-policy.mjs';
 import {createHash} from 'node:crypto';
+import {historySQL} from './prepare-phase15-recurring.mjs';
 const valid=x=>Number.isFinite(x)&&x>0;
 function check(ok){if(!ok)throw Error('credit-source-review');}
 export function median(feed,row,asOf){
@@ -36,7 +37,8 @@ export async function collectCredit({now=new Date(),reuse=[],load}={}){
  const report=(feed,status,extra={})=>audit.push({feed,status,...extra});
  for(const feed of Object.keys(feeds)){
   if(reuse.includes(feed)){report(feed,'phase1-reuse');continue;}
-  const policy=curatedEditions(feed).at(-1);
+  let policy;
+  try{policy=curatedEditions(feed).at(-1);}catch{report(feed,'definition-review');continue;}
   const receipt=CURATED_REPORT_RECEIPTS.find(r=>r.id===feed&&r.series===policy?.series&&r.last===policy?.observation&&r.count===1);
   const saved=receipt?.last;
   if(!policy||!isoDay(saved)||saved!==policy.observation){report(feed,'receipt-review');continue;}
@@ -70,17 +72,20 @@ export async function collectCredit({now=new Date(),reuse=[],load}={}){
    ['Spread-Leg 1','price','R=40%','SOFR','DTCC cap'].every(s=>meta.conventions.includes(s)));
   const days=Object.keys(byDay).sort();check(days.every(isoDay));
   for(const [feed,{policy,saved,receipt}] of pending){
-   const staged=[];
+   const staged=[];let checking=saved;
    try{
     const anchor=median(feed,rows[saved],saved);
     check(anchor);
+    if(policy.reviewMode==='tracker-public-report')
+     check(anchor.maturity===policy.maturity&&anchor.prints===policy.prints);
     // The initial screen receipt is whole bp. Subsequent JSON observations retain decimals.
     const v=curatedEditions(feed)[0].observation===saved?String(Math.round(+anchor.row[1])):anchor.row[1];
     check(createHash('sha256').update(JSON.stringify([[saved,v]])).digest('hex')===receipt.rowsSha);
     const editions=[...CURATED_REPORT_FOLLOWUPS];
     for(const day of days){
      if(day<=saved||day>limit)continue;
-     check(rows[day]?.idx&&typeof rows[day].idx==='object');
+     checking=day;
+     check(rows[day]?.idx&&typeof rows[day].idx==='object'&&!Array.isArray(rows[day].idx));
      const fact=median(feed,rows[day],day);
      if(!fact)continue;
      check(fact.maturity===anchor.maturity);
@@ -95,8 +100,47 @@ export async function collectCredit({now=new Date(),reuse=[],load}={}){
     }
     facts.push(...staged);
     report(feed,staged.length?'curated-review':'no-eligible-prints',{through,limit,count:staged.length});
-   }catch{report(feed,'definition-review',{through,limit});}
+   }catch{
+    // Only the verified prefix can advance. Keep the disputed day and all
+    // following rows out so the next run cannot strand an unresolved gap.
+    facts.push(...staged);
+    report(feed,'definition-review',{through,limit,blockedFrom:checking,count:staged.length});
+   }
   }
  }catch{for(const feed of pending.keys())report(feed,'source-review');}
  return {audit,facts};
+}
+
+// Keep the new edition local until the private store has been read back.
+// The SQL is read-only, and the write plan still needs the actual history row.
+export function creditHandoff(fact){
+ const {feed:id,asOf:d,followup:e,row,retrievedAt:collectedAt}=fact;
+ const retrievedOn=new Date(Date.parse(collectedAt)+9*3600000).toISOString().slice(0,10);
+ check(Object.hasOwn(feeds,id)&&e?.id===id&&e.observation===d&&isoDay(d)&&
+  e.sourceCheckedOn===retrievedOn&&new Date(collectedAt).toISOString()===collectedAt&&
+  e.maturity===fact.maturity&&e.prints===fact.prints&&e.kind===fact.kind&&fact.model===feeds[id].model&&
+  e.series===fact.series&&e.provider===fact.source&&e.original===fact.url&&fact.unit==='bp'&&
+  fact.indexClose===null&&fact.version===null&&fact.closeTime===null&&fact.published===null&&
+  e.published===null&&isoDay(fact.through)&&d<=fact.through&&d<=creditBoundary(new Date(collectedAt))&&
+  Array.isArray(row)&&row.length===2&&row[0]===d&&validIratesCdxRow(id,[...row,e.maturity,e.prints,fact.model]));
+ const rows=[row],variant='primary';
+ const input={id,variant,rows,intakeMode:'tracker',followup:e,sourceUrl:e.url,sourcePublishedOn:null,
+  releaseId:d,collectedAt,retrievedOn,sourceHashKind:'normalized-selected-rows',
+  sourceSha256:createHash('sha256').update(JSON.stringify(rows)).digest('hex'),reportFactConfirmed:true};
+ return {...fact,historySQL:historySQL(id,variant,d,d,e),input};
+}
+
+// An invalid credit plan must not prevent a different feed or Yahoo receipt
+// from reaching disk. Sort before cutting off the failed feed's suffix.
+export function creditHandoffs(facts){
+ const plans=[],audit=[],blocked=new Set();
+ for(const fact of [...facts].sort((a,b)=>String(a.asOf).localeCompare(String(b.asOf)))){
+  if(blocked.has(fact.feed))continue;
+  try{plans.push(creditHandoff(fact));}
+  catch{
+   blocked.add(fact.feed);
+   audit.push({feed:fact.feed,status:'handoff-review',blockedFrom:fact.asOf});
+  }
+ }
+ return {plans,audit};
 }

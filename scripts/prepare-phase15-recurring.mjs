@@ -6,7 +6,7 @@ import {Z1_MARGIN_GROUP,Z1_MARGIN_SOURCE,Z1_MARGIN_NOTICE,Z1_MARGIN_TABLE,quarte
 import {IRATES_CDX_SOURCE,IRATES_CDX_FIELDS,IRATES_CDX_KEYS,validIratesCdxRow,IRATES_CDX_ARCHIVE_NOTICE,IRATES_CDX_ARCHIVE_BASIS} from '../src/market/phase15-irates-cdx-policy.mjs';
 import {byId} from '../src/market/phase15-registry.mjs';
 import {CURATED_REPORT_RECEIPTS} from '../src/market/phase15-curated-report-receipts.mjs';
-import {curatedReport,validCuratedRow,CURATED_APPROVAL} from '../src/market/phase15-curated-report-policy.mjs';
+import {curatedReport,validCuratedRow,CURATED_APPROVAL,CURATED_REPORT_FOLLOWUPS} from '../src/market/phase15-curated-report-policy.mjs';
 import {NDX_PE_GROUP,NDX_PE_PROVIDER,NDX_PE_RIGHTS,NDX_PE_NOTICE,NDX_PE_CANONICAL,ndxPeSource,validNdxPeRow} from '../src/market/phase15-dollarliquidity-ndx-policy.mjs';
 // One canonical, guarded append-only plan generator. No network/credentials.
 // Inputs are private and must never be committed. Source checks occur before this execution.
@@ -30,10 +30,22 @@ const json=x=>"convert_from(decode('"+Buffer.from(JSON.stringify(x)).toString('b
 const eq=(a,b)=>a.length===b.length&&a.every((v,i)=>i>0&&dec(v)&&dec(b[i])?Number(v)===Number(b[i]):JSON.stringify(v)===JSON.stringify(b[i]));
 const canon=r=>r.map(v=>Array.isArray(v)?v.map(n=>({code:n.code,text:n.text})):v);
 export const BLS_NOTICE='BLS.gov cannot vouch for the data or analyses derived from these data after the data have been retrieved from BLS.gov.';
-function spec(id,variant,coordinate=null){
+// A candidate stays private until an independent readback. It can extend
+// the fixed definition, never create a new series or replace an existing date.
+function editionsFor(id,coordinate,followup){
+ if(followup===undefined)return CURATED_REPORT_FOLLOWUPS;
+ check(followup?.reviewMode==='tracker-public-report'&&followup.id===id&&followup.observation===coordinate);
+ const base=curatedReport(id);
+ check(base&&coordinate>base.observation&&followup.notice===base.notice);
+ const result=[...CURATED_REPORT_FOLLOWUPS,followup];
+ check(curatedReport(id,coordinate,result));
+ return result;
+}
+function spec(id,variant,coordinate=null,followup){
+ const editions=editionsFor(id,coordinate,followup);
  const baseline=curatedReport(id),cdxHistory=!!(Object.hasOwn(IRATES_CDX_KEYS,id)&&baseline&&validDay(coordinate)&&coordinate<baseline.observation);
  if(cdxHistory){check(variant==='primary'&&collectionPlan(id).state==='hold'&&baseline.reviewMode==='explicit-series-license');return {report:baseline,cdxHistory:true,route:'curated-public-report',series:baseline.series,provider:baseline.provider,rights:baseline.rights,unit:baseline.unit,alternative:baseline.alternativeDefinition,frequency:'daily',fields:IRATES_CDX_FIELDS,bootstrap:true};}
- const report=curatedReport(id,coordinate);if(curatedReport(id)){check(report&&variant==='primary'&&collectionPlan(id).state==='hold'&&byId.get(id)&&byId.get(id).kind!=='multi'&&(byId.get(id).kind!=='flow'||report.flowBasis)&&!['vix','vxn'].includes(id));return {report,route:'curated-public-report',series:report.series,provider:report.provider,rights:report.rights,unit:report.unit,alternative:report.alternativeDefinition||null,frequency:'irregular',fields:['observationDate','rawValue'],bootstrap:true};}
+ const report=curatedReport(id,coordinate,editions);if(curatedReport(id)){check(report&&variant==='primary'&&collectionPlan(id).state==='hold'&&byId.get(id)&&byId.get(id).kind!=='multi'&&(byId.get(id).kind!=='flow'||report.flowBasis)&&!['vix','vxn'].includes(id));return {report,route:'curated-public-report',series:report.series,provider:report.provider,rights:report.rights,unit:report.unit,alternative:report.alternativeDefinition||null,frequency:'irregular',fields:['observationDate','rawValue'],bootstrap:true};}
  const route=OFFICIAL_RECURRING[id];check(route&&Object.hasOwn(route.series,variant));assertRecurringRoute(id,route.group);
  const bls=['cpi','ppi'].includes(route.group),bea=route.group==='pce',bok=route.group===BOK_MEMORY_GROUP,monthly=bls||bea||bok,treasury=route.group==='treasury',policy=route.group==='fomc',fng=route.group==='crypto-fng',sofr=route.group==='nyfed-sofr',repo=route.group===REPO_GROUP,btc=route.group===BTC_GROUP,ndx=route.group===NDX_PE_GROUP,z1=route.group===Z1_MARGIN_GROUP,z1Flow=Object.hasOwn(Z1_FLOWS,id);
  return {route:route.group,series:route.series[variant],bls,bea,monthly,treasury,policy,fng,sofr,repo,btc,ndx,z1,z1Flow,bok,bootstrap:route.bootstrap===true,alternative:route.alternative||null,
@@ -47,8 +59,8 @@ function knownKeys(id,variant){return [...ARCHIVE_KEYS.filter(k=>k.id===id).map(
 // Source history window is exact candidate date range. Old Treasury wider row fields are projected by named 2 Yr.
 // Fingerprint includes all relevant exact stored documents (no other portfolio data); CAS prevents stale writer.
 const ownerToken="encode(sha256(convert_to(o.user_id::text,'UTF8')),'hex')";
-function historyQuery(id,variant,first,last){
- const s=spec(id,variant,first);check(dateOk(s,first)&&dateOk(s,last)&&first<=last&&(!s.report||s.cdxHistory&&last<s.report.observation||first===last));
+function historyQuery(id,variant,first,last,followup){
+ const s=spec(id,variant,first,followup);check(dateOk(s,first)&&dateOk(s,last)&&first<=last&&(!s.report||s.cdxHistory&&last<s.report.observation||first===last));
  const fixed=knownKeys(id,variant);check((fixed.length||s.bea||s.bootstrap)&&fixed.every(k=>/^[A-Za-z0-9_-]+$/.test(k)));
  const prefix=(s.report?'phase15_report_':'phase15_rec_')+id+'_'+variant+'_';
  const val=s.treasury?"jsonb_build_array(r.value->0,r.value->((select ordinality::int-1 from jsonb_array_elements_text(d.payload->'rowFields') with ordinality where value='2 Yr')))":'r.value';
@@ -67,7 +79,7 @@ function historyQuery(id,variant,first,last){
  jsonb_array_length(ri.rows) as row_count,encode(sha256(convert_to(ri.rows::text,'UTF8')),'hex') as rows_fingerprint,
  ri.rows from inventory cross join row_inventory ri`;
 }
-export const historySQL=(id,variant,first,last)=>historyQuery(id,variant,first,last)+';';
+export const historySQL=(id,variant,first,last,followup)=>historyQuery(id,variant,first,last,followup)+';';
 function validateSource(s,sourceUrl,publishedOn,releaseId){
  check(typeof releaseId==='string'&&/^[A-Za-z0-9_.:-]{1,60}$/.test(releaseId));
  if(s.cdxHistory)check(sourceUrl===IRATES_CDX_SOURCE&&publishedOn===null&&validDay(releaseId)&&releaseId<s.report.observation);
@@ -85,16 +97,28 @@ function validateSource(s,sourceUrl,publishedOn,releaseId){
  else if(s.bea)check(validDay(publishedOn)&&publishedOn>='2026-12-23'&&sourceUrl==='https://apps.bea.gov/national/Release/XLS/Survey/Section2All_xls.xlsx'&&releaseId===publishedOn);
  else check(sourceUrl==='https://www.federalreserve.gov/monetarypolicy/openmarket.htm'&&publishedOn===null);
 }
-export function prepareRecurring({id,variant,rows,sourceUrl,sourcePublishedOn,releaseId,collectedAt,retrievedOn,sourceSha256,sourceHashKind,rightsConfirmed,officialReportConfirmed,reportFactConfirmed,h41Snapshot,history}){
- const s=spec(id,variant,Array.isArray(rows)?rows[0]?.[0]:null);
- check(rightsConfirmed===true&&(s.report?reportFactConfirmed===true&&officialReportConfirmed!==true:officialReportConfirmed===true)&&validDay(retrievedOn)&&retrievedOn>='2026-12-27'&&validRecurringUtc(collectedAt)&&Date.parse(collectedAt)<=Date.now()&&new Date(Date.parse(collectedAt)+9*3600000).toISOString().slice(0,10)===retrievedOn);
+export function prepareRecurring({id,variant,rows,sourceUrl,sourcePublishedOn,releaseId,collectedAt,retrievedOn,sourceSha256,sourceHashKind,rightsConfirmed,officialReportConfirmed,reportFactConfirmed,h41Snapshot,history,followup,intakeMode}){
+ const coordinate=Array.isArray(rows)?rows[0]?.[0]:null;
+ const s=spec(id,variant,coordinate,followup);
+ const tracker=s.report?.reviewMode==='tracker-public-report';
+ const credit=tracker&&Object.hasOwn(IRATES_CDX_KEYS,id);
+ // A source observation date does not attest to a legal review. Preserve
+ // legacy contracts while keeping the public tracker path independent.
+ if(intakeMode==='tracker')check(!s.report||tracker);
+ else check(intakeMode===undefined&&rightsConfirmed===true&&!tracker);
+ if(tracker){
+  check(s.report.sourceCheckedOn===retrievedOn&&s.report.rightsCheckedOn===null&&
+   sourceHashKind==='normalized-selected-rows'&&sourceSha256===sha(rows));
+  if(credit)check(validIratesCdxRow(id,[coordinate,rows[0][1],s.report.maturity,s.report.prints,IRATES_CDX_KEYS[id].model]));
+ }
+ check((s.report?reportFactConfirmed===true&&officialReportConfirmed!==true:officialReportConfirmed===true)&&validDay(retrievedOn)&&retrievedOn>='2026-12-27'&&validRecurringUtc(collectedAt)&&Date.parse(collectedAt)<=Date.now()&&new Date(Date.parse(collectedAt)+9*3600000).toISOString().slice(0,10)===retrievedOn);
  validateSource(s,sourceUrl,sourcePublishedOn,releaseId);check(sourcePublishedOn===null||sourcePublishedOn<=retrievedOn);check(hex(sourceSha256)&&['original-response-bytes','normalized-selected-rows'].includes(sourceHashKind));
  check(Array.isArray(rows)&&rows.length>0&&rows.length<=(s.fng||s.sofr||s.repo||s.btc||s.ndx||s.cdxHistory?1100:65));
  const candidates=rows.map(canon);
  for(const [i,r] of candidates.entries()){
   check(r.length===s.fields.length&&dateOk(s,r[0])&&r[0]<=retrievedOn.slice(0,s.monthly?7:10)&&(!i||r[0]>candidates[i-1][0]));
   if(s.cdxHistory)check(validIratesCdxRow(id,r)&&r[0]<s.report.observation&&sourceHashKind==='normalized-selected-rows'&&s.report.rightsCheckedOn===retrievedOn);
-  else if(s.report)check(candidates.length===1&&validCuratedRow(id,r)&&sourceHashKind==='normalized-selected-rows'&&(!s.report.rightsCheckedOn||s.report.rightsCheckedOn===retrievedOn));
+  else if(s.report)check(candidates.length===1&&validCuratedRow(id,r,editionsFor(id,coordinate,followup))&&sourceHashKind==='normalized-selected-rows'&&(!s.report.rightsCheckedOn||s.report.rightsCheckedOn===retrievedOn));
   else if(s.bls)check(r[0]<sourcePublishedOn.slice(0,7)&&(!i||(Number(r[0].slice(0,4))-Number(candidates[i-1][0].slice(0,4)))*12+Number(r[0].slice(5))-Number(candidates[i-1][0].slice(5))===1)&&Array.isArray(r[2])&&r[2].every(n=>typeof n.code==='string'&&typeof n.text==='string')&&(r[1]===null?r[2].some(n=>n.code==='X'):dec(r[1])&&+r[1]>0));
   else if(s.bea)check(dec(r[1])&&+r[1]>0&&r[0]<sourcePublishedOn.slice(0,7));
   else if(s.sofr)check(validSofrRow(r));
@@ -141,9 +165,11 @@ export function prepareRecurring({id,variant,rows,sourceUrl,sourcePublishedOn,re
  }
  if(!selected.length)return {status:'duplicate'};
  const rowsSha=sha(selected),key=prefix+retrievedOn.replaceAll('-','')+'_'+rowsSha.slice(0,16);
- const payload={format:'INVESTLAB_PHASE15_OFFICIAL_GAP_V1',scope:'private-descriptive-only',approval:s.report?CURATED_APPROVAL:RECURRING_APPROVAL,itemId:id,seriesId:s.series,sourceProvider:s.provider,sourceUrl,rightsUrl:s.rights,unit:s.unit,frequency:s.frequency,variant,method:s.cdxHistory?'licensed attributed historical aggregates; missing dates only':s.report?'one factual attributed report observation; no automated scraper':'official recurring release; changed/new rows only',sourceSha256:sourceHashKind==='normalized-selected-rows'?rowsSha:sourceSha256,sourceHashKind,normalizedRowsSha256:rowsSha,rowFields:s.fields,rows:selected,sourcePublishedOn,publishedAt:null,verifiedAvailableAt:null,collectedAt,retrievedOn,historicalPointInTimeEligible:false,modelEligible:false,estimated:!!(s.ndx||s.report||s.z1),version:rowsSha,releaseId,supersedes,...(s.alternative?{alternativeDefinition:s.alternative}:{}),...(s.cdxHistory?{sourceNotice:IRATES_CDX_ARCHIVE_NOTICE,sourceOrigin:IRATES_CDX_SOURCE,curatedReport:true,cdxHistory:true,reportReviewMode:'explicit-series-license',reportReviewBasis:IRATES_CDX_ARCHIVE_BASIS,rightsCheckedOn:s.report.rightsCheckedOn}:s.report?{sourceNotice:s.report.notice,sourceOrigin:s.report.original,curatedReport:true,...(s.report.reviewMode?{reportReviewMode:s.report.reviewMode,reportReviewBasis:s.report.reviewBasis,rightsCheckedOn:s.report.rightsCheckedOn}:{})}:s.bok?{sourceNotice:BOK_MEMORY_NOTICE,table:BOK_MEMORY_TABLE,indexBasis:'2020=100'}:s.z1Flow?{sourceNotice:Z1_FLOWS[id].notice,table:Z1_FLOWS[id].table}:s.z1?{sourceNotice:Z1_MARGIN_NOTICE,table:Z1_MARGIN_TABLE}:s.ndx?{sourceNotice:NDX_PE_NOTICE,sourceCanonical:NDX_PE_CANONICAL}:s.btc?{sourceNotice:BTC_NOTICE}:s.repo?{sourceNotice:repoNotice(retrievedOn)}:s.sofr?{sourceNotice:SOFR_NOTICE}:s.bls?{sourceNotice:BLS_NOTICE}:s.bea?{indexBasis:'2017=100; seasonally adjusted',table:'2.8.4'}:s.policy?{priorSampleEffectiveDate:'2023-07-27',coverageEnd:selected.at(-1)[0],priorSampleRef:'docs/phase2/fomc-source-samples-20261215.json'}:{})};
+ const payload={format:'INVESTLAB_PHASE15_OFFICIAL_GAP_V1',scope:'private-descriptive-only',approval:s.report?CURATED_APPROVAL:RECURRING_APPROVAL,itemId:id,seriesId:s.series,sourceProvider:s.provider,sourceUrl,rightsUrl:s.rights,unit:s.unit,frequency:s.frequency,variant,method:s.cdxHistory?'licensed attributed historical aggregates; missing dates only':tracker?'attributed public tracker observation':s.report?'one factual attributed report observation; no automated scraper':'official recurring release; changed/new rows only',sourceSha256:sourceHashKind==='normalized-selected-rows'?rowsSha:sourceSha256,sourceHashKind,normalizedRowsSha256:rowsSha,rowFields:s.fields,rows:selected,sourcePublishedOn,publishedAt:null,verifiedAvailableAt:null,collectedAt,retrievedOn,historicalPointInTimeEligible:false,modelEligible:false,estimated:!!(s.ndx||s.report||s.z1),version:rowsSha,releaseId,supersedes,...(s.alternative?{alternativeDefinition:s.alternative}:{}),...(s.cdxHistory?{sourceNotice:IRATES_CDX_ARCHIVE_NOTICE,sourceOrigin:IRATES_CDX_SOURCE,curatedReport:true,cdxHistory:true,reportReviewMode:'explicit-series-license',reportReviewBasis:IRATES_CDX_ARCHIVE_BASIS,rightsCheckedOn:s.report.rightsCheckedOn}:s.report?{sourceNotice:s.report.notice,sourceOrigin:s.report.original,curatedReport:true,...(s.report.reviewMode?{reportReviewMode:s.report.reviewMode,reportReviewBasis:s.report.reviewBasis,rightsCheckedOn:s.report.rightsCheckedOn}:{})}:s.bok?{sourceNotice:BOK_MEMORY_NOTICE,table:BOK_MEMORY_TABLE,indexBasis:'2020=100'}:s.z1Flow?{sourceNotice:Z1_FLOWS[id].notice,table:Z1_FLOWS[id].table}:s.z1?{sourceNotice:Z1_MARGIN_NOTICE,table:Z1_MARGIN_TABLE}:s.ndx?{sourceNotice:NDX_PE_NOTICE,sourceCanonical:NDX_PE_CANONICAL}:s.btc?{sourceNotice:BTC_NOTICE}:s.repo?{sourceNotice:repoNotice(retrievedOn)}:s.sofr?{sourceNotice:SOFR_NOTICE}:s.bls?{sourceNotice:BLS_NOTICE}:s.bea?{indexBasis:'2017=100; seasonally adjusted',table:'2.8.4'}:s.policy?{priorSampleEffectiveDate:'2023-07-27',coverageEnd:selected.at(-1)[0],priorSampleRef:'docs/phase2/fomc-source-samples-20261215.json'}:{})};
+ if(tracker)Object.assign(payload,{sourceCheckedOn:s.report.sourceCheckedOn,kind:s.report.kind},
+  credit?{maturity:s.report.maturity,prints:s.report.prints}:{});
  const receipt={id,key,series:s.series,variant,count:selected.length,missing:selected.filter(r=>r[1]===null).length,first:selected[0][0],last:selected.at(-1)[0],sha:payload.sourceSha256,rowsSha,url:sourceUrl,publishedOn:sourcePublishedOn,collectedAt,hashKind:sourceHashKind,recurring:!s.report,...(s.report?{curatedReport:true,...(s.cdxHistory?{cdxHistory:true}:{})}:{}),retrievedOn,releaseId};
- const priorQuery=historyQuery(id,variant,first,last);
+ const priorQuery=historyQuery(id,variant,first,last,followup);
  const insertSQL=`begin isolation level serializable; with current_history as (${priorQuery}), saved as (
  insert into public.investlab_phase2_documents(user_id,module,document_key,revision,payload)
  select o.user_id,'research_reference','${key}',1,${json(payload)} from public.investlab_phase2_pilot_owner o cross join current_history h

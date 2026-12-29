@@ -26,7 +26,7 @@ const sameBasis={
  'giw-nasdaq-b171':'giwcomp','giw-sox-b171':'giwsox',
  ...Object.fromEntries(Object.entries(feedKeys).map(([feed,key])=>[key,feed]))
 };
-export function automaticHistory(state,releases,localSpecs,day){
+export function automaticHistory(state,releases,localSpecs,day,knownAt=Date.parse(day+'T23:59:59.999Z')){
  const groups=new Map(),quarantine=new Map();
  function point(feed,proof,date,value,held=false){
   const key=proof+'-'+feed;
@@ -46,7 +46,7 @@ export function automaticHistory(state,releases,localSpecs,day){
  }
  if(day>='2026-12-29')for(const [date,value] of yahooBase)point('yvix','published-yahoo',date,value);
  for(const r of releases){
-  if(!isRestoredDaily(r)||r.id!==DAILY[r.feed].id||r.retrievedAt.slice(0,10)>day)continue;
+  if(!isRestoredDaily(r)||r.id!==DAILY[r.feed].id||!(Date.parse(r.retrievedAt)<=knownAt))continue;
   point(r.feed,'account-day',r.asOf,r.value,r.state==='revision');
  }
  const chunks=[];

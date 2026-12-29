@@ -1,3 +1,4 @@
+import {scalarNumber} from './phase15-scalar-chart.mjs';
 import {mountMobile,mobileJump} from './phase15-mobile.mjs';
 import {overviewModel,atObservation} from '../market/phase15-overview-model.mjs';
 import {GROUPS} from '../market/phase15-registry.mjs';
@@ -8,7 +9,7 @@ const priority=[...Object.keys(names),'usdkrw','wti','gold'];
 const day=d=>Date.parse(d)/86400000;
 const date=(d,y=false)=>d.slice(y?0:5).replaceAll('-','.');
 const fmt=(v,dp=2)=>v.toLocaleString('ko-KR',{minimumFractionDigits:dp,maximumFractionDigits:dp});
-const number=(v,m)=>fmt(v,m.item.id==='cnn_fear_greed'?1:m.kind==='balance'&&Number.isInteger(v)?0:m.item.id==='sofr'?3:2);
+const number=(v,m)=>m.item.id==='us10y'?scalarNumber(m.item,v):fmt(v,m.item.id==='cnn_fear_greed'?1:m.kind==='balance'&&Number.isInteger(v)?0:m.item.id==='sofr'?3:2);
 const one=(s,n=document)=>n.querySelector(s);
 const make=(tag,s)=>{const n=document.createElement(tag);n.textContent=s;return n};
 function sign(change,m){
