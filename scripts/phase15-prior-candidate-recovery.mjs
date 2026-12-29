@@ -118,15 +118,29 @@ export async function inspectPriorRunHealth(dirs,{decode}={}){
  // One shared budget prevents a diagnostic from repeatedly reading an
  // unbounded number of SQL files. A remaining uninspected run is explicit.
  const budget={docs:0,bytes:0};let uninspected=0;
+ // A run may be internally valid while conflicting with another valid run.
+ // Compare the same exact originals as combined recovery, retaining only
+ // counts in the public diagnostic. Failed runs never contribute originals.
+ const knownDocs=new Map(),knownBatches=new Map(),docConflicts=new Set(),batchConflicts=new Set();
+ const compare=(known,conflicts,entries)=>{
+  for(const [key,value] of entries){
+   if(known.has(key)){if(JSON.stringify(known.get(key))!==JSON.stringify(value))conflicts.add(key);}
+   else known.set(key,value);
+  }
+ };
  for(const path of list){
   if(budget.docs>=MAX_DOCUMENTS||budget.bytes>=MAX_BYTES){uninspected++;continue;}
   try{
    const all=new Map(),batches=new Map();
    await loadRunOriginals(path,decode,all,batches,budget);
+   compare(knownDocs,docConflicts,all);
+   compare(knownBatches,batchConflicts,batches);
    ready++;
   }catch(e){if(e.code==='ENOENT')missing++;else if(e.code==='P15_BUDGET_LIMIT')uninspected++;else invalid++;}
  }
- return {status:missing||invalid||uninspected?'run-review-required':'local-originals-ready',runs:list.length,ready,missing,invalid,uninspected,executed:false,stored:false};
+ const conflicts=docConflicts.size||batchConflicts.size;
+ return {status:missing||invalid||uninspected||conflicts?'run-review-required':'local-originals-ready',runs:list.length,ready,missing,invalid,uninspected,
+  ...(conflicts?{crossRunDocumentConflicts:docConflicts.size,crossRunBatchConflicts:batchConflicts.size}:{}),executed:false,stored:false};
 }
 export async function preparePriorCandidateRecovery(previousDir,currentDir,documents,{seen,decode,sqlFor,readbackPath,now}={}){
  const result=(status,extra={})=>({documents,summary:outcome(status,extra)});

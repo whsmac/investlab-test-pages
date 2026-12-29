@@ -204,3 +204,35 @@ test('multi-run preflight isolates missing and damaged registrations without exp
  assert.deepEqual(p.inputs.priorRunHealth,{status:'run-review-required',runs:3,ready:1,missing:1,invalid:1,uninspected:0,executed:false,stored:false});
  assert.equal(p.inputs.previousRun.pendingRunCount,3);assert.doesNotMatch(JSON.stringify(p),/il-daily-|p15-prior-candidate-|p15obs_/);
 });
+test('individually valid registered runs report cross-run exact-original conflicts, not false readiness',async t=>{
+ const {inspectPriorRunHealth,inspectPriorCandidateRecovery}=await import('../scripts/phase15-prior-candidate-recovery.mjs');
+ const a=await dir(t),b=await dir(t),c=await dir(t),old=doc('2026-12-28'),changed=doc('2026-12-28',3.52,'2026-12-30T23:31:00.000Z');
+ const first=await writePrivateBatchArtifacts(a,[old],{sqlFor:privateSql}),second=await writePrivateBatchArtifacts(b,[changed],{sqlFor:privateSql});
+ await writePrivateBatchArtifacts(c,[old],{sqlFor:privateSql});
+ assert.equal(old.document_key,changed.document_key);
+ assert.equal((await inspectPriorRunHealth([a,c],opts())).status,'local-originals-ready');
+ assert.equal((await inspectPriorCandidateRecovery([a,b,c],opts())).status,'prior-review-required');
+ const health=await inspectPriorRunHealth([a,b,c],opts());
+ assert.equal(health.ready,3);assert.equal(health.status,'run-review-required');
+ assert.equal(health.crossRunDocumentConflicts,1);
+ assert.equal(health.crossRunBatchConflicts,Number(first.batches[0].tag===second.batches[0].tag));
+ assert.equal(health.stored,false);assert.doesNotMatch(JSON.stringify(health),/p15obs_|payload|3\.52|p15-prior-candidate-/);
+ assert.deepEqual((await load(a)).docs,[old]);assert.deepEqual((await load(b)).docs,[changed]);
+});
+test('preflight exposes combined conflict for pending registered runs despite two valid individual indexes',async t=>{
+ const {beginReviewStateStore}=await import('../scripts/phase15-review-state-store.mjs');
+ const {inspectCollectorInputs}=await import('../scripts/phase15-collector-preflight.mjs');
+ const {parseReuse,seenEnvelope}=await import('../scripts/phase15-account-collect.mjs');
+ const state=await dir(t),now=new Date('2026-12-30T23:40:00.000Z');
+ for(const retrievedAt of ['2026-12-30T22:31:00.000Z','2026-12-30T23:31:00.000Z']){
+  const store=await beginReviewStateStore(state,{now});
+  try{const run=await store.makeRunDir();await writePrivateBatchArtifacts(run,[doc('2026-12-28',3.52,retrievedAt)],{sqlFor:privateSql});}
+  finally{await store.release();}
+ }
+ const p=await inspectCollectorInputs({PHASE15_REVIEW_STATE_DIR:state},{now,checkSeen:seenEnvelope,checkReuse:parseReuse,decodeBatch:originalPrivateBatch});
+ assert.equal(p.inputs.priorRecovery.status,'prior-review-required');
+ assert.equal(p.inputs.priorRunHealth.status,'run-review-required');
+ assert.equal(p.inputs.priorRunHealth.ready,2);
+ assert.equal(p.inputs.priorRunHealth.crossRunDocumentConflicts,1);
+ assert.equal(p.stored,false);assert.equal(p.formalResult,null);
+});
