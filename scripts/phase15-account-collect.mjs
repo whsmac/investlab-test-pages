@@ -12,7 +12,7 @@ import {intakeRoutePlan} from '../src/market/phase15-intake-route-plan.mjs';
 import {dailyFngHandoff} from './prepare-phase15-fng-intake.mjs';
 import {reviewMemorySpot} from './phase15-memory-spot-review.mjs';
 import {reviewFinra} from './phase15-finra-review.mjs';
-import {planReviewReplay,reviewReplayState,REVIEW_STATE_FILE} from './phase15-review-replay.mjs';
+import {beginReviewLaneStaging} from './phase15-review-lane-staging.mjs';
 // Scheduled, credential-free public intake. Only aggregate results go to stdout.
 // Personal SQL batches go to a new private directory outside the checkout.
 import {collectCredit,creditHandoffs} from './phase15-credit-median.mjs';
@@ -834,28 +834,21 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   laneRetryResults.push({lane,...await laneRetry.save(lane,checks,urls,loadGuarded.peek)});
   audit.push(...checks);return result;
  }
+ const reviewLanes=await beginReviewLaneStaging(dir,reviewStore);
+ async function retainReview(feed,pending){const entry=await reviewLanes.record(feed,pending);if(entry)audit.push(entry);}
  const {credit,handoff}=await runReviewLane('credit',async()=>{
   const credit=await collectCredit({now,reuse,load:downloadPublic});
   return {credit,handoff:creditHandoffs(credit.facts)};
  },r=>[...r.credit.audit,...r.handoff.audit]);
+ await retainReview('cdx-note',credit.notePending);
  await runReviewLane('hbm',()=>reviewHbm({now,reuse}),r=>[r]);
  const finra=await runReviewLane('finra',()=>reviewFinra({now,reuse,load:downloadPublic}),r=>[r.audit]);
+ await retainReview('finra',finra.pending);
  const memorySpot=await runReviewLane('memory-spot',()=>reviewMemorySpot({now,reuse,load:downloadPublic}),r=>r.audit);
+ await retainReview('memory-spot',memorySpot.pending);
  const fngSource=await dailyFngHandoff({now,reuse,cached:shared.cached,authorize:sourceGate.authorize});audit.push(fngSource.audit);
- // Optional previous private handoff directory, distinct from the account checkpoint.
- // Daily source review still runs; only identical pending payloads are not restaged.
- const stagedReview={};
- for(const [feed,pending] of [['memory-spot',memorySpot.pending],['finra',finra.pending],['cdx-note',credit.notePending],['fng-source',fngSource.pending]]){
-  const prior=await reviewStore.prior(feed);
-  const replay=planReviewReplay(feed,pending,prior);
-  if(replay.audit)audit.push(replay.audit);
-  if(replay.pending)await writeFile(join(dir,feed+'-pending.json'),JSON.stringify(replay.pending),{mode:0o600});
-  // Preserve the last staged payload through quiet runs; no new candidate file
-  // is written on a replay. The carried copy is not an actual storage receipt.
-  stagedReview[feed]=replay.carry;
- }
- const reviewState=reviewReplayState(stagedReview,new Date());
- if(Object.keys(reviewState.items).length)await writeFile(join(dir,REVIEW_STATE_FILE),JSON.stringify(reviewState),{mode:0o600});
+ await retainReview('fng-source',fngSource.pending);
+ const reviewCheckpoint=await reviewLanes.finish();
  const priorRecovery=await preparePriorCandidateRecovery(reviewStore.previousRecoveryDirs,dir,documents,{seen:new Set(seen),decode:sql=>decodeOriginalPrivateBatch(sql,privateSql),sqlFor:privateSql,readbackPath:process.env.PHASE15_PRIOR_READBACKS,now});
  const {documents:newDocuments,privateBatches,intakeStage}=await completeIntakeCandidateStage(dir,stage,priorRecovery,{sqlFor:privateSql});
  const retryOutput=await writeRetryResponses(dir,audit,loadGuarded.peek,{explicit:explicitShared}).catch(()=>({status:'not-retained',count:0}));
@@ -867,7 +860,6 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const {receipts:yahoo,review}=pendingYahoo(newDocuments,seen);
  if(review.length)audit.push({feed:'yvix',status:'revision-review',dates:review});
  if(yahoo.length)await writeFile(join(dir,'yvix-pending.json'),JSON.stringify(yahoo),{mode:0o600});
- const reviewCheckpoint=await reviewStore.save(reviewState);
  const completedAt=new Date().toISOString();
  const trackerAudit=projectIntakeAudit(audit,{completedAt});
  const publicHistory=await readScheduledPublicReviewInputs(process.env.PHASE15_PUBLIC_RESEARCH_HISTORY,process.env.PHASE15_PUBLIC_RESEARCH_NOTES,{knownAt:completedAt,previousRunDir,checkpoint:reviewStore.publicHistory});
