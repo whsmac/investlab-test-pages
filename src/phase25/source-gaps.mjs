@@ -59,3 +59,10 @@ export function ndxExclusion(now=Date.now()){
   url:'https://cms.schwabnetwork.com/articles/year-ahead-can-stocks-rise-if-tech-and-earnings-growth-slow',
   text:'나스닥100은 과거 성과만 언급합니다. 2027년 순이익률 전망은 S&P 500 대상이므로 나스닥100 추정에서 제외했습니다.'};
 }
+
+export function ndxConstituents(now=Date.now()){
+ if(!(+now>=Date.parse('2026-12-29T23:01:12Z')))return null;
+ return {source:'Crossd · Nasdaq-100 Forward Earnings · 2026-12-30 KST 확인',
+  url:'https://www.crossd.io/earnings/nasdaq100/',
+  text:'종목별 EPS·선행 P/E·목표가 보고입니다. 12월 16일 가격과 12월 29일 갱신 실패 표시는 지수의 2027년 순이익률 전망 기준일로 쓰지 않습니다. 해당 전망의 공표일·관측일 미확인.'};
+}

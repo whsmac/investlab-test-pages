@@ -175,6 +175,21 @@ function poolPanel(box,pool,used){
     el(panel,'small',name+' · '+study.arms.map(a=>fmt(a[i][key])).join(' / '));
   }
  }
+ if(pool.ctaImpact){
+  const panel=fold(view,'제안 v181 · CTA 전망 기간이 일치할 때의 영향');
+  el(panel,'small','같은 보도의 1주·1개월 전망 추정 방향이 일치하면 한 표만 적용합니다. 서로 다르거나 근거가 없으면 양방향 가정을 유지합니다. 실제 거래 실적은 미확인입니다.');
+  for(const e of pool.ctaImpact.pairs){
+   el(panel,'a',e.source+' · '+e.date+' 보도').href=e.url;
+   el(panel,'small','횡보 / 상승 / 하락 · '+e.votes.map(v=>v===null?'불일치':v>0?'매수':v<0?'매도':'중립').join(' / '));
+  }
+  const labels={flat:'횡보',up:'상승',down:'하락',weeklyFlat:'별도 비교 · 1주 횡보 전망만 사용'};
+  el(panel,'p','전체 '+pool.n+'주 평균 지수 변화 추정 · +1 / +5 / +10거래일 (포인트)');
+  for(const arm of pool.ctaImpact.arms){
+   el(panel,'p',labels[arm.name]+' · '+arm.n+'주 반영');
+   for(const [key,label] of [['ndx','나스닥100'],['spx','S&P 500']])
+    el(panel,'small',label+' · '+arm.horizons.map(h=>h[key].toFixed(4)).join(' / '));
+  }
+ }
  if(!pool.scenario)return;
  const {cta,horizons}=pool.scenario;
  const scenario=fold(view,'제안 v166 · 12월 28일 기준 CTA 전망 영향');

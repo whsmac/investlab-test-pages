@@ -53,3 +53,48 @@ export function ctaStudies(weekly,paths,rows,editions){
    arms:arms.map(a=>a.horizons.map(h=>({session:h.session,ndx:h.means.ndx,spx:h.means.spx})))}];
  });
 }
+
+// Replace just the affected weeks in the full mean. The remaining weeks
+// keep their original two-sided CTA assumption and their original weight.
+function pairedEditions(studies,pool){
+ const short=studies.find(s=>s.horizon==='1w'),long=studies.find(s=>s.horizon==='1m');
+ if(!short||!long||!pool?.n)return null;
+ const pairs=short.sources.filter(s=>s.votes.length===3).map(s=>({
+  short:s,long:long.sources.find(l=>l.date===s.date&&l.url===s.url&&l.votes.length===3)
+ })).filter(p=>p.long);
+ if(!pairs.length||new Set(pairs.map(p=>p.short.date)).size!==pairs.length)return null;
+ return pairs.map(({short:s,long:l})=>({date:s.date,url:s.url,source:s.source,
+  votes:s.votes.map((v,i)=>v===l.votes[i]?v:null)}));
+}
+
+export function pooledCTA(weekly,paths,rows,studies,pool){
+ const pairs=pairedEditions(studies,pool);
+ if(!pairs||rows.length!==pool.n||paths.some(p=>p.ids.includes('algo_buying')))return null;
+ const short=studies.find(s=>s.horizon==='1w');
+ const cases=[...scenarios.map((name,i)=>({name,editions:pairs,index:i})),
+  {name:'weeklyFlat',editions:short.sources,index:0}];
+ const arms=[];
+ for(const {name,editions,index} of cases){
+  const matches=[];
+  for(const row of rows){
+   const found=editions.filter(e=>row.start<e.date&&e.date<=row.end);
+   if(found.length!==1||found[0].votes[index]==null)continue;
+   if(row.extra.includes('algo_buying'))return null;
+   matches.push({row,edition:found[0]});
+  }
+  if(!matches.length)continue;
+  if(new Set(matches.map(m=>m.edition.date)).size!==matches.length)return null;
+  const calculate=apply=>weeklyPool(weekly,paths,matches.map(({row,edition})=>({
+   extra:apply?[...row.extra,'algo_buying']:row.extra,
+   profiles:[apply?{...row.profile,algo_buying:edition.votes[index]}:row.profile]
+  })));
+  const before=calculate(false),after=calculate(true);
+  if(!before||!after||before.n!==matches.length||after.n!==before.n)return null;
+  const horizons=pool.horizons.map((h,i)=>{
+   const delta=key=>(after.horizons[i].means[key]-before.horizons[i].means[key])*before.n/pool.n;
+   return {session:h.session,ndx:delta('ndx'),spx:delta('spx')};
+  });
+  arms.push({name,n:matches.length,horizons});
+ }
+ return {pairs,arms};
+}

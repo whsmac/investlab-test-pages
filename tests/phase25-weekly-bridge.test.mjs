@@ -188,7 +188,7 @@ test('supplier nondisclosure cannot be inferred before review or generalized to 
  assert.equal(hbm.constraints.at(-1).condition,'supplier-nondisclosure');
 });
 
-import {ctaStudies} from '../src/phase25/cta-history.mjs';
+import {ctaStudies,pooledCTA} from '../src/phase25/cta-history.mjs';
 test('CTA matches only complete unique editions in (start,end] and never doubles an existing vote',()=>{
  const pair=paths.map(p=>({...p,ids:p.ids.filter(id=>id!=='algo_buying')}));
  const rows=[{start:'2026-12-02',end:'2026-12-09',extra:[],profile:{...weekly.profiles[0],n:1}}];
@@ -199,4 +199,22 @@ test('CTA matches only complete unique editions in (start,end] and never doubles
  for(const editions of [[e,e],[{...e,date:rows[0].start}],[{...e,votes:[1]}]])
   assert.deepEqual(ctaStudies(weekly,pair,rows,editions),[]);
  assert.deepEqual(ctaStudies(weekly,paths,rows,[e]),[]);
+});
+
+test('one CTA vote per week, disagreements stay unresolved and unpaired flat is isolated',()=>{
+ const pair=paths.map(p=>({...p,ids:p.ids.filter(id=>id!=='algo_buying')}));
+ const rows=['02','09'].map((d,i)=>({start:'2026-12-'+d,end:i?'2026-12-16':'2026-12-09',
+  extra:[],profile:{...weekly.profiles[0],n:1}}));
+ const pool=weeklyPool(weekly,pair,rows.map(r=>({extra:[],profiles:[r.profile]})));
+ const e={date:rows[0].end,url:'https://example.org/a',horizon:'1w',votes:[-1,1,-1]};
+ const studies=ctaStudies(weekly,pair,rows,[e,{...e,horizon:'1m',votes:[1,1,-1]},
+  {...e,date:rows[1].end,votes:[1]}]);
+ const result=pooledCTA(weekly,pair,rows,studies,pool);
+ assert.deepEqual(result.pairs[0].votes,[null,1,-1]);
+ assert.deepEqual(result.arms.map(a=>[a.name,a.n]),[['up',1],['down',1],['weeklyFlat',2]]);
+ const full=weeklyPool(weekly,pair,[{extra:['algo_buying'],profiles:[{...rows[0].profile,algo_buying:1}]},
+  {extra:[],profiles:[rows[1].profile]}]);
+ for(const [i,h] of full.horizons.entries())for(const k of ['ndx','spx'])
+  assert.ok(Math.abs(h.means[k]-pool.horizons[i].means[k]-result.arms[0].horizons[i][k])<1e-9);
+ assert.equal(pooledCTA(weekly,pair,rows,studies.slice(0,1),pool),null);
 });

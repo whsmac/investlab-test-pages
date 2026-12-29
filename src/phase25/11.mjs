@@ -1,5 +1,5 @@
 import {intakePanel} from './intake-status.mjs';
-import {hbmDisclosure,ndxReportScope,ndxExclusion} from './source-gaps.mjs';
+import {hbmDisclosure,ndxReportScope,ndxExclusion,ndxConstituents} from './source-gaps.mjs';
 import {weeklyCreditReference} from './credit.mjs';
 import {bridgePanel} from './weekly-bridge-panel.mjs';
 import {publicationNotes} from './current-signals.mjs';
@@ -126,8 +126,8 @@ export async function render(root,market){
    const panel=fold(area,'제안 v177 · 나스닥100 선행 배수와 순이익률 대조');
    el(panel,'a',ndxScope.source).href=ndxScope.url;
    el(panel,'p',ndxScope.text);
-   const excluded=ndxExclusion();
-   if(excluded){
+   for(const excluded of [ndxExclusion(),ndxConstituents()]){
+    if(!excluded)continue;
     el(panel,"a",excluded.source).href=excluded.url;
     el(panel,"p",excluded.text);
    }
@@ -321,13 +321,18 @@ function archivePanel(root,market){
    const client=await existingM2Client();
    const {archiveAudit}=await import('./archive-audit.mjs');
    const citations=document.createDocumentFragment();
-   const {counts:c,groups,comparison,coverage,references,updates,risk,session,heldReview,operations,bitcoin,timeline,revisions,weekly,bridge,extensions,pool}=await archiveAudit(client,current,market,(hbm,fed)=>ownerCitations(citations,hbm,fed),previous,(handle,n)=>{
+   const {intake,counts:c,groups,comparison,coverage,references,updates,risk,session,heldReview,operations,bitcoin,timeline,revisions,weekly,bridge,extensions,pool}=await archiveAudit(client,current,market,(hbm,fed)=>ownerCitations(citations,hbm,fed),previous,(handle,n)=>{
     ticket=handle;
     resume.textContent='미완료 경로 '+n+'개만 다시 읽기';
    });
    if(!current())return;
    output.textContent=c?'복원 '+c.total+'개 · 부분 '+c.partial+'개 · 실패 '+c.failed+'개 · 모델 제한 '+c.limited+'개':'저장 지표 확인 불가';
    output.append(citations);
+   if(intake){
+    const detail=fold(output,'제안 v183 · 본인 보관 자료 대조 '+intake.matched+'/'+intake.rows.length+'개');
+    el(detail,'small','신규·보강 기록과 본인 자료의 지표·기준일·출처가 일치하는지 확인합니다. 일치해도 전체 이력의 완전성이나 모델 사용을 보장하지 않습니다.');
+    for(const r of intake.rows)el(detail,'p',r.label+' · '+r.date+' · '+r.kind+' · '+(r.matched?'일치':'미확인')+(r.later?' · 게시 기준일 이후':''));
+   }
    for(const r of coverage){
     const matched=session.find(v=>v.symbol===r.symbol);
     const counts=matched?' · 개인 비교 전용 '+matched.personal+'개 · 양쪽 보류 '+matched.held+'개':' · 별도 과거 비교 '+r.personal+'개 · 보류 '+r.held+'개';

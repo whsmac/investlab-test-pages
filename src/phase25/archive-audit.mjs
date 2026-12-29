@@ -1,3 +1,4 @@
+import {intakeStatus,restoredIntake} from './intake-status.mjs';
 import {weeklyExtensions} from './weekly-extension.mjs';
 import {weeklyBridge} from './weekly-bridge.mjs';
 import {weeklyContext} from './weekly-context.mjs';
@@ -131,7 +132,9 @@ export async function archiveAudit(client,current,market,showSources,ticket,offe
  const weekly=weeklyContext(archive?.items,market?.indices,w=>weeks.push(w));
  let pool;
  const extensions=weeklyExtensions(weekly,paths,weeks,chunks,heldReview,native.value?.reports,references,new Date(),v=>{pool=v;},native.value?.cta);
- return {counts,groups,comparison,coverage,references,risk,session,heldReview,
+ const intake=coverage.length===2&&coverage[0].date===coverage[1].date?
+  restoredIntake(intakeStatus(coverage[0].date),archive?.items,rows):null;
+ return {intake,counts,groups,comparison,coverage,references,risk,session,heldReview,
   revisions:heldReview.some(r=>r.id==='m2')?m2Revisions(archive?.items.get('m2')):null,
   weekly,extensions,pool,bridge:weeklyBridge(weekly,paths),
   timeline:heldTimeline(heldReview,archive?.items,market?.indices,references),

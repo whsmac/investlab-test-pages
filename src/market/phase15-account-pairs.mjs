@@ -45,9 +45,9 @@ export function parseQuarters(feed,html){
  const result={feed,membership,coverage:[+meta[2],+meta[3],m.total,m.n,g.n],rows};
  check(validHistory(result));return result;
 }
-export function rateUrls(end){
- check(isoDay(end)&&end>=RATE_BASE);
- return ['DFEDTARL','DFEDTARU'].map(id=>'https://fred.stlouisfed.org/graph/fredgraph.csv?id='+id+'&cosd='+RATE_START+'&coed='+end);
+export function rateUrls(end,start=RATE_START){
+ check(isoDay(end)&&end>=RATE_BASE&&isoDay(start)&&start<=end&&(start===RATE_START||start>RATE_BASE));
+ return ['DFEDTARL','DFEDTARU'].map(id=>'https://fred.stlouisfed.org/graph/fredgraph.csv?id='+id+'&cosd='+start+'&coed='+end);
 }
 export function parseBounds(lower,upper,end){
  const parts=[lower,upper].map((s,i)=>{
@@ -77,12 +77,12 @@ export function validPair(key,p,h){
   if(p.format!=='P15_PAIR_1'||p.scope!=='private-descriptive-only'||p.published!==null||!hex(h)||
    new Date(at).toISOString()!==p.retrievedAt||!hex(p.receipt)||key!==pairKey(p,h))return false;
   if(p.feed!=='bounds')return validHistory(p)&&p.membership<=p.retrievedAt.slice(0,10)&&p.url===QUARTERS[p.feed].url;
-  const [lower,upper]=rateUrls(p.end);
+  const [lower,upper]=rateUrls(p.end,p.start);
   if(lower!==p.url||upper!==p.upperUrl||!hex(p.upperReceipt)||new Date(p.upperAt).toISOString()!==p.upperAt||
    p.end>p.retrievedAt.slice(0,10)||p.end>p.upperAt.slice(0,10))return false;
-  if(p.rows.length===1124)return h===RATE_DIGEST;
+  if(p.rows.length===1124)return p.start===undefined&&h===RATE_DIGEST;
   const [d,l,u]=p.rows[0];
-  return p.rows.length===1&&p.rows[0].length===3&&isoDay(d)&&d>RATE_BASE&&d<=p.end&&Number.isFinite(l)&&Number.isFinite(u)&&l<=u;
+  return p.rows.length===1&&p.rows[0].length===3&&isoDay(d)&&d>RATE_BASE&&d<=p.end&&(p.start===undefined||p.start>RATE_BASE&&d>=p.start)&&Number.isFinite(l)&&Number.isFinite(u)&&l<=u;
  }catch{return false;}
 }
 export async function decodePair(d,now){

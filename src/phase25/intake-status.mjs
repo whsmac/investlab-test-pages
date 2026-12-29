@@ -1,5 +1,6 @@
 import {dailyReviewView} from '../market/phase15-daily-review.mjs';
 import {CURATED_REPORT_RECEIPTS} from '../market/phase15-curated-report-receipts.mjs';
+import {ACCOUNT_DAY_RECEIPTS,validAccountReceipt} from '../market/phase15-account-receipts.mjs';
 import {validDay} from '../market/phase15-model.mjs';
 import {trackerDefinitions} from './tracker-model.mjs';
 import {el,fold} from './ui.mjs';
@@ -9,15 +10,21 @@ export function intakeStatus(asOf,now=new Date()){
  if(!validDay(asOf))return null;
  const view=dailyReviewView({knownAt:now.toISOString()});
  if(view.items.size!==47||trackerDefinitions.some(d=>!view.items.has(d.id)))return null;
+ const receipts=ACCOUNT_DAY_RECEIPTS.filter(c=>validAccountReceipt(c)&&
+  Date.parse(c.collectedAt)<=Date.parse(view.completedAt)&&
+  new Date(Date.parse(c.collectedAt)+9*3600000).toISOString().slice(0,10)===view.checkedOn);
  const rows=trackerDefinitions.map(({id,label})=>{
   const r=view.items.get(id);
   const fresh=r.outcome==='new-observation';
   const receipt=CURATED_REPORT_RECEIPTS.find(c=>c.id===id&&c.key===r.receiptKey);
+  const primary=fresh&&receipts.find(c=>c.id===id&&c.key===r.receiptKey&&c.last===r.observedOn);
+  const extra=primary?receipts.filter(c=>c.id===id&&c.last!==primary.last&&c.end===primary.end)
+   .map(c=>({date:c.last,url:c.url,kind:c.kind,later:c.last>asOf})):[];
   const kind=receipt?.series==='IRATES_DTCC_CDX_NA_HY_5Y_EQUIVALENT_SPREAD_BP'?'등가 스프레드 환산 추정':
    receipt?.series==='IRATES_DTCC_CDX_NA_IG_5Y_TRADED_MEDIAN_BP'?'거래 중앙값 보고':
-   fresh&&(r.mode==='recurring'||['nasdaq100_futures','nasdaq','sox','cnn_fear_greed'].includes(id))?'관측·보고':r.outcome==='existing-reused'?'기존 자료 재사용':'점검 기록';
+   primary?primary.kind:fresh&&r.mode==='recurring'?'관측·보고':r.outcome==='existing-reused'?'기존 자료 재사용':'점검 기록';
   const later=validDay(r.observedOn)&&r.observedOn>asOf;
-  return {id,label,outcome:r.outcome,status:r.label,kind,date:r.observedOn,url:r.sourceUrl,later};
+  return {id,label,extra,outcome:r.outcome,status:r.label,kind,date:r.observedOn,url:r.sourceUrl,later};
  });
  return {checkedOn:view.checkedOn,completedAt:view.completedAt,asOf,rows,
   fresh:rows.filter(r=>r.outcome==='new-observation').length,
@@ -30,6 +37,15 @@ export function intakePanel(parent,asOf,coverage,ready){
  const panel=fold(parent,'제안 v178 · 1.5 정기 점검과 47개 공개 모델 입력 대조');
  el(panel,'p',audit.checkedOn+' KST 점검 · 신규·보강 '+audit.fresh+'개 중 게시 종가 기준일('+asOf+') 이후 '+audit.later+'개');
  el(panel,'small','점검 결과와 선택한 공개 모델의 입력 기준일을 따로 표시합니다. 보관 자료가 더 최신이어도 과거 종가에 소급하지 않습니다. 점검 실패는 확보 불가 판정이 아닙니다.');
+ const count=audit.rows.reduce((n,r)=>n+r.extra.length,0);
+ if(count){
+  const docs=fold(panel,'제안 v182 · 같은 날 확인한 추가 자료 '+count+'건');
+  el(docs,'small','같은 지표의 다른 기준일 자료입니다. 신규 지표 수와 모델 신호에 중복으로 더하지 않습니다.');
+  for(const row of audit.rows)for(const r of row.extra){
+   const a=el(docs,'a',row.label+' · '+r.date+' · '+r.kind+' · '+new URL(r.url).hostname+(r.later?' · 게시 기준일 이후':''));
+   a.href=r.url;a.target='_blank';a.rel='noopener noreferrer';
+  }
+ }
  const used=new Map(coverage.used.map(r=>[r.id,r]));
  const groups=new Map();
  for(const r of audit.rows){
@@ -48,4 +64,17 @@ export function intakePanel(parent,asOf,coverage,ready){
    el(group,'small',!ready?'공개 경로 보류':item?'공개 입력 · '+(item.date??'이력 비교')+' · '+item.source+' · '+(item.estimated?'추정':'보고'):'공개 수치 미사용');
   }
  }
+}
+
+// Owner-validated inputs only. Return public labels and match flags, never values.
+export function restoredIntake(audit,items,releases){
+ if(!audit?.fresh)return null;
+ const rows=audit.rows.filter(r=>r.outcome==='new-observation').map(r=>{
+  const archive=items?.get(r.id)?.rows??[];
+  const direct=archive.some(x=>x.date===r.date&&x.sourceUrl===r.url&&
+   (r.id!=='cdx_ig'||x.kind==='보고')&&(r.id!=='cdx_hy'||x.kind==='추정'));
+  const daily=!r.id.startsWith('cdx_')&&releases.some(x=>x.id===r.id&&x.asOf===r.date&&x.url===r.url&&x.state==='observation');
+  return {label:r.label,date:r.date,kind:r.kind,matched:direct||daily,later:r.later};
+ });
+ return {rows,matched:rows.filter(r=>r.matched).length};
 }
