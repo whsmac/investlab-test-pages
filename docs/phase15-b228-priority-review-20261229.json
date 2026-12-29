@@ -1,0 +1,549 @@
+{
+  "batch": "B228",
+  "asOf": "2026-12-29",
+  "base": "B192 formal cells / B222 diagnostic / B208 18 source subset",
+  "indicators": 47,
+  "slots": 354,
+  "formalDecisions": {
+    "pass": 75,
+    "fail": 26,
+    "blocked": 253
+  },
+  "accepted": 0,
+  "focus18": "B208의 수치·출처 불일치 18칸(주간 일평균 2 제외)으로 연결; 감독의 최신 명칭과 동일 여부는 미확정",
+  "focus10": "감독의 정확한 10개 좌표는 확인되지 않아 기존 35개 value_source 보류 중 원천 보완 우선 10개를 작업용으로 선정. 공식 범위·판정 아님.",
+  "failures": [
+    {
+      "key": "sp500@value_source",
+      "batch": "commonClose",
+      "cause": "12/24 전판이 보였고 보관 종가는 12/28까지 연장됨",
+      "verify": "12/28 S&P 500 지수 종가·12/24 전일 및 공급처",
+      "next": "tracker-row-and-display",
+      "accountRoutes": [],
+      "formalDecision": "fail",
+      "workGroup": "18-source-priority"
+    },
+    {
+      "key": "nasdaq100@value_source",
+      "batch": "commonClose",
+      "cause": "이전 판 표시. NDX와 Trader N100 공통 245일 중 두 자리 차이 10일",
+      "verify": "12/28 NDX 기준·자릿수. Trader N100과 구별",
+      "next": "tracker-row-and-display",
+      "accountRoutes": [],
+      "formalDecision": "fail",
+      "workGroup": "18-source-priority"
+    },
+    {
+      "key": "market_summary@value_source",
+      "batch": "commonClose",
+      "cause": "12/24 상승과 12/28 하락은 다른 거래일. 두 지수 공통 종가로 하락 재현",
+      "verify": "12/28 미국장·12/24 대비·대상 지수",
+      "next": "tracker-row-and-display",
+      "accountRoutes": [],
+      "formalDecision": "fail",
+      "workGroup": "18-source-priority"
+    },
+    {
+      "key": "dow@value_source",
+      "batch": "commonClose",
+      "cause": "이전 판 표시. 12/28 FRED와 AP 표시 일치",
+      "verify": "12/28 DJIA 종가·공급처·최근 두 관측일",
+      "next": "tracker-row-and-display",
+      "accountRoutes": [
+        "djia"
+      ],
+      "formalDecision": "fail",
+      "workGroup": "18-source-priority"
+    },
+    {
+      "key": "nasdaq@value_source",
+      "batch": "commonClose",
+      "cause": "GIW와 FRED 공통 38일 중 두 자리 일치 38일. 12/28은 이 비교에서 제외",
+      "verify": "12/28 COMP 종가와 GIW·Trader 중 사용한 판본",
+      "next": "tracker-row-and-display",
+      "accountRoutes": [
+        "comp",
+        "trader",
+        "giwcomp"
+      ],
+      "formalDecision": "fail",
+      "workGroup": "18-source-priority"
+    },
+    {
+      "key": "sox@value_source",
+      "batch": "commonClose",
+      "cause": "GIW와 FRED 공통 38일 중 두 자리 일치 38일. 12/28은 이 비교에서 제외",
+      "verify": "12/28 SOX 종가·공급처·최종판 시점",
+      "next": "tracker-row-and-display",
+      "accountRoutes": [
+        "sox",
+        "giwsox"
+      ],
+      "formalDecision": "fail",
+      "workGroup": "18-source-priority"
+    },
+    {
+      "key": "glossary@value_source",
+      "batch": "context",
+      "cause": "당시 제목만 표시. 독립 정의 14개 확인",
+      "verify": "펼친 용어 14개 이름과 독립 작성 항목 대응",
+      "next": "tracker-row-and-display",
+      "accountRoutes": [],
+      "formalDecision": "fail",
+      "workGroup": "18-source-priority"
+    },
+    {
+      "key": "cdx_hy@value_source",
+      "batch": "definition",
+      "cause": "거래가격 환산 중앙값, LCH V1 청산가, V2 공지가 서로 다른 자료",
+      "verify": "12/24 RED·47 V1/V2·만기·산출처·마감 시간대·가격/bp·중간값 또는 호가",
+      "next": "tracker-row-and-display",
+      "accountRoutes": [],
+      "formalDecision": "fail",
+      "workGroup": "18-source-priority"
+    },
+    {
+      "key": "sp500_growth_margin@value_source",
+      "batch": "definition",
+      "cause": "12/18 FactSet 보관판은 매출 성장·순이익률만 포함",
+      "verify": "12/18 FactSet CY2027 이익 성장·매출 성장·순이익률 각각 확인",
+      "next": "tracker-row-and-display",
+      "accountRoutes": [],
+      "formalDecision": "fail",
+      "workGroup": "18-source-priority"
+    },
+    {
+      "key": "nasdaq100_growth_margin@value_source",
+      "batch": "definition",
+      "cause": "12/28 이익 성장 전망과 과거 전달판 차이. 매출·순이익률은 당시 트래커에도 없음",
+      "verify": "12/28 CY2027 이익 성장의 원출처·조정 범위와 전달판. 이익률 제공 여부 별도",
+      "next": "tracker-row-and-display",
+      "accountRoutes": [],
+      "formalDecision": "fail",
+      "workGroup": "18-source-priority"
+    },
+    {
+      "key": "inventory@value_source",
+      "batch": "definition",
+      "cause": "보유 기간과 산업 재고량은 단위·모집단이 다름",
+      "verify": "세 서술의 업체·제품·보유 주체·단위·분기 시점·근거 링크",
+      "next": "tracker-row-and-display",
+      "accountRoutes": [],
+      "formalDecision": "fail",
+      "workGroup": "18-source-priority"
+    },
+    {
+      "key": "us10y@value_source",
+      "batch": "quotedInstrument",
+      "cause": "직전 기록 일치. 12/28 공통일 자료는 보관됨",
+      "verify": "12/28 금리의 계열명·관측 시각·표시 정밀도",
+      "next": "tracker-row-and-display",
+      "accountRoutes": [],
+      "formalDecision": "fail",
+      "workGroup": "18-source-priority"
+    },
+    {
+      "key": "wti@value_source",
+      "batch": "quotedInstrument",
+      "cause": "직전 기록 일치. 원유 가격에는 월물과 정산 기준이 필요",
+      "verify": "12/28 계약월·연속선물 롤·정산 또는 체결",
+      "next": "tracker-row-and-display",
+      "accountRoutes": [],
+      "formalDecision": "fail",
+      "workGroup": "18-source-priority"
+    },
+    {
+      "key": "nasdaq100_futures@value_source",
+      "batch": "quotedInstrument",
+      "cause": "12/24 기존값은 Mar27 최종 체결, 정정 후보는 정산과 일치. 공유 2010일 중 변경 1일",
+      "verify": "12/24 및 28일 NQ 3월물 또는 연속선물·롤일·마지막 체결/정산 구분",
+      "next": "tracker-row-and-display",
+      "accountRoutes": [
+        "nq"
+      ],
+      "formalDecision": "fail",
+      "workGroup": "18-source-priority"
+    },
+    {
+      "key": "usdkrw@value_source",
+      "batch": "quotedInstrument",
+      "cause": "12/24 H.10과 1단계 일치, Yahoo는 다름. 날짜 이동은 보정 근거가 아님",
+      "verify": "12/23·24·28일 제공처, 한국/미국 날짜, 호가·종가 구분",
+      "next": "tracker-row-and-display",
+      "accountRoutes": [],
+      "formalDecision": "fail",
+      "workGroup": "18-source-priority"
+    },
+    {
+      "key": "vix@value_source",
+      "batch": "releaseClock",
+      "cause": "Cboe는 12/28, 보관 VIXCLS는 12/24까지. 트래커 전값은 역산 근거",
+      "verify": "직접 12/24·28일 관측행 및 Cboe 또는 타 출처. 전일 역산 제외",
+      "next": "tracker-row-and-display",
+      "accountRoutes": [
+        "yvix"
+      ],
+      "formalDecision": "fail",
+      "workGroup": "18-source-priority"
+    },
+    {
+      "key": "hy_spread@value_source",
+      "batch": "releaseClock",
+      "cause": "12/23 일치 후 12/24 자료 미반영. 보관 OAS 마지막 2026-12-24",
+      "verify": "12/24·28일 OAS 관측일·발표일·백분율 또는 bp",
+      "next": "tracker-row-and-display",
+      "accountRoutes": [
+        "hy"
+      ],
+      "formalDecision": "fail",
+      "workGroup": "18-source-priority"
+    },
+    {
+      "key": "cnn_fear_greed@value_source",
+      "batch": "releaseClock",
+      "cause": "공통 751일 중 12/28 한 건 정정 후보. 12/29 잠정행 별도",
+      "verify": "12/28 CNN 소수점 원표·기록 시각·수정 전후 판본. 정수만으로 판정 불가",
+      "next": "tracker-row-and-display",
+      "accountRoutes": [
+        "sentiment"
+      ],
+      "formalDecision": "fail",
+      "workGroup": "18-source-priority"
+    },
+    {
+      "key": "bank_reserves@value_source",
+      "batch": "weeklyBasis",
+      "cause": "H.4.1 수요일 잔액과 주간 일평균 열 차이",
+      "verify": "12/23 종료 주간 일평균·발표판 유지 여부",
+      "next": "same-edition-display-or-recheck-both",
+      "accountRoutes": [],
+      "formalDecision": "fail",
+      "workGroup": "other-existing-failure"
+    },
+    {
+      "key": "tga@value_source",
+      "batch": "weeklyBasis",
+      "cause": "H.4.1 수요일 잔액과 주간 일평균 열 차이",
+      "verify": "12/23 종료 주간 일평균·발표판 유지 여부",
+      "next": "same-edition-display-or-recheck-both",
+      "accountRoutes": [],
+      "formalDecision": "fail",
+      "workGroup": "other-existing-failure"
+    },
+    {
+      "key": "us10y@history_reference",
+      "batch": "quotedInstrument",
+      "cause": "12/21 ^TNX와 DGS10 차이 -1bp",
+      "verify": "12/21 과거 관측행의 ^TNX 또는 고정만기 10년물 여부와 반올림",
+      "next": "tracker-row-and-display",
+      "accountRoutes": [],
+      "formalDecision": "fail",
+      "workGroup": "other-existing-failure"
+    },
+    {
+      "key": "wti@history_reference",
+      "batch": "quotedInstrument",
+      "cause": "12/23 기존값은 Feb27 정산과 일치하고 마지막 체결과 차이",
+      "verify": "12/23 과거 관측행의 2월물·최종 체결 또는 정산",
+      "next": "tracker-row-and-display",
+      "accountRoutes": [],
+      "formalDecision": "fail",
+      "workGroup": "other-existing-failure"
+    },
+    {
+      "key": "market_summary@interpretation",
+      "batch": "commonClose",
+      "cause": "기존 종가 요약에 사건 설명 누락. 12/28 미국장 보도 별도 연결",
+      "verify": "12/28 사건별 보도와 지수 범위·해석 문맥",
+      "next": "tracker-row-and-display",
+      "accountRoutes": [],
+      "formalDecision": "fail",
+      "workGroup": "other-existing-failure"
+    },
+    {
+      "key": "fed_briefing@interpretation",
+      "batch": "context",
+      "cause": "Board·SEP와 레포·유동성 종합 설명의 범위 차이. 검증된 관측별 분리",
+      "verify": "레포 범위·시험 거래 포함 여부·SOFR 기준일 및 유동성 해석",
+      "next": "tracker-row-and-display",
+      "accountRoutes": [],
+      "formalDecision": "fail",
+      "workGroup": "other-existing-failure"
+    },
+    {
+      "key": "glossary@interpretation",
+      "batch": "context",
+      "cause": "당시 풀이 누락. 독립 설명 14개와 트래커 문구는 별개",
+      "verify": "용어별 뜻·비교 예시와 자체 설명의 정확성",
+      "next": "tracker-row-and-display",
+      "accountRoutes": [],
+      "formalDecision": "fail",
+      "workGroup": "other-existing-failure"
+    },
+    {
+      "key": "inventory@interpretation",
+      "batch": "definition",
+      "cause": "주수·일수는 보유 기간. 공급사별 추정과 PC 구매사 보고를 연결할 수 없음",
+      "verify": "재고 분기 비교의 기준과 증감 방향. 납기·재고 주수·수량 구분",
+      "next": "tracker-row-and-display",
+      "accountRoutes": [],
+      "formalDecision": "fail",
+      "workGroup": "other-existing-failure"
+    }
+  ],
+  "blockedValueSource": [
+    {
+      "key": "btc_etf@value_source",
+      "formalDecision": "blocked",
+      "priorCause": "실제 표시 수치 분류: same-current-exact; 동일 원천·정의·관측일 전체 충족 확인 별도.",
+      "workGroup": "other-existing-value-hold",
+      "next": "same-definition-source-date-and-display"
+    },
+    {
+      "key": "algo_buying@value_source",
+      "formalDecision": "blocked",
+      "priorCause": "Goldman 1주 횡보/상승 수치는 트래커 12/21~26 여러 기록과 양립, 메모 발행일/대상/조건부 판본 직접 대조 미완료.",
+      "workGroup": "provisional-10-source-priority",
+      "next": "same-definition-source-date-and-display",
+      "additionalEvidence": "기존 CTA 보도 및 개인 보관 분리 재사용. 신규 검색 기사에 기존 전망과 중복 가능성이 있어 CTA 수치는 재등록하지 않음."
+    },
+    {
+      "key": "sp500_forward_pe@value_source",
+      "formalDecision": "blocked",
+      "priorCause": "트래커 10월 연준 FSR 월별, InvestLab 12/23 독립 NTM 대체 추정값. 비동일.",
+      "workGroup": "provisional-10-source-priority",
+      "next": "same-definition-source-date-and-display"
+    },
+    {
+      "key": "sox_forward_pe@value_source",
+      "formalDecision": "blocked",
+      "priorCause": "반올림 표시 양립하나 12/25 보관과 12/27 트래커 관측 날짜 다름.",
+      "workGroup": "provisional-10-source-priority",
+      "next": "same-definition-source-date-and-display"
+    },
+    {
+      "key": "hbm_price@value_source",
+      "formalDecision": "blocked",
+      "priorCause": "10/2 동일 표시·36GB 12-Hi 계약/LTA 보도 환산 추정 양립, 공식 실제 계약가 아님.",
+      "workGroup": "provisional-10-source-priority",
+      "next": "same-definition-source-date-and-display"
+    },
+    {
+      "key": "gpu_price@value_source",
+      "formalDecision": "blocked",
+      "priorCause": "표시 추정값 동일하나 트래커 12/28 GPU Poet 3매물 표본, 화면 12/25 기준 타 판본 표시. 원천/기준일 차이.",
+      "workGroup": "provisional-10-source-priority",
+      "next": "same-definition-source-date-and-display"
+    },
+    {
+      "key": "contracts_table@value_source",
+      "formalDecision": "blocked",
+      "priorCause": "트래커 6분기 11개 범위와 공개 TrendForce 참고 표 11/11 수치 일치. 1개 미공표, 제품 전환·E/F 구분. 트래커 개별 원판 날짜 및 공식 계약 원표 0/11.",
+      "workGroup": "provisional-10-source-priority",
+      "next": "same-definition-source-date-and-display",
+      "additionalEvidence": "12/29 TrendForce 2027Q1 일반 DRAM/NAND 전망 범위·기업용 SSD 방향 추가. 실측 원표 아님."
+    },
+    {
+      "key": "contracts_band@value_source",
+      "formalDecision": "blocked",
+      "priorCause": "트래커 별도 밴드 미제공. InvestLab 공개 발표표 11/11 참고 밴드 실제 표시, 원표 그래프 0/11. 독립 검증 유지.",
+      "workGroup": "provisional-10-source-priority",
+      "next": "same-definition-source-date-and-display",
+      "additionalEvidence": "같은 공개 전망 자료 별도 추가. 기존 트래커 밴드 판본 및 실제 계약 원표 검증 아님."
+    },
+    {
+      "key": "btc@value_source",
+      "formalDecision": "blocked",
+      "priorCause": "실제 표시 수치 분류: not-comparable-definition-or-date; 동일 원천·정의·관측일 전체 충족 확인 별도.",
+      "workGroup": "other-existing-value-hold",
+      "next": "same-definition-source-date-and-display"
+    },
+    {
+      "key": "dram_price@value_source",
+      "formalDecision": "blocked",
+      "priorCause": "실제 표시 수치 분류: not-comparable-definition-or-date; 동일 원천·정의·관측일 전체 충족 확인 별도.",
+      "workGroup": "other-existing-value-hold",
+      "next": "same-definition-source-date-and-display"
+    },
+    {
+      "key": "fear_greed@value_source",
+      "formalDecision": "blocked",
+      "priorCause": "Alternative.me 공급자·12/28 관측일·표시값 일치. 정확 UTC 타임스탬프와 동일 발표판 추가 확인.",
+      "workGroup": "other-existing-value-hold",
+      "next": "same-definition-source-date-and-display"
+    },
+    {
+      "key": "institutional_buying@value_source",
+      "formalDecision": "blocked",
+      "priorCause": "실제 표시 수치 분류: not-comparable-definition-or-date; 동일 원천·정의·관측일 전체 충족 확인 별도.",
+      "workGroup": "provisional-10-source-priority",
+      "next": "same-definition-source-date-and-display",
+      "additionalEvidence": "JPMorgan 복합 글로벌 리밸런싱 전망 및 LSEG Lipper 펀드 유입 보도는 기관 현물 순매수와 비동등."
+    },
+    {
+      "key": "margin_debt@value_source",
+      "formalDecision": "blocked",
+      "priorCause": "실제 표시 수치 분류: not-comparable-definition-or-date; 동일 원천·정의·관측일 전체 충족 확인 별도.",
+      "workGroup": "other-existing-value-hold",
+      "next": "same-definition-source-date-and-display"
+    },
+    {
+      "key": "nand_price@value_source",
+      "formalDecision": "blocked",
+      "priorCause": "실제 표시 수치 분류: not-comparable-definition-or-date; 동일 원천·정의·관측일 전체 충족 확인 별도.",
+      "workGroup": "other-existing-value-hold",
+      "next": "same-definition-source-date-and-display"
+    },
+    {
+      "key": "pension_buying@value_source",
+      "formalDecision": "blocked",
+      "priorCause": "실제 표시 수치 분류: not-comparable-definition-or-date; 동일 원천·정의·관측일 전체 충족 확인 별도.",
+      "workGroup": "provisional-10-source-priority",
+      "next": "same-definition-source-date-and-display",
+      "additionalEvidence": "Goldman 미국 연기금 월말 예상 32bn/연말 예상 63bn, 서로 다른 보도판. 실제 매수 미확인."
+    },
+    {
+      "key": "retail_buying@value_source",
+      "formalDecision": "blocked",
+      "priorCause": "실제 표시 수치 분류: not-comparable-definition-or-date; 동일 원천·정의·관측일 전체 충족 확인 별도.",
+      "workGroup": "provisional-10-source-priority",
+      "next": "same-definition-source-date-and-display",
+      "additionalEvidence": "Goldman 2026년 누적 추정 보도 확보. 일별 개인 순매수 및 같은 시장/정의는 미확인."
+    },
+    {
+      "key": "srf@value_source",
+      "formalDecision": "blocked",
+      "priorCause": "12/28 사용 없음과 0 표시 양립; 모든 overnight repo 낙찰 합계에는 시험 거래 포함 가능.",
+      "workGroup": "other-existing-value-hold",
+      "next": "same-definition-source-date-and-display"
+    },
+    {
+      "key": "fed_target_range@value_source",
+      "formalDecision": "blocked",
+      "priorCause": "실제 표시 수치 분류: compatible-definition-or-date-caveat; 동일 원천·정의·관측일 전체 충족 확인 별도.",
+      "workGroup": "other-existing-value-hold",
+      "next": "same-definition-source-date-and-display"
+    },
+    {
+      "key": "nasdaq100_forward_pe@value_source",
+      "formalDecision": "blocked",
+      "priorCause": "실제 표시 수치 분류: same-current-rounded; 동일 원천·정의·관측일 전체 충족 확인 별도.",
+      "workGroup": "other-existing-value-hold",
+      "next": "same-definition-source-date-and-display"
+    },
+    {
+      "key": "on_rrp@value_source",
+      "formalDecision": "blocked",
+      "priorCause": "12/28 수치 표시 양립; 낙찰 합계와 잔액 및 시험 포함 범위 미확정.",
+      "workGroup": "other-existing-value-hold",
+      "next": "same-definition-source-date-and-display"
+    },
+    {
+      "key": "m2@value_source",
+      "formalDecision": "blocked",
+      "priorCause": "실제 표시 수치 분류: same-current-rounded; 동일 원천·정의·관측일 전체 충족 확인 별도.",
+      "workGroup": "other-existing-value-hold",
+      "next": "same-definition-source-date-and-display"
+    },
+    {
+      "key": "cdx_ig@value_source",
+      "formalDecision": "blocked",
+      "priorCause": "12/24 반올림 양립이나 거래 중앙값과 실제 CDX NA IG 지수는 비동등.",
+      "workGroup": "other-existing-value-hold",
+      "next": "same-definition-source-date-and-display"
+    },
+    {
+      "key": "cpi_headline@value_source",
+      "formalDecision": "blocked",
+      "priorCause": "실제 표시 수치 분류: same-current-rounded; 동일 원천·정의·관측일 전체 충족 확인 별도.",
+      "workGroup": "other-existing-value-hold",
+      "next": "same-definition-source-date-and-display"
+    },
+    {
+      "key": "cpi_core@value_source",
+      "formalDecision": "blocked",
+      "priorCause": "실제 표시 수치 분류: same-current-rounded; 동일 원천·정의·관측일 전체 충족 확인 별도.",
+      "workGroup": "other-existing-value-hold",
+      "next": "same-definition-source-date-and-display"
+    },
+    {
+      "key": "ppi_headline@value_source",
+      "formalDecision": "blocked",
+      "priorCause": "실제 표시 수치 분류: same-current-rounded; 동일 원천·정의·관측일 전체 충족 확인 별도.",
+      "workGroup": "other-existing-value-hold",
+      "next": "same-definition-source-date-and-display"
+    },
+    {
+      "key": "ppi_core@value_source",
+      "formalDecision": "blocked",
+      "priorCause": "실제 표시 수치 분류: compatible-definition-or-date-caveat; 동일 원천·정의·관측일 전체 충족 확인 별도.",
+      "workGroup": "other-existing-value-hold",
+      "next": "same-definition-source-date-and-display"
+    },
+    {
+      "key": "pce_headline@value_source",
+      "formalDecision": "blocked",
+      "priorCause": "실제 표시 수치 분류: same-current-rounded; 동일 원천·정의·관측일 전체 충족 확인 별도.",
+      "workGroup": "other-existing-value-hold",
+      "next": "same-definition-source-date-and-display"
+    },
+    {
+      "key": "pce_core@value_source",
+      "formalDecision": "blocked",
+      "priorCause": "실제 표시 수치 분류: same-current-rounded; 동일 원천·정의·관측일 전체 충족 확인 별도.",
+      "workGroup": "other-existing-value-hold",
+      "next": "same-definition-source-date-and-display"
+    },
+    {
+      "key": "fed_briefing@value_source",
+      "formalDecision": "blocked",
+      "priorCause": "공식 Board 요약 2/2 및 SEP 복원; 트래커 12/28 기준 레포·유동성 종합 브리핑 내용 미연결.",
+      "workGroup": "other-existing-value-hold",
+      "next": "same-definition-source-date-and-display"
+    },
+    {
+      "key": "watchlist@value_source",
+      "formalDecision": "blocked",
+      "priorCause": "각 본인 계정 별개, InvestLab 4개 복원·가격 3/4. 트래커 목록과 동일 계정/티커 요구 아님, 개인 값/티커 비공개.",
+      "workGroup": "other-existing-value-hold",
+      "next": "same-definition-source-date-and-display"
+    },
+    {
+      "key": "update_status@value_source",
+      "formalDecision": "blocked",
+      "priorCause": "트래커 전체 화면 07:19 KST 갱신 표시, 지표별 독립 수집 성공/실패/발표 시각 상태는 없음. InvestLab 전체 업데이트 상태 60행(금 1 보조) 확인.",
+      "workGroup": "other-existing-value-hold",
+      "next": "same-definition-source-date-and-display"
+    },
+    {
+      "key": "heatmap_spy@value_source",
+      "formalDecision": "blocked",
+      "priorCause": "트래커 최신 구성 503종목, InvestLab 과거 SEC 504종목 및 일부 가격, 구성 기준일과 비교일 상이.",
+      "workGroup": "other-existing-value-hold",
+      "next": "same-definition-source-date-and-display"
+    },
+    {
+      "key": "heatmap_qqq@value_source",
+      "formalDecision": "blocked",
+      "priorCause": "양쪽 101종목 표시, 트래커 12월 말과 InvestLab 과거 공시 날짜·확인 가격 범위 상이.",
+      "workGroup": "other-existing-value-hold",
+      "next": "same-definition-source-date-and-display"
+    },
+    {
+      "key": "heatmap_dia@value_source",
+      "formalDecision": "blocked",
+      "priorCause": "양쪽 30종목 표시, 비중 기준일과 비교일 상이 일부 가격만 확인.",
+      "workGroup": "other-existing-value-hold",
+      "next": "same-definition-source-date-and-display"
+    },
+    {
+      "key": "heatmap_soxx@value_source",
+      "formalDecision": "blocked",
+      "priorCause": "원본 상위 25/전체 33, InvestLab 과거 SEC 31주식 및 일부 가격. 동일 구성·비중·가격 미검증.",
+      "workGroup": "other-existing-value-hold",
+      "next": "same-definition-source-date-and-display"
+    }
+  ],
+  "formalResult": null,
+  "liveValidation": false
+}
