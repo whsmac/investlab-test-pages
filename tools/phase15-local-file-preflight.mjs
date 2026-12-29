@@ -48,11 +48,11 @@ export function filePreflight(directory,{asOf=kstDay()}={}){
  const files=results.map(r=>({name:r.spec.name,ids:r.spec.ids,storage:r.spec.storage,state:r.state,reader:r.spec.reader}));
  const counts=Object.fromEntries([...new Set(files.map(r=>r.state))].sort().map(state=>[state,files.filter(r=>r.state===state).length]));
  return {format:'INVESTLAB_PHASE15_LOCAL_FILE_PREFLIGHT_V1',asOf,files,counts,expectedFiles:LOCAL_FILE_PLAN.length,librarySaved:LOCAL_FILE_PLAN.filter(r=>r.storage==='library-saved').length,libraryExact:files.filter(r=>r.storage==='library-saved'&&r.state==='exact-receipt').length,priorTemporary:LOCAL_FILE_PLAN.filter(r=>r.storage==='prior-temporary-read').length,existingUserFiles:2,vixPair,
- warning:'선택 폴더 파일 준비 상태만 검사. 원천 미재조회/실환경 또는 정식 수용 아님. 임시 입수 자료는 저장본 아님; 새 판본은 별도 구조 확인 및 원천 미대조 표시. 파일명은 임시 입수 6개에 대한 권장명.'};
+ warning:'선택 폴더 파일 준비 상태만 검사. 원천 미재조회/실환경 또는 정식 수용 아님. 임시 입수 자료는 저장본 아님; 새 판본은 별도 구조 확인 및 원천 미대조 표시. 파일명은 임시 입수 자료에 대한 권장명.'};
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const [mode,directory,asOf]=process.argv.slice(2);
- const output=mode==='--plan'?{files:LOCAL_FILE_PLAN,warning:'임시 입수 6개 권장 파일명, VIX 사용자 기존 파일 2개는 SHA 미고정. 네트워크·저장·수용 없음.'}:mode==='--check'&&directory?filePreflight(directory,asOf?{asOf}:{}):null;
+ const output=mode==='--plan'?{files:LOCAL_FILE_PLAN,warning:'임시 입수 자료 권장 파일명, VIX 사용자 기존 파일 2개는 SHA 미고정. 네트워크·저장·수용 없음.'}:mode==='--check'&&directory?filePreflight(directory,asOf?{asOf}:{}):null;
  if(!output)throw Error('Usage: node tools/phase15-local-file-preflight.mjs --plan | --check DIRECTORY [YYYY-MM-DD]');
  process.stdout.write(JSON.stringify(output,null,2)+'\n');
 }

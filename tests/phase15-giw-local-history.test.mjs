@@ -26,7 +26,7 @@ test('B171 separate COMP and SOX DOM retains exact private scope and explicit re
  const old=globalThis.document;globalThis.document={createElement:t=>new Node(t),createElementNS:(_,t)=>new Node(t)};
  try{for(const id of ['nasdaq','sox']){const r=GIW_RECEIPTS[id],rows=parseGiwHistorySheet(fixture(),id,day),v=periodView(byId.get(id),rows,'1d');
  const dom=renderGiwLocalHistory(id,{view:()=>({status:'ready',message:'synthetic',summary:{periods:1},readAt:'test',view:v})},'1d');
- assert.match(dom.textContent,/공식 과거 종가\(보고\)/);assert.match(dom.textContent,/고정 SHA 판본만 읽음/);assert.match(dom.textContent,id==='nasdaq'?/소수 둘째 자리 표기 기준 일치 245일/:/FRED 원판과 실제 행별 수치 대조 미실시/);assert.ok(descendants(dom).some(n=>n.tag==='svg'));assert.equal(descendants(dom).filter(n=>n.tag==='input').length,1);
+ assert.match(dom.textContent,/공식 과거 종가\(보고\)/);assert.match(dom.textContent,/고정 SHA 판본만 읽음/);assert.match(dom.textContent,id==='nasdaq'?/소수 둘째 자리 표기 기준 일치 245일/:/B194 FRED\/GIW 759일 소수 둘째 자리 일치/);assert.ok(descendants(dom).some(n=>n.tag==='svg'));assert.equal(descendants(dom).filter(n=>n.tag==='input').length,1);
  }}finally{globalThis.document=old;}
 });
 test('B171 raw GIW rows are compared only against exact same report coordinate, never mixed with FRED or rounded values',()=>{
@@ -93,4 +93,14 @@ test('B185 pending UI shows missing date and keeps base chart, never plots a zer
    assert.equal(descendants(root).filter(n=>n.tag==='svg').length,1);
   }
  }finally{globalThis.document=old;}
+});
+
+test('B195 new confirmed source receipts retain distinct B171 and B195 history coordinates',async()=>{
+ const {GIW_B195_RECEIPTS}=await import('../src/market/phase15-giw-local-history.mjs');
+ for(const id of ['nasdaq','sox']){
+  const r=GIW_B195_RECEIPTS[id],b=GIW_RECEIPTS[id];
+  assert.notEqual(r.sha,b.sha);assert.equal(r.count,b.count+1);assert.equal(r.overlap,b.count);assert.equal(r.last,'2026-12-28');
+  const old=LOCAL_HISTORY_SPECS['giw-'+id+'-b171'],next=LOCAL_HISTORY_SPECS['giw-'+id+'-b195'];
+  assert.equal(next.source,old.source);assert.equal(next.edition,'B195');assert.equal(old.edition,'B171');
+ }
 });

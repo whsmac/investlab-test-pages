@@ -11,6 +11,12 @@ export const GIW_RECEIPTS=Object.freeze({
  nasdaq:receipt('nasdaq','COMP','a190ec96f09d2f0a01883d210d0a8a7aa2d5d0cbf773cd1c73165535f95cf739',52352,'2026-12-28T18:11:57.080Z',45514,178568,'5e4f35da78d7f035bebed7a075441bbae4cfe7f150519b7f26a96f1f2bc03030'),
  sox:receipt('sox','SOX','5a1cc53f13bc119a72010fdaf95ad5ba6ae00524b1fe18ba22695edc70308613',52134,'2026-12-28T18:14:20.721Z',45296,176578,'2ba1258da6ab4ce8c9ed21f2fa2e88b80fbf4a865d91fd5bc76954d6ab1b9ea9')
 });
+// B195 actual directly retrieved official 12/28 EOD files (no raw values stored).
+const nextReceipt=(id,symbol,sha,bytes,retrievedAt)=>Object.freeze({id,symbol,sha,bytes,retrievedAt,count:760,first:'2023-12-15',last:'2026-12-28',overlap:759,sourceUrl:'https://indexes.nasdaqomx.com/Index/History/'+symbol,downloadUrl:'https://indexes.nasdaqomx.com/Index/ExportHistory/'+symbol+'?startDate=2023-12-15T00:00:00.000&endDate=2026-12-28T00:00:00.000&timeOfDay=EOD'});
+export const GIW_B195_RECEIPTS=Object.freeze({
+ nasdaq:nextReceipt('nasdaq','COMP','abbc220108f5913b201ad9c8f21097fb8e58fa430271c4bb4520e6763d2b13cd',52437,'2026-12-29T00:37:38.539Z'),
+ sox:nextReceipt('sox','SOX','f60cd246bd1bee0556bcb788281c19c96e7a912ed6c62aa6c2fd563872e4a700',52190,'2026-12-29T00:37:38.423Z')
+});
 export const GIW_COMP_TRADER_AUDIT=Object.freeze({common:245,matchingAtTwoDecimals:245,differentAtTwoDecimals:0,identicalRaw:0,first:'2026-01-02',last:'2026-12-22',directEarlier:512});
 const check=ok=>{if(!ok)throw Error('GIW EOD 원본 판본/형식 오류');};
 const digest=async b=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),x=>x.toString(16).padStart(2,'0')).join('');
@@ -85,23 +91,27 @@ export function createGiwLocalReader(id,{onChange=()=>{},now=()=>new Date()}={})
   }catch{if(g===gen)publish({status:'error',message:'확인된 GIW 원본 판본/종목 또는 브라우저 압축 해제 확인 실패 · 표시하지 않음',readAt:null,rows:null});}
  }
  async function openNext(file){
-  if(state.status!=='ready')return;
+  if(state.status!=='ready'){clearNext();return;}
   const g=++nextGen,base=state.rows,at=now();
   publishNext({...emptyNext(),status:'loading',message:'새 개인 판본 형식·기존 원본 겹침 확인 중…'});
   try{
-   const {rows,pendingDate}=parseGiwNextHistorySheet(await readGiwNextSheet(file),id,giwLatestCandidateDay(at));
+   check(file&&typeof file.arrayBuffer==='function'&&Number.isSafeInteger(file.size)&&file.size>0&&file.size<=524288);
+   const bytes=await file.arrayBuffer();check(bytes.byteLength===file.size);
+   const exact=GIW_B195_RECEIPTS[id],hashMatches=bytes.byteLength===exact.bytes&&await digest(bytes)===exact.sha;
+   const {rows,pendingDate}=parseGiwNextHistorySheet(await readGiwNextSheet(new Blob([bytes])),id,giwLatestCandidateDay(at));
    check(!pendingDate||pendingDate>base.at(-1).date);
    const overlap=verifyGiwNextOverlap(base,rows,{allowNoNew:!!pendingDate});
+   const verified=hashMatches&&!pendingDate&&rows.length===exact.count&&rows[0].date===exact.first&&rows.at(-1).date===exact.last&&overlap.common===exact.overlap&&overlap.newRows===1;
    // Only a separate candidate display: verified base is never overwritten.
    if(g===nextGen){
     if(pendingDate&&!overlap.newRows)publishNext({status:'pending',message:'최신 날짜 전부 0 표시 · 확정 종가 미확보 · 기존 원본 유지',readAt:at.toISOString(),rows:null,overlap,pendingDate});
-    else publishNext({status:'ready',message:'구판 공통일 일치 · 신규 구간 출처·장마감 공표·거래일 미대조 (선택 파일 참고)'+(pendingDate?' · 최신 날짜 0 표시 제외':''),readAt:at.toISOString(),rows:rows.map(x=>({...x,source:r.symbol+' 선택 파일 (공식 신규 판본 미대조)',sourceUrl:''})),overlap,pendingDate});
+    else publishNext({status:'ready',message:verified?'B195 공식 원천 입수판 SHA·기존 원시 종가 759일 일치 · 12/28 EOD 1행 추가 · 발표시각/트래커 미대조':'구판 공통일 일치 · 신규 구간 출처·장마감 공표·거래일 미대조 (선택 파일 참고)'+(pendingDate?' · 최신 날짜 0 표시 제외':''),readAt:at.toISOString(),rows:verified?rows:rows.map(x=>({...x,source:r.symbol+' 선택 파일 (공식 신규 판본 미대조)',sourceUrl:''})),overlap,pendingDate,verified,receipt:verified?exact:null});
    }
   }catch{if(g===nextGen)publishNext({...emptyNext(),status:'error',message:'새 판본 형식·기존 원본 공통일/정밀도·신규 기간 확인 실패 · 기존 원본 유지'});}
  }
- return {open,clear,openNext,clearNext,nativeHistory(){return state.status==='ready'?[historyChunk('giw-'+id+'-b171','exact-receipt',state.rows)]:[];},
+ return {open,clear,openNext,clearNext,nativeHistory(){return state.status==='ready'?[historyChunk('giw-'+id+'-b171','exact-receipt',state.rows),...(next.verified?[historyChunk('giw-'+id+'-b195','exact-receipt',next.rows)]:[])]:[];},
   view(period){if(state.status!=='ready')return {...state,summary:null,view:null};const def=byId.get(id),v=periodView(def,state.rows,period);
-   const newer={status:next.status,message:next.message,readAt:next.readAt,overlap:next.overlap,pendingDate:next.pendingDate,view:next.status==='ready'?periodView(def,next.rows,period):null};
+   const newer={status:next.status,message:next.message,readAt:next.readAt,overlap:next.overlap,pendingDate:next.pendingDate,verified:!!next.verified,receipt:next.receipt??null,view:next.status==='ready'?periodView(def,next.rows,period):null};
    return {status:state.status,message:state.message,readAt:state.readAt,summary:{count:r.count,first:r.first,last:r.last,periods:PERIODS.filter(p=>!!periodView(def,state.rows,p.id).change).length},view:v,newer};},
-  summary:()=>state.status==='ready'?'GIW 공식 EOD 개인 원본 '+r.count+'거래일 · '+r.last+' 종료 · 정기 수집 아님 · 장치 읽기 '+state.readAt:null};
+  summary:()=>state.status==='ready'?(next.verified?'GIW B195 공식 EOD 개인 원본 '+next.receipt.count+'거래일 · '+next.receipt.last+' 종료 · 구판 별도 유지 · 정기 수집 아님 · 장치 읽기 '+next.readAt:'GIW 공식 EOD 개인 원본 '+r.count+'거래일 · '+r.last+' 종료 · 정기 수집 아님 · 장치 읽기 '+state.readAt):null};
 }

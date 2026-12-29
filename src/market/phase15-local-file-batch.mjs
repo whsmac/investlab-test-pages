@@ -10,6 +10,7 @@ const names={
  spdjia:['SPDJI_DJIA_Performance_Graph.xls'],
  giw_nasdaq:['Nasdaq_GIW_COMP_EOD_20231215_20261224.xlsx'],
  giw_sox:['Nasdaq_GIW_SOX_EOD_20231215_20261224.xlsx'],
+ giw_nasdaq_next:['Nasdaq_GIW_COMP_EOD_20231215_20261228.xlsx'],giw_sox_next:['Nasdaq_GIW_SOX_EOD_20231215_20261228.xlsx'],
  nasdaq:['NasdaqTrader_daily2026_20261228.txt','NASDAQCOM.csv'],
  vix:['VIX_History.csv','VIXCLS.csv'],
  cnn:['FearGreedFlow_daily_20261229_postclose.csv','FearGreedFlow_daily_20261228.csv','CNN_FearGreed_Darthh_archive_20260814.csv'],
@@ -110,6 +111,7 @@ export function createLocalFileBatch({readers,onChange=()=>{}}){
     const selected=keys.filter(n=>matched.has(n));
     if(!selected.length)continue;
     if(group==='nasdaq'&&freshUsed.has('NASDAQCOM.csv')&&!matched.has(keys[0])){status.get('NASDAQCOM.csv').state='nasdaq-pair-required';continue;}
+    if(group.endsWith('_next')&&group.startsWith('giw_')&&!matched.has(LOCAL_BATCH_GROUPS[group.slice(0,-5)][0])){status.get(selected[0]).state='giw-base-required';continue;}
     if(group==='vix'&&selected.length!==2){for(const n of selected)status.get(n).state='pair-required';continue;}
     let used=selected,args=keys.map(n=>matched.get(n));
     if(group==='cnn'){

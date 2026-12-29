@@ -13,7 +13,7 @@ import {FARSIDE_B174,FARSIDE_B186} from '../src/market/phase15-btc-farside-audit
 import {B177_REPORT_COMPARE_SPECS} from '../src/market/phase15-local-edition-compare.mjs';
 import {MEMORY_RECEIPT,MEMORY_NEW_COORDS,MEMORY_Q3_DIRECTION} from '../src/market/phase15-memory-same-product-local-report.mjs';
 import {DJIA_RECEIPT} from '../src/market/phase15-djia-local-history.mjs';
-import {GIW_RECEIPTS,GIW_COMP_TRADER_AUDIT} from '../src/market/phase15-giw-local-history.mjs';
+import {GIW_RECEIPTS,GIW_B195_RECEIPTS,GIW_COMP_TRADER_AUDIT} from '../src/market/phase15-giw-local-history.mjs';
 import {NQ_YAHOO_SOURCE} from '../src/market/phase15-nq-yahoo-local-history.mjs';
 import {SOX_PE_REPORT_RECEIPT,SOX_PE_REPORT_SOURCES,NQ_LATEST_PUBLIC_AUDIT} from '../src/market/phase15-sox-public-pe-reference.mjs';
 import {NQ_ANNUAL_RECEIPT,NQ_ANNUAL_URL,NQ_ANNUAL_METHOD} from '../src/market/phase15-nq-annual-local-history.mjs';
@@ -177,7 +177,7 @@ export function priorityBatch(plan){
    latestPublicAudit:id==='nasdaq100_futures'?NQ_LATEST_PUBLIC_AUDIT:null,
    dailySecondaryArchive:id==='nasdaq100_futures'?b160Nq:null,
    museFollowup:id==='hbm_price'?b155Hbm:id==='algo_buying'?b155Offline:id==='nasdaq100_growth_margin'?{sources:MUSE_PUBLIC_SOURCES.nasdaq100_growth_margin,forecastMarginConfirmed:false,priorReportRowsResaved:0,actualUserBrowserVerified:false,disposition:'ChartRow 실제 실적/계산과 CY2027 전망 분리; B142/B153 재사용'}:null,
-   b194LocalRecheck:B194_HISTORY_DISPOSITION[id],independentFollowup:indicatorFollowup(id),newIndividualReports:b140Counts[id]||0,b141IndividualReports:b141Counts[id]||0,b142IndividualReports:b142Counts[id]||0,b143IndividualReports:b143Counts[id]||0,
+   b194LocalRecheck:B194_HISTORY_DISPOSITION[id],b195GiwSource:GIW_B195_RECEIPTS[id]?{receipt:GIW_B195_RECEIPTS[id],commonRaw:759,newRows:1,apCloseMatchAtTwoDecimals:id==='nasdaq'?true:null,actualUserBrowserVerified:false,historyWebConnected:false}:null,independentFollowup:indicatorFollowup(id),newIndividualReports:b140Counts[id]||0,b141IndividualReports:b141Counts[id]||0,b142IndividualReports:b142Counts[id]||0,b143IndividualReports:b143Counts[id]||0,
    trackerObservation:row.d08TrackerRecheck.history.note,
    historyWebConnected:false,preAssessment:noAccept,required:'정확한 동일 정의 원자료/판본·기간과 최신 실제 화면 검증; 해당 자료 없으면 수용하지 않음.'};
  }));
@@ -218,10 +218,10 @@ export function priorityBatch(plan){
    criterion==='update'?runtime?.update??null:null;
   return {itemId:id,criterion,preAssessment:blockers.length?noAccept:'정식 실대조 대기',blockers,
    previousEvidence:prev?.code&&prev.code!=='not-checked'?{code:prev.code,note:prev.note}:null,
-   laterEvidence,b194IndependentSourceNote:hist.has(id)&&['value_source','history_reference','storage'].includes(criterion)?B194_HISTORY_DISPOSITION[id]:null,independentFollowup:['value_source','history_reference','update','storage'].includes(criterion)?(contracts.includes(id)?{batch:'B134',status:'개별 보도 13건/11칸, 참고 범위 8칸 · 정식 원표 0/11 · 본인 실제 화면 미확인'}:indicatorFollowup(id)):null,required:requirements[criterion],formalResult:null,evidenceRefs:[]};
+   laterEvidence,b195IndependentSourceNote:GIW_B195_RECEIPTS[id]&&['value_source','history_reference','storage'].includes(criterion)?{receipt:GIW_B195_RECEIPTS[id],commonRaw:759,newRows:1,actualUserBrowserVerified:false,formalResult:null}:null,b194IndependentSourceNote:hist.has(id)&&['value_source','history_reference','storage'].includes(criterion)?B194_HISTORY_DISPOSITION[id]:null,independentFollowup:['value_source','history_reference','update','storage'].includes(criterion)?(contracts.includes(id)?{batch:'B134',status:'개별 보도 13건/11칸, 참고 범위 8칸 · 정식 원표 0/11 · 본인 실제 화면 미확인'}:indicatorFollowup(id)):null,required:requirements[criterion],formalResult:null,evidenceRefs:[]};
  }));
  if(matrix.length!==354)fail();
- return {format:'INVESTLAB_PHASE15_PRIORITY_BATCH_V1',scope:'B194까지 독립 개발·실제 저장 근거 및 기존 실환경 증거 재사용 · 새로운 실제 환경 판정 아님',b194LocalFileRecheck:B194_FILE_RECHECK,
+ return {format:'INVESTLAB_PHASE15_PRIORITY_BATCH_V1',scope:'B195까지 독립 개발·실제 저장 근거 및 기존 실환경 증거 재사용 · 새로운 실제 환경 판정 아님',b194LocalFileRecheck:B194_FILE_RECHECK,b195LocalFileRecheck:{expected:42,selected:41,opened:39,paths:37,affected:17,missing:'SPDJI_DJIA_Performance_Graph.xls',additionalConfirmed:2,actualUserBrowserVerified:false,formalAccepted:0},
   policy:{quality:'59개 × 6기준 유지; N/A 제외 금지; 모든 기준 실제 검증 후에만 수용',
    etaStrategy:'같은 원천/처리 배치 한번, 끝에 한번 기록; 기존 증거 재사용, 미해결만 재조회',
    deferred:'ETF 구성종목 추가 연결/비중 비교 등 세부 확장 후순위; ETF 자체 4개 수용 검증은 유지'},
@@ -229,7 +229,7 @@ export function priorityBatch(plan){
   sourceBatches:[...groups.map(g=>({...g,assignee:'Muse 분담 가능 (읽기 전용)',deliverable:'정확 시리즈/판본·기간·관측 및 발표일·원천 URL·실측/전망/대체 구분·이용범위 또는 미확보 사유; 원시 수치 복제 불필요'})),
    {id:'contracts',ids:contracts,cellKeys:contractCells.filter(c=>c.sourceUrl).map(c=>c.key),task:'TrendForce/DRAMeXchange 동일 분기·품목·원판 11칸 묶음 대조; 실측, 발표 전망, 방향 및 미공표 구별',assignee:'Muse 분담 가능 (읽기 전용)',deliverable:'B127/B134 개별 보도 판본·참고 범위 재사용; 정확한 트래커 누적 기록/분기 원판과 정의/품목/관측·보고/추정 판본의 차이만 확인'}],
   runtimePasses:[
-   {id:'preflight',task:'Hansuk 실제 검증 시 최종 개발 SHA·비배포 실행 URL·기준일·기기/세션 고정; 기존 개인 자료는 읽기 전용. B194 39개 로컬 실제 파일 (기존 ZIP 33개 + 재입수 6개) 37개/35경로·17/17 영향 참고 확인; S&P XLS 403, DJIA FRED 대안 별도; 40개 파일/36개 경로 일괄 선택(최대 48개, 파일당 4MB·전체 24MB); 지표별 열린 참고·미선택·미확인 판본 구분, 장기 그래프 충족이나 원천 대조로 인정하지 않음, B188 장 마감 이후 CNN 판본 우선·이전 B152/B151 별도·마감 미확인 마지막 행 제외; 새 FRED 4개와 연준 HTML·DJIA XLS는 명시 선택 시 구조 확인(나스닥 새 CSV는 검증 TXT 필수), 원천 미대조; B180 GIW 새 COMP/SOX XLSX는 구판 SHA 확인 후 공통 원시 종가·날짜 20거래일 이상 일치 시 별도 참고(신규 원천·거래일 미대조; B185 최신 전부 0인 행은 미확정으로 제외); B186 VIX 공통 종료 이후 한쪽 관측은 별도 확인; 실제 기기 확인 후 사용'},
+   {id:'preflight',task:'Hansuk 실제 검증 시 최종 개발 SHA·비배포 실행 URL·기준일·기기/세션 고정; 기존 개인 자료는 읽기 전용. B194 39개 로컬 실제 파일 (기존 ZIP 33개 + 재입수 6개) 37개/35경로·17/17 영향 참고 확인; S&P XLS 403, DJIA FRED 대안 별도; 42개 파일/38개 경로 일괄 선택(최대 50개, 파일당 4MB·전체 24MB); 지표별 열린 참고·미선택·미확인 판본 구분, 장기 그래프 충족이나 원천 대조로 인정하지 않음, B188 장 마감 이후 CNN 판본 우선·이전 B152/B151 별도·마감 미확인 마지막 행 제외; 새 FRED 4개와 연준 HTML·DJIA XLS는 명시 선택 시 구조 확인(나스닥 새 CSV는 검증 TXT 필수), 원천 미대조; B195 GIW 12/28 정식 원천 판본 각 760일·구판 759일 일치, 신규 SHA 판본 별도 일괄 경로 활성화; B180 다른 GIW 새 COMP/SOX XLSX는 구판 SHA 확인 후 공통 원시 종가·날짜 20거래일 이상 일치 시 별도 참고(신규 원천·거래일 미대조; B185 최신 전부 0인 행은 미확정으로 제외); B186 VIX 공통 종료 이후 한쪽 관측은 별도 확인; 실제 기기 확인 후 사용'},
    {id:'source-history',task:'15 장기 그래프 + 계약 11 범위/밴드; B140 공개 발표표와 B143 포함 개별 보도판·B135/B146 실제 장치 파일 원천·기간 확인 근거 우선 재사용; B171 COMP/SOX 공식 EOD 원본 각 759거래일(정밀도 별도) · B162 개인 장기 자료와 B166 개인 CTA 보도판의 별도 대조 결과도 확인; B181 Q1·B166 Q3 서버 DRAM 사후 보고는 방향 문맥만, 범위 없음; B170 서버 DDR5 4분기 공개표(보고 2/추정 1/전망 1)는 혼합 서버 DRAM과 구분; 숫자·단위·기간·판본, 원표 미확보는 수용 불가'},
    {id:'value-date',task:'16 수치/정의/전망 + 16 기준일 중복 좌표 통합 후 동일 원천/기준 비교'},
    {id:'all-items',task:'59개 전 항목, 6기준 전부 검증; ETF 4개도 포함, 해석과 갱신 독립, 계정 분리 및 복원·기기 확인'},

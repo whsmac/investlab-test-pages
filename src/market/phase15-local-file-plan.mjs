@@ -7,7 +7,7 @@ import {FACTSET_GROWTH_PRIOR_RECEIPT,FACTSET_GROWTH_PRIOR_COORDS} from './phase1
 import {FACTSET_QUARTERLY_RECEIPT,FACTSET_QUARTERLY_SOURCES} from './phase15-factset-quarterly-local-report.mjs';
 import {MEMORY_RECEIPT,MEMORY_NEW_COORDS} from './phase15-memory-same-product-local-report.mjs';
 import {DJIA_RECEIPT} from './phase15-djia-local-history.mjs';
-import {GIW_RECEIPTS} from './phase15-giw-local-history.mjs';
+import {GIW_RECEIPTS,GIW_B195_RECEIPTS} from './phase15-giw-local-history.mjs';
 import {DDR5_RECEIPT,DDR5_SOURCE} from './phase15-server-ddr5-contract-local-report.mjs';
 import {GPU_PUBLIC_RECEIPT,GPU_PUBLIC_SOURCES} from './phase15-gpu-public-reports.mjs';
 import {HY_BOUNDARY_RECEIPT,HY_BOUNDARY_SOURCES} from './phase15-hy-boundary-local-report.mjs';
@@ -41,6 +41,8 @@ export const LOCAL_FILE_PLAN=Object.freeze([
  temp('SPDJI_DJIA_Performance_Graph.xls','dow',DJIA_RECEIPT,DJIA_RECEIPT.sourceUrl,'S&P DJI DJIA 개인 원본 XLS'),
  saved('Nasdaq_GIW_COMP_EOD_20231215_20261224.xlsx',['nasdaq'],GIW_RECEIPTS.nasdaq,GIW_RECEIPTS.nasdaq.sourceUrl,'Nasdaq GIW COMP EOD 원본 XLSX'),
  saved('Nasdaq_GIW_SOX_EOD_20231215_20261224.xlsx',['sox'],GIW_RECEIPTS.sox,GIW_RECEIPTS.sox.sourceUrl,'Nasdaq GIW SOX EOD 원본 XLSX'),
+ temp('Nasdaq_GIW_COMP_EOD_20231215_20261228.xlsx','nasdaq',GIW_B195_RECEIPTS.nasdaq,GIW_B195_RECEIPTS.nasdaq.downloadUrl,'Nasdaq GIW COMP B195 신규 확인 원본 (구판과 함께)'),
+ temp('Nasdaq_GIW_SOX_EOD_20231215_20261228.xlsx','sox',GIW_B195_RECEIPTS.sox,GIW_B195_RECEIPTS.sox.downloadUrl,'Nasdaq GIW SOX B195 신규 확인 원본 (구판과 함께)'),
  saved('NasdaqTrader_daily2026_20261228.txt',['nasdaq'],NASDAQ_LOCAL_RECEIPTS.trader,NASDAQ_TRADER_URL,'나스닥 공식 TXT'),
  ...Object.entries(FRED_LOCAL_SOURCES).map(([id,s])=>temp(s.symbol+'.csv',id,s.receipt,s.fileUrl,id==='nasdaq'?'나스닥 FRED CSV (TXT와 대조)':'FRED 개인 CSV',s.additionalReceipts)),
  row('VIX_History.csv',['vix'],'existing-user-file',null,VIX_CBOE_HISTORY,'VIX 보관 CSV 두 개 함께'),

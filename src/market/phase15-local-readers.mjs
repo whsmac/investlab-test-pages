@@ -67,6 +67,7 @@ const localBtcEtfReader=createBtcEtfHistoryReader(options);
 const localNasdaqReader=createNasdaqLocalReader(options);
 const localVixReader=createLocalVixReader(options);
 const batchAdapter=(reader,p='1m')=>({open:(...args)=>reader.open(...args),clear:()=>reader.clear(),status:()=>reader.view(p).status});
+const giwNextAdapter=reader=>({open:f=>reader.openNext(f),clear:()=>reader.clearNext(),status:()=>reader.view('1m').newer?.status??'idle'});
 const readers={
  ap_close:batchAdapter(localApCloseReader),
  cta_additional:batchAdapter(localCtaAdditionalReader),
@@ -75,6 +76,7 @@ const readers={
  memory_same_product:batchAdapter(localMemorySameProductReader),
  spdjia:batchAdapter(localDjiaReader),
  giw_nasdaq:batchAdapter(localGiwReaders.get('nasdaq')),giw_sox:batchAdapter(localGiwReaders.get('sox')),
+ giw_nasdaq_next:giwNextAdapter(localGiwReaders.get('nasdaq')),giw_sox_next:giwNextAdapter(localGiwReaders.get('sox')),
  ddr5_public:batchAdapter(localServerDdr5Reader),
  gpu_public:batchAdapter(localGpuPublicReader),gpu_poet:batchAdapter(localGpuPoetMonthlyReader),
  hy_boundary:batchAdapter(localHyBoundaryReader),

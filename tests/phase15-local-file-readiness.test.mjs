@@ -7,14 +7,14 @@ import {LOCAL_BATCH_GROUPS} from '../src/market/phase15-local-file-batch.mjs';
 const asOf='2026-12-29',temp=async fn=>{const d=mkdtempSync(join(tmpdir(),'phase15-ready-'));try{return await fn(d);}finally{rmSync(d,{recursive:true,force:true});}};
 const disposition=(r,n)=>r.files.find(f=>f.name===n).state;
 const dow='DJIA.csv',valid='observation_date,DJIA\n2026-12-21,100\n2026-12-22,101\n';
-test('B167 shared real adapter covers all 36 browser routes; no network needed for batch',()=>{
+test('B167 shared real adapter covers all 38 browser routes; no network needed for batch',()=>{
  const {readers}=createPhase15LocalReaders({now:()=>new Date(asOf),fetcher:()=>{throw Error('offline');}});
  assert.deepEqual(Object.keys(readers).sort(),Object.keys(LOCAL_BATCH_GROUPS).sort());
  assert.ok(Object.values(readers).every(r=>r.status()==='idle'));
 });
 test('B167 only exact named files in selected folder, missing and nonregular distinguished',()=>temp(async d=>{
  writeFileSync(join(d,'unrelated-private.csv'),'secret');mkdirSync(join(d,dow));
- let r=await fileReadiness(d,{asOf});assert.equal(r.status,'no-files');assert.equal(r.counts.missing,39);assert.equal(disposition(r,dow),'not-regular-file');
+ let r=await fileReadiness(d,{asOf});assert.equal(r.status,'no-files');assert.equal(r.counts.missing,41);assert.equal(disposition(r,dow),'not-regular-file');
  assert.doesNotMatch(JSON.stringify(r),/unrelated-private|secret/);assert.ok(!JSON.stringify(r).includes(d));
  // Symlink test only where permitted by the host.
  try{symlinkSync(join(d,'unrelated-private.csv'),join(d,'NASDAQCOM.csv'));}catch(e){if(!['EPERM','EACCES','ENOSYS'].includes(e.code))throw e;return;}
@@ -48,3 +48,11 @@ test('B191 indicator readiness reports new editions and incomplete pairs separat
  assert.equal(r.indicatorCounts.withOpenedReference,1);assert.equal(r.indicatorCounts.listed,r.indicatorCounts.withOpenedReference+r.indicatorCounts.withoutOpenedReference);
  assert.equal(g('contracts_table').hasOpenedReference,false);assert.equal(g('contracts_band').hasOpenedReference,false);assert.match(r.warning,/장기 이력·동일 정의·필수 자료 충족을 보장하지 않음/);
 }));
+
+test('B195 both new GIW routes start idle, no base and malformed candidate cannot report ready',async()=>{
+ const {readers}=createPhase15LocalReaders({now:()=>new Date(asOf),fetcher:()=>{throw Error('offline');}});
+ for(const key of ['giw_nasdaq_next','giw_sox_next']){
+  await readers[key].open(new Blob(['invalid']));
+  assert.equal(readers[key].status(),'idle');
+ }
+});
