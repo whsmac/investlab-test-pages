@@ -72,7 +72,7 @@ export function auditEvidence({prior,expectedSha,knownAt,state,privateArchive,hi
     releases:releases.filter(r=>r.id===id).length}
   };
   if(indicator){
-   const spans=[],ref=[],structured=[];
+   const spans=[],ref=[],structured=[];let coverage;
    let observations=0,directions=0;
    for(const p of PERIODS){
     const model=overviewModel(prepareIndicatorDisplay(all.get(id),p.id),p.id,history,releases);
@@ -90,6 +90,15 @@ export function auditEvidence({prior,expectedSha,knownAt,state,privateArchive,hi
       (!['nasdaq100_futures','btc_etf'].includes(id)||model.view.change===null),'reference scope '+id);
     if(model.points.length>1){
      check(model.points.every((r,i)=>Number.isFinite(r.value)&&(!i||model.points[i-1].date<r.date)),'points '+id);
+     if(p.id==='3y'&&['usdkrw','sp500_forward_pe','gpu_price'].includes(id)){
+      const pts=model.points;
+      coverage={points:pts.length,breaks:pts.slice(1).filter(r=>r.breakBefore).length,changeShown:!!model.view.change};
+      if(id==='usdkrw'&&model.view.fxSourceTransition){
+       check(!model.view.change&&!model.view.baseline&&pts.every((r,i)=>!i||pts[i-1].source===r.source||r.breakBefore),'source crossing');
+      }
+      if(id==='gpu_price')check(model.monthlySummary&&!model.view.change&&pts.every(r=>r.estimated),'GPU monthly');
+      if(id==='sp500_forward_pe'&&model.reference)check(pts.every(r=>r.estimated),'forward multiple estimate');
+     }
      spans.push(p.id);plots[p.id]++;if(model.reference)ref.push(p.id);
     }
     if(['multi','range'].includes(model.kind)&&model.view.points?.length>1)structured.push(p.id);
@@ -98,6 +107,7 @@ export function auditEvidence({prior,expectedSha,knownAt,state,privateArchive,hi
    fact.value_source={primaryRow:!!original,primarySource:!!original&&filled(original.source),
     reference:ref.length>0,reportedFields:item.reportedFields?.filter(r=>Number.isFinite(r.value)).length||0};
    fact.history_reference={scalar:spans,referenceOnly:ref,structured,weeklyAverage:weekly[id]||0};
+   if(coverage)fact.history_reference.window3y=coverage;
    if(id==='sp500_forward_pe')fact.history_reference.separateReportMonths=peReference?.summary?.verified?peReference.view?.points?.length??0:0;
    if(id==='usdkrw')fact.history_reference.sourceChange=!!overviewModel(item,'3y').view.fxSourceTransition;
    fact.interpretation={testedPeriods:PERIODS.length,withLatest:observations,directionChecks:directions};

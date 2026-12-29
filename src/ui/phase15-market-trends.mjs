@@ -284,7 +284,11 @@ function renderIndicators(items){
   for(const item of items.values())if(item.group===group)grid.append(indicatorCard(item,open.get(item.id)));
   section.append(grid);root.append(section);
  }
- mountOverview(root,items,period,collectLocalHistory(),releases);
+ const history=collectLocalHistory(),edition=localFedPeReader.reference();
+ if(edition)history.push({key:'fsr-pe',proof:'exact-receipt',edition});
+ const gpu=localGpuPoetMonthlyReader.view();
+ if(gpu.status==='ready')history.push({key:'gpu-month',proof:'exact-receipt',months:gpu.rows});
+ mountOverview(root,items,period,history,releases);
 }
 function sectorTile(ticker,name,rows,weight){
  const def={kind:'price',cadence:'일간'},view=periodView(def,rows.map(r=>({date:r.date,value:r.close})),period);

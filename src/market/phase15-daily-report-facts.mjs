@@ -1,3 +1,4 @@
+import {readPage} from './phase15-account-read.mjs';
 // Append-only individual public report facts. No source feed, raw table,
 // or automatic promotion to model inputs / tracker acceptance.
 import {contractLabel,contractTable,contractCoverage} from './phase15-contracts.mjs';
@@ -63,7 +64,7 @@ export async function readDailyReportFacts(client,{ownerId,today,isCurrent=()=>t
  for(let i=0;i<manifest.length;i+=20){
   check(isCurrent());const part=manifest.slice(i,i+20),keys=part.map(r=>r.key);
   try{
-   const {data,error}=await client.from('investlab_phase2_documents').select('user_id,module,document_key,revision,payload').eq('user_id',ownerId).eq('module','research_reference').in('document_key',keys).limit(keys.length+1);
+   const {data,error}=await readPage(()=>client.from('investlab_phase2_documents').select('user_id,module,document_key,revision,payload').eq('user_id',ownerId).eq('module','research_reference').in('document_key',keys).limit(keys.length+1),isCurrent);
    check(!error&&isCurrent()&&Array.isArray(data)&&data.length<=keys.length&&new Set(data.map(d=>d?.document_key)).size===data.length&&data.every(d=>d.user_id===ownerId&&d.module==='research_reference'&&keys.includes(d.document_key)));
    for(const receipt of part){
     try{result.push(...await projectDailyReportFacts(data.filter(d=>d.document_key===receipt.key),{ownerId,today,manifest:[receipt]}));}catch{failed++;}

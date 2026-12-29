@@ -1,6 +1,8 @@
 // B198: presentation only. No mutation of the accepted source, archive or comparison model.
 import {periodView,changeBetween,calendarStart,validDay} from './phase15-model.mjs';
 import {DAILY} from './phase15-account-daily.mjs';
+import {reportRows} from './phase15-account-fsr.mjs';
+import {gpuMonths} from './phase15-account-gpu.mjs';
 const aliases={
  'giw-nasdaq-b195':'giwcomp','giw-nasdaq-b171':'giwcomp','giw-sox-b195':'giwsox','giw-sox-b171':'giwsox',
  'fred-dow':'djia','fred-dow-b194':'djia','fred-hy_spread':'hy','fred-hy_spread-b194':'hy','fred-nasdaq':'comp','fred-sox':'sox',
@@ -37,8 +39,38 @@ export function overviewModel(item,period,chunks=[],releases=[]){
   view=noReturn?{latest,change:null,points:rows.filter(r=>r.date>=(start||latest.date)),status:feed==='nq'?'월물 교체·정산 기준 미확인':'일별 보고 순유입 · 누적액 아님'}:periodView({...item,cadence:'일간'},rows,period);
   Object.assign(result,{view,unit:spec.unit,reference:true,source:spec.series,tag:caution[feed]||'참고'});
  }
+ // Use only the complete monthly edition for this plot. The original daily estimate remains independent.
+ if(item.id==='sp500_forward_pe'&&item.rows.length<2&&['1m','6m','1y','3y'].includes(period)){
+  const base=chunks.find(c=>c?.key==='fsr-pe'&&c.proof==='exact-receipt')?.edition;
+  const report=reportRows([base,...releases.filter(r=>r.id===item.id&&r.fsr).map(r=>r.fsr)]);
+  if(report){
+   view=periodView({...item,cadence:'월간',kind:'multiple'},report.rows,period);
+   Object.assign(result,{view,reference:true,source:report.rows.at(-1).source,
+    tag:'월별 추정 · '+report.close.replaceAll('-','.'),kind:'multiple',unit:'배'});
+  }
+ }
+ if(item.id==='gpu_price'&&item.rows.length<2&&['1m','6m','1y','3y'].includes(period)){
+  const base=chunks.find(c=>c?.key==='gpu-month'&&c.proof==='exact-receipt')?.months||[];
+  const monthly=gpuMonths(base,releases.filter(r=>r.id===item.id&&r.gpu).map(r=>r.gpu));
+  if(monthly.length>=2){
+   const window=periodView({...item,cadence:'월간'},monthly,period);
+   if(window.points.length>=2){
+    view={...window,baseline:null,change:null,status:'종료월 호가 요약 · 기간 끝은 일별 가격 관측일이 아닙니다. 부분월·체결가 제외'};
+    Object.assign(result,{view,reference:true,source:monthly.at(-1).source,tag:'월 호가 추정 · '+monthly.at(-1).date.slice(0,7).replace('-','.'),unit:'USD/카드',monthlySummary:true});
+   }
+  }
+ }
  const scalar=view.points?.filter(valid)||[];
  result.points=scalar.length===view.points?.length&&!view.fxSourceTransition?scalar:[];
+ if(item.id==='usdkrw'&&view.fxSourceTransition&&scalar.length===view.points.length&&
+   scalar.every(r=>['Federal Reserve H.10 DEXKOUS','Yahoo Finance KRW=X'].includes(r.source))){
+  // Separate paths on the same amount axis. Never infer performance between providers.
+  result.points=scalar.map((r,i)=>({...r,breakBefore:r.breakBefore||i>0&&
+   (scalar[i-1].source!==r.source||Date.parse(r.date)-Date.parse(scalar[i-1].date)>7*86400000)}));
+  result.view={...view,points:result.points,baseline:null,change:null};
+  result.tag='원천별 구간';
+  result.source=[...new Set(scalar.map(r=>r.source))].join(' / ');
+ }
  return result;
 }
 export function atObservation(m,date){

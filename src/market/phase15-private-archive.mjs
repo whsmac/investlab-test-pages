@@ -1,3 +1,4 @@
+import {readPage} from './phase15-account-read.mjs';
 import {readDailyReportFacts} from './phase15-daily-report-facts.mjs';
 import {inheritCuratedEvidence} from './phase15-limited-source.mjs';
 import {inheritTrackerFact} from './phase15-tracker-facts.mjs';
@@ -85,7 +86,7 @@ export async function readOfficialReceiptArchive(client,id,{ownerId,today,isCurr
  async function exactBatch(part){
   check(isCurrent());
   const requested=part.map(k=>k.key);
-  const {data,error}=await client.from('investlab_phase2_documents').select('user_id,module,document_key,revision,payload').eq('user_id',ownerId).eq('module','research_reference').in('document_key',requested).limit(requested.length+1);
+  const {data,error}=await readPage(()=>client.from('investlab_phase2_documents').select('user_id,module,document_key,revision,payload').eq('user_id',ownerId).eq('module','research_reference').in('document_key',requested).limit(requested.length+1),isCurrent);
   check(!error&&isCurrent()&&Array.isArray(data)&&data.length<=requested.length&&new Set(data.map(d=>d?.document_key)).size===data.length&&data.every(d=>requested.includes(d?.document_key)&&d.user_id===ownerId&&d.module==='research_reference'));
   const byKey=new Map(data.map(d=>[d.document_key,d]));
   return part.map(k=>byKey.get(k.key)||null);
@@ -124,7 +125,7 @@ export async function readPrivateArchive(client,{isCurrent=()=>true,consent=fals
   check(isCurrent());
   const keys=ARCHIVE_KEYS.filter(k=>k.id===id).map(k=>k.key);
   try{
-   const {data,error}=await client.from('investlab_phase2_documents').select('user_id,module,document_key,revision,payload').eq('user_id',owner).eq('module','research_reference').in('document_key',keys).limit(keys.length+1);
+   const {data,error}=await readPage(()=>client.from('investlab_phase2_documents').select('user_id,module,document_key,revision,payload').eq('user_id',owner).eq('module','research_reference').in('document_key',keys).limit(keys.length+1),isCurrent);
    check(!error&&isCurrent());items.set(id,projectPrivateArchive(id,data,{ownerId:owner,today,allowMissingPartitions:true}));
   }catch{check(isCurrent());failed.push(id);}
  }

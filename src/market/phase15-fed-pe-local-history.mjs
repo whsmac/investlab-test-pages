@@ -1,39 +1,11 @@
 // B148: personal report-file viewing; no HTML insertion, script execution,
 // provider fetch, DB, or replacement of the tracker/online current reading.
 import {PERIODS,byId} from './phase15-registry.mjs';
-import {validDay,periodView} from './phase15-model.mjs';
-export const FED_PE_REPORT_URL='https://www.federalreserve.gov/publications/2026-november-financial-stability-report-accessibility-tables.htm#xfig1-4';
-export const FED_PE_REPORT_RECEIPT=Object.freeze({
- sha:'12baf1ae7e0dc2e081042729396fe8544e82cb64e56b5a5ea41103478aeead60',bytes:3322094,count:442,
- first:'1990-01-01',last:'2026-10-01',dataClose:'2026-10-28',retrievedAt:'2026-12-28T14:27:21.347Z',median:15.96
-});
+import {periodView} from './phase15-model.mjs';
+import {FED_PE_REPORT_URL,FED_PE_REPORT_RECEIPT,parseFedPeReport,baseEdition} from './phase15-account-fsr.mjs';
+export {FED_PE_REPORT_URL,FED_PE_REPORT_RECEIPT,parseFedPeReport};
 const MAX=12_000_000;
-const check=ok=>{if(!ok)throw Error('Fed FSR 그림 1.4 원자료 형식 확인 실패');};
-const ordinal=d=>Number(d.slice(0,4))*12+Number(d.slice(5,7));
-export function parseFedPeReport(text,asOf){
- check(typeof text==='string'&&text.length>0&&text.length<=MAX&&validDay(asOf));
- // Specific report figure only, strict inert string parsing, not DOM insertion.
- const anchors=[...text.matchAll(/<div\s+class="figure-accessible-version"\s+id="xfig1-4"\s*>/g)];
- check(anchors.length===1);
- const region=text.slice(anchors[0].index),end=region.indexOf('<div class="figure-accessible-version" id="xfig1-5">');
- check(end>0);const fig=region.slice(0,end);
- check(/<h5>Figure 1\.4\. S&amp;P 500 price-to-earnings ratio<\/h5>/.test(fig)&&
-  /<span class="tableunit">Ratio<\/span>/.test(fig)&&fig.includes('expected earnings for 12 months ahead')&&
-  fig.includes('last month of the series, which is reported as of the data close date')&&fig.includes('Source: LSEG, Institutional Brokers'));
- const tables=[...fig.matchAll(/<table\b[^>]*>([\s\S]*?)<\/table>/g)];check(tables.length===1);
- const table=tables[0][1];check(/<thead>\s*<tr>\s*<th[^>]*>Date<\/th>\s*<th[^>]*>Forward Price-to-Earnings Ratio<\/th>\s*<\/tr>\s*<\/thead>/.test(table));
- const body=/<tbody>([\s\S]*?)<\/tbody>/.exec(table);check(!!body);
- const re=/<tr>\s*<th[^>]*>(\d{4}-\d{2}-\d{2})<\/th>\s*<td[^>]*>(\d+(?:\.\d+)?)<\/td>\s*<\/tr>/g;
- const matches=[...body[1].matchAll(re)];check(matches.length>1&&body[1].replace(re,'').trim()==='');
- const rows=[];let prev=null;
- for(const m of matches){
-  const d=m[1],value=Number(m[2]);check(validDay(d)&&d.endsWith('-01')&&d<=asOf&&Number.isFinite(value)&&value>0&&(!prev||ordinal(d)===ordinal(prev)+1));
-  rows.push({date:d,value,estimated:true,source:'Federal Reserve FSR · LSEG IBES NTM P/E',sourceUrl:FED_PE_REPORT_URL});prev=d;
- }
- const sorted=rows.map(x=>x.value).sort((a,b)=>a-b),mid=Math.floor(sorted.length/2),median=sorted.length%2?sorted[mid]:(sorted[mid-1]+sorted[mid])/2;
- const declared=Number(/The median value is (\d+(?:\.\d+)?) ratio\./.exec(fig)?.[1]);check(Number.isFinite(declared)&&Math.abs(median-declared)<0.005000001);
- return {rows,declaredMedian:declared};
-}
+const check=ok=>{if(!ok)throw Error('보고서 확인 실패')};
 const localDef={...byId.get('sp500_forward_pe'),cadence:'월간',kind:'multiple',datePrecision:'month',references:[],binding:{}};
 export const FED_PE_LOCAL_DEF=Object.freeze(localDef);
 export function createFedPeLocalReader({onChange=()=>{},now=()=>new Date()}={}){
@@ -54,7 +26,9 @@ export function createFedPeLocalReader({onChange=()=>{},now=()=>new Date()}={}){
     readAt:now().toISOString(),data:{rows,declaredMedian:parsed.declaredMedian,verified}});
   }catch{if(g===generation)publish({status:'error',message:'보고서 HTML 또는 그림 1.4 원자료 확인 실패',readAt:null,data:null});}
  }
- return {open,clear,view(p){
+ return {open,clear,reference(){
+  return state.data?.verified?baseEdition(state.data.rows):null;
+ },view(p){
   if(state.status!=='ready')return {status:state.status,message:state.message,readAt:null,summary:null,view:null};
   const {rows,declaredMedian,verified}=state.data;
   return {status:state.status,message:state.message,readAt:state.readAt,

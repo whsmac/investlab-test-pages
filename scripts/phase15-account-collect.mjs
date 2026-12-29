@@ -11,6 +11,8 @@ import {DAILY,isoDay,dailyUrl,closeDay,validPrice,validRecord,identityOf} from '
 import {WEEKLY,baselineKey,weekDue,weeklyUrl,parseWeekly,weeklyIdentity,validWeekRecord} from '../src/market/phase15-account-weekly.mjs';
 import {parseHistorySheet} from '../src/market/phase15-giw-sheet.mjs';
 import {readGiwNextSheet} from '../src/market/phase15-giw-next-zip.mjs';
+import {INDEX,BASE_EDITION,editions,reportUrls,parseEdition,reportKey,reportIdentity,validReport} from '../src/market/phase15-account-fsr.mjs';
+import {gpuUrl,dueMonths,parseGpuMonth,gpuIdentity,gpuKey,validGpu} from '../src/market/phase15-account-gpu.mjs';
 const sha=s=>createHash('sha256').update(s).digest('hex');
 const ensure=(ok,why='invalid-source')=>{if(!ok)throw Error(why)};
 const decimal=s=>{ensure(/^[-]?\d+(?:\.\d+)?$/.test(s)&&Number.isFinite(+s));return +s};
@@ -98,7 +100,10 @@ export async function parseFeed(feed,body,end){
 }
 export async function download(feed,end,delta=false){
  const url=Object.hasOwn(WEEKLY,feed)?weeklyUrl(feed,end,delta):dailyUrl(feed,end);
- const {stdout}=await promisify(execFile)('curl',['-q','--silent','--show-error','--fail','--max-time','18','--max-filesize','2000000','--proto','=https','--write-out','%{http_code}',url],{encoding:'buffer',timeout:22000,maxBuffer:2001000});
+ return downloadPublic(url,2000000);
+}
+async function downloadPublic(url,max){
+ const {stdout}=await promisify(execFile)('curl',['-q','--silent','--show-error','--fail','--max-time','18','--max-filesize',String(max),'--proto','=https','--write-out','%{http_code}',url],{encoding:'buffer',timeout:22000,maxBuffer:max+1000});
  ensure(stdout.subarray(-3).toString()==='200','http-status');
  return {body:stdout.subarray(0,-3),url,retrievedAt:new Date().toISOString()};
 }
@@ -115,7 +120,7 @@ function build(feed,row,meta,state,peer){
 }
 function checkpointKeys(seen){
  const keys=new Set(seen.map(d=>typeof d==='string'?d:d.document_key));
- ensure([...keys].every(k=>/^(?:p15obs_[a-z]+|p15week_(?:WTREGEN|WRESBAL))_\d{8}_[a-f0-9]{24}$/.test(k)),'invalid-checkpoint');
+ ensure([...keys].every(k=>/^p15gpu_\d{6}_(?:closed|partial)_[a-f0-9]{24}$/.test(k)||/^(?:p15fsr|p15obs_[a-z]+|p15week_(?:WTREGEN|WRESBAL))_\d{8}_[a-f0-9]{24}$/.test(k)),'invalid-checkpoint');
  return keys;
 }
 export async function collect({now=new Date(),load=download,feeds=Object.keys(DAILY),reuse=[],seen=[]}={}){
@@ -204,6 +209,57 @@ export async function collectWeekly({now=new Date(),load=download,seen=[],reuse=
  }
  return {audit,documents};
 }
+// Discover editions from the Board's list. Do not download unchanged reports on every run.
+export async function collectFsr({now=new Date(),load=downloadPublic,seen=[],reuse=[]}={}){
+ const known=checkpointKeys(seen),feed='fsr',audit=[],documents=[];
+ if(reuse.includes(feed))return {documents,audit:[{feed,status:'phase1-reuse'}]};
+ const end=now.toISOString().slice(0,10);
+ async function get(url,max){
+  const r=await load(url,max);
+  ensure(r.url===url&&r.body.byteLength>0&&r.body.byteLength<=max&&
+   new Date(r.retrievedAt).toISOString()===r.retrievedAt&&r.retrievedAt.slice(0,10)>=end);
+  return {text:new TextDecoder('utf-8',{fatal:true}).decode(r.body),receipt:sha(r.body),retrievedAt:r.retrievedAt};
+ }
+ let published;
+ try{published=editions((await get(INDEX,1000000)).text,end);}
+ catch{return {documents,audit:[{feed,status:'retry',reason:'fsr-index'}]};}
+ for(const edition of published){
+  if(edition===BASE_EDITION||[...known].some(k=>k.startsWith('p15fsr_'+edition.replaceAll('-','')+'_')))continue;
+  try{
+   const [info,table]=reportUrls(edition);
+   const [overview,report]=await Promise.all([get(info,1000000),get(table,12000000)]);
+   const p={format:'P15_FSR_1',scope:'private-descriptive-only',published:null,
+    ...parseEdition(edition,overview.text,report.text),receipt:report.receipt,overviewReceipt:overview.receipt,
+    retrievedAt:report.retrievedAt};
+   const digest=sha(reportIdentity(p)),key=reportKey(edition,digest);
+   ensure(validReport(key,p,digest));
+   documents.push({document_key:key,payload:p});
+   audit.push({feed,edition,latest:p.close,months:p.months.length,status:'checked',candidates:1});
+  }catch{audit.push({feed,edition,status:'retry',reason:'fsr-edition'});}
+ }
+ if(!audit.length)audit.push({feed,status:'no-new-edition',latestEdition:published.at(-1),candidates:0});
+ return {documents,audit};
+}
+export async function collectGpu({now=new Date(),load=downloadPublic,seen=[],reuse=[]}={}){
+ const known=checkpointKeys(seen),feed='gpu',audit=[],documents=[];
+ if(reuse.includes(feed))return {documents,audit:[{feed,status:'phase1-reuse'}]};
+ const end=now.toISOString().slice(0,10);
+ for(const month of dueMonths(end,known)){
+  try{
+   const url=gpuUrl(month),r=await load(url,500000);
+   ensure(r.url===url&&r.body.byteLength<=500000&&r.retrievedAt.slice(0,10)>=end);
+   const p={format:'P15_GPU_1',scope:'private-descriptive-only',published:null,url,
+    ...parseGpuMonth(month,new TextDecoder('utf-8',{fatal:true}).decode(r.body)),
+    retrievedAt:r.retrievedAt,receipt:sha(r.body)};
+   const digest=sha(gpuIdentity(p)),key=gpuKey(p,digest);
+   ensure(validGpu(key,p,digest));
+   if(!known.has(key))documents.push({document_key:key,payload:p});
+   const partial=key.includes('_partial_');
+   audit.push({feed,month,partial,status:partial&&month<end.slice(0,7)?'stale-retry':'checked',candidates:known.has(key)?0:1});
+  }catch{audit.push({feed,month,status:'retry',reason:'gpu-month'});}
+ }
+ return {documents,audit};
+}
 const guardedOwner=`select o.user_id from public.investlab_phase2_pilot_owner o
  where (select count(*) from public.investlab_phase2_pilot_owner)=1
  and (select count(*) from public.investlab_phase2_documents d where d.user_id=o.user_id
@@ -211,7 +267,9 @@ const guardedOwner=`select o.user_id from public.investlab_phase2_pilot_owner o
 export function privateSql(docs){
  ensure(docs.length>0&&docs.length<=50&&new Set(docs.map(d=>d.document_key)).size===docs.length);
  for(const {document_key:key,payload:p} of docs){
-  if(p.format==='P15_WEEK_1')ensure(validWeekRecord(key,p,sha(weeklyIdentity(p.symbol,p.rows))));
+  if(p.format==='P15_GPU_1')ensure(validGpu(key,p,sha(gpuIdentity(p))));
+  else if(p.format==='P15_FSR_1')ensure(validReport(key,p,sha(reportIdentity(p))));
+  else if(p.format==='P15_WEEK_1')ensure(validWeekRecord(key,p,sha(weeklyIdentity(p.symbol,p.rows))));
   else ensure(validRecord(key,p)&&key.endsWith('_'+sha(identityOf(p)).slice(0,24)));
  }
  const batch=Buffer.from(JSON.stringify(docs)).toString('base64');
@@ -237,16 +295,22 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
    from public.investlab_phase2_documents d join owner_row o on d.user_id=o.user_id
    where d.module='research_reference' and d.revision=1 and
    ((d.document_key like 'p15obs%' and d.payload->>'format'='P15_DAILY_2')
+    or (d.document_key like 'p15gpu%' and d.payload->>'format'='P15_GPU_1')
+    or (d.document_key like 'p15fsr%' and d.payload->>'format'='P15_FSR_1')
     or (d.document_key like 'p15week%' and d.payload->>'format'='P15_WEEK_1')) order by d.document_key;`);
   process.exit(0);
  }
  const reuse=(process.env.PHASE15_REUSED||'').split(',').filter(Boolean);
- ensure(reuse.every(k=>Object.hasOwn(DAILY,k)||Object.hasOwn(WEEKLY,k)),'unknown-reuse');
+ ensure(reuse.every(k=>k==='fsr'||k==='gpu'||Object.hasOwn(DAILY,k)||Object.hasOwn(WEEKLY,k)),'unknown-reuse');
  const seen=process.env.PHASE15_SEEN?JSON.parse(await readFile(process.env.PHASE15_SEEN,'utf8')):[];
  const now=new Date();
  const {end,audit,documents}=await collect({now,reuse,seen});
  const weekly=await collectWeekly({now,reuse,seen});
  documents.push(...weekly.documents);audit.push(...weekly.audit);
+ const fsr=await collectFsr({now,reuse,seen});
+ documents.push(...fsr.documents);audit.push(...fsr.audit);
+ const gpu=await collectGpu({now,reuse,seen});
+ documents.push(...gpu.documents);audit.push(...gpu.audit);
  const dir=await mkdtemp(join(tmpdir(),'il-daily-'));
  for(let i=0;i<documents.length;i+=25){
   const pair=privateSql(documents.slice(i,i+25));

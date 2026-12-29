@@ -37,20 +37,21 @@ function describe(c,row,change){
  const pts=m.points.filter(p=>p.date<=upto);
  const amount=r=>number(r.value,m)+(m.unit==='%'?'%':' '+m.unit);
  const start=pts[0],end=pts.at(-1);
+ const stamp=d=>m.monthlySummary?date(d,true).slice(0,7):date(d,true);
  const text=!row?'선택일에 관측값이 없습니다.':change&&start?
    amount(start)+' → '+amount(row)+' ('+sign(change,m)+')'+(m.kind==='rate'||m.kind==='spread_bp'?' · 금리·스프레드 차이':''):
    pts.length===1?'선택 구간의 첫 관측값입니다.':m.view.status;
  brief.replaceChildren(make('strong','기간 해석'),make('p',text));
- if(pts.length>1){
+ if(pts.length>1&&!m.view.fxSourceTransition){
   const lo=pts.reduce((a,b)=>a.value<=b.value?a:b),hi=pts.reduce((a,b)=>a.value>=b.value?a:b);
-  brief.append(make('strong','기간 브리핑'),make('p','최저 '+amount(lo)+' ('+date(lo.date,true)+') · 최고 '+amount(hi)+' ('+date(hi.date,true)+')'));
+  brief.append(make('strong','기간 브리핑'),make('p','최저 '+amount(lo)+' ('+stamp(lo.date)+') · 최고 '+amount(hi)+' ('+stamp(hi.date)+')'));
  }
  const dl=make('dl','');
  for(const [k,v] of [
-  ['조회 구간',start?date(start.date,true)+' – '+date(end.date,true):'관측 없음'],
+  ['조회 구간',start?stamp(start.date)+' – '+stamp(end.date):'관측 없음'],
   ['자료 구분',m.reference?'개인 참고 이력 · '+m.tag:m.tag||m.item.status],
-  ['갱신 상태',date(m.view.latest.date,true)+'까지 관측'],
-  ['출처',m.source||end?.source||m.item.binding?.source||'아래 원문 참조']
+  ['갱신 상태',stamp(m.view.latest.date)+(m.monthlySummary?' 종료월까지':'까지 관측')],
+  ['출처',m.view.fxSourceTransition&&row?row.source+' · 구간별 분리 ('+m.source+')':m.source||end?.source||m.item.binding?.source||'아래 원문 참조']
  ])dl.append(make('dt',k),make('dd',v));
  brief.append(dl);
 }
@@ -116,9 +117,9 @@ function draw(c){
  markup+='<rect class="il-after" height="'+(bottom+11)+'" fill="var(--il-surface)" visibility="hidden" opacity=".65"/><g class="il-pin" visibility="hidden"><path stroke="var(--il-mid)" d="M0 3V'+(bottom+8)+'"/></g><g class="il-tip"><circle r="7.4" fill="var(--trend)" opacity=".19"/><circle r="4.4" stroke="var(--il-surface)" stroke-width="1.6" fill="var(--trend)"/></g>';
  const tick=(x1,align,t)=>'<text text-anchor="'+align+'" x="'+x1+'" y="'+(h-3)+'">'+t+'</text>';
  const years=first.date.slice(0,4)!==last.date.slice(0,4)||last.date.slice(0,4)!==String(new Date().getUTCFullYear());
- const label=d=>m.item.datePrecision==='month'?date(d,true).slice(0,7):date(d,years);
+ const label=d=>m.monthlySummary||m.item.datePrecision==='month'?date(d,true).slice(0,7):date(d,years);
  markup+=tick(l,'start',label(first.date))+tick(r,'end',label(last.date));
- if(end-start>10&&r-l>(years?234:172)){
+ if(end-start>(m.monthlySummary?61:10)&&r-l>(years?234:172)){
   const mid=new Date(Math.round((start+end)/2)*86400000).toISOString().slice(0,10);
   markup+=tick(x(mid),'middle',years?date(mid,true).slice(0,7):label(mid));
  }

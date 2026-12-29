@@ -1,3 +1,4 @@
+import {readPage} from './phase15-account-read.mjs';
 // Existing owner-scoped TEST research_reference reader, narrowed to M2's recorded exact document keys.
 // Derived from phase2 src/ui/phase2-stored-release-server-read.mjs @7f086949. No other personal docs or data writes.
 import {buildBoardM2EditionHistory} from './phase15-m2-edition-history.mjs';
@@ -77,8 +78,8 @@ export async function readBoardM2ForOwner(client,{ownerId,today=new Date(),isCur
  requireMatch(Number.isFinite(today.getTime())&&keys.at(-1).releaseDate<=today.toISOString().slice(0,10));
  for(const key of keys){
   requireMatch(isCurrent());
-  const q=client.from('investlab_phase2_documents').select('user_id,module,document_key,revision,payload').eq('user_id',ownerId).eq('module','research_reference').eq('document_key',key.exact);
-  const {data,error}=await q.limit(2);
+  const q=()=>client.from('investlab_phase2_documents').select('user_id,module,document_key,revision,payload').eq('user_id',ownerId).eq('module','research_reference').eq('document_key',key.exact);
+  const {data,error}=await readPage(()=>q().limit(2),isCurrent);
   requireMatch(!error&&isCurrent()&&Array.isArray(data)&&data.length<=1);docs.push(data.length?data[0]:null);
  }
  return projectStoredBoardM2(docs,{ownerId,today,additionalReceipts,allowMissingPartitions:true});
