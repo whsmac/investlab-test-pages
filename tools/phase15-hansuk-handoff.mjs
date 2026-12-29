@@ -1,3 +1,6 @@
+import {parsePublicResearchHistory,publicResearchHistoryDayStatus} from '../src/market/phase15-public-research-history.mjs';
+import {trackerSourceGap} from '../src/market/phase15-tracker-source-gap-register.mjs';
+import {preparePublicSourceQueue} from '../src/market/phase15-public-source-queue.mjs';
 // Read-only real-environment handoff: preserve the 354-cell historical baseline.
 // This is not a session acceptance file and cannot create formal decisions.
 import {readFileSync} from 'node:fs';
@@ -46,6 +49,33 @@ export function attachCumulativeReviewSummary(handoff,raw,{knownOn}={}){
  return {...handoff,groups,cumulativeReview:{checkedOn:summary.checkedOn,selectedFiles:summary.selectedFiles,trackerTotal:summary.trackerTotal,
   inputIndicators:summary.items.filter(r=>r.inputRows>0).length,formalResult:null,verifiedAgainstOriginal:false,scope:'지표별 검토 참고 요약 · 개별 검증칸 일치 아님'}};
 }
+// Link archive/source context by existing indicator ID only. A source note
+// never supplies a verified coordinate or changes a historical decision.
+export function attachPublicSourceReview(handoff,raw,{knownAt=new Date().toISOString()}={}){
+ check(handoff?.format==='P15_HANSUK_REVIEW_HANDOFF_1'&&handoff.realExecution===false&&handoff.formalResult===null&&handoff.actualSha===null);
+ check(typeof knownAt==='string'&&Number.isFinite(Date.parse(knownAt))&&new Date(knownAt).toISOString()===knownAt);
+ const history=parsePublicResearchHistory(raw,Date.parse(knownAt)),queue=preparePublicSourceQueue({knownAt,publicHistory:history}),day=queue.checkedOn;
+ const ids=new Set(Object.values(handoff.groups).flatMap(rows=>rows.map(r=>r.coordinate.split('@')[0])));
+ const contexts=[];
+ for(const id of ids){
+  const gap=trackerSourceGap(id),refs=history.references.filter(r=>r.id===id);
+  if(!gap&&!refs.length)continue;
+  const recent=refs.slice().sort((a,b)=>{
+   const last=x=>[x.lastArchiveAt??'',x.lastPublicAt??''].sort().at(-1);
+   return last(b).localeCompare(last(a))||(b.asOf??'').localeCompare(a.asOf??'')||a.sourceUrl.localeCompare(b.sourceUrl);
+  }).slice(0,5);
+  const actions={};
+  for(const t of queue.tasks)if(t.targets.some(x=>x.id===id))actions[t.action]=(actions[t.action]??0)+1;
+  contexts.push({id,gap:gap?{availability:gap.availability,required:gap.required,reason:gap.reason,reference:gap.reference}:null,
+   status:publicResearchHistoryDayStatus(history,id,day),sourceActions:actions,recentReferences:recent.map(r=>({sourceUrl:r.sourceUrl,asOf:r.asOf,kind:r.kind,outcome:r.outcome,reason:r.reason,lastArchiveAt:r.lastArchiveAt,lastPublicAt:r.lastPublicAt})),
+   omittedReferences:refs.length-recent.length,verifiedAgainstOriginal:false});
+ }
+ const matched=new Set(contexts.map(x=>x.id));
+ const groups=Object.fromEntries(Object.entries(handoff.groups).map(([k,rows])=>[k,rows.map(r=>({...r,publicSourceContextId:matched.has(r.coordinate.split('@')[0])?r.coordinate.split('@')[0]:null}))]));
+ return {...handoff,groups,publicSourceReview:{checkedOn:day,historyKnownAt:history.knownAt,uniqueReferences:history.uniqueReferences,
+  targetsWithContext:contexts.length,indicatorsWithContext:contexts.filter(x=>INDICATORS.some(d=>d.tracker&&d.id===x.id)).length,linkedCells:Object.values(groups).flat().filter(r=>r.publicSourceContextId!==null).length,
+  uniqueSourceTasks:queue.uniqueSourceTasks,contexts,formalResult:null,verifiedAgainstOriginal:false,scope:'지표별 공개 참고/미확보 사유 연결 · 기존 검증칸 판정 및 원본 대조와 별도'}};
+}
 // Optional execution-preparation envelope. This never runs the commands.
 export function buildOperationalPrep(handoff){
  check(handoff?.format==='P15_HANSUK_REVIEW_HANDOFF_1'&&handoff.realExecution===false&&handoff.actualSha===null&&handoff.formalResult===null&&handoff.baseline?.slots===354);
@@ -65,14 +95,16 @@ export function buildOperationalPrep(handoff){
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const read=f=>JSON.parse(readFileSync(new URL('../docs/'+f,import.meta.url),'utf8'));
- const args=process.argv.slice(2);let prep=false,targetSha=null,summaryPath=null;
+ const args=process.argv.slice(2);let prep=false,targetSha=null,summaryPath=null,publicHistoryPath=null;
  for(let i=0;i<args.length;i++){
   if(args[i]==='--operational-prep'&&!prep)prep=true;
   else if(args[i]==='--target-sha'&&targetSha===null&&args[i+1]&&!args[i+1].startsWith('--'))targetSha=args[++i];
   else if(args[i]==='--cumulative-summary'&&summaryPath===null&&args[i+1]&&!args[i+1].startsWith('--'))summaryPath=args[++i];
-  else throw Error('usage: [--target-sha <development SHA>] [--operational-prep] [--cumulative-summary <local metadata JSON>]');
+  else if(args[i]==='--public-history'&&publicHistoryPath===null&&args[i+1]&&!args[i+1].startsWith('--'))publicHistoryPath=args[++i];
+  else throw Error('usage: [--target-sha <development SHA>] [--operational-prep] [--cumulative-summary <local metadata JSON>] [--public-history <local cumulative JSON>]');
  }
  let handoff=buildReviewHandoff(read('phase15-b192-live-acceptance-20261229.json'),read('phase15-b285-evidence-overlay-20261229.json'),{targetSha});
  if(summaryPath!==null)handoff=attachCumulativeReviewSummary(handoff,JSON.parse(readFileSync(summaryPath,'utf8')));
+ if(publicHistoryPath!==null)handoff=attachPublicSourceReview(handoff,JSON.parse(readFileSync(publicHistoryPath,'utf8')));
  console.log(JSON.stringify(prep?buildOperationalPrep(handoff):handoff,null,2));
 }

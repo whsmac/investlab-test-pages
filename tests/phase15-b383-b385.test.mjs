@@ -1,0 +1,30 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {buildReviewHandoff,attachPublicSourceReview,buildOperationalPrep} from '../tools/phase15-hansuk-handoff.mjs';
+import {parseDailyPrecheck} from '../src/market/phase15-daily-precheck.mjs';
+import {buildTrackerSourceGapRegister} from '../src/market/phase15-tracker-source-gap-register.mjs';
+const doc=name=>JSON.parse(readFileSync(new URL('../docs/'+name,import.meta.url)));
+const base=buildReviewHandoff(doc('phase15-b192-live-acceptance-20261229.json'),doc('phase15-b285-evidence-overlay-20261229.json'));
+const history=doc('phase15-b382-public-research-history-20261230.json'),p=doc('phase15-b385-hansuk-public-source-handoff-20261230.json');
+test('latest public context linked only by indicator ID; all formal cell decisions unchanged',()=>{
+ const h=p.handoff,q=attachPublicSourceReview(base,history,{knownAt:history.knownAt});
+ assert.deepEqual(q.baseline,base.baseline);assert.equal(q.formalResult,null);assert.equal(q.actualSha,null);
+ for(const k of Object.keys(base.groups))assert.deepEqual(q.groups[k].map(({publicSourceContextId,...r})=>r),base.groups[k]);
+ assert.equal(q.publicSourceReview.linkedCells,17);
+ assert.equal(q.publicSourceReview.targetsWithContext,16);
+ assert.equal(q.publicSourceReview.verifiedAgainstOriginal,false);
+ assert.equal(q.publicSourceReview.uniqueReferences,31);
+ assert.deepEqual(h.publicSourceReview,q.publicSourceReview);
+ assert.equal(buildOperationalPrep(q).executed,false);
+ const changed=structuredClone(history);changed.collectionExecuted=true;assert.throws(()=>attachPublicSourceReview(base,changed,{knownAt:history.knownAt}));
+});
+test('current precheck and gap register reuse exact aggregate; no actual-run claims',()=>{
+ const pre=doc('phase15-b385-daily-precheck-20261230.json'),gap=doc('phase15-b385-source-gap-register-20261230.json');
+ assert.deepEqual(parseDailyPrecheck(pre,Date.parse(pre.preparedAt)),pre);
+ assert.equal(pre.actualRunToday,null);assert.equal(pre.items.length,47);
+ assert.equal(pre.items.find(x=>x.id==='margin_debt').publicHistoryStatus.archiveToday,1);
+ assert.equal(pre.items.find(x=>x.id==='margin_debt').publicHistoryStatus.publicToday,0);
+ assert.deepEqual(buildTrackerSourceGapRegister({knownAt:gap.preparedAt,publicHistory:history}),gap);
+ assert.equal(gap.explicitGapCount,14);assert.equal(gap.collectionExecuted,false);
+});
