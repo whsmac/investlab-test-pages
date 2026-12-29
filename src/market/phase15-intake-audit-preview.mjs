@@ -1,3 +1,4 @@
+import {parseDailyPrecheck} from './phase15-daily-precheck.mjs';
 // User-selected metadata only; never calls a source, writes storage or grants acceptance.
 import {parsePublicResearchNotes,publicResearchSummary} from './phase15-public-research-notes.mjs';
 import {intakeRoutePlan,intakeAuditFeeds,SECTION_AUDIT_FEEDS} from './phase15-intake-route-plan.mjs';
@@ -58,6 +59,11 @@ function parseAudit(raw,now=Date.now()){
 const kst=x=>new Date(Date.parse(x)+9*3600000).toISOString().slice(0,10);
 const researchMap=items=>{const map=new Map();for(const r of items){if(!map.has(r.id))map.set(r.id,[]);map.get(r.id).push(r);}return map;};
 export function parseIntakeAuditPreview(raw,now=Date.now()){
+ if(raw?.format==='P15_DAILY_PRECHECK_1'){
+  const p=parseDailyPrecheck(raw,now),notes=[...p.items.flatMap(r=>r.publicNotes),...p.sectionPublicNotes];
+  return {completedAt:p.preparedAt,items:new Map(plan.map(r=>[r.id,[]])),sectionChecks:new Map(),research:researchMap(notes),researchOnly:true,
+   precheck:{checkedOn:p.checkedOn,actualRunToday:p.actualRunToday,items:new Map(p.items.map(r=>[r.id,r]))}};
+ }
  if(raw?.format==='P15_PUBLIC_REVIEW_NOTES_1'){
   const p=parsePublicResearchNotes(raw,now);return {completedAt:p.completedAt,items:new Map(plan.map(r=>[r.id,[]])),sectionChecks:new Map(),research:researchMap(p.items),researchOnly:true};
  }
@@ -96,7 +102,13 @@ export function parseIntakeAuditPreview(raw,now=Date.now()){
 }
 const followupLabels={'review-existing-audit':'기존 수집 진단 검토','review-existing-route':'기존 수집 경로 검토','review-public-source':'공개 출처 확인','review-public-reference':'별도 공개자료 비교 검토'};
 export function dailyDraftSummary(reader,id){
- const draft=reader.view().data?.reviewDraft,r=draft?.decisions.get(id);
+ const data=reader.view().data,prep=data?.precheck?.items.get(id);
+ if(prep){
+  const labels={'reuse-existing-first':'기존 보관/1단계 우선','review-separate-references':'별도 공개자료 검토','check-existing-recurring-route':'기존 정기 경로 확인','check-public-route':'공개 출처 확인'};
+  const previous=prep.previousRecorded,current=prep.todayRecorded;
+  return '사전 준비표 · '+labels[prep.preparation]+' · '+(current?'당시 기록된 당일 결과 '+DAILY_OUTCOMES[current.outcome]:'준비 시점 당일 실제 기록 없음')+(previous?' · 직전 '+previous.checkedOn+' '+DAILY_OUTCOMES[previous.outcome]+(previous.observedOn?' · 관측 '+previous.observedOn:'')+(previous.sourceUrl?' · 출처 '+previous.sourceUrl:''):'')+' · 새 실행/저장 아님';
+ }
+ const draft=data?.reviewDraft,r=draft?.decisions.get(id);
  if(!r)return null;
  return '미기록 점검 초안 · '+(r.supplied?'입력된 검토 의견: '+DAILY_OUTCOMES[r.outcome]:'다음: '+(followupLabels[r.followup]??DAILY_OUTCOMES[r.outcome]))+(r.observedOn?' · 관측 '+r.observedOn:'')+' · 실제 점검 판정 아님';
 }

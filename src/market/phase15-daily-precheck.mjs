@@ -21,3 +21,18 @@ export function prepareDailyPrecheck({preparedAt,publicResearch=null}={}){
  return {format:'P15_DAILY_PRECHECK_1',checkedOn,preparedAt,stored:false,formalOutcome:null,executionPerformedByPrecheck:false,
   latestActualRun:history[0]?.completedAt??null,actualRunToday:today?.completedAt??null,items,sectionPublicNotes:(p?.items??[]).filter(n=>!known.has(n.id))};
 }
+
+// The selected file is merely a snapshot. Rebuild every prior/current ledger
+// claim from the repository's historical ledger at the snapshot time.
+const canonical=x=>Array.isArray(x)?x.map(canonical):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canonical(x[k])])):x;
+export function parseDailyPrecheck(raw,now=Date.now()){
+ const check=x=>{if(!x)throw Error('invalid-precheck-preview');};
+ check(raw?.format==='P15_DAILY_PRECHECK_1'&&utc(raw.preparedAt)&&Date.parse(raw.preparedAt)<=now&&Array.isArray(raw.items)&&raw.items.length===47&&Array.isArray(raw.sectionPublicNotes));
+ check(raw.items.every(r=>Array.isArray(r?.publicNotes)));
+ const notes=[...raw.items.flatMap(r=>r.publicNotes),...raw.sectionPublicNotes];
+ check(notes.length<=100);
+ const publicResearch={format:'P15_PUBLIC_REVIEW_NOTES_1',completedAt:raw.preparedAt,checkedOn:raw.checkedOn,stored:false,formalOutcome:null,items:notes};
+ const rebuilt=prepareDailyPrecheck({preparedAt:raw.preparedAt,publicResearch});
+ check(JSON.stringify(canonical(raw))===JSON.stringify(canonical(rebuilt)));
+ return rebuilt;
+}

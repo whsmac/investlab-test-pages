@@ -4,13 +4,28 @@ import {readFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
 import {preparePublicResearchNotes} from '../src/market/phase15-public-research-notes.mjs';
 import {projectIntakeAudit} from './phase15-intake-audit.mjs';
+import {parseIntakeAuditPreview} from '../src/market/phase15-intake-audit-preview.mjs';
+import {intakeRoutePlan} from '../src/market/phase15-intake-route-plan.mjs';
 import {dailyReviewWorklist,prepareTrackerDailyRun} from '../src/market/phase15-daily-review.mjs';
 const check=x=>{if(!x)throw Error('invalid-daily-review-draft');};
 const utc=x=>typeof x==='string'&&Number.isFinite(Date.parse(x))&&new Date(x).toISOString()===x;
 const kst=x=>new Date(Date.parse(x)+9*3600000).toISOString().slice(0,10);
-export function prepareDailyReviewDraft({audit,completedAt,reviewedAt=completedAt,confirmed=[],publicNotes=[]}={}){
+// Reuse the sanitized file saved by the runner instead of fetching raw source
+// responses again. Reconstruct from validated fields, dropping arbitrary extras.
+function reuseProjectedAudit(raw,completedAt){
+ check(raw?.format==='P15_TRACKER_INTAKE_AUDIT_1'&&raw.completedAt===completedAt);
+ const p=parseIntakeAuditPreview(raw,Date.parse(completedAt));
+ const checks=rows=>rows.map(c=>({...c,availability:c.httpStatus===402?'payment-required':c.httpStatus===401?'authentication-required':c.httpStatus===403?'access-denied':c.httpStatus===429?'rate-limited':null,stored:false}));
+ const items=intakeRoutePlan().map(r=>({id:r.id,label:r.label,mode:r.mode,plannedSource:r.source,checks:checks(p.items.get(r.id)),
+  status:p.items.get(r.id).length?'audit-evidence-only':'no-account-audit',otherPath:r.reuseRoute??r.recurringRoute??null,stored:false,formalOutcome:null,omittedChecks:p.itemOmitted.get(r.id)}));
+ const sections=[...p.sectionChecks].map(([id,rows])=>({id,stored:false,formalOutcome:null,checks:checks(rows),omittedChecks:p.sectionOmitted.get(id)}));
+ check([...items,...sections].reduce((n,r)=>n+r.checks.length,0)<=240);
+ return {format:raw.format,completedAt,stored:false,formalOutcome:null,items,...(raw.sections!==undefined?{sections}:{})};
+}
+export function prepareDailyReviewDraft({audit,trackerAudit,completedAt=trackerAudit?.completedAt,reviewedAt=completedAt,confirmed=[],publicNotes=[]}={}){
  check(utc(completedAt)&&utc(reviewedAt)&&reviewedAt>=completedAt&&kst(reviewedAt)===kst(completedAt)&&Array.isArray(confirmed));
- const projected=projectIntakeAudit(audit,{completedAt});
+ check((audit===undefined)!==(trackerAudit===undefined));
+ const projected=trackerAudit===undefined?projectIntakeAudit(audit,{completedAt}):reuseProjectedAudit(trackerAudit,completedAt);
  const publicResearch=preparePublicResearchNotes({completedAt:reviewedAt,items:publicNotes}),researchIds=new Set(publicResearch.items.map(r=>r.id));
  const work=dailyReviewWorklist(),ids=new Set(work.map(r=>r.id));
  check(work.length===47&&ids.size===47&&confirmed.length<=47&&new Set(confirmed.map(r=>r?.id)).size===confirmed.length);
