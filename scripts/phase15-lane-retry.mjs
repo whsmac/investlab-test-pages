@@ -1,0 +1,111 @@
+// Short-lived private raw-response handoff for fully checked non-daily lanes.
+// Never a market observation, account key, proof or new access authorization.
+import {createHash} from 'node:crypto';
+import {mkdtemp,writeFile,rename,rm} from 'node:fs/promises';
+import {join} from 'node:path';
+import {assertPrivateRunDir} from './phase15-private-batch-index.mjs';
+import {readCollectorJson} from './phase15-local-input.mjs';
+import {trackerRoute} from './phase15-tracker-routes.mjs';
+import {closeDay} from '../src/market/phase15-account-daily.mjs';
+const FILE='lane-retry-responses.json',FORMAT='P15_LANE_RETRY_1',LIMIT=8*1024*1024,TTL=15*60*1000;
+const LANES=new Set(['weekly','fsr','gpu','pairs','annual','chips','inventory','research']);
+const CLEAN=new Set(['checked','phase1-reuse','not-due','account-base-reuse','no-new-edition','existing','candidate','archive-reuse','index-checked','estimate','reported-range']);
+const digest=b=>createHash('sha256').update(b).digest('hex');
+const utc=x=>typeof x==='string'&&Number.isFinite(Date.parse(x))&&new Date(x).toISOString()===x;
+const kst=x=>new Date(x+32400000).toISOString().slice(0,10);
+const exact=(x,keys)=>x&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).length===keys.length&&keys.every(k=>Object.hasOwn(x,k));
+const check=x=>{if(!x)throw Error('invalid-lane-retry');};
+export function internalRetryCurrent(x,now){
+ if(!utc(x)||!Number.isFinite(+now))return false;
+ const at=Date.parse(x);
+ return at<=+now&&+now-at<=TTL&&kst(at)===kst(+now)&&x.slice(0,10)===now.toISOString().slice(0,10)&&
+  closeDay(at)===closeDay(now)&&closeDay(at,17)===closeDay(now,17);
+}
+function registered(url){
+ try{return typeof url==='string'&&new URL(url).href===url&&!!trackerRoute(new URL(url));}catch{return false;}
+}
+function cleanAudit(audit){
+ const clear=r=>r===undefined||r===null||r===0||Array.isArray(r)&&!r.length;
+ function row(x){
+  return x&&typeof x==='object'&&!Array.isArray(x)&&CLEAN.has(x.status)&&clear(x.conflicts)&&clear(x.gaps)&&clear(x.excluded)&&!x.partial&&
+    !x.pending&&!x.peerGap&&!x.tailPending&&!x.httpStatus&&!x.reason&&
+    ['windows','editions'].every(k=>x[k]===undefined||Array.isArray(x[k])&&x[k].every(row));
+ }
+ return Array.isArray(audit)&&audit.length>0&&audit.every(row);
+}
+function bundle(rows){
+ return rows.length?{schemaVersion:1,windowStart:rows.map(r=>r.retrievedAt).sort()[0],responses:rows}:undefined;
+}
+function flatten(lanes){
+ const by=new Map(),conflict=new Set();
+ for(const lane of lanes)for(const r of lane.rows){
+  const old=by.get(r.url);
+  if(old&&old.sha256!==r.sha256)conflict.add(r.url);
+  if(!old||r.retrievedAt<old.retrievedAt)by.set(r.url,r);
+ }
+ return [...by.values()].filter(r=>!conflict.has(r.url));
+}
+// Internal caches only. Explicit operator/phase-one input never mixes with
+// this helper. Conflicting local bytes are omitted for a fresh guarded fetch.
+export function mergeInternalRetryInputs(...inputs){
+ return bundle(flatten(inputs.filter(Boolean).map(x=>({rows:x.responses}))));
+}
+async function readState(dir,now){
+ if(!dir)return {status:'not-configured',lanes:[],count:0};
+ try{
+  await assertPrivateRunDir(dir);
+  const r=await readCollectorJson(join(dir,FILE),LIMIT,{privateFile:true});
+  check(exact(r,['format','lanes','stored','formalOutcome'])&&r.format===FORMAT&&r.stored===false&&r.formalOutcome===null&&Array.isArray(r.lanes)&&r.lanes.length<=LANES.size);
+  const names=new Set(),lanes=[];
+  for(const lane of r.lanes){
+   check(exact(lane,['lane','completedAt','rows'])&&LANES.has(lane.lane)&&!names.has(lane.lane)&&utc(lane.completedAt)&&Date.parse(lane.completedAt)<=+now&&Array.isArray(lane.rows)&&lane.rows.length>0);
+   names.add(lane.lane);const urls=new Set();let usable=internalRetryCurrent(lane.completedAt,now);
+   for(const x of lane.rows){
+    check(exact(x,['url','retrievedAt','via','status','free','bodyBase64','sha256'])&&registered(x.url)&&!urls.has(x.url)&&utc(x.retrievedAt)&&x.retrievedAt<=lane.completedAt&&
+     x.via==='tracker'&&x.status===200&&x.free===true&&typeof x.bodyBase64==='string');
+    urls.add(x.url);
+    const body=Buffer.from(x.bodyBase64,'base64');check(body.length>0&&body.toString('base64')===x.bodyBase64&&digest(body)===x.sha256);
+    if(!internalRetryCurrent(x.retrievedAt,now))usable=false;
+   }
+   if(usable)lanes.push(lane);
+  }
+  const rows=flatten(lanes);return {status:rows.length?'ready':r.lanes.length?'expired-or-conflicting':'empty',lanes,count:rows.length,input:bundle(rows)};
+ }catch(e){return {status:e.code==='ENOENT'?'not-retained':'invalid-or-unreadable',lanes:[],count:0};}
+}
+async function writeState(dir,lanes){
+ const json=JSON.stringify({format:FORMAT,lanes,stored:false,formalOutcome:null})+'\n';check(Buffer.byteLength(json)<=LIMIT);
+ const tmp=await mkdtemp(join(dir,'.phase15-lane-retry-'));
+ try{const p=join(tmp,FILE);await writeFile(p,json,{mode:0o600,flag:'wx'});await rename(p,join(dir,FILE));}
+ finally{await rm(tmp,{recursive:true,force:true});}
+}
+export async function inspectLaneRetry(dir,{now=new Date()}={}){
+ const r=await readState(dir,now);return {status:r.status,count:r.count,lanes:r.lanes.length,stored:false};
+}
+// Called once, while holding the existing private state lock. Invalidate last
+// run before exposing its cache; only newly completed clean lanes are retained
+// for a subsequent retry. A failed invalidation never grants cache reuse.
+export async function openLaneRetry(dir,{now=new Date(),explicit=false}={}){
+ const off=(status)=>({status,count:0,save:async()=>({status,count:0})});
+ if(!dir)return off('not-configured');
+ const previous=await readState(dir,now);
+ if(previous.status==='invalid-or-unreadable')return off('invalid-or-unreadable');
+ try{await writeState(dir,[]);}catch{return off('invalidation-failed');}
+ if(explicit)return off('explicit-shared-priority');
+ let lanes=[];
+ async function save(lane,audit,urls,peek,{now:at=new Date()}={}){
+  if(!LANES.has(lane)||!cleanAudit(audit)||!Array.isArray(urls)||!urls.length)return {status:'not-eligible',count:0};
+  try{
+   const rows=[];
+   for(const url of new Set(urls)){
+    if(!registered(url))return {status:'not-eligible',count:0};
+    const r=await peek(url);
+    if(!r||r.url!==url||!internalRetryCurrent(r.retrievedAt,at)||!Buffer.isBuffer(r.body)||!r.body.length||r.body.length>LIMIT)return {status:'not-eligible',count:0};
+    rows.push({url,retrievedAt:r.retrievedAt,via:'tracker',status:200,free:true,bodyBase64:r.body.toString('base64'),sha256:digest(r.body)});
+   }
+   const next=[...lanes.filter(x=>x.lane!==lane&&internalRetryCurrent(x.completedAt,at)),{lane,completedAt:at.toISOString(),rows}];
+   if(Buffer.byteLength(JSON.stringify({format:FORMAT,lanes:next,stored:false,formalOutcome:null})+'\n')>LIMIT)return {status:'size-limit',count:0};
+   await writeState(dir,next);lanes=next;return {status:'retained-for-retry',count:rows.length};
+  }catch{return {status:'save-failed',count:0};}
+ }
+ return {status:previous.status,count:previous.count,input:previous.input,save};
+}

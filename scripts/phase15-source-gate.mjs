@@ -97,11 +97,12 @@ const copyBody=body=>{
  throw Error('invalid-source-response');
 };
 export function guardedLoader(gate,load,{reuseTerminalHttpFailures=false}={}){
- const cache=new Map(),issues=new Map(),terminal=new Map();
+ const cache=new Map(),issues=new Map(),terminal=new Map();let capture=null;
  const read=async (raw,max)=>{
   if(!gate)throw Error('source-gate-missing');
   const url=gate.authorize(raw);
   if(url!==raw||!Number.isSafeInteger(max)||max<=0)throw Error('invalid-source-request');
+  capture?.add(url);
   const stopped=terminal.get(url);
   if(stopped){
    const old=issues.get(stopped.key);issues.set(stopped.key,{...old,reused:(old.reused??0)+1});
@@ -132,6 +133,7 @@ export function guardedLoader(gate,load,{reuseTerminalHttpFailures=false}={}){
  // Inspection only: never calls the downloader nor authorizes a new URL.
  read.peek=async url=>{try{const p=cache.get(url);if(!p)return null;const r=await p;return {...r,body:copyBody(r.body)};}catch{return null;}};
  read.issues=()=>[...issues.values()].map(r=>({...r}));
+ read.beginCapture=()=>{if(capture)throw Error('capture-already-active');const urls=new Set();capture=urls;return ()=>{if(capture===urls)capture=null;return [...urls];};};
  return read;
 }
 // Actual phase 1.5 scheduled CLI default under Hansuk's tracker-mode directive.

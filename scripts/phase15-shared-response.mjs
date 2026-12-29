@@ -1,3 +1,4 @@
+import {internalRetryCurrent} from './phase15-lane-retry.mjs';
 // Private, optional handoff of the original free public responses already
 // fetched by another collector during this run. Never a substitute feed.
 import {createHash} from 'node:crypto';
@@ -8,7 +9,7 @@ const canonical=t=>typeof t==='string'&&Number.isFinite(Date.parse(t))&&new Date
 // Public review routes share the runner's KST day. A handoff captured
 // before UTC midnight is still valid when it belongs to the current KST day.
 export const reviewRetrievalInRun=(retrievedAt,now)=>canonical(retrievedAt)&&Number.isFinite(+now)&&day(Date.parse(retrievedAt))>=day(+now);
-export function sharedResponseLoader(input,fetchPublic,now=new Date()){
+export function sharedResponseLoader(input,fetchPublic,now=new Date(),{internalRetry=false,clock=()=>new Date()}={}){
  const cache=new Map(),blocked=new Set(),counts={};
  let ignored=0;
  if(input!==undefined){
@@ -40,6 +41,7 @@ export function sharedResponseLoader(input,fetchPublic,now=new Date()){
    if(blocked.has(url))throw Error('shared-response-review');
    const r=cache.get(url);
    if(!r)return null;
+   if(internalRetry&&!internalRetryCurrent(r.retrievedAt,clock())){cache.delete(url);return null;}
    if(r.body.length>max)throw Error('shared-response-size');
    counts[r.via]=(counts[r.via]||0)+1;
    return {url,body:Buffer.from(r.body),retrievedAt:r.retrievedAt};
