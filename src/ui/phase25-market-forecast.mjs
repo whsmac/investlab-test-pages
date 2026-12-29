@@ -80,7 +80,7 @@ function show(rows,items) {
   $('#model').hidden = !estimates.length;
   $('#missing').hidden = !!estimates.length;
   $('#missing').textContent=coverage?.hold??'비교할 관측 자료가 부족해 모델 전망을 보류합니다.';
-  const family=['bufferedRelease','marginHistory'].includes(result.model)?'rollingRelease':result.model;
+  const family=['bufferedRelease','marginHistory','segmentAgreement'].includes(result.model)?'rollingRelease':result.model;
   $('#method').textContent = (models[result.model].startsWith('제안 · ')?'':'제안 · ')+models[result.model]+' 모델. Yahoo Finance의 최근 '+proposal.window+
     '거래일과 유사한 과거 구간 '+matches+'건을 찾았습니다. 20건 이상이면 이후 '+proposal.horizon+
     '거래일의 일자별 누적 수익률 중앙값을 '+latest.date+' 종가에 적용합니다. 연구용 추정치입니다.';
@@ -89,6 +89,7 @@ function show(rows,items) {
   if(coverage?.rolling)$('#method').textContent+=' 유사 구간 거리로 가중치에 0.5~1배를 추가 적용합니다. '+(coverage.rolling==='history'?'이번 게시일은 검증된 이력만 사용하며 이전 검토판의 신호를 제외합니다.':'동일 검토판 신호를 함께 사용합니다.');
   if(['creditSample','rateEvents','memoryMix','breadthEvents','policyEvents','rollingBreadth','crossPath','releaseMix','jointStrength','sectorBreadth','flashSpot','weeklyClose','stockBreadth','releaseExcess','rollingRelease'].includes(family)&&coverage?.adjustment&&estimates.length)$('#method').textContent+=' 제안 · VIX와 CDX IG 보고·HY 환산 추정을 위험 신호 한 묶음으로 계산합니다. 실제 지수 호가와 다를 수 있습니다.';
   if(coverage?.used.some(v=>v.mix))$('#method').textContent+=' 제안 · 삼성전자 HBM 혼합 평균판매가격 전망의 방향만 메모리 묶음에 반영합니다. 동일 규격 계약단가 미확보.';
+  if(coverage?.cross?.segmented)$('#method').textContent+=' 18회 등락을 6회씩 나눠 전체 일치 방향을 뒷받침한 구간의 비율만큼 가중치 변화를 반영합니다.';
   if(coverage?.cross&&estimates.length)$('#method').textContent+=' 제안 · '+coverage.cross.comparable+'개 과거 구간에서 지표 2종 이상의 일별 방향을 비교했습니다. 반대 방향이 많을수록 사례 비중을 줄입니다.';
   if(['weeklyClose','stockBreadth','releaseExcess','rollingRelease'].includes(family)&&coverage?.adjustment&&estimates.length)$('#method').textContent+=' 제안 · 연준 지급준비금과 TGA의 주평균 증감을 같은 주 수요일 잔액과 전주 평균의 차이로 대조합니다. 방향이 다르면 중립, 같은 방향이면 증감의 최대 100%까지 반영합니다.';
   if(['flashSpot','weeklyClose','stockBreadth','releaseExcess','rollingRelease'].includes(family)&&coverage?.adjustment&&estimates.length)$('#method').textContent+=' 제안 · 12월 29일 검토판에서 NAND 계약가 전망을 12월 21일 칩 현물 호가 4종의 방향으로 교체합니다. DRAM과 NAND는 각각 상승·하락 제품 수 차이를 전체 제품 수로 나눠 반영합니다. 웨이퍼·SSD는 제외합니다.';

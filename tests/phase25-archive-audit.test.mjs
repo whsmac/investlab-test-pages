@@ -31,3 +31,35 @@ test('B238 checks selected and opened counts separately and excludes extra files
  for(const patch of [{selectedCount:39},{selectedCount:42},{unknownCount:1},{duplicateCount:1},
   {openedGroups:36},{openedFiles:40},{status:'error'}])assert.equal(completeFileBatch({...valid,...patch}),false);
 });
+import {readAccountHistory,HistoryAccessError} from '../src/market/phase15-account-history.mjs';
+test('immutable archive access error only retains in-memory pieces; later explicit retry requests only remaining slice',async()=>{
+ const requests=[];let owner='a';const c={auth:{getUser:async()=>({data:{user:{id:owner}}})},from:()=>({
+ select(){return this},eq(){return this},in(_,keys){this.keys=keys;return this},limit(){
+  requests.push(this.keys.slice());if(this.keys[0].endsWith('_10'))return {error:{},status:403};
+  return {data:this.keys.map(document_key=>({user_id:'a',module:'research_reference',revision:1,document_key,payload:{body:'fixture'}}))};
+ }})};
+ const token={};
+ await assert.rejects(readAccountHistory(c,()=>true,'a',token),HistoryAccessError);
+ await assert.rejects(readAccountHistory(c,()=>true,'a',token),HistoryAccessError);
+ assert.equal(requests.length,3);assert.equal(requests[0][0],'phase15_history_b197_0');assert.equal(requests[1][0],'phase15_history_b197_10');assert.deepEqual(requests[1],requests[2]);
+ owner='b';await assert.rejects(readAccountHistory(c,()=>true,'b',token),/계정/);assert.equal(requests.length,3);
+});
+import {readReleases,RELEASE_PREFIXES} from '../src/market/phase15-account-history.mjs';
+const doc={user_id:'a',module:'research_reference',revision:1,document_key:'p15release20261229_test',payload:{format:'P15_RELEASE_1',file:'DJIA.csv',id:'dow',asOf:'2026-12-28',published:'2026-12-29',url:'https://example.org',series:'test',kind:'관측',unit:'pt',value:1}};
+const now=Date.parse('2026-12-30T00:00:00Z');
+function mock(){
+ let owner='a',deny=true,temporary=true;const reads=[];
+ const client={auth:{getUser:async()=>({data:{user:{id:owner}}})},from:()=>({
+  select(){return this},eq(){return this},order(){return this},like(_,prefix){this.prefix=prefix.slice(0,-1);return this},
+  range(){reads.push(this.prefix);if(this.prefix==='p15obs'&&deny)return {status:403,error:{}};if(this.prefix==='p15week'&&temporary)return {status:503,error:{}};
+   const data=this.prefix==='p15release'?[doc]:[];return {data,count:data.length};}
+ })};
+ return {client,reads,allow:()=>{deny=false;},recover:()=>{temporary=false;},change:()=>{owner='b';}};
+}
+test('explicit 403 route preserves verified separate release lanes and is marked manual only; transient remains separate',async()=>{
+ const m=mock(),unavailable=[];
+ const rows=await readReleases(m.client,()=>true,{now,expectedOwner:'a',onUnavailable:(id,info)=>unavailable.push([id,info])});
+ assert.deepEqual(rows,[doc.payload]);assert.deepEqual(unavailable,[['p15obs',{manualOnly:true,httpStatus:403}],['p15week',{manualOnly:false,httpStatus:503}]]);
+ assert.equal(m.reads.filter(k=>k==='p15obs').length,1);assert.equal(m.reads.filter(k=>k==='p15week').length,2);
+ assert.ok(RELEASE_PREFIXES.every(k=>m.reads.includes(k)));
+});

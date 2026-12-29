@@ -5,6 +5,7 @@ export function crossPanel(parent,cross){
  const box=fold(parent,'제안 · 지표 경로 대조 '+cross.comparable+'/'+cross.cases.length+'구간');
  el(box,'p','모델의 20거래일 구간에서 이미 반영한 마지막 등락을 제외하고 18번의 움직임을 비교합니다. 지표별 12쌍 이상, 구간별 지표 2종 이상이 필요합니다.');
  el(box,'small','누락·보합·비교 부족은 중립입니다. 일치가 많을수록 사례 가중 배율이 0.5에서 1에 가까워집니다. 이 배율은 적중률이 아닙니다.');
+ if(cross.segmented)el(box,'small','제안 v52 · 6회씩 나눈 세 구간에서 각각 4쌍 이상을 확인하고 일치와 반대의 차이가 전체와 같은 방향일 때만 ⅓씩 반영합니다. 각 구간은 일치 수에서 반대 수를 뺀 값입니다.');
  const picker=select(box,'모델 대조 구간',Object.fromEntries(cross.cases.map(v=>[v.end,v.start+' ~ '+v.end])));
  const area=el(box,'div');
  function draw(){
@@ -14,6 +15,7 @@ export function crossPanel(parent,cross){
   for(const source of cross.sources){
    const s=v.signals.find(s=>s.id===source.id);
    el(area,'p',source.label+' · '+(s?'일치 '+s.aligned+' · 반대 '+s.opposed+' · 보합 포함 '+(s.paired-s.opposed-s.aligned)+' · 미대조 '+(18-s.paired):'관측 쌍 부족'));
+   if(cross.segmented&&Array.isArray(s?.blocks))el(area,'small',s.blocks.map(b=>b.paired<4?'자료 부족':String(b.net)).join(' / ')+' · '+s.confirmed+'/3구간 확인');
    el(area,'small',source.source+' · 보고');
   }
  }

@@ -79,3 +79,27 @@ test('v34 pairs lagged windows without the final day, private rows, gaps or unco
  const f=new Map(disputed.map(d=>[d,{value:1}]));
  assert.ok(laggedWindow(disputed,19,f,f).every(d=>d.flow===null));
 });
+
+test('v50 excludes the latest vote from its own confirmation, missing pairs keep their share',async()=>{
+ const {flowConfirmation}=await import('../src/phase25/lagged-history.mjs');
+ const sample=Array.from({length:18},(_,i)=>({spread:1,flow:i===17?-1:1}));
+ assert.deepEqual(flowConfirmation(sample),{pairs:17,hy_spread:1,btc_etf:0});
+ for(let i=0;i<5;i++)sample[i].flow=null;
+ assert.equal(flowConfirmation(sample).hy_spread,12/17);
+ sample[5].spread=null;
+ assert.equal(flowConfirmation(sample),null);
+});
+
+test('v51 uses UTC prior day and drops missing, zero and broken observations',async()=>{
+ const {bitcoinContext}=await import('../src/phase25/lagged-history.mjs');
+ const dates=Array.from({length:20},(_,i)=>new Date(Date.UTC(2026,0,1+i)).toISOString().slice(0,10));
+ const item={archiveCoverage:{complete:true},estimated:false,rows:dates.map((date,i)=>({date,value:10000+i,source:'Coin Metrics'}))};
+ const chunk={key:'btc-b147',proof:'exact-receipt',rows:dates.map(date=>({date,value:1}))};
+ const read=()=>bitcoinContext(item,chunk,dates);
+ assert.equal(read().inflow.up,18);
+ chunk.rows[2].value=0;item.rows[4].breakBefore=true;item.rows.splice(6,1);
+ assert.equal(read().inflow.up,14);
+ assert.doesNotMatch(JSON.stringify(read()),/1000/);
+ item.archiveCoverage.complete=false;
+ assert.equal(read(),null);
+});

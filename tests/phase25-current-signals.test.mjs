@@ -667,3 +667,19 @@ test('v43 isolates post-release dates and v47 requires the dated FINRA edition',
  time.setUTCHours(14,35);
  assert.equal(forecast(rows,'marginHistory',items).estimates.length,0);
 });
+
+test('v52 weights only supported blocks and never uses the final move twice',async()=>{
+ const {pathAgreement}=await import('../src/phase25/tracker-model.mjs');
+ const {items,indices}=fixture(),rows=indices.get('NDX');
+ bindCurrentSignals(items,indices,edition.reviewed,new Date('2026-12-29T17:00Z'));
+ const coverage=forecast(rows,'crossPath',items).coverage;
+ const matches=coverage.cross.cases;
+ const prices=items.get('wti').rows;
+ for(let i=0;i<6;i++)prices.at(-19+i).value=200-i;
+ const result=pathAgreement(rows,matches,items,coverage,true);
+ const s=result.cases[0].signals.find(r=>r.id==='wti');
+ assert.equal(s.confirmed,2);
+ assert.equal(s.blocks.reduce((n,b)=>n+b.net,0),s.aligned-s.opposed);
+ prices.at(-1).value=1;
+ assert.deepEqual(pathAgreement(rows,matches,items,coverage,true),result);
+});

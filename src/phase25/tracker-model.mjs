@@ -125,7 +125,7 @@ export function weightedQuantile(values,weights,quantile){
 
 // v21 uses the same index matches. Compare only earlier daily moves in
 // each window. The final direction already has a vote in scoreDirections.
-export function pathAgreement(rows,matches,items,coverage){
+export function pathAgreement(rows,matches,items,coverage,segmented=false){
  const endIndex=new Map(rows.map((v,i)=>[v.date,i]));
  const readers=[];
  for(const input of coverage.used){
@@ -154,21 +154,33 @@ export function pathAgreement(rows,matches,items,coverage){
   if(endIndex.get(end)-endIndex.get(start)===19&&end<rows.at(-20).date){
    for(const {id,latest,directions} of readers){
     const past=directions(end);
+    const blocks=Array.from({length:3},()=>({paired:0,net:0}));
     let paired=0,opposed=0,aligned=0;
     past.forEach((v,i)=>{
      if(v===null||latest[i]===null)return;
      paired++;
+     const block=blocks[Math.floor(i/6)];
+     block.paired++;
+     block.net+=v*latest[i];
      if(v*latest[i]<0)opposed++;
      if(v*latest[i]>0)aligned++;
     });
-    if(paired>=12)signals.push({id,paired,opposed,aligned});
+    if(paired>=12){
+     const detail={id,paired,opposed,aligned};
+     if(segmented){
+      // Keep all three blocks in the denominator, even over holidays.
+      const confirmed=blocks.filter(b=>b.paired>=4&&b.net*(aligned-opposed)>0).length;
+      Object.assign(detail,{blocks,confirmed});
+     }
+     signals.push(detail);
+    }
    }
   }
   // No new vote for missing intervals, including nonmatching holidays.
-  const factor=signals.length<2 ? .75 : .75+.25*signals.reduce((s,r)=>s+(r.aligned-r.opposed)/18,0)/readers.length;
+  const factor=signals.length<2 ? .75 : .75+.25*signals.reduce((s,r)=>s+(r.aligned-r.opposed)/18*(segmented?r.confirmed/3:1),0)/readers.length;
   return {start,end,signals,factor};
  });
  const comparable=cases.filter(c=>c.signals.length>=2).length;
  if(comparable<Math.max(10,Math.ceil(matches.length/2)))return null;
- return {comparable,cases,sources:readers.map(({id,label,source})=>({id,label,source}))};
+ return {comparable,cases,...(segmented?{segmented:true}:{}),sources:readers.map(({id,label,source})=>({id,label,source}))};
 }

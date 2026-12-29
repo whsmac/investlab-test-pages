@@ -1,3 +1,4 @@
+import {BTC_ALTERNATIVE,BTC_NOTICE,BTC_RIGHTS} from '../market/phase15-coinmetrics-policy.mjs';
 import {earningsPairs} from './tracker-readiness.mjs';
 import {inflationPairs} from './observation-review.mjs';
 import {trackerDefinitions} from './tracker-model.mjs';
@@ -13,7 +14,7 @@ import {settlement,igSettlement} from './reference-evidence.mjs';
 import {existingM2Client,AUTH_STORAGE,CONFIG_STORAGE} from '../market/phase15-private-m2.mjs';
 import {publishedNews} from './news.mjs';
 import {library} from './library.mjs';
-import {proposal,forecast,models} from '../analysis/phase25-market-forecast.mjs';
+import {proposal,forecast,models,currentVersions} from '../analysis/phase25-market-forecast.mjs';
 import {analyzeHistoricalPatterns} from '../analysis/historical-patterns.mjs';
 import {el,select,indices,plot,fold,fmt} from './ui.mjs';
 
@@ -47,7 +48,7 @@ export async function render(root,market){
   plot(area,{'실제':[last.close],'모델 추정':[last.close,...path.map(p=>p.close)]},[last.date,...path.map(p=>'+'+p.session+'일')]);
   el(area,'small',last.date+' · Yahoo Finance 보고 · '+proposal.horizon+'거래일 전망 '+fmt(path.at(-1).close)+' 추정');
   }
-  if(coverage?.publicationDay)el(area,'small',(market.model==='marginHistory'?'제안 v47 · ':market.model==='bufferedRelease'?'제안 v43 · ':'제안 v32 · ')+coverage.publicationDay+' 게시 · '+(coverage.adjustment?'당일 검토 신호 포함':'새 종가에 대응하는 이력만 사용 · 이전 검토 신호 제외'));
+  if(coverage?.publicationDay)el(area,'small','제안 v'+currentVersions[market.model]+' · '+coverage.publicationDay+' 게시 · '+(coverage.adjustment?'당일 검토 신호 포함':'새 종가에 대응하는 이력만 사용 · 이전 검토 신호 제외'));
   if(market.model==='rollingRelease'&&path.length){
    const timing=releaseDelay(rows,items,coverage,path);
    if(timing){
@@ -181,7 +182,7 @@ function archivePanel(root,market){
    const client=await existingM2Client();
    const {archiveAudit}=await import('./archive-audit.mjs');
    const citations=document.createDocumentFragment();
-   const {counts:c,groups,comparison,coverage,references,updates,risk,session,heldReview,operations,timeline}=await archiveAudit(client,current,market,(hbm,fed)=>ownerCitations(citations,hbm,fed),previous,(handle,n)=>{
+   const {counts:c,groups,comparison,coverage,references,updates,risk,session,heldReview,operations,bitcoin,timeline}=await archiveAudit(client,current,market,(hbm,fed)=>ownerCitations(citations,hbm,fed),previous,(handle,n)=>{
     ticket=handle;
     resume.textContent='미완료 경로 '+n+'개만 다시 읽기';
    });
@@ -215,12 +216,23 @@ function archivePanel(root,market){
     }
     macroPanel(study,risk,session,current);
     heldPanel(study,session,risk.results,[],undefined,risk);
-   }else el(output,'p','신용·자금 흐름 비교 보류 · 같은 검토판의 모델(v5~v22·v24~v27·v29·v31~v32·v43·v47)과 두 원본이 필요합니다.');
+   }else el(output,'p','신용·자금 흐름 비교 보류 · 같은 검토판의 모델(v5~v22·v24~v27·v29·v31~v32·v43·v47·v52)과 두 원본이 필요합니다.');
    if(heldReview.length){
     if(timeline)timelinePanel(output,timeline);
     const held=fold(output,(session.length?'양쪽 보류 ':'공개 모델 수치 미사용 ')+heldReview.length+'개 · 보관 판본 확인');
     el(held,'small','기존 계정 보관본 기준입니다. 수집일은 UTC로 표시하고 공식 발표 일정과 저장판의 발표일을 구분합니다. 날짜 일치만으로 최초 발표 수치나 모델 사용 여부를 확정하지 않습니다.');
     el(held,'small','직전 대비 등락은 본인 보관 자료의 변화입니다. CPI·PPI는 비조정 지수, PCE는 계절조정 지수 수준입니다. 시장 방향 가정과 전망에는 자동 반영하지 않습니다.');
+    if(bitcoin){
+     const view=fold(held,'제안 v51 · 비트코인 기준가격과 미국 현물 ETF 순유입');
+     const flow=risk.signals.find(s=>s.id==='btc_etf');
+     el(view,'p',bitcoin.first+' ~ '+bitcoin.last+' · 공통 '+bitcoin.count+'일 · 보고 기준가격의 전일 대비 방향');
+     el(view,'small',BTC_ALTERNATIVE+' · '+BTC_NOTICE);
+     el(view,'a','Coin Metrics 이용조건 →').href=BTC_RIGHTS;
+     el(view,'a',flow.source+' · '+flow.classification+' →').href=flow.url;
+     for(const [name,v] of [['순유입',bitcoin.inflow],['순유출',bitcoin.outflow]])
+      el(view,'p',name+' · 상승 '+v.up+'일 · 하락 '+v.down+'일 · 보합 '+v.flat+'일');
+     el(view,'small','미국 거래일과 같은 날짜의 UTC 일말 가격을 대조합니다. 측정 시각이 다르며 선후 관계나 예측력은 확인되지 않았습니다. 개인 조회 전용입니다.');
+    }
     if(operations){
      const o=operations;
      const panel=fold(held,'제안 · 뉴욕연준 익일물 낙찰 기록 비교');
@@ -269,6 +281,7 @@ function archivePanel(root,market){
      }
     }
    }
+   if(updates.denied||updates.historyDenied)el(output,'small','접근 제한 또는 요청 오류 · 기본 이력 '+Number(updates.historyDenied)+'개 · 후속 경로 '+updates.denied+'개. 자동 재조회하지 않습니다.');
    if(!updates.available||updates.rejected||updates.unavailable)el(output,'p','후속 이력 일부 확인 불가 · 누락분은 추정하지 않습니다.');
    if(references.length){
     const other=fold(output,'별도 참고 이력 '+references.length+'종 · 전망 입력 제외');
@@ -333,6 +346,9 @@ function archivePanel(root,market){
       }
       el(study,'small','추정 지수 · 종가 비교 → 신용·자금 흐름 추가 후');
       for(const v of r.lagged.path)el(study,'p','+'+v.session+'거래일 · '+fmt(v.prior)+' → '+fmt(v.close));
+      const nearby=fold(study,'제안 v49 · '+r.symbol+' 유사도와 방향 합의 반영');
+      el(nearby,'small','같은 사례에 유사 구간 거리 가중치를 적용한 뒤 상승·하락의 가중 비중 차이만큼 중앙값 변동을 반영합니다. 적중률이 아닌 연구 추정입니다.');
+      for(const v of r.lagged.path)el(nearby,'p','+'+v.session+'거래일 · '+fmt(v.close)+' → '+fmt(v.adjusted)+' · 방향 합의 '+fmt(v.consensus*100)+'%');
      }
      for(const v of r.added)el(output,'small',v.label+' · '+v.source+' 보고 · '+(v.reportEstimate||v.mix?'보도일 '+v.date:v.scenario?(v.date.length===7?'발표월 ':'발표일 ')+v.date:v.previousDate?v.previousDate+' → '+v.date:'기준일 '+v.date)+' · 비교 '+v.comparable+'건');
     }

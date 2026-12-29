@@ -66,7 +66,7 @@ export function remainingHeld(session,applied=[]){
 export function jointStudy(ledger,publicResult,personal,archive,choices){
  const check=ok=>{if(!ok)throw Error('47개 지표 비교 기준 확인 필요');};
  const {base,path,symbol,date}=publicResult;
- check(ledger.symbol===symbol&&ledger.date===date&&['v32','v43','v47'].includes(ledger.version)&&
+ check(ledger.symbol===symbol&&ledger.date===date&&['v32','v43','v47','v52'].includes(ledger.version)&&
   ledger.entries.length===47&&path.length===10&&[base,...path].every(x=>Number.isFinite(x)&&x>0));
  const byId=new Map(ledger.entries.map(e=>[e.id,e.usage]));
  check(byId.size===47&&personal.length===7&&archive.length<=3);
@@ -75,7 +75,11 @@ export function jointStudy(ledger,publicResult,personal,archive,choices){
   check(byId.get(id)===role&&!votes.has(id)&&[-1,0,1].includes(sign));
   votes.set(id,{sign,weight});
  }
- for(const r of personal)add(r.id,r.sign,1,'개인 비교 전용');
+ for(const r of personal){
+  const weight=r.support??1;
+  check(Number.isFinite(weight)&&weight>=0&&weight<=1);
+  add(r.id,r.sign,weight,'개인 비교 전용');
+ }
  for(const r of archive){
   check(['fed_assets','m2','us2y'].includes(r.id)&&r.retrieved<=date&&r.strength&&r.continuity);
   add(r.id,r.sign,signalWeight(r),'양쪽 보류');
@@ -131,8 +135,17 @@ export function jointStudy(ledger,publicResult,personal,archive,choices){
 export function heldPanel(parent,session,results,applied=[],label,risk){
  if(!session.length||!results.length)return;
  const rows=remainingHeld(session,applied);
- const joint=['v32','v43','v47'].includes(risk?.version)?choices=>risk.results.map(r=>
-  jointStudy(session.find(s=>s.symbol===r.symbol),r,risk.signals,applied,choices)):null;
+ const joint=['v32','v43','v47','v52'].includes(risk?.version)?choices=>risk.results.map(r=>{
+  const ledger=session.find(s=>s.symbol===r.symbol);
+  const result=jointStudy(ledger,r,risk.signals,applied,choices);
+  const support=risk.flowSupport;
+  if(support){
+   const signals=risk.signals.map(s=>({...s,support:support[s.id]??1}));
+   const study=jointStudy(ledger,{...r,gapStudy:null},signals,applied,choices);
+   result.confirmed={support,ranges:study.ranges};
+  }
+  return result;
+ }):null;
  drawAssumptions(parent,rows,results,label??(applied.length?'구판 방향 유지':'개인 비교'),false,joint);
 }
 
@@ -201,6 +214,16 @@ function drawAssumptions(parent,rows,results,baseline,isPublic=false,joint=null)
     el(group,'p',r.symbol+' · '+r.version+' · '+r.date+' 기준 · '+r.groups+'개 축 · 미지정 '+r.unset+'개');
     for(const v of r.ranges.filter(v=>[1,5,10].includes(v.session)))
      el(group,'p','+'+v.session+'거래일 추정 '+fmt(v.value)+(r.unset?' · 범위 '+fmt(v.low)+' ~ '+fmt(v.high):''));
+    if(r.confirmed){
+     const {support,ranges}=r.confirmed;
+     const view=fold(group,'제안 v50 · '+r.symbol+' 신용·자금 흐름 지속성');
+     el(view,'small','최근 신호 직전 17거래일 중 공통 '+support.pairs+'일 확인 · 같은 방향인 일수를 17로 나눕니다. 미확인일은 중립이며 기존 두 지표의 비중만 줄입니다.');
+     el(view,'p','하이일드 '+fmt(support.hy_spread*100)+'% · BTC ETF '+fmt(support.btc_etf*100)+'% 반영');
+     for(const i of [0,4,9]){
+      const v=ranges[i];
+      el(view,'p','+'+v.session+'거래일 통합 추정 '+fmt(r.ranges[i].value)+' → '+fmt(v.value)+(r.unset?' · 범위 '+fmt(v.low)+' ~ '+fmt(v.high):''));
+     }
+    }
     if(r.withoutGaps){
      const {publicIds,personalIds,ranges}=r.withoutGaps;
      const view=fold(group,'제안 v36 · '+r.symbol+' 출처 제약 신호 제외 비교');
