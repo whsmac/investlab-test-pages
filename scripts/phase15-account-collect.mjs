@@ -2,7 +2,7 @@
 // Personal SQL batches go to a new private directory outside the checkout.
 import {collectCredit,creditHandoffs} from './phase15-credit-median.mjs';
 import {createHash} from 'node:crypto';
-import {createAccountSourceGate,guardedLoader} from './phase15-source-gate.mjs';
+import {scheduledSourceGate,guardedLoader} from './phase15-source-gate.mjs';
 import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
 import {mkdtemp,writeFile,readFile} from 'node:fs/promises';
@@ -534,10 +534,34 @@ const guardedOwner=`select o.user_id from public.investlab_phase2_pilot_owner o
  and (select count(*) from public.investlab_phase2_documents d where d.user_id=o.user_id
  and d.module='research_reference' and d.document_key ~ '^phase15_history_b197_[0-9]+$')=30`;
 export function yahooReceipt({document_key:key,payload:p}){
- ensure(validRecord(key,p)&&p.feed==='yvix'&&dailyKey(p)===key);
+ ensure(validRecord(key,p)&&p.feed==='yvix'&&p.state==='observation'&&dailyKey(p)===key);
  const receipt={id:'vix',key,last:p.asOf,start:p.start,end:p.end,url:p.url,collectedAt:p.retrievedAt,receipt:p.receipt};
  ensure(validYahooReceipt(receipt));
  return receipt;
+}
+// Keep corrections in the private archive for comparison, never publish
+// them as newly established closes. Check all chunks before splitting SQL.
+export function pendingYahoo(documents,seen){
+ const keys=checkpointKeys(seen),byDay=new Map(),receipts=[],review=[];
+ const dayOf=key=>key.slice(0,-24);
+ function add(key){
+  if(!key.startsWith('p15obs_yvix_'))return;
+  const day=dayOf(key);
+  if(!byDay.has(day))byDay.set(day,new Set());
+  byDay.get(day).add(key);
+ }
+ for(const key of keys)add(key);
+ for(const {document_key:key} of documents)add(key);
+ for(const d of documents){
+  if(d.payload.feed!=='yvix')continue;
+  const {document_key:key,payload:p}=d;
+  ensure(validRecord(key,p)&&dailyKey(p)===key);
+  if(keys.has(key))continue;
+  keys.add(key);
+  if(p.state==='revision'||byDay.get(dayOf(key)).size!==1){review.push(p.asOf);continue;}
+  receipts.push(yahooReceipt(d));
+ }
+ return {receipts,review:[...new Set(review)].sort()};
 }
 export function privateSql(docs){
  ensure(docs.length>0&&docs.length<=50&&new Set(docs.map(d=>d.document_key)).size===docs.length);
@@ -571,7 +595,14 @@ export function privateSql(docs){
  // retrieval. Count the input even when the protected owner is unavailable.
  verify:common+` select (select count(*) from owner_row) as owners,
  (select count(*) from input) as expected,
- count(*) filter(where d.revision=1 and d.payload=i.payload) as verified
+ count(*) filter(where d.revision=1 and d.payload=i.payload) as verified,
+ coalesce(array_agg(distinct i.payload->>'asOf') filter(where i.payload->>'feed'='yvix'
+  and (i.payload->>'state'='revision' or exists (
+   select 1 from public.investlab_phase2_documents other
+    where other.user_id=o.user_id and other.module='research_reference'
+     and other.document_key<>i.document_key
+     and left(other.document_key,length(i.document_key)-24)=left(i.document_key,length(i.document_key)-24)
+  ))),array[]::text[]) as yahoo_review_days
  from input i cross join owner_row o left join public.investlab_phase2_documents d on d.user_id=o.user_id
  and d.module='research_reference' and d.document_key=i.document_key;`
  };
@@ -628,15 +659,13 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  ensure(!!process.env.PHASE15_SEEN,'seen-checkpoint-required');
  const seen=seenEnvelope(JSON.parse(await readFile(process.env.PHASE15_SEEN,'utf8')));
  const now=new Date();
- // A registered route alone is not a rights review. An empty or absent review
- // manifest holds source requests while existing reuse and other groups continue.
- const runDay=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul'}).format(now);
- const manifest=process.env.PHASE15_SOURCE_GATE?JSON.parse(await readFile(process.env.PHASE15_SOURCE_GATE,'utf8')):{schemaVersion:1,runDay,rules:[]};
- sourceGate=createAccountSourceGate(manifest,{now});
+ const manifest=process.env.PHASE15_SOURCE_GATE===undefined?undefined:
+  JSON.parse(await readFile(process.env.PHASE15_SOURCE_GATE,'utf8'));
+ sourceGate=scheduledSourceGate(manifest,{now,mode:process.env.PHASE15_INTAKE_MODE});
  loadGuarded=guardedLoader(sourceGate,downloadRaw);
  // Reuse a local phase-one publication if available. Never fetch the file here.
  let benchmarks=null;
- if(!reuse.includes('yvix')){
+ if(['yvix','comp','sox','djia'].some(k=>!reuse.includes(k))){
   const path=process.env.PHASE15_BENCHMARKS||new URL('../data/market-index-benchmarks.json',import.meta.url);
   try{benchmarks=JSON.parse(await readFile(path,'utf8'));}
   catch(error){if(error.code!=='ENOENT'||process.env.PHASE15_BENCHMARKS)benchmarks={};}
@@ -669,7 +698,8 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  }
  // Same curated follow-up path as the existing series. No second SQL series.
  if(handoff.plans.length)await writeFile(join(dir,'cdx-pending.json'),JSON.stringify(handoff.plans),{mode:0o600});
- const yahoo=documents.filter(d=>d.payload.feed==='yvix').map(yahooReceipt);
+ const {receipts:yahoo,review}=pendingYahoo(documents,seen);
+ if(review.length)audit.push({feed:'yvix',status:'revision-review',dates:review});
  if(yahoo.length)await writeFile(join(dir,'yvix-pending.json'),JSON.stringify(yahoo),{mode:0o600});
  console.log(JSON.stringify({end,audit,sourceGate:{runDay:sourceGate.runDay,requests:sourceGate.report()},checkpoint:{ownerCount:1,keyCount:seen.length},candidates:documents.length,creditPending:handoff.plans.length,dir,stored:false}));
 }

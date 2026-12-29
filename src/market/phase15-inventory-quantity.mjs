@@ -109,6 +109,32 @@ function stockTables(article){
   if(rows.length<2||body.replace(tr,'').trim()){review=true;continue;}
   const fields=(s,re)=>s.replace(re,'').trim()?[]:[...s.matchAll(re)].map(m=>clean(m[1]));
   const header=fields(rows.shift()[1],/<th\b[^>]*>([^<>]*)<\/th>/gi);
+  // A quarter-per-column table carries the same facts. Each quarter
+  // must be explicit, unique and chronological. Never infer missing data.
+  if(header.slice(0,3).map(v=>v.toLowerCase()).join('|')==='product|unit|basis'){
+   const quarters=header.slice(3);
+   const coords=quarters.map(q=>{
+    const m=/^([1-4])Q(?:20)?(\d{2})$/.exec(q)||/^Q([1-4]) 20(\d{2})$/.exec(q);
+    return m?Number(m[2])*4+Number(m[1]):NaN;
+   });
+   if(!quarters.length||!coords.every((v,i)=>Number.isFinite(v)&&(!i||coords[i-1]<v))){
+    review=true;continue;
+   }
+   for(const [,row] of rows){
+    const c=fields(row,/<td\b[^>]*>([^<>]*)<\/td>/gi);
+    const [name,unit,basis,...amounts]=c;
+    const product=name?.replace(/^[SE]/,s=>s.toLowerCase());
+    if(c.length!==header.length||!['server DRAM','enterprise SSD'].includes(product)||
+       !['Reported','Estimated'].includes(basis)||!['units','million units',...units.slice(4)].includes(unit)){
+     review=true;continue;
+    }
+    for(const [i,amount] of amounts.entries()){
+     if(!amount||['—','–','-','N/A'].includes(amount)){review=true;continue;}
+     lines.push([basis==='Reported'?'보고':'추정',product,amount+' '+unit,quarters[i]]);
+    }
+   }
+   continue;
+  }
   const names=['product','quarter','inventory','unit','basis'];
   const order=names.map(name=>header.findIndex(h=>h.toLowerCase()===name));
   if(header.length!==5||order.includes(-1)){review=true;continue;}

@@ -45,10 +45,13 @@ export function validateDailyRun(run,{manifest=receipts}={}){
   const w=v2?e:legacyModes.get(e.id),o=e.outcome;
   check(validMode(e.id,w.mode,w.route,run.checkedOn)&&(w.mode==='offline'?o==='offline-only':o!=='offline-only'));
   // Preserve earlier runs. A later Yahoo account write must be backed by readback metadata.
-  // B219: future hold outcomes must remain reportable, including for a configured
-  // official route when its source license or exact definition changes.
-  if(e.id==='vix'&&run.checkedOn>='2026-12-30'&&o==='new-observation'&&e.receiptKey?.startsWith('p15obs_'))
-   check(validYahooReceipt(manifest.find(r=>r.key===e.receiptKey)));
+  if(e.id==='vix'&&run.checkedOn>='2026-12-30'&&['new-observation','unchanged'].includes(o)){
+   // A second receipt on a later run must not rewrite an earlier daily log.
+   const candidates=manifest.filter(r=>r.id==='vix'&&r.key?.startsWith('p15obs_yvix_')&&r.last===e.observedOn&&
+    Date.parse(r.collectedAt)<=Date.parse(run.completedAt));
+   check(candidates.length<=1&&candidates.every(validYahooReceipt));
+   if(e.receiptKey?.startsWith('p15obs_'))check(candidates.length===1&&candidates[0].key===e.receiptKey);
+  }
   // A rights review is not a source route. Historical offline records remain unchanged.
   if(e.id==='vix'&&w.mode==='web-review'&&!(run.checkedOn>='2026-12-30'&&o==='not-due'))check(['rights-hold','definition-hold','failed','not-checked','new-observation','unchanged'].includes(o));
   if(noEvidence.has(o)){check(e.observedOn===null&&e.sourceUrl===null&&e.receiptKey===null);continue;}

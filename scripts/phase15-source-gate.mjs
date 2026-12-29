@@ -1,6 +1,6 @@
 // Runtime preflight for network requests from the account collector.
-// B219: scheduled collection uses both a registered tracker route and scoped
-// review. B217 tracker-only validation remains available for historical replay.
+// B220: an explicit tracker run uses registered routes. B219 scoped
+// manifests remain binding, even when supplied for a tracker run.
 import {trackerRoute} from './phase15-tracker-routes.mjs';
 const decisions=new Set(['eligible','rights-hold','definition-hold']);
 const day=at=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul'}).format(at);
@@ -68,6 +68,12 @@ export function createSourceGate(manifest,{now=new Date(),tracker=false,register
 // fallback to the historical tracker-only mode. The latter remains for replay.
 export function createAccountSourceGate(manifest,{now=new Date()}={}){
  return createSourceGate(manifest??{schemaVersion:1,runDay:day(now),rules:[]},{now,registeredOnly:true});
+}
+// The mode is an execution choice, never an assertion of rights or storage success.
+export function scheduledSourceGate(manifest,{now=new Date(),mode='reviewed'}={}){
+ if(mode!=='tracker'&&mode!=='reviewed')throw Error('invalid-intake-mode');
+ if(mode==='reviewed'||manifest!==undefined)return createAccountSourceGate(manifest,{now});
+ return createSourceGate({schemaVersion:1,runDay:day(now),rules:[]},{now,registeredOnly:true,tracker:true});
 }
 // Reuse an identical successful public response only inside this execution. Failure
 // is evicted, so a later independent retry is not suppressed.

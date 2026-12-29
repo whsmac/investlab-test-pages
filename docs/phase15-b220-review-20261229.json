@@ -1,0 +1,228 @@
+{
+  "batch": "B220",
+  "asOf": "2026-12-29",
+  "offline": true,
+  "liveAccountReads": 0,
+  "writes": 0,
+  "trackerCompared": false,
+  "indicators": 47,
+  "slots": 354,
+  "accepted": 0,
+  "decisions": {
+    "pass": 75,
+    "fail": 26,
+    "blocked": 253
+  },
+  "criteria": {
+    "value_source": 20,
+    "history_reference": 2,
+    "interpretation": 4
+  },
+  "needsBoth": 24,
+  "sameEditionDisplay": [
+    "bank_reserves",
+    "tga"
+  ],
+  "yahoo": {
+    "symbol": "^VIX",
+    "pairedCboeDays": 2,
+    "through": "2026-12-28",
+    "scheduledRunVerified": false
+  },
+  "wti": {
+    "day": "2026-12-28",
+    "feed": "CL=F",
+    "kind": "보고",
+    "peerMonth": "2027-02",
+    "close": 79.89,
+    "prior": "2026-12-24",
+    "priceChange": -1.04,
+    "investlabPercent": -1.29,
+    "extraRow": "2026-12-27",
+    "peerPercent": -0.5,
+    "sameEndLevel": true,
+    "changeGapPp": 0.79,
+    "editionHeld": "2026-12-29",
+    "contractContinuityVerified": false,
+    "trackerMatch": null
+  },
+  "nq": {
+    "day": "2026-12-28",
+    "kind": "보고",
+    "peerMonth": "2027-03",
+    "kr": {
+      "prior": "2026-12-24",
+      "percent": -0.19
+    },
+    "us": {
+      "prior": "2026-12-27",
+      "percent": 0.3
+    },
+    "usMinusKr": 3.5,
+    "usWithKrBaseline": -0.18,
+    "sameBaselineDirection": true,
+    "sameHighLow": false,
+    "archiveEqualsEither": false,
+    "officialClose": null,
+    "trackerMatch": null
+  },
+  "stock": [
+    {
+      "date": "2026-07-29",
+      "source": "TrendForce · DRAM Market Bulletin",
+      "title": "DRAM 공급사와 서버 구매사의 재고 차이",
+      "period": "2026-Q3",
+      "window": "in-quarter",
+      "kind": "보고",
+      "asOf": null,
+      "text": "공급사 재고는 매우 낮은 수준. 클라우드 사업자는 재고를 늘렸고 서버 제조사의 재고는 상대적으로 적었음. 제품별 기말 수량 미확인",
+      "url": "https://www.trendforce.com/research/download/RP260729YF"
+    },
+    {
+      "date": "2026-09-09",
+      "source": "TrendForce · Server DRAM Industry Analysis",
+      "title": "일반 DRAM 공급사 재고와 구매사 비축",
+      "period": "2026-Q3",
+      "window": "in-quarter",
+      "kind": "보고",
+      "asOf": null,
+      "text": "HBM 우선 생산으로 일반 DRAM 재고가 낮아지고 구매사 비축이 증가. 서버 DRAM만의 기말 보유량은 미확인",
+      "url": "https://www.trendforce.com/research/download/RP260909GQ"
+    }
+  ],
+  "quantity": null,
+  "forecastMargin": null,
+  "cdxIndexClose": null,
+  "checks": [
+    {
+      "key": "sp500@value_source",
+      "focus": "B217",
+      "next": "tracker-row-and-display"
+    },
+    {
+      "key": "nasdaq100@value_source",
+      "focus": "B217",
+      "next": "tracker-row-and-display"
+    },
+    {
+      "key": "market_summary@value_source",
+      "focus": "B217",
+      "next": "tracker-row-and-display"
+    },
+    {
+      "key": "dow@value_source",
+      "focus": "B217",
+      "next": "tracker-row-and-display"
+    },
+    {
+      "key": "nasdaq@value_source",
+      "focus": "B217",
+      "next": "tracker-row-and-display"
+    },
+    {
+      "key": "sox@value_source",
+      "focus": "B217",
+      "next": "tracker-row-and-display"
+    },
+    {
+      "key": "glossary@value_source",
+      "focus": "B217",
+      "next": "tracker-row-and-display"
+    },
+    {
+      "key": "cdx_hy@value_source",
+      "focus": "contract-vs-return",
+      "next": "tracker-row-and-display"
+    },
+    {
+      "key": "sp500_growth_margin@value_source",
+      "focus": "B217",
+      "next": "tracker-row-and-display"
+    },
+    {
+      "key": "nasdaq100_growth_margin@value_source",
+      "focus": "CY2027-margin",
+      "next": "tracker-row-and-display"
+    },
+    {
+      "key": "inventory@value_source",
+      "focus": "supplier-scope",
+      "next": "tracker-row-and-display"
+    },
+    {
+      "key": "us10y@value_source",
+      "focus": "B217",
+      "next": "tracker-row-and-display"
+    },
+    {
+      "key": "wti@value_source",
+      "focus": "WTI-previous-session",
+      "next": "tracker-row-and-display"
+    },
+    {
+      "key": "nasdaq100_futures@value_source",
+      "focus": "NQ-previous-session",
+      "next": "tracker-row-and-display"
+    },
+    {
+      "key": "usdkrw@value_source",
+      "focus": "B217",
+      "next": "tracker-row-and-display"
+    },
+    {
+      "key": "vix@value_source",
+      "focus": "revision-vs-receipt",
+      "next": "tracker-row-and-display"
+    },
+    {
+      "key": "hy_spread@value_source",
+      "focus": "B217",
+      "next": "tracker-row-and-display"
+    },
+    {
+      "key": "cnn_fear_greed@value_source",
+      "focus": "B217",
+      "next": "tracker-row-and-display"
+    },
+    {
+      "key": "bank_reserves@value_source",
+      "focus": "B217",
+      "next": "same-edition-display-or-recheck-both"
+    },
+    {
+      "key": "tga@value_source",
+      "focus": "B217",
+      "next": "same-edition-display-or-recheck-both"
+    },
+    {
+      "key": "us10y@history_reference",
+      "focus": "B217",
+      "next": "tracker-row-and-display"
+    },
+    {
+      "key": "wti@history_reference",
+      "focus": "WTI-previous-session",
+      "next": "tracker-row-and-display"
+    },
+    {
+      "key": "market_summary@interpretation",
+      "focus": "B217",
+      "next": "tracker-row-and-display"
+    },
+    {
+      "key": "fed_briefing@interpretation",
+      "focus": "B217",
+      "next": "tracker-row-and-display"
+    },
+    {
+      "key": "glossary@interpretation",
+      "focus": "B217",
+      "next": "tracker-row-and-display"
+    },
+    {
+      "key": "inventory@interpretation",
+      "focus": "supplier-scope",
+      "next": "tracker-row-and-display"
+    }
+  ]
+}

@@ -44,7 +44,7 @@ export function automaticHistory(state,releases,localSpecs,day,knownAt=Date.pars
   const feed=id!=='usdkrw'?id:source===publishedSpecs.h10.source?'h10':source===publishedSpecs.krw.source?'krw':null;
   if(feed)point(feed,'phase-one',date,value);
  }
- if(day>='2026-12-29')for(const [date,value] of yahooBase)point('yvix','published-yahoo',date,value);
+ if(day>='2026-12-29'&&knownAt>=Date.parse('2026-12-29'))for(const [date,value] of yahooBase)point('yvix','published-yahoo',date,value);
  for(const r of releases){
   if(!isRestoredDaily(r)||r.id!==DAILY[r.feed].id||!(Date.parse(r.retrievedAt)<=knownAt))continue;
   point(r.feed,'account-day',r.asOf,r.value,r.state==='revision');

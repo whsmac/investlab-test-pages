@@ -99,7 +99,7 @@ export async function readReleases(client,current,{onInvalid=()=>{},now=Date.now
   if(only&&!only.includes(prefix))continue;
   const rollback=[rows.length,weeks.length,pairs.length],reject=onInvalid;
   let bad=0;
-  let before=null,remaining=null;
+  let before=null,remaining=null,unknownTotal=false;
   for(;;){
    const get=()=>{
     let query=client.from('investlab_phase2_documents').select('user_id,module,document_key,revision,payload',{count:'exact'})
@@ -121,6 +121,9 @@ export async function readReleases(client,current,{onInvalid=()=>{},now=Date.now
    }
    check(!error&&current()&&Array.isArray(data)&&data.length<=200);
    // A successful short response may still have a following page under an API row cap.
+   // PostgREST can return a null count when the Content-Range total is
+   // unavailable. Even a one-row page may be capped before a correction.
+   if(count===null)unknownTotal=true;
    if(count!=null){
     check(Number.isSafeInteger(count)&&count>=data.length&&(remaining===null||count===remaining));
     remaining=count;
@@ -173,7 +176,7 @@ export async function readReleases(client,current,{onInvalid=()=>{},now=Date.now
      }
     }catch{bad++;}
    }
-   if(remaining===null?data.length<200:remaining===0)break;
+   if(remaining===null?(unknownTotal?data.length===0:data.length<200):remaining===0)break;
    before=data.at(-1).document_key;
   }
   for(let i=0;i<bad;i++)reject();

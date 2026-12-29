@@ -166,8 +166,13 @@ export function adaptPhase1({trends=null,indices=null,fx=null,fomc=null,today=ne
   const rows=known?(source?.get(symbol)||[]).map(r=>({date:r.date,value:r.close,...(r.source?{source:r.source}:{})})):[]; 
   // An overnight CL=F / GC=F quote can already carry tomorrow's US session date.
   // The pilot file has only a generation day. A later edition must confirm this tail.
-  const pendingSession=route==='market-trends'&&['CL=F','GC=F'].includes(symbol)&&
-   validDay(trends?.generatedOn)&&rows.at(-1)?.date>=trends.generatedOn?rows.pop():null;
+  let pendingSession=null;
+  if(route==='market-trends'&&['CL=F','GC=F'].includes(symbol)&&validDay(trends?.generatedOn)){
+   while(rows.at(-1)?.date>=trends.generatedOn){
+    const tail=rows.pop();
+    pendingSession??=tail;
+   }
+  }
   const latest=rows.at(-1);
   const stale=!!latest&&(dateMs(date)-dateMs(latest.date)>7*DAY||trends?.stale?.has(symbol)===true);
   let status='보류',detail=reason||'기존 FX 저장본 공통 경로 연결 대기';

@@ -27,13 +27,13 @@ export async function readPage(get,current){
  return first;
 }
 
-// A limited response and a genuinely absent document are different. Only
-// continue if the server confirms more matching keys than were returned.
+// A null total cannot distinguish a capped result from missing documents.
+// Each continuation requests only unseen keys and must make progress.
 export async function readExactDocuments(client,owner,keys,current){
  check(current()&&typeof owner==='string'&&owner.length&&keys.length>0&&keys.length<=20&&
   keys.every(k=>typeof k==='string'&&k.length)&&new Set(keys).size===keys.length);
  const missing=new Set(keys),rows=[];
- let remaining;
+ let remaining,unknownTotal=false;
  do{
   const requested=[...missing];
   const {data,error,count}=await readPage(()=>client.from('investlab_phase2_documents')
@@ -41,6 +41,7 @@ export async function readExactDocuments(client,owner,keys,current){
    .eq('user_id',owner).eq('module','research_reference')
    .in('document_key',requested).limit(requested.length+1),current);
   check(!error&&current()&&Array.isArray(data)&&data.length<=requested.length);
+  if(count===null)unknownTotal=true;
   if(count!=null){
    check(Number.isSafeInteger(count)&&count>=data.length&&count<=requested.length&&
     (remaining===undefined||count===remaining));
@@ -50,10 +51,13 @@ export async function readExactDocuments(client,owner,keys,current){
    check(r?.user_id===owner&&r.module==='research_reference'&&missing.delete(r.document_key));
    rows.push(r);
   }
-  if(remaining===undefined)break;
+  if(remaining===undefined){
+   if(unknownTotal&&data.length&&missing.size)continue;
+   break;
+  }
   check(data.length<=remaining&&(!remaining||data.length>0));
   remaining-=data.length;
- }while(remaining);
+ }while(remaining===undefined||remaining>0);
  check(current());
  return rows;
 }

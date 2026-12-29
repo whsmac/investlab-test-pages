@@ -48,7 +48,14 @@ export function cdxCheck(a,b){
  return {issues:[...new Set(issues)],equal:issues.length?null:a.value===b.value,formalResult:null};
 }
 export async function replay(pub,cache,personal){
- const reports=supplierReports.filter(r=>['2026-07-29','2026-08-05','2026-09-07','2026-11-26','2026-12-04'].includes(r.date)); // B208 archived set
+ // A different source can publish on the same day. Pin the five B208
+ // editions, including the July NAND bulletin rather than the DRAM one.
+ const editions=['05133558022300.shtml','202609071558267595','nttId=11067100','RP261204YG','RP260729KA'];
+ const reports=editions.map(id=>{
+  const found=supplierReports.filter(r=>r.url.endsWith(id));
+  assert.equal(found.length,1);
+  return found[0];
+ });
  const previous=json('docs','phase15-b207-review-20261229.json');
  const groups=groupedChecks();
  const fresh=groups.filter(g=>g.requiresFreshTracker);

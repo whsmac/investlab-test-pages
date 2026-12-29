@@ -181,9 +181,7 @@ export function prepareRecurring({id,variant,rows,sourceUrl,sourcePublishedOn,re
  where (select count(*) from public.investlab_phase2_pilot_owner)=1 and ${ownerToken}='${history.owner_token}' and d.module='research_reference' and d.document_key='${key}' and d.revision=1 and d.payload=${json(payload)};`;
  return {status:'new-content',receipt,insertSQL,verifySQL};
 }
-// B219 current approval: actual new recurring writes require a scoped source
-// review before planning. Historic replay remains available through prepareRecurring;
-// the production entry point and the scheduled CDX handoff use this wrapper.
+// B219 scoped review remains mandatory for reviewed mode or a supplied review.
 export function validateRecurringSourceReview(input){
  const review=input?.sourceReview;
  const isHttps=x=>{
@@ -203,9 +201,15 @@ export function prepareReviewedRecurring(input){
  // run-specific preflight is separate from observation/receipt metadata.
  return prepareRecurring(input);
 }
+export function prepareScheduledRecurring(input,mode='reviewed'){
+ check(mode==='tracker'||mode==='reviewed');
+ if(mode==='reviewed'||input.sourceReview!==undefined)return prepareReviewedRecurring(input);
+ check(input.intakeMode==='tracker'&&input.rightsConfirmed===undefined);
+ return prepareRecurring(input);
+}
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  try{if(process.argv[2]==='history')console.log(historySQL(...process.argv.slice(3)));
  else if(process.argv[2]==='review'){const input=JSON.parse(readFileSync(0,'utf8')),today=new Date(Date.now()+9*3600000).toISOString().slice(0,10);check(input.retrievedOn===today);validateRecurringSourceReview(input);console.log('eligible');}
- else{const input=JSON.parse(readFileSync(0,'utf8')),today=new Date(Date.now()+9*3600000).toISOString().slice(0,10);check(input.retrievedOn===today);const result=prepareReviewedRecurring(input);if(result.status==='new-content')writeFileSync(process.argv[2],JSON.stringify(result),{flag:'wx',mode:0o600});console.log(result.status);}
+ else{const input=JSON.parse(readFileSync(0,'utf8')),today=new Date(Date.now()+9*3600000).toISOString().slice(0,10);check(input.retrievedOn===today);const result=prepareScheduledRecurring(input,process.env.PHASE15_SOURCE_GATE===undefined?process.env.PHASE15_INTAKE_MODE:"reviewed");if(result.status==='new-content')writeFileSync(process.argv[2],JSON.stringify(result),{flag:'wx',mode:0o600});console.log(result.status);}
  }catch{console.error('Phase15 recurring release blocked; inspect private current-source evidence.');process.exitCode=1;}
 }
