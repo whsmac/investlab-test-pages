@@ -1,3 +1,4 @@
+import {releasePanel,calendarPanel} from './release-panel.mjs';
 import {heldPanel} from './held-scenario.mjs';
 import {macroPanel} from './macro-panel.mjs';
 import {settlement,igSettlement} from './reference-evidence.mjs';
@@ -36,9 +37,11 @@ export async function render(root,market){
   plot(area,{'실제':[last.close],'모델 추정':[last.close,...path.map(p=>p.close)]},[last.date,...path.map(p=>'+'+p.session+'일')]);
   el(area,'small',last.date+' · Yahoo Finance 보고 · '+proposal.horizon+'거래일 전망 '+fmt(path.at(-1).close)+' 추정');
   }
+  calendarPanel(area,last.date);
   if(coverage?.hold)return el(area,'p',coverage.hold);
   if(coverage){
    const inputs=fold(area,'트래커 입력 '+coverage.used.length+'/47 · 1.5 자료');
+   if(coverage.events)releasePanel(inputs,coverage.events.sessions,coverage.events.factors.at(-1));
    if(coverage.rolling)el(inputs,'p','제안 · 과거 구간의 거리와 전체 거리 중앙값을 비교해 가까운 사례에 더 큰 비중을 둡니다. '+(coverage.rolling==='history'?'이번 게시일은 이력만 사용하며 이전 검토판의 신호는 제외했습니다.':'이력과 동일 검토판의 현재 신호를 함께 사용했습니다.'));
    if(coverage.balanced)el(inputs,'p','제안 · 과거 비교 '+coverage.groups+'개 축 동일 비중 · 환율은 연준 H.10만 사용');
    if(coverage.agreement)el(inputs,'p','제안 · 상승·하락 사례의 가중 비중 차이로 일별 전망 폭을 조정합니다. 1차 계산에서 마지막 날 중앙값 변동폭의 '+fmt(coverage.agreement.at(-1)*100)+'%를 반영했습니다.');
@@ -114,7 +117,7 @@ export async function render(root,market){
 
 function archivePanel(root,market){
  const box=fold(root,'본인 1.5 보관 이력 대조 · 제안');
- el(box,'p','기존 로그인으로 저장 자료만 읽습니다. 검증된 지수 종가 원본이 있으면 축별 균형 v2와 비교합니다. v5~v13 검토판과 일치하면 신용·자금 흐름을 추가 계산합니다. 개인 분석은 저장하거나 발행하지 않습니다.');
+ el(box,'p','기존 로그인으로 저장 자료만 읽습니다. 검증된 지수 종가 원본이 있으면 축별 균형 v2와 비교합니다. v5~v14 검토판과 일치하면 신용·자금 흐름을 추가 계산합니다. 개인 분석은 저장하거나 발행하지 않습니다.');
  const button=el(box,'button','본인 보관 자료 읽기');
  const output=el(box,'div');
  output.setAttribute('aria-live','polite');
@@ -162,14 +165,15 @@ function archivePanel(root,market){
     }
     macroPanel(study,risk,session,current);
     heldPanel(study,session,risk.results);
-   }else el(output,'p','신용·자금 흐름 비교 보류 · 같은 검토판의 모델(v5~v13)과 두 원본이 필요합니다.');
+   }else el(output,'p','신용·자금 흐름 비교 보류 · 같은 검토판의 모델(v5~v14)과 두 원본이 필요합니다.');
    if(heldReview.length){
     const held=fold(output,'양쪽 보류 '+heldReview.length+'개 · 보관 판본 확인');
     el(held,'small','기존 계정 보관본 기준입니다. 수집일은 UTC로 표시하고 공식 발표 일정과 저장판의 발표일을 구분합니다. 날짜 일치만으로 최초 발표 수치나 모델 사용 여부를 확정하지 않습니다.');
+    el(held,'small','직전 대비 등락은 본인 보관 자료의 변화입니다. 시장 방향 가정과 전망에는 자동 반영하지 않습니다.');
     for(const r of heldReview){
      const last=r.latest;
      const line=el(held,'p',[r.label,r.source,r.classification,r.count+'건',last&&'기준 '+last.period,
-      last?.published&&'발표 '+last.published,last?.collectedUtc&&'수집 '+last.collectedUtc,...r.issues].filter(Boolean).join(' · '));
+      r.movement&&r.previous.period+' 대비 '+r.movement,last?.published&&'발표 '+last.published,last?.collectedUtc&&'수집 '+last.collectedUtc,...r.issues].filter(Boolean).join(' · '));
      if(r.release){
       const link=el(line,'a',' · '+r.release.kind+' '+r.release.date+' · '+r.release.state+' →');
       link.href=r.release.url;link.target='_blank';link.rel='noopener noreferrer';

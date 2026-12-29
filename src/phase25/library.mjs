@@ -1,3 +1,5 @@
+import {releaseSessions} from './release-calendar.mjs';
+import {trackerDefinitions} from './tracker-model.mjs';
 import {closeStory,supplierReports} from '../market/phase15-source-brief.mjs';
 import {validDay} from '../market/phase15-model.mjs';
 export const kinds={study:'연구 근거',news:'일간 뉴스',target:'기관 전망'};
@@ -57,6 +59,14 @@ export function report(market,items,monthly){
   lines.push('직전 기준 '+base.date+' · 상승 '+up+'일 / 하락 '+down+'일 / 보합 '+(period.length-up-down)+'일 · 최대 하락폭 '+Math.abs(drawdown).toFixed(2)+'%');
   if(worst.daily<0)lines.push('가장 크게 하락한 날 '+worst.date+' ('+worst.daily.toFixed(2)+'%)');
   changes.set(symbol,{from:base.date,to:last.date,change});
+  for(const day of releaseSessions(series.filter(r=>r.date<=end),Infinity)){
+   if(day.date<from)continue;
+   for(const event of day.events){
+    const names=event.ids.map(id=>trackerDefinitions.find(v=>v.id===id).label);
+    lines.push(names.join(' · ')+' · '+event.period+(event.ids.includes('fed_target_range')?' 효력':' 기준')+
+     ' · '+event.date+' 발표 · '+event.source+' · '+symbol+' '+day.date+' 종가 등락 '+day.change.toFixed(2)+'% (발표 인과관계 미확인)\n'+event.url);
+   }
+  }
   if(monthly)lines.push('종가 범위 '+Math.min(...period.map(r=>r.close)).toFixed(2)+' ~ '+Math.max(...period.map(r=>r.close)).toFixed(2));
  }
  const ndx=changes.get('NDX'),spx=changes.get('SPX');

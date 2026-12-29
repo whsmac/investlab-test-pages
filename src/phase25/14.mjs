@@ -1,3 +1,5 @@
+import {releaseSessions} from './release-calendar.mjs';
+import {releasePanel,calendarPanel} from './release-panel.mjs';
 import {epsReferences} from './reference-evidence.mjs';
 import {publishedOutlooks} from './outlooks.mjs';
 import {briefingItems} from './news.mjs';
@@ -55,6 +57,11 @@ export function render(root,market){
  }
  el(root,'h2','일간 뉴스 브리핑');
  if(market?.briefing.current)el(root,'p',market.briefing.current+' · Yahoo Finance 종가 보고 · '+market.briefing.direction);
+ calendarPanel(root,market?.indices.get('NDX')?.at(-1)?.date);
+ if(market)for(const [symbol,rows] of market.indices){
+  const days=releaseSessions(rows);
+  if(days.length)releasePanel(root,days,null,indices[symbol]+' · 최근 20거래일 ');
+ }
  const day=input(root,'뉴스 기준일','date',news[0]?.date||new Date().toISOString().slice(0,10));
  const daily=el(root,'div');
  function showDay(){

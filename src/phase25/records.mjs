@@ -32,7 +32,7 @@ export function record(symbol,rows,now=new Date(),result=forecast(rows)){
  // Freeze the public evidence at issue. Never copy raw series or account rows.
  const evidence=result.coverage?.used.map(({id,label,date,previousDate,source,estimated,description,scenario,reportEstimate,partial})=>
   ({id,label,date,previousDate,source,estimated,description,scenario,reportEstimate,partial}));
- records.push({symbol,model,evidence,rolling:result.coverage?.rolling,availableAt:edition?.availableAt,reviewed:result.coverage?.adjustment?.reviewed,inputs:result.coverage?.used.map(r=>r.id),date:base.date,created:now.toISOString(),values:[base.close,...estimates.map(p=>p.close)]});
+ records.push({symbol,model,evidence,events:result.coverage?.events,rolling:result.coverage?.rolling,availableAt:edition?.availableAt,reviewed:result.coverage?.adjustment?.reviewed,inputs:result.coverage?.used.map(r=>r.id),date:base.date,created:now.toISOString(),values:[base.close,...estimates.map(p=>p.close)]});
  localStorage.setItem(archiveKey,JSON.stringify(records));
 }
 export function evaluate(record,rows){

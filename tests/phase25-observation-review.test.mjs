@@ -37,3 +37,23 @@ test('release dates never backfill a vintage and policy announcement can precede
  assert.equal(policy.date,'2026-12-09');
  assert.match(policy.kind,/효력일/);
 });
+
+import {eventAdjustment,releaseSessions} from '../src/phase25/release-calendar.mjs';
+test('v14 counts sessions once and defers the late H.4.1 release',()=>{
+ const rows=[9,10,14,15,22,23,24,28].map((d,i)=>({date:'2026-12-'+String(d).padStart(2,'0'),close:100+i}));
+ const study=eventAdjustment(rows,[-1,1]);
+ assert.deepEqual(study.factors,[.75,1]);
+ assert.equal(study.sessions[0].events[0].ids.length,2);
+ assert.deepEqual(study.sessions.at(-1).events.flatMap(e=>e.ids),['sofr']);
+ rows.push({date:'2026-12-29',close:104});
+ assert.deepEqual(releaseSessions(rows).at(-1).events.flatMap(e=>e.ids),['fed_assets','fed_treasuries']);
+ assert.equal(eventAdjustment(rows.slice(-3),[1]),null);
+});
+test('owner review shows only stored direction and respects discontinuities',()=>{
+ const rows=[{date:'2026-12-23',value:123456},{date:'2026-12-24',value:123457}];
+ const [entry]=review(rows);
+ assert.equal(entry.movement,'상승');
+ assert.doesNotMatch(JSON.stringify(entry),/123456|123457/);
+ rows[1].breakBefore=true;
+ assert.equal(review(rows)[0].movement,null);
+});

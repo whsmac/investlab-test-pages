@@ -1,6 +1,7 @@
+import {releases} from './release-calendar.mjs';
 import {validDay} from '../market/phase15-model.mjs';
 
-// Metadata only. No eligibility override, raw prices, account keys or inferred
+// Owner-only descriptive comparison. No eligibility override, raw prices, account keys or inferred
 // release dates. In particular a collection timestamp is not a release date.
 function coordinates(row,monthly){
  if(!row||!validDay(row.date))return null;
@@ -11,6 +12,17 @@ function coordinates(row,monthly){
   collectedUtc:validDay(collected)?collected:null,
   retrieved:validDay(row.retrievedOn)?row.retrievedOn:null};
 }
+// Only show the direction between consecutive stored readings. Never pass
+// this summary to a forecast, assumption picker or issue record.
+function storedChange(id,item,a,b){
+ if(!a||!b||b.breakBefore||item.archiveCoverage?.complete===false||
+    id==='nasdaq100_forward_pe'||a.source!==b.source)return null;
+ const direction=(x,y)=>!Number.isFinite(x)||!Number.isFinite(y)?null:y>x?'상승':y<x?'하락':'보합';
+ if(id!=='fed_target_range')return direction(a.value,b.value);
+ const low=direction(a.value?.lower,b.value?.lower),high=direction(a.value?.upper,b.value?.upper);
+ return low&&high?'하한 '+low+' / 상한 '+high:null;
+}
+
 export function reviewHeld(session,archive){
  if(!session.length||!archive?.items)return [];
  const common=session[0].entries.filter(e=>e.usage==='양쪽 보류'&&session.every(group=>
@@ -32,21 +44,11 @@ export function reviewHeld(session,archive){
   if(item?.alternativeDefinition)issues.push('대안 정의');
   if(item?.archiveCoverage?.complete===false)issues.push('부분 복원');
   if(item?.private||item?.modelEligible===false)issues.push('조회 전용');
-  return {id,label,source,classification,count:rows.length,previous,latest,issues,release:releaseReference(id,source,latest)};
+  const movement=previous&&latest&&previous.period<latest.period?storedChange(id,item,older,recent):null;
+  return {id,label,source,classification,movement,count:rows.length,previous,latest,issues,release:releaseReference(id,source,latest)};
  });
 }
 
-// Calendar checks in the 1.5 development record, 2026-12-28/29. These
-// identify releases, not the vintage of a stored or subsequently revised row.
-const releases=[
- [['cpi_headline','cpi_core'],'2026-11','2026-12-10','U.S. Bureau of Labor Statistics','https://www.bls.gov/news.release/cpi.htm'],
- [['ppi_headline','ppi_core'],'2026-11','2026-12-15','U.S. Bureau of Labor Statistics','https://www.bls.gov/news.release/ppi.htm'],
- [['pce_headline','pce_core'],'2026-11','2026-12-23','U.S. Bureau of Economic Analysis','https://bea.gov/news/2026/personal-income-and-outlays-november-2026'],
- [['sofr'],'2026-12-24','2026-12-28','Federal Reserve Bank of New York','https://www.newyorkfed.org/markets/reference-rates/sofr/'],
- [['fed_target_range'],'2026-12-10','2026-12-09','Federal Reserve Board','https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm'],
- [['fed_assets','fed_treasuries'],'2026-12-23','2026-12-28','Federal Reserve Board','https://www.federalreserve.gov/releases/h41/20261228/'],
- [['m2'],'2026-11','2026-12-22','Federal Reserve Board H.6','https://www.federalreserve.gov/releases/h6/20261222/']
-];
 export function releaseReference(id,source,latest){
  const ref=releases.find(([ids,period,,provider])=>ids.includes(id)&&period===latest?.period&&source===provider);
  if(!ref)return null;
