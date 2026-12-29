@@ -121,7 +121,7 @@ function archivePanel(root,market){
   try{
    const client=await existingM2Client();
    const {archiveAudit}=await import('./archive-audit.mjs');
-   const {counts:c,groups,comparison,coverage,references,updates,risk,session}=await archiveAudit(client,current,market);
+   const {counts:c,groups,comparison,coverage,references,updates,risk,session,heldReview}=await archiveAudit(client,current,market);
    if(!current())return;
    output.textContent=c?'복원 '+c.total+'개 · 부분 '+c.partial+'개 · 실패 '+c.failed+'개 · 모델 제한 '+c.limited+'개':'저장 지표 확인 불가';
    for(const r of coverage){
@@ -150,6 +150,15 @@ function archivePanel(root,market){
      study.addEventListener('toggle',()=>{if(study.open)draw();},{once:true});
     }
    }else el(output,'p','신용·자금 흐름 비교 보류 · 같은 검토판의 v5~v8와 두 원본이 필요합니다.');
+   if(heldReview.length){
+    const held=fold(output,'양쪽 보류 '+heldReview.length+'개 · 보관 판본 확인');
+    el(held,'small','기존 계정 보관본 기준입니다. 수집일은 UTC로 표시하고 발표일을 알 수 없으면 비워 둡니다.');
+    for(const r of heldReview){
+     const last=r.latest;
+     el(held,'p',[r.label,r.source,r.classification,r.count+'건',last&&'기준 '+last.period,
+      last?.published&&'발표 '+last.published,last?.collectedUtc&&'수집 '+last.collectedUtc,...r.issues].filter(Boolean).join(' · '));
+    }
+   }
    if(!updates.available||updates.rejected||updates.unavailable)el(output,'p','후속 이력 일부 확인 불가 · 누락분은 추정하지 않습니다.');
    if(references.length){
     const other=fold(output,'별도 참고 이력 '+references.length+'종 · 전망 입력 제외');
