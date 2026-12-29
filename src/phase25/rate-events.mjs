@@ -96,7 +96,8 @@ export function rollingBreadth(rows,path,items,coverage,peer){
 
 // v22 proposal. The headline and core series of one publication share
 // a key. Simultaneous releases still have only one closing move.
-export function balanceReleases(sample,path,close,strength=false,quotes){
+export function balanceReleases(sample,path,close,strength=false,quotes,stocks=false){
+ if(stocks&&!quotes)return null;
  // v25 can use the v20 non-release sample when the reviewed calendar runs out.
  // Never reclassify one or two excluded releases as ordinary sessions.
  const otherOnly=quotes&&sample?.sessions.length===0&&sample.other.length>=10;
@@ -128,20 +129,37 @@ export function balanceReleases(sample,path,close,strength=false,quotes){
  if(quotes){
   if(!strength||quotes.source!=='Yahoo Finance'||!(quotes.series instanceof Map))return null;
   // Sector ETFs are corroboration only. Each is already in the 1.5 response.
-  const series=MARKET_SECTORS.map(({ticker})=>({ticker,prices:!quotes.stale?.has(ticker)&&
-   new Map(quotes.series.get(ticker)?.map(r=>[r.date,r.close]))}));
+  const prices=ticker=>quotes.stale?.has(ticker)?null:
+   new Map(quotes.series.get(ticker)?.map(r=>[r.date,r.close]));
+  const series=MARKET_SECTORS.map(({ticker,stocks:members})=>({
+   ticker,prices:prices(ticker),members:stocks?members.map(([id])=>[id,prices(id)]):[]
+  }));
   for(const d of days){
    let up=0,down=0;
-   const moves={};
-   for(const {ticker,prices} of series){
+   const moves={},confirmed={};
+   let unsupported=0;
+   for(const {ticker,prices,members} of series){
     if(!prices)return null;
     const a=prices.get(d.previous),b=prices.get(d.date);
     if(![a,b].every(v=>Number.isFinite(v)&&v>0))return null;
     moves[ticker]=Math.sign(b-a);
     up+=Number(b>a);down+=Number(b<a);
+    if(stocks){
+     let same=0;
+     for(const [,history] of members){
+      const start=history?.get(d.previous),end=history?.get(d.date);
+      if(![start,end].every(v=>Number.isFinite(v)&&v>0))return null;
+      if(Math.sign(end-start)===moves[ticker]&&moves[ticker])same++;
+     }
+     confirmed[ticker]={same,total:members.length};
+     // Only discount supporting votes. Discounting opposing votes
+     // could strengthen a weak market move.
+     if(d.direction&&moves[ticker]===d.direction)unsupported+=1-same/members.length;
+    }
    }
-   const support=Math.max(0,d.direction*(up-down)/series.length);
+   const support=Math.max(0,(d.direction*(up-down)-unsupported)/series.length);
    d.sectors={up,down,flat:series.length-up-down,support,moves,generatedOn:quotes.generatedOn};
+   if(stocks)d.sectors.confirmed=confirmed;
   }
  }
  const factors=path.map(v=>1-.25*days.reduce((sum,d)=>sum+
@@ -150,7 +168,7 @@ export function balanceReleases(sample,path,close,strength=false,quotes){
  // move an excluded event into the comparison group.
  if(Number.isFinite(close)&&close>0&&days.length>10&&sessions.length>3){
   for(const day of sessions){
-   const rest=balanceReleases({...sample,sessions:sessions.filter(d=>d!==day)},[path.at(-1)],undefined,strength,quotes);
+   const rest=balanceReleases({...sample,sessions:sessions.filter(d=>d!==day)},[path.at(-1)],undefined,strength,quotes,stocks);
    day.withoutLast=rest.factors[0];
    day.withoutClose=close*(1+path.at(-1)*day.withoutLast/100);
   }

@@ -192,7 +192,7 @@ function archivePanel(root,market){
     }
     macroPanel(study,risk,session,current);
     heldPanel(study,session,risk.results);
-   }else el(output,'p','신용·자금 흐름 비교 보류 · 같은 검토판의 모델(v5~v22·v24~v27)과 두 원본이 필요합니다.');
+   }else el(output,'p','신용·자금 흐름 비교 보류 · 같은 검토판의 모델(v5~v22·v24~v27·v29)과 두 원본이 필요합니다.');
    if(heldReview.length){
     const held=fold(output,(session.length?'양쪽 보류 ':'공개 모델 수치 미사용 ')+heldReview.length+'개 · 보관 판본 확인');
     el(held,'small','기존 계정 보관본 기준입니다. 수집일은 UTC로 표시하고 공식 발표 일정과 저장판의 발표일을 구분합니다. 날짜 일치만으로 최초 발표 수치나 모델 사용 여부를 확정하지 않습니다.');

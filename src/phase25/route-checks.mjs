@@ -4,7 +4,7 @@ import {reviewPanel} from './review-panel.mjs';
 import {createIntakeAuditPreview,intakeAuditSummary,dailyDraftSummary} from '../market/phase15-intake-audit-preview.mjs';
 import {el,fold} from './ui.mjs';
 
-// Inspect only existing B274/B284/B286 exports. Never re-run collection or promote
+// Inspect only existing 1.5 exports. Never re-run collection or promote
 // an intake attempt to an observation, a paid entitlement or a forecast.
 export function routeChecks(box,rows){
  function research(parent,items,title){
@@ -19,7 +19,7 @@ export function routeChecks(box,rows){
  if(Date.parse(archive.completedAt)<=Date.now())
   research(box,parsePublicResearchNotes(archive).items,'제안 · 1.5 B307 출처 대조 기록');
  const panel=fold(box,'기존 1.5 수집 결과 대조 · 선택 사항');
- el(panel,'small','1.5 수집 진단, 공개자료 기록 또는 일일 검토 초안 JSON을 이 탭에서만 읽습니다. 파일을 저장하거나 전망·CSV에 반영하지 않습니다. 창을 숨기거나 닫으면 해제됩니다.');
+ el(panel,'small','1.5 수집 진단, 공개자료 기록, 사전 준비표 또는 일일 검토 초안 JSON을 이 탭에서만 읽습니다. 파일을 저장하거나 전망·CSV에 반영하지 않습니다. 창을 숨기거나 닫으면 해제됩니다.');
  const file=el(el(panel,'label','수집 진단 파일 '),'input');
  file.type='file';file.accept='.json';file.style.maxWidth='100%';
  const status=el(panel,'p'),line=el(panel,'p');
@@ -35,6 +35,15 @@ export function routeChecks(box,rows){
    return;
   }
   if(data.research?.size)research(sections,[...data.research.values()].flat(),'파일의 공개자료 대조 기록');
+  if(data.precheck){
+   const prep=data.precheck;
+   const unused=rows.filter(r=>!r.input);
+   status.textContent=prep.checkedOn+' · 사전 준비표 47개 · 공개 수치 미사용 '+unused.length+'개 · 준비표 자체는 수집을 실행하지 않습니다.';
+   const list=fold(sections,'미사용 지표별 기존 자료 확인');
+   for(const {route} of unused)el(list,'p',route.label+' · '+dailyDraftSummary(reader,route.id));
+   if(selected)line.textContent=[selected.label,dailyDraftSummary(reader,selected.id),intakeAuditSummary(reader,selected.id)].filter(Boolean).join(' · ');
+   return;
+  }
   if(data.researchOnly){
    status.textContent=data.completedAt+' · 공개자료 기록 전용 · 수집 진단 없음';
    return;

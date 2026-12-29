@@ -536,3 +536,23 @@ test('B307 separates reviewed references from observations and acquisition attem
  assert.equal(data.research.get('inventory').length,2);
  assert.equal([...data.items.values()].flat().length,0);
 });
+
+test('v29 requires all 24 stock pairs and only discounts sector support',async()=>{
+ const {MARKET_SECTORS}=await import('../src/market/market-trends-model.mjs');
+ const {items,indices}=fixture(),rows=indices.get('NDX');
+ const now=new Date('2026-12-29T14:25:00Z');
+ const series=new Map(MARKET_SECTORS.map(({ticker})=>[ticker,rows]));
+ bindCurrentSignals(items,indices,edition.reviewed,now,()=>now,{generatedOn:edition.reviewed,source:'Yahoo Finance',series});
+ const run=()=>forecast(rows,'stockBreadth',items);
+ assert.equal(run().estimates.length,0);
+ for(const {stocks} of MARKET_SECTORS)for(const [id] of stocks)series.set(id,rows);
+ const prior=forecast(rows,'weeklyClose',items);
+ assert.equal(run().estimates.length,10);
+ assert.deepEqual(run().estimates,prior.estimates);
+ series.set('AAPL',rows.map(r=>({...r,close:1})));
+ const next=run();
+ assert.ok(next.coverage.events.factors.every((v,i)=>v>=prior.coverage.events.factors[i]));
+ assert.equal(next.coverage.used.length,24);
+ series.set('AAPL',rows.slice(0,-1));
+ assert.equal(run().estimates.length,0);
+});

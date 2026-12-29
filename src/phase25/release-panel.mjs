@@ -26,6 +26,10 @@ export function releasePanel(parent,sessions,factor,title='',policy,other,omitte
   el(box,'p',(grouped?(day.events.length?'발표 대응 · ':'기타 · '):'')+day.previous+' → '+day.date+' · '+(day.change>0?'+':'')+fmt(day.change)+'%');
   if(day.sectors){
    const panel=fold(box,'업종 ETF 11개 · 상승 '+day.sectors.up+' · 하락 '+day.sectors.down+' · 보합 '+day.sectors.flat+' · 신호 반영률 '+fmt(100*day.sectors.support)+'%');
+   if(day.sectors.confirmed){
+    const counts=Object.entries(day.sectors.confirmed).filter(([ticker])=>day.sectors.moves[ticker]);
+    el(panel,'small','대표 종목 중 ETF와 같은 방향 · '+counts.map(([ticker,r])=>ticker+' '+r.same+'/'+r.total).join(' · '));
+   }
    el(panel,'small','Yahoo Finance · '+day.sectors.generatedOn+' 게시 · 무조정 보고 종가 기준 · 중립 신호는 0%');
    for(const [key,label] of [[1,'상승'],[0,'보합'],[-1,'하락']]){
     const list=Object.entries(day.sectors.moves??{}).filter(([,v])=>v===key).map(([k])=>k);

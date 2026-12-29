@@ -42,3 +42,14 @@ test('v23 ignores overlapping changes, counts ties by half and holds sparse rank
  assert.deepEqual(scaleByStrength(100,[116,100,84],signals),[115,100,84]);
  await assert.rejects(macroDirections([new Blob([new Uint8Array(349087)])],true));
 });
+
+test('v30 counts reversals across flat observations and cannot amplify v23',async()=>{
+ const {moveContinuity,scaleByStrength}=await import('../src/phase25/macro-sensitivity.mjs');
+ const continuity=moveContinuity([['a',10],['b',14],['c',14],['d',12]]);
+ assert.deepEqual(continuity,{intervals:3,reversals:1,ratio:1/3});
+ const signals=[{strength:{rank:.75},sign:-1,continuity}];
+ assert.deepEqual(scaleByStrength(100,[116,84],signals,true),[115,84]);
+ assert.deepEqual(scaleByStrength(100,[116,84],signals),[113,84]);
+ assert.throws(()=>moveContinuity([['a',10],['a',12]]));
+ assert.equal(moveContinuity([['a',10],['b',10]]).ratio,0);
+});

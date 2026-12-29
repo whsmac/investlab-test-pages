@@ -106,3 +106,17 @@ test('NY Fed operations distinguish reported zeroes and dates with missing value
  assert.equal(r.missing,1);
  assert.equal(operationContext(items,held.slice(1)),null);
 });
+
+test('1.5 preparation records cannot supply observations or rewrite prior results',async()=>{
+ const {prepareDailyPrecheck}=await import('../src/market/phase15-daily-precheck.mjs');
+ const {parseIntakeAuditPreview}=await import('../src/market/phase15-intake-audit-preview.mjs');
+ const {default:publicResearch}=await import('../src/phase25/reviewed-notes.mjs');
+ const preparedAt='2026-12-29T16:04:58.881Z',now=Date.parse(preparedAt);
+ const raw=prepareDailyPrecheck({preparedAt,publicResearch});
+ const view=parseIntakeAuditPreview(raw,now);
+ assert.equal(view.precheck.items.size,47);
+ assert.equal(view.researchOnly,true);
+ assert.equal([...view.items.values()].flat().length,0);
+ raw.items[0].previousRecorded=null;
+ assert.throws(()=>parseIntakeAuditPreview(raw,now));
+});

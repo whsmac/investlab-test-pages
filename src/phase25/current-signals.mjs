@@ -124,7 +124,7 @@ export function currentAdjustment(items,rows,coverage,path,version=4){
  let availableAt=withMood&&sentiment.availableAt>edition.availableAt?sentiment.availableAt:edition.availableAt;
  if(now.toISOString().slice(0,10)!==data.reviewed||now.getTime()<Date.parse(availableAt))return null;
  const groups=['indices','liquidity','risk'].map(g=>data.signals.filter(s=>s.group===g));
- if(version===27){
+ if([27,29].includes(version)){
   // A Wednesday balance minus the prior weekly average is not a
   // Wednesday-to-Wednesday change. It can only reduce an existing vote.
   groups[1]=groups[1].map(signal=>{
@@ -139,7 +139,7 @@ export function currentAdjustment(items,rows,coverage,path,version=4){
   });
   if(groups[1].length!==2||groups[1].some(s=>!s))return null;
  }
- if(version===15||version===17||[26,27].includes(version)){
+ if(version===15||version===17||[26,27,29].includes(version)){
   const credit=creditSignals(data.date,data.reviewed,now);
   if(!credit||credit.some(s=>[...coverage.used,...data.signals].some(u=>u.id===s.id)))return null;
   groups[2].push(...credit);
@@ -192,7 +192,7 @@ export function currentAdjustment(items,rows,coverage,path,version=4){
    extra[0][pos]=spot;
    if(reviewedSpot.availableAt>availableAt)availableAt=reviewedSpot.availableAt;
   }
-  if([26,27].includes(version)){
+  if([26,27,29].includes(version)){
    const flash=flashSignal(data.reviewed);
    const position=extra[0].findIndex(s=>s.id==='nand_price');
    if(!flash||position<0)return null;
@@ -204,7 +204,7 @@ export function currentAdjustment(items,rows,coverage,path,version=4){
     s.description+=' · 순방향 비중 '+Math.abs(up-down)+'/'+(up+down+flat);
    }
   }
-  if(version===17||[26,27].includes(version)){
+  if(version===17||[26,27,29].includes(version)){
    const mix=mixSignal(data.date,data.reviewed,now);
    if(!mix||coverage.used.some(s=>s.id===mix.id)||extra.flat().some(s=>s.id===mix.id))return null;
    extra[0].push(mix);
@@ -228,7 +228,7 @@ export function currentAdjustment(items,rows,coverage,path,version=4){
  coverage.used.push(...signals);
  coverage.excluded=coverage.excluded.filter(r=>!signals.some(s=>s.id===r.id));
  coverage.adjustment={reviewed:data.reviewed,availableAt,factors,additional:signals.length};
- if(version===27){
+ if([27,29].includes(version)){
   const compare=(key,omit)=>({key,ids:signals.filter(omit).map(s=>s.id),factors:factorsFor(omit)});
   coverage.adjustment.comparisons=[
    compare('estimates',s=>s.estimated),

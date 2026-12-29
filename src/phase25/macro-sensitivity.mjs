@@ -50,6 +50,22 @@ export function relativeMove(rows,step,delta){
  return {from:rows[i][0],through:rows[base][0],count,rank:count>=10?score/count:null};
 }
 
+// v30 local comparison. A reversal increases distance travelled but
+// never adds a vote. One monthly interval gives no extra information.
+export function moveContinuity(rows){
+ check(rows.length>=2&&rows.every(([date,value],i)=>Number.isFinite(+value)&&
+  +value>0&&(!i||rows[i-1][0]<date)));
+ let distance=0,reversals=0,last=0;
+ for(let i=1;i<rows.length;i++){
+  const move=rows[i][1]-rows[i-1][1];
+  distance+=Math.abs(move);
+  if(last*move<0)reversals++;
+  if(move)last=move;
+ }
+ const net=Math.abs(rows.at(-1)[1]-rows[0][1]);
+ return {intervals:rows.length-1,reversals,ratio:distance?Math.min(1,net/distance):0};
+}
+
 export async function macroDirections(files,partial=false){
  check(files?.length>0&&files.length<=5);
  const chosen=new Map(Array.from(files,f=>[f.size,f]));
@@ -73,7 +89,7 @@ export async function macroDirections(files,partial=false){
   const sample=[...archives,d].flatMap(series).filter(r=>r[0]>=floor);
   check(sample.every(([date,value],i)=>Number.isFinite(+value)&&+value>0&&(!i||date>sample[i-1][0])));
   const strength=relativeMove(sample,n-1,delta);
-  signals.push({id,source,strength,historyUrls:archives.map(r=>r.url),url:d.url,classification:'보고',previousDate:period(start),date:period(end),
+  signals.push({id,source,strength,continuity:moveContinuity(rows.slice(-n)),historyUrls:archives.map(r=>r.url),url:d.url,classification:'보고',previousDate:period(start),date:period(end),
    earlier:period(prior[0]),previousSign:Math.sign(+a[1]-prior[1])*(id==='us2y'?-1:1),
    priorChange:delta(prior,a),change:delta(a,b),changeUnit:id==='us2y'?'bp':'%',
    retrieved:d.retrieved_at.slice(0,10),sign:Math.sign(+b[1]-a[1])*(id==='us2y'?-1:1)});
@@ -82,7 +98,7 @@ export async function macroDirections(files,partial=false){
 }
 
 export function macroEdition(risk){
- const edition=['v17','v18','v19','v20','v21','v22','v24','v25','v26','v27'].includes(risk?.version)?{count:24,at:aspAvailableAt}:['v15','v16'].includes(risk?.version)?{count:23,at:creditAvailableAt}:risk?.version==='v11'?{count:20,at:spot.availableAt}:
+ const edition=['v17','v18','v19','v20','v21','v22','v24','v25','v26','v27','v29'].includes(risk?.version)?{count:24,at:aspAvailableAt}:['v15','v16'].includes(risk?.version)?{count:23,at:creditAvailableAt}:risk?.version==='v11'?{count:20,at:spot.availableAt}:
   ['v12','v13','v14'].includes(risk?.version)?{count:21,at:cryptoMood.availableAt}:null;
  return edition&&risk.total===edition.count+7?edition:null;
 }
@@ -91,7 +107,7 @@ export async function macroStudy(risk,session,files,now=new Date()){
  const edition=macroEdition(risk);
  check(edition&&risk.signals.length===7&&risk.results.length===2&&
   session?.length===2&&now.toISOString().slice(0,10)==='2026-12-29'&&now>=new Date(edition.at));
- const signals=await macroDirections(files,['v21','v22','v24','v25','v26','v27'].includes(risk.version));
+ const signals=await macroDirections(files,['v21','v22','v24','v25','v26','v27','v29'].includes(risk.version));
  const results=['NDX','SPX'].map(symbol=>{
   const s=session.find(v=>v.symbol===symbol),r=risk.results.find(v=>v.symbol===symbol);
   check(r?.date==='2026-12-28'&&s?.date===r.date&&s.version===risk.version&&s.used===edition.count&&s.personal===7&&
@@ -102,6 +118,7 @@ export async function macroStudy(risk,session,files,now=new Date()){
    [r.base,...r.path,...r.adjusted].every(v=>Number.isFinite(v)&&v>0));
   // Recompute from the public path once, not from the already adjusted path.
   return {symbol,date:r.date,base:r.base,prior:r.adjusted,
+   continuous:scaleByStrength(r.base,r.path,[...risk.signals,...signals],true),
    scaled:scaleByStrength(r.base,r.path,[...risk.signals,...signals]),
    adjusted:sensitivity(r.base,r.path,[...risk.signals,...signals])};
  });
@@ -120,18 +137,23 @@ export function localProjection(coverage,path,last,signals){
  const stable=signals.map(s=>({...s,sign:s.sign===s.previousSign?s.sign:0}));
  const base=last.close,prior=path.map(r=>r.close);
  return {base,date:last.date,prior,all:sensitivity(base,prior,signals),
+  continuous:scaleByStrength(base,prior,signals,true),
   scaled:scaleByStrength(base,prior,signals),adjusted:sensitivity(base,prior,stable),consistent:stable.filter(s=>s.sign!==0).length};
 }
 
 // Proposal for local stress comparisons only. Sparse series retain the
 // earlier two-period agreement rule instead of estimating a percentile.
-export function scaleByStrength(base,path,signals){
+export function scaleByStrength(base,path,signals,continuous=false){
  check(signals.length>0&&signals.every(s=>[-1,0,1].includes(s.sign)&&
   (s.strength?.rank==null||Number.isFinite(s.strength.rank)&&s.strength.rank>=0&&s.strength.rank<=1)));
+ const weights=signals.map(s=>{
+  const ratio=continuous&&s.continuity?s.continuity.ratio:1;
+  check(Number.isFinite(ratio)&&ratio>=0&&ratio<=1);
+  return ratio*(s.strength?.rank??Number(!s.strength||s.sign===s.previousSign));
+ });
  return path.map(close=>{
   const move=close-base;
-  const opposite=signals.reduce((sum,s)=>s.sign*move<0?
-   sum+(s.strength?.rank??Number(!s.strength||s.sign===s.previousSign)):sum,0);
+  const opposite=signals.reduce((sum,s,i)=>s.sign*move<0?sum+weights[i]:sum,0);
   return base+move*(1-opposite/(4*signals.length));
  });
 }
