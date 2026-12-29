@@ -8,6 +8,7 @@ import {parsePublicResearchNotes} from '../src/market/phase15-public-research-no
 import {parsePublicResearchHistory,mergePublicResearchHistory} from '../src/market/phase15-public-research-history.mjs';
 import {join} from 'node:path';
 import {createHash} from 'node:crypto';
+import {prepareGapDisposition} from '../src/market/phase15-gap-disposition.mjs';
 import {prepareRunSourceQueue} from './phase15-run-source-queue.mjs';
 import {parseIntakeAuditPreview} from '../src/market/phase15-intake-audit-preview.mjs';
 import {prepareDailyPrecheck} from '../src/market/phase15-daily-precheck.mjs';
@@ -119,6 +120,8 @@ export async function writeRunReviewArtifacts(dir,{audit,completedAt,publicHisto
   if(preview){
    await emit('tracker-daily-route-coverage.json',preview.routeCoverage);
    await emit('tracker-daily-lane-plan.json',preview.lanePlan);
+   try{await emit('tracker-gap-disposition.json',prepareGapDisposition({knownAt:completedAt,publicHistory:draft.publicHistory??null,parsedAudit:preview}));}
+   catch{failures.push({name:'tracker-gap-disposition.json',reason:'prepare-failed'});}
   }
  }
  return {status:failures.length?'artifact-error':'prepared',files,failures,items:draft.draft.items.length,confirmed:0,stored:false,formalOutcome:null};
