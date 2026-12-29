@@ -2,7 +2,7 @@ import {el,fold,fmt} from './ui.mjs';
 import {models} from '../analysis/phase25-market-forecast.mjs';
 import {BTC_NOTICE,BTC_RIGHTS} from '../market/phase15-coinmetrics-policy.mjs';
 
-export function bridgePanel(parent,study,weekly,extensions=[]){
+export function bridgePanel(parent,study,weekly,extensions=[],pool){
  const box=fold(parent,'제안 v151 · 47개 지표의 주간 조건 비교');
  el(box,'p',models[study.model]+' · Yahoo Finance 보고 종가 '+study.date+' 기준');
  el(box,'p','공개 입력 '+study.used+'개 · 주간 방향 '+study.observed+'개 · 양방향 가정 '+study.residual.length+'개');
@@ -15,6 +15,7 @@ export function bridgePanel(parent,study,weekly,extensions=[]){
  el(sources,'p','상승·하락을 각각 가정하는 지표');
  el(sources,'small',study.residual.map(d=>d.label).join(' · '));
  el(box,'small','주마다 '+study.variants.toLocaleString('ko-KR')+'가지 가정을 두 지수에 동일하게 적용합니다. 중앙값은 추정치를 작은 값부터 정렬해 누적 빈도가 50%에 도달하는 값입니다. 조합 수는 확률이 아닙니다.');
+ if(pool)poolPanel(box,pool,study.used);
  for(const sample of extensions)extensionPanel(box,sample);
  for(const row of study.sets){
   const view=fold(box,row.policy===null?'제안 v152 · 전체 '+row.weeks+'주': '제안 v153 · 목표금리 효력일 기록 '+(row.policy?'있음':'없음')+' · '+row.weeks+'주');
@@ -73,5 +74,38 @@ function extensionPanel(box,{study,baseline,first,through,omitted,sources,months
    const f=key==='gap'?v=>v.toFixed(4):fmt;
    el(view,'small',label+' · '+f(baseline[i][key].median)+' → '+f(h[key].median)+' ('+f(h[key].low)+' ~ '+f(h[key].high)+')');
   }
+ }
+}
+
+function poolPanel(box,pool,used){
+ const view=fold(box,'제안 v165 · 주별로 확보된 자료 활용 · '+pool.n+'주');
+ el(view,'p','공개 입력 '+used+'개를 유지하고 매주 확인된 보관 방향만 추가합니다. 나머지 지표는 상승·하락 두 경우를 모두 계산합니다.');
+ el(view,'small','가정 조합이 많은 주와 적은 주에 같은 비중을 둡니다. 같은 달의 월별 자료는 반복됩니다. 발표 후 확인한 자료를 포함한 사후 비교이며 예측 적중률이나 신뢰구간이 아닙니다.');
+ const details=fold(view,'각 지표를 반영한 주와 출처');
+ for(const [k,n] of pool.counts)el(details,'small','보관 방향 '+k+'개 · 양방향 가정 '+(47-used-k)+'개 · '+n+'주');
+ el(details,'p','기본 7개 외 추가 방향');
+ for(const r of pool.coverage)el(details,'small',r.label+' · '+r.n+'주');
+ for(const r of pool.sources)el(details,'a',r.edition+' 보고 · '+r.source).href=r.url;
+ el(details,'small','금리 상·하한 동반 인하, OAS 축소, 선물 종가 상승, 주간 ETF 순유입을 상승 요인으로 가정합니다. ETF 누락·0·Farside 차이 구간은 해당 지표만 제외합니다.');
+ el(details,'small','종료 월 기준 BLS·BEA 물가 전월비 둔화, 연준 H.6 M2 증가, GPU Poet / eBay 종료 월 호가 추정 상승과 선행 배수 추정 하락을 상승 요인으로 가정합니다. 월별 연속 원표와 두 시점 비교를 구분합니다.');
+ const has=id=>pool.coverage.some(r=>r.id===id);
+ if(has('sp500_forward_pe'))el(details,'a','S&P 500 · 연준 FSR / LSEG IBES 월별 추정').href=pool.peUrl;
+ if(has('nasdaq100_forward_pe'))for(const r of pool.ndx)el(details,'a',r.source+' · '+r.text).href=r.url;
+ if(has('sox_forward_pe'))el(details,'a','SOX · '+pool.sox.source+' · '+pool.sox.text).href=pool.sox.url;
+ el(view,'p','추정 분포 · 하위 10% 지점 / 중앙값 / 하위 90% 지점');
+ for(const h of pool.horizons){
+  el(view,'p','+'+h.session+'거래일');
+  for(const [key,name] of [['ndx','나스닥100'],['spx','S&P 500'],['gap','수익률 차이(%p)']])
+   el(view,'small',name+' · '+h[key].map(x=>key==='gap'?x.toFixed(4):fmt(x)).join(' / '));
+ }
+ if(!pool.scenario)return;
+ const {cta,horizons}=pool.scenario;
+ const scenario=fold(view,'제안 v166 · 12월 28일 기준 CTA 전망 영향');
+ el(scenario,'a',cta.source+' · '+cta.date+' 보도 · '+cta.classification).href=cta.url;
+ el(scenario,'small',cta.description+'입니다. 12월 28일 기준 경로의 CTA 가정만 '+(cta.sign>0?'매수':'매도')+'로 고정합니다. 과거 주별 매매 실적으로 사용하지 않습니다.');
+ for(const [i,h] of horizons.entries()){
+  el(scenario,'p','+'+h.session+'거래일 중앙값 · 양방향 → 조건부 전망');
+  for(const [k,name] of [['ndx','나스닥100'],['spx','S&P 500']])
+   el(scenario,'small',name+' · '+fmt(pool.horizons[i][k][1])+' → '+fmt(h[k][1]));
  }
 }

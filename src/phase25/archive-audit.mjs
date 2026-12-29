@@ -128,10 +128,11 @@ export async function archiveAudit(client,current,market,showSources,ticket,offe
  const heldReview=reviewHeld(session,archive,coverage);
  const weeks=[];
  const weekly=weeklyContext(archive?.items,market?.indices,w=>weeks.push(w));
- const extensions=weeklyExtensions(weekly,paths,weeks,chunks,heldReview,native.value?.reports,references);
+ let pool;
+ const extensions=weeklyExtensions(weekly,paths,weeks,chunks,heldReview,native.value?.reports,references,new Date(),v=>{pool=v;},native.value?.cta);
  return {counts,groups,comparison,coverage,references,risk,session,heldReview,
   revisions:heldReview.some(r=>r.id==='m2')?m2Revisions(archive?.items.get('m2')):null,
-  weekly,extensions,bridge:weeklyBridge(weekly,paths),
+  weekly,extensions,pool,bridge:weeklyBridge(weekly,paths),
   timeline:heldTimeline(heldReview,archive?.items,market?.indices,references),
   bitcoin:risk&&heldReview.some(v=>v.id==='btc')?bitcoinContext(archive.items.get('btc'),
    chunks.find(c=>c.key==='btc-b147'),market.indices.get('NDX').slice(-20).map(r=>r.date)):null,

@@ -53,3 +53,19 @@ export function samsungInventory(now){
   index:'https://www.samsung.com/global/ir/reports-disclosures/public-disclosure-view.84835/'
  };
 }
+
+// 1.5 B589 / B599. Neither disclosure is a product inventory observation.
+export function supplierEvidence(now){
+ const rows=[];
+ if(+now>=Date.parse('2026-12-29T21:56:43Z'))rows.push({
+  source:'Micron · SEC Form 10-Q 주석 5',
+  url:'https://www.sec.gov/Archives/edgar/data/723125/000072312526000044/mu-20261203.htm',
+  text:'2026-12-03 기준 · 12월 18일 제출 · 보고 · 연결 재고(백만 USD) 10,993 · 완제품 1,033 · 재공품 8,609 · 원재료·소모품 1,351. 기존 실적 발표와 중복 합산하지 않습니다. 제품별 수량은 미확인입니다.'
+ });
+ if(+now>=Date.parse('2026-12-29T22:13:43Z'))rows.push({
+  source:'TrendForce · NAND Flash Market Bulletin',
+  url:'https://www.trendforce.com/research/download/RP261216BP',
+  text:'2026-12-16 수정 · 공개 목차 보고 · 상세표 USD 18,000 표시. 원표 관측일·수량 미확인. DRAM 유료표와 별개이며 eSSD 공급사별 동일 정의의 무료 수량도 미확인입니다.'
+ });
+ return rows;
+}

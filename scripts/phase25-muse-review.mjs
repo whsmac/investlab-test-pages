@@ -1,5 +1,6 @@
+import {weeklyCreditReference} from '../src/phase25/credit.mjs';
 import {valuationHistory,valuationReferences} from '../src/phase25/valuation-history.mjs';
-import {samsungInventory,inventoryFiling,memoryReferences} from '../src/phase25/memory-contract.mjs';
+import {supplierEvidence,samsungInventory,inventoryFiling,memoryReferences} from '../src/phase25/memory-contract.mjs';
 import {priorValuation,pairedValuation} from '../src/phase25/valuation-signal.mjs';
 import {wtsEvidence} from '../src/phase25/sox-sensitivity.mjs';
 import memoryReview from '../src/phase25/reviewed-dram-prior.mjs';
@@ -93,11 +94,19 @@ export function museReview({results,date},now){
  if(filing)rows.push('','## 1.5 B579 · 공급사 재고 공시','',filing.text+' · [SEC 원문]('+filing.url+') · [제출일]('+filing.index+')','',filing.amounts,'',filing.limit,'','누적 공개 참고 98건 · 출처 작업 85개 · 동일 정의 미확인 14개 및 별도 공급사 재고 대기.');
  const ds=samsungInventory(now);
  if(ds)rows.push('','## 1.5 B584 · 삼성전자 DS 재고 공시','',ds.text+' · [원문]('+ds.url+') · [공개일]('+ds.index+')','',ds.amounts,'',ds.limit,'','누적 공개 참고 99건 · 출처 작업 86개 · 동일 정의 미확인 14개 및 별도 공급사 재고 대기.');
- rows.push('','## Hansuk 결정 보류','',
-  '1. 계정 간 공유 DB 테이블 설치 여부',
-  '2. 업로드 자료 영구 저장 방식과 기간',
-  '3. 선행 P/E 이용권 검토 여부 (구매 금지)',
-  '4. 이메일·카카오톡·문자 발송 활성화 여부','',
-  '설치·저장 정책 변경·구매·발송은 실행하지 않았습니다.');
+ const suppliers=supplierEvidence(now);
+ if(suppliers.length)rows.push('','## 1.5 공급사 재고 대조','',...suppliers.map(r=>'- ['+r.source+']('+r.url+') · '+r.text));
+ if(suppliers.length===2)rows.push('','B599까지 공개 참고 101건 · 출처 작업 88개. 결제 조건은 시장 관측 건수에서 제외합니다.');
+ const creditWeek=weeklyCreditReference(now);
+ if(creditWeek)rows.push('','## 1.5 B603 · CDX 주간 보고','',
+  '['+creditWeek.source+']('+creditWeek.url+') · '+creditWeek.text,
+  '누적 공개 참고 103건 · 출처 작업 89개 · 동일 정의 미확인 14개 및 별도 공급사 재고 대기.');
+ rows.push('','## Hansuk 지시 반영','',
+  '1. 계정 간 공유 DB 설치 완료. 개인용 자료는 공유 제외.',
+  '2. 업로드 자료는 계정 유지 중 DB 한도 내에서 만료 없이 보관.',
+  '','## 결정 대기 및 제한','',
+  '1. 선행 P/E 등 유료 데이터·이용권 구매 금지 유지.',
+  '2. 이메일·카카오톡·문자 발송 활성화 보류.',
+  '3. 용량 부족 시 백업 또는 과거 자료 정리 방식을 별도 결정. 자동 삭제 없음.');
  return rows.join('\n');
 }

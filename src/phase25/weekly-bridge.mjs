@@ -9,7 +9,7 @@ const positive=x=>Number.isFinite(x)&&x>0;
 // Owner-only alternative to the dated personal comparison. Use only the
 // current public paths and aligned historical direction counts. No dated
 // valuation, monthly snapshot or previous issue is carried into a new run.
-export function weeklyBridge(weekly,paths,extra=[]){
+export function weeklyBridge(weekly,paths,extra=[],onDistribution){
  const observed=new Set([...baseObserved,...extra]);
  if(observed.size!==baseObserved.size+extra.length)return null;
  if(!weekly?.profiles?.length||paths?.length!==2)return null;
@@ -69,6 +69,7 @@ export function weeklyBridge(weekly,paths,extra=[]){
     const ndx=value(a,w),spx=value(b,w);
     return {ndx,spx,gap:100*(ndx/a.base-spx/b.base),count:w.count};
    });
+   if(policy===null)onDistribution?.([0,4,9].indexOf(i),points,variants);
    let ndxWins=0,spxWins=0;
    for(const p of points){
     if(p.gap>1e-9)ndxWins+=p.count;

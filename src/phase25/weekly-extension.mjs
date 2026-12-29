@@ -1,3 +1,7 @@
+import {ctaDirection} from './session-conditions.mjs';
+import {weeklyPool} from './weekly-pool.mjs';
+import {valuationHistory} from './valuation-history.mjs';
+import {wtsEvidence} from './sox-sensitivity.mjs';
 import {broadMarket,gpuOffers} from './session-valuation.mjs';
 import {weeklyBridge} from './weekly-bridge.mjs';
 import {reportedSeries} from './inflation-breadth.mjs';
@@ -14,18 +18,27 @@ const editions=[
 const usable=r=>Number.isFinite(r?.value)&&!r.private&&!r.estimated&&!r.provisional&&!r.breakBefore&&
  r.state!=='revision'&&r.modelEligible!==false&&r.historicalPointInTimeEligible!==false;
 
-export function marketVotes({start,end,sessions},[credit,nq,flows]){
- if(!sessions.length||sessions.at(-1)!==end)return null;
+function availableVotes({start,end,sessions},[credit,nq,flows]){
+ const votes={};
+ if(!sessions.length||sessions.at(-1)!==end)return votes;
  const a=credit.get(start),b=credit.get(end),x=nq.get(start),y=nq.get(end);
- if(![a,b,x,y].every(usable)||a.value<0||b.value<0||x.value<=0||y.value<=0)return null;
+ if(usable(a)&&usable(b)&&a.value>=0&&b.value>=0&&!sessions.some(day=>credit.get(day)?.breakBefore))
+  votes.hy_spread=Math.sign(a.value-b.value);
+ if(usable(x)&&usable(y)&&x.value>0&&y.value>0&&!sessions.some(day=>nq.get(day)?.breakBefore))
+  votes.nasdaq100_futures=Math.sign(y.value-x.value);
  let total=0;
  for(const day of sessions){
   const f=flows.get(day);
-  if(credit.get(day)?.breakBefore||nq.get(day)?.breakBefore||!usable(f)||!f.value||
-     farsideB174Disposition(day)!=='not-flagged')return null;
+  if(!usable(f)||!f.value||farsideB174Disposition(day)!=='not-flagged')return votes;
   total+=f.value;
  }
- return {hy_spread:Math.sign(a.value-b.value),nasdaq100_futures:Math.sign(y.value-x.value),btc_etf:Math.sign(total)};
+ votes.btc_etf=Math.sign(total);
+ return votes;
+}
+
+export function marketVotes(week,maps){
+ const votes=availableVotes(week,maps);
+ return Object.keys(votes).length===3?votes:null;
 }
 
 // Only a continuous paired daily record can establish an unchanged range.
@@ -49,16 +62,17 @@ function monthlyDirection(rows,period,key,valid){
 
 // Month of the closing Wednesday, for retrospective comparison only.
 // Recompute the seven-direction baseline on exactly the same subset.
-export function weeklyExtensions(weekly,paths,weeks,chunks,held,reports,references,now=new Date()){
+export function weeklyExtensions(weekly,paths,weeks,chunks,held,reports,references,now=new Date(),onPool,ctaView){
  if(!weekly||!chunks||!weeks.length)return [];
  const maps=[],sources=[];
  for(const [key,r] of editions){
+  maps.push(new Map());
   const files=chunks.filter(c=>c.key===key);
-  if(files.length!==1||files[0].proof!=='exact-receipt'||!(Date.parse(r.retrievedAt??r.retrievedOn)<=now.getTime()))return [];
+  if(files.length!==1||files[0].proof!=='exact-receipt'||!(Date.parse(r.retrievedAt??r.retrievedOn)<=now.getTime()))continue;
   const [g]=compareLocalHistory([],files).groups;
   const map=new Map(files[0].rows.map(row=>[row.date,row]));
-  if(!g?.numericEligible||map.size!==r.count||g.sourceRows!==r.count||g.first!==r.first||g.last!==r.last)return [];
-  maps.push(map);
+  if(!g?.numericEligible||map.size!==r.count||g.sourceRows!==r.count||g.first!==r.first||g.last!==r.last)continue;
+  maps[maps.length-1]=map;
   sources.push({source:g.source,url:g.url,edition:g.edition});
  }
  const monthly=reportedSeries(held);
@@ -68,30 +82,60 @@ export function weeklyExtensions(weekly,paths,weeks,chunks,held,reports,referenc
  const validOffer=r=>r.status==='ended-month'&&Number.isFinite(r.summaryUsd)&&r.summaryUsd>0&&
   r.minDayUsd<=r.summaryUsd&&r.summaryUsd<=r.maxDayUsd;
  const validMultiple=r=>r.estimated===true&&r.sourceUrl===pe.url&&Number.isFinite(r.value)&&r.value>0;
+ const buckets=new Map(),ndx=valuationHistory(now),sox=wtsEvidence(now);
+ const used=new Set(paths.flatMap(p=>p.ids));
  for(const w of weeks){
-  const votes=marketVotes(w,maps);
-  if(!votes)continue;
+  const period=w.end.slice(0,7);
+  const votes=availableVotes(w,maps);
+  const all={...votes};
+  const directions=monthly?.series.map(s=>s.points.get(period)?.mom)??[];
+  const inflation={};
+  monthly?.series.forEach(({id},i)=>{
+   const v=directions[i];
+   if(['상승','하락','보합'].includes(v))inflation[id]=v==='상승'?-1:v==='하락'?1:0;
+  });
+  Object.assign(all,inflation);
+  const rate=ranges.length===1?policyDirection(ranges[0].history,w.start,w.end):null;
+  const offer=gpu?monthlyDirection(reports.gpu.rows,period,r=>r.month,validOffer):null;
+  const multiple=pe&&reports.fed.view.points?.length?
+   monthlyDirection(reports.fed.view.points,period,r=>r.date.slice(0,7),validMultiple):null;
+  if(rate!==null)all.fed_target_range=rate;
+  if(offer!==null)all.gpu_price=offer;
+  if(multiple!==null)all.sp500_forward_pe=-multiple;
+  if(w.m2!==null)all.m2=w.m2;
+  // Retrospective references only. Never assign a date to a month-only quote
+  // or carry a single dated comparison through subsequent weeks.
+  if(ndx&&period==='2026-11')all.nasdaq100_forward_pe=-Math.sign(ndx.change);
+  if(sox&&w.start<'2026-12-04'&&w.end>='2026-12-04')all.sox_forward_pe=1;
+  const extra=Object.keys(all).filter(id=>!used.has(id)).sort();
+  const key=extra.join('/');
+  if(!buckets.has(key))buckets.set(key,{extra,profiles:[]});
+  buckets.get(key).profiles.push({...w.profile,...all});
+  if(Object.keys(votes).length!==3)continue;
   const profile={...w.profile,...votes};
   matches.push({...w,profile});
-  if(!monthly)continue;
-  const period=w.end.slice(0,7);
-  const directions=monthly.series.map(s=>s.points.get(period)?.mom);
-  if(!directions.every(v=>['상승','하락','보합'].includes(v)))continue;
-  const expanded={...profile};
-  monthly.series.forEach(({id},i)=>expanded[id]=directions[i]==='상승'?-1:directions[i]==='하락'?1:0);
+  if(Object.keys(inflation).length!==6)continue;
+  const expanded={...profile,...inflation};
   prices.push({...w,profile:expanded});
   if(w.m2===null)continue;
   expanded.m2=w.m2;
   money.push({...w,profile:expanded});
-  if(!gpu||ranges.length!==1)continue;
-  const rate=policyDirection(ranges[0].history,w.start,w.end);
-  const offer=monthlyDirection(reports.gpu.rows,period,r=>r.month,validOffer);
   if(rate===null||offer===null)continue;
   const full={...expanded,fed_target_range:rate,gpu_price:offer};
   hardware.push({...w,profile:full});
-  if(!pe||!reports.fed.view.points?.length)continue;
-  const multiple=monthlyDirection(reports.fed.view.points,period,r=>r.date.slice(0,7),validMultiple);
   if(multiple!==null)valuation.push({...w,profile:{...full,sp500_forward_pe:-multiple}});
+ }
+ if(onPool){
+  const pool=weeklyPool(weekly,paths,[...buckets.values()]);
+  if(pool){
+   const cta=paths.every(p=>p.date==='2026-12-28'&&p.model==='yearReview')&&!used.has('algo_buying')?
+    ctaDirection(ctaView,now):null;
+   const overlay=cta&&weeklyPool(weekly,paths,[...buckets.values()].map(({extra,profiles})=>({
+    extra:[...extra,cta.id],profiles:profiles.map(p=>({...p,[cta.id]:cta.sign}))
+   })));
+   onPool({...pool,ndx:ndx?.rows.slice(2,4),sox,sources,peUrl:pe?.url,
+    scenario:overlay?{cta,horizons:overlay.horizons}:null});
+  }
  }
  const ids=['hy_spread','nasdaq100_futures','btc_etf'];
  const withPrices=ids.concat(monthly?.series.map(s=>s.id)??[]);

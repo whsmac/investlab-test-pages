@@ -33,3 +33,11 @@ export function creditBrief(end){
   text:'CDX 5년 공개 거래 표본 · IG 중앙값 '+ig.value+'bp 보고 · HY 가격 '+hy.value+
    'pt 보고 / 등가 스프레드 '+hy.equivalentSpread+'bp 환산 추정 · 공식 지수 마감 호가 미확인'};
 }
+
+// 1.5 B603 (92604b69). No daily quote or observation date is inferred.
+export function weeklyCreditReference(now){
+ if(!(+now>=Date.parse('2026-12-29T22:20:21Z')))return null;
+ return {source:'Columbia Threadneedle Investments · In Credit',
+  url:'https://docs.columbiathreadneedle.com/documents/In%20Credit%20_14_12_26.pdf?inline=true#page=3',
+  text:'2026-12-14 발표 · CDX IG 5년 60.9bp, 전주 대비 +1.5bp 보고. 12월 11일 주간 종료는 추정이며 관측일·호가 시각·시리즈·버전은 미확인입니다. 같은 문서의 ICE BofA 글로벌 고수익 채권 지수는 CDX HY에서 제외했습니다. 일별 거래 집계와 합산하지 않습니다.'};
+}

@@ -82,3 +82,35 @@ test('only an aligned, paired change counts and the starting boundary is exclude
  assert.equal(direction([{...change,date:'2026-12-09'}]),0);
  assert.equal(direction([],'2026-12-10'),null);
 });
+
+import {weeklyPool} from '../src/phase25/weekly-pool.mjs';
+import {weeklyCreditReference} from '../src/phase25/credit.mjs';
+import {supplierEvidence} from '../src/phase25/memory-contract.mjs';
+test('each week has equal weight despite different numbers of free votes',()=>{
+ const first={...weekly.profiles[0],n:1},second={...first,m2:1,up:4,down:0};
+ const groups=[{extra:[],profiles:[first]},{extra:['m2'],profiles:[second]}];
+ const pool=weeklyPool(weekly,paths,groups);
+ assert.deepEqual(pool.counts,[[7,1],[8,1]]);
+ assert.equal(pool.coverage[0].n,1);
+ const expected=[];
+ for(const [p,maskCount] of [[first,8],[second,4]]){
+  for(let mask=0;mask<maskCount;mask++){
+   const votes=new Map([['on_rrp',1],['srf',1],['sofr',p===first?-1:1],['fed_treasuries',p===first?0:1],['us2y',1],['btc',-1]]);
+   if(p===first)votes.delete('fed_treasuries');
+   (p===first?others:others.slice(1)).forEach((id,i)=>votes.set(id,mask&(1<<i)?1:-1));
+   if(p===second)votes.set('m2',1);
+   const path=heldScenario(pending,votes,{base:100,adjusted:paths[0].path}).path;
+   for(let i=0;i<8/maskCount;i++)expected.push(path[0]);
+  }
+ }
+ expected.sort((a,b)=>a-b);
+ [1,7,14].forEach((j,i)=>assert.ok(Math.abs(pool.horizons[0].ndx[i]-expected[j])<1e-8));
+ assert.equal(weeklyPool(weekly,paths,[{extra:['btc'],profiles:[first]}]),null);
+});
+test('weekly credit and inventory metadata stay separate from model data',()=>{
+ assert.equal(weeklyCreditReference(Date.parse('2026-12-29T22:20:20Z')),null);
+ const now=Date.parse('2026-12-29T22:20:21Z');
+ assert.match(weeklyCreditReference(now).text,/60.9bp/);
+ assert.equal(supplierEvidence(now).length,2);
+ assert.equal(supplierEvidence(now-86400000).length,0);
+});
