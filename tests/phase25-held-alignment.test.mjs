@@ -49,3 +49,13 @@ test('v68 computes paired return spreads and withholds thin medians',()=>{
  assert.equal(smaller.relative.up.median,null);
  assert.equal(smaller.relative.up.tie,2);
 });
+
+import {jointDrawdown} from '../src/phase25/held-alignment.mjs';
+test('v107 measures simultaneous decline from separate running peaks and rejects broken paths',()=>{
+ const series=values=>values.map((close,i)=>({date:dates[i],close}));
+ const paired=closingIntervals(new Map([['NDX',series([100,80,110,99])],['SPX',series([100,110,90,88])]]));
+ assert.ok(Math.abs(jointDrawdown(paired,dates[0],dates[3])-10)<1e-8);
+ assert.equal(jointDrawdown(paired,dates[0],dates[2]),0);
+ paired.prices.delete(dates[2]);
+ assert.equal(jointDrawdown(paired,dates[0],dates[3]),null);
+});

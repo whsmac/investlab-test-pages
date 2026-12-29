@@ -1,3 +1,4 @@
+import {pairedStress,pairedText} from '../src/phase25/paired-stress.mjs';
 import {portfolioRowsFor} from '../src/market/load-published-portfolio-history.mjs';
 import {releaseRisk,riskText,riskPeriod,fundReplay,replayText} from '../src/phase25/release-risk.mjs';
 import {publicRoles,compareRoles} from './phase25-input-transition.mjs';
@@ -75,7 +76,7 @@ export async function audit(dir,today=new Date()){
   const timing=original.estimates.length?releaseDelay(rows,items,original.coverage,original.estimates):null;
   const risk=issued?releaseRisk(coverage.events,rows.at(-1).date,rows.at(-1).close):null;
   const replays=symbol==='NDX'&&risk?['TQQQ','QLD'].map(t=>fundReplay(risk,coverage.events,portfolioRowsFor(portfolio,t),t)).filter(Boolean):[];
-  results[symbol]={releaseRisk:risk,replays,caseReview:issued&&coverage.agreement?caseReview(selected.cases,coverage.weights):null,follow:followReview(coverage.events?.sessions),close:rows.at(-1).close,closeSource:"Yahoo Finance 보고",ndxPostReview:ndxStudy(symbol,rows,selected,today.toISOString()),timing,model:models[selected.model],adjustment:coverage.adjustment,sensitivity:coverage.sensitivity,cross:coverage.cross,events:coverage.events,asOf:rows.at(-1).date,observations:rows.length,matches,groups:coverage.groups,
+  results[symbol]={paired:risk?pairedStress(indices,symbol,selected.cases,coverage):null,releaseRisk:risk,replays,caseReview:issued&&coverage.agreement?caseReview(selected.cases,coverage.weights):null,follow:followReview(coverage.events?.sessions),close:rows.at(-1).close,closeSource:"Yahoo Finance 보고",ndxPostReview:ndxStudy(symbol,rows,selected,today.toISOString()),timing,model:models[selected.model],adjustment:coverage.adjustment,sensitivity:coverage.sensitivity,cross:coverage.cross,events:coverage.events,asOf:rows.at(-1).date,observations:rows.length,matches,groups:coverage.groups,
    used:issued?coverage.used.length:0,excluded:issued?coverage.excluded.length:47,definitions,
    models:forecasts.map(f=>({name:models[f.model],estimated:true,hold:f.coverage?.hold,inputs:f.estimates.length?f.coverage?.used.map(r=>r.id):[],
     path:f.estimates.map(p=>+p.close.toFixed(2))}))};
@@ -100,6 +101,7 @@ export function summary({results}){
    for(const d of r.releaseRisk.observations)lines.push('- '+d.date+' · 절대 등락률 '+d.absolute[0].toFixed(3)+'% · '+d.events.map(e=>'['+e.source+']('+e.url+') '+e.ids.join('/')+' '+riskPeriod(e)).join(' · '));
    for(const x of r.releaseRisk.excluded)lines.push('- '+x.ids.join('/')+' 제외 후 중앙값 '+x.median.toFixed(3)+'%');
   }
+  if(r.paired)lines.push('','### 제안 v106 · 두 지수 동반 하락 사례','',...pairedText(r.paired).map(t=>'- '+t));
   for(const replay of r.replays??[])lines.push('','### 제안 v104 · '+replay.ticker,'',...replayText(replay).map(t=>'- '+t));
   const latest=r.models.find(m=>m.name===models.rollingFollow);
   if(latest?.hold)lines.push('',symbol+' · '+latest.hold);

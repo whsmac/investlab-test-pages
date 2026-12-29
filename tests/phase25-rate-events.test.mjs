@@ -333,3 +333,21 @@ test('holding replay leaves cash unchanged and rejects a different close date',(
  assert.equal(holdingStress(replay,quote,0,100)[0].pct,0);
  assert.equal(holdingStress(replay,{...quote,date:'2026-12-24'},2,100),null);
 });
+
+import {pairedStress} from '../src/phase25/paired-stress.mjs';
+test('v106 and v108 use one first hit, a common recovery day and five full later sessions',()=>{
+ const {sample}=riskFixture();
+ const rows=Array.from({length:54},(_,i)=>({date:new Date(Date.UTC(2026,9,25+i)).toISOString().slice(0,10),close:100}));
+ const cases=[0,11,22].map((start,i)=>{
+  rows[start+(i===2?6:1)].close=96;
+  return {end:rows[start].date,outcomeEnd:rows[start+10].date,futurePathPct:rows.slice(start+1,start+11).map(r=>r.close-100)};
+ });
+ const peer=rows.map(r=>({...r}));
+ for(let i=13;i<=17;i++)peer[i].close=98;
+ const read=()=>pairedStress(new Map([['NDX',rows],['SPX',peer]]),'NDX',cases,{weights:[1,2,3],events:sample});
+ const r=read();
+ assert.equal(r.event.horizons.at(-1).count,3);
+ assert.deepEqual(r.event.recovery,{eligible:2,recovered:1,late:1,weight:null});
+ peer[2].breakBefore=true;
+ assert.equal(read(),null);
+});

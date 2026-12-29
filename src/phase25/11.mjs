@@ -437,6 +437,19 @@ function archivePanel(root,market){
 function timelinePanel(parent,{first,asOf,total,entries,inflation,daily,weekly,purchasing}){
  const box=fold(parent,'제안 · 보류 지표와 실제 지수의 날짜 대조 '+entries.length+'개');
  el(box,'small',first+' ~ '+asOf+' · Yahoo Finance 보고 종가 · 직전 거래일까지 같은 양대 지수 '+total+'일. 저장판 날짜와 공식 발표 일정을 구분합니다. 관측일은 공개 시점을 뜻하지 않습니다. 전망과 성과에는 사용하지 않습니다.');
+ const studies=entries.filter(r=>r.classification==='보고'&&(r.stress||r.alignment?.drawdowns));
+ if(studies.length){
+  const panel=fold(box,'제안 v107 · 보류 지표별 동반 낙폭 '+studies.length+'개');
+  el(panel,'small','Yahoo Finance 보고 종가로 각 구간의 두 지수별 직전 최고 종가 대비 하락률을 구합니다. 매일 더 작은 하락률을 택하고, 그중 가장 큰 값을 동반 낙폭으로 봅니다. 세 구간 미만은 보류합니다.');
+  for(const r of studies){
+   const t=r.alignment;
+   const line=fold(panel,r.label+' · '+(r.stress?'목표금리 효력일 전후':t.unit+' 단위'));
+   const range=r.stress?r.regimes[0].before.from+' ~ '+r.regimes.at(-1).after.through:t.first+' ~ '+t.last;
+   el(line,'small',[r.source,range,'보고',t?.inflation?'계절조정 지수 수준':'',r.alternative?'대안 정의':'',r.partial?'부분 복원':''].filter(Boolean).join(' · '));
+   const groups=r.stress?[['변경 전',r.stress.before],['변경 후',r.stress.after]]:['up','down','flat'].map((k,i)=>[['상승','하락','보합'][i],t.drawdowns[k]]);
+   for(const [name,g] of groups)el(line,'p',name+' · '+(g?g.count+'구간 · 중앙값 '+fmt(g.median)+'% · 최대 '+fmt(g.worst)+'%':'보류'));
+  }
+ }
  if(purchasing){
   const r=purchasing;
   const panel=fold(box,'제안 v100 · PCE로 조정한 M2와 두 지수 · 공통 '+r.count+'구간');

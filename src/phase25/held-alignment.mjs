@@ -41,6 +41,7 @@ export function heldAlignment(id,item,market){
   up:{bothUp:0,bothDown:0,other:0},down:{bothUp:0,bothDown:0,other:0},flat:{bothUp:0,bothDown:0,other:0}};
  // Reduce the two public index returns locally. Only aggregates leave
  // this function, never individual account observations or dates by sign.
+ const declines={up:[],down:[],flat:[]};
  const spreads={up:[],down:[],flat:[]};
  const day=r=>monthly?market.months.get(key(r.date)):r.date;
  for(let i=1;i<selected.length;i++){
@@ -54,10 +55,13 @@ export function heldAlignment(id,item,market){
   }
   const key=y.value>x.value?'up':y.value<x.value?'down':'flat';
   const group=summary[key];
+  const drawdown=jointDrawdown(market,start,end);
+  if(drawdown!==null&&!x.estimated&&!y.estimated)declines[key].push(drawdown);
   spreads[key].push(100*(b.ndx/a.ndx-b.spx/a.spx));
   group[b.ndx>a.ndx&&b.spx>a.spx?'bothUp':b.ndx<a.ndx&&b.spx<a.spx?'bothDown':'other']++;
   summary.first??=start;summary.last=end;summary.count++;
  }
+ summary.drawdowns=Object.fromEntries(Object.entries(declines).map(([k,values])=>[k,summarizeDrawdowns(values)]));
  summary.relative={};
  for(const [key,values] of Object.entries(spreads)){
   const sorted=values.sort((a,b)=>a-b),n=sorted.length;
@@ -105,4 +109,41 @@ export function valuationDates(item,market,source){
   months.set(key,m);
  }
  return [...months.values()];
+}
+
+// Largest simultaneous decline from each index's own running closing high.
+// Reconstruct only the common market path, never return owner observations.
+export function jointDrawdown(market,from,through){
+ const prices=market?.prices,first=prices?.get(from);
+ if(!first||from>=through||prices.get(through)?.block!==first.block)return null;
+ const path=[];
+ for(let date=through;date!==from;){
+  const p=prices.get(date);
+  if(!p||p.block!==first.block||!(p.previous>=from&&p.previous<date))return null;
+  path.push(p);date=p.previous;
+ }
+ let ndx=first.ndx,spx=first.spx,worst=0;
+ for(const p of path.reverse()){
+  ndx=Math.max(ndx,p.ndx);spx=Math.max(spx,p.spx);
+  worst=Math.max(worst,Math.min(1-p.ndx/ndx,1-p.spx/spx));
+ }
+ return Number.isFinite(worst)?100*worst:null;
+}
+
+function summarizeDrawdowns(values){
+ const n=values.length;
+ if(n<3)return null;
+ const sorted=values.slice().sort((a,b)=>a-b);
+ return {count:n,median:(sorted[(n-1)>>1]+sorted[n>>1])/2,worst:sorted.at(-1)};
+}
+
+export function policyStress(regimes,market){
+ const before=[],after=[];
+ for(const r of regimes??[]){
+  const read=w=>jointDrawdown(market,w.from,w.through);
+  const x=read(r.before),y=read(r.after);
+  if(x===null||y===null)continue;
+  before.push(x);after.push(y);
+ }
+ return before.length<3?null:{before:summarizeDrawdowns(before),after:summarizeDrawdowns(after)};
 }

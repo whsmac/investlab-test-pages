@@ -49,6 +49,10 @@ export function museReview({results,date},now){
   rows.push('- 1.5 참고판 '+(ref?.asOf??'기준일 미확인')+' · '+(ref?.kind??'분류 미확인'));
   for(const link of ref?.links??[])if(link.url?.startsWith('https://'))rows.push('- '+[link.method,link.url].filter(Boolean).join(' · '));
  }
+ if(+now>=Date.parse('2026-12-29T19:59:22Z'))rows.push('','## 1.5 B493 · 2026-12-30 KST 대조 기록','',
+  '- [TrendForce 12/29](https://www.trendforce.com/presscenter/news/20261229-13376.html) 가격 전망은 기존 추정판입니다. [공급망 보도 12/07](https://cryptobriefing.com/trendforce-supply-radar-gpu-dram-cpu/)의 주수는 납기이므로 공급사 재고로 등록하지 않았습니다.',
+  '- [TrendForce 12/16](https://www.trendforce.com/research/download/RP261216WI) DRAM 상세표는 결제가 필요합니다. 같은 정의의 무료 수치와 eSSD 수량은 미확인입니다.',
+  '- 나스닥100 2027년 예상 순이익률은 같은 지수와 기간의 순이익·매출 전망을 확인하지 못했습니다. EPS 성장률과 후행 순이익률은 제외했습니다.');
  rows.push('','## Hansuk 결정 보류','',
   '1. 계정 간 공유 DB 테이블 설치 여부',
   '2. 업로드 자료 영구 저장 방식과 기간',
