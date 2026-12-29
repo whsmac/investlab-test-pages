@@ -67,6 +67,8 @@ function previewPanel(feed,id,reader){
   if(d.previousReports?.length)p.append(el('p','warning','동일 기준일 복수 보고값 · 자동 적용 보류'),table(['원천 조회시각','이전 보고값','등가 스프레드(추정)'],d.previousReports.map(r=>{const x=r.rows.find(v=>v.id===id);return [r.retrievedAt,num(x.value,4)+' '+x.unit,x.equivalentSpread==null?'—':num(x.equivalentSpread,4)+' bp'];})));
  }else for(const g of d.groups.filter(g=>g.id===id)){
   p.append(el('strong','',g.board+' · '+(g.status==='revision-review'?'동일 세션 수정 후보':'신규 세션 후보')),el('p','muted',g.asOf+' · 원천 조회 '+g.retrievedAt),table(['제품','평균 USD','변화율'],g.rows.map(([sku,v,c])=>[sku,num(v),pct(c)])));
+  if(g.previousReports?.length)p.append(el('p','warning','동일 세션 복수 보고값 · 자동 적용 보류'),table(['이전 조회시각','제품','평균 USD','변화율'],g.previousReports.flatMap(r=>r.rows.map(([sku,v,c])=>[r.retrievedAt,sku,num(v),pct(c)]))));
+  if(g.conflictOverflow)p.append(el('p','warning','동일 세션 추가 판본 · 이전 rolling 보관판과 별도 대조 필요'));
  }
  return p;
 }

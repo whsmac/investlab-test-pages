@@ -1,6 +1,7 @@
 // Only a prior private staged file may suppress a byte-equivalent candidate.
 // It is never an account receipt. A missing, invalid or changed handoff restages.
 import {fngConflictFields,fngReports,fngDistinctReports,FNG_MAX_PRIOR_REPORTS} from '../src/market/phase15-fng-conflicts.mjs';
+import {MEMORY_SPOT_MAX_PRIOR_REPORTS,memorySpotRowsKey} from '../src/market/phase15-memory-spot-conflicts.mjs';
 import {createHash} from 'node:crypto';
 import {readFile,stat} from 'node:fs/promises';
 import {join} from 'node:path';
@@ -38,16 +39,34 @@ export function planReviewReplay(feed,pending,prior=null){
  // Only delta boards are staged; a carried board keeps its own actual retrieval time.
  if(feed==='memory-spot'&&comparable&&validGroups(pending)&&validGroups(prior)&&pending.source===prior.source&&pending.unit===prior.unit&&pending.kind===prior.kind){
   const old=new Map(prior.groups.map(g=>[boardKey(g),{...g,reviewRetrievedAt:groupTime(g,prior)}]));
-  const delta=[],behind=[];
+  const delta=[],behind=[],conflicts=[],overflow=[];
   for(const g of pending.groups){
    const k=boardKey(g),p=old.get(k);
    if(p&&Date.parse(g.asOf)<Date.parse(p.asOf)){behind.push(g.board);continue;}
+   if(p&&g.asOf===p.asOf){
+    const history=p.previousReports??[],key=memorySpotRowsKey(g.rows);
+    if(key===memorySpotRowsKey(p.rows)||history.some(r=>memorySpotRowsKey(r.rows)===key)){
+     if(history.length)conflicts.push(g.board);
+     continue;
+    }
+    if(history.length>=MEMORY_SPOT_MAX_PRIOR_REPORTS){
+     // Keep the complete bounded history; the additional alternative is
+     // still available in the separate pending file for this run.
+     overflow.push(g.board);delta.push({...g,reviewRetrievedAt:groupTime(g,pending),conflictOverflow:true});
+     continue;
+    }
+    const fresh={...g,reviewRetrievedAt:groupTime(g,pending),previousReports:[...history,{retrievedAt:groupTime(p,prior),rows:p.rows}]};
+    conflicts.push(g.board);old.set(k,fresh);delta.push(fresh);continue;
+   }
    if(p&&sameGroup(p,g))continue;
    const fresh={...g,reviewRetrievedAt:groupTime(g,pending)};old.set(k,fresh);delta.push(fresh);
   }
+  const changed=delta.some(g=>!g.conflictOverflow);
   const carried=sign(feed,{...pending,groups:[...old.values()],retrievedAt:pending.retrievedAt});
   const next=delta.length?sign(feed,{...pending,groups:delta}):null;
-  return {pending:next,carry:delta.length?carried:prior,audit:{feed,status:next?'pending-stage':behind.length?'source-behind-staged':'pending-already-staged',reviewIdentity:next?.reviewIdentity??prior.reviewIdentity??identity(feed,prior),stored:false,...(behind.length?{olderBoards:behind}:{})}};
+  const scoped=overflow.length?overflow:conflicts.length?conflicts:next?delta.map(g=>g.board):behind.length?behind:pending.groups.map(g=>g.board);
+  const ids=[...new Set(pending.groups.filter(g=>scoped.includes(g.board)).map(g=>g.id))];
+  return {pending:next,carry:changed?carried:prior,audit:{feed,ids,status:overflow.length?'same-session-conflict-capacity':conflicts.length?(next?'same-session-conflict':'unresolved-same-session-conflict'):next?'pending-stage':behind.length?'source-behind-staged':'pending-already-staged',reviewIdentity:next?.reviewIdentity??prior.reviewIdentity??identity(feed,prior),stored:false,...(behind.length?{olderBoards:behind}:{}),...(conflicts.length?{conflictBoards:conflicts}:{}),...(overflow.length?{overflowBoards:overflow}:{})}};
  }
  // A later download may serve a stale FINRA table. Keep later staged months
  // available; changed older values still get a separate review delta.
@@ -149,7 +168,7 @@ export async function priorReviewFile(dir,feed){
   // Prefer the complete state only when it actually contains the direct delta.
   if(feed==='memory-spot'&&trusted(feed,direct)&&validGroups(direct)&&validGroups(prior)&&
     direct.source===prior.source&&direct.unit===prior.unit&&direct.kind===prior.kind&&
-    direct.retrievedAt===prior.retrievedAt&&direct.groups.every(g=>prior.groups.some(p=>boardKey(p)===boardKey(g)&&sameGroup(p,g)&&groupTime(p,prior)===groupTime(g,direct))))return prior;
+    direct.groups.every(g=>prior.groups.some(p=>boardKey(p)===boardKey(g)&&(g.conflictOverflow===true&&p.asOf===g.asOf&&p.previousReports?.length===MEMORY_SPOT_MAX_PRIOR_REPORTS||direct.retrievedAt===prior.retrievedAt&&sameGroup(p,g)&&groupTime(p,prior)===groupTime(g,direct)))))return prior;
   return direct;
  }catch{return direct;}
 }

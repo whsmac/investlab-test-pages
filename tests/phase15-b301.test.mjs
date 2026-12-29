@@ -1,0 +1,22 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {reviewRetrievalInRun,sharedResponseLoader} from '../scripts/phase15-shared-response.mjs';
+import {reviewFinra} from '../scripts/phase15-finra-review.mjs';
+import {reviewMemorySpot} from '../scripts/phase15-memory-spot-review.mjs';
+import {FINRA_REFERENCE as F,FINRA_URL} from '../src/market/phase15-finra-reference.mjs';
+import {MEMORY_SPOT as M} from '../src/market/phase15-memory-spot-reference.mjs';
+const now=new Date('2026-12-30T00:01:00.000Z'),at='2026-12-29T23:59:00.000Z';
+const months='Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
+const finra='<h3>FINRA Statistics (shown in $ millions)</h3><table><tr><th>Month/Year</th><th>Debit Balances in Customers&#39; Securities Margin Accounts</th><th>Free Credit Balances in Customers&#39; Cash Accounts</th><th>Free Credit Balances in Customers&#39; Securities Margin Accounts</th></tr>'+F.rows.map(([m,v])=>'<tr><td>'+months[Number(m.slice(5))-1]+'-'+m.slice(2,4)+'</td><td>'+v+'</td><td>1</td><td>2</td></tr>').join('')+'</table>';
+const board=M.groups.map(g=>'<h2>'+g.board+' Last Update: Dec.'+g.asOf.slice(8,10)+' 2026 '+g.asOf.slice(11,16)+' (GMT+8)</h2><table><tr><th>Session Average</th></tr>'+g.rows.map(([sku,p,c])=>'<tr><td>'+sku.replace(/ wafer$/,'')+'</td><td>'+[p+1,p-1,p+1,p-1,p].join('</td><td>')+'</td><td>'+c+' %</td></tr>').join('')+'</table>').join('');
+const row=(url,html)=>{const b=Buffer.from(html);return {url,status:200,free:true,via:'phase1',retrievedAt:at,bodyBase64:b.toString('base64'),sha256:createHash('sha256').update(b).digest('hex')}};
+test('B301 same KST day handoffs across UTC midnight are reused for FINRA and memory boards',async()=>{
+ assert.equal(reviewRetrievalInRun(at,now),true);
+ assert.equal(reviewRetrievalInRun('2026-12-29T14:59:00.000Z',now),false);
+ const loader=sharedResponseLoader({schemaVersion:1,windowStart:'2026-12-29T15:00:00.000Z',responses:[row(FINRA_URL,finra),row(M.url,board)]},async()=>{throw Error('unexpected network')},now);
+ const a=await reviewFinra({now,load:loader.load}),b=await reviewMemorySpot({now,load:loader.load});
+ assert.equal(a.audit.status,'no-new-month');assert.equal(a.audit.retrievedAt,at);assert.equal(a.pending,null);
+ assert.ok(b.audit.every(x=>x.status==='no-new-session'&&x.retrievedAt===at));assert.equal(b.pending,null);
+ assert.deepEqual(loader.report().reused,{phase1:2});
+});

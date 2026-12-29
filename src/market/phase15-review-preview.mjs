@@ -1,3 +1,4 @@
+import {MEMORY_SPOT_MAX_PRIOR_REPORTS,memorySpotRowsKey} from './phase15-memory-spot-conflicts.mjs';
 import {FNG_MAX_PRIOR_REPORTS} from './phase15-fng-conflicts.mjs';
 import {FNG_PUBLIC} from './phase15-fng-public-reference.mjs';
 import {fngSourceLimit} from './phase15-fng-policy.mjs';
@@ -71,10 +72,23 @@ export function parseReviewPreview(p,feed,now=Date.now()){
   const retrievedAt=g.reviewRetrievedAt??p.retrievedAt;
   check(sourceTime(retrievedAt)&&Date.parse(g.asOf)<=Date.parse(retrievedAt)&&Date.parse(retrievedAt)<=Date.parse(p.retrievedAt));
   seen.add(g.board);
-  const isNew=g.asOf!==base.asOf,keys=new Set();
-  check(g.status===(isNew?'candidate-review':'revision-review')&&g.rows.length>=1&&g.rows.length<=base.rows.length&&(!isNew||g.rows.length===base.rows.length));
-  const rows=g.rows.map(r=>{const original=base.rows.find(x=>x[0]===r?.[0]);check(Array.isArray(r)&&r.length===3&&original&&!keys.has(r[0])&&Number.isFinite(r[1])&&r[1]>0&&Number.isFinite(r[2])&&(isNew||r[1]!==original[1]||r[2]!==original[2]));keys.add(r[0]);return [...r];});
-  return {id:g.id,board:g.board,asOf:g.asOf,retrievedAt,status:g.status,rows};
+  const isNew=g.asOf!==base.asOf;
+  check(g.status===(isNew?'candidate-review':'revision-review'));
+  function normalize(raw){
+   const keys=new Set();
+   check(Array.isArray(raw)&&raw.length>=1&&raw.length<=base.rows.length&&(!isNew||raw.length===base.rows.length));
+   return raw.map(r=>{const original=base.rows.find(x=>x[0]===r?.[0]);check(Array.isArray(r)&&r.length===3&&original&&!keys.has(r[0])&&Number.isFinite(r[1])&&r[1]>0&&Number.isFinite(r[2])&&(isNew||r[1]!==original[1]||r[2]!==original[2]));keys.add(r[0]);return [...r];});
+  }
+  const rows=normalize(g.rows),history=g.previousReports??[],distinct=new Set([memorySpotRowsKey(rows)]);
+  check(Array.isArray(history)&&history.length<=MEMORY_SPOT_MAX_PRIOR_REPORTS&&(g.conflictOverflow===undefined||g.conflictOverflow===true&&!history.length));
+  let previousAt='';
+  const previousReports=history.map(r=>{
+   check(r&&sourceTime(r.retrievedAt)&&r.retrievedAt>=previousAt&&r.retrievedAt<=retrievedAt&&Date.parse(r.retrievedAt)>=Date.parse(g.asOf));
+   previousAt=r.retrievedAt;
+   const rows=normalize(r.rows),key=memorySpotRowsKey(rows);
+   check(!distinct.has(key));distinct.add(key);return {retrievedAt:r.retrievedAt,rows};
+  });
+  return {id:g.id,board:g.board,asOf:g.asOf,retrievedAt,status:g.status,rows,previousReports,conflictOverflow:g.conflictOverflow===true};
  });
  return {retrievedAt:p.retrievedAt,groups};
 }

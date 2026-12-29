@@ -1,6 +1,7 @@
 // Read one public board for both indicators, preserve per-board session timestamps.
 // Staged reference candidates only: no account write or tracker parity assertion.
 import {MEMORY_SPOT} from '../src/market/phase15-memory-spot-reference.mjs';
+import {reviewRetrievalInRun} from './phase15-shared-response.mjs';
 import {httpIssueFields} from './phase15-source-gate.mjs';
 const check=x=>{if(!x)throw Error('memory-spot-source-or-definition');};
 const months='Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
@@ -34,7 +35,7 @@ export async function reviewMemorySpot({now=new Date(),load,reuse=[]}={}){
  if(reuse.includes(feed))return {audit:[{feed,status:'phase1-reuse'}],pending:null};
  try{
   const r=await load(url,3000000);
-  check(r.url===url&&r.body.byteLength>0&&r.body.byteLength<=3000000&&new Date(r.retrievedAt).toISOString()===r.retrievedAt&&r.retrievedAt.slice(0,10)>=now.toISOString().slice(0,10));
+  check(r.url===url&&r.body.byteLength>0&&r.body.byteLength<=3000000&&reviewRetrievalInRun(r.retrievedAt,now));
   const text=spotText(new TextDecoder('utf-8',{fatal:true}).decode(r.body),r.retrievedAt),pending=[],audit=[];
   for(const base of MEMORY_SPOT.groups){
    let g;try{g=readGroup(text,r.retrievedAt,base);}catch{audit.push({feed,id:base.id,board:base.board,source:url,retrievedAt:r.retrievedAt,status:'retry',reason:'memory-spot-source-or-definition'});continue;}
