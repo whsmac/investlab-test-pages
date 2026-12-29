@@ -40,3 +40,19 @@ export function retailScenario(report,reviewed,now){
   description:'개인 순매수 추정 · 2025 연간 '+r.prior+' → 2026 보도 시점 누적 '+r.value+' '+r.unit+
    ' · 정확한 누적 종료일·표본 미공개 · 일별 순매수와 구분'};
 }
+
+// The annual comparison is context only. Use the month-on-month sign once.
+export function marginSignal(r,reviewed,now){
+ if(r.id!=='margin_debt'||r.source!=='FINRA Margin Statistics'||r.kind!=='보고'||r.unit!=='USD 백만'||
+    r.url!=='https://www.finra.org/rules-guidance/key-topics/margin-accounts/margin-statistics'||
+    r.checkedOn!==reviewed||r.publishedOn!==null||!(Date.parse(r.availableAt)<=now.getTime())||
+    !Array.isArray(r.rows)||r.rows.length!==3||!r.rows.every((row,i)=>Array.isArray(row)&&
+      row[0]===['2026-11','2026-10','2025-11'][i]&&Number.isSafeInteger(row[1])&&row[1]>0))return null;
+ const [[date,last],[previousDate,prior],[,annual]]=r.rows;
+ const {label,group}=byId.get(r.id);
+ const change=(last/prior-1)*100;
+ return {id:r.id,label,group,source:r.source,url:r.url,date,previousDate,
+  estimated:false,currentOnly:true,fields:[change],unit:'%',sign:Math.sign(last-prior),
+  description:'FINRA 월말 고객 차변잔고 전월 대비 '+change.toFixed(2)+'% · 전년 동월 대비 '+((last/annual-1)*100).toFixed(2)+
+   '%는 참고 · 공식 게시일 미확인 · 조회 '+r.checkedOn};
+}

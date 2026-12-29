@@ -216,3 +216,31 @@ test('v8 adds one retail assumption without backdating or changing historical we
  }
  assert.ok(readiness(market,null,null,[]).every(r=>r.version==='v8'&&r.used===18&&r.held===29));
 });
+import margin from '../src/phase25/reviewed-margin.mjs';
+import {marginSignal} from '../src/phase25/scenario.mjs';
+test('B235 takes one monthly direction and never substitutes annual, quarterly or unconfirmed data',()=>{
+ const read=patch=>marginSignal({...margin,...patch},edition.reviewed,new Date(margin.availableAt));
+ const s=read({});
+ assert.equal(s.sign,-1);
+ assert.equal(s.estimated,false);
+ assert.equal(s.fields[0].toFixed(2),'-6.05');
+ for(const patch of [{kind:'추정'},{source:'Z.1'},{unit:'USD'},{rows:margin.rows.slice(1)},
+  {rows:[margin.rows[1],margin.rows[0],margin.rows[2]]},{checkedOn:'2026-12-30'}])assert.equal(read(patch),null);
+});
+test('v9 needs all dated evidence, holds before B235, and leaves historical votes intact',()=>{
+ const market=fixture(),{indices,items}=market;
+ market.model='margin';
+ const at=new Date(margin.availableAt);
+ bindCurrentSignals(items,indices,edition.reviewed,new Date(+at-1));
+ assert.equal(forecast(indices.get('NDX'),'margin',items).estimates.length,0);
+ bindCurrentSignals(items,indices,edition.reviewed,at);
+ for(const rows of indices.values()){
+  const prior=forecast(rows,'retail',items),f=forecast(rows,'margin',items);
+  assert.equal(f.estimates.length,10);
+  assert.notDeepEqual(f.estimates,prior.estimates);
+  assert.deepEqual(f.coverage.weights,prior.coverage.weights);
+  assert.equal(f.coverage.used.filter(r=>r.id==='margin_debt').length,1);
+  assert.equal(f.coverage.adjustment.availableAt,margin.availableAt);
+ }
+ assert.ok(readiness(market,null,null,[]).every(r=>r.version==='v9'&&r.used===19&&r.held===28));
+});

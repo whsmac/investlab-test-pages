@@ -45,7 +45,7 @@ export function sensitivity(base,path,signals){
 }
 
 export function sessionRisk({indices,items,model},chunks,now=new Date(),cta,reports){
- const selected=['earnings','scenario','retail'].includes(model)?model:'sentiment';
+ const selected=currentVersions[model]>=6?model:'sentiment';
  const symbols=['NDX','SPX'];
  const dates=symbols.map(s=>indices.get(s)?.slice(-3).map(r=>r.date));
  if(!dates[0]||!dates[0].every((d,i)=>d===dates[1]?.[i]))return null;

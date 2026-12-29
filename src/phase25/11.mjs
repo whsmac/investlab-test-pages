@@ -41,6 +41,7 @@ export async function render(root,market){
    if(coverage.agreement)el(inputs,'p','제안 · 상승·하락 사례의 가중 비중 차이로 일별 전망 폭을 조정합니다. 1차 계산에서 마지막 날 중앙값 변동폭의 '+fmt(coverage.agreement.at(-1)*100)+'%를 반영했습니다.');
    if(coverage.adjustment){
     el(inputs,'p','제안 · '+coverage.adjustment.reviewed+' 검토판. 지수 3종의 월간 상승, 지급준비금 증가·TGA 감소, VIX 하락을 상승 신호로 봅니다. '+(coverage.adjustment.additional>=11?'심리와 메모리 전망을 반영하고 첫 거래일에만 연말 수급 전망을 더합니다. 각 거래일에 사용한':coverage.adjustment.additional===7?'CNN 지수 2차 자료 세 판본의 일치 방향을 별도로 반영합니다. 네':'세')+' 묶음의 반대 신호 비율을 평균해 그 절반만큼 v3 변동폭을 줄입니다.');
+    if(coverage.adjustment.additional===14)el(inputs,'p','제안 · 전년 연간 금액을 넘은 개인 누적 순매수와 FINRA 월말 차변잔고 증가를 상승 신호로 가정합니다. 한 묶음에서 두 방향을 같은 비중으로 반영하며 연준 분기 대안값은 제외합니다.');
     if(coverage.adjustment.additional===13)el(inputs,'p','제안 · 개인 누적 순매수 추정이 전년 연간 금액을 넘은 경우에만 별도 상승 신호로 봅니다. 다른 기간의 주간 유입액과 합산하지 않습니다.');
     if(coverage.adjustment.additional>=12)el(inputs,'p','제안 · 미국 기업이익을 별도 묶음으로 둡니다. 양의 순이익률 전망에서 이익 성장률이 양수이고 매출 성장률을 넘으면 상승, 음수이고 매출 성장률보다 낮으면 하락, 그 외에는 중립입니다.');
     if(coverage.adjustment.additional>=11)el(inputs,'p','제안 · 수급·메모리 전망 4개는 일별 실측과 구분합니다. 계약가격 상승과 매수 전망을 상승 신호로 가정합니다. 연기금과 글로벌 기관은 표본이 겹쳐 한 묶음으로 두고 금액은 더하지 않습니다.');
@@ -103,7 +104,7 @@ export async function render(root,market){
 
 function archivePanel(root,market){
  const box=fold(root,'본인 1.5 보관 이력 대조 · 제안');
- el(box,'p','기존 로그인으로 저장 자료만 읽습니다. 검증된 지수 종가 원본이 있으면 축별 균형 v2와 비교합니다. v5~v8 검토판과 일치하면 신용·자금 흐름을 추가 계산합니다. 개인 분석은 저장하거나 발행하지 않습니다.');
+ el(box,'p','기존 로그인으로 저장 자료만 읽습니다. 검증된 지수 종가 원본이 있으면 축별 균형 v2와 비교합니다. v5~v9 검토판과 일치하면 신용·자금 흐름을 추가 계산합니다. 개인 분석은 저장하거나 발행하지 않습니다.');
  const button=el(box,'button','본인 보관 자료 읽기');
  const output=el(box,'div');
  output.setAttribute('aria-live','polite');
@@ -149,7 +150,7 @@ function archivePanel(root,market){
      const draw=()=>plot(chart,{[risk.version+' 추정']:[r.base,...r.path],'개인 비교 추정':[r.base,...r.adjusted]},[r.date,...r.path.map((_,i)=>'+'+(i+1))]);
      study.addEventListener('toggle',()=>{if(study.open)draw();},{once:true});
     }
-   }else el(output,'p','신용·자금 흐름 비교 보류 · 같은 검토판의 v5~v8와 두 원본이 필요합니다.');
+   }else el(output,'p','신용·자금 흐름 비교 보류 · 같은 검토판의 v5~v9와 두 원본이 필요합니다.');
    if(heldReview.length){
     const held=fold(output,'양쪽 보류 '+heldReview.length+'개 · 보관 판본 확인');
     el(held,'small','기존 계정 보관본 기준입니다. 수집일은 UTC로 표시하고 발표일을 알 수 없으면 비워 둡니다.');
