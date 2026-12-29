@@ -9,6 +9,8 @@ export function inputRoutes(coverage,issued){
  const direct=new Map(coverage.used.map(v=>[v.id,v]));
  const excluded=new Map(coverage.excluded.map(v=>[v.id,v.reason]));
  const dates=new Map();
+ const policy=issued&&coverage.events?.policy;
+ if(policy)dates.set('fed_target_range',[policy.announced+' 발표 → '+policy.effective+' 효력 · 이후 거래일만 사용']);
  if(issued)for(const day of coverage.events?.sessions??[]){
   for(const event of day.events)for(const id of event.ids){
    const list=dates.get(id)??[];
@@ -21,8 +23,9 @@ export function inputRoutes(coverage,issued){
   const {id}=route;
   const input=issued?direct.get(id):undefined;
   const sessions=dates.get(id)??[];
-  const role=input?.mix?'혼합 ASP 가정':input?'직접 입력':sessions.length?'발표일만 사용':'미사용';
-  return {route,input,sessions,role,reason:input?null:coverage.hold??excluded.get(id)??'전망 보류'};
+  const window=id==='fed_target_range' && policy ? policy : null;
+  const role=window?'변경 효력일 사용':input?.mix?'혼합 ASP 가정':input?'직접 입력':sessions.length?'발표일만 사용':'미사용';
+  return {route,input,window,sessions,role,reason:input?null:coverage.hold??excluded.get(id)??'전망 보류'};
  });
 }
 
@@ -30,7 +33,7 @@ export function inputRoutePanel(parent,coverage,issued,symbol,asOf,model){
  const rows=inputRoutes(coverage,issued);
  const box=fold(parent,'제안 · 지표별 출처와 모델 사용 여부');
  el(box,'small','선택한 공개 모델 기준입니다. 1.5 수집 경로와 실제 입력을 구분하며, 계정 자료는 조회하지 않습니다.');
- const types=['직접 입력','혼합 ASP 가정','발표일만 사용','미사용'];
+ const types=['직접 입력','혼합 ASP 가정','변경 효력일 사용','발표일만 사용','미사용'];
  const groups=types.map(role=>[role,rows.filter(r=>r.role===role)]).filter(([,list])=>list.length);
  const filter=select(box,'활용 구분',Object.fromEntries(groups.map(([role,list])=>[role,role+' '+list.length+'개'])));
  el(box,'button','전체 47개 공개 모델 사용 내역 저장 · CSV').onclick=()=>{
@@ -48,8 +51,9 @@ export function inputRoutePanel(parent,coverage,issued,symbol,asOf,model){
   const section=el(detail,'article');
   function show(){
    section.replaceChildren();
-   const {route:r,input,sessions,reason}=list.find(v=>v.route.id===picker.value);
+   const {route:r,input,window,sessions,reason}=list.find(v=>v.route.id===picker.value);
    audit.select(r);
+   if(window)el(section,'p',window.source+' · '+window.effective+' 기준 · 보고');
    if(input)el(section,'p',input.source+' · '+input.date+' · '+(input.estimated?'추정':'보고')+' · '+(input.description??'과거 지표 변화 비교'));
    if(sessions.length)el(section,'p',sessions.join(' / ')+' · 발표 수치 제외');
    if(reason)el(section,'p','직접 입력 제외 · '+reason);
@@ -58,7 +62,7 @@ export function inputRoutePanel(parent,coverage,issued,symbol,asOf,model){
    const review=checks[r.id];
    if(review){
     el(section,'p','형님 트래커 값·출처 대조 '+review[0]+' · '+review[1]);
-    el(section,'small','2026-12-29 · 1.5 B276 보관 기록'+(review[2]?' · 참고 '+review[2]:'')+' · 모델 반영과 원본 일치 판정은 별개입니다.');
+    el(section,'small','2026-12-29 · 1.5 B192·B276 보관 기록'+(review[2]?' · 참고 '+review[2]:'')+' · 모델 반영과 원본 일치 판정은 별개입니다.');
    }
    const ref=trackerSourceRoute(r.id);
    if(ref){
@@ -83,12 +87,12 @@ export function routeCsv(rows,symbol,asOf,model){
   const s=String(v??'');
   return '"'+(/^[\s]*[=+@-]/.test(s)?"'":'')+s.replaceAll('"','""')+'"';
  };
- const data=[['지수','기준일','모델','지표 ID','지표','공개 모델 활용','실제 입력 출처','입력 기준·발표일','보고·추정','발표일 대응','적용 또는 제외 사유','1.5 경로','1.5 출처','범위·제약','참고 링크','1.5 B276 값·출처 대조 (2026-12-29)','대조 사유','참고 기록']];
- for(const {role,route:r,input:v,sessions,reason} of rows){
+ const data=[['지수','기준일','모델','지표 ID','지표','공개 모델 활용','실제 입력 출처','입력 기준·발표일','보고·추정','발표일 대응','적용 또는 제외 사유','1.5 경로','1.5 출처','범위·제약','참고 링크','1.5 B192·B276 값·출처 대조 (2026-12-29)','대조 사유','참고 기록']];
+ for(const {role,route:r,input:v,window,sessions,reason} of rows){
   const links=trackerSourceRoute(r.id)?.routes.map(l=>l.url)??[];
-  data.push([symbol,asOf,model,r.id,r.label,role,v?.source,v?.date,
-   v?(v.estimated?'추정':'보고'):'',sessions.join(' / '),reason??v?.description??'과거 지표 변화 비교',
-   r.modeLabel,r.source,r.scope,[...new Set([v?.url,...links].filter(Boolean))].join(' '),...(checks[r.id]??['B276 별도 사유 없음','',''])]);
+  data.push([symbol,asOf,model,r.id,r.label,role,v?.source??window?.source,v?.date??window?.effective,
+   v?(v.estimated?'추정':'보고'):window?'보고':'',sessions.join(' / '),reason??v?.description??'과거 지표 변화 비교',
+   r.modeLabel,r.source,r.scope,[...new Set([v?.url,window?.url,...links].filter(Boolean))].join(' '),...checks[r.id]]);
  }
  return '\uFEFF'+data.map(row=>row.map(escape).join(',')).join('\r\n')+'\r\n';
 }

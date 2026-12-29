@@ -86,3 +86,54 @@ test('1.5 B281 maps CDX and sentiment diagnostic aliases without leaking query s
  add('cdx_hy','cdx_ig',url);
  assert.throws(read);
 });
+
+test('v19 uses the verified policy interval without adding a target level or a second vote',()=>{
+ const {rows,items,coverage}=fixture();
+ const peer={symbol:'SPX',rows};
+ const compute=()=>breadthAdjustment(rows,[1],items,coverage,peer,true);
+ const events=compute();
+ assert.deepEqual(events.sessions.map(v=>v.date),['2026-12-10','2026-12-15','2026-12-18']);
+ const routes=inputRoutes({...coverage,events},true);
+ assert.equal(routes.find(v=>v.route.id==='fed_target_range').role,'변경 효력일 사용');
+ assert.equal(coverage.used.length,1);
+ assert.match(routeCsv(routes,'NDX','2026-12-18','v19'),/FRED DFEDTARL/);
+ rows.push({date:'2026-12-29',close:108});
+ assert.equal(compute(),null);
+});
+test('older macro edition cannot overlap any manual held indicator',async()=>{
+ const {remainingHeld}=await import('../src/phase25/held-scenario.mjs');
+ const entries=['m2','fed_assets','btc','us2y'].map(id=>({id,usage:'양쪽 보류'}));
+ const session=[{entries},{entries}];
+ assert.deepEqual(remainingHeld(session,[entries[0],entries[1],entries[3]]),[entries[2]]);
+ assert.throws(()=>remainingHeld(session,[entries[0],entries[0]]));
+ assert.throws(()=>remainingHeld(session,[{id:'other'}]));
+});
+
+test('paired issued bins require both forecasts before the actual close and use only prior trend',async()=>{
+ const {issuedBins}=await import('../src/phase25/records.mjs');
+ const history=Array.from({length:23},(_,i)=>({date:'2026-12-'+String(i+1).padStart(2,'0'),close:i<=20?100+i:90}));
+ const a={date:'2026-12-21',symbol:'NDX',model:'a',created:'2026-12-21T21:00:00.000Z',values:[120,125,129]};
+ const b={...a,model:'b',created:'2026-12-22T18:00:00.000Z',values:[120,98,90]};
+ const read=(model,peer,trend)=>issuedBins([a,b,a,{...b,symbol:'SPX'}],history,{symbol:'NDX',model,peer,trend});
+ assert.equal(read('a',null,'1').length,2);
+ assert.deepEqual(read('a','b','1').map(([i,v])=>[i,v.count,v.hits]),[[2,1,0]]);
+ assert.deepEqual(read('b','a','1'),[[2,{count:1,hits:1,error:0}]]);
+ assert.deepEqual(read('a','b','-1'),[]);
+});
+
+test('B282 preserves separate upper and lower rate evidence and filters future audit times',async()=>{
+ const {parseIntakeAuditPreview}=await import('../src/market/phase15-intake-audit-preview.mjs');
+ const {rateUrls}=await import('../src/market/phase15-account-pairs.mjs');
+ const [low,high]=rateUrls('2026-12-28','2026-12-27');
+ const blank={stored:false,formalOutcome:null},completedAt='2026-12-29T14:25:00.000Z';
+ const items=trackerDefinitions.map(({id})=>({...blank,id,checks:[]}));
+ const pair={feed:'bounds',stored:false,status:'checked',scope:'indicator',kind:'보고',
+  httpStatus:null,observation:'2026-12-28',publishedOn:null,sourceThrough:null,sourceUrl:low,
+  peerSourceUrl:high,retrievedAt:completedAt,peerRetrievedAt:completedAt};
+ items.find(v=>v.id==='fed_target_range').checks.push(pair);
+ const read=()=>parseIntakeAuditPreview({...blank,items,completedAt,format:'P15_TRACKER_INTAKE_AUDIT_1'},Date.parse(completedAt)).items;
+ const row=read().get('fed_target_range')[0];
+ assert.deepEqual([row.sourceUrl,row.peerSourceUrl],[low,high]);
+ pair.peerRetrievedAt='2026-12-30T00:00:00.000Z';
+ assert.throws(read);
+});

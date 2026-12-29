@@ -52,3 +52,40 @@ export function evaluate(record,rows){
  }
  return results;
 }
+
+// Compare only issued predictions with an observable close on both sides.
+// The trend filter describes the published history through the base close.
+export function issuedBins(archive,history,{symbol,model,peer=null,trend='all'}){
+ const bins=new Map(),observed=new Map(),seen=new Set();
+ const dates=new Map(history.map((r,i)=>[r.date,i]));
+ for(const r of archive){
+  if(r.symbol!==symbol||!(r.model===model||r.model===peer))continue;
+  const i=dates.get(r.date);
+  if(i==null)continue;
+  if(trend!=='all'){
+   if(i<20)continue;
+   const rows=history.slice(i-20,i+1);
+   if(rows.some((v,j)=>!price(v.close)||!validDay(v.date)||j&&
+     (v.breakBefore||v.date<=rows[j-1].date||Date.parse(v.date)-Date.parse(rows[j-1].date)>7*86400000)))continue;
+   if(String(Math.sign(rows[20].close-rows[0].close))!==trend)continue;
+  }
+  const key=JSON.stringify([r.model,r.date]);
+  if(seen.has(key))continue;
+  seen.add(key);
+  const results=evaluate(r,history);
+  for(const v of results){
+   const key=r.date+'/'+v.date+'/'+v.i;
+   const pair=observed.get(key)??{};
+   if(r.model===model)pair.selected=v;
+   if(r.model===peer)pair.other=true;
+   observed.set(key,pair);
+  }
+ }
+ for(const {selected:v,other} of observed.values()){
+  if(!v||peer&&!other)continue;
+  const b=bins.get(v.i)??{count:0,hits:0,error:0};
+  b.count++;b.hits+=Number(v.correct);b.error+=Math.abs(v.error);
+  bins.set(v.i,b);
+ }
+ return [...bins].sort(([a],[b])=>a-b);
+}

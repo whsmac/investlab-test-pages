@@ -28,30 +28,56 @@ export function heldScenario(rows,assumptions,result){
  return {groups,path};
 }
 
-export function heldPanel(parent,session,results){
- if(!session.length||!results.length)return;
- const rows=session[0].entries.filter(e=>e.usage==='양쪽 보류'&&session.every(s=>
+// The earlier macro edition may already represent three IDs. Exclude
+// them from manual choices, even when their measured change is zero.
+export function remainingHeld(session,applied=[]){
+ const skip=new Set(applied.map(v=>v.id));
+ if(skip.size!==applied.length||!session.length)throw Error('중복 가정 확인 필요');
+ const common=session[0].entries.filter(e=>e.usage==='양쪽 보류'&&session.every(s=>
   s.entries.some(x=>x.id===e.id&&x.usage==='양쪽 보류')));
+ if([...skip].some(id=>!common.some(v=>v.id===id)))throw Error('보류 범위 확인 필요');
+ return common.filter(v=>!skip.has(v.id));
+}
+export function heldPanel(parent,session,results,applied=[]){
+ if(!session.length||!results.length)return;
+ const rows=remainingHeld(session,applied);
+ const baseline=applied.length?'구판 방향 유지':'개인 비교';
  if(!rows.length)return;
  const box=fold(parent,'제안 · 보류 '+rows.length+'개 지표의 방향 가정');
- el(box,'p','개인 비교 경로에 가상 조건만 적용합니다. 보류 지표의 실제 수치는 사용하지 않으며 전망 발행·성과·저장에 반영하지 않습니다.');
+ el(box,'p',baseline+' 경로에 가상 조건만 적용합니다. 보류 지표의 실제 수치는 사용하지 않으며 전망 발행·성과·저장에 반영하지 않습니다.');
  const chart=el(box,'div'),controls=el(box,'div');
  el(controls,'small','지표 값의 등락 대신 시장에 미칠 영향을 선택하세요. 반대 방향을 가정한 비율을 축별로 평균해 개인 비교 변동폭을 최대 25% 줄입니다. 미지정 항목은 영향을 주지 않습니다.');
  const choices=new Map(),inputs=new Map();
+ function setAll(list,value){
+  for(const r of list){
+   inputs.get(r.id).value=value;
+   if(value==='none')choices.delete(r.id);
+   else choices.set(r.id,value==='up'?1:-1);
+  }
+  draw();
+ }
+ const presets=(node,list,scope)=>{
+  el(node,'button',scope+' 상승 요인 가정').onclick=()=>setAll(list,'up');
+  el(node,'button',scope+' 하락 요인 가정').onclick=()=>setAll(list,'down');
+ };
+ presets(controls,rows,'전체');
  const {groups}=heldScenario(rows,choices,results[0]);
  function draw(){
   chart.replaceChildren();
   el(chart,'p','사용자 가정 '+choices.size+'개 · 관측 추가 0개');
+  el(chart,'small','기준 경로 '+(47-rows.length)+'개 · 미지정 '+(rows.length-choices.size)+'개 · 사용자 가정은 관측값이 아닙니다.');
   if(!choices.size)return;
   for(const r of results){
    const {path}=heldScenario(rows,choices,r);
    el(chart,'p',r.symbol+' · '+r.date+' 기준 · '+path.length+'거래일 추정 '+fmt(r.adjusted.at(-1))+' → '+fmt(path.at(-1)));
-   plot(el(chart,'div'),{'개인 비교':[r.base,...r.adjusted],'방향 가정':[r.base,...path]},[r.date,...path.map((_,i)=>'+'+(i+1))]);
+   plot(el(chart,'div'),{[baseline]:[r.base,...r.adjusted],'방향 가정':[r.base,...path]},[r.date,...path.map((_,i)=>'+'+(i+1))]);
   }
  }
  for(const [group,entries] of groups){
   const section=fold(controls,(names[group]??group)+' · '+entries.length+'개');
+  presets(section,entries,names[group]??group);
   for(const r of entries){
+   el(section,'small',[r.label,r.source,r.date,r.classification].filter(Boolean).join(' · '));
    const picker=select(section,r.label,{none:'미지정',up:'상승 요인 가정',down:'하락 요인 가정'});
    inputs.set(r.id,picker);
    picker.onchange=()=>{
@@ -62,7 +88,7 @@ export function heldPanel(parent,session,results){
   }
  }
  el(controls,'button','가정 초기화').onclick=()=>{
-  choices.clear();for(const picker of inputs.values())picker.value='none';draw();
+  setAll(rows,'none');
  };
  draw();
 }

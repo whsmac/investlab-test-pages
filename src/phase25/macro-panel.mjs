@@ -1,3 +1,4 @@
+import {heldPanel} from './held-scenario.mjs';
 import {macroStudy,macroEdition} from './macro-sensitivity.mjs';
 import {el,fold,fmt,plot} from './ui.mjs';
 
@@ -27,6 +28,7 @@ export function macroPanel(parent,risk,session,current){
     el(output,'p',r.symbol+' · 10거래일 추정 · 개인 비교 '+fmt(r.prior.at(-1))+' → 방향 유지 가정 '+fmt(r.adjusted.at(-1)));
     plot(el(output,'div'),{'개인 비교':[r.base,...r.prior],'방향 유지 가정':[r.base,...r.adjusted]},[r.date,...r.prior.map((_,i)=>'+'+(i+1))]);
    }
+   heldPanel(output,session,result.results,result.signals);
   }catch{if(active())output.textContent='원본 3개와 검토 시점을 확인할 수 없어 계산을 보류했습니다.';}
  };
 }

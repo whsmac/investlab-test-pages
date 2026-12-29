@@ -6,6 +6,9 @@ import {trackerSourceRoute} from './phase15-tracker-source-routes.mjs';
 import {DAILY} from './phase15-account-daily.mjs';
 const route=(primary,mode,feeds,scope)=>Object.freeze({primary,mode,feeds:Object.freeze(feeds),scope});
 const overrides=Object.freeze({
+ bank_reserves:route('기존 H.4.1 수요일 잔액 / FRED WRESBAL 주간 일평균','mixed',['WRESBAL'],'잔액과 주간 일평균은 별도 관측; 합산 금지'),
+ tga:route('기존 H.4.1 수요일 잔액 / FRED WTREGEN 주간 일평균','mixed',['WTREGEN'],'잔액과 주간 일평균은 별도 관측; 합산 금지'),
+ fed_target_range:route('기존 FOMC 효력일 / FRED DFEDTARL·DFEDTARU','mixed',['bounds'],'정책금리 상·하단 쌍, 동일 날짜의 원천 값만 사용'),
  nasdaq100_futures:route(DAILY.nq.series,'account-preparation',['nq'],'기존 Yahoo NQ=F 연속물 기록 우선; CME 정산·롤 비교 별도'),
  dow:route(DAILY.djia.series,'account-preparation',['djia'],'동일 종가; 기존 Yahoo/보도 이력과 중복 등록 금지'),
  nasdaq:route(DAILY.comp.series,'account-preparation',['comp','trader','giwcomp'],'FRED/거래소 교차 확인, 중복 시계열 합산 금지'),

@@ -3,10 +3,15 @@ import {trackerDefinitions} from './tracker-model.mjs';
 import {extendedCalendar,upcoming} from './release-calendar.mjs';
 
 const names=new Map(trackerDefinitions.map(d=>[d.id,d.label]));
-export function releasePanel(parent,sessions,factor,title=''){
+export function releasePanel(parent,sessions,factor,title='',policy){
  if(!Array.isArray(sessions)||!sessions.length)return;
  const box=fold(parent,title+'경제지표 발표와 지수 등락 · '+sessions.length+'거래일');
  el(box,'small','Yahoo Finance 보고 종가 기준 · 발표와 같은 날의 다른 요인도 포함합니다. 장 마감 후 발표는 다음 거래일에 표시합니다.');
+ if(policy){
+  const line=el(box,'p',policy.source+' · '+policy.announced+' 발표 · '+policy.effective+' 효력 · '+policy.through+'까지 대조 · 보고');
+  el(line,'a',' 연준 변경 이력 →').href='https://www.federalreserve.gov/monetarypolicy/openmarket.htm';
+  el(box,'small','효력일 전 반응은 제외합니다. 변경 방향이나 금리 수준은 가정하지 않습니다.');
+ }
  if(sessions.some(d=>d?.peer))el(box,'p','제안 · 두 지수의 등락 방향이 같고 10년물 금리와 반대일 때만 그 방향을 반영합니다. 같은 날 발표는 하나로 셉니다. 해당 일을 뺀 나머지가 3일 이상이면 마지막 거래일의 변동폭 유지율을 다시 계산합니다.');
  else if(sessions.some(d=>d?.yield))el(box,'p','제안 · 지수 상승과 금리 하락이 함께 나타나면 상승, 지수 하락과 금리 상승은 하락으로 봅니다. 나머지는 중립이며 금리 관측이 없는 날은 건너뜁니다.');
  if(Number.isFinite(factor))el(box,'p','제안 · 발표에 대응하는 거래일 중 전망과 반대로 움직인 날의 비율에 따라 발표일 조정 전 변동폭을 최대 25% 줄입니다. 마지막 날 '+fmt(factor*100)+'% 유지 · 지표값은 제외합니다.');

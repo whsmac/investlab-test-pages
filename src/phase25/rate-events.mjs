@@ -1,3 +1,4 @@
+import {OFFICIAL_GAP_KEYS} from '../market/phase15-official-gap-keys.mjs';
 import {releaseSessions,extendedCalendar} from './release-calendar.mjs';
 import {yieldPairReader} from './tracker-model.mjs';
 
@@ -20,13 +21,27 @@ export function rateAdjustment(rows,path,items,coverage){
 
 // The second index is a confirmation, never an additional vote.
 // Excluding a date removes all simultaneous releases from the denominator.
-export function breadthAdjustment(rows,path,items,coverage,peer){
+// B201 verified the eight Board change dates against paired FRED bounds
+// through Dec 28. This is event metadata only. No private levels or dates
+// inferred from the publication of a subsequent monthly release.
+export function policyWindow(date){
+ const receipt=OFFICIAL_GAP_KEYS.find(r=>r.id==='fed_target_range'&&r.series==='FOMC_TARGET_RANGE');
+ const event=extendedCalendar.find(([ids,period])=>ids.includes('fed_target_range')&&period===receipt?.last);
+ if(!event||receipt.count!==8||receipt.missing!==0||receipt.last!=='2026-12-10'||
+    date<receipt.last||date>'2026-12-28')return null;
+ return {effective:receipt.last,announced:event[2],through:'2026-12-28',url:receipt.url,
+  source:'Federal Reserve Board · FRED DFEDTARL / DFEDTARU 대조 (B201)'};
+}
+export function breadthAdjustment(rows,path,items,coverage,peer,policyOnly=false){
  if(!peer?.rows?.length||peer.rows.at(-1).date!==rows.at(-1)?.date)return null;
  const paired=rateAdjustment(rows,path,items,coverage);
  if(!paired)return null;
+ const policy=policyOnly?policyWindow(rows.at(-1).date):null;
+ if(policyOnly&&!policy)return null;
  const other=new Map(releaseSessions(peer.rows,20,extendedCalendar).map(d=>[d.date,d]));
  const sessions=[];
  for(const day of paired.sessions){
+  if(policy&&day.date<policy.effective)continue;
   const match=other.get(day.date);
   if(!match||match.previous!==day.previous)continue;
   const direction=day.direction===Math.sign(match.change)?day.direction:0;
@@ -40,5 +55,5 @@ export function breadthAdjustment(rows,path,items,coverage,peer){
   day.withoutLast=factor(rest,path.at(-1));
   day.withoutClose=rows.at(-1).close*(1+path.at(-1)*day.withoutLast/100);
  }
- return {sessions,factors,paired:true,breadth:true};
+ return {sessions,factors,paired:true,breadth:true,...(policy?{policy}:{})};
 }
