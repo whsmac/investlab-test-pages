@@ -1,0 +1,48 @@
+// Offline handoff proposal. Only public source definitions, never receipts,
+// account availability, credentials, local paths or private observations.
+import {sourceGap} from '../src/phase25/source-gaps.mjs';
+import {trackerDefinitions} from '../src/phase25/tracker-model.mjs';
+
+export function museReview({results,date},now){
+ const rows=['# 제안 · Muse 시장 지표 트래커 원행 대조','',
+  date+' UTC 검토 · 1.5 보관 근거 재사용 · 미전달',
+  '', '원행의 출처 URL, 기준일과 발표일, 시간대, 단위, 산식과 보고·추정 구분을 기존 대조 기록과 비교합니다. 같은 원문을 다시 수집하지 않습니다.',
+  '', '## 공개 모델 사용 구분',''];
+ const roles=new Map();
+ for(const symbol of ['NDX','SPX']){
+  const r=results[symbol];
+  if(!r||r.definitions.length!==47)throw Error('지표 수 확인 필요');
+  const byId=new Map(r.definitions.map(d=>[d.id,d]));
+  if(byId.size!==47||trackerDefinitions.some(d=>!byId.has(d.id)))throw Error('지표 ID 확인 필요');
+  roles.set(symbol,byId);
+  const counts=new Map();
+  for(const d of byId.values())counts.set(d.role,(counts.get(d.role)??0)+1);
+  rows.push('- '+symbol+' · '+r.asOf+' 종가 기준 · '+r.model+' · '+[...counts].map(([k,n])=>k+' '+n+'개').join(' · '));
+ }
+ rows.push('','## Muse 확인 제안','', '아래 기준일은 1.5 대조 자료의 원천 기준입니다. 공개 모델에 사용한 판본의 날짜와 다를 수 있습니다.');
+ for(const {id,label} of [...trackerDefinitions,{id:'inventory',label:'공급사별 정량 재고 (47개 외 별도 확인)'}]){
+  const gap=sourceGap(id,now);
+  if(!gap)continue;
+  const ref=gap.reference;
+  rows.push('','### '+label,'',gap.required+' · '+gap.reason.replaceAll(';','.'),'');
+  if(id!=='inventory'){
+   const a=roles.get('NDX').get(id),b=roles.get('SPX').get(id);
+   rows.push('- 공개 모델 NDX '+a.role+' · SPX '+b.role);
+   const used=new Set();
+   for(const d of [a,b])if(d.observation){
+    const v=d.observation;
+    used.add('- 사용 근거 '+[v.source,v.date,v.classification,v.url].filter(Boolean).join(' · '));
+   }
+   rows.push(...used);
+  }
+  rows.push('- 1.5 참고판 '+(ref?.asOf??'기준일 미확인')+' · '+(ref?.kind??'분류 미확인'));
+  for(const link of ref?.links??[])if(link.url?.startsWith('https://'))rows.push('- '+[link.method,link.url].filter(Boolean).join(' · '));
+ }
+ rows.push('','## Hansuk 결정 보류','',
+  '1. 계정 간 공유 DB 테이블 설치 여부',
+  '2. 업로드 자료 영구 저장 방식과 기간',
+  '3. 선행 P/E 이용권 검토 여부 (구매 금지)',
+  '4. 이메일·카카오톡·문자 발송 활성화 여부','',
+  '설치·저장 정책 변경·구매·발송은 실행하지 않았습니다.');
+ return rows.join('\n');
+}

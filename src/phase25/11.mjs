@@ -218,7 +218,7 @@ function archivePanel(root,market){
     }
     macroPanel(study,risk,session,current);
     heldPanel(study,session,risk.results,[],undefined,risk);
-   }else el(output,'p','신용·자금 흐름 비교 보류 · 같은 검토판의 모델(v5~v22·v24~v27·v29·v31~v32·v43·v47·v52·v54·v59·v63·v67·v73·v79·v86)과 두 원본이 필요합니다.');
+   }else el(output,'p','신용·자금 흐름 비교 보류 · 같은 검토판의 모델(v5~v22·v24~v27·v29·v31~v32·v43·v47·v52·v54·v59·v63·v67·v73·v79·v86·v90)과 두 원본이 필요합니다.');
    if(heldReview.length){
     if(timeline)timelinePanel(output,timeline);
     const held=fold(output,(session.length?'양쪽 보류 ':'공개 모델 수치 미사용 ')+heldReview.length+'개 · 보관 판본 확인');
@@ -410,9 +410,18 @@ function archivePanel(root,market){
  };
 }
 
-function timelinePanel(parent,{first,asOf,total,entries}){
+function timelinePanel(parent,{first,asOf,total,entries,inflation}){
  const box=fold(parent,'제안 · 보류 지표와 실제 지수의 날짜 대조 '+entries.length+'개');
  el(box,'small',first+' ~ '+asOf+' · Yahoo Finance 보고 종가 · 직전 거래일까지 같은 양대 지수 '+total+'일. 저장판 날짜와 공식 발표 일정을 구분합니다. 관측일은 공개 시점을 뜻하지 않습니다. 전망과 성과에는 사용하지 않습니다.');
+ if(inflation){
+  const panel=fold(box,'제안 v91 · 전체·근원 물가 6개와 두 지수의 동기간 비교');
+  el(panel,'small',inflation.sources.join(' · ')+' · CPI·PPI·PCE 계절조정 보고 지수로 계산합니다. 근원 PPI는 대안 정의입니다. 보관판 수정 가능성이 있으며 발표일 기준이 아닙니다.');
+  for(const r of inflation.results){
+   const detail=fold(panel,(r.metric==='mom'?'전월비':'3개월 연율')+' 변화 · '+r.first+' ~ '+r.last+' · 공통 '+r.n+'개월');
+   el(detail,'small','최근 완료된 12개월 중 물가 6개와 전월·당월 말 두 지수의 보고 종가가 모두 있는 달만 집계합니다. 제외 '+(12-r.n)+'개월');
+   r.counts.forEach((c,i)=>el(detail,'p',['상승률 4개 이상 상승','상승률 4개 이상 하락','그 외'][i]+' · 두 지수 동반 상승 '+c.up+'개월 · 동반 하락 '+c.down+'개월 · 혼조·보합 '+c.mixed+'개월'));
+  }
+ }
  const available=entries.filter(r=>r.alignment);
  if(available.length){
   const view=fold(box,'제안 v62 · 보관 지표와 두 지수의 동기간 비교 '+available.length+'개');

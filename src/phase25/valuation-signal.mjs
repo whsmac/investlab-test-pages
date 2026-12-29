@@ -1,0 +1,20 @@
+import {NDX_XTB_REPORT as report} from '../market/phase15-ndx-valuation-report.mjs';
+import {byId} from '../market/phase15-registry.mjs';
+
+// This edition is usable only after receipt and before the next US close.
+// Never treat the undated 18.9x quote as an observation or backfill a series.
+export const valuationAvailableAt=report.checkedAt;
+export const valuationExpiresAt='2026-12-29T21:00:00.000Z';
+export function valuationWindow(now){
+ return +now>=Date.parse(valuationAvailableAt)&&+now<Date.parse(valuationExpiresAt);
+}
+export function valuationSignal(base,reviewed,now){
+ if(base!=='2026-12-28'||reviewed!==report.publishedOn||!valuationWindow(now))return null;
+ const [a,b]=report.points.filter(p=>p.asOf);
+ if(!(a.asOf<b.asOf&&b.asOf<=base&&a.value>0&&b.value>0))return null;
+ const id='nasdaq100_forward_pe',{label,group}=byId.get(id);
+ return {id,label,group,source:report.publisher+' · '+reviewed+' 보도',url:report.source,
+  date:b.asOf,previousDate:a.asOf,fields:[a.value,b.value],unit:report.unit,
+  currentOnly:true,estimated:true,valuationProxy:true,sign:Math.sign(a.value-b.value),
+  description:report.definition+' · '+a.asOf+' '+a.value+'배 → '+b.asOf+' '+b.value+'배 · 두 지수 모두 배수 확대를 부담으로 가정 · '+report.limitation};
+}

@@ -1,3 +1,4 @@
+import {valuationSignal,valuationAvailableAt} from './valuation-signal.mjs';
 import {FINRA_REFERENCE} from '../market/phase15-finra-reference.mjs';
 import {sourceGap,reviewedAt} from './source-gaps.mjs';
 import {aspAvailableAt,mixSignal} from './hbm.mjs';
@@ -116,7 +117,7 @@ export function cryptoDirection(r,anchor,reviewed,now){
 
 // Half the move stays with v3. The other half is discounted by the mean
 // opposing fraction across index breadth, liquidity and volatility.
-export function currentAdjustment(items,rows,coverage,path,version=4,confirmMargin=false,precise=false){
+export function currentAdjustment(items,rows,coverage,path,version=4,confirmMargin=false,precise=false,valuation=false){
  const withMood=version>=5,withScenario=version>=6,withEarnings=version>=7;
  const data=editions.get(items);
  if(!data?.anchors.includes(rows)||rows.at(-1)?.date!==data.date||!path.length||
@@ -166,6 +167,12 @@ export function currentAdjustment(items,rows,coverage,path,version=4,confirmMarg
    const quarterly=quarterlySignal(reviewedSpot.eps,data.reviewed);
    if(!quarterly||coverage.used.some(v=>v.id===quarterly.id))return null;
    profits.push(quarterly);
+  }
+  if(valuation){
+   const proxy=valuationSignal(data.date,data.reviewed,now);
+   if(!proxy||coverage.used.some(s=>s.id===proxy.id)||!coverage.excluded.some(s=>s.id===proxy.id))return null;
+   profits.push(proxy);
+   if(valuationAvailableAt>availableAt)availableAt=valuationAvailableAt;
   }
   groups.push(profits);
  }
@@ -238,7 +245,7 @@ export function currentAdjustment(items,rows,coverage,path,version=4,confirmMarg
   const compare=(key,omit)=>({key,ids:signals.filter(omit).map(s=>s.id),factors:factorsFor(omit)});
   coverage.adjustment.comparisons=[
    compare('estimates',s=>s.estimated),
-   compare('proxies',s=>s.partial||s.mix),
+   compare('proxies',s=>s.partial||s.mix||s.valuationProxy),
    ...signals.map(({id})=>compare(id,s=>s.id===id)),
    ...(version===32&&now>=new Date(reviewedAt)?[compare('sourceGaps',s=>!!sourceGap(s.id,now))]:[])
   ];

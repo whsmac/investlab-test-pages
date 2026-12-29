@@ -66,7 +66,7 @@ export function remainingHeld(session,applied=[]){
 export function jointStudy(ledger,publicResult,personal,archive,choices){
  const check=ok=>{if(!ok)throw Error('47개 지표 비교 기준 확인 필요');};
  const {base,path,symbol,date}=publicResult;
- check(ledger.symbol===symbol&&ledger.date===date&&['v32','v43','v47','v52','v54','v59','v63','v67','v73','v79','v86'].includes(ledger.version)&&
+ check(ledger.symbol===symbol&&ledger.date===date&&['v32','v43','v47','v52','v54','v59','v63','v67','v73','v79','v86','v90'].includes(ledger.version)&&
   ledger.entries.length===47&&path.length===10&&[base,...path].every(x=>Number.isFinite(x)&&x>0));
  const byId=new Map(ledger.entries.map(e=>[e.id,e.usage]));
  check(byId.size===47&&personal.length===7&&archive.length<=3);
@@ -99,7 +99,7 @@ export function jointStudy(ledger,publicResult,personal,archive,choices){
   if(!votes.has(id))pending.push({id,group,label});
   count++;
  }
- check(count===23&&groups.size>0);
+ check(count===(ledger.version==='v90'?22:23)&&groups.size>0);
  const ranges=path.map((close,i)=>{
   const move=close-base;
   let against=0,unknown=0;
@@ -149,7 +149,7 @@ export function jointEnvelope(base,...studies){
 export function heldPanel(parent,session,results,applied=[],label,risk){
  if(!session.length||!results.length)return;
  const rows=remainingHeld(session,applied);
- const joint=['v32','v43','v47','v52','v54','v59','v63','v67','v73','v79','v86'].includes(risk?.version)?choices=>risk.results.map(r=>{
+ const joint=['v32','v43','v47','v52','v54','v59','v63','v67','v73','v79','v86','v90'].includes(risk?.version)?choices=>risk.results.map(r=>{
   const ledger=session.find(s=>s.symbol===r.symbol);
   const result=jointStudy(ledger,r,risk.signals,applied,choices);
   const support=risk.flowSupport;
@@ -173,7 +173,7 @@ export function publicAssumptions(parent,coverage,path,last,symbol,applied=[],la
  const timing=applied.length?[]:timingChoices(coverage.timing);
  alternatives.push(...timing);
  const picker=alternatives.length?select(parent,'제안 v28 · 방향 가정의 기준 경로',{
-  original:'공개 모델',proxies:'분기 EPS·HBM 혼합 ASP 제외',estimates:'현재 추정 신호 전체 제외',
+  original:'공개 모델',proxies:'대안 추정 신호 제외',estimates:'현재 추정 신호 전체 제외',
   ...(timing.length?{immediate:'제안 v40 · 공통 발표 대응일',delayed:'제안 v40 · 공통 발표 다음 거래일'}:{})
  }):null;
  if(picker)el(parent,'small','제외한 신호는 미지정으로 돌려 가상 조건으로만 비교합니다. 기준을 바꾸면 선택이 초기화되고 축별 가정 비중도 다시 계산됩니다.');
@@ -224,7 +224,7 @@ function drawAssumptions(parent,rows,results,baseline,isPublic=false,joint=null)
    const group=fold(chart,'제안 v33 · 47개 지표 통합 가정 · 미지정 '+(rows.length-choices.size)+'개');
    group.open=comparison?.open??false;
    comparison=group;
-   el(group,'small','공개 모델의 24개 외 나머지 23개를 축별로 묶습니다. 개인 비교와 선택한 구판('+(baseline==='v35 금리 대조'?'v35 금리 대조':'v30 강도')+'), 사용자 가정을 한 번만 적용해 변동폭을 최대 25% 줄입니다. 범위는 미지정 조건의 양 끝값입니다. 발행·저장하지 않습니다.');
+   el(group,'small','공개 모델 외 나머지 지표를 축별로 묶습니다. 개인 비교와 선택한 구판('+(baseline==='v35 금리 대조'?'v35 금리 대조':'v30 강도')+'), 사용자 가정을 한 번만 적용해 변동폭을 최대 25% 줄입니다. 범위는 미지정 조건의 양 끝값입니다. 발행·저장하지 않습니다.');
    for(const r of joint(choices)){
     el(group,'p',r.symbol+' · '+r.version+' · '+r.date+' 기준 · '+r.groups+'개 축 · 미지정 '+r.unset+'개');
     for(const v of r.ranges.filter(v=>[1,5,10].includes(v.session)))

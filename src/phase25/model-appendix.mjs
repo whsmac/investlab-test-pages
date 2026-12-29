@@ -20,24 +20,25 @@ export function modelAppendix(market){
   const {estimates,coverage}=forecast(rows,market.model,market.items);
   if(estimates.length!==proposal.horizon)return null;
   const base=rows.at(-1).close;
+  if(symbol==='NDX'&&coverage?.used.some(r=>r.valuationProxy))lines.push('XTB 보도 확인 '+coverage.adjustment.availableAt+' · 12월 29일 미국 정규장 마감 전 검토판 · 기준 종가 이후 자료 포함');
   lines.push(symbol+' 보고 종가 '+base.toFixed(2));
   for(const n of [1,5,10]){
    const value=estimates[n-1]?.close;
    if(!Number.isFinite(value)||value<=0)return null;
-   lines.push('+'+n+'거래일 추정 '+value.toFixed(2)+' ('+(100*(value/base-1)).toFixed(2)+'%)');
+   lines.push('+'+n+'거래일 추정 '+value.toFixed(2)+' ('+(100*(value/base-1)).toFixed(2).replace(/^-0\.00$/,'0.00')+'%)');
   }
   if(!coverage)continue;
   const direct=coverage.used,ids=new Set(direct.map(r=>r.id)),events=new Set();
   for(const session of coverage.events?.sessions??[])for(const event of session.events){
    for(const id of event.ids)if(!ids.has(id))events.add(id);
   }
-  const mixed=direct.filter(r=>r.mix).length;
-  lines.push('트래커 47개 중 수치 입력 '+(direct.length-mixed)+'개 · 혼합 가정 '+mixed+'개 · 발표일만 사용 '+events.size+'개');
+  const mixed=direct.filter(r=>r.mix||r.valuationProxy).length;
+  lines.push('트래커 47개 중 수치 입력 '+(direct.length-mixed)+'개 · '+(direct.some(r=>r.valuationProxy)?'혼합 ASP·선행 배수 가정 ':'혼합 가정 ')+mixed+'개 · 발표일만 사용 '+events.size+'개');
   if(coverage.publicationDay)lines.push('게시일 '+coverage.publicationDay);
   if(coverage.cross)lines.push('경로 대조 '+coverage.cross.comparable+' / '+coverage.cross.cases.length+'구간');
   for(const r of direct){
    const basis=r.reportEstimate||r.mix?'보도일':r.scenario?'발표':'기준';
-   add([r.label??names.get(r.id),r.source,basis+' '+r.date,r.mix?'혼합 가정':r.estimated?'추정':'보고'].join(' · '),symbol);
+   add([r.label??names.get(r.id),r.source,basis+' '+r.date,r.valuationProxy?'선행 배수 가정 · '+r.description:r.mix?'혼합 가정':r.estimated?'추정':'보고'].join(' · '),symbol);
   }
   for(const session of coverage.events?.sessions??[])for(const e of session.events)
    add(e.ids.map(id=>names.get(id)).join('·')+' · '+e.source+' · '+e.date+' 발표 → '+session.date+' 종가 · 수치 제외',symbol);

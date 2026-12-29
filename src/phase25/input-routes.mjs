@@ -29,7 +29,7 @@ export function inputRoutes(coverage,issued){
   const input=issued?direct.get(id):undefined;
   const sessions=dates.get(id)??[];
   const window=id==='fed_target_range' && policy ? policy : null;
-  const role=window?'변경 효력일 사용':input?.mix?'혼합 ASP 가정':input?'직접 입력':sessions.length?'발표일만 사용':'미사용';
+  const role=window?'변경 효력일 사용':input?.valuationProxy?'선행 배수 가정':input?.mix?'혼합 ASP 가정':input?'직접 입력':sessions.length?'발표일만 사용':'미사용';
   const evidence=!input&&heldEvidence(id);
   const why=coverage.hold??excluded.get(id)??'전망 보류';
   const reason=evidence?(why==='이력 없음'?'공개 모델 수치 이력 없음':why)+' · 별도 1.5 보관 기록 (전망 입력 제외) · '+evidence:why;
@@ -41,7 +41,7 @@ export function inputRoutePanel(parent,coverage,issued,symbol,asOf,model){
  const rows=inputRoutes(coverage,issued);
  const box=fold(parent,'제안 · 지표별 출처와 모델 사용 여부');
  el(box,'small','선택한 공개 모델 기준입니다. 1.5 수집 경로와 실제 입력을 구분하며, 계정 자료는 조회하지 않습니다.');
- const types=['직접 입력','혼합 ASP 가정','변경 효력일 사용','발표일만 사용','미사용'];
+ const types=['직접 입력','혼합 ASP 가정','선행 배수 가정','변경 효력일 사용','발표일만 사용','미사용'];
  const groups=types.map(role=>[role,rows.filter(r=>r.role===role)]).filter(([,list])=>list.length);
  const gaps=rows.filter(({route})=>sourceGap(route.id));
  if(gaps.length){

@@ -1,3 +1,4 @@
+import {valuationWindow,valuationAvailableAt} from './valuation-signal.mjs';
 import {trackerDefinitions} from './tracker-model.mjs';
 import {validDay} from '../market/phase15-model.mjs';
 import {models,forecast} from '../analysis/phase25-market-forecast.mjs';
@@ -7,6 +8,8 @@ function validIssue(r){
  if(!r||!validDay(r.date)||typeof r.created!=='string'||!Number.isFinite(Date.parse(r.created))||
     new Date(r.created).toISOString()!==r.created||r.created.slice(0,10)<r.date||
     !Array.isArray(r.values)||r.values.length<2||!r.values.every(price))return false;
+ if(r.model===models.datedValuation&&(!valuationWindow(new Date(r.created))||r.availableAt!==valuationAvailableAt||
+    r.date!=='2026-12-28'||!Array.isArray(r.inputs)||!r.inputs.includes('nasdaq100_forward_pe')))return false;
  if(r.publicationDay!=null&&r.publicationDay!==r.created.slice(0,10))return false;
  if(r.reviewed!=null&&r.reviewed!==r.created.slice(0,10))return false;
  return r.availableAt==null||Date.parse(r.availableAt)<=Date.parse(r.created);
@@ -23,6 +26,8 @@ export function readIssues(raw){
 export function record(symbol,rows,now=new Date(),result=forecast(rows)){
  const {actual,estimates}=result;
  if(!estimates.length)return;
+ if(result.model==='datedValuation'&&(!valuationWindow(now)||result.coverage?.adjustment?.availableAt!==valuationAvailableAt||
+    !result.coverage.used.some(r=>r.valuationProxy)))return;
  const edition=result.coverage?.adjustment;
  if(result.coverage?.publicationDay&&result.coverage.publicationDay!==now.toISOString().slice(0,10))return;
  if(edition&&(edition.reviewed!==now.toISOString().slice(0,10)||!(Date.parse(edition.availableAt)<=now.getTime())))return;
