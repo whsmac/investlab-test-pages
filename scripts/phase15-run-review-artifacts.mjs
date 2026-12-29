@@ -7,6 +7,8 @@ import {parsePublicResearchHistory,mergePublicResearchHistory} from '../src/mark
 import {join} from 'node:path';
 import {createHash} from 'node:crypto';
 import {prepareRunSourceQueue} from './phase15-run-source-queue.mjs';
+import {prepareDailyPrecheck} from '../src/market/phase15-daily-precheck.mjs';
+import {preparePublicReferenceComparison} from './prepare-phase15-public-reference-comparison.mjs';
 import {prepareDailyReviewDraft} from './phase15-daily-review-draft.mjs';
 // Optional *local* previous review file. Failure never prevents the normal
 // collector or its unlinked audit handoff; no path or raw payload in stdout.
@@ -82,6 +84,14 @@ export async function writeRunReviewArtifacts(dir,{audit,completedAt,publicHisto
  await emit('tracker-intake-audit.json',draft.trackerAudit);
  await emit('tracker-daily-review-draft.json',draft);
  if(draft.publicHistory)await emit('tracker-public-research-history.json',draft.publicHistory,{compact:true});
+ // Preserve the date-specific 47-row comparison with the previous recorded
+ // daily ledger, alongside the run audit. Never convert it into a new ledger row.
+ try{await emit('tracker-daily-precheck.json',prepareDailyPrecheck({preparedAt:completedAt,publicHistory:draft.publicHistory??null}));}
+ catch{failures.push({name:'tracker-daily-precheck.json',reason:'prepare-failed'});}
+ // Compare the run's KST day, not the date of the last archived history.
+ if(draft.publicHistory)try{
+  await emit('tracker-public-reference-comparison.json',preparePublicReferenceComparison(draft.publicHistory,{day:draft.draft.checkedOn,now:Date.parse(completedAt)}));
+ }catch{failures.push({name:'tracker-public-reference-comparison.json',reason:'prepare-failed'});}
  // A failed optional queue must not discard or prevent the other handoffs.
  try{if(draft.draft.checkedOn>='2026-12-30')await emit('tracker-public-source-queue.json',prepareRunSourceQueue({trackerAudit:draft.trackerAudit,publicHistory:draft.publicHistory??null}));}
  catch{failures.push({name:'tracker-public-source-queue.json',reason:'prepare-failed'});}
