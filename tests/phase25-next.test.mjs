@@ -67,3 +67,21 @@ test('13 explicit selection excludes private fields and rechecks identity',async
  await assert.rejects(api.publish(b,items,new Set([0])),/계정 변경/);
  assert.equal(writes.length,1);
 });
+import {accountBalances} from '../src/phase25/holdings.mjs';
+test('10 reads only own ledger, isolates accounts, excludes later transactions and rejects login changes',async()=>{
+ const id='10000000-0000-0000-0000-000000000001';
+ const storage={getItem:()=>null};
+ const payload={version:1,accounts:[{id:'a',name:'A'},{id:'b',name:'B'}],entries:[
+  {id:'e1',accountId:'a',date:'2026-01-01',type:'DEPOSIT',amount:100,currency:'USD'},
+  {id:'e2',accountId:'b',date:'2026-01-01',type:'OPEN',qty:5,price:55,symbol:'TQQQ',currency:'USD'},
+  {id:'e3',accountId:'a',date:'2026-01-03',type:'DEPOSIT',amount:200,currency:'USD'}
+ ]};
+ const query={select(){return this;},eq(k,v){assert.equal(k,'user_id');assert.equal(v,id);return this;},
+  async maybeSingle(){return {data:{payload,updated_at:'2026-01-04T00:00:00Z'}};}};
+ const client={from:()=>query,auth:{getUser:async()=>({data:{user:{id}}})}};
+ const {balances}=await accountBalances(client,storage,'2026-01-02');
+ assert.deepEqual(balances.map(b=>[b.usd,b.shares.TQQQ]),[[100,0],[0,5]]);
+ let reads=0;
+ client.auth.getUser=async()=>({data:{user:{id:reads++?'other':id}}});
+ await assert.rejects(accountBalances(client,storage,'2026-01-02'),/계정 확인 실패/);
+});

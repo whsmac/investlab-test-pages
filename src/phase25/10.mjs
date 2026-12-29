@@ -1,3 +1,4 @@
+import {connectBalances} from './holdings.mjs';
 import {forecast} from '../analysis/phase25-market-forecast.mjs';
 import {portfolioRowsFor} from '../market/load-published-portfolio-history.mjs';
 import {ruleKey as key,checkTrade} from './trade-alerts.mjs';
@@ -113,5 +114,5 @@ export async function render(root,market){
  };
  form.oninput=()=>{if(form.checkValidity())update();else graph.replaceChildren();};
  form.onsubmit=e=>{e.preventDefault();update();};
- symbol.onchange=()=>{fields[0].value=fields[1].value=0;update();};update();
+ connectBalances(form,symbol,fields,last?.date,update);update();
 }
