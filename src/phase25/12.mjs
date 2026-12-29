@@ -33,7 +33,7 @@ export function render(root,market){
    for(const v of results)actual[v.i]=v.close;
    plot(box,{'실제 보고':actual,'발행 전망(추정)':r.values},r.values.map((_,i)=>i?'+'+i+'거래일':r.date));
    el(box,'small','Yahoo Finance · 이 기기의 전망 저장 시각 '+new Date(r.created).toLocaleString('ko-KR'));
-   outcomePanel(box,r,history);
+   outcomePanel(box,r,history,market.indices.get(r.symbol==='NDX'?'SPX':'NDX'));
    if(r.evidence?.length){
     const evidence=fold(box,'발행 당시 입력 근거 '+r.evidence.length+'개');
     crossPanel(evidence,r.cross);

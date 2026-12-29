@@ -619,3 +619,25 @@ test('B320 is separate from forecast evidence and only visible after the review'
  assert.equal(sourceGap('cdx_hy',t).availability,'free-exact-unconfirmed');
  assert.equal(sourceGap('vix',t),null);
 });
+
+test('v36–37 preserve assumptions, exclude reviewed signals once and account for the entire interval',async t=>{
+ t.mock.method(Date,'now',()=>Date.parse('2026-12-29T17:00:00.000Z'));
+ const {jointStudy}=await import('../src/phase25/held-scenario.mjs');
+ const {sourceGap}=await import('../src/phase25/source-gaps.mjs');
+ const data={symbol:'NDX',date:'2026-12-28',base:100,path:Array(10).fill(120)};
+ const entries=trackerDefinitions.map(({id},i)=>({id,usage:i<24?'공개 모델':i<31?'개인 비교 전용':'양쪽 보류'}));
+ const ledger={...data,entries,version:'v32'};
+ const personal=entries.slice(24,31).map(({id})=>({id,sign:-1}));
+ const choices=new Map([[entries[31].id,-1]]);
+ const ids=entries.slice(0,24).map(r=>r.id).filter(id=>sourceGap(id));
+ const closes=Array(10).fill(80);
+ const run=ids=>jointStudy(ledger,{...data,gapStudy:{ids,closes}},personal,[],choices);
+ const result=run(ids);
+ assert.deepEqual(result.ranges,jointStudy(ledger,data,personal,[],choices).ranges);
+ assert.deepEqual(result.withoutGaps.ranges,jointStudy(ledger,{...data,path:closes},
+  personal.map(v=>sourceGap(v.id)?{...v,sign:0}:v),[],choices).ranges);
+ assert.equal(result.unresolved.length,15);
+ result.ranges.forEach(({low,high},i)=>assert.ok(Math.abs(high-low-result.unresolved.reduce((n,r)=>n+r.widths[i],0))<1e-9));
+ assert.throws(()=>run([...ids,ids[0]]));
+ assert.throws(()=>run(ids.slice(1)));
+});

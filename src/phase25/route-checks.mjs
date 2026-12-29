@@ -21,7 +21,8 @@ export function routeChecks(box,rows){
  const panel=fold(box,'기존 1.5 수집 결과 대조 · 선택 사항');
  el(panel,'small','1.5 수집 진단, 공개자료 기록, 사전 준비표 또는 일일 검토 초안 JSON을 이 탭에서만 읽습니다. 파일을 저장하거나 전망·CSV에 반영하지 않습니다. 창을 숨기거나 닫으면 해제됩니다.');
  const file=el(el(panel,'label','수집 진단 파일 '),'input');
- file.type='file';file.accept='.json';file.style.maxWidth='100%';
+ el(panel,'small','제안 · 1.5 누적 출처 대조는 누적 파일 하나 또는 공개자료 기록 최대 40개(합계 2 MiB)를 선택하세요.');
+ file.multiple=true;file.type='file';file.accept='.json';file.style.maxWidth='100%';
  const status=el(panel,'p'),line=el(panel,'p');
  status.setAttribute('aria-live','polite');
  const sections=el(panel,'div');
@@ -46,6 +47,18 @@ export function routeChecks(box,rows){
   }
   if(data.researchOnly){
    status.textContent=data.completedAt+' · 공개자료 기록 전용 · 수집 진단 없음';
+   const history=data.researchHistory;
+   if(history){
+    status.textContent+=' · 중복 제외 근거 '+history.uniqueReferences+'건 · 새 관측 0건';
+    for(const d of history.days)
+     el(sections,'small',d.day+' · 보관본 대조 '+d.archiveReferences+'건 · 공개 원문 점검 '+d.publicReferences+'건');
+    for(const item of history.items.filter(r=>r.uniqueReferences)){
+     const name=rows.find(r=>r.route.id===item.id)?.route.label??item.id;
+     const view=fold(sections,name+' · 근거 '+item.uniqueReferences+'건');
+     el(view,'p',intakeAuditSummary(reader,item.id)).style.overflowWrap='anywhere';
+    }
+   }
+   if(selected)line.textContent=intakeAuditSummary(reader,selected.id);
    return;
   }
   const checked=rows.filter(r=>data.items.get(r.route.id).length);
@@ -81,7 +94,7 @@ export function routeChecks(box,rows){
   if(selected)line.textContent=[selected.label,intakeAuditSummary(reader,selected.id),dailyDraftSummary(reader,selected.id)].filter(Boolean).join(' · ');
  }
  function clear(){file.value='';reader.clear();}
- file.onchange=()=>{const f=file.files[0];file.value='';if(f)reader.open(f);else clear();};
+ file.onchange=()=>{const files=Array.from(file.files);file.value='';if(files.length)reader.openMany(files);else clear();};
  el(panel,'button','진단 해제').onclick=clear;
  panel.ontoggle=()=>{if(!panel.open)clear();};
  const clearReview=reviewPanel(box);

@@ -139,7 +139,7 @@ export async function readPrivateArchive(client,{isCurrent=()=>true,consent=fals
  const wanted=id=>!targets||targets.has(id);
  const items=prior?new Map(prior.items):new Map(),baseItems=prior?new Map(prior.baseItems):new Map(),failed=[];
  if(targets)for(const id of targets)items.delete(id);
- if(includeM2&&wanted('m2')){try{items.set('m2',await readBoardM2ForOwner(client,{ownerId:owner,today,isCurrent}));}catch{check(isCurrent());failed.push('m2');}}
+ if(includeM2&&wanted('m2')){try{items.set('m2',await readBoardM2ForOwner(client,{ownerId:owner,today,isCurrent,resume:prior?.items.get('m2')??null}));}catch{check(isCurrent());failed.push('m2');}}
  for(const id of PRIVATE_ARCHIVE_IDS.filter(wanted)){
   check(isCurrent());
   const keys=ARCHIVE_KEYS.filter(k=>k.id===id).map(k=>k.key);

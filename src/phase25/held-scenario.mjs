@@ -1,3 +1,4 @@
+import {sourceGap} from './source-gaps.mjs';
 import {signalWeight} from './macro-sensitivity.mjs';
 import {el,fold,fmt,plot,select} from './ui.mjs';
 import {trackerDefinitions} from './tracker-model.mjs';
@@ -82,13 +83,15 @@ export function jointStudy(ledger,publicResult,personal,archive,choices){
   check(sign===1||sign===-1);
   add(id,sign,1,'양쪽 보류');
  }
+ const pending=[];
  let count=0;
- for(const {id,group} of trackerDefinitions){
+ for(const {id,group,label} of trackerDefinitions){
   const role=byId.get(id);
   if(role==='공개 모델')continue;
   check(role==='양쪽 보류'||role==='개인 비교 전용');
   if(!groups.has(group))groups.set(group,[]);
   groups.get(group).push(votes.get(id));
+  if(!votes.has(id))pending.push({id,group,label});
   count++;
  }
  check(count===23&&groups.size>0);
@@ -105,7 +108,23 @@ export function jointStudy(ledger,publicResult,personal,archive,choices){
   const value=base+move*(1-against),edge=base+move*(1-against-unknown);
   return {session:i+1,value,low:Math.min(value,edge),high:Math.max(value,edge)};
  });
- return {symbol,date,groups:groups.size,unset:count-votes.size,ranges};
+ const unresolved=pending.map(row=>({...row,widths:path.map(close=>
+  Math.abs(close-base)/(4*groups.size*groups.get(row.group).length))
+ })).sort((a,b)=>b.widths.at(-1)-a.widths.at(-1));
+ const result={symbol,date,groups:groups.size,unset:count-votes.size,ranges,unresolved};
+ const comparison=publicResult.gapStudy;
+ if(comparison){
+  const publicIds=trackerDefinitions.filter(d=>byId.get(d.id)==='공개 모델'&&sourceGap(d.id)).map(d=>d.id);
+  const {ids,closes}=comparison;
+  check(publicIds.length>0&&Array.isArray(ids)&&publicIds.length===ids.length&&
+   publicIds.every(id=>ids.includes(id))&&Array.isArray(closes));
+  const personalIds=personal.filter(s=>sourceGap(s.id)).map(s=>s.id);
+  // Keep group denominators and explicit assumptions fixed in both runs.
+  const neutral=personal.map(s=>personalIds.includes(s.id)?{...s,sign:0}:s);
+  const alternative=jointStudy(ledger,{symbol,date,base,path:closes},neutral,archive,choices);
+  result.withoutGaps={publicIds,personalIds,ranges:alternative.ranges};
+ }
+ return result;
 }
 
 export function heldPanel(parent,session,results,applied=[],label,risk){
@@ -178,6 +197,23 @@ function drawAssumptions(parent,rows,results,baseline,isPublic=false,joint=null)
     el(group,'p',r.symbol+' · '+r.date+' 기준 · '+r.groups+'개 축 · 미지정 '+r.unset+'개');
     for(const v of r.ranges.filter(v=>[1,5,10].includes(v.session)))
      el(group,'p','+'+v.session+'거래일 추정 '+fmt(v.value)+(r.unset?' · 범위 '+fmt(v.low)+' ~ '+fmt(v.high):''));
+    if(r.withoutGaps){
+     const {publicIds,personalIds,ranges}=r.withoutGaps;
+     const view=fold(group,'제안 v36 · '+r.symbol+' 출처 제약 신호 제외 비교');
+     el(view,'small','1.5 B320 기준 · 공개 신호 제외 후 개인 신호를 중립 처리합니다. 축별 배분과 사용자 가정은 유지합니다.');
+     for(const [title,ids] of [['공개',publicIds],['개인',personalIds]])
+      el(view,'p',title+' '+ids.length+'개 · '+trackerDefinitions.filter(d=>ids.includes(d.id)).map(d=>d.label).join(', '));
+     for(const i of [0,4,9]){
+      const v=ranges[i];
+      el(view,'p','+'+v.session+'거래일 추정 '+fmt(r.ranges[i].value)+' → '+fmt(v.value)+(r.unset?' · 범위 '+fmt(v.low)+' ~ '+fmt(v.high):''));
+     }
+    }
+    if(r.unset){
+     const view=fold(group,'제안 v37 · '+r.symbol+' 미지정 지표별 범위');
+     el(view,'small','한 지표의 방향 가정에 따른 범위 폭 추정 · +1 / +5 / +10거래일 순 · 포인트 단위입니다. 관측값이나 적중률이 아닙니다.');
+     for(const v of r.unresolved)
+      el(view,'p',v.label+' · '+[0,4,9].map(i=>fmt(v.widths[i])).join(' / '));
+    }
    }
   }
   if(choices.size<rows.length){

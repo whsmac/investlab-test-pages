@@ -210,3 +210,16 @@ test('v31 uses only other sessions for its baseline and never amplifies v29',asy
  assert.equal(run({...sample,other:other.slice(1)},true),null);
  assert.equal(day.excess,undefined);
 });
+
+test('v38 pairs the same intervening closes and preserves standalone outcomes',async()=>{
+ const {pairedReleases}=await import('../src/phase25/release-outcomes.mjs');
+ const {rows,items,coverage}=fixture();
+ const {sessions}=breadthAdjustment(rows,[1],items,coverage,{symbol:'NDX',rows});
+ const peer=rows.map(r=>({...r,close:100}));
+ const read=()=>pairedReleases(sessions,rows,peer,rows[7].date)[0].outcomes;
+ assert.equal(read()[1].spread,read()[1].change);
+ peer[4].breakBefore=true;
+ assert.equal(read()[0].peerChange,0);
+ assert.equal(read()[1].spread,undefined);
+ assert.ok(Number.isFinite(read()[1].change));
+});

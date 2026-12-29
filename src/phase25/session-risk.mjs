@@ -67,7 +67,7 @@ export function sessionRisk({indices,items,model},chunks,now=new Date(),cta,repo
   total??=ids.length+signals.length;
   if(ids.length+signals.length!==total||new Set([...ids,...signals.map(s=>s.id)]).size!==total)return null;
   const base=rows.at(-1).close,path=f.estimates.map(r=>r.close);
-  results.push({symbol,date:rows.at(-1).date,base,path,prior:sensitivity(base,path,prior),adjusted:sensitivity(base,path,signals)});
+  results.push({symbol,date:rows.at(-1).date,base,path,gapStudy:f.coverage.sensitivity?.find(r=>r.key==='sourceGaps'),prior:sensitivity(base,path,prior),adjusted:sensitivity(base,path,signals)});
  }
  return {signals,results,priorTotal:total-signals.length+prior.length,version:'v'+currentVersions[selected],total};
 }

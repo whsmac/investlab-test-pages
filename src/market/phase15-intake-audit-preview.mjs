@@ -1,3 +1,4 @@
+import {parsePublicResearchHistory,publicResearchHistory,publicResearchHistorySummary} from './phase15-public-research-history.mjs';
 import {parseDailyPrecheck} from './phase15-daily-precheck.mjs';
 // User-selected metadata only; never calls a source, writes storage or grants acceptance.
 import {parsePublicResearchNotes,publicResearchSummary} from './phase15-public-research-notes.mjs';
@@ -59,6 +60,9 @@ function parseAudit(raw,now=Date.now()){
 const kst=x=>new Date(Date.parse(x)+9*3600000).toISOString().slice(0,10);
 const researchMap=items=>{const map=new Map();for(const r of items){if(!map.has(r.id))map.set(r.id,[]);map.get(r.id).push(r);}return map;};
 export function parseIntakeAuditPreview(raw,now=Date.now()){
+ if(raw?.format==='P15_PUBLIC_REVIEW_HISTORY_1'){
+  const p=parsePublicResearchHistory(raw,now);return {completedAt:p.knownAt,items:new Map(plan.map(r=>[r.id,[]])),sectionChecks:new Map(),researchOnly:true,researchHistory:p};
+ }
  if(raw?.format==='P15_DAILY_PRECHECK_1'){
   const p=parseDailyPrecheck(raw,now),notes=[...p.items.flatMap(r=>r.publicNotes),...p.sectionPublicNotes];
   return {completedAt:p.preparedAt,items:new Map(plan.map(r=>[r.id,[]])),sectionChecks:new Map(),research:researchMap(notes),researchOnly:true,
@@ -114,21 +118,26 @@ export function dailyDraftSummary(reader,id){
 }
 export function createIntakeAuditPreview({clock=Date.now,onChange=()=>{}}={}){
  let state={status:'idle',data:null},generation=0;
- async function open(file){
+ async function open(file){return openMany([file]);}
+ async function openMany(files){
   const g=++generation;state={status:'loading',data:null};onChange();
   try{
-   check(file&&/\.json$/i.test(file.name)&&Number.isSafeInteger(file.size)&&file.size>0&&file.size<=2*1024*1024);
-   const bytes=await file.arrayBuffer();check(bytes.byteLength===file.size);
-   const parsed=parseIntakeAuditPreview(JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes)),clock());
+   check(Array.isArray(files)&&files.length>0&&files.length<=40&&files.every(file=>file&&/\.json$/i.test(file.name)&&Number.isSafeInteger(file.size)&&file.size>0)&&files.reduce((n,f)=>n+f.size,0)<=2*1024*1024);
+   const raws=[];
+   for(const f of files){const bytes=await f.arrayBuffer();check(bytes.byteLength===f.size);if(g!==generation)return;raws.push(JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes)));}
+   const now=clock();
+   if(raws.length>1)check(raws.every(r=>r?.format==='P15_PUBLIC_REVIEW_NOTES_1'));
+   const parsed=parseIntakeAuditPreview(raws.length===1?raws[0]:publicResearchHistory(raws,{knownAt:new Date(now).toISOString()}),now);
    if(g!==generation)return;state={status:'ready',data:parsed};
   }catch{if(g!==generation)return;state={status:'error',data:null};}
   onChange();
  }
  function clear({notify=true}={}){generation++;state={status:'idle',data:null};if(notify)onChange();}
- return {view:()=>state,open,clear};
+ return {view:()=>state,open,openMany,clear};
 }
 export function intakeAuditSummary(reader,id){
  const state=reader.view();if(!state.data)return null;
+ if(state.data.researchHistory)return publicResearchHistorySummary(state.data.researchHistory,id);
  const notes=state.data.research?.get(id)??[],memo=notes.length?'별도 공개자료 점검 기록 · '+notes.map(publicResearchSummary).join(' / ')+' · 실제 계정 저장/정식 판정 아님':null;
  if(state.data.researchOnly)return memo;
  const checks=state.data.items.get(id)??state.data.sectionChecks?.get(id);if(!checks)return memo;
