@@ -1,0 +1,9 @@
+# B544 | 2026-12-30 KST | 공개 출처 추가 탐색·확보 불가 사유와 중복 방지
+공개 검색 결과를 B536 누적 근거 및 기존 B519/B530 기록과 대조. 새 동일정의 시장 관측값 없음. 추가 원자료 다운로드·유료 구매·계정 저장 없음.
+- SOX 선행 P/E: https://historyofmarket.com/semi/semi-fwdpe/ 12/28 13.5배(추정/기존 B241), https://dollarliquidity.com/en/valuation 12/27 세 지수 배수는 기존 이전판; https://thedigest.info/charts.html 은 12/1 데이터·12/28 재작성, US-filing SOX 대용 후행 P/E(보고/계산)이며 실제 SOX NTM 아님. Nasdaq 공식 지수 페이지는 가격만.
+- CTA: https://hedgeweek.com/news/hedge-funds-and-ctas-support-s-p-500-rebound-goldman-sachs-says 12/22 보도, 횡보 조건의 1주/1개월 전망 및 연기금 월말 추정은 기존 기록. 일별 동일 Goldman 추정 원표 없음. Reuters 12/28의 주간 펀드 유입은 별도 모집단.
+- NDX CY2027 순이익률: https://www.xtb.com/en/market-analysis/it-s-happened-analysts-have-just-cut-their-earnings-forecasts-for-the-nasdaq-100-for-the-first-time-in-months 12/29 P/E·EPS 기존 B427, https://secure.markets.com/ae/analysis/nasdaq-100-forecast-2027 12/8 지수 가격 시나리오 기존판. 같은 지수/기간의 순익·매출 전망 원행 미확인.
+- CDX IG/HY: LCH 공개 표의 12/28 표 머리·12/24 행(기존 B248/B519)이며 동일 시각 IG47V1/HY47V2 딜러 호가 아님. 공개 DTCC 거래 중앙값 별도.
+- 공급사 재고: https://www.trendforce.com/research/download/RP261218KL 12/21 수정 보고서는 서버 출하·수급 전망 정성 요약으로 공급사 재고량 아님. https://www.trendforce.com/research/download/RP261216WI 12/16 상세 DRAM 공급사 및 수요처 재고표 유료 표시(기존), https://www.trendforce.com/presscenter/news/20261229-13376.html 12/29 가격 전망(기존 B493)도 공급사별 실제 재고 아님. eSSD 동일 정의 무료 원행 미확인. HBM 실계약가 신규 동일 SKU 공개 원행 역시 미확인.
+- 14개 지표 동일 정의 미확인: CDX IG/HY, FINRA(무료 표 확보, 원본 대조 대기), 개인/CTA/연기금/기관 순매수(모집단·기준 기간 차이), S&P 500/SOX 선행 P/E(상세 원표 제품 편입 조건), Nasdaq-100 선행 P/E(산식·판본 비교), Nasdaq-100 CY2027 순이익률 전망, DRAM/NAND(규격·현물/계약 정의), HBM(실제 계약가와 보도·모형 구분). 별도 재고 섹션도 보류. 무료 동일 정의 미확인은 영구 확보 불가 판단 아님; 유료 필요 확인된 자료도 구매하지 않음.
+- 47개 지표 및 59개 항목 × 6개 기준 = 354칸(75 PASS/26 FAIL/253 BLOCKED), 84 공개 좌표/74 출처 작업/14 동일 정의 미확인, 실환경 0/59 유지. 서버/실화면/실계정/정기 실행·TEST/main/2.5·실제 발송 없음.
