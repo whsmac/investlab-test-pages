@@ -1,3 +1,5 @@
+import {renderPrimaryPublicReference} from './phase15-primary-public-reference.mjs';
+import {createFngPublicReader} from '../market/phase15-fng-public-reader.mjs';
 import {renderPublicEvidence} from './phase15-public-evidence-ui.mjs';
 import {renderNdxPublicEvidence,renderCdxSettlementReference} from './phase15-muse-b224-evidence-ui.mjs';
 import {localReportPoints} from '../market/phase15-report-points.mjs';
@@ -171,6 +173,8 @@ function localHistoryCardSummary(id){
  const candidates=[localGiwReaders.get(id),id==='dow'?localDjiaReader:null,localFredReaders.get(id),id==='vix'?localVixReader:null,id==='sp500_forward_pe'?localFedPeReader:null,id==='nasdaq100_futures'?localNqYahooReader:null,id==='nasdaq'?localNasdaqReader:null,localNqSentimentReaders.get(id),id==='btc_etf'?localBtcEtfReader:null];
  return candidates.map(r=>r?.summary?.()).find(Boolean)||null;
 }
+const fngPublicReader=createFngPublicReader();
+function refreshFngPublic(accountDay){const work=fngPublicReader.refresh(accountDay);render();work.then(()=>render());}
 function indicatorCard(item,expanded=new Set()){
  const view=periodView(item,item.rows,period),card=el('article','indicator-card');
  if(expanded.has('source-panel'))card.dataset.sourceOpen='true';
@@ -180,6 +184,7 @@ function indicatorCard(item,expanded=new Set()){
  if(fact&&item.reportedFields.length>1){value.textContent='';for(const f of item.reportedFields)value.append(el('div','',f.label+' '+(f.value===null?'미확인':num(f.value)+' '+f.unit)));}
  header.append(name,value);card.append(header);
  card.append(el('p','muted',statusLabel(item)));
+ const primaryReference=renderPrimaryPublicReference(item,period,{fngReader:fngPublicReader,onRefresh:refreshFngPublic,expanded});if(primaryReference)card.append(primaryReference);
  const localHistorySummary=localHistoryCardSummary(item.id);
  if(localHistorySummary)card.append(el('p','muted','별도 개인 참고이력 · '+localHistorySummary+' · 본 그래프/현재값과 구분'));
  const basis=h41BasisReference(item.id,item.lastAsOf);

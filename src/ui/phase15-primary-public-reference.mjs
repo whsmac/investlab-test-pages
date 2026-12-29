@@ -1,0 +1,53 @@
+import {FINRA_REFERENCE as F} from '../market/phase15-finra-reference.mjs';
+import {MEMORY_SPOT as M} from '../market/phase15-memory-spot-reference.mjs';
+import {FNG_PUBLIC} from '../market/phase15-fng-public-reference.mjs';
+import {periodView} from '../market/phase15-model.mjs';
+import {renderScalarChart} from './phase15-scalar-chart.mjs';
+const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
+const num=(x,d=3)=>x.toLocaleString('ko-KR',{maximumFractionDigits:d});
+const pct=x=>(x>0?'+':'')+num(x,2)+'%';
+function link(source,url){const a=el('a','',source);a.href=url;a.target='_blank';a.rel='noopener noreferrer';return a;}
+function table(headers,rows){
+ const wrap=el('div','phase15-table-scroll'),t=el('table','phase15-table'),head=el('thead'),tr=el('tr');
+ for(const label of headers){const th=el('th','',label);th.setAttribute('scope','col');tr.append(th);}
+ head.append(tr);t.append(head);const body=el('tbody');
+ for(const row of rows){const r=el('tr');for(const v of row)r.append(el('td','',String(v)));body.append(r);}
+ t.append(body);wrap.append(t);return wrap;
+}
+function finra(period){
+ const p=el('section','phase15-public-primary');
+ const [[month,value],[,prior]]=F.rows;
+ p.append(el('strong','','FINRA 공식 월별 마진잔고'),el('p','latest',num(value,0)+' USD 백만'),el('p','muted',month+' · 보고 · 전월 '+pct((value/prior-1)*100)+' · Z.1 분기 대체자료와 별도'));
+ const item={id:'margin_debt',label:F.source,kind:'balance',datePrecision:'month',cadence:'월간',unit:F.unit,references:[],binding:{source:F.source,sourceUrl:F.url}};
+ const rows=[...F.rows].reverse().map(([m,value])=>({date:m+'-01',value,source:F.source,sourceUrl:F.url,kind:F.kind}));
+ const v=periodView(item,rows,period);
+ if(v.points.length>=2)p.append(renderScalarChart(item,v));
+ p.append(el('p','muted',v.status+(v.change?.percent!=null?' · 선택 기간 '+pct(v.change.percent):'')+' · 보관 범위 2025-11~2026-11'));
+ const d=el('details');d.dataset.detailKey='finra-primary';d.append(el('summary','','월별 원표 '+F.rows.length+'개월'),table(['기준월','USD 백만'],F.rows.map(([m,n])=>[m,num(n,0)])));p.append(d);
+ p.append(el('p','muted',F.definition+' · 조회 '+F.checkedOn+' · '+F.publicationNote),link(F.source,F.url));return p;
+}
+function memory(id){
+ const p=el('section','phase15-public-primary');
+ p.append(el('strong','','TrendForce 제품별 현물 호가'),el('p','muted',M.kind+' · '+M.scope+' · 기존 가격지수와 별도 · 조회 '+M.checkedOn));
+ for(const g of M.groups.filter(x=>x.id===id)){
+  p.append(el('h4','',g.board),el('p','muted','세션 '+g.asOf),table(['제품','평균 USD','변화율'],g.rows.map(([sku,value,change])=>[sku,num(value),pct(change)])),el('p','muted',g.note));
+ }
+ p.append(link(M.source,M.url));return p;
+}
+export function renderPrimaryPublicReference(item,period,{fngReader,onRefresh,expanded=new Set()}={}){
+ if(item.id==='margin_debt'){const p=finra(period);
+  for(const n of p.children)if(n.dataset?.detailKey==='finra-primary')n.open=expanded.has('finra-primary');return p;}
+ if(['dram_price','nand_price'].includes(item.id))return memory(item.id);
+ if(item.id!=='fear_greed')return null;
+ const latest=item.rows?.at(-1),accountDay=latest?.date||item.lastAsOf||null;
+ const state=fngReader?.status(accountDay)||{current:FNG_PUBLIC},r=state.current;
+ if(latest&&latest.date>=r.asOf&&latest.value===r.value&&!state.canRefresh&&!state.loading&&!state.error&&/Alternative\.me/i.test(latest.source||''))return null;
+ const p=el('section','phase15-public-primary');
+ p.append(el('strong','','Alternative.me 공개 심리지수'),el('p','latest',r.value+' 포인트 · '+r.classification),el('p','muted',r.observedAt+' · 보고 · 조회 '+r.checkedOn+' · 계정 저장/자동수집 성공 아님'));
+ if(latest?.date===r.asOf&&latest.value!==r.value)p.append(el('p','warning','동일 기준일 계정 수치와 불일치 · 별도 표시'));
+ if(latest?.date>r.asOf)p.append(el('p','muted','계정에 더 최근 관측 있음 · 공개 보관판 참고'));
+ p.append(link(r.source,r.url));
+ if(state.error)p.append(el('p','warning',state.error+' · 기존 공개 관측 유지'));
+ if(state.loading||state.canRefresh){const b=el('button','','새 공개 관측 조회');b.type='button';b.disabled=!!state.loading;b.addEventListener('click',()=>onRefresh?.(accountDay));p.append(b);}
+ return p;
+}
