@@ -83,6 +83,11 @@ export function publicHttpFailure(status){
   (status>=500&&status<600?'server-error-http':status>=300&&status<400?'redirect-http':'http-status');
  const e=Error(reason);e.httpStatus=status;return e;
 }
+// Only observed HTTP status is propagated; never include raw exception text or URLs.
+export function httpIssueFields(error){
+ const status=error?.httpStatus;
+ return Number.isInteger(status)&&status>=300&&status<=599?{httpStatus:status,reason:publicHttpFailure(status).message}:{};
+}
 export function guardedLoader(gate,load){
  const cache=new Map(),issues=new Map();
  const read=async (raw,max)=>{

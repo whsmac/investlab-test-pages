@@ -2,7 +2,7 @@
 // Personal SQL batches go to a new private directory outside the checkout.
 import {collectCredit,creditHandoffs} from './phase15-credit-median.mjs';
 import {createHash} from 'node:crypto';
-import {scheduledSourceGate,guardedLoader,scheduledIntakeMode,publicHttpFailure} from './phase15-source-gate.mjs';
+import {scheduledSourceGate,guardedLoader,scheduledIntakeMode,publicHttpFailure,httpIssueFields} from './phase15-source-gate.mjs';
 import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
 import {mkdtemp,writeFile,readFile} from 'node:fs/promises';
@@ -332,7 +332,7 @@ export async function collect({now=new Date(),load=download,loadStatus=load===do
     entries.set(feed+'@'+through,{feed,...r});
    }catch(e){
     const plan=plans.get(feed);
-    audit.push({feed,through,...(plan?{start:plan.windows.get(through),backfill:through<plan.last,sessionCheck}:{}),status:'retry',reason:e.code===22?'http-error':e.code===28?'timeout':/^[a-z-]+$/.test(e.message)?e.message:'read-or-format'});}
+    audit.push({feed,through,...(plan?{start:plan.windows.get(through),backfill:through<plan.last,sessionCheck}:{}),status:'retry',reason:e.code===22?'http-error':e.code===28?'timeout':/^[a-z-]+$/.test(e.message)?e.message:'read-or-format',...httpIssueFields(e)});}
   }));
  }
  for(const k of feeds)if(reuse.includes(k))audit.push({feed:k,status:'phase1-reuse'});
@@ -457,7 +457,7 @@ export async function collectWeekly({now=new Date(),load=download,seen=[],reuse=
    const current=new Set([...known,...batch.map(d=>d.document_key)]);
    audit.push({feed,latest,gaps,conflicts,status:gaps||weekDue(feed,current,end)?'stale-retry':'checked',
     candidates:pending.length,observations:pending.reduce((n,d)=>n+d.payload.rows.length,0)});
-  }catch{audit.push({feed,status:'retry',reason:'weekly-source-or-baseline'});}
+  }catch(e){audit.push({feed,status:'retry',reason:'weekly-source-or-baseline',...httpIssueFields(e)});}
  }
  return {audit,documents};
 }
@@ -474,7 +474,7 @@ export async function collectFsr({now=new Date(),load=downloadPublic,seen=[],reu
  }
  let published;
  try{published=editions((await get(INDEX,1000000)).text,end);}
- catch{return {documents,audit:[{feed,status:'retry',reason:'fsr-index'}]};}
+ catch(e){return {documents,audit:[{feed,status:'retry',reason:'fsr-index',...httpIssueFields(e)}]};}
  for(const edition of published){
   if(edition===BASE_EDITION||[...known].some(k=>k.startsWith('p15fsr_'+edition.replaceAll('-','')+'_')))continue;
   try{
@@ -487,7 +487,7 @@ export async function collectFsr({now=new Date(),load=downloadPublic,seen=[],reu
    ensure(validReport(key,p,digest));
    documents.push({document_key:key,payload:p});
    audit.push({feed,edition,latest:p.close,months:p.months.length,status:'checked',candidates:1});
-  }catch{audit.push({feed,edition,status:'retry',reason:'fsr-edition'});}
+  }catch(e){audit.push({feed,edition,status:'retry',reason:'fsr-edition',...httpIssueFields(e)});}
  }
  if(!audit.length)audit.push({feed,status:'no-new-edition',latestEdition:published.at(-1),candidates:0});
  return {documents,audit};
@@ -508,7 +508,7 @@ export async function collectGpu({now=new Date(),load=downloadPublic,seen=[],reu
    if(!known.has(key))documents.push({document_key:key,payload:p});
    const partial=key.includes('_partial_');
    audit.push({feed,month,partial,status:partial&&month<end.slice(0,7)?'stale-retry':'checked',candidates:known.has(key)?0:1});
-  }catch{audit.push({feed,month,status:'retry',reason:'gpu-month'});}
+  }catch(e){audit.push({feed,month,status:'retry',reason:'gpu-month',...httpIssueFields(e)});}
  }
  return {documents,audit};
 }
@@ -562,7 +562,7 @@ export async function collectPairs({now=new Date(),load=downloadPublic,seen=[],r
      }catch(e){
       pending.length=offset;
       if(full)throw e;
-      stats.windows.push({start,end:through,status:'retry'});
+      stats.windows.push({start,end:through,status:'retry',...httpIssueFields(e)});
       stats.status='retry';stats.reason='pair-source-or-definition';
      }
     }
@@ -577,7 +577,7 @@ export async function collectPairs({now=new Date(),load=downloadPublic,seen=[],r
     stats.metricSampleDifference=series.coverage[3]!==series.coverage[4];
    }
    documents.push(...pending);stats.candidates=pending.length;audit.push(stats);
-  }catch(e){audit.push({feed,status:'retry',reason:e.message==='revised-baseline'?e.message:'pair-source-or-definition'});}
+  }catch(e){audit.push({feed,status:'retry',reason:e.message==='revised-baseline'?e.message:'pair-source-or-definition',...httpIssueFields(e)});}
  }
  return {audit,documents};
 }
@@ -588,7 +588,7 @@ export async function reviewHbm({now=new Date(),load=downloadPublic,reuse=[]}={}
   const url=hbmReport(day),r=await load(url,500000);
   ensure(r.url===url&&r.body.byteLength<=500000&&r.retrievedAt.slice(0,10)>=day);
   return {...hbmFreshness(day,new TextDecoder('utf-8',{fatal:true}).decode(r.body)),retrievedAt:r.retrievedAt};
- }catch{return {feed:'hbm',day,status:'retry',reason:'daily-report-unavailable-or-changed'};}
+ }catch(e){return {feed:'hbm',day,status:'retry',reason:'daily-report-unavailable-or-changed',...httpIssueFields(e)};}
 }
 const guardedOwner=`select o.user_id from public.investlab_phase2_pilot_owner o
  where (select count(*) from public.investlab_phase2_pilot_owner)=1
@@ -782,7 +782,7 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
 // Discovery only. The 2026-12-18 article is already linked. Do not request it again.
 export async function collectAnnual({now=new Date(),load=downloadPublic,seen=[],reuse=[]}={}){
  const feed='annual',audit=[],documents=[],known=[...checkpointKeys(seen)];
- const done=status=>({audit:[{feed,status}],documents});
+ const done=(status,extra={})=>({audit:[{feed,status,...extra}],documents});
  if(reuse.includes(feed))return done('phase1-reuse');
  // Check Saturday KST after the Friday publication cycle. In December also check daily.
  const kst=new Date(+now+9*3600000);
@@ -797,7 +797,7 @@ export async function collectAnnual({now=new Date(),load=downloadPublic,seen=[],
   const {html}=await get(earningsIndex);
   ensure(html.includes('insight.factset.com')&&html.includes('Earnings'));
   urls=previewLinks(html);
- }catch{return done('index-retry')}
+ }catch(e){return done('index-retry',httpIssueFields(e))}
  if(!urls.length)return done('no-new-preview-link');
  const staged=new Map();
  for(const url of urls){
@@ -815,7 +815,7 @@ export async function collectAnnual({now=new Date(),load=downloadPublic,seen=[],
     staged.set(prefix,null);audit.push({feed,status:'revision-review',url});continue;
    }
    staged.set(prefix,{document_key,payload});
-  }catch{audit.push({feed,status:'source-review',url})}
+  }catch(e){audit.push({feed,status:'source-review',url,...httpIssueFields(e)})}
  }
  for(const doc of staged.values())if(doc){
   documents.push(doc);

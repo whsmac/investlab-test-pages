@@ -1,3 +1,4 @@
+import {httpIssueFields} from './phase15-source-gate.mjs';
 // Serverless, credential-free. Published dates never stand for actual settlement dates.
 import {createHash} from 'node:crypto';
 import {isoDay} from '../src/market/phase15-account-daily.mjs';
@@ -68,7 +69,7 @@ export async function collectChips({now=new Date(),load,seen=[],reuse=[]}){
   }
   documents.push(...pending);
   audit.push({feed:'lta',status:conflicts.length?'revision-review':'checked',candidates:pending.length,conflicts,excluded:review,latestReport:points.map(r=>r.published).sort().at(-1)});
- }catch{audit.push({feed:'lta',status:'retry'})}
+ }catch(e){audit.push({feed:'lta',status:'retry',...httpIssueFields(e)})}
  // A reused price series says nothing about a new inventory disclosure.
  const prices=!reuse.includes('contracts'),quantity=!reuse.includes('inventory')&&
   new Date(+now+8*3600000).toISOString().slice(0,10)>'2026-12-29';
@@ -112,7 +113,7 @@ export async function collectChips({now=new Date(),load,seen=[],reuse=[]}){
      pending.set(prefix,doc);
     }
     editions.push({url,images,conflicts,status:conflicts?'revision-review':images.length?'table-review':'text-review'});
-   }catch{editions.push({url,status:'retry'})}
+   }catch(e){editions.push({url,status:'retry',...httpIssueFields(e)})}
   }
   for(const d of stock.values())if(d){
    documents.push(d);
@@ -122,7 +123,7 @@ export async function collectChips({now=new Date(),load,seen=[],reuse=[]}){
   const additions=[...pending.values()].filter(Boolean);
   documents.push(...additions);
   audit.push({feed:route,status:editions.some(e=>e.status==='retry')?'partial-retry':editions.some(e=>e.conflicts)?'revision-review':'checked',editions,...(prices?{candidates:additions.length}:{scanOnly:true})});
- }catch{audit.push({feed:route,status:'retry'})}
+ }catch(e){audit.push({feed:route,status:'retry',...httpIssueFields(e)})}
  return {audit,documents};
 }
 
@@ -142,7 +143,7 @@ export async function collectInventory({now=new Date(),load,seen=[],reuse=[],bac
  try{
   const index=await get(INVENTORY_INDEX);
   for(const d of inventoryDays(index.html,day))days.add(d);
- }catch{audit.push({feed,status:'retry',reason:'index'})}
+ }catch(e){audit.push({feed,status:'retry',reason:'index',...httpIssueFields(e)})}
  for(const published of [...days].sort().reverse()){
   try{
    check(isoDay(published)&&published<=day);
@@ -173,7 +174,7 @@ export async function collectInventory({now=new Date(),load,seen=[],reuse=[],bac
    }
    documents.push({document_key,payload});known.add(document_key);
    audit.push({feed,published,status,month:fact.month,candidates:1});
-  }catch{audit.push({feed,published,status:'retry',reason:'report'})}
+  }catch(e){audit.push({feed,published,status:'retry',reason:'report',...httpIssueFields(e)})}
  }
  for(const doc of quantities.values())if(doc){
   documents.push(doc);
@@ -197,11 +198,11 @@ export async function collectResearch({load,seen=[],reuse=[],articles=[]}){
   const links=researchLinks((await get(industryIndex)).text);
   for(const url of links)urls.add(url);
   audit.push({feed,status:'index-checked',links:links.length});
- }catch{audit.push({feed,status:'retry',reason:'index'})}
+ }catch(e){audit.push({feed,status:'retry',reason:'index',...httpIssueFields(e)})}
  for(const url of urls){
   check(/^https:\/\/news\.einfomax\.co\.kr\/news\/articleView\.html\?idxno=\d{7,9}$/.test(url));
   let source;
-  try{source=await get(url)}catch{audit.push({feed,url,status:'retry'});continue;}
+  try{source=await get(url)}catch(e){audit.push({feed,url,status:'retry',...httpIssueFields(e)});continue;}
   try{
    const {text,receipt,retrievedAt}=source;
    const payload={...parseResearch(text,url),receipt,retrievedAt};

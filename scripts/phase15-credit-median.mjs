@@ -1,3 +1,4 @@
+import {httpIssueFields} from './phase15-source-gate.mjs';
 // Private candidates for the existing curated route. No direct inserts or benchmark closes.
 import {isoDay,closeDay} from '../src/market/phase15-account-daily.mjs';
 import {curatedEditions,CURATED_REPORT_FOLLOWUPS} from '../src/market/phase15-curated-report-policy.mjs';
@@ -107,7 +108,7 @@ export async function collectCredit({now=new Date(),reuse=[],load}={}){
     report(feed,'definition-review',{through,limit,blockedFrom:checking,count:staged.length});
    }
   }
- }catch{for(const feed of pending.keys())report(feed,'source-review');}
+ }catch(e){for(const feed of pending.keys())report(feed,'source-review',httpIssueFields(e));}
  return {audit,facts};
 }
 
