@@ -29,10 +29,11 @@ export async function readAccountBundle(client,current,{history=readAccountHisto
  }
  const owner=await user();
  let rejected=0;
+ const unavailable=[];
  const [files,updates]=await Promise.all([
   history(client,current,owner),
-  extra(client,current,{expectedOwner:owner,onInvalid:()=>rejected++}).then(rows=>({ok:true,rows}),()=>({ok:false,rows:[]}))
+  extra(client,current,{expectedOwner:owner,onInvalid:()=>rejected++,onUnavailable:prefix=>unavailable.push(prefix)}).then(rows=>({ok:true,rows}),()=>({ok:false,rows:[]}))
  ]);
  if(await user()!==owner||!current())throw Error('changed-account');
- return {files,...updates,rejected};
+ return {files,...updates,rejected,...(unavailable.length?{unavailable}:{})};
 }

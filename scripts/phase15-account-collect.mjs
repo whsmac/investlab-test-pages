@@ -7,6 +7,7 @@ import {mkdtemp,writeFile,readFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
+import {previewLinks,previewIdentity,previewKey,validPreview,parsePreview,earningsIndex} from '../src/market/phase15-annual-preview.mjs';
 import {inspectSources} from './phase15-source-timing.mjs';
 import {DAILY,collectionBoundary,boundaryReceipts,isoDay,dailyUrl,closeDay,validPrice,validRecord,identityOf} from '../src/market/phase15-account-daily.mjs';
 import {WEEKLY,baselineKey,weekDue,weeklyUrl,parseWeekly,weeklyIdentity,validWeekRecord} from '../src/market/phase15-account-weekly.mjs';
@@ -124,7 +125,7 @@ function build(feed,row,meta,state,peer){
 }
 function checkpointKeys(seen){
  const keys=new Set(seen.map(d=>typeof d==='string'?d:d.document_key));
- ensure([...keys].every(k=>/^p15inventory_qty_(?:ssd|dram)_20[0-9]{2}Q[1-4]_[re]_[a-f0-9]{24}$/.test(k)||/^p15release[0-9]{8}_tf(?:SSD|DRAM)20[0-9]{2}Q[1-4]_[a-f0-9]{24}$/.test(k)||/^p15inventory_research_[0-9]{8}_[a-f0-9]{24}$/.test(k)||/^p15inventory_[0-9]{6}_[a-f0-9]{24}$/.test(k)||/^p15release\d{8}_vlsiLta_[a-f0-9]{24}$/.test(k)||/^p15pair_(?:bounds_\d{8}|(?:ndx|spx)_\d{4}Q[1-4])_[a-f0-9]{24}$/.test(k)||/^p15gpu_\d{6}_(?:closed|partial)_[a-f0-9]{24}$/.test(k)||/^(?:p15fsr|p15obs_[a-z]+|p15week_(?:WTREGEN|WRESBAL))_\d{8}_[a-f0-9]{24}$/.test(k)),'invalid-checkpoint');
+ ensure([...keys].every(k=>/^p15release\d{8}_fsCY20\d{2}_[a-f0-9]{12}_[a-f0-9]{24}$/.test(k)||/^p15inventory_qty_(?:ssd|dram)_20[0-9]{2}Q[1-4]_[re]_[a-f0-9]{24}$/.test(k)||/^p15release[0-9]{8}_tf(?:SSD|DRAM)20[0-9]{2}Q[1-4]_[a-f0-9]{24}$/.test(k)||/^p15inventory_research_[0-9]{8}_[a-f0-9]{24}$/.test(k)||/^p15inventory_[0-9]{6}_[a-f0-9]{24}$/.test(k)||/^p15release\d{8}_vlsiLta_[a-f0-9]{24}$/.test(k)||/^p15pair_(?:bounds_\d{8}|(?:ndx|spx)_\d{4}Q[1-4])_[a-f0-9]{24}$/.test(k)||/^p15gpu_\d{6}_(?:closed|partial)_[a-f0-9]{24}$/.test(k)||/^(?:p15fsr|p15obs_[a-z]+|p15week_(?:WTREGEN|WRESBAL))_\d{8}_[a-f0-9]{24}$/.test(k)),'invalid-checkpoint');
  return keys;
 }
 // Compare published precision only. Never join, round or replace stored series.
@@ -149,7 +150,7 @@ export async function collect({now=new Date(),load=download,loadStatus=load===do
  }
  const history=new Map();
  for(const key of known){
-  const m=/^p15obs_(nq|sentiment)_(\d{8})_/.exec(key);
+  const m=/^p15obs_([a-z]+)_(\d{8})_/.exec(key);
   if(m)history.set(m[0],(history.get(m[0])||0)+1);
  }
  const jobs=[...new Set(feeds.filter(k=>!reuse.includes(k)))];
@@ -203,17 +204,17 @@ export async function collect({now=new Date(),load=download,loadStatus=load===do
    if(feed==='vix'){
     if(match.has(row.date)&&match.get(row.date)!==row.value){report.conflicts++;continue;}
     state=match.has(row.date)?'matched':'single';
-    // A delayed FRED response cannot downgrade an already paired observation.
-    if(state==='single'&&known.has(dailyKey({feed,asOf:row.date,value:row.value,state:'matched'}))){
-     report.existing++;continue;
-    }
+
    }
    const candidate=build(feed,row,meta,state,state==='matched'?fred.meta:null);
-   if((feed==='nq'||feed==='sentiment')&&row.date>through){
+   if(row.date>through){
+    // Check all dated feeds against the existing key set without fetching their values.
+    // A new FRED confirmation of the same Cboe print is evidence, not a price correction.
     const count=history.get(candidate.document_key.slice(0,-24))||0;
-    if(count>1||count&&!known.has(candidate.document_key)){
-     report.conflicts++;report.lastRevision=row.date;
-    }
+    const other=feed==='vix'&&count?dailyKey({...candidate.payload,state:state==='single'?'matched':'single'}):null;
+    const same=Number(known.has(candidate.document_key))+Number(!!other&&known.has(other));
+    if(count>same){report.conflicts++;report.lastRevision=row.date}
+    if(state==='single'&&other&&known.has(other)){report.existing++;continue}
    }
    if(known.has(candidate.document_key)){report.existing++;continue;}
    result.push(candidate);report.candidates++;
@@ -350,7 +351,8 @@ const guardedOwner=`select o.user_id from public.investlab_phase2_pilot_owner o
 export function privateSql(docs){
  ensure(docs.length>0&&docs.length<=50&&new Set(docs.map(d=>d.document_key)).size===docs.length);
  for(const {document_key:key,payload:p} of docs){
-  if(p.format==='P15_INVENTORY_QUANTITY_1')ensure(validQuantity(key,p,sha(quantityIdentity(p))));
+  if(p.format==='P15_ANNUAL_PREVIEW_1')ensure(validPreview(key,p,sha(p.url),sha(previewIdentity(p))));
+  else if(p.format==='P15_INVENTORY_QUANTITY_1')ensure(validQuantity(key,p,sha(quantityIdentity(p))));
   else if(p.format==='P15_CONTRACT_RANGE_1')ensure(validContract(key,p,sha(contractIdentity(p))));
   else if(p.format==='P15_INVENTORY_RESEARCH_1')ensure(validResearch(key,p,sha(researchIdentity(p))));
   else if(p.format==='P15_INVENTORY_1')ensure(validInventory(key,p,sha(inventoryIdentity(p))));
@@ -388,6 +390,7 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
    where d.module='research_reference' and d.revision=1 and
    ((d.document_key ~ '^p15release[0-9]{8}_vlsiLta_[a-f0-9]{24}$' and d.payload->>'format'='P15_RELEASE_1')
     or (d.document_key ~ '^p15release[0-9]{8}_tf(SSD|DRAM)20[0-9]{2}Q[1-4]_[a-f0-9]{24}$' and d.payload->>'format'='P15_CONTRACT_RANGE_1')
+    or (d.document_key ~ '^p15release[0-9]{8}_fsCY20[0-9]{2}_[a-f0-9]{12}_[a-f0-9]{24}$' and d.payload->>'format'='P15_ANNUAL_PREVIEW_1')
     or (d.document_key ~ '^p15inventory_qty_(ssd|dram)_20[0-9]{2}Q[1-4]_[re]_[a-f0-9]{24}$' and d.payload->>'format'='P15_INVENTORY_QUANTITY_1')
     or (d.document_key ~ '^p15inventory_research_[0-9]{8}_[a-f0-9]{24}$' and d.payload->>'format'='P15_INVENTORY_RESEARCH_1')
     or (d.document_key ~ '^p15inventory_[0-9]{6}_[a-f0-9]{24}$' and d.payload->>'format'='P15_INVENTORY_1')
@@ -399,7 +402,7 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   process.exit(0);
  }
  const reuse=(process.env.PHASE15_REUSED||'').split(',').filter(Boolean);
- ensure(reuse.every(k=>['fsr','gpu','bounds','ndx','spx','hbm','contracts','inventory','inventory-research'].includes(k)||Object.hasOwn(DAILY,k)||Object.hasOwn(WEEKLY,k)),'unknown-reuse');
+ ensure(reuse.every(k=>['annual','fsr','gpu','bounds','ndx','spx','hbm','contracts','inventory','inventory-research'].includes(k)||Object.hasOwn(DAILY,k)||Object.hasOwn(WEEKLY,k)),'unknown-reuse');
  const seen=process.env.PHASE15_SEEN?JSON.parse(await readFile(process.env.PHASE15_SEEN,'utf8')):[];
  const now=new Date();
  const {end,audit,documents}=await collect({now,reuse,seen});
@@ -411,6 +414,8 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  documents.push(...gpu.documents);audit.push(...gpu.audit);
  const pairs=await collectPairs({now,reuse,seen});
  documents.push(...pairs.documents);audit.push(...pairs.audit);
+ const annual=await collectAnnual({now,reuse,seen});
+ documents.push(...annual.documents);audit.push(...annual.audit);
  const chips=await collectChips({now,reuse,seen,load:downloadPublic});
  documents.push(...chips.documents);audit.push(...chips.audit);
  const inventory=await collectInventory({now,reuse,seen,load:downloadPublic});
@@ -424,4 +429,49 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   for(const [k,sql] of Object.entries(pair))await writeFile(join(dir,(i/25)+'-'+k+'.sql'),sql,{mode:0o600});
  }
  console.log(JSON.stringify({end,audit,candidates:documents.length,dir,stored:false}));
+}
+
+// Discovery only. The 2026-12-18 article is already linked. Do not request it again.
+export async function collectAnnual({now=new Date(),load=downloadPublic,seen=[],reuse=[]}={}){
+ const feed='annual',audit=[],documents=[],known=[...checkpointKeys(seen)];
+ const done=status=>({audit:[{feed,status}],documents});
+ if(reuse.includes(feed))return done('phase1-reuse');
+ // Check Saturday KST after the Friday publication cycle. In December also check daily.
+ const kst=new Date(+now+9*3600000);
+ if(kst.getUTCMonth()!==11&&kst.getUTCDay()!==6)return done('not-due');
+ async function get(url){
+  const r=await load(url,1500000);
+  ensure(r.url===url&&r.body.byteLength>0&&r.body.byteLength<=1500000&&new Date(r.retrievedAt).toISOString()===r.retrievedAt);
+  return {html:new TextDecoder('utf-8',{fatal:true}).decode(r.body),receipt:sha(r.body),retrievedAt:r.retrievedAt};
+ }
+ let urls;
+ try{
+  const {html}=await get(earningsIndex);
+  ensure(html.includes('insight.factset.com')&&html.includes('Earnings'));
+  urls=previewLinks(html);
+ }catch{return done('index-retry')}
+ if(!urls.length)return done('no-new-preview-link');
+ const staged=new Map();
+ for(const url of urls){
+  const urlHash=sha(url);
+  if(known.some(k=>k.startsWith('p15release')&&k.includes('_fsCY')&&k.includes('_'+urlHash.slice(0,12)+'_'))){
+   audit.push({feed,status:'existing'});continue;
+  }
+  try{
+   const {html,receipt,retrievedAt}=await get(url);
+   const payload={...parsePreview(url,html),receipt,retrievedAt};
+   const hash=sha(previewIdentity(payload)),document_key=previewKey(payload,urlHash,hash);
+   ensure(validPreview(document_key,payload,urlHash,hash));
+   const prefix=document_key.slice(0,-37);
+   if(known.some(k=>k.startsWith(prefix))||staged.has(prefix)){
+    staged.set(prefix,null);audit.push({feed,status:'revision-review',url});continue;
+   }
+   staged.set(prefix,{document_key,payload});
+  }catch{audit.push({feed,status:'source-review',url})}
+ }
+ for(const doc of staged.values())if(doc){
+  documents.push(doc);
+  audit.push({feed,status:'candidate',published:doc.payload.published,target:doc.payload.target,candidates:1});
+ }
+ return {documents,audit};
 }

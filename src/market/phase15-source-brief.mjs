@@ -9,7 +9,11 @@ export const supplierReports=Object.freeze([
   text:'2026년 2분기 말 추정 · 재고 2~4주 이내',url:'https://stock.jrj.com.cn/2026/08/05133558022300.shtml'},
  {date:'2026-09-07',source:'파이낸셜뉴스 · KB증권 인용',title:'삼성전자·SK하이닉스 메모리',
   period:'2026-Q3',window:'in-quarter',kind:'추정',unit:'일',exclusiveUpper:10,asOf:null,
-  text:'2026년 3분기 중 추정 · 재고 10일 미만',url:'https://www.fnnews.com/news/202609071558267595'}
+  text:'2026년 3분기 중 추정 · 재고 10일 미만',url:'https://www.fnnews.com/news/202609071558267595'},
+ {date:'2026-11-26',source:'한국은행 · 경제전망보고서 그림 45',title:'국내 메모리 재고 변화 · HBM 제외',
+  period:'2026-Q4',window:'October-only',kind:'추정',asOf:null,
+  text:'2026년 4분기 중 10월 자료 · 재고 감소세 지속 추정 · 최종재 메모리 수입·수출 비율 기준, 재고 수량 미확인',
+  url:'https://www.bok.or.kr/portal/bbs/P0002359/view.do?menuNo=200443&nttId=11067100'}
 ].map(Object.freeze));
 export const closeStory=Object.freeze({
  marketDay:'2026-12-28',publishedKst:'2026-12-29 06:18 KST',source:'연합뉴스',kind:'보도',

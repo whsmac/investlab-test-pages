@@ -6,7 +6,8 @@ async function sha(text){
  const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text));
  return Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,'0')).join('');
 }
-import {readPage} from './phase15-account-read.mjs';
+import {previewIdentity,validPreview} from './phase15-annual-preview.mjs';
+import {readPage,retryable} from './phase15-account-read.mjs';
 import {boundaryReceipts,validRecord,identityOf} from './phase15-account-daily.mjs';
 import {decodeWeek,weeklySummaries} from './phase15-account-weekly.mjs';
 import {decodeReport} from './phase15-account-fsr.mjs';
@@ -73,12 +74,13 @@ export function decodeRelease(d,owner){
  check(['series','unit','url'].every(k=>typeof p[k]==='string'&&p[k].trim()&&p[k].length<=500)&&new URL(p.url).protocol==='https:'&&!new URL(p.url).username&&!new URL(p.url).password&&Number.isFinite(p.value));
  return p;
 }
-export async function readReleases(client,current,{onInvalid=()=>{},now=Date.now(),expectedOwner}={}){
+export async function readReleases(client,current,{onInvalid=()=>{},now=Date.now(),expectedOwner,onUnavailable}={}){
  const user=async()=>{check(current());const r=await client.auth.getUser();check(current()&&!r.error&&r.data?.user?.id&&!r.data.user.is_anonymous);return r.data.user.id};
  const owner=await user(),rows=[],seen=new Set(),weeks=[],pairs=[];
  if(expectedOwner!==undefined)check(owner===expectedOwner);
  const today=new Date(Number(now)+9*3600000).toISOString().slice(0,10);
  for(const prefix of ['p15release','p15obs','p15week','p15fsr','p15gpu','p15pair','p15inventory']){
+  const rollback=[rows.length,weeks.length,pairs.length];
   let before=null,remaining=null;
   for(;;){
    const get=()=>{
@@ -87,7 +89,18 @@ export async function readReleases(client,current,{onInvalid=()=>{},now=Date.now
     if(before)query=query.lt('document_key',before);
     return query.order('document_key',{ascending:false}).range(0,199);
    };
-   const {data,error,count}=await readPage(get,current);
+   const page=await readPage(get,current).catch(error=>{
+    if(!(error instanceof TypeError))throw error;
+    return {error,status:error.status??error.response?.status??0};
+   });
+   const {data,error,count}=page;
+   // Never use a prefix's first page if its tail was lost. It can contain revisions.
+   if(current()&&error&&onUnavailable&&retryable(page.status??error.status)){
+    check(await user()===owner&&current());
+    [rows.length,weeks.length,pairs.length]=rollback;
+    onUnavailable(prefix);
+    break;
+   }
    check(!error&&current()&&Array.isArray(data)&&data.length<=200);
    // A successful short response may still have a following page under an API row cap.
    if(count!=null){
@@ -115,6 +128,11 @@ export async function readReleases(client,current,{onInvalid=()=>{},now=Date.now
      else if(prefix==='p15gpu')rows.push(await decodeGpu(d,now));
      else if(prefix==='p15fsr')rows.push(await decodeReport(d,now));
      else if(prefix==='p15week')weeks.push(await decodeWeek(d,now));
+     else if(prefix==='p15release'&&/^p15release[0-9]{8}_fs/.test(d.document_key)){
+      const p=d.payload;
+      check(d.revision===1&&validPreview(d.document_key,p,await sha(p.url),await sha(previewIdentity(p)))&&Date.parse(p.retrievedAt)<=now);
+      rows.push(p);
+     }
      else if(prefix==='p15release'&&/^p15release[0-9]{8}_tf/.test(d.document_key)){
       const p=d.payload;
       check(d.revision===1&&validContract(d.document_key,p,await sha(contractIdentity(p)))&&Date.parse(p.retrievedAt)<=now);

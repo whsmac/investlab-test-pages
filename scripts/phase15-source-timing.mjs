@@ -25,7 +25,9 @@ export function sentimentStatus(text,rows,at){
   map.set(d,values[i]);
  });
  const common=rows.filter(r=>map.has(r.date)),different=common.filter(r=>r.value!==map.get(r.date));
- return {url:sentimentApi,asOf,common:common.length,differences:different.length,
+ const newYorkDay=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(asOf));
+ const tail=dates.at(-1);
+ return {url:sentimentApi,asOf,newYorkDay,tail,tailAhead:tail>newYorkDay,common:common.length,differences:different.length,
   lastDifference:different.at(-1)?.date??null,latestAgrees:rows.at(-1).value===map.get(rows.at(-1).date),finalCloseConfirmed:false};
 }
 export async function inspectSources(entries,audit,load){
@@ -40,7 +42,7 @@ export async function inspectSources(entries,audit,load){
    if(feed==='sentiment'){
     const status=sentimentStatus(text,rows,retrievedAt);
     record.snapshot={...status,retrievedAt};
-    if(!status.latestAgrees||status.differences)record.snapshotReview=true;
+    if(status.tailAhead||!status.latestAgrees||status.differences)record.snapshotReview=true;
    }else{
     const info=fredStatus(feed,text,rows,retrievedAt);
     record.publication={...info,retrievedAt};

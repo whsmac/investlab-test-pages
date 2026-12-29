@@ -164,6 +164,10 @@ export function adaptPhase1({trends=null,indices=null,fx=null,fomc=null,today=ne
   const known=route==='market-trends'||route==='market-indices'||route==='portfolio-fx';
   const source=route==='market-trends'?trends?.series:route==='market-indices'?indexSeries:route==='portfolio-fx'?new Map([['USDKRW',fx?.rows||[]]]):null;
   const rows=known?(source?.get(symbol)||[]).map(r=>({date:r.date,value:r.close,...(r.source?{source:r.source}:{})})):[]; 
+  // An overnight CL=F / GC=F quote can already carry tomorrow's US session date.
+  // The pilot file has only a generation day. A later edition must confirm this tail.
+  const pendingSession=route==='market-trends'&&['CL=F','GC=F'].includes(symbol)&&
+   validDay(trends?.generatedOn)&&rows.at(-1)?.date>=trends.generatedOn?rows.pop():null;
   const latest=rows.at(-1);
   const stale=!!latest&&(dateMs(date)-dateMs(latest.date)>7*DAY||trends?.stale?.has(symbol)===true);
   let status='보류',detail=reason||'기존 FX 저장본 공통 경로 연결 대기';
@@ -174,7 +178,8 @@ export function adaptPhase1({trends=null,indices=null,fx=null,fomc=null,today=ne
   const generated=route==='market-trends'?trends?.generatedOn:route==='market-indices'?indices?.generatedOn:null;
   // Report generation day is an existing file field, not publisher release or collection time.
   const sourceReportGeneratedOn=!!latest&&validDay(generated)&&generated>=latest.date&&generated<=date?generated:null;
-  out.set(def.id,{...def,rows,status,detail,lastAsOf:latest?.date??null,
+  if(pendingSession)detail+=' · '+pendingSession.date+' 생성일 이후 선물 행은 마감 미확인으로 제외';
+  out.set(def.id,{...def,rows,status,detail,...(pendingSession?{pendingSession}:{}),lastAsOf:latest?.date??null,
    sourcePublishedOn:null,sourceReportGeneratedOn,
    collectedAt:null,lastSuccessAt:null,version:null,estimated:known?false:def.estimate??null});
  }

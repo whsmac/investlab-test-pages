@@ -112,6 +112,7 @@ function drawBatch(){
 }
 let releases=[];
 import {createRestoreTask,readAccountBundle} from '../market/phase15-account-restore.mjs';
+import {preview2027,previewText} from '../market/phase15-annual-preview.mjs';
 import {liquidityBrief,hyAnnex,hySettlement} from '../market/phase15-source-brief.mjs';
 import {hasAccountSession,observationGroups} from '../market/phase15-account-history.mjs';
 const restore=createRestoreTask(restoreHistoryNow);
@@ -128,13 +129,13 @@ async function restoreHistoryNow(current){
   if(!privateItems.size&&!$('m2PrivateRead').disabled)void $('m2PrivateRead').onclick();
   const client=await existingM2Client();
   if(!current())return;
-  const {files,rows,ok,rejected}=await readAccountBundle(client,current);
+  const {files,rows,ok,rejected,unavailable=[]}=await readAccountBundle(client,current);
   if(!current())return;
   releases=rows;
   await localBatch.open(files);
   if(!current())return;
   const v=localBatch.view();
-  historyStatus('계정 장기 이력 '+(v.openedGroups===37&&v.openedFiles===39?'복원 완료':'일부 미복원')+' · '+(v.openedGroups||0)+'/37 경로 · 기준 자료 41개 중 이전 판본 2개 제외 · 최신 발표일은 지표별 확인 · '+(ok?'추가 기록 '+releases.length+'건'+(rejected?' · 형식 보류 '+rejected+'건':''):'추가 기록 조회 실패'));
+  historyStatus('계정 장기 이력 '+(v.openedGroups===37&&v.openedFiles===39?'복원 완료':'일부 미복원')+' · '+(v.openedGroups||0)+'/37 경로 · 기준 자료 41개 중 이전 판본 2개 제외 · 최신 발표일은 지표별 확인 · '+(ok?'추가 기록 '+releases.length+'건'+(rejected?' · 형식 보류 '+rejected+'건':'')+(unavailable.length?' · 일부 미복원 '+unavailable.map(k=>({p15obs:'일별',p15week:'주간',p15inventory:'재고',p15release:'발표',p15gpu:'GPU',p15fsr:'연준 보고서',p15pair:'분기·비교'})[k]).join(', ')+' · 탭 복귀 시 재시도':''):'추가 기록 조회 실패'));
  }catch{if(current())historyStatus('계정 장기 이력 복원 실패 · 로그인 상태 확인 후 다시 열어 주세요.');}
 }
 function clearLocalFiles(){releases=[];historyStatus('계정 장기 이력 해제');localBatch.clear();$('phase15LocalBatchFiles').value='';$('phase15LocalBatchNewEditions').checked=false;}
@@ -255,13 +256,32 @@ function indicatorCard(item,expanded=new Set()){
  if(view.points.length>=2&&!isStructured(item)){
   const spark=chart(item,view,{interactive:false});spark.className='phase15-chart phase15-spark';card.insertBefore(spark,details);
  }
+ if(item.pendingSession)details.append(el('p','muted',item.pendingSession.date+' '+num(item.pendingSession.value)+' '+item.unit+' · 파일 생성일과 같거나 이후인 선물 관측 · 마감 미확인, 종가 비교 제외'));
+ if(item.id==='sp500_growth_margin'){
+  const forecasts=[preview2027,...releases.filter(r=>r.format==='P15_ANNUAL_PREVIEW_1')].sort((a,b)=>b.published.localeCompare(a.published));
+  const panel=el('details','phase15-detail');
+  panel.append(el('summary','','FactSet 연간 전망 · '+forecasts[0].published));
+  for(const r of forecasts){
+   const a=el('a','',r.published+' 발표 원문');a.href=r.url;a.target='_blank';a.rel='noopener noreferrer';
+   const line=el('p','muted',previewText(r)+' · ');line.append(a);panel.append(line);
+  }
+  panel.append(el('p','muted','같은 발표판의 세 지표입니다. 세부 컨센서스 산정 시각은 미확인입니다.'));
+  card.append(panel);
+ }
+ if(item.id==='cnn_fear_greed'){
+  const a=el('a','muted','2026-12-28 장 마감 · 차트로그 52.3 보도와 FearGreedFlow 후속 기록 52.2 차이 · CNN 최종판 확인 전');
+  a.href='https://chartlog.net/stats/market-index/fear-greed-index/';a.target='_blank';a.rel='noopener noreferrer';details.append(a);
+ }
  if(item.id==='cdx_hy'){
   const note=el('p','muted','2026-12-23 기준 '+hyAnnex.name+' · RED '+hyAnnex.red+' · 거래 집계에는 판본과 종가 시각이 없어 동일 종가 미확인 · ');
   const a=el('a','','S&P 판본 공지');a.href=hyAnnex.url;a.target='_blank';a.rel='noopener noreferrer';note.append(a);details.append(note);
+  const snap=el('a','muted','S&P 수익지수의 기준 가격 · 뉴욕 17시와 런던 17시 구분 · 트래커 기준 시각 미확인');
+  snap.href='https://www.spglobal.com/spdji/en/documents/methodologies/methodology-itraxx-cdx-tr-er-return-indices.pdf';snap.target='_blank';snap.rel='noopener noreferrer';
+  const ref=el('p');ref.append(snap);details.append(ref);
   const lch=el('a','muted',hySettlement.valuation+' · '+hySettlement.instrument+' · '+hySettlement.kind+' '+hySettlement.rawPrice+' (LCH 원표 단위) · 지수 종가 별도');
   lch.href=hySettlement.url;lch.target='_blank';lch.rel='noopener noreferrer';details.append(lch);
  }
- const additions=releases.filter(r=>r.id===item.id);
+ const additions=releases.filter(r=>r.id===item.id&&r.format!=='P15_ANNUAL_PREVIEW_1');
  if(additions.length){
   const extra=el('details','');extra.append(el('summary','','계정 추가 발표 이력 '+additions.length+'건 · 발표일 또는 관측일순'));
   for(const group of observationGroups(additions)){
