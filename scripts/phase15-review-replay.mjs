@@ -38,6 +38,35 @@ const validGroups=p=>Array.isArray(p?.groups)&&p.groups.length>=1&&p.groups.leng
 const sameGroup=(a,b)=>{const {reviewRetrievedAt:ta,...x}=a,{reviewRetrievedAt:tb,...y}=b;
  return identity('memory-spot',{format:formats['memory-spot'],stored:false,retrievedAt:'2026-12-29T00:00:00.000Z',groups:[x]})===
  identity('memory-spot',{format:formats['memory-spot'],stored:false,retrievedAt:'2026-12-29T00:00:00.000Z',groups:[y]});};
+// An out-of-order *raw* report may already be one of the retained alternatives.
+// Suppress only a matching observed edition, not a new comparison or conflict.
+function alreadyRetainedEdition(feed,pending,prior){
+ try{
+  if(pending.kind!==prior.kind||pending.gap||pending.conflictOverflow||pending.olderConflictOverflow)return false;
+  parseReviewPreview(pending,feed,Date.parse(pending.retrievedAt));
+  if(feed==='finra'){
+   if(pending.source!==prior.source||pending.unit!==prior.unit||pending.previousReports?.length||pending.olderReports?.length)return false;
+   const key=finraEditionKey(pending);
+   return [...(prior.previousReports??[]),...(prior.olderReports??[])].some(r=>finraEditionKey(r)===key);
+  }
+  if(feed==='memory-spot'){
+   if(pending.source!==prior.source||pending.unit!==prior.unit||!validGroups(pending)||!validGroups(prior))return false;
+   return pending.groups.every(g=>!g.previousReports?.length&&!g.conflictOverflow&&prior.groups.some(p=>
+    boardKey(p)===boardKey(g)&&p.asOf===g.asOf&&p.status===g.status&&[p,...(p.previousReports??[])].some(r=>memorySpotRowsKey(r.rows)===memorySpotRowsKey(g.rows))));
+  }
+  if(feed==='cdx-note'){
+   if(pending.source!==prior.source||pending.asOf!==prior.asOf||pending.previousReports?.length||
+    JSON.stringify(pending.uncovered)!==JSON.stringify(prior.uncovered)||JSON.stringify(pending.mismatch)!==JSON.stringify(prior.mismatch))return false;
+   const key=rows=>JSON.stringify(rows);
+   return (prior.previousReports??[]).some(r=>key(r.rows)===key(pending.rows));
+  }
+  if(feed==='fng-source'){
+   if(pending.asOf!==prior.asOf||pending.missingDays!==prior.missingDays||pending.status==='same-date-conflict'||pending.previousRows||pending.additionalReports?.length)return false;
+   return fngReports(prior).some(r=>r.source===pending.source&&JSON.stringify(r.rows)===JSON.stringify(pending.rows));
+  }
+ }catch{}
+ return false;
+}
 export function planReviewReplay(feed,pending,prior=null){
  if(!Object.hasOwn(names,feed))throw Error('unknown review feed');
  if(!pending)return {pending:null,audit:null,carry:trusted(feed,prior)?prior:null};
@@ -46,8 +75,9 @@ export function planReviewReplay(feed,pending,prior=null){
  // A late-arriving prior response must not overwrite an independently staged
  // newer retrieval, even where a provider reuses the same observation date.
  if(priorOk&&key&&Date.parse(prior.retrievedAt)>Date.parse(pending.retrievedAt)){
-  const same=identity(feed,prior)===key;
-  return {pending:same?null:sign(feed,pending),carry:prior,audit:{feed,status:same?'pending-already-staged':'older-retrieval-review',stored:false}};
+  const exact=identity(feed,prior)===key,retained=!exact&&alreadyRetainedEdition(feed,pending,prior),same=exact||retained;
+  const status=retained?(feed==='finra'?(prior.olderReports??[]).some(r=>finraEditionKey(r)===finraEditionKey(pending))?'older-edition-already-staged':'unresolved-monthly-edition-conflict':feed==='memory-spot'?'unresolved-same-session-conflict':'unresolved-same-date-conflict'):exact?'pending-already-staged':'older-retrieval-review';
+  return {pending:same?null:sign(feed,pending),carry:prior,audit:{feed,status,stored:false}};
  }
  // A new session on one board must not discard a pending observation on another.
  // Only delta boards are staged; a carried board keeps its own actual retrieval time.
