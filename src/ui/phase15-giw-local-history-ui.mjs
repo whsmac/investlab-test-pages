@@ -22,6 +22,7 @@ export function renderGiwLocalHistory(id,reader,period){
   const add=el('button','','새 판본 열기'),remove=el('button','','새 판본만 해제');add.type=remove.type='button';add.disabled=n.status==='loading';remove.disabled=n.status==='idle';add.onclick=()=>void reader.openNext(file.files?.[0]);remove.onclick=()=>reader.clearNext();
   root.append(el('p','muted','기존 원본과 공통 20거래일 이상 원시 종가·날짜 전부 일치하고 이후 유효 관측이 있을 때만 별도 그래프를 표시합니다. 최신 날짜 모든 수치가 0인 행은 확정 종가 미확보로 표시하며 수치로 사용하지 않습니다. 원천/발표시각 확인 전에는 기존 판본이나 정식 비교를 대체하지 않습니다.'),label,add,remove,el('p',['error','pending'].includes(n.status)?'warning':'muted',n.message));
   if(n.pendingDate)root.append(el('p','warning','미확정 파일 날짜 '+n.pendingDate+' · 가격 관측 제외 · 원천 공표·갱신 성공 아님 · 장치 읽기 '+n.readAt));
+  if(n.status==='ready'&&n.selectedProof){const p=n.selectedProof;root.append(el('p','muted','선택 파일 SHA256 '+p.selectedSha.slice(0,16)+'… · '+p.selectedBytes+' bytes · '+(p.kind==='exact-receipt'?'원파일·시트 일치':p.kind==='giw-sheet'?'공식 History 시트 일치 · B195 원파일 SHA 별도':'원천 미대조')));}
   if(n.status==='pending'&&n.overlap)root.append(el('p','muted','공통 '+n.overlap.common+'일 일치 · 신규 유효 관측 0행 · 기존 원본 종료 '+s.summary.last));
   if(n.status==='ready')root.append(el('p','muted','공통 '+n.overlap.common+'일 ('+n.overlap.first+'~'+n.overlap.last+') · 신규 '+n.overlap.newRows+'행 · 파일 관측 종료 '+n.view.latest?.date+' · 장치 읽기 '+n.readAt),renderScalarChart({...byId.get(id),label:r.symbol+(n.verified?' · 확인된 EOD 이력':' · 선택 새 판본 (원천 미대조)'),binding:{}},n.view));
  }

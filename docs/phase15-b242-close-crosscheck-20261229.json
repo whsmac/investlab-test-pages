@@ -1,0 +1,9 @@
+{
+ "batch":"B242","checkedOn":"2026-12-29","date":"2026-12-28","scope":"existing EOD reuse and public source comparison only",
+ "rows":[
+  {"id":"nasdaq","symbol":"COMP","storedRaw":25090.63047132032,"priorHeadline":25017.48,"priorClose":25187.15,"fredClose":25090.63,"fredUrl":"https://fred.stlouisfed.org/series/NASDAQCOM","fredUpdated":"2026-12-28 22:39 CST","sheetMatch":true,"overlap":759,"source":"Nasdaq GIW/B195+B196 local worksheet · FRED","note":"기존 GIW/AP 값 재확인; 신규 관측 아님."},
+  {"id":"sox","symbol":"SOX","storedRaw":9825.0742193937,"priorHeadline":9634.51,"priorClose":9743.25,"fredClose":9825.07,"fredUrl":"https://fred.stlouisfed.org/series/NASDAQSOX","fredUpdated":"2026-12-28 22:46 CST","yahooClose":9825.07,"yahooUrl":"https://finance.yahoo.com/quote/%5ESOX/history/","alternateOverview":9825.07,"alternateUrl":"https://indexes.nasdaq.com/index/Overview/SOX","otherOverview":"https://indexes.nasdaq.com/index/overview/SOX","sheetMatch":true,"overlap":759,"source":"Nasdaq GIW/B195+B196 local worksheet · FRED · Yahoo","note":"같은 날짜 소문자 overview 9634.51은 이전 표시판, 대문자 Overview 9825.07이나 Previous Close/Net Change 불일치. 실제 EOD 행과 보관 시트/FRED/Yahoo 종가 일치; 조회 경로별 캐시·시각 차이 가능, 정확 원인은 미확인."},
+  {"id":"nasdaq100","symbol":"NDX","priorHeadline":27786.31,"priorClose":28003.51,"fredClose":27924.63,"fredUrl":"https://fred.stlouisfed.org/series/NASDAQ100","fredUpdated":"2026-12-28 22:38 CST","yahooClose":27924.63,"yahooHeadline":27924.64,"yahooUrl":"https://finance.yahoo.com/quote/%5ENDX/history/","source":"FRED · Yahoo 일별 종가 표","note":"Yahoo 헤더 27924.64와 일별 표 27924.63 차이 0.01pt. FRED 일별 종가와 일별 표 일치; 1단계 원본 및 B230 공식 헤더와 구분. 기존 계정 자료 일치 여부 미확인."}
+ ],
+ "formalResult":null,"accountWrites":0
+}

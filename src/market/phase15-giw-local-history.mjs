@@ -22,6 +22,14 @@ export const GIW_HISTORY_SHA=Object.freeze({
  nasdaq:'4f1d8784a5f4021221c6496b0e6a15bd0f2733fe80acd5772f5a3768204df48a',
  sox:'a1591543bdc2bf63ac9b5bc5b2d6c675411fb94089660ac39b43f8010b1271d6'
 });
+// The reference receipt describes the pinned source workbook, not the newly
+// selected file. Alternate ZIP packaging may verify only the History sheet.
+export function giwSelectedProof(id,{selectedSha,selectedBytes,sheetSha}){
+ const r=GIW_B195_RECEIPTS[id];
+ if(!r||!Number.isSafeInteger(selectedBytes)||selectedBytes<=0||selectedBytes>524288||![selectedSha,sheetSha].every(x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x)))throw Error('GIW proof metadata');
+ const exact=selectedBytes===r.bytes&&selectedSha===r.sha,sheet=sheetSha===GIW_HISTORY_SHA[id];
+ return Object.freeze({kind:sheet?(exact?'exact-receipt':'giw-sheet'):'unverified',selectedSha,selectedBytes,sheetSha,referenceSha:r.sha,referenceBytes:r.bytes});
+}
 export const GIW_COMP_TRADER_AUDIT=Object.freeze({common:245,matchingAtTwoDecimals:245,differentAtTwoDecimals:0,identicalRaw:0,first:'2026-01-02',last:'2026-12-22',directEarlier:512});
 const check=ok=>{if(!ok)throw Error('GIW EOD 원본 판본/형식 오류');};
 const digest=async b=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),x=>x.toString(16).padStart(2,'0')).join('');
@@ -77,24 +85,24 @@ export function createGiwLocalReader(id,{onChange=()=>{},now=()=>new Date()}={})
   try{
    check(file&&typeof file.arrayBuffer==='function'&&Number.isSafeInteger(file.size)&&file.size>0&&file.size<=524288);
    const bytes=await file.arrayBuffer();check(bytes.byteLength===file.size);
-   const exact=GIW_B195_RECEIPTS[id],hashMatches=bytes.byteLength===exact.bytes&&await digest(bytes)===exact.sha;
+   const exact=GIW_B195_RECEIPTS[id],selectedSha=await digest(bytes);
    const sheet=await readGiwNextSheetBytes(new Blob([bytes]));const xml=new TextDecoder('utf-8',{fatal:true}).decode(sheet);
-   const sheetMatches=await digest(sheet)===GIW_HISTORY_SHA[id];
+   const proof=giwSelectedProof(id,{selectedSha,selectedBytes:bytes.byteLength,sheetSha:await digest(sheet)}),hashMatches=proof.kind==='exact-receipt';
    const {rows,pendingDate}=parseGiwNextHistorySheet(xml,id,giwLatestCandidateDay(at));
    check(!pendingDate||pendingDate>base.at(-1).date);
    const overlap=verifyGiwNextOverlap(base,rows,{allowNoNew:!!pendingDate});
-   const verified=(hashMatches||sheetMatches)&&!pendingDate&&rows.length===exact.count&&rows[0].date===exact.first&&rows.at(-1).date===exact.last&&overlap.common===exact.overlap&&overlap.newRows===1;
+   const verified=proof.kind!=='unverified'&&!pendingDate&&rows.length===exact.count&&rows[0].date===exact.first&&rows.at(-1).date===exact.last&&overlap.common===exact.overlap&&overlap.newRows===1;
    if(requireVerified)check(verified);
    // Only a separate candidate display: verified base is never overwritten.
    if(g===nextGen){
     if(pendingDate&&!overlap.newRows)publishNext({status:'pending',message:'최신 날짜 전부 0 표시 · 확정 종가 미확보 · 기존 원본 유지',readAt:at.toISOString(),rows:null,overlap,pendingDate});
-    else publishNext({status:'ready',message:verified?(hashMatches?'B195 원파일 일치':'B196 공식 이력 시트 일치 · 파일 해시 다름')+' · 기존 원시 종가 759일 일치 · 12/28 EOD 1행 추가 · 발표시각/트래커 미대조':'구판 공통일 일치 · 신규 구간 출처·장마감 공표·거래일 미대조 (선택 파일 참고)'+(pendingDate?' · 최신 날짜 0 표시 제외':''),readAt:at.toISOString(),rows:verified?rows:rows.map(x=>({...x,source:r.symbol+' 선택 파일 (공식 신규 판본 미대조)',sourceUrl:''})),overlap,pendingDate,verified,hashMatches,receipt:verified?exact:null});
+    else publishNext({status:'ready',message:verified?(hashMatches?'B195 원파일 일치':'B196 공식 이력 시트 일치 · 파일 해시 다름')+' · 기존 원시 종가 759일 일치 · 12/28 EOD 1행 추가 · 발표시각/트래커 미대조':'구판 공통일 일치 · 신규 구간 출처·장마감 공표·거래일 미대조 (선택 파일 참고)'+(pendingDate?' · 최신 날짜 0 표시 제외':''),readAt:at.toISOString(),rows:verified?rows:rows.map(x=>({...x,source:r.symbol+' 선택 파일 (공식 신규 판본 미대조)',sourceUrl:''})),overlap,pendingDate,verified,hashMatches,selectedProof:proof,receipt:verified?exact:null});
    }
   }catch{if(g===nextGen)publishNext({...emptyNext(),status:'error',message:'새 판본 형식·기존 원본 공통일/정밀도·신규 기간 확인 실패 · 기존 원본 유지'});}
  }
  return {open,clear,openNext,clearNext,nativeHistory(){return state.status==='ready'?[historyChunk('giw-'+id+'-b171','exact-receipt',state.rows),...(next.verified?[historyChunk('giw-'+id+'-b195',next.hashMatches?'exact-receipt':'giw-sheet',next.rows)]:[])]:[];},
   view(period){if(state.status!=='ready')return {...state,summary:null,view:null};const def=byId.get(id),v=periodView(def,state.rows,period);
-   const newer={status:next.status,message:next.message,readAt:next.readAt,overlap:next.overlap,pendingDate:next.pendingDate,verified:!!next.verified,receipt:next.receipt??null,view:next.status==='ready'?periodView(def,next.rows,period):null};
+   const newer={status:next.status,message:next.message,readAt:next.readAt,overlap:next.overlap,pendingDate:next.pendingDate,verified:!!next.verified,receipt:next.receipt??null,selectedProof:next.selectedProof??null,view:next.status==='ready'?periodView(def,next.rows,period):null};
    return {status:state.status,message:state.message,readAt:state.readAt,summary:{count:r.count,first:r.first,last:r.last,periods:PERIODS.filter(p=>!!periodView(def,state.rows,p.id).change).length},view:v,newer};},
   summary:()=>state.status==='ready'?(next.verified?'GIW 확인 EOD 이력 '+next.receipt.count+'거래일 · '+next.receipt.last+' 종료 · 구판 별도 유지 · 정기 수집 아님 · 장치 읽기 '+next.readAt:'GIW 공식 EOD 개인 원본 '+r.count+'거래일 · '+r.last+' 종료 · 정기 수집 아님 · 장치 읽기 '+state.readAt):null};
 }
