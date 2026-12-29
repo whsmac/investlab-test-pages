@@ -27,7 +27,7 @@ export function createWatchlistDraft({getClient,onChange=()=>{}}={}){
   if(status!=='ready'||!owner||!client)return false;
   const normalized=typeof ticker==='string'?ticker.trim().toUpperCase():'';
   const index=tickers.indexOf(normalized);let next;
-  if(!validWatchTicker(normalized)){message='종목 형식 확인 · VIX 이용조건 보류 / VXN 오프라인 한정';notify();return false;}
+  if(!validWatchTicker(normalized)){message='종목 형식 확인 · VIX는 시장 지표에서 조회 / VXN 오프라인 한정';notify();return false;}
   if(type==='add'&&index===-1&&tickers.length<DRAFT_LIMIT)next=[...tickers,normalized];
   if(type==='remove'&&index>=0)next=tickers.filter(x=>x!==normalized);
   if(type==='move'&&index>=0&&[1,-1].includes(direction)&&index+direction>=0&&index+direction<tickers.length){next=[...tickers];[next[index],next[index+direction]]=[next[index+direction],next[index]];}

@@ -10,7 +10,7 @@ test('review worksheet strictly reconciles 59 official items and six acceptance 
  assert.deepEqual(plan.items.filter(x=>x.collectionHold).map(x=>x.id).sort(),[...PENDING_OFFICIAL_IDS].sort());
  assert.ok(plan.items.filter(x=>x.priority===1).every(x=>x.recordedState==='기존 공용 읽기'));
  assert.ok(plan.items.every((x,i)=>!i||x.priority>=plan.items[i-1].priority));
- assert.equal(plan.items.some(x=>x.id==='gold'),false);assert.equal(plan.items.find(x=>x.id==='vix').scope,'개인 연구 온라인 승인 · 원천 이용조건 보류');
+ assert.equal(plan.items.some(x=>x.id==='gold'),false);assert.equal(plan.items.find(x=>x.id==='vix').scope,'Yahoo Finance ^VIX 개인 일별 수집 · 공용 원표 별도');
  for(const x of plan.items){
   assert.equal(x.recordedVerdict,ledger.split('\n').find(l=>l.startsWith('|')&&l.includes('(`'+x.id+'`)')).split('|').at(-2).trim());
   assert.deepEqual(x.checks.map(c=>c.id),CHECKS.map(c=>c.id));

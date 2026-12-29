@@ -43,7 +43,7 @@ export function observedPercentile(rows,spec){
  return {value:(less+equal*.5)/selected.length*100,asOf:last.date,baseline:dates[0],observations:selected.length};
 }
 export function prepareIndicatorDisplay(raw,period){
- // Source-rights hold for VIX; VXN remains offline-only. Never expose injected values.
+ // Raw VIX values require a verified receipt. Yahoo observations are applied separately.
  if(raw.id==='vxn'||raw.id==='vix'&&!isVerifiedTrackerFact(raw))return {...(byId.get(raw.id)||raw),rows:[],status:'보류',lastAsOf:null,version:null,collectedAt:null,lastSuccessAt:null,sourcePublishedOn:null,sourceReportGeneratedOn:null,estimated:null,detail:raw.id==='vix'?VIX_HOLD_DETAIL:'개인·비상업·오프라인 연구 한정 — 웹 값·차트 제외',referenceHistory:referenceSettingsFor(raw.id).history,analysisNotes:[]};
  const settings=referenceSettingsFor(raw.id);
  let item=raw.kind==='inflation'?prepareInflation(raw):raw;

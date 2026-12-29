@@ -16,7 +16,7 @@ export function fredStatus(feed,text,rows,at){
  return {url,day,modified,nextReleaseDate:next,alignment};
 }
 export function sentimentStatus(text,rows,at){
- const {dates,values,asOf}=JSON.parse(text);
+ const {dates,values,asOf,indicators}=JSON.parse(text);
  check(Array.isArray(dates)&&Array.isArray(values)&&dates.length===values.length&&dates.length>0&&
   typeof asOf==='string'&&/(Z|[+-]\d\d:\d\d)$/.test(asOf)&&Date.parse(asOf)<=Date.parse(at));
  const map=new Map();
@@ -27,7 +27,24 @@ export function sentimentStatus(text,rows,at){
  const common=rows.filter(r=>map.has(r.date)),different=common.filter(r=>r.value!==map.get(r.date));
  const newYorkDay=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(asOf));
  const tail=dates.at(-1);
- return {url:sentimentApi,asOf,newYorkDay,tail,tailAhead:tail>newYorkDay,common:common.length,differences:different.length,
+ // Component labels sometimes repeat a date or follow the UTC response day.
+ // Inspect clocks only. Never derive the headline score or a market close from them.
+ const components=[];
+ const ny=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/New_York'});
+ for(const key of ['market_momentum_sp500','market_momentum_sp125','stock_price_strength','stock_price_breadth',
+  'put_call_options','market_volatility_vix','market_volatility_vix_50','junk_bond_demand','safe_haven_demand']){
+  const r=indicators?.[key];
+  if(!r)continue;
+  const d=r.dates?.at?.(-1);
+  if(!Number.isSafeInteger(r.asOf)||r.asOf<=0||r.asOf>Date.parse(at)||!isoDay(d)||
+   !Array.isArray(r.dates)||!Array.isArray(r.values)||r.dates.length!==r.values.length){
+   components.push({key,invalid:true});continue;
+  }
+  const actual=ny.format(r.asOf);
+  components.push({key,at:new Date(r.asOf).toISOString(),newYorkDay:actual,label:d,
+   ahead:d>actual,repeated:d===r.dates.at(-2)});
+ }
+ return {url:sentimentApi,asOf,newYorkDay,tail,components,tailAhead:tail>newYorkDay,common:common.length,differences:different.length,
   lastDifference:different.at(-1)?.date??null,latestAgrees:rows.at(-1).value===map.get(rows.at(-1).date),finalCloseConfirmed:false};
 }
 export async function inspectSources(entries,audit,load){

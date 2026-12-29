@@ -160,8 +160,12 @@ export async function readReleases(client,current,{onInvalid=()=>{},now=Date.now
   }
  }
  check(await user()===owner&&current());
- return reconcileReleases([...rows,...weeklySummaries(weeks),...pairedSeries(pairs)]);
+ const result=reconcileReleases([...rows,...weeklySummaries(weeks),...pairedSeries(pairs)]);
+ for(const r of result)if(r.feed==='yvix'&&r.format==='P15_DAILY_2')restoredVix.add(Object.freeze(r));
+ return result;
 }
+const restoredVix=new WeakSet();
+export const isRestoredYahooVix=r=>restoredVix.has(r);
 export function reconcileReleases(rows){
  const groups=new Map(),out=[];
  for(const r of rows){

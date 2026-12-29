@@ -54,7 +54,7 @@ export const INDICATORS=Object.freeze([
  row('risk','hy_spread','하이일드 스프레드','rate','%',D,hy,{referencePending:true}),
  row('risk','cdx_ig','CDX 투자등급','spread_bp','bp',U,held('지수 제공처·계약 단위 확인'),{referencePending:true}),
  row('risk','cdx_hy','CDX 하이일드','spread_bp','단위 확인 필요',U,held('지수 제공처·가격/스프레드 정의 확인'),{referencePending:true}),
- row('risk','vix','VIX','points','포인트',D,vixHeld,{interpretation:'위험선은 참고 기준; 이용조건 확인 전 온라인 관측값 표시 보류'}),
+ row('risk','vix','VIX','points','포인트',D,vixHeld,{interpretation:'위험선은 참고 기준 · Yahoo 종가와 Cboe·FRED 공통 이력을 구분'}),
  row('risk','cnn_fear_greed','CNN 공포·탐욕 지수','points','포인트',D,held('CNN')),
  row('risk','fear_greed','가상자산 공포·탐욕 (Alternative.me 대안)','points','포인트',D,held('Alternative.me 비트코인 심리지수','본인 보관 읽기·트래커 공급자 대조 대기'),{alternativeDefinition:'Alternative.me 비트코인 심리지수 · Muse 확인: 트래커 공급자 동일 · 값/기준일 미대조'}),
  row('flows','margin_debt','FINRA 신용잔고','balance','금액',M,finra,{referencePending:true}),

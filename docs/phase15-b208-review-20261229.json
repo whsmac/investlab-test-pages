@@ -1,0 +1,391 @@
+{
+  "formalResult": null,
+  "trackerCompared": false,
+  "counts": {
+    "indicators": 47,
+    "sections": 12,
+    "slots": 354,
+    "needsTracker": 24,
+    "existingBasis": 2,
+    "distinct": 21,
+    "trackerItems": 19,
+    "screenOnly": [
+      "bank_reserves",
+      "tga"
+    ]
+  },
+  "ndx": {
+    "sec": {
+      "date": "2026-10-06",
+      "reported": 31224.69,
+      "traderMatch": true,
+      "phaseOneMatch": false,
+      "source": "https://www.sec.gov/Archives/edgar/data/72971/000183988226050207/r10572wfc_424b2-33932.htm"
+    },
+    "deviations": [
+      {
+        "date": "2026-01-15",
+        "hundredths": -1,
+        "withinTraderRange": true
+      },
+      {
+        "date": "2026-03-06",
+        "hundredths": 1,
+        "withinTraderRange": true
+      },
+      {
+        "date": "2026-04-22",
+        "hundredths": 1,
+        "withinTraderRange": true
+      },
+      {
+        "date": "2026-04-23",
+        "hundredths": 1,
+        "withinTraderRange": true
+      },
+      {
+        "date": "2026-04-29",
+        "hundredths": -1,
+        "withinTraderRange": true
+      },
+      {
+        "date": "2026-09-04",
+        "hundredths": -1,
+        "withinTraderRange": true
+      },
+      {
+        "date": "2026-10-06",
+        "hundredths": -22,
+        "withinTraderRange": true
+      },
+      {
+        "date": "2026-10-15",
+        "hundredths": 1,
+        "withinTraderRange": true
+      },
+      {
+        "date": "2026-10-19",
+        "hundredths": 1,
+        "withinTraderRange": true
+      },
+      {
+        "date": "2026-11-10",
+        "hundredths": -1,
+        "withinTraderRange": true
+      }
+    ],
+    "overOneCent": 1
+  },
+  "nq": {
+    "changed": [
+      {
+        "date": "2026-12-24",
+        "fields": [
+          "Close",
+          "Volume",
+          "Adj Close"
+        ]
+      }
+    ],
+    "fieldMatch": {
+      "oldMatchesEstimatedVolume": true,
+      "oldMatchesLast": true,
+      "newMatchesSettlement": true,
+      "newMatchesEstimatedVolume": false,
+      "newMatchesYahooHistory": true
+    },
+    "volumeDelta": 206809,
+    "volumeEqualsPriorDay": true,
+    "contractConfirmed": false
+  },
+  "yahoo": {
+    "url": "https://finance.yahoo.com/quote/%5EVIX/history/",
+    "phaseOneRows": 0,
+    "cross": [
+      {
+        "date": "2026-12-24",
+        "yahoo": 14.82,
+        "cboe": true,
+        "fred": true,
+        "fearVix": true,
+        "sp500": true
+      },
+      {
+        "date": "2026-12-28",
+        "yahoo": 15.43,
+        "cboe": true,
+        "fred": null,
+        "fearVix": true,
+        "sp500": true
+      }
+    ]
+  },
+  "sentiment": {
+    "asOf": "2026-12-29T01:00:00+00:00",
+    "components": [
+      {
+        "key": "market_momentum_sp500",
+        "at": "2026-12-28T21:36:52.000Z",
+        "newYorkDay": "2026-12-28",
+        "label": "2026-12-28",
+        "ahead": false,
+        "repeated": true
+      },
+      {
+        "key": "market_momentum_sp125",
+        "at": "2026-12-28T21:36:52.000Z",
+        "newYorkDay": "2026-12-28",
+        "label": "2026-12-28",
+        "ahead": false,
+        "repeated": true
+      },
+      {
+        "key": "stock_price_strength",
+        "at": "2026-12-28T23:59:42.000Z",
+        "newYorkDay": "2026-12-28",
+        "label": "2026-12-28",
+        "ahead": false,
+        "repeated": true
+      },
+      {
+        "key": "stock_price_breadth",
+        "at": "2026-12-28T23:59:40.000Z",
+        "newYorkDay": "2026-12-28",
+        "label": "2026-12-28",
+        "ahead": false,
+        "repeated": true
+      },
+      {
+        "key": "put_call_options",
+        "at": "2026-12-28T21:23:59.000Z",
+        "newYorkDay": "2026-12-28",
+        "label": "2026-12-28",
+        "ahead": false,
+        "repeated": true
+      },
+      {
+        "key": "market_volatility_vix",
+        "at": "2026-12-28T21:15:01.000Z",
+        "newYorkDay": "2026-12-28",
+        "label": "2026-12-28",
+        "ahead": false,
+        "repeated": true
+      },
+      {
+        "key": "market_volatility_vix_50",
+        "at": "2026-12-28T21:15:01.000Z",
+        "newYorkDay": "2026-12-28",
+        "label": "2026-12-28",
+        "ahead": false,
+        "repeated": true
+      },
+      {
+        "key": "junk_bond_demand",
+        "at": "2026-12-29T01:00:00.000Z",
+        "newYorkDay": "2026-12-28",
+        "label": "2026-12-29",
+        "ahead": true,
+        "repeated": false
+      },
+      {
+        "key": "safe_haven_demand",
+        "at": "2026-12-28T20:59:59.000Z",
+        "newYorkDay": "2026-12-28",
+        "label": "2026-12-28",
+        "ahead": false,
+        "repeated": true
+      }
+    ],
+    "finalCloseConfirmed": false
+  },
+  "cdx": {
+    "rows": 18,
+    "through": "2026-12-24",
+    "afterAnnex": 2,
+    "commonMaturity": 18,
+    "withVersionAndTime": 0,
+    "clocks": {
+      "America/New_York": "2026-12-24T22:00:00.000Z",
+      "Europe/London": "2026-12-24T17:00:00.000Z"
+    },
+    "lchVsAnnex": {
+      "issues": [
+        "family-missing",
+        "version-different",
+        "red-missing",
+        "maturity-missing",
+        "tenor-missing",
+        "valuation-missing",
+        "source-missing",
+        "field-missing",
+        "unit-missing",
+        "side-missing",
+        "zone-missing",
+        "instant-missing",
+        "definition",
+        "v1-red-unverified",
+        "time-review"
+      ],
+      "equal": null,
+      "formalResult": null
+    }
+  },
+  "industry": {
+    "reports": 5,
+    "quantitySeries": 0
+  },
+  "groups": [
+    {
+      "itemId": "sp500",
+      "requiresFreshTracker": true,
+      "checks": {
+        "value_source": "12/28 S&P 500 지수 종가·12/24 전일 및 공급처"
+      }
+    },
+    {
+      "itemId": "nasdaq100",
+      "requiresFreshTracker": true,
+      "checks": {
+        "value_source": "12/28 NDX 기준·자릿수. Trader N100과 구별"
+      }
+    },
+    {
+      "itemId": "market_summary",
+      "requiresFreshTracker": true,
+      "checks": {
+        "value_source": "12/28 미국장·12/24 대비·대상 지수",
+        "interpretation": "12/28 사건별 보도와 지수 범위·해석 문맥"
+      }
+    },
+    {
+      "itemId": "us10y",
+      "requiresFreshTracker": true,
+      "checks": {
+        "value_source": "12/28 금리의 계열명·관측 시각·표시 정밀도",
+        "history_reference": "12/21 과거 관측행의 ^TNX 또는 고정만기 10년물 여부와 반올림"
+      }
+    },
+    {
+      "itemId": "wti",
+      "requiresFreshTracker": true,
+      "checks": {
+        "value_source": "12/28 계약월·연속선물 롤·정산 또는 체결",
+        "history_reference": "12/23 과거 관측행의 2월물·최종 체결 또는 정산"
+      }
+    },
+    {
+      "itemId": "dow",
+      "requiresFreshTracker": true,
+      "checks": {
+        "value_source": "12/28 DJIA 종가·공급처·최근 두 관측일"
+      }
+    },
+    {
+      "itemId": "nasdaq",
+      "requiresFreshTracker": true,
+      "checks": {
+        "value_source": "12/28 COMP 종가와 GIW·Trader 중 사용한 판본"
+      }
+    },
+    {
+      "itemId": "sox",
+      "requiresFreshTracker": true,
+      "checks": {
+        "value_source": "12/28 SOX 종가·공급처·최종판 시점"
+      }
+    },
+    {
+      "itemId": "nasdaq100_futures",
+      "requiresFreshTracker": true,
+      "checks": {
+        "value_source": "12/24 및 28일 NQ 3월물 또는 연속선물·롤일·마지막 체결/정산 구분"
+      }
+    },
+    {
+      "itemId": "vix",
+      "requiresFreshTracker": true,
+      "checks": {
+        "value_source": "직접 12/24·28일 관측행 및 Cboe 또는 타 출처. 전일 역산 제외"
+      }
+    },
+    {
+      "itemId": "hy_spread",
+      "requiresFreshTracker": true,
+      "checks": {
+        "value_source": "12/24·28일 OAS 관측일·발표일·백분율 또는 bp"
+      }
+    },
+    {
+      "itemId": "cnn_fear_greed",
+      "requiresFreshTracker": true,
+      "checks": {
+        "value_source": "12/28 CNN 소수점 원표·기록 시각·수정 전후 판본. 정수만으로 판정 불가"
+      }
+    },
+    {
+      "itemId": "bank_reserves",
+      "requiresFreshTracker": false,
+      "checks": {
+        "value_source": "12/23 종료 주간 일평균·발표판 유지 여부"
+      }
+    },
+    {
+      "itemId": "tga",
+      "requiresFreshTracker": false,
+      "checks": {
+        "value_source": "12/23 종료 주간 일평균·발표판 유지 여부"
+      }
+    },
+    {
+      "itemId": "cdx_hy",
+      "requiresFreshTracker": true,
+      "checks": {
+        "value_source": "12/24 RED·47 V1/V2·만기·산출처·마감 시간대·가격/bp·중간값 또는 호가"
+      }
+    },
+    {
+      "itemId": "sp500_growth_margin",
+      "requiresFreshTracker": true,
+      "checks": {
+        "value_source": "12/18 FactSet CY2027 이익 성장·매출 성장·순이익률 각각 확인"
+      }
+    },
+    {
+      "itemId": "nasdaq100_growth_margin",
+      "requiresFreshTracker": true,
+      "checks": {
+        "value_source": "12/28 CY2027 이익 성장의 원출처·조정 범위와 전달판. 이익률 제공 여부 별도"
+      }
+    },
+    {
+      "itemId": "usdkrw",
+      "requiresFreshTracker": true,
+      "checks": {
+        "value_source": "12/23·24·28일 제공처, 한국/미국 날짜, 호가·종가 구분"
+      }
+    },
+    {
+      "itemId": "fed_briefing",
+      "requiresFreshTracker": true,
+      "checks": {
+        "interpretation": "레포 범위·시험 거래 포함 여부·SOFR 기준일 및 유동성 해석"
+      }
+    },
+    {
+      "itemId": "inventory",
+      "requiresFreshTracker": true,
+      "checks": {
+        "value_source": "세 서술의 업체·제품·보유 주체·단위·분기 시점·근거 링크",
+        "interpretation": "재고 분기 비교의 기준과 증감 방향. 납기·재고 주수·수량 구분"
+      }
+    },
+    {
+      "itemId": "glossary",
+      "requiresFreshTracker": true,
+      "checks": {
+        "value_source": "펼친 용어 14개 이름과 독립 작성 항목 대응",
+        "interpretation": "용어별 뜻·비교 예시와 자체 설명의 정확성"
+      }
+    }
+  ]
+}

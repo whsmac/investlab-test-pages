@@ -1,5 +1,6 @@
 import {localReportPoints} from '../market/phase15-report-points.mjs';
 import {localMemberPacket} from '../market/phase15-pair-view.mjs';
+import {yahooDisplay,isYahooDisplay} from '../market/phase15-yahoo-vix.mjs';
 import {mountOverview} from './phase15-overview.mjs';
 import {h41BasisReference} from '../market/phase15-h41-basis-reference.mjs';
 import {renderApCloseReport} from './phase15-ap-close-local-report-ui.mjs';
@@ -80,12 +81,12 @@ function source(item,latest){
  const a=el('a','muted',latest?.source||item.rows.at(-1)?.source||b.source);a.href=item.binding.route==='portfolio-fx'?(item.rows.at(-1)?.source==='Yahoo Finance KRW=X'?'https://whsmac.github.io/investlab-test-pages/data/recent-usdkrw-history.json':'https://whsmac.github.io/investlab-test-pages/data/portfolio-public-history.json'):(latest?.sourceUrl||b.sourceUrl);a.target='_blank';a.rel='noopener noreferrer';return a;
 }
 function holdSourceDetails(item,expanded){
- if(!item.collectionHold)return null;
+ if(!item.collectionHold&&!isYahooDisplay(item))return null;
  const review=holdSourceReview(item.id);if(!review)return null;
  const details=el('details','phase15-detail');details.dataset.detailKey='hold-source';details.open=expanded.has('hold-source');
- details.append(el('summary','','출처·보류 근거 직접 확인'),el('p','muted','검토일 '+review.checkedOn+((isVerifiedTrackerFact(item)||item.private&&item.rows?.length)?' · 개별 전달/보도값 보관 · 정기 원천 별도':' · InvestLab 미수집 · 트래커 값/기준일 미대조')),el('p','muted','원천 후보: '+review.candidate),el('p','muted','정의: '+review.definition),el('p','muted','이용조건·범위: '+review.rights));
+ if(isYahooDisplay(item))details.append(el('summary','','Yahoo 종가 및 비교 출처'),el('p','muted','Hansuk 12/28 개인 연구 온라인 이용 승인 · Yahoo Finance ^VIX 일별 보고 · Cboe와 FRED 공통 이력 별도'));
+ else details.append(el('summary','','출처·보류 근거 직접 확인'),el('p','muted','검토일 '+review.checkedOn+((isVerifiedTrackerFact(item)||item.private&&item.rows?.length)?' · 개별 전달/보도값 보관 · 정기 원천 별도':' · InvestLab 미수집 · 트래커 값/기준일 미대조')),el('p','muted','원천 후보: '+review.candidate),el('p','muted','정의: '+review.definition),el('p','muted','이용조건·범위: '+review.rights));
  // Human navigation only; never initiate a request or use a candidate as a data feed.
- // VIX user scope expanded; rights remain on hold. Human source navigation only.
  const links=review.links;
  for(const url of links){const parsed=new URL(url);if(parsed.protocol!=='https:')continue;const a=el('a','muted','원천·검토 근거'+' ('+parsed.hostname+')');a.href=url;a.target='_blank';a.rel='noopener noreferrer';const p=el('p');p.append(a);details.append(p);}
  return details;
@@ -178,7 +179,8 @@ function indicatorCard(item,expanded=new Set()){
  const update=el('p','muted');update.id='phase15-update-'+item.id;card.append(update);
  if(limited)card.append(el('p','warning',limited+(item.reportTarget?' · 대상 '+item.reportTarget:'')+' · 기준일 '+(item.lastAsOf||'미확인')+' · 원천 발표일 '+(item.sourcePublishedOn||'미확인')+' · 공식 원표/정기 시계열 별도'));
  if(item.alternativeDefinition)card.append(el('p','warning',(item.curatedReport?'보도·추정 대안 지표 · ':'공식 대안 지표 · ')+item.alternativeDefinition+' · 원본 패리티 미판정'));
- if(item.collectionHold)card.append(el('p','warning',item.collectionHold.state+' · '+item.collectionHold.reason));
+ if(isYahooDisplay(item))card.append(el('p','muted',item.detail));
+ else if(item.collectionHold)card.append(el('p','warning',item.collectionHold.state+' · '+item.collectionHold.reason));
  else {const plan=collectionPlan(item.id);card.append(el('p','muted',(plan.state==='recurring'?'정기 수집 대상 · '+plan.cadence: '기존 수집 경로 재사용')));}
  const isFlow=item.kind==='flow',flow=view.flow,partialArchive=item.archiveCoverage?.complete===false;
  const c=el('p','phase15-change',(partialArchive?'복원 관측 기준 · ':'')+PERIODS.find(p=>p.id===period).label+(isFlow?' 순수급 누적 ':' 변화 ')+(isFlow?(flow?num(flow.total)+' '+flow.unit:'—'):isStructured(item)?structuredChange(item,view):fmtChange(view.change,item)));
@@ -268,6 +270,10 @@ function indicatorCard(item,expanded=new Set()){
   panel.append(el('p','muted','같은 발표판의 세 지표입니다. 세부 컨센서스 산정 시각은 미확인입니다.'));
   card.append(panel);
  }
+ if(item.id==='nasdaq100_futures'){
+  const a=el('a','muted','12/24 NQ=F · Yahoo 후속 종가는 CME 3월물 정산가와 일치. 거래량은 CME 추정치와 다르며 원판은 최종 체결가와 일치합니다. 롤 기준은 미확인입니다.');
+  a.href='https://finance.yahoo.com/quote/NQ%3DF/history/';a.target='_blank';a.rel='noopener noreferrer';details.append(a);
+ }
  if(item.id==='cnn_fear_greed'){
   const a=el('a','muted','2026-12-28 장 마감 · 차트로그 52.3 보도와 FearGreedFlow 후속 기록 52.2 차이 · CNN 최종판 확인 전');
   a.href='https://chartlog.net/stats/market-index/fear-greed-index/';a.target='_blank';a.rel='noopener noreferrer';details.append(a);
@@ -278,6 +284,9 @@ function indicatorCard(item,expanded=new Set()){
   const snap=el('a','muted','S&P 수익지수의 기준 가격 · 뉴욕 17시와 런던 17시 구분 · 트래커 기준 시각 미확인');
   snap.href='https://www.spglobal.com/spdji/en/documents/methodologies/methodology-itraxx-cdx-tr-er-return-indices.pdf';snap.target='_blank';snap.rel='noopener noreferrer';
   const ref=el('p');ref.append(snap);details.append(ref);
+  const clock=el('a','muted','S&P Credit VIX 부록 A · CDX HY 지수 17시, 옵션 17시 30분(뉴욕). 12월 표준시 기준 뉴욕 17시는 다음 날 한국 07시, 런던 17시는 02시. 해당일 실제 종가 시각은 별도 확인');
+  clock.href='https://www.spglobal.com/spdji/en/documents/methodologies/methodology-credit-vix-indices.pdf';clock.target='_blank';clock.rel='noopener noreferrer';
+  const timeNote=el('p');timeNote.append(clock);details.append(timeNote);
   const lch=el('a','muted',hySettlement.valuation+' · '+hySettlement.instrument+' · '+hySettlement.kind+' '+hySettlement.rawPrice+' (LCH 원표 단위) · 지수 종가 별도');
   lch.href=hySettlement.url;lch.target='_blank';lch.rel='noopener noreferrer';details.append(lch);
  }
@@ -502,6 +511,7 @@ const editionSelections=new Map();
 function selectEdition(id,key){editionSelections.set(id,key);render();$(id==='contracts_table'?'phase15-contract-edition':'phase15-edition-'+id)?.focus();}
 function render(){
  const items=new Map([...state.items].map(([id,item])=>[id,prepareIndicatorDisplay(item,period)]));
+ items.set('vix',yahooDisplay(items.get('vix'),releases));
  $('phase15ReferenceCoverage').textContent=referenceCoverageSummary(privateReferenceCoverage);
  renderPeriods();renderCore(items);renderIndicators(items);renderSectors(items);
  const summary=$('market_summary'),close=el('div'),original=el('div');

@@ -29,7 +29,7 @@ export const CHECKS=Object.freeze([
 ].map(([id,label])=>Object.freeze({id,label})));
 const checklist='https://github.com/whsmac/investlab-test-pages/blob/b576ad7/docs/phase15-25-tracker-parity-checklist-20261225.md';
 const inventory=[...INDICATORS.filter(x=>x.group!=='supplement').map(x=>({...x,anchor:'indicator-'+x.id})),...SECTIONS.map(x=>({...x,anchor:x.id==='update_status'?'phase15Updates':x.id}))];
-const scope=id=>id==='vxn'?'오프라인 연구 한정':id==='vix'?'개인 연구 온라인 승인 · 원천 이용조건 보류':(id==='hy_spread'||id==='margin_debt')?'자동수집·DB 저장 권리 제한':officialHold(id)?officialHold(id).reason:collectionPlan(id).reason;
+const scope=id=>id==='vxn'?'오프라인 연구 한정':id==='vix'?'Yahoo Finance ^VIX 개인 일별 수집 · 공용 원표 별도':(id==='hy_spread'||id==='margin_debt')?'자동수집·DB 저장 권리 제한':officialHold(id)?officialHold(id).reason:collectionPlan(id).reason;
 // D08 2026-12-28 07:53 KST: approved scope, but these are outstanding evidence requirements, not acceptance results.
 // The recorded acceptance cells stay blank; no collector, login or actual UI request is made.
 const privateAccountIds=new Set(['fed_assets','fed_treasuries','bank_reserves','tga','m2','us2y','fed_target_range','cpi_headline','cpi_core','ppi_headline','ppi_core','fear_greed','pce_headline','pce_core','sofr','on_rrp','srf','btc','nasdaq100_forward_pe','margin_debt','dram_price','nand_price','watchlist','fed_briefing',...CURATED_REPORT_RECEIPTS.map(r=>r.id),...TRACKER_FACT_RECEIPTS.map(r=>r.id),...RECURRING_RECEIPTS.map(r=>r.id)]);

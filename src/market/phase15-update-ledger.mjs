@@ -1,5 +1,6 @@
 import {contractCoverage,contractCoverageLabel} from './phase15-contracts.mjs';
 import {limitedSourceLabel} from './phase15-limited-source.mjs';
+import {isYahooDisplay} from './phase15-yahoo-vix.mjs';
 import {VIX_HOLD_REASON} from './phase15-vix-policy.mjs';
 import {dailyReviewView,DAILY_ATTENTION_OUTCOMES} from './phase15-daily-review.mjs';
 import {boardBriefCollectionView} from './phase15-board-briefing-status.mjs';
@@ -44,7 +45,11 @@ function statusFor(def,item,options){
   return {...base,readStatus:'보류',detail:'조회 기준 내 개별 보관 확인 불가',asOf:null,version:null,collectedAt:null,sourcePublishedOn:null,sourceReportGeneratedOn:null};
  }
  if(future&&!restricted(def.id))return collectionFields({...base,readStatus:'보류',detail:'조회 기준 이후 관측일 · 판본 표시 보류',asOf:null,version:null,collectedAt:null,sourcePublishedOn:null,sourceReportGeneratedOn:null},options);
- if(restricted(def.id))return {...base,readStatus:'보류',detail:def.id==='vix'?VIX_HOLD_REASON:'개인·비상업·오프라인 연구 한정',asOf:null,version:null,collectedAt:null,sourcePublishedOn:null,sourceReportGeneratedOn:null,collectionStatus:def.id==='vix'?'이용조건 보류':'온라인 수집 제외'};
+ if(def.id==='vix'&&isYahooDisplay(item)&&!future&&knownAt.slice(0,10)>='2026-12-29'&&(!item.collectedAt||base.collectedAt))
+  return {...base,hold:null,collectionPlan:{state:'recurring',route:'yvix',cadence:'일간',reason:VIX_HOLD_REASON},
+   collectionStatus:base.collectedAt?'Yahoo 종가 · 계정 관측 복원':'Yahoo 종가 · 보관 보고',lastSuccessAt:null};
+ if(def.id==='vix'&&knownAt.slice(0,10)<'2026-12-29')return {...base,readStatus:'보류',detail:'과거 판본 · 온라인 개인 연구 승인 범위 확인',asOf:null,version:null,collectedAt:null,sourcePublishedOn:null,sourceReportGeneratedOn:null,collectionStatus:'이용조건 보류'};
+ if(restricted(def.id))return {...base,readStatus:'보류',detail:def.id==='vix'?VIX_HOLD_REASON:'개인·비상업·오프라인 연구 한정',asOf:null,version:null,collectedAt:null,sourcePublishedOn:null,sourceReportGeneratedOn:null,collectionStatus:def.id==='vix'?'Yahoo 종가 확인 대기':'온라인 수집 제외'};
  if(hold)return base; // A blocked route cannot be promoted by stray events.
  // Actual committed per-series receipt/event metadata is distinct from private value access.
  const current=recurringStatusView(def.id,{knownAt,privateSuccessAt:item?.private?item.lastSuccessAt:null});

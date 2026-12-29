@@ -84,7 +84,7 @@ test('B198 reject duplicate, wrong series, non-numeric, weekend or future observ
  for(const csv of [comp+comp.split('\n')[2],comp.replace('NASDAQCOM','NASDAQSOX'),comp.replace(',12',',NaN'),comp.replace(asDate,'2026-12-26'),comp.replace(asDate,'2026-12-29')]){
   await assert.rejects(parseFeed('comp',Buffer.from(csv),asDate));
  }
- assert.equal(Object.keys(DAILY).length,11);
+ assert.equal(Object.keys(DAILY).length,12);
 });
 test('B198 account refresh isolates a damaged row, stale sessions and other owners cannot supply history',async()=>{
  const {documents:[d]}=await collect({now,feeds:['comp'],load:loader({comp})});

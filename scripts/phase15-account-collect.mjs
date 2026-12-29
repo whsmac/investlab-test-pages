@@ -7,6 +7,7 @@ import {mkdtemp,writeFile,readFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
+import {validYahooReceipt} from '../src/market/phase15-yahoo-receipts.mjs';
 import {previewLinks,previewIdentity,previewKey,validPreview,parsePreview,earningsIndex} from '../src/market/phase15-annual-preview.mjs';
 import {inspectSources} from './phase15-source-timing.mjs';
 import {DAILY,collectionBoundary,boundaryReceipts,isoDay,dailyUrl,closeDay,validPrice,validRecord,identityOf} from '../src/market/phase15-account-daily.mjs';
@@ -74,6 +75,23 @@ function csvRows(feed,text){
  }
  return rows;
 }
+// Yahoo daily bars can carry binary float tails. Use the published two-decimal close.
+function yahooVix(text){
+ const chart=JSON.parse(text).chart;
+ ensure(chart?.error===null&&chart.result?.length===1,'yahoo-result');
+ const {meta:m,timestamp:t,indicators}=chart.result[0];
+ ensure(m.symbol==='^VIX'&&m.instrumentType==='INDEX'&&m.dataGranularity==='1d'&&
+  ['America/New_York','America/Chicago'].includes(m.exchangeTimezoneName)&&m.priceHint===2,'yahoo-definition');
+ const values=indicators.quote?.[0]?.close;
+ ensure(Array.isArray(t)&&Array.isArray(values)&&indicators.quote.length===1&&values.length===t.length);
+ const calendar=new Intl.DateTimeFormat('sv-SE',{timeZone:m.exchangeTimezoneName});
+ return t.map((stamp,i)=>{
+  ensure(Number.isSafeInteger(stamp)&&Number.isFinite(values[i])&&values[i]>0,'yahoo-incomplete');
+  const value=Number(values[i].toFixed(2));
+  ensure(Math.abs(value-values[i])<0.00001,'yahoo-precision');
+  return {date:calendar.format(new Date(stamp*1000)),value};
+ });
+}
 export async function parseFeed(feed,body,end){
  ensure(isoDay(end)&&body.length>0&&body.length<=2000000,'size-or-day');
  let rows,pending=null;
@@ -85,7 +103,7 @@ export async function parseFeed(feed,body,end){
   ensure(base.length===20&&sha(JSON.stringify(base))===anchors[feed],'giw-overlap');
  }else{
   const text=new TextDecoder('utf-8',{fatal:true}).decode(body);
-  rows=feed==='btc'?btcRows(text):csvRows(feed,text);
+  rows=feed==='yvix'?yahooVix(text):feed==='btc'?btcRows(text):csvRows(feed,text);
  }
  // FearGreedFlow can already carry the next calendar day's provisional row.
  // Quarantine only that one tail. All completed observations still require full checks.
@@ -103,8 +121,8 @@ export async function parseFeed(feed,body,end){
  ensure(rows.length>0,'empty');
  return {rows,pending};
 }
-export async function download(feed,end,delta=false){
- const url=Object.hasOwn(WEEKLY,feed)?weeklyUrl(feed,end,delta):dailyUrl(feed,end);
+export async function download(feed,end,delta=false,start){
+ const url=Object.hasOwn(WEEKLY,feed)?weeklyUrl(feed,end,delta):dailyUrl(feed,end,start);
  return downloadPublic(url,2000000);
 }
 async function downloadPublic(url,max){
@@ -141,12 +159,21 @@ export async function collect({now=new Date(),load=download,loadStatus=load===do
  const known=checkpointKeys(seen);
  const end=closeDay(now),result=[],audit=[],entries=new Map();
  ensure(isoDay(end)&&end>='2026-12-28'&&feeds.every(k=>Object.hasOwn(DAILY,k)));
+ // Resume at the last stored date to check revisions. A failed day never advances the cursor.
+ let cursor=DAILY.yvix.through;
+ const yahooEnd=closeDay(now,17);
+ for(const key of known){
+  const m=/^p15obs_yvix_(\d{4})(\d{2})(\d{2})_/.exec(key);
+  if(m){const d=m.slice(1).join('-');if(isoDay(d)&&d>cursor&&d<=yahooEnd)cursor=d;}
+ }
  async function read(key,through){
-  const url=dailyUrl(key,through),res=await load(key,through);
+  const start=key==='yvix'?cursor:undefined;
+  const url=dailyUrl(key,through,start),res=await load(key,through,false,start);
   const at=Date.parse(res.retrievedAt);
   ensure(res.url===url&&Number.isFinite(at)&&new Date(at).toISOString()===res.retrievedAt&&through<=closeDay(at),'source-mismatch');
   const {rows,pending}=await parseFeed(key,res.body,through);
-  return {rows,pending,meta:{url,end:through,retrievedAt:res.retrievedAt,receipt:sha(res.body)}};
+  if(key==='yvix')ensure(through<=closeDay(at,17)&&rows[0].date===start,'yahoo-window');
+  return {rows,pending,meta:{...(start?{start}:{}),url,end:through,retrievedAt:res.retrievedAt,receipt:sha(res.body)}};
  }
  const history=new Map();
  for(const key of known){
@@ -156,7 +183,8 @@ export async function collect({now=new Date(),load=download,loadStatus=load===do
  const jobs=[...new Set(feeds.filter(k=>!reuse.includes(k)))];
  if(jobs.includes('vix'))jobs.push('vixfred');
  // Year-specific exchange files must include missed trading days across New Year.
- const requests=jobs.flatMap(k=>k==='trader'?Array.from({length:+end.slice(0,4)-2025},(_,i)=>[k,2026+i===+end.slice(0,4)?end:(2026+i)+'-12-31']):[[k,end]]);
+ const requests=jobs.flatMap(k=>k==='yvix'?(yahooEnd>cursor?[[k,yahooEnd]]:[]):k==='trader'?Array.from({length:+end.slice(0,4)-2025},(_,i)=>[k,2026+i===+end.slice(0,4)?end:(2026+i)+'-12-31']):[[k,end]]);
+ if(jobs.includes('yvix')&&yahooEnd<=cursor)audit.push({feed:'yvix',status:'covered-or-preclose',latest:cursor});
  for(let i=0;i<requests.length;i+=4){
   await Promise.all(requests.slice(i,i+4).map(async([feed,through])=>{
    try{const r=await read(feed,through);
@@ -180,11 +208,21 @@ export async function collect({now=new Date(),load=download,loadStatus=load===do
   audit.push(report);
   // Peer dates identify a gap for review, never a source of replacement values.
   const here=new Set(rows.map(r=>r.date)),id=feed==='vixfred'?'vix':DAILY[feed].id;
-  const start=feed==='vixfred'?DAILY.vix.through:through;
+  const start=feed==='vixfred'?DAILY.vix.through:meta.start||through;
+  if(feed==='yvix'){
+   const cboe=new Map(entries.get('vix@'+end)?.rows.map(r=>[r.date,r.value]));
+   report.peers=[['vix',cboe],['vixfred',match]].map(([source,values])=>{
+    const common=rows.filter(r=>values.has(r.date));
+    return {source,common:common.length,different:common.filter(r=>values.get(r.date)!==r.value).map(r=>r.date)};
+   });
+   if(report.peers.some(p=>p.different.length))report.status='peer-review';
+  }
   const missing=[...peerDates.get(id)].filter(d=>d>start&&d<=meta.end&&!here.has(d)&&
    (feed!=='trader'||d.slice(0,4)===meta.end.slice(0,4))).sort();
   if(missing.length)Object.assign(report,{peerGap:missing.length,firstMissing:missing[0],lastMissing:missing.at(-1),status:'peer-gap-retry'});
   if(feed==='vixfred')continue;
+  // Do not checkpoint beyond a gap. Replay the same small window on the next run.
+  if(feed==='yvix'&&missing.length)continue;
   if(feed==='comp'||feed==='sox'){
    const giw=entries.get('giw'+feed+'@'+end);
    if(giw){
@@ -348,6 +386,12 @@ const guardedOwner=`select o.user_id from public.investlab_phase2_pilot_owner o
  where (select count(*) from public.investlab_phase2_pilot_owner)=1
  and (select count(*) from public.investlab_phase2_documents d where d.user_id=o.user_id
  and d.module='research_reference' and d.document_key ~ '^phase15_history_b197_[0-9]+$')=30`;
+export function yahooReceipt({document_key:key,payload:p}){
+ ensure(validRecord(key,p)&&p.feed==='yvix'&&dailyKey(p)===key);
+ const receipt={id:'vix',key,last:p.asOf,start:p.start,end:p.end,url:p.url,collectedAt:p.retrievedAt,receipt:p.receipt};
+ ensure(validYahooReceipt(receipt));
+ return receipt;
+}
 export function privateSql(docs){
  ensure(docs.length>0&&docs.length<=50&&new Set(docs.map(d=>d.document_key)).size===docs.length);
  for(const {document_key:key,payload:p} of docs){
@@ -428,6 +472,8 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   const pair=privateSql(documents.slice(i,i+25));
   for(const [k,sql] of Object.entries(pair))await writeFile(join(dir,(i/25)+'-'+k+'.sql'),sql,{mode:0o600});
  }
+ const yahoo=documents.filter(d=>d.payload.feed==='yvix').map(yahooReceipt);
+ if(yahoo.length)await writeFile(join(dir,'yvix-pending.json'),JSON.stringify(yahoo),{mode:0o600});
  console.log(JSON.stringify({end,audit,candidates:documents.length,dir,stored:false}));
 }
 

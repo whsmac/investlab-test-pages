@@ -44,7 +44,7 @@ test('type-specific changes and no false price-like returns for flows/range',()=
 });
 test('reference definitions preserve design; no unapproved VIX observations or derived thresholds',()=>{
  assert.deepEqual(byId.get('vix').references.map(r=>r.value),[20,30]);
- assert.match(byId.get('vix').binding.reason,/이용조건 확인 대기/);assert.equal(byId.get('vix').binding.route,undefined);
+ assert.match(byId.get('vix').binding.reason,/Yahoo Finance .*개인 정기 수집/);assert.equal(byId.get('vix').binding.route,undefined);
  for(const id of ['cnn_fear_greed','fear_greed'])assert.deepEqual(byId.get(id).references.map(r=>r.value),[25,75]);
  for(const d of INDICATORS.filter(d=>d.group==='inflation'))assert.equal(d.references[0].value,2);
  assert.equal(byId.get('sp500_forward_pe').references[0].dynamic,'10y-average');

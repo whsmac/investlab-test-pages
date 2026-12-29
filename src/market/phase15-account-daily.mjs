@@ -5,6 +5,7 @@ export const DAILY=Object.freeze({
  sox:spec('sox','FRED · NASDAQSOX 종가','pt','NASDAQSOX.csv','2026-12-24','NASDAQSOX'),
  djia:spec('dow','FRED · DJIA 종가','pt','DJIA.csv','2026-12-28','DJIA'),
  hy:spec('hy_spread','FRED · ICE BofA US HY OAS','%','BAMLH0A0HYM2.csv','2026-12-24','BAMLH0A0HYM2'),
+ yvix:spec('vix','Yahoo Finance · ^VIX 일별 종가 (보고)','pt','Yahoo_^VIX_1d','2026-12-28','^VIX'),
  vix:spec('vix','Cboe VIX 종가','pt','VIX_History.csv','2026-12-08',''),
  btc:spec('btc_etf','CoinBoss · 미국 현물 BTC ETF 순유입 (대안)','USD 백만','CoinBoss_BTC_ETF_daily_20261228.json','2026-12-24',''),
  nq:spec('nasdaq100_futures','Chief-rich · Yahoo NQ=F 연속선물 종가 (정산·롤 미확인)','pt','Yahoo_NQ_daily_20261224.csv','2026-12-24',''),
@@ -16,6 +17,7 @@ export const DAILY=Object.freeze({
 // B188 keeps Dec 28 in the file for revision checks, but the usable series ends Dec 24.
 export const collectionBoundary=feed=>feed==='sentiment'?'2026-12-28':DAILY[feed]?.through;
 export const boundaryReceipts=Object.freeze({
+ yvix:"310a3e7dc43c3c6436df5c17efab2d08acf10343fd24e569e2428bf3a2b059a8",
  "comp": "e59d6edf9b05ff18fe9963fa0b819b7d1d6386cea15860a9f6492a398c4e92a9",
  "sox": "5e360145f2e08ae182bf448214c779f380827734fed0f1a5617112498818b80e",
  "djia": "13e900dba0f177f07ebe68aaf94a12582d1796680c785d8a46226eb641b97ea8",
@@ -33,18 +35,23 @@ const endpoint=Object.freeze({
  nq:'https://raw.githubusercontent.com/Chief-rich/nasdaq100-data/HEAD/data/nq_daily/history.csv',
  sentiment:'https://feargreedflow.com/api/fear-greed/csv'
 });
-export function dailyUrl(feed,end){
+export function dailyUrl(feed,end,start=DAILY.yvix.through){
  if(!isoDay(end))throw Error('기준일 확인');
+ if(feed==='yvix'){
+  if(!isoDay(start)||start<DAILY.yvix.through||start>end)throw Error('invalid-window');
+  return 'https://query1.finance.yahoo.com/v8/finance/chart/%5EVIX?period1='+Date.parse(start)/1000+
+   '&period2='+(Date.parse(end)/1000+86400)+'&interval=1d&includePrePost=false';
+ }
  if(Object.hasOwn(endpoint,feed))return endpoint[feed];
  if(feed==='trader')return 'https://www.nasdaqtrader.com/dynamic/dailyfiles/daily'+end.slice(0,4)+'.txt';
  if(feed==='giwcomp'||feed==='giwsox')return 'https://indexes.nasdaqomx.com/Index/ExportHistory/'+feed.slice(3).toUpperCase()+'?startDate=2026-11-30T00:00:00.000&endDate='+end+'T00:00:00.000&timeOfDay=EOD';
  if(!DAILY[feed]?.symbol)throw Error('미등록 원천');
  return 'https://fred.stlouisfed.org/graph/fredgraph.csv?id='+DAILY[feed].symbol+'&cosd=2026-11-01&coed='+end;
 }
-export function closeDay(at){
+export function closeDay(at,cutoff=16){
  const d=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',hourCycle:'h23'}).formatToParts(at).map(x=>[x.type,x.value]));
  const date=d.year+'-'+d.month+'-'+d.day;
- return Number(d.hour)>=16?date:new Date(Date.parse(date)-86400000).toISOString().slice(0,10);
+ return Number(d.hour)>=cutoff?date:new Date(Date.parse(date)-86400000).toISOString().slice(0,10);
 }
 export const validPrice=(k,v)=>Number.isFinite(v)&&(k==='btc'||(k==='hy'?v>=0:k==='sentiment'?v>=0&&v<=100:v>0));
 export const identityOf=({feed,asOf,value,state})=>JSON.stringify([feed,asOf,value,state]);
@@ -54,7 +61,9 @@ export function validRecord(key,p){
  if(!Number.isFinite(at)||new Date(at).toISOString()!==p.retrievedAt||!isoDay(p.asOf)||!isoDay(p.end)||p.asOf>p.end||p.end>closeDay(at)||p.asOf<collectionBoundary(p.feed))return false;
  const prefix='p15obs_'+p.feed+'_'+p.asOf.replaceAll('-','')+'_';
  if(!key.startsWith(prefix)||!/^[a-f0-9]{24}$/.test(key.slice(prefix.length)))return false;
- if(p.url!==dailyUrl(p.feed,p.end)||p.published!==null||!validPrice(p.feed,p.value)||p.id!==f.id||p.unit!==f.unit||p.file!==f.file||p.series!==f.series||p.kind!=='관측'||p.scope!=='private-descriptive-only')return false;
+ if(p.feed==='yvix'&&(!isoDay(p.start)||p.start<DAILY.yvix.through||p.start>p.asOf||
+   p.end>closeDay(at,17)||!Number.isFinite(p.value)||Number(p.value.toFixed(2))!==p.value))return false;
+ if(p.url!==dailyUrl(p.feed,p.end,p.start)||p.published!==null||!validPrice(p.feed,p.value)||p.id!==f.id||p.unit!==f.unit||p.file!==f.file||p.series!==f.series||p.kind!=='관측'||p.scope!=='private-descriptive-only')return false;
  if((p.asOf===collectionBoundary(p.feed))!==(p.state==='revision'))return false;
  if(p.state==='revision'&&!Object.hasOwn(boundaryReceipts,p.feed))return false;
  if(p.feed!=='hy'&&[0,6].includes(new Date(p.asOf).getUTCDay()))return false;

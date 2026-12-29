@@ -165,6 +165,11 @@ function build(card,m){
  card.removeAttribute('id');card.removeAttribute('data-indicator-id');
  card.classList.add('il-original');
  q('h2').textContent=name;q('.il-code').textContent=[code,m.tag].filter(Boolean).join(' · ');
+ // Label the independent current observation when the graph uses the older paired history.
+ if(id==='vix'&&m.reference&&m.item.binding?.route==='yvix'&&m.item.lastAsOf>m.view.latest?.date){
+  const last=m.item.rows.at(-1);
+  q('.il-code').textContent='공통 이력 · Yahoo '+date(last.date)+' '+number(last.value,m);
+ }
  const original=one('.latest',card).textContent;
  const fallback=original==='—'?'자료 대기':original.length>24?'상세 자료':original;
  const c={panel,model:m,q,probe:q('.il-probe'),svg:q('.il-line'),fallback,name};
