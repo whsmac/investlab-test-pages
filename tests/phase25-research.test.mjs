@@ -39,3 +39,12 @@ test('12 excludes already observed sessions and compares direction to issue clos
  assert.equal(results.length,1);assert.equal(results[0].correct,false);
  assert.ok(Math.abs(results[0].error-100/9)<1e-8);
 });
+import {packet,report} from '../src/phase25/library.mjs';
+test('13 sharing is opt-in and reports cover distinct periods',()=>{
+ const a={kind:'news',title:'A',body:'personal',source:'local',date:'2026-01-02'};
+ const items=[a,{...a,body:'public'}];
+ assert.ok(!packet(items,new Set([1])).includes('personal'));
+ const market={indices:new Map([['NDX',[{date:'2025-12-31',close:100},{date:'2026-01-09',close:120}]]])};
+ assert.ok(report(market,items,true).includes('personal'));
+ assert.ok(!report(market,items,false).includes('personal'));
+});

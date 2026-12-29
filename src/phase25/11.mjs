@@ -1,3 +1,4 @@
+import {library} from './library.mjs';
 import {proposal,forecast} from '../analysis/phase25-market-forecast.mjs';
 import {analyzeHistoricalPatterns} from '../analysis/historical-patterns.mjs';
 import {loadPublishedMarketTrends} from '../market/load-published-market-trends.mjs';
@@ -17,6 +18,9 @@ export function evidence(history,rows,asOf){
  });
 }
 export async function render(root,market){
+ const studies=library().filter(r=>r.kind==="study");
+ const notes=el(root,"div");
+ for(const r of studies)el(fold(notes,r.title+" · "+r.source+" · "+r.date+" · 개인 자료"),"p",r.body);
  if(!market)return;
  const ticker=select(root,'지수',indices);
  const trends=await loadPublishedMarketTrends({origin:phase15PublishedReadOrigin(new URL('market-trends.html',location.href).href)}).catch(()=>null);
@@ -55,5 +59,5 @@ export async function render(root,market){
   if(!count)el(area,'p','동일 기준일의 지표 유사 사례 확인 대기');
   el(area,'a','이벤트·알림 근거 →').href='phase25.html#14';
  }
- ticker.onchange=show;show();
+ ticker.onchange=show;show();root.append(notes);
 }

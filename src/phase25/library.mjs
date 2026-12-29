@@ -1,0 +1,44 @@
+import {validDay} from '../market/phase15-model.mjs';
+export const kinds={study:'연구 근거',news:'일간 뉴스',target:'기관 전망'};
+export const screens={study:'11',news:'14',target:'14'};
+const key='investlab.25.private';
+export const library=()=>JSON.parse(sessionStorage.getItem(key)||'[]');
+export function validate(raw){
+ const {title,source,date,body,kind}=raw;
+ if(!Object.hasOwn(kinds,kind)||!validDay(date)||date>new Date().toISOString().slice(0,10)||
+  ![title,source,body].every(s=>typeof s==='string'&&s.trim()&&s.length<=200000))throw Error('자료의 출처·기준일·본문을 확인하세요.');
+ const entry={title,source,date,body,kind};
+ if(kind==='target'){
+  const {index,target,level}=raw;
+  if(!['NDX','SPX'].includes(index)||!validDay(target)||target<=date||!Number.isFinite(level)||level<=0)throw Error('목표 지수와 목표일을 확인하세요.');
+  Object.assign(entry,{index,target,level});
+ }
+ return entry;
+}
+export function store(items){
+ sessionStorage.setItem(key,JSON.stringify(items.map(validate)));
+}
+export function packet(items,selected){
+ return JSON.stringify({format:'InvestLab-25',items:items.filter((_,i)=>selected.has(i)).map(validate)},null,2);
+}
+export function report(market,items,monthly){
+ const rows=market.indices.get('NDX'),end=rows.at(-1).date;
+ const start=new Date(end);
+ if(monthly)start.setUTCDate(1);
+ else start.setUTCDate(start.getUTCDate()-(start.getUTCDay()+6)%7);
+ const from=start.toISOString().slice(0,10);
+ const lines=[(monthly?'월간 회의 레포트':'주간 브리핑')+' · '+from+' ~ '+end,'Yahoo Finance · 보고 종가'];
+ for(const [symbol,series] of market.indices){
+  const period=series.filter(r=>r.date>=from&&r.date<=end);
+  const base=series.filter(r=>r.date<from).at(-1);
+  if(!period.length||!base)continue;
+  const last=period.at(-1),change=100*(last.close/base.close-1);
+  lines.push(symbol+' '+last.date+' '+last.close.toFixed(2)+' ('+change.toFixed(2)+'%)');
+  if(monthly)lines.push('종가 범위 '+Math.min(...period.map(r=>r.close)).toFixed(2)+' ~ '+Math.max(...period.map(r=>r.close)).toFixed(2));
+ }
+ for(const r of items.filter(r=>r.date>=from&&r.date<=end)){
+  lines.push(r.date+' · '+r.source+' · '+r.title+'\n'+r.body.slice(0,240));
+  if(r.kind==='target')lines.push(r.index+' 목표 '+r.level+' · '+r.target+' 추정');
+ }
+ return lines.join('\n');
+}
