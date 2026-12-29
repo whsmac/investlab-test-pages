@@ -77,9 +77,15 @@ export function scheduledSourceGate(manifest,{now=new Date(),mode='reviewed'}={}
 }
 // Reuse an identical successful public response only inside this execution. Failure
 // is evicted, so a later independent retry is not suppressed.
+// Classify only an observed HTTP status, never infer a paywall from a generic failure.
+export function publicHttpFailure(status){
+ const reason=({402:'payment-required-http',401:'authentication-required-http',403:'access-denied-http',404:'not-found-http',410:'gone-http',429:'rate-limited-http'})[status]||
+  (status>=500&&status<600?'server-error-http':status>=300&&status<400?'redirect-http':'http-status');
+ const e=Error(reason);e.httpStatus=status;return e;
+}
 export function guardedLoader(gate,load){
- const cache=new Map();
- return async (raw,max)=>{
+ const cache=new Map(),issues=new Map();
+ const read=async (raw,max)=>{
   if(!gate)throw Error('source-gate-missing');
   const url=gate.authorize(raw);
   if(url!==raw||!Number.isSafeInteger(max)||max<=0)throw Error('invalid-source-request');
@@ -87,6 +93,15 @@ export function guardedLoader(gate,load){
    const pending=Promise.resolve().then(()=>load(url,max)).then(r=>{
     if(r?.url!==url||!Number.isSafeInteger(r.body?.byteLength)||r.body.byteLength>max)throw Error('invalid-source-response');
     return r;
+   }).catch(error=>{
+    const status=error?.httpStatus;
+    if(Number.isInteger(status)&&status>=300&&status<=599){
+     const u=new URL(url),series=u.origin==='https://fred.stlouisfed.org'&&u.pathname==='/graph/fredgraph.csv'&&trackerRoute(u)?u.searchParams.get('id'):null;
+     const key=JSON.stringify([u.origin,u.pathname,series,status]);
+     const old=issues.get(key);
+     issues.set(key,{origin:u.origin,path:u.pathname,...(series?{series}:{}),httpStatus:status,reason:publicHttpFailure(status).message,attempts:(old?.attempts??0)+1});
+    }
+    throw error;
    });
    cache.set(url,pending);
    pending.catch(()=>{if(cache.get(url)===pending)cache.delete(url);});
@@ -95,6 +110,8 @@ export function guardedLoader(gate,load){
   if(r.body.byteLength>max)throw Error('invalid-source-response');
   return r;
  };
+ read.issues=()=>[...issues.values()];
+ return read;
 }
 // Actual phase 1.5 scheduled CLI default under Hansuk's tracker-mode directive.
 // A configured review manifest or explicit reviewed mode remains binding.

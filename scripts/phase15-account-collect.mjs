@@ -2,7 +2,7 @@
 // Personal SQL batches go to a new private directory outside the checkout.
 import {collectCredit,creditHandoffs} from './phase15-credit-median.mjs';
 import {createHash} from 'node:crypto';
-import {scheduledSourceGate,guardedLoader,scheduledIntakeMode} from './phase15-source-gate.mjs';
+import {scheduledSourceGate,guardedLoader,scheduledIntakeMode,publicHttpFailure} from './phase15-source-gate.mjs';
 import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
 import {mkdtemp,writeFile,readFile} from 'node:fs/promises';
@@ -153,8 +153,15 @@ async function downloadPublic(url,max){
  return loadGuarded(url,max);
 }
 async function downloadRaw(url,max){
- const {stdout}=await promisify(execFile)('curl',['-q','--silent','--show-error','--fail','--max-time','18','--max-filesize',String(max),'--proto','=https','--write-out','%{http_code}',url],{encoding:'buffer',timeout:22000,maxBuffer:max+1000});
- ensure(stdout.subarray(-3).toString()==='200','http-status');
+ let stdout;
+ try{({stdout}=await promisify(execFile)('curl',['-q','--silent','--show-error','--fail','--max-time','18','--max-filesize',String(max),'--proto','=https','--write-out','%{http_code}',url],{encoding:'buffer',timeout:22000,maxBuffer:max+1000}));}
+ catch(error){
+  const code=error?.stdout?.subarray?.(-3)?.toString();
+  if(error.code===22&&/^[345]\d\d$/.test(code))throw publicHttpFailure(Number(code));
+  throw error;
+ }
+ const code=stdout.subarray(-3).toString();
+ if(code!=='200')throw publicHttpFailure(Number(code));
  return {body:stdout.subarray(0,-3),url,retrievedAt:new Date().toISOString()};
 }
 const dailyKey=payload=>'p15obs_'+payload.feed+'_'+payload.asOf.replaceAll('-','')+'_'+sha(identityOf(payload)).slice(0,24);
@@ -769,7 +776,7 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const {receipts:yahoo,review}=pendingYahoo(documents,seen);
  if(review.length)audit.push({feed:'yvix',status:'revision-review',dates:review});
  if(yahoo.length)await writeFile(join(dir,'yvix-pending.json'),JSON.stringify(yahoo),{mode:0o600});
- console.log(JSON.stringify({end,audit,shared:shared.report(),sourceGate:{runDay:sourceGate.runDay,requests:sourceGate.report()},checkpoint:{ownerCount:1,keyCount:seen.length},candidates:documents.length,creditPending:handoff.plans.length,dailyBatches:plan.batches.map(b=>b.index),dir,stored:false}));
+ console.log(JSON.stringify({end,audit,shared:shared.report(),sourceGate:{runDay:sourceGate.runDay,requests:sourceGate.report(),httpIssues:loadGuarded.issues()},checkpoint:{ownerCount:1,keyCount:seen.length},candidates:documents.length,creditPending:handoff.plans.length,dailyBatches:plan.batches.map(b=>b.index),dir,stored:false}));
 }
 
 // Discovery only. The 2026-12-18 article is already linked. Do not request it again.
