@@ -127,3 +127,29 @@ test('an uploaded year-end outlook compares only at the same precision',()=>{
  assert.ok(comparable(r,publishedOutlooks[0]));
  assert.ok(!comparable(r,{...r,target:'2026-12-31',precision:undefined}));
 });
+
+import {shareUpload} from '../src/phase25/sharing.mjs';
+test('13 shares new news and outlooks with members, excluding private uploads, research and unrelated inbox rows',async()=>{
+ const a='10000000-0000-0000-0000-000000000001',b='10000000-0000-0000-0000-000000000002';
+ const writes=[];
+ const client={auth:{getUser:async()=>({data:{user:{id:b}}})},from:()=>({
+  insert:async rows=>{writes.push(...rows);return {error:null};},
+  select:()=>({order:async()=>({data:[
+   ...writes.map(r=>({...r,owner_id:a})),
+   {...writes[0],owner_id:a,audience:'direct',recipient_id:a},
+   {...writes[0],owner_id:a,payload:{...writes[0].payload,kind:'study'}}
+  ]})})
+ })};
+ const news={title:'N',date:'2026-01-01',kind:'news',body:'B',source:'S'};
+ const study={...news,kind:'study'};
+ const target={...news,kind:'target',index:'NDX',target:'2027년 말',precision:'year-end',level:32000};
+ for(const item of [news,target]){
+  assert.equal(await shareUpload(null,item,true),false);
+  assert.equal(await shareUpload(client,item,false),true);
+ }
+ assert.equal(await shareUpload(null,study,false),false);
+ const api=await sharing(client);
+ await assert.rejects(api.publishMembers([news,study]));
+ assert.deepEqual(writes.map(r=>[r.audience,r.recipient_id]),[['members',null],['members',null]]);
+ assert.deepEqual((await api.list()).map(r=>r.payload),[news,target]);
+});

@@ -67,7 +67,9 @@ with sync_playwright() as pw:
    p.locator('fieldset select').first.select_option('news')
    p.get_by_label('출처 또는 기관명').fill('Source')
    p.locator('input[type=date]').first.fill(rows[-1]['date'])
-   p.get_by_text('자료 반영',exact=True).click()
+   assert '전체 회원에게 원문 공유' in p.locator('form button').first.inner_text()
+   p.get_by_label('개인용 · 전체 회원에게 공유하지 않음').check()
+   p.locator('form button').first.click()
    p.wait_for_selector('text=반영 완료')
   if n=='14':
    assert p.locator("a[href^='https://www.goldmansachs.com/']").count()==2

@@ -1,6 +1,6 @@
 import {watchModel} from './model-window.mjs';
 import {modelAppendix} from './model-appendix.mjs';
-import {sharePanel} from './sharing.mjs';
+import {sharePanel,shareUpload,memberKind} from './sharing.mjs';
 import {researchDay,library,store,validate,kinds,screens,packet,drafts} from './library.mjs';
 import {el,input,select,indices,fold} from './ui.mjs';
 
@@ -10,7 +10,7 @@ function download(name,text){
  a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 }
 export function render(root,market,shareClient=null){
- el(root,'p','개인 자료는 기본 비공개입니다. 이 탭에서만 보관하며 탭을 닫으면 사라집니다. 필요한 자료는 파일로 저장하세요.');
+ el(root,'p','새 뉴스와 기관 전망은 전체 회원에게 공유됩니다. 개인용을 선택하면 이 탭에만 보관합니다. 연구 근거와 가져온 JSON은 기본 비공개입니다. 탭을 닫아도 공유본은 해제 전까지 남습니다.');
  const form=el(root,'form');
  const file=input(form,'원문 TXT·MD 또는 공유 묶음 JSON','file');
  file.accept='.txt,.md,.json';
@@ -28,18 +28,29 @@ export function render(root,market,shareClient=null){
  };
  precision.onchange();
  const url=input(extra,'발행기관 원문 주소(선택)','url');url.required=false;
- type.onchange=()=>extra.hidden=extra.disabled=type.value!=='target';type.onchange();
- file.onchange=()=>meta.hidden=meta.disabled=/\.json$/i.test(file.files[0]?.name);
- el(form,'button','자료 반영');
+ const personal=input(meta,'개인용 · 전체 회원에게 공유하지 않음','checkbox');
+ personal.required=false;
+ const submit=el(form,'button','자료 반영');
+ function scopeLabel(){
+  const eligible=!meta.disabled&&memberKind(type.value);
+  personal.parentElement.hidden=!eligible;
+  submit.textContent=eligible&&!personal.checked?'자료 반영 및 전체 회원에게 원문 공유':'이 탭에 비공개로 반영';
+ }
+ personal.onchange=scopeLabel;
+ type.onchange=()=>{extra.hidden=extra.disabled=type.value!=='target';scopeLabel();};type.onchange();
+ file.onchange=()=>{meta.hidden=meta.disabled=/\.json$/i.test(file.files[0]?.name);scopeLabel();};
  const msg=el(root,'p'),list=el(root,'div');
  form.onsubmit=async e=>{
   e.preventDefault();
+  if(submit.disabled)return;
+  const bundle=meta.disabled,privateOnly=personal.checked;
+  submit.disabled=meta.disabled=file.disabled=true;
   try{
    const f=file.files[0];
    if(f.size>2000000)throw Error('2MB 이하 파일을 선택하세요.');
    const text=await f.text();
    let entries;
-   if(meta.disabled){
+   if(bundle){
     const data=JSON.parse(text);
     if(data.format!=='InvestLab-25'||!Array.isArray(data.items))throw Error('공유 파일 형식 오류');
     entries=data.items;
@@ -52,7 +63,17 @@ export function render(root,market,shareClient=null){
    });
    if(!incoming.length){msg.textContent='새로 반영할 자료가 없습니다.';return;}
    store([...items,...incoming]);msg.textContent='반영 완료 · '+incoming.length+'건 · 중복 제외 '+(entries.length-incoming.length)+'건';draw();
+   if(!bundle&&memberKind(incoming[0].kind)&&!privateOnly){
+    msg.textContent='이 탭에 반영 완료 · 전체 공유 중…';
+    try{
+     await shareUpload(shareClient,incoming[0],privateOnly);
+     msg.textContent='전체 회원에게 공유 완료 · 공유 목록에서 해제할 수 있습니다.';
+    }catch{
+     msg.textContent='이 탭에 반영 완료 · 전체 공유 확인 실패. 로그인 후 공유 목록을 확인하고 누락된 자료만 선택해 다시 공유하세요.';
+    }
+   }
   }catch(err){msg.textContent=err.message;}
+  finally{submit.disabled=file.disabled=false;meta.disabled=bundle;scopeLabel();}
  };
  let dispose,stopWindow;
  function draw(){
@@ -66,14 +87,14 @@ export function render(root,market,shareClient=null){
    el(row,'h2',r.title);
    el(row,'a',r.source+' · '+r.date+' · '+screens[r.kind]+' 반영 →').href='#'+screens[r.kind];
    el(fold(row,'원문'),'p',r.body);
-   const check=el(row,'button','비공개 · 공유 선택');
+   const check=el(row,'button','자료 선택');
    check.onclick=()=>{
     if(selected.has(i))selected.delete(i);else selected.add(i);
-    check.textContent=selected.has(i)?'공유 선택 취소':'비공개 · 공유 선택';
+    check.textContent=selected.has(i)?'공유 선택 취소':'자료 선택';
     exportButton.disabled=!selected.size;
     if(market&&scope.value==='selected')draftList();
    };
-   el(row,'button','제거').onclick=()=>{store(items.filter((_,j)=>j!==i));draw();};
+   el(row,'button','이 탭에서만 제거').onclick=()=>{store(items.filter((_,j)=>j!==i));draw();};
   });
   dispose=sharePanel(list,items,selected,shareClient,r=>{
    if(items.some(v=>JSON.stringify(v)===JSON.stringify(r)))throw Error('이미 반영된 자료입니다.');

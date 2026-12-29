@@ -13,8 +13,10 @@ test('owner publishes selected item, only recipient reads, owner revokes',async 
  insert into auth.users values ('${a}'),('${b}'),('${c}');
  create function auth.uid() returns uuid language sql stable as
  $$ select current_setting('fixture.owner',true)::uuid $$;
+ create function auth.jwt() returns jsonb language sql stable as
+ $$ select jsonb_build_object('is_anonymous',coalesce(current_setting('fixture.guest',true),'false')::boolean) $$;
  grant usage on schema auth to authenticated;`);
- await db.exec(readFileSync(new URL('../../sql/phase25-sharing-REVIEW-ONLY.sql',import.meta.url),'utf8'));
+ await db.exec(readFileSync(new URL('../../sql/phase25-sharing.sql',import.meta.url),'utf8'));
  const login=id=>db.exec(`reset role; set role authenticated; set fixture.owner='${id}'`);
  const table='public.investlab_phase25_shares';
  const count=async()=> (await db.query('select * from '+table)).rows.length;
@@ -31,6 +33,16 @@ test('owner publishes selected item, only recipient reads, owner revokes',async 
  await assert.rejects(db.query('update '+table+' set recipient_id=$1',[c]),/permission denied/);
  await db.exec('delete from '+table);assert.equal(await count(),1);
  await login(c);assert.equal(await count(),0);
+ const broadcast=(kind,recipient=null)=>db.query("insert into "+table+"(audience,recipient_id,payload) values ('members',$1,$2)",[recipient,JSON.stringify({...JSON.parse(payload),kind})]);
+ await assert.rejects(broadcast('study'),/check constraint/);
+ await assert.rejects(broadcast('news',b),/check constraint/);
+ await broadcast('news');await broadcast('target');
+ await login(b);assert.equal(await count(),3);
+ await db.exec('delete from '+table);assert.equal(await count(),3);
+ await db.exec("set fixture.guest='true'");assert.equal(await count(),0);
+ await assert.rejects(broadcast('news'),/row-level security/);
+ await db.exec("set fixture.guest='false'");
+ await login(c);await db.exec('delete from '+table);assert.equal(await count(),0);
  await login(a);await db.exec('delete from '+table);
  await login(b);assert.equal(await count(),0);
 });
