@@ -1,3 +1,4 @@
+import {renderTrackerCumulativeWorklist} from './phase15-tracker-cumulative-worklist-ui.mjs';
 import {renderLocalReportCompare} from './phase15-local-report-compare-ui.mjs';
 import {renderLocalHistoryCompare} from './phase15-local-history-compare-ui.mjs';
 import {renderCumulativeCoverage} from './phase15-cumulative-coverage-ui.mjs';
@@ -58,6 +59,7 @@ export function renderLocalCumulativeCompare(target,reader,{ready=false}={}){
   const table=el('details');table.append(el('summary','','지표별 대조 상태'));
   for(const [id,g] of byId)table.append(el('p','muted',id+' · '+Object.entries(g).map(([key,count])=>(labels[key]||'미확인')+' '+count).join(' / ')));
   details.append(table,exceptionPanel(target,r));
+  const worklist=renderTrackerCumulativeWorklist(r.worklist);if(worklist)details.append(worklist);
   const coverage=renderCumulativeCoverage(target,r.coverage);if(coverage)details.append(coverage);
   const localHistory=renderLocalHistoryCompare(r.localHistory);if(localHistory)details.append(localHistory);
   const localReports=renderLocalReportCompare(r.localReports);if(localReports)details.append(localReports);

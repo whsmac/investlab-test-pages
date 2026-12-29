@@ -1,3 +1,4 @@
+import {trackerCumulativeWorklist} from './phase15-tracker-cumulative-worklist.mjs';
 import {compareLocalReportEditions} from './phase15-local-report-compare.mjs';
 import {automaticHistory} from './phase15-automatic-history.mjs';
 import {compareLocalHistory,LOCAL_HISTORY_SPECS} from './phase15-local-history-compare.mjs';
@@ -68,9 +69,10 @@ export function createLocalCumulativeCompare({getExisting,onChange=()=>{},now=()
    const localHistory=compareLocalHistory(rows,current.localHistory?.()||[],
     current.phaseOne||current.releases?automaticHistory(current.phaseOne,current.releases||[],LOCAL_HISTORY_SPECS,day,knownAt):null);
    const localReports=compareLocalReportEditions(rows,current.localReports?.()||{});
+   const worklist=trackerCumulativeWorklist(rows,{checkedOn:day,reportComparison:result,historyComparison:localHistory});
    // Keep only result metadata; raw tracker records and private values are not retained.
    if(request!==counter||getExisting()?.epoch!==epoch)return;
-   publish({status:'ready',message:'동일 정의·날짜·출처의 누적 대조 완료 (부분 근거, 정식 수용 아님)',result:{...result,coverage,localHistory,localReports,trackerTotal:rows.length,existingTotal:existing.length}});
+   publish({status:'ready',message:'동일 정의·날짜·출처의 누적 대조 완료 (부분 근거, 정식 수용 아님)',result:{...result,coverage,localHistory,localReports,worklist,trackerTotal:rows.length,existingTotal:existing.length}});
   }catch{if(request===counter)publish({status:'error',message:'누적 JSON 파일 형식 또는 대조 실패. 저장/전송 없음.',result:null});}
  }
  return {open,clear,view:()=>state};
