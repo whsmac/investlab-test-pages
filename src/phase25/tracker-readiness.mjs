@@ -65,6 +65,26 @@ export function rateContext(items,dailyPair,effective){
  return {from:common[0].date,through:common.at(-1).date,count:common.length,bands};
 }
 
+// A Wednesday balance and a weekly average have different definitions.
+// Pair only exact week ends and compare across consecutive weeks.
+export function weeklyContext(item,release){
+ if(!['bank_reserves','tga'].includes(release.id)||item?.unit!=='USD 백만'||item.estimated!==false||
+    release.unit!==item.unit||!release.weekly?.length||item.archiveCoverage?.complete===false)return null;
+ const balances=new Map(item.rows.filter(r=>r.source==='Federal Reserve Board'&&Number.isFinite(r.value)).map(r=>[r.date,r]));
+ const pairs=release.weekly.filter(r=>validDay(r.asOf)&&r.asOf<=release.asOf&&
+  new Date(r.asOf).getUTCDay()===3&&Number.isFinite(r.value)&&balances.has(r.asOf));
+ if(pairs.length<2||pairs.at(-1).asOf!==release.asOf)return null;
+ let aligned=0,opposed=0,flat=0;
+ for(let i=1;i<pairs.length;i++){
+  const a=pairs[i-1],b=pairs[i];
+  if(a.asOf>=b.asOf)return null;
+  if(Date.parse(b.asOf)-Date.parse(a.asOf)!==7*86400000||balances.get(b.asOf).breakBefore)continue;
+  const product=(b.value-a.value)*(balances.get(b.asOf).value-balances.get(a.asOf).value);
+  if(product>0)aligned++;else if(product<0)opposed++;else flat++;
+ }
+ return aligned+opposed+flat?{first:pairs[0].asOf,last:release.asOf,count:pairs.length,aligned,opposed,flat}:null;
+}
+
 // The account reader already verifies receipts and reconciles conflicting feeds.
 // Keep its derived series separate from the model and from the older report.
 export function referenceEditions(archive,releases,member){
@@ -95,7 +115,11 @@ export function referenceEditions(archive,releases,member){
     g.history.context=rateContext(archive.items,view.dailyPair,g.history.changes.at(-1).date);
    g.note=r.id==='fed_target_range'?'효력일 기준 상·하한':'현재 구성사 재집계 실적 · 전망과 구분';
   }
-  if(r.weekly)g.note='주간 일평균 · 수요일 잔액과 구분';
+  if(r.weekly){
+   g.note='주간 일평균 · 수요일 잔액과 구분';
+   if(!['revision','single'].includes(r.state)&&updates.filter(v=>v.id===r.id&&v.weekly).length===1)
+    g.weeklyComparison=weeklyContext(archive?.items.get(r.id),r);
+  }
   if(r.feed==='btc'&&pending.has(r.asOf)){
    g.held.add(r.asOf);g.note='말일 0 미확정';continue;
   }
@@ -111,7 +135,7 @@ export function referenceEditions(archive,releases,member){
  }
  return [...groups.values()].map(({dates,held,...meta})=>{
   const days=[...dates].filter(d=>!held.has(d)).sort();
-  if(held.size)delete meta.history;
+  if(held.size){delete meta.history;delete meta.weeklyComparison;}
   return {...meta,count:days.length,first:days[0]??null,last:days.at(-1)??null,
    held:held.size,heldThrough:[...held].sort().at(-1)??null};
  });

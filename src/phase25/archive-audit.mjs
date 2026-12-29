@@ -1,4 +1,4 @@
-import {reviewHeld} from './observation-review.mjs';
+import {reviewHeld,operationContext} from './observation-review.mjs';
 import {sessionRisk} from './session-risk.mjs';
 import {sessionComparison} from './session-comparison.mjs';
 import {localMemberPacket} from '../market/phase15-pair-view.mjs';
@@ -87,6 +87,8 @@ export async function archiveAudit(client,current,market,showSources,ticket,offe
  const coverage=market?readiness(market,archive,comparison,references):[];
  const risk=market&&chunks?sessionRisk(market,chunks,new Date(),native.value.cta,native.value.reports):null;
  const session=sessionCoverage(coverage,risk);
- return {counts,groups,comparison,coverage,references,risk,session,heldReview:reviewHeld(session,archive,coverage),
+ const heldReview=reviewHeld(session,archive,coverage);
+ return {counts,groups,comparison,coverage,references,risk,session,heldReview,
+  operations:operationContext(archive?.items,heldReview),
   updates:{available:updates.status==='fulfilled',rejected,unavailable}};
 }

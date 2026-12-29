@@ -1,3 +1,4 @@
+import {inflationRates} from '../market/phase15-analytics.mjs';
 import {releases} from './release-calendar.mjs';
 import {validDay} from '../market/phase15-model.mjs';
 
@@ -50,12 +51,34 @@ export function storedTrend(id,item){
   flat:changes.filter(v=>v==='보합').length};
 }
 
+// Compare rates, not index levels. Retain only the direction of the
+// change in each rate, never account values or a proposed market vote.
+export function inflationDirection(id,item){
+ if(!/^(cpi|ppi|pce)_(headline|core)$/.test(id)||item?.valueBasis!=='monthly-index-level'||
+    item.estimated||item.archiveCoverage?.complete===false)return null;
+ const sa=item.seasonallyAdjustedRows,raw=item.rows;
+ if(!sa?.length||!raw?.length||sa.at(-1).date!==raw.at(-1).date)return null;
+ const period=raw.at(-1).date;
+ const direction=(rows,key,n)=>{
+  const sample=rows.slice(-n-2);
+  if(sample.length!==n+2||sample.some((r,i)=>r.source!==raw.at(-1).source||
+    !validDay(r.date)||i&&r.breakBefore))return null;
+  const options={basis:item.valueBasis};
+  const old=inflationRates(sample.slice(0,-1),options)?.[key]?.value;
+  const current=inflationRates(sample,options)?.[key]?.value;
+  if(!Number.isFinite(old)||!Number.isFinite(current))return null;
+  return Math.abs(current-old)<1e-9?'보합':current>old?'상승':'하락';
+ };
+ return {period:period.slice(0,7),basis:id.startsWith('pce_')?'계절조정':'비조정',
+  yoy:direction(raw,'yoy',12),mom:direction(sa,'mom',1),annual:direction(sa,'annualized3m',3)};
+}
+
 export function reviewHeld(session,archive,coverage=[]){
  if(!archive?.items)return [];
  // Fixed private files may have expired while fresh public history is
  // available. Describe omissions without claiming a private forecast exists.
  const groups=session.length?session:coverage;
- if(!session.length&&(coverage.length!==2||!coverage.every(r=>['v20','v21','v22','v24','v25','v26'].includes(r.version)&&r.version===coverage[0].version&&r.used>0&&
+ if(!session.length&&(coverage.length!==2||!coverage.every(r=>['v20','v21','v22','v24','v25','v26','v27'].includes(r.version)&&r.version===coverage[0].version&&r.used>0&&
     r.date===coverage[0].date&&!r.entries.some(e=>e.role==='전망 보류'))))return [];
  const omitted=e=>session.length?e.usage==='양쪽 보류':e.role!=='모델 입력'&&archive.items.has(e.id);
  const common=groups[0].entries.filter(e=>omitted(e)&&groups.every(group=>
@@ -78,7 +101,8 @@ export function reviewHeld(session,archive,coverage=[]){
   if(item?.archiveCoverage?.complete===false)issues.push('부분 복원');
   if(item?.private||item?.modelEligible===false)issues.push('조회 전용');
   const movement=previous&&latest&&previous.period<latest.period?storedChange(id,item,older,recent):null;
-  return {id,label,source,classification,movement,trend:storedTrend(id,item),count:rows.length,previous,latest,issues,release:releaseReference(id,source,latest)};
+  const inflation=inflationDirection(id,item);
+  return {id,label,source,classification,inflation,movement,trend:storedTrend(id,item),count:rows.length,previous,latest,issues,release:releaseReference(id,source,latest)};
  });
 }
 
@@ -88,4 +112,29 @@ export function releaseReference(id,source,latest){
  const [,,date,,url]=ref;
  const state=!latest.published?'저장판 발표일 미확인':latest.published===date?'발표일 일치':'발표일 불일치';
  return {date,url,state,kind:id==='fed_target_range'?'정책 발표 (기준은 효력일)':'공식 발표'};
+}
+
+// NY Fed operations and SOFR have separate clocks. Use exact observation
+// dates only, never a publication date or a fabricated zero for a gap.
+export function operationContext(items,held){
+ const ids=['on_rrp','srf','sofr'];
+ if(!ids.every(id=>held.some(r=>r.id===id)))return null;
+ const sources=ids.map(id=>items.get(id));
+ if(sources.some((x,i)=>x?.estimated!==false||x.unit!==(i===2?'%':'USD 백만')||
+    !x.rows?.length||x.archiveCoverage?.complete===false))return null;
+ const maps=sources.map(x=>new Map(x.rows.map(r=>[r.date,r])));
+ if(maps.some((m,i)=>m.size!==sources[i].rows.length))return null;
+ const days=[...maps[2].keys()].sort().slice(-20);
+ if(days.length<2||days.some(d=>!validDay(d)))return null;
+ const counts=[0,0,0,0],dates=[];
+ for(const day of days){
+  const rows=maps.map(m=>m.get(day));
+  if(rows.some(r=>!Number.isFinite(r?.value)||r.source!=='Federal Reserve Bank of New York')||
+     rows[0].value<0||rows[1].value<0)continue;
+  counts[Number(rows[0].value>0)+2*Number(rows[1].value>0)]++;
+  dates.push(day);
+ }
+ if(!dates.length)return null;
+ return {first:dates[0],last:dates.at(-1),common:dates.length,missing:days.length-dates.length,
+  zero:counts[0],reverseOnly:counts[1],repoOnly:counts[2],both:counts[3]};
 }

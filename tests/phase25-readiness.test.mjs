@@ -135,3 +135,14 @@ test('same-session spot conflicts preserve both editions without auto acceptance
  packet.groups[0].previousReports[0].rows=packet.groups[0].rows;
  assert.throws(()=>parseReviewPreview(packet,'memory-spot',Date.parse(time)));
 });
+
+test('weekly comparison does not bridge a gap or mix units',async()=>{
+ const {weeklyContext}=await import('../src/phase25/tracker-readiness.mjs');
+ const rows=['2026-12-02','2026-12-09','2026-12-23'].map((date,i)=>({date,value:100+i,source:'Federal Reserve Board'}));
+ const item={rows,unit:'USD 백만',estimated:false};
+ const report={id:'tga',asOf:rows[2].date,unit:item.unit,weekly:rows.map(r=>({asOf:r.date,value:500-r.value}))};
+ assert.equal(weeklyContext(item,report).opposed,1);
+ assert.equal(weeklyContext({...item,unit:'USD'},report),null);
+ rows[1].breakBefore=true;
+ assert.equal(weeklyContext(item,report),null);
+});

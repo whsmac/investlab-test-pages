@@ -82,7 +82,7 @@ export async function macroDirections(files,partial=false){
 }
 
 export function macroEdition(risk){
- const edition=['v17','v18','v19','v20','v21','v22','v24','v25','v26'].includes(risk?.version)?{count:24,at:aspAvailableAt}:['v15','v16'].includes(risk?.version)?{count:23,at:creditAvailableAt}:risk?.version==='v11'?{count:20,at:spot.availableAt}:
+ const edition=['v17','v18','v19','v20','v21','v22','v24','v25','v26','v27'].includes(risk?.version)?{count:24,at:aspAvailableAt}:['v15','v16'].includes(risk?.version)?{count:23,at:creditAvailableAt}:risk?.version==='v11'?{count:20,at:spot.availableAt}:
   ['v12','v13','v14'].includes(risk?.version)?{count:21,at:cryptoMood.availableAt}:null;
  return edition&&risk.total===edition.count+7?edition:null;
 }
@@ -91,7 +91,7 @@ export async function macroStudy(risk,session,files,now=new Date()){
  const edition=macroEdition(risk);
  check(edition&&risk.signals.length===7&&risk.results.length===2&&
   session?.length===2&&now.toISOString().slice(0,10)==='2026-12-29'&&now>=new Date(edition.at));
- const signals=await macroDirections(files,['v21','v22','v24','v25','v26'].includes(risk.version));
+ const signals=await macroDirections(files,['v21','v22','v24','v25','v26','v27'].includes(risk.version));
  const results=['NDX','SPX'].map(symbol=>{
   const s=session.find(v=>v.symbol===symbol),r=risk.results.find(v=>v.symbol===symbol);
   check(r?.date==='2026-12-28'&&s?.date===r.date&&s.version===risk.version&&s.used===edition.count&&s.personal===7&&

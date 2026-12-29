@@ -40,11 +40,13 @@ export default {
     "averages": [
       {
         "id": "bank_reserves",
-        "change": -45340
+        "change": -45340,
+        "deviation": 55780
       },
       {
         "id": "tga",
-        "change": 50698
+        "change": 50698,
+        "deviation": -27849
       }
     ]
   },

@@ -67,7 +67,7 @@ test('stale, not-yet-observed and mismatched benchmark editions cannot issue v4'
 });
 test('report projection rejects duplicate and missing observations',()=>{
  const h={batch:'B212',asOf:edition.reviewed,offline:true,h41:{unit:'USD million',publication:edition.weekly.published,
-  source:edition.weekly.url,observation:edition.weekly.date,rows:edition.weekly.averages.map(r=>({id:r.id,weeklyChangeOfAverage:r.change}))}};
+  source:edition.weekly.url,observation:edition.weekly.date,rows:edition.weekly.averages.map(r=>({id:r.id,weeklyChangeOfAverage:r.change,wednesdayMinusAverage:r.deviation}))}};
  const b={batch:'B222',asOf:edition.reviewed,offline:true,diagnostic:{ends:[null,edition.date],
   periods:[{period:'1m',starts:[null,edition.start],moves:edition.moves.map(r=>({id:r.id,latestPct:r.change}))}],
   sources:Object.fromEntries(edition.moves.map(m=>[m.id,{...m,generatedOn:m.symbol?edition.reviewed:undefined}]))}};
@@ -493,4 +493,21 @@ test('v26 substitutes chip quotes once and excludes wafer and contract assumptio
  assert.equal(chips[0].date,'2026-12-21');
  assert.equal(chips[0].estimated,false);
  assert.ok(forecast(rows,'sectorBreadth',items).coverage.used.find(r=>r.id==='nand_price').estimated);
+});
+
+test('v27 weekly cross-check can only dampen a vote and leaves v26 unchanged',async()=>{
+ const {MARKET_SECTORS}=await import('../src/market/market-trends-model.mjs');
+ const {items,indices}=fixture(),rows=indices.get('NDX');
+ const now=new Date('2026-12-29T14:25:00Z');
+ const quotes={generatedOn:edition.reviewed,source:'Yahoo Finance',series:new Map(MARKET_SECTORS.map(({ticker})=>[ticker,rows]))};
+ bindCurrentSignals(items,indices,edition.reviewed,now,()=>now,quotes);
+ const run=key=>forecast(rows,key,items);
+ const prior=run('flashSpot');
+ const r=run('weeklyClose');
+ assert.equal(r.estimates.length,10);
+ const used=r.coverage.used;
+ assert.equal(new Set(used.map(s=>s.id)).size,24);
+ assert.equal(used.find(s=>s.id==='bank_reserves').sign,0);
+ assert.equal(used.find(s=>s.id==='tga').strength,22849/50698);
+ assert.deepEqual(run('flashSpot').estimates,prior.estimates);
 });

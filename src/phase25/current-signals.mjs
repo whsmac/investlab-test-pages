@@ -124,7 +124,22 @@ export function currentAdjustment(items,rows,coverage,path,version=4){
  let availableAt=withMood&&sentiment.availableAt>edition.availableAt?sentiment.availableAt:edition.availableAt;
  if(now.toISOString().slice(0,10)!==data.reviewed||now.getTime()<Date.parse(availableAt))return null;
  const groups=['indices','liquidity','risk'].map(g=>data.signals.filter(s=>s.group===g));
- if(version===15||version===17||version===26){
+ if(version===27){
+  // A Wednesday balance minus the prior weekly average is not a
+  // Wednesday-to-Wednesday change. It can only reduce an existing vote.
+  groups[1]=groups[1].map(signal=>{
+   const metric=edition.weekly.averages.find(m=>m.id===signal.id);
+   if(!metric||!Number.isFinite(metric.deviation)||signal.date!==edition.weekly.date||
+      metric.change!==signal.fields[0])return null;
+   const {change,deviation}=metric;
+   const strength=change?Math.min(1,Math.max(0,(change+deviation)/change)):0;
+   return {...signal,strength,sign:strength?signal.sign:0,fields:[change,deviation,change+deviation],
+    fieldLabels:['주평균 전주 대비','수요일 잔액과 해당 주 평균 차이','수요일 잔액과 전주 평균 차이'],
+    description:signal.description+' · 수요일 잔액은 전주 일평균 대비 '+(change+deviation)+'백만 달러 · 신호 반영 '+(100*strength).toFixed(1)+'%'};
+  });
+  if(groups[1].length!==2||groups[1].some(s=>!s))return null;
+ }
+ if(version===15||version===17||[26,27].includes(version)){
   const credit=creditSignals(data.date,data.reviewed,now);
   if(!credit||credit.some(s=>[...coverage.used,...data.signals].some(u=>u.id===s.id)))return null;
   groups[2].push(...credit);
@@ -177,7 +192,7 @@ export function currentAdjustment(items,rows,coverage,path,version=4){
    extra[0][pos]=spot;
    if(reviewedSpot.availableAt>availableAt)availableAt=reviewedSpot.availableAt;
   }
-  if(version===26){
+  if([26,27].includes(version)){
    const flash=flashSignal(data.reviewed);
    const position=extra[0].findIndex(s=>s.id==='nand_price');
    if(!flash||position<0)return null;
@@ -189,7 +204,7 @@ export function currentAdjustment(items,rows,coverage,path,version=4){
     s.description+=' · 순방향 비중 '+Math.abs(up-down)+'/'+(up+down+flat);
    }
   }
-  if(version===17||version===26){
+  if(version===17||[26,27].includes(version)){
    const mix=mixSignal(data.date,data.reviewed,now);
    if(!mix||coverage.used.some(s=>s.id===mix.id)||extra.flat().some(s=>s.id===mix.id))return null;
    extra[0].push(mix);

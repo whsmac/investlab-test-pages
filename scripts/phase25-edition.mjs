@@ -18,7 +18,8 @@ export function projectEdition(h,indices){
   assert.ok(Number.isFinite(found[0][key]));
   return found[0][key];
  };
- const averages=['bank_reserves','tga'].map(id=>({id,change:pull(h41.rows,id,'weeklyChangeOfAverage')}));
+ const averages=['bank_reserves','tga'].map(id=>({id,change:pull(h41.rows,id,'weeklyChangeOfAverage'),
+  deviation:pull(h41.rows,id,'wednesdayMinusAverage')}));
  const moves=['sp500','nasdaq100','dow','nasdaq','sox'].map(id=>{
   const {url,retrievedAt,symbol,generatedOn}=diagnostic.sources[id];
   if(url){

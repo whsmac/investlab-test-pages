@@ -135,7 +135,7 @@ export async function render(root,market){
 
 function archivePanel(root,market){
  const box=fold(root,'본인 1.5 보관 이력 대조 · 제안');
- el(box,'p','기존 로그인으로 저장 자료만 읽습니다. 검증된 지수 종가 원본이 있으면 축별 균형 v2와 비교합니다. v5~v22·v24~v26 검토판과 일치하면 신용·자금 흐름을 추가 계산합니다. 개인 분석은 저장하거나 발행하지 않습니다.');
+ el(box,'p','기존 로그인으로 저장 자료만 읽습니다. 검증된 지수 종가 원본이 있으면 축별 균형 v2와 비교합니다. v5~v22·v24~v27 검토판과 일치하면 신용·자금 흐름을 추가 계산합니다. 개인 분석은 저장하거나 발행하지 않습니다.');
  const button=el(box,'button','본인 보관 자료 읽기');
  const output=el(box,'div');
  output.setAttribute('aria-live','polite');
@@ -158,7 +158,7 @@ function archivePanel(root,market){
    const client=await existingM2Client();
    const {archiveAudit}=await import('./archive-audit.mjs');
    const citations=document.createDocumentFragment();
-   const {counts:c,groups,comparison,coverage,references,updates,risk,session,heldReview}=await archiveAudit(client,current,market,(hbm,fed)=>ownerCitations(citations,hbm,fed),previous,(handle,n)=>{
+   const {counts:c,groups,comparison,coverage,references,updates,risk,session,heldReview,operations}=await archiveAudit(client,current,market,(hbm,fed)=>ownerCitations(citations,hbm,fed),previous,(handle,n)=>{
     ticket=handle;
     resume.textContent='미완료 경로 '+n+'개만 다시 읽기';
    });
@@ -192,11 +192,27 @@ function archivePanel(root,market){
     }
     macroPanel(study,risk,session,current);
     heldPanel(study,session,risk.results);
-   }else el(output,'p','신용·자금 흐름 비교 보류 · 같은 검토판의 모델(v5~v22·v24~v26)과 두 원본이 필요합니다.');
+   }else el(output,'p','신용·자금 흐름 비교 보류 · 같은 검토판의 모델(v5~v22·v24~v27)과 두 원본이 필요합니다.');
    if(heldReview.length){
     const held=fold(output,(session.length?'양쪽 보류 ':'공개 모델 수치 미사용 ')+heldReview.length+'개 · 보관 판본 확인');
     el(held,'small','기존 계정 보관본 기준입니다. 수집일은 UTC로 표시하고 공식 발표 일정과 저장판의 발표일을 구분합니다. 날짜 일치만으로 최초 발표 수치나 모델 사용 여부를 확정하지 않습니다.');
-    el(held,'small','직전 대비 등락은 본인 보관 자료의 변화입니다. 시장 방향 가정과 전망에는 자동 반영하지 않습니다.');
+    el(held,'small','직전 대비 등락은 본인 보관 자료의 변화입니다. CPI·PPI는 비조정 지수, PCE는 계절조정 지수 수준입니다. 시장 방향 가정과 전망에는 자동 반영하지 않습니다.');
+    if(operations){
+     const o=operations;
+     const panel=fold(held,'제안 · 뉴욕연준 익일물 낙찰 기록 비교');
+     el(panel,'p','뉴욕연준 보고 · '+o.first+' ~ '+o.last+' · 최근 SOFR 관측일 중 공통 '+o.common+'일 · 미대조 '+o.missing+'일');
+     el(panel,'p','양쪽 낙찰 '+o.both+'일 · 역레포만 '+o.reverseOnly+'일 · 레포만 '+o.repoOnly+'일 · 모두 0인 날 '+o.zero+'일');
+     el(panel,'small','시험 거래를 포함한 국채 담보 역레포와 전체 익일물 레포 낙찰액 기준입니다. ON RRP 잔액이나 정례 SRF 사용액으로 환산하지 않습니다. 본인 조회 전용입니다.');
+    }
+    const prices=heldReview.filter(r=>r.inflation);
+    if(prices.length){
+     const rates=fold(held,'제안 · 물가상승률 변화 '+prices.length+'개');
+     el(rates,'small','직전 월에 계산한 상승률과 비교합니다. 전월비와 3개월 연율은 계절조정 지수 기준입니다. 연속 관측이 부족한 항목은 보류합니다. 전망과 발행 기록에는 사용하지 않습니다.');
+     for(const {label,source,classification,inflation:t} of prices){
+      el(rates,'p',label+' · '+t.period+' · '+source+' · '+classification);
+      el(rates,'small','전년비 ('+t.basis+') '+(t.yoy??'보류')+' · 전월비 '+(t.mom??'보류')+' · 3개월 연율 '+(t.annual??'보류'));
+     }
+    }
     const trends=heldReview.filter(r=>r.trend);
     if(trends.length){
      const detail=fold(held,'제안 · 보관 이력의 기간별 방향 '+trends.length+'개');
@@ -220,6 +236,12 @@ function archivePanel(root,market){
    if(references.length){
     const other=fold(output,'별도 참고 이력 '+references.length+'종 · 전망 입력 제외');
     for(const r of references){
+     const w=r.weeklyComparison;
+     if(w){
+      const panel=fold(other,'제안 · '+r.source+' · 수요일 잔액과 대조');
+      el(panel,'p',w.first+' ~ '+w.last+' · 연준 H.4.1 보고 · 공통 '+w.count+'주');
+      el(panel,'small','전주 대비 방향 일치 '+w.aligned+'회 · 반대 '+w.opposed+'회 · 보합 포함 '+w.flat+'회 · 연속 주만 비교하며 발행 모델에 사용하지 않습니다.');
+     }
      const h=r.history;
      if(h){
       const panel=fold(other,'제안 · '+(h.changes?'목표금리 효력일별 방향':r.id==='nasdaq100_growth_margin'?'나스닥100 전년 동기 실적 비교':'S&P 500 전년 동기 실적 비교'));

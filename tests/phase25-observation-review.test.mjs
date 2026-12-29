@@ -78,3 +78,31 @@ test('owner trend uses consecutive periods only and omits raw levels',async()=>{
  rows[1].breakBefore=false;rows[0].date='2026-06-01';
  assert.equal(storedTrend('m2',{rows}),null);
 });
+
+test('inflation direction separates seasonally adjusted levels and blocks broken windows',async()=>{
+ const {inflationDirection}=await import('../src/phase25/observation-review.mjs');
+ const rows=Array.from({length:14},(_,i)=>({date:new Date(Date.UTC(2025,i,1)).toISOString().slice(0,10),value:200+i,source:'test'}));
+ const item={valueBasis:'monthly-index-level',rows,seasonallyAdjustedRows:rows.map((r,i)=>({...r,value:200+i*i}))};
+ const run=()=>inflationDirection('cpi_core',item);
+ assert.equal(run().yoy,'하락');
+ assert.equal(run().mom,'상승');
+ rows[1].breakBefore=true;
+ assert.equal(run().yoy,null);
+ assert.equal(run().annual,'상승');
+ item.seasonallyAdjustedRows.pop();
+ assert.equal(run(),null);
+});
+
+test('NY Fed operations distinguish reported zeroes and dates with missing values',async()=>{
+ const {operationContext}=await import('../src/phase25/observation-review.mjs');
+ const ids=['on_rrp','srf','sofr'],held=ids.map(id=>({id}));
+ const items=new Map(ids.map((id,i)=>[id,{unit:i===2?'%':'USD 백만',estimated:false,
+  rows:[0,1,2].map(n=>({date:'2026-12-0'+(n+1),value:n,source:'Federal Reserve Bank of New York'}))}]));
+ items.get('srf').rows.pop();
+ const r=operationContext(items,held);
+ assert.equal(r.common,2);
+ assert.equal(r.zero,1);
+ assert.equal(r.both,1);
+ assert.equal(r.missing,1);
+ assert.equal(operationContext(items,held.slice(1)),null);
+});
