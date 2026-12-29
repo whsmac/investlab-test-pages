@@ -13,16 +13,46 @@ export function preparePublicSourceQueue({knownAt,publicHistory=null,publicResea
  const register=buildTrackerSourceGapRegister({knownAt,publicHistory,publicResearch});
  const history=register.publicHistory,day=register.checkedOn,groups=new Map();
  const base=[...register.items.filter(x=>x.gap),...register.sections];
- for(const r of base)for(const link of r.gap.reference?.links??[]){
-  if(!publicResearchUrl(r.id,link.url))continue;
-  const rows=history?history.references.filter(n=>n.id===r.id&&n.sourceUrl===link.url):[];
-  const notes=r.sourceNotes?.filter(n=>n.sourceUrl===link.url)??[];
-  const publicToday=rows.some(n=>n.publicDays.includes(day))||notes.some(n=>n.origin==='public-check');
-  const archiveToday=rows.some(n=>n.archiveDays.includes(day))||notes.some(n=>n.origin==='archive-review');
-  const paid=link.access?.includes('유료 원표 제외')||rows.some(n=>n.outcome==='payment-required')||notes.some(n=>n.outcome==='payment-required');
+ // Current-day separately recorded editions may add known publisher article
+ // URLs, but yesterday's archived article is not a new daily lookup task.
+ const candidates=[];
+ for(const r of base){
+  const refs=history?history.references.filter(n=>n.id===r.id):[];
+  const notes=r.sourceNotes??[];
+  const todayByUrl=new Map();
+  const add=n=>{const a=todayByUrl.get(n.sourceUrl)??[];a.push(n);todayByUrl.set(n.sourceUrl,a);};
+  for(const n of refs){
+   for(const [days,at,origin] of [['archiveDays','lastArchiveAt','archive-review'],['publicDays','lastPublicAt','public-check']])
+    if(n[days].includes(day))add({id:n.id,sourceUrl:n.sourceUrl,asOf:n.asOf,kind:n.kind,outcome:n.outcome,reason:n.reason,origin,checkedAt:n[at]});
+  }
+  for(const n of notes)add(n);
+  const fixed=new Map((r.gap.reference?.links??[]).filter(link=>publicResearchUrl(r.id,link.url)).map(link=>[link.url,link]));
+  for(const [url,link] of fixed)candidates.push({r,link,refs,notes,today:todayByUrl.get(url)??[],dynamic:false});
+  for(const [url,today] of todayByUrl)if(!fixed.has(url)&&publicResearchUrl(r.id,url))
+   candidates.push({r,link:{url,method:'별도 확보/점검한 공개 기사 참고',access:'개인 참고 · 정의 미대조'},refs,notes,today,dynamic:true});
+ }
+ // Fixed routes always retained; bounded new article tasks are additional
+ // review convenience. Every original note remains in the cumulative file.
+ const dynamic=candidates.filter(x=>x.dynamic).sort((a,b)=>{
+  const last=x=>x.today.map(n=>n.checkedAt).sort().at(-1);
+  return last(b).localeCompare(last(a))||a.link.url.localeCompare(b.link.url)||a.r.id.localeCompare(b.r.id);
+ });
+ const fixedUrls=new Set(candidates.filter(x=>!x.dynamic).map(x=>x.link.url)),added=new Set(),omitted=new Set();
+ for(const x of dynamic)if(!fixedUrls.has(x.link.url)&&!added.has(x.link.url)){
+  if(added.size<100)added.add(x.link.url);else omitted.add(x.link.url);
+ }
+ for(const {r,link,refs,notes,today,dynamic:isArticle} of [...candidates.filter(x=>!x.dynamic),...dynamic]){
+  if(isArticle&&!fixedUrls.has(link.url)&&!added.has(link.url))continue;
+  const rows=refs.filter(n=>n.sourceUrl===link.url),localNotes=notes.filter(n=>n.sourceUrl===link.url);
+  const publicToday=today.some(n=>n.origin==='public-check'),archiveToday=today.some(n=>n.origin==='archive-review');
+  const paid=link.access?.includes('유료 원표 제외')||rows.some(n=>n.outcome==='payment-required')||localNotes.some(n=>n.outcome==='payment-required');
   const g=groups.get(link.url)??{sourceUrl:link.url,targets:[]};
-  g.targets.push({id:r.id,definition:r.gap.required,reason:r.gap.reason,referenceAsOf:r.gap.reference.asOf,kind:r.gap.reference.kind,
-   method:link.method,access:link.access??null,publicToday:!!publicToday,archiveToday:!!archiveToday,paid:!!paid});
+  const unique=[...new Map(today.map(n=>[JSON.stringify([n.asOf,n.kind,n.outcome,n.reason,n.origin,n.checkedAt]),n])).values()].sort((a,b)=>b.checkedAt.localeCompare(a.checkedAt));
+  const reviewedReferences=unique.slice(0,12).map(({asOf,kind,outcome,reason,origin,checkedAt})=>({asOf,kind,outcome,reason,origin,checkedAt}));
+  const dates=[...new Set(today.map(n=>n.asOf))],kinds=[...new Set(today.map(n=>n.kind))];
+  g.targets.push({id:r.id,definition:r.gap.required,reason:r.gap.reason,referenceAsOf:isArticle?(dates.length===1?dates[0]:null):r.gap.reference.asOf,kind:isArticle?(kinds.length===1?kinds[0]:null):r.gap.reference.kind,
+   method:link.method,access:link.access??null,publicToday:!!publicToday,archiveToday:!!archiveToday,paid:!!paid,
+   ...(reviewedReferences.length?{reviewedReferences,omittedReferences:unique.length-reviewedReferences.length}:{}),...(isArticle?{recordedArticle:true}:{})});
   groups.set(link.url,g);
  }
  const tasks=[...groups.values()].map(g=>{
@@ -31,7 +61,7 @@ export function preparePublicSourceQueue({knownAt,publicHistory=null,publicResea
   return {...g,action};
  });
  return {format:'P15_PUBLIC_SOURCE_QUEUE_1',checkedOn:day,preparedAt:knownAt,tracked:47,explicitGapCount:register.explicitGapCount,
-  targetsWithLinks:new Set(tasks.flatMap(t=>t.targets.map(x=>x.id))).size,uniqueSourceTasks:tasks.length,tasks,
+  targetsWithLinks:new Set(tasks.flatMap(t=>t.targets.map(x=>x.id))).size,uniqueSourceTasks:tasks.length,...(omitted.size?{omittedArticleSourceTasks:omitted.size}:{}),tasks,
   vix:register.items.find(x=>x.id==='vix').approvedReference,collectionExecuted:false,stored:false,formalOutcome:null};
 }
 
