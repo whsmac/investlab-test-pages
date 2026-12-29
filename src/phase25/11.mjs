@@ -1,3 +1,4 @@
+import {ndxStudy,ndxStudyPanel} from './ndx-valuation-study.mjs';
 import {BTC_ALTERNATIVE,BTC_NOTICE,BTC_RIGHTS} from '../market/phase15-coinmetrics-policy.mjs';
 import {earningsPairs} from './tracker-readiness.mjs';
 import {inflationPairs,priceAlignment} from './observation-review.mjs';
@@ -67,6 +68,7 @@ export async function render(root,market){
     for(const i of [0,4,9])el(panel,'p','+'+(i+1)+'거래일 추정 · 대응일 기준 '+fmt(a.closes[i])+' · 다음 날 기준 '+fmt(b.closes[i]));
    }
   }
+  ndxStudyPanel(area,ndxStudy(ticker.value,rows,{coverage,estimates:path}));
   oppositionPanel(area,coverage,path,last.close);
   calendarPanel(area,last.date);
   if(coverage?.cross&&path.length)disposeStudy=localMacroPanel(area,coverage,path,last,ticker.value);

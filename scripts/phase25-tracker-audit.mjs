@@ -1,3 +1,5 @@
+import {ndxStudy} from '../src/phase25/ndx-valuation-study.mjs';
+import {dailyLaneSummary} from '../src/market/phase15-daily-lane-plan.mjs';
 // Replay already published files through production readers. Do not acquire or write data.
 import {inputRoutes} from '../src/phase25/input-routes.mjs';
 import {sourceReview} from '../src/phase25/route-checks.mjs';
@@ -34,7 +36,7 @@ export async function audit(dir,today=new Date()){
  const {indices,items,reads}=await publishedSnapshot(dir,today);
  // Review metadata is dated separately from the market close. Never feed
  // these later research notes back into the historical forecast.
- const routes=today.getTime()>=Date.parse(dailyReview.completedAt)?sourceReview(null,today.toISOString()).routes:null;
+ const {routes,lanes}=today.getTime()>=Date.parse(dailyReview.completedAt)?sourceReview(null,today.toISOString()):{};
  const results={};
  for(const [symbol,rows] of indices){
   const forecasts=Object.keys(models).map(key=>forecast(rows,key,items));
@@ -53,7 +55,7 @@ export async function audit(dir,today=new Date()){
    if(routes&&!route)throw Error('입수 경로 누락 '+id);
    return {id,label,group,role,sessions,window,
     intake:route?{checkedOn:routes.checkedOn,mode:route.mode,source:route.source,scope:route.scope,
-     cadence:route.cadence,summary:dailyRouteCoverageSummary(routes,id)}:null,
+     cadence:route.cadence,edition:dailyLaneSummary(lanes,id),summary:dailyRouteCoverageSummary(routes,id)}:null,
     used:!!row,reason:row?null:issued&&id==='vix'?
     'Yahoo 공개 종가 '+yahooBase.length+'건 · 장기 이력 부족':reason,
     observation:row?{role:row.mix?'HBM 혼합 ASP 가정':row.reportEstimate?'보도일 기준 누적 추정':row.partial?'분기 EPS 부분 활용':row.scenario?'발표일 기준 전망 시나리오':row.currentOnly?'현재 신호':'과거 비교',description:row.description,url:row.url,source:row.source,date:row.date,previousDate:row.previousDate,
@@ -64,14 +66,39 @@ export async function audit(dir,today=new Date()){
      coverage.used.length+coverage.excluded.length!==47)throw Error('트래커 대장 불일치');
   const original=forecasts.find(f=>f.model==='rollingRelease');
   const timing=original.estimates.length?releaseDelay(rows,items,original.coverage,original.estimates):null;
-  results[symbol]={timing,model:models[selected.model],adjustment:coverage.adjustment,sensitivity:coverage.sensitivity,cross:coverage.cross,events:coverage.events,asOf:rows.at(-1).date,observations:rows.length,matches,groups:coverage.groups,
+  results[symbol]={close:rows.at(-1).close,closeSource:"Yahoo Finance 보고",ndxPostReview:ndxStudy(symbol,rows,selected,today.toISOString()),timing,model:models[selected.model],adjustment:coverage.adjustment,sensitivity:coverage.sensitivity,cross:coverage.cross,events:coverage.events,asOf:rows.at(-1).date,observations:rows.length,matches,groups:coverage.groups,
    used:issued?coverage.used.length:0,excluded:issued?coverage.excluded.length:47,definitions,
    models:forecasts.map(f=>({name:models[f.model],estimated:true,hold:f.coverage?.hold,inputs:f.estimates.length?f.coverage?.used.map(r=>r.id):[],
     path:f.estimates.map(p=>+p.close.toFixed(2))}))};
  }
  return {date:today.toISOString().slice(0,10),reads:Object.fromEntries(reads),results};
 }
+// Use the selected model, even if a newer proposal was held back.
+export function summary({results}){
+ const lines=['# 게시 데이터 대조','', '지수 | 기준일 | 출처 | 보고 종가 | 모델 | +1일 추정 | +5일 추정 | +10일 추정',
+  '---|---|---|---:|---|---:|---:|---:'];
+ for(const [symbol,r] of Object.entries(results)){
+  const selected=r.models.find(m=>m.name===r.model);
+  if(!Number.isFinite(r.close)||r.close<=0||!selected)throw Error('지수 기준값 또는 모델 확인 필요');
+  const path=selected.path;
+  if(path.length&&(path.length!==10||path.some(p=>!Number.isFinite(p)||p<=0)))throw Error('전망 경로 확인 필요');
+  lines.push([symbol,r.asOf,r.closeSource,r.close.toFixed(2),r.model,...[0,4,9].map(i=>path[i]?.toFixed(2)??'보류')].join(' | '));
+ }
+ lines.push('','거래일 기준 모델 추정이며 실현 성과와 구분합니다.');
+ const study=results.NDX?.ndxPostReview;
+ if(study){
+  const {report,change,indexChange,compression,momentum}=study;
+  lines.push('','## 제안 v84 · NDX 사후 민감도', '',
+   '['+report.publisher+']('+report.source+') · '+report.publishedOn+' '+report.publishedTime+' · '+report.definition+' · '+report.kind,
+   ...report.points.map(p=>'- '+(p.asOf??'기준일 미확인 · 계산 제외')+' · '+p.value+'배'),
+   '', '배수 변화 '+change.toFixed(2)+'% · Yahoo Finance 보고 종가 변화 '+indexChange.toFixed(2)+'%',
+   '', '10거래일째 부담 가정 '+compression[9].toFixed(2)+' · 강세 가정 '+momentum[9].toFixed(2)+' 추정',
+   '',report.limitation+' · 기준 종가 이후 기사로 발행과 성과 집계에서 제외합니다.');
+ }
+ return lines.join('\n');
+}
 if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url){
  if(!process.argv[2])throw Error('기존 게시 파일 디렉터리 필요');
- console.log(JSON.stringify(await audit(process.argv[2]),null,2));
+ const data=await audit(process.argv[2]);
+ console.log(process.argv[3]==='--summary'?summary(data):JSON.stringify(data,null,2));
 }

@@ -1,3 +1,5 @@
+import ndxCdx from './reviewed-ndx-cdx.mjs';
+import {prepareDailyLanePlan,dailyLaneSummary} from '../market/phase15-daily-lane-plan.mjs';
 import soxHbm from './reviewed-sox-hbm.mjs';
 import {prepareDailyRouteCoverage,dailyRouteCoverageSummary} from '../market/phase15-daily-route-coverage.mjs';
 import {inventoryReferences,inventoryOpen,pcCorroboration,leadTimeSource,ndxReferences,cdxSettlement} from '../market/phase15-muse-b224-evidence.mjs';
@@ -41,6 +43,8 @@ export function sourceReview(history=null,knownAt=new Date().toISOString(),audit
  if(Date.parse(knownAt)>=Date.parse(muse.completedAt))files.push(muse);
  const daily=Date.parse(knownAt)>=Date.parse(soxHbm.completedAt);
  if(daily)files.push(soxHbm);
+ const grouped=Date.parse(knownAt)>=Date.parse(ndxCdx.completedAt);
+ if(grouped)files.push(ndxCdx);
  if(history)files.push(history);
  const publicHistory=mergePublicResearchHistory(files,{knownAt});
  const queue=preparePublicSourceQueue({knownAt,publicHistory});
@@ -48,7 +52,7 @@ export function sourceReview(history=null,knownAt=new Date().toISOString(),audit
  const routes=daily?prepareDailyRouteCoverage({preparedAt:knownAt,publicHistory,parsedAudit:sameDay?audit:null}):null;
  const comparison=comparePublicResearchDays(publicHistory,publicHistory.days.at(-1).day);
  const refs=publicHistory.references;
- return {queue,routes,comparison,total:refs.length,published:refs.filter(publicResearchReportDate).length,dated:refs.filter(r=>r.asOf).length};
+ return {queue,routes,lanes:grouped?prepareDailyLanePlan(routes):null,comparison,total:refs.length,published:refs.filter(publicResearchReportDate).length,dated:refs.filter(r=>r.asOf).length};
 }
 
 export function sourceQueue(history,knownAt){
@@ -99,6 +103,8 @@ export function routeChecks(box,rows){
   research(box,parsePublicResearchNotes(muse).items,'제안 v76 · 1.5 B417 Muse 출처 대조',true);
  if(Date.now()>=Date.parse(soxHbm.completedAt))
   research(box,parsePublicResearchNotes(soxHbm).items,'제안 v78 · 1.5 B423 SOX·HBM 점검');
+ if(Date.now()>=Date.parse(ndxCdx.completedAt))
+  research(box,parsePublicResearchNotes(ndxCdx).items,'제안 v82 · 1.5 B429 나스닥100 선행 P/E·CDX 대조');
  const panel=fold(box,'기존 1.5 수집 결과 대조 · 선택 사항');
  el(panel,'small','1.5 수집 진단·누적 진단 인덱스, 공개자료 기록, 사전 준비표 또는 일일 검토 초안 JSON을 이 탭에서만 읽습니다. 파일을 저장하거나 전망·CSV에 반영하지 않습니다. 창을 숨기거나 닫으면 해제됩니다.');
  el(panel,'small','제안 v44 · 1.5 B341 누적 대조 요약 JSON 한 개로 현재 모델의 활용 구분과 트래커 대조 상태를 함께 확인합니다.');
@@ -125,6 +131,10 @@ export function routeChecks(box,rows){
    const panel=fold(queueBox,'제안 v78 · 47개 지표의 일일 경로와 모델 활용');
    el(panel,'small',plan.checkedOn+' KST · 중복 제외 계정 경로 '+plan.uniqueAccountFeeds+'개 · 공개 주소 '+plan.uniquePublicSourceTasks+'곳 · 당일 진단만 우선순위에 반영합니다. 수집·저장 결과가 아닙니다.');
    const labels={'review-recorded-today-first':'당일 기존 기록','reuse-phase-one-first':'1단계 재사용','review-existing-audit-first':'당일 수집 진단','use-existing-recurring-route':'기존 정기 경로','use-existing-account-route':'계정 준비 경로','review-public-reference':'공개 참고 경로'};
+   if(review.lanes){
+    const {reuseGroups,recurringGroups,accountGroups}=review.lanes;
+    el(panel,'small','제안 v83 · 1단계 재사용 '+reuseGroups.length+'그룹 · 정기 '+recurringGroups.length+'그룹 · 공표판 '+recurringGroups.flatMap(g=>g.lanes).length+'개 · 계정 준비 '+accountGroups.length+'개');
+   }
    const lookup=new Map(rows.map(r=>[r.route.id,r]));
    for(const [key,label] of Object.entries(labels)){
     const list=plan.items.filter(r=>r.next===key);
@@ -132,7 +142,7 @@ export function routeChecks(box,rows){
     const group=fold(panel,label+' '+list.length+'개 · 공개 수치 미사용 '+list.filter(r=>!lookup.get(r.id)?.input).length+'개');
     for(const r of list){
      const row=lookup.get(r.id);
-     el(group,'p',[r.label,row?.role,r.source,dailyRouteCoverageSummary(plan,r.id)].join(' · ')).style.overflowWrap='anywhere';
+     el(group,'p',[r.label,row?.role,r.source,dailyRouteCoverageSummary(plan,r.id),dailyLaneSummary(review.lanes,r.id)].filter(Boolean).join(' · ')).style.overflowWrap='anywhere';
     }
    }
   }

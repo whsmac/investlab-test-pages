@@ -107,3 +107,32 @@ test('v78 B423 reconciles the 47 daily routes without claiming a run',async()=>{
  assert.equal(r.routes.actualRunToday,null);
  assert.equal(r.routes.items.filter(x=>x.next==='use-existing-recurring-route').length,24);
 });
+
+test('B429 references and B434 release groups are dated, deduplicated and read only',async()=>{
+ const {sourceReview}=await import('../src/phase25/route-checks.mjs');
+ const r=sourceReview(null,'2026-12-29T18:43:41.868Z');
+ assert.deepEqual([r.total,r.published,r.dated,r.queue.uniqueSourceTasks],[75,44,23,69]);
+ const {reuseGroups,recurringGroups,accountGroups,collectionExecuted,stored}=r.lanes;
+ assert.deepEqual([reuseGroups.length,recurringGroups.length,recurringGroups.flatMap(g=>g.lanes).length,accountGroups.length],[4,13,28,26]);
+ assert.equal(collectionExecuted,false);
+ assert.equal(stored,false);
+ assert.equal(sourceReview(null,'2026-12-29T18:43:41.867Z').lanes,null);
+});
+
+test('NDX post-review uses dated points only, never before receipt or on the other index',async()=>{
+ const {ndxStudy}=await import('../src/phase25/ndx-valuation-study.mjs');
+ const rows=['15','21','28'].map((d,i)=>({date:'2026-12-'+d,close:100+i}));
+ const id='nasdaq100_forward_pe',time='2026-12-29T18:43:41.868Z';
+ const coverage={used:[],excluded:[{id}],adjustment:{availableAt:time}};
+ const f={coverage,estimates:Array.from({length:10},(_,i)=>({close:i%2?110:94}))};
+ const run=()=>ndxStudy('NDX',rows,f,time);
+ assert.equal(ndxStudy('NDX',rows,f,'2026-12-29T18:43:41.867Z'),null);
+ assert.equal(ndxStudy('SPX',rows,f,time),null);
+ const result=run();
+ assert.equal(result.change,100*(18.2/16.8-1));
+ assert.deepEqual(result.compression.slice(0,2),[94,108]);
+ assert.deepEqual(result.momentum.slice(0,2),[96,110]);
+ assert.equal(f.estimates[1].close,110);
+ coverage.used.push({id});assert.equal(run(),null);
+ coverage.used.pop();rows.shift();assert.equal(run(),null);
+});
