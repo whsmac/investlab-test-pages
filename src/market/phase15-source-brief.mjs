@@ -1,8 +1,10 @@
+import {CONTRACT_POSTQUARTER_EVIDENCE} from './phase15-contract-source-candidates.mjs';
 import {isoDay} from './phase15-account-daily.mjs';
 import {WEEKLY} from './phase15-account-weekly.mjs';
 import {repoSourceWindow,REPO_SOURCE,REPO_ALTERNATIVE} from './phase15-nyfed-repo-policy.mjs';
 import {sofrSourceWindow,SOFR_SOURCE} from './phase15-nyfed-sofr-policy.mjs';
 
+const dramQ3=CONTRACT_POSTQUARTER_EVIDENCE['dram@2026-Q3'];
 export const supplierReports=Object.freeze([
  {date:'2026-08-05',source:'金融界 · Goldman Sachs 인용',title:'삼성전자·SK하이닉스 DRAM·NAND',
   period:'2026-Q2',window:'quarter-end',kind:'추정',unit:'주',low:2,high:4,asOf:null,
@@ -45,7 +47,15 @@ export const supplierReports=Object.freeze([
  {date:'2026-12-16',source:'TrendForce · DRAM Market Bulletin',title:'중국 클라우드 업체 관련 서버 메모리 재고',
   period:'2026-Q4',window:'in-quarter',kind:'보고',asOf:null,
   text:'중국 클라우드 업체에 대한 미국 수출 통제 영향으로 서버 메모리 재고 증가 보고 · 세계 공급사 분기 말 수량은 미확인',
-  url:'https://www.trendforce.com/research/download/RP261216WI'}
+  url:'https://www.trendforce.com/research/download/RP261216WI'},
+ {date:dramQ3.corroboratingDate,source:'TrendForce · 3Q26 서버 DRAM 공급사 보고',title:'서버 DRAM 공급사와 구매사 재고',
+  period:'2026-Q3',window:'in-quarter',kind:'보고',asOf:null,
+  text:'3분기 실적 보고서에서 공급사 재고는 낮고 클라우드 구매사 재고는 증가한다고 설명 · 분기 말 보유 수량은 미확인',
+  url:dramQ3.corroboratingUrl},
+ {date:'2026-09-30',source:'TrendForce · NAND Flash Market Bulletin',title:'NAND 공급사 재고와 고성능 저장장치 수요',
+  period:'2026-Q3',window:'in-quarter',kind:'보고',asOf:null,
+  text:'클라우드·AI 저장장치 수요로 공급사 재고가 낮은 수준 · 기업용 SSD만의 기말 수량은 미확인',
+  url:'https://www.trendforce.com/research/download/RP260930DA'}
 ].map(Object.freeze));
 export const closeStory=Object.freeze({
  marketDay:'2026-12-28',publishedKst:'2026-12-29 06:18 KST',source:'연합뉴스',kind:'보도',

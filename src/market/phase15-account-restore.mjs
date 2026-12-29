@@ -1,4 +1,4 @@
-import {readPage} from './phase15-account-read.mjs';
+import {readIdentity,IdentityTransportError} from './phase15-account-read.mjs';
 import {readAccountHistory,readReleases,HistoryTransportError} from './phase15-account-history.mjs';
 
 // Coalesce pageshow and visibilitychange. Hiding the tab invalidates all pending results.
@@ -15,7 +15,10 @@ export function createRestoreTask(worker,{set=setTimeout,unset=clearTimeout,dela
   unschedule();pending=null;
   let retry;
   const defer=bundle=>{
-   if(!current()||attempt>=delays.length||!retryInfo.has(bundle))return false;
+   if(!current()||attempt>=delays.length)return false;
+   // No identity confirmation means no cached rows can cross the retry.
+   if(bundle instanceof IdentityTransportError){retry={attempt:attempt+1};return true;}
+   if(!retryInfo.has(bundle))return false;
    // Never retain an opened File array just to retry a different route.
    const ticket={};
    retryInfo.set(ticket,retryInfo.get(bundle));
@@ -46,7 +49,7 @@ const retryInfo=new WeakMap();
 export async function readAccountBundle(client,current,{history=readAccountHistory,extra=readReleases,resume}={}){
  async function user(){
   if(!current())throw Error('cancelled');
-  const r=await readPage(()=>client.auth.getUser(),current);
+  const r=await readIdentity(client,current);
   if(!current()||r.error||!r.data?.user?.id||r.data.user.is_anonymous)throw Error('account');
   return r.data.user.id;
  }
@@ -63,7 +66,7 @@ export async function readAccountBundle(client,current,{history=readAccountHisto
    return null;
   }),
   only?.length===0?{ok:true,rows:[]}:extra(client,current,{expectedOwner:owner,only,onInvalid:()=>rejected++,onUnavailable:prefix=>unavailable.push(prefix)})
-   .then(rows=>({ok:true,rows}),error=>{if(previous)throw error;return {ok:false,rows:[]};})
+   .then(rows=>({ok:true,rows}),error=>{if(previous||error instanceof IdentityTransportError)throw error;return {ok:false,rows:[]};})
  ]);
  if(await user()!==owner||!current())throw Error('changed-account');
  if(files===null){

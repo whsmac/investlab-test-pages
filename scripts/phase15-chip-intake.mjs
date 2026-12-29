@@ -69,18 +69,22 @@ export async function collectChips({now=new Date(),load,seen=[],reuse=[]}){
   documents.push(...pending);
   audit.push({feed:'lta',status:conflicts.length?'revision-review':'checked',candidates:pending.length,conflicts,excluded:review,latestReport:points.map(r=>r.published).sort().at(-1)});
  }catch{audit.push({feed:'lta',status:'retry'})}
- if(reuse.includes('contracts'))audit.push({feed:'contracts',status:'phase1-reuse'});
- else try{
+ // A reused price series says nothing about a new inventory disclosure.
+ const prices=!reuse.includes('contracts'),quantity=!reuse.includes('inventory')&&
+  new Date(+now+8*3600000).toISOString().slice(0,10)>'2026-12-29';
+ const route=prices?'contracts':'inventory-quantity';
+ if(!prices)audit.push({feed:'contracts',status:'phase1-reuse'});
+ if(prices||quantity)try{
   const localDay=new Date(+now+8*3600000).toISOString().slice(0,10);
   const urls=memoryArticles((await get(CHIP_INDEX)).body,localDay);
   const editions=[],pending=new Map(),stock=new Map();
   for(const url of urls){
    try{
     const articleDay=stamp(url.split('/').at(-1));
-    if(archivedEditions.has(url.split('/').at(-1))){editions.push({url,status:'archive-reuse'});continue;}
+    if(!prices&&articleDay<='2026-12-29'||archivedEditions.has(url.split('/').at(-1))){editions.push({url,status:'archive-reuse'});continue;}
     const page=await get(url),images=tableLinks(page.body,url);
     // The archived editions through the B204 cut-off have already been processed.
-    if(articleDay>'2026-12-29'&&!reuse.includes('inventory')){
+    if(quantity&&articleDay>'2026-12-29'){
      try{
       const {facts,needsReview}=directStockFacts(page.body,url);
       if(needsReview)audit.push({feed:'inventory-quantity',url,status:'scope-review'});
@@ -97,7 +101,7 @@ export async function collectChips({now=new Date(),load,seen=[],reuse=[]}){
       }
      }catch{audit.push({feed:'inventory-quantity',status:'scope-review',url});}
     }
-    const found=articleDay>'2026-12-29'?contractDocuments(page,url):[];
+    const found=prices&&articleDay>'2026-12-29'?contractDocuments(page,url):[];
     let conflicts=0;
     for(const doc of found){
      const k=doc.document_key,prefix=k.slice(0,-24);
@@ -117,8 +121,8 @@ export async function collectChips({now=new Date(),load,seen=[],reuse=[]}){
   }
   const additions=[...pending.values()].filter(Boolean);
   documents.push(...additions);
-  audit.push({feed:'contracts',status:editions.some(e=>e.status==='retry')?'partial-retry':editions.some(e=>e.conflicts)?'revision-review':'checked',editions,candidates:additions.length});
- }catch{audit.push({feed:'contracts',status:'retry'})}
+  audit.push({feed:route,status:editions.some(e=>e.status==='retry')?'partial-retry':editions.some(e=>e.conflicts)?'revision-review':'checked',editions,...(prices?{candidates:additions.length}:{scanOnly:true})});
+ }catch{audit.push({feed:route,status:'retry'})}
  return {audit,documents};
 }
 

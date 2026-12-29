@@ -54,20 +54,38 @@ export function quantitySeries(records){
  const groups=new Map();
  for(const p of records){
   if(p.format!==base.format)continue;
-  const key=[p.population,p.source,p.provider,p.product,p.kind,p.unit,p.quarter.slice(0,4)].join('|');
+  const key=[p.population,p.source,p.provider,p.product,p.kind,p.unit].join('|');
   if(!groups.has(key))groups.set(key,new Map());
-  const slots=groups.get(key),q=+p.quarter.at(-1);
+  const slots=groups.get(key),q=+p.quarter.slice(0,4)*4+Number(p.quarter.at(-1))-1;
   if(slots.has(q)&&quantityIdentity(slots.get(q)??{})!==quantityIdentity(p))slots.set(q,null);
   else slots.set(q,p);
  }
  return [...groups.values()].flatMap(slots=>{
-  const present=[...slots.values()].filter(Boolean);
-  if(present.length<2)return [];
-  const {product,quarter,unit,kind}=present[0],year=quarter.slice(0,4);
-  return [{name:products[product]+' · '+year+'년 · '+present[0].source,unit,kind,rows:[1,2,3,4].map(i=>{
-   const p=slots.get(i);
-   return {quarter:year+'-Q'+i,...(p?{lo:p.low,hi:p.high,kind:p.kind}:{})};
-  })}];
+  const keys=[...slots.keys()].filter(q=>slots.get(q)).sort((a,b)=>a-b);
+  if(keys.length<2)return [];
+  const {product,unit,kind,source}=slots.get(keys[0]);
+  const years=[...new Set(keys.map(q=>Math.floor(q/4)))];
+  // Keep four bars per panel. Compare across December when the next year
+  // has only one release. Empty quarters stay empty, even after a conflict.
+  const panels=[];
+  function panel(start,cross){
+   const rows=Array.from({length:4},(_,i)=>{
+    const index=start+i,p=slots.get(index),year=Math.floor(index/4),quarter=year+'-Q'+(index%4+1);
+    return {quarter,...(cross?{window:String(year).slice(-2)+'.'+(index%4+1)+'Q'}:{}),
+     ...(p?{lo:p.low,hi:p.high,kind:p.kind}:{})};
+   });
+   const dates=cross?rows[0].quarter+' ~ '+rows[3].quarter:rows[0].quarter.slice(0,4)+'년';
+   panels.push({name:products[product]+' · '+dates+' · '+source,unit,kind,rows});
+  }
+  for(const year of years){
+   const current=keys.filter(q=>Math.floor(q/4)===year);
+   const previous=keys.filter(q=>Math.floor(q/4)===year-1);
+   if(current.length>=2)panel(year*4,false);
+   if(previous.length&&(current.length===1||previous.length===1)&&current[0]-previous.at(-1)<=3){
+    panel((current.length===1?current[0]:Math.min(current.at(-1),previous.at(-1)+3))-3,true);
+   }
+  }
+  return panels.reverse();
  });
 }
 
@@ -88,10 +106,15 @@ export function directStockFacts(html,url){
   const lines=raw.replace(/<[^>]*>/g,' ').replace(/&nbsp;/g,' ').replace(/\s+/g,' ').trim().split(/(?<=[.!?])\s+/);
   for(const line of lines){
    if(!/\b(server DRAM|enterprise SSDs?)\b/i.test(line)||!/\b(inventory|inventories|stocks?)\b/i.test(line))continue;
-   const m=/^TrendForce (estimates|reports) that global (server DRAM|enterprise SSD) suppliers (?:held|had) (\d+(?:\.\d+)?)(?:\s*[-–~]\s*(\d+(?:\.\d+)?))? (units|million units|[GTPE][Bb]) (?:in inventory|in stock) at the end of ([1-4])Q(\d{2})\.$/.exec(line);
-   if(!m){needsReview=true;continue;}
+   if(line.length>480){needsReview=true;continue;}
+   const m=/^TrendForce (estimates|reports) that global (server DRAM|enterprise SSD) suppliers (?:held|had) (.+?) (?:in inventory|in stock) at the end of (.+)\.$/.exec(line)||
+    /^TrendForce (estimates|reports) that global (server DRAM|enterprise SSD) suppliers['’] inventories (?:stood at|totaled) (.+?) (?:at the end of|as of the end of) (.+)\.$/.exec(line);
+   const size=/^(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)(?:\s*(?:[-–~]| to )\s*(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?))? (units|million units|[GTPE][Bb])$/.exec(m?.[3]);
+   const q=/^([1-4])Q(?:20)?(\d{2})$/.exec(m?.[4])||/^Q([1-4]) 20(\d{2})$/.exec(m?.[4]);
+   if(!size||!q){needsReview=true;continue;}
+   const num=v=>Number(v.replaceAll(',',''));
    facts.push({...direct,kind:m[1]==='reports'?'보고':'추정',product:m[2]==='enterprise SSD'?'ssd':'dram',
-    low:+m[3],high:+(m[4]??m[3]),unit:unitMap.get(m[5])??m[5],quarter:'20'+m[7]+'-Q'+m[6],published,publishedAt,url});
+    low:num(size[1]),high:num(size[2]??size[1]),unit:unitMap.get(size[3])??size[3],quarter:'20'+q[2]+'-Q'+q[1],published,publishedAt,url});
   }
  }
  return {facts,needsReview};

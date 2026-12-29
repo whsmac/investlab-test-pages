@@ -95,7 +95,7 @@ function yahooVix(text,allowPrefix){
   ensure(isoDay(date)&&date>prev&&![0,6].includes(new Date(date).getUTCDay()),'yahoo-calendar');
   prev=date;
   // Keep only a continuous prefix, never advance the cursor past an explicit null.
-  if(values[i]===null&&allowPrefix&&rows.length>1){pending??=date;continue;}
+  if(values[i]===null&&allowPrefix&&rows.length>0){pending??=date;continue;}
 
   ensure(Number.isFinite(values[i])&&values[i]>0,'yahoo-incomplete');
   const value=Number(values[i].toFixed(2));
@@ -272,6 +272,14 @@ export async function collect({now=new Date(),load=download,loadStatus=load===do
   // A missing tail does not invalidate completed rows. An internal gap with no durable
   // peer receipt needs the previous cursor for retry, so quarantine just that suffix.
   const holdFrom=feed==='yvix'?missing.find(d=>!cboeDates.has(d)):null;
+  // Yahoo may return a valid anchor only, or an incomplete tail after
+  // earlier observations. Neither proves an exchange holiday or a fresh close.
+  if(feed==='yvix'&&latest<meta.end){
+   report.sourceThrough=latest;
+   report.requestedThrough=meta.end;
+   report.tailPending=true;
+   if(report.status==='checked')report.status='source-through-prior-date';
+  }
   if(feed==='yvix'&&missing.length){
    report.commonEquityMissing=missing.filter(d=>sessions.has(d));
    report.otherCalendarReview=missing.filter(d=>!sessions.has(d));

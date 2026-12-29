@@ -1,0 +1,373 @@
+{
+  "batch": "B212",
+  "asOf": "2026-12-29",
+  "trackerCompared": false,
+  "formalResult": null,
+  "liveReads": 0,
+  "writes": 0,
+  "offline": true,
+  "indicators": 47,
+  "slots": 354,
+  "decisions": {
+    "pass": 75,
+    "fail": 26,
+    "blocked": 253
+  },
+  "accepted": 0,
+  "failedItems": 21,
+  "linked": 77,
+  "next": {
+    "value_source": {
+      "trackerAndDisplay": [
+        "sp500",
+        "nasdaq100",
+        "market_summary",
+        "dow",
+        "nasdaq",
+        "sox",
+        "glossary",
+        "cdx_hy",
+        "sp500_growth_margin",
+        "nasdaq100_growth_margin",
+        "inventory",
+        "us10y",
+        "wti",
+        "nasdaq100_futures",
+        "usdkrw",
+        "vix",
+        "hy_spread",
+        "cnn_fear_greed"
+      ],
+      "displayIfEditionUnchanged": [
+        "bank_reserves",
+        "tga"
+      ]
+    },
+    "history_reference": {
+      "trackerAndDisplay": [
+        "us10y",
+        "wti"
+      ],
+      "displayIfEditionUnchanged": []
+    },
+    "interpretation": {
+      "trackerAndDisplay": [
+        "market_summary",
+        "fed_briefing",
+        "glossary",
+        "inventory"
+      ],
+      "displayIfEditionUnchanged": []
+    }
+  },
+  "evidence": "phase15-b211-review-20261229.json",
+  "h41": {
+    "observation": "2026-12-23",
+    "publication": "2026-12-28",
+    "source": "https://www.federalreserve.gov/releases/h41/20261228/",
+    "unit": "USD million",
+    "rows": [
+      {
+        "id": "bank_reserves",
+        "wednesdayMinusAverage": 55780,
+        "differencePctOfAverage": 1.890608,
+        "weeklyChangeOfAverage": -45340
+      },
+      {
+        "id": "tga",
+        "wednesdayMinusAverage": -27849,
+        "differencePctOfAverage": -3.093048,
+        "weeklyChangeOfAverage": 50698
+      }
+    ]
+  },
+  "vixCalendar": {
+    "source": "Cboe",
+    "calendar": "stored Yahoo SPX and NDX dates only",
+    "compared": 750,
+    "affected": [
+      {
+        "day": "2024-01-16",
+        "prior": "2024-01-15",
+        "previous": "2024-01-12",
+        "nativeMove": 0.59,
+        "commonSessionMove": 1.14,
+        "directionDiffers": false,
+        "opposite": false
+      },
+      {
+        "day": "2024-02-20",
+        "prior": "2024-02-19",
+        "previous": "2024-02-16",
+        "nativeMove": 0.71,
+        "commonSessionMove": 1.18,
+        "directionDiffers": false,
+        "opposite": false
+      },
+      {
+        "day": "2024-05-28",
+        "prior": "2024-05-27",
+        "previous": "2024-05-24",
+        "nativeMove": 0.56,
+        "commonSessionMove": 0.99,
+        "directionDiffers": false,
+        "opposite": false
+      },
+      {
+        "day": "2024-06-20",
+        "prior": "2024-06-19",
+        "previous": "2024-06-18",
+        "nativeMove": 0.8,
+        "commonSessionMove": 0.98,
+        "directionDiffers": false,
+        "opposite": false
+      },
+      {
+        "day": "2024-07-05",
+        "prior": "2024-07-04",
+        "previous": "2024-07-03",
+        "nativeMove": 0.22,
+        "commonSessionMove": 0.39,
+        "directionDiffers": false,
+        "opposite": false
+      },
+      {
+        "day": "2024-09-03",
+        "prior": "2024-09-02",
+        "previous": "2024-08-30",
+        "nativeMove": 5.17,
+        "commonSessionMove": 5.72,
+        "directionDiffers": false,
+        "opposite": false
+      },
+      {
+        "day": "2024-11-29",
+        "prior": "2024-11-28",
+        "previous": "2024-11-27",
+        "nativeMove": -0.39,
+        "commonSessionMove": -0.59,
+        "directionDiffers": false,
+        "opposite": false
+      },
+      {
+        "day": "2025-01-10",
+        "prior": "2025-01-09",
+        "previous": "2025-01-08",
+        "nativeMove": 1.47,
+        "commonSessionMove": 1.84,
+        "directionDiffers": false,
+        "opposite": false
+      },
+      {
+        "day": "2025-01-21",
+        "prior": "2025-01-20",
+        "previous": "2025-01-17",
+        "nativeMove": -0.75,
+        "commonSessionMove": -0.91,
+        "directionDiffers": false,
+        "opposite": false
+      },
+      {
+        "day": "2025-02-18",
+        "prior": "2025-02-17",
+        "previous": "2025-02-14",
+        "nativeMove": -0.02,
+        "commonSessionMove": 0.58,
+        "directionDiffers": true,
+        "opposite": true
+      },
+      {
+        "day": "2025-05-27",
+        "prior": "2025-05-26",
+        "previous": "2025-05-23",
+        "nativeMove": -1.61,
+        "commonSessionMove": -3.33,
+        "directionDiffers": false,
+        "opposite": false
+      },
+      {
+        "day": "2025-06-20",
+        "prior": "2025-06-19",
+        "previous": "2025-06-18",
+        "nativeMove": -1.55,
+        "commonSessionMove": 0.48,
+        "directionDiffers": true,
+        "opposite": true
+      },
+      {
+        "day": "2025-07-07",
+        "prior": "2025-07-04",
+        "previous": "2025-07-03",
+        "nativeMove": 0.31,
+        "commonSessionMove": 1.41,
+        "directionDiffers": false,
+        "opposite": false
+      },
+      {
+        "day": "2025-09-02",
+        "prior": "2025-09-01",
+        "previous": "2025-08-29",
+        "nativeMove": 1.05,
+        "commonSessionMove": 1.81,
+        "directionDiffers": false,
+        "opposite": false
+      },
+      {
+        "day": "2025-11-28",
+        "prior": "2025-11-27",
+        "previous": "2025-11-26",
+        "nativeMove": -0.86,
+        "commonSessionMove": -0.84,
+        "directionDiffers": false,
+        "opposite": false
+      },
+      {
+        "day": "2026-01-20",
+        "prior": "2026-01-19",
+        "previous": "2026-01-16",
+        "nativeMove": 1.25,
+        "commonSessionMove": 4.23,
+        "directionDiffers": false,
+        "opposite": false
+      },
+      {
+        "day": "2026-02-17",
+        "prior": "2026-02-16",
+        "previous": "2026-02-13",
+        "nativeMove": -0.91,
+        "commonSessionMove": -0.31,
+        "directionDiffers": false,
+        "opposite": false
+      },
+      {
+        "day": "2026-05-26",
+        "prior": "2026-05-25",
+        "previous": "2026-05-22",
+        "nativeMove": 0.42,
+        "commonSessionMove": 0.31,
+        "directionDiffers": false,
+        "opposite": false
+      },
+      {
+        "day": "2026-06-22",
+        "prior": "2026-06-19",
+        "previous": "2026-06-18",
+        "nativeMove": 0.5,
+        "commonSessionMove": 0.88,
+        "directionDiffers": false,
+        "opposite": false
+      },
+      {
+        "day": "2026-07-06",
+        "prior": "2026-07-03",
+        "previous": "2026-07-02",
+        "nativeMove": -0.24,
+        "commonSessionMove": -0.58,
+        "directionDiffers": false,
+        "opposite": false
+      },
+      {
+        "day": "2026-09-08",
+        "prior": "2026-09-07",
+        "previous": "2026-09-04",
+        "nativeMove": 0.42,
+        "commonSessionMove": 1.19,
+        "directionDiffers": false,
+        "opposite": false
+      },
+      {
+        "day": "2026-11-27",
+        "prior": "2026-11-26",
+        "previous": "2026-11-25",
+        "nativeMove": -3.04,
+        "commonSessionMove": -4.53,
+        "directionDiffers": false,
+        "opposite": false
+      }
+    ],
+    "changed": 22,
+    "opposite": 2
+  },
+  "nq": {
+    "common": 2010,
+    "pairs": 2009,
+    "previousRepeats": 4,
+    "subsequentRepeats": 5,
+    "onlyInSubsequent": [
+      "2026-12-24"
+    ],
+    "cause": null,
+    "revisionAccepted": false
+  },
+  "credit": {
+    "hy": "FRED BAMLH0A0HYM2 % converted to bp",
+    "cdx": "irates.today model bp, not an observed index close",
+    "common": 37,
+    "first": "2026-11-02",
+    "last": "2026-12-24",
+    "withinWindows": 35,
+    "opposite": [
+      "2026-11-03",
+      "2026-11-06",
+      "2026-11-10",
+      "2026-12-01",
+      "2026-12-09",
+      "2026-12-14",
+      "2026-12-16"
+    ],
+    "flatOneSide": 1,
+    "crossingExcluded": [
+      "2026-12-23"
+    ],
+    "sameDay": true,
+    "sessions": 61,
+    "provided": {
+      "red": 0,
+      "version": 0,
+      "instant": 0,
+      "side": 0,
+      "zone": 0
+    },
+    "actualCloses": 0,
+    "verifiedMatch": null
+  },
+  "ndxMargin": {
+    "source": "https://www.filings.report/indices/nasdaq-100",
+    "membership": "2026-12-23",
+    "statementDate": "2026-12-23",
+    "publication": null,
+    "basis": "current-members-backcast",
+    "actualQuarters": 69,
+    "latest": "2026-Q3",
+    "latestMarginCoverage": 88,
+    "latestGrowthCoverage": 87,
+    "total": 99,
+    "identicalSamplePossible": false,
+    "forecast2027": null
+  },
+  "inventory": [
+    {
+      "date": "2026-12-02",
+      "source": "TrendForce · 3Q26 서버 DRAM 공급사 보고",
+      "title": "서버 DRAM 공급사와 구매사 재고",
+      "period": "2026-Q3",
+      "window": "in-quarter",
+      "kind": "보고",
+      "asOf": null,
+      "text": "3분기 실적 보고서에서 공급사 재고는 낮고 클라우드 구매사 재고는 증가한다고 설명 · 분기 말 보유 수량은 미확인",
+      "url": "https://www.trendforce.com/research/download/RP261202YC"
+    },
+    {
+      "date": "2026-09-30",
+      "source": "TrendForce · NAND Flash Market Bulletin",
+      "title": "NAND 공급사 재고와 고성능 저장장치 수요",
+      "period": "2026-Q3",
+      "window": "in-quarter",
+      "kind": "보고",
+      "asOf": null,
+      "text": "클라우드·AI 저장장치 수요로 공급사 재고가 낮은 수준 · 기업용 SSD만의 기말 수량은 미확인",
+      "url": "https://www.trendforce.com/research/download/RP260930DA"
+    }
+  ],
+  "quantity": null
+}

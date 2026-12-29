@@ -7,7 +7,7 @@ async function sha(text){
  return Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,'0')).join('');
 }
 import {previewIdentity,validPreview} from './phase15-annual-preview.mjs';
-import {readPage,retryable} from './phase15-account-read.mjs';
+import {readPage,retryable,readIdentity,errorStatus} from './phase15-account-read.mjs';
 import {boundaryReceipts,validRecord,identityOf} from './phase15-account-daily.mjs';
 import {decodeWeek,weeklySummaries} from './phase15-account-weekly.mjs';
 import {decodeReport} from './phase15-account-fsr.mjs';
@@ -25,7 +25,7 @@ const incomplete=new WeakMap();
 export async function readAccountHistory(client,current,expectedOwner,token){
  async function identity(){
   check(current());
-  const {data,error}=await readPage(()=>client.auth.getUser(),current);
+  const {data,error}=await readIdentity(client,current);
   check(current()&&!error&&data?.user?.id&&!data.user.is_anonymous);
   return data.user.id;
  }
@@ -50,10 +50,10 @@ export async function readAccountHistory(client,current,expectedOwner,token){
    const get=()=>client.from('investlab_phase2_documents').select('user_id,module,document_key,revision,payload')
     .eq('user_id',owner).eq('module','research_reference').in('document_key',missing).limit(missing.length+1);
    const out=await readPage(get,current).catch(e=>{
-    if(current()&&e instanceof TypeError&&retryable(e.status??e.response?.status??0))transport();
+    if(current()&&e instanceof TypeError&&retryable(errorStatus(e)??0))transport();
     throw e;
    });
-   if(current()&&out.error&&retryable(out.status??out.error.status))transport();
+   if(current()&&out.error&&retryable(errorStatus(out)))transport();
    check(current()&&!out.error&&Array.isArray(out.data)&&out.data.length<=missing.length);
    check(attempt===0||out.data.length>0);
    const left=new Set(missing);
@@ -91,7 +91,7 @@ export function decodeRelease(d,owner){
  return p;
 }
 export async function readReleases(client,current,{onInvalid=()=>{},now=Date.now(),expectedOwner,onUnavailable,only}={}){
- const user=async()=>{check(current());const r=await readPage(()=>client.auth.getUser(),current);check(current()&&!r.error&&r.data?.user?.id&&!r.data.user.is_anonymous);return r.data.user.id};
+ const user=async()=>{check(current());const r=await readIdentity(client,current);check(current()&&!r.error&&r.data?.user?.id&&!r.data.user.is_anonymous);return r.data.user.id};
  const owner=await user(),rows=[],seen=new Set(),weeks=[],pairs=[];
  if(expectedOwner!==undefined)check(owner===expectedOwner);
  const today=new Date(Number(now)+9*3600000).toISOString().slice(0,10);
@@ -109,11 +109,11 @@ export async function readReleases(client,current,{onInvalid=()=>{},now=Date.now
    };
    const page=await readPage(get,current).catch(error=>{
     if(!(error instanceof TypeError))throw error;
-    return {error,status:error.status??error.response?.status??0};
+    return {error,status:errorStatus(error)??0};
    });
    const {data,error,count}=page;
    // Never use a prefix's first page if its tail was lost. It can contain revisions.
-   if(current()&&error&&onUnavailable&&retryable(page.status??error.status)){
+   if(current()&&error&&onUnavailable&&retryable(errorStatus(page))){
     check(await user()===owner&&current());
     [rows.length,weeks.length,pairs.length]=rollback;
     bad=0;onUnavailable(prefix);
