@@ -56,7 +56,7 @@ export async function render(root,market){
    for(const [reason,n] of reasons)el(inputs,'p',reason+' '+n+'개');
    if(coverage.excluded.some(r=>r.id===settlement.id)){
     const r=settlement;
-    el(inputs,'p',r.instrument+' · '+r.asOf+' 정산가격 '+r.value+' '+r.unit+'('+r.kind+') · '+r.published+' 게시 · 만기 '+r.maturity+' · 거래 표본 스프레드(bp)와 단위가 달라 모델에서 제외');
+    el(inputs,'p',r.instrument+' · '+r.asOf+' 정산가격 '+r.value+' '+r.unit+'('+r.kind+') · '+r.published+' 게시 · 만기 '+r.maturity+' · 거래 표본 스프레드(bp)로 환산하지 않고 모델에서 제외');
     const link=el(inputs,'a',r.source+' 정산자료 →');
     link.href=r.url;link.target='_blank';link.rel='noopener noreferrer';
    }

@@ -122,7 +122,7 @@ with sync_playwright() as pw:
  p.wait_for_selector("canvas")
  if published:assert "트래커 입력 5/47" in p.inner_text("main")
  p.locator("summary").filter(has_text="트래커 입력").click()
- assert "정산가격 1.059721 포인트" in p.inner_text("main")
+ assert "정산가격 1.059721 표시 단위 미확인" in p.inner_text("main")
  p.get_by_text("본인 1.5 보관 이력 대조",exact=False).first.click()
  p.get_by_text("본인 보관 자료 읽기").click()
  p.get_by_text("기존 로그인과 보관 자료를 확인할 수 없습니다.").wait_for()

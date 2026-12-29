@@ -59,7 +59,7 @@ test('B223 and B224 references remain distinct from annual targets and spread es
   ['2027년',40.5],['2027년',27],['2027년 1분기',35],['2027년 2분기',13]]);
  assert.ok(epsReferences.every(r=>r.metric==='EPS 성장률'&&r.unit==='%'&&r.kind==='추정'&&!r.modelEligible&&r.level===undefined));
  assert.equal(settlement.instrument,'CDX-NAHYS47V1-5Y');
- assert.equal(settlement.unit,'포인트');
+ assert.equal(settlement.unit,'표시 단위 미확인');
  assert.equal(settlement.modelEligible,false);
  assert.ok([settlement,...epsReferences].every(r=>new URL(r.url).protocol==='https:'&&r.source&&r.published));
 });
