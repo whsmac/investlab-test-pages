@@ -1,0 +1,69 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {mkdtemp,rm,readFile,writeFile} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {preparePriorCandidateRecovery} from '../scripts/phase15-prior-candidate-recovery.mjs';
+import {privateSql} from '../scripts/phase15-account-collect.mjs';
+import {originalPrivateBatch,prepareRunBatchRecovery} from '../scripts/prepare-phase15-batch-recovery.mjs';
+import {readPrivateBatchIndex,readIndexedBatch,writePrivateBatchArtifacts} from '../scripts/phase15-private-batch-index.mjs';
+import {DAILY,dailyUrl,identityOf} from '../src/market/phase15-account-daily.mjs';
+const hash=s=>createHash('sha256').update(s).digest('hex');
+function doc(day,value=3.52,retrievedAt='2026-12-30T22:31:00.000Z'){
+ const feed='hy',{file,id,series,unit}=DAILY[feed],end='2026-12-30',p={format:'P15_DAILY_2',scope:'private-descriptive-only',feed,file,id,series,unit,kind:'관측',asOf:day,value,published:null,state:'observation',end,retrievedAt,receipt:hash(feed),url:dailyUrl(feed,end)};
+ return {document_key:'p15obs_'+feed+'_'+day.replaceAll('-','')+'_'+hash(identityOf(p)).slice(0,24),payload:p};
+}
+const opts=(seen=[])=>({seen:new Set(seen),decode:originalPrivateBatch,sqlFor:privateSql});
+async function dir(t){const p=await mkdtemp(join(tmpdir(),'p15-prior-candidate-'));t.after(()=>rm(p,{recursive:true,force:true}));return p;}
+async function load(p){
+ const index=await readPrivateBatchIndex(p),docs=[];
+ for(const b of index.batches)docs.push(...originalPrivateBatch((await readIndexedBatch(p,b)).append).docs);
+ return {index,docs};
+}
+test('same-key retransmission reuses original source time, stages missing prior only for exact readback',async t=>{
+ const prev=await dir(t),current=await dir(t),old=doc('2026-12-28'),missing=doc('2026-12-29'),fresh=doc('2026-12-30');
+ await writePrivateBatchArtifacts(prev,[old,missing],{sqlFor:privateSql});
+ const retransmitted=doc('2026-12-28',3.52,'2026-12-30T23:31:00.000Z');
+ const {documents,summary}=await preparePriorCandidateRecovery(prev,current,[retransmitted,fresh],opts());
+ assert.deepEqual(documents,[fresh]);assert.equal(summary.duplicateCandidates,1);assert.equal(summary.carried,2);
+ assert.equal(summary.stored,false);assert.deepEqual((await load(join(current,summary.folder))).docs,[old,missing]);
+ assert.equal((await load(prev)).docs[0].payload.retrievedAt,old.payload.retrievedAt);
+ assert.doesNotMatch(JSON.stringify(summary),/p15obs_|3\.52|payload/);
+});
+test('different value at the same coordinate is held in recovery with the older candidate',async t=>{
+ const prev=await dir(t),current=await dir(t),old=doc('2026-12-28'),different=doc('2026-12-28',3.61),fresh=doc('2026-12-30');
+ await writePrivateBatchArtifacts(prev,[old],{sqlFor:privateSql});
+ const x=await preparePriorCandidateRecovery(prev,current,[different,fresh],opts());
+ assert.deepEqual(x.documents,[fresh]);assert.equal(x.summary.coordinateReview,1);assert.equal(x.summary.carried,2);
+ const p=join(current,x.summary.folder),{index,docs}=await load(p);
+ const readback={batch_id:index.batches[0].tag,owners:1,expected:2,verified:0,recovery_items:docs.map(d=>({key:d.document_key,status:'absent',coordinateConflict:false})),daily_review:[],yahoo_review_days:[],daily_proof:[]};
+ const recovery=await prepareRunBatchRecovery(p,[readback]);
+ assert.equal(recovery.summary.held,2);assert.equal(recovery.retry.length,0);
+});
+test('carry survives successive runs, but key presence alone is not exact proof',async t=>{
+ const prev=await dir(t),current=await dir(t),next=await dir(t),old=doc('2026-12-28'),other=doc('2026-12-29'),fresh=doc('2026-12-30');
+ await writePrivateBatchArtifacts(prev,[old,other],{sqlFor:privateSql});
+ const first=await preparePriorCandidateRecovery(prev,current,[fresh],opts());
+ await writePrivateBatchArtifacts(current,first.documents,{sqlFor:privateSql});
+ const second=await preparePriorCandidateRecovery(current,next,[],opts([old.document_key]));
+ assert.equal(second.summary.seenKeyReadbackRequired,1);assert.equal(second.summary.stored,false);
+ assert.deepEqual((await load(join(next,second.summary.folder))).docs,[fresh,other]);
+});
+test('corrupt previous input is isolated before suppressing any current candidate',async t=>{
+ const prev=await dir(t),current=await dir(t),old=doc('2026-12-28');
+ await writePrivateBatchArtifacts(prev,[old],{sqlFor:privateSql});
+ await writeFile(join(prev,'0-verify.sql'),'invalid');
+ const x=await preparePriorCandidateRecovery(prev,current,[old],opts());
+ assert.equal(x.summary.status,'prior-review-required');assert.deepEqual(x.documents,[old]);
+});
+test('preflight describes previous root and carried originals without private keys or mutation',async t=>{
+ const {inspectPriorCandidateRecovery}=await import('../scripts/phase15-prior-candidate-recovery.mjs');
+ const prev=await dir(t),current=await dir(t),old=doc('2026-12-28'),fresh=doc('2026-12-30');
+ await writePrivateBatchArtifacts(prev,[old],{sqlFor:privateSql});
+ const first=await preparePriorCandidateRecovery(prev,current,[fresh],opts());
+ await writePrivateBatchArtifacts(current,first.documents,{sqlFor:privateSql});
+ const pre=await inspectPriorCandidateRecovery(current,opts([fresh.document_key]));
+ assert.equal(pre.originalCandidates,2);assert.equal(pre.unseenCandidates,1);assert.equal(pre.seenKeyReadbackRequired,1);
+ assert.equal(pre.stored,false);assert.doesNotMatch(JSON.stringify(pre),/p15obs_|payload/);
+});

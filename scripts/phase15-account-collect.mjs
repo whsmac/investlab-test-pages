@@ -1,3 +1,4 @@
+import {preparePriorCandidateRecovery} from './phase15-prior-candidate-recovery.mjs';
 import {decodeOriginalPrivateBatch} from './phase15-original-private-batch.mjs';
 import {writePrivateBatchArtifacts,inspectPreviousPrivateBatches} from './phase15-private-batch-index.mjs';
 import {readCollectorJson,LARGE_COLLECTOR_INPUT,needsBenchmarkInput} from './phase15-local-input.mjs';
@@ -839,14 +840,16 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  }
  const reviewState=reviewReplayState(stagedReview,new Date());
  if(Object.keys(reviewState.items).length)await writeFile(join(dir,REVIEW_STATE_FILE),JSON.stringify(reviewState),{mode:0o600});
- const privateBatches=await writePrivateBatchArtifacts(dir,documents,{sqlFor:privateSql});
+ const priorRecovery=await preparePriorCandidateRecovery(process.env.PHASE15_REVIEW_PENDING_DIR,dir,documents,{seen:new Set(seen),decode:sql=>decodeOriginalPrivateBatch(sql,privateSql),sqlFor:privateSql});
+ const newDocuments=priorRecovery.documents;
+ const privateBatches=await writePrivateBatchArtifacts(dir,newDocuments,{sqlFor:privateSql});
  const retryOutput=await writeRetryResponses(dir,audit,loadGuarded.peek,{explicit:explicitShared}).catch(()=>({status:'not-retained',count:0}));
  // Same curated follow-up path as the existing series. No second SQL series.
  if(handoff.plans.length)await writeFile(join(dir,'cdx-pending.json'),JSON.stringify(handoff.plans),{mode:0o600});
- const plan=dailyPlan(documents,seen);
+ const plan=dailyPlan(newDocuments,seen);
  if(plan.review.length)audit.push({feed:'account-day',status:'revision-review',coordinates:plan.review});
  if(plan.batches.length)await writeFile(join(dir,'daily-pending.json'),JSON.stringify(plan),{mode:0o600});
- const {receipts:yahoo,review}=pendingYahoo(documents,seen);
+ const {receipts:yahoo,review}=pendingYahoo(newDocuments,seen);
  if(review.length)audit.push({feed:'yvix',status:'revision-review',dates:review});
  if(yahoo.length)await writeFile(join(dir,'yvix-pending.json'),JSON.stringify(yahoo),{mode:0o600});
  const reviewCheckpoint=await reviewStore.save(reviewState);
@@ -859,7 +862,7 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const intakeCheckpoint=reviewArtifacts.files.some(f=>f.name==='tracker-intake-audit.json')?
   await reviewStore.recordIntakeAudit(trackerAudit,{knownAt:completedAt}):{status:'audit-artifact-not-retained'};
  const publicCheckpoint=await reviewStore.savePublicHistory(publicHistory.history,{knownAt:completedAt});
- console.log(JSON.stringify({end,completedAt,audit,trackerAudit,reviewArtifacts,intakeHistory:{status:intakeCheckpoint.status,preparation:intakeHistory.status,runs:intakeHistory.history?.runs.length??0},publicCheckpoint,publicHistory:{status:publicHistory.historyStatus,notesStatus:publicHistory.notesStatus,mergeStatus:publicHistory.mergeStatus,baselineStatus:publicHistory.baselineStatus},reviewCheckpoint:{initial:reviewStore.status,...reviewCheckpoint},shared:shared.report(),retryResponses:{input:retryInputStatus,checkpoint:retryCheckpoint,output:retryOutput},priorBatches,sourceGate:{runDay:sourceGate.runDay,requests:sourceGate.report(),httpIssues:loadGuarded.issues()},checkpoint:{ownerCount:1,keyCount:seen.length},candidates:documents.length,privateBatchCount:privateBatches.batches.length,creditPending:handoff.plans.length,dailyBatches:plan.batches.map(b=>b.index),dir,stored:false}));
+ console.log(JSON.stringify({end,completedAt,audit,trackerAudit,reviewArtifacts,intakeHistory:{status:intakeCheckpoint.status,preparation:intakeHistory.status,runs:intakeHistory.history?.runs.length??0},publicCheckpoint,publicHistory:{status:publicHistory.historyStatus,notesStatus:publicHistory.notesStatus,mergeStatus:publicHistory.mergeStatus,baselineStatus:publicHistory.baselineStatus},reviewCheckpoint:{initial:reviewStore.status,...reviewCheckpoint},shared:shared.report(),retryResponses:{input:retryInputStatus,checkpoint:retryCheckpoint,output:retryOutput},priorBatches,priorRecovery:priorRecovery.summary,sourceGate:{runDay:sourceGate.runDay,requests:sourceGate.report(),httpIssues:loadGuarded.issues()},checkpoint:{ownerCount:1,keyCount:seen.length},candidates:newDocuments.length,parsedCandidates:documents.length,privateBatchCount:privateBatches.batches.length,creditPending:handoff.plans.length,dailyBatches:plan.batches.map(b=>b.index),dir,stored:false}));
  }finally{await reviewStore.release();}
 }
 
