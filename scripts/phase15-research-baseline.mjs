@@ -5,7 +5,11 @@ import {parsePublicResearchHistory,mergePublicResearchHistory} from '../src/mark
 export const PUBLIC_RESEARCH_BASELINE=Object.freeze({
  knownAt:'2026-12-29T18:43:41.868Z',path:new URL('../docs/phase15-b429-public-research-history-20261230.json',import.meta.url)
 });
-export async function addRepositoryPublicHistory(result,{knownAt,baseline=PUBLIC_RESEARCH_BASELINE}={}){
+export const PUBLIC_RESEARCH_BASELINES=Object.freeze([PUBLIC_RESEARCH_BASELINE,Object.freeze({
+ knownAt:'2026-12-29T19:24:36.279Z',path:new URL('../docs/phase15-b461-public-research-history-20261230.json',import.meta.url)
+})]);
+export async function addRepositoryPublicHistory(result,{knownAt,baseline}={}){
+ baseline=baseline??PUBLIC_RESEARCH_BASELINES.filter(x=>Date.parse(x.knownAt)<=Date.parse(knownAt)).at(-1)??PUBLIC_RESEARCH_BASELINE;
  if(result.historyStatus==='invalid-or-unreadable')return {...result,baselineStatus:'private-input-invalid-not-merged'};
  if(!Number.isFinite(Date.parse(knownAt))||Date.parse(knownAt)<Date.parse(baseline.knownAt))return {...result,baselineStatus:'not-yet-known'};
  try{

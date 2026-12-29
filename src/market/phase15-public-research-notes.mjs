@@ -1,3 +1,4 @@
+import {HEDGE_FUND_REPORT} from './phase15-hedge-fund-public-reference.mjs';
 import {NDX_XTB_REPORT} from './phase15-ndx-valuation-report.mjs';
 import {inventoryReferences,pcCorroboration,leadTimeSource,ndxReferences} from './phase15-muse-b224-evidence.mjs';
 import {MEMORY_PRIOR_SOURCES} from './phase15-memory-prior-local-report.mjs';
@@ -17,6 +18,7 @@ import {trackerDefinitionFollowups} from './phase15-tracker-followup.mjs';
 import {TRACKER_SOURCE_ROUTES} from './phase15-tracker-source-routes.mjs';
 import {isoDay} from './phase15-account-daily.mjs';
 const links={
+ institutional_buying:[HEDGE_FUND_REPORT.url],
  algo_buying:[
   ...CTA_PRIOR_SOURCES.map(r=>r.url),
   ...CTA_ADDITIONAL_SOURCES.map(r=>r.url),
@@ -101,6 +103,7 @@ export function parsePublicResearchNotes(raw,now=Date.now()){
 // Publication dates only from previously identified editions. Shared live
 // landing pages and URL-encoded dates alone do not establish publication.
 const reportDateRows=[
+ ['institutional_buying',HEDGE_FUND_REPORT.url,HEDGE_FUND_REPORT.publishedOn],
  ...['nasdaq100_forward_pe','nasdaq100_growth_margin'].map(id=>[id,NDX_XTB_REPORT.source,NDX_XTB_REPORT.publishedOn]),
  ['inventory',inventoryReferences.find(r=>r.id==='micron-accounting').url,'2026-12-17'],
  ['inventory',inventoryReferences.find(r=>r.id==='pc-components').url,'2026-12-18'],

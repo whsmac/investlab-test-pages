@@ -2,15 +2,17 @@
 // interpreting the account key checkpoint as an exact storage receipt.
 import {mkdir,rm,lstat} from 'node:fs/promises';
 import {join} from 'node:path';
+import {validateBatchReadback,normalizeRunReadbacks} from './phase15-batch-readback-core.mjs';
+import {readCollectorJson,LARGE_COLLECTOR_INPUT} from './phase15-local-input.mjs';
 import {assertPrivateRunDir,readPrivateBatchIndex,readIndexedBatch,writePrivateBatchArtifacts} from './phase15-private-batch-index.mjs';
 const FOLDER='prior-recovery';
-const MAX_DOCUMENTS=10000,MAX_BYTES=64*1024*1024;
+const MAX_DOCUMENTS=10000,MAX_BYTES=64*1024*1024,READBACK_AGE=30*60*1000;
 const coord=d=>d.payload.format==='P15_DAILY_2'?d.payload.feed+'@'+d.payload.asOf:null;
 const check=x=>{if(!x)throw Error('invalid-prior-candidate');};
 function outcome(status,extra={}){
  return {status,carried:0,duplicateCandidates:0,coordinateReview:0,seenKeyReadbackRequired:0,executed:false,stored:false,formalOutcome:null,...extra};
 }
-async function loadOriginals(dir,decode,all,budget,{optional=false}={}){
+async function loadOriginals(dir,decode,all,batches,budget,{optional=false}={}){
  // An optional folder may be absent, but a present folder with a missing
  // index is damaged. Never interpret it as an empty successful batch.
  if(optional)try{await lstat(dir);}catch(e){if(e.code==='ENOENT')return;throw e;}
@@ -23,6 +25,8 @@ async function loadOriginals(dir,decode,all,budget,{optional=false}={}){
   check(budget.bytes<=MAX_BYTES);
   const original=decode(append);
   check(original.tag===b.tag&&original.docs.length===b.size&&original.pair.verify===verify);
+  const oldBatch=batches.get(original.tag);check(!oldBatch||JSON.stringify(oldBatch.docs)===JSON.stringify(original.docs));
+  batches.set(original.tag,{tag:original.tag,docs:original.docs});
   for(const d of original.docs){
    check(!seenInDir.has(d.document_key));seenInDir.add(d.document_key);
    const old=all.get(d.document_key);
@@ -34,35 +38,71 @@ async function loadOriginals(dir,decode,all,budget,{optional=false}={}){
  }
 }
 async function readPriorCandidates(previousDir,decode){
- const all=new Map(),budget={docs:0,bytes:0};
+ const all=new Map(),batches=new Map(),budget={docs:0,bytes:0};
  await assertPrivateRunDir(previousDir);check(typeof decode==='function');
- await loadOriginals(previousDir,decode,all,budget);
- await loadOriginals(join(previousDir,FOLDER),decode,all,budget,{optional:true});
- return all;
+ await loadOriginals(previousDir,decode,all,batches,budget);
+ await loadOriginals(join(previousDir,FOLDER),decode,all,batches,budget,{optional:true});
+ return {all,batches};
 }
+// Explicit private input only. Exact, uncontested readback plus a present
+// account key is required to retire a local candidate from the rolling backlog.
+// The claimed check time is bounded but is not a new account receipt.
+async function retirement({all,batches},seen,documents,{readbackPath,now=new Date()}={}){
+ const keep=new Set(),result=(status,keys=keep)=>({status,keys});
+ if(!readbackPath)return result('not-supplied');
+ if(!(seen instanceof Set))return result('key-checkpoint-unavailable');
+ try{
+  const r=await readCollectorJson(readbackPath,LARGE_COLLECTOR_INPUT,{privateFile:true});
+  check(r&&Object.keys(r).length===3&&r.format==='P15_PRIOR_EXACT_READBACK_1'&&
+   typeof r.checkedAt==='string'&&Number.isFinite(Date.parse(r.checkedAt))&&new Date(Date.parse(r.checkedAt)).toISOString()===r.checkedAt&&Object.hasOwn(r,'readbacks'));
+  const at=Date.parse(r.checkedAt);
+  if(!Number.isFinite(+now)||at>+now||+now-at>READBACK_AGE)return result('readback-time-review');
+  const raw=normalizeRunReadbacks(r.readbacks),tags=new Set(),exactKeys=new Set(),blockedKeys=new Set();
+  for(const v of raw){
+   check(batches.has(v.batch_id)&&!tags.has(v.batch_id));tags.add(v.batch_id);
+   for(const [key,item] of validateBatchReadback(batches.get(v.batch_id),v)){
+    if(item.status==='exact'&&!item.coordinateConflict)exactKeys.add(key);else blockedKeys.add(key);
+   }
+  }
+  const currentKeys=new Set(documents.map(d=>d.document_key)),coords=new Map();
+  for(const d of [...all.values(),...documents]){
+   const c=coord(d);if(!c)continue;
+   if(!coords.has(c))coords.set(c,new Set());coords.get(c).add(d.document_key);
+  }
+  for(const key of exactKeys){
+   const d=all.get(key),c=coord(d);
+   if(seen.has(key)&&!blockedKeys.has(key)&&!currentKeys.has(key)&&(!c||coords.get(c).size===1))keep.add(key);
+  }
+  return result('readback-validated');
+ }catch{return result('readback-invalid-or-unreadable',new Set());}
+}
+
 // Preflight only. Neither local candidates nor checkpoint keys imply exact
 // database storage, even if every key is present.
-export async function inspectPriorCandidateRecovery(previousDir,{seen,decode}={}){
+export async function inspectPriorCandidateRecovery(previousDir,{seen,decode,readbackPath,now}={}){
  if(!previousDir)return outcome('not-configured');
  try{
-  const all=await readPriorCandidates(previousDir,decode);
+  const prior=await readPriorCandidates(previousDir,decode),{all}=prior;
+  const proof=await retirement(prior,seen,[],{readbackPath,now});
   const present=seen instanceof Set?[...all.keys()].filter(k=>seen.has(k)).length:null;
-  return outcome('prior-candidates-available',{originalCandidates:all.size,
+  return outcome('prior-candidates-available',{originalCandidates:all.size,readbackStatus:proof.status,exactReadbackRetirable:proof.keys.size,
    ...(present===null?{}:{seenKeyReadbackRequired:present,unseenCandidates:all.size-present})});
  }catch(e){return outcome(e.code==='ENOENT'?'prior-index-or-file-missing':'prior-review-required');}
 }
-export async function preparePriorCandidateRecovery(previousDir,currentDir,documents,{seen,decode,sqlFor}={}){
+export async function preparePriorCandidateRecovery(previousDir,currentDir,documents,{seen,decode,sqlFor,readbackPath,now}={}){
  const result=(status,extra={})=>({documents,summary:outcome(status,extra)});
  if(!previousDir)return result('not-configured');
- let all;
+ let prior;
  try{
   await assertPrivateRunDir(currentDir);
   check(typeof sqlFor==='function'&&seen instanceof Set&&Array.isArray(documents));
-  all=await readPriorCandidates(previousDir,decode);
+  prior=await readPriorCandidates(previousDir,decode);
  }catch(e){return result(e.code==='ENOENT'?'prior-index-or-file-missing':'prior-review-required');}
- const carried=new Map([...all].filter(([key])=>!seen.has(key)));
- const seenKeyReadbackRequired=all.size-carried.size;
- if(!carried.size)return result('no-unseen-prior-candidates',{seenKeyReadbackRequired});
+ const {all}=prior,proof=await retirement(prior,seen,documents,{readbackPath,now});
+ const carried=new Map([...all].filter(([key])=>!proof.keys.has(key)));
+ const seenKeyReadbackRequired=[...carried.keys()].filter(key=>seen.has(key)).length;
+ const proofStatus={seenKeyReadbackRequired,readbackStatus:proof.status,exactReadbackRetired:proof.keys.size};
+ if(!carried.size)return result('no-unresolved-prior-candidates',proofStatus);
  const priorCoordinates=new Set([...carried.values()].map(coord).filter(Boolean));
  const remaining=[],conflictCoords=new Set();
  const priorCounts=new Map();for(const d of carried.values()){const c=coord(d);if(c){priorCounts.set(c,(priorCounts.get(c)??0)+1);if(priorCounts.get(c)>1)conflictCoords.add(c);}}
@@ -85,10 +125,10 @@ export async function preparePriorCandidateRecovery(previousDir,currentDir,docum
  }catch{
   // Only remove the new folder we created, never a prior private artifact.
   if(created)await rm(path,{recursive:true,force:true}).catch(()=>{});
-  return result('recovery-staging-failed',{seenKeyReadbackRequired});
+  return result('recovery-staging-failed',{seenKeyReadbackRequired,readbackStatus:proof.status,exactReadbackRetired:0});
  }
  return {documents:remaining,summary:outcome('exact-readback-required',{
   carried:carried.size,duplicateCandidates:duplicates,coordinateReview:conflictCoords.size,
-  seenKeyReadbackRequired,folder:FOLDER
+  ...proofStatus,folder:FOLDER
  })};
 }

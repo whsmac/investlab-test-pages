@@ -1,6 +1,7 @@
 import {decodeOriginalPrivateBatch} from './phase15-original-private-batch.mjs';
 import {readPrivateBatchIndex,readIndexedBatch,readIndexedAppend} from './phase15-private-batch-index.mjs';
-import {accountFeeds} from '../src/market/phase15-account-receipts.mjs';
+import {validateBatchReadback,normalizeRunReadbacks} from './phase15-batch-readback-core.mjs';
+export {normalizeRunReadbacks} from './phase15-batch-readback-core.mjs';
 // Prepare recovery from an original private append file and its fresh exact
 // readback. No provider/account connection, no SQL execution, no receipt.
 import {privateSql} from './phase15-account-collect.mjs';
@@ -11,37 +12,12 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 const check=x=>{if(!x)throw Error('invalid-batch-recovery-evidence');};
-const exact=(x,keys)=>x&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).length===keys.length&&keys.every(k=>Object.hasOwn(x,k));
 export function originalPrivateBatch(sql){return decodeOriginalPrivateBatch(sql,privateSql);}
 export function recoveryVerifySql(appendSql){return originalPrivateBatch(appendSql).pair.verify;}
 const coord=d=>d.payload.format==='P15_DAILY_2'?d.payload.feed+'@'+d.payload.asOf:null;
 export function prepareBatchRecovery(appendSql,readback,{otherConflicts=new Set(),unknownCoordinates=false}={}){
  const {docs,tag}=originalPrivateBatch(appendSql);
- if(Array.isArray(readback)){check(readback.length===1);readback=readback[0];}
- check(readback?.batch_id===tag&&readback.owners===1&&readback.expected===docs.length&&
-  Number.isSafeInteger(readback.verified)&&readback.verified>=0&&readback.verified<=docs.length&&
-  Array.isArray(readback.recovery_items)&&readback.recovery_items.length===docs.length);
- const byKey=new Map(docs.map(d=>[d.document_key,d])),rows=new Map();
- for(const r of readback.recovery_items){
-  check(exact(r,['key','status','coordinateConflict'])&&byKey.has(r.key)&&!rows.has(r.key)&&
-   ['exact','absent','conflict'].includes(r.status)&&typeof r.coordinateConflict==='boolean');
-  const p=byKey.get(r.key).payload;
-  check(p.format==='P15_DAILY_2'||r.coordinateConflict===false);
-  if(p.format==='P15_DAILY_2'&&p.state==='revision')check(r.coordinateConflict===true);
-  rows.set(r.key,r);
- }
- check([...rows.values()].filter(r=>r.status==='exact').length===readback.verified);
- // Cross-check the existing exact daily proof and conflict projections. A
- // selectively copied or internally inconsistent readback is not sufficient.
- const sorted=x=>JSON.stringify([...new Set(x)].sort());
- const expectedDaily=docs.filter(d=>accountFeeds.includes(d.payload.feed)&&rows.get(d.document_key).coordinateConflict).map(d=>d.payload.feed+'@'+d.payload.asOf);
- const expectedYahoo=docs.filter(d=>d.payload.feed==='yvix'&&rows.get(d.document_key).coordinateConflict).map(d=>d.payload.asOf);
- const expectedProof=docs.filter(d=>accountFeeds.includes(d.payload.feed)&&d.payload.state==='observation'&&rows.get(d.document_key).status==='exact')
-  .map(({payload:p})=>JSON.stringify([p.feed,p.asOf,p.url,p.retrievedAt,p.receipt]));
- check(Array.isArray(readback.daily_review)&&Array.isArray(readback.yahoo_review_days)&&Array.isArray(readback.daily_proof)&&
-  readback.daily_review.length===new Set(readback.daily_review).size&&readback.yahoo_review_days.length===new Set(readback.yahoo_review_days).size&&
-  sorted(readback.daily_review)===sorted(expectedDaily)&&sorted(readback.yahoo_review_days)===sorted(expectedYahoo)&&
-  readback.daily_proof.length===expectedProof.length&&JSON.stringify(readback.daily_proof.map(x=>JSON.stringify(x)).sort())===JSON.stringify(expectedProof.sort()));
+ const rows=validateBatchReadback({docs,tag},readback);
  const coordinateCounts=new Map();
  for(const d of docs){const k=coord(d);if(k)coordinateCounts.set(k,(coordinateCounts.get(k)??0)+1);}
  // Preserve original payloads, including retrieval time, source digest and
@@ -59,7 +35,7 @@ export function prepareBatchRecovery(appendSql,readback,{otherConflicts=new Set(
   items.push({key:r.key,status:r.status,coordinateConflict:r.coordinateConflict,internalConflict,crossBatchConflict,otherBatchUnknown,action});
  }
  const summary={format:'P15_PRIVATE_BATCH_RECOVERY_1',originalBatch:tag,expected:docs.length,
-  exactReadback:readback.verified,retained:items.filter(r=>r.action==='retain-exact').length,
+  exactReadback:[...rows.values()].filter(r=>r.status==='exact').length,retained:items.filter(r=>r.action==='retain-exact').length,
   missingPrepared:ready.length,held:items.filter(r=>r.action==='hold-conflict').length,items,
   retryBatch:ready.length?batchId(ready):null,executed:false,stored:false,formalOutcome:null,
   finalExactReadbackRequired:true};
@@ -128,12 +104,6 @@ export async function prepareRunBatchVerification(dir,{maxBytes=2*1024*1024,maxB
 }
 // Accept SQL editor array wrappers produced by the grouped verification
 // statements, as well as the original direct list. Never accept mixed shapes.
-export function normalizeRunReadbacks(raw){
- check(Array.isArray(raw));
- if(raw.every(r=>r&&typeof r.batch_id==='string'))return raw;
- check(raw.every(r=>exact(r,['readbacks'])&&Array.isArray(r.readbacks)&&r.readbacks.every(b=>b&&typeof b.batch_id==='string')));
- return raw.flatMap(r=>r.readbacks);
-}
 export async function checkRunRecovery(dir,raw){
  const {summary}=await prepareRunBatchRecovery(dir,normalizeRunReadbacks(raw));
  const complete=summary.retained===summary.expected&&summary.held===0&&summary.unverified===0&&summary.missingPrepared===0;

@@ -11,14 +11,15 @@ import {ndxValuationReport,NDX_XTB_REPORT} from '../src/market/phase15-ndx-valua
 const base=JSON.parse(await readFile(new URL('../docs/phase15-b429-public-research-history-20261230.json',import.meta.url)));
 const older=JSON.parse(await readFile(new URL('../docs/phase15-b423-public-research-history-20261230.json',import.meta.url)));
 const knownAt='2026-12-30T22:00:00.000Z';
+const historicalBaseline={knownAt:base.knownAt,path:new URL('../docs/phase15-b429-public-research-history-20261230.json',import.meta.url)};
 test('scheduled input bootstraps committed references, unions private history and never treats past checks as today',async()=>{
- const r=await readScheduledPublicReviewInputs(undefined,undefined,{knownAt});
+ const r=await readScheduledPublicReviewInputs(undefined,undefined,{knownAt,baseline:historicalBaseline});
  assert.equal(r.historyStatus,'loaded-repository-baseline');assert.equal(r.baselineStatus,'loaded');
  assert.equal(r.history.uniqueReferences,75);assert.equal(r.history.knownAt,base.knownAt);
  assert.equal(prepareDailyRouteCoverage({preparedAt:knownAt,publicHistory:r.history}).items.find(x=>x.id==='nasdaq100_forward_pe').publicHistoryStatus.publicToday,0);
- const merged=await readScheduledPublicReviewInputs(undefined,undefined,{knownAt,checkpoint:{history:older}});
+ const merged=await readScheduledPublicReviewInputs(undefined,undefined,{knownAt,checkpoint:{history:older},baseline:historicalBaseline});
  assert.equal(merged.baselineStatus,'merged');assert.equal(merged.history.uniqueReferences,75);
- const same=await readScheduledPublicReviewInputs(undefined,undefined,{knownAt,checkpoint:{history:base}});
+ const same=await readScheduledPublicReviewInputs(undefined,undefined,{knownAt,checkpoint:{history:base},baseline:historicalBaseline});
  assert.equal(same.baselineStatus,'already-contained');assert.deepEqual(same.history,base);
  const before=await readScheduledPublicReviewInputs(undefined,undefined,{knownAt:'2026-12-29T18:00:00.000Z'});
  assert.equal(before.baselineStatus,'not-yet-known');assert.equal(before.history,null);

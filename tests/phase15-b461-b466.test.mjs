@@ -1,0 +1,26 @@
+import {preparePublicSourceQueue} from '../src/market/phase15-public-source-queue.mjs';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readScheduledPublicReviewInputs} from '../scripts/phase15-run-review-artifacts.mjs';
+import {HEDGE_FUND_REPORT,hedgeFundEvidence} from '../src/market/phase15-hedge-fund-public-reference.mjs';
+import {publicResearchReportDate} from '../src/market/phase15-public-research-notes.mjs';
+import {evidenceLines} from '../src/market/phase15-public-evidence.mjs';
+import {PUBLIC_RESEARCH_BASELINES} from '../scripts/phase15-research-baseline.mjs';
+test('new publication is separate weekly reported evidence, latest dated baseline reuses old coordinates',async()=>{
+ const r=HEDGE_FUND_REPORT,newAt=PUBLIC_RESEARCH_BASELINES.at(-1).knownAt;
+ const now=new Date(Date.parse(newAt)+60000).toISOString();
+ const latest=await readScheduledPublicReviewInputs(undefined,undefined,{knownAt:now});
+ assert.equal(latest.history.uniqueReferences,76);assert.equal(latest.history.tracked,47);assert.equal(latest.history.collectionExecuted,false);
+ const ref=latest.history.references.find(x=>x.sourceUrl===r.url);
+ assert.equal(ref.id,'institutional_buying');assert.equal(ref.asOf,'2026-12-24');assert.equal(ref.outcome,'different-definition');
+ assert.equal(publicResearchReportDate(ref),'2026-12-28');
+ const q=preparePublicSourceQueue({knownAt:now,publicHistory:latest.history});
+ assert.equal(q.explicitGapCount,14);assert.equal(q.uniqueSourceTasks,70);
+ assert.equal(q.tasks.find(t=>t.sourceUrl===r.url).action,'reuse-today-public-evidence-first');
+ const prior=await readScheduledPublicReviewInputs(undefined,undefined,{knownAt:new Date(Date.parse(newAt)-1).toISOString()});
+ assert.equal(prior.history.uniqueReferences,75);
+ const merged=await readScheduledPublicReviewInputs(undefined,undefined,{knownAt:now,checkpoint:{history:prior.history}});
+ assert.equal(merged.history.uniqueReferences,76);
+ assert.equal(hedgeFundEvidence('retail_buying').length,0);
+ assert.ok(evidenceLines('institutional_buying').some(x=>x.url===r.url&&x.detail.includes('일별 현물 순매수 금액이 아님')));
+});

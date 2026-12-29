@@ -840,7 +840,7 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  }
  const reviewState=reviewReplayState(stagedReview,new Date());
  if(Object.keys(reviewState.items).length)await writeFile(join(dir,REVIEW_STATE_FILE),JSON.stringify(reviewState),{mode:0o600});
- const priorRecovery=await preparePriorCandidateRecovery(process.env.PHASE15_REVIEW_PENDING_DIR,dir,documents,{seen:new Set(seen),decode:sql=>decodeOriginalPrivateBatch(sql,privateSql),sqlFor:privateSql});
+ const priorRecovery=await preparePriorCandidateRecovery(process.env.PHASE15_REVIEW_PENDING_DIR,dir,documents,{seen:new Set(seen),decode:sql=>decodeOriginalPrivateBatch(sql,privateSql),sqlFor:privateSql,readbackPath:process.env.PHASE15_PRIOR_READBACKS,now});
  const newDocuments=priorRecovery.documents;
  const privateBatches=await writePrivateBatchArtifacts(dir,newDocuments,{sqlFor:privateSql});
  const retryOutput=await writeRetryResponses(dir,audit,loadGuarded.peek,{explicit:explicitShared}).catch(()=>({status:'not-retained',count:0}));
