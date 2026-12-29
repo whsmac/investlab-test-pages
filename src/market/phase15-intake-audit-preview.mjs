@@ -1,3 +1,5 @@
+import {currentPublicReferenceIds,reviewFollowup} from './phase15-review-followup.mjs';
+import {validReviewIssues,reviewIssueSummary} from './phase15-intake-audit-issues.mjs';
 import {prepareDailyLanePlan,dailyLaneSummary} from './phase15-daily-lane-plan.mjs';
 import {prepareDailyRouteCoverage,dailyRouteCoverageSummary} from './phase15-daily-route-coverage.mjs';
 import {parseIntakeRunHistory,compareIntakeRunHistory,intakeRunComparisonSummary} from './phase15-intake-run-index.mjs';
@@ -27,21 +29,37 @@ function parseAudit(raw,now=Date.now()){
    check(c.httpStatus===null||Number.isInteger(c.httpStatus)&&c.httpStatus>=300&&c.httpStatus<=599);
    check(c.retrievedAt===null||utc(c.retrievedAt)&&Date.parse(c.retrievedAt)<=Date.parse(p.completedAt));
    const sourceUrl=safeTrackerAuditUrl(c.sourceUrl),date=x=>{if(x===null)return null;check(validAuditDate(x,p.completedAt,{feed:c.feed,source:sourceUrl}));return x;};
+   const httpObservedAt=c.httpObservedAt??null;
+   check(httpObservedAt===null||c.httpStatus!==null&&utc(httpObservedAt)&&Date.parse(httpObservedAt)<=Date.parse(p.completedAt)&&typeof c.reusedHttpFailure==='boolean');
+   check(c.reusedHttpFailure===undefined||httpObservedAt!==null);
    const period=c.period??null;check(period===null||typeof period==='string'&&/^20\d\d-Q[1-4]$/.test(period)&&period<=p.completedAt.slice(0,4)+'-Q'+Math.ceil(Number(p.completedAt.slice(5,7))/3));
    const targetPeriod=c.targetPeriod??null;check(targetPeriod===null||typeof targetPeriod==='string'&&/^20\d\d-Q[1-4]$/.test(targetPeriod));
    const omittedWindows=c.omittedWindows??0;check(Number.isSafeInteger(omittedWindows)&&omittedWindows>=0);
    const reason=c.reason??null,candidates=c.candidates??null,role=c.role??null;
    const updated=c.sourceUpdatedAt??null,next=c.nextReleaseOn??null,common=c.overlapCount??null,differences=c.differenceCount??null;
-   check(role===null||role==='comparison'&&['vix','vixfred'].includes(c.feed)||role==='comparison-status'&&c.feed==='vixfred'||role==='source-status'&&['hy','sentiment'].includes(c.feed));
+   const indexPair=role==='comparison'&&['giwcomp','giwsox'].includes(c.feed);
+   check(role===null||indexPair||role==='comparison'&&['vix','vixfred'].includes(c.feed)||role==='comparison-status'&&c.feed==='vixfred'||role==='source-status'&&['hy','sentiment'].includes(c.feed));
    check(updated===null||utc(updated)&&Date.parse(updated)<=Date.parse(p.completedAt));
    check(next===null||isoDay(next));
    check([common,differences].every(n=>n===null||Number.isSafeInteger(n)&&n>=0)&&!(common!==null&&differences!==null&&differences>common));
    check(role!=='source-status'&&role!=='comparison-status'||c.observation===null);
 
+   // 1.5 B648 comparison metadata must never become another index close.
+   if(indexPair){
+    check(c.observation===null&&common!==null&&differences!==null&&reason==='published-precision-two-decimals');
+    check(c.status===(differences?'peer-differences':common?'peer-agree':'peer-no-overlap'));
+    check(common?isoDay(c.sourceThrough):c.sourceThrough===null);
+    const code=c.feed.slice(3).toUpperCase();
+    if(c.sourceUrl!=null)check(sourceUrl&&new URL(sourceUrl).origin==='https://indexes.nasdaqomx.com'&&
+     new URL(sourceUrl).pathname==='/Index/ExportHistory/'+code);
+    if(c.peerSourceUrl!=null)check(safeTrackerAuditUrl(c.peerSourceUrl)&&new URL(c.peerSourceUrl).origin==='https://fred.stlouisfed.org'&&
+     new URL(c.peerSourceUrl).searchParams.get('id')===(code==='COMP'?'NASDAQCOM':'NASDAQSOX'));
+   }
    check(reason===null||validToken(reason));
    check(candidates===null||Number.isSafeInteger(candidates)&&candidates>=0);
    const peerAt=c.peerRetrievedAt??null;check(peerAt===null||utc(peerAt)&&Date.parse(peerAt)<=Date.parse(p.completedAt));
-   return {feed:c.feed,status:c.status,scope:c.scope,httpStatus:c.httpStatus,kind:c.kind,sourceUrl,reason,candidates,role,sourceUpdatedAt:updated,nextReleaseOn:next,overlapCount:common,differenceCount:differences,
+   const issues=c.reviewIssues;check(issues===undefined||validReviewIssues(issues));
+   return {feed:c.feed,status:c.status,...(issues?{reviewIssues:issues.map(r=>[...r])}:{}),scope:c.scope,httpStatus:c.httpStatus,...(httpObservedAt?{httpObservedAt,reusedHttpFailure:c.reusedHttpFailure}:{}),kind:c.kind,sourceUrl,reason,candidates,role,sourceUpdatedAt:updated,nextReleaseOn:next,overlapCount:common,differenceCount:differences,
     peerSourceUrl:safeTrackerAuditUrl(c.peerSourceUrl),peerRetrievedAt:peerAt,period,targetPeriod,omittedWindows,membership:date(c.membership??null),
     observation:date(c.observation),reportDay:date(c.reportDay??null),sourceThrough:date(c.sourceThrough),publishedOn:date(c.publishedOn),retrievedAt:c.retrievedAt};
   });
@@ -88,7 +106,7 @@ function parsePreview(raw,now=Date.now()){
  if(raw?.format==='P15_PUBLIC_REVIEW_NOTES_1'){
   const p=parsePublicResearchNotes(raw,now);return {completedAt:p.completedAt,items:new Map(plan.map(r=>[r.id,[]])),sectionChecks:new Map(),research:researchMap(p.items),researchOnly:true,...standaloneResearchContext({knownAt:p.completedAt,publicResearch:p})};
  }
- if(!['P15_DAILY_REVIEW_DRAFT_1','P15_DAILY_REVIEW_DRAFT_2'].includes(raw?.format))return parseAudit(raw,now);
+ if(!['P15_DAILY_REVIEW_DRAFT_1','P15_DAILY_REVIEW_DRAFT_2','P15_DAILY_REVIEW_DRAFT_3'].includes(raw?.format))return parseAudit(raw,now);
  check(raw.notRecorded===true&&raw.stored===false&&raw.formalOutcome===null&&utc(raw.auditCompletedAt)&&
   Number.isSafeInteger(raw.suppliedDecisions)&&raw.suppliedDecisions>=0&&raw.suppliedDecisions<=47&&Array.isArray(raw.followups)&&raw.followups.length<=47);
  const prepared=prepareTrackerDailyRun(raw.draft);
@@ -96,11 +114,15 @@ function parsePreview(raw,now=Date.now()){
  const entries=new Map(prepared.items.map(r=>[r.id,r]));
  const research=raw.publicResearch===undefined?new Map():researchMap(parsePublicResearchNotes(raw.publicResearch,now).items);
  if(raw.publicResearch!==undefined)check(raw.publicResearch.completedAt===prepared.completedAt);
- const cumulative=raw.format==='P15_DAILY_REVIEW_DRAFT_2';
+ const currentPolicy=raw.format==='P15_DAILY_REVIEW_DRAFT_3';
+ const cumulative=currentPolicy||raw.format==='P15_DAILY_REVIEW_DRAFT_2';
  check(cumulative?(raw.publicHistory!==undefined&&raw.publicResearch===undefined):raw.publicHistory===undefined);
  const history=cumulative?parsePublicResearchHistory(raw.publicHistory,Date.parse(prepared.completedAt)):null;
  const historyIds=new Set(history?.references.map(r=>r.id)??[]);
- const nextAction=(id,checks,otherPath)=>checks.length?'review-existing-audit':research.has(id)?'review-public-reference':otherPath?'review-existing-route':historyIds.has(id)?'review-prior-public-reference':'review-public-source';
+ const todayIds=currentPolicy?currentPublicReferenceIds(history,prepared.checkedOn):new Set();
+ if(currentPolicy)check(todayIds.size>0);
+ const context={directIds:new Set(research.keys()),todayIds,historyIds};
+ const nextAction=(id,checks,otherPath)=>reviewFollowup(id,checks,otherPath,context);
  const followups=new Map();
  for(const f of raw.followups){
   const def=byId.get(f?.id);
@@ -188,5 +210,5 @@ export function intakeAuditSummary(reader,id){
  if(state.data.researchOnly)return memo;
  const checks=state.data.items.get(id)??state.data.sectionChecks?.get(id);if(!checks)return memo;
  if(!checks.length)return memo??'선택한 계정 수집 진단에 해당 경로 근거 없음 · 별도 경로/미점검';
- return checks.map(c=>[c.feed,c.role==='comparison'?'비교 원천':c.role==='comparison-status'?'비교 원천 공표 진단':c.role==='source-status'?'별도 원천 상태 진단':null,c.scope==='shared-feed'?'공용 경로':'지표 경로',c.status,c.kind,c.sourceUrl?'출처 '+c.sourceUrl:null,c.peerSourceUrl?'짝 원천 '+c.peerSourceUrl:null,c.peerRetrievedAt?'짝 원천 조회 '+c.peerRetrievedAt:null,c.period?'대상 분기 '+c.period:null,c.targetPeriod?'보고 대상 분기 '+c.targetPeriod:null,c.membership?'구성 기준 '+c.membership:null,c.omittedWindows?'추가 구간 '+c.omittedWindows+'개 원본 진단 참조':null,c.httpStatus===402?'HTTP 402 결제 요구':c.httpStatus?'HTTP '+c.httpStatus:null,c.reason?'사유 '+c.reason:null,c.candidates!==null?'준비 후보 '+c.candidates+'건':null,c.observation?'관측 '+c.observation:null,c.reportDay?'보고서 기준 '+c.reportDay:null,c.sourceThrough?'원천 범위 '+c.sourceThrough:null,c.publishedOn?'발표 '+c.publishedOn:null,c.sourceUpdatedAt?'원천 갱신 '+c.sourceUpdatedAt:null,c.nextReleaseOn?'다음 공표 예정 '+c.nextReleaseOn:null,c.overlapCount!==null?'비교 '+c.overlapCount+'건':null,c.differenceCount!==null?'불일치 '+c.differenceCount+'건':null,c.retrievedAt?'조회 '+c.retrievedAt:null].filter(Boolean).join(' · ')).join(' / ')+((state.data.itemOmitted?.get(id)??state.data.sectionOmitted?.get(id))?' · 추가 '+(state.data.itemOmitted?.get(id)??state.data.sectionOmitted?.get(id))+'건 원본 진단 참조':'')+' · 계정 저장 확인 아님'+(memo?' / '+memo:'');
+ return checks.map(c=>[c.feed,c.role==='comparison'?'비교 원천':c.role==='comparison-status'?'비교 원천 공표 진단':c.role==='source-status'?'별도 원천 상태 진단':null,c.scope==='shared-feed'?'공용 경로':'지표 경로',c.status,c.kind,c.sourceUrl?'출처 '+c.sourceUrl:null,c.peerSourceUrl?'짝 원천 '+c.peerSourceUrl:null,c.peerRetrievedAt?'짝 원천 조회 '+c.peerRetrievedAt:null,c.period?'대상 분기 '+c.period:null,c.targetPeriod?'보고 대상 분기 '+c.targetPeriod:null,c.membership?'구성 기준 '+c.membership:null,c.omittedWindows?'추가 구간 '+c.omittedWindows+'개 원본 진단 참조':null,c.httpStatus===402?'HTTP 402 결제 요구':c.httpStatus?'HTTP '+c.httpStatus:null,c.httpObservedAt?'HTTP 확인 '+c.httpObservedAt:null,c.reusedHttpFailure?'직전 HTTP 결과 재사용':null,c.reason?'사유 '+c.reason:null,reviewIssueSummary(c.reviewIssues)||null,c.candidates!==null?'준비 후보 '+c.candidates+'건':null,c.observation?'관측 '+c.observation:null,c.reportDay?'보고서 기준 '+c.reportDay:null,c.sourceThrough?(c.role==='comparison'&&['giwcomp','giwsox'].includes(c.feed)?'공통 비교 마지막 날짜 ':'원천 범위 ')+c.sourceThrough:null,c.publishedOn?'발표 '+c.publishedOn:null,c.sourceUpdatedAt?'원천 갱신 '+c.sourceUpdatedAt:null,c.nextReleaseOn?'다음 공표 예정 '+c.nextReleaseOn:null,c.overlapCount!==null?'비교 '+c.overlapCount+'건':null,c.differenceCount!==null?'불일치 '+c.differenceCount+'건':null,c.retrievedAt?'조회 '+c.retrievedAt:null].filter(Boolean).join(' · ')).join(' / ')+((state.data.itemOmitted?.get(id)??state.data.sectionOmitted?.get(id))?' · 추가 '+(state.data.itemOmitted?.get(id)??state.data.sectionOmitted?.get(id))+'건 원본 진단 참조':'')+' · 계정 저장 확인 아님'+(memo?' / '+memo:'');
 }

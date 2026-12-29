@@ -1,3 +1,4 @@
+import b638 from './reviewed-b638.mjs';
 import {priorValuation,pairedValuation} from './valuation-signal.mjs';
 import wts from './reviewed-wts.mjs';
 import {wtsEvidence} from './sox-sensitivity.mjs';
@@ -57,6 +58,7 @@ export function sourceReview(history=null,knownAt=new Date().toISOString(),audit
  if(wtsEvidence(Date.parse(knownAt)))files.push(wts);
  const prior=priorValuation(Date.parse(knownAt));
  if(prior)files.push(prior.review);
+ if(Date.parse(knownAt)>=Date.parse(b638.completedAt))files.push(b638);
  if(history)files.push(history);
  const publicHistory=mergePublicResearchHistory(files,{knownAt});
  const queue=preparePublicSourceQueue({knownAt,publicHistory});
@@ -117,6 +119,8 @@ export function routeChecks(box,rows){
   research(box,parsePublicResearchNotes(soxHbm).items,'제안 v78 · 1.5 B423 SOX·HBM 점검');
  if(Date.now()>=Date.parse(ndxCdx.completedAt))
   research(box,parsePublicResearchNotes(ndxCdx).items,'제안 v82 · 1.5 B429 나스닥100 선행 P/E·CDX 대조');
+ if(Date.now()>=Date.parse(b638.completedAt))
+  research(box,parsePublicResearchNotes(b638).items,"제안 v224 · 1.5 B638 추가 출처 대조");
  if(Date.now()>=Date.parse(hedge.completedAt)){
   const [report]=hedgeFundEvidence('institutional_buying');
   const view=fold(box,'제안 v97 · '+report.title);
