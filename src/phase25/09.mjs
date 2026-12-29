@@ -34,7 +34,7 @@ export function render(root,market){
    const current=rows.slice(-n).map(r=>100*r.close/last.close);
    const past=[...m.historyPathPct,...m.futurePathPct].map(v=>100+v);
    const paths={'현재':current,'과거 사례와 이후 실제':past};
-   const future=forecast(rows).estimates;
+   const future=forecast(rows,market.model,market.items).estimates;
    if(future.length)paths['모델 추정']=[...Array(n-1),100,...future.map(v=>100*v.close/last.close)];
    plot(graph,paths,past.map((_,i)=>(i-n+1)+'거래일'),[[n-1,'기준 100']]);
    el(graph,'small','Yahoo Finance · '+last.date+' 종가 기준 · 사례는 보고값');

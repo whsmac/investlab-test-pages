@@ -1,13 +1,13 @@
-import {proposal,forecast} from '../analysis/phase25-market-forecast.mjs';
+import {models,forecast} from '../analysis/phase25-market-forecast.mjs';
 export const archiveKey='investlab.25.issued.v1';
-export function record(symbol,rows,now=new Date()){
- const {actual,estimates}=forecast(rows);
+export function record(symbol,rows,now=new Date(),result=forecast(rows)){
+ const {actual,estimates}=result;
  if(!estimates.length)return;
  const base=actual.at(-1);
  const records=JSON.parse(localStorage.getItem(archiveKey)||'[]');
- const model=proposal.name+' v1';
+ const model=models[result.model];
  if(records.some(r=>r.model===model&&r.symbol===symbol&&r.date===base.date))return;
- records.push({symbol,model,date:base.date,created:now.toISOString(),values:[base.close,...estimates.map(p=>p.close)]});
+ records.push({symbol,model,inputs:result.coverage?.used.map(r=>r.id),date:base.date,created:now.toISOString(),values:[base.close,...estimates.map(p=>p.close)]});
  localStorage.setItem(archiveKey,JSON.stringify(records));
 }
 export function evaluate(record,rows){

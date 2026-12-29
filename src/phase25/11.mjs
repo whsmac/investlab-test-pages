@@ -2,8 +2,6 @@ import {publishedNews} from './news.mjs';
 import {library} from './library.mjs';
 import {proposal,forecast} from '../analysis/phase25-market-forecast.mjs';
 import {analyzeHistoricalPatterns} from '../analysis/historical-patterns.mjs';
-import {loadPublishedMarketTrends} from '../market/load-published-market-trends.mjs';
-import {phase15PublishedReadOrigin,adaptPhase1} from '../market/phase15-model.mjs';
 import {el,select,indices,plot,fold,fmt} from './ui.mjs';
 
 // Measure the selected index after each independent indicator match, never the
@@ -24,16 +22,22 @@ export async function render(root,market){
  for(const r of studies)el(fold(notes,r.title+" · "+r.source+" · "+r.date+" · 개인 자료"),"p",r.body);
  if(!market)return;
  const ticker=select(root,'지수',indices);
- const trends=await loadPublishedMarketTrends({origin:phase15PublishedReadOrigin(new URL('market-trends.html',location.href).href)}).catch(()=>null);
- const items=adaptPhase1({indices:market.indices,trends});
+ const items=market.items;
  const area=el(root,'section');
  function show(){
   area.replaceChildren();
-  const rows=market.indices.get(ticker.value),last=rows.at(-1),path=forecast(rows).estimates;
+  const rows=market.indices.get(ticker.value),last=rows.at(-1),{estimates:path,coverage}=forecast(rows,market.model,items);
   if(!path.length)return el(area,'p','전망 근거가 부족합니다.');
   const direction=Math.sign(path.at(-1).close-last.close);
   plot(area,{'실제':[last.close],'모델 추정':[last.close,...path.map(p=>p.close)]},[last.date,...path.map(p=>'+'+p.session+'일')]);
   el(area,'small',last.date+' · Yahoo Finance 보고 · '+proposal.horizon+'거래일 전망 '+fmt(path.at(-1).close)+' 추정');
+  if(coverage){
+   const inputs=fold(area,'트래커 입력 '+coverage.used.length+'/47 · 1.5 자료');
+   for(const v of coverage.used)el(inputs,'p',v.label+' · '+v.fields.map(fmt).join(' / ')+' '+v.unit+' · '+v.date+' · '+v.source+' · '+(v.estimated?'추정':'보고'));
+   const reasons=new Map();
+   for(const {reason} of coverage.excluded)reasons.set(reason,(reasons.get(reason)||0)+1);
+   for(const [reason,n] of reasons)el(inputs,'p',reason+' '+n+'개');
+  }
   const own=evidence(rows,rows,last.date);
   const downs=own.filter(m=>m.change<0);
   const event=publishedNews.find(r=>r.marketDay===last.date);
@@ -52,7 +56,7 @@ export async function render(root,market){
   }
   group('지수 움직임 · 모델 입력',own);
   el(area,'h2','지표 움직임 · 보조 근거(제안)');
-  el(area,'small','1.5 트래커 유사 구간 이후 같은 지수의 수익률입니다. 모델 가중치에는 포함되지 않습니다.');
+  el(area,'small','1.5 트래커 유사 구간 이후 같은 지수의 수익률입니다. 아래 사례 비교는 별도 보조 분석입니다.');
   let count=0;
   for(const item of items.values()){
    if(item.binding.route!=='market-trends'||item.status!=='정상')continue;

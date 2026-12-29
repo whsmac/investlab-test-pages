@@ -1,4 +1,4 @@
-import {readForecast,proposal} from '../analysis/phase25-market-forecast.mjs';
+import {readForecast,models} from '../analysis/phase25-market-forecast.mjs';
 const view=document.querySelector('#view');
 view.value=location.hash.slice(1)||'09';
 if(!view.value)view.selectedIndex=0;
@@ -11,8 +11,17 @@ const app=document.querySelector('#app'),status=document.querySelector('[role=st
 status.textContent='자료 확인 중…';
 try{
  const screen=await import('./'+view.value+'.mjs');
- const market=await readForecast({origin:location.href}).catch(()=>null);
+ const market=await readForecast({origin:location.href,context:+view.value<=11}).catch(()=>null);
  status.textContent=market?'':'게시 지수 확인 불가 · 지수 기반 분석 보류';
- if(+view.value<=12)app.append('제안 · '+proposal.name+' 모델');
+ if(market&&+view.value<=11){
+  const label=document.createElement('label');
+  label.textContent='예측 모델 · 제안 ';
+  const picker=document.createElement('select');
+  for(const [id,name] of Object.entries(models))picker.add(new Option(name,id));
+  picker.value=sessionStorage.getItem('phase25.model')==='tracker'?'tracker':'median';
+  market.model=picker.value;
+  picker.onchange=()=>{sessionStorage.setItem('phase25.model',picker.value);location.reload();};
+  label.append(picker);app.before(label);
+ }
  await screen.render(app,market);
 }catch(e){status.textContent='화면을 열 수 없습니다. '+e.message;}

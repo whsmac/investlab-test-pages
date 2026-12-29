@@ -1,6 +1,6 @@
-import {forecast,proposal} from '../analysis/phase25-market-forecast.mjs';
+import {forecast} from '../analysis/phase25-market-forecast.mjs';
 import {portfolioRowsFor} from '../market/load-published-portfolio-history.mjs';
-import {ruleKey as key,loadPrices,checkTrade} from './trade-alerts.mjs';
+import {ruleKey as key,checkTrade} from './trade-alerts.mjs';
 import {el,select,input,plot,fmt,fold} from './ui.mjs';
 
 export function leveraged(index,start,multiple,annual){
@@ -30,7 +30,7 @@ export function simulate(prices,cash,shares,fee,fx,endFx,actions){
 const types={drop:'등록 종가 대비 하락률(%)',price:'지정가(USD)',index:'나스닥100 수준'};
 
 export async function render(root,market){
- const model=select(root,'예측 모델',{median:proposal.name+' · 제안'});
+ const model=market?.model||'median';
  const symbol=select(root,'종목',{TQQQ:'TQQQ',QLD:'QLD'});
  const graph=el(root,'section'),info=el(root,'div');
  const form=el(fold(root,'포트폴리오 입력 및 비용 가정 · 제안'),'form');
@@ -55,7 +55,7 @@ export async function render(root,market){
  el(root,'p','이 브라우저에서 화면을 열거나 새로고침할 때 게시 종가로 판정합니다. 자동 주문과 외부 발송은 없습니다.');
  el(root,'a','실행 여부 확인 · 실시간 투자전략 추적 →').href='investment-strategy-tracker.html';
  const ndx=market?.indices.get('NDX'),last=ndx?.at(-1);
- const data=await loadPrices();
+ const data=market?.fx;
  const fx=data?.rows.at(-1);
  if(fx)fields[4].value=fx.close;
  function update(){
@@ -65,7 +65,7 @@ export async function render(root,market){
   const quote=prices?.at(-1);
   const ready=!!last&&quote?.date===last.date;
   save.disabled=!ready;
-  const selected=rules.filter(r=>r.symbol===ticker&&r.model===model.value);
+  const selected=rules.filter(r=>r.symbol===ticker&&r.model===model);
   for(const rule of selected){
    const row=el(list,'article');
    const hit=checkTrade(rule,data,last),valid=hit!==null;
@@ -76,7 +76,7 @@ export async function render(root,market){
   }
   if(!ready)return el(graph,'p','나스닥100과 같은 날의 종가 확인 대기');
   el(info,'small',last.date+' · Yahoo Finance 보고 · '+ticker+' $'+fmt(quote.close)+' · NDX '+fmt(last.close));
-  const {actual,estimates}=forecast(ndx);
+  const {actual,estimates}=forecast(ndx,market.model,market.items);
   if(!estimates.length)return el(graph,'p','전망 자료 부족');
   const historical=actual.map(r=>r.close),future=[last.close,...estimates.map(r=>r.close)];
   const marks=[];
@@ -107,7 +107,7 @@ export async function render(root,market){
  add.onsubmit=e=>{
   e.preventDefault();
   if(type.value==='drop'&&+limit.value>100)return limit.focus();
-  rules.push({symbol:symbol.value,model:model.value,date:last.date,base:portfolioRowsFor(data.portfolioPrices,symbol.value).at(-1).close,
+  rules.push({symbol:symbol.value,model:model,date:last.date,base:portfolioRowsFor(data.portfolioPrices,symbol.value).at(-1).close,
    type:type.value,above:op.value==='above',limit:+limit.value,buy:action.value==='buy',pct:+pct.value});
   persist();
  };

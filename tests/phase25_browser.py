@@ -84,6 +84,9 @@ with sync_playwright() as pw:
  p.wait_for_selector("#tradeAlert")
  assert "TQQQ" in p.inner_text("#tradeAlert")
  assert p.evaluate("JSON.parse(localStorage.getItem('investlab.25.issued.v1')).length")==1
+ p.select_option("#algorithm","tracker")
+ assert "트래커" in p.text_content("#method")
+ assert p.evaluate("JSON.parse(localStorage.getItem('investlab.25.issued.v1')).length")==2
  p.click("#news")
  assert p.url.endswith("news-briefing.html")
  assert not errors,errors

@@ -1,8 +1,8 @@
-import {ruleKey,loadPrices,checkTrade} from '../phase25/trade-alerts.mjs';
+import {ruleKey,checkTrade} from '../phase25/trade-alerts.mjs';
 import {alertKey,decide} from '../phase25/alerts.mjs';
 import {briefingItems,publishedNews} from '../phase25/news.mjs';
 import {record} from '../phase25/records.mjs';
-import {forecast,proposal,readForecast} from '../analysis/phase25-market-forecast.mjs';
+import {forecast,models,proposal,readForecast} from '../analysis/phase25-market-forecast.mjs';
 
 const $ = selector => document.querySelector(selector);
 const chart = $('#chart'), probe = $('#probe'), ticker = $('#ticker');
@@ -68,8 +68,9 @@ function draw() {
   inspect(probe.valueAsNumber);
 }
 
-function show(rows) {
-  const {actual,estimates,matches} = forecast(rows);
+function show(rows,items) {
+  const result=forecast(rows,$("#algorithm").value,items);
+  const {actual,estimates,matches,coverage} = result;
   const latest = actual.at(-1);
   points = [...actual,...estimates];
   boundary = actual.length-1;
@@ -77,9 +78,10 @@ function show(rows) {
   $('#source').textContent = latest.date+' 기준 · Yahoo Finance · 종가(보고)';
   $('#model').hidden = !estimates.length;
   $('#missing').hidden = !!estimates.length;
-  $('#method').textContent = '제안 · '+proposal.name+' 모델. Yahoo Finance의 최근 '+proposal.window+
+  $('#method').textContent = '제안 · '+models[result.model]+' 모델. Yahoo Finance의 최근 '+proposal.window+
     '거래일과 유사한 과거 구간 '+matches+'건을 찾았습니다. 20건 이상이면 이후 '+proposal.horizon+
     '거래일의 일자별 누적 수익률 중앙값을 '+latest.date+' 종가에 적용합니다. 연구용 추정치입니다.';
+  if(coverage)$('#method').textContent+=' 트래커 '+coverage.used.length+'/47개 활용. 각 사례의 지표 변화 방향 일치도에 따라 가중치를 0.5~1.5로 조정합니다. 입력이 2개 미만이면 보류합니다.';
   $('tbody').replaceChildren(...points.map(point=>{
     const row = document.createElement('tr');
     for(const value of [label(point),kind(point),format(point.close)]) row.insertCell().textContent=value;
@@ -90,7 +92,7 @@ function show(rows) {
   chart.setAttribute('aria-label',ticker.selectedOptions[0].text+' 실제 흐름'+(estimates.length?'과 모델 전망(제안)':''));
   $('#panel').hidden = $('details').hidden = false;
   draw();
-  try { record(ticker.value,rows); } catch { $("#status").textContent="이 기기에 전망을 보관하지 못했습니다."; $("#status").hidden=false; }
+  try { record(ticker.value,rows,new Date(),result); } catch { $("#status").textContent="이 기기에 전망을 보관하지 못했습니다."; $("#status").hidden=false; }
 }
 
 probe.oninput = () => inspect(probe.valueAsNumber);
@@ -103,7 +105,11 @@ chart.onpointermove = event => {if(event.buttons) pick(event);};
 new ResizeObserver(draw).observe(chart);
 
 try {
-  const {indices,briefing} = await readForecast({origin:location.href});
+  const {indices,briefing,items,fx} = await readForecast({origin:location.href,context:true});
+  const picker=$('#algorithm');
+  for(const [id,name] of Object.entries(models))picker.add(new Option(name,id));
+  picker.value=sessionStorage.getItem('phase25.model')==='tracker'?'tracker':'median';
+  picker.onchange=()=>{sessionStorage.setItem('phase25.model',picker.value);ticker.onchange();};
   if(briefing.current) $('#headline').textContent = briefing.current.slice(5)+' '+briefing.direction.replace('두 지수 방향·등락 혼재','두 지수 혼조')+' · 뉴스 브리핑';
   const story=publishedNews.find(r=>r.marketDay&&r.marketDay===briefing.current);
   if(story){
@@ -111,7 +117,7 @@ try {
     $('#headline').title=story.date+' · '+story.title+' · '+story.source;
     $('#news').setAttribute('aria-label',story.title+' · 뉴스 브리핑으로 이동');
   }
-  ticker.onchange = () => show(indices.get(ticker.value));
+  ticker.onchange = () => show(indices.get(ticker.value),items);
   $('#status').hidden = true;
   ticker.onchange();
   try {
@@ -119,7 +125,7 @@ try {
     if(hits.length)$('#marketAlert').textContent='시장 알림 '+hits.length+'건 · 14 뉴스·기관 전망 →';
     const rules=JSON.parse(localStorage.getItem(ruleKey)||'[]');
     if(rules.length){
-      const data=await loadPrices(),last=indices.get('NDX').at(-1);
+      const data=fx,last=indices.get('NDX').at(-1);
       const reached=rules.filter(rule=>checkTrade(rule,data,last));
       if(reached.length){
         $('#tradeAlert').hidden=false;
