@@ -40,7 +40,7 @@ export async function render(root,market){
    if(coverage.balanced)el(inputs,'p','제안 · 과거 비교 '+coverage.groups+'개 축 동일 비중 · 환율은 연준 H.10만 사용');
    if(coverage.agreement)el(inputs,'p','제안 · 상승·하락 사례의 가중 비중 차이로 일별 전망 폭을 조정합니다. 1차 계산에서 마지막 날 중앙값 변동폭의 '+fmt(coverage.agreement.at(-1)*100)+'%를 반영했습니다.');
    if(coverage.adjustment){
-    el(inputs,'p','제안 · '+coverage.adjustment.reviewed+' 검토판. 지수 3종의 월간 상승, 지급준비금 증가·TGA 감소, VIX 하락을 상승 신호로 봅니다. 세 묶음의 반대 신호 비율을 평균해 그 절반만큼 v3 변동폭을 줄입니다.');
+    el(inputs,'p','제안 · '+coverage.adjustment.reviewed+' 검토판. 지수 3종의 월간 상승, 지급준비금 증가·TGA 감소, VIX 하락을 상승 신호로 봅니다. '+(coverage.adjustment.additional===7?'CNN 지수 2차 자료 세 판본의 일치 방향을 별도로 반영합니다. 네':'세')+' 묶음의 반대 신호 비율을 평균해 그 절반만큼 v3 변동폭을 줄입니다.');
     el(inputs,'p','마지막 날 v3 변동폭의 '+fmt(coverage.adjustment.factors.at(-1)*100)+'% 유지 · 아래 현재 신호는 과거 사례에 소급하지 않습니다.');
    }
    for(const v of coverage.used){

@@ -31,7 +31,8 @@ export async function audit(dir,today=new Date()){
  for(const [symbol,rows] of indices){
   const forecasts=Object.keys(models).map(key=>forecast(rows,key,items));
   const contextual=forecasts.find(f=>f.model==='contextual');
-  const selected=contextual.estimates.length?contextual:forecasts.find(f=>f.model==='consensus');
+  const mood=forecasts.find(f=>f.model==='sentiment');
+  const selected=mood.estimates.length?mood:contextual.estimates.length?contextual:forecasts.find(f=>f.model==='consensus');
   const {coverage,matches}=selected;
   const definitions=trackerDefinitions.map(({id,label,group})=>{
    const row=coverage.used.find(u=>u.id===id);

@@ -76,3 +76,36 @@ test('report projection rejects duplicate and missing observations',()=>{
  h.h41.rows.push(h.h41.rows[0]);
  assert.throws(()=>projectEdition(h,b));
 });
+
+import {directionConsensus} from '../src/phase25/current-signals.mjs';
+import sentiment from '../src/phase25/reviewed-sentiment.mjs';
+import {record} from '../src/phase25/records.mjs';
+const available=new Date(sentiment.availableAt);
+test('v5 needs unanimous, closed editions and the report timestamp',()=>{
+ const check=r=>directionConsensus({...sentiment,...r},'2026-12-24',edition.date,edition.reviewed,available);
+ assert.equal(check({}).sign,-1);
+ for(const bad of [{includedProvisional:true},{moves:[1,-1,-1]},{moves:[0,0,0]},
+  {moves:[1,1]},{moves:[1,1,Infinity]},{previousDate:'2026-12-23'},{distinctRating:2},
+  {asOf:'2026-12-29'},{availableAt:'2026-12-29T11:00:00Z'}])assert.equal(check(bad),null);
+});
+test('v5 counts revisions once, preserves historical weights and never issues an expired edition',()=>{
+ const market=fixture(),{indices,items}=market;
+ market.model='sentiment';
+ bindCurrentSignals(items,indices,edition.reviewed,now);
+ assert.match(forecast(indices.get('NDX'),'sentiment',items).coverage.hold,/v5 보류/);
+ bindCurrentSignals(items,indices,edition.reviewed,available);
+ for(const [symbol,rows] of indices){
+  const v4=forecast(rows,'contextual',items),v5=forecast(rows,'sentiment',items);
+  assert.equal(v5.estimates.length,10);
+  assert.deepEqual(v4.coverage.weights,v5.coverage.weights);
+  assert.equal(v5.coverage.used.length,12);
+  assert.equal(v5.coverage.excluded.length,35);
+  const signals=v5.coverage.used.filter(s=>s.id==='cnn_fear_greed');
+  assert.equal(signals.length,1);
+  assert.ok(signals[0].estimated&&signals[0].currentOnly);
+  assert.notDeepEqual(v4.estimates,v5.estimates);
+  assert.equal(forecast(rows,'sentiment',new Map(items)).estimates.length,0);
+  record(symbol,rows,new Date('2026-12-30'),v5); // must return before touching storage
+ }
+ assert.ok(readiness(market,null,null,[]).every(v=>v.used===12&&v.held===35&&v.version==='v5'));
+});

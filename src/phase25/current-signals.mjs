@@ -1,3 +1,5 @@
+import sentiment from './reviewed-sentiment.mjs';
+import {FEARGREEDFLOW_SOURCE} from '../market/phase15-nq-sentiment-local-history.mjs';
 import edition from './reviewed-edition.mjs';
 import {yahooBase,yahooHistory} from '../market/phase15-yahoo-vix.mjs';
 import {byId} from '../market/phase15-registry.mjs';
@@ -46,23 +48,42 @@ export function bindCurrentSignals(items,indices,generatedOn,today){
  }
  add('vix',a[0],date,b[1]-a[1],'포인트','Yahoo Finance ^VIX',yahooHistory,'종가 증감',true);
  if(signals.some(s=>!Number.isFinite(s.sign)))return;
- editions.set(items,{anchors,signals,date,reviewed});
+ const mood=directionConsensus(sentiment,a[0],date,reviewed,today);
+ editions.set(items,{anchors,signals,date,reviewed,mood});
+}
+
+// Three revisions of one source constitute one vote, never three votes.
+export function directionConsensus(r,previousDate,date,reviewed,today){
+ if(r?.reviewed!==reviewed||r.previousDate!==previousDate||r.asOf!==date||
+    !(Date.parse(r.availableAt)<=today.getTime())||r.includedProvisional!==false||
+    r.editions!==3||r.distinctRounded!==1||r.distinctRating!==1||
+    !Array.isArray(r.moves)||r.moves.length!==3||
+    !r.moves.every(v=>Number.isFinite(v)&&v!==0&&Math.sign(v)===Math.sign(r.moves[0])))return null;
+ const id='cnn_fear_greed', {label,group}=byId.get(id);
+ return {id,label,group,previousDate,date,fields:[Math.sign(r.moves[0])],unit:'방향',
+  description:'세 판본 증감 '+r.moves.join(' / ')+'점 · 원점수 미확정 · 방향만 반영',
+  source:'FearGreedFlow · CNN 지수 2차 자료',url:FEARGREEDFLOW_SOURCE.url,
+  estimated:true,currentOnly:true,sign:Math.sign(r.moves[0])};
 }
 
 // Half the move stays with v3. The other half is discounted by the mean
 // opposing fraction across index breadth, liquidity and volatility.
-export function currentAdjustment(items,rows,coverage,path){
+export function currentAdjustment(items,rows,coverage,path,withMood=false){
  const data=editions.get(items);
  if(!data?.anchors.includes(rows)||rows.at(-1)?.date!==data.date||!path.length||
     !['sp500','nasdaq100'].every(id=>coverage.used.some(s=>s.id===id&&s.date===data.date))||
     data.signals.some(s=>coverage.used.some(u=>u.id===s.id)))return null;
  const groups=['indices','liquidity','risk'].map(g=>data.signals.filter(s=>s.group===g));
+ if(withMood){
+  if(!data.mood||coverage.used.some(s=>s.id===data.mood.id))return null;
+  groups.push([data.mood]);
+ }
  const factors=path.map(v=>{
   if(v===0)return 1;
   const opposition=groups.reduce((sum,group)=>sum+group.filter(s=>s.sign===-Math.sign(v)).length/group.length,0)/groups.length;
   return 1-opposition*.5;
  });
- const signals=structuredClone(data.signals);
+ const signals=structuredClone(groups.flat());
  coverage.used.push(...signals);
  coverage.excluded=coverage.excluded.filter(r=>!signals.some(s=>s.id===r.id));
  coverage.adjustment={reviewed:data.reviewed,factors,additional:signals.length};

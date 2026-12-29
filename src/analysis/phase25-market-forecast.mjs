@@ -10,7 +10,7 @@ import {analyzeHistoricalPatterns} from './historical-patterns.mjs';
 // Proposed research baseline only. Keep the matching engine's sample and distance safeguards.
 export const proposal = {window:20, horizon:10, name:'유사 구간 중앙값'};
 
-export const models={median:proposal.name+' v1',tracker:'트래커 가중 중앙값 v1',balanced:'트래커 축별 균형 v2',consensus:'트래커 방향 합의 v3',contextual:'시장 여건 조정 v4'};
+export const models={median:proposal.name+' v1',tracker:'트래커 가중 중앙값 v1',balanced:'트래커 축별 균형 v2',consensus:'트래커 방향 합의 v3',contextual:'시장 여건 조정 v4',sentiment:'시장 심리 방향 합의 v5'};
 export function chosenModel(value){
   return Object.hasOwn(models,value)?value:'median';
 }
@@ -30,19 +30,20 @@ export function forecast(rows,model='median',items=new Map()) {
   });
   const actual = rows.slice(-window);
   if(!Object.hasOwn(models,model))throw Error('등록되지 않은 모델');
-  const coverage=model!=='median'?weigh(items,result.matches,latest.date,model==='balanced'||model==='consensus'||model==='contextual'):null;
+  const current=model==='contextual'||model==='sentiment';
+  const coverage=model!=='median'?weigh(items,result.matches,latest.date,model==='balanced'||model==='consensus'||current):null;
   let path=result.statistics?.medianPathPct??[];
   if(coverage){
     path=coverage.used.length<2||(coverage.balanced&&coverage.groups<2)?[]:path.map((_,i)=>weightedMedian(
       result.matches.map(m=>m.futurePathPct[i]),coverage.weights));
   }
-  if((model==='consensus'||model==='contextual')&&path.length){
+  if((model==='consensus'||current)&&path.length){
     coverage.agreement=path.map((_,i)=>agreement(result.matches.map(m=>m.futurePathPct[i]),coverage.weights));
     path=path.map((v,i)=>v*coverage.agreement[i]);
   }
-  if(model==='contextual'){
-    const adjusted=currentAdjustment(items,rows,coverage,path);
-    if(!adjusted)coverage.hold='v4 보류 · 게시 지수와 같은 기준일의 1.5 검토 자료 및 유사 사례가 필요합니다.';
+  if(current){
+    const adjusted=currentAdjustment(items,rows,coverage,path,model==='sentiment');
+    if(!adjusted)coverage.hold=model==='sentiment'?'v5 보류 · 같은 검토판의 지수와 세 판본의 심리 방향 합의가 필요합니다.':'v4 보류 · 게시 지수와 같은 기준일의 1.5 검토 자료 및 유사 사례가 필요합니다.';
     path=adjusted??[];
   }
   const estimates = path.map((pct,i)=>({
