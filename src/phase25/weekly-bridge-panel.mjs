@@ -98,6 +98,7 @@ function poolPanel(box,pool,used){
   for(const [key,name] of [['ndx','나스닥100'],['spx','S&P 500'],['gap','수익률 차이(%p)']])
    el(view,'small',name+' · '+h[key].map(x=>key==='gap'?x.toFixed(4):fmt(x)).join(' / '));
  }
+ macroPanel(view,pool.macro);
  if(pool.contributions){
   const {entries,totals}=pool.contributions;
   const panel=fold(view,'제안 v176 · 47개 지표별 반영 내역');
@@ -199,5 +200,35 @@ function poolPanel(box,pool,used){
   el(scenario,'p','+'+h.session+'거래일 중앙값 · 양방향 → 조건부 전망');
   for(const [k,name] of [['ndx','나스닥100'],['spx','S&P 500']])
    el(scenario,'small',name+' · '+fmt(pool.horizons[i][k][1])+' → '+fmt(h[k][1]));
+ }
+}
+
+function macroPanel(view,macro){
+ const compare=(panel,arms)=>{
+  for(const [i,h] of arms[0].entries()){
+   el(panel,'p','+'+h.session+'거래일 평균 지수 추정');
+   for(const [k,label] of [['ndx','나스닥100'],['spx','S&P 500']])
+    el(panel,'small',label+' · '+arms.map(a=>fmt(a[i][k])).join(' / '));
+  }
+ };
+ const m=macro?.money,p=macro?.prices;
+ if(m){
+  const panel=fold(view,'제안 v184 · 주 시작 전 발표된 M2 · '+m.n+'주');
+  el(panel,'small','연준 H.6 계절조정 보고에서 각 주 시작일 전에 발표한 마지막 판본의 전월 대비 방향을 적용합니다. 같은 날 발표는 제외합니다. 다른 지표는 그대로인 사후 비교입니다.');
+  for(const s of m.sources)el(panel,'a',s.month+' 기준 · '+s.date+' 발표').href=s.url;
+  el(panel,'p','종료 월 기준 / 주 시작 전 발표 기준 · 미확인에서 추가 '+m.added+'주 · 방향 변경 '+m.changed+'주');
+  compare(panel,[m.current,m.prior]);
+ }
+ if(p){
+  const panel=fold(view,'제안 v185 · 물가 6개 방향 비교 · '+p.n+'주');
+  el(panel,'small',p.first+' ~ '+p.last+' 기준 · BLS CPI·PPI, BEA PCE 전체·근원 보고. 근원 PPI는 1.5 대체 정의입니다. 계절조정 물가 상승률의 둔화를 지수 상승 요인으로 가정합니다. 수정치를 포함한 사후 비교입니다.');
+  el(panel,'p','전월비 / 3개월 연율 / 두 방향 일치 시 한 번 반영');
+  el(panel,'small','지표별 주간 비교 '+(6*p.n)+'건 중 '+p.agree+'건 일치 · 불일치는 양방향 가정으로 유지합니다.');
+  compare(panel,[p.current,p.annual,p.consensus]);
+  if(p.months>1){
+   const equal=fold(panel,'제안 v186 · 월별 비중 비교 · '+p.months+'개월');
+   el(equal,'small','두 방향 일치 조건에서 주별 동일 비중 / 월별 동일 비중을 비교합니다. 월별로 먼저 평균을 내면 관측 주가 많은 달의 영향이 줄어듭니다.');
+   compare(equal,[p.consensus,p.equalMonths]);
+  }
  }
 }

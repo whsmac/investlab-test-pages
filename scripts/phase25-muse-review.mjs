@@ -1,4 +1,4 @@
-import {weeklyCreditReference} from '../src/phase25/credit.mjs';
+import {weeklyCreditReference,settlementReference} from '../src/phase25/credit.mjs';
 import {valuationHistory,valuationReferences} from '../src/phase25/valuation-history.mjs';
 import {supplierEvidence,samsungInventory,inventoryFiling,memoryReferences} from '../src/phase25/memory-contract.mjs';
 import {priorValuation,pairedValuation} from '../src/phase25/valuation-signal.mjs';
@@ -105,6 +105,10 @@ export function museReview({results,date},now){
  const suppliers=supplierEvidence(now);
  if(suppliers.length)rows.push('','## 1.5 공급사 재고 대조','',...suppliers.map(r=>'- ['+r.source+']('+r.url+') · '+r.text));
  if(suppliers.length===2)rows.push('','B599까지 공개 참고 101건 · 출처 작업 88개. 결제 조건은 시장 관측 건수에서 제외합니다.');
+ const settlement=settlementReference(now);
+ if(settlement)rows.push("","## 1.5 B632~633 · CDX 청산가격 대조","",
+  "["+settlement.source+"]("+settlement.url+")",settlement.ig,settlement.hy,
+  "공개 참고 111건 · 출처 작업 94개. 동일 시각 딜러 원호가 미확인.");
  const creditWeek=weeklyCreditReference(now);
  if(creditWeek)rows.push('','## 1.5 B603 · CDX 주간 보고','',
   '['+creditWeek.source+']('+creditWeek.url+') · '+creditWeek.text,

@@ -1,6 +1,6 @@
 import {intakePanel} from './intake-status.mjs';
 import {hbmDisclosure,ndxReportScope,ndxExclusion,ndxConstituents} from './source-gaps.mjs';
-import {weeklyCreditReference} from './credit.mjs';
+import {weeklyCreditReference,settlementReference} from './credit.mjs';
 import {bridgePanel} from './weekly-bridge-panel.mjs';
 import {publicationNotes} from './current-signals.mjs';
 import {valuationHistory,valuationReferences} from './valuation-history.mjs';
@@ -140,6 +140,13 @@ export async function render(root,market){
     el(panel,'p',r.text);
    }
    el(panel,'small','통화일과 계약일은 구분합니다. 해당 공급사의 비공개 답변으로 전체 시장 자료의 확보 가능성이나 유료 구매 필요 여부를 판단하지 않습니다.');
+  }
+  const settlement=settlementReference(Date.now());
+  if(settlement){
+   const panel=fold(area,"제안 v188 · CDX 청산가격과 거래 스프레드 구분");
+   el(panel,"a",settlement.source).href=settlement.url;
+   el(panel,"p",settlement.ig);
+   el(panel,"p",settlement.hy);
   }
   const creditWeek=weeklyCreditReference(Date.now());
   if(creditWeek){
@@ -321,13 +328,24 @@ function archivePanel(root,market){
    const client=await existingM2Client();
    const {archiveAudit}=await import('./archive-audit.mjs');
    const citations=document.createDocumentFragment();
-   const {intake,counts:c,groups,comparison,coverage,references,updates,risk,session,heldReview,operations,bitcoin,timeline,revisions,weekly,bridge,extensions,pool}=await archiveAudit(client,current,market,(hbm,fed)=>ownerCitations(citations,hbm,fed),previous,(handle,n)=>{
+   const {credit,intake,counts:c,groups,comparison,coverage,references,updates,risk,session,heldReview,operations,bitcoin,timeline,revisions,weekly,bridge,extensions,pool}=await archiveAudit(client,current,market,(hbm,fed)=>ownerCitations(citations,hbm,fed),previous,(handle,n)=>{
     ticket=handle;
     resume.textContent='미완료 경로 '+n+'개만 다시 읽기';
    });
    if(!current())return;
    output.textContent=c?'복원 '+c.total+'개 · 부분 '+c.partial+'개 · 실패 '+c.failed+'개 · 모델 제한 '+c.limited+'개':'저장 지표 확인 불가';
    output.append(citations);
+   if(credit.length){
+    const detail=fold(output,'제안 v187 · CDX 공개 입력과 보관 수치 대조');
+    el(detail,'small','같은 출처·기준일의 bp 수치를 대조합니다. 차이가 있어도 보관값으로 교체하지 않습니다. 계약 판본이나 집계 시각의 일치는 미확인입니다.');
+    for(const r of credit){
+     const label=r.id==='cdx_ig'?'IG 거래 중앙값':'HY 등가 스프레드';
+     el(detail,'a','irates.today · '+label+' '+r.kind).href=r.url;
+     el(detail,'p',r.matches.map((v,i)=>(i?r.date:r.previous)+' · '+(v===null?'미확인':v?'수치 일치':'수치 차이')).join(' / '));
+     el(detail,'small','해당 공개 신호만 제외한 추정 변화 · +1 / +5 / +10거래일 (포인트)');
+     for(const e of r.effects)el(detail,'small',e.symbol+' · '+e.delta.map(v=>v.toFixed(4)).join(' / '));
+    }
+   }
    if(intake){
     const detail=fold(output,'제안 v183 · 본인 보관 자료 대조 '+intake.matched+'/'+intake.rows.length+'개');
     el(detail,'small','신규·보강 기록과 본인 자료의 지표·기준일·출처가 일치하는지 확인합니다. 일치해도 전체 이력의 완전성이나 모델 사용을 보장하지 않습니다.');

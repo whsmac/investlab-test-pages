@@ -1,3 +1,4 @@
+import {weeklyMacro} from './weekly-macro.mjs';
 import {ctaStudies,ctaEditions,pooledCTA} from './cta-history.mjs';
 import {contributions} from './weekly-contribution.mjs';
 import {disposition} from './source-gaps.mjs';
@@ -139,7 +140,7 @@ export function weeklyExtensions(weekly,paths,weeks,chunks,held,reports,referenc
     extra:[...extra,cta.id],profiles:profiles.map(p=>({...p,[cta.id]:cta.sign}))
    })));
    const studies=ctaStudies(weekly,paths,timed,ctaEditions(reports?.ctaHistory,now));
-   onPool({...pool,ctaStudies:studies,ctaImpact:pooledCTA(weekly,paths,timed,studies,pool),
+   onPool({...pool,macro:weeklyMacro(weekly,paths,timed,monthly,reports?.moneyWindows),ctaStudies:studies,ctaImpact:pooledCTA(weekly,paths,timed,studies,pool),
     contributions:contributions(paths,timed,pool),contrasts:sourceStudy(weekly,paths,[...buckets.values()],disposition(now)),
     withoutPE:withoutMultiples(weekly,paths,[...buckets.values()]),timing:timingStudy(weekly,paths,timed),ndx:ndx?.rows.slice(2,4),sox,sources,peUrl:pe?.url,
     scenario:overlay?{cta,horizons:overlay.horizons}:null});

@@ -41,3 +41,45 @@ export function weeklyCreditReference(now){
   url:'https://docs.columbiathreadneedle.com/documents/In%20Credit%20_14_12_26.pdf?inline=true#page=3',
   text:'2026-12-14 발표 · CDX IG 5년 60.9bp, 전주 대비 +1.5bp 보고. 12월 11일 주간 종료는 추정이며 관측일·호가 시각·시리즈·버전은 미확인입니다. 같은 문서의 ICE BofA 글로벌 고수익 채권 지수는 CDX HY에서 제외했습니다. 일별 거래 집계와 합산하지 않습니다.'};
 }
+
+// The owner archive can corroborate a public input, never replace it.
+// Return only match flags and differences between already public paths.
+export function creditReview(items,paths){
+ if(paths.length!==2||!['NDX','SPX'].every(symbol=>paths.some(p=>p.symbol===symbol)))return [];
+ return ['cdx_ig','cdx_hy'].flatMap(id=>{
+  const item=items?.get(id);
+  if(item?.unit!=='bp'||!item.private)return [];
+  const [a,b]=paths.map(p=>p.credit?.find(s=>s.id===id));
+  if(!a||!b||a.date!==b.date||a.previousDate!==b.previousDate||a.url!==b.url||
+     !a.url?.startsWith('https://')||a.fields.length!==2||b.fields.length!==2||
+     !a.fields.every((v,i)=>Number.isFinite(v)&&v===b.fields[i])||
+     paths.some(p=>p.date!==a.date||!p.ids.includes(id)))return [];
+  const kind=id==='cdx_ig'?'보고':'추정';
+  const matches=[a.previousDate,a.date].map((date,i)=>{
+   const rows=item.rows.filter(r=>r.date===date&&r.sourceUrl===a.url);
+   const r=rows[0];
+   if(rows.length!==1||!Number.isFinite(r.value)||r.kind&&r.kind!==kind)return null;
+   return r.value===a.fields[i];
+  });
+  if(matches.every(m=>m===null))return [];
+  const effects=[];
+  for(const p of paths){
+   const arms=p.sensitivity?.filter(s=>s.key===id&&s.ids.length===1&&s.ids[0]===id);
+   if(arms?.length!==1||arms[0].closes.length!==10||p.path.length!==10)return [];
+   const delta=[0,4,9].map(i=>arms[0].closes[i]-p.path[i]);
+   if(!delta.every(Number.isFinite))return [];
+   effects.push({symbol:p.symbol,delta});
+  }
+  return [{id,kind,url:a.url,previous:a.previousDate,date:a.date,matches,effects}];
+ });
+}
+
+// 1.5 B632–633. The public methodology page and an indexed quote have
+// different evidentiary status. Neither supplies a dealer spread.
+export function settlementReference(now){
+ if(!(+now>=Date.parse('2026-12-29T23:10:06Z')))return null;
+ return {source:'LSEG / LCH · Markit 청산가격',
+  url:'https://www.lseg.com/en/post-trade/clearing/lch-services/cdsclear/essentials/pricing-data',
+  ig:'IG47V1 · 2026-12-24 평가 · 12-28 10:40 UTC 발표 · 원표 청산가격 1.019349 보고. 거래 스프레드와 단위가 달라 bp로 환산하지 않습니다.',
+  hy:'HY47V1 · 2026-12-30 KST 점검 · 검색 색인의 12-28 평가행을 원문에서 확인하지 못했습니다. HY47V2와 계약 판본도 달라 관측일·공표일·수치 모두 미확정입니다.'};
+}
