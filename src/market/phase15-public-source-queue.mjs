@@ -71,7 +71,29 @@ export function attachSourceQueueAudit(base,parsed){
  const tasks=base.tasks.map(task=>{
   const targets=task.targets.map(target=>{
    const rows=parsed.items.get(target.id)??parsed.sectionChecks.get(target.id)??[];
-   const matching=rows.filter(r=>r.sourceUrl===task.sourceUrl).map(r=>({feed:r.feed,status:r.status,reason:r.reason,httpStatus:r.httpStatus,...(r.reviewIssues?.length?{reviewIssues:r.reviewIssues.map(x=>[...x])}:{}),...(r.differenceCount>0?{differenceCount:r.differenceCount,overlapCount:r.overlapCount}:{}),...(r.httpObservedAt?{httpObservedAt:r.httpObservedAt,reusedHttpFailure:r.reusedHttpFailure}:{}),retrievedAt:r.retrievedAt,observation:r.observation,reportDay:r.reportDay,kind:r.kind,role:r.role}));
+   const comparison=r=>({
+    ...(Number.isSafeInteger(r.overlapCount)&&r.overlapCount>=0?{overlapCount:r.overlapCount}:{}),
+    ...(Number.isSafeInteger(r.differenceCount)&&r.differenceCount>=0?{differenceCount:r.differenceCount}:{})
+   });
+   const matching=rows.flatMap(r=>{
+    if(r.sourceUrl===task.sourceUrl)return [{feed:r.feed,status:r.status,reason:r.reason,httpStatus:r.httpStatus,
+     ...(r.reviewIssues?.length?{reviewIssues:r.reviewIssues.map(x=>[...x])}:{}),...comparison(r),
+     ...(r.httpObservedAt?{httpObservedAt:r.httpObservedAt,reusedHttpFailure:r.reusedHttpFailure}:{}),
+     retrievedAt:r.retrievedAt,observation:r.observation,reportDay:r.reportDay,kind:r.kind,role:r.role,
+     // Preserve actual provenance before deduplicating. Distinct publication,
+     // comparison and revision periods must not collapse into one check.
+     ...Object.fromEntries(['sourceThrough','sourceUpdatedAt','nextReleaseOn','peerSourceUrl','peerRetrievedAt','period','targetPeriod','publishedOn','membership'].filter(k=>r[k]!=null).map(k=>[k,r[k]])),
+     ...(r.omittedWindows>0?{omittedWindows:r.omittedWindows}:{})
+    }];
+    // A paired response can identify an existing exact source task but is
+    // not the primary check's HTTP result, observation or publication.
+    if(r.peerSourceUrl===task.sourceUrl&&r.peerRetrievedAt)return [{
+     feed:r.feed,status:'paired-source-evidence',comparisonStatus:r.status,reason:null,httpStatus:null,
+     retrievedAt:r.peerRetrievedAt,observation:null,reportDay:null,kind:null,role:'paired-source',
+     ...(r.sourceUrl?{pairedCheckSourceUrl:r.sourceUrl}:{}),...(r.retrievedAt?{pairedCheckRetrievedAt:r.retrievedAt}:{}),...comparison(r)
+    }];
+    return [];
+   });
    const unique=[...new Map(matching.map(r=>[stable(r),r])).values()];
    return {...target,collectorChecks:unique,collectorChecksOmitted:parsed.itemOmitted.get(target.id)??parsed.sectionOmitted.get(target.id)??0};
   });

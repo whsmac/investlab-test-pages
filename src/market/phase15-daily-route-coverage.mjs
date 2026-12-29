@@ -3,14 +3,18 @@
 import {intakeRoutePlan,intakeAuditFeeds} from './phase15-intake-route-plan.mjs';
 import {prepareDailyPrecheck} from './phase15-daily-precheck.mjs';
 import {preparePublicSourceQueue,attachSourceQueueAudit} from './phase15-public-source-queue.mjs';
+import {mergePublicResearchHistory,publicResearchHistoryDayStatus} from './phase15-public-research-history.mjs';
 
 export function prepareDailyRouteCoverage({preparedAt,publicHistory=null,publicResearch=null,parsedAudit=null}={}){
- const pre=prepareDailyPrecheck({preparedAt,publicHistory});
+ const pre=prepareDailyPrecheck({preparedAt,publicHistory,publicResearch});
+ // Use the same validated current-day notes in readiness and source tasks.
+ // A standalone note can contribute review counts, not an actual ledger row.
+ const history=pre.publicHistory??(publicResearch?mergePublicResearchHistory([publicResearch],{knownAt:preparedAt}):null);
  const routes=intakeRoutePlan(),prior=new Map(pre.items.map(r=>[r.id,r]));
  if(routes.length!==47||prior.size!==47||routes.some(r=>!prior.has(r.id)))throw Error('daily-route-coverage-mismatch');
  if(parsedAudit&&(!parsedAudit.items||parsedAudit.completedAt>preparedAt||
    new Date(Date.parse(parsedAudit.completedAt)+9*3600000).toISOString().slice(0,10)!==pre.checkedOn))throw Error('daily-route-audit-day');
- const base=preparePublicSourceQueue({knownAt:preparedAt,publicHistory,publicResearch});
+ const base=preparePublicSourceQueue({knownAt:preparedAt,publicHistory:pre.publicHistory??publicHistory,publicResearch:pre.publicHistory?null:publicResearch});
  const queue=parsedAudit?attachSourceQueueAudit(base,parsedAudit):base;
  const items=routes.map(r=>{
   const p=prior.get(r.id),checks=parsedAudit?.items.get(r.id)??[];
@@ -20,7 +24,7 @@ export function prepareDailyRouteCoverage({preparedAt,publicHistory=null,publicR
    r.recurringRoute?'use-existing-recurring-route':r.accountFeeds.length?'use-existing-account-route':'review-public-reference';
   return {id:r.id,label:r.label,mode:r.mode,source:r.source,scope:r.scope,cadence:r.registryCadence,
    reuseRoute:r.reuseRoute,recurringRoute:r.recurringRoute,accountFeeds:[...r.accountFeeds],auditFeeds:intakeAuditFeeds(r),
-   todayRecorded:p.todayRecorded,previousRecorded:p.previousRecorded,publicHistoryStatus:p.publicHistoryStatus??null,
+   todayRecorded:p.todayRecorded,previousRecorded:p.previousRecorded,publicHistoryStatus:p.publicHistoryStatus??(history?publicResearchHistoryDayStatus(history,r.id,pre.checkedOn):null),
    audit:{checks:checks.length,omitted:parsedAudit?.itemOmitted.get(r.id)??0,
     observedFeeds:[...new Set(checks.map(c=>c.feed))],completedAt:parsedAudit?.completedAt??null},
    sourceTasks,next};

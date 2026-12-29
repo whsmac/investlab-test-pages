@@ -34,3 +34,22 @@ test('one unavailable output does not prevent other independent local handoffs, 
   assert.equal(queue.tasks.find(t=>t.sourceUrl===raw).action,'skip-paid-detail');
  }finally{await rm(dir,{recursive:true,force:true});}
 });
+test('source task retains distinct source periods, zero-comparison counts and explicit paired source without transferring HTTP failure',()=>{
+ const peerAt='2026-12-30T00:55:00.000Z';
+ const rows=[
+  ...['2026-12-28','2026-12-29','2026-12-29'].map(sourceThrough=>({feed:'cdx_ig',status:'checked',sourceUrl:page,retrievedAt:at,sourceThrough,overlapCount:0,differenceCount:0})),
+  {feed:'cdx_ig',status:'retry',sourceUrl:page,httpStatus:403,peerSourceUrl:raw,peerRetrievedAt:peerAt,observation:'2026-12-29'},
+  {feed:'cdx_ig',status:'retry',sourceUrl:page,peerSourceUrl:raw} // no verified time; not a paired response
+ ];
+ const q=prepareRunSourceQueue({trackerAudit:projectIntakeAudit(rows,{completedAt:at})});
+ const primary=q.tasks.find(t=>t.sourceUrl===page),paired=q.tasks.find(t=>t.sourceUrl===raw);
+ const direct=primary.targets.find(t=>t.id==='cdx_ig').collectorChecks;
+ assert.deepEqual(direct.filter(r=>r.status==='checked').map(r=>[r.sourceThrough,r.overlapCount,r.differenceCount]),[['2026-12-28',0,0],['2026-12-29',0,0]]);
+ assert.equal(primary.action,'review-access-failure-no-bypass');
+ const checks=paired.targets.find(t=>t.id==='cdx_ig').collectorChecks;
+ assert.equal(checks.length,1);assert.deepEqual([checks[0].role,checks[0].retrievedAt,checks[0].httpStatus,checks[0].observation,checks[0].kind],['paired-source',peerAt,null,null,null]);
+ assert.equal(checks[0].pairedCheckSourceUrl,page);
+ assert.equal(paired.action,'review-existing-collector-evidence-first');
+ assert.equal(paired.targets.find(t=>t.id==='cdx_hy').collectorChecks.length,0);
+ assert.equal(q.stored,false);assert.equal(q.formalOutcome,null);
+});

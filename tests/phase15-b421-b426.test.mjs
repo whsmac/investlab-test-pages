@@ -35,3 +35,20 @@ test('audit reflects existing checks, not a successful observation or account wr
  assert.ok(r.sourceTasks.some(t=>t.action==='skip-paid-detail'));
  assert.equal(r.todayRecorded,null);assert.equal(parsed.reviewDraft.decisions.get(r.id).outcome,'not-checked');
 });
+test('current-day standalone note and cumulative history agree with the source worklist without adding a ledger observation',()=>{
+ const load=n=>JSON.parse(readFileSync(new URL('../docs/'+n+'-20261230.json',import.meta.url)));
+ const prior=load('phase15-b633-public-research-history'),note=load('phase15-b638-public-research-notes'),merged=load('phase15-b638-public-research-history');
+ const preparedAt=merged.knownAt,fromBoth=prepareDailyRouteCoverage({preparedAt,publicHistory:prior,publicResearch:note});
+ const fromMerged=prepareDailyRouteCoverage({preparedAt,publicHistory:merged});
+ assert.deepEqual(fromBoth,fromMerged);
+ const row=fromBoth.items.find(r=>r.id==='hbm_price');
+ assert.ok(row.sourceTasks.some(t=>t.sourceUrl==='https://memoryindex.io/hbm3e-price'&&t.action==='reuse-today-public-evidence-first'));
+ assert.equal(row.publicHistoryStatus.publicToday,fromMerged.items.find(r=>r.id==='hbm_price').publicHistoryStatus.publicToday);
+ const only=prepareDailyRouteCoverage({preparedAt,publicResearch:note});
+ const standalone=only.items.find(r=>r.id==='hbm_price');
+ assert.equal(standalone.publicHistoryStatus.publicToday,1);
+ assert.equal(standalone.publicHistoryStatus.uniqueReferences,1);
+ assert.deepEqual(standalone.todayRecorded,prepareDailyRouteCoverage({preparedAt}).items.find(r=>r.id==='hbm_price').todayRecorded);
+ assert.equal(standalone.todayRecorded?.observedOn,null);
+ assert.equal(only.collectionExecuted,false);assert.equal(only.formalOutcome,null);
+});
