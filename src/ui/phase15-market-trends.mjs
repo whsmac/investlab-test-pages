@@ -1,3 +1,4 @@
+import {renderTrackerSourceRoute} from './phase15-tracker-source-route-ui.mjs';
 import {createReviewPreview} from '../market/phase15-review-preview.mjs';
 import {renderPrimaryPublicReference} from './phase15-primary-public-reference.mjs';
 import {createFngPublicReader} from '../market/phase15-fng-public-reader.mjs';
@@ -132,6 +133,7 @@ async function restoreHistoryNow(current,resume,defer){
 
  try{
   if(!hasAccountSession(window,AUTH_STORAGE))return;
+  $('accountHistoryRetry').disabled=true;
   historyStatus('계정 장기 이력 자동 복원 중…');
   if(!privateItems.size&&!$('m2PrivateRead').disabled)void $('m2PrivateRead').onclick();
   const client=await existingM2Client();
@@ -151,9 +153,9 @@ async function restoreHistoryNow(current,resume,defer){
   if(!current())return;
   clearLocalFiles();
   historyStatus(defer(error)?'계정 확인 일시 지연 · 자동 재시도 예정':'계정 장기 이력 복원 실패 · 로그인 상태 확인 후 다시 열어 주세요.');
- }
+ }finally{if(current())$('accountHistoryRetry').disabled=false;}
 }
-function clearLocalFiles(){localHistoryEpoch++;cumulativeReader.clear({notify:false});releases=[];historyStatus('계정 장기 이력 해제');localBatch.clear();$('phase15LocalBatchFiles').value='';$('phase15LocalBatchNewEditions').checked=false;}
+function clearLocalFiles(){if($('accountHistoryRetry'))$('accountHistoryRetry').disabled=false;localHistoryEpoch++;cumulativeReader.clear({notify:false});releases=[];historyStatus('계정 장기 이력 해제');localBatch.clear();$('phase15LocalBatchFiles').value='';$('phase15LocalBatchNewEditions').checked=false;}
 const boardBriefReader=createBoardBriefReader({getClient:()=>existingM2Client(),onChange:()=>render()});
 const watchReader=createWatchlistRead({getClient:()=>existingM2Client(),onChange:()=>{drawWatchReader();refreshWatchStatus();}});
 function watchPriceOptions(){
@@ -207,6 +209,7 @@ function indicatorCard(item,expanded=new Set()){
  if(item.cadence!=='일간'){const available=PERIODS.filter(p=>supportsPeriod(item,p.id));card.append(el('p','muted',available.length?'주기상 지원: '+available.map(p=>p.label).join(' · '):'공표 주기 확인 후 기간 선택 가능'));}
  card.append(source(item,view.latest));
  const sourceDetails=holdSourceDetails(item,expanded);if(sourceDetails)card.append(sourceDetails);
+ const trackerRouteDetails=renderTrackerSourceRoute(item.id,expanded.has('tracker-source-route'));if(trackerRouteDetails)card.append(trackerRouteDetails);
  if(view.change?.percent!==undefined&&view.change.percent!==null)card.append(el('p','muted','기간 변화율 '+num(view.change.percent)+'%'));
  if(item.estimated===true&&!limited)card.append(el('p','warning','추정치 포함'));
  if(item.status!=='정상'||item.private)card.append(el('p','warning',item.detail));
@@ -541,6 +544,7 @@ function render(){
  summary.replaceChildren(close,original);
  const briefing=renderCloseBriefing(close,items);
  const sectionViews=renderTextSections({market_summary:original,...Object.fromEntries(['fed_briefing','inventory','glossary'].map(id=>[id,$(id)]))},state.sectionArchive,{selections:editionSelections,onSelect:selectEdition});
+ const inventoryRoute=renderTrackerSourceRoute('inventory');if(inventoryRoute)$('inventory').append(inventoryRoute);
  renderBoardBriefing($('fed_briefing'),boardBriefReader,privateItems.get('fed_target_range')||publicPolicyItem);
  const funding=liquidityBrief(privateItems,releases);
  if(funding.length){
@@ -593,7 +597,8 @@ $('m2PrivateHeading').textContent='본인 연구 보관본 ('+ALL_PRIVATE_IDS.le
 $('m2PrivateRead').textContent='본인 저장 지표 '+ALL_PRIVATE_IDS.length+'개 열기';
 renderReservedSections();initializeUpdateFilters();drawBatch();render();
 $('phase15LocalBatchOpen').onclick=()=>{if(!$('phase15LocalBatchFiles').files?.length)return;restore.manual();historyStatus('수동 복구 모드');return localBatch.open($('phase15LocalBatchFiles').files,{allowNewEditions:$('phase15LocalBatchNewEditions').checked===true});};
-$('phase15LocalBatchClear').onclick=()=>{restore.clear();clearLocalFiles();};
+$('phase15LocalBatchClear').onclick=()=>{restore.clear();stagedReviewReader.clearAll({notify:false});clearLocalFiles();};
+$('accountHistoryRetry').onclick=()=>{if(document.hidden)return;if(!hasAccountSession(window,AUTH_STORAGE)){historyStatus('로그인 후 계정 자료를 다시 복원할 수 있습니다.');return;}if($('accountHistoryRetry').disabled)return;restore.reset();return restoreHistory();};
 window.addEventListener('online',()=>{if(!document.hidden&&hasAccountSession(window,AUTH_STORAGE))void restore.online();});
 window.addEventListener('pageshow',()=>{void refresh();void restoreHistory();});
 
@@ -613,13 +618,13 @@ $('m2PrivateRead').onclick=async()=>{
  finally{if(id===privateRequest)$('m2PrivateRead').disabled=false;}
 };
 $('m2PrivateClear').onclick=()=>clearPrivateM2();
-window.addEventListener('storage',event=>{if(event.key===null||[AUTH_STORAGE,CONFIG_STORAGE].includes(event.key)){restore.reset();clearLocalFiles();watchReader.clear('연결 상태 변경 · 본인 관심종목 해제');boardBriefReader.clear('연결 상태 변경 · 본인 브리핑 해제');clearPrivateM2('연결 상태 변경 · 본인 자료 해제');void restoreHistory();}});
-window.addEventListener('pagehide',()=>{restore.hide();clearLocalFiles();watchReader.clear();boardBriefReader.clear();clearPrivateM2();});
+window.addEventListener('storage',event=>{if(event.key===null||[AUTH_STORAGE,CONFIG_STORAGE].includes(event.key)){restore.reset();stagedReviewReader.clearAll({notify:false});clearLocalFiles();watchReader.clear('연결 상태 변경 · 본인 관심종목 해제');boardBriefReader.clear('연결 상태 변경 · 본인 브리핑 해제');clearPrivateM2('연결 상태 변경 · 본인 자료 해제');void restoreHistory();}});
+window.addEventListener('pagehide',()=>{restore.hide();stagedReviewReader.clearAll({notify:false});clearLocalFiles();watchReader.clear();boardBriefReader.clear();clearPrivateM2();});
 // Personal data is current-tab only. Backgrounding cancels even a pending explicit read.
 document.addEventListener?.('visibilitychange',()=>{
  if(!document.hidden){void restoreHistory();return;}
  if(document.hidden){
-  restore.hide();cumulativeReader.clear({notify:false});
+  restore.hide();stagedReviewReader.clearAll({notify:false});cumulativeReader.clear({notify:false});
   clearLocalFiles();watchReader.clear('탭 이탈 · 본인 관심종목 해제');boardBriefReader.clear('탭 이탈 · 본인 브리핑 해제');
   if(privateItems.size||privateReferenceCoverage||$('m2PrivateRead').disabled)clearPrivateM2('탭 이탈 · 본인 보관 자료 해제');else drawCumulativeCompare();
  }

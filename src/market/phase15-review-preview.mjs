@@ -58,5 +58,6 @@ export function createReviewPreview({clock=Date.now,onChange=()=>{}}={}){
   onChange();
  }
  function clear(feed){generations.set(feed,(generations.get(feed)||0)+1);states.delete(feed);onChange();}
- return {view,open,clear};
+ function clearAll({notify=true}={}){for(const feed of ['finra','memory-spot']){generations.set(feed,(generations.get(feed)||0)+1);states.delete(feed);}if(notify)onChange();}
+ return {view,open,clear,clearAll};
 }

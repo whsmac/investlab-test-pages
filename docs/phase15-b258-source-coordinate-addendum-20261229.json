@@ -1,0 +1,15 @@
+{
+  "date":"2026-12-29",
+  "base":"docs/phase15-b246-evidence-overlay-20261229.json",
+  "indicators":47,
+  "slots":354,
+  "formalDecisions":{"pass":75,"fail":26,"blocked":253},
+  "accepted":0,
+  "rows":[
+    {"key":"cdx_ig@value_source","formalDecision":"blocked","ref":"src/market/phase15-cdx-public-daily.mjs","source":"https://irates.today/credit.html","asOf":"2026-12-28","kind":"보고","value":56.1,"unit":"bp","disposition":"새 기준일 보고 확보, 거래 중앙값과 트래커 공식 호가 정의/시리즈/시각 미대조"},
+    {"key":"cdx_hy@value_source","formalDecision":"fail","ref":"src/market/phase15-cdx-public-daily.mjs","source":"https://irates.today/credit.html","asOf":"2026-12-28","kind":"보고/환산 추정","price":105.96,"priceUnit":"pt","equivalentSpread":346.7,"spreadUnit":"bp","disposition":"B248 검색 색인 단위 불일치 원인 보강, 트래커 원행 정식 대조 대기"},
+    {"key":"hbm_price@value_source","formalDecision":"blocked","source":"https://memoryindex.io/methodology","checkedOn":"2026-12-29","disposition":"재구성 그래프와 7월/9월 원천판, 12/29 화면 갱신 분리. 신규 실측 등록 금지"},
+    {"key":"nasdaq100_growth_margin@value_source","formalDecision":"fail","source":"https://www.xtb.com/en/market-analysis/chart-of-the-day-what-s-next-for-us100-nasdaq-100-down-18-valuations-near-2018-lows-16-12-2026","checkedOn":"2026-12-29","disposition":"EPS 성장률은 순이익률 아님; 동일 전망 원문 미확인"},
+    {"key":"inventory@value_source","formalDecision":"fail","source":"https://www.dramexchange.com/WeeklyResearch/Post/2/12939.html","checkedOn":"2026-12-29","disposition":"기존 B229 계약가격 전망 재사용, 공급사 단독 재고 주수/수량 없음"}
+  ]
+}

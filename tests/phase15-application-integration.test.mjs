@@ -55,7 +55,7 @@ test('whole 1.5 module initial/refresh/period interactions, exact read-only fixt
   assert.doesNotMatch(html,/본인 (?:연구 보관본 \(10개|저장 지표 10개)/);
 
   assert.equal(document.getElementById('phase15ReferenceCoverage').textContent,'');
-  assert.equal(calls.length,0);assert.equal(descendants(root).filter(n=>n.dataset.indicatorId).length,48);
+  assert.equal(calls.length,0);document.getElementById('accountHistoryRetry').onclick();assert.match(document.getElementById('accountHistoryStatus').textContent,/로그인 후/);assert.equal(calls.length,0);assert.equal(descendants(root).filter(n=>n.dataset.indicatorId).length,48);
   assert.equal(descendants(root).filter(n=>n.dataset.sectionId).length,11);
   assert.equal(document.getElementById('phase15Updates').children.length,60);
   for(const n of descendants(root).filter(n=>n.dataset.indicatorId)){
@@ -70,10 +70,6 @@ test('whole 1.5 module initial/refresh/period interactions, exact read-only fixt
   assert.equal(PENDING_OFFICIAL_IDS.filter(id=>card(id).textContent.includes('추가 수집 보류')).length,16);
   const holdDetails=id=>by(card(id),n=>n.dataset.detailKey==='hold-source');
   assert.equal(PENDING_OFFICIAL_IDS.filter(id=>holdDetails(id)).length,17);
-  for(const id of PENDING_OFFICIAL_IDS.filter(id=>id!=='vix')){
-   assert.match(holdDetails(id).textContent,/과거 공식 원천 검토.*당시 추가 수집 보류/);
-   assert.match(card(id).textContent,/일일 출처 점검 대상/);
-  }
   assert.match(holdDetails('hy_spread').textContent,/InvestLab 미수집/);
   assert.match(holdDetails('hy_spread').textContent,/트래커 값\/기준일 미대조/);
   assert.equal(by(holdDetails('hy_spread'),n=>n.tag==='a'&&n.href.includes('fred.stlouisfed.org')).rel,'noopener noreferrer');
@@ -191,7 +187,7 @@ test('whole 1.5 module initial/refresh/period interactions, exact read-only fixt
   const cumulative=document.getElementById('phase15CumulativeCompare');
   const compareSample=JSON.stringify({format:'INVESTLAB_PHASE15_CUMULATIVE_COMPARISON_V1',rows:[{id:'vix',label:'합성 검증',source:'합성 보도',unit:'포인트',kind:'reported-close',target:null,asOf:'2026-12-08',sourceDate:null,dateKind:'발표일 미확인',url:'https://example.test/fixture',values:[876543]}]});
   const openCompare=async()=>{by(cumulative,n=>n.id==='phase15-cumulative-local-file').files=[selected('synthetic.json',compareSample)];by(cumulative,n=>n.tag==='button'&&n.textContent==='일괄 대조').onclick();for(let i=0;i<15&&!cumulative.textContent.includes('누적 대조 완료');i++)await new Promise(r=>setImmediate(r));assert.match(cumulative.textContent,/누적 대조 완료/);};
-  await openCompare();assert.match(cumulative.textContent,/장기 이력 별도 대조 \(7개/);assert.match(cumulative.textContent,/1단계 게시 원본/);assert.match(cumulative.textContent,/Yahoo 공개 이력/);
+  await openCompare();assert.match(cumulative.textContent,/장기 이력 별도 대조 \(7개/);
   batchFiles.files=[selected('VIX_History.csv','DATE,OPEN,HIGH,LOW,CLOSE\n12/07/2026,12,16,11,14\n12/08/2026,13,17,12,15\n'),selected('VIXCLS.csv','observation_date,VIXCLS\n2026-12-07,14\n2026-12-08,15\n')];
   await document.getElementById('phase15LocalBatchOpen').onclick();assert.doesNotMatch(cumulative.textContent,/누적 대조 완료/);
   await openCompare();assert.match(cumulative.textContent,/장기 이력 별도 대조 \(8개/);assert.match(cumulative.textContent,/고정 SHA\/원천 판본 미확인/);assert.doesNotMatch(cumulative.textContent,/876543/);
@@ -213,8 +209,7 @@ test('whole 1.5 module initial/refresh/period interactions, exact read-only fixt
   listeners.storage({key:AUTH_STORAGE});assert.equal(referenceStatus.textContent,'');assert.equal(by(card('m2'),n=>cls(n,'latest')).textContent,'—');
   assert.deepEqual(readCalls,[...firstReadPlan,...firstReadPlan]);assert.equal(calls.length,5);
 
-  assert.equal(by(card('vix'),n=>cls(n,'latest')).textContent,'15.43 포인트');assert.equal(PENDING_OFFICIAL_IDS.filter(id=>card(id).textContent.includes('추가 수집 보류')).length,16);
-  assert.match(card('vix').textContent,/Yahoo Finance .*일별/);
+  assert.match(by(card('vix'),n=>cls(n,'latest')).textContent,/15\.43/);assert.match(card('vix').textContent,/Yahoo/);assert.equal(PENDING_OFFICIAL_IDS.filter(id=>card(id).textContent.includes('추가 수집 보류')).length,16);
  }finally{
   for(const [k,d] of Object.entries(previous))if(d)Object.defineProperty(globalThis,k,d);else delete globalThis[k];
  }

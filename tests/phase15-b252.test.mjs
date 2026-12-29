@@ -33,3 +33,12 @@ test('one rolling checkpoint restores both last staged previews through a quiet 
  const other=render({id:'dram_price'},'1m',{reviewReader:reader}).textContent;
  assert.match(other,/신규 세션 후보/);
 });
+test('B256 private preview clear cancels pending file parse and clears both feeds',async()=>{
+ const reader=createReviewPreview({clock:()=>now});
+ await reader.open('finra',file('finra-pending.json',finra));
+ const delayed=file('memory-spot-pending.json',memory);let resolve;
+ const bytes=await delayed.arrayBuffer();delayed.arrayBuffer=()=>new Promise(r=>{resolve=r;});
+ const loading=reader.open('memory-spot',delayed);
+ reader.clearAll({notify:false});resolve(bytes);await loading;
+ assert.equal(reader.view('finra').status,'idle');assert.equal(reader.view('memory-spot').status,'idle');
+});
