@@ -1,4 +1,4 @@
-import {priorValuation} from './valuation-signal.mjs';
+import {priorValuation,pairedValuation} from './valuation-signal.mjs';
 import wts from './reviewed-wts.mjs';
 import {wtsEvidence} from './sox-sensitivity.mjs';
 import dramPrior from './reviewed-dram-prior.mjs';
@@ -123,6 +123,12 @@ export function routeChecks(box,rows){
   el(view,'p',report.detail.replaceAll(';','.'));
   el(view,'a',report.source).href=report.url;
   el(view,'small','1.5 B461 · '+hedge.completedAt+' 확인 · 기관 매수 전망이나 CTA 신호에 추가하지 않습니다.');
+ }
+ const pair=pairedValuation(Date.now());
+ if(pair){
+  const view=fold(box,'제안 v128 · 1.5 B536 같은 보고서의 선행 P/E 비교');
+  el(view,'p',pair.text);
+  el(view,'a',pair.source).href=pair.url;
  }
  const prior=priorValuation(Date.now());
  if(prior){

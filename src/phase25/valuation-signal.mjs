@@ -31,3 +31,13 @@ export function priorValuation(now){
  return {review:priorReview,url:prior.url,source:prior.source,
   text:[prior.metric,prior.value+prior.unit,prior.kind,prior.publishedOn+' 보도','평가일 미확인',prior.note.replaceAll(';','.')].join(' · ')};
 }
+
+import {NASDAQ_DEC17_PE_REPORTS} from '../market/phase15-nasdaq-dec17-pe-report.mjs';
+
+// First recorded on the 1.5 branch. This timestamp is not the valuation date.
+export function pairedValuation(now){
+ if(!(+now>=Date.parse('2026-12-29T20:46:12Z')))return null;
+ const [a,b]=NASDAQ_DEC17_PE_REPORTS;
+ if(a.url!==b.url||a.publishedOn!==b.publishedOn||a.asOf||b.asOf||!(a.value>0&&b.value>0))return null;
+ return {source:a.source,url:a.url,text:a.publishedOn+' 발간 · '+a.kind+' · 나스닥100 약 '+a.value+'배, S&P 500 약 '+b.value+'배 · 표시값 차이 약 '+(a.value-b.value).toFixed(1)+'배(계산 추정). 평가 기준일·전망 기간·산식 미확인. 일별 배수와 순이익률 입력에서 제외합니다.'};
+}

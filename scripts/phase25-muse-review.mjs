@@ -1,4 +1,4 @@
-import {priorValuation} from '../src/phase25/valuation-signal.mjs';
+import {priorValuation,pairedValuation} from '../src/phase25/valuation-signal.mjs';
 import {wtsEvidence} from '../src/phase25/sox-sensitivity.mjs';
 import memoryReview from '../src/phase25/reviewed-dram-prior.mjs';
 import {priorMemorySpotEvidence} from '../src/market/phase15-memory-spot-prior-report.mjs';
@@ -67,6 +67,13 @@ export function museReview({results,date},now){
   '- [HBM3E](https://market.vlsi.kr/ko/markets/memory/series/hbm3e-36gb-stack-lta/) 10/2 계약 보도 한 건은 기존 자료입니다. [12/26 보고서](https://market.vlsi.kr/reports/hbm-intelligence-memo-2026-12/)로 월별 실계약 시계열을 구성할 수 없습니다.',
   '- [Goldman 연기금](https://gmteight.com/flash/detail/1673360) 12/29 재게시 월말 추정과 [Reuters](https://www.reuters.com/business/us-equity-funds-record-their-largest-weekly-inflow-five-weeks-2026-12-28/) 12/23 기준 주간 유입 보고는 기존 자료입니다. [BofA](https://newmarketperspective.com/bank-of-america-flags-a-163b-risk-hanging-over-stocks/) 복합 조건부 전망은 Goldman 일별 CTA와 구분했습니다.',
   '- [TrendForce](https://www.trendforce.com/presscenter/news/20261111-13303.html) 11/11 PC 수요처 재고 방향과 [납기 주수](https://www.vlsi.kr/en/trendforce-dram-essd-lead-time-export-controls-en/)는 공급사별 재고량에서 제외했습니다.');
+ if(+now>=Date.parse('2026-12-29T20:40:45Z'))rows.push('','## 1.5 B530 · 2026-12-30 KST 대조 기록 재사용','',
+  '- NDX CY2027 순이익률은 12/29 XTB 선행 배수 추정과 12/26 FXEmpire 방향 전망에서 같은 기간 순익·매출을 확인할 수 없음.',
+  '- SOX [History of Market](https://historyofmarket.com/semi/semi-fwdpe/) 12/28 계산 추정은 산식·이용 조건 별도 확인 필요. [StockCheck](https://www.getstockcheck.com/en/index/SOX.GI/) 12/24 보고는 일반 배수.',
+  '- [CDX](https://reversecarrytrademonitor.com/) 12/28 거래 중앙값 보고·환산 추정은 HY 호가 단위와 동일 시리즈 종가 미확인.',
+  '- [MemoryIndex](https://memoryindex.io/hbm-price) 12/29 12:00 UTC HBM3 재구성 추정은 HBM3E 계약 실거래와 구분. 납기 자료로 공급사 재고량을 산출하지 않음.');
+ const pair=pairedValuation(now);
+ if(pair)rows.push('','## 1.5 B536 · 두 지수 선행 P/E 대조','',pair.text+' ['+pair.source+']('+pair.url+')');
  rows.push('','## Hansuk 결정 보류','',
   '1. 계정 간 공유 DB 테이블 설치 여부',
   '2. 업로드 자료 영구 저장 방식과 기간',

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {macroDirections,macroStudy} from '../src/phase25/macro-sensitivity.mjs';
+import {macroDirections,macroStudy,recentRun,archiveMode} from '../src/phase25/macro-sensitivity.mjs';
 
 test('missing, duplicate and same-size impostor snapshots fail before any projection',async()=>{
  const files=[18655,31566,10057].map(n=>new Blob([new Uint8Array(n)]));
@@ -13,6 +13,7 @@ test('other editions and expired comparisons cannot read local snapshot contents
  const files=[18655,31566,10057].map(size=>({size,arrayBuffer(){opened=true;}}));
  for(const [version,stamp] of [['v10','2026-12-29T14:00Z'],['v11','2026-12-29T12:50Z'],['v11','2026-12-30T00:00Z']])
   await assert.rejects(macroStudy({...risk,version},[{},{}],files,new Date(stamp)));
+ await assert.rejects(macroStudy({...risk,version:'v118',total:32},[{},{}],files,new Date('2026-12-29T21:00Z')));
  assert.equal(opened,false);
 });
 
@@ -67,4 +68,24 @@ test('v35 only attenuates the two-year signal on exact Treasury pairs',async()=>
  const signal={id:'us2y',curve,sign:-1,change:32,strength:{rank:1},continuity:{ratio:1}};
  assert.deepEqual(curveProjection(100,[132,80],[signal]),[128.25,80]);
  assert.equal(curveProjection(100,[132],[]),null);
+});
+
+test('v125 uses only the uninterrupted final run of three non-overlapping changes',()=>{
+ const months=values=>values.map((v,i)=>['2026-'+String(i+7).padStart(2,'0')+'-01',v]);
+ assert.deepEqual(recentRun('m2',months([5,4,5,6])),{from:'2026-07-01',signs:[-1,1,1],count:2});
+ assert.equal(recentRun('m2',months([5,4,3,3])).count,0);
+ assert.equal(recentRun('m2',months([1,2,3])),null);
+ assert.equal(recentRun('m2',[['2026-06-01',1],...months([2,3,4])]),null);
+ const weeks=Array.from({length:13},(_,i)=>[new Date(Date.UTC(2026,8,9+7*i)).toISOString().slice(0,10),i+1]);
+ assert.equal(recentRun('fed_assets',weeks).count,3);
+ weeks[5][0]=weeks[6][0];
+ assert.equal(recentRun('fed_assets',weeks),null);
+});
+
+test('v126 the selected archive weight carries into the joint vote exactly once',()=>{
+ const s={id:'us2y',sign:-1,change:32,curve:{shortBp:32,ratio:0.5},strength:{rank:0.8},continuity:{ratio:0.5},run:{count:1}};
+ for(const [mode,w] of Object.entries({adjusted:1,scaled:0.8,continuous:0.4,curve:0.2,run:1/3}))
+  assert.equal(archiveMode([s],mode)[0].archiveWeight,w);
+ assert.throws(()=>archiveMode([{...s,run:null}],'run'));
+ assert.equal(s.continuity.ratio,0.5);
 });

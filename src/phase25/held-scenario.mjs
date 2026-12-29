@@ -1,3 +1,4 @@
+import {inflationScenarios} from './inflation-breadth.mjs';
 import {sharedAssumptions} from './shared-assumptions.mjs';
 import {timingChoices} from './release-delay.mjs';
 import {sourceGap} from './source-gaps.mjs';
@@ -83,7 +84,9 @@ export function jointStudy(ledger,publicResult,personal,archive,choices){
  }
  for(const r of archive){
   check(['fed_assets','m2','us2y'].includes(r.id)&&r.retrieved<=date&&r.strength&&r.continuity);
-  add(r.id,r.sign,signalWeight(r),'양쪽 보류');
+  const weight=r.archiveWeight??signalWeight(r);
+  check(Number.isFinite(weight)&&weight>=0&&weight<=1);
+  add(r.id,r.sign,weight,'양쪽 보류');
  }
  for(const [id,sign] of choices){
   check(sign===1||sign===-1);
@@ -157,12 +160,18 @@ export function jointSox(ledger,r,signals,applied,choices){
  return r.soxStudy.paths.map(path=>jointStudy(ledger,{symbol,date,base,path},neutral,applied,choices).ranges);
 }
 
-export function heldPanel(parent,session,results,applied=[],label,risk){
+export function heldPanel(parent,session,results,applied=[],label,risk,held=[]){
  if(!session.length||!results.length)return;
  const rows=remainingHeld(session,applied);
  const joint=['v32','v43','v47','v52','v54','v59','v63','v67','v73','v79','v86','v90','v99','v118'].includes(risk?.version)?choices=>risk.results.map(r=>{
   const ledger=session.find(s=>s.symbol===r.symbol);
   const result=jointStudy(ledger,r,risk.signals,applied,choices);
+  result.macroEffects=applied.map(s=>{
+   const neutral=applied.map(t=>t.id===s.id?{...t,sign:0}:t);
+   const muted=jointStudy(ledger,r,risk.signals,neutral,choices);
+   return {source:s.source,date:s.date,weight:s.archiveWeight??signalWeight(s),
+    deltas:result.ranges.map((v,i)=>v.value-muted.ranges[i].value)};
+  });
   result.split=jointSox(ledger,r,risk.signals,applied,choices);
   const support=risk.flowSupport;
   if(support){
@@ -174,6 +183,22 @@ export function heldPanel(parent,session,results,applied=[],label,risk){
   }
   return result;
  }):null;
+ if(joint&&risk.version==='v118'){
+  const scenarios=inflationScenarios(held,results[0].date);
+  if(scenarios.length){
+   const panel=fold(parent,'제안 v127 · 보관 물가 6개 방향을 적용한 통합 비교');
+   el(panel,'small','개인 비교'+(applied.length?'와 '+label:'')+' 기준입니다. 계절조정 상승률이 높아지면 하락 요인, 낮아지면 상승 요인으로 가정합니다. 보합은 미지정입니다. 근원 PPI는 대안 정의입니다. 최초 발표판과 차이가 있을 수 있어 발행·저장·성과 계산에서 제외합니다.');
+   const baseline=joint(new Map());
+   for(const s of scenarios){
+    el(panel,'p',s.period+' · '+s.sources.join(' / ')+' 보고 · '+(s.metric==='mom'?'전월비':'3개월 연율')+' 변화');
+    el(panel,'small',['CPI','PPI','PCE'].map((name,i)=>name+' 전체 '+s.directions[2*i]+'·근원 '+s.directions[2*i+1]).join(' / '));
+    for(const [i,r] of joint(s.choices).entries()){
+     el(panel,'p',r.symbol+' · 방향 가정 '+s.choices.size+'개 · 미지정 '+r.unset+'개 · 적용 전 → 후 추정');
+     for(const k of [0,4,9])el(panel,'small','+'+(k+1)+'거래일 '+fmt(baseline[i].ranges[k].value)+' → '+fmt(r.ranges[k].value));
+    }
+   }
+  }
+ }
  drawAssumptions(parent,rows,results,label??(applied.length?'구판 방향 유지':'개인 비교'),false,joint);
 }
 
@@ -244,7 +269,7 @@ function drawAssumptions(parent,rows,results,baseline,isPublic=false,joint=null)
    const group=fold(chart,'제안 v33 · 47개 지표 통합 가정 · 미지정 '+(rows.length-choices.size)+'개');
    group.open=comparison?.open??false;
    comparison=group;
-   el(group,'small','공개 모델 외 나머지 지표를 축별로 묶습니다. 개인 비교와 선택한 구판('+(baseline==='v35 금리 대조'?'v35 금리 대조':'v30 강도')+'), 사용자 가정을 한 번만 적용해 변동폭을 최대 25% 줄입니다. 범위는 미지정 조건의 양 끝값입니다. 발행·저장하지 않습니다.');
+   el(group,'small','공개 모델 외 나머지 지표를 축별로 묶습니다. 개인 비교'+(baseline==='개인 비교'?'':'와 선택한 구판('+baseline+')')+', 사용자 가정을 한 번만 적용해 변동폭을 최대 25% 줄입니다. 범위는 미지정 조건의 양 끝값입니다. 발행·저장하지 않습니다.');
    const projections=joint(choices);
    const shared=sharedAssumptions(projections);
    if(shared){
@@ -268,6 +293,12 @@ function drawAssumptions(parent,rows,results,baseline,isPublic=false,joint=null)
      el(view,'small','기본, 출처 제약 신호 제외, 신용·자금 흐름 지속성 적용, 두 조정 동시 적용을 비교합니다. 미지정 가정까지 포함한 최솟값과 최댓값을 기준 종가와 비교합니다. 확률 구간이 아닙니다.');
      for(const v of r.envelope)
       el(view,'p','+'+v.session+'거래일 · '+v.direction+' · 동시 적용 추정 '+fmt(v.combined)+' · 전체 범위 '+fmt(v.low)+' ~ '+fmt(v.high));
+    }
+    if(r.macroEffects?.length){
+     const panel=fold(group,'제안 v126 · '+r.symbol+' 보관 지표별 영향');
+     el(panel,'small','선택한 가중치로 계산한 통합 추정치에서 해당 지표만 중립으로 둔 추정치를 뺀 값입니다. 다른 지표와 축별 분모는 유지합니다.');
+     for(const s of r.macroEffects)
+      el(panel,'p',s.source+' · '+s.date+' 보고 · 비중 '+(100*s.weight).toFixed(1)+'% · '+[0,4,9].map(i=>'+'+(i+1)+'일 '+s.deltas[i].toFixed(3)+'pt').join(' / '));
     }
     if(r.split){
      const panel=fold(group,'제안 v112 · '+r.symbol+' SOX 선행 배수 통합 가정');

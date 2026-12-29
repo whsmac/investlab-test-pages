@@ -145,3 +145,28 @@ test('B509 publication without measurement date remains separate from the dated 
  const r=sourceReview(null,at);
  assert.deepEqual([r.total,r.published,r.dated,r.queue.uniqueSourceTasks],[82,51,29,73]);
 });
+
+test('v127 aligns six reports by month and keeps flat, future and duplicate readings out',async()=>{
+ const {inflationScenarios}=await import('../src/phase25/inflation-breadth.mjs');
+ const held=['cpi','ppi','pce'].flatMap(f=>['headline','core'].map(k=>({id:f+'_'+k,source:f,classification:'보고',
+  priceHistory:[{period:'2026-12',mom:'하락'},{period:'2026-11',mom:'상승',annual:'하락'}]})));
+ const run=()=>inflationScenarios(held,'2026-12-28');
+ held[0].priceHistory[1].mom='보합';
+ const [mom,annual]=run();
+ assert.equal(mom.period,'2026-11');
+ assert.equal(mom.choices.size,5);
+ assert.equal(mom.choices.get('ppi_core'),-1);
+ assert.equal(annual.choices.get('ppi_core'),1);
+ held[1].priceHistory[1].annual=null;
+ assert.equal(run().length,1);
+ held[0].priceHistory.push(held[0].priceHistory[0]);
+ assert.deepEqual(run(),[]);
+});
+
+test('v128 paired multiples stay separate from dated observations',async()=>{
+ const {pairedValuation}=await import('../src/phase25/valuation-signal.mjs');
+ assert.equal(pairedValuation(new Date('2026-12-29T20:46:11Z')),null);
+ const pair=pairedValuation(new Date('2026-12-29T20:46:12Z'));
+ assert.match(pair.text,/17배.*16.6배.*0.4배.*기준일/);
+ assert.equal(pair.asOf,undefined);
+});

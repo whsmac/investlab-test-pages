@@ -261,8 +261,8 @@ function archivePanel(root,market){
      const draw=()=>plot(chart,{[risk.version+' 추정']:[r.base,...r.path],'개인 비교 추정':[r.base,...r.adjusted]},[r.date,...r.path.map((_,i)=>'+'+(i+1))]);
      study.addEventListener('toggle',()=>{if(study.open)draw();},{once:true});
     }
-    macroPanel(study,risk,session,current);
-    heldPanel(study,session,risk.results,[],undefined,risk);
+    macroPanel(study,risk,session,current,heldReview);
+    heldPanel(study,session,risk.results,[],undefined,risk,heldReview);
    }else el(output,'p','신용·자금 흐름 비교 보류 · 같은 검토판의 모델(v5~v22·v24~v27·v29·v31~v32·v43·v47·v52·v54·v59·v63·v67·v73·v79·v86·v90·v99·v118)과 두 원본이 필요합니다.');
    if(heldReview.length){
     if(timeline)timelinePanel(output,timeline);

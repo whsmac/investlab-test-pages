@@ -1,11 +1,19 @@
 import {heldPanel,publicAssumptions} from './held-scenario.mjs';
-import {macroStudy,macroEdition,macroDirections,localProjection,curveSignals} from './macro-sensitivity.mjs';
+import {macroStudy,macroEdition,macroDirections,localProjection,archiveMode} from './macro-sensitivity.mjs';
 import {el,fold,fmt,plot,select} from './ui.mjs';
 
 function extraFiles(box){
  el(box,'small','제안 v23 · 재무부 2026년 파일에 2025년 자료를 추가하면 비교 기간이 늘어납니다. 1990~2024년 합본은 두 연도 파일과 함께 선택하세요. 최대 5개 파일을 한 번에 읽습니다.');
 }
 function strengthPanel(parent,signals){
+ if(signals.every(s=>s.run)){
+  const view=fold(parent,'제안 v125 · 세 구간 방향 지속성');
+  el(view,'small','12월 9일 보관판의 전월비, 4주 변화, 20관측일 변화를 각각 세 구간 대조합니다. 마지막 구간부터 같은 방향이 이어진 횟수만큼 ⅓씩 적용합니다. 보합은 중립입니다. 최신 발표값이나 실현 성과가 아닙니다.');
+  for(const s of signals){
+   const {from,signs,count}=s.run;
+   el(view,'p',s.source+' · 보고 · '+from+' ~ '+s.date+' · 원값 '+signs.map(x=>['하락','보합','상승'][x+1]).join(' → ')+' · 가정 비중 '+count+'/3');
+  }
+ }
  const short=signals.find(s=>s.id==='us2y');
  if(short?.curve){
   const {shortBp,longBp,spreadBp,ratio}=short.curve;
@@ -31,7 +39,7 @@ function strengthPanel(parent,signals){
  }
 }
 
-export function macroPanel(parent,risk,session,current){
+export function macroPanel(parent,risk,session,current,held){
  if(!macroEdition(risk))return;
  const box=fold(parent,'제안 · 12월 9일 연구 자료의 방향이 이어졌다면');
  if(['v21','v22','v24','v25','v26','v27','v29','v31','v32','v43','v47','v52','v54','v59','v63','v67','v73','v79','v86','v90','v99','v118'].includes(risk.version))el(box,'p','12월 9일에 확보한 연준 H.6·H.4.1과 재무부 원본 JSON 중 1~3개를 선택하세요. 선택한 자료만 이 기기에서 계산하며 저장·발행하지 않습니다.');
@@ -57,14 +65,14 @@ export function macroPanel(parent,risk,session,current){
    }
    strengthPanel(output,result.signals);
    for(const r of result.results){
-    el(output,'p',r.symbol+' · 10거래일 추정 · 개인 비교 '+fmt(r.prior.at(-1))+' → 방향 유지 가정 '+fmt(r.adjusted.at(-1))+' · 강도 반영 '+fmt(r.scaled.at(-1))+' · v30 방향 전환 반영 '+fmt(r.continuous.at(-1))+(r.curve?' · v35 금리 대조 '+fmt(r.curve.at(-1)):''));
+    el(output,'p',r.symbol+' · 10거래일 추정 · 개인 비교 '+fmt(r.prior.at(-1))+' → 방향 유지 가정 '+fmt(r.adjusted.at(-1))+' · 강도 반영 '+fmt(r.scaled.at(-1))+' · v30 방향 전환 반영 '+fmt(r.continuous.at(-1))+(r.run?' · 세 구간 지속 '+fmt(r.run.at(-1)):'')+(r.curve?' · v35 금리 대조 '+fmt(r.curve.at(-1)):''));
     plot(el(output,'div'),{'개인 비교':[r.base,...r.prior],'방향 유지 가정':[r.base,...r.adjusted],'강도 반영':[r.base,...r.scaled]},[r.date,...r.prior.map((_,i)=>'+'+(i+1))]);
    }
-   const mode=select(output,'개인 비교 후 남은 지표의 기준',{adjusted:'방향 유지',scaled:'강도 반영',continuous:'v30 방향 전환 반영',...(result.results.every(r=>r.curve)?{curve:'v35 금리 대조'}:{})});
+   const mode=select(output,'개인 비교 후 남은 지표의 기준',{adjusted:'방향 유지',scaled:'강도 반영',continuous:'v30 방향 전환 반영',...(result.results.every(r=>r.run)?{run:'v125 세 구간 지속'}:{}),...(result.results.every(r=>r.curve)?{curve:'v35 금리 대조'}:{})});
    const manual=el(output,'div');
    mode.onchange=()=>{
     manual.replaceChildren();
-    heldPanel(manual,session,result.results.map(r=>({...r,adjusted:r[mode.value]})),mode.value==='curve'?curveSignals(result.signals):result.signals,mode.value==='curve'?'v35 금리 대조':mode.value==='continuous'?'v30 방향 전환 반영':mode.value==='scaled'?'구판 강도 반영':'구판 방향 유지',risk);
+    heldPanel(manual,session,result.results.map(r=>({...r,adjusted:r[mode.value]})),archiveMode(result.signals,mode.value),mode.value==='run'?'v125 세 구간 지속':mode.value==='curve'?'v35 금리 대조':mode.value==='continuous'?'v30 방향 전환 반영':mode.value==='scaled'?'구판 강도 반영':'구판 방향 유지',risk,held);
    };
    mode.onchange();
   }catch{if(active())output.textContent=(['v21','v22','v24','v25','v26','v27','v29','v31','v32','v43','v47','v52','v54','v59','v63','v67','v73','v79','v86','v90','v99','v118'].includes(risk.version)?'원본 1~3개':'원본 3개')+'와 검토 시점을 확인할 수 없어 계산을 보류했습니다.';}
@@ -105,13 +113,13 @@ export function localMacroPanel(parent,coverage,path,last,symbol){
     el(area,'small',s.earlier+' → '+s.previousDate+' '+fmt(s.priorChange)+s.changeUnit+' · '+s.previousDate+' → '+s.date+' '+fmt(s.change)+s.changeUnit+' · '+(s.sign!==s.previousSign||!s.sign?'중립':s.sign>0?'상승 요인':'하락 요인'));
    }
    strengthPanel(area,signals);
-   el(area,'p',symbol+' · '+last.date+' 기준 10거래일 추정 · 공개 '+fmt(r.prior.at(-1))+' · 마지막 기간 유지 '+fmt(r.all.at(-1))+' · 두 기간 일치 '+fmt(r.adjusted.at(-1))+' · 강도 반영 '+fmt(r.scaled.at(-1))+' · v30 방향 전환 반영 '+fmt(r.continuous.at(-1))+(r.curve?' · v35 금리 대조 '+fmt(r.curve.at(-1)):''));
+   el(area,'p',symbol+' · '+last.date+' 기준 10거래일 추정 · 공개 '+fmt(r.prior.at(-1))+' · 마지막 기간 유지 '+fmt(r.all.at(-1))+' · 두 기간 일치 '+fmt(r.adjusted.at(-1))+' · 강도 반영 '+fmt(r.scaled.at(-1))+' · v30 방향 전환 반영 '+fmt(r.continuous.at(-1))+(r.run?' · 세 구간 지속 '+fmt(r.run.at(-1)):'')+(r.curve?' · v35 금리 대조 '+fmt(r.curve.at(-1)):''));
    plot(el(area,'div'),{'공개 모델':[r.base,...r.prior],'마지막 기간 유지':[r.base,...r.all],'두 기간 일치':[r.base,...r.adjusted],'강도 반영':[r.base,...r.scaled]},[r.date,...path.map(v=>'+'+v.session)]);
-   const mode=select(area,'공개 비교 후 남은 지표의 기준',{adjusted:'두 기간 일치',scaled:'강도 반영',continuous:'v30 방향 전환 반영',...(r.curve?{curve:'v35 금리 대조'}:{})});
+   const mode=select(area,'공개 비교 후 남은 지표의 기준',{adjusted:'두 기간 일치',scaled:'강도 반영',continuous:'v30 방향 전환 반영',...(r.run?{run:'v125 세 구간 지속'}:{}),...(r.curve?{curve:'v35 금리 대조'}:{})});
    mode.onchange=()=>{
     if(!active())return;
     manual.replaceChildren();applied=true;
-    publicAssumptions(manual,coverage,path.map((v,i)=>({...v,close:r[mode.value][i]})),last,symbol,signals,mode.value==='curve'?'v35 금리 대조':mode.value==='continuous'?'v30 방향 전환 반영':mode.value==='scaled'?'구판 강도 반영':'구판 두 기간 일치');
+    publicAssumptions(manual,coverage,path.map((v,i)=>({...v,close:r[mode.value][i]})),last,symbol,signals,mode.value==='run'?'v125 세 구간 지속':mode.value==='curve'?'v35 금리 대조':mode.value==='continuous'?'v30 방향 전환 반영':mode.value==='scaled'?'구판 강도 반영':'구판 두 기간 일치');
    };
    mode.onchange();
   }catch{if(active())area.textContent='원본 판본과 중복 여부를 확인하세요. 이미 모델에 포함된 지표는 다시 적용할 수 없습니다.';}
