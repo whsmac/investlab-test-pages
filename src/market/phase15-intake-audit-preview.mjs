@@ -1,3 +1,4 @@
+import {fngSourceLimit} from './phase15-fng-policy.mjs';
 import {currentPublicReferenceIds,reviewFollowup} from './phase15-review-followup.mjs';
 import {prepareDailyLanePlan,dailyLaneSummary} from './phase15-daily-lane-plan.mjs';
 import {prepareDailyRouteCoverage,dailyRouteCoverageSummary} from './phase15-daily-route-coverage.mjs';
@@ -37,7 +38,14 @@ function parseAudit(raw,now=Date.now()){
    const omittedWindows=c.omittedWindows??0;check(Number.isSafeInteger(omittedWindows)&&omittedWindows>=0);
    const reason=c.reason??null,candidates=c.candidates??null,role=c.role??null;
    const updated=c.sourceUpdatedAt??null,next=c.nextReleaseOn??null,common=c.overlapCount??null,differences=c.differenceCount??null;
-   check(role===null||role==='comparison'&&['vix','vixfred','giwcomp','giwsox'].includes(c.feed)||role==='comparison-status'&&c.feed==='vixfred'||role==='source-status'&&['hy','sentiment'].includes(c.feed));
+   check(role===null||role==='comparison'&&['vix','vixfred','giwcomp','giwsox'].includes(c.feed)||role==='comparison-status'&&c.feed==='vixfred'||role==='source-status'&&['hy','sentiment','crypto-fng'].includes(c.feed));
+   // The existing shared FNG reader emits source-specific failure diagnostics.
+   // They are neither separate observations nor proof of a successful intake.
+   if(role==='source-status'&&c.feed==='crypto-fng'){
+    check(fngSourceLimit(sourceUrl)===1);
+    if(c.status==='shared-response-conflict')check(reason==='same-date-conflict'&&utc(c.retrievedAt)&&isoDay(c.sourceThrough)&&validAuditDate(c.sourceThrough,c.retrievedAt,{feed:c.feed,source:sourceUrl}));
+    else check(c.status==='shared-response-review'&&['shared-response-invalid','source-gate-mismatch'].includes(reason));
+   }
    check(updated===null||utc(updated)&&Date.parse(updated)<=Date.parse(p.completedAt));
    check(next===null||isoDay(next));
    check([common,differences].every(n=>n===null||Number.isSafeInteger(n)&&n>=0)&&!(common!==null&&differences!==null&&differences>common));

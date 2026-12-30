@@ -1,3 +1,4 @@
+import {fngSourceLimit} from '../src/market/phase15-fng-policy.mjs';
 // Project the existing collector audit onto all 47 tracker IDs without more
 // requests or raw data. This is NOT a daily receipt, source proof or PASS.
 import {intakeRoutePlan,intakeAuditFeeds,SECTION_AUDIT_FEEDS} from '../src/market/phase15-intake-route-plan.mjs';
@@ -87,8 +88,16 @@ function sourceChecks(a,at,shared){
  }
  if(a.feed==='crypto-fng'&&Array.isArray(a.sourceIssues)){
   for(const p of a.sourceIssues.slice(0,2)){
-   if(!p||!['shared-response-invalid','source-gate-mismatch'].includes(p.reason))continue;
+   if(!p||fngSourceLimit(p.url)!==1||!['shared-response-invalid','source-gate-mismatch'].includes(p.reason))continue;
    extra.push(entry({feed:a.feed,role:'source-status',status:'shared-response-review',url:p.url,retrievedAt:p.retrievedAt,reason:p.reason},at,shared));
+  }
+ }
+ // Conflicting one-row shared responses are already retained in the private
+ // review candidate. Preserve only each exact source/date/time in diagnostics.
+ if(a.feed==='crypto-fng'&&a.status==='same-date-conflict'&&Array.isArray(a.observations)){
+  for(const p of a.observations.slice(0,2)){
+   if(!p||fngSourceLimit(p.source)!==1||!time(p.retrievedAt,at)||!isoDay(p.asOf)||!validAuditDate(p.asOf,p.retrievedAt,{feed:a.feed,source:p.source}))continue;
+   extra.push(entry({feed:a.feed,role:'source-status',status:'shared-response-conflict',sourceUrl:p.source,retrievedAt:p.retrievedAt,sourceThrough:p.asOf,reason:'same-date-conflict'},at,shared));
   }
  }
  if(['hy','vixfred','sentiment'].includes(a.feed)&&a.metadataRetry){
