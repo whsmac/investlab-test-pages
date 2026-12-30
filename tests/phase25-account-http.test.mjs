@@ -28,3 +28,15 @@ test('thrown HTTP failures leave unrelated account release lanes available',asyn
  assert.deepEqual(unavailable,[['p15release',{manualOnly:false,httpStatus:503}],['p15obs',{manualOnly:true,httpStatus:402}]]);
  assert.equal(counts['p15release%'],2);assert.equal(counts['p15obs%'],1);assert.equal(counts['p15inventory%'],1);
 });
+test('returned network TypeError uses the same bounded retry as a rejected request',async()=>{
+ let calls=0;
+ const out=await readPage(async()=>++calls===1?{error:new TypeError('network')}:{data:['ok']},()=>true);
+ assert.deepEqual(out.data,['ok']);assert.equal(calls,2);
+ calls=0;
+ const client={auth:{getUser:async()=>{calls++;return {status:200,error:new TypeError('network'),data:{user:{id:'stale'}}};}}};
+ await assert.rejects(readIdentity(client,()=>true),IdentityTransportError);assert.equal(calls,2);
+ calls=0;
+ client.auth.getUser=async()=>{calls++;return {status:0,error:Object.assign(new TypeError('access'),{status:403})};};
+ const denied=await readIdentity(client,()=>true);assert.equal(denied.error.status,403);assert.equal(calls,1);
+ calls=0;await readPage(async()=>{calls++;return {error:new Error('malformed response')};},()=>true);assert.equal(calls,1);
+});

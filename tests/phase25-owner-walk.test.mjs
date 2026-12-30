@@ -63,3 +63,35 @@ test('fixed lag shifts the entire block and uses neither a future close nor a un
  earlier.consensus.low=101.5;
  assert.equal(lagComparison(w,current,earlier).combined.value,101);
 });
+
+test('shift only for a strict evidence superset without changing the public basis',async()=>{
+ const {preferEarlier}=await import('../src/phase25/walk-lag.mjs');
+ const fixed={id:'sp500',source:'Yahoo',basis:'A',kind:'보고',fixed:true};
+ const daily={id:'vix',source:'Zacks',kind:'보고',status:'발표 보고'};
+ const extra={id:'cdx_ig',source:'irates',kind:'보고'};
+ const current=[fixed,daily];
+ const larger=[fixed,daily,extra];
+ assert.equal(preferEarlier(current,larger),true);
+ assert.equal(preferEarlier(current,current),false);
+ assert.equal(preferEarlier(current,[...current,daily]),false);
+ assert.equal(preferEarlier(current,[{...fixed,basis:'B'},daily,extra]),false);
+ for(const patch of [{source:'other'},{kind:'추정'},{status:'이전 발표일 미확인'},{uncertain:true},{id:'sox'}]){
+  assert.equal(preferEarlier(current,[fixed,{...daily,...patch},extra]),false);
+ }
+});
+
+test('a selected lag carries its own evidence and source check even when its error is larger',async()=>{
+ const {lagComparison}=await import('../src/phase25/walk-lag.mjs');
+ const origin='2026-12-28',last='2026-12-29';
+ const w={origin,last,start:'2026-12-22',end:'2026-12-23',earlier:{origin,last,start:'2026-12-21',end:'2026-12-22'}};
+ const current={hold:{value:100},settlement:101,rows:[{id:'btc',source:'Coin Metrics',kind:'보고'}],
+  consensus:{low:101,high:102,value:101,error:0},sourceCheck:{count:1}};
+ const earlier={...current,rows:[...current.rows,{id:'vix',source:'Zacks',kind:'보고'}],
+  consensus:{low:98,high:99,value:99,error:1.98},sourceCheck:{count:2}};
+ const {choice}=lagComparison(w,current,earlier);
+ assert.equal(choice.shifted,true);
+ assert.equal(choice.start,w.earlier.start);
+ assert.equal(choice.estimate,earlier.consensus);
+ assert.equal(choice.sourceCheck,earlier.sourceCheck);
+ assert.equal(choice.rows,earlier.rows);
+});
