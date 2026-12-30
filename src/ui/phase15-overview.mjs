@@ -1,3 +1,4 @@
+import {reportRows} from '../market/phase15-account-fsr.mjs';
 import {scalarNumber} from './phase15-scalar-chart.mjs';
 import {mountMobile,mobileJump} from './phase15-mobile.mjs';
 import {overviewModel,atObservation} from '../market/phase15-overview-model.mjs';
@@ -71,8 +72,9 @@ function update(c){
  const start=m.points[0]?.date,last=m.points.at(-1)?.date;
  val.classList.toggle('il-label',!scalar);
  if(scalar){
-  val.textContent=number(row.value,m);
+  val.textContent=m.unit==='USD 백만'?fmt(row.value/100,1)+'억':number(row.value,m);
   if(m.unit==='%')val.append('%');
+  else if(m.unit==='USD 백만')val.append(make('small',' USD'));
   else if(!['지수 포인트','pt','포인트'].includes(m.unit))val.append(make('small',' '+m.unit));
  }else val.textContent=row&&['multi','range'].includes(m.kind)?structuredValue(m.item,row):selected?'해당일 관측 없음':c.fallback;
  const note=change?'':!row||selected?'':m.discrete?'참고 '+m.points.length+'점':m.item.id==='nasdaq100_futures'?'수익률 보류':m.kind==='flow'?'순수급':m.points.length>1?'비교 보류':'';
@@ -97,9 +99,9 @@ function draw(c){
  const first=points[0],last=points.at(-1),start=day(first.date),end=day(last.date);
  if(end<=start)return;
  const refs=(m.item.references||[]).filter(r=>Number.isFinite(r.value)&&r.unit===m.unit);
- const v=points.map(p=>p.value).concat(refs.map(r=>r.value),m.kind==='flow'?[0]:[]),lo=Math.min(...v),hi=Math.max(...v);
+ const v=points.map(p=>p.value).concat(refs.map(r=>r.value),m.kind==='flow'?[0]:[]),rawLo=Math.min(...v),rawHi=Math.max(...v),padding=m.unit==='%'&&m.item.id.startsWith('us')?Math.max(0,(.15-(rawHi-rawLo))/2):0,lo=rawLo-padding,hi=rawHi+padding;
  const big=panel.classList.contains('il-zoom');
- const l=6,r=w-(big?Math.min(115,Math.max(70,number(hi,m).length*7+16)):7),top=13,bottom=h-32;
+ const l=7,r=w-Math.min(104,Math.max(45,number(hi,m).length*7+10)),top=13,bottom=h-32;
  const x=d=>l+(day(d)-start)/(end-start)*(r-l);
  const y=n=>bottom-(hi===lo?0.5:(n-lo)/(hi-lo))*(bottom-top);
  c.x=x;c.y=y;
@@ -110,7 +112,7 @@ function draw(c){
  for(const ratio of big&&hi!==lo?[0,.25,.5,.75,1]:[0,.5,1]){
   const py=top+ratio*(bottom-top);
   markup+='<path d="M'+l+' '+py+'H'+r+'" stroke="var(--il-grid)" stroke-width="1" fill="none"/>';
-  if(big&&(hi!==lo||ratio===.5))markup+='<text x="'+(w-3)+'" text-anchor="end" y="'+(py+4)+'">'+number(hi-(hi-lo)*ratio,m)+'</text>';
+  if(hi!==lo||ratio===.5)markup+='<text x="'+(w-3)+'" text-anchor="end" y="'+(py+4)+'">'+number(hi-(hi-lo)*ratio,m)+'</text>';
  }
  for(const ref of refs)markup+='<path d="M'+l+' '+y(ref.value)+'H'+r+'" stroke="#fac47d" stroke-dasharray="4 4" fill="none"/>';
  if(m.view.baseline===first.date)markup+='<path d="M'+l+' '+y(first.value)+'H'+r+'" stroke="var(--il-dot)" stroke-width="1" stroke-dasharray="3 4" fill="none"/>';
@@ -293,6 +295,9 @@ export function mountOverview(root,items,p,chunks,rows,context){
  if(period!==p)selected=null;period=p;
  chartRows=original.map(card=>{
   const item=items.get(card.dataset.indicatorId),model=overviewModel(item,p,chunks,rows,context?.phaseOne);
+  model.history=overviewModel(item,item.id==='vix'||item.id==='cnn_fear_greed'||item.id==='fear_greed'?'6m':'3y',chunks,rows,context?.phaseOne);
+  model.publicLong=dashboardReference(item,'3y');
+  if(item.id==='sp500_forward_pe'){const base=chunks.find(c=>c?.key==='fsr-pe'&&c.proof==='exact-receipt')?.edition;model.longRows=reportRows([base,...rows.filter(r=>r.id===item.id&&r.fsr).map(r=>r.fsr)])?.rows;}
   const flow=flowOverviewDetails(item,chunks,rows,context?.facts||[]);model.flowReferences=flow.references;model.flowReferenceIssue=flow.issue;
   return build(card,model);
  });
