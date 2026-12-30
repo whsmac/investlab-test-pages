@@ -45,7 +45,8 @@ test('public evidence is visible as a separate read-only reference, never overri
  assert.equal(p.asOf,null);assert.equal(p.discrete,true);assert.equal(p.points.length,2);
  assert.equal(dashboardReference(item('sox_forward_pe'),'1m').display,'12배 미만');
  assert.match(dashboardReference(item('nasdaq100_growth_margin'),'1m').note,/순이익률 전망은 미확보/);
- assert.equal(dashboardReference(item('cpi_core'),'1m'),null);
+ assert.equal(dashboardReference(item('cpi_core'),'1m').value,2.9);
+ assert.equal(dashboardReference({...item('cpi_core'),rows:[{date:'2026-11-01',value:2.888}]},'1m'),null);
 });
 
 test('follow-up keeps disclosed observations, report vintages and holdings comparisons separate',async()=>{
