@@ -188,7 +188,15 @@ test('aae925fe joins exact ETF listings including the SKHY ADR without filling m
  const base={...referenceSecPrices(secFilingView('SOXX',{now}),null,'1m',{now}),
   baseline:'2026-11-27',priceDate:'2026-12-29'};
  assert.equal(supplementFilingPrices(base,partial).tiles.find(t=>t.ticker==='SKHY').change,null);
+ const preEvent=supplementFilingPrices({...referenceSecPrices(secFilingView('SPY',{now}),null,'1m',{now}),
+  baseline:'2026-09-30',priceDate:'2026-12-29'}).tiles.find(t=>t.ticker==='SKYD');
+ assert.equal(preEvent.change,null);
  const spy=tiles('SPY');
+ for(const [before,after] of [['SATS','ECHO'],['PSKY','SKYD']]){
+  const t=spy.find(t=>t.ticker===after);
+  assert.equal(t.formerTicker,before);
+  assert.ok(t.mappingSourceUrl&&Number.isFinite(t.change));
+ }
  for(const [ticker,base,close] of [['RJF',165.15,152.78],['PHM',134.49,113.43]]){
   const row=spy.find(t=>t.ticker===ticker);
   assert.deepEqual([row.baselineClose,row.priceClose],[base,close]);
@@ -546,6 +554,8 @@ test('dated estimates and secondary reports retain their source through CSV and 
   ['nasdaq100_forward_pe',/09-30 기준.*23.26배.*추정.*발표일 미확인/],
   ['institutional_buying',/11-06 종료 주간 추정.*기관 고객 순매수 6\.1/],
   ['retail_buying',/12-04 종료 주간 추정.*개인 고객 순매도.*금액 미확인.*전망 기준일 이후 공개/],
+  ['gpu_price',/12-13 기준.*27,999 USD 보고.*9건.*12-14 보도.*전망 기준일 이후 공개/],
+  ['cnn_fear_greed',/12-30 기준 · 46점.*마감 이력 제외/],
   ['gpu_price',/eBay 중고 52,000 USD.*Amazon 신품 38,744\.92 USD.*체결가로 사용하지 않음.*전망 기준일 이후 조회/],
   ['cnn_fear_greed',/12-28 마감 52점.*전망 기준일 이후 공개/]
  ]){
@@ -575,8 +585,8 @@ test('secondary SPY ticker matches stay separate from historical prices and resp
  assert.equal(read('SOXX','2026-12-29').otherPositions,1);
  assert.equal(read('DIA','2026-12-29'),null);
  const r=read('SPY','2026-12-29');
- assert.equal(r.oldTickerMatches+r.additionTickerMatches+r.unresolved.length,r.uniqueTickers);
- assert.deepEqual(r.unresolved.map(v=>v.ticker),['ECHO','SKYD','HOLX']);
+ assert.equal(r.oldTickerMatches+r.additionTickerMatches+r.renamedTickerMatches+r.unresolved.length,r.uniqueTickers);
+ assert.deepEqual(r.unresolved.map(v=>v.ticker),["HOLX"]);
 });
 
 test('published estimates cannot silently become closes when projected to date and price',async()=>{

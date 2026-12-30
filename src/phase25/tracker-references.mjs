@@ -1,6 +1,6 @@
 import cryptoMood from './reviewed-crypto.mjs';
 import {operationBasis} from './rate-editions.mjs';
-// Phase 1.5 through d4432467, public display evidence only. Never join these snapshots
+// Phase 1.5 through 4c57f46e, public display evidence only. Never join these snapshots
 // to model histories, private receipts or an earlier forecast's inputs.
 import {dashboardReference} from '../market/phase15-dashboard-reference.mjs';
 import {FARSIDE_B174} from '../market/phase15-btc-farside-audit.mjs';
@@ -8,7 +8,7 @@ import {h41BasisReference} from '../market/phase15-h41-basis-reference.mjs';
 import {GPU_EXECUTION_LINK,CDX_LCH_REFERENCE,NDX_SIBLIS_REFERENCE,NDX_Q3_REFERENCE,CDX_NEW_REPORT,GS_FLOW,ICI_DOMESTIC} from '../market/phase15-public-gap-followup.mjs';
 import {CDX_PUBLIC_DAILY,CDX_LATEST_PUBLIC} from '../market/phase15-cdx-public-daily.mjs';
 import {CTA_PUBLIC_REFERENCE,PENSION_PRIOR_REPORTS} from '../market/phase15-use-followup.mjs';
-import {BOFA_CLIENT_FLOW,GPU_RETAIL_OFFER_REFERENCE,NDX_SIBLIS_SEPT,NDX_STERLING_EPS,NDX_NET_INCOME_Q_REPORT,CNN_BENZINGA_HISTORY,HBM_PUBLIC_METHOD,CNN_CLOSE_CORROBORATION,CNN_CLOSE_REFERENCE,GPU_PUBLIC_MTD,PENSION_REVISION_REFERENCE,NDX_CY_ESTIMATE,NDX_QUARTER_REPORT,NDX_Q2_OFFICIAL,NDX_Q3_OFFICIAL_REPORTS,LIPPER_US_EQUITY,CDX_TERMINALFIN,SENTIMENT_PUBLIC,HBM_GB_REPORTS,NASDAQ_NTM,SOX_NTM} from '../market/phase15-use-followup.mjs';
+import {CNN_PENDING_CLOSE,GPU_EXECUTED_ROLLING,BOFA_CLIENT_FLOW,GPU_RETAIL_OFFER_REFERENCE,NDX_SIBLIS_SEPT,NDX_STERLING_EPS,NDX_NET_INCOME_Q_REPORT,CNN_BENZINGA_HISTORY,HBM_PUBLIC_METHOD,CNN_CLOSE_CORROBORATION,CNN_CLOSE_REFERENCE,GPU_PUBLIC_MTD,PENSION_REVISION_REFERENCE,NDX_CY_ESTIMATE,NDX_QUARTER_REPORT,NDX_Q2_OFFICIAL,NDX_Q3_OFFICIAL_REPORTS,LIPPER_US_EQUITY,CDX_TERMINALFIN,SENTIMENT_PUBLIC,HBM_GB_REPORTS,NASDAQ_NTM,SOX_NTM} from '../market/phase15-use-followup.mjs';
 import {MEMORY_SPOT} from '../market/phase15-memory-spot-reference.mjs';
 import {DEFINITION_NOTES,PUBLIC_FACTS} from '../market/phase15-public-evidence.mjs';
 
@@ -113,12 +113,13 @@ function referenceComparisons(id,asOf){
   source:'FearGreedFlow · CNN 2차 표시',url:'https://feargreedflow.com/fear-and-greed-index-today',
   detail:'2026-12-30 조회 · 2026-12-29 보고 49.1점 / 51.3점 · 2026-12-30 장중 49점 / 51.4점 · 조회별 불일치로 종가 미확정'
  },{
-  source:'MacroMicro · CNN 2차 표시',url:'https://en.macromicro.me/series/22748/cnn-fear-and-greed',
-  detail:'2026-12-30 기준 · 49.14점 보고 · 동일 시각 공식 종가 미확인'
- },{
   source:'Finhacker · CNN 2차 표시',url:'https://www.finhacker.cz/en/fear-and-greed-index-historical-%20data-and-chart/',
   detail:'2026-12-30 03:40 ET · 49점 보고 · 미국 정규장 종가 미확인'
- },{
+ },...CNN_PENDING_CLOSE.sources.map(p=>({
+  source:p.source+' · CNN 2차 표시',url:p.url,
+  detail:CNN_PENDING_CLOSE.asOf+' 기준 · '+p.value+'점 '+CNN_PENDING_CLOSE.kind+' · '+p.basis+
+   ' · 공식 종가 미확인 · 마감 이력 제외'+(asOf&&CNN_PENDING_CLOSE.asOf>asOf?' · 전망 기준일 이후 관측':'')
+ })),{
   source:'SPXSet · CNN 2차 표시',url:'https://www.spxset.com/',
   detail:'2026-12-30 01:00 UTC · 49.1점 보고 · 동일 관측 구간의 재표시로 추가 집계 제외'
  },
@@ -128,9 +129,14 @@ function referenceComparisons(id,asOf){
    CNN_CLOSE_REFERENCE.points.map(p=>p.date.slice(5)+' '+p.value+'점').join(' / ')+' · 공식 종가 미확인 · 장중값과 분리'
  }];
  if(id==='gpu_price'){
-  const {source,url,note}=GPU_EXECUTION_LINK,m=GPU_PUBLIC_MTD,offer=GPU_RETAIL_OFFER_REFERENCE;
+  const trade=GPU_EXECUTED_ROLLING,m=GPU_PUBLIC_MTD,offer=GPU_RETAIL_OFFER_REFERENCE;
   const usd=n=>n.toLocaleString('en-US');
-  return [{source,url,detail:'2026-12-27 기준 · 중고 체결가 중앙값 28,500 USD 보고 · '+note+' · 표시 호가와 별도'},
+  const executions=trade.points.slice().reverse().map(p=>({
+   source:p.source,url:p.url,detail:p.date+' 기준 · '+trade.sku+' 중고 체결가 중앙값 '+usd(p.value)+' USD 보고 · '+
+    p.sample+'건 · '+(p.published?p.published+' 보도'+publicationNote(p.published,asOf):'발표일 미확인'+(asOf&&p.date>asOf?' · 전망 기준일 이후 관측':''))+
+    (p.url===GPU_EXECUTION_LINK.url?' · '+GPU_EXECUTION_LINK.note:'')+' · '+trade.method+' · 일별 가격·호가와 구분'
+  }));
+  return [...executions,
    {source:offer.source,url:offer.url,
     detail:offer.asOf+' 조회 · '+offer.updatedAt+' 갱신 · H100 PCIe · '+offer.kind+' · eBay 중고 '+usd(offer.ebayUsed)+' USD · Amazon 신품 '+
      usd(offer.amazonNew)+' USD · '+offer.priorDate+' eBay '+usd(offer.priorEbay)+' USD (당시 상태 미확인)'+

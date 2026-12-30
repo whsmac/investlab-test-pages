@@ -1,3 +1,4 @@
+import {PC_OEM_INVENTORY} from '../market/phase15-use-followup.mjs';
 import {HBM_ASP_REFERENCE as asp} from '../market/phase15-hbm-asp-reference.mjs';
 import {aspDescription} from './hbm.mjs';
 import {creditBrief} from './credit.mjs';
@@ -41,6 +42,12 @@ export function sourceNotes(root){
  const inventory=fold(box,'공급사별 회계 재고와 유통·구매처 자료');
  el(inventory,'small',MUSE_HANDOFF);
  for(const r of inventoryReferences)cite(inventory,r.population,r.source,r.basis+' · '+r.publication,r.kind,r.metric+' '+r.value+' · '+r.note,r.url);
+ const o=PC_OEM_INVENTORY;
+ const amounts=o.rows.map(r=>r.name+' '+r.value+' (전년비 +'+r.yoy+'%) · '+r.basis+' '+
+  (r.priorDays===null?'':r.priorDays+'일 → ')+(r.approxDays?'약 ':'')+r.days+'일');
+ cite(inventory,'PC 제조사 연결 재고 장부금액',o.source,o.asOf+' 기준 · '+o.published+' 보도',o.kind,
+  '3사 합계 '+o.total+' '+o.unit+' (전년비 약 +'+o.totalYoYApprox+'%) · '+amounts.join(' / ')+
+  ' · 메모리 공급사별 실물 수량과 구분',o.url);
 }
 
 // Called only after owner recheck. No account rows returned in the audit.

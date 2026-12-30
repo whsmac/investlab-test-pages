@@ -3,7 +3,7 @@
 import {marketPublicationDay} from '../src/phase25/public-inputs.mjs';
 import {secFilingView} from '../src/market/phase15-sec-annual.mjs';
 import {referenceSecPrices} from '../src/market/phase15-sec-price-reference.mjs';
-import {FUND_SECONDARY_ROSTERS,QQQ_OCT_CHANGE,SPY_SECONDARY_ROSTER,FUND_CURRENT_REFERENCE,QQQ_INDEX_CHANGE,spyIndexAdditionPrices,qqqIndexAdditionPrices,sectorSnapshot,sectorPriceCoverage,supplementFilingPrices} from '../src/market/phase15-heatmap-followup.mjs';
+import {SPY_SYMBOL_CHANGES,FUND_SECONDARY_ROSTERS,QQQ_OCT_CHANGE,SPY_SECONDARY_ROSTER,FUND_CURRENT_REFERENCE,QQQ_INDEX_CHANGE,spyIndexAdditionPrices,qqqIndexAdditionPrices,sectorSnapshot,sectorPriceCoverage,supplementFilingPrices} from '../src/market/phase15-heatmap-followup.mjs';
 
 // Sector ETF moves and estimates from classified filing holdings have
 // different populations. Neither is a return on the whole underlying index.
@@ -52,9 +52,10 @@ function compositionLines({issuer,additions,october,spChanges=[],roster:r}){
    '%) · 기타 '+r.otherPositions+'개 · 가격 확보와 별도 · 공시 분모 유지');
  }else if(r){
   out.push('  - ['+r.source+']('+r.url+') · '+r.date+' 기준 · '+r.checked+' 확인 · '+r.kind+
-   ' · [보유 목록]('+r.csvURL+') 티커 일치 '+(r.oldTickerMatches+r.additionTickerMatches)+'/'+r.count+
-   ' (비중 '+r.matchedWeight.toFixed(3)+'%) · 기존 공시 '+r.oldTickerMatches+'개 + 신규 편입 '+r.additionTickerMatches+'개',
-   '    - 미확정 '+r.unresolved.map(v=>v.ticker+' ('+v.reference+')').join(' · ')+' · 종목 동일성·가격 확인과 별도 · 공시 분모 유지');
+   ' · [보유 목록]('+r.csvURL+') 티커·공식 변경 대조 '+(r.oldTickerMatches+r.additionTickerMatches+r.renamedTickerMatches)+'/'+r.count+
+   ' (비중 '+r.matchedWeight.toFixed(3)+'%, 반올림) · 공식 변경 '+r.renamedTickerMatches+'개 + 기존 공시 '+r.oldTickerMatches+'개 + 신규 편입 '+r.additionTickerMatches+'개',
+   '    - 미확정 '+r.unresolved.map(v=>'['+v.ticker+']('+v.url+') ('+v.reference+')').join(' · ')+' · 종목 동일성·가격 확인과 별도 · 공시 분모 유지');
+  for(const e of SPY_SYMBOL_CHANGES)out.push('    - '+e.from+' → '+e.to+' · '+e.effective+' 변경 · ['+e.source+']('+e.url+') 보고');
  }
  if(spChanges.length)out.push('  - S&P 500 편입 · 공시 보유 종목과 별도 · 편입 전 기간 포함 가능 · 지수 기여도 계산 제외');
  for(const p of spChanges){
