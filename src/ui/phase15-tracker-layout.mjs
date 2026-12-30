@@ -174,12 +174,14 @@ function panelDetail(card,c){const d=details('관측값·출처 및 기준 상�
 function inflationCard(name,ids,byId){
  const card=el('article','il-panel tracker-inflation');card.append(el('h3','',name+' 전년 대비'));
  const cs=ids.map(id=>byId.get(id)).filter(Boolean),values=el('div','tracker-inflation-values');
- const series=cs.map((c,i)=>{const m=c.model,owned=m.item.rows?.length?m.item.rows:scalarRows(m.history),ref=!owned.length?PUBLIC_GAP_REFS[m.item.id]:null,rows=recent(owned.length?owned:(ref?.points||[]),730),r=rows.at(-1),prev=rows.at(-2),box=el('div','');
-  box.append(el('small','',i?'근원':'전체'),el('strong','',r?r.value.toFixed(1)+'%':'미확보'),el('small',prev&&r.value>prev.value?'negative':'muted',prev?signed(r.value-prev.value)+'%p · 이전 발표 대비':'비교 미확보'),el('small','muted',(r?.date.slice(0,7)||'기준일 미확인')+(ref?' · 공개 보고 참고':'')));if(ref)addSource(box,ref.source,ref.url);values.append(box);
+ const publicRefs=[];const series=cs.map((c,i)=>{const m=c.model,owned=m.item.rows?.length?m.item.rows:scalarRows(m.history),ref=!owned.length?PUBLIC_GAP_REFS[m.item.id]:null,rows=recent(owned.length?owned:(ref?.points||[]),730),r=rows.at(-1),prev=rows.at(-2),box=el('div','');
+  box.append(el('small','',i?'근원':'전체'),el('strong','',r?r.value.toFixed(1)+'%':'미확보'),el('small',prev&&r.value>prev.value?'negative':'muted',prev?signed(r.value-prev.value)+'%p · 이전 발표 대비':'비교 미확보'),el('small','muted',(r?.date.slice(0,7)||'기준일 미확인')+(ref?' · '+ref.kind:'')));if(ref){addSource(box,ref.source,ref.url);publicRefs.push({ref,label:i?'근원':'전체'});}values.append(box);
   return {label:i?'근원':'전체',points:rows,color:i?'#e3eaf7':'#44d5ba'};});
  card.append(values,pointLine(series,{label:name+' 전체·근원 전년 대비',unit:'%',reference:2,referenceLabel:name==='PCE'?'연준 목표 2%':'연준 PCE 목표 2% (참고)',gapDays:45,compact:true}));
  card.append(el('small','muted','최근 2년 목표 · 월별 발표 · 미확인 월 공백 · 보관 이력 복원 시 확대'));
- const d=details('전체·근원 개별 자료와 출처');d.append(...cs.map(c=>c.panel));card.append(d);return card;
+ const d=details('전체·근원 개별 자료와 출처');
+ for(const {ref,label} of publicRefs){d.append(el('p','muted',label+' · '+ref.note));for(const url of new Set(ref.points.map(p=>p.sourceUrl).filter(Boolean)))addSource(d,label+' · '+ref.points.filter(p=>p.sourceUrl===url).map(p=>p.date.slice(0,7)).filter((_,i,a)=>i===0||i===a.length-1).join('~'),url);}
+ d.append(...cs.map(c=>c.panel));card.append(d);return card;
 }
 function longCard(c,key,releases=[]){
  const m=c.model,h=m.history||m,item=m.item,ref=m.publicLong,card=el('article','il-panel tracker-compact-card');
@@ -214,6 +216,7 @@ function longCard(c,key,releases=[]){
   if(same&&(!rows.some(r=>r.date===sentiment.date))){rows=[...rows,{date:sentiment.date,value:sentiment.value}].sort((a,b)=>a.date.localeCompare(b.date));latest=rows.at(-1);source=sentiment.source;url=sentiment.url;}
   else {separateSentiment=sentiment;card.append(el('small','muted','최근 공개값 · 아래 기존 이력과 출처·관측 기준 분리'));} 
   addSource(card,sentiment.source,sentiment.url);
+  if(item.id==='cnn_fear_greed'){addSource(card,'Finhacker · 12/30 03:40 ET 동일 49 (2차 표시, 종가 아님)','https://www.finhacker.cz/en/fear-and-greed-index-historical-data-and-chart/');}
  }
  const ndxReported=key==='pe'&&item.id==='nasdaq100_forward_pe'&&!item.rows?.length&&!m.longRows?.length&&ref?.source===NDX_XTB_REPORT.publisher;
  const last=ndxReported?{value:NDX_XTB_REPORT.comparison.current,date:null}:separateSentiment|| (Number.isFinite(latest?.value)?latest:rows.at(-1)),prev=rows.length>1?rows.at(-2):null;
