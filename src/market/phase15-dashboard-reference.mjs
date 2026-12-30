@@ -1,3 +1,4 @@
+import {PUBLIC_GAP_REFS} from './phase15-public-gap-followup.mjs';
 // Display-only projections of pre-existing public evidence. No reads, writes,
 // private archive publication, source substitution or formal acceptance.
 import {FINRA_REFERENCE as F} from './phase15-finra-reference.mjs';
@@ -24,6 +25,7 @@ export function dashboardReference(item,period){
  }
  // Never supplant a restored exact value with an older public report.
  if(item.rows?.length)return null;
+ if(PUBLIC_GAP_REFS[id])return PUBLIC_GAP_REFS[id];
  if(id==='dow')return quote(50455.94,'pt','2026-12-29','Associated Press · 마감 보도','https://apnews.com/article/8073a570b4d5bb0bf674b10c9cfafad6','공개 마감 보도 · 공식 일별 원표와 별도');
  if(id==='nasdaq100')return quote(27747.73,'pt','2026-12-29','Nasdaq Global Indexes · 표시값','https://indexes.nasdaq.com/Index/Overview/NDX','공개 기준일 표시값 · 일별 원표 대조 전');
  if(id==='sox')return quote(9718.06,'pt','2026-12-29','Nasdaq Global Indexes · 표시값','https://indexes.nasdaqomx.com/Index/Overview/sox','공개 기준일 표시값 · 일별 원표 대조 전');
