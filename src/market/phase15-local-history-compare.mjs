@@ -62,7 +62,7 @@ export function compareLocalHistory(tracker,chunks,auto=null){
   for(const f of trackerRows){
    if(!validDay(f.asOf))continue; // report-edition date is never an observation date
    if(!fields.every(k=>f[k]===s[k])){if(m.has(f.asOf))basisDates.add(f.asOf);continue;}
-   if(!Array.isArray(f.values)||f.values.length!==1||!Number.isFinite(f.values[0])){if(m.has(f.asOf))invalidDates.add(f.asOf);continue;}
+   if(!Array.isArray(f.values)||f.values.length!==1||!Number.isFinite(f.values[0])){invalidDates.add(f.asOf);continue;}
    const set=exact.get(f.asOf)||new Set();set.add(f.values[0]);exact.set(f.asOf,set);
   }
   let revisions=0;
@@ -82,10 +82,12 @@ export function compareLocalHistory(tracker,chunks,auto=null){
    else if(v?.size===1){if(v.has(row.value))counts.same++;else{counts.different++;push(date,'different');}}
    else if(basisDates.has(date)){counts.basisGap++;}else counts.localOnly++;
   }
-  for(const date of exact.keys())if(!m.has(date)){
+  for(const date of new Set([...exact.keys(),...invalidDates]))if(!m.has(date)){
    // Exact Feargreedflow receipts intentionally exclude the provider's unsettled
    // final row from charts and native history. Do not mislabel it as missing.
    if(chunk.proof==='exact-receipt'&&['cnn-b152','cnn-b188'].includes(chunk.key)&&date==='2026-12-28'){sourceHeld++;push(date,'source-unconfirmed');}
+   else if(invalidDates.has(date)){counts.invalid++;push(date,'invalid');}
+   else if(exact.get(date)?.size>1){counts.conflict++;push(date,'conflict');}
    else counts.trackerOnly++;
   }
   groups.push({...meta,numericEligible:true,numericCompared:counts.same+counts.different>0,trackerSameIdRows:trackerRows.length,exactTrackerDates:exact.size,counts,exceptions,sourceHeld,...(revisions?{revisions}:{}),exceptionTotal:counts.different+counts.conflict+counts.invalid+sourceHeld,reason:null});

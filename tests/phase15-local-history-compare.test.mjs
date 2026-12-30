@@ -15,6 +15,16 @@ test('B162 specific source observation comparisons separate exact dates, duplica
  assert.equal(g.numericCompared,true);assert.equal(g.numericEligible,true);assert.equal(g.sourceRows,6);assert.equal(g.exceptionTotal,3);
  assert.ok(!JSON.stringify(r).includes('123456'));assert.ok(!JSON.stringify(r).includes('999999'));assert.equal(r.formalAccepted,0);assert.equal(r.merged,false);
 });
+test('native tracker-only conflicts and malformed dates are exceptions not ordinary missing local observations',()=>{
+ const a=chunk(key,'exact-receipt',[days[0]]);
+ const g=compareLocalHistory([
+  track(key,days[0],123456),track(key,days[1],10),track(key,days[1],20),
+  track(key,days[2],10,{values:[]}),track(key,days[3],10),
+  track(key,days[4],10),track(key,days[4],10,{values:[]})
+ ],[a]).groups[0];
+ assert.deepEqual(g.counts,{same:1,different:0,conflict:1,invalid:2,basisGap:0,localOnly:0,trackerOnly:1});
+ assert.equal(g.exceptionTotal,3);assert.equal(g.formalResult,null);
+});
 test('B162 same date with different source, label, unit, type, target, report date, date kind or source link is never numerically compared',()=>{
  const a=chunk(key),changes=[{source:'provider 2'},{label:'other definition'},{unit:'USD'},{kind:'forecast-estimate'},{target:'CY2027'},{sourceDate:'2026-12-24'},{dateKind:'보도일'},{url:'https://example.test'}];
  for(const bad of changes){const r=compareLocalHistory([track(key,days[0],123456,bad)],[a]),g=r.groups[0];assert.equal(g.counts.same+g.counts.different,0);assert.equal(g.counts.basisGap,1);assert.equal(g.numericCompared,false);}

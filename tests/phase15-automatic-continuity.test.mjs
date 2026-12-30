@@ -48,6 +48,15 @@ test('weekly source, series, anchor and actual week checks isolate a corrupt fee
  await assert.rejects(decodeWeek({...doc,revision:2},+now));
  await assert.rejects(decodeWeek({...doc,payload:{...doc.payload,rows:[['2026-12-30',2]]}},+now));
 });
+test('weekly unchanged delta must still carry a canonical current retrieval coordinate',async()=>{
+ const end='2027-01-01',source=load('WRESBAL',end,true);
+ source.body=Buffer.from(source.body.toString().replace(/2026-12-30,\d+\n/,''));
+ const good=await parseWeekly('WRESBAL',source,end,true);
+ assert.equal(good.latest,'2026-12-23');assert.equal(good.documents.length,0);
+ for(const retrievedAt of [null,'bad','2027-01-01','2026-12-31T23:59:59.000Z']){
+  await assert.rejects(parseWeekly('WRESBAL',{...source,retrievedAt},end,true));
+ }
+});
 test('different weekly editions cannot alter the stock series or bridge a disputed observation',()=>{
  const packet={symbol:'WRESBAL',url:weeklyUrl('WRESBAL','2027-01-01'),rows:[['2026-12-16',1],['2026-12-23',2],['2026-12-30',3]]};
  const result=weeklySummaries([packet,{...packet,rows:[['2026-12-23',22]]}]);

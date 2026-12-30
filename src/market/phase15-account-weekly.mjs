@@ -21,18 +21,19 @@ export const baselineKey=symbol=>weeklyKey(symbol,BASE,WEEKLY[symbol].baseline);
 export const weeklyIdentity=(symbol,rows)=>JSON.stringify([symbol,rows]);
 const validRow=(r,end)=>Array.isArray(r)&&r.length===2&&isoDay(r[0])&&r[0]>=START&&r[0]<end&&
  new Date(r[0]).getUTCDay()===3&&Number.isSafeInteger(r[1])&&r[1]>0;
+const validRetrieval=(at,end)=>typeof at==='string'&&Number.isFinite(Date.parse(at))&&
+ new Date(at).toISOString()===at&&at.slice(0,10)>=end;
 export function validWeekRecord(key,p,sha){
  if(!p||p.format!=='P15_WEEK_1'||!Object.hasOwn(WEEKLY,p.symbol)||!Array.isArray(p.rows)||!isoDay(p.end)||p.end<=BASE)return false;
- const {symbol,rows}=p,at=Date.parse(p.retrievedAt);
- if(p.scope!=='private-descriptive-only'||!(p.url===weeklyUrl(symbol,p.end)||rows.length===1&&p.url===weeklyUrl(symbol,p.end,true))||!Number.isFinite(at)||
-    new Date(at).toISOString()!==p.retrievedAt||p.retrievedAt.slice(0,10)<p.end||p.published!==null||
+ const {symbol,rows}=p;
+ if(p.scope!=='private-descriptive-only'||!(p.url===weeklyUrl(symbol,p.end)||rows.length===1&&p.url===weeklyUrl(symbol,p.end,true))||!validRetrieval(p.retrievedAt,p.end)||p.published!==null||
     !/^[a-f0-9]{64}$/.test(p.receipt)||!rows.every(r=>validRow(r,p.end)))return false;
  if(!(rows.length===160&&sha===WEEKLY[symbol].baseline||rows.length===1&&rows[0][0]>BASE))return false;
  return key===weeklyKey(symbol,rows.at(-1)[0],sha);
 }
 export async function parseWeekly(symbol,response,end,delta=false){
  const {body,retrievedAt,url}=response;
- check(url===weeklyUrl(symbol,end,delta)&&body.byteLength>0&&body.byteLength<200000);
+ check(url===weeklyUrl(symbol,end,delta)&&validRetrieval(retrievedAt,end)&&body.byteLength>0&&body.byteLength<200000);
  const text=new TextDecoder('utf-8',{fatal:true}).decode(body);
  const lines=text.trimEnd().split(/\r?\n/);
  check(lines.shift()==='observation_date,'+symbol);
