@@ -286,3 +286,8 @@
 #il-markets-b198 .tracker-brief-content .mb-comparison .mb-chart{max-height:280px;width:100%}
 @media(max-width:700px){#il-markets-b198 .tracker-contract-graphs{grid-template-columns:minmax(0,1fr)}}
 @media(min-width:1100px){#il-markets-b198 #tracker-grid-fed,#il-markets-b198 #tracker-grid-chip-prices,#il-markets-b198 #tracker-grid-buying{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+#il-markets-b198 .tracker-flow-track{height:12px;background:#21334a;border-radius:4px;position:relative;margin:6px 0 12px}
+#il-markets-b198 .tracker-flow-track:before{content:"";position:absolute;left:50%;height:100%;border-left:1px solid #a9bbd0}
+#il-markets-b198 .tracker-flow-track span{position:absolute;height:100%;border-radius:3px}
+#il-markets-b198 .tracker-flow-periods strong{display:block}
