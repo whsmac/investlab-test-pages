@@ -50,6 +50,11 @@ export const PENSION_REVISION_REFERENCE={date:'2026-12-28',published:'2026-12-30
 const lipperLatest=PUBLIC_FACTS.find(r=>r.id==='institutional_buying'&&r.asOf==='2026-12-23'&&r.source==='LSEG Lipper / Reuters');
 export const LIPPER_US_EQUITY=Object.freeze({
  source:'LSEG Lipper · Reuters 보도',kind:'보고/펀드 참고',points:[
+ {date:'2026-06-24',published:'2026-06-26',value:-3.53,url:'https://www.reuters.com/business/media-telecom/us-equity-funds-record-weekly-outflows-tech-weakness-weighs-2026-06-26/'},
+ {date:'2026-07-01',published:'2026-07-03',value:1.03,url:'https://www.reuters.com/business/us-equity-funds-draw-inflows-tech-buying-resumes-2026-07-03/'},
+ {date:'2026-07-08',published:'2026-07-10',value:24.97,url:'https://www.investing.com/news/stock-market-news/us-equity-funds-draw-biggest-weekly-inflow-in-three-weeks-on-tech-earnings-hopes-4786255'},
+ {date:'2026-07-15',published:'2026-07-17',value:-4.8,url:'https://www.reuters.com/business/us-equity-funds-suffer-outflows-chip-stocks-slide-2026-07-17/'},
+ {date:'2026-07-22',published:'2026-07-24',value:-7.34,url:'https://www.reuters.com/business/retail-consumer/us-equity-funds-log-outflows-second-straight-week-tech-earnings-eyed-2026-07-24/'},
  {date:'2026-07-29',published:'2026-07-31',value:11.83,url:'https://www.reuters.com/business/us-equity-funds-attract-first-weekly-inflow-three-weeks-2026-07-31/'},
  {date:'2026-08-05',published:'2026-08-07',value:-1.58,url:'https://www.investing.com/news/stock-market-news/us-equity-funds-see-outflows-as-investors-take-profits-ahead-of-jobs-data-4845722'},
  {date:'2026-08-12',published:'2026-08-14',value:2.58,url:'https://www.marketscreener.com/news/u-s-equity-funds-draw-inflows-as-rate-hike-concerns-ease-ce7859ded18cfe23'},
@@ -73,6 +78,8 @@ export const LIPPER_US_EQUITY=Object.freeze({
  {date:'2026-12-16',published:'2026-12-18',value:-8.1,url:'https://www.reuters.com/business/finance/bargain-hunting-beaten-down-technology-funds-eases-us-equity-fund-outflows-week-2026-12-18/'},
  ...(lipperLatest?[{date:lipperLatest.asOf,published:lipperLatest.publishedOn,value:lipperLatest.value,url:lipperLatest.url}]:[])
  ],otherVintages:[
+ {date:'2026-06-24',published:'2026-07-03',value:-3.47,url:'https://www.reuters.com/business/us-equity-funds-draw-inflows-tech-buying-resumes-2026-07-03/'},
+ {date:'2026-07-15',published:'2026-07-24',value:-4.18,url:'https://www.reuters.com/business/retail-consumer/us-equity-funds-log-outflows-second-straight-week-tech-earnings-eyed-2026-07-24/'},
  {date:'2026-07-29',published:'2026-08-07',value:11.77,url:'https://www.investing.com/news/stock-market-news/us-equity-funds-see-outflows-as-investors-take-profits-ahead-of-jobs-data-4845722'},
  {date:'2026-08-05',published:'2026-08-14',value:-1.36,url:'https://www.marketscreener.com/news/u-s-equity-funds-draw-inflows-as-rate-hike-concerns-ease-ce7859ded18cfe23'},
  {date:'2026-08-26',published:'2026-09-04',value:-22.72,url:'https://www.reuters.com/business/us-equity-funds-record-second-weekly-outflow-iran-tensions-high-yields-2026-09-04/'},
@@ -165,14 +172,21 @@ export const CNN_CLOSE_CORROBORATION=Object.freeze({asOf:'2026-12-29',published:
 // Dated secondary close reports, not the official CNN archive; no previous-reading values imputed.
 export const CNN_BENZINGA_HISTORY=Object.freeze({
  source:'Benzinga · CNN 장 마감 2차 보도',kind:'보고/2차',points:[...[
+ ['2026-10-12','2026-10-13',46,'26/10/62315795/nasdaq-down-over-100-points-as-memory-stocks-decline-fear-greed-index-remains-in-neutral-zone'],
+ ['2026-10-13','2026-10-14',45,'26/10/62344536/nasdaq-settles-lower-as-chip-stocks-slide-investor-sentiment-weakens-fear-greed-index-remains-in-neutral-zone','markets/equities'],
+ ['2026-10-14','2026-10-15',32,'26/10/62373026/nasdaq-tumbles-over-500-points-after-inflation-data-investor-sentiment-weakens-further-greed-index-remains-in-fear-zone'],
+ ['2026-10-15','2026-10-16',31,'26/10/62403453/dow-jumps-over-550-points-following-economic-data-investor-sentiment-improves-but-fear-greed-index-remains-in-fear-zone'],
+ ['2026-10-16','2026-10-19',18,'26/10/62431244/nasdaq-tumbles-over-2-records-weekly-loss-investor-sentiment-weakens-fear-greed-index-moves-to-extreme-fear-zone'],
  ['2026-10-19','2026-10-20',23,'26/10/62458648/nasdaq-jumps-over-1-as-tech-stocks-gain-investor-sentiment-improves-greed-index-remains-in-extreme-fear-zone'],
  ['2026-10-20','2026-10-21',27,'26/10/62486787/dow-surges-over-500-points-as-oil-prices-fall-investor-sentiment-improves-greed-index-moves-to-fear-zone'],
  ['2026-10-21','2026-10-22',32,'26/10/62517652/nasdaq-surges-over-1-as-spacex-shares-gain-investor-sentiment-improves-but-greed-index-remains-in-fear-zone'],
  ['2026-10-22','2026-10-23',20,'26/10/62550969/nasdaq-records-worst-session-since-june-investor-sentiment-weakens-greed-index-moves-to-extreme-fear-zone'],
+ ['2026-10-23','2026-10-26',21,'26/10/62581994/dow-tumbles-over-1-as-oil-prices-rise-greed-index-remains-in-extreme-fear-zone'],
  ['2026-10-26','2026-10-27',27,'26/10/62609312/nasdaq-gains-over-200-points-as-chip-stocks-rise-investor-sentiment-improves-fear-greed-index-moves-to-fear-zone'],
  ['2026-10-27','2026-10-28',34,'26/10/62643930/nasdaq-jumps-over-300-points-amid-surge-in-chip-stocks-investor-sentiment-improves-greed-index-remains-in-fear-zone'],
  ['2026-10-28','2026-10-29',36,'26/10/62682622/dow-gains-for-third-session-following-fed-decision-investor-sentiment-improves-greed-index-remains-in-fear-zone'],
  ['2026-10-29','2026-10-30',35,'26/10/62728869/sp-500-ends-three-day-surge-as-alphabet-shares-plunge-greed-index-remains-in-fear-zone'],
+ ['2026-10-30','2026-11-02',26,'26/11/62769481/nasdaq-tumbles-over-700-points-as-chip-stocks-fall-investor-sentiment-weakens-greed-index-remains-in-fear-zone'],
  ['2026-11-02','2026-11-03',23,'26/11/62806764/nasdaq-dips-over-1-as-tech-stocks-fall-investor-sentiment-weakens-fear-greed-index-moves-to-extreme-fear-zone'],
  ['2026-11-03','2026-11-04',19,'26/11/62852873/nasdaq-jumps-over-200-points-as-chip-stocks-gain-fear-greed-index-remains-in-extreme-fear-zone'],
  ['2026-11-04','2026-11-05',27,'26/11/62903627/dow-jumps-over-1500-points-after-midterms-investor-sentiment-improves-greed-index-moves-to-fear-zone'],
@@ -215,7 +229,7 @@ export const CNN_BENZINGA_HISTORY=Object.freeze({
  ].map(([date,published,value,path,category='markets/market-summary'])=>({date,published,value,url:'https://www.benzinga.com/'+category+'/'+path})),{date:CNN_CLOSE_CORROBORATION.asOf,published:CNN_CLOSE_CORROBORATION.published,value:CNN_CLOSE_CORROBORATION.value,url:CNN_CLOSE_CORROBORATION.url}],
  // 11/10 published 23:37 ET after close on the same date.
  // Compare only the stored historical portion (12/28 is flagged not final).
- comparison:{count:46,sameRounded:6,otherEdition:'FearGreedFlow 12/29 보관판'}
+ comparison:{count:53,sameRounded:8,otherEdition:'FearGreedFlow 12/29 보관판'}
 });
 export const HBM_PUBLIC_METHOD=Object.freeze({published:'2026-12-26',source:'VLSI Korea Market · HBM Intelligence Memo',url:'https://market.vlsi.kr/reports/hbm-intelligence-memo-2026-12/',note:'공개 월별 계약가격 시계열 부재 설명 · 개별 보도 관측만 사용',excludedURL:'https://memoryindex.io/chart/hbm3e-36',excludedNote:'별도 공개 차트는 과거 수치를 결정론적으로 역산하며 희소 현물과 LTA 기준도 달라 실제 계약 이력으로 미사용'});
 // Retailer-specific quote observations: not an executed trade or comparable average.
@@ -251,6 +265,8 @@ export function gpuDisplayMonths(restored=[]){
 // Separate BofA client sample, not all-market investor flows and not the Vanda series.
 export const BOFA_CLIENT_FLOW=Object.freeze({
  published:'2026-11-11',weekEnding:'2026-11-06',periodInferred:true,kind:'보고/2차 · 고객 표본',unit:'십억 USD',institutional:6.1,retail:-2.1,source:'TheStreet · BofA 고객 수급 보도',url:'https://pro.thestreet.com/stock-market-today/2026-11-11',
+ weekly:{weekEnding:'2026-12-11',published:'2026-12-17',periodInferred:true,retail:-5,institutional:-2.1,total:-9.5,source:'Neil Sethi · BofA 고객 수급 공개 2차 보도',url:'https://teapawt.net/neilsethinew/status/2133620179246469387'},
+ ytd:{reportDate:'2026-12-22',published:'2026-12-25',retail:-34.06,institutional:-28.12,source:'Unhidea · BofA 12/22 보고서 2차 요약',url:'https://unhidea.com/en/articles/bank-of-america-two-week-outflows-from-u-s-equities-ae890562',basis:'2026년 초~보고서 기준 누적 · 연간 확정값 아님 · 미국 주식 및 주식 ETF 고객 표본'},
  direction:{published:'2026-12-08',weekEnding:'2026-12-04',periodInferred:true,institutional:'sell',retail:'sell',source:'Investing.com · BofA 고객 수급 보도',url:'https://au.investing.com/news/stock-market-news/bofa-says-hedge-funds-had-biggest-buying-week-since-2008-last-week-93CH-4592113'}
 });
 

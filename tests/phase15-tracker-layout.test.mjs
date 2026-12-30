@@ -75,10 +75,10 @@ test('follow-up keeps disclosed observations, report vintages and holdings compa
  const {CNN_CLOSE_REFERENCE,CNN_CLOSE_CORROBORATION,CNN_BENZINGA_HISTORY,GPU_PUBLIC_MTD,NDX_STERLING_EPS,NDX_SIBLIS_SEPT}=await import('../src/market/phase15-use-followup.mjs');
  assert.equal(CNN_CLOSE_REFERENCE.points.length,9);assert.equal(CNN_CLOSE_REFERENCE.points.at(-1).value,49);assert.equal(CNN_CLOSE_REFERENCE.points.at(-1).date,'2026-12-29');assert.equal(GPU_PUBLIC_MTD.value,42324);assert.ok(!GPU_PUBLIC_MONTHS.some(r=>r.date.startsWith('2026-12')));
  assert.equal(gpuDisplayMonths([{date:'2026-12-31',value:40000}]).length,12);
- assert.deepEqual(CNN_BENZINGA_HISTORY.points.map(r=>r.value),[23,27,32,20,27,34,36,35,23,19,27,20,22,32,33,37,40,39,31,25,25,19,10,17,17,16,25,29,35,32,47,40,32,31,29,24,24,24,22,23,32,40,40,44,49,54,52,49]);
+ assert.deepEqual(CNN_BENZINGA_HISTORY.points.map(r=>r.value),[46,45,32,31,18,23,27,32,20,21,27,34,36,35,26,23,19,27,20,22,32,33,37,40,39,31,25,25,19,10,17,17,16,25,29,35,32,47,40,32,31,29,24,24,24,22,23,32,40,40,44,49,54,52,49]);
  assert.ok(CNN_BENZINGA_HISTORY.points.every((r,i,a)=>r.date<=r.published&&r.url.startsWith('https://www.benzinga.com/')&&(!i||r.date>a[i-1].date)&&r.date<=CNN_CLOSE_REFERENCE.asOf));
- assert.equal(CNN_BENZINGA_HISTORY.points.length,48);assert.equal(CNN_BENZINGA_HISTORY.points.at(-1).url,CNN_CLOSE_CORROBORATION.url);
- assert.equal(CNN_BENZINGA_HISTORY.comparison.count,46);assert.equal(CNN_BENZINGA_HISTORY.comparison.sameRounded,6);
+ assert.equal(CNN_BENZINGA_HISTORY.points.length,55);assert.equal(CNN_BENZINGA_HISTORY.points.at(-1).url,CNN_CLOSE_CORROBORATION.url);
+ assert.equal(CNN_BENZINGA_HISTORY.comparison.count,53);assert.equal(CNN_BENZINGA_HISTORY.comparison.sameRounded,8);
  assert.deepEqual(NDX_STERLING_EPS.points.map(p=>[p.year,p.value,p.estimate]),[[2025,20,false],[2026,46,true],[2027,27,true]]);assert.equal(NDX_STERLING_EPS.asOf,'2026-12-04');
  assert.match(flowUI,/b\.points\[0\]\.date\.slice\(5\)/);assert.match(flowUI,/NDX_STERLING_EPS/);assert.equal(NDX_SIBLIS_SEPT.date,'2026-09-30');assert.equal(NDX_SIBLIS_SEPT.value,23.26);
  const {supplierReports}=await import('../src/market/phase15-source-brief.mjs');
@@ -91,7 +91,7 @@ test('follow-up keeps disclosed observations, report vintages and holdings compa
   assert.equal(NASDAQ_NTM.find(r=>r.date===date).value,ndx);assert.equal(SOX_NTM.find(r=>r.date===date).value,sox);
  }
  for(const rows of [NASDAQ_NTM,SOX_NTM,LIPPER_US_EQUITY.points])assert.deepEqual(rows.map(r=>r.date),[...new Set(rows.map(r=>r.date))].sort());
- assert.equal(LIPPER_US_EQUITY.points.length,22);assert.equal(LIPPER_US_EQUITY.points[0].date,'2026-07-29');assert.deepEqual(LIPPER_US_EQUITY.points.slice(0,4).map(r=>r.value),[11.83,-1.58,2.58,11.72]);
+ assert.equal(LIPPER_US_EQUITY.points.length,27);assert.equal(LIPPER_US_EQUITY.points[0].date,'2026-06-24');assert.deepEqual(LIPPER_US_EQUITY.points.slice(0,5).map(r=>r.value),[-3.53,1.03,24.97,-4.8,-7.34]);
  assert.match(LIPPER_US_EQUITY.points.find(r=>r.date==='2026-09-23').basis,/전 주|직전 주/);
  assert.equal(LIPPER_US_EQUITY.points.find(r=>r.date==='2026-09-23').value,37.49);
 
@@ -362,7 +362,7 @@ test('CCIR H100 executed medians remain a distinct sparse dated source series',a
 test('historical public observations keep missing dates and explicit report limitations',async()=>{
  const {CNN_BENZINGA_HISTORY,GPU_EXECUTED_ROLLING}=await import('../src/market/phase15-use-followup.mjs');
  const oct=CNN_BENZINGA_HISTORY.points.filter(r=>r.date.startsWith('2026-10'));
- assert.deepEqual(oct.map(r=>r.date.slice(8)),['19','20','21','22','26','27','28','29']);
+ assert.deepEqual(oct.map(r=>r.date.slice(8)),['12','13','14','15','16','19','20','21','22','23','26','27','28','29','30']);
  assert.ok(GPU_EXECUTED_ROLLING.points[0].basis.includes('11/2'));
  assert.ok(GPU_EXECUTED_ROLLING.points[2].basis.includes('80GB 표기 생략'));
  assert.ok(GPU_EXECUTED_ROLLING.points.every((r,i,a)=>!i||r.date>a[i-1].date));
@@ -374,4 +374,13 @@ test('official November NDX P/E is dated while adviser and forward growth refere
  assert.equal(n.value,16.75);assert.equal(n.published,'2026-11-26');assert.equal(n.average,null);
  assert.equal(NDX_BOYCE_PE.lastDate,null);assert.equal(NDX_BOYCE_PE.lastValue,17.3);
  assert.equal(NDX_NTM_EARNINGS_FORECAST.asOf,null);assert.equal(NDX_NTM_EARNINGS_FORECAST.value,43);
+});
+
+test('BofA client observations retain separate weekly and YTD bases, Lipper revisions stay separate',async()=>{
+ const {BOFA_CLIENT_FLOW:r,LIPPER_US_EQUITY:l}=await import('../src/market/phase15-use-followup.mjs');
+ assert.equal(r.weekly.weekEnding,'2026-12-11');assert.equal(r.weekly.published,'2026-12-17');assert.ok(r.weekly.periodInferred);
+ assert.deepEqual([r.weekly.retail,r.weekly.institutional],[-5,-2.1]);
+ assert.equal(r.ytd.reportDate,'2026-12-22');assert.deepEqual([r.ytd.retail,r.ytd.institutional],[-34.06,-28.12]);assert.match(r.ytd.basis,/연간 확정값 아님/);
+ assert.equal(l.points.find(x=>x.date==='2026-07-15').value,-4.8);assert.equal(l.otherVintages.find(x=>x.date==='2026-07-15').value,-4.18);
+ assert.equal(l.points.find(x=>x.date==='2026-06-24').value,-3.53);assert.equal(l.otherVintages.find(x=>x.date==='2026-06-24').value,-3.47);
 });

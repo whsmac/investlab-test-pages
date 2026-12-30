@@ -144,7 +144,11 @@ function addSource(card,source,url){if(url&&/^https:\/\//.test(url)){const a=el(
 function flowComparison(card,id){
  if(['institutional_buying','retail_buying'].includes(id)){
   const r=BOFA_CLIENT_FLOW,inst=id==='institutional_buying',value=inst?r.institutional:r.retail;
-  const d=details('BofA 고객 표본 · '+signed(value,1)+'십억 USD · 11월 첫째 주');
+  const key=inst?'institutional':'retail',w=r.weekly,y=r.ytd;
+  const d=details('BofA 고객 표본 · '+signed(w[key],1)+'십억 USD · '+w.weekEnding);
+  d.append(pointLine([{label:'BofA 고객 표본 주간 순매매',points:[{date:r.weekEnding,value},{date:w.weekEnding,value:w[key]}]}],{label:'BofA 주간 고객 순매매 · 2개 보도',unit:r.unit,bar:true,compact:true}),el('p','tracker-insight',signed(value,1)+' → '+signed(w[key],1)+'십억 USD · '+(inst?'순매수에서 순매도로 전환':'순매도 확대')+' (두 관측 주 비교)'));
+  d.append(el('small','muted',w.weekEnding+' 종료 주로 해석 · '+w.published+' 공개 2차 보도 · 고객 표본'));addSource(d,w.source,w.url);
+  d.append(el('small','muted','연초 이후 누적 '+signed(y[key],2)+'십억 USD · '+y.reportDate+' 보고서 / '+y.published+' 보도 · '+y.basis));addSource(d,y.source,y.url);
   d.append(el('p','tracker-insight',(inst?'기관 순매수':'개인 순매도')+' · '+signed(value,1)+'십억 USD'),el('small','muted',r.weekEnding+' 종료 주로 해석 · '+r.published+' 보도 · '+r.kind+' · 미국 주식/ETF 포함, 전체 시장 순매매 아님'));
   addSource(d,r.source,r.url);
   d.append(el('small','muted',r.direction.weekEnding+' 종료 주로 해석 · '+r.direction.published+' 보도 · 기관·개인 모두 순매도 방향만 확인(금액 미확보, 그래프 미연결)'));
@@ -155,7 +159,13 @@ function flowComparison(card,id){
   d.append(el('p','tracker-insight',signed(prior.value,2)+' → '+signed(latest.value,2)+'십억 USD · 순유출에서 순유입으로 전환'),
    pointLine([{label:'Lipper 미국 주식형 펀드',points:rows}],{label:'주간 전체 미국 주식형 펀드 순유출입',unit:'십억 USD',bar:true,compact:true}),
    el('small','muted','보고 · 종료 주간 기준 · 전체 펀드 자료, 기관 직접 매매·ETF 순발행과 별도'),
-   el('small','muted','7/29 +11.83 → +11.77 · 8/5 -1.58 → -1.36 · 8/26 -22.33 → -22.72 · 9/9 -32.27 → 약 -32 · 10/14 +13.01 → +13.37 · 10/28 -6.65 → -6.54 · 12/09 -20.92 → -20.37 (판본 차이 · 최초 보도 우선, 9/23은 10/2 보도의 전주값)'));
+   el('small','muted','판본 차이 · 최초 보도 우선, 9/23은 10/2 보도의 전주값'));
+  const revisions=details('후속 보도판의 수정값');
+  for(const r of [...LIPPER_US_EQUITY.otherVintages,LIPPER_US_EQUITY.priorVintage]){
+   const original=rows.find(x=>x.date===r.date);
+   revisions.append(el('small','muted',r.date+' · '+signed(original?.value,2)+' → '+signed(r.value,2)+'십억 USD · '+r.published+' 후속 보도'));addSource(revisions,LIPPER_US_EQUITY.source,r.url);
+  }
+  d.append(revisions);
   for(const r of rows)addSource(d,LIPPER_US_EQUITY.source+' · '+r.date+' 종료 / '+r.published+' 보도'+(r.basis?' · '+r.basis:''),r.url);
   card.append(d);}
  if(id==='algo_buying'||id==='retail_buying'||id==='pension_buying'){const note=id==='algo_buying'?'12/22 보도 · 1주 횡보 +2.75 / 1개월 +16.5십억 USD · 전망 기간 별도':id==='retail_buying'?'12/22 보도 · Goldman 2025년 +289.5 / 2026년 +336.4십억 USD 순매수 추정 · 2026년 집계 마감일 미확인 · Vanda 표본과 별도':'12/22 보도 · 연말 +32십억 USD 추정 재확인 · 실제 매수 아님';card.append(el('p','muted',note));addSource(card,GS_FLOW.source,GS_FLOW.url);}
