@@ -1,3 +1,4 @@
+import {amplitudePanel} from './walk-amplitude.mjs';
 import {trackerDefinitions} from './tracker-model.mjs';
 import {validDay} from '../market/phase15-model.mjs';
 import {comparisonStats} from './walk-calibration.mjs';
@@ -87,6 +88,7 @@ export function similarityPanel(parent,history,recent,pending){
    el(panel,'small',p.origin+' 기준 · 종가 '+p.close.toFixed(2)+' → 모의 추정 '+p.value.toFixed(2)+' · '+(p.value===p.close?'보류':p.value>p.close?'상승':'하락'));
    el(panel,'small',p.from+' → '+p.through+' 자료 · 조건별 추정 '+p.low.toFixed(2)+'~'+p.high.toFixed(2));
   }
+  amplitudePanel(panel,data,dates);
   const sample=data.rows.filter(r=>dates.has(r.origin));
   if(!sample.length){el(panel,'small','이전 비교일 20개와 후속 보고 종가 대기');continue;}
   const detail=fold(panel,'제안 v302 · 같은 '+sample.length+'일의 평균 절대백분율오차');

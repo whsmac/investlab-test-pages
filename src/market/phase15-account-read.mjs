@@ -27,7 +27,14 @@ export async function readPage(get,current){
    if(!result?.error&&(status===0||Number.isInteger(status)&&status>=400&&status<600))
     return {...result,data:null,count:null,error:{status}};
    return result;
-  }catch(e){if(!(e instanceof TypeError))throw e;return {status:errorStatus(e)??0,error:e};}
+  }catch(e){
+   const status=errorStatus(e);
+   // Some adapters reject with an ordinary Error carrying an HTTP status.
+   // Keep explicit HTTP evidence on the same bounded retry/access path.
+   // Unclassified programming errors are still propagated.
+   if(!(e instanceof TypeError)&&!(status===0||Number.isInteger(status)&&status>=400&&status<600))throw e;
+   return {status:status??0,error:e};
+  }
  };
  const first=await attempt();
  check(current());
