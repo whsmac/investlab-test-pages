@@ -30,7 +30,22 @@ export const RETAIL_REPORT={published:'2026-12-29',source:'HKWDB · Vanda Resear
 export const PENSION_REPORTS=PUBLIC_FACTS.filter(r=>r.id==='pension_buying').sort((a,b)=>a.publishedOn.localeCompare(b.publishedOn));
 // Separate reported vintage, not a canonical estimate or realized flow.
 export const PENSION_REVISION_REFERENCE={date:'2026-12-28',published:'2026-12-30',value:12,priorDate:'2026-12-15',prior:63,kind:'추정/2차 보도',source:'HKWDB · Goldman Sachs Shayna Peart 12/28 전망 인용',url:'https://www.hkwdb.com/en/news/1308664'};
- // Nasdaq published the valuation date separately from report edition.
+// Lipper public weekly flow reports: total US equity funds, not institutional direct cash trades.
+const lipperLatest=PUBLIC_FACTS.find(r=>r.id==='institutional_buying'&&r.asOf==='2026-12-23'&&r.source==='LSEG Lipper / Reuters');
+export const LIPPER_US_EQUITY=Object.freeze({
+ source:'LSEG Lipper · Reuters 보도',kind:'보고/펀드 참고',points:[
+ {date:'2026-11-18',published:'2026-11-20',value:45.71,url:'https://www.reuters.com/legal/transactional/us-equity-funds-draw-inflows-third-straight-week-2026-11-20/'},
+ {date:'2026-11-25',published:'2026-11-27',value:-30.57,url:'https://www.reuters.com/business/us-equity-funds-post-biggest-outflows-11-weeks-tech-rout-weighs-2026-11-27/'},
+ {date:'2026-12-02',published:'2026-12-04',value:.68973,url:'https://new.streetinsider.com/Reuters/Weekly%2Binflows%2Breturn%2Bto%2Bglobal%2Bequity%2Bfunds%2C%2Bled%2Bby%2Bpurchases%2Bin%2BEurope/27436739.html'},
+ {date:'2026-12-09',published:'2026-12-11',value:-20.92,url:'https://www.reuters.com/legal/transactional/us-equity-funds-post-weekly-outflows-ai-rate-concerns-2026-12-11/'},
+ {date:'2026-12-16',published:'2026-12-18',value:-8.1,url:'https://www.reuters.com/business/finance/bargain-hunting-beaten-down-technology-funds-eases-us-equity-fund-outflows-week-2026-12-18/'},
+ ...(lipperLatest?[{date:lipperLatest.asOf,published:lipperLatest.publishedOn,value:lipperLatest.value,url:lipperLatest.url}]:[])
+ ],priorVintage:{date:'2026-12-09',published:'2026-12-18',value:-20.37,url:'https://www.reuters.com/business/finance/bargain-hunting-beaten-down-technology-funds-eases-us-equity-fund-outflows-week-2026-12-18/'}
+});
+// A separate public transaction aggregation: not the official closing spread.
+export const CDX_TERMINALFIN=Object.freeze({asOf:'2026-12-29',value:55.9,trades:151,dayChange:-.2,weekChange:-1.7,rangeLow:49.4,rangeHigh:64.2,rangeSessions:120,kind:'보고/거래 집계 참고',source:'TerminalFin · 미국 스왑 거래 공개 자료',url:'https://terminalfin.com/derivatives/credit/indices?hl=ja'});
+export const NDX_Q2_OFFICIAL=Object.freeze({publishedMonth:'2026-07',quarter:'2026-Q1',salesPerShareGrowth:18.6,epsGrowth:45.6,asOf:'2026-06-30',salesPerShareYoY:25,epsYoY:22,profitMargin:19.93,priorMarginApprox:19,priorQuarterEnd:'2026-03-31',forwardPE:24.46,source:'Nasdaq Global Indexes · FactSet/Bloomberg',url:'https://nd.nasdaq.com/rs/303-QKM-463/images/NDX%20Weekly_2Q2026%20Quarterly%20Update_Fundamentals_FINAL.pdf?kmlId=ba6c2fe2-cd00-4f8a-b002-73703e0a0567&version=0'});
+// Nasdaq published the valuation date separately from report edition.
 // Do not merge these points with the Dollar Liquidity or XTB estimate series.
 export const NASDAQ_NTM=[
  {date:'2026-01-20',published:null,value:24.65,average:22.72,url:'https://www.nasdaq.com/docs/global-markets-dashboard.pdf'},
@@ -38,6 +53,7 @@ export const NASDAQ_NTM=[
  {date:'2026-03-05',published:null,value:24.46,average:22.82,url:'https://www.nasdaq.com/docs/global-markets-dashboard-march-2026'},
  {date:'2026-05-20',published:'2026-05-21',value:24.35,average:22.92,url:'https://www.nasdaq.com/docs/index/global-markets-dashboard-april-2026'},
  {date:'2026-06-02',published:null,value:24.96,average:22.94,url:'https://www.nasdaq.com/docs/global-markets-dashboard-june-2026'},
+ {date:NDX_Q2_OFFICIAL.asOf,published:null,publishedMonth:NDX_Q2_OFFICIAL.publishedMonth,value:NDX_Q2_OFFICIAL.forwardPE,average:null,url:NDX_Q2_OFFICIAL.url},
  {date:'2026-07-10',published:null,value:24.7,average:null,url:'https://www.nasdaq.com/articles/global-indexes/biweekly-investment-insights/earnings-driving-equity-returns'},
  {date:'2026-10-28',published:'2026-10-30',value:20.30,average:23.10,url:'https://www.nasdaq.com/docs/global-indexes/global-markets-dashboard-oct-30-2026'},
  {date:'2026-11-10',published:'2026-11-13',value:18.69,average:23.11,url:'https://www.nasdaq.com/docs/global-indexes/global-markets-dashboard-nov-13-2026'},
