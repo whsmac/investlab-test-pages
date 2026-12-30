@@ -153,7 +153,7 @@ export async function audit(dir,today=new Date(),{compareArchived=false}={}){
   const pair=publicPair(symbol,rows.at(-1).date,rows.at(-1).close,selected);
   if(pair)pairedInputs.push(pair);
   const {coverage,matches}=selected;
-  const roles=new Map(inputRoutes(coverage,issued,{fx,inputIssues},rows.at(-1).date).map(r=>[r.route.id,r]));
+  const roles=new Map(inputRoutes(coverage,issued,{fx,inputIssues},rows.at(-1).date,today).map(r=>[r.route.id,r]));
   const definitions=trackerDefinitions.map(({id,label,group})=>{
    const row=roles.get(id).input;
    const archives=LOCAL_FILE_PLAN.filter(f=>f.ids.includes(id)).map(f=>f.name);

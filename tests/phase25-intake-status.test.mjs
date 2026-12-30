@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {intakeStatus,restoredIntake} from '../src/phase25/intake-status.mjs';
+import {inputRoutes,routeCsv} from '../src/phase25/input-routes.mjs';
 import {ndxExclusion,ndxConstituents} from '../src/phase25/source-gaps.mjs';
 
 test('dated receipt join keeps late observations, estimates and excluded sources separate',()=>{
@@ -80,4 +81,21 @@ test('legacy failed requests are not GPU observations or verified HBM reports',a
  assert.equal(result.get('hbm_price')[0].reportDay,null);
  items.find(r=>r.id==='hbm_price').checks[0].status='no-new-quote';
  assert.equal(read().items.get('hbm_price')[0].reportDay,'2026-12-29');
+});
+
+test('the same dated public receipt reaches the held route and CSV without backfilling a quote',()=>{
+ const now=new Date('2026-12-30T22:34:11.398Z'),asOf='2026-12-29';
+ const read=at=>inputRoutes({used:[],excluded:[]},true,{},asOf,at);
+ const rows=read(now),csv=routeCsv(rows,'NDX',asOf,'v3');
+ const reason=id=>rows.find(r=>r.route.id===id).reason;
+ assert.equal(rows.filter(r=>r.reason.includes('2026-12-31 KST 점검')).length,12);
+ assert.equal(rows.filter(r=>r.reason.includes('소급 제외')).length,7);
+ assert.ok(read(new Date(+now-1)).every(r=>!r.reason.includes('2026-12-31 KST 점검')));
+ for(const id of ['nasdaq','sox','nasdaq100_futures']){
+  assert.match(reason(id),/12-30 관측 · 보고 · 전망 기준일 이후 관측 · 소급 제외/);
+  assert.ok(csv.includes(reason(id)));
+ }
+ assert.match(reason('btc_etf'),/coinboss.com · 2026-12-29 관측 · 보고 · 점검 기록만/);
+ assert.match(reason('cdx_hy'),/12-29 관측 · 등가 스프레드 환산 추정/);
+ assert.ok(rows.every(r=>!r.input));
 });

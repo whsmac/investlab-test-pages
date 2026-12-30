@@ -2,6 +2,7 @@ import {publicComparison,publicValue} from './public-inputs.mjs';
 import {trackerReference,reviewEdition} from './tracker-references.mjs';
 import {holdSourceReview} from '../market/phase15-hold-source-review.mjs';
 import {disposition,sourceGap} from './source-gaps.mjs';
+import {intakeStatus} from './intake-status.mjs';
 import {heldEvidence} from './held-evidence.mjs';
 import checks from './source-checks.mjs';
 import {routeChecks} from './route-checks.mjs';
@@ -10,7 +11,10 @@ import {trackerSourceRoute} from '../market/phase15-tracker-source-routes.mjs';
 import {el,fold,select} from './ui.mjs';
 
 // Read-only join. A route is not a receipt, and a release date is not a value.
-export function inputRoutes(coverage,issued,{inputIssues,fx}={},asOf){
+export function inputRoutes(coverage,issued,{inputIssues,fx}={},asOf,now=new Date()){
+ const review=intakeStatus(asOf,now);
+ const fresh=new Map(review?.rows.filter(r=>r.outcome==='new-observation'&&r.date&&r.url?.startsWith('https://'))
+  .map(r=>[r.id,r]));
  const direct=new Map(coverage.used.map(v=>[v.id,v]));
  const excluded=new Map(coverage.excluded.map(v=>[v.id,v.reason]));
  const dates=new Map();
@@ -34,12 +38,20 @@ export function inputRoutes(coverage,issued,{inputIssues,fx}={},asOf){
   const window=id==='fed_target_range' && policy ? policy : null;
   const role=window?'변경 효력일 사용':input?.valuationProxy?'선행 배수 가정':input?.mix?'혼합 ASP 가정':input?'직접 입력':sessions.length?'발표일만 사용':'미사용';
   const evidence=!input&&heldEvidence(id);
+  // Compare public receipt dates only. A matching day does not verify a quote.
+  const receipt=!input&&fresh.get(id);
+  const update=receipt&&[
+   review.checkedOn+' KST 점검',new URL(receipt.url).hostname,
+   receipt.date+' 관측',receipt.kind,
+   receipt.later?'전망 기준일 이후 관측 · 소급 제외':'점검 기록만 사용 · 수치 입력 제외'
+  ].join(' · ');
   const issue=inputIssues?.[id];
   const why=id==='usdkrw'&&fx?.fallbackFailed&&issue&&excluded.has(id)?
    issue+' · '+excluded.get(id):issue??excluded.get(id);
   const hold=!issued?coverage.hold??'전망 보류':null;
   const btc=id==='btc_etf'&&holdSourceReview(id);
   const reason=[hold,why==='이력 없음'?'공개 모델 비교용 수치 이력 없음':why,
+   update,
    evidence&&'별도 1.5 보관 기록 (전망 입력 제외) · '+evidence,
    btc&&btc.checkedOn+' 검토 · '+btc.candidate+' · '+btc.needed].filter(Boolean).join(' · ');
   return {route,input,window,sessions,role,reason:input?null:reason,reference:trackerReference(id,input,fx,asOf)};
