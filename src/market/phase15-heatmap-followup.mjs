@@ -39,7 +39,14 @@ const spyRows=[
  [358,'Intel Corp. (a)',61478030,7391503547,'INTC','50863/000005086326000011/intc-20251227.htm'],
  [424,'Marvell Technology, Inc.',10844747,2865290605,'MRVL','1835632/000183563226000011/mrvl-20260131.htm'],
  [437,'Micron Technology, Inc.',13973547,14883364645,'MU','723125/000072312526000037/a202610karscopy.pdf#page=2'],
- [481,'NXP Semiconductors NV',3120136,741125904,'NXPI','1413447/000141344726000008/nxpi-20251231.htm']
+ [481,'NXP Semiconductors NV',3120136,741125904,'NXPI','1413447/000141344726000008/nxpi-20251231.htm'],
+ [80,'Alphabet, Inc. Class C',58808808,20038513238,'GOOG','1652044/000165204426000084/goog-20260930.htm'],
+ [122,'Berkshire Hathaway, Inc. Class B (a)',23042322,11473924240,'BRK.B','1067983/000119312526083899/brka-20251231.htm'],
+ [426,'Mastercard, Inc. Class A',10004086,5516953306,'MA','1141391/000114139126000013/ma-20251231.htm'],
+ [183,'Cisco Systems, Inc.',48750933,5247062919,'CSCO','858877/000085887726000132/csco-20260725.htm'],
+ [640,'Visa, Inc. Class A',21084127,7576159355,'V','1403161/000140316126000134/v-20260930.htm'],
+ [63,'AbbVie, Inc.',21857356,5717665756,'ABBV','1551152/000155115226000008/abbv-20251231.htm'],
+ [405,'Lam Research Corp.',15481663,5085881112,'LRCX','707549/000070754926000037/lrcx-20260628.htm']
 ];
 const spyIdentity=(data,t)=>{
  if(data.version!=='0001193125-26-480231'||data.date!=='2026-09-30'||data.sourceUrl!==sec+'884394/000119312526480231/d149828dn30d.htm'||data.weightBasis!=='calculated-nav'||t.securityId!==null)return null;
@@ -58,6 +65,23 @@ const prices={
  TSM:[null,347.09,349.85,348.11,348.03,342.59],
  NXPI:[272.35,265.04,269.74,267.52,271.95,269.14]
 };
+// Isolated price facts from cited public reports/issuer IR, not a bulk history feed.
+// Existing 12/29 primary/reference observations are reused; do not reacquire them.
+const monthStart={
+ AMD:[424.54,'https://www.59mi.com/story/stock-market-today-nov-27-chip-stocks-rebound-sharply-on-broad-ai-enthusiasm/'],
+ MU:[646.95,'https://www.tokenpost.com/news/investing/64964'],
+ INTC:[57.40,'https://www.59mi.com/story/stock-market-today-nov-27-chip-stocks-rebound-sharply-on-broad-ai-enthusiasm/'],
+ AMAT:[322.04,'https://ttm.financial/m/news/2686212283'],
+ MRVL:[140.54,'https://celsmar.com/en/news/2026/11/marvell-technology-jumps-7-34-to-close-at-140-54'],
+ NXPI:[253.19,'https://ttm.financial/m/news/2686212021'],
+ MA:[666.96,'https://investor.mastercard.com/stock-information/stock-data-and-chart/default.aspx/1000/'],
+ CSCO:[97.04,'https://www.gurufocus.com/news/9228906/cisco-systems-inc-csco-shares-surge-30-what-gf-score-of-94-tells-investors']
+};
+const addedClose={
+ MA:[683.18,'https://investor.mastercard.com/stock-information/stock-data-and-chart/default.aspx/1000/'],
+ CSCO:[134.95,'https://www.marketwatch.com/data-news/cisco-systems-inc-stock-outperforms-competitors-on-strong-trading-day-f3cbcf64-67420b56203b']
+};
+const issuerMA={source:addedClose.MA[1],values:{'2026-11-27':666.96,'2026-12-22':669.88,'2026-12-28':682.01,'2026-12-29':683.18}};
 export function supplementFilingPrices(data,trends){
  if(data?.compositionScope!=='sec-filing'||data.priceMode!=='latest-common'||!Array.isArray(data.tiles))return data;
  const baseline=data.baseline,current=data.priceDate,priceSources=[...(data.priceSources||[])];
@@ -70,20 +94,34 @@ export function supplementFilingPrices(data,trends){
   const sourceRows=trends?.series?.get(identity.ticker);
   // Existing price feed wins; an incomplete primary series does not silently splice.
   const primary=Array.isArray(sourceRows)&&!trends.stale?.has(identity.ticker);
-  const a=primary?sourceRows.find(r=>r.date===baseline)?.close:prices[identity.ticker]?.[dates.indexOf(baseline)];
-  const b=primary?sourceRows.find(r=>r.date===current)?.close:prices[identity.ticker]?.[dates.indexOf(current)];
+  const ticker=identity.ticker;
+  let a=primary?sourceRows.find(r=>r.date===baseline)?.close:prices[ticker]?.[dates.indexOf(baseline)];
+  let b=primary?sourceRows.find(r=>r.date===current)?.close:prices[ticker]?.[dates.indexOf(current)];
+  let url=primary?'https://whsmac.github.io/investlab-test-pages/data/market-trends-public-review.json':'https://stockanalysis.com/stocks/'+ticker.toLowerCase()+'/history/';
+  let baselinePriceSourceUrl=null,reportFact=false;
+  if(!primary&&current==='2026-12-29'){
+   if(baseline==='2026-11-27'&&monthStart[ticker]){
+    [a,baselinePriceSourceUrl]=monthStart[ticker];
+    if(addedClose[ticker])[b,url]=addedClose[ticker];
+    reportFact=true;
+   }else if(ticker==='MA'&&issuerMA.values[baseline]){
+    a=issuerMA.values[baseline];b=issuerMA.values[current];url=issuerMA.source;baselinePriceSourceUrl=url;reportFact=true;
+   }
+  }
   if(!(a>0)||!(b>0))return tile;
-  const url=primary?'https://whsmac.github.io/investlab-test-pages/data/market-trends-public-review.json':'https://stockanalysis.com/stocks/'+identity.ticker.toLowerCase()+'/history/';
-  sourceCounts.set(url,(sourceCounts.get(url)||0)+1);
-  return {...tile,baselineClose:a,priceClose:b,change:(b/a-1)*100,priceSourceUrl:url,priceGeneratedOn:primary?trends.generatedOn:null};
+  const label=primary?'1단계 Yahoo 종가':reportFact?'공개 종가 보도/IR · 기준가 및 종료가 별도 출처':'Stock Analysis · 기존 공개 종가 참고 표본';
+  const group=sourceCounts.get(url)||{count:0,label};group.count++;sourceCounts.set(url,group);
+  return {...tile,baselineClose:a,priceClose:b,change:(b/a-1)*100,priceSourceUrl:url,baselinePriceSourceUrl,priceGeneratedOn:primary?trends.generatedOn:null,priceEvidence:reportFact?'보고/공개 종가 비교':null};
  });
- for(const [url,count] of sourceCounts)priceSources.push({url,count,generatedOn:null,label:url.includes('stockanalysis.com')?'Stock Analysis · 공개 종가 · 2026-12-29 이전 확인 표본':'1단계 Yahoo 종가'});
+ for(const [url,{count,label}] of sourceCounts)priceSources.push({url,count,generatedOn:null,label});
  const known=tiles.filter(t=>Number.isFinite(t.change));
  return {...data,tiles,mappedCount:tiles.filter(t=>t.ticker).length,priceCount:known.length,knownWeight:known.reduce((s,t)=>s+t.weight,0),priceDirections:{up:known.filter(t=>t.change>0).length,down:known.filter(t=>t.change<0).length,flat:known.filter(t=>t.change===0).length,missing:tiles.length-known.length},priceSources,priceSourceUrl:priceSources.length===1?priceSources[0].url:null,supplemented:sourceCounts.size>0};
 }
 export function sectorMembers(snapshot,code,filing){
- const base=MARKET_SECTORS.find(s=>s.ticker===code)?.stocks.map(s=>s[0])||[];
- const extras=code==='XLK'?['AMD','MU','INTC','AMAT','MRVL','TSM','NXPI','PLTR']:code==='반도체'?['AMD','MU','INTC','MRVL','TSM','NXPI','NVDA','AVGO']:code==='반도체 장비'?['AMAT']:[];
+ const aliases={'기술':'XLK','경기소비재':'XLY','통신':'XLC','헬스케어':'XLV','산업재':'XLI','필수소비재':'XLP','소재':'XLB','유틸리티':'XLU','에너지':'XLE'};
+ const k=aliases[code]||code;
+ const base=MARKET_SECTORS.find(s=>s.ticker===k)?.stocks.map(s=>s[0])||[];
+ const extras=({XLK:['AMD','MU','INTC','AMAT','MRVL','TSM','NXPI','PLTR','CSCO','LRCX'],XLC:['GOOG'],XLF:['BRK.B','MA','V'],XLV:['ABBV'],'반도체':['AMD','MU','INTC','MRVL','TSM','NXPI','NVDA','AVGO'],'반도체 장비':['AMAT','LRCX']})[k]||[];
  return filing.tiles.filter(t=>[...base,...extras].includes(t.ticker)).sort((a,b)=>b.weight-a.weight);
 }
 export const INDEX_BREADTH={
