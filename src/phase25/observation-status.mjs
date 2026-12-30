@@ -8,6 +8,16 @@ export function timestampDay(at){
  return Number.isFinite(ms)?new Date(ms).toISOString().slice(0,10):null;
 }
 
+// Retrospective comparisons can show an unknown release (undefined), but
+// must reject malformed dates (null). Use the last stated publication
+// boundary, never a receipt timestamp or the earliest of two editions.
+export function publicationDay(row){
+ const dates=[row?.sourcePublishedOn,row?.releaseDate].filter(d=>d!=null);
+ if(row?.publishedAt!=null)dates.push(timestampDay(row.publishedAt));
+ if(!dates.every(validDay))return null;
+ return dates.sort().at(-1);
+}
+
 // Phase 1.5 keeps BLS footnotes on the observation, unlike the ECOS flag.
 export function preliminary(row){
  return !!row.provisional||Array.isArray(row.footnotes)&&row.footnotes.some(f=>f?.code==='P');

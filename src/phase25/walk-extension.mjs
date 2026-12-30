@@ -1,3 +1,4 @@
+import {pendingReason,publicationDay} from './observation-status.mjs';
 import {pairReceipt,fileReceipt,policyReceipt} from './walk-receipts.mjs';
 import {provenance} from './walk-provenance.mjs';
 import {editionReader,editionErrors} from './walk-editions.mjs';
@@ -16,8 +17,8 @@ const files=[
 const fed=['fed_assets','fed_treasuries','bank_reserves','tga'];
 const day=86400000;
 const shift=(date,n)=>new Date(Date.parse(date)+n*day).toISOString().slice(0,10);
-const valid=r=>Number.isFinite(r?.value)&&!r.private&&!r.provisional&&!r.estimated&&
- r.state!=='revision'&&r.modelEligible!==false&&r.historicalPointInTimeEligible!==false;
+const valid=r=>Number.isFinite(r?.value)&&!r.private&&!pendingReason(r)&&!r.estimated&&
+ r.modelEligible!==false&&r.historicalPointInTimeEligible!==false;
 
 function index(rows){
  const map=new Map();
@@ -65,8 +66,8 @@ export function extensionReader(chunks,items,references,context,through){
    const revisions=(id==='btc_etf'?[b]:[a,b]).filter(r=>r?.state==='revision');
    if(revisions.length)issues.set(id,'동일 출처 정정 보류 · '+revisions.map(r=>r.date).join(' / '));
    if(!valid(b)||b.breakBefore)continue;
-   const dates=(id==='btc_etf'?[b]:[a,b]).map(r=>r?.sourcePublishedOn);
-   if(dates.some(d=>d!=null&&(!validDay(d)||d>=origin)))continue;
+   const dates=(id==='btc_etf'?[b]:[a,b]).map(publicationDay);
+   if(dates.some(d=>d===null||d>=origin))continue;
    if(dates.every(validDay))published[id]=dates.sort().at(-1);
    if(id==='btc_etf'){
     if(b.value&&!held.has(end)&&farsideB174Disposition(end)==='not-flagged')market.push([id,Math.sign(b.value)]);
@@ -77,12 +78,13 @@ export function extensionReader(chunks,items,references,context,through){
   const rate=policies.length===1?policyDirection(policies[0].history,shift(end,-28),end):null;
   if(rate!==null)market.push(['fed_target_range',rate]);
   const pair=[crypto?.get(start),crypto?.get(end)];
-  const mood=pair.every(r=>valid(r)&&!r.breakBefore&&r.value>=0&&r.value<=100&&
-   (!r.sourcePublishedOn||validDay(r.sourcePublishedOn)&&r.sourcePublishedOn<origin))?
+  const moodDates=pair.map(publicationDay);
+  const mood=pair.every(r=>valid(r)&&!r.breakBefore&&r.value>=0&&r.value<=100)&&
+   !moodDates.some(d=>d===null||d>=origin)?
    Math.sign(pair[1].value-pair[0].value):null;
   const releases=money.filter(r=>r.date<origin&&origin<=r.until);
   const m2=releases.length===1?releases[0]:null;
-  if(mood!=null&&pair.every(r=>validDay(r.sourcePublishedOn)))published.fear_greed=pair.map(r=>r.sourcePublishedOn).sort().at(-1);
+  if(mood!=null&&moodDates.every(validDay))published.fear_greed=moodDates.sort().at(-1);
   const received={...receipts,fear_greed:pairReceipt(...pair)};
   if(rate!==null)received.fed_target_range=policyReceipt(policies[0].history,end);
   return {issues,published,received,edition:editions?.(origin,start,end),market,weekly:(rolling&&publishedWeek(maps,origin))||weeklyVotes(maps,origin,rolling),mood,m2};
@@ -125,12 +127,12 @@ function weekAt(maps,origin,partial,start,end){
  const votes=[],published={};
  for(const id of fed){
   const rows=[maps.get(id)?.get(start),maps.get(id)?.get(end)];
-  if(rows.some(r=>!valid(r)||r.breakBefore||r.sourcePublishedOn!=null&&
-    (!validDay(r.sourcePublishedOn)||r.sourcePublishedOn>=origin))){
+  const dates=rows.map(publicationDay);
+  if(rows.some(r=>!valid(r)||r.breakBefore)||dates.some(d=>d===null||d>=origin)){
    if(partial)continue;
    return null;
   }
-  if(rows.every(r=>validDay(r.sourcePublishedOn)))published[id]=rows.map(r=>r.sourcePublishedOn).sort().at(-1);
+  if(dates.every(validDay))published[id]=dates.sort().at(-1);
   votes.push([id,Math.sign(rows[1].value-rows[0].value)*(id==='tga'?-1:1)]);
  }
  // A missing Treasury leg prevents the non-Treasury subtraction only.

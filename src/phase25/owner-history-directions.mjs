@@ -1,7 +1,6 @@
-import {pendingReason} from './observation-status.mjs';
+import {pendingReason,publicationDay} from './observation-status.mjs';
 import {IRATES_CDX_PROVIDER,IRATES_CDX_SOURCE,IRATES_CDX_ARCHIVE_NOTICE,validIratesCdxRow} from '../market/phase15-irates-cdx-policy.mjs';
 import {BTC_NOTICE} from '../market/phase15-coinmetrics-policy.mjs';
-import {validDay} from '../market/phase15-model.mjs';
 
 // One frozen pair per series. Never search backwards for a favourable change.
 // Only the direction and provenance leave the archive adapter.
@@ -42,9 +41,9 @@ function direction(items,[id,source,unit,dates,polarity]){
  const inflation=source===bls||source===bea;
  if(inflation&&item.valueBasis!=='monthly-index-level')return null;
  if(rows.some(pendingReason)||(rows[0].estimated??item.estimated)!==(rows[1].estimated??item.estimated))return null;
- const publications=rows.map(r=>r.sourcePublishedOn??r.releaseDate??null);
+ const publications=rows.map(publicationDay);
  if(rows.some(r=>r.source!==source||!Number.isFinite(r.value))||
-    publications.some(d=>d!==null&&(!validDay(d)||d>'2026-12-28')))return null;
+    publications.some(d=>d===null||d>'2026-12-28'))return null;
  if(dates===credit&&rows.some(r=>r.sourceUrl!==IRATES_CDX_SOURCE||r.expiration!==rows[0].expiration||
   !validIratesCdxRow(id,[r.date,String(r.value),r.expiration,r.printCount,r.quoteModel])))return null;
  if(dates===quarter||id==='nasdaq100_forward_pe'){
@@ -56,7 +55,7 @@ function direction(items,[id,source,unit,dates,polarity]){
   rows.some(r=>r.estimated??item.estimated)?'추정':'보고';
  return {id,sign:Math.sign(rows[1].value-rows[0].value)*polarity,history:{
   start,end,source,unit:inflation?(source===bea?'물가지수 수준 · 계절조정':'물가지수 수준 · 비계절조정'):unit,
-  publications,classification,alternative,polarity,
+  publications:publications.map(d=>d??null),classification,alternative,polarity,
   note:typeof note==='string'?note:null,partial:item.archiveCoverage?.complete===false,
   monthly:dates===monthly
  }};
@@ -68,13 +67,14 @@ function policyChange(items){
  if(!item?.private||item.modelEligible!==false||item.unit!=='%')return null;
  const dates=['2026-09-17','2026-12-10'];
  const rows=item.rows.filter(r=>r.date>=dates[0]&&r.date<='2026-12-28');
+ const publications=rows.map(publicationDay);
  if(rows.length!==2||rows.some((r,i)=>r.date!==dates[i]||r.effectiveDate!==r.date||r.source!==fed||
    !Number.isFinite(r.value?.lower)||!Number.isFinite(r.value?.upper)||r.value.lower>r.value.upper||
-   (r.sourcePublishedOn&&(!validDay(r.sourcePublishedOn)||r.sourcePublishedOn>'2026-12-28'))))return null;
+   pendingReason(r)||r.estimated||publications[i]===null||publications[i]>'2026-12-28'))return null;
  const change=rows[1].changeBp;
  if(!Number.isFinite(change)||['lower','upper'].some(k=>Math.abs((rows[1].value[k]-rows[0].value[k])*100-change)>1e-6))return null;
  return {id,sign:-Math.sign(change),history:{start:dates[0],end:dates[1],source:fed,unit:'bp',
-  publications:rows.map(r=>r.sourcePublishedOn),classification:'보고',alternative:false,polarity:-1,
+  publications:publications.map(d=>d??null),classification:'보고',alternative:false,polarity:-1,
   partial:true,note:'효력일 기준 기록된 목표금리 변경폭입니다. 누락된 회의의 동결을 가정하지 않습니다.'}};
 }
 

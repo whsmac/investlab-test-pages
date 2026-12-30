@@ -1,3 +1,4 @@
+import {pendingReason,publicationDay} from './observation-status.mjs';
 import {pairReceipt} from './walk-receipts.mjs';
 import {lagComparison,lagPanel} from './walk-lag.mjs';
 import {observationPanel} from './walk-observations.mjs';
@@ -42,9 +43,10 @@ function pairIssue(map,start,end,origin,credit){
  if(!a||!b)return [!a&&start,!b&&end].filter(Boolean).join(' · ')+' 관측값 미확인';
  if(b.breakBefore||!(start<end&&end<origin))return '연속 관측 구간 미확인';
  for(const r of [a,b]){
-  if(!Number.isFinite(r.value)||r.provisional||r.state==='revision'||r.historicalPointInTimeEligible===false||
+  if(!Number.isFinite(r.value)||pendingReason(r)||r.historicalPointInTimeEligible===false||
      (!credit&&r.estimated))return '확정 관측값 또는 당시 사용 가능 판본 미확인';
-  if(r.sourcePublishedOn!=null&&(!validDay(r.sourcePublishedOn)||r.sourcePublishedOn>=origin))return '시작일 이전 발표 조건 미충족';
+  const published=publicationDay(r);
+  if(published===null||published>=origin)return '시작일 이전 발표 조건 미충족';
  }
  if(credit&&a.expiration!==b.expiration)return 'CDX 계약 만기 전환';
  return null;
@@ -73,7 +75,7 @@ export function walkWindows(indices,items,chunks,references=[],context){
   if(x)for(const [id,map] of feeds){
    const pair=[map?.get(start),map?.get(end)];
    x.received[id]=pairReceipt(...pair);
-   const dates=pair.map(r=>r?.sourcePublishedOn);
+   const dates=pair.map(publicationDay);
    if(dates.every(validDay))x.published[id]=dates.sort().at(-1);
   }
   return x;

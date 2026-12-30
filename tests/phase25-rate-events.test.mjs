@@ -177,7 +177,12 @@ test('v22 repeated publications split their weight and joint dates stay single',
 test('v22 public receipt annotations never expose account keys or create numerical inputs',async()=>{
  const {heldEvidence}=await import('../src/phase25/held-evidence.mjs');
  const notes=trackerDefinitions.map(d=>heldEvidence(d.id)).filter(Boolean);
- assert.equal(notes.length,16);
+ assert.equal(notes.length,25);
+ for(const id of ['bank_reserves','tga'])assert.match(heldEvidence(id),/12-23 기준.*12-28 발표.*보고.*수요일 잔액/);
+ for(const id of ['retail_buying','pension_buying','institutional_buying','margin_debt'])
+  assert.match(heldEvidence(id),/09-30 기준.*12-10 발표.*추정.*연준 Z.1/);
+ for(const id of ['dram_price','nand_price'])assert.match(heldEvidence(id),/2026-11 기준.*보고.*생산자물가지수/);
+ assert.match(heldEvidence('fear_greed'),/발표일 미확인.*보고.*CNN 주식 심리와 별도/);
  assert.doesNotMatch(notes.join(' '),/board_h6_releases|https:|[a-f0-9]{32}/);
  assert.match(heldEvidence('nasdaq100_forward_pe'),/추정/);
  assert.match(heldEvidence('cpi_core'),/결측/);

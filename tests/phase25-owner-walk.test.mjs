@@ -8,7 +8,9 @@ test('lagged observations reject missing, late and broken pairs and expiry switc
  const read=(credit=false)=>laggedPair(map,a,b,origin,credit);
  assert.equal(read(),1);
  assert.equal(read(true),1);
- for(const changes of [{breakBefore:true},{provisional:true},{sourcePublishedOn:origin},{state:'revision'},{value:null}]){
+ for(const changes of [{breakBefore:true},{provisional:true},{state:'single'},{forecast:true},{footnotes:[{code:'P'}]},
+  {sourcePublishedOn:b,releaseDate:origin},{publishedAt:'2026-12-23T23:00:00-05:00'},
+  {publishedAt:'bad'},{sourcePublishedOn:origin},{state:'revision'},{value:null}]){
   map.set(b,{value:4,...changes});
   assert.equal(read(),null);
  }

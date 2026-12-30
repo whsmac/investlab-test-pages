@@ -1,4 +1,4 @@
-import {pendingReason,timestampDay} from './observation-status.mjs';
+import {pendingReason,timestampDay,publicationDay} from './observation-status.mjs';
 import {INDICATORS} from '../market/phase15-registry.mjs';
 import {validDay} from '../market/phase15-model.mjs';
 
@@ -33,14 +33,11 @@ function signal(def,item,balanced){
   if(pending)return pending;
   const verifiedDay=timestampDay(r.verifiedAvailableAt);
   if(r.verifiedAvailableAt!=null&&!verifiedDay)return '검증 시각 미확인';
-  const publishedDay=timestampDay(r.publishedAt);
-  if(r.publishedAt!=null&&!publishedDay)return '발표 시각 미확인';
+  const publishedDay=publicationDay(r);
   const known=r.availableOn??verifiedDay??(publicClose?r.date:null);
   if(verifiedDay&&known<verifiedDay)return '검증 전 사용 불가';
   // A dated release cannot be known on an earlier observation day.
-  for(const released of [r.sourcePublishedOn,r.releaseDate,publishedDay]){
-   if(released!=null&&(!validDay(released)||released>known))return '발표일·이용 가능일 대조 필요';
-  }
+  if(publishedDay===null||publishedDay>known)return '발표일·이용 가능일 대조 필요';
   const fields=components[def.kind]?.map(k=>r.value?.[k])??[r.value];
   const source=r.source||item.binding?.source;
   const estimated=r.estimated??item.estimated;

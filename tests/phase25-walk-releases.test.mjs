@@ -12,7 +12,11 @@ test('all four Board series must match both dated H.4.1 editions before using th
  assert.equal(publishedWeek(maps,'2026-12-28'),null);
  assert.equal(publishedWeek(maps,'2026-12-29').end,'2026-12-23');
  assert.equal(publishedWeek(maps,'2027-01-07'),null);
- maps.get('tga').get('2026-12-23').sourceUrl='https://example.org/';
+ const tga=maps.get('tga').get('2026-12-23');
+ tga.publishedAt='2026-12-28T22:00:00-05:00';
+ assert.equal(publishedWeek(maps,'2026-12-29'),null);
+ delete tga.publishedAt;
+ tga.sourceUrl='https://example.org/';
  assert.equal(publishedWeek(maps,'2026-12-29'),null);
 });
 
