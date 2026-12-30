@@ -62,8 +62,8 @@ test('follow-up keeps disclosed observations, report vintages and holdings compa
  assert.equal(PENSION_PRIOR_REPORTS.quarter.value,-33);assert.equal(PENSION_PRIOR_REPORTS.quarter.target,'2026-09-30');assert.equal(PENSION_PRIOR_REPORTS.quarter.memoDate,'2026-09-28');assert.equal(PENSION_PRIOR_REPORTS.month.value,-14);
  assert.ok(PENSION_REPORTS.every(r=>r.publishedOn>PENSION_PRIOR_REPORTS.quarter.publishedOn));
  const flowUI=readFileSync(new URL('../src/ui/phase15-tracker-layout.mjs',import.meta.url),'utf8');
- assert.match(flowUI,/points\.map\(x=>\(\{date:x\.date,value:x\.weekly\}\)\)/);
- assert.match(flowUI,/points\.map\(x=>\(\{date:x\.date,value:x\.monthly\}\)\)/);
+ assert.match(flowUI,/ctaForecastSeries\(points,'weekly'\)/);
+ assert.match(flowUI,/ctaForecastSeries\(points,'monthly'\)/);
  assert.match(flowUI,/\[q,\.\.\.PENSION_REPORTS\]/);
  const {sectorSnapshot,supplementFilingPrices}=await import('../src/market/phase15-heatmap-followup.mjs');
  const {spyAnnualView}=await import('../src/market/phase15-sec-annual.mjs');
@@ -457,7 +457,18 @@ test('latest DRAM session, dated NAND public points and reused Goldman forecast 
  assert.equal(dram.points.find(x=>x.date==='2026-12-04').value,57.833);
  assert.deepEqual(nand.points.slice(0,6).map(x=>x.value),[19.883,19.396,18.833,18.592,16.883,16.152]);
  assert.ok(!nand.points.some(x=>x.date==='2026-11-09'));assert.match(nand.note,/충돌/);
- assert.equal(ctaComparablePoints().length,6);assert.deepEqual([a.date,a.modelAsOf,a.weekly,a.monthly],['2026-12-22','2026-12-18',GS_FLOW.ctaWeek,GS_FLOW.ctaMonth]);
+ assert.equal(ctaComparablePoints().length,10);assert.deepEqual([a.date,a.modelAsOf,a.weekly,a.monthly],['2026-12-22','2026-12-18',GS_FLOW.ctaWeek,GS_FLOW.ctaMonth]);
  assert.deepEqual([p.date,p.value,p.target,p.alternate.date,p.alternate.value],['2026-12-18',32,'2026-12-31','2026-12-17',83]);
  assert.match(p.kind,/추정/);assert.match(p.alternate.kind,/추정/);
+});
+
+
+test('earlier CTA reports omit unavailable monthly values and keep independent GPU and NDX benchmarks',async()=>{
+ const {CTA_EARLIER_REPORTS,ctaComparablePoints,ctaForecastSeries,GPU_DIRECT_OFFER:g,NDX_KRUNGSRI_EPS:n}=await import('../src/market/phase15-use-followup.mjs');
+ assert.deepEqual(CTA_EARLIER_REPORTS.map(r=>[r.date,r.weekly,r.monthly]),[['2026-04-14',43.5,null],['2026-04-21',20,null],['2026-05-27',0.9,2.4],['2026-06-30',-5.19,null]]);
+ assert.equal(CTA_EARLIER_REPORTS[1].approximate,true);assert.match(CTA_EARLIER_REPORTS[2].basis,/불일치/);
+ assert.ok(CTA_EARLIER_REPORTS.every(r=>r.modelAsOf===null&&r.kind.includes('추정')&&r.url.startsWith('https://www.tickmill.com/')));
+ const points=ctaComparablePoints();assert.equal(ctaForecastSeries(points,'weekly').length,10);assert.equal(ctaForecastSeries(points,'monthly').length,7);assert.ok(ctaForecastSeries(points,'monthly').every(r=>Number.isFinite(r.value)));
+ assert.deepEqual([g.asOf,g.value,g.condition],['2026-12-30',20117.67,null]);assert.match(g.kind,/호가/);
+ assert.deepEqual([n.asOf,n.publishedMonth,...n.points.map(r=>r.value)],['2026-05-31','2026-06',23.18,13.5]);assert.ok(n.points.every(r=>r.estimate));
 });
