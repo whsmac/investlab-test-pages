@@ -119,6 +119,11 @@ export function overviewModel(item,period,chunks=[],releases=[],state=null){
  if(sparse)return {...result,...sparse};
  const pair=pairedOverview(item,period,chunks,releases);
  if(pair)return {...result,...pair,points:[]};
+ if(item.id==='usdkrw'&&view.fxSourceTransition){
+  const yahooRows=(item.rows||[]).filter(r=>r.source==='Yahoo Finance KRW=X'&&valid(r));
+  const yahooView=periodView({...item},yahooRows,period);
+  if(yahooView.change&&yahooView.latest?.date===view.latest?.date){view=yahooView;Object.assign(result,{view,source:'Yahoo Finance KRW=X',tag:'Yahoo 동일 원천'});}
+ }
  const scalar=view.points?.filter(valid)||[];
  result.points=scalar.length===view.points?.length&&!view.fxSourceTransition?scalar:[];
  if(item.id==='usdkrw'&&view.fxSourceTransition&&scalar.length===view.points.length&&
