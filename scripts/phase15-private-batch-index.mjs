@@ -47,10 +47,15 @@ export async function readIndexedAppend(dir,b){
  check(digest(append)===b.appendSha);
  return append;
 }
-export async function readIndexedBatch(dir,b){
- const append=await readIndexedAppend(dir,b);
+export async function readIndexedVerify(dir,b){
+ await assertPrivateRunDir(dir);
  const verify=await readCollectorText(join(dir,b.index+'-verify.sql'),LARGE_COLLECTOR_INPUT,{privateFile:true});
  check(digest(verify)===b.verifySha);
+ return verify;
+}
+export async function readIndexedBatch(dir,b){
+ const append=await readIndexedAppend(dir,b);
+ const verify=await readIndexedVerify(dir,b);
  return {append,verify};
 }
 
