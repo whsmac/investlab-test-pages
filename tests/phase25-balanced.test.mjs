@@ -392,3 +392,12 @@ test('aggregate overnight awards cannot be relabelled as direct balance or facil
   assert.match(run().excluded.find(x=>x.id===id).reason,/낙찰 합계/);
  }
 });
+
+test('H.10 input shows the age of the actual observation even without a Yahoo reference',()=>{
+ const fx=series('usdkrw');
+ const coverage=weigh(new Map([[fx.id,fx]]),matches,date(34),true);
+ const routes=inputRoutes(coverage,true,{},date(34));
+ const input=routes.find(r=>r.route.id==='usdkrw').input;
+ assert.match(input.description,/5일 전 관측 .*H.10 관측일 기준 .*최초 공개 시각 미확인/);
+ assert.equal(coverage.used[0].description,undefined);
+});

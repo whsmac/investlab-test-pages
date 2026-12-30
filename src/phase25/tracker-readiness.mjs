@@ -1,6 +1,6 @@
 import {priorYear} from './inflation-editions.mjs';
 import {h6Windows} from './m2-revisions.mjs';
-import {consecutiveEdition,boardEdition,pendingReason,publicationDay,timestampDay} from './observation-status.mjs';
+import {sameMoneyEdition,consecutiveEdition,boardEdition,pendingReason,publicationDay,timestampDay} from './observation-status.mjs';
 import {policyIndex} from './policy-index.mjs';
 import {forecast,focusModel,currentVersions} from '../analysis/phase25-market-forecast.mjs';
 import {trackerDefinitions,trackerAges,minimumComparisons} from './tracker-model.mjs';
@@ -277,6 +277,7 @@ export function archiveWindows(item,cadence,cases,asOf){
   const published=publicationDay(r);
   if(!published||published<r.date||published>end)return false;
   const board=boardEdition(item.id,source(r),r.date);
+  if(item.id==='m2'&&source(r)==='Federal Reserve Board H.6'&&end<=published)return false;
   if(board&&(published!==board.date||end<=board.date))return false;
   if(r.availableOn!=null&&(!validDay(r.availableOn)||r.availableOn<published||r.availableOn>end))return false;
   if(r.verifiedAvailableAt==null)return true;
@@ -298,6 +299,7 @@ export function archiveWindows(item,cadence,cases,asOf){
    if(b.breakBefore||pendingReason(a)||pendingReason(b)||!consecutiveEdition(item.id,cadence,a,b)||
       !source(b)||source(a)!==source(b)||typeof kind(b)!=='boolean'||kind(a)!==kind(b)||
       Date.parse(b.date)-Date.parse(a.date)>limit)continue;
+   if(!sameMoneyEdition(item.id,source(b),a,b))continue;
    const required=[a,b];
    if(levels){
     const x=levels.get(priorYear(a.date)),y=levels.get(priorYear(b.date));

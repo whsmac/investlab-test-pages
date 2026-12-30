@@ -1,4 +1,4 @@
-import {adjacentPeriods,boardEdition,pendingReason,timestampDay,publicationDay} from './observation-status.mjs';
+import {sameMoneyEdition,adjacentPeriods,boardEdition,pendingReason,timestampDay,publicationDay} from './observation-status.mjs';
 import {INDICATORS} from '../market/phase15-registry.mjs';
 import {validDay} from '../market/phase15-model.mjs';
 
@@ -68,11 +68,13 @@ function signal(def,item,balanced,asOf){
     (values.length&&r.date<=values.at(-1).date))return '시점·출처·수치 검증 대기';
   // H.4.1 is released after the New York close. Keep prior pairs
   // available until a later trading session, without moving observation dates.
-  const usable=board&&known<=board.date?new Date(Date.parse(board.date)+day).toISOString().slice(0,10):known;
+  // For H.6 a release date alone does not establish availability at that close.
+  const cutoff=board?.date??(def.id==='m2'&&source==='Federal Reserve Board H.6'?publishedDay:null);
+  const usable=cutoff&&known<=cutoff?new Date(Date.parse(cutoff)+day).toISOString().slice(0,10):known;
   if(values.length&&usable<values.at(-1).known)return '시점·출처·수치 검증 대기';
   if(asOf&&usable<=asOf)anchor=r;
   const prior=rows[index-1];
-  const transition=prior&&(!adjacentPeriods(item.cadence,prior,r)||prior.basis!==r.basis||prior.quoteModel!==r.quoteModel||
+  const transition=prior&&(!sameMoneyEdition(def.id,source,prior,r)||!adjacentPeriods(item.cadence,prior,r)||prior.basis!==r.basis||prior.quoteModel!==r.quoteModel||
     prior.expiration!==r.expiration||(prior.unit??item.unit)!==(r.unit??item.unit));
   values.push({known:usable,date:r.date,fields,source,estimated,gap:transition||r.breakBefore});
  }

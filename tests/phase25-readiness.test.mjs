@@ -387,3 +387,16 @@ test('inflation comparison requires both prior-year denominators available by th
  rows.shift();
  assert.equal(check().observed,0);
 });
+
+test('H.6 pairs use one release after its day and respect the July definition boundary',()=>{
+ const rows=['2026-06','2026-07','2026-08'].map(m=>({date:m+'-01',releaseDate:'2026-09-22',
+  source:'Federal Reserve Board H.6',get value(){throw Error('metadata only');}}));
+ const item={id:'m2',rows,estimated:false};
+ const run=()=>archiveWindows(item,'월간',[{end:'2026-09-22'}],'2026-09-23');
+ assert.equal(run().late,1);
+ assert.equal(run().current.through,'2026-08-01');
+ rows[1].releaseDate='2026-08-25';
+ assert.equal(run().current,null);
+ rows[0].releaseDate='2026-08-25';
+ assert.equal(run().current,null);
+});

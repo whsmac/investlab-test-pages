@@ -29,7 +29,7 @@ export function inputRoutes(coverage,issued,{inputIssues,fx}={},asOf){
  }
  return intakeRoutePlan().map(route=>{
   const {id}=route;
-  const input=issued?publicComparison(direct.get(id)):undefined;
+  const input=issued?publicComparison(direct.get(id),asOf):undefined;
   const sessions=dates.get(id)??[];
   const window=id==='fed_target_range' && policy ? policy : null;
   const role=window?'변경 효력일 사용':input?.valuationProxy?'선행 배수 가정':input?.mix?'혼합 ASP 가정':input?'직접 입력':sessions.length?'발표일만 사용':'미사용';

@@ -1,6 +1,7 @@
 import {PUBLIC_GAP_REFS} from '../market/phase15-public-gap-followup.mjs';
+import {h41BasisReference} from '../market/phase15-h41-basis-reference.mjs';
 import {SOFR_SOURCE} from '../market/phase15-nyfed-sofr-policy.mjs';
-import {pendingReason,publicationDay} from './observation-status.mjs';
+import {boardEdition,pendingReason,publicationDay} from './observation-status.mjs';
 
 export const operationBasis=Object.freeze({
  on_rrp:'국채 역레포 낙찰 합계 · 시험 거래 포함 · 잔액과 구분',
@@ -11,10 +12,13 @@ export const operationBasis=Object.freeze({
 // public match, or export the owner's values to any shared output.
 export function rateEditions(item){
  const id=item?.id;
- if(!['on_rrp','srf','sofr','us2y'].includes(id)||item.private!==true||item.modelEligible!==false||
+ const weekly=['fed_assets','fed_treasuries','bank_reserves','tga'].includes(id),money=id==='m2';
+ if((!weekly&&!money&&!['on_rrp','srf','sofr','us2y'].includes(id))||item.private!==true||item.modelEligible!==false||
     item.estimated!==false||!item.rows?.length)return null;
- const ref=PUBLIC_GAP_REFS[id],source=id==='us2y'?'U.S. Department of the Treasury':SOFR_SOURCE;
- if(item.unit!==ref.unit||ref.kind!=='보고')return null;
+ const ref=PUBLIC_GAP_REFS[id];
+ const source=money?'Federal Reserve Board H.6':weekly?'Federal Reserve Board':id==='us2y'?'U.S. Department of the Treasury':SOFR_SOURCE;
+ // The H.6 register and dashboard reverse the order of currency and scale.
+ if((money?item.unit!=='USD 십억'||ref.unit!=='십억 USD':item.unit!==ref.unit)||ref.kind!=='보고')return null;
  const publicDays=new Set(ref.points.map(p=>p.date));
  const byDay=new Map();
  for(const row of item.rows){
@@ -23,13 +27,23 @@ export function rateEditions(item){
   byDay.set(row.date,row);
  }
  const result={source:ref.source,url:ref.url,kind:ref.kind,first:ref.points[0].date,last:ref.asOf,
+  metric:money?'계절조정 M2':weekly?'수요일 잔액':'금리',averageDates:[],
   basis:operationBasis[id],overlap:0,matched:0,undated:0,missing:[],differences:[],held:[]};
  for(const p of ref.points){
   const row=byDay.get(p.date);
   if(!row){result.missing.push(p.date);continue;}
-  if(row.source!==source||row.estimated||pendingReason(row)||(row.unit??item.unit)!==ref.unit||
+  if(row.source!==source||row.estimated||pendingReason(row)||(row.unit??item.unit)!==item.unit||
      (!result.basis&&(item.alternativeDefinition||!Number.isFinite(row.value)))){
    result.held.push(p.date);continue;
+  }
+  if(weekly||money){
+   const edition=weekly?boardEdition(id,source,row.date):{url:ref.url,date:item.sourcePublishedOn};
+   if(!edition?.date||publicationDay(row)!==edition.date||row.sourceUrl!==edition.url||
+      (money&&edition.url!=='https://www.federalreserve.gov/releases/h6/'+edition.date.replaceAll('-','')+'/')){
+    result.held.push(p.date);continue;
+   }
+   const basis=weekly&&h41BasisReference(id,p.date);
+   if(basis&&row.value===basis.average&&basis.average!==basis.wednesday)result.averageDates.push(p.date);
   }
   result.overlap++;
   if(!publicationDay(row))result.undated++;

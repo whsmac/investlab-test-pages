@@ -54,7 +54,7 @@ export function issuedValue(input){
 
 // Enrich the display copy only. Never attach a source to an unrelated proxy
 // or infer direction from a newer reference quote.
-export function publicComparison(input){
+export function publicComparison(input,asOf){
  if(!input||!issuedValue(input)||input.currentOnly||!input.previousDate||
     input.previousDate>=input.date||input.signs?.length!==1||![-1,0,1].includes(input.signs[0]))return input;
  const {source,sourceUrl}=byId.get(input.id).binding;
@@ -62,8 +62,11 @@ export function publicComparison(input){
  if(input.source!==expected)return input;
  const direction=['하락','보합','상승'][input.signs[0]+1];
  const count=Number.isInteger(input.comparable)?' · 과거 비교 가능 '+input.comparable+'건':'';
+ const days=validDay(asOf)&&validDay(input.date)?(Date.parse(asOf)-Date.parse(input.date))/86400000:0;
+ const age=days>0?' · 전망 기준일보다 '+days+'일 전 관측':'';
+ const basis=input.id==='usdkrw'?' · H.10 관측일 기준 · 최초 공개 시각 미확인':'';
  return {...input,publicSourceUrl:sourceUrl,url:input.url??sourceUrl,description:input.description??
-  (input.previousDate+' → '+input.date+' · '+direction+count)};
+  (input.previousDate+' → '+input.date+' · '+direction+count+age+basis)};
 }
 
 export function inputSummary(market,result){

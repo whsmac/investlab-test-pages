@@ -1,3 +1,4 @@
+import {sameBasisFrom} from './m2-revisions.mjs';
 import {quarterOrdinal} from '../market/phase15-z1-margin-policy.mjs';
 import {bokMonthOrdinal} from '../market/phase15-bok-memory-policy.mjs';
 import {IRATES_CDX_KEYS,IRATES_CDX_SOURCE,IRATES_CDX_PROVIDER} from '../market/phase15-irates-cdx-policy.mjs';
@@ -50,6 +51,15 @@ export function boardEdition(id,source,period){
  const rows=h41Editions.filter(r=>r.id===id&&r.last===period);
  if(!rows.length||rows.some(r=>r.publishedOn!==rows[0].publishedOn))return null;
  return {date:rows[0].publishedOn,url:rows[0].url};
+}
+
+// The merged owner history retains the latest edition of each month.
+// A change across two release tables can reflect a revision instead.
+export function sameMoneyEdition(id,source,a,b){
+ if(id!=='m2'||source!=='Federal Reserve Board H.6')return true;
+ const date=publicationDay(a);
+ return a.date.slice(0,7)>=sameBasisFrom&&!!date&&date===publicationDay(b)&&
+  b.date.slice(0,7)<date.slice(0,7);
 }
 
 function creditMetadata(id,r){

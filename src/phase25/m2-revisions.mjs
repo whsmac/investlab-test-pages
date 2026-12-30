@@ -1,6 +1,6 @@
 import {validDay} from '../market/phase15-model.mjs';
 
-const sameBasisFrom='2026-07';
+export const sameBasisFrom='2026-07';
 
 // Compare consecutive H.6 publications already decoded by the owner reader.
 // The first stored edition of a month need not be its initial release.

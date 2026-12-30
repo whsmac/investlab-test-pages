@@ -262,3 +262,21 @@ test('owner rate overlap never substitutes a proxy, a pending observation or a c
   assert.ok(x.basis);
  }
 });
+
+test('Board comparison distinguishes weekly averages and checks the actual H.6 release',async()=>{
+ const {rateEditions}=await import('../src/phase25/rate-editions.mjs');
+ const row={date:'2026-12-23',sourcePublishedOn:'2026-12-28',source:'Federal Reserve Board',
+  sourceUrl:'https://www.federalreserve.gov/releases/h41/20261228/',value:2950373};
+ const item={id:'bank_reserves',private:true,modelEligible:false,estimated:false,unit:'USD 백만',rows:[row]};
+ assert.deepEqual(rateEditions(item).averageDates,[row.date]);
+ row.value=3006153;
+ assert.equal(rateEditions(item).matched,1);
+ row.sourcePublishedOn='2026-12-24';
+ assert.equal(rateEditions(item).matched,0);
+ const money={...item,id:'m2',unit:'USD 십억',sourcePublishedOn:'2026-12-22',rows:[{
+  date:'2026-04-01',source:'Federal Reserve Board H.6',releaseDate:'2026-12-22',
+  sourceUrl:'https://www.federalreserve.gov/releases/h6/20261222/',value:22728}]};
+ assert.equal(rateEditions(money).matched,1);
+ money.rows[0].sourceUrl=row.sourceUrl;
+ assert.equal(rateEditions(money).matched,0);
+});

@@ -176,9 +176,10 @@ export function reviewHeld(session,archive,coverage=[]){
   }
   const rates=rateEditions(item);
   if(rates){
-   const {source,kind,first,last,basis,overlap,matched,undated,missing,differences,held}=rates;
+   const {source,kind,first,last,basis,metric,averageDates,overlap,matched,undated,missing,differences,held}=rates;
    issues.push([source+' '+kind+' · '+first+' ~ '+last,
-    basis?basis+' · 날짜만 대조 '+overlap+'일':'동일 관측일 금리 일치 '+matched+'일',
+    basis?basis+' · 날짜만 대조 '+overlap+'일':'동일 관측일 '+metric+' 일치 '+matched+'건',
+    averageDates.length&&'주간 평균과 일치 · 수요일 잔액 확인 필요 '+averageDates.join(', '),
     differences.length&&'수치 대조 필요 '+differences.join(', '),held.length&&'판정 보류 '+held.join(', '),
     missing.length&&'보관본에 없음 '+missing.join(', '),undated&&'대조일 중 보관판 발표일 미확인 '+undated+'일'].filter(Boolean).join(' · '));
   }
