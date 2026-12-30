@@ -8,8 +8,8 @@ async function owner(client){
 }
 export function createWatchlistRead({getClient,onChange=()=>{},getMissingQuotes=null,quoteView=null}={}){
  let epoch=0,status='inactive',message='본인 인증 후 기존 통합원장 관심종목 조회',tickers=[],updatedAt=null,omitted=0;
- let quoteContext=null,quoteAbort=null,quotes=new Map(),attempted=new Set(),quotePending=false;
- function clear(reason='본인 관심종목 조회 해제'){++epoch;quoteAbort?.abort();quoteAbort=null;quoteContext=null;quotes=new Map();attempted=new Set();quotePending=false;status='inactive';message=reason;tickers=[];updatedAt=null;omitted=0;onChange();}
+ let quoteContext=null,quoteAbort=null,quotes=new Map(),attempted=new Set(),quoteChecks=new Map(),quotePending=false,quoteStopped=false;
+ function clear(reason='본인 관심종목 조회 해제'){++epoch;quoteAbort?.abort();quoteAbort=null;quoteContext=null;quotes=new Map();attempted=new Set();quoteChecks=new Map();quotePending=false;quoteStopped=false;status='inactive';message=reason;tickers=[];updatedAt=null;omitted=0;onChange();}
  async function open({consent=false}={}){
   if(!consent)return false;
   clear('본인 인증 확인 중');const token=epoch;status='checking';onChange();
@@ -37,23 +37,32 @@ export function createWatchlistRead({getClient,onChange=()=>{},getMissingQuotes=
  }
  // Called only after the existing Phase-1 history readers have settled.
  async function resolveMissingPrices(options={}){
-  if(status!=='ready'||!quoteContext||!getMissingQuotes||!quoteView||quotePending)return;
+  if(status!=='ready'||!quoteContext||!getMissingQuotes||!quoteView||quotePending||quoteStopped)return;
   let projected;try{projected=projectWatchlistTickers(tickers,options);}catch{return;}
   const missing=projected.filter(x=>!x.latest&&!attempted.has(x.ticker)&&/^[A-Z][A-Z0-9.-]{0,15}$/.test(x.ticker)).map(x=>x.ticker).slice(0,10);
   if(!missing.length)return;
-  const token=epoch;missing.forEach(t=>attempted.add(t));
+  const token=epoch;missing.forEach(t=>{attempted.add(t);quoteChecks.set(t,'pending');});
   quotePending=true;quoteAbort=new AbortController();
   try{
    const result=await getMissingQuotes({...quoteContext,tickers:missing,signal:quoteAbort.signal});
    if(token!==epoch)return;
-   for(const t of missing)if(result instanceof Map&&result.has(t))quotes.set(t,result.get(t));
-  }catch{/* existing list and historical prices stay intact */}
+   const found=result instanceof Map?result:result?.quotes,checks=result?.checks;
+   for(const t of missing){
+    if(found instanceof Map&&found.has(t))quotes.set(t,found.get(t));
+    quoteChecks.set(t,checks instanceof Map&&checks.has(t)?checks.get(t):'unconfirmed');
+   }
+   if(result?.limited===true)quoteStopped=true;
+  }catch{if(token===epoch)for(const t of missing)quoteChecks.set(t,'request-failed');/* existing list and historical prices stay intact */}
   finally{if(token===epoch){quotePending=false;quoteAbort=null;onChange();}}
  }
  function view(options={}){
   const meta={status,message,updatedAt,count:tickers.length,omitted};
   if(status!=='ready')return {...meta,items:[]};
-  try{return {...meta,quotePending,items:projectWatchlistTickers(tickers,options).map(x=>x.latest||!quoteView?x:{...x,quote:quoteView(x.ticker,quotes.get(x.ticker)),quoteChecked:attempted.has(x.ticker)})};}
+  try{return {...meta,quotePending,items:projectWatchlistTickers(tickers,options).map(x=>{
+   if(x.latest||!quoteView)return x;
+   const quote=quoteView(x.ticker,quotes.get(x.ticker));
+   return {...x,quote,quoteChecked:attempted.has(x.ticker),quoteCheck:!quote&&quotes.has(x.ticker)?'expired':quoteChecks.get(x.ticker)??(quoteStopped?'not-checked-rate-limit':null)};
+  })};}
   catch{return {...meta,message:'시세 표시 확인 대기 · 본인 기존 목록',items:tickers.map(ticker=>({ticker,latest:null,change:null,source:null,status:'가격 확인 대기'}))};}
  }
  return {open,clear,view,resolveMissingPrices};

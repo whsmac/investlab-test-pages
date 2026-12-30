@@ -1,3 +1,4 @@
+import {WATCH_QUOTE_CHECK_LABELS} from '../market/phase15-watchlist-quotes.mjs';
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
 const num=n=>Number.isFinite(n)?n.toLocaleString('ko-KR',{maximumFractionDigits:2}):'—';
 const button=(label,action)=>{const b=el('button','',label);b.type='button';b.onclick=action;return b;};
@@ -20,7 +21,7 @@ export function renderWatchlistRead(root,controller,options={}){
    const q=x.quote,at=new Date(q.quoteTime).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'});
    value.append(el('div','muted',num(q.value)+' USD · '+q.date+' · '+q.label+' · '+at+' KST · 기간 변화 미확인'));
    const a=el('a','muted',q.source);a.href=q.url;a.target='_blank';a.rel='noopener noreferrer';value.append(a);
-  }else value.append(el('div','muted',(x.latest?num(x.latest.value)+' · '+x.latest.date:'가격 미확인')+' · '+(x.change?num(x.change.value)+' '+x.change.unit:'—')+' · '+(x.quoteChecked&&!x.latest?(view.quotePending?'기존 공통 시세 확인 중':'기존 공통 시세 경로 유효 응답 미확인'):x.status)));
+  }else value.append(el('div','muted',(x.latest?num(x.latest.value)+' · '+x.latest.date:'가격 미확인')+' · '+(x.change?num(x.change.value)+' '+x.change.unit:'—')+' · '+(!x.latest&&x.quoteCheck?(WATCH_QUOTE_CHECK_LABELS[x.quoteCheck]||x.status):x.status)));
   if(x.baseline)value.append(el('span','muted','비교 '+x.baseline));
   if(x.source){const link=el('a','muted',x.source.label);link.href=x.source.url;link.target='_blank';link.rel='noopener noreferrer';value.append(link);}
   li.append(value);list.append(li);

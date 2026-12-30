@@ -1,7 +1,7 @@
 import {scalarNumber} from './phase15-scalar-chart.mjs';
 import {mountMobile,mobileJump} from './phase15-mobile.mjs';
 import {overviewModel,atObservation} from '../market/phase15-overview-model.mjs';
-import {flowOverviewReference} from '../market/phase15-flow-overview-reference.mjs';
+import {flowOverviewDetails} from '../market/phase15-flow-overview-reference.mjs';
 import {GROUPS} from '../market/phase15-registry.mjs';
 import {structuredValue,structuredChart} from './phase15-structured-ui.mjs';
 
@@ -173,8 +173,8 @@ function build(card,m){
   q('.il-code').textContent='공통 이력 · Yahoo '+date(last.date)+' '+number(last.value,m);
  }
  const original=one('.latest',card).textContent;
- const refs=m.flowReferences||[];
- const fallback=refs.length?'별도 참고 자료':original==='—'?'자료 대기':original.length>24?'상세 자료':original;
+ const refs=m.flowReferences||[],flowIssue=m.flowReferenceIssue;
+ const fallback=refs.length?'별도 참고 자료':flowIssue?'참고 확인 대기':original==='—'?'자료 대기':original.length>24?'상세 자료':original;
  const c={panel,model:m,q,probe:q('.il-probe'),svg:q('.il-line'),fallback,name};
  const available=m.points.length>1;
  q('.il-plot').hidden=!available;zoom.hidden=!available;
@@ -187,13 +187,14 @@ function build(card,m){
    if(old){empty.textContent='';empty.append(old)}
   }
  }
- if(refs.length){
+ if(refs.length||flowIssue){
   const reference=make('div','');reference.className='il-flow-reference';
   reference.append(make('strong','기존 확보 참고 · 동일 트래커 원행 미대조'));
   for(const r of refs){
    const line=make('p','');line.append(make('strong',r.label+' · '+r.value.toLocaleString('ko-KR',{maximumFractionDigits:3})+' '+r.unit),document.createTextNode(' · '+r.kind+' · '+r.basis+' · '));
    const a=make('a',r.source);a.href=r.url;a.target='_blank';a.rel='noopener noreferrer';line.append(a,document.createTextNode(' · '+r.note));reference.append(line);
   }
+  if(flowIssue)reference.append(make('p',flowIssue));
   info.before(reference);
  }
  if(available){
@@ -250,7 +251,7 @@ export function mountOverview(root,items,p,chunks,rows,context){
  if(period!==p)selected=null;period=p;
  chartRows=original.map(card=>{
   const item=items.get(card.dataset.indicatorId),model=overviewModel(item,p,chunks,rows,context?.phaseOne);
-  model.flowReferences=flowOverviewReference(item,chunks,rows,context?.facts||[]);
+  const flow=flowOverviewDetails(item,chunks,rows,context?.facts||[]);model.flowReferences=flow.references;model.flowReferenceIssue=flow.issue;
   return build(card,model);
  });
  const rank=c=>(c.model.paired||c.model.points.length>=2?0:c.model.view.latest?100:200)+(priority.includes(c.model.item.id)?priority.indexOf(c.model.item.id):50);

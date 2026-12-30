@@ -105,6 +105,9 @@
  #mb-screen .mb-entry{min-width:0;border-top:1px solid var(--il-grid)}
  #mb-screen .mb-entry:nth-child(-n+2){border-top:0}
  #mb-screen .mb-entry span{min-width:0;overflow-wrap:anywhere}
+ #mb-screen .mb-rate>span{min-width:0;overflow-wrap:anywhere}
+ #mb-screen .mb-box :is(svg,table){max-width:100%}
+ #mb-screen .mb-link{overflow-wrap:anywhere}
  #mb-screen .mb-comparison .mb-chart{max-height:300px}
  #mb-screen .mb-chart{max-height:280px}
  #mb-nav{padding-inline:max(0px,calc(50% - 700px))}
@@ -115,7 +118,7 @@
  #il-markets-b198 #phase15Watch .phase15-watch-row{border:1px solid var(--il-grid);border-radius:9px;padding:12px;margin:0;min-width:0}
 }
 @media(min-width:1100px){
- #mb-screen[data-page="inventory"]{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #il-markets-b198 #mb-screen[data-page="inventory"]{grid-template-columns:repeat(3,minmax(0,1fr))}
  #mb-screen[data-page="inventory"]>.mb-box:has(.mb-chart){grid-column:span 1}
  #mb-screen .mb-box:has(>.mb-entry){grid-template-columns:repeat(2,minmax(0,1fr))}
 }

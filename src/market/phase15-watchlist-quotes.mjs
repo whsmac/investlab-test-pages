@@ -9,10 +9,10 @@ const verified=async(client,userId,signal)=>{
  const r=await client.auth.getUser();
  if(r.error||!userId||r.data?.user?.id!==userId||r.data?.user?.is_anonymous||signal?.aborted)throw Error('identity');
 };
-export async function readMissingWatchQuotes({client,userId,tickers,signal,now=Date.now,fetchQuotes=fetchYahooSessionQuotes}){
+export async function readMissingWatchQuoteResult({client,userId,tickers,signal,now=Date.now,fetchQuotes=fetchYahooSessionQuotes}){
  await verified(client,userId,signal);
  const wanted=[...new Set(tickers)].filter(ticker).slice(0,YAHOO_MAX_TICKERS);
- if(!wanted.length)return new Map();
+ if(!wanted.length)return {quotes:new Map(),checks:new Map(),limited:false};
  let cache=null;
  try{
   const r=await client.from('investlab_personal_quote_settings').select('user_id,quote_cache').eq('user_id',userId).maybeSingle();
@@ -20,15 +20,38 @@ export async function readMissingWatchQuotes({client,userId,tickers,signal,now=D
  }catch{/* A missing/inaccessible Phase-1 cache is not a missing ticker. */}
  await verified(client,userId,signal);
  const map=effectivePortfolioPrices(new Map(),new Map(wanted.map(t=>[t,cache?.[t]])),now());
+ const checks=new Map([...map.keys()].map(t=>[t,'cache-reused']));
  const missing=wanted.filter(t=>!map.has(t));
+ let limited=false;
  if(missing.length){
   let r;try{r=await fetchQuotes({tickers:missing,signal,now});}catch{/* preserve valid existing cached quotes */}
   await verified(client,userId,signal);
-  const fresh=effectivePortfolioPrices(new Map(),new Map(missing.map(t=>[t,r?.quotes?.get(t)])),now());
-  for(const [t,q] of fresh)map.set(t,q);
+  const returned=r?.quotes instanceof Map?r.quotes:new Map();
+  const fresh=effectivePortfolioPrices(new Map(),new Map(missing.map(t=>[t,returned.get(t)])),now());
+  for(const [t,q] of fresh){map.set(t,q);checks.set(t,'yahoo-checked');}
+  const errors=new Map((Array.isArray(r?.errors)?r.errors:[]).filter(e=>missing.includes(e?.ticker)).map(e=>[e.ticker,e.error]));
+  limited=[...errors.values()].includes('Yahoo HTTP 429');
+  for(const t of missing)if(!fresh.has(t)){
+   const e=errors.get(t),http=typeof e==='string'&&/^Yahoo HTTP [45]\d\d$/.test(e)?e.slice(-3):null;
+   checks.set(t,http==='429'?'rate-limited':http==='402'?'payment-required':http==='401'||http==='403'?'access-limited':http==='404'?'not-found':http?'http-failure':
+    e==='Yahoo 유효 세션 시세 미확인'?'no-valid-quote':e==='Yahoo 최신 시세 조회 실패'?'request-failed':
+    returned.has(t)?'no-valid-quote':!r?'request-failed':limited?'not-checked-rate-limit':'unconfirmed');
+  }
  }
- return map;
+ return {quotes:map,checks,limited};
 }
+// Preserve the original read-only price projection API for existing callers.
+export async function readMissingWatchQuotes(options){
+ return (await readMissingWatchQuoteResult(options)).quotes;
+}
+export const WATCH_QUOTE_CHECK_LABELS=Object.freeze({
+ 'cache-reused':'기존 공통 시세 재사용','yahoo-checked':'Yahoo 시세 확인','rate-limited':'Yahoo 경로 요청 제한 (HTTP 429)',
+ 'payment-required':'Yahoo 경로 결제 요구 (HTTP 402) · 구매하지 않음','access-limited':'Yahoo 경로 접근 제한 (HTTP 401/403)',
+ 'not-found':'Yahoo 경로 페이지 미확인 (HTTP 404) · 종목 상장 여부 미확정','http-failure':'Yahoo 경로 HTTP 오류',
+ 'no-valid-quote':'Yahoo 유효 시세 미확인','request-failed':'Yahoo 조회/응답 처리 실패',
+ 'not-checked-rate-limit':'요청 제한으로 이번 조회 미실행','unconfirmed':'공통 시세 유효 응답 미확인',
+ 'expired':'기존 보완 시세 유효 기간 경과 · 다시 조회 필요','pending':'기존 공통 시세 확인 중'
+});
 export function watchQuoteView(ticker,quote,now=Date.now()){
  const q=effectivePortfolioPrices(new Map(),new Map([[ticker,quote]]),now).get(ticker);
  if(!q)return null;
