@@ -53,3 +53,18 @@ test('source task retains distinct source periods, zero-comparison counts and ex
  assert.equal(paired.targets.find(t=>t.id==='cdx_hy').collectorChecks.length,0);
  assert.equal(q.stored,false);assert.equal(q.formalOutcome,null);
 });
+
+test('FSR fixed figure task matches only its exact audited document, not a different edition or overview',()=>{
+ const figure='https://www.federalreserve.gov/publications/2026-november-financial-stability-report-accessibility-tables.htm#xfig1-4',url=figure.split('#')[0];
+ const rows=[
+  {feed:'fsr',status:'retry',edition:'2026-11-13',sourceUrl:url,httpStatus:403},
+  {feed:'fsr',status:'checked',edition:'2026-05-08',sourceUrl:url.replace('november','may'),latest:'2026-04-23',retrievedAt:at},
+  {feed:'fsr',status:'checked',edition:'2026-11-13',sourceUrl:url.replace('accessibility-tables','overview'),retrievedAt:at}
+ ];
+ const q=prepareRunSourceQueue({trackerAudit:projectIntakeAudit(rows,{completedAt:at})});
+ const task=q.tasks.find(t=>t.sourceUrl===figure),checks=task.targets.find(t=>t.id==='sp500_forward_pe').collectorChecks;
+ assert.equal(checks.length,1);
+ assert.deepEqual([checks[0].collectorSourceUrl,checks[0].sourceMatch,checks[0].publishedOn,checks[0].observation,checks[0].httpStatus],[url,'known-document-fragment','2026-11-13',null,403]);
+ assert.equal(task.action,'review-access-failure-no-bypass');
+ assert.equal(q.formalOutcome,null);
+});

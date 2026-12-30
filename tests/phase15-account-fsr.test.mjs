@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {projectIntakeAudit} from '../scripts/phase15-intake-audit.mjs';
 import {collectFsr,privateSql} from '../scripts/phase15-account-collect.mjs';
 import {INDEX,reportUrls,parseEdition,reportRows,decodeReport} from '../src/market/phase15-account-fsr.mjs';
 import {overviewModel,atObservation} from '../src/market/phase15-overview-model.mjs';
@@ -25,11 +26,23 @@ test('Board edition discovery ignores comments and unchanged historical editions
  const next=await collectFsr({now,seen:first.documents,load:async url=>{calls.push(url);return load(url)}});
  assert.deepEqual(calls,[INDEX]);assert.equal(next.documents.length,0);
  assert.equal(next.audit[0].status,'no-new-edition');
+ const auditCheck=a=>projectIntakeAudit(a,{completedAt:now.toISOString()}).items.find(x=>x.id==='sp500_forward_pe').checks[0];
+ const checked=auditCheck(first.audit),unchanged=auditCheck(next.audit);
+ assert.deepEqual([checked.publishedOn,checked.observation,checked.sourceUrl,checked.kind],[edition,'2027-04-23',tableUrl,'추정']);
+ assert.deepEqual([unchanged.publishedOn,unchanged.observation,unchanged.sourceUrl,unchanged.candidates],[edition,null,INDEX,0]);
  assert.equal((await collectFsr({now,load,reuse:['fsr']})).audit[0].status,'phase1-reuse');
  const changed=await collectFsr({now,load:async url=>({...await load(url),body:Buffer.from(index.replace('20270514','unknown'))})});
  assert.equal(changed.audit[0].status,'retry');
+ assert.equal(changed.audit[0].sourceUrl,INDEX);
+ assert.equal(changed.audit[0].retrievedAt,now.toISOString());
+ const wrongDefinition=await collectFsr({now,load:async url=>url===tableUrl?{...await load(url),body:Buffer.from(table.replace('Forward Price','Trailing Price'))}:load(url)});
+ const failed=auditCheck(wrongDefinition.audit);
+ assert.equal(wrongDefinition.documents.length,0);
+ assert.deepEqual([failed.status,failed.sourceUrl,failed.retrievedAt,failed.peerSourceUrl,failed.peerRetrievedAt,failed.publishedOn,failed.observation],
+  ['retry',tableUrl,now.toISOString(),overviewUrl,now.toISOString(),edition,null]);
  const unavailable=await collectFsr({now,load:async url=>{if(url===tableUrl)throw Error();return load(url)}});
  assert.equal(unavailable.audit[0].status,'retry');
+ assert.equal(unavailable.audit[0].sourceUrl,undefined);
 });
 test('FSR definition, coverage, data close, vintage, and table units are checked independently',()=>{
  for(const text of [table.replace('Forward Price','Trailing Price'),table.replace('month-end','mid-month'),table.replace('>Ratio<','>Percent<'),table.replace('1990-02-01','1990-03-01'),table.replace('2027-may','2027-june'),table.replace('10.00.','12.00.')])

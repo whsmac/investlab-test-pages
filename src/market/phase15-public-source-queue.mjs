@@ -2,6 +2,7 @@
 // Existing reference metadata is not a fetched response or market observation.
 import {buildTrackerSourceGapRegister} from './phase15-tracker-source-gap-register.mjs';
 import {publicResearchUrl} from './phase15-public-research-notes.mjs';
+import {FED_PE_REPORT_URL} from './phase15-account-fsr.mjs';
 const collectorLinks=new Set([
  'https://www.finra.org/rules-guidance/key-topics/margin-accounts/margin-statistics',
  'https://www.dramexchange.com/',
@@ -76,7 +77,11 @@ export function attachSourceQueueAudit(base,parsed){
     ...(Number.isSafeInteger(r.differenceCount)&&r.differenceCount>=0?{differenceCount:r.differenceCount}:{})
    });
    const matching=rows.flatMap(r=>{
-    if(r.sourceUrl===task.sourceUrl)return [{feed:r.feed,status:r.status,reason:r.reason,httpStatus:r.httpStatus,
+    // The HTTP audit uses the document URL; the fixed reference points to
+    // its exact Figure 1.4. Do not generalize this to other fragments,
+    // editions, or indicators, or imply a successful figure parse on failure.
+    const fsrDocument=target.id==='sp500_forward_pe'&&r.feed==='fsr'&&task.sourceUrl===FED_PE_REPORT_URL&&r.sourceUrl===FED_PE_REPORT_URL.split('#')[0];
+    if(r.sourceUrl===task.sourceUrl||fsrDocument)return [{...(fsrDocument?{collectorSourceUrl:r.sourceUrl,sourceMatch:'known-document-fragment'}:{}),feed:r.feed,status:r.status,reason:r.reason,httpStatus:r.httpStatus,
      ...(r.reviewIssues?.length?{reviewIssues:r.reviewIssues.map(x=>[...x])}:{}),...comparison(r),
      ...(r.httpObservedAt?{httpObservedAt:r.httpObservedAt,reusedHttpFailure:r.reusedHttpFailure}:{}),
      retrievedAt:r.retrievedAt,observation:r.observation,reportDay:r.reportDay,kind:r.kind,role:r.role,

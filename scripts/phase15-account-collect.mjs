@@ -516,12 +516,13 @@ export async function collectFsr({now=new Date(),load=downloadPublic,seen=[],reu
  }
  let published,indexResponse;
  try{indexResponse=await get(INDEX,1000000);published=editions(indexResponse.text,end);}
- catch(e){return {documents,audit:[{feed,status:'retry',reason:'fsr-index',...httpIssueFields(e)}]};}
+ catch(e){return {documents,audit:[{feed,status:'retry',reason:'fsr-index',...(indexResponse?{sourceUrl:INDEX,retrievedAt:indexResponse.retrievedAt}:{}),...httpIssueFields(e)}]};}
  for(const edition of published){
   if(edition===BASE_EDITION||[...known].some(k=>k.startsWith('p15fsr_'+edition.replaceAll('-','')+'_')))continue;
+  const [info,table]=reportUrls(edition);
+  let overview,report;
   try{
-   const [info,table]=reportUrls(edition);
-   const [overview,report]=await Promise.all([get(info,1000000),get(table,12000000)]);
+   [overview,report]=await Promise.all([get(info,1000000),get(table,12000000)]);
    const p={format:'P15_FSR_1',scope:'private-descriptive-only',published:null,
     ...parseEdition(edition,overview.text,report.text),receipt:report.receipt,overviewReceipt:overview.receipt,
     retrievedAt:report.retrievedAt};
@@ -529,7 +530,7 @@ export async function collectFsr({now=new Date(),load=downloadPublic,seen=[],reu
    ensure(validReport(key,p,digest));
    documents.push({document_key:key,payload:p});
    audit.push({feed,edition,latest:p.close,months:p.months.length,status:'checked',sourceUrl:table,retrievedAt:report.retrievedAt,candidates:1});
-  }catch(e){audit.push({feed,edition,status:'retry',reason:'fsr-edition',...httpIssueFields(e)});}
+  }catch(e){audit.push({feed,edition,status:'retry',reason:'fsr-edition',...(report?{sourceUrl:table,retrievedAt:report.retrievedAt,peerSourceUrl:info,peerRetrievedAt:overview.retrievedAt}:{}),...httpIssueFields(e)});}
  }
  if(!audit.length)audit.push({feed,status:'no-new-edition',latestEdition:published.at(-1),sourceUrl:INDEX,retrievedAt:indexResponse.retrievedAt,candidates:0});
  return {documents,audit};
