@@ -380,3 +380,16 @@ test('1.5 a649311b keeps the new trade sample apart from the reported CDX series
  assert.match(ref('cdx_hy').note,/105\.95 \(단위 미확정\)/);
  assert.ok(ref('cdx_hy').comparisonUrl!==ref('cdx_hy').url);
 });
+
+test('public comparisons preserve the Wednesday balance and separate quarterly reports from forecasts',()=>{
+ const rows=inputRoutes({used:[],excluded:[]},false);
+ const ref=id=>rows.find(r=>r.route.id===id).reference;
+ assert.equal(ref('bank_reserves').display,'3006153 USD 백만');
+ assert.match(ref('bank_reserves').note,/주 평균 2950373/);
+ assert.match(ref('tga').note,/주 평균 900374/);
+ assert.equal(ref('sp500_forward_pe').kind,'보고/선행 추정');
+ const growth=ref('nasdaq100_growth_margin');
+ assert.equal(growth.display,'EPS 성장률 40.5%');
+ assert.match(growth.note,/2026-09-30.*22.3% \(87\/99개사\).*22.7% \(88\/99개사\)/);
+ assert.match(growth.comparisonUrl,/filings\.report/);
+});

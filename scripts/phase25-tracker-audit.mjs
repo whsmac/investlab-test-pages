@@ -25,11 +25,10 @@ import {releaseDelay} from '../src/phase25/release-delay.mjs';
 import {readFile} from 'node:fs/promises';
 import {join,resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
-import {forecast,readForecast,models,currentVersions} from '../src/analysis/phase25-market-forecast.mjs';
+import {forecast,readForecast,focusModel,models,currentVersions} from '../src/analysis/phase25-market-forecast.mjs';
 import {trackerDefinitions} from '../src/phase25/tracker-model.mjs';
 import {LOCAL_FILE_PLAN} from '../src/market/phase15-local-file-plan.mjs';
 import {ALL_PRIVATE_IDS} from '../src/market/phase15-official-gap.mjs';
-import {yahooBase} from '../src/market/phase15-yahoo-vix.mjs';
 
 export async function publishedSnapshot(dir,today=new Date()){
  const files=['market-index-benchmarks','market-trends-public-review','portfolio-public-history','recent-usdkrw-history'];
@@ -44,38 +43,36 @@ export async function publishedSnapshot(dir,today=new Date()){
   reads.set(file,'read');
   return Response.json(parsed);
  };
- const {indices,items,fx,publication}=await readForecast({origin,fetcher,context:true,clock:()=>today});
- return {indices,items,reads,publication,portfolio:fx?.portfolioPrices};
+ const {indices,items,fx,inputIssues,publication}=await readForecast({origin,fetcher,context:true,clock:()=>today});
+ return {indices,items,fx,inputIssues,reads,publication,portfolio:fx?.portfolioPrices};
 }
 
-export async function audit(dir,today=new Date()){
- const {indices,items,reads,portfolio,publication}=await publishedSnapshot(dir,today);
+export async function audit(dir,today=new Date(),{compareArchived=false}={}){
+ const {indices,items,fx,inputIssues,reads,portfolio,publication}=await publishedSnapshot(dir,today);
  // Review metadata is dated separately from the market close. Never feed
  // these later research notes back into the historical forecast.
  const {routes,lanes}=today.getTime()>=Date.parse(dailyReview.completedAt)?sourceReview(null,today.toISOString()):{};
  const results={},pairedInputs=[];
  for(const [symbol,rows] of indices){
-  const forecasts=Object.keys(models).map(key=>forecast(rows,key,items,true));
-  const selected=forecasts.filter(f=>currentVersions[f.model]&&f.estimates.length)
-   .sort((a,b)=>currentVersions[b.model]-currentVersions[a.model])[0]??forecasts.find(f=>f.model==='consensus');
+  // Match the screen even if another archived model can issue a forecast.
+  const forecasts=(compareArchived?Object.keys(models):[focusModel]).map(key=>forecast(rows,key,items,true));
+  const selected=forecasts.find(f=>f.model===focusModel);
   const issued=selected.estimates.length>0;
   const pair=publicPair(symbol,rows.at(-1).date,rows.at(-1).close,selected);
   if(pair)pairedInputs.push(pair);
   const {coverage,matches}=selected;
-  const roles=new Map(inputRoutes(coverage,issued).map(r=>[r.route.id,r]));
+  const roles=new Map(inputRoutes(coverage,issued,{fx,inputIssues},rows.at(-1).date).map(r=>[r.route.id,r]));
   const definitions=trackerDefinitions.map(({id,label,group})=>{
    const row=issued&&coverage.used.find(u=>u.id===id);
-   const reason=!issued?'공통 표본 또는 비교 축 부족':coverage.excluded.find(r=>r.id===id)?.reason;
    const archives=LOCAL_FILE_PLAN.filter(f=>f.ids.includes(id)).map(f=>f.name);
    const stored=ALL_PRIVATE_IDS.includes(id);
-   const {role,sessions,window}=roles.get(id);
+   const {role,sessions,window,reference,reason}=roles.get(id);
    const route=routes?.items.find(r=>r.id===id);
    if(routes&&!route)throw Error('입수 경로 누락 '+id);
-   return {id,label,group,role,sessions,window,
+   return {id,label,group,role,sessions,window,reference,
     intake:route?{checkedOn:routes.checkedOn,mode:route.mode,source:route.source,scope:route.scope,
      cadence:route.cadence,edition:dailyLaneSummary(lanes,id),summary:dailyRouteCoverageSummary(routes,id)}:null,
-    used:!!row,reason:row?null:issued&&id==='vix'?
-    'Yahoo 공개 종가 '+yahooBase.length+'건 · 장기 이력 부족':reason,
+    used:!!row,reason,
     observation:row?{role:row.valuationProxy?'선행 배수 가정':row.mix?'HBM 혼합 ASP 가정':row.reportEstimate?'보도일 기준 누적 추정':row.partial?'분기 EPS 부분 활용':row.scenario?'발표일 기준 전망 시나리오':row.currentOnly?'현재 신호':'과거 비교',description:row.description,url:row.url,source:row.source,date:row.date,previousDate:row.previousDate,
      confirmation:row.confirmation,classification:row.estimated?'추정':'보고',fieldLabels:row.fieldLabels,values:row.fields,unit:row.unit,comparable:row.comparable}:null,
     privateReaderRegistered:stored,archiveFiles:archives};
@@ -83,7 +80,7 @@ export async function audit(dir,today=new Date()){
   if(definitions.length!==47||new Set(definitions.map(d=>d.id)).size!==47||
      coverage.used.length+coverage.excluded.length!==47)throw Error('트래커 대장 불일치');
   const original=forecasts.find(f=>f.model==='rollingRelease');
-  const timing=original.estimates.length?releaseDelay(rows,items,original.coverage,original.estimates):null;
+  const timing=original?.estimates.length?releaseDelay(rows,items,original.coverage,original.estimates):null;
   const risk=issued?releaseRisk(coverage.events,rows.at(-1).date,rows.at(-1).close):null;
   const replays=symbol==='NDX'&&risk?['TQQQ','QLD'].map(t=>fundReplay(risk,coverage.events,portfolioRowsFor(portfolio,t),t)).filter(Boolean):[];
   // Same publication, not an issue history. Raw differences before rounding.
@@ -116,7 +113,7 @@ export function summary({results,shared,publication}){
   lines.push([symbol,r.asOf,r.closeSource,r.close.toFixed(2),r.model,...[0,4,9].map(i=>path[i]?.toFixed(2)??'보류')].join(' | '));
  }
  lines.push('','거래일 기준 모델 추정이며 실현 성과와 구분합니다.');
- if(publication)lines.push('','## 제안 v150 · 후속 게시본 확인','',...publication.map(s=>'- '+s));
+ if(publication)lines.push('','## 게시 자료 기준일','',...publication.map(s=>'- '+s));
  if(shared)lines.push('','## 제안 v122 · 47개 지표의 공개 모델 공통 가정','',...publicPairText(shared).map(t=>'- '+t));
  for(const [symbol,r] of Object.entries(results)){
   if(r.contract)lines.push('','## 제안 v136 · '+symbol+' 월별 계약가 대조','',...r.contract.map(t=>'- '+t));
@@ -175,7 +172,7 @@ export function summary({results,shared,publication}){
 }
 if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url){
  if(!process.argv[2])throw Error('기존 게시 파일 디렉터리 필요');
- const now=new Date(),data=await audit(process.argv[2],now);
+ const now=new Date(),data=await audit(process.argv[2],now,{compareArchived:process.argv.includes('--compare-archived')});
  if(process.argv[3]==='--roles')console.log(JSON.stringify(publicRoles(data),null,2));
  else if(process.argv[3]==='--compare-roles'){
   if(!process.argv[4])throw Error('이전 --roles 결과 파일 필요');

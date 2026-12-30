@@ -28,6 +28,22 @@ export function museReview({results,date},now){
   for(const d of byId.values())counts.set(d.role,(counts.get(d.role)??0)+1);
   rows.push('- '+symbol+' · '+r.asOf+' 종가 기준 · '+r.model+' · '+[...counts].map(([k,n])=>k+' '+n+'개').join(' · '));
  }
+ rows.push('','## 화면 11 대조 · 공개 47개 지표','',
+  '참고값은 모델에 합산하지 않습니다. 관측일이 없으면 발표일이나 검토일을 표시합니다.','',
+  '지표 | NDX / SPX | 직접 입력 근거 | 1.5 공개 참고 | 구분 및 대조 사항',
+  '---|---|---|---|---');
+ for(const {id,label} of trackerDefinitions){
+  const a=roles.get('NDX').get(id),b=roles.get('SPX').get(id);
+  const evidence=new Set(),notes=new Set(),refs=new Set();
+  for(const {observation:v,reference:r} of [a,b]){
+   if(v)evidence.add([v.date,v.values?.join(', '),v.unit,v.classification,v.source].filter(Boolean).join(' '));
+   if(!r)continue;
+   refs.add(r.date+' · '+r.display+' · '+r.kind+' · ['+r.source+']('+r.url+')');
+   if(r.note)notes.add(r.note+(r.comparisonUrl?' [대조 원문]('+r.comparisonUrl+')':''));
+  }
+  rows.push([label,a.role+' / '+b.role,...[evidence,refs,notes].map(set=>[...set].join(' / ')||'—')]
+   .map(cell=>cell.replaceAll('|','&#124;')).join(' | '));
+ }
  const review=disposition(now);
  if(review)rows.push('','## 원자료 확보 상태 · '+review.checkedOn+' KST','',review.summary,
   '공급사 재고는 별도입니다. 나머지 33개는 동일 정의 차이가 따로 기록되지 않았으며 트래커 원행 일치를 뜻하지 않습니다.');

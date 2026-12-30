@@ -2,7 +2,8 @@
 // to model histories, private receipts or an earlier forecast's inputs.
 import {dashboardReference} from '../market/phase15-dashboard-reference.mjs';
 import {FARSIDE_B174} from '../market/phase15-btc-farside-audit.mjs';
-import {CDX_NEW_REPORT,GS_FLOW,ICI_DOMESTIC} from '../market/phase15-public-gap-followup.mjs';
+import {h41BasisReference} from '../market/phase15-h41-basis-reference.mjs';
+import {NDX_Q3_REFERENCE,CDX_NEW_REPORT,GS_FLOW,ICI_DOMESTIC} from '../market/phase15-public-gap-followup.mjs';
 import {SENTIMENT_PUBLIC,HBM_GB_REPORTS,NASDAQ_NTM} from '../market/phase15-use-followup.mjs';
 import {MEMORY_SPOT} from '../market/phase15-memory-spot-reference.mjs';
 import {DEFINITION_NOTES} from '../market/phase15-public-evidence.mjs';
@@ -10,6 +11,12 @@ import {DEFINITION_NOTES} from '../market/phase15-public-evidence.mjs';
 import {NDX_XTB_REPORT} from '../market/phase15-ndx-valuation-report.mjs';
 
 function comparison(id,r){
+ const basis=h41BasisReference(id,r.asOf);
+ if(basis)return basis.publication+' 발표 · 같은 주 평균 '+basis.average+' USD 백만 (보고)';
+ if(id==='nasdaq100_growth_margin'){
+  const q=NDX_Q3_REFERENCE;
+  return q.source+' · '+q.asOf+' 분기 실적 보고 · 매출 성장률 '+q.revenue+'% ('+q.revenueSample+'/'+q.total+'개사) · 순이익률 '+q.margin+'% ('+q.marginSample+'/'+q.total+'개사) · 연간 전망과 별도';
+ }
  if(id==='cdx_ig'||id==='cdx_hy'){
   const first=r.points[0],x=CDX_NEW_REPORT;
   const quote=id==='cdx_ig'?x.ig+'bp · '+x.igTrades+'건 · 공식 지수 호가 미대조':
@@ -73,7 +80,8 @@ export function trackerReference(id,input,fx,asOf){
  const conflict=id==='nasdaq100'&&input?.date===date&&Number.isFinite(input.fields?.[0])&&
   input.fields[0].toFixed(2)!==r.value.toFixed(2);
  const note=[r.note,comparison(id,r),conflict&&'같은 날짜의 모델 입력 '+input.fields[0].toFixed(2)+'pt와 다름 · 원표 대조 전 · 입력값 유지'].filter(Boolean).join(' · ');
- const comparisonUrl=id==='nasdaq100_forward_pe'?NDX_XTB_REPORT.source:
+ const comparisonUrl=id==='nasdaq100_growth_margin'?NDX_Q3_REFERENCE.url:
+  id==='nasdaq100_forward_pe'?NDX_XTB_REPORT.source:
   ['cdx_ig','cdx_hy'].includes(id)?CDX_NEW_REPORT.url:null;
- return {comparisonUrl,date,display,kind:r.kind,source:r.source,url:r.url,note,conflict};
+ return {comparisonUrl,date,display,kind:id==='sp500_forward_pe'?'보고/선행 추정':r.kind,source:r.source,url:r.url,note,conflict};
 }
