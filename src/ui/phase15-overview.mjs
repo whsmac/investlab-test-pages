@@ -178,7 +178,7 @@ function appendReferencePlot(box,r){
   const coords=r.points.map(p=>[6+(day(p.date)-from)/(to-from)*288,8+(hi===lo?.5:(hi-p.value)/(hi-lo))*54]);
   const add=(tag,attrs,text)=>{const n=document.createElementNS(ns,tag);Object.entries(attrs).forEach(([k,v])=>n.setAttribute(k,v));if(text!==undefined)n.textContent=text;svg.append(n);};
   for(const y of [8,35,62])add('line',{x1:6,x2:294,y1:y,y2:y,stroke:'var(--il-grid)'});
-  if(!r.discrete)for(let i=1;i<coords.length;i++){if(r.points[i].breakBefore)continue;const [x1,y1]=coords[i-1],[x2,y2]=coords[i];add('line',{x1,y1,x2,y2,stroke:'#8db8ff','stroke-width':2});}
+  if(!r.discrete)for(let i=1;i<coords.length;i++){if(r.points[i].breakBefore||(r.gapDays&&day(r.points[i].date)-day(r.points[i-1].date)>r.gapDays))continue;const [x1,y1]=coords[i-1],[x2,y2]=coords[i];add('line',{x1,y1,x2,y2,stroke:'#8db8ff','stroke-width':2});}
   coords.forEach(([cx,cy],i)=>{if(r.discrete||i===coords.length-1||r.points[i].breakBefore)add('circle',{cx,cy,r:3,fill:'#8db8ff'});});
   add('text',{x:6,y:80,fill:'#bccbe0','font-size':11},r.points[0].date);add('text',{x:294,y:80,'text-anchor':'end',fill:'#bccbe0','font-size':11},r.points.at(-1).date);
   box.append(svg,make('small',r.periodNote));
@@ -215,7 +215,7 @@ function build(card,m){
  const provenance=make('p','');provenance.className='tracker-provenance muted';
  const basis=m.view.latest?.date,source=m.source||m.view.latest?.source||m.item.binding?.source||m.item.binding?.candidate||'원천 확인 대기';
  const kind=m.view.latest?.kind||(m.view.latest?.estimated||m.item.estimated?'추정':m.view.latest?'보고/관측':'미확보');
- provenance.textContent=[basis?'기준 '+basis:'기준일 미확인',source,kind].join(' · ');
+ provenance.textContent=publicRef&&!m.view.latest?'개인 보관 이력 복원 전 · 공개 확인값': [basis?'기준 '+basis:'기준일 미확인',source,kind].join(' · ');
  q('.il-numbers').after(provenance);
  if(publicRef&&(!m.view.latest||id==='margin_debt'))provenance.after(referenceBlock(publicRef));
  const available=m.points.length>1;
@@ -298,6 +298,7 @@ export function mountOverview(root,items,p,chunks,rows,context){
   const item=items.get(card.dataset.indicatorId),model=overviewModel(item,p,chunks,rows,context?.phaseOne);
   model.history=overviewModel(item,item.id==='vix'||item.id==='cnn_fear_greed'||item.id==='fear_greed'?'6m':'3y',chunks,rows,context?.phaseOne);
   model.publicLong=dashboardReference(item,'3y');
+  if(item.id==='nasdaq100_growth_margin'){const p=chunks.find(c=>c?.key==='ndx-members'&&c.proof==='exact-receipt')?.packet;const saved=rows.find(r=>r.id===item.id&&Array.isArray(r.pair));model.ndxMembers=saved?.pair||p?.rows?.map(([q,growth,margin])=>({date:q.slice(0,4)+'-'+['03-31','06-30','09-30','12-31'][Number(q.at(-1))-1],quarter:q,value:{growth,margin}}))||[];}
   if(item.id==='gpu_price'){const base=chunks.find(c=>c?.key==='gpu-month'&&c.proof==='exact-receipt')?.months||[];model.gpuMonthly=gpuMonths(base,rows.filter(r=>r.id===item.id&&r.gpu).map(r=>r.gpu));}
   if(item.id==='sp500_forward_pe'){const base=chunks.find(c=>c?.key==='fsr-pe'&&c.proof==='exact-receipt')?.edition;model.longRows=reportRows([base,...rows.filter(r=>r.id===item.id&&r.fsr).map(r=>r.fsr)])?.rows;}
   const flow=flowOverviewDetails(item,chunks,rows,context?.facts||[]);model.flowReferences=flow.references;model.flowReferenceIssue=flow.issue;
