@@ -1,3 +1,4 @@
+import {walkWindows} from './owner-walk.mjs';
 import {ownerOutcomes} from './owner-outcomes.mjs';
 import {reportScenario} from './owner-reports.mjs';
 import {creditWeeks,creditOutcomes} from './weekly-credit.mjs';
@@ -147,7 +148,8 @@ export async function archiveAudit(client,current,market,showSources,ticket,offe
   restoredIntake(intakeStatus(coverage[0].date),archive?.items,rows):null;
  const reportStudy=reportScenario(consensus,archive?.supplemental?.failed?[]:archive?.supplemental?.facts,archive?.items,market);
  const outcomes=archive&&!archive.supplemental.failed?ownerOutcomes(market?.indices,archive.items,archive.supplemental.facts):null;
- return {outcomes,reportStudy,credit:creditReview(archive?.items,paths),intake,counts,groups,comparison,coverage,references,risk,session,heldReview,
+ const walk=walkWindows(market?.indices,archive?.items);
+ return {walk,outcomes,reportStudy,credit:creditReview(archive?.items,paths),intake,counts,groups,comparison,coverage,references,risk,session,heldReview,
   revisions:heldReview.some(r=>r.id==='m2')?m2Revisions(archive?.items.get('m2')):null,
   weekly,extensions,pool,bridge:weeklyBridge(weekly,paths),
   timeline,

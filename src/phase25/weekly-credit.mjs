@@ -5,7 +5,7 @@ import {weeklyMeans} from './weekly-bridge.mjs';
 const ids=['cdx_ig','cdx_hy'];
 // Only authenticated owner archive projections. The mixed daily report at
 // the end has different provenance and cannot fill missing history dates.
-function series(items,id){
+export function series(items,id){
  const item=items?.get(id);
  if(!item?.private||item.modelEligible!==false||item.unit!=='bp'||!item.rows?.length)return null;
  const map=new Map();

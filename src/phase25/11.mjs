@@ -1,3 +1,4 @@
+import {walkPanel} from './owner-walk.mjs';
 import {ownerOutcomePanel} from './owner-outcomes.mjs';
 import {reportPanel} from './owner-reports.mjs';
 import {earningsReturns} from './earnings-returns.mjs';
@@ -338,7 +339,7 @@ function archivePanel(root,market){
    const client=await existingM2Client();
    const {archiveAudit}=await import('./archive-audit.mjs');
    const citations=document.createDocumentFragment();
-   const {outcomes,reportStudy,credit,intake,counts:c,groups,comparison,coverage,references,updates,risk,session,heldReview,operations,bitcoin,timeline,revisions,weekly,bridge,extensions,pool}=await archiveAudit(client,current,market,(hbm,fed)=>ownerCitations(citations,hbm,fed),previous,(handle,n)=>{
+   const {walk,outcomes,reportStudy,credit,intake,counts:c,groups,comparison,coverage,references,updates,risk,session,heldReview,operations,bitcoin,timeline,revisions,weekly,bridge,extensions,pool}=await archiveAudit(client,current,market,(hbm,fed)=>ownerCitations(citations,hbm,fed),previous,(handle,n)=>{
     ticket=handle;
     resume.textContent='미완료 경로 '+n+'개만 다시 읽기';
    });
@@ -397,6 +398,7 @@ function archivePanel(root,market){
     if(bridge)bridgePanel(output,bridge,weekly,extensions,pool);
     if(reportStudy)reportPanel(output,reportStudy);
     if(outcomes)ownerOutcomePanel(output,outcomes);
+    if(walk)walkPanel(output,walk,market,current);
     if(weekly){
      const view=fold(output,'제안 v129 · 보관 6개 조건과 두 지수의 같은 주 흐름');
      el(view,'p','기준 주 '+weekly.start+' ~ '+weekly.end+' · 비교 '+weekly.first+' ~ '+weekly.through+' 중 '+weekly.n+'주 · 수요일 종가 기준');
