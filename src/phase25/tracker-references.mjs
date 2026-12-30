@@ -140,7 +140,12 @@ function referenceComparisons(id,asOf){
   const citations=trade.points.filter(p=>p.corroboration).map(({source,corroboration:c})=>({
    source,url:c.url,detail:c.published+' 보도 · '+c.through+'까지 · '+c.basis+publicationNote(c.published,asOf)
   }));
+  const ask=trade.askComparison,later=ask.later;
   return [...executions,...citations,...chip,
+   {source:ask.source,url:ask.url,detail:ask.asOf+' 기준 · '+ask.published+' 보도 · 호가 '+usd(ask.value)+
+    ' USD · 체결 중앙값 '+usd(ask.executedMedian)+' USD · 표본 수 미확인 · '+ask.basis+publicationNote(ask.published,asOf)},
+   {source:later.source,url:later.url,detail:later.asOf+' 기준 · H100 PCIe 호가 '+usd(later.value)+' USD 보고 · '+
+    later.sample+'건 · 체결 표본과 구분'+(asOf&&later.asOf>asOf?' · 전망 기준일 이후 관측':'')},
    {source:offer.source,url:offer.url,
     detail:offer.asOf+' 조회 · '+offer.updatedAt+' 갱신 · H100 PCIe · '+offer.kind+' · eBay 중고 '+usd(offer.ebayUsed)+' USD · Amazon 신품 '+
      usd(offer.amazonNew)+' USD · '+offer.priorDate+' eBay '+usd(offer.priorEbay)+' USD (당시 상태 미확인)'+
@@ -205,8 +210,11 @@ function referenceComparisons(id,asOf){
   comparisons.push({source:CDX_PUBLIC_DAILY.source,url:CDX_PUBLIC_DAILY.url,
    detail:CDX_PUBLIC_DAILY.asOf+' 기준 · '+CDX_PUBLIC_DAILY.checkedOn+' 확인 · '+prior.value+' '+prior.unit+' '+prior.kind+
     (prior.equivalentSpread!=null?' · 등가 스프레드 '+prior.equivalentSpread+'bp 환산 추정':'')+' · 정확 게시시각 미확인'});
-  if(id==='cdx_ig')comparisons.push({source:t.source,url:t.url,detail:t.asOf+' 기준 · '+t.kind+' · '+t.value+
-   'bp · '+t.trades+'건 · 전일 대비 '+t.dayChange+'bp · 전주 대비 '+t.weekChange+'bp · 표본 상이 · 공식 종가와 구분'});
+  if(id==='cdx_ig')comparisons.push(
+   {source:t.source,url:t.url,detail:t.asOf+' 기준 · '+t.kind+' · '+t.value+
+    'bp · '+t.trades+'건 · 전일 대비 '+t.dayChange+'bp · 전주 대비 '+t.weekChange+'bp · 공식 종가와 구분'+
+    (asOf&&t.asOf>asOf?' · 전망 기준일 이후 관측':'')},
+   {source:t.source,url:t.methodUrl,detail:t.asOf+' 기준 집계 방식 · 5년물 거래 명목금액 가중 · 거래 중앙값 및 정산가격과 구분'});
   const h=CDX_MATTERFACT_HISTORY,group=id==='cdx_ig'?h.ig:h.hy;
   // A weekly trade median is neither a close nor a continuous contract.
   for(const series of group.series.slice().reverse()){
@@ -263,10 +271,13 @@ function referenceComparisons(id,asOf){
     ' · 방향만 확인 · 금액 미확인'+publicationNote(d.published,asOf)});
  }
  if(id==='pension_buying'){
-  const r=PENSION_REVISION_REFERENCE;
+  const r=PENSION_REVISION_REFERENCE,b=r.priorBreakdown,d=r.latestDirection;
   reports.push({source:r.source,url:r.url,
    detail:r.published+' 보도 · '+r.kind+' · 연말 매수 전망 '+r.priorDate+' '+r.prior+
-    ' → '+r.date+' '+r.value+' 십억 USD · 기존 32십억 USD 전망과 산식 동일성 미확인 · 합산 및 실거래 반영 제외'+publicationNote(r.published,asOf)});
+    ' → '+r.date+' '+r.value+' 십억 USD · '+r.target+' 대상 · 수정 전망은 월말 '+d.monthly+'·분기말 '+d.quarterly+
+    ' (각 금액 미확인) · 기존 32십억 USD 전망과 산식 동일성 미확인 · 합산 및 실거래 반영 제외'+publicationNote(r.published,asOf)},
+   {source:b.source,url:b.url,detail:b.published+' 보도 · '+r.target+' 대상 · '+r.priorDate+' 전망 추정 내역 · 월말 매수 '+
+    b.monthly+' · 분기말 매수 '+b.quarterly+' 십억 USD · 기존 전망의 구성액으로 중복 합산 제외'+publicationNote(b.published,asOf)});
   reports.push(...pensionReports(asOf));
  }
  // One article can report several observation weeks. Match the full

@@ -43,7 +43,7 @@ function referenceKey(value){
  }catch{return value;}
 }
 const creditReferences=referenceSet([IRATES_CDX_SOURCE,IRATES_CDX_PROVIDER,CDX_LATEST_PUBLIC.source,CDX_LATEST_PUBLIC.url,CDX_LATEST_PUBLIC.crosscheck,
- ...[CDX_MATTERFACT_HISTORY,CDX_LCH_REFERENCE,CDX_NEW_REPORT,CDX_TERMINALFIN].flatMap(r=>[r.source,r.url])]);
+ CDX_TERMINALFIN.methodUrl,...[CDX_MATTERFACT_HISTORY,CDX_LCH_REFERENCE,CDX_NEW_REPORT,CDX_TERMINALFIN].flatMap(r=>[r.source,r.url])]);
 const fundReports=[...LIPPER_US_EQUITY.points,...LIPPER_US_EQUITY.otherVintages,LIPPER_US_EQUITY.priorVintage];
 const clientReferences=referenceSet([BOFA_CLIENT_FLOW,BOFA_CLIENT_FLOW.direction,BOFA_CLIENT_FLOW.weekly,BOFA_CLIENT_FLOW.ytd].flatMap(r=>[r.source,r.url]));
 const fundReferences=referenceSet([ICI_DOMESTIC.source,ICI_DOMESTIC.url,...fundReports.map(r=>r.url)]);
@@ -60,7 +60,7 @@ const valuationReports=referenceSet([...Object.values(valuationLinks),...valuati
 // The Longbridge headline is EPS growth only, not a growth/margin pair.
 const earningsReports=referenceSet([dashboardReference({id:'nasdaq100_growth_margin'},'1Y')?.url,NDX_CY_ESTIMATE.url,NDX_QUARTER_REPORT.url,NDX_Q2_OFFICIAL.url,
  NDX_NET_INCOME_Q_REPORT.url,NDX_Q3_BREADTH.url,...NDX_Q2_EARNINGS_RELEASES.map(r=>r.url),...NDX_Q3_OFFICIAL_REPORTS.map(r=>r.url),NDX_STERLING_EPS.url,NDX_STERLING_EPS.source,NDX_NTM_EARNINGS_FORECAST.url,NDX_NTM_EARNINGS_FORECAST.source]);
-const gpuReferences=referenceSet([gpuRentalUrl,
+const gpuReferences=referenceSet([gpuRentalUrl,GPU_EXECUTED_ROLLING.askComparison.url,GPU_EXECUTED_ROLLING.askComparison.later.url,
  ...DEFINITION_NOTES.filter(r=>r.key==='gpu_price@value_source').map(r=>r.corroboration),
  ...GPU_EXECUTED_ROLLING.points.flatMap(p=>[p.source,p.url,p.corroboration?.url].filter(Boolean)),GPU_RETAIL_OFFER_REFERENCE.source,GPU_RETAIL_OFFER_REFERENCE.url,GPU_PUBLIC_MTD.url]);
 export const hbmEstimate=Object.freeze({
@@ -76,7 +76,7 @@ const forecastArticles=new Set([
  ...PUBLIC_FACTS.filter(f=>['retail_buying','institutional_buying'].includes(f.id)&&f.kind?.includes('추정')).map(f=>f.url),
  GS_FLOW.url,...CTA_PUBLIC_REFERENCE.points.map(r=>r.url),CTA_PUBLIC_REFERENCE.separate.url,
  PENSION_NOVEMBER_REPORT.url,PENSION_PRIOR_REPORTS.month.url,PENSION_PRIOR_REPORTS.quarter.url,PENSION_PRIOR_REPORTS.quarter.corroborationUrl,
- PENSION_REVISION_REFERENCE.url,...PENSION_REPORTS.map(r=>r.url)
+ PENSION_REVISION_REFERENCE.url,PENSION_REVISION_REFERENCE.priorBreakdown.url,...PENSION_REPORTS.map(r=>r.url)
 ].map(articleKey).filter(Boolean));
 // Share the displayed secondary links with the import guard, including
 // the old escaped Finhacker URL in previously exported CSV files.

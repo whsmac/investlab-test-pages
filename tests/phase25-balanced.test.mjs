@@ -455,10 +455,10 @@ test('CNN corroboration uses the report day separately without duplicating a clo
  const row=inputRoutes({used:[],excluded:[]},false).find(r=>r.route.id==='cnn_fear_greed');
  assert.ok(!row.input);
  const reports=row.reference.comparisons.filter(r=>r.source.startsWith('Benzinga'));
- assert.equal(reports.length,110);
- assert.equal(new Set(reports.map(r=>r.detail.slice(0,10))).size,110);
- assert.match(row.reference.note,/정수 반올림 일치 25\/108.*결합 제외/);
- assert.match(reports.at(-1).detail,/2026-07-23 마감 39.7점/);
+ assert.equal(reports.length,128);
+ assert.equal(new Set(reports.map(r=>r.detail.slice(0,10))).size,128);
+ assert.match(row.reference.note,/정수 반올림 일치 30\/126.*결합 제외/);
+ assert.match(reports.at(-1).detail,/2026-06-26 마감 24.8점/);
  assert.ok(!reports.some(r=>r.detail.startsWith('2026-08-14')));
  assert.ok(row.reference.comparisons.some(r=>r.detail.includes('08-14 마감 제외')&&r.url.includes('benzinga.com')));
  assert.match(reports.find(r=>r.detail.startsWith('2026-09-11')).detail,/2026-09-11 마감 33점 · 2026-09-14 보도.*9\/15 수정.*미대조/);
@@ -572,7 +572,11 @@ test('separate fund vintages, NDX mixed earnings and CDX samples remain referenc
  assert.ok(refs('nasdaq100_growth_margin').some(r=>/12-03 공개.*53%.*적자 구성사 비율 4%.*순이익률 아님/.test(r.detail)));
  assert.ok(refs('retail_buying').some(r=>/34.06.*주식 -78.11 .*ETF 44.06.*주간 합산 제외/.test(r.detail)));
  assert.ok(refs('gpu_price').some(r=>/12-07 보도.*재인용.*신규 집계/.test(r.detail)));
- assert.ok(refs('cdx_ig').some(r=>r.detail.includes('55.9bp')));
+ assert.ok(refs('cdx_ig').some(r=>/5Y 명목금액 가중.*55\.9bp.*151건/.test(r.detail)));
+ assert.ok(refs('gpu_price').some(r=>/12-23 기준.*호가 53,500.*28,500.*개별 신규 체결 아님/.test(r.detail)));
+ assert.ok(refs('gpu_price').some(r=>/12-27 기준.*호가 52,000.*10건/.test(r.detail)));
+ assert.ok(refs('pension_buying').some(r=>/12-15 전망 추정 내역.*월말 매수 21.*분기말 매수 42/.test(r.detail)));
+ assert.ok(refs('pension_buying').some(r=>/12-31 대상.*월말 매도·분기말 매수.*각 금액 미확인/.test(r.detail)));
  assert.ok(!refs('cdx_hy').some(r=>r.detail.includes('55.9bp')));
 });
 
