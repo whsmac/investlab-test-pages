@@ -85,7 +85,7 @@ test('follow-up keeps disclosed observations, report vintages and holdings compa
  const inventory=supplierReports.find(r=>r.url.includes('153590'));
  assert.equal(inventory.asOf,null);assert.equal(inventory.kind,'추정');assert.match(inventory.text,/약 3주/);
  assert.equal(NASDAQ_NTM.at(-1).date,'2026-12-15');
- assert.equal(NASDAQ_NTM[0].value,25.6);assert.match(NASDAQ_NTM[0].basis,/거래일 종가 아님/);assert.equal(NASDAQ_NTM.find(r=>r.date==='2026-01-20').value,24.65);assert.equal(NASDAQ_NTM.length,16);assert.equal(SOX_NTM.length,13);assert.equal(SOX_NTM[0].value,25.53);assert.equal(SOX_NTM.at(-1).value,21.89);
+ assert.equal(NASDAQ_NTM[0].value,25.6);assert.match(NASDAQ_NTM[0].basis,/거래일 종가 아님/);assert.equal(NASDAQ_NTM.find(r=>r.date==='2026-01-20').value,24.65);assert.equal(NASDAQ_NTM.length,17);assert.equal(SOX_NTM.length,13);assert.equal(SOX_NTM[0].value,25.53);assert.equal(SOX_NTM.at(-1).value,21.89);
  assert.equal(NASDAQ_NTM.find(r=>r.date==='2026-06-02').value,24.96);
  for(const [date,ndx,sox] of [['2026-04-08',22.09,19.87],['2026-08-05',22.11,21.28],['2026-08-17',22.21,21.89],['2026-09-28',21.74,21.89]]){
   assert.equal(NASDAQ_NTM.find(r=>r.date===date).value,ndx);assert.equal(SOX_NTM.find(r=>r.date===date).value,sox);
@@ -366,4 +366,12 @@ test('historical public observations keep missing dates and explicit report limi
  assert.ok(GPU_EXECUTED_ROLLING.points[0].basis.includes('11/2'));
  assert.ok(GPU_EXECUTED_ROLLING.points[2].basis.includes('80GB 표기 생략'));
  assert.ok(GPU_EXECUTED_ROLLING.points.every((r,i,a)=>!i||r.date>a[i-1].date));
+});
+
+test('official November NDX P/E is dated while adviser and forward growth references remain separate',async()=>{
+ const {NASDAQ_NTM,NDX_BOYCE_PE,NDX_NTM_EARNINGS_FORECAST}=await import('../src/market/phase15-use-followup.mjs');
+ const n=NASDAQ_NTM.find(r=>r.date==='2026-11-20');
+ assert.equal(n.value,16.75);assert.equal(n.published,'2026-11-26');assert.equal(n.average,null);
+ assert.equal(NDX_BOYCE_PE.lastDate,null);assert.equal(NDX_BOYCE_PE.lastValue,17.3);
+ assert.equal(NDX_NTM_EARNINGS_FORECAST.asOf,null);assert.equal(NDX_NTM_EARNINGS_FORECAST.value,43);
 });

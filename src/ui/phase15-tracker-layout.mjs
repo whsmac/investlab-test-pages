@@ -1,6 +1,6 @@
 import {NDX_XTB_REPORT} from '../market/phase15-ndx-valuation-report.mjs';
 import {PUBLIC_GAP_REFS,NDX_Q3_REFERENCE,ICI_DOMESTIC,GS_FLOW,HBM_PUBLIC_LIMIT,GPU_EXECUTION_LINK,PE_EXTERNAL,CDX_NEW_REPORT,CDX_LCH_REFERENCE,NDX_SIBLIS_REFERENCE} from '../market/phase15-public-gap-followup.mjs';
-import {annualForecasts,NDX_REPORT_POINTS,HBM_GB_REPORTS,RETAIL_REPORT,PENSION_REPORTS,PENSION_PRIOR_REPORTS,CTA_PUBLIC_REFERENCE,PENSION_REVISION_REFERENCE,NASDAQ_NTM,SOX_NTM,NDX_GROWTH,NDX_Q2_OFFICIAL,NDX_NET_INCOME_Q_REPORT,NDX_Q3_OFFICIAL_REPORTS,LIPPER_US_EQUITY,CDX_TERMINALFIN,NDX_QUARTER_REPORT,NDX_CY_ESTIMATE,NDX_STERLING_EPS,NDX_SIBLIS_SEPT,FACTSET_2026,SENTIMENT_PUBLIC,CNN_CLOSE_REFERENCE,CNN_CLOSE_CORROBORATION,CNN_BENZINGA_HISTORY,CNN_PENDING_CLOSE,PC_OEM_INVENTORY,BOFA_CLIENT_FLOW,HBM_PUBLIC_METHOD,GPU_RETAIL_OFFER_REFERENCE,GPU_PUBLIC_MTD,GPU_EXECUTED_ROLLING,gpuDisplayMonths} from '../market/phase15-use-followup.mjs';
+import {annualForecasts,NDX_REPORT_POINTS,HBM_GB_REPORTS,RETAIL_REPORT,PENSION_REPORTS,PENSION_PRIOR_REPORTS,CTA_PUBLIC_REFERENCE,PENSION_REVISION_REFERENCE,NASDAQ_NTM,SOX_NTM,NDX_GROWTH,NDX_Q2_OFFICIAL,NDX_NET_INCOME_Q_REPORT,NDX_Q3_OFFICIAL_REPORTS,LIPPER_US_EQUITY,CDX_TERMINALFIN,NDX_QUARTER_REPORT,NDX_CY_ESTIMATE,NDX_STERLING_EPS,NDX_BOYCE_PE,NDX_NTM_EARNINGS_FORECAST,NDX_SIBLIS_SEPT,FACTSET_2026,SENTIMENT_PUBLIC,CNN_CLOSE_REFERENCE,CNN_CLOSE_CORROBORATION,CNN_BENZINGA_HISTORY,CNN_PENDING_CLOSE,PC_OEM_INVENTORY,BOFA_CLIENT_FLOW,HBM_PUBLIC_METHOD,GPU_RETAIL_OFFER_REFERENCE,GPU_PUBLIC_MTD,GPU_EXECUTED_ROLLING,gpuDisplayMonths} from '../market/phase15-use-followup.mjs';
 import {CDX_LATEST_PUBLIC,cdxLatestPublic} from '../market/phase15-cdx-public-daily.mjs';
 import {TRACKER_LAYOUT,INFLATION_PAIRS,AUXILIARY_IDS,BUYING_SUPPLEMENT_IDS} from '../market/phase15-tracker-layout.mjs';
 import {MEMORY_SPOT} from '../market/phase15-memory-spot-reference.mjs';
@@ -227,7 +227,8 @@ function ndxComparison(card){
  d.append(el('p','tracker-insight','9월 말 '+num(sept.value)+'배 → 11월 말 '+num(sb.value)+'배'),
   pointLine([{label:'Siblis 공개 월말 전망 배수',points:[{date:sept.date,value:sept.value},{date:monthEnd,value:sb.value}]}],{label:'Siblis 공개 월말 선행 P/E',unit:'배',connect:false,compact:true}),
   el('small','muted','9/30 무료 공개 예시 · 11월 말 공개 표 · 보고/제공처 자체 추정 배수 · 10월 미확보 · 정확한 발표일 미확인, Nasdaq 공식 보고와 별도'));
- addSource(d,sept.source,sept.url);addSource(d,sb.source,sb.url);card.append(d);
+ addSource(d,sept.source,sept.url);addSource(d,sb.source,sb.url);
+ const boyce=NDX_BOYCE_PE;d.append(el('p','tracker-insight','별도 Boyce 보고 · 10/6 '+num(boyce.firstValue)+'배 → 11월 '+num(boyce.lastValue)+'배'),el('small','muted',boyce.reportDate+' 분석 · '+boyce.published+' 공개 · 11월 정확 기준일 미확인, 혼합 선행 12개월 배수 · 그래프에 연결하지 않음'));addSource(d,boyce.source,boyce.url);card.append(d);
 }
 function panelDetail(card,c){const d=details('관측값·출처 및 기준 상세');d.append(c.panel);card.append(d);}
 function inflationCard(name,ids,byId){
@@ -375,7 +376,7 @@ function earningsCard(c,releases){
  }
  quarter.append(el('small','muted','같은 3분기 전년비 보고의 두 판본 · 발표 진행도와 집계 방식 차이 · 연간 전망·순이익률에 연결하지 않음'));card.append(quarter);
  const extra=details('다른 전망 참고 및 제한');extra.append(el('p','muted','트래커 12/30 이익 +30.3% (ChartRow 인용, 공개 페이지에서 전망 원수치 미확인) · 순이익률/매출의 동일 장기 연간 관측점 미확보'));const consensus=NDX_STERLING_EPS;
- extra.append(el('p','tracker-insight','별도 연간 EPS 컨센서스 · '+consensus.points.map(r=>r.year+'년 '+(!r.estimate?'실적':r.year===2026?'추정':'전망')+' '+signed(r.value,0)+'%').join(' · ')),el('small','muted',consensus.asOf+' 기준 · '+consensus.published+' 보고 · Chart in Motion 및 ChartRow와 별도 · 매출·순이익률 전망 아님'));addSource(extra,consensus.source,consensus.url);if(ref)addSource(extra,ref.source,ref.url);card.append(extra);
+ extra.append(el('p','tracker-insight','별도 연간 EPS 컨센서스 · '+consensus.points.map(r=>r.year+'년 '+(!r.estimate?'실적':r.year===2026?'추정':'전망')+' '+signed(r.value,0)+'%').join(' · ')),el('small','muted',consensus.asOf+' 기준 · '+consensus.published+' 보고 · Chart in Motion 및 ChartRow와 별도 · 매출·순이익률 전망 아님'));addSource(extra,consensus.source,consensus.url);const next=NDX_NTM_EARNINGS_FORECAST;extra.append(el('p','tracker-insight','향후 12개월 이익 성장률 추정 +'+next.value+'% · 과거 10년 평균 '+next.priorTenYearAverage+'%'),el('small','muted',next.published+' 보도 · 정확한 컨센서스 시점 미확인 · CY2027 전망과 별도'));addSource(extra,next.source,next.url);if(ref)addSource(extra,ref.source,ref.url);card.append(extra);
  }
  panelDetail(card,c);return card;
 }

@@ -118,6 +118,7 @@ export const NASDAQ_NTM=[
  {date:'2026-09-28',published:'2026-10-02',value:21.74,average:23.08,url:'https://www.nasdaq.com/docs/global-indexes/global-markets-dashboard-october-2-2026'},
  {date:'2026-10-28',published:'2026-10-30',value:20.30,average:23.10,url:'https://www.nasdaq.com/docs/global-indexes/global-markets-dashboard-oct-30-2026'},
  {date:'2026-11-10',published:'2026-11-13',value:18.69,average:23.11,url:'https://www.nasdaq.com/docs/global-indexes/global-markets-dashboard-nov-13-2026'},
+ {date:'2026-11-20',published:'2026-11-26',value:16.75,average:null,basis:'Nasdaq 시장 분석 보고 · 지수 종가 기준 선행 P/E · Dashboard와 산식 일치 미대조',url:'https://www.nasdaq.com/articles/global-indexes/beyond-the-headlines-of-20-percent-drawdown'},
  {date:'2026-12-02',published:'2026-12-04',value:18.12,average:23.11,url:'https://www.nasdaq.com/docs/global-indexes/global-markets-dashboard-dec-04-2026'},
  {date:'2026-12-15',published:'2026-12-18',value:16.86,average:23.12,url:'https://www.nasdaq.com/docs/global-indexes/global-markets-dashboard-dec-18-2026'}
 ];
@@ -147,6 +148,9 @@ export const NDX_QUARTER_REPORT=Object.freeze({publishedMonth:'2026-04',quarter:
 export const NDX_CY_ESTIMATE={source:'Chart in Motion · 자체 산출',url:'https://chartinmotion.com/markets/nasdaq-100-pe/',asOf:'2026-12-29',earnings:[[2026,46.5],[2027,24.1]],revenue:[[2026,20.6],[2027,21.3]]};
 // Separate already identified public consensus report, not Chart in Motion or its methodology.
 export const NDX_SIBLIS_SEPT=Object.freeze({date:'2026-09-30',value:23.26,kind:'보고/제공처 자체 추정 배수',source:'Siblis Research · 무료 공개 예시',url:'https://siblisresearch.com/excel-stock-market-data/',published:null});
+// The original adviser report does not identify the exact November measurement day.
+export const NDX_BOYCE_PE=Object.freeze({source:'Boyce & Associates · 공개 분석 보고',published:'2026-12-02',reportDate:'2026-11-29',firstDate:'2026-10-06',firstValue:21.9,lastMonth:'2026-11',lastDate:null,lastValue:17.3,url:'https://www.boycewealth.com/thought-leadership/the-nasdaq-100-s-p-e-fell-to-17-3x-charts-and-chat-nov-29-2026'});
+export const NDX_NTM_EARNINGS_FORECAST=Object.freeze({source:'Nasdaq 분석 · Bloomberg 컨센서스',published:'2026-11-26',asOf:null,value:43,priorTenYearAverage:18,kind:'추정 · 향후 12개월 이익 성장률',url:'https://www.nasdaq.com/articles/global-indexes/beyond-the-headlines-of-20-percent-drawdown'});
 export const NDX_STERLING_EPS=Object.freeze({source:'Sterling Capital · FactSet/Goldman Sachs/The Daily Shot',url:'https://sterlingcapital.com/cdn/Weekly-Market-Recap-12-07-26.pdf#page=2',asOf:'2026-12-04',published:'2026-12-07',points:[{year:2025,value:20,estimate:false},{year:2026,value:46,estimate:true},{year:2027,value:27,estimate:true}]});
 export const FACTSET_2026={published:'2026-12-14',url:'https://insight.factset.com/sp-500-cy-2026-earnings-preview-analysts-expect-earnings-growth-of-34.4',earningsGrowth:34.4,revenueGrowth:13.7,netMargin:15.5};
 export const SENTIMENT_PUBLIC={
