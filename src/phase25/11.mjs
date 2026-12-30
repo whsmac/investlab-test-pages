@@ -651,7 +651,7 @@ function archivePanel(root,market){
 function timelinePanel(parent,{first,asOf,total,entries,inflation,daily,weekly,purchasing}){
  const box=fold(parent,'제안 · 보류 지표와 실제 지수의 날짜 대조 '+entries.length+'개');
  el(box,'small',first+' ~ '+asOf+' · Yahoo Finance 보고 종가 · 직전 거래일까지 같은 양대 지수 '+total+'일. 저장판 날짜와 공식 발표 일정을 구분합니다. 관측일은 공개 시점을 뜻하지 않습니다. 전망과 성과에는 사용하지 않습니다.');
- const studies=entries.filter(r=>r.classification==='보고'&&(r.stress||r.alignment?.drawdowns));
+ const studies=entries.filter(r=>r.classification==='보고'&&!r.alignment?.estimated&&(r.stress||r.alignment?.drawdowns));
  if(studies.length){
   const panel=fold(box,'제안 v107 · 보류 지표별 동반 낙폭 '+studies.length+'개');
   el(panel,'small','Yahoo Finance 보고 종가로 각 구간의 두 지수별 직전 최고 종가 대비 하락률을 구합니다. 매일 더 작은 하락률을 택하고, 그중 가장 큰 값을 동반 낙폭으로 봅니다. 세 구간 미만은 보류합니다.');

@@ -476,9 +476,11 @@ test('separate fund vintages, NDX mixed earnings and CDX samples remain referenc
  const routes=inputRoutes({used:[],excluded:[]},true);
  const refs=id=>routes.find(r=>r.route.id===id).reference.comparisons;
  const funds=refs('institutional_buying').filter(r=>r.source.includes('Lipper'));
- assert.equal(funds.filter(r=>r.detail.includes('후속 보도')).length,5);
- assert.equal(funds.filter(r=>!r.detail.includes('후속 보도')).length,18);
+ assert.equal(funds.filter(r=>r.detail.includes('후속 보도')).length,7);
+ assert.equal(funds.filter(r=>!r.detail.includes('후속 보도')).length,22);
  assert.equal(funds.filter(r=>r.detail.includes('34.45')).length,1);
+ assert.ok(funds.some(r=>/07-29 종료 주간.*08-07 후속 보도.*11\.77 .*07-31 보도 11\.83/.test(r.detail)));
+ assert.ok(funds.some(r=>/08-05 종료 주간.*08-14 후속 보도.*-1\.36 .*08-07 보도 -1\.58/.test(r.detail)));
  assert.ok(refs('nasdaq100_growth_margin').some(r=>/2026-11-30.*실적\+추정 혼합.*매출 미확인/.test(r.detail)));
  assert.ok(refs('cdx_ig').some(r=>r.detail.includes('55.9bp')));
  assert.ok(!refs('cdx_hy').some(r=>r.detail.includes('55.9bp')));
@@ -539,6 +541,7 @@ test('dated estimates and secondary reports retain their source through CSV and 
  for(const [id,pattern] of [
   ['nasdaq100_growth_margin',/12-04 기준.*12-07 보고.*20% 보고.*46% 추정.*27% 추정.*전망 기준일 이후 공개/],
   ['nasdaq100_forward_pe',/09-30 기준.*23.26배.*추정.*발표일 미확인/],
+  ['gpu_price',/eBay 중고 52,000 USD.*Amazon 신품 38,744\.92 USD.*체결가로 사용하지 않음.*전망 기준일 이후 조회/],
   ['cnn_fear_greed',/12-28 마감 52점.*전망 기준일 이후 공개/]
  ]){
   const ref=rows.find(r=>r.route.id===id).reference.comparisons.find(r=>pattern.test(r.detail));
@@ -557,4 +560,14 @@ test('estimated public closes remain labelled and cannot vote even as a consiste
  assert.equal(items.get('sp500').rows.at(-1).estimated,true);
  const result=weigh(items,matches,date(29),true);
  assert.match(result.excluded.find(r=>r.id==='sp500').reason,/보고값/);
+});
+
+test('secondary SPY ticker matches stay separate from historical prices and respect review day',async()=>{
+ const {compositionReview}=await import('../scripts/phase25-etf-coverage.mjs');
+ const read=(id,priceDate)=>compositionReview(id,null,{date:'2026-09-30',baseline:'2026-11-27',priceDate}).roster;
+ assert.equal(read('SPY','2026-12-28'),null);
+ assert.equal(read('QQQ','2026-12-29'),null);
+ const r=read('SPY','2026-12-29');
+ assert.equal(r.oldTickerMatches+r.additionTickerMatches+r.unresolved.length,r.uniqueTickers);
+ assert.deepEqual(r.unresolved.map(v=>v.ticker),['ECHO','SKYD','HOLX']);
 });

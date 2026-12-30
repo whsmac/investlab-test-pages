@@ -105,3 +105,33 @@ test('H.4.1 TGA and reserves require same-weekday balances with common closes',(
   assert.equal(heldAlignment(id,{...item,alternativeDefinition:true},market),null);
  }
 });
+
+test('Alternative.me uses UTC calendar neighbours only and never bridges weekends',()=>{
+ const rows=['2026-09-25','2026-09-28','2026-09-29'].map((date,i)=>({date,source:'Alternative.me',value:42+i,sourceUrl:'https://api.alternative.me/fng/?limit=3'}));
+ const prices=rows.map(({date},i)=>({date,close:100+i}));
+ const market=closingIntervals(new Map([['SPX',prices],['NDX',prices]]));
+ const item={id:'fear_greed',private:true,modelEligible:false,estimated:false,unit:'포인트',rows};
+ const read=()=>heldAlignment(item.id,item,market);
+ assert.equal(read().count,1);
+ assert.equal(read().skipped,1);
+ assert.match(read().edition,/UTC/);
+ rows[2].value=101;
+ assert.equal(read(),null);
+});
+
+test('CDX retrospective pairs exclude contract rolls, rounded reports and incomplete transaction metadata',async()=>{
+ const {IRATES_CDX_SOURCE:sourceUrl,IRATES_CDX_PROVIDER:source}=await import('../src/market/phase15-irates-cdx-policy.mjs');
+ for(const [id,quoteModel] of [['cdx_ig','field'],['cdx_hy','price']]){
+  const rows=dates.slice(0,3).map((date,i)=>({date,source,sourceUrl,estimated:true,quoteModel,
+   value:50+i,expiration:i?'2031-12-20':'2031-06-20',printCount:6}));
+  rows.push({date:dates[3],sourceUrl:'https://irates.today/credit.html',value:53});
+  const item={id,rows,private:true,modelEligible:false,curatedReport:true,unit:'bp'};
+  const read=()=>heldAlignment(id,item,market);
+  assert.equal(read().count,1);
+  assert.equal(read().skipped,1);
+  assert.equal(read().last,dates[2]);
+  assert.equal(read().estimated,true);
+  delete rows[1].printCount;
+  assert.equal(read(),null);
+ }
+});

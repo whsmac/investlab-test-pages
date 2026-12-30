@@ -1,6 +1,6 @@
 import cryptoMood from './reviewed-crypto.mjs';
 import {operationBasis} from './rate-editions.mjs';
-// Phase 1.5 through 27314a4b, public display evidence only. Never join these snapshots
+// Phase 1.5 through 74fa20bd, public display evidence only. Never join these snapshots
 // to model histories, private receipts or an earlier forecast's inputs.
 import {dashboardReference} from '../market/phase15-dashboard-reference.mjs';
 import {FARSIDE_B174} from '../market/phase15-btc-farside-audit.mjs';
@@ -8,7 +8,7 @@ import {h41BasisReference} from '../market/phase15-h41-basis-reference.mjs';
 import {GPU_EXECUTION_LINK,CDX_LCH_REFERENCE,NDX_SIBLIS_REFERENCE,NDX_Q3_REFERENCE,CDX_NEW_REPORT,GS_FLOW,ICI_DOMESTIC} from '../market/phase15-public-gap-followup.mjs';
 import {CDX_PUBLIC_DAILY,CDX_LATEST_PUBLIC} from '../market/phase15-cdx-public-daily.mjs';
 import {CTA_PUBLIC_REFERENCE,PENSION_PRIOR_REPORTS} from '../market/phase15-use-followup.mjs';
-import {NDX_SIBLIS_SEPT,NDX_STERLING_EPS,NDX_NET_INCOME_Q_REPORT,CNN_BENZINGA_HISTORY,HBM_PUBLIC_METHOD,CNN_CLOSE_CORROBORATION,CNN_CLOSE_REFERENCE,GPU_PUBLIC_MTD,PENSION_REVISION_REFERENCE,NDX_CY_ESTIMATE,NDX_QUARTER_REPORT,NDX_Q2_OFFICIAL,NDX_Q3_OFFICIAL_REPORTS,LIPPER_US_EQUITY,CDX_TERMINALFIN,SENTIMENT_PUBLIC,HBM_GB_REPORTS,NASDAQ_NTM,SOX_NTM} from '../market/phase15-use-followup.mjs';
+import {GPU_RETAIL_OFFER_REFERENCE,NDX_SIBLIS_SEPT,NDX_STERLING_EPS,NDX_NET_INCOME_Q_REPORT,CNN_BENZINGA_HISTORY,HBM_PUBLIC_METHOD,CNN_CLOSE_CORROBORATION,CNN_CLOSE_REFERENCE,GPU_PUBLIC_MTD,PENSION_REVISION_REFERENCE,NDX_CY_ESTIMATE,NDX_QUARTER_REPORT,NDX_Q2_OFFICIAL,NDX_Q3_OFFICIAL_REPORTS,LIPPER_US_EQUITY,CDX_TERMINALFIN,SENTIMENT_PUBLIC,HBM_GB_REPORTS,NASDAQ_NTM,SOX_NTM} from '../market/phase15-use-followup.mjs';
 import {MEMORY_SPOT} from '../market/phase15-memory-spot-reference.mjs';
 import {DEFINITION_NOTES,PUBLIC_FACTS} from '../market/phase15-public-evidence.mjs';
 
@@ -127,11 +127,13 @@ function referenceComparisons(id,asOf){
    CNN_CLOSE_REFERENCE.points.map(p=>p.date.slice(5)+' '+p.value+'점').join(' / ')+' · 공식 종가 미확인 · 장중값과 분리'
  }];
  if(id==='gpu_price'){
-  const {source,url,note}=GPU_EXECUTION_LINK,m=GPU_PUBLIC_MTD;
+  const {source,url,note}=GPU_EXECUTION_LINK,m=GPU_PUBLIC_MTD,offer=GPU_RETAIL_OFFER_REFERENCE;
   const usd=n=>n.toLocaleString('en-US');
   return [{source,url,detail:'2026-12-27 기준 · 중고 체결가 중앙값 28,500 USD 보고 · '+note+' · 표시 호가와 별도'},
-   {source:'GPUDojo · H100 PCIe',url:'https://gpudojo.com/h100-pcie',
-    detail:'2026-12-30 조회 04:11 UTC · 판매 호가 보고 · 제품 상태 혼재 · 일별 체결가로 사용하지 않음'},
+   {source:offer.source,url:offer.url,
+    detail:offer.asOf+' 조회 · '+offer.updatedAt+' 갱신 · H100 PCIe · '+offer.kind+' · eBay 중고 '+usd(offer.ebayUsed)+' USD · Amazon 신품 '+
+     usd(offer.amazonNew)+' USD · '+offer.priorDate+' eBay '+usd(offer.priorEbay)+' USD (당시 상태 미확인)'+
+     ' · 배송·세금 제외 · 일별 체결가로 사용하지 않음'+(asOf&&offer.asOf>asOf?' · 전망 기준일 이후 조회':'')},
    {source:'GPU Ledger · H100 PCIe',url:'https://gpuledger.dev/gpus/h100-pcie/',
     detail:'2026-12-30 조회 · 클라우드 임대료 참고 · 카드 매매 체결가와 별도'},
    {source:'GPU Poet · H100 PCIe',url:m.url,detail:m.month+' 월중 호가 추정 · '+m.checked+' KST 확인 · 매일 최저 호가 3건 기준 평균 '+

@@ -1,5 +1,6 @@
 import {alternativeEditions} from './alternative-editions.mjs';
-import {adjacentPeriods,isBoardBalance,matchesWeeklyAverage,publicationDay,pendingReason} from './observation-status.mjs';
+import {IRATES_CDX_SOURCE,validIratesCdxRow} from '../market/phase15-irates-cdx-policy.mjs';
+import {creditEditionSummary,consecutiveEdition,isBoardBalance,matchesWeeklyAverage,publicationDay,pendingReason} from './observation-status.mjs';
 import {validDay} from '../market/phase15-model.mjs';
 
 // Same-period descriptive counts, never a prediction. A completed month
@@ -31,12 +32,17 @@ export function heldAlignment(id,item,market){
  const inflation=/^(cpi|ppi|pce)_(headline|core)$/.test(id);
  const monthly=inflation||id==='m2'||alternative?.cadence==='월간';
  const weekly=isBoardBalance(id);
- if(!monthly&&!weekly&&!quarterly&&!['on_rrp','srf','sofr','us2y','btc'].includes(id))return null;
+ const mood=id==='fear_greed';
+ const credit=id==='cdx_ig'||id==='cdx_hy';
+ if(mood&&(item.id!==id||item.private!==true||item.modelEligible!==false||item.unit!=='포인트'))return null;
+ if(credit&&(item.id!==id||!item.rows?.length||!creditEditionSummary(item)))return null;
+ if(!monthly&&!weekly&&!quarterly&&!mood&&!credit&&!['on_rrp','srf','sofr','us2y','btc'].includes(id))return null;
  if(alternative){
   // Revisions are retrospective. Never use an edition still unpublished at the index cutoff.
   if(!alternative.latestRelease||alternative.latestRelease>market.asOf)return null;
- }else if(item.estimated!==false)return null;
- const rows=inflation?item.seasonallyAdjustedRows:item.rows;
+ }else if(!credit&&item.estimated!==false)return null;
+ // Do not splice the later rounded screen quote into the transaction sample.
+ const rows=credit?item.rows.filter(r=>r.sourceUrl===IRATES_CDX_SOURCE):inflation?item.seasonallyAdjustedRows:item.rows;
  if(!rows?.length||inflation&&item.valueBasis!=='monthly-index-level')return null;
  const key=d=>monthly?d.slice(0,7):d;
  const cadence=quarterly?'분기':monthly?'월간':weekly?'주간':'일간';
@@ -48,7 +54,13 @@ export function heldAlignment(id,item,market){
  const summary={source,unit:quarterly?'분기':monthly?'개월':weekly?'주':'일',inflation,first:null,last:null,count:0,skipped:0,
   up:{bothUp:0,bothDown:0,other:0},down:{bothUp:0,bothDown:0,other:0},flat:{bothUp:0,bothDown:0,other:0}};
  if(alternative)summary.edition=[alternative.series,alternative.kind+'값',alternative.latestRelease+' 발표',alternative.note].join(' · ');
+ if(mood)summary.edition='보고값 · UTC 관측일 기준 · 미국 종가 시각과 다름';
+ if(credit)summary.estimated=true;
+ if(credit)summary.edition='추정값 · 5년 동일 만기 거래 표본 · '+(id==='cdx_ig'?'스프레드 중앙값':'가격 환산 등가 스프레드')+' · 공식 종가와 구분';
  const eligible=r=>{
+  if(credit)return (r.unit??item.unit)==='bp'&&validIratesCdxRow(id,[r.date,String(r.value),r.expiration,r.printCount,r.quoteModel]);
+  if(mood)return !r.estimated&&source==='Alternative.me'&&(r.unit??item.unit)===item.unit&&
+   /^https:\/\/api\.alternative\.me\/fng\/(?:\?limit=\d+)?$/.test(r.sourceUrl)&&Number.isInteger(r.value)&&r.value>=0&&r.value<=100;
   if(alternative)return publicationDay(r)===alternative.latestRelease;
   if(r.estimated)return false;
   if(!weekly)return true;
@@ -68,8 +80,8 @@ export function heldAlignment(id,item,market){
   if(!a||!b||a.block!==b.block||y.breakBefore||x.source!==source||y.source!==source||
      !eligible(x)||!eligible(y)||pendingReason(x)||pendingReason(y)||
      ![x.value,y.value].every(Number.isFinite)||id==='m2'&&x.date<'2026-07-01'||
-     !adjacentPeriods(cadence,x,y)||
-     (cadence==='일간'&&(b.previous!==start||id==='btc'&&gap!==1))){
+     !consecutiveEdition(id,cadence,x,y)||
+     (cadence==='일간'&&(b.previous!==start||(id==='btc'||mood)&&gap!==1))){
    summary.skipped++;continue;
   }
   const key=y.value>x.value?'up':y.value<x.value?'down':'flat';
