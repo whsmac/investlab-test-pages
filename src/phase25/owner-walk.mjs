@@ -91,11 +91,11 @@ export function walkWindows(indices,items,chunks,references=[],context){
   if(votes.length===7)recent.push({days,start,end,origin,last,votes,older:[],extension:readExtension(start,end,origin)});
  }
  const dailyWindows=[];
- if(context&&reader)for(let i=Math.max(20,dates.length-21);i<dates.length;i++){
+ if(context&&reader)for(let i=Math.max(20,dates.length-61);i<dates.length;i++){
   const start=dates[i-3],end=dates[i-2],origin=dates[i],last=dates[i+1];
   if(market.prices.get(dates[i-20]).block!==market.prices.get(last??origin).block)continue;
   const votes=votesAt(start,end,origin,true);
-  dailyWindows.push({rolling:true,days:1,start,end,origin,last,votes,older:[],extension:readExtension(start,end,origin)});
+  dailyWindows.push({historical:i<dates.length-21,rolling:true,days:1,start,end,origin,last,votes,older:[],extension:readExtension(start,end,origin)});
  }
  return {dailyWindows,dailyTotal:Math.min(20,Math.max(0,dates.length-21)),windows:windows.reverse(),recent,sources:reader?.sources,skipped,through:market.asOf};
 }
@@ -205,18 +205,18 @@ export async function walkStudy(market,sample,current=()=>true){
 }
 
 export async function directionStudy(market,sample,current=()=>true){
- const daily=[];
+ const daily=[],history=[];
  let pending=null;
  for(const w of sample.dailyWindows??[]){
   if(!current())return null;
   const results=compare(market,w);
   if(results?.every(x=>x.daily)&&JSON.stringify(results[0].daily.rows)===JSON.stringify(results[1].daily.rows)){
-   if(w.last)daily.push({origin:w.origin,last:w.last,results});
+   if(w.last)(w.historical?history:daily).push({origin:w.origin,last:w.last,results});
    else pending={origin:w.origin,results};
   }
   await new Promise(resolve=>setTimeout(resolve,0));
  }
- return current()?{daily,pending}:null;
+ return current()?{daily,pending,history}:null;
 }
 
 export function walkPanel(parent,sample,market,current){
@@ -237,7 +237,7 @@ export function walkPanel(parent,sample,market,current){
     const data=await directionStudy(market,sample,()=>section.open&&section.isConnected&&current());
     if(!data)return;
     target.replaceChildren();
-    dailyPanel(target,data.daily,sample.dailyTotal,data.pending);
+    dailyPanel(target,data.daily,sample.dailyTotal,data.pending,data.history);
     ready=true;
    }catch{target.textContent='거래일과 입력 자료를 확인해 주세요.';}
    finally{busy=false;}

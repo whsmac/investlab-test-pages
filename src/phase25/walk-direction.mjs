@@ -1,3 +1,4 @@
+import {calibrationPanel} from './walk-calibration.mjs';
 import {provenance,evidenceRows} from './walk-provenance.mjs';
 import {trackerDefinitions} from './tracker-model.mjs';
 import {el,fold} from './ui.mjs';
@@ -29,25 +30,25 @@ export function dailyCases(history,forecast,actual,w,used){
  if(w.last?(!Number.isFinite(actual)||actual<=0):actual!==undefined)return null;
  const evidence=provenance(w,used);
  const {edition,weekly,m2,mood,market}=w.extension;
- if(!evidence||edition.cta.votes.length!==3)return null;
+ if(!evidence||(edition.cta&&edition.cta.votes.length!==3))return null;
  const inputs=[...w.votes,...market,...edition.votes,...edition.optional];
  if(weekly?.remainder!=null)inputs.push(...weekly.votes.map(([id,v])=>[id,id==='fed_assets'?weekly.remainder:v]));
  if(m2)inputs.push(['m2',m2.sign]);
  if(mood!=null)inputs.push(['fear_greed',mood]);
- const rows=evidenceRows(w.origin,evidence,[...inputs,['algo_buying',0]]);
+ const rows=evidenceRows(w.origin,evidence,edition.cta?[...inputs,['algo_buying',0]]:inputs);
  if(!rows)return null;
  const prior=new Set(rows.filter(r=>['발표 보고','발표 추정'].includes(r.status)).map(r=>r.id));
  const close=history.at(-1);
  const measure=value=>({value,error:w.last?100*Math.abs(value/actual-1):null,direction:Math.sign(value-close)});
  const cases=[];
- for(const sign of edition.cta.votes){
-  const votes=[...inputs,['algo_buying',sign]];
+ for(const sign of edition.cta?.votes??[null]){
+  const votes=edition.cta?[...inputs,['algo_buying',sign]]:inputs;
   const dated=directionalEstimate(history,forecast,votes.filter(([id])=>prior.has(id)));
   const all=directionalEstimate(history,forecast,votes);
   if(!dated||!all)return null;
   cases.push({dated:measure(dated),all:measure(all)});
  }
- return {actual:w.last?Math.sign(actual-close):null,hold:measure(close),publicOnly:measure(forecast),cases,rows,
+ return {withoutCTA:!edition.cta,settlement:actual,actual:w.last?Math.sign(actual-close):null,hold:measure(close),publicOnly:measure(forecast),cases,rows,
   count:rows.length,datedCount:5+prior.size};
 }
 
@@ -74,7 +75,7 @@ export function dailySummary(rows,select){
  return {error:error/rows.length,hits,changed,up,down};
 }
 
-export function dailyPanel(box,runs,total,pending){
+export function dailyPanel(box,runs,total,pending,history=[]){
  if(pending){
   const panel=fold(box,'제안 v280 · '+pending.origin+' 종가 기준 다음 거래일 모의 추정');
   el(panel,'small','1.5 Yahoo Finance 최종 공통 종가 기준 · 사전 저장된 예측이 아니며 성과에서 제외합니다. CTA 횡보 / 상승 / 하락 순입니다.');
@@ -91,6 +92,7 @@ export function dailyPanel(box,runs,total,pending){
  el(box,'small','1.5 Yahoo Finance 보고 종가 · 최근 최대 20거래일의 사후 모의입니다. 두 지수에 같은 날짜의 자료가 있는 '+runs.length+'일만 비교합니다. 자료·판본 조건 미충족 '+(total-runs.length)+'일은 제외했습니다. 화면 12 성과에 포함하지 않습니다.');
  if(!runs.length&&!pending)return;
  el(box,'small','공개 5개 추정에 나머지 42개의 그룹별 평균 방향을 같은 비중으로 더합니다. 최대 조정폭은 직전 20거래일 평균 절대수익률의 ¼이며 자료가 없으면 중립입니다. 발표 확인은 시작일 전 발표가 확인된 추가 자료만, 전체는 물가 판본·GPU 호가 등 추가 가정도 사용합니다.');
+ calibrationPanel(box,history,runs,pending);
  const cohorts=[['비교 가능',runs],['47개 모두 포함',runs.filter(r=>r.results.every(x=>x.daily.count===47))]];
  for(const [label,subset] of cohorts){
   if(!subset.length)continue;

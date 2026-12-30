@@ -16,7 +16,7 @@ const daily=new Map([
 // public inputs intact so the only difference is the owner vote filter.
 export function provenance(w,used){
  const {weekly,m2,edition}=w.extension;
- if((!w.rolling&&(!weekly||!m2))||!edition?.cta||!used||used.length!==5)return null;
+ if((!w.rolling&&(!weekly||!m2))||!edition||(!edition.cta&&!w.historical)||!used||used.length!==5)return null;
  const evidence=new Map(edition.evidence);
  for(const [id,source] of daily)evidence.set(id,{source,published:w.extension.published?.[id],basis:id==='btc_etf'?w.end:w.start+' → '+w.end,
   kind:id==='cdx_hy'?'추정':'보고'});
@@ -25,7 +25,7 @@ export function provenance(w,used){
  evidence.set('fed_target_range',{source:'연준 목표금리',basis:w.end+'까지 28일 효력 기록',kind:'보고'});
  if(m2)evidence.set('m2',{source:'연준 H.6',basis:m2.month+' 월간 변화',published:m2.date,kind:'보고'});
  const cta=edition.cta;
- evidence.set('algo_buying',{source:cta.source,basis:'보도판 기준 1개월 조건부',published:cta.date,kind:'추정'});
+ if(cta)evidence.set('algo_buying',{source:cta.source,basis:'보도판 기준 1개월 조건부',published:cta.date,kind:'추정'});
  for(const r of used){
   if(!fixed.includes(r.id)||!r.source||!validDay(r.date)||r.date>w.origin)return null;
   evidence.set(r.id,{source:r.source,basis:r.previousDate+' → '+r.date,kind:r.estimated?'추정':'보고',fixed:true});
