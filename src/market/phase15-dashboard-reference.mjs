@@ -33,7 +33,13 @@ export function dashboardReference(item,period){
  if(id==='nasdaq100_growth_margin')return {...quote(40.5,'%',null,'Longbridge','https://longbridge.com/en/news/308283438','2026-12-04 보도 · CY2027 EPS 성장 컨센서스 · 지수 순이익률 전망은 미확보 · EPS 성장률을 순이익률로 대체하지 않음','추정/전망'),display:'EPS 성장률 40.5%'};
  if(id==='fear_greed')return {...quote(G.value,'점',G.asOf,G.source,G.url,G.classification+' · 공개 보관판 · 조회 '+G.checkedOn),change:G.value-G.priorProviderReported,changeUnit:'점',changeBasis:'직전 보관일 대비',points:[{date:G.priorCommittedThrough,value:G.priorProviderReported},{date:G.asOf,value:G.value}],periodNote:'확인된 두 날짜 참고 · 선택 기간 수익률 아님'};
  const c=cdxPublicDaily(id);
- if(c)return quote(c.value,c.unit,C.asOf,C.source,C.url,c.definition+(c.equivalentSpread!=null?' · 환산 추정 '+c.equivalentSpread+'bp':'')+' · 동일 트래커 시리즈 미대조',c.kind);
+ if(c){
+  // Reuse the existing 12/24 rounded published level, not the private archive.
+  // HY price points must never be connected to the equivalent spread.
+  const prior=id==='cdx_ig'?56.1:105.98;
+  return {...quote(c.value,c.unit,C.asOf,C.source,C.url,c.definition+(c.equivalentSpread!=null?' · 환산 추정 '+c.equivalentSpread+'bp':'')+' · 동일 트래커 시리즈 미대조',c.kind),
+   points:[{date:'2026-12-24',value:prior},{date:C.asOf,value:c.value}],periodNote:'기존 공개 완료 세션 두 점 · 공식 지수 호가 아님'};
+ }
  const close=E.rows.find(r=>r.id===id);
  if(close)return quote(close.fredClose,'pt',E.date,'FRED / Nasdaq',close.fredUrl,'일별 종가 대조 · 보관판 · 조회 '+E.checkedOn);
  if(H.rows[id])return quote(H.rows[id].wednesday,'USD 백만',H.observation,'Federal Reserve H.4.1',H.sourceUrl,'수요일 시점 잔액 · 발표 '+H.publication+' · 주간 평균과 별도');
