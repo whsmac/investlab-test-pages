@@ -88,7 +88,10 @@ function sectionMetadata(id,view,knownAt){
   const comparable=priced.filter(x=>Number.isFinite(x.change?.value)&&validDay(x.baseline)&&x.baseline<x.latest.date);
   const coverage=ready?' · 기존 종가 확인 '+priced.length+'/'+view.count+' · 선택 기간 비교 '+comparable.length+'/'+view.count:'';
   const supplemental=ready?view.items.filter(x=>!x.latest&&['Yahoo Finance','Finnhub'].includes(x.quote?.source)&&['current_quote','market_close'].includes(x.quote.kind)&&Number.isFinite(x.quote.value)&&x.quote.value>0&&Number.isFinite(x.quote.quoteTime)&&x.quote.quoteTime<=Date.parse(knownAt)+10000&&validDay(x.quote.date)).length:0;
-  return {readStatus:'부분 구현',detail:(savedAt?'본인 기존 원장 조회 · 저장시각과 종목 가격 기준일 별도':'본인 기존 원장 조회 · 저장시각 미확인')+coverage+(supplemental?' · 공통 시세 별도 보완 '+supplemental+'개 (기간 이력 아님)':''),savedAt};
+  const missing=ready?view.count-priced.length-supplemental:null;
+  // No price is not equivalent to a missing saved ticker. Preserve the saved count.
+  const priceGap=missing>0?' · 가격 미확인 '+missing+'개'+(view.quotePending?' (확인 중)':''):'';
+  return {readStatus:'부분 구현',detail:(savedAt?'본인 기존 원장 조회 · 저장시각과 종목 가격 기준일 별도':'본인 기존 원장 조회 · 저장시각 미확인')+coverage+(supplemental?' · 공통 시세 별도 보완 '+supplemental+'개 (기간 이력 아님)':'')+priceGap,savedAt};
  }
  let row,status,detail;
  if(id==='fed_briefing'&&['ready','partial'].includes(view.status)){

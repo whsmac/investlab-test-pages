@@ -5,7 +5,7 @@ import {YAHOO_RECEIPTS,validYahooReceipt} from './phase15-yahoo-receipts.mjs';
 import {TRACKER_FACT_RECEIPTS} from './phase15-tracker-fact-receipts.mjs';
 // Read-only audit of caller-verified scheduling metadata and committed receipt/ledger
 // metadata. It neither contacts the scheduler/DB nor proves who performed a write.
-import {validateDailyRun,DAILY_OUTCOMES} from './phase15-daily-review.mjs';
+import {validateDailyRun,DAILY_OUTCOMES,dailyRunUnattempted} from './phase15-daily-review.mjs';
 import {DAILY_REVIEW_LOG} from './phase15-daily-review-events.mjs';
 import {OFFICIAL_GAP_KEYS} from './phase15-official-gap-keys.mjs';
 import {RECURRING_RECEIPTS} from './phase15-recurring-receipts.mjs';
@@ -97,7 +97,7 @@ export function auditScheduledReview({knownAt,expectedScheduledFor,run=null,repo
  if(ledger.checkedOn>='2026-12-30'&&counts['definition-hold'])auditIssues.push('definitions-unresolved');
  if(run.recorded_status!=='completed')auditIssues.push('scheduler-not-completed');
  return {...result,checkedHead,evidenceStatus:auditIssues.length?'attention':'metadata-consistent',ledger:{checkedOn:ledger.checkedOn,completedAt:ledger.completedAt,
-  total:ledger.items.length,checked,offline:counts['offline-only'],counts,receiptDocumentsInWindow:receiptKeys.size,receiptItemsInWindow:new Set(receiptWindow.map(r=>r.id)).size,
+  total:ledger.items.length,checked,offline:counts['offline-only'],counts,...dailyRunUnattempted(ledger.items),receiptDocumentsInWindow:receiptKeys.size,receiptItemsInWindow:new Set(receiptWindow.map(r=>r.id)).size,
   claimedNewItems:claimed.length,matchedClaimedItems:claimed.length-beforeOrInvalid.length,claimedOutsideRunOrUnverified:beforeOrInvalid,storedItemsNotInLedger:undocumented,additionalReceiptDocuments:extraDocuments.size,additionalReceiptDocumentsByItem:extraCounts},
   confirmedGroupsReviewed:plan.length,pendingLanes,...(trackerFollowups.length?{trackerFollowups}:{}),...(sourceGaps?{sourceGaps}:{}),auditIssues};
 }

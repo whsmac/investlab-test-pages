@@ -94,11 +94,22 @@ export function prepareTrackerDailyRun(draft,options){
  if(run.items.some(e=>e.outcome==='rights-hold'))throw Error('tracker-rights-hold');
  return run;
 }
+// These are record dispositions, not missing market values or a scheduler verdict.
+export function dailyRunUnattempted(items){
+ const notCheckedIds=[],offlineIds=[];
+ for(const e of items){if(e.outcome==='not-checked')notCheckedIds.push(e.id);else if(e.outcome==='offline-only')offlineIds.push(e.id);}
+ return {notCheckedIds,offlineIds};
+}
+export function dailyReviewMissingLabel(view){
+ if(!view?.completedAt||!Array.isArray(view.notCheckedIds)||!view.notCheckedIds.length)return '';
+ const labels=new Map(INDICATORS.map(d=>[d.id,d.label]));
+ return ' · 미점검 항목 '+view.notCheckedIds.map(id=>labels.get(id)??id).join(', ');
+}
 function summary(run,at,total){
- if(!run)return {total,checked:0,offline:0,counts:{},attention:0,checkedOn:null,completedAt:null,stale:false,items:new Map()};
+ if(!run)return {total,checked:0,offline:0,counts:{},attention:0,checkedOn:null,completedAt:null,stale:false,items:new Map(),notCheckedIds:[],offlineIds:[]};
  const counts=Object.fromEntries(Object.keys(DAILY_OUTCOMES).map(o=>[o,0]));for(const e of run.items)counts[e.outcome]++;
  const checked=total-counts['offline-only']-counts['not-checked'];
- return {total,checked,offline:counts['offline-only'],counts,attention:DAILY_ATTENTION_OUTCOMES.reduce((n,o)=>n+counts[o],0),checkedOn:run.checkedOn,completedAt:run.completedAt,stale:run.checkedOn!==kst(at),items:new Map(run.items.map(e=>[e.id,{...e,...(run.schemaVersion===2?{}:legacyModes.get(e.id)),label:DAILY_OUTCOMES[e.outcome],checkedOn:run.checkedOn,completedAt:run.completedAt}]))};
+ return {total,checked,offline:counts['offline-only'],counts,...dailyRunUnattempted(run.items),attention:DAILY_ATTENTION_OUTCOMES.reduce((n,o)=>n+counts[o],0),checkedOn:run.checkedOn,completedAt:run.completedAt,stale:run.checkedOn!==kst(at),items:new Map(run.items.map(e=>[e.id,{...e,...(run.schemaVersion===2?{}:legacyModes.get(e.id)),label:DAILY_OUTCOMES[e.outcome],checkedOn:run.checkedOn,completedAt:run.completedAt}]))};
 }
 export function dailyReviewHistory({knownAt=new Date().toISOString(),log=DAILY_REVIEW_LOG,manifest=receipts}={}){
  check(utc(knownAt)&&Array.isArray(log));let previous=null;const total=dailyReviewWorklist().length,visible=[];

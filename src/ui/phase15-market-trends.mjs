@@ -55,7 +55,7 @@ import {dailyReportSupplementSummary} from '../market/phase15-daily-report-facts
 import {renderDailyReportFacts,renderContractReportSupplement} from './phase15-daily-report-facts-ui.mjs';
 import {limitedSourceLabel} from '../market/phase15-limited-source.mjs';
 import {isVerifiedTrackerFact} from '../market/phase15-tracker-facts.mjs';
-import {dailyReviewHistory} from '../market/phase15-daily-review.mjs';
+import {dailyReviewHistory,dailyReviewMissingLabel} from '../market/phase15-daily-review.mjs';
 import {collectionPlan} from '../market/phase15-recurring-policy.mjs';
 import {holdSourceReview} from '../market/phase15-hold-source-review.mjs';
 import {GROUPS, PERIODS, SECTIONS} from '../market/phase15-registry.mjs';
@@ -423,7 +423,7 @@ function renderDailyRunOptions(){
 function showDailyStatus(d){
  const status=$('phase15DailyStatus');
  if(!d){status.textContent=(dailyHistoryInvalid?'일일 점검 판본 검증 실패 · 점검 이력 표시 보류':'일일 점검 실행 근거 미확인')+' · 아래 읽기 상태는 현재 기준';return;}
- status.textContent=(d.stale?'이전 날짜 · ':selectedDailyRun?'선택 보존판 · ':'최신 점검 · ')+dailyRunLabel(d)+' · 저장 확인 '+d.counts['new-observation']+' · 실패 '+d.counts.failed+' · 권리/정의 보류 '+(d.counts['rights-hold']+d.counts['definition-hold'])+' · 적합 보도 없음 '+d.counts['no-report']+' · 미점검 '+d.counts['not-checked']+' · 온라인 제외 '+d.offline+' · 읽기/관측값은 현재 기준';
+ status.textContent=(d.stale?'이전 날짜 · ':selectedDailyRun?'선택 보존판 · ':'최신 점검 · ')+dailyRunLabel(d)+' · 저장 확인 '+d.counts['new-observation']+' · 실패 '+d.counts.failed+' · 권리/정의 보류 '+(d.counts['rights-hold']+d.counts['definition-hold'])+' · 적합 보도 없음 '+d.counts['no-report']+' · 미점검 '+d.counts['not-checked']+' · 온라인 제외 '+d.offline+dailyReviewMissingLabel(d)+' · 읽기/관측값은 현재 기준';
 }
 const dailyModeLabels={reuse:'기존 경로',recurring:'정기 경로','web-review':'웹 보도 확인',offline:'온라인 제외'};
 function drawUpdateList(){
