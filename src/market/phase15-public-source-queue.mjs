@@ -118,15 +118,23 @@ export function attachSourceQueueAudit(base,parsed){
 // Compact status for the existing per-indicator update list, not a result.
 const actionLabels={
  'skip-paid-detail':'유료 상세 제외','review-access-failure-no-bypass':'접근 실패 검토','review-rate-limit-existing-attempt':'요청 제한 검토',
- 'review-shared-source-for-target':'공용 출처 대상별 대조','review-existing-collector-evidence-first':'수집 진단 우선 대조','reuse-today-public-evidence-first':'당일 공개 근거 우선',
+ 'review-shared-source-for-target':'공용 출처 대상별 대조','review-public-attempt-failed':'공개 원문 접근 실패 기록','review-paired-source-evidence':'짝 출처 비교 근거 대조','review-existing-collector-evidence-first':'수집 진단 우선 대조','reuse-today-public-evidence-first':'당일 공개 근거 우선',
  'reuse-collector-output-first':'기존 수집 경로 우선','review-existing-before-new-check':'기존 자료 우선 대조','review-free-public-reference':'공개 참고 확인'
 };
 // A source-wide reuse action avoids a second request but does not establish
 // evidence for every indicator sharing that URL.
 export function sourceQueueTargetAction(task,target){
- if(task.action==='reuse-today-public-evidence-first'&&!target.publicToday)return 'review-shared-source-for-target';
- if(task.action==='review-existing-collector-evidence-first'&&!target.collectorChecks?.length)
-  return target.publicToday?'reuse-today-public-evidence-first':'review-shared-source-for-target';
+ const publicAction=()=>{
+  if(!target.publicToday)return 'review-shared-source-for-target';
+  const checks=target.reviewedReferences?.filter(r=>r.origin==='public-check')??[];
+  return checks.length&&!target.omittedReferences&&checks.every(r=>r.outcome==='access-failed')?
+   'review-public-attempt-failed':'reuse-today-public-evidence-first';
+ };
+ if(task.action==='reuse-today-public-evidence-first')return publicAction();
+ if(task.action==='review-existing-collector-evidence-first'){
+  if(!target.collectorChecks?.length)return publicAction();
+  if(target.collectorChecks.every(c=>c.role==='paired-source'))return 'review-paired-source-evidence';
+ }
  return task.action;
 }
 export function sourceQueueSummary(queue,id){

@@ -1,0 +1,2147 @@
+{
+  "format": "P15_DAILY_LANE_PLAN_1",
+  "preparedAt": "2026-12-30T01:11:11.830Z",
+  "checkedOn": "2026-12-30",
+  "tracked": 47,
+  "reuseGroups": [
+    {
+      "route": "existing-board-h6",
+      "ids": [
+        "m2"
+      ],
+      "ledgerDisposition": {
+        "not-checked": [],
+        "checked-attention": [],
+        "recorded-check": [
+          "m2"
+        ],
+        "no-run": [],
+        "offline-only": []
+      },
+      "action": "reuse-existing-phase-one-route"
+    },
+    {
+      "route": "market-trends",
+      "ids": [
+        "us10y",
+        "wti"
+      ],
+      "ledgerDisposition": {
+        "not-checked": [],
+        "checked-attention": [],
+        "recorded-check": [
+          "us10y",
+          "wti"
+        ],
+        "no-run": [],
+        "offline-only": []
+      },
+      "action": "reuse-existing-phase-one-route"
+    },
+    {
+      "route": "portfolio-fx",
+      "ids": [
+        "usdkrw"
+      ],
+      "ledgerDisposition": {
+        "not-checked": [],
+        "checked-attention": [],
+        "recorded-check": [
+          "usdkrw"
+        ],
+        "no-run": [],
+        "offline-only": []
+      },
+      "action": "reuse-existing-phase-one-route"
+    },
+    {
+      "route": "market-indices",
+      "ids": [
+        "sp500",
+        "nasdaq100"
+      ],
+      "ledgerDisposition": {
+        "not-checked": [],
+        "checked-attention": [],
+        "recorded-check": [
+          "sp500",
+          "nasdaq100"
+        ],
+        "no-run": [],
+        "offline-only": []
+      },
+      "action": "reuse-existing-phase-one-route"
+    }
+  ],
+  "recurringGroups": [
+    {
+      "route": "nyfed-overnight-ops",
+      "ids": [
+        "on_rrp",
+        "srf"
+      ],
+      "basis": "observation",
+      "lastFullyEvidencedCycle": "2026-12-29",
+      "lanes": [
+        {
+          "id": "on_rrp",
+          "variant": "primary",
+          "latestCycle": "2026-12-29",
+          "lastObservation": "2026-12-29",
+          "evidenced": [
+            "2026-12-24",
+            "2026-12-28",
+            "2026-12-29"
+          ],
+          "unresolved": [],
+          "baselineObservation": null
+        },
+        {
+          "id": "srf",
+          "variant": "primary",
+          "latestCycle": "2026-12-29",
+          "lastObservation": "2026-12-29",
+          "evidenced": [
+            "2026-12-24",
+            "2026-12-28",
+            "2026-12-29"
+          ],
+          "unresolved": [],
+          "baselineObservation": null
+        }
+      ],
+      "ledgerDisposition": {
+        "not-checked": [],
+        "checked-attention": [],
+        "recorded-check": [
+          "on_rrp",
+          "srf"
+        ],
+        "no-run": [],
+        "offline-only": []
+      },
+      "action": "compare-confirmed-publication-once"
+    },
+    {
+      "route": "nyfed-sofr",
+      "ids": [
+        "sofr"
+      ],
+      "basis": "observation",
+      "lastFullyEvidencedCycle": "2026-12-28",
+      "lanes": [
+        {
+          "id": "sofr",
+          "variant": "primary",
+          "latestCycle": "2026-12-28",
+          "lastObservation": "2026-12-28",
+          "evidenced": [
+            "2026-12-23",
+            "2026-12-24",
+            "2026-12-28"
+          ],
+          "unresolved": [],
+          "baselineObservation": null
+        }
+      ],
+      "ledgerDisposition": {
+        "not-checked": [],
+        "checked-attention": [],
+        "recorded-check": [
+          "sofr"
+        ],
+        "no-run": [],
+        "offline-only": []
+      },
+      "action": "compare-confirmed-publication-once"
+    },
+    {
+      "route": "h41",
+      "ids": [
+        "fed_assets",
+        "fed_treasuries",
+        "bank_reserves",
+        "tga"
+      ],
+      "basis": "publication",
+      "lastFullyEvidencedCycle": "2026-12-28",
+      "lanes": [
+        {
+          "id": "fed_assets",
+          "variant": "primary",
+          "latestCycle": "2026-12-28",
+          "lastObservation": "2026-12-23",
+          "evidenced": [
+            "2026-12-17",
+            "2026-12-28"
+          ],
+          "unresolved": [],
+          "baselineObservation": "2026-12-16"
+        },
+        {
+          "id": "fed_treasuries",
+          "variant": "primary",
+          "latestCycle": "2026-12-28",
+          "lastObservation": "2026-12-23",
+          "evidenced": [
+            "2026-12-17",
+            "2026-12-28"
+          ],
+          "unresolved": [],
+          "baselineObservation": "2026-12-16"
+        },
+        {
+          "id": "bank_reserves",
+          "variant": "primary",
+          "latestCycle": "2026-12-28",
+          "lastObservation": "2026-12-23",
+          "evidenced": [
+            "2026-12-17",
+            "2026-12-28"
+          ],
+          "unresolved": [],
+          "baselineObservation": "2026-12-16"
+        },
+        {
+          "id": "tga",
+          "variant": "primary",
+          "latestCycle": "2026-12-28",
+          "lastObservation": "2026-12-23",
+          "evidenced": [
+            "2026-12-17",
+            "2026-12-28"
+          ],
+          "unresolved": [],
+          "baselineObservation": "2026-12-16"
+        }
+      ],
+      "ledgerDisposition": {
+        "not-checked": [],
+        "checked-attention": [],
+        "recorded-check": [
+          "fed_assets",
+          "fed_treasuries",
+          "bank_reserves",
+          "tga"
+        ],
+        "no-run": [],
+        "offline-only": []
+      },
+      "action": "compare-confirmed-publication-once"
+    },
+    {
+      "route": "fomc",
+      "ids": [
+        "fed_target_range"
+      ],
+      "basis": "observation",
+      "lastFullyEvidencedCycle": "2026-12-10",
+      "lanes": [
+        {
+          "id": "fed_target_range",
+          "variant": "primary",
+          "latestCycle": "2026-12-10",
+          "lastObservation": "2026-12-10",
+          "evidenced": [
+            "2026-12-10"
+          ],
+          "unresolved": [],
+          "baselineObservation": "2026-12-10"
+        }
+      ],
+      "ledgerDisposition": {
+        "not-checked": [],
+        "checked-attention": [],
+        "recorded-check": [
+          "fed_target_range"
+        ],
+        "no-run": [],
+        "offline-only": []
+      },
+      "action": "compare-confirmed-publication-once"
+    },
+    {
+      "route": "treasury",
+      "ids": [
+        "us2y"
+      ],
+      "basis": "observation",
+      "lastFullyEvidencedCycle": "2026-12-29",
+      "lanes": [
+        {
+          "id": "us2y",
+          "variant": "primary",
+          "latestCycle": "2026-12-29",
+          "lastObservation": "2026-12-29",
+          "evidenced": [
+            "2026-12-24",
+            "2026-12-28",
+            "2026-12-29"
+          ],
+          "unresolved": [],
+          "baselineObservation": "2026-12-24"
+        }
+      ],
+      "ledgerDisposition": {
+        "not-checked": [],
+        "checked-attention": [],
+        "recorded-check": [
+          "us2y"
+        ],
+        "no-run": [],
+        "offline-only": []
+      },
+      "action": "compare-confirmed-publication-once"
+    },
+    {
+      "route": "coinmetrics-btc",
+      "ids": [
+        "btc"
+      ],
+      "basis": "observation",
+      "lastFullyEvidencedCycle": "2026-12-28",
+      "lanes": [
+        {
+          "id": "btc",
+          "variant": "primary",
+          "latestCycle": "2026-12-28",
+          "lastObservation": "2026-12-28",
+          "evidenced": [
+            "2026-12-26",
+            "2026-12-27",
+            "2026-12-28"
+          ],
+          "unresolved": [],
+          "baselineObservation": null
+        }
+      ],
+      "ledgerDisposition": {
+        "not-checked": [],
+        "checked-attention": [],
+        "recorded-check": [
+          "btc"
+        ],
+        "no-run": [],
+        "offline-only": []
+      },
+      "action": "compare-confirmed-publication-once"
+    },
+    {
+      "route": "crypto-fng",
+      "ids": [
+        "fear_greed"
+      ],
+      "basis": "observation",
+      "lastFullyEvidencedCycle": "2026-12-28",
+      "lanes": [
+        {
+          "id": "fear_greed",
+          "variant": "primary",
+          "latestCycle": "2026-12-28",
+          "lastObservation": "2026-12-28",
+          "evidenced": [
+            "2026-12-27",
+            "2026-12-28"
+          ],
+          "unresolved": [],
+          "baselineObservation": null
+        }
+      ],
+      "ledgerDisposition": {
+        "not-checked": [
+          "fear_greed"
+        ],
+        "checked-attention": [],
+        "recorded-check": [],
+        "no-run": [],
+        "offline-only": []
+      },
+      "action": "compare-confirmed-publication-once"
+    },
+    {
+      "route": "z1-margin",
+      "ids": [
+        "margin_debt",
+        "retail_buying",
+        "pension_buying",
+        "institutional_buying"
+      ],
+      "basis": "publication",
+      "lastFullyEvidencedCycle": "2026-12-10",
+      "lanes": [
+        {
+          "id": "retail_buying",
+          "variant": "primary",
+          "latestCycle": "2026-12-10",
+          "lastObservation": "2026-09-30",
+          "evidenced": [
+            "2026-12-10"
+          ],
+          "unresolved": [],
+          "baselineObservation": null
+        },
+        {
+          "id": "pension_buying",
+          "variant": "primary",
+          "latestCycle": "2026-12-10",
+          "lastObservation": "2026-09-30",
+          "evidenced": [
+            "2026-12-10"
+          ],
+          "unresolved": [],
+          "baselineObservation": null
+        },
+        {
+          "id": "institutional_buying",
+          "variant": "primary",
+          "latestCycle": "2026-12-10",
+          "lastObservation": "2026-09-30",
+          "evidenced": [
+            "2026-12-10"
+          ],
+          "unresolved": [],
+          "baselineObservation": null
+        },
+        {
+          "id": "margin_debt",
+          "variant": "primary",
+          "latestCycle": "2026-12-10",
+          "lastObservation": "2026-09-30",
+          "evidenced": [
+            "2026-12-10"
+          ],
+          "unresolved": [],
+          "baselineObservation": null
+        }
+      ],
+      "ledgerDisposition": {
+        "not-checked": [],
+        "checked-attention": [],
+        "recorded-check": [
+          "margin_debt",
+          "retail_buying",
+          "pension_buying",
+          "institutional_buying"
+        ],
+        "no-run": [],
+        "offline-only": []
+      },
+      "action": "compare-confirmed-publication-once"
+    },
+    {
+      "route": "dollarliquidity-ndx-pe",
+      "ids": [
+        "nasdaq100_forward_pe"
+      ],
+      "basis": "observation",
+      "lastFullyEvidencedCycle": "2026-12-27",
+      "lanes": [
+        {
+          "id": "nasdaq100_forward_pe",
+          "variant": "primary",
+          "latestCycle": "2026-12-27",
+          "lastObservation": "2026-12-27",
+          "evidenced": [
+            "2026-12-27"
+          ],
+          "unresolved": [
+            "2026-12-28"
+          ],
+          "baselineObservation": null
+        }
+      ],
+      "ledgerDisposition": {
+        "not-checked": [],
+        "checked-attention": [
+          "nasdaq100_forward_pe"
+        ],
+        "recorded-check": [],
+        "no-run": [],
+        "offline-only": []
+      },
+      "action": "compare-confirmed-publication-once"
+    },
+    {
+      "route": "cpi",
+      "ids": [
+        "cpi_headline",
+        "cpi_core"
+      ],
+      "basis": "publication",
+      "lastFullyEvidencedCycle": null,
+      "lanes": [
+        {
+          "id": "cpi_headline",
+          "variant": "NSA",
+          "latestCycle": null,
+          "lastObservation": "2026-11",
+          "evidenced": [],
+          "unresolved": [],
+          "baselineObservation": "2026-11"
+        },
+        {
+          "id": "cpi_headline",
+          "variant": "SA",
+          "latestCycle": null,
+          "lastObservation": "2026-11",
+          "evidenced": [],
+          "unresolved": [],
+          "baselineObservation": "2026-11"
+        },
+        {
+          "id": "cpi_core",
+          "variant": "NSA",
+          "latestCycle": null,
+          "lastObservation": "2026-11",
+          "evidenced": [],
+          "unresolved": [],
+          "baselineObservation": "2026-11"
+        },
+        {
+          "id": "cpi_core",
+          "variant": "SA",
+          "latestCycle": null,
+          "lastObservation": "2026-11",
+          "evidenced": [],
+          "unresolved": [],
+          "baselineObservation": "2026-11"
+        }
+      ],
+      "ledgerDisposition": {
+        "not-checked": [],
+        "checked-attention": [],
+        "recorded-check": [
+          "cpi_headline",
+          "cpi_core"
+        ],
+        "no-run": [],
+        "offline-only": []
+      },
+      "action": "compare-confirmed-publication-once"
+    },
+    {
+      "route": "ppi",
+      "ids": [
+        "ppi_headline",
+        "ppi_core"
+      ],
+      "basis": "publication",
+      "lastFullyEvidencedCycle": null,
+      "lanes": [
+        {
+          "id": "ppi_headline",
+          "variant": "NSA",
+          "latestCycle": null,
+          "lastObservation": "2026-11",
+          "evidenced": [],
+          "unresolved": [],
+          "baselineObservation": "2026-11"
+        },
+        {
+          "id": "ppi_headline",
+          "variant": "SA",
+          "latestCycle": null,
+          "lastObservation": "2026-11",
+          "evidenced": [],
+          "unresolved": [],
+          "baselineObservation": "2026-11"
+        },
+        {
+          "id": "ppi_core",
+          "variant": "NSA",
+          "latestCycle": "2026-12-15",
+          "lastObservation": "2026-11",
+          "evidenced": [
+            "2026-12-15"
+          ],
+          "unresolved": [],
+          "baselineObservation": null
+        },
+        {
+          "id": "ppi_core",
+          "variant": "SA",
+          "latestCycle": "2026-12-15",
+          "lastObservation": "2026-11",
+          "evidenced": [
+            "2026-12-15"
+          ],
+          "unresolved": [],
+          "baselineObservation": null
+        }
+      ],
+      "ledgerDisposition": {
+        "not-checked": [],
+        "checked-attention": [],
+        "recorded-check": [
+          "ppi_headline",
+          "ppi_core"
+        ],
+        "no-run": [],
+        "offline-only": []
+      },
+      "action": "compare-confirmed-publication-once"
+    },
+    {
+      "route": "pce",
+      "ids": [
+        "pce_headline",
+        "pce_core"
+      ],
+      "basis": "publication",
+      "lastFullyEvidencedCycle": "2026-12-23",
+      "lanes": [
+        {
+          "id": "pce_headline",
+          "variant": "SA",
+          "latestCycle": "2026-12-23",
+          "lastObservation": "2026-11",
+          "evidenced": [
+            "2026-12-23"
+          ],
+          "unresolved": [],
+          "baselineObservation": null
+        },
+        {
+          "id": "pce_core",
+          "variant": "SA",
+          "latestCycle": "2026-12-23",
+          "lastObservation": "2026-11",
+          "evidenced": [
+            "2026-12-23"
+          ],
+          "unresolved": [],
+          "baselineObservation": null
+        }
+      ],
+      "ledgerDisposition": {
+        "not-checked": [],
+        "checked-attention": [],
+        "recorded-check": [
+          "pce_headline",
+          "pce_core"
+        ],
+        "no-run": [],
+        "offline-only": []
+      },
+      "action": "compare-confirmed-publication-once"
+    },
+    {
+      "route": "bok-memory-ppi",
+      "ids": [
+        "dram_price",
+        "nand_price"
+      ],
+      "basis": "publication",
+      "lastFullyEvidencedCycle": "2026-12-22",
+      "lanes": [
+        {
+          "id": "dram_price",
+          "variant": "primary",
+          "latestCycle": "2026-12-22",
+          "lastObservation": "2026-11",
+          "evidenced": [
+            "2026-12-22"
+          ],
+          "unresolved": [],
+          "baselineObservation": null
+        },
+        {
+          "id": "nand_price",
+          "variant": "primary",
+          "latestCycle": "2026-12-22",
+          "lastObservation": "2026-11",
+          "evidenced": [
+            "2026-12-22"
+          ],
+          "unresolved": [],
+          "baselineObservation": null
+        }
+      ],
+      "ledgerDisposition": {
+        "not-checked": [],
+        "checked-attention": [],
+        "recorded-check": [
+          "dram_price",
+          "nand_price"
+        ],
+        "no-run": [],
+        "offline-only": []
+      },
+      "action": "compare-confirmed-publication-once"
+    }
+  ],
+  "accountGroups": [
+    {
+      "feed": "WRESBAL",
+      "ids": [
+        "bank_reserves"
+      ],
+      "diagnosedIds": [],
+      "ledgerDisposition": {
+        "not-checked": [],
+        "checked-attention": [],
+        "recorded-check": [
+          "bank_reserves"
+        ],
+        "no-run": [],
+        "offline-only": []
+      },
+      "action": "reuse-existing-response-or-prepare-feed"
+    },
+    {
+      "feed": "WTREGEN",
+      "ids": [
+        "tga"
+      ],
+      "diagnosedIds": [],
+      "ledgerDisposition": {
+        "not-checked": [],
+        "checked-attention": [],
+        "recorded-check": [
+          "tga"
+        ],
+        "no-run": [],
+        "offline-only": []
+      },
+      "action": "reuse-existing-response-or-prepare-feed"
+    },
+    {
+      "feed": "bounds",
+      "ids": [
+        "fed_target_range"
+      ],
+      "diagnosedIds": [],
+      "ledgerDisposition": {
+        "not-checked": [],
+        "checked-attention": [],
+        "recorded-check": [
+          "fed_target_range"
+        ],
+        "no-run": [],
+        "offline-only": []
+      },
+      "action": "reuse-existing-response-or-prepare-feed"
+    },
+    {
+      "feed": "nq",
+      "ids": [
+        "nasdaq100_futures"
+      ],
+      "diagnosedIds": [],
+      "ledgerDisposition": {
+        "not-checked": [],
+        "checked-attention": [],
+        "recorded-check": [
+          "nasdaq100_futures"
+        ],
+        "no-run": [],
+        "offline-only": []
+      },
+      "action": "reuse-existing-response-or-prepare-feed"
+    },
+    {
+      "feed": "djia",
+      "ids": [
+        "dow"
+      ],
+      "diagnosedIds": [],
+      "ledgerDisposition": {
+        "not-checked": [],
+        "checked-attention": [
+          "dow"
+        ],
+        "recorded-check": [],
+        "no-run": [],
+        "offline-only": []
+      },
+      "action": "reuse-existing-response-or-prepare-feed"
+    },
+    {
+      "feed": "comp",
+      "ids": [
+        "nasdaq"
+      ],
+      "diagnosedIds": [],
+      "ledgerDisposition": {
+        "not-checked": [],
+        "checked-attention": [],
+        "recorded-check": [
+          "nasdaq"
+        ],
+        "no-run": [],
+        "offline-only": []
+      },
+      "action": "reuse-existing-response-or-prepare-feed"
+    },
+    {
+      "feed": "trader",
+      "ids": [
+        "nasdaq"
+      ],
+      "diagnosedIds": [],
+      "ledgerDisposition": {
+        "not-checked": [],
+        "checked-attention": [],
+        "recorded-check": [
+          "nasdaq"
+        ],
+        "no-run": [],
+        "offline-only": []
+      },
+      "action": "reuse-existing-response-or-prepare-feed"
+    },
+    {
+      "feed": "giwcomp",
+      "ids": [
+        "nasdaq"
+      ],
+      "diagnosedIds": [],
+      "ledgerDisposition": {
+        "not-checked": [],
+        "checked-attention": [],
+        "recorded-check": [
+          "nasdaq"
+        ],
+        "no-run": [],
+        "offline-only": []
+      },
+      "action": "reuse-existing-response-or-prepare-feed"
+    },
+    {
+      "feed": "sox",
+      "ids": [
+        "sox"
+      ],
+      "diagnosedIds": [],
+      "ledgerDisposition": {
+        "not-checked": [],
+        "checked-attention": [],
+        "recorded-check": [
+          "sox"
+        ],
+        "no-run": [],
+        "offline-only": []
+      },
+      "action": "reuse-existing-response-or-prepare-feed"
+    },
+    {
+      "feed": "giwsox",
+      "ids": [
+        "sox"
+      ],
+      "diagnosedIds": [],
+      "ledgerDisposition": {
+        "not-checked": [],
+        "checked-attention": [],
+        "recorded-check": [
+          "sox"
+        ],
+        "no-run": [],
+        "offline-only": []
+      },
+      "action": "reuse-existing-response-or-prepare-feed"
+    },
+    {
+      "feed": "hy",
+      "ids": [
+        "hy_spread"
+      ],
+      "diagnosedIds": [],
+      "ledgerDisposition": {
+        "not-checked": [
+          "hy_spread"
+        ],
+        "checked-attention": [],
+        "recorded-check": [],
+        "no-run": [],
+        "offline-only": []
+      },
+      "action": "reuse-existing-response-or-prepare-feed"
+    },
+    {
+      "feed": "cdx_ig",
+      "ids": [
+        "cdx_ig"
+      ],
+      "diagnosedIds": [],
+      "ledgerDisposition": {
+        "not-checked": [],
+        "checked-attention": [],
+        "recorded-check": [
+          "cdx_ig"
+        ],
+        "no-run": [],
+        "offline-only": []
+      },
+      "action": "reuse-existing-response-or-prepare-feed"
+    },
+    {
+      "feed": "cdx_hy",
+      "ids": [
+        "cdx_hy"
+      ],
+      "diagnosedIds": [],
+      "ledgerDisposition": {
+        "not-checked": [],
+        "checked-attention": [],
+        "recorded-check": [
+          "cdx_hy"
+        ],
+        "no-run": [],
+        "offline-only": []
+      },
+      "action": "reuse-existing-response-or-prepare-feed"
+    },
+    {
+      "feed": "yvix",
+      "ids": [
+        "vix"
+      ],
+      "diagnosedIds": [],
+      "ledgerDisposition": {
+        "not-checked": [
+          "vix"
+        ],
+        "checked-attention": [],
+        "recorded-check": [],
+        "no-run": [],
+        "offline-only": []
+      },
+      "action": "reuse-existing-response-or-prepare-feed"
+    },
+    {
+      "feed": "sentiment",
+      "ids": [
+        "cnn_fear_greed"
+      ],
+      "diagnosedIds": [],
+      "ledgerDisposition": {
+        "not-checked": [],
+        "checked-attention": [],
+        "recorded-check": [
+          "cnn_fear_greed"
+        ],
+        "no-run": [],
+        "offline-only": []
+      },
+      "action": "reuse-existing-response-or-prepare-feed"
+    },
+    {
+      "feed": "crypto-fng",
+      "ids": [
+        "fear_greed"
+      ],
+      "diagnosedIds": [],
+      "ledgerDisposition": {
+        "not-checked": [
+          "fear_greed"
+        ],
+        "checked-attention": [],
+        "recorded-check": [],
+        "no-run": [],
+        "offline-only": []
+      },
+      "sharedResponseOnly": true,
+      "recurringRoute": "crypto-fng",
+      "action": "reuse-shared-recurring-response-only"
+    },
+    {
+      "feed": "finra",
+      "ids": [
+        "margin_debt"
+      ],
+      "diagnosedIds": [],
+      "ledgerDisposition": {
+        "not-checked": [],
+        "checked-attention": [],
+        "recorded-check": [
+          "margin_debt"
+        ],
+        "no-run": [],
+        "offline-only": []
+      },
+      "action": "reuse-existing-response-or-prepare-feed"
+    },
+    {
+      "feed": "btc",
+      "ids": [
+        "btc_etf"
+      ],
+      "diagnosedIds": [],
+      "ledgerDisposition": {
+        "not-checked": [],
+        "checked-attention": [
+          "btc_etf"
+        ],
+        "recorded-check": [],
+        "no-run": [],
+        "offline-only": []
+      },
+      "action": "reuse-existing-response-or-prepare-feed"
+    },
+    {
+      "feed": "fsr",
+      "ids": [
+        "sp500_forward_pe"
+      ],
+      "diagnosedIds": [],
+      "ledgerDisposition": {
+        "not-checked": [],
+        "checked-attention": [],
+        "recorded-check": [
+          "sp500_forward_pe"
+        ],
+        "no-run": [],
+        "offline-only": []
+      },
+      "action": "reuse-existing-response-or-prepare-feed"
+    },
+    {
+      "feed": "annual",
+      "ids": [
+        "sp500_growth_margin"
+      ],
+      "diagnosedIds": [],
+      "ledgerDisposition": {
+        "not-checked": [],
+        "checked-attention": [
+          "sp500_growth_margin"
+        ],
+        "recorded-check": [],
+        "no-run": [],
+        "offline-only": []
+      },
+      "action": "reuse-existing-response-or-prepare-feed"
+    },
+    {
+      "feed": "spx",
+      "ids": [
+        "sp500_growth_margin"
+      ],
+      "diagnosedIds": [],
+      "ledgerDisposition": {
+        "not-checked": [],
+        "checked-attention": [
+          "sp500_growth_margin"
+        ],
+        "recorded-check": [],
+        "no-run": [],
+        "offline-only": []
+      },
+      "action": "reuse-existing-response-or-prepare-feed"
+    },
+    {
+      "feed": "ndx",
+      "ids": [
+        "nasdaq100_growth_margin"
+      ],
+      "diagnosedIds": [],
+      "ledgerDisposition": {
+        "not-checked": [],
+        "checked-attention": [
+          "nasdaq100_growth_margin"
+        ],
+        "recorded-check": [],
+        "no-run": [],
+        "offline-only": []
+      },
+      "action": "reuse-existing-response-or-prepare-feed"
+    },
+    {
+      "feed": "memory-spot",
+      "ids": [
+        "dram_price",
+        "nand_price"
+      ],
+      "diagnosedIds": [],
+      "ledgerDisposition": {
+        "not-checked": [],
+        "checked-attention": [],
+        "recorded-check": [
+          "dram_price",
+          "nand_price"
+        ],
+        "no-run": [],
+        "offline-only": []
+      },
+      "action": "reuse-existing-response-or-prepare-feed"
+    },
+    {
+      "feed": "contracts",
+      "ids": [
+        "dram_price",
+        "nand_price"
+      ],
+      "diagnosedIds": [],
+      "ledgerDisposition": {
+        "not-checked": [],
+        "checked-attention": [],
+        "recorded-check": [
+          "dram_price",
+          "nand_price"
+        ],
+        "no-run": [],
+        "offline-only": []
+      },
+      "action": "reuse-existing-response-or-prepare-feed"
+    },
+    {
+      "feed": "hbm",
+      "ids": [
+        "hbm_price"
+      ],
+      "diagnosedIds": [],
+      "ledgerDisposition": {
+        "not-checked": [],
+        "checked-attention": [
+          "hbm_price"
+        ],
+        "recorded-check": [],
+        "no-run": [],
+        "offline-only": []
+      },
+      "action": "reuse-existing-response-or-prepare-feed"
+    },
+    {
+      "feed": "gpu",
+      "ids": [
+        "gpu_price"
+      ],
+      "diagnosedIds": [],
+      "ledgerDisposition": {
+        "not-checked": [],
+        "checked-attention": [],
+        "recorded-check": [
+          "gpu_price"
+        ],
+        "no-run": [],
+        "offline-only": []
+      },
+      "action": "reuse-existing-response-or-prepare-feed"
+    }
+  ],
+  "independentAccountFeedCount": 25,
+  "sharedResponseOnlyCount": 1,
+  "items": [
+    {
+      "id": "on_rrp",
+      "reuseRoute": null,
+      "recurringRoute": "nyfed-overnight-ops",
+      "accountFeeds": [],
+      "publicOnly": false,
+      "existingAuditFeeds": [],
+      "currentLedgerOutcome": "new-observation",
+      "ledgerStatus": "recorded-check",
+      "sourceTasks": []
+    },
+    {
+      "id": "srf",
+      "reuseRoute": null,
+      "recurringRoute": "nyfed-overnight-ops",
+      "accountFeeds": [],
+      "publicOnly": false,
+      "existingAuditFeeds": [],
+      "currentLedgerOutcome": "new-observation",
+      "ledgerStatus": "recorded-check",
+      "sourceTasks": []
+    },
+    {
+      "id": "sofr",
+      "reuseRoute": null,
+      "recurringRoute": "nyfed-sofr",
+      "accountFeeds": [],
+      "publicOnly": false,
+      "existingAuditFeeds": [],
+      "currentLedgerOutcome": "new-observation",
+      "ledgerStatus": "recorded-check",
+      "sourceTasks": []
+    },
+    {
+      "id": "fed_assets",
+      "reuseRoute": null,
+      "recurringRoute": "h41",
+      "accountFeeds": [],
+      "publicOnly": false,
+      "existingAuditFeeds": [],
+      "currentLedgerOutcome": "not-due",
+      "ledgerStatus": "recorded-check",
+      "sourceTasks": []
+    },
+    {
+      "id": "fed_treasuries",
+      "reuseRoute": null,
+      "recurringRoute": "h41",
+      "accountFeeds": [],
+      "publicOnly": false,
+      "existingAuditFeeds": [],
+      "currentLedgerOutcome": "not-due",
+      "ledgerStatus": "recorded-check",
+      "sourceTasks": []
+    },
+    {
+      "id": "bank_reserves",
+      "reuseRoute": null,
+      "recurringRoute": "h41",
+      "accountFeeds": [
+        "WRESBAL"
+      ],
+      "publicOnly": false,
+      "existingAuditFeeds": [],
+      "currentLedgerOutcome": "not-due",
+      "ledgerStatus": "recorded-check",
+      "sourceTasks": []
+    },
+    {
+      "id": "tga",
+      "reuseRoute": null,
+      "recurringRoute": "h41",
+      "accountFeeds": [
+        "WTREGEN"
+      ],
+      "publicOnly": false,
+      "existingAuditFeeds": [],
+      "currentLedgerOutcome": "not-due",
+      "ledgerStatus": "recorded-check",
+      "sourceTasks": []
+    },
+    {
+      "id": "fed_target_range",
+      "reuseRoute": null,
+      "recurringRoute": "fomc",
+      "accountFeeds": [
+        "bounds"
+      ],
+      "publicOnly": false,
+      "existingAuditFeeds": [],
+      "currentLedgerOutcome": "not-due",
+      "ledgerStatus": "recorded-check",
+      "sourceTasks": []
+    },
+    {
+      "id": "m2",
+      "reuseRoute": "existing-board-h6",
+      "recurringRoute": null,
+      "accountFeeds": [],
+      "publicOnly": false,
+      "existingAuditFeeds": [],
+      "currentLedgerOutcome": "not-due",
+      "ledgerStatus": "recorded-check",
+      "sourceTasks": []
+    },
+    {
+      "id": "us2y",
+      "reuseRoute": null,
+      "recurringRoute": "treasury",
+      "accountFeeds": [],
+      "publicOnly": false,
+      "existingAuditFeeds": [],
+      "currentLedgerOutcome": "new-observation",
+      "ledgerStatus": "recorded-check",
+      "sourceTasks": []
+    },
+    {
+      "id": "us10y",
+      "reuseRoute": "market-trends",
+      "recurringRoute": null,
+      "accountFeeds": [],
+      "publicOnly": false,
+      "existingAuditFeeds": [],
+      "currentLedgerOutcome": "existing-reused",
+      "ledgerStatus": "recorded-check",
+      "sourceTasks": []
+    },
+    {
+      "id": "usdkrw",
+      "reuseRoute": "portfolio-fx",
+      "recurringRoute": null,
+      "accountFeeds": [],
+      "publicOnly": false,
+      "existingAuditFeeds": [],
+      "currentLedgerOutcome": "existing-reused",
+      "ledgerStatus": "recorded-check",
+      "sourceTasks": []
+    },
+    {
+      "id": "wti",
+      "reuseRoute": "market-trends",
+      "recurringRoute": null,
+      "accountFeeds": [],
+      "publicOnly": false,
+      "existingAuditFeeds": [],
+      "currentLedgerOutcome": "existing-reused",
+      "ledgerStatus": "recorded-check",
+      "sourceTasks": []
+    },
+    {
+      "id": "btc",
+      "reuseRoute": null,
+      "recurringRoute": "coinmetrics-btc",
+      "accountFeeds": [],
+      "publicOnly": false,
+      "existingAuditFeeds": [],
+      "currentLedgerOutcome": "new-observation",
+      "ledgerStatus": "recorded-check",
+      "sourceTasks": []
+    },
+    {
+      "id": "nasdaq100_futures",
+      "reuseRoute": null,
+      "recurringRoute": null,
+      "accountFeeds": [
+        "nq"
+      ],
+      "publicOnly": false,
+      "existingAuditFeeds": [],
+      "currentLedgerOutcome": "new-observation",
+      "ledgerStatus": "recorded-check",
+      "sourceTasks": []
+    },
+    {
+      "id": "sp500",
+      "reuseRoute": "market-indices",
+      "recurringRoute": null,
+      "accountFeeds": [],
+      "publicOnly": false,
+      "existingAuditFeeds": [],
+      "currentLedgerOutcome": "existing-reused",
+      "ledgerStatus": "recorded-check",
+      "sourceTasks": []
+    },
+    {
+      "id": "dow",
+      "reuseRoute": null,
+      "recurringRoute": null,
+      "accountFeeds": [
+        "djia"
+      ],
+      "publicOnly": false,
+      "existingAuditFeeds": [],
+      "currentLedgerOutcome": "definition-hold",
+      "ledgerStatus": "checked-attention",
+      "sourceTasks": []
+    },
+    {
+      "id": "nasdaq",
+      "reuseRoute": null,
+      "recurringRoute": null,
+      "accountFeeds": [
+        "comp",
+        "trader",
+        "giwcomp"
+      ],
+      "publicOnly": false,
+      "existingAuditFeeds": [],
+      "currentLedgerOutcome": "new-observation",
+      "ledgerStatus": "recorded-check",
+      "sourceTasks": []
+    },
+    {
+      "id": "nasdaq100",
+      "reuseRoute": "market-indices",
+      "recurringRoute": null,
+      "accountFeeds": [],
+      "publicOnly": false,
+      "existingAuditFeeds": [],
+      "currentLedgerOutcome": "existing-reused",
+      "ledgerStatus": "recorded-check",
+      "sourceTasks": []
+    },
+    {
+      "id": "sox",
+      "reuseRoute": null,
+      "recurringRoute": null,
+      "accountFeeds": [
+        "sox",
+        "giwsox"
+      ],
+      "publicOnly": false,
+      "existingAuditFeeds": [],
+      "currentLedgerOutcome": "new-observation",
+      "ledgerStatus": "recorded-check",
+      "sourceTasks": []
+    },
+    {
+      "id": "hy_spread",
+      "reuseRoute": null,
+      "recurringRoute": null,
+      "accountFeeds": [
+        "hy"
+      ],
+      "publicOnly": false,
+      "existingAuditFeeds": [],
+      "currentLedgerOutcome": "not-checked",
+      "ledgerStatus": "not-checked",
+      "sourceTasks": []
+    },
+    {
+      "id": "cdx_ig",
+      "reuseRoute": null,
+      "recurringRoute": null,
+      "accountFeeds": [
+        "cdx_ig"
+      ],
+      "publicOnly": false,
+      "existingAuditFeeds": [],
+      "currentLedgerOutcome": "new-observation",
+      "ledgerStatus": "recorded-check",
+      "sourceTasks": [
+        {
+          "sourceUrl": "https://irates.today/credit.html",
+          "action": "reuse-collector-output-first"
+        },
+        {
+          "sourceUrl": "https://irates.today/cds_series.json",
+          "action": "reuse-collector-output-first"
+        },
+        {
+          "sourceUrl": "https://www.spglobal.com/spdji/en/landing/topic/cdx-tradable-cds-indices/",
+          "action": "reuse-today-public-evidence-first"
+        },
+        {
+          "sourceUrl": "https://www.lseg.com/en/post-trade/clearing/lch-services/cdsclear/essentials/pricing-data",
+          "action": "reuse-today-public-evidence-first",
+          "targetAction": "review-shared-source-for-target"
+        },
+        {
+          "sourceUrl": "https://docs.columbiathreadneedle.com/documents/In%20Credit%20_14_12_26.pdf?inline=true#page=3",
+          "action": "reuse-today-public-evidence-first"
+        },
+        {
+          "sourceUrl": "https://www.spglobal.com/spdji/en/index-family/fixed-income/tradables/cdx-north-america/",
+          "action": "reuse-today-public-evidence-first"
+        },
+        {
+          "sourceUrl": "https://www.ice.com/cds-settlement-prices/icc/index-instruments",
+          "action": "reuse-today-public-evidence-first"
+        }
+      ]
+    },
+    {
+      "id": "cdx_hy",
+      "reuseRoute": null,
+      "recurringRoute": null,
+      "accountFeeds": [
+        "cdx_hy"
+      ],
+      "publicOnly": false,
+      "existingAuditFeeds": [],
+      "currentLedgerOutcome": "new-observation",
+      "ledgerStatus": "recorded-check",
+      "sourceTasks": [
+        {
+          "sourceUrl": "https://irates.today/credit.html",
+          "action": "reuse-collector-output-first"
+        },
+        {
+          "sourceUrl": "https://irates.today/cds_series.json",
+          "action": "reuse-collector-output-first"
+        },
+        {
+          "sourceUrl": "https://www.spglobal.com/spdji/en/landing/topic/cdx-tradable-cds-indices/",
+          "action": "reuse-today-public-evidence-first"
+        },
+        {
+          "sourceUrl": "https://www.lseg.com/en/post-trade/clearing/lch-services/cdsclear/essentials/pricing-data",
+          "action": "reuse-today-public-evidence-first"
+        },
+        {
+          "sourceUrl": "https://docs.columbiathreadneedle.com/documents/In%20Credit%20_14_12_26.pdf?inline=true#page=3",
+          "action": "reuse-today-public-evidence-first"
+        },
+        {
+          "sourceUrl": "https://www.spglobal.com/spdji/en/index-family/fixed-income/tradables/cdx-north-america/",
+          "action": "reuse-today-public-evidence-first"
+        },
+        {
+          "sourceUrl": "https://www.ice.com/cds-settlement-prices/icc/index-instruments",
+          "action": "reuse-today-public-evidence-first"
+        }
+      ]
+    },
+    {
+      "id": "vix",
+      "reuseRoute": null,
+      "recurringRoute": null,
+      "accountFeeds": [
+        "yvix"
+      ],
+      "publicOnly": false,
+      "existingAuditFeeds": [],
+      "currentLedgerOutcome": "not-checked",
+      "ledgerStatus": "not-checked",
+      "sourceTasks": []
+    },
+    {
+      "id": "cnn_fear_greed",
+      "reuseRoute": null,
+      "recurringRoute": null,
+      "accountFeeds": [
+        "sentiment"
+      ],
+      "publicOnly": false,
+      "existingAuditFeeds": [],
+      "currentLedgerOutcome": "new-observation",
+      "ledgerStatus": "recorded-check",
+      "sourceTasks": []
+    },
+    {
+      "id": "fear_greed",
+      "reuseRoute": null,
+      "recurringRoute": "crypto-fng",
+      "accountFeeds": [
+        "crypto-fng"
+      ],
+      "publicOnly": false,
+      "existingAuditFeeds": [],
+      "currentLedgerOutcome": "not-checked",
+      "ledgerStatus": "not-checked",
+      "sourceTasks": []
+    },
+    {
+      "id": "margin_debt",
+      "reuseRoute": null,
+      "recurringRoute": "z1-margin",
+      "accountFeeds": [
+        "finra"
+      ],
+      "publicOnly": false,
+      "existingAuditFeeds": [],
+      "currentLedgerOutcome": "not-due",
+      "ledgerStatus": "recorded-check",
+      "sourceTasks": [
+        {
+          "sourceUrl": "https://www.finra.org/rules-guidance/key-topics/margin-accounts/margin-statistics",
+          "action": "reuse-collector-output-first"
+        }
+      ]
+    },
+    {
+      "id": "retail_buying",
+      "reuseRoute": null,
+      "recurringRoute": "z1-margin",
+      "accountFeeds": [],
+      "publicOnly": false,
+      "existingAuditFeeds": [],
+      "currentLedgerOutcome": "not-due",
+      "ledgerStatus": "recorded-check",
+      "sourceTasks": [
+        {
+          "sourceUrl": "https://www.fa-mag.com/news/goldman-traders-see-pension-funds--ctas-supporting-s-p-rebound-89688.html",
+          "action": "reuse-today-public-evidence-first"
+        },
+        {
+          "sourceUrl": "https://docs.vanda-analytics.com/snowflake/us-equities-daily",
+          "action": "reuse-today-public-evidence-first"
+        }
+      ]
+    },
+    {
+      "id": "algo_buying",
+      "reuseRoute": null,
+      "recurringRoute": null,
+      "accountFeeds": [],
+      "publicOnly": true,
+      "existingAuditFeeds": [],
+      "currentLedgerOutcome": "no-report",
+      "ledgerStatus": "checked-attention",
+      "sourceTasks": [
+        {
+          "sourceUrl": "https://news.platform.elebank.com/en/post/1007982693/s-p-narrowly-holds-above-key-trigger-price-by-16",
+          "action": "reuse-today-public-evidence-first",
+          "targetAction": "review-public-attempt-failed"
+        },
+        {
+          "sourceUrl": "https://www.btcc.com/en-CA/news/deep-article/15983",
+          "action": "review-existing-before-new-check"
+        },
+        {
+          "sourceUrl": "https://www.tickmill.com/blog/institutional-insights-goldman-sachs-sp500-flows-positioning-update-31126",
+          "action": "review-existing-before-new-check"
+        },
+        {
+          "sourceUrl": "https://www.tickmill.com/blog/institutional-insights-goldman-sachs-sp500-flows-positioning-update-131026",
+          "action": "review-existing-before-new-check"
+        },
+        {
+          "sourceUrl": "https://www.tickmill.com/blog/institutional-insights-goldman-sachs-sp500-positioning-key-levels-11226/",
+          "action": "review-existing-before-new-check"
+        },
+        {
+          "sourceUrl": "https://www.tickmill.com/blog/institutional-insights-goldman-sachs-us-equity-positioning-levels-171126",
+          "action": "review-existing-before-new-check"
+        }
+      ]
+    },
+    {
+      "id": "pension_buying",
+      "reuseRoute": null,
+      "recurringRoute": "z1-margin",
+      "accountFeeds": [],
+      "publicOnly": false,
+      "existingAuditFeeds": [],
+      "currentLedgerOutcome": "not-due",
+      "ledgerStatus": "recorded-check",
+      "sourceTasks": [
+        {
+          "sourceUrl": "https://www.tokenpost.com/news/investing/78680",
+          "action": "reuse-today-public-evidence-first"
+        }
+      ]
+    },
+    {
+      "id": "institutional_buying",
+      "reuseRoute": null,
+      "recurringRoute": "z1-margin",
+      "accountFeeds": [],
+      "publicOnly": false,
+      "existingAuditFeeds": [],
+      "currentLedgerOutcome": "not-due",
+      "ledgerStatus": "recorded-check",
+      "sourceTasks": [
+        {
+          "sourceUrl": "https://www.moneycontrol.com/news/business/markets/jpmorgan-strategists-see-140-billion-stock-buying-into-year-end-14106200.html",
+          "action": "reuse-today-public-evidence-first"
+        },
+        {
+          "sourceUrl": "https://uk.investing.com/news/stock-market-news/hedge-funds-cut-us-market-exposure-while-buying-single-stocks-93CH-5052393",
+          "action": "reuse-today-public-evidence-first"
+        }
+      ]
+    },
+    {
+      "id": "btc_etf",
+      "reuseRoute": null,
+      "recurringRoute": null,
+      "accountFeeds": [
+        "btc"
+      ],
+      "publicOnly": false,
+      "existingAuditFeeds": [],
+      "currentLedgerOutcome": "definition-hold",
+      "ledgerStatus": "checked-attention",
+      "sourceTasks": []
+    },
+    {
+      "id": "sp500_forward_pe",
+      "reuseRoute": null,
+      "recurringRoute": null,
+      "accountFeeds": [
+        "fsr"
+      ],
+      "publicOnly": false,
+      "existingAuditFeeds": [],
+      "currentLedgerOutcome": "not-due",
+      "ledgerStatus": "recorded-check",
+      "sourceTasks": [
+        {
+          "sourceUrl": "https://dollarliquidity.com/en/valuation/sp-500-forward-pe",
+          "action": "review-existing-before-new-check"
+        },
+        {
+          "sourceUrl": "https://www.federalreserve.gov/publications/2026-november-financial-stability-report-accessibility-tables.htm#xfig1-4",
+          "action": "reuse-collector-output-first"
+        },
+        {
+          "sourceUrl": "https://advantage.factset.com/hubfs/Website/Resources%20Section/Research%20Desk/Earnings%20Insight/EarningsInsight_121826.pdf",
+          "action": "reuse-today-public-evidence-first"
+        },
+        {
+          "sourceUrl": "https://chartinmotion.com/markets/sp-500-pe/",
+          "action": "reuse-today-public-evidence-first"
+        },
+        {
+          "sourceUrl": "https://www.pnc.com/insights/corporate-institutional/gain-market-insight/markets-in-focus-december-2026.html",
+          "action": "reuse-today-public-evidence-first"
+        },
+        {
+          "sourceUrl": "https://www.boycewealth.com/thought-leadership/the-nasdaq-100-s-p-e-fell-to-17-3x-charts-and-chat-nov-29-2026",
+          "action": "reuse-today-public-evidence-first"
+        },
+        {
+          "sourceUrl": "https://www.nasdaq.com/articles/global-indexes/biweekly-investment-insights/a-look-back-and-a-look-ahead",
+          "action": "reuse-today-public-evidence-first"
+        }
+      ]
+    },
+    {
+      "id": "nasdaq100_forward_pe",
+      "reuseRoute": null,
+      "recurringRoute": "dollarliquidity-ndx-pe",
+      "accountFeeds": [],
+      "publicOnly": false,
+      "existingAuditFeeds": [],
+      "currentLedgerOutcome": "failed",
+      "ledgerStatus": "checked-attention",
+      "sourceTasks": [
+        {
+          "sourceUrl": "https://dollarliquidity.com/en/valuation/nasdaq-100-forward-pe",
+          "action": "review-existing-before-new-check"
+        },
+        {
+          "sourceUrl": "https://www.openreport.kr/openReportDisk/issue/2026/12/14/6733c6ca6c6f60fe966ebaf6ab6d44409fe06a73.pdf#page=12",
+          "action": "reuse-today-public-evidence-first"
+        },
+        {
+          "sourceUrl": "https://siblisresearch.com/data/nasdaq-100-pe-ratio/",
+          "action": "reuse-today-public-evidence-first"
+        },
+        {
+          "sourceUrl": "https://www.boycewealth.com/thought-leadership/the-nasdaq-100-s-p-e-fell-to-17-3x-charts-and-chat-nov-29-2026",
+          "action": "reuse-today-public-evidence-first"
+        },
+        {
+          "sourceUrl": "https://www.nasdaq.com/articles/global-indexes/beyond-the-headlines-of-20-percent-drawdown",
+          "action": "reuse-today-public-evidence-first"
+        },
+        {
+          "sourceUrl": "https://www.nasdaq.com/articles/global-indexes/biweekly-investment-insights/a-look-back-and-a-look-ahead",
+          "action": "reuse-today-public-evidence-first"
+        },
+        {
+          "sourceUrl": "https://www.xtb.com/en/market-analysis/chart-of-the-day-what-s-next-for-us100-nasdaq-100-down-18-valuations-near-2018-lows-16-12-2026",
+          "action": "reuse-today-public-evidence-first"
+        },
+        {
+          "sourceUrl": "https://www.xtb.com/en/market-analysis/it-s-happened-analysts-have-just-cut-their-earnings-forecasts-for-the-nasdaq-100-for-the-first-time-in-months",
+          "action": "reuse-today-public-evidence-first"
+        }
+      ]
+    },
+    {
+      "id": "sox_forward_pe",
+      "reuseRoute": null,
+      "recurringRoute": null,
+      "accountFeeds": [],
+      "publicOnly": true,
+      "existingAuditFeeds": [],
+      "currentLedgerOutcome": "definition-hold",
+      "ledgerStatus": "checked-attention",
+      "sourceTasks": [
+        {
+          "sourceUrl": "https://dollarliquidity.com/en/valuation/semiconductor-forward-pe",
+          "action": "review-existing-before-new-check"
+        },
+        {
+          "sourceUrl": "https://historyofmarket.com/semi/semi-fwdpe/",
+          "action": "reuse-today-public-evidence-first"
+        },
+        {
+          "sourceUrl": "https://www.xxquant.com/en/institution/institutional-research/0d21a6ebf65baa9cdc65d028b0ca1141",
+          "action": "reuse-today-public-evidence-first"
+        },
+        {
+          "sourceUrl": "https://chipdispatch.com/articles/chip-stocks-face-export-bill-pressure-as-sox-valuation-falls-below-12x",
+          "action": "reuse-today-public-evidence-first"
+        },
+        {
+          "sourceUrl": "https://www.getstockcheck.com/en/index/SOX.GI/",
+          "action": "reuse-today-public-evidence-first"
+        },
+        {
+          "sourceUrl": "https://corgiam.com/blog/chip-sell-off-lithography-ai-photonics",
+          "action": "review-existing-before-new-check"
+        },
+        {
+          "sourceUrl": "https://www.alger.com/Pages/OnTheMoney.aspx?pageLabel=AOM-When-the-Chips-Are-Down",
+          "action": "review-existing-before-new-check"
+        },
+        {
+          "sourceUrl": "https://www.marketwatch.com/story/chip-stocks-are-the-cheapest-theyve-been-in-nearly-seven-years-how-low-is-too-low-7edd732d",
+          "action": "review-existing-before-new-check"
+        }
+      ]
+    },
+    {
+      "id": "sp500_growth_margin",
+      "reuseRoute": null,
+      "recurringRoute": null,
+      "accountFeeds": [
+        "annual",
+        "spx"
+      ],
+      "publicOnly": false,
+      "existingAuditFeeds": [],
+      "currentLedgerOutcome": "definition-hold",
+      "ledgerStatus": "checked-attention",
+      "sourceTasks": []
+    },
+    {
+      "id": "nasdaq100_growth_margin",
+      "reuseRoute": null,
+      "recurringRoute": null,
+      "accountFeeds": [
+        "ndx"
+      ],
+      "publicOnly": false,
+      "existingAuditFeeds": [],
+      "currentLedgerOutcome": "definition-hold",
+      "ledgerStatus": "checked-attention",
+      "sourceTasks": [
+        {
+          "sourceUrl": "https://chartrow.com/nasdaq-100/earnings",
+          "action": "reuse-today-public-evidence-first"
+        },
+        {
+          "sourceUrl": "https://www.filings.report/indices/nasdaq-100",
+          "action": "reuse-today-public-evidence-first"
+        },
+        {
+          "sourceUrl": "https://www.nasdaq.com/articles/global-indexes/biweekly-investment-insights/a-market-in-transition",
+          "action": "reuse-today-public-evidence-first"
+        },
+        {
+          "sourceUrl": "https://chartinmotion.com/markets/nasdaq-100-pe/",
+          "action": "review-existing-before-new-check"
+        },
+        {
+          "sourceUrl": "https://www.crossd.io/earnings/nasdaq100/",
+          "action": "reuse-today-public-evidence-first"
+        },
+        {
+          "sourceUrl": "https://cms.schwabnetwork.com/articles/year-ahead-can-stocks-rise-if-tech-and-earnings-growth-slow",
+          "action": "reuse-today-public-evidence-first"
+        },
+        {
+          "sourceUrl": "https://www.openreport.kr/openReportDisk/issue/2026/12/14/6733c6ca6c6f60fe966ebaf6ab6d44409fe06a73.pdf#page=12",
+          "action": "reuse-today-public-evidence-first"
+        },
+        {
+          "sourceUrl": "https://www.xtb.com/en/market-analysis/it-s-happened-analysts-have-just-cut-their-earnings-forecasts-for-the-nasdaq-100-for-the-first-time-in-months",
+          "action": "reuse-today-public-evidence-first"
+        },
+        {
+          "sourceUrl": "https://longbridge.com/en/news/308283438",
+          "action": "review-existing-before-new-check"
+        },
+        {
+          "sourceUrl": "https://sterlingcapital.com/cdn/Weekly-Market-Recap-12-07-26.pdf#page=2",
+          "action": "review-existing-before-new-check"
+        },
+        {
+          "sourceUrl": "https://www.nasdaq.com/docs/global-indexes/biweekly-investment-insights/earnings-show-me-moment#page=1",
+          "action": "review-existing-before-new-check"
+        },
+        {
+          "sourceUrl": "https://www.markets.com/ae/analysis/nasdaq-100-forecast-2027",
+          "action": "reuse-today-public-evidence-first"
+        }
+      ]
+    },
+    {
+      "id": "cpi_headline",
+      "reuseRoute": null,
+      "recurringRoute": "cpi",
+      "accountFeeds": [],
+      "publicOnly": false,
+      "existingAuditFeeds": [],
+      "currentLedgerOutcome": "not-due",
+      "ledgerStatus": "recorded-check",
+      "sourceTasks": []
+    },
+    {
+      "id": "cpi_core",
+      "reuseRoute": null,
+      "recurringRoute": "cpi",
+      "accountFeeds": [],
+      "publicOnly": false,
+      "existingAuditFeeds": [],
+      "currentLedgerOutcome": "not-due",
+      "ledgerStatus": "recorded-check",
+      "sourceTasks": []
+    },
+    {
+      "id": "ppi_headline",
+      "reuseRoute": null,
+      "recurringRoute": "ppi",
+      "accountFeeds": [],
+      "publicOnly": false,
+      "existingAuditFeeds": [],
+      "currentLedgerOutcome": "not-due",
+      "ledgerStatus": "recorded-check",
+      "sourceTasks": []
+    },
+    {
+      "id": "ppi_core",
+      "reuseRoute": null,
+      "recurringRoute": "ppi",
+      "accountFeeds": [],
+      "publicOnly": false,
+      "existingAuditFeeds": [],
+      "currentLedgerOutcome": "not-due",
+      "ledgerStatus": "recorded-check",
+      "sourceTasks": []
+    },
+    {
+      "id": "pce_headline",
+      "reuseRoute": null,
+      "recurringRoute": "pce",
+      "accountFeeds": [],
+      "publicOnly": false,
+      "existingAuditFeeds": [],
+      "currentLedgerOutcome": "not-due",
+      "ledgerStatus": "recorded-check",
+      "sourceTasks": []
+    },
+    {
+      "id": "pce_core",
+      "reuseRoute": null,
+      "recurringRoute": "pce",
+      "accountFeeds": [],
+      "publicOnly": false,
+      "existingAuditFeeds": [],
+      "currentLedgerOutcome": "not-due",
+      "ledgerStatus": "recorded-check",
+      "sourceTasks": []
+    },
+    {
+      "id": "dram_price",
+      "reuseRoute": null,
+      "recurringRoute": "bok-memory-ppi",
+      "accountFeeds": [
+        "memory-spot",
+        "contracts"
+      ],
+      "publicOnly": false,
+      "existingAuditFeeds": [],
+      "currentLedgerOutcome": "not-due",
+      "ledgerStatus": "recorded-check",
+      "sourceTasks": [
+        {
+          "sourceUrl": "https://www.dramexchange.com/",
+          "action": "reuse-collector-output-first"
+        },
+        {
+          "sourceUrl": "https://biz.chosun.com/en/en-it/2026/12/01/VIDL5QWOSRBLJI2ZURELB5DEDU/",
+          "action": "reuse-today-public-evidence-first"
+        },
+        {
+          "sourceUrl": "https://www.gdm.or.jp/pressrelease/2026/1214/664822",
+          "action": "reuse-today-public-evidence-first"
+        },
+        {
+          "sourceUrl": "https://ng.investing.com/news/stock-market-news/citi-expects-memory-market-conditions-to-soften-in-1h27-93CH-2865685",
+          "action": "review-existing-before-new-check"
+        },
+        {
+          "sourceUrl": "https://www.trendforce.com/presscenter/news/20260105-12860.html",
+          "action": "review-existing-before-new-check"
+        },
+        {
+          "sourceUrl": "https://www.trendforce.com/presscenter/news/20260202-12911.html",
+          "action": "review-existing-before-new-check"
+        },
+        {
+          "sourceUrl": "https://www.trendforce.com/presscenter/news/20260601-13070.html",
+          "action": "review-existing-before-new-check"
+        },
+        {
+          "sourceUrl": "https://www.trendforce.com/presscenter/news/20260703-13134.html",
+          "action": "review-existing-before-new-check"
+        },
+        {
+          "sourceUrl": "https://www.trendforce.com/presscenter/news/20260825-13198.html",
+          "action": "review-existing-before-new-check"
+        },
+        {
+          "sourceUrl": "https://www.trendforce.com/presscenter/news/20260930-13258.html",
+          "action": "review-existing-before-new-check"
+        }
+      ]
+    },
+    {
+      "id": "nand_price",
+      "reuseRoute": null,
+      "recurringRoute": "bok-memory-ppi",
+      "accountFeeds": [
+        "memory-spot",
+        "contracts"
+      ],
+      "publicOnly": false,
+      "existingAuditFeeds": [],
+      "currentLedgerOutcome": "not-due",
+      "ledgerStatus": "recorded-check",
+      "sourceTasks": [
+        {
+          "sourceUrl": "https://www.dramexchange.com/",
+          "action": "reuse-collector-output-first"
+        },
+        {
+          "sourceUrl": "https://biz.chosun.com/en/en-it/2026/12/01/VIDL5QWOSRBLJI2ZURELB5DEDU/",
+          "action": "reuse-today-public-evidence-first"
+        },
+        {
+          "sourceUrl": "https://ng.investing.com/news/stock-market-news/citi-expects-memory-market-conditions-to-soften-in-1h27-93CH-2865685",
+          "action": "review-existing-before-new-check"
+        },
+        {
+          "sourceUrl": "https://www.trendforce.com/presscenter/news/20260105-12860.html",
+          "action": "review-existing-before-new-check"
+        },
+        {
+          "sourceUrl": "https://www.trendforce.com/presscenter/news/20260202-12911.html",
+          "action": "review-existing-before-new-check"
+        },
+        {
+          "sourceUrl": "https://www.trendforce.com/presscenter/news/20260331-12995.html",
+          "action": "review-existing-before-new-check"
+        }
+      ]
+    },
+    {
+      "id": "hbm_price",
+      "reuseRoute": null,
+      "recurringRoute": null,
+      "accountFeeds": [
+        "hbm"
+      ],
+      "publicOnly": false,
+      "existingAuditFeeds": [],
+      "currentLedgerOutcome": "no-report",
+      "ledgerStatus": "checked-attention",
+      "sourceTasks": [
+        {
+          "sourceUrl": "https://market.vlsi.kr/markets/memory/hbm/",
+          "action": "review-existing-before-new-check"
+        },
+        {
+          "sourceUrl": "https://www.trendforce.com/presscenter/news/Semiconductors",
+          "action": "reuse-today-public-evidence-first"
+        },
+        {
+          "sourceUrl": "https://siliconanalysts.com/data/hbm-pricing",
+          "action": "reuse-today-public-evidence-first"
+        },
+        {
+          "sourceUrl": "https://en.sedaily.com/business/2026/12/02/memory-inventories-fall-below-10-days-samsung-hbm-prices",
+          "action": "reuse-today-public-evidence-first"
+        },
+        {
+          "sourceUrl": "https://www.vlsi.kr/en/samsung-hbm-asp-150-forecast-en/",
+          "action": "reuse-today-public-evidence-first"
+        },
+        {
+          "sourceUrl": "https://memoryindex.io/methodology",
+          "action": "reuse-today-public-evidence-first"
+        },
+        {
+          "sourceUrl": "https://memoryindex.io/hbm3e-price",
+          "action": "reuse-today-public-evidence-first"
+        },
+        {
+          "sourceUrl": "https://stockanalysis.com/quote/krx/000660/transcripts/653208-q2-2026/",
+          "action": "reuse-today-public-evidence-first"
+        },
+        {
+          "sourceUrl": "https://stockanalysis.com/quote/krx/000660/transcripts/717350-q3-2026/",
+          "action": "reuse-today-public-evidence-first"
+        },
+        {
+          "sourceUrl": "https://market.vlsi.kr/reports/hbm-intelligence-memo-2026-12/",
+          "action": "reuse-today-public-evidence-first",
+          "targetAction": "review-public-attempt-failed"
+        },
+        {
+          "sourceUrl": "https://en.sedaily.com/market/2026/07/12/hbm4-prices-to-double-next-year-as-samsung-sk-hynix-keep",
+          "action": "review-existing-before-new-check"
+        },
+        {
+          "sourceUrl": "https://news.nate.com/view/20260831n28333",
+          "action": "review-existing-before-new-check"
+        },
+        {
+          "sourceUrl": "https://view.asiae.co.kr/article/2025122909401938862",
+          "action": "review-existing-before-new-check"
+        },
+        {
+          "sourceUrl": "https://semixclub.com/prices/hbm3e-khbbc4b03c-mc1k-samsung",
+          "action": "review-existing-before-new-check"
+        },
+        {
+          "sourceUrl": "https://semixclub.com/report/2026-12-26",
+          "action": "review-existing-before-new-check"
+        },
+        {
+          "sourceUrl": "https://semixclub.com/report/2026-12-28",
+          "action": "review-existing-before-new-check"
+        },
+        {
+          "sourceUrl": "https://memoryindex.io/hbm-price",
+          "action": "review-existing-before-new-check"
+        }
+      ]
+    },
+    {
+      "id": "gpu_price",
+      "reuseRoute": null,
+      "recurringRoute": null,
+      "accountFeeds": [
+        "gpu"
+      ],
+      "publicOnly": false,
+      "existingAuditFeeds": [],
+      "currentLedgerOutcome": "unchanged",
+      "ledgerStatus": "recorded-check",
+      "sourceTasks": []
+    }
+  ],
+  "ledgerDisposition": {
+    "not-checked": [
+      "hy_spread",
+      "vix",
+      "fear_greed"
+    ],
+    "checked-attention": [
+      "dow",
+      "algo_buying",
+      "btc_etf",
+      "nasdaq100_forward_pe",
+      "sox_forward_pe",
+      "sp500_growth_margin",
+      "nasdaq100_growth_margin",
+      "hbm_price"
+    ],
+    "recorded-check": [
+      "on_rrp",
+      "srf",
+      "sofr",
+      "fed_assets",
+      "fed_treasuries",
+      "bank_reserves",
+      "tga",
+      "fed_target_range",
+      "m2",
+      "us2y",
+      "us10y",
+      "usdkrw",
+      "wti",
+      "btc",
+      "nasdaq100_futures",
+      "sp500",
+      "nasdaq",
+      "nasdaq100",
+      "sox",
+      "cdx_ig",
+      "cdx_hy",
+      "cnn_fear_greed",
+      "margin_debt",
+      "retail_buying",
+      "pension_buying",
+      "institutional_buying",
+      "sp500_forward_pe",
+      "cpi_headline",
+      "cpi_core",
+      "ppi_headline",
+      "ppi_core",
+      "pce_headline",
+      "pce_core",
+      "dram_price",
+      "nand_price",
+      "gpu_price"
+    ],
+    "no-run": [],
+    "offline-only": []
+  },
+  "collectionExecuted": false,
+  "stored": false,
+  "formalOutcome": null
+}

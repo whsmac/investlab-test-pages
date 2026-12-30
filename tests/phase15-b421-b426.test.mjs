@@ -8,7 +8,9 @@ import {parsePublicResearchHistory} from '../src/market/phase15-public-research-
 const read=n=>JSON.parse(readFileSync(new URL('../docs/phase15-b423-'+n+'-20261230.json',import.meta.url)));
 test('47-route daily readiness separates real ledger and source checks from route preparation',()=>{
  const h=read('public-research-history'),d=read('daily-route-coverage');
- assert.deepEqual(prepareDailyRouteCoverage({preparedAt:d.preparedAt,publicHistory:h}),d);
+ const expected=structuredClone(d);
+ expected.items.find(r=>r.id==='hbm_price').sourceTasks.find(t=>t.sourceUrl==='https://market.vlsi.kr/reports/hbm-intelligence-memo-2026-12/').targetAction='review-public-attempt-failed';
+ assert.deepEqual(prepareDailyRouteCoverage({preparedAt:d.preparedAt,publicHistory:h}),expected);
  assert.equal(new Set(d.items.map(r=>r.id)).size,47);assert.equal(d.actualRunToday,null);
  assert.equal(d.collectionExecuted,false);assert.equal(d.formalOutcome,null);
  const get=id=>d.items.find(r=>r.id===id);

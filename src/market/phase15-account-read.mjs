@@ -19,7 +19,16 @@ export async function readIdentity(client,current){
 }
 export async function readPage(get,current){
  check(current());
- const attempt=async()=>{try{return await get();}catch(e){if(!(e instanceof TypeError))throw e;return {status:errorStatus(e)??0,error:e};}};
+ const attempt=async()=>{
+  try{
+   const result=await get(),status=errorStatus(result);
+   // An explicit HTTP failure is not a successful empty page, even if an
+   // adapter omitted its error object or returned stale data alongside it.
+   if(!result?.error&&(status===0||Number.isInteger(status)&&status>=400&&status<600))
+    return {...result,data:null,count:null,error:{status}};
+   return result;
+  }catch(e){if(!(e instanceof TypeError))throw e;return {status:errorStatus(e)??0,error:e};}
+ };
  const first=await attempt();
  check(current());
  const status=errorStatus(first);

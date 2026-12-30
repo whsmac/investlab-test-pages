@@ -50,6 +50,9 @@ test('explicit unattempted reviewer input still appears in actionable preview, n
 
 test('B676 reproducible historical lane handoff uses the B638 timestamp without producing newer observations',()=>{
  const saved=JSON.parse(readFileSync('docs/phase15-b676-daily-lane-plan-20261230.json'));
- assert.deepEqual(saved,prepareDailyLanePlan(prepareDailyRouteCoverage({preparedAt:history.knownAt,publicHistory:history})));
+ const expected=structuredClone(saved);
+ expected.items.find(r=>r.id==='cdx_ig').sourceTasks.find(t=>t.sourceUrl==='https://www.lseg.com/en/post-trade/clearing/lch-services/cdsclear/essentials/pricing-data').targetAction='review-shared-source-for-target';
+ expected.items.find(r=>r.id==='hbm_price').sourceTasks.find(t=>t.sourceUrl==='https://market.vlsi.kr/reports/hbm-intelligence-memo-2026-12/').targetAction='review-public-attempt-failed';
+ assert.deepEqual(expected,prepareDailyLanePlan(prepareDailyRouteCoverage({preparedAt:history.knownAt,publicHistory:history})));
  assert.equal(saved.stored,false);assert.equal(saved.collectionExecuted,false);
 });

@@ -3,7 +3,7 @@
 import {intakeRoutePlan,intakeAuditFeeds} from './phase15-intake-route-plan.mjs';
 import {DAILY_OUTCOMES} from './phase15-daily-review.mjs';
 import {prepareDailyPrecheck} from './phase15-daily-precheck.mjs';
-import {preparePublicSourceQueue,attachSourceQueueAudit} from './phase15-public-source-queue.mjs';
+import {preparePublicSourceQueue,attachSourceQueueAudit,sourceQueueTargetAction} from './phase15-public-source-queue.mjs';
 import {mergePublicResearchHistory,publicResearchHistoryDayStatus} from './phase15-public-research-history.mjs';
 
 export function prepareDailyRouteCoverage({preparedAt,publicHistory=null,publicResearch=null,parsedAudit=null}={}){
@@ -19,7 +19,13 @@ export function prepareDailyRouteCoverage({preparedAt,publicHistory=null,publicR
  const queue=parsedAudit?attachSourceQueueAudit(base,parsedAudit):base;
  const items=routes.map(r=>{
   const p=prior.get(r.id),checks=parsedAudit?.items.get(r.id)??[];
-  const sourceTasks=queue.tasks.filter(t=>t.targets.some(x=>x.id===r.id)).map(t=>({sourceUrl:t.sourceUrl,action:t.action}));
+  const sourceTasks=queue.tasks.flatMap(t=>{
+   const target=t.targets.find(x=>x.id===r.id);if(!target)return [];
+   const targetAction=sourceQueueTargetAction(t,target);
+   // Keep the source-wide no-duplicate action intact; target-specific
+   // evidence status supplements it only when different.
+   return [{sourceUrl:t.sourceUrl,action:t.action,...(targetAction!==t.action?{targetAction}:{})}];
+  });
   const next=p.todayRecorded&&['new-observation','existing-reused','unchanged','not-due'].includes(p.todayRecorded.outcome)?'review-recorded-today-first':
    r.reuseRoute?'reuse-phase-one-first':checks.length?'review-existing-audit-first':
    r.recurringRoute?'use-existing-recurring-route':r.accountFeeds.length?'use-existing-account-route':'review-public-reference';
