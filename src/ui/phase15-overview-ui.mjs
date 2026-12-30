@@ -116,7 +116,7 @@ export function renderSecFiling(root,data){
   if(t.baselinePriceSourceUrl)li.append(el('span','',' · '),link('기준일 보도/공시',t.baselinePriceSourceUrl));
   if(t.priceSourceUrl)li.append(el('span','',' · '),link(t.priceEvidence?'종료일 종가 보고':'참고 종가 원천',t.priceSourceUrl));
   if(t.transitionSourceUrl)li.append(el('span','',' · '+t.notBefore+' 이후 기준가격만 비교 '),link('법인 변경 근거',t.transitionSourceUrl));
-  if(t.priceUnavailableReason)li.append(el('span','',' · '+t.priceUnavailableReason+' '),link('거래 종료 근거',t.priceUnavailableSourceUrl));list.append(li);
+  if(t.priceUnavailableReason)li.append(el('span','',' · '+t.priceUnavailableReason+' '),link(t.priceUnavailableLabel||'거래 종료 근거',t.priceUnavailableSourceUrl));list.append(li);
  }
  details.append(list);root.append(details);
  if(data.other.length){const rest=el('details');rest.append(el('summary','','기타 공시 항목 (주식 수에서 제외)'));for(const t of data.other)rest.append(el('p','muted',t.name+' · '+t.category+' · '+num(t.weight)+'%'));root.append(rest);}
@@ -174,7 +174,8 @@ function compactHeatmap(root,data,id,trends,period){
  const detail=el('details','tracker-details');detail.append(el('summary','','구성·비교 기준 및 출처'));
  const svg=root.querySelector('svg');
  for(const node of [...root.childNodes])if(node!==svg&&node.tagName!=='DETAILS')detail.append(node);
- root.prepend(note);const coverage=el('small','muted',n<total?'확인 종목 기준 · 미확인 '+(total-n)+'종목 (보합 제외)':'보합 ±0.1% · 등락률 기준');if(svg)svg.after(strip,legend,coverage);else root.append(strip,legend,coverage);root.append(detail);
+ root.prepend(note);const excluded=data.tiles.filter(t=>!Number.isFinite(t.change)&&t.priceUnavailableReason), unknown=total-n-excluded.length;const coverage=el('small','muted',n<total?'확인 종목 기준 · 가격 미확인 '+unknown+' · 비교 제외 '+excluded.length+' (보합 제외)':'보합 ±0.1% · 등락률 기준');if(svg)svg.after(strip,legend,coverage);else root.append(strip,legend,coverage);root.append(detail);
+ if(excluded.length){const ex=el('details','tracker-details');ex.append(el('summary','','비교 제외 '+excluded.length+'개 · 거래 종료/구성 변경 등'));for(const t of excluded)ex.append(el('p','muted',(t.ticker||t.name)+' · '+t.priceUnavailableReason+' '),link(t.priceUnavailableLabel||'거래 종료 근거',t.priceUnavailableSourceUrl));root.append(ex);}
  for(const g of svg?.querySelectorAll('g')||[]){const title=g.querySelector('title');if(title&&/미확인|자료 없음/.test(title.textContent)){const r=g.querySelector('rect');if(r)r.setAttribute('fill','#263141');}}
  const snapshot=sectorSnapshot(id,trends,period,data.priceDate,data.baseline);
  if(!snapshot)return;
