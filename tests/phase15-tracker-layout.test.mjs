@@ -25,9 +25,9 @@ test('confirmed chip specifications have real dated line points and explicit sho
  for(const period of ['1d','1w','1m','6m','1y','3y']){
   const c=chipPriceViews(period);assert.deepEqual(c.map(x=>x.id),['dram_price','nand_price','hbm_price','gpu_price']);
   assert.deepEqual(c.map(x=>x.latest.value),[49.141,9.236,432,47811]);
-  assert.deepEqual(c.map(x=>x.latest.date),['2026-12-29','2026-12-21','2026-10-02','2026-12-29']);
+  assert.deepEqual(c.map(x=>x.latest.date),['2026-12-30','2026-12-21','2026-10-02','2026-12-25']);
   assert.ok(c.every(x=>x.shown.length>=2&&x.points.every((r,i)=>!i||r.date>x.points[i-1].date)));
-  assert.equal(c[0].delta,-0.05);assert.equal(c[1].delta,-1.48);
+  assert.equal(c[0].delta,0);assert.equal(c[1].delta,-1.48);
   assert.ok(c[2].note.includes('실측 계약일 미확인'));assert.ok(c[3].note.includes('중복'));
   if(period==='1w')assert.equal(c[2].fallback,true);
  }
@@ -46,4 +46,28 @@ test('public evidence is visible as a separate read-only reference, never overri
  assert.equal(dashboardReference(item('sox_forward_pe'),'1m').display,'12배 미만');
  assert.match(dashboardReference(item('nasdaq100_growth_margin'),'1m').note,/순이익률 전망은 미확보/);
  assert.equal(dashboardReference(item('cpi_core'),'1m'),null);
+});
+
+test('follow-up keeps disclosed observations, report vintages and holdings comparisons separate',async()=>{
+ const {annualForecasts,GPU_PUBLIC_MONTHS,gpuDisplayMonths,NASDAQ_NTM,NDX_GROWTH}=await import('../src/market/phase15-use-followup.mjs');
+ const {sectorSnapshot,supplementFilingPrices}=await import('../src/market/phase15-heatmap-followup.mjs');
+ const {spyAnnualView}=await import('../src/market/phase15-sec-annual.mjs');
+ const first=annualForecasts()[0].record;
+ const newer={...first,published:'2026-12-29',earningsGrowth:17};
+ assert.equal(annualForecasts([newer])[0].record.earningsGrowth,17);
+ assert.equal(annualForecasts([newer,{...newer,earningsGrowth:18}])[0].conflict,true);
+ assert.equal(GPU_PUBLIC_MONTHS.length,11);
+ assert.equal(gpuDisplayMonths([{date:'2026-12-31',value:40000}]).length,12);
+ assert.equal(NASDAQ_NTM.at(-1).date,'2026-12-15');
+ assert.equal(NDX_GROWTH.years.length,10);
+ const filing=spyAnnualView({now:new Date('2026-12-30')});
+ const fixture={...filing,priceMode:'latest-common',priceDate:'2026-12-29',baseline:'2026-12-22'};
+ const view=supplementFilingPrices(fixture);
+ const joined=view.tiles.filter(t=>t.mappingKind==='issuer-share-class');
+ assert.equal(joined.length,6);
+ assert.ok(joined.every(t=>Number.isFinite(t.change)));
+ const altered={...fixture,tiles:fixture.tiles.map(t=>t.line===66?{...t,shares:t.shares+1}:t)};
+ assert.equal(supplementFilingPrices(altered).tiles.find(t=>t.line===66).ticker,null);
+ assert.equal(supplementFilingPrices({...fixture,baseline:'2026-12-20'}).tiles.find(t=>t.line===66).change,null);
+ assert.equal(sectorSnapshot('SOXX',null,'1w','2026-12-29','2026-12-22').rows.every(r=>r.change===null),true);
 });
