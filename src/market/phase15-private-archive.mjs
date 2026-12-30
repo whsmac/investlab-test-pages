@@ -115,11 +115,20 @@ export async function readOfficialReceiptArchive(client,id,{ownerId,today,isCurr
   }
   for(let i=verified.length-stable.length;i<future.length;i+=20){
    const part=future.slice(i,i+20),docs=await exactBatch(part),gap=docs.indexOf(null);
-   if(gap<0)await verify(part,docs);
-   else{
-    if(gap)await verify(part.slice(0,gap),docs.slice(0,gap));
-    throw fail();
+   const available=gap<0?part.length:gap;
+   if(available){
+    try{await verify(part.slice(0,available),docs.slice(0,available));}
+    catch(error){
+     check(isCurrent());
+     // A fully returned batch may contain a broken later edition. Keep the
+     // verified prefix, but never skip the first invalid dependency. Only
+     // re-project the already returned bytes; no additional account query.
+     // The mandatory baseline above remains atomic.
+     for(let j=0;j<available;j++)await verify([part[j]],[docs[j]]);
+     throw error;
+    }
    }
+   if(gap>=0)throw fail();
   }
   return remember(item);
  }catch{

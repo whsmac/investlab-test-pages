@@ -329,11 +329,15 @@ export async function collect({now=new Date(),load=download,loadStatus=load===do
   plans.set(feed,plan);
   if(!plan.windows.size)audit.push({feed,status:'covered-or-preclose',latest:plan.last,sessionCheck});
  }
- async function read(key,through){
+ async function read(key,through,onResponse){
   const start=key==='yvix'?windows.get(through):plans.get(key)?.windows.get(through);
   const url=dailyUrl(key,through,start),res=await load(key,through,false,start);
   const at=Date.parse(res.retrievedAt);
-  ensure(res.url===url&&Number.isFinite(at)&&new Date(at).toISOString()===res.retrievedAt&&through<=closeDay(at),'source-mismatch');
+  ensure(res.url===url&&Number.isFinite(at)&&new Date(at).toISOString()===res.retrievedAt,'source-mismatch');
+  // The response coordinate is valid even if the source's format, date
+  // boundary or observation definition fails below. No value or receipt yet.
+  onResponse({sourceUrl:url,retrievedAt:res.retrievedAt});
+  ensure(through<=closeDay(at),'source-mismatch');
   const {rows,pending}=await parseFeed(key,res.body,through,{allowPrefix:key==='yvix'});
   if(plans.has(key))ensure(rows[0].date===start,'index-anchor');
   if(key==='yvix')ensure(through<=closeDay(at,17)&&rows[0].date===start,'yahoo-window');
@@ -366,12 +370,13 @@ export async function collect({now=new Date(),load=download,loadStatus=load===do
  // Keep a failed catch-up window independent from the normal daily tail.
  for(let i=0;i<requests.length;i+=4){
   await Promise.all(requests.slice(i,i+4).map(async([feed,through])=>{
-   try{const r=await read(feed,through);
+   let responseCoordinate=null;
+   try{const r=await read(feed,through,coordinate=>{responseCoordinate=coordinate;});
     if(feed==='trader')ensure(r.rows.every(x=>x.date.slice(0,4)===through.slice(0,4)));
     entries.set(feed+'@'+through,{feed,...r});
    }catch(e){
     const plan=plans.get(feed);
-    audit.push({feed,through,...(plan?{start:plan.windows.get(through),backfill:through<plan.last,sessionCheck}:{}),status:'retry',reason:e.code===22?'http-error':e.code===28?'timeout':/^[a-z-]+$/.test(e.message)?e.message:'read-or-format',...httpIssueFields(e)});}
+    audit.push({feed,through,...(plan?{start:plan.windows.get(through),backfill:through<plan.last,sessionCheck}:{}),status:'retry',reason:e.code===22?'http-error':e.code===28?'timeout':/^[a-z-]+$/.test(e.message)?e.message:'read-or-format',...(responseCoordinate??{}),...httpIssueFields(e)});}
   }));
  }
  for(const k of feeds)if(reuse.includes(k))audit.push({feed:k,status:'phase1-reuse'});

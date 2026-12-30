@@ -78,3 +78,17 @@ test('metadata format failure retains the actual successful response time, never
  await inspectSources(entries,[record],async()=>{throw publicHttpFailure(403)});
  row=projected();assert.equal(row.retrievedAt,null);assert.equal(row.httpStatus,403);
 });
+
+import {collect} from '../scripts/phase15-account-collect.mjs';
+test('unparsed daily response retains its actual URL/time but requested date is not observed coverage',async()=>{
+ const now=new Date(at),when='2026-12-30T11:58:00.000Z';
+ const read=async fetch=>collect({now,feeds:['hy'],load:fetch});
+ const project=r=>parseIntakeAuditPreview(projectIntakeAudit(r.audit,{completedAt:at}),+now).items.get('hy_spread')[0];
+ const response=await read(async (key,end)=>({url:dailyUrl(key,end),retrievedAt:when,body:Buffer.from('unexpected schema')}));
+ assert.deepEqual(response.documents,[]);const checked=project(response);
+ assert.deepEqual([checked.status,checked.sourceUrl,checked.retrievedAt,checked.observation,checked.sourceThrough,checked.httpStatus],['retry',csv,when,null,null,null]);
+ const mismatch=await read(async()=>({url:'https://example.invalid/',retrievedAt:when,body:Buffer.from('unexpected schema')}));
+ const wrong=project(mismatch);assert.deepEqual([wrong.sourceUrl,wrong.retrievedAt,wrong.sourceThrough],[null,null,null]);
+ const denied=await read(async()=>{throw publicHttpFailure(403)});const blocked=project(denied);
+ assert.deepEqual([blocked.httpStatus,blocked.retrievedAt,blocked.sourceThrough],[403,null,null]);
+});
