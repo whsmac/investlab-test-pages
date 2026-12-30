@@ -118,7 +118,30 @@ const spyRows=[
  [65,"Adobe, Inc. (a)",4912057,1178598957,"ADBE","315754/000031575426000452/primary_doc.xml"],
  [229,"Datadog, Inc. Class A (a)",4143896,1134805920,"DDOG","1616668/000089418926036044/primary_doc.xml"],
  [154,"Cadence Design Systems, Inc. (a)",3407136,1124985200,"CDNS","https://www.filingexplorer.com/cusips/127387108"],
- [595,"T-Mobile U.S., Inc.",5972204,973947028,"TMUS","1616668/000089418926036078/primary_doc.xml"]
+ [595,"T-Mobile U.S., Inc.",5972204,973947028,"TMUS","1616668/000089418926036078/primary_doc.xml"],
+ [147,"Bristol-Myers Squibb Co.",25286034,1577848522,"BMY","https://investors.bms.com/iframes/stock-information/default.aspx"],
+ [202,"Corning, Inc.",9804872,1507597119,"GLW","1383496/000094040026051903/primary_doc.xml"],
+ [466,"Newmont Corp.",13024198,1502210997,"NEM","https://www.newmont.com/investors/stock-information/"],
+ [496,"Parker-Hannifin Corp.",1561334,1491729730,"PH","76334/000007633426000073/R1.htm"],
+ [511,"Progressive Corp.",7192994,1491179586,"PGR","80661/000008066126000086/pgr-20251231.htm"],
+ [553,"S&P Global, Inc.",3736837,1474070091,"SPGI","https://investor.spglobal.com/stock-dividends/stock-quote/default.aspx"],
+ [156,"Capital One Financial Corp.",7582937,1464037647,"COF","https://investor.capitalone.com/stock-information/stock-quote-chart"],
+ [177,"Chubb Ltd.",4339174,1411316343,"CB","https://investors.chubb.com/stock-info/"],
+ [81,"Altria Group, Inc.",20672652,1392096386,"MO","1350487/000094040026041999/primary_doc.xml"],
+ [64,"Accenture PLC Class A",7563243,1386871869,"ACN","1467373/000130817926000466/acn015596-arsa.pdf#page=46"],
+ [629,"Valero Energy Corp.",3561988,1380662169,"VLO","1035002/000162828026011499/vlo-20251231.htm"],
+ [420,"Marathon Petroleum Corp.",3470565,1372330812,"MPC","891944/000119312526512966/primary_doc.xml"],
+ [430,"Medtronic PLC",15820582,1365158021,"MDT","https://investorrelations.medtronic.com/historical-price-lookup"],
+ [226,"CVS Health Corp.",15823749,1355937052,"CVS","64803/000006480326000108/cvs-20260930.htm"],
+ [412,"Lockheed Martin Corp.",2513690,1280096632,"LMT","https://stockanalysis.com/stocks/lmt/history/"],
+ [421,"Marriott International, Inc. Class A",2641237,939408764,"MAR","1424958/000119312526512656/primary_doc.xml"],
+ [199,"Constellation Energy Corp.",4076453,1035500591,"CEG","912036/000094040026051931/primary_doc.xml"],
+ [101,"AppLovin Corp. Class A (a)",3352693,973722628,"APP","1318342/000119312526236369/primary_doc.xml"],
+ [417,"Lumentum Holdings, Inc. (a)",1096038,1064537868,"LITE","1350487/000094040026041999/primary_doc.xml"],
+ [224,"CSX Corp.",22887161,1064481858,"CSX","1616668/000089418926036054/primary_doc.xml"],
+ [578,"Synopsys, Inc. (a)",2369313,1030508996,"SNPS","1616668/000089418926036076/primary_doc.xml"],
+ [443,"Monster Beverage Corp. (a)",17706811,736957474,"MNST","865752/000110465926123503/mnst-20260930x10q.htm"],
+ [182,"Cintas Corp.",4258048,830574843,"CTAS","1424958/000119312526512591/primary_doc.xml"]
 ];
 const spyIdentity=(data,t)=>{
  if(data.version!=='0001193125-26-480231'||data.date!=='2026-09-30'||data.sourceUrl!==sec+'884394/000119312526480231/d149828dn30d.htm'||data.weightBasis!=='calculated-nav'||t.securityId!==null)return null;
@@ -183,7 +206,17 @@ const additionalIds=new Map([
  ["CUSIP:872590104","TMUS","https://www.sec.gov/Archives/edgar/data/1616668/000089418926036078/primary_doc.xml"],
  ["CUSIP:82509L107","SHOP","https://www.sec.gov/Archives/edgar/data/1579982/000094040026050954/primary_doc.xml"],
  ["CUSIP:84615Q103","SPCX","https://www.sec.gov/Archives/edgar/data/3521/000094040026052150/primary_doc.xml"],
- ["CUSIP:N6596X109","NXPI","https://www.nxp.com/company/about-nxp/investor-relations/investor-faqs%3AINVESTORS-FAQS"]
+ ["CUSIP:N6596X109","NXPI","https://www.nxp.com/company/about-nxp/investor-relations/investor-faqs%3AINVESTORS-FAQS"],
+ ["CUSIP:571903202","MAR","https://www.sec.gov/Archives/edgar/data/1424958/000119312526512656/primary_doc.xml"],
+ ["CUSIP:21037T109","CEG","https://www.sec.gov/Archives/edgar/data/912036/000094040026051931/primary_doc.xml"],
+ ["CUSIP:03831W108","APP","https://www.sec.gov/Archives/edgar/data/1318342/000119312526236369/primary_doc.xml"],
+ ["CUSIP:55024U109","LITE","https://www.sec.gov/Archives/edgar/data/1350487/000094040026041999/primary_doc.xml"],
+ ["CUSIP:126408103","CSX","https://www.sec.gov/Archives/edgar/data/1616668/000089418926036054/primary_doc.xml"],
+ ["CUSIP:871607107","SNPS","https://www.sec.gov/Archives/edgar/data/1616668/000089418926036076/primary_doc.xml"],
+ ["CUSIP:61174X109","MNST","https://www.wienerborse.at/en/stock-global-market/monster-beverage-corp-US61174X1090/historical-data/"],
+ ["CUSIP:172908105","CTAS","https://www.sec.gov/Archives/edgar/data/1424958/000119312526512591/primary_doc.xml"],
+ ["CUSIP:58733R102","MELI","https://www.sec.gov/Archives/edgar/data/1318342/000119312526510237/primary_doc.xml"],
+ ["CUSIP:78392B206","SKHY","https://depositaryreceipts.citi.com/adr/guides/pgm_d.aspx?cusip=78392B206&pageId=15&subpageid=105"]
 ].map(([id,ticker,url])=>[id,{ticker,mappingSourceUrl:url,mappingKind:id.startsWith('ISIN:')?'isin':'cusip'}]));
 const crossIdentity=(data,t)=>{
  if(data.source!=='SEC EDGAR Form NPORT-P'||t.category!=='equity')return null;
@@ -321,7 +354,32 @@ const quoteFacts={
  UMC:[[13.44,"https://stockanalysis.com/stocks/umc/history/"],[12.76,"https://stockanalysis.com/stocks/umc/history/"],[12.63,"https://stockanalysis.com/stocks/umc/history/"],[12.5,"https://stockanalysis.com/stocks/umc/history/"]],
  SHOP:[[141.78,"https://stockanalysis.com/stocks/shop/history/"],[176.01,"https://stockanalysis.com/stocks/shop/history/"],[175.07,"https://stockanalysis.com/stocks/shop/history/"],[177.28,"https://stockanalysis.com/stocks/shop/history/"]],
  TMUS:[[170.19,"https://stockanalysis.com/stocks/tmus/history/"],[169.05,"https://stockanalysis.com/stocks/tmus/history/"],[171.25,"https://stockanalysis.com/stocks/tmus/history/"],[171.6,"https://stockanalysis.com/stocks/tmus/history/"]],
- SPCX:[[133.59,"https://www.morningstar.com/stocks/xnas/spcx/historical-data"],[150.35,"https://finance.yahoo.com/quote/SPCX/history/"],[154.47,"https://finance.yahoo.com/quote/SPCX/history/"],[reportedWatchClose("SPCX",Date.parse("2026-12-30T00:00:00Z")).value,reportedWatchClose("SPCX",Date.parse("2026-12-30T00:00:00Z")).url]]
+ SPCX:[[133.59,"https://www.morningstar.com/stocks/xnas/spcx/historical-data"],[150.35,"https://finance.yahoo.com/quote/SPCX/history/"],[154.47,"https://finance.yahoo.com/quote/SPCX/history/"],[reportedWatchClose("SPCX",Date.parse("2026-12-30T00:00:00Z")).value,reportedWatchClose("SPCX",Date.parse("2026-12-30T00:00:00Z")).url]],
+ BMY:[[61.12,"https://investors.bms.com/iframes/stock-information/default.aspx"],[56.06,"https://investors.bms.com/iframes/stock-information/default.aspx"],[56.93,"https://investors.bms.com/iframes/stock-information/default.aspx"],[56.41,"https://investors.bms.com/iframes/stock-information/default.aspx"]],
+ GLW:[[105.08,"https://stockanalysis.com/stocks/glw/history/"],[106.99,"https://stockanalysis.com/stocks/glw/history/"],[107.07,"https://stockanalysis.com/stocks/glw/history/"],[105.91,"https://stockanalysis.com/stocks/glw/history/"]],
+ NEM:[[106.87,"https://www.newmont.com/investors/stock-information/"],[106.51,"https://www.newmont.com/investors/stock-information/"],[107.98,"https://www.newmont.com/investors/stock-information/"],[106.37,"https://www.newmont.com/investors/stock-information/"]],
+ PH:[[912.36,"https://finance.yahoo.com/quote/PH/history/"],[942.06,"https://finance.yahoo.com/quote/PH/history/?ltr=1"],[958.17,"https://finance.yahoo.com/quote/PH/history/?ltr=1"],[959.06,"https://finance.yahoo.com/quote/PH/history/?ltr=1"]],
+ PGR:[[239.14,"https://directors.progressive.com/home/default.aspx"],[227.43,"https://www.morningstar.com/stocks/xnys/pgr/historical-data"],[231.1,"https://www.morningstar.com/stocks/xnys/pgr/historical-data"],[232.33,"https://investor.progressive.com/stock-info/"]],
+ SPGI:[[461.24,"https://stockanalysis.com/stocks/spgi/history/"],[466.73,"https://investor.spglobal.com/stock-dividends/stock-quote/default.aspx"],[470.6,"https://investor.spglobal.com/stock-dividends/stock-quote/default.aspx"],[471.05,"https://investor.spglobal.com/stock-dividends/stock-quote/default.aspx"]],
+ COF:[[184.93,"https://ycharts.com/companies/COF/price"],[169.88,"https://ca.finance.yahoo.com/quote/COF/history/"],[171.33,"https://ca.finance.yahoo.com/quote/COF/history/"],[169.58,"https://ca.finance.yahoo.com/quote/COF/history/"]],
+ CB:[[381.02,"https://stockanalysis.com/stocks/cb/history/"],[359.12,"https://finance.yahoo.com/quote/CB/history/"],[363.79,"https://finance.yahoo.com/quote/CB/history/"],[365.1,"https://www.financecharts.com/stocks/CB"]],
+ MO:[[76.89,"https://stockanalysis.com/stocks/mo/history/"],[76.4,"https://investor.altria.com/stock-performance/default.aspx"],[77.56,"https://investor.altria.com/stock-performance/default.aspx"],[77.78,"https://investor.altria.com/stock-performance/default.aspx"]],
+ ACN:[[241.84,"https://stockanalysis.com/stocks/acn/history/"],[223.75,"https://stockanalysis.com/stocks/acn/history/"],[227.42,"https://stockanalysis.com/stocks/acn/history/"],[230.71,"https://stockanalysis.com/stocks/acn/history/"]],
+ VLO:[[329.39,"https://investorvalero.com/stock-information/"],[365.69,"https://investorvalero.com/stock-information/"],[366.07,"https://investorvalero.com/stock-information/"],[377.71,"https://investorvalero.com/stock-information/"]],
+ MPC:[[359.8,"https://ir.marathonpetroleum.com/investor/stock-quote/default.aspx"],[367.24,"https://stockanalysis.com/stocks/mpc/history/"],[365.38,"https://stockanalysis.com/stocks/mpc/history/"],[376.57,"https://stockanalysis.com/stocks/mpc/history/"]],
+ MDT:[[95.41,"https://stockanalysis.com/stocks/mdt/history/"],[93.1,"https://stockanalysis.com/stocks/mdt/history/"],[93.56,"https://stockanalysis.com/stocks/mdt/history/"],[93.36,"https://stockanalysis.com/stocks/mdt/history/"]],
+ CVS:[[82.61,"https://ycharts.com/companies/CVS/price"],[79.17,"https://ycharts.com/companies/CVS/price"],[79.99,"https://ycharts.com/companies/CVS/price"],[80.39,"https://ycharts.com/companies/CVS/price"]],
+ LMT:[[605.88,"https://finance.yahoo.com/quote/LMT/history/"],[614.74,"https://stockanalysis.com/stocks/lmt/history/"],[623.61,"https://stockanalysis.com/stocks/lmt/history/"],[627.32,"https://stockanalysis.com/stocks/lmt/history/"]],
+ MAR:[[421.01,"https://finance-nimbus-production.finance.yahoo.com/quote/MAR/history/"],[400.42,"https://stockanalysis.com/stocks/mar/history/"],[406.12,"https://stockanalysis.com/stocks/mar/history/"],[408.67,"https://stockanalysis.com/stocks/mar/history/"]],
+ CEG:[[238.1,"https://stockanalysis.com/stocks/ceg/history/"],[279.81,"https://stockanalysis.com/stocks/ceg/history/"],[275.06,"https://stockanalysis.com/stocks/ceg/history/"],[278.82,"https://www.marketwatch.com/data-news/constellation-energy-corp-stock-rises-tuesday-outperforms-market-117ba273-14d188eb38f1"]],
+ APP:[[399.21,"https://stockanalysis.com/stocks/app/history/"],[497.6,"https://finance-nimbus-production.finance.yahoo.com/quote/APP/history/"],[499.06,"https://finance-nimbus-production.finance.yahoo.com/quote/APP/history/"],[493.94,"https://finance-nimbus-production.finance.yahoo.com/quote/APP/history/"]],
+ LITE:[[514.63,"https://ycharts.com/companies/LITE/price"],[632.87,"https://ycharts.com/companies/LITE/price"],[633.54,"https://ycharts.com/companies/LITE/price"],[626.93,"https://ycharts.com/companies/LITE/price"]],
+ CSX:[[51.38,"https://investors.csx.com/stock-information/default.aspx"],[48.46,"https://ycharts.com/companies/CSX/price"],[49.82,"https://raymondjames.websol.barchart.com/?0=news&1_selected=stockQuote&module=stockDetail&region=&symbol=CSX"],[50.13,"https://finance.yahoo.com/quote/CSX/chart/"]],
+ SNPS:[[420.07,"https://finance-nimbus-production.finance.yahoo.com/quote/SNPS/history/"],[422.1,"https://investor.synopsys.com/stock-info/default.aspx"],[420.43,"https://investor.synopsys.com/stock-info/default.aspx"],[419.66,"https://investor.synopsys.com/stock-info/default.aspx"]],
+ MNST:[[42.59,"https://twelvedata.com/markets/945603/stock/nasdaq/mnst/historical-data"],[44.52,"https://stockanalysis.com/stocks/mnst/history/"],[44.35,"https://stockanalysis.com/stocks/mnst/history/"],[44.31,"https://stockanalysis.com/stocks/mnst/history/"]],
+ CTAS:[[228.58,"https://stockanalysis.com/stocks/ctas/history/"],[224.3,"https://stockanalysis.com/stocks/ctas/history/"],[229.5,"https://stockanalysis.com/stocks/ctas/history/"],[231.82,"https://stockanalysis.com/stocks/ctas/history/"]],
+ MELI:[[1532.92,"https://www.tipranks.com/stocks/meli/historical-prices"],[1508.9,"https://stockanalysis.com/stocks/meli/history/"],[1515.59,"https://stockanalysis.com/stocks/meli/history/"],[1493.68,"https://stockanalysis.com/stocks/meli/history/"]],
+ SKHY:[[119.5,"https://finance.yahoo.com/quote/SKHY/history/?ltr=1"],[125.34,"https://finance-nimbus-production.finance.yahoo.com/quote/SKHY/history/"],[121.48,"https://finance-nimbus-production.finance.yahoo.com/quote/SKHY/history/"],[117.32,"https://finance-nimbus-production.finance.yahoo.com/quote/SKHY/history/"]]
 };
 const quoteDates=['2026-11-27','2026-12-22','2026-12-28','2026-12-29'];
 export function supplementFilingPrices(data,trends){
@@ -367,7 +425,7 @@ export function sectorMembers(snapshot,code,filing){
  const aliases={'기술':'XLK','경기소비재':'XLY','통신':'XLC','헬스케어':'XLV','산업재':'XLI','필수소비재':'XLP','소재':'XLB','유틸리티':'XLU','에너지':'XLE'};
  const k=aliases[code]||code;
  const base=MARKET_SECTORS.find(s=>s.ticker===k)?.stocks.map(s=>s[0])||[];
- const extras=({XLK:['AMD','MU','INTC','AMAT','MRVL','TSM','NXPI','PLTR','CSCO','LRCX','PANW','CRWD','TXN','KLAC','SNDK','ORCL','ANET','STX','APH','IBM','QCOM','ADI','CRM','WDC','DELL','NOW','MPWR','ALAB','MCHP','CRDO','ON','TER','ASML','ARM','ENTG','MTSI','CBRS','ASX','UMC','STM','NVMI','TSEM','FTNT','ADBE','DDOG','CDNS','SHOP'],XLC:['GOOG','NFLX','VZ','DIS','T','TMUS'],XLF:['BRK.B','MA','V','GS','WFC','MS','C','AXP','SCHW','BLK','TRV'],XLV:['ABBV','MRK','UNH','TMO','AMGN','GILD','PFE','ABT','DHR','ISRG','VRTX'],XLP:['KO','PG','PM','PEP'],XLY:['HD','MCD','NKE','TJX','BKNG','SBUX'],XLI:['GEV','RTX','DE','ETN','MMM','BA','HON','UBER','UNP','ADP','SPCX'],XLE:['COP'],XLRE:['WELL'],'반도체':['AMD','MU','INTC','MRVL','TSM','NXPI','NVDA','AVGO','TXN','SNDK','QCOM','ADI','MPWR','ALAB','MCHP','CRDO','ON','ARM','MTSI','CBRS','ASX','UMC','STM','TSEM'],'반도체 장비':['AMAT','LRCX','KLAC','TER','ASML','ENTG','NVMI']})[k]||[];
+ const extras=({XLK:["GLW","ACN","APP","LITE","SNPS",'AMD','MU','INTC','AMAT','MRVL','TSM','NXPI','PLTR','CSCO','LRCX','PANW','CRWD','TXN','KLAC','SNDK','ORCL','ANET','STX','APH','IBM','QCOM','ADI','CRM','WDC','DELL','NOW','MPWR','ALAB','MCHP','CRDO','ON','TER','ASML','ARM','ENTG','MTSI','CBRS','ASX','UMC','STM','NVMI','TSEM','FTNT','ADBE','DDOG','CDNS','SHOP'],XLC:['GOOG','NFLX','VZ','DIS','T','TMUS'],XLF:["PGR","SPGI","COF","CB",'BRK.B','MA','V','GS','WFC','MS','C','AXP','SCHW','BLK','TRV'],XLV:["BMY","MDT","CVS",'ABBV','MRK','UNH','TMO','AMGN','GILD','PFE','ABT','DHR','ISRG','VRTX'],XLP:["MO","MNST",'KO','PG','PM','PEP'],XLY:["MAR","MELI",'HD','MCD','NKE','TJX','BKNG','SBUX'],XLI:["PH","LMT","CSX","CTAS",'GEV','RTX','DE','ETN','MMM','BA','HON','UBER','UNP','ADP','SPCX'],XLE:["VLO","MPC",'COP'],XLB:["NEM"],XLU:["CEG"],XLRE:['WELL'],'반도체':["SKHY",'AMD','MU','INTC','MRVL','TSM','NXPI','NVDA','AVGO','TXN','SNDK','QCOM','ADI','MPWR','ALAB','MCHP','CRDO','ON','ARM','MTSI','CBRS','ASX','UMC','STM','TSEM'],'반도체 장비':['AMAT','LRCX','KLAC','TER','ASML','ENTG','NVMI']})[k]||[];
  return filing.tiles.filter(t=>[...base,...extras].includes(t.ticker)).sort((a,b)=>b.weight-a.weight);
 }
 export const INDEX_BREADTH={
