@@ -1,3 +1,4 @@
+import {coverageChoice,coveragePanel} from './walk-coverage.mjs';
 import {snapshotPanel} from './walk-snapshots.mjs';
 import {marketDay} from './walk-receipts.mjs';
 import {rollingCalibration,comparisonStats} from './walk-calibration.mjs';
@@ -35,7 +36,7 @@ export function lagComparison(w,current,earlier){
  const selected=shifted?earlier:current;
  const choice={shifted,start:shifted?e.start:w.start,end:shifted?e.end:w.end,
   rows:selected.rows,receipts:selected.receipts,sourceCheck:selected.sourceCheck,datedCount:selected.datedCount,estimate:selected.consensus};
- return {choice,earlierRows:earlier.rows,start:e.start,middle:w.start,end:w.end,count:earlier.count,prior:earlier.datedCount,extra,
+ return {coverage:coverageChoice(current,earlier,preferEarlier),choice,earlierRows:earlier.rows,start:e.start,middle:w.start,end:w.end,count:earlier.count,prior:earlier.datedCount,extra,
   earlier:earlier.consensus,combined:{low,high,value,direction:Math.sign(value-close),
    error:w.last?100*Math.abs(value/current.settlement-1):null}};
 }
@@ -67,6 +68,7 @@ export function lagPanel(parent,runs,pending,history=[]){
   }
  }
  selectionPanel(box,sample,latest);
+ coveragePanel(box,[...history,...runs].filter(aligned),latest,showMetric);
  selectionHistory(box,history,runs,pending);
  if(!sample.length)return;
  const detail=fold(box,'제안 v311 · 같은 '+sample.length+'일의 평균 절대백분율오차');

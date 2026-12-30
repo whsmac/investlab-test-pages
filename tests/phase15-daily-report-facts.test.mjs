@@ -256,3 +256,11 @@ test('partial report batches request only missing exact keys and retain verified
  await assert.rejects(readDailyReportFacts(client([b2.doc]),{ownerId:'other',today,manifest,resume:first}));
  await assert.rejects(readDailyReportFacts(client([b2.doc]),{ownerId:owner,today,manifest,resume:{}}));
 });
+
+test('foreign supplemental document stops a scoped read rather than returning previous facts as a partial success',async()=>{
+ const b1=make([d1]),b2=make([d2],'2026-12-28T00:00:00.000Z'),manifest=[b1.receipt,b2.receipt];
+ const client=rows=>({from:()=>({select(){return this},eq(){return this},in(){return this},limit(){return {data:rows,count:rows.length};}})});
+ const first=await readDailyReportFacts(client([b1.doc]),{ownerId:owner,today,manifest});
+ assert.equal(first.failed,1);assert.equal(first.facts.length,1);
+ await assert.rejects(readDailyReportFacts(client([{...b2.doc,user_id:'foreign'}]),{ownerId:owner,today,manifest,resume:first}),/소유자 또는 모듈/);
+});

@@ -121,9 +121,9 @@ test('later missing receipt preserves the verified revision prefix; foreign/inva
  }
  const firstInvalid=await readOfficialReceiptArchive(client({invalid:first.k.key}),'cpi_core',opts);assert.equal(firstInvalid.rows[0].value,100);assert.equal(firstInvalid.archiveCoverage.officialRestored,2);
 
- for(const opts2 of [{foreign:second.k.key},{fail:true}]){
-  const old=await readOfficialReceiptArchive(client(opts2),'cpi_core',opts);assert.equal(old.rows[0].value,100);assert.equal(old.archiveCoverage.officialRestored,2);
- }
+ const old=await readOfficialReceiptArchive(client({fail:true}),'cpi_core',opts);
+ assert.equal(old.rows[0].value,100);assert.equal(old.archiveCoverage.officialRestored,2);
+ await assert.rejects(readOfficialReceiptArchive(client({foreign:second.k.key}),'cpi_core',opts),/소유자 또는 모듈/);
  await assert.rejects(readOfficialReceiptArchive(client({cancel:true}),'cpi_core',opts));
  assert.ok(calls.every(keys=>keys.length<=20&&keys.every(k=>fixtures.some(x=>x.k.key===k))));
 });

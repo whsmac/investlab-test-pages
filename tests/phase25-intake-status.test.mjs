@@ -62,3 +62,22 @@ test('Alternative.me conflicting shared responses retain dates and URLs without 
  checks[0].sourceUrl='https://fred.stlouisfed.org/series/VIXCLS';
  assert.throws(read);
 });
+
+test('legacy failed requests are not GPU observations or verified HBM reports',async()=>{
+ const {parseIntakeAuditPreview}=await import('../src/market/phase15-intake-audit-preview.mjs');
+ const {trackerDefinitions}=await import('../src/phase25/tracker-model.mjs');
+ const completedAt='2026-12-30T01:00:00.000Z',blank={stored:false,formalOutcome:null};
+ const items=trackerDefinitions.map(({id})=>({...blank,id,checks:[]}));
+ const read=()=>parseIntakeAuditPreview({...blank,items,completedAt,format:'P15_TRACKER_INTAKE_AUDIT_1'},Date.parse(completedAt));
+ for(const feed of ['gpu','hbm']){
+  const row={feed,status:'retry',scope:'indicator',kind:'보고',stored:false,retrievedAt:completedAt,
+   httpStatus:null,observation:null,reportDay:null,sourceThrough:null,publishedOn:null};
+  row[feed==='gpu'?'observation':'reportDay']='2026-12-29';
+  items.find(r=>r.id===feed+'_price').checks.push(row);
+ }
+ const result=read().items;
+ assert.equal(result.get('gpu_price')[0].observation,null);
+ assert.equal(result.get('hbm_price')[0].reportDay,null);
+ items.find(r=>r.id==='hbm_price').checks[0].status='no-new-quote';
+ assert.equal(read().items.get('hbm_price')[0].reportDay,'2026-12-29');
+});

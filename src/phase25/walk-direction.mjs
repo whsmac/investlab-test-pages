@@ -161,7 +161,7 @@ export function dailyCases(history,forecast,actual,w,used){
   list=>missingRange(history,forecast,list,witnessed.has('algo_buying')?edition.cta:null)):
   {...snapshotBounds,combinations:1};
  if(!stress)return null;
- const snapshot={ids,stress,bounds:snapshotBounds,estimate:conservative(snapshots)};
+ const snapshot={admitted:[...witnessed],ids,stress,bounds:snapshotBounds,estimate:conservative(snapshots)};
  const receipts={snapshot,extra,bounds:receiptBounds,dated:conservative(cases.map(c=>c.dated.value)),expanded:conservative(received)};
  return {receipts,sourceCheck,profile:directionProfile(used,inputs,prior,edition.cta),consensus,reported,contracts:edition.contracts,issues,range,robust:measure(range.value),withoutCTA:!edition.cta,settlement:actual,actual:w.last?Math.sign(actual-close):null,hold:measure(close),publicOnly:measure(forecast),cases,rows,
   count:rows.length,datedCount:5+prior.size};

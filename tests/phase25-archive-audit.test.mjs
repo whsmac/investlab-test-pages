@@ -145,3 +145,22 @@ test('a transient identity switch invalidates all parallel results, including re
  await assert.rejects(archiveAudit(client,()=>true,null,null,null,()=>{offered=true}),/계정 변경/);
  assert.equal(offered,false);
 });
+
+test('scope failure in the exact-key reader discards parallel results and retry offers',async()=>{
+ for(const patch of [{user_id:'other'},{module:'other'}]){
+  let offered=false,shown=false,foreign=false;
+  const client={auth:{getUser:async()=>({data:{user:{id:'owner'}}})},from(){
+   let key;
+   const q={select:()=>q,eq:()=>q,like:()=>q,order:()=>q,in(_,keys){key=keys[0];return q;},
+    async limit(){
+     if(!key||key.startsWith('phase15_history_b197_'))return {data:[],count:0};
+     foreign=true;
+     return {data:[{document_key:key,user_id:'owner',module:'research_reference',...patch}],count:1};
+    }};
+   return q;
+  }};
+  await assert.rejects(archiveAudit(client,()=>true,null,()=>shown=true,null,()=>offered=true),/계정 변경/);
+  assert.ok(foreign);
+  assert.equal(offered||shown,false);
+ }
+});

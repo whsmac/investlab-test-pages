@@ -69,7 +69,9 @@ function parseAudit(raw,now=Date.now()){
    const issues=c.reviewIssues;check(issues===undefined||validReviewIssues(issues));
    return {feed:c.feed,status:c.status,...(issues?{reviewIssues:issues.map(r=>[...r])}:{}),scope:c.scope,httpStatus:c.httpStatus,...(httpObservedAt?{httpObservedAt,reusedHttpFailure:c.reusedHttpFailure}:{}),kind:c.kind,sourceUrl,reason,candidates,role,sourceUpdatedAt:updated,nextReleaseOn:next,overlapCount:common,differenceCount:differences,
     peerSourceUrl:safeTrackerAuditUrl(c.peerSourceUrl),peerRetrievedAt:peerAt,period,targetPeriod,omittedWindows,membership:date(c.membership??null),
-    observation:date(c.observation),reportDay:date(c.reportDay??null),sourceThrough:date(c.sourceThrough),publishedOn:date(c.publishedOn),retrievedAt:c.retrievedAt};
+    // Legacy retry records can contain the requested period instead of a verified date.
+    observation:c.status==='retry'&&c.feed==='gpu'?null:date(c.observation),
+    reportDay:c.status==='retry'&&c.feed==='hbm'?null:date(c.reportDay??null),sourceThrough:date(c.sourceThrough),publishedOn:date(c.publishedOn),retrievedAt:c.retrievedAt};
   });
  }
  for(const r of p.items){

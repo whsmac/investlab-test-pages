@@ -114,3 +114,26 @@ test('choice calibration uses earlier results only and starts a new block after 
  assert.equal(study().rows[0].origin,day(20));
  assert.equal(choiceStudy([...series,series[0]],'NDX'),null);
 });
+
+test('coverage selection ignores unverified additions and abstains across mixed directions',async()=>{
+ const {coverageChoice,matchedRuns}=await import('../src/phase25/walk-coverage.mjs');
+ const {preferEarlier}=await import('../src/phase25/walk-lag.mjs');
+ const row=id=>({id,kind:'보고',source:'fixture'});
+ const daily=ids=>({rows:ids.map(row),hold:{value:100,error:1},settlement:101,actual:1,
+  receipts:{snapshot:{admitted:ids,bounds:{missing:47-ids.length},estimate:{value:101,error:0},stress:{low:99,high:102}}}});
+ const a=daily(['sofr']),b=daily(['sofr']);
+ b.rows.push(row('btc'));
+ assert.equal(coverageChoice(a,b,preferEarlier).shifted,false);
+ const c=daily(['sofr','btc']);
+ const coverage=coverageChoice(a,c,preferEarlier);
+ assert.equal(coverage.shifted,true);
+ assert.equal(coverage.guarded.value,100);
+ assert.equal(coverage.count,2);
+ const run={origin:'2026-12-28',last:'2026-12-29',results:['NDX','SPX'].map(symbol=>
+  ({symbol,daily:{...a,lag:{coverage,choice:c}}}))};
+ assert.deepEqual(matchedRuns([run]),[run]);
+ assert.equal(matchedRuns([run,run]),null);
+ assert.equal(matchedRuns([{...run,last:undefined}]),null);
+ run.results[1].daily.actual=null;
+ assert.deepEqual(matchedRuns([run]),[]);
+});

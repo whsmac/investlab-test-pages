@@ -1,4 +1,4 @@
-import {readExactDocuments} from './phase15-account-read.mjs';
+import {readExactDocuments,DocumentIdentityError} from './phase15-account-read.mjs';
 // Append-only individual public report facts. No source feed, raw table,
 // or automatic promotion to model inputs / tracker acceptance.
 import {contractLabel,contractTable,contractCoverage} from './phase15-contracts.mjs';
@@ -76,7 +76,7 @@ export async function readDailyReportFacts(client,{ownerId,today,isCurrent=()=>t
      check(isCurrent());verified.set(receipt.key,facts);
     }catch{check(isCurrent());}
    }
-  }catch{check(isCurrent());}
+  }catch(error){if(error instanceof DocumentIdentityError)throw error;check(isCurrent());}
  }
  const result=manifest.flatMap(r=>verified.get(r.key)??[]);
  const unique=new Map();for(const f of result.sort((a,b)=>a.collectedAt.localeCompare(b.collectedAt))){const k=JSON.stringify([f.id,f.target,f.label,f.kind,f.values,f.unit,f.asOf,f.sourceDate,f.source,f.url]);if(!unique.has(k))unique.set(k,f);}

@@ -1,3 +1,4 @@
+import {DocumentIdentityError} from '../market/phase15-account-read.mjs';
 import {latestObservations,revisionHolds,heldEditions,heldDates} from './walk-observations.mjs';
 import {readIdentity} from '../market/phase15-account-read.mjs';
 import {walkWindows} from './owner-walk.mjs';
@@ -83,7 +84,7 @@ export async function archiveAudit(client,current,market,showSources,ticket,offe
   only.length?readReleases(scoped,current,{expectedOwner:id,only,onInvalid:key=>invalid.set(key,(invalid.get(key)??0)+1),
    onUnavailable:(prefix,info)=>{missing.push(prefix);if(info.reason==='page-format')brokenPages++;else if(info.manualOnly)denied++;}}):[]
  ]);
- if(await owner(client,current)!==id||lostIdentity||[native,extra].some(r=>r.reason instanceof HistoryIdentityError))throw Error('계정 변경');
+ if(await owner(client,current)!==id||lostIdentity||[stored,native,extra].some(r=>r.reason instanceof HistoryIdentityError||r.reason instanceof DocumentIdentityError))throw Error('계정 변경');
  const archive=stored.value;
  // Prefix failures discard their entire page set. A failed call contributes
  // nothing, including diagnostics from its partially processed pages.
