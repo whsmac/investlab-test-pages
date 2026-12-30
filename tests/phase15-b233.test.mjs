@@ -29,3 +29,10 @@ test('B233 credit shared response failure names both affected feeds',async()=>{
  assert.equal(r.facts.length,0);
  assert.deepEqual(r.audit.filter(x=>x.httpStatus===402).map(x=>x.feed).sort(),['cdx_hy','cdx_ig']);
 });
+
+import {weeklyUrl} from '../src/market/phase15-account-weekly.mjs';
+test('weekly format rejection preserves actual source retrieval but not observation coverage',async()=>{
+ const r=await collectWeekly({now,load:async(feed,end,delta)=>({url:weeklyUrl(feed,end,delta),retrievedAt:now.toISOString(),body:Buffer.from('unknown schema')})});
+ assert.equal(r.documents.length,0);assert.equal(r.audit.length,2);
+ for(const a of r.audit){assert.equal(a.status,'retry');assert.equal(a.sourceUrl,weeklyUrl(a.feed,'2026-12-30'));assert.equal(a.retrievedAt,now.toISOString());assert.equal(a.latest,undefined);}
+});

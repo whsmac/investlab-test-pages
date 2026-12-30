@@ -45,7 +45,7 @@ export function normalizedExistingLimitedFacts(items,supplemental=[]){
  // projector in the current private archive result, never supplied by the file.
  return [...facts,...supplemental.map(f=>({...f,values:f.values.slice()}))];
 }
-// An identical evidence row repeated in a separate daily file is not a new
+// An identical evidence row repeated within or across daily files is not a new
 // observation. Keep different values, links and report editions distinct.
 const rowFields=['id','label','source','unit','kind','target','asOf','sourceDate','dateKind','url'];
 function evidenceIdentity(row){
@@ -74,7 +74,7 @@ export function createLocalCumulativeCompare({getExisting,onChange=()=>{},now=()
     const p=JSON.parse(raw);
     if(p?.format!==CUMULATIVE_COMPARE_FORMAT||!Array.isArray(p.rows)||!p.rows.length||(totalRows+=p.rows.length)>100_000)throw Error('형식');
     for(const row of p.rows){
-     const identity=files.length>1?evidenceIdentity(row):null;
+     const identity=evidenceIdentity(row);
      if(identity!==null&&seen.has(identity)){duplicateRows++;continue;}
      if(identity!==null)seen.add(identity);
      selected.push(row);

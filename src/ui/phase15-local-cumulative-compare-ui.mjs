@@ -51,7 +51,7 @@ export function renderLocalCumulativeCompare(target,reader,{ready=false}={}){
  details.append(label,open,clear,el('p',state.status==='error'?'warning':'muted',ready?state.message:'본인 보관 지표를 열면 대조할 수 있습니다.'));
  if(state.status==='ready'&&state.result){
   const r=state.result;details.append(el('p','muted','트래커 입력 '+r.trackerTotal+'건 · InvestLab 개별 근거 '+r.existingTotal+'건'));
-  if(r.selectedFiles>1)details.append(el('p','muted','선택 '+r.selectedFiles+'파일 · 원래 '+r.rawTrackerRows+'행 · 동일 근거 중복 '+r.duplicateTrackerRows+'행 제외'));
+  if(r.selectedFiles>1||r.duplicateTrackerRows>0)details.append(el('p','muted','선택 '+r.selectedFiles+'파일 · 원래 '+r.rawTrackerRows+'행 · 동일 근거 중복 '+r.duplicateTrackerRows+'행 제외'));
   const exportButton=el('button','','대조 요약 파일 저장'),exportStatus=el('p','muted');exportButton.type='button';
   exportButton.onclick=()=>{
    let url,link;

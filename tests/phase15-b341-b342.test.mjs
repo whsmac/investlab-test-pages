@@ -30,3 +30,12 @@ test('handoff joins only per-ID review metadata, existing historical decisions a
  assert.equal(p.cumulativeReview.verifiedAgainstOriginal,false);assert.equal(p.formalResult,null);assert.equal(p.realExecution,false);
  assert.ok(Object.values(p.groups).flat().some(r=>r.coordinate.startsWith('dram_price@')&&r.cumulativeReview?.reportMatches===1));
 });
+
+test('one consolidated tracker file deduplicates identical facts without suppressing different values or dates',async()=>{
+ const reader=createLocalCumulativeCompare({getExisting:()=>({ready:true,epoch:1,items:new Map(),supplemental:[fact]}),now:()=>new Date('2026-12-30T01:00:00Z')});
+ const rows=[fact,{...fact},{...fact,values:[-7]},{...fact,asOf:'2026-12-25'}];
+ const s=JSON.stringify({format:CUMULATIVE_COMPARE_FORMAT,rows});await reader.open({size:s.length,text:async()=>s});
+ const r=reader.view().result;assert.deepEqual([r.selectedFiles,r.rawTrackerRows,r.duplicateTrackerRows,r.trackerTotal],[1,4,1,3]);
+ assert.equal(r.counts['same-date-conflict'],1);assert.equal(r.counts['tracker-only'],1);
+ const p=prepareCumulativeReviewSummary(r);assert.equal(p.duplicateTrackerRows,1);assert.equal(p.items.find(x=>x.id===fact.id).inputRows,3);assert.equal(p.formalResult,null);
+});

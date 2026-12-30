@@ -30,7 +30,7 @@ export function parseCumulativeReviewSummary(raw,knownOn=new Date(Date.now()+9*3
   raw.format==='P15_CUMULATIVE_REVIEW_SUMMARY_1'&&validDay(raw.checkedOn)&&validDay(knownOn)&&raw.checkedOn<=knownOn&&raw.tracked===47&&
   validCount(raw.selectedFiles)&&raw.selectedFiles>=1&&raw.selectedFiles<=40&&validCount(raw.rawTrackerRows)&&raw.rawTrackerRows<=100000&&raw.rawTrackerRows>0&&
   validCount(raw.duplicateTrackerRows)&&validCount(raw.trackerTotal)&&raw.trackerTotal>0&&raw.rawTrackerRows-raw.duplicateTrackerRows===raw.trackerTotal&&
-  (raw.selectedFiles>1||raw.duplicateTrackerRows===0)&&validCount(raw.otherRows)&&raw.formalResult===null&&raw.formalAccepted===0&&raw.collectionExecuted===false&&raw.stored===false&&
+  validCount(raw.otherRows)&&raw.formalResult===null&&raw.formalAccepted===0&&raw.collectionExecuted===false&&raw.stored===false&&
   Array.isArray(raw.items)&&raw.items.length===47&&Array.isArray(raw.sections)&&raw.sections.length===2);
  const local=r=>exact(r.localReportCounts,countNames)&&countNames.every(k=>validCount(r.localReportCounts[k]))&&r.localReportComparedGroups<=r.localReportGroups&&r.localReportExceptionGroups<=r.localReportGroups&&
   (r.localReportGroups===0)===countNames.every(k=>r.localReportCounts[k]===0)&&

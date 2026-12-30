@@ -42,7 +42,12 @@ test('Board edition discovery ignores comments and unchanged historical editions
   ['retry',tableUrl,now.toISOString(),overviewUrl,now.toISOString(),edition,null]);
  const unavailable=await collectFsr({now,load:async url=>{if(url===tableUrl)throw Error();return load(url)}});
  assert.equal(unavailable.audit[0].status,'retry');
- assert.equal(unavailable.audit[0].sourceUrl,undefined);
+ assert.equal(unavailable.audit[0].sourceUrl,tableUrl);
+ assert.equal(unavailable.audit[0].retrievedAt,undefined);assert.equal(unavailable.audit[0].peerSourceUrl,overviewUrl);assert.equal(unavailable.audit[0].peerRetrievedAt,now.toISOString());
+ const denied=await collectFsr({now,load:async url=>{if(url===overviewUrl)throw Object.assign(Error('denied'),{httpStatus:403});return load(url)}});
+ const d=auditCheck(denied.audit);assert.deepEqual([d.sourceUrl,d.retrievedAt,d.peerSourceUrl,d.peerRetrievedAt,d.httpStatus,d.observation],[overviewUrl,null,tableUrl,now.toISOString(),403,null]);
+ const both=await collectFsr({now,load:async url=>{if(url!==INDEX)throw Object.assign(Error('denied'),{httpStatus:url===overviewUrl?403:402});return load(url)}});
+ assert.deepEqual(both.audit.map(r=>[r.sourceUrl,r.httpStatus]),[[overviewUrl,403],[tableUrl,402]]);assert.equal(both.documents.length,0);assert.ok(both.audit.every(r=>r.retrievedAt===undefined&&r.peerRetrievedAt===undefined));
 });
 test('FSR definition, coverage, data close, vintage, and table units are checked independently',()=>{
  for(const text of [table.replace('Forward Price','Trailing Price'),table.replace('month-end','mid-month'),table.replace('>Ratio<','>Percent<'),table.replace('1990-02-01','1990-03-01'),table.replace('2027-may','2027-june'),table.replace('10.00.','12.00.')])

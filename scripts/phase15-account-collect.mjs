@@ -494,9 +494,12 @@ export async function collectWeekly({now=new Date(),load=download,seen=[],reuse=
  for(const feed of Object.keys(WEEKLY)){
   if(reuse.includes(feed)){audit.push({feed,status:'phase1-reuse'});continue;}
   if(!weekDue(feed,known,end)){audit.push({feed,status:'not-due'});continue;}
+  let responseCoordinate=null;
   try{
    const delta=known.has(baselineKey(feed));
    const response=await load(feed,end,delta);
+   if(response.url===weeklyUrl(feed,end,delta)&&Number.isFinite(Date.parse(response.retrievedAt))&&new Date(response.retrievedAt).toISOString()===response.retrievedAt)
+    responseCoordinate={sourceUrl:response.url,retrievedAt:response.retrievedAt};
    const {documents:batch,gaps,latest}=await parseWeekly(feed,response,end,delta);
    const pending=batch.filter(d=>!known.has(d.document_key));
    const conflicts=pending.filter(d=>[...known].some(k=>k.startsWith(d.document_key.slice(0,-24)))).length;
@@ -504,7 +507,7 @@ export async function collectWeekly({now=new Date(),load=download,seen=[],reuse=
    const current=new Set([...known,...batch.map(d=>d.document_key)]);
    audit.push({feed,latest,gaps,conflicts,status:gaps||weekDue(feed,current,end)?'stale-retry':'checked',
     sourceUrl:response.url,retrievedAt:response.retrievedAt,candidates:pending.length,observations:pending.reduce((n,d)=>n+d.payload.rows.length,0)});
-  }catch(e){audit.push({feed,status:'retry',reason:'weekly-source-or-baseline',...httpIssueFields(e)});}
+  }catch(e){audit.push({feed,status:'retry',reason:'weekly-source-or-baseline',...(responseCoordinate??{}),...httpIssueFields(e)});}
  }
  return {audit,documents};
 }
@@ -525,9 +528,18 @@ export async function collectFsr({now=new Date(),load=downloadPublic,seen=[],reu
  for(const edition of published){
   if(edition===BASE_EDITION||[...known].some(k=>k.startsWith('p15fsr_'+edition.replaceAll('-','')+'_')))continue;
   const [info,table]=reportUrls(edition);
-  let overview,report;
+  // Wait for both already-started requests. A failed request must not discard
+  // its successful companion's retrieval coordinates or borrow its timestamp.
+  const [overviewResult,reportResult]=await Promise.allSettled([get(info,1000000),get(table,12000000)]);
+  if(overviewResult.status==='rejected'||reportResult.status==='rejected'){
+   for(const [url,result,peerUrl,peer] of [[info,overviewResult,table,reportResult],[table,reportResult,info,overviewResult]]){
+    if(result.status!=='rejected')continue;
+    audit.push({feed,edition,status:'retry',reason:'fsr-edition',sourceUrl:url,...(peer.status==='fulfilled'?{peerSourceUrl:peerUrl,peerRetrievedAt:peer.value.retrievedAt}:{}),...httpIssueFields(result.reason)});
+   }
+   continue;
+  }
+  const overview=overviewResult.value,report=reportResult.value;
   try{
-   [overview,report]=await Promise.all([get(info,1000000),get(table,12000000)]);
    const p={format:'P15_FSR_1',scope:'private-descriptive-only',published:null,
     ...parseEdition(edition,overview.text,report.text),receipt:report.receipt,overviewReceipt:overview.receipt,
     retrievedAt:report.retrievedAt};
