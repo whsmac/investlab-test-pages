@@ -1,6 +1,6 @@
 import {NDX_XTB_REPORT} from '../market/phase15-ndx-valuation-report.mjs';
 import {PUBLIC_GAP_REFS,NDX_Q3_REFERENCE,ICI_DOMESTIC,GS_FLOW,HBM_PUBLIC_LIMIT,GPU_EXECUTION_LINK,PE_EXTERNAL,CDX_NEW_REPORT,CDX_LCH_REFERENCE,NDX_SIBLIS_REFERENCE} from '../market/phase15-public-gap-followup.mjs';
-import {annualForecasts,NDX_REPORT_POINTS,HBM_GB_REPORTS,HBM_LTA_RANGE_REFERENCE,RETAIL_REPORT,PENSION_REPORTS,PENSION_PRIOR_REPORTS,PENSION_NOVEMBER_REPORT,CTA_PUBLIC_REFERENCE,ctaComparablePoints,CTA_CORROBORATED_REFERENCE,PENSION_MID_REVISION,PENSION_REVISION_REFERENCE,NASDAQ_NTM,SOX_NTM,NDX_GROWTH,NDX_Q2_OFFICIAL,NDX_Q2_EARNINGS_RELEASES,NDX_NET_INCOME_Q_REPORT,NDX_Q3_OFFICIAL_REPORTS,NDX_Q3_BREADTH,LIPPER_US_EQUITY,CDX_TERMINALFIN,CDX_MATTERFACT_HISTORY,NDX_QUARTER_REPORT,NDX_CY_ESTIMATE,NDX_STERLING_EPS,NDX_BOYCE_PE,NDX_SIGNAL_FRESCO_PE,NDX_NTM_EARNINGS_FORECAST,NDX_SIBLIS_SEPT,FACTSET_2026,SENTIMENT_PUBLIC,CNN_CLOSE_REFERENCE,CNN_CLOSE_CORROBORATION,CNN_BENZINGA_HISTORY,CNN_PENDING_CLOSE,PC_OEM_INVENTORY,BOFA_CLIENT_FLOW,HBM_PUBLIC_METHOD,GPU_RETAIL_OFFER_REFERENCE,GPU_PUBLIC_MTD,GPU_EXECUTED_ROLLING,gpuDisplayMonths} from '../market/phase15-use-followup.mjs';
+import {annualForecasts,NDX_REPORT_POINTS,HBM_GB_REPORTS,HBM_LTA_RANGE_REFERENCE,RETAIL_REPORT,PENSION_REPORTS,PENSION_PRIOR_REPORTS,PENSION_NOVEMBER_REPORT,CTA_PUBLIC_REFERENCE,ctaComparablePoints,ctaForecastSeries,CTA_CORROBORATED_REFERENCE,PENSION_MID_REVISION,PENSION_REVISION_REFERENCE,NASDAQ_NTM,SOX_NTM,NDX_GROWTH,NDX_Q2_OFFICIAL,NDX_Q2_EARNINGS_RELEASES,NDX_NET_INCOME_Q_REPORT,NDX_Q3_OFFICIAL_REPORTS,NDX_Q3_BREADTH,LIPPER_US_EQUITY,CDX_TERMINALFIN,CDX_MATTERFACT_HISTORY,NDX_QUARTER_REPORT,NDX_CY_ESTIMATE,NDX_STERLING_EPS,NDX_KRUNGSRI_EPS,NDX_BOYCE_PE,NDX_SIGNAL_FRESCO_PE,NDX_NTM_EARNINGS_FORECAST,NDX_SIBLIS_SEPT,FACTSET_2026,SENTIMENT_PUBLIC,CNN_CLOSE_REFERENCE,CNN_CLOSE_CORROBORATION,CNN_BENZINGA_HISTORY,CNN_PENDING_CLOSE,PC_OEM_INVENTORY,BOFA_CLIENT_FLOW,HBM_PUBLIC_METHOD,GPU_RETAIL_OFFER_REFERENCE,GPU_DIRECT_OFFER,GPU_PUBLIC_MTD,GPU_EXECUTED_ROLLING,gpuDisplayMonths} from '../market/phase15-use-followup.mjs';
 import {CDX_LATEST_PUBLIC,cdxLatestPublic} from '../market/phase15-cdx-public-daily.mjs';
 import {TRACKER_LAYOUT,INFLATION_PAIRS,AUXILIARY_IDS,BUYING_SUPPLEMENT_IDS} from '../market/phase15-tracker-layout.mjs';
 import {MEMORY_SPOT} from '../market/phase15-memory-spot-reference.mjs';
@@ -184,13 +184,16 @@ function flowComparison(card,id){
   const r=CTA_PUBLIC_REFERENCE,points=ctaComparablePoints();
   card.append(el('h4','','미국 주식 CTA · 1주 횡보 전망 (추정)'),
    el('p','tracker-insight','12/01 매도 전망 → 12/18 모델 매수 전환'),
-   pointLine([{label:'1주 횡보 조건부 전망',points:points.map(x=>({date:x.date,value:x.weekly}))}],{label:'Goldman CTA · 공개 보도일',unit:r.unit,bar:true,compact:true}),
-   el('small','muted',points.map(p=>p.date.slice(5).replace('-','/')+' '+signed(p.weekly,2)).join(' · ')+'십억 USD · 실제 거래 아님'));
+   pointLine([{label:'1주 횡보 조건부 전망',points:ctaForecastSeries(points,'weekly')}],{label:'Goldman CTA · 공개 보도일',unit:r.unit,bar:true,compact:true}),
+   el('small','muted',points[0].date+' ~ '+points.at(-1).date+' · '+ctaForecastSeries(points,'weekly').length+'개 보도 · 4/21은 약 +20, 5/27은 게시일 기준(제목 날짜 상이) · 실제 거래 아님'));
   addSource(card,points.at(-1).source+' · 12/22 보도 (12/18 모델)',points.at(-1).url);
   const d=details('보도별 출처 및 1개월 전망');
-  d.append(pointLine([{label:'1개월 횡보 조건부 전망',points:points.map(x=>({date:x.date,value:x.monthly}))}],{label:'Goldman CTA · 1개월 횡보 전망 보도일',unit:r.unit,bar:true,compact:true}),
+  d.append(pointLine([{label:'1개월 횡보 조건부 전망',points:ctaForecastSeries(points,'monthly')}],{label:'Goldman CTA · 1개월 횡보 전망 보도일',unit:r.unit,bar:true,compact:true}),
    el('small','muted','추정 · 1주 전망과 별도 · 일부 원모델 기준일 미확인 · 12/22 보도는 12/18 모델로 확인'));
-  for(const p of points)addSource(d,p.source+' · '+p.date+' 보도',p.url);
+  for(const p of points){
+   d.append(el('small','muted',p.date+' · 1주 '+(p.approximate?'약 ':'')+signed(p.weekly,2)+' · 1개월 '+(Number.isFinite(p.monthly)?signed(p.monthly,2):'미제시')+'십억 USD · 추정'+(p.basis?' · '+p.basis:'')));
+   addSource(d,p.source+' · '+p.date+' 보도',p.url);
+  }
   addSource(d,CTA_CORROBORATED_REFERENCE.corroboration.source,CTA_CORROBORATED_REFERENCE.corroboration.url);addSource(d,CTA_CORROBORATED_REFERENCE.modelDateSource.source,CTA_CORROBORATED_REFERENCE.modelDateSource.url);
   d.append(el('small','muted','별도 보도: 12/04 금요일 종가 참고 · 1주 횡보 +3.4십억 USD 추정 · 12/09 보도 · 위 Tickmill 시계열과 별도'));addSource(d,r.separate.source,r.separate.url);
   const range=r.latestRange;d.append(el('p','tracker-insight',range.target+'까지 +'+num(range.low)+'~+'+num(range.high)+'십억 USD 매수 전망'),el('small','muted',range.published+' 보도 · '+range.kind+' · '+range.basis));addSource(d,range.source,range.url);card.append(d);
@@ -414,7 +417,7 @@ function earningsCard(c,releases){
  }
  const breadth=NDX_Q3_BREADTH;quarter.append(el('small','muted',breadth.published+' 별도 Nasdaq 보고 · 3분기 이익 성장률 +'+breadth.earningsGrowth+'% · 15% 이상 성장 '+breadth.consecutiveQuarters15Plus+'분기 연속 · 적자 구성사 비율 '+breadth.lossMakingShare+'% · 정확한 집계 기준일 미확인 · 순이익률 아님'));addSource(quarter,breadth.source,breadth.url);quarter.append(el('small','muted','같은 3분기 전년비 보고 · 발표 진행도와 집계 방식 차이 · 연간 전망·순이익률에 연결하지 않음'));card.append(quarter);
  const extra=details('다른 전망 참고 및 제한');extra.append(el('p','muted','트래커 12/30 이익 +30.3% (ChartRow 인용, 공개 페이지에서 전망 원수치 미확인) · 순이익률/매출의 동일 장기 연간 관측점 미확보'));const consensus=NDX_STERLING_EPS;
- extra.append(el('p','tracker-insight','별도 연간 EPS 컨센서스 · '+consensus.points.map(r=>r.year+'년 '+(!r.estimate?'실적':r.year===2026?'추정':'전망')+' '+signed(r.value,0)+'%').join(' · ')),el('small','muted',consensus.asOf+' 기준 · '+consensus.published+' 보고 · Chart in Motion 및 ChartRow와 별도 · 매출·순이익률 전망 아님'));addSource(extra,consensus.source,consensus.url);const next=NDX_NTM_EARNINGS_FORECAST;extra.append(el('p','tracker-insight','향후 12개월 이익 성장률 추정 +'+next.value+'% · 과거 10년 평균 '+next.priorTenYearAverage+'%'),el('small','muted',next.published+' 보도 · 정확한 컨센서스 시점 미확인 · CY2027 전망과 별도'));addSource(extra,next.source,next.url);if(ref)addSource(extra,ref.source,ref.url);card.append(extra);
+ extra.append(el('p','tracker-insight','별도 연간 EPS 컨센서스 · '+consensus.points.map(r=>r.year+'년 '+(!r.estimate?'실적':r.year===2026?'추정':'전망')+' '+signed(r.value,0)+'%').join(' · ')),el('small','muted',consensus.asOf+' 기준 · '+consensus.published+' 보고 · Chart in Motion 및 ChartRow와 별도 · 매출·순이익률 전망 아님'));addSource(extra,consensus.source,consensus.url);const next=NDX_NTM_EARNINGS_FORECAST;extra.append(el('p','tracker-insight','향후 12개월 이익 성장률 추정 +'+next.value+'% · 과거 10년 평균 '+next.priorTenYearAverage+'%'),el('small','muted',next.published+' 보도 · 정확한 컨센서스 시점 미확인 · CY2027 전망과 별도'));addSource(extra,next.source,next.url);const prior=NDX_KRUNGSRI_EPS;extra.append(el('p','tracker-insight','이전 연간 EPS 전망 · '+prior.points.map(r=>r.year+'년 '+signed(r.value,2)+'%').join(' · ')),el('small','muted',prior.asOf+' 기준 · '+prior.publishedMonth+' 보고 · '+prior.kind+' · '+prior.basis+' · 최신 전망/매출/순이익률 아님'));addSource(extra,prior.source,prior.url);if(ref)addSource(extra,ref.source,ref.url);card.append(extra);
  }
  panelDetail(card,c);return card;
 }
@@ -434,7 +437,8 @@ export function mountTrackerLayout(root,chartRows,period,{briefHtml,comparisonHt
      const offer=GPU_RETAIL_OFFER_REFERENCE,offerDetail=details('별도 판매처 호가 · '+offer.asOf);
      offerDetail.append(el('p','muted','eBay 중고 $'+num(offer.ebayUsed)+' · Amazon 신품 $'+num(offer.amazonNew)+' · '+offer.updatedAt+' · '+offer.kind),
       el('small','muted','12/25 eBay 최저 호가 $'+num(offer.priorEbay)+'와 같음 · 당시 상태 미확인 · 배송·세금 제외 · Amazon은 현재 호가만 확인 · 실제 체결·기존 매물 평균과 별도'));
-     addSource(offerDetail,offer.source,offer.url);card.append(offerDetail);
+     addSource(offerDetail,offer.source,offer.url);
+     const direct=GPU_DIRECT_OFFER;offerDetail.append(el('p','tracker-insight',direct.sku+' 단일 판매처 호가 $'+num(direct.value,2)),el('small','muted',direct.asOf+' 판매처 안내 기준 · '+direct.kind+' · '+direct.mpn+' · 제품 상태 및 체결 미확인 · 기존 호가 평균과 별도'));addSource(offerDetail,direct.source+' · 상품 페이지',direct.url);addSource(offerDetail,direct.asOf+' 가격 안내',direct.datedSource);card.append(offerDetail);
      const trade=GPU_EXECUTED_ROLLING,last=trade.points.at(-1),tradeDetail=details('중고 체결가격 참고 · $'+num(last.value)+' · '+last.date);
      tradeDetail.append(el('p','tracker-insight',trade.sku+' · '+trade.kind+' · 최근 '+last.sample+'건 · 공개 관측 '+trade.points.length+'개'),
       pointLine([{label:trade.kind,points:trade.points}],{label:'공개 이동 집계 관측점',unit:trade.unit,connect:false,compact:true}),
