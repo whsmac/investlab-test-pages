@@ -165,3 +165,19 @@ test('a release later than the assumed availability day cannot enter historical 
   delete item.rows[0].availableOn;
  }
 });
+
+test('aa2085e joins the same listing across ETFs and leaves unmatched USD issues unpriced',async()=>{
+ const {secFilingView}=await import('../src/market/phase15-sec-annual.mjs');
+ const {referenceSecPrices}=await import('../src/market/phase15-sec-price-reference.mjs');
+ const {supplementFilingPrices}=await import('../src/market/phase15-heatmap-followup.mjs');
+ const now=new Date('2026-12-31');
+ const tiles=id=>supplementFilingPrices({...referenceSecPrices(secFilingView(id,{now}),null,'1m',{now}),
+  baseline:'2026-11-27',priceDate:'2026-12-29'}).tiles;
+ const qqq=tiles('QQQ'),soxx=tiles('SOXX');
+ const asml=qqq.find(t=>t.ticker==='ASML');
+ assert.ok(asml.mappingSourceUrl&&asml.baselinePriceSourceUrl&&Number.isFinite(asml.change));
+ assert.equal(asml.change,soxx.find(t=>t.ticker==='ASML').change);
+ assert.equal(qqq.find(t=>t.ticker==='SPCX').priceClose,154.50);
+ assert.equal(soxx.find(t=>t.securityId==='CUSIP:78392B206').ticker,null);
+ assert.ok(!Number.isFinite(soxx.find(t=>t.ticker==='TSM').change));
+});
