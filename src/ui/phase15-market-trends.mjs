@@ -134,6 +134,7 @@ const policyRead=createPublicPolicyRead();
 const privateRestoreMode=createPrivateRestoreMode();
 const restore=createRestoreTask(restoreHistoryNow);
 const restoreHistory=()=>{
+ if(!document.hidden&&hasAccountSession(window,AUTH_STORAGE)&&watchReader.view(watchPriceOptions()).status==='inactive')void watchReader.open({consent:true});
  if(!document.hidden&&$('accountHistoryStatus')&&hasAccountSession(window,AUTH_STORAGE))return restore.run();
 };
 function historyStatus(msg){const node=$('accountHistoryStatus');if(node)node.textContent=msg;}
