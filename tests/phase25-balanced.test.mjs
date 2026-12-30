@@ -319,3 +319,21 @@ test('1.5 secondary close reports and unfinished GPU quotes stay separate',async
  assert.match(trackerReference('cnn_fear_greed').comparisons.at(-1).detail,/12-29 49점 .*공식 종가 미확인/);
  assert.match(trackerReference('gpu_price').comparisons.at(-1).detail,/월중 호가 추정 .*42,324 USD .*체결가 및 완결 월과 분리/);
 });
+
+test('direct monthly and weekly pairs cannot skip a period inside the age limit',()=>{
+ for(const [id,step] of [['m2',0],['tga',7]]){
+  const item=series(id);
+  item.modelEligible=true;
+  for(const [i,row] of item.rows.entries()){
+   row.date=step?date(step*i):new Date(Date.UTC(2024,i,1)).toISOString().slice(0,10);
+   row.availableOn=row.date;
+  }
+  const cases=item.rows.slice(1,21).map(r=>({end:r.date}));
+  const run=()=>weigh(new Map([[id,item]]),cases,item.rows.at(-1).date,true).used;
+  assert.equal(run().length,1);
+  item.rows.splice(9,1);
+  assert.equal(run()[0].comparable,19);
+  item.rows.splice(-2,1);
+  assert.equal(run().length,0);
+ }
+});

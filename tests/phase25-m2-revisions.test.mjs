@@ -31,3 +31,21 @@ test('v73 adds only confirmed public H.6 dates, without duplicating the December
  assert.equal(prior[4],'https://www.federalreserve.gov/releases/h6/20261124/');
  assert.ok(!events(h6Calendar('2026-11-23')).some(e=>e[2]==='2026-11-24'));
 });
+
+test('v3 matches stored H.6 editions by date only, separately from revised months',async()=>{
+ const {archiveWindows}=await import('../src/phase25/tracker-readiness.mjs');
+ const editions=['2026-08-25','2026-09-22'].map((releaseDate,k)=>({
+  releaseDate,sourceUrl:'https://www.federalreserve.gov/releases/h6/'+releaseDate.replaceAll('-','')+'/',
+  rows:Array.from({length:17},(_,i)=>({month:new Date(Date.UTC(2025,2+k+i,1)).toISOString().slice(0,7),
+   get value(){throw Error('unexpected private value');}}))
+ }));
+ const item={id:'m2',private:true,binding:{route:'private-board-h6-existing'},archiveCoverage:{complete:true},
+  estimated:false,modelEligible:false,editionHistory:{editions},sourcePublishedOn:'2026-09-22',
+  rows:[{date:'2026-07-01'},{date:'2026-08-01'}]};
+ const ends=['2026-08-25','2026-08-26','2026-09-22','2026-09-23','2026-11-10'].map(end=>({end}));
+ const check=()=>archiveWindows(item,'월간',ends,'2026-11-11');
+ assert.deepEqual(check().h6,{matched:3,distinct:2,comparable:1,first:'2026-08-25',last:'2026-09-22'});
+ assert.equal(check().published,0);
+ editions[1].sourceUrl=editions[0].sourceUrl;
+ assert.equal(check().h6,undefined);
+});

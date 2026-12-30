@@ -78,6 +78,11 @@ export function consecutiveEdition(id,cadence,a,b){
  if(Object.hasOwn(IRATES_CDX_KEYS,id)){
   return creditMetadata(id,a)&&creditMetadata(id,b)&&a.expiration===b.expiration;
  }
+ return adjacentPeriods(cadence,a,b);
+}
+
+// Age alone can admit two non-adjacent months or two weeks.
+export function adjacentPeriods(cadence,a,b){
  if(cadence==='분기')return quarterOrdinal(b.date)-quarterOrdinal(a.date)===1;
  if(cadence==='월간')return bokMonthOrdinal(b.date.slice(0,7))-bokMonthOrdinal(a.date.slice(0,7))===1;
  if(cadence==='주간')return Date.parse(b.date)-Date.parse(a.date)===7*86400000;

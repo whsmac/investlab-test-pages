@@ -1,3 +1,4 @@
+import {periodDates} from './phase25-period-fixture.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {sessionComparison} from '../src/phase25/session-comparison.mjs';
@@ -52,7 +53,7 @@ test('all 47 definitions in 8 axes support eligible synthetic observations only'
  const matches=dates.slice(1,21).map(end=>({end}));
  const items=new Map(trackerDefinitions.map(d=>[d.id,{...d,alternativeDefinition:null,
   estimated:false,status:'정상',modelEligible:true,maxAgeDays:10,
-  rows:dates.map((date,i)=>({date,availableOn:date,source:d.id==='usdkrw'?'Federal Reserve H.10 DEXKOUS':'fixture',
+  rows:periodDates(d.cadence,dates).map((date,i)=>({date,availableOn:date,source:d.id==='usdkrw'?'Federal Reserve H.10 DEXKOUS':'fixture',
    value:d.kind==='range'?{lower:i,upper:i+1}:d.kind==='multi'?{growth:i,margin:i}:i}))}]));
  const coverage=weigh(items,matches,dates.at(-1),true);
  assert.equal(coverage.groups,8);assert.equal(coverage.used.length,47);

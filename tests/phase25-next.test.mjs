@@ -1,3 +1,4 @@
+import {periodDates} from './phase25-period-fixture.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {trackerDefinitions,weigh,weightedMedian} from '../src/phase25/tracker-model.mjs';
@@ -6,8 +7,9 @@ import {forecast} from '../src/analysis/phase25-market-forecast.mjs';
 const date=i=>new Date(Date.UTC(2024,0,1+i)).toISOString().slice(0,10);
 const matches=Array.from({length:20},(_,i)=>({end:date(i+1)}));
 function sample(){
+ const dates=Array.from({length:30},(_,i)=>date(i));
  return new Map(trackerDefinitions.map(d=>[d.id,{...d,alternativeDefinition:null,modelEligible:true,status:'정상',maxAgeDays:10,estimated:false,
-  rows:Array.from({length:30},(_,i)=>({date:date(i),availableOn:date(i),source:'fixture',
+  rows:periodDates(d.cadence,dates).map((date,i)=>({date,availableOn:date,source:'fixture',
    value:d.kind==='multi'?{growth:i,margin:i}:d.kind==='range'?{lower:i,upper:i+1}:i}))}]));
 }
 test('all 47 eligible fixture series can participate, with no gold or duplicated ids',()=>{
@@ -176,9 +178,13 @@ test('archive pins account, fails on quota errors and keeps personal material of
 test('all 47 routes respect zoned publication times independently of availability fields',()=>{
  const items=sample();
  for(const row of items.get("usdkrw").rows)row.source="Federal Reserve H.10 DEXKOUS";
- for(const item of items.values())item.rows[26].publishedAt=date(26)+'T20:15:00-05:00';
+ const setTime=(item,time)=>{
+  const row=item.rows.findLast(r=>r.date<=date(26));
+  row.publishedAt=row.date+time;
+ };
+ for(const item of items.values())setTime(item,'T20:15:00-05:00');
  assert.equal(weigh(items,matches,date(26),true).used.length,0);
- for(const item of items.values())item.rows[26].publishedAt=date(26)+'T18:15:00-05:00';
+ for(const item of items.values())setTime(item,'T18:15:00-05:00');
  assert.equal(weigh(items,matches,date(26),true).used.length,47);
  items.get('sofr').rows[26].publishedAt=date(26)+'T18:15:00';
  assert.equal(weigh(items,matches,date(26),true).used.length,46);

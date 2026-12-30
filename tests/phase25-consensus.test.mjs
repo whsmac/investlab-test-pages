@@ -1,3 +1,4 @@
+import {periodDates} from './phase25-period-fixture.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {agreement,forecast} from '../src/analysis/phase25-market-forecast.mjs';
@@ -16,9 +17,10 @@ test('a tied direction vote cancels the move, flat outcomes do not vote and weig
 test('v3 on all 47 synthetic series never amplifies v2 and respects model exclusions',()=>{
  const rows=Array.from({length:1250},(_,i)=>({date:new Date(Date.UTC(2023,0,1+i)).toISOString().slice(0,10),
   close:2000+30*Math.sin(i*.32)+70*Math.cos(i*.19)}));
+ const dates=rows.map(r=>r.date);
  const items=new Map(trackerDefinitions.map(d=>[d.id,{...d,alternativeDefinition:null,
   estimated:false,status:'정상',modelEligible:true,maxAgeDays:10,
-  rows:rows.map(({date,close:v})=>({date,availableOn:date,source:d.id==='usdkrw'?'Federal Reserve H.10 DEXKOUS':'test',
+  rows:periodDates(d.cadence,dates).map((date,i)=>({date,close:rows[i%rows.length].close})).map(({date,close:v})=>({date,availableOn:date,source:d.id==='usdkrw'?'Federal Reserve H.10 DEXKOUS':'test',
    value:d.kind==='range'?{lower:v,upper:v+1}:d.kind==='multi'?{growth:v,margin:v}:v}))}]));
  const v2=forecast(rows,'balanced',items),v3=forecast(rows,'consensus',items);
  assert.equal(v3.coverage.used.length,47);

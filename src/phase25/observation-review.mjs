@@ -162,7 +162,13 @@ export function reviewHeld(session,archive,coverage=[]){
     issues.push('기준일 내 발표 확인 · '+period(pair.from)+' → '+period(pair.through)+' · '+pair.source+' '+pair.kind+
      ' · 두 판본 중 늦은 발표 '+pair.published+' · 입력 제외');
    }
-   if(w)issues.push([group.symbol+' 과거 '+w.total+'구간 중 관측 쌍 '+w.observed+'개',
+   if(w?.h6){
+    const {first,last,matched,distinct,comparable}=w.h6;
+    issues.push(group.symbol+' · 연준 H.6 M2 보고판 '+first+' ~ '+last+' · 발표일 다음 날부터 과거 '+w.total+
+     '구간 중 '+matched+'구간 대응 (서로 다른 발표판 '+distinct+'개) · 2026년 7월 이후 같은 정의의 월 쌍 '+comparable+
+     '구간 · 최초 가용 시각 미확인 · 입력 제외');
+   }
+   if(w)issues.push([group.symbol+(w.h6?' 월별 최종판 기준':'')+' 과거 '+w.total+'구간 중 관측 쌍 '+w.observed+'개',
     '기준일까지 발표 확인 '+w.published+'개',w.undated&&'발표일 미확인 '+w.undated+'개',
     w.late&&'발표·이용 시점 불일치 '+w.late+'개','표본 기준 '+w.minimum+'개 (날짜 대조 전용)'].filter(Boolean).join(' · '));
   }

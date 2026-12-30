@@ -1,3 +1,4 @@
+import {h6Windows} from './m2-revisions.mjs';
 import {consecutiveEdition,boardEdition,pendingReason,publicationDay,timestampDay} from './observation-status.mjs';
 import {policyIndex} from './policy-index.mjs';
 import {forecast,focusModel,currentVersions} from '../analysis/phase25-market-forecast.mjs';
@@ -307,7 +308,8 @@ export function archiveWindows(item,cadence,cases,asOf){
   else if(dated)late++;
   else undated++;
  }
- return {observed,published,undated,late,current,cadence,total:ends.length,minimum:minimumComparisons(ends.length)};
+ const h6=h6Windows(item,ends,asOf);
+ return {...(h6?{h6}:{}),observed,published,undated,late,current,cadence,total:ends.length,minimum:minimumComparisons(ends.length)};
 }
 
 // The actual model result decides inclusion separately for each index.

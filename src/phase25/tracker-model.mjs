@@ -1,4 +1,4 @@
-import {boardEdition,pendingReason,timestampDay,publicationDay} from './observation-status.mjs';
+import {adjacentPeriods,boardEdition,pendingReason,timestampDay,publicationDay} from './observation-status.mjs';
 import {INDICATORS} from '../market/phase15-registry.mjs';
 import {validDay} from '../market/phase15-model.mjs';
 
@@ -58,7 +58,7 @@ function signal(def,item,balanced,asOf){
   if(values.length&&usable<values.at(-1).known)return '시점·출처·수치 검증 대기';
   if(asOf&&usable<=asOf)anchor=r;
   const prior=rows[index-1];
-  const transition=prior&&(prior.basis!==r.basis||prior.quoteModel!==r.quoteModel||
+  const transition=prior&&(!adjacentPeriods(item.cadence,prior,r)||prior.basis!==r.basis||prior.quoteModel!==r.quoteModel||
     prior.expiration!==r.expiration||(prior.unit??item.unit)!==(r.unit??item.unit));
   values.push({known:usable,date:r.date,fields,source,estimated,gap:transition||r.breakBefore});
  }
