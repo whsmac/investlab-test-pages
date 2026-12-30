@@ -125,10 +125,11 @@ function drawBatch(){
  $('indicatorGrid').inert=busy;drawLocalFileBatch($('phase15LocalBatchStatus'),localBatch.view());
 }
 let releases=[];
-import {createRestoreTask,readAccountBundle,restoreCompletion} from '../market/phase15-account-restore.mjs';
+import {createPublicPolicyRead,createRestoreTask,readAccountBundle,restoreCompletion} from '../market/phase15-account-restore.mjs';
 import {preview2027,previewText} from '../market/phase15-annual-preview.mjs';
 import {liquidityBrief,hyAnnex,hySettlement,hyOriginal,hyRedUrl} from '../market/phase15-source-brief.mjs';
 import {hasAccountSession,observationGroups} from '../market/phase15-account-history.mjs';
+const policyRead=createPublicPolicyRead();
 const restore=createRestoreTask(restoreHistoryNow);
 const restoreHistory=()=>{
  if(!document.hidden&&$('accountHistoryStatus')&&hasAccountSession(window,AUTH_STORAGE))return restore.run();
@@ -642,7 +643,7 @@ function renderReservedSections(){
 async function refresh(){
  const id=++request;watchPhaseOneReady=false;$('marketStatus').textContent='기존 게시 자료 읽는 중…';
  const loaded=await loadPhase15({origin:location.href});
- if(id!==request)return;localHistoryEpoch++;cumulativeReader.clear({notify:false});state=loaded;watchPhaseOneReady=true;publicPolicyItem=loaded.items.get('fed_target_range');for(const [id,item] of privateItems)state.items.set(id,item);render();
+ if(id!==request)return;localHistoryEpoch++;cumulativeReader.clear({notify:false});state=loaded;watchPhaseOneReady=true;publicPolicyItem=policyRead.replace(loaded.items.get('fed_target_range'));for(const [id,item] of privateItems)state.items.set(id,item);render();
 }
 $('m2PrivateHeading').textContent='본인 연구 보관본 ('+ALL_PRIVATE_IDS.length+'개 항목)';
 $('m2PrivateRead').textContent='본인 저장 지표 '+ALL_PRIVATE_IDS.length+'개 열기';
@@ -651,7 +652,7 @@ $('phase15LocalBatchOpen').onclick=()=>{if(!$('phase15LocalBatchFiles').files?.l
 $('phase15LocalBatchClear').onclick=()=>{restore.clear();stagedReviewReader.clearAll({notify:false});intakeAuditReader.clear({notify:false});$('phase15IntakeAuditFile').value='';$('phase15IntakeAuditExport').disabled=true;$('phase15IntakeAuditStatus').textContent='진단 파일 미선택 · 실제 수집 확인과 별도';clearLocalFiles();};
 $('accountHistoryRetry').onclick=()=>{if(document.hidden)return;if(!hasAccountSession(window,AUTH_STORAGE)){historyStatus('로그인 후 계정 자료를 다시 복원할 수 있습니다.');return;}if($('accountHistoryRetry').disabled)return;return restore.retryNow();};
 window.addEventListener('online',()=>{if(!document.hidden&&hasAccountSession(window,AUTH_STORAGE))void restore.online();});
-window.addEventListener('pageshow',()=>{void refresh();void restoreHistory();});
+window.addEventListener('pageshow',()=>{void policyRead.track(refresh());void restoreHistory();});
 
 let privateArchiveRetry=null,privateArchiveRetryPolicy=null;
 function clearPrivateM2(message='본인 보관본 미연결'){
@@ -660,11 +661,13 @@ function clearPrivateM2(message='본인 보관본 미연결'){
  $('m2PrivateStatus').textContent=message;$('m2PrivateRead').disabled=false;render();
 }
 $('m2PrivateRead').onclick=async()=>{
- const policy=publicPolicyItem,resume=privateArchiveRetry&&privateArchiveRetryPolicy===policy?privateArchiveRetry:null;
- if(!resume)clearPrivateM2('본인 보관본 읽는 중…');
- else {++privateRequest;cumulativeReader.clear({notify:false});$('m2PrivateStatus').textContent='미복원 본인 보관 지표 재확인 중…';}
- const id=privateRequest;privateArchiveLoading=true;$('m2PrivateRead').disabled=true;drawCumulativeCompare();
+ let id=++privateRequest;privateArchiveLoading=true;$('m2PrivateRead').disabled=true;drawCumulativeCompare();
  try{
+  const policy=await policyRead.ready(()=>id===privateRequest);
+  if(id!==privateRequest||document.hidden)return;
+  const resume=privateArchiveRetry&&privateArchiveRetryPolicy===policy?privateArchiveRetry:null;
+  if(!resume){clearPrivateM2('본인 보관본 읽는 중…');id=privateRequest;privateArchiveLoading=true;$('m2PrivateRead').disabled=true;drawCumulativeCompare();}
+  else {cumulativeReader.clear({notify:false});$('m2PrivateStatus').textContent='미복원 본인 보관 지표 재확인 중…';}
   const client=await existingM2Client();
   if(id!==privateRequest)return;
   const result=await readPrivateArchive(client,{consent:true,includeM2:true,includeOfficial:true,publicPolicy:policy,isCurrent:()=>id===privateRequest,resume});

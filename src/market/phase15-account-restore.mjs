@@ -1,6 +1,28 @@
 import {readIdentity,IdentityTransportError} from './phase15-account-read.mjs';
 import {readAccountHistory,readReleases,HistoryTransportError,HistoryFormatError,HistoryAccessError,HistoryIdentityError,RELEASE_PREFIXES,restoredReleasePrefix} from './phase15-account-history.mjs';
 
+// The public FOMC anchor contributes to the private policy-range projection.
+// Wait for the already-running public read, without starting another one.
+export function createPublicPolicyRead(){
+ let pending=null,item=null;
+ return {
+  track(work){
+   const tracked=Promise.resolve(work).finally(()=>{if(pending===tracked)pending=null;});
+   pending=tracked;return tracked;
+  },
+  replace(next){
+   // Only called with plain, JSON-backed public model items. Keep the exact
+   // reference on equal rereads so the private archive retry scope is unchanged.
+   if(!item||JSON.stringify(item)!==JSON.stringify(next))item=next;
+   return item;
+  },
+  async ready(current=()=>true){
+   while(current()&&pending)await pending;
+   return current()?item:null;
+  }
+ };
+}
+
 // Coalesce pageshow and visibilitychange. Hiding the tab invalidates all pending results.
 // Explicit clear persists until a session change. A manual file selection lasts one visit.
 export function createRestoreTask(worker,{set=setTimeout,unset=clearTimeout,delays=[5000,30000]}={}){
