@@ -1,0 +1,73 @@
+{
+  "format": "P15_STATUS_RECONCILIATION_1",
+  "tracked": 47,
+  "items": 59,
+  "slots": 354,
+  "historicalLedger": {
+    "reference": "docs/phase15-b192-live-acceptance-20261229.json",
+    "sha": "732e22e00f775db309008a3e9c156ab995051019",
+    "from": "2026-12-29",
+    "through": "2026-12-29",
+    "counts": {
+      "pass": 75,
+      "fail": 26,
+      "blocked": 253
+    },
+    "byCriterion": {
+      "presence": {
+        "pass": 57,
+        "fail": 0,
+        "blocked": 2
+      },
+      "value_source": {
+        "pass": 4,
+        "fail": 20,
+        "blocked": 35
+      },
+      "history_reference": {
+        "pass": 0,
+        "fail": 2,
+        "blocked": 57
+      },
+      "interpretation": {
+        "pass": 4,
+        "fail": 4,
+        "blocked": 51
+      },
+      "update": {
+        "pass": 10,
+        "fail": 0,
+        "blocked": 49
+      },
+      "storage": {
+        "pass": 0,
+        "fail": 0,
+        "blocked": 59
+      }
+    },
+    "scope": "recorded historical session; runtime hash not independently reverified",
+    "recordedAccepted": 0
+  },
+  "otherReport": {
+    "reference": "2026-12-30 owner-supplied Project Goals / Design Principles",
+    "counts": {
+      "pass": 326,
+      "fail": 18,
+      "blocked": 10
+    },
+    "scope": "prior reported aggregate; coordinate ledger, evidence, session SHA and date not supplied",
+    "coordinateEvidenceAvailable": false
+  },
+  "aggregateDifferenceOtherMinusHistorical": {
+    "pass": 251,
+    "fail": -8,
+    "blocked": -243
+  },
+  "status": "conflict-unresolved",
+  "reconciledCurrentCounts": null,
+  "currentFormalAcceptance": null,
+  "formalResult": null,
+  "collectionExecuted": false,
+  "stored": false,
+  "required": "Obtain the other report’s 354 exact item/criterion decisions, definitions, session date/SHA and evidence; compare coordinates and resolve without changing historical decisions. Owner acceptance remains separate."
+}

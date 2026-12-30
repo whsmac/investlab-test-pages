@@ -1,0 +1,32 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {reconcilePhase15Status} from '../tools/phase15-status-reconciliation.mjs';
+import {buildReviewHandoff,attachStatusReconciliation,attachPublicSourceReview,buildOperationalPrep} from '../tools/phase15-hansuk-handoff.mjs';
+const read=n=>JSON.parse(readFileSync(new URL('../docs/'+n,import.meta.url),'utf8'));
+const ledger=read('phase15-b192-live-acceptance-20261229.json'),h=read('phase15-b690-public-research-history-20261230.json');
+test('historical 354 exact coordinates and other reported aggregate remain unreconciled, no cell or acceptance change',()=>{
+ const before=JSON.stringify(ledger),r=reconcilePhase15Status(ledger);
+ assert.deepEqual(r,read('phase15-b703-status-reconciliation-20261230.json'));
+ assert.equal(r.status,'conflict-unresolved');assert.deepEqual(r.historicalLedger.counts,{pass:75,fail:26,blocked:253});
+ assert.deepEqual(r.otherReport.counts,{pass:326,fail:18,blocked:10});assert.equal(r.otherReport.coordinateEvidenceAvailable,false);
+ assert.equal(r.reconciledCurrentCounts,null);assert.equal(r.currentFormalAcceptance,null);
+ assert.ok(Object.values(r.historicalLedger.byCriterion).every(c=>Object.values(c).reduce((a,b)=>a+b,0)===59));
+ assert.equal(JSON.stringify(ledger),before);
+ const agreeing=reconcilePhase15Status(ledger,r.historicalLedger.counts);
+ assert.equal(agreeing.status,'aggregate-agrees-coordinates-unverified');assert.equal(agreeing.reconciledCurrentCounts,null);
+ const bad=structuredClone(ledger);bad.cells[1]=bad.cells[0];assert.throws(()=>reconcilePhase15Status(bad));
+ assert.throws(()=>reconcilePhase15Status(ledger,{pass:326,fail:18,blocked:9}));
+});
+test('current handoff includes discrepancy and target-level source evidence; old baseline untouched',()=>{
+ const base=buildReviewHandoff(ledger,read('phase15-b285-evidence-overlay-20261229.json'));
+ const out=attachPublicSourceReview(attachStatusReconciliation(base,ledger),h,{knownAt:h.knownAt});
+ assert.equal(out.statusReconciliation.status,'conflict-unresolved');assert.deepEqual(out.baseline,base.baseline);
+ assert.equal(out.actualSha,null);assert.equal(out.formalResult,null);assert.equal(out.publicSourceReview.uniqueReferences,130);
+ const c=out.publicSourceReview.contexts;
+ assert.equal(c.find(x=>x.id==='cdx_ig').targetSourceActions['review-shared-source-for-target'],1);
+ assert.equal(c.find(x=>x.id==='hbm_price').targetSourceActions['review-public-attempt-failed'],1);
+ assert.equal(buildOperationalPrep(out).executed,false);
+ assert.equal(base.statusReconciliation,undefined);
+ assert.throws(()=>attachStatusReconciliation({...base,baseline:{...base.baseline,counts:{pass:326,fail:18,blocked:10}}},ledger));
+});

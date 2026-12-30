@@ -1,12 +1,13 @@
 import {parsePublicResearchHistory,publicResearchHistoryDayStatus} from '../src/market/phase15-public-research-history.mjs';
 import {trackerSourceGap} from '../src/market/phase15-tracker-source-gap-register.mjs';
-import {preparePublicSourceQueue} from '../src/market/phase15-public-source-queue.mjs';
+import {preparePublicSourceQueue,sourceQueueTargetAction} from '../src/market/phase15-public-source-queue.mjs';
 // Read-only real-environment handoff: preserve the 354-cell historical baseline.
 // This is not a session acceptance file and cannot create formal decisions.
 import {readFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
 import {parseCumulativeReviewSummary} from '../src/market/phase15-cumulative-review-summary.mjs';
 import {INDICATORS,SECTIONS} from '../src/market/phase15-registry.mjs';
+import {reconcilePhase15Status} from './phase15-status-reconciliation.mjs';
 const criteria=['presence','value_source','history_reference','interpretation','update','storage'];
 const expected=new Set([...INDICATORS.filter(d=>d.tracker),...SECTIONS].flatMap(r=>criteria.map(c=>r.id+'@'+c)));
 const check=x=>{if(!x)throw Error('review-handoff baseline mismatch');};
@@ -64,10 +65,14 @@ export function attachPublicSourceReview(handoff,raw,{knownAt=new Date().toISOSt
    const last=x=>[x.lastArchiveAt??'',x.lastPublicAt??''].sort().at(-1);
    return last(b).localeCompare(last(a))||(b.asOf??'').localeCompare(a.asOf??'')||a.sourceUrl.localeCompare(b.sourceUrl);
   }).slice(0,5);
-  const actions={};
-  for(const t of queue.tasks)if(t.targets.some(x=>x.id===id))actions[t.action]=(actions[t.action]??0)+1;
+  const actions={},targetActions={};let split=false;
+  for(const t of queue.tasks){
+   const target=t.targets.find(x=>x.id===id);if(!target)continue;
+   const a=sourceQueueTargetAction(t,target);if(a!==t.action)split=true;
+   actions[t.action]=(actions[t.action]??0)+1;targetActions[a]=(targetActions[a]??0)+1;
+  }
   contexts.push({id,gap:gap?{availability:gap.availability,required:gap.required,reason:gap.reason,reference:gap.reference}:null,
-   status:publicResearchHistoryDayStatus(history,id,day),sourceActions:actions,recentReferences:recent.map(r=>({sourceUrl:r.sourceUrl,asOf:r.asOf,kind:r.kind,outcome:r.outcome,reason:r.reason,lastArchiveAt:r.lastArchiveAt,lastPublicAt:r.lastPublicAt})),
+   status:publicResearchHistoryDayStatus(history,id,day),sourceActions:actions,...(split?{targetSourceActions:targetActions}:{}),recentReferences:recent.map(r=>({sourceUrl:r.sourceUrl,asOf:r.asOf,kind:r.kind,outcome:r.outcome,reason:r.reason,lastArchiveAt:r.lastArchiveAt,lastPublicAt:r.lastPublicAt})),
    omittedReferences:refs.length-recent.length,verifiedAgainstOriginal:false});
  }
  const matched=new Set(contexts.map(x=>x.id));
@@ -75,6 +80,14 @@ export function attachPublicSourceReview(handoff,raw,{knownAt=new Date().toISOSt
  return {...handoff,groups,publicSourceReview:{checkedOn:day,historyKnownAt:history.knownAt,uniqueReferences:history.uniqueReferences,
   targetsWithContext:contexts.length,indicatorsWithContext:contexts.filter(x=>INDICATORS.some(d=>d.tracker&&d.id===x.id)).length,linkedCells:Object.values(groups).flat().filter(r=>r.publicSourceContextId!==null).length,
   uniqueSourceTasks:queue.uniqueSourceTasks,contexts,formalResult:null,verifiedAgainstOriginal:false,scope:'지표별 공개 참고/미확보 사유 연결 · 기존 검증칸 판정 및 원본 대조와 별도'}};
+}
+// Apply the newly reported discrepancy only to a current handoff; historical
+// handoff objects are unchanged and neither aggregate is promoted.
+export function attachStatusReconciliation(handoff,ledger){
+ check(handoff?.format==='P15_HANSUK_REVIEW_HANDOFF_1'&&handoff.realExecution===false&&handoff.formalResult===null&&handoff.actualSha===null);
+ const r=reconcilePhase15Status(ledger);
+ check(handoff.baseline?.sha===r.historicalLedger.sha&&Object.keys(r.historicalLedger.counts).every(k=>handoff.baseline.counts[k]===r.historicalLedger.counts[k]));
+ return {...handoff,statusReconciliation:r};
 }
 // Optional execution-preparation envelope. This never runs the commands.
 export function buildOperationalPrep(handoff){
@@ -103,7 +116,8 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   else if(args[i]==='--public-history'&&publicHistoryPath===null&&args[i+1]&&!args[i+1].startsWith('--'))publicHistoryPath=args[++i];
   else throw Error('usage: [--target-sha <development SHA>] [--operational-prep] [--cumulative-summary <local metadata JSON>] [--public-history <local cumulative JSON>]');
  }
- let handoff=buildReviewHandoff(read('phase15-b192-live-acceptance-20261229.json'),read('phase15-b285-evidence-overlay-20261229.json'),{targetSha});
+ const ledger=read('phase15-b192-live-acceptance-20261229.json');
+ let handoff=attachStatusReconciliation(buildReviewHandoff(ledger,read('phase15-b285-evidence-overlay-20261229.json'),{targetSha}),ledger);
  if(summaryPath!==null)handoff=attachCumulativeReviewSummary(handoff,JSON.parse(readFileSync(summaryPath,'utf8')));
  if(publicHistoryPath!==null)handoff=attachPublicSourceReview(handoff,JSON.parse(readFileSync(publicHistoryPath,'utf8')));
  console.log(JSON.stringify(prep?buildOperationalPrep(handoff):handoff,null,2));
