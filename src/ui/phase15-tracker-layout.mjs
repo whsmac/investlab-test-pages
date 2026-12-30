@@ -1,5 +1,5 @@
 import {NDX_XTB_REPORT} from '../market/phase15-ndx-valuation-report.mjs';
-import {PUBLIC_GAP_REFS,NDX_Q3_REFERENCE,ICI_DOMESTIC,GS_FLOW,HBM_PUBLIC_LIMIT,GPU_EXECUTION_LINK,PE_EXTERNAL} from '../market/phase15-public-gap-followup.mjs';
+import {PUBLIC_GAP_REFS,NDX_Q3_REFERENCE,ICI_DOMESTIC,GS_FLOW,HBM_PUBLIC_LIMIT,GPU_EXECUTION_LINK,PE_EXTERNAL,CDX_NEW_REPORT} from '../market/phase15-public-gap-followup.mjs';
 import {annualForecasts,NDX_REPORT_POINTS,HBM_GB_REPORTS,RETAIL_REPORT,PENSION_REPORTS,NASDAQ_NTM,NDX_GROWTH,NDX_CY_ESTIMATE,FACTSET_2026,SENTIMENT_PUBLIC,gpuDisplayMonths} from '../market/phase15-use-followup.mjs';
 import {TRACKER_LAYOUT,INFLATION_PAIRS,AUXILIARY_IDS,BUYING_SUPPLEMENT_IDS} from '../market/phase15-tracker-layout.mjs';
 import {MEMORY_SPOT} from '../market/phase15-memory-spot-reference.mjs';
@@ -215,8 +215,9 @@ function longCard(c,key,releases=[]){
   else {separateSentiment=sentiment;card.append(el('small','muted','최근 공개값 · 아래 기존 이력과 출처·관측 기준 분리'));} 
   addSource(card,sentiment.source,sentiment.url);
  }
- const last=separateSentiment|| (Number.isFinite(latest?.value)?latest:rows.at(-1)),prev=rows.length>1?rows.at(-2):null;
- card.append(el('strong','tracker-big',last?num(last.value)+' '+unit:ref?.display||'미확보'),el('small','muted',(last?.date||ref?.asOf||'기준일 미확인')+' · '+(separateSentiment?.kind||ref?.kind||h.tag||'보고/관측')));
+ const ndxReported=key==='pe'&&item.id==='nasdaq100_forward_pe'&&!item.rows?.length&&!m.longRows?.length&&ref?.source===NDX_XTB_REPORT.publisher;
+ const last=ndxReported?{value:NDX_XTB_REPORT.comparison.current,date:null}:separateSentiment|| (Number.isFinite(latest?.value)?latest:rows.at(-1)),prev=rows.length>1?rows.at(-2):null;
+ card.append(el('strong','tracker-big',last?num(last.value)+' '+unit:ref?.display||'미확보'),el('small','muted',(ndxReported?NDX_XTB_REPORT.publishedOn+' 보도 · 정확 관측 시각 미확인':last?.date||ref?.asOf||'기준일 미확인')+' · '+(separateSentiment?.kind||ref?.kind||h.tag||'보고/관측')));
  const opts={label:item.label,unit,compact:true,gapDays:item.cadence==='일간'?7:item.cadence==='월간'?45:Infinity,reported:h.discrete||item.estimated};
  if(key==='sentiment'){
   if(item.id==='vix'){opts.references=[{value:20,label:'주의선 20',color:'#fac47d'},{value:30,label:'위험선 30',color:'#ff899a'}];card.append(el('p','tracker-insight',last?(last.value<20?'안정 구간':last.value<30?'주의 구간':'위험 구간')+' · 참고 기준':'심리 판단 대기'));}
@@ -234,9 +235,14 @@ function longCard(c,key,releases=[]){
   else if(item.id==='nasdaq100_forward_pe'){opts.reference=24;opts.referenceLabel='트래커 제시 평균 24배';card.append(el('p','muted','10년 평균 참고 24.0배 · 사용자 제공 트래커 · 원출처 미대조'));}
   else card.append(el('p','muted','10년 평균 동일 기준 미확보'));opts.reported=item.id!=='sp500_forward_pe';opts.gapDays=item.id==='sp500_forward_pe'?45:Infinity;
  }else if(key==='buying'){opts.bar=true;card.append(el('p',last?.value>0?'tracker-buy':'tracker-sell',last?(last.value>0?'매수 방향':last.value<0?'매도 방향':'보합')+' · '+(h.tag||'공표 기준'):'비교 이력 미확보'));}
- if(!separateSentiment&&prev&&last?.date===rows.at(-1)?.date)card.append(el('small','muted','직전 확인값 대비 '+signed(last.value-prev.value,2)+' '+unit));
+ if(!ndxReported&&!separateSentiment&&prev&&last?.date===rows.at(-1)?.date)card.append(el('small','muted','직전 확인값 대비 '+signed(last.value-prev.value,2)+' '+unit));
  if(rows.length>=2)card.append(pointLine([{label:item.label,points:rows}],opts),el('small','muted',rows[0].date+' ~ '+rows.at(-1).date+' · '+rows.length+'개 관측'));
  else card.append(el('p','muted','동일 기준 비교 이력 '+(rows.length?'1점':'미확보')+' · 추이 미산출'));
+ if(key==='credit'&&['cdx_ig','cdx_hy'].includes(item.id)){
+  const x=CDX_NEW_REPORT,ig=item.id==='cdx_ig';
+  card.append(el('p','tracker-insight','12/29 별도 공개 거래 집계 · '+(ig?num(x.ig)+'bp · '+x.igTrades+'건':num(x.hy)+' · '+x.hyTrades+'건 (단위 확인 대기)')),el('small','muted',x.date+' 관측 · '+x.maturity+' 만기 · '+(ig?'보고/참고 · 기존 시계열과 별도':x.note)));
+  addSource(card,x.source,x.url);
+ }
  addSource(card,source,url);if(ref?.note)card.append(el('small','muted',ref.note));if(item.id==='nasdaq100_forward_pe')ndxComparison(card);const ext=PE_EXTERNAL.find(r=>r.id===item.id);if(ext)addSource(card,ext.source,ext.url);if(key==='buying')flowComparison(card,item.id);panelDetail(card,c);return card;
 }
 function earningsCard(c,releases){
