@@ -81,13 +81,7 @@ export function reportDirections(facts){
  return {signals,press,outlook,scenarios:rows.length===3&&scenarios.length===3&&urls.size===1?scenarios:[]};
 }
 
-export function reportScenario(paths,facts,items,market){
- if(paths.length!==2||!['NDX','SPX'].every(s=>paths.some(p=>p.symbol===s)))return null;
- const used=new Set(paths[0].ids);
- if(!['us10y','usdkrw','wti','sp500','nasdaq100'].every(id=>used.has(id))||paths.some(p=>p.ids.length!==5||p.date!==cutoff||new Set(p.ids).size!==5||p.ids.some(id=>!used.has(id))||
-  p.path.length!==10||![p.base,...p.path].every(x=>Number.isFinite(x)&&x>0)))return null;
- const pending=trackerDefinitions.filter(r=>!used.has(r.id)).map(({id})=>({id,usage:'공개 수치 미사용'}));
- if(pending.length!==42)return null;
+export function ownerInputs(facts,items,used){
  const {signals,scenarios,press,outlook}=reportDirections(facts??[]);
  const extra=signals.filter(s=>!used.has(s.id));
  const conditions=used.has('algo_buying')?[]:scenarios;
@@ -95,6 +89,17 @@ export function reportScenario(paths,facts,items,market){
  const articles=press.filter(s=>!taken.has(s.id));
  const annual=outlook.filter(s=>!taken.has(s.id));
  const history=historyDirections(items).filter(s=>!taken.has(s.id));
+ return {extra,conditions,articles,annual,history};
+}
+
+export function reportScenario(paths,facts,items,market){
+ if(paths.length!==2||!['NDX','SPX'].every(s=>paths.some(p=>p.symbol===s)))return null;
+ const used=new Set(paths[0].ids);
+ if(!['us10y','usdkrw','wti','sp500','nasdaq100'].every(id=>used.has(id))||paths.some(p=>p.ids.length!==5||p.date!==cutoff||new Set(p.ids).size!==5||p.ids.some(id=>!used.has(id))||
+  p.path.length!==10||![p.base,...p.path].every(x=>Number.isFinite(x)&&x>0)))return null;
+ const pending=trackerDefinitions.filter(r=>!used.has(r.id)).map(({id})=>({id,usage:'공개 수치 미사용'}));
+ if(pending.length!==42)return null;
+ const {extra,conditions,articles,annual,history}=ownerInputs(facts,items,used);
  if(!extra.length&&!conditions.length&&!history.length)return null;
  const complete=[];
  let omitted;

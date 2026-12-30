@@ -25,7 +25,7 @@ export function publicOmissions(market,paths){
  return omitted;
 }
 
-function timing(s,date){
+export function timing(s,date){
  const dates=s.history?s.history.publications:s.series.flatMap(l=>l.points.flatMap(p=>p.evidence.map(e=>e.sourceDate)));
  if(!dates.length||dates.some(d=>!d))return '발표일 미확인';
  return dates.every(d=>d<date)?'전날까지 발표':'기준일 당일 이후';
