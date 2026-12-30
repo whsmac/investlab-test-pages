@@ -211,3 +211,22 @@ test('private CDX summary excludes screen reports and rejects ambiguous archive 
  rows[1].date=rows[0].date;
  assert.equal(creditEditionSummary(item),null);
 });
+
+test('owner CPI reconciliation uses exact prior-year endpoints and withholds pending editions',async()=>{
+ const {inflationEditions}=await import('../src/phase25/inflation-editions.mjs');
+ const source='U.S. Bureau of Labor Statistics';
+ const rows=[{date:'2023-12-01',value:100,source},{date:'2024-12-01',value:102.91,source}];
+ const item={id:'cpi_headline',private:true,estimated:false,modelEligible:false,valueBasis:'monthly-index-level',rows};
+ assert.equal(inflationEditions(item).matched,1);
+ assert.ok(!JSON.stringify(inflationEditions(item)).includes('102.91'));
+ rows[1].value=104;
+ assert.deepEqual(inflationEditions(item).differences,['2024-12']);
+ rows[0].footnotes=[{code:'P'}];
+ assert.equal(inflationEditions(item).pending,1);
+ assert.deepEqual(inflationEditions(item).differences,[]);
+ rows[0].date='2023-11-01';
+ assert.equal(inflationEditions(item).pending,0);
+ assert.equal(inflationEditions({...item,private:false}),null);
+ rows.push(rows[0]);
+ assert.equal(inflationEditions(item),null);
+});

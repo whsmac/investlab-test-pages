@@ -1,3 +1,4 @@
+import {inflationEditions} from './inflation-editions.mjs';
 import {creditEditionSummary,consecutiveEdition,boardEdition,pendingReason,timestampDay,publicationDay} from './observation-status.mjs';
 import {fundingReview,purchasingPower} from './funding-review.mjs';
 import {inflationBreadth} from './inflation-breadth.mjs';
@@ -171,6 +172,13 @@ export function reviewHeld(session,archive,coverage=[]){
    if(w)issues.push([group.symbol+(w.h6?' 월별 최종판 기준':'')+' 과거 '+w.total+'구간 중 관측 쌍 '+w.observed+'개',
     '기준일까지 발표 확인 '+w.published+'개',w.undated&&'발표일 미확인 '+w.undated+'개',
     w.late&&'발표·이용 시점 불일치 '+w.late+'개','표본 기준 '+w.minimum+'개 (날짜 대조 전용)'].filter(Boolean).join(' · '));
+  }
+  const prices=inflationEditions(item);
+  if(prices){
+   const {source,kind,first,last,basis,matched,pending,missing,differences}=prices;
+   issues.push([source+' '+kind+' · '+first+' ~ '+last+' 공개 관측월',basis+' 보고 지수 전년비 소수 1자리 일치 '+matched+'개월',
+    pending&&'잠정 등 제외 '+pending+'개월',missing&&'비교 자료 부족 '+missing+'개월',
+    differences.length&&'발표판 대조 필요 '+differences.join(', '),'최초 발표 시점 확인과 별도'].filter(Boolean).join(' · '));
   }
   const credit=creditEditionSummary(item);
   if(credit)issues.push(credit);

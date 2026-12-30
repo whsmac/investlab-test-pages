@@ -169,7 +169,7 @@ test('a release later than the assumed availability day cannot enter historical 
  }
 });
 
-test('35e7f113 joins exact ETF listings including the SKHY ADR without filling missing quotes',async()=>{
+test('aae925fe joins exact ETF listings including the SKHY ADR without filling missing quotes',async()=>{
  const {secFilingView}=await import('../src/market/phase15-sec-annual.mjs');
  const {referenceSecPrices}=await import('../src/market/phase15-sec-price-reference.mjs');
  const {supplementFilingPrices}=await import('../src/market/phase15-heatmap-followup.mjs');
@@ -193,6 +193,10 @@ test('35e7f113 joins exact ETF listings including the SKHY ADR without filling m
   const row=spy.find(t=>t.ticker===ticker);
   assert.deepEqual([row.baselineClose,row.priceClose],[base,close]);
  }
+ const excluded=spy.filter(t=>t.priceUnavailableReason);
+ assert.equal(excluded.length,6);
+ assert.ok(excluded.every(t=>t.priceUnavailableSourceUrl&&!Number.isFinite(t.change)));
+ assert.equal(excluded.find(t=>t.line===596).priceUnavailableLabel,'공시 근거');
  const kvue=spy.find(t=>t.ticker==='KVUE');
  assert.match(kvue.priceUnavailableReason,/KMB/);
  assert.equal(kvue.change,null);
@@ -239,13 +243,20 @@ test('v3 retains verified H.10 history if only the optional Yahoo overlap is una
 
 test('Nasdaq NTM editions stay separate from daily model inputs and third-party estimates',()=>{
  const routes=inputRoutes({used:[],excluded:[]},false);
- for(const [id,count,jan] of [['sox_forward_pe',6,'25.53'],['nasdaq100_forward_pe',5,'24.65']]){
+ for(const [id,count,jan] of [['sox_forward_pe',7,'25.53'],['nasdaq100_forward_pe',6,'24.65']]){
   const row=routes.find(r=>r.route.id===id);
   assert.ok(!row.input);
   const editions=row.reference.comparisons.filter(c=>c.url.startsWith('https://www.nasdaq.com/docs/'));
   assert.equal(editions.length,count);
   const sox=id==='sox_forward_pe';
   assert.ok(editions.every(c=>c.detail.includes(sox?'5년 평균':'10년 평균')));
+  const feb=editions.find(c=>c.detail.startsWith('2026-02-04'));
+  assert.ok(feb.detail.includes(sox?'24.18배':'24.16배'));
+  if(!sox){
+   const july=row.reference.comparisons.find(c=>c.detail.startsWith('2026-07-10'));
+   assert.match(july.source,/Biweekly/);
+   assert.match(july.detail,/발표일 미확인 .*24.70배 .*평균 미확인/);
+  }
   const march=editions.find(c=>c.detail.startsWith('2026-03-05'));
   assert.ok(march.detail.includes('발표일 미확인')&&march.detail.includes(sox?'24.19배':'24.46배'));
   const june=editions.find(c=>c.detail.startsWith('2026-06-02'));
@@ -336,4 +347,14 @@ test('direct monthly and weekly pairs cannot skip a period inside the age limit'
   item.rows.splice(-2,1);
   assert.equal(run().length,0);
  }
+});
+
+test('v3 never reads inflation index levels as percentage rates',()=>{
+ const item={...series('cpi_core'),modelEligible:true};
+ const reason=()=>weigh(new Map([[item.id,item]]),matches,date(28),true).excluded.find(r=>r.id===item.id)?.reason;
+ item.valueBasis='monthly-index-level';
+ assert.match(reason(),/지수 수준/);
+ delete item.valueBasis;
+ item.rows[0].valueBasis='monthly-index-level';
+ assert.match(reason(),/지수 수준/);
 });

@@ -1,4 +1,4 @@
-// Phase 1.5 through 35e7f113, public display evidence only. Never join these snapshots
+// Phase 1.5 through aae925fe, public display evidence only. Never join these snapshots
 // to model histories, private receipts or an earlier forecast's inputs.
 import {dashboardReference} from '../market/phase15-dashboard-reference.mjs';
 import {FARSIDE_B174} from '../market/phase15-btc-farside-audit.mjs';
@@ -26,9 +26,10 @@ function valuationComparison(id){
 // establish a daily history, and an unknown release must stay unknown.
 function ntmEditions(rows,index){
  return rows.slice().reverse().map(r=>({
-  source:'Nasdaq Global Markets Dashboard · '+index,url:r.url,
+  source:(r.url.includes('/articles/')?'Nasdaq Biweekly Investment Insights':'Nasdaq Global Markets Dashboard')+' · '+index,url:r.url,
   detail:r.date+' 기준 · '+(r.published?r.published+' 발표':'발표일 미확인')+
-   ' · 보고서의 12개월 선행 P/E 추정 '+r.value.toFixed(2)+'배 · '+(index==='SOX'?'5년':'10년')+' 평균 '+r.average.toFixed(2)+'배 · 일별 이력 제외'
+   ' · 보고서의 12개월 선행 P/E 추정 '+r.value.toFixed(2)+'배 · '+(index==='SOX'?'5년':'10년')+' 평균 '+
+   (Number.isFinite(r.average)?r.average.toFixed(2)+'배':'미확인')+' · 일별 이력 제외'
  }));
 }
 function referenceComparisons(id){

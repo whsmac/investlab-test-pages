@@ -21,6 +21,9 @@ function signal(def,item,balanced,asOf){
  if(boundClose&&!publicClose)return '게시 경로·종목 불일치';
  if(item.scope==='private-descriptive-only'||item.modelEligible===false||item.historicalPointInTimeEligible===false||
     item.alternativeDefinition||item.private||(!publicClose&&item.modelEligible!==true))return '모델 사용 또는 정의 미확인';
+ // A change in an index level is not a change in the inflation rate.
+ if(def.kind==='inflation'&&(item.valueBasis==='monthly-index-level'||item.unit!==def.unit||
+    item.rows.some(r=>r?.valueBasis==='monthly-index-level')))return '물가 지수 수준과 상승률 구분 필요';
  if(item.status!=='정상')return '부분·지연 자료';
  // Only the primary H.10 series has the multi-year history. The later
  // KRW=X quote remains available separately for portfolio valuation.
