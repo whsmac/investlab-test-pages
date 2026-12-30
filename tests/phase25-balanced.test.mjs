@@ -454,11 +454,12 @@ test('CNN corroboration uses the report day separately without duplicating a clo
  const row=inputRoutes({used:[],excluded:[]},false).find(r=>r.route.id==='cnn_fear_greed');
  assert.ok(!row.input);
  const reports=row.reference.comparisons.filter(r=>r.source.startsWith('Benzinga'));
- assert.equal(reports.length,128);
- assert.equal(new Set(reports.map(r=>r.detail.slice(0,10))).size,128);
- assert.match(row.reference.note,/정수 반올림 일치 30\/126.*결합 제외/);
- assert.match(reports.at(-1).detail,/2026-06-26 마감 24.8점/);
- assert.ok(!reports.some(r=>r.detail.startsWith('2026-08-14')));
+ assert.equal(reports.length,143);
+ assert.equal(new Set(reports.map(r=>r.detail.slice(0,10))).size,143);
+ assert.match(row.reference.note,/정수 반올림 일치 38\/141.*결합 제외/);
+ assert.match(reports.at(-1).detail,/2026-06-03 마감 54점/);
+ assert.ok(!reports.some(r=>/^2026-(06-04|06-19|08-14)/.test(r.detail)));
+ assert.ok(reports.some(r=>/06-05 마감.*직전 마감과 연결 제외/.test(r.detail)));
  assert.ok(row.reference.comparisons.some(r=>r.detail.includes('08-14 마감 제외')&&r.url.includes('benzinga.com')));
  assert.match(reports.find(r=>r.detail.startsWith('2026-09-11')).detail,/2026-09-11 마감 33점 · 2026-09-14 보도.*9\/15 수정.*미대조/);
  assert.ok(reports.some(r=>/11-10 마감 33점.*23:37 ET 장 마감 후/.test(r.detail)));
@@ -708,7 +709,11 @@ test('dated estimates and secondary reports retain their source through CSV and 
   ['nasdaq100_forward_pe',/09-30 기준.*23.26배.*추정.*발표일 미확인/],
   ['institutional_buying',/11-06 종료 주간 추정.*기관 고객 순매수 6\.1/],
   ['retail_buying',/12-04 종료 주간 추정.*개인 고객 순매도.*금액 미확인.*전망 기준일 이후 공개/],
-  ['hbm_price',/10-02 기준.*370~510 USD\/36GB 스택.*보고.*보도 게시일 미확인/],
+  ['hbm_price',/08-31 보도.*370~510 USD\/36GB 스택.*환산.*상충.*계약 체결일 미확인/],
+  ['hbm_price',/500,000~700,000원.*계약일 미확인/],
+  ['hbm_price',/10-02 표기.*날짜 불일치.*중복 관측 제외/],
+  ['hbm_price',/2,100 USD.*현물 참고.*장기계약가격 시계열과 분리/],
+  ['nasdaq100_growth_margin',/10-16 공개.*기준일 미확인.*발표 전 EPS 성장률 전망 약 41%/],
   ['hbm_price',/2,103 USD 추정/],
   ['nasdaq100_forward_pe',/11-03 기준.*11-23 공개.*19\.0배.*5년 평균 24\.2배.*25\.3배.*정확 일자 미확인/],
   ['institutional_buying',/06-10 종료 주간.*06-12 보도.*-12\.57/],

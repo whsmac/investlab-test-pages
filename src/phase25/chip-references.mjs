@@ -47,7 +47,7 @@ export const chipReferences={
  })),
  hbm_price:[{source:'VLSI Korea Market · 언론 보도',url:HBM_INDEX,date:hbm.at(-1).date,
   detail:'HBM3E 36GB 12-Hi 장기 계약가 추정 (USD/스택) · 보도일 기준 · '+format(hbm)+
-   ' · 계약일·상대방·조건 미확인 · 10/2 범위와 별도 보도 추정치로 중복 집계 제외'}],
+   ' · 계약일·상대방·조건 미확인 · 8/31 환산 범위와 구분 · 실제 계약으로 집계하지 않음'}],
  gpu_price:[{source:'Aliteq · eBay 매물 3건 평균',url:GPU_REPORT,date:'2026-12-29',
   detail:'2026-12-22 참고 · H100 PCIe 80GB 호가 추정 39,247 USD/카드 · 12/29 보도에서 인용한 1주 전 값 · 12/25 호가의 12/30 재보도는 신규 관측 제외'}]
 };

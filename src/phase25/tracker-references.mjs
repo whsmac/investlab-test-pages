@@ -11,8 +11,8 @@ import {FARSIDE_B174} from '../market/phase15-btc-farside-audit.mjs';
 import {h41BasisReference} from '../market/phase15-h41-basis-reference.mjs';
 import {GPU_EXECUTION_LINK,CDX_LCH_REFERENCE,NDX_SIBLIS_REFERENCE,NDX_Q3_REFERENCE,CDX_NEW_REPORT,GS_FLOW,ICI_DOMESTIC} from '../market/phase15-public-gap-followup.mjs';
 import {CDX_PUBLIC_DAILY,CDX_LATEST_PUBLIC} from '../market/phase15-cdx-public-daily.mjs';
-import {CTA_EARLIER_REPORTS,NDX_KRUNGSRI_EPS,GPU_DIRECT_OFFER,CTA_CORROBORATED_REFERENCE,PENSION_MID_REVISION,CTA_PUBLIC_REFERENCE,PENSION_NOVEMBER_REPORT,PENSION_PRIOR_REPORTS} from '../market/phase15-use-followup.mjs';
-import {cnnSnapshots,hbmEstimate,valuationLinks,gpuRentalUrl} from './alternative-editions.mjs';
+import {NDX_Q3_PRESEASON,HBM_SPOT_REPORT,CTA_EARLIER_REPORTS,NDX_KRUNGSRI_EPS,GPU_DIRECT_OFFER,CTA_CORROBORATED_REFERENCE,PENSION_MID_REVISION,CTA_PUBLIC_REFERENCE,PENSION_NOVEMBER_REPORT,PENSION_PRIOR_REPORTS} from '../market/phase15-use-followup.mjs';
+import {cnnSnapshots,hbmEstimate,hbmRangeSeries,valuationLinks,gpuRentalUrl} from './alternative-editions.mjs';
 import {HBM_LTA_RANGE_REFERENCE,NDX_SIGNAL_FRESCO_PE,CDX_MATTERFACT_HISTORY,NDX_BOYCE_PE,NDX_NTM_EARNINGS_FORECAST,GPU_EXECUTED_ROLLING,BOFA_CLIENT_FLOW,GPU_RETAIL_OFFER_REFERENCE,NDX_SIBLIS_SEPT,NDX_STERLING_EPS,NDX_NET_INCOME_Q_REPORT,CNN_BENZINGA_HISTORY,HBM_PUBLIC_METHOD,CNN_CLOSE_CORROBORATION,CNN_CLOSE_REFERENCE,GPU_PUBLIC_MTD,PENSION_REVISION_REFERENCE,NDX_CY_ESTIMATE,NDX_QUARTER_REPORT,NDX_Q2_OFFICIAL,NDX_Q2_EARNINGS_RELEASES,NDX_Q3_BREADTH,NDX_Q3_OFFICIAL_REPORTS,LIPPER_US_EQUITY,CDX_TERMINALFIN,SENTIMENT_PUBLIC,HBM_GB_REPORTS,NASDAQ_NTM,SOX_NTM} from '../market/phase15-use-followup.mjs';
 import {MEMORY_SPOT} from '../market/phase15-memory-spot-reference.mjs';
 import {DEFINITION_NOTES,PUBLIC_FACTS} from '../market/phase15-public-evidence.mjs';
@@ -170,13 +170,24 @@ function referenceComparisons(id,asOf){
     usd(m.value)+' USD · 일별 범위 '+usd(m.low)+'~'+usd(m.high)+' USD · 집계 종료일 미확인 · 체결가 및 완결 월과 분리'}];
  }
  if(id==='hbm_price'){
-  const h=HBM_LTA_RANGE_REFERENCE;
+  const h=HBM_LTA_RANGE_REFERENCE,spot=HBM_SPOT_REPORT,c=spot.corroboration;
   return [{
    source:HBM_PUBLIC_METHOD.source,url:HBM_PUBLIC_METHOD.url,
    detail:HBM_PUBLIC_METHOD.published+' 보고 · 공개 월별 계약가 시계열 미확인 · 보도 범위·현물가를 동일 규격 계약가로 대체하지 않음'
   },{
-   source:h.source,url:h.url,detail:h.asOf+' 기준 · '+h.sku+' 장기 계약가 '+h.low+'~'+h.high+' '+h.unit+
-    ' · '+h.kind+' · '+h.basis+(asOf&&h.asOf>asOf?' · 전망 기준일 이후 관측':'')
+   source:h.source,url:h.url,detail:h.published+' 보도 · '+h.sku+' 장기 계약가 '+h.low+'~'+h.high+' '+h.unit+
+    ' · '+h.kind+' · '+h.basis+publicationNote(h.published,asOf)
+  },{
+   source:h.originalSource,url:h.originalURL,detail:h.published+' 원보도 · 장기 계약가 약 '+
+    h.originalKRW.map(v=>v.toLocaleString('ko-KR')).join('~')+'원 · 계약일 미확인'+publicationNote(h.published,asOf)
+  },{
+   source:'VLSI Korea Market · 개별 범위 페이지',url:hbmRangeSeries,
+   detail:'2026-10-02 표기 · 일일 보드와 날짜 불일치 · 동일 범위의 중복 관측 제외'
+  },{
+   source:spot.source,url:spot.url,detail:spot.published+' 보도 · '+spot.sku+' '+spot.value.toLocaleString('en-US')+' '+spot.unit+
+    ' · '+spot.kind+' · '+spot.basis+publicationNote(spot.published,asOf)
+  },{
+   source:c.source,url:c.url,detail:c.published+' 보도 · 동일 현물 보도 재인용 · 추가 관측 제외'+publicationNote(c.published,asOf)
   },...chip,hbmEstimate,{
    source:'MemoryIndex · HBM3E 36GB 과거 차트',url:HBM_PUBLIC_METHOD.excludedURL,
    detail:reviewEdition+' · 역산 추정 · 관측일 미확인 · '+HBM_PUBLIC_METHOD.excludedNote
@@ -190,7 +201,7 @@ function referenceComparisons(id,asOf){
   const annual=eps&&sales?[{source,url,detail:basis+' 기준 · CY'+year+' 자체 추정 · EPS 성장률 '+eps[1]+
    '% · 매출 성장률 '+sales[1]+'% · 컨센서스와 별도 · 순이익률 산출 제외'}]:[];
   const consensus=NDX_STERLING_EPS,ntm=NDX_NTM_EARNINGS_FORECAST;
-  const past=NDX_KRUNGSRI_EPS;
+  const past=NDX_KRUNGSRI_EPS,pre=NDX_Q3_PRESEASON;
   return [...annual,{source:past.source,url:past.url,detail:past.asOf+' 기준 · '+past.publishedMonth+' 발간 · '+past.kind+
    ' · '+past.points.map(p=>p.year+'년 EPS 성장률 '+p.value.toFixed(2)+'%').join(' / ')+
    ' · '+past.basis+' · 연간 매출·순이익률과 구분'+
@@ -211,6 +222,8 @@ function referenceComparisons(id,asOf){
     ' · '+r.basis+' · 연간 순이익률 전망과 구분'+publicationNote(r.published,asOf)})),
    {source:breadth.source,url:breadth.url,detail:breadth.quarter+' · 기준일 미확인 · '+breadth.published+' 공개 · '+breadth.kind+
     ' · 이익 성장률 '+breadth.earningsGrowth+'% · 적자 구성사 비율 '+breadth.lossMakingShare+'% · 순이익률 아님'+publicationNote(breadth.published,asOf)},
+   {source:pre.source,url:pre.url,detail:pre.published+' 공개 · '+pre.quarter+' · 기준일 미확인 · '+pre.kind+
+    ' 약 '+pre.epsGrowthApprox+'% · 발표 실적 및 연간 순이익률과 구분'+publicationNote(pre.published,asOf)},
    ...NDX_Q3_OFFICIAL_REPORTS.map(r=>({source:r.source,url:r.url,detail:r.quarter+' · '+r.asOf+' 기준 · '+r.published+
     ' 발표 · '+r.kind+' · EPS 전년비 '+r.epsGrowth+'% (예상 '+r.epsConsensus+'%)'+
     (Number.isFinite(r.revenueGrowth)?' · 매출 전년비 '+r.revenueGrowth+'% (예상 '+r.revenueConsensus+'%)':

@@ -1,4 +1,4 @@
-import {PC_OEM_INVENTORY} from '../market/phase15-use-followup.mjs';
+import {PC_OEM_INVENTORY,MEMORY_WIP_REPORT} from '../market/phase15-use-followup.mjs';
 import {HBM_ASP_REFERENCE as asp} from '../market/phase15-hbm-asp-reference.mjs';
 import {aspDescription} from './hbm.mjs';
 import {creditBrief} from './credit.mjs';
@@ -42,6 +42,12 @@ export function sourceNotes(root){
  const inventory=fold(box,'공급사별 회계 재고와 유통·구매처 자료');
  el(inventory,'small',MUSE_HANDOFF);
  for(const r of inventoryReferences)cite(inventory,r.population,r.source,r.basis+' · '+r.publication,r.kind,r.metric+' '+r.value+' · '+r.note,r.url);
+ const w=MEMORY_WIP_REPORT;
+ for(const r of w.rows){
+  const total=Number.isFinite(r.total)?'총재고 '+r.total+'조 원 (+'+r.totalChange+'%) · ':'';
+  cite(inventory,r.name+' 재공품',w.source,w.asOf+' 기준 · '+w.published+' 보도',w.kind,
+   total+'재공품 '+r.wip+'조 원 (+'+r.wipChange+'%) · '+w.basis,w.url);
+ }
  const o=PC_OEM_INVENTORY;
  const amounts=o.rows.map(r=>r.name+' '+r.value+' (전년비 +'+r.yoy+'%) · '+r.basis+' '+
   (r.priorDays===null?'':r.priorDays+'일 → ')+(r.approxDays?'약 ':'')+r.days+'일');

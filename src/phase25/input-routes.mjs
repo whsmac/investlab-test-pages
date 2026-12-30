@@ -171,13 +171,16 @@ function referenceText(note,comparisons,urls){
  const limit=32767;
  const render=(group,indexed)=>[note,...comparisons.map(({source,detail,url},i)=>{
   const prefix=group&&i>0&&source===comparisons[i-1].source?'':source+' · ';
-  const link=indexed&&url?'참고 링크 '+(urls.indexOf(url)+1)+'번':url;
+  const link=indexed&&url&&(indexed==='all'||!prefix)?'참고 링크 '+(urls.indexOf(url)+1)+'번':url;
   return prefix+detail+' · '+link;
  })].filter(Boolean).join(' / ');
  const text=render(false,false);
  if(text.length<=limit)return text;
  const grouped=render(true,false);
- return grouped.length<=limit?grouped:render(true,true);
+ if(grouped.length<=limit)return grouped;
+ // Retain inline links for distinct reports before indexing the entire list.
+ const repeated=render(true,'repeated');
+ return repeated.length<=limit?repeated:render(true,'all');
 }
 
 // Export public evidence only. Keep columns explicit so later internal
