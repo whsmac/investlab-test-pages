@@ -38,17 +38,19 @@ export const NASDAQ_NTM=[
  {date:'2026-03-05',published:null,value:24.46,average:22.82,url:'https://www.nasdaq.com/docs/global-markets-dashboard-march-2026'},
  {date:'2026-06-02',published:null,value:24.96,average:22.94,url:'https://www.nasdaq.com/docs/global-markets-dashboard-june-2026'},
  {date:'2026-07-10',published:null,value:24.7,average:null,url:'https://www.nasdaq.com/articles/global-indexes/biweekly-investment-insights/earnings-driving-equity-returns'},
+ {date:'2026-10-28',published:'2026-10-30',value:20.30,average:23.10,url:'https://www.nasdaq.com/docs/global-indexes/global-markets-dashboard-oct-30-2026'},
  {date:'2026-11-10',published:'2026-11-13',value:18.69,average:23.11,url:'https://www.nasdaq.com/docs/global-indexes/global-markets-dashboard-nov-13-2026'},
  {date:'2026-12-02',published:'2026-12-04',value:18.12,average:23.11,url:'https://www.nasdaq.com/docs/global-indexes/global-markets-dashboard-dec-04-2026'},
  {date:'2026-12-15',published:'2026-12-18',value:16.86,average:23.12,url:'https://www.nasdaq.com/docs/global-indexes/global-markets-dashboard-dec-18-2026'}
 ];
 // SOX is in the Thematic Equity table: its stated comparator is FIVE years, not ten.
-// Source edition values, not a daily series; the SOX row repeats 21.89 in three editions.
+// Source edition values, not a daily series; the SOX row repeats 21.89 in four editions.
 export const SOX_NTM=[
  {date:'2026-01-20',published:null,value:25.53,average:21.82,url:'https://www.nasdaq.com/docs/global-markets-dashboard.pdf'},
  {date:'2026-02-04',published:null,value:24.18,average:21.85,url:'https://www.nasdaq.com/docs/global-markets-dashboard'},
  {date:'2026-03-05',published:null,value:24.19,average:21.90,url:'https://www.nasdaq.com/docs/global-markets-dashboard-march-2026'},
  {date:'2026-06-02',published:null,value:28.13,average:21.97,url:'https://www.nasdaq.com/docs/global-markets-dashboard-june-2026'},
+ {date:'2026-10-28',published:'2026-10-30',value:21.89,average:22.12,url:'https://www.nasdaq.com/docs/global-indexes/global-markets-dashboard-oct-30-2026'},
  {date:'2026-11-10',published:'2026-11-13',value:21.89,average:22.12,url:'https://www.nasdaq.com/docs/global-indexes/global-markets-dashboard-nov-13-2026'},
  {date:'2026-12-02',published:'2026-12-04',value:21.89,average:22.12,url:'https://www.nasdaq.com/docs/global-indexes/global-markets-dashboard-dec-04-2026'},
  {date:'2026-12-15',published:'2026-12-18',value:21.89,average:22.12,url:'https://www.nasdaq.com/docs/global-indexes/global-markets-dashboard-dec-18-2026'}
