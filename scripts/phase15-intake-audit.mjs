@@ -92,6 +92,12 @@ function sourceChecks(a,at,shared){
    extra.push(entry({feed:a.feed,role:'source-status',status:'shared-response-review',url:p.url,retrievedAt:p.retrievedAt,reason:p.reason},at,shared));
   }
  }
+ if(a.feed==='crypto-fng'&&a.status==='shared-response-review'&&Array.isArray(a.checkedSources)){
+  for(const p of a.checkedSources.slice(0,1)){
+   if(!p||fngSourceLimit(p.source)!==1||!time(p.retrievedAt,at)||!isoDay(p.asOf)||!validAuditDate(p.asOf,p.retrievedAt,{feed:a.feed,source:p.source}))continue;
+   extra.push(entry({feed:a.feed,role:'source-status',status:'shared-response-checked-withheld',sourceUrl:p.source,retrievedAt:p.retrievedAt,sourceThrough:p.asOf,reason:'paired-source-review'},at,shared));
+  }
+ }
  // Conflicting one-row shared responses are already retained in the private
  // review candidate. Preserve only each exact source/date/time in diagnostics.
  if(a.feed==='crypto-fng'&&a.status==='same-date-conflict'&&Array.isArray(a.observations)){

@@ -56,7 +56,10 @@ export async function prepareSharedFngIntake(bundle,{now=new Date(),knownThrough
    found.push(prepareFngIntake({schemaVersion:1,url,status:200,free:true,retrievedAt:response.retrievedAt,bodyBase64:response.body.toString('base64'),sha256:digest(response.body)},{now,knownThrough}));
   }catch(e){if(e.message!=='no-shared-response')problems.push({url,reason,...(retrievedAt?{retrievedAt}:{})});}
  }
- if(problems.length)return {feed:'crypto-fng',status:'shared-response-review',stored:false,writeInput:null,sources:problems.map(p=>p.url),sourceIssues:problems};
+ if(problems.length)return {feed:'crypto-fng',status:'shared-response-review',stored:false,writeInput:null,sources:problems.map(p=>p.url),sourceIssues:problems,
+  // A valid companion response remains withheld until the other is reviewed.
+  // Keep its exact coordinates, without exporting values or a write candidate.
+  checkedSources:found.map(({source,asOf,retrievedAt})=>({source,asOf,retrievedAt}))};
  if(!found.length)return prepareFngIntake(null,{now,knownThrough});
  if(found.some(p=>p.status==='same-date-conflict')||found.length===2&&found[0].asOf===found[1].asOf&&JSON.stringify(found[0].rows)!==JSON.stringify(found[1].rows))return {feed:'crypto-fng',status:'same-date-conflict',stored:false,writeInput:null,observations:found.map(({source,asOf,rows,retrievedAt})=>({source,asOf,rows,retrievedAt}))};
  found.sort((a,b)=>b.asOf.localeCompare(a.asOf)||a.retrievedAt.localeCompare(b.retrievedAt));
@@ -68,6 +71,7 @@ export async function dailyFngHandoff({now=new Date(),reuse=[],cached,authorize,
  const r=await prepareSharedFngIntake(undefined,{now,knownThrough,cached,authorize});
  const audit={feed,status:r.status,stored:false,...(r.asOf?{asOf:r.asOf}:{}),...(r.sharedReuse&&r.retrievedAt?{source:r.source,retrievedAt:r.retrievedAt}:{}),...(r.sharedReuse?{sharedReuse:true}:{}),...(r.missingDays?{missingDays:r.missingDays}:{})};
  if(r.sourceIssues)audit.sourceIssues=r.sourceIssues;
+ if(r.checkedSources?.length)audit.checkedSources=r.checkedSources;
  if(r.status==='same-date-conflict'){
   audit.observations=r.observations;
   const observations=r.observations??[];
