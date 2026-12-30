@@ -105,6 +105,9 @@ export function decodeRelease(d,owner){
  check(d?.user_id===owner&&d.module==='research_reference'&&d.revision===1&&/^p15release[0-9]{8}_[a-zA-Z0-9_-]{1,60}$/.test(d.document_key));
  check(p?.format==='P15_RELEASE_1'&&validDay(p.asOf)&&validDay(p.published)&&p.published.replaceAll('-','')===d.document_key.slice(10,18));
  check(LOCAL_FILE_PLAN.some(f=>f.name===p.file&&f.ids.includes(p.id))&&['관측','보고','추정','전망'].includes(p.kind));
+ // A realized observation cannot be dated after the report that records it.
+ // Future target dates in forecasts remain separate; do not reinterpret them.
+ check(p.kind!=='관측'||p.asOf<=p.published);
  check(['series','unit','url'].every(k=>typeof p[k]==='string'&&p[k].trim()&&p[k].length<=500)&&new URL(p.url).protocol==='https:'&&!new URL(p.url).username&&!new URL(p.url).password&&Number.isFinite(p.value));
  return p;
 }
