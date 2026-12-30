@@ -85,7 +85,10 @@ export function compareLocalHistory(tracker,chunks,auto=null){
   for(const date of new Set([...exact.keys(),...invalidDates]))if(!m.has(date)){
    // Exact Feargreedflow receipts intentionally exclude the provider's unsettled
    // final row from charts and native history. Do not mislabel it as missing.
-   if(chunk.proof==='exact-receipt'&&['cnn-b152','cnn-b188'].includes(chunk.key)&&date==='2026-12-28'){sourceHeld++;push(date,'source-unconfirmed');}
+   // A restored correction also applies to older editions that do not contain
+   // the date. Keep it held rather than reporting an ordinary tracker-only gap.
+   if(held?.has(date)){sourceHeld++;revisions++;push(date,'source-revision');}
+   else if(chunk.proof==='exact-receipt'&&['cnn-b152','cnn-b188'].includes(chunk.key)&&date==='2026-12-28'){sourceHeld++;push(date,'source-unconfirmed');}
    else if(invalidDates.has(date)){counts.invalid++;push(date,'invalid');}
    else if(exact.get(date)?.size>1){counts.conflict++;push(date,'conflict');}
    else counts.trackerOnly++;

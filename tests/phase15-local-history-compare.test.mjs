@@ -87,3 +87,17 @@ test('B196 sheet verification is scoped to the two 12/28 GIW series and never co
   assert.equal(r.groups[0].numericEligible,k.endsWith('-b195'));assert.equal(r.formalAccepted,0);
  }
 });
+
+test('restored source revision remains held even when an earlier edition has no row for the date',()=>{
+ const key='fred-hy_spread-b194',date='2026-12-28',old='2026-12-24';
+ const source=chunk(key,'exact-receipt',[old],3.5);
+ const auto={chunks:[],heldFor:k=>k===key?new Set([date]):undefined};
+ const tracker=[track(key,date,3.6),track(key,old,3.5)];
+ const g=compareLocalHistory(tracker,[source],auto).groups[0];
+ assert.equal(g.counts.same,1);assert.equal(g.counts.trackerOnly,0);
+ assert.equal(g.sourceHeld,1);assert.equal(g.revisions,1);assert.equal(g.exceptionTotal,1);
+ assert.deepEqual(g.exceptions,[{date,status:'source-revision'}]);
+ assert.equal(g.formalResult,null);
+ const independent=compareLocalHistory(tracker,[source],{chunks:[],heldFor:()=>undefined}).groups[0];
+ assert.equal(independent.counts.trackerOnly,1);assert.equal(independent.sourceHeld,0);
+});
