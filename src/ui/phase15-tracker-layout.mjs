@@ -1,6 +1,6 @@
 import {NDX_XTB_REPORT} from '../market/phase15-ndx-valuation-report.mjs';
 import {PUBLIC_GAP_REFS,NDX_Q3_REFERENCE,ICI_DOMESTIC,GS_FLOW,HBM_PUBLIC_LIMIT,GPU_EXECUTION_LINK,PE_EXTERNAL,CDX_NEW_REPORT,CDX_LCH_REFERENCE,NDX_SIBLIS_REFERENCE} from '../market/phase15-public-gap-followup.mjs';
-import {annualForecasts,NDX_REPORT_POINTS,HBM_GB_REPORTS,RETAIL_REPORT,PENSION_REPORTS,PENSION_REVISION_REFERENCE,NASDAQ_NTM,SOX_NTM,NDX_GROWTH,NDX_CY_ESTIMATE,FACTSET_2026,SENTIMENT_PUBLIC,gpuDisplayMonths} from '../market/phase15-use-followup.mjs';
+import {annualForecasts,NDX_REPORT_POINTS,HBM_GB_REPORTS,RETAIL_REPORT,PENSION_REPORTS,PENSION_REVISION_REFERENCE,NASDAQ_NTM,SOX_NTM,NDX_GROWTH,NDX_CY_ESTIMATE,FACTSET_2026,SENTIMENT_PUBLIC,CNN_CLOSE_REFERENCE,GPU_PUBLIC_MTD,gpuDisplayMonths} from '../market/phase15-use-followup.mjs';
 import {TRACKER_LAYOUT,INFLATION_PAIRS,AUXILIARY_IDS,BUYING_SUPPLEMENT_IDS} from '../market/phase15-tracker-layout.mjs';
 import {MEMORY_SPOT} from '../market/phase15-memory-spot-reference.mjs';
 import {HBM_INDEX,ltaSeries} from '../market/phase15-hbm-freshness.mjs';
@@ -255,6 +255,11 @@ function longCard(c,key,releases=[]){
  if(!ndxReported&&!separateSentiment&&prev&&last?.date===rows.at(-1)?.date)card.append(el('small','muted','직전 확인값 대비 '+signed(last.value-prev.value,2)+' '+unit));
  if(rows.length>=2)card.append(pointLine([{label:item.label,points:rows}],opts),el('small','muted',rows[0].date+' ~ '+rows.at(-1).date+' · '+rows.length+'개 관측'));
  else card.append(el('p','muted','동일 기준 비교 이력 '+(rows.length?'1점':'미확보')+' · 추이 미산출'));
+ if(key==='sentiment'&&item.id==='cnn_fear_greed'){
+  const r=CNN_CLOSE_REFERENCE;
+  card.append(el('h4','','CNN 마감 2차 집계 · 별도 이력'),pointLine([{label:'CNN 마감 2차 집계',points:r.points}],{...opts,label:'CNN 마감 2차 집계',reported:true}),el('small','muted',r.points[0].date+' ~ '+r.asOf+' · '+r.points.length+'회 · 보고/2차 정수 표시 · 공식 이력과 병합하지 않음'));
+  addSource(card,r.source,r.url);
+ }
  if(key==='credit'&&['cdx_ig','cdx_hy'].includes(item.id)){
   const x=CDX_NEW_REPORT,ig=item.id==='cdx_ig';
   card.append(el('p','tracker-insight','12/29 별도 공개 거래 집계 · '+(ig?num(x.ig)+'bp · '+x.igTrades+'건':num(x.hy)+' · '+x.hyTrades+'건 (단위 확인 대기)')),el('small','muted',x.date+' 관측 · '+x.maturity+' 만기 · '+(ig?'보고/참고 · 기존 시계열과 별도':x.note)));
@@ -304,6 +309,7 @@ export function mountTrackerLayout(root,chartRows,period,{briefHtml,comparisonHt
      card.append(el('small','muted','12/30 보도 재확인 · 12/25 표본 유지'),el('h4','','종료월 호가 요약 · 일별 호가와 별도'));
      if(monthly.length>=2){card.append(pointLine([{label:'종료월 호가 요약',points:monthly}],{label:'GPU Poet 월별 호가 추정',unit:'USD/카드',reported:true,gapDays:45,compact:true}),el('small','muted',monthly[0].date.slice(0,7)+' ~ '+monthly.at(-1).date.slice(0,7)+' · '+monthly.length+'개월 · 기간 종료일 좌표 · 일별 시세·체결가 아님'));addSource(card,'GPU Poet · 월별 공개 호가',monthly.at(-1).sourceUrl);}
      else card.append(el('small','muted','종료월 동일 규격 이력 자동 복원 대기 · 일별 호가로 대체하지 않음'));
+     const g=GPU_PUBLIC_MTD;card.append(el('p','tracker-insight','12월 중간 집계 $'+num(g.value)+' · $'+num(g.low)+'~'+num(g.high)),el('small','muted',g.checked+' 확인 · 정확 집계 종료일 미공개 · 일별 최저 3개 매물 평균 (추정) · 완료월/체결가 아님'));addSource(card,'GPU Poet · 12월 공개 호가',g.url);
      card.append(el('p','muted',GPU_EXECUTION_LINK.note));addSource(card,GPU_EXECUTION_LINK.source,GPU_EXECUTION_LINK.url);
     }else if(price.id==='hbm_price'){
      card.append(el('h4','','별도 HBM3E Gb 가격 범위 (보고·추정)'),pointLine([{label:'하단',points:HBM_GB_REPORTS.map(r=>({date:r.date,value:r.low}))},{label:'상단',points:HBM_GB_REPORTS.map(r=>({date:r.date,value:r.high}))}],{label:'보도일별 USD/Gb 범위',unit:'USD/Gb',connect:false,compact:true}),el('small','muted','2026-07-12 $1.5~1.6 / 10-26 $1.5~2.5 · 규격·계약조건 미확인, 스택 가격과 분리'));
