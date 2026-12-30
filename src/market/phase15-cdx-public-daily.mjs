@@ -15,3 +15,19 @@ export const CDX_PUBLIC_DAILY=Object.freeze({
  stored:false,formalResult:null
 });
 export const cdxPublicDaily=id=>CDX_PUBLIC_DAILY.rows.find(r=>r.id===id)||null;
+
+// New completed-session report; keep the historical B258 receipt intact.
+// The homepage independently displays IG to one decimal and HY equivalent spread rounded to bp.
+export const CDX_LATEST_PUBLIC=Object.freeze({
+ source:CDX_PUBLIC_DAILY.source,url:CDX_PUBLIC_DAILY.url,crosscheck:'https://irates.today/',
+ asOf:'2026-12-29',checkedOn:'2026-12-31',publishedOn:null,
+ reportStatus:'완료 세션 보고 (정확 게시시각 미확인)',
+ rows:Object.freeze([
+  Object.freeze({id:'cdx_ig',value:56.4,unit:'bp',kind:'보고',definition:'CDX.NA.IG 5Y 공개 거래 스프레드 일별 중앙값'}),
+  Object.freeze({id:'cdx_hy',value:105.94,unit:'가격 포인트',kind:'보고',definition:'CDX.NA.HY 5Y 공개 거래가격 일별 중앙값',equivalentSpread:347,spreadKind:'환산 추정 · 정수 반올림',spreadUnit:'bp'})
+ ]),
+ note:'credit 상세 완료 세션 12/29 · 홈의 IG 56.4bp 및 HY 등가 스프레드 347bp(정수 표시) · DTCC 공개 거래 집계, 공식 지수 호가·계정 원행/정기수집 성공 아님.',
+ conflict:'HY 거래가격과 등가 스프레드는 다른 단위. 환산 스프레드는 별도 참고이며 원 거래가격과 연결하지 않음. 동일 트래커 시리즈·정확 만기 및 관측시각 미대조.',
+ stored:false,formalResult:null
+});
+export const cdxLatestPublic=id=>CDX_LATEST_PUBLIC.rows.find(r=>r.id===id)||null;
