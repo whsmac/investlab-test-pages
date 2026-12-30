@@ -1,4 +1,4 @@
-import {sectorSnapshot,sectorMembers,sectorPriceCoverage,SECTOR_CLASSIFICATION_REFERENCE,supplementFilingPrices,INDEX_BREADTH,FUND_CURRENT_REFERENCE,QQQ_INDEX_CHANGE,qqqIndexAdditionPrices} from '../market/phase15-heatmap-followup.mjs';
+import {sectorSnapshot,sectorMembers,sectorPriceCoverage,SECTOR_CLASSIFICATION_REFERENCE,supplementFilingPrices,INDEX_BREADTH,FUND_CURRENT_REFERENCE,QQQ_INDEX_CHANGE,qqqIndexAdditionPrices,spyIndexAdditionPrices} from '../market/phase15-heatmap-followup.mjs';
 import {closeBriefing,groupChanges,etfHeatmap,weightRectangles,ETF_IDS} from '../market/phase15-analytics.mjs';
 import {sectorComparison} from '../market/phase15-sector-returns.mjs';
 import {etfArchiveView} from '../market/phase15-etf-history.mjs';
@@ -217,6 +217,18 @@ function compactHeatmap(root,data,id,trends,period){
   const d=el('details','tracker-details');d.append(el('summary','','12/21 나스닥100 편입 5종목 · 종가 비교 '+confirmed+'/5'),el('p','muted','편입 '+event.added.join(' · ')+' / 편출 '+event.removed.join(' · ')+' · '+event.published+' 발표 · ETF 최신 비중/전체 구성으로 대체하지 않음'),link(event.source+' · 보고',event.url));
   for(const r of rows){const row=el('p','muted',r.ticker+' · '+(r.close===null?'종가 미확인':'$'+num(r.close))+' · '+(Number.isFinite(r.change)?(r.change>0?'+':'')+num(r.change)+'%':'기간 비교 미확인')+' · '+(r.baseline||'—')+' → '+(r.current||'—'));if(r.url)row.append(link(' · '+r.source+' (보고)',r.url));if(r.baselineUrl&&r.baselineUrl!==r.url)row.append(link(' · 비교 시작가 출처',r.baselineUrl));d.append(row);}
   stockDetails.before(d);
+ }
+ if(id==='SPY'){
+  const rows=spyIndexAdditionPrices(trends,data.baseline,data.priceDate,data.date);
+  if(rows.length){
+   const confirmed=rows.filter(r=>Number.isFinite(r.change)).length,d=el('details','tracker-details');
+   d.append(el('summary','','S&P 500 신규 편입 '+rows.length+'종목 · 종가 비교 '+confirmed+'/'+rows.length),el('p','muted','기존 공시 이후 공식 지수 변경 · 최신 ETF 보유 비중 아님 · 편입 전 가격도 포함할 수 있음'));
+   for(const r of rows){
+    const row=el('p','muted',r.ticker+' · '+r.sector+' · '+r.effective+' 편입 / '+r.removed+' '+r.removedEffective+' 편출 · '+(r.close===null?'종가 미확인':'$'+num(r.close))+' · '+(Number.isFinite(r.change)?(r.change>0?'+':'')+num(r.change)+'%':'기간 비교 미확인')+' · '+(r.baseline||'—')+' → '+r.current);
+    row.append(link(' · S&P DJI '+r.published+' 발표 (보고)',r.url));if(r.priceUrl)row.append(link(' · '+r.priceSource+' (보고)',r.priceUrl));d.append(row);
+   }
+   stockDetails.before(d);
+  }
  }
  const breadth=INDEX_BREADTH[id];
  if(breadth){
