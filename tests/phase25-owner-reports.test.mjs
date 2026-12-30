@@ -66,3 +66,34 @@ test('annual blended ASP only enters a separate scenario and a conflict removes 
  assert.deepEqual(study.arms.slice(-2).map(a=>a.count),[6,7]);
  assert.equal(reportScenario(paths,[asp,{...asp,values:[-2]}],history(1)).arms.at(-1).count,6);
 });
+
+import {ownerImpact,ctaStrength} from '../src/phase25/owner-impact.mjs';
+import {trackerDefinitions} from '../src/phase25/tracker-model.mjs';
+test('one omission at a time preserves the denominator and separates date evidence',()=>{
+ const p=paths[0];
+ const pending=trackerDefinitions.filter(d=>!p.ids.includes(d.id)).map(d=>({id:d.id,usage:'공개 수치 미사용'}));
+ const alternatives=new Map(p.ids.map(id=>[id,Array(10).fill(109)]));
+ const inputs=pending.map(({id},i)=>({id,sign:i<3?-1:0,history:{publications:['2026-12-01',['2026-12-27','2026-12-28',null][i]]}}));
+ const r=ownerImpact(p,inputs,pending,alternatives);
+ assert.equal(r.effects.length,47);
+ assert.equal(r.datedCount,1);
+ assert.ok(r.full[0]<r.datedPath[0]&&r.datedPath[0]<110);
+ assert.equal(r.effects.filter(e=>e.peak>0).length,8);
+ assert.ok(r.effects.filter(e=>p.ids.includes(e.id)).every(e=>e.delta[0]>0));
+ assert.ok(Math.abs(r.effects.filter(e=>e.role==='방향').reduce((sum,e)=>sum+e.delta[0],0)-(r.full[0]-110))<1e-9);
+ assert.equal(ownerImpact(p,inputs.slice(1),pending,alternatives),null);
+ alternatives.delete(p.ids[0]);
+ assert.equal(ownerImpact(p,inputs,pending,alternatives),null);
+});
+
+test('CTA magnitude only scales the one vote against its own omission',()=>{
+ const conditions=[-4,-2,-1].map((v,i)=>({condition:i,sign:-1,series:[{points:[{values:[v]}]}]}));
+ const arms=conditions.map(()=>({results:paths.map(({symbol})=>({symbol,impact:{
+  full:[96,100],effects:[{id:'algo_buying',delta:[-4,0]}]
+ }}))}));
+ const result=ctaStrength(conditions,arms);
+ assert.deepEqual(result.weights,[1,.5,.25]);
+ assert.deepEqual(result.results[0].rows[0],{values:[96,98,99],original:0,scaled:3});
+ assert.equal(result.results[1].rows[1].scaled,0);
+ assert.equal(ctaStrength(conditions,arms.slice(1)),null);
+});

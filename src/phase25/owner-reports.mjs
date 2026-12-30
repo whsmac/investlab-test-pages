@@ -1,3 +1,4 @@
+import {ctaStrength,ctaPanel,publicOmissions,ownerImpact,impactPanel} from './owner-impact.mjs';
 import {historyDirections} from './owner-history-directions.mjs';
 import {reportTimelines} from '../market/phase15-report-timelines.mjs';
 import {trackerDefinitions} from './tracker-model.mjs';
@@ -80,7 +81,7 @@ export function reportDirections(facts){
  return {signals,press,outlook,scenarios:rows.length===3&&scenarios.length===3&&urls.size===1?scenarios:[]};
 }
 
-export function reportScenario(paths,facts,items){
+export function reportScenario(paths,facts,items,market){
  if(paths.length!==2||!['NDX','SPX'].every(s=>paths.some(p=>p.symbol===s)))return null;
  const used=new Set(paths[0].ids);
  if(!['us10y','usdkrw','wti','sp500','nasdaq100'].every(id=>used.has(id))||paths.some(p=>p.ids.length!==5||p.date!==cutoff||new Set(p.ids).size!==5||p.ids.some(id=>!used.has(id))||
@@ -95,11 +96,18 @@ export function reportScenario(paths,facts,items){
  const annual=outlook.filter(s=>!taken.has(s.id));
  const history=historyDirections(items).filter(s=>!taken.has(s.id));
  if(!extra.length&&!conditions.length&&!history.length)return null;
+ const complete=[];
+ let omitted;
  function arm(name,inputs){
   const choices=new Map(inputs.filter(s=>s.sign).map(s=>[s.id,s.sign]));
   const neutral=new Set(inputs.filter(s=>s.history&&!s.sign).map(s=>s.id));
   const results=paths.map(({symbol,base,path})=>({symbol,...scenarioBounds(pending,choices,{base,adjusted:path},neutral)}));
   if(choices.size+neutral.size!==inputs.filter(s=>s.sign||s.history).length)throw Error('중복 입력 확인 필요');
+  if(market&&inputs.length===pending.length){
+   complete.push({results});
+   if(omitted===undefined)omitted=publicOmissions(market,paths);
+   for(const [i,p] of paths.entries())results[i].impact=ownerImpact(p,inputs,pending,omitted?.get(p.symbol));
+  }
   return {name,count:used.size+choices.size,neutral:neutral.size,results};
  }
  return {signals:[...extra,...conditions,...history,...(history.length?[...articles,...annual]:[])],arms:[
@@ -115,7 +123,7 @@ export function reportScenario(paths,facts,items){
    ...(annual.length?(conditions.length?conditions:[null]).map(s=>
     arm('제안 v244 · 연간 전망 부호 추가'+(s?' + CTA '+s.condition:''),[...extra,...history,...articles,...annual,...(s?[s]:[])])):[])
   ]:[])
- ]};
+ ],cta:ctaStrength(conditions,complete)};
 }
 
 export function reportPanel(parent,study){
@@ -130,7 +138,7 @@ export function reportPanel(parent,study){
  const comparisons=el(box,'div');comparisons.className='risk-grid';
  for(const a of study.arms){
   const view=fold(comparisons,a.name+' · 입력 '+a.count+'/47'+(a.neutral?' · 중립 '+a.neutral+'개':''));
-  for(const {symbol,ranges,pending} of a.results){
+  for(const {symbol,ranges,pending,impact} of a.results){
    el(view,'p',symbol+' · 추정 지수');
    if(!pending.length)el(view,'small','47개 모두 분류 · 미지정 없음 · 추정 오차는 별개입니다.');
    for(const i of [0,4,9]){
@@ -139,6 +147,7 @@ export function reportPanel(parent,study){
     const span=pending.length?' · 미지정 방향 양끝 '+fmt(r.low)+' ~ '+fmt(r.high):'';
     el(view,'small','+'+r.session+'거래일 '+fmt(r.value)+' · 공개 대비 '+(r.value-baseline).toFixed(3)+'pt'+span);
    }
+   if(impact)impactPanel(view,impact);
    if(!pending.length)continue;
    const remaining=fold(view,symbol+' · 미지정 '+(47-a.count-a.neutral)+'개 그룹별 +10일 범위 기여폭');
    for(const group of pending){
@@ -148,6 +157,7 @@ export function reportPanel(parent,study){
   }
  }
  el(box,'small','제안 v239 · 양끝은 남은 지표를 모두 우호 또는 모두 비우호로 놓은 계산 범위입니다. 통계적 신뢰구간이 아닙니다.');
+ if(study.cta)ctaPanel(box,study.cta);
  const sources=el(box,'div');sources.className='risk-grid';
  for(const s of study.signals){
   const detail=fold(sources,trackerDefinitions.find(d=>d.id===s.id).label+' '+(s.condition??'')+' · '+(s.sign>0?'우호':s.sign<0?'비우호':'중립'));

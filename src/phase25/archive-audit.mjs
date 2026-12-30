@@ -144,7 +144,7 @@ export async function archiveAudit(client,current,market,showSources,ticket,offe
  if(pool?.credit)pool.credit.outcomes=creditOutcomes(reports.creditWeeks,market?.indices);
  const intake=coverage.length===2&&coverage[0].date===coverage[1].date?
   restoredIntake(intakeStatus(coverage[0].date),archive?.items,rows):null;
- const reportStudy=reportScenario(consensus,archive?.supplemental?.failed?[]:archive?.supplemental?.facts,archive?.items);
+ const reportStudy=reportScenario(consensus,archive?.supplemental?.failed?[]:archive?.supplemental?.facts,archive?.items,market);
  return {reportStudy,credit:creditReview(archive?.items,paths),intake,counts,groups,comparison,coverage,references,risk,session,heldReview,
   revisions:heldReview.some(r=>r.id==='m2')?m2Revisions(archive?.items.get('m2')):null,
   weekly,extensions,pool,bridge:weeklyBridge(weekly,paths),
