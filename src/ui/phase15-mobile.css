@@ -259,3 +259,30 @@
 #il-markets-b198 .tracker-restore-strip button:disabled{opacity:.55}
 #il-markets-b198 .tracker-recent-plot svg{display:block;width:100%;height:100px}
 #il-markets-b198 .tracker-recent-plot small{font-size:11.5px;color:#b6c8de}
+
+/* Hansuk usability: readable evidence first, compact metadata and native date scales. */
+#il-markets-b198 .tracker-grid .tracker-series svg{display:block;width:100%;height:auto;max-height:none;min-height:145px}
+#il-markets-b198 .tracker-grid .tracker-chip-main .tracker-series svg{height:auto;max-height:none}
+#il-markets-b198 .tracker-grid .tracker-compact-card h3{font-size:17px;margin:0 0 10px}
+#il-markets-b198 .tracker-big{display:block;font-size:clamp(22px,2.25vw,34px);line-height:1.3;color:#edf5ff;overflow-wrap:anywhere}
+#il-markets-b198 .tracker-compact-card small,#il-markets-b198 .tracker-watch-price{display:block}
+#il-markets-b198 .tracker-insight{font-size:15px;font-weight:650;line-height:1.5}
+#il-markets-b198 .tracker-buy{color:#ff796f;font-weight:700}#il-markets-b198 .tracker-sell{color:#79adff;font-weight:700}
+#il-markets-b198 .tracker-gauge{position:relative;height:9px;margin:12px 0 18px;background:linear-gradient(to right,#e55353 25%,#ec9b35 25% 45%,#eac34b 45% 55%,#67bb85 55% 75%,#24a65c 75%);border-radius:6px}
+#il-markets-b198 .tracker-gauge span{position:absolute;top:-4px;height:17px;width:3px;background:#fff;transform:translateX(-50%)}
+#il-markets-b198 .tracker-contract-table{overflow-x:auto}#il-markets-b198 .tracker-contract-table table{width:100%;border-collapse:collapse;font-size:14px}#il-markets-b198 .tracker-contract-table th,#il-markets-b198 .tracker-contract-table td{padding:9px 5px;text-align:left;border-bottom:1px solid #344660}
+#il-markets-b198 .tracker-contract-graphs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#il-markets-b198 .tracker-inventory-list p{margin:6px 0;font-size:14px;line-height:1.5}
+#il-markets-b198 #phase15Heatmaps{grid-template-columns:minmax(0,1fr)}
+#il-markets-b198 #phase15Heatmaps>[hidden]{display:none!important}
+#il-markets-b198 .tracker-etf-tabs{display:flex;gap:8px;flex-wrap:wrap}
+#il-markets-b198 .tracker-etf-tabs button{padding:9px 18px;border-radius:8px;background:#172b40;border:1px solid #3a506a;color:#dce9f6;font-weight:700}
+#il-markets-b198 .tracker-etf-tabs button[aria-pressed=true]{background:#58e4c0;color:#0b1725}
+#il-markets-b198 .tracker-breadth-strip{display:flex;height:10px;border-radius:5px;overflow:hidden;margin:10px 0}
+#il-markets-b198 .tracker-breadth-legend{display:flex;gap:12px;flex-wrap:wrap;font-weight:700;font-size:14px}
+#il-markets-b198 .tracker-watch-price{font-size:23px}
+#il-markets-b198 .tracker-restore-strip:not([open])>*:not(summary){display:none}
+#il-markets-b198 .tracker-grid .il-plot{height:155px}
+#il-markets-b198 .tracker-brief-content .mb-comparison .mb-chart{max-height:280px;width:100%}
+@media(max-width:700px){#il-markets-b198 .tracker-contract-graphs{grid-template-columns:minmax(0,1fr)}}
+@media(min-width:1100px){#il-markets-b198 #tracker-grid-fed,#il-markets-b198 #tracker-grid-chip-prices,#il-markets-b198 #tracker-grid-buying{grid-template-columns:repeat(2,minmax(0,1fr))}}
