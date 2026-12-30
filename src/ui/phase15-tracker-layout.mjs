@@ -163,9 +163,9 @@ function flowComparison(card,id){
 function soxComparison(card){
  const n=SOX_NTM.at(-1);
  card.append(el('h4','','Nasdaq 공식 공개 보고서 · NTM P/E'),
-  el('p','tracker-insight',num(n.value)+'배 · 10년 평균 '+num(n.average)+'배 · '+n.date+' 기준 보고서 표시값'),
-  pointLine([{label:'Nasdaq NTM P/E 보고',points:SOX_NTM}],{label:'Nasdaq 공개 NTM P/E 보고서 표시값',unit:'배',reference:n.average,referenceLabel:'보고서 10년 평균 '+num(n.average)+'배',connect:false,reported:true,compact:true}),
-  el('small','muted','11/13·12/04·12/18 공개판의 SOX 배수 동일(21.89배). 매일 관측·실시간 값 아님. 위 주 그래프와 별도.'));
+  el('p','tracker-insight',num(n.value)+'배 · 5년 평균 '+num(n.average)+'배 · '+n.date+' 기준 보고서 표시값'),
+  pointLine([{label:'Nasdaq NTM P/E 보고',points:SOX_NTM}],{label:'Nasdaq 공개 NTM P/E 보고서 표시값',unit:'배',reference:n.average,referenceLabel:'보고서 5년 평균 '+num(n.average)+'배',connect:false,reported:true,compact:true}),
+  el('small','muted','11/13·12/04·12/18 공개판의 SOX 배수 동일(21.89배). 매일 관측·실시간 값 아님. 주 그래프의 10년 평균과 별도.'));
  const d=details('Nasdaq 보고서 출처');for(const r of SOX_NTM)addSource(d,'Nasdaq · '+(r.published?r.published+' 공개':r.date+' 기준 (발표일 미확인)'),r.url);card.append(d);
 }
 function ndxComparison(card){
