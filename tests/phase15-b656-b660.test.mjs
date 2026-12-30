@@ -66,3 +66,10 @@ test('quote supplementation does not inflate historical price or return count in
  assert.match(row.detail,/기존 종가 확인 0\/1 · 선택 기간 비교 0\/1 · 공통 시세 별도 보완 1개/);
  assert.equal(row.asOf,null);assert.equal(row.lastSuccessAt,null);
 });
+test('CTA supplemental restored facts show only newest unconflicted report scenarios and never create a time series',()=>{
+ const item={...byId.get('algo_buying'),rows:[]};
+ const f=(sourceDate,label,value)=>({id:'algo_buying',target:null,label,kind:'scenario-estimate',values:[value],unit:'USD 십억',asOf:null,sourceDate,dateKind:'보도일',source:'Goldman Sachs CTA 모델 · Neil K Sethi 보도',url:'https://example.com/cta',note:'조건부 전망'});
+ const facts=[f('2026-12-18','미국 주식 향후 1주 CTA 순매수 전망 · 상승',1),f('2026-12-22','미국 주식 향후 1주 CTA 순매수 전망 · 상승',2),f('2026-12-22','미국 주식 향후 1주 CTA 순매수 전망 · 횡보',3),f('2026-12-22','미국 주식 향후 1주 CTA 순매수 전망 · 횡보',4)];
+ const refs=flowOverviewReference(item,[],[],facts);
+ assert.equal(refs.length,1);assert.equal(refs[0].value,2);assert.match(refs[0].basis,/2026-12-22/);assert.deepEqual(item.rows,[]);
+});

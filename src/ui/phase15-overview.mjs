@@ -250,7 +250,7 @@ export function mountOverview(root,items,p,chunks,rows,context){
  if(period!==p)selected=null;period=p;
  chartRows=original.map(card=>{
   const item=items.get(card.dataset.indicatorId),model=overviewModel(item,p,chunks,rows,context?.phaseOne);
-  model.flowReferences=flowOverviewReference(item,chunks,rows);
+  model.flowReferences=flowOverviewReference(item,chunks,rows,context?.facts||[]);
   return build(card,model);
  });
  const rank=c=>(c.model.paired||c.model.points.length>=2?0:c.model.view.latest?100:200)+(priority.includes(c.model.item.id)?priority.indexOf(c.model.item.id):50);

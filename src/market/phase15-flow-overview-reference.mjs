@@ -3,9 +3,10 @@
 import {PUBLIC_FACTS} from './phase15-public-evidence.mjs';
 import {FINRA_REFERENCE as F} from './phase15-finra-reference.mjs';
 import {isVerifiedTrackerFact} from './phase15-tracker-facts.mjs';
+import {reportTimelines} from './phase15-report-timelines.mjs';
 import {reportPoints} from './phase15-report-points.mjs';
 
-export function flowOverviewReference(item,chunks=[],releases=[]){
+export function flowOverviewReference(item,chunks=[],releases=[],facts=[]){
  const id=item?.id;
  if(id==='margin_debt'){
   const [month,value]=F.rows[0];
@@ -14,6 +15,18 @@ export function flowOverviewReference(item,chunks=[],releases=[]){
  if(id==='algo_buying'){
   if(isVerifiedTrackerFact(item)){
    return item.reportedFields.filter(f=>Number.isFinite(f.value)).map(f=>({label:f.label,value:f.value,unit:f.unit,kind:'추정/전망',basis:'기준일 '+(item.lastAsOf||'미확인')+' · 보도 '+(item.sourcePublishedOn||'미확인'),source:item.binding.source,url:item.binding.sourceUrl,note:'조건부 전망 · 실제 순매수 아님'}));
+  }
+  // Supplemental account facts have also passed the exact receipt/owner reader.
+  // Only show the newest report day, never combine scenarios or hide a conflict
+  // by silently falling back to an older report for that coordinate.
+  const groups=reportTimelines(facts.filter(f=>f.id===id&&f.kind==='scenario-estimate'&&f.asOf===null&&f.sourceDate&&f.unit==='USD 십억'));
+  const latest=groups.flatMap(g=>[...g.points.map(p=>p.date),...g.conflicts]).sort().at(-1);
+  if(latest){
+   return groups.flatMap(g=>{
+    const p=g.points.find(p=>p.date===latest);
+    if(!p)return [];
+    return [{label:g.label,value:p.values[0],unit:g.unit,kind:'추정/보도',basis:'보도 '+latest+' · 원모델 기준일 미확인',source:g.source,url:p.evidence[0].url,note:'조건부 전망 · 실제 순매수 아님'}];
+   });
   }
   const r=reportPoints({...item,rows:item.rows||[]},'6m',chunks,releases);
   if(r?.view.latest){const x=r.view.latest;return [{label:'미국 주식 1주 횡보 조건부 전망',value:x.value,unit:r.unit,kind:'추정/보도',basis:'보도 '+x.published+' · 원모델 기준일 미확인',source:x.source,url:x.sourceUrl,note:'실제 순매수 아님'}];}
