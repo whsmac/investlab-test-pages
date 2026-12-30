@@ -57,9 +57,11 @@ export function extensionReader(chunks,items,references,context,through){
    maps.set(id,index(item.rows));
  }
  return {sources,read({start,end,origin,rolling=false}){
-  const market=[],published={};
+  const market=[],published={},issues=new Map();
   for(const [,id] of files){
    const a=maps.get(id)?.get(start),b=maps.get(id)?.get(end);
+   const revisions=(id==='btc_etf'?[b]:[a,b]).filter(r=>r?.state==='revision');
+   if(revisions.length)issues.set(id,'동일 출처 정정 보류 · '+revisions.map(r=>r.date).join(' / '));
    if(!valid(b)||b.breakBefore)continue;
    const dates=(id==='btc_etf'?[b]:[a,b]).map(r=>r?.sourcePublishedOn);
    if(dates.some(d=>d!=null&&(!validDay(d)||d>=origin)))continue;
@@ -79,7 +81,7 @@ export function extensionReader(chunks,items,references,context,through){
   const releases=money.filter(r=>r.date<origin&&origin<=r.until);
   const m2=releases.length===1?releases[0]:null;
   if(mood!=null&&pair.every(r=>validDay(r.sourcePublishedOn)))published.fear_greed=pair.map(r=>r.sourcePublishedOn).sort().at(-1);
-  return {published,edition:editions?.(origin,start,end),market,weekly:(rolling&&publishedWeek(maps,origin))||weeklyVotes(maps,origin,rolling),mood,m2};
+  return {issues,published,edition:editions?.(origin,start,end),market,weekly:(rolling&&publishedWeek(maps,origin))||weeklyVotes(maps,origin,rolling),mood,m2};
  }};
 }
 

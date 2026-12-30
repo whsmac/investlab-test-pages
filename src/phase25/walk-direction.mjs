@@ -1,3 +1,4 @@
+import snapshot from './gap-snapshot.mjs';
 import {directionProfile,similarityPanel} from './walk-similarity.mjs';
 import {contractBounds,contractStudy} from './walk-contracts.mjs';
 import {calibrationPanel} from './walk-calibration.mjs';
@@ -71,6 +72,21 @@ export function releaseRange(inputs,edition,bound){
  return {low,high,next,combinations:2**groups.length};
 }
 
+// Retrospective source-definition check, never a claim that the gap
+// register itself was available at the simulated origin.
+const gaps=new Map(snapshot.items.filter(r=>groups.has(r.id)&&r.required).map(r=>[r.id,r]));
+export function sourceBounds(history,forecast,inputs,prior,measure,now=Date.now()){
+ if(!(now>=Date.parse(snapshot.preparedAt))||!gaps.has('algo_buying'))return null;
+ const retained=inputs.filter(([id])=>!gaps.has(id));
+ const priorOnly=retained.filter(([id])=>prior.has(id));
+ const range=missingRange(history,forecast,retained,null);
+ const neutral=directionalEstimate(history,forecast,retained);
+ const dated=directionalEstimate(history,forecast,priorOnly);
+ if(!range||neutral==null||dated==null)return null;
+ return {count:5+retained.length,priorCount:5+priorOnly.length,range,
+  neutral:measure(neutral),dated:measure(dated),robust:measure(range.value)};
+}
+
 export function dailyCases(history,forecast,actual,w,used){
  if(!w.extension||!Number.isFinite(forecast)||forecast<=0)return null;
  if(w.last?(!Number.isFinite(actual)||actual<=0):actual!==undefined)return null;
@@ -114,14 +130,15 @@ export function dailyCases(history,forecast,actual,w,used){
  const lower=Math.min(sensitivity.low,reported.value,...cases.map(c=>c.dated.value));
  const upper=Math.max(sensitivity.high,reported.value,...cases.map(c=>c.dated.value));
  const consensus={...sensitivity,low:lower,high:upper,...measure(lower>close?lower:upper<close?upper:close)};
- const issues=new Map([...(w.issues??[]),...(edition.issues??[])]);
+ const issues=new Map([...(w.issues??[]),...(edition.issues??[]),...(w.extension.issues??[])]);
  if(!edition.cta)issues.set('algo_buying','시작일 전 28일 내 단일 1개월 전망판 미확인');
  if(!m2)issues.set('m2','해당일에 적용 가능한 연준 H.6 발표판 미확인');
  if(weekly?.remainder==null)issues.set('fed_assets','같은 수요일의 총자산과 국채 잔액 차감 조건 미충족');
  for(const r of edition.contracts?.current??[]){
   if(r.signs.length!==1)issues.set(r.id,r.target+' 전망 '+r.low+'~'+r.high+'% · 방향 미확정');
  }
- return {profile:directionProfile(used,inputs,prior,edition.cta),consensus,reported,contracts:edition.contracts,issues,range,robust:measure(range.value),withoutCTA:!edition.cta,settlement:actual,actual:w.last?Math.sign(actual-close):null,hold:measure(close),publicOnly:measure(forecast),cases,rows,
+ const sourceCheck=sourceBounds(history,forecast,inputs,prior,measure);
+ return {sourceCheck,profile:directionProfile(used,inputs,prior,edition.cta),consensus,reported,contracts:edition.contracts,issues,range,robust:measure(range.value),withoutCTA:!edition.cta,settlement:actual,actual:w.last?Math.sign(actual-close):null,hold:measure(close),publicOnly:measure(forecast),cases,rows,
   count:rows.length,datedCount:5+prior.size};
 }
 
@@ -228,6 +245,7 @@ export function dailyPanel(box,runs,total,pending,history=[]){
  if(!runs.length&&!pending)return;
  el(box,'small','공개 5개 추정에 나머지 42개의 그룹별 평균 방향을 같은 비중으로 더합니다. 최대 조정폭은 직전 20거래일 평균 절대수익률의 ¼이며 자료가 없으면 중립입니다. 발표 확인은 시작일 전 발표가 확인된 추가 자료만, 전체는 물가 판본·GPU 호가 등 추가 가정도 사용합니다.');
  reportPanel(box,runs,pending);
+ sourcePanel(box,runs,pending);
  calibrationPanel(box,history,runs,pending);
  similarityPanel(box,history,runs,pending);
  rangePanel(box,runs,pending);
@@ -313,6 +331,42 @@ function reportPanel(box,runs,pending){
   for(const [key,name] of [['hold','단순 보유'],['publicOnly','공개'],['reported','공개 + 사전 보고']]){
    const m=dailySummary(rows,r=>r[key]);
    el(past,'small',name+' · '+m.error.toFixed(5)+'%'+(key==='hold'||!m.up&&!m.down?'':' · 방향 일치 '+m.hits+'/'+(m.up+m.down)));
+  }
+ }
+}
+
+function sourcePanel(parent,runs,pending){
+ const sample=runs.filter(r=>r.results.every(x=>x.daily.sourceCheck));
+ const latest=pending?.results.every(x=>x.daily.sourceCheck)?pending:null;
+ if(!sample.length&&!latest)return;
+ const box=fold(parent,'제안 v306 · 트래커와 동일 정의가 미확인된 '+gaps.size+'개를 제외한 비교');
+ el(box,'small','1.5 B690 · '+snapshot.checkedOn+' 대조 기준을 과거에도 적용한 사후 모의입니다. 나머지 지표의 비중은 그대로 두며, 원자료가 모두 확인됐다는 뜻은 아닙니다.');
+ if(latest){
+  const d=latest.results[0].daily;
+  const count=d.count-d.sourceCheck.count;
+  el(box,'p',latest.origin+' 기준 · 전체 '+d.count+'개 중 대안 입력 '+count+'개 제외 · 공개 포함 '+d.sourceCheck.count+'개 유지 · 그중 공개와 사전 발표 자료 '+d.sourceCheck.priorCount+'개');
+  for(const {symbol,daily:{sourceCheck:c}} of latest.results){
+   el(box,'small',symbol+' · 제외 후 추정 '+c.neutral.value.toFixed(2)+' · 사전 발표 기준 추정 '+c.dated.value.toFixed(2));
+   el(box,'small','제외·누락 '+c.range.missing+'개를 모두 하락 또는 상승으로 가정한 범위 '+c.range.low.toFixed(2)+'~'+c.range.high.toFixed(2)+' · '+(c.robust.direction>0?'상승 유지':c.robust.direction<0?'하락 유지':'방향 보류'));
+  }
+  const detail=fold(box,'제안 v307 · 대안 입력과 미확보 원자료');
+  for(const {id,label} of trackerDefinitions){
+   const gap=gaps.get(id);
+   if(!gap)continue;
+   const row=d.rows.find(r=>r.id===id);
+   el(detail,'p',label+' · '+gap.required);
+   el(detail,'small',row?[row.source,'기준 '+row.basis,row.kind,row.published?'발표·보도 '+row.published:'발표일 미확인'].join(' · '):'전체 모형에서도 미사용');
+   el(detail,'small',gap.reason);
+  }
+ }
+ if(!sample.length)return;
+ const past=fold(box,'제안 v308 · 같은 '+sample.length+'일 평균 절대백분율오차');
+ for(const {symbol} of sample[0].results){
+  const rows=sample.map(r=>r.results.find(x=>x.symbol===symbol).daily);
+  el(past,'p',symbol+' · Yahoo Finance 보고 종가 기준');
+  for(const [label,read] of [['단순 보유',r=>r.hold],['공개',r=>r.publicOnly],['대안 제외',r=>r.sourceCheck.neutral],['대안 제외 후 사전 발표',r=>r.sourceCheck.dated]]){
+   const m=dailySummary(rows,read);
+   el(past,'small',label+' '+m.error.toFixed(5)+'%'+(label==='단순 보유'||!m.up&&!m.down?'':' · 방향 일치 '+m.hits+'/'+(m.up+m.down)));
   }
  }
 }

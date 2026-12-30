@@ -49,3 +49,35 @@ export function observationPanel(target,walk){
  el(detail,'small','같은 출처의 공통 종가 기준일 이내 마지막 관측입니다. 이후 조회한 값은 당시 입수 여부를 확인할 수 없습니다.');
  for(const r of later)el(detail,'small',r.previous?line(r.previous):r.series+' · 기준일 이내 개인 일별 기록 없음');
 }
+
+// Same-source aliases from 1.5 automaticHistory B745. Revisions are a
+// retrospective veto only. Never copy a private price into a source file.
+const sources=new Map(Object.entries({
+ 'fred-nasdaq':'comp','fred-sox':'sox','fred-dow':'djia','fred-dow-b194':'djia',
+ 'fred-hy_spread':'hy','fred-hy_spread-b194':'hy','nasdaq-trader':'trader',
+ 'giw-nasdaq-b171':'giwcomp','giw-nasdaq-b195':'giwcomp',
+ 'giw-sox-b171':'giwsox','giw-sox-b195':'giwsox',
+ 'nq-b160':'nq','cnn-b152':'sentiment','cnn-b188':'sentiment','btc-b147':'btc'
+}));
+
+export function revisionHolds(rows){
+ const dates=new Map();
+ for(const r of rows){
+  if(restoredReleasePrefix(r)!=='p15obs'||r.format!=='P15_DAILY_2'||
+    r.scope!=='private-descriptive-only'||r.state!=='revision')continue;
+  if(!dates.has(r.feed))dates.set(r.feed,new Set());
+  dates.get(r.feed).add(r.asOf);
+ }
+ return dates;
+}
+
+export const heldDates=(holds,key)=>holds.get(sources.get(key));
+export function heldEditions(chunks,holds){
+ if(!holds.size)return chunks;
+ return chunks.map(chunk=>{
+  const dates=heldDates(holds,chunk.key);
+  if(!dates)return chunk;
+  return {...chunk,rows:chunk.rows.map(r=>dates.has(r.date)?
+   {...r,state:'revision',breakBefore:true}:r)};
+ });
+}

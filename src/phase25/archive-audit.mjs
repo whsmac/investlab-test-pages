@@ -1,4 +1,4 @@
-import {latestObservations} from './walk-observations.mjs';
+import {latestObservations,revisionHolds,heldEditions,heldDates} from './walk-observations.mjs';
 import {readIdentity} from '../market/phase15-account-read.mjs';
 import {walkWindows} from './owner-walk.mjs';
 import {ownerOutcomes} from './owner-outcomes.mjs';
@@ -121,8 +121,9 @@ export async function archiveAudit(client,current,market,showSources,ticket,offe
  const counts=archive&&{total:archive.items.size,partial:archive.partial.length,failed:archive.failed.length,
   limited:[...archive.items.values()].filter(x=>x.modelEligible===false).length};
  const facts=archive?normalizedExistingLimitedFacts(archive.items,archive.supplemental.facts):[];
- const chunks=native.value?.chunks;
- const groups=chunks&&compareLocalHistory(facts,chunks).groups.map(g=>({
+ const holds=revisionHolds(rows);
+ const chunks=native.value?.chunks&&heldEditions(native.value.chunks,holds);
+ const groups=chunks&&compareLocalHistory(facts,chunks,key=>heldDates(holds,key)).groups.map(g=>({
   source:g.source,edition:g.edition,first:g.first,last:g.last,count:g.sourceRows,reason:g.reason,
   same:g.counts?.same,different:g.counts?.different,held:g.sourceHeld
  }));

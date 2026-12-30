@@ -77,3 +77,13 @@ test('B196 sheet verification is scoped to the two 12/28 GIW series and never co
   assert.equal(r.groups[0].numericEligible,k.endsWith('-b195'));assert.equal(r.formalAccepted,0);
  }
 });
+
+test('restored revision dates remain held even outside a shorter source edition',()=>{
+ const tracker=[track(key,days[0],123456),track(key,days[1],2),track(key,days[2],3),
+  track(key,days[2],4),track(key,days[3],5,{values:[]}),track(key,days[4],6)];
+ const file=chunk(key,'exact-receipt',days.slice(0,1));
+ const [g]=compareLocalHistory(tracker,[file],k=>k===key?new Set(days.slice(0,2)):null).groups;
+ assert.equal(g.sourceHeld,2);
+ assert.equal(g.numericCompared,false);
+ assert.deepEqual(g.counts,{same:0,different:0,conflict:1,invalid:1,basisGap:0,localOnly:0,trackerOnly:1});
+});

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {releaseRange,missingRange,conflict,directionalEstimate,dailyCases,dailySummary} from '../src/phase25/walk-direction.mjs';
+import {sourceBounds,releaseRange,missingRange,conflict,directionalEstimate,dailyCases,dailySummary} from '../src/phase25/walk-direction.mjs';
 import {trackerDefinitions} from '../src/phase25/tracker-model.mjs';
 import {directionStudy} from '../src/phase25/owner-walk.mjs';
 
@@ -88,4 +88,31 @@ test('joint bounds preserve release pairs and replace both contract slots before
   return {low:total-1,high:total+1};
  });
  assert.deepEqual(joint,{low:97,high:104,combinations:4,next:true});
+});
+
+test('B690 excludes only definition gaps, including CTA, without refilling their weights',()=>{
+ const inputs=votes.filter(([id])=>id!=='algo_buying');
+ const prior=new Set(['btc','cdx_ig']);
+ const read=(list,now)=>sourceBounds(closes,100,list,prior,x=>x,Date.parse(now));
+ assert.equal(read(inputs,'2026-12-30T01:11:11Z'),null);
+ const r=read(inputs,'2026-12-30T01:11:12Z');
+ assert.equal(r.count,33);
+ assert.equal(r.range.missing,14);
+ assert.equal(r.priorCount,6);
+ assert.equal(r.dated,directionalEstimate(closes,100,[['btc',1]]));
+ assert.deepEqual(read(inputs.filter(([id])=>id!=='cdx_ig'),'2026-12-31'),r);
+});
+
+test('source revision veto is local to its date and feed and cannot inject private values',async()=>{
+ const {heldEditions,revisionHolds}=await import('../src/phase25/walk-observations.mjs');
+ const date='2026-12-24';
+ const rows=[{date:'2026-12-23',value:3},{date,value:4}];
+ const files=['nq-b151','nq-b160'].map(key=>({key,rows}));
+ const untrusted={format:'P15_DAILY_2',scope:'private-descriptive-only',feed:'nq',state:'revision',asOf:date};
+ assert.equal(revisionHolds([untrusted]).size,0);
+ const [other,target]=heldEditions(files,new Map([['nq',new Set([date])]]));
+ assert.equal(other,files[0]);
+ assert.equal(target.rows[0],rows[0]);
+ assert.deepEqual(target.rows[1],{date,value:4,state:'revision',breakBefore:true});
+ assert.equal(rows[1].state,undefined);
 });

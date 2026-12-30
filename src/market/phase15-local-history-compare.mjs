@@ -42,7 +42,7 @@ function sortedRows(rows){
  }
  return map;
 }
-export function compareLocalHistory(tracker,chunks){
+export function compareLocalHistory(tracker,chunks,heldFor){
  if(!Array.isArray(tracker)||!Array.isArray(chunks))throw Error('장기 자료 대조 형식');
  const groups=[],byId=new Map(),keys=new Set(),keyCounts=new Map();
  for(const c of chunks)if(c&&Object.hasOwn(LOCAL_HISTORY_SPECS,c.key)&&PROOFS.has(c.proof))keyCounts.set(c.key,(keyCounts.get(c.key)||0)+1);
@@ -54,11 +54,12 @@ export function compareLocalHistory(tracker,chunks){
   const duplicate=keyCounts.get(chunk.key)>1;
   const eligible=!duplicate&&!!m&&!!s.url&&(chunk.proof==='exact-receipt'||chunk.proof==='giw-sheet'&&['giw-nasdaq-b195','giw-sox-b195'].includes(chunk.key)||chunk.key==='btc-b147'&&chunk.proof==='direct-api')&&chunk.rows.every(r=>r.source===s.source&&r.sourceUrl===s.url);
   if(!eligible){groups.push({...meta,numericEligible:false,numericCompared:false,reason:duplicate?'동일 원천 경로 복수 판본 · 수치 대조 제외':!m?'관측 구조 확인 실패':chunk.proof==='paired-unverified'?'두 CSV의 일치 종가만 확인 · 고정 SHA/원천 판본 미확인': '원천/판본 미대조 · 수치 대조 제외'});continue;}
+  const held=heldFor?.(chunk.key);
   const trackerRows=byId.get(s.id)||[],exact=new Map(),basisDates=new Set(),invalidDates=new Set();
   for(const f of trackerRows){
    if(!validDay(f.asOf))continue; // report-edition date is never an observation date
    if(!fields.every(k=>f[k]===s[k])){if(m.has(f.asOf))basisDates.add(f.asOf);continue;}
-   if(!Array.isArray(f.values)||f.values.length!==1||!Number.isFinite(f.values[0])){if(m.has(f.asOf))invalidDates.add(f.asOf);continue;}
+   if(!Array.isArray(f.values)||f.values.length!==1||!Number.isFinite(f.values[0])){invalidDates.add(f.asOf);continue;}
    const set=exact.get(f.asOf)||new Set();set.add(f.values[0]);exact.set(f.asOf,set);
   }
   const trailingHeld=new Set(chunk.key==='btc-b147'?btcTrailingUnconfirmedDates(chunk.rows):[]);
@@ -67,6 +68,7 @@ export function compareLocalHistory(tracker,chunks){
   // Each date has one disposition per source. Exact duplicate facts are one
   // coordinate; contradictory same-basis values cannot be picked arbitrarily.
   for(const [date,row] of m){
+   if(row.state==='revision'||held?.has(date)){sourceHeld++;push(date,'source-revision');continue;}
    // A known all-blank Farside coordinate in the exact B147 edition is
    // not a confirmed zero observation even if a tracker repeats the 0.
    if(chunk.key==='btc-b147'&&(trailingHeld.has(date)||chunk.proof==='exact-receipt'&&farsideB174Disposition(date)==='source-unconfirmed')){sourceHeld++;push(date,'source-unconfirmed');continue;}
@@ -76,10 +78,13 @@ export function compareLocalHistory(tracker,chunks){
    else if(v?.size===1){if(v.has(row.value))counts.same++;else{counts.different++;push(date,'different');}}
    else if(basisDates.has(date)){counts.basisGap++;}else counts.localOnly++;
   }
-  for(const date of exact.keys())if(!m.has(date)){
+  for(const date of new Set([...exact.keys(),...invalidDates]))if(!m.has(date)){
    // Exact Feargreedflow receipts intentionally exclude the provider's unsettled
    // final row from charts and native history. Do not mislabel it as missing.
-   if(chunk.proof==='exact-receipt'&&['cnn-b152','cnn-b188'].includes(chunk.key)&&date==='2026-12-28'){sourceHeld++;push(date,'source-unconfirmed');}
+   if(held?.has(date)){sourceHeld++;push(date,'source-revision');}
+   else if(chunk.proof==='exact-receipt'&&['cnn-b152','cnn-b188'].includes(chunk.key)&&date==='2026-12-28'){sourceHeld++;push(date,'source-unconfirmed');}
+   else if(invalidDates.has(date)){counts.invalid++;push(date,'invalid');}
+   else if(exact.get(date)?.size>1){counts.conflict++;push(date,'conflict');}
    else counts.trackerOnly++;
   }
   groups.push({...meta,numericEligible:true,numericCompared:counts.same+counts.different>0,trackerSameIdRows:trackerRows.length,exactTrackerDates:exact.size,counts,exceptions,sourceHeld,exceptionTotal:counts.different+counts.conflict+counts.invalid+sourceHeld,reason:null});
