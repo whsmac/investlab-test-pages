@@ -145,6 +145,6 @@ export function mountMobile(root,chartRows,period,releases,context,reset){
   inventoryMain:heading('재고 변화','보고·추정 및 수량 단위 구분')+box(heading('PC 제조사 DRAM 재고','주수 · 보고')+bars(pcRelease.rows,'주')+link(pcRelease.url,pcRelease.source+' · '+pcRelease.published))+quantitySeries(qty).map(s=>box(heading(s.name,s.kind+' · '+s.unit)+bars(s.rows,s.unit))).join('')+'<p>서버 DRAM 및 기업용 SSD의 동일 정의 재고 수량 미확인 · 다른 모집단·단위를 대체하지 않습니다.</p>',
   inventoryHtml:chips('inventory',contracts,inventories,updates,quantitySeries(qty)),
   bandsHtml:chips('bands',contracts,inventories,updates,quantitySeries(qty)),
-  basisHtml:chips('basis',contracts,inventories,updates,quantitySeries(qty)),fedHtml
+  basisHtml:chips('basis',contracts,inventories,updates,quantitySeries(qty)),fedHtml,releases
  });
 }
