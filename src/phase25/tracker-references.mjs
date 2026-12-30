@@ -1,12 +1,13 @@
 import cryptoMood from './reviewed-crypto.mjs';
 import {operationBasis} from './rate-editions.mjs';
-// Phase 1.5 through 00d7461a, public display evidence only. Never join these snapshots
+// Phase 1.5 through 1b8c0d35, public display evidence only. Never join these snapshots
 // to model histories, private receipts or an earlier forecast's inputs.
 import {dashboardReference} from '../market/phase15-dashboard-reference.mjs';
 import {FARSIDE_B174} from '../market/phase15-btc-farside-audit.mjs';
 import {h41BasisReference} from '../market/phase15-h41-basis-reference.mjs';
 import {GPU_EXECUTION_LINK,CDX_LCH_REFERENCE,NDX_SIBLIS_REFERENCE,NDX_Q3_REFERENCE,CDX_NEW_REPORT,GS_FLOW,ICI_DOMESTIC} from '../market/phase15-public-gap-followup.mjs';
 import {CDX_PUBLIC_DAILY,CDX_LATEST_PUBLIC} from '../market/phase15-cdx-public-daily.mjs';
+import {CTA_PUBLIC_REFERENCE,PENSION_PRIOR_REPORTS} from '../market/phase15-use-followup.mjs';
 import {NDX_NET_INCOME_Q_REPORT,CNN_BENZINGA_HISTORY,HBM_PUBLIC_METHOD,CNN_CLOSE_CORROBORATION,CNN_CLOSE_REFERENCE,GPU_PUBLIC_MTD,PENSION_REVISION_REFERENCE,NDX_CY_ESTIMATE,NDX_QUARTER_REPORT,NDX_Q2_OFFICIAL,NDX_Q3_OFFICIAL_REPORTS,LIPPER_US_EQUITY,CDX_TERMINALFIN,SENTIMENT_PUBLIC,HBM_GB_REPORTS,NASDAQ_NTM,SOX_NTM} from '../market/phase15-use-followup.mjs';
 import {MEMORY_SPOT} from '../market/phase15-memory-spot-reference.mjs';
 import {DEFINITION_NOTES,PUBLIC_FACTS} from '../market/phase15-public-evidence.mjs';
@@ -43,6 +44,36 @@ function ntmEditions(rows,index,asOf){
    (Number.isFinite(r.average)?r.average.toFixed(2)+'배':'미확인')+' · 일별 이력 제외'
  }));
 }
+// A publication, a quoted close and the model's as-of are different dates.
+// The four US flat scenarios each have two horizons, never two trades.
+function ctaReports(asOf){
+ const {source,kind,unit,points,separate}=CTA_PUBLIC_REFERENCE;
+ const reports=points.map(r=>({source,url:r.url,detail:[
+  r.date+' 보도',kind,r.referenceDate&&r.referenceDate+' 종가 참조',
+  r.modelAsOf?r.modelAsOf+' 모델 기준':'원모델 기준일 미확인',
+  '미국 주식 횡보 가정','1주 '+r.weekly+' '+unit,'1개월 '+r.monthly+' '+unit,
+  '기간별 추정 · 합산 제외',publicationNote(r.date,asOf,'')
+ ].filter(Boolean).join(' · ')}));
+ reports.push({source:separate.source,url:separate.url,detail:separate.published+' 보도 · '+kind+
+  ' · '+separate.referenceDate+' 종가 참조 · 원모델 기준일 미확인 · 미국 주식 횡보 가정 · 1주 '+separate.value+
+  ' '+unit+' · 1개월 값 미확인 · 다른 판본과 연결 제외'+publicationNote(separate.published,asOf)});
+ return reports;
+}
+
+function pensionReports(asOf){
+ const {month:m,quarter:q}=PENSION_PRIOR_REPORTS;
+ const projection=value=>'미국 연기금 주식 '+(value<0?'매도':'매수')+' 예상 약 '+Math.abs(value)+' 십억 USD';
+ // Reuters corroborates the same desk note, not a second observation.
+ return [
+  {source:m.source,url:m.url,detail:m.publishedOn+' 보도 · '+m.kind+' · '+m.target+
+   ' 월말 대상 · '+projection(m.value)+' · 원모델 기준일 미확인 · 분기말과 구분'+publicationNote(m.publishedOn,asOf)},
+  {source:q.source,url:q.url,detail:q.memoDate+' 메모 · '+q.publishedOn+' 보도 · '+q.kind+' · '+q.target+
+   ' 분기말 대상 · '+projection(q.value)+' · 실거래 미확인'+publicationNote(q.publishedOn,asOf)},
+  {source:'Reuters · Goldman Sachs 인용',url:q.corroborationUrl,detail:q.corroborated+
+   ' 보도 · '+q.kind+' · '+q.target+' 분기말 동일 전망 재인용 · 중복 집계 제외'+publicationNote(q.corroborated,asOf)}
+ ];
+}
+
 function referenceComparisons(id,asOf){
  if(id==='fear_greed'){
   const r=cryptoMood,next=SENTIMENT_PUBLIC.fear_greed;
@@ -153,6 +184,7 @@ function referenceComparisons(id,asOf){
     detail:'2026-12-29 기준 · 후행 P/E 28.2배 보고 · 선행 추정치와 구분'},
    ...ntmEditions(NASDAQ_NTM.slice(0,-1),'NDX',asOf)];
  }
+ if(id==='algo_buying')return ctaReports(asOf);
  if(!['retail_buying','pension_buying','institutional_buying'].includes(id))return [];
  const facts=PUBLIC_FACTS.filter(f=>f.id===id&&Number.isFinite(f.value));
  const reports=facts.map(f=>({
@@ -164,7 +196,8 @@ function referenceComparisons(id,asOf){
   const r=PENSION_REVISION_REFERENCE;
   reports.push({source:r.source,url:r.url,
    detail:r.published+' 보도 · '+r.kind+' · 연말 매수 전망 '+r.priorDate+' '+r.prior+
-    ' → '+r.date+' '+r.value+' 십억 USD · 기존 32십억 USD 전망과 산식 동일성 미확인 · 합산 및 실거래 반영 제외'});
+    ' → '+r.date+' '+r.value+' 십억 USD · 기존 32십억 USD 전망과 산식 동일성 미확인 · 합산 및 실거래 반영 제외'+publicationNote(r.published,asOf)});
+  reports.push(...pensionReports(asOf));
  }
  // One article can report several observation weeks. Match the full
  // observation and edition, never discard a second date on the same URL.

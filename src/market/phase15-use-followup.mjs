@@ -28,6 +28,22 @@ export const HBM_GB_REPORTS=[
 ];
 export const RETAIL_REPORT={published:'2026-12-29',source:'HKWDB · Vanda Research 보도 인용',url:'https://www.hkwdb.com/en/news/1308506',points:[{date:'2025-11-30',value:175},{date:'2026-11-30',value:55}]};
 export const PENSION_REPORTS=PUBLIC_FACTS.filter(r=>r.id==='pension_buying').sort((a,b)=>a.publishedOn.localeCompare(b.publishedOn));
+// Reuse previously recorded public Tickmill figures, US equities, flat scenario only.
+export const CTA_PUBLIC_REFERENCE=Object.freeze({
+ source:'Tickmill · Goldman Sachs 모델 인용',kind:'추정/2차 보도',unit:'십억 USD',
+ points:[
+ ['2026-10-13',5.27,8.39,'institutional-insights-goldman-sachs-sp500-flows-positioning-update-131026',null],
+ ['2026-11-03',-4.41,-16,'institutional-insights-goldman-sachs-sp500-flows-positioning-update-31126',null],
+ ['2026-11-17',9.86,8.01,'institutional-insights-goldman-sachs-us-equity-positioning-levels-171126',null],
+ ['2026-12-01',-3.54,4.63,'institutional-insights-goldman-sachs-sp500-positioning-key-levels-11226/','2026-11-30']
+ ].map(([date,weekly,monthly,path,referenceDate])=>({date,weekly,monthly,referenceDate,modelAsOf:null,url:'https://www.tickmill.com/blog/'+path})),
+ separate:{published:'2026-12-09',referenceDate:'2026-12-04',value:3.4,source:'BTCC / Wall Street CN · Goldman 모델 보도',url:'https://www.btcc.com/en-CA/news/deep-article/15983'}
+});
+// US pension equity rebalancing projections, not observed transactions.
+export const PENSION_PRIOR_REPORTS=Object.freeze({
+ quarter:{publishedOn:'2026-09-30',memoDate:'2026-09-28',target:'2026-09-30',value:-33,kind:'추정/2차 보도',source:'Investing.com · Goldman Sachs',url:'https://www.investing.com/news/stock-market-news/us-pension-funds-seen-selling-33-billion-in-stocks-in-nearterm-goldman-4924611',corroborated:'2026-10-01',corroborationUrl:'https://www.reuters.com/markets/wealth/bond-selloff-could-mean-outsized-portfolio-changes-quarters-end-2026-10-01/'},
+ month:{publishedOn:'2026-05-29',target:'2026-05-31',value:-14,kind:'추정/2차 보도',source:'Tickmill · Goldman Sachs',url:'https://www.tickmill.com/blog/institutional-insights-goldman-sachs-month-end-rebalancing-flows-to-know'}
+});
 // Separate reported vintage, not a canonical estimate or realized flow.
 export const PENSION_REVISION_REFERENCE={date:'2026-12-28',published:'2026-12-30',value:12,priorDate:'2026-12-15',prior:63,kind:'추정/2차 보도',source:'HKWDB · Goldman Sachs Shayna Peart 12/28 전망 인용',url:'https://www.hkwdb.com/en/news/1308664'};
 // Lipper public weekly flow reports: total US equity funds, not institutional direct cash trades.

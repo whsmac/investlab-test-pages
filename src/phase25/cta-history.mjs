@@ -3,9 +3,19 @@
 import {CTA_PRIOR_SOURCES,CTA_PRIOR_RECEIPT} from '../market/phase15-cta-prior-editions-local-report.mjs';
 import {CTA_MONTHLY_PRIOR_SOURCES,CTA_MONTHLY_PRIOR_RECEIPT,ctaConditionLabel} from '../market/phase15-cta-monthly-local-report.mjs';
 import {CTA_ADDITIONAL_SOURCES,CTA_ADDITIONAL_RECEIPT} from '../market/phase15-cta-additional-local-report.mjs';
+import {CTA_PUBLIC_REFERENCE} from '../market/phase15-use-followup.mjs';
 import {weeklyMeans} from './weekly-bridge.mjs';
 
 const scenarios=['flat','up','down'];
+// Use only to check the existing owner edition. A flat-only report cannot
+// create new scenarios or substitute for an unverified private source.
+function matchesFlatReport({date,url,horizon,values}){
+ const {points,separate}=CTA_PUBLIC_REFERENCE;
+ const row=points.find(p=>p.date===date&&p.url===url);
+ const expected=row?(horizon==='1w'?row.weekly:row.monthly):
+  horizon==='1w'&&date===separate.published&&url===separate.url?separate.value:null;
+ return Number.isFinite(expected)&&values[0]?.scenario==='flat'&&values[0].valueUsdBillion===expected;
+}
 export function ctaEditions(reports,now){
  const editions=[];
  for(const [view,receipt,sources,horizon] of [
@@ -27,10 +37,13 @@ export function ctaEditions(reports,now){
     condition:values.length===1?'횡보만 보도':'상승·하락 폭 미기재',values});
   }
  }
- return editions.filter(e=>[1,3].includes(e.values.length)&&e.values.every((v,i)=>
-  v.scenario===scenarios[i]&&Number.isFinite(v.valueUsdBillion))).map(({values,...e})=>({
-   ...e,votes:values.map(v=>Math.sign(v.valueUsdBillion))
-  })).sort((a,b)=>a.date.localeCompare(b.date));
+ // Retain a dated marker so priorCTA never falls back past a conflict.
+ // Earlier origins and other horizons can still use their own editions.
+ return editions.map(({values,...e})=>{
+  const valid=[1,3].includes(values.length)&&matchesFlatReport({...e,values})&&
+   values.every((v,i)=>v.scenario===scenarios[i]&&Number.isFinite(v.valueUsdBillion));
+  return {...e,votes:valid?values.map(v=>Math.sign(v.valueUsdBillion)):[]};
+ }).sort((a,b)=>a.date.localeCompare(b.date));
 }
 
 export function ctaStudies(weekly,paths,rows,editions){
@@ -39,7 +52,7 @@ export function ctaStudies(weekly,paths,rows,editions){
   const matches=[];
   for(const row of rows){
    const found=editions.filter(e=>e.horizon===horizon&&row.start<e.date&&e.date<=row.end);
-   if(found.length===1&&!row.extra.includes('algo_buying'))matches.push({row,edition:found[0]});
+   if(found.length===1&&found[0].votes.length&&!row.extra.includes('algo_buying'))matches.push({row,edition:found[0]});
   }
   const paired=matches.filter(m=>m.edition.votes.length===3);
   if(!paired.length)return [];

@@ -36,3 +36,22 @@ test('partial horizons use only realized sessions and duplicate IDs fail closed'
  const base=Array.from({length:21},(_,i)=>[String(i),1]);
  assert.equal(editionErrors(base,{votes:[['0',1]]},()=>0),null);
 });
+
+test('1.5 CTA flat reports validate matching owner horizons without adding observations',async()=>{
+ const {ctaEditions}=await import('../src/phase25/cta-history.mjs');
+ const {CTA_PUBLIC_REFERENCE:ref}=await import('../src/market/phase15-use-followup.mjs');
+ const now=new Date('2026-12-31T00:00:00Z');
+ assert.deepEqual(ctaEditions({},now),[]);
+ const view=key=>({status:'ready',rows:ref.points.filter(p=>p.date!=='2026-11-03').map(p=>({
+  publishedOn:p.date,url:p.url,scenarios:['flat','up','down'].map((scenario,i)=>({scenario,valueUsdBillion:[p[key],1,-1][i]}))
+ }))});
+ const weekly=view('weekly'),monthly=view('monthly');
+ const read=()=>ctaEditions({weekly,monthly},now);
+ assert.equal(read().length,6);
+ assert.deepEqual(priorCTA(read(),'2026-12-02').votes,[1,1,-1]);
+ monthly.rows.at(-1).scenarios[0].valueUsdBillion=weekly.rows.at(-1).scenarios[0].valueUsdBillion;
+ assert.equal(priorCTA(read(),'2026-12-02'),null);
+ assert.deepEqual(priorCTA(read(),'2026-11-18').votes,[1,1,-1]);
+ assert.equal(read().filter(e=>e.horizon==='1w'&&e.votes.length===3).length,3);
+ assert.deepEqual(read().filter(e=>!e.votes.length).map(e=>[e.horizon,e.date]),[['1m','2026-12-01']]);
+});

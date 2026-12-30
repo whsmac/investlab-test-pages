@@ -508,3 +508,26 @@ test('published valuation editions cannot stand in for a daily series even when 
   assert.match(result.excluded.find(r=>r.id===id).reason,/대안 통계/);
  }
 });
+
+test('CTA and pension reports remain separate by horizon, release and target in the 47 inputs',()=>{
+ const rows=inputRoutes({used:[],excluded:[]},true,{},'2026-12-29');
+ const refs=id=>rows.find(r=>r.route.id===id).reference.comparisons;
+ const cta=refs('algo_buying'),pension=refs('pension_buying');
+ assert.equal(cta.length,5);
+ assert.match(cta[3].detail,/12-01 보도.*11-30 종가 참조.*기준일 미확인.*1주 -3.54.*1개월 4.63/);
+ assert.match(cta[4].detail,/12-09 보도.*12-04 종가 참조.*1주 3.4.*1개월 값 미확인/);
+ assert.equal(pension.filter(r=>r.detail.includes('약 33 십억 USD')).length,1);
+ assert.ok(pension.some(r=>/10-01 보도.*동일 전망 재인용/.test(r.detail)));
+ assert.ok(pension.some(r=>/05-31 월말 대상.*매도 예상 약 14/.test(r.detail)));
+ assert.ok(pension.some(r=>/12-30 보도.*전망 기준일 이후 공개/.test(r.detail)));
+ const csv=routeCsv(rows,'SPX','2026-12-29','v3');
+ for(const id of ['algo_buying','pension_buying']){
+  for(const r of refs(id)){
+   assert.ok(csv.includes(r.detail)&&csv.includes(r.url));
+   const item={...series(id),modelEligible:true};
+   item.rows[0].sourceUrl=r.url+'#report';
+   const result=weigh(new Map([[id,item]]),matches,date(29),true);
+   assert.match(result.excluded.find(e=>e.id===id).reason,/대안 통계/);
+  }
+ }
+});
