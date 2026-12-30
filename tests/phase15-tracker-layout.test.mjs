@@ -42,9 +42,12 @@ test('public evidence is visible as a separate read-only reference, never overri
  assert.equal(c.value,105.96);assert.equal(c.unit,'가격 포인트');assert.match(c.note,/346.7bp/);
  assert.equal(dashboardReference({...item('cdx_hy'),rows:[{date:'2026-12-29',value:345}]},'1w'),null);
  const p=dashboardReference(item('nasdaq100_forward_pe'),'1w');
- assert.equal(p.asOf,null);assert.equal(p.discrete,true);assert.equal(p.points.length,2);
+ assert.equal(p.value,18.9);assert.equal(p.asOf,null);assert.equal(p.discrete,true);assert.equal(p.points.length,2);
  assert.equal(dashboardReference(item('sox_forward_pe'),'1m').display,'12배 미만');
  assert.match(dashboardReference(item('nasdaq100_growth_margin'),'1m').note,/순이익률 전망은 미확보/);
+ assert.equal(dashboardReference(item('nasdaq'),'1m').value,24936.33);
+ assert.equal(dashboardReference({...item('nasdaq'),rows:[{date:'2026-12-28',value:25090.63}]},'1m').asOf,'2026-12-29');
+ assert.equal(dashboardReference({...item('nasdaq'),rows:[{date:'2026-12-29',value:24936.33}]},'1m'),null);
  assert.equal(dashboardReference(item('cpi_core'),'1m').value,2.9);
  assert.equal(dashboardReference({...item('cpi_core'),rows:[{date:'2026-11-01',value:2.888}]},'1m'),null);
 });
@@ -65,10 +68,17 @@ test('follow-up keeps disclosed observations, report vintages and holdings compa
  const fixture={...filing,priceMode:'latest-common',priceDate:'2026-12-29',baseline:'2026-12-22'};
  const view=supplementFilingPrices(fixture);
  const joined=view.tiles.filter(t=>t.mappingKind==='issuer-share-class');
- assert.equal(joined.length,13);
- assert.equal(joined.filter(t=>Number.isFinite(t.change)).length,7);
+ assert.equal(joined.length,16);
+ assert.equal(joined.filter(t=>Number.isFinite(t.change)).length,8);
  const month=supplementFilingPrices({...fixture,baseline:"2026-11-27"});
- assert.equal(month.tiles.filter(t=>Number.isFinite(t.change)).length,8);
+ assert.equal(month.tiles.filter(t=>Number.isFinite(t.change)).length,13);
+ for(const [ticker,a,b] of [['V',429.56,446.89],['ABBV',291.88,295.04],['MRK',141.32,138.08],['HD',362.15,330.36],['KO',97.40,94.70]]){
+  const t=month.tiles.find(t=>t.ticker===ticker);
+  assert.equal(t.baselineClose,a);assert.equal(t.priceClose,b);assert.ok(Math.abs(t.change-(b/a-1)*100)<1e-8);
+  assert.ok(t.priceSourceUrl&&t.baselinePriceSourceUrl);
+ }
+ assert.equal(supplementFilingPrices({...fixture,priceDate:'2026-12-30',baseline:'2026-11-27'}).tiles.filter(t=>Number.isFinite(t.change)).length,0);
+
  assert.ok(month.tiles.filter(t=>Number.isFinite(t.change)).every(t=>t.baselinePriceSourceUrl));
  const altered={...fixture,tiles:fixture.tiles.map(t=>t.line===66?{...t,shares:t.shares+1}:t)};
  assert.equal(supplementFilingPrices(altered).tiles.find(t=>t.line===66).ticker,null);
