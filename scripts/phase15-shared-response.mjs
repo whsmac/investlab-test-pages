@@ -37,6 +37,12 @@ export function sharedResponseLoader(input,fetchPublic,now=new Date(),{internalR
     cache.set(url,{body,url,retrievedAt:row.retrievedAt,sha256:row.sha256,via:row.via});
   }
  }
+ // Inspection must not increment reuse counts or consume a response.
+ function hasUsable(url,max){
+   const r=cache.get(url);
+   return !blocked.has(url)&&!!r&&r.body.length<=max&&
+    (!internalRetry||internalRetryCurrent(r.retrievedAt,clock(),url));
+ }
  function cached(url,max){
    if(blocked.has(url))throw Error('shared-response-review');
    const r=cache.get(url);
@@ -47,7 +53,7 @@ export function sharedResponseLoader(input,fetchPublic,now=new Date(),{internalR
    return {url,body:Buffer.from(r.body),retrievedAt:r.retrievedAt};
   }
  return {
-  cached,
+  cached,hasUsable,
   async load(url,max){return cached(url,max)??fetchPublic(url,max);},
   report:()=>({reused:{...counts},ignored,conflictingOrInvalid:blocked.size})
  };

@@ -103,10 +103,10 @@ const copyBody=body=>{
  if(ArrayBuffer.isView(body))return new Uint8Array(body.buffer,body.byteOffset,body.byteLength).slice();
  throw Error('invalid-source-response');
 };
-export function guardedLoader(gate,load,{reuseTerminalHttpFailures=false,priorTerminal=[],positiveUrls=[],onTerminal=async()=>{},clock=()=>new Date()}={}){
+export function guardedLoader(gate,load,{reuseTerminalHttpFailures=false,priorTerminal=[],positiveUrls=[],hasPositive,onTerminal=async()=>{},clock=()=>new Date()}={}){
  const cache=new Map(),issues=new Map(),terminal=new Map(),prior=new Map(),ambiguous=new Set(),positive=new Set(positiveUrls);let capture=null;
  for(const r of priorTerminal){
-  if(!reuseTerminalHttpFailures||!usableTerminalRetryRecord(r,clock())||positive.has(r.url))continue;
+  if(!reuseTerminalHttpFailures||!usableTerminalRetryRecord(r,clock())||!hasPositive&&positive.has(r.url))continue;
   if(prior.has(r.url))ambiguous.add(r.url);else prior.set(r.url,{...r});
  }
  for(const url of ambiguous)prior.delete(url);
@@ -137,7 +137,10 @@ export function guardedLoader(gate,load,{reuseTerminalHttpFailures=false,priorTe
    terminal.delete(url);
   }
   const earlier=prior.get(url);
-  if(earlier){
+  // A positive retry response can expire while earlier lanes are running.
+  // Test usability at the actual consumer, not only at runner startup.
+  // Once a response is coalesced in this execution, do not override it.
+  if(earlier&&!cache.has(url)&&!hasPositive?.(url,max)){
    prior.delete(url);
    if(usableTerminalRetryRecord(earlier,clock())){
     terminal.set(url,{...earlier,fromPrior:true});note(url,earlier.status,earlier.observedAt,true);

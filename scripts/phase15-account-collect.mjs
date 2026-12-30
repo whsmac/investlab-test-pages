@@ -800,7 +800,7 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const shared=sharedResponseLoader(sharedInput,downloadRaw,now,{internalRetry:!explicitShared});
  const terminalRetry=await reviewStore.openTerminalRetry({explicit:explicitShared});
  loadGuarded=guardedLoader(sourceGate,shared.load,{reuseTerminalHttpFailures:true,priorTerminal:terminalRetry.records,
-  positiveUrls:sharedInput?.responses.map(r=>r?.url)??[],onTerminal:terminalRetry.save});
+  hasPositive:shared.hasUsable,onTerminal:terminalRetry.save});
  // Reuse a local phase-one publication if available. Never fetch the file here.
  let benchmarks=null;
  if(needsBenchmarkInput(reuse)){

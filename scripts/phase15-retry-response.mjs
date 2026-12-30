@@ -31,7 +31,12 @@ export async function buildRetryResponses(audit,peek,{now=new Date(),explicit=fa
    ambiguous.add(row.url);continue;
   }
   const r=await peek(row.url);
-  if(!r||r.url!==row.url||r.retrievedAt!==row.retrievedAt||!Buffer.isBuffer(r.body)||!r.body.length||r.body.length>LIMIT)continue;
+  if(!r||r.url!==row.url||r.retrievedAt!==row.retrievedAt||!Buffer.isBuffer(r.body)||!r.body.length||r.body.length>LIMIT){
+   // A second diagnostic for the same exact URL may disagree with the
+   // response's original retrieval coordinate. Do not retain either as a
+   // clean replay simply because another diagnostic matched.
+   ambiguous.add(row.url);continue;
+  }
   const item={...row,via:'tracker',status:200,free:true,bodyBase64:r.body.toString('base64'),sha256:digest(r.body)};
   if(byUrl.has(row.url)&&byUrl.get(row.url).sha256!==item.sha256)ambiguous.add(row.url);
   byUrl.set(row.url,item);
