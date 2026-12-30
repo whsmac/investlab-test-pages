@@ -1,3 +1,5 @@
+import {publicValue} from './public-inputs.mjs';
+import {SUPPLIER_INVENTORY} from '../market/phase15-public-gap-followup.mjs';
 import {walkPanel} from './owner-walk.mjs';
 import {ownerOutcomePanel} from './owner-outcomes.mjs';
 import {reportPanel} from './owner-reports.mjs';
@@ -123,6 +125,12 @@ export async function render(root,market){
     el(panel,'a','출처 보기').href=r.url;
    }
   }
+  function consolidatedInventory(panel,name){
+   const company=SUPPLIER_INVENTORY.find(r=>r.name===name);
+   el(panel,'p','연결 전체 순재고 장부금액 · '+company.unit+' · '+company.kind+' · '+company.rows.map(r=>r.date+' '+fmt(r.total)).join(' → '));
+   el(panel,'small','제품별 수량이나 재고 일수가 아니며 모델 계산에서 제외합니다.');
+   for(const source of company.sources)el(el(panel,'p'),'a',source.label).href=source.url;
+  }
   const filing=inventoryFiling(Date.now());
   if(filing){
    const panel=fold(area,'제안 v156 · SK하이닉스 재고 공시 대조');
@@ -131,6 +139,7 @@ export async function render(root,market){
    el(panel,'small',filing.limit);
    el(panel,'a','SEC 공시 원문').href=filing.url;
    el(panel,'a',' 제출일 확인').href=filing.index;
+   consolidatedInventory(panel,'SK하이닉스');
   }
   const ndxScope=ndxReportScope(Date.now());
   if(ndxScope){
@@ -187,6 +196,7 @@ export async function render(root,market){
    el(panel,'small',ds.limit);
    el(panel,'a','삼성전자 공시 원문').href=ds.url;
    el(panel,'a',' 공개일 확인').href=ds.index;
+   consolidatedInventory(panel,'삼성전자');
   }
   const refs=memoryReferences(Date.now());
   if(refs){
@@ -220,7 +230,7 @@ export async function render(root,market){
   if(coverage?.cross&&path.length)disposeStudy=localMacroPanel(area,coverage,path,last,ticker.value);
   else publicAssumptions(area,coverage,path,last,ticker.value);
   if(coverage)intakePanel(area,last.date,coverage,!!path.length);
-  if(coverage)disposeRoutes=inputRoutePanel(area,coverage,!!path.length,ticker.value,last.date,models[market.model]);
+  if(coverage)disposeRoutes=inputRoutePanel(area,coverage,!!path.length,ticker.value,last.date,models[market.model],market);
   if(market.publication){
    const check=fold(area,'제안 v150 · 후속 게시본 확인');
    for(const line of publicationNotes(market.indices,market.publication,new Date()))el(check,'p',line);
@@ -262,7 +272,7 @@ export async function render(root,market){
    }
    for(const v of coverage.used){
     const summary=v.currentOnly?v.description+' · '+(v.sign>0?'상승':v.sign<0?'하락':'중립')+' 신호':'비교 '+v.comparable+'건';
-    const line=el(inputs,'p',v.label+' · '+(v.reportEstimate?'누적 추정':v.fieldLabels?v.fieldLabels.join(' / '):v.fields.map(fmt).join(v.scenario?' ~ ':' / ')+' '+v.unit)+' · '+(v.reportEstimate||v.mix?'보도일 '+v.date:v.scenario?(v.date.length===7?'발표월 ':'발표일 ')+v.date:v.previousDate?v.previousDate+' → '+v.date:'기준일 '+v.date)+' · '+v.source+' · '+(v.estimated?'추정':'보고')+' · '+summary);
+    const line=el(inputs,'p',v.label+' · '+(v.reportEstimate?'누적 추정':v.fieldLabels?v.fieldLabels.join(' / '):publicValue(v)||v.fields.map(fmt).join(v.scenario?' ~ ':' / ')+' '+v.unit)+' · '+(v.reportEstimate||v.mix?'보도일 '+v.date:v.scenario?(v.date.length===7?'발표월 ':'발표일 ')+v.date:v.previousDate?v.previousDate+' → '+v.date:'기준일 '+v.date)+' · '+v.source+' · '+(v.estimated?'추정':'보고')+' · '+summary);
     if(v.currentOnly){
      const link=el(line,'a',' 원천 →');
      link.href=v.url;link.target='_blank';link.rel='noopener noreferrer';

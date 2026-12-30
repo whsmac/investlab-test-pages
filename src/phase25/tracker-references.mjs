@@ -1,4 +1,4 @@
-// Phase 1.5 800cd82, public display evidence only. Never join these snapshots
+// Phase 1.5 ea323793, public display evidence only. Never join these snapshots
 // to model histories, private receipts or an earlier forecast's inputs.
 import {dashboardReference} from '../market/phase15-dashboard-reference.mjs';
 import {FARSIDE_B174} from '../market/phase15-btc-farside-audit.mjs';
@@ -6,6 +6,20 @@ import {GS_FLOW,ICI_DOMESTIC} from '../market/phase15-public-gap-followup.mjs';
 import {SENTIMENT_PUBLIC,HBM_GB_REPORTS,NASDAQ_NTM} from '../market/phase15-use-followup.mjs';
 import {MEMORY_SPOT} from '../market/phase15-memory-spot-reference.mjs';
 import {DEFINITION_NOTES} from '../market/phase15-public-evidence.mjs';
+
+import {NDX_XTB_REPORT} from '../market/phase15-ndx-valuation-report.mjs';
+
+function comparison(id,r){
+ if(id==='cdx_ig'||id==='cdx_hy'){
+  const first=r.points[0];
+  return first.date+' 보고 '+first.value+' '+r.unit+' · '+r.periodNote;
+ }
+ if(id==='cnn_fear_greed')return '2차 표시 기준 전일 '+r.prior+'점 · 1주 전 '+r.week+'점 · 1개월 전 '+r.month+'점 · 1년 전 '+r.year+'점 · 직접 원표 미확인';
+ if(id==='nasdaq100_forward_pe'){
+  const {publisher,publishedOn,kind,comparison:c}=NDX_XTB_REPORT;
+  return publisher+' '+publishedOn+' '+kind+' '+c.current+'배 · 관측 시각 미확인 · '+c.startYear+'~'+c.endYear+' 평균 '+c.average+'배 · '+c.percentile+'백분위 · Nasdaq 평가일 자료와 별도';
+ }
+}
 
 function snapshot(id){
  const mood=SENTIMENT_PUBLIC[id];
@@ -42,7 +56,12 @@ function snapshot(id){
  return dashboardReference({id},'1Y');
 }
 
-export function trackerReference(id,input){
+export function trackerReference(id,input,fx,asOf){
+ if(id==='usdkrw'&&(!input||input.source==='Federal Reserve H.10 DEXKOUS')){
+  const row=fx?.rows?.findLast(r=>r.source==='Yahoo Finance KRW=X'&&r.date<=asOf&&(!input||r.date>input.date)&&Number.isFinite(r.close));
+  if(row)return {date:row.date,display:row.close.toFixed(2)+' KRW/USD',kind:'보고',source:row.source,
+   url:'https://whsmac.github.io/investlab-test-pages/data/recent-usdkrw-history.json',note:'보조 환율 · 연준 H.10 비교 이력에 합산하지 않음'};
+ }
  const r=snapshot(id);
  if(!r)return null;
  const monthly=/^(m2|cpi_.+|ppi_.+|pce_.+)$/.test(id);
@@ -50,6 +69,6 @@ export function trackerReference(id,input){
  const display=r.display??[r.value,r.unit].join(' ');
  const conflict=id==='nasdaq100'&&input?.date===date&&Number.isFinite(input.fields?.[0])&&
   input.fields[0].toFixed(2)!==r.value.toFixed(2);
- const note=[r.note,conflict&&'같은 날짜의 모델 입력 '+input.fields[0].toFixed(2)+'pt와 다름 · 원표 대조 전 · 입력값 유지'].filter(Boolean).join(' · ');
- return {date,display,kind:r.kind,source:r.source,url:r.url,note,conflict};
+ const note=[r.note,comparison(id,r),conflict&&'같은 날짜의 모델 입력 '+input.fields[0].toFixed(2)+'pt와 다름 · 원표 대조 전 · 입력값 유지'].filter(Boolean).join(' · ');
+ return {comparisonUrl:id==='nasdaq100_forward_pe'?NDX_XTB_REPORT.source:null,date,display,kind:r.kind,source:r.source,url:r.url,note,conflict};
 }

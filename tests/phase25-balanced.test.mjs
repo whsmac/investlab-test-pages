@@ -52,7 +52,10 @@ test('withholds multiple unconfirmed futures rows while resolving one response p
    observations:[27,28,29].map(i=>({trading_date:date(i),ticker:'CL=F',source_symbol:'CL=F',currency:'USD',price_basis:'unadjusted_close',close_price:80}))});
   throw Error('missing');
  };
- const {items}=await readForecast({context:true,today:new Date(date(30)),origin:'http://127.0.0.1:8765/market-forecast.html',fetcher});
+ const {items,inputIssues}=await readForecast({context:true,today:new Date(date(30)),origin:'http://127.0.0.1:8765/market-forecast.html',fetcher});
+ assert.match(inputIssues.usdkrw,/H.10/);
+ assert.match(inputIssues.us10y,/관측 없음/);
+ assert.equal(inputIssues.wti,undefined);
  assert.deepEqual(items.get('wti').rows.map(r=>r.date),[date(27)]);
  assert.equal(urls.length,4);assert.equal(new Set(urls).size,4);
 });

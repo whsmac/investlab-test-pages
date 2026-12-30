@@ -1,0 +1,19 @@
+// Diagnostics for already loaded public data. No lookups or model inputs.
+export function publicInputIssues(quotes,fx){
+ const issues={};
+ if(!quotes){
+  issues.us10y=issues.wti='시장 시세 게시 파일 확인 불가 (미국 10년물·WTI)';
+ }else{
+  if(!quotes.series.get('^TNX')?.length)issues.us10y='게시 파일에 미국 10년물 관측 없음';
+  if(!quotes.series.get('CL=F')?.length)issues.wti='게시 파일에 확정된 WTI 종가 없음';
+ }
+ if(!fx||fx.primaryFailed)issues.usdkrw='연준 H.10 환율 게시 이력 확인 불가';
+ else if(!fx.rows.some(r=>r.source==='Federal Reserve H.10 DEXKOUS'))issues.usdkrw='게시 파일에 연준 H.10 환율 이력 없음';
+ return issues;
+}
+
+export function publicValue(input){
+ if(!input||input.currentOnly||!input.fields?.length||!input.fields.every(Number.isFinite))return '';
+ const digits=input.id==='us10y'?3:2;
+ return input.fields.map(n=>n.toLocaleString('ko-KR',{minimumFractionDigits:digits,maximumFractionDigits:digits})).join(' / ')+' '+input.unit;
+}

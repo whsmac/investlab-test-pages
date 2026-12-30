@@ -81,9 +81,9 @@ function draw() {
 }
 
 let stopWindow;
-function show(rows,items,expired=false) {
+function show(rows,items,inputIssues,expired=false) {
   stopWindow?.();
-  stopWindow=watchModel(picker.value,()=>show(rows,items,true));
+  stopWindow=watchModel(picker.value,()=>show(rows,items,inputIssues,true));
   const result=forecast(rows,$("#algorithm").value,items);
   const {actual,estimates,matches,coverage} = result;
   const latest = actual.at(-1);
@@ -119,6 +119,7 @@ function show(rows,items,expired=false) {
   $('#method').textContent = (models[result.model].startsWith('제안 · ')?'':'제안 · ')+models[result.model]+' 모델. Yahoo Finance의 최근 '+proposal.window+
     '거래일과 유사한 과거 구간 '+matches+'건을 찾았습니다. 20건 이상이면 이후 '+proposal.horizon+
     '거래일의 일자별 누적 수익률 중앙값을 '+latest.date+' 종가에 적용합니다. 연구용 추정치입니다.';
+  if(coverage)for(const warning of new Set(Object.values(inputIssues)))$('#method').textContent+=' '+warning+'.';
   if(coverage&&estimates.length)$('#method').textContent+=' 트래커 '+coverage.used.length+'/47개 활용. 과거 사례의 지표 변화 방향 일치도에 따라 가중치를 0.5~1.5로 조정합니다. 입력이 2개 미만이면 보류합니다.';
   if(['rollingDecline','rollingFollow'].includes(result.model)&&estimates.length)$('#method').textContent+=' 제안 v93 · 후속 게시 자료만 사용하며 이전 검토판의 현재 신호는 이월하지 않습니다. '+(coverage.events.sparseFollow?'발표 직후 대조가 3일 미만이어서 발표 대응일과 직후 거래일을 제외한 비교군만 반영했습니다.':'발표 직후에도 두 지수와 금리의 방향 신호가 유지될 때만 발표 신호를 반영합니다.');
   if(['jointDecline','memoryConfirmation'].includes(result.model)&&estimates.length)$('#method').textContent+=' 제안 v99 · v90의 선행 배수 가정에 12/14와 12/29 동일 규격 현물 호가 대조를 적용합니다. 두 기간의 방향이 맞는 제품 비중으로 DRAM 신호 강도를 제한합니다. 12/29 미국 정규장 마감 전 한정입니다.';
@@ -192,7 +193,7 @@ async function refresh(){
  $('#headline').removeAttribute('title');
  $('#news').removeAttribute('aria-label');
  try {
-  const {indices,briefing,items,fx} = await readForecast({origin:location.href,context:true});
+  const {indices,briefing,items,fx,inputIssues} = await readForecast({origin:location.href,context:true});
   if(briefing.current) $('#headline').textContent = briefing.current.slice(5)+' '+briefing.direction.replace('두 지수 방향·등락 혼재','두 지수 혼조')+' · 뉴스 브리핑';
   const story=publishedNews.find(r=>r.marketDay&&r.marketDay===briefing.current);
   if(story){
@@ -200,7 +201,7 @@ async function refresh(){
     $('#headline').title=story.date+' · '+story.title+' · '+story.source;
     $('#news').setAttribute('aria-label',story.title+' · 뉴스 브리핑으로 이동');
   }
-  ticker.onchange = () => show(indices.get(ticker.value),items);
+  ticker.onchange = () => show(indices.get(ticker.value),items,inputIssues);
   $('#status').hidden = true;
   ticker.onchange();
   try {
