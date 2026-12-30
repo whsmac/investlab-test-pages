@@ -77,6 +77,7 @@ export function verifyPublishedPair(row,files,asOf,today=new Date()){
  const sourceOK=row.id==='usdkrw'?row.source==='Federal Reserve H.10 DEXKOUS':
   row.source===trackerDefinitions.find(d=>d.id===row.id)?.binding.source;
  if(skipped||!freshPair(row.previousDate,row.date,asOf,trackerAges['일간']*dayMs)||row.estimated!==false||!row.source||
+    (row.previousValue!==undefined&&row.previousValue!==prior)||
     row.fields?.length!==1||current!==row.fields[0]||Math.sign(current-prior)!==row.signs?.[0]||
     !sourceOK||(row.id==='wti'&&row.date>=data.generated_on))
   throw Error(row.id+' 게시값·기준일·방향 불일치');

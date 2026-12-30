@@ -6,6 +6,7 @@ import {operationBasis} from './rate-editions.mjs';
 // Phase 1.5 through d628315e, public display evidence only. Never join these snapshots
 // to model histories, private receipts or an earlier forecast's inputs.
 import {dashboardReference} from '../market/phase15-dashboard-reference.mjs';
+import {CLOSE_CROSSCHECK} from '../market/phase15-close-crosscheck.mjs';
 import {FARSIDE_B174} from '../market/phase15-btc-farside-audit.mjs';
 import {h41BasisReference} from '../market/phase15-h41-basis-reference.mjs';
 import {GPU_EXECUTION_LINK,CDX_LCH_REFERENCE,NDX_SIBLIS_REFERENCE,NDX_Q3_REFERENCE,CDX_NEW_REPORT,GS_FLOW,ICI_DOMESTIC} from '../market/phase15-public-gap-followup.mjs';
@@ -375,7 +376,8 @@ function snapshot(id){
  if(id==='btc_etf'){
   const r=FARSIDE_B174;
   return {conflict:r.differentDisplayedTotals>0,source:'Farside / CoinBoss',url:r.sourceUrl,asOf:r.checkedOn,display:'일별 순유입 미확정',kind:'대조 기록 · 수치 제외',
-   note:'검토일 기준 · '+r.latestAllBlankNotInCoinBoss+' Farside 전 항목 공란 · 공통 '+r.commonDateRows+'일 중 '+r.differentDisplayedTotals+'일 합계 차이 · 공란은 0이 아님'};
+   note:'검토일 기준 · '+r.latestAllBlankNotInCoinBoss+' Farside 전 항목 공란 · 공통 '+r.commonDateRows+'일 중 '+r.differentDisplayedTotals+'일 합계 차이 · 소수 첫째 자리 반올림 후에도 '+r.differentAfterRounding+
+    '일 차이 · 공통일 중 전 항목 공란 '+r.allBlankCommonRows+'일 · 공란은 0이 아님'};
  }
  for(const spot of MEMORY_SPOT.groups.filter(g=>g.id===id)){
   const row=spot.rows.find(([name])=>id==='nand_price'?name==='512Gb TLC wafer':name.startsWith('DDR5 16Gb'));
@@ -395,7 +397,8 @@ function snapshot(id){
  if(flow)return {source:GS_FLOW.source,url:GS_FLOW.url,asOf:GS_FLOW.date,kind:'추정',value:GS_FLOW[flow[0]],unit:'십억 USD',note:'보도일 기준 · '+flow[1]+' · 일별 실거래 아님'};
  if(id==='institutional_buying'){
   const r=ICI_DOMESTIC.points.at(-1);
-  return {source:ICI_DOMESTIC.source,url:ICI_DOMESTIC.url,asOf:r.date,value:r.value,unit:'십억 USD',kind:'추정',note:ICI_DOMESTIC.published+' 발표 · 주간 ETF 순발행 · 기관 순매수와 별도'};
+  return {source:ICI_DOMESTIC.source,published:ICI_DOMESTIC.published,url:ICI_DOMESTIC.url,asOf:r.date,value:r.value,unit:'십억 USD',kind:'추정',note:ICI_DOMESTIC.published+' 발표 · 주간 ETF 순발행 · 기관 순매수와 별도 · 같은 발표판 이전 주간 추정 (십억 USD) · '+
+    ICI_DOMESTIC.points.slice(0,-1).map(p=>p.date+' '+p.value).join(' / ')};
  }
  return dashboardReference({id},'1Y');
 }
@@ -433,5 +436,16 @@ export function trackerReference(id,input,fx,asOf){
  const comparisonUrl=id==='nasdaq100_growth_margin'?NDX_Q3_REFERENCE.url:
   id==='nasdaq100_forward_pe'?NDX_XTB_REPORT.source:
   ['cdx_ig','cdx_hy'].includes(id)?CDX_NEW_REPORT.url:null;
- return {comparisons:referenceComparisons(id,asOf),comparisonUrl,date,display,kind:conflictingMood?r.kind+' · 종가 미확정':id==='sp500_forward_pe'?'보고/선행 추정':r.kind,source:r.source,url:r.url,note,conflict};
+ const comparisons=referenceComparisons(id,asOf);
+ const close=CLOSE_CROSSCHECK.rows.find(p=>p.id===id);
+ const priorMatch=close&&input?.previousDate===CLOSE_CROSSCHECK.date&&Number.isFinite(input.previousValue)&&input.publicSourceUrl;
+ const priorMismatch=priorMatch&&input.previousValue.toFixed(2)!==close.fredClose.toFixed(2);
+ if(close){
+  // Only cite the public FRED observation. The local worksheet stays private.
+  comparisons.push({source:'FRED · '+close.symbol,url:close.fredUrl,
+   detail:CLOSE_CROSSCHECK.date+' 종가 '+close.fredClose.toFixed(2)+'pt 보고 · '+close.fredUpdated+' 갱신'+
+    (priorMatch?(priorMismatch?' · 모델 직전 보고값과 불일치 · 원표 대조 필요':' · 모델 직전 보고값과 소수 둘째 자리 일치'):'')+
+    (asOf&&CLOSE_CROSSCHECK.checkedOn>asOf?' · 전망 기준일 이후 대조':'')});
+ }
+ return {comparisons,comparisonUrl,date,display,kind:conflictingMood?r.kind+' · 종가 미확정':id==='sp500_forward_pe'?'보고/선행 추정':r.kind,source:r.source,url:r.url,note,conflict:conflict||!!priorMismatch};
 }

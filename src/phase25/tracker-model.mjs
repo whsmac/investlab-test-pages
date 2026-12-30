@@ -102,7 +102,11 @@ function signal(def,item,balanced,asOf){
   if(!a||b.gap||b.source!==a.source||a.estimated!==b.estimated||
      Date.parse(date)-Date.parse(b.date)>day*maxAge||
      Date.parse(b.date)-Date.parse(a.date)>day*maxAge)return null;
-  return {...b,previousDate:a.date,signs:b.fields.map((v,i)=>Math.sign(v-a.fields[i]))};
+  // Carry only the validated public scalar for the current comparison.
+  // Never copy a history row or a retrospective account input.
+  const prior=publicClose&&balanced&&date===asOf&&!b.estimated&&a.fields.length===1?
+   {previousValue:a.fields[0]}:{};
+  return {...b,...prior,previousDate:a.date,signs:b.fields.map((v,i)=>Math.sign(v-a.fields[i]))};
  };
 }
 // Reuse all eligibility and availability checks from historical matching.

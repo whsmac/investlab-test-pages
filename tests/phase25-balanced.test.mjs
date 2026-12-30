@@ -122,6 +122,7 @@ test('the v3 audit rejects skipped, duplicate or mismatched source observations'
  const check=changes=>verifyPublishedPair({...row,...changes},files,date(3));
  assert.equal(check().previousValue,101);
  assert.throws(()=>verifyPublishedPair(row,files,date(8)),/불일치/);
+ assert.throws(()=>check({previousValue:100}),/불일치/);
  assert.throws(()=>check({fields:[103]}),/불일치/);
  assert.throws(()=>check({signs:[-1]}),/불일치/);
  assert.throws(()=>check({source:'Other'}),/불일치/);
@@ -159,6 +160,20 @@ test('public direction uses the issued observation pair, not the later display q
  assert.equal(original.url,undefined);
  const other=inputRoutes({used:[{...original,source:'other'}],excluded:[]},true);
  assert.equal(other.find(r=>r.route.id==='usdkrw').input.publicSourceUrl,undefined);
+});
+
+test('public previous value stays on the same pair and FRED only checks the matching day',()=>{
+ const id='nasdaq100',source=series(id).binding.source;
+ const input={id,source,previousDate:'2026-12-28',previousValue:27924.630859375,date:'2026-12-29',
+  fields:[27755.76953125],signs:[-1],estimated:false,unit:'지수 포인트'};
+ const route=changes=>inputRoutes({used:[{...input,...changes}],excluded:[]},true,{},input.date).find(r=>r.route.id===id);
+ const ref=route({});
+ assert.match(ref.input.description,/직전 보고값 27,924\.63 지수 포인트/);
+ assert.match(ref.reference.comparisons.at(-1).detail,/모델 직전 보고값과 소수 둘째 자리 일치/);
+ assert.equal(route({previousValue:27924.64}).reference.conflict,true);
+ assert.doesNotMatch(route({previousDate:'2026-12-24'}).reference.comparisons.at(-1).detail,/모델 직전/);
+ assert.equal(route({private:true}).input.description,undefined);
+ assert.match(route({previousValue:27755.77}).input.description,/반올림 전 수치/);
 });
 
 test('ETF diagnostics stay empty without usable same-period prices',async()=>{
@@ -468,6 +483,8 @@ test('H.10 input shows the age of the actual observation even without a Yahoo re
  const routes=inputRoutes(coverage,true,{},date(34));
  const input=routes.find(r=>r.route.id==='usdkrw').input;
  assert.match(input.description,/5일 전 관측 .*H.10 관측일 기준 .*최초 공개 시각 미확인/);
+ assert.equal(input.previousValue,228);
+ assert.match(input.description,/직전 보고값 228\.00/);
  assert.equal(coverage.used[0].description,undefined);
 });
 

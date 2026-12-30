@@ -86,13 +86,17 @@ export function publicComparison(input,asOf){
  const {source,sourceUrl}=byId.get(input.id).binding;
  const expected=input.id==='usdkrw'?'Federal Reserve H.10 DEXKOUS':source;
  if(input.source!==expected)return input;
+ const previous=input.previousValue;
+ const comparable=Number.isFinite(previous)&&Math.sign(input.fields[0]-previous)===input.signs[0];
+ const prior=comparable?publicValue({...input,fields:[previous]}):'';
+ const pair=prior?' · 직전 보고값 '+prior+(prior===publicValue(input)&&input.signs[0]!==0?' (반올림 전 수치로 방향 판정)':''):'';
  const direction=['하락','보합','상승'][input.signs[0]+1];
  const count=Number.isInteger(input.comparable)?' · 과거 비교 가능 '+input.comparable+'건':'';
  const days=validDay(asOf)&&validDay(input.date)?(Date.parse(asOf)-Date.parse(input.date))/86400000:0;
  const age=days>0?' · 전망 기준일보다 '+days+'일 전 관측':'';
  const basis=input.id==='usdkrw'?' · H.10 관측일 기준 · 최초 공개 시각 미확인':'';
  return {...input,publicSourceUrl:sourceUrl,url:input.url??sourceUrl,description:input.description??
-  (input.previousDate+' → '+input.date+' · '+direction+count+age+basis)};
+  (input.previousDate+' → '+input.date+' · '+direction+count+age+basis+pair)};
 }
 
 export function inputSummary(market,result){

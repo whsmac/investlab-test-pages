@@ -7,6 +7,7 @@ import {NDX_SIBLIS_REFERENCE,GS_FLOW,CDX_LCH_REFERENCE,CDX_NEW_REPORT,ICI_DOMEST
 import {IRATES_CDX_SOURCE,IRATES_CDX_PROVIDER} from '../market/phase15-irates-cdx-policy.mjs';
 import {CTA_PUBLIC_REFERENCE,PENSION_PRIOR_REPORTS,PENSION_REPORTS,PENSION_REVISION_REFERENCE} from '../market/phase15-use-followup.mjs';
 import {SENTIMENT_PUBLIC,HBM_GB_REPORTS,HBM_LTA_RANGE_REFERENCE,NDX_SIGNAL_FRESCO_PE,CDX_MATTERFACT_HISTORY,NDX_BOYCE_PE,NDX_NTM_EARNINGS_FORECAST,CNN_PENDING_CLOSE,GPU_EXECUTED_ROLLING,BOFA_CLIENT_FLOW,GPU_RETAIL_OFFER_REFERENCE,GPU_PUBLIC_MTD,NDX_SIBLIS_SEPT,NDX_STERLING_EPS,NDX_CY_ESTIMATE,NDX_QUARTER_REPORT,NDX_Q2_OFFICIAL,NDX_Q3_OFFICIAL_REPORTS,NDX_NET_INCOME_Q_REPORT,NASDAQ_NTM,SOX_NTM,CDX_TERMINALFIN,LIPPER_US_EQUITY,CNN_BENZINGA_HISTORY,CNN_CLOSE_CORROBORATION,CNN_CLOSE_REFERENCE,HBM_PUBLIC_METHOD} from '../market/phase15-use-followup.mjs';
+import {CLOSE_CROSSCHECK} from '../market/phase15-close-crosscheck.mjs';
 import {dashboardReference} from '../market/phase15-dashboard-reference.mjs';
 import {WTS_SOX_REPORT} from '../market/phase15-sox-wts-public-reference.mjs';
 import {DEFINITION_NOTES,PUBLIC_FACTS} from '../market/phase15-public-evidence.mjs';
@@ -101,7 +102,10 @@ const secondaryCloses=referenceSet([SENTIMENT_PUBLIC.cnn_fear_greed.url,SENTIMEN
  ...cnnSnapshots.flatMap(r=>[r.source,r.url]),CNN_BENZINGA_HISTORY.source,...CNN_BENZINGA_HISTORY.points.map(p=>p.url),
  CNN_CLOSE_REFERENCE.source,CNN_CLOSE_REFERENCE.url,CNN_CLOSE_CORROBORATION.source,CNN_CLOSE_CORROBORATION.url]);
 const chipLinks=new Map(Object.entries(chipReferences).map(([id,rows])=>[id,referenceSet(rows.map(r=>r.url))]));
+// Only the comparison page exported by the UI, never the original data files.
+const closePages=Object.fromEntries(CLOSE_CROSSCHECK.rows.map(r=>[r.id,referenceSet([r.fredUrl])]));
 const excludedReferences=Object.freeze({
+ ...closePages,
  cdx_ig:creditReferences,cdx_hy:creditReferences,
  nasdaq100_forward_pe:valuationReports,sox_forward_pe:valuationReports,
  nasdaq100_growth_margin:earningsReports,cnn_fear_greed:secondaryCloses,

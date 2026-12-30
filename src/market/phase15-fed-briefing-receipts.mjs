@@ -17,5 +17,14 @@ export const FED_BRIEF_RECEIPTS=Object.freeze([
     "collectedAt": "2026-12-27T06:41:16.857Z",
     "version": "83f561d60f9895dae8ba6b57211484405fad114392cb1ac4f34714fd3ce7ffd9",
     "category": "fomc-minutes"
-  }
+  },
+  {
+  "key": "phase15_fed_brief_20261230_eb3ce26c947da478",
+  "url": "https://www.federalreserve.gov/monetarypolicy/fomcminutes20261209.htm",
+  "releaseUrl": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20261230a.htm",
+  "publishedAt": "2026-12-30T19:00:00Z",
+  "collectedAt": "2026-12-30T22:31:55.264Z",
+  "version": "eb3ce26c947da4789755dd3cebef137cb4a7255cd99908b3bfd3fee7a2acd11a",
+  "category": "fomc-minutes"
+}
 ]);
