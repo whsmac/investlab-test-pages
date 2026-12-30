@@ -3,11 +3,15 @@
 // new provider, separate history, or automatic polling.
 import {effectivePortfolioPrices,currentQuoteLabel,currentQuoteSource} from './pilot-personal-current-quotes.mjs';
 import {fetchYahooSessionQuotes,YAHOO_MAX_TICKERS} from './pilot-yahoo-session-quotes.mjs';
+import {readIdentity,readPage} from './phase15-account-read.mjs';
+export class WatchQuoteIdentityError extends Error{constructor(){super('watch-quote-identity');}}
 const ticker=x=>typeof x==='string'&&/^[A-Z][A-Z0-9.-]{0,15}$/.test(x);
 const verified=async(client,userId,signal)=>{
- if(signal?.aborted)throw Error('cancelled');
- const r=await client.auth.getUser();
- if(r.error||!userId||r.data?.user?.id!==userId||r.data?.user?.is_anonymous||signal?.aborted)throw Error('identity');
+ const current=()=>!signal?.aborted;
+ try{
+  const r=await readIdentity(client,current);
+  if(r.error||!userId||r.data?.user?.id!==userId||r.data?.user?.is_anonymous||!current())throw new WatchQuoteIdentityError();
+ }catch{throw new WatchQuoteIdentityError();}
 };
 export async function readMissingWatchQuoteResult({client,userId,tickers,signal,now=Date.now,fetchQuotes=fetchYahooSessionQuotes}){
  await verified(client,userId,signal);
@@ -15,9 +19,15 @@ export async function readMissingWatchQuoteResult({client,userId,tickers,signal,
  if(!wanted.length)return {quotes:new Map(),checks:new Map(),limited:false};
  let cache=null;
  try{
-  const r=await client.from('investlab_personal_quote_settings').select('user_id,quote_cache').eq('user_id',userId).maybeSingle();
-  if(!r.error&&r.data?.user_id===userId)cache=r.data.quote_cache;
- }catch{/* A missing/inaccessible Phase-1 cache is not a missing ticker. */}
+  const r=await readPage(()=>client.from('investlab_personal_quote_settings').select('user_id,quote_cache').eq('user_id',userId).maybeSingle(),()=>!signal?.aborted);
+  if(!r.error&&r.data!=null){
+   if(r.data.user_id!==userId)throw new WatchQuoteIdentityError();
+   cache=r.data.quote_cache;
+  }
+ }catch(error){
+  if(error instanceof WatchQuoteIdentityError)throw error;
+  // A missing/inaccessible Phase-1 cache is not a missing ticker.
+ }
  await verified(client,userId,signal);
  const map=effectivePortfolioPrices(new Map(),new Map(wanted.map(t=>[t,cache?.[t]])),now());
  const checks=new Map([...map.keys()].map(t=>[t,'cache-reused']));

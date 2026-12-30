@@ -1,8 +1,10 @@
 // D06: use only the existing Phase 1 owner ledger watchlist projection. No write or local persistence.
 import {validWatchTicker,projectWatchlistTickers} from './phase15-section-editions.mjs';
+import {readIdentity,readPage} from './phase15-account-read.mjs';
+import {WatchQuoteIdentityError} from './phase15-watchlist-quotes.mjs';
 const uuid=x=>typeof x==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(x);
-async function owner(client){
- const {data,error}=await client.auth.getUser();
+async function owner(client,current){
+ const {data,error}=await readIdentity(client,current);
  if(error||!uuid(data?.user?.id)||data.user.is_anonymous===true)throw Error('identity');
  return data.user.id;
 }
@@ -15,11 +17,12 @@ export function createWatchlistRead({getClient,onChange=()=>{},getMissingQuotes=
   clear('본인 인증 확인 중');const token=epoch;status='checking';onChange();
   try{
    const c=await getClient();if(token!==epoch)return false;
-   const id=await owner(c);if(token!==epoch)return false;
-   const {data,error}=await c.from('investlab_pilot_ledger_documents').select('user_id,watchlist:payload->watchlist,updated_at').eq('user_id',id).maybeSingle();
+   const current=()=>token===epoch;
+   const id=await owner(c,current);if(token!==epoch)return false;
+   const {data,error}=await readPage(()=>c.from('investlab_pilot_ledger_documents').select('user_id,watchlist:payload->watchlist,updated_at').eq('user_id',id).maybeSingle(),current);
    if(token!==epoch)return false;
    if(error)throw Error('read');
-   if(await owner(c)!==id)throw Error('identity changed');
+   if(await owner(c,current)!==id)throw Error('identity changed');
    if(token!==epoch)return false;
    if(data!==null){
     if(data?.user_id!==id||typeof data.updated_at!=='string'||!Number.isFinite(Date.parse(data.updated_at))||Date.parse(data.updated_at)>Date.now()||!(data.watchlist===null||Array.isArray(data.watchlist)))throw Error('scope or shape');
@@ -52,7 +55,14 @@ export function createWatchlistRead({getClient,onChange=()=>{},getMissingQuotes=
     quoteChecks.set(t,checks instanceof Map&&checks.has(t)?checks.get(t):'unconfirmed');
    }
    if(result?.limited===true)quoteStopped=true;
-  }catch{if(token===epoch)for(const t of missing)quoteChecks.set(t,'request-failed');/* existing list and historical prices stay intact */}
+  }catch(error){
+   if(token===epoch){
+    // Provider errors leave the verified list intact, but a failed owner
+    // check cannot leave a prior owner's symbols or prices in the view.
+    if(error instanceof WatchQuoteIdentityError)clear('본인 인증 확인 실패 · 기존 관심종목 해제');
+    else for(const t of missing)quoteChecks.set(t,'request-failed');
+   }
+  }
   finally{if(token===epoch){quotePending=false;quoteAbort=null;onChange();}}
  }
  function view(options={}){
