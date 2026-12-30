@@ -50,6 +50,14 @@ export const PENSION_REVISION_REFERENCE={date:'2026-12-28',published:'2026-12-30
 const lipperLatest=PUBLIC_FACTS.find(r=>r.id==='institutional_buying'&&r.asOf==='2026-12-23'&&r.source==='LSEG Lipper / Reuters');
 export const LIPPER_US_EQUITY=Object.freeze({
  source:'LSEG Lipper · Reuters 보도',kind:'보고/펀드 참고',points:[
+ {date:'2026-01-07',published:'2026-01-09',value:-26,basis:'최초 확인 보도 정밀도 260억 USD',url:'https://www.reuters.com/business/us-equity-funds-see-weekly-outflows-geopolitical-rate-worries-2026-01-09/'},
+ {date:'2026-01-14',published:'2026-01-16',value:28.18,url:'https://www.reuters.com/business/us-equity-funds-see-largest-weekly-inflow-3-12-months-2026-01-16/'},
+ {date:'2026-01-21',published:'2026-01-23',value:-5.26,url:'https://www.reuters.com/business/us-equity-funds-see-outflows-geopolitical-worries-2026-01-23/'},
+ {date:'2026-01-28',published:'2026-01-30',value:10.73,url:'https://www.reuters.com/business/us-equity-funds-attract-inflows-ahead-mega-cap-earnings-2026-01-30/'},
+ {date:'2026-02-04',published:'2026-02-06',value:5.58,url:'https://www.reuters.com/markets/wealth/us-equity-fund-inflows-ease-tech-selloff-weighs-2026-02-06/'},
+ {date:'2026-02-11',published:'2026-02-13',value:-1.42,url:'https://www.reuters.com/business/us-equity-funds-see-outflows-rate-cut-uncertainty-ai-worries-2026-02-13/'},
+ {date:'2026-02-18',published:'2026-02-20',value:11.77,url:'https://www.reuters.com/business/us-equity-funds-see-largest-weekly-inflow-five-weeks-2026-02-20/'},
+ {date:'2026-02-25',published:'2026-02-27',value:2.01,basis:'글로벌 보고의 미국 주식형 펀드 지역별 값',url:'https://www.reuters.com/world/china/global-markets-flows-graphic-2026-02-27/'},
  {date:'2026-03-04',published:'2026-03-06',value:-21.92,url:'https://www.reuters.com/business/us-equity-funds-see-biggest-outflows-eight-weeks-geopolitical-worries-2026-03-06/'},
  {date:'2026-03-11',published:'2026-03-13',value:-7.77,url:'https://www.reuters.com/business/us-equity-fund-outflows-extend-second-week-iran-war-sours-sentiment-2026-03-13/'},
  {date:'2026-03-18',published:'2026-03-20',value:-24.78,url:'https://www.investing.com/news/economy-news/us-equity-fund-outflows-surge-as-investors-dial-down-rate-cut-expectations-4573070'},
@@ -94,6 +102,11 @@ export const LIPPER_US_EQUITY=Object.freeze({
  {date:'2026-12-16',published:'2026-12-18',value:-8.1,url:'https://www.reuters.com/business/finance/bargain-hunting-beaten-down-technology-funds-eases-us-equity-fund-outflows-week-2026-12-18/'},
  ...(lipperLatest?[{date:lipperLatest.asOf,published:lipperLatest.publishedOn,value:lipperLatest.value,url:lipperLatest.url}]:[])
  ],otherVintages:[
+ {date:'2026-01-07',published:'2026-01-16',value:-26.02,url:'https://www.reuters.com/business/us-equity-funds-see-largest-weekly-inflow-3-12-months-2026-01-16/'},
+ {date:'2026-01-07',published:'2026-03-20',value:-25.89,url:'https://www.investing.com/news/economy-news/us-equity-fund-outflows-surge-as-investors-dial-down-rate-cut-expectations-4573070'},
+ {date:'2026-01-14',published:'2026-01-23',value:28.17,url:'https://www.reuters.com/business/us-equity-funds-see-outflows-geopolitical-worries-2026-01-23/'},
+ {date:'2026-01-21',published:'2026-01-30',value:-5.25,url:'https://www.reuters.com/business/us-equity-funds-attract-inflows-ahead-mega-cap-earnings-2026-01-30/'},
+ {date:'2026-01-28',published:'2026-02-06',value:10.82,url:'https://www.reuters.com/markets/wealth/us-equity-fund-inflows-ease-tech-selloff-weighs-2026-02-06/'},
  {date:'2026-03-04',published:'2026-03-13',value:-21.91,url:'https://www.reuters.com/business/us-equity-fund-outflows-extend-second-week-iran-war-sours-sentiment-2026-03-13/'},
  {date:'2026-03-18',published:'2026-05-08',value:-24.52,url:'https://m.economictimes.com/markets/us-stocks/news/us-stock-market-live-dow-jones-sp-500-nasdaq-trump-us-iran-israel-war-peace-talks-crude-brent-oil-cloudflare-trade-desk-coreweave-expedia-stock-price-news/amp_liveblog/130959823.cms'},
  {date:'2026-03-25',published:'2026-04-06',value:36.95,url:'https://www.reuters.com/business/us-equity-funds-see-second-successive-weekly-inflow-2026-04-06/'},

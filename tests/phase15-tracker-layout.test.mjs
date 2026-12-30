@@ -91,7 +91,7 @@ test('follow-up keeps disclosed observations, report vintages and holdings compa
   assert.equal(NASDAQ_NTM.find(r=>r.date===date).value,ndx);assert.equal(SOX_NTM.find(r=>r.date===date).value,sox);
  }
  for(const rows of [NASDAQ_NTM,SOX_NTM,LIPPER_US_EQUITY.points])assert.deepEqual(rows.map(r=>r.date),[...new Set(rows.map(r=>r.date))].sort());
- assert.equal(LIPPER_US_EQUITY.points.length,43);assert.equal(LIPPER_US_EQUITY.points[0].date,'2026-03-04');assert.deepEqual(LIPPER_US_EQUITY.points.slice(0,16).map(r=>r.value),[-21.92,-7.77,-24.78,37.24,7.05,9.76,21.25,27.98,.911,-2.26,22.37,-12.05,1.97,7.43,-12.57,38.37]);
+ assert.equal(LIPPER_US_EQUITY.points.length,51);assert.equal(LIPPER_US_EQUITY.points[0].date,'2026-01-07');assert.deepEqual(LIPPER_US_EQUITY.points.slice(0,24).map(r=>r.value),[-26,28.18,-5.26,10.73,5.58,-1.42,11.77,2.01,-21.92,-7.77,-24.78,37.24,7.05,9.76,21.25,27.98,.911,-2.26,22.37,-12.05,1.97,7.43,-12.57,38.37]);
  assert.match(LIPPER_US_EQUITY.points.find(r=>r.date==='2026-09-23').basis,/전 주|직전 주/);
  assert.equal(LIPPER_US_EQUITY.points.find(r=>r.date==='2026-09-23').value,37.49);
 
@@ -414,4 +414,7 @@ test('extended public dated history uses first observed report and retains later
  assert.deepEqual(l.otherVintages.filter(x=>x.date==='2026-03-25').map(x=>x.value),[36.95,36.94]);
  assert.equal(l.points.find(x=>x.date==='2026-04-01').value,7.05);assert.equal(l.otherVintages.find(x=>x.date==='2026-04-01').value,5.42);
  assert.ok(l.points.every((x,i,a)=>x.date<=x.published&&(!i||((Date.parse(x.date)-Date.parse(a[i-1].date))/86400000===7))));
+ assert.equal(l.points[0].date,'2026-01-07');assert.equal(l.points.at(-1).date,'2026-12-23');assert.equal(l.points.length,51);
+ assert.deepEqual(l.otherVintages.filter(x=>x.date==='2026-01-07').map(x=>x.value),[-26.02,-25.89]);assert.match(l.points[7].basis,/지역별/);
+ assert.ok(!l.points.some(x=>x.date==='2026-12-30'));
 });

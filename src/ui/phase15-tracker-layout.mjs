@@ -158,7 +158,7 @@ function flowComparison(card,id){
   const rows=LIPPER_US_EQUITY.points,latest=rows.at(-1),prior=rows.at(-2),d=details('미국 주식형 펀드 순유입 · '+signed(latest.value,2)+'십억 USD · '+latest.date);
   d.append(el('p','tracker-insight',signed(prior.value,2)+' → '+signed(latest.value,2)+'십억 USD · 순유출에서 순유입으로 전환'),
    pointLine([{label:'Lipper 미국 주식형 펀드',points:rows}],{label:'주간 전체 미국 주식형 펀드 순유출입',unit:'십억 USD',bar:true,compact:true}),
-   el('small','muted','보고 · 종료 주간 기준 · 전체 펀드 자료, 기관 직접 매매·ETF 순발행과 별도'),
+   el('small','muted',rows[0].date+' ~ '+latest.date+' · '+rows.length+'주 · 보고 · 종료 주간 기준 · 전체 펀드 자료, 기관 직접 매매·ETF 순발행과 별도'),
    el('small','muted','판본 차이 · 최초 보도 우선, 9/23은 10/2 보도의 전주값'));
   const revisions=details('후속 보도판의 비교값');
   for(const r of [...LIPPER_US_EQUITY.otherVintages,LIPPER_US_EQUITY.priorVintage]){
