@@ -5,7 +5,7 @@ import {BOK_MEMORY_SERIES,BOK_MEMORY_SOURCE,BOK_MEMORY_PROVIDER} from '../market
 import {CDX_LATEST_PUBLIC} from '../market/phase15-cdx-public-daily.mjs';
 import {NDX_SIBLIS_REFERENCE,GS_FLOW,CDX_LCH_REFERENCE,CDX_NEW_REPORT,ICI_DOMESTIC} from '../market/phase15-public-gap-followup.mjs';
 import {IRATES_CDX_SOURCE,IRATES_CDX_PROVIDER} from '../market/phase15-irates-cdx-policy.mjs';
-import {CTA_CORROBORATED_REFERENCE,PENSION_MID_REVISION,CTA_PUBLIC_REFERENCE,PENSION_NOVEMBER_REPORT,PENSION_PRIOR_REPORTS,PENSION_REPORTS,PENSION_REVISION_REFERENCE} from '../market/phase15-use-followup.mjs';
+import {CTA_EARLIER_REPORTS,NDX_KRUNGSRI_EPS,GPU_DIRECT_OFFER,CTA_CORROBORATED_REFERENCE,PENSION_MID_REVISION,CTA_PUBLIC_REFERENCE,PENSION_NOVEMBER_REPORT,PENSION_PRIOR_REPORTS,PENSION_REPORTS,PENSION_REVISION_REFERENCE} from '../market/phase15-use-followup.mjs';
 import {SENTIMENT_PUBLIC,HBM_GB_REPORTS,HBM_LTA_RANGE_REFERENCE,NDX_SIGNAL_FRESCO_PE,CDX_MATTERFACT_HISTORY,NDX_BOYCE_PE,NDX_NTM_EARNINGS_FORECAST,CNN_PENDING_CLOSE,GPU_EXECUTED_ROLLING,BOFA_CLIENT_FLOW,GPU_RETAIL_OFFER_REFERENCE,GPU_PUBLIC_MTD,NDX_SIBLIS_SEPT,NDX_STERLING_EPS,NDX_CY_ESTIMATE,NDX_QUARTER_REPORT,NDX_Q2_OFFICIAL,NDX_Q2_EARNINGS_RELEASES,NDX_Q3_BREADTH,NDX_Q3_OFFICIAL_REPORTS,NDX_NET_INCOME_Q_REPORT,NASDAQ_NTM,SOX_NTM,CDX_TERMINALFIN,LIPPER_US_EQUITY,CNN_BENZINGA_HISTORY,CNN_CLOSE_CORROBORATION,CNN_CLOSE_REFERENCE,HBM_PUBLIC_METHOD} from '../market/phase15-use-followup.mjs';
 import {CLOSE_CROSSCHECK} from '../market/phase15-close-crosscheck.mjs';
 import {dashboardReference} from '../market/phase15-dashboard-reference.mjs';
@@ -58,9 +58,9 @@ const valuationEditions=[WTS_SOX_REPORT,...NASDAQ_NTM,...SOX_NTM,NDX_SIBLIS_SEPT
  NDX_CY_ESTIMATE,NDX_BOYCE_PE,NDX_SIGNAL_FRESCO_PE];
 const valuationReports=referenceSet([...Object.values(valuationLinks),...valuationEditions.flatMap(r=>[r.url,r.source])]);
 // The Longbridge headline is EPS growth only, not a growth/margin pair.
-const earningsReports=referenceSet([dashboardReference({id:'nasdaq100_growth_margin'},'1Y')?.url,NDX_CY_ESTIMATE.url,NDX_QUARTER_REPORT.url,NDX_Q2_OFFICIAL.url,
+const earningsReports=referenceSet([NDX_KRUNGSRI_EPS.url,dashboardReference({id:'nasdaq100_growth_margin'},'1Y')?.url,NDX_CY_ESTIMATE.url,NDX_QUARTER_REPORT.url,NDX_Q2_OFFICIAL.url,
  NDX_NET_INCOME_Q_REPORT.url,NDX_Q3_BREADTH.url,...NDX_Q2_EARNINGS_RELEASES.map(r=>r.url),...NDX_Q3_OFFICIAL_REPORTS.map(r=>r.url),NDX_STERLING_EPS.url,NDX_STERLING_EPS.source,NDX_NTM_EARNINGS_FORECAST.url,NDX_NTM_EARNINGS_FORECAST.source]);
-const gpuReferences=referenceSet([gpuRentalUrl,GPU_EXECUTED_ROLLING.askComparison.url,GPU_EXECUTED_ROLLING.askComparison.later.url,
+const gpuReferences=referenceSet([GPU_DIRECT_OFFER.url,GPU_DIRECT_OFFER.datedSource,gpuRentalUrl,GPU_EXECUTED_ROLLING.askComparison.url,GPU_EXECUTED_ROLLING.askComparison.later.url,
  ...DEFINITION_NOTES.filter(r=>r.key==='gpu_price@value_source').map(r=>r.corroboration),
  ...GPU_EXECUTED_ROLLING.points.flatMap(p=>[p.source,p.url,p.corroboration?.url].filter(Boolean)),GPU_RETAIL_OFFER_REFERENCE.source,GPU_RETAIL_OFFER_REFERENCE.url,GPU_PUBLIC_MTD.url]);
 export const hbmEstimate=Object.freeze({
@@ -75,7 +75,7 @@ const articleKey=v=>typeof v==='string'?v.split(/[?#]/,1)[0].replace(/\/$/,''):n
 const forecastArticles=new Set([
  ...PUBLIC_FACTS.filter(f=>['retail_buying','institutional_buying'].includes(f.id)&&f.kind?.includes('추정')).map(f=>f.url),
  GS_FLOW.url,CTA_CORROBORATED_REFERENCE.corroboration.url,CTA_CORROBORATED_REFERENCE.modelDateSource.url,
- PENSION_MID_REVISION.corroboration.url,PENSION_MID_REVISION.alternate.url,...CTA_PUBLIC_REFERENCE.points.map(r=>r.url),CTA_PUBLIC_REFERENCE.separate.url,
+ PENSION_MID_REVISION.corroboration.url,PENSION_MID_REVISION.alternate.url,...[...CTA_EARLIER_REPORTS,...CTA_PUBLIC_REFERENCE.points].map(r=>r.url),CTA_PUBLIC_REFERENCE.separate.url,
  PENSION_NOVEMBER_REPORT.url,PENSION_PRIOR_REPORTS.month.url,PENSION_PRIOR_REPORTS.quarter.url,PENSION_PRIOR_REPORTS.quarter.corroborationUrl,
  PENSION_REVISION_REFERENCE.url,PENSION_REVISION_REFERENCE.priorBreakdown.url,...PENSION_REPORTS.map(r=>r.url)
 ].map(articleKey).filter(Boolean));

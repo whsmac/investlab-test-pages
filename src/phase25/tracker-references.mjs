@@ -11,7 +11,7 @@ import {FARSIDE_B174} from '../market/phase15-btc-farside-audit.mjs';
 import {h41BasisReference} from '../market/phase15-h41-basis-reference.mjs';
 import {GPU_EXECUTION_LINK,CDX_LCH_REFERENCE,NDX_SIBLIS_REFERENCE,NDX_Q3_REFERENCE,CDX_NEW_REPORT,GS_FLOW,ICI_DOMESTIC} from '../market/phase15-public-gap-followup.mjs';
 import {CDX_PUBLIC_DAILY,CDX_LATEST_PUBLIC} from '../market/phase15-cdx-public-daily.mjs';
-import {CTA_CORROBORATED_REFERENCE,PENSION_MID_REVISION,CTA_PUBLIC_REFERENCE,PENSION_NOVEMBER_REPORT,PENSION_PRIOR_REPORTS} from '../market/phase15-use-followup.mjs';
+import {CTA_EARLIER_REPORTS,NDX_KRUNGSRI_EPS,GPU_DIRECT_OFFER,CTA_CORROBORATED_REFERENCE,PENSION_MID_REVISION,CTA_PUBLIC_REFERENCE,PENSION_NOVEMBER_REPORT,PENSION_PRIOR_REPORTS} from '../market/phase15-use-followup.mjs';
 import {cnnSnapshots,hbmEstimate,valuationLinks,gpuRentalUrl} from './alternative-editions.mjs';
 import {HBM_LTA_RANGE_REFERENCE,NDX_SIGNAL_FRESCO_PE,CDX_MATTERFACT_HISTORY,NDX_BOYCE_PE,NDX_NTM_EARNINGS_FORECAST,GPU_EXECUTED_ROLLING,BOFA_CLIENT_FLOW,GPU_RETAIL_OFFER_REFERENCE,NDX_SIBLIS_SEPT,NDX_STERLING_EPS,NDX_NET_INCOME_Q_REPORT,CNN_BENZINGA_HISTORY,HBM_PUBLIC_METHOD,CNN_CLOSE_CORROBORATION,CNN_CLOSE_REFERENCE,GPU_PUBLIC_MTD,PENSION_REVISION_REFERENCE,NDX_CY_ESTIMATE,NDX_QUARTER_REPORT,NDX_Q2_OFFICIAL,NDX_Q2_EARNINGS_RELEASES,NDX_Q3_BREADTH,NDX_Q3_OFFICIAL_REPORTS,LIPPER_US_EQUITY,CDX_TERMINALFIN,SENTIMENT_PUBLIC,HBM_GB_REPORTS,NASDAQ_NTM,SOX_NTM} from '../market/phase15-use-followup.mjs';
 import {MEMORY_SPOT} from '../market/phase15-memory-spot-reference.mjs';
@@ -59,10 +59,11 @@ function flowCitations(report,asOf){
 
 function ctaReports(asOf){
  const {source,kind,unit,points,separate}=CTA_PUBLIC_REFERENCE;
- const reports=points.map(r=>({source,url:r.url,detail:[
+ const reports=[...CTA_EARLIER_REPORTS,...points].map(r=>({source:r.source??source,url:r.url,detail:[
   r.date+' 보도',kind,r.referenceDate&&r.referenceDate+' 종가 참조',
   r.modelAsOf?r.modelAsOf+' 모델 기준':'원모델 기준일 미확인',
-  '미국 주식 횡보 가정','1주 '+r.weekly+' '+unit,'1개월 '+r.monthly+' '+unit,
+  r.basis||'미국 주식 횡보 가정','1주 '+(r.approximate?'약 ':'')+r.weekly+' '+unit,
+  Number.isFinite(r.monthly)?'1개월 '+r.monthly+' '+unit:'미국 1개월 값 미확인',
   '기간별 추정 · 합산 제외',publicationNote(r.date,asOf,'')
  ].filter(Boolean).join(' · ')}));
  reports.push({source:separate.source,url:separate.url,detail:separate.published+' 보도 · '+kind+
@@ -148,8 +149,13 @@ function referenceComparisons(id,asOf){
   const citations=trade.points.filter(p=>p.corroboration).map(({source,corroboration:c})=>({
    source,url:c.url,detail:c.published+' 보도 · '+c.through+'까지 · '+c.basis+publicationNote(c.published,asOf)
   }));
-  const ask=trade.askComparison,later=ask.later;
+  const ask=trade.askComparison,later=ask.later,seller=GPU_DIRECT_OFFER;
   return [...executions,...citations,...chip,
+   {source:seller.source,url:seller.url,detail:seller.checked+' 판매 페이지 확인 · '+seller.sku+' · '+seller.mpn+
+    ' · '+usd(seller.value)+' USD · '+seller.kind+' · 제품 상태·주문·체결 미확인 · 이동 중앙값 제외'+
+    (asOf&&seller.checked>asOf?' · 전망 기준일 이후 확인':'')},
+   {source:seller.source,url:seller.datedSource,detail:seller.asOf+' 가격 안내 검색 요약 · 같은 호가의 날짜 참고 · 별도 관측 제외'+
+    (asOf&&seller.asOf>asOf?' · 전망 기준일 이후 자료':'')},
    {source:ask.source,url:ask.url,detail:ask.asOf+' 기준 · '+ask.published+' 보도 · 호가 '+usd(ask.value)+
     ' USD · 체결 중앙값 '+usd(ask.executedMedian)+' USD · 표본 수 미확인 · '+ask.basis+publicationNote(ask.published,asOf)},
    {source:later.source,url:later.url,detail:later.asOf+' 기준 · H100 PCIe 호가 '+usd(later.value)+' USD 보고 · '+
@@ -184,7 +190,11 @@ function referenceComparisons(id,asOf){
   const annual=eps&&sales?[{source,url,detail:basis+' 기준 · CY'+year+' 자체 추정 · EPS 성장률 '+eps[1]+
    '% · 매출 성장률 '+sales[1]+'% · 컨센서스와 별도 · 순이익률 산출 제외'}]:[];
   const consensus=NDX_STERLING_EPS,ntm=NDX_NTM_EARNINGS_FORECAST;
-  return [...annual,{source:ntm.source,url:ntm.url,
+  const past=NDX_KRUNGSRI_EPS;
+  return [...annual,{source:past.source,url:past.url,detail:past.asOf+' 기준 · '+past.publishedMonth+' 발간 · '+past.kind+
+   ' · '+past.points.map(p=>p.year+'년 EPS 성장률 '+p.value.toFixed(2)+'%').join(' / ')+
+   ' · '+past.basis+' · 연간 매출·순이익률과 구분'+
+   (asOf&&past.publishedMonth>asOf.slice(0,7)?' · 전망 기준일 이후 발간':'')},{source:ntm.source,url:ntm.url,
    detail:ntm.published+' 공개 · 기준일 미확인 · '+ntm.kind+' '+ntm.value+'% · 직전 10년 평균 '+ntm.priorTenYearAverage+
     '% · 연간 매출 성장률·순이익률과 구분'+publicationNote(ntm.published,asOf)},{source:consensus.source,url:consensus.url,
    detail:consensus.asOf+' 기준 · '+consensus.published+' 보고 · 연간 EPS 성장률 · '+
