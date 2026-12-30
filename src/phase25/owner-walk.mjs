@@ -1,3 +1,4 @@
+import {editionPanel} from './walk-editions.mjs';
 import {extensionReader,extensionErrors,extensionPanel,extensionSources} from './walk-extension.mjs';
 import {forecast} from '../analysis/phase25-market-forecast.mjs';
 import {BTC_NOTICE} from '../market/phase15-coinmetrics-policy.mjs';
@@ -42,13 +43,13 @@ export function laggedPair(map,start,end,origin,credit=false){
 
 // Keep only signs, never send private observations into public matching.
 // Fixed ten-session steps include rejected windows in the stride.
-export function walkWindows(indices,items,chunks,references=[]){
+export function walkWindows(indices,items,chunks,references=[],context){
  const market=closingIntervals(indices);
  if(!market||!items)return null;
  const maps=daily.map(([id,source,unit])=>[id,history(items.get(id),source,unit)]);
  if(maps.some(([,m])=>!m))return null;
  const credit=['cdx_ig','cdx_hy'].map(id=>[id,creditSeries(items,id)]);
- const reader=extensionReader(chunks,items,references);
+ const reader=extensionReader(chunks,items,references,context);
  const dates=[...market.prices.keys()],windows=[];
  const skipped={gap:0,daily:0,credit:0};
  const feeds=[...maps,...credit];
@@ -71,7 +72,16 @@ export function walkWindows(indices,items,chunks,references=[]){
    votesAt(dates[i-6],dates[i-5],origin):[];
   windows.push({start,end,origin,last,votes,extension:reader?.read({start,end,origin}),older,olderStart:dates[i-6],olderEnd:dates[i-5]});
  }
- return {windows:windows.reverse(),sources:reader?.sources,skipped,through:market.asOf};
+ const recent=[];
+ if(context&&reader)for(const days of [1,5]){
+  const i=dates.length-days-1;
+  if(i<3)continue;
+  const start=dates[i-3],end=dates[i-2],origin=dates[i],last=dates.at(-1);
+  if(market.prices.get(start).block!==market.prices.get(last).block)continue;
+  const votes=votesAt(start,end,origin);
+  if(votes.length===7)recent.push({days,start,end,origin,last,votes,older:[],extension:reader.read({start,end,origin})});
+ }
+ return {windows:windows.reverse(),recent,sources:reader?.sources,skipped,through:market.asOf};
 }
 
 function compare(market,w){
@@ -82,17 +92,18 @@ function compare(market,w){
  const results=[];
  for(const symbol of symbols){
   const rows=market.indices.get(symbol),index=rows.findIndex(r=>r.date===w.origin);
-  if(index<0||rows[index+10]?.date!==w.last)return null;
+  if(index<0||rows[index+(w.days??10)]?.date!==w.last)return null;
   const f=forecast(rows.slice(0,index+1),'consensus',items);
   if(f.estimates.length!==10||!publicIds.every(id=>f.coverage.used.some(s=>s.id===id)))return null;
   const base=rows[index].close,adjusted=f.estimates.map(r=>r.close);
   const apply=votes=>heldScenario(pending,new Map(votes.filter(([,v])=>v)),{base,adjusted}).path;
+  const extension=extensionErrors(w,apply,rows.slice(index+1,index+1+(w.days??10)).map(r=>r.close));
+  if(w.days){results.push({symbol,extension});continue;}
   const variants=[adjusted,apply(w.votes.slice(0,5)),apply(w.votes),
    ...w.votes.map(([id])=>apply(w.votes.filter(([key])=>key!==id)))];
   if(w.older.length===7)variants.push(apply(w.older));
   const errors=variants.map(path=>path.map((p,i)=>100*Math.abs(p/rows[index+i+1].close-1)));
   const flat=adjusted.map((_,i)=>100*Math.abs(base/rows[index+i+1].close-1));
-  const extension=extensionErrors(w,apply,rows.slice(index+1,index+11).map(r=>r.close));
   results.push({symbol,errors,flat,extension});
  }
  return results;
@@ -130,12 +141,12 @@ export function forwardCheck(rows){
 }
 
 export async function walkStudy(market,sample,current=()=>true){
- const runs=[];
- for(const w of sample.windows){
+ const runs=[],recent=[];
+ for(const w of [...sample.windows,...(sample.recent??[])]){
   if(!current())return null;
   const results=compare(market,w);
-  if(results)runs.push({start:w.start,end:w.end,origin:w.origin,last:w.last,results,
-   release:w.extension?.m2?.date,week:w.extension?.weekly?[w.extension.weekly.start,w.extension.weekly.end]:null,
+  if(results)(w.days?recent:runs).push({days:w.days,start:w.start,end:w.end,origin:w.origin,last:w.last,results,
+   edition:w.extension?.edition,release:w.extension?.m2?.date,week:w.extension?.weekly?[w.extension.weekly.start,w.extension.weekly.end]:null,
    lag:w.older.length===7?[w.olderStart,w.olderEnd]:null});
   await new Promise(resolve=>setTimeout(resolve,0));
  }
@@ -172,7 +183,7 @@ export async function walkStudy(market,sample,current=()=>true){
   }
   return {symbol,horizons,contributions,lag,matched:lagged.length,forward,studies};
  });
- return {runs,summaries};
+ return {runs,summaries,recent};
 }
 
 export function walkPanel(parent,sample,market,current){
@@ -227,6 +238,8 @@ export function walkPanel(parent,sample,market,current){
    const dates=fold(out,'제안 v253 · 실제 사용 구간과 관측 기준일');
    for(const r of runs)el(dates,'small','관측 '+r.start+' → '+r.end+' · 추정 기준 '+r.origin+' · 종가 대조 종료 '+r.last+(r.lag?' · 5일 전 비교 '+r.lag.join(' → '):' · 5일 전 비교 제외'));
    if(sample.sources)extensionSources(out,sample.sources,runs);
+   editionPanel(out,runs);
+   editionPanel(out,result.recent,true);
    done=true;
   }catch{out.textContent='공개 자료와 보관 이력의 비교 기준을 확인해 주세요.';}
   finally{running=false;}

@@ -1,3 +1,4 @@
+import {editionReader,editionErrors} from './walk-editions.mjs';
 import {moneyWindows} from './weekly-macro.mjs';
 import {compareLocalHistory} from '../market/phase15-local-history-compare.mjs';
 import {btcTrailingUnconfirmedDates,farsideB174Disposition} from '../market/phase15-btc-farside-audit.mjs';
@@ -26,8 +27,9 @@ function index(rows){
 }
 
 // A fixed edition per ID. Never splice a different vendor into a gap.
-export function extensionReader(chunks,items,references){
+export function extensionReader(chunks,items,references,context){
  if(!chunks?.length)return null;
+ const editions=context&&editionReader(items,context.reports,context.facts);
  const groups=compareLocalHistory([],chunks).groups;
  const maps=new Map(),sources=[];
  let held;
@@ -42,6 +44,13 @@ export function extensionReader(chunks,items,references){
   if(id==='btc_etf')held=new Set(btcTrailingUnconfirmedDates(rows));
  }
  const money=moneyWindows(items.get('m2'));
+ // The final H.6 edition has no successor yet. Bound it to the
+ // already reviewed December publication, never to a future window.
+ const latest=items.get('m2')?.editionHistory?.editions?.at(-1);
+ if(money.at(-1)?.until==='2026-12-22'&&latest?.releaseDate==='2026-12-22'){
+  const [a,b]=latest.rows.slice(-2);
+  if(a.month==='2026-10'&&b.month==='2026-11')money.push({date:latest.releaseDate,until:'2026-12-28',sign:Math.sign(+b.value- +a.value)});
+ }
  const sentiment=items.get('fear_greed');
  const crypto=sentiment?.private&&sentiment.modelEligible===false&&sentiment.estimated===false&&
   sentiment.unit==='포인트'&&sentiment.rows.every(r=>r.source==='Alternative.me')?index(sentiment.rows):null;
@@ -71,7 +80,7 @@ export function extensionReader(chunks,items,references){
    Math.sign(pair[1].value-pair[0].value):null;
   const releases=money.filter(r=>r.date<origin&&origin<=r.until);
   const m2=releases.length===1?releases[0]:null;
-  return {market,weekly:weeklyVotes(maps,origin),mood,m2};
+  return {edition:editions?.(origin,start,end),market,weekly:weeklyVotes(maps,origin),mood,m2};
  }};
 }
 
@@ -99,12 +108,13 @@ export function extensionErrors(w,apply,actual){
  const {market,weekly,mood,m2}=w.extension;
  const entries=[...w.votes,...market,...(weekly?.votes??[])];
  if(new Set(entries.map(([id])=>id)).size!==entries.length)return null;
- const error=list=>apply(list).reduce((s,x,i)=>s+100*Math.abs(x/actual[i]-1),0)/10;
+ const error=list=>apply(list).slice(0,actual.length).reduce((s,x,i)=>s+100*Math.abs(x/actual[i]-1),0)/actual.length;
  const split=market.length===8&&weekly?.remainder!=null?
   entries.map(([id,v])=>[id,id==='fed_assets'?weekly.remainder:v]):null;
  const withMood=split&&mood!=null?[...split,['fear_greed',mood]]:null;
- return {split:split?error(split):null,mood:withMood?error(withMood):null,
-  money:withMood&&m2?error([...withMood,['m2',m2.sign]]):null,
+ const base=withMood&&m2?[...withMood,['m2',m2.sign]]:null;
+ return {edition:editionErrors(base,w.extension.edition,error),split:split?error(split):null,mood:withMood?error(withMood):null,
+  money:base?error(base):null,
   market:market.length===8?error([...w.votes,...market]):null,
   weekly:weekly?error([...w.votes,...weekly.votes]):null,
   combined:market.length===8&&weekly?error(entries):null};
