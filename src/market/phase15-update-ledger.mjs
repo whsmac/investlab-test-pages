@@ -87,7 +87,8 @@ function sectionMetadata(id,view,knownAt){
   const priced=ready?view.items.filter(x=>sources.has(x?.source?.url)&&validDay(x.latest?.date)&&x.latest.date<=knownAt.slice(0,10)&&Number.isFinite(x.latest.value)&&x.latest.value>0):[];
   const comparable=priced.filter(x=>Number.isFinite(x.change?.value)&&validDay(x.baseline)&&x.baseline<x.latest.date);
   const coverage=ready?' · 기존 종가 확인 '+priced.length+'/'+view.count+' · 선택 기간 비교 '+comparable.length+'/'+view.count:'';
-  return {readStatus:'부분 구현',detail:(savedAt?'본인 기존 원장 조회 · 저장시각과 종목 가격 기준일 별도':'본인 기존 원장 조회 · 저장시각 미확인')+coverage,savedAt};
+  const supplemental=ready?view.items.filter(x=>!x.latest&&['Yahoo Finance','Finnhub'].includes(x.quote?.source)&&['current_quote','market_close'].includes(x.quote.kind)&&Number.isFinite(x.quote.value)&&x.quote.value>0&&Number.isFinite(x.quote.quoteTime)&&x.quote.quoteTime<=Date.parse(knownAt)+10000&&validDay(x.quote.date)).length:0;
+  return {readStatus:'부분 구현',detail:(savedAt?'본인 기존 원장 조회 · 저장시각과 종목 가격 기준일 별도':'본인 기존 원장 조회 · 저장시각 미확인')+coverage+(supplemental?' · 공통 시세 별도 보완 '+supplemental+'개 (기간 이력 아님)':''),savedAt};
  }
  let row,status,detail;
  if(id==='fed_briefing'&&['ready','partial'].includes(view.status)){

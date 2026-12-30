@@ -202,7 +202,7 @@ export function mountMobile(root,chartRows,period,releases,context,reset){
     heading('근거와 용어')+list([['bands','반도체 계약가격 발표 범위'],['basis','가격과 재고의 기준'],['il-chips','반도체 원자료와 용어 풀이']])+
     '<p>지표 47개와 별도 항목 12개에 각각 6개 기준을 적용합니다.</p>'+btn('all','전체 지표로 돌아가기');
   }
-  screen.hidden=!html;screen.innerHTML=html;
+  screen.dataset.page=page;screen.hidden=!html;screen.innerHTML=html;
  }
  screen.addEventListener('navigate',e=>navigate(e.detail),{signal:newNavigationSignal()});
  for(const n of [screen,nav,$('mb-tabs')])n.onclick=e=>navigate(e.target.closest('[data-page]')?.dataset.page);

@@ -1,6 +1,7 @@
 import {scalarNumber} from './phase15-scalar-chart.mjs';
 import {mountMobile,mobileJump} from './phase15-mobile.mjs';
 import {overviewModel,atObservation} from '../market/phase15-overview-model.mjs';
+import {flowOverviewReference} from '../market/phase15-flow-overview-reference.mjs';
 import {GROUPS} from '../market/phase15-registry.mjs';
 import {structuredValue,structuredChart} from './phase15-structured-ui.mjs';
 
@@ -165,25 +166,35 @@ function build(card,m){
  panel.id=card.id;panel.dataset.indicatorId=id;
  card.removeAttribute('id');card.removeAttribute('data-indicator-id');
  card.classList.add('il-original');
- q('h2').textContent=name;q('.il-code').textContent=[code,m.tag].filter(Boolean).join(' · ');
+ q('h2').textContent=name;q('.il-code').textContent=[code,m.item.alternativeDefinition&&m.item.cadence==='분기'&&['retail_buying','institutional_buying','pension_buying','margin_debt'].includes(id)?'분기 대안 · 추정':m.tag].filter(Boolean).join(' · ');
  // Label the independent current observation when the graph uses the older paired history.
  if(id==='vix'&&m.reference&&m.item.binding?.route==='yvix'&&m.item.lastAsOf>m.view.latest?.date){
   const last=m.item.rows.at(-1);
   q('.il-code').textContent='공통 이력 · Yahoo '+date(last.date)+' '+number(last.value,m);
  }
  const original=one('.latest',card).textContent;
- const fallback=original==='—'?'자료 대기':original.length>24?'상세 자료':original;
+ const refs=m.flowReferences||[];
+ const fallback=refs.length?'별도 참고 자료':original==='—'?'자료 대기':original.length>24?'상세 자료':original;
  const c={panel,model:m,q,probe:q('.il-probe'),svg:q('.il-line'),fallback,name};
  const available=m.points.length>1;
  q('.il-plot').hidden=!available;zoom.hidden=!available;
  if(!available){
   const empty=q('.il-empty');empty.hidden=false;
-  empty.textContent=m.view.latest?date(m.view.latest.date,true)+' · '+m.view.status:'비교 가능한 관측값 부족';
+  empty.textContent=m.view.latest?date(m.view.latest.date,true)+' · '+m.view.status:refs.length?'동일 기준 관측값 미확보 · 아래 참고와 구분':'비교 가능한 관측값 부족';
   if(['range','multi'].includes(m.kind)&&m.view.points?.length>1){
    const old=m.paired?structuredChart(m.item,m.view):one('.phase15-detail .phase15-chart',card);
    if(m.paired)info.append(make('p',m.note),make('p',m.source));
    if(old){empty.textContent='';empty.append(old)}
   }
+ }
+ if(refs.length){
+  const reference=make('div','');reference.className='il-flow-reference';
+  reference.append(make('strong','기존 확보 참고 · 동일 트래커 원행 미대조'));
+  for(const r of refs){
+   const line=make('p','');line.append(make('strong',r.label+' · '+r.value.toLocaleString('ko-KR',{maximumFractionDigits:3})+' '+r.unit),document.createTextNode(' · '+r.kind+' · '+r.basis+' · '));
+   const a=make('a',r.source);a.href=r.url;a.target='_blank';a.rel='noopener noreferrer';line.append(a,document.createTextNode(' · '+r.note));reference.append(line);
+  }
+  info.before(reference);
  }
  if(available){
   c.brief=make('div','');
@@ -237,7 +248,11 @@ export function mountOverview(root,items,p,chunks,rows,context){
  if(!template?.content)return; // keep the full original details in non-template renderers
  observer?.disconnect();resizeSet.clear();
  if(period!==p)selected=null;period=p;
- chartRows=original.map(card=>build(card,overviewModel(items.get(card.dataset.indicatorId),p,chunks,rows,context?.phaseOne)));
+ chartRows=original.map(card=>{
+  const item=items.get(card.dataset.indicatorId),model=overviewModel(item,p,chunks,rows,context?.phaseOne);
+  model.flowReferences=flowOverviewReference(item,chunks,rows);
+  return build(card,model);
+ });
  const rank=c=>(c.model.paired||c.model.points.length>=2?0:c.model.view.latest?100:200)+(priority.includes(c.model.item.id)?priority.indexOf(c.model.item.id):50);
  chartRows.sort((a,b)=>rank(a)-rank(b));
  root.replaceChildren(...chartRows.map(c=>c.panel));

@@ -66,6 +66,7 @@ import {renderCloseBriefing,renderGroupChanges,renderEtfSections,renderSectorCom
 import {createBoardBriefReader} from '../market/phase15-fed-briefing.mjs';
 import {renderBoardBriefing} from './phase15-fed-briefing-ui.mjs';
 import {renderTextSections} from './phase15-editions-ui.mjs';
+import {readMissingWatchQuotes,watchQuoteView} from '../market/phase15-watchlist-quotes.mjs';
 import {createWatchlistRead} from '../market/phase15-watchlist-read.mjs';
 import {renderM2History} from './phase15-m2-history-ui.mjs';
 import {renderWatchlistRead} from './phase15-watchlist-read-ui.mjs';
@@ -163,13 +164,16 @@ async function restoreHistoryNow(current,resume,defer){
 }
 function clearLocalFiles(){if($('accountHistoryRetry'))$('accountHistoryRetry').disabled=false;localHistoryEpoch++;cumulativeReader.clear({notify:false});releases=[];historyStatus('계정 장기 이력 해제');localBatch.clear();$('phase15LocalBatchFiles').value='';$('phase15LocalBatchNewEditions').checked=false;}
 const boardBriefReader=createBoardBriefReader({getClient:()=>existingM2Client(),onChange:()=>render()});
-const watchReader=createWatchlistRead({getClient:()=>existingM2Client(),onChange:()=>{drawWatchReader();refreshWatchStatus();}});
+let watchPhaseOneReady=false;
+const watchReader=createWatchlistRead({getClient:()=>existingM2Client(),getMissingQuotes:readMissingWatchQuotes,quoteView:watchQuoteView,onChange:()=>{drawWatchReader();refreshWatchStatus();}});
 function watchPriceOptions(){
  return {prices:state.trends?.series||new Map(),stale:state.trends?.stale||new Set(),priceSource:{label:'1단계 시장동향 Yahoo 종가 (분할 반영·배당 제외)',url:'https://whsmac.github.io/investlab-test-pages/data/market-trends-public-review.json'},portfolioPrices:state.portfolioPrices,period};
 }
 function drawWatchReader(){
  const root=$('watchlist');if(!root)return;
- renderWatchlistRead(root,watchReader,watchPriceOptions());
+ const options=watchPriceOptions();
+ if(watchPhaseOneReady)void watchReader.resolveMissingPrices(options);
+ renderWatchlistRead(root,watchReader,options);
 }
 function statusLabel(item){
  const parts=[item.status,item.lastAsOf?'기준일 '+item.lastAsOf:'기준일 미확인',item.cadence+' · 공표 주기'+((item.binding.route?.startsWith('market-')||item.binding.route==='portfolio-fx')?' (기존 일별 종가)':item.private?' (기존 본인 보관본)':item.binding.route==='existing-fomc-samples'?' (선별 발표 표본)':' 후보')];
@@ -638,7 +642,7 @@ function renderReservedSections(){
 async function refresh(){
  const id=++request;$('marketStatus').textContent='기존 게시 자료 읽는 중…';
  const loaded=await loadPhase15({origin:location.href});
- if(id!==request)return;localHistoryEpoch++;cumulativeReader.clear({notify:false});state=loaded;publicPolicyItem=loaded.items.get('fed_target_range');for(const [id,item] of privateItems)state.items.set(id,item);render();
+ if(id!==request)return;localHistoryEpoch++;cumulativeReader.clear({notify:false});state=loaded;watchPhaseOneReady=true;publicPolicyItem=loaded.items.get('fed_target_range');for(const [id,item] of privateItems)state.items.set(id,item);render();
 }
 $('m2PrivateHeading').textContent='본인 연구 보관본 ('+ALL_PRIVATE_IDS.length+'개 항목)';
 $('m2PrivateRead').textContent='본인 저장 지표 '+ALL_PRIVATE_IDS.length+'개 열기';
