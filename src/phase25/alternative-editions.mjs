@@ -5,7 +5,8 @@ import {CDX_LATEST_PUBLIC} from '../market/phase15-cdx-public-daily.mjs';
 import {NDX_SIBLIS_REFERENCE,GS_FLOW,CDX_LCH_REFERENCE,CDX_NEW_REPORT,ICI_DOMESTIC} from '../market/phase15-public-gap-followup.mjs';
 import {IRATES_CDX_SOURCE,IRATES_CDX_PROVIDER} from '../market/phase15-irates-cdx-policy.mjs';
 import {CTA_PUBLIC_REFERENCE,PENSION_PRIOR_REPORTS,PENSION_REPORTS,PENSION_REVISION_REFERENCE} from '../market/phase15-use-followup.mjs';
-import {CDX_MATTERFACT_HISTORY,NDX_BOYCE_PE,NDX_NTM_EARNINGS_FORECAST,CNN_PENDING_CLOSE,GPU_EXECUTED_ROLLING,BOFA_CLIENT_FLOW,GPU_RETAIL_OFFER_REFERENCE,GPU_PUBLIC_MTD,NDX_SIBLIS_SEPT,NDX_STERLING_EPS,NDX_CY_ESTIMATE,NASDAQ_NTM,SOX_NTM,CDX_TERMINALFIN,LIPPER_US_EQUITY,CNN_BENZINGA_HISTORY,CNN_CLOSE_CORROBORATION,CNN_CLOSE_REFERENCE,HBM_PUBLIC_METHOD} from '../market/phase15-use-followup.mjs';
+import {HBM_LTA_RANGE_REFERENCE,NDX_SIGNAL_FRESCO_PE,CDX_MATTERFACT_HISTORY,NDX_BOYCE_PE,NDX_NTM_EARNINGS_FORECAST,CNN_PENDING_CLOSE,GPU_EXECUTED_ROLLING,BOFA_CLIENT_FLOW,GPU_RETAIL_OFFER_REFERENCE,GPU_PUBLIC_MTD,NDX_SIBLIS_SEPT,NDX_STERLING_EPS,NDX_CY_ESTIMATE,NDX_QUARTER_REPORT,NDX_Q2_OFFICIAL,NDX_Q3_OFFICIAL_REPORTS,NDX_NET_INCOME_Q_REPORT,NASDAQ_NTM,SOX_NTM,CDX_TERMINALFIN,LIPPER_US_EQUITY,CNN_BENZINGA_HISTORY,CNN_CLOSE_CORROBORATION,CNN_CLOSE_REFERENCE,HBM_PUBLIC_METHOD} from '../market/phase15-use-followup.mjs';
+import {PUBLIC_FACTS} from '../market/phase15-public-evidence.mjs';
 import {validDay} from '../market/phase15-model.mjs';
 import {adjacentPeriods,pendingReason,publicationDay} from './observation-status.mjs';
 
@@ -31,7 +32,7 @@ function referenceKey(value){
  try{
   const url=new URL(value);
   url.hash='';
-  for(const key of [...url.searchParams.keys()])if(/^(utm_.*|fbclid|gclid)$/i.test(key))url.searchParams.delete(key);
+  for(const key of [...url.searchParams.keys()])if(/^(utm_.*|fbclid|gclid|ampMode)$/i.test(key))url.searchParams.delete(key);
   url.pathname=url.pathname.replace(/\/$/,'');
   url.searchParams.sort();
   return url.href;
@@ -42,30 +43,66 @@ const creditReferences=referenceSet([IRATES_CDX_SOURCE,IRATES_CDX_PROVIDER,CDX_L
 const fundReports=[...LIPPER_US_EQUITY.points,...LIPPER_US_EQUITY.otherVintages,LIPPER_US_EQUITY.priorVintage];
 const clientReferences=referenceSet([BOFA_CLIENT_FLOW,BOFA_CLIENT_FLOW.direction,BOFA_CLIENT_FLOW.weekly,BOFA_CLIENT_FLOW.ytd].flatMap(r=>[r.source,r.url]));
 const fundReferences=referenceSet([ICI_DOMESTIC.source,ICI_DOMESTIC.url,...fundReports.map(r=>r.url)]);
-const valuationReports=referenceSet([...NASDAQ_NTM,...SOX_NTM,NDX_SIBLIS_SEPT,NDX_SIBLIS_REFERENCE,NDX_CY_ESTIMATE,NDX_BOYCE_PE].flatMap(r=>[r.url,r.source]));
-const earningsReports=referenceSet([NDX_STERLING_EPS.url,NDX_STERLING_EPS.source,NDX_NTM_EARNINGS_FORECAST.url,NDX_NTM_EARNINGS_FORECAST.source]);
-const gpuReferences=referenceSet([...GPU_EXECUTED_ROLLING.points.flatMap(p=>[p.source,p.url]),GPU_RETAIL_OFFER_REFERENCE.source,GPU_RETAIL_OFFER_REFERENCE.url,GPU_PUBLIC_MTD.url]);
-const backcasts=referenceSet([HBM_PUBLIC_METHOD.excludedURL]);
+export const valuationLinks=Object.freeze({
+ nasdaq100_forward_pe:'https://dollarliquidity.com/en/valuation/nasdaq-100-forward-pe',
+ sox_forward_pe:'https://dollarliquidity.com/en/valuation/semiconductor-forward-pe',
+ trailing:'https://chartrow.com/nasdaq-100/pe-ratio',
+ weekly:'https://historyofmarket.com/nasdaq/ndx-forward-pe/'
+});
+export const gpuRentalUrl='https://gpuledger.dev/gpus/h100-pcie/';
+const valuationEditions=[...NASDAQ_NTM,...SOX_NTM,NDX_SIBLIS_SEPT,NDX_SIBLIS_REFERENCE,
+ NDX_CY_ESTIMATE,NDX_BOYCE_PE,NDX_SIGNAL_FRESCO_PE];
+const valuationReports=referenceSet([...Object.values(valuationLinks),...valuationEditions.flatMap(r=>[r.url,r.source])]);
+const earningsReports=referenceSet([NDX_CY_ESTIMATE.url,NDX_QUARTER_REPORT.url,NDX_Q2_OFFICIAL.url,
+ NDX_NET_INCOME_Q_REPORT.url,...NDX_Q3_OFFICIAL_REPORTS.map(r=>r.url),NDX_STERLING_EPS.url,NDX_STERLING_EPS.source,NDX_NTM_EARNINGS_FORECAST.url,NDX_NTM_EARNINGS_FORECAST.source]);
+const gpuReferences=referenceSet([gpuRentalUrl,...GPU_EXECUTED_ROLLING.points.flatMap(p=>[p.source,p.url]),GPU_RETAIL_OFFER_REFERENCE.source,GPU_RETAIL_OFFER_REFERENCE.url,GPU_PUBLIC_MTD.url]);
+export const hbmEstimate=Object.freeze({
+  source:'MemoryIndex · HBM3E 36GB',url:'https://memoryindex.io/why-are-ram-prices-so-high',
+  detail:'2026-12-29 페이지 표시 · 2,103 USD 추정 · 원관측일 미확인 · 장기 계약가와 산정 기준이 달라 시계열 연결 제외'
+});
+const hbmReferences=referenceSet([HBM_PUBLIC_METHOD.excludedURL,HBM_PUBLIC_METHOD.url,
+ HBM_LTA_RANGE_REFERENCE.url,HBM_LTA_RANGE_REFERENCE.source,hbmEstimate.url,hbmEstimate.source]);
 // Reject source reports even when a reimport drops its forecast flag.
 // Strip link fragments and tracking parameters, keeping the article path.
 const articleKey=v=>typeof v==='string'?v.split(/[?#]/,1)[0].replace(/\/$/,''):null;
 const forecastArticles=new Set([
+ ...PUBLIC_FACTS.filter(f=>['retail_buying','institutional_buying'].includes(f.id)&&f.kind?.includes('추정')).map(f=>f.url),
  GS_FLOW.url,...CTA_PUBLIC_REFERENCE.points.map(r=>r.url),CTA_PUBLIC_REFERENCE.separate.url,
  PENSION_PRIOR_REPORTS.month.url,PENSION_PRIOR_REPORTS.quarter.url,PENSION_PRIOR_REPORTS.quarter.corroborationUrl,
  PENSION_REVISION_REFERENCE.url,...PENSION_REPORTS.map(r=>r.url)
 ].map(articleKey).filter(Boolean));
-const secondaryCloses=referenceSet([...CNN_PENDING_CLOSE.sources.flatMap(p=>[p.url,p.source+' · CNN 2차 표시']),CNN_BENZINGA_HISTORY.source,...CNN_BENZINGA_HISTORY.points.map(p=>p.url),
+// Share the displayed secondary links with the import guard, including
+// the old escaped Finhacker URL in previously exported CSV files.
+export const cnnSnapshots=Object.freeze([{
+  date:'2026-12-29',source:'FGScore · CNN 2차 표시',url:'https://fgscore.com/en',
+  detail:'2026-12-29 기준 · 49점 보고 · 동일 날짜 참고용 · 공식 종가 및 연속 이력 미확인'
+ },{
+  date:'2026-12-30',source:'FearGreedFlow · CNN 2차 표시',url:'https://feargreedflow.com/fear-and-greed-index-today',
+  detail:'2026-12-30 조회 · 2026-12-29 보고 49.1점 / 51.3점 · 2026-12-30 장중 49점 / 51.4점 · 조회별 불일치로 종가 미확정'
+ },{
+  date:'2026-12-30',source:'Finhacker · CNN 2차 표시',url:CNN_PENDING_CLOSE.sources.find(p=>p.source==='Finhacker').url,
+  detail:'2026-12-30 03:40 ET · 49점 보고 · 미국 정규장 종가 미확인'
+ },...CNN_PENDING_CLOSE.sources.map(p=>({
+  date:CNN_PENDING_CLOSE.asOf,source:p.source+' · CNN 2차 표시',url:p.url,
+  detail:CNN_PENDING_CLOSE.asOf+' 기준 · '+p.value+'점 '+CNN_PENDING_CLOSE.kind+' · '+p.basis+
+   ' · 공식 종가 미확인 · 마감 이력 제외'
+ })),{
+  date:'2026-12-30',source:'SPXSet · CNN 2차 표시',url:'https://www.spxset.com/',
+  detail:'2026-12-30 01:00 UTC · 49.1점 보고 · 동일 관측 구간의 재표시로 추가 집계 제외'
+ }]);
+const secondaryCloses=referenceSet(['https://www.finhacker.cz/en/fear-and-greed-index-historical-%20data-and-chart/',
+ ...cnnSnapshots.flatMap(r=>[r.source,r.url]),CNN_BENZINGA_HISTORY.source,...CNN_BENZINGA_HISTORY.points.map(p=>p.url),
  CNN_CLOSE_REFERENCE.source,CNN_CLOSE_REFERENCE.url,CNN_CLOSE_CORROBORATION.source,CNN_CLOSE_CORROBORATION.url]);
 const excludedReferences=Object.freeze({
  cdx_ig:creditReferences,cdx_hy:creditReferences,
  nasdaq100_forward_pe:valuationReports,sox_forward_pe:valuationReports,
  nasdaq100_growth_margin:earningsReports,cnn_fear_greed:secondaryCloses,
- hbm_price:backcasts,gpu_price:gpuReferences
+ hbm_price:hbmReferences,gpu_price:gpuReferences
 });
 export function alternativeInput(item){
  const spec=definition(item.id);
  const excluded=excludedReferences[item.id];
- const flowReport=item.id==='algo_buying'||item.id==='pension_buying'||item.id==='retail_buying';
+ const flowReport=item.id==='institutional_buying'||item.id==='algo_buying'||item.id==='pension_buying'||item.id==='retail_buying';
  if(!spec&&!excluded&&!flowReport)return false;
  function differs(r){
   if(!r)return false;

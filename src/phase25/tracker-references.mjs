@@ -1,6 +1,6 @@
 import cryptoMood from './reviewed-crypto.mjs';
 import {operationBasis} from './rate-editions.mjs';
-// Phase 1.5 through 4c57f46e, public display evidence only. Never join these snapshots
+// Phase 1.5 through c2a3a6ab, public display evidence only. Never join these snapshots
 // to model histories, private receipts or an earlier forecast's inputs.
 import {dashboardReference} from '../market/phase15-dashboard-reference.mjs';
 import {FARSIDE_B174} from '../market/phase15-btc-farside-audit.mjs';
@@ -8,7 +8,8 @@ import {h41BasisReference} from '../market/phase15-h41-basis-reference.mjs';
 import {GPU_EXECUTION_LINK,CDX_LCH_REFERENCE,NDX_SIBLIS_REFERENCE,NDX_Q3_REFERENCE,CDX_NEW_REPORT,GS_FLOW,ICI_DOMESTIC} from '../market/phase15-public-gap-followup.mjs';
 import {CDX_PUBLIC_DAILY,CDX_LATEST_PUBLIC} from '../market/phase15-cdx-public-daily.mjs';
 import {CTA_PUBLIC_REFERENCE,PENSION_PRIOR_REPORTS} from '../market/phase15-use-followup.mjs';
-import {CDX_MATTERFACT_HISTORY,NDX_BOYCE_PE,NDX_NTM_EARNINGS_FORECAST,CNN_PENDING_CLOSE,GPU_EXECUTED_ROLLING,BOFA_CLIENT_FLOW,GPU_RETAIL_OFFER_REFERENCE,NDX_SIBLIS_SEPT,NDX_STERLING_EPS,NDX_NET_INCOME_Q_REPORT,CNN_BENZINGA_HISTORY,HBM_PUBLIC_METHOD,CNN_CLOSE_CORROBORATION,CNN_CLOSE_REFERENCE,GPU_PUBLIC_MTD,PENSION_REVISION_REFERENCE,NDX_CY_ESTIMATE,NDX_QUARTER_REPORT,NDX_Q2_OFFICIAL,NDX_Q3_OFFICIAL_REPORTS,LIPPER_US_EQUITY,CDX_TERMINALFIN,SENTIMENT_PUBLIC,HBM_GB_REPORTS,NASDAQ_NTM,SOX_NTM} from '../market/phase15-use-followup.mjs';
+import {cnnSnapshots,hbmEstimate,valuationLinks,gpuRentalUrl} from './alternative-editions.mjs';
+import {HBM_LTA_RANGE_REFERENCE,NDX_SIGNAL_FRESCO_PE,CDX_MATTERFACT_HISTORY,NDX_BOYCE_PE,NDX_NTM_EARNINGS_FORECAST,GPU_EXECUTED_ROLLING,BOFA_CLIENT_FLOW,GPU_RETAIL_OFFER_REFERENCE,NDX_SIBLIS_SEPT,NDX_STERLING_EPS,NDX_NET_INCOME_Q_REPORT,CNN_BENZINGA_HISTORY,HBM_PUBLIC_METHOD,CNN_CLOSE_CORROBORATION,CNN_CLOSE_REFERENCE,GPU_PUBLIC_MTD,PENSION_REVISION_REFERENCE,NDX_CY_ESTIMATE,NDX_QUARTER_REPORT,NDX_Q2_OFFICIAL,NDX_Q3_OFFICIAL_REPORTS,LIPPER_US_EQUITY,CDX_TERMINALFIN,SENTIMENT_PUBLIC,HBM_GB_REPORTS,NASDAQ_NTM,SOX_NTM} from '../market/phase15-use-followup.mjs';
 import {MEMORY_SPOT} from '../market/phase15-memory-spot-reference.mjs';
 import {DEFINITION_NOTES,PUBLIC_FACTS} from '../market/phase15-public-evidence.mjs';
 
@@ -22,8 +23,7 @@ export const reviewEdition='2026-12-31 KST 대조판';
 // 35e7f113 docs/phase15-spy-adr-coverage-20261231.md. Keep the same
 // citation-only policy as source-notes for product-restricted estimates.
 function valuationComparison(id){
- const slug=id==='sox_forward_pe'?'semiconductor':'nasdaq-100';
- return {source:'Dollar Liquidity · 공개 표시',url:'https://dollarliquidity.com/en/valuation/'+slug+'-forward-pe',
+ return {source:'Dollar Liquidity · 공개 표시',url:valuationLinks[id],
   detail:'선행 P/E 추정 · 2026-12-28 및 2026-12-29 기준 · 앱 편입 조건으로 수치 제외 · 동일 산식 장기 이력 미확인'};
 }
 // Editions are dated references only. Repeated SOX estimates do not
@@ -106,23 +106,8 @@ function referenceComparisons(id,asOf){
   source:'Nasdaq Global Indexes · Overview',url:'https://indexes.nasdaq.com/Index/Overview/NDX',
   detail:'2026-12-29 기준 · 기존 표시 27,747.73pt 보고 · 2026-12-31 KST 대조 · 전일 종가 표시 불일치로 일별 확정 표 우선'
  }];
- if(id==='cnn_fear_greed')return [{
-  source:'FGScore · CNN 2차 표시',url:'https://fgscore.com/en',
-  detail:'2026-12-29 기준 · 49점 보고 · 동일 날짜 참고용 · 공식 종가 및 연속 이력 미확인'
- },{
-  source:'FearGreedFlow · CNN 2차 표시',url:'https://feargreedflow.com/fear-and-greed-index-today',
-  detail:'2026-12-30 조회 · 2026-12-29 보고 49.1점 / 51.3점 · 2026-12-30 장중 49점 / 51.4점 · 조회별 불일치로 종가 미확정'
- },{
-  source:'Finhacker · CNN 2차 표시',url:'https://www.finhacker.cz/en/fear-and-greed-index-historical-%20data-and-chart/',
-  detail:'2026-12-30 03:40 ET · 49점 보고 · 미국 정규장 종가 미확인'
- },...CNN_PENDING_CLOSE.sources.map(p=>({
-  source:p.source+' · CNN 2차 표시',url:p.url,
-  detail:CNN_PENDING_CLOSE.asOf+' 기준 · '+p.value+'점 '+CNN_PENDING_CLOSE.kind+' · '+p.basis+
-   ' · 공식 종가 미확인 · 마감 이력 제외'+(asOf&&CNN_PENDING_CLOSE.asOf>asOf?' · 전망 기준일 이후 관측':'')
- })),{
-  source:'SPXSet · CNN 2차 표시',url:'https://www.spxset.com/',
-  detail:'2026-12-30 01:00 UTC · 49.1점 보고 · 동일 관측 구간의 재표시로 추가 집계 제외'
- },
+ if(id==='cnn_fear_greed')return [
+ ...cnnSnapshots.map(r=>({...r,detail:r.detail+(asOf&&r.date>asOf?' · 전망 기준일 이후 관측':'')})),
  ...cnnReports(asOf),{
   source:CNN_CLOSE_REFERENCE.source,url:CNN_CLOSE_REFERENCE.url,
   detail:CNN_CLOSE_REFERENCE.asOf+'까지 마감 2차 보고 (반올림) · '+CNN_CLOSE_REFERENCE.checked+' KST 확인 · '+
@@ -141,21 +126,24 @@ function referenceComparisons(id,asOf){
     detail:offer.asOf+' 조회 · '+offer.updatedAt+' 갱신 · H100 PCIe · '+offer.kind+' · eBay 중고 '+usd(offer.ebayUsed)+' USD · Amazon 신품 '+
      usd(offer.amazonNew)+' USD · '+offer.priorDate+' eBay '+usd(offer.priorEbay)+' USD (당시 상태 미확인)'+
      ' · 배송·세금 제외 · 일별 체결가로 사용하지 않음'+(asOf&&offer.asOf>asOf?' · 전망 기준일 이후 조회':'')},
-   {source:'GPU Ledger · H100 PCIe',url:'https://gpuledger.dev/gpus/h100-pcie/',
+   {source:'GPU Ledger · H100 PCIe',url:gpuRentalUrl,
     detail:'2026-12-30 조회 · 클라우드 임대료 참고 · 카드 매매 체결가와 별도'},
    {source:'GPU Poet · H100 PCIe',url:m.url,detail:m.month+' 월중 호가 추정 · '+m.checked+' KST 확인 · 매일 최저 호가 3건 기준 평균 '+
     usd(m.value)+' USD · 일별 범위 '+usd(m.low)+'~'+usd(m.high)+' USD · 집계 종료일 미확인 · 체결가 및 완결 월과 분리'}];
  }
- if(id==='hbm_price')return [{
-  source:HBM_PUBLIC_METHOD.source,url:HBM_PUBLIC_METHOD.url,
-  detail:HBM_PUBLIC_METHOD.published+' 보고 · 공개 월별 계약가 시계열 미확인 · 보도 범위·현물가를 동일 규격 계약가로 대체하지 않음'
- },{
-  source:'MemoryIndex · HBM3E 36GB',url:'https://memoryindex.io/why-are-ram-prices-so-high',
-  detail:'2026-12-29 페이지 표시 · 2,103 USD 추정 · 원관측일 미확인 · 장기 계약가와 산정 기준이 달라 시계열 연결 제외'
- },{
-  source:'MemoryIndex · HBM3E 36GB 과거 차트',url:HBM_PUBLIC_METHOD.excludedURL,
-  detail:reviewEdition+' · 역산 추정 · 관측일 미확인 · '+HBM_PUBLIC_METHOD.excludedNote
- }];
+ if(id==='hbm_price'){
+  const h=HBM_LTA_RANGE_REFERENCE;
+  return [{
+   source:HBM_PUBLIC_METHOD.source,url:HBM_PUBLIC_METHOD.url,
+   detail:HBM_PUBLIC_METHOD.published+' 보고 · 공개 월별 계약가 시계열 미확인 · 보도 범위·현물가를 동일 규격 계약가로 대체하지 않음'
+  },{
+   source:h.source,url:h.url,detail:h.asOf+' 기준 · '+h.sku+' 장기 계약가 '+h.low+'~'+h.high+' '+h.unit+
+    ' · '+h.kind+' · '+h.basis+(asOf&&h.asOf>asOf?' · 전망 기준일 이후 관측':'')
+  },hbmEstimate,{
+   source:'MemoryIndex · HBM3E 36GB 과거 차트',url:HBM_PUBLIC_METHOD.excludedURL,
+   detail:reviewEdition+' · 역산 추정 · 관측일 미확인 · '+HBM_PUBLIC_METHOD.excludedNote
+  }];
+ }
  if(id==='nasdaq100_growth_margin'){
   const {source,url,asOf:basis,earnings,revenue}=NDX_CY_ESTIMATE;
   const year=2027,eps=earnings.find(([y])=>y===year),sales=revenue.find(([y])=>y===year);
@@ -206,18 +194,21 @@ function referenceComparisons(id,asOf){
   return comparisons;
  }
  if(id==='nasdaq100_forward_pe'){
-  const s=NDX_SIBLIS_REFERENCE,sept=NDX_SIBLIS_SEPT,b=NDX_BOYCE_PE;
+  const s=NDX_SIBLIS_REFERENCE,sept=NDX_SIBLIS_SEPT,b=NDX_BOYCE_PE,f=NDX_SIGNAL_FRESCO_PE;
   return [{source:s.source,url:s.url,detail:s.month+' 월간 · '+s.value+'배 · '+s.kind+
    ' · 선행 추정 · 정확한 발표일과 산식 미확인 · Nasdaq 시계열과 별도'},
    {source:sept.source,url:sept.url,detail:sept.date+' 기준 · '+sept.value+'배 · '+sept.kind+
     ' · 발표일 미확인 · 10월 미확보 · 보간 제외'},
+   {source:f.source,url:f.url,detail:f.asOf+' 기준 · '+f.published+' 공개 · '+f.kind+' · 선행 P/E 추정 '+
+    f.value.toFixed(1)+'배 · '+f.averageYears+'년 평균 '+f.average+'배 · '+f.peakMonth+' 고점 '+f.peak+
+    '배 · '+f.basis+' · 10년 평균·공식 이력과 분리'+publicationNote(f.published,asOf)},
    {source:b.source,url:b.url,detail:b.reportDate+' 분석 · '+b.published+' 공개 · 혼합 12개월 선행 P/E 추정 · '+
     b.firstDate+' '+b.firstValue+'배 → '+b.lastMonth+' '+b.lastValue+'배 · 11월 정확 기준일 미확인 · 일별 이력 제외'+publicationNote(b.published,asOf)},
    {source:NDX_CY_ESTIMATE.source,url:NDX_CY_ESTIMATE.url,
     detail:'2026-12-29 기준 · 선행 P/E 18.4배 자체 추정 · 트래커 18.9배와 산식 일치 미확인 · 시계열 연결 제외'},
-   {source:'History of Market',url:'https://historyofmarket.com/nasdaq/ndx-forward-pe/',
+   {source:'History of Market',url:valuationLinks.weekly,
     detail:'2026-12-29 기준 · 18.9배 선행 추정 · 8월 5일까지의 주간 이력과 별도 · 산식과 이력 이용 조건 미확인'},valuationComparison(id),
-   {source:'ChartRow · Nasdaq-100',url:'https://chartrow.com/nasdaq-100/pe-ratio',
+   {source:'ChartRow · Nasdaq-100',url:valuationLinks.trailing,
     detail:'2026-12-29 기준 · 후행 P/E 28.2배 보고 · 선행 추정치와 구분'},
    ...ntmEditions(NASDAQ_NTM.slice(0,-1),'NDX',asOf)];
  }

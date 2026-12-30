@@ -426,10 +426,10 @@ test('CNN corroboration uses the report day separately without duplicating a clo
  const row=inputRoutes({used:[],excluded:[]},false).find(r=>r.route.id==='cnn_fear_greed');
  assert.ok(!row.input);
  const reports=row.reference.comparisons.filter(r=>r.source.startsWith('Benzinga'));
- assert.equal(reports.length,55);
- assert.equal(new Set(reports.map(r=>r.detail.slice(0,10))).size,55);
- assert.match(row.reference.note,/정수 반올림 일치 8\/53.*결합 제외/);
- assert.match(reports.at(-1).detail,/2026-10-12 마감 46점 · 2026-10-13 보도/);
+ assert.equal(reports.length,64);
+ assert.equal(new Set(reports.map(r=>r.detail.slice(0,10))).size,64);
+ assert.match(row.reference.note,/정수 반올림 일치 11\/62.*결합 제외/);
+ assert.match(reports.at(-1).detail,/2026-09-29 마감 32점 · 2026-09-30 보도/);
  assert.ok(reports.some(r=>/11-10 마감 33점.*23:37 ET 장 마감 후/.test(r.detail)));
  assert.match(reports[1].detail,/12-28 마감 52점.*후속 보도 전일값 51점과 불일치.*The Stock Check 51점/);
  assert.match(reports[0].detail,/2026-12-29 마감 49점 · 전일 51점 · 2026-12-30 보도/);
@@ -527,8 +527,8 @@ test('separate fund vintages, NDX mixed earnings and CDX samples remain referenc
  const routes=inputRoutes({used:[],excluded:[]},true);
  const refs=id=>routes.find(r=>r.route.id===id).reference.comparisons;
  const funds=refs('institutional_buying').filter(r=>r.source.includes('Lipper'));
- assert.equal(funds.filter(r=>r.detail.includes('후속 보도')).length,9);
- assert.equal(funds.filter(r=>!r.detail.includes('후속 보도')).length,27);
+ assert.equal(funds.filter(r=>r.detail.includes('후속 보도')).length,11);
+ assert.equal(funds.filter(r=>!r.detail.includes('후속 보도')).length,33);
  assert.equal(funds.filter(r=>r.detail.includes('34.45')).length,1);
  assert.ok(funds.some(r=>/07-29 종료 주간.*08-07 후속 보도.*11\.77 .*07-31 보도 11\.83/.test(r.detail)));
  assert.ok(funds.some(r=>/08-05 종료 주간.*08-14 후속 보도.*-1\.36 .*08-07 보도 -1\.58/.test(r.detail)));
@@ -586,6 +586,22 @@ test('CTA and pension reports remain separate by horizon, release and target in 
  }
 });
 
+test('display-only comparison links cannot return as direct observations after CSV metadata loss',async()=>{
+ const {alternativeInput}=await import('../src/phase25/alternative-editions.mjs');
+ const routes=inputRoutes({used:[],excluded:[]},true,{},'2026-12-29');
+ for(const {route:{id},reference} of routes){
+  // Index overview and crypto API are checked separately from secondary reports.
+  if(id==='nasdaq100'||id==='fear_greed')continue;
+  for(const {url} of reference?.comparisons??[]){
+   const link=new URL(url);
+   link.searchParams.delete('ampMode');
+   link.searchParams.set('utm_source','tracker');
+   link.hash='page=2';
+   assert.ok(alternativeInput({id,rows:[{sourceUrl:link.href}]}),id+' '+url);
+  }
+ }
+});
+
 test('dated estimates and secondary reports retain their source through CSV and reimport',()=>{
  const rows=inputRoutes({used:[],excluded:[]},true,{},'2026-12-04');
  const csv=routeCsv(rows,'NDX','2026-12-04','v3');
@@ -594,6 +610,12 @@ test('dated estimates and secondary reports retain their source through CSV and 
   ['nasdaq100_forward_pe',/09-30 기준.*23.26배.*추정.*발표일 미확인/],
   ['institutional_buying',/11-06 종료 주간 추정.*기관 고객 순매수 6\.1/],
   ['retail_buying',/12-04 종료 주간 추정.*개인 고객 순매도.*금액 미확인.*전망 기준일 이후 공개/],
+  ['hbm_price',/10-02 기준.*370~510 USD\/36GB 스택.*보고.*보도 게시일 미확인/],
+  ['hbm_price',/2,103 USD 추정/],
+  ['nasdaq100_forward_pe',/11-03 기준.*11-23 공개.*19\.0배.*5년 평균 24\.2배.*25\.3배.*정확 일자 미확인/],
+  ['institutional_buying',/06-10 종료 주간.*06-12 보도.*-12\.57/],
+  ['institutional_buying',/06-17 종료 주간.*06-26 후속 보도.*37\.63.*38\.37/],
+  ['cnn_fear_greed',/12-30 03:40 ET.*49점/],
   ['cdx_ig',/2031-12 만기.*11-20 공개.*09-21 56\.3 bp .*본문 일별.*64\.2 bp .*656건.*공식 종가 아님/],
   ['cdx_hy',/2031-12 만기.*09-28 106\.8 가격 포인트.*104\.72 가격 포인트.*공식 종가 아님/],
   ['nasdaq100_forward_pe',/11-20 기준.*11-26 발표.*16\.75배/],
@@ -603,7 +625,7 @@ test('dated estimates and secondary reports retain their source through CSV and 
   ['retail_buying',/12-22 보고서 기준.*개인 고객 순매도 34\.06.*주간 합산 제외.*전망 기준일 이후 공개/],
   ['gpu_price',/11-16 기준.*27,682 USD 보고.*80GB 표기 생략/],
   ['gpu_price',/12-13 기준.*27,999 USD 보고.*9건.*12-14 보도.*전망 기준일 이후 공개/],
-  ['cnn_fear_greed',/12-30 기준 · 46점.*마감 이력 제외/],
+  ['cnn_fear_greed',/12-30 기준 · 46점.*11:24 ET 장중 관측.*마감 이력 제외/],
   ['gpu_price',/eBay 중고 52,000 USD.*Amazon 신품 38,744\.92 USD.*체결가로 사용하지 않음.*전망 기준일 이후 조회/],
   ['cnn_fear_greed',/12-28 마감 52점.*전망 기준일 이후 공개/]
  ]){

@@ -50,6 +50,12 @@ export const PENSION_REVISION_REFERENCE={date:'2026-12-28',published:'2026-12-30
 const lipperLatest=PUBLIC_FACTS.find(r=>r.id==='institutional_buying'&&r.asOf==='2026-12-23'&&r.source==='LSEG Lipper / Reuters');
 export const LIPPER_US_EQUITY=Object.freeze({
  source:'LSEG Lipper · Reuters 보도',kind:'보고/펀드 참고',points:[
+ {date:'2026-05-13',published:'2026-05-15',value:22.37,url:'https://finance.yahoo.com/news/u-equity-fund-inflows-three-140515452.html/'},
+ {date:'2026-05-20',published:'2026-05-22',value:-12.05,url:'https://www.reuters.com/business/us-equity-funds-record-outflows-caution-over-higher-yields-2026-05-22/'},
+ {date:'2026-05-27',published:'2026-05-29',value:1.97,url:'https://www.investing.com/news/stock-market-news/us-equity-funds-draw-weekly-inflows-as-tech-rally-lifts-sentiment-4716822'},
+ {date:'2026-06-03',published:'2026-06-05',value:7.43,url:'https://www.marketscreener.com/news/u-s-equity-fund-inflows-surge-as-tech-rally-boosts-sentiment-ce7f5dddde89f527'},
+ {date:'2026-06-10',published:'2026-06-12',value:-12.57,url:'https://www.investing.com/news/economy-news/us-equity-funds-record-first-weekly-outflow-in-three-weeks-4739454?ampMode=1'},
+ {date:'2026-06-17',published:'2026-06-19',value:38.37,url:'https://www.reuters.com/business/us-equity-fund-inflows-surge-iran-deal-tech-draws-record-weekly-investments-2026-06-19/'},
  {date:'2026-06-24',published:'2026-06-26',value:-3.53,url:'https://www.reuters.com/business/media-telecom/us-equity-funds-record-weekly-outflows-tech-weakness-weighs-2026-06-26/'},
  {date:'2026-07-01',published:'2026-07-03',value:1.03,url:'https://www.reuters.com/business/us-equity-funds-draw-inflows-tech-buying-resumes-2026-07-03/'},
  {date:'2026-07-08',published:'2026-07-10',value:24.97,url:'https://www.investing.com/news/stock-market-news/us-equity-funds-draw-biggest-weekly-inflow-in-three-weeks-on-tech-earnings-hopes-4786255'},
@@ -78,6 +84,8 @@ export const LIPPER_US_EQUITY=Object.freeze({
  {date:'2026-12-16',published:'2026-12-18',value:-8.1,url:'https://www.reuters.com/business/finance/bargain-hunting-beaten-down-technology-funds-eases-us-equity-fund-outflows-week-2026-12-18/'},
  ...(lipperLatest?[{date:lipperLatest.asOf,published:lipperLatest.publishedOn,value:lipperLatest.value,url:lipperLatest.url}]:[])
  ],otherVintages:[
+ {date:'2026-05-20',published:'2026-05-29',value:-12,url:'https://www.investing.com/news/stock-market-news/us-equity-funds-draw-weekly-inflows-as-tech-rally-lifts-sentiment-4716822'},
+ {date:'2026-06-17',published:'2026-06-26',value:37.63,url:'https://www.reuters.com/business/media-telecom/us-equity-funds-record-weekly-outflows-tech-weakness-weighs-2026-06-26/'},
  {date:'2026-06-24',published:'2026-07-03',value:-3.47,url:'https://www.reuters.com/business/us-equity-funds-draw-inflows-tech-buying-resumes-2026-07-03/'},
  {date:'2026-07-15',published:'2026-07-24',value:-4.18,url:'https://www.reuters.com/business/retail-consumer/us-equity-funds-log-outflows-second-straight-week-tech-earnings-eyed-2026-07-24/'},
  {date:'2026-07-29',published:'2026-08-07',value:11.77,url:'https://www.investing.com/news/stock-market-news/us-equity-funds-see-outflows-as-investors-take-profits-ahead-of-jobs-data-4845722'},
@@ -172,6 +180,8 @@ export const NDX_CY_ESTIMATE={source:'Chart in Motion · 자체 산출',url:'htt
 // Separate already identified public consensus report, not Chart in Motion or its methodology.
 export const NDX_SIBLIS_SEPT=Object.freeze({date:'2026-09-30',value:23.26,kind:'보고/제공처 자체 추정 배수',source:'Siblis Research · 무료 공개 예시',url:'https://siblisresearch.com/excel-stock-market-data/',published:null});
 // The original adviser report does not identify the exact November measurement day.
+// A separate public comparison with a dated observation and an undated January peak, not a 10-year average.
+export const NDX_SIGNAL_FRESCO_PE=Object.freeze({asOf:'2026-11-03',published:'2026-11-23',value:19,peakMonth:'2026-01',peakDate:null,peak:25.3,average:24.2,averageYears:5,percentile:1,kind:'보고/2차 · 원자료 미대조',source:'Signal Fresco · S&P Global/Citadel Securities/GMI 인용',url:'https://signalfresco.com/charts/nasdaq-100-forward-p-e-falls-to-19-0x/',basis:'5년 평균 비교 · AI 보조 공개 분석, 원자료·전망 산식 미확인 · 1월 고점 정확 일자 미확인'});
 export const NDX_BOYCE_PE=Object.freeze({source:'Boyce & Associates · 공개 분석 보고',published:'2026-12-02',reportDate:'2026-11-29',firstDate:'2026-10-06',firstValue:21.9,lastMonth:'2026-11',lastDate:null,lastValue:17.3,url:'https://www.boycewealth.com/thought-leadership/the-nasdaq-100-s-p-e-fell-to-17-3x-charts-and-chat-nov-29-2026'});
 export const NDX_NTM_EARNINGS_FORECAST=Object.freeze({source:'Nasdaq 분석 · Bloomberg 컨센서스',published:'2026-11-26',asOf:null,value:43,priorTenYearAverage:18,kind:'추정 · 향후 12개월 이익 성장률',url:'https://www.nasdaq.com/articles/global-indexes/beyond-the-headlines-of-20-percent-drawdown'});
 export const NDX_STERLING_EPS=Object.freeze({source:'Sterling Capital · FactSet/Goldman Sachs/The Daily Shot',url:'https://sterlingcapital.com/cdn/Weekly-Market-Recap-12-07-26.pdf#page=2',asOf:'2026-12-04',published:'2026-12-07',points:[{year:2025,value:20,estimate:false},{year:2026,value:46,estimate:true},{year:2027,value:27,estimate:true}]});
@@ -188,6 +198,15 @@ export const CNN_CLOSE_CORROBORATION=Object.freeze({asOf:'2026-12-29',published:
 // Dated secondary close reports, not the official CNN archive; no previous-reading values imputed.
 export const CNN_BENZINGA_HISTORY=Object.freeze({
  source:'Benzinga · CNN 장 마감 2차 보도',kind:'보고/2차',points:[...[
+ ['2026-09-29','2026-09-30',32,'26/09/62070172/dow-falls-over-100-points-as-treasury-yields-rise-investor-sentiment-weakens-fear-greed-index-stays-in-fear-zone'],
+ ['2026-09-30','2026-10-01',31,'26/10/62097560/dow-dips-over-400-points-following-pce-data-investor-sentiment-improves-greed-index-remains-in-fear-zone'],
+ ['2026-10-01','2026-10-02',27,'26/10/62127158/sp-500-edges-higher-as-treasury-yields-retreat-investor-sentiment-declines-fear-greed-index-remains-in-fear-zone'],
+ ['2026-10-02','2026-10-05',31,'26/10/62154364/nasdaq-jumps-300-points-following-jobs-data-investor-sentiment-improves-greed-index-remains-in-fear-zone'],
+ ['2026-10-05','2026-10-06',43,'26/10/62182263/nasdaq-surges-over-1-as-market-sentiment-improves-cnn-fear-greed-index-climbs-to-43-but-fear-still-dominates'],
+ ['2026-10-06','2026-10-07',47,'26/10/62209042/sp-500-hits-record-high-investor-sentiment-improves-fear-greed-index-moves-to-neutral-zone'],
+ ['2026-10-07','2026-10-08',45,'26/10/62237802/dow-falls-over-300-points-as-treasury-yields-surge-investor-sentiment-weakens-fear-greed-index-remains-in-neutral-zone'],
+ ['2026-10-08','2026-10-09',38,'26/10/62265206/nasdaq-falls-over-300-points-as-oil-prices-surge-investor-sentiment-weakens-fear-greed-index-remains-in-fear-zone'],
+ ['2026-10-09','2026-10-12',45,'26/10/62291207/dow-jumps-over-400-points-records-weekly-gain-investor-sentiment-improves-fear-greed-index-moves-yo-neutral-zone','markets/equities'],
  ['2026-10-12','2026-10-13',46,'26/10/62315795/nasdaq-down-over-100-points-as-memory-stocks-decline-fear-greed-index-remains-in-neutral-zone'],
  ['2026-10-13','2026-10-14',45,'26/10/62344536/nasdaq-settles-lower-as-chip-stocks-slide-investor-sentiment-weakens-fear-greed-index-remains-in-neutral-zone','markets/equities'],
  ['2026-10-14','2026-10-15',32,'26/10/62373026/nasdaq-tumbles-over-500-points-after-inflation-data-investor-sentiment-weakens-further-greed-index-remains-in-fear-zone'],
@@ -245,8 +264,10 @@ export const CNN_BENZINGA_HISTORY=Object.freeze({
  ].map(([date,published,value,path,category='markets/market-summary'])=>({date,published,value,url:'https://www.benzinga.com/'+category+'/'+path})),{date:CNN_CLOSE_CORROBORATION.asOf,published:CNN_CLOSE_CORROBORATION.published,value:CNN_CLOSE_CORROBORATION.value,url:CNN_CLOSE_CORROBORATION.url}],
  // 11/10 published 23:37 ET after close on the same date.
  // Compare only the stored historical portion (12/28 is flagged not final).
- comparison:{count:53,sameRounded:8,otherEdition:'FearGreedFlow 12/29 보관판'}
+ comparison:{count:62,sameRounded:11,otherEdition:'FearGreedFlow 12/29 보관판'}
 });
+// Existing reported LTA range preserved as a range, not a second daily point or inferred mean.
+export const HBM_LTA_RANGE_REFERENCE=Object.freeze({asOf:'2026-10-02',published:null,low:370,high:510,unit:'USD/36GB 스택',sku:'HBM3E 36GB (288Gb) 스택',kind:'보고/2차 · 단일 범위',source:'VLSI Korea Market · 매일경제/TrendForce 보도 인용',url:'https://market.vlsi.kr/ko/markets/memory/series/hbm3e-36gb-stack-lta/',basis:'실제 계약 체결일·개별 가격·보도 게시일 미확인. 고가/저가 범위만 표시하며 중간값·단일 가격을 산출하지 않음'});
 export const HBM_PUBLIC_METHOD=Object.freeze({published:'2026-12-26',source:'VLSI Korea Market · HBM Intelligence Memo',url:'https://market.vlsi.kr/reports/hbm-intelligence-memo-2026-12/',note:'공개 월별 계약가격 시계열 부재 설명 · 개별 보도 관측만 사용',excludedURL:'https://memoryindex.io/chart/hbm3e-36',excludedNote:'별도 공개 차트는 과거 수치를 결정론적으로 역산하며 희소 현물과 LTA 기준도 달라 실제 계약 이력으로 미사용'});
 // Retailer-specific quote observations: not an executed trade or comparable average.
 export const GPU_RETAIL_OFFER_REFERENCE=Object.freeze({asOf:'2026-12-30',updatedAt:'2026-12-30T04:11:00Z',source:'GPUDojo · 미국 매물 최저 호가 집계',url:'https://gpudojo.com/h100-pcie',kind:'보고/호가 참고',ebayUsed:52000,amazonNew:38744.92,priorDate:'2026-12-25',priorEbay:52000});
@@ -296,5 +317,5 @@ export const PC_OEM_INVENTORY=Object.freeze({
 export const CNN_PENDING_CLOSE=Object.freeze({asOf:'2026-12-30',kind:'보고/2차 · 최종 값 미대조',sources:[
  {source:'The Stock Check',value:49,basis:'마감 표기 · 야간 갱신 시각 미대조',url:'https://www.thestockcheck.com/pulse'},
  {source:'MacroMicro',value:49.14,basis:'일별 최신 표시 · 정확 시각 미확인',url:'https://en.macromicro.me/series/22748/cnn-fear-and-greed'},
- {source:'Finhacker',value:46,basis:'당일 최신 표시 · 최종 마감 미확인',url:'https://www.finhacker.cz/en/fear-and-greed-index-historical-%20data-and-chart/'}
+ {source:'Finhacker',value:46,observedAt:'2026-12-30T11:24:00-05:00',basis:'12/30 11:24 ET 장중 관측 · 마감값 아님',url:'https://www.finhacker.cz/en/fear-and-greed-index-historical-data-and-chart/'}
 ]});
