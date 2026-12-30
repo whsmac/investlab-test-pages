@@ -465,10 +465,10 @@ test('latest DRAM session, dated NAND public points and reused Goldman forecast 
 
 test('earlier CTA reports omit unavailable monthly values and keep independent GPU and NDX benchmarks',async()=>{
  const {CTA_EARLIER_REPORTS,ctaComparablePoints,ctaForecastSeries,GPU_DIRECT_OFFER:g,NDX_KRUNGSRI_EPS:n}=await import('../src/market/phase15-use-followup.mjs');
- assert.deepEqual(CTA_EARLIER_REPORTS.map(r=>[r.date,r.weekly,r.monthly]),[['2026-04-14',43.5,null],['2026-04-21',20,null],['2026-05-27',0.9,2.4],['2026-06-30',-5.19,null]]);
+ assert.deepEqual(CTA_EARLIER_REPORTS.map(r=>[r.date,r.weekly,r.monthly]),[['2026-04-14',43.5,61],['2026-04-21',20,null],['2026-05-27',0.9,2.4],['2026-06-30',-5.19,null]]);
  assert.equal(CTA_EARLIER_REPORTS[1].approximate,true);assert.match(CTA_EARLIER_REPORTS[2].basis,/불일치/);
- assert.ok(CTA_EARLIER_REPORTS.every(r=>r.modelAsOf===null&&r.kind.includes('추정')&&r.url.startsWith('https://www.tickmill.com/')));
- const points=ctaComparablePoints();assert.equal(ctaForecastSeries(points,'weekly').length,10);assert.equal(ctaForecastSeries(points,'monthly').length,7);assert.ok(ctaForecastSeries(points,'monthly').every(r=>Number.isFinite(r.value)));
+ assert.ok(CTA_EARLIER_REPORTS.every(r=>r.kind.includes('추정')&&r.url.startsWith('https://www.tickmill.com/')));
+ const points=ctaComparablePoints();assert.equal(ctaForecastSeries(points,'weekly').length,10);assert.equal(CTA_EARLIER_REPORTS[0].modelAsOf,'2026-04-13');assert.equal(ctaForecastSeries(points,'monthly').length,8);assert.ok(ctaForecastSeries(points,'monthly').every(r=>Number.isFinite(r.value)));
  assert.deepEqual([g.asOf,g.value,g.condition],['2026-12-30',20117.67,null]);assert.match(g.kind,/호가/);
  assert.deepEqual([n.asOf,n.publishedMonth,...n.points.map(r=>r.value)],['2026-05-31','2026-06',23.18,13.5]);assert.ok(n.points.every(r=>r.estimate));
 });
