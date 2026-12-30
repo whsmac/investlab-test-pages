@@ -34,6 +34,7 @@ const links=[
 ];
 const identities=new Map(links.map(([id,ticker,path])=>[id,{ticker,mappingSourceUrl:sec+path,mappingKind:id.startsWith('ISIN:')?'isin':'cusip'}]));
 // Annual-report rows have no security ID. Require the exact filing and all row fields.
+const sourceUrl=p=>p.startsWith('https://')?p:sec+p;
 const spyRows=[
  [66,'Advanced Micro Devices, Inc. (a)',20195045,12354520729,'AMD','2488/000000248826000021/R1.htm'],
  [100,'Applied Materials, Inc.',9819548,5021520456,'AMAT','6951/000162828026078645/amat-20261025.htm'],
@@ -87,12 +88,32 @@ const spyRows=[
  [428,"McDonald's Corp.",8748963,2020485515,'MCD','63908/000006390826000083/mcd-20260930.htm'],
  [501,'Pfizer, Inc.',70581611,2012987546,'PFE','78003/000007800326000095/pfe-20260628.htm'],
  [86,'American Express Co.',6516724,1981735768,'AXP','4962/000000496226000409/axp-20260930.htm'],
- [172,'Charles Schwab Corp.',20097625,1964341867,'SCHW','316709/000031670926000031/schw-20260630.htm']
+ [172,'Charles Schwab Corp.',20097625,1964341867,'SCHW','316709/000031670926000031/schw-20260630.htm'],
+ [60,"3M Co.",6371221,1045835927,"MMM","66740/000006674026000311/mmm-20260930.htm"],
+ [62,"Abbott Laboratories",21408918,2115843366,"ABT","1800/000162828026010185/abt-20251231.htm"],
+ [109,"AT&T, Inc.",84718976,2067143014,"T","732717/000073271726000297/t-20260630.htm"],
+ [126,"BlackRock, Inc.",1781772,1885631490,"BLK","2012383/000119312526337177/blk-20260630.htm"],
+ [144,"Boeing Co. (a)",9778986,1819380345,"BA","12927/000162828026067508/ba-20260930.htm"],
+ [196,"ConocoPhillips",14863213,1860131107,"COP","1163165/000116316526000009/cop-20251231.htm"],
+ [227,"Danaher Corp.",7741206,1715064189,"DHR","313616/000031361626000062/dhr-20251231.htm"],
+ [233,"Dell Technologies, Inc. Class C",3740306,2012097613,"DELL","1571996/000157199626000008/dell-20260130.htm"],
+ [342,"Honeywell International, Inc.",3930821,829167382,"HON","773840/000077384026000124/hon-20260630.htm"],
+ [365,"Intuitive Surgical, Inc. (a)",4370746,1777276446,"ISRG","1035267/000103526726000071/R1.htm"],
+ [470,"NIKE, Inc. Class B",14883199,526865245,"NKE","320187/000032018726000088/nke-20260531.htm"],
+ [559,"ServiceNow, Inc. (a)",12791599,1714202182,"NOW","1373715/000137371526000096/now-20260930.htm"],
+ [593,"TJX Cos., Inc.",13667478,1808344014,"TJX","109198/000010919826000008/tjx-20260131.htm"],
+ [600,"Travelers Cos., Inc.",2576833,918666733,"TRV","86312/000008631226000065/trv-20251231.htm"],
+ [606,"Uber Technologies, Inc. (a)",25271651,1731360810,"UBER","1543151/000155278126000148/e26089_uber-ars.pdf#page=3"],
+ [609,"Union Pacific Corp.",7355708,2001708818,"UNP","100885/000010088526000037/unp-20251231.htm"],
+ [436,'Microchip Technology, Inc.',6715144,522236749,'MCHP','https://ir.microchip.com/company-info/faq'],
+ [442,'Monolithic Power Systems, Inc.',609052,820527035,'MPWR','1616668/000089418926036041/primary_doc.xml'],
+ [485,'ON Semiconductor Corp. (a)',4816714,370260805,'ON','https://www.filingexplorer.com/cusips/682189105'],
+ [587,'Teradyne, Inc.',1940874,778115795,'TER','https://www.filingexplorer.com/cusips/880770102']
 ];
 const spyIdentity=(data,t)=>{
  if(data.version!=='0001193125-26-480231'||data.date!=='2026-09-30'||data.sourceUrl!==sec+'884394/000119312526480231/d149828dn30d.htm'||data.weightBasis!=='calculated-nav'||t.securityId!==null)return null;
  const r=spyRows.find(([line,name,shares,value])=>t.line===line&&t.name===name&&t.shares===shares&&t.value===value);
- return r?{ticker:r[4],mappingSourceUrl:sec+r[5],mappingKind:'issuer-share-class'}:null;
+ return r?{ticker:r[4],mappingSourceUrl:sourceUrl(r[5]),mappingKind:'issuer-share-class'}:null;
 };
 // Reuse validated issuer equity identity for the exact, independently filed DIA row.
 const diaRows=[
@@ -102,13 +123,15 @@ const diaRows=[
  [86,'Salesforce, Inc.',1180087769,'CRM'],[85,'Procter & Gamble Co.',831988396,'PG'],
  [81,'Merck & Co., Inc.',769938139,'MRK'],[92,'Walt Disney Co.',571274325,'DIS'],
  [72,'Cisco Systems, Inc.',538163690,'CSCO'],[73,'Coca-Cola Co.',484455458,'KO'],
- [66,'American Express Co.',1643224715,'AXP'],[80,"McDonald's Corp.",1329162870,'MCD']
+ [66,'American Express Co.',1643224715,'AXP'],[80,"McDonald's Corp.",1329162870,'MCD'],
+ [63,'3M Co.',897746222,'MMM'],[69,'Boeing Co. (a)',883379398,'BA'],
+ [76,'Honeywell International, Inc.',1124268284,'HON'],[83,'NIKE, Inc. Class B',199127259,'NKE'],[88,'Travelers Cos., Inc.',2040294872,'TRV']
 ];
 const diaIdentity=(data,t)=>{
  if(data.version!=='0001193125-26-505820'||data.date!=='2026-10-31'||data.sourceUrl!==sec+'1041130/000119312526505820/d81546dn30d.htm'||data.weightBasis!=='calculated-nav'||t.securityId!==null||t.shares!==5149399)return null;
  const row=diaRows.find(([line,name,value])=>t.line===line&&t.name===name&&t.value===value);
  const issuer=row&&spyRows.find(r=>r[4]===row[3]&&r[1]===row[1]);
- return issuer?{ticker:issuer[4],mappingSourceUrl:sec+issuer[5],mappingKind:'issuer-share-class'}:null;
+ return issuer?{ticker:issuer[4],mappingSourceUrl:sourceUrl(issuer[5]),mappingKind:'issuer-share-class'}:null;
 };
 // CUSIP/share-class cross-check only; no 13F positions or flow data imported.
 const identifierEvidence=sec+'1535452/000153545226000007/xslForm13F_X02/AP2ReportQ32026.xml';
@@ -119,12 +142,24 @@ const crossIds=new Map([
  ['031162100','AMGN'],['G7997R103','STX'],['747525103','QCOM'],
  ['032654105','ADI'],['375558103','GILD'],['713448108','PEP'],['958102105','WDC']
 ].map(([id,ticker])=>['CUSIP:'+id,ticker]));
+const additionalIds=new Map([
+ ['CUSIP:609839105','MPWR',sec+'1616668/000089418926036041/primary_doc.xml'],
+ ['CUSIP:880770102','TER','https://www.filingexplorer.com/cusips/880770102'],
+ ['CUSIP:04626A103','ALAB',sec+'1616668/000089418926036066/primary_doc.xml'],
+ ['CUSIP:595017104','MCHP','https://ir.microchip.com/company-info/faq'],
+ ['ISIN:KYG254571055','CRDO','https://stockanalysis.com/stocks/crdo/company/'],
+ ['CUSIP:682189105','ON','https://www.filingexplorer.com/cusips/682189105'],
+ ['CUSIP:46120E602','ISRG','https://masseycap.com/ticker/100395'],
+ ['CUSIP:438516205','HON',sec+'1545440/000091047226020359/primary_doc.xml']
+].map(([id,ticker,url])=>[id,{ticker,mappingSourceUrl:url,mappingKind:id.startsWith('ISIN:')?'isin':'cusip'}]));
 const crossIdentity=(data,t)=>{
  if(data.source!=='SEC EDGAR Form NPORT-P'||t.category!=='equity')return null;
  const f=SEC_NPORT_FILINGS.find(f=>f.accession===data.version&&f.date===data.date&&f.sourceUrl===data.sourceUrl&&f.acceptedAt===data.acceptedAt);
  if(!f?.rows.some(r=>r.line===t.line&&r.securityId===t.securityId&&r.name===t.name&&r.value===t.value&&r.weight===t.weight&&r.category==='equity'))return null;
+ const additional=additionalIds.get(t.securityId);
+ if(additional){const issuer=spyRows.find(r=>r[4]===additional.ticker);return {...additional,...(issuer?{issuerSourceUrl:sourceUrl(issuer[5])}:{})};}
  const ticker=crossIds.get(t.securityId),issuer=spyRows.find(r=>r[4]===ticker);
- return issuer?{ticker,mappingSourceUrl:identifierEvidence,mappingKind:'cusip',issuerSourceUrl:sec+issuer[5]}:null;
+ return issuer?{ticker,mappingSourceUrl:identifierEvidence,mappingKind:'cusip',issuerSourceUrl:sourceUrl(issuer[5])}:null;
 };
 // Small, dated public closing-price sample, independent of the ongoing Yahoo feed.
 // Null is missing, never zero or inferred. Use only exact dates of the existing comparison.
@@ -171,6 +206,12 @@ const issuerClose={
 };
 // Exact dated quote facts for previously unpriced constituents. Not a new historical feed.
 const quoteFacts={
+ MPWR:[[1265.02,'https://finance.yahoo.com/quote/MPWR/history/?ltr=1'],[1418.26,'https://www.morningstar.com/stocks/xnas/mpwr/historical-data'],[1444.68,'https://www.morningstar.com/stocks/xnas/mpwr/historical-data'],[1426.06,'https://finance.yahoo.com/quote/MPWR/']],
+ TER:[222.96,223.92,228.06,220.31].map(v=>[v,'https://ycharts.com/companies/TER/price']),
+ ALAB:[[206.84,'https://quantellect.ai/us/stocks/nasdaq/alab/price-history/2026-11'],...[208.36,208.85,197.75].map(v=>[v,'https://stockanalysis.com/stocks/alab/history/'])],
+ MCHP:[[60.37,'https://ca.finance.yahoo.com/quote/MCHP/history/'],...[66.14,68.04,67.37].map(v=>[v,'https://stockanalysis.com/stocks/mchp/history/'])],
+ CRDO:[115.57,93.31,93.34,89.53].map(v=>[v,'https://ycharts.com/companies/CRDO/price']),
+ ON:[[66.24,'https://ycharts.com/companies/ON/price'],[68.06,'https://chartexchange.com/symbol/nasdaq-on/historical/'],[69.19,'https://onsemi.gcs-web.com/stock-info'],[67.55,'https://onsemi.gcs-web.com/stock-info']],
  GOOG:[[272.44,'https://ballpure.com/stocks/en/daily/2026-11-27'],[286.02,'https://finance.yahoo.com/quote/GOOG/history/'],[285.76,'https://finance.yahoo.com/quote/GOOG/history/'],[281.75,'https://finance.yahoo.com/quote/GOOG/history/']],
  'BRK.B':[[580.79,'https://markets.financialcontent.com/pennwell.dental/quote/detailedquote?Symbol=NY%3ABRK-B'],[584.17,'https://finance.yahoo.com/quote/BRK-B/history/'],[589.19,'https://finance.yahoo.com/quote/BRK-B/history/'],[590.88,'https://finance.yahoo.com/quote/BRK-B/history/']],
  LRCX:[[192.69,'https://khanyousefzai.github.io/halal-market-ledger/reports/2026-11-27.html'],[180.08,'https://finance.yahoo.com/quote/LRCX/history/'],[185.93,'https://finance.yahoo.com/quote/LRCX/history/'],[181.22,'https://finance.yahoo.com/quote/LRCX/history/']],
@@ -210,7 +251,23 @@ const quoteFacts={
  MCD:[282.62,283.91,287.81,290.14].map(v=>[v,'https://ycharts.com/companies/MCD/price']),
  PFE:[[28.52,'https://ycharts.com/companies/PFE/price'],[26.27,'https://finance.yahoo.com/quote/PFE/history/'],[26.72,'https://finance.yahoo.com/quote/PFE/history/'],[26.67,'https://ycharts.com/companies/PFE/price']],
  AXP:[316.40,300.29,306.86,305.86].map(v=>[v,'https://ycharts.com/companies/AXP/price']),
- SCHW:[[94.52,'https://au.finance.yahoo.com/quote/SCHW/history/'],...[94.75,95.20,94.92].map(v=>[v,'https://stockanalysis.com/stocks/schw/history/'])]
+ SCHW:[[94.52,'https://au.finance.yahoo.com/quote/SCHW/history/'],...[94.75,95.20,94.92].map(v=>[v,'https://stockanalysis.com/stocks/schw/history/'])],
+ MMM:[[191.23,"https://ycharts.com/companies/MMM/price"],[184.85,"https://finance.yahoo.com/quote/MMM/history/"],[189.33,"https://finance.yahoo.com/quote/MMM/history/"],[190.66,"https://finance.yahoo.com/quote/MMM/history/"]],
+ ABT:[[108.07,"https://ycharts.com/companies/ABT/price"],[105.98,"https://www.stockquote.io/stocks/ABT/history"],[107.52,"https://sg.finance.yahoo.com/quote/ABT/history/"],[106.98,"https://sg.finance.yahoo.com/quote/ABT/history/"]],
+ T:[[23.21,"https://ycharts.com/companies/T/price"],[23.95,"https://finance.yahoo.com/quote/T/history/?p=T"],[24.48,"https://www.smartinvestorsdaily.com/stocks/NYSE/T"],[24.41,"https://finance.yahoo.com/quote/T/history/?p=T"]],
+ BLK:[[1166.96,"https://ir.blackrock.com/stock-information/stock-quote-and-chart/default.aspx?switchLocale=Y"],[1118.57,"https://ir.blackrock.com/stock-information/stock-quote-and-chart/default.aspx?switchLocale=Y"],[1141.53,"https://ir.blackrock.com/stock-information/stock-quote-and-chart/default.aspx?switchLocale=Y"],[1138.94,"https://ir.blackrock.com/stock-information/stock-quote-and-chart/default.aspx?switchLocale=Y"]],
+ BA:[[167.24,"https://ycharts.com/companies/BA/price"],[161.02,"https://ycharts.com/companies/BA/price"],[161.74,"https://ycharts.com/companies/BA/price"],[160.87,"https://ycharts.com/companies/BA/price"]],
+ COP:[[136.8,"https://ycharts.com/companies/COP/price"],[135.24,"https://www.morningstar.com/stocks/xnys/cop/historical-data"],[137.63,"https://www.morningstar.com/stocks/xnys/cop/historical-data"],[139.56,"https://finance.yahoo.com/quote/COP/"]],
+ DHR:[[228.89,"https://ycharts.com/companies/DHR/price"],[237.43,"https://stockanalysis.com/stocks/dhr/history/"],[239.1,"https://stockanalysis.com/stocks/dhr/history/"],[239.68,"https://stockanalysis.com/stocks/dhr/history/"]],
+ DELL:[[316.96,"https://stockanalysis.com/stocks/dell/history/?end=2026-11-24&p=custom&start=2026-11-23"],[348.72,"https://ycharts.com/companies/DELL/price"],[357.63,"https://ycharts.com/companies/DELL/price"],[357.18,"https://ycharts.com/companies/DELL/price"]],
+ HON:[[228.48,"https://finance.yahoo.com/quote/HON/history/"],[229.11,"https://stockanalysis.com/stocks/hon/history/"],[234.9,"https://stockanalysis.com/stocks/hon/history/"],[236.18,"https://stockanalysis.com/stocks/hon/history/"]],
+ ISRG:[[430.18,"https://ycharts.com/companies/ISRG/price"],[431.72,"https://ycharts.com/companies/ISRG/price"],[436.4,"https://ycharts.com/companies/ISRG/price"],[432.49,"https://ycharts.com/companies/ISRG/price"]],
+ NKE:[[37.32,"https://ycharts.com/companies/NKE/price"],[32.62,"https://ycharts.com/companies/NKE/price"],[33.69,"https://ycharts.com/companies/NKE/price"],[33.42,"https://ycharts.com/companies/NKE/price"]],
+ NOW:[[92.8,"https://ycharts.com/companies/NOW/price"],[78.9,"https://ycharts.com/companies/NOW/price"],[79.62,"https://ycharts.com/companies/NOW/price"],[80.25,"https://ycharts.com/companies/NOW/price"]],
+ TJX:[[143.77,"https://stockanalysis.com/stocks/tjx/history/"],[137.51,"https://chartexchange.com/symbol/nyse-tjx/historical/"],[140.74,"https://chartexchange.com/symbol/nyse-tjx/historical/"],[141.18,"https://chartexchange.com/symbol/nyse-tjx/historical/"]],
+ TRV:[[407.29,"https://ycharts.com/companies/TRV/price"],[383.74,"https://stockanalysis.com/stocks/trv/history/"],[386.66,"https://stockanalysis.com/stocks/trv/history/"],[388.22,"https://stockanalysis.com/stocks/trv/history/"]],
+ UBER:[[66.63,"https://ycharts.com/companies/UBER/price"],[60.92,"https://ycharts.com/companies/UBER/price"],[60.86,"https://ycharts.com/companies/UBER/price"],[58.86,"https://ycharts.com/companies/UBER/price"]],
+ UNP:[[297.89,"https://ca.finance.yahoo.com/quote/UNP/history/"],[284.78,"https://stockanalysis.com/stocks/unp/history/"],[292.92,"https://stockanalysis.com/stocks/unp/history/"],[293.47,"https://stockanalysis.com/stocks/unp/history/"]]
 };
 const quoteDates=['2026-11-27','2026-12-22','2026-12-28','2026-12-29'];
 export function supplementFilingPrices(data,trends){
@@ -256,7 +313,7 @@ export function sectorMembers(snapshot,code,filing){
  const aliases={'기술':'XLK','경기소비재':'XLY','통신':'XLC','헬스케어':'XLV','산업재':'XLI','필수소비재':'XLP','소재':'XLB','유틸리티':'XLU','에너지':'XLE'};
  const k=aliases[code]||code;
  const base=MARKET_SECTORS.find(s=>s.ticker===k)?.stocks.map(s=>s[0])||[];
- const extras=({XLK:['AMD','MU','INTC','AMAT','MRVL','TSM','NXPI','PLTR','CSCO','LRCX','PANW','CRWD','TXN','KLAC','SNDK','ORCL','ANET','STX','APH','IBM','QCOM','ADI','CRM','WDC'],XLC:['GOOG','NFLX','VZ','DIS'],XLF:['BRK.B','MA','V','GS','WFC','MS','C','AXP','SCHW'],XLV:['ABBV','MRK','UNH','TMO','AMGN','GILD','PFE'],XLP:['KO','PG','PM','PEP'],XLY:['HD','MCD'],XLI:['GEV','RTX','DE','ETN'],XLRE:['WELL'],'반도체':['AMD','MU','INTC','MRVL','TSM','NXPI','NVDA','AVGO','TXN','SNDK','QCOM','ADI'],'반도체 장비':['AMAT','LRCX','KLAC']})[k]||[];
+ const extras=({XLK:['AMD','MU','INTC','AMAT','MRVL','TSM','NXPI','PLTR','CSCO','LRCX','PANW','CRWD','TXN','KLAC','SNDK','ORCL','ANET','STX','APH','IBM','QCOM','ADI','CRM','WDC','DELL','NOW','MPWR','ALAB','MCHP','CRDO','ON','TER'],XLC:['GOOG','NFLX','VZ','DIS','T'],XLF:['BRK.B','MA','V','GS','WFC','MS','C','AXP','SCHW','BLK','TRV'],XLV:['ABBV','MRK','UNH','TMO','AMGN','GILD','PFE','ABT','DHR','ISRG'],XLP:['KO','PG','PM','PEP'],XLY:['HD','MCD','NKE','TJX'],XLI:['GEV','RTX','DE','ETN','MMM','BA','HON','UBER','UNP'],XLE:['COP'],XLRE:['WELL'],'반도체':['AMD','MU','INTC','MRVL','TSM','NXPI','NVDA','AVGO','TXN','SNDK','QCOM','ADI','MPWR','ALAB','MCHP','CRDO','ON'],'반도체 장비':['AMAT','LRCX','KLAC','TER']})[k]||[];
  return filing.tiles.filter(t=>[...base,...extras].includes(t.ticker)).sort((a,b)=>b.weight-a.weight);
 }
 export const INDEX_BREADTH={

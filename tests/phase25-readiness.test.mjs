@@ -242,3 +242,31 @@ test('FINRA imports wait for the end of the New York month, including daylight s
  assert.equal(finraClosedMonth('2027-07-01T03:59:59Z'),'2027-05');
  assert.equal(finraClosedMonth('2027-07-01T04:00:00Z'),'2027-06');
 });
+
+import {reviewHeld} from '../src/phase25/observation-review.mjs';
+test('v3 compares owner archive editions only for two active same-day indices',()=>{
+ const rows=Array.from({length:1250},(_,i)=>({date:date(i),close:2000+i/10}));
+ const items=new Map(['sp500','us10y'].map(id=>[id,{...fixture(id),rows:rows.map(r=>({date:r.date,value:r.close}))}]));
+ const market={indices:new Map([['NDX',rows],['SPX',rows]]),items,model:'consensus'};
+ const vix={...fixture('vix'),private:true,modelEligible:false,estimated:true,lastAsOf:date(1249),
+  rows:[1248,1249].map(i=>({date:date(i),source:'stored',value:i,sourcePublishedOn:date(i+1)}))};
+ const archive={items:new Map([['vix',vix],['sp500',fixture('sp500')]])};
+ const added=[{id:'vix',source:'other',date:date(1248)}];
+ const coverage=readiness(market,archive,[{symbol:'NDX',date:date(1249),added},{symbol:'SPX',date:date(1248),added}],[]);
+ assert.deepEqual(coverage.map(r=>r.personal),[1,0]);
+ const review=()=>reviewHeld([],archive,coverage);
+ const result=review();
+ assert.deepEqual(result.map(r=>[r.id,r.source,r.classification,r.movement]),[['vix','stored','추정','상승']]);
+ assert.ok(result[0].issues.includes('지수 기준일 이후 발표'));
+ assert.equal('value' in result[0].latest,false);
+ vix.rows[0].estimated=false;
+ assert.equal(review()[0].movement,null);
+ vix.rows[0].estimated=true;
+ vix.rows[1].provisional=true;
+ assert.equal(review()[0].movement,null);
+ for(const change of [{symbol:'NDX'},{date:date(1248)},{used:0},{selected:false}]){
+  assert.deepEqual(reviewHeld([],archive,[coverage[0],{...coverage[1],...change}]),[]);
+ }
+ const fallback=readiness({...market,model:'median'},archive,null,[],null,()=>assert.fail('fallback'));
+ assert.deepEqual(reviewHeld([],archive,fallback),[]);
+});

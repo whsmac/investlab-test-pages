@@ -19,7 +19,7 @@ function coordinates(row,monthly){
 // Only show the direction between consecutive stored readings. Never pass
 // this summary to a forecast, assumption picker or issue record.
 function storedChange(id,item,a,b){
- if(!a||!b||b.breakBefore||item.archiveCoverage?.complete===false||
+ if(!a||!b||a.provisional||b.provisional||b.breakBefore||(a.estimated??item.estimated)!==(b.estimated??item.estimated)||item.archiveCoverage?.complete===false||
     id==='nasdaq100_forward_pe'||a.source!==b.source)return null;
  const direction=(x,y)=>!Number.isFinite(x)||!Number.isFinite(y)?null:y>x?'상승':y<x?'하락':'보합';
  if(id!=='fed_target_range')return direction(a.value,b.value);
@@ -120,14 +120,22 @@ export function reviewHeld(session,archive,coverage=[]){
  // Fixed private files may have expired while fresh public history is
  // available. Describe omissions without claiming a private forecast exists.
  const groups=session.length?session:coverage;
- if(!session.length&&(coverage.length!==2||!coverage.every(r=>['v20','v21','v22','v24','v25','v26','v27','v29','v31','v32','v43','v47','v52','v54','v59','v63','v67','v73','v79','v86','v132','v90','v99','v118','v93','v119','v133'].includes(r.version)&&r.version===coverage[0].version&&r.used>0&&
+ // The fallback calculation for a different picker selection is not a v3 issue.
+ const selectedV3=!session.length&&coverage.length===2&&validDay(coverage[0].date)&&coverage.every(r=>r.version==='v3'&&r.selected)&&
+  ['NDX','SPX'].every(symbol=>coverage.some(r=>r.symbol===symbol));
+ if(!session.length&&(coverage.length!==2||!coverage.every(r=>(selectedV3||['v20','v21','v22','v24','v25','v26','v27','v29','v31','v32','v43','v47','v52','v54','v59','v63','v67','v73','v79','v86','v132','v90','v99','v118','v93','v119','v133'].includes(r.version))&&r.version===coverage[0].version&&r.used>0&&
     r.date===coverage[0].date&&!r.entries.some(e=>e.role==='전망 보류'))))return [];
  const omitted=e=>session.length?e.usage==='양쪽 보류':e.role!=='모델 입력'&&archive.items.has(e.id);
  const common=groups[0].entries.filter(e=>omitted(e)&&groups.every(group=>
   group.entries.some(v=>v.id===e.id&&omitted(v))));
- return common.map(({id,label,classification,source})=>{
+ return common.map(({id,label,classification:entryKind,source:entrySource})=>{
   const item=archive.items.get(id),rows=item?.rows??[],monthly=item?.datePrecision==='month';
   const older=rows.at(-2),recent=rows.at(-1);
+  // A separate personal comparison can use a different edition. Describe
+  // the actual archive rows here, without copying the comparison labels.
+  const source=recent?.source||item?.binding?.source||entrySource||'출처 미확인';
+  const estimated=recent?.estimated??item?.estimated;
+  const classification=estimated===true?'추정':estimated===false?'보고':entryKind??'미확인';
   const previous=coordinates(older,monthly),latest=coordinates(recent,monthly);
   const issues=[];
   if(!latest)issues.push('관측 없음');
@@ -135,6 +143,9 @@ export function reviewHeld(session,archive,coverage=[]){
    if(!previous)issues.push('직전 관측 없음');
    if(previous&&previous.period>=latest.period)issues.push('관측 순서 확인');
    if(recent.breakBefore)issues.push('이력 단절');
+   if(selectedV3&&latest.period>coverage[0].date.slice(0,latest.period.length))issues.push('지수 기준일 이후 관측');
+   if(recent.provisional)issues.push('잠정값');
+   if(selectedV3&&latest.published&&latest.published>coverage[0].date)issues.push('지수 기준일 이후 발표');
    if(!latest.published)issues.push('발표일 미확인');
    else if(latest.published.slice(0,latest.period.length)<latest.period)issues.push('발표일과 관측기간 확인');
    if(!latest.collectedUtc)issues.push('수집 시각 미확인');
@@ -142,6 +153,8 @@ export function reviewHeld(session,archive,coverage=[]){
   if(item?.alternativeDefinition)issues.push('대안 정의');
   if(item?.archiveCoverage?.complete===false)issues.push('부분 복원');
   if(item?.private||item?.modelEligible===false)issues.push('조회 전용');
+  const mixed=older&&recent&&(older.estimated??item.estimated)!==(recent.estimated??item.estimated);
+  if(mixed)issues.push('보고·추정 구분 변경');
   const movement=previous&&latest&&previous.period<latest.period?storedChange(id,item,older,recent):null;
   const inflation=inflationDirection(id,item);
   return {id,label,source,classification,inflation,...(inflation?{priceHistory:priceHistory(id,item)}:{}),movement,trend:storedTrend(id,item),count:rows.length,previous,latest,issues,release:releaseReference(id,source,latest)};

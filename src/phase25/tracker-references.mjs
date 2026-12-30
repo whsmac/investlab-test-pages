@@ -16,6 +16,7 @@ import {NDX_XTB_REPORT} from '../market/phase15-ndx-valuation-report.mjs';
 // secondary readings describe the discrepancy, never a new daily close.
 export const reviewEdition='2026-12-31 KST 대조판';
 function referenceComparisons(id){
+ // 226048ff docs/phase15-dow-semiconductor-coverage-20261231.md (MacroMicro, MemoryIndex)
  // d71ca8cc docs/phase15-etf-crossfund-followup-20261231.md
  if(id==='nasdaq100')return [{
   source:'Nasdaq Global Indexes · NDX 이력',url:'https://beta.indexes.nasdaq.com/Index/History/NDX',
@@ -27,6 +28,9 @@ function referenceComparisons(id){
  },{
   source:'FearGreedFlow · CNN 2차 표시',url:'https://feargreedflow.com/fear-and-greed-index-today',
   detail:'2026-12-30 조회 · 2026-12-29 보고 49.1점 / 51.3점 · 2026-12-30 장중 49점 / 51.4점 · 조회별 불일치로 종가 미확정'
+ },{
+  source:'MacroMicro · CNN 2차 표시',url:'https://en.macromicro.me/series/22748/cnn-fear-and-greed',
+  detail:'2026-12-30 기준 · 49.14점 보고 · 동일 시각 공식 종가 미확인'
  }];
  if(id==='gpu_price'){
   const {source,url,note}=GPU_EXECUTION_LINK;
@@ -35,6 +39,9 @@ function referenceComparisons(id){
  if(id==='hbm_price')return [{
   source:'VLSI Korea Market',url:'https://market.vlsi.kr/reports/hbm-intelligence-memo-2026-12/',
   detail:'2026-12-26 보고 · 공개 월별 계약가 시계열 미확인 · 보도 범위·현물가를 동일 규격 계약가로 대체하지 않음'
+ },{
+  source:'MemoryIndex · HBM3E 36GB',url:'https://memoryindex.io/why-are-ram-prices-so-high',
+  detail:'2026-12-29 페이지 표시 · 2,103 USD 추정 · 원관측일 미확인 · 장기 계약가와 산정 기준이 달라 시계열 연결 제외'
  }];
  if(id==='nasdaq100_growth_margin'){
   const {source,url,asOf,earnings,revenue}=NDX_CY_ESTIMATE;

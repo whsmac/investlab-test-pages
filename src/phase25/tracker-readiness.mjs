@@ -1,5 +1,5 @@
 import {policyIndex} from './policy-index.mjs';
-import {forecast,currentVersions} from '../analysis/phase25-market-forecast.mjs';
+import {forecast,focusModel,currentVersions} from '../analysis/phase25-market-forecast.mjs';
 import {trackerDefinitions} from './tracker-model.mjs';
 import {pairedOverview} from '../market/phase15-pair-view.mjs';
 import {pairedSeries} from '../market/phase15-account-pairs.mjs';
@@ -250,9 +250,9 @@ export function readiness(market,archive,comparison,references,onPath,onConsensu
  const bySymbol=[];
  for(const [symbol,rows] of market.indices){
   const useContext=Object.hasOwn(currentVersions,market.model);
-  const f=forecast(rows,useContext?market.model:'consensus',market.items);
+  const f=forecast(rows,useContext?market.model:focusModel,market.items);
   const {used,excluded}=f.coverage;
-  if(market.model==="consensus")onConsensus?.({symbol,base:rows.at(-1).close,date:rows.at(-1).date,ids:used.map(v=>v.id),path:f.estimates.map(v=>v.close)});
+  if(market.model===focusModel&&f.estimates.length===10)onConsensus?.({symbol,base:rows.at(-1).close,date:rows.at(-1).date,ids:used.map(v=>v.id),path:f.estimates.map(v=>v.close)});
   if(f.estimates.length===10&&f.coverage.events?.other&&
      (f.model==='yearReview'?f.coverage.rolling==='reviewed':
       f.coverage.rolling==='history'&&!f.coverage.adjustment&&used.every(v=>!v.currentOnly)))
@@ -261,7 +261,7 @@ export function readiness(market,archive,comparison,references,onPath,onConsensu
     scheduled:[...new Set([...(f.coverage.events?.policy?["fed_target_range"]:[]),...(f.coverage.events?.sessions??[]).flatMap(day=>day.events.flatMap(e=>e.ids))])],
     credit:used.filter(s=>['cdx_ig','cdx_hy'].includes(s.id)),
     sensitivity:f.coverage.sensitivity?.filter(r=>['hbm_price','sourceGaps','cdx_ig','cdx_hy','bank_reserves','tga'].includes(r.key))});
-  const compared=comparison?.find(c=>c.symbol===symbol)?.added??[];
+  const compared=comparison?.find(c=>c.symbol===symbol&&(!c.date||c.date===rows.at(-1).date))?.added??[];
   const entries=trackerDefinitions.map(({id,label,group})=>{
    const model=used.find(v=>v.id===id),personal=compared.find(v=>v.id===id);
    const account=archive?.items.get(id);
@@ -284,14 +284,14 @@ export function readiness(market,archive,comparison,references,onPath,onConsensu
    const estimated=ref?ref.estimated:account?.estimated;
    if(model?.currentOnly)note.push((model.mix?'혼합 ASP 가정 · ':model.reportEstimate?'보도일 기준 누적 추정 · ':model.partial?'발표월 기준 전망 시나리오 · ':model.scenario?'발표일 기준 전망 시나리오 · ':'현재 신호 · ')+model.description);
    return {id,label,group,role:model?(f.estimates.length?'모델 입력':'전망 보류'):personal?'개인 비교':'제외',
-    source:ref?.source??account?.binding.source??null,date:ref?.date??account?.lastAsOf??null,
-    classification:personal?'보고':estimated===true?'추정':estimated===false?'보고':'미확인',
+    source:ref?.source??account?.binding?.source??null,date:ref?.date??account?.lastAsOf??null,
+    classification:!model&&personal&&personal.estimated==null?'보고':estimated===true?'추정':estimated===false?'보고':'미확인',
     comparable:ref?.comparable??null,accountRows:account?.rows.length??null,
     references:extra.length,reason:note.join(' · ')};
   });
   if(entries.length!==47||new Set(entries.map(e=>e.id)).size!==47)throw Error('트래커 정의 중복 또는 누락');
   const count=role=>entries.filter(e=>e.role===role).length;
-  bySymbol.push({symbol,version:'v'+(useContext?currentVersions[market.model]:3),date:rows.at(-1).date,used:count('모델 입력'),personal:count('개인 비교'),
+  bySymbol.push({symbol,selected:market.model===f.model,version:'v'+(useContext?currentVersions[market.model]:3),date:rows.at(-1).date,used:count('모델 입력'),personal:count('개인 비교'),
    held:count('제외')+count('전망 보류'),entries});
  }
  return bySymbol;

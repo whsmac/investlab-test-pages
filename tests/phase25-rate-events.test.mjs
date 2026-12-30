@@ -468,3 +468,15 @@ test('d71ca8cc retains separate forecast vintages and does not promote a seconda
  assert.ok(ref('nasdaq100_forward_pe').comparisons.some(c=>c.detail.includes('18.9배 선행 추정')));
  assert.match(ref('nasdaq100').comparisons[0].detail,/전일 종가 표시 불일치/);
 });
+
+test('226048ff secondary readings remain comparisons with separate dates and units',()=>{
+ const routes=inputRoutes({used:[],excluded:[]},true,{},'2026-12-29');
+ for(const [id,domain,pattern] of [
+  ['cnn_fear_greed','en.macromicro.me',/2026-12-30.*49\.14점 보고.*종가 미확인/],
+  ['hbm_price','memoryindex.io',/2026-12-29.*2,103 USD 추정.*장기 계약가/]
+ ]){
+  const ref=routes.find(r=>r.route.id===id).reference;
+  assert.match(ref.comparisons.find(c=>new URL(c.url).hostname===domain).detail,pattern);
+  assert.doesNotMatch(ref.display,/49\.14|2,103/);
+ }
+});
