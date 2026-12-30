@@ -1,0 +1,114 @@
+import {reportTimelines} from '../market/phase15-report-timelines.mjs';
+import {trackerDefinitions} from './tracker-model.mjs';
+import {scenarioBounds} from './held-scenario.mjs';
+import {el,fold,fmt} from './ui.mjs';
+
+// Frozen retrospective study. Never feed dated report directions into issuance.
+const cutoff='2026-12-28';
+const close='Zacks Equity Research · Nasdaq 게재';
+const factset='FactSet Earnings Insight';
+const rules=[
+ ['dow',close,'reported-close','12-22','12-23'],
+ ['nasdaq',close,'reported-close','12-22','12-23'],
+ ['vix',close,'reported-close','12-22','12-23',-1],
+ ['cnn_fear_greed','AktienCheck Redaktion / CNN Business','reported-index','12-22','12-23',1,null,['당시 보도판','정정판']],
+ ['sox','마켓타임스','reported-close','12-21','12-23'],
+ ['nasdaq100_futures','Yahoo Finance · NQH27.CME','reported-close','12-23','12-24',1,'2027-03'],
+ ['hy_spread','Equibles · FRED BAMLH0A0HYM2','reported-spread','12-21','12-22',-1],
+ ['sp500_forward_pe',factset,'reported-estimate','12-11','12-18',-1],
+ ['sp500_growth_margin',factset,'forecast-estimate','12-11','12-18',1,'CY2027',['이익 성장률','매출 성장률']],
+ ['nasdaq100_growth_margin','Signal Fresco · FactSet/Goldman Sachs GIR','forecast-estimate','11-24','12-20',1,'CY2027',['EPS 성장률']],
+ ['gpu_price','GPUDojo','reported-ask','10-30','12-28',1,null,['H100 PCIe 80GB']]
+];
+function evidence(row,dates){
+ const points=row.points.slice(-dates.length);
+ if(row.conflicts.some(d=>d>=dates[0])||points.length!==dates.length||
+    points.some((p,i)=>p.date!==dates[i]||p.evidence.some(e=>e.sourceDate>cutoff)))return null;
+ return {label:row.label,source:row.source,unit:row.unit,points,estimate:row.kind.endsWith('estimate')};
+}
+export function reportDirections(facts){
+ const groups=reportTimelines(facts);
+ const signals=[];
+ for(const [index,[id,source,kind,start,end,polarity=1,target=null,labels=['']]] of rules.entries()){
+  const axis=kind.endsWith('estimate')?'report-edition':'observation-reference';
+  const rows=groups.filter(r=>r.id===id&&r.source===source&&r.kind===kind&&r.target===target&&r.axis===axis);
+  if(rows.length!==labels.length||labels.some(l=>rows.filter(r=>r.label.includes(l)).length!==1))continue;
+  const series=rows.map(r=>evidence(r,['2026-'+start,'2026-'+end]));
+  if(series.includes(null))continue;
+  const signs=series.map(({points:[a,b]})=>polarity*Math.sign(b.values[0]-a.values[0]));
+  if(signs[0]&&signs.every(v=>v===signs[0]))signals.push({id,series,sign:signs[0],aligned:index<4});
+ }
+ const id='algo_buying';
+ const rows=groups.filter(r=>r.id===id&&r.kind==='scenario-estimate'&&r.axis==='report-edition'&&
+  r.unit==='USD 십억'&&r.source==='Goldman Sachs CTA 모델 · Neil K Sethi 보도'&&r.target===null);
+ const scenarios=[];
+ for(const condition of ['상승','횡보','하락']){
+  const matches=rows.filter(r=>r.label==='미국 주식 향후 1주 CTA 순매수 전망 · '+condition);
+  const line=matches.length===1&&evidence(matches[0],['2026-12-21']);
+  if(!line)break;
+  scenarios.push({id,condition,series:[line],sign:Math.sign(line.points[0].values[0])});
+ }
+ const urls=new Set(scenarios.flatMap(s=>s.series[0].points[0].evidence.map(e=>e.url)));
+ return {signals,scenarios:rows.length===3&&scenarios.length===3&&urls.size===1?scenarios:[]};
+}
+
+export function reportScenario(paths,facts){
+ if(!facts?.length||paths.length!==2||!['NDX','SPX'].every(s=>paths.some(p=>p.symbol===s)))return null;
+ const used=new Set(paths[0].ids);
+ if(!['us10y','usdkrw','wti','sp500','nasdaq100'].every(id=>used.has(id))||paths.some(p=>p.ids.length!==5||p.date!==cutoff||new Set(p.ids).size!==5||p.ids.some(id=>!used.has(id))||
+  p.path.length!==10||![p.base,...p.path].every(x=>Number.isFinite(x)&&x>0)))return null;
+ const pending=trackerDefinitions.filter(r=>!used.has(r.id)).map(({id})=>({id,usage:'공개 수치 미사용'}));
+ if(pending.length!==42)return null;
+ const {signals,scenarios}=reportDirections(facts);
+ const extra=signals.filter(s=>!used.has(s.id));
+ const conditions=used.has('algo_buying')?[]:scenarios;
+ if(!extra.length&&!conditions.length)return null;
+ function arm(name,inputs){
+  const choices=new Map(inputs.filter(s=>s.sign).map(s=>[s.id,s.sign]));
+  const results=paths.map(({symbol,base,path})=>({symbol,...scenarioBounds(pending,choices,{base,adjusted:path})}));
+  return {name,count:used.size+choices.size,results};
+ }
+ return {signals:[...extra,...conditions],arms:[
+  arm('공개 v3',[]),arm('12/22 → 23 공통 관측',extra.filter(s=>s.aligned)),
+  arm('서로 다른 기준일 포함',extra),
+  ...conditions.map(s=>arm('기준일 혼합 + CTA '+s.condition,[...extra,s]))
+ ]};
+}
+
+export function reportPanel(parent,study){
+ const box=fold(parent,'제안 v236 · 47개 지표와 본인 보관 보고판 비교');
+ el(box,'p',cutoff+' 종가 기준 사후 민감도 추정 · 실제 발행·성과 평가 제외');
+ el(box,'small','공개 5개 외에는 방향만 가정합니다. VIX·HY 스프레드·선행 P/E는 하락을 우호적으로, 나머지는 상승을 우호적으로 봅니다. CNN 두 판본과 S&P 500 이익·매출은 각각 방향이 일치할 때 한 번만 셉니다. EPS 성장률은 순이익률과 다릅니다.');
+ el(box,'small','제안 v237 · 서로 다른 기간의 변화는 보간하지 않습니다. 8개 그룹에서 전망과 반대인 비율의 평균만큼 변동폭을 최대 25% 줄입니다. 미지정은 중립입니다.');
+ if(study.signals.some(s=>s.condition))el(box,'small','제안 v238 · CTA는 보도일 기준 향후 1주 순매수 추정의 부호만 조건별로 따로 적용합니다. 모델 기준일은 미확인이며 실제 매매 자료와 구분합니다.');
+ const comparisons=el(box,'div');comparisons.className='risk-grid';
+ for(const a of study.arms){
+  const view=fold(comparisons,a.name+' · 입력 '+a.count+'/47');
+  for(const {symbol,ranges,pending} of a.results){
+   el(view,'p',symbol+' · 추정 지수');
+   for(const i of [0,4,9]){
+    const r=ranges[i];
+    el(view,'small','+'+r.session+'거래일 '+fmt(r.value)+' · 미지정 방향 양끝 '+fmt(r.low)+' ~ '+fmt(r.high));
+   }
+   const remaining=fold(view,symbol+' · 미지정 '+(47-a.count)+'개 그룹별 +10일 범위 기여폭');
+   for(const group of pending){
+    const names=group.ids.map(id=>trackerDefinitions.find(d=>d.id===id).label);
+    el(remaining,'small',group.width.toFixed(3)+'pt · '+names.join(' / '));
+   }
+  }
+ }
+ el(box,'small','제안 v239 · 양끝은 남은 지표를 모두 우호 또는 모두 비우호로 놓은 계산 범위입니다. 통계적 신뢰구간이 아닙니다.');
+ const sources=el(box,'div');sources.className='risk-grid';
+ for(const s of study.signals){
+  const detail=fold(sources,trackerDefinitions.find(d=>d.id===s.id).label+' '+(s.condition??'')+' · '+(s.sign>0?'우호':s.sign<0?'비우호':'중립'));
+  for(const line of s.series){
+   el(detail,'p',line.label+' · '+(line.estimate?'추정':'보고')+' · '+line.source);
+   for(const p of line.points){
+    const e=p.evidence[0];
+    el(detail,'small',(e.asOf?'기준일 '+e.asOf:'판본 기준')+' · 발표/보도일 '+(e.sourceDate??'미확인')+' · '+p.values[0]+' '+line.unit);
+    const link=el(detail,'a',new URL(e.url).hostname);
+    link.href=e.url;link.target='_blank';link.rel='noopener noreferrer';
+   }
+  }
+ }
+}

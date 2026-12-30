@@ -1,3 +1,4 @@
+import {reportScenario} from './owner-reports.mjs';
 import {creditWeeks,creditOutcomes} from './weekly-credit.mjs';
 import {creditReview} from './credit.mjs';
 import {moneyWindows} from './weekly-macro.mjs';
@@ -123,8 +124,8 @@ export async function archiveAudit(client,current,market,showSources,ticket,offe
  const comparison=market&&chunks?sessionComparison(market,chunks):null;
  const basis=new Map();
  const references=referenceEditions(archive,rows,native.value?.member,market?.items?.get('us10y'),market?.indices,basis);
- const paths=[];
- const coverage=market?readiness(market,archive,comparison,references,p=>paths.push(p)):[];
+ const paths=[],consensus=[];
+ const coverage=market?readiness(market,archive,comparison,references,p=>paths.push(p),p=>consensus.push(p)):[];
  const risk=market&&chunks?sessionRisk(market,chunks,new Date(),native.value.cta,native.value.reports):null;
  const support=comparison?.[0]?.lagged?.confirmation;
  if(risk&&support&&comparison.length===2&&comparison.every(c=>c.lagged?.confirmation&&
@@ -143,7 +144,8 @@ export async function archiveAudit(client,current,market,showSources,ticket,offe
  if(pool?.credit)pool.credit.outcomes=creditOutcomes(reports.creditWeeks,market?.indices);
  const intake=coverage.length===2&&coverage[0].date===coverage[1].date?
   restoredIntake(intakeStatus(coverage[0].date),archive?.items,rows):null;
- return {credit:creditReview(archive?.items,paths),intake,counts,groups,comparison,coverage,references,risk,session,heldReview,
+ const reportStudy=reportScenario(consensus,archive?.supplemental?.failed?[]:archive?.supplemental?.facts);
+ return {reportStudy,credit:creditReview(archive?.items,paths),intake,counts,groups,comparison,coverage,references,risk,session,heldReview,
   revisions:heldReview.some(r=>r.id==='m2')?m2Revisions(archive?.items.get('m2')):null,
   weekly,extensions,pool,bridge:weeklyBridge(weekly,paths),
   timeline,

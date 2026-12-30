@@ -245,12 +245,13 @@ export function referenceEditions(archive,releases,member,tenYear,indices,basis)
 
 // The actual model result decides inclusion separately for each index.
 // An additional observation or successful account read is never an eligibility grant.
-export function readiness(market,archive,comparison,references,onPath){
+export function readiness(market,archive,comparison,references,onPath,onConsensus){
  const bySymbol=[];
  for(const [symbol,rows] of market.indices){
   const useContext=Object.hasOwn(currentVersions,market.model);
   const f=forecast(rows,useContext?market.model:'consensus',market.items);
   const {used,excluded}=f.coverage;
+  if(market.model==="consensus")onConsensus?.({symbol,base:rows.at(-1).close,date:rows.at(-1).date,ids:used.map(v=>v.id),path:f.estimates.map(v=>v.close)});
   if(f.estimates.length===10&&f.coverage.events?.other&&
      (f.model==='yearReview'?f.coverage.rolling==='reviewed':
       f.coverage.rolling==='history'&&!f.coverage.adjustment&&used.every(v=>!v.currentOnly)))

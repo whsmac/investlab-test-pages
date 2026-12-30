@@ -1,3 +1,4 @@
+import {reportPanel} from './owner-reports.mjs';
 import {earningsReturns} from './earnings-returns.mjs';
 import {intakePanel} from './intake-status.mjs';
 import {hbmDisclosure,hbmStackReference,ndxReportScope,ndxExclusion,ndxConstituents} from './source-gaps.mjs';
@@ -336,7 +337,7 @@ function archivePanel(root,market){
    const client=await existingM2Client();
    const {archiveAudit}=await import('./archive-audit.mjs');
    const citations=document.createDocumentFragment();
-   const {credit,intake,counts:c,groups,comparison,coverage,references,updates,risk,session,heldReview,operations,bitcoin,timeline,revisions,weekly,bridge,extensions,pool}=await archiveAudit(client,current,market,(hbm,fed)=>ownerCitations(citations,hbm,fed),previous,(handle,n)=>{
+   const {reportStudy,credit,intake,counts:c,groups,comparison,coverage,references,updates,risk,session,heldReview,operations,bitcoin,timeline,revisions,weekly,bridge,extensions,pool}=await archiveAudit(client,current,market,(hbm,fed)=>ownerCitations(citations,hbm,fed),previous,(handle,n)=>{
     ticket=handle;
     resume.textContent='미완료 경로 '+n+'개만 다시 읽기';
    });
@@ -393,6 +394,7 @@ function archivePanel(root,market){
     heldPanel(study,session,risk.results,[],undefined,risk,heldReview,weekly);
    }else el(output,'p','신용·자금 흐름 비교 보류 · 같은 검토판의 모델(v5~v22·v24~v27·v29·v31~v32·v43·v47·v52·v54·v59·v63·v67·v73·v79·v86·v90·v99·v118·v132)과 두 원본이 필요합니다.');
     if(bridge)bridgePanel(output,bridge,weekly,extensions,pool);
+    if(reportStudy)reportPanel(output,reportStudy);
     if(weekly){
      const view=fold(output,'제안 v129 · 보관 6개 조건과 두 지수의 같은 주 흐름');
      el(view,'p','기준 주 '+weekly.start+' ~ '+weekly.end+' · 비교 '+weekly.first+' ~ '+weekly.through+' 중 '+weekly.n+'주 · 수요일 종가 기준');
