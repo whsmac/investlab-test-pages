@@ -186,3 +186,10 @@
 #il-markets-b198 .tracker-long-history>.muted{font-size:12px}
 #il-markets-b198 .tracker-section .phase15-members:has(>.phase15-watch-row) .phase15-watch-row{min-width:0;overflow-wrap:anywhere}
 #il-markets-b198 .tracker-provenance{font-size:11.5px;color:var(--il-mid);margin:3px 0 7px;overflow-wrap:anywhere}
+
+/* Primary semiconductor prices: same responsive dashboard, auxiliary indices folded. */
+#il-markets-b198 .tracker-chip-main .tracker-chip-value{display:block;font-size:clamp(23px,2.5vw,29px);font-weight:750;margin:6px 0}
+#il-markets-b198 .tracker-chip-main p{margin:6px 0;line-height:1.45}
+#il-markets-b198 .tracker-chip-main a{color:var(--il-mid);overflow-wrap:anywhere}
+#il-markets-b198 #tracker-chip-alternatives[open]>.il-panel{margin:8px 0}
+@media(min-width:701px){#il-markets-b198 #tracker-grid-chip-prices{grid-template-columns:repeat(2,minmax(0,1fr))}}
